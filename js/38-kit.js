@@ -13491,9 +13491,24 @@ function aurenneOrrery(hAt, o = {}) {
       pool.wrapS = pool.wrapT = THREE.ClampToEdgeWrapping;
       const spill = (c, k) => { const m = new THREE.MeshBasicMaterial({ map: pool, color: c.clone().multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -4 }); m.userData.spill = k; GM_SPILL.add(m); return m; };
       GM_MATS.spill = spill(AMBER, .6); GM_MATS.spillDim = spill(AMBER, .26); GM_MATS.spillRift = spill(VIOLET, .34); }
+    /* Session 2784 (the look sheets' gate at dusk: P10b's Gate Light is amber light and haze rising between the towers, ours a clear evening
+       over the court) — the script's light hanging in the air: sheets of a soft haze stood across the court and up the pylons, added, brightest
+       at their feet and gone by their tops, faded where you see one edge-on or stand in it; its strength the spill's, by the hour and the condition */
+    { const hz = cut(512, 256, x => { let q = 2784; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; x.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 70; i++) { const cx = 40 + R() * 432, cy = 60 + R() * 200, rr = 30 + R() * 70, v = .1 + R() * .16, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr);
+          g.addColorStop(0, `rgba(255,255,255,${v})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr); }
+        x.globalCompositeOperation = 'multiply'; const gv = x.createLinearGradient(0, 0, 0, 256); for (const [t, v] of [[0, 0], [.35, .25], [.7, .75], [.88, 1], [1, .6]]) gv.addColorStop(t, `rgb(${v * 255 | 0},${v * 255 | 0},${v * 255 | 0})`);
+        x.fillStyle = gv; x.fillRect(0, 0, 512, 256); const gh = x.createLinearGradient(0, 0, 512, 0); for (const [t, v] of [[0, 0], [.18, 1], [.82, 1], [1, 0]]) gh.addColorStop(t, `rgb(${v * 255 | 0},${v * 255 | 0},${v * 255 | 0})`);
+        x.fillStyle = gh; x.fillRect(0, 0, 512, 256); }, '#000', '#fff');
+      hz.wrapS = hz.wrapT = THREE.ClampToEdgeWrapping;
+      const haze = (c, k) => { const m = new THREE.MeshBasicMaterial({ map: hz, color: c.clone().multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+        m.onBeforeCompile = sh => { sh.vertexShader = 'varying float vHzA;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hzP = modelViewMatrix * vec4(position, 1.0); float hzD = -hzP.z; vHzA = smoothstep(.12, .55, abs(dot(normalize(normalMatrix * normal), normalize(-hzP.xyz)))) * smoothstep(3.0, 14.0, hzD) * smoothstep(420.0, 180.0, hzD); }');
+          sh.fragmentShader = 'varying float vHzA;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', 'diffuseColor.a *= vHzA;\n#include <alphatest_fragment>'); };
+        m.customProgramCacheKey = () => 'gatehaze'; m.userData.spill = k; GM_SPILL.add(m); return m; };
+      GM_MATS.haze = haze(AMBER, .42); GM_MATS.hazeDim = haze(AMBER, .2); GM_MATS.hazeRift = haze(VIOLET, .26); }
     GM_MATS.canvas.side = THREE.DoubleSide; return GM_MATS;
   }
-  const GM_GLOW = ['lit', 'dim', 'dead', 'litD', 'dimD', 'deadD', 'sigil', 'sigilDim', 'sigilDead', 'seam', 'door', 'rift', 'ember', 'spill', 'spillDim', 'spillRift'];
+  const GM_GLOW = ['lit', 'dim', 'dead', 'litD', 'dimD', 'deadD', 'sigil', 'sigilDim', 'sigilDead', 'seam', 'door', 'rift', 'ember', 'spill', 'spillDim', 'spillRift', 'haze', 'hazeDim', 'hazeRift'];
   function lesserGateMouth(o = {}) {
     const H = gateMouthShape(o.size), SZ = GM_SIZES[o.size] ? o.size : 'm', { door: D0 } = GM_SIZES[SZ], cond = ['steady', 'failing', 'catastrophic'].includes(o.cond) ? o.cond : 'steady';
     const { R0, CY, STEP, ZF0, FZ, PLATE, holeR, HW } = H, key = (o.key || 'gate:mouth') + ':' + SZ, r = stream(key), DEG = Math.PI / 180, group = new THREE.Group();
@@ -13564,7 +13579,7 @@ function aurenneOrrery(hAt, o = {}) {
       for (let x = X0 + SL / 2; x < X1; x += SL) for (let z = Z0 + SL / 2; z < Z1; z += SL) { if (rc() < .12 && z > Z0 + SL * 2) continue; const sink = rc() < .1 ? .04 + rc() * .08 : 0, g = new THREE.BoxGeometry(SL - .04, .3, SL - .04);
         g.translate(x, Math.max(ground(x, z), 0) - .14 - sink, z); put('dressed', g); } }
     // Session 2744 — the script's light on the court and the ground before it: a half ellipse from the rings' face, 1.6 R0 to each side and
-    // 2.6 R0 out, a 3 m grid laid 6 cm over the ground (the slabs' tops are 1 cm over it), its brightest point a metre before the slit;
+    // 2.6 R0 out (3.4 since Session 2784, the light reaching the outer stelae and the ground at the look sheets' camera), a 3 m grid laid 6 cm over the ground (the slabs' tops are 1 cm over it), its brightest point a metre before the slit;
     // and on the headwall, a ring of it round the outer ring's rim, 0.9 m before the rock's face (its roughness stands up to 0.65 m out),
     // kept inside the headwall's width and under its top
     const sk = cond === 'steady' ? '' : cond === 'failing' ? 'Dim' : 'Rift';
@@ -13572,7 +13587,7 @@ function aurenneOrrery(hAt, o = {}) {
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = -HW + 2 * HW * i / nx, y = Math.min(y0 + (y1 - y0) * j / ny, top(x)); pos.push(x, y, FZ + R0 * .06 + .1); uv.push(.75 + Math.max(-.25, Math.min(.25, x / (4 * Rf))), .5 + (y - CY) / (2 * Rf)); }
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); put('spill' + sk, g); }
-    { const RX = R0 * 1.6, RZ = R0 * 2.6, z0 = ZF0 + .25, nx = Math.ceil(2 * RX / 3), nz = Math.ceil((RZ - .25) / 3), pos = [], uv = [], idx = [];
+    { const RX = R0 * 1.6, RZ = R0 * 3.4, z0 = ZF0 + .25, nx = Math.ceil(2 * RX / 3), nz = Math.ceil((RZ - .25) / 3), pos = [], uv = [], idx = [];
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = -RX + 2 * RX * i / nx, z = z0 + (RZ - .25) * j / nz, onCourt = Math.abs(x) < R0 * .95 && z < ZF0 + R0 * .85;
         pos.push(x, (onCourt ? Math.max(ground(x, z), 0) : ground(x, z)) + .06, z); uv.push(.25 + x / (4 * RX), .5 + (z - ZF0 - 1) / (2 * RZ)); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
@@ -13651,10 +13666,21 @@ function aurenneOrrery(hAt, o = {}) {
         else if (fate === 'hung') { Mx.makeTranslation(x, y0 + H0 / 2 + R0 * .18, z).multiply(new THREE.Matrix4().makeRotationZ(s * .12)); const seat = new THREE.BoxGeometry(W * .95, .1, W * .5); seat.translate(x, ground(x, z) + .03, z); wput('seam', seat); }
         else Mx.makeTranslation(x, y0 + H0 / 2, z);
         st.applyMatrix4(Mx); if (fate !== 'hung') sol.push({ ...solBox(st), stele: true }); wput('stone', st); sc.applyMatrix4(Mx); sc.computeVertexNormals(); put(fate === 'stand' ? band(!(j === 0 && s > 0)) : 'deadD', sc);
-        wards.stelae.push({ x: +x.toFixed(1), z: +z.toFixed(1), h: +H0.toFixed(1), fate }); } }); }
+        wards.stelae.push({ x: +x.toFixed(1), z: +z.toFixed(1), h: +H0.toFixed(1), fate }); } });
+      // Session 2784 — scree at each pylon's foot and along its wing wall: the outworks' own weathering, the ground round them not a lawn
+      const rq = stream(key + ':wards:scree'), PXs = HW + R0 * .3, PZs = FZ + R0 * .25;
+      for (const s of [-1, 1]) for (let q = 0; q < 7; q++) { const wall = q >= 5, a = rq() * Math.PI * 2, d = R0 * (.24 + rq() * .2), bx = wall ? s * (PXs - R0 * .03 + R0 * (.1 + rq() * .1)) : s * PXs + Math.cos(a) * d,
+          bz = wall ? PZs + R0 * (.3 + rq() * .6) : PZs + Math.abs(Math.sin(a)) * d, sz = R0 * (.025 + rq() * .04), g = new THREE.IcosahedronGeometry(sz, 0);
+        g.scale(1, .6 + rq() * .3, 1); g.rotateY(rq() * 6.28); g.translate(bx, ground(bx, bz) - sz * .2, bz); put('rock', g); } }
+    // Session 2784 — the haze (gateMouthMats): across the court before the rings, half-way to the stelae, at the first stelae, and a column up
+    // each pylon's front; stood on the ground's lowest point under each so none shows its foot, none of it a wall (it is light)
+    { const hk = cond === 'steady' ? 'haze' : cond === 'failing' ? 'hazeDim' : 'hazeRift', PXh = HW + R0 * .3, PZh = FZ + R0 * .25, lo = (x0, x1, z) => { let m = Infinity; for (let i = 0; i <= 8; i++) m = Math.min(m, ground(x0 + (x1 - x0) * i / 8, z)); return m; };
+      const sheet = (x, z, w, h, flip) => { const g = new THREE.PlaneGeometry(w, h); if (flip) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); } g.translate(x, lo(x - w / 2, x + w / 2, z) - .6 + h / 2, z); put(hk, g); };
+      sheet(0, FZ + R0 * .14, 2 * (PXh + R0 * .25), R0 * 1.7, false); sheet(0, PZh + R0 * .55, 2 * PXh, R0 * 1.35, true); sheet(0, RINGS[0].zf + R0 * 1.15, R0 * 1.9, R0 * .75, false);
+      for (const s of [-1, 1]) { sheet(s * PXh, PZh + R0 * .32, R0 * 1.1, R0 * 2.1, s > 0); sheet(s * PXh, PZh + R0 * .5, R0 * .7, R0 * 1.4, s < 0); } }
     const M = gateMouthMats(); let tris = 0, draws = 0; const byMat = {};
     for (const [k, gs] of B) { const g = mergeGeometries(gs); gs.forEach(x => x.dispose()); const mesh = new THREE.Mesh(g, M[k]); mesh.name = k; mesh.userData.glow = GM_GLOW.includes(k);
-      mesh.castShadow = !GM_GLOW.includes(k); mesh.receiveShadow = !['lit', 'dim', 'litD', 'dimD', 'sigil', 'sigilDim', 'seam', 'ember', 'spill', 'spillDim', 'spillRift'].includes(k); if (M[k].userData.spill) mesh.renderOrder = 1;
+      mesh.castShadow = !GM_GLOW.includes(k); mesh.receiveShadow = !['lit', 'dim', 'litD', 'dimD', 'sigil', 'sigilDim', 'seam', 'ember', 'spill', 'spillDim', 'spillRift', 'haze', 'hazeDim', 'hazeRift'].includes(k); if (M[k].userData.spill) mesh.renderOrder = k.startsWith('haze') ? 2 : 1;
       group.add(mesh); const n = Math.round(g.attributes.position.count / 3); byMat[k] = n; tris += n; draws++; }
     return { group, tris, draws, byMat, size: SZ, cond, R0, CY, STEP, rings: RINGS.map(q => ({ ...q })), plate: +PLATE.toFixed(2), face: +FZ.toFixed(2), holeR: +holeR.toFixed(2), HW: +HW.toFixed(2), door, floors, lost, hung, counts,
       hill: { h: +H.HH.toFixed(1), a: +H.HA.toFixed(1), c: +H.HC.toFixed(1), z: +H.HZ.toFixed(1) }, camp: o.camp !== false ? camp : null, stair, sol, wards: o.wards !== false ? wards : null, across: +(2 * RINGS[0].ro).toFixed(1) };
