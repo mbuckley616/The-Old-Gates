@@ -75,5 +75,42 @@ check(`a Skeleton does not bleed (${sBroadS.after} after the hit)`, sBroadS.hit 
 check(`a fire arrow burns 3 a second for 4 s, 12 in all, even at Tine 75 (${sFire.after}, ${sFire.rid && sFire.rid.burn} s)`, sFire.hit > 0 && sFire.after === 12 && sFire.rid.burn === 4, sFire);
 check(`an ice arrow slows by 30% (×${sIce.rid && sIce.rid.slow}), not Uisce 75's deeper slow`, sIce.hit > 0 && sIce.rid.slow === .7 && sIce.after === 0, sIce);
 check(`a hunting arrow carries no rider (${sIron.after} after the hit)`, sIron.hit > 0 && sIron.after === 0, sIron);
+// 4. making them (Session 2778): the bench's three heads, and fire arrows at the fire from any five arrows and a pitch
+const make = await page.evaluate(() => { const out = {}, bag0 = BAG.splice(0, BAG.length), a0 = EQ.ammo, sk = JSON.stringify(SKILLS);
+  const feathers = n => { for (let i = 0; i < n; i++) bagAdd({ ...BENCH_ITEMS.feathers }); };
+  try { bagAdd({ ...JOINER_ITEM }); SKILLS.woodcutting = { lv: 10, p: 0 }; out.here = benchHere();
+    bagAdd(survItem('log', 5)); feathers(5); bagAdd(ingotItem(3, 2)); bagAdd(ingotItem(4, 1));
+    const w0 = SKILLS.woodcutting.p, h = benchMake('hunting');
+    out.hunting = { n: h.n, name: h.item && h.item.name, head: h.item && h.item.arrowHead, iron: ingotCount(3), use: SKILLS.woodcutting.p - w0 };
+    const b = benchMake('broadhead', 3); out.broad = { n: b.n, name: b.item && b.item.name, iron: ingotCount(3) };
+    out.noIronBodkin = benchMake('bodkin', 3); out.noIronBodkin = { n: out.noIronBodkin.n, name: out.noIronBodkin.item && out.noIronBodkin.item.name, steel: ingotCount(4) };
+    out.noSteel = benchMake('bodkin', 4).why; out.rows = benchRows().filter(r => r.head).map(r => r.name);
+    SKILLS.woodcutting = { lv: 50, p: 0 }; out.fletcher = [benchMake('hunting').n, benchMake('broadhead', 3).n];
+    // the fire: five from the quiver's iron arrows, then from a broadhead stack in the bag once the quiver is short
+    bagAdd(survItem('tinderbox')); bagAdd(survItem('log')); const F = lightFire(); out.fire = !!F && atFire();
+    EQ.ammo = arrowOf(3, 7); out.noPitch = cookAt('firearrows').why;
+    bagAdd(survItem('pitch', 2)); const f1 = cookAt('firearrows');
+    out.f1 = { made: f1.made, n: f1.n, name: f1.item && f1.item.name, head: f1.item && f1.item.arrowHead, dmg: f1.item && f1.item.arrowDmg.join('-'), quiver: EQ.ammo && EQ.ammo.qty, pitch: pitchCount() };
+    const f2 = cookAt('firearrows'); const fb = BAG.find(x => x.name === 'Iron Fire Arrow');
+    out.f2 = { name: f2.item && f2.item.name, wType: f2.item && (f2.item.wType || null), huntLeft: bagCount(x => x.name === 'Hunting Arrow'), fireStack: fb && fb.qty, pitch: pitchCount() };
+    // a stack of broadheads alone: their slash is dropped for the bow's own type
+    BAG.splice(0, BAG.length); bagAdd(arrowHeadOf('broadhead', 4, 6)); bagAdd(survItem('pitch', 1)); const f4 = cookAt('firearrows');
+    out.f4 = { name: f4.item && f4.item.name, wType: f4.item && (f4.item.wType || null), dmg: f4.item && f4.item.arrowDmg.join('-'), left: bagCount(x => x.name === 'Steel Broadhead') };
+    out.f3 = cookAt('firearrows').why;
+  } finally { BAG.splice(0, BAG.length, ...bag0); EQ.ammo = a0; Object.assign(SKILLS, JSON.parse(sk)); }
+  return out; });
+console.log('make', JSON.stringify(make));
+check(`the bench fletches ${make.hunting.n} Hunting Arrows from a log and feathers, no ingot (${make.hunting.iron} iron left), and teaches Woodcutting`,
+  make.here && make.hunting.n === 10 && make.hunting.head === 'hunting' && make.hunting.iron === 2 && make.hunting.use > 0, make);
+check(`${make.broad.n} ${make.broad.name}s from an iron ingot; a bodkin wants Steel: ${make.noIronBodkin.n} ${make.noIronBodkin.name}s from the Steel ingot, then "${make.noSteel}"`,
+  make.broad.n === 8 && make.broad.name === 'Iron Broadhead' && make.broad.iron === 1 && make.noIronBodkin.name === 'Steel Bodkin' && make.noIronBodkin.steel === 0 && /steel ingot/.test(make.noSteel), make);
+check(`the bench lists ${make.rows.join(', ')}; Fletcher makes half as many again (${make.fletcher.join(', ')})`,
+  make.rows.join() === 'Hunting Arrows,Broadheads,Bodkins' && make.fletcher.join() === '15,12', make);
+check(`at the fire, no pitch: "${make.noPitch}"; then five ${make.f1.name}s (${make.f1.dmg}) from the quiver's seven, a pitch spent`,
+  make.fire && /pitch/.test(make.noPitch) && make.f1.made && make.f1.n === 5 && make.f1.name === 'Iron Fire Arrow' && make.f1.head === 'fire' && make.f1.dmg === '3-6' && make.f1.quiver === 2 && make.f1.pitch === 1, make);
+check(`a quiver short of five: the bag's first stack goes instead (${make.f2.name}, ${make.f2.huntLeft} hunting left); no pitch left: "${make.f3}"`,
+  make.f2.name === 'Fire Arrow' && make.f2.huntLeft === 20 && make.f2.fireStack === 5 && make.f2.pitch === 0 && /pitch/.test(make.f3), make);
+check(`a broadhead dipped keeps its metal and drops its slash (${make.f4.name}, ${make.f4.dmg}, ${make.f4.wType}; ${make.f4.left} left)`,
+  make.f4.name === 'Steel Fire Arrow' && make.f4.dmg === '4-8' && make.f4.wType === null && make.f4.left === 1, make.f4);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

@@ -96,7 +96,7 @@ check('a steel ingot fletches 10 Steel Arrows (4–8), spends the steel and keep
 check('ten steel arrows sell for less than the ingot; they go in the quiver', r.steelSale && r.quiver === 'Steel Arrow 10', r);
 check('a feather sells for nothing (ten are bought for a gold)', r.featherSale === 0, r.featherSale);
 check('the kit at the smith\'s and the goods shop, feathers at the goods shop only', r.shops.smith === 1 && r.shops.goods === 1 && r.shops.inn === 0 && r.shops.feathers === 1 && r.shops.smithFeathers === 0, r.shops);
-check('the kit used from the bag opens the bench\'s page, seven rows; Work makes planks', r.page && r.rows === 7 && /2 × Plank/.test(r.pageSaid) && r.closed, r);
+check('the kit used from the bag opens the bench\'s page, ten rows (S2778: the three heads); Work makes planks', r.page && r.rows === 10 && /2 × Plank/.test(r.pageSaid) && r.closed, r);
 check('the page\'s Arrows row picks the metal: Mithril Arrows, +5–10', /Mithril Arrows, \+5–10 on the bow/.test(r.arrowPage) && /Obsidian 0/.test(r.arrowPage), r.arrowPage);
 check('the save keeps planks, a spar, a made bow and the kit', r.reload.planks === 2 && r.reload.spar === 1 && r.reload.bow && r.reload.kit, r.reload);
 check('Bowyer: no longbow at Joinery 74, nothing spent; the row shut', /Bowyer/.test(r.noBowyer.why) && r.noBowyer.kept && !r.noBowyer.row, r.noBowyer);
