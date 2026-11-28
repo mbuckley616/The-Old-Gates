@@ -1765,11 +1765,9 @@ function tickZoneBalls(dt,sc){
           // the arrow's resolved wType instead. The cleanest path is to
           // pass via a per-call override. Inline the resist logic here to
           // avoid widening applyMeleeDamage's signature for one caller.
-          const wt = fb.userData.wType || 'pierce';
-          const resistMult = (e.resist && typeof e.resist[wt]==='number') ? e.resist[wt] : 1.0;
-          let dmg = Math.max(1, Math.floor(arrowRawFor(fb.userData, e) * resistMult * _fortuneCrit(e)));
-          // Flat def subtraction (same shape as applyMeleeDamage)
-          if(typeof e.def === 'number') dmg = Math.max(1, dmg - Math.floor(e.def * 0.5));
+          const _ad = arrowDealt(fb.userData, e); /* S2777 — the head by purpose (arrowDealt, 62-actions.js): the roll, the resist, the def */
+          const wt = _ad.wt, resistMult = _ad.resistMult;
+          let dmg = _ad.dmg;
           dmg = challengeDealt(dmg); /* S684 — the challenge */
           if(e.alert)skillUse('bow',1,e); /* S941 — an arrow on an alert foe */
           e.hp = Math.max(0, e.hp - dmg);
@@ -1789,7 +1787,8 @@ function tickZoneBalls(dt,sc){
             }
           }
           // Resist tag (Weak!/Resisted/etc.) — synthetic info object for dmgTag.
-          const tagInfo = {dmg, resistMult, wType:wt, crit:false, backstab:false, defPierced:false};
+          const tagInfo = {dmg, resistMult, wType:wt, crit:false, backstab:false, defPierced:_ad.defPierced};
+          arrowRider(fb.userData, e, dmg); /* S2777 — the head's bleed, burn or slow */
           dmgNum(e,dmg,tagInfo); /* S761 — #198 A */
           if(e.hp<=0){
             // Kill — route through the same kill path as melee. zone kill

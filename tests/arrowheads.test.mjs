@@ -1,0 +1,79 @@
+// Ranged by job A (Michael's B on #2153, docs/design/ranged-by-job.md), Session 2777: the arrow's head by purpose. Five heads
+// (hunting, broadhead, bodkin, fire, ice), each an ammo item with `arrowHead` (arrowHeadOf, 50-travel.js), read at the hit by
+// arrowDealt and arrowRider (62-actions.js): the head's multiplier by the foe's def and kind, the bodkin's def ignored, the
+// broadhead's slash and bleed (1.5 a second for 6 s on flesh), fire's burn and ice's slow at the words' own numbers.
+// Making them, the quiver key and the Mark's stock are the page's next sessions; the shot in the world (B) after them.
+import { boot, check } from './lib/game.mjs';
+const g = await boot(); const { page } = g;
+await g.intoWorld();
+await page.evaluate(() => { window._drive = (step, max) => {
+  const raf = window.requestAnimationFrame, rr = REN.render; window.requestAnimationFrame = () => 0; REN.render = () => {};
+  let t = performance.now(), n = 0; prevT = t;
+  try { for (; n < max; n++) { if (step && step()) break; PHP = maxHP; dead = false; t += 1000 / 60; loop(t); } }
+  finally { window.requestAnimationFrame = raf; REN.render = rr; prevT = 0; }
+  return n; }; });
+
+// 1. the items: names, damage types, the bodkin's metal, and a reload keeps the head
+const items = await page.evaluate(() => {
+  const pick = it => it && { name: it.name, head: it.arrowHead, wType: it.wType || null, dmg: it.arrowDmg, ammoType: it.ammoType, price: it.buyPrice };
+  const out = { hunting: pick(arrowHeadOf('hunting')), broad: pick(arrowHeadOf('broadhead', 3)), broadSteel: pick(arrowHeadOf('broadhead', 4)),
+    bodkinIron: arrowHeadOf('bodkin', 3), bodkin: pick(arrowHeadOf('bodkin', 4)), fire: pick(arrowHeadOf('fire', 3)), ice: pick(arrowHeadOf('ice', 3)),
+    bolt: pick(arrowHeadOf('broadhead', 3, 12, true)), iron: pick(arrowOf(3)) };
+  out.saved = pick(_serItem(arrowHeadOf('broadhead', 3, 10)));
+  return out; });
+console.log('items', JSON.stringify(items));
+check(`five heads: ${['hunting', 'broad', 'bodkin', 'fire', 'ice'].map(k => items[k].name).join(', ')}`,
+  items.hunting.name === 'Hunting Arrow' && items.broad.name === 'Iron Broadhead' && items.bodkin.name === 'Steel Bodkin'
+  && items.fire.name === 'Iron Fire Arrow' && items.ice.name === 'Iron Ice Arrow' && items.bolt.name === 'Iron Broadhead Bolt' && items.bolt.ammoType === 'bolt', items);
+check(`the broadhead cuts (slash), the rest take the bow's type; hunting has iron's 3–6 and price, a metal's head its arrow's (${items.broadSteel.dmg})`,
+  items.broad.wType === 'slash' && items.bolt.wType === 'slash' && [items.hunting, items.bodkin, items.fire, items.ice].every(i => i.wType === null)
+  && JSON.stringify(items.hunting.dmg) === '[3,6]' && items.hunting.price === items.iron.price && JSON.stringify(items.broadSteel.dmg) === JSON.stringify(items.bodkin.dmg), items);
+check('a bodkin wants Steel or better: none of iron', items.bodkinIron === null, items.bodkinIron);
+check(`a reload keeps the head (${items.saved.head}, ${items.saved.wType})`, items.saved.head === 'broadhead' && items.saved.wType === 'slash', items.saved);
+
+// 2. the hit: arrowDealt on real foes for a fixed roll of 100 (no stream), no luck
+const hit = await page.evaluate(() => { const f0 = ATTRS.fortune; ATTRS.fortune = 0; const out = {};
+  try { for (const name of ['Wolf', 'Bandit', 'Hollowed', 'Ogre', 'Skeleton']) {
+    const e = buildZoneEnemy(WORLD.scene, [], px + 3, pz + 3, name, null); e.rng = null; e.resist = {}; out[name] = { def: e.def };
+    for (const h of [null, 'hunting', 'broadhead', 'bodkin', 'fire', 'ice']) { const r = arrowDealt({ arrowDmg: 100, wType: h === 'broadhead' ? 'slash' : 'pierce', arrowHead: h }, e);
+      out[name][h || 'iron'] = r.dmg; if (r.defPierced) out[name].pierced = h; }
+    e.dead = true; if (e.mesh && e.mesh.parent) e.mesh.parent.remove(e.mesh); } }
+  finally { ATTRS.fortune = f0; }
+  return out; });
+console.log('hit', JSON.stringify(hit));
+{ const W = hit.Wolf, B = hit.Bandit, H = hit.Hollowed, O = hit.Ogre;
+  check(`hunting ×1.25 on a Wolf (def 1): ${W.hunting} against iron's ${W.iron}; ×0.6 on a Bandit (def 2): ${B.hunting} against ${B.iron}`,
+    W.hunting === 125 && W.iron === 100 && B.hunting === 60 - 1 && B.iron === 99, { W, B });
+  check(`broadhead ×0.8 on def 3+: Hollowed ${H.broadhead} (iron ${H.iron}), Ogre ${O.broadhead}; whole on a Bandit (${B.broadhead})`,
+    H.broadhead === 80 - 1 && O.broadhead === 80 - 2 && B.broadhead === 99, { H, O, B });
+  check(`bodkin takes off no def: Ogre ${O.bodkin} (iron ${O.iron}), Hollowed ${H.bodkin}; ×0.85 on a Wolf (${W.bodkin}), and says so (${O.pierced})`,
+    O.bodkin === 100 && O.iron === 98 && H.bodkin === 100 && W.bodkin === 85 && O.pierced === 'bodkin', { O, H, W });
+  check(`fire and ice ×0.7 up front: Wolf ${W.fire}/${W.ice}, Bandit ${B.fire}/${B.ice}`, W.fire === 70 && W.ice === 70 && B.fire === 69 && B.ice === 69, { W, B }); }
+
+// 3. the riders, shot by the game's own bow at a Wolf and a Skeleton 5 m ahead, then 8 s of the loop
+const shoot = (name, head, perks) => page.evaluate(([name, head, perks]) => { forceTime(12);
+  const keep = ZE.splice(0, ZE.length), w0 = EQ.weapon, a0 = EQ.ammo, tp0 = thirdPerson, pi0 = pitch, x0 = px, z0 = pz, sk = JSON.stringify(SKILLS), f0 = ATTRS.fortune;
+  EQ.weapon = { name: 'Test Bow', ico: '🏹', type: 'equip', slot: 'weapon', atk: [5, 5], weaponShape: 'bow', wType: 'pierce', twoHand: true, weight: 3 };
+  EQ.ammo = arrowHeadOf(head, 3, 20); thirdPerson = false; pitch = 0; ATTRS.fortune = 0;
+  if (perks) { SKILLS.tine = { lv: 75, p: 0 }; SKILLS.uisce = { lv: 75, p: 0 }; }
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  const e = unlockFoe(buildZoneEnemy(WORLD.scene, [], px + fx * 5, pz + fz * 5, name, null)); e.spd = 0; e.atkCd = 99; e.hp = e.maxHp = 9999; ZE.push(e);
+  let out;
+  try { fireArrow(1); const a = ZB[ZB.length - 1]; let hp1 = null, t1 = null, rid = null;
+    _drive(() => { px = x0; pz = z0; e.x = px + fx * 5; e.z = pz + fz * 5; e.atkCd = 99; if (hp1 === null && e.hp < 9999) { hp1 = e.hp; t1 = playClockS;
+      rid = { burn: e._burn ? +(e._burn.until - playClockS).toFixed(2) : 0, bleed: e._bleed ? +(e._bleed.until - playClockS).toFixed(2) : 0,
+        slow: e._riderSlowUntil > playClockS ? +e._riderSlow.toFixed(2) : 1 }; } return hp1 !== null && playClockS - t1 > 8; }, 900);
+    out = { head: a.userData.arrowHead, hit: hp1 !== null ? 9999 - hp1 : null, after: hp1 !== null ? hp1 - e.hp : null, rid }; }
+  finally { EQ.weapon = w0; EQ.ammo = a0; thirdPerson = tp0; pitch = pi0; Object.assign(SKILLS, JSON.parse(sk)); ATTRS.fortune = f0; ZE.splice(0, ZE.length, ...keep);
+    e.dead = true; if (e.mesh && e.mesh.parent) e.mesh.parent.remove(e.mesh); px = x0; pz = z0; }
+  return out; }, [name, head, perks]);
+const sBroadW = await shoot('Wolf', 'broadhead'), sBroadS = await shoot('Skeleton', 'broadhead'), sFire = await shoot('Wolf', 'fire', true),
+  sIce = await shoot('Wolf', 'ice', true), sIron = await shoot('Wolf', 'hunting');
+console.log('shots', JSON.stringify({ sBroadW, sBroadS, sFire, sIce, sIron }));
+check(`a broadhead bleeds a Wolf 9 over 6 s after the hit (${sBroadW.after}, ${sBroadW.rid && sBroadW.rid.bleed} s)`, sBroadW.head === 'broadhead' && sBroadW.hit > 0 && sBroadW.after === 9 && sBroadW.rid.bleed === 6, sBroadW);
+check(`a Skeleton does not bleed (${sBroadS.after} after the hit)`, sBroadS.hit > 0 && sBroadS.after === 0 && sBroadS.rid.bleed === 0, sBroadS);
+check(`a fire arrow burns 3 a second for 4 s, 12 in all, even at Tine 75 (${sFire.after}, ${sFire.rid && sFire.rid.burn} s)`, sFire.hit > 0 && sFire.after === 12 && sFire.rid.burn === 4, sFire);
+check(`an ice arrow slows by 30% (×${sIce.rid && sIce.rid.slow}), not Uisce 75's deeper slow`, sIce.hit > 0 && sIce.rid.slow === .7 && sIce.after === 0, sIce);
+check(`a hunting arrow carries no rider (${sIron.after} after the hit)`, sIron.hit > 0 && sIron.after === 0, sIron);
+check('no page errors', g.errs.length === 0, g.errs);
+await g.close();

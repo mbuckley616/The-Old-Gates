@@ -2533,6 +2533,18 @@ window.addEventListener('keydown',e=>{if(!forgeOpen)return;const c=e.code;let hi
 const JOINER_NAME="Joiner's Kit",BENCH_PIECE=15,FLETCH_N=10,FLETCH_FEATHERS=10;
 function arrowOf(t,qty){if(t===3)return {...ARROW_IRON,qty};const M=MATERIALS[t-1],B=TIER_BASE_ATK[t]/TIER_BASE_ATK[3];
   return {...ARROW_IRON,name:`${M.name} Arrow`,qty,arrowDmg:ARROW_IRON.arrowDmg.map(v=>Math.round(v*B)),buyPrice:Math.round(ARROW_IRON.buyPrice*B),tier:t,material:M.name,matCol:M.blade};}
+// S2777 — an arrow (or a bolt) by its head (ARROW_HEADS, 62-actions.js; ranged by job A, Michael's B on #2153): hunting has no metal and
+// the iron arrow's 3–6 and price; a broadhead (slash) and a bodkin take the metal's arrow, a bodkin from Steel up; a fire or an ice
+// arrow is the metal's arrow with the head's rider and the bow's own damage type. Made at the bench and the fire in their own session.
+function arrowHeadOf(head,t,qty,bolt){const H=ARROW_HEADS[head];if(!H)return null;t=t||3;
+  if(head==='bodkin'&&t<4)return null;
+  const base=head==='hunting'?{...ARROW_IRON,qty}:arrowOf(t,qty),M=head==='hunting'?null:MATERIALS[t-1],N=bolt?'Bolt':'Arrow';
+  const it={...base,arrowHead:head,ammoType:bolt?'bolt':'arrow'};delete it.wType;
+  if(head==='hunting'){it.name=`Hunting ${N}`;it.tier=1;delete it.material;it.matCol=0x8a7a62;}
+  else if(head==='broadhead'){it.name=`${M.name} Broadhead${bolt?' Bolt':''}`;it.wType='slash';}
+  else if(head==='bodkin')it.name=`${M.name} Bodkin${bolt?' Bolt':''}`;
+  else it.name=`${M.name} ${H.name} ${N}`;
+  return it;}
 // the metal the bench fletches when none is chosen: iron if you hold it, else the first you hold
 function fletchMetal(t){return t&&benchMetals().includes(t)?t:ingotCount(3)>=1?3:benchMetals().find(m=>ingotCount(m)>=1)||3;}
 const JOINER_ITEM={name:JOINER_NAME,ico:'🧰',type:'misc',weight:4,buyPrice:25,sellMult:.4,tool:'joiner'};

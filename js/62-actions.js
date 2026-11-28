@@ -115,6 +115,41 @@ function _resolveDungeonStrike(_isPow){return resolvePlayerStrike(_isPow);} // S
 // swing does; anything else takes the roll made at release
 function arrowRawFor(u,e){const R=u&&u.roll;if(!R||!e||!e.rng)return u.arrowDmg;
   const b=rollRange(R.bLo,R.bHi,foeRand(e)),a=rollRange(R.aLo,R.aHi,foeRand(e)); /* S2745 — both ends */return Math.max(1,Math.floor((b+a+R.lv)*R.m));}
+// S2777 — ranged by job A (Michael's B on #2153, docs/design/ranged-by-job.md, the heads' table): an arrow's head by purpose, on the
+// item as `arrowHead`. `beast` multiplies the roll on a beast of def 0–1, `armoured` on any foe of def `armDef` or more, `mult` always;
+// the bodkin takes off none of the foe's def (half is taken today); the broadhead bleeds flesh; fire and ice carry Caor's and Sioc's
+// hit riders at the word's own numbers (`RIDERS`), never the schools' 75 perks. A broadhead's slash is its item's `wType`.
+const ARROW_HEADS={
+  hunting:  {name:'Hunting',  beast:1.25,armoured:.6,armDef:2},
+  broadhead:{name:'Broadhead',armoured:.8,armDef:3,bleed:true},
+  bodkin:   {name:'Bodkin',   beast:.85,noDef:true},
+  fire:     {name:'Fire',     mult:.7,rider:'caor'},
+  ice:      {name:'Ice',      mult:.7,rider:'sioc'},
+};
+const ARROW_BLEED={dps:1.5,dur:6};
+// a beast: the wolves, boars and hounds, the spiders, the bears, the eagle and the shark; a wisp is none
+function arrowBeast(e){if(!e||foeUndead(e))return false;const n=e.baseType||e.baseName||e.name||'';if(/Wisp/.test(n))return false;
+  return ['beast','spider','shark'].includes(foeFamily(e))||/Bear|Boar|Wolf|Hound|Stag|Elk/.test(n);}
+// flesh bleeds: not the undead, the constructs (Golem, Gargoyle), the slimes, the wisps, the elementals
+function arrowFlesh(e){if(!e||foeUndead(e))return false;const n=e.baseType||e.baseName||e.name||'';if(/Wisp|Golem|Gargoyle/.test(n))return false;
+  return !['slime','elemental','wraith'].includes(foeFamily(e));}
+function arrowHeadMult(head,e){const H=ARROW_HEADS[head];if(!H||!e)return 1;const d=e.def||0;let m=H.mult||1;
+  if(H.beast&&d<=1&&arrowBeast(e))m*=H.beast;if(H.armoured&&d>=H.armDef)m*=H.armoured;return m;}
+// the arrow's blow on e before the place's own terms (a dormant foe, the challenge): the resist, the roll, the luck, the head and the def
+function arrowDealt(u,e){const wt=u.wType||'pierce',H=ARROW_HEADS[u.arrowHead];
+  const resistMult=(e.resist&&typeof e.resist[wt]==='number')?e.resist[wt]:1.0;
+  let dmg=Math.max(1,Math.floor(arrowRawFor(u,e)*resistMult*_fortuneCrit(e)*arrowHeadMult(u.arrowHead,e)));
+  const defPierced=!!(H&&H.noDef);
+  if(typeof e.def==='number'&&!defPierced)dmg=Math.max(1,dmg-Math.floor(e.def*0.5));
+  return {dmg,resistMult,wt,defPierced};}
+// the head's rider on a foe the arrow left standing: the bleed (not stacked: a second refreshes its time), the burn, the slow
+function arrowRider(u,e,dealt){const H=ARROW_HEADS[u&&u.arrowHead];if(!H||!e||e.dead||e.hp<=0)return null;
+  if(H.rider)return riderHit(e,H.rider,dealt,{arrow:true,caught:true});
+  if(H.bleed&&arrowFlesh(e)){const now=playClockS,B=e._bleed;
+    if(B&&B.until>now)B.until=now+ARROW_BLEED.dur;
+    else e._bleed={dps:ARROW_BLEED.dps,until:now+ARROW_BLEED.dur,next:now+1,acc:0,dun:!!(lid&&lid.startsWith('dyn_')),key:laidKey()};
+    RIDDEN.add(e);return {bleed:ARROW_BLEED.dur};}
+  return null;}
 // S1457 — the crossbow's shot (#745 2 A): a click while spanned, with bolts in the quiver, shoots at once; the span starts over
 function xbowShoot(){
   if(!_hasArrows()){sndBowEmpty();showMsg('No bolts equipped.','#cc8844');return false;}
@@ -212,6 +247,7 @@ function fireArrow(strength,o){
     // for a target with no id
     roll: {bLo: bowLo, bHi: bowHi, aLo, aHi, lv: 0, m: skillMult('bow') * drawMult * finesseMult}, /* S941 — no level floor; the Bow skill in the multiplier */
     wType: wTypeResolved,
+    arrowHead: ammo.arrowHead || null, /* S2777 — the head by purpose (ARROW_HEADS) */
     // Carry source-bow ref for hit-message attribution (no need to retain
     // ammo ref — damage was already rolled).
     bowName: bow.name,
