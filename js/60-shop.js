@@ -481,6 +481,7 @@ function marketHere(){const id=counterSiteId();return !!id&&marketOn(id);}
 // five; the sea's none). Armour, cloaks, food and the rest keep no home and no factor.
 const HOME_PRICE={here:.85,abroad:1.2};let _herbByName=null;
 function itemHome(it){if(!it)return null;if(it.make&&SWORD_MAKES[it.make])return it.make;
+  if(it.arrowHead==='ice')return 'mark'; /* S2779 — the Mark's ice arrows */
   if(it.type==='herb'&&typeof HERB_DEF!=='undefined'&&typeof herbIsland==='function'){if(!_herbByName){_herbByName=new Map();for(const k in HERB_DEF){const d=HERB_DEF[k];if(d&&d.item&&d.item.name&&!_herbByName.has(d.item.name))_herbByName.set(d.item.name,k);}}
     const k=_herbByName.get(it.name);return k?herbIsland(k):null;}
   return null;}
@@ -1033,7 +1034,7 @@ function renderShop(){
   {const pk=minersPickFor(currentHouse);if(pk.length)stock=[...stock,...pk.filter(a=>!stock.some(b=>b.name===a.name))];} /* S1491 — the pick at the smith's and the goods shop */
   {const hk=hatchetFor(currentHouse);if(hk.length)stock=[...stock,...hk.filter(a=>!stock.some(b=>b.name===a.name))];} /* S1511 — and the hatchet */
   if(currentHouse&&currentHouse.type==='weapon'&&!stock.some(b=>b.leather))stock=[...stock,{...SURV_ITEMS.leather}]; /* S2131 — the tanner's leather, 12, for who won't wait */
-  {const jk=[...joinerKitFor(currentHouse),...feathersFor(currentHouse)];if(jk.length)stock=[...stock,...jk.filter(a=>!stock.some(b=>b.name===a.name))];} /* S1517 — the joiner's kit beside them, feathers at the goods shop */
+  {const jk=[...joinerKitFor(currentHouse),...feathersFor(currentHouse),...iceArrowsFor(currentHouse)];if(jk.length)stock=[...stock,...jk.filter(a=>!stock.some(b=>b.name===a.name))];} /* S1517 — the joiner's kit beside them, feathers at the goods shop */
   {const vl=vialFor(currentHouse);if(vl.length)stock=[...stock,...vl.filter(a=>!stock.some(b=>b.name===a.name))];} /* S2560 — the glass vial at an apothecary and Aurenne's goods shops */
   {const cp=clayPotFor(currentHouse);if(cp.length)stock=[...stock,...cp.filter(a=>!stock.some(b=>b.name===a.name))];} /* S1837 — the clay pot at an apothecary and the goods shop */
   {const sv=survivalFor(currentHouse);if(sv.length)stock=[...stock,...sv.filter(a=>!stock.some(b=>b.name===a.name))];} /* S1486 — the tinderbox and produce at the goods shop and the inn, fish in a port */ /* S1483 — the mortar at an apothecary and the Mages' Guild */ // S564 — the light line at the armourer, robes at a goods shop

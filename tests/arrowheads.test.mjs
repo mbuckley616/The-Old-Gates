@@ -112,5 +112,38 @@ check(`a quiver short of five: the bag's first stack goes instead (${make.f2.nam
   make.f2.name === 'Fire Arrow' && make.f2.huntLeft === 20 && make.f2.fireStack === 5 && make.f2.pitch === 0 && /pitch/.test(make.f3), make);
 check(`a broadhead dipped keeps its metal and drops its slash (${make.f4.name}, ${make.f4.dmg}, ${make.f4.wType}; ${make.f4.left} left)`,
   make.f4.name === 'Steel Fire Arrow' && make.f4.dmg === '4-8' && make.f4.wType === null && make.f4.left === 1, make.f4);
+// 5. the quiver key (Session 2779): B with a bow in hand turns to the next kind in the bag, 0.4 s on the play clock with no draw
+const qv = await page.evaluate(() => { const out = {}, bag0 = BAG.splice(0, BAG.length), a0 = EQ.ammo, w0 = EQ.weapon;
+  const fire = new KeyboardEvent('keydown', { code: 'KeyB', bubbles: true }); const G = document.getElementById('g');
+  try { EQ.weapon = { name: 'Test Bow', ico: '🏹', type: 'equip', slot: 'weapon', atk: [5, 5], weaponShape: 'bow', wType: 'pierce', twoHand: true, weight: 3 };
+    EQ.ammo = arrowOf(3, 9); bagAdd(arrowHeadOf('broadhead', 3, 8)); bagAdd(arrowHeadOf('hunting', 3, 10)); bagAdd({ ...BOLT_IRON, qty: 12 });
+    const t0 = playClockS; out.t1 = quiverTurn(); out.q1 = EQ.ammo.name + ' ' + EQ.ammo.qty; out.turning = quiverTurning(); out.left = +(_quiverUntil - t0).toFixed(2);
+    _bowDrawing = false; out.draw = (() => { const k = _hasArrows() && !quiverTurning(); return k; })();
+    _quiverUntil = 0; quiverTurn(); out.q2 = EQ.ammo.name; _quiverUntil = 0; quiverTurn(); out.q3 = EQ.ammo.name; _quiverUntil = 0; quiverTurn(); out.q4 = EQ.ammo.name;
+    out.bag = BAG.filter(b => b.type === 'ammo').map(b => b.name + ' ' + b.qty).join(', ');
+    _bowDrawing = true; _bowDrawT = .5; _quiverUntil = 0; quiverTurn(); out.letDown = !_bowDrawing;
+    // a crossbow turns among bolts only: one kind of bolt, none other
+    EQ.weapon = { ...EQ.weapon, weaponShape: 'crossbow' }; EQ.ammo = { ...BOLT_IRON, qty: 3 }; const bi = BAG.findIndex(b => b.ammoType === 'bolt'); if (bi >= 0) BAG.splice(bi, 1);
+    _quiverUntil = 0; out.xb = quiverTurn(); bagAdd(arrowHeadOf('fire', 3, 5, true)); _quiverUntil = 0; quiverTurn(); out.xbq = EQ.ammo.name; XBOW.spanT = 99; out.xbShoot = (xbowShoot(), XBOW.spanT);
+    EQ.weapon = null; _quiverUntil = 0; out.none = quiverTurn();
+    // the key itself reaches it
+    EQ.weapon = { ...w0 && w0.weaponShape === 'bow' ? w0 : { name: 'Test Bow', type: 'equip', slot: 'weapon', atk: [5, 5], weaponShape: 'bow', wType: 'pierce' } }; _quiverUntil = 0; const nm = EQ.ammo && EQ.ammo.name;
+    (G || window).dispatchEvent(fire); out.key = { was: nm, now: EQ.ammo && EQ.ammo.name, turning: quiverTurning() };
+    // the Mark's goods shops sell a dozen ice arrows, the Mark's make; nowhere else
+    const find = nk => { for (let i = 0; i < 48; i++) for (let j = 0; j < 48; j++) { let k; try { k = nationKeyOf(i, j); } catch (e) { continue; } if (k !== nk) continue; const c = getCell(i, j), t = c && c.sites && c.sites.find(q => /^c-?\d+_-?\d+_s\d+$/.test(q.id)); if (t) return t; } return null; };
+    const mk = find('mark'), ga = find('gatelands'), au = find('aurenne');
+    const sold = t => t ? iceArrowsFor({ type: 'misc', siteId: t.id }).map(x => x.name + ' ' + x.qty) : null;
+    out.shop = { mark: sold(mk), gat: sold(ga), aur: sold(au), smith: mk ? iceArrowsFor({ type: 'weapon', siteId: mk.id }).length : null, home: itemHome(arrowHeadOf('ice', 3, 1)), homeIron: itemHome(arrowOf(3, 1)) };
+  } finally { BAG.splice(0, BAG.length, ...bag0); EQ.ammo = a0; EQ.weapon = w0; _quiverUntil = 0; _bowDrawing = false; }
+  return out; });
+console.log('quiver', JSON.stringify(qv));
+check(`B turns the quiver: Iron Arrow → ${qv.q1}, then ${qv.q2}, ${qv.q3}, ${qv.q4} (the bag: ${qv.bag})`,
+  qv.t1 && qv.q1 === 'Iron Broadhead 8' && qv.q2 === 'Hunting Arrow' && qv.q3 === 'Iron Arrow' && qv.q4 === 'Iron Broadhead' && !/Bolt/.test(qv.q2 + qv.q3), qv);
+check(`it takes ${qv.left} s on the play clock, and no draw starts meanwhile; a held draw is let down`, qv.turning && qv.left === .4 && qv.draw === false && qv.letDown, qv);
+check(`a crossbow turns among bolts alone (${qv.xb} with one kind; then ${qv.xbq}); no bolt is loosed while it turns; nothing in hand, nothing (${qv.none})`,
+  qv.xb === false && qv.xbq === 'Iron Fire Bolt' && qv.xbShoot === 99 && qv.none === false, qv);
+check(`the key B reaches it (${qv.key.was} → ${qv.key.now})`, qv.key.now !== qv.key.was && qv.key.turning, qv.key);
+check(`the Mark's goods shop sells ${qv.shop.mark}; the Gatelands' ${JSON.stringify(qv.shop.gat)}, Aurenne's ${JSON.stringify(qv.shop.aur)}, the Mark's smith none; the Mark's make (${qv.shop.home})`,
+  JSON.stringify(qv.shop.mark) === '["Iron Ice Arrow 12"]' && JSON.stringify(qv.shop.gat) === '[]' && JSON.stringify(qv.shop.aur) === '[]' && qv.shop.smith === 0 && qv.shop.home === 'mark' && qv.shop.homeIron === null, qv.shop);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

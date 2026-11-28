@@ -2573,6 +2573,9 @@ function hasJoinerKit(){return BAG.some(b=>b&&b.tool==='joiner');}
 function benchHere(){return hasJoinerKit()||cabinBench()||homeFitHere('bench');} /* S2137 — your house's workbench */
 function joinerKitFor(h){return h&&(h.type==='weapon'||h.type==='misc')?[{...JOINER_ITEM}]:[];}
 function feathersFor(h){return h&&h.type==='misc'?[{...BENCH_ITEMS.feathers}]:[];}
+// S2779 — the Mark's ice arrows (ranged by job A, #2153 B): a dozen Iron Ice Arrows at every goods shop on the Mark and nowhere else; the
+// Mark's make, so ×0.85 there and ×1.2 sold abroad (itemHome, 60-shop.js)
+function iceArrowsFor(h){return h&&h.type==='misc'&&houseIsle(h)==='mark'?[arrowHeadOf('ice',3,12)]:[];}
 function plankCount(){return bagCount(b=>b.plank);}
 // the bow's metals: those an ingot is smelted of. S2496 — Draconic and above too: their bows take skywood planks for planks
 function benchMetals(){return INGOT_DEF.map(d=>d.tier);}

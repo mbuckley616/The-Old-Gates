@@ -150,8 +150,22 @@ function arrowRider(u,e,dealt){const H=ARROW_HEADS[u&&u.arrowHead];if(!H||!e||e.
     else e._bleed={dps:ARROW_BLEED.dps,until:now+ARROW_BLEED.dur,next:now+1,acc:0,dun:!!(lid&&lid.startsWith('dyn_')),key:laidKey()};
     RIDDEN.add(e);return {bleed:ARROW_BLEED.dur};}
   return null;}
+// S2779 — the quiver key (ranged by job A, Michael's B on #2153): B while a bow or a crossbow is in hand turns the quiver to the next kind
+// of its ammo in the bag (the first in the bag's order; the one put away goes to the bag's end, so B again walks them all). It takes 0.4 s,
+// on the play clock, and no draw starts and no bolt is loosed while it turns; a draw held when it is pressed is let down.
+const QUIVER_TURN_S=.4;let _quiverUntil=0;
+function quiverTurning(){return playClockS<_quiverUntil;}
+function quiverTurn(){if(!_isBowEquipped()&&!_isCrossbowEquipped())return false;
+  const kind=_isCrossbowEquipped()?'bolt':'arrow',cur=EQ.ammo&&(EQ.ammo.qty||0)>0&&(EQ.ammo.ammoType||'arrow')===kind?EQ.ammo:null;
+  const i=BAG.findIndex(b=>b&&b.type==='ammo'&&(b.ammoType||'arrow')===kind&&(b.qty||0)>0&&(!cur||b.name!==cur.name));
+  if(i<0){showMsg(kind==='bolt'?'No other bolts in the bag.':'No other arrows in the bag.','#cc8844');return false;}
+  const it=BAG[i];BAG.splice(i,1);if(EQ.ammo&&EQ.ammo.name&&(EQ.ammo.qty||0)>0)bagAdd({...EQ.ammo});EQ.ammo={...it};
+  _quiverUntil=playClockS+QUIVER_TURN_S;if(_bowDrawing){_bowDrawing=false;_bowDrawT=0;}
+  if(typeof sndEquipItem==='function')sndEquipItem(it);showMsg(`🏹 ${it.name} — ${it.qty} in the quiver`,'#c8a878');
+  if(typeof renderInv==='function')renderInv();return true;}
 // S1457 — the crossbow's shot (#745 2 A): a click while spanned, with bolts in the quiver, shoots at once; the span starts over
 function xbowShoot(){
+  if(quiverTurning())return false; /* S2779 — the quiver turning */
   if(!_hasArrows()){sndBowEmpty();showMsg('No bolts equipped.','#cc8844');return false;}
   if(!xbowSpanned()){showMsg('The crossbow is not spanned yet.','#aaa');return false;}
   stamina=Math.max(0,stamina-_stamCost(BOW_RELEASE_STAM_COST));
