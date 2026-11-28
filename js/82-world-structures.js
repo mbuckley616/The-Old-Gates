@@ -747,7 +747,7 @@
   let LIGHT_ON=null;
   function tickLighthouses(){if(!LIGHTS.length||!PKIT.places.lighthouseLit)return;for(let i=LIGHTS.length-1;i>=0;i--)if(!LIGHTS[i].group.parent)LIGHTS.splice(i,1);
     const h=typeof gameHour==='function'?gameHour():12,on=h>=19||h<7;if(on!==LIGHT_ON){LIGHT_ON=on;PKIT.places.lighthouseLit(on);}}
-  // S2770 (Michael's A on #1983, the question's A: "the shipyard beside a port's quay, one port in three"; OG-046, OG-014) — the Gatelands'
+  // S2771 (Michael's A on #1983, the question's A: "the shipyard beside a port's quay, one port in three"; OG-046, OG-014) — the Gatelands'
   // shipyard (PKIT.places.shipyard, places.js's gatelandsShipyard) on the shore beside one Gatelands port in three (by its id, pHash of
   // <site>|shipyard), on the side of the quay away from the shipwright's pad, the berth and the breakwater, else past them. Read by place (withPlace over
   // the port): lines parallel to the quay, from 24 m off its line out to 150 m (from 30 m on the shipwright's side), 3 m apart; on each the shore is where the land first falls under

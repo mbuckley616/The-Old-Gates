@@ -12317,7 +12317,7 @@ function aurenneOrrery(hAt, o = {}) {
     return { group, tris: Math.round(tris), draws: group.children.length - 1 + (cot.userData.calls || 0), top: +(DT + 1.5).toFixed(2), tower: { r0, r1, h }, gallery: { y: GY, rOut: GR, rail: RAIL },
       lantern: { r: LR, y0: L0, y1: L1 }, focal: [0, FY, 0], door, cottage: { x: CX, z: CZ, w: plan.w, d: plan.d, ry: CRY, door: [+(CX + cd.x).toFixed(2), +(CZ + cd.z).toFixed(2)] }, wall, sol };
   }
-  // S2770 — the Gatelands' shipyard in the game (Michael's A on #1983: "by what each serves, one kind a session"; the question's A: "the
+  // S2771 — the Gatelands' shipyard in the game (Michael's A on #1983: "by what each serves, one kind a session"; the question's A: "the
   // shipyard beside a port's quay, one port in three"; places.js's gatelandsShipyard, Session 981; OG-046, OG-014). As drawn, at true size,
   // in the kit's frame: +z inland, the slip along z, y 0 the sea's surface: two ground ways on sleepers at 1 in 12 from the yard 22 m up the
   // shore into water at their foot; the hull on the stocks in the sloop's own lines (glSloop's sections, rebuilt here as lines only), bow up
