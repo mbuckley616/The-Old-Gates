@@ -5240,7 +5240,7 @@ function buildRobePatches(G, body, byName, meshes, root, skeleton) {
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = 'robePatches'; mesh.noCast = true; mesh.userData.src = { shells: shells.map(s => s.name), at: new Int32Array(A.src) }; root.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(skeleton, body.bindMatrix); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; meshes.push(mesh);
   return { mesh, stats: { n: placed.length, asked: n, hidden, crowded, cand: cand0, K: +K.toFixed(3), tris: A.position.length / 9, draws: 1, lowest: +Math.min(...placed.map(q => q.y)).toFixed(3), highest: +Math.max(...placed.map(q => q.y)).toFixed(3), front: placed.filter(q => q.z > 0).length } };
 }
-// ── the ivy (Session 2781; Bláthnat's, OG-054 at c: "half grown into the tree", the ivy the elm's and not hers, Michael's C on #1911) ──
+// ── the ivy (Session 2782; Bláthnat's, OG-054 at c: "half grown into the tree", the ivy the elm's and not hers, Michael's C on #1911) ──
 // D.ivy, a colour (the leaves' middle green): trails of ivy over the shoulders and down the breast and the hair's fall, and, with the
 // lap's blanket, over the wool. A trail starts near the top of where it may grow and walks down what is worn, a step of 3 to 4.5 cm at a
 // time, wandering a little from side to side; each step lays a leaf (three-lobed, 4 to 7 cm, cupped along its midrib, its tip lifted off
@@ -5339,7 +5339,7 @@ function buildIvy(G, body, byName, meshes, root, skeleton) {
       const mesh = new THREE.Mesh(g, mat); mesh.name = 'lapIvy'; mesh.castShadow = mesh.receiveShadow = true; mesh.userData.shield = true; root.add(mesh); mesh.updateMatrixWorld(true); lapM.attach(mesh); stats.tris += A.position.length / 9; stats.draws++; } }
   stats.tris = Math.round(stats.tris); stats.K = +K.toFixed(3); stats.cand = cand.length; return { stats };
 }
-// ── the birds that keep her company (Session 2782; Bláthnat's three bluebirds, OG-054 at c: "three bluebirds for the wren", Michael's C on #1911) ──
+// ── the birds that keep her company (Session 2783; Bláthnat's three bluebirds, OG-054 at c: "three bluebirds for the wren", Michael's C on #1911) ──
 // D.birds, a count (0 to 3): bluebirds, 15 cm from beak to tail, a blue back, head and wings, a rust breast, a pale belly, black eyes and
 // beak, perched: the first on her left shoulder, the second on her right, the third on the blanket by her left knee. Each stands on the
 // highest of what is under its feet within 3 cm (the hair, the ivy, the wool), 2 mm over it, faces forward and a little out, and is
@@ -6269,9 +6269,9 @@ function* makePersonSteps(G, o = {}) {
   let pipeStats = null; if (D.pipe && !D.helm && !hoodUpOn(D) && !veilOn(D) && !(D.tier && tierHelmOn(D))) pipeStats = buildPipe(G, body, byName, meshes, root, heads, jp, ix.bones).stats;
   // seated on the place's seat (Session 2774): the lap's blanket built over what is worn, then the hands lifted onto it
   let seatSt = null; if (D.seat && !D.chair) seatSt = buildSeat(G, body, byName, meshes, root, pose, plumb, D.lap ? buildLap : null);
-  // the ivy (Session 2781), after the seat: on the tunic and the hair, and on the lap's blanket once it is laid and the hands are on it
+  // the ivy (Session 2782), after the seat: on the tunic and the hair, and on the lap's blanket once it is laid and the hands are on it
   let ivySt = null; if (D.ivy) ivySt = buildIvy(G, body, byName, meshes, root, skeleton)?.stats ?? null;
-  // the birds (Session 2782), last of what she wears: they stand on the ivy and the wool
+  // the birds (Session 2783), last of what she wears: they stand on the ivy and the wool
   let birdSt = null; if (D.birds > 0) birdSt = buildBirds(G, body, byName, meshes, root, skeleton)?.stats ?? null;
   // the wheeled chair (Session 1106), last, built to the seated body and everything on it
   yield;
@@ -6606,7 +6606,7 @@ const CAST = {
   // Bláthnat, the Rooted One (Session 2774): Old Blood, small and old, sat at the foot of the oldest elm by a Gatelands shrine since the elm
   // was a switch. At c, OG-054 as drawn (Michael's C on #1911): the skin green-grey, the hair dark with moss in it and loose to the waist,
   // the marks to the elbow, a moss-green tunic and trousers, barefoot, seated on the root (D.seat: the place gives the seat) with a
-  // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2781), and three bluebirds, on her shoulders and the wool (D.birds, Session 2782). The twigs from her shoulders are the next session's
+  // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2782), and three bluebirds, on her shoulders and the wool (D.birds, Session 2783). The twigs from her shoulders are the next session's
   Bláthnat: { people: 'oldblood', fixed: true, g: 0, age: .97, muscle: .3, weight: .2, metres: 1.5, skin: [.3, .37, .27], hairCol: [.1, .14, .06], hair: { style: 'loose', len: .85 }, marks: .3,
     dress: { tunic: [.3, .33, .26], trousers: [.26, .28, .22], seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09], birds: 3 } } };
 // a cast member's genome: their name's roll, then the sheet. `o.people` keeps a people the caller already knows (Corwin's), unless the
