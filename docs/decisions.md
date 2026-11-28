@@ -3,6 +3,18 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The Great Club: as built, the mace's roll, or a two-hander's? (from the systems builder, 2026-11-28, #2166)
+**The question.** The Great Club is the weakest weapon in the game at every tier. It rolls 0.55–0.75 of the tier's base, a dagger's damage, at the mace's 0.61 s swing, with both hands and so no shield: light swings deal 8.2 a second at Wooden (dagger 10.9, mace 13.1) and 49.9 at tier 8 (mace 78.6). For that it has 1.9 m of reach, 12 posture a blow (37.5 a power blow), a 40% block without a shield and the haft parry. Barnaby sells it as the two-handed starter and the creator offers it; the critic of 28 Nov called it "the weakest weapon I held".
+
+**Options.**
+- **A.** As built. Its case is the reach and the posture.
+- **B (recommended).** The mace's roll, 0.90–1.15 (Wooden 7–9, Steel 15–20): a two-handed mace, the shield given up for reach, posture and the block.
+- **C.** Between the mace and the war hammer, 1.10–1.35 (Wooden 9–11, 16.4/s): a two-hander's premium, held under the hammer because it swings at the mace's pace.
+
+The staff keeps its 0.55–0.75 either way; a great club already in a save keeps its numbers (since S2752).
+
+**Recommendation.** B.
+
 ### Ranged by job: the quiver by head, those plus the shot in the world, or those plus recovery and foes' heads? (from the designer, 2026-11-28, #2153)
 **The question.** Every arrow in the game today is one kind in different metals, and fire in the gates belongs to Caor alone. OG-129 asks for arrow heads by purpose, fire arrows that light braziers and burn webs, a shot that cuts a rope, and a noise that lures a guard. How much of that should the bow do? The page is `docs/design/ranged-by-job.md`.
 
