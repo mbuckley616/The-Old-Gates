@@ -17,6 +17,7 @@
 // Session 2187 the watchtower's foot on the point's grey rock, and boulders down to the shore.
 // Session 2190 the cove cut only inside its inlet (it cut its whole 80 m patch to the bed), its crag in the kit's rock.
 // Session 2196 the hunting cabin's door opens on its room.
+// Session 2770 the Gatelands' shipyard (PKIT.places.shipyard) on the shore beside one rolled port in three.
 import { boot, check } from './lib/game.mjs';
 const g = await boot({ look: 'new' }); const { page } = g; await g.intoWorld();
 await page.evaluate(() => REN.setSize(320, 180, false));
@@ -589,5 +590,22 @@ const lm = !lh.near ? null : await page.evaluate(id => { const m = LIGHTS.find(m
 console.log(JSON.stringify({ lh, lm }));
 check(`S2639: ${lh.n} of ${lh.ports} Gatelands ports keep a lighthouse within a kilometre, over the sea, the same when asked again`, lh.n > 5 && lh.n <= lh.ports && lh.same && lh.ring, lh);
 check(`S2639: the nearest lighthouse (${lm && lm.kit && lm.kit.tris} triangles in ${lm && lm.kit && lm.kit.draws} draws; far ${lm && lm.kit && lm.kit.farTris} in ${lm && lm.kit && lm.kit.farDraws}) level on its headland, the sea before it, its tower and cottage solid and the path open, its lamp lit at night only`, lm && !lm.none && lm.kit.draws <= 30 && lm.kit.tris < 30000 && lm.kit.farDraws <= 2 && Math.abs(lm.ground) < .05 && Math.abs(lm.yard) < .3 && lm.sea < 1 && lm.tower && lm.cottage && !lm.path && lm.far && lm.near && lm.night > 1 && lm.day === 0, lm);
+// Session 2770 (Michael's A on #1983, the shipyard "beside a port's quay, one port in three"): the Gatelands' shipyard (shipyardsAt, 82;
+// PKIT.places.shipyard) on the shore beside a rolled port, the same when asked again; its yard level at 1.4 m over the sea, the slip's bed
+// under the ways and the sea at its foot, the hull on the stocks solid and the yard open, its far copy one draw past YARD_LOD
+const sy = await page.evaluate(() => { const G = [...CELLS.values()].filter(c => c.type !== 'sea' && !c.home && nationKeyOf(c.i, c.j) === 'gatelands'); let rolled = 0;
+  G.forEach(c => c.sites.forEach(t => { if (t.kind === 'port' && pHash(t.id + '|shipyard') % 3 === 0) rolled++; }));
+  const M = G.flatMap(c => shipyardsAt(c)), again = G.flatMap(c => { const k = c._yards; delete c._yards; const r = shipyardsAt(c); c._yards = k; return r; });
+  const same = M.length === again.length && M.every((m, i) => m.x === again[i].x && m.z === again[i].z && m.ry === again[i].ry);
+  M.sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)); const m0 = M[0]; return { rolled, n: M.length, same, ports: M.map(m => m.site), near: m0 && { id: m0.id, x: m0.x, z: m0.z, ry: m0.ry } }; });
+if (sy.near) { await page.evaluate(m => WORLD.enter(m.x + Math.sin(m.ry) * 40, m.z + Math.cos(m.ry) * 40, 0, 'test'), sy.near); for (let n = 0; n < 10; n++) { await g.cells(); if (await page.evaluate(id => YARDS.some(m => m.id === id), sy.near.id)) break; await page.waitForTimeout(1000); } await g.spin(null, 30); }
+const ym = !sy.near ? null : await page.evaluate(id => { const m = YARDS.find(m => m.id === id); if (!m) return { none: true }; const Fr = yardFrame(m), H = (lx, lz) => +(worldH(...Fr.toW(lx, lz)) - SEA_Y).toFixed(2);
+  const L = m.group, C = CAM.clone(), w = new THREE.Vector3(); L.getWorldPosition(w); C.position.set(w.x + 300, w.y + 10, w.z); C.updateMatrixWorld(); L.update(C); const far = L.levels[1].object.visible && !L.levels[0].object.visible;
+  C.position.set(w.x + 20, w.y + 2, w.z); C.updateMatrixWorld(); L.update(C); const near = L.levels[0].object.visible && !L.levels[1].object.visible;
+  const slip = [0, 8, 16].map(z => +(m.kit.ways && (.5 + (z - 6) / 12) - H(0, z)).toFixed(2));
+  return { kit: { tris: m.kit.tris, draws: m.kit.draws, farTris: m.kit.farTris, farDraws: m.kit.farDraws }, yard: [H(-15, 18), H(0, 26), H(8, 20)], slip, foot: H(0, -12), far, near, hull: solidAt(...Fr.toW(0, 12.6)), open: solidAt(...Fr.toW(-12, 10)) }; }, sy.near && sy.near.id);
+console.log(JSON.stringify({ sy, ym }));
+check(`S2770: ${sy.n} of ${sy.rolled} rolled Gatelands ports keep a shipyard on their shore (${sy.ports.join(', ')}), the same when asked again`, sy.n >= 3 && sy.n <= sy.rolled && sy.same, sy);
+check(`S2770: the nearest shipyard (${ym && ym.kit && ym.kit.tris} triangles in ${ym && ym.kit && ym.kit.draws} draws; far ${ym && ym.kit && ym.kit.farTris} in ${ym && ym.kit && ym.kit.farDraws}): its yard level at 1.4 m over the sea (${ym && ym.yard}), the ways over their bed (${ym && ym.slip}), the sea at the slip's foot (${ym && ym.foot}), the hull solid and the yard open`, ym && !ym.none && ym.kit.draws <= 16 && ym.kit.tris < 16000 && ym.kit.farDraws === 1 && ym.yard.every(h => Math.abs(h - 1.55) < .25) && ym.slip.every(d => d > .1 && d < .8) && ym.foot < -1 && ym.hull && !ym.open && ym.far && ym.near, ym);
 check('no page errors', g.errs.length === 0, g.errs.slice(0, 5));
 await g.close();
