@@ -335,5 +335,23 @@ check('the herbal card: Firemoss ×4, its island and rarity, where it grows; I e
   && /IIIResist Coldlearnt at the mortar/.test(CD.moss.text) && /IVunknownstudy to discover/.test(CD.moss.text), CD.moss.text);
 check('a potion keeps its rows on the card: ×2 once, Heals +25 HP, Click to use', /Minor Healing Potion ×2/.test(CD.pot.text) && !/Qty/.test(CD.pot.text) && /Heals\+25 HP/.test(CD.pot.text) && /Click to use/.test(CD.pot.text), CD.pot.text);
 
+// S2785 — the picture at the card's head (C): the weapon in the bronze window, the herb a plate with its 10 cm bar, each drawn once and
+// put into the card on show; the next card for the same thing has it at once
+const PC = await page.evaluate(async () => {
+  const sword = makeItem(3, WEAPON_TYPES.find(t => t.type === 'Sword'), WEAPON_ENCHANTS.find(e => e.id === 'fire'), false), moss = { ...HERB_DEF.firemoss.item, _typeKey: 'firemoss', qty: 4 };
+  const wait = async key => { for (let i = 0; i < 600 && !CARD_PIC.url.has(key); i++) await new Promise(r => setTimeout(r, 100)); return CARD_PIC.url.has(key); };
+  const one = async it => { BAG.push(it); showBagTooltip(BAG.length - 1, { clientX: 400, clientY: 300 }); const key = cardPicKey(it), first = !!document.querySelector('#bag-tooltip .pic img');
+    const drawn = await wait(key); const el = document.querySelector('#bag-tooltip .pic'), img = el && el.querySelector('img'), bar = el && el.querySelector('.bar');
+    const o = { kind: el && el.className, first, drawn, put: !!img, cap: el ? el.textContent : '', url: (CARD_PIC.url.get(key) || '').length, bar: bar ? parseFloat(bar.style.width) : 0, ms: Math.round(CARD_PIC.ms), err: CARD_PIC.err };
+    hideBagTooltip(); showBagTooltip(BAG.length - 1, { clientX: 400, clientY: 300 }); o.again = !!document.querySelector('#bag-tooltip .pic img'); hideBagTooltip(); BAG.pop(); return o; };
+  const potion = { name: 'Minor Healing Potion', ico: '🧪', type: 'potion', heal: 25, qty: 1 };
+  BAG.push(potion); showBagTooltip(BAG.length - 1, { clientX: 400, clientY: 300 }); const none = !document.querySelector('#bag-tooltip .pic'); hideBagTooltip(); BAG.pop();
+  return { sword: await one(sword), moss: await one(moss), none }; });
+console.log('picture', JSON.stringify({ ...PC, sword: { ...PC.sword }, moss: { ...PC.moss } }));
+check(`the card's picture: the sword in the window (${PC.sword.ms} ms), "${PC.sword.cap}"; the moss on a plate with a 10 cm bar ${PC.moss.bar}% across; each at once the second time; a potion has none`,
+  /pic win/.test(PC.sword.kind) && PC.sword.drawn && PC.sword.put && PC.sword.url > 5000 && /^Iron Sword of Flames, 0\.\d\d m$/.test(PC.sword.cap) && PC.sword.again && !PC.sword.first
+  && /pic plate/.test(PC.moss.kind) && PC.moss.drawn && PC.moss.put && PC.moss.url > 5000 && /Firemoss, from the life/.test(PC.moss.cap) && PC.moss.bar > 3 && PC.moss.bar < 60 && PC.moss.again
+  && PC.none, PC);
+
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
