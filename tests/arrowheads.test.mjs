@@ -146,6 +146,44 @@ check(`a crossbow turns among bolts alone (${qv.xb} with one kind; then ${qv.xbq
 check(`the key B reaches it (${qv.key.was} → ${qv.key.now})`, qv.key.now !== qv.key.was && qv.key.turning, qv.key);
 check(`the Mark's goods shop sells ${qv.shop.mark}; the Gatelands' ${JSON.stringify(qv.shop.gat)}, Aurenne's ${JSON.stringify(qv.shop.aur)}, the Mark's smith none; the Mark's make (${qv.shop.home})`,
   JSON.stringify(qv.shop.mark) === '["Iron Ice Arrow 12"]' && JSON.stringify(qv.shop.gat) === '[]' && JSON.stringify(qv.shop.aur) === '[]' && qv.shop.smith === 0 && qv.shop.home === 'mark' && qv.shop.homeIron === null, qv.shop);
+// 5b. the noise (Session 2781): an arrow on the ground 3 m from an unaware Bandit 30 m off draws it to look; its neighbour stays
+await page.evaluate(() => _drive(null, 120)); /* the chunks round the start streamed, so their trees stand */
+const nz = await page.evaluate(() => { forceTime(12); const out = {}, keep = ZE.splice(0, ZE.length), x0 = px, z0 = pz, wx0 = WX.type;
+  let fx = -Math.sin(yaw), fz = -Math.cos(yaw), far = 30, A, B, found = false;
+  for (const D of [30, 45, 60, 80]) { for (let k = 0; k < 24 && !found; k++) { const an = k * Math.PI / 12, dx = Math.sin(an), dz = Math.cos(an), cx = px + dx * D, cz = pz + dz * D, qx = -dz, qz = dx; let ok = true;
+      for (let u = -13; u <= 8 && ok; u += .25) for (let v = -1.5; v <= 1.5 && ok; v += .5) if (currentZoneSolid(cx + qx * u + dx * v, cz + qz * u + dz * v)) ok = false; /* the foes' line, 1.5 m either side */
+      if (ok) { fx = dx; fz = dz; far = D; found = true; } } if (found) break; }
+  out.found = found; const sx = -fz, sz = fx;
+  try { WX.type = 'clear'; const spot = [px + fx * far, pz + fz * far];
+    const mk = (ox, oz) => { const e = unlockFoe(buildZoneEnemy(WORLD.scene, [], spot[0] + ox, spot[1] + oz, 'Bandit', null)); e.atkCd = 99; e.homeX = e.x; e.homeZ = e.z; ZE.push(e); return e; };
+    A = mk(sx * 3, sz * 3); B = mk(sx * 6.5, sz * 6.5);
+    // the arrow itself: flown into the ground at the spot through tickArrowMotion
+    const a = new THREE.Object3D(); a.position.set(spot[0], activeTerrainH(spot[0], spot[1]) + .5, spot[1]); WORLD.scene.add(a);
+    a.userData = { vx: 0, vy: -10, vz: 0, life: ARROW_LIFE, isArrow: true, bowName: 'Test Bow' };
+    let st = 'flying'; for (let i = 0; i < 30 && st === 'flying'; i++) st = tickArrowMotion(a, 1 / 60, true); WORLD.scene.remove(a);
+    out.st = st; out.drawnA = !!A._lookAt; out.drawnB = !!B._lookAt;
+    const t0 = playClockS; let at = null, scanT = null, gone = null, yaws = new Set();
+    _drive(() => { px = x0; pz = z0; WX.type = 'clear'; A.atkCd = B.atkCd = 99; const L = A._lookAt;
+      if (L && L.phase === 'scan' && at === null) { at = +(playClockS - t0).toFixed(2); scanT = playClockS; out.reach = +Math.hypot(A.x - spot[0], A.z - spot[1]).toFixed(2); }
+      if (L && L.phase === 'scan') yaws.add(Math.round(A.combatYaw * 10));
+      if (!L && at !== null) { gone = +(playClockS - scanT).toFixed(2); return true; } return A.alert; }, 1500);
+    out.at = at; out.scan = gone; out.yaws = yaws.size; out.alertA = A.alert; out.alertB = B.alert; out.pace = at && +((3 - LOOK_REACH) / at / chaseSpeed(A)).toFixed(2);
+    // deaf for 30 s; and a second noise draws the other
+    WX.type = 'clear'; out.again = arrowNoise(spot[0], spot[1], true) === A; out.other = arrowNoise(B.x + 1, B.z, true) === B; B._lookAt = null;
+    // too far on earth (5 m), and the rain halves it
+    const C = mk(sx * -12, sz * -12); out.far = arrowNoise(C.x + 4.5 * fx, C.z + 4.5 * fz, true) === C; C._lookAt = null; C._lookDeaf = 0;
+    WX.type = 'rain'; out.rain = arrowNoise(C.x + 3 * fx, C.z + 3 * fz, true); out.rainNear = arrowNoise(C.x + 2 * fx, C.z + 2 * fz, true) === C; C._lookAt = null; C._lookDeaf = 0; WX.type = wx0;
+    // a foe that sees you is not drawn: stand beside it, facing it
+    px = C.x + fx * 2; pz = C.z + fz * 2; C.combatYaw = Math.atan2(px - C.x, pz - C.z); out.seen = arrowNoise(C.x + 1, C.z, true); px = x0; pz = z0;
+  } finally { WX.type = wx0; ZE.forEach(e => { e.dead = true; if (e.mesh && e.mesh.parent) e.mesh.parent.remove(e.mesh); }); ZE.splice(0, ZE.length, ...keep); px = x0; pz = z0; }
+  return out; });
+console.log('noise', JSON.stringify(nz));
+check(`an arrow on the ground 3 m from an unaware Bandit draws it, and not its neighbour 3.5 m beyond (${nz.drawnA}, ${nz.drawnB})`, nz.st === 'stuck-geom' && nz.drawnA && !nz.drawnB, nz);
+check(`it walks there in ${nz.at} s (×${nz.pace} of its chase), stops ${nz.reach} m off, scans ${nz.scan} s (${nz.yaws} headings) and goes; no one is alerted`,
+  nz.at > 0 && Math.abs(nz.pace - .6) < .08 && nz.reach <= .85 && Math.abs(nz.scan - 6) < .1 && nz.yaws > 5 && !nz.alertA && !nz.alertB, nz);
+check(`one that has looked is deaf to the next (${nz.again}); a noise by the other draws it (${nz.other})`, nz.again === false && nz.other === true, nz);
+check(`on earth 5 m: drawn at 4.5 m (${nz.far}); in rain 2.5 m: none at 3 m (${nz.rain}), drawn at 2 m (${nz.rainNear}); a foe that sees you is not drawn (${nz.seen})`,
+  nz.far === true && nz.rain === null && nz.rainNear === true && nz.seen === null, nz);
 // 6. the shot in the world (Session 2780): a fire arrow lights a cold brazier and burns a web in a gate; an iron one does neither
 await enterDungeon(page, { theme: 'ruins', size: 'large', seed: 909 });
 const gt = await page.evaluate(() => { const out = {};
@@ -166,6 +204,13 @@ const gt = await page.evaluate(() => { const out = {};
     const a = new THREE.Object3D(); a.position.set(0, 1, 0); const r = arrowFireThing(a); GATE_THINGS.length = 0; GATE_THINGS.push(...T); return r === null && !sb.lit; })();
   return out; });
 console.log('gate', JSON.stringify(gt));
+const dnz = await page.evaluate(() => { const out = {}; const E = ENEMIES.filter(e => !e.dead && !e.alert && e.floor === currentFloor && !e.dormant && !e.disguised && !['slime', 'mimic'].includes(enemyPostureFamily(e)));
+  const e = E.find(q => Math.hypot(q.x - px, q.z - pz) > 12); if (!e) return { none: true }; const ang = Math.atan2(px - e.x, pz - e.z);
+  const at = (d) => [e.x + Math.sin(ang) * d, e.z + Math.cos(ang) * d]; e.combatYaw = ang + Math.PI;
+  const [x9, z9] = at(9.5), [x11, z11] = at(10.6); out.far = arrowNoise(x11, z11, false) === e; out.near = arrowNoise(x9, z9, false) === e; out.name = e.name;
+  return out; });
+console.log('gate noise', JSON.stringify(dnz));
+check(`in a gate, stone carries 10 m: a ${dnz.name} is drawn at 9.5 m (${dnz.near}), not at 10.6 (${dnz.far})`, dnz.near === true && dnz.far === false, dnz);
 check(`in a large ruin (${gt.n.br} cold braziers, ${gt.n.webs} webs): an iron arrow plants in a cold brazier and leaves it cold; a fire arrow lights it and burns out (${gt.fire && gt.fire.life} s)`,
   gt.n.br > 0 && gt.iron && gt.iron.st === 'stuck-geom' && gt.ironLit === false && gt.fire.st === 'stuck-geom' && gt.fireLit === true && gt.fire.life === 1, gt);
 check(`a broadhead stops in a web and leaves it (${gt.webBurnt0}); a fire arrow burns it and the way is open`, gt.n.webs > 0 && gt.webIron && gt.webIron.st === 'stuck-geom' && gt.webBurnt0 === false && gt.webBurnt === true && gt.webOpen, gt);

@@ -1313,6 +1313,7 @@ function loop(now){
       // until activated by the dormant block below. Slimes also skip; they
       // hover/jiggle but don't need a patrol path.
       if(!e.alert){
+        if(typeof foeLookStep==='function'&&foeLookStep(e,dt,true))return; /* S2781 — gone to look at an arrow's noise */
         if(e._homing&&!e.dormant){const hd=Math.hypot(e.homeX-e.x,e.homeZ-e.z); /* S1323 — home by the cells' path, at a walk */
           if(hd<.75){e._homing=false;e.path=[];}
           else{e.pathT-=dt;if(e.pathT<=0||!e.path||!e.path.length){e.path=bfs(e.x,e.z,e.homeX,e.homeZ);e.pathT=2;}

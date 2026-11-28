@@ -1475,6 +1475,7 @@ function tickZoneEnemies(dt,now,sc){
     // the boss doesn't go back to "wandering near home" if the player runs.
     if(e.isBoss) e.alert = true;
     if(!e.alert){
+      if(typeof foeLookStep==='function'&&foeLookStep(e,dt,false))return; /* S2781 — gone to look at an arrow's noise */
       if(e._beat&&typeof patrolStep==='function'&&patrolStep(e,dt))return; /* S2069 — a garrison's patrol on its beat (87-world-quests.js) */
       // Wander near home
       e.walkT+=dt*.5;

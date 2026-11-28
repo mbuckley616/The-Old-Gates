@@ -1316,6 +1316,7 @@ function tickArrowMotion(arrow, dt, isOW){
     ud.stuck = true;
     ud.stuckType = 'stuck-geom';
     ud.stuckLife = STUCK_ARROW_LIFE;
+    if(ud.bowName && typeof arrowNoise === 'function') arrowNoise(arrow.position.x, arrow.position.z, isOW); /* S2781 — your arrow's landing draws a foe to look */
     if(ud.arrowHead === 'fire'){ ud.stuckLife = FIRE_ARROW_SPENT; if(!isOW && typeof arrowFireThing === 'function') arrowFireThing(arrow); } /* S2780 — a fire arrow is spent on landing, and fires the gate's thing it lands in */
     // Zero out velocity so any future code that reads it gets a sane value.
     ud.vx = 0; ud.vy = 0; ud.vz = 0;
