@@ -3,6 +3,20 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### Towns on terraces — which towns climb, beyond the ports? (from the deep-work card terraced-towns, 2026-11-28, #2180)
+**The question.** Session 2773 (PR #2178) puts Aurenne's ports on terraces: 3 or 4 bands of 3–4.4 m up a made hill behind the quay. The card's next step is towns elsewhere, "by their slope and a seeded roll", but the land gives little slope: across seed 1 the ground under an inland town rises a median of 2–3 m over its pad (Gatelands towns 3.4 m, villages 1.9 m, the Mark's towns 2.5 m), and only about one inland town in six rises more than 6 m. By the land alone most towns would stay as flat as now. Which towns should climb?
+
+**Options.**
+- **A.** By the land alone. A town climbs only as much as its ground does: bands of 1–5 m from its own slope, the seeded roll varying the rise. About one inland town in six gets real levels; the rest a 1 m step or flat. Every island's ports climb from their quays.
+- **B (recommended).** The land, plus a seeded share raised onto a made hill. Every town whose ground slopes climbs by it; besides those, one town or city in three and one village in five is rolled onto a hill as the Aurenne ports are (2–4 bands of 1.5–4 m). Every island's ports climb. Dunmore and the authored towns stay as built.
+- **C.** Only ports climb, on every island. Inland towns stay flat until the land's relief (#2063, `auto/fable-land-relief`) gives them slopes.
+
+Note: the relief branch keeps a calm flat field 110–190 m round each town; under A or B that card would let a terraced town's own stamp through.
+
+Pictures: [the harbour, before | after | panel](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/fable-terraced-towns/docs/look/s2773/aurenne-harbour.jpg) · [from 100 m out](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/fable-terraced-towns/docs/look/s2773/harbour-near.jpg) · [a stair](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/fable-terraced-towns/docs/look/s2773/harbour-stair.jpg)
+
+**Recommendation.** B.
+
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
