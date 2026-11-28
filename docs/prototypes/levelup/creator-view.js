@@ -13,12 +13,12 @@ document.body.insertAdjacentHTML('afterbegin', DEFS);
 const IC = { might: 'i-sword', fortitude: 'i-shield', finesse: 'i-dagger', swiftness: 'i-wind', resolve: 'i-star', intelligence: 'i-quill', charisma: 'i-person', fortune: 'i-coin',
   warrior: 'i-sword', sentinel: 'i-shield', duelist: 'i-rapier', scout: 'i-bow', monk: 'i-enso', scholar: 'i-book', diplomat: 'i-speech', vagrant: 'i-pack', sword: 'i-sword', club: 'i-club', dagger: 'i-dagger', staff: 'i-staff', bow: 'i-bow', greatclub: 'i-club' };
 const ico = id => `<svg class="ico"><use href="#${IC[id] || id}"/></svg>`;
-// the game's beginnings, weapons and gifts (92-creator.js and 12-character.js, as docs/prototypes/creator/current.json caught them)
+// the game's beginnings, weapons and gifts (92-creator.js and 12-character.js, as docs/prototypes/creator/current.json caught them; the bow and the great club as the picker shows them since S2752)
 const ARCH = [['warrior', 'Warrior', 'A born fighter. Steel arms. Steady ground. You take a hit and stay standing.', ['might', 'fortitude', 'resolve'], { might: 3, fortitude: 3, resolve: 2 }],
   ['sentinel', 'Sentinel'], ['duelist', 'Duelist', 'Quick blade and sharper instincts. Footwork wins fights you didn’t think you could.', ['finesse', 'swiftness', 'might'], { finesse: 3, swiftness: 3, might: 2 }],
   ['scout', 'Scout'], ['monk', 'Monk'], ['scholar', 'Scholar'], ['diplomat', 'Diplomat'], ['vagrant', 'Vagrant']];
 const WPN = [['sword', 'Sword', '5–9', 'slash', 0, 'Balanced edge. The honest first sword.'], ['club', 'Club', '6–10', 'blunt', 0, 'Slow swing, heavy hit. Good against bone and stone.'], ['dagger', 'Dagger', '4–7', 'pierce', 0],
-  ['staff', 'Staff', '4–7', 'blunt', 0], ['bow', 'Bow', '6–10', 'pierce', 1], ['greatclub', 'Great Club', '8–13', 'blunt', 1, 'A heavy two-handed stick. Slow, brutal, single-target. Hold to commit a crushing power blow.']];
+  ['staff', 'Staff', '4–7', 'blunt', 0], ['bow', 'Bow', '5–6', 'pierce', 1], ['greatclub', 'Great Club', '4–6', 'blunt', 1, 'A heavy two-handed stick. Slow, brutal, single-target. Hold to commit a crushing power blow.']];
 const ATTR = [['might', 'Might'], ['fortitude', 'Fortitude'], ['finesse', 'Finesse'], ['swiftness', 'Swiftness'], ['resolve', 'Resolve'], ['intelligence', 'Intelligence'], ['charisma', 'Charisma'], ['fortune', 'Fortune']];
 // who is made: Aoife, the approved sheet's Gatelander duelist (her look the one the game dealt her, with a braid); Aldric, a Markman warrior
 const WHO = {
