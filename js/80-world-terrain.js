@@ -236,6 +236,63 @@
     }
     return h;
   }
+  /* S2773 (fable/terraced-towns; Michael's C on #2110, and his note of 27 Nov: "terraced areas and stairs instead of flat paths") — a town
+     on terraces. On the new look a site may stand on a stack of level bands instead of one pad: rows across the slope, each band a street
+     with its two rows of lots, its edge a retaining wall, the climbing streets taking each wall by a flight of stairs. The bands run across
+     U, the way uphill, which is one of the world's axes (a port's is away from its sea edge, shoreDir's), so every edge lies on a line of the
+     terrain's vertices: the chunks under a terraced town are drawn 2 m a vertex (TERR.SEGS), and an edge's bank is exactly one of their quads.
+     A spec (terrSpec) is made once per site from its id and its place alone, so it is the same whatever loaded first:
+       - s, v: a point's distance along U and across it from the site's middle; the streets across the slope at s = sO + m·G, the climbing
+         streets at v = m·G (the generator lays its grid on these, genSettlement);
+       - E[k]: the k-th edge, half a block above a street (sO + G/2 + m·G), on the 2 m grid; y[k]: the band's level above it, rise a band;
+       - the bank: the last WALL metres below an edge ramp from the band below to the band above (the retaining wall stands over it, its face
+         at E-WALL); where a climbing street meets an edge, its stair: the ground ramps over the stair's run, from E-run to E, 2.8 m wide;
+       - inside the core (R) the ground is the stack; over the next B metres it eases into the hillside (terrHill), a smooth slope through the
+         bands' middles that runs on up behind the top row and dies away into the land round it.
+     -> null where the site stands on one pad, as before. */
+  const TERR={G:28,WALL:2,STAIR_HW:1.4,SEGS:32,HILL:.16};
+  /* while on, the ground is read as drawn: a terraced town's stairs are the walked ground's (worldH), never the terrain's vertices, which
+     would heap the land in a ridge 2 m either side of each flight. buildChunk, refreshChunkTerrain and meshH read the ground so */
+  const TERR_DRAW={on:0};
+  function terrSpec(t){
+    if(window.OG_LOOK!=='new'||!t||t.kind!=='port'||t.pad<=0)return null;
+    let nat='';try{nat=nationKeyOf(...cellOf(t.x,t.z));}catch(e){return null;}
+    if(nat!=='aurenne')return null; /* the first and proving case (#2110 C): Aurenne's ports climb from the quay. The rest, by their slope, follow */
+    let sd=null;try{sd=shoreDir(t);}catch(e){}if(!sd||(sd.dx&&sd.dz))return null;
+    const ux=-sd.dx,uz=-sd.dz,vx=-uz,vz=ux,G=TERR.G,r=pRng(pHash(t.id+'|terraces'));
+    const rise=+(3+r()*1.4).toFixed(2),n=r()<.35?3:4;
+    const X=t.x,Z=t.z,w0=ux?X:Z,u1=ux||uz; /* along U the world's coordinate is x (or z), and U is +1 or -1 of it */
+    const target=2*Math.round((w0+u1*G/2)/2),sO=u1*(target-w0)-G/2; /* the first edge (sO + G/2) on the 2 m grid, and with it every edge */
+    const y0=Math.max(SEA_Y+1.3,Math.min(landH(X,Z),3.0));
+    const E=[],Y=[y0];for(let k=0;k<n;k++){E.push(sO+G/2+(k-2)*G);Y.push(y0+rise*(k+1));} /* the waterfront's two streets on the quay's level; the bands above */
+    const R=t.pad-4,B=30;
+    return {id:t.id,X,Z,ux,uz,vx,vz,G,sO,rise,n,E,Y,y0,top:Y[n],R,B,r0:t.pad*.72,b0:t.pad*.3,run:Math.max(4.4,+(rise/.62).toFixed(1)),reach:R+B+260};
+  }
+  function terrSV(T,x,z){const dx=x-T.X,dz=z-T.Z;return [dx*T.ux+dz*T.uz,dx*T.vx+dz*T.vz];}
+  /* the band a point of the stack is on (0 the waterfront's), and its level: a bank or a stair between two bands reads -1 and its height */
+  function terrBand(T,s){let k=0;while(k<T.n&&s>=T.E[k])k++;return k;}
+  function terrLevel(T,s,v){
+    for(let k=0;k<T.n;k++){const E=T.E[k],a=T.Y[k],b=T.Y[k+1];
+      if(s>=E||s<E-T.run)continue;
+      if(!TERR_DRAW.on&&Math.abs(v-Math.round(v/T.G)*T.G)<TERR.STAIR_HW)return a+(b-a)*(s-(E-T.run))/T.run; /* a climbing street's stair: walked, not drawn (the stair's own mesh is the drawing) */
+      if(s>=E-TERR.WALL)return a+(b-a)*(s-(E-TERR.WALL))/TERR.WALL; /* the bank under the wall */
+    }
+    return T.Y[terrBand(T,s)];
+  }
+  function terrHill(T,s,v){
+    const c=Math.max(0,Math.min(T.n,(s-T.E[0]+T.G/2)/T.G))*T.rise,top=T.E[T.n-1]+T.G/2;
+    const more=Math.min(14,Math.max(0,s-top)*TERR.HILL),fade=1-sstep(top+60,top+260,s),wide=1-sstep(T.R*.8,T.R+140,Math.abs(v));
+    return T.y0+(c+more)*fade*wide;
+  }
+  function terrFn(T){return (x,z,h)=>{const dx=x-T.X,dz=z-T.Z;if(dx>T.reach||dx<-T.reach||dz>T.reach||dz<-T.reach)return h;
+    const d=Math.hypot(dx,dz);let old=h;if(d<T.r0+T.b0){const t=d<=T.r0?1:1-(d-T.r0)/T.b0,e=t*t*(3-2*t);old=h*(1-e)+T.y0*e;} /* the port's one pad, as it was: kept seaward */
+    const [s,v]=terrSV(T,x,z),up=sstep(T.E[0]-T.G,T.E[0],s);if(up<=0)return old;
+    const hill=h+Math.max(0,terrHill(T,s,v)-h)*sstep(SEA_Y-1.5,SEA_Y+1.2,h); /* the hill rises from the land, never out of the sea */let nw=hill;if(d<T.R+T.B){const t=d<=T.R?1:1-(d-T.R)/T.B,e=t*t*(3-2*t);nw=hill*(1-e)+terrLevel(T,s,v)*e;}
+    return old*(1-up)+nw*up;};}
+  /* the terraced site whose stack (core and ease) holds a point, or null; terrChunkSegs: the chunk's vertices, 2 m under a terraced town */
+  const TERR_SITES=[];
+  function terrAt(x,z){for(const T of TERR_SITES){if(Math.hypot(x-T.X,z-T.Z)<T.R+T.B)return T;}return null;}
+  function terrChunkSegs(cx,cz){const x0=cx*CHUNK,z0=cz*CHUNK;for(const T of TERR_SITES){const R=T.R+T.B+4;if(T.X+R>x0&&T.X-R<x0+CHUNK&&T.Z+R>z0&&T.Z-R<z0+CHUNK)return TERR.SEGS;}return SEGS;}
   const ROAD_HALF=2.6,ROAD_BLEND=9.5;
   // v80 S132 — F8: a survey of everything built within 60u, written to the log, so a playtest can say what is actually there
   function devSurvey(){const lines=[];const R=60;
@@ -245,9 +302,9 @@
     const ds=CELL_DOORS.filter(e=>{const p=dungeonWorldPos[e.seed];return p&&Math.hypot(p.x-px,p.z-pz)<R;});lines.push(`doors within ${R}u: ${ds.map(e=>`${e.canonicalName||e.seed} [${e.kind}]`).join(', ')||'none'}`);
     let meshes=0,tris=0,inst=0;sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const c=g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);if(Math.hypot(c.x-px,c.z-pz)>R)return;if(o.isInstancedMesh){inst++;return;}meshes++;tris+=g.index?g.index.count/3:g.attributes.position.count/3;});lines.push(`meshes centred within ${R}u: ${meshes} (${tris|0} triangles), instanced ${inst}`);
     if(typeof addLog==='function')lines.forEach(l=>addLog('🔎',l));showMsg('Survey written to the log (Character tab).','#c8b880');console.log('SURVEY\n'+lines.join('\n'));return lines;}
-  function propH(x,z){const g=CHUNK/SEGS;const x0=Math.floor(x/g)*g,z0=Math.floor(z/g)*g;const u=(x-x0)/g,v=(z-z0)/g;const h00=worldH(x0,z0),h10=worldH(x0+g,z0),h01=worldH(x0,z0+g),h11=worldH(x0+g,z0+g);const bil=h00*(1-u)*(1-v)+h10*u*(1-v)+h01*(1-u)*v+h11*u*v;const tri=(u+v<1)?(h00+(h10-h00)*u+(h01-h00)*v):(h11+(h01-h11)*(1-u)+(h10-h11)*(1-v));return Math.max(worldH(x,z),bil,tri)+.06;}
+  function propH(x,z){const g=TERR_SITES.length?CHUNK/terrChunkSegs(Math.floor(x/CHUNK),Math.floor(z/CHUNK)):CHUNK/SEGS;const x0=Math.floor(x/g)*g,z0=Math.floor(z/g)*g;const u=(x-x0)/g,v=(z-z0)/g;const h00=worldH(x0,z0),h10=worldH(x0+g,z0),h01=worldH(x0,z0+g),h11=worldH(x0+g,z0+g);const bil=h00*(1-u)*(1-v)+h10*u*(1-v)+h01*(1-u)*v+h11*u*v;const tri=(u+v<1)?(h00+(h10-h00)*u+(h01-h00)*v):(h11+(h01-h11)*(1-u)+(h10-h11)*(1-v));return Math.max(worldH(x,z),bil,tri)+.06;}
   window.propH=propH;
-  function meshH(x,z){const g=CHUNK/SEGS;const x0=Math.floor(x/g)*g,z0=Math.floor(z/g)*g;const u=(x-x0)/g,v=(z-z0)/g;const h00=worldH(x0,z0),h10=worldH(x0+g,z0),h01=worldH(x0,z0+g),h11=worldH(x0+g,z0+g);return (u+v<1)?(h00+(h10-h00)*u+(h01-h00)*v):(h11+(h01-h11)*(1-u)+(h10-h11)*(1-v));}
+  function meshH(x,z){if(TERR_SITES.length&&!TERR_DRAW.on){TERR_DRAW.on++;try{return meshH(x,z);}finally{TERR_DRAW.on--;}}const g=TERR_SITES.length?CHUNK/terrChunkSegs(Math.floor(x/CHUNK),Math.floor(z/CHUNK)):CHUNK/SEGS; /* S2773 — 2 m under a terraced town, read as drawn */const x0=Math.floor(x/g)*g,z0=Math.floor(z/g)*g;const u=(x-x0)/g,v=(z-z0)/g;const h00=worldH(x0,z0),h10=worldH(x0+g,z0),h01=worldH(x0,z0+g),h11=worldH(x0+g,z0+g);return (u+v<1)?(h00+(h10-h00)*u+(h01-h00)*v):(h11+(h01-h11)*(1-u)+(h10-h11)*(1-v));}
   // S2281 — a bridge down (bridgeFit, 82-world-structures.js): the gap under its fallen span, by the bridge's id, in its own frame (along
   // its axis z0 to z1, across within the road's blend). There the ground is the river's bed: the road's causeway is gone with the span.
   const BRIDGE_GAPS=new Map();
@@ -783,9 +840,14 @@
   // v80 S134 — a chunk built before a neighbouring cell's rivers, lakes and inlets were loaded has uncarved ground
   // over them (a green sheet at a river's end, no collision under it). When a cell's water arrives, the chunks it
   // touches take their heights and colours again.
-  function refreshChunkTerrain(ch){const geo=ch.terrain;const pa=geo.attributes.position;const col=geo.attributes.color;const ox=ch.cx*CHUNK,oz=ch.cz*CHUNK;const c=_tmpC;
-    for(let i=0;i<pa.count;i++){const x=pa.getX(i)+ox+CHUNK/2,z=pa.getZ(i)+oz+CHUNK/2;const h=worldH(x,z);pa.setY(i,h);const ny=slopeNormalY(x,z);groundColor(x,z,h,ny,c);col.setXYZ(i,c.r,c.g,c.b);}
+  function refreshChunkTerrain(ch){terrResegment(ch);const geo=ch.terrain;const pa=geo.attributes.position;const col=geo.attributes.color;const ox=ch.cx*CHUNK,oz=ch.cz*CHUNK;const c=_tmpC;
+    TERR_DRAW.on++;try{for(let i=0;i<pa.count;i++){const x=pa.getX(i)+ox+CHUNK/2,z=pa.getZ(i)+oz+CHUNK/2;const h=worldH(x,z);pa.setY(i,h);const ny=slopeNormalY(x,z);groundColor(x,z,h,ny,c);col.setXYZ(i,c.r,c.g,c.b);}}finally{TERR_DRAW.on--;}
     pa.needsUpdate=true;col.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();landMask(geo,ox,oz);landGrassDrop(ch);} // S1184 (F3): new heights (a stamp, a river) leave no grass floating; it grows again on the new ground
+  /* S2773 — a chunk built before a terraced town's stamp was laid takes the town's 2 m vertices when it is refreshed (and gives them back
+     when the stamp goes): a new sheet of the right count, its colours and mask written by refreshChunkTerrain as for any chunk */
+  function terrResegment(ch){const sg=terrChunkSegs(ch.cx,ch.cz);if((ch.segs||SEGS)===sg||!ch.mesh)return;
+    const geo=new THREE.PlaneGeometry(CHUNK,CHUNK,sg,sg);geo.rotateX(-Math.PI/2);geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count*3),3));
+    const old=ch.terrain;ch.mesh.geometry=geo;ch.terrain=geo;ch.segs=sg;old.dispose();}
   // S252 — stamps that arrive after a chunk was built (a cell placing its doors and pads after you jumped, fast-travelled
   // or loaded a save into it) left the chunk's trees, bushes and rocks standing on them: a forest in a fort's courtyard.
   // Scatter skips a stamp's core, so take out what stands in one now (the mesh's last instance fills the gap), drop its
@@ -809,19 +871,19 @@
     const key=chunkKey(cx,cz);
     if(chunks.has(key))return;
     const ox=cx*CHUNK,oz=cz*CHUNK;
-    const geo=new THREE.PlaneGeometry(CHUNK,CHUNK,SEGS,SEGS);
+    const sg=terrChunkSegs(cx,cz),geo=new THREE.PlaneGeometry(CHUNK,CHUNK,sg,sg); /* S2773 — a terraced town's chunks 2 m a vertex, so its edges are drawn */
     geo.rotateX(-Math.PI/2);
     const pa=geo.attributes.position;
     const colArr=new Float32Array(pa.count*3);
     const c=_tmpC;
-    for(let i=0;i<pa.count;i++){
+    TERR_DRAW.on++;try{for(let i=0;i<pa.count;i++){
       const x=pa.getX(i)+ox+CHUNK/2,z=pa.getZ(i)+oz+CHUNK/2;
       const h=worldH(x,z);
       pa.setY(i,h);
       const ny=slopeNormalY(x,z);
       groundColor(x,z,h,ny,c);
       colArr[i*3]=c.r;colArr[i*3+1]=c.g;colArr[i*3+2]=c.b;
-    }
+    }}finally{TERR_DRAW.on--;}
     geo.setAttribute('color',new THREE.BufferAttribute(colArr,3));
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
@@ -835,7 +897,7 @@
     scatterChunk(cx,cz,group,sol);
     buildRoadRibbons(cx,cz,group);
     sc.add(group);
-    const ch={cx,cz,group,sol,terrain:geo,enemies:[],herbs:[],treePts:_treePts.slice(),trees:_treeRecs.slice()};
+    const ch={cx,cz,group,sol,terrain:geo,mesh,segs:sg,enemies:[],herbs:[],treePts:_treePts.slice(),trees:_treeRecs.slice()};
     chunks.set(key,ch);
     spawnChunkEncounters(ch);
     spawnChunkHerbs(ch);spawnSeaHerbs(ch);spawnChunkVeins(ch);spawnChunkStumps(ch);spawnWreck(ch);spawnWhaleFall(ch);spawnSunkenVillage(ch);spawnSunkenQuarter(ch);spawnFishSchool(ch);
