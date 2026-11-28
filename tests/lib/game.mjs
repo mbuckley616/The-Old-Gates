@@ -19,6 +19,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import util from 'util';
+import { holdMachine, lowerBrowser } from './machine.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, '..', '..');
@@ -68,6 +69,8 @@ function browserTail() {
 }
 
 export async function boot(opts = {}) {
+  // Session 2770: one test run at a time on this machine, below normal priority (tests/lib/machine.mjs; nothing on CI)
+  await holdMachine();
   const file = localBuild(opts.src);
   const launch = { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
   if (process.env.CHROME) launch.executablePath = process.env.CHROME;
@@ -97,6 +100,7 @@ export async function boot(opts = {}) {
   browser.on('disconnected', () => { if (!closing) dump('the browser disconnected'); });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true, deviceScaleFactor: opts.dpr || 1 });
   const page = await ctx.newPage();
+  await lowerBrowser(browser);
   page.on('crash', () => dump('the page crashed (the renderer died)'));
   page.on('close', () => { if (!closing) console.log(`  lost: the page closed at ${Math.round((Date.now() - t0boot) / 1000)} s`); });
   // a reload of the 2.7 MB page on a busy CI runner can take longer than Playwright's 30 s default (Session 274: reader, placesave)
