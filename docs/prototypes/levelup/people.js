@@ -4944,6 +4944,105 @@ function buildRobePatches(G, body, byName, meshes, root, skeleton) {
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = 'robePatches'; mesh.noCast = true; mesh.userData.src = { shells: shells.map(s => s.name), at: new Int32Array(A.src) }; root.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(skeleton, body.bindMatrix); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; meshes.push(mesh);
   return { mesh, stats: { n: placed.length, asked: n, hidden, crowded, cand: cand0, K: +K.toFixed(3), tris: A.position.length / 9, draws: 1, lowest: +Math.min(...placed.map(q => q.y)).toFixed(3), highest: +Math.max(...placed.map(q => q.y)).toFixed(3), front: placed.filter(q => q.z > 0).length } };
 }
+// ── the ivy (Session 2781; Bláthnat's, OG-054 at c: "half grown into the tree", the ivy the elm's and not hers, Michael's C on #1911) ──
+// D.ivy, a colour (the leaves' middle green): trails of ivy over the shoulders and down the breast and the hair's fall, and, with the
+// lap's blanket, over the wool. A trail starts near the top of where it may grow and walks down what is worn, a step of 3 to 4.5 cm at a
+// time, wandering a little from side to side; each step lays a leaf (three-lobed, 4 to 7 cm, cupped along its midrib, its tip lifted off
+// the cloth, turned out from the stem to one side and then the other) and a stem 3 mm wide to the last. On the body every leaf and stem
+// point is skinned by the point of the tunic or the hair it grows from (its own copy of those weights, S2020), so the ivy bends with them;
+// on the blanket it rides the blanket. Nothing is laid within 3.5 cm of an arm or 3 cm of a hand. Two meshes, one on the skeleton and one
+// on the blanket, one material: the leaf's alpha, the stems drawn from its solid middle
+const IVY = { body: 110, lap: 110, step: [.03, .045], size: [.04, .07], lift: .004, stem: .003, armClear: .035, handClear: .03, trail: [5, 12] };
+const IVY_TEX = () => PACK.ivyTex || (PACK.ivyTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.clearRect(0, 0, 128, 128); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(64, 120); x.quadraticCurveTo(20, 100, 8, 64); x.quadraticCurveTo(30, 60, 36, 46);
+  x.quadraticCurveTo(40, 14, 64, 6); x.quadraticCurveTo(88, 14, 92, 46); x.quadraticCurveTo(98, 60, 120, 64); x.quadraticCurveTo(108, 100, 64, 120); x.fill();
+  x.strokeStyle = 'rgba(205,222,170,1)'; x.lineWidth = 2; x.globalCompositeOperation = 'source-atop'; for (const [a, b] of [[64, 10], [16, 62], [112, 62]]) { x.beginPath(); x.moveTo(64, 112); x.lineTo(a, b); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })());
+const IVY_STEM_UV = [.4, .5];
+// one trail's leaves and stems into A: pts are [{ p (where it is laid, in the frame A is built in), n (out of the surface), w (skin: [i0..3, w0..3] or null) }]
+function ivyTrail(A, pts, rnd, base, K, room = null) {
+  const dark = base.clone().multiplyScalar(.55), light = new THREE.Color(Math.min(1, base.r * 1.7), Math.min(1, base.g * 1.6), Math.min(1, base.b * 1.4)), stemC = sRGB(.26, .22, .12);
+  const push = (p, n, uv, c, w) => { A.position.push(p.x, p.y, p.z); A.normal.push(n.x, n.y, n.z); A.uv.push(uv[0], uv[1]); A.color.push(c.r, c.g, c.b); if (A.skinIndex) { A.skinIndex.push(...w.slice(0, 4)); A.skinWeight.push(...w.slice(4)); } };
+  let side = rnd() < .5 ? 1 : -1, leaves = 0;
+  for (let k = 0; k < pts.length; k++) { const { p, n, w } = pts[k], nx = pts[Math.min(k + 1, pts.length - 1)], pv = pts[Math.max(k - 1, 0)];
+    const dir = nx.p.clone().sub(pv.p); dir.addScaledVector(n, -dir.dot(n)); if (dir.lengthSq() < 1e-12) dir.set(0, -1, 0).addScaledVector(n, n.y); dir.normalize();
+    // the stem to the next step
+    if (k < pts.length - 1) { const q = nx.p, nq = nx.n, acr = new THREE.Vector3().crossVectors(n, dir).normalize().multiplyScalar(IVY.stem / 2 / K), L = IVY.lift * .5 / K;
+      const a0 = p.clone().addScaledVector(n, L).sub(acr), a1 = p.clone().addScaledVector(n, L).add(acr), b0 = q.clone().addScaledVector(nq, L).sub(acr), b1 = q.clone().addScaledVector(nq, L).add(acr);
+      for (const [v, nn, ww] of [[a0, n, w], [b0, nq, nx.w], [a1, n, w], [a1, n, w], [b0, nq, nx.w], [b1, nq, nx.w]]) push(v, nn, IVY_STEM_UV, stemC, ww); }
+    // the leaf, turned out to one side of the stem, its tip lifted
+    const s = (IVY.size[0] + rnd() * (IVY.size[1] - IVY.size[0])) / K, turn = side * (.6 + rnd() * .5); side = -side;
+    const tip = dir.clone().applyAxisAngle(n, turn), acr = new THREE.Vector3().crossVectors(tip, n).normalize(), c = p.clone().addScaledVector(n, IVY.lift / K).addScaledVector(tip, s * .45);
+    const col = new THREE.Color().lerpColors(dark, light, rnd()), cup = .3 + rnd() * .15, rise = .2 + rnd() * .2;
+    // a leaf with no room for its whole blade (a hand on the blanket, an arm by the hair; read where it is posed) is left off; the stem goes on past it
+    if (room && !room(pts[k].x.clone().add(c).sub(p), s * .6 * K)) continue;
+    const at = (u, v) => { const x = (u - .5) * s, y = (v - .5) * s, z = -Math.abs(x) * cup + v * s * rise; return c.clone().addScaledVector(acr, x).addScaledVector(tip, y).addScaledVector(n, z); };
+    const nrm = n.clone().addScaledVector(tip, -rise * .5).normalize();
+    for (let i = 0; i < 2; i++) { const u0 = i / 2, u1 = (i + 1) / 2, Q = [[u0, 0], [u1, 0], [u0, 1], [u1, 0], [u1, 1], [u0, 1]];
+      for (const [u, v] of Q) push(at(u, v), nrm, [u, v], col, w); }
+    leaves++; }
+  return leaves;
+}
+// walks a trail over a cloud of candidate points (each { p, n, w, x: the posed point, for the walk's own sense of down })
+function ivyWalk(cand, grid, cell, start, rnd, steps, ok) {
+  const key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`, near = (P, r) => { const out = [], x0 = Math.floor((P.x - r) / cell), x1 = Math.floor((P.x + r) / cell), y0 = Math.floor((P.y - r) / cell), y1 = Math.floor((P.y + r) / cell), z0 = Math.floor((P.z - r) / cell), z1 = Math.floor((P.z + r) / cell);
+    for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) { const L = grid.get(`${a},${b},${c}`); if (L) for (const i of L) out.push(i); } return out; };
+  const trail = [start], dir = new THREE.Vector3((rnd() - .5) * .8, -1, (rnd() - .5) * .3).normalize(), used = new Set([start]);
+  while (trail.length < steps) { const cur = cand[trail[trail.length - 1]], st = IVY.step[0] + rnd() * (IVY.step[1] - IVY.step[0]); let best = -1, bs = -9;
+    for (const i of near(cur.x, st * 1.3)) { if (used.has(i)) continue; const d = cand[i].x.clone().sub(cur.x), L = d.length(); if (L < st * .7 || L > st * 1.3) continue; d.divideScalar(L);
+      const sc = d.dot(dir) + (rnd() - .5) * .5; if (sc > bs && sc > .2 && ok(i)) { bs = sc; best = i; } }
+    if (best < 0) break; const d = cand[best].x.clone().sub(cur.x).normalize(); dir.lerp(d, .5).add(new THREE.Vector3((rnd() - .5) * .35, -.12, 0)).normalize(); used.add(best); trail.push(best); }
+  return trail;
+}
+function ivyGrid(cand, cell) { const g = new Map(); cand.forEach((c, i) => { const k = `${Math.floor(c.x.x / cell)},${Math.floor(c.x.y / cell)},${Math.floor(c.x.z / cell)}`; (g.get(k) || g.set(k, []).get(k)).push(i); }); return g; }
+function buildIvy(G, body, byName, meshes, root, skeleton) {
+  const D = G.dress; if (!D.ivy) return null; root.updateMatrixWorld(true); const R0 = PACK.rest, base = sRGB(...D.ivy), rnd = seeded((G.seed ?? 'person') + '|ivy');
+  const loc = nm => root.worldToLocal(byName[nm].getWorldPosition(new THREE.Vector3())), sh = loc('upperarm01.L').y, neck = loc('neck01').y, shX = Math.abs(loc('upperarm01.L').x - loc('upperarm01.R').x) / 2;
+  const sb = byName['spine03'], K = new THREE.Matrix4().multiplyMatrices(sb.matrixWorld, skeleton.boneInverses[skeleton.bones.indexOf(sb)]).getMaxScaleOnAxis() / root.matrixWorld.getMaxScaleOnAxis();
+  // the arms and hands, posed: nothing laid near them
+  const PB = posedBody(body), armB = body.skeleton.bones.map(b => /^(upperarm|lowerarm|wrist|finger|metacarpal|thumb)/.test(b.name)), BI = body.geometry.attributes.skinIndex.array, BW = body.geometry.attributes.skinWeight.array, arm = [];
+  for (const i of bodyV()) { let w = 0; for (let k = 0; k < 4; k++) if (armB[BI[i * 4 + k]]) w += BW[i * 4 + k]; if (w > .5) arm.push(new THREE.Vector3(PB[i * 3], PB[i * 3 + 1], PB[i * 3 + 2])); }
+  const hands = handVerts(body).map(i => new THREE.Vector3(PB[i * 3], PB[i * 3 + 1], PB[i * 3 + 2]));
+  const clear = (P, pts, r) => { const r2 = r * r; for (const q of pts) if (q.distanceToSquared(P) < r2) return false; return true; };
+  const stats = { body: 0, lap: 0, trails: 0, tris: 0, draws: 0, on: [] };
+  // ── on the body: the tunic's shell and the hair, from 30 cm under the shoulders to the neck's root ──
+  const srcs = meshes.filter(m => m.isSkinnedMesh && /^(tunic|robe|mantle|cowl|hair)$/.test(m.name)), cand = [], restNeck = restJoint('neck01');
+  for (const m of srcs) { const X = posedOf(m), P = m.geometry.attributes.position.array, Nn = m.geometry.attributes.normal?.array, hair = m.name === 'hair', si = m.geometry.attributes.skinIndex.array, sw = m.geometry.attributes.skinWeight.array;
+    const ids = hair ? Array.from({ length: Math.floor(m.geometry.attributes.position.count / 5) }, (_, k) => k * 5) : [...new Set(m.geometry.index.array)];
+    for (const i of ids) { const x = new THREE.Vector3(X[i * 3], X[i * 3 + 1], X[i * 3 + 2]); if (x.y < sh - .3 || x.y > neck + .04 || Math.abs(x.x) > shX * 1.1) continue;
+      if (!hair) { const ry = R0[i * 3 + 1]; let w = 0; for (let k = 0; k < 4; k++) if (armB[si[i * 4 + k]]) w += sw[i * 4 + k]; if (w > .3) continue; }
+      const p = new THREE.Vector3().fromArray(P, i * 3); let n;
+      if (hair || !Nn) n = new THREE.Vector3(p.x - restNeck.x, 0, p.z - restNeck.z).normalize(); else n = new THREE.Vector3().fromArray(Nn, i * 3).normalize();
+      if (!clear(x, arm, IVY.armClear) || !clear(x, hands, IVY.handClear)) continue;
+      cand.push({ p, n, x, w: [si[i * 4], si[i * 4 + 1], si[i * 4 + 2], si[i * 4 + 3], sw[i * 4], sw[i * 4 + 1], sw[i * 4 + 2], sw[i * 4 + 3]], m: m.name }); } }
+  const mkA = skin => ({ position: [], normal: [], uv: [], color: [], skinIndex: skin ? [] : null, skinWeight: skin ? [] : null });
+  const mat = new THREE.MeshStandardMaterial({ map: IVY_TEX(), vertexColors: true, alphaTest: .5, roughness: .55, side: THREE.DoubleSide });
+  const lay = (cand, want, startOk, A, room = null) => { if (!cand.length) return 0; const cell = IVY.step[1] * 1.3, grid = ivyGrid(cand, cell); let n = 0, tries = 0; const top = cand.map((c, i) => i).filter(startOk), on = new Set(), by = new Map(); for (const i of top) (by.get(cand[i].m) || by.set(cand[i].m, []).get(cand[i].m)).push(i); const kinds = [...by.values()];
+    // the trails' starts taken from each surface in turn (the hair has far more points than the tunic, and would take them all)
+    while (n < want && tries++ < 200 && top.length) { const pool = kinds[tries % kinds.length], s = pool[Math.floor(rnd() * pool.length)], steps = Math.min(want - n, IVY.trail[0] + Math.floor(rnd() * (IVY.trail[1] - IVY.trail[0])));
+      const tr = ivyWalk(cand, grid, cell, s, rnd, steps, i => !on.has(i)); if (tr.length < 3) continue; tr.forEach(i => on.add(i));
+      // keep the trail's points off those already laid by a leaf's breadth
+      n += ivyTrail(A, tr.map(i => cand[i]), rnd, base, A.K, room); stats.trails++; } return n; };
+  if (cand.length) { const A = mkA(true); A.K = K; const ys = cand.map(c => c.x.y).sort((a, b) => a - b), yTop = ys[Math.floor(ys.length * .75)];
+    stats.body = lay(cand, IVY.body, i => cand[i].x.y >= yTop, A, (c, r) => clear(c, hands, r + IVY.handClear * .5) && clear(c, arm, r * .6 + .01)); stats.on = [...new Set(cand.map(c => c.m))];
+    if (stats.body) { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.uv, 2));
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(A.skinIndex, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(A.skinWeight, 4));
+      const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = 'ivy'; root.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(skeleton, body.bindMatrix); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; meshes.push(mesh);
+      stats.tris += A.position.length / 9; stats.draws++; } }
+  // ── on the blanket: its outer face, in the root's frame, then carried by it ──
+  const lapM = root.getObjectByName('lap');
+  if (lapM) { lapM.updateMatrixWorld(true); const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(lapM.matrixWorld), nm = new THREE.Matrix3().getNormalMatrix(toRoot);
+    const P = lapM.geometry.attributes.position, Nn = lapM.geometry.attributes.normal, lc = [], ctr = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) { const x = new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(toRoot); ctr.add(x); lc.push(x); } ctr.divideScalar(P.count); ctr.z -= .1;
+    const NX = LAP_WOOL.NX + 1, cand2 = [];
+    for (let i = 0; i < P.count; i++) { const c = i % NX, x = lc[i]; if (c < 2 || c > NX - 3 || Math.floor(i / NX) > Math.floor(P.count / NX) - 2) continue; if (!clear(x, hands, IVY.handClear + .02)) continue;
+      const n = new THREE.Vector3().fromBufferAttribute(Nn, i).applyMatrix3(nm).normalize(); if (n.dot(x.clone().sub(ctr)) < 0) n.negate(); cand2.push({ p: x, n, x, w: null }); }
+    const A = mkA(false); A.K = 1; const ys = cand2.map(c => c.x.y).sort((a, b) => a - b), yTop = ys[Math.floor(ys.length * .6)];
+    stats.lap = lay(cand2, IVY.lap, i => cand2[i].x.y >= yTop, A, (c, r) => clear(c, hands, r + IVY.handClear * .5));
+    if (stats.lap) { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.uv, 2));
+      const mesh = new THREE.Mesh(g, mat); mesh.name = 'lapIvy'; mesh.castShadow = mesh.receiveShadow = true; mesh.userData.shield = true; root.add(mesh); mesh.updateMatrixWorld(true); lapM.attach(mesh); stats.tris += A.position.length / 9; stats.draws++; } }
+  stats.tris = Math.round(stats.tris); stats.K = +K.toFixed(3); stats.cand = cand.length; return { stats };
+}
 // ── the Mages' Guild's star (Session 2329; Michael's B on #1658, OG-064: the guild's livery over the people's own) ──
 // The hall sign's star (SIGN_STYLE's guild_m) worn as a brooch on the Archmage's deep blue robe: eight points, 7 cm across tip to tip
 // (the long points 3.6 cm from the middle, the short 2.6, the notches 1.4), 4 mm thick, its middle 6 cm to the wearer's right of the
@@ -5817,6 +5916,8 @@ function* makePersonSteps(G, o = {}) {
   let pipeStats = null; if (D.pipe && !D.helm && !hoodUpOn(D) && !veilOn(D) && !(D.tier && tierHelmOn(D))) pipeStats = buildPipe(G, body, byName, meshes, root, heads, jp, ix.bones).stats;
   // seated on the place's seat (Session 2774): the lap's blanket built over what is worn, then the hands lifted onto it
   let seatSt = null; if (D.seat && !D.chair) seatSt = buildSeat(G, body, byName, meshes, root, pose, plumb, D.lap ? buildLap : null);
+  // the ivy (Session 2781), after the seat: on the tunic and the hair, and on the lap's blanket once it is laid and the hands are on it
+  let ivySt = null; if (D.ivy) ivySt = buildIvy(G, body, byName, meshes, root, skeleton)?.stats ?? null;
   // the wheeled chair (Session 1106), last, built to the seated body and everything on it
   yield;
   let chairSt = null; if (D.chair) { const Ch = buildChair(G, body, byName, meshes, root); chairSt = { ...Ch.stats, armLift: +seatArms.toFixed(2), ground: Ch.ground };
@@ -5829,7 +5930,7 @@ function* makePersonSteps(G, o = {}) {
   yield;
   let tierFit = null; if (D.tier && (tierHelmOn(D) || hoodUpOn(D) && !D.helm)) { root.updateMatrixWorld(true); const F = fitHead({ root, skeleton, byName, meshes }), h = D.helm ? tierHelm(D.tier, F, { bold: true, closed: true }) : hoodDress(D.tier, F, { bold: true });
     if (h) { byName['head'].add(h.group); tierFit = { F, h }; const st = { tier: D.tier, tris: h.tris, draws: h.draws, gap: h.gap, size: h.size, above: h.top }; if (D.helm) helmStats = st; else hoodStats = { ...(hoodStats || {}), dress: st }; } }
-  root.position.y = -(chairSt ? chairSt.ground : seatSt ? seatSt.ground : sandalSt ? sandalSt.ground : minY); return { root, skeleton, byName, meshes, hat: hatStats, lenses: lensStats, specs: specStats, wheel: wheelStats, patches: patchesStats, shuttle: shuttleStats, guildStar: starStats, coldLook: { eyes: G.eyes, skin: G.skin }, buttons: buttonStats, hair: hairStats, cloak: cloakStats, tabard: tabardStats, sash: sashStats, shoulderWrap: shoulderWrapStats, wrap: wrapStats, veil: veilStats, wrapTail: tailStats, earrings: earStats, circlet: circletStats, mask: maskStats, eyepatch: patchStats, necklace: neckStats, beltCoins: beltCoinStats, beltCharms: charmStats, sandals: sandalSt, sashBelt: sashBeltSt, cord: cordStats, lacing: laceStats, skirtHands, hood: hoodStats, brows: browStats, helm: helmStats, mail: mailSt, shield: shieldStats, satchel: satchelStats, backpack: backpackStats, astrolabe: astroStats, reliquary: reliqStats, scholarKit: sKitStats, spear: spearStats, crossbow: crossbowStats, staff: staffStats, basket: basketStats, lantern: lanternStats, book: bookStats, tankard: tankardStats, hammer: hammerStats, sword: swordStats, pipe: pipeStats, legWraps: legWrapSt, chair: chairSt, seat: seatSt && seatSt.stats, coat: coatSt, coatHood: coatHoodSt, tierFit };
+  root.position.y = -(chairSt ? chairSt.ground : seatSt ? seatSt.ground : sandalSt ? sandalSt.ground : minY); return { root, skeleton, byName, meshes, hat: hatStats, lenses: lensStats, specs: specStats, wheel: wheelStats, patches: patchesStats, ivy: ivySt, shuttle: shuttleStats, guildStar: starStats, coldLook: { eyes: G.eyes, skin: G.skin }, buttons: buttonStats, hair: hairStats, cloak: cloakStats, tabard: tabardStats, sash: sashStats, shoulderWrap: shoulderWrapStats, wrap: wrapStats, veil: veilStats, wrapTail: tailStats, earrings: earStats, circlet: circletStats, mask: maskStats, eyepatch: patchStats, necklace: neckStats, beltCoins: beltCoinStats, beltCharms: charmStats, sandals: sandalSt, sashBelt: sashBeltSt, cord: cordStats, lacing: laceStats, skirtHands, hood: hoodStats, brows: browStats, helm: helmStats, mail: mailSt, shield: shieldStats, satchel: satchelStats, backpack: backpackStats, astrolabe: astroStats, reliquary: reliqStats, scholarKit: sKitStats, spear: spearStats, crossbow: crossbowStats, staff: staffStats, basket: basketStats, lantern: lanternStats, book: bookStats, tankard: tankardStats, hammer: hammerStats, sword: swordStats, pipe: pipeStats, legWraps: legWrapSt, chair: chairSt, seat: seatSt && seatSt.stats, coat: coatSt, coatHood: coatHoodSt, tierFit };
 }
 
 // palettes from OG-025: undyed wool, browns, slate blue, madder red; furs; ash-blond to red hair; pale to weathered skin
@@ -5852,7 +5953,7 @@ export function markGenome(rnd, g, o = {}) {
 const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 const unhex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const r3 = v => Math.round(v * 1000) / 1000, round = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]));
-export const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger', 'lap'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, patches: 0, seat: false };
+export const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger', 'lap', 'ivy'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, patches: 0, seat: false };
 export function toSaved(G) {
   const D = G.dress || {}, dress = {}; for (const k of GARMENTS) if (D[k]) dress[k] = hex(D[k]); dress.skirt = D.skirt || null; for (const [k, d] of Object.entries(DRESS_FLAGS)) if (D[k] != null && (typeof D[k] === 'number' ? r3(D[k]) : D[k]) !== d) dress[k] = typeof D[k] === 'number' ? r3(D[k]) : D[k];
   const style = G.hair?.style ?? ((G.hairLen ?? .3) < .45 ? 'short' : 'loose');
@@ -6150,9 +6251,9 @@ export const CAST = {
   // Bláthnat, the Rooted One (Session 2774): Old Blood, small and old, sat at the foot of the oldest elm by a Gatelands shrine since the elm
   // was a switch. At c, OG-054 as drawn (Michael's C on #1911): the skin green-grey, the hair dark with moss in it and loose to the waist,
   // the marks to the elbow, a moss-green tunic and trousers, barefoot, seated on the root (D.seat: the place gives the seat) with a
-  // wool blanket over her knees (D.lap) and her hands on it. The ivy, the three birds and the twigs from her shoulders are the next sessions'
+  // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2781). The three birds and the twigs from her shoulders are the next sessions'
   Bláthnat: { people: 'oldblood', fixed: true, g: 0, age: .97, muscle: .3, weight: .2, metres: 1.5, skin: [.3, .37, .27], hairCol: [.1, .14, .06], hair: { style: 'loose', len: .85 }, marks: .3,
-    dress: { tunic: [.3, .33, .26], trousers: [.26, .28, .22], seat: true, lap: [.24, .3, .2] } } };
+    dress: { tunic: [.3, .33, .26], trousers: [.26, .28, .22], seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09] } } };
 // a cast member's genome: their name's roll, then the sheet. `o.people` keeps a people the caller already knows (Corwin's), unless the
 // sheet's is `fixed` (Aldwyn's Old Blood, which the game's Gatelander driver does not know; Session 2103); `o.outfit` dresses them in one of
 // their sheet's other outfits in place of the first (Aldwyn's `travel`, Session 2113; `study`, Session 2135), the same face and body
