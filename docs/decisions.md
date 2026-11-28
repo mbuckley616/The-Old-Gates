@@ -17,6 +17,20 @@ Pictures: [the harbour, before | after | panel](https://raw.githubusercontent.co
 
 **Recommendation.** B.
 
+### The creator with the four peoples — words, the peoples and builds drawn, or OG-050’s strips? (from the concept artist, 2026-11-28, #2185)
+**The question.** The new-look character creator (backlog L1, OG-050) keeps one sheet with nothing scrolling (#126 A), the body lit in a bronze window (#1363 C), and your figure at true size, turned by dragging. How should the sheet show the choices about that body: your people, height, build, hair and beard?
+
+**Options.**
+- **A.** In words. The four peoples are four names; body, height and build three words each (F10's rows); style a stepper over the game's 16 names, beard over its 15. One body drawn.
+- **B (recommended).** The peoples and the build drawn. You appear four times, as each people would make you, side by side at one scale with your height under each (Aoife: 1.66, 1.78, 1.68, 1.51 m). Height a stepper in metres inside your people's range; build five ink silhouettes of your own body; the style stepper lists the 12 styles the builder really draws, the beard stepper 5 lengths. Ten bodies, about 6 s on the slowest machine.
+- **C.** OG-050 as drawn. B plus a strip of six of you under a shorter portrait (Yours, Stout, Lean, Tall, Young, Mature) and hair and beard as strips of your own head. 22 to 27 bodies, 10 to 13 s; the six read nearly alike at their size.
+
+Found on the way: the builder draws one beard (2–7 cm), so the 15 beard names are 10 lengths of it; four of the 16 style names come out as short hair; within one people the builds barely differ (5% silhouette area), so B and C run the build's ends out to the slider's ends (19 to 31%), the one rule change; a man's resting hands meet in front of his groin (a fix for the bodies builder).
+
+Pictures: Aoife [A](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-a.jpg) · [B](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-b.jpg) · [C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-c.jpg); Aldric [A](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-a-aldric.jpg) · [B](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-b-aldric.jpg) · [C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-c-aldric.jpg); [B close](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-close-b.jpg) · [C's strips](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-close-c.jpg) · [the four peoples to scale](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-scale.jpg). Prototype: `docs/prototypes/levelup/creator.html` on `auto/concept-1128` (PR #2186).
+
+**Recommendation.** B.
+
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
