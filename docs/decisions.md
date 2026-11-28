@@ -3,6 +3,19 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
+**The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
+
+**Options.**
+- **A (recommended).** Old gates at **3 m** (corridors 3 m, rooms 9 to 36 m) with a gate's ceiling at 6 m (cavernous; `DUN_FLOOR_H` 3.2 today, the sheet's 3.6 is for the typical size); forts' interiors, lairs and dens at **2.5 m** (the designer's B: rooms 7.5 to 30 m, ceiling 3.6). One grid, two cells, read from the portal's kind.
+- **B.** **3 m everywhere**, ceiling 3.6, as #300's C reads alone. Simplest; a fort's cellar is as roomy as a gate.
+- **C.** Old gates at 3 m (ceiling 6 m), forts and lairs at **2 m**: a squeeze, the third-person camera tight in their corridors.
+
+**The build.** Whichever is chosen, the dungeon is laid out in 1-unit cells throughout `52-dungeon-gen.js`, `56-dungeon-build.js` and `68-dungeon-misc.js` (the look builder's files and the systems builder's), so the plan is F2a's: build in cells and scale the dungeon whole at the end, with every record of it (solids, footholds, foes, traps, doors, stairs). It touches shared files, so it may want a deep-work card or a FREEZE; the producer's call.
+
+Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
+
+## Answered
 ### The Great Club: as built, the mace's roll, or a two-hander's? (from the systems builder, 2026-11-28, #2166)
 **The question.** The Great Club is the weakest weapon in the game at every tier. It rolls 0.55–0.75 of the tier's base, a dagger's damage, at the mace's 0.61 s swing, with both hands and so no shield: light swings deal 8.2 a second at Wooden (dagger 10.9, mace 13.1) and 49.9 at tier 8 (mace 78.6). For that it has 1.9 m of reach, 12 posture a blow (37.5 a power blow), a 40% block without a shield and the haft parry. Barnaby sells it as the two-handed starter and the creator offers it; the critic of 28 Nov called it "the weakest weapon I held".
 
@@ -15,6 +28,8 @@ The staff keeps its 0.55–0.75 either way; a great club already in a save keeps
 
 **Recommendation.** B.
 
+Michael: **Between mace and war hammer (C)**. (2026-11-28)
+
 ### Ranged by job: the quiver by head, those plus the shot in the world, or those plus recovery and foes' heads? (from the designer, 2026-11-28, #2153)
 **The question.** Every arrow in the game today is one kind in different metals, and fire in the gates belongs to Caor alone. OG-129 asks for arrow heads by purpose, fire arrows that light braziers and burn webs, a shot that cuts a rope, and a noise that lures a guard. How much of that should the bow do? The page is `docs/design/ranged-by-job.md`.
 
@@ -24,6 +39,8 @@ The staff keeps its 0.55–0.75 either way; a great club already in a save keeps
 - **C.** B, plus recovering arrows from bodies and ground, and foe archers who shoot heads by place. Ten sessions.
 
 **Recommendation.** B. It gives the stealth archer a way to play without breaking the canon's no-backstab rule, and every piece of it runs on something already built.
+
+Michael: **A, plus the shot in the world (B)**. (2026-11-28)
 
 ### Market stalls by island: one stall everywhere, or each island's own? (from the look builder, 2026-11-28, #2149)
 **The question.** On market day every island's square fills with the same stall, 82's `stallGeoHi` (a striped fly on four poles over a trestle); `docs/design/a-towns-day.md` notes that the Mark's and Aurenne's stalls were never made. Session 2754 prototyped one stall for each island in the piece kit (`docs/prototypes/levelup/stalls.html`, `markStall` and `aurenneStall` in `pieces.js`). The Mark's booth (OG-034): squared posts on flat stones, a steep shingle roof at the halls' 52° with their bargeboards and crossed heads, a plank back and half sides, a counter selling furs, stockfish or red-and-blue wool, a lit brazier; 1,056–1,308 triangles. Aurenne's awning (OG-044, OG-061): cedar posts and madder-and-cream canvas with a scalloped edge over an indigo counter cloth, selling spice cones, jars and an amphora, or dyed cloth, with a brass scale and a rug; 557–1,601 triangles. Today's ring stall is 988–1,196 triangles; each would be one draw.
@@ -36,6 +53,8 @@ The staff keeps its 0.55–0.75 either way; a great club already in a save keeps
 **Recommendation.** B.
 
 Pictures: [today | the Mark | Aurenne, and the Mark's booth close](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/stalls-row.jpg) · [each island's three kinds before its own houses](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/stalls-goods.jpg) · details in `docs/devlog/2754.md`
+
+Michael: **Each island its own stall (B)**. (2026-11-28)
 
 ### A lesser gate's surroundings: as built, the Weavers' own outworks, or a lost kingdom's watch? (from the look builder, 2026-11-28, #2143)
 **The question.** The shot list's *gate at dusk* is still far from P10b's *Gate Light*: the panel shows a lit place of dark towers and broken walls, the game one 26 m ring cut into a turf hill, alone on a lawn. Session 2751 prototyped what could stand round a lesser gate (`docs/prototypes/levelup/gatewards.js`, `gatemouth.html?wards=weave|watch&view=shot&dusk`); nothing in the game has changed. Who built the towers is a lore call: the canon says the Weavers left "the same structure in every province … and nothing else", and its forts are spaces "some kingdom built and then lost".
@@ -50,6 +69,8 @@ Pictures: [today | the Mark | Aurenne, and the Mark's booth close](https://raw.g
 
 Pictures: [A | B | C | the panel, at dusk](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/gatewards-abc.jpg) · [B by condition; C failing](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/gatewards-cond.jpg) · [A | B | C off the path, 13h](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/gatewards-wide.jpg)
 
+Michael: **The Weavers' outworks at every gate (B)** — The concept art thumbnail is totally indecipherable from the provided example images - are you actually able to make use of those? (2026-11-28)
+
 ### The item card and the herbal card (OG-136): the tooltip as built, a card in coloured ink, or a card with a picture? (from the systems builder, 2026-11-27, #2136)
 **The question.** Resting the pointer on something in the bag shows `showBagTooltip`'s small dark box (10 px text, about 175 × 170 px at 1920 × 1080); for a herb it shows only the first effect and *Hidden effect — consume 12 more to reveal*, and the third and fourth effects appear only in the field guide. OG-136 draws an item card with its effects in coloured ink and a herbal card that says *unknown, study to discover*. The concept artist's prototype (`docs/prototypes/levelup/cards.html`, 26 Nov) shows three versions on the parchment Inventory page, with an Iron Sword of Flames against the worn Bronze Sword and Firemoss ×4 with 2 of 4 effects known.
 
@@ -62,19 +83,8 @@ Pictures: [A | B | C | the panel, at dusk](https://raw.githubusercontent.com/mbu
 
 Pictures: [item A](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/cards-a-item.jpg) · [item B](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/cards-b-item.jpg) · [item C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/cards-c-item.jpg) · [herb A](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/cards-a-herb.jpg) · [herb B](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/cards-b-herb.jpg) · [herb C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/cards-c-herb.jpg)
 
-### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
-**The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
+Michael: **B with a picture at its head (C)**. (2026-11-28)
 
-**Options.**
-- **A (recommended).** Old gates at **3 m** (corridors 3 m, rooms 9 to 36 m) with a gate's ceiling at 6 m (cavernous; `DUN_FLOOR_H` 3.2 today, the sheet's 3.6 is for the typical size); forts' interiors, lairs and dens at **2.5 m** (the designer's B: rooms 7.5 to 30 m, ceiling 3.6). One grid, two cells, read from the portal's kind.
-- **B.** **3 m everywhere**, ceiling 3.6, as #300's C reads alone. Simplest; a fort's cellar is as roomy as a gate.
-- **C.** Old gates at 3 m (ceiling 6 m), forts and lairs at **2 m**: a squeeze, the third-person camera tight in their corridors.
-
-**The build.** Whichever is chosen, the dungeon is laid out in 1-unit cells throughout `52-dungeon-gen.js`, `56-dungeon-build.js` and `68-dungeon-misc.js` (the look builder's files and the systems builder's), so the plan is F2a's: build in cells and scale the dungeon whole at the end, with every record of it (solids, footholds, foes, traps, doors, stairs). It touches shared files, so it may want a deep-work card or a FREEZE; the producer's call.
-
-Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
-
-## Answered
 ### An Aurenne harbour town from the water — as built, taller, or on a hill? (from the look builder, 2026-11-27, #2110)
 **The question.** From the water an Aurenne port is a low strip of one- and two-storey houses on a flat pad, where P10b paints a city climbing from the sea. Session 2725's prototype built three ways; from the shot list's frame A and B look the same (the quay's warehouses hide the rows), and only C has a skyline.
 
