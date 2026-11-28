@@ -5183,6 +5183,63 @@ function buildBreastWheel(G, body, byName, meshes, root) {
   root.add(grp); bone.attach(grp);
   return { mesh: grp, stats: { under: +(nk.y - yC).toFixed(3), off: +(xC - nk.x).toFixed(3), across: 2 * R, out: +(bb.min.z - fz).toFixed(4), through, bone: bone.name, draws: grp.children.length, tris: Math.round(tris) } };
 }
+// ── the patches on a robe (Session 2769; Fiontán's, OG-054 at c: "patched robes", Michael's C on #1911) ──
+// D.patches of them (a count; 0, none): squares of wool 9 to 15 cm, darker or lighter than the robe or a faded madder, each turned a little,
+// sewn on with a running stitch. Each is cut from the robe's own shell: the triangles of the tunic or the skirt under its square, lifted
+// 2.5 mm along the shell's normals, so it bends and is skinned exactly as the robe is, with its own copies of the robe's skin weights (the
+// pack's arrays are shared by every body, S2020). The square's edge and its stitches are the texture's alpha, so the cut's ragged triangles
+// never show. A patch is laid only where it can be seen: on the robe's body (not the sleeves, inside the shell's cut), above the knees and
+// under the shoulders, with nothing worn within 4 cm in front of it (the sash, the cord, the creel and its straps, the arms, the staff), and
+// at least 16 cm from the others. Its place is seeded by the genome's own roll. One mesh, one draw, cast no shadow (it lies on the robe)
+const PATCH_WOOL = [[.42, .36, .28], [.7, .64, .52], [.36, .3, .22], [.5, .3, .2]];
+const ROBE_PATCH_TEX = () => PACK.robePatchTex || (PACK.robePatchTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), r = seeded('robePatch'), e = 9;
+  // the wool to its turned-under edge, a little uneven; a weave of short dark and light flecks; the running stitch 6 px in
+  x.clearRect(0, 0, 128, 128); x.fillStyle = '#ececec'; x.beginPath(); const pts = []; for (let s = 0; s < 4; s++) for (let k = 0; k < 8; k++) { const t = k / 8, j = (r() - .5) * 3, a = e + t * (128 - 2 * e);
+    pts.push(s === 0 ? [a, e + j] : s === 1 ? [128 - e + j, a] : s === 2 ? [128 - a, 128 - e + j] : [e + j, 128 - a]); }
+  pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath(); x.fill(); x.save(); x.clip();
+  for (let k = 0; k < 900; k++) { const v = 190 + r() * 65 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(r() * 128, r() * 128, 1 + r() * 3, 1); }
+  x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 3; x.stroke(); x.restore();
+  x.strokeStyle = '#3a2a1c'; x.lineWidth = 2.4; x.setLineDash([6, 5]); x.strokeRect(e + 6, e + 6, 128 - 2 * e - 12, 128 - 2 * e - 12);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })());
+function buildRobePatches(G, body, byName, meshes, root, skeleton) {
+  const D = G.dress, n = Math.min(24, Math.round(D.patches) || 0); if (!n) return null; root.updateMatrixWorld(true);
+  const shells = meshes.filter(m => m.isSkinnedMesh && /^(tunic|skirt)$/.test(m.name)); if (!shells.length) return null;
+  const R0 = PACK.rest, loc = nm => root.worldToLocal(byName[nm].getWorldPosition(new THREE.Vector3())), sh = loc('upperarm01.L').y, knee = loc('lowerleg01.L').y;
+  // what lies in front of the robe: everything worn but the robe itself, and the body's arms (the body under the robe is behind it)
+  const clouds = wornClouds(body, meshes, root, false).filter(c => !shells.includes(c.m));
+  // the straps are rigid and kept out of the worn clouds (userData.shield), as the wheel found: a patch under one is hidden too
+  root.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && /^(packStrap|satchelStrap)/.test(m.name)) { const o = new Float32Array(m.geometry.attributes.position.count * 3); rigidInto(m, o); clouds.push({ X: o, ids: null, m }); } });
+  // the shell's own scale, rest units to posed metres: the bones carry the stature (the spine's skin matrix, over the root's own scale)
+  const sb = byName['spine03'], K = new THREE.Matrix4().multiplyMatrices(sb.matrixWorld, skeleton.boneInverses[skeleton.bones.indexOf(sb)]).getMaxScaleOnAxis() / root.matrixWorld.getMaxScaleOnAxis();
+  const cand = []; for (const m of shells) { const X = posedOf(m), P = m.geometry.attributes.position.array, N = m.geometry.attributes.normal.array, cut = m.material.userData.cut || [-9, 9], used = [...new Set(m.geometry.index.array)];
+    for (const i of used) { const ry = R0[i * 3 + 1], rx = R0[i * 3]; if (Math.abs(rx) > .19 || ry < cut[0] + .03 || ry > cut[1] - .05 || Math.abs(N[i * 3 + 1]) > .55) continue;
+      const y = X[i * 3 + 1]; if (y > sh - .07 || y < knee + .08) continue; cand.push([m, i, X]); } }
+  const rnd = seeded((G.seed ?? 'person') + '|patches'), cand0 = cand.length, placed = [], A = { position: [], normal: [], uv: [], color: [], skinIndex: [], skinWeight: [], src: [] };
+  let tries = 0, hidden = 0, crowded = 0;
+  while (placed.length < n && cand.length) { tries++;
+    // a spot found crowded or hidden is dropped from the draw, so no try is spent on it again
+    const ci = Math.floor(rnd() * cand.length), [m, i, X] = cand[ci], drop = () => { cand[ci] = cand[cand.length - 1]; cand.pop(); }, p = new THREE.Vector3(X[i * 3], X[i * 3 + 1], X[i * 3 + 2]), Nb = new THREE.Vector3().fromArray(m.geometry.attributes.normal.array, i * 3).normalize();
+    const s = .09 + rnd() * .06, h = s * (.8 + rnd() * .35), turn = (rnd() - .5) * .7, col = PATCH_WOOL[Math.floor(rnd() * PATCH_WOOL.length)];
+    if (placed.some(q => q.distanceTo(p) < .16)) { crowded++; drop(); continue; }
+    // nothing worn within 4 cm of the patch's face, out to 12 cm in front of it (the normal at rest: the robe is not turned on the bone at rest)
+    let near = false; const r2 = Math.max(s, h) * .5 + .04; eachPoint(clouds, (x, y, z) => { if (near) return; const dx = x - p.x, dy = y - p.y, dz = z - p.z, d = dx * Nb.x + dy * Nb.y + dz * Nb.z; if (d < -.005 || d > .12) return;
+      if (dx * dx + dy * dy + dz * dz - d * d < r2 * r2) near = true; }); if (near) { hidden++; drop(); continue; }
+    placed.push(p);
+    // the square's frame on the shell at rest: up along the shell, across it, turned
+    const P = m.geometry.attributes.position.array, Nn = m.geometry.attributes.normal.array, c = new THREE.Vector3().fromArray(P, i * 3), up = new THREE.Vector3(0, 1, 0).addScaledVector(Nb, -Nb.y).normalize(), ac = new THREE.Vector3().crossVectors(up, Nb).normalize();
+    const u0 = ac.clone().multiplyScalar(Math.cos(turn)).addScaledVector(up, Math.sin(turn)), v0 = up.clone().multiplyScalar(Math.cos(turn)).addScaledVector(ac, -Math.sin(turn)), hs = s / 2 / K, hh = h / 2 / K, lift = .0025 / K;
+    const lin = sRGB(...col), idx = m.geometry.index.array, si = m.geometry.attributes.skinIndex.array, sw = m.geometry.attributes.skinWeight.array, V = new THREE.Vector3();
+    const inside = v => { V.fromArray(P, v * 3).sub(c); const a = V.dot(u0), b = V.dot(v0), d = V.dot(Nb); return { a, b, ok: Math.abs(d) < hs && Nb.x * Nn[v * 3] + Nb.y * Nn[v * 3 + 1] + Nb.z * Nn[v * 3 + 2] > .4 }; };
+    for (let t = 0; t < idx.length; t += 3) { const T = [idx[t], idx[t + 1], idx[t + 2]], Q = T.map(inside); if (!Q.every(q => q.ok) || !Q.some(q => Math.abs(q.a) < hs && Math.abs(q.b) < hh) && !(Q.every(q => Math.abs(q.a) < hs * 1.6 && Math.abs(q.b) < hh * 1.6))) continue;
+      T.forEach((v, k) => { A.position.push(P[v * 3] + Nn[v * 3] * lift, P[v * 3 + 1] + Nn[v * 3 + 1] * lift, P[v * 3 + 2] + Nn[v * 3 + 2] * lift); A.normal.push(Nn[v * 3], Nn[v * 3 + 1], Nn[v * 3 + 2]);
+        A.uv.push(Q[k].a / (2 * hs) + .5, Q[k].b / (2 * hh) + .5); A.color.push(lin.r, lin.g, lin.b); A.src.push(shells.indexOf(m), v); for (let j = 0; j < 4; j++) { A.skinIndex.push(si[v * 4 + j]); A.skinWeight.push(sw[v * 4 + j]); } }); } }
+  if (!placed.length) return { mesh: null, stats: { n: 0, asked: n, hidden, crowded, cand: cand0 } };
+  const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.uv, 2));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(A.skinIndex, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(A.skinWeight, 4));
+  const mat = new THREE.MeshStandardMaterial({ map: ROBE_PATCH_TEX(), vertexColors: true, alphaTest: .5, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = 'robePatches'; mesh.noCast = true; mesh.userData.src = { shells: shells.map(s => s.name), at: new Int32Array(A.src) }; root.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(skeleton, body.bindMatrix); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; meshes.push(mesh);
+  return { mesh, stats: { n: placed.length, asked: n, hidden, crowded, cand: cand0, K: +K.toFixed(3), tris: A.position.length / 9, draws: 1, lowest: +Math.min(...placed.map(q => q.y)).toFixed(3), highest: +Math.max(...placed.map(q => q.y)).toFixed(3), front: placed.filter(q => q.z > 0).length } };
+}
 // ── the Mages' Guild's star (Session 2329; Michael's B on #1658, OG-064: the guild's livery over the people's own) ──
 // The hall sign's star (SIGN_STYLE's guild_m) worn as a brooch on the Archmage's deep blue robe: eight points, 7 cm across tip to tip
 // (the long points 3.6 cm from the middle, the short 2.6, the notches 1.4), 4 mm thick, its middle 6 cm to the wearer's right of the
@@ -5935,6 +5992,8 @@ function* makePersonSteps(G, o = {}) {
   let starStats = null; if (D.guildStar && !D.tabard) starStats = buildGuildStar(G, body, byName, meshes, root)?.stats ?? null;
   // the wheel at the breast (Session 2764), over everything worn on the breast and the pack's straps
   let wheelStats = null; if (D.wheel && !D.tabard) wheelStats = buildBreastWheel(G, body, byName, meshes, root)?.stats ?? null;
+  // the patches on a robe (Session 2769), cut from its shell, after everything that can stand in front of them
+  let patchesStats = null; if (D.patches > 0 && D.robe) patchesStats = buildRobePatches(G, body, byName, meshes, root, skeleton)?.stats ?? null;
   let pipeStats = null; if (D.pipe && !D.helm && !hoodUpOn(D) && !veilOn(D) && !(D.tier && tierHelmOn(D))) pipeStats = buildPipe(G, body, byName, meshes, root, heads, jp, ix.bones).stats;
   // the wheeled chair (Session 1106), last, built to the seated body and everything on it
   yield;
@@ -5948,7 +6007,7 @@ function* makePersonSteps(G, o = {}) {
   yield;
   let tierFit = null; if (D.tier && (tierHelmOn(D) || hoodUpOn(D) && !D.helm)) { root.updateMatrixWorld(true); const F = fitHead({ root, skeleton, byName, meshes }), h = D.helm ? tierHelm(D.tier, F, { bold: true, closed: true }) : hoodDress(D.tier, F, { bold: true });
     if (h) { byName['head'].add(h.group); tierFit = { F, h }; const st = { tier: D.tier, tris: h.tris, draws: h.draws, gap: h.gap, size: h.size, above: h.top }; if (D.helm) helmStats = st; else hoodStats = { ...(hoodStats || {}), dress: st }; } }
-  root.position.y = -(chairSt ? chairSt.ground : sandalSt ? sandalSt.ground : minY); return { root, skeleton, byName, meshes, hat: hatStats, lenses: lensStats, specs: specStats, wheel: wheelStats, shuttle: shuttleStats, guildStar: starStats, coldLook: { eyes: G.eyes, skin: G.skin }, buttons: buttonStats, hair: hairStats, cloak: cloakStats, tabard: tabardStats, sash: sashStats, shoulderWrap: shoulderWrapStats, wrap: wrapStats, veil: veilStats, wrapTail: tailStats, earrings: earStats, circlet: circletStats, mask: maskStats, eyepatch: patchStats, necklace: neckStats, beltCoins: beltCoinStats, beltCharms: charmStats, sandals: sandalSt, sashBelt: sashBeltSt, cord: cordStats, lacing: laceStats, skirtHands, hood: hoodStats, brows: browStats, helm: helmStats, mail: mailSt, shield: shieldStats, satchel: satchelStats, backpack: backpackStats, astrolabe: astroStats, reliquary: reliqStats, scholarKit: sKitStats, spear: spearStats, crossbow: crossbowStats, staff: staffStats, basket: basketStats, lantern: lanternStats, book: bookStats, tankard: tankardStats, hammer: hammerStats, sword: swordStats, pipe: pipeStats, legWraps: legWrapSt, chair: chairSt, coat: coatSt, coatHood: coatHoodSt, tierFit };
+  root.position.y = -(chairSt ? chairSt.ground : sandalSt ? sandalSt.ground : minY); return { root, skeleton, byName, meshes, hat: hatStats, lenses: lensStats, specs: specStats, wheel: wheelStats, patches: patchesStats, shuttle: shuttleStats, guildStar: starStats, coldLook: { eyes: G.eyes, skin: G.skin }, buttons: buttonStats, hair: hairStats, cloak: cloakStats, tabard: tabardStats, sash: sashStats, shoulderWrap: shoulderWrapStats, wrap: wrapStats, veil: veilStats, wrapTail: tailStats, earrings: earStats, circlet: circletStats, mask: maskStats, eyepatch: patchStats, necklace: neckStats, beltCoins: beltCoinStats, beltCharms: charmStats, sandals: sandalSt, sashBelt: sashBeltSt, cord: cordStats, lacing: laceStats, skirtHands, hood: hoodStats, brows: browStats, helm: helmStats, mail: mailSt, shield: shieldStats, satchel: satchelStats, backpack: backpackStats, astrolabe: astroStats, reliquary: reliqStats, scholarKit: sKitStats, spear: spearStats, crossbow: crossbowStats, staff: staffStats, basket: basketStats, lantern: lanternStats, book: bookStats, tankard: tankardStats, hammer: hammerStats, sword: swordStats, pipe: pipeStats, legWraps: legWrapSt, chair: chairSt, coat: coatSt, coatHood: coatHoodSt, tierFit };
 }
 
 // palettes from OG-025: undyed wool, browns, slate blue, madder red; furs; ash-blond to red hair; pale to weathered skin
@@ -5971,7 +6030,7 @@ function markGenome(rnd, g, o = {}) {
 const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 const unhex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const r3 = v => Math.round(v * 1000) / 1000, round = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]));
-const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null };
+const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, patches: 0 };
 function toSaved(G) {
   const D = G.dress || {}, dress = {}; for (const k of GARMENTS) if (D[k]) dress[k] = hex(D[k]); dress.skirt = D.skirt || null; for (const [k, d] of Object.entries(DRESS_FLAGS)) if (D[k] != null && (typeof D[k] === 'number' ? r3(D[k]) : D[k]) !== d) dress[k] = typeof D[k] === 'number' ? r3(D[k]) : D[k];
   const style = G.hair?.style ?? ((G.hairLen ?? .3) < .45 ? 'short' : 'loose');
@@ -6261,11 +6320,11 @@ const CAST = {
       wrap: [.8, .75, .62], veil: [.8, .75, .62], gloves: [.86, .84, .78], glovesKind: 'leather', mask: 'gold', necklace: [.74, .56, .2] }  },
   // Fiontán, the pilgrim in the brass face (Session 2761): a Gatelander, tall and stooped, a chronicler a day behind you on the road. At c,
   // OG-054's construct, its corrections kept (a man, not a made thing): the riveted brass face with the eyes lit, the hands in brass, an undyed
-  // robe under a madder sash, the straw hat, the hazel staff and the wicker creel; the ledger strapped to the creel and the wheel at the breast (Session 2764). Owed: the patches
+  // robe under a madder sash, the straw hat, the hazel staff and the wicker creel; the ledger strapped to the creel and the wheel at the breast (Session 2764), and twelve patches on the robe (Session 2769)
   Fiontán: { people: 'gatelander', g: 1, age: .62, muscle: .45, weight: .3, metres: 1.86, hairCol: [.32, .3, .28], hair: { style: 'short', len: .4 }, beard: 0, pose: { stoop: .16 },
     dress: { robe: [.6, .56, .46], cord: [.4, .32, .22], sash: [.5, .14, .08], sashPrint: false, boots: [.22, .15, .1], hat: [.8, .7, .45], hatKind: 'straw', staff: [.4, .3, .2], staffMake: 'hazel',
       backpack: [.5, .4, .26], backpackKind: 'creel', mask: 'construct', gloves: [.62, .46, .2], glovesKind: 'sheet',
-      packLedger: [.26, .12, .07], wheel: [.62, .46, .2] } } };
+      packLedger: [.26, .12, .07], wheel: [.62, .46, .2], patches: 12 } } };
 // a cast member's genome: their name's roll, then the sheet. `o.people` keeps a people the caller already knows (Corwin's), unless the
 // sheet's is `fixed` (Aldwyn's Old Blood, which the game's Gatelander driver does not know; Session 2103); `o.outfit` dresses them in one of
 // their sheet's other outfits in place of the first (Aldwyn's `travel`, Session 2113; `study`, Session 2135), the same face and body
