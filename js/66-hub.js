@@ -693,7 +693,7 @@ function renderHubInv(){
 // is read back onto the canvas: one WebGL context, the body's geometry and textures shared. It is drawn when the panel opens or the kit
 // changes, and on a drag (which turns it); nothing ticks while the hub is open. The old look keeps the grid as approved (A).
 /* three's ACES fit (RRT and ODT), straight alpha out: the shadow's black stays black at its own alpha over the window; the portrait's and
-   the item card's picture's (S2784) */
+   the item card's picture's (S2786) */
 const FIG_ACES_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',FIG_ACES_FS=`uniform sampler2D t;uniform float ex;varying vec2 vUv;
 vec3 rrt(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return a/b;}
 vec3 aces(vec3 c){const mat3 I=mat3(vec3(.59719,.07600,.02840),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));
@@ -985,11 +985,11 @@ function bagTipRows(it){
   return html;
 }
 
-// ── S2784 — the item card and the herbal card (Michael's C on #2136, OG-136; docs/prototypes/levelup/cards.js, cardBC) ──────────────
+// ── S2786 — the item card and the herbal card (Michael's C on #2136, OG-136; docs/prototypes/levelup/cards.js, cardBC) ──────────────
 // What the bag says about one thing when the pointer rests on its row: a paper slip beside the row, the name in rubric, each number
 // against what you wear (green better, red worse), each effect in its own ink, a herb's four effects I to IV with how each was learnt
 // or how to learn it. The ink of a line is its screen colour darkened toward the paper's ink (cardInk), so a colour a table gives for the
-// dark HUD reads on paper. The picture at its head (C) is S2785's, below.
+// dark HUD reads on paper. The picture at its head (C) is S2787's, below.
 const CARD_INK={better:'#2f6a2a',worse:'#8a2412',same:'#5a4128',unknown:'#8a7050',where:'#5a4128',iron:'#4a5058'};
 function cardInk(col){if(typeof col==='number')col='#'+col.toString(16).padStart(6,'0');return `color-mix(in srgb,${col} 58%,#2e1c0c)`;}
 // a tooltip row's inline colours, inked for the paper
@@ -1058,7 +1058,7 @@ function cardHerb(it,k){
   const desc=(D&&D.desc)||it.desc||'';
   return cardHead(it,kd.join(' · '))+(where?`<div class="st"><b>Where</b><span style="color:${CARD_INK.where}">${where}</span></div>`:'')+`<div class="fx">${rows}</div>`+
     (desc?`<div class="lore">${desc}</div>`:'')+cardFoot('Click to eat · sells to apothecaries',it);}
-// ── S2785 — the picture at the card's head (Michael's C on #2136; the prototype's swordPicture, herbPicture and pictureHTML) ─────────────
+// ── S2787 — the picture at the card's head (Michael's C on #2136; the prototype's swordPicture, herbPicture and pictureHTML) ─────────────
 // A weapon in the portrait's bronze window, lit as the portrait lights the body (a warm key, a cool rim), laid along the window; a herb as
 // a field guide's plate on the paper, from a little above in an even light, with a 10 cm bar. Each is the game's own mesh (tpWeapon, the
 // third-person kit's weapon for the item; plantGeo, the herb as it grows), drawn once into a 640 × 280 target through the portrait's ACES

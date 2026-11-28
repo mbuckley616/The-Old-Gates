@@ -100,82 +100,38 @@ function _intColumn(sc,x,z,h=2.1){
 }
 
 // v61g3 — Chandelier mesh for large interior rooms (fort Great Hall,
-// Lord's Chamber). Hangs from a vertical chain attached to the ceiling
-// at (x, ceilY, z). The chandelier sits at ringY = ceilY - 1.5, with
-// candles around an iron torus ring. Includes a warm PointLight at
-// the chandelier center. Reusable from any interior scene.
+// Lord's Chamber). Hangs at (x, ceilY, z) with a warm PointLight at its middle.
+// S2785 (ranged by job B, the chandelier's rope: the systems builder's S2781 found the chandeliers loose meshes with no record) — one
+// group (a thing: dunScaleWhole moves it whole, where its ring used to be stretched with the shell to 2.75 m), merged to four draws
+// (iron, rope, wax, flame; it was 18 meshes): a hemp rope from a ceiling hook to an iron wheel 1.6 m across, four spokes, eight candles. It returns its record:
+// { mesh, light, x, z, hookY, ringY, rope: { y0, y1, r } } (the rope runs y0 to y1 on the chandelier's axis); the caller keys it.
+const INT_CHAND_MAT={};
 function _intChandelier(sc, x, z, ceilY){
-  const ringY = ceilY - 1.5;
-  const ringR = 0.55;
-  const ironMat = new THREE.MeshLambertMaterial({color: 0x2a2018});
-  const candleMat = new THREE.MeshLambertMaterial({color: 0xe8d8b0});
-  const flameMat = new THREE.MeshBasicMaterial({color: 0xffcc55});
-
-  // Chain — vertical cylinder from ceiling to ring
-  const chainLen = ceilY - ringY;
-  const chain = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.025, 0.025, chainLen, 5),
-    ironMat
-  );
-  chain.position.set(x, ringY + chainLen/2, z);
-  sc.add(chain);
-
-  // Main ring — TorusGeometry at ring height
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(ringR, 0.04, 5, 14),
-    ironMat
-  );
-  ring.position.set(x, ringY, z);
-  ring.rotation.x = Math.PI / 2;
-  sc.add(ring);
-
-  // Cross-bars — 4 horizontal supports connecting ring to chain
-  for(let i = 0; i < 4; i++){
-    const angle = (i / 4) * Math.PI * 2;
-    const bx = x + Math.cos(angle) * (ringR * 0.5);
-    const bz = z + Math.sin(angle) * (ringR * 0.5);
-    const bar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.015, 0.015, ringR, 4),
-      ironMat
-    );
-    bar.position.set((x + bx) / 2, ringY + 0.02, (z + bz) / 2);
-    bar.rotation.z = Math.PI / 2;
-    bar.rotation.y = -angle;
-    sc.add(bar);
-  }
-
-  // Candles — 6 around the ring perimeter
-  const candleCount = 6;
-  for(let i = 0; i < candleCount; i++){
-    const angle = (i / candleCount) * Math.PI * 2;
-    const cx = x + Math.cos(angle) * ringR;
-    const cz = z + Math.sin(angle) * ringR;
-    // Candle body
-    const candle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.04, 0.04, 0.22, 6),
-      candleMat
-    );
-    candle.position.set(cx, ringY + 0.13, cz);
-    sc.add(candle);
-    // Flame
-    const flame = new THREE.Mesh(
-      new THREE.SphereGeometry(0.04, 4, 4),
-      flameMat
-    );
-    flame.position.set(cx, ringY + 0.27, cz);
-    sc.add(flame);
-  }
-
-  // Center light — warm point light hanging at the ring height
+  const M=INT_CHAND_MAT;if(!M.iron){M.iron=new THREE.MeshLambertMaterial({color:0x2a2018});M.rope=new THREE.MeshLambertMaterial({color:0x7a6646});
+    M.candle=new THREE.MeshLambertMaterial({color:0xe8d8b0});M.flame=new THREE.MeshBasicMaterial({color:0xffcc55});}
+  const ringY = ceilY - 1.5, ringR = 0.8, g = new THREE.Group(); g.position.set(x, 0, z); g.name = 'chandelier';
+  const add = (geo, mat, px, py, pz, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.set(rx, ry, rz); g.add(m); return m; };
+  const ropeLen = ceilY - ringY - 0.12;
+  add(new THREE.CylinderGeometry(0.022, 0.022, ropeLen, 5), M.rope, 0, ringY + 0.12 + ropeLen / 2, 0);
+  add(new THREE.TorusGeometry(0.07, 0.015, 4, 8), M.iron, 0, ceilY - 0.06, 0, 0, Math.PI / 4);           /* the hook's eye */
+  add(new THREE.TorusGeometry(0.06, 0.015, 4, 8), M.iron, 0, ringY + 0.13, 0);                           /* the wheel's eye */
+  add(new THREE.TorusGeometry(ringR, 0.045, 5, 18), M.iron, 0, ringY, 0, Math.PI / 2);
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2, L = Math.hypot(ringR, 0.12);
+    add(new THREE.CylinderGeometry(0.014, 0.014, L, 4), M.iron, Math.cos(a) * ringR / 2, ringY + 0.06, Math.sin(a) * ringR / 2, 0, -a, Math.PI / 2 - Math.atan2(0.12, ringR)); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8 + 1 / 16) * Math.PI * 2, cx = Math.cos(a) * ringR, cz = Math.sin(a) * ringR;
+    add(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 6), M.candle, cx, ringY + 0.13, cz);
+    add(new THREE.SphereGeometry(0.035, 4, 4), M.flame, cx, ringY + 0.275, cz); }
+  if (typeof PKIT !== 'undefined' && PKIT.mergeByMaterial) PKIT.mergeByMaterial(g);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  sc.add(g);
+  // Center light — warm point light hanging at the ring height; the existing flicker animation picks it up through TORCHES
   const light = new THREE.PointLight(0xffaa55, 2.0, 8);
   light.position.set(x, ringY + 0.05, z);
   sc.add(light);
-  // Add to TORCHES so the existing flicker animation picks it up.
-  // (Module-level TORCHES is accessible from this function's call sites
-  // in dungeon scope where TORCHES is defined.)
   if(typeof TORCHES !== 'undefined'){
     TORCHES.push({l: light, fl: null, ph: Math.random() * Math.PI * 2});
   }
+  return { mesh: g, light, x, z, hookY: ceilY, ringY, rope: { y0: ringY + 0.12, y1: ceilY - 0.06, r: 0.022 } };
 }
 
 // v61d4 — Single bed mesh for the safehouse. Frame, mattress, single

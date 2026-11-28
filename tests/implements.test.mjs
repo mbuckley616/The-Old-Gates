@@ -307,7 +307,7 @@ check(`an implement's badge draws its own glyph: staff ${CT.g.staff}, wand ${CT.
   CT.g.staff === '🥢' && CT.g.wand === '🪄' && CT.g.maul === '🔨' && CT.g.tome === '📖' && CT.g.orb === '🔮' && CT.g.sword.replace(/\uFE0F/g, '') === '⚔', CT.g);
 check(`a staff's row shows its whole name (${CT.row.sw} px of ${CT.row.w}), the 2H badge and no second "Two-handed" note`,
   !CT.row.cut && CT.row.text.includes('Wooden Staff of Cloch') && CT.row.badge && !/Two-handed/.test(CT.row.text), CT.row);
-// S2784 — the item card and the herbal card (Michael's C on #2136, OG-136): the bag's tooltip is a paper slip, 510 px wide at 1920; a
+// S2786 — the item card and the herbal card (Michael's C on #2136, OG-136): the bag's tooltip is a paper slip, 510 px wide at 1920; a
 // weapon's attack against the one you wear, in green or red; its rider with its numbers; a herb's four effects I to IV, each known one
 // with how it was learnt and each unknown one with how it is learnt
 await page.setViewportSize({ width: 1920, height: 1080 });
@@ -335,7 +335,7 @@ check('the herbal card: Firemoss ×4, its island and rarity, where it grows; I e
   && /IIIResist Coldlearnt at the mortar/.test(CD.moss.text) && /IVunknownstudy to discover/.test(CD.moss.text), CD.moss.text);
 check('a potion keeps its rows on the card: ×2 once, Heals +25 HP, Click to use', /Minor Healing Potion ×2/.test(CD.pot.text) && !/Qty/.test(CD.pot.text) && /Heals\+25 HP/.test(CD.pot.text) && /Click to use/.test(CD.pot.text), CD.pot.text);
 
-// S2785 — the picture at the card's head (C): the weapon in the bronze window, the herb a plate with its 10 cm bar, each drawn once and
+// S2787 — the picture at the card's head (C): the weapon in the bronze window, the herb a plate with its 10 cm bar, each drawn once and
 // put into the card on show; the next card for the same thing has it at once
 const PC = await page.evaluate(async () => {
   const sword = makeItem(3, WEAPON_TYPES.find(t => t.type === 'Sword'), WEAPON_ENCHANTS.find(e => e.id === 'fire'), false), moss = { ...HERB_DEF.firemoss.item, _typeKey: 'firemoss', qty: 4 };
