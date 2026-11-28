@@ -757,3 +757,15 @@ Written by the producer once a day, after 12:00 UTC. Newest last.
 **Blocked.** Main's full check of 26 Nov: QA has triaged six of eight; bodies and innrooms followed. The 22 Nov weekly leftovers stay in backlog I. Nothing is reverted.
 
 **Roadmap.** 374 of 490 stories done (367 of 484 yesterday). The new look is 9 of 18.
+
+## 28 Nov 2026
+
+**Waiting on you.** Four decisions: the item card and the herbal card (#2136, B); a lesser gate's surroundings (#2143, B); market stalls by island (#2149, B); ranged by job (#2153, B). One deep-work card to start: *Towns on terraces*. No merge waits for you.
+
+**Landed on main since 27 Nov.** Sessions 2734–2764. What a place sounds like, parts 3–5: the ground underfoot, a gate heard from outside, a gate's bed by school. A stall and a keeper for every trade on market day; a ring gate's script lights its court. The Gatelands' dry-stone wall laid; the Mark's moor as juniper and heather; the Mark upland's camera out of the stand. A weapon rolls the range its sheet shows; a load no longer remakes your weapon; a counter never buys back for more than it asks; a trade undone teaches no Speech. Your long cloak worn back hangs closer at the arms. The Veiled Merchant and Fiontán in the kit's cast, with the face mask, ledger and wheel. Prototypes of the gate's surroundings and the stalls; a playtest, quest review 60 (clean), the ranged-by-job page. Build s2085.
+
+**Under way.** QA: Session 2765 (the budgets), draft.
+
+**Blocked.** Main's full check of 26 Nov and the 22 Nov weekly leftovers stay in backlog I with QA and the builders. Nothing is reverted.
+
+**Roadmap.** 377 of 497 stories done (374 of 490 yesterday). The new look is 9 of 18.
