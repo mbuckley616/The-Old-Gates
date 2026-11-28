@@ -747,6 +747,57 @@
   let LIGHT_ON=null;
   function tickLighthouses(){if(!LIGHTS.length||!PKIT.places.lighthouseLit)return;for(let i=LIGHTS.length-1;i>=0;i--)if(!LIGHTS[i].group.parent)LIGHTS.splice(i,1);
     const h=typeof gameHour==='function'?gameHour():12,on=h>=19||h<7;if(on!==LIGHT_ON){LIGHT_ON=on;PKIT.places.lighthouseLit(on);}}
+  // S2771 (Michael's A on #1983, the question's A: "the shipyard beside a port's quay, one port in three"; OG-046, OG-014) — the Gatelands'
+  // shipyard (PKIT.places.shipyard, places.js's gatelandsShipyard) on the shore beside one Gatelands port in three (by its id, pHash of
+  // <site>|shipyard), on the side of the quay away from the shipwright's pad, the berth and the breakwater, else past them. Read by place (withPlace over
+  // the port): lines parallel to the quay, from 24 m off its line out to 150 m (from 30 m on the shipwright's side), 3 m apart; on each the shore is where the land first falls under
+  // the sea walking out from the town, and the kit's frame stands 2 m seaward of it, +z inland, the slip down to the sea. A line passes when
+  // the yard's ground (10 to 32 m inland, across its 32 m) stands 0.2 to 6 m over the sea, the sea is 1.2 m deep 10 m out from the slip's
+  // line and 1.6 m at its foot, and the whole yard (shipyardFoot's box) is inside its cell (30 m off the edge) or over the open sea's, 4 m off every pad, 40 m off
+  // every door, 50 m off every mill and lighthouse, 10 m off the line of every road and 30 m off every lake's rim; where the port may keep
+  // the drowned arches (one in two, S2200, on this side 22-30 m out), the yard stays 38 m off the quay's line. The nearest line wins.
+  // -> [{ id, x, z, ry, site, u }] kept on the cell (c._yards); none on the old look
+  function shipyardsAt(c){
+    if(c._yards!==undefined)return c._yards;c._yards=[];
+    if(c.type==='sea'||c.home||window.OG_LOOK!=='new'||window.OG_KIT_TOWNS===false||typeof PKIT==='undefined'||!PKIT.places||!PKIT.places.shipyard)return c._yards;
+    if(nationKeyOf(c.i,c.j)!=='gatelands')return c._yards;
+    const byId={};for(const t of c.sites)byId[t.id]=t;const lakes=[];for(let j=c.j-1;j<=c.j+1;j++)for(let i=c.i-1;i<=c.i+1;i++){const n=getCell(i,j);if(n&&n.lakes)lakes.push(...n.lakes);}
+    const segD=(x,z,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a.x-dx*t,z-a.z-dz*t);};
+    const F=PKIT.places.shipyardFoot,others=[...millsAt(c),...lighthousesAt(c)];
+    for(const t of c.sites){if(t.kind!=='port'||pHash(t.id+'|shipyard')%3!==0)continue;const sd=shoreDir(t);if(!sd)continue;
+      const p={x:-sd.dz,z:sd.dx},ry=Math.atan2(-sd.dx,-sd.dz),co=Math.cos(ry),s_=Math.sin(ry),arches=pHash(t.id+'|arches')%1000/1000<.5;let best=null;
+      withPlace(t.x,t.z,()=>{for(const side of [-1,1])for(let a=side<0?24:30;a<=150&&!best;a+=3){const u=side*a;if(side<0&&arches&&u+F.X1>-38)continue;
+        let s0=null,land=false;for(let s=0;s<=400;s+=1.5){const h=rawH(t.x+sd.dx*s+p.x*u,t.z+sd.dz*s+p.z*u);if(h>.3)land=true;else if(land&&h<0){s0=s;break;}}if(s0==null)continue;
+        const ox=t.x+sd.dx*(s0+2)+p.x*u,oz=t.z+sd.dz*(s0+2)+p.z*u,W=(lx,lz)=>[ox+lx*co+lz*s_,oz-lx*s_+lz*co];let ok=true;
+        for(let lx=F.X0;lx<=F.X1+.1&&ok;lx+=8)for(let lz=F.Z0;lz<=F.Z1+.1&&ok;lz+=7){const [x,z]=W(lx,lz);
+          if(x<c.ox+30||x>c.ox+SIZE-30||z<c.oz+30||z>c.oz+SIZE-30){const n=getCell(...cellOf(x,z));if(!n||n.type!=='sea'){ok=false;break;}} /* over the cell's edge only into the open sea */
+          if(c.sites.some(q=>Math.hypot(q.x-x,q.z-z)<(q.pad||0)+4)||c.doors.some(e=>Math.hypot(e.x-x,e.z-z)<40)||others.some(m=>Math.hypot(m.x-x,m.z-z)<50))ok=false;
+          else if(c.roadDefs.some(q=>byId[q.a]&&byId[q.b]&&segD(x,z,byId[q.a],byId[q.b])<10)||lakes.some(l=>Math.hypot(l.x-x,l.z-z)<(l.r||60)+30))ok=false;}
+        if(!ok)continue;
+        for(const lz of [10,18,26,32])for(const lx of [-19,-11,-3,5,11]){const h=rawH(...W(lx,lz));if(h<.2||h>6){ok=false;break;}}
+        if(!ok)continue;
+        if([-3,0,3].some(lx=>rawH(...W(lx,-10))>-1.2)||rawH(...W(0,-15))>-1.6)continue;
+        best={x:+ox.toFixed(2),z:+oz.toFixed(2),ry:+ry.toFixed(4),u};}});
+      if(best)c._yards.push({id:`yard_${t.id}`,...best,site:t.id});}
+    return c._yards;}
+  // a shipyard's frame: local (lx, lz), +z inland, to the world and back
+  function yardFrame(Y){const s=Math.sin(Y.ry),co=Math.cos(Y.ry);return {toW:(lx,lz)=>[Y.x+lx*co+lz*s,Y.z-lx*s+lz*co],toL:(wx,wz)=>{const dx=wx-Y.x,dz=wz-Y.z;return [dx*co-dz*s,dx*s+dz*co];}};}
+  // its shore: a stamp of a height over the yard's box and 8 m round it (PKIT.places.shipyardShape: the yard level at 1.4 m, the strand cut
+  // down to the slip's foot, the slip's bed under the ways), the cell's first step, so the chunks are built with it; nothing grows in it
+  function shipyardStamps(c,k){return shipyardsAt(c).map(Y=>{const F=PKIT.places.shipyardFoot,Sh=PKIT.places.shipyardShape,Fr=yardFrame(Y),[cx,cz]=Fr.toW((F.X0+F.X1)/2,(F.Z0+F.Z1)/2);
+    const dBox=(lx,lz)=>Math.hypot(Math.max(F.X0-lx,0,lx-F.X1),Math.max(F.Z0-lz,0,lz-F.Z1)),R=Math.hypot((F.X1-F.X0)/2,(F.Z1-F.Z0)/2)+F.BL+1;
+    return addStamp({id:Y.id+'_shore',kind:'door',x:cx,z:cz,r:R,blend:0,y:SEA_Y+F.LAND,cell:k,inside:(wx,wz)=>dBox(...Fr.toL(wx,wz))<F.BL,fn:(wx,wz,h)=>{const [lx,lz]=Fr.toL(wx,wz);return SEA_Y+Sh(lx,lz,h-SEA_Y);}});});}
+  // the yards built on their shore in a THREE.LOD (near as drawn, far one baked mesh from YARD_LOD), at the sea's level; their solids (the hull
+  // and its staging, the sawpit's log, the steam box and its boiler, the plank stacks, the pile of logs); the slip, the shed and the yard open
+  const YARDS=[],YARD_LOD=90;
+  function placeShipyards(c,k){const out=[];for(const Y of shipyardsAt(c)){const Fr=yardFrame(Y);
+      const K=PKIT.places.shipyard({key:Y.id,ground:(lx,lz)=>worldH(...Fr.toW(lx,lz))-SEA_Y}),Fa=lightFar(K),LD=new THREE.LOD();
+      Fa.group.name='shipyard far';Fa.group.children.forEach(m=>{m.name='shipyard far body';});
+      K.group.name='shipyard near';LD.name='shipyard';LD.position.set(Y.x,SEA_Y,Y.z);LD.rotation.y=Y.ry;LD.addLevel(K.group,0);LD.addLevel(Fa.group,YARD_LOD,.05);sc.add(LD);
+      for(const b of K.sol){const [wx,wz]=Fr.toW(b.x,b.z);STATIC_SOL.push({cx:wx,cz:wz,rx:b.w/2,rz:b.d/2,c:Math.cos(Y.ry+b.ry),s:Math.sin(Y.ry+b.ry),h:b.h});}
+      Y.kit={tris:K.tris,draws:K.draws,sol:K.sol.length,farTris:Fa.tris,farDraws:Fa.draws,hull:K.hull,blocks:K.blocks,ways:K.ways,staging:K.staging};Y.group=LD;
+      for(let i=YARDS.length-1;i>=0;i--)if(YARDS[i].id===Y.id||!YARDS[i].group.parent)YARDS.splice(i,1);YARDS.push(Y);out.push(LD);}
+    return out;}
   // S1828 (card F8; Michael's A on #335, "a road", and his A on #1096, "inland, under a ridge beside a road") — Aurenne's trade tunnels
   // (PKIT.au.tunnel, places.js's aurenneTunnel): the road's short way under a hill, a bore of 56 m with a portal each side of the ridge
   // beside one of the cell's roads. Every Aurenne cell whose land holds one keeps one. Read by place (withPlace over the cell's middle, the
