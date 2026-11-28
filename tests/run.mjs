@@ -36,6 +36,9 @@ if (shardArg) { const [k, n] = shardArg.slice(8).split('/').map(Number); const l
 // green and is named FLAKY in the summary, in tests/out/flaky.txt and, on CI, as a warning on the run, so the suite still
 // gets fixed. A real fault fails twice. The retry is skipped when it could push the shard past its budget (CI's job stops
 // at 60 minutes: RETRY_BUDGET_MIN, default 50, minus the time spent so far), and `--no-retry` turns it off for local runs.
+// Session 2770 (Michael, 28 Nov 2026): a local run waits for any other on this machine and runs below normal priority, its suites
+// with it (tests/lib/machine.mjs; nothing changes on CI).
+if (files.length) { const { holdMachine } = await import('./lib/machine.mjs'); await holdMachine(); }
 const retry = !args.includes('--no-retry'), budget = +(process.env.RETRY_BUDGET_MIN || 50) * 60000, start = Date.now();
 const run = f => spawnSync('node', [path.join(here, f)], { stdio: 'inherit', timeout: 900000 }).status === 0;
 let failed = 0; const times = [], flaky = [];
