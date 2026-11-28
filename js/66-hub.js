@@ -815,9 +815,8 @@ function statDelta(label,newVal,oldVal,higherIsBetter=true){
 // S1863 — a weapon's weight in words: the rows' weights run 1.5 to 5 since v61, but the label still read them as 1, 2 and 3, so a dagger,
 // a longsword, a mace, a flail, a staff or a maul read "undefined"
 function weaponWeightLabel(w){return w<=2?'Light':w<=3.5?'Medium':'Heavy';}
-function showBagTooltip(idx,ev){
-  const it=BAG[idx];if(!it)return;
-  const tip=document.getElementById('bag-tooltip');
+// the old tooltip's rows, by kind: the card (itemCard, below) carries them on paper for the kinds it does not lay out itself
+function bagTipRows(it){
   let html='<div class="bt-name">'+it.ico+' '+it.name+'</div>';
   if(it.qty>1)html+='<div class="bt-row"><span class="bt-label">Qty</span><span class="bt-val">'+it.qty+'</span></div>';
   // For equippable items show comparison
@@ -980,7 +979,97 @@ function showBagTooltip(idx,ev){
     html+='<div class="bt-row"><span class="bt-label">Type</span><span class="bt-val">'+_typeWord(it)+'</span></div>';
     if(it.second&&typeof DISH_SECONDS!=='undefined'&&DISH_SECONDS[it.second]){const S=DISH_SECONDS[it.second];html+=`<div class="bt-row" style="color:#d8b070">In a dish: ${secondKnown(it.second)?riderSay(S.r):'?'}</div><div class="bt-row" style="color:#a08860;font-size:9px">cook it with a meat, a fish or produce, in a pot</div>`;} /* S2028 — cooking B */
   }
-  tip.innerHTML=html;
+  return html;
+}
+
+// ── S2784 — the item card and the herbal card (Michael's C on #2136, OG-136; docs/prototypes/levelup/cards.js, cardBC) ──────────────
+// What the bag says about one thing when the pointer rests on its row: a paper slip beside the row, the name in rubric, each number
+// against what you wear (green better, red worse), each effect in its own ink, a herb's four effects I to IV with how each was learnt
+// or how to learn it. The ink of a line is its screen colour darkened toward the paper's ink (cardInk), so a colour a table gives for the
+// dark HUD reads on paper. This session lays the card out; the picture at its head (C) is the next.
+const CARD_INK={better:'#2f6a2a',worse:'#8a2412',same:'#5a4128',unknown:'#8a7050',where:'#5a4128',iron:'#4a5058'};
+function cardInk(col){if(typeof col==='number')col='#'+col.toString(16).padStart(6,'0');return `color-mix(in srgb,${col} 58%,#2e1c0c)`;}
+// a tooltip row's inline colours, inked for the paper
+function cardInkRows(html){return html.replace(/color:(#[0-9a-fA-F]{3,6})/g,(m,c)=>'color:'+cardInk(c));}
+function cardDelta(n,o,unit,on){const d0=n[0]-o[0],d1=n[1]-o[1];if(!d0&&!d1)return `<span class="d" style="color:${CARD_INK.same}">as your ${on}</span>`;
+  const f=v=>(v>0?'+':v<0?'−':'±')+Math.abs(v)+(unit||''),up=d0+d1>0;
+  return `<span class="d" style="color:${up?CARD_INK.better:CARD_INK.worse}">${d0===d1?f(d0):f(d0)+' to '+f(d1)} on your ${on}</span>`;}
+function cardFoot(left,it){const v=typeof sellPrice==='function'?sellPrice(it):0;return `<div class="ft"><span>${left}</span><span>${v} gold</span></div>`;}
+function cardHead(it,kind){return `<div class="nm">${it.name}${it.qty>1?` <span class="q">×${it.qty}</span>`:''}</div>`+(kind?`<div class="kd">${kind}</div>`:'')+'<div class="gr"></div>';}
+// a weapon's rider, its numbers read from the enchantment's own effect at the low and high of the blow
+function cardRider(it){const E=it.enchant;if(!E)return '';let lo=null,hi=null;
+  try{if(typeof E.effect==='function'&&it.atk){lo=E.effect(it.atk[0]);hi=E.effect(it.atk[1]);}}catch(e){}
+  const nm=E.name||it.enchantId,col=cardInk(E.col||0x8888cc),rg=(a,b)=>a===b?''+a:a+'–'+b;let say='';
+  if(lo&&hi){if(hi.extraDmg)say=rg(lo.extraDmg,hi.extraDmg)+' '+(lo.extraType||'')+' a blow';else if(hi.healPlayer)say=rg(lo.healPlayer,hi.healPlayer)+' health back a blow';
+    else if(hi.stealStam)say=rg(lo.stealStam,hi.stealStam)+' stamina taken a blow';else if(hi.gainMana)say=rg(lo.gainMana,hi.gainMana)+' mana back a blow';}
+  return `<div class="l" style="color:${col}"><span class="g">✦</span><span><i>${nm}</i>${say?': '+say:''}</span></div>`;}
+function cardEquip(it){
+  const cur=EQ[it.slot],wpn=!!it.atk,wt=it.wType||(it.weaponShape&&typeof WSHAPE_TO_WTYPE!=='undefined'&&WSHAPE_TO_WTYPE[it.weaponShape])||'';
+  const mat=it.material&&MATERIALS.find(m=>m.name===it.material);
+  const imp=typeof implementOf==='function'&&implementOf(it);const kd=[wpn&&it.weaponType?it.weaponType:imp?imp[0].toUpperCase()+imp.slice(1):_typeWord(it)];
+  if(it.material)kd.push(`<span style="color:${mat?cardInk(mat.blade):CARD_INK.iron}">${it.material}, tier ${it.tier||'?'}</span>`);
+  if(wpn&&it.slot==='weapon')kd.push(it.twoHand?'two hands':'one hand');if(wt)kd.push(wt);
+  let st='';
+  if(wpn){const o=cur&&cur.atk;st+=`<b>Attack</b><span>${it.atk[0]}–${it.atk[1]}${o&&cur!==it?' '+cardDelta(it.atk,o,'',cur.name):''}</span>`;}
+  if(it.def!==undefined){const n=it.def||0,o=(cur&&cur.def)||0;st+=`<b>Defence</b><span>+${n}${cur&&cur!==it&&cur.def!==undefined?' '+cardDelta([n,n],[o,o],'',cur.name):''}</span>`;}
+  if(it.block!==undefined){const n=Math.round(it.block*100),o=cur&&cur.block?Math.round(cur.block*100):0;st+=`<b>Block</b><span>${n}%${cur&&cur!==it&&cur.block!==undefined?' '+cardDelta([n,n],[o,o],'%',cur.name):''}</span>`;}
+  {const w=typeof itemWeight==='function'?itemWeight(it):(it.weight||0);
+    st+=`<b>Weight</b><span>${(+w).toFixed(1)}${wpn&&it.weight?' · '+weaponWeightLabel(it.weight)+' · '+Math.round(it.weight*7)+' stamina a swing':''}</span>`;}
+  if(it.reqAttr&&it.reqVal>0){const have=reqHave(it),met=have>=it.reqVal;
+    st+=`<b>Needs</b><span style="color:${met?CARD_INK.better:CARD_INK.worse}">${reqName(it)} ${it.reqVal} <span class="d" style="color:${CARD_INK.same}">· you have ${have}</span></span>`;}
+  /* the lines the tooltip wrote for a piece's own rules (S552, S564, S1863, S1917, S2483), in their words, inked */
+  let fx=cardRider(it);const L=(t,c)=>{fx+=`<div class="l" style="color:${cardInk(c)}"><span class="g">·</span><span>${t}</span></div>`;};
+  if(it.enchantStats){const es=it.enchantStats,s=[];
+    if(es.maxHPBonus)s.push(`+${es.maxHPBonus} Max HP`);if(es.maxManaBonus)s.push(`+${es.maxManaBonus} Max Mana`);if(es.maxStaminaBonus)s.push(`+${es.maxStaminaBonus} Max Stamina`);
+    if(es.hpRegen)s.push(`+${es.hpRegen.toFixed(2)}/s HP Regen`);if(es.stRegen)s.push(`+${es.stRegen.toFixed(2)}/s Stamina Regen`);if(es.mpRegen)s.push(`+${es.mpRegen.toFixed(2)}/s Mana Regen`);
+    if(es.mightBonus)s.push(`+${es.mightBonus} Might`);if(es.fortitudeBonus)s.push(`+${es.fortitudeBonus} Fortitude`);if(es.finesseBonus)s.push(`+${es.finesseBonus} Finesse`);
+    if(es.swiftnessBonus)s.push(`+${es.swiftnessBonus} Swiftness`);if(es.intBonus)s.push(`+${es.intBonus} Intelligence`);if(s.length)L(s.join(' · '),'#4a78a8');}
+  if(it.nails)L('Hobnailed · ice grips, deep snow is only snow; louder on stone and planks','#8a6a30');
+  if(it.line==='light')L('Light armour · 3% harder to notice while sneaking','#8a6a30');
+  if(it.line==='robe')L(`Robe · +${3*(it.tier||1)} max mana${it.slot==='chest'?' · Cool 1':''}`,'#8a6a30');
+  if(it.slot==='chest'&&!it.line&&(it.tier||0)>=3)L(`${(it.tier||0)>=4?'Plate':'Mail'} · heavy in the sun`,'#a8541a');
+  if(typeof implementOf==='function'&&implementOf(it))L(implementDesc(it),'#6a4a9a');
+  if(it.virtue&&typeof CLOAK_KINDS!=='undefined'&&CLOAK_KINDS[it.virtue])L(`Cloak · ${CLOAK_KINDS[it.virtue].virtue}${CLOAK_KINDS[it.virtue].swim<1?' · slower in the water':''}`,'#6a7a4a');
+  if(wpn&&wt){const h=wt==='slash'?'resisted by bone and stone':wt==='pierce'?'good against carapace · resisted by bone and stone':wt==='blunt'?'good against bone and stone · weak against the ethereal':'';
+    if(h)fx+=`<div class="l" style="color:${CARD_INK.same}"><span class="g">·</span><span>${wt[0].toUpperCase()+wt.slice(1)}: ${h}</span></div>`;}
+  return cardHead(it,kd.join(' · '))+`<div class="st">${st}</div>`+(fx?`<div class="fx">${fx}</div>`:'')+(it.desc&&!imp?`<div class="lore">${it.desc}</div>`:'')+
+    (cur&&cur.name?'':`<div class="lore">Slot is empty</div>`)+cardFoot('Click to wear',it);}
+// how a herb's effect i was learnt, or how it is learnt: the first by eating it, the second at the hidden effect's count where it is the
+// hidden one's kin, the rest (and a second with no kin) at the mortar
+function cardHerbHow(k,i,known,it){const n=HERB_CONSUME_COUNTS[k]||0,N=herbTellCount(),kin=i===1&&HERB_KIN.has(k);
+  if(i===0){if(!known)return 'eat it once';const e=herbKnownEff(it);const w=!e?'':e.type==='heal'?`+${e.amount} health`:e.type==='stamina'?`+${e.amount} stamina`:e.type==='mana'?`+${e.amount} mana`:e.type==='hpRegen'?`+${e.rate} health a second for ${e.duration}s`:'';return 'eaten whole'+(w?': '+w:'');}
+  if(kin)return known&&n>=N?`eaten ${N} times`:`eaten ${Math.min(n,N)} of ${N} times`;
+  return known?'learnt at the mortar':'study to discover';}
+function cardHerb(it,k){
+  const D=HERB_DEF[k],R=['I','II','III','IV','V','VI'],fx=HERB_FX[k];
+  const isle=D&&D.zone!=='sea'&&D.zone!=='gate'?GUIDE_ISLE[herbIsland(k)]:'';const rar=D?herbRarity(k):null;
+  const kd=['Herb'];if(herbDried(it))kd[0]='Dried herb';if(isle)kd.push(isle);if(rar)kd.push(rar);
+  const where=D?herbWhere(k):'';
+  let rows='';fx.forEach((f,i)=>{const A=ALCH_FX[f],known=herbFxKnown(k,i),how=cardHerbHow(k,i,known,it);
+    rows+=known?`<div class="l" style="color:${cardInk(A?A.col:'#5a4128')}"><span class="n">${R[i]}</span><span>${A?A.label:f}${A&&A.harm?' <i>(harmful)</i>':''}</span><span class="h">${how}</span></div>`
+      :`<div class="l"><span class="n">${R[i]}</span><span class="unk">unknown</span><span class="h">${how}</span></div>`;});
+  /* a hidden effect with no kin in the brewing pool (Luibh Uisce's flood, Goldenrod's luck) is still eaten, as the tooltip said */
+  if(it.hiddenEffect&&!HERB_KIN.has(k)){const n=HERB_CONSUME_COUNTS[k]||0,N=herbTellCount();
+    rows+=n>=N?`<div class="l" style="color:${cardInk('#c8a84a')}"><span class="n">✦</span><span>${it.hiddenEffect.label||'Unknown effect'}${it.hiddenEffect.duration?` (${it.hiddenEffect.duration}s)`:''}</span></div>`
+      :`<div class="l"><span class="n">✦</span><span class="unk">Hidden effect — consume ${Math.max(0,N-n)} more to reveal</span></div>`;}
+  const desc=(D&&D.desc)||it.desc||'';
+  return cardHead(it,kd.join(' · '))+(where?`<div class="st"><b>Where</b><span style="color:${CARD_INK.where}">${where}</span></div>`:'')+`<div class="fx">${rows}</div>`+
+    (desc?`<div class="lore">${desc}</div>`:'')+cardFoot('Click to eat · sells to apothecaries',it);}
+function itemCard(it){
+  if(!it)return '';
+  let body;
+  if(it.type==='equip'&&it.slot)body=cardEquip(it);
+  else if(it.type==='herb'&&typeof herbKeyOf==='function'&&herbKeyOf(it)&&HERB_FX[herbKeyOf(it)])body=cardHerb(it,herbKeyOf(it));
+  else{/* every other kind keeps the tooltip's rows on the paper: its name and hint become the card's head and foot */
+    let rows=bagTipRows(it).replace(/^<div class="bt-name">[^]*?<\/div>/,'').replace(/^<div class="bt-row"><span class="bt-label">Qty<\/span><span class="bt-val">\d+<\/span><\/div>/,'');let hint='';
+    rows=rows.replace(/<div class="bt-hint">([^<]*)<\/div>/,(m,h)=>{hint=h;return '';});
+    const tw=_typeWord(it);body=cardHead(it,tw[0].toUpperCase()+tw.slice(1))+`<div class="rows">${cardInkRows(rows)}</div>`+cardFoot(hint||'',it);}
+  return `<div class="icard">${body}</div>`;
+}
+function showBagTooltip(idx,ev){
+  const it=BAG[idx];if(!it)return;
+  const tip=document.getElementById('bag-tooltip');
+  tip.innerHTML=itemCard(it);
   tip.style.display='block';
   positionBagTooltip(ev);
 }

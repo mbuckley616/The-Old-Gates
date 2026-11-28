@@ -307,5 +307,33 @@ check(`an implement's badge draws its own glyph: staff ${CT.g.staff}, wand ${CT.
   CT.g.staff === '🥢' && CT.g.wand === '🪄' && CT.g.maul === '🔨' && CT.g.tome === '📖' && CT.g.orb === '🔮' && CT.g.sword.replace(/\uFE0F/g, '') === '⚔', CT.g);
 check(`a staff's row shows its whole name (${CT.row.sw} px of ${CT.row.w}), the 2H badge and no second "Two-handed" note`,
   !CT.row.cut && CT.row.text.includes('Wooden Staff of Cloch') && CT.row.badge && !/Two-handed/.test(CT.row.text), CT.row);
+// S2784 — the item card and the herbal card (Michael's C on #2136, OG-136): the bag's tooltip is a paper slip, 510 px wide at 1920; a
+// weapon's attack against the one you wear, in green or red; its rider with its numbers; a herb's four effects I to IV, each known one
+// with how it was learnt and each unknown one with how it is learnt
+await page.setViewportSize({ width: 1920, height: 1080 });
+const CD = await page.evaluate(() => {
+  const keep = EQ.weapon, kc = HERB_CONSUME_COUNTS.firemoss, kf = herbsKnown().fx.firemoss;
+  const tip = it => { BAG.push(it); showBagTooltip(BAG.length - 1, { clientX: 400, clientY: 300 }); const el = document.getElementById('bag-tooltip'), c = el.querySelector('.icard');
+    const o = { text: el.textContent, w: c ? Math.round(c.getBoundingClientRect().width) : 0, better: !!el.querySelector('.d[style*="#2f6a2a"]'), worse: !!el.querySelector('.d[style*="#8a2412"]'),
+      bg: c ? getComputedStyle(c).backgroundImage.includes('gradient') : false }; BAG.pop(); hideBagTooltip(); return o; };
+  const sword = WEAPON_TYPES.find(t => t.type === 'Sword');
+  EQ.weapon = makeItem(2, sword, null, false);
+  const up = tip(makeItem(3, sword, WEAPON_ENCHANTS.find(e => e.id === 'fire'), false));
+  const down = tip(makeItem(1, sword, null, false));
+  HERB_CONSUME_COUNTS.firemoss = 3; herbsKnown().fx.firemoss = [0, 0, 1, 0];
+  const moss = tip({ ...HERB_DEF.firemoss.item, _typeKey: 'firemoss', qty: 4 });
+  const pot = tip({ name: 'Minor Healing Potion', ico: '🧪', type: 'potion', heal: 25, qty: 2 });
+  EQ.weapon = keep; HERB_CONSUME_COUNTS.firemoss = kc; if (kf) herbsKnown().fx.firemoss = kf; else delete herbsKnown().fx.firemoss;
+  return { up, down, moss, pot }; });
+console.log('card', JSON.stringify(CD));
+check(`the item card: ${CD.up.w} px of paper at 1920; Iron over Bronze in green, Wooden in red; of Flames says its fire a blow`,
+  Math.abs(CD.up.w - 509) <= 2 && CD.up.bg && CD.up.better && !CD.up.worse && CD.down.worse && !CD.down.better && /Iron Sword of Flames/.test(CD.up.text)
+  && /on your Bronze Sword/.test(CD.up.text) && /of Flames: \d+–\d+ fire a blow/.test(CD.up.text) && /Click to wear/.test(CD.up.text) && /\d+ gold/.test(CD.up.text), CD);
+check('the herbal card: Firemoss ×4, its island and rarity, where it grows; I eaten whole, II eaten 3 of 15 times, III learnt at the mortar, IV study to discover',
+  /Firemoss ×4/.test(CD.moss.text) && /Herb · the Gatelands · (Common|Uncommon|Rare)/.test(CD.moss.text) && /Where/.test(CD.moss.text)
+  && /IRestore Healtheaten whole: \+15 health/.test(CD.moss.text) && /IIunknowneaten 3 of 15 times/.test(CD.moss.text)
+  && /IIIResist Coldlearnt at the mortar/.test(CD.moss.text) && /IVunknownstudy to discover/.test(CD.moss.text), CD.moss.text);
+check('a potion keeps its rows on the card: ×2 once, Heals +25 HP, Click to use', /Minor Healing Potion ×2/.test(CD.pot.text) && !/Qty/.test(CD.pot.text) && /Heals\+25 HP/.test(CD.pot.text) && /Click to use/.test(CD.pot.text), CD.pot.text);
+
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
