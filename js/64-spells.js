@@ -1579,6 +1579,17 @@ const TOUCH_THING_SAY={sealwater:'The black water freezes over.',brazier:'The br
 // touchThing: the named action. The touch of `word` acts on the gate's thing t (lightBrazier, burnWeb, freezePool are the build's)
 function touchThing(word,t){const ok=t.kind==='barricade'?barricadeBreak(GATE_SECRETS.find(r=>r.id===t.seal),'fire'):t.kind==='sealwater'?openSecret(t.seal):t.kind==='brazier'?lightBrazier(t):t.kind==='web'?burnWeb(t):t.kind==='pool'?freezePool(t):t.kind==='brush'?fireBrush(t):false;
   if(ok){const sc=WORD_BY[word]&&WORD_BY[word].school;if(sc&&SKILL_DEF[sc])skillUse(sc,1,'touch');}return ok;}
+// S2780 — the shot in the world (ranged by job B, Michael's B on #2153): a fire arrow that plants in a gate's brazier, web or a lair's brush
+// fires it through the same named actions as Caor's touch. Never a seal: a seal's braziers (`seal`), its black water and a barricade
+// are the schools' (spells-as-keys B), so an arrow passes them by. Within 0.3 m of the thing's solid, on your floor. Teaches no school.
+const ARROW_FIRE_KINDS=['brazier','web','brush'],ARROW_FIRE_M=.3;
+function arrowFireThing(a){if(typeof GATE_THINGS==='undefined'||!(lid&&lid.startsWith('dyn_'))||!a)return null;const x=a.position.x,z=a.position.z,m=ARROW_FIRE_M;
+  for(const t of GATE_THINGS){if(ARROW_FIRE_KINDS.indexOf(t.kind)<0||t.floor!==currentFloor||t.seal)continue;
+    if(t.kind==='brazier'){if(t.lit||Math.hypot(t.x-x,t.z-z)>.55+m)continue;}
+    else{if(t.burnt||t.burning)continue;const s=t.area||t.solid;if(!s||x<s.x0-m||x>s.x1+m||z<s.z0-m||z>s.z1+m)continue;}
+    const ok=t.kind==='brazier'?lightBrazier(t):t.kind==='web'?burnWeb(t):fireBrush(t);
+    if(ok){showMsg(TOUCH_THING_SAY[t.kind],'#e8b888');return t;}}
+  return null;}
 // S1718 — Sioc touched on a lock (#976, Michael's A: the works stiffen for 30 s). For 30 s by the play clock a touched lock holds each pin
 // at the top twice as long, and a mistimed press drops the pin without snapping the pick (68-dungeon-misc.js reads lockStiff). Still a pick,
 // still the lock game, still a crime in town by the same rule. The lock is the one E would pick: a dungeon's locked door or chest, a town

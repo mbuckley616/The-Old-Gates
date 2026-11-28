@@ -4,6 +4,7 @@
 // broadhead's slash and bleed (1.5 a second for 6 s on flesh), fire's burn and ice's slow at the words' own numbers.
 // Making them, the quiver key and the Mark's stock are the page's next sessions; the shot in the world (B) after them.
 import { boot, check } from './lib/game.mjs';
+import { enterDungeon } from './lib/dungeonshot.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
 await page.evaluate(() => { window._drive = (step, max) => {
@@ -145,5 +146,29 @@ check(`a crossbow turns among bolts alone (${qv.xb} with one kind; then ${qv.xbq
 check(`the key B reaches it (${qv.key.was} → ${qv.key.now})`, qv.key.now !== qv.key.was && qv.key.turning, qv.key);
 check(`the Mark's goods shop sells ${qv.shop.mark}; the Gatelands' ${JSON.stringify(qv.shop.gat)}, Aurenne's ${JSON.stringify(qv.shop.aur)}, the Mark's smith none; the Mark's make (${qv.shop.home})`,
   JSON.stringify(qv.shop.mark) === '["Iron Ice Arrow 12"]' && JSON.stringify(qv.shop.gat) === '[]' && JSON.stringify(qv.shop.aur) === '[]' && qv.shop.smith === 0 && qv.shop.home === 'mark' && qv.shop.homeIron === null, qv.shop);
+// 6. the shot in the world (Session 2780): a fire arrow lights a cold brazier and burns a web in a gate; an iron one does neither
+await enterDungeon(page, { theme: 'ruins', size: 'large', seed: 909 });
+const gt = await page.evaluate(() => { const out = {};
+  const fly = (t, head) => { currentFloor = t.floor; const s = t.solid, y = (t.floor === 2 ? FLOOR2_Y : 0) + 1.1;
+    let dx = 1, dz = 0; if (s && (s.x1 - s.x0) > (s.z1 - s.z0)) { dx = 0; dz = 1; }
+    for (const sg of [1, -1]) { const x0 = t.x - dx * sg * 3, z0 = t.z - dz * sg * 3; if (dSolid(x0, z0)) continue;
+      const a = new THREE.Object3D(); a.position.set(x0, y, z0); dScene.add(a);
+      a.userData = { vx: dx * sg * 28, vy: 0, vz: dz * sg * 28, life: ARROW_LIFE, isArrow: true, arrowHead: head };
+      let st = 'flying'; for (let i = 0; i < 60 && st === 'flying'; i++) st = tickArrowMotion(a, 1 / 60, false);
+      const r = { st, life: a.userData.stuckLife, d: +Math.hypot(a.position.x - t.x, a.position.z - t.z).toFixed(2) }; dScene.remove(a); return r; }
+    return null; };
+  const B = GATE_THINGS.filter(t => t.kind === 'brazier' && !t.lit && !t.seal), W = GATE_THINGS.filter(t => t.kind === 'web' && !t.burnt);
+  out.n = { br: B.length, webs: W.length };
+  if (B[0]) { out.iron = fly(B[0], null); out.ironLit = B[0].lit; out.fire = fly(B[0], 'fire'); out.fireLit = B[0].lit; }
+  if (W[0]) { out.webIron = fly(W[0], 'broadhead'); out.webBurnt0 = W[0].burnt; out.web = fly(W[0], 'fire'); out.webBurnt = W[0].burnt; out.webOpen = !dBlk(W[0].x, W[0].z); }
+  // never a seal: a seal's brazier is passed by
+  const sb = { kind: 'brazier', floor: currentFloor, x: 0, z: 0, seal: 'x', lit: false }; out.sealKinds = ARROW_FIRE_KINDS.join(); out.sealSkip = (() => { const T = GATE_THINGS.slice(); GATE_THINGS.length = 0; GATE_THINGS.push(sb);
+    const a = new THREE.Object3D(); a.position.set(0, 1, 0); const r = arrowFireThing(a); GATE_THINGS.length = 0; GATE_THINGS.push(...T); return r === null && !sb.lit; })();
+  return out; });
+console.log('gate', JSON.stringify(gt));
+check(`in a large ruin (${gt.n.br} cold braziers, ${gt.n.webs} webs): an iron arrow plants in a cold brazier and leaves it cold; a fire arrow lights it and burns out (${gt.fire && gt.fire.life} s)`,
+  gt.n.br > 0 && gt.iron && gt.iron.st === 'stuck-geom' && gt.ironLit === false && gt.fire.st === 'stuck-geom' && gt.fireLit === true && gt.fire.life === 1, gt);
+check(`a broadhead stops in a web and leaves it (${gt.webBurnt0}); a fire arrow burns it and the way is open`, gt.n.webs > 0 && gt.webIron && gt.webIron.st === 'stuck-geom' && gt.webBurnt0 === false && gt.webBurnt === true && gt.webOpen, gt);
+check(`never a seal: the arrow fires ${gt.sealKinds}, and a seal's brazier is passed by`, gt.sealKinds === 'brazier,web,brush' && gt.sealSkip, gt);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
