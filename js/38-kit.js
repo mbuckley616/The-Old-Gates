@@ -13439,8 +13439,8 @@ function aurenneOrrery(hAt, o = {}) {
   // seats with violet in the empty seats, the script dead and the slit lit violet. Differences from the prototype: no land mesh; the noise
   // is the kit's own value noise (common.js's fbm is not in the game); the glyph and sigil canvases and every material are made once and
   // shared by every gate; the camp and the fallen stones stand on o.ground(x, z) (the world's ground, relative to the court).
-  //   PKIT.places.gatemouth({ size, cond, key, camp, ground }) -> { group, tris, draws, R0, CY, STEP, rings, plate, face, holeR, HW, door,
-  //   floors [{ z0, z1, half }], lost, hung, counts, camp, hill { h, a, c, z }, sol [{ x, z, w, d, h }] }
+  //   PKIT.places.gatemouth({ size, cond, key, camp, ground, wards }) -> { group, tris, draws, R0, CY, STEP, rings, plate, face, holeR, HW, door,
+  //   floors [{ z0, z1, half }], lost, hung, counts, camp, hill { h, a, c, z }, sol [{ x, z, w, d, h }], wards { pylons, stelae, wing } (S2776; wards: false leaves them out) }
   //   PKIT.places.gatemouthShape(size) -> { shape(x, z, b) the hill's height over the court where the land would be b, foot(x, z) in [0, 1]
   //   the hill's own weight (0 past its foot), R0, CY, FZ, PLATE, holeR, HW, HA, HC, HZ, STEP, cut z (the step from the hill to the court) }
   const GM_SIZES = { s: { R0: 6.5, door: { w: 1.5, h: 2.8 } }, m: { R0: 13, door: { w: 2.4, h: 5.5 } }, l: { R0: 25, door: { w: 3.6, h: 11 } } };
@@ -13598,12 +13598,66 @@ function aurenneOrrery(hAt, o = {}) {
       { const e = new THREE.CylinderGeometry(.3, .34, .08, 9); e.translate(fx, G(fx, fz) + .04, fz); put('ember', e); for (let k = 0; k < 3; k++) { const l = new THREE.CylinderGeometry(.05, .05, .7, 5); l.rotateZ(Math.PI / 2); l.rotateY(k * 1.1); l.translate(fx, G(fx, fz) + .12, fz); put('wood', l); } }
       for (const [x, z, s] of [[cx + 3.6, cz + 1.2, .55], [cx + 4.1, cz + 1.9, .45], [cx + 3.7, cz + 1.6, .4]]) { const b = new THREE.BoxGeometry(s, s * .8, s * .7); b.rotateY(x); b.translate(x, G(x, z) + s * .4 + (s === .4 ? .44 : 0), z); worldUV(b, 2); put('wood', b); }
       { const px = cx - 3.4, pz = cz + 1.6, p = new THREE.CylinderGeometry(.05, .06, 3.4, 6); p.translate(px, G(px, pz) + 1.7, pz); put('wood', p); const f = new THREE.PlaneGeometry(.9, .45); f.translate(px + .47, G(px, pz) + 3.1, pz); put('pennant', f); } }
+    // Session 2776 (Michael's B on #2143: "The Weavers' outworks at every gate"; P10b's Gate Light, the look sheets' gate at dusk) — the gate's
+    // own outworks, docs/prototypes/levelup/gatewards.js's 'weave' (Session 2751), the same at every gate: two pylons of coursed stone on the
+    // hill's shoulders either side of the face, 2 R0 tall, battered, a band of the script up each front and the ring sigil under a stepped head;
+    // a wing wall from each along the court's side, stepping down; an avenue of three pairs of stelae out along the way in, the script on the
+    // face each turns to the path. Failing: the right pylon's head broken off and lying on the apron in two, its wing wall breached, a stele
+    // down and one leaning, the right's script dead. Catastrophic: that head hung in the air over its stump with violet in the seam, two stelae
+    // lifted off their beds, every band dead. Its solids: the pylons, the wing walls' blocks, the standing stelae, the fallen head. The
+    // prototype's lights (a point light at each pylon's foot) are not made: the court's spill already carries the script's light (S2744).
+    const wards = { pylons: [], stelae: [], wing: [0, 0] };
+    if (o.wards !== false) {
+      const rw = stream(key + ':wards:weave'), gmin = (x, z, s) => Math.min(ground(x, z), ground(x + s, z + s), ground(x - s, z + s), ground(x + s, z - s), ground(x - s, z - s));
+      const wbox = (w, h, d, x, y, z, ry = 0) => { const b = new THREE.BoxGeometry(w, h, d); b.rotateY(ry); b.translate(x, y + h / 2, z); return b; };
+      const wput = (k, g) => { if (k === 'stone' || k === 'dressed') { const x = g.index ? g.toNonIndexed() : g; if (x !== g) g.dispose(); x.deleteAttribute('uv'); x.deleteAttribute('normal'); x.computeVertexNormals(); worldUV(x, .25); return put(k, x); }
+        if (k === 'seam') { const x = g.index ? g.toNonIndexed() : g; if (x !== g) g.dispose(); x.setAttribute('color', new THREE.Float32BufferAttribute(new Array(x.attributes.position.count * 3).fill(1), 3)); return put(k, x); } return put(k, g); };
+      const band = alive => cond === 'steady' ? 'litD' : cond === 'failing' ? (alive ? 'dimD' : 'deadD') : 'deadD', solBox = g => { const b = bb(g); return { x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2, w: b.max.x - b.min.x, d: b.max.z - b.min.z, h: b.max.y }; };
+      const PH = R0 * 2.0, PB = R0 * .4, PT = R0 * .27, CH = R0 * .13, PX = HW + R0 * .3, PZ = FZ + R0 * .25;
+      for (const s of [-1, 1]) { const x = s * PX, z = PZ, y0 = gmin(x, z, PB * .6) - .8, broke = cond !== 'steady' && s > 0, top = broke ? PH * .62 : PH; let y = y0;
+        while (y < y0 + top - 1e-6) { const t = (y - y0) / PH, w = PB + (PT - PB) * t, h = Math.min(CH, y0 + top - y); wput('stone', wbox(w, h - .04, w, x, y, z, (rw() - .5) * .01)); y += h; }
+        sol.push({ x, z, w: PB, d: PB, h: y0 + top });
+        if (!broke) { const wT = PT * 1.18; wput('dressed', wbox(wT, CH * .5, wT, x, y0 + PH, z)); wput('dressed', wbox(PT * .82, CH * .9, PT * .82, x, y0 + PH + CH * .5, z));
+          const c = new THREE.ConeGeometry(PT * .62, CH * 1.6, 4); c.rotateY(Math.PI / 4); c.translate(x, y0 + PH + CH * 2.2, z); wput('dressed', c);
+          const sg = new THREE.PlaneGeometry(PT * .7, PT * .7); sg.translate(x, y0 + PH - PT * .55, z + PT / 2 + .06); put(cond === 'steady' ? 'sigil' : cond === 'failing' ? 'sigilDim' : 'sigilDead', sg); }
+        else { const head = []; let hy = y0 + top; for (let q = 0; q < 6; q++) { const t = (hy - y0) / PH, w = PB + (PT - PB) * t; head.push(wbox(w, CH - .04, w, 0, q * CH, 0).toNonIndexed()); hy += CH; }
+          head.push(wbox(PT * 1.18, CH * .5, PT * 1.18, 0, CH * 6, 0).toNonIndexed()); const hg = mergeGeometries(head); head.forEach(h => h.dispose());
+          if (cond === 'failing') { /* fallen: the head lies along the apron before its pylon, and five broken blocks round it */
+            const hx = x - s * R0 * .2, hz = z + R0 * .9; hg.rotateZ(Math.PI / 2 - .12); hg.rotateY(.5); hg.translate(hx, ground(hx, hz) - .6, hz); sol.push({ ...solBox(hg), fallen: true }); wput('stone', hg);
+            for (let q = 0; q < 5; q++) { const bx = x + (rw() - .5) * R0 * .5, bz = z + R0 * (.3 + rw() * .9), sz = CH * (.5 + rw() * .6), d = new THREE.DodecahedronGeometry(sz, 0); d.translate(bx, ground(bx, bz) - sz * .3, bz); wput('stone', d); } }
+          else { /* catastrophic: the head hangs over its stump, turned, the seam between lit violet */
+            const lift = R0 * .35; hg.rotateZ(-.16 * s); hg.rotateX(.1); hg.translate(x + s * R0 * .05, y0 + top + lift, z + R0 * .04); wput('stone', hg);
+            const sw = PB + (PT - PB) * (top / PH) - .3, seam = new THREE.BoxGeometry(sw, .12, sw); seam.translate(x, y0 + top + .06, z); wput('seam', seam); } }
+        /* the script up the front, from 1.6 m to 0.82 of the pylon, on its battered face */
+        { const bandW = PT * .32, bandH = top * .82, bandY = y0 + 1.6, s2 = new THREE.PlaneGeometry(bandW, bandH, 1, 8), P = s2.attributes.position, uv = s2.attributes.uv;
+          for (let i = 0; i < P.count; i++) { const t = (P.getY(i) + bandH / 2 + bandY - y0) / PH; P.setZ(i, (PB - (PB - PT) * t) / 2 + .04); uv.setY(i, uv.getY(i) * bandH / bandW / 6); }
+          s2.translate(x, bandY + bandH / 2, z); s2.computeVertexNormals(); put(band(s < 0), s2); }
+        wards.pylons.push({ x, z, foot: +y0.toFixed(1), top: +(y0 + top).toFixed(1), broke });
+        /* the wing wall: from the pylon's front along the court's side, stepping down from 0.34 to 0.08 R0, coursed blocks under a coping */
+        const wx = s * (PX - PB * .2), L = R0 * .9, n = Math.round(L / 3.2);
+        for (let i = 0; i < n; i++) { const t = i / (n - 1), bz = z + PB * .5 + (i + .5) * L / n, h0 = R0 * (.34 - .26 * t);
+          if (cond !== 'steady' && s > 0 && i === 1) { wards.wing[1]++; const sz = .7 + rw() * .5, d = new THREE.DodecahedronGeometry(sz, 0); d.translate(wx + (rw() - .5) * 2, ground(wx, bz) - sz * .3, bz + (rw() - .5) * 2); wput('stone', d); continue; }
+          const y0w = gmin(wx, bz, 1) - .4, h = Math.max(h0, ground(wx, bz) - y0w + 1.2); wput('stone', wbox(1.4, h, L / n - .06, wx, y0w, bz)); wput('dressed', wbox(1.6, .32, L / n + .04, wx, y0w + h, bz));
+          sol.push({ x: wx, z: bz, w: 1.6, d: L / n, h: y0w + h + .32 }); } }
+      // the avenue: three pairs of stelae out along the way in, narrowing, each a strip of script on the face toward the path
+      const Z0 = RINGS[0].zf + R0 * 1.15, AX = R0 * .55, STEPZ = R0 * .6;
+      [[R0 * .58, 0], [R0 * .46, 1], [R0 * .38, 2]].forEach(([H0, j]) => { for (const s of [-1, 1]) { const x = s * (AX + j * R0 * .1), z = Z0 + j * STEPZ, W = H0 * .2, D = H0 * .1, y0 = gmin(x, z, W) - .4;
+        let fate = 'stand'; if (cond === 'failing') fate = (j === 1 && s > 0) ? 'down' : (j === 2 && s < 0) ? 'lean' : 'stand'; if (cond === 'catastrophic') fate = (j === 0 && s > 0) || (j === 2 && s < 0) ? 'hung' : 'stand';
+        const st = new THREE.BoxGeometry(W, H0, D, 1, 3, 1), P = st.attributes.position; for (let i = 0; i < P.count; i++) { const t = (P.getY(i) + H0 / 2) / H0; P.setX(i, P.getX(i) * (1 - .3 * t)); P.setZ(i, P.getZ(i) * (1 - .2 * t)); }
+        const sc = new THREE.PlaneGeometry(W * .34, H0 * .7), uv = sc.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * H0 * .7 / (W * .34) / 6);
+        sc.rotateY(-s * Math.PI / 2); sc.translate(-s * (D / 2 * .92 + .03), 0, 0); st.rotateY(-s * Math.PI / 2); const Mx = new THREE.Matrix4();
+        if (fate === 'down') Mx.makeTranslation(x - s * H0 * .45, y0 + D * .45, z).multiply(new THREE.Matrix4().makeRotationZ(-s * Math.PI / 2 * .97));
+        else if (fate === 'lean') Mx.makeTranslation(x, y0 + H0 / 2 * .96, z).multiply(new THREE.Matrix4().makeRotationZ(s * .32)).multiply(new THREE.Matrix4().makeRotationX(.08));
+        else if (fate === 'hung') { Mx.makeTranslation(x, y0 + H0 / 2 + R0 * .18, z).multiply(new THREE.Matrix4().makeRotationZ(s * .12)); const seat = new THREE.BoxGeometry(W * .95, .1, W * .5); seat.translate(x, ground(x, z) + .03, z); wput('seam', seat); }
+        else Mx.makeTranslation(x, y0 + H0 / 2, z);
+        st.applyMatrix4(Mx); if (fate !== 'hung') sol.push({ ...solBox(st), stele: true }); wput('stone', st); sc.applyMatrix4(Mx); sc.computeVertexNormals(); put(fate === 'stand' ? band(!(j === 0 && s > 0)) : 'deadD', sc);
+        wards.stelae.push({ x: +x.toFixed(1), z: +z.toFixed(1), h: +H0.toFixed(1), fate }); } }); }
     const M = gateMouthMats(); let tris = 0, draws = 0; const byMat = {};
     for (const [k, gs] of B) { const g = mergeGeometries(gs); gs.forEach(x => x.dispose()); const mesh = new THREE.Mesh(g, M[k]); mesh.name = k; mesh.userData.glow = GM_GLOW.includes(k);
       mesh.castShadow = !GM_GLOW.includes(k); mesh.receiveShadow = !['lit', 'dim', 'litD', 'dimD', 'sigil', 'sigilDim', 'seam', 'ember', 'spill', 'spillDim', 'spillRift'].includes(k); if (M[k].userData.spill) mesh.renderOrder = 1;
       group.add(mesh); const n = Math.round(g.attributes.position.count / 3); byMat[k] = n; tris += n; draws++; }
     return { group, tris, draws, byMat, size: SZ, cond, R0, CY, STEP, rings: RINGS.map(q => ({ ...q })), plate: +PLATE.toFixed(2), face: +FZ.toFixed(2), holeR: +holeR.toFixed(2), HW: +HW.toFixed(2), door, floors, lost, hung, counts,
-      hill: { h: +H.HH.toFixed(1), a: +H.HA.toFixed(1), c: +H.HC.toFixed(1), z: +H.HZ.toFixed(1) }, camp: o.camp !== false ? camp : null, stair, sol, across: +(2 * RINGS[0].ro).toFixed(1) };
+      hill: { h: +H.HH.toFixed(1), a: +H.HA.toFixed(1), c: +H.HC.toFixed(1), z: +H.HZ.toFixed(1) }, camp: o.camp !== false ? camp : null, stair, sol, wards: o.wards !== false ? wards : null, across: +(2 * RINGS[0].ro).toFixed(1) };
   }
   return { stream, hashKey, mergeByMaterial, dayGlow: DAYGLOW, gateSpill: GM_SPILL, places: { gatemouth: lesserGateMouth, gatemouthShape: gateMouthShape, gatemouthMats: gateMouthMats, abbey: gatelandsAbbey, towerhouse: gatelandsTowerHouse, towercellar: gatelandsTowerCellar, towerpit: gatelandsTowerPit, cairn: gatelandsCairn, cave: gatelandsCave, cavemouth: gatelandsCaveMouth, cove: smugglersCove, coveEscape, grotto: aurenneGrotto, mine: markMine, minehead: markMineHead, mill: gatelandsMill, lighthouse: gatelandsLighthouse, lighthouseLit, shipyard: gatelandsShipyard, shipyardShape, shipyardFoot: SY, mineheadShape: mineHeadShape, aqueduct: aurenneAqueduct, carriage: gatelandsCarriage, hunters: markHuntersCamp, charcoal: gatelandsCharcoalCamp, cellar: gatelandsCellar, erratic: gatelandsErratic, shepherd: gatelandsShepherdHut, peat: gatelandsPeatCamp, cabin: markHuntingCabin, logging: markLoggingCamp, unfinished: markUnfinishedCamp, merchants: gatelandsMerchantCamp, expedition: aurenneExpedition, falls: gatelandsFalls, watchtower: aurenneWatchtower, icemouth: markIceMouth, hollow: markHollowBelow, inlet: aurenneCove, whale: seaWhaleFall, arches: seaDrownedArches, village: seaSunkenVillage, quarter: seaSunkenQuarter }, wonders: { skyfall: markSkyfall, orrery: aurenneOrrery, lough: gatelandsLough, ring: weaverRingRuin, northlight: northlightAltarRuin, spires: drownedSpiresRuin, isles: gateIslesRuin, aqueducts: aqueductsRuin, aqueductsPlan, frostborn: frostbornRuin, frostbornLand, scarred: scarredGateRuin, stormwatch: stormwatchRuin, stormwatchLand, gatePiece, weaverDoor, carving: stoneCarving }, halls: { fixtures: hallFixtures }, props: { bench: joinerBench, butt: contestButt, butts: contestButts, ring: contestRing, bursar: bursarTable, saffron: caravanScale, stocks: parishStocks, trunk: felledTrunk, stump: treeStump, claycut: clayCut, coach: roadCoach, camp: campGear, fire: campFire, rack: workRack, clay: clayFitting, still: stillFitting, garden: houseGarden, leanto: yardLeanTo, crater: starCrater, skypine: skywoodPine, sigilstone: scriptStone, oysters: oysterBed }, ships: { SWATCHES: SHIP_SWATCHES, swatch: shipSwatch, black: shipBlack, BANNERS: SHIP_BANNERS, banner: shipBanner, ballista: shipBallista, fitBallista: shipFitBallista, sideGroups: shipSideGroups, sloop: glSloop, sloopBase, cutter: mkCutter, cutterBase, caravel: mkCaravel, caravelBase, cog: mkCog, cogBase, galleon: mkGalleon, galleonBase }, texturesMade: () => Object.keys(TEX).length, signsMade: () => Object.keys(SIGNS).filter(k => !PANEL_KEY.test(k)).length, panelsMade: () => Object.keys(SIGNS).filter(k => PANEL_KEY.test(k)).length,
     mk: { hall: markHall, townhouse: markTownHouse, lot: markLot, alehall: markAlehall, smithy: markSmithy, apothecary: markApothecary, trader: markTrader, TRADER_TRADES, TOWN_TRADES, longhouse: markLonghouse, townroom: markTownRoom, cabin: markCabinRoom, mats: markMats, yard: markYard, ring: markRing },
