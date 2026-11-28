@@ -692,6 +692,13 @@ function renderHubInv(){
 // game's renderer draws it into a half-float target (its lights unclamped), then one quad tone-maps it with ACES into a byte target that
 // is read back onto the canvas: one WebGL context, the body's geometry and textures shared. It is drawn when the panel opens or the kit
 // changes, and on a drag (which turns it); nothing ticks while the hub is open. The old look keeps the grid as approved (A).
+/* three's ACES fit (RRT and ODT), straight alpha out: the shadow's black stays black at its own alpha over the window; the portrait's and
+   the item card's picture's (S2786) */
+const FIG_ACES_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',FIG_ACES_FS=`uniform sampler2D t;uniform float ex;varying vec2 vUv;
+vec3 rrt(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return a/b;}
+vec3 aces(vec3 c){const mat3 I=mat3(vec3(.59719,.07600,.02840),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));
+  const mat3 O=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602));c*=ex/.6;c=I*c;c=rrt(c);c=O*c;return clamp(c,0.,1.);}
+void main(){vec4 s=texture2D(t,vUv);float a=clamp(s.a,0.,1.);vec3 c=a>.001?s.rgb/a:vec3(0.);gl_FragColor=vec4(aces(c),a);}`;
 const SHEET_FIG={yaw:-.32,wr:1.5,done:new WeakSet(),compiling:false,sig:'',scene:null,cam:null,key:null,rt:null,out:null,q:null,qs:null,qc:null,buf:null,W:0,H:0,ms:0,n:0,tris:0,calls:0,err:'',owed:false,drag:null};
 function sheetFigOk(){return typeof hbOn==='function'&&hbOn()&&typeof REN!=='undefined'&&!!REN&&typeof tpEnsure==='function';}
 function sheetFigSetup(W,H){const F=SHEET_FIG;
@@ -708,11 +715,7 @@ function sheetFigSetup(W,H){const F=SHEET_FIG;
     F.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{t:{value:null},ex:{value:1}},depthTest:false,depthWrite:false,blending:THREE.NoBlending,
       vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
       /* three's ACES fit (RRT and ODT), straight alpha out: the shadow's black stays black at its own alpha over the window */
-      fragmentShader:`uniform sampler2D t;uniform float ex;varying vec2 vUv;
-vec3 rrt(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return a/b;}
-vec3 aces(vec3 c){const mat3 I=mat3(vec3(.59719,.07600,.02840),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));
-  const mat3 O=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602));c*=ex/.6;c=I*c;c=rrt(c);c=O*c;return clamp(c,0.,1.);}
-void main(){vec4 s=texture2D(t,vUv);float a=clamp(s.a,0.,1.);vec3 c=a>.001?s.rgb/a:vec3(0.);gl_FragColor=vec4(aces(c),a);}`}));
+      fragmentShader:FIG_ACES_FS}));
     F.q.frustumCulled=false;F.qs=new THREE.Scene();F.qs.add(F.q);F.qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}
   if(F.W!==W||F.H!==H){if(F.rt)F.rt.dispose();if(F.out)F.out.dispose();F.W=W;F.H=H;
     F.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:THREE_LEGACY?0:4});F.out=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false});
@@ -815,9 +818,8 @@ function statDelta(label,newVal,oldVal,higherIsBetter=true){
 // S1863 — a weapon's weight in words: the rows' weights run 1.5 to 5 since v61, but the label still read them as 1, 2 and 3, so a dagger,
 // a longsword, a mace, a flail, a staff or a maul read "undefined"
 function weaponWeightLabel(w){return w<=2?'Light':w<=3.5?'Medium':'Heavy';}
-function showBagTooltip(idx,ev){
-  const it=BAG[idx];if(!it)return;
-  const tip=document.getElementById('bag-tooltip');
+// the old tooltip's rows, by kind: the card (itemCard, below) carries them on paper for the kinds it does not lay out itself
+function bagTipRows(it){
   let html='<div class="bt-name">'+it.ico+' '+it.name+'</div>';
   if(it.qty>1)html+='<div class="bt-row"><span class="bt-label">Qty</span><span class="bt-val">'+it.qty+'</span></div>';
   // For equippable items show comparison
@@ -980,7 +982,167 @@ function showBagTooltip(idx,ev){
     html+='<div class="bt-row"><span class="bt-label">Type</span><span class="bt-val">'+_typeWord(it)+'</span></div>';
     if(it.second&&typeof DISH_SECONDS!=='undefined'&&DISH_SECONDS[it.second]){const S=DISH_SECONDS[it.second];html+=`<div class="bt-row" style="color:#d8b070">In a dish: ${secondKnown(it.second)?riderSay(S.r):'?'}</div><div class="bt-row" style="color:#a08860;font-size:9px">cook it with a meat, a fish or produce, in a pot</div>`;} /* S2028 — cooking B */
   }
-  tip.innerHTML=html;
+  return html;
+}
+
+// ── S2786 — the item card and the herbal card (Michael's C on #2136, OG-136; docs/prototypes/levelup/cards.js, cardBC) ──────────────
+// What the bag says about one thing when the pointer rests on its row: a paper slip beside the row, the name in rubric, each number
+// against what you wear (green better, red worse), each effect in its own ink, a herb's four effects I to IV with how each was learnt
+// or how to learn it. The ink of a line is its screen colour darkened toward the paper's ink (cardInk), so a colour a table gives for the
+// dark HUD reads on paper. The picture at its head (C) is S2787's, below.
+const CARD_INK={better:'#2f6a2a',worse:'#8a2412',same:'#5a4128',unknown:'#8a7050',where:'#5a4128',iron:'#4a5058'};
+function cardInk(col){if(typeof col==='number')col='#'+col.toString(16).padStart(6,'0');return `color-mix(in srgb,${col} 58%,#2e1c0c)`;}
+// a tooltip row's inline colours, inked for the paper
+function cardInkRows(html){return html.replace(/color:(#[0-9a-fA-F]{3,6})/g,(m,c)=>'color:'+cardInk(c));}
+function cardDelta(n,o,unit,on){const d0=n[0]-o[0],d1=n[1]-o[1];if(!d0&&!d1)return `<span class="d" style="color:${CARD_INK.same}">as your ${on}</span>`;
+  const f=v=>(v>0?'+':v<0?'−':'±')+Math.abs(v)+(unit||''),up=d0+d1>0;
+  return `<span class="d" style="color:${up?CARD_INK.better:CARD_INK.worse}">${d0===d1?f(d0):f(d0)+' to '+f(d1)} on your ${on}</span>`;}
+function cardFoot(left,it){const v=typeof sellPrice==='function'?sellPrice(it):0;return `<div class="ft"><span>${left}</span><span>${v} gold</span></div>`;}
+function cardHead(it,kind){return (typeof cardPicHTML==='function'?cardPicHTML(it):'')+`<div class="nm">${it.name}${it.qty>1?` <span class="q">×${it.qty}</span>`:''}</div>`+(kind?`<div class="kd">${kind}</div>`:'')+'<div class="gr"></div>';}
+// a weapon's rider, its numbers read from the enchantment's own effect at the low and high of the blow
+function cardRider(it){const E=it.enchant;if(!E)return '';let lo=null,hi=null;
+  try{if(typeof E.effect==='function'&&it.atk){lo=E.effect(it.atk[0]);hi=E.effect(it.atk[1]);}}catch(e){}
+  const nm=E.name||it.enchantId,col=cardInk(E.col||0x8888cc),rg=(a,b)=>a===b?''+a:a+'–'+b;let say='';
+  if(lo&&hi){if(hi.extraDmg)say=rg(lo.extraDmg,hi.extraDmg)+' '+(lo.extraType||'')+' a blow';else if(hi.healPlayer)say=rg(lo.healPlayer,hi.healPlayer)+' health back a blow';
+    else if(hi.stealStam)say=rg(lo.stealStam,hi.stealStam)+' stamina taken a blow';else if(hi.gainMana)say=rg(lo.gainMana,hi.gainMana)+' mana back a blow';}
+  return `<div class="l" style="color:${col}"><span class="g">✦</span><span><i>${nm}</i>${say?': '+say:''}</span></div>`;}
+function cardEquip(it){
+  const cur=EQ[it.slot],wpn=!!it.atk,wt=it.wType||(it.weaponShape&&typeof WSHAPE_TO_WTYPE!=='undefined'&&WSHAPE_TO_WTYPE[it.weaponShape])||'';
+  const mat=it.material&&MATERIALS.find(m=>m.name===it.material);
+  const imp=typeof implementOf==='function'&&implementOf(it);const kd=[wpn&&it.weaponType?it.weaponType:imp?imp[0].toUpperCase()+imp.slice(1):_typeWord(it)];
+  if(it.material)kd.push(`<span style="color:${mat?cardInk(mat.blade):CARD_INK.iron}">${it.material}, tier ${it.tier||'?'}</span>`);
+  if(wpn&&it.slot==='weapon')kd.push(it.twoHand?'two hands':'one hand');if(wt)kd.push(wt);
+  let st='';
+  if(wpn){const o=cur&&cur.atk;st+=`<b>Attack</b><span>${it.atk[0]}–${it.atk[1]}${o&&cur!==it?' '+cardDelta(it.atk,o,'',cur.name):''}</span>`;}
+  if(it.def!==undefined){const n=it.def||0,o=(cur&&cur.def)||0;st+=`<b>Defence</b><span>+${n}${cur&&cur!==it&&cur.def!==undefined?' '+cardDelta([n,n],[o,o],'',cur.name):''}</span>`;}
+  if(it.block!==undefined){const n=Math.round(it.block*100),o=cur&&cur.block?Math.round(cur.block*100):0;st+=`<b>Block</b><span>${n}%${cur&&cur!==it&&cur.block!==undefined?' '+cardDelta([n,n],[o,o],'%',cur.name):''}</span>`;}
+  {const w=typeof itemWeight==='function'?itemWeight(it):(it.weight||0);
+    st+=`<b>Weight</b><span>${(+w).toFixed(1)}${wpn&&it.weight?' · '+weaponWeightLabel(it.weight)+' · '+Math.round(it.weight*7)+' stamina a swing':''}</span>`;}
+  if(it.reqAttr&&it.reqVal>0){const have=reqHave(it),met=have>=it.reqVal;
+    st+=`<b>Needs</b><span style="color:${met?CARD_INK.better:CARD_INK.worse}">${reqName(it)} ${it.reqVal} <span class="d" style="color:${CARD_INK.same}">· you have ${have}</span></span>`;}
+  /* the lines the tooltip wrote for a piece's own rules (S552, S564, S1863, S1917, S2483), in their words, inked */
+  let fx=cardRider(it);const L=(t,c)=>{fx+=`<div class="l" style="color:${cardInk(c)}"><span class="g">·</span><span>${t}</span></div>`;};
+  if(it.enchantStats){const es=it.enchantStats,s=[];
+    if(es.maxHPBonus)s.push(`+${es.maxHPBonus} Max HP`);if(es.maxManaBonus)s.push(`+${es.maxManaBonus} Max Mana`);if(es.maxStaminaBonus)s.push(`+${es.maxStaminaBonus} Max Stamina`);
+    if(es.hpRegen)s.push(`+${es.hpRegen.toFixed(2)}/s HP Regen`);if(es.stRegen)s.push(`+${es.stRegen.toFixed(2)}/s Stamina Regen`);if(es.mpRegen)s.push(`+${es.mpRegen.toFixed(2)}/s Mana Regen`);
+    if(es.mightBonus)s.push(`+${es.mightBonus} Might`);if(es.fortitudeBonus)s.push(`+${es.fortitudeBonus} Fortitude`);if(es.finesseBonus)s.push(`+${es.finesseBonus} Finesse`);
+    if(es.swiftnessBonus)s.push(`+${es.swiftnessBonus} Swiftness`);if(es.intBonus)s.push(`+${es.intBonus} Intelligence`);if(s.length)L(s.join(' · '),'#4a78a8');}
+  if(it.nails)L('Hobnailed · ice grips, deep snow is only snow; louder on stone and planks','#8a6a30');
+  if(it.line==='light')L('Light armour · 3% harder to notice while sneaking','#8a6a30');
+  if(it.line==='robe')L(`Robe · +${3*(it.tier||1)} max mana${it.slot==='chest'?' · Cool 1':''}`,'#8a6a30');
+  if(it.slot==='chest'&&!it.line&&(it.tier||0)>=3)L(`${(it.tier||0)>=4?'Plate':'Mail'} · heavy in the sun`,'#a8541a');
+  if(typeof implementOf==='function'&&implementOf(it))L(implementDesc(it),'#6a4a9a');
+  if(it.virtue&&typeof CLOAK_KINDS!=='undefined'&&CLOAK_KINDS[it.virtue])L(`Cloak · ${CLOAK_KINDS[it.virtue].virtue}${CLOAK_KINDS[it.virtue].swim<1?' · slower in the water':''}`,'#6a7a4a');
+  if(wpn&&wt){const h=wt==='slash'?'resisted by bone and stone':wt==='pierce'?'good against carapace · resisted by bone and stone':wt==='blunt'?'good against bone and stone · weak against the ethereal':'';
+    if(h)fx+=`<div class="l" style="color:${CARD_INK.same}"><span class="g">·</span><span>${wt[0].toUpperCase()+wt.slice(1)}: ${h}</span></div>`;}
+  return cardHead(it,kd.join(' · '))+`<div class="st">${st}</div>`+(fx?`<div class="fx">${fx}</div>`:'')+(it.desc&&!imp?`<div class="lore">${it.desc}</div>`:'')+
+    (cur&&cur.name?'':`<div class="lore">Slot is empty</div>`)+cardFoot('Click to wear',it);}
+// how a herb's effect i was learnt, or how it is learnt: the first by eating it, the second at the hidden effect's count where it is the
+// hidden one's kin, the rest (and a second with no kin) at the mortar
+function cardHerbHow(k,i,known,it){const n=HERB_CONSUME_COUNTS[k]||0,N=herbTellCount(),kin=i===1&&HERB_KIN.has(k);
+  if(i===0){if(!known)return 'eat it once';const e=herbKnownEff(it);const w=!e?'':e.type==='heal'?`+${e.amount} health`:e.type==='stamina'?`+${e.amount} stamina`:e.type==='mana'?`+${e.amount} mana`:e.type==='hpRegen'?`+${e.rate} health a second for ${e.duration}s`:'';return 'eaten whole'+(w?': '+w:'');}
+  if(kin)return known&&n>=N?`eaten ${N} times`:`eaten ${Math.min(n,N)} of ${N} times`;
+  return known?'learnt at the mortar':'study to discover';}
+function cardHerb(it,k){
+  const D=HERB_DEF[k],R=['I','II','III','IV','V','VI'],fx=HERB_FX[k];
+  const isle=D&&D.zone!=='sea'&&D.zone!=='gate'?GUIDE_ISLE[herbIsland(k)]:'';const rar=D?herbRarity(k):null;
+  const kd=['Herb'];if(herbDried(it))kd[0]='Dried herb';if(isle)kd.push(isle);if(rar)kd.push(rar);
+  const where=D?herbWhere(k):'';
+  let rows='';fx.forEach((f,i)=>{const A=ALCH_FX[f],known=herbFxKnown(k,i),how=cardHerbHow(k,i,known,it);
+    rows+=known?`<div class="l" style="color:${cardInk(A?A.col:'#5a4128')}"><span class="n">${R[i]}</span><span>${A?A.label:f}${A&&A.harm?' <i>(harmful)</i>':''}</span><span class="h">${how}</span></div>`
+      :`<div class="l"><span class="n">${R[i]}</span><span class="unk">unknown</span><span class="h">${how}</span></div>`;});
+  /* a hidden effect with no kin in the brewing pool (Luibh Uisce's flood, Goldenrod's luck) is still eaten, as the tooltip said */
+  if(it.hiddenEffect&&!HERB_KIN.has(k)){const n=HERB_CONSUME_COUNTS[k]||0,N=herbTellCount();
+    rows+=n>=N?`<div class="l" style="color:${cardInk('#c8a84a')}"><span class="n">✦</span><span>${it.hiddenEffect.label||'Unknown effect'}${it.hiddenEffect.duration?` (${it.hiddenEffect.duration}s)`:''}</span></div>`
+      :`<div class="l"><span class="n">✦</span><span class="unk">Hidden effect — consume ${Math.max(0,N-n)} more to reveal</span></div>`;}
+  const desc=(D&&D.desc)||it.desc||'';
+  return cardHead(it,kd.join(' · '))+(where?`<div class="st"><b>Where</b><span style="color:${CARD_INK.where}">${where}</span></div>`:'')+`<div class="fx">${rows}</div>`+
+    (desc?`<div class="lore">${desc}</div>`:'')+cardFoot('Click to eat · sells to apothecaries',it);}
+// ── S2787 — the picture at the card's head (Michael's C on #2136; the prototype's swordPicture, herbPicture and pictureHTML) ─────────────
+// A weapon in the portrait's bronze window, lit as the portrait lights the body (a warm key, a cool rim), laid along the window; a herb as
+// a field guide's plate on the paper, from a little above in an even light, with a 10 cm bar. Each is the game's own mesh (tpWeapon, the
+// third-person kit's weapon for the item; plantGeo, the herb as it grows), drawn once into a 640 × 280 target through the portrait's ACES
+// pass with its alpha kept, and cached as a picture by the thing's name and make, so the card shows it at once the next time. The first
+// draw of a material compiles its programs first (compileAsync, as the portrait does); the card shows its empty window meanwhile, and the
+// picture is put in when it is drawn if the card still shows that thing. The new look only.
+const CARD_PIC={W:640,H:280,scene:null,lights:null,rt:null,out:null,q:null,qs:null,qc:null,buf:null,url:new Map(),bar:new Map(),cap:new Map(),done:new WeakSet(),
+  busy:false,want:null,ms:0,n:0,err:''};
+function cardPicOk(){return typeof REN!=='undefined'&&!!REN&&typeof THREE_LEGACY!=='undefined'&&!THREE_LEGACY;}
+function cardPicKind(it){if(!it||!cardPicOk())return null;
+  if(it.type==='equip'&&it.slot==='weapon'&&it.atk&&typeof tpWeapon==='function')return 'win';
+  if(it.type==='herb'&&typeof plantGeo==='function'){const k=herbKeyOf(it);if(k&&HERB_DEF[k]&&plantKindOf(k))return 'plate';}return null;}
+function cardPicKey(it){if(it.type==='herb')return 'h:'+herbKeyOf(it);return 'w:'+it.name+'|'+(it.weaponShape||'')+'|'+(it.matCol||'')+'|'+(it.implement||'')+'|'+(it.school||'')+'|'+(it.make||'');}
+function cardPicSetup(){const C=CARD_PIC;if(C.scene)return;
+  const sc=new THREE.Scene();C.scene=sc;
+  /* the portrait's lights at the game's legacy scale (sheetFigSetup); the plate's even light is the same lights turned up and the rim down */
+  const hemi=new THREE.HemisphereLight(0xf4ead8,0x4a3a28,.2),key=new THREE.DirectionalLight(0xffe2b8,1.05),rim=new THREE.DirectionalLight(0xa8c4ff,.8);
+  key.position.set(-1.5,2.4,3);rim.position.set(2,1.5,-2.5);sc.add(hemi,key,rim);C.lights={hemi,key,rim};
+  C.rt=new THREE.WebGLRenderTarget(C.W,C.H,{type:THREE.HalfFloatType,samples:4});C.out=new THREE.WebGLRenderTarget(C.W,C.H,{depthBuffer:false});
+  C.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{t:{value:C.rt.texture},ex:{value:1}},depthTest:false,depthWrite:false,blending:THREE.NoBlending,
+    vertexShader:FIG_ACES_VS,fragmentShader:FIG_ACES_FS}));
+  C.q.frustumCulled=false;C.qs=new THREE.Scene();C.qs.add(C.q);C.qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);C.buf=new Uint8Array(C.W*C.H*4);}
+// the thing's group, posed and the camera fitted to it: a weapon laid along the window, its longest side across, tipped a little; a herb seen
+// from above and in front with an orthographic camera 2·span metres across
+function cardPicStage(it,kind){const C=CARD_PIC,W=C.W,H=C.H,box=new THREE.Box3(),sz=new THREE.Vector3(),c=new THREE.Vector3();
+  if(kind==='win'){const w=tpWeapon(it),g=new THREE.Group();g.add(w);g.updateMatrixWorld(true);box.setFromObject(w);box.getSize(sz);
+    const len=Math.max(sz.x,sz.y,sz.z);if(sz.y>=sz.x&&sz.y>=sz.z)w.rotation.z=-Math.PI/2;else if(sz.z>=sz.x)w.rotation.y=Math.PI/2;
+    g.rotation.set(.25,.25,.2);g.updateMatrixWorld(true);box.setFromObject(g);box.getCenter(c);box.getSize(sz);g.position.sub(c);g.updateMatrixWorld(true);
+    const cam=new THREE.PerspectiveCamera(24,W/H,.02,20),t=Math.tan(THREE.MathUtils.degToRad(12)),d=Math.max(sz.y*.6/t,sz.x*.56/(t*W/H))+sz.z/2;
+    cam.position.set(0,0,d);cam.lookAt(0,0,0);cam.updateMatrixWorld(true);
+    return {g,cam,cap:`${it.name}, ${len.toFixed(2)} m`,bar:0,light:[.45,2.1,1.2],ex:1.5};}
+  const k=herbKeyOf(it),m=new THREE.Mesh(plantGeo(k,false),PLANT_MAT),g=new THREE.Group();g.add(m);g.updateMatrixWorld(true);box.setFromObject(g);box.getCenter(c);box.getSize(sz);
+  /* fitted in the camera's own frame: the plant 85% of the width at most and 66% of the height, its middle a little above the frame's so the
+     caption and the bar sit under it */
+  const r=Math.max(sz.x,sz.y,sz.z),cam=new THREE.OrthographicCamera(-1,1,1,-1,.01,r*20);cam.position.set(c.x,c.y+r*1.6,c.z+r*2);cam.lookAt(c.x,c.y,c.z);cam.updateMatrixWorld(true);
+  const v=new THREE.Vector3(),lo=[1e9,1e9],hi=[-1e9,-1e9];
+  for(let i=0;i<8;i++){v.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(cam.matrixWorldInverse);lo[0]=Math.min(lo[0],v.x);lo[1]=Math.min(lo[1],v.y);hi[0]=Math.max(hi[0],v.x);hi[1]=Math.max(hi[1],v.y);}
+  const a=H/W,sp=Math.max((hi[0]-lo[0])/1.7,(hi[1]-lo[1])/(1.32*a)),xc=(lo[0]+hi[0])/2,yc=(lo[1]+hi[1])/2;
+  cam.left=xc-sp;cam.right=xc+sp;cam.top=yc+sp*a*.82;cam.bottom=yc-sp*a*1.18;cam.updateProjectionMatrix();
+  return {g,cam,cap:`${HERB_DEF[k].name}, from the life`,bar:.1/(2*sp),light:[.55,.75,.15],ex:1};}
+function cardPicOwe(it){const C=CARD_PIC;C.want=it;if(C.busy)return;C.busy=true;requestAnimationFrame(()=>{C.busy=false;if(C.want)cardPicRun();});}
+// draw what the card wants now; when its programs are new, compile them first and draw on the next frame after
+function cardPicRun(){const C=CARD_PIC,it=C.want;C.want=null;if(!it)return false;const kind=cardPicKind(it),key=kind&&cardPicKey(it);if(!kind||C.url.has(key))return cardPicPut(key);
+  const t0=performance.now();let S;try{cardPicSetup();S=cardPicStage(it,kind);}catch(e){C.err='stage: '+e.message;return false;}
+  const mats=[];S.g.traverse(m=>{if(m.isMesh)for(const x of [].concat(m.material))if(x&&!C.done.has(x))mats.push(x);});
+  C.scene.add(S.g);
+  if(mats.length&&typeof REN.compileAsync==='function'){C.busy=true;let p;
+    try{REN.setRenderTarget(C.rt);p=REN.compileAsync(C.scene,S.cam);REN.setRenderTarget(C.out);p=Promise.all([p,REN.compileAsync(C.qs,C.qc)]);}catch(e){C.busy=false;C.scene.remove(S.g);C.err='compile: '+e.message;return false;}
+    finally{REN.setRenderTarget(null);}
+    C.scene.remove(S.g);C.err='compiling';
+    p.then(()=>{for(const x of mats)C.done.add(x);C.busy=false;C.err='';C.want=C.want||it;cardPicOwe(C.want);},e=>{C.busy=false;C.err='compile: '+(e&&e.message);});return false;}
+  for(const x of mats)C.done.add(x);
+  const raw=(typeof LAND!=='undefined'&&LAND.rawRender)||REN.render.bind(REN),cc=REN.getClearColor(new THREE.Color()),ca=REN.getClearAlpha(),ac=REN.autoClear,L=C.lights;
+  try{L.hemi.intensity=S.light[0];C.q.material.uniforms.ex.value=S.ex||1;L.key.intensity=S.light[1];L.rim.intensity=S.light[2];
+    REN.autoClear=true;REN.setClearColor(0x000000,0);REN.setRenderTarget(C.rt);REN.clear();raw(C.scene,S.cam);
+    REN.setRenderTarget(C.out);REN.clear();raw(C.qs,C.qc);REN.readRenderTargetPixels(C.out,0,0,C.W,C.H,C.buf);}
+  catch(e){C.err='draw: '+e.message;console.warn('the card\'s picture',e);return false;}
+  finally{REN.setRenderTarget(null);REN.setClearColor(cc,ca);REN.autoClear=ac;C.scene.remove(S.g);}
+  /* the target's rows run bottom up */
+  const cv=document.createElement('canvas');cv.width=C.W;cv.height=C.H;const ctx=cv.getContext('2d'),img=ctx.createImageData(C.W,C.H),row=C.W*4;
+  for(let y=0;y<C.H;y++)img.data.set(C.buf.subarray((C.H-1-y)*row,(C.H-y)*row),y*row);ctx.putImageData(img,0,0);
+  C.url.set(key,cv.toDataURL('image/png'));C.cap.set(key,S.cap);C.bar.set(key,S.bar);C.ms=performance.now()-t0;C.n++;C.err='';return cardPicPut(key);}
+// put a drawn picture into the card on show, if it is still the card for that thing
+function cardPicPut(key){const el=document.querySelector(`#bag-tooltip .pic[data-k="${CSS.escape(key)}"]`);if(!el||!CARD_PIC.url.has(key))return false;el.innerHTML=cardPicInner(key);return true;}
+function cardPicInner(key){const C=CARD_PIC,u=C.url.get(key);if(!u)return '';const b=C.bar.get(key);
+  return `<img src="${u}">`+(b?`<div class="bar" style="width:${(b*100).toFixed(2)}%"><i>10 cm</i></div>`:'')+`<div class="pcap">${C.cap.get(key)||''}</div>`;}
+// the card's head: the window or the plate, its picture now if drawn, else asked for
+function cardPicHTML(it){const kind=cardPicKind(it);if(!kind)return '';const key=cardPicKey(it),has=CARD_PIC.url.has(key);if(!has)cardPicOwe(it);
+  return `<div class="pic ${kind}" data-k="${key.replace(/"/g,'&quot;')}">${has?cardPicInner(key):''}</div>`;}
+function itemCard(it){
+  if(!it)return '';
+  let body;
+  if(it.type==='equip'&&it.slot)body=cardEquip(it);
+  else if(it.type==='herb'&&typeof herbKeyOf==='function'&&herbKeyOf(it)&&HERB_FX[herbKeyOf(it)])body=cardHerb(it,herbKeyOf(it));
+  else{/* every other kind keeps the tooltip's rows on the paper: its name and hint become the card's head and foot */
+    let rows=bagTipRows(it).replace(/^<div class="bt-name">[^]*?<\/div>/,'').replace(/^<div class="bt-row"><span class="bt-label">Qty<\/span><span class="bt-val">\d+<\/span><\/div>/,'');let hint='';
+    rows=rows.replace(/<div class="bt-hint">([^<]*)<\/div>/,(m,h)=>{hint=h;return '';});
+    const tw=_typeWord(it);body=cardHead(it,tw[0].toUpperCase()+tw.slice(1))+`<div class="rows">${cardInkRows(rows)}</div>`+cardFoot(hint||'',it);}
+  return `<div class="icard">${body}</div>`;
+}
+function showBagTooltip(idx,ev){
+  const it=BAG[idx];if(!it)return;
+  const tip=document.getElementById('bag-tooltip');
+  tip.innerHTML=itemCard(it);
   tip.style.display='block';
   positionBagTooltip(ev);
 }
