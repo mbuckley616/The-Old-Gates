@@ -54,6 +54,12 @@ check(`inside, the way out is the keep's door: ${ex.kind}, ${ex.w} m wide and ${
   !ex.none && ex.kind === 'keep' && ex.parts >= 30 && ex.draws <= 2 && ex.top < ex.H && Math.abs(ex.off - ex.half) < .01, ex);
 check('the flight is built: one stair mesh, its walls, a ramp foothold, the stairwell on', built.mesh && built.walls && built.stairwell && built.f.y0 === built.f2 && built.f.y1 === 0, built); /* S1283 — floor two is FLOOR2_Y, under a fort's 3.6 */
 check('no column and no furniture stands in the hole', built.cols === 0 && built.props === 0 && built.colsAll > 0, [built.cols, built.props, built.colsAll]);
+// Session 2785 (ranged by job B: the chandelier's rope) — each hall chandelier is one thing with a record: keyed by place and index, at
+// its group's place in metres over a floor cell, its rope under the ceiling, its light over it, four draws
+const ch = await page.evaluate(() => D_CHANDELIERS.map(c => { const cc = dCellOf(c.x), rr = dCellOf(c.z), m = dMap[rr] && dMap[rr][cc]; let draws = 0; c.mesh.traverse(o => { if (o.isMesh) draws++; });
+  return { key: c.key, floor: c.floor, at: Math.hypot(c.mesh.position.x - c.x, c.mesh.position.z - c.z), cell: m, rope: [c.rope.y0, c.rope.y1], hook: c.hookY, light: Math.hypot(c.light.position.x - c.x, c.light.position.z - c.z), draws, parent: c.mesh.parent === dScene }; }));
+check(`the hall's chandeliers have records (${ch.map(c => c.key).join(', ')}): each at its own place (${ch.map(c => c.at.toFixed(2)).join(', ')} m off), over floor (${ch.map(c => c.cell).join(', ')}), its rope ${ch.map(c => c.rope.map(v => v.toFixed(2)).join('–')).join(', ')} m under a hook at ${ch.length && ch[0].hook}, its light over it, ${ch.map(c => c.draws).join(', ')} draws`,
+  ch.length >= 1 && new Set(ch.map(c => c.key)).size === ch.length && ch.every(c => c.floor === 1 && c.at < 1e-6 && c.cell > 0 && c.rope[0] < c.rope[1] && c.rope[1] < c.hook && c.rope[1] - c.rope[0] > 1 && c.light < .05 && c.draws <= 4 && c.parent), ch);
 
 const walk = await page.evaluate(() => { const f = FOOTHOLDS.find(f => f.kind === 'flight'), mx = (f.x0 + f.x1) / 2, K = window._K; ENEMIES.forEach(e => { e.dead = true; if (e.mesh) e.mesh.visible = false; });
   const go = (x, z, y, yw, ticks) => { px = x; pz = z; jumpY = y; velY = 0; onGround = true; currentFloor = y < -2 ? 2 : 1; let n = 0, lo = 9;

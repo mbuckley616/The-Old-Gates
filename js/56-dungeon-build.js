@@ -1,6 +1,7 @@
 let _exhaustedStrike=false; // v80 S9 — set per swing when stamina was below the minimum
 function flashStamina(){const el=document.getElementById('stb');if(!el)return;el.style.transition='none';el.style.background='#ffd040';el.style.boxShadow='0 0 10px #ffd040';setTimeout(()=>{el.style.transition='background .35s, box-shadow .35s';el.style.boxShadow='';},60);}
 let D_BEDS=[]; // v80 S9 — {x,z,floor} cots you can rest on (forts)
+let D_CHANDELIERS=[]; // S2785 — a fort hall's chandeliers, {key,x,z,floor,hookY,ringY,rope{y0,y1,r},mesh,light,down} (_intChandelier's record): the rope an arrow cuts (ranged by job B)
 let D_FORGES=[]; // S1514 — {x,z,floor} a fort armoury's smelter: a forge with no smith (survival B, 50-travel.js's forgeHere)
 function dPropHit(x, z){
   if(!DUNGEON_PROPS || DUNGEON_PROPS.length === 0) return false;
@@ -2781,6 +2782,8 @@ function buildDungeon(portal){
     // Chandelier count scales with room area:
     //   long rooms (>= 12 cells in long axis): 2 chandeliers evenly spaced
     //   square / smaller rooms: 1 chandelier centered
+    // S2785 — each chandelier's record, keyed by the dungeon, the floor and its order (the co-op rule's place and index)
+    const hangChand = (x, z, ceilY) => { const c = _intChandelier(dScene, x, z, ceilY); c.floor = 1; c.down = false; c.key = dKeyOf(portal, 1) + ':chandelier:' + D_CHANDELIERS.length; D_CHANDELIERS.push(c); return c; };
     for(const room of gen.rooms){
       // Check whether room contains treasure-floor cells.
       let hasTreasure = false;
@@ -2799,15 +2802,14 @@ function buildDungeon(portal){
         for(let i = 1; i <= 2; i++){
           const longPos = longMin + (i / 3) * (longAxisIsX ? room.w : room.h);
           if(longAxisIsX){
-            _intChandelier(dScene, longPos, shortCenter, baseY + ceilH);
+            hangChand(longPos, shortCenter, baseY + ceilH);
           } else {
-            _intChandelier(dScene, shortCenter, longPos, baseY + ceilH);
+            hangChand(shortCenter, longPos, baseY + ceilH);
           }
         }
       } else {
         // 1 chandelier centered
-        _intChandelier(
-          dScene,
+        hangChand(
           room.x + room.w/2,
           room.y + room.h/2,
           baseY + ceilH
@@ -3486,6 +3488,7 @@ function buildDungeon(portal){
   FOOTHOLDS=[];DUNGEON_STAIRWELL=false; // v80 S8
   D_BEDS=[]; // v80 S9 — a cot near a fort's entrance: rest, and take a banked level
   D_FORGES=[]; // S1514 — the armouries' smelters, filled by decorateFortRoom below
+  D_CHANDELIERS=[]; // S2785 — filled by renderFortArchitecture below, keyed <seed>:<floor>:chandelier:<n>
   if(isFort&&gen.entC!=null){
     let spot=null;for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1]]){const c=gen.entC+dc,r=gen.entR+dr;if(c>=0&&r>=0&&c<dC&&r<dR&&(dMap[r][c]===1||dMap[r][c]===7)){spot=[c,r];break;}} // S317 — a fort’s entry is hallway (7), not room floor (1), so the cot never found a cell (the look builder, 29 Sep)
     if(spot){const [c,r]=spot;const K=furnKit(),cot=K.bake(K.bed('gatelands',(portal.seed|0)%97+7,1.0,.6));cot.position.set(c,0,r);cot.userData.fortCot=true;dScene.add(cot); // S308 — a narrow kit bed, head north as the old pillow lay
@@ -4263,6 +4266,7 @@ function dunScaleWhole(k,wallMat){
   for(const q of KEYS){q.x*=k;q.z*=k;}
   if(typeof SIGILS!=='undefined')for(const q of SIGILS){const sh=q.mesh&&shiftOf.get(q.mesh);q.x*=k;q.z*=k;if(typeof q.wx==='number'){if(sh){q.wx+=sh[0];q.wz+=sh[1];}else{q.wx*=k;q.wz*=k;}}}
   for(const q of D_BEDS){q.x*=k;q.z*=k;}
+  for(const q of D_CHANDELIERS)mv(q,q.mesh); /* S2785 — a chandelier moves whole with its group, its rope on its axis */
   for(const q of D_FORGES){const u=near(q.x,q.z);if(u){q.x+=u.dx;q.z+=u.dz;}else{q.x*=k;q.z*=k;}} /* S1514 — the smelter moves with its bake's part */
   if(typeof D_TRAPS!=='undefined')for(const t of D_TRAPS){t.x*=k;t.z*=k;}
   for(const q of DUNGEON_COLUMNS){if(q.span){q.x*=k;q.z*=k;q.r*=k;continue;} /* S1293 — a gate's pier spans its cells: stretched, not moved */ const u=near(q.x,q.z);if(u){q.x+=u.dx;q.z+=u.dz;}else{q.x*=k;q.z*=k;}}
