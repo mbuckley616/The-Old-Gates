@@ -178,12 +178,13 @@ const WEAPON_TYPES=[
   //   Great Axe  → pure offense, narrower arc. Cleave 2, block 50%, slash. Mid spec.
   //   War Hammer → single-target specialist. Cleave 1, posture 2.25, +damage,
   //                blunt. Best vs brutes / bosses / armored singletons.
-  //   Great Club → wooden T1 starter, war-hammer family at entry tier. Cleave 1,
+  //   Great Club → wooden T1 starter, between mace and war hammer. Cleave 1,
   //                postureMult 1.5, block 40%, blunt. Barnaby stocks it.
   //
   // atkMult numbers calibrated against the 1H baseline: Sword [.75,.90] → Claymore
   // [1.4,1.7]. War Hammer gets +15% over Claymore to compensate for cleave 1.
-  {type:'GreatClub', slot:'weapon',weight:4,  atkMult:[0.55,0.75],shape:'greatclub',  wType:'blunt', twoHand:true, cleaveTargets:1, postureMult:1.5,  blockReduce:0.40},
+  /* S2773 — Michael's C on #2166: between the mace's 0.90–1.15 and the war hammer's 1.65–2.00, a two-hander's premium at the mace's pace (was 0.55–0.75, a dagger's) */
+  {type:'GreatClub', slot:'weapon',weight:4,  atkMult:[1.10,1.35],shape:'greatclub',  wType:'blunt', twoHand:true, cleaveTargets:1, postureMult:1.5,  blockReduce:0.40},
   {type:'Claymore',  slot:'weapon',weight:6,  atkMult:[1.40,1.70],shape:'claymore',   wType:'slash', twoHand:true, cleaveTargets:3, postureMult:1.75, blockReduce:0.50},
   {type:'GreatAxe',  slot:'weapon',weight:7,  atkMult:[1.50,1.85],shape:'greataxe',   wType:'slash', twoHand:true, cleaveTargets:2, postureMult:1.75, blockReduce:0.50},
   {type:'WarHammer', slot:'weapon',weight:7,  atkMult:[1.65,2.00],shape:'warhammer',  wType:'blunt', twoHand:true, cleaveTargets:1, postureMult:2.25, blockReduce:0.50},
