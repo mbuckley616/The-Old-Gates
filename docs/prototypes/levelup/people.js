@@ -4990,6 +4990,118 @@ function buildPipe(G, body, byName, meshes, root, heads, jp, bones) {
 // lowest point of the seat and thighs, the back behind the furthest point of the back, the arms under the forearms, the footboard
 // under the soles; the ground is under the footboard and both pairs of wheels stand on it. Plain wood and iron, no hand rims: it is pushed
 // the seated pose (Session 1106): radians at the hip and knee, the thighs' spread, the forearms' aim (out, down, forward)
+// ── seated on the place's own seat (Session 2774; Bláthnat, the Rooted One, on the elm's root: OG-054 at c, Michael's C on #1911) ──
+// D.seat: the chair's legs (SEAT) with no chair built; the soles are the ground, and the seat the place must give is reported (`seat`:
+// its height over the ground, its back and front) for the place's builder to set its root, stone or bench to. The hands are laid on
+// the knees (`seatHands`): each upper arm swung forward until the forearm reaches 72% of the way down the thigh, the forearm aimed there,
+// the palm turned down and the fingers bent a little over it, and lifted until no point of the hand is under what lies on the thigh
+// (the lap's blanket, D.lap, or the thigh's own cloth). Nothing hangs from a fist, and nothing is worn that hangs to the ground (the chair's rules)
+const SEAT_HAND = { along: .8, back: .085, wristUp: .015, over: .028, curl: [.24, .2, .12], gap: .006 };
+function handVerts(body) {
+  if (body.userData.handV) return body.userData.handV; const B = body.skeleton.bones.map(b => /^(wrist|finger|metacarpal|thumb)/.test(b.name)), I = body.geometry.attributes.skinIndex.array, W = body.geometry.attributes.skinWeight.array, out = [];
+  for (const i of bodyV()) { let w = 0; for (let k = 0; k < 4; k++) if (B[I[i * 4 + k]]) w += W[i * 4 + k]; if (w > .5) out.push(i); } return (body.userData.handV = out);
+}
+function seatHands(body, byName, root, pose, plumb, lift = 0) {
+  const Q = (ax, ay, az) => new THREE.Quaternion().setFromEuler(new THREE.Euler(ax, ay, az, 'XYZ')), at = n => new THREE.Vector3().setFromMatrixPosition(byName[n].matrixWorld), wq = b => b.getWorldQuaternion(new THREE.Quaternion());
+  const setWorld = (b, R) => { b.quaternion.copy(wq(b.parent).invert().multiply(R)); root.updateMatrixWorld(true); }, X = new THREE.Vector3(1, 0, 0), R0 = PACK.rest, out = {};
+  root.updateMatrixWorld(true); const PP = posedBody(body);
+  for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1, ua = byName['upperarm01.' + s], lb = byName['lowerarm01.' + s], tw = byName['lowerarm02.' + s];
+    // the target: the thigh's top (the body's own, the cloth's allowance over it) 72% of the way from the hip's joint to the knee's
+    const T = at('upperleg01.' + s).lerp(at('lowerleg01.' + s), SEAT_HAND.along); let top = -1e9;
+    for (const i of bodyV()) { const ry = R0[i * 3 + 1]; if (ry > -.05 || ry < -.6 || Math.abs(R0[i * 3]) > .22) continue; if (Math.abs(PP[i * 3] - T.x) < .035 && Math.abs(PP[i * 3 + 2] - T.z) < .035) top = Math.max(top, PP[i * 3 + 1]); }
+    if (top > -1e8) T.y = top + SEAT_HAND.over + (typeof lift === 'object' ? lift[s] || 0 : lift);
+    // the wrist a hand's length back along the thigh from there and a little over it; the upper arm swung from where it hangs (back or
+    // forward) as far as puts the wrist there, the forearm aimed at it
+    const dT = at('lowerleg01.' + s).sub(at('upperleg01.' + s)).normalize(), Tw = T.clone().addScaledVector(dT, -SEAT_HAND.back).add(new THREE.Vector3(0, SEAT_HAND.wristUp, 0));
+    const base = plumb.clone().multiply(Q(0, 0, -sg * pose.arm)), swing = a => { ua.quaternion.copy(base); lb.quaternion.copy(Q(pose.elbow, 0, 0)); tw.quaternion.identity(); byName['wrist.' + s].quaternion.identity(); root.updateMatrixWorld(true); setWorld(ua, new THREE.Quaternion().setFromAxisAngle(X, -a).multiply(wq(ua))); };
+    let best = null; for (let a = -.6; a <= 1.2001; a += .02) { swing(a); const e = at('lowerarm01.' + s), d = Math.abs(Tw.distanceTo(e) - at('wrist.' + s).distanceTo(e)); if (!best || d < best.d) best = { a, d }; }
+    swing(best.a); const e = at('lowerarm01.' + s);
+    setWorld(lb, new THREE.Quaternion().setFromUnitVectors(at('wrist.' + s).sub(e).normalize(), Tw.clone().sub(e).normalize()).multiply(wq(lb)));
+    // the palm down by the forearm's twist bone (the chair's turn): the knuckles' line level, the first finger's toward the body's middle
+    const ax = at('wrist.' + s).sub(at('lowerarm01.' + s)).normalize(), flat = u => u.addScaledVector(ax, -u.dot(ax)).normalize(), kn = flat(at('finger2-1.' + s).sub(at('finger5-1.' + s))), tg = flat(new THREE.Vector3(-sg, 0, 0));
+    setWorld(tw, new THREE.Quaternion().setFromAxisAngle(ax, Math.atan2(kn.clone().cross(tg).dot(ax), kn.dot(tg))).multiply(wq(tw)));
+    // the hand laid from the wrist along the thigh to the target (the wrist bent), then the fingers a little over it
+    const wb = byName['wrist.' + s], w0 = at('wrist.' + s); setWorld(wb, new THREE.Quaternion().setFromUnitVectors(at('finger3-1.' + s).sub(w0).normalize(), T.clone().sub(w0).normalize()).multiply(wq(wb)));
+    const hinge = at('finger2-1.' + s).sub(at('finger5-1.' + s)).normalize().applyQuaternion(wq(byName['metacarpal2.' + s]).invert());
+    for (let f = 2; f <= 5; f++) for (let j = 1; j <= 3; j++) { const b = byName[`finger${f}-${j}.${s}`]; if (b) b.quaternion.setFromAxisAngle(hinge, -sg * SEAT_HAND.curl[j - 1]); }
+    root.updateMatrixWorld(true); out[s] = { swing: +best.a.toFixed(2), miss: +best.d.toFixed(3), at: T.toArray().map(v => +v.toFixed(3)), f3: at('finger3-1.' + s).toArray().map(v => +v.toFixed(3)) }; }
+  return (body.userData.seatArms = out);
+}
+// the seat's measures and the lap, then the hands onto it: each hand's points are cast straight up and down against what lies on the
+// thigh; any under it lifts that hand by its depth, any gap over the gap's allowance lowers it, four times at most
+function buildSeat(G, body, byName, meshes, root, pose, plumb, lapFn) {
+  root.updateMatrixWorld(true); const R0 = PACK.rest, clouds = wornClouds(body, meshes, root);
+  let ground = 1e9, seatY = 1e9; eachPoint(clouds, (x, y, z, i) => { ground = Math.min(ground, y); if (i >= 0 && R0[i * 3 + 1] > -.42 && R0[i * 3 + 1] < .08 && Math.abs(R0[i * 3]) < .25) seatY = Math.min(seatY, y); });
+  let backZ = 1e9, pitZ = 1e9, hipX = 0; eachPoint(clouds, (x, y, z, i) => { if (i < 0 || Math.abs(R0[i * 3]) > .25) return; const ry = R0[i * 3 + 1];
+    if (ry > -.42 && ry < .08 && y < seatY + .06) { backZ = Math.min(backZ, z); hipX = Math.max(hipX, Math.abs(x)); }
+    if (ry > -.56 && ry < -.42 && y < seatY + .004) pitZ = Math.min(pitZ, z); });
+  const lap = lapFn ? lapFn(G, body, byName, meshes, root, clouds) : null, hv = handVerts(body), rc = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0), dn = new THREE.Vector3(0, -1, 0), v = new THREE.Vector3();
+  // what the hands lie on: the lap, or (with none) the posed thigh's cloth, which the target's allowance already clears
+  const onto = lap ? [lap.mesh] : null, lift = { L: 0, R: 0 }; let hands = null;
+  const measure = () => { const PP = posedBody(body), r = { L: { under: 0, depth: 0, gap: 1e9 }, R: { under: 0, depth: 0, gap: 1e9 } };
+    for (const i of hv) { const s = PP[i * 3] > 0 ? 'L' : 'R'; v.set(PP[i * 3], PP[i * 3 + 1], PP[i * 3 + 2]); rc.set(v, up); rc.far = .25; const h = rc.intersectObjects(onto, false)[0];
+      if (h) { r[s].under++; r[s].depth = Math.max(r[s].depth, h.distance); continue; } rc.set(v, dn); rc.far = .25; const d = rc.intersectObjects(onto, false)[0]; if (d) r[s].gap = Math.min(r[s].gap, d.distance); }
+    return r; };
+  for (let k = 0; k < 6 && onto; k++) { hands = measure(); let moved = false;
+    for (const s of ['L', 'R']) { const h = hands[s]; if (h.under) { lift[s] += h.depth + SEAT_HAND.gap * .5; moved = true; } else if (h.gap < 1e8 && h.gap > SEAT_HAND.gap * 2) { lift[s] -= h.gap - SEAT_HAND.gap; moved = true; } }
+    if (!moved) break; seatHands(body, byName, root, pose, plumb, lift); }
+  if (onto) hands = measure();
+  return { ground, stats: { seatH: +(seatY - ground).toFixed(3), back: +backZ.toFixed(3), front: +(pitZ - .01).toFixed(3), width: +(2 * hipX).toFixed(3), lift: { L: +lift.L.toFixed(3), R: +lift.R.toFixed(3) }, arms: body.userData.seatArms,
+    hands: hands && Object.fromEntries(['L', 'R'].map(s => [s, { under: hands[s].under, gap: hands[s].gap < 1e8 ? +hands[s].gap.toFixed(4) : null }])), lap: lap && lap.stats } };
+}
+// the lap's blanket (D.lap, a colour; Session 2774, the prototype's `lap`): wool over the thighs and the knees, falling to the ankles. It
+// is laid over what is worn there, not a fixed profile: down the thighs, round the knees and down the shins (the joints' line), each
+// row's points are pushed out from that line to the furthest of what is worn under them (the arms left out) within 4.5 cm across and
+// 3 cm along, and a centimetre more, so it bridges the knees' gap; past the thighs its sides fall away. One sheet, both faces drawn,
+// carried by the root bone (the pelvis), as the chair's seat is under it
+const LAP_WOOL = { reach: .17, edge: .78, fall: [.15, .08], over: .01, NX: 24, sides: .13, hem: .07, win: [.045, .03], NA: 11, NK: 6, NB: 13 };
+// the wool's weave: a twill in light and dark flecks, a darker band round its sides and its hem (u across, v down to the hem)
+const LAP_TEX = () => PACK.lapTex || (PACK.lapTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), r = seeded('lapWool');
+  x.fillStyle = '#e6e6e6'; x.fillRect(0, 0, 256, 256); for (let k = 0; k < 256; k += 4) { x.strokeStyle = k % 8 ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.12)'; x.lineWidth = 2; x.beginPath(); x.moveTo(k - 256, 0); x.lineTo(k, 256); x.moveTo(k, 0); x.lineTo(k + 256, 256); x.stroke(); }
+  for (let k = 0; k < 2500; k++) { const v = 170 + r() * 85 | 0; x.fillStyle = `rgba(${v},${v},${v},.5)`; x.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1); }
+  x.fillStyle = 'rgba(0,0,0,.34)'; x.fillRect(0, 238, 256, 10); x.fillRect(5, 0, 6, 232); x.fillRect(245, 0, 6, 232); x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(0, 230, 256, 3);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })());
+function buildLap(G, body, byName, meshes, root, clouds) {
+  const D = G.dress, R0 = PACK.rest, C = LAP_WOOL; root.updateMatrixWorld(true);
+  const at = n => new THREE.Vector3().setFromMatrixPosition(byName[n].matrixWorld), mid = a => at(a + '.L').add(at(a + '.R')).multiplyScalar(.5);
+  const hL = at('upperleg01.L'), hR = at('upperleg01.R'), H = mid('upperleg01'), Kn = mid('lowerleg01'), F = mid('foot'), cx = H.x, half = Math.abs(hL.x - hR.x) / 2 + C.sides;
+  const hand = new Set(handVerts(body)), pts = []; eachPoint(clouds, (x, y, z, i) => { if (i >= 0 && (Math.abs(R0[i * 3]) > .24 || R0[i * 3 + 1] > -.02 || hand.has(i))) return; if (y < F.y - .05 || y > H.y + C.reach || Math.abs(x - cx) > half + .06) return; pts.push(x, y, z); });
+  // the stations along the line: thigh, the knee's turn, shin; each a base (y, z), its tangent and its outward normal
+  const yz = v => new THREE.Vector2(v.y, v.z), tA = yz(Kn).sub(yz(H)), LA = tA.length(); tA.normalize(); const nA = new THREE.Vector2(tA.y, -tA.x);
+  const F2 = new THREE.Vector2(F.y + C.hem, 0); const tB = new THREE.Vector2(-1, (F.z - Kn.z) / Math.max(.05, Kn.y - F.y)).normalize(), nB = new THREE.Vector2(tB.y, -tB.x), LB = (Kn.y - F2.x) / -tB.x;
+  const S = []; for (let j = 0; j < C.NA; j++) S.push({ b: yz(H).addScaledVector(tA, LA * (.02 + .98 * j / C.NA)), n: nA.clone(), t: tA.clone(), part: 'thigh' });
+  const a0 = Math.atan2(nA.y, nA.x), a1raw = Math.atan2(nB.y, nB.x); let a1 = a1raw; while (a1 - a0 > Math.PI) a1 -= 2 * Math.PI; while (a1 - a0 < -Math.PI) a1 += 2 * Math.PI;
+  for (let j = 0; j <= C.NK; j++) { const a = a0 + (a1 - a0) * j / C.NK, n = new THREE.Vector2(Math.cos(a), Math.sin(a)); S.push({ b: yz(Kn), n, t: new THREE.Vector2(-n.y, n.x), part: 'knee' }); }
+  for (let j = 1; j <= C.NB; j++) S.push({ b: yz(Kn).addScaledVector(tB, LB * j / C.NB), n: nB.clone(), t: tB.clone(), part: 'shin' });
+  const NS = S.length, NX = C.NX, colX = c => cx - half + 2 * half * c / NX, d = Array.from({ length: NS }, () => new Float32Array(NX + 1).fill(-1e9));
+  for (let k = 0; k < pts.length; k += 3) { const x = pts[k], py = pts[k + 1], pz = pts[k + 2], c0 = Math.max(0, Math.ceil((x - C.win[0] - cx + half) / (2 * half) * NX)), c1 = Math.min(NX, Math.floor((x + C.win[0] - cx + half) / (2 * half) * NX));
+    for (let j = 0; j < NS; j++) { const s = S[j], ry = py - s.b.x, rz = pz - s.b.y, along = ry * s.t.x + rz * s.t.y; if (Math.abs(along) > C.win[1]) continue; const o = ry * s.n.x + rz * s.n.y; if (o > C.reach || s.part === 'knee' && o < 0) continue;
+      for (let c = c0; c <= c1; c++) if (o > d[j][c]) d[j][c] = o; } }
+  // rows with nothing under them at their ends take their nearest; a row with nothing takes the last; then smoothed, never inward
+  for (let j = 0; j < NS; j++) { const r = d[j]; let any = false; for (let c = 0; c <= NX; c++) if (r[c] > -1e8) any = true; if (!any) { r.set(j ? d[j - 1] : new Float32Array(NX + 1).fill(.08)); continue; }
+    for (let c = 0; c <= NX; c++) if (r[c] < -1e8) { let best = 1e9, v = 0; for (let e = 0; e <= NX; e++) if (r[e] > -1e8 && Math.abs(e - c) < best) { best = Math.abs(e - c); v = r[e]; } r[c] = v; }
+    // drawn taut across: the row's upper hull, so it spans the knees' and the shins' gap instead of dipping into it
+    const hull = []; for (let c = 0; c <= NX; c++) { while (hull.length > 1) { const [a, b2] = hull.slice(-2); if ((r[b2] - r[a]) * (c - a) <= (r[c] - r[a]) * (b2 - a)) hull.pop(); else break; } hull.push(c); }
+    for (let h = 0; h < hull.length - 1; h++) { const a = hull[h], b2 = hull[h + 1]; for (let c = a + 1; c < b2; c++) r[c] = r[a] + (r[b2] - r[a]) * (c - a) / (b2 - a); } }
+  for (let c = 0; c <= NX; c++) for (let pass = 0; pass < 2; pass++) for (let j = 1; j < NS - 1; j++) d[j][c] = Math.max(d[j][c], (d[j - 1][c] + d[j + 1][c]) / 2);
+  const pos = [], uv = [], col = [], idx = [], wool = sRGB(...D.lap), rnd = seeded((G.seed ?? 'person') + '|lap');
+  for (let j = 0; j < NS; j++) { const s = S[j], tt = j / (NS - 1); for (let c = 0; c <= NX; c++) { const u = (c / NX) * 2 - 1, x = colX(c), au = Math.abs(u), k = au > C.edge ? (au - C.edge) / (1 - C.edge) : 0;
+      // its sides fall away past the thighs; its folds run down the shins; a little uneven at the hem
+      const fold = s.part === 'shin' ? .007 * (Math.cos(u * Math.PI * 3.5 + j * .15) * .5 + .5) * Math.min(1, (j - C.NA - C.NK) / 4) : 0, o = d[j][c] + C.over + fold;
+      let y = s.b.x + s.n.x * o, z = s.b.y + s.n.y * o; if (s.part !== 'shin') y -= k ** 1.5 * C.fall[0]; else z -= k ** 1.5 * C.fall[1]; if (j === NS - 1) y += .012 * Math.sin(u * 9 + 1.3);
+      pos.push(x, y, z); uv.push(c / NX, tt); const sh = .94 + rnd() * .08; col.push(wool.r * sh, wool.g * sh, wool.b * sh); } }
+  for (let j = 0; j < NS - 1; j++) for (let c = 0; c < NX; c++) { const a = j * (NX + 1) + c; idx.push(a, a + 1, a + NX + 1, a + 1, a + NX + 2, a + NX + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, map: LAP_TEX(), vertexColors: true, roughness: .95, side: THREE.DoubleSide })); mesh.name = 'lap'; mesh.castShadow = mesh.receiveShadow = true; mesh.userData.shield = true;
+  root.add(mesh); mesh.updateMatrixWorld(true);
+  // the promise: every point of the legs under it (inside its sides, over its hem) has the blanket outward of it along its station's normal
+  const rc = new THREE.Raycaster(), P = new THREE.Vector3(), N = new THREE.Vector3(); let through = 0, tested = 0;
+  for (let k = 0; k < pts.length; k += 3) { const x = pts[k], py = pts[k + 1], pz = pts[k + 2]; if (Math.abs(x - cx) > half * .75 || py < F2.x + .03) continue;
+    let bj = 0, bd = 1e9; for (let j = 0; j < NS; j++) { const dd = Math.hypot(py - S[j].b.x, pz - S[j].b.y); if (S[j].part !== 'knee' && dd < bd) { const along = (py - S[j].b.x) * S[j].t.x + (pz - S[j].b.y) * S[j].t.y; if (Math.abs(along) < LA / C.NA) { bd = dd; bj = j; } } }
+    if (bd > C.reach || bj < 2) continue; tested++; P.set(x, py, pz); N.set(0, S[bj].n.x, S[bj].n.y); rc.set(P, N); rc.far = .3; if (!rc.intersectObject(mesh, false).length) through++; }
+  byName['root'].attach(mesh);
+  return { mesh, stats: { tris: idx.length / 3, draws: 1, rows: NS, through, tested, width: +(2 * half).toFixed(3), hemY: +(F2.x).toFixed(3), bone: 'root' } };
+}
 const SEAT = { hip: 1.5, knee: 1.32, spread: .07, foreOut: .03, foreDown: -.02, curl: [.5, .45, .3] };
 const CHAIR = { R: .31, r: .075, tyre: .016, spokes: 10, board: .028, rail: [.05, .032], post: .042, foot: .06, gap: .002 };
 function buildChair(G, body, byName, meshes, root) {
@@ -5280,7 +5392,7 @@ function hoodUpOn(D) { return !!(D && (D.cloak && D.hood === 'up' || coatOn(D) &
 function cowlOn(D) { return !!(D && D.cowl && !(D.cloak && D.hood) && !coatOn(D)); }
 // the circlet (Session 1206) is worn on a bare head: never under a helm, a raised hood, a head-wrap or a headscarf
 function circletOn(D) { return !!(D && D.circlet && !D.helm && !hatOn(D) && !D.wrap && !hoodUpOn(D)); }
-function coatOn(D) { return !!(D && D.coat && !D.robe && !D.mail && !D.scales && !D.tabard && !D.chair); }
+function coatOn(D) { return !!(D && D.coat && !D.robe && !D.mail && !D.scales && !D.tabard && !D.chair && !D.seat); }
 // its hem, from the coat's length: .75 (the default) is mid-calf, rest y -.6; 0 is a jacket's skirt over the hips, 1 is to the ankle
 const coatHem = D => -.3 - .4 * (D.coatLen ?? .75);
 // its front: the right front lapped over the left, the edge 3.1 cm to the wearer's right of the middle, drawn as the shadow it casts
@@ -5334,7 +5446,8 @@ function* makePersonSteps(G, o = {}) {
   // seated in a wheeled chair (Session 1106) nothing is worn or carried that hangs to the ground or is built round a standing body: no
   // cloak, tabard, sash or shoulder wrap, apron, long skirt or mail skirt's hang over the lap, nothing in the fist and no shield; a long skirt gives way to trousers
   // (a crossbow stays: it is laid across the knees, Session 1116); a knee-length tunic (Session 1164) is cut short
-  if (G.dress?.chair) { const C = G.dress; G = { ...G, dress: { ...C, cloak: null, hood: null, tabard: null, sash: null, shoulderWrap: null, apron: null, bib: null, shield: null, spear: null, staff: null, basket: null, lantern: null, book: null, tankard: null, hammer: null, wrapTail: null,
+  // seated on what the place gives (D.seat, Session 2774: Bláthnat on the elm's root) the same: no chair is built, the place's own seat is under them
+  if (G.dress?.chair || G.dress?.seat) { const C = G.dress; G = { ...G, dress: { ...C, cloak: null, hood: null, tabard: null, sash: null, shoulderWrap: null, apron: null, bib: null, shield: null, spear: null, staff: null, basket: null, lantern: null, book: null, tankard: null, hammer: null, wrapTail: null,
     ...(C.skirt === 'knee' ? { skirt: 'short' } : {}), ...(C.skirt === 'long' || C.robe ? { skirt: null, robe: null, trousers: C.trousers || C.skirtColor || C.robe || [.3, .26, .2] } : {}) } }; }
   if (G.dress?.mail && !G.dress.robe) { const M = G.dress; G = { ...G, dress: { ...M, tunic: M.tunic || [.6, .54, .42], belt: M.belt || [.24, .16, .1] } }; }
   if (coatOn(G.dress)) { const C = G.dress; G = { ...G, dress: { ...C, tunic: C.tunic || [.6, .54, .42], belt: C.belt || [.24, .16, .1], cloak: null, hood: null, mantle: null, apron: null, bib: false, sash: null, shoulderWrap: null, waistcoat: C.coatOpen ? C.waistcoat : null, coatFur: C.coatOpen ? null : C.coatFur, bodice: null, sashBelt: null, cuffs: null, cuffBand: null, sleevesRolled: false } }; }
@@ -5544,6 +5657,9 @@ function* makePersonSteps(G, o = {}) {
   // seated (Session 1106; OG-065's Garrick): the thighs swung forward to level and spread a little, the shins sloped forward to the
   // footboard, the feet level; the forearms laid forward along the chair's arms, the upper arms lifted out from the side, three
   // hundredths of a radian at a time, until each forearm lies outside the hips by the arm post's width (the chair is built to them after)
+  // seated on the place's own seat (D.seat, Session 2774): the chair's legs, the hands laid on the knees (seatHands) in place of the chair's arms
+  if (D.seat && !D.chair) { for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1; byName['upperleg01.' + s].quaternion.copy(q(-SEAT.hip, 0, sg * SEAT.spread)); byName['lowerleg01.' + s].quaternion.copy(q(SEAT.knee, 0, 0)); byName['foot.' + s].quaternion.copy(q(SEAT.hip - SEAT.knee, 0, 0)); }
+    root.updateMatrixWorld(true); seatHands(body, byName, root, pose, plumb, 0); }
   let seatArms = 0; if (D.chair) { const at = n => new THREE.Vector3().setFromMatrixPosition(byName[n].matrixWorld);
     for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1; byName['upperleg01.' + s].quaternion.copy(q(-SEAT.hip, 0, sg * SEAT.spread)); byName['lowerleg01.' + s].quaternion.copy(q(SEAT.knee, 0, 0)); byName['foot.' + s].quaternion.copy(q(SEAT.hip - SEAT.knee, 0, 0)); }
     const fore = () => { for (const s of ['L', 'R']) { const lb = byName['lowerarm01.' + s], sg = s === 'L' ? 1 : -1; root.updateMatrixWorld(true); lb.quaternion.copy(q(pose.elbow, 0, 0)); root.updateMatrixWorld(true);
@@ -5565,7 +5681,7 @@ function* makePersonSteps(G, o = {}) {
   // A mail skirt stands out further still, and is lifted clear of the same way (Session 897)
   // A short skirt too (Session 1011): the hands hang beside its lower half, and fingertips showed through its front at the thigh
   yield;
-  let lift = 0, skirtHands = null; const skM = !D.chair && !(D.cloak && !D.cape) && (meshes.find(m => m.name === 'coatSkirt') || meshes.find(m => m.name === 'mailSkirt') || D.skirt && meshes.find(m => m.name === 'skirt'));
+  let lift = 0, skirtHands = null; const skM = !D.chair && !D.seat && !(D.cloak && !D.cape) && (meshes.find(m => m.name === 'coatSkirt') || meshes.find(m => m.name === 'mailSkirt') || D.skirt && meshes.find(m => m.name === 'skirt'));
   const skV = skM && skM.name === 'mailSkirt' ? mailSkirtV(skM) : skM && skM.name === 'skirt' && D.skirt === 'short' ? PACK.skirtShortV || (PACK.skirtShortV = [...new Set(PACK.R.skirtShort)].filter(i => PACK.rest[i * 3 + 1] > -.2)) : skM && skM.name === 'skirt' && D.skirt === 'knee' ? PACK.skirtKneeV || (PACK.skirtKneeV = [...new Set(PACK.R.skirtLong)].filter(i => PACK.rest[i * 3 + 1] > SKIRT_CUT.knee)) : undefined;
   // a winter coat's skirt (Session 1147) stands 1.6 to 2.4 cm over a long skirt, so its hands may lift two steps further (to .36; a woman's needed .33)
   const kMax = skM && skM.name === 'coatSkirt' ? 12 : 10;
@@ -5699,6 +5815,8 @@ function* makePersonSteps(G, o = {}) {
   // the patches on a robe (Session 2769), cut from its shell, after everything that can stand in front of them
   let patchesStats = null; if (D.patches > 0 && D.robe) patchesStats = buildRobePatches(G, body, byName, meshes, root, skeleton)?.stats ?? null;
   let pipeStats = null; if (D.pipe && !D.helm && !hoodUpOn(D) && !veilOn(D) && !(D.tier && tierHelmOn(D))) pipeStats = buildPipe(G, body, byName, meshes, root, heads, jp, ix.bones).stats;
+  // seated on the place's seat (Session 2774): the lap's blanket built over what is worn, then the hands lifted onto it
+  let seatSt = null; if (D.seat && !D.chair) seatSt = buildSeat(G, body, byName, meshes, root, pose, plumb, D.lap ? buildLap : null);
   // the wheeled chair (Session 1106), last, built to the seated body and everything on it
   yield;
   let chairSt = null; if (D.chair) { const Ch = buildChair(G, body, byName, meshes, root); chairSt = { ...Ch.stats, armLift: +seatArms.toFixed(2), ground: Ch.ground };
@@ -5711,7 +5829,7 @@ function* makePersonSteps(G, o = {}) {
   yield;
   let tierFit = null; if (D.tier && (tierHelmOn(D) || hoodUpOn(D) && !D.helm)) { root.updateMatrixWorld(true); const F = fitHead({ root, skeleton, byName, meshes }), h = D.helm ? tierHelm(D.tier, F, { bold: true, closed: true }) : hoodDress(D.tier, F, { bold: true });
     if (h) { byName['head'].add(h.group); tierFit = { F, h }; const st = { tier: D.tier, tris: h.tris, draws: h.draws, gap: h.gap, size: h.size, above: h.top }; if (D.helm) helmStats = st; else hoodStats = { ...(hoodStats || {}), dress: st }; } }
-  root.position.y = -(chairSt ? chairSt.ground : sandalSt ? sandalSt.ground : minY); return { root, skeleton, byName, meshes, hat: hatStats, lenses: lensStats, specs: specStats, wheel: wheelStats, patches: patchesStats, shuttle: shuttleStats, guildStar: starStats, coldLook: { eyes: G.eyes, skin: G.skin }, buttons: buttonStats, hair: hairStats, cloak: cloakStats, tabard: tabardStats, sash: sashStats, shoulderWrap: shoulderWrapStats, wrap: wrapStats, veil: veilStats, wrapTail: tailStats, earrings: earStats, circlet: circletStats, mask: maskStats, eyepatch: patchStats, necklace: neckStats, beltCoins: beltCoinStats, beltCharms: charmStats, sandals: sandalSt, sashBelt: sashBeltSt, cord: cordStats, lacing: laceStats, skirtHands, hood: hoodStats, brows: browStats, helm: helmStats, mail: mailSt, shield: shieldStats, satchel: satchelStats, backpack: backpackStats, astrolabe: astroStats, reliquary: reliqStats, scholarKit: sKitStats, spear: spearStats, crossbow: crossbowStats, staff: staffStats, basket: basketStats, lantern: lanternStats, book: bookStats, tankard: tankardStats, hammer: hammerStats, sword: swordStats, pipe: pipeStats, legWraps: legWrapSt, chair: chairSt, coat: coatSt, coatHood: coatHoodSt, tierFit };
+  root.position.y = -(chairSt ? chairSt.ground : seatSt ? seatSt.ground : sandalSt ? sandalSt.ground : minY); return { root, skeleton, byName, meshes, hat: hatStats, lenses: lensStats, specs: specStats, wheel: wheelStats, patches: patchesStats, shuttle: shuttleStats, guildStar: starStats, coldLook: { eyes: G.eyes, skin: G.skin }, buttons: buttonStats, hair: hairStats, cloak: cloakStats, tabard: tabardStats, sash: sashStats, shoulderWrap: shoulderWrapStats, wrap: wrapStats, veil: veilStats, wrapTail: tailStats, earrings: earStats, circlet: circletStats, mask: maskStats, eyepatch: patchStats, necklace: neckStats, beltCoins: beltCoinStats, beltCharms: charmStats, sandals: sandalSt, sashBelt: sashBeltSt, cord: cordStats, lacing: laceStats, skirtHands, hood: hoodStats, brows: browStats, helm: helmStats, mail: mailSt, shield: shieldStats, satchel: satchelStats, backpack: backpackStats, astrolabe: astroStats, reliquary: reliqStats, scholarKit: sKitStats, spear: spearStats, crossbow: crossbowStats, staff: staffStats, basket: basketStats, lantern: lanternStats, book: bookStats, tankard: tankardStats, hammer: hammerStats, sword: swordStats, pipe: pipeStats, legWraps: legWrapSt, chair: chairSt, seat: seatSt && seatSt.stats, coat: coatSt, coatHood: coatHoodSt, tierFit };
 }
 
 // palettes from OG-025: undyed wool, browns, slate blue, madder red; furs; ash-blond to red hair; pale to weathered skin
@@ -5734,7 +5852,7 @@ export function markGenome(rnd, g, o = {}) {
 const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 const unhex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const r3 = v => Math.round(v * 1000) / 1000, round = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]));
-export const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, patches: 0 };
+export const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger', 'lap'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, patches: 0, seat: false };
 export function toSaved(G) {
   const D = G.dress || {}, dress = {}; for (const k of GARMENTS) if (D[k]) dress[k] = hex(D[k]); dress.skirt = D.skirt || null; for (const [k, d] of Object.entries(DRESS_FLAGS)) if (D[k] != null && (typeof D[k] === 'number' ? r3(D[k]) : D[k]) !== d) dress[k] = typeof D[k] === 'number' ? r3(D[k]) : D[k];
   const style = G.hair?.style ?? ((G.hairLen ?? .3) < .45 ? 'short' : 'loose');
@@ -6028,7 +6146,13 @@ export const CAST = {
   Fiontán: { people: 'gatelander', g: 1, age: .62, muscle: .45, weight: .3, metres: 1.86, hairCol: [.32, .3, .28], hair: { style: 'short', len: .4 }, beard: 0, pose: { stoop: .16 },
     dress: { robe: [.6, .56, .46], cord: [.4, .32, .22], sash: [.5, .14, .08], sashPrint: false, boots: [.22, .15, .1], hat: [.8, .7, .45], hatKind: 'straw', staff: [.4, .3, .2], staffMake: 'hazel',
       backpack: [.5, .4, .26], backpackKind: 'creel', mask: 'construct', gloves: [.62, .46, .2], glovesKind: 'sheet',
-      packLedger: [.26, .12, .07], wheel: [.62, .46, .2], patches: 12 } } };
+      packLedger: [.26, .12, .07], wheel: [.62, .46, .2], patches: 12 } },
+  // Bláthnat, the Rooted One (Session 2774): Old Blood, small and old, sat at the foot of the oldest elm by a Gatelands shrine since the elm
+  // was a switch. At c, OG-054 as drawn (Michael's C on #1911): the skin green-grey, the hair dark with moss in it and loose to the waist,
+  // the marks to the elbow, a moss-green tunic and trousers, barefoot, seated on the root (D.seat: the place gives the seat) with a
+  // wool blanket over her knees (D.lap) and her hands on it. The ivy, the three birds and the twigs from her shoulders are the next sessions'
+  Bláthnat: { people: 'oldblood', fixed: true, g: 0, age: .97, muscle: .3, weight: .2, metres: 1.5, skin: [.3, .37, .27], hairCol: [.1, .14, .06], hair: { style: 'loose', len: .85 }, marks: .3,
+    dress: { tunic: [.3, .33, .26], trousers: [.26, .28, .22], seat: true, lap: [.24, .3, .2] } } };
 // a cast member's genome: their name's roll, then the sheet. `o.people` keeps a people the caller already knows (Corwin's), unless the
 // sheet's is `fixed` (Aldwyn's Old Blood, which the game's Gatelander driver does not know; Session 2103); `o.outfit` dresses them in one of
 // their sheet's other outfits in place of the first (Aldwyn's `travel`, Session 2113; `study`, Session 2135), the same face and body
