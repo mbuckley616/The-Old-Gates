@@ -5,6 +5,9 @@
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
+/* S2766: intoWorld waits for the cells, not the chunks, which stream at 4 ms a frame: 2 of the 81 stood when this read them alone
+   (33 trees), and fewer beside a second boot (3, S2763, red on four checks). The ring is built now, as WORLD.enter does behind its fade. */
+await page.evaluate(() => stream(px, pz, true));
 const r = await page.evaluate(() => {
   const out = {};
   BAG.length = 0; worldState.felled = {}; CHOP = null;
