@@ -89,8 +89,9 @@ check('Flames: the blow, then *+N 🔥* in the fire\'s colour beside it, a quart
 check('from behind: the number in its colour with *from behind* under it', street.isBehind && street.back.length >= 1 && street.back[0].cls === 'dn back' && street.back[0].word === 'from behind', street.back);
 check('a foe behind the camera has its number hidden', street.behindCam.length === 1 && !street.behindCam[0].shown, street.behindCam);
 
-// a picture for the eye (docs/prototypes/dmgnums-street.png): a Bandit in the street struck by a riposte with Flames on the blade,
-// the numbers held at their first frame (their clock set ahead) while the frame is drawn
+// a picture for the eye: a Bandit in the street struck by a riposte with Flames on the blade, the numbers held at their first frame
+// (their clock set ahead) while the frame is drawn. It goes to tests/out/ (gitignored), so a run leaves the tree clean; with
+// OG_PICTURES=1 it rewrites the committed docs/prototypes/dmgnums-street.png (Session 2775)
 if (!street.noSpot) {
   await page.evaluate(() => { const S = { x: px, z: pz - 2.2 }; const e = unlockFoe(buildZoneEnemy(WORLD.scene, [], S.x, S.z, 'Bandit', null)); e.alert = false; e.locked = false; ZONES.world.enemies.push(e); window._picFoe = e;
     e.mesh.rotation.y = Math.atan2(px - e.x, pz - e.z); yaw = Math.atan2(-(e.x - px), -(e.z - pz)); pitch = -.02; thirdPerson = false;
@@ -100,7 +101,7 @@ if (!street.noSpot) {
     for (const d of [a, b]) d.t0 = performance.now() + 1e5; tickDmgNums(); const ra = a.el.getBoundingClientRect(), rb = b.el.getBoundingClientRect();
     return { crit: a.el.className, rider: b.el.className, critRight: ra.right, riderLeft: rb.left, shown: a.onScreen && b.onScreen }; });
   await g.frames(2);
-  await page.screenshot({ path: 'docs/prototypes/dmgnums-street.png', timeout: 120000 });
+  await page.screenshot({ path: process.env.OG_PICTURES ? 'docs/prototypes/dmgnums-street.png' : 'tests/out/dmgnums-street.png', timeout: 120000 });
   check('a riposte rises large in red with its word, and Flames\' rider stands clear of it to the right', pic.crit === 'dn crit' && pic.rider === 'dn fire' && pic.shown && pic.riderLeft >= pic.critRight, pic);
   await page.evaluate(() => { const e = window._picFoe; e.dead = true; WORLD.scene.remove(e.mesh); ZONES.world.enemies.splice(ZONES.world.enemies.indexOf(e), 1); DMG_NUMS.forEach(d => d.el.remove()); DMG_NUMS.length = 0; });
 }
