@@ -1579,6 +1579,17 @@ const TOUCH_THING_SAY={sealwater:'The black water freezes over.',brazier:'The br
 // touchThing: the named action. The touch of `word` acts on the gate's thing t (lightBrazier, burnWeb, freezePool are the build's)
 function touchThing(word,t){const ok=t.kind==='barricade'?barricadeBreak(GATE_SECRETS.find(r=>r.id===t.seal),'fire'):t.kind==='sealwater'?openSecret(t.seal):t.kind==='brazier'?lightBrazier(t):t.kind==='web'?burnWeb(t):t.kind==='pool'?freezePool(t):t.kind==='brush'?fireBrush(t):false;
   if(ok){const sc=WORD_BY[word]&&WORD_BY[word].school;if(sc&&SKILL_DEF[sc])skillUse(sc,1,'touch');}return ok;}
+// S2780 — the shot in the world (ranged by job B, Michael's B on #2153): a fire arrow that plants in a gate's brazier, web or a lair's brush
+// fires it through the same named actions as Caor's touch. Never a seal: a seal's braziers (`seal`), its black water and a barricade
+// are the schools' (spells-as-keys B), so an arrow passes them by. Within 0.3 m of the thing's solid, on your floor. Teaches no school.
+const ARROW_FIRE_KINDS=['brazier','web','brush'],ARROW_FIRE_M=.3;
+function arrowFireThing(a){if(typeof GATE_THINGS==='undefined'||!(lid&&lid.startsWith('dyn_'))||!a)return null;const x=a.position.x,z=a.position.z,m=ARROW_FIRE_M;
+  for(const t of GATE_THINGS){if(ARROW_FIRE_KINDS.indexOf(t.kind)<0||t.floor!==currentFloor||t.seal)continue;
+    if(t.kind==='brazier'){if(t.lit||Math.hypot(t.x-x,t.z-z)>.55+m)continue;}
+    else{if(t.burnt||t.burning)continue;const s=t.area||t.solid;if(!s||x<s.x0-m||x>s.x1+m||z<s.z0-m||z>s.z1+m)continue;}
+    const ok=t.kind==='brazier'?lightBrazier(t):t.kind==='web'?burnWeb(t):fireBrush(t);
+    if(ok){showMsg(TOUCH_THING_SAY[t.kind],'#e8b888');return t;}}
+  return null;}
 // S1718 — Sioc touched on a lock (#976, Michael's A: the works stiffen for 30 s). For 30 s by the play clock a touched lock holds each pin
 // at the top twice as long, and a mistimed press drops the pin without snapping the pick (68-dungeon-misc.js reads lockStiff). Still a pick,
 // still the lock game, still a crime in town by the same rule. The lock is the one E would pick: a dungeon's locked door or chest, a town
@@ -1632,9 +1643,9 @@ function riderHit(e,rider,dealt,o){o=o||{};const R=RIDERS[rider];if(!e||!R)retur
   const now=playClockS,dun=!!(lid&&lid.startsWith('dyn_'));
   if(h.lifesteal){const m=(dealt||0)*h.lifesteal*(perk('solas',75)?SCHOOL75.healMult:1)+(_mendCarry||0),n=Math.floor(m+1e-9);_mendCarry=m-n;if(n>0)PHP=Math.min(effMaxHP(),PHP+n);return {mend:n};}
   if(e.dead||e.hp<=0)return null;
-  if(h.dps){const bd=h.dur*(perk('tine',75)?SCHOOL75.burnMult:1);e._burn={dps:h.dps,until:now+bd,next:Math.max(now+1,e._burn&&e._burn.until>now?e._burn.next:0),dun,key:laidKey(),leap:!o.caught&&perk('tine',100)};RIDDEN.add(e);return {burn:bd};} /* S1659 — Tine 100's catch (tineCatch) */
+  if(h.dps){const bd=h.dur*(!o.arrow&&perk('tine',75)?SCHOOL75.burnMult:1); /* S2777 — a fire arrow burns at the word's own time */e._burn={dps:h.dps,until:now+bd,next:Math.max(now+1,e._burn&&e._burn.until>now?e._burn.next:0),dun,key:laidKey(),leap:!o.caught&&perk('tine',100)};RIDDEN.add(e);return {burn:bd};} /* S1659 — Tine 100's catch (tineCatch) */
   if(h.glow)solasStagger(e); /* S1659 — Solas 100 */
-  if(h.slow){e._riderSlowUntil=Math.max(e._riderSlowUntil||0,now+h.dur);e._riderSlow=1-h.slow*(perk('uisce',75)?SCHOOL75.slowMult:1);return {slow:h.dur,mult:+e._riderSlow.toFixed(2)};}
+  if(h.slow){e._riderSlowUntil=Math.max(e._riderSlowUntil||0,now+h.dur);e._riderSlow=1-h.slow*(!o.arrow&&perk('uisce',75)?SCHOOL75.slowMult:1); /* S2777 — an ice arrow slows at the word's own share */return {slow:h.dur,mult:+e._riderSlow.toFixed(2)};}
   if(h.root){e._rootUntil=Math.max(e._rootUntil||0,now+h.root);return {root:h.root};}
   if(h.glow){e._litUntil=now+h.glow;e._litKey=laidKey();RIDDEN.add(e);riderGlow(e,true);return {glow:h.glow};}
   if(h.knock){let dx=e.x-px,dz=e.z-pz,d=Math.hypot(dx,dz);if(d<1e-3){dx=-Math.sin(yaw);dz=-Math.cos(yaw);d=1;}dx/=d;dz/=d;
@@ -1658,8 +1669,16 @@ function riderTick(){const now=playClockS,key=laidKey();
         if(typeof dmgNum==='function')dmgNum(e,d,{});
         if(e.hp<=0){e._burn=null;if(B.dun)killE(e,' (burned)');else killZoneEnemy(e,scene,' (burned)');break;}}
       if(e._burn&&e._burn.next>e._burn.until+1e-9)e._burn=null;}
+    const L=e._bleed; /* S2777 — a broadhead's bleed (ARROW_BLEED, 62-actions.js): 1.5 a second, landed as whole points as they add up */
+    if(L&&(e.dead||L.key!==key))e._bleed=null;
+    else if(L){for(let n=0;n<8&&now>=L.next-1e-9&&L.next<=L.until+1e-9;n++){L.next+=1;L.acc+=L.dps;const w=Math.floor(L.acc+1e-9);if(w<1)continue;L.acc-=w;
+        const d=challengeDealt(w);e.hp=Math.max(0,e.hp-d);e.alert=true;
+        if(e.hpFg&&e.maxHp){e.hpFg.scale.x=e.hp/e.maxHp;e.hpFg.position.x=(e.hp/e.maxHp-1)*.275;}
+        if(typeof dmgNum==='function')dmgNum(e,d,{});
+        if(e.hp<=0){e._bleed=null;if(L.dun)killE(e,' (bled)');else killZoneEnemy(e,scene,' (bled)');break;}}
+      if(e._bleed&&e._bleed.next>e._bleed.until+1e-9)e._bleed=null;}
     if(e._litUntil&&(e.dead||now>=e._litUntil||e._litKey!==key)){e._litUntil=0;riderGlow(e,false);}
-    if(!e._burn&&!(e._litUntil>now))RIDDEN.delete(e);}}
+    if(!e._burn&&!e._bleed&&!(e._litUntil>now))RIDDEN.delete(e);}}
 // a lit foe's glow: a faint shell of the light's colour on its mesh (the look builder's to dress)
 function riderGlow(e,on){const m=e&&e.mesh;if(!m||typeof THREE==='undefined')return;
   if(!on){const g=e._litMesh;if(g){if(g.parent)g.parent.remove(g);g.geometry.dispose();g.material.dispose();}e._litMesh=null;return;}

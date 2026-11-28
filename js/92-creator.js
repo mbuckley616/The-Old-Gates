@@ -77,6 +77,7 @@ function _enterGame(){
     K[e2.code]=true;if(['KeyW','KeyS','KeyA','KeyD','KeyF','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e2.code))e2.preventDefault();if(e2.code==='KeyF')castSpell();if(e2.code==='KeyI')openHub('inv');if(e2.code==='KeyE'){e2.preventDefault();interact();}
     if(e2.code==='KeyQ'&&!e2.repeat)startRoll(performance.now()/1000,K); // S275 — the roll
     if(e2.code==='KeyH'&&!e2.repeat)toggleSheath(); // S1080 — sheathe or draw (#399)
+    if(e2.code==='KeyB'&&!e2.repeat&&typeof quiverTurn==='function')quiverTurn(); /* S2779 — the quiver key, a bow or crossbow in hand */
     // S389 — R locks on as the middle button does (Michael's A on #89: a trackpad has no middle button); again, it lets go.
     if(e2.code==='KeyR'&&!e2.repeat){e2.preventDefault();toggleLock();}
     // v63 — Ctrl toggles sneak. Both ControlLeft and ControlRight handled.
@@ -312,7 +313,8 @@ function _enterGame(){
       if(_isCrossbowEquipped()){
         xbowShoot(); /* S1457 — no draw: the click shoots */
       } else if(_isBowEquipped()){
-        if(_hasArrows()){
+        if(typeof quiverTurning==='function'&&quiverTurning()){ /* S2779 — no draw while the quiver turns */
+        } else if(_hasArrows()){
           _bowDrawing = true;
           _bowDrawT = 0;
           sndBowDraw();
