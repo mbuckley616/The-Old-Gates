@@ -5396,6 +5396,47 @@ function buildBirds(G, body, byName, meshes, root, skeleton) {
   mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; meshes.push(mesh);
   return { stats: { n: placed.length, placed, tris: A.position.length / 9, draws: 1, perBird: geo0.attributes.position.count / 3 } };
 }
+// ── the twigs from her shoulders (Session 2789; Bláthnat's, OG-054 at c: "half grown into the tree", Michael's C on #1911) ──
+// D.twigs, a colour (the bark at the root; the tips are paler and greyer): six bare twigs, three a side, growing out of the back of her
+// shoulders and fanning up and back behind her head, as the prototype has them. Each forks twice into two, then twice again (15 limbs a
+// twig), 1.1 cm across at the root and thinning to 2 mm, about 30 cm from root to tip. A root is set 6 mm into the hindmost of what she
+// wears over the shoulder blade, so it grows out of her and is never stood off her back. Every limb is steered back, and again, until it is
+// 3 cm clear of her head and its hair (above the neck's root) and 2.5 cm clear of a bird. One mesh, one draw, carried by the upper spine's
+// bone nearest the roots. The hair's fall down her back is not steered round: the twigs come up through it
+const TWIG = { roots: [[.3, .08, .2], [.55, .05, .5], [.8, .03, .85]], len: [.14, .19], fork: .65, rad: .0055, tip: .001, depth: 3, sink: .006, headClear: .03, birdClear: .025, seg: 6 };
+function buildTwigs(G, body, byName, meshes, root) {
+  const D = G.dress; if (!D.twigs) return null; root.updateMatrixWorld(true); const rnd = seeded((G.seed ?? 'person') + '|twigs');
+  const loc = nm => root.worldToLocal(byName[nm].getWorldPosition(new THREE.Vector3())), nk = loc('neck01');
+  // what she wears without the hair (the back the roots sit in), and what the limbs keep clear of: the head and its hair over the neck's root, and the birds
+  const worn = wornClouds(body, meshes, root, false).filter(c => !/^(birds|ivy)$/.test(c.m.name)), keep = [];
+  eachPoint(wornClouds(body, meshes, root, true), (x, y, z) => { if (y > nk.y + .02) keep.push([x, y, z, TWIG.headClear]); });
+  { const b = root.getObjectByName('birds'); if (b) { const X = posedOf(b); for (let i = 0; i < X.length / 3; i += 2) keep.push([X[i * 3], X[i * 3 + 1], X[i * 3 + 2], TWIG.birdClear]); } }
+  const gap = (P) => { let g = 9; for (const [x, y, z, r] of keep) { const d = Math.hypot(P.x - x, P.y - y, P.z - z) - r; if (d < g) g = d; } return g; };
+  const segGap = (a, b) => { let g = 9; for (let k = 1; k <= 4; k++) g = Math.min(g, gap(new THREE.Vector3().lerpVectors(a, b, k / 4))); return g; };
+  const bark = sRGB(...D.twigs), pale = bark.clone().lerp(sRGB(.5, .47, .4), .55), A = { position: [], normal: [], color: [] }, roots = [];
+  let limbs = 0, steered = 0, minGap = 9;
+  const limb = (from, d, L, r0, depth) => { let to = from.clone().addScaledVector(d, L), tries = 0;
+    // steered back (−z) and out from the middle, a little at a time, until it is clear
+    while (segGap(from, to) < 0 && tries < 24) { d.z -= .12; d.x += Math.sign(from.x - nk.x || 1) * .05; d.normalize(); to = from.clone().addScaledVector(d, L); tries++; }
+    if (tries) steered++; minGap = Math.min(minGap, segGap(from, to)); limbs++;
+    const r1 = depth ? r0 * .6 : TWIG.tip, g = new THREE.CylinderGeometry(r1, r0, L, TWIG.seg, 1, true).toNonIndexed(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+    g.applyQuaternion(q); g.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+    const f = 1 - depth / TWIG.depth, P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { const top = (P.getY(i) - from.y) * d.y + (P.getX(i) - from.x) * d.x + (P.getZ(i) - from.z) * d.z > L / 2, c = bark.clone().lerp(pale, Math.min(1, (f + (top ? .33 : 0)) * .9));
+      A.position.push(P.getX(i), P.getY(i), P.getZ(i)); A.normal.push(N.getX(i), N.getY(i), N.getZ(i)); A.color.push(c.r, c.g, c.b); }
+    if (depth > 0) for (let k = 0; k < 2; k++) { const nd = d.clone().add(new THREE.Vector3((k ? 1 : -1) * (.25 + rnd() * .3), .25, (rnd() - .6) * .4)).normalize(); limb(to, nd, L * TWIG.fork, r1, depth - 1); } };
+  for (const s of [1, -1]) { const sh = loc('upperarm01.' + (s > 0 ? 'L' : 'R'));
+    for (const [f, up, out] of TWIG.roots) { const x = nk.x + (sh.x - nk.x) * f, y = nk.y - .05 - (1 - f) * .02 + up * .2;
+      // the hindmost of what she wears in a 2.5 cm column at the root's spot: the root goes 6 mm into it
+      let bz = 9; eachPoint(worn, (px, py, pz) => { if (Math.abs(px - x) < .0125 && Math.abs(py - y) < .0125 && pz < bz) bz = pz; }); if (bz === 9) continue;
+      const at = new THREE.Vector3(x, y, bz + TWIG.sink), d = new THREE.Vector3(Math.sign(x - nk.x) * out, 1, -.3 - rnd() * .2).normalize();
+      roots.push(at.clone()); limb(at, d, TWIG.len[0] + rnd() * (TWIG.len[1] - TWIG.len[0]), TWIG.rad, TWIG.depth); } }
+  const geo = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) geo.setAttribute(k, new THREE.Float32BufferAttribute(A[k], 3));
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); m.name = 'twigs'; m.castShadow = m.receiveShadow = true; m.userData.shield = true;
+  const yC = roots.reduce((a, p) => a + p.y, 0) / Math.max(1, roots.length), bone = ['spine01', 'spine02', 'spine03', 'spine04'].map(n => byName[n]).filter(Boolean).sort((p, q) => Math.abs(loc(p.name).y - yC) - Math.abs(loc(q.name).y - yC))[0];
+  root.add(m); bone.attach(m); root.updateMatrixWorld(true); m.userData.roots = roots.map(p => m.worldToLocal(root.localToWorld(p.clone())).toArray());
+  let top = -9; for (let i = 1; i < A.position.length; i += 3) top = Math.max(top, A.position[i]);
+  return { mesh: m, stats: { twigs: roots.length, limbs, steered, gap: +minGap.toFixed(4), tris: A.position.length / 9, draws: 1, bone: bone.name, over: +(top - nk.y).toFixed(3) } };
+}
 // ── the Mages' Guild's star (Session 2329; Michael's B on #1658, OG-064: the guild's livery over the people's own) ──
 // The hall sign's star (SIGN_STYLE's guild_m) worn as a brooch on the Archmage's deep blue robe: eight points, 7 cm across tip to tip
 // (the long points 3.6 cm from the middle, the short 2.6, the notches 1.4), 4 mm thick, its middle 6 cm to the wearer's right of the
@@ -6273,6 +6314,8 @@ function* makePersonSteps(G, o = {}) {
   let ivySt = null; if (D.ivy) ivySt = buildIvy(G, body, byName, meshes, root, skeleton)?.stats ?? null;
   // the birds (Session 2783), last of what she wears: they stand on the ivy and the wool
   let birdSt = null; if (D.birds > 0) birdSt = buildBirds(G, body, byName, meshes, root, skeleton)?.stats ?? null;
+  // the twigs from her shoulders (Session 2789), after the birds: they keep clear of them and of her head
+  let twigSt = null; if (D.twigs) twigSt = buildTwigs(G, body, byName, meshes, root)?.stats ?? null;
   // the wheeled chair (Session 1106), last, built to the seated body and everything on it
   yield;
   let chairSt = null; if (D.chair) { const Ch = buildChair(G, body, byName, meshes, root); chairSt = { ...Ch.stats, armLift: +seatArms.toFixed(2), ground: Ch.ground };
@@ -6285,7 +6328,7 @@ function* makePersonSteps(G, o = {}) {
   yield;
   let tierFit = null; if (D.tier && (tierHelmOn(D) || hoodUpOn(D) && !D.helm)) { root.updateMatrixWorld(true); const F = fitHead({ root, skeleton, byName, meshes }), h = D.helm ? tierHelm(D.tier, F, { bold: true, closed: true }) : hoodDress(D.tier, F, { bold: true });
     if (h) { byName['head'].add(h.group); tierFit = { F, h }; const st = { tier: D.tier, tris: h.tris, draws: h.draws, gap: h.gap, size: h.size, above: h.top }; if (D.helm) helmStats = st; else hoodStats = { ...(hoodStats || {}), dress: st }; } }
-  root.position.y = -(chairSt ? chairSt.ground : seatSt ? seatSt.ground : sandalSt ? sandalSt.ground : minY); return { root, skeleton, byName, meshes, hat: hatStats, lenses: lensStats, specs: specStats, wheel: wheelStats, patches: patchesStats, ivy: ivySt, birds: birdSt, shuttle: shuttleStats, guildStar: starStats, coldLook: { eyes: G.eyes, skin: G.skin }, buttons: buttonStats, hair: hairStats, cloak: cloakStats, tabard: tabardStats, sash: sashStats, shoulderWrap: shoulderWrapStats, wrap: wrapStats, veil: veilStats, wrapTail: tailStats, earrings: earStats, circlet: circletStats, mask: maskStats, eyepatch: patchStats, necklace: neckStats, beltCoins: beltCoinStats, beltCharms: charmStats, sandals: sandalSt, sashBelt: sashBeltSt, cord: cordStats, lacing: laceStats, skirtHands, hood: hoodStats, brows: browStats, helm: helmStats, mail: mailSt, shield: shieldStats, satchel: satchelStats, backpack: backpackStats, astrolabe: astroStats, reliquary: reliqStats, scholarKit: sKitStats, spear: spearStats, crossbow: crossbowStats, staff: staffStats, basket: basketStats, lantern: lanternStats, book: bookStats, tankard: tankardStats, hammer: hammerStats, sword: swordStats, pipe: pipeStats, legWraps: legWrapSt, chair: chairSt, seat: seatSt && seatSt.stats, coat: coatSt, coatHood: coatHoodSt, tierFit };
+  root.position.y = -(chairSt ? chairSt.ground : seatSt ? seatSt.ground : sandalSt ? sandalSt.ground : minY); return { root, skeleton, byName, meshes, hat: hatStats, lenses: lensStats, specs: specStats, wheel: wheelStats, patches: patchesStats, ivy: ivySt, birds: birdSt, twigs: twigSt, shuttle: shuttleStats, guildStar: starStats, coldLook: { eyes: G.eyes, skin: G.skin }, buttons: buttonStats, hair: hairStats, cloak: cloakStats, tabard: tabardStats, sash: sashStats, shoulderWrap: shoulderWrapStats, wrap: wrapStats, veil: veilStats, wrapTail: tailStats, earrings: earStats, circlet: circletStats, mask: maskStats, eyepatch: patchStats, necklace: neckStats, beltCoins: beltCoinStats, beltCharms: charmStats, sandals: sandalSt, sashBelt: sashBeltSt, cord: cordStats, lacing: laceStats, skirtHands, hood: hoodStats, brows: browStats, helm: helmStats, mail: mailSt, shield: shieldStats, satchel: satchelStats, backpack: backpackStats, astrolabe: astroStats, reliquary: reliqStats, scholarKit: sKitStats, spear: spearStats, crossbow: crossbowStats, staff: staffStats, basket: basketStats, lantern: lanternStats, book: bookStats, tankard: tankardStats, hammer: hammerStats, sword: swordStats, pipe: pipeStats, legWraps: legWrapSt, chair: chairSt, seat: seatSt && seatSt.stats, coat: coatSt, coatHood: coatHoodSt, tierFit };
 }
 
 // palettes from OG-025: undyed wool, browns, slate blue, madder red; furs; ash-blond to red hair; pale to weathered skin
@@ -6308,7 +6351,7 @@ function markGenome(rnd, g, o = {}) {
 const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 const unhex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const r3 = v => Math.round(v * 1000) / 1000, round = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]));
-const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger', 'lap', 'ivy'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, patches: 0, seat: false, birds: 0 };
+const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger', 'lap', 'ivy', 'twigs'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, patches: 0, seat: false, birds: 0 };
 function toSaved(G) {
   const D = G.dress || {}, dress = {}; for (const k of GARMENTS) if (D[k]) dress[k] = hex(D[k]); dress.skirt = D.skirt || null; for (const [k, d] of Object.entries(DRESS_FLAGS)) if (D[k] != null && (typeof D[k] === 'number' ? r3(D[k]) : D[k]) !== d) dress[k] = typeof D[k] === 'number' ? r3(D[k]) : D[k];
   const style = G.hair?.style ?? ((G.hairLen ?? .3) < .45 ? 'short' : 'loose');
@@ -6606,9 +6649,9 @@ const CAST = {
   // Bláthnat, the Rooted One (Session 2774): Old Blood, small and old, sat at the foot of the oldest elm by a Gatelands shrine since the elm
   // was a switch. At c, OG-054 as drawn (Michael's C on #1911): the skin green-grey, the hair dark with moss in it and loose to the waist,
   // the marks to the elbow, a moss-green tunic and trousers, barefoot, seated on the root (D.seat: the place gives the seat) with a
-  // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2782), and three bluebirds, on her shoulders and the wool (D.birds, Session 2783). The twigs from her shoulders are the next session's
+  // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2782), and three bluebirds, on her shoulders and the wool (D.birds, Session 2783), and the twigs from her shoulders (D.twigs, Session 2789)
   Bláthnat: { people: 'oldblood', fixed: true, g: 0, age: .97, muscle: .3, weight: .2, metres: 1.5, skin: [.3, .37, .27], hairCol: [.1, .14, .06], hair: { style: 'loose', len: .85 }, marks: .3,
-    dress: { tunic: [.3, .33, .26], trousers: [.26, .28, .22], seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09], birds: 3 } } };
+    dress: { tunic: [.3, .33, .26], trousers: [.26, .28, .22], seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09], birds: 3, twigs: [.27, .21, .15] } } };
 // a cast member's genome: their name's roll, then the sheet. `o.people` keeps a people the caller already knows (Corwin's), unless the
 // sheet's is `fixed` (Aldwyn's Old Blood, which the game's Gatelander driver does not know; Session 2103); `o.outfit` dresses them in one of
 // their sheet's other outfits in place of the first (Aldwyn's `travel`, Session 2113; `study`, Session 2135), the same face and body
