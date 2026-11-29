@@ -286,7 +286,7 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
     Cannot read properties of null (reading 'x')` in the suite's `_put`. Grarma still has the rumour. Green on main at s2144 here (Session 2825), every check; watched on the next weekly run.
   - **`wayside`** (for the look builder: the wayside camps and the shipyard, `js/82-world-structures.js`). Three checks: wayside_5_6's merchants'
     camp 18.69 m off its road with its stances 2.92 m off level; wayside_3_1's chopping round, fire and way to the road missing; S2771's nearest
-    shipyard yard open false.
+    shipyard yard open false. **Session 2826:** ~~the shipyard~~ — done (a terraced port's made hill was applied over its shore and lifted the yard to 4–5 m; the hill is now laid first, under every place on it). Still red on main and left for the look builder's next run: the merchants' camp's stances and the chopping round.
   - **`tunnel`** (for the look builder). *A lane from each portal to the road*: lane b 38.9 m at 1 in 4.4, through a solid, neither on a road's
     line nor the ground its bed. FLAKY (green on the retry).
   - **`jobseed`** (for the systems builder: the town jobs' roads, `js/87-world-quests.js`). 69 roads, 2 of another length than the built road's.
