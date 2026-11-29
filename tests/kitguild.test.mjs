@@ -85,7 +85,7 @@ for (const type of ['guild_f', 'guild_m']) {
   await g.frames(6); await page.screenshot({ path: pic('hall') }); console.log(`  (picture: ${path.relative(path.join(here, '..'), pic('hall'))})`);
   await page.evaluate(() => { const h = currentHouse, T = h._guildHall; px = T.part.x0 + T.inner.x1 - .8; pz = .75; jumpY = T.floors[1] - T.floors[0]; yaw = Math.PI / 2 + .35; pitch = -.3; });
   await g.frames(6); await page.screenshot({ path: pic('gallery') }); console.log(`  (picture: ${path.relative(path.join(here, '..'), pic('gallery'))})`);
-  await page.evaluate(() => { const h = currentHouse; px = h._exitX; pz = h.intD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; interact(); });
+  await page.evaluate(() => { const h = currentHouse; px = h._exitX; pz = h.intD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; }); await g.frames(2); await page.evaluate(() => interact());
   for (let k = 0; k < 40 && (await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
   check(`${tag}: at the great door E takes you out`, !(await page.evaluate(() => isInterior())));
   await g.spin(null, 10);

@@ -61,7 +61,7 @@ if (home) {
     const shot = async (name, set) => { await page.evaluate(set); await g.frames(6); await page.screenshot({ path: path.join(here, '../docs/prototypes/' + name) }); console.log('  (picture: docs/prototypes/' + name + ')'); };
     await shot('aurhome1-room-ingame.png', () => { const h = currentHouse; VM_SCENE.visible = false; px = intDoorX(h); pz = h._roomD - .7; jumpY = 0; yaw = 0; pitch = -.08; });
     await shot('aurhome1-terrace-ingame.png', () => { const h = currentHouse, T = h._aurHomeOne, X = T.inner.x1, Z = T.inner.z1; px = 2 * X - .5; pz = .9; jumpY = T.floors[1] - T.floors[0]; yaw = Math.PI * .75; pitch = -.2; });
-    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; interact(); });
+    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; }); await g.frames(2); await page.evaluate(() => interact());
     for (let k = 0; k < 40 && (await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
     check('at the door E takes you out', !(await page.evaluate(() => isInterior())));
   }
@@ -95,7 +95,7 @@ if (roman) {
     check(`the resident's bed and the home's chest on the floor; lit (${r.lights} lights) in ${r.draws} draws (40 or fewer), ${r.tris.toLocaleString()} triangles`, r.bed === 0 && r.box === 0 && r.lights >= 3 && r.lights <= 10 && r.draws <= 40 && r.tris < 60000, r);
     const shot = async (name, set) => { await page.evaluate(set); await g.frames(6); await page.screenshot({ path: path.join(here, '../docs/prototypes/' + name) }); console.log('  (picture: docs/prototypes/' + name + ')'); };
     await shot('aurhome1-roman-ingame.png', () => { const h = currentHouse; VM_SCENE.visible = false; px = intDoorX(h); pz = h._roomD - .7; jumpY = 0; yaw = 0; pitch = -.02; });
-    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; interact(); });
+    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; }); await g.frames(2); await page.evaluate(() => interact());
     for (let k = 0; k < 40 && (await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
     check('at the Roman home\'s door E takes you out', !(await page.evaluate(() => isInterior())));
   }

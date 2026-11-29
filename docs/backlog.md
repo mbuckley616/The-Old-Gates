@@ -265,8 +265,52 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
 - ~~**A load remade every weapon's attack, price and weight from the tables**~~ — **fixed, Session 2752** (the systems builder's save round-trip: v56/v57/v61v's migrations ran on every load, so the creator's Wooden Sword 5–9 at 14 gold came back 6–7 at 5, the club 6–10 as 7–9, the dagger 4–7 as 4–6, a lair's tier-3 sword 14–17 as 10–12; now they run once, on a save without `itemsV`, and the requirements are still rebuilt each load; the picker's bow and great club read makeItem's 5–6 and 4–6; `tests/saves` +3)
 
 ## I. Found in play (the critic)
-- **The weekly check of 29 Nov (run 46274186227, s2139 `f2eec8d`): 13 suites red twice, and five shards (4, 7, 11, 16, 18) cut at the 240-minute limit unfinished** (producer, 29 Nov; QA triages first, then each to its owner by the code map). Red: `placerooms2` (1,800 s, killed), `thresholdname` (shard 6); `marktownshop` (1,800 s, killed; shard 2); `markshort` (8); `guardintro` (9); `cookfed` (10); `kitmarktown`, `marktownshop2` (13); `feaststalls`, `wayside` (14); `f10hands`, `kitgods` (15); `mainquest` (19); `foewarm` (20). FLAKY: `tunnel`. The cut shards' suites have no verdict this week: QA, see why five shards ran past four hours (twelve hours of runner time). Nothing is reverted.
-  - The look builder's (Session 2823, on main at s2144): ~~`kitmarktown`~~ — done, Session 2823 (the suite's: it settles each home's town before walking it); ~~`kitgods`~~ — done, Session 2823 (the Weaver's church on a terraced town tries the offsets that put it on one band); `bladestone` green here, unchanged; `courthouse` waits on a DECISION (the courtyard house cannot fit a terraced town's band).
+- **The weekly run of 29 Nov: 23 suites red, 5 shards cut at 240 minutes** (QA, Session 2821; `check` run 46274186227 on main `f2eec8d`, s2139,
+  14:41–18:42 UTC). The runners ran 0.9 to 1.8 times `tests/times.json` (shards 1, 2, 9 at 1.8), so shards 4, 7, 11, 16 and 18 were cancelled
+  at the job's 240 minutes and printed no summary: five of shard 7's suites never started (`watch`, `theft`, `wealth`, `turnin`, `woodenkit`),
+  and a suite that failed there once may have had its retry skipped past the budget. Each item is one suite; strike it with the session that
+  fixes it. The owner comes from the code map, and the owner corrects it if it is wrong. The failing lines are in the shard's log.
+  *Red twice, the game's or not yet known:*
+  - **`fists` and `f10hands`** (for the bodies builder: the first-person hands cut from the builder body, `fpHBBake`/`FP_HB`, `js/16-viewmodel.js`,
+    and the middle level, `hbMerge`/`hbLevel`, `js/32-people.js`). *A fist with its forearm is one mesh of 2,000–4,000 triangles* reads 830 (854
+    before S2807); `f10hands` the same 830 against 2,000–5,000. Bisected here: 3,586 at `2c4d300d7^` (s2050), 854 at `13e7b2318`, so S2739's
+    *middle level thinned by cells* thinned the hands too. Whether the hands should keep the full level or the checks move is the owner's call.
+  - **`f10body`** (for the bodies builder): the raised spyglass at Strong, red on both tries (`back` 0.025 and 0.001, held 0.053–0.065 m). Already
+    STUCK #2224; PR #2231 (S2820) is on CI as this is written.
+  - **`courthouse`** (for the look builder: the courtyard house, `courtyardHouse`, `js/38-kit.js` and `js/83-world-generator.js`). *The courtyard
+    house stands in at least two of the three towns*: 0. The suite still presses E at the door in the evaluate that turns the yaw
+    (S2822's fix, left out of it because the red kept #2233 from landing): its fixer adds `await g.frames(2)` before `interact()` as the 16 others do. **Session 2825:** the cause is the terraces: no 15.5 m courtyard house fits a band behind a street (about 11 m), so no terraced town has one; DECISION #2236.
+  - ~~**`kitgods`** (for the look builder: the Church of the Weaver's row in Aurenne). 13 of 14: the port c8_1_s10 has `gods` false, 0 basins.~~ — done, Session 2825 (on a terraced town the church tries the offsets that put it and its yard on one band; 17/17)
+  - ~~**`kitmarktown`** (for the look builder). Crashes after the loft-house checks: `TypeError: Cannot read properties of undefined (reading 'houses')`.~~ — done, Session 2825 (the suite's: its homes now come from two or three towns, and it settles each home's town before walking it; 30/30)
+  - **`bladestone`** (for the look builder: `bladeStone`, `js/82-world-structures.js`). The stone's spot and the hilt read `null`, then `TypeError:
+    Cannot read properties of null (reading 'x')` in the suite's `_put`. Grarma still has the rumour. Green on main at s2144 here (Session 2825), every check; watched on the next weekly run.
+  - **`wayside`** (for the look builder: the wayside camps and the shipyard, `js/82-world-structures.js`). Three checks: wayside_5_6's merchants'
+    camp 18.69 m off its road with its stances 2.92 m off level; wayside_3_1's chopping round, fire and way to the road missing; S2771's nearest
+    shipyard yard open false.
+  - **`tunnel`** (for the look builder). *A lane from each portal to the road*: lane b 38.9 m at 1 in 4.4, through a solid, neither on a road's
+    line nor the ground its bed. FLAKY (green on the retry).
+  - **`jobseed`** (for the systems builder: the town jobs' roads, `js/87-world-quests.js`). 69 roads, 2 of another length than the built road's.
+  - **`feaststalls`** (for the bodies builder: the Caravan's string, `caravanString`, `js/34-creatures.js`; the stall's table for the look
+    builder). Three checks: the pack camels couch at noon (0.13 m up) but 2 ropes stay tied, the lowest −0.05 m; the string's `after` null;
+    the caravan's table 11 of 12 points on a solid.
+  - **`foewarm`** (for the systems builder: `prewarmFoes`, `js/42-zone-enemies.js`, with `js/34-creatures.js`). *Raising every foe kind compiles
+    no shader and adds no program*: 18 → 20 compiles, 160 → 161 programs.
+  - **`cookfed`** (for the systems builder: the cooking page). *The page: 6 recipes, cooks two at 100 ("Two: Roast Meat."), Esc closes*; every
+    fire and recipe rule before it passes.
+  - **`mainquest`** (for the systems builder: `js/20-quests.js`/`22-dialogue.js`). *E finds him, and his dialogue hands over The Merchant Knows*:
+    the merchant's choices hold no quest line (`clicked` false twice), q3 `available`. Red on 26 Nov too and not reproduced then.
+  - **`guardintro`** (for the systems builder). After *lost over the rope*: `TypeError: Cannot read properties of undefined (reading 'g')` in the
+    suite's next evaluate.
+  - ~~**`markshort`, `marktownshop`, `marktownshop2`** (the suites', QA): *at the door E takes you out* at the smith's hall and the weaponsmith's lot.
+    Reproduced here at s2142: the suite sets the yaw to the door and presses E in the same evaluate, so the camera still faces the keeper 2.7 m
+    behind, `keeperAimed()` is true, and E talks instead. Fixed in Session 2822.~~ — done, Session 2822 (17 suites wait two frames for the camera before E; 20/20, 20/20, 29/29)
+  - ~~**`thresholdname`** (the suite's, QA): both tries died at line 34, `page.waitForFunction: Timeout 20000ms exceeded`, waiting for Dunmore's
+    autosave to reach the index after the six dungeon doors' saves had passed. A save's 20 s cap on a runner at 1.4–1.8 of the table.~~ — done, Session 2823 (both autosave waits 120 s, still returning when the entry lands; 4/4)
+  *Lost at `run.mjs`'s 900 s cap (both tries, a slow runner), for QA:* `intreach`, `marktrader`, `placeload`, `placesave`, `placerooms2`, and
+  `marktownshop`'s second try. *Lost once with the retry skipped or cut:* `weather`, `kitguild`, `saltwater`, `rowelines`.
+  *Red once in a cut shard, the retry not run:* `arrowheads` (systems: the second noise draws no one), `siegeturn` (systems: soldier 2 held 1 s
+  at the post), `mantle` (bodies: the wrists 0.277 m off the ledge on the last of 6 frames).
+- **The weekly check of 29 Nov (run 46274186227, s2139 `f2eec8d`): 13 suites red twice, and five shards (4, 7, 11, 16, 18) cut at the 240-minute limit unfinished** (producer, 29 Nov; QA triages first, then each to its owner by the code map). Red: `placerooms2` (1,800 s, killed), `thresholdname` (shard 6); `marktownshop` (1,800 s, killed; shard 2); `markshort` (8); `guardintro` (9); `cookfed` (10); `kitmarktown`, `marktownshop2` (13); `feaststalls`, `wayside` (14); `f10hands`, `kitgods` (15); `mainquest` (19); `foewarm` (20). FLAKY: `tunnel`. The cut shards' suites have no verdict this week: QA, see why five shards ran past four hours (twelve hours of runner time). Nothing is reverted. **Session 2821 (QA):** triaged in the item above, one line a suite with its owner; the cut shards' suites read from their logs (10 more red twice there, five never started), and the runners' 0.9–1.8× the table is why they ran past four hours.
 - ~~**`creator`'s *does not turn by itself at first* red on main** (the systems builder's ask, S2806, 29 Nov; for QA first, then its owner by the code map): the portrait's yaw reads 0.12–0.15 after 1.5 s where the check wants it still.~~ — done, Session 2813 (QA; the test's: the creator's nine pictures held the page about 9 s on software GL, so the four-second hold ran out inside the suite's fixed waits, and the drag fell below the window's fold and turned nothing; the suite waits for the pictures, shows the preview again and scrolls to it. 7/7, three runs)
 - **The creator's preview sits below a 1280 × 720 window's fold** (QA, Session 2813; for the systems builder, `js/92-creator.js` and the creator's markup in `index.html`): since the Height, people and build rows (S2804–S2806) the look page is taller than the window, and `#cc-look-cv` stands at y 609–859, so a player on a 720 px screen scrolls to see the figure they are choosing. Whether that wants a two-column page or a sticky preview is a look call; nothing in play is broken. **Session 2817 (systems builder):** the figure is sticky in its row (`top:8px`) and rides 144 px down beside its rows: with Build at the window's top it is all in view (was cut 17 px), with Boots cut 163 px (was 307, gone); `creator` +1. Left open: keeping it in view past that is the two-column page, a layout call.
 - ~~**The raised spyglass rides 4.1 cm off its carry at muscle 1 and weight 1 (Strong), against `f10body`'s 4 cm** (the systems builder's ask, S2806, 29 Nov; for the bodies builder, one clamp in `tpGlassArms`/`tpGlassHeld`, `js/54-thirdperson.js`): S2806 made that build reachable, so `f10body` picks Middling until the clamp holds at Strong.~~ — done, Session 2816 (STUCK #2224: the glass's reach starts from one fixed arm, not the idle, and the right's mark is 4 cm out; `f10body` picks Strong again)

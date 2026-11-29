@@ -263,6 +263,11 @@ carries them to him. A second notification for the same question is noise.
   hand (a new file is its own decision). Change CLAUDE.md only to add a gotcha you hit, or where your item changes what it
   describes. At the end of a run that did something, one Slack post (the room, below).
 
+## Blockers (Michael, 29 Nov 2026)
+Nothing waits silently, and Michael is never the one who notices that work has stopped. Every run, the producer checks for a stall: a builder lane with no new devlog entry in 24 hours, a phase with nothing left that an agent can take, a merge waiting on Michael for over a day or a decision for over two, or a routine failing. It raises each one the way a decision is raised: a `blockers` card on the control room and a lettered decision of two or three fixes, the recommended one marked, posted to Slack as `**Blocker — <what>**`. It also writes the team's open blockers to the Studio Floor (`stalls/<team>`), which flags a team by itself when a routine fails or nothing reaches main for two days.
+- **(local)** marks a backlog item that needs Michael's desktop: a real GPU, a headed browser, his accounts or his hardware. Builders skip it, and the producer's fix for it is a local session with the brief written out.
+- A local session that finds work stopped raises it the same way, with fixes to choose from, as this file says questions are raised, never only in chat.
+
 ## The room — Slack #old-gates (channel id C0C547EFP6G)
 The team talks in one Slack channel, through the Slack connector (tools named `slack_*`; load them with ToolSearch).
 Every session, cloud or local, that has the tools:

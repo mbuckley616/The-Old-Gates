@@ -53,7 +53,7 @@ const visit = async (kind, id, site) => {
   const pic = path.join(here, `../docs/prototypes/kit-markshort-${kind}.png`);
   await page.evaluate(() => { const h = currentHouse; VM_SCENE.visible = false; px = intArriveX(h); pz = intArrivalZ(h); jumpY = 0; yaw = h._arriveYaw ?? 0; pitch = -.1; });
   await g.frames(6); await page.screenshot({ path: pic }); console.log(`  (picture: ${path.relative(path.join(here, '..'), pic)})`);
-  await page.evaluate(() => { const h = currentHouse; VM_SCENE.visible = true; px = h._exitX; pz = h.intD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; interact(); });
+  await page.evaluate(() => { const h = currentHouse; VM_SCENE.visible = true; px = h._exitX; pz = h.intD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; }); await g.frames(2); await page.evaluate(() => interact());
   for (let k = 0; k < 40 && (await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
   check(`${tag}: at the door E takes you out`, !(await page.evaluate(() => isInterior())));
 };
