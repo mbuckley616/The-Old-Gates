@@ -416,12 +416,15 @@
     // S2705 — the Mark's low ground (the Mark upland's view against P10b's Snowy Peaks; the canon's "black moor"): in a cold cell the
     // moor is dark heather in patches with tawny dead grass between, not the Gatelands' brown, and old snow lies on the flat ground
     // under the snow line, in drifts that thin out 45 m below it. The Gatelands' and Aurenne's ground is unchanged.
+    // S2819 (the critic's s2129: "the foreground is a purple-brown that reads as mud"): the heather is a cold blue-black (it was 2e272c,
+    // a plum that the day's lilac light turned to mud), the dead grass a paler straw, and the old snow reaches 80 m under the line and
+    // lies on up to two thirds of the flat ground near it, so the upland reads as P10b's Snowy Peaks: snow with dark ground and spires in it.
     const sl=snowLineAt(x,z),cold=sl<30;
     if(cold&&h>3.2){
       let mw=0;for(const e of ws)if(e.r.biome==='moor')mw+=e.w;
-      if(mw>0){const hn2=_smoothNoise(x,z,SEED+18,17);_tmpC2.setHex(hn2>.52?0x2e272c:0x6a5e46);out.lerp(_tmpC2,mw*(.6+.3*sstep(.3,.7,Math.abs(hn2-.52)*4)));}
-      const below=sstep(sl-45,sl-2,h);
-      if(below>0){const t=1-.47*below,n=_smoothNoise(x,z,SEED+19,14)*.65+_smoothNoise(x,z,SEED+20,5)*.35;
+      if(mw>0){const hn2=_smoothNoise(x,z,SEED+18,17);_tmpC2.setHex(hn2>.52?0x23272d:0x7a6c50);out.lerp(_tmpC2,mw*(.6+.3*sstep(.3,.7,Math.abs(hn2-.52)*4)));}
+      const below=sstep(sl-80,sl-2,h);
+      if(below>0){const t=1-.62*below,n=_smoothNoise(x,z,SEED+19,14)*.65+_smoothNoise(x,z,SEED+20,5)*.35;
         const lie=sstep(t,t+.08,n)*sstep(.86,.97,ny);
         if(lie>0)out.lerp(SNOW_C,lie*.9);}
     }
