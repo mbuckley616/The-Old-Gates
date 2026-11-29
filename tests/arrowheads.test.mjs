@@ -169,6 +169,10 @@ const nz = await page.evaluate(() => { forceTime(12); const out = {}, keep = ZE.
       if (!L && at !== null) { gone = +(playClockS - scanT).toFixed(2); return true; } return A.alert; }, 1500);
     out.at = at; out.scan = gone; out.yaws = yaws.size; out.alertA = A.alert; out.alertB = B.alert; out.pace = at && +((3 - LOOK_REACH) / at / chaseSpeed(A)).toFixed(2);
     // deaf for 30 s; and a second noise draws the other
+    /* S2831 — the neighbour idles about its post while A looks (it drifted from 6.5 m to 4.6 m of the spot), and the second noise there
+       then drew it, so the next check's noise by it found it deaf (the weekly run of 29 Nov): it is stood back at its post first */
+    B.x = B.homeX; B.z = B.homeZ; if (B.mesh) { B.mesh.position.x = B.x; B.mesh.position.z = B.z; }
+    out.bAt = +Math.hypot(B.x - spot[0], B.z - spot[1]).toFixed(2);
     WX.type = 'clear'; out.again = arrowNoise(spot[0], spot[1], true) === A; out.other = arrowNoise(B.x + 1, B.z, true) === B; B._lookAt = null;
     // too far on earth (5 m), and the rain halves it
     const C = mk(sx * -12, sz * -12); out.far = arrowNoise(C.x + 4.5 * fx, C.z + 4.5 * fz, true) === C; C._lookAt = null; C._lookDeaf = 0;
@@ -181,7 +185,7 @@ console.log('noise', JSON.stringify(nz));
 check(`an arrow on the ground 3 m from an unaware Bandit draws it, and not its neighbour 3.5 m beyond (${nz.drawnA}, ${nz.drawnB})`, nz.st === 'stuck-geom' && nz.drawnA && !nz.drawnB, nz);
 check(`it walks there in ${nz.at} s (×${nz.pace} of its chase), stops ${nz.reach} m off, scans ${nz.scan} s (${nz.yaws} headings) and goes; no one is alerted`,
   nz.at > 0 && Math.abs(nz.pace - .6) < .08 && nz.reach <= .85 && Math.abs(nz.scan - 6) < .1 && nz.yaws > 5 && !nz.alertA && !nz.alertB, nz);
-check(`one that has looked is deaf to the next (${nz.again}); a noise by the other draws it (${nz.other})`, nz.again === false && nz.other === true, nz);
+check(`one that has looked is deaf to the next (${nz.again}); a noise by the other, ${nz.bAt} m off the spot, draws it (${nz.other})`, nz.again === false && nz.other === true && nz.bAt > 5, nz);
 check(`on earth 5 m: drawn at 4.5 m (${nz.far}); in rain 2.5 m: none at 3 m (${nz.rain}), drawn at 2 m (${nz.rainNear}); a foe that sees you is not drawn (${nz.seen})`,
   nz.far === true && nz.rain === null && nz.rainNear === true && nz.seen === null, nz);
 // 6. the shot in the world (Session 2780): a fire arrow lights a cold brazier and burns a web in a gate; an iron one does neither

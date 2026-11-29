@@ -1149,6 +1149,7 @@ let _foesWarm=null;
 // S1267 — the builder's dressed foes whose bodies the prewarm builds (1.2 s each on CI's CPU): these five wear every garment program
 // the eight dressed kinds use (the Bandit's, the Rogue Mage's and the Captain's are all among them); foewarm says when that changes
 const FOE_WARM_HB=['Bandit Archer','Highwayman','Deserter','Cultist','Pirate'];
+let _fitWarmMat=null; /* S2828 — the stand-in for the swords' worked fittings, kept so its program stays cached */
 function prewarmFoes(sc,cam){
   if(_foesWarm||typeof REN==='undefined'||!REN||!sc||!cam)return null;_foesWarm=true;
   const t0=performance.now(),p0=REN.info.programs?REN.info.programs.length:0,tmp=new THREE.Group(),kinds=Object.keys(ZONE_FOE_DEF);
@@ -1176,6 +1177,14 @@ function prewarmFoes(sc,cam){
       try{hcAttach(r);}catch(e){}
       if(r.hc){try{hcLevel(r,0);hcPose(r);}catch(e){}r.hc.W.traverse(o=>{o.visible=true;});r.mesh.visible=true;hcw.push(r);}} /* the driver too, which the shadow pass draws */
     HC_BODY.n=n0;HC_BODY.ms=ms0;}
+  /* S2828 — a sword's worked fitting (S2189's `fit:knotBand` and its three kin, wpnFitMat) is made the first time a weapon cut with one is
+     built, and all four share one program (vertex colour, a map and a bump). Whether the prewarm's own foes roll one is chance: the
+     Bandit Captain raised beside you did and the warm one had not (QA's foewarm, 29 Nov: 157 → 158 programs). One stand-in made as
+     wpnFitMat makes them is compiled here; its material is kept, so the program stays cached */
+  if(typeof wpnFitMat==='function')try{if(!_fitWarmMat){const cv=document.createElement('canvas');cv.width=cv.height=4;const t=new THREE.Texture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;
+    _fitWarmMat=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.7,roughness:.34,map:t,bumpMap:t,bumpScale:2.4});_fitWarmMat.userData.fitMetal=true;}
+    const bg=new THREE.BoxGeometry(.05,.05,.05),n=bg.attributes.position.count;bg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3).fill(.7),3));
+    const fm=new THREE.Mesh(bg,_fitWarmMat);fm.castShadow=false;fm.userData.fitWarm=true;tmp.add(fm);}catch(e){}
   if(typeof slamRingMesh==='function')try{const r=slamRingMesh();r.visible=true;r.material.opacity=1;tmp.add(r);}catch(e){} /* S2095 — the master's slam ring (its line's texture, added), compiled here and not on the first slam */
   const lights=[];tmp.traverse(o=>{if(o.isLight)lights.push(o);});for(const l of lights)if(l.parent)l.parent.remove(l);
   tmp.traverse(o=>{o.frustumCulled=false;});
@@ -1186,6 +1195,7 @@ function prewarmFoes(sc,cam){
   if(REN.shadowMap&&REN.shadowMap.enabled){const nu=REN.shadowMap.needsUpdate;for(const r of hbw)r.hb.root.visible=false; /* the builder's bodies cast no shadow, and are compiled already */
     try{REN.shadowMap.needsUpdate=true;REN.render(sc,cam);}catch(e){}REN.shadowMap.needsUpdate=nu;}
   sc.remove(tmp);
+  tmp.traverse(o=>{if(o.userData&&o.userData.fitWarm&&o.geometry)o.geometry.dispose();});
   for(const r of hbw){r.hb.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});if(r.hb.P.skeleton.boneTexture)r.hb.P.skeleton.dispose();}
   for(const r of hcw){const H=r.hc;H.C.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});if(H.C.skel.boneTexture)H.C.skel.dispose();r.hc=null;}
   for(const r of [...WOLF_RIGS])if(inTmp(r))WOLF_RIGS.delete(r);

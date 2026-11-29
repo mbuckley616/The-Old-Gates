@@ -289,18 +289,18 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
     shipyard yard open false. **Session 2826:** ~~the shipyard~~ — done (a terraced port's made hill was applied over its shore and lifted the yard to 4–5 m; the hill is now laid first, under every place on it). Still red on main and left for the look builder's next run: the merchants' camp's stances and the chopping round.
   - **`tunnel`** (for the look builder). *A lane from each portal to the road*: lane b 38.9 m at 1 in 4.4, through a solid, neither on a road's
     line nor the ground its bed. FLAKY (green on the retry).
-  - **`jobseed`** (for the systems builder: the town jobs' roads, `js/87-world-quests.js`). 69 roads, 2 of another length than the built road's.
+  - ~~**`jobseed`**~~ — **fixed, Session 2830 (`roadLineFixed` climbs the switchback as `buildRoad` does; the camp reads the spline, unchanged; 0 of 69 of another length).** (for the systems builder: the town jobs' roads, `js/87-world-quests.js`). 69 roads, 2 of another length than the built road's.
   - **`feaststalls`** (for the bodies builder: the Caravan's string, `caravanString`, `js/34-creatures.js`; the stall's table for the look
     builder). Three checks: the pack camels couch at noon (0.13 m up) but 2 ropes stay tied, the lowest −0.05 m; the string's `after` null;
     the caravan's table 11 of 12 points on a solid. **Sessions 2827, 2832 (bodies):** the string's two checks green (the string moves as one off a
     solid, the ropes rest on the ground when couched); the table's 11 of 12 is the look builder's and still red.
-  - **`foewarm`** (for the systems builder: `prewarmFoes`, `js/42-zone-enemies.js`, with `js/34-creatures.js`). *Raising every foe kind compiles
+  - ~~**`foewarm`**~~ — **fixed, Session 2829 (the swords' worked fittings, `fit:knotBand` and kin, share one program, warmed by a stand-in in `prewarmFoes`).** (for the systems builder: `prewarmFoes`, `js/42-zone-enemies.js`, with `js/34-creatures.js`). *Raising every foe kind compiles
     no shader and adds no program*: 18 → 20 compiles, 160 → 161 programs.
-  - **`cookfed`** (for the systems builder: the cooking page). *The page: 6 recipes, cooks two at 100 ("Two: Roast Meat."), Esc closes*; every
+  - ~~**`cookfed`**~~ — **fixed, Session 2828 (S2778's Fire Arrows made the page six; the check reads 6).** (for the systems builder: the cooking page). *The page: 6 recipes, cooks two at 100 ("Two: Roast Meat."), Esc closes*; every
     fire and recipe rule before it passes.
   - **`mainquest`** (for the systems builder: `js/20-quests.js`/`22-dialogue.js`). *E finds him, and his dialogue hands over The Merchant Knows*:
-    the merchant's choices hold no quest line (`clicked` false twice), q3 `available`. Red on 26 Nov too and not reproduced then.
-  - **`guardintro`** (for the systems builder). After *lost over the rope*: `TypeError: Cannot read properties of undefined (reading 'g')` in the
+    the merchant's choices hold no quest line (`clicked` false twice), q3 `available`. Red on 26 Nov too and not reproduced then. **Session 2829 (systems builder):** green here at s2144, 1 run of 1; its E is pressed in the evaluate that sets the yaw, the shape of `markshort`'s fault. Left to QA as a flake.
+  - ~~**`guardintro`**~~ — **fixed, Session 2828 (c7_1_s7, walled, had no guard: its streets' points stepped over the 84 ± 4 m band; `streetRingCross`, `guardintro` +1).** (for the systems builder). After *lost over the rope*: `TypeError: Cannot read properties of undefined (reading 'g')` in the
     suite's next evaluate.
   - ~~**`markshort`, `marktownshop`, `marktownshop2`** (the suites', QA): *at the door E takes you out* at the smith's hall and the weaponsmith's lot.
     Reproduced here at s2142: the suite sets the yaw to the door and presses E in the same evaluate, so the camera still faces the keeper 2.7 m
@@ -309,7 +309,7 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
     autosave to reach the index after the six dungeon doors' saves had passed. A save's 20 s cap on a runner at 1.4–1.8 of the table.~~ — done, Session 2823 (both autosave waits 120 s, still returning when the entry lands; 4/4)
   *Lost at `run.mjs`'s 900 s cap (both tries, a slow runner), for QA:* `intreach`, `marktrader`, `placeload`, `placesave`, `placerooms2`, and
   `marktownshop`'s second try. *Lost once with the retry skipped or cut:* `weather`, `kitguild`, `saltwater`, `rowelines`.
-  *Red once in a cut shard, the retry not run:* `arrowheads` (systems: the second noise draws no one), `siegeturn` (systems: soldier 2 held 1 s
+  *Red once in a cut shard, the retry not run:* ~~`arrowheads`~~ (systems: the second noise draws no one; **fixed, Session 2831**: the neighbour idled into the 5 m and the second noise drew it; the suite stands it back at its post) (`siegeturn` green here at s2144, 1 run), `siegeturn` (systems: soldier 2 held 1 s
   at the post), `mantle` (bodies: the wrists 0.277 m off the ledge on the last of 6 frames).
 - **The weekly check of 29 Nov (run 46274186227, s2139 `f2eec8d`): 13 suites red twice, and five shards (4, 7, 11, 16, 18) cut at the 240-minute limit unfinished** (producer, 29 Nov; QA triages first, then each to its owner by the code map). Red: `placerooms2` (1,800 s, killed), `thresholdname` (shard 6); `marktownshop` (1,800 s, killed; shard 2); `markshort` (8); `guardintro` (9); `cookfed` (10); `kitmarktown`, `marktownshop2` (13); `feaststalls`, `wayside` (14); `f10hands`, `kitgods` (15); `mainquest` (19); `foewarm` (20). FLAKY: `tunnel`. The cut shards' suites have no verdict this week: QA, see why five shards ran past four hours (twelve hours of runner time). Nothing is reverted. **Session 2821 (QA):** triaged in the item above, one line a suite with its owner; the cut shards' suites read from their logs (10 more red twice there, five never started), and the runners' 0.9–1.8× the table is why they ran past four hours.
 - ~~**`creator`'s *does not turn by itself at first* red on main** (the systems builder's ask, S2806, 29 Nov; for QA first, then its owner by the code map): the portrait's yaw reads 0.12–0.15 after 1.5 s where the check wants it still.~~ — done, Session 2813 (QA; the test's: the creator's nine pictures held the page about 9 s on software GL, so the four-second hold ran out inside the suite's fixed waits, and the drag fell below the window's fold and turned nothing; the suite waits for the pictures, shows the preview again and scrolls to it. 7/7, three runs)

@@ -80,6 +80,11 @@ check(`a blow after the yield is a guard's death: the gates shut (${mr.bounty})`
 // gold (1 to 3), the ledger cleared and the stolen goods taken.
 const auIds = await page.evaluate(() => { anchoredPlaces(); const S = [...CELLS.values()].filter(c => c.type !== 'sea' && nationKeyOf(c.i, c.j) === 'aurenne').flatMap(c => c.sites); const T = S.filter(s => s.kind === 'town'); return T.slice(0, 2).map(s => s.id); });
 check(`two towns of Aurenne (${auIds})`, auIds.length === 2 && await g.settle(auIds[0]));
+// S2828 — a walled town whose streets' points step over the gate guards' band (c7_1_s7: 68 → 88 m and 72 → 90 m against 84 ± 4) had no
+// guard at all, and S740's second man is spawned only beside a first; the post is now where the street crosses the ring
+const gg = await page.evaluate(A => { const S = WORLD.settle.get(A), t = S.site; const G = S.npcs.filter(n => n.sched && n.sched.type === 'guard');
+  return { id: A, walls: !!KIND_PLAN[t.kind].walls, n: G.length, r: G.map(n => Math.round(Math.hypot(n.sched.a.x - t.x, n.sched.a.z - t.z))) }; }, auIds[0]);
+check(`${gg.id}, walled: two gate guards at ${gg.r.join(', ')} m from its middle`, !gg.walls || (gg.n === 2 && gg.r.every(d => d > 70 && d < 95)), gg);
 const au_a = await page.evaluate(([A, B]) => { const S = WORLD.settle.get(A); forceTime(11);
   worldState.crime = { dunmore: { bounty: 40, debt: 1, last: dayNow() } }; BAG.splice(0, BAG.length, ...BAG.filter(b => !b.stolen));
   bookCrime(S.site, 'theft', 40); const L = fineRec(S); const town = worldState.crime[A].bounty;
