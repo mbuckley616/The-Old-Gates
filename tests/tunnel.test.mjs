@@ -22,6 +22,11 @@ await page.evaluate(C => { px = C.x + Math.sin(C.ry) * 8; pz = C.z + Math.cos(C.
 for (let n = 0; n < 8; n++) { await g.cells(); const ok = await page.evaluate(id => { const c = [...CELLS.values()].find(c => c._tunnel && c._tunnel.id === id); return !!(c && c._tunnel.house); }, k.near.id); if (ok) break; await page.waitForTimeout(1000); }
 // S1938 — a lane from each portal to the road: from 4 m before the throat, out of the hill and round its outcrop, onto a road's line, its bed
 // the ground (cut or built up), drawn by the chunks' road ribbon, and never through a solid
+// S2833 — and the wait holds until every lane's points have their chunks and each lane's end meets a road's line: the far portal's cell can
+// still be in the job queue on a slow runner (CI's FLAKY: lane b off the road, off its bed and through a solid, with its length and grade right)
+for (let n = 0; n < 10; n++) { const ok = await page.evaluate(id => { const c = [...CELLS.values()].find(c => c._tunnel && c._tunnel.id === id), C = c && c._tunnel; if (!C || !C.lanes || !C.lanes.length) return false;
+    return C.lanes.every(rd => rd.pts.every(p => chunks.has(chunkKey(Math.floor(p.x / CHUNK), Math.floor(p.z / CHUNK)))) && (() => { const pe = rd.pts[rd.pts.length - 1]; return RSEG.some(s => { if (s.road.def.via === 'spur' || s.road.def.via === 'quay') return false; const vx = s.bx - s.ax, vz = s.bz - s.az, t = Math.max(0, Math.min(1, ((pe.x - s.ax) * vx + (pe.z - s.az) * vz) / (s.len2 || 1))); return Math.hypot(s.ax + vx * t - pe.x, s.az + vz * t - pe.z) < .05; }); })()); }, k.near.id);
+  if (ok) break; await g.cells(); await page.waitForTimeout(1000); }
 await g.frames(2);
 const ln = await page.evaluate(id => { const c = [...CELLS.values()].find(c => c._tunnel && c._tunnel.id === id), C = c._tunnel;
   return (C.lanes || []).map(rd => { const P = rd.pts, E = rd.def.end === 'a' ? C : C.far, pe = P[P.length - 1];

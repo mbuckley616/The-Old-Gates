@@ -1125,6 +1125,16 @@
     if(c.type==='sea'||c.home||window.OG_LOOK!=='new'||window.OG_KIT_TOWNS===false||typeof PKIT==='undefined'||!PKIT.places)return []; /* no census taken before the kit's places are there */
     if(!PLACE_CENSUS[key]){const s=new Set();for(const q of CELLS.values()){if(q.type==='sea'||q.home||nationKeyOf(q.i,q.j)!==n)continue;const D=first(q);if(D)s.add(D.kind);}PLACE_CENSUS[key]=s;}
     return [...new Set(list)].filter(k=>PKIT.places[k]&&!PLACE_CENSUS[key].has(k));}
+  /* S2833 — the made hills near a cell: the terraced ports' and hill towns' specs (terrSpec) of its own and its eight neighbours' sites, made
+     from those cells' own pads as loneFarmGround does (the overlap rule read from them), so the answer does not hang on what has loaded;
+     madeHillLift: how far those hills lift the bare land at a point. A place by the road whose ground the hill lifts was laid at the bare
+     land's height and left as a pit in the hill (wayside_5_6's merchants' camp, 5 m under the hill of Grarma's port) */
+  function madeHillsNear(c){if(c._hills)return c._hills;const pads=[],out=[];
+    for(let j=c.j-1;j<=c.j+1;j++)for(let i=c.i-1;i<=c.i+1;i++){if(i<0||j<0||i>=GRID||j>=GRID)continue;const n=getCell(i,j);if(n&&n.sites)n.sites.forEach(t=>{if(t.pad>0)pads.push(t);});}
+    for(const t of pads){if(t.kind!=='port'&&pads.some(o=>o!==t&&o.cell===t.cell&&o.pad>0&&o.kind!=='portal'&&Math.hypot(o.x-t.x,o.z-t.z)<t.pad+o.pad))continue;
+      let T=null;try{T=withPlace(t.x,t.z,()=>terrSpec(t));}catch(e){}if(T&&T.kind!=='land')out.push({T,fn:terrFn(T)});}
+    return c._hills=out;}
+  function madeHillLift(H,x,z){let b=0;for(const q of H){const T=q.T;if(Math.abs(x-T.X)>T.reach||Math.abs(z-T.Z)>T.reach)continue;const h=landH(x,z);b=Math.max(b,q.fn(x,z,h)-h);}return b;}
   function waysideTry(c,miss){
     if(c.type==='sea'||c.home||!c.sites||!c.roadDefs||window.OG_LOOK!=='new'||window.OG_KIT_TOWNS===false||typeof PKIT==='undefined'||!PKIT.places)return null;
     const list=WAYSIDE[nationOf(c.i,c.j).people];if(!list)return null;
@@ -1138,7 +1148,7 @@
     if(miss){try{const o=offroadFirst(c);if(o)others.push({x:o.x,z:o.z,far:150});}catch(e){}} /* S2083 — a second chance keeps 150 m from the cell's place off the road, as that keeps from a place by it */
     const farms=[];try{loneFarms(c).forEach(F=>farms.push(F));c.sites.forEach(t=>{const F=villageFarm(t,c);if(F)farms.push(F);});}catch(e){}
     const near=(pts,x,z)=>{let b=1e9;for(let i=0;i<pts.length-1;i++){const a=pts[i],q=pts[i+1],dx=q.x-a.x,dz=q.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));b=Math.min(b,Math.hypot(a.x+dx*t-x,a.z+dz*t-z));}return b;};
-    const OFF=WAYSIDE_OFF[kind]||[20,60];
+    const OFF=WAYSIDE_OFF[kind]||[20,60],hills=madeHillsNear(c);
     withPlace(c.ox+SIZE/2,c.oz+SIZE/2,()=>{for(let t=0;t<80&&!out;t++){const R=roads[Math.floor(r()*roads.length)],P=R.pts;if(P.length<2)continue;
         const i=Math.min(P.length-2,Math.floor(P.length*(.2+r()*.6))),a=P[i],b=P[i+1],L=Math.hypot(b.x-a.x,b.z-a.z)||1,
         nx=-(b.z-a.z)/L,nz=(b.x-a.x)/L,sd=r()<.5?-1:1,u=r(),off=OFF[0]+r()*(OFF[1]-OFF[0]),rx=a.x+(b.x-a.x)*u,rz=a.z+(b.z-a.z)*u,x=rx+nx*sd*off,z=rz+nz*sd*off;
@@ -1147,7 +1157,7 @@
         if(others.some(C=>Math.hypot(C.x-x,C.z-z)<(C.far||60))||lakes.some(l=>Math.hypot(l.x-x,l.z-z)<(l.r||60)+15)||roads.some(o=>o!==R&&near(o.pts,x,z)<off-1)||near(P,x,z)<OFF[0]-1)continue;
         const ry=Math.atan2(nx*sd,nz*sd),co=Math.cos(ry),s_=Math.sin(ry);let lo=1e9,hi=-1e9,wet=false;
         const pads=(WAYSIDE_PADS[kind]||[]).map(([u,v])=>[u,v,1]);
-        for(const [lx,lz,pd] of [[0,0],[-5,-3],[5,-3],[-5,5],[5,5],[0,-off*.5],[10,-off*.7],...pads]){const qx=x+lx*co+lz*s_,qz=z-lx*s_+lz*co,h=rawH(qx,qz);if(pd||(Math.abs(lx)<=5&&lz>-4)){lo=Math.min(lo,h);hi=Math.max(hi,h);}if(farmWet(qx,qz))wet=true;}
+        for(const [lx,lz,pd] of [[0,0],[-5,-3],[5,-3],[-5,5],[5,5],[0,-off*.5],[10,-off*.7],...pads]){const qx=x+lx*co+lz*s_,qz=z-lx*s_+lz*co,h=rawH(qx,qz);if(pd||(Math.abs(lx)<=5&&lz>-4)){lo=Math.min(lo,h);hi=Math.max(hi,h);}if(farmWet(qx,qz)||(hills.length&&madeHillLift(hills,qx,qz)>.25))wet=true;} /* S2833 — nor on a town's made hill */
         if(wet||lo<2||hi-lo>(WAYSIDE_RISE[kind]||1.2))continue;
         if(WAYSIDE_BIOME[kind]&&!WAYSIDE_BIOME[kind].includes(dominantRegion(x,z).r.biome))continue;
         out={id:`wayside_${c.i}_${c.j}`,kind,name:WAYSIDE_NAME[kind]||kind,x:+x.toFixed(2),z:+z.toFixed(2),ry:+ry.toFixed(4),off:+off.toFixed(2),cell:k};if(miss)out.second=true;}});
@@ -1247,7 +1257,7 @@
     const M=PKIT.places[D.kind]({key:D.id,road:-D.off,ground:(lx,lz)=>bare(...W(lx,lz))-y0});
     M.group.position.set(D.x,y0,D.z);M.group.rotation.y=D.ry;M.group.name='wayside '+D.kind;sc.add(M.group);
     for(const b of M.sol||[]){const ca=Math.cos(b.ry),sa=Math.sin(b.ry),along=b.w>=b.d,L=Math.max(b.w,b.d),h=Math.min(b.w,b.d)/2,n=Math.max(1,Math.ceil(L/(2*h)));
-      for(let q=0;q<n;q++){const t=n>1?-L/2+h+q*(L-2*h)/(n-1):0,lu=along?t:0,lv=along?0:t,[cx,cz]=W(b.x+lu*ca+lv*sa,b.z-lu*sa+lv*ca);STATIC_SOL.push({cx,cz,rx:h,rz:h,top:y0+b.h,wayside:true});}}
+      for(let q=0;q<n;q++){const t=n>1?-L/2+h+q*(L-2*h)/(n-1):0,lu=along?t:0,lv=along?0:t,[cx,cz]=W(b.x+lu*ca+lv*sa,b.z-lu*sa+lv*ca);STATIC_SOL.push({cx,cz,rx:h,rz:h,top:Math.max(y0,bare(cx,cz))+b.h,wayside:true});}} /* S2833 — a solid's height from the ground under it where that stands higher than the place's middle: the chopping round (0.45 m) on ground 5 cm up was under the 0.40 m step */
     D.y=y0;D.tris=M.tris;D.draws=M.draws;D.group=M.group;D.lying=M.lying;D.coach=M.coach;D.tent=M.tent;D.stands=M.stands;D.stack=M.stack;D.hut=M.hut;D.pits=M.pits;D.house=M.house;D.hatch=M.hatch;D.stone=M.stone;D.other=M.other;D.clints=M.clints;D.wall=M.wall;D.pave=M.pave;D.thorn=M.thorn;D.fire=M.fire;D.sledge=M.sledge;D.round=M.round;D.capped=M.capped;D.trees=M.trees;D.wagons=M.wagons;D.tables=M.tables;
     if(LB){sc.add(LB.mesh);D.laid=LB;D.trench=M.trench;D.inTrench=M.inTrench;D.cart=M.cart;D.tents=M.tents;D.wall=M.wall;offroadPatchDrop(D.id); /* the laid-back ground drawn always (the pit under it is seen from afar), and walked on (groundY) with the trench's floor */
       const P=LB.rect(co,s_);OFFROAD_PATCHES.push({id:D.id,x:D.x,z:D.z,y:y0,co,s:s_,...P,R2:(Math.hypot(Math.max(-P.x0,P.x1),Math.max(-P.z0,P.z1))+1)**2,ground:(lx,lz)=>M.inTrench(lx,lz)?M.trench.floor:LB.h(...W(lx,lz))-y0});D.patch=P;}
