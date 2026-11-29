@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rare specimens</title>
+<!-- The rare specimens and the field guide's plates (concept artist, 29 Nov 2026; backlog L8, OG-097). Serve docs/prototypes/ (not this
+     folder alone): the books kit's CSS, defs and backdrop are read from ../books and ../ui. ?view=guide|plates|field|scale &level=a|b|c
+     &isle=gatelands|mark|aurenne &all=1 &kind=<key> &far=40 -->
+<link href="../ui/fonts/fonts.css" rel="stylesheet">
+<link href="../books/kit.css" rel="stylesheet">
+<link href="./guide.css" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#0d1014;overflow:hidden;padding:0}canvas{display:block;width:100vw;height:100vh}
+#note{position:fixed;left:12px;bottom:10px;color:#f3ead6;font:13px/1.4 system-ui,sans-serif;text-shadow:0 1px 2px #000;pointer-events:none;z-index:50}</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<div id="note">Rare specimens and the field guide (backlog L8, OG-097; a prototype): ?view=guide|plates|field|scale, &amp;level=a|b|c (A the guide’s words as built; B a plate in ink and wash; C OG-097 as drawn, in colour in its place), &amp;isle=gatelands|mark|aurenne, &amp;all=1, &amp;kind=&lt;specimen&gt;, &amp;far=40.</div>
+<script type="module" src="./specimens-view.js"></script>
+</body>
+</html>

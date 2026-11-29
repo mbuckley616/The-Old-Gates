@@ -297,4 +297,18 @@ build('families-five.html', 'Families and feuds', 'Families and feuds (L2, OG-09
 build('strange-three.html', 'The strange and the legendary', 'The strange and the legendary, I (L2, OG-054 and OG-071; the quest writer’s The Strange and the Legendary, I): Fiontán the pilgrim in the brass face, Bláthnat the Rooted One, the Veiled Merchant. ?level=a|b|c (A strange in the words alone, B the draft’s faces, C OG-054 as drawn: the construct, the green-grey woman grown into her tree, the impossible goods and the Painted Woman’s portrait), &cam=wide|close|face|scale|high, &who=fiontan|blathnat|veiled, &turn=1. Drag to look.', 'strange-view.js', True)
 build('strange-four.html', 'The strange and the legendary, II', 'The strange and the legendary, II (L2, OG-071; the quest writer’s The Strange and the Legendary, II): Tomcán the fool and his raven, Nell Dammer and Stump, Ordwin the ferryman and his heron, Elias Nikandros the collector, on a Markish riverbank. ?level=a|b|c (Stump: A in the river, unseen; B half out at the bank; C on the bank, whole, six-legged), &cam=wide|stump|close|face|scale|high, &who=tomcan|nell|ord|elias, &turn=1. Drag to look.', 'strange2-view.js', True)
 build('ports-five.html', 'Ports and their trades', 'Ports and their trades (L6, OG-093; the quest writer’s Ports and Their Trades): the harbourmaster, the chandler, the broker, the salvager and the Navigators’ Hall’s master on a Gatelands quay, and the free captains’ nailed penny at a black sail’s masthead. ?level=a|b|c (A as townsfolk, B the trade in hand, C the quay dressed), &cam=wide|close|face|scale|scene|high|penny, &who=harbour|chandler|broker|salvager|hall. Drag to look.', 'ports-view.js', True)
+# the rare specimens and the field guide's plates (concept, 29 Nov 2026; OG-097): the guide open in the approved book (#116 A), the nine
+# plates, and the specimens in their place at their hour; the books kit's CSS and defs inlined, the specimen kit in a closure
+def specimens_page(name, title, note, query):
+    css = open(os.path.join(here, '..', 'books', 'kit.css'), encoding='utf-8').read() + open(os.path.join(here, 'guide.css'), encoding='utf-8').read()
+    defs = open(os.path.join(here, '..', 'books', 'defs.html'), encoding='utf-8').read()
+    s = scene(open(os.path.join(here, 'specimens-view.js'), encoding='utf-8').read())
+    s = s.replace('window.BOOK_DEFS ||', json.dumps(defs) + ' ||').replace("window.GUIDE_BG || '../books/backdrop-inn.png'", "''")
+    s = kits(s, ['specimens'])
+    imps = re.findall(r"^import .*;$", s, flags=re.M); body = re.sub(r"^import .*;\n", '', s, flags=re.M)
+    code = '\n'.join(merge_imports(imports_c + imps)) + '\n' + common_body + '\n' + body
+    code = code.replace("new URLSearchParams(location.search)", f"new URLSearchParams(location.search || '{query}')")
+    head = HEAD.format(title=title, note=note, V=V).replace('<style>', '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet"><style>' + css, 1)
+    open(os.path.join(out, name), 'w', encoding='utf-8').write(head + code + '\n</script></body></html>\n')
+specimens_page('specimens-guide.html', 'Rare specimens', 'Rare specimens and the field guide (L8, OG-097): the nine, open and shut, and the guide’s plates. ?view=guide|plates|field|scale, &level=a|b|c (A the guide’s words as built; B a plate in ink and wash; C OG-097 as drawn, in colour in its place at its hour), &isle=gatelands|mark|aurenne, &all=1, &kind=<specimen>, &far=40.', '?view=guide&level=b')
 print('ok')
