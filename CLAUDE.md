@@ -19,6 +19,9 @@ Michael designs and playtests; Claude implements. This file is what Claude reads
   session. `docs/devlog.md` is the archive up to Session 1145: never rewrite old entries, and add nothing to it.
 - `docs/backlog.md` — the open work, grouped by area, with `~~strikethrough~~ — done, Session N` when finished.
 - `docs/lore_canon.md`, `docs/quest_writing.md` — the author's text. Do not edit without being asked.
+- `docs/art/` — Michael's concept art: `catalogue.csv` (one row per image, his KEEP/NO, what to take from it), and the kept images at
+  full size in `docs/art/_full/OG-###.jpg`. Look at the full copy when the picture matters (a face, a build, a costume); the 480 px
+  `thumbs/` cannot show one. Which sheet leads for each people is in `docs/art/drive-cleanup.md`. Images are proposals; the canon wins.
 - `docs/design_brief.md` — Michael's brief: what the game is and the three things it must feel like. Every proposal and
   every design call argues from it. `docs/decisions.md` — questions for Michael and his answers; nothing is a spec without a `Michael:` line.
 - `tests/` — Playwright suites against a headless Chromium. `node tests/run.mjs` runs them all; `node tests/run.mjs saves`

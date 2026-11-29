@@ -1,15 +1,16 @@
 # Concept art — the catalogue
 
-Michael's concept art (made with ChatGPT from the concept art brief, October 2026) lives in Google Drive, in the folder *The Old Gates* (`01_Originals/`, by topic, as full-size JPEGs). Nothing full-size is kept in the repo. This folder holds what the team works from:
+Michael's concept art (made with ChatGPT from the concept art brief, October 2026) lives in Google Drive, in the folder *The Old Gates* (`01_Originals/`, by topic, as full-size JPEGs). Since 29 Nov 2026 (Session 2798) every kept image is also in the repo at full size, in `_full/`. This folder holds what the team works from:
 
 - `catalogue.csv`: one row per image, keyed by its stable id (`OG-###`). Columns:
-  - `drive_url`: the original in Drive (sessions without the Drive connector cannot open it; use the thumbnail).
-  - `thumbnail`: a 480 px copy in `thumbs/`.
+  - `drive_url`: the original in Drive (sessions without the Drive connector cannot open it; use `_full/<image_id>.jpg`).
+  - `thumbnail`: a 480 px copy in `thumbs/`, for the review page and a glance; too small to read a face or a caption.
   - `review_status`: Michael's call, `KEEP`, `MAYBE` or `NO`. It reads `UNREVIEWED` until he has made it.
   - `claude_recommendation`: the intake's suggestion, to save him time. It is not a decision.
   - `sheet_or_frame`, `island`, `tags`: what the image is and where it belongs.
   - `ideas_to_keep`: the concrete things in it that the game could take, in plain words.
   - `notes`: conflicts with the canon, superseded passes, questions it raises.
+- `_full/`: **the kept images at full size** (1536 by 1024, the size the generator made them), one `OG-###.jpg` per `KEEP` row, 113 in all. Read these, not the thumbnails, when the picture matters: a face, a build, a costume, a caption. The first round's and the second's are the Drive's JPEGs byte for byte; the third round's were PNGs and are JPEG at quality 90 here. `NO` images have no full copy. The underscore keeps them off the GitHub Pages site (Jekyll skips `_` folders): they are for sessions, which have them in every checkout, not for the deployed game.
 - `thumbs/`: the 480 px copies.
 
 Rules for using it:
@@ -28,4 +29,4 @@ Third and final round (Session 828): Michael added *Concept Art Session 3* to th
 
 Cleanup (Session 2798, 29 Nov 2026): the NO images were never moved out of the Drive folder, so an agent browsing the Drive found them beside the kept ones. All 34 are now in `Concept Art/99_Rejected/` (moved the same day, so every `drive_url` still works); `drive-cleanup.md` lists them. A new NO goes there too. It also holds **which sheet leads for each of the four peoples** (Michael, 29 Nov 2026): Gatelanders OG-048, Markmen OG-025, Aurennais OG-056, Old Blood none (the canon's body, OG-066 for the skin only). A builder working on the peoples reads that table first.
 
-New images: give them the next ids (OG-148 on), add rows and thumbnails the same way, and add them to `review.html`'s data before republishing it to the same artifact. The marks already made stay in its database.
+New images: give them the next ids (OG-148 on), add rows and thumbnails the same way, a full copy in `_full/` once Michael keeps one (and a NO's original moved into `Concept Art/99_Rejected/` in Drive), and add them to `review.html`'s data before republishing it to the same artifact. The marks already made stay in its database.
