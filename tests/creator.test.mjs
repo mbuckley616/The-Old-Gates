@@ -49,5 +49,11 @@ const tallest = await page.evaluate(() => { let best = null; for (const k in WOR
 const t2 = await look();
 check('the tallest people is framed too, facing you', t2.topY < .95 && t2.kneeY > -1 && t2.facing > .85, { tallest, t2 });
 fs.writeFileSync('tests/out/creator.png', await page.locator('#cc-look-cv').screenshot());
+// S2817 (section I, QA's S2813): the look page is taller than a 720 px window, so the figure is sticky in its section and rides
+// down beside its rows: with the Build row scrolled to the window's top, the whole figure is still in view (it was cut 17 px before)
+const ride = await page.evaluate(async () => { const m = document.getElementById('cc-modal'), cv = document.getElementById('cc-look-cv'), e = document.querySelector('#cc-look-rows > *:nth-child(3)');
+  m.scrollTop += e.getBoundingClientRect().top - 40; await new Promise(r => requestAnimationFrame(() => r()));
+  const b = cv.getBoundingClientRect(); return { row: Math.round(e.getBoundingClientRect().top), top: Math.round(b.top), bottom: Math.round(b.bottom) }; });
+check('the figure rides down beside its rows as the page scrolls', ride.top >= 0 && ride.bottom <= 720, ride);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
