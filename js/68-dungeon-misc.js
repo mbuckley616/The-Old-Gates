@@ -1281,7 +1281,7 @@ function takeSecret(id){const rec=GATE_SECRETS.find(s=>s.id===id),ch=rec&&rec.ch
 function secretOpenSay(rec){if(openSecret(rec.id)){showMsg((rec.keepCache&&CACHE_SAY[rec.school])||SECRET_SAY[rec.school]||'Something opens.','#c8b880');return true;}return false;}
 // a brazier of a seal's pair gone cold again
 function gtBrazierCold(b){b.lit=false;b.litAt=null;const f=b.group.userData.fire;if(f)f.visible=false;
-  if(b.light){if(b.light.parent)b.light.parent.remove(b.light);const i=TORCHES.findIndex(q=>q.l===b.light);if(i>=0)TORCHES.splice(i,1);b.light=null;}}
+  if(b.light){const i=TORCHES.findIndex(q=>q.l===b.light);if(i>=0)TORCHES.splice(i,1);b.light.intensity=0;if(b.light.parent)b.light.parent.remove(b.light);b.light=null;}} /* S2791 — the light pool keeps a light it swept as a source and skips one at 0 */
 function inArea(A,x,z,pad){pad=pad||0;return x>A.x0-pad&&x<A.x1+pad&&z>A.z0-pad&&z<A.z1+pad;}
 // the seals' tick, in a gate: the pair's 20 s, the cold water, the dark wall seen and walked through, the light on the pillar, the gallery
 function gateSecretsTick(){if(!GATE_SECRETS.length||activeZoneId!=='dungeon'||!currentPortal){if(SLIDE_AIR.on)sndDraught(0);return;}
