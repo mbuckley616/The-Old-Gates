@@ -81,9 +81,10 @@ const sp = await page.evaluate(s => { const G = RING_GATES.get(s), near = G.grou
 check(`the script's light lies on its court and headwall (${sp.near.map(q => q.name + ' ' + q.tris).join(', ')} triangles, added, no depth), never in the far copy (${sp.far}); a tenth of it at noon (${sp.k.noon} against ${sp.k.night} at night), a failing gate's under half (${sp.k.failing})`,
   sp.near.length === 1 && sp.near.every(q => q.add && !q.dw && q.tris < 2000) && sp.far === 0 && Math.abs(sp.k.noon / sp.k.night - .1) < .01 && sp.k.failing < sp.k.night * .5, sp);
 // Session 2784 — the script's light hanging in the air before it (P10b's Gate Light): one mesh of haze sheets, added, no depth, near only,
+// and since Session 2801 a second, the plume rising over the rings (hazeUp),
 // by the hour as the spill is
 check(`the gate's haze: ${sp.haze.map(q => q.name + ' ' + q.tris).join(', ')} triangles, added, no depth, never far; a tenth by day (${sp.k.hazeNoon} against ${sp.k.hazeNight})`,
-  sp.haze.length === 1 && sp.haze.every(q => q.add && !q.dw && q.tris <= 24) && sp.far === 0 && Math.abs(sp.k.hazeNoon / sp.k.hazeNight - .1) < .01, sp);
+  sp.haze.length === 2 && sp.haze.some(q => q.name === 'haze') && sp.haze.some(q => q.name === 'hazeUp') && sp.haze.every(q => q.add && !q.dw && q.tris <= 24) && sp.far === 0 && Math.abs(sp.k.hazeNoon / sp.k.hazeNight - .1) < .01, sp);
 check(`the gate's door stands at the slit (${r.doorAt.join(', ')} in the kit's frame)`, Math.abs(r.doorAt[0]) < .01 && Math.abs(r.doorAt[1] - r.plate) < .01, r);
 // in by the gate's door and out again: you come up on its floor before the slit, looking out of the rings, not on the hill over them
 await page.evaluate(s => { const e = CELL_DOORS.find(d => d.seed === s), p = makePortalDef(e), w = dungeonWorldPos[s]; p.x = w.x; p.z = w.z; p.zone = 'world'; p.sigil = false; px = p.x; pz = p.z; goToDungeon(p); }, S0.seed);
