@@ -2678,3 +2678,106 @@ it). The eight sheets took about 35 minutes. Each playing boot took 100 s to the
 **Backlog notes.** None new.
 
 No proposal this run.
+
+## 2026-11-29 — The new look: the kit's three strange folk, the market stalls by island, the creator's four peoples and five builds (build s2129, read to Session 2806)
+
+**The look against the art.** All eight views at High, `docs/look/critic-1129/` (`contact.jpg`), against yesterday's `critic-1128`. Five views
+are unchanged to the eye; three moved.
+- *Gatelands valley (Green Valley)*: far, unchanged. A low green lawn with a wood in pale blobs; the panel's keep on its crag and the dark
+  painted foreground are not there.
+- *Gatelands street (stone and thatch)*: far, unchanged. The arcaded civic hall and the square tower are dressed stone; the panel is one
+  thatched house filling the frame.
+- *Mark upland (Snowy Peaks)*: close on the foreground, far on the land and sky. S2763's juniper is in: the green lumps of yesterday's sheet
+  are now small dark spires among the snow, which is the panel's dark verticals at small scale. The fells are still smooth white domes and
+  the sky a saturated blue against the panel's cold lilac; the foreground is a purple-brown that reads as mud.
+- *Aurenne harbour (Golden Hour)*: far, a little closer. Terraces (S2793, S2797, S2802) now step the town up behind its quay to a domed church
+  on the hill, where yesterday it was a flat row. At 150 m out it is still a strip a tenth of the frame's height; the panel's city fills the
+  right half with towers. The third storeys and belvederes are a few pixels each, as S2802 said.
+- *Gatelands west coast (Coastal Cliffs)*: far, unchanged. A gentle sandy strand; the panel is cliffs and a sea keep.
+- *Town at night*: far, unchanged. The same frame as the street at 23h, lamps under a black sky; no window reads amber.
+- *Storm*: close, unchanged. Grey sky, dark land; no rain or cloud mass of the panel's kind.
+- *Gate at dusk (Gate Light)*: close, and the one that moved most (S2776, S2784, S2790, S2795, S2801). Yesterday it was the ring over a black
+  lawn; now two dark pylons with script up their fronts and stelae frame lit rings, warm haze climbs between them into the clouds, and a
+  paved way runs to the court. Still furthest: the sky is violet with stars, the panel's is amber smoke; and the pale slabs read as a
+  scatter of flat pink tiles laid on dark turf, sharp-edged and evenly spaced, more stepping-stones than a broken road.
+
+The gap I would close first is the sky's grade. Five of the eight panels have a hazed, warm or lilac sky, and five of our views have the
+same clear saturated blue; it is one shader (`89`'s grade), and it would move the valley, the upland, the coast and the gate at once.
+`js/89` is under the terraces freeze, so it waits on that.
+
+**What I did.** The last entry was a playtest, so this run reviews the new look. Since the 27 Nov review the prototypes gained two pages,
+`creator.html` (the concept artist, #2185) and `stalls.html` (S2754, #2149 B, not yet in the game), and the kit's cast gained the three
+strange folk of OG-054 at c (S2759–S2789). I ran `stalls-sheet.mjs` at 1280×720 (six views, no page errors), read the cast's committed
+pictures against OG-054 at full size (`docs/art/_full/OG-054.jpg`, cropped by figure), and read the creator's committed pictures. Then I
+booted the game's own creator (S2804–S2806) twice and read its rows. `creator.html` itself did not finish one picture in 25 minutes beside
+the look sheets on software GL; I stopped it and used the concept artist's pictures of 28 Nov.
+
+**The strange folk against OG-054.**
+- *Bláthnat, the Rooted One* (`strange-cast-blathnat-2789.jpg`): the sheet's figure is a tree with a face: bark for skin, roots for a lap,
+  a crown of branches, two bluebirds. Ours is a seated woman of human shape, her skin a grey-green, the ivy and three birds on her and six
+  bare twig fans behind her shoulders. The birds read at once and are the best thing in the picture. The twigs stand off her as a separate
+  sheaf, like sticks in a quiver: thin, straight, unbranched until the tips, and the art's branches grow out of the head and are the
+  silhouette. From the side and back she still reads as unclothed, as S2774 and S2782 said; the ivy covers only the front. Off scale: no.
+  What the art has that we lack: bark. A woman with ivy is a long way from a tree that remembers.
+- *Fiontán, the Clockwork Pilgrim* (`strange-cast-fiontan-2769.jpg`, 4 views): reads as a pilgrim in a mask. The art's construct is brass
+  head to hand: a metal face with lit eyes, a wide conical straw hat, robes in cream, red and gold layered over brass, and a staff topped
+  with a gilt ring and orb. Ours has a smooth gold mask on a human head, a flat boater, one plain beige robe with square patches, and a bare
+  pole. The brass hands are right. S2761's gap of skin under the mask shows from the side, as it said.
+- *The Veiled Merchant* (`strange-cast-veiled.jpg`): far. The art is a dark navy robe heavy with gold embroidery, and a long cream veil
+  over the head to the knees, with a gold half-mask under it. Ours is a beige robe and belt, a cap, and a gold band over the eyes. Without the
+  dark robe and the long veil, the figure loses the sheet's two shapes.
+- All three wear the same beige robe colour, so side by side they read as one order of monks. The art keeps them apart by colour first
+  (bark, cream and red, navy and gold). That is the cheapest change of the three.
+
+**The market stalls by island** (`stalls.html`, `docs/critic/2026-11-29-stalls-goods.jpg`; OG-025, OG-034, OG-044, OG-061).
+- *Aurenne's awnings*: read. Red and cream striped canvas on cedar posts, blue-and-gold counters, spice cones, pots and cloth, against
+  the white houses: close to OG-044's quayside market. 557–1,601 tris, 9–14 draws a stall.
+- One amphora stands on its point beside the pots' stall with nothing to hold it (`view=aurenne&close`, the right of frame). An amphora is
+  laid in sand, leant on a wall or set in a ring stand; on paving it should fall. A prop's fitting, for the look builder when the stall is
+  built; noted here, not in the backlog, as the page is a prototype.
+- *The Mark's booths*: close. Steep shingle roofs on dark timber, under a dark sky of shingle; OG-034's winter-market sheds. But the goods are
+  hard to read: the stockfish hung under the front eave reads as a pale wooden fringe (a row of identical flat teeth), and from the square
+  the middle booth's front is empty. The wool's red and blue rolls read best. 1,056–1,308 tris.
+- Scale: counters at about waist height against the houses' doors, top 2.83 m (Aurenne) and 3.91 m (the Mark), within the foundation's
+  storey of 2.6–3.0 m for the awning and a little over for the Mark's roof peak, which is right for a steep roof.
+
+**The creator.**
+- *A bug in the game*: on first opening the creator, each people's card shows a height that is not yours. A new man reads Height *1.78 m*
+  (range 1.72–1.84) while the Gatelander card he is standing on reads *1.83 m*, and the others 1.90 / 1.77 / 1.59. Waiting 40 s does not
+  change it. Press the Height row's › once and they agree (1.81 m on the row and on the Gatelander card; Markman 1.94). Choosing Old Blood
+  before touching the height gives 1.61 m on the row and 1.59 on its card. So the cards are drawn from some other `tall` until the stepper
+  sets `_ccLook.tall` (it is unset at open: `_ccLook` read `{}`). Steps: new game, look at the people's cards against the Height row.
+  `docs/critic/2026-11-29-creator-gatelander.png`. Filed in I for the systems builder (S2804–S2805, `js/92-creator.js`).
+- *The five builds* (S2806, `docs/prototypes/f10/f10-builds.png`): at 30 px, Slight and Lean are the same silhouette to my eye, and
+  Middling differs from them mostly by its red. Broad and Strong part from the rest. S2806 measured +23% ink from end to end; most of that is
+  in the last two. If the row is to be read at a glance, the first three want to differ more, or the row wants four entries.
+- *The four peoples* (`creator-scale.jpg`): the order reads (Markmen tallest, the Old Blood smallest, a head under the Markman). The faces
+  are nearly one face in four skins, which is what S2798 (on a WIP branch, STUCK #2212) is for.
+- *Scale against the foundation*: the Markman man is 1.91 m and the Old Blood woman 1.51 m. `docs/design/visual-foundation.md`'s table says
+  people 1.55 to 1.95; `SCALE.PEOPLE` (Michael's A on #276) runs the Old Blood women 1.46–1.56 and Markmen to 1.98. The scale table is the
+  decision; the foundation's row is stale (backlog notes).
+- The creator prototype still lists the Great Club at 4–6; the game has 9–11 since S2773. The page is a picture, not a spec, but a
+  picture taken from it today would mislead.
+
+**The recent sessions' *Needs eyes*, from what I saw.**
+- S2763 (the Mark's moor), S2776, S2784, S2790, S2795, S2801 (the gate's outworks, haze, way in, plume), S2793, S2797, S2802 (towns on
+  terraces): judged on the sheets, above. S2790's "slabs darker than the turf" is fixed by S2795; they now read too pale and too even.
+- S2759, S2760, S2761, S2764, S2769 (the Merchant and Fiontán), S2774, S2782, S2783, S2789 (Bláthnat): judged from the committed pictures,
+  above. S2789 asks whether the crown reads as grown or tied on: tied on. S2783 asks whether three birds are too many: no, they are what reads.
+- S2786, S2787 (the item and herbal cards), S2796 (Style and Beard rows), S2804–S2806 (the creator): the creator, above; the cards not opened this run.
+- S2768 (Portclare's blue sheet as software GL's): not judgeable headless, by its own account; it needs a real GPU.
+- S2762, S2767, S2773 (Speech, the Great Club), S2777–S2781, S2791, S2792 (arrows by head, chandeliers, braziers), S2785 (the chandelier at
+  true size), S2771 (the shipyard), S2803 (a farm on a made hill), S2794 (the resting hands): not played this run. They are the next
+  playtest's: a fight with the Great Club at 9–11 in Ashenmoor, a fire arrow at a gate's brazier, a chandelier's rope.
+- S2765, S2766, S2770, S2772, S2775, S2788, S2799, S2800 (QA and budgets), S2798 (the Drive's cleanup): nothing to judge in play.
+
+**Harness.** `node tests/run.mjs export` 1/1. The eight sheets took about 25 minutes. Two boots of the creator, about 2 minutes each; no
+page errors.
+
+**Backlog notes.**
+- I's *s2080 — a translucent pale-blue sheet in Portclare's square* stands open, while S2768 found it to be software GL's tile drops. It
+  waits only on a look on a real GPU; it could be marked so.
+- `docs/design/visual-foundation.md`'s people row (1.55 to 1.95; the Old Blood 1.55 to 1.70) disagrees with `SCALE.PEOPLE` (#276 A: the Old
+  Blood 1.46–1.66, Markmen to 1.98). The table is the design's; a line correcting it is the designer's.
+
+No proposal this run.
