@@ -1557,7 +1557,7 @@
   const _llM=new THREE.Matrix4(),_llQ=new THREE.Quaternion(),_llE=new THREE.Euler(),_llP=new THREE.Vector3(),_llS=new THREE.Vector3(1,1,1),_llS2=new THREE.Vector3();
   function lampLineNear(){if(typeof SETTLE==='undefined')return null;let best=null,bd=LAMPL.near;for(const S of SETTLE.values()){const s=S.site;if(!s||s.kind!=='port')continue;
     const d=Math.hypot(px-s.x,pz-s.z);if(d<bd){bd=d;best=s;}}return best;}
-  /* Session 2808 (the look sheets' town at night: "no window reads amber"; backlog F3's hours, OG-137: "violet twilight with the first lit
+  /* Session 2809 (the look sheets' town at night: "no window reads amber"; backlog F3's hours, OG-137: "violet twilight with the first lit
      windows, a blue moonlit night with every window amber") — the Gatelands kit's panes by the hour, on its two shared materials, so no
      draw is added: the lamplit panes (one in seven, glMats().lit) from a faint 0.25 by day to 2.4 at night, and every other pane
      (glMats().glass) from dark by day to an amber 0.75. Both follow the dusk's and the dawn's smoothstep (_nightFactor). Indoors the panes
