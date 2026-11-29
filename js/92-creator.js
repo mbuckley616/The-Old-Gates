@@ -898,6 +898,13 @@ function ccLookRebuild(){const cv=document.getElementById(CCL.ui.cv);if(!cv||!wi
   try{CCL.rig=tpBuild(window._ccLook,window._ccPeople||'gatelander');}finally{for(const k in keep)EQ[k]=keep[k];}
   /* F10 (S1246) — on the new look the look carries the builder's genome it was built with (worldState.look.hb, the character row) */
   if(CCL.rig&&CCL.rig.hbSaved){const L=window._ccLook;L.hb=CCL.rig.hbSaved;L.hbTall=L.tall;L.hbBuild=L.build;}
+  /* S2815 (the critic's s2129) — a look with no height of its own wears the stature its seed rolled, while the Height row read the
+     middle of the range: the row takes its share from the body built, so the row, the preview and the four peoples' cards agree. A
+     stature outside the people's range is held to it, and the body is built again at that height. The creator only: the barber's chair
+     keeps the look as it came. */
+  if(CCL.ui.skin&&CCL.rig&&CCL.rig.hbSaved&&window._ccLook.tall==null&&CCL.rig.rig&&CCL.rig.rig.hbG){const L=window._ccLook,r=ccHeightRange(window._ccPeople||'gatelander',L);
+    if(r&&r[1]>r[0]){const st=HB.statureOf(CCL.rig.rig.hbG),t=+((st-r[0])/(r[1]-r[0])).toFixed(4),tc=Math.max(0,Math.min(1,t));L.tall=tc;
+      if(tc===t){L.hbTall=tc;ccLookRows();}else{ccLookRows();return ccLookRebuild();}}}
   if(CCL.rig){CCL.rig.root.position.set(0,0,0);CCL.s.add(CCL.rig.root);
     // an easy stance: arms down, a slight turn of the head
     tpSet(CCL.rig.shL,.05,0,.08,1);tpSet(CCL.rig.shR,.05,0,-.08,1);tpSet(CCL.rig.elL,-.15,0,0,1);tpSet(CCL.rig.elR,-.15,0,0,1);tpSet(CCL.rig.head,0,-.15,0,1);tpHBPose(CCL.rig);ccLookFrame();}
