@@ -16,12 +16,12 @@ await page.waitForTimeout(500);
 // S2804 (#2185 B): the Height row is a stepper in metres, 1 cm a step, inside the people's range; stepped to its top
 const tallest = () => page.evaluate(() => { let n = 0; for (;;) { const b = [...document.querySelectorAll('#cc-look-rows .cc-height button')].find(x => x.textContent === '\u203a'); if (!b || b.disabled || n > 40) break; b.click(); n++; }
   const m = document.querySelector('#cc-look-rows .cc-height-m'); return { steps: n, shown: m && m.textContent, range: m && m.nextSibling && m.nextSibling.nextSibling && m.nextSibling.nextSibling.textContent }; });
-// S2806: the build is five silhouettes, run past the people's range; Middling (muscle .61, weight .55) is the nearest to the Strong of before (.70, .64); Strong is now 1 and 1
-const rows = { woman: await pick('Woman'), tall: await tallest(), strong: await pick('Middling') };
+// S2806: the build is five silhouettes, run past the people's range; Strong is now muscle 1 and weight 1 (S2812: back to Strong, the glass's fist clamped)
+const rows = { woman: await pick('Woman'), tall: await tallest(), strong: await pick('Strong') };
 const cc = await page.evaluate(() => { const R = CCL.rig, H = R && R.rig.hb, L = window._ccLook;
   return { people: window._ccPeople, body: L.body, tall: L.tall, hb: !!H, bones: H && H.P.skeleton.bones.length, driverHidden: H && !R.rig.mesh.visible,
     g: L.hb && L.hb.sliders.g, body: H && +HB.statureOf(R.rig.hbG).toFixed(3), hbPeople: L.hb && L.hb.people, st: H && +H.st.toFixed(3), beardRow: [...document.querySelectorAll('#cc-look-rows span')].some(s => s.textContent === 'Beard') }; });
-check('the creator offers the body, the height in metres (a Markish woman 1.72–1.84, stepped to 1.84 m) and the build (Middling) on the new look', rows.woman && rows.tall.shown === '1.84 m' && rows.tall.range === '1.72–1.84' && rows.tall.steps >= 6 && rows.strong, rows);
+check('the creator offers the body, the height in metres (a Markish woman 1.72–1.84, stepped to 1.84 m) and the build (Strong) on the new look', rows.woman && rows.tall.shown === '1.84 m' && rows.tall.range === '1.72–1.84' && rows.tall.steps >= 6 && rows.strong, rows);
 check('the creator\'s figure is the builder\'s body (163 bones) over a hidden driver, and the look carries its genome', cc.hb && cc.bones === 163 && cc.driverHidden && cc.g === 0 && cc.hbPeople === cc.people, cc);
 check('a tall Markish woman\'s body is at the top of her people\'s range (1.72 to 1.84 m, crown to sole), and there is no beard row', cc.body > 1.82 && cc.body < 1.85 && !cc.beardRow, cc);
 fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look-cv').screenshot());
@@ -50,7 +50,7 @@ fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look
       sil: CC_BUILDS.map(([v]) => { const S = CC_PP.sil[v]; return S && { v, st: +S.st.toFixed(3), ms: S.ms, muscle: +S.muscle.toFixed(3), weight: +S.weight.toFixed(3) }; }),
       range: HB.PEOPLES.markman.body.f, build: window._ccLook.build }; });
   const A = sil.cells.map(c => c.area), S = sil.sil;
-  check('the Build row is five silhouettes, Slight, Lean, Middling, Broad, Strong, all drawn, Middling (chosen) in rubric and the rest in ink', sil.names.join() === 'Slight,Lean,Middling,Broad,Strong' && sil.stale === 0 && sil.lit.join() === 'Middling' && sil.cells[2].red > sil.cells[2].area * .9 && sil.cells.filter((c, i) => i !== 2).every(c => c.red === 0 && c.area > 200), sil);
+  check('the Build row is five silhouettes, Slight, Lean, Middling, Broad, Strong, all drawn, Strong (chosen) in rubric and the rest in ink', sil.names.join() === 'Slight,Lean,Middling,Broad,Strong' && sil.stale === 0 && sil.lit.join() === 'Strong' && sil.cells[4].red > sil.cells[4].area * .9 && sil.cells.filter((c, i) => i !== 4).every(c => c.red === 0 && c.area > 200), sil);
   check('the silhouette grows from slight to strong (area +12% or more, each no smaller than the one before), at one height (within 1 cm)', S.every(Boolean) && A[4] > A[0] * 1.12 && A.every((a, i) => !i || a >= A[i - 1] * .99) && Math.max(...S.map(x => x.st)) - Math.min(...S.map(x => x.st)) < .01, { A, S });
   check('the ends run past the people\'s range of muscle and weight and are held to the builder\'s .05–1', S[0].muscle < sil.range.muscle[0] && S[0].weight < sil.range.weight[0] && S[4].muscle === 1 && S[4].weight > sil.range.weight[1] && S.every(x => x.muscle >= .05 && x.weight >= .05 && x.muscle <= 1 && x.weight <= 1), { S, range: sil.range });
   fs.writeFileSync(path.join(OUT, 'f10-builds.png'), await page.locator('#cc-look-rows .cc-build').screenshot()); }

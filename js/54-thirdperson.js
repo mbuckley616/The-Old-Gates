@@ -1231,10 +1231,12 @@ function glassPhase(){const F=GLASS_FX,now=performance.now();F.u=glassWatch()?_r
 function glassEye(camY){const F=GLASS_FX,cp=Math.cos(pitch);F.dir.set(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);F.eye.set(px,camY,pz);return F;}
 // third person, after tpPose: both wrists aimed at the glass's hold (R.mantle's two-handed reach, as the crossbow's span uses it; the
 // builder's wrists by tpHBMantle), the right on the first draw 6 cm ahead of the eye cup, the left under the barrel 0.4 m out
+// (S2812: the right's mark 5 cm out along the view, not 3, so the fist closes on the draw-tube at the top on every build; at Strong, muscle
+// and weight 1, the glass sat 13.6 cm off the wrist up against 9.5 in the carry, now 11.3)
 function tpGlassArms(R,u,camY){const F=glassEye(camY),D=F.dir,rt=_glR.set(Math.cos(yaw),0,-Math.sin(yaw)),dn=_glP2.crossVectors(D,rt).normalize();
   const at=(f,r,d)=>F.eye.clone().addScaledVector(D,f).addScaledVector(rt,r).addScaledVector(dn,d);
   R.root.updateMatrixWorld(true);
-  R.mantle={w:u,T:[at(.4,-.02,.06),at(.03,.035,.07)],q:[R.shL.quaternion.clone(),R.elL.quaternion.clone(),R.shR.quaternion.clone(),R.elR.quaternion.clone()],glass:true};
+  R.mantle={w:u,T:[at(.4,-.02,.06),at(.05,.035,.07)],q:[R.shL.quaternion.clone(),R.elL.quaternion.clone(),R.shR.quaternion.clone(),R.elR.quaternion.clone()],glass:true};
   tpMantleArms(R,null);}
 // after tpHBPose: the builder's copy of the glass turned in the fist onto the view by u and, by u³, set from the fist's place to the eye's
 // (it rides in the fist as the arm comes up and closes the last centimetres at the top), its eye cup at the eye and its barrel along the view
