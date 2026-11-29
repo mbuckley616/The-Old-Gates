@@ -1099,7 +1099,7 @@ function loop(now){
   else{
     if(typeof tickBossHud==='function')tickBossHud(); /* S732 — the bar below ground: the master's, or none */
     KEYS.forEach(k=>{if(k.collected||k.floor!==currentFloor)return;k.obj.rotation.y+=dt*2.2;k.obj.position.y=.5+Math.sin(swT*1.9)*.08;if(Math.hypot(px-k.x,pz-k.z)<.8){k.collected=true;bagAdd({name:k.keyName,ico:'🗝',type:'misc',qty:1});dScene.remove(k.obj);dScene.remove(k.gl);addLog('🗝','Found the '+k.keyName);showMsg('Found the '+k.keyName+'!','#ffd700');}});
-    if(typeof tickChandeliers==='function')tickChandeliers(); /* S2790 — a cut chandelier's fall, and what it lands on */
+    if(typeof tickChandeliers==='function')tickChandeliers(); /* S2791 — a cut chandelier's fall, and what it lands on */
     for(let i=BALLS.length-1;i>=0;i--){const fb=BALLS[i];
       // v64.2 — Arrow motion path (gravity, sub-stepped collision, stuck states).
       // Routed before the generic spell motion. See tickZoneBalls for the

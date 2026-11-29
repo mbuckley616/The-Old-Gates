@@ -61,7 +61,7 @@ const ch = await page.evaluate(() => D_CHANDELIERS.map(c => { const cc = dCellOf
 check(`the hall's chandeliers have records (${ch.map(c => c.key).join(', ')}): each at its own place (${ch.map(c => c.at.toFixed(2)).join(', ')} m off), over floor (${ch.map(c => c.cell).join(', ')}), its rope ${ch.map(c => c.rope.map(v => v.toFixed(2)).join('–')).join(', ')} m under a hook at ${ch.length && ch[0].hook}, its light over it, ${ch.map(c => c.draws).join(', ')} draws`,
   ch.length >= 1 && new Set(ch.map(c => c.key)).size === ch.length && ch.every(c => c.floor === 1 && c.at < 1e-6 && c.cell > 0 && c.rope[0] < c.rope[1] && c.rope[1] < c.hook && c.rope[1] - c.rope[0] > 1 && c.light < .05 && c.draws <= 4 && c.parent), ch);
 
-// Session 2790 (ranged by job B: the rope) — an arrow through the rope within 1.2 m of the hook cuts it: the wheel falls on the loop's own
+// Session 2791 (ranged by job B: the rope) — an arrow through the rope within 1.2 m of the hook cuts it: the wheel falls on the loop's own
 // frames, its light goes out, and a foe within 2 m of the spot below takes 30 and the posture break's stagger; one at 3 m does not. An arrow
 // through the rope's foot, under the 1.2 m, passes it by.
 const cut = await page.evaluate(() => { const c = D_CHANDELIERS[0], live = ENEMIES.filter(e => !e.dead && e.floor === 1);

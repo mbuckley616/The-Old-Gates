@@ -1288,7 +1288,7 @@ function tickArrowMotion(arrow, dt, isOW){
         break;
       }
     } else {
-      if(ud.bowName && typeof arrowRopeCut === 'function') arrowRopeCut(arrow, ox, oy, oz); /* S2790 — through a fort chandelier's rope: it falls */
+      if(ud.bowName && typeof arrowRopeCut === 'function') arrowRopeCut(arrow, ox, oy, oz); /* S2791 — through a fort chandelier's rope: it falls */
       if(dSolid(arrow.position.x, arrow.position.z)){
         arrow.position.x -= ud.vx * sdt * 0.5;
         arrow.position.z -= ud.vz * sdt * 0.5;

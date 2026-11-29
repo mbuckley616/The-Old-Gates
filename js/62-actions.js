@@ -185,7 +185,7 @@ function foeLookStep(e,dt,dun){const L=e&&e._lookAt;if(!L)return false;const now
   if(dun){const hy=e.isWraith?Math.sin(swT*1.4+e.ph)*.12:0;e.mesh.position.set(e.x,e.baseY+hy,e.z);e.mesh.rotation.y=e.combatYaw;e.el.position.set(e.x,.8,e.z);}
   else{const y=foeY(e);e.mesh.position.set(e.x,y,e.z);e.el.position.set(e.x,y+.8,e.z);e.mesh.lookAt(e.x+Math.sin(e.combatYaw),y,e.z+Math.cos(e.combatYaw));}
   return true;}
-// S2790 — the chandelier's rope (ranged by job B, Michael's B on #2153): an arrow of yours, of any head, that passes through a fort
+// S2791 — the chandelier's rope (ranged by job B, Michael's B on #2153): an arrow of yours, of any head, that passes through a fort
 // hall's chandelier rope within 1.2 m of its hook cuts it (D_CHANDELIERS, the look builder's S2785 records). The wheel falls freely to
 // the floor, on the play clock, and its light goes out as it drops. Where it lands, every foe on that floor within 2 m of the spot
 // under the hook takes 30 and the posture break's 1.5 s stagger (a Wolf or a Skeleton dies of it; a Hollowed, 40, stands staggered).

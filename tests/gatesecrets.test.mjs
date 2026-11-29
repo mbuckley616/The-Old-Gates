@@ -100,7 +100,7 @@ const K6 = pick ? await page.evaluate((id) => {
     o.apart = +Math.hypot(b0.x - b1.x, b0.z - b1.z).toFixed(2); o.shut = dSolid(sx, sz);
     _reset(b0.x - base.dc * 1.2, b0.z - base.dr * 1.2, 0, 0); yaw = yawTo(b0.x, b0.z); o.found = touchGateThing('caor') === b0;
     touchThing('caor', b0); gateSecretsTick(); o.lit = b0.lit; const l0 = b0.light; if (l0) _sweepScenePool(dScene); playClockS += 21; gateSecretsTick(); o.cold = !b0.lit && !r.opened;
-    o.out = l0 ? l0.intensity : null; /* S2791 — the light pool keeps a swept light as a source: one gone cold must read 0, or the pool still shines it */
+    o.out = l0 ? l0.intensity : null; /* S2792 — the light pool keeps a swept light as a source: one gone cold must read 0, or the pool still shines it */
     touchThing('caor', b0); gateSecretsTick(); playClockS += 8; touchThing('caor', b1); gateSecretsTick(); o.open = r.opened && !dSolid(sx, sz);
     playClockS += 30; gateSecretsTick(); o.stay = b0.lit && b1.lit; out.tine = o; }
   { const r = build('uisce'), A = r.area, o = {}, ch = r.chest, L = FOOTHOLDS.find(f => f.secret === r.id), lx = (L.x0 + L.x1) / 2, lz = (L.z0 + L.z1) / 2;
