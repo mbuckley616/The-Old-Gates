@@ -279,14 +279,14 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
     STUCK #2224; PR #2231 (S2820) is on CI as this is written.
   - **`courthouse`** (for the look builder: the courtyard house, `courtyardHouse`, `js/38-kit.js` and `js/83-world-generator.js`). *The courtyard
     house stands in at least two of the three towns*: 0. The suite still presses E at the door in the evaluate that turns the yaw
-    (S2822's fix, left out of it because the red kept #2233 from landing): its fixer adds `await g.frames(2)` before `interact()` as the 16 others do.
-  - **`kitgods`** (for the look builder: the Church of the Weaver's row in Aurenne). 13 of 14: the port c8_1_s10 has `gods` false, 0 basins.
-  - **`kitmarktown`** (for the look builder). Crashes after the loft-house checks: `TypeError: Cannot read properties of undefined (reading 'houses')`.
+    (S2822's fix, left out of it because the red kept #2233 from landing): its fixer adds `await g.frames(2)` before `interact()` as the 16 others do. **Session 2825:** the cause is the terraces: no 15.5 m courtyard house fits a band behind a street (about 11 m), so no terraced town has one; DECISION #2236.
+  - ~~**`kitgods`** (for the look builder: the Church of the Weaver's row in Aurenne). 13 of 14: the port c8_1_s10 has `gods` false, 0 basins.~~ — done, Session 2825 (on a terraced town the church tries the offsets that put it and its yard on one band; 17/17)
+  - ~~**`kitmarktown`** (for the look builder). Crashes after the loft-house checks: `TypeError: Cannot read properties of undefined (reading 'houses')`.~~ — done, Session 2825 (the suite's: its homes now come from two or three towns, and it settles each home's town before walking it; 30/30)
   - **`bladestone`** (for the look builder: `bladeStone`, `js/82-world-structures.js`). The stone's spot and the hilt read `null`, then `TypeError:
-    Cannot read properties of null (reading 'x')` in the suite's `_put`. Grarma still has the rumour.
+    Cannot read properties of null (reading 'x')` in the suite's `_put`. Grarma still has the rumour. Green on main at s2144 here (Session 2825), every check; watched on the next weekly run.
   - **`wayside`** (for the look builder: the wayside camps and the shipyard, `js/82-world-structures.js`). Three checks: wayside_5_6's merchants'
     camp 18.69 m off its road with its stances 2.92 m off level; wayside_3_1's chopping round, fire and way to the road missing; S2771's nearest
-    shipyard yard open false.
+    shipyard yard open false. **Session 2826:** ~~the shipyard~~ — done (a terraced port's made hill was applied over its shore and lifted the yard to 4–5 m; the hill is now laid first, under every place on it). Still red on main and left for the look builder's next run: the merchants' camp's stances and the chopping round.
   - **`tunnel`** (for the look builder). *A lane from each portal to the road*: lane b 38.9 m at 1 in 4.4, through a solid, neither on a road's
     line nor the ground its bed. FLAKY (green on the retry).
   - **`jobseed`** (for the systems builder: the town jobs' roads, `js/87-world-quests.js`). 69 roads, 2 of another length than the built road's.

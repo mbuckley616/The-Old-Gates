@@ -31,6 +31,7 @@ const shallow = [...homes].sort((a, b) => a.d - b.d)[0], picks = [shallow, homes
 check(`three homes to walk (${picks.map(h => `${h.w} by ${h.d} m${h.chimney ? ', a stack' : ''}`).join('; ')})`, picks.length >= 2, picks);
 
 for (const H of picks) { const tag = `${H.w}x${H.d}${H.chimney ? ' stack' : ''}`; console.log(`  -- ${H.id}: ${tag}`);
+  await g.settle(H.site);
   await page.evaluate(([sid, id]) => { forceTime(12); const h = WORLD.settle.get(sid).houses.find(x => x.id === id); px = h.exitX; pz = h.exitZ; goToInterior(h); }, [H.site, H.id]);
   for (let k = 0; k < 40 && !(await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
   await g.frames(2);
