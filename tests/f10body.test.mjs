@@ -16,11 +16,12 @@ await page.waitForTimeout(500);
 // S2801 (#2185 B): the Height row is a stepper in metres, 1 cm a step, inside the people's range; stepped to its top
 const tallest = () => page.evaluate(() => { let n = 0; for (;;) { const b = [...document.querySelectorAll('#cc-look-rows .cc-height button')].find(x => x.textContent === '\u203a'); if (!b || b.disabled || n > 40) break; b.click(); n++; }
   const m = document.querySelector('#cc-look-rows .cc-height-m'); return { steps: n, shown: m && m.textContent, range: m && m.nextSibling && m.nextSibling.nextSibling && m.nextSibling.nextSibling.textContent }; });
-const rows = { woman: await pick('Woman'), tall: await tallest(), strong: await pick('Strong') };
+// S2803: the build is five silhouettes, run past the people's range; Middling (muscle .61, weight .55) is the nearest to the Strong of before (.70, .64); Strong is now 1 and 1
+const rows = { woman: await pick('Woman'), tall: await tallest(), strong: await pick('Middling') };
 const cc = await page.evaluate(() => { const R = CCL.rig, H = R && R.rig.hb, L = window._ccLook;
   return { people: window._ccPeople, body: L.body, tall: L.tall, hb: !!H, bones: H && H.P.skeleton.bones.length, driverHidden: H && !R.rig.mesh.visible,
     g: L.hb && L.hb.sliders.g, body: H && +HB.statureOf(R.rig.hbG).toFixed(3), hbPeople: L.hb && L.hb.people, st: H && +H.st.toFixed(3), beardRow: [...document.querySelectorAll('#cc-look-rows span')].some(s => s.textContent === 'Beard') }; });
-check('the creator offers the body, the height in metres (a Markish woman 1.72–1.84, stepped to 1.84 m) and the build on the new look', rows.woman && rows.tall.shown === '1.84 m' && rows.tall.range === '1.72–1.84' && rows.tall.steps >= 6 && rows.strong, rows);
+check('the creator offers the body, the height in metres (a Markish woman 1.72–1.84, stepped to 1.84 m) and the build (Middling) on the new look', rows.woman && rows.tall.shown === '1.84 m' && rows.tall.range === '1.72–1.84' && rows.tall.steps >= 6 && rows.strong, rows);
 check('the creator\'s figure is the builder\'s body (163 bones) over a hidden driver, and the look carries its genome', cc.hb && cc.bones === 163 && cc.driverHidden && cc.g === 0 && cc.hbPeople === cc.people, cc);
 check('a tall Markish woman\'s body is at the top of her people\'s range (1.72 to 1.84 m, crown to sole), and there is no beard row', cc.body > 1.82 && cc.body < 1.85 && !cc.beardRow, cc);
 fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look-cv').screenshot());
@@ -36,11 +37,23 @@ fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look
   const pp = await page.evaluate(() => { const o = {}; for (const b of document.querySelectorAll('#cc-people-grid button')) { const c = b.querySelector('canvas.cc-pp'); let ink = 0;
       if (c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) ink++; }
       o[b.dataset.pp] = { ms: +b.dataset.ms, st: +b.dataset.stature, shown: (b.querySelector('.cc-pp-m') || {}).textContent, ink: +(ink / (c ? c.width * c.height : 1)).toFixed(3) }; }
-    const R = CCL.rig; o.you = R && R.rig.hbG ? +HB.statureOf(R.rig.hbG).toFixed(3) : null; o.people = window._ccPeople; return o; });
+    const R = CCL.rig; o.you = R && R.rig.hbG ? +HB.statureOf(R.rig.hbG).toFixed(3) : null; o.people = window._ccPeople; o.gen = CC_PP.gen; o.fresh = Object.fromEntries(Object.keys(CC_PP.keys).map(k => [k, CC_PP.keys[k] === ccPeopleKey(window._ccLook, k)])); return o; });
   const four = ['gatelander', 'markman', 'aurennais', 'oldblood'];
   check('the four peoples\' buttons each show you drawn as that people (a body covering 3–40% of its picture) with your height under it', four.every(k => pp[k] && pp[k].st > 1.3 && pp[k].shown === pp[k].st.toFixed(2) + ' m' && pp[k].ink > .03 && pp[k].ink < .4), pp);
   check('at the top of each range, a Markish woman 1.84 m (the figure\'s own), a Gatelander 1.72, an Aurennaise 1.74, an Old Blood woman 1.56 (within 1 cm)', Math.abs(pp.markman.st - pp.you) < .01 && Math.abs(pp.markman.st - 1.84) < .01 && Math.abs(pp.gatelander.st - 1.72) < .01 && Math.abs(pp.aurennais.st - 1.74) < .01 && Math.abs(pp.oldblood.st - 1.56) < .01, pp);
   fs.writeFileSync(path.join(OUT, 'f10-peoples.png'), await page.locator('#cc-people-grid').screenshot()); }
+// S2803 (#2185 B): the Build row is five silhouettes of your own body, slight to strong, run past the people's range and clamped to .05–1
+{ await page.waitForFunction(() => { const bs = [...document.querySelectorAll('#cc-look-rows .cc-build button')]; return bs.length === 5 && bs.every(b => !b.dataset.stale); }, null, { timeout: 120000 }).catch(() => {});
+  const sil = await page.evaluate(() => { const bs = [...document.querySelectorAll('#cc-look-rows .cc-build button')];
+    return { names: bs.map(b => b.textContent), lit: bs.filter(b => b.style.border.includes('200, 168, 74')).map(b => b.textContent), stale: bs.filter(b => b.dataset.stale).length,
+      cells: bs.map(b => { const c = b.querySelector('canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, red = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; if (d[i] > 100) red++; } return { area: n, red }; }),
+      sil: CC_BUILDS.map(([v]) => { const S = CC_PP.sil[v]; return S && { v, st: +S.st.toFixed(3), ms: S.ms, muscle: +S.muscle.toFixed(3), weight: +S.weight.toFixed(3) }; }),
+      range: HB.PEOPLES.markman.body.f, build: window._ccLook.build }; });
+  const A = sil.cells.map(c => c.area), S = sil.sil;
+  check('the Build row is five silhouettes, Slight, Lean, Middling, Broad, Strong, all drawn, Middling (chosen) in rubric and the rest in ink', sil.names.join() === 'Slight,Lean,Middling,Broad,Strong' && sil.stale === 0 && sil.lit.join() === 'Middling' && sil.cells[2].red > sil.cells[2].area * .9 && sil.cells.filter((c, i) => i !== 2).every(c => c.red === 0 && c.area > 200), sil);
+  check('the silhouette grows from slight to strong (area +12% or more, each no smaller than the one before), at one height (within 1 cm)', S.every(Boolean) && A[4] > A[0] * 1.12 && A.every((a, i) => !i || a >= A[i - 1] * .99) && Math.max(...S.map(x => x.st)) - Math.min(...S.map(x => x.st)) < .01, { A, S });
+  check('the ends run past the people\'s range of muscle and weight and are held to the builder\'s .05–1', S[0].muscle < sil.range.muscle[0] && S[0].weight < sil.range.weight[0] && S[4].muscle === 1 && S[4].weight > sil.range.weight[1] && S.every(x => x.muscle >= .05 && x.weight >= .05 && x.muscle <= 1 && x.weight <= 1), { S, range: sil.range });
+  fs.writeFileSync(path.join(OUT, 'f10-builds.png'), await page.locator('#cc-look-rows .cc-build').screenshot()); }
 // the crown braid and the plait over the shoulder (Session 1444), and shaved sides (Session 1447): the creator's Style row offers them on the new look and the figure wears them
 { const was = await page.evaluate(() => window._ccLook.style), st = {};
   for (const [label, want] of [['A crown braid', 'crown'], ['A plait over the shoulder', 'plait'], ['Shaved sides', 'shaved']]) { const ok = await pick(label); await page.waitForTimeout(3000);
