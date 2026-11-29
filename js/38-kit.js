@@ -2627,7 +2627,7 @@ function aurenneHouse(o, r) {
   const nWin = Math.max(1, Math.floor((w - 2) / 2.4));
   for (let i = 0; i < nWin; i++) { const x = -w / 2 + 1.0 + (i + .5) * (w - 2) / nWin; if (Math.abs(x - dx) < 1.3) continue; front.push({ x, y: 1.1, w: .62, h: .95, arch: 1 }); }
   back.push({ x: 0, y: 1.1, w: .62, h: .95, arch: 1 }); side.push({ x: 0, y: 1.1, w: .55, h: .8, arch: 0 });
-  // the upper storeys, 2.6 m each (o.storeys, Session 2798 from pieces.js of Session 2725: a third at an Aurenne port's core; o.two is two)
+  // the upper storeys, 2.6 m each (o.storeys, Session 2802 from pieces.js of Session 2725: a third at an Aurenne port's core; o.two is two)
   for (let k = 1; k < NS; k++) { const fy = fh + 2.6 * (k - 1); for (let i = 0; i < nWin + 1; i++) { const x = -w / 2 + .9 + (i + .5) * (w - 1.8) / (nWin + 1); front.push({ x, y: fy + .7, w: .66, h: 1.15, arch: 1, up: 1 }); }
     back.push({ x: -w * .2, y: fy + .7, w: .62, h: 1.0, arch: 1, up: 1 }); side.push({ x: 0, y: fy + .8, w: .55, h: .85, arch: 1, up: 1 }); }
   // the plinth, the four walls, the room's gloom behind every opening
@@ -2705,7 +2705,7 @@ function aurenneHouse(o, r) {
       put(new THREE.TorusGeometry(R * 1.03, .05, 6, 28), 'stone', x2, top + 1.01, z2, 0, Math.PI / 2);
       put(new THREE.LatheGeometry([[.001, 0], [.07, 0], [.05, .12], [.09, .2], [.001, .42]].map(([a, b]) => new THREE.Vector2(a, b)), 10), 'gold', x2, top + 1.0 + R * 1.08 - .02, z2);
       roofTop = Math.max(roofTop, top + 1.0 + R * 1.08 + .4); }
-    // the belvedere (Session 2798, pieces.js's of Session 2725; Michael's C on #2110): a small square room on the roof at the back corner
+    // the belvedere (Session 2802, pieces.js's of Session 2725; Michael's C on #2110): a small square room on the roof at the back corner
     // away from the dome, open on four sides in round arches, under a low pyramid of pantile: the altana of a Ligurian or Sicilian harbour house
     if (o.belvedere) { const bw = Math.min(3.2, w * .42), bh = 2.7, bx = (o.dome ? 1 : -1) * (w / 2 - bw / 2 - .2), bz = -(d / 2 - bw / 2 - .2), ar = [{ x: 0, y: .25, w: bw * .48, h: 2.0, arch: 1 }];
       for (const [ry, ox, oz] of [[0, 0, bw / 2 - .13], [Math.PI, 0, -bw / 2 + .13], [Math.PI / 2, bw / 2 - .13, 0], [-Math.PI / 2, -bw / 2 + .13, 0]]) put(wallGeo(bw, bh, ar, .26), wallK, bx + ox, top, bz + oz, ry);
