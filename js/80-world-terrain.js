@@ -254,19 +254,49 @@
   /* while on, the ground is read as drawn: a terraced town's stairs are the walked ground's (worldH), never the terrain's vertices, which
      would heap the land in a ridge 2 m either side of each flight. buildChunk, refreshChunkTerrain and meshH read the ground so */
   const TERR_DRAW={on:0};
+  /* S2794 (Michael's B on #2180: "the land, plus a seeded share raised onto a hill") — which sites climb, and how:
+       - a port, on every island, climbs from its quay up a made hill behind it (U away from its sea edge). Aurenne's as #2110 drew them
+         (3 or 4 bands of 3–4.4 m); the other islands' 2 to 4 bands of 1.5–4 m;
+       - a town, city or village whose ground slopes climbs by it: U the world axis its land rises along most, the rise a band the land's own
+         over one block (×0.85–1.15 by the roll), 1 to 5 m; as many bands as the pad holds, the stack centred on the ground at its middle, so
+         it cuts into the high side and builds up the low one about as much (`kind:'land'`, no made hill behind it);
+       - besides those, one town or city in three and one village in five is rolled onto a made hill as the ports are: 2 to 4 bands of
+         1.5–4 m, the lowest on the land at its middle (`kind:'hill'`);
+       - Dunmore and the authored towns (the home cell's), islets, forts and the rest stay on one pad, as before.
+     The rolls come from the site's id, the slope from landH at four points of its pad, so the stack is the same whatever loaded first. */
+  const TERR_KINDS={town:1,city:1,village:1};
   function terrSpec(t){
-    if(window.OG_LOOK!=='new'||!t||t.kind!=='port'||t.pad<=0)return null;
+    if(window.OG_LOOK!=='new'||!t||t.pad<=0||!/^c\d+_\d+_s\d+$/.test(t.id||''))return null;
+    const port=t.kind==='port';if(!port&&!TERR_KINDS[t.kind])return null;
+    if(!port&&SITES.some(o=>o!==t&&o.cell===t.cell&&o.pad>0&&o.kind!=='portal'&&Math.hypot(o.x-t.x,o.z-t.z)<t.pad+o.pad))return null; /* a town whose pad overlaps another site's stays on its pad: two stacks never cross (its cell's sites are all loaded with it) */
     let nat='';try{nat=nationKeyOf(...cellOf(t.x,t.z));}catch(e){return null;}
-    if(nat!=='aurenne')return null; /* the first and proving case (#2110 C): Aurenne's ports climb from the quay. The rest, by their slope, follow */
-    let sd=null;try{sd=shoreDir(t);}catch(e){}if(!sd||(sd.dx&&sd.dz))return null;
-    const ux=-sd.dx,uz=-sd.dz,vx=-uz,vz=ux,G=TERR.G,r=pRng(pHash(t.id+'|terraces'));
-    const rise=+(3+r()*1.4).toFixed(2),n=r()<.35?3:4;
-    const X=t.x,Z=t.z,w0=ux?X:Z,u1=ux||uz; /* along U the world's coordinate is x (or z), and U is +1 or -1 of it */
-    const target=2*Math.round((w0+u1*G/2)/2),sO=u1*(target-w0)-G/2; /* the first edge (sO + G/2) on the 2 m grid, and with it every edge */
-    const y0=Math.max(SEA_Y+1.3,Math.min(landH(X,Z),3.0));
-    const E=[],Y=[y0];for(let k=0;k<n;k++){E.push(sO+G/2+(k-2)*G);Y.push(y0+rise*(k+1));} /* the waterfront's two streets on the quay's level; the bands above */
-    const R=t.pad-4,B=30;
-    return {id:t.id,X,Z,ux,uz,vx,vz,G,sO,rise,n,E,Y,y0,top:Y[n],R,B,r0:t.pad*.72,b0:t.pad*.3,run:Math.max(4.4,+(rise/.62).toFixed(1)),reach:R+B+260};
+    const X=t.x,Z=t.z,G=TERR.G,R=t.pad-4,B=30;
+    let ux,uz,rise,n,y0,kind,E0,r;
+    if(port){
+      let sd=null;try{sd=shoreDir(t);}catch(e){}if(!sd||(sd.dx&&sd.dz))return null;
+      ux=-sd.dx;uz=-sd.dz;r=pRng(pHash(t.id+'|terraces'));kind='port';
+      if(nat==='aurenne'){rise=+(3+r()*1.4).toFixed(2);n=r()<.35?3:4;} /* #2110 C: Aurenne's, as Session 2793 made them */
+      else{rise=+(1.5+r()*2.5).toFixed(2);n=2+Math.floor(r()*3);}
+      y0=Math.max(SEA_Y+1.3,Math.min(landH(X,Z),3.0));
+      E0=G/2-2*G; /* the waterfront's two streets on the quay's level; the first edge behind them */
+    }else{
+      const q=t.pad*.8,hx=landH(X+q,Z)-landH(X-q,Z),hz=landH(X,Z+q)-landH(X,Z-q),hc=landH(X,Z);
+      if(Math.abs(hx)>=Math.abs(hz)){ux=hx>=0?1:-1;uz=0;}else{ux=0;uz=hz>=0?1:-1;}
+      const span=Math.max(Math.abs(hx),Math.abs(hz)),fit=Math.max(0,Math.floor(2*(R-G/2)/G)+1);
+      r=pRng(pHash(t.id+'|terraces'));const roll=r(),vary=.85+r()*.3,hr=r(),hn=r();
+      const lr=span/(2*q)*G*vary; /* the land's rise over one block */
+      if(lr>=1&&fit>=1){kind='land';rise=+Math.min(5,lr).toFixed(2);n=Math.min(fit,5);}
+      else if(roll<(t.kind==='village'?.2:1/3)&&fit>=1){kind='hill';rise=+(1.5+hr*2.5).toFixed(2);n=Math.min(fit,2+Math.floor(hn*3));}
+      else return null;
+      E0=-(n-1)/2*G;
+      y0=kind==='land'?hc+rise*(E0/G-.5):hc;y0=Math.max(SEA_Y+1.6,y0);
+    }
+    const w0=ux?X:Z,u1=ux||uz; /* along U the world's coordinate is x (or z), and U is +1 or -1 of it */
+    const target=2*Math.round((w0+u1*E0)/2),e0=u1*(target-w0); /* the first edge on the 2 m grid, and with it every edge */
+    let sO=e0-G/2;sO-=G*Math.round(sO/G); /* the cross streets half a block below each edge (only sO mod G counts) */
+    const vx=-uz,vz=ux,E=[],Y=[y0];for(let k=0;k<n;k++){E.push(e0+k*G);Y.push(y0+rise*(k+1));}
+    const r0=port?t.pad*.72:t.pad,b0=port?t.pad*.3:Math.max(30,t.pad*.7);
+    return {id:t.id,kind,X,Z,ux,uz,vx,vz,G,sO:+sO.toFixed(3),rise,n,E,Y,y0,top:Y[n],R,B,r0,b0,more:kind==='land'?0:kind==='hill'?8:14,fade:kind==='port'?null:[40,160],run:Math.max(4.4,+(rise/.62).toFixed(1)),reach:R+B+(kind==='port'?260:160)};
   }
   function terrSV(T,x,z){const dx=x-T.X,dz=z-T.Z;return [dx*T.ux+dz*T.uz,dx*T.vx+dz*T.vz];}
   /* the band a point of the stack is on (0 the waterfront's), and its level: a bank or a stair between two bands reads -1 and its height */
@@ -281,7 +311,7 @@
   }
   function terrHill(T,s,v){
     const c=Math.max(0,Math.min(T.n,(s-T.E[0]+T.G/2)/T.G))*T.rise,top=T.E[T.n-1]+T.G/2;
-    const more=Math.min(14,Math.max(0,s-top)*TERR.HILL),fade=1-sstep(top+60,top+260,s),wide=1-sstep(T.R*.8,T.R+140,Math.abs(v));
+    const more=Math.min(T.more==null?14:T.more,Math.max(0,s-top)*TERR.HILL),fade=1-sstep(top+(T.fade?T.fade[0]:60),top+(T.fade?T.fade[1]:260),s),wide=1-sstep(T.R*.8,T.R+140,Math.abs(v));
     return T.y0+(c+more)*fade*wide;
   }
   function terrFn(T){return (x,z,h)=>{const dx=x-T.X,dz=z-T.Z;if(dx>T.reach||dx<-T.reach||dz>T.reach||dz<-T.reach)return h;
