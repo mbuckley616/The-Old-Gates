@@ -1033,10 +1033,21 @@ function tpHBMantle(R){const H=R.rig.hb,M=R.mantle;if(M.w<=0)return;const wb=[H.
   R.root.updateMatrixWorld(true);let bad=false;for(let i=0;i<2;i++){wb[i].getWorldPosition(_tmW);if(_tmW.sub(M.T[i]).length()>best[i]+1e-4)bad=true;}
   if(bad){_tmE[0].copy(_tmB[0]);_tmE[1].copy(_tmB[1]);}
   if(bad||part){tpMantleArms(R,_tmE);hbPose(R.rig);}
+  if(M.glass)tpGlassKeep(R,wb);
   /* S2593 — the builder's body holds the pose now; the hidden driver's arms go back to the pose the hold began on, which tpPose eases
      from (tpSet) on the next frame. Left on the reach, a part of each frame's reach came into the next frame's start, and the raise's
      right shoulder swung 0.15 rad between one frame and the next */
   R.shL.quaternion.copy(M.q[0]);R.elL.quaternion.copy(M.q[1]);R.shR.quaternion.copy(M.q[2]);R.elR.quaternion.copy(M.q[3]);R.root.updateMatrixWorld(true);}
+/* S2816 (STUCK #2224) — the glass held fully up keeps last frame's arms (R.glassSol, the driver's four turns) unless this frame's solve
+   misses the hold by 5 mm less: the passes above choose by comparisons, and at the Strong build a choice flipped on the idle's breath, the
+   held wrist 3.6 or 6.3 cm from the eye frame to frame. Turning the view moves the hold, and the old arms are let go once they miss by more */
+const _gkQ=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion()];
+function tpGlassKeep(R,wb){const M=R.mantle,B=[R.shL,R.elL,R.shR,R.elR];if(M.w<1){R.glassSol=null;return;}
+  const miss=()=>{R.root.updateMatrixWorld(true);let m=0;for(let i=0;i<2;i++){wb[i].getWorldPosition(_tmW);m=Math.max(m,_tmW.distanceTo(M.T[i]));}return m;};
+  const now=miss(),S=R.glassSol;
+  if(S){for(let i=0;i<4;i++){_gkQ[i].copy(B[i].quaternion);B[i].quaternion.copy(S[i]);}hbPose(R.rig);if(miss()<=now+.005)return;
+    for(let i=0;i<4;i++)B[i].quaternion.copy(_gkQ[i]);hbPose(R.rig);}
+  const A=R.glassSol||(R.glassSol=B.map(()=>new THREE.Quaternion()));for(let i=0;i<4;i++)A[i].copy(B[i].quaternion);}
 // S1401 — a two-bone reach for any arm, as tpGripL's for the left: the elbow bent until shoulder to wrist is shoulder to T, then the
 // shoulder turned to put the wrist on T; out of reach the arm points straight at it
 function tpReach(sh,el,wr,T){
@@ -1076,7 +1087,7 @@ function tpMantle(R){
 function tpMantleArms(R,err,full){const M=R.mantle;if(!M||M.w<=0)return;
   const arms=[[R.shL,R.elL,R.handL],[R.shR,R.elR,R.handR]];
   for(let i=0;i<2;i++){const[sh,el,wr]=arms[i];_tmT.copy(M.T[i]);if(err)_tmT.sub(err[i]);
-    sh.quaternion.copy(M.q[i*2]);el.quaternion.copy(M.q[i*2+1]);sh.updateMatrixWorld(true);
+    const Q=M.q0||M.q;sh.quaternion.copy(Q[i*2]);el.quaternion.copy(Q[i*2+1]);sh.updateMatrixWorld(true);
     tpReach(sh,el,wr,_tmT);
     if(M.w<1&&!full){_tmQ[0].copy(sh.quaternion);_tmQ[1].copy(el.quaternion);sh.quaternion.slerpQuaternions(M.q[i*2],_tmQ[0],M.w);el.quaternion.slerpQuaternions(M.q[i*2+1],_tmQ[1],M.w);sh.updateMatrixWorld(true);}}
 }
@@ -1231,11 +1242,17 @@ function glassPhase(){const F=GLASS_FX,now=performance.now();F.u=glassWatch()?_r
 function glassEye(camY){const F=GLASS_FX,cp=Math.cos(pitch);F.dir.set(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);F.eye.set(px,camY,pz);return F;}
 // third person, after tpPose: both wrists aimed at the glass's hold (R.mantle's two-handed reach, as the crossbow's span uses it; the
 // builder's wrists by tpHBMantle), the right on the first draw 6 cm ahead of the eye cup, the left under the barrel 0.4 m out
+// S2816 (STUCK #2224) — the right's mark 4 cm out along the view, not 3, so at the Strong build (muscle and weight 1) the fist closes on the
+// draw-tube at the top; and every reach for the glass starts from one fixed arm (the driver's arms at rest, _glQ0, read by tpMantleArms
+// as M.q0), not the frame's idle pose: from the idle the Strong right wrist had two resting places, 4.1 and 6.0 cm from the eye, picked
+// by the idle's breath, and one raise in three backed the wrist 17.7 cm out mid-way. The blend in by u is still from the idle (M.q).
+// Held fully up, last frame's arms are kept unless the new solve is clearly better (tpGlassKeep)
+const _glQ0=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion()];
 function tpGlassArms(R,u,camY){const F=glassEye(camY),D=F.dir,rt=_glR.set(Math.cos(yaw),0,-Math.sin(yaw)),dn=_glP2.crossVectors(D,rt).normalize();
   const at=(f,r,d)=>F.eye.clone().addScaledVector(D,f).addScaledVector(rt,r).addScaledVector(dn,d);
   R.root.updateMatrixWorld(true);
-  R.mantle={w:u,T:[at(.4,-.02,.06),at(.03,.035,.07)],q:[R.shL.quaternion.clone(),R.elL.quaternion.clone(),R.shR.quaternion.clone(),R.elR.quaternion.clone()],glass:true};
-  tpMantleArms(R,null);}
+  R.mantle={w:u,T:[at(.4,-.02,.06),at(.04,.035,.07)],q:[R.shL.quaternion.clone(),R.elL.quaternion.clone(),R.shR.quaternion.clone(),R.elR.quaternion.clone()],glass:true};
+  R.mantle.q0=_glQ0;tpMantleArms(R,null);}
 // after tpHBPose: the builder's copy of the glass turned in the fist onto the view by u and, by u³, set from the fist's place to the eye's
 // (it rides in the fist as the arm comes up and closes the last centimetres at the top), its eye cup at the eye and its barrel along the view
 function tpGlassHeld(R,u,camY){const W=R.weapon,H=R.rig.hb,h=H&&R.hbHeld&&R.hbHeld.find(x=>x.o===W);if(!h)return false;const c=h.c,F=glassEye(camY);
@@ -1325,7 +1342,7 @@ function tpUpdate(dt,st){
   tpRollTumble(R,st.roll);
   const rodK=R.weapon&&R.weapon.userData.kit==='rod'&&rodOut()?rodPhase():null;if(rodK)tpRodArm(R,rodK); /* S2224 — the rod held out */
   if(!rodK&&netOut())tpNetArms(R,netPhase()); /* S2225 — the net on its rope */
-  const glassK=glassU>0&&R.weapon&&R.weapon.userData.kit==='glass'&&!R.mantle;if(glassK)tpGlassArms(R,glassU,st.camY); /* S2236 — the glass to the eye */
+  const glassK=glassU>0&&R.weapon&&R.weapon.userData.kit==='glass'&&!R.mantle;if(glassK)tpGlassArms(R,glassU,st.camY);else R.glassSol=null; /* S2236 — the glass to the eye */
   tpDrawTick(R,'arm'); // S2471 — the hand to the hilt while a weapon is drawn or sheathed
   tpHBPose(R); // F10 — the builder's body follows the driver
   if(glassK)tpGlassHeld(R,glassU,st.camY);
