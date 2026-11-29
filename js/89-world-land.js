@@ -508,7 +508,7 @@ function landGrassChunk(ch){
   // grows; one beside a bad vertex is tested exactly. Heights come from the chunk's own mesh, so a blade stands on what is drawn.
   const T=ch.terrain.attributes,P=T.position,col=T.color,NR=T.normal,SG=ch.segs||SEGS,V=SG+1,G=CHUNK/SG,ok=new Uint8Array(V*V); /* S2793 — a terraced town's chunk is 2 m a vertex */
   for(let j=0;j<V;j++)for(let i=0;i<V;i++){const vi=j*V+i,x=ox+i*G,z=oz+j*G,h=P.getY(vi),cr=col.getX(vi),cg=col.getY(vi),cb=col.getZ(vi);
-    if(h<SEA_Y+.35||NR.getY(vi)<.82||cg<=Math.max(cr,cb)*.95||cr+cg+cb>1.9)continue;
+    if(h<SEA_Y+.35||NR.getY(vi)<.82||cg<=Math.max(cr,cb)*.95||cr+cg+cb>1.9||(Math.min(cr,cb)>.42&&snowLineAt(x,z)<30))continue; /* S2819: nor on cold ground a drift has half whitened (the Mark's old snow; Aurenne's pale grass is warm ground) */
     const ri=roadInfo(x,z);if(ri&&ri.d<ROAD_HALF+.6)continue;if(stampAt(x,z)||solidAt(x,z))continue;ok[vi]=1;}
   // S1573 (Michael's C on #855) — the chunk's herbs, lifted: no blade inside a herb's own spread, and short in a 0.35 m ring round it
   const HB=(ch.herbs||[]).filter(h=>!h.bed&&h.spread).map(h=>[h.x-ox,h.z-oz,h.spread*.5]);
