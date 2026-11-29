@@ -339,13 +339,15 @@
   // its axis z0 to z1, across within the road's blend). There the ground is the river's bed: the road's causeway is gone with the span.
   const BRIDGE_GAPS=new Map();
   function inBridgeGap(x,z){for(const G of BRIDGE_GAPS.values()){const dx=x-G.x,dz=z-G.z,u=dx*G.s+dz*G.c;if(u<G.z0||u>G.z1)continue;if(Math.abs(dx*G.c-dz*G.s)<ROAD_BLEND+.5)return true;}return false;}
+  /* S2804 — how far a road's bed blends into the ground: ROAD_BLEND, but a terraced town's switchback (terrRoute, 82) 1.6 m past its edge */
+  function roadBlendOf(ri){return ri&&ri.seg&&ri.seg.tr?ROAD_HALF+1.6:ROAD_BLEND;}
   function worldH(x,z){
   // v80 S132 — the height of the drawn ground: the chunk mesh is worldH sampled every 4u and interpolated, so between vertices it can sit above the analytic surface; small props sit on the drawn ground
     let h=baseH(x,z);
     if(BRIDGE_GAPS.size&&inBridgeGap(x,z))return h;
     const ri=roadInfo(x,z);
     if(ri){
-      const t=1-sstep(ROAD_HALF,ROAD_BLEND,ri.d);
+      const t=1-sstep(ROAD_HALF,roadBlendOf(ri),ri.d);
       if(t>0)h=h*(1-t)+ri.y*t;
     }
     return h;

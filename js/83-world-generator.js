@@ -366,7 +366,7 @@ function genSettlement(site){
             const lx=mx+nx*side*(lat+d/2),lz=mz+nz*side*(lat+d/2);
             const dc=Math.hypot(lx-cx,lz-cz);
             if(dc>inner-4||dc<13)continue;
-            const ri=roadInfo(lx,lz,true);if(ri&&ri.d<ROAD_BLEND+d/2)continue;
+            const ri=roadInfo(lx,lz,true);if(ri&&ri.d<(ri.seg.tr?roadBlendOf(ri)+1:ROAD_BLEND)+d/2)continue; /* S2804 — a switchback's bed is narrow */
             // keep clear of every street line (grid) — not in an intersection
             let nearStreet=false;
             for(const l of streetLines){const ex=lx-l.px,ez=lz-l.pz;const dist=Math.abs(ex*(-l.dz)+ez*l.dx);if(dist<Math.max(w,d)/2+2.2&&!(Math.abs(l.dx-dx)<1e-6&&Math.abs(l.dz-dz)<1e-6&&Math.abs(ex*(-l.dz)+ez*l.dx-0)<1e-3)){/* different line too close */ if(!(l.px===px_&&l.pz===pz_&&l.dx===dx&&l.dz===dz))nearStreet=true;}}
@@ -407,7 +407,7 @@ function genSettlement(site){
         const ang=r()*Math.PI*2,rad0=18+r()*Math.max(8,inner-30);
         const lx=cx+Math.cos(ang)*rad0,lz=cz+Math.sin(ang)*rad0;
         const w=5+Math.floor(r()*3),d=4+Math.floor(r()*3);
-        const ri=roadInfo(lx,lz,true);if(ri&&ri.d<ROAD_BLEND+d/2)continue;
+        const ri=roadInfo(lx,lz,true);if(ri&&ri.d<(ri.seg.tr?roadBlendOf(ri)+1:ROAD_BLEND)+d/2)continue; /* S2804 — a switchback's bed is narrow */
         let nearStreet=false;for(const l of streetLines){const ex=lx-l.px,ez=lz-l.pz;if(Math.abs(ex*(-l.dz)+ez*l.dx)<Math.max(w,d)/2+2.2)nearStreet=true;}
         if(nearStreet)continue;
         const rad=Math.max(w,d)/2+2.0;
