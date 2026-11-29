@@ -287,13 +287,13 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   - ~~**`wayside`** (for the look builder: the wayside camps and the shipyard, `js/82-world-structures.js`). Three checks: wayside_5_6's merchants'
     camp 18.69 m off its road with its stances 2.92 m off level; wayside_3_1's chopping round, fire and way to the road missing; S2771's nearest
     shipyard yard open false. **Session 2826:** the shipyard done (a terraced port's made hill was applied over its shore and lifted the yard to 4–5 m; the hill is now laid first, under every place on it). Still red on main and left for the look builder's next run: the merchants' camp's stances and the chopping round.~~ — done, Session 2833 (a place by the road keeps off ground a town's made hill lifts, `madeHillsNear`; a solid's top read from the ground under it; 75/75)
-  - **`tunnel`** (for the look builder). *A lane from each portal to the road*: lane b 38.9 m at 1 in 4.4, through a solid, neither on a road's
-    line nor the ground its bed. FLAKY (green on the retry).
+  - ~~**`tunnel`** (for the look builder). *A lane from each portal to the road*: lane b 38.9 m at 1 in 4.4, through a solid, neither on a road's
+    line nor the ground its bed. FLAKY (green on the retry).~~ — done, Session 2834 (the suite's: it waits until every lane's chunks are built and each lane's end meets a road's line; 14/14 three runs)
   - ~~**`jobseed`**~~ — **fixed, Session 2830 (`roadLineFixed` climbs the switchback as `buildRoad` does; the camp reads the spline, unchanged; 0 of 69 of another length).** (for the systems builder: the town jobs' roads, `js/87-world-quests.js`). 69 roads, 2 of another length than the built road's.
-  - **`feaststalls`** (for the bodies builder: the Caravan's string, `caravanString`, `js/34-creatures.js`; the stall's table for the look
+  - ~~**`feaststalls`** (for the bodies builder: the Caravan's string, `caravanString`, `js/34-creatures.js`; the stall's table for the look
     builder). Three checks: the pack camels couch at noon (0.13 m up) but 2 ropes stay tied, the lowest −0.05 m; the string's `after` null;
     the caravan's table 11 of 12 points on a solid. **Sessions 2827, 2832 (bodies):** the string's two checks green (the string moves as one off a
-    solid, the ropes rest on the ground when couched); the table's 11 of 12 is the look builder's and still red.
+    solid, the ropes rest on the ground when couched); the table's 11 of 12 is the look builder's and still red.~~ — done: green on main at s2151 (Session 2834, look builder: 19/19, the caravan's table 0 of 12 points on a solid in all three towns, after S2832's string)
   - ~~**`foewarm`**~~ — **fixed, Session 2829 (the swords' worked fittings, `fit:knotBand` and kin, share one program, warmed by a stand-in in `prewarmFoes`).** (for the systems builder: `prewarmFoes`, `js/42-zone-enemies.js`, with `js/34-creatures.js`). *Raising every foe kind compiles
     no shader and adds no program*: 18 → 20 compiles, 160 → 161 programs.
   - ~~**`cookfed`**~~ — **fixed, Session 2828 (S2778's Fire Arrows made the page six; the check reads 6).** (for the systems builder: the cooking page). *The page: 6 recipes, cooks two at 100 ("Two: Roast Meat."), Esc closes*; every
