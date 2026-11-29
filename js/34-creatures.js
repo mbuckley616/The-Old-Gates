@@ -897,7 +897,7 @@ function tickCreatures(dt,now){
 // across that way and centred behind the keeper, CSTR.back m out and CSTR.gap m apart. How many by the town and the year; each camel keyed
 // `caravan:<site>:<year>:<i>`. A spot inside a solid steps out along the keeper's line, 1 m at a time, up to CSTR.step times. Out with the
 // keeper. The new look only (the kit's bodies): the old look's driver has no camel of its own
-const CSTR={back:3.6,gap:3.3,step:6};
+const CSTR={back:3.6,gap:3.3,step:6,slide:4};
 let CSTRING=null; /* {key, groups:[]} */
 function caravanStringOut(){if(!CSTRING)return;for(const g of CSTRING.groups)if(g.parent)g.parent.remove(g);if(CSTRING.rope&&CSTRING.rope.parent)CSTRING.rope.parent.remove(CSTRING.rope);CSTRING=null;}
 // Session 2652 — the string tied nose to tail (owed by S2648): a lead rope from each camel's halter ring (the kit's packcamel wears a halter
@@ -905,7 +905,8 @@ function caravanStringOut(){if(!CSTRING)return;for(const g of CSTRING.groups)if(
 // first in the line, the one led, has none. One mesh for the string's ropes (1 draw), a tube of CROPE.sides round CROPE.n segments each,
 // sagging by CROPE.sag of its span, laid again every frame from the posed bones while both bodies are the kit's and within its middle
 // level; a rope whose ends are not both drawn is folded to a point. In the first camel's frame, so no world coordinate reaches the GPU
-const CROPE={n:16,sides:5,r:.011,sag:.14,up:.12,col:0x6e5a3e};
+// Session 2832: a slack rope rests on the ground (CROPE.lie, its middle's height off it) when the string couches, never through it
+const CROPE={n:16,sides:5,r:.011,sag:.14,up:.12,lie:.07,col:0x6e5a3e};
 let CROPE_MAT=null;
 function caravanRopeMesh(k){const n=CROPE.n,s=CROPE.sides,V=k*(n+1)*s,g=new THREE.BufferGeometry(),I=[];
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(V*3),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(V*3),3));
@@ -920,16 +921,19 @@ function caravanRopeTick(){const S=CSTRING,m=S&&S.rope;if(!m)return;const G=S.gr
     if(!ok){for(let i=0;i<(n+1)*s;i++){P.setXYZ(b0+i,0,0,0);N.setXYZ(b0+i,0,1,0);}m.userData.ends.push(null);continue;}
     lt.getWorldPosition(X.b);X.b.y+=CROPE.up;const span=X.a.distanceTo(X.b);m.userData.ends.push([X.a.clone(),X.b.clone()]);
     X.t.subVectors(X.b,X.a).normalize();X.u.set(0,1,0).cross(X.t);if(X.u.lengthSq()<1e-6)X.u.set(1,0,0);X.u.normalize();X.v.crossVectors(X.t,X.u);
-    for(let i=0;i<=n;i++){const q=i/n;X.p.lerpVectors(X.a,X.b,q);X.p.y-=CROPE.sag*span*4*q*(1-q);X.p.sub(o);
+    for(let i=0;i<=n;i++){const q=i/n;X.p.lerpVectors(X.a,X.b,q);X.p.y-=CROPE.sag*span*4*q*(1-q);if(typeof worldH==='function')X.p.y=Math.max(X.p.y,worldH(X.p.x,X.p.z)+CROPE.lie);X.p.sub(o);
       for(let j=0;j<s;j++){const th=j/s*Math.PI*2,cx=Math.cos(th),sy=Math.sin(th);X.o.copy(X.u).multiplyScalar(cx).addScaledVector(X.v,sy);
         const k=b0+i*s+j;P.setXYZ(k,X.p.x+X.o.x*CROPE.r,X.p.y+X.o.y*CROPE.r,X.p.z+X.o.z*CROPE.r);N.setXYZ(k,X.o.x,X.o.y,X.o.z);}}}
   P.needsUpdate=true;N.needsUpdate=true;}
 function caravanStringSpots(C){const n0=C.npc&&C.npc.g;if(!n0)return [];const s=C.site,kx=n0.position.x,kz=n0.position.z;
   let dx=kx-s.x,dz=kz-s.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;const key=s.id+':'+C.year,n=2+animalHash('caravanstring:'+key)%3,out=[];
   const solid=(x,z)=>typeof solidAt==='function'&&!!solidAt(x,z);
-  for(let i=0;i<n;i++){const t=(i-(n-1)/2)*CSTR.gap;let x=kx+dx*CSTR.back-dz*t,z=kz+dz*CSTR.back+dx*t;
-    for(let k=0;k<CSTR.step&&(solid(x,z)||solid(x+dz*1.4,z-dx*1.4)||solid(x-dz*1.4,z+dx*1.4));k++){x-=dx;z-=dz;}
-    out.push({x,z,ry:Math.atan2(-dz,dx)});}
+  // Session 2832: the whole string moves together off a solid, so the line stays straight nose to tail: slid along its line up to
+  // CSTR.slide first, then stepped in a metre at a time; each its own way only if no common place clears them all
+  const at=(i,k,sl)=>{const t=(i-(n-1)/2)*CSTR.gap+sl;return [kx+dx*(CSTR.back-k)-dz*t,kz+dz*(CSTR.back-k)+dx*t];},bad=(x,z)=>solid(x,z)||solid(x+dz*1.4,z-dx*1.4)||solid(x-dz*1.4,z+dx*1.4);
+  let K=-1,SL=0;for(let k=0;k<=CSTR.step&&K<0;k++)for(let j=0;j<=2*CSTR.slide&&K<0;j++){const sl=(j%2?1:-1)*Math.ceil(j/2)*.5;let ok=true;
+    for(let i=0;i<n&&ok;i++){const p=at(i,k,sl);if(bad(p[0],p[1]))ok=false;}if(ok){K=k;SL=sl;}}
+  for(let i=0;i<n;i++){let k=K;if(k<0){k=0;while(k<CSTR.step&&bad(...at(i,k,0)))k++;}const p=at(i,k,SL);out.push({x:p[0],z:p[1],ry:Math.atan2(-dz,dx)});}
   return out;}
 // Session 2687: the string couches while the caravan trades (S2686's couch): down from 7:00 and up again by 17:00, each camel a seeded
 // 0 to 40 minutes later down and earlier up, so they kneel one by one; standing the hour the caravan comes in and the hour it packs
