@@ -13,10 +13,10 @@ await page.click('#sb'); await page.waitForTimeout(1500);
 const pick = (label) => page.evaluate((label) => { const b = [...document.querySelectorAll('#cc-look-rows button')].find(x => x.textContent === label); if (b) b.click(); return !!b; }, label);
 await page.evaluate(() => { const b = [...document.querySelectorAll('#cc-people-grid button')].find(x => /mark/i.test(x.textContent)); if (b) b.click(); });
 await page.waitForTimeout(500);
-// S2801 (#2185 B): the Height row is a stepper in metres, 1 cm a step, inside the people's range; stepped to its top
+// S2804 (#2185 B): the Height row is a stepper in metres, 1 cm a step, inside the people's range; stepped to its top
 const tallest = () => page.evaluate(() => { let n = 0; for (;;) { const b = [...document.querySelectorAll('#cc-look-rows .cc-height button')].find(x => x.textContent === '\u203a'); if (!b || b.disabled || n > 40) break; b.click(); n++; }
   const m = document.querySelector('#cc-look-rows .cc-height-m'); return { steps: n, shown: m && m.textContent, range: m && m.nextSibling && m.nextSibling.nextSibling && m.nextSibling.nextSibling.textContent }; });
-// S2803: the build is five silhouettes, run past the people's range; Middling (muscle .61, weight .55) is the nearest to the Strong of before (.70, .64); Strong is now 1 and 1
+// S2806: the build is five silhouettes, run past the people's range; Middling (muscle .61, weight .55) is the nearest to the Strong of before (.70, .64); Strong is now 1 and 1
 const rows = { woman: await pick('Woman'), tall: await tallest(), strong: await pick('Middling') };
 const cc = await page.evaluate(() => { const R = CCL.rig, H = R && R.rig.hb, L = window._ccLook;
   return { people: window._ccPeople, body: L.body, tall: L.tall, hb: !!H, bones: H && H.P.skeleton.bones.length, driverHidden: H && !R.rig.mesh.visible,
@@ -25,14 +25,14 @@ check('the creator offers the body, the height in metres (a Markish woman 1.72�
 check('the creator\'s figure is the builder\'s body (163 bones) over a hidden driver, and the look carries its genome', cc.hb && cc.bones === 163 && cc.driverHidden && cc.g === 0 && cc.hbPeople === cc.people, cc);
 check('a tall Markish woman\'s body is at the top of her people\'s range (1.72 to 1.84 m, crown to sole), and there is no beard row', cc.body > 1.82 && cc.body < 1.85 && !cc.beardRow, cc);
 fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look-cv').screenshot());
-// S2801: five steps down shows 1.79 m and builds a body of 1.79 m crown to sole; a change of people keeps the share of the range
+// S2804: five steps down shows 1.79 m and builds a body of 1.79 m crown to sole; a change of people keeps the share of the range
 { const down = await page.evaluate(() => { for (let i = 0; i < 5; i++) [...document.querySelectorAll('#cc-look-rows .cc-height button')].find(x => x.textContent === '\u2039').click();
     return document.querySelector('#cc-look-rows .cc-height-m').textContent; });
   await page.waitForTimeout(3000);
   const st = await page.evaluate(() => { const R = CCL.rig; return { tall: window._ccLook.tall, body: R && R.rig.hbG ? +HB.statureOf(R.rig.hbG).toFixed(3) : null }; });
   check('the Height stepper five steps down reads 1.79 m and the figure is 1.79 m tall (within 6 mm)', down === '1.79 m' && st.body != null && Math.abs(st.body - 1.79) < .006, { down, ...st });
   await tallest(); await page.waitForTimeout(1500); }
-// S2802 (#2185 B): each people's button shows you as that people would make you, at one scale, with the height under it
+// S2805 (#2185 B): each people's button shows you as that people would make you, at one scale, with the height under it
 { await page.waitForFunction(() => [...document.querySelectorAll('#cc-people-grid button')].every(b => b.dataset.stature), null, { timeout: 120000 }).catch(() => {});
   const pp = await page.evaluate(() => { const o = {}; for (const b of document.querySelectorAll('#cc-people-grid button')) { const c = b.querySelector('canvas.cc-pp'); let ink = 0;
       if (c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) ink++; }
@@ -42,7 +42,7 @@ fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look
   check('the four peoples\' buttons each show you drawn as that people (a body covering 3–40% of its picture) with your height under it', four.every(k => pp[k] && pp[k].st > 1.3 && pp[k].shown === pp[k].st.toFixed(2) + ' m' && pp[k].ink > .03 && pp[k].ink < .4), pp);
   check('at the top of each range, a Markish woman 1.84 m (the figure\'s own), a Gatelander 1.72, an Aurennaise 1.74, an Old Blood woman 1.56 (within 1 cm)', Math.abs(pp.markman.st - pp.you) < .01 && Math.abs(pp.markman.st - 1.84) < .01 && Math.abs(pp.gatelander.st - 1.72) < .01 && Math.abs(pp.aurennais.st - 1.74) < .01 && Math.abs(pp.oldblood.st - 1.56) < .01, pp);
   fs.writeFileSync(path.join(OUT, 'f10-peoples.png'), await page.locator('#cc-people-grid').screenshot()); }
-// S2803 (#2185 B): the Build row is five silhouettes of your own body, slight to strong, run past the people's range and clamped to .05–1
+// S2806 (#2185 B): the Build row is five silhouettes of your own body, slight to strong, run past the people's range and clamped to .05–1
 { await page.waitForFunction(() => { const bs = [...document.querySelectorAll('#cc-look-rows .cc-build button')]; return bs.length === 5 && bs.every(b => !b.dataset.stale); }, null, { timeout: 120000 }).catch(() => {});
   const sil = await page.evaluate(() => { const bs = [...document.querySelectorAll('#cc-look-rows .cc-build button')];
     return { names: bs.map(b => b.textContent), lit: bs.filter(b => b.style.border.includes('200, 168, 74')).map(b => b.textContent), stale: bs.filter(b => b.dataset.stale).length,

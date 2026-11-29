@@ -474,6 +474,11 @@
        cell's and its eight neighbours' own regions, the same from any boot */
     return withPlace((c.i+.5)*SIZE,(c.j+.5)*SIZE,()=>loneFarmsLay(c));
   }
+  /* S2798 (fable/terraced-towns) — the ground a lone farm stands on: landH, and over it the made hill of any port or hill town near
+     (terrFn of its terrSpec), so the farm's pad is laid on the hill, not cut into it. The specs are made from the near cells' own sites
+     (pads), the overlap rule read from them too, so the answer does not hang on which cells have loaded */
+  function loneFarmGround(x,z,pads){let h=landH(x,z);for(const t of pads){if(t.kind!=='port'&&pads.some(o=>o!==t&&o.cell===t.cell&&o.pad>0&&o.kind!=='portal'&&Math.hypot(o.x-t.x,o.z-t.z)<t.pad+o.pad))continue;
+      const T=terrSpec(t);if(!T||T.kind==='land'||Math.hypot(x-T.X,z-T.Z)>T.reach*1.42)continue;h=terrFn(T)(x,z,h);}return h;}
   function loneFarmsLay(c){
     const X=farmNear(c),near=X.near,k=cellKey(c.i,c.j);
     const own=X.roads.filter(R=>c.roadDefs.includes(R.def)&&R.def.via!=='spur'&&X.byId[R.def.a].kind!=='portal'&&X.byId[R.def.b].kind!=='portal');if(!own.length)return c._lone;
@@ -490,9 +495,9 @@
           if(cellOf(cx,cz)[0]!==c.i||cellOf(cx,cz)[1]!==c.j)continue;cand.push({ox,oz,ry,cx,cz,c_,s_,k:Math.abs(at[i-1]/len-a0)+(sd===s0?0:.001)});}}
       cand.sort((A,B)=>A.k-B.k);
       for(const C of cand){if(farmOpen(C.cx,C.cz,near)<LONE_OPEN||!farmFits(C,X,LONE_GAP))continue;
-        let lo=1e9,hi=-1e9;for(const [u,v] of [[FARM_LOT.x0,FARM_LOT.z0],[FARM_LOT.x1,FARM_LOT.z0],[FARM_LOT.x0,FARM_LOT.z1],[FARM_LOT.x1,FARM_LOT.z1],[0,(FARM_LOT.z0+FARM_LOT.z1)/2]]){const y=landH(C.ox+u*C.c_+v*C.s_,C.oz-u*C.s_+v*C.c_);lo=Math.min(lo,y);hi=Math.max(hi,y);}
+        let lo=1e9,hi=-1e9;for(const [u,v] of [[FARM_LOT.x0,FARM_LOT.z0],[FARM_LOT.x1,FARM_LOT.z0],[FARM_LOT.x0,FARM_LOT.z1],[FARM_LOT.x1,FARM_LOT.z1],[0,(FARM_LOT.z0+FARM_LOT.z1)/2]]){const y=loneFarmGround(C.ox+u*C.c_+v*C.s_,C.oz-u*C.s_+v*C.c_,X.pads);lo=Math.min(lo,y);hi=Math.max(hi,y);}
         if(hi-lo>5)continue;
-        const F={id:`c${c.i}_${c.j}_f${c._lone.length}`,x:+C.ox.toFixed(3),z:+C.oz.toFixed(3),ry:C.ry,cx:+C.cx.toFixed(3),cz:+C.cz.toFixed(3),lone:true,cell:k};
+        const F={id:`c${c.i}_${c.j}_f${c._lone.length}`,x:+C.ox.toFixed(3),z:+C.oz.toFixed(3),ry:C.ry,cx:+C.cx.toFixed(3),cz:+C.cz.toFixed(3),lone:true,cell:k};{const y=loneFarmGround(C.cx,C.cz,X.pads);if(Math.abs(y-landH(C.cx,C.cz))>.05)F.y=+y.toFixed(3);} /* S2798 — on a made hill: its pad's height */
         c._lone.push(F);X.farms.push(F);break;}}
     return c._lone;
   }

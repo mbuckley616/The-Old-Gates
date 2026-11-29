@@ -597,7 +597,7 @@
            // S1455 — a Gatelands village's farm on the new look (villageFarm): its yard's pad, flat at the ground under its middle, the trees cleared off it
            c.sites.forEach(t=>{const F=villageFarm(t,c);if(!F)return;const s=addStamp({id:F.id,kind:'door',farm:true,x:F.cx,z:F.cz,r:FARM_R,blend:12,cell:k,y:t.terr?baseH(F.cx,F.cz):undefined}); /* S2797 — a terraced village's farm on the hill its stack made, not cut into it */L.stamps.push(s);try{refreshChunksNearWater([s]);}catch(e){console.warn('farm',e);}});
            // S1473 — and the farms alone in the country (loneFarms): the same pad, and each a place the settlements' tick builds (LONE_FARMS)
-           try{loneFarms(c).forEach(F=>{const s=addStamp({id:F.id,kind:'door',farm:true,x:F.cx,z:F.cz,r:FARM_R,blend:12,cell:k});L.stamps.push(s);refreshChunksNearWater([s]);const t=loneFarmSite(F,c);if(!LONE_FARMS.includes(t))LONE_FARMS.push(t);});}catch(e){console.warn('lone farm',e);}
+           try{loneFarms(c).forEach(F=>{const s=addStamp({id:F.id,kind:'door',farm:true,x:F.cx,z:F.cz,r:FARM_R,blend:12,cell:k,y:F.y}); /* S2798 — on a made hill, at the hill's height (loneFarmGround) */L.stamps.push(s);refreshChunksNearWater([s]);const t=loneFarmSite(F,c);if(!LONE_FARMS.includes(t))LONE_FARMS.push(t);});}catch(e){console.warn('lone farm',e);}
            // S1768 — a limestone cave's pad before its mouth and the clearing round its outcrop (limeCaveStamps)
            try{const cs=limeCaveStamps(c,k);if(cs.length){L.stamps.push(...cs);refreshChunksNearWater(cs);}}catch(e){console.warn('lime cave',e);}
            try{const cs=hollowStamps(c,k);if(cs.length){L.stamps.push(...cs);refreshChunksNearWater(cs);}}catch(e){console.warn('hollow',e);} /* S2474 — the Hollow Below's mouth */

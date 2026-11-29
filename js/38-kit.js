@@ -2618,7 +2618,7 @@ function aurenneCourtyard(o = {}, r = stream('courtyard')) {
 
 function aurenneHouse(o, r) {
   const { Mt, put, wallGeo: wallG, box, finish } = aurKit(), w = o.w, d = o.d;
-  const T = .32, pl = .24, fh = 3.0, H = fh + (o.two ? 2.6 : 0), wallK = 'wall:' + (o.wall ?? Math.floor(r() * AUR.walls.length)), doorK = 'door:' + (o.door ?? Math.floor(r() * AUR.doors.length));
+  const T = .32, pl = .24, fh = 3.0, NS = o.storeys ?? (o.two ? 2 : 1), H = fh + 2.6 * (NS - 1), wallK = 'wall:' + (o.wall ?? Math.floor(r() * AUR.walls.length)), doorK = 'door:' + (o.door ?? Math.floor(r() * AUR.doors.length));
   const wallGeo = (len, ht, holes, t = T) => wallG(len, ht, holes, t);
   // the openings, by storey: an arched door on the front, windows small and deep as in a hot country
   const front = [], back = [], side = [], doorW = 1.05, doorH = 2.1, dx = o.kind === 'tile' ? 0 : (r() < .5 ? -1 : 1) * Math.min(w * .18, 1.1);
@@ -2627,8 +2627,9 @@ function aurenneHouse(o, r) {
   const nWin = Math.max(1, Math.floor((w - 2) / 2.4));
   for (let i = 0; i < nWin; i++) { const x = -w / 2 + 1.0 + (i + .5) * (w - 2) / nWin; if (Math.abs(x - dx) < 1.3) continue; front.push({ x, y: 1.1, w: .62, h: .95, arch: 1 }); }
   back.push({ x: 0, y: 1.1, w: .62, h: .95, arch: 1 }); side.push({ x: 0, y: 1.1, w: .55, h: .8, arch: 0 });
-  if (o.two) { for (let i = 0; i < nWin + 1; i++) { const x = -w / 2 + .9 + (i + .5) * (w - 1.8) / (nWin + 1); front.push({ x, y: fh + .7, w: .66, h: 1.15, arch: 1, up: 1 }); }
-    back.push({ x: -w * .2, y: fh + .7, w: .62, h: 1.0, arch: 1, up: 1 }); side.push({ x: 0, y: fh + .8, w: .55, h: .85, arch: 1, up: 1 }); }
+  // the upper storeys, 2.6 m each (o.storeys, Session 2802 from pieces.js of Session 2725: a third at an Aurenne port's core; o.two is two)
+  for (let k = 1; k < NS; k++) { const fy = fh + 2.6 * (k - 1); for (let i = 0; i < nWin + 1; i++) { const x = -w / 2 + .9 + (i + .5) * (w - 1.8) / (nWin + 1); front.push({ x, y: fy + .7, w: .66, h: 1.15, arch: 1, up: 1 }); }
+    back.push({ x: -w * .2, y: fy + .7, w: .62, h: 1.0, arch: 1, up: 1 }); side.push({ x: 0, y: fy + .8, w: .55, h: .85, arch: 1, up: 1 }); }
   // the plinth, the four walls, the room's gloom behind every opening
   put(box(w + .16, pl, d + .16), 'plinth', 0, pl / 2, 0);
   const yW = pl;
@@ -2704,8 +2705,16 @@ function aurenneHouse(o, r) {
       put(new THREE.TorusGeometry(R * 1.03, .05, 6, 28), 'stone', x2, top + 1.01, z2, 0, Math.PI / 2);
       put(new THREE.LatheGeometry([[.001, 0], [.07, 0], [.05, .12], [.09, .2], [.001, .42]].map(([a, b]) => new THREE.Vector2(a, b)), 10), 'gold', x2, top + 1.0 + R * 1.08 - .02, z2);
       roofTop = Math.max(roofTop, top + 1.0 + R * 1.08 + .4); }
+    // the belvedere (Session 2802, pieces.js's of Session 2725; Michael's C on #2110): a small square room on the roof at the back corner
+    // away from the dome, open on four sides in round arches, under a low pyramid of pantile: the altana of a Ligurian or Sicilian harbour house
+    if (o.belvedere) { const bw = Math.min(3.2, w * .42), bh = 2.7, bx = (o.dome ? 1 : -1) * (w / 2 - bw / 2 - .2), bz = -(d / 2 - bw / 2 - .2), ar = [{ x: 0, y: .25, w: bw * .48, h: 2.0, arch: 1 }];
+      for (const [ry, ox, oz] of [[0, 0, bw / 2 - .13], [Math.PI, 0, -bw / 2 + .13], [Math.PI / 2, bw / 2 - .13, 0], [-Math.PI / 2, -bw / 2 + .13, 0]]) put(wallGeo(bw, bh, ar, .26), wallK, bx + ox, top, bz + oz, ry);
+      put(box(bw - .5, bh - .3, bw - .5), 'dark', bx, top + (bh - .3) / 2, bz);
+      put(box(bw + .3, .14, bw + .3), 'stone', bx, top + bh + .07, bz);
+      const cone = new THREE.ConeGeometry((bw + .7) / Math.SQRT2, Math.tan(24 * Math.PI / 180) * (bw + .7) / 2, 4, 1); cone.rotateY(Math.PI / 4); put(cone, 'pantile', bx, top + bh + .14 + Math.tan(24 * Math.PI / 180) * (bw + .7) / 4, bz);
+      roofTop = Math.max(roofTop, top + bh + .14 + Math.tan(24 * Math.PI / 180) * (bw + .7) / 2); }
     // the pergola: four cedar posts, two beams, the striped awning
-    if (o.pergola) { const pw = Math.min(2.6, w * .42), pd = Math.min(2.2, d * .45), px0 = w / 2 - pw / 2 - .35, pz0 = d / 2 - pd / 2 - .35, ph2 = 1.95;
+    if (o.pergola && !o.belvedere) { const pw = Math.min(2.6, w * .42), pd = Math.min(2.2, d * .45), px0 = w / 2 - pw / 2 - .35, pz0 = d / 2 - pd / 2 - .35, ph2 = 1.95;
       for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) put(new THREE.CylinderGeometry(.05, .06, ph2, 8), 'cedar', px0 + sx * pw / 2, top + ph2 / 2, pz0 + sz * pd / 2);
       for (const sz of [1, -1]) put(box(pw + .3, .09, .09), 'cedar', px0, top + ph2, pz0 + sz * pd / 2);
       const g = new THREE.PlaneGeometry(pw + .1, pd + .2); g.rotateX(-Math.PI / 2); put(g, 'awning', px0, top + ph2 + .07, pz0, 0, .06);
@@ -13501,14 +13510,24 @@ function aurenneOrrery(hAt, o = {}) {
         x.fillStyle = gv; x.fillRect(0, 0, 512, 256); const gh = x.createLinearGradient(0, 0, 512, 0); for (const [t, v] of [[0, 0], [.18, 1], [.82, 1], [1, 0]]) gh.addColorStop(t, `rgb(${v * 255 | 0},${v * 255 | 0},${v * 255 | 0})`);
         x.fillStyle = gh; x.fillRect(0, 0, 512, 256); }, '#000', '#fff');
       hz.wrapS = hz.wrapT = THREE.ClampToEdgeWrapping;
-      const haze = (c, k) => { const m = new THREE.MeshBasicMaterial({ map: hz, color: c.clone().multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+      /* Session 2801 (the gate at dusk: P10b's Gate Light glows up between its towers into the sky, ours stops at the rings' top) — the light
+         rising off the rings: a plume, soft at its foot and narrowing as it climbs, gone by its top */
+      const up = cut(256, 512, x => { let q = 2801; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; x.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 90; i++) { const t = R() ** 1.4, hw = .36 - .2 * t, cx = 128 + (R() - .5) * 2 * hw * 256, cy = 512 * (1 - t), rr = 24 + R() * 56 * (1 - .5 * t), v = .12 + R() * .16, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr);
+          g.addColorStop(0, `rgba(255,255,255,${v})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr); }
+        x.globalCompositeOperation = 'multiply'; const gv = x.createLinearGradient(0, 0, 0, 512); for (const [t, v] of [[0, 0], [.3, .18], [.6, .55], [.8, 1], [.92, .7], [1, 0]]) gv.addColorStop(t, `rgb(${v * 255 | 0},${v * 255 | 0},${v * 255 | 0})`);
+        x.fillStyle = gv; x.fillRect(0, 0, 256, 512); const gh = x.createLinearGradient(0, 0, 256, 0); for (const [t, v] of [[0, 0], [.2, .7], [.5, 1], [.8, .7], [1, 0]]) gh.addColorStop(t, `rgb(${v * 255 | 0},${v * 255 | 0},${v * 255 | 0})`);
+        x.fillStyle = gh; x.fillRect(0, 0, 256, 512); }, '#000', '#fff');
+      up.wrapS = up.wrapT = THREE.ClampToEdgeWrapping;
+      const haze = (c, k, t = hz) => { const m = new THREE.MeshBasicMaterial({ map: t, color: c.clone().multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
         m.onBeforeCompile = sh => { sh.vertexShader = 'varying float vHzA;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hzP = modelViewMatrix * vec4(position, 1.0); float hzD = -hzP.z; vHzA = smoothstep(.12, .55, abs(dot(normalize(normalMatrix * normal), normalize(-hzP.xyz)))) * smoothstep(3.0, 14.0, hzD) * smoothstep(420.0, 180.0, hzD); }');
           sh.fragmentShader = 'varying float vHzA;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', 'diffuseColor.a *= vHzA;\n#include <alphatest_fragment>'); };
         m.customProgramCacheKey = () => 'gatehaze'; m.userData.spill = k; GM_SPILL.add(m); return m; };
-      GM_MATS.haze = haze(AMBER, .42); GM_MATS.hazeDim = haze(AMBER, .2); GM_MATS.hazeRift = haze(VIOLET, .26); }
+      GM_MATS.haze = haze(AMBER, .42); GM_MATS.hazeDim = haze(AMBER, .2); GM_MATS.hazeRift = haze(VIOLET, .26);
+      GM_MATS.hazeUp = haze(AMBER, .95, up); GM_MATS.hazeUpDim = haze(AMBER, .4, up); GM_MATS.hazeUpRift = haze(VIOLET, .55, up); }
     GM_MATS.canvas.side = THREE.DoubleSide; return GM_MATS;
   }
-  const GM_GLOW = ['lit', 'dim', 'dead', 'litD', 'dimD', 'deadD', 'sigil', 'sigilDim', 'sigilDead', 'seam', 'door', 'rift', 'ember', 'spill', 'spillDim', 'spillRift', 'haze', 'hazeDim', 'hazeRift'];
+  const GM_GLOW = ['lit', 'dim', 'dead', 'litD', 'dimD', 'deadD', 'sigil', 'sigilDim', 'sigilDead', 'seam', 'door', 'rift', 'ember', 'spill', 'spillDim', 'spillRift', 'haze', 'hazeDim', 'hazeRift', 'hazeUp', 'hazeUpDim', 'hazeUpRift'];
   function lesserGateMouth(o = {}) {
     const H = gateMouthShape(o.size), SZ = GM_SIZES[o.size] ? o.size : 'm', { door: D0 } = GM_SIZES[SZ], cond = ['steady', 'failing', 'catastrophic'].includes(o.cond) ? o.cond : 'steady';
     const { R0, CY, STEP, ZF0, FZ, PLATE, holeR, HW } = H, key = (o.key || 'gate:mouth') + ':' + SZ, r = stream(key), DEG = Math.PI / 180, group = new THREE.Group();
@@ -13701,10 +13720,14 @@ function aurenneOrrery(hAt, o = {}) {
     { const hk = cond === 'steady' ? 'haze' : cond === 'failing' ? 'hazeDim' : 'hazeRift', PXh = HW + R0 * .3, PZh = FZ + R0 * .25, lo = (x0, x1, z) => { let m = Infinity; for (let i = 0; i <= 8; i++) m = Math.min(m, ground(x0 + (x1 - x0) * i / 8, z)); return m; };
       const sheet = (x, z, w, h, flip) => { const g = new THREE.PlaneGeometry(w, h); if (flip) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); } g.translate(x, lo(x - w / 2, x + w / 2, z) - .6 + h / 2, z); put(hk, g); };
       sheet(0, FZ + R0 * .14, 2 * (PXh + R0 * .25), R0 * 1.7, false); sheet(0, PZh + R0 * .55, 2 * PXh, R0 * 1.35, true); sheet(0, RINGS[0].zf + R0 * 1.15, R0 * 1.9, R0 * .75, false);
-      for (const s of [-1, 1]) { sheet(s * PXh, PZh + R0 * .32, R0 * 1.1, R0 * 2.1, s > 0); sheet(s * PXh, PZh + R0 * .5, R0 * .7, R0 * 1.4, s < 0); } }
+      for (const s of [-1, 1]) { sheet(s * PXh, PZh + R0 * .32, R0 * 1.1, R0 * 2.1, s > 0); sheet(s * PXh, PZh + R0 * .5, R0 * .7, R0 * 1.4, s < 0); }
+      /* Session 2801 — the plume (hazeUp): stood just before the headwall from the rings' top up two and a half rings over it, between the pylons;
+         a second, narrower, a little before it and turned, so it does not go to nothing seen from the court's side */
+      const uk = hk.replace('haze', 'hazeUp'), plume = (z, w, ry) => { const g = new THREE.PlaneGeometry(w, R0 * 2.6); g.translate(0, CY + R0 * .78 + R0 * 1.3, 0); g.rotateY(ry); g.translate(0, 0, z); put(uk, g); };
+      plume(FZ + .4, R0 * 2.3, 0); plume(FZ + R0 * .2, R0 * 1.5, .5); }
     const M = gateMouthMats(); let tris = 0, draws = 0; const byMat = {};
     for (const [k, gs] of B) { const g = mergeGeometries(gs); gs.forEach(x => x.dispose()); const mesh = new THREE.Mesh(g, M[k]); mesh.name = k; mesh.userData.glow = GM_GLOW.includes(k);
-      mesh.castShadow = !GM_GLOW.includes(k); mesh.receiveShadow = !['lit', 'dim', 'litD', 'dimD', 'sigil', 'sigilDim', 'seam', 'ember', 'spill', 'spillDim', 'spillRift', 'haze', 'hazeDim', 'hazeRift'].includes(k); if (M[k].userData.spill) mesh.renderOrder = k.startsWith('haze') ? 2 : 1;
+      mesh.castShadow = !GM_GLOW.includes(k); mesh.receiveShadow = !['lit', 'dim', 'litD', 'dimD', 'sigil', 'sigilDim', 'seam', 'ember', 'spill', 'spillDim', 'spillRift', 'haze', 'hazeDim', 'hazeRift', 'hazeUp', 'hazeUpDim', 'hazeUpRift'].includes(k); if (M[k].userData.spill) mesh.renderOrder = k.startsWith('haze') ? 2 : 1;
       group.add(mesh); const n = Math.round(g.attributes.position.count / 3); byMat[k] = n; tris += n; draws++; }
     return { group, tris, draws, byMat, size: SZ, cond, R0, CY, STEP, rings: RINGS.map(q => ({ ...q })), plate: +PLATE.toFixed(2), face: +FZ.toFixed(2), holeR: +holeR.toFixed(2), HW: +HW.toFixed(2), door, floors, lost, hung, counts,
       hill: { h: +H.HH.toFixed(1), a: +H.HA.toFixed(1), c: +H.HC.toFixed(1), z: +H.HZ.toFixed(1) }, camp: o.camp !== false ? camp : null, stair, sol, wards: o.wards !== false ? wards : null, way: o.wards !== false ? way : null, across: +(2 * RINGS[0].ro).toFixed(1) };

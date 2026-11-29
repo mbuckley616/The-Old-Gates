@@ -95,7 +95,7 @@ function lookHBGenome(L,pp,name,female){if(typeof hbOn!=='function'||!hbOn())ret
   const st=LOOK_HB_STYLE[L.style];if(st)G.hair={style:st[0],len:st[1]};
   G.beard=g?(LOOK_HB_BEARD[L.beard===true?'full':L.beard||'no']||0):0;
   const B=P.body[sx],lerp=(r,t)=>r[0]+(r[1]-r[0])*t;
-  /* S2803 (#2185 B) — the creator's five builds run past the people's range (−3 to 3.5 on this lerp), so the builder's sliders are held to .05–1 */
+  /* S2806 (#2185 B) — the creator's five builds run past the people's range (−3 to 3.5 on this lerp), so the builder's sliders are held to .05–1 */
   if(L.build!=null){const cl=v=>Math.max(.05,Math.min(1,v));G.muscle=cl(lerp(B.muscle,L.build));G.weight=cl(lerp(B.weight,L.build));}
   // the height slider for a stature in metres is found by measuring the morphed body (nine morphs): only when the choice changes
   if(L.tall!=null&&!(own&&L.hbTall===L.tall&&L.hbBuild===L.build))G.height=HB.heightFor(G,lerp(B.metres,L.tall));

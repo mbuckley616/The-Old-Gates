@@ -852,7 +852,7 @@ function ccDrawnOn(list,cur,kind){if(list.some(it=>it[0]===cur))return cur;
   if(kind==='beard'){const len=LOOK_HB_BEARD[cur]||0;let best=list[0][0],d=1e9;for(const it of list){const e=Math.abs((LOOK_HB_BEARD[it[0]]||0)-len);if(e<d-1e-9){d=e;best=it[0];}}return best;}
   const st=LOOK_HB_STYLE[cur];if(!st)return cur;let best=cur,d=1e9;
   for(const it of list){const o=LOOK_HB_STYLE[it[0]];if(!o||o[0]!==st[0])continue;const e=Math.abs(o[1]-st[1]);if(e<d-1e-9){d=e;best=it[0];}}return best;}
-// S2801 (Michael's B on #2185) — the Height row is your height in metres, a stepper of 1 cm inside your people's range for your body
+// S2804 (Michael's B on #2185) — the Height row is your height in metres, a stepper of 1 cm inside your people's range for your body
 // (people.js's PEOPLES[pp].body[m|f].metres: a Gatelander man 1.72–1.84 m). The look still keeps the share of the range (L.tall, 0 to 1),
 // so a save and a change of people read as before; the stepper shows lo + (hi − lo)·tall to the centimetre and steps it by one.
 function ccHeightRange(pp,L){try{const P=HB.PEOPLES[pp]||HB.PEOPLES.gatelander;return P.body[L.body==='woman'?'f':'m'].metres;}catch(e){return null;}}
@@ -905,7 +905,7 @@ function ccLookRebuild(){const cv=document.getElementById(CCL.ui.cv);if(!cv||!wi
   if(!CCL.raf)ccLookLoop();
   ccPeopleSoon();}
 function ccLookLoop(){CCL.raf=requestAnimationFrame(ccLookLoop);const m=document.getElementById(CCL.ui.modal);if(!m||m.style.display==='none'){ccLookStop();return;}const now=performance.now(),dt=Math.min(.1,(now-(CCL.last||now))/1000);CCL.last=now;if(CCL.r&&CCL.rig){if(now-CCL.touch>CCL_IDLE)CCL.yaw+=dt*CCL_SPIN;CCL.rig.root.rotation.y=CCL.yaw;try{CCL.r.render(CCL.s,CCL.c);}catch(e){}}}
-// S2802 (Michael's B on #2185; the concept artist's creator.js, peopleB) — on the new look each of the four peoples' buttons shows you as
+// S2805 (Michael's B on #2185; the concept artist's creator.js, peopleB) — on the new look each of the four peoples' buttons shows you as
 // that people would make you: the same seed, body and share of the height and build, your people's choices for your own and the other
 // peoples' first skin and second hair, in what the creator dresses you in. All four at one scale (2.05 m of height in each picture, a
 // tick at 1.8 m), with the height under each, crown to sole. Drawn one body at a time after the preview, a beat after the last change,
@@ -933,7 +933,7 @@ function ccPeopleShot(Lx,pp,w,h,span,yaw){let P=null;try{const L=window._ccLook,
     const R=ccPeopleRenderer(w,h,span);P=HB.makePerson(G,HB_LEAN);P.root.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});P.root.rotation.y=yaw;CC_PP.S.add(P.root);P.root.updateMatrixWorld(true);
     R.render(CC_PP.S,CC_PP.C);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(R.domElement,0,0,w,h);return {c,G,st:HB.statureOf(G)};}
   finally{if(P){P.root.removeFromParent();P.root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const q of ms){if(q.map&&q.map.isCanvasTexture)q.map.dispose();q.dispose();}}});if(P.skeleton&&P.skeleton.boneTexture)P.skeleton.dispose();}}}
-// S2803 (Michael's B on #2185; creator.js's BUILDS5) — the Build row is five silhouettes of your own body, slight to strong, in ink, the
+// S2806 (Michael's B on #2185; creator.js's BUILDS5) — the Build row is five silhouettes of your own body, slight to strong, in ink, the
 // one you have in rubric. Inside a people's own range the builds barely differ (the concept artist measured 5% of silhouette area
 // from end to end), so the five run past it on the same lerp, −3 to 3.5 of the people's range of muscle and weight, clamped to the
 // builder's .05 to 1 (lookHBGenome): the prototype's one rule change, which Michael's B takes with it. The middle is the people's middle.
@@ -964,14 +964,14 @@ function ccPeopleDraw(g,i){if(g!==CC_PP.gen)return;const m=document.getElementBy
       // the tick at 1.8 m, at the body's own depth, so the four compare
       const y=(1-(new THREE.Vector3(0,1.8,0).project(CC_PP.C).y+1)/2)*c.height;x.strokeStyle='rgba(232,200,96,.45)';x.lineWidth=1;x.setLineDash([3,3]);x.beginPath();x.moveTo(0,y);x.lineTo(c.width,y);x.stroke();x.setLineDash([]);
       b.querySelector('.cc-pp-m').textContent=r.st.toFixed(2)+' m';b.dataset.stature=CC_PP.st[pp]=r.st.toFixed(3);b.dataset.ms=Math.round(performance.now()-t0);CC_PP.keys[pp]=key;}}
-    catch(e){console.warn('S2802: the people\'s picture failed',pp,e);}
+    catch(e){console.warn('S2805: the people\'s picture failed',pp,e);}
     CC_PP.t=setTimeout(()=>ccPeopleDraw(g,i+1),30);return;}
   const j=i-ppB.length;if(j>=CC_BUILDS.length)return;const v=CC_BUILDS[j][0],key=ccBuildKey(L,v),S=CC_PP.sil[v];
   if(S&&S.key===key)return ccPeopleDraw(g,i+1);
   const t0=performance.now();try{const cm=ccHeightCm(own,L)||175,w=Math.round(30*2),h=Math.round(56*2),r=ccPeopleShot(Object.assign({},L,{build:v}),own,w,h,cm/100+.06,0);
     if(r){CC_PP.sil[v]={key,mask:r.c,st:r.st,ms:Math.round(performance.now()-t0),muscle:r.G.muscle,weight:r.G.weight};
       const cell=document.querySelector('#cc-look-rows .cc-build button[data-build="'+v+'"]');if(cell){ccBuildPaint(cell.querySelector('canvas'),r.c,v===ccBuildOn(L));delete cell.dataset.stale;}}}
-  catch(e){console.warn('S2803: the build\'s silhouette failed',v,e);}
+  catch(e){console.warn('S2806: the build\'s silhouette failed',v,e);}
   CC_PP.t=setTimeout(()=>ccPeopleDraw(g,i+1),30);}
 function ccLookStop(){if(CCL.raf)cancelAnimationFrame(CCL.raf);CCL.raf=0;}
 (function(){const sh=document.getElementById('cc-look-shuffle');if(sh)sh.onclick=()=>{const pp=window._ccPeople||'gatelander';let P=null;try{P=WORLD.PEOPLES[pp];}catch(e){}const pk=a=>a[Math.floor(Math.random()*a.length)];const L=window._ccLook||lookDefault(pp,playerArchetype);L.skin=pk(P&&P.skin||[L.skin]);L.hair=pk(P&&P.hair||[L.hair]);const DL=ccDrawnLists();L.style=pk(DL.styles)[0];L.beard=Math.random()<.35?pk(DL.beards.slice(1))[0]:false;L.tunic=pk(LOOK_TUNICS);L.breeches=pk(LOOK_BREECHES);L.boots=pk(LOOK_BOOTS);L.seed='player:'+Math.random().toString(36).slice(2,9);L.hb=null;if(L.body==='woman')L.beard=false;CCL.explicit.tunic=true;window._ccLook=L;ccLookRows();ccLookRebuild();};})();
