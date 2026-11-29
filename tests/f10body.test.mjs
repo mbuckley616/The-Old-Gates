@@ -13,14 +13,24 @@ await page.click('#sb'); await page.waitForTimeout(1500);
 const pick = (label) => page.evaluate((label) => { const b = [...document.querySelectorAll('#cc-look-rows button')].find(x => x.textContent === label); if (b) b.click(); return !!b; }, label);
 await page.evaluate(() => { const b = [...document.querySelectorAll('#cc-people-grid button')].find(x => /mark/i.test(x.textContent)); if (b) b.click(); });
 await page.waitForTimeout(500);
-const rows = { woman: await pick('Woman'), tall: await pick('Tall'), strong: await pick('Strong') };
+// S2801 (#2185 B): the Height row is a stepper in metres, 1 cm a step, inside the people's range; stepped to its top
+const tallest = () => page.evaluate(() => { let n = 0; for (;;) { const b = [...document.querySelectorAll('#cc-look-rows .cc-height button')].find(x => x.textContent === '\u203a'); if (!b || b.disabled || n > 40) break; b.click(); n++; }
+  const m = document.querySelector('#cc-look-rows .cc-height-m'); return { steps: n, shown: m && m.textContent, range: m && m.nextSibling && m.nextSibling.nextSibling && m.nextSibling.nextSibling.textContent }; });
+const rows = { woman: await pick('Woman'), tall: await tallest(), strong: await pick('Strong') };
 const cc = await page.evaluate(() => { const R = CCL.rig, H = R && R.rig.hb, L = window._ccLook;
   return { people: window._ccPeople, body: L.body, tall: L.tall, hb: !!H, bones: H && H.P.skeleton.bones.length, driverHidden: H && !R.rig.mesh.visible,
     g: L.hb && L.hb.sliders.g, body: H && +HB.statureOf(R.rig.hbG).toFixed(3), hbPeople: L.hb && L.hb.people, st: H && +H.st.toFixed(3), beardRow: [...document.querySelectorAll('#cc-look-rows span')].some(s => s.textContent === 'Beard') }; });
-check('the creator offers the body, the height and the build on the new look', rows.woman && rows.tall && rows.strong, rows);
+check('the creator offers the body, the height in metres (a Markish woman 1.72–1.84, stepped to 1.84 m) and the build on the new look', rows.woman && rows.tall.shown === '1.84 m' && rows.tall.range === '1.72–1.84' && rows.tall.steps >= 6 && rows.strong, rows);
 check('the creator\'s figure is the builder\'s body (163 bones) over a hidden driver, and the look carries its genome', cc.hb && cc.bones === 163 && cc.driverHidden && cc.g === 0 && cc.hbPeople === cc.people, cc);
 check('a tall Markish woman\'s body is at the top of her people\'s range (1.72 to 1.84 m, crown to sole), and there is no beard row', cc.body > 1.82 && cc.body < 1.85 && !cc.beardRow, cc);
 fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look-cv').screenshot());
+// S2801: five steps down shows 1.79 m and builds a body of 1.79 m crown to sole; a change of people keeps the share of the range
+{ const down = await page.evaluate(() => { for (let i = 0; i < 5; i++) [...document.querySelectorAll('#cc-look-rows .cc-height button')].find(x => x.textContent === '\u2039').click();
+    return document.querySelector('#cc-look-rows .cc-height-m').textContent; });
+  await page.waitForTimeout(3000);
+  const st = await page.evaluate(() => { const R = CCL.rig; return { tall: window._ccLook.tall, body: R && R.rig.hbG ? +HB.statureOf(R.rig.hbG).toFixed(3) : null }; });
+  check('the Height stepper five steps down reads 1.79 m and the figure is 1.79 m tall (within 6 mm)', down === '1.79 m' && st.body != null && Math.abs(st.body - 1.79) < .006, { down, ...st });
+  await tallest(); await page.waitForTimeout(1500); }
 // the crown braid and the plait over the shoulder (Session 1444), and shaved sides (Session 1447): the creator's Style row offers them on the new look and the figure wears them
 { const was = await page.evaluate(() => window._ccLook.style), st = {};
   for (const [label, want] of [['A crown braid', 'crown'], ['A plait over the shoulder', 'plait'], ['Shaved sides', 'shaved']]) { const ok = await pick(label); await page.waitForTimeout(3000);

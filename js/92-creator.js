@@ -852,6 +852,25 @@ function ccDrawnOn(list,cur,kind){if(list.some(it=>it[0]===cur))return cur;
   if(kind==='beard'){const len=LOOK_HB_BEARD[cur]||0;let best=list[0][0],d=1e9;for(const it of list){const e=Math.abs((LOOK_HB_BEARD[it[0]]||0)-len);if(e<d-1e-9){d=e;best=it[0];}}return best;}
   const st=LOOK_HB_STYLE[cur];if(!st)return cur;let best=cur,d=1e9;
   for(const it of list){const o=LOOK_HB_STYLE[it[0]];if(!o||o[0]!==st[0])continue;const e=Math.abs(o[1]-st[1]);if(e<d-1e-9){d=e;best=it[0];}}return best;}
+// S2801 (Michael's B on #2185) — the Height row is your height in metres, a stepper of 1 cm inside your people's range for your body
+// (people.js's PEOPLES[pp].body[m|f].metres: a Gatelander man 1.72–1.84 m). The look still keeps the share of the range (L.tall, 0 to 1),
+// so a save and a change of people read as before; the stepper shows lo + (hi − lo)·tall to the centimetre and steps it by one.
+function ccHeightRange(pp,L){try{const P=HB.PEOPLES[pp]||HB.PEOPLES.gatelander;return P.body[L.body==='woman'?'f':'m'].metres;}catch(e){return null;}}
+function ccHeightCm(pp,L){const r=ccHeightRange(pp,L);if(!r)return null;const t=L.tall==null?.5:L.tall;return Math.round((r[0]+(r[1]-r[0])*t)*100);}
+function ccHeightStep(pp,L,d){const r=ccHeightRange(pp,L);if(!r)return;const lo=Math.round(r[0]*100),hi=Math.round(r[1]*100),cm=Math.max(lo,Math.min(hi,ccHeightCm(pp,L)+d));
+  L.tall=+((cm/100-r[0])/(r[1]-r[0])).toFixed(4);if(L.tall<0)L.tall=0;if(L.tall>1)L.tall=1;}
+function ccHeightRow(box,L,pp,row){const r=ccHeightRange(pp,L);if(!r){row('Height',LOOK_HB_TALL,()=>L.tall==null?.5:L.tall,v=>{L.tall=v;});return;}
+  const cm=ccHeightCm(pp,L),lo=Math.round(r[0]*100),hi=Math.round(r[1]*100),ink=CCL.ui.ink||'#b8a880';
+  const d=document.createElement('div');d.className='cc-height';d.style.cssText='display:flex;align-items:center;gap:6px';
+  const l=document.createElement('span');l.textContent='Height';l.style.cssText='width:64px;color:'+ink+';font-size:12px;flex:none';d.appendChild(l);
+  const ar=(t,dd,off)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.title=dd<0?'1 cm shorter':'1 cm taller';b.disabled=off;
+    b.style.cssText='padding:1px 8px;cursor:'+(off?'default':'pointer')+';font:14px Georgia,serif;border-radius:4px;background:#2a2020;color:'+(off?'#5a4a3a':'#c8b8a0')+';border:1px solid #5a4a3a';
+    b.onclick=()=>{ccHeightStep(pp,L,dd);ccLookRows();ccLookRebuild();};return b;};
+  d.appendChild(ar('‹',-1,cm<=lo));
+  const v=document.createElement('b');v.className='cc-height-m';v.textContent=(cm/100).toFixed(2)+' m';v.style.cssText='min-width:52px;text-align:center;font:13px Georgia,serif;color:#f0e2c0;font-variant-numeric:tabular-nums';d.appendChild(v);
+  d.appendChild(ar('›',1,cm>=hi));
+  const s=document.createElement('small');s.textContent=(lo/100).toFixed(2)+'–'+(hi/100).toFixed(2);s.style.cssText='color:'+ink+';font-size:11px;opacity:.8';d.appendChild(s);
+  box.appendChild(d);}
 function ccLookRows(){const box=document.getElementById(CCL.ui.rows);if(!box)return;const pp=window._ccPeople||'gatelander';let P=null;try{P=WORLD.PEOPLES[pp];}catch(e){}const L=window._ccLook;
   const row=(label,items,get,set)=>{const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:6px;flex-wrap:wrap';const l=document.createElement('span');l.textContent=label;l.style.cssText='width:64px;color:'+(CCL.ui.ink||'#b8a880')+';font-size:12px;flex:none';r.appendChild(l);
     for(const it of items){const b=document.createElement('button');b.type='button';const col=typeof it==='number';b.title=col?'#'+it.toString(16).padStart(6,'0'):it[1];b.textContent=col?'':it[1];const on=get()===(col?it:it[0]);
@@ -861,7 +880,7 @@ function ccLookRows(){const box=document.getElementById(CCL.ui.rows);if(!box)ret
   box.innerHTML='';
   /* F10 (S1246) — on the new look the builder's body: man or woman, and the height and build inside the people's ranges (the creator only) */
   const hbRows=CCL.ui.skin&&typeof hbOn==='function'&&hbOn();
-  if(hbRows){row('Body',[['man','Man'],['woman','Woman']],()=>L.body||'man',v=>{L.body=v;if(v==='woman')L.beard=false;});row('Height',LOOK_HB_TALL,()=>L.tall==null?.5:L.tall,v=>{L.tall=v;});row('Build',LOOK_HB_BUILD,()=>L.build==null?.5:L.build,v=>{L.build=v;});}
+  if(hbRows){row('Body',[['man','Man'],['woman','Woman']],()=>L.body||'man',v=>{L.body=v;if(v==='woman')L.beard=false;});ccHeightRow(box,L,pp,row);row('Build',LOOK_HB_BUILD,()=>L.build==null?.5:L.build,v=>{L.build=v;});}
   if(CCL.ui.skin)row('Skin',P&&P.skin||[0xd4a878],()=>L.skin,v=>{L.skin=v;});
   row('Hair',P&&P.hair||[0x3a2a1a],()=>L.hair,v=>{L.hair=v;});
   const DL=ccDrawnLists();
