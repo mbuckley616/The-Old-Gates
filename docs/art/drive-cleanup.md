@@ -2,7 +2,7 @@
 
 Michael marked 34 of the 147 images NO on the review page (12–13 Oct 2026; `review_status` in `catalogue.csv`). Until 29 Nov 2026 they still sat in their topic folders beside the kept images, where an agent browsing the Drive could not tell them apart.
 
-**Done, 29 Nov 2026 (Session 2798):** all 34 moved into `Concept Art/99_Rejected/` in the Drive folder *The Old Gates*, through the Drive web page (the connector cannot move files it did not make). Moved, not trashed, so every `drive_url` in the catalogue still opens; the folder has the same sharing as the rest (Michael and Sean). The thumbnails in `Concept Art Session 1/02_Thumbnails` and the contact sheets were left as they are; the repo's `thumbs/` too. **A new image marked NO goes into `99_Rejected/` when its mark is written.**
+**Done, 29 Nov 2026 (Session 2798):** all 34 moved into `Concept Art/99_Rejected/` in the Drive folder *The Old Gates*, through the Drive web page (the connector cannot move files it did not make). Moved, not trashed, so every `drive_url` in the catalogue still opens; the folder has the same sharing as the rest (Michael and Sean). Their 34 Drive thumbnails (`Concept Art Session 1/02_Thumbnails` and Session 3's thumbnails) followed into `99_Rejected/Thumbnails/` the same day. The contact sheets (composites of many images) and the repo's `thumbs/` (which the catalogue and review page read) were left as they are. **A new image marked NO goes into `99_Rejected/` when its mark is written.**
 
 A few NO images were kept for one detail, named in their notes (OG-008's wrist markings, OG-067's standing stones). They are still NO: a builder reads the detail from the catalogue row, not the image.
 
