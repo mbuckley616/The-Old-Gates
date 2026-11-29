@@ -40,7 +40,7 @@ for (const id of SITES_) {
   check(`${id}: every door opens on its own ground (the church's steps aside)`, r.step && r.step.length === 0, r.step);
   check(`${id}: every door is reachable on foot (but a step-out point in another building, named)`, r.unreach && r.unreach.length === 0, r);
   check(`${id}: no step-out point stands in a terrace's wall`, r.walled && !r.walled.some(w => /terrace/.test(w)), r.walled);
-  { /* S2804 — a stack over 3.5 m a band: the cart road climbs it by its switchback (terrRoute), graded, its bed walked at 1 in 8 or less */
+  { /* S2810 — a stack over 3.5 m a band: the cart road climbs it by its switchback (terrRoute), graded, its bed walked at 1 in 8 or less */
     const w = await page.evaluate(id => { const t = WORLD.siteAnywhere(id), T = t.terr; let n = 0, fy = 0, g = 0, at = null;
       for (const rd of ROADS) { if (rd.def.a !== id && rd.def.b !== id) continue; n++; let any = false;
         const sw = rd.pts.some(p => p.fy != null), core = p => Math.hypot(p.x - t.x, p.z - t.z) < T.R - 3;

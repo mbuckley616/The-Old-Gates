@@ -313,10 +313,10 @@
   function buildRoad(def){
       const A=SITE[def.a],B=SITE[def.b];if(!A||!B)return null;
       ROAD_DEFS.push(def);
-      let pts=roadCurve(def,A,B);if(def.via!=='quay'&&def.via!=='spur')for(const t of [B,A]){const T=t.terr||null;if(T)try{const q=terrRoute(T,pts,t===A);if(q)pts=q;}catch(e){console.warn('switchback',e);}} /* S2804 — up a terraced town by its switchback */
+      let pts=roadCurve(def,A,B);if(def.via!=='quay'&&def.via!=='spur')for(const t of [B,A]){const T=t.terr||null;if(T)try{const q=terrRoute(T,pts,t===A);if(q)pts=q;}catch(e){console.warn('switchback',e);}} /* S2810 — up a terraced town by its switchback */
       return registerRoad(def,pts);
   }
-  /* S2804 (fable/terraced-towns, part five: "a cart road may switchback where a stair would be too steep") — a cart road up a terraced
+  /* S2810 (fable/terraced-towns, part five: "a cart road may switchback where a stair would be too steep") — a cart road up a terraced
      town's stack. Straight through the bands a road climbs a band's rise in a block (28 m) or less, and the bed smoothed over it (registerRoad)
      reached 1 in 3 at a 5 m stack. Where the rise is over TERR_SW.RISE (a block's run at 1 in 8), the road's part inside the core leaves its
      line: from where it comes in, it runs on its band to its column (16 or 56 m off the main street, on its own side), up it to the foot of the next
@@ -1553,7 +1553,7 @@
     const pts=road.pts;
     for(let i=0;i<pts.length-1;i++){
       const a=pts[i],b=pts[i+1];
-      const seg={ax:a.x,az:a.z,bx:b.x,bz:b.z,ay:a.y,by:b.y,len2:(b.x-a.x)**2+(b.z-a.z)**2,road,tr:a.fy!=null&&b.fy!=null}; /* S2804 — tr: a switchback's, its bed blended narrow (roadBlendOf) */
+      const seg={ax:a.x,az:a.z,bx:b.x,bz:b.z,ay:a.y,by:b.y,len2:(b.x-a.x)**2+(b.z-a.z)**2,road,tr:a.fy!=null&&b.fy!=null}; /* S2810 — tr: a switchback's, its bed blended narrow (roadBlendOf) */
       const idx=RSEG.push(seg)-1;
       const x0=Math.min(a.x,b.x)-RREACH,x1=Math.max(a.x,b.x)+RREACH,z0=Math.min(a.z,b.z)-RREACH,z1=Math.max(a.z,b.z)+RREACH;
       for(let cz=Math.floor(z0/RCELL);cz<=Math.floor(z1/RCELL);cz++)for(let cx=Math.floor(x0/RCELL);cx<=Math.floor(x1/RCELL);cx++){
@@ -1568,7 +1568,7 @@
         let acc=0,w=0;
         for(let k=-5;k<=5;k++){const j=i+k;if(j<0||j>=raw.length)continue;const wt=6-Math.abs(k);acc+=raw[j]*wt;w+=wt;}
         pts[i].y=Math.max(SEA_Y+.6,acc/w);
-        if(pts[i].fy!=null){pts[i].y=pts[i].fy;continue;} /* S2804 — a switchback's point keeps its graded height (terrRoute) */
+        if(pts[i].fy!=null){pts[i].y=pts[i].fy;continue;} /* S2810 — a switchback's point keeps its graded height (terrRoute) */
         // inside a site pad the bed is the pad — no smoothed-in dip from outside
         const st=stampAt(pts[i].x,pts[i].z);
         if(st&&st.kind==='site'&&!st.terr){const d=Math.hypot(pts[i].x-st.x,pts[i].z-st.z);const t=1-sstep(st.r-14,st.r,d);pts[i].y=pts[i].y*(1-t)+st.y*t;}
