@@ -278,7 +278,8 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   - **`f10body`** (for the bodies builder): the raised spyglass at Strong, red on both tries (`back` 0.025 and 0.001, held 0.053–0.065 m). Already
     STUCK #2224; PR #2231 (S2820) is on CI as this is written.
   - **`courthouse`** (for the look builder: the courtyard house, `courtyardHouse`, `js/38-kit.js` and `js/83-world-generator.js`). *The courtyard
-    house stands in at least two of the three towns*: 0.
+    house stands in at least two of the three towns*: 0. The suite still presses E at the door in the evaluate that turns the yaw
+    (S2822's fix, left out of it because the red kept #2233 from landing): its fixer adds `await g.frames(2)` before `interact()` as the 16 others do.
   - **`kitgods`** (for the look builder: the Church of the Weaver's row in Aurenne). 13 of 14: the port c8_1_s10 has `gods` false, 0 basins.
   - **`kitmarktown`** (for the look builder). Crashes after the loft-house checks: `TypeError: Cannot read properties of undefined (reading 'houses')`.
   - **`bladestone`** (for the look builder: `bladeStone`, `js/82-world-structures.js`). The stone's spot and the hilt read `null`, then `TypeError:

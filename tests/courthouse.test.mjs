@@ -106,7 +106,7 @@ if (inside) {
     await page.evaluate(() => { const h = currentHouse, T = h._courtHouse, F1 = T.floors[1] - T.floors[0]; px = T.sh.A + 2.9; pz = T.sh.A + 2.9; jumpY = F1; yaw = Math.PI / 4; pitch = -.2; });
     await g.frames(6);
     await page.screenshot({ path: path.join(here, '../docs/prototypes/courtyard-gallery-ingame.png') }); console.log('  (picture: docs/prototypes/courtyard-gallery-ingame.png)');
-    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; }); await g.frames(2); await page.evaluate(() => interact());
+    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; interact(); });
     for (let k = 0; k < 40 && (await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
     check('at the door E takes you out', !(await page.evaluate(() => isInterior())));
   }
