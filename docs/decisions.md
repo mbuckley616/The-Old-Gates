@@ -3,6 +3,16 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### Rare specimens and the field guide's plates (from the concept artist, 2026-11-29, #2240)
+**The question.** The nine rare specimens (Michael's B on #1463) each open only at their own hour or weather, but in the world each is drawn as another herb's mesh, and the field guide shows them in words only; backlog L8 owes their bodies and the guide's plates (OG-097). The concept artist built all nine as themselves, open and shut, in metres, and laid the guide's rare page in the approved open book (#116 A) three ways. How should the guide show a specimen?
+
+**Options.**
+- **A.** The game's words: one text entry per specimen, no picture; in the world each stays another herb's mesh.
+- **B (recommended).** A plate in ink and wash: a 200 × 150 plate beside each entry, the specimen's own mesh drawn once and washed in sepia, with a 10 cm bar; a specimen seen shut shows its bud, one not yet found an empty frame; the facing page lists what to come back for. About 30 ms a plate, 0.7 s for all nine. Bodies 616 to 8,372 triangles, 2 or 3 draws.
+- **C.** OG-097 as drawn: as B, in full colour, in a vignette of its own ground and sky at its hour, the bud sketched in the corner and the study's three marks under the words. About 70 ms a plate, 1.8 s for all nine.
+
+Under any of the three the nine bodies can replace the stand-in herbs in the world. The concept artist recommends B: it reads as a naturalist's book in the parchment's ink, where C's vignettes turn into dark blots at night and in rain and draw a second scene for every plate. Prototype `docs/prototypes/levelup/specimens.html`; entry in `docs/concepts.md`.
+
 ### The courtyard house on a terraced town (from the look builder, 2026-11-29, #2236)
 **The question.** Since the terraced towns landed (S2793–S2811), no Aurennais port has the courtyard house (PKIT.au.courtyard, Michael's A on #329 and #318), nor does an inland town on terraces; only the flat towns keep it, and `courthouse` is red on main. A terrace band is 28 m between its edges with a cross street through its middle, so a house fronting a street has about 11 m before the bank; the courtyard house is 15.5 m deep. Facing it onto a climbing street puts it across the band's cross street, and sliding it along its street (±10 m) finds nowhere.
 
