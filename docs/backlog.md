@@ -271,12 +271,12 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   and a suite that failed there once may have had its retry skipped past the budget. Each item is one suite; strike it with the session that
   fixes it. The owner comes from the code map, and the owner corrects it if it is wrong. The failing lines are in the shard's log.
   *Red twice, the game's or not yet known:*
-  - **`fists` and `f10hands`** (for the bodies builder: the first-person hands cut from the builder body, `fpHBBake`/`FP_HB`, `js/16-viewmodel.js`,
+  - ~~**`fists` and `f10hands`** (for the bodies builder: the first-person hands cut from the builder body, `fpHBBake`/`FP_HB`, `js/16-viewmodel.js`,
     and the middle level, `hbMerge`/`hbLevel`, `js/32-people.js`). *A fist with its forearm is one mesh of 2,000–4,000 triangles* reads 830 (854
     before S2807); `f10hands` the same 830 against 2,000–5,000. Bisected here: 3,586 at `2c4d300d7^` (s2050), 854 at `13e7b2318`, so S2739's
-    *middle level thinned by cells* thinned the hands too. Whether the hands should keep the full level or the checks move is the owner's call.
-  - **`f10body`** (for the bodies builder): the raised spyglass at Strong, red on both tries (`back` 0.025 and 0.001, held 0.053–0.065 m). Already
-    STUCK #2224; PR #2231 (S2820) is on CI as this is written.
+    *middle level thinned by cells* thinned the hands too. Whether the hands should keep the full level or the checks move is the owner's call.~~ — done, Session 2827
+  - ~~**`f10body`** (for the bodies builder): the raised spyglass at Strong, red on both tries (`back` 0.025 and 0.001, held 0.053–0.065 m). Already
+    STUCK #2224; PR #2231 (S2820) is on CI as this is written.~~ — done, Session 2820 (PR #2231 merged)
   - **`courthouse`** (for the look builder: the courtyard house, `courtyardHouse`, `js/38-kit.js` and `js/83-world-generator.js`). *The courtyard
     house stands in at least two of the three towns*: 0. The suite still presses E at the door in the evaluate that turns the yaw
     (S2822's fix, left out of it because the red kept #2233 from landing): its fixer adds `await g.frames(2)` before `interact()` as the 16 others do. **Session 2825:** the cause is the terraces: no 15.5 m courtyard house fits a band behind a street (about 11 m), so no terraced town has one; DECISION #2236.
@@ -292,7 +292,8 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   - ~~**`jobseed`**~~ — **fixed, Session 2830 (`roadLineFixed` climbs the switchback as `buildRoad` does; the camp reads the spline, unchanged; 0 of 69 of another length).** (for the systems builder: the town jobs' roads, `js/87-world-quests.js`). 69 roads, 2 of another length than the built road's.
   - **`feaststalls`** (for the bodies builder: the Caravan's string, `caravanString`, `js/34-creatures.js`; the stall's table for the look
     builder). Three checks: the pack camels couch at noon (0.13 m up) but 2 ropes stay tied, the lowest −0.05 m; the string's `after` null;
-    the caravan's table 11 of 12 points on a solid.
+    the caravan's table 11 of 12 points on a solid. **Sessions 2827, 2832 (bodies):** the string's two checks green (the string moves as one off a
+    solid, the ropes rest on the ground when couched); the table's 11 of 12 is the look builder's and still red.
   - ~~**`foewarm`**~~ — **fixed, Session 2829 (the swords' worked fittings, `fit:knotBand` and kin, share one program, warmed by a stand-in in `prewarmFoes`).** (for the systems builder: `prewarmFoes`, `js/42-zone-enemies.js`, with `js/34-creatures.js`). *Raising every foe kind compiles
     no shader and adds no program*: 18 → 20 compiles, 160 → 161 programs.
   - ~~**`cookfed`**~~ — **fixed, Session 2828 (S2778's Fire Arrows made the page six; the check reads 6).** (for the systems builder: the cooking page). *The page: 6 recipes, cooks two at 100 ("Two: Roast Meat."), Esc closes*; every
