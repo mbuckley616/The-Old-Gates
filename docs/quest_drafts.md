@@ -2,7 +2,7 @@
 
 These are the quest writer's drafts. None of them is canon until Michael promotes it into `quest_writing.md`, and none is a spec until it is approved. Each draft gives the quest's shape, every line verbatim with its speaker and people, and a note on what in the code would carry it.
 
-Calls read to: 2026-10-16T17:51:09.360Z (run 60, 28 Nov: no new calls on the page)
+Calls read to: 2026-10-16T17:51:09.360Z (run 61, 29 Nov: no new calls on the page)
 
 ---
 
@@ -8557,3 +8557,70 @@ The shuttered shop's *Gone to the city. Door nailed.* is the narrator's, and sta
 - **No save.** The tagline is rebuilt with the town from its seed, as now. Nothing goes in `worldState`.
 - **A check.** A check script, not a suite (CLAUDE.md, *basic tests*): build one town on each island and read each shop's `tagline` against the table by its keeper's people. Every guild, keep and shipwright has a line. The town's lot names and keepers are the same before and after.
 - **Overlap.** PR #2058 (*towns dressed*, deep work) edits `82-world-structures.js` and `83-world-generator.js` near here. The build waits for it to land, or touches only the two places named.
+
+## The Serpent at the Quay — what the ports say of the thing in the deep water, and of the narrows
+
+*Unapproved. Drafted 29 Nov 2026.* Owed by the build sheet for Michael's B on *The sea that pushes back* (`docs/design/the-sea-that-pushes-back-build.md`, session 7: "the quay's four lines and the two log lines"). The systems builder's sessions are on main: the races and their set (`seaRaces`, `raceSet`, `86-world-crime.js`), the reefs, the serpent's rise, coil, ballista, driven off and slain (`serpentDriven`, `serpentSlain`, `stats.serpentsDriven`, `stats.serpentsSlain`). Today nobody ashore says a word about any of it.
+
+**The two log lines** are on main already in the narrator's voice (*The serpent is slain. 3 Serpent Scales.* and *The serpent dives and does not rise again. A scale floats where it went down.*; review run 58, clean). They stay word for word. This draft writes only the quay's talk.
+
+**What the canon allows.** The serpent is a gate's antibody loose at sea (the sheet, on §9a), and §9a's antibodies are *nothing anyone has words for*: so the quays call it *the serpent* and nobody explains it. It rises for your ship and never for a merchantman, and §10a forbids saying why: every line below notices it and none gives a reason. The canon does not say the serpent has a name of its own anywhere. The plainer thing is to give it none, and the Old Blood line gives only the older word for a *thing* like it.
+
+### 1. Where it is said
+
+One line at a time in a port's *Any news?*, beside the other live rumours (`liveRumours(site)`, `87-world-quests.js`), only where `site.kind==='port'`. The line goes by the island's people (`nationKeyOf`), as the war's rumours do, and by what you have done, read from `worldState.stats`:
+
+| State | When |
+|---|---|
+| **Heard of** | `serpentsDriven` and `serpentsSlain` both 0 |
+| **Driven off** | `serpentsDriven` ≥ 1 and `serpentsSlain` 0 |
+| **Slain** | `serpentsSlain` ≥ 1 |
+| **The narrows** | as well as the line above, at a port within 2,500 m of a race's middle (`seaRaces()`); `{dir}` is `compassWord(r.x-site.x, r.z-site.z)` |
+
+That is the sheet's four lines (three of the serpent, one of the race), each in the three islands' registers.
+
+### 2. Heard of
+
+**Gatelands** (Townsperson, Gatelander): "There's a thing comes up out past the shoals, long as a church, and no name on it but the serpent. It's never once troubled the herring boats. What the deep wants, the deep doesn't say. Keep the shallows under you, and the Weaver keep you."
+
+**The Mark** (Townsperson, Markman): "Something lives in the deep water. Longer than a hall. The lads call it the serpent. It's never gone for a fishing boat. Not once. Make of that what you like. If it comes up for you, run for the stones. It won't follow you into the shallows. Iron and blood, I'd not cross without a bolt-thrower aboard."
+
+**Aurenne** (Townsperson, Aurennais): "The insurers on the quay will not write a hull for open water this season, Master, unless she sails in company. There is a creature, the quay calls it the serpent, which has yet to trouble a merchantman. Whose ships it does trouble, the insurers decline to say, and I confess I have not pressed them."
+
+### 3. Driven off
+
+**Gatelands**: "They're saying you sent the serpent down with its own blood in the water. I'd not call it gone. A thing that size has a long memory, I'd think, if it has one at all. But you came home, and that's the most anyone asks of the sea."
+
+**The Mark**: "Heard you drove the serpent off. Aye. Good. Didn't kill it, though. Bring more bolts next time."
+
+**Aurenne**: "One hears you persuaded the serpent to withdraw, Master. The insurers were most interested. They wished to know whether the arrangement is permanent. I told them I thought it unlikely, and that you had signed nothing."
+
+### 4. Slain
+
+**Gatelands**: "They're saying you brought the serpent's skull in off the sea. I'd not have believed it, and I'd not have believed the serpent either, till the herring men saw it. By the Weaver, there are things in the deep we've no business naming, and you've gone and killed one."
+
+**The Mark**: "Heard you killed the serpent. Took its skull, too. Iron and blood. You'll not buy your own drink on this quay."
+
+**Aurenne**: "One hears you have the serpent's skull, Master. A carter has already offered me a price for the sight of it. I explained that it was not mine to sell, and that I was not entirely certain it was yours."
+
+### 5. The narrows
+
+True to the set: slack at 00:00, 06:00, 12:00 and 18:00, strongest between, a swimmer carried with it.
+
+**Gatelands**: "The narrows {dir} of here run like a mill-race, out and back, out and back. Go at the turn, when the water stands: dawn, noon, dusk and midnight, near enough. The tide never yet waited on a man in a hurry."
+
+**The Mark**: "The narrows {dir} of here run hard. Slack four times a day. Dawn, noon, dusk, midnight. Cross then. Any other hour it takes you sideways. Swimmers too."
+
+**Aurenne**: "The narrows {dir} of here are not to be attempted outside slack water, Master: dawn, noon, dusk and midnight, near enough. Between those hours the current holds every advantage, and it does not renegotiate."
+
+### 6. The Old Blood (optional)
+
+`liveRumours` reads the town, not the speaker, so an Old Blood townsperson speaks the island's line, as they do every rumour today. If the builder passes the speaker's `def` and it is Old Blood, this one line replaces *Heard of*; otherwise leave it out, which is the plainer thing.
+
+**Old Blood** (Townsperson): "*Péist.* That is the older word. It was a word for the thing in the well, before there were boats."
+
+### 7. What carries it
+
+- **`87-world-quests.js`, `liveRumours(site)`** (not under the terraces freeze, which holds 80–83 and 89): after the war's rumours, `if(site.kind==='port')`, push the state's line for `nationKeyOf(ci,cj)` (`gatelands`, `mark`, `aurenne`), and the narrows line when a race lies within 2,500 m. One table, `SERPENT_TALK={heard:{gatelands,mark,aurenne},driven:{…},slain:{…},narrows:{…}}`, beside the function.
+- **No new `worldState` key, no roll, no rule.** The stats are the character's and already in `SS_CHAR_WS`; which rumour is picked stays `liveRumours`' cosmetic `Math.random`.
+- **A check, not a suite** (CLAUDE.md, *basic tests*): at one port on each island, set the two stats through the three states and read `liveRumours(site)` for the line; one port beside a race for the narrows with `{dir}` filled. Or two checks added to the `serpent` suite, if its owner prefers.
