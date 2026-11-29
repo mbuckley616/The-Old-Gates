@@ -178,7 +178,8 @@ function fpHBBake(H,sd,el,left){
         a.addScaledVector(v.fromBufferAttribute(pa,i).applyMatrix4(m),w);an.addScaledVector(n.fromBufferAttribute(na,i).applyMatrix3(N3.setFromMatrix4(m)),w);}
       if(wsum<.5)continue;a.divideScalar(wsum);if(a.z>el)continue;ok[i]=1;hw[i]=hs/wsum;out[i*3]=a.x;out[i*3+1]=a.y;out[i*3+2]=a.z;an.normalize();nout[i*3]=an.x;nout[i*3+1]=an.y;nout[i*3+2]=an.z;}
     // the triangles wholly kept, their vertices renumbered
-    const ix=G.index.array,map=new Int32Array(N).fill(-1),idx=[],pos=[],nor=[],col=[];let m=0;
+    // S2827 — from the full index the middle level keeps (ix0), not its thinned one (S2739): the hands are seen at arm's length
+    const ix=G.userData.ix0||G.index.array,map=new Int32Array(N).fill(-1),idx=[],pos=[],nor=[],col=[];let m=0;
     const gc=EQ.hands?new THREE.Color(EQ.hands.matCol!=null?EQ.hands.matCol:0x6a4a2a):null,c=new THREE.Color();let ar=0,ag=0,ab=0,an2=0;
     for(let t=0;t<ix.length;t+=3){const A=ix[t],B=ix[t+1],Cc=ix[t+2];if(!ok[A]||!ok[B]||!ok[Cc])continue;
       for(const q of [A,B,Cc]){if(map[q]<0){map[q]=m++;pos.push(out[q*3],out[q*3+1],out[q*3+2]);nor.push(nout[q*3],nout[q*3+1],nout[q*3+2]);

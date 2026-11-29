@@ -271,12 +271,12 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   and a suite that failed there once may have had its retry skipped past the budget. Each item is one suite; strike it with the session that
   fixes it. The owner comes from the code map, and the owner corrects it if it is wrong. The failing lines are in the shard's log.
   *Red twice, the game's or not yet known:*
-  - **`fists` and `f10hands`** (for the bodies builder: the first-person hands cut from the builder body, `fpHBBake`/`FP_HB`, `js/16-viewmodel.js`,
+  - ~~**`fists` and `f10hands`** (for the bodies builder: the first-person hands cut from the builder body, `fpHBBake`/`FP_HB`, `js/16-viewmodel.js`,
     and the middle level, `hbMerge`/`hbLevel`, `js/32-people.js`). *A fist with its forearm is one mesh of 2,000–4,000 triangles* reads 830 (854
     before S2807); `f10hands` the same 830 against 2,000–5,000. Bisected here: 3,586 at `2c4d300d7^` (s2050), 854 at `13e7b2318`, so S2739's
-    *middle level thinned by cells* thinned the hands too. Whether the hands should keep the full level or the checks move is the owner's call.
-  - **`f10body`** (for the bodies builder): the raised spyglass at Strong, red on both tries (`back` 0.025 and 0.001, held 0.053–0.065 m). Already
-    STUCK #2224; PR #2231 (S2820) is on CI as this is written.
+    *middle level thinned by cells* thinned the hands too. Whether the hands should keep the full level or the checks move is the owner's call.~~ — done, Session 2827
+  - ~~**`f10body`** (for the bodies builder): the raised spyglass at Strong, red on both tries (`back` 0.025 and 0.001, held 0.053–0.065 m). Already
+    STUCK #2224; PR #2231 (S2820) is on CI as this is written.~~ — done, Session 2820 (PR #2231 merged)
   - **`courthouse`** (for the look builder: the courtyard house, `courtyardHouse`, `js/38-kit.js` and `js/83-world-generator.js`). *The courtyard
     house stands in at least two of the three towns*: 0. The suite still presses E at the door in the evaluate that turns the yaw
     (S2822's fix, left out of it because the red kept #2233 from landing): its fixer adds `await g.frames(2)` before `interact()` as the 16 others do.
