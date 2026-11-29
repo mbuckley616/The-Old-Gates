@@ -5736,6 +5736,14 @@ function legWrapStats(body, meshes) {
 function posedOf(m) { m.updateMatrixWorld(true); return skinnedPositions(m, m.geometry.attributes.position.count); }
 // the hands against a long skirt, on the posed body (Session 887), radially: in 2 cm bands and 36 directions round the
 // skirt's own middle, a hand point (rest x past .415) is inside if it is nearer that middle than the furthest of the skirt's points there
+// the resting hands against the thighs (Session 2793; the concept artist's note on #2185): seen from the front, how far each hand's points
+// lie inside the leg's outer edge at their own height (the body's points within 30 cm of the middle, on the hand's side, in a 2 cm band).
+// 0 or less is a hand hung beside the thigh; much more is a hand laid in front of it, toward the groin
+const THIGH_HANDS = { in: .03, steps: 15 };
+function handsOnThighs(body, PP = posedBody(body)) { const R0 = PACK.rest, hands = PACK.handV || (PACK.handV = [...new Set(PACK.G['body'])].filter(i => Math.abs(R0[i * 3]) > .415)), band = y => Math.floor(y / .02), out = { L: -1, R: -1 };
+  const leg = { L: new Map(), R: new Map() }; for (const i of bodyV()) { if (Math.abs(R0[i * 3]) > .3) continue; const x = PP[i * 3], s = x > 0 ? 'L' : 'R', b = band(PP[i * 3 + 1]); leg[s].set(b, Math.max(leg[s].get(b) || 0, Math.abs(x))); }
+  for (const h of hands) { const x = PP[h * 3], s = R0[h * 3] > 0 ? 'L' : 'R', e = leg[s].get(band(PP[h * 3 + 1])); if (e === undefined) continue; out[s] = Math.max(out[s], e - (s === 'L' ? x : -x)); }
+  return { L: +out.L.toFixed(3), R: +out.R.toFixed(3), worst: +Math.max(out.L, out.R).toFixed(3) }; }
 function handsInSkirt(body, skirt, PP = posedBody(body), sv0, thin = 0) {
   const R0 = PACK.rest, SP = posedOf(skirt), sv = sv0 || PACK.skirtV || (PACK.skirtV = [...new Set(PACK.R.skirtLong)]), B = new Map(), C = new Map(), band = y => Math.floor(y / .02), dir = (dx, dz) => Math.round((Math.atan2(dx, dz) / (Math.PI * 2) + 1) * 36) % 36;
   for (const i of sv) { const b = band(SP[i * 3 + 1]); const c = C.get(b) || [0, 0, 0]; c[0] += SP[i * 3]; c[1] += SP[i * 3 + 2]; c[2]++; C.set(b, c); }
@@ -6147,6 +6155,13 @@ function* makePersonSteps(G, o = {}) {
   // bones, and the neck lifted back by most of it so the face still looks ahead
   if (pose.stoop) { for (const n of ['spine02', 'spine01']) byName[n].quaternion.multiply(q(.12 * pose.stoop, 0, 0)); byName['neck01'].quaternion.multiply(q(-.18 * pose.stoop, 0, 0)); }
   for (const side of ['L', 'R']) { const sg = side === 'L' ? -1 : 1; for (let f = 2; f <= 5; f++) for (let j = 1; j <= 3; j++) { const b = byName[`finger${f}-${j}.${side}`]; if (b) b.quaternion.copy(q(0, 0, sg * (.25 + .12 * j))); } }
+  // the hands beside the thighs, not before them (Session 2793; the concept artist's note on #2185): a woman's wider hips, and a heavier or
+  // stronger body, put the hanging hands in front of the hip at the genome's own arm. Standing, the arms are lifted out from the side two
+  // hundredths of a radian at a time until no point of either hand lies more than THIGH_HANDS.in inside the leg's outer edge, seen from the
+  // front (handsOnThighs). Not seated, and not under a full cloak (built round the arms where they are, as the skirt's lift below)
+  let thighs = null; if (!D.chair && !D.seat && !(D.cloak && !D.cape)) { let k = 0; for (; ; k++) { root.updateMatrixWorld(true); thighs = handsOnThighs(body); if (thighs.worst <= THIGH_HANDS.in || k >= THIGH_HANDS.steps) break; pose.arm -= .02;
+      byName['upperarm01.L'].quaternion.copy(plumb.clone().multiply(q(0, 0, -pose.arm))); byName['upperarm01.R'].quaternion.copy(plumb.clone().multiply(q(0, 0, pose.arm))); }
+    thighs.lift = +(k * .02).toFixed(2); thighs.arm = +pose.arm.toFixed(3); }
   // seated (Session 1106; OG-065's Garrick): the thighs swung forward to level and spread a little, the shins sloped forward to the
   // footboard, the feet level; the forearms laid forward along the chair's arms, the upper arms lifted out from the side, three
   // hundredths of a radian at a time, until each forearm lies outside the hips by the arm post's width (the chair is built to them after)
@@ -6328,7 +6343,7 @@ function* makePersonSteps(G, o = {}) {
   yield;
   let tierFit = null; if (D.tier && (tierHelmOn(D) || hoodUpOn(D) && !D.helm)) { root.updateMatrixWorld(true); const F = fitHead({ root, skeleton, byName, meshes }), h = D.helm ? tierHelm(D.tier, F, { bold: true, closed: true }) : hoodDress(D.tier, F, { bold: true });
     if (h) { byName['head'].add(h.group); tierFit = { F, h }; const st = { tier: D.tier, tris: h.tris, draws: h.draws, gap: h.gap, size: h.size, above: h.top }; if (D.helm) helmStats = st; else hoodStats = { ...(hoodStats || {}), dress: st }; } }
-  root.position.y = -(chairSt ? chairSt.ground : seatSt ? seatSt.ground : sandalSt ? sandalSt.ground : minY); return { root, skeleton, byName, meshes, hat: hatStats, lenses: lensStats, specs: specStats, wheel: wheelStats, patches: patchesStats, ivy: ivySt, birds: birdSt, twigs: twigSt, shuttle: shuttleStats, guildStar: starStats, coldLook: { eyes: G.eyes, skin: G.skin }, buttons: buttonStats, hair: hairStats, cloak: cloakStats, tabard: tabardStats, sash: sashStats, shoulderWrap: shoulderWrapStats, wrap: wrapStats, veil: veilStats, wrapTail: tailStats, earrings: earStats, circlet: circletStats, mask: maskStats, eyepatch: patchStats, necklace: neckStats, beltCoins: beltCoinStats, beltCharms: charmStats, sandals: sandalSt, sashBelt: sashBeltSt, cord: cordStats, lacing: laceStats, skirtHands, hood: hoodStats, brows: browStats, helm: helmStats, mail: mailSt, shield: shieldStats, satchel: satchelStats, backpack: backpackStats, astrolabe: astroStats, reliquary: reliqStats, scholarKit: sKitStats, spear: spearStats, crossbow: crossbowStats, staff: staffStats, basket: basketStats, lantern: lanternStats, book: bookStats, tankard: tankardStats, hammer: hammerStats, sword: swordStats, pipe: pipeStats, legWraps: legWrapSt, chair: chairSt, seat: seatSt && seatSt.stats, coat: coatSt, coatHood: coatHoodSt, tierFit };
+  root.position.y = -(chairSt ? chairSt.ground : seatSt ? seatSt.ground : sandalSt ? sandalSt.ground : minY); return { root, skeleton, byName, meshes, thighs, hat: hatStats, lenses: lensStats, specs: specStats, wheel: wheelStats, patches: patchesStats, ivy: ivySt, birds: birdSt, twigs: twigSt, shuttle: shuttleStats, guildStar: starStats, coldLook: { eyes: G.eyes, skin: G.skin }, buttons: buttonStats, hair: hairStats, cloak: cloakStats, tabard: tabardStats, sash: sashStats, shoulderWrap: shoulderWrapStats, wrap: wrapStats, veil: veilStats, wrapTail: tailStats, earrings: earStats, circlet: circletStats, mask: maskStats, eyepatch: patchStats, necklace: neckStats, beltCoins: beltCoinStats, beltCharms: charmStats, sandals: sandalSt, sashBelt: sashBeltSt, cord: cordStats, lacing: laceStats, skirtHands, hood: hoodStats, brows: browStats, helm: helmStats, mail: mailSt, shield: shieldStats, satchel: satchelStats, backpack: backpackStats, astrolabe: astroStats, reliquary: reliqStats, scholarKit: sKitStats, spear: spearStats, crossbow: crossbowStats, staff: staffStats, basket: basketStats, lantern: lanternStats, book: bookStats, tankard: tankardStats, hammer: hammerStats, sword: swordStats, pipe: pipeStats, legWraps: legWrapSt, chair: chairSt, seat: seatSt && seatSt.stats, coat: coatSt, coatHood: coatHoodSt, tierFit };
 }
 
 // palettes from OG-025: undyed wool, browns, slate blue, madder red; furs; ash-blond to red hair; pale to weathered skin
@@ -6664,5 +6679,5 @@ function castGenome(name, o = {}) {
   G.height = heightFor(G, C.metres); G.cast = name; return G;
 }
 
-return {loadPack,lozHemY,neckBandY,scarLine,seeded,browShape,astrolabeParts,reliquaryParts,scholarKitParts,swordParts,makePerson,makePersonIter,markGenome,toSaved,fromSaved,statureOf,heightFor,peopleGenome,rollGenome,castGenome,HAIR_STYLES,slvX,SWORDS,SPEAR_HEADS,CROSSBOWS,MANTLE_CUT,CLOAK_BACK_CLEAR,CLOAK_BACK_SIDE,CLOAK_BACK_LEAN,CLOAK_BACK_OPEN,BODY_SLIDERS,GARMENTS,DRESS_FLAGS,PEOPLES,CAST,MH_PACK_SHA256,get PACK(){return PACK;}};
+return {loadPack,lozHemY,neckBandY,scarLine,seeded,browShape,astrolabeParts,reliquaryParts,scholarKitParts,swordParts,handsOnThighs,makePerson,makePersonIter,markGenome,toSaved,fromSaved,statureOf,heightFor,peopleGenome,rollGenome,castGenome,HAIR_STYLES,slvX,SWORDS,SPEAR_HEADS,CROSSBOWS,MANTLE_CUT,CLOAK_BACK_CLEAR,CLOAK_BACK_SIDE,CLOAK_BACK_LEAN,CLOAK_BACK_OPEN,THIGH_HANDS,BODY_SLIDERS,GARMENTS,DRESS_FLAGS,PEOPLES,CAST,MH_PACK_SHA256,get PACK(){return PACK;}};
 })();
