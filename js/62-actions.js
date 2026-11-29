@@ -185,6 +185,44 @@ function foeLookStep(e,dt,dun){const L=e&&e._lookAt;if(!L)return false;const now
   if(dun){const hy=e.isWraith?Math.sin(swT*1.4+e.ph)*.12:0;e.mesh.position.set(e.x,e.baseY+hy,e.z);e.mesh.rotation.y=e.combatYaw;e.el.position.set(e.x,.8,e.z);}
   else{const y=foeY(e);e.mesh.position.set(e.x,y,e.z);e.el.position.set(e.x,y+.8,e.z);e.mesh.lookAt(e.x+Math.sin(e.combatYaw),y,e.z+Math.cos(e.combatYaw));}
   return true;}
+// S2790 — the chandelier's rope (ranged by job B, Michael's B on #2153): an arrow of yours, of any head, that passes through a fort
+// hall's chandelier rope within 1.2 m of its hook cuts it (D_CHANDELIERS, the look builder's S2785 records). The wheel falls freely to
+// the floor, on the play clock, and its light goes out as it drops. Where it lands, every foe on that floor within 2 m of the spot
+// under the hook takes 30 and the posture break's 1.5 s stagger (a Wolf or a Skeleton dies of it; a Hollowed, 40, stands staggered).
+// Once a chandelier: it stays down for the visit, as a lit brazier stays lit, and is hung again with the fort. The rope is 2.2 cm; an
+// arrow counts as in it within 12 cm of its axis. Nothing is saved past the visit.
+const ROPE_HOOK_M=1.2,ROPE_HIT_M=.12,CHAND_FALL_DMG=30,CHAND_FALL_R=2,CHAND_STAGGER_S=1.5,CHAND_G=9.8;
+function chandBase(c){return c.floor===2?FLOOR2_Y:0;}
+// the arrow's step from (x0, y0, z0) to where it is now; the chandelier it cut, or null
+function arrowRopeCut(a,x0,y0,z0){if(typeof D_CHANDELIERS==='undefined'||!D_CHANDELIERS.length||!a)return null;
+  const x1=a.position.x,y1=a.position.y,z1=a.position.z,dx=x1-x0,dz=z1-z0,L2=dx*dx+dz*dz;
+  for(const c of D_CHANDELIERS){if(c.down||c.floor!==currentFloor||!c.rope)continue;
+    let t=L2>1e-12?((c.x-x0)*dx+(c.z-z0)*dz)/L2:0;t=Math.max(0,Math.min(1,t));
+    if(Math.hypot(x0+dx*t-c.x,z0+dz*t-c.z)>c.rope.r+ROPE_HIT_M)continue;
+    const y=y0+(y1-y0)*t-chandBase(c);if(y>c.rope.y1||y<Math.max(c.rope.y0,c.hookY-ROPE_HOOK_M))continue;
+    if(dropChandelier(c))return c;}
+  return null;}
+// the named action: the chandelier c's rope parts and it falls; false if it is down already or not this fort's
+function dropChandelier(c){if(!c||c.down||typeof D_CHANDELIERS==='undefined'||D_CHANDELIERS.indexOf(c)<0)return false;
+  c.down=true;c.fallAt=playClockS;c.drop=Math.max(.1,c.ringY-.05);c.landAt=c.fallAt+Math.sqrt(2*c.drop/CHAND_G);c.landed=false;
+  if(c.light){const i=TORCHES.findIndex(q=>q.l===c.light);if(i>=0)TORCHES.splice(i,1);c.light.intensity=0;if(c.light.parent)c.light.parent.remove(c.light);c.lightOut=c.light;c.light=null;} /* the scene's light pool keeps a source it swept, and skips one at 0 */
+  if(c.mesh&&typeof INT_CHAND_MAT!=='undefined')c.mesh.traverse(o=>{if(o.isMesh&&o.material===INT_CHAND_MAT.flame)o.visible=false;});
+  showMsg('The rope parts.','#c8b880');return true;}
+// each frame below ground: a falling chandelier's drop, and what it lands on
+function tickChandeliers(){if(typeof D_CHANDELIERS==='undefined')return;const now=playClockS;
+  for(const c of D_CHANDELIERS){if(!c.down||c.landed)continue;const T=c.landAt-c.fallAt,f=T>0?Math.min(1,Math.max(0,(now-c.fallAt)/T)):1;
+    if(c.mesh)c.mesh.position.y=chandBase(c)-c.drop*f*f;
+    if(now>=c.landAt){c.landed=true;if(c.mesh)c.mesh.rotation.z=.12;chandelierLand(c);}}}
+function chandelierLand(c){const hit=[];if(typeof sndPowerHit==='function')sndPowerHit();
+  for(const e of (typeof ENEMIES!=='undefined'?ENEMIES:[])){if(!e||e.dead||e.floor!==c.floor||Math.hypot(e.x-c.x,e.z-c.z)>CHAND_FALL_R)continue;
+    e.hp=Math.max(0,e.hp-CHAND_FALL_DMG);if(e.hpFg){e.hpFg.scale.x=e.hp/e.maxHp;e.hpFg.position.x=(e.hp/e.maxHp-1)*.275;}
+    if(typeof dmgNum==='function')dmgNum(e,CHAND_FALL_DMG,{},{kind:''});
+    if(e.hp<=0){killE(e,' (CHANDELIER)');hit.push(e);continue;}
+    e.alert=true;
+    if(typeof e.posture==='number'&&!isStaggered(e))applyPostureDamage(e,e.maxPosture||999,performance.now()/1000);
+    if(!isStaggered(e)){staggered.push({e,t:CHAND_STAGGER_S});if(typeof staggerFlash==='function')staggerFlash(e);}
+    hit.push(e);}
+  c.hit=hit.length;return hit;}
 // S2779 — the quiver key (ranged by job A, Michael's B on #2153): B while a bow or a crossbow is in hand turns the quiver to the next kind
 // of its ammo in the bag (the first in the bag's order; the one put away goes to the bag's end, so B again walks them all). It takes 0.4 s,
 // on the play clock, and no draw starts and no bolt is loosed while it turns; a draw held when it is pressed is let down.
