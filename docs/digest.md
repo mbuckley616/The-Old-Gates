@@ -769,3 +769,15 @@ Written by the producer once a day, after 12:00 UTC. Newest last.
 **Blocked.** Main's full check of 26 Nov and the 22 Nov weekly leftovers stay in backlog I with QA and the builders. Nothing is reverted.
 
 **Roadmap.** 377 of 497 stories done (374 of 490 yesterday). The new look is 9 of 18.
+
+## 29 Nov 2026
+
+**Waiting on you.** One decision: foes and bosses, how foes fight together and bosses in phases (#2204, B). No merge or deep-work card waits for you.
+
+**Landed on main since 28 Nov.** Sessions 2765–2813 and *Fable: Towns on terraces* in six parts (S2793–S2811): Aurenne's ports climb from their quays with three storeys and belvederes at the core; every island's ports and sloping towns on terraces, a share of the rest on made hills and a cart road's switchback. Your answers built: the Great Club between the mace and the war hammer; ranged by job (heads made at the bench and fire, the quiver key, fire arrows on braziers and webs, an arrow's noise, a shot that cuts a chandelier's rope); the item and herbal cards in coloured ink; the Weavers' outworks at every lesser gate; the creator's height in metres, the four of you by people, the build as five silhouettes, the peoples distinct in face, frame and colouring. Bláthnat's ivy, bluebirds and twigs. The gate's way in paved and lit, its haze rising. Every window amber at night. A shipyard by a Gatelands port. Build s2136.
+
+**Under way.** Bodies: S2812 (the spyglass at Strong), CI red on #2221. Today's weekly run of every suite has not started.
+
+**Blocked.** Main's full check of 26 Nov and the 22 Nov weekly leftovers stay in backlog I. Nothing is reverted.
+
+**Roadmap.** 381 of 502 stories done (377 of 497 yesterday). The new look is 9 of 18; Towns on terraces done.
