@@ -13701,14 +13701,30 @@ function aurenneOrrery(hAt, o = {}) {
       const rv2 = stream(key + ':wards:way'), WH = R0 * .28, SLw = R0 * .11, WZ0 = ZF0 + R0 * .85, WZ1 = ZF0 + R0 * 3.3, heave = cond === 'steady' ? .08 : .16;
       Object.assign(way, { z0: +WZ0.toFixed(1), z1: +WZ1.toFixed(1), half: +WH.toFixed(1) });
       const onStair = (x, z) => !!stair && z > stair.z0 - .3 && z < stair.z1 + .3 && Math.abs(x) < stair.half + .6;
+      // Session 2816 (the critic's s2129: "a scatter of flat pink tiles laid on dark turf, sharp-edged and evenly spaced, more stepping-stones
+      // than a broken road"): each slab is a worn flagstone, not a box. Five sides at their own radii (0.8 to 1.1 of 0.62 of the cell, so neighbours meet and overlap as a broken pavement's do, each top
+      // up to 2 cm off its neighbour's so the overlaps never flicker),
+      // turned any way and shifted up to a sixth of a cell, its edge sloped (the top 9 cm in from the outline it has at its foot), so the light
+      // rolls off it instead of cutting a square; one cell in eight is a cracked slab, two four-sided halves with a hand's gap; a quarter of them near the court
+      // and over half at the far end are the darker dressed stone, so the way is two stones' worth of tone and not one pale tile repeated.
+      // Their own stream, so the rubble's stays its own. 3n - 2 triangles a stone, 13 (10 a half; 12 a box), so the gate's near kit stays under 8,000; no material or draw added.
+      const rs = stream(key + ':wards:flags');
+      const flag = (cx, cz, r, sink, hv, ha, k, n) => { const a0 = rs() * 6.28, R = [], A = [], dy = rs() * .02;
+        for (let i = 0; i < n; i++) { A.push(a0 + (i + (rs() - .5) * .5) * 6.2832 / n); R.push(r * (.8 + rs() * .3)); }
+        const at = (i, f, y) => { const wx = cx + Math.cos(A[i]) * R[i] * f, wz = cz + Math.sin(A[i]) * R[i] * f, lift = hv * Math.max(0, (Math.cos(A[i]) * Math.cos(ha) + Math.sin(A[i]) * Math.sin(ha)) * .5 + .5);
+          return [wx, ground(wx, wz) + (y === null ? -.3 : y + dy - sink + lift), wz]; };
+        const top = [], foot = [], v = [];
+        for (let i = 0; i < n; i++) { top.push(at(i, 1 - .09 / R[i], .09)); foot.push(at(i, 1, null)); }
+        for (let i = 1; i < n - 1; i++) v.push(...top[0], ...top[i + 1], ...top[i]);
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; v.push(...top[i], ...top[j], ...foot[j], ...top[i], ...foot[j], ...foot[i]); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); wput(k, g); way.slabs++; };
       for (let z = WZ0 + SLw / 2; z < WZ1; z += SLw) for (let x = -WH + SLw / 2; x < WH; x += SLw) {
         const t = (z - WZ0) / (WZ1 - WZ0), edge = Math.abs(x) / WH, keep = (.9 - .58 * t) * (1 - .3 * edge * edge);
-        if (rv2() > keep || onStair(x, z)) continue;
-        const s = SLw * (.86 + rv2() * .1), cx = x + (rv2() - .5) * .08, cz = z + (rv2() - .5) * .08, ry = (rv2() - .5) * .08, sink = rv2() < .15 ? .03 + rv2() * .05 : 0, hv = rv2() < .12 ? heave * (.4 + rv2() * .6) : 0, ha = rv2() * 6.28;
-        const g = new THREE.BoxGeometry(s, .3, s), P = g.attributes.position, cr = Math.cos(ry), sr = Math.sin(ry);
-        for (let i = 0; i < P.count; i++) { const lx = P.getX(i), lz = P.getZ(i), top = P.getY(i) > 0, wx = cx + lx * cr + lz * sr, wz = cz - lx * sr + lz * cr, lift = hv * Math.max(0, (lx * Math.cos(ha) + lz * Math.sin(ha)) / s + .5);
-          P.setXYZ(i, wx, ground(wx, wz) + (top ? .09 - sink + lift : -.3), wz); }
-        wput('stone', g); way.slabs++; }
+        if (rs() > keep || onStair(x, z)) continue;
+        const cx = x + (rs() - .5) * SLw * .17, cz = z + (rs() - .5) * SLw * .17, sink = rs() < .15 ? .03 + rs() * .05 : 0, hv = rs() < .12 ? heave * (.4 + rs() * .6) : 0, ha = rs() * 6.28,
+          k = rs() < .25 + .35 * t ? 'dressed' : 'stone';
+        if (rs() < 1 / 8) { const c = rs() * 6.28, d = SLw * .27; for (const sg of [-1, 1]) flag(cx + Math.cos(c) * d * sg, cz + Math.sin(c) * d * sg, SLw * .36, sink, sg > 0 ? hv : 0, ha, k, 4); }
+        else flag(cx, cz, SLw * .62 * (.82 + rs() * .1), sink, hv, ha, k, 5); }
       const nB = cond === 'steady' ? 16 : 22, nR = cond === 'steady' ? 16 : 22, nearWard = (x, z) => wards.stelae.some(q => Math.hypot(q.x - x, q.z - z) < 1.6);
       for (let q = 0, tries = 0; q < nB + nR && tries < 160; tries++) { const blk = q < nB, side = rv2() < .5 ? -1 : 1, onWay = rv2() < .2, x = onWay ? side * (1.5 + rv2() * (WH * .8 - 1.5)) : side * (WH + .4 + rv2() * R0 * .4), z = WZ0 + R0 * .2 + rv2() * ((WZ1 - WZ0) * .8 - R0 * .2);
         if (nearWard(x, z) || onStair(x, z) || (onWay && z < WZ0 + (WZ1 - WZ0) * .4)) continue; q++;
