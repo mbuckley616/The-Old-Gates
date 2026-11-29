@@ -11,16 +11,29 @@ const look = () => page.evaluate(() => { const R = CCL.rig, c = CCL.c; R.root.up
   const head = new THREE.Vector3(), eye = new THREE.Vector3(); R.rig.B.head.getWorldPosition(head); const e0 = R.rig.eyes[0], e1 = R.rig.eyes[1]; eye.set((e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2, (e0[2] + e1[2]) / 2); R.rig.B.head.localToWorld(eye);
   const toCam = new THREE.Vector3().subVectors(c.position, head).setY(0).normalize(), face = new THREE.Vector3().subVectors(eye, head).setY(0).normalize();
   return { topY: +v.y.toFixed(3), kneeY: +k.y.toFixed(3), facing: +face.dot(toCam).toFixed(2), yaw: +CCL.yaw.toFixed(3) }; });
-const open0 = await look();
+// the page's own clock since the preview was shown (CCL.touch), so a hold read after a page blocked for seconds is judged by the rule
+const since = () => page.evaluate(() => Math.round(performance.now() - CCL.touch));
+const open0 = Object.assign(await look(), { since: await since() });
 check('the preview starts facing you, the head inside the frame, the knees in view', open0.facing > .85 && open0.topY < .95 && open0.topY > .6 && open0.kneeY > -1 && open0.kneeY < -.6, open0);
-// still for the first seconds: it does not turn itself while it was just opened
-await page.waitForTimeout(1500); const still = await look();
-check('it does not turn by itself at first', Math.abs(still.yaw) < .01, still);
-// drag across the canvas: it turns with the mouse
+// S2813: the creator draws its people's and builds' pictures one at a time after it opens (S2805, S2806), each holding the page
+// 0.8-1 s on software GL, about 9 s in all here, while the grid reflows round them. Wait for them, so the clicks land where they aim.
+const pics = await page.waitForFunction(() => { const pg = document.getElementById('cc-people-grid'); if (!pg || typeof CC_PP === 'undefined') return null;
+  const pp = [...pg.querySelectorAll('button')].filter(b => b.dataset.pp), drawn = pp.filter(b => b.dataset.stature).length;
+  const builds = typeof CC_BUILDS === 'undefined' ? 0 : CC_BUILDS.length, sil = Object.keys(CC_PP.sil).length;
+  return drawn === pp.length && sil >= builds ? { people: drawn, builds: sil } : null; }, null, { timeout: 180000, polling: 500 }).then(h => h.jsonValue()).catch(e => ({ timeout: String(e).slice(0, 80) }));
+console.log('pictures drawn', JSON.stringify(pics), 'since shown', await since(), 'ms');
+// still for the first seconds: it does not turn itself while it was just shown. Shown again through the creator's own path
+// (ccLookRebuild, which every choice runs), with the pictures already drawn, so nothing holds the page through the hold.
+await page.evaluate(() => { CCL.yaw = 0; ccLookRebuild(); });
+await page.waitForTimeout(1500); const still = Object.assign(await look(), { since: await since() });
+check('it does not turn by itself at first', Math.abs(still.yaw) < .01 && still.since < 4000, still);
+// drag across the canvas: it turns with the mouse. S2813: the creator's rows have grown (height, people, builds; S2804-S2806) and the
+// preview now sits below a 720 px window's fold, where a mouse reaches nothing: scrolled to, as a player scrolls to it.
+await page.locator('#cc-look-cv').scrollIntoViewIfNeeded();
 const box = await page.locator('#cc-look-cv').boundingBox();
 await page.mouse.move(box.x + 50, box.y + 120); await page.mouse.down(); await page.mouse.move(box.x + 150, box.y + 120, { steps: 5 }); await page.mouse.up();
 const dragged = await look();
-check('dragging turns the figure', dragged.yaw > 1, dragged);
+check('dragging turns the figure', dragged.yaw - still.yaw > 1, { before: still.yaw, dragged });
 await page.evaluate(() => document.activeElement && document.activeElement.blur());
 await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); const keyed = await look();
 check('the arrow keys turn it', Math.abs(keyed.yaw - (dragged.yaw - .4)) < .01, { dragged: dragged.yaw, keyed: keyed.yaw });
