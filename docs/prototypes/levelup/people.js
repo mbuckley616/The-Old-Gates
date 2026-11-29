@@ -5440,7 +5440,7 @@ function legWrapStats(body, meshes) {
 function posedOf(m) { m.updateMatrixWorld(true); return skinnedPositions(m, m.geometry.attributes.position.count); }
 // the hands against a long skirt, on the posed body (Session 887), radially: in 2 cm bands and 36 directions round the
 // skirt's own middle, a hand point (rest x past .415) is inside if it is nearer that middle than the furthest of the skirt's points there
-// the resting hands against the thighs (Session 2793; the concept artist's note on #2185): seen from the front, how far each hand's points
+// the resting hands against the thighs (Session 2794; the concept artist's note on #2185): seen from the front, how far each hand's points
 // lie inside the leg's outer edge at their own height (the body's points within 30 cm of the middle, on the hand's side, in a 2 cm band).
 // 0 or less is a hand hung beside the thigh; much more is a hand laid in front of it, toward the groin
 export const THIGH_HANDS = { in: .03, steps: 15 };
@@ -5859,7 +5859,7 @@ function* makePersonSteps(G, o = {}) {
   // bones, and the neck lifted back by most of it so the face still looks ahead
   if (pose.stoop) { for (const n of ['spine02', 'spine01']) byName[n].quaternion.multiply(q(.12 * pose.stoop, 0, 0)); byName['neck01'].quaternion.multiply(q(-.18 * pose.stoop, 0, 0)); }
   for (const side of ['L', 'R']) { const sg = side === 'L' ? -1 : 1; for (let f = 2; f <= 5; f++) for (let j = 1; j <= 3; j++) { const b = byName[`finger${f}-${j}.${side}`]; if (b) b.quaternion.copy(q(0, 0, sg * (.25 + .12 * j))); } }
-  // the hands beside the thighs, not before them (Session 2793; the concept artist's note on #2185): a woman's wider hips, and a heavier or
+  // the hands beside the thighs, not before them (Session 2794; the concept artist's note on #2185): a woman's wider hips, and a heavier or
   // stronger body, put the hanging hands in front of the hip at the genome's own arm. Standing, the arms are lifted out from the side two
   // hundredths of a radian at a time until no point of either hand lies more than THIGH_HANDS.in inside the leg's outer edge, seen from the
   // front (handsOnThighs). Not seated, and not under a full cloak (built round the arms where they are, as the skirt's lift below)

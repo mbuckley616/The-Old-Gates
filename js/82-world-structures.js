@@ -201,7 +201,7 @@
     c.regions.forEach(r_=>{const i=REGIONS.indexOf(r_);if(i>=0)REGIONS.splice(i,1);});
     c.peaks.forEach(p=>{const i=PEAKS.indexOf(p);if(i>=0)PEAKS.splice(i,1);});c.lakes.forEach(l=>{const i=LAKES.indexOf(l);if(i>=0)LAKES.splice(i,1);});c.rivers.forEach(rv=>{const i=RIVERS.indexOf(rv);if(i>=0)RIVERS.splice(i,1);});(c.inlets||[]).forEach(inl=>{const i=INLETS.indexOf(inl);if(i>=0)INLETS.splice(i,1);});
     c.sites.forEach(t=>{const i=SITES.indexOf(t);if(i>=0)SITES.splice(i,1);delete SITE[t.id];});
-    L.stamps.forEach(s=>{const i=STAMPS.indexOf(s);if(i>=0)STAMPS.splice(i,1);sgRemove(s);});
+    L.stamps.forEach(s=>{const i=STAMPS.indexOf(s);if(i>=0)STAMPS.splice(i,1);sgRemove(s);if(s.terr){const j=TERR_SITES.indexOf(s.terr);if(j>=0)TERR_SITES.splice(j,1);}});
     L.portals.forEach(p=>{const i=portals.indexOf(p);if(i>=0)portals.splice(i,1);});
     L.doorSeeds.forEach(sd=>{delete dungeonWorldPos[sd];const i=CELL_DOORS.findIndex(e=>e.seed===sd);if(i>=0)CELL_DOORS.splice(i,1);});
     for(let i=STATIC_SOL.length-1;i>=0;i--)if(STATIC_SOL[i].cell===k)STATIC_SOL.splice(i,1);
@@ -1519,7 +1519,7 @@
         pts[i].y=Math.max(SEA_Y+.6,acc/w);
         // inside a site pad the bed is the pad — no smoothed-in dip from outside
         const st=stampAt(pts[i].x,pts[i].z);
-        if(st&&st.kind==='site'){const d=Math.hypot(pts[i].x-st.x,pts[i].z-st.z);const t=1-sstep(st.r-14,st.r,d);pts[i].y=pts[i].y*(1-t)+st.y*t;}
+        if(st&&st.kind==='site'&&!st.terr){const d=Math.hypot(pts[i].x-st.x,pts[i].z-st.z);const t=1-sstep(st.r-14,st.r,d);pts[i].y=pts[i].y*(1-t)+st.y*t;}
       }
       const road={def,pts};
       ROADS.push(road);indexRoad(road);
