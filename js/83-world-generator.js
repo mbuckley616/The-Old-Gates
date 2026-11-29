@@ -4815,6 +4815,7 @@ function shellFrame(sc_,o){const {W,D,H,type,st,wallKind,FN,FSEED,beams,wins,TAL
     for(const S of SETTLE.values()){
       if(Math.abs(S.site.x-px)>radius+S.site.pad||Math.abs(S.site.z-pz)>radius+S.site.pad)continue;
       for(const r of S.sol){
+        if(r.bt==='terrace'){const [sx,sz]=toS(r.cx,r.cz);ctx.fillStyle=BLD.wall.col;ctx.fillRect(sx-r.rx*s,sz-r.rz*s,Math.max(1,r.rx*2*s),Math.max(1,r.rz*2*s));continue;} /* S2797 — a terraced town's walls on the map (axis-aligned pieces; the stairs are their gaps) */
         if(r.c===undefined)continue;if(r.dress&&!r.bound&&Math.max(r.rx,r.rz)<1.6)continue; /* S2670 — the dressing's walls and sheds on the map, not its carts and barrels */
         const [sx,sz]=toS(r.cx,r.cz);
         ctx.save();ctx.translate(sx,sz);ctx.rotate(-Math.atan2(r.s,r.c));
