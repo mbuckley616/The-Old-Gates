@@ -182,6 +182,8 @@ function landWater(sh){
 // Last, the weather: cloud greys the sky toward its own luminance, raises the ambient (an overcast's light comes from everywhere),
 // thickens the haze, cools and flattens the grade. The weather's sight (its FogExp2, WX_SIGHT) is applyWeather's, as before.
 // Colours are as the shader reads them (colour management off, 05-compat.js), before ACES.
+// S2816: the day's sky (8.5h, 12.5h, 15.5h) is P10b's hazed lilac-blue, not a clear saturated one: the zenith and middle carry red as well as
+// blue (R about level with G, B above both), the horizon and haze a pale lilac; read off OG-147's panels at 30, 15 and 5 degrees up.
 const LIGHT_KEYS=[
   //  h      sun colour     sunI   ambient        ambI  hemi sky        hemi ground    hemiI  zenith            middle            horizon          haze             hazeD   glow           glowK exp   warm  sat   con  bloom vig
   [ 0,    [.50,.62,.95],.55, [.30,.38,.62],.22, [.30,.40,.70],[.06,.07,.09],.30, [.010,.016,.045],[.022,.036,.085],[.05,.075,.14], [.035,.05,.09], .0011, [0,0,0],        0, 1.05, -.5, -.6,  .06, .32, .45],
@@ -189,9 +191,9 @@ const LIGHT_KEYS=[
   [ 5.2,  [.60,.60,.85],.20, [.42,.42,.62],.24, [.50,.50,.75],[.12,.10,.10],.32, [.04,.07,.19],   [.16,.18,.34],   [.62,.42,.48],  [.30,.28,.38],  .0012, [1,.5,.4],      .25, 1.08, -.1, -.25, .03, .26, .38],
   [ 6.0,  [1,.55,.32],  .9,  [.50,.48,.60],.30, [.70,.62,.72],[.30,.24,.18],.45, [.14,.25,.55],   [.50,.50,.66],   [1.0,.62,.42],  [.78,.62,.56],  .0013, [1,.62,.38],    .8, 1.1,  .55, .08, .05, .30, .34],
   [ 7.0,  [1,.78,.56],  1.3, [.55,.58,.72],.26, [.70,.76,.92],[.36,.36,.26],.42, [.12,.30,.66],   [.40,.58,.84],   [.96,.84,.72],  [.80,.78,.76],  .0010, [1,.8,.6],      .5, 1.02,  .3,  .08, .05, .24, .30],
-  [ 8.5,  [1,.92,.80],  1.5, [.58,.66,.84],.24, [.66,.78,1],  [.40,.44,.30],.42, [.10,.29,.70],   [.34,.56,.88],   [.80,.86,.92],  [.70,.78,.88],  .00075,[1,.9,.75],     .35, 1.0,  .1,  .10, .06, .22, .30],
-  [12.5,  [1,.96,.90],  1.6, [.60,.68,.86],.24, [.66,.80,1],  [.42,.46,.30],.44, [.09,.26,.66],   [.32,.54,.88],   [.74,.84,.94],  [.66,.76,.90],  .00062,[1,.95,.85],    .3,  .98, .05, .10, .07, .20, .28],
-  [15.5,  [1,.90,.74],  1.55,[.62,.64,.78],.24, [.72,.78,.95],[.44,.42,.28],.42, [.10,.27,.66],   [.36,.56,.86],   [.86,.86,.86],  [.76,.78,.84],  .0007, [1,.88,.68],    .4, 1.0,  .25, .12, .07, .22, .30],
+  [ 8.5,  [1,.92,.80],  1.5, [.58,.66,.84],.24, [.66,.78,1],  [.40,.44,.30],.42, [.18,.32,.80],   [.52,.59,1.0],   [.84,.84,.98],  [.74,.76,.90],  .00075,[1,.9,.75],     .35, 1.0,  .1,  .10, .06, .22, .30],
+  [12.5,  [1,.96,.90],  1.6, [.60,.68,.86],.24, [.66,.80,1],  [.42,.46,.30],.44, [.18,.31,.78],   [.52,.58,1.02],  [.84,.82,1.0],  [.72,.74,.90],  .00062,[1,.95,.85],    .3,  .98, .05, .10, .07, .20, .28],
+  [15.5,  [1,.90,.74],  1.55,[.62,.64,.78],.24, [.72,.78,.95],[.44,.42,.28],.42, [.19,.31,.76],   [.54,.58,.98],   [.88,.84,.94],  [.78,.76,.88],  .0007, [1,.88,.68],    .4, 1.0,  .25, .12, .07, .22, .30],
   [17.0,  [1,.70,.40],  1.45,[.58,.52,.64],.26, [.78,.66,.70],[.44,.34,.22],.44, [.12,.24,.56],   [.48,.52,.70],   [1.0,.74,.48],  [.92,.72,.54],  .0009, [1,.68,.38],    .8, 1.04,  .7,  .16, .08, .30, .34],
   [17.85, [1,.50,.26],  1.05,[.52,.42,.56],.28, [.75,.52,.58],[.36,.26,.20],.44, [.12,.16,.42],   [.56,.40,.52],   [1.0,.52,.30],  [.80,.52,.44],  .0011, [1,.5,.28],    1.0, 1.1,  .75, .14, .08, .34, .38],
   [18.5,  [.60,.50,.70],.12, [.40,.36,.55],.28, [.50,.42,.60],[.14,.11,.12],.38, [.06,.09,.26],   [.28,.22,.40],   [.80,.42,.40],  [.38,.30,.40],  .0011, [1,.45,.35],    .4, 1.1,  .1,  .02, .06, .30, .40],
@@ -202,13 +204,13 @@ const LIGHT_F=['sun','sunI','amb','ambI','hSky','hGnd','hemiI','zen','mid','hor'
 // the islands' palettes (Michael's B on #719, 25 Oct 2026: each island its own air, OG-140 as the concept artist's air.js draws it,
 // blended across the sea), as ratios of each island's row to the Gatelands' laid over the curve: colours multiply, sunK, hemiK, hazeD
 // and cover multiply, warm, sat, con and exp add. The Gatelands soft and hazy (sight about 2.5 km at noon), green-grey water; the Mark a
-// hard, strong sun with less fill, a deep blue sky, crisp air (a third of the haze: about 8 km), dark water, few clouds and a cool,
+// hard, strong sun with less fill, a cold pale lilac-blue sky (S2816; it was a deep blue, against P10b's Snowy Peaks), crisp air (a third of the haze: about 8 km), dark water, few clouds and a cool,
 // contrasty, less saturated grade; Aurenne a fierce white sun, a bleached warm horizon and haze (about 4 km), a warm ground's bounce,
 // turquoise water, a sky nearly bare of cloud and a warm, saturated grade. The biomes nudge on top (a forest's and a fen's green,
 // thicker haze, the wastes' and the dunes' dust, the tundra's cold).
 const LIGHT_PAL={
   gatelands:{sun:[1,1,1],amb:[1,1,1],sky:[1,1,1],hor:[1,1,1],haze:[1,1.01,.99],sea:[.88,.9,.82],sunK:1,hemiK:1,hazeD:1.1,cover:1,warm:0,sat:-.04,con:-.02,exp:0},
-  mark:     {sun:[1,.95,.88],amb:[.82,.92,1.1],sky:[.62,.82,1.02],hor:[.86,.92,1.05],haze:[.84,.9,1.04],sea:[.55,.7,.85],sunK:1.2,hemiK:.8,hazeD:.35,cover:.55,warm:-.3,sat:-.14,con:.12,exp:.02},
+  mark:     {sun:[1,.95,.88],amb:[.82,.92,1.1],sky:[.88,.9,1.02],hor:[.92,.92,1.04],haze:[.84,.9,1.04],sea:[.55,.7,.85],sunK:1.2,hemiK:.8,hazeD:.35,cover:.55,warm:-.3,sat:-.14,con:.12,exp:.02},
   aurenne:  {sun:[1,1.03,1.06],amb:[1.06,1.03,.96],sky:[.82,1.04,1.16],hor:[1.12,1.06,.95],haze:[1.14,1.05,.92],sea:[.68,1.1,1.14],sunK:1.2,hemiK:1.05,hazeD:.6,cover:.3,warm:.3,sat:.14,con:-.01,exp:-.03}};
 const LIGHT_BIOME={
   forest:{haze:[.9,1.03,.9],hazeD:1.25},fen:{haze:[.95,1.03,.96],hazeD:1.5},swamp:{haze:[.92,1.02,.9],hazeD:1.6},
