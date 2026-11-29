@@ -555,7 +555,9 @@
   const SGRID=new Map();const STAMP_G=160;
   function sgKey(gx,gz){return gx*100003+gz;}
   function stampsNear(x,z){return SGRID.get(sgKey(Math.floor(x/STAMP_G),Math.floor(z/STAMP_G)))||[];}
-  function sgAdd(s){const R=s.reach||s.r+s.blend; /* S2793 — a terraced town's hill reaches past its pad */for(let gz=Math.floor((s.z-R)/STAMP_G);gz<=Math.floor((s.z+R)/STAMP_G);gz++)for(let gx=Math.floor((s.x-R)/STAMP_G);gx<=Math.floor((s.x+R)/STAMP_G);gx++){const k=sgKey(gx,gz);let a=SGRID.get(k);if(!a){a=[];SGRID.set(k,a);}a.push(s);}}
+  function sgAdd(s){const R=s.reach||s.r+s.blend; /* S2793 — a terraced town's hill reaches past its pad */for(let gz=Math.floor((s.z-R)/STAMP_G);gz<=Math.floor((s.z+R)/STAMP_G);gz++)for(let gx=Math.floor((s.x-R)/STAMP_G);gx<=Math.floor((s.x+R)/STAMP_G);gx++){const k=sgKey(gx,gz);let a=SGRID.get(k);if(!a){a=[];SGRID.set(k,a);}if(s.terr)a.unshift(s);else a.push(s);}}
+  /* S2826 — a terraced town's stamp (its pad and made hill, S2793) is applied first where it reaches: a place on the hill (a shipyard's shore, a door's
+     stance) lays its own ground over the hill, as it does over the land, rather than being lifted by the hill after it */
   function sgRemove(s){const R=s.reach||s.r+s.blend;for(let gz=Math.floor((s.z-R)/STAMP_G);gz<=Math.floor((s.z+R)/STAMP_G);gz++)for(let gx=Math.floor((s.x-R)/STAMP_G);gx<=Math.floor((s.x+R)/STAMP_G);gx++){const a=SGRID.get(sgKey(gx,gz));if(a){const i=a.indexOf(s);if(i>=0)a.splice(i,1);}}}
 
   // ── job budget: heavy work spreads across frames ──

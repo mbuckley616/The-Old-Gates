@@ -281,8 +281,10 @@ function genSettlement(site){
       // (a village's ring is 40 m out: 18 will not fit); where none is, the old church on its lot
       if(vil&&!AUC)return out;
       const level=P=>{const c=Math.cos(P.ry),s_=Math.sin(P.ry),h=[];for(const u of [-.5,0,.5])for(const v of [-.5,0,.5]){const x=P.x+u*P.w*c+v*P.d*s_,z=P.z-u*P.w*s_+v*P.d*c;h.push(worldH(x,z));}return Math.max(...h)-Math.min(...h)<=.5;}; /* the podium has no footing */
+      // S2825 — on a town on terraces (S2793) the church and its yard (about 22.5 m deep) stand on one band, whose clear depth is about 24.5 m: the
+      // foot of its steps is tried where a band's lower edge leaves room (15–17 m out when the edges lie half a block off the heart's street, 2–4 when on it)
       if((vil||types.includes('church'))&&AUC){const B=PKIT.au.churchBox(vil?AU_VCH:{rank:'town',w:14,tower:1}),D=+(B.z1-B.z0).toFixed(2),M=1.5,YG=4.5;
-        outer:for(const YL of vil?[M]:[YG,M])for(const t0 of vil?[14,10,12,16,8]:[14,18,10])for(const [ux,uz] of dirs){const vx=-uz,vz=ux,P=frame(ux,uz,vx,vz,t0,t0+D+M,B.x0-YL,B.x1+M);if(!fits(P,along(ux,uz)))continue; /* v is the church's own +x */if(vil&&!level(frame(ux,uz,vx,vz,t0,t0+D,B.x0,B.x1)))continue;
+        outer:for(const YL of vil?[M]:[YG,M])for(const t0 of vil?[14,10,12,16,8]:TT?[14,18,10,16,15,17,13,19,4,2]:[14,18,10])for(const [ux,uz] of dirs){const vx=-uz,vz=ux,P=frame(ux,uz,vx,vz,t0,t0+D+M,B.x0-YL,B.x1+M);if(!fits(P,along(ux,uz)))continue; /* v is the church's own +x */if(vil&&!level(frame(ux,uz,vx,vz,t0,t0+D,B.x0,B.x1)))continue;
           const lot=Object.assign(frame(ux,uz,vx,vz,t0,t0+D,B.x0,B.x1),{w:+(B.x1-B.x0).toFixed(2),d:D,row:0,street:null,k:-1,plot:'church',au:true,vil:!!vil});
           if(YL===YG){const t=t0+B.z1,a=B.x0-1.35-2.17; /* the cube's middle (the church's z 0); the railing's outer face 1.35 m off the wall (1.2 off its solid) */ lot.gods={x:cx+ux*t+vx*a,z:cz+uz*t+vz*a,ry:Math.atan2(vx,vz),island:'aurenne'};}
           P.type='church';P.lot=lot;out.push(P);break outer;}}
