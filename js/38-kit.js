@@ -13677,7 +13677,8 @@ function aurenneOrrery(hAt, o = {}) {
       // the end), each laid to the ground's own heights at its corners and 9 cm proud of them (the world draws its ground on a 4 m grid, up to 8 cm
       // over the true height between its points: at 1.5 cm half the slabs were under it), one in eight heaved on an edge (twice as far at a failing gate); and
       // rubble of the outworks' stone along both sides, squared blocks up to 1.4 m and broken rock over the way's nearer four fifths, a few on its far half but none within 1.5 m of its
-      // middle, so the walk in stays open. No new material, no draw.
+      // middle, so the walk in stays open. No new material, no draw. Session 2795: the slabs are the outworks' pale stone, not the court's dark
+      // `slab`, which under the spill's light read darker than the turf at dusk (the same add on a darker stone).
       const rv2 = stream(key + ':wards:way'), WH = R0 * .28, SLw = R0 * .11, WZ0 = ZF0 + R0 * .85, WZ1 = ZF0 + R0 * 3.3, heave = cond === 'steady' ? .08 : .16;
       Object.assign(way, { z0: +WZ0.toFixed(1), z1: +WZ1.toFixed(1), half: +WH.toFixed(1) });
       const onStair = (x, z) => !!stair && z > stair.z0 - .3 && z < stair.z1 + .3 && Math.abs(x) < stair.half + .6;
@@ -13688,7 +13689,7 @@ function aurenneOrrery(hAt, o = {}) {
         const g = new THREE.BoxGeometry(s, .3, s), P = g.attributes.position, cr = Math.cos(ry), sr = Math.sin(ry);
         for (let i = 0; i < P.count; i++) { const lx = P.getX(i), lz = P.getZ(i), top = P.getY(i) > 0, wx = cx + lx * cr + lz * sr, wz = cz - lx * sr + lz * cr, lift = hv * Math.max(0, (lx * Math.cos(ha) + lz * Math.sin(ha)) / s + .5);
           P.setXYZ(i, wx, ground(wx, wz) + (top ? .09 - sink + lift : -.3), wz); }
-        wput('dressed', g); way.slabs++; }
+        wput('stone', g); way.slabs++; }
       const nB = cond === 'steady' ? 16 : 22, nR = cond === 'steady' ? 16 : 22, nearWard = (x, z) => wards.stelae.some(q => Math.hypot(q.x - x, q.z - z) < 1.6);
       for (let q = 0, tries = 0; q < nB + nR && tries < 160; tries++) { const blk = q < nB, side = rv2() < .5 ? -1 : 1, onWay = rv2() < .2, x = onWay ? side * (1.5 + rv2() * (WH * .8 - 1.5)) : side * (WH + .4 + rv2() * R0 * .4), z = WZ0 + R0 * .2 + rv2() * ((WZ1 - WZ0) * .8 - R0 * .2);
         if (nearWard(x, z) || onStair(x, z) || (onWay && z < WZ0 + (WZ1 - WZ0) * .4)) continue; q++;

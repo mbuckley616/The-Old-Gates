@@ -254,7 +254,7 @@
   /* while on, the ground is read as drawn: a terraced town's stairs are the walked ground's (worldH), never the terrain's vertices, which
      would heap the land in a ridge 2 m either side of each flight. buildChunk, refreshChunkTerrain and meshH read the ground so */
   const TERR_DRAW={on:0};
-  /* S2794 (Michael's B on #2180: "the land, plus a seeded share raised onto a hill") — which sites climb, and how:
+  /* S2797 (Michael's B on #2180: "the land, plus a seeded share raised onto a hill") — which sites climb, and how:
        - a port, on every island, climbs from its quay up a made hill behind it (U away from its sea edge). Aurenne's as #2110 drew them
          (3 or 4 bands of 3–4.4 m); the other islands' 2 to 4 bands of 1.5–4 m;
        - a town, city or village whose ground slopes climbs by it: U the world axis its land rises along most, the rise a band the land's own

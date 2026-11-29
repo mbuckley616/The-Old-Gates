@@ -238,7 +238,7 @@ function genSettlement(site){
     function inPlot(x,z,m){return PLOTS.some(P=>inPlotOf(P,x,z,m));}
     function terrOk(l,front){if(!TT)return true;let s0=1e9,s1=-1e9;for(const q of plotC(l,0)){const [s]=terrSV(TT,q.x,q.z);s0=Math.min(s0,s);s1=Math.max(s1,s);}
       for(const E of TT.E)if(s0<E+.6&&s1>E-TERR.WALL-.9)return false;
-      /* S2794 — and a lot's door (front: a house's lot, not a plot; a plot's steps are its own) steps out on its own band's ground: not onto a stair's flight, a bank or a road's bed climbing through the
+      /* S2797 — and a lot's door (front: a house's lot, not a plot; a plot's steps are its own) steps out on its own band's ground: not onto a stair's flight, a bank or a road's bed climbing through the
          bands (a town on its slope has roads across its stack), each of which stands up to a band's rise off the door's sill */
       if(front&&l.ry!=null){const tx=Math.sin(l.ry),tz=Math.cos(l.ry),h0=worldH(l.x+tx*l.d/2,l.z+tz*l.d/2);
         for(const k of [1.2,2.5,3.5])if(Math.abs(worldH(l.x+tx*(l.d/2+k),l.z+tz*(l.d/2+k))-h0)>.45)return false;}
@@ -303,7 +303,7 @@ function genSettlement(site){
       // road's end first, then the far end), and no nearer the heart than 10 m.
       if(types.includes('inn')&&site.kind!=='port'&&window.OG_LOOK==='new'&&window.OG_KIT_TOWNS!==false&&typeof PKIT!=='undefined'&&PKIT.gl&&PKIT.gl.coachInn&&nationOf(ni,nj).people==='gatelander'){const W=17.6,D=23,Y=1;
         outer:for(const [sx,sz] of [[ax,az],[-ax,-az],[bx,bz],[-bx,-bz]])for(let a1=inner-4;a1-W-Y>=10;a1-=2)for(const sd of [1,-1]){const ux=-sz*sd,uz=sx*sd,P=frame(ux,uz,sx,sz,2.8,2.8+D+Y,a1-W-Y,a1+Y);
-          if(!fits(P,along(sx,sz))||!out.every(Q=>rectsApart(P,Q,1))||!terrOk(P,1))continue; /* S2794 — its gateway on its own band's ground */
+          if(!fits(P,along(sx,sz))||!out.every(Q=>rectsApart(P,Q,1))||!terrOk(P,1))continue; /* S2797 — its gateway on its own band's ground */
           const lot=Object.assign(frame(ux,uz,sx,sz,2.8,2.8+D,a1-W,a1),{w:W,d:D,row:0,street:null,k:-3,plot:'inn'});P.type='inn';P.lot=lot;out.push(P);break outer;}}
       // S1904 (card F6, Michael's A on #475) — on the new look a Gatelands town's, port's or city's market house (PKIT.gl.market, 15 by 8.6 m,
       // the arcade below and the room above by the stair up its east end) stands on the square, after the church, the keep and the inn:
@@ -318,7 +318,7 @@ function genSettlement(site){
         outer:for(const FR of [3.2,4.2])for(const io of [1,-1])for(let aC=9;aC<=inner-10;aC+=.5)for(const [sx,sz] of [[ax,az],[-ax,-az],[bx,bz],[-bx,-bz]]){
           const nx=sz*io,nz=-sx*io,ry=Math.atan2(-nx,-nz),c=Math.cos(ry),s_=Math.sin(ry),ox=cx+sx*aC+nx*(FR+HD),oz=cz+sz*aC+nz*(FR+HD);
           const P={x:ox+MID*c+ZM*s_,z:oz-MID*s_+ZM*c,w:X1-X0,d:Z1-Z0,ry,tx:-nx,tz:-nz};
-          if(!fits(P,null)||!avoid.every(Q=>rectsApart(P,Q,.5))||!terrOk(P,1))continue; /* S2794 — its arcade on its band's ground */
+          if(!fits(P,null)||!avoid.every(Q=>rectsApart(P,Q,.5))||!terrOk(P,1))continue; /* S2797 — its arcade on its band's ground */
           P.type='market';P.lot={x:ox,z:oz,w:15,d:8.6,ry,tx:-nx,tz:-nz,row:0,street:null,k:-4,plot:'market',stairOut:io===1};out.push(P);break outer;}}
       return out;}
     // (S1485: the town's state read here, before the streets, so a village's plot can ask planLots, below, whether it has a church)
@@ -1267,7 +1267,7 @@ function genSettlement(site){
     // of the door, along the gap beside the house in the way and on to the street; with no way through, none (a
     // back-row door's path used to run straight through the house in front: 7–18% of footpath in a town)
     {const blds=sol.filter(b=>b.bt);const inB=(x,z,own)=>blds.some(b=>{if(b.hid===own)return false;const ex=x-b.cx,ez=z-b.cz,c=b.c==null?1:b.c,s_=b.s||0;return Math.abs(ex*c-ez*s_)<b.rx+.5&&Math.abs(ex*s_+ez*c)<b.rz+.5;});
-      /* S2794 — nor across a terrace's wall (terrWalls stands it after the paths): a footpath takes an edge only by a climbing street's stair */
+      /* S2797 — nor across a terrace's wall (terrWalls stands it after the paths): a footpath takes an edge only by a climbing street's stair */
       const onEdge=(x,z)=>{if(!TT)return false;const [s,v]=terrSV(TT,x,z);if(Math.abs(v-Math.round(v/TT.G)*TT.G)<TERR.STAIR_HW)return false;for(const E of TT.E)if(s>E-TERR.WALL-.6&&s<E+.4)return true;return false;};
       const clear=(a,b,own)=>{const L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(L/.4));for(let k=0;k<=n;k++){const x=a.x+(b.x-a.x)*k/n,z=a.z+(b.z-a.z)*k/n;if(inB(x,z,own)||onEdge(x,z))return false;}return true;};
       const clearPath=(P,own)=>{for(let k=0;k<P.length-1;k++)if(!clear(P[k],P[k+1],own))return false;return true;};

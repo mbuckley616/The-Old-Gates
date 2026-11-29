@@ -28,6 +28,24 @@ fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look
   await page.evaluate(w => { window._ccLook.style = w; }, was); await pick('Woman'); await page.waitForTimeout(1500);
   check('the creator offers the crown braid, the plait over the shoulder and shaved sides, and the figure wears each', ['crown', 'plait', 'shaved'].every(k => st[k].ok && st[k].look === k && st[k].hair === k && st[k].tris > 5000), st); }
 
+// S2796 (Michael's B on #2185): on the new look the Style and Beard rows hold only what the builder draws, 12 styles and 5 beard lengths;
+// a look saved with another name lights the entry drawn nearest it; a beard chosen survives a change of people
+{ const rowBtns = (label) => page.evaluate((label) => { const r = [...document.querySelectorAll('#cc-look-rows > div')].find(d => d.firstChild && d.firstChild.textContent === label);
+    return r ? [...r.querySelectorAll('button')].map(b => ({ t: b.textContent, on: /#c8a84a/.test(b.style.cssText) || b.style.border.includes('200, 168, 74') })) : null; }, label);
+  await pick('Man'); await page.waitForTimeout(1500);
+  const styles = await rowBtns('Style'), beards = await rowBtns('Beard');
+  check('on the new look the Style row lists the 12 styles the builder draws and the Beard row its 5 lengths', styles && styles.length === 12 && beards && beards.length === 5 && !styles.some(b => /crest|Curly|afro|Thinning|Warrior/.test(b.t)) && beards.map(b => b.t).join() === 'None,Stubble,Trimmed,Full,Long', { styles: styles && styles.map(b => b.t), beards: beards && beards.map(b => b.t) });
+  const near = await page.evaluate(() => { const L = window._ccLook, was = [L.style, L.beard]; L.style = 'mohawk'; L.beard = 'goatee'; ccLookRows();
+    const lit = (label) => { const r = [...document.querySelectorAll('#cc-look-rows > div')].find(d => d.firstChild && d.firstChild.textContent === label); return r ? [...r.querySelectorAll('button')].filter(b => b.style.border.includes('200, 168, 74') || /#c8a84a/.test(b.style.cssText)).map(b => b.textContent) : null; };
+    const o = { style: lit('Style'), beard: lit('Beard'), kept: [L.style, L.beard] }; L.style = was[0]; L.beard = was[1]; ccLookRows(); return o; });
+  check('a look saved as a crest and a goatee keeps its names and lights Cropped and Trimmed, the lengths the builder draws nearest', near.style.join() === 'Cropped' && near.beard.join() === 'Trimmed' && near.kept.join() === 'mohawk,goatee', near);
+  await pick('Stubble'); await page.waitForTimeout(1500);
+  // through the people grid's own buttons (they set worldState.people too), then back to the people the suite chose
+  const kept = await page.evaluate(() => { const bs = [...document.querySelectorAll('#cc-people-grid button')], was = window._ccPeople, i = bs.findIndex(b => b.style.background.includes('58, 42, 22') || b.style.background === '#3a2a16');
+    const other = bs.find((b, j) => j !== i); other.click(); const o = { from: was, to: window._ccPeople, beard: window._ccLook.beard }; if (bs[i]) bs[i].click(); o.back = window._ccPeople; o.beardBack = window._ccLook.beard; return o; });
+  check('a beard chosen survives a change of people and back (it became Full before)', kept.beard === 'stubble' && kept.beardBack === 'stubble' && kept.to !== kept.from && kept.back === kept.from, kept);
+  await pick('Woman'); await page.waitForTimeout(1500); }
+
 // ── into the world, third person ──
 await page.evaluate(() => ccBegin()); await page.waitForTimeout(9000); await g.hide();
 await page.evaluate(() => goToZone('world', 13100, 25450, 0, 'x')); await page.waitForTimeout(9000); await g.hide();

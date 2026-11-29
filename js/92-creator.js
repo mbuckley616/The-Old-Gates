@@ -838,7 +838,20 @@ function ccLookTurn(d){CCL.yaw+=d;CCL.touch=performance.now();if(CCL.rig)CCL.rig
   window.addEventListener('keydown',e=>{const m=document.getElementById('cc-modal');if(!m||m.style.display==='none'||!CCL.rig)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
     if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();ccLookTurn((e.code==='ArrowLeft'?-1:1)*.2);}});})();
 function ccLookPeople(pp){const L=lookDefault(pp,window._ccArch||playerArchetype,document.getElementById('cc-name')&&document.getElementById('cc-name').value);const cur=window._ccLook||{};
-  window._ccLook=Object.assign(L,{style:cur.style||L.style,beard:!!cur.beard,tunic:CCL.explicit.tunic?cur.tunic:L.tunic,breeches:cur.breeches!=null?cur.breeches:L.breeches,boots:cur.boots!=null?cur.boots:L.boots,body:cur.body||'man',tall:cur.tall,build:cur.build,seed:cur.seed,hb:cur.hb,hbTall:cur.hbTall,hbBuild:cur.hbBuild});ccLookRows();ccLookRebuild();}
+  window._ccLook=Object.assign(L,{style:cur.style||L.style,beard:cur.beard||false,tunic:CCL.explicit.tunic?cur.tunic:L.tunic,breeches:cur.breeches!=null?cur.breeches:L.breeches,boots:cur.boots!=null?cur.boots:L.boots,body:cur.body||'man',tall:cur.tall,build:cur.build,seed:cur.seed,hb:cur.hb,hbTall:cur.hbTall,hbBuild:cur.hbBuild});ccLookRows();ccLookRebuild();}
+// S2796 (Michael's B on #2185, the creator's sheet; the concept artist's prototype, docs/prototypes/levelup/creator.js) — on the new look
+// the Style and Beard rows hold only what the builder draws: 12 styles (a crest, curly, an afro and thinning are all short hair of some
+// length in LOOK_HB_STYLE, two braids and warrior braids one cut), and a beard by its length, 5 (the builder draws one beard, 2 to 7 cm,
+// LOOK_HB_BEARD). The old look keeps its 16 and 15. A look saved with a name not in the list keeps it and is drawn as before; the row
+// lights the entry the builder draws nearest it (ccDrawnOn).
+const CC_STYLES_DRAWN=[['bald','Shorn'],['short','Cropped'],['afro','Short'],['shaggy','Shaggy'],['long','Long'],['tied','Tied back'],['braid','A braid'],['twin','Two braids'],['bun','A bun'],['crown','A crown braid'],['plait','A plait over the shoulder'],['shaved','Shaved sides']];
+const CC_BEARDS_DRAWN=[['no','None'],['stubble','Stubble'],['short','Trimmed'],['full','Full'],['long','Long']];
+function ccDrawnLists(){const hb=typeof hbOn==='function'&&hbOn();return {styles:hb?CC_STYLES_DRAWN:LOOK_STYLES,beards:hb?CC_BEARDS_DRAWN:LOOK_BEARDS,hb};}
+// the entry of a drawn list that stands for a name: itself if listed, else the one the builder draws nearest (same cut, nearest length)
+function ccDrawnOn(list,cur,kind){if(list.some(it=>it[0]===cur))return cur;
+  if(kind==='beard'){const len=LOOK_HB_BEARD[cur]||0;let best=list[0][0],d=1e9;for(const it of list){const e=Math.abs((LOOK_HB_BEARD[it[0]]||0)-len);if(e<d-1e-9){d=e;best=it[0];}}return best;}
+  const st=LOOK_HB_STYLE[cur];if(!st)return cur;let best=cur,d=1e9;
+  for(const it of list){const o=LOOK_HB_STYLE[it[0]];if(!o||o[0]!==st[0])continue;const e=Math.abs(o[1]-st[1]);if(e<d-1e-9){d=e;best=it[0];}}return best;}
 function ccLookRows(){const box=document.getElementById(CCL.ui.rows);if(!box)return;const pp=window._ccPeople||'gatelander';let P=null;try{P=WORLD.PEOPLES[pp];}catch(e){}const L=window._ccLook;
   const row=(label,items,get,set)=>{const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:6px;flex-wrap:wrap';const l=document.createElement('span');l.textContent=label;l.style.cssText='width:64px;color:'+(CCL.ui.ink||'#b8a880')+';font-size:12px;flex:none';r.appendChild(l);
     for(const it of items){const b=document.createElement('button');b.type='button';const col=typeof it==='number';b.title=col?'#'+it.toString(16).padStart(6,'0'):it[1];b.textContent=col?'':it[1];const on=get()===(col?it:it[0]);
@@ -851,8 +864,9 @@ function ccLookRows(){const box=document.getElementById(CCL.ui.rows);if(!box)ret
   if(hbRows){row('Body',[['man','Man'],['woman','Woman']],()=>L.body||'man',v=>{L.body=v;if(v==='woman')L.beard=false;});row('Height',LOOK_HB_TALL,()=>L.tall==null?.5:L.tall,v=>{L.tall=v;});row('Build',LOOK_HB_BUILD,()=>L.build==null?.5:L.build,v=>{L.build=v;});}
   if(CCL.ui.skin)row('Skin',P&&P.skin||[0xd4a878],()=>L.skin,v=>{L.skin=v;});
   row('Hair',P&&P.hair||[0x3a2a1a],()=>L.hair,v=>{L.hair=v;});
-  row('Style',LOOK_STYLES,()=>L.style,v=>{L.style=v;});
-  if(!(typeof hbOn==='function'&&hbOn()&&L.body==='woman'))row('Beard',LOOK_BEARDS,()=>L.beard===true?'full':L.beard||'no',v=>{L.beard=v==='no'?false:v;});
+  const DL=ccDrawnLists();
+  row('Style',DL.styles,()=>DL.hb?ccDrawnOn(DL.styles,L.style,'style'):L.style,v=>{L.style=v;});
+  if(!(DL.hb&&L.body==='woman'))row('Beard',DL.beards,()=>{const b=L.beard===true?'full':L.beard||'no';return DL.hb?ccDrawnOn(DL.beards,b,'beard'):b;},v=>{L.beard=v==='no'?false:v;});
   row('Tunic',LOOK_TUNICS,()=>L.tunic,v=>{L.tunic=v;CCL.explicit.tunic=true;});
   row('Breeches',LOOK_BREECHES,()=>L.breeches,v=>{L.breeches=v;});
   row('Boots',LOOK_BOOTS,()=>L.boots,v=>{L.boots=v;});
@@ -872,7 +886,7 @@ function ccLookRebuild(){const cv=document.getElementById(CCL.ui.cv);if(!cv||!wi
   if(!CCL.raf)ccLookLoop();}
 function ccLookLoop(){CCL.raf=requestAnimationFrame(ccLookLoop);const m=document.getElementById(CCL.ui.modal);if(!m||m.style.display==='none'){ccLookStop();return;}const now=performance.now(),dt=Math.min(.1,(now-(CCL.last||now))/1000);CCL.last=now;if(CCL.r&&CCL.rig){if(now-CCL.touch>CCL_IDLE)CCL.yaw+=dt*CCL_SPIN;CCL.rig.root.rotation.y=CCL.yaw;try{CCL.r.render(CCL.s,CCL.c);}catch(e){}}}
 function ccLookStop(){if(CCL.raf)cancelAnimationFrame(CCL.raf);CCL.raf=0;}
-(function(){const sh=document.getElementById('cc-look-shuffle');if(sh)sh.onclick=()=>{const pp=window._ccPeople||'gatelander';let P=null;try{P=WORLD.PEOPLES[pp];}catch(e){}const pk=a=>a[Math.floor(Math.random()*a.length)];const L=window._ccLook||lookDefault(pp,playerArchetype);L.skin=pk(P&&P.skin||[L.skin]);L.hair=pk(P&&P.hair||[L.hair]);L.style=pk(LOOK_STYLES)[0];L.beard=Math.random()<.35?pk(LOOK_BEARDS.slice(1))[0]:false;L.tunic=pk(LOOK_TUNICS);L.breeches=pk(LOOK_BREECHES);L.boots=pk(LOOK_BOOTS);L.seed='player:'+Math.random().toString(36).slice(2,9);L.hb=null;if(L.body==='woman')L.beard=false;CCL.explicit.tunic=true;window._ccLook=L;ccLookRows();ccLookRebuild();};})();
+(function(){const sh=document.getElementById('cc-look-shuffle');if(sh)sh.onclick=()=>{const pp=window._ccPeople||'gatelander';let P=null;try{P=WORLD.PEOPLES[pp];}catch(e){}const pk=a=>a[Math.floor(Math.random()*a.length)];const L=window._ccLook||lookDefault(pp,playerArchetype);L.skin=pk(P&&P.skin||[L.skin]);L.hair=pk(P&&P.hair||[L.hair]);const DL=ccDrawnLists();L.style=pk(DL.styles)[0];L.beard=Math.random()<.35?pk(DL.beards.slice(1))[0]:false;L.tunic=pk(LOOK_TUNICS);L.breeches=pk(LOOK_BREECHES);L.boots=pk(LOOK_BOOTS);L.seed='player:'+Math.random().toString(36).slice(2,9);L.hb=null;if(L.body==='woman')L.beard=false;CCL.explicit.tunic=true;window._ccLook=L;ccLookRows();ccLookRebuild();};})();
 // S561 — the barber's chair (barber slice 2; Michael's B on #144, the fee his A on #151): the look panel on a parchment slip, your
 // hair, style and beard, the dyes of your own tunic, breeches and boots, and your cloak's if you wear one. The skin is not the
 // barber's. Rising keeps what you chose and pays the visit's fee through the systems builder's barberPay(house, changed): nothing

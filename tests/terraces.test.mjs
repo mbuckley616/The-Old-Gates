@@ -1,4 +1,4 @@
-// Towns on terraces (Sessions 2793–2794, fable/terraced-towns; Michael's C on #2110 and his B on #2180): a town stands on a stack of bands
+// Towns on terraces (Sessions 2793 and 2797, fable/terraced-towns; Michael's C on #2110 and his B on #2180): a town stands on a stack of bands
 // (terrSpec, 80-world-terrain.js), its lots on the bands, its edges walled and taken by stairs (terrWalls, 83). Every island's ports climb
 // from their quays; a town on sloping ground climbs by it; a seeded share of the rest stand on a made hill. This suite holds what would hurt
 // to lose unnoticed: the stack is the same when asked again, every door opens on its own band and every door is reachable on foot from the
