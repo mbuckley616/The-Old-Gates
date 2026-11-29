@@ -313,8 +313,54 @@
   function buildRoad(def){
       const A=SITE[def.a],B=SITE[def.b];if(!A||!B)return null;
       ROAD_DEFS.push(def);
-      return registerRoad(def,roadCurve(def,A,B));
+      let pts=roadCurve(def,A,B);if(def.via!=='quay'&&def.via!=='spur')for(const t of [B,A]){const T=t.terr||null;if(T)try{const q=terrRoute(T,pts,t===A);if(q)pts=q;}catch(e){console.warn('switchback',e);}} /* S2810 — up a terraced town by its switchback */
+      return registerRoad(def,pts);
   }
+  /* S2810 (fable/terraced-towns, part five: "a cart road may switchback where a stair would be too steep") — a cart road up a terraced
+     town's stack. Straight through the bands a road climbs a band's rise in a block (28 m) or less, and the bed smoothed over it (registerRoad)
+     reached 1 in 3 at a 5 m stack. Where the rise is over TERR_SW.RISE (a block's run at 1 in 8), the road's part inside the core leaves its
+     line: from where it comes in, it runs on its band to its column (16 or 56 m off the main street, on its own side), up it to the foot of the next
+     wall, along the wall's foot on a ramp to the next band's column (40 m: 1 in 8 at the 5 m cap, 1 in 9.4 at Qarara's 4.24), across the edge level onto the band above, and so
+     on, back and forth, to the band the town's middle stands on, then along the cross street to the middle. Its points carry their heights (fy), so the bed
+     is graded, not smoothed; its segments are marked (seg.tr) and blend into the ground over 1.6 m past the road's edge instead of ROAD_BLEND,
+     so the ramp runs beside the retaining wall without dragging the band above it down. The same whatever loaded: the stack and the road's
+     line alone. Any waypoint outside the core and the road keeps its line. -> the new points, or null (no climb, or none that fits). */
+  const TERR_SW={RISE:3.5,FOOT:TERR.WALL+ROAD_HALF+1.4,ROUND:5,STEP:5,C0:16,C1:56};
+  function terrRoute(T,pts0,atStart){
+    if(!T||T.rise<=TERR_SW.RISE||!pts0||pts0.length<3)return null;
+    const pts=atStart?pts0.slice().reverse():pts0.slice(),G=T.G,Rin=T.R-3;
+    const SV=p=>terrSV(T,p.x,p.z),inCore=p=>Math.hypot(p.x-T.X,p.z-T.Z)<Rin;
+    const C=pts[pts.length-1];if(Math.hypot(C.x-T.X,C.z-T.Z)>2)return null; /* the road ends at the town's middle */
+    let j=pts.length-1;while(j>0&&inCore(pts[j-1]))j--;const A=pts[j-1]||pts[0],a0=j-1>=0?j-1:0;
+    const [sA,vA]=SV(A),[sC,vC]=SV(C);
+    const mid=b=>b<=0?T.E[0]-G/2:b>=T.n?T.E[T.n-1]+G/2:(T.E[b-1]+T.E[b])/2;
+    const bandOf=s=>{const b=terrBand(T,s);return b;};
+    let bA=bandOf(sA),bC=bandOf(sC); /* on one band, the road still keeps to the band's own street, not the edge it may run along (an odd stack's middle is on an edge) */
+    /* the climb from the lower end to the upper, as waypoints (s, v, y) */
+    const up=bA<bC,lo=up?{s:sA,v:vA,b:bA}:{s:sC,v:vC,b:bC},hi=up?{s:sC,v:vC,b:bC}:{s:sA,v:vA,b:bA};
+    const sd=vA>=0?1:-1,col=k=>sd*(((k-bC)&1)?TERR_SW.C1:TERR_SW.C0); /* a band's column is the band's own, on the side the road comes in from: C0 off the main street on the middle's band and every second one, C1 on the rest; so the roads from one side climb one switchback, its ramps all one way, and none crosses the main street below the heart, where the church stands astride it (townPlots, 83: on a stack only the main street runs through the heart) */
+    const inV=(s,v)=>{const m=Math.sqrt(Math.max(0,(Rin-1)*(Rin-1)-s*s));return Math.max(-m,Math.min(m,v));}; /* a waypoint on the rim's band drawn in to the core */
+    const W=[{s:mid(lo.b),v:inV(mid(lo.b),lo.v),y:T.Y[lo.b]}];if(lo.b<hi.b)W.push({s:mid(lo.b),v:col(lo.b),y:T.Y[lo.b]});
+    for(let k=lo.b;k<hi.b;k++){const f=T.E[k]-TERR_SW.FOOT;
+      W.push({s:f,v:col(k),y:T.Y[k]});W.push({s:f,v:col(k+1),y:T.Y[k+1]});W.push({s:mid(k+1),v:col(k+1),y:T.Y[k+1]});}
+    W.push({s:mid(hi.b),v:inV(mid(hi.b),hi.v),y:T.Y[hi.b]});
+    if(W.some(w=>Math.hypot(w.s,w.v)>Rin)){ /* no switchback fits (a small village's core): the road keeps its line, graded evenly from where it comes in to the middle's band */
+      const run=pts.slice(a0),Ls=[0];for(let i=1;i<run.length;i++)Ls.push(Ls[i-1]+Math.hypot(run[i].x-run[i-1].x,run[i].z-run[i-1].z));
+      const y0=baseH(A.x,A.z),y1=T.Y[bC],tot=Ls[Ls.length-1]||1;return (o=>atStart?o.reverse():o)(pts.slice(0,a0).concat(run.map((p,i)=>({x:p.x,z:p.z,fy:+(y0+(y1-y0)*Ls[i]/tot).toFixed(3)}))));}
+    if(!up)W.reverse();
+    /* the corners rounded (a quadratic bend of ROUND metres each way), then the line sampled every STEP metres; heights along it by length */
+    const L=[];for(let i=0;i<W.length;i++){const w=W[i],p=W[i-1],q=W[i+1];
+      if(!p||!q){L.push(w);continue;}
+      const d1=Math.hypot(w.s-p.s,w.v-p.v),d2=Math.hypot(q.s-w.s,q.v-w.v);if(d1<1e-6||d2<1e-6)continue;
+      const r1=Math.min(TERR_SW.ROUND,d1/2),r2=Math.min(TERR_SW.ROUND,d2/2);
+      const P0={s:w.s+(p.s-w.s)*r1/d1,v:w.v+(p.v-w.v)*r1/d1,y:w.y+(p.y-w.y)*r1/d1},P2={s:w.s+(q.s-w.s)*r2/d2,v:w.v+(q.v-w.v)*r2/d2,y:w.y+(q.y-w.y)*r2/d2};
+      for(let t=0;t<=4;t++){const u=t/4,a=(1-u)*(1-u),b=2*u*(1-u),c=u*u;L.push({s:a*P0.s+b*w.s+c*P2.s,v:a*P0.v+b*w.v+c*P2.v,y:a*P0.y+b*w.y+c*P2.y});}}
+    const out=pts.slice(0,a0+1),toW=w=>({x:T.X+w.s*T.ux+w.v*T.vx,z:T.Z+w.s*T.uz+w.v*T.vz,fy:+w.y.toFixed(3)});
+    for(let i=0;i<L.length;i++){const w=L[i],n=L[i+1];out.push(toW(w));if(!n)break;const d=Math.hypot(n.s-w.s,n.v-w.v),m=Math.floor(d/TERR_SW.STEP);
+      for(let k=1;k<m;k++){const u=k/m;out.push(toW({s:w.s+(n.s-w.s)*u,v:w.v+(n.v-w.v)*u,y:w.y+(n.y-w.y)*u}));}}
+    out.push({x:C.x,z:C.z,fy:+T.Y[bC].toFixed(3)});
+    const q=out.filter((p,i)=>i===0||Math.hypot(p.x-out[i-1].x,p.z-out[i-1].z)>.5); /* no point on another's heels (a bend's ends can meet) */
+    return atStart?q.reverse():q;}
   // S1455 — the road's line from its def and its two ends alone (buildRoad's, unchanged), so a farm can be laid beside a road before it is built
   function roadCurve(def,A,B){
       // S619 — the bends are seeded by the road itself. They were seeded by ROAD_DEFS.length, the count of roads loaded before
@@ -1507,7 +1553,7 @@
     const pts=road.pts;
     for(let i=0;i<pts.length-1;i++){
       const a=pts[i],b=pts[i+1];
-      const seg={ax:a.x,az:a.z,bx:b.x,bz:b.z,ay:a.y,by:b.y,len2:(b.x-a.x)**2+(b.z-a.z)**2,road};
+      const seg={ax:a.x,az:a.z,bx:b.x,bz:b.z,ay:a.y,by:b.y,len2:(b.x-a.x)**2+(b.z-a.z)**2,road,tr:a.fy!=null&&b.fy!=null}; /* S2810 — tr: a switchback's, its bed blended narrow (roadBlendOf) */
       const idx=RSEG.push(seg)-1;
       const x0=Math.min(a.x,b.x)-RREACH,x1=Math.max(a.x,b.x)+RREACH,z0=Math.min(a.z,b.z)-RREACH,z1=Math.max(a.z,b.z)+RREACH;
       for(let cz=Math.floor(z0/RCELL);cz<=Math.floor(z1/RCELL);cz++)for(let cx=Math.floor(x0/RCELL);cx<=Math.floor(x1/RCELL);cx++){
@@ -1522,6 +1568,7 @@
         let acc=0,w=0;
         for(let k=-5;k<=5;k++){const j=i+k;if(j<0||j>=raw.length)continue;const wt=6-Math.abs(k);acc+=raw[j]*wt;w+=wt;}
         pts[i].y=Math.max(SEA_Y+.6,acc/w);
+        if(pts[i].fy!=null){pts[i].y=pts[i].fy;continue;} /* S2810 — a switchback's point keeps its graded height (terrRoute) */
         // inside a site pad the bed is the pad — no smoothed-in dip from outside
         const st=stampAt(pts[i].x,pts[i].z);
         if(st&&st.kind==='site'&&!st.terr){const d=Math.hypot(pts[i].x-st.x,pts[i].z-st.z);const t=1-sstep(st.r-14,st.r,d);pts[i].y=pts[i].y*(1-t)+st.y*t;}
