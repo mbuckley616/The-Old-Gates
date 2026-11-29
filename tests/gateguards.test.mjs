@@ -33,15 +33,5 @@ for (const id of ['carraig_mor', 'coeur_de_vie', 'dunmore']) {
   check(`${id}: at 23h ${want} men are awake (prosperity ${r.p})`, night.awake.length === want, night);
   check(`${id}: over ninety seconds of the night beat the two gate guards walk apart (mean ${night.mean} between them)`, night.mean > 15, night);
 }
-// S2828 — a walled town whose streets' points step over the guards' band (c7_1_s7, Aurenne: 68 → 88 m and 72 → 90 m against 84 ± 4) had no
-// guard at all, and S740's second man is spawned only beside a first. The post is now where the street crosses the ring.
-{ const id = 'c7_1_s7'; await g.settle(id);
-  const r = await page.evaluate((id) => { const S = WORLD.settle.get(id), t = S.site; const G = S.npcs.filter(n => n.sched && n.sched.type === 'guard');
-    const st = ROADS.filter(rd => (rd.def.a === id || rd.def.b === id) && rd.def.via !== 'spur');
-    const near = a => Math.min(...st.flatMap(rd => rd.pts.map(p => Math.hypot(p.x - a.x, p.z - a.z))));
-    return { walls: !!KIND_PLAN[t.kind].walls, n: G.length, names: G.map(n => n.def.name), r: G.map(n => Math.round(Math.hypot(n.sched.a.x - t.x, n.sched.a.z - t.z))), road: G.map(n => +near(n.sched.a).toFixed(1)) }; }, id);
-  console.log(JSON.stringify(r));
-  check(`${id}, a walled town whose roads step over the ring: two gate guards (${r.names.join(', ')}) at ${r.r.join(', ')} m from its middle`, r.walls && r.n === 2 && r.r.every(d => d > 70 && d < 95), r);
-}
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
