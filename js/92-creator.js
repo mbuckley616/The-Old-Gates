@@ -898,7 +898,7 @@ function ccLookRebuild(){const cv=document.getElementById(CCL.ui.cv);if(!cv||!wi
   try{CCL.rig=tpBuild(window._ccLook,window._ccPeople||'gatelander');}finally{for(const k in keep)EQ[k]=keep[k];}
   /* F10 (S1246) — on the new look the look carries the builder's genome it was built with (worldState.look.hb, the character row) */
   if(CCL.rig&&CCL.rig.hbSaved){const L=window._ccLook;L.hb=CCL.rig.hbSaved;L.hbTall=L.tall;L.hbBuild=L.build;}
-  /* S2814 (the critic's s2129) — a look with no height of its own wears the stature its seed rolled, while the Height row read the
+  /* S2815 (the critic's s2129) — a look with no height of its own wears the stature its seed rolled, while the Height row read the
      middle of the range: the row takes its share from the body built, so the row, the preview and the four peoples' cards agree. A
      stature outside the people's range is held to it, and the body is built again at that height. The creator only: the barber's chair
      keeps the look as it came. */

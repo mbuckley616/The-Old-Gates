@@ -3430,6 +3430,92 @@
     FPART(P,SK.bumpy(SK.ball(.7,10,5,0,Math.PI*2,0,Math.PI/2),.06,7,3),0x4a6a30,0,0,0,0,0,0,.1);return mergeParts(P);}
   function wellGeo(){const lo=wellGeoLo(),hi=wellGeoHi();hi.userData.lo=lo;return hi;}
   function stallGeo(r){const lo=stallGeoLo(r),hi=stallGeoHi(lo.userData.picks);hi.userData.lo=lo;return hi;}
+  // S2814 (Michael's B on #2149; S2754's prototype, pieces.js's markStall and aurenneStall) — on the new look each island's market has its
+  // own stall: the Mark's booth (OG-034) and Aurenne's awning (OG-044, OG-061); the Gatelands keep stallGeoHi. Each is the prototype's
+  // shapes in one VC_MAT mesh (the kit's textured materials read here as their colours), its front to +z, the keeper's place behind the
+  // counter, its goods from the stream it is handed (place and index). userData.lo is a far copy of a few boxes; userData.keeper is how far
+  // behind the stall's middle the keeper stands inside it (marketRingStall slides the mesh so the keeper is there).
+  function stallTwo(g){const a=g.index?g.toNonIndexed():g.clone(),p=a.attributes.position,n=a.attributes.normal;
+    for(let i=0;i<p.count;i+=3)for(const A of [p,n]){const x=A.getX(i+1),y=A.getY(i+1),z=A.getZ(i+1);A.setXYZ(i+1,A.getX(i+2),A.getY(i+2),A.getZ(i+2));A.setXYZ(i+2,x,y,z);}
+    for(let i=0;i<n.count;i++)n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i));return a;}
+  function stallKit(){const P=[],E=new THREE.Euler(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),O=new THREE.Vector3(),I=new THREE.Vector3(1,1,1);
+    const A=(geo,col,x=0,y=0,z=0,ry=0,rx=0,rz=0,j=.06,two=false)=>{const g=geo.index?geo.toNonIndexed():geo;E.set(rx,ry,rz,'YXZ');Q.setFromEuler(E);g.applyMatrix4(M.compose(O,Q,I));
+      P.push({geo:g,color:new THREE.Color(col),x,y,z,jitter:j});if(two)P.push({geo:stallTwo(g),color:new THREE.Color(col),x,y,z,jitter:j});};
+    return {P,A,box:(a,b,c)=>new THREE.BoxGeometry(a,b,c),V:(a,b)=>new THREE.Vector2(a,b),lathe:(pts,n=10)=>new THREE.LatheGeometry(pts.map(([a,b])=>new THREE.Vector2(a,b)),n)};}
+  const STALL_C={beam:0x6e5844,carve:0x86644a,stone:0x8e8a80,shingle:0x564a3e,iron:0x24221f,walls:[0x5a4430,0x4a3826,0x3e2e20,0x66503a],fur:[0x4a3626,0x6e5a44,0x8c8478,0xd8d2c4],hide:0xb08a60,
+    fish:0xa89c84,wool:[0x8a2a22,0x2c3e68,0xcfc4a8,0x6a5a3e],coal:0xc8501c,cedar:0xa87a52,madder:0xa83c2c,cream:0xe8dcc0,indigo:0x26345e,border:0xb88a2a,spice:[0xd89a1c,0xb4401e,0xd8b028,0x7a2430,0x9a6a34],
+    basket:0xa88850,terra:0xa8582f,gold:0xb8902e,rug:[0x7a2a22,0x2a3a5e],bolt:[0x7a2430,0x26345e,0xd89a1c,0x2a6a5a,0xe8dcc0]};
+  function markStallGeo(r){const C=STALL_C,{P,A,box,V,lathe}=stallKit(),w=2.9,d=1.9,eave=2.05,pitch=52*Math.PI/180,tp=Math.tan(pitch),goods=['furs','fish','wool'][Math.floor(r()*3)],wallC=C.walls[Math.floor(r()*4)];
+    for(const [sx,sz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){A(box(.17,eave,.17),C.beam,sx*(w/2-.09),eave/2,sz*(d/2-.09));A(box(.36,.1,.36),C.stone,sx*(w/2-.09),.05,sz*(d/2-.09),r()*.4);}
+    for(const sz of [1,-1])A(box(w+.1,.16,.16),C.beam,0,eave-.02,sz*(d/2-.09));
+    for(const sx of [1,-1])A(box(.14,.14,d),C.beam,sx*(w/2-.09),eave-.02,0);
+    A(box(w-.2,eave-.1,.06),wallC,0,(eave-.1)/2+.05,-d/2+.1);
+    for(const sx of [1,-1]){const s=new THREE.Shape([V(-d/2+.15,0),V(d/2-.2,0),V(d/2-.2,1.0),V(-d/2+.15,1.6)]);A(new THREE.ExtrudeGeometry(s,{depth:.05,bevelEnabled:false}),wallC,sx*(w/2-.09)-.025,.05,0,-Math.PI/2);}
+    const cz=d/2-.28,cy=.92;A(box(w-.3,cy-.05,.05),wallC,0,(cy-.05)/2,cz+.18);A(box(w-.1,.07,.6),C.beam,0,cy,cz);
+    const ov=.35,slope=(d/2+ov)/Math.cos(pitch),t=.1,ry0=eave+.06-ov*tp,len=w+.5,ridgeY=ry0+(d/2+ov)*tp;
+    for(const sz of [-1,1]){const g=box(len,t,slope);g.translate(0,t/2,sz*slope/2);A(g,C.shingle,0,ry0,sz*-(d/2+ov),0,-sz*pitch,0,.1);}
+    A(box(len+.05,.14,.18),C.beam,0,ridgeY+.1,0);
+    for(const x of [len/2+.03,-len/2-.03])for(const sz of [-1,1]){const Ev=V(sz*(d/2+ov),ry0+t),Rg=V(0,ridgeY+t),dir=Rg.clone().sub(Ev).normalize(),Pt=Rg.clone().addScaledVector(dir,.45),L=Pt.distanceTo(Ev);
+      A(box(.06,.22,L),C.carve,x,(Ev.y+Pt.y)/2+.06,(Ev.x+Pt.x)/2,0,Math.atan2(-(Pt.y-Ev.y),Pt.x-Ev.x));
+      if(sz>0){const hs=new THREE.Shape();hs.moveTo(0,0);hs.quadraticCurveTo(.13,.23,.03,.38);hs.quadraticCurveTo(-.06,.48,-.23,.43);hs.quadraticCurveTo(-.11,.38,-.09,.32);hs.quadraticCurveTo(-.02,.24,-.1,0);hs.lineTo(0,0);
+        for(const side of [1,-1]){const hg=new THREE.ExtrudeGeometry(hs,{depth:.06,bevelEnabled:false,curveSegments:5});hg.translate(0,0,-.03);A(hg,C.carve,x,ridgeY+.12,0,Math.PI/2*side);}}}
+    const drape=(x,wd,col,ry)=>{const L=1.15,top=.5,g=new THREE.PlaneGeometry(wd,L,4,10),p=g.attributes.position;
+      for(let i=0;i<p.count;i++){const u=p.getX(i)/wd,tt=p.getY(i)/L+.5,leg=(tt<.12||tt>.88)?(Math.abs(u)>.3?1:.55):1,xx=p.getX(i)*leg*(.85+.15*Math.sin(tt*9+x)),along=tt*L,onTop=along<top;
+        p.setXYZ(i,xx,onTop?cy+.045+.02*Math.sin(u*7+along*6):cy+.04-(along-top),onTop?cz-.3+along:cz+.31+.02*Math.sin(u*5));}g.computeVertexNormals();A(g,col,x,0,0,ry,0,0,.1,true);};
+    const hide=(x,col)=>{const s=new THREE.Shape(),Q=[[0,.62],[.16,.56],[.3,.6],[.26,.36],[.2,.1],[.32,-.18],[.36,-.42],[.18,-.36],[.05,-.6],[-.05,-.6],[-.18,-.36],[-.36,-.42],[-.32,-.18],[-.2,.1],[-.26,.36],[-.3,.6],[-.16,.56]];
+      s.moveTo(...Q[0]);for(const q of Q.slice(1))s.lineTo(...q);s.lineTo(...Q[0]);A(new THREE.ShapeGeometry(s),col,x,1.3,-d/2+.16,0,0,0,.1,true);
+      for(const b2 of [.04,-.04])A(box(.84,.04,.04),C.beam,x,1.3+(b2>0?.68:-.68),-d/2+.15);for(const sx of [-1,1])A(box(.04,1.4,.04),C.beam,x+sx*.42,1.3,-d/2+.15);};
+    /* the stockfish: S2754's flat cut-outs read as a wooden fringe from the square (the critic, 29 Nov); here each is a split, dried body,
+       pale and thicker, hung in pairs by the tail, so it reads as fish at the counter */
+    const fishGeo=()=>{const f=new THREE.Shape();f.moveTo(0,0);f.lineTo(.08,.05);f.lineTo(.035,-.08);f.quadraticCurveTo(.12,-.3,.08,-.5);f.lineTo(0,-.58);f.lineTo(-.08,-.5);f.quadraticCurveTo(-.12,-.3,-.035,-.08);f.lineTo(-.08,.05);f.lineTo(0,0);
+      const g=new THREE.ExtrudeGeometry(f,{depth:.04,bevelEnabled:false,curveSegments:2});g.translate(0,0,-.02);return g;};
+    if(goods==='furs'){for(let i=0;i<3;i++)drape(-w/2+.62+i*(w-1.24)/2,.62+r()*.12,C.fur[[0,3,1][i]],(r()-.5)*.12);hide(-.6,C.hide);hide(.6,C.fur[2]);
+      A(lathe([[.001,0],[.24,0],[.27,.3],[.24,.6],[.001,.6]],9),C.beam,-w/2+.45,0,-d/2+.55);}
+    else if(goods==='fish'){A(new THREE.CylinderGeometry(.035,.035,w-.1,6).rotateZ(Math.PI/2),C.beam,0,eave-.2,d/2-.02);
+      for(let i=0;i<9;i++){const x=-w/2+.3+i*(w-.6)/8;for(const k of [-1,1])A(fishGeo(),new THREE.Color(C.fish).multiplyScalar(.9+r()*.2).getHex(),x+k*.06,eave-.25,d/2-.02+k*.02,k*.25,0,k*.08,.1);}
+      for(let i=0;i<2;i++)A(box(.6,.26,.42),C.beam,-.5+i*1.0,cy+.17,cz,(r()-.5)*.2);
+      for(let i=0;i<6;i++)A(fishGeo(),C.fish,-.7+i*.11+(i>2?.7:0),cy+.33,cz-.05,0,Math.PI/2-.3,0,.1);}
+    else{for(let i=0;i<5;i++)A(new THREE.CylinderGeometry(.13,.13,.5,8).rotateZ(Math.PI/2),C.wool[i%4],-w/2+.5+i*.45,cy+.17,cz-(i%2)*.12);
+      for(let i=0;i<4;i++)A(new THREE.TorusGeometry(.14,.05,5,9),C.wool[(i+1)%4],-.9+i*.6,1.45,-d/2+.16,0,0,Math.PI/2);
+      A(new THREE.CylinderGeometry(.03,.03,w-.3,5).rotateZ(Math.PI/2),C.beam,0,1.68,-d/2+.18);}
+    {const bx=w/2+.45,bz=d/2+.1;for(let k=0;k<3;k++){const a=k*2.094;A(new THREE.CylinderGeometry(.018,.018,.62,4),C.iron,bx+Math.sin(a)*.16,.3,bz+Math.cos(a)*.16,0,Math.cos(a)*.15,-Math.sin(a)*.15);}
+      A(lathe([[.001,0],[.22,.02],[.27,.16],[.25,.17],[.001,.06]],10),C.iron,bx,.6,bz);A(lathe([[.001,.14],[.22,.1],[.001,.2]],8),C.coal,bx,.6,bz,0,0,0,.2);}
+    const hi=mergeParts(P),LO=[],c=x=>new THREE.Color(x);
+    for(const [sx,sz] of [[1,1],[1,-1],[-1,1],[-1,-1]])LO.push({geo:new THREE.BoxGeometry(.17,eave,.17),color:c(C.beam),x:sx*(w/2-.09),y:eave/2,z:sz*(d/2-.09)});
+    LO.push({geo:new THREE.BoxGeometry(w-.2,eave,.08),color:c(wallC),y:eave/2,z:-d/2+.1},{geo:new THREE.BoxGeometry(w-.1,cy,.6),color:c(wallC),y:cy/2,z:cz});
+    for(const sz of [-1,1]){const g=new THREE.BoxGeometry(len,t,slope);g.translate(0,t/2,sz*slope/2);LO.push({geo:g,color:c(C.shingle),y:ry0,z:sz*-(d/2+ov),rx:-sz*pitch});}
+    hi.userData.lo=mergeParts(LO);hi.userData.keeper=.25;hi.userData.goods=goods;hi.userData.island='mark';return hi;}
+  function aurenneStallGeo(r){const C=STALL_C,{P,A,box,V,lathe}=stallKit(),w=3.0,d=2.0,back=2.75,front=2.2,goods=['spice','pots','cloth'][Math.floor(r()*3)];
+    for(const [sx,sz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const h=sz>0?front:back;A(new THREE.CylinderGeometry(.055,.065,h,7),C.cedar,sx*(w/2-.06),h/2,sz*(d/2-.06));}
+    for(const [sz,h] of [[1,front],[-1,back]])A(new THREE.CylinderGeometry(.045,.045,w+.2,6).rotateZ(Math.PI/2),C.cedar,0,h-.03,sz*(d/2-.06));
+    /* the canvas in eight stripes of madder and cream (the kit's awning texture, here as vertex colour), sagging between the rails, seen from
+       under too; the valance a scallop a stripe */
+    const k=(back-front)/(d-.12),yAt=z=>front+(d/2-.06-z)*k+.05,z0=-d/2-.05,z1=d/2+.45,zc=(z0+z1)/2,L=(z1-z0)*Math.hypot(1,k),W2=w+.35,n=8,sw=W2/n;
+    for(let q=0;q<n;q++){const g=new THREE.PlaneGeometry(sw,L,1,6),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,-.06*Math.cos(p.getY(i)/L*Math.PI));g.computeVertexNormals();g.rotateX(-Math.PI/2);
+      g.translate(-W2/2+(q+.5)*sw,0,0);A(g,q%2?C.cream:C.madder,0,yAt(zc),zc,0,Math.atan(k),0,.05,true);
+      const s=new THREE.Shape(),x0=-W2/2+q*sw;s.moveTo(x0,0);s.lineTo(x0+sw,0);s.lineTo(x0+sw,-.12);s.quadraticCurveTo(x0+sw/2,-.38,x0,-.12);s.lineTo(x0,0);A(new THREE.ShapeGeometry(s,4),q%2?C.cream:C.madder,0,yAt(z1)+.01,z1,0,0,0,.05,true);}
+    const cz=d/2-.4,cy=.86,cloth=r()<.5?C.indigo:0x7a2430;A(box(w-.3,.05,.66),C.cedar,0,cy,cz);
+    A(box(w-.2,.02,.72),cloth,0,cy+.035,cz);A(box(w-.2,cy-.06,.02),cloth,0,(cy-.06)/2+.06,cz+.36);
+    A(box(w-.2,.1,.025),C.border,0,cy-.12,cz+.365);A(box(w-.2,.06,.025),C.border,0,.14,cz+.365);
+    for(const sx of [-1,1])A(box(.02,cy-.06,.72),cloth,sx*(w/2-.1),(cy-.06)/2+.06,cz);
+    if(goods==='spice'){for(let i=0;i<5;i++){const x=-w/2+.45+i*(w-.9)/4,z=cz+(i%2?-.12:.1);A(lathe([[.001,0],[.17,0],[.2,.13],[.19,.14],[.001,.14]],10),C.basket,x,cy+.045,z);A(lathe([[.001,.13],[.17,.13],[.1,.3],[.001,.4]],10),C.spice[i],x,cy+.045,z,0,0,0,.1);}
+      for(let i=0;i<3;i++){A(lathe([[.001,0],[.2,0],[.24,.18],[.22,.2],[.001,.2]],10),C.basket,-.7+i*.7,0,d/2+.25);A(lathe([[.001,.18],[.2,.18],[.12,.36],[.001,.46]],10),C.spice[(i+2)%5],-.7+i*.7,0,d/2+.25,0,0,0,.1);}}
+    else if(goods==='pots'){for(let i=0;i<4;i++)A(lathe([[.001,0],[.09,0],[.15,.12],[.14,.24],[.07,.32],[.08,.36],[.001,.36]],10),C.terra,-w/2+.5+i*.66,cy+.045,cz);
+      for(let i=0;i<3;i++)A(lathe([[.001,0],[.14,0],[.26,.25],[.24,.5],[.1,.62],[.11,.68],[.001,.68]],10),C.terra,-.8+i*.8,0,d/2+.3);
+      /* the amphora stood on its point in S2754's (the critic, 29 Nov): it sits in a ring stand of iron, its foot 6 cm in the ring */
+      A(new THREE.TorusGeometry(.13,.018,5,12).rotateX(Math.PI/2),C.iron,w/2+.3,.2,d/2-.3);for(let q=0;q<3;q++){const a=q*2.094;A(new THREE.CylinderGeometry(.015,.015,.2,4),C.iron,w/2+.3+Math.sin(a)*.13,.1,d/2-.3+Math.cos(a)*.13);}
+      A(lathe([[.001,0],[.04,.05],[.2,.35],[.22,.7],[.08,.95],[.06,1.05],[.001,1.05]],10),C.terra,w/2+.3,.14,d/2-.3);}
+    else{for(let i=0;i<5;i++)A(box(.42,.14,.5),C.bolt[i],-w/2+.4+i*.55,cy+.11+(i%2)*.14,cz-.05,(r()-.5)*.2);
+      A(new THREE.PlaneGeometry(.6,1.5,1,4),C.bolt[Math.floor(r()*5)],-w/2+.45,back-.85,-d/2+.1,0,0,0,.06,true);A(new THREE.PlaneGeometry(.6,1.3,1,4),C.bolt[Math.floor(r()*5)],.9,back-.75,-d/2+.1,0,0,0,.06,true);}
+    A(new THREE.CylinderGeometry(.24,.24,.02,14),C.gold,w/2-.5,cy+.055,cz+.1);A(new THREE.CylinderGeometry(.01,.01,.45,4),C.iron,w/2-.5,cy+.27,cz+.1);
+    A(box(.4,.012,.012),C.iron,w/2-.5,cy+.48,cz+.1);for(const q of [-1,1])A(new THREE.CylinderGeometry(.07,.05,.02,10),C.gold,w/2-.5+q*.19,cy+.33,cz+.1);
+    A(box(1.8,.012,1.1),C.rug[0],0,.006,d/2+.8);A(box(1.5,.014,.8),C.rug[1],0,.008,d/2+.8);
+    const hi=mergeParts(P),LO=[],c=x=>new THREE.Color(x);
+    for(const [sx,sz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const h=sz>0?front:back;LO.push({geo:new THREE.BoxGeometry(.1,h,.1),color:c(C.cedar),x:sx*(w/2-.06),y:h/2,z:sz*(d/2-.06)});}
+    LO.push({geo:new THREE.BoxGeometry(W2,.06,L),color:c(C.madder),y:yAt(zc),z:zc,rx:Math.atan(k)},{geo:new THREE.BoxGeometry(w-.2,cy,.72),color:c(cloth),y:cy/2,z:cz});
+    hi.userData.lo=mergeParts(LO);hi.userData.keeper=.5;hi.userData.goods=goods;hi.userData.island='aurenne';return hi;}
+  // the island's stall at (x,z) on the new look, or null where the Gatelands' (or the old look's) stallGeoHi stands
+  function islandStallGeo(x,z,r){if(window.OG_LOOK!=='new')return null;const nat=nationAt(x,z);return nat==='mark'?markStallGeo(r):nat==='aurenne'?aurenneStallGeo(r):null;}
   // S2741 — market day's stall at a ring spot (S2713's owed look; docs/design/a-towns-day.md: "until then the stalls can stand on the old
   // look's stallGeo"). marketStallSpots (87) puts the keepers past the square's own stalls on the plaza's ring with nothing to stand at;
   // tickMarketStalls now builds this with the keeper and drops it with him. The stall stands 1.1 m in front of the keeper toward the
@@ -3446,9 +3532,9 @@
     out:for(const da of [0,.25,-.25,.5,-.5])for(const sl of [0,.3,-.3,.6,-.6,.9,-.9,1.2,-1.2]){const P=at(da,sl),n=hits(P);if(n<bn){bn=n;best=P;bs=sl;bd=da;}if(!n)break out;}
     return {x:best.x,z:best.z,ry:best.ry,slide:bs,turn:bd,hits:bn};}
   // marketStallSpots (87) keeps a ring spot only where its keeper stands clear and marketStallPlace finds its stall clear ground
-  function marketRingStall(site,i,spot){const r=seededRng('marketstall',site.id+':'+i),lo=stallGeoLo(r),geo=stallGeoHi(lo.userData.picks,r);lo.dispose();
-    const P=marketStallPlace(site,spot),x=P.x,z=P.z;
-    const m=new THREE.Mesh(geo,VC_MAT);m.position.set(x,worldH(x,z)-.06,z);m.rotation.y=P.ry;m.userData.slide=P.slide;m.userData.turn=P.turn;m.userData.hits=P.hits;m.castShadow=true;m.receiveShadow=true;m.name='market stall';m.userData.noBake=true;m.userData.mstall=site.id+':'+i;return m;}
+  function marketRingStall(site,i,spot){const r=seededRng('marketstall',site.id+':'+i),lo=stallGeoLo(r),isl=islandStallGeo(spot.x,spot.z,r),geo=isl||stallGeoHi(lo.userData.picks,r);lo.dispose();if(isl&&isl.userData.lo){isl.userData.lo.dispose();delete isl.userData.lo;}
+    const P=marketStallPlace(site,spot),kb=isl?1.1-isl.userData.keeper:0,x=P.x-Math.sin(P.ry)*kb,z=P.z-Math.cos(P.ry)*kb; /* S2814 — an island's stall stands over its keeper, who is inside it behind the counter */
+    const m=new THREE.Mesh(geo,VC_MAT);m.position.set(x,worldH(x,z)-.06,z);if(isl){m.userData.island=isl.userData.island;m.userData.goods=isl.userData.goods;}m.rotation.y=P.ry;m.userData.slide=P.slide;m.userData.turn=P.turn;m.userData.hits=P.hits;m.castShadow=true;m.receiveShadow=true;m.name='market stall';m.userData.noBake=true;m.userData.mstall=site.id+':'+i;return m;}
   function tentGeo(r){const lo=tentGeoLo(r),hi=tentGeoHi(lo.userData.picks);hi.userData.lo=lo;return hi;}
   function ruinGeo(r){const lo=ruinGeoLo(r),hi=ruinGeoHi({picks:lo.userData.picks});hi.userData.lo=lo;return hi;}
   function standingStoneGeo(r){const lo=standingStoneGeoLo(r),hi=standingStoneGeoHi(lo.userData.picks);hi.userData.lo=lo;return hi;}

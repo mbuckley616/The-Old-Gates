@@ -14,7 +14,7 @@ const pick = (label) => page.evaluate((label) => { const b = [...document.queryS
 await page.evaluate(() => { const b = [...document.querySelectorAll('#cc-people-grid button')].find(x => /mark/i.test(x.textContent)); if (b) b.click(); });
 await page.waitForTimeout(500);
 // S2804 (#2185 B): the Height row is a stepper in metres, 1 cm a step, inside the people's range; stepped to its top
-// S2814: the row starts at the seed's stature, not the middle: stepped first to the foot of the range, then counted up to its top
+// S2815: the row starts at the seed's stature, not the middle: stepped first to the foot of the range, then counted up to its top
 const tallest = () => page.evaluate(() => { for (let k = 0; k < 40; k++) { const b = [...document.querySelectorAll('#cc-look-rows .cc-height button')].find(x => x.textContent === '\u2039'); if (!b || b.disabled) break; b.click(); }
   const foot = (document.querySelector('#cc-look-rows .cc-height-m') || {}).textContent; let n = 0; for (;;) { const b = [...document.querySelectorAll('#cc-look-rows .cc-height button')].find(x => x.textContent === '\u203a'); if (!b || b.disabled || n > 40) break; b.click(); n++; }
   const m = document.querySelector('#cc-look-rows .cc-height-m'); return { foot, steps: n, shown: m && m.textContent, range: m && m.nextSibling && m.nextSibling.nextSibling && m.nextSibling.nextSibling.textContent }; });

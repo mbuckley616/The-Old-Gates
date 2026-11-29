@@ -22,7 +22,7 @@ const pics = await page.waitForFunction(() => { const pg = document.getElementBy
   const builds = typeof CC_BUILDS === 'undefined' ? 0 : CC_BUILDS.length, sil = Object.keys(CC_PP.sil).length;
   return drawn === pp.length && sil >= builds ? { people: drawn, builds: sil } : null; }, null, { timeout: 180000, polling: 500 }).then(h => h.jsonValue()).catch(e => ({ timeout: String(e).slice(0, 80) }));
 console.log('pictures drawn', JSON.stringify(pics), 'since shown', await since(), 'ms');
-// S2814 (the critic's s2129): a fresh look wears its seed's stature, and the Height row, the preview and your own people's card read it alike
+// S2815 (the critic's s2129): a fresh look wears its seed's stature, and the Height row, the preview and your own people's card read it alike
 const ht = await page.evaluate(() => { const m = document.querySelector('#cc-look-rows .cc-height-m'), pp = window._ccPeople || 'gatelander', b = document.querySelector('#cc-people-grid button[data-pp="' + pp + '"]');
   const R = CCL.rig; return { row: m ? m.textContent : null, card: b ? b.dataset.stature : null, you: R && R.rig.hbG ? +HB.statureOf(R.rig.hbG).toFixed(3) : null, tall: window._ccLook.tall }; });
 if (ht.row) check('at open, the Height row, the figure and your people\'s card show one height to the centimetre', ht.card != null && ht.you != null && Math.abs(parseFloat(ht.row) - ht.you) < .006 && Math.abs(+ht.card - ht.you) < .006, ht);

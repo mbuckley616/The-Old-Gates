@@ -1140,7 +1140,7 @@ function genSettlement(site){
         const ang=r()*Math.PI*2,rad0=9+r()*5,sx=cx+Math.cos(ang)*rad0,sz=cz+Math.sin(ang)*rad0;
         const ri=roadInfo(sx,sz,true);if(ri&&ri.d<4)continue;
         if(inPlot(sx,sz,1.5)){if(!PLOTS.some(P=>P.type!=='market'&&inPlotOf(P,sx,sz,1.5)))try{stallGeoLo(r).dispose();}catch(e){}continue;} /* S1138 — not in the church's yard; S1997 — a stall only the market house's square (S1904) leaves out still takes its draws, so the guards and villagers drawn after it keep the names they had before it (townbarrels) */
-        addMesh(stallGeo(r),sx,sz,ang+Math.PI/2,1.4);S._stallAt=(S._stallAt||[]).concat([{x:sx,z:sz}]);
+        {const isl=islandStallGeo(sx,sz,PKIT.stream(`${site.id}:stall:${i}`));if(isl){stallGeoLo(r).dispose();furnRng();const kb=1.3-isl.userData.keeper;addMesh(isl,sx+Math.cos(ang)*kb,sz+Math.sin(ang)*kb,Math.atan2(-Math.cos(ang),-Math.sin(ang)),1.4);}else addMesh(stallGeo(r),sx,sz,ang+Math.PI/2,1.4);S._stallAt=(S._stallAt||[]).concat([{x:sx,z:sz,island:isl?isl.userData.island:null}]);} /* S2814 — the Mark's booth or Aurenne's awning on the new look, facing the square's middle and set out so its keeper (87's marketStallSpots: 1.3 m out from the stall) stands inside it behind the counter; the town's stream takes the old stall's draws either way */
       }
     }
     if(plan.rows>0&&!burnedV&&!abandonedV)try{kitStocks();}catch(e){console.warn('stocks',e);} /* S2226 — the Gatelands' stocks on the square (#1540 B) */
