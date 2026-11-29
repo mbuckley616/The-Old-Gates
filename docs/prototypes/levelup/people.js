@@ -1141,6 +1141,11 @@ const CLOAK_ARM_ROOM = .03;
 // column's drape set out half as far outward as down. Session 2734: over the sides (CLOAK_BACK_SIDE rad from the back's middle and
 // on round to the opening) the room is less by CLOAK_BACK_CLEAR and the drape sets out at CLOAK_BACK_LEAN of the closed cloak's lean
 export const CLOAK_BACK_CLEAR = .02, CLOAK_BACK_SIDE = [1.35, 1.65], CLOAK_BACK_LEAN = .5;
+// Session 2807: behind the side, where the forearm's top goes as the arm swings back in the walk (1.07 rad from the back's middle on
+// Maeve, dunmore:Maeve, once the peoples' cast moved her frame), the room is CLOAK_BACK_ARM[0] more, eased in from [1] to [2] and out from
+// [3] to [4] rad, so the side's front (CLOAK_BACK_SIDE) still lies close: her forearm came 3 to 4 mm through, 4 points in 87,000 over 240
+// ticks; at 8 mm more her other forearm still did (2 points, 3 mm), at 1.6 cm none
+export const CLOAK_BACK_ARM = [.016, .75, .95, 1.25, 1.45];
 // what a shoulder cape's front is not laid over (Session 2404): the hair and beard (loose hair has its own lift), and what is below the cape
 const CAPE_NOT_WORN = /^(scalp|hair|brows|beardBase|beard|moust|bun|tie|braid\d|brush|tail|lashes|eyes?|teeth|boots|trousers|legWraps|skirt|sandals)$/;
 // per vertex of the pack: m where the vertex's heaviest bone is the lower forearm, the wrist, a metacarpal or a finger, else 0
@@ -1168,7 +1173,8 @@ function buildCloak(G, body, byName, rnd, hairMeshes = null, wornOver = null) {
   // the tunic's room eases to 2 cm, so the front lies 4.6 cm off the skin, over the tunic
   const capeFront = q => { if (!cape) return 0; const u = Math.max(0, Math.min(1, (Math.abs(Math.atan2(q.x - neck.x, -(q.z - neck.z))) - 1.9) / .6)); return u * u * (3 - 2 * u); };
   const backSide = q => { if (!back) return 0; const u = Math.max(0, Math.min(1, (Math.abs(Math.atan2(q.x - neck.x, -(q.z - neck.z))) - CLOAK_BACK_SIDE[0]) / (CLOAK_BACK_SIDE[1] - CLOAK_BACK_SIDE[0]))); return u * u * (3 - 2 * u); };
-  const clearAt = q => { const k = Math.max(0, Math.min(1, (neckY - .02 - q.y) / .03)); return .03 + k * ((D.mantle && q.y > neckY - .32 ? .095 : D.tabard ? (D.mail ? .06 : .05) : D.tunic ? .04 - .02 * capeFront(q) - CLOAK_BACK_CLEAR * backSide(q) : .015) - .01); };
+  const backArm = q => { if (!back) return 0; const t = Math.abs(Math.atan2(q.x - neck.x, -(q.z - neck.z))), A = CLOAK_BACK_ARM, e = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); }; return A[0] * e(A[1], A[2], t) * (1 - e(A[3], A[4], t)); };
+  const clearAt = q => { const k = Math.max(0, Math.min(1, (neckY - .02 - q.y) / .03)); return .03 + k * (backArm(q) + (D.mantle && q.y > neckY - .32 ? .095 : D.tabard ? (D.mail ? .06 : .05) : D.tunic ? .04 - .02 * capeFront(q) - CLOAK_BACK_CLEAR * backSide(q) : .015) - .01); };
   // the shoulder line: for each angle round the neck, the surface point furthest out and a little down from the neck
   // with a spear in the right fist (Session 909) a full cloak is thrown back off the right shoulder, as a Markman frees his
   // weapon arm: it opens from the throat round to just behind the shoulder, so the forearm held forward is out of it
@@ -1182,7 +1188,9 @@ function buildCloak(G, body, byName, rnd, hairMeshes = null, wornOver = null) {
   // A shoulder cape over a crossbow (Session 2247, the forester's crimson cape, S2242): never opened, the cape's right side lay over the
   // forearm and the stock held forward of it and stood out from the shoulder as a slab. The stock is held as the staff is, the upper arm
   // at the side and the forearm forward, so it opens the same way, from the side
-  const capeStaff = cape && (!!D.staff || !!D.crossbow && !D.chair) && !D.spear;
+  // A shoulder cape over a spear (Session 2807): the spear is held as the staff is, and the cape lay over the forearm with the shaft
+  // 0.3 mm from its edge once the Gatelanders' shoulders narrowed; it opens from the side as for a staff
+  const capeStaff = cape && (!!D.staff || !!D.spear || !!D.crossbow && !D.chair);
   const thrown = !back && !!(D.spear || D.crossbow || D.staff || D.basket || D.lantern || D.book) && (!cape || capeStaff), low = thrown && !D.spear && !D.crossbow && !D.basket && !D.lantern && !D.book;
   const th0 = capeStaff ? -Math.PI / 2 - .15 : low ? -Math.PI / 2 - .33 : thrown ? -Math.PI / 2 + .35 : -Math.PI + (back && (tankardOn(D) || hammerOn(D)) ? Math.max(open, CLOAK_BACK_HELD) : open), th1 = Math.PI - open, cols = [], tops = [];
   // the shoulder line, set out evenly along itself (Session 1944): the furthest point in each of K evenly turned directions is not evenly
@@ -1446,6 +1454,13 @@ function buildHang(cols, R, PP, neck, clearAt, len, rnd, B) {
   { const rad = cols.map(c => c.map(q => polar(q).r)), cone = .33, step = .0105;
     for (let k = 0; k < K; k++) { const a = rad[k], b = a.slice(); for (let r = 1; r < R; r++) { if (cols[k][r].y > yTop - .25) continue; for (let d = -12; d <= 12; d++) { const j = r + d; if (j < 1 || j >= R) continue; const v = a[j] - cone * step * Math.abs(d); if (v > b[r]) b[r] = v; } } rad[k] = b; }
     for (let k = 0; k < K; k++) for (let r = 1; r < R; r++) { const q = cols[k][r], p = polar(q); if (rad[k][r] > p.r + 1e-5) setR(q, p.th, rad[k][r]); } }
+  // a shoulder cape's columns across, as the lobes are down each (Session 2807): the drape lands each column on the arm by itself, and
+  // where the columns stand furthest apart, over the elbow, one fell in between its neighbours (the elder Ciaran's hem 36.6, 33.9, 35.5 cm
+  // out, before any fold), so the hem stepped in and out again. Below the collar no column stands more than a centimetre in from any
+  // neighbour within six, for each column off: it only moves out, so stays clear of what is under it. Not over the front (past 1.9 rad
+  // from the back's middle, where the cape lies close on the breast, S2404): there it stood Orla's cape 6.6 cm off her
+  if (B.cape) { const rad = cols.map(c => c.map(q => polar(q).r)), step = .01;
+    for (let r = 1; r < R; r++) for (let k = 0; k < K; k++) { const q0 = cols[k][r]; if (q0.y > yTop - .12 || Math.abs(polar(q0).th) > 1.9) continue; let m = rad[k][r]; for (let j = Math.max(0, k - 6); j <= Math.min(K - 1, k + 6); j++) m = Math.max(m, rad[j][r] - step * Math.abs(j - k)); if (m > rad[k][r] + 1e-5) { const q = cols[k][r]; setR(q, polar(q).th, m); } } }
   // how far the hem has come in from the widest the column stands below the shoulders, and how far it still stands
   // off what is under it (the legs, or a long skirt it cannot come in past) at the median column, before the folds
   let hemIn = 0; for (const c of cols) { let w = 0; for (const q of c) if (q.y < yTop - .25) w = Math.max(w, polar(q).r); hemIn += (w - polar(c[R - 1]).r) / K; }
@@ -5483,7 +5498,9 @@ function mailStats(body, meshes) {
   const SP = posedOf(ms), sv = mailSkirtV(ms), lo = Math.max(-.24, ms.material.userData.cut[0] + .03), C = new Map(), B = new Map(), band = y => Math.floor(y / .02), dir = (dx, dz) => Math.round((Math.atan2(dx, dz) / (Math.PI * 2) + 1) * 36) % 36;
   for (const i of sv) { const b = band(SP[i * 3 + 1]), c = C.get(b) || [0, 0, 0]; c[0] += SP[i * 3]; c[1] += SP[i * 3 + 2]; c[2]++; C.set(b, c); }
   for (const i of sv) { const b = band(SP[i * 3 + 1]), c = C.get(b), k = b + ':' + dir(SP[i * 3] - c[0] / c[2], SP[i * 3 + 2] - c[1] / c[2]); B.set(k, Math.max(B.get(k) || 0, Math.hypot(SP[i * 3] - c[0] / c[2], SP[i * 3 + 2] - c[1] / c[2]))); }
-  let n = 0, bad = 0; const test = (X, list) => { for (const h of list) { const b = band(X[h * 3 + 1]), c = C.get(b); if (!c || c[2] < 24) continue; const dx = X[h * 3] - c[0] / c[2], dz = X[h * 3 + 2] - c[1] / c[2], R = B.get(b + ':' + dir(dx, dz)); if (!R) continue; n++; if (Math.hypot(dx, dz) > R + .003) bad++; } };
+  // a band needs 12 of the skirt's points for its middle (Session 2807; 24 before): a scale cuirass's short skirt holds 21–29 in a band,
+  // so at 24 a body could pass with no point tested at all ("0 of 0")
+  let n = 0, bad = 0; const test = (X, list) => { for (const h of list) { const b = band(X[h * 3 + 1]), c = C.get(b); if (!c || c[2] < 12) continue; const dx = X[h * 3] - c[0] / c[2], dz = X[h * 3 + 2] - c[1] / c[2], R = B.get(b + ':' + dir(dx, dz)); if (!R) continue; n++; if (Math.hypot(dx, dz) > R + .003) bad++; } };
   test(PP, body0.filter(i => { const y = R0[i * 3 + 1]; return Math.abs(R0[i * 3]) < .2 && y > lo && y < .05; }));
   for (const nm of ['trousers', 'skirt', 'tunic']) { const m = meshes.find(q => q.name === nm); if (!m) continue; const idx = [...new Set(m.geometry.index.array)].filter(i => { const y = R0[i * 3 + 1]; return Math.abs(R0[i * 3]) < .2 && y > lo && y < .05; }); test(posedOf(m), idx); }
   out.legsOut = bad; out.legPts = n; return out;
@@ -6107,12 +6124,42 @@ export const PEOPLES = {
     styles: { m: { short: 7, tail: 1 }, f: { braids: 3, braid: 2, bun: 3, loose: 1 } },
     wool: [[.86, .81, .71], [.9, .86, .78], [.25, .35, .55], [.74, .55, .25], [.8, .78, .74]], cloak: .1, brooch: [.7, .55, .25], apron: [.1, 0], mantle: 0, sash: .45, wrap: [.45, .3], turban: [.2, .85], wrapTail: [.55, .25], earrings: [.6, .25], necklace: [.35, .12], beltCoins: .25, sashBelt: .35, sandals: .7, robe: .2, striped: .75, circlet: .15, gown: .2,
     robes: [[[.88, .84, .74], [.2, .26, .5], [.55, .18, .12]], [[.9, .86, .78], [.55, .18, .12], [.74, .52, .16]], [[.25, .35, .55], [.88, .84, .74], null], [[.74, .55, .25], [.36, .24, .15], [.12, .42, .42]], [[.12, .42, .42], [.88, .84, .74], [.74, .52, .16]]], brow: { m: { thick: [.6, .85], arch: [.4, .6] }, f: { thick: [.45, .65], arch: [.6, .85] } } },
-  oldblood: { name: 'the Old Blood', race: { caucasian: [.75, .95], african: [0, .05], asian: [.05, .25] },
-    body: { m: { metres: [1.56, 1.66], muscle: [.4, .54], weight: [.28, .4] }, f: { metres: [1.46, 1.56], muscle: [.36, .5], weight: [.3, .42] } },
+  oldblood: { name: 'the Old Blood', race: { caucasian: [.6, .8], african: [0, .05], asian: [.2, .4] },
+    body: { m: { metres: [1.56, 1.66], muscle: [.32, .46], weight: [.24, .36] }, f: { metres: [1.46, 1.56], muscle: [.3, .44], weight: [.26, .38] } },
     skin: [[.82, .78, .76], [.78, .74, .72], [.85, .81, .79]], hair: [[.05, .05, .06], [.08, .07, .08], [.11, .1, .11]], eyes: [[.66, .68, .7], [.58, .6, .63]],
     styles: { m: { short: 5, tail: 3 }, f: { loose: 3, braid: 3, tail: 2 } },
     wool: [[.18, .17, .2], [.3, .12, .12], [.28, .22, .32], [.82, .8, .74], [.36, .34, .33]], cloak: .5, hood: .2, brooch: [.4, .4, .42], apron: [0, 0], mantle: 0, amulet: .5, charms: .45, dots: .6, shoulderWrap: .45, marks: .8, brow: { m: { thick: [.3, .5], arch: [.1, .3] }, f: { thick: [.2, .4], arch: [.2, .4] } } },
 };
+// ── the peoples' cast (Session 2807): what the canon's table (§2) says of each body, as leans on MakeHuman's face and frame targets, added
+// to the seed's own face so you are still you in all four. The Gatelanders long-faced and wiry (an oval head, a long straight nose, a
+// firm chin, hollow cheeks, narrow through the body); the Markmen broad and heavy-boned (a square head, a wide jaw and low brow ridge, a thick neck, wide
+// shoulders); the Aurennais lean and fine (an oval face, high cheekbones, an arched nose, full lips, narrow hips, long in the leg); the
+// Old Blood slight and strange (a small pointed face under a wide high brow, large eyes, a small nose and mouth, a thin neck, narrow
+// shoulders, the head large for the body; their blend leans east, asian .2–.4 where it was .05–.25). The head's shape carries most of
+// it (MakeHuman's oval narrows the jaw, its triangle widens it, `head-fat` under zero hollows the cheeks); the nose and lips are finer
+// strokes. `prop` is MakeHuman's ideal proportions (.7 before: longer legs and a smaller head as it rises).
+// The shoulders' lean (`torso-scale-horiz`) reads only near full strength, so it runs from −.85 to +.7; the Old Blood's muscle and weight
+// ranges were lowered with it (.4–.54 and .28–.4 for a man before), since slight is the canon's word. A woman takes the jaw's and the
+// hips' leans at JAW_F of a man's, and neither the V nor the shoulders' lean: on her the torso target moves the bust, and a scale
+// cuirass let the tunic through under it at most values (7 mm at −.31, at −.05 and +.2 too); each lean is moved by up to ±CAST_JIT, seeded by the person
+const CAST_JAW = new Set(['head-square', 'head-triangular', 'chin-width', 'chin-bones', 'chin-prominent', 'neck-scale-horiz', 'torso-scale-horiz', 'hip-scale-horiz', 'forehead-temple']), JAW_F = .6, CAST_JIT = .08;
+const CASTS = {
+  gatelander: { prop: .6, face: { 'head-oval': .5, 'head-fat': -.45, 'head-scale-horiz': -.2, 'chin-height': .3, 'chin-prominent': .3, 'nose-scale-vert': .5, 'nose-point-width': -.3,
+    'mouth-upperlip-height': -.3, 'neck-scale-horiz': -.15, 'torso-scale-horiz': -.4, 'hip-scale-horiz': -.05 } },
+  markman: { prop: .8, face: { 'head-square': .7, 'head-triangular': .35, 'head-fat': .2, 'head-scale-horiz': .2, 'chin-width': .5, 'chin-bones': .6, 'chin-height': .15, 'eyebrows-trans': -.5,
+    'forehead-temple': .3, 'nose-scale-horiz': .3, 'nose-width1': .3, 'neck-scale-horiz': .5, 'torso-scale-horiz': .7, 'torso-vshape': .3 } },
+  aurennais: { prop: .92, face: { 'head-oval': .6, 'head-fat': -.25, 'head-scale-horiz': -.1, 'l-cheek-bones': .6, 'r-cheek-bones': .6, 'nose-curve': .7, 'nose-scale-vert': .3,
+    'mouth-lowerlip-height': .6, 'mouth-upperlip-height': .4, 'mouth-scale-horiz': .15, 'chin-width': -.25, 'chin-height': .1, 'neck-scale-horiz': -.15, 'torso-scale-horiz': -.45, 'hip-scale-horiz': -.4 } },
+  oldblood: { prop: .35, face: { 'head-oval': .7, 'head-fat': -.35, 'chin-width': -.7, 'chin-height': -.35, 'chin-bones': -.5, 'l-cheek-bones': .7, 'r-cheek-bones': .7, 'forehead-trans': .4,
+    'forehead-temple': .4, 'eyebrows-trans': .35, 'l-eye-height2': .7, 'r-eye-height2': .7, 'nose-scale-horiz': -.5, 'nose-scale-vert': -.45, 'nose-point-width': -.4,
+    'mouth-scale-horiz': -.45, 'mouth-upperlip-height': -.3, 'neck-scale-horiz': -.55, 'torso-scale-horiz': -.85, 'hip-scale-horiz': -.2 } },
+};
+export function peopleCast(G, P, sx, seed) {
+  const C = CASTS[G.people]; if (!C) return; const r = seeded(seed + '|cast'), f = G.face = { ...(G.face || {}) };
+  for (const [k, v] of Object.entries(C.face)) { const j = (r() - .5) * 2 * CAST_JIT; if (sx === 'f' && (k === 'torso-vshape' || k === 'torso-scale-horiz')) continue; const w = sx === 'f' && CAST_JAW.has(k) ? v * JAW_F : v;
+    f[k] = Math.max(-1, Math.min(1, (f[k] || 0) + w + j)); }
+  G.prop = C.prop + (r() - .5) * .1;
+}
 // standing height in metres of a genome's body (crown to sole, unposed), and the height slider that gives a wanted stature
 // Session 1468: the stature from the heights alone, morphed as morph() morphs them (the same adds in the same order into float32, so the
 // same numbers to the bit), over the body's vertices each once. heightFor asks it nine times a genome (1.8 ms each when every vertex was
@@ -6137,6 +6184,9 @@ export function peopleGenome(rnd, people, g, o = {}) {
   const D = G.dress; D.tunic = pick(P.wool); if (D.trousers) D.trousers = pick(P.wool.slice(0, 4)); if (D.skirtColor) D.skirtColor = pick(P.wool);
   if (rnd() < P.mantle) D.mantle = pick([[.42, .34, .26], [.3, .24, .18], [.55, .48, .4], [.25, .2, .17]]);
   if (rnd() < P.cloak) { D.cloak = pick(P.wool.slice(0, 4)); D.cloakLen = .45 + rnd() * .5; D.brooch = P.brooch; if (P.fur && rnd() < .7) D.cloakFur = [.5, .42, .32]; else if (rnd() < (P.hood ?? 0) + .4) D.hood = rnd() < (P.hood ?? 0) ? 'up' : 'down'; }
+  // the people's cast of face and frame (Session 2807, Michael on #2185: "way more distinct ... it just looks like a height difference"),
+  // laid on the seed's own face before the stature is measured, from a stream of its own so every other roll of a seed is as it was
+  peopleCast(G, P, sx, String(o.seed ?? 'person'));
   G.height = heightFor(G, in_(P.body[sx].metres));
   if (rnd() < P.apron[sx === 'f' ? 0 : 1]) { D.apron = g > .5 ? [.36, .25, .16] : pick([[.8, .76, .66], [.72, .68, .58]]); D.apronLeather = g > .5; D.bib = rnd() < .6; }
   // the brows by people (Session 826), drawn last so every earlier roll of a seed is as it was
