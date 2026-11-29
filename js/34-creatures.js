@@ -905,7 +905,7 @@ function caravanStringOut(){if(!CSTRING)return;for(const g of CSTRING.groups)if(
 // first in the line, the one led, has none. One mesh for the string's ropes (1 draw), a tube of CROPE.sides round CROPE.n segments each,
 // sagging by CROPE.sag of its span, laid again every frame from the posed bones while both bodies are the kit's and within its middle
 // level; a rope whose ends are not both drawn is folded to a point. In the first camel's frame, so no world coordinate reaches the GPU
-// Session 2827: a slack rope rests on the ground (CROPE.lie, its middle's height off it) when the string couches, never through it
+// Session 2832: a slack rope rests on the ground (CROPE.lie, its middle's height off it) when the string couches, never through it
 const CROPE={n:16,sides:5,r:.011,sag:.14,up:.12,lie:.07,col:0x6e5a3e};
 let CROPE_MAT=null;
 function caravanRopeMesh(k){const n=CROPE.n,s=CROPE.sides,V=k*(n+1)*s,g=new THREE.BufferGeometry(),I=[];
@@ -928,7 +928,7 @@ function caravanRopeTick(){const S=CSTRING,m=S&&S.rope;if(!m)return;const G=S.gr
 function caravanStringSpots(C){const n0=C.npc&&C.npc.g;if(!n0)return [];const s=C.site,kx=n0.position.x,kz=n0.position.z;
   let dx=kx-s.x,dz=kz-s.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;const key=s.id+':'+C.year,n=2+animalHash('caravanstring:'+key)%3,out=[];
   const solid=(x,z)=>typeof solidAt==='function'&&!!solidAt(x,z);
-  // Session 2827: the whole string moves together off a solid, so the line stays straight nose to tail: slid along its line up to
+  // Session 2832: the whole string moves together off a solid, so the line stays straight nose to tail: slid along its line up to
   // CSTR.slide first, then stepped in a metre at a time; each its own way only if no common place clears them all
   const at=(i,k,sl)=>{const t=(i-(n-1)/2)*CSTR.gap+sl;return [kx+dx*(CSTR.back-k)-dz*t,kz+dz*(CSTR.back-k)+dx*t];},bad=(x,z)=>solid(x,z)||solid(x+dz*1.4,z-dx*1.4)||solid(x-dz*1.4,z+dx*1.4);
   let K=-1,SL=0;for(let k=0;k<=CSTR.step&&K<0;k++)for(let j=0;j<=2*CSTR.slide&&K<0;j++){const sl=(j%2?1:-1)*Math.ceil(j/2)*.5;let ok=true;

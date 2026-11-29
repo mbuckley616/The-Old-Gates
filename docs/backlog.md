@@ -292,7 +292,7 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   - **`jobseed`** (for the systems builder: the town jobs' roads, `js/87-world-quests.js`). 69 roads, 2 of another length than the built road's.
   - **`feaststalls`** (for the bodies builder: the Caravan's string, `caravanString`, `js/34-creatures.js`; the stall's table for the look
     builder). Three checks: the pack camels couch at noon (0.13 m up) but 2 ropes stay tied, the lowest −0.05 m; the string's `after` null;
-    the caravan's table 11 of 12 points on a solid. **Session 2827–2828 (bodies):** the string's two checks green (the string moves as one off a
+    the caravan's table 11 of 12 points on a solid. **Sessions 2827, 2832 (bodies):** the string's two checks green (the string moves as one off a
     solid, the ropes rest on the ground when couched); the table's 11 of 12 is the look builder's and still red.
   - **`foewarm`** (for the systems builder: `prewarmFoes`, `js/42-zone-enemies.js`, with `js/34-creatures.js`). *Raising every foe kind compiles
     no shader and adds no program*: 18 → 20 compiles, 160 → 161 programs.
