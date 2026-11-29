@@ -31,6 +31,16 @@ fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look
   const st = await page.evaluate(() => { const R = CCL.rig; return { tall: window._ccLook.tall, body: R && R.rig.hbG ? +HB.statureOf(R.rig.hbG).toFixed(3) : null }; });
   check('the Height stepper five steps down reads 1.79 m and the figure is 1.79 m tall (within 6 mm)', down === '1.79 m' && st.body != null && Math.abs(st.body - 1.79) < .006, { down, ...st });
   await tallest(); await page.waitForTimeout(1500); }
+// S2802 (#2185 B): each people's button shows you as that people would make you, at one scale, with the height under it
+{ await page.waitForFunction(() => [...document.querySelectorAll('#cc-people-grid button')].every(b => b.dataset.stature), null, { timeout: 120000 }).catch(() => {});
+  const pp = await page.evaluate(() => { const o = {}; for (const b of document.querySelectorAll('#cc-people-grid button')) { const c = b.querySelector('canvas.cc-pp'); let ink = 0;
+      if (c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) ink++; }
+      o[b.dataset.pp] = { ms: +b.dataset.ms, st: +b.dataset.stature, shown: (b.querySelector('.cc-pp-m') || {}).textContent, ink: +(ink / (c ? c.width * c.height : 1)).toFixed(3) }; }
+    const R = CCL.rig; o.you = R && R.rig.hbG ? +HB.statureOf(R.rig.hbG).toFixed(3) : null; o.people = window._ccPeople; return o; });
+  const four = ['gatelander', 'markman', 'aurennais', 'oldblood'];
+  check('the four peoples\' buttons each show you drawn as that people (a body covering 3–40% of its picture) with your height under it', four.every(k => pp[k] && pp[k].st > 1.3 && pp[k].shown === pp[k].st.toFixed(2) + ' m' && pp[k].ink > .03 && pp[k].ink < .4), pp);
+  check('at the top of each range, a Markish woman 1.84 m (the figure\'s own), a Gatelander 1.72, an Aurennaise 1.74, an Old Blood woman 1.56 (within 1 cm)', Math.abs(pp.markman.st - pp.you) < .01 && Math.abs(pp.markman.st - 1.84) < .01 && Math.abs(pp.gatelander.st - 1.72) < .01 && Math.abs(pp.aurennais.st - 1.74) < .01 && Math.abs(pp.oldblood.st - 1.56) < .01, pp);
+  fs.writeFileSync(path.join(OUT, 'f10-peoples.png'), await page.locator('#cc-people-grid').screenshot()); }
 // the crown braid and the plait over the shoulder (Session 1444), and shaved sides (Session 1447): the creator's Style row offers them on the new look and the figure wears them
 { const was = await page.evaluate(() => window._ccLook.style), st = {};
   for (const [label, want] of [['A crown braid', 'crown'], ['A plait over the shoulder', 'plait'], ['Shaved sides', 'shaved']]) { const ok = await pick(label); await page.waitForTimeout(3000);

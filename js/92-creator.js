@@ -518,7 +518,7 @@ function _archetypePrimaries(){
 function renderArchetypes(){
   // v80 — the people step: four buttons, camouflage for three of them
   (function(){const pg=document.getElementById('cc-people-grid');if(!pg||pg.children.length)return;const PP={gatelander:['Gatelander','Fair, wiry, freckled. The home island\'s people; at ease anywhere the old tongue is spoken.'],markman:['Markman','Tall, broad, pale. The Mark\'s people; warmer welcomes in the north, colder in the Compact\'s churches.'],aurennais:['Aurennais','Olive, lean, quick. Aurenne\'s people; honoured in the ports, mistrusted where the gates are dug.'],oldblood:['Old Blood','Grey-pale, black-haired, marked at the wrists. The makers\' remnant. Nobody quite agrees what you look like.']};
-    for(const k in PP){const b=document.createElement('button');b.type='button';b.textContent=PP[k][0];b.style.cssText='padding:6px 10px;background:#2a2020;color:#c8b8a0;border:1px solid #5a4a3a;border-radius:4px;cursor:pointer;font:13px Georgia,serif';b.onclick=()=>{if(typeof worldState!=='undefined')worldState.people=k;window._ccPeople=k;try{ccLookPeople(k);}catch(e){}pg.querySelectorAll('button').forEach(x=>{x.style.background='#2a2020';x.style.color='#c8b8a0';});b.style.background='#3a2a16';b.style.color='#f0e2c0';document.getElementById('cc-people-desc').textContent=PP[k][1];};pg.appendChild(b);}
+    for(const k in PP){const b=document.createElement('button');b.type='button';b.textContent=PP[k][0];b.dataset.pp=k;b.style.cssText='padding:6px 10px;background:#2a2020;color:#c8b8a0;border:1px solid #5a4a3a;border-radius:4px;cursor:pointer;font:13px Georgia,serif';b.onclick=()=>{if(typeof worldState!=='undefined')worldState.people=k;window._ccPeople=k;try{ccLookPeople(k);}catch(e){}pg.querySelectorAll('button').forEach(x=>{x.style.background='#2a2020';x.style.color='#c8b8a0';});b.style.background='#3a2a16';b.style.color='#f0e2c0';document.getElementById('cc-people-desc').textContent=PP[k][1];};pg.appendChild(b);}
     const first=pg.querySelector('button');if(first)first.click();})();
   const grid=document.getElementById('cc-arch-grid');
   if(!grid)return;
@@ -902,8 +902,47 @@ function ccLookRebuild(){const cv=document.getElementById(CCL.ui.cv);if(!cv||!wi
     // an easy stance: arms down, a slight turn of the head
     tpSet(CCL.rig.shL,.05,0,.08,1);tpSet(CCL.rig.shR,.05,0,-.08,1);tpSet(CCL.rig.elL,-.15,0,0,1);tpSet(CCL.rig.elR,-.15,0,0,1);tpSet(CCL.rig.head,0,-.15,0,1);tpHBPose(CCL.rig);ccLookFrame();}
   CCL.touch=performance.now(); /* F10 — the builder's body takes most of a second to build: the preview holds still for its four seconds from when it is shown */
-  if(!CCL.raf)ccLookLoop();}
+  if(!CCL.raf)ccLookLoop();
+  ccPeopleSoon();}
 function ccLookLoop(){CCL.raf=requestAnimationFrame(ccLookLoop);const m=document.getElementById(CCL.ui.modal);if(!m||m.style.display==='none'){ccLookStop();return;}const now=performance.now(),dt=Math.min(.1,(now-(CCL.last||now))/1000);CCL.last=now;if(CCL.r&&CCL.rig){if(now-CCL.touch>CCL_IDLE)CCL.yaw+=dt*CCL_SPIN;CCL.rig.root.rotation.y=CCL.yaw;try{CCL.r.render(CCL.s,CCL.c);}catch(e){}}}
+// S2802 (Michael's B on #2185; the concept artist's creator.js, peopleB) — on the new look each of the four peoples' buttons shows you as
+// that people would make you: the same seed, body and share of the height and build, your people's choices for your own and the other
+// peoples' first skin and second hair, in what the creator dresses you in. All four at one scale (2.05 m of height in each picture, a
+// tick at 1.8 m), with the height under each, crown to sole. Drawn one body at a time after the preview, a beat after the last change,
+// by an offscreen renderer of their own; a picture whose choices have not changed is kept.
+const CC_PP={span:2.05,w:88,h:128,wait:450,gen:0,t:0,R:null,S:null,C:null,keys:{}};
+function ccPeopleKey(L,pp){return JSON.stringify([pp,L.body||'man',L.seed||null,L.tall==null?.5:L.tall,L.build==null?.5:L.build,L.style,L.beard,L.tunic,L.breeches,L.boots,pp===(window._ccPeople||'gatelander')?[L.skin,L.hair,L.hb&&L.hb.seed]:0]);}
+function ccPeopleLook(L,pp){if(pp===(window._ccPeople||'gatelander'))return L;let P=null;try{P=WORLD.PEOPLES[pp];}catch(e){}
+  return Object.assign({},L,{skin:P&&P.skin?P.skin[0]:L.skin,hair:P&&P.hair?P.hair[Math.min(1,P.hair.length-1)]:L.hair,hb:null,hbTall:null,hbBuild:null});}
+function ccPeopleSoon(){if(!(CCL.ui&&CCL.ui.skin)||typeof hbOn!=='function'||!hbOn())return;const g=++CC_PP.gen,L=window._ccLook,pg=document.getElementById('cc-people-grid');
+  /* a picture whose choices changed is stale until it is drawn again: its height mark goes */
+  if(L&&pg)for(const b of pg.querySelectorAll('button'))if(b.dataset.pp&&CC_PP.keys[b.dataset.pp]!==ccPeopleKey(L,b.dataset.pp))delete b.dataset.stature;clearTimeout(CC_PP.t);CC_PP.t=setTimeout(()=>ccPeopleDraw(g,0),CC_PP.wait);}
+function ccPeopleCell(b){let c=b.querySelector('canvas.cc-pp');if(c)return c;
+  b.style.display='flex';b.style.flexDirection='column';b.style.alignItems='center';b.style.gap='2px';
+  c=document.createElement('canvas');c.className='cc-pp';const k=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(CC_PP.w*k);c.height=Math.round(CC_PP.h*k);
+  c.style.cssText='width:'+CC_PP.w+'px;height:'+CC_PP.h+'px;background:rgba(20,14,6,.6);border-radius:4px;pointer-events:none';b.insertBefore(c,b.firstChild);
+  const m=document.createElement('small');m.className='cc-pp-m';m.style.cssText='font:11px Georgia,serif;opacity:.85;font-variant-numeric:tabular-nums;pointer-events:none';b.appendChild(m);return c;}
+function ccPeopleRenderer(w,h){if(!CC_PP.R){const cv=document.createElement('canvas');CC_PP.R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});CC_PP.R.setPixelRatio(1);CC_PP.R.setClearColor(0,0);
+    const S=CC_PP.S=new THREE.Scene();S.add(new THREE.AmbientLight(0xffffff,.55));const d=new THREE.DirectionalLight(0xfff0d0,.9);d.position.set(1.2,2,1.6);S.add(d);const d2=new THREE.DirectionalLight(0xc0c8ff,.35);d2.position.set(-1.5,.8,-1);S.add(d2);
+    CC_PP.C=new THREE.PerspectiveCamera(20,w/h,.5,40);}
+  CC_PP.R.setSize(w,h,false);const C=CC_PP.C;C.aspect=w/h;const half=CC_PP.span/2,d=half/Math.tan(THREE.MathUtils.degToRad(C.fov/2));C.position.set(0,half,d);C.lookAt(0,half,0);C.updateProjectionMatrix();return CC_PP.R;}
+function ccPeopleDraw(g,i){if(g!==CC_PP.gen)return;const m=document.getElementById(CCL.ui.modal),pg=document.getElementById('cc-people-grid'),L=window._ccLook;if(!m||m.style.display==='none'||!pg||!L)return;
+  const order=[...pg.querySelectorAll('button')],b=order[i];if(!b)return;const pp=b.dataset.pp;if(!pp)return;
+  const key=ccPeopleKey(L,pp),c=ccPeopleCell(b);
+  if(CC_PP.keys[pp]!==key){let P=null;
+    const t0=performance.now();try{const nm=typeof playerName==='string'?playerName:'',E=lookHBGenome(ccPeopleLook(L,pp),pp,nm,L.body==='woman');if(!E)return;
+      const G=JSON.parse(JSON.stringify(E.G)),D=Object.assign({skirt:null},HB.DRESS_FLAGS);for(const k of HB.GARMENTS)D[k]=null;
+      D.tunic=hbRGB(L.tunic!=null?L.tunic:0x5a2a20);D.trousers=hbRGB(L.breeches!=null?L.breeches:0x3a2a1a);D.boots=hbRGB(L.boots!=null?L.boots:0x2a1c10);D.belt=[.3,.2,.12];G.dress=D;G.scar=null;
+      const R=ccPeopleRenderer(c.width,c.height);P=HB.makePerson(G,HB_LEAN);P.root.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});P.root.rotation.y=-.25;CC_PP.S.add(P.root);P.root.updateMatrixWorld(true);
+      R.render(CC_PP.S,CC_PP.C);
+      const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(R.domElement,0,0,c.width,c.height);
+      // the tick at 1.8 m, at the body's own depth, so the four compare
+      const y=(1-(new THREE.Vector3(0,1.8,0).project(CC_PP.C).y+1)/2)*c.height;x.strokeStyle='rgba(232,200,96,.45)';x.lineWidth=1;x.setLineDash([3,3]);x.beginPath();x.moveTo(0,y);x.lineTo(c.width,y);x.stroke();x.setLineDash([]);
+      const st=HB.statureOf(G);b.querySelector('.cc-pp-m').textContent=st.toFixed(2)+' m';b.dataset.stature=st.toFixed(3);b.dataset.ms=Math.round(performance.now()-t0);CC_PP.keys[pp]=key;}
+    catch(e){console.warn('S2802: the people\'s picture failed',pp,e);}
+    finally{if(P){P.root.removeFromParent();P.root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const q of ms){if(q.map&&q.map.isCanvasTexture)q.map.dispose();q.dispose();}}});if(P.skeleton&&P.skeleton.boneTexture)P.skeleton.dispose();}}
+    CC_PP.t=setTimeout(()=>ccPeopleDraw(g,i+1),30);return;}
+  ccPeopleDraw(g,i+1);}
 function ccLookStop(){if(CCL.raf)cancelAnimationFrame(CCL.raf);CCL.raf=0;}
 (function(){const sh=document.getElementById('cc-look-shuffle');if(sh)sh.onclick=()=>{const pp=window._ccPeople||'gatelander';let P=null;try{P=WORLD.PEOPLES[pp];}catch(e){}const pk=a=>a[Math.floor(Math.random()*a.length)];const L=window._ccLook||lookDefault(pp,playerArchetype);L.skin=pk(P&&P.skin||[L.skin]);L.hair=pk(P&&P.hair||[L.hair]);const DL=ccDrawnLists();L.style=pk(DL.styles)[0];L.beard=Math.random()<.35?pk(DL.beards.slice(1))[0]:false;L.tunic=pk(LOOK_TUNICS);L.breeches=pk(LOOK_BREECHES);L.boots=pk(LOOK_BOOTS);L.seed='player:'+Math.random().toString(36).slice(2,9);L.hb=null;if(L.body==='woman')L.beard=false;CCL.explicit.tunic=true;window._ccLook=L;ccLookRows();ccLookRebuild();};})();
 // S561 — the barber's chair (barber slice 2; Michael's B on #144, the fee his A on #151): the look panel on a parchment slip, your
