@@ -99,7 +99,8 @@ const K6 = pick ? await page.evaluate((id) => {
   { const r = build('tine'), [b0, b1] = r.braziers, o = {}, [sx, sz] = mid(r);
     o.apart = +Math.hypot(b0.x - b1.x, b0.z - b1.z).toFixed(2); o.shut = dSolid(sx, sz);
     _reset(b0.x - base.dc * 1.2, b0.z - base.dr * 1.2, 0, 0); yaw = yawTo(b0.x, b0.z); o.found = touchGateThing('caor') === b0;
-    touchThing('caor', b0); gateSecretsTick(); o.lit = b0.lit; playClockS += 21; gateSecretsTick(); o.cold = !b0.lit && !r.opened;
+    touchThing('caor', b0); gateSecretsTick(); o.lit = b0.lit; const l0 = b0.light; if (l0) _sweepScenePool(dScene); playClockS += 21; gateSecretsTick(); o.cold = !b0.lit && !r.opened;
+    o.out = l0 ? l0.intensity : null; /* S2792 — the light pool keeps a swept light as a source: one gone cold must read 0, or the pool still shines it */
     touchThing('caor', b0); gateSecretsTick(); playClockS += 8; touchThing('caor', b1); gateSecretsTick(); o.open = r.opened && !dSolid(sx, sz);
     playClockS += 30; gateSecretsTick(); o.stay = b0.lit && b1.lit; out.tine = o; }
   { const r = build('uisce'), A = r.area, o = {}, ch = r.chest, L = FOOTHOLDS.find(f => f.secret === r.id), lx = (L.x0 + L.x1) / 2, lz = (L.z0 + L.z1) / 2;
@@ -228,7 +229,7 @@ const K6 = pick ? await page.evaluate((id) => {
 console.log('keys', JSON.stringify(K6));
 if (K6) {
   const T = K6.tine, U = K6.uisce, C = K6.cloch, S = K6.scath, L = K6.solas, G = K6.gaoth;
-  check(`Tine: Caor on one brazier lights it and 20 s later it is cold again; both within 20 s and the leaf opens, the pair lit for good (${T.apart} m apart)`, T.shut && T.found && T.lit && T.cold && T.open && T.stay, T);
+  check(`Tine: Caor on one brazier lights it and 20 s later it is cold again, its light out (${T.out}); both within 20 s and the leaf opens, the pair lit for good (${T.apart} m apart)`, T.shut && T.found && T.lit && T.cold && T.out === 0 && T.open && T.stay, T);
   check(`Uisce: the black water takes ${U.lost}% of health in 2 s (5 a second), Sioc touched freezes it and it takes none; the ledge ${U.ledge} m over it is a wall below and a mantle's top above, the chest on it out of reach from the water`, Math.abs(U.lost - 10) < .8 && U.found && U.open && U.after === 0 && U.low && U.high && U.ledge === 1.5 && U.chestOn === 1.5 && U.chest, U);
   check('Cloch: a wrong word at the block says so once; Cloch Ghéar laid at it opens it', C.wrong && C.once && C.lay && C.open, C);
   check('Scáth: the dark wall is rock without the word, and with the Night Eye draught; Oíche worn shows the doorway, unworn it is rock again; walked through, it stays one', S.rock && S.draught && S.seen && S.back && S.open, S);

@@ -1257,6 +1257,7 @@ function tickArrowMotion(arrow, dt, isOW){
   const sdt = dt / STEPS;
   let stuckThisFrame = false;
   for(let s = 0; s < STEPS && !stuckThisFrame; s++){
+    const ox = arrow.position.x, oy = arrow.position.y, oz = arrow.position.z;
     arrow.position.x += ud.vx * sdt;
     arrow.position.y += ud.vy * sdt;
     arrow.position.z += ud.vz * sdt;
@@ -1287,6 +1288,7 @@ function tickArrowMotion(arrow, dt, isOW){
         break;
       }
     } else {
+      if(ud.bowName && typeof arrowRopeCut === 'function') arrowRopeCut(arrow, ox, oy, oz); /* S2791 — through a fort chandelier's rope: it falls */
       if(dSolid(arrow.position.x, arrow.position.z)){
         arrow.position.x -= ud.vx * sdt * 0.5;
         arrow.position.z -= ud.vz * sdt * 0.5;
