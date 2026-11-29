@@ -13439,8 +13439,8 @@ function aurenneOrrery(hAt, o = {}) {
   // seats with violet in the empty seats, the script dead and the slit lit violet. Differences from the prototype: no land mesh; the noise
   // is the kit's own value noise (common.js's fbm is not in the game); the glyph and sigil canvases and every material are made once and
   // shared by every gate; the camp and the fallen stones stand on o.ground(x, z) (the world's ground, relative to the court).
-  //   PKIT.places.gatemouth({ size, cond, key, camp, ground }) -> { group, tris, draws, R0, CY, STEP, rings, plate, face, holeR, HW, door,
-  //   floors [{ z0, z1, half }], lost, hung, counts, camp, hill { h, a, c, z }, sol [{ x, z, w, d, h }] }
+  //   PKIT.places.gatemouth({ size, cond, key, camp, ground, wards }) -> { group, tris, draws, R0, CY, STEP, rings, plate, face, holeR, HW, door,
+  //   floors [{ z0, z1, half }], lost, hung, counts, camp, hill { h, a, c, z }, sol [{ x, z, w, d, h }], wards { pylons, stelae, wing } (S2776; wards: false leaves them out), way { slabs, blocks, rock, z0, z1, half } (S2790) }
   //   PKIT.places.gatemouthShape(size) -> { shape(x, z, b) the hill's height over the court where the land would be b, foot(x, z) in [0, 1]
   //   the hill's own weight (0 past its foot), R0, CY, FZ, PLATE, holeR, HW, HA, HC, HZ, STEP, cut z (the step from the hill to the court) }
   const GM_SIZES = { s: { R0: 6.5, door: { w: 1.5, h: 2.8 } }, m: { R0: 13, door: { w: 2.4, h: 5.5 } }, l: { R0: 25, door: { w: 3.6, h: 11 } } };
@@ -13491,9 +13491,24 @@ function aurenneOrrery(hAt, o = {}) {
       pool.wrapS = pool.wrapT = THREE.ClampToEdgeWrapping;
       const spill = (c, k) => { const m = new THREE.MeshBasicMaterial({ map: pool, color: c.clone().multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -4 }); m.userData.spill = k; GM_SPILL.add(m); return m; };
       GM_MATS.spill = spill(AMBER, .6); GM_MATS.spillDim = spill(AMBER, .26); GM_MATS.spillRift = spill(VIOLET, .34); }
+    /* Session 2784 (the look sheets' gate at dusk: P10b's Gate Light is amber light and haze rising between the towers, ours a clear evening
+       over the court) — the script's light hanging in the air: sheets of a soft haze stood across the court and up the pylons, added, brightest
+       at their feet and gone by their tops, faded where you see one edge-on or stand in it; its strength the spill's, by the hour and the condition */
+    { const hz = cut(512, 256, x => { let q = 2784; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; x.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 70; i++) { const cx = 40 + R() * 432, cy = 60 + R() * 200, rr = 30 + R() * 70, v = .1 + R() * .16, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr);
+          g.addColorStop(0, `rgba(255,255,255,${v})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr); }
+        x.globalCompositeOperation = 'multiply'; const gv = x.createLinearGradient(0, 0, 0, 256); for (const [t, v] of [[0, 0], [.35, .25], [.7, .75], [.88, 1], [1, .6]]) gv.addColorStop(t, `rgb(${v * 255 | 0},${v * 255 | 0},${v * 255 | 0})`);
+        x.fillStyle = gv; x.fillRect(0, 0, 512, 256); const gh = x.createLinearGradient(0, 0, 512, 0); for (const [t, v] of [[0, 0], [.18, 1], [.82, 1], [1, 0]]) gh.addColorStop(t, `rgb(${v * 255 | 0},${v * 255 | 0},${v * 255 | 0})`);
+        x.fillStyle = gh; x.fillRect(0, 0, 512, 256); }, '#000', '#fff');
+      hz.wrapS = hz.wrapT = THREE.ClampToEdgeWrapping;
+      const haze = (c, k) => { const m = new THREE.MeshBasicMaterial({ map: hz, color: c.clone().multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+        m.onBeforeCompile = sh => { sh.vertexShader = 'varying float vHzA;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 hzP = modelViewMatrix * vec4(position, 1.0); float hzD = -hzP.z; vHzA = smoothstep(.12, .55, abs(dot(normalize(normalMatrix * normal), normalize(-hzP.xyz)))) * smoothstep(3.0, 14.0, hzD) * smoothstep(420.0, 180.0, hzD); }');
+          sh.fragmentShader = 'varying float vHzA;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', 'diffuseColor.a *= vHzA;\n#include <alphatest_fragment>'); };
+        m.customProgramCacheKey = () => 'gatehaze'; m.userData.spill = k; GM_SPILL.add(m); return m; };
+      GM_MATS.haze = haze(AMBER, .42); GM_MATS.hazeDim = haze(AMBER, .2); GM_MATS.hazeRift = haze(VIOLET, .26); }
     GM_MATS.canvas.side = THREE.DoubleSide; return GM_MATS;
   }
-  const GM_GLOW = ['lit', 'dim', 'dead', 'litD', 'dimD', 'deadD', 'sigil', 'sigilDim', 'sigilDead', 'seam', 'door', 'rift', 'ember', 'spill', 'spillDim', 'spillRift'];
+  const GM_GLOW = ['lit', 'dim', 'dead', 'litD', 'dimD', 'deadD', 'sigil', 'sigilDim', 'sigilDead', 'seam', 'door', 'rift', 'ember', 'spill', 'spillDim', 'spillRift', 'haze', 'hazeDim', 'hazeRift'];
   function lesserGateMouth(o = {}) {
     const H = gateMouthShape(o.size), SZ = GM_SIZES[o.size] ? o.size : 'm', { door: D0 } = GM_SIZES[SZ], cond = ['steady', 'failing', 'catastrophic'].includes(o.cond) ? o.cond : 'steady';
     const { R0, CY, STEP, ZF0, FZ, PLATE, holeR, HW } = H, key = (o.key || 'gate:mouth') + ':' + SZ, r = stream(key), DEG = Math.PI / 180, group = new THREE.Group();
@@ -13564,7 +13579,7 @@ function aurenneOrrery(hAt, o = {}) {
       for (let x = X0 + SL / 2; x < X1; x += SL) for (let z = Z0 + SL / 2; z < Z1; z += SL) { if (rc() < .12 && z > Z0 + SL * 2) continue; const sink = rc() < .1 ? .04 + rc() * .08 : 0, g = new THREE.BoxGeometry(SL - .04, .3, SL - .04);
         g.translate(x, Math.max(ground(x, z), 0) - .14 - sink, z); put('dressed', g); } }
     // Session 2744 — the script's light on the court and the ground before it: a half ellipse from the rings' face, 1.6 R0 to each side and
-    // 2.6 R0 out, a 3 m grid laid 6 cm over the ground (the slabs' tops are 1 cm over it), its brightest point a metre before the slit;
+    // 2.6 R0 out (3.4 since Session 2784, the light reaching the outer stelae and the ground at the look sheets' camera), a 3 m grid laid 6 cm over the ground (the slabs' tops are 1 cm over it; 16 cm over the way in, S2790, whose slabs stand 9 cm proud), its brightest point a metre before the slit;
     // and on the headwall, a ring of it round the outer ring's rim, 0.9 m before the rock's face (its roughness stands up to 0.65 m out),
     // kept inside the headwall's width and under its top
     const sk = cond === 'steady' ? '' : cond === 'failing' ? 'Dim' : 'Rift';
@@ -13572,9 +13587,9 @@ function aurenneOrrery(hAt, o = {}) {
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = -HW + 2 * HW * i / nx, y = Math.min(y0 + (y1 - y0) * j / ny, top(x)); pos.push(x, y, FZ + R0 * .06 + .1); uv.push(.75 + Math.max(-.25, Math.min(.25, x / (4 * Rf))), .5 + (y - CY) / (2 * Rf)); }
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); put('spill' + sk, g); }
-    { const RX = R0 * 1.6, RZ = R0 * 2.6, z0 = ZF0 + .25, nx = Math.ceil(2 * RX / 3), nz = Math.ceil((RZ - .25) / 3), pos = [], uv = [], idx = [];
-      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = -RX + 2 * RX * i / nx, z = z0 + (RZ - .25) * j / nz, onCourt = Math.abs(x) < R0 * .95 && z < ZF0 + R0 * .85;
-        pos.push(x, (onCourt ? Math.max(ground(x, z), 0) : ground(x, z)) + .06, z); uv.push(.25 + x / (4 * RX), .5 + (z - ZF0 - 1) / (2 * RZ)); }
+    { const RX = R0 * 1.6, RZ = R0 * 3.4, z0 = ZF0 + .25, nx = Math.ceil(2 * RX / 3), nz = Math.ceil((RZ - .25) / 3), pos = [], uv = [], idx = [];
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = -RX + 2 * RX * i / nx, z = z0 + (RZ - .25) * j / nz, onCourt = Math.abs(x) < R0 * .95 && z < ZF0 + R0 * .85,
+        onWay = o.wards !== false && Math.abs(x) < R0 * .28 + 1.5 && z > ZF0 + R0 * .85 - 1.5; pos.push(x, (onCourt ? Math.max(ground(x, z), 0) : ground(x, z)) + (onWay ? .16 : .06), z); uv.push(.25 + x / (4 * RX), .5 + (z - ZF0 - 1) / (2 * RZ)); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
       put('spill' + sk, g); }
@@ -13598,12 +13613,100 @@ function aurenneOrrery(hAt, o = {}) {
       { const e = new THREE.CylinderGeometry(.3, .34, .08, 9); e.translate(fx, G(fx, fz) + .04, fz); put('ember', e); for (let k = 0; k < 3; k++) { const l = new THREE.CylinderGeometry(.05, .05, .7, 5); l.rotateZ(Math.PI / 2); l.rotateY(k * 1.1); l.translate(fx, G(fx, fz) + .12, fz); put('wood', l); } }
       for (const [x, z, s] of [[cx + 3.6, cz + 1.2, .55], [cx + 4.1, cz + 1.9, .45], [cx + 3.7, cz + 1.6, .4]]) { const b = new THREE.BoxGeometry(s, s * .8, s * .7); b.rotateY(x); b.translate(x, G(x, z) + s * .4 + (s === .4 ? .44 : 0), z); worldUV(b, 2); put('wood', b); }
       { const px = cx - 3.4, pz = cz + 1.6, p = new THREE.CylinderGeometry(.05, .06, 3.4, 6); p.translate(px, G(px, pz) + 1.7, pz); put('wood', p); const f = new THREE.PlaneGeometry(.9, .45); f.translate(px + .47, G(px, pz) + 3.1, pz); put('pennant', f); } }
+    // Session 2776 (Michael's B on #2143: "The Weavers' outworks at every gate"; P10b's Gate Light, the look sheets' gate at dusk) — the gate's
+    // own outworks, docs/prototypes/levelup/gatewards.js's 'weave' (Session 2751), the same at every gate: two pylons of coursed stone on the
+    // hill's shoulders either side of the face, 2 R0 tall, battered, a band of the script up each front and the ring sigil under a stepped head;
+    // a wing wall from each along the court's side, stepping down; an avenue of three pairs of stelae out along the way in, the script on the
+    // face each turns to the path. Failing: the right pylon's head broken off and lying on the apron in two, its wing wall breached, a stele
+    // down and one leaning, the right's script dead. Catastrophic: that head hung in the air over its stump with violet in the seam, two stelae
+    // lifted off their beds, every band dead. Its solids: the pylons, the wing walls' blocks, the standing stelae, the fallen head. The
+    // prototype's lights (a point light at each pylon's foot) are not made: the court's spill already carries the script's light (S2744).
+    const wards = { pylons: [], stelae: [], wing: [0, 0] }, way = { slabs: 0, blocks: 0, rock: 0, z0: 0, z1: 0, half: 0 };
+    if (o.wards !== false) {
+      const rw = stream(key + ':wards:weave'), gmin = (x, z, s) => Math.min(ground(x, z), ground(x + s, z + s), ground(x - s, z + s), ground(x + s, z - s), ground(x - s, z - s));
+      const wbox = (w, h, d, x, y, z, ry = 0) => { const b = new THREE.BoxGeometry(w, h, d); b.rotateY(ry); b.translate(x, y + h / 2, z); return b; };
+      const wput = (k, g) => { if (k === 'stone' || k === 'dressed') { const x = g.index ? g.toNonIndexed() : g; if (x !== g) g.dispose(); x.deleteAttribute('uv'); x.deleteAttribute('normal'); x.computeVertexNormals(); worldUV(x, .25); return put(k, x); }
+        if (k === 'seam') { const x = g.index ? g.toNonIndexed() : g; if (x !== g) g.dispose(); x.setAttribute('color', new THREE.Float32BufferAttribute(new Array(x.attributes.position.count * 3).fill(1), 3)); return put(k, x); } return put(k, g); };
+      const band = alive => cond === 'steady' ? 'litD' : cond === 'failing' ? (alive ? 'dimD' : 'deadD') : 'deadD', solBox = g => { const b = bb(g); return { x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2, w: b.max.x - b.min.x, d: b.max.z - b.min.z, h: b.max.y }; };
+      const PH = R0 * 2.0, PB = R0 * .4, PT = R0 * .27, CH = R0 * .13, PX = HW + R0 * .3, PZ = FZ + R0 * .25;
+      for (const s of [-1, 1]) { const x = s * PX, z = PZ, y0 = gmin(x, z, PB * .6) - .8, broke = cond !== 'steady' && s > 0, top = broke ? PH * .62 : PH; let y = y0;
+        while (y < y0 + top - 1e-6) { const t = (y - y0) / PH, w = PB + (PT - PB) * t, h = Math.min(CH, y0 + top - y); wput('stone', wbox(w, h - .04, w, x, y, z, (rw() - .5) * .01)); y += h; }
+        sol.push({ x, z, w: PB, d: PB, h: y0 + top });
+        if (!broke) { const wT = PT * 1.18; wput('dressed', wbox(wT, CH * .5, wT, x, y0 + PH, z)); wput('dressed', wbox(PT * .82, CH * .9, PT * .82, x, y0 + PH + CH * .5, z));
+          const c = new THREE.ConeGeometry(PT * .62, CH * 1.6, 4); c.rotateY(Math.PI / 4); c.translate(x, y0 + PH + CH * 2.2, z); wput('dressed', c);
+          const sg = new THREE.PlaneGeometry(PT * .7, PT * .7); sg.translate(x, y0 + PH - PT * .55, z + PT / 2 + .06); put(cond === 'steady' ? 'sigil' : cond === 'failing' ? 'sigilDim' : 'sigilDead', sg); }
+        else { const head = []; let hy = y0 + top; for (let q = 0; q < 6; q++) { const t = (hy - y0) / PH, w = PB + (PT - PB) * t; head.push(wbox(w, CH - .04, w, 0, q * CH, 0).toNonIndexed()); hy += CH; }
+          head.push(wbox(PT * 1.18, CH * .5, PT * 1.18, 0, CH * 6, 0).toNonIndexed()); const hg = mergeGeometries(head); head.forEach(h => h.dispose());
+          if (cond === 'failing') { /* fallen: the head lies along the apron before its pylon, and five broken blocks round it */
+            const hx = x - s * R0 * .2, hz = z + R0 * .9; hg.rotateZ(Math.PI / 2 - .12); hg.rotateY(.5); hg.translate(hx, ground(hx, hz) - .6, hz); sol.push({ ...solBox(hg), fallen: true }); wput('stone', hg);
+            for (let q = 0; q < 5; q++) { const bx = x + (rw() - .5) * R0 * .5, bz = z + R0 * (.3 + rw() * .9), sz = CH * (.5 + rw() * .6), d = new THREE.DodecahedronGeometry(sz, 0); d.translate(bx, ground(bx, bz) - sz * .3, bz); wput('stone', d); } }
+          else { /* catastrophic: the head hangs over its stump, turned, the seam between lit violet */
+            const lift = R0 * .35; hg.rotateZ(-.16 * s); hg.rotateX(.1); hg.translate(x + s * R0 * .05, y0 + top + lift, z + R0 * .04); wput('stone', hg);
+            const sw = PB + (PT - PB) * (top / PH) - .3, seam = new THREE.BoxGeometry(sw, .12, sw); seam.translate(x, y0 + top + .06, z); wput('seam', seam); } }
+        /* the script up the front, from 1.6 m to 0.82 of the pylon, on its battered face */
+        { const bandW = PT * .32, bandH = top * .82, bandY = y0 + 1.6, s2 = new THREE.PlaneGeometry(bandW, bandH, 1, 8), P = s2.attributes.position, uv = s2.attributes.uv;
+          for (let i = 0; i < P.count; i++) { const t = (P.getY(i) + bandH / 2 + bandY - y0) / PH; P.setZ(i, (PB - (PB - PT) * t) / 2 + .04); uv.setY(i, uv.getY(i) * bandH / bandW / 6); }
+          s2.translate(x, bandY + bandH / 2, z); s2.computeVertexNormals(); put(band(s < 0), s2); }
+        wards.pylons.push({ x, z, foot: +y0.toFixed(1), top: +(y0 + top).toFixed(1), broke });
+        /* the wing wall: from the pylon's front along the court's side, stepping down from 0.34 to 0.08 R0, coursed blocks under a coping */
+        const wx = s * (PX - PB * .2), L = R0 * .9, n = Math.round(L / 3.2);
+        for (let i = 0; i < n; i++) { const t = i / (n - 1), bz = z + PB * .5 + (i + .5) * L / n, h0 = R0 * (.34 - .26 * t);
+          if (cond !== 'steady' && s > 0 && i === 1) { wards.wing[1]++; const sz = .7 + rw() * .5, d = new THREE.DodecahedronGeometry(sz, 0); d.translate(wx + (rw() - .5) * 2, ground(wx, bz) - sz * .3, bz + (rw() - .5) * 2); wput('stone', d); continue; }
+          const y0w = gmin(wx, bz, 1) - .4, h = Math.max(h0, ground(wx, bz) - y0w + 1.2); wput('stone', wbox(1.4, h, L / n - .06, wx, y0w, bz)); wput('dressed', wbox(1.6, .32, L / n + .04, wx, y0w + h, bz));
+          sol.push({ x: wx, z: bz, w: 1.6, d: L / n, h: y0w + h + .32 }); } }
+      // the avenue: three pairs of stelae out along the way in, narrowing, each a strip of script on the face toward the path
+      const Z0 = RINGS[0].zf + R0 * 1.15, AX = R0 * .55, STEPZ = R0 * .6;
+      [[R0 * .58, 0], [R0 * .46, 1], [R0 * .38, 2]].forEach(([H0, j]) => { for (const s of [-1, 1]) { const x = s * (AX + j * R0 * .1), z = Z0 + j * STEPZ, W = H0 * .2, D = H0 * .1, y0 = gmin(x, z, W) - .4;
+        let fate = 'stand'; if (cond === 'failing') fate = (j === 1 && s > 0) ? 'down' : (j === 2 && s < 0) ? 'lean' : 'stand'; if (cond === 'catastrophic') fate = (j === 0 && s > 0) || (j === 2 && s < 0) ? 'hung' : 'stand';
+        const st = new THREE.BoxGeometry(W, H0, D, 1, 3, 1), P = st.attributes.position; for (let i = 0; i < P.count; i++) { const t = (P.getY(i) + H0 / 2) / H0; P.setX(i, P.getX(i) * (1 - .3 * t)); P.setZ(i, P.getZ(i) * (1 - .2 * t)); }
+        const sc = new THREE.PlaneGeometry(W * .34, H0 * .7), uv = sc.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * H0 * .7 / (W * .34) / 6);
+        sc.rotateY(-s * Math.PI / 2); sc.translate(-s * (D / 2 * .92 + .03), 0, 0); st.rotateY(-s * Math.PI / 2); const Mx = new THREE.Matrix4();
+        if (fate === 'down') Mx.makeTranslation(x - s * H0 * .45, y0 + D * .45, z).multiply(new THREE.Matrix4().makeRotationZ(-s * Math.PI / 2 * .97));
+        else if (fate === 'lean') Mx.makeTranslation(x, y0 + H0 / 2 * .96, z).multiply(new THREE.Matrix4().makeRotationZ(s * .32)).multiply(new THREE.Matrix4().makeRotationX(.08));
+        else if (fate === 'hung') { Mx.makeTranslation(x, y0 + H0 / 2 + R0 * .18, z).multiply(new THREE.Matrix4().makeRotationZ(s * .12)); const seat = new THREE.BoxGeometry(W * .95, .1, W * .5); seat.translate(x, ground(x, z) + .03, z); wput('seam', seat); }
+        else Mx.makeTranslation(x, y0 + H0 / 2, z);
+        st.applyMatrix4(Mx); if (fate !== 'hung') sol.push({ ...solBox(st), stele: true }); wput('stone', st); sc.applyMatrix4(Mx); sc.computeVertexNormals(); put(fate === 'stand' ? band(!(j === 0 && s > 0)) : 'deadD', sc);
+        wards.stelae.push({ x: +x.toFixed(1), z: +z.toFixed(1), h: +H0.toFixed(1), fate }); } });
+      // Session 2784 — scree at each pylon's foot and along its wing wall: the outworks' own weathering, the ground round them not a lawn
+      const rq = stream(key + ':wards:scree'), PXs = HW + R0 * .3, PZs = FZ + R0 * .25;
+      for (const s of [-1, 1]) for (let q = 0; q < 7; q++) { const wall = q >= 5, a = rq() * Math.PI * 2, d = R0 * (.24 + rq() * .2), bx = wall ? s * (PXs - R0 * .03 + R0 * (.1 + rq() * .1)) : s * PXs + Math.cos(a) * d,
+          bz = wall ? PZs + R0 * (.3 + rq() * .6) : PZs + Math.abs(Math.sin(a)) * d, sz = R0 * (.025 + rq() * .04), g = new THREE.IcosahedronGeometry(sz, 0);
+        g.scale(1, .6 + rq() * .3, 1); g.rotateY(rq() * 6.28); g.translate(bx, ground(bx, bz) - sz * .2, bz); put('rock', g); }
+      // Session 2790 — the way in (P10b's Gate Light: the panel's ground is broken stone lit to the frame's foot; ours was turf past the court).
+      // The court's paving carried on out between the stelae to 3.3 R0, fewer slabs the further out (nine in ten at the court, one in three at
+      // the end), each laid to the ground's own heights at its corners and 9 cm proud of them (the world draws its ground on a 4 m grid, up to 8 cm
+      // over the true height between its points: at 1.5 cm half the slabs were under it), one in eight heaved on an edge (twice as far at a failing gate); and
+      // rubble of the outworks' stone along both sides, squared blocks up to 1.4 m and broken rock over the way's nearer four fifths, a few on its far half but none within 1.5 m of its
+      // middle, so the walk in stays open. No new material, no draw.
+      const rv2 = stream(key + ':wards:way'), WH = R0 * .28, SLw = R0 * .11, WZ0 = ZF0 + R0 * .85, WZ1 = ZF0 + R0 * 3.3, heave = cond === 'steady' ? .08 : .16;
+      Object.assign(way, { z0: +WZ0.toFixed(1), z1: +WZ1.toFixed(1), half: +WH.toFixed(1) });
+      const onStair = (x, z) => !!stair && z > stair.z0 - .3 && z < stair.z1 + .3 && Math.abs(x) < stair.half + .6;
+      for (let z = WZ0 + SLw / 2; z < WZ1; z += SLw) for (let x = -WH + SLw / 2; x < WH; x += SLw) {
+        const t = (z - WZ0) / (WZ1 - WZ0), edge = Math.abs(x) / WH, keep = (.9 - .58 * t) * (1 - .3 * edge * edge);
+        if (rv2() > keep || onStair(x, z)) continue;
+        const s = SLw * (.86 + rv2() * .1), cx = x + (rv2() - .5) * .08, cz = z + (rv2() - .5) * .08, ry = (rv2() - .5) * .08, sink = rv2() < .15 ? .03 + rv2() * .05 : 0, hv = rv2() < .12 ? heave * (.4 + rv2() * .6) : 0, ha = rv2() * 6.28;
+        const g = new THREE.BoxGeometry(s, .3, s), P = g.attributes.position, cr = Math.cos(ry), sr = Math.sin(ry);
+        for (let i = 0; i < P.count; i++) { const lx = P.getX(i), lz = P.getZ(i), top = P.getY(i) > 0, wx = cx + lx * cr + lz * sr, wz = cz - lx * sr + lz * cr, lift = hv * Math.max(0, (lx * Math.cos(ha) + lz * Math.sin(ha)) / s + .5);
+          P.setXYZ(i, wx, ground(wx, wz) + (top ? .09 - sink + lift : -.3), wz); }
+        wput('dressed', g); way.slabs++; }
+      const nB = cond === 'steady' ? 16 : 22, nR = cond === 'steady' ? 16 : 22, nearWard = (x, z) => wards.stelae.some(q => Math.hypot(q.x - x, q.z - z) < 1.6);
+      for (let q = 0, tries = 0; q < nB + nR && tries < 160; tries++) { const blk = q < nB, side = rv2() < .5 ? -1 : 1, onWay = rv2() < .2, x = onWay ? side * (1.5 + rv2() * (WH * .8 - 1.5)) : side * (WH + .4 + rv2() * R0 * .4), z = WZ0 + R0 * .2 + rv2() * ((WZ1 - WZ0) * .8 - R0 * .2);
+        if (nearWard(x, z) || onStair(x, z) || (onWay && z < WZ0 + (WZ1 - WZ0) * .4)) continue; q++;
+        if (blk) { const w = .5 + rv2() * .9, h = .35 + rv2() * .55, d = .4 + rv2() * .7, g = new THREE.BoxGeometry(w, h, d); g.rotateX((rv2() - .5) * .5); g.rotateZ((rv2() - .5) * .5); g.rotateY(rv2() * 6.28);
+          const y = Math.min(ground(x - w / 2, z), ground(x + w / 2, z), ground(x, z - d / 2), ground(x, z + d / 2), ground(x, z)); g.translate(x, y + h * .3, z); const b = bb(g); if (b.max.y - y > .55) sol.push({ ...solBox(g), fallen: true }); wput('stone', g); way.blocks++; }
+        else { const sz = .12 + rv2() * .28, g = new THREE.IcosahedronGeometry(sz, 0); g.scale(1, .55 + rv2() * .3, 1); g.rotateY(rv2() * 6.28); g.translate(x, ground(x, z) - sz * .15, z); put('rock', g); way.rock++; } } }
+    // Session 2784 — the haze (gateMouthMats): across the court before the rings, half-way to the stelae, at the first stelae, and a column up
+    // each pylon's front; stood on the ground's lowest point under each so none shows its foot, none of it a wall (it is light)
+    { const hk = cond === 'steady' ? 'haze' : cond === 'failing' ? 'hazeDim' : 'hazeRift', PXh = HW + R0 * .3, PZh = FZ + R0 * .25, lo = (x0, x1, z) => { let m = Infinity; for (let i = 0; i <= 8; i++) m = Math.min(m, ground(x0 + (x1 - x0) * i / 8, z)); return m; };
+      const sheet = (x, z, w, h, flip) => { const g = new THREE.PlaneGeometry(w, h); if (flip) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); } g.translate(x, lo(x - w / 2, x + w / 2, z) - .6 + h / 2, z); put(hk, g); };
+      sheet(0, FZ + R0 * .14, 2 * (PXh + R0 * .25), R0 * 1.7, false); sheet(0, PZh + R0 * .55, 2 * PXh, R0 * 1.35, true); sheet(0, RINGS[0].zf + R0 * 1.15, R0 * 1.9, R0 * .75, false);
+      for (const s of [-1, 1]) { sheet(s * PXh, PZh + R0 * .32, R0 * 1.1, R0 * 2.1, s > 0); sheet(s * PXh, PZh + R0 * .5, R0 * .7, R0 * 1.4, s < 0); } }
     const M = gateMouthMats(); let tris = 0, draws = 0; const byMat = {};
     for (const [k, gs] of B) { const g = mergeGeometries(gs); gs.forEach(x => x.dispose()); const mesh = new THREE.Mesh(g, M[k]); mesh.name = k; mesh.userData.glow = GM_GLOW.includes(k);
-      mesh.castShadow = !GM_GLOW.includes(k); mesh.receiveShadow = !['lit', 'dim', 'litD', 'dimD', 'sigil', 'sigilDim', 'seam', 'ember', 'spill', 'spillDim', 'spillRift'].includes(k); if (M[k].userData.spill) mesh.renderOrder = 1;
+      mesh.castShadow = !GM_GLOW.includes(k); mesh.receiveShadow = !['lit', 'dim', 'litD', 'dimD', 'sigil', 'sigilDim', 'seam', 'ember', 'spill', 'spillDim', 'spillRift', 'haze', 'hazeDim', 'hazeRift'].includes(k); if (M[k].userData.spill) mesh.renderOrder = k.startsWith('haze') ? 2 : 1;
       group.add(mesh); const n = Math.round(g.attributes.position.count / 3); byMat[k] = n; tris += n; draws++; }
     return { group, tris, draws, byMat, size: SZ, cond, R0, CY, STEP, rings: RINGS.map(q => ({ ...q })), plate: +PLATE.toFixed(2), face: +FZ.toFixed(2), holeR: +holeR.toFixed(2), HW: +HW.toFixed(2), door, floors, lost, hung, counts,
-      hill: { h: +H.HH.toFixed(1), a: +H.HA.toFixed(1), c: +H.HC.toFixed(1), z: +H.HZ.toFixed(1) }, camp: o.camp !== false ? camp : null, stair, sol, across: +(2 * RINGS[0].ro).toFixed(1) };
+      hill: { h: +H.HH.toFixed(1), a: +H.HA.toFixed(1), c: +H.HC.toFixed(1), z: +H.HZ.toFixed(1) }, camp: o.camp !== false ? camp : null, stair, sol, wards: o.wards !== false ? wards : null, way: o.wards !== false ? way : null, across: +(2 * RINGS[0].ro).toFixed(1) };
   }
   return { stream, hashKey, mergeByMaterial, dayGlow: DAYGLOW, gateSpill: GM_SPILL, places: { gatemouth: lesserGateMouth, gatemouthShape: gateMouthShape, gatemouthMats: gateMouthMats, abbey: gatelandsAbbey, towerhouse: gatelandsTowerHouse, towercellar: gatelandsTowerCellar, towerpit: gatelandsTowerPit, cairn: gatelandsCairn, cave: gatelandsCave, cavemouth: gatelandsCaveMouth, cove: smugglersCove, coveEscape, grotto: aurenneGrotto, mine: markMine, minehead: markMineHead, mill: gatelandsMill, lighthouse: gatelandsLighthouse, lighthouseLit, shipyard: gatelandsShipyard, shipyardShape, shipyardFoot: SY, mineheadShape: mineHeadShape, aqueduct: aurenneAqueduct, carriage: gatelandsCarriage, hunters: markHuntersCamp, charcoal: gatelandsCharcoalCamp, cellar: gatelandsCellar, erratic: gatelandsErratic, shepherd: gatelandsShepherdHut, peat: gatelandsPeatCamp, cabin: markHuntingCabin, logging: markLoggingCamp, unfinished: markUnfinishedCamp, merchants: gatelandsMerchantCamp, expedition: aurenneExpedition, falls: gatelandsFalls, watchtower: aurenneWatchtower, icemouth: markIceMouth, hollow: markHollowBelow, inlet: aurenneCove, whale: seaWhaleFall, arches: seaDrownedArches, village: seaSunkenVillage, quarter: seaSunkenQuarter }, wonders: { skyfall: markSkyfall, orrery: aurenneOrrery, lough: gatelandsLough, ring: weaverRingRuin, northlight: northlightAltarRuin, spires: drownedSpiresRuin, isles: gateIslesRuin, aqueducts: aqueductsRuin, aqueductsPlan, frostborn: frostbornRuin, frostbornLand, scarred: scarredGateRuin, stormwatch: stormwatchRuin, stormwatchLand, gatePiece, weaverDoor, carving: stoneCarving }, halls: { fixtures: hallFixtures }, props: { bench: joinerBench, butt: contestButt, butts: contestButts, ring: contestRing, bursar: bursarTable, saffron: caravanScale, stocks: parishStocks, trunk: felledTrunk, stump: treeStump, claycut: clayCut, coach: roadCoach, camp: campGear, fire: campFire, rack: workRack, clay: clayFitting, still: stillFitting, garden: houseGarden, leanto: yardLeanTo, crater: starCrater, skypine: skywoodPine, sigilstone: scriptStone, oysters: oysterBed }, ships: { SWATCHES: SHIP_SWATCHES, swatch: shipSwatch, black: shipBlack, BANNERS: SHIP_BANNERS, banner: shipBanner, ballista: shipBallista, fitBallista: shipFitBallista, sideGroups: shipSideGroups, sloop: glSloop, sloopBase, cutter: mkCutter, cutterBase, caravel: mkCaravel, caravelBase, cog: mkCog, cogBase, galleon: mkGalleon, galleonBase }, texturesMade: () => Object.keys(TEX).length, signsMade: () => Object.keys(SIGNS).filter(k => !PANEL_KEY.test(k)).length, panelsMade: () => Object.keys(SIGNS).filter(k => PANEL_KEY.test(k)).length,
     mk: { hall: markHall, townhouse: markTownHouse, lot: markLot, alehall: markAlehall, smithy: markSmithy, apothecary: markApothecary, trader: markTrader, TRADER_TRADES, TOWN_TRADES, longhouse: markLonghouse, townroom: markTownRoom, cabin: markCabinRoom, mats: markMats, yard: markYard, ring: markRing },

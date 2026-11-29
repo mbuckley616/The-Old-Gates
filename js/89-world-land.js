@@ -504,7 +504,7 @@ function landGrassChunk(ch){
   // where grass may grow, once a vertex (289 tests, not one per blade): green ground by the chunk's own vertex colour (no sand,
   // rock, verge or snow), above the water, not steep, off roads, out of stamps and solids. A blade between four good vertices
   // grows; one beside a bad vertex is tested exactly. Heights come from the chunk's own mesh, so a blade stands on what is drawn.
-  const T=ch.terrain.attributes,P=T.position,col=T.color,NR=T.normal,SG=ch.segs||SEGS,V=SG+1,G=CHUNK/SG,ok=new Uint8Array(V*V); /* S2773 — a terraced town's chunk is 2 m a vertex */
+  const T=ch.terrain.attributes,P=T.position,col=T.color,NR=T.normal,SG=ch.segs||SEGS,V=SG+1,G=CHUNK/SG,ok=new Uint8Array(V*V); /* S2793 — a terraced town's chunk is 2 m a vertex */
   for(let j=0;j<V;j++)for(let i=0;i<V;i++){const vi=j*V+i,x=ox+i*G,z=oz+j*G,h=P.getY(vi),cr=col.getX(vi),cg=col.getY(vi),cb=col.getZ(vi);
     if(h<SEA_Y+.35||NR.getY(vi)<.82||cg<=Math.max(cr,cb)*.95||cr+cg+cb>1.9)continue;
     const ri=roadInfo(x,z);if(ri&&ri.d<ROAD_HALF+.6)continue;if(stampAt(x,z)||solidAt(x,z))continue;ok[vi]=1;}

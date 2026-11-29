@@ -1207,6 +1207,7 @@ function bowSway(){const A=bowSwayAmp();if(!A)return {yaw:0,pitch:0,amp:0};const
 // follow movement. When the enemy dies, killE/killZoneEnemy removes the
 // body mesh which takes parented arrows with it (despawn-with-corpse).
 const STUCK_ARROW_LIFE = 30;          // seconds a planted arrow remains visible
+const FIRE_ARROW_SPENT = 1;         // S2780 — a fire arrow burns out a second after it lands (ranged by job: spent on landing)
 // v64.2 — Per-frame arrow motion helper. Called from both projectile loops
 // (tickZoneBalls and the dungeon BALLS loop). Handles three states:
 //
@@ -1256,6 +1257,7 @@ function tickArrowMotion(arrow, dt, isOW){
   const sdt = dt / STEPS;
   let stuckThisFrame = false;
   for(let s = 0; s < STEPS && !stuckThisFrame; s++){
+    const ox = arrow.position.x, oy = arrow.position.y, oz = arrow.position.z;
     arrow.position.x += ud.vx * sdt;
     arrow.position.y += ud.vy * sdt;
     arrow.position.z += ud.vz * sdt;
@@ -1286,6 +1288,7 @@ function tickArrowMotion(arrow, dt, isOW){
         break;
       }
     } else {
+      if(ud.bowName && typeof arrowRopeCut === 'function') arrowRopeCut(arrow, ox, oy, oz); /* S2791 — through a fort chandelier's rope: it falls */
       if(dSolid(arrow.position.x, arrow.position.z)){
         arrow.position.x -= ud.vx * sdt * 0.5;
         arrow.position.z -= ud.vz * sdt * 0.5;
@@ -1315,6 +1318,8 @@ function tickArrowMotion(arrow, dt, isOW){
     ud.stuck = true;
     ud.stuckType = 'stuck-geom';
     ud.stuckLife = STUCK_ARROW_LIFE;
+    if(ud.bowName && typeof arrowNoise === 'function') arrowNoise(arrow.position.x, arrow.position.z, isOW); /* S2781 — your arrow's landing draws a foe to look */
+    if(ud.arrowHead === 'fire'){ ud.stuckLife = FIRE_ARROW_SPENT; if(!isOW && typeof arrowFireThing === 'function') arrowFireThing(arrow); } /* S2780 — a fire arrow is spent on landing, and fires the gate's thing it lands in */
     // Zero out velocity so any future code that reads it gets a sane value.
     ud.vx = 0; ud.vy = 0; ud.vz = 0;
     return 'stuck-geom';

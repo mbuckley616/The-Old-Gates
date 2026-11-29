@@ -54,6 +54,33 @@ check(`inside, the way out is the keep's door: ${ex.kind}, ${ex.w} m wide and ${
   !ex.none && ex.kind === 'keep' && ex.parts >= 30 && ex.draws <= 2 && ex.top < ex.H && Math.abs(ex.off - ex.half) < .01, ex);
 check('the flight is built: one stair mesh, its walls, a ramp foothold, the stairwell on', built.mesh && built.walls && built.stairwell && built.f.y0 === built.f2 && built.f.y1 === 0, built); /* S1283 — floor two is FLOOR2_Y, under a fort's 3.6 */
 check('no column and no furniture stands in the hole', built.cols === 0 && built.props === 0 && built.colsAll > 0, [built.cols, built.props, built.colsAll]);
+// Session 2785 (ranged by job B: the chandelier's rope) — each hall chandelier is one thing with a record: keyed by place and index, at
+// its group's place in metres over a floor cell, its rope under the ceiling, its light over it, four draws
+const ch = await page.evaluate(() => D_CHANDELIERS.map(c => { const cc = dCellOf(c.x), rr = dCellOf(c.z), m = dMap[rr] && dMap[rr][cc]; let draws = 0; c.mesh.traverse(o => { if (o.isMesh) draws++; });
+  return { key: c.key, floor: c.floor, at: Math.hypot(c.mesh.position.x - c.x, c.mesh.position.z - c.z), cell: m, rope: [c.rope.y0, c.rope.y1], hook: c.hookY, light: Math.hypot(c.light.position.x - c.x, c.light.position.z - c.z), draws, parent: c.mesh.parent === dScene }; }));
+check(`the hall's chandeliers have records (${ch.map(c => c.key).join(', ')}): each at its own place (${ch.map(c => c.at.toFixed(2)).join(', ')} m off), over floor (${ch.map(c => c.cell).join(', ')}), its rope ${ch.map(c => c.rope.map(v => v.toFixed(2)).join('–')).join(', ')} m under a hook at ${ch.length && ch[0].hook}, its light over it, ${ch.map(c => c.draws).join(', ')} draws`,
+  ch.length >= 1 && new Set(ch.map(c => c.key)).size === ch.length && ch.every(c => c.floor === 1 && c.at < 1e-6 && c.cell > 0 && c.rope[0] < c.rope[1] && c.rope[1] < c.hook && c.rope[1] - c.rope[0] > 1 && c.light < .05 && c.draws <= 4 && c.parent), ch);
+
+// Session 2791 (ranged by job B: the rope) — an arrow through the rope within 1.2 m of the hook cuts it: the wheel falls on the loop's own
+// frames, its light goes out, and a foe within 2 m of the spot below takes 30 and the posture break's stagger; one at 3 m does not. An arrow
+// through the rope's foot, under the 1.2 m, passes it by.
+const cut = await page.evaluate(() => { const c = D_CHANDELIERS[0], live = ENEMIES.filter(e => !e.dead && e.floor === 1);
+  if (!c || live.length < 2) return { none: true, n: live.length };
+  const [a, b] = live, put = (e, dx, dz) => { e.x = c.x + dx; e.z = c.z + dz; e.homeX = e.x; e.homeZ = e.z; if (e.mesh) e.mesh.position.set(e.x, 0, e.z); };
+  for (const e of [a, b]) { e.alert = false; e.hp = e.maxHp = 60; e._lookDeaf = 1e9; }
+  const shoot = (y, side) => { const o = new THREE.Object3D(); o.position.set(c.x - 2 * side, y, c.z); o.userData = { isArrow: true, vx: 30 * side, vy: 0, vz: 0, life: 8, bowName: 'Test Bow' }; dScene.add(o); BALLS.push(o); return o; };
+  const pin = () => { put(a, 0, 1.2); put(b, 0, 3); PHP = maxHP; px = c.x + 6; pz = c.z + 6; };
+  // under the window first: through the rope at 2.3 m (the hook at 3.6, the rope's foot at 2.22)
+  pin(); shoot(c.rope.y0 + .08, 1); let n = 0; _drive(() => { pin(); return ++n > 20; }, 22); const low = { down: c.down };
+  const lit = TORCHES.some(q => q.l === c.light) && c.light.intensity > 0;
+  const poolLit = () => { const P = _LPS.get(dScene); if (P) _sweepScenePool(dScene); return P ? P.pool.filter(L => L.intensity > 0 && Math.hypot(L.position.x - c.x, L.position.z - c.z) < .1).length : -1; }; const poolBefore = poolLit();
+  const t0 = playClockS; shoot(c.hookY - .6, -1); n = 0; _drive(() => { pin(); return c.landed || ++n > 200; }, 202);
+  return { low, lit, poolBefore, poolAfter: poolLit(), out: c.lightOut ? c.lightOut.intensity : null, down: c.down, landed: c.landed, fell: +(c.landAt - c.fallAt).toFixed(2), t: +(playClockS - t0).toFixed(2), y: +c.mesh.position.y.toFixed(2), drop: +c.drop.toFixed(2),
+    light: c.light, torch: TORCHES.length, aHp: a.hp, aStag: isStaggered(a), aAlert: a.alert, bHp: b.hp, bStag: isStaggered(b), hit: c.hit, again: dropChandelier(c) }; });
+console.log('rope', JSON.stringify(cut));
+check(`an arrow through the rope's foot (under 1.2 m from the hook) passes it by: down ${cut.low && cut.low.down}`, !cut.none && cut.low.down === false && cut.lit && cut.poolBefore === 1, cut);
+check(`an arrow through the rope ${cut.drop != null ? 'within 1.2 m of the hook' : ''} cuts it: the wheel falls ${cut.drop} m in ${cut.fell} s (landed after ${cut.t} s of play) to y ${cut.y}, its light out (the pool's lights on it ${cut.poolBefore} → ${cut.poolAfter}), and the foe 1.2 m from the spot below takes 30 (60 → ${cut.aHp}), staggered ${cut.aStag}; the one at 3 m untouched (${cut.bHp}); it does not fall twice`,
+  !cut.none && cut.down && cut.landed && cut.y === -cut.drop && cut.fell > .5 && cut.fell < .8 && cut.light === null && cut.out === 0 && cut.poolAfter === 0 && cut.aHp === 30 && cut.aStag && cut.aAlert && cut.bHp === 60 && !cut.bStag && cut.hit === 1 && cut.again === false, cut);
 
 const walk = await page.evaluate(() => { const f = FOOTHOLDS.find(f => f.kind === 'flight'), mx = (f.x0 + f.x1) / 2, K = window._K; ENEMIES.forEach(e => { e.dead = true; if (e.mesh) e.mesh.visible = false; });
   const go = (x, z, y, yw, ticks) => { px = x; pz = z; jumpY = y; velY = 0; onGround = true; currentFloor = y < -2 ? 2 : 1; let n = 0, lo = 9;

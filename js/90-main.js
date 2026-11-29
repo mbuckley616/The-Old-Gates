@@ -1099,6 +1099,7 @@ function loop(now){
   else{
     if(typeof tickBossHud==='function')tickBossHud(); /* S732 — the bar below ground: the master's, or none */
     KEYS.forEach(k=>{if(k.collected||k.floor!==currentFloor)return;k.obj.rotation.y+=dt*2.2;k.obj.position.y=.5+Math.sin(swT*1.9)*.08;if(Math.hypot(px-k.x,pz-k.z)<.8){k.collected=true;bagAdd({name:k.keyName,ico:'🗝',type:'misc',qty:1});dScene.remove(k.obj);dScene.remove(k.gl);addLog('🗝','Found the '+k.keyName);showMsg('Found the '+k.keyName+'!','#ffd700');}});
+    if(typeof tickChandeliers==='function')tickChandeliers(); /* S2791 — a cut chandelier's fall, and what it lands on */
     for(let i=BALLS.length-1;i>=0;i--){const fb=BALLS[i];
       // v64.2 — Arrow motion path (gravity, sub-stepped collision, stuck states).
       // Routed before the generic spell motion. See tickZoneBalls for the
@@ -1182,10 +1183,9 @@ function loop(now){
           if(Math.hypot(fb.position.x-e.x, fb.position.z-e.z) < ARROW_HIT_RADIUS){
             arrowHit = true;
             const _thru = arrowPasses(fb.userData, e); /* S982 — Through: the arrow flies on past this one */
-            const wt = fb.userData.wType || 'pierce';
-            const resistMult = (e.resist && typeof e.resist[wt]==='number') ? e.resist[wt] : 1.0;
-            let dmg = Math.max(1, Math.floor(arrowRawFor(fb.userData, e) * resistMult * _fortuneCrit(e)));
-            if(typeof e.def === 'number') dmg = Math.max(1, dmg - Math.floor(e.def * 0.5));
+            const _ad = arrowDealt(fb.userData, e); /* S2777 — the head by purpose (arrowDealt, 62-actions.js): the roll, the resist, the def */
+            const wt = _ad.wt, resistMult = _ad.resistMult;
+            let dmg = _ad.dmg;
             // Dormant Gargoyle bonus (matches melee path: dormant enemies take 2×).
             if(e.dormant) dmg = Math.floor(dmg * 2);
             dmg = challengeDealt(dmg); /* S684 — the challenge */
@@ -1205,7 +1205,8 @@ function loop(now){
                 showMsg(`💥 ${e.name} staggered!`, '#ffcc66');
               }
             }
-            const tagInfo = {dmg, resistMult, wType:wt, crit:false, backstab:false, defPierced:false};
+            const tagInfo = {dmg, resistMult, wType:wt, crit:false, backstab:false, defPierced:_ad.defPierced};
+            arrowRider(fb.userData, e, dmg); /* S2777 — the head's bleed, burn or slow */
             dmgNum(e,dmg,tagInfo); /* S761 — #198 A */
             if(e.hp<=0){
               killE(e, ` (ARROW)${dmgTag(tagInfo, e)}`);
@@ -1313,6 +1314,7 @@ function loop(now){
       // until activated by the dormant block below. Slimes also skip; they
       // hover/jiggle but don't need a patrol path.
       if(!e.alert){
+        if(typeof foeLookStep==='function'&&foeLookStep(e,dt,true))return; /* S2781 — gone to look at an arrow's noise */
         if(e._homing&&!e.dormant){const hd=Math.hypot(e.homeX-e.x,e.homeZ-e.z); /* S1323 — home by the cells' path, at a walk */
           if(hd<.75){e._homing=false;e.path=[];}
           else{e.pathT-=dt;if(e.pathT<=0||!e.path||!e.path.length){e.path=bfs(e.x,e.z,e.homeX,e.homeZ);e.pathT=2;}

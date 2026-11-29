@@ -20,7 +20,7 @@ function _serItem(it){
                   'weaponShape','weaponType','wType','matCol','matGuard','matGlow','blockPct','twoHand',
                   'cleaveTargets','postureMult','blockReduce', // v65 — 2H weapon combat fields
                   'ammoType','qty','sellVal','buyPrice','sellMult','effect','hiddenEffect',
-                  'arrowDmg', // v64 — preserve arrow damage range across save/load
+                  'arrowDmg','arrowHead', // v64 — preserve arrow damage range across save/load; S2777 — its head by purpose
                   '_boughtBack', // v68 — buy-back overlay tag
                   '_bagPrice','bundle', // S366 — a bought-back piece's own price; ammo's bundle size
                   'heal','mana','stam','value','weight',

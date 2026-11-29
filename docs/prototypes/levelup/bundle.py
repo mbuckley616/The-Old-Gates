@@ -221,6 +221,20 @@ def sheet_page(name, title, note, query):
     head = HEAD.format(title=title, note=note, V=V).replace('<style>', '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet"><style>' + css, 1)
     open(os.path.join(out, name), 'w', encoding='utf-8').write(head + code + '\n</script></body></html>\n')
 sheet_page('sheet-portrait.html', 'The character sheet’s portrait', 'The character sheet’s portrait (L, OG-134): your own body between the worn slots of the approved Inventory page. ?mode=a|b|c (A the slots alone, as approved; B your body inked into the paper; C your body lit in a bronze window), &kit=traveller|mail|plate. Drag the figure to turn it.', '?mode=b&kit=mail')
+# the creator with the four peoples (concept, 28 Nov 2026; OG-050): the approved one sheet (#126 A) with the builder's body in the bronze
+# window (#1363 C); the kit's CSS, icons and fonts inlined as sheet_page's are, the creator's kit in a closure
+def creator_page(name, title, note, query):
+    css = open(os.path.join(here, '..', 'hud', 'kit.css'), encoding='utf-8').read() + open(os.path.join(here, 'creator.css'), encoding='utf-8').read()
+    defs = open(os.path.join(here, '..', 'hud', 'defs.html'), encoding='utf-8').read()
+    s = scene(open(os.path.join(here, 'creator-view.js'), encoding='utf-8').read())
+    s = s.replace('window.HUD_DEFS ||', json.dumps(defs) + ' ||').replace("window.SHEET_BG || 'pieces-gatelands-street-a.jpg'", "''")
+    s = kits(s, ['creator'])
+    imps = re.findall(r"^import .*;$", s, flags=re.M); body = re.sub(r"^import .*;\n", '', s, flags=re.M)
+    code = '\n'.join(merge_imports(imports_c + imps)) + '\n' + common_body + '\n' + body
+    code = code.replace("new URLSearchParams(location.search)", f"new URLSearchParams(location.search || '{query}')")
+    head = HEAD.format(title=title, note=note, V=V).replace('<style>', '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet"><style>' + css, 1)
+    open(os.path.join(out, name), 'w', encoding='utf-8').write(head + code + '\n</script></body></html>\n')
+creator_page('creator-peoples.html', 'The creator’s peoples', 'The creator with the four peoples (L1, OG-050): the approved one sheet with your own body in the bronze window. ?level=a|b|c (A the sheet in words; B the peoples, the height and the build drawn; C OG-050 as drawn, strips of you), &who=aoife|aldric, &view=scale. Drag the figure to turn it.', '?level=b')
 # the item card and the herbal card (concept, 26 Nov 2026; OG-136): the approved Inventory page, the pointer on a row, and what the bag
 # says about it; the kit's CSS, icons and fonts inlined as sheet_page's are, the bind kit (its sword), the plant kit and the cards in closures
 def cards_page(name, title, note, query):

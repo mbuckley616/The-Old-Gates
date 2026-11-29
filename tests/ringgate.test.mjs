@@ -53,9 +53,16 @@ const r = await page.evaluate(s => { const G = RING_GATES.get(s), S = rgShape(),
   RG_SHOW_T = 0; ringGateShow(); out.lod = { at30: lv(30), at200: lv(200), farMeshes: LD.levels[1].object.isMesh ? 1 : 0, shown: LD.visible, chunks: G.chunks.filter(k => chunks.has(k)).length };
   // the gate's exit (goToOW stands you 2.5 m short of a cave door's z): on the floor before the slit, not in a wall
   const P = dungeonWorldPos[s], [dlx, dlz] = G.toL(P.x, P.z); out.doorAt = [+dlx.toFixed(2), +dlz.toFixed(2)];
+  /* S2776 (Michael's B on #2143) — the Weavers' outworks: two pylons on the hill's shoulders, six stelae along the way in, each pylon a wall */
+  out.wards = K.wards && { pylons: K.wards.pylons.length, stelae: K.wards.stelae.length, tall: K.wards.pylons.map(p => +(p.top - p.foot).toFixed(1)), solid: K.wards.pylons.map(p => sol(p.x, p.z)), stele: K.wards.stelae.filter(q => q.fate === 'stand').map(q => sol(q.x, q.z)) };
+  /* S2790 — the way in: the court's paving carried out between the stelae, rubble along it; the walk up its middle open */
+  out.way = K.way && { ...K.way, blocked: [] }; if (K.way) { const Kw = PKIT.places.gatemouth({ key: 'gate:' + s, cond: G.cond, ground: () => 0 }); out.way.solids = Kw.sol.filter(q => q.fallen && q.z > K.way.z0).length;
+    out.way.inMiddle = Kw.sol.filter(q => q.fallen && q.z > K.way.z0 && Math.abs(q.x) < 1.2 + q.w / 2).length; Kw.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); }
   K.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); return out; }, S0.seed);
 console.log(JSON.stringify(r));
-check(`the gate ${r.seed} is ${r.cond}, its own roll; ${r.kit.tris} triangles in ${r.kit.draws} draws near, ${r.far.tris} in ${r.far.draws} far; its laid ground ${r.laid.tris} triangles over ${r.laid.sunk} sunk points`, r.cond === r.roll && r.kit.tris < 6000 && r.kit.draws <= 14 && r.far.draws === 1 && r.laid.sunk > 20, r);
+check(`the gate ${r.seed} is ${r.cond}, its own roll; ${r.kit.tris} triangles in ${r.kit.draws} draws near, ${r.far.tris} in ${r.far.draws} far; its laid ground ${r.laid.tris} triangles over ${r.laid.sunk} sunk points`, r.cond === r.roll && r.kit.tris < 8000 && r.kit.draws <= 15 && r.far.draws === 1 && r.laid.sunk > 20, r);
+check(`the way in (S2790): ${r.way && r.way.slabs} slabs from ${r.way && r.way.z0} to ${r.way && r.way.z1} m, ${r.way && r.way.blocks} blocks and ${r.way && r.way.rock} stones of rubble beside it (${r.way && r.way.solids} solid), none in the way's middle (${r.way && r.way.inMiddle})`, !!r.way && r.way.slabs > 30 && r.way.blocks >= 10 && r.way.rock >= 12 && r.way.inMiddle === 0, r.way);
+check(`the Weavers' outworks (#2143 B): ${r.wards && r.wards.pylons} pylons ${r.wards && r.wards.tall.join(' and ')} m tall, both walls, and ${r.wards && r.wards.stelae} stelae along the way in, the standing ones walls too`, !!r.wards && r.wards.pylons === 2 && r.wards.stelae === 6 && r.wards.tall.some(v => v > 25) && r.wards.solid.every(Boolean) && r.wards.stele.length >= 4 && r.wards.stele.every(Boolean), r.wards);
 check(`OG-037 at the medium size: the rings ${r.across} m across, the slit ${r.door.w} by ${r.door.h} m, over three times a person`, Math.abs(r.across - 26) < .1 && Math.abs(r.door.w - 2.4) < .01 && Math.abs(r.door.h - 5.5) < .01 && r.door.h > 3 * 1.75, r);
 check(`the court is level (${r.court.join(', ')}) and the floor between the rings runs level to the slit (${r.floor.length} points, ${Math.min(...r.floor)} to ${Math.max(...r.floor)})`, r.court.every(v => Math.abs(v) < .05) && r.floor.every(v => Math.abs(v) < .05), r);
 check(`from above, the hill over the rings (${r.over.join(', ')}) stands over their crown at ${r.crown} m`, r.over.every(v => v > r.crown + 1), r);
@@ -64,14 +71,19 @@ check(`the walk from the court to the slit, the slit's width, is open (${r.block
 check(`the kit as drawn at 30 m (level ${r.lod.at30}), one mesh at 200 m (level ${r.lod.at200}), drawn while its chunks stand (${r.lod.chunks})`, r.lod.at30 === 0 && r.lod.at200 === 1 && r.lod.farMeshes === 1 && r.lod.shown && r.lod.chunks > 0, r);
 // Session 2744 — the script's light on the court and the headwall: one mesh added over the ground, drawn near and never in the far copy, its
 // strength by the condition and the hour (a tenth by day, whole at night)
-const sp = await page.evaluate(s => { const G = RING_GATES.get(s), near = G.group.levels[0].object, far = G.group.levels[1].object, out = { near: [], far: 0, k: {} };
-  near.traverse(o => { if (o.isMesh && o.material.userData && o.material.userData.spill) out.near.push({ name: o.name, add: o.material.blending === THREE.AdditiveBlending, dw: o.material.depthWrite, tris: (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 }); });
+const sp = await page.evaluate(s => { const G = RING_GATES.get(s), near = G.group.levels[0].object, far = G.group.levels[1].object, out = { near: [], haze: [], far: 0, k: {} };
+  near.traverse(o => { if (o.isMesh && o.material.userData && o.material.userData.spill && o.name.startsWith('haze')) out.haze.push({ name: o.name, add: o.material.blending === THREE.AdditiveBlending, dw: o.material.depthWrite, tris: o.geometry.attributes.position.count / 3 }); });
+  near.traverse(o => { if (o.isMesh && o.material.userData && o.material.userData.spill && o.name.startsWith('spill')) out.near.push({ name: o.name, add: o.material.blending === THREE.AdditiveBlending, dw: o.material.depthWrite, tris: (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 }); });
   far.traverse(o => { if (o.isMesh && o.material.userData && o.material.userData.spill) out.far++; });
   const h0 = gameHour(), m = PKIT.places.gatemouthMats(), lum = c => +(c.r + c.g + c.b).toFixed(3);
-  forceTime(12); GATE_SPILL = -1; gateSpillTick(); out.k.noon = lum(m.spill.color); forceTime(23); GATE_SPILL = -1; gateSpillTick(); out.k.night = lum(m.spill.color); out.k.failing = lum(m.spillDim.color); forceTime(h0);
+  forceTime(12); GATE_SPILL = -1; gateSpillTick(); out.k.noon = lum(m.spill.color); forceTime(23); GATE_SPILL = -1; gateSpillTick(); out.k.night = lum(m.spill.color); out.k.failing = lum(m.spillDim.color); out.k.hazeNight = lum(m.haze.color); forceTime(12); GATE_SPILL = -1; gateSpillTick(); out.k.hazeNoon = lum(m.haze.color); forceTime(h0);
   return out; }, r.seed);
 check(`the script's light lies on its court and headwall (${sp.near.map(q => q.name + ' ' + q.tris).join(', ')} triangles, added, no depth), never in the far copy (${sp.far}); a tenth of it at noon (${sp.k.noon} against ${sp.k.night} at night), a failing gate's under half (${sp.k.failing})`,
   sp.near.length === 1 && sp.near.every(q => q.add && !q.dw && q.tris < 2000) && sp.far === 0 && Math.abs(sp.k.noon / sp.k.night - .1) < .01 && sp.k.failing < sp.k.night * .5, sp);
+// Session 2784 — the script's light hanging in the air before it (P10b's Gate Light): one mesh of haze sheets, added, no depth, near only,
+// by the hour as the spill is
+check(`the gate's haze: ${sp.haze.map(q => q.name + ' ' + q.tris).join(', ')} triangles, added, no depth, never far; a tenth by day (${sp.k.hazeNoon} against ${sp.k.hazeNight})`,
+  sp.haze.length === 1 && sp.haze.every(q => q.add && !q.dw && q.tris <= 24) && sp.far === 0 && Math.abs(sp.k.hazeNoon / sp.k.hazeNight - .1) < .01, sp);
 check(`the gate's door stands at the slit (${r.doorAt.join(', ')} in the kit's frame)`, Math.abs(r.doorAt[0]) < .01 && Math.abs(r.doorAt[1] - r.plate) < .01, r);
 // in by the gate's door and out again: you come up on its floor before the slit, looking out of the rings, not on the hill over them
 await page.evaluate(s => { const e = CELL_DOORS.find(d => d.seed === s), p = makePortalDef(e), w = dungeonWorldPos[s]; p.x = w.x; p.z = w.z; p.zone = 'world'; p.sigil = false; px = p.x; pz = p.z; goToDungeon(p); }, S0.seed);

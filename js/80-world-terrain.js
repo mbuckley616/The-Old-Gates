@@ -236,7 +236,7 @@
     }
     return h;
   }
-  /* S2773 (fable/terraced-towns; Michael's C on #2110, and his note of 27 Nov: "terraced areas and stairs instead of flat paths") — a town
+  /* S2793 (fable/terraced-towns; Michael's C on #2110, and his note of 27 Nov: "terraced areas and stairs instead of flat paths") — a town
      on terraces. On the new look a site may stand on a stack of level bands instead of one pad: rows across the slope, each band a street
      with its two rows of lots, its edge a retaining wall, the climbing streets taking each wall by a flight of stairs. The bands run across
      U, the way uphill, which is one of the world's axes (a port's is away from its sea edge, shoreDir's), so every edge lies on a line of the
@@ -304,7 +304,7 @@
     if(typeof addLog==='function')lines.forEach(l=>addLog('🔎',l));showMsg('Survey written to the log (Character tab).','#c8b880');console.log('SURVEY\n'+lines.join('\n'));return lines;}
   function propH(x,z){const g=TERR_SITES.length?CHUNK/terrChunkSegs(Math.floor(x/CHUNK),Math.floor(z/CHUNK)):CHUNK/SEGS;const x0=Math.floor(x/g)*g,z0=Math.floor(z/g)*g;const u=(x-x0)/g,v=(z-z0)/g;const h00=worldH(x0,z0),h10=worldH(x0+g,z0),h01=worldH(x0,z0+g),h11=worldH(x0+g,z0+g);const bil=h00*(1-u)*(1-v)+h10*u*(1-v)+h01*(1-u)*v+h11*u*v;const tri=(u+v<1)?(h00+(h10-h00)*u+(h01-h00)*v):(h11+(h01-h11)*(1-u)+(h10-h11)*(1-v));return Math.max(worldH(x,z),bil,tri)+.06;}
   window.propH=propH;
-  function meshH(x,z){if(TERR_SITES.length&&!TERR_DRAW.on){TERR_DRAW.on++;try{return meshH(x,z);}finally{TERR_DRAW.on--;}}const g=TERR_SITES.length?CHUNK/terrChunkSegs(Math.floor(x/CHUNK),Math.floor(z/CHUNK)):CHUNK/SEGS; /* S2773 — 2 m under a terraced town, read as drawn */const x0=Math.floor(x/g)*g,z0=Math.floor(z/g)*g;const u=(x-x0)/g,v=(z-z0)/g;const h00=worldH(x0,z0),h10=worldH(x0+g,z0),h01=worldH(x0,z0+g),h11=worldH(x0+g,z0+g);return (u+v<1)?(h00+(h10-h00)*u+(h01-h00)*v):(h11+(h01-h11)*(1-u)+(h10-h11)*(1-v));}
+  function meshH(x,z){if(TERR_SITES.length&&!TERR_DRAW.on){TERR_DRAW.on++;try{return meshH(x,z);}finally{TERR_DRAW.on--;}}const g=TERR_SITES.length?CHUNK/terrChunkSegs(Math.floor(x/CHUNK),Math.floor(z/CHUNK)):CHUNK/SEGS; /* S2793 — 2 m under a terraced town, read as drawn */const x0=Math.floor(x/g)*g,z0=Math.floor(z/g)*g;const u=(x-x0)/g,v=(z-z0)/g;const h00=worldH(x0,z0),h10=worldH(x0+g,z0),h01=worldH(x0,z0+g),h11=worldH(x0+g,z0+g);return (u+v<1)?(h00+(h10-h00)*u+(h01-h00)*v):(h11+(h01-h11)*(1-u)+(h10-h11)*(1-v));}
   // S2281 — a bridge down (bridgeFit, 82-world-structures.js): the gap under its fallen span, by the bridge's id, in its own frame (along
   // its axis z0 to z1, across within the road's blend). There the ground is the river's bed: the road's causeway is gone with the span.
   const BRIDGE_GAPS=new Map();
@@ -843,7 +843,7 @@
   function refreshChunkTerrain(ch){terrResegment(ch);const geo=ch.terrain;const pa=geo.attributes.position;const col=geo.attributes.color;const ox=ch.cx*CHUNK,oz=ch.cz*CHUNK;const c=_tmpC;
     TERR_DRAW.on++;try{for(let i=0;i<pa.count;i++){const x=pa.getX(i)+ox+CHUNK/2,z=pa.getZ(i)+oz+CHUNK/2;const h=worldH(x,z);pa.setY(i,h);const ny=slopeNormalY(x,z);groundColor(x,z,h,ny,c);col.setXYZ(i,c.r,c.g,c.b);}}finally{TERR_DRAW.on--;}
     pa.needsUpdate=true;col.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();landMask(geo,ox,oz);landGrassDrop(ch);} // S1184 (F3): new heights (a stamp, a river) leave no grass floating; it grows again on the new ground
-  /* S2773 — a chunk built before a terraced town's stamp was laid takes the town's 2 m vertices when it is refreshed (and gives them back
+  /* S2793 — a chunk built before a terraced town's stamp was laid takes the town's 2 m vertices when it is refreshed (and gives them back
      when the stamp goes): a new sheet of the right count, its colours and mask written by refreshChunkTerrain as for any chunk */
   function terrResegment(ch){const sg=terrChunkSegs(ch.cx,ch.cz);if((ch.segs||SEGS)===sg||!ch.mesh)return;
     const geo=new THREE.PlaneGeometry(CHUNK,CHUNK,sg,sg);geo.rotateX(-Math.PI/2);geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count*3),3));
@@ -871,7 +871,7 @@
     const key=chunkKey(cx,cz);
     if(chunks.has(key))return;
     const ox=cx*CHUNK,oz=cz*CHUNK;
-    const sg=terrChunkSegs(cx,cz),geo=new THREE.PlaneGeometry(CHUNK,CHUNK,sg,sg); /* S2773 — a terraced town's chunks 2 m a vertex, so its edges are drawn */
+    const sg=terrChunkSegs(cx,cz),geo=new THREE.PlaneGeometry(CHUNK,CHUNK,sg,sg); /* S2793 — a terraced town's chunks 2 m a vertex, so its edges are drawn */
     geo.rotateX(-Math.PI/2);
     const pa=geo.attributes.position;
     const colArr=new Float32Array(pa.count*3);

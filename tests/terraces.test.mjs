@@ -1,4 +1,4 @@
-// Towns on terraces (Session 2773, fable/terraced-towns; Michael's C on #2110): an Aurenne port stands on a stack of bands up the hill
+// Towns on terraces (Session 2793, fable/terraced-towns; Michael's C on #2110): an Aurenne port stands on a stack of bands up the hill
 // behind its quay (terrSpec, 80-world-terrain.js), its lots on the bands, its edges walled and taken by stairs (terrWalls, 83). This suite
 // holds what would hurt to lose unnoticed: the stack is the same when asked again, every door opens on its own band and every door is
 // reachable on foot from the quay, walking the ground the game walks (worldH) round every solid, a step never more than 0.45 m in 0.5 m.

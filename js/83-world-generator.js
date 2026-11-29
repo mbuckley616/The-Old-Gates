@@ -135,7 +135,7 @@
   // S1065 — the settlements whose lots take the kit's bays on the new look, and the shops that are merchants' houses
   const KIT_SITE={village:'village',outpost:'village',town:'town',port:'town',city:'town'},KIT_SHOPS=new Set(['weapon','armor','potion','misc','barber']);
   const AU_VCH={rank:'village',w:12,tower:1}; /* S1485 — an Aurennais village's Church of the Weaver (#294 C: limewash by rank) */
-  /* S2773 (fable/terraced-towns) — a terraced town's retaining walls and stairs (terrSpec, 80): along each edge of the stack, inside the
+  /* S2793 (fable/terraced-towns) — a terraced town's retaining walls and stairs (terrSpec, 80): along each edge of the stack, inside the
      town's ring, a wall over the bank (its face at E-WALL from the band below to a parapet 0.9 m over the band above, its top a planted bed),
      broken where a road runs or a plot stands and where a climbing street takes the edge by its stair. A stair is a flight of steps over the
      stair's run (terrLevel's ramp), 2.6 m wide between low cheeks. The walls are solids from the face to the edge; the stairs are open.
@@ -215,7 +215,7 @@ function genSettlement(site){
     // main axis from the first road out of the site
     let ax=1,az=0;
     if(streets.length){const rd=streets[0];const far=rd.def.a===site.id?rd.pts[rd.pts.length-1]:rd.pts[0];const dx=far.x-cx,dz=far.z-cz,L=Math.hypot(dx,dz)||1;ax=dx/L;az=dz/L;}
-    /* S2773 — a town on terraces (terrSpec, 80) lays its grid on its stack: the main streets climb U, the cross streets run along the
+    /* S2793 — a town on terraces (terrSpec, 80) lays its grid on its stack: the main streets climb U, the cross streets run along the
        bands, one a band, so each band holds a street and its two rows of lots (terrOk keeps every lot off an edge's wall and stairs) */
     const TT=site.terr&&window.OG_LOOK==='new'?site.terr:null;if(TT){ax=TT.ux;az=TT.uz;}
     const bx=-az,bz=ax; // perpendicular
@@ -247,7 +247,7 @@ function genSettlement(site){
           if(Math.hypot(x-cx,z-cz)>inner-3)return false;const ri=roadInfo(x,z,true);if(ri&&ri.d<ROAD_HALF+1.2)return false;
           for(const L of streetLines){if(L===own||Math.abs(L.dx*(-P.tz)+L.dz*P.tx)>.5)continue;/* a street across it is cut; one along it must stay 1.6 m off */ if(Math.abs((x-L.px)*(-L.dz)+(z-L.pz)*L.dx)<1.6)return false;}}}
         if(site.quayStart&&Math.hypot(P.x-site.quayStart.x,P.z-site.quayStart.z)<Math.max(P.w,P.d)/2+20)return false;
-        if(!terrOk(P))return false; /* S2773 — on one band */
+        if(!terrOk(P))return false; /* S2793 — on one band */
         return out.every(Q=>rectsApart(P,Q,1));};
       const along=(ux,uz)=>streetLines.find(L=>L.px===cx&&L.pz===cz&&Math.abs(L.dx*uz-L.dz*ux)<1e-6)||null; /* the street through the heart along u */
       const dirs=[[bx,bz],[-bx,-bz],[ax,az],[-ax,-az]];
@@ -319,11 +319,11 @@ function genSettlement(site){
     // (S1485: the town's state read here, before the streets, so a village's plot can ask planLots, below, whether it has a church)
     const TST=(site.kind in BASE_P)?TS(site):null;const burnedV=!!(TST&&TST.flags.burned!=null),sackedV=!!(TST&&TST.flags.sacked!=null),abandonedV=!!(TST&&TST.flags.abandoned!=null);
     if(useGrid){
-      const G=TT?TT.G:site.kind==='city'?38:site.kind==='village'?17:site.kind==='port'?22:34; // block size; villages/ports one row per side (S2773: a terraced town's band)
+      const G=TT?TT.G:site.kind==='city'?38:site.kind==='village'?17:site.kind==='port'?22:34; // block size; villages/ports one row per side (S2793: a terraced town's band)
       const nmax=Math.floor((inner-6)/G);
       for(let k=-nmax;k<=nmax;k++){
         streetLines.push({px:cx+bx*k*G,pz:cz+bz*k*G,dx:ax,dz:az});   // streets along the axis
-        streetLines.push({px:cx+ax*(k*G+(TT?TT.sO:0)),pz:cz+az*(k*G+(TT?TT.sO:0)),dx:bx,dz:bz});   // cross streets (S2773: on a terraced town's bands)
+        streetLines.push({px:cx+ax*(k*G+(TT?TT.sO:0)),pz:cz+az*(k*G+(TT?TT.sO:0)),dx:bx,dz:bz});   // cross streets (S2793: on a terraced town's bands)
       }
       PLOTS=townPlots();
       // S1485 — an Aurennais village whose lots give it a church lays the Church of the Weaver's plot (townPlots(true)) before its streets
@@ -370,7 +370,7 @@ function genSettlement(site){
             if(placed.some(p=>Math.hypot(p.x-lx,p.z-lz)<p.rad+rad))continue;
             const ry=Math.atan2(-nx*side,-nz*side);
             if(!offPlots({x:lx,z:lz,w,d,ry},1))continue; /* S1138 — not in the church's or the keep's plot */
-            if(!terrOk({x:lx,z:lz,w,d,ry}))continue; /* S2773 — nor across a terrace's edge */
+            if(!terrOk({x:lx,z:lz,w,d,ry}))continue; /* S2793 — nor across a terrace's edge */
             placed.push({x:lx,z:lz,rad});
             lots.push({x:lx,z:lz,w,d,ry,tx:-nx*side,tz:-nz*side,row,street:{px:px_,pz:pz_,dx,dz},k:lots.length});
           }
@@ -430,7 +430,7 @@ function genSettlement(site){
       const lotOnRoad=lot=>{const c=Math.cos(lot.ry),s_=Math.sin(lot.ry);for(let u=-1;u<=1;u+=.5)for(let v=-1;v<=1;v+=.5){const lx=u*lot.w/2,lz=v*lot.d/2;const ri=roadInfo(lot.x+lx*c+lz*s_,lot.z-lx*s_+lz*c,true);if(ri&&ri.d<ROAD_HALF+.6)return true;}return false;};
       lots.forEach(lot=>{const rad=Math.max(lot.w,lot.d)/2+2.0;if(Math.hypot(lot.x-cx,lot.z-cz)>inner-Math.max(lot.w,lot.d)/2-1)return; // whole footprint inside the ring
         if(lot.w*lot.d>60&&lotOnRoad(lot))return;
-        if(!offPlots(lot,1)||!terrOk(lot))return; /* S1138 — a lot made bigger above may reach a plot (S2773: or an edge) */
+        if(!offPlots(lot,1)||!terrOk(lot))return; /* S1138 — a lot made bigger above may reach a plot (S2793: or an edge) */
         if(kept.some(k=>Math.hypot(k.x-lot.x,k.z-lot.z)<Math.max(k.w,k.d)/2+2.0+rad))return;kept.push(lot);});
       const use=kept.slice(0,Math.max(want,0)); // homes fill whatever the shops don't
       // S1138 — a Gatelands town's guild hall becomes the kit's hall on the new look (S1083, below): where the hall would not stand on its
@@ -1270,7 +1270,7 @@ function genSettlement(site){
           outer:for(const o of [q.lot.w/2+1.4,q.lot.w/2+3,q.lot.w/2+5])for(const sd of [1,-1]){const B={x:A.x+px_*sd*o,z:A.z+pz_*sd*o},C={x:E.x+px_*sd*o,z:E.z+pz_*sd*o};
             const cand=[F,A,B,C,E];if(clearPath(cand,own)){P=cand;break outer;}}}
         if(P)paths.push({w:1.3,pts:P});}}
-    if(TT)try{terrWalls(S,TT,(x,z)=>inPlot(x,z,.5));}catch(e){console.warn('terraces',e);} /* S2773 — the stack's walls and stairs */
+    if(TT)try{terrWalls(S,TT,(x,z)=>inPlot(x,z,.5));}catch(e){console.warn('terraces',e);} /* S2793 — the stack's walls and stairs */
     S.paths=paths; // S193 — kept for the checks on overlaps
     S.plots=PLOTS.map(P=>({type:P.type,x:P.x,z:P.z,w:P.w,d:P.d,ry:P.ry,tx:P.tx,tz:P.tz,lot:{x:P.lot.x,z:P.lot.z,w:P.lot.w,d:P.lot.d}})); // S1138 — the church's and the keep's plots, for the checks and the bawn
     if(paths.length){

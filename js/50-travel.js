@@ -1162,6 +1162,7 @@ const COOK_RECIPES=[
   {id:'produce',name:'Pottage',need:'1 Root Vegetables',has:()=>bagCount(b=>foodOf(b)==='produce')>=1},
   {id:'charcoal',name:'Charcoal',need:'2 logs',has:()=>bagCount(b=>!!b.log)>=2},
   {id:'pitch',name:'Pitch ×3',need:'1 Pine Log',has:()=>bagCount(b=>b.log==='pine')>=1},
+  {id:'firearrows',name:'Fire Arrows',need:'5 arrows and 1 Pitch',has:()=>!!fireArrowSource()&&pitchCount()>=1}, /* S2778 — ranged by job's fire head (#2153 B) */
   {id:'boil',name:'Boil Water',need:'Raw water, or water in a canteen',has:()=>vesselsInBag().some(boilable),only:()=>vesselsInBag().some(boilable)}, /* S2013 — water B */
   {id:'snow',name:'Melt Snow',need:'Snow on the ground and room in a vessel',has:()=>snowToMelt(),only:()=>snowToMelt()}, /* S2012 — water B; listed only when there is snow to melt */
 ];
@@ -1183,6 +1184,9 @@ function cookAt(id,sk,sec,bake){
     return {made:true,item:BAG.find(b=>sameStack(b,it))||it,n,learnt};}
   if(id==='charcoal'){const plain=bagCount(b=>b.log==='log');bagTake(b=>b.log==='log',Math.min(2,plain));if(plain<2)bagTake(b=>!!b.log,2-plain);const it=survItem('charcoal');bagAdd(it);return {made:true,item:it};}
   if(id==='pitch'){bagTake(b=>b.log==='pine',1);const it=survItem('pitch',3);bagAdd(it);return {made:true,item:it};}
+  if(id==='firearrows'){const src=fireArrowSource();bagTake(b=>b.name===SURV_ITEMS.pitch.name,1);const it=fireArrowOf(src,FIRE_ARROW_N); /* S2778 */
+    src.qty-=FIRE_ARROW_N;if(src.qty<=0){if(EQ.ammo===src)EQ.ammo=null;else{const i=BAG.indexOf(src);if(i>=0)BAG.splice(i,1);}}
+    bagAdd(it);return {made:true,item:BAG.find(b=>sameStack(b,it))||it,n:FIRE_ARROW_N};}
   if(id==='boil'){const v=boilWater();return v?{made:true,item:v}:{made:false,why:''};}
   if(id==='snow'){const v=meltSnow();return v?{made:true,item:v}:{made:false,why:''};}
   return {made:false,why:''};}
@@ -1805,7 +1809,8 @@ function cookDraw(){const ov=document.getElementById('cookui');if(!ov)return;
         const row=(k,lab)=>`<div data-s="${k}" style="cursor:pointer;padding-left:18px;${(cookSeason||'')===k?'color:#7a1f10':''}">${(cookSeason||'')===k?'◆':'◇'} ${lab}</div>`;
         t+=`<div style="margin-top:6px;font-variant:small-caps;color:#7a1f10">Season with</div>`+row('','nothing')+H.map(h=>{const sea=seasonOf(BAG.find(b=>b&&b.type==='herb'&&herbKeyOf(b)===h.key));return row(h.key,`${h.name} (${h.n}) <i style="font-size:12px;color:#8a7050">${seasonSay(sea)}</i>`);}).join('');}}
     else if(R.id==='charcoal')t+='<div style="padding-left:12px;color:#8a7050;font-style:italic">for steel, at the forge</div>';
-    else if(R.id==='pitch')t+='<div style="padding-left:12px;color:#8a7050;font-style:italic">for a ship’s patch</div>';}
+    else if(R.id==='pitch')t+='<div style="padding-left:12px;color:#8a7050;font-style:italic">for a ship’s patch, or fire arrows</div>';
+    else if(R.id==='firearrows'){const S=fireArrowSource();t+=`<div style="padding-left:12px;color:#8a7050;font-style:italic">${S?`from your ${S.name}s (${S.qty}): five ${fireArrowOf(S,1).name}s`:'five arrows of any kind, dipped'}; ${HEAD_SAY.fire}</div>`;}}
   const F=fedNow();if(F)t+=`<div style="margin-top:8px;border-top:1px dotted #a89060;padding-top:4px;font-style:italic">You are ${FED_KIND[F.kind].label.toLowerCase()}, ${(m=>m<120?m+' min':Math.round(m/6)/10+' hours')(Math.ceil(F.until-gameMinNow()))} more.</div>`;
   ov.querySelector('#ck-right').innerHTML=t;ov.querySelector('#ck-said').textContent=cookSaid;
   ov.querySelectorAll('#ck-right [data-s]').forEach(d=>d.onclick=()=>{cookSeason=d.dataset.s||null;cookSaid='';cookDraw();});
@@ -1814,7 +1819,7 @@ function cookDraw(){const ov=document.getElementById('cookui');if(!ov)return;
 // the seconds in the bag, one row each by key
 function secondsInBag(){const out=[],seen={};BAG.forEach(b=>{if(!b||!b.second||seen[b.second]||!DISH_SECONDS[b.second])return;seen[b.second]=1;out.push({key:b.second,n:bagCount(x=>x.second===b.second)});});return out;}
 function cookGo(){const main=!!FOOD_MEAL[cookSel],r=cookAt(cookSel,main?cookSeason:null,main?cookSecond:null,main&&cookBake&&!!cookSecond);
-  if(r.made){cookSaid=`${r.n>1?'Two: ':''}${r.item.name}.${r.learnt?' A dish new to you.':''}`;if(typeof uiTone==='function')uiTone(220,300,.1,.08,'sine');}else cookSaid=r.why||'';
+  if(r.made){cookSaid=cookSel==='firearrows'?`${r.n} × ${r.item.name}.`:`${r.n>1?'Two: ':''}${r.item.name}.${r.learnt?' A dish new to you.':''}`; /* S2778 — fire arrows by the five */if(typeof uiTone==='function')uiTone(220,300,.1,.08,'sine');}else cookSaid=r.why||'';
   if(!atFire()){closeCookPage();return;}cookDraw();}
 window.addEventListener('keydown',e=>{if(!cookOpen)return;const c=e.code;let hit=true;
   if(c==='Escape')closeCookPage();else if(c==='Enter'){if(!e.repeat)cookGo();}else hit=false;
@@ -2533,6 +2538,25 @@ window.addEventListener('keydown',e=>{if(!forgeOpen)return;const c=e.code;let hi
 const JOINER_NAME="Joiner's Kit",BENCH_PIECE=15,FLETCH_N=10,FLETCH_FEATHERS=10;
 function arrowOf(t,qty){if(t===3)return {...ARROW_IRON,qty};const M=MATERIALS[t-1],B=TIER_BASE_ATK[t]/TIER_BASE_ATK[3];
   return {...ARROW_IRON,name:`${M.name} Arrow`,qty,arrowDmg:ARROW_IRON.arrowDmg.map(v=>Math.round(v*B)),buyPrice:Math.round(ARROW_IRON.buyPrice*B),tier:t,material:M.name,matCol:M.blade};}
+// S2777 — an arrow (or a bolt) by its head (ARROW_HEADS, 62-actions.js; ranged by job A, Michael's B on #2153): hunting has no metal and
+// the iron arrow's 3–6 and price; a broadhead (slash) and a bodkin take the metal's arrow, a bodkin from Steel up; a fire or an ice
+// arrow is the metal's arrow with the head's rider and the bow's own damage type. Made at the bench and the fire in their own session.
+function arrowHeadOf(head,t,qty,bolt){const H=ARROW_HEADS[head];if(!H)return null;t=t||3;
+  if(head==='bodkin'&&t<4)return null;
+  const base=head==='hunting'?{...ARROW_IRON,qty}:arrowOf(t,qty),M=head==='hunting'?null:MATERIALS[t-1],N=bolt?'Bolt':'Arrow';
+  const it={...base,arrowHead:head,ammoType:bolt?'bolt':'arrow'};delete it.wType;
+  if(head==='hunting'){it.name=`Hunting ${N}`;it.tier=1;delete it.material;it.matCol=0x8a7a62;}
+  else if(head==='broadhead'){it.name=`${M.name} Broadhead${bolt?' Bolt':''}`;it.wType='slash';}
+  else if(head==='bodkin')it.name=`${M.name} Bodkin${bolt?' Bolt':''}`;
+  else it.name=`${M.name} ${H.name} ${N}`;
+  return it;}
+// S2778 — a fire arrow from any arrow (or bolt): its metal and roll kept, the head now fire's, the bow's own damage type
+function fireArrowOf(base,qty){const N=base.ammoType==='bolt'?'Bolt':'Arrow';const it={...base,qty,arrowHead:'fire'};delete it.wType;
+  it.name=it.material?`${it.material} Fire ${N}`:`Fire ${N}`;return it;}
+// the stack the fire makes fire arrows from: the quiver's, if it holds 5 that are not fire already, else the bag's first such
+function fireArrowSource(){const ok=b=>b&&b.type==='ammo'&&b.arrowHead!=='fire'&&(b.qty||0)>=FIRE_ARROW_N;
+  if(ok(EQ.ammo))return EQ.ammo;return BAG.find(ok)||null;}
+const FIRE_ARROW_N=5;
 // the metal the bench fletches when none is chosen: iron if you hold it, else the first you hold
 function fletchMetal(t){return t&&benchMetals().includes(t)?t:ingotCount(3)>=1?3:benchMetals().find(m=>ingotCount(m)>=1)||3;}
 const JOINER_ITEM={name:JOINER_NAME,ico:'🧰',type:'misc',weight:4,buyPrice:25,sellMult:.4,tool:'joiner'};
@@ -2549,6 +2573,9 @@ function hasJoinerKit(){return BAG.some(b=>b&&b.tool==='joiner');}
 function benchHere(){return hasJoinerKit()||cabinBench()||homeFitHere('bench');} /* S2137 — your house's workbench */
 function joinerKitFor(h){return h&&(h.type==='weapon'||h.type==='misc')?[{...JOINER_ITEM}]:[];}
 function feathersFor(h){return h&&h.type==='misc'?[{...BENCH_ITEMS.feathers}]:[];}
+// S2779 — the Mark's ice arrows (ranged by job A, #2153 B): a dozen Iron Ice Arrows at every goods shop on the Mark and nowhere else; the
+// Mark's make, so ×0.85 there and ×1.2 sold abroad (itemHome, 60-shop.js)
+function iceArrowsFor(h){return h&&h.type==='misc'&&houseIsle(h)==='mark'?[arrowHeadOf('ice',3,12)]:[];}
 function plankCount(){return bagCount(b=>b.plank);}
 // the bow's metals: those an ingot is smelted of. S2496 — Draconic and above too: their bows take skywood planks for planks
 function benchMetals(){return INGOT_DEF.map(d=>d.tier);}
@@ -2567,6 +2594,9 @@ const BENCH_RECIPES=[
   {id:'warbow',name:'War Bow',need:'3 planks and an ingot',bowyer:true,has:()=>perk('joinery',75)&&bowCan('warbow')},
   {id:'shield',name:'Wooden Buckler',need:'3 planks',has:()=>plankCount()>=3},
   {id:'arrows',name:'Arrows',need:'1 log, 10 feathers and an ingot',has:()=>bagCount(b=>!!b.log)>=1&&bagCount(b=>b.feather)>=FLETCH_FEATHERS&&benchMetals().some(t=>ingotCount(t)>=1)},
+  {id:'hunting',name:'Hunting Arrows',need:'1 log and 10 feathers',head:'hunting',has:()=>bagCount(b=>!!b.log)>=1&&bagCount(b=>b.feather)>=FLETCH_FEATHERS}, /* S2778 — ranged by job's heads (#2153 B) */
+  {id:'broadhead',name:'Broadheads',need:'1 log, 10 feathers and an ingot',head:'broadhead',has:()=>bagCount(b=>!!b.log)>=1&&bagCount(b=>b.feather)>=FLETCH_FEATHERS&&headMetals('broadhead').some(t=>ingotCount(t)>=1)},
+  {id:'bodkin',name:'Bodkins',need:'1 log, 10 feathers and a steel ingot or better',head:'bodkin',has:()=>bagCount(b=>!!b.log)>=1&&bagCount(b=>b.feather)>=FLETCH_FEATHERS&&headMetals('bodkin').some(t=>ingotCount(t)>=1)},
   {id:'patch',name:'Patch the hull',need:'a plank and a pitch',ship:true,has:()=>!shipWorkWhy('patch')}, /* S1519 — shown only at your ship */
   {id:'splice',name:'Splice the rig',need:'a spar and a pitch',ship:true,has:()=>!shipWorkWhy('splice')},
   {id:'heartsplice',name:'Splice with heartwood',need:'a heartwood spar and a pitch',ship:true,heart:true,has:()=>!shipWorkWhy('heartsplice')},
@@ -2633,7 +2663,21 @@ function benchMake(id,tier){
     const plain=bagCount(b=>b.log==='log')>0;bagTake(b=>plain?b.log==='log':!!b.log,1);bagTake(b=>b.feather,FLETCH_FEATHERS);bagTake(b=>b.ingot===t,1);
     const n=perk('woodcutting',50)?15:FLETCH_N;const it=arrowOf(t,n);bagAdd(it);skillUse('woodcutting',2,'b'+(_benchN++));
     return {made:true,item:BAG.find(b=>sameStack(b,it))||it,n};}
+  if(R.head){const t=R.head==='hunting'?null:headMetal(R.head,tier),m=t&&MATERIALS[t-1].name.toLowerCase(); /* S2778 — the heads at the bench */
+    if(!bagCount(b=>!!b.log)||bagCount(b=>b.feather)<FLETCH_FEATHERS)return {made:false,why:`You need ${R.need}.`};
+    if(t&&ingotCount(t)<1)return {made:false,why:`You need ${'aeiou'.includes(m[0])?'an':'a'} ${m} ingot.`};
+    const plain=bagCount(b=>b.log==='log')>0;bagTake(b=>plain?b.log==='log':!!b.log,1);bagTake(b=>b.feather,FLETCH_FEATHERS);if(t)bagTake(b=>b.ingot===t,1);
+    const n=headFletchN(R.head);const it=arrowHeadOf(R.head,t||3,n);bagAdd(it);skillUse('woodcutting',2,'b'+(_benchN++));
+    return {made:true,item:BAG.find(b=>sameStack(b,it))||it,n};}
   return {made:false,why:''};}
+// S2778 — the heads at the bench (ranged by job A, the heads' table): hunting 10 from a log and feathers, a broadhead 8 with an ingot of any
+// metal, a bodkin 8 with Steel or better; Fletcher (Woodcutting 50) makes half as many again, as it does the plain arrow's 10 → 15
+const HEAD_SAY={hunting:'a quarter more on a beast in its hide; much less on armour',broadhead:'it cuts, and flesh bleeds 9 over 6 s; less on heavy armour',
+  bodkin:'it goes through armour; a little less on a beast',fire:'less on the strike; it burns 12 over 4 s',ice:'less on the strike; it slows by 30% for 3 s'};
+const HEAD_FLETCH_N={hunting:10,broadhead:8,bodkin:8};
+function headFletchN(head){const n=HEAD_FLETCH_N[head]||FLETCH_N;return perk('woodcutting',50)?Math.round(n*1.5):n;}
+function headMetals(head){return benchMetals().filter(t=>head!=='bodkin'||t>=4);}
+function headMetal(head,t){const M=headMetals(head);return t&&M.includes(t)?t:M.includes(3)&&ingotCount(3)>=1?3:M.find(m=>ingotCount(m)>=1)||M[0];}
 // using the kit, a plank, a spar or feathers from the bag opens the bench's page
 function useBenchThing(i){if(benchHere())openBenchPage();else showMsg('Work it at a bench: a joiner’s kit is one.','#c8b890');}
 
@@ -2739,10 +2783,14 @@ function benchDraw(){const ov=document.getElementById('benchui');if(!ov)return;
     t+=pad('1 log'+have(bagCount(b=>!!b.log)))+pad(`${FLETCH_FEATHERS} Feathers`+have(bagCount(b=>b.feather)))+pad('1 ingot')+
       '<div style="padding-left:12px;display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">'+benchMetals().map(m=>`<button type="button" data-m="${m}" style="background:${m===benchTier?'rgba(122,31,16,.12)':'none'};border:1px solid ${m===benchTier?'#7a1f10':'#a89060'};border-radius:3px;font:13px Georgia,serif;color:${ingotCount(m)>=1?'#3a2c18':'#a09070'};cursor:pointer;padding:1px 6px">${MATERIALS[m-1].name} ${ingotCount(m)}</button>`).join('')+'</div>'+
       note(`${perk('woodcutting',50)?15:FLETCH_N} ${A.name}s, +${A.arrowDmg[0]}–${A.arrowDmg[1]} on the bow`);}
+  else if(R.head){const hm=R.head!=='hunting';if(hm)benchTier=headMetal(R.head,benchTier);const A=arrowHeadOf(R.head,hm?benchTier:3,1); /* S2778 */
+    t+=pad('1 log'+have(bagCount(b=>!!b.log)))+pad(`${FLETCH_FEATHERS} Feathers`+have(bagCount(b=>b.feather)))+(hm?pad('1 ingot')+
+      '<div style="padding-left:12px;display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">'+headMetals(R.head).map(m=>`<button type="button" data-m="${m}" style="background:${m===benchTier?'rgba(122,31,16,.12)':'none'};border:1px solid ${m===benchTier?'#7a1f10':'#a89060'};border-radius:3px;font:13px Georgia,serif;color:${ingotCount(m)>=1?'#3a2c18':'#a09070'};cursor:pointer;padding:1px 6px">${MATERIALS[m-1].name} ${ingotCount(m)}</button>`).join('')+'</div>':'')+
+      note(`${headFletchN(R.head)} ${A.name}${/s$/.test(A.name)?'':'s'}, +${A.arrowDmg[0]}–${A.arrowDmg[1]} on the bow`)+note(HEAD_SAY[R.head]);}
   const Rt=ov.querySelector('#bn-right');Rt.innerHTML=t;
   Rt.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{benchTier=+b.dataset.m;benchSaid='';benchDraw();});
   ov.querySelector('#bn-said').textContent=benchSaid;}
-function benchGo(){const r=benchMake(benchSel,benchSel==='bow'||benchSel==='arrows'||BOW_KINDS[benchSel]?benchTier:null);
+function benchGo(){const r=benchMake(benchSel,benchSel==='bow'||benchSel==='arrows'||benchSel==='broadhead'||benchSel==='bodkin'||BOW_KINDS[benchSel]?benchTier:null);
   if(r.work){closeBenchPage();return;} /* S1519 — the patch and the splice are worked with the page shut */
   benchSaid=r.said?r.said:r.made?(r.n>1?`${r.n} × ${r.item.name}.`:`${r.item.name}.`):r.why||'';
   if(r.made&&typeof uiTone==='function')uiTone(330,440,.08,.08,'triangle');

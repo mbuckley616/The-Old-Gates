@@ -16,6 +16,38 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
 ## Answered
+### Towns on terraces — which towns climb, beyond the ports? (from the deep-work card terraced-towns, 2026-11-28, #2180)
+**The question.** Session 2773 (PR #2178) puts Aurenne's ports on terraces: 3 or 4 bands of 3–4.4 m up a made hill behind the quay. The card's next step is towns elsewhere, "by their slope and a seeded roll", but the land gives little slope: across seed 1 the ground under an inland town rises a median of 2–3 m over its pad (Gatelands towns 3.4 m, villages 1.9 m, the Mark's towns 2.5 m), and only about one inland town in six rises more than 6 m. By the land alone most towns would stay as flat as now. Which towns should climb?
+
+**Options.**
+- **A.** By the land alone. A town climbs only as much as its ground does: bands of 1–5 m from its own slope, the seeded roll varying the rise. About one inland town in six gets real levels; the rest a 1 m step or flat. Every island's ports climb from their quays.
+- **B (recommended).** The land, plus a seeded share raised onto a made hill. Every town whose ground slopes climbs by it; besides those, one town or city in three and one village in five is rolled onto a hill as the Aurenne ports are (2–4 bands of 1.5–4 m). Every island's ports climb. Dunmore and the authored towns stay as built.
+- **C.** Only ports climb, on every island. Inland towns stay flat until the land's relief (#2063, `auto/fable-land-relief`) gives them slopes.
+
+Note: the relief branch keeps a calm flat field 110–190 m round each town; under A or B that card would let a terraced town's own stamp through.
+
+Pictures: [the harbour, before | after | panel](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/fable-terraced-towns/docs/look/s2773/aurenne-harbour.jpg) · [from 100 m out](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/fable-terraced-towns/docs/look/s2773/harbour-near.jpg) · [a stair](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/fable-terraced-towns/docs/look/s2773/harbour-stair.jpg)
+
+**Recommendation.** B.
+
+Michael: **B, the land plus a seeded share raised onto a hill.** (2026-11-28)
+
+### The creator with the four peoples — words, the peoples and builds drawn, or OG-050’s strips? (from the concept artist, 2026-11-28, #2185)
+**The question.** The new-look character creator (backlog L1, OG-050) keeps one sheet with nothing scrolling (#126 A), the body lit in a bronze window (#1363 C), and your figure at true size, turned by dragging. How should the sheet show the choices about that body: your people, height, build, hair and beard?
+
+**Options.**
+- **A.** In words. The four peoples are four names; body, height and build three words each (F10's rows); style a stepper over the game's 16 names, beard over its 15. One body drawn.
+- **B (recommended).** The peoples and the build drawn. You appear four times, as each people would make you, side by side at one scale with your height under each (Aoife: 1.66, 1.78, 1.68, 1.51 m). Height a stepper in metres inside your people's range; build five ink silhouettes of your own body; the style stepper lists the 12 styles the builder really draws, the beard stepper 5 lengths. Ten bodies, about 6 s on the slowest machine.
+- **C.** OG-050 as drawn. B plus a strip of six of you under a shorter portrait (Yours, Stout, Lean, Tall, Young, Mature) and hair and beard as strips of your own head. 22 to 27 bodies, 10 to 13 s; the six read nearly alike at their size.
+
+Found on the way: the builder draws one beard (2–7 cm), so the 15 beard names are 10 lengths of it; four of the 16 style names come out as short hair; within one people the builds barely differ (5% silhouette area), so B and C run the build's ends out to the slider's ends (19 to 31%), the one rule change; a man's resting hands meet in front of his groin (a fix for the bodies builder).
+
+Pictures: Aoife [A](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-a.jpg) · [B](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-b.jpg) · [C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-c.jpg); Aldric [A](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-a-aldric.jpg) · [B](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-b-aldric.jpg) · [C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-c-aldric.jpg); [B close](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-close-b.jpg) · [C's strips](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-close-c.jpg) · [the four peoples to scale](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1128/docs/prototypes/levelup/creator-scale.jpg). Prototype: `docs/prototypes/levelup/creator.html` on `auto/concept-1128` (PR #2186).
+
+**Recommendation.** B.
+
+Michael: **B, your peoples and builds drawn** — We need the races to be way more distinct. It just looks like a height difference right now. (2026-11-28)
+
 ### The Great Club: as built, the mace's roll, or a two-hander's? (from the systems builder, 2026-11-28, #2166)
 **The question.** The Great Club is the weakest weapon in the game at every tier. It rolls 0.55–0.75 of the tier's base, a dagger's damage, at the mace's 0.61 s swing, with both hands and so no shield: light swings deal 8.2 a second at Wooden (dagger 10.9, mace 13.1) and 49.9 at tier 8 (mace 78.6). For that it has 1.9 m of reach, 12 posture a blow (37.5 a power blow), a 40% block without a shield and the haft parry. Barnaby sells it as the two-handed starter and the creator offers it; the critic of 28 Nov called it "the weakest weapon I held".
 

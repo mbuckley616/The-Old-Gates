@@ -115,8 +115,130 @@ function _resolveDungeonStrike(_isPow){return resolvePlayerStrike(_isPow);} // S
 // swing does; anything else takes the roll made at release
 function arrowRawFor(u,e){const R=u&&u.roll;if(!R||!e||!e.rng)return u.arrowDmg;
   const b=rollRange(R.bLo,R.bHi,foeRand(e)),a=rollRange(R.aLo,R.aHi,foeRand(e)); /* S2745 — both ends */return Math.max(1,Math.floor((b+a+R.lv)*R.m));}
+// S2777 — ranged by job A (Michael's B on #2153, docs/design/ranged-by-job.md, the heads' table): an arrow's head by purpose, on the
+// item as `arrowHead`. `beast` multiplies the roll on a beast of def 0–1, `armoured` on any foe of def `armDef` or more, `mult` always;
+// the bodkin takes off none of the foe's def (half is taken today); the broadhead bleeds flesh; fire and ice carry Caor's and Sioc's
+// hit riders at the word's own numbers (`RIDERS`), never the schools' 75 perks. A broadhead's slash is its item's `wType`.
+const ARROW_HEADS={
+  hunting:  {name:'Hunting',  beast:1.25,armoured:.6,armDef:2},
+  broadhead:{name:'Broadhead',armoured:.8,armDef:3,bleed:true},
+  bodkin:   {name:'Bodkin',   beast:.85,noDef:true},
+  fire:     {name:'Fire',     mult:.7,rider:'caor'},
+  ice:      {name:'Ice',      mult:.7,rider:'sioc'},
+};
+const ARROW_BLEED={dps:1.5,dur:6};
+// a beast: the wolves, boars and hounds, the spiders, the bears, the eagle and the shark; a wisp is none
+function arrowBeast(e){if(!e||foeUndead(e))return false;const n=e.baseType||e.baseName||e.name||'';if(/Wisp/.test(n))return false;
+  return ['beast','spider','shark'].includes(foeFamily(e))||/Bear|Boar|Wolf|Hound|Stag|Elk/.test(n);}
+// flesh bleeds: not the undead, the constructs (Golem, Gargoyle), the slimes, the wisps, the elementals
+function arrowFlesh(e){if(!e||foeUndead(e))return false;const n=e.baseType||e.baseName||e.name||'';if(/Wisp|Golem|Gargoyle/.test(n))return false;
+  return !['slime','elemental','wraith'].includes(foeFamily(e));}
+function arrowHeadMult(head,e){const H=ARROW_HEADS[head];if(!H||!e)return 1;const d=e.def||0;let m=H.mult||1;
+  if(H.beast&&d<=1&&arrowBeast(e))m*=H.beast;if(H.armoured&&d>=H.armDef)m*=H.armoured;return m;}
+// the arrow's blow on e before the place's own terms (a dormant foe, the challenge): the resist, the roll, the luck, the head and the def
+function arrowDealt(u,e){const wt=u.wType||'pierce',H=ARROW_HEADS[u.arrowHead];
+  const resistMult=(e.resist&&typeof e.resist[wt]==='number')?e.resist[wt]:1.0;
+  let dmg=Math.max(1,Math.floor(arrowRawFor(u,e)*resistMult*_fortuneCrit(e)*arrowHeadMult(u.arrowHead,e)));
+  const defPierced=!!(H&&H.noDef);
+  if(typeof e.def==='number'&&!defPierced)dmg=Math.max(1,dmg-Math.floor(e.def*0.5));
+  return {dmg,resistMult,wt,defPierced};}
+// the head's rider on a foe the arrow left standing: the bleed (not stacked: a second refreshes its time), the burn, the slow
+function arrowRider(u,e,dealt){const H=ARROW_HEADS[u&&u.arrowHead];if(!H||!e||e.dead||e.hp<=0)return null;
+  if(H.rider)return riderHit(e,H.rider,dealt,{arrow:true,caught:true});
+  if(H.bleed&&arrowFlesh(e)){const now=playClockS,B=e._bleed;
+    if(B&&B.until>now)B.until=now+ARROW_BLEED.dur;
+    else e._bleed={dps:ARROW_BLEED.dps,until:now+ARROW_BLEED.dur,next:now+1,acc:0,dun:!!(lid&&lid.startsWith('dyn_')),key:laidKey()};
+    RIDDEN.add(e);return {bleed:ARROW_BLEED.dur};}
+  return null;}
+// S2781 — the noise and the look (ranged by job B, Michael's B on #2153): an arrow of yours that plants in wood or stone draws the nearest
+// unaware foe within 10 m that cannot see you to go and look; on earth or grass 5 m, in snow, mud or water none, and half in the rain.
+// A gate is stone; the open world counts every landing as earth until its solids name their surfaces (the page, *What must be true
+// first*). The foe turns to the spot, walks there at 0.6 of its chase pace (12 s at most), scans for 6 s and goes home. It calls no
+// pack, and its sight works all the while, so a careless step still alerts it. One foe a noise; one that has looked ignores noises for
+// 30 s. All on the play clock; nothing is saved past the visit. The look is aimed at a spot, never at you: targetOf(e) is untouched.
+const ARROW_NOISE_M={stone:10,wood:10,earth:5,grass:5,snow:0,mud:0,water:0},NOISE_RAIN=.5;
+const LOOK_PACE=.6,LOOK_GO_MAX_S=12,LOOK_SCAN_S=6,LOOK_DEAF_S=30,LOOK_REACH=.8;
+function arrowNoiseR(surface,isOW){let r=ARROW_NOISE_M[surface]||0;
+  if(isOW&&typeof WX!=='undefined'&&(WX.type==='rain'||WX.type==='storm'))r*=NOISE_RAIN;return r;}
+// the named action: a noise at (x, z); returns the foe it draws, or null
+function arrowNoise(x,z,isOW,surface){const R=arrowNoiseR(surface||(isOW?'earth':'stone'),isOW);if(!(R>0))return null;const now=playClockS;
+  const L=isOW?(typeof ZE!=='undefined'?ZE:[]):(typeof ENEMIES!=='undefined'?ENEMIES:[]);let best=null,bd=R+1e-9;
+  for(const e of L){if(!e||e.dead||e.alert||e._agg||e._flee||e.isBoss||e.wild||e.dormant||e.disguised||e.locked||e.cloakSleep||(!isOW&&e.floor!==currentFloor))continue;
+    if((e._lookDeaf||0)>now||(e._lookAt&&now<e._lookAt.until))continue;
+    if(!isOW&&['slime','mimic'].includes(enemyPostureFamily(e)))continue;
+    const d=Math.hypot(e.x-x,e.z-z);if(d>bd)continue;
+    if(canSeePlayer(e,Math.hypot(e.x-px,e.z-pz),isOW?20:9))continue;best=e;bd=d;}
+  if(!best)return null;best._lookAt={x,z,phase:'go',until:now+LOOK_GO_MAX_S};best._lookDeaf=now+LOOK_DEAF_S;return best;}
+// one step of a foe's look, from its unaware branch; true when it moved the foe this frame
+function foeLookStep(e,dt,dun){const L=e&&e._lookAt;if(!L)return false;const now=playClockS;
+  if(e.alert||e.dead||now>=L.until){e._lookAt=null;if(dun&&!e.alert&&!e.dead){e._homing=true;e.path=[];e.pathT=0;}return false;}
+  const dx=L.x-e.x,dz=L.z-e.z,d=Math.hypot(dx,dz);
+  if(L.phase==='go'){
+    if(d<=LOOK_REACH){L.phase='scan';L.until=now+LOOK_SCAN_S;L.yaw=d>1e-3?Math.atan2(dx,dz):(e.combatYaw||0);L.t0=now;}
+    else{const step=Math.min(d,(dun?dungeonChaseSpeed(e):chaseSpeed(e)*foeFootMult(e))*LOOK_PACE*dt);let nx=e.x+dx/d*step,nz=e.z+dz/d*step;
+      if(dun){[nx,nz]=dSlide(e.x,e.z,dx/d*step,dz/d*step);}
+      else if(currentZoneSolid(nx,nz)){nx=e.x;nz=e.z;const a0=Math.atan2(dx,dz); /* a tree or a wall in the way: it steps round it, 45° then 90° either side */
+        for(const t of [.785,-.785,1.571,-1.571]){const qx=e.x+Math.sin(a0+t)*step,qz=e.z+Math.cos(a0+t)*step;if(!currentZoneSolid(qx,qz)){nx=qx;nz=qz;break;}}}
+      if(Math.hypot(nx-e.x,nz-e.z)<step*.2){L.phase='scan';L.until=now+LOOK_SCAN_S;L.yaw=Math.atan2(dx,dz);L.t0=now;} /* the way is shut: it looks from here */
+      e.x=nx;e.z=nz;e.combatYaw=Math.atan2(dx,dz);}}
+  if(L.phase==='scan')e.combatYaw=L.yaw+Math.sin((now-L.t0)*1.2)*.9;
+  if(dun){const hy=e.isWraith?Math.sin(swT*1.4+e.ph)*.12:0;e.mesh.position.set(e.x,e.baseY+hy,e.z);e.mesh.rotation.y=e.combatYaw;e.el.position.set(e.x,.8,e.z);}
+  else{const y=foeY(e);e.mesh.position.set(e.x,y,e.z);e.el.position.set(e.x,y+.8,e.z);e.mesh.lookAt(e.x+Math.sin(e.combatYaw),y,e.z+Math.cos(e.combatYaw));}
+  return true;}
+// S2791 — the chandelier's rope (ranged by job B, Michael's B on #2153): an arrow of yours, of any head, that passes through a fort
+// hall's chandelier rope within 1.2 m of its hook cuts it (D_CHANDELIERS, the look builder's S2785 records). The wheel falls freely to
+// the floor, on the play clock, and its light goes out as it drops. Where it lands, every foe on that floor within 2 m of the spot
+// under the hook takes 30 and the posture break's 1.5 s stagger (a Wolf or a Skeleton dies of it; a Hollowed, 40, stands staggered).
+// Once a chandelier: it stays down for the visit, as a lit brazier stays lit, and is hung again with the fort. The rope is 2.2 cm; an
+// arrow counts as in it within 12 cm of its axis. Nothing is saved past the visit.
+const ROPE_HOOK_M=1.2,ROPE_HIT_M=.12,CHAND_FALL_DMG=30,CHAND_FALL_R=2,CHAND_STAGGER_S=1.5,CHAND_G=9.8;
+function chandBase(c){return c.floor===2?FLOOR2_Y:0;}
+// the arrow's step from (x0, y0, z0) to where it is now; the chandelier it cut, or null
+function arrowRopeCut(a,x0,y0,z0){if(typeof D_CHANDELIERS==='undefined'||!D_CHANDELIERS.length||!a)return null;
+  const x1=a.position.x,y1=a.position.y,z1=a.position.z,dx=x1-x0,dz=z1-z0,L2=dx*dx+dz*dz;
+  for(const c of D_CHANDELIERS){if(c.down||c.floor!==currentFloor||!c.rope)continue;
+    let t=L2>1e-12?((c.x-x0)*dx+(c.z-z0)*dz)/L2:0;t=Math.max(0,Math.min(1,t));
+    if(Math.hypot(x0+dx*t-c.x,z0+dz*t-c.z)>c.rope.r+ROPE_HIT_M)continue;
+    const y=y0+(y1-y0)*t-chandBase(c);if(y>c.rope.y1||y<Math.max(c.rope.y0,c.hookY-ROPE_HOOK_M))continue;
+    if(dropChandelier(c))return c;}
+  return null;}
+// the named action: the chandelier c's rope parts and it falls; false if it is down already or not this fort's
+function dropChandelier(c){if(!c||c.down||typeof D_CHANDELIERS==='undefined'||D_CHANDELIERS.indexOf(c)<0)return false;
+  c.down=true;c.fallAt=playClockS;c.drop=Math.max(.1,c.ringY-.05);c.landAt=c.fallAt+Math.sqrt(2*c.drop/CHAND_G);c.landed=false;
+  if(c.light){const i=TORCHES.findIndex(q=>q.l===c.light);if(i>=0)TORCHES.splice(i,1);c.light.intensity=0;if(c.light.parent)c.light.parent.remove(c.light);c.lightOut=c.light;c.light=null;} /* the scene's light pool keeps a source it swept, and skips one at 0 */
+  if(c.mesh&&typeof INT_CHAND_MAT!=='undefined')c.mesh.traverse(o=>{if(o.isMesh&&o.material===INT_CHAND_MAT.flame)o.visible=false;});
+  showMsg('The rope parts.','#c8b880');return true;}
+// each frame below ground: a falling chandelier's drop, and what it lands on
+function tickChandeliers(){if(typeof D_CHANDELIERS==='undefined')return;const now=playClockS;
+  for(const c of D_CHANDELIERS){if(!c.down||c.landed)continue;const T=c.landAt-c.fallAt,f=T>0?Math.min(1,Math.max(0,(now-c.fallAt)/T)):1;
+    if(c.mesh)c.mesh.position.y=chandBase(c)-c.drop*f*f;
+    if(now>=c.landAt){c.landed=true;if(c.mesh)c.mesh.rotation.z=.12;chandelierLand(c);}}}
+function chandelierLand(c){const hit=[];if(typeof sndPowerHit==='function')sndPowerHit();
+  for(const e of (typeof ENEMIES!=='undefined'?ENEMIES:[])){if(!e||e.dead||e.floor!==c.floor||Math.hypot(e.x-c.x,e.z-c.z)>CHAND_FALL_R)continue;
+    e.hp=Math.max(0,e.hp-CHAND_FALL_DMG);if(e.hpFg){e.hpFg.scale.x=e.hp/e.maxHp;e.hpFg.position.x=(e.hp/e.maxHp-1)*.275;}
+    if(typeof dmgNum==='function')dmgNum(e,CHAND_FALL_DMG,{},{kind:''});
+    if(e.hp<=0){killE(e,' (CHANDELIER)');hit.push(e);continue;}
+    e.alert=true;
+    if(typeof e.posture==='number'&&!isStaggered(e))applyPostureDamage(e,e.maxPosture||999,performance.now()/1000);
+    if(!isStaggered(e)){staggered.push({e,t:CHAND_STAGGER_S});if(typeof staggerFlash==='function')staggerFlash(e);}
+    hit.push(e);}
+  c.hit=hit.length;return hit;}
+// S2779 — the quiver key (ranged by job A, Michael's B on #2153): B while a bow or a crossbow is in hand turns the quiver to the next kind
+// of its ammo in the bag (the first in the bag's order; the one put away goes to the bag's end, so B again walks them all). It takes 0.4 s,
+// on the play clock, and no draw starts and no bolt is loosed while it turns; a draw held when it is pressed is let down.
+const QUIVER_TURN_S=.4;let _quiverUntil=0;
+function quiverTurning(){return playClockS<_quiverUntil;}
+function quiverTurn(){if(!_isBowEquipped()&&!_isCrossbowEquipped())return false;
+  const kind=_isCrossbowEquipped()?'bolt':'arrow',cur=EQ.ammo&&(EQ.ammo.qty||0)>0&&(EQ.ammo.ammoType||'arrow')===kind?EQ.ammo:null;
+  const i=BAG.findIndex(b=>b&&b.type==='ammo'&&(b.ammoType||'arrow')===kind&&(b.qty||0)>0&&(!cur||b.name!==cur.name));
+  if(i<0){showMsg(kind==='bolt'?'No other bolts in the bag.':'No other arrows in the bag.','#cc8844');return false;}
+  const it=BAG[i];BAG.splice(i,1);if(EQ.ammo&&EQ.ammo.name&&(EQ.ammo.qty||0)>0)bagAdd({...EQ.ammo});EQ.ammo={...it};
+  _quiverUntil=playClockS+QUIVER_TURN_S;if(_bowDrawing){_bowDrawing=false;_bowDrawT=0;}
+  if(typeof sndEquipItem==='function')sndEquipItem(it);showMsg(`🏹 ${it.name} — ${it.qty} in the quiver`,'#c8a878');
+  if(typeof renderInv==='function')renderInv();return true;}
 // S1457 — the crossbow's shot (#745 2 A): a click while spanned, with bolts in the quiver, shoots at once; the span starts over
 function xbowShoot(){
+  if(quiverTurning())return false; /* S2779 — the quiver turning */
   if(!_hasArrows()){sndBowEmpty();showMsg('No bolts equipped.','#cc8844');return false;}
   if(!xbowSpanned()){showMsg('The crossbow is not spanned yet.','#aaa');return false;}
   stamina=Math.max(0,stamina-_stamCost(BOW_RELEASE_STAM_COST));
@@ -212,6 +334,7 @@ function fireArrow(strength,o){
     // for a target with no id
     roll: {bLo: bowLo, bHi: bowHi, aLo, aHi, lv: 0, m: skillMult('bow') * drawMult * finesseMult}, /* S941 — no level floor; the Bow skill in the multiplier */
     wType: wTypeResolved,
+    arrowHead: ammo.arrowHead || null, /* S2777 — the head by purpose (ARROW_HEADS) */
     // Carry source-bow ref for hit-message attribution (no need to retain
     // ammo ref — damage was already rolled).
     bowName: bow.name,
