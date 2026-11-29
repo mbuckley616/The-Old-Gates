@@ -75,7 +75,7 @@ if (home) {
     await shot('aurhome-shop-ingame.png', () => { const h = currentHouse; VM_SCENE.visible = false; px = intDoorX(h); pz = h._roomD - .7; jumpY = 0; yaw = 0; pitch = -.05; });
     await shot('aurhome-flat-ingame.png', () => { const h = currentHouse, T = h._aurHome, X = T.inner.x1, Z = T.inner.z1; px = X + T.well.x1 - .4; pz = Z + T.well.z1 + .6; jumpY = T.floors[1] - T.floors[0]; yaw = Math.PI / 2 + .5; pitch = -.12; });
     await shot('aurhome-terrace-ingame.png', () => { const h = currentHouse, T = h._aurHome, X = T.inner.x1, Z = T.inner.z1; px = X - X + .8; pz = Z + Z - .6; jumpY = T.floors[2] - T.floors[0]; yaw = -Math.PI / 4; pitch = -.25; });
-    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; interact(); });
+    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; }); await g.frames(2); await page.evaluate(() => interact());
     for (let k = 0; k < 40 && (await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
     check('at the door E takes you out', !(await page.evaluate(() => isInterior())));
   }
@@ -114,7 +114,7 @@ if (roman) {
     const shot = async (name, set) => { await page.evaluate(set); await g.frames(6); await page.screenshot({ path: path.join(here, '../docs/prototypes/' + name) }); console.log('  (picture: docs/prototypes/' + name + ')'); };
     await shot('aurhome-roman-shop-ingame.png', () => { const h = currentHouse; VM_SCENE.visible = false; px = intDoorX(h); pz = h._roomD - .7; jumpY = 0; yaw = 0; pitch = -.05; });
     await shot('aurhome-roman-flat-ingame.png', () => { const h = currentHouse, T = h._aurHome, X = T.inner.x1, Z = T.inner.z1; px = X + T.well.x1 - .4; pz = Z + T.well.z1 + .6; jumpY = T.floors[1] - T.floors[0]; yaw = Math.PI / 2 + .5; pitch = -.05; });
-    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; interact(); });
+    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; }); await g.frames(2); await page.evaluate(() => interact());
     for (let k = 0; k < 40 && (await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
     check('at the Roman home\'s door E takes you out', !(await page.evaluate(() => isInterior())));
   }
