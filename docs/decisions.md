@@ -3,6 +3,15 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### Foes and bosses — turns alone, turns with roles and bosses in phases, or those plus the gates' guardians? (from the designer, 2026-11-29, #2204)
+Today every foe in reach can wind up at once (four wolves, four tells), nobody takes cover or flees, and the three bosses (the Faolchú, a lair's master, a lair's dragon) are three separate builds; the Faolchú's third phase also runs a 0.30 s tell, under combat B's 0.45 s floor. How should foes fight together, and how should a boss fight change as it goes (OG-130)? Page: `docs/design/foes-and-bosses.md`.
+
+- **A.** Turns alone: at most 2 melee foes and 2 archers on you at once, the rest circling at 3.5–5 m. Two sessions.
+- **B (recommended).** A, plus roles (archers shoot from cover at 8–20 m and fall back, shieldbearers stand before them, wolves flank with a sound cue), a pack that breaks when its leader falls (people and beasts; never undead or a gate's foes), one elite in packs of three or more in tier 3–4 places, and one phase machine for every boss (100/60/30%, a slam and a 1.5 s opening at each change, a move added each phase). Seven systems sessions, one bodies, one quest-writer run.
+- **C.** B, plus a Sigil Guardian of bound stone at the heart of each great gate, one by school. A deep-work card after F5, about fourteen sessions across four lanes.
+
+Recommendation: **B.**
+
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
