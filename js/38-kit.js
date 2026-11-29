@@ -13440,7 +13440,7 @@ function aurenneOrrery(hAt, o = {}) {
   // is the kit's own value noise (common.js's fbm is not in the game); the glyph and sigil canvases and every material are made once and
   // shared by every gate; the camp and the fallen stones stand on o.ground(x, z) (the world's ground, relative to the court).
   //   PKIT.places.gatemouth({ size, cond, key, camp, ground, wards }) -> { group, tris, draws, R0, CY, STEP, rings, plate, face, holeR, HW, door,
-  //   floors [{ z0, z1, half }], lost, hung, counts, camp, hill { h, a, c, z }, sol [{ x, z, w, d, h }], wards { pylons, stelae, wing } (S2776; wards: false leaves them out) }
+  //   floors [{ z0, z1, half }], lost, hung, counts, camp, hill { h, a, c, z }, sol [{ x, z, w, d, h }], wards { pylons, stelae, wing } (S2776; wards: false leaves them out), way { slabs, blocks, rock, z0, z1, half } (S2790) }
   //   PKIT.places.gatemouthShape(size) -> { shape(x, z, b) the hill's height over the court where the land would be b, foot(x, z) in [0, 1]
   //   the hill's own weight (0 past its foot), R0, CY, FZ, PLATE, holeR, HW, HA, HC, HZ, STEP, cut z (the step from the hill to the court) }
   const GM_SIZES = { s: { R0: 6.5, door: { w: 1.5, h: 2.8 } }, m: { R0: 13, door: { w: 2.4, h: 5.5 } }, l: { R0: 25, door: { w: 3.6, h: 11 } } };
@@ -13579,7 +13579,7 @@ function aurenneOrrery(hAt, o = {}) {
       for (let x = X0 + SL / 2; x < X1; x += SL) for (let z = Z0 + SL / 2; z < Z1; z += SL) { if (rc() < .12 && z > Z0 + SL * 2) continue; const sink = rc() < .1 ? .04 + rc() * .08 : 0, g = new THREE.BoxGeometry(SL - .04, .3, SL - .04);
         g.translate(x, Math.max(ground(x, z), 0) - .14 - sink, z); put('dressed', g); } }
     // Session 2744 — the script's light on the court and the ground before it: a half ellipse from the rings' face, 1.6 R0 to each side and
-    // 2.6 R0 out (3.4 since Session 2784, the light reaching the outer stelae and the ground at the look sheets' camera), a 3 m grid laid 6 cm over the ground (the slabs' tops are 1 cm over it), its brightest point a metre before the slit;
+    // 2.6 R0 out (3.4 since Session 2784, the light reaching the outer stelae and the ground at the look sheets' camera), a 3 m grid laid 6 cm over the ground (the slabs' tops are 1 cm over it; 16 cm over the way in, S2790, whose slabs stand 9 cm proud), its brightest point a metre before the slit;
     // and on the headwall, a ring of it round the outer ring's rim, 0.9 m before the rock's face (its roughness stands up to 0.65 m out),
     // kept inside the headwall's width and under its top
     const sk = cond === 'steady' ? '' : cond === 'failing' ? 'Dim' : 'Rift';
@@ -13588,8 +13588,8 @@ function aurenneOrrery(hAt, o = {}) {
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); put('spill' + sk, g); }
     { const RX = R0 * 1.6, RZ = R0 * 3.4, z0 = ZF0 + .25, nx = Math.ceil(2 * RX / 3), nz = Math.ceil((RZ - .25) / 3), pos = [], uv = [], idx = [];
-      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = -RX + 2 * RX * i / nx, z = z0 + (RZ - .25) * j / nz, onCourt = Math.abs(x) < R0 * .95 && z < ZF0 + R0 * .85;
-        pos.push(x, (onCourt ? Math.max(ground(x, z), 0) : ground(x, z)) + .06, z); uv.push(.25 + x / (4 * RX), .5 + (z - ZF0 - 1) / (2 * RZ)); }
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = -RX + 2 * RX * i / nx, z = z0 + (RZ - .25) * j / nz, onCourt = Math.abs(x) < R0 * .95 && z < ZF0 + R0 * .85,
+        onWay = o.wards !== false && Math.abs(x) < R0 * .28 + 1.5 && z > ZF0 + R0 * .85 - 1.5; pos.push(x, (onCourt ? Math.max(ground(x, z), 0) : ground(x, z)) + (onWay ? .16 : .06), z); uv.push(.25 + x / (4 * RX), .5 + (z - ZF0 - 1) / (2 * RZ)); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
       put('spill' + sk, g); }
@@ -13621,7 +13621,7 @@ function aurenneOrrery(hAt, o = {}) {
     // down and one leaning, the right's script dead. Catastrophic: that head hung in the air over its stump with violet in the seam, two stelae
     // lifted off their beds, every band dead. Its solids: the pylons, the wing walls' blocks, the standing stelae, the fallen head. The
     // prototype's lights (a point light at each pylon's foot) are not made: the court's spill already carries the script's light (S2744).
-    const wards = { pylons: [], stelae: [], wing: [0, 0] };
+    const wards = { pylons: [], stelae: [], wing: [0, 0] }, way = { slabs: 0, blocks: 0, rock: 0, z0: 0, z1: 0, half: 0 };
     if (o.wards !== false) {
       const rw = stream(key + ':wards:weave'), gmin = (x, z, s) => Math.min(ground(x, z), ground(x + s, z + s), ground(x - s, z + s), ground(x + s, z - s), ground(x - s, z - s));
       const wbox = (w, h, d, x, y, z, ry = 0) => { const b = new THREE.BoxGeometry(w, h, d); b.rotateY(ry); b.translate(x, y + h / 2, z); return b; };
@@ -13671,7 +13671,30 @@ function aurenneOrrery(hAt, o = {}) {
       const rq = stream(key + ':wards:scree'), PXs = HW + R0 * .3, PZs = FZ + R0 * .25;
       for (const s of [-1, 1]) for (let q = 0; q < 7; q++) { const wall = q >= 5, a = rq() * Math.PI * 2, d = R0 * (.24 + rq() * .2), bx = wall ? s * (PXs - R0 * .03 + R0 * (.1 + rq() * .1)) : s * PXs + Math.cos(a) * d,
           bz = wall ? PZs + R0 * (.3 + rq() * .6) : PZs + Math.abs(Math.sin(a)) * d, sz = R0 * (.025 + rq() * .04), g = new THREE.IcosahedronGeometry(sz, 0);
-        g.scale(1, .6 + rq() * .3, 1); g.rotateY(rq() * 6.28); g.translate(bx, ground(bx, bz) - sz * .2, bz); put('rock', g); } }
+        g.scale(1, .6 + rq() * .3, 1); g.rotateY(rq() * 6.28); g.translate(bx, ground(bx, bz) - sz * .2, bz); put('rock', g); }
+      // Session 2790 — the way in (P10b's Gate Light: the panel's ground is broken stone lit to the frame's foot; ours was turf past the court).
+      // The court's paving carried on out between the stelae to 3.3 R0, fewer slabs the further out (nine in ten at the court, one in three at
+      // the end), each laid to the ground's own heights at its corners and 9 cm proud of them (the world draws its ground on a 4 m grid, up to 8 cm
+      // over the true height between its points: at 1.5 cm half the slabs were under it), one in eight heaved on an edge (twice as far at a failing gate); and
+      // rubble of the outworks' stone along both sides, squared blocks up to 1.4 m and broken rock over the way's nearer four fifths, a few on its far half but none within 1.5 m of its
+      // middle, so the walk in stays open. No new material, no draw.
+      const rv2 = stream(key + ':wards:way'), WH = R0 * .28, SLw = R0 * .11, WZ0 = ZF0 + R0 * .85, WZ1 = ZF0 + R0 * 3.3, heave = cond === 'steady' ? .08 : .16;
+      Object.assign(way, { z0: +WZ0.toFixed(1), z1: +WZ1.toFixed(1), half: +WH.toFixed(1) });
+      const onStair = (x, z) => !!stair && z > stair.z0 - .3 && z < stair.z1 + .3 && Math.abs(x) < stair.half + .6;
+      for (let z = WZ0 + SLw / 2; z < WZ1; z += SLw) for (let x = -WH + SLw / 2; x < WH; x += SLw) {
+        const t = (z - WZ0) / (WZ1 - WZ0), edge = Math.abs(x) / WH, keep = (.9 - .58 * t) * (1 - .3 * edge * edge);
+        if (rv2() > keep || onStair(x, z)) continue;
+        const s = SLw * (.86 + rv2() * .1), cx = x + (rv2() - .5) * .08, cz = z + (rv2() - .5) * .08, ry = (rv2() - .5) * .08, sink = rv2() < .15 ? .03 + rv2() * .05 : 0, hv = rv2() < .12 ? heave * (.4 + rv2() * .6) : 0, ha = rv2() * 6.28;
+        const g = new THREE.BoxGeometry(s, .3, s), P = g.attributes.position, cr = Math.cos(ry), sr = Math.sin(ry);
+        for (let i = 0; i < P.count; i++) { const lx = P.getX(i), lz = P.getZ(i), top = P.getY(i) > 0, wx = cx + lx * cr + lz * sr, wz = cz - lx * sr + lz * cr, lift = hv * Math.max(0, (lx * Math.cos(ha) + lz * Math.sin(ha)) / s + .5);
+          P.setXYZ(i, wx, ground(wx, wz) + (top ? .09 - sink + lift : -.3), wz); }
+        wput('dressed', g); way.slabs++; }
+      const nB = cond === 'steady' ? 16 : 22, nR = cond === 'steady' ? 16 : 22, nearWard = (x, z) => wards.stelae.some(q => Math.hypot(q.x - x, q.z - z) < 1.6);
+      for (let q = 0, tries = 0; q < nB + nR && tries < 160; tries++) { const blk = q < nB, side = rv2() < .5 ? -1 : 1, onWay = rv2() < .2, x = onWay ? side * (1.5 + rv2() * (WH * .8 - 1.5)) : side * (WH + .4 + rv2() * R0 * .4), z = WZ0 + R0 * .2 + rv2() * ((WZ1 - WZ0) * .8 - R0 * .2);
+        if (nearWard(x, z) || onStair(x, z) || (onWay && z < WZ0 + (WZ1 - WZ0) * .4)) continue; q++;
+        if (blk) { const w = .5 + rv2() * .9, h = .35 + rv2() * .55, d = .4 + rv2() * .7, g = new THREE.BoxGeometry(w, h, d); g.rotateX((rv2() - .5) * .5); g.rotateZ((rv2() - .5) * .5); g.rotateY(rv2() * 6.28);
+          const y = Math.min(ground(x - w / 2, z), ground(x + w / 2, z), ground(x, z - d / 2), ground(x, z + d / 2), ground(x, z)); g.translate(x, y + h * .3, z); const b = bb(g); if (b.max.y - y > .55) sol.push({ ...solBox(g), fallen: true }); wput('stone', g); way.blocks++; }
+        else { const sz = .12 + rv2() * .28, g = new THREE.IcosahedronGeometry(sz, 0); g.scale(1, .55 + rv2() * .3, 1); g.rotateY(rv2() * 6.28); g.translate(x, ground(x, z) - sz * .15, z); put('rock', g); way.rock++; } } }
     // Session 2784 — the haze (gateMouthMats): across the court before the rings, half-way to the stelae, at the first stelae, and a column up
     // each pylon's front; stood on the ground's lowest point under each so none shows its foot, none of it a wall (it is light)
     { const hk = cond === 'steady' ? 'haze' : cond === 'failing' ? 'hazeDim' : 'hazeRift', PXh = HW + R0 * .3, PZh = FZ + R0 * .25, lo = (x0, x1, z) => { let m = Infinity; for (let i = 0; i <= 8; i++) m = Math.min(m, ground(x0 + (x1 - x0) * i / 8, z)); return m; };
@@ -13683,7 +13706,7 @@ function aurenneOrrery(hAt, o = {}) {
       mesh.castShadow = !GM_GLOW.includes(k); mesh.receiveShadow = !['lit', 'dim', 'litD', 'dimD', 'sigil', 'sigilDim', 'seam', 'ember', 'spill', 'spillDim', 'spillRift', 'haze', 'hazeDim', 'hazeRift'].includes(k); if (M[k].userData.spill) mesh.renderOrder = k.startsWith('haze') ? 2 : 1;
       group.add(mesh); const n = Math.round(g.attributes.position.count / 3); byMat[k] = n; tris += n; draws++; }
     return { group, tris, draws, byMat, size: SZ, cond, R0, CY, STEP, rings: RINGS.map(q => ({ ...q })), plate: +PLATE.toFixed(2), face: +FZ.toFixed(2), holeR: +holeR.toFixed(2), HW: +HW.toFixed(2), door, floors, lost, hung, counts,
-      hill: { h: +H.HH.toFixed(1), a: +H.HA.toFixed(1), c: +H.HC.toFixed(1), z: +H.HZ.toFixed(1) }, camp: o.camp !== false ? camp : null, stair, sol, wards: o.wards !== false ? wards : null, across: +(2 * RINGS[0].ro).toFixed(1) };
+      hill: { h: +H.HH.toFixed(1), a: +H.HA.toFixed(1), c: +H.HC.toFixed(1), z: +H.HZ.toFixed(1) }, camp: o.camp !== false ? camp : null, stair, sol, wards: o.wards !== false ? wards : null, way: o.wards !== false ? way : null, across: +(2 * RINGS[0].ro).toFixed(1) };
   }
   return { stream, hashKey, mergeByMaterial, dayGlow: DAYGLOW, gateSpill: GM_SPILL, places: { gatemouth: lesserGateMouth, gatemouthShape: gateMouthShape, gatemouthMats: gateMouthMats, abbey: gatelandsAbbey, towerhouse: gatelandsTowerHouse, towercellar: gatelandsTowerCellar, towerpit: gatelandsTowerPit, cairn: gatelandsCairn, cave: gatelandsCave, cavemouth: gatelandsCaveMouth, cove: smugglersCove, coveEscape, grotto: aurenneGrotto, mine: markMine, minehead: markMineHead, mill: gatelandsMill, lighthouse: gatelandsLighthouse, lighthouseLit, shipyard: gatelandsShipyard, shipyardShape, shipyardFoot: SY, mineheadShape: mineHeadShape, aqueduct: aurenneAqueduct, carriage: gatelandsCarriage, hunters: markHuntersCamp, charcoal: gatelandsCharcoalCamp, cellar: gatelandsCellar, erratic: gatelandsErratic, shepherd: gatelandsShepherdHut, peat: gatelandsPeatCamp, cabin: markHuntingCabin, logging: markLoggingCamp, unfinished: markUnfinishedCamp, merchants: gatelandsMerchantCamp, expedition: aurenneExpedition, falls: gatelandsFalls, watchtower: aurenneWatchtower, icemouth: markIceMouth, hollow: markHollowBelow, inlet: aurenneCove, whale: seaWhaleFall, arches: seaDrownedArches, village: seaSunkenVillage, quarter: seaSunkenQuarter }, wonders: { skyfall: markSkyfall, orrery: aurenneOrrery, lough: gatelandsLough, ring: weaverRingRuin, northlight: northlightAltarRuin, spires: drownedSpiresRuin, isles: gateIslesRuin, aqueducts: aqueductsRuin, aqueductsPlan, frostborn: frostbornRuin, frostbornLand, scarred: scarredGateRuin, stormwatch: stormwatchRuin, stormwatchLand, gatePiece, weaverDoor, carving: stoneCarving }, halls: { fixtures: hallFixtures }, props: { bench: joinerBench, butt: contestButt, butts: contestButts, ring: contestRing, bursar: bursarTable, saffron: caravanScale, stocks: parishStocks, trunk: felledTrunk, stump: treeStump, claycut: clayCut, coach: roadCoach, camp: campGear, fire: campFire, rack: workRack, clay: clayFitting, still: stillFitting, garden: houseGarden, leanto: yardLeanTo, crater: starCrater, skypine: skywoodPine, sigilstone: scriptStone, oysters: oysterBed }, ships: { SWATCHES: SHIP_SWATCHES, swatch: shipSwatch, black: shipBlack, BANNERS: SHIP_BANNERS, banner: shipBanner, ballista: shipBallista, fitBallista: shipFitBallista, sideGroups: shipSideGroups, sloop: glSloop, sloopBase, cutter: mkCutter, cutterBase, caravel: mkCaravel, caravelBase, cog: mkCog, cogBase, galleon: mkGalleon, galleonBase }, texturesMade: () => Object.keys(TEX).length, signsMade: () => Object.keys(SIGNS).filter(k => !PANEL_KEY.test(k)).length, panelsMade: () => Object.keys(SIGNS).filter(k => PANEL_KEY.test(k)).length,
     mk: { hall: markHall, townhouse: markTownHouse, lot: markLot, alehall: markAlehall, smithy: markSmithy, apothecary: markApothecary, trader: markTrader, TRADER_TRADES, TOWN_TRADES, longhouse: markLonghouse, townroom: markTownRoom, cabin: markCabinRoom, mats: markMats, yard: markYard, ring: markRing },
