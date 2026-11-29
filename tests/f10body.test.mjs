@@ -18,12 +18,12 @@ await page.waitForTimeout(500);
 const tallest = () => page.evaluate(() => { for (let k = 0; k < 40; k++) { const b = [...document.querySelectorAll('#cc-look-rows .cc-height button')].find(x => x.textContent === '\u2039'); if (!b || b.disabled) break; b.click(); }
   const foot = (document.querySelector('#cc-look-rows .cc-height-m') || {}).textContent; let n = 0; for (;;) { const b = [...document.querySelectorAll('#cc-look-rows .cc-height button')].find(x => x.textContent === '\u203a'); if (!b || b.disabled || n > 40) break; b.click(); n++; }
   const m = document.querySelector('#cc-look-rows .cc-height-m'); return { foot, steps: n, shown: m && m.textContent, range: m && m.nextSibling && m.nextSibling.nextSibling && m.nextSibling.nextSibling.textContent }; });
-// S2806: the build is five silhouettes, run past the people's range; Middling (muscle .61, weight .55) is the nearest to the Strong of before (.70, .64); Strong is now 1 and 1
-const rows = { woman: await pick('Woman'), tall: await tallest(), strong: await pick('Middling') };
+// S2806: the build is five silhouettes, run past the people's range; Middling (muscle .61, weight .55) is the nearest to the Strong of before (.70, .64); Strong is now 1 and 1 (S2816: back to Strong, the glass's reach steadied in 54-thirdperson.js)
+const rows = { woman: await pick('Woman'), tall: await tallest(), strong: await pick('Strong') };
 const cc = await page.evaluate(() => { const R = CCL.rig, H = R && R.rig.hb, L = window._ccLook;
   return { people: window._ccPeople, body: L.body, tall: L.tall, hb: !!H, bones: H && H.P.skeleton.bones.length, driverHidden: H && !R.rig.mesh.visible,
     g: L.hb && L.hb.sliders.g, body: H && +HB.statureOf(R.rig.hbG).toFixed(3), hbPeople: L.hb && L.hb.people, st: H && +H.st.toFixed(3), beardRow: [...document.querySelectorAll('#cc-look-rows span')].some(s => s.textContent === 'Beard') }; });
-check('the creator offers the body, the height in metres (a Markish woman 1.72–1.84, stepped from 1.72 to 1.84 m in 12) and the build (Middling) on the new look', rows.woman && rows.tall.shown === '1.84 m' && rows.tall.range === '1.72–1.84' && rows.tall.foot === '1.72 m' && rows.tall.steps === 12 && rows.strong, rows);
+check('the creator offers the body, the height in metres (a Markish woman 1.72–1.84, stepped from 1.72 to 1.84 m in 12) and the build (Strong) on the new look', rows.woman && rows.tall.shown === '1.84 m' && rows.tall.range === '1.72–1.84' && rows.tall.foot === '1.72 m' && rows.tall.steps === 12 && rows.strong, rows);
 check('the creator\'s figure is the builder\'s body (163 bones) over a hidden driver, and the look carries its genome', cc.hb && cc.bones === 163 && cc.driverHidden && cc.g === 0 && cc.hbPeople === cc.people, cc);
 check('a tall Markish woman\'s body is at the top of her people\'s range (1.72 to 1.84 m, crown to sole), and there is no beard row', cc.body > 1.82 && cc.body < 1.85 && !cc.beardRow, cc);
 fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look-cv').screenshot());
@@ -52,7 +52,7 @@ fs.writeFileSync(path.join(OUT, 'f10-creator.png'), await page.locator('#cc-look
       sil: CC_BUILDS.map(([v]) => { const S = CC_PP.sil[v]; return S && { v, st: +S.st.toFixed(3), ms: S.ms, muscle: +S.muscle.toFixed(3), weight: +S.weight.toFixed(3) }; }),
       range: HB.PEOPLES.markman.body.f, build: window._ccLook.build }; });
   const A = sil.cells.map(c => c.area), S = sil.sil;
-  check('the Build row is five silhouettes, Slight, Lean, Middling, Broad, Strong, all drawn, Middling (chosen) in rubric and the rest in ink', sil.names.join() === 'Slight,Lean,Middling,Broad,Strong' && sil.stale === 0 && sil.lit.join() === 'Middling' && sil.cells[2].red > sil.cells[2].area * .9 && sil.cells.filter((c, i) => i !== 2).every(c => c.red === 0 && c.area > 200), sil);
+  check('the Build row is five silhouettes, Slight, Lean, Middling, Broad, Strong, all drawn, Strong (chosen) in rubric and the rest in ink', sil.names.join() === 'Slight,Lean,Middling,Broad,Strong' && sil.stale === 0 && sil.lit.join() === 'Strong' && sil.cells[4].red > sil.cells[4].area * .9 && sil.cells.filter((c, i) => i !== 4).every(c => c.red === 0 && c.area > 200), sil);
   check('the silhouette grows from slight to strong (area +12% or more, each no smaller than the one before), at one height (within 1 cm)', S.every(Boolean) && A[4] > A[0] * 1.12 && A.every((a, i) => !i || a >= A[i - 1] * .99) && Math.max(...S.map(x => x.st)) - Math.min(...S.map(x => x.st)) < .01, { A, S });
   check('the ends run past the people\'s range of muscle and weight and are held to the builder\'s .05–1', S[0].muscle < sil.range.muscle[0] && S[0].weight < sil.range.weight[0] && S[4].muscle === 1 && S[4].weight > sil.range.weight[1] && S.every(x => x.muscle >= .05 && x.weight >= .05 && x.muscle <= 1 && x.weight <= 1), { S, range: sil.range });
   fs.writeFileSync(path.join(OUT, 'f10-builds.png'), await page.locator('#cc-look-rows .cc-build').screenshot()); }
@@ -271,7 +271,10 @@ const raise = await drive(() => { const out = { f: [] }; BAG.length = 0; BAG.pus
     for (let i = 1; i <= 36; i++) { GLASS_FX.t0 = performance.now() - i / 36 * GLASS_MS; GLASS_FX.until = 0; step(); out.f.push(m()); }
     out.held = []; for (let i = 0; i < 10; i++) { GLASS_FX.t0 = performance.now() - 2 * GLASS_MS; step(); out.held.push(m()); }
   } finally { glassDown(); GLASS_FX.until = performance.now() - 1; pitch = 0; BAG.length = 0; } for (let i = 0; i < 3; i++) step(); return out; });
-{ const f = raise.f.filter(Boolean), fi = f.map(x => x.fist), back = Math.max(0, ...f.slice(1).map((x, i) => x.eye - f[i].eye)), h = raise.held.filter(Boolean), he = h.map(x => x.eye), hf = h.map(x => x.fist);
+// S2820: the frames are read in the order of the raise's u. It runs on the wall clock (GLASS_MS 450 ms), and the frame's own time before the
+// pose (on a first raise, the shaders compiling) put u back by up to 0.08 between frames (0.51, then 0.43): the wrist followed u exactly
+// and read as backing out. In u's order a pose that truly backs out still does
+{ const f = raise.f.filter(Boolean).sort((a, b) => a.u - b.u), fi = f.map(x => x.fist), back = Math.max(0, ...f.slice(1).map((x, i) => x.eye - f[i].eye)), h = raise.held.filter(Boolean), he = h.map(x => x.eye), hf = h.map(x => x.fist);
   const r = { frames: f.length, fist: [Math.min(...fi), Math.max(...fi)], back: +back.toFixed(3), from: f[0] && f[0].eye, to: f[f.length - 1] && f[f.length - 1].eye,
     held: [Math.min(...he), Math.max(...he)], heldFist: [Math.min(...hf), Math.max(...hf)] };
   console.log('  raise:', JSON.stringify(r));
