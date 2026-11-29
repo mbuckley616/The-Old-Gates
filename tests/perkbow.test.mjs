@@ -41,7 +41,10 @@ const eye = await page.evaluate(() => { const out = {};
       if (i === 131) at22 = { drop: +(y0 - a.position.y).toFixed(3), far: +Math.hypot(a.position.x - px, a.position.z - pz).toFixed(1), vy: +a.userData.vy.toFixed(3), s }; }
     SKILLS.bow = JSON.parse(sk0);
     return { at45, ...at22, land: +Math.hypot(a.position.x - px, a.position.z - pz).toFixed(1), t: +(i / 60).toFixed(2), end: s }; };
-  out.f74 = fly(74); out.f75 = fly(75); return out; });
+  // S2788 — the crosswind (S2216, arrowWindAcc) is held off, as tests/butts does: it pushed the Bow 74 arrow (full wind; Long eye
+  // halves it) off the searched line into a tree 107 m out, by the weather of the moment. This check is the fall, not the wind.
+  const wind = window.arrowWindAcc; out.windAcc = +wxWindAcc().toFixed(3);
+  try { window.arrowWindAcc = null; out.f74 = fly(74); out.f75 = fly(75); } finally { window.arrowWindAcc = wind; } return out; });
 console.log('eye', JSON.stringify(eye));
 check('found 160 m of open ground from the start', eye.found, eye);
 check(`Long eye: to 45 m the arrow falls alike (${eye.f74.at45} at Bow 74, ${eye.f75.at45} at 75)`, eye.f74.at45 === eye.f75.at45 && eye.f74.at45 > 0, eye);
