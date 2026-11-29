@@ -180,6 +180,14 @@
     S.terr=out;return out;}
   // S1725 — which of the Gatelands' two ruins a generated ruin is: the monastic ruin (S1715) or the tower house, one in two by its id's hash
 function gatelandsRuinKind(id){let h=2166136261;for(let i=0;i<id.length;i++){h^=id.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)%2?'towerhouse':'abbey';}
+// S2823 — where a street's polyline crosses the circle of radius rad about (cx,cz), interpolated between its points; null if it never does.
+// The gate guards' post (S740's "two in every walled town") was found only at a point within 4 m of the ring, and a road whose points
+// step 18 to 20 m across it left a walled town with no guard at all.
+function streetRingCross(pts,cx,cz,rad){
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],da=Math.hypot(a.x-cx,a.z-cz)-rad,db=Math.hypot(b.x-cx,b.z-cz)-rad;
+    if(da===0)return {x:a.x,z:a.z};if(da*db<0){const t=da/(da-db);return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};}}
+  return null;
+}
 function genSettlement(site){
     if(SETTLE.has(site.id)||site.pad<=0)return;
     let r=rngFor(site.c*31+7,site.r*17+3);_townNames=new Set();_twinUsed=new Map();_roleNames=new Set();const _innNames=new Set();if(!site.lordless)try{const ln_=lordFor(site).name;_townNames.add(ln_);_roleNames.add(ln_);}catch(e){} // S248 — the lord's name is his own; the guild heads drawn before him leave it // S172 — names unique within the town where the bank allows
@@ -1198,7 +1206,7 @@ function genSettlement(site){
       }
       // a couple of guards at the gates
       streets.slice(0,2).forEach((rd,gi)=>{
-        const q=rd.pts.find(p=>Math.abs(Math.hypot(p.x-cx,p.z-cz)-(R-6))<4);
+        const q=rd.pts.find(p=>Math.abs(Math.hypot(p.x-cx,p.z-cz)-(R-6))<4)||streetRingCross(rd.pts,cx,cz,R-6); /* S2823 — a street whose points step over the band (68 → 88 m at c7_1_s7) still has a gate */
         if(!q)return;
         const def=makeDef(site,reg,r,'Guard',newName(),{nameKey:'g'+gi,x:q.x+3,z:q.z,bCol:NAT.banner,sCol:0x808090});
         const gn=spawnNPC(def,Math.atan2(cx-q.x,cz-q.z),true);gn.sched={type:'guard',a:{x:q.x+3,z:q.z},b:{x:cx+6,z:cz+6}};snpcs.push(gn);
