@@ -135,6 +135,46 @@
   // S1065 — the settlements whose lots take the kit's bays on the new look, and the shops that are merchants' houses
   const KIT_SITE={village:'village',outpost:'village',town:'town',port:'town',city:'town'},KIT_SHOPS=new Set(['weapon','armor','potion','misc','barber']);
   const AU_VCH={rank:'village',w:12,tower:1}; /* S1485 — an Aurennais village's Church of the Weaver (#294 C: limewash by rank) */
+  /* S2793 (fable/terraced-towns) — a terraced town's retaining walls and stairs (terrSpec, 80): along each edge of the stack, inside the
+     town's ring, a wall over the bank (its face at E-WALL from the band below to a parapet 0.9 m over the band above, its top a planted bed),
+     broken where a road runs or a plot stands and where a climbing street takes the edge by its stair. A stair is a flight of steps over the
+     stair's run (terrLevel's ramp), 2.6 m wide between low cheeks. The walls are solids from the face to the edge; the stairs are open.
+     Each piece is measured on the ground as built (baseH either side), so where the stack eases into the hill the wall comes down with it,
+     and stops where the step is under 0.4 m. One mesh in the town's frame, baked with the rest; -> {walls, stairs, tris} on S.terr */
+  function terrWalls(S,T,inPlot){const site=S.site,X=site.x,Z=site.z,W=TERR.WALL,pos=[],col=[],c=new THREE.Color(),out={walls:0,stairs:0,segs:[],flights:[]};
+    const P=(s,v)=>[T.X+s*T.ux+v*T.vx-X,T.Z+s*T.uz+v*T.vz-Z];
+    const stone=[.66,.55,.42],cope=[.84,.78,.66],bed=[.30,.33,.17],step=[.72,.64,.52],r=pRng(pHash(site.id+'|terrwalls'));
+    const nor=[];
+    /* a box in the stack's frame: s0..s1 along U, v0..v1 across (both world axes, so the box is the world's), y0..y1; its top in `top` */
+    const box=(s0,s1,v0,v1,y0,y1,k,top)=>{const [x0,z0]=P(s0,v0),[x1,z1]=P(s1,v1);const g=new THREE.BoxGeometry(Math.max(.01,Math.abs(x1-x0)),Math.max(.01,y1-y0),Math.max(.01,Math.abs(z1-z0))).toNonIndexed();
+      g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);const pa=g.attributes.position,na=g.attributes.normal;let j=1;
+      for(let i=0;i<pa.count;i++){if(i%6===0)j=.93+r()*.12;const K=top&&na.getY(i)>.5?top:k;pos.push(pa.getX(i),pa.getY(i),pa.getZ(i));nor.push(na.getX(i),na.getY(i),na.getZ(i));col.push(K[0]*j,K[1]*j,K[2]*j);}g.dispose();};
+    const roadNear=(s,v)=>{const [x,z]=P(s,v);const ri=roadInfo(x+X,z+Z,true);return ri&&ri.d<ROAD_HALF+2.2;};
+    const stairV=v=>{const m=Math.round(v/T.G);return Math.abs(v-m*T.G)<TERR.STAIR_HW+.15;};
+    const gH=(s,v)=>{const [x,z]=P(s,v);return baseH(x+X,z+Z);};
+    const reach=T.R+T.B*.6;
+    for(let k=0;k<T.n;k++){const E=T.E[k],F=E-W;
+      /* the wall in runs between the stairs' cheeks, each run cut into pieces of 2 m or less */
+      const CH=TERR.STAIR_HW-.1+.3,M=Math.ceil(reach/T.G)+1;
+      for(let m=-M;m<M;m++){const va=m*T.G+CH,vb=(m+1)*T.G-CH,np=Math.ceil((vb-va)/2);
+        for(let p=0;p<np;p++){const v=va+(vb-va)*p/np,v2=va+(vb-va)*(p+1)/np,vm=(v+v2)/2,[mx,mz]=P(E-1,vm);
+          if(Math.hypot(mx,mz)>reach||roadNear(E-1,vm)||inPlot(mx+X,mz+Z))continue;
+          const lo=Math.min(gH(F-.1,v),gH(F-.1,v2)),hi=Math.max(gH(E+.1,v),gH(E+.1,v2));if(hi-lo<.4)continue;
+          box(F,F+.45,v,v2,lo-.5,hi+.9,stone,cope); /* the face and its parapet */
+          box(F+.45,E,v,v2,lo-.5,hi+.08,stone,bed); /* the bed behind it, the bank under it */
+          const [ax_,az_]=P(F,v),[bx_,bz_]=P(E,v2);
+          S.sol.push({cx:X+(ax_+bx_)/2,cz:Z+(az_+bz_)/2,rx:Math.abs(bx_-ax_)/2,rz:Math.abs(bz_-az_)/2,bt:'terrace'});out.walls++;out.segs.push({k,v:+v.toFixed(2),lo:+lo.toFixed(2),hi:+hi.toFixed(2)});}}
+      /* the stairs: one where each climbing street meets the edge inside the ring */
+      for(let m=-Math.floor(reach/T.G);m<=Math.floor(reach/T.G);m++){const v=m*T.G,[mx,mz]=P(E-T.run/2,v);
+        if(Math.hypot(mx,mz)>reach||roadNear(E-T.run/2,v))continue;
+        const a=gH(E-T.run-.05,v),b=gH(E+.05,v);if(b-a<.4)continue;
+        const n=Math.max(2,Math.round((b-a)/.19)),hw=TERR.STAIR_HW-.1;
+        for(let i=0;i<n;i++){const s0=E-T.run+T.run*i/n,s1=E-T.run+T.run*(i+1)/n,y=a+(b-a)*(i+1)/n;box(s0,s1,-hw+v,hw+v,a-.4,y,step);}
+        for(const sd of [-1,1]){const v0=v+sd*hw,v1=v+sd*(hw+.3);for(let i=0;i<n;i+=2){const s0=E-T.run+T.run*i/n,s1=Math.min(E,E-T.run+T.run*(i+2)/n),y=a+(b-a)*Math.min(n,i+2)/n;box(s0,s1,Math.min(v0,v1),Math.max(v0,v1),a-.4,y+.55,stone,cope);}}
+        out.stairs++;out.flights.push({k,m,a:+a.toFixed(2),b:+b.toFixed(2),n});}}
+    if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.computeBoundingSphere();
+      const m=new THREE.Mesh(g,SETTLE_MAT);m.position.set(X,0,Z);m.castShadow=true;m.receiveShadow=true;m.name='terraces';S.group.add(m);out.tris=pos.length/9;}
+    S.terr=out;return out;}
   // S1725 — which of the Gatelands' two ruins a generated ruin is: the monastic ruin (S1715) or the tower house, one in two by its id's hash
 function gatelandsRuinKind(id){let h=2166136261;for(let i=0;i<id.length;i++){h^=id.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)%2?'towerhouse':'abbey';}
 function genSettlement(site){
@@ -175,6 +215,9 @@ function genSettlement(site){
     // main axis from the first road out of the site
     let ax=1,az=0;
     if(streets.length){const rd=streets[0];const far=rd.def.a===site.id?rd.pts[rd.pts.length-1]:rd.pts[0];const dx=far.x-cx,dz=far.z-cz,L=Math.hypot(dx,dz)||1;ax=dx/L;az=dz/L;}
+    /* S2793 — a town on terraces (terrSpec, 80) lays its grid on its stack: the main streets climb U, the cross streets run along the
+       bands, one a band, so each band holds a street and its two rows of lots (terrOk keeps every lot off an edge's wall and stairs) */
+    const TT=site.terr&&window.OG_LOOK==='new'?site.terr:null;if(TT){ax=TT.ux;az=TT.uz;}
     const bx=-az,bz=ax; // perpendicular
     const streetLines=[]; // {px,pz,dx,dz} infinite lines, clipped to the pad
     // S1138 (card F6, Michael's B on #433) — the town is laid out around its church and its keep, on both looks: before a lot is
@@ -193,6 +236,8 @@ function genSettlement(site){
     const rectsApart=(a,b,m)=>{const A=plotC(a,m),B=plotC(b,0);for(const P of [A,B])for(let k=0;k<2;k++){const ex=P[k+1].x-P[k].x,ez=P[k+1].z-P[k].z;const pa=A.map(q=>q.x*ex+q.z*ez),pb=B.map(q=>q.x*ex+q.z*ez);if(Math.max(...pa)<Math.min(...pb)||Math.max(...pb)<Math.min(...pa))return true;}return false;};
     function inPlotOf(P,x,z,m){const ex=x-P.x,ez=z-P.z,c=Math.cos(P.ry),s_=Math.sin(P.ry);return Math.abs(ex*c-ez*s_)<P.w/2+m&&Math.abs(ex*s_+ez*c)<P.d/2+m;}
     function inPlot(x,z,m){return PLOTS.some(P=>inPlotOf(P,x,z,m));}
+    function terrOk(l){if(!TT)return true;let s0=1e9,s1=-1e9;for(const q of plotC(l,0)){const [s]=terrSV(TT,q.x,q.z);s0=Math.min(s0,s);s1=Math.max(s1,s);}
+      for(const E of TT.E)if(s0<E+.6&&s1>E-TERR.WALL-.9)return false;return true;}
     const offPlots=(l,m=.6)=>!!l.plot||PLOTS.every(P=>rectsApart(l,P,m)); /* a plot's own building is in it by right */
     function townPlots(vil){const out=[];if(!(vil||site.kind==='town'||site.kind==='city'||site.kind==='port'))return out;
       const h0=heroShops(site),types=h0?h0.map(h=>h.type):plan.shops;
@@ -202,6 +247,7 @@ function genSettlement(site){
           if(Math.hypot(x-cx,z-cz)>inner-3)return false;const ri=roadInfo(x,z,true);if(ri&&ri.d<ROAD_HALF+1.2)return false;
           for(const L of streetLines){if(L===own||Math.abs(L.dx*(-P.tz)+L.dz*P.tx)>.5)continue;/* a street across it is cut; one along it must stay 1.6 m off */ if(Math.abs((x-L.px)*(-L.dz)+(z-L.pz)*L.dx)<1.6)return false;}}}
         if(site.quayStart&&Math.hypot(P.x-site.quayStart.x,P.z-site.quayStart.z)<Math.max(P.w,P.d)/2+20)return false;
+        if(!terrOk(P))return false; /* S2793 — on one band */
         return out.every(Q=>rectsApart(P,Q,1));};
       const along=(ux,uz)=>streetLines.find(L=>L.px===cx&&L.pz===cz&&Math.abs(L.dx*uz-L.dz*ux)<1e-6)||null; /* the street through the heart along u */
       const dirs=[[bx,bz],[-bx,-bz],[ax,az],[-ax,-az]];
@@ -273,11 +319,11 @@ function genSettlement(site){
     // (S1485: the town's state read here, before the streets, so a village's plot can ask planLots, below, whether it has a church)
     const TST=(site.kind in BASE_P)?TS(site):null;const burnedV=!!(TST&&TST.flags.burned!=null),sackedV=!!(TST&&TST.flags.sacked!=null),abandonedV=!!(TST&&TST.flags.abandoned!=null);
     if(useGrid){
-      const G=site.kind==='city'?38:site.kind==='village'?17:site.kind==='port'?22:34; // block size; villages/ports one row per side
+      const G=TT?TT.G:site.kind==='city'?38:site.kind==='village'?17:site.kind==='port'?22:34; // block size; villages/ports one row per side (S2793: a terraced town's band)
       const nmax=Math.floor((inner-6)/G);
       for(let k=-nmax;k<=nmax;k++){
         streetLines.push({px:cx+bx*k*G,pz:cz+bz*k*G,dx:ax,dz:az});   // streets along the axis
-        streetLines.push({px:cx+ax*k*G,pz:cz+az*k*G,dx:bx,dz:bz});   // cross streets
+        streetLines.push({px:cx+ax*(k*G+(TT?TT.sO:0)),pz:cz+az*(k*G+(TT?TT.sO:0)),dx:bx,dz:bz});   // cross streets (S2793: on a terraced town's bands)
       }
       PLOTS=townPlots();
       // S1485 — an Aurennais village whose lots give it a church lays the Church of the Weaver's plot (townPlots(true)) before its streets
@@ -324,6 +370,7 @@ function genSettlement(site){
             if(placed.some(p=>Math.hypot(p.x-lx,p.z-lz)<p.rad+rad))continue;
             const ry=Math.atan2(-nx*side,-nz*side);
             if(!offPlots({x:lx,z:lz,w,d,ry},1))continue; /* S1138 — not in the church's or the keep's plot */
+            if(!terrOk({x:lx,z:lz,w,d,ry}))continue; /* S2793 — nor across a terrace's edge */
             placed.push({x:lx,z:lz,rad});
             lots.push({x:lx,z:lz,w,d,ry,tx:-nx*side,tz:-nz*side,row,street:{px:px_,pz:pz_,dx,dz},k:lots.length});
           }
@@ -361,7 +408,7 @@ function genSettlement(site){
         const rad=Math.max(w,d)/2+2.0;
         if(placed.some(p=>Math.hypot(p.x-lx,p.z-lz)<p.rad+rad))continue;
         const tx=(cx-lx),tz=(cz-lz),L=Math.hypot(tx,tz)||1;
-        if(!offPlots({x:lx,z:lz,w,d,ry:Math.atan2(tx/L,tz/L)},1))continue;
+        if(!offPlots({x:lx,z:lz,w,d,ry:Math.atan2(tx/L,tz/L)},1)||!terrOk({x:lx,z:lz,w,d,ry:Math.atan2(tx/L,tz/L)}))continue;
         placed.push({x:lx,z:lz,rad});
         lots.push({x:lx,z:lz,w,d,ry:Math.atan2(tx/L,tz/L),tx:tx/L,tz:tz/L,row:0,street:null,k:lots.length});
       }
@@ -383,7 +430,7 @@ function genSettlement(site){
       const lotOnRoad=lot=>{const c=Math.cos(lot.ry),s_=Math.sin(lot.ry);for(let u=-1;u<=1;u+=.5)for(let v=-1;v<=1;v+=.5){const lx=u*lot.w/2,lz=v*lot.d/2;const ri=roadInfo(lot.x+lx*c+lz*s_,lot.z-lx*s_+lz*c,true);if(ri&&ri.d<ROAD_HALF+.6)return true;}return false;};
       lots.forEach(lot=>{const rad=Math.max(lot.w,lot.d)/2+2.0;if(Math.hypot(lot.x-cx,lot.z-cz)>inner-Math.max(lot.w,lot.d)/2-1)return; // whole footprint inside the ring
         if(lot.w*lot.d>60&&lotOnRoad(lot))return;
-        if(!offPlots(lot,1))return; /* S1138 — a lot made bigger above may reach a plot */
+        if(!offPlots(lot,1)||!terrOk(lot))return; /* S1138 — a lot made bigger above may reach a plot (S2793: or an edge) */
         if(kept.some(k=>Math.hypot(k.x-lot.x,k.z-lot.z)<Math.max(k.w,k.d)/2+2.0+rad))return;kept.push(lot);});
       const use=kept.slice(0,Math.max(want,0)); // homes fill whatever the shops don't
       // S1138 — a Gatelands town's guild hall becomes the kit's hall on the new look (S1083, below): where the hall would not stand on its
@@ -1223,6 +1270,7 @@ function genSettlement(site){
           outer:for(const o of [q.lot.w/2+1.4,q.lot.w/2+3,q.lot.w/2+5])for(const sd of [1,-1]){const B={x:A.x+px_*sd*o,z:A.z+pz_*sd*o},C={x:E.x+px_*sd*o,z:E.z+pz_*sd*o};
             const cand=[F,A,B,C,E];if(clearPath(cand,own)){P=cand;break outer;}}}
         if(P)paths.push({w:1.3,pts:P});}}
+    if(TT)try{terrWalls(S,TT,(x,z)=>inPlot(x,z,.5));}catch(e){console.warn('terraces',e);} /* S2793 — the stack's walls and stairs */
     S.paths=paths; // S193 — kept for the checks on overlaps
     S.plots=PLOTS.map(P=>({type:P.type,x:P.x,z:P.z,w:P.w,d:P.d,ry:P.ry,tx:P.tx,tz:P.tz,lot:{x:P.lot.x,z:P.lot.z,w:P.lot.w,d:P.lot.d}})); // S1138 — the church's and the keep's plots, for the checks and the bawn
     if(paths.length){
