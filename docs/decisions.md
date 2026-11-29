@@ -3,6 +3,19 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
+**The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
+
+**Options.**
+- **A (recommended).** Old gates at **3 m** (corridors 3 m, rooms 9 to 36 m) with a gate's ceiling at 6 m (cavernous; `DUN_FLOOR_H` 3.2 today, the sheet's 3.6 is for the typical size); forts' interiors, lairs and dens at **2.5 m** (the designer's B: rooms 7.5 to 30 m, ceiling 3.6). One grid, two cells, read from the portal's kind.
+- **B.** **3 m everywhere**, ceiling 3.6, as #300's C reads alone. Simplest; a fort's cellar is as roomy as a gate.
+- **C.** Old gates at 3 m (ceiling 6 m), forts and lairs at **2 m**: a squeeze, the third-person camera tight in their corridors.
+
+**The build.** Whichever is chosen, the dungeon is laid out in 1-unit cells throughout `52-dungeon-gen.js`, `56-dungeon-build.js` and `68-dungeon-misc.js` (the look builder's files and the systems builder's), so the plan is F2a's: build in cells and scale the dungeon whole at the end, with every record of it (solids, footholds, foes, traps, doors, stairs). It touches shared files, so it may want a deep-work card or a FREEZE; the producer's call.
+
+Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
+
+## Answered
 ### Towns on terraces — which towns climb, beyond the ports? (from the deep-work card terraced-towns, 2026-11-28, #2180)
 **The question.** Session 2773 (PR #2178) puts Aurenne's ports on terraces: 3 or 4 bands of 3–4.4 m up a made hill behind the quay. The card's next step is towns elsewhere, "by their slope and a seeded roll", but the land gives little slope: across seed 1 the ground under an inland town rises a median of 2–3 m over its pad (Gatelands towns 3.4 m, villages 1.9 m, the Mark's towns 2.5 m), and only about one inland town in six rises more than 6 m. By the land alone most towns would stay as flat as now. Which towns should climb?
 
@@ -16,6 +29,8 @@ Note: the relief branch keeps a calm flat field 110–190 m round each town; und
 Pictures: [the harbour, before | after | panel](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/fable-terraced-towns/docs/look/s2773/aurenne-harbour.jpg) · [from 100 m out](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/fable-terraced-towns/docs/look/s2773/harbour-near.jpg) · [a stair](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/fable-terraced-towns/docs/look/s2773/harbour-stair.jpg)
 
 **Recommendation.** B.
+
+Michael: **B, the land plus a seeded share raised onto a hill.** (2026-11-28)
 
 ### The creator with the four peoples — words, the peoples and builds drawn, or OG-050’s strips? (from the concept artist, 2026-11-28, #2185)
 **The question.** The new-look character creator (backlog L1, OG-050) keeps one sheet with nothing scrolling (#126 A), the body lit in a bronze window (#1363 C), and your figure at true size, turned by dragging. How should the sheet show the choices about that body: your people, height, build, hair and beard?
@@ -31,19 +46,8 @@ Pictures: Aoife [A](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/
 
 **Recommendation.** B.
 
-### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
-**The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
+Michael: **B, your peoples and builds drawn** — We need the races to be way more distinct. It just looks like a height difference right now. (2026-11-28)
 
-**Options.**
-- **A (recommended).** Old gates at **3 m** (corridors 3 m, rooms 9 to 36 m) with a gate's ceiling at 6 m (cavernous; `DUN_FLOOR_H` 3.2 today, the sheet's 3.6 is for the typical size); forts' interiors, lairs and dens at **2.5 m** (the designer's B: rooms 7.5 to 30 m, ceiling 3.6). One grid, two cells, read from the portal's kind.
-- **B.** **3 m everywhere**, ceiling 3.6, as #300's C reads alone. Simplest; a fort's cellar is as roomy as a gate.
-- **C.** Old gates at 3 m (ceiling 6 m), forts and lairs at **2 m**: a squeeze, the third-person camera tight in their corridors.
-
-**The build.** Whichever is chosen, the dungeon is laid out in 1-unit cells throughout `52-dungeon-gen.js`, `56-dungeon-build.js` and `68-dungeon-misc.js` (the look builder's files and the systems builder's), so the plan is F2a's: build in cells and scale the dungeon whole at the end, with every record of it (solids, footholds, foes, traps, doors, stairs). It touches shared files, so it may want a deep-work card or a FREEZE; the producer's call.
-
-Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
-
-## Answered
 ### The Great Club: as built, the mace's roll, or a two-hander's? (from the systems builder, 2026-11-28, #2166)
 **The question.** The Great Club is the weakest weapon in the game at every tier. It rolls 0.55–0.75 of the tier's base, a dagger's damage, at the mace's 0.61 s swing, with both hands and so no shield: light swings deal 8.2 a second at Wooden (dagger 10.9, mace 13.1) and 49.9 at tier 8 (mace 78.6). For that it has 1.9 m of reach, 12 posture a blow (37.5 a power blow), a 40% block without a shield and the haft parry. Barnaby sells it as the two-handed starter and the creator offers it; the critic of 28 Nov called it "the weakest weapon I held".
 
