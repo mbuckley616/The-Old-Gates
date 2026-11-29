@@ -1,7 +1,7 @@
 # The budgets — QA's ledger
 
-Draw calls and triangles at fixed spots, one table a QA run, written by `tests/budget.test.mjs` and `tests/budgetport.test.mjs`
-(`BUDGET_LEDGER=1 node tests/run.mjs budget budgetport`). The ceilings are `docs/design/streaming-and-quality-build.md`'s ("The ceilings", from v2-scope.md §5), counted on the world's
+Draw calls and triangles at fixed spots, one table a QA run, written by the `budget` suites (`budget`, `budgetfield`, `budgetport`,
+`budgetindoor`, and since S2800 `budgetterrace`, a terraced Aurenne port; `BUDGET_LEDGER=1 node tests/run.mjs budget` runs all five). The ceilings are `docs/design/streaming-and-quality-build.md`'s ("The ceilings", from v2-scope.md §5), counted on the world's
 frame by `REN.info`, the sun's shadow pass and the bloom's passes included:
 
 | Level | Draw calls | Triangles |
@@ -2134,3 +2134,11 @@ at every level (one in Land, one in Other: 364 / 557 / 603 → 366 / 560 / 606),
 | the field west of Dunmore, dawn | Low | 516 | 599k | 0 | 0 | 20 (0 full) | 221 | 232 | 43 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, Group 2 | 496, 553k |
 | the field west of Dunmore, dawn | Middle | 681 | 1.13 M | 141 | 6 | 20 (0 full) | 221 | 250 | 43 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, Group 2 | 655, 1.06 M |
 | the field west of Dunmore, dawn | High | 733 | 1.66 M | 180 | 6 | 23 (0 full) | 222 | 259 | 43 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, Group 2 | 701, 1.59 M |
+
+### s2118 — 2026-11-29 07:25 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Low | 378 | 676k | 0 | 0 | 60 (0 full) | 121 | 126 | 67 | Mesh 51, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 314, 572k |
+| Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Middle | 535 | 1.09 M | 138 | 6 | 60 (0 full) | 122 | 138 | 67 | Mesh 51, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 467, 978k |
+| Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | High | 598 | 1.35 M | 164 | 6 | 60 (0 full) | 147 | 150 | 67 | Mesh 51, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 530, 1.23 M |
