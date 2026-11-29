@@ -300,9 +300,9 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
     the merchant's choices hold no quest line (`clicked` false twice), q3 `available`. Red on 26 Nov too and not reproduced then.
   - **`guardintro`** (for the systems builder). After *lost over the rope*: `TypeError: Cannot read properties of undefined (reading 'g')` in the
     suite's next evaluate.
-  - **`markshort`, `marktownshop`, `marktownshop2`** (the suites', QA): *at the door E takes you out* at the smith's hall and the weaponsmith's lot.
+  - ~~**`markshort`, `marktownshop`, `marktownshop2`** (the suites', QA): *at the door E takes you out* at the smith's hall and the weaponsmith's lot.
     Reproduced here at s2142: the suite sets the yaw to the door and presses E in the same evaluate, so the camera still faces the keeper 2.7 m
-    behind, `keeperAimed()` is true, and E talks instead. Fixed in Session 2822.
+    behind, `keeperAimed()` is true, and E talks instead. Fixed in Session 2822.~~ — done, Session 2822 (17 suites wait two frames for the camera before E; 20/20, 20/20, 29/29)
   - **`thresholdname`** (the suite's, QA): both tries died at line 34, `page.waitForFunction: Timeout 20000ms exceeded`, waiting for Dunmore's
     autosave to reach the index after the six dungeon doors' saves had passed. A save's 20 s cap on a runner at 1.4–1.8 of the table.
   *Lost at `run.mjs`'s 900 s cap (both tries, a slow runner), for QA:* `intreach`, `marktrader`, `placeload`, `placesave`, `placerooms2`, and

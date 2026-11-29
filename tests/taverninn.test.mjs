@@ -118,7 +118,7 @@ await page.evaluate(() => { const h = currentHouse, T = h._tavern; VM_SCENE.visi
 await g.frames(6);
 await page.screenshot({ path: path.join(here, '../docs/prototypes/tavern-stair-ingame.png') }); console.log('  (picture: docs/prototypes/tavern-stair-ingame.png)');
 
-await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; interact(); });
+await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; }); await g.frames(2); await page.evaluate(() => interact());
 for (let k = 0; k < 40 && (await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
 check('at the door E takes you out', !(await page.evaluate(() => isInterior())));
 check('no errors on the new look', g.errs.length === 0, g.errs);
