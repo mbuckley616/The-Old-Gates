@@ -33,7 +33,7 @@ for (const id of ['carraig_mor', 'coeur_de_vie', 'dunmore']) {
   check(`${id}: at 23h ${want} men are awake (prosperity ${r.p})`, night.awake.length === want, night);
   check(`${id}: over ninety seconds of the night beat the two gate guards walk apart (mean ${night.mean} between them)`, night.mean > 15, night);
 }
-// S2823 — a walled town whose streets' points step over the guards' band (c7_1_s7, Aurenne: 68 → 88 m and 72 → 90 m against 84 ± 4) had no
+// S2828 — a walled town whose streets' points step over the guards' band (c7_1_s7, Aurenne: 68 → 88 m and 72 → 90 m against 84 ± 4) had no
 // guard at all, and S740's second man is spawned only beside a first. The post is now where the street crosses the ring.
 { const id = 'c7_1_s7'; await g.settle(id);
   const r = await page.evaluate((id) => { const S = WORLD.settle.get(id), t = S.site; const G = S.npcs.filter(n => n.sched && n.sched.type === 'guard');

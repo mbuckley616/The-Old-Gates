@@ -1149,7 +1149,7 @@ let _foesWarm=null;
 // S1267 — the builder's dressed foes whose bodies the prewarm builds (1.2 s each on CI's CPU): these five wear every garment program
 // the eight dressed kinds use (the Bandit's, the Rogue Mage's and the Captain's are all among them); foewarm says when that changes
 const FOE_WARM_HB=['Bandit Archer','Highwayman','Deserter','Cultist','Pirate'];
-let _fitWarmMat=null; /* S2823 — the stand-in for the swords' worked fittings, kept so its program stays cached */
+let _fitWarmMat=null; /* S2828 — the stand-in for the swords' worked fittings, kept so its program stays cached */
 function prewarmFoes(sc,cam){
   if(_foesWarm||typeof REN==='undefined'||!REN||!sc||!cam)return null;_foesWarm=true;
   const t0=performance.now(),p0=REN.info.programs?REN.info.programs.length:0,tmp=new THREE.Group(),kinds=Object.keys(ZONE_FOE_DEF);
@@ -1177,7 +1177,7 @@ function prewarmFoes(sc,cam){
       try{hcAttach(r);}catch(e){}
       if(r.hc){try{hcLevel(r,0);hcPose(r);}catch(e){}r.hc.W.traverse(o=>{o.visible=true;});r.mesh.visible=true;hcw.push(r);}} /* the driver too, which the shadow pass draws */
     HC_BODY.n=n0;HC_BODY.ms=ms0;}
-  /* S2823 — a sword's worked fitting (S2189's `fit:knotBand` and its three kin, wpnFitMat) is made the first time a weapon cut with one is
+  /* S2828 — a sword's worked fitting (S2189's `fit:knotBand` and its three kin, wpnFitMat) is made the first time a weapon cut with one is
      built, and all four share one program (vertex colour, a map and a bump). Whether the prewarm's own foes roll one is chance: the
      Bandit Captain raised beside you did and the warm one had not (QA's foewarm, 29 Nov: 157 → 158 programs). One stand-in made as
      wpnFitMat makes them is compiled here; its material is kept, so the program stays cached */

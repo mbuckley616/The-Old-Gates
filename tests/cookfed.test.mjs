@@ -107,7 +107,7 @@ check(`no herb left: "${r.seaNone}"; the seasoning keeps through the save`, /non
 check(`the page at 100 offers ${r.seaPage.rows} seasonings (nothing and the herb); a cooking with it says "${r.seaPage.said}" and takes one (${r.seaPage.herbs} left)`,
   r.seaPage.rows === 2 && r.seaPage.has && / with /.test(r.seaPage.said) && r.seaPage.herbs === 1, r.seaPage);
 check(`Full belly: fed with ${r.sleep74.left0} min left, 8 hours' sleep leaves ${r.sleep74.left} at 74 and ${r.sleep75.left} at 75`, r.sleep74.left === r.sleep74.left0 - 480 && r.sleep75.left === r.sleep74.left0 && r.sleep75.left0 > 0, { s74: r.sleep74, s75: r.sleep75 });
-/* S2823 — six since S2778 added Fire Arrows (5 arrows and 1 Pitch) to the fire's page */
+/* S2828 — six since S2778 added Fire Arrows (5 arrows and 1 Pitch) to the fire's page */
 check(`the page: ${r.rows} recipes, cooks two at 100 ("${r.said}"), Esc closes`, r.page && r.rows === 6 && r.paged === 2 && /^Two: /.test(r.said) && r.closed);
 check(`after an hour the fire is out and gone ("${r.cold}")`, !r.out.at && r.out.left === 0 && !r.out.mesh && /fire/.test(r.cold || ''), r.out);
 check('an inn\'s and a home\'s hearth is a fire; a smithy\'s room is not', r.inn && r.home && !r.smithy);

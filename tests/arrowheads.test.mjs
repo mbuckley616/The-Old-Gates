@@ -169,7 +169,7 @@ const nz = await page.evaluate(() => { forceTime(12); const out = {}, keep = ZE.
       if (!L && at !== null) { gone = +(playClockS - scanT).toFixed(2); return true; } return A.alert; }, 1500);
     out.at = at; out.scan = gone; out.yaws = yaws.size; out.alertA = A.alert; out.alertB = B.alert; out.pace = at && +((3 - LOOK_REACH) / at / chaseSpeed(A)).toFixed(2);
     // deaf for 30 s; and a second noise draws the other
-    /* S2826 — the neighbour idles about its post while A looks (it drifted from 6.5 m to 4.6 m of the spot), and the second noise there
+    /* S2831 — the neighbour idles about its post while A looks (it drifted from 6.5 m to 4.6 m of the spot), and the second noise there
        then drew it, so the next check's noise by it found it deaf (the weekly run of 29 Nov): it is stood back at its post first */
     B.x = B.homeX; B.z = B.homeZ; if (B.mesh) { B.mesh.position.x = B.x; B.mesh.position.z = B.z; }
     out.bAt = +Math.hypot(B.x - spot[0], B.z - spot[1]).toFixed(2);

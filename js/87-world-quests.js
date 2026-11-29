@@ -265,7 +265,7 @@
   // same bends seeded by the road itself (S619), worked out here without building it (`roadfixed` proves the two the same).
   function siteCellFixed(site){if(typeof site.cell==='string'){const m=site.cell.split(',');return getCell(+m[0],+m[1]);}const [i,j]=cellOf(site.x,site.z);return getCell(i,j);}
   function roadOutFixed(site){const c=siteCellFixed(site);return c.roadDefs.find(d=>d.via!=='spur'&&(d.a===site.id||d.b===site.id))||null;}
-  /* S2823 — the built road's whole line: the spline (roadSplineFixed), then, as buildRoad does since S2810, up a terraced town's stack by its
+  /* S2828 — the built road's whole line: the spline (roadSplineFixed), then, as buildRoad does since S2810, up a terraced town's stack by its
      switchback (terrRoute) at an end whose stack is known (t.terr, set when its cell loads, before its roads are built). The road job's camp
      reads the spline alone, the same before and after the town loads: its middle point lies outside every core, where the switchback keeps
      the road's line (jobseed's two roads of another length, 29 Nov) */
