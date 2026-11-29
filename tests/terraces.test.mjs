@@ -40,7 +40,7 @@ for (const id of SITES_) {
   check(`${id}: every door opens on its own ground (the church's steps aside)`, r.step && r.step.length === 0, r.step);
   check(`${id}: every door is reachable on foot (but a step-out point in another building, named)`, r.unreach && r.unreach.length === 0, r);
   check(`${id}: no step-out point stands in a terrace's wall`, r.walled && !r.walled.some(w => /terrace/.test(w)), r.walled);
-  if (id === 'c7_1_s1') { /* S2798 (#2110's B half): an Aurenne port's core rises, three storeys and belvederes */
+  if (id === 'c7_1_s1') { /* S2802 (#2110's B half): an Aurenne port's core rises, three storeys and belvederes */
     const k = await page.evaluate(id => { const H = WORLD.settlements.get(id).houses.map(h => h.kit && h.kit.o).filter(Boolean); return { three: H.filter(o => o.storeys === 3).length, belv: H.filter(o => o.belvedere).length }; }, id);
     check(`${id}: three storeys and belvederes at its core`, k.three >= 1 && k.belv >= 1, k); }
 }

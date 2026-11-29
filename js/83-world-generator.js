@@ -574,7 +574,7 @@ function genSettlement(site){
           if(MK){const tr=t==='misc'||t==='armor'||t==='barber',sm=t==='weapon';if((tr&&w>=6.8&&d>=6.8)||(sm&&w>=6.0&&d>=6.55)){const S={roof:'shingle',w:Math.min(w,8.4),d:Math.min(d,7.9),porch:!!v.porch,chimney:false,carve:true,wall:o1.wall};
             lot.kit={kind:'markhall',o:S,ext:E,w0,d0,stoop:E[1],shell:`${site.id}:windows:${lot.n}`};if(tr)lot.kit.trader=t;else lot.kit.smithy=true;return;}}
           const o=Object.assign({},v,{w,d});
-          // S2798 (Michael's C on #2110, its B half; S2725's prototype) — an Aurennais port rises toward its middle: a two-storey house near
+          // S2802 (Michael's C on #2110, its B half; S2725's prototype) — an Aurennais port rises toward its middle: a two-storey house near
           // the heart takes a third storey (three in four within 0.6 of the ring), and a flat roof clear of a dome a belvedere (one in three
           // within 0.7, one in seven beyond), the pergola given up for it. Drawn from the lot's own stream; the rooms inside are as before.
           if(AU&&site.kind==='port'&&window.OG_LOOK==='new'){const q=PKIT.stream(`${site.id}:storeys:${lot.n}`),f=Math.hypot(lot.x-cx,lot.z-cz)/inner,a=q(),b=q();
@@ -825,7 +825,7 @@ function genSettlement(site){
       if(H.open){const fz=o.d/2+.09,fx=o.w/2+.09;kitLoHoles(H.open.front,'z+',fz,H.yW,mx);kitLoHoles(H.open.back,'z-',fz,H.yW,mx,true);kitLoHoles(H.open.side,'x+',fx,H.yW,mx);kitLoHoles(H.open.west,'x-',fx,H.yW,mx);} /* S2689 — its windows and door, where the near house has them */
       if(!tile){let dc=new THREE.Color(.66,.63,.57);try{dc=PKIT.au.mats().plinth.color.clone();}catch(e){}const g=new THREE.BoxGeometry(o.w-.42,.02,o.d-.42).toNonIndexed();g.translate(0,hgt+.01,0);kitLo.push([g,mx,dc]);} /* S2689 — the flat roof's deck inside the parapet */
       if(o.dome){const R=Math.min(o.w,o.d)*.27,x2=-o.w*.18,z2=-o.d*.1;kitLoCyl(R*1.02,R*1.02,1.0,12,x2,H.top,z2,mx,cream);kitLoDome(R,R*1.08,12,x2,H.top+1.0,z2,mx,o.dome==='blue'?new THREE.Color(.25,.42,.62):cream);} /* the drum and the dome (S2689: round, as the near house's) */
-      if(o.belvedere&&!tile){const bw=Math.min(3.2,o.w*.42);part(bw,2.84,bw,(o.dome?1:-1)*(o.w/2-bw/2-.2),H.top,-(o.d/2-bw/2-.2));} /* S2798 — the belvedere, a block to its cornice */
+      if(o.belvedere&&!tile){const bw=Math.min(3.2,o.w*.42);part(bw,2.84,bw,(o.dome?1:-1)*(o.w/2-bw/2-.2),H.top,-(o.d/2-bw/2-.2));} /* S2802 — the belvedere, a block to its cornice */
       if(tile&&o.arcade){const n=Math.max(3,Math.round(o.w/2.2));part(o.w+.3,2.05+o.w/n/2+.35+H.yW,1.9,0,0,o.d/2+.95);} /* the arcade */
       if(o.stair&&!tile)part(.9,H.top*.6,o.d-.6,-(o.w/2+.5),0,.3); /* the outside stair, its flight as a block of 0.6 of the wall */
       if(tile){const rw=o.w/2+.45,rd=o.d/2+.45;kitLo.push([kitHip(rw,rd,hgt,Math.tan(22*Math.PI/180)*Math.min(rw,rd)),mx,new THREE.Color(.58,.32,.22)]);} /* S2689 — hipped, as the near house's (was a gable) */
