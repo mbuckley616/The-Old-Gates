@@ -5100,7 +5100,7 @@ function buildBirds(G, body, byName, meshes, root, skeleton) {
   mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; meshes.push(mesh);
   return { stats: { n: placed.length, placed, tris: A.position.length / 9, draws: 1, perBird: geo0.attributes.position.count / 3 } };
 }
-// ── the twigs from her shoulders (Session 2788; Bláthnat's, OG-054 at c: "half grown into the tree", Michael's C on #1911) ──
+// ── the twigs from her shoulders (Session 2789; Bláthnat's, OG-054 at c: "half grown into the tree", Michael's C on #1911) ──
 // D.twigs, a colour (the bark at the root; the tips are paler and greyer): six bare twigs, three a side, growing out of the back of her
 // shoulders and fanning up and back behind her head, as the prototype has them. Each forks twice into two, then twice again (15 limbs a
 // twig), 1.1 cm across at the root and thinning to 2 mm, about 30 cm from root to tip. A root is set 6 mm into the hindmost of what she
@@ -6018,7 +6018,7 @@ function* makePersonSteps(G, o = {}) {
   let ivySt = null; if (D.ivy) ivySt = buildIvy(G, body, byName, meshes, root, skeleton)?.stats ?? null;
   // the birds (Session 2783), last of what she wears: they stand on the ivy and the wool
   let birdSt = null; if (D.birds > 0) birdSt = buildBirds(G, body, byName, meshes, root, skeleton)?.stats ?? null;
-  // the twigs from her shoulders (Session 2788), after the birds: they keep clear of them and of her head
+  // the twigs from her shoulders (Session 2789), after the birds: they keep clear of them and of her head
   let twigSt = null; if (D.twigs) twigSt = buildTwigs(G, body, byName, meshes, root)?.stats ?? null;
   // the wheeled chair (Session 1106), last, built to the seated body and everything on it
   yield;
@@ -6353,7 +6353,7 @@ export const CAST = {
   // Bláthnat, the Rooted One (Session 2774): Old Blood, small and old, sat at the foot of the oldest elm by a Gatelands shrine since the elm
   // was a switch. At c, OG-054 as drawn (Michael's C on #1911): the skin green-grey, the hair dark with moss in it and loose to the waist,
   // the marks to the elbow, a moss-green tunic and trousers, barefoot, seated on the root (D.seat: the place gives the seat) with a
-  // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2782), and three bluebirds, on her shoulders and the wool (D.birds, Session 2783), and the twigs from her shoulders (D.twigs, Session 2788)
+  // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2782), and three bluebirds, on her shoulders and the wool (D.birds, Session 2783), and the twigs from her shoulders (D.twigs, Session 2789)
   Bláthnat: { people: 'oldblood', fixed: true, g: 0, age: .97, muscle: .3, weight: .2, metres: 1.5, skin: [.3, .37, .27], hairCol: [.1, .14, .06], hair: { style: 'loose', len: .85 }, marks: .3,
     dress: { tunic: [.3, .33, .26], trousers: [.26, .28, .22], seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09], birds: 3, twigs: [.27, .21, .15] } } };
 // a cast member's genome: their name's roll, then the sheet. `o.people` keeps a people the caller already knows (Corwin's), unless the
