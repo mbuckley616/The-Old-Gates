@@ -170,7 +170,10 @@
         const a=gH(E-T.run-.05,v),b=gH(E+.05,v);if(b-a<.4)continue;
         const n=Math.max(2,Math.round((b-a)/.19)),hw=TERR.STAIR_HW-.1;
         for(let i=0;i<n;i++){const s0=E-T.run+T.run*i/n,s1=E-T.run+T.run*(i+1)/n,y=a+(b-a)*(i+1)/n;box(s0,s1,-hw+v,hw+v,a-.4,y,step);}
-        for(const sd of [-1,1]){const v0=v+sd*hw,v1=v+sd*(hw+.3);for(let i=0;i<n;i+=2){const s0=E-T.run+T.run*i/n,s1=Math.min(E,E-T.run+T.run*(i+2)/n),y=a+(b-a)*Math.min(n,i+2)/n;box(s0,s1,Math.min(v0,v1),Math.max(v0,v1),a-.4,y+.55,stone,cope);}}
+        for(const sd of [-1,1]){const v0=v+sd*hw,v1=v+sd*(hw+.3);for(let i=0;i<n;i+=2){const s0=E-T.run+T.run*i/n,s1=Math.min(E,E-T.run+T.run*(i+2)/n),y=a+(b-a)*Math.min(n,i+2)/n;box(s0,s1,Math.min(v0,v1),Math.max(v0,v1),a-.4,y+.55,stone,cope);}
+          /* S2810 — and each cheek a solid from where the flight stands 0.5 m over the ground to the wall's face (the wall's own solid above it): a flight is
+             taken from its foot or its head, never stepped onto from its side half-way up (a guard on his beat rose 3.1 m in a tick at c6_7_s6) */
+          {const s0=E-T.run+T.run*Math.min(1,.5/Math.max(.5,b-a)),s1=E-W;if(s1>s0+.2){const [ax_,az_]=P(s0,Math.min(v0,v1)),[bx_,bz_]=P(s1,Math.max(v0,v1));S.sol.push({cx:X+(ax_+bx_)/2,cz:Z+(az_+bz_)/2,rx:Math.abs(bx_-ax_)/2,rz:Math.abs(bz_-az_)/2,bt:'terrace'});}}}
         out.stairs++;out.flights.push({k,m,a:+a.toFixed(2),b:+b.toFixed(2),n});}}
     if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.computeBoundingSphere();
       const m=new THREE.Mesh(g,SETTLE_MAT);m.position.set(X,0,Z);m.castShadow=true;m.receiveShadow=true;m.name='terraces';S.group.add(m);out.tris=pos.length/9;}
