@@ -1557,7 +1557,18 @@
   const _llM=new THREE.Matrix4(),_llQ=new THREE.Quaternion(),_llE=new THREE.Euler(),_llP=new THREE.Vector3(),_llS=new THREE.Vector3(1,1,1),_llS2=new THREE.Vector3();
   function lampLineNear(){if(typeof SETTLE==='undefined')return null;let best=null,bd=LAMPL.near;for(const S of SETTLE.values()){const s=S.site;if(!s||s.kind!=='port')continue;
     const d=Math.hypot(px-s.x,pz-s.z);if(d<bd){bd=d;best=s;}}return best;}
-  function tickLampLine(){const on=activeZoneId==='world'&&!(typeof isInterior==='function'&&isInterior())&&typeof lampsOn==='function';
+  /* Session 2808 (the look sheets' town at night: "no window reads amber"; backlog F3's hours, OG-137: "violet twilight with the first lit
+     windows, a blue moonlit night with every window amber") — the Gatelands kit's panes by the hour, on its two shared materials, so no
+     draw is added: the lamplit panes (one in seven, glMats().lit) from a faint 0.25 by day to 2.4 at night, and every other pane
+     (glMats().glass) from dark by day to an amber 0.75. Both follow the dusk's and the dawn's smoothstep (_nightFactor). Indoors the panes
+     are the room's own material, so this is the street's only. */
+  let _kitWinF=-1;
+  function kitWindowsTick(){if(!(typeof LAND!=='undefined'&&LAND.on)||typeof PKIT==='undefined'||!PKIT.gl||typeof _nightFactor!=='function')return;
+    const f=Math.round(_nightFactor()*100)/100;if(f===_kitWinF)return;_kitWinF=f;const M=PKIT.gl.mats();
+    if(M.lit)M.lit.emissiveIntensity=.25+2.15*f;
+    if(M.glass){if(!M.glass.userData.amber){M.glass.userData.amber=1;M.glass.emissive.setRGB(1,.6,.26);}M.glass.emissiveIntensity=.75*f;}}
+  function tickLampLine(){try{kitWindowsTick();}catch(e){}
+    const on=activeZoneId==='world'&&!(typeof isInterior==='function'&&isInterior())&&typeof lampsOn==='function';
     const s=on?lampLineNear():null,mins=worldState.gameTimeMinutes;
     const h=s&&isleAt(s.x,s.z)==='aurenne'&&lampsPort(s)&&mins>=LAMPW_DUSK*60?lampsOn(s):null;
     if(!h){lampLineOut();return;}
