@@ -247,7 +247,7 @@
   /* S2868 — the stacks' bodies. The terrain's 4 m grid draws a pillar 12–28 m across as a cone, and the far sheet (16–32 m a vertex) not at
      all, so a stack is a mesh, one per cell that has any (one draw): nine sides, five rings (the sea floor, the waterline, then 38%, 72% and the
      top of its height), each ring narrower than the one under it and jittered, faceted, the cliff's limestone with a darker wet foot, and
-     a cap of the stack's own ground colour; colours cut as the far sheet's are. 81 triangles a stack. Two crossed boxes in STATIC_SOL keep
+     a cap of the stack's own ground colour; colours cut as the far sheet's are. 81 triangles a stack. S2871: six rings tapering to 58% at the top, a lean and a ragged crown, the stone lifted toward a lit blue: 99 triangles. Two crossed boxes in STATIC_SOL keep
      you off the land inside it. Tracked by the cell, as its other statics and solids. -> the mesh, or null */
   function placeSeaStacks(c){
     const x0=c.ox,z0=c.oz,L=[];
@@ -256,15 +256,16 @@
     if(!L.length)return null;
     const N=9,P=[],C=[],I=[],col=new THREE.Color(),cut=cc=>{if(window.OG_LOOK==='new'&&typeof LAND!=='undefined'){const l=cc.r*.299+cc.g*.587+cc.b*.114,k=LAND.k.value.x;cc.multiplyScalar(k+(.82-k)*sstep(.5,.78,l));}else cc.multiplyScalar(.72);return cc;};
     const put=(x,y,z,cc)=>{P.push(x,y,z);C.push(cc.r,cc.g,cc.b);return P.length/3-1;};
-    const RING=[[-10,1.3,0],[0,1.14,1],[.38,1.05,2],[.72,.97,2],[1,.9,2]]; /* the stack's rings: [height (-10 m, the waterline, then a part of its top), radius ×, colour: 0 the sea floor, 1 the wet foot, 2 the stone] */
+    const RING=[[-10,1.3,0],[0,1.14,1],[.3,1.02,2],[.58,.86,2],[.82,.7,2],[1,.58,2]]; /* the stack's rings: [height (-10 m, the waterline, then a part of its top), radius ×, colour: 0 the sea floor, 1 the wet foot, 2 the stone]; S2871: six, tapering to a spire's 58% (was a drum's 90%) */
     for(const S of L){
       for(const q of [0,Math.PI/4])STATIC_SOL.push({cx:S.x,cz:S.z,rx:S.r*.75,rz:S.r*.75,c:Math.cos(q),s:Math.sin(q),seaStack:1}); /* two boxes crossed, an octagon about its body: no walking up the land inside it */
-      const ctr=seaStackTop(S,S.x,S.z,0),R=[];
+      if(S.lx===undefined){const la=hash01(Math.round(S.x),Math.round(S.z),69)*Math.PI*2,lm=S.r*.25*hash01(Math.round(S.z),Math.round(S.x),70);S.lx=Math.cos(la)*lm;S.lz=Math.sin(la)*lm;} /* S2871: a lean, up to a quarter of its radius at the top, growing as the square of the height */
+      const ctr=seaStackTop(S,S.x,S.z,0)*1.04,R=[];
       for(let a=0;a<N;a++){const th=a/N*Math.PI*2+S.r,co=Math.cos(th),sn=Math.sin(th),rho=S.r*(1+.55*(fbm(S.x+co*S.r,S.z+sn*S.r,22,SEED+92,2)-.5)),ty=seaStackTop(S,S.x+co*rho,S.z+sn*rho,S.r);
-        R.push(RING.map(([t,f,k],q)=>{const rr=rho*f*(1+(hash01(a+q*31,Math.round(S.x+S.z),67)-.5)*.22),y=t<=0?t:ty*t;
-          if(k===0)col.copy(DEEP_C);else if(k===1)col.copy(CLIFF_SEA_C).multiplyScalar(.9);else col.copy(CLIFF_SEA_C).multiplyScalar(1.25+.5*hash01(q,Math.round(S.x)+a,66));
-          return put(S.x+co*rr,y,S.z+sn*rr,cut(col));}));}
-      groundColor(S.x,S.z,ctr,1,col);cut(col);const m=put(S.x,ctr,S.z,col),cap=[];
+        R.push(RING.map(([t,f,k],q)=>{const rr=rho*f*(1+(hash01(a+q*31,Math.round(S.x+S.z),67)-.5)*.3),y=t<=0?t:ty*t*(q===RING.length-1?.88+.24*hash01(a,Math.round(S.z),68):1),lt=Math.max(0,t)*t;
+          if(k===0)col.copy(DEEP_C);else if(k===1)col.copy(CLIFF_SEA_C).multiplyScalar(.9);else col.copy(CLIFF_SEA_C).lerp(STACK_LIT_C,.35+.25*t).multiplyScalar(1.15+.4*hash01(q,Math.round(S.x)+a,66));
+          return put(S.x+co*rr+S.lx*lt,y,S.z+sn*rr+S.lz*lt,cut(col));}));}
+      groundColor(S.x,S.z,ctr,1,col);cut(col);const m=put(S.x+S.lx,ctr,S.z+S.lz,col),cap=[];
       for(let a=0;a<N;a++){const q=R[a][RING.length-1];cap.push(put(P[q*3],P[q*3+1],P[q*3+2],col));}
       for(let a=0;a<N;a++){const b=(a+1)%N;
         for(let q=0;q<RING.length-1;q++)I.push(R[a][q+1],R[b][q],R[a][q],R[a][q+1],R[b][q+1],R[b][q]);
@@ -461,7 +462,7 @@
   }
   /* S2861 — a Gatelands sea cliff (coastCliff) is a blue-grey limestone, dark as P10b's Coastal Cliffs' faces are, not the inland crag's
      brown-grey: the land shader keeps a rock bluer than it is red under its strata (S2852). Below 70 m, within the cliffs' band of the shore */
-  const CLIFF_SEA_C=new THREE.Color(0x3e4656);
+  const CLIFF_SEA_C=new THREE.Color(0x3e4656),STACK_LIT_C=new THREE.Color(0x7d8ea8); /* S2871: the stacks' stone lifted toward P10b's lit blue (OG-147) */
   function seaCliffRock(x,z,h){if(h>70||h<-2)return false;seaBare(x,z,null);if(SEA_F>.68)return false;return shoreIsleAt(x,z)==='gatelands';}
   const ALP_C=new THREE.Color(0x45484f),ROCK_C=new THREE.Color(0x6a655c),SNOW_C=new THREE.Color(0xd8dce0),SAND_C=new THREE.Color(0xb8ac88),ROCK_COLD_C=new THREE.Color(0x1a2030),DEEP_C=new THREE.Color(0x36485a);
   // S2714 — the shore by island (the Gatelands' coast against P10b's Coastal Cliffs and its regional palettes: the Gatelands moss and
