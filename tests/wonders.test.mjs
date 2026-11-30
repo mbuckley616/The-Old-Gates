@@ -19,8 +19,8 @@ const s = await page.evaluate(() => { const a = wonderSkyfallSite(); WONDERS.sky
 console.log(JSON.stringify(s));
 check(`the Skyfall Fields' place is in the Mark, over the snow line (${s.snow.toFixed(1)} m), the same asked twice`, s.nation === 'mark' && s.snow > 22 && s.same, s);
 // Session 2574: the Fields moved off their fell to the Frostborn Vault (#1892 A); their next-best place falls more (the rule loosens 5 m at a time to 50 m
-// when nothing passes at 30; on seed 1 39 m), and it keeps clear of the vault and 1.2 km off the Northlight Altar.
-check(`its field falls ${s.fall} m over 300 by 130 m, and it stands ${s.near} m past the nearest site's pad`, s.fall <= 50 && s.near >= 260, s);
+// when nothing passes at 30; on seed 1 39 m; since S2850's crags 62 m, and the cap is 70, S2871), and it keeps clear of the vault and 1.2 km off the Northlight Altar.
+check(`its field falls ${s.fall} m over 300 by 130 m, and it stands ${s.near} m past the nearest site's pad`, s.fall <= 70 && s.near >= 260, s);
 const at = await page.evaluate((s) => { const [x, z] = wonderToWorld(s, 6, -170); return { x, z }; }, s);
 // Session 2564: each jump waits up to 180 s for its fade to lift there, as the Spires' always did (FLAKY on auto/look-2526, 45034030499:
 // the first jump, at 60 s, while the first world frames still compile on CI). The condition is unchanged.
