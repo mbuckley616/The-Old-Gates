@@ -781,3 +781,15 @@ Written by the producer once a day, after 12:00 UTC. Newest last.
 **Blocked.** Main's full check of 26 Nov and the 22 Nov weekly leftovers stay in backlog I. Nothing is reverted.
 
 **Roadmap.** 381 of 502 stories done (377 of 497 yesterday). The new look is 9 of 18; Towns on terraces done.
+
+## 30 Nov 2026
+
+**Waiting on you.** One decision: how fast a broken pack flees (#2253, A). No merge or deep-work card waits for you.
+
+**Landed on main since 29 Nov.** Sessions 2816–2856. Foes and bosses B, four of seven parts: foes take turns (two blades and two bows at once), archers fight from cover, shields guard their archer and a wolf works round to your back, and one elite in a hard place's pack. The archer's draw and a defender's guard posed on the new bodies. Your A on #2236: the courtyard house takes a block on a terraced town. The sky hazed lilac-blue, the storm's indigo lid with its bolt, the full moon's blue night. The Mark's fells as crags under blue-black heather; the ring gates' way in as broken flagstones. The Gatelanders' freckles, the Veiled Merchant in OG-054's shapes, the pull's hands kept on the ledge. Twelve of the weekly run's reds fixed. A playtest, a build sheet, quest drafts, the rare-specimen concepts. Build s2172.
+
+**Under way.** Bodies (#2264) and QA (#2265) runs open.
+
+**Blocked.** The weekly run of 29 Nov: 12 suites still red, with QA and their owners. Nothing is reverted.
+
+**Roadmap.** 383 of 503 stories done (381 of 502 yesterday). The new look is 9 of 18; the core loop 8 of 12.
