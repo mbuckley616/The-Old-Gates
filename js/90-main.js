@@ -1295,7 +1295,7 @@ function loop(now){
         if(los)e.alert=true;
       }
       // Stay alert while within a larger radius — only forget player when far away
-      if(e.alert&&dist>Math.max(14,_sight))e.alert=false; /* S1323 — an archer of a pocket forgets you past its own 20 m, not at 14 */
+      if(e.alert&&dist>Math.max(14,_sight,e.ranged?ARCHER_COVER.shoot[1]:0))e.alert=false; /* S2867 — a ranged foe shoots to 20 m, so it keeps you to 20 m */ /* S1323 — an archer of a pocket forgets you past its own 20 m, not at 14 */
       // S1323 (F5's session 3, the build sheet's leash) — a foe of a gate's pocket wakes its pocket when it wakes, by sight or by a
       // blow; past the pocket's radius + 10 m it gives up and walks home, keeping its wounds, as it does when it forgets you at 14 m
       if(e.pocket){const P=e.pocket;
@@ -1452,13 +1452,21 @@ function loop(now){
       if(tickMasterCharge(e,dt,dist,now)){e.mesh.position.set(e.x,e.baseY,e.z);e.mesh.lookAt(e.x+e._charge.ux,e.baseY,e.z+e._charge.uz);e.el.position.set(e.x,.8,e.z);return;} /* S2864 — the master's charge (74-strikes.js) */
       const _slam=tickMasterSlam(e,dt,dist,now);
       // Ranged enemies hold at distance 3-5; melee enemies always close
+      // S2867 — foes and bosses B, the archer's row below ground: a Phantom, a Wraith or a Fire Elemental shoots from 8–20 m out of cover
+      // (a pier, a jamb, a wall's end), steps out for the 0.7 s draw, backs off within 6 m and after 3 s closes as a blade (archerStep,
+      // 74-strikes.js). With no cover and no line to you, or past 18 m, it comes along the cells' path until it has one.
+      let _arc=null,_rpath=false,_rmv=false;
+      if(e.ranged&&e.alert&&!_slam){const _rp=!e._knife&&e._draw==null&&!(e._cov&&e._cov.p)&&(dist>ARCHER_COVER.keep[1]||!archerClear(e.x,e.z,T,dSolid));
+        _arc=archerStep(e,T,dt,{solid:dSolid,reach:(x,z)=>archerClear(x,z,{x:e.x,z:e.z},dSolid),step:(sx,sz)=>{if(_rp)return;const[nx,nz]=dSlide(e.x,e.z,sx,sz);_rmv=true;e.x=nx;e.z=nz;},spd:dungeonChaseSpeed(e),list:ENEMIES});
+        _rpath=_rp&&e._draw==null&&_arc!=='knife';}
+      const _rk=e.ranged&&_arc==='knife'; /* its knife out: it fights as a blade */
       const _dgs=!e.ranged&&!_slam&&!(e.telegraphT>0)?foeGuardSpot(e,T,ENEMIES):null; /* S2851 — a defender stands between you and its archer (74-strikes.js) */
       if(_dgs){const gx=_dgs.x-e.x,gz=_dgs.z-e.z,gd=Math.hypot(gx,gz);if(gd>.05){const step=Math.min(gd,(e.spd||1.2)*dt);const[nx,nz]=dSlide(e.x,e.z,gx/gd*step,gz/gd*step);e.x=nx;e.z=nz;}}
-      const _dwait=!_dgs&&!e.ranged&&!e.isBoss&&!_slam&&!(e.telegraphT>0)&&!foeTurnOpen(e,ENEMIES); /* S2843 — no turn free: it holds the ring, 3.5–5 m round you (foeRingStep, 74-strikes.js) */
+      const _dwait=!_dgs&&(!e.ranged||_rk)&&!e.isBoss&&!_slam&&!(e.telegraphT>0)&&!foeTurnOpen(e,ENEMIES); /* S2843 — no turn free: it holds the ring, 3.5–5 m round you (foeRingStep, 74-strikes.js) */
       const _dring=_dwait&&dist<=FOE_TURNS.ring[1]+.3; /* farther off it comes along its path as any, and stops at the ring's 3.5 m */
       if(_dring){const st=foeRingStep(e,T,dt,dungeonChaseSpeed(e),ENEMIES);const[nx,nz]=dSlide(e.x,e.z,st[0],st[1]);e.x=nx;e.z=nz;e._close=true;}
-      const wantsToChase=!_slam&&!_dring&&!_dgs&&(!e.ranged||(dist>4.5));
       e._close=false;
+      const wantsToChase=!_slam&&!_dring&&!_dgs&&(!e.ranged||_rk||_rpath||(!e.alert&&dist>4.5)); /* S2867 — an alert ranged foe moves by archerStep, or by the path while it has no line */
       // S622 — the path is cells: in your cell it is empty, and a foe that stopped there 0.9–1.4 off never swung. It now comes
       // straight at you in your cell, and plans again a quarter-second after you step into another cell, not up to 1.2 s later.
       if(wantsToChase){const _cs=dungeonChaseSpeed(e),_sr=Math.max(.6,bodyR(e,.5)+.25,foeHoldDist(e,true,.6),_dwait?FOE_TURNS.ring[0]:0); /* S2659 — it holds where its tell starts (foeHoldDist, 74-strikes.js) */ /* S635 — near your walk (#190 A); it stops at its disc and yours, which at the old pace it never reached along its path */const _tk=dCellOf(T.x)+','+dCellOf(T.z);if(e.pathT<=0||(e._pathTo!==_tk&&e.pathT<.95)){e.path=bfs(e.x,e.z,T.x,T.z);e.pathT=1.2;e._pathTo=_tk;}if(e.path&&e.path.length){const tc=dAt(e.path[0][0]),tr=dAt(e.path[0][1]),dx=tc-e.x,dz2=tr-e.z, /* S1283 — the path is cells, the foe metres */d=Math.hypot(dx,dz2);if(d<.1)e.path.shift();else{const step=_cs*dt;const[nx,nz]=dSlide(e.x,e.z,dx/d*step,dz2/d*step);if(Math.hypot(nx-T.x,nz-T.z)>=_sr||Math.hypot(nx-T.x,nz-T.z)>dist){e.x=nx;e.z=nz;}}}
@@ -1476,7 +1484,7 @@ function loop(now){
       }
       // Limb walk animation — only for humanoid/brute when alert and moving
       if(e.limbs&&!e.isWraith){
-        const moving=(e.path&&e.path.length>0)||e._close;
+        const moving=(e.path&&e.path.length>0)||e._close||_rmv; /* S2867 — or stepping by archerStep */
         e.walkT+=(moving?dt*e.spd*8:dt*.5); // idle sway when still
         const swing=moving?Math.sin(e.walkT)*.55:Math.sin(e.walkT)*.04;
         const armSwing=moving?Math.sin(e.walkT)*.45:Math.sin(e.walkT)*.03;
@@ -1515,10 +1523,8 @@ function loop(now){
         }
       }
       // Ranged attack — Phantoms and Wraiths fire magic orbs
-      if(e.ranged&&e.alert&&!_slam){
-        e.rangedCd-=dt;
-        if(dist>2.5&&dist<12&&e.rangedCd<=0&&foeShotOk(e,ENEMIES)){ /* S2843 — 2 shooting at you, 0.8 s apart */
-          e.rangedCd=2.5+Math.random()*1.0;
+      if(_arc==='loose'){ /* S2867 — the draw ended on a clear line with a turn to shoot (archerStep); was a 2.5–3.5 s timer at 2.5–12 m */
+        {e._shotT=2.5+foeRand(e)*1.0;
           // Fire orb toward player
           const dx2=T.x-e.x,dz3=T.z-e.z,dd=Math.hypot(dx2,dz3)||1;
           const orbType=e.baseType==='Wraith'?'enemy_wraith':'enemy_phantom';
@@ -1534,7 +1540,7 @@ function loop(now){
           // The +0.8 offset puts the orb at chest-height for both floors.
           const orbGroundY = e.floor===2 ? FLOOR2_Y : 0;
           orb.position.set(e.x, orbGroundY+0.8, e.z);
-          orb.userData={vx:(dx2/dd)*5,vy:0,vz:(dz3/dd)*5,life:4,isEnemyOrb:true,fire:fireFoe(e),dmg:8+Math.floor(Math.random()*7)+Math.floor(foeTierLevel(e)*1.5)}; /* S1979 — a Fire Elemental's orb burns (Tine's gift, Resist Heat) */ /* S1036 — the orb grows with the foe's tier's level, not yours (#373 A) */
+          orb.userData={vx:(dx2/dd)*5,vy:0,vz:(dz3/dd)*5,life:Math.max(4,dd/5+.4), /* S2867 — it reaches you from the 20 m it shoots from */isEnemyOrb:true,fire:fireFoe(e),dmg:8+Math.floor(foeRand(e)*7)+Math.floor(foeTierLevel(e)*1.5)}; /* S1979 — a Fire Elemental's orb burns (Tine's gift, Resist Heat) */ /* S1036 — the orb grows with the foe's tier's level, not yours (#373 A) */
           dScene.add(orb);BALLS.push(orb);sndEnemyOrb();foeLoosed(e);
         }
       }
@@ -1551,7 +1557,7 @@ function loop(now){
           executeDungeonStrike(e, now);
           foeTurnStruck(e); /* S2843 — its turn ends 0.6 s after the recovery */
         }
-      } else if(!_slam&&!_dwait&&!(e._slamT>0)&&dist<foeReach(e,true).engage&&e.atkCd<=0&&!e.ranged&&(!_dgs||(dist<=FOE_ROLES.close&&foeTurnOpen(e,ENEMIES)))){ /* S2851 — a defender only within 2 m */ /* S1041 — F2b: hull to hull for the sheet's families, 0.9 for the rest */
+      } else if(!_slam&&!_dwait&&!(e._slamT>0)&&dist<foeReach(e,true).engage&&e.atkCd<=0&&(!e.ranged||_rk)&&(!_dgs||(dist<=FOE_ROLES.close&&foeTurnOpen(e,ENEMIES)))){ /* S2851 — a defender only within 2 m */ /* S1041 — F2b: hull to hull for the sheet's families, 0.9 for the rest */
         e.telegraphMax = foeWindUp(e); // S1136 — one in four heavy, for the families with a heavy row
         e.telegraphT = e.telegraphMax;
         foeTurnTake(e); /* S2843 — the tell starts its turn */
