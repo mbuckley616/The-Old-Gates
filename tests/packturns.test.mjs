@@ -52,7 +52,7 @@ const drawn = await page.evaluate(() => { _clear(); const o = _open(); px = o.x;
   _drive(() => { PHP = 1e6; dead = false; const h = P.filter(e => foeTurnHeld(e)); if (h.length === 2) { w = P.find(e => !foeTurnHeld(e)); held = h.length; return true; } return false; }, 600);
   if (!w) { P.forEach(_drop); return { none: true }; }
   const shut = !foeTurnOpen(w, ZE); w.hp = w.maxHp * 10; w.maxHp *= 10; applyMeleeDamage(w, 1); const open = foeTurnOpen(w, ZE);
-  /* S2875 — the free turn makes three for its turn; once it is spent the count falls back to two (it used to stay at three, each fighting on) */
+  /* S2876 — the free turn makes three for its turn; once it is spent the count falls back to two (it used to stay at three, each fighting on) */
   let three = 0, late = 0; P.forEach(e => { e.hp = e.maxHp = 1e5; }); { const x = P.find(e => e !== w && !foeTurnHeld(e)); if (x) { _drop(x); P.splice(P.indexOf(x), 1); } } /* three blades, none left waiting: the case that leaked */
   _drive((k) => { PHP = 1e6; dead = false; blocking = false; const h = P.filter(e => !e.dead && foeTurnHeld(e)).length; if (h > 2) { three++; if (k > 360) late++; } return false; }, 720);
   P.forEach(_drop); return { held, shut, open, three, late }; });
