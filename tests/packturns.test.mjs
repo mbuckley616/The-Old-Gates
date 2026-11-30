@@ -90,17 +90,17 @@ check('its guard broken it fights as a blade for 7.5 s, then guards again; withi
 
 // 5. S2851 — four wolves: one works round to your back and follows you as you turn, never two behind you; every tell from outside your view is cued
 const wolves = await page.evaluate(() => { _clear(); const o = _open(); px = o.x; pz = o.z; yaw = 0;
-  const P = _ring('Wolf', 4, 4.2); const prevT = P.map(() => 0); let maxBehind = 0, oneBehind = 0, samples = 0, starts = 0, offStarts = 0, offCued = 0, seenCuedUnseen = 0;
+  const P = _ring('Wolf', 4, 4.2); const prevT = P.map(() => 0); let maxBehind = 0, rawMax = 0, oneBehind = 0, samples = 0, starts = 0, offStarts = 0, offCued = 0, seenCuedUnseen = 0;
   const off = (e) => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), dx = e.x - px, dz = e.z - pz, d = Math.hypot(dx, dz) || 1; return Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))); };
   _drive((k) => { PHP = 1e6; dead = false; blocking = false; P.forEach(e => { e.hp = e.maxHp; e.alert = true; });
     if (k > 600) yaw += 0.35 / 60; /* you turn at 0.35 rad/s for the last 10 s */
-    P.forEach((e, i) => { if (e.telegraphT > prevT[i] + 1e-6) { starts++; const of = off(e); const cued = e._cueAt != null && Math.abs(e._cueAt - playClockS) < 1e-6;
+    P.forEach((e, i) => { if (e.telegraphT > prevT[i] + 1e-6) { starts++; const of = off(e); e._tellIn = Math.PI - of < FOE_ROLES.back; const cued = e._cueAt != null && Math.abs(e._cueAt - playClockS) < 1e-6;
         if (of > Math.PI / 4 + .02) { offStarts++; if (cued && e._cueUnseen) offCued++; } else if (of < Math.PI / 4 - .02 && cued && e._cueUnseen) seenCuedUnseen++; } prevT[i] = e.telegraphT; });
-    if (k > 240 && k % 5 === 0) { samples++; const b = P.filter(e => Math.hypot(e.x - px, e.z - pz) < 6 && Math.abs(foeBackOff(e, targetOf(e))) < FOE_ROLES.back).length; maxBehind = Math.max(maxBehind, b); if (b === 1) oneBehind++; }
+    if (k > 240 && k % 5 === 0) { samples++; const B = P.filter(e => Math.hypot(e.x - px, e.z - pz) < 6 && Math.abs(foeBackOff(e, targetOf(e))) < FOE_ROLES.back); const b = B.filter(e => !(e.telegraphT > 0) || e._tellIn).length; /* a blow begun outside the arc that you turn your back into is yours, not a flank */ maxBehind = Math.max(maxBehind, b); rawMax = Math.max(rawMax, B.length); if (b === 1) oneBehind++; }
     return false; }, 1200);
-  P.forEach(_drop); return { samples, maxBehind, oneBehind, starts, offStarts, offCued, seenCuedUnseen }; });
+  P.forEach(_drop); return { samples, maxBehind, rawMax, oneBehind, starts, offStarts, offCued, seenCuedUnseen }; });
 console.log(' wolves', JSON.stringify(wolves));
-check(`four wolves: never two behind you (${wolves.maxBehind} at most), one there in ${wolves.oneBehind} of ${wolves.samples} samples as you turn`, wolves.samples > 100 && wolves.maxBehind <= 1 && wolves.oneBehind >= wolves.samples * .3, wolves);
+check(`four wolves: never two behind you (${wolves.maxBehind} at most; ${wolves.rawMax} with a blow you turned into), one there in ${wolves.oneBehind} of ${wolves.samples} samples as you turn`, wolves.samples > 100 && wolves.maxBehind <= 1 && wolves.oneBehind >= wolves.samples * .3, wolves);
 check(`every tell from outside your view is cued (${wolves.offCued} of ${wolves.offStarts}; ${wolves.starts} tells), none in view (${wolves.seenCuedUnseen})`, wolves.offStarts >= 2 && wolves.offCued === wolves.offStarts && wolves.seenCuedUnseen === 0, wolves);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

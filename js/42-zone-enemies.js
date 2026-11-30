@@ -1513,7 +1513,7 @@ function tickZoneEnemies(dt,now,sc){
         if(los){e.arrowCd=2.2+foeRand(e)*.8;fireZoneArrow(e,sc);foeLoosed(e);}} /* S2843 — 2 shooting at you, 0.8 s apart (foeShotOk) */
     } else if(e.alert&&!e.isBoss){ // v80 S135 — a pack spreads: each takes an angle around you instead of queueing on one line
       const packN=ZE.filter(o=>!o.dead&&o.alert&&o!==e&&Math.hypot(o.x-e.x,o.z-e.z)<14).length;
-      if(packN>0){if(e._flank==null)e._flank=(foeRand(e)<.5?-1:1)*(.5+foeRand(e)*.8);const base=Math.atan2(dz2,dx2);const r=Math.max(_stopDist+.3,Math.min(d-.2,2.6));const tx=T.x-Math.cos(base+e._flank)*r,tz=T.z-Math.sin(base+e._flank)*r;const fdx=tx-e.x,fdz=tz-e.z,fd=Math.hypot(fdx,fdz);if(fd>.4&&d>_stopDist+.6){dx2=fdx;dz2=fdz;d=fd;_flk=true;}}
+      if(packN>0&&!(foeIsFlanker(e)&&typeof T.yaw==='number'&&!foeBehindClaim(e,T,ZE))){if(e._flank==null)e._flank=(foeRand(e)<.5?-1:1)*(.5+foeRand(e)*.8);const base=Math.atan2(dz2,dx2);const r=Math.max(_stopDist+.3,Math.min(d-.2,2.6));const tx=T.x-Math.cos(base+e._flank)*r,tz=T.z-Math.sin(base+e._flank)*r;const fdx=tx-e.x,fdz=tz-e.z,fd=Math.hypot(fdx,fdz);if(fd>.4&&d>_stopDist+.6){dx2=fdx;dz2=fdz;d=fd;_flk=true;}} /* S2851 — a beast not holding your back comes straight in: the flank point curved it round behind you in its tell */
     }
     const _gs=!_archer&&e.alert&&!(e.telegraphT>0)?foeGuardSpot(e,T,ZE):null; /* S2851 — a defender stands between you and its archer (74-strikes.js) */
     const _wait=!_archer&&!_gs&&e.alert&&!e.isBoss&&!(e.telegraphT>0)&&!foeTurnOpen(e,ZE); /* S2843 — no turn free: it holds the ring, 3.5–5 m round you (foeRingStep) */

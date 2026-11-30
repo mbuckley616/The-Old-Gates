@@ -237,7 +237,7 @@ function foeTurnOpen(e,list){
   if(!e||e.isBoss||e.wild)return true;
   if(e._freeTurn!=null&&playClockS-e._freeTurn<FOE_TURNS.free)return true;
   const T=targetOf(e);
-  if(foeIsFlanker(e)&&T&&typeof T.yaw==='number'&&Math.abs(foeBackOff(e,T))<FOE_ROLES.back&&!foeBehindClaim(e,T,list))return false; /* S2851 — behind you is the one flanker's: another there waits, and the ring takes it out of the arc */
+  if(foeIsFlanker(e)&&T&&typeof T.yaw==='number'&&Math.abs(foeBackOff(e,T))<FOE_ROLES.back&&!foeBehindClaim(e,T,list)){e._askAt=playClockS;return false;} /* S2851 — behind you is the one flanker's: another there waits, and the ring takes it out of the arc */
   if(foeTurnHeld(e)){ /* a turn is one blow (or one string): with another waiting, it backs off through its recovery and 0.6 s after it, then joins the back of the queue; with none waiting it fights on */
     for(const o of (list||[])){if(o===e||!foeTurnMelee(o)||!o.alert||foeTurnHeld(o)||targetOf(o)!==T)continue;if(o.floor!=null&&e.floor!=null&&o.floor!==e.floor)continue;
       if(o._askAt!=null&&playClockS-o._askAt<FOE_TURNS.fresh)return false;}
@@ -259,14 +259,14 @@ function foeTurnDrawn(e){if(e&&!e.dead&&!foeTurnHeld(e))e._freeTurn=playClockS;}
 // from where you face, and holds there as you turn; the rest keep out of that arc, so there is never more than one behind you.
 function foeRingStep(e,T,dt,inSpd,list){const dx=e.x-T.x,dz=e.z-T.z,d=Math.hypot(dx,dz)||1,R=FOE_TURNS.ring;
   if(e._flank==null)e._flank=(foeRand(e)<.5?-1:1)*(.5+foeRand(e)*.8);let sg=e._flank<0?-1:1;
-  if(d<R[0]){const st=Math.min(R[0]-d,(e.spd||1.5)*dt);return [dx/d*st,dz/d*st];}
-  if(d>R[1]){const st=Math.min(d-R[1],inSpd*dt);return [-dx/d*st,-dz/d*st];}
-  let spd=FOE_TURNS.side;
-  if(foeIsFlanker(e)&&T&&typeof T.yaw==='number'){spd=FOE_ROLES.flankSpd;const off=foeBackOff(e,T); /* signed, from straight behind you */
-    if(foeBehindClaim(e,T,list)){if(Math.abs(off)<.06)return [0,0];sg=off>0?1:-1;spd=Math.min(spd,Math.abs(off)*d/Math.max(dt,1e-3));}
-    else if(Math.abs(off)<FOE_ROLES.back+.1){sg=off>0?-1:1;e._flank=sg*Math.abs(e._flank);} /* in the arc, or at its edge: out the near side, and keep going round that way */
-  }
-  const st=spd*dt;return [-dz/d*st*sg,dx/d*st*sg];}
+  let rad=null;if(d<R[0]){const st=Math.min(R[0]-d,(e.spd||1.5)*dt);rad=[dx/d*st,dz/d*st];}else if(d>R[1]){const st=Math.min(d-R[1],inSpd*dt);rad=[-dx/d*st,-dz/d*st];}
+  const fl=foeIsFlanker(e)&&T&&typeof T.yaw==='number';
+  if(!fl){if(rad)return rad;const st=FOE_TURNS.side*dt;return [-dz/d*st*sg,dx/d*st*sg];}
+  /* a flanker goes round as it comes in or backs out too: backing straight out from behind you kept it behind you */
+  let spd=FOE_ROLES.flankSpd;const off=foeBackOff(e,T); /* signed, from straight behind you */
+  if(foeBehindClaim(e,T,list)){if(Math.abs(off)<.06)spd=0;else{sg=off>0?1:-1;spd=Math.min(spd,Math.abs(off)*d/Math.max(dt,1e-3));}}
+  else if(Math.abs(off)<FOE_ROLES.back+.1){sg=off>0?-1:1;e._flank=sg*Math.abs(e._flank);} /* in the arc, or at its edge: out the near side, and keep going round that way */
+  const st=spd*dt,tx=-dz/d*st*sg,tz=dx/d*st*sg;return rad?[rad[0]+tx,rad[1]+tz]:[tx,tz];}
 // Ranged: whether e may loose at its target now (2 shooting, 0.8 s apart); foeLoosed marks the loosing.
 function foeShotOk(e,list){const T=targetOf(e),last=FOE_LOOSE.get(T);if(last!=null&&playClockS-last<FOE_TURNS.gap&&playClockS>=last)return false;
   let n=0;for(const o of (list||[])){if(o===e||o.dead||targetOf(o)!==T)continue;if(o._loosedAt!=null&&playClockS-o._loosedAt<FOE_TURNS.shooting&&playClockS>=o._loosedAt)n++;}
