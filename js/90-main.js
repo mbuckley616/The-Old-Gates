@@ -1449,10 +1449,12 @@ function loop(now){
       // S404 — a lair's master winds up its slam: it holds still and starts no other blow until it lands
       const _slam=tickMasterSlam(e,dt,dist,now);
       // Ranged enemies hold at distance 3-5; melee enemies always close
-      const _dwait=!e.ranged&&!e.isBoss&&!_slam&&!(e.telegraphT>0)&&!foeTurnOpen(e,ENEMIES); /* S2843 — no turn free: it holds the ring, 3.5–5 m round you (foeRingStep, 74-strikes.js) */
+      const _dgs=!e.ranged&&!_slam&&!(e.telegraphT>0)?foeGuardSpot(e,T,ENEMIES):null; /* S2851 — a defender stands between you and its archer (74-strikes.js) */
+      if(_dgs){const gx=_dgs.x-e.x,gz=_dgs.z-e.z,gd=Math.hypot(gx,gz);if(gd>.05){const step=Math.min(gd,(e.spd||1.2)*dt);const[nx,nz]=dSlide(e.x,e.z,gx/gd*step,gz/gd*step);e.x=nx;e.z=nz;}}
+      const _dwait=!_dgs&&!e.ranged&&!e.isBoss&&!_slam&&!(e.telegraphT>0)&&!foeTurnOpen(e,ENEMIES); /* S2843 — no turn free: it holds the ring, 3.5–5 m round you (foeRingStep, 74-strikes.js) */
       const _dring=_dwait&&dist<=FOE_TURNS.ring[1]+.3; /* farther off it comes along its path as any, and stops at the ring's 3.5 m */
-      if(_dring){const st=foeRingStep(e,T,dt,dungeonChaseSpeed(e));const[nx,nz]=dSlide(e.x,e.z,st[0],st[1]);e.x=nx;e.z=nz;e._close=true;}
-      const wantsToChase=!_slam&&!_dring&&(!e.ranged||(dist>4.5));
+      if(_dring){const st=foeRingStep(e,T,dt,dungeonChaseSpeed(e),ENEMIES);const[nx,nz]=dSlide(e.x,e.z,st[0],st[1]);e.x=nx;e.z=nz;e._close=true;}
+      const wantsToChase=!_slam&&!_dring&&!_dgs&&(!e.ranged||(dist>4.5));
       e._close=false;
       // S622 — the path is cells: in your cell it is empty, and a foe that stopped there 0.9–1.4 off never swung. It now comes
       // straight at you in your cell, and plans again a quarter-second after you step into another cell, not up to 1.2 s later.
@@ -1546,13 +1548,13 @@ function loop(now){
           executeDungeonStrike(e, now);
           foeTurnStruck(e); /* S2843 — its turn ends 0.6 s after the recovery */
         }
-      } else if(!_slam&&!_dwait&&!(e._slamT>0)&&dist<foeReach(e,true).engage&&e.atkCd<=0&&!e.ranged){ /* S1041 — F2b: hull to hull for the sheet's families, 0.9 for the rest */
+      } else if(!_slam&&!_dwait&&!(e._slamT>0)&&dist<foeReach(e,true).engage&&e.atkCd<=0&&!e.ranged&&(!_dgs||(dist<=FOE_ROLES.close&&foeTurnOpen(e,ENEMIES)))){ /* S2851 — a defender only within 2 m */ /* S1041 — F2b: hull to hull for the sheet's families, 0.9 for the rest */
         e.telegraphMax = foeWindUp(e); // S1136 — one in four heavy, for the families with a heavy row
         e.telegraphT = e.telegraphMax;
         foeTurnTake(e); /* S2843 — the tell starts its turn */
         // v63 — Stamp combatYaw at windup start (see zone tick for rationale).
         e.combatYaw = Math.atan2(T.x - e.x, T.z - e.z);
-        sndTelegraph();
+        foeTellCue(e); /* S2851 */
       }});
     CHESTS.forEach(ch=>{if(ch.floor===currentFloor&&lookingAt(ch)&&(!ch.opened||ch.items.length>0)){ch._near=true;}else{ch._near=false;}}); // v80 — look-at
     // Sigil glow — brightens with proximity + slow breathing pulse

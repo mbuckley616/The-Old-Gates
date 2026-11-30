@@ -1513,10 +1513,12 @@ function tickZoneEnemies(dt,now,sc){
         if(los){e.arrowCd=2.2+foeRand(e)*.8;fireZoneArrow(e,sc);foeLoosed(e);}} /* S2843 — 2 shooting at you, 0.8 s apart (foeShotOk) */
     } else if(e.alert&&!e.isBoss){ // v80 S135 — a pack spreads: each takes an angle around you instead of queueing on one line
       const packN=ZE.filter(o=>!o.dead&&o.alert&&o!==e&&Math.hypot(o.x-e.x,o.z-e.z)<14).length;
-      if(packN>0){if(e._flank==null)e._flank=(foeRand(e)<.5?-1:1)*(.5+foeRand(e)*.8);const base=Math.atan2(dz2,dx2);const r=Math.max(_stopDist+.3,Math.min(d-.2,2.6));const tx=T.x-Math.cos(base+e._flank)*r,tz=T.z-Math.sin(base+e._flank)*r;const fdx=tx-e.x,fdz=tz-e.z,fd=Math.hypot(fdx,fdz);if(fd>.4&&d>_stopDist+.6){dx2=fdx;dz2=fdz;d=fd;_flk=true;}}
+      if(packN>0&&!(foeIsFlanker(e)&&typeof T.yaw==='number'&&!foeBehindClaim(e,T,ZE))){if(e._flank==null)e._flank=(foeRand(e)<.5?-1:1)*(.5+foeRand(e)*.8);const base=Math.atan2(dz2,dx2);const r=Math.max(_stopDist+.3,Math.min(d-.2,2.6));const tx=T.x-Math.cos(base+e._flank)*r,tz=T.z-Math.sin(base+e._flank)*r;const fdx=tx-e.x,fdz=tz-e.z,fd=Math.hypot(fdx,fdz);if(fd>.4&&d>_stopDist+.6){dx2=fdx;dz2=fdz;d=fd;_flk=true;}} /* S2851 — a beast not holding your back comes straight in: the flank point curved it round behind you in its tell */
     }
-    const _wait=!_archer&&e.alert&&!e.isBoss&&!(e.telegraphT>0)&&!foeTurnOpen(e,ZE); /* S2843 — no turn free: it holds the ring, 3.5–5 m round you (foeRingStep) */
-    if(_wait){const st=foeRingStep(e,T,dt,chaseSpeed(e)*foeFootMult(e)),nx=e.x+st[0],nz=e.z+st[1];if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}else{const sl=Math.hypot(st[0],st[1]);if(sl>1e-6)foeSlide(e,st[0]/sl,st[1]/sl,sl);}}
+    const _gs=!_archer&&e.alert&&!(e.telegraphT>0)?foeGuardSpot(e,T,ZE):null; /* S2851 — a defender stands between you and its archer (74-strikes.js) */
+    const _wait=!_archer&&!_gs&&e.alert&&!e.isBoss&&!(e.telegraphT>0)&&!foeTurnOpen(e,ZE); /* S2843 — no turn free: it holds the ring, 3.5–5 m round you (foeRingStep) */
+    if(_gs){const gx=_gs.x-e.x,gz=_gs.z-e.z,gd=Math.hypot(gx,gz);if(gd>.05){const step=Math.min(gd,(e.spd||1.2)*foeFootMult(e)*dt),nx=e.x+gx/gd*step,nz=e.z+gz/gd*step;if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}else foeSlide(e,gx/gd,gz/gd,step);}} /* at its walk */
+    else if(_wait){const st=foeRingStep(e,T,dt,chaseSpeed(e)*foeFootMult(e),ZE),nx=e.x+st[0],nz=e.z+st[1];if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}else{const sl=Math.hypot(st[0],st[1]);if(sl>1e-6)foeSlide(e,st[0]/sl,st[1]/sl,sl);}}
     else if(!_archer&&(_flk||d>_stopDist)&&e._windup==null){ /* S2843 — a flank point nearer than its stand stalled it: 1 Bandit in 4 never closed */ /* S634 — a boss winding up its heavy (85-world-sea.js) holds its ground, so a step clear stays clear at the faster chase */
       const step=Math.min(_flk?d:1e9,(e.alert&&!e.isBoss?chaseSpeed(e):e.spd)*foeFootMult(e)*dt); /* S2475 — snow and mud slow the chase as the flight */ // alert, they come at a run (S634: near your walk)
       const nx=e.x+dx2/d*step,nz=e.z+dz2/d*step;
@@ -1572,7 +1574,7 @@ function tickZoneEnemies(dt,now,sc){
         foeStringNext(e); /* S1162 — the string's second blow: the snap, no second leap; the stamp all round */
         foeTurnStruck(e); /* S2843 — its turn ends 0.6 s after the recovery */
       }
-    } else if(dist<_fr.engage && e.atkCd<=0 && !_wait){ /* S1041 — F2b: where the tell starts, hull to hull for the sheet's families; a boss's bite its biteRange less its snout */
+    } else if(dist<_fr.engage && e.atkCd<=0 && !_wait && (!_gs||(dist<=FOE_ROLES.close&&foeTurnOpen(e,ZE)))){ /* S2851 — a defender takes its turn only with you within 2 m */ /* S1041 — F2b: where the tell starts, hull to hull for the sheet's families; a boss's bite its biteRange less its snout */
       // v61c2 — bosses use bossDef.telegraphBase (0.6s for Faolchú) scaled
       // by the current phase's telegraphMult (1.0 / 0.85 / 0.55) so the
       // wind-up shortens as HP drops — Phase 3 reads as frenzy.
@@ -1596,9 +1598,9 @@ function tickZoneEnemies(dt,now,sc){
       // descending growl-scream replacing the generic chirp; signals to
       // the player that this is not a regular enemy wind-up.
       if(e.isBoss && e.bossId==='faolchu' && typeof sndFaolchuGrowl==='function'){
-        sndFaolchuGrowl();
+        foeTellCue(e,sndFaolchuGrowl);
       } else {
-        sndTelegraph();
+        foeTellCue(e); /* S2851 — from outside your view, the heavier cue (74-strikes.js) */
       }
     }
   });

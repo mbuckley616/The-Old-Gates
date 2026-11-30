@@ -1,7 +1,9 @@
 // Session 2843 — foes and bosses B (Michael's B on #2204, docs/design/foes-and-bosses.md), the turns. Four Bandits round you
 // used to be four tells at once. Now at most 2 melee foes hold a turn on one target (the tell, the blow's recovery and 0.6 s
 // after), the rest hold a ring 3.5–5 m off, the turn passes to whoever waited longest, a foe you strike takes a free turn, and
-// no more than 2 archers shoot, 0.8 s apart. Driven by the game's own loop at fixed 1/60 ticks, outside Dunmore, by day.
+// no more than 2 archers shoot, 0.8 s apart. Session 2851: a Captain guards an archer (min(4 m, half the way) out on its line
+// to you, fighting only within 2 m), four wolves keep one and only one at your back as you turn, and every tell from outside your
+// view is cued. Driven by the game's own loop at fixed 1/60 ticks, outside Dunmore, by day.
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -64,5 +66,41 @@ const shots = await page.evaluate(() => { _clear(); const o = _open(); px = o.x;
   return { n: L.length, minGap: +minGap.toFixed(2), maxIn3, who: new Set(L.map(s => s.i)).size }; });
 console.log(' shots', JSON.stringify(shots));
 check(`three archers loose no two arrows within 0.8 s (${shots.n} loosings, closest ${shots.minGap} s) and no more than 2 shoot in 3 s (${shots.maxIn3})`, shots.n >= 4 && shots.minGap >= .79 && shots.maxIn3 <= 2, shots);
+
+// 4. S2851 — a Captain guards an archer 14 m off: it stands on the archer's line to you, min(4 m, half the way) out, and fights only within 2 m
+const guard = await page.evaluate(() => { _clear(); const o = _open(); px = o.x; pz = o.z; yaw = 0;
+  const C = _spawn('Bandit Captain', px + 2, pz - 8); /* 6.3 m from its archer, inside the 10 m */ C.alert = true; const A = _spawn('Bandit Archer', px, pz - 14); A.alert = true;
+  let n = 0, near = 0, worst = 0, tells = 0, far = 0; const lineD = [];
+  _drive((k) => { PHP = 1e6; dead = false; blocking = false; A.hp = A.maxHp; C.hp = C.maxHp;
+    if (C.telegraphT > 0 && Math.hypot(C.x - px, C.z - pz) > 2.05) far++;
+    if (k > 240 && k % 6 === 0) { const sp = C._gs; if (!sp) { n++; worst = 99; return false; } n++; const dd = Math.hypot(C.x - sp.x, C.z - sp.z); worst = Math.max(worst, dd); if (dd <= 1) near++;
+      const ax = px - A.x, az = pz - A.z, al = Math.hypot(ax, az) || 1; lineD.push(Math.abs((C.x - A.x) * az - (C.z - A.z) * ax) / al); }
+    return false; }, 900);
+  const guarded = A._guardBy === C;
+  // its guard broken: a plain blade for the 1.5 s stagger and 6 s after, then it guards again
+  C._guardBroke = playClockS; const broke = foeGuardSpot(C, targetOf(C), ZE) == null;
+  C._guardBroke = playClockS - 7.6; C._gsAt = null; const back = foeGuardSpot(C, targetOf(C), ZE) != null;
+  // with you on its heels it takes its turn
+  px = C.x + 1.4; pz = C.z; let tell = false; _drive(() => { PHP = 1e6; dead = false; blocking = false; if (C.telegraphT > 0) { tell = true; return true; } return false; }, 300);
+  _drop(C); _drop(A);
+  return { n, near, worst: +worst.toFixed(2), far, guarded, broke, back, tell, lineMax: lineD.length ? +Math.max(...lineD).toFixed(2) : null }; });
+console.log(' guard', JSON.stringify(guard));
+check(`a Captain guards its archer: within 1 m of its spot in ${guard.near} of ${guard.n} samples (≥ 90%), off the line by ${guard.lineMax} m at most, no tell from beyond 2 m (${guard.far})`, guard.n >= 20 && guard.near >= guard.n * .9 && guard.guarded && guard.far === 0, guard);
+check('its guard broken it fights as a blade for 7.5 s, then guards again; within 2 m it takes its turn', guard.broke && guard.back && guard.tell, guard);
+
+// 5. S2851 — four wolves: one works round to your back and follows you as you turn, never two behind you; every tell from outside your view is cued
+const wolves = await page.evaluate(() => { _clear(); const o = _open(); px = o.x; pz = o.z; yaw = 0;
+  const P = _ring('Wolf', 4, 4.2); const prevT = P.map(() => 0); let maxBehind = 0, rawMax = 0, oneBehind = 0, samples = 0, starts = 0, offStarts = 0, offCued = 0, seenCuedUnseen = 0;
+  const off = (e) => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), dx = e.x - px, dz = e.z - pz, d = Math.hypot(dx, dz) || 1; return Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))); };
+  _drive((k) => { PHP = 1e6; dead = false; blocking = false; P.forEach(e => { e.hp = e.maxHp; e.alert = true; });
+    if (k > 600) yaw += 0.35 / 60; /* you turn at 0.35 rad/s for the last 10 s */
+    P.forEach((e, i) => { if (e.telegraphT > prevT[i] + 1e-6) { starts++; const of = off(e); e._tellIn = Math.PI - of < FOE_ROLES.back; const cued = e._cueAt != null && Math.abs(e._cueAt - playClockS) < 1e-6;
+        if (of > Math.PI / 4 + .02) { offStarts++; if (cued && e._cueUnseen) offCued++; } else if (of < Math.PI / 4 - .02 && cued && e._cueUnseen) seenCuedUnseen++; } prevT[i] = e.telegraphT; });
+    if (k > 240 && k % 5 === 0) { samples++; const B = P.filter(e => Math.hypot(e.x - px, e.z - pz) < 6 && Math.abs(foeBackOff(e, targetOf(e))) < FOE_ROLES.back); const b = B.filter(e => !(e.telegraphT > 0) || e._tellIn).length; /* a blow begun outside the arc that you turn your back into is yours, not a flank */ maxBehind = Math.max(maxBehind, b); rawMax = Math.max(rawMax, B.length); if (b === 1) oneBehind++; }
+    return false; }, 1200);
+  P.forEach(_drop); return { samples, maxBehind, rawMax, oneBehind, starts, offStarts, offCued, seenCuedUnseen }; });
+console.log(' wolves', JSON.stringify(wolves));
+check(`four wolves: never two behind you (${wolves.maxBehind} at most; ${wolves.rawMax} with a blow you turned into), one there in ${wolves.oneBehind} of ${wolves.samples} samples as you turn`, wolves.samples > 100 && wolves.maxBehind <= 1 && wolves.oneBehind >= wolves.samples * .3, wolves);
+check(`every tell from outside your view is cued (${wolves.offCued} of ${wolves.offStarts}; ${wolves.starts} tells), none in view (${wolves.seenCuedUnseen})`, wolves.offStarts >= 2 && wolves.offCued === wolves.offStarts && wolves.seenCuedUnseen === 0, wolves);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
