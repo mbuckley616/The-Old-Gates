@@ -1946,6 +1946,7 @@ function killZoneEnemy(e,sc,tag=''){
   if(e.wild&&typeof wildTaken==='function')wildTaken(e);
   if(e.farmStock&&typeof stockKilled==='function')try{stockKilled(e);}catch(err){console.warn('stock',err);} /* S2008 — a farm's beast is theft (#1275 B) */
   if(!e.farmStock&&typeof poachKilled==='function')try{poachKilled(e);}catch(err){console.warn('poach',err);} /* S2235 — a beast of a lord's chase (#1540 B) */
+  if(e.elite&&typeof foeEliteLoot==='function')foeEliteLoot(e,items); /* S2855 — an elite's one more roll */
   bodyMeat(e,items,e.id?`${e.id}:corpse:${lootDay()}`:undefined); /* S1486 — meat off a bear, a boar or a wolf */
   bodyHide(e,items); /* S2123 — its hide, for a skinning knife */
   bodyPicks(e,items,e.id?`${e.id}:corpse:${lootDay()}`:undefined); // S633 — a bandit's, kobold's, skeleton's or goblin's body may hold picks (#191 A)
