@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interface settings</title>
+<!-- The interface's settings in the new look (concept artist, 30 Nov 2026; OG-136): a fourth column on the game's settings sheet
+     (A text, contrast and a hold for a crime; B with the HUD in three levels; C the HUD piece by piece), each at work over
+     hud.js's scene. Serve docs/prototypes/ (not this folder alone). -->
+<link href="../ui/fonts/fonts.css" rel="stylesheet">
+<link href="../hud/kit.css" rel="stylesheet">
+<link href="./hud.css" rel="stylesheet">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<div id="note">The interface's settings in the new look (OG-136). ?level=a|b|c &amp;view=sheet|play &amp;hud=full|quiet|clear &amp;text=100|125|150 &amp;contrast=0|1 &amp;hold=0|1|2. Drag to look.</div>
+<script type="module" src="./settings.js"></script>
+</body>
+</html>
