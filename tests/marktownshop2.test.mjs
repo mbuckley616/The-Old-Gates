@@ -14,7 +14,7 @@ import path from 'path'; import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const TR = ['potion', 'weapon'], WORD = { misc: 'goods shop', armor: 'armourer', barber: 'barber', potion: 'healer', weapon: 'weaponsmith' };
 const PIECE = { misc: 'rack', armor: 'stand', barber: 'chair', potion: 'rack', weapon: 'rack' };
-const towns = () => { anchoredPlaces(); return [...CELLS.values()].filter(c => c.type !== 'sea' && nationKeyOf(c.i, c.j) === 'mark').flatMap(c => c.sites).filter(s => ['port', 'city', 'town'].includes(s.kind)).slice(0, 4).map(s => s.id); };
+const towns = () => { anchoredPlaces(); return [...CELLS.values()].filter(c => c.type !== 'sea' && nationKeyOf(c.i, c.j) === 'mark').flatMap(c => c.sites).filter(s => ['port', 'city', 'town'].includes(s.kind)).sort((a, b) => (a.kind === 'port') - (b.kind === 'port')).slice(0, 4).map(s => s.id); }; /* S2849 — cities and towns first: the first three Markish ports hold no town-house shop at s2162 and were settled for nothing, about 230 s on a slow runner */
 
 const g = await boot({ look: 'new' }); const { page } = g; await g.intoWorld();
 let site = null, lots = [];
