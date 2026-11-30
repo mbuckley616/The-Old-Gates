@@ -15,6 +15,16 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
+### Foes and bosses: how fast a broken pack flees (from the designer, 2026-11-30, #2253)
+**The question.** When a human pack breaks (B on #2204), its survivors run, and they are gone past 30 m. Your sprint is 4.7 m/s untrained, and a full bar lasts about 7 s. How fast should they run? Beasts run at 6 m/s whatever is chosen.
+
+**Options.**
+- **A (recommended).** 4.2 m/s. A sprint closes about 3.5 m on one bar: you catch the one who broke nearest, and you shoot the rest or let them go.
+- **B.** 4.7 m/s, your sprint. Only a bow or a spell catches one.
+- **C.** 3.8 m/s, a jog. You catch every one of them.
+
+**Recommendation.** A: the rout feels won without becoming a chore, and a trained runner (Athletics) catches more of them. Build sheet: `docs/design/foes-and-bosses-build.md` (*The open number*).
+
 ## Answered
 ### The courtyard house on a terraced town (from the look builder, 2026-11-29, #2236)
 **The question.** Since the terraced towns landed (S2793–S2811), no Aurennais port has the courtyard house (PKIT.au.courtyard, Michael's A on #329 and #318), nor does an inland town on terraces; only the flat towns keep it, and `courthouse` is red on main. A terrace band is 28 m between its edges with a cross street through its middle, so a house fronting a street has about 11 m before the bank; the courtyard house is 15.5 m deep. Facing it onto a climbing street puts it across the band's cross street, and sliding it along its street (±10 m) finds nowhere.
