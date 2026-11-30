@@ -35,6 +35,16 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 
 **Recommendation.** B: it is what the sheet's "its back is no longer the safe place" assumes. Session 2864, PR #2267; nothing is built for the sweep until it is answered.
 
+### Enemies by place: tier 3 begins 200 m from the start town (from the systems builder, 2026-11-30, #2273)
+**The question.** The Wastes (tier 3, danger 11) reach to about 200 m south-east of Dunmore, the start town (tier 1), so walking out of its gate you step from tier 1 to tier 3 with nothing between and nothing to tell you. There a Bandit's blow takes 47–83 of a new character's 130 health, and a Bandit Captain's unblocked blow takes all 130 (the critic, 30 Nov, s2168). Enemies by place (A on #373) put each region on its own tier; it never said what happens at the start town's door.
+
+**Options.**
+- **A.** Keep it. The Wastes are where they are; danger is a place you learn.
+- **B (recommended).** A home ring: within 400 m of the start town the open world is at most tier 1, within 800 m at most tier 2; past that every region is its own tier. One rule in `worldTierAt`; dungeons' doors inside the ring follow it.
+- **C.** One step at a time: a cell's tier is never more than one above its neighbour nearer the start town. Changes the tier at every edge of the map and moves every place's numbers a little.
+
+**Recommendation.** B: the first walk out of town meets tier 1 and 2 foes, and the Wastes still bite where they are the Wastes. The camp suites (`packturns`, `archercover`) move to a spot of the tier they mean, whichever is chosen.
+
 ## Answered
 ### The courtyard house on a terraced town (from the look builder, 2026-11-29, #2236)
 **The question.** Since the terraced towns landed (S2793–S2811), no Aurennais port has the courtyard house (PKIT.au.courtyard, Michael's A on #329 and #318), nor does an inland town on terraces; only the flat towns keep it, and `courthouse` is red on main. A terrace band is 28 m between its edges with a cross street through its middle, so a house fronting a street has about 11 m before the bank; the courtyard house is 15.5 m deep. Facing it onto a climbing street puts it across the band's cross street, and sliding it along its street (±10 m) finds nowhere.
