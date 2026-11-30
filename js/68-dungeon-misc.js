@@ -1014,7 +1014,7 @@ function tickBreath(dt){for(let i=_BREATH.length-1;i>=0;i--){const b=_BREATH[i];
 function tickDragons(dt){const E=activeZoneId==='world'?(ZONES.world&&ZONES.world.enemies||[]):(typeof ENEMIES!=='undefined'?ENEMIES:[]);for(const e of E){if(e.dead||!e.dragon)continue;if(!e._dragonBuilt)detailDragon(e);
     // wings beat while alert
     if(e.mesh&&e.alert){const t=performance.now()*.004;e.mesh.children.forEach(c=>{if(c._wing)c.rotation.z=c._wing*(.35+Math.sin(t)*.35);});}
-    if(!e.alert)continue;e._breathT=(e._breathT==null?3:e._breathT)-dt;if(e._breathT<=0)dragonBreath(e);}
+    if(!e.alert||(typeof bossBusy==='function'&&bossBusy(e)))continue;e._breathT=(e._breathT==null?3:e._breathT)-dt; /* S2860 — no breath while it rears or stands open */if(e._breathT<=0)dragonBreath(e);}
   tickBreath(dt);}
 
 // v80 — step back into a saved place once the world around its door exists

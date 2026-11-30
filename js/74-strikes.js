@@ -929,7 +929,7 @@ function tickMasterSlam(e,dt,dist,now){
     showMsg(`${e.name} slams the ground under you: ${dmg}.`,'#ff6060');
     if(PHP<=0&&!dead)playerDead();
     return false;}
-  if(!e.alert||e.disguised||e.dormant)return false;
+  if(!e.alert||e.disguised||e.dormant||bossBusy(e))return false; /* S2860 — no slam while it rears or stands open */
   e._slamCd-=dt;
   if(e._slamCd>0||dist>=SLAM_NEAR||e.telegraphT>0||isStaggered(e))return false;
   e._slamT=SLAM_TELL;e.telegraphMax=SLAM_TELL;e.path=[];
@@ -937,6 +937,52 @@ function tickMasterSlam(e,dt,dist,now){
   showMsg(`${e.name} rears up to strike the ground.`,'#ffb060');
   {const r=slamRing(e);r.material.opacity=slamRingOpacity(0);r.visible=true;}
   return true;}
+
+// S2860 — the phase machine (foes and bosses B, session 6; docs/design/foes-and-bosses-build.md, *The phase machine*). A boss's phase
+// is read from its health, 100 / 60 / 30%, and never saved: a reload takes it up where its health stands, with no rear. Crossing down
+// into a phase (two thresholds in one blow is one crossing, to the lower) it rears 1.2 s, holding still and beyond any stagger, then
+// strikes a 4 m ring for its heavy blow (×1.0), rolled through or stepped out of as the slam, through any block. Then it stands open
+// 1.5 s: it starts no blow, slam or breath, and takes posture ×2 (applyPostureDamage). Each phase's tells are ×0.9 the last (×0.9, then
+// ×0.81), never under TELL_MIN. The Faolchú, a lair's master and a dragon have it; the sea serpent keeps its own. The clock is playClockS.
+// The masters' and dragons' new moves by phase are session 7's.
+const BOSS_PHASES={at:[.6,.3],tell:.9,rear:1.2,ring:4,ringMult:1.0,open:1.5,openPosture:2};
+function bossPhased(e){return !!(e&&(e.master||e.dragon||(e.isBoss&&e.bossDef&&e.bossId==='faolchu')));}
+function bossPhaseOf(e){const f=e&&e.maxHp>0?e.hp/e.maxHp:1;return f<=BOSS_PHASES.at[1]?3:f<=BOSS_PHASES.at[0]?2:1;}
+function bossTellMult(e){return bossPhased(e)?Math.pow(BOSS_PHASES.tell,((e._phase!=null)?e._phase:bossPhaseOf(e))-1):1;}
+function bossRearing(e){return !!(e&&e._rearUntil>playClockS);}
+function bossOpen(e){return !!(e&&!bossRearing(e)&&e._openUntil>playClockS);}
+function bossBusy(e){return bossRearing(e)||bossOpen(e);}
+function bossRing(e){if(activeZoneId!=='dungeon'||typeof dScene==='undefined'||!dScene)return null;const r=slamRing(e);r.scale.setScalar(BOSS_PHASES.ring/SLAM_R);return r;}
+// Ticked by the dungeon's and the world's foe ticks; true while the boss rears or stands open, when the tick moves it no further.
+function bossPhaseTick(e,now){
+  if(!bossPhased(e)||e.dead)return false;
+  if(e._phase==null){e._phase=bossPhaseOf(e);return false;}
+  const p=bossPhaseOf(e);
+  if(p>e._phase){
+    e._phase=p;e._rearUntil=playClockS+BOSS_PHASES.rear;e._openUntil=e._rearUntil+BOSS_PHASES.open;e._rearStruck=false;e._rears=(e._rears||0)+1;
+    if(e._slamT>0)slamCancel(e);else telegraphReset(e);
+    e.telegraphT=0;e._heavy=false;e._feint=0;e._string=0;e.path=[];unstagger(e);
+    if(typeof sndTelegraph==='function')sndTelegraph();
+    showMsg(`${e.name} rears up to strike the ground.`,'#ffb060');
+  }
+  if(bossRearing(e)){
+    unstagger(e);e.telegraphMax=BOSS_PHASES.rear;const k=1-(e._rearUntil-playClockS)/BOSS_PHASES.rear;telegraphPulse(e,k);
+    const r=bossRing(e);if(r){r.visible=true;r.material.opacity=slamRingOpacity(k);}
+    return true;
+  }
+  if(e._rearUntil>0&&!e._rearStruck){
+    e._rearStruck=true;telegraphReset(e);if(e._slamRing){e._slamRing.visible=false;e._slamRing.scale.setScalar(1);}
+    if(typeof sfxNoise==='function')sfxNoise(.5,0,0,.32,220);
+    const T=targetOf(e),d=Math.hypot(T.x-e.x,T.z-e.z);
+    if(d>=BOSS_PHASES.ring)e._rearLast='clear';
+    else if(rollUntouchable(now/1000))e._rearLast='rolled';
+    else{const dmg=_warded(Math.max(1,Math.round(foeBlow(e)*HEAVY_ROW({}).dmg*BOSS_PHASES.ringMult)),e);PHP=Math.max(0,PHP-dmg);hurtT=.5;lastHitT=now/1000;lvAct.damageTaken+=dmg;armourUse();e._rearLast=dmg;
+      if(typeof sndPlayerHurt==='function')sndPlayerHurt();updateHUD();
+      showMsg(`${e.name} slams the ground under you: ${dmg}.`,'#ff6060');
+      if(PHP<=0&&!dead)playerDead();}
+  }
+  if(bossOpen(e)){e.atkCd=Math.max(e.atkCd||0,e._openUntil-playClockS);return true;}
+  return false;}
 
 // Returns a display tag showing notable resist/def interaction, or '' if fully neutral.
 // Priority: defPierced (Smól Mastery) > strong weak/resist > mild weak/resist > neutral.
