@@ -211,13 +211,67 @@
       CLIFF_SITES.set(k,L);}
     finally{_cliffBusy=0;}
     return L;}
-  function coastCliff(x,z,h,f,isl){
+  function coastCliff(x,z,h,f,isl){const c=coastCliffBase(x,z,h,f,isl);return f<.49?seaStackH(x,z,c):c;}
+  function coastCliffBase(x,z,h,f,isl){
     const L=cliffSites(x,z);if(!L||!L.on)return h;
     let k=sstep(.24,.36,fbm(x,z,900,SEED+90,2))*sstep(.6,1,isl);if(k<=0)return h;
     const D=L.d;for(let q=0;q<D.length;q+=3){const dx=x-D[q],dz=z-D[q+1],R=D[q+2];if(dx*dx+dz*dz<R*R){k*=sstep(R-120,R,Math.hypot(dx,dz));if(k<=0)return h;}}
     const H=18+34*fbm(x,z,420,SEED+91,2),u=f>=.5?sstep(.66,.5,f):1,t=sstep(.5,.485,f);
     const hc=(h+H*u)*(1-t)+Math.min(h,-3)*t;
     return h+(hc-h)*k;}
+  /* S2868 — sea stacks off the Gatelands' cliffs (P10b's *Coastal Cliffs*, OG-147: dark pillars standing in the sea below the brink; OG-099's
+     "sea cliffs with arches and stacks"). One candidate a 140 m square of a grid, jittered inside its middle 60%, so a stack's reach (under
+     27 m) never leaves its square and a height reads one square only. 60% of the squares hold one, and only where the point is within about
+     140 m of a brink (seaBare's f .36 to .475), with no islet, and the cliff's weight there over .5 (the coverage fbm read from .20 to .32, a
+     little wider than the cliffs' own .24 to .36, and the sites' clearances as coastCliff's): so never by a port or a town. A stack is 6–14 m in
+     radius and stands 26–56 m. Its body is a mesh (placeSeaStacks); the land under it (seaStackH) rises inside that body, 1 m short of its rim
+     and 12% of its height under its cap, so a swimmer or a ship meets rock and the 4 m terrain grid never shows its cone through the stone.
+     Cached by square; a square read while the cells are being made (cliffSites null) is not cached. -> h */
+  const STACK_G=140,SEA_STACKS=new Map();
+  function seaStackAt(gi,gj){const k=gi+','+gj;if(SEA_STACKS.has(k))return SEA_STACKS.get(k);
+    let S=0;
+    if(hash01(gi,gj,61)<.6){const x=(gi+.2+.6*hash01(gi,gj,62))*STACK_G,z=(gj+.2+.6*hash01(gi,gj,63))*STACK_G;
+      const L=cliffSites(x,z);if(!L)return 0;
+      if(L.on){const kf=SEA_F,ki=SEA_ISL;let f=1,isl=1;
+        try{const c=cellOf(x,z),cl=getCell(c[0],c[1]);seaBare(x,z,cl?cl.islets:null);f=SEA_F;isl=SEA_ISL;}finally{SEA_F=kf;SEA_ISL=ki;}
+        let w=(f>.36&&f<.475&&isl>=1)?sstep(.2,.32,fbm(x,z,900,SEED+90,2)):0;
+        const D=L.d;for(let q=0;w>0&&q<D.length;q+=3){const dx=x-D[q],dz=z-D[q+1],R=D[q+2];if(dx*dx+dz*dz<R*R)w*=sstep(R-120,R,Math.hypot(dx,dz));}
+        if(w>.5){const a=hash01(gi,gj,64),b=hash01(gi,gj,65);S={x,z,r:6+8*a,H:26+30*b*(.6+.4*a)};}}}
+    SEA_STACKS.set(k,S);return S;}
+  function seaStackH(x,z,h){const S=seaStackAt(Math.floor(x/STACK_G),Math.floor(z/STACK_G));if(!S)return h;
+    const dx=x-S.x,dz=z-S.z;if(dx*dx+dz*dz>(S.r*1.3+8)*(S.r*1.3+8))return h;
+    const d=Math.hypot(dx,dz)/(1+.55*(fbm(x,z,22,SEED+92,2)-.5));
+    const s=sstep(S.r-1,S.r-8,d);if(s<=0)return h;
+    return h+(Math.max(h,seaStackTop(S,x,z,d)-.12*S.H)-h)*s;}
+  function seaStackTop(S,x,z,d){return S.H*(.9+.1*fbm(x,z,9,SEED+93,2))-S.H*.08*Math.min(1,d/S.r);}
+  /* S2868 — the stacks' bodies. The terrain's 4 m grid draws a pillar 12–28 m across as a cone, and the far sheet (16–32 m a vertex) not at
+     all, so a stack is a mesh, one per cell that has any (one draw): nine sides, five rings (the sea floor, the waterline, then 38%, 72% and the
+     top of its height), each ring narrower than the one under it and jittered, faceted, the cliff's limestone with a darker wet foot, and
+     a cap of the stack's own ground colour; colours cut as the far sheet's are. 81 triangles a stack. Two crossed boxes in STATIC_SOL keep
+     you off the land inside it. Tracked by the cell, as its other statics and solids. -> the mesh, or null */
+  function placeSeaStacks(c){
+    const x0=c.ox,z0=c.oz,L=[];
+    for(let j=Math.floor(z0/STACK_G);j<=Math.floor((z0+SIZE)/STACK_G);j++)for(let i=Math.floor(x0/STACK_G);i<=Math.floor((x0+SIZE)/STACK_G);i++){
+      const S=seaStackAt(i,j);if(S&&S.x>=x0&&S.x<x0+SIZE&&S.z>=z0&&S.z<z0+SIZE)L.push(S);}
+    if(!L.length)return null;
+    const N=9,P=[],C=[],I=[],col=new THREE.Color(),cut=cc=>{if(window.OG_LOOK==='new'&&typeof LAND!=='undefined'){const l=cc.r*.299+cc.g*.587+cc.b*.114,k=LAND.k.value.x;cc.multiplyScalar(k+(.82-k)*sstep(.5,.78,l));}else cc.multiplyScalar(.72);return cc;};
+    const put=(x,y,z,cc)=>{P.push(x,y,z);C.push(cc.r,cc.g,cc.b);return P.length/3-1;};
+    const RING=[[-10,1.3,0],[0,1.14,1],[.38,1.05,2],[.72,.97,2],[1,.9,2]]; /* the stack's rings: [height (-10 m, the waterline, then a part of its top), radius ×, colour: 0 the sea floor, 1 the wet foot, 2 the stone] */
+    for(const S of L){
+      for(const q of [0,Math.PI/4])STATIC_SOL.push({cx:S.x,cz:S.z,rx:S.r*.75,rz:S.r*.75,c:Math.cos(q),s:Math.sin(q),seaStack:1}); /* two boxes crossed, an octagon about its body: no walking up the land inside it */
+      const ctr=seaStackTop(S,S.x,S.z,0),R=[];
+      for(let a=0;a<N;a++){const th=a/N*Math.PI*2+S.r,co=Math.cos(th),sn=Math.sin(th),rho=S.r*(1+.55*(fbm(S.x+co*S.r,S.z+sn*S.r,22,SEED+92,2)-.5)),ty=seaStackTop(S,S.x+co*rho,S.z+sn*rho,S.r);
+        R.push(RING.map(([t,f,k],q)=>{const rr=rho*f*(1+(hash01(a+q*31,Math.round(S.x+S.z),67)-.5)*.22),y=t<=0?t:ty*t;
+          if(k===0)col.copy(DEEP_C);else if(k===1)col.copy(CLIFF_SEA_C).multiplyScalar(.9);else col.copy(CLIFF_SEA_C).multiplyScalar(1.25+.5*hash01(q,Math.round(S.x)+a,66));
+          return put(S.x+co*rr,y,S.z+sn*rr,cut(col));}));}
+      groundColor(S.x,S.z,ctr,1,col);cut(col);const m=put(S.x,ctr,S.z,col),cap=[];
+      for(let a=0;a<N;a++){const q=R[a][RING.length-1];cap.push(put(P[q*3],P[q*3+1],P[q*3+2],col));}
+      for(let a=0;a<N;a++){const b=(a+1)%N;
+        for(let q=0;q<RING.length-1;q++)I.push(R[a][q+1],R[b][q],R[a][q],R[a][q+1],R[b][q+1],R[b][q]);
+        I.push(m,cap[b],cap[a]);}}
+    let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+    geo.setIndex(I);geo=geo.toNonIndexed();geo.computeVertexNormals(); /* faceted, as cut stone: every face its own normal */
+    const fm=new THREE.Mesh(geo,VC_MAT);fm.name='sea stacks';fm.userData.seaStacks=L.length;fm.castShadow=false;fm.receiveShadow=true;sc.add(fm);return fm;}
   // S1758 — the land keyed by place. landH reads the live REGIONS and PEAKS and rawH the INLETS: the loaded cells' only, so a height far
   // from the player depended on what had loaded (S1752: wreck beds 2.91 m apart between two boots). withPlace(x,z,fn) runs fn with those
   // three lists holding the 3×3 cells round the point's own cell (getCell), which is exactly what is loaded when the player stands in that
