@@ -722,6 +722,22 @@ function wgAttack(w,s,p){const q=wgZero();
   ['L','R'].forEach(K=>{wgSetLeg(q,K,true,wgLeg(WG_L.fore,fz-.02*w,fy+q.drop,.5*s));wgSetLeg(q,K,false,wgLeg(WG_L.hind,hz+.03*w*(1-s),q.drop,-.25*s));});
   q.neck=[.3*w*(1-s)-.15*s,0,0];q.head=[-.15*w-.1*s,0,0];q.jaw=[.2*w+.6*s,0,0];q.tail1=[-.3*w+.1*s,0,0];q.tail2=[-.1,0,0];
   const k=Math.min(1,Math.max(w,s));WG.JOINTS.forEach(j=>{for(let i=0;i<3;i++)p[j][i]+=(q[j][i]-p[j][i])*k;});p.drop+=(q.drop-p.drop)*k;return p;}
+// Session 2866 — the four-legged master's poses (a lair's Cave Bear; the dragon and the Faolchú when their moves come), for the phase
+// machine and the charge, as foeBossPose (32-people.js) gives the two-legged: read from the same clock (bossPoseWhat). The rear: up on its
+// hind legs, the whole body pitched about the hips to WGB.up (0.75 rad, so a bear 1.5× its size still stands under a cavern's roof; a dragon 0.3), the
+// hind thighs turned back by as much so the hind feet stay where they stood, the forelegs drawn up and out, the head up and the jaw open;
+// in the last 0.2 s it drops onto its forefeet, the head down. Standing open: the head hung low, the jaw open, the flanks heaving. The
+// charge's tell: the head low and the jaw open; the run is its gallop (the run moves it), the head carried low.
+const WGB={up:.75,wyrm:.3,tau:.08}; /* a lair's wyrm already fills its cavern (dragonBody): it rears only a little, its wings up */
+function wgBossPose(rig,e,p,dt){const W=typeof bossPoseWhat==='function'&&!rig.limp?bossPoseWhat(e):null;
+  const k0=rig._bpK||0;rig._bpK=k0+((W?1:0)-k0)*(1-Math.exp(-dt/WGB.tau));if(!W&&rig._bpK<.004){rig._bpK=0;rig._bpW=null;return;}
+  if(W)rig._bpW=W;const w=rig._bpW;if(!w)return;const K=rig._bpK,add=(j,x,f)=>{p[j][0]+=x*f;},set=(j,x,f)=>{p[j][0]+=(x-p[j][0])*f;};
+  const rear=f=>{const a=(rig.k&&rig.k.dragon?WGB.wyrm:WGB.up)*f;add('hips',-a,1);['L','R'].forEach(s=>{add('th'+s,a,1);set('sh'+s,-.9,f);set('el'+s,1.1,f);set('wr'+s,-.6,f);});add('neck',.25*f,1);add('head',.2*f,1);set('jaw',.55,f);add('tail1',.4*f,1);};
+  if(w.m==='raise')rear(K*w.k);
+  else if(w.m==='slam'){rear(K*(1-w.k));['L','R'].forEach(s=>set('sh'+s,-.35,K*w.k*(1-w.k)*4));add('neck',.35*K*w.k,1);}
+  else if(w.m==='open'){const f=K*(1-w.up),b=Math.sin(playClockS*Math.PI*2*1.1);add('neck',.6*f,1);add('head',.3*f,1);set('jaw',.35+.1*b,f);add('spine',.05*b*f,1);}
+  else if(w.m==='tell'){const f=K*w.k;add('neck',.7*f,1);add('head',.35*f,1);set('jaw',.25,f);}
+  else if(w.m==='run'){add('neck',.6*K,1);add('head',.3*K,1);}}
 // a body on its side: the legs slack, the head and tail down, the jaw a little open
 function wgDead(){const p=wgZero();p.drop=0;p.neck=[.35,0,0];p.head=[.2,0,0];p.jaw=[.25,0,0];p.tail1=[-.6,0,0];p.tail2=[-.2,0,0];
   ['L','R'].forEach((K,i)=>{p['sh'+K]=[-.35-.15*i,0,0];p['el'+K]=[.3,0,0];p['wr'+K]=[.4,0,0];p['th'+K]=[.4+.2*i,0,0];p['kn'+K]=[-.3,0,0];p['hk'+K]=[.35,0,0];});return p;}
@@ -884,6 +900,7 @@ function tickCreatures(dt,now){
     if(tot>0){WG.JOINTS.forEach(j=>{const a=out[j];a[0]/=tot;a[1]/=tot;a[2]/=tot;});out.drop/=tot;}
     const w=e?(e._wind||0):0,st=e&&e._lunge!=null?Math.sin(Math.max(0,e._lunge)/.3*Math.PI):0;
     if(w>0||st>0)wgAttack(w,st,out);
+    if(e&&(e.master||rig._bpK))wgBossPose(rig,e,out,dt); /* S2866 — a master beast rears on its hind legs, comes down, stands winded, lowers its head to charge */
     if(rig.B.wingL){const roused=e&&(e.alert||e._agg)?1:0;rig.wing=(rig.wing||0)+(roused-(rig.wing||0))*(1-Math.exp(-dt/.5));rig.flap=((rig.flap||0)+dt*6.5)%(Math.PI*2);}
     wgApply(rig,out);
   }
