@@ -124,7 +124,7 @@ check(`in first person with a one-hander (${V1 && V1.w}) drawn the empty left ha
 await page.evaluate(() => { EQ.weapon = window._fpWas; buildViewmodel(); });
 const held = await page.evaluate(() => { const w = EQ.weapon && EQ.weapon.name; if (EQ.weapon && !SHEATHED) sheathWeapon(); return { w, sheathed: SHEATHED }; });
 console.log('hand', JSON.stringify(held));
-// S2848: through 0.7 of the pull, not only to 0.3: the hands stay on the ledge while the body crouches up over them (they rose off it from
+// S2849: through 0.7 of the pull, not only to 0.3: the hands stay on the ledge while the body crouches up over them (they rose off it from
 // 0.35, 0.56 m off by 0.7); and the sheathe just before it, whose left hand took the left wrist 0.28 m off on a slow runner, yields to the pull
 const P = await page.evaluate(() => { thirdPerson = true; const at = []; let hb = false;
   const r = _try(5, 1.5, { onPull: () => { const p = (FALL.clock - MANTLE.t0) / MANTLE_DUR, H = TP.rig && TP.rig.rig.hb; hb = hb || !!H; if (!H || p < .1 || p > .7) return;

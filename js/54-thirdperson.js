@@ -402,7 +402,7 @@ function tpDrawBend(R,T,a){const S=R.shR,E=R.elR,W=R.handR,B=R.torso,X=_tpP;if(!
   /* the shoulder turned forward round the body, never back round it; the chest leaned forward over the hilt */
   const lean=new THREE.Vector3().crossVectors(up,fwd).normalize();tpDrawTurn(B,up,.5*need*Math.sign(v1.cross(fwd).y||1));tpDrawTurn(B,lean,.4*need);return need;}
 function tpDrawTick(R,stage){const D=R.tpDraw;if(!D)return;const t=fpDrawNow()-D.t0;
-  /* S2848 — and a pull up onto a ledge ends it as a swing does: both hands go to the ledge. The gesture runs on the clock and the pull on the
+  /* S2849 — and a pull up onto a ledge ends it as a swing does: both hands go to the ledge. The gesture runs on the clock and the pull on the
      play clock, so a sheathe begun just before a pull overlapped it by the machine's pace, and its left hand took the left wrist 0.28 m off the hold */
   if(t>=TP_DRAW.dur||(typeof SWING!=='undefined'&&SWING)||(R.mantle&&R.mantle.pull)||!tpDrawOn()||!R.rig.hb||!D.G.parent){tpDrawEnd(R);return;}
   if(D.way==='sheathe'&&t>=TP_DRAW.put&&D.h){D.h.c.removeFromParent();const i=R.hbHeld.indexOf(D.h);if(i>=0)R.hbHeld.splice(i,1);D.h=null;D.G.children[0].visible=true;}
@@ -1074,7 +1074,7 @@ function tpMantle(R){
   const dx=MANTLE.x1-MANTLE.x0,dz=MANTLE.z1-MANTLE.z0,d=Math.hypot(dx,dz)||1,fx=dx/d,fz=dz/d,e=Math.max(0,d-.35)+.1;
   const s=R.root.scale.x||1,knee=sm((p-.4)/.3)*(1-sm((p-.8)/.2)),stand=sm((p-.8)/.2),hang=1-sm((p-.35)/.3);
   // legs: hanging a little bent, then the right knee up onto the ledge and the left trailing, then standing
-  /* S2848 — and the left knee comes up after it into a crouch over the hands (the hips let down by the knees, below), so the hands stay on
+  /* S2849 — and the left knee comes up after it into a crouch over the hands (the hips let down by the knees, below), so the hands stay on
      the ledge until they let go: with the left leg trailing straight, the pull lifted the hips with the feet and the wrists rose off the
      ledge from 0.35 of the pull, 0.56 m off it by 0.7 */
   tpSet(R.thighL,-.25*hang-1.6*knee,0,0,1);tpSet(R.kneeL,.45*hang+2.2*knee,0,0,1);
@@ -1083,7 +1083,7 @@ function tpMantle(R){
   // the body bows forward over the ledge as it comes up past the hands, so they stay on it, and straightens as it stands
   tpSet(R.torso,.12+1.5*sm((p-.2)/.35)*(1-stand),0,0,1);tpSet(R.head,-.25+.35*sm((p-.2)/.35)*(1-stand),0,0,1);
   // arms: the hands on the ledge until they let go over the last part of the pull
-  /* S2848 — the crouch lets the hips down by as much as the folded legs lift the feet, read from the driver's own ankles (their height over
+  /* S2849 — the crouch lets the hips down by as much as the folded legs lift the feet, read from the driver's own ankles (their height over
      the root less a standing foot's), so the feet stay at the root: on the ledge from 0.7 of the pull, when the body is at its height */
   if(R.ankleL&&knee>0){R.root.updateMatrixWorld(true);const ry=R.root.getWorldPosition(_tmT).y,ay=Math.min(R.ankleL.getWorldPosition(_tmT).y,R.ankleR.getWorldPosition(_tmT).y);
     R.root.position.y-=Math.max(0,ay-ry-TP_ANKLE*s);}
@@ -1091,7 +1091,7 @@ function tpMantle(R){
   R.mantle={w:1-sm((p-.72)/.2),T:[0,1].map(i=>{const side=i?1:-1;
     return new THREE.Vector3(MANTLE.x0+fx*e-fz*side*.2*s,MANTLE.y1+.04*s,MANTLE.z0+fz*e+fx*side*.2*s);}), /* the body's right is (−fz, fx) from its facing (fx, fz) */
     q:[R.shL.quaternion.clone(),R.elL.quaternion.clone(),R.shR.quaternion.clone(),R.elR.quaternion.clone()],pull:true};
-  /* S2848 — every reach starts from one fixed arm (TP_MANTLE_Q0, raised forward as a reach to a ledge is; the glass has its own since S2816), not the frame's air pose: from that
+  /* S2849 — every reach starts from one fixed arm (TP_MANTLE_Q0, raised forward as a reach to a ledge is; the glass has its own since S2816), not the frame's air pose: from that
      pose the passes could settle on an elbow that never reaches, and one pull in a few held a wrist 0.28-0.30 m off the ledge for a third of
      the pull, by the idle's phase. The let-go at the end still blends from the frame's own arms (M.q) */
   R.mantle.q0=TP_MANTLE_Q0;tpMantleArms(R,null);
