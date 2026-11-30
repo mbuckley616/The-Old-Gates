@@ -1827,6 +1827,7 @@ function tickPeople(dt,now){
     if(rig.g.wraith){mode='idle';root.position.y=(.24+.05*Math.sin(now*.0021+rig.g.phase))*SCALE.ROOM_K;} // a wraith takes no steps: it glides, a little off the ground (S905, F2a: as high against its taller body as before)
     const t=now/1000*rig.g.tempo+rig.g.phase;
     {const o=pwOpts(rig),P=pwBlend(rig,mode,t,rig.phase,dt,o);pwApply(rig,P);if(rig.g.wraith)rig.wraithArm=P.shR[0];if(o.hoe&&rig.holds&&(!rig.hb||rig.hb.L>=2))pwHoeGear(rig);}
+    if(rig.foe&&rig.g.wpn==='bow'&&rig.e)foeBowPose(rig,dt); /* S2853 — an archer's draw */
     if(rig.hb&&rig.hb.lean&&!rig.sleep&&!rig.limp)hbCloakLean(rig); // S2045 — under a long cloak the spine's lean is the pelvis's
     if((rig.B.cloak||rig.B.hairB)&&!rig.lod&&!rig.sleep)peopleSwing(rig,dt); // S267; a sleeper's hair and cloak lie still (S752)
     // a captain's shield guard (S175): while it is up the left arm holds the shield across the body, the elbow bent
@@ -3001,8 +3002,37 @@ function hbThumb(by,sd){const t1=by[`finger1-1.${sd}`],t2=by[`finger1-2.${sd}`],
 const _hbm=new THREE.Matrix4(),_hbm2=new THREE.Matrix4();
 function hbHold(rig){const H=rig.hb,top=rig.foe?rig.root.parent:rig.root;top.updateMatrixWorld(true);_hbm2.copy(H.root.matrixWorld).invert();
   for(const h of H.held){const o=h.o;if(o.parent!==H.root&&o.parent!==h.par)continue;if(o.parent!==H.root)H.root.add(o);
-    _hbm.multiplyMatrices(_hbm2,h.par.matrixWorld).multiply(h.m0);_hbm.decompose(o.position,o.quaternion,o.scale);
+    _hbm.multiplyMatrices(_hbm2,h.par.matrixWorld).multiply(h.mB||h.m0); /* S2853 — mB: the bow turned upright in the fist through an archer's draw (foeBowPose) */_hbm.decompose(o.position,o.quaternion,o.scale);
     if(h.f&&h.f.length){const v=_hbv.set(0,0,0);for(const b of h.f)v.add(_hbv2.setFromMatrixPosition(b.matrixWorld));o.position.copy(v.multiplyScalar(1/h.f.length).applyMatrix4(_hbm2));}}}
+// S2853 — an archer's draw (foes and bosses B, S2845: archerStep's 0.7 s, counted down on e._draw). It stood through it with the bow
+// hanging at its side and the arrow left from its hip. Now, as the player's own draw (tpPose), the trunk turns side-on (the spine 0.55 rad),
+// the bow arm comes up straight along the aim (pitched to your height; swung back toward you about the trunk's own up, since an arm's Euler y is a twist about the arm and the player's pose's 0.55 there never undid the turn), and the right hand reaches the string and draws it to the cheek by
+// 70% of the draw, held there to the loose and through any wait for a clear line. The head turns back to you. In by τ 0.08 s, out by 0.18
+// (the loose lets go from full draw). The bow, hung along the forearm at rest, is turned in the fist so its limbs stand upright (the turn
+// from its long axis to plumb, in the wrist's frame): on the driver's bow itself, or on the builder's carried copy (hbHold's mB)
+const FOE_BOW={torso:-.55,arm:.55,swing:.55,inT:.08,outT:.18,full:.7,eye:1.45,sh:1.4};
+const _fbe=new THREE.Euler(),_fbq=new THREE.Quaternion(),_fbq2=new THREE.Quaternion(),_fbv=new THREE.Vector3(),_fbu=new THREE.Vector3();
+function foeBowPose(rig,dt){const e=rig.e,B=rig.B,W=rig.weapon;if(!e||!W)return;const on=e._draw!=null&&!e._knife&&!e.dead&&!rig.limp;
+  const C=typeof ARCHER_COVER!=='undefined'?ARCHER_COVER.draw:.7;if(on)rig._bowS=Math.max(0,Math.min(1,1-e._draw/C));
+  const k0=rig._bowK||0;rig._bowK=k0+((on?1:0)-k0)*(1-Math.exp(-dt/(on?FOE_BOW.inT:FOE_BOW.outT)));if(!on&&rig._bowK<.004)rig._bowK=0;
+  const k=rig._bowK,H=rig.hb,h=H&&H.held&&H.held.find(x=>x.o===W);
+  if(!rig._bowQ0){rig._bowQ0=(h?new THREE.Quaternion().setFromRotationMatrix(h.m0):W.quaternion.clone());
+    const b=new THREE.Box3();W.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(W.matrixWorld).invert();
+    W.traverse(o=>{if(o.isMesh&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld)));}});
+    const sz=b.getSize(new THREE.Vector3());rig._bowAx=sz.y>=sz.x&&sz.y>=sz.z?new THREE.Vector3(0,1,0):sz.x>=sz.z?new THREE.Vector3(1,0,0):new THREE.Vector3(0,0,1);}
+  if(k<=0){if(rig._bowOn){rig._bowOn=false;if(h)h.mB=null;else W.quaternion.copy(rig._bowQ0);}return;}
+  rig._bowOn=true;const top=rig.root.parent||rig.root,T=typeof targetOf==='function'?targetOf(e):{x:px,z:pz,y:0},sc=(rig.root.scale.y||1)*(top.scale.y||1);
+  const d=Math.hypot(T.x-e.x,T.z-e.z)||1,pitch=Math.max(-.6,Math.min(.6,Math.atan2((T.y||0)+FOE_BOW.eye-(top.position.y+FOE_BOW.sh*sc),d)));
+  const s0=Math.min(1,(rig._bowS||0)/FOE_BOW.full),s=s0*s0*(3-2*s0),aim=-Math.PI/2-pitch*.9,L=(o,x,y,z)=>o.rotation.set(o.rotation.x+(x-o.rotation.x)*k,o.rotation.y+(y-o.rotation.y)*k,o.rotation.z+(z-o.rotation.z)*k);
+  L(B.spine,B.spine.rotation.x,FOE_BOW.torso,B.spine.rotation.z);L(B.neck,B.neck.rotation.x,-FOE_BOW.torso*.4,B.neck.rotation.z);L(B.head,B.head.rotation.x+pitch*.3,-FOE_BOW.torso*.6,B.head.rotation.z);
+  const Q=(o,x,y,z)=>{_fbe.set(x,y,z);_fbq.setFromEuler(_fbe).premultiply(_fbq2.setFromAxisAngle(_fbu.set(0,1,0),FOE_BOW.swing));o.quaternion.slerp(_fbq,k);};
+  Q(B.shL,aim,FOE_BOW.arm,0);L(B.elL,-.05,0,0);L(B.wrL,0,0,0);
+  Q(B.shR,aim,FOE_BOW.arm+.3+s*.45,0);L(B.elR,-.4-s*2.0,0,0);L(B.wrR,0,0,0);
+  top.updateMatrixWorld(true);B.wrL.getWorldQuaternion(_fbq);_fbv.copy(rig._bowAx).applyQuaternion(rig._bowQ0).applyQuaternion(_fbq);
+  _fbu.set(0,_fbv.y<0?-1:1,0);_fbq2.setFromUnitVectors(_fbv,_fbu);_fbq2.slerp(_fbq.set(0,0,0,1),1-k);B.wrL.getWorldQuaternion(_fbq);
+  const ql=_fbq.clone().invert().multiply(_fbq2).multiply(B.wrL.getWorldQuaternion(new THREE.Quaternion())).multiply(rig._bowQ0);
+  if(h){const p=new THREE.Vector3(),q=new THREE.Quaternion(),z=new THREE.Vector3();h.m0.decompose(p,q,z);h.mB=(h.mB||new THREE.Matrix4()).compose(p,ql,z);}
+  else W.quaternion.copy(ql);}
 // S1464 — a spearman's blow is a thrust (Michael's A on #755: 2.4 m in a 40° line), not the overhand swing every armed foe has
 // (attackPose): through the tell the head comes down level at the foe's front and the arm draws back; on the blow the arm drives
 // forward and comes back as the spear rises again. rig.thrust (0 to 1) is how level the spear lies: the hand holding it (the builder's
