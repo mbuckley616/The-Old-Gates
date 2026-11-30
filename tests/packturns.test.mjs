@@ -69,7 +69,7 @@ check(`three archers loose no two arrows within 0.8 s (${shots.n} loosings, clos
 
 // 4. S2851 — a Captain guards an archer 14 m off: it stands on the archer's line to you, min(4 m, half the way) out, and fights only within 2 m
 const guard = await page.evaluate(() => { _clear(); const o = _open(); px = o.x; pz = o.z; yaw = 0;
-  const C = _spawn('Bandit Captain', px + 3, pz - 3); C.alert = true; const A = _spawn('Bandit Archer', px, pz - 14); A.alert = true;
+  const C = _spawn('Bandit Captain', px + 2, pz - 8); /* 6.3 m from its archer, inside the 10 m */ C.alert = true; const A = _spawn('Bandit Archer', px, pz - 14); A.alert = true;
   let n = 0, near = 0, worst = 0, tells = 0, far = 0; const lineD = [];
   _drive((k) => { PHP = 1e6; dead = false; blocking = false; A.hp = A.maxHp; C.hp = C.maxHp;
     if (C.telegraphT > 0 && Math.hypot(C.x - px, C.z - pz) > 2.05) far++;

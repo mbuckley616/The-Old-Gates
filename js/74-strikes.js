@@ -237,6 +237,7 @@ function foeTurnOpen(e,list){
   if(!e||e.isBoss||e.wild)return true;
   if(e._freeTurn!=null&&playClockS-e._freeTurn<FOE_TURNS.free)return true;
   const T=targetOf(e);
+  if(foeIsFlanker(e)&&T&&typeof T.yaw==='number'&&Math.abs(foeBackOff(e,T))<FOE_ROLES.back&&!foeBehindClaim(e,T,list))return false; /* S2851 — behind you is the one flanker's: another there waits, and the ring takes it out of the arc */
   if(foeTurnHeld(e)){ /* a turn is one blow (or one string): with another waiting, it backs off through its recovery and 0.6 s after it, then joins the back of the queue; with none waiting it fights on */
     for(const o of (list||[])){if(o===e||!foeTurnMelee(o)||!o.alert||foeTurnHeld(o)||targetOf(o)!==T)continue;if(o.floor!=null&&e.floor!=null&&o.floor!==e.floor)continue;
       if(o._askAt!=null&&playClockS-o._askAt<FOE_TURNS.fresh)return false;}
