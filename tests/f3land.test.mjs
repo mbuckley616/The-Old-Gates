@@ -177,6 +177,19 @@ const d = await page.evaluate(() => { const t = WORLD.siteAnywhere('dunmore'); p
 console.log('  budget: Dunmore at noon, the new land:', JSON.stringify(d));
 check('Dunmore at noon stays under the budget\'s 1,000 draw calls', d.calls > 50 && d.calls < 1000, d);
 
+// a storm (Sessions 2839–2840, the critic's storm view against P10b): the dome's foot is the weather's fog colour, so the fogged land meets
+// the sky with no seam, and clear weather leaves the foot off; at the weather's flash a bolt is drawn on the dome, and gone after 0.3 s
+const storm = await page.evaluate(() => { const wx = WORLD.wx, keep = [wx.type, wx.next, wx.k];
+  const set = w => { try { devWeather(w); } catch (e) {} wx.type = w; wx.next = w; wx.k = 1; WX.flash = 0; WX.flashT = 60; for (let i = 0; i < 240; i++) WORLD.tick(1 / 60, performance.now()); };
+  set('clear'); const U = LAND.skyMat.uniforms, clear = { foot: U.uFoot.value.w, storm: U.uStorm.value };
+  set('storm'); const fc = sc.fog.color, h = U.uHaze.value, st = { foot: U.uFoot.value.w, storm: U.uStorm.value, d: Math.max(Math.abs(fc.r - h.r), Math.abs(fc.g - h.g), Math.abs(fc.b - h.b)) };
+  landBolt(); WX.flash = .12; landBolt(); const on = !!(_bolt && _bolt.visible && _bolt.parent === LAND.sky), tris = _bolt ? _bolt.geometry.index.count / 3 : 0;
+  _bolt.userData.t0 -= 400; landBolt(); const off = !_bolt.visible;
+  WX.flash = 0; wx.type = keep[0]; wx.next = keep[1]; wx.k = keep[2]; set(keep[0]);
+  return { clear, st, on, off, tris }; });
+check('under a storm the dome\'s foot is the fog\'s own colour, and clear weather leaves it off', storm.clear.foot === 0 && storm.clear.storm === 0 && storm.st.foot === 1 && storm.st.storm >= .99 && storm.st.d < .002, storm);
+check('a storm\'s flash draws a bolt on the dome (44 triangles), gone 0.3 s later', storm.on && storm.off && storm.tris === 44, storm);
+
 // a room is tone-mapped too (Session 1257, the critic's s782: a lamp near a keeper clipped skin and cloth to white), and the
 // renderer goes back to no tone mapping after it, for the hands
 const room = await page.evaluate(() => { const S = WORLD.settle.get('dunmore'); const h = S.houses.find(x => x.type === 'inn') || S.houses[0]; px = h.exitX; pz = h.exitZ; goToInterior(h); return h.type; });

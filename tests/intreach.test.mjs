@@ -59,7 +59,7 @@ const t00 = Date.now();
 for (const town of TOWNS) {
   await g.settle(town); console.log(`${town} settled at ${Math.round((Date.now() - t00) / 1000)} s`);
   const ids = await page.evaluate((town) => { forceTime(13); const S = WORLD.settle.get(town); return S ? S.houses.filter(h => String(h.id).startsWith('g_') && !kitTownhouse(h)).map(h => h.id) : []; }, town); /* S1437: a kit townhouse (three floors, the bed and chest upstairs, you set down at its door) is walked by kittownhouse */
-  // Session 2839 (QA): the houses are walked BATCH to an evaluate, not one. Each evaluate waited behind one of the game's frames at the
+  // Session 2842 (QA): the houses are walked BATCH to an evaluate, not one. Each evaluate waited behind one of the game's frames at the
   // town (2.0–2.3 s on software GL here, against 10–40 ms for a house's build and walk), so a city's 253 homes held the suite about
   // ten minutes and the weekly run of 29 Nov (46274186227, shard 4) killed both tries at 900 s. The same walks, in the same order.
   const BATCH = 25;

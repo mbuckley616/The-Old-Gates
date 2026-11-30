@@ -767,9 +767,9 @@ function shellMat(color, layer, layers, o = {}) {
   m.customProgramCacheKey = () => 'shell' + layer + '/' + layers + JSON.stringify({ ...o, skin: !!o.skin });
   return m;
 }
-function skinMat(c, marks = null, scar = null, rot = 0) {
+function skinMat(c, marks = null, scar = null, rot = 0, freckles = 0) {
   const m = new THREE.MeshPhysicalMaterial({ color: c, roughness: .6, metalness: 0, sheen: .18, sheenColor: new THREE.Color(1, .45, .35), sheenRoughness: .5, vertexColors: true });
-  if (marks != null) markSkin(m, marks); if (scar) scarSkin(m, scar); if (rot > 0) rotSkin(m, rot); return m;
+  if (marks != null) markSkin(m, marks); if (scar) scarSkin(m, scar); if (freckles > 0) freckleSkin(m, freckles); if (rot > 0) rotSkin(m, rot); return m;
 }
 // the Old Blood's marks (Session 1052; canon §3.1, Michael's 2 B on OG-066): not ink but pale raised lines under the skin, branching
 // like veins, at the wrist, the back of the hand and the shoulder blade, on both sides. They spread as the Cold rises (§3.3), up the
@@ -839,6 +839,34 @@ void scScar(vec3 p) { if (p.z < scZ) return; vec2 ab = scB - scA; float l = leng
  { float h = scK * .0005 - scM * .00015; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection;
    vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); if (abs(det) > 0.) normal = normalize(abs(det) * normal - g); }`); };
   m.customProgramCacheKey = () => (key ? key.call(m) : 'skin') + '+scar' + side;
+}
+
+// freckles (Session 2835; canon §2, the Gatelanders "fair to ruddy, freckled"; owed since Session 806, a skin texture): `k` 0..1, how
+// thick they lie. Spots in a 3.8 mm cell grid on the rest body (aBase), one at most a cell, kept where a cell's hash falls under the
+// density there (a third of the cells to most of them), 1 to 2.6 mm across, a warm brown a little darker on some than others. They lie thickest across the nose's bridge
+// and the cheeks under the eyes (an ellipse 13.6 cm wide and 7.2 cm high, 2.8 cm under the eyes' middle, on the face's front only, and
+// none on the lids), and more thinly over the tops of the shoulders. Where a cell is under about a pixel the spots give way to their
+// average, a faint warm darkening, so they do not shimmer far off. Drawn in the skin's shader, with no new triangles
+function freckleSkin(m, k) {
+  const E = ['L', 'R'].map(s => new THREE.Vector3(...scarLine(s).eye)), S = ['L', 'R'].map(s => restJoint(`shoulder01.${s}`)), prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.onBeforeCompile = (sh, rr) => { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev(sh, rr);
+    Object.assign(sh.uniforms, { frK: { value: Math.max(0, Math.min(1, k)) }, frE: { value: E }, frS: { value: S } });
+    sh.vertexShader = (sh.vertexShader.includes('attribute vec3 aBase;') ? '' : 'attribute vec3 aBase;\n') + 'varying vec3 vFr;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFr = aBase;');
+    sh.fragmentShader = `varying vec3 vFr; uniform float frK; uniform vec3 frE[2]; uniform vec3 frS[2];
+float frH(vec3 p) { return fract(sin(dot(p, vec3(57.31, 113.7, 241.9))) * 19371.473); }
+float frMask(vec3 p) { vec3 c = (frE[0] + frE[1]) * .5; vec2 q = (p.xy - c.xy + vec2(0., .028)) / vec2(.068, .036);
+  float f = (1. - smoothstep(.5, 1., length(q))) * smoothstep(c.z - .045, c.z - .03, p.z) * smoothstep(.013, .019, min(length(p - frE[0]), length(p - frE[1])));
+  for (int i = 0; i < 2; i++) { vec3 d = p - frS[i] - vec3(0., .025, 0.); f = max(f, .5 * (1. - smoothstep(.035, .1, length(d))) * smoothstep(-.03, .01, d.y)); }
+  return f; }
+float frSpots(vec3 p) { float dens = frMask(p) * (.3 + .55 * frK); if (dens <= 0.) return 0.;
+  vec3 g = p * 263., i = floor(g); float o = 0., aa = length(fwidth(g));
+  if (aa > .9) return dens * .16;
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 c = i + vec3(x, y, z); if (frH(c) > dens) continue;
+    vec3 pt = c + vec3(frH(c + 3.1), frH(c + 7.7), frH(c + 11.3)); float r = .14 + .2 * frH(c + 5.5), d = length(pt - g);
+    o = max(o, (1. - smoothstep(r - .06 - aa * .5, r + aa * .5, d)) * (.55 + .45 * frH(c + 9.2))); }
+  return mix(o, dens * .16, smoothstep(.35, .9, aa)); }
+` + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { float fr = frSpots(vFr); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66, .46, .34), fr * .85); }'); };
+  m.customProgramCacheKey = () => (key ? key.call(m) : 'skin') + '+freckles';
 }
 
 // the risen dead's skin (Session 1403; S173's Hollowed and Ghoul, card F4's foes): `rot` 0..1. The skin greys and loses its blood, and
@@ -5981,7 +6009,7 @@ function* makePersonSteps(G, o = {}) {
     if (b.parent) { byName[b.parent].add(bone); bone.position.copy(heads[b.name]).sub(heads[b.parent]); } else bone.position.copy(heads[b.name]); }
   const skeleton = new THREE.Skeleton(bones), root = new THREE.Group(), meshes = [];
   const D0 = G.dress || {}, bodyIdx0 = D0.tunic ? (D0.trousers || D0.skirt === 'long' ? (D0.sandals ? PACK.R.bareFeet || (PACK.R.bareFeet = new Uint32Array([...PACK.R.bare, ...PACK.R.feet])) : PACK.R.bare) : PACK.R.bareLegs) : PACK.G.body,
-    bodyIdx = rolledOn(D0) ? (PACK['rolled' + bodyIdx0.length] || (PACK['rolled' + bodyIdx0.length] = new Uint32Array([...bodyIdx0, ...PACK.R.foreSkin]))) : bodyIdx0, body = new THREE.SkinnedMesh(geomFor(P, bodyIdx), skinMat(sRGB(...G.skin), G.marks ?? null, G.scar || null, G.rot || 0));
+    bodyIdx = rolledOn(D0) ? (PACK['rolled' + bodyIdx0.length] || (PACK['rolled' + bodyIdx0.length] = new Uint32Array([...bodyIdx0, ...PACK.R.foreSkin]))) : bodyIdx0, body = new THREE.SkinnedMesh(geomFor(P, bodyIdx), skinMat(sRGB(...G.skin), G.marks ?? null, G.scar || null, G.rot || 0, G.freckles || 0));
   // skin tones by region: lips and cheeks warmer, the brow a touch darker
   { const col = new Float32Array(PACK.N * 3), BS = browShape(G); for (let i = 0; i < PACK.N; i++) { const x = rest0[i * 3], y = rest0[i * 3 + 1], z = rest0[i * 3 + 2]; let r = 1, g = 1, b = 1;
       const lip = Math.exp(-((x / .022) ** 2) - ((y - .655) / .009) ** 2) * (z > .13 ? 1 : 0), cheek = Math.exp(-(((Math.abs(x) - .05) / .025) ** 2) - ((y - .69) / .02) ** 2) * (z > .07 ? 1 : 0), nose = Math.exp(-((x / .02) ** 2) - ((y - .69) / .015) ** 2) * (z > .14 ? 1 : 0);
@@ -6389,19 +6417,19 @@ function toSaved(G) {
   const style = G.hair?.style ?? ((G.hairLen ?? .3) < .45 ? 'short' : 'loose');
   return { species: 'human', v: 1, seed: String(G.seed ?? 'person'), people: G.people || 'markman', sliders: round({ ...Object.fromEntries(BODY_SLIDERS.map(k => [k, G[k] ?? (k === 'prop' ? .6 : .5)])), ...(G.face || {}) }),
     race: round(G.race || { caucasian: 1 }), palette: { skin: hex(G.skin), hair: hex(G.hairCol || [0, 0, 0]), eyes: hex(G.eyes) }, hair: { style, len: r3(G.hair?.len ?? G.hairLen ?? .3), beard: r3(G.beard || 0), ...(G.brow ? { brow: [r3(G.brow.thick), r3(G.brow.arch)] } : {}) },
-    dress, pose: round(G.pose || {}), ...(G.marks != null ? { marks: { cold: r3(G.marks) } } : {}), ...(G.scar ? { scar: G.scar } : {}), ...(G.rot ? { rot: r3(G.rot) } : {}) };
+    dress, pose: round(G.pose || {}), ...(G.marks != null ? { marks: { cold: r3(G.marks) } } : {}), ...(G.scar ? { scar: G.scar } : {}), ...(G.rot ? { rot: r3(G.rot) } : {}), ...(G.freckles ? { freckles: r3(G.freckles) } : {}) };
 }
 function fromSaved(J) {
   if (!J || J.species !== 'human') throw new Error('not a human genome'); const S = J.sliders || {}, G = { seed: J.seed, people: J.people, race: { ...(J.race || { caucasian: 1 }) }, face: {} };
   for (const [k, v] of Object.entries(S)) if (BODY_SLIDERS.includes(k)) G[k] = v; else G.face[k] = v;
   G.skin = unhex(J.palette.skin); G.hairCol = unhex(J.palette.hair); G.eyes = unhex(J.palette.eyes);
   G.hair = { style: J.hair?.style || 'short', len: J.hair?.len ?? .3 }; G.beard = J.hair?.beard || 0; if (J.hair?.brow) G.brow = { thick: J.hair.brow[0], arch: J.hair.brow[1] };
-  G.dress = { skirt: J.dress?.skirt || null }; for (const [k, d] of Object.entries(DRESS_FLAGS)) G.dress[k] = J.dress?.[k] ?? d; for (const k of GARMENTS) if (J.dress?.[k]) G.dress[k] = unhex(J.dress[k]); G.pose = { ...(J.pose || {}) }; if (J.marks) G.marks = J.marks.cold ?? 0; if (J.scar) G.scar = J.scar; if (J.rot) G.rot = J.rot; return G;
+  G.dress = { skirt: J.dress?.skirt || null }; for (const [k, d] of Object.entries(DRESS_FLAGS)) G.dress[k] = J.dress?.[k] ?? d; for (const k of GARMENTS) if (J.dress?.[k]) G.dress[k] = unhex(J.dress[k]); G.pose = { ...(J.pose || {}) }; if (J.marks) G.marks = J.marks.cold ?? 0; if (J.scar) G.scar = J.scar; if (J.rot) G.rot = J.rot; if (J.freckles) G.freckles = J.freckles; return G;
 }
 // ── the four peoples (Session 806, B3): slider ranges over the one human body, from the canon's peoples table (§2) and the
 // kept sheets (OG-048 and OG-059 Gatelanders, OG-025 Markmen, OG-044 Aurennais, OG-066 the Old Blood). A people sets the
 // ranges and the palettes; the seed picks inside them. Heights are given in metres (Michael's 1 B: the heroic hybrid, about
-// 1.80 m, the Markmen taller and the Old Blood short) and turned into the height slider by measuring the morphed body. The Old Blood's marks under the skin are drawn in the skin's shader (Session 1052, markSkin); the Gatelanders' freckles want a skin texture, owed.
+// 1.80 m, the Markmen taller and the Old Blood short) and turned into the height slider by measuring the morphed body. The Old Blood's marks under the skin are drawn in the skin's shader (Session 1052, markSkin); the Gatelanders' freckles too (Session 2835, freckleSkin).
 const U = (a, b) => [a, b];
 const PEOPLES = {
   gatelander: { name: 'Gatelanders', race: { caucasian: [.9, 1], african: [0, .05], asian: [0, .05] },
@@ -6471,6 +6499,8 @@ function morphY(G, pre) {
 }
 function statureOf(G, pre) { const Y = morphY(G, pre), V = bodyV(); let lo = 1e9, hi = -1e9; for (let t = 0; t < V.length; t++) { const y = Y[V[t]]; if (y < lo) lo = y; if (y > hi) hi = y; } return hi - lo; }
 function heightFor(G, metres) { let a = 0, b = 1; const pre = {}; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (statureOf({ ...G, height: m }, pre) < metres) a = m; else b = m; } return (a + b) / 2; }
+// freckles by people: [share, least, most] (Session 2835)
+const FRECKLES = { gatelander: [.7, .35, 1], markman: [.12, .15, .45], aurennais: [.03, .1, .3] };
 function peopleGenome(rnd, people, g, o = {}) {
   const P = PEOPLES[people] || PEOPLES.markman, G = markGenome(rnd, g, { ...o, mantle: false }), sx = g > .5 ? 'm' : 'f', pick = a => a[Math.floor(rnd() * a.length)], in_ = ([a, b]) => a + (b - a) * rnd();
   const pickW = W => { let r = rnd() * Object.values(W).reduce((a, b) => a + b, 0); for (const [k, w] of Object.entries(W)) if ((r -= w) < 0) return k; return Object.keys(W)[0]; };
@@ -6582,6 +6612,9 @@ function peopleGenome(rnd, people, g, o = {}) {
   // five); the cuffs of another cloth come off; from a stream of its own, so every other roll of a seed is as it was
   if (P.gown && sx === 'f' && D.skirt === 'long' && !D.apron && !D.mail && !D.tabard) { const rg = seeded(String(o.seed ?? 'person') + '|gown'); if (rg() < P.gown) { const k = rg(), c = k < .5 ? [.6, .14, .1] : k < .75 ? [.78, .55, .16] : [.1, .38, .38];
     D.tunic = c; D.skirtColor = c; D.cuffs = null; D.cuffBand = null; D.gownBorder = c[0] === .78 && rg() < .4 ? [.5, .1, .08] : [.85, .66, .3]; } }
+  // freckles (Session 2835; canon §2: the Gatelanders freckled): seven Gatelanders in ten, a few Markmen, hardly an Aurennais and no Old
+  // Blood, thicker on a child; from a stream of their own, so every other roll of a seed is as it was
+  { const F = FRECKLES[people]; if (F) { const rf = seeded(String(o.seed ?? 'person') + '|freckles'); if (rf() < F[0] + (o.child ? .15 : 0)) G.freckles = Math.min(1, F[1] + (F[2] - F[1]) * rf() + (o.child ? .2 : 0)); } }
   if (o.child) { const rc = seeded(String(o.seed ?? 'person') + '|child'), ta = rc(); G.age = .1875 + .09 * ta; G.muscle = .3 + .15 * rc(); G.weight = .3 + .15 * rc(); G.beard = 0; G.scar = null;
     for (const k of ['helm', 'mail', 'scales', 'plate', 'tabard', 'tabardTrim', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'eyepatch', 'staff', 'staffMake', 'lantern', 'pipe', 'tankard', 'hammer', 'sword', 'swordMake', 'tier']) D[k] = DRESS_FLAGS[k] ?? null;
     if (G.marks != null) G.marks = Math.min(G.marks, .06 * rc()); const M = P.body[sx].metres, f = .8 + .12 * ta + .03 * (rc() - .5); G.height = heightFor(G, (M[0] + M[1]) / 2 * f);
