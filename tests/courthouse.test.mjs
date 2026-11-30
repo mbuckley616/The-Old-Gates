@@ -44,8 +44,9 @@ for (const id of await page.evaluate(towns)) {
     check(`its solid is its lot (${h.lot && h.lot.join(' by ')} m) with its walls inside (${h.wallD && h.wallD.join(', ')} m), and no other building's solid reaches into it (${h.others && h.others.length})`, h.lot && Math.abs(h.lot[0] - 15.46) < .05 && Math.abs(h.lot[1] - 15.83) < .05 && h.walls && h.others.length === 0, h);
     check(`from the knock point (clear: ${h.knockClear}) the street door is straight ahead, ${h.door && h.door.d} m in`, h.knockClear && h.door && h.door.leaf && h.door.d < 1.2, h);
     check(`it stands on level ground (${h.level} m across its lot), and the far copy covers it`, h.level <= .3 && h.inFar, h);
-    if (!shot) shot = h.view && { id, ...h.view };
-    if (!inside) inside = { id, wall: h.wall };
+    /* S2856 — the picture and the inside at the last town measured, where you stand: going back to the first cost 3.5 min on CI and the 900 s cap */
+    shot = h.view && { id, ...h.view };
+    inside = { id, wall: h.wall };
   }
 }
 check(`the courtyard house stands in at least two of the three towns (${found}; one on a slope keeps its homes)`, found >= 2);
@@ -106,7 +107,9 @@ if (inside) {
     await page.evaluate(() => { const h = currentHouse, T = h._courtHouse, F1 = T.floors[1] - T.floors[0]; px = T.sh.A + 2.9; pz = T.sh.A + 2.9; jumpY = F1; yaw = Math.PI / 4; pitch = -.2; });
     await g.frames(6);
     await page.screenshot({ path: path.join(here, '../docs/prototypes/courtyard-gallery-ingame.png') }); console.log('  (picture: docs/prototypes/courtyard-gallery-ingame.png)');
-    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; interact(); });
+    await page.evaluate(() => { const h = currentHouse; px = intDoorX(h); pz = h._roomD - .4; jumpY = 0; yaw = Math.PI; pitch = 0; });
+    await g.frames(2); /* S2856 — the yaw lands on a frame before E is pressed, as the 16 others do (S2822) */
+    await page.evaluate(() => interact());
     for (let k = 0; k < 40 && (await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
     check('at the door E takes you out', !(await page.evaluate(() => isInterior())));
   }

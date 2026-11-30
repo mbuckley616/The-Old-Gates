@@ -530,13 +530,35 @@ function genSettlement(site){
       // street, every plot, every shop and every kit lot, its own 1.8 m apron clear too, and on ground level to 0.2 m (its plinth is 0.24). The homes it would stand on, up to four and never your
       // own, are let go; the lot keeps its id and its resident. Kept off the quay as the houses are.
       if(AU&&town){const S0=15,E=[.08,.45,.08,.08],nS=shopTypes.length,ap=l=>({x:l.x+l.tx*.9,z:l.z+l.tz*.9,w:l.w,d:l.d+1.8,ry:l.ry,tx:l.tx,tz:l.tz});let n=site.kind==='city'?2:1;
-        const edgeOk=l=>{const C=corners(l,0);for(let j=0;j<4;j++){const A=C[j],B=C[(j+1)%4];for(let s=0;s<=10;s++){const x=A.x+(B.x-A.x)*s/10,z=A.z+(B.z-A.z)*s/10;if(Math.hypot(x-cx,z-cz)>inner-1)return false;const ri=roadInfo(x,z,true);if(ri&&ri.d<ROAD_HALF+1.2)return false;
-          for(const L of streetLines){if(l.street&&L.px===l.street.px&&L.pz===l.street.pz&&L.dx===l.street.dx&&L.dz===l.street.dz)continue;if(Math.abs((x-L.px)*(-L.dz)+(z-L.pz)*L.dx)<1.6)return false;}}}
+        const edgeOk=(l,skip)=>{const C=corners(l,0);for(let j=0;j<4;j++){const A=C[j],B=C[(j+1)%4];for(let s=0;s<=10;s++){const x=A.x+(B.x-A.x)*s/10,z=A.z+(B.z-A.z)*s/10;if(Math.hypot(x-cx,z-cz)>inner-1)return false;const ri=roadInfo(x,z,true);if(ri&&ri.d<ROAD_HALF+1.2)return false;
+          for(const L of streetLines){if(L===skip)continue;if(l.street&&L.px===l.street.px&&L.pz===l.street.pz&&L.dx===l.street.dx&&L.dz===l.street.dz)continue;if(Math.abs((x-L.px)*(-L.dz)+(z-L.pz)*L.dx)<1.6)return false;}}}
           {const ri=roadInfo(l.x,l.z,true);if(ri&&ri.d<ROAD_HALF+1.2)return false;}
           {const y0=worldH(l.x,l.z);for(const q of [...C,...C.map((q,j)=>({x:(q.x+C[(j+1)%4].x)/2,z:(q.z+C[(j+1)%4].z)/2}))])if(Math.abs(worldH(q.x,q.z)-y0)>.2)return false;} /* on the level: its plinth is 0.24 m */
           return offPlots(l);};
         const order=use.map((l,i)=>i).filter(i=>i>=nS).sort((p,q)=>Math.hypot(use[p].x-cx,use[p].z-cz)-Math.hypot(use[q].x-cx,use[q].z-cz));
-        for(const i of order){if(n<=0)break;const lot=use[i];if(!lot||lot.kit||lot.plot||typeof lot.k!=='number'||ownedHouse(lot.id)||(site.kind==='port'&&site.quayStart&&Math.hypot(lot.x-site.quayStart.x,lot.z-site.quayStart.z)<34))continue;
+        // S2856 (Michael's A on #2236) — on a town on terraces (S2793) no lot behind a street has the house's 15.5 m before the bank (about 11 m),
+        // so it takes a whole block of its band: its front on a climbing street's line as a lot's is (2.8 m off it), its middle on the band's
+        // cross street (slid along the climbing street by up to 3 m), and the cross street stops 1.2 m short of each side, a dead end each way,
+        // as a street stops at a plot. Clear of the ring, the roads, every other street, the plots and the quay as above, on its band's ground
+        // (terrOk) and level to 0.2 m. The homes it stands on (up to ten, every one a plain home, never your own) are let go but the nearest,
+        // whose lot it takes, with its id and its resident; nearest the heart first.
+        if(TT){const D=S0+E[0]+E[1],W=S0+.16,same=(L,dx,dz)=>Math.abs(L.dx-dx)<1e-6&&Math.abs(L.dz-dz)<1e-6,ups=streetLines.filter(L=>same(L,ax,az)),xs=streetLines.filter(L=>same(L,bx,bz)),cand=[];
+          for(const L of ups)for(const C of xs){const t=(C.px-L.px)*ax+(C.pz-L.pz)*az,nx=-az,nz=ax;
+            for(const sd of [-1,1]){const x=L.px+ax*t+nx*sd*(2.8+D/2),z=L.pz+az*t+nz*sd*(2.8+D/2);cand.push({L,C,x,z,ry:Math.atan2(-nx*sd,-nz*sd),tx:-nx*sd,tz:-nz*sd,h:Math.hypot(x-cx,z-cz)});}}
+          cand.sort((p,q)=>p.h-q.h);
+          for(const q of cand){if(n<=0)break;if(site.kind==='port'&&site.quayStart&&Math.hypot(q.x-site.quayStart.x,q.z-site.quayStart.z)<34)continue;let got=null;
+            for(const sl of [0,1,-1,2,-2,3,-3]){const lot={x:q.x+ax*sl,z:q.z+az*sl,w:W,d:D,ry:q.ry,tx:q.tx,tz:q.tz,street:{px:q.L.px,pz:q.L.pz,dx:q.L.dx,dz:q.L.dz}};
+              if(!edgeOk(lot,q.C)||!terrOk(lot,1))continue;const A=ap(lot),g=[];let ok=true;
+              for(let j=0;j<use.length&&ok;j++){const u=use[j];if(apart(lot,u)&&apart(A,u))continue;if(j>=nS&&!u.kit&&!u.plot&&typeof u.k==='number'&&!ownedHouse(u.id))g.push(u);else ok=false;}
+              if(ok&&g.length&&g.length<=10){got={lot,g};break;}}
+            if(!got)continue;const {lot:P,g}=got;g.sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z));const lot=g[0];
+            const w0=lot.w,d0=lot.d;Object.assign(lot,{x:P.x,z:P.z,w:W,d:D,ry:P.ry,tx:P.tx,tz:P.tz,street:P.street,row:0});delete lot.dB;
+            lot.kit={kind:'aurcourt',ext:E,w0,d0,slide:0,shell:`${site.id}:court:${lot.n}`,block:true};lot.two=true;for(const u of g.slice(1))use.splice(use.indexOf(u),1);n--;
+            {const C=q.C,sc=(P.x-C.px)*C.dx+(P.z-C.pz)*C.dz,c0=sc-D/2-1.2,c1=sc+D/2+1.2,on=p=>Math.abs((p.x-C.px)*(-C.dz)+(p.z-C.pz)*C.dx)<.05,at=s=>({x:C.px+C.dx*s,z:C.pz+C.dz*s});
+              for(let i=paths.length-1;i>=0;i--){const pt=paths[i];if(pt.w!==2.4||pt.pts.length!==2||!on(pt.pts[0])||!on(pt.pts[1]))continue;
+                const sa=(pt.pts[0].x-C.px)*C.dx+(pt.pts[0].z-C.pz)*C.dz,sb=(pt.pts[1].x-C.px)*C.dx+(pt.pts[1].z-C.pz)*C.dz,lo=Math.min(sa,sb),hi=Math.max(sa,sb);if(hi<=c0||lo>=c1)continue;
+                const keep=[];if(c0-lo>3)keep.push({w:2.4,pts:[at(lo),at(c0)]});if(hi-c1>3)keep.push({w:2.4,pts:[at(c1),at(hi)]});paths.splice(i,1,...keep);}}}}
+        if(!TT)for(const i of order){if(n<=0)break;const lot=use[i];if(!lot||lot.kit||lot.plot||typeof lot.k!=='number'||ownedHouse(lot.id)||(site.kind==='port'&&site.quayStart&&Math.hypot(lot.x-site.quayStart.x,lot.z-site.quayStart.z)<34))continue;
           const w0=lot.w,d0=lot.d,x0=lot.x,z0=lot.z,W=S0+.16,D=S0+E[0]+E[1],sh=(d0-D)/2;let go=null;lot.w=W;lot.d=D;
           for(const sl of [0,1,-1,2,-2,3,-3]){lot.x=x0+lot.tx*sh+lot.tz*sl;lot.z=z0+lot.tz*sh-lot.tx*sl;if(!edgeOk(lot))continue;const A=ap(lot),g=[];let ok=true;
             for(let j=0;j<use.length&&ok;j++){const u=use[j];if(u===lot||(apart(lot,u)&&apart(A,u)))continue;if(j>=nS&&!u.kit&&!u.plot&&typeof u.k==='number'&&!ownedHouse(u.id))g.push(u);else ok=false;}
