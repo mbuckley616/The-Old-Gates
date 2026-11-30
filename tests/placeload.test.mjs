@@ -1,6 +1,8 @@
 // Saves by place (Session 243): the re-entries that can go wrong. A save in a home the town rebuilt behind, a save naming
 // another building, and a save behind a door whose town is still unbuilt. Split from `placesave` in Session 1280 for CI's
-// 900 s (its sections 4 to 6).
+// 900 s (its sections 4 to 6). Session 2837 (QA): split again for the cap, section 2 (the save naming another building) in
+// `placeload2`, which sets `PLACELOAD_PARTS` and shares this body. The weekly run of 29 Nov (46274186227, shard 16) took 231–262 s a
+// reload on a slow runner and killed both tries in the third section, after the two reloads; each suite now holds one reload.
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -27,7 +29,10 @@ const inRoom = (id) => page.waitForFunction((id) => !!currentHouse && scene === 
 const out = async () => { await page.evaluate(() => { if (currentHouse) exitInterior(); }); await page.waitForFunction(() => !currentHouse, null, { timeout: 60000, polling: 250 }); await g.hide(); };
 const t00 = Date.now(); const lap = (s) => console.log(`${s} at ${Math.round((Date.now() - t00) / 1000)} s`);
 
+const parts = globalThis.PLACELOAD_PARTS || [1, 3];
+
 // 1. saved in a home while the town's prosperity fell 13 (the town rebuilt behind you): back in that home
+if (parts.includes(1)) {
 await g.settle('dunmore');
 const fell = await page.evaluate(() => { const S = WORLD.settle.get('dunmore'); const h = S.houses.filter(h => h.type === 'home')[5]; goToInterior(h); return { id: h.id, name: h.name, exitX: h.exitX, exitZ: h.exitZ }; });
 await inRoom(fell.id); await g.hide();
@@ -37,8 +42,10 @@ const exit4 = await page.evaluate(() => currentHouse && { x: currentHouse.exitX,
 console.log('fell', JSON.stringify({ fell, back4, exit4 }));
 check('saved in a home as the town fell 13: continued in the same house, behind the same door, under the same name', back4.id === fell.id && back4.name === fell.name && exit4 && Math.hypot(exit4.x - fell.exitX, exit4.z - fell.exitZ) < .1, { fell, back4, exit4 });
 await out();
+}
 
 // 2. a save that names another building (as one from before this build can): the door it was saved behind decides
+if (parts.includes(2)) {
 await g.settle('dunmore');
 const real = await page.evaluate(() => { const S = WORLD.settle.get('dunmore'); const h = S.houses.filter(h => h.type === 'home')[3]; goToInterior(h); return h.id; });
 await inRoom(real); await g.hide();
@@ -47,8 +54,10 @@ const back5 = await cont();
 console.log('legacy', JSON.stringify({ real, back5 }));
 check('a save naming the wrong id comes back behind the door it was made behind', back5.id === real, { real, back5 });
 await out();
+}
 
 // 3. Session 326: on a slow machine the town behind a saved door can still be queued when the re-entry looks for it; the
+if (parts.includes(3)) {
 // world's job queue drains a job or two a frame, and the re-entry gave up after 60 tries (6 s). Starve the world's tick
 // outright, drop the town, and ask for the inn: the re-entry must build the town itself.
 await g.settle('dunmore');
@@ -65,6 +74,8 @@ const starved = await page.evaluate(async (W) => {
 console.log('starved', JSON.stringify({ want: W6.id, starved }));
 check('with the world\u2019s tick starved and the town unbuilt, a save behind the inn door still comes back in the inn (it gave up after 6 s)', starved.gone && starved.built && starved.id === W6.id && starved.movedOn === 0, { want: W6.id, starved });
 await out();
-lap('three re-entries');
+}
+
+lap(`re-entries ${parts.join(', ')}`);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

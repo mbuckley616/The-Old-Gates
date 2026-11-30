@@ -307,7 +307,7 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
     behind, `keeperAimed()` is true, and E talks instead. Fixed in Session 2822.~~ — done, Session 2822 (17 suites wait two frames for the camera before E; 20/20, 20/20, 29/29)
   - ~~**`thresholdname`** (the suite's, QA): both tries died at line 34, `page.waitForFunction: Timeout 20000ms exceeded`, waiting for Dunmore's
     autosave to reach the index after the six dungeon doors' saves had passed. A save's 20 s cap on a runner at 1.4–1.8 of the table.~~ — done, Session 2823 (both autosave waits 120 s, still returning when the entry lands; 4/4)
-  *Lost at `run.mjs`'s 900 s cap (both tries, a slow runner), for QA:* `intreach`, `marktrader`, `placeload`, `placesave`, ~~`placerooms2`~~ — done, Session 2836 (split: the cellar is `placerooms3`), and
+  *Lost at `run.mjs`'s 900 s cap (both tries, a slow runner), for QA:* `intreach`, `marktrader`, ~~`placeload`~~ — done, Session 2837 (split: section 2 is `placeload2`), `placesave`, ~~`placerooms2`~~ — done, Session 2836 (split: the cellar is `placerooms3`), and
   `marktownshop`'s second try. *Lost once with the retry skipped or cut:* `weather`, `kitguild`, `saltwater`, `rowelines`.
   *Red once in a cut shard, the retry not run:* ~~`arrowheads`~~ (systems: the second noise draws no one; **fixed, Session 2831**: the neighbour idled into the 5 m and the second noise drew it; the suite stands it back at its post) (`siegeturn` green here at s2144, 1 run), `siegeturn` (systems: soldier 2 held 1 s
   at the post), `mantle` (bodies: the wrists 0.277 m off the ledge on the last of 6 frames).
