@@ -1,4 +1,4 @@
-// Session 2839 — foes and bosses B (Michael's B on #2204, docs/design/foes-and-bosses.md), the turns. Four Bandits round you
+// Session 2843 — foes and bosses B (Michael's B on #2204, docs/design/foes-and-bosses.md), the turns. Four Bandits round you
 // used to be four tells at once. Now at most 2 melee foes hold a turn on one target (the tell, the blow's recovery and 0.6 s
 // after), the rest hold a ring 3.5–5 m off, the turn passes to whoever waited longest, a foe you strike takes a free turn, and
 // no more than 2 archers shoot, 0.8 s apart. Driven by the game's own loop at fixed 1/60 ticks, outside Dunmore, by day.

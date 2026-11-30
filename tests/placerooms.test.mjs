@@ -1,7 +1,8 @@
 // Saves by place (Session 243): a save made inside a room comes back in that room, at that spot, after a reload and Continue.
 // Split from `placesave` in Session 1280 for CI's 900 s (its section 3). Session 2001 (QA): split again, three rooms here and three in
 // `placerooms2`, which shares this file's body: the weekly run of 8 Nov took 166–196 s a round trip on a slow runner and the cap killed
-// both tries in the fourth room. `PLACEROOMS_KINDS` is set by placerooms2.
+// both tries in the fourth room. `PLACEROOMS_KINDS` is set by placerooms2 (the guild hall and the church) and placerooms3 (the
+// inn's cellar, Session 2836).
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();

@@ -220,7 +220,7 @@ function foeReach(e,inDun){
 // still starts, and steps no nearer; it used to close to 1.0 m in the world and 0.6 m in a dungeon, inside its own reach. A foe
 // with no stand on the sheet keeps the old floor.
 function foeHoldDist(e,inDun,floor){const f=foeReach(e,inDun);return f.stand?Math.max(floor,f.stand-.15):floor;}
-// Session 2839 — foes and bosses B (Michael's B on #2204, `docs/design/foes-and-bosses.md`), the turns. At most 2 melee foes hold a
+// Session 2843 — foes and bosses B (Michael's B on #2204, `docs/design/foes-and-bosses.md`), the turns. At most 2 melee foes hold a
 // turn against one target at a time: a turn runs from the tell's start through the blow's recovery and 0.6 s after it. The rest
 // hold a ring 3.5–5 m off, side-stepping at 1.2 m/s and facing you, and the turn passes to whichever has waited longest (ties by
 // id, so a host and a friend see one order). A foe you strike takes a free turn at once. Ranged: 2 shooting at one target, and no
@@ -484,7 +484,7 @@ function tickDrink(){
 }
 
 function applyMeleeDamage(e, rawDmg){
-  foeTurnDrawn(e); /* S2839 — a foe you strike takes a free turn at once */
+  foeTurnDrawn(e); /* S2843 — a foe you strike takes a free turn at once */
   if(_exhaustedStrike)rawDmg=Math.max(1,Math.floor(rawDmg*.45)); // v80 S9 — exhausted swings land soft
   const effDef = (finisherOpen(e,performance.now()/1000)&&armsPerk('blade',100)) ? 0 : (e.def || 0); // S1051 — Clean edge (Blade 100)
   // Dormant enemies take 2× damage here too — consistent behavior across melee and magic.

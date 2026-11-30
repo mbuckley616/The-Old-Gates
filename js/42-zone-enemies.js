@@ -1504,20 +1504,20 @@ function tickZoneEnemies(dt,now,sc){
     let dx2=T.x-e.x,dz2=T.z-e.z,d=Math.hypot(dx2,dz2)||1;
     const _fr = foeReach(e); /* S1041 — F2b: where its tell starts and how far its blow reaches, hull to hull (foeReach, 74-strikes.js); it still closes to 1.0, inside your shove */
     const _stopDist = e.isBoss ? Math.max(1.5, (e.bossDef.biteRange||2.0)-1.0) : foeHoldDist(e,false,1.0); /* S2659 — it holds where its tell starts, not at 1.0 */
-    const _archer=/Archer|Slinger/.test(e.name||'');let _flk=false; /* S2839 — heading for its flank point, d is the way there, not to you */
+    const _archer=/Archer|Slinger/.test(e.name||'');let _flk=false; /* S2843 — heading for its flank point, d is the way there, not to you */
     if(_archer){ // v80 S135 — archers keep 6–13u, back off when you close, and shoot
       e.arrowCd=(e.arrowCd||0)-dt;
       let want=0;if(d<6)want=-1;else if(d>13)want=1;
       if(want!==0){const step=e.spd*dt*(want<0?1.2:1)*foeFootMult(e);const nx=e.x+dx2/d*step*want,nz=e.z+dz2/d*step*want;if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}}
       if(e.alert&&d>=3&&d<=17&&e.arrowCd<=0&&e.telegraphT<=0&&foeShotOk(e,ZE)){let los=true;const _ls=(activeZoneId==='world'&&typeof WORLD!=='undefined'&&WORLD.camSolid)?WORLD.camSolid:currentZoneSolid;for(let t=.1;t<.95;t+=.15){if(_ls(e.x+dx2*t,e.z+dz2*t)){los=false;break;}}
-        if(los){e.arrowCd=2.2+foeRand(e)*.8;fireZoneArrow(e,sc);foeLoosed(e);}} /* S2839 — 2 shooting at you, 0.8 s apart (foeShotOk) */
+        if(los){e.arrowCd=2.2+foeRand(e)*.8;fireZoneArrow(e,sc);foeLoosed(e);}} /* S2843 — 2 shooting at you, 0.8 s apart (foeShotOk) */
     } else if(e.alert&&!e.isBoss){ // v80 S135 — a pack spreads: each takes an angle around you instead of queueing on one line
       const packN=ZE.filter(o=>!o.dead&&o.alert&&o!==e&&Math.hypot(o.x-e.x,o.z-e.z)<14).length;
       if(packN>0){if(e._flank==null)e._flank=(foeRand(e)<.5?-1:1)*(.5+foeRand(e)*.8);const base=Math.atan2(dz2,dx2);const r=Math.max(_stopDist+.3,Math.min(d-.2,2.6));const tx=T.x-Math.cos(base+e._flank)*r,tz=T.z-Math.sin(base+e._flank)*r;const fdx=tx-e.x,fdz=tz-e.z,fd=Math.hypot(fdx,fdz);if(fd>.4&&d>_stopDist+.6){dx2=fdx;dz2=fdz;d=fd;_flk=true;}}
     }
-    const _wait=!_archer&&e.alert&&!e.isBoss&&!(e.telegraphT>0)&&!foeTurnOpen(e,ZE); /* S2839 — no turn free: it holds the ring, 3.5–5 m round you (foeRingStep) */
+    const _wait=!_archer&&e.alert&&!e.isBoss&&!(e.telegraphT>0)&&!foeTurnOpen(e,ZE); /* S2843 — no turn free: it holds the ring, 3.5–5 m round you (foeRingStep) */
     if(_wait){const st=foeRingStep(e,T,dt,chaseSpeed(e)*foeFootMult(e)),nx=e.x+st[0],nz=e.z+st[1];if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}else{const sl=Math.hypot(st[0],st[1]);if(sl>1e-6)foeSlide(e,st[0]/sl,st[1]/sl,sl);}}
-    else if(!_archer&&(_flk||d>_stopDist)&&e._windup==null){ /* S2839 — a flank point nearer than its stand stalled it: 1 Bandit in 4 never closed */ /* S634 — a boss winding up its heavy (85-world-sea.js) holds its ground, so a step clear stays clear at the faster chase */
+    else if(!_archer&&(_flk||d>_stopDist)&&e._windup==null){ /* S2843 — a flank point nearer than its stand stalled it: 1 Bandit in 4 never closed */ /* S634 — a boss winding up its heavy (85-world-sea.js) holds its ground, so a step clear stays clear at the faster chase */
       const step=Math.min(_flk?d:1e9,(e.alert&&!e.isBoss?chaseSpeed(e):e.spd)*foeFootMult(e)*dt); /* S2475 — snow and mud slow the chase as the flight */ // alert, they come at a run (S634: near your walk)
       const nx=e.x+dx2/d*step,nz=e.z+dz2/d*step;
       if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}else foeSlide(e,dx2/d,dz2/d,step);
@@ -1570,7 +1570,7 @@ function tickZoneEnemies(dt,now,sc){
           sndSwing();
         }
         foeStringNext(e); /* S1162 — the string's second blow: the snap, no second leap; the stamp all round */
-        foeTurnStruck(e); /* S2839 — its turn ends 0.6 s after the recovery */
+        foeTurnStruck(e); /* S2843 — its turn ends 0.6 s after the recovery */
       }
     } else if(dist<_fr.engage && e.atkCd<=0 && !_wait){ /* S1041 — F2b: where the tell starts, hull to hull for the sheet's families; a boss's bite its biteRange less its snout */
       // v61c2 — bosses use bossDef.telegraphBase (0.6s for Faolchú) scaled
@@ -1584,7 +1584,7 @@ function tickZoneEnemies(dt,now,sc){
         e.telegraphMax = foeWindUp(e); // S1136 — one in four heavy, for the families with a heavy row
       }
       e.telegraphT = e.telegraphMax;
-      foeTurnTake(e); /* S2839 — the tell starts its turn */
+      foeTurnTake(e); /* S2843 — the tell starts its turn */
       // v63 — Stamp combatYaw at windup start. The enemy's mesh.lookAt
       // continues to track the player for the visual turret feel, but
       // combatYaw freezes here — captures the direction toward the player
