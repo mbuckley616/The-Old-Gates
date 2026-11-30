@@ -27,21 +27,28 @@ const cov = await page.evaluate(() => { forceTime(12); _clear(); const o = _open
   px = o.x; pz = o.z; yaw = 0; const ax = o.x + 14, az = o.z;
   const post = { cx: ax - 1.6, cz: az, rx: .6, rz: .6 }; STATIC_SOL.push(post);
   const e = _spawn('Bandit Archer', ax + 3, az + 2); e.alert = true;
-  let hid = 0, waited = 0, drawAt = null; const draws = [], looses = []; let lastL = null, clearAtLoose = 0, firstHide = null;
+  let hid = 0, waited = 0, drawAt = null; const draws = [], looses = []; let lastL = null, clearAtLoose = 0, firstHide = null; const pose = [];
   _drive((n) => { PHP = 1e6; dead = false; blocking = false;
     const t = playClockS; const clear = archerClear(e.x, e.z, PLAYER_TARGET, solidAt);
     if (e._draw != null && drawAt == null) drawAt = t; if (e._draw == null && drawAt != null) { draws.push(drawAt); drawAt = null; }
     if (e._loosedAt != null && e._loosedAt !== lastL) { lastL = e._loosedAt; looses.push(t); if (clear) clearAtLoose++; }
     if (n > 240 && e._draw == null && e._arcOut == null) { waited++; if (!clear) hid++; }
     if (!clear && firstHide == null) firstHide = t;
+    if (e._draw != null && e._draw < .12) { const P = e.limbs.person, B = P.B, top = P.root.parent; top.updateMatrixWorld(true); const V = () => new THREE.Vector3();
+      const sh = B.shL.getWorldPosition(V()), wl = B.wrL.getWorldPosition(V()).sub(sh).setY(0).normalize(), to = V().set(px - e.x, 0, pz - e.z).normalize();
+      const W = P.weapon; const ax = P._bowAx.clone().applyQuaternion(W.getWorldQuaternion(new THREE.Quaternion()));
+      pose.push({ aim: +wl.dot(to).toFixed(3), up: +Math.abs(ax.y).toFixed(3), cheek: +B.wrR.getWorldPosition(V()).distanceTo(B.head.getWorldPosition(V())).toFixed(2) }); }
     return false; }, 900);
-  const out = { hid, waited, looses: looses.length, clearAtLoose, firstHide: firstHide == null ? null : +(firstHide - 0).toFixed(2), knife: !!e._knife,
+  const out = { hid, waited, looses: looses.length, clearAtLoose, firstHide: firstHide == null ? null : +(firstHide - 0).toFixed(2), knife: !!e._knife, pose: pose.slice(-6),
     d: +Math.hypot(e.x - px, e.z - pz).toFixed(2), cov: e._cov && e._cov.p ? { x: +(e._cov.p.x - ax).toFixed(2), z: +(e._cov.p.z - az).toFixed(2) } : null };
   // the draw: from its start to the loosing
   out.drawGaps = looses.map(l => { const s = draws.filter(d => d <= l + 1e-6).pop(); return s == null ? null : +(l - s).toFixed(2); });
   _drop(e); STATIC_SOL.splice(STATIC_SOL.indexOf(post), 1); return out; });
 console.log(' cover', JSON.stringify(cov));
 check(`behind a post it hides between shots (${cov.hid} of ${cov.waited} waiting ticks out of your line)`, !cov.none && cov.cov && cov.waited > 60 && cov.hid >= cov.waited * .8, cov);
+// S2853 — the draw's pose (foeBowPose, js/32-people.js): at full draw the bow arm points at you, the bow stands upright and the right hand is at the cheek
+{ const P = cov.pose || [], w = (f) => P.length ? Math.min(...P.map(f)) : 0;
+  check(`at full draw the bow arm is on you (cos ${w(p => p.aim)}), the bow upright (${w(p => p.up)}) and the string hand by the head (${P.length ? Math.max(...P.map(p => p.cheek)) : '–'})`, P.length >= 3 && w(p => p.aim) > .97 && w(p => p.up) > .97 && Math.max(...P.map(p => p.cheek)) < .3, P.slice(0, 4)); }
 check(`it steps out and looses on a clear line (${cov.looses} loosings in 15 s, ${cov.clearAtLoose} clear), each after a 0.7 s draw (${cov.drawGaps})`, cov.looses >= 3 && cov.clearAtLoose === cov.looses && cov.drawGaps.every(x => x != null && x >= .68 && x <= 2.3), cov);
 
 // 2. open ground, no cover: it keeps 8–20 m and shoots

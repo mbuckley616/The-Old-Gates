@@ -70,11 +70,14 @@ check(`three archers loose no two arrows within 0.8 s (${shots.n} loosings, clos
 // 4. S2851 — a Captain guards an archer 14 m off: it stands on the archer's line to you, min(4 m, half the way) out, and fights only within 2 m
 const guard = await page.evaluate(() => { _clear(); const o = _open(); px = o.x; pz = o.z; yaw = 0;
   const C = _spawn('Bandit Captain', px + 2, pz - 8); /* 6.3 m from its archer, inside the 10 m */ C.alert = true; const A = _spawn('Bandit Archer', px, pz - 14); A.alert = true;
-  let n = 0, near = 0, worst = 0, tells = 0, far = 0; const lineD = [];
+  let n = 0, near = 0, worst = 0, tells = 0, far = 0; const lineD = [], stance = [];
   _drive((k) => { PHP = 1e6; dead = false; blocking = false; A.hp = A.maxHp; C.hp = C.maxHp;
     if (C.telegraphT > 0 && Math.hypot(C.x - px, C.z - pz) > 2.05) far++;
     if (k > 240 && k % 6 === 0) { const sp = C._gs; if (!sp) { n++; worst = 99; return false; } n++; const dd = Math.hypot(C.x - sp.x, C.z - sp.z); worst = Math.max(worst, dd); if (dd <= 1) near++;
       const ax = px - A.x, az = pz - A.z, al = Math.hypot(ax, az) || 1; lineD.push(Math.abs((C.x - A.x) * az - (C.z - A.z) * ax) / al); }
+    { const R = C.limbs.person; if (k > 240 && k % 6 === 0 && R && R._gdK > .95) { const B = R.B; R.root.parent.updateMatrixWorld(true); const V = () => new THREE.Vector3(), gy = foeY(C);
+      const l = B.anL.getWorldPosition(V()), r = B.anR.getWorldPosition(V()), f = V().set(px - C.x, 0, pz - C.z).normalize();
+      stance.push({ l: +(l.y - gy).toFixed(3), r: +(r.y - gy).toFixed(3), fwd: +l.clone().sub(r).dot(f).toFixed(2) }); } }
     return false; }, 900);
   const guarded = A._guardBy === C;
   // its guard broken: a plain blade for the 1.5 s stagger and 6 s after, then it guards again
@@ -83,9 +86,10 @@ const guard = await page.evaluate(() => { _clear(); const o = _open(); px = o.x;
   // with you on its heels it takes its turn
   px = C.x + 1.4; pz = C.z; let tell = false; _drive(() => { PHP = 1e6; dead = false; blocking = false; if (C.telegraphT > 0) { tell = true; return true; } return false; }, 300);
   _drop(C); _drop(A);
-  return { n, near, worst: +worst.toFixed(2), far, guarded, broke, back, tell, lineMax: lineD.length ? +Math.max(...lineD).toFixed(2) : null }; });
+  return { stance: stance.slice(-4), stanceN: stance.length, stanceOk: stance.every(p => p.l > 0 && p.r > 0 && p.l < .15 && p.r < .15 && Math.abs(p.l - p.r) < .03 && p.fwd > .25), n, near, worst: +worst.toFixed(2), far, guarded, broke, back, tell, lineMax: lineD.length ? +Math.max(...lineD).toFixed(2) : null }; });
 console.log(' guard', JSON.stringify(guard));
 check(`a Captain guards its archer: within 1 m of its spot in ${guard.near} of ${guard.n} samples (≥ 90%), off the line by ${guard.lineMax} m at most, no tell from beyond 2 m (${guard.far})`, guard.n >= 20 && guard.near >= guard.n * .9 && guard.guarded && guard.far === 0, guard);
+check(`at its spot it sets its feet, the left ${guard.stance.length ? guard.stance[0].fwd : '–'} m forward, both on the ground (S2854, foeGuardStance)`, guard.stanceN >= 5 && guard.stanceOk, guard.stance);
 check('its guard broken it fights as a blade for 7.5 s, then guards again; within 2 m it takes its turn', guard.broke && guard.back && guard.tell, guard);
 
 // 5. S2851 — four wolves: one works round to your back and follows you as you turn, never two behind you; every tell from outside your view is cued
