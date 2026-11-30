@@ -2893,6 +2893,7 @@
       e._chunk=key;
       ZONES.world.enemies.push(e);ch.enemies.push(e);
     }
+    if(typeof foeElitePack==='function')foeElitePack(ch.enemies.filter(o=>!o.dead&&String(o.id).startsWith(key+':'+epoch+':')),key+':'+epoch,cTier); /* S2855 — one elite in a tier 3 or 4 pack of three or more (foes and bosses B, 74-strikes.js) */
   }
   function despawnChunkEncounters(ch){
     if(!ch.enemies.length)return;

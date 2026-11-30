@@ -3883,7 +3883,9 @@ function buildDungeon(portal){
     });
   }
   spawnFloorEnemies(dMap,1,0,1.0);
-  if(dMap2)spawnFloorEnemies(dMap2,2,FLOOR2_Y,1.0); /* S1058 — floor 2 steps once, by its tier's +1 (dungeonTier); its old ×1.5 and ×1.1 pace went (the enemies-by-place sheet) */
+  if(dMap2)spawnFloorEnemies(dMap2,2,FLOOR2_Y,1.0);
+  /* S2855 — one elite a floor of three or more at tier 3 and 4, on the floor's stream (foes and bosses B, 74-strikes.js) */
+  if(typeof foeElitePack==='function')for(const f of [1,2]){const L=ENEMIES.filter(o=>(o.floor||1)===f);if(L.length)foeElitePack(L,dKeyOf(portal,f),dungeonTier(portal,f));} /* S1058 — floor 2 steps once, by its tier's +1 (dungeonTier); its old ×1.5 and ×1.1 pace went (the enemies-by-place sheet) */
 
   // ── SIGIL PLACEMENT ─────────────────────────────────────────
   // Every entry in SIGIL_PLACEMENTS gets one sigil on floor 2 of its matching dungeon.

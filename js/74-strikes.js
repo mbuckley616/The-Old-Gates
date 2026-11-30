@@ -188,8 +188,43 @@ function foeStringNext(e){
   foeTellCue(e); /* S2851 — from outside your view, the heavier cue */
   return true;
 }
+// Session 2855 — foes and bosses B, session 5 (Michael's B on #2204; `docs/design/foes-and-bosses-build.md`, *Elites*). In a tier 3 or
+// 4 place (DANGER_LV 11 and 16) one foe of a pack of three or more is an elite, chosen on the pack's own seeded stream (`elite`, keyed by
+// the camp's chunk and epoch, or the dungeon floor), so a host and a friend see the same one; nothing is saved, it is rolled again at
+// each spawn. ×1.6 health and ×1.25 posture on the tier's numbers. Where it would roll a heavy it takes its family's third move (the
+// humanoid's feint, the wolf's and the troll's string); a family with no third keeps the heavy, its tell ×0.9 (floored at TELL_MIN)
+// and its blow ×1.15. One more roll on its place's corpse table (foeEliteLoot). A boss, a lair's master, a disguised or dormant foe and
+// a wild animal are never one; a lair's master picked from an elite hands the mark on (foeEliteRepick).
+const FOE_ELITE={tier:3,min:3,hp:1.6,posture:1.25,tell:.9,blow:1.15};
+function foeEliteOk(e){return !!e&&!e.dead&&!e.isBoss&&!e.wild&&!e.disguised&&!e.dormant&&!e._noElite&&!e.elite;}
+function foeElitePack(list,key,tier){
+  if(!list||!(tier>=FOE_ELITE.tier)||list.length<FOE_ELITE.min||list.some(o=>o&&o.elite&&!o.dead))return null;
+  const P=list.filter(foeEliteOk).sort((a,b)=>String(a.id).localeCompare(String(b.id)));if(!P.length)return null;
+  const e=P[Math.min(P.length-1,Math.floor(seededRng('elite',String(key))()*P.length))];
+  e.elite=true;e._elitePack={list,key,tier};e._eliteBase={maxHp:e.maxHp,maxPosture:e.maxPosture};
+  e.maxHp=Math.max(1,Math.round(e.maxHp*FOE_ELITE.hp));e.hp=Math.max(1,Math.round(e.hp*FOE_ELITE.hp));
+  if(typeof e.maxPosture==='number'){e.maxPosture=Math.round(e.maxPosture*FOE_ELITE.posture);e.posture=e.maxPosture;}
+  return e;
+}
+function foeEliteRepick(e){
+  if(!e||!e.elite)return;const B=e._eliteBase||{},p=e._elitePack;
+  if(B.maxHp){e.hp=Math.min(e.hp,B.maxHp);e.maxHp=B.maxHp;}if(typeof B.maxPosture==='number'){e.maxPosture=B.maxPosture;e.posture=Math.min(e.posture,B.maxPosture);}
+  e.elite=false;e._noElite=true;delete e._eliteBase;delete e._elitePack;
+  if(p)foeElitePack(p.list,p.key,p.tier);
+}
+function foeEliteLoot(e,items,ds,th){
+  if(!e||!e.elite||!Array.isArray(items))return;
+  const more=rollContainerLoot('corpse',ds||null,th||null,lootDropChance(e),e.id?`${e.id}:elite:${lootDay()}`:undefined,e.tier);
+  for(const it of more)items.push(it);
+}
 function foeWindUp(e){
   const base=telegraphDuration(e);e._heavy=foeHeavyRoll(e);e._feint=0;e._string=0;
+  if(e._heavy&&e.elite){ /* S2855 — the elite's third move in the heavy's place; a family with none, a quicker, harder heavy */
+    const F=foeFeintRow(e),S=foeStringRow(e);
+    if(F){e._heavy=false;e._feintLast=true;e._stringLast=false;e._feint=F.pause;return base+F.pause;}
+    if(S){e._heavy=false;e._stringLast=true;e._feintLast=false;e._string=1;return base;}
+    e._feintLast=false;e._stringLast=false;return Math.max(TELL_MIN,Math.max(foeHeavyRow(e).tell,base+foeHeavyRow(e).add)*FOE_ELITE.tell);
+  }
   if(e._heavy){e._feintLast=false;e._stringLast=false;return Math.max(foeHeavyRow(e).tell,base+foeHeavyRow(e).add);}
   if(foeFeintRoll(e)){e._feint=foeFeintRow(e).pause;return base+e._feint;} /* the pose tops out at base and holds (telegraphPulse) */
   if(foeStringRoll(e))e._string=1; /* S1162 — a light blow, and the second follows it (foeStringNext) */
@@ -384,7 +419,7 @@ function blowRef(L){return BLOW_SHARE*hpRef(L)*(ARMOUR_K+kitRef(L))/ARMOUR_K;}
 function foeBlowRaw(e){return typeof e.dmg==='number'?e.dmg+Math.floor(foeRand(e)*4):(10+Math.floor(foeRand(e)*11))*(e.dmgMult||1);}
 function foePlaceK(e){return blowRef(1)/(typeof e.dmg==='number'?BLOW_ORDINARY.world:BLOW_ORDINARY.dungeon);}
 // the blow that reaches you: the roll, the row's multiplier, the place's scale, then your armour's share
-function foeBlow(e,raw,arm){const r=foeAttack(e);return Math.max(1,Math.round(armourShare((raw==null?foeBlowRaw(e):raw)*r.dmg*foePlaceK(e)*(e&&e._disarmed?CATCH_BLOW:1)*(e&&e._heavy&&r.heavy?r.heavy.dmg:1),arm)));} /* S1079 — a disarmed foe's fists, half its blow */
+function foeBlow(e,raw,arm){const r=foeAttack(e);return Math.max(1,Math.round(armourShare((raw==null?foeBlowRaw(e):raw)*r.dmg*foePlaceK(e)*(e&&e._disarmed?CATCH_BLOW:1)*(e&&e._heavy&&r.heavy?r.heavy.dmg*(e.elite?FOE_ELITE.blow:1):1),arm)));} /* S1079 — a disarmed foe's fists, half its blow */
 
 // ── The one resolver for your swing (S940). The dungeon, the open world and the legacy zones each had their own
 // (_resolveDungeonStrike, _resolveZoneStrike), the same rules written twice; both are now this. At the swing's impact
