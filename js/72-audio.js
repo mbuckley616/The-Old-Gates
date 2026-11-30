@@ -318,6 +318,12 @@ function sndTelegraph(){
   sfxTone(220, 380, 0.11, 0.11, 'triangle');
   sfxNoise(.04, 800, 1, 0.14, 2400);
 }
+// S2851 — a wind-up from outside your view (foeTellCue, 74-strikes.js): the chirp, with a low scrape under it, a little louder
+function sndTellUnseen(){
+  sfxTone(200, 360, 0.14, 0.14, 'triangle');
+  sfxTone(110, 80, 0.2, 0.12, 'sawtooth');
+  sfxNoise(.08, 500, 1, 0.18, 1400);
+}
 function sndParry(){
   // Bright metallic ring — two detuned sine waves + quick decay
   sfxTone(880,1200,.35,.4,'sine');

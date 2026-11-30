@@ -185,7 +185,7 @@ function foeStringNext(e){
   const S=foeStringRow(e);if(!S){e._string=0;return false;}
   e._string=2;e._heavy=false;e._feint=0;e.telegraphMax=e.telegraphT=S.gap;
   const T=targetOf(e);if(T)e.combatYaw=Math.atan2(T.x-e.x,T.z-e.z);
-  if(typeof sndTelegraph==='function')sndTelegraph();
+  foeTellCue(e); /* S2851 — from outside your view, the heavier cue */
   return true;
 }
 function foeWindUp(e){
@@ -254,16 +254,66 @@ function foeTurnStruck(e){if(!e)return;e._turnTo=Math.max(e._turnTo||0,playClock
 // A foe struck by you takes a free turn at once (applyMeleeDamage).
 function foeTurnDrawn(e){if(e&&!e.dead&&!foeTurnHeld(e))e._freeTurn=playClockS;}
 // The ring a waiting foe holds: a step (dx,dz) for this tick, away inside 3.5 m, in beyond 5, round you between at 1.2 m/s.
-function foeRingStep(e,T,dt,inSpd){const dx=e.x-T.x,dz=e.z-T.z,d=Math.hypot(dx,dz)||1,R=FOE_TURNS.ring;
-  if(e._flank==null)e._flank=(foeRand(e)<.5?-1:1)*(.5+foeRand(e)*.8);const sg=e._flank<0?-1:1;
+// S2851 — a beast's (a flanker's, foeIsFlanker) round you at 2.4 m/s: one of them (the first to ask) works to your back, 180° ± 40°
+// from where you face, and holds there as you turn; the rest keep out of that arc, so there is never more than one behind you.
+function foeRingStep(e,T,dt,inSpd,list){const dx=e.x-T.x,dz=e.z-T.z,d=Math.hypot(dx,dz)||1,R=FOE_TURNS.ring;
+  if(e._flank==null)e._flank=(foeRand(e)<.5?-1:1)*(.5+foeRand(e)*.8);let sg=e._flank<0?-1:1;
   if(d<R[0]){const st=Math.min(R[0]-d,(e.spd||1.5)*dt);return [dx/d*st,dz/d*st];}
   if(d>R[1]){const st=Math.min(d-R[1],inSpd*dt);return [-dx/d*st,-dz/d*st];}
-  const st=FOE_TURNS.side*dt;return [-dz/d*st*sg,dx/d*st*sg];}
+  let spd=FOE_TURNS.side;
+  if(foeIsFlanker(e)&&T&&typeof T.yaw==='number'){spd=FOE_ROLES.flankSpd;const off=foeBackOff(e,T); /* signed, from straight behind you */
+    if(foeBehindClaim(e,T,list)){if(Math.abs(off)<.06)return [0,0];sg=off>0?1:-1;spd=Math.min(spd,Math.abs(off)*d/Math.max(dt,1e-3));}
+    else if(Math.abs(off)<FOE_ROLES.back+.1){sg=off>0?-1:1;e._flank=sg*Math.abs(e._flank);} /* in the arc, or at its edge: out the near side, and keep going round that way */
+  }
+  const st=spd*dt;return [-dz/d*st*sg,dx/d*st*sg];}
 // Ranged: whether e may loose at its target now (2 shooting, 0.8 s apart); foeLoosed marks the loosing.
 function foeShotOk(e,list){const T=targetOf(e),last=FOE_LOOSE.get(T);if(last!=null&&playClockS-last<FOE_TURNS.gap&&playClockS>=last)return false;
   let n=0;for(const o of (list||[])){if(o===e||o.dead||targetOf(o)!==T)continue;if(o._loosedAt!=null&&playClockS-o._loosedAt<FOE_TURNS.shooting&&playClockS>=o._loosedAt)n++;}
   return n<FOE_TURNS.ranged;}
 function foeLoosed(e){e._loosedAt=playClockS;FOE_LOOSE.set(targetOf(e),playClockS);}
+// ── Defenders and flankers (foes and bosses B, 3 of 7; Session 2851, `docs/design/foes-and-bosses-build.md`). A foe with a shield
+// (the Shieldbearer, a Captain: foeIsDefender) stands between you and the nearest archer of its pack within 10 m, one defender to an
+// archer, on the archer's line to you, min(4 m, half the way) out from it; it re-picks its spot every 0.5 s and walks there, and
+// takes a melee turn only with you within 2 m. Its guard broken (a power blow, as built), it fights as a plain blade for the 1.5 s
+// stagger and 6 s after. A beast (foeIsFlanker) waiting on the ring works round to your back (foeRingStep), one at a time. And a
+// tell from a foe more than 45° off where you look always plays its cue at the tell's start (foeTellCue). Nothing is saved; the
+// spot and the claim are per target through targetOf, and the timing reads the play clock.
+const FOE_ROLES={guard:10,out:4,repick:.5,close:2,broken:6,back:40*Math.PI/180,flankSpd:2.4,unseen:Math.PI/4,behindR:8};
+const FOE_CUES={n:0,unseen:0};
+function foeIsDefender(e){return !!e&&!e.dead&&!e.isBoss&&!!(e.limbs&&e.limbs.shieldProp);}
+function foeIsArcherRole(o){return !!o&&!o.dead&&!o.isBoss&&!o._knife&&(/Archer|Slinger/.test(o.name||'')||!!o.ranged);}
+function foeIsFlanker(e){return !!e&&!e.dead&&!e.isBoss&&!e.wild&&foeFamily(e)==='beast';}
+// where e stands, signed from straight behind T (0 behind you, ±π in front)
+function foeBackOff(e,T){let a=Math.atan2(e.x-T.x,e.z-T.z)-T.yaw;a=((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a;}
+// whether e holds your back: the claim is the first flanker's to ask, kept while it is alert and within 8 m of you
+function foeBehindClaim(e,T,list){
+  const live=o=>o&&!o.dead&&(o.alert||o._agg)&&o._behindT===T&&foeIsFlanker(o)&&Math.hypot(o.x-T.x,o.z-T.z)<FOE_ROLES.behindR;
+  if(live(e))return true;
+  for(const o of (list||[])){if(o!==e&&live(o)&&(o.floor==null||e.floor==null||o.floor===e.floor))return false;}
+  e._behindT=T;return true;}
+// a defender's spot this tick, or null when it has no archer to guard (or its guard is broken): {x,z,a}
+function foeGuardSpot(e,T,list){
+  if(!foeIsDefender(e)){return null;}
+  if(e._guardBroke!=null&&playClockS>=e._guardBroke&&playClockS-e._guardBroke<POSTURE_BREAK_STUN+FOE_ROLES.broken){foeGuardDrop(e);return null;}
+  const a0=e._gsArch;
+  if(e._gs!==undefined&&e._gsAt!=null&&playClockS>=e._gsAt&&playClockS-e._gsAt<FOE_ROLES.repick&&(!a0||(!a0.dead&&!a0._knife)))return e._gs;
+  let best=null,bd=FOE_ROLES.guard;
+  for(const o of (list||[])){if(!foeIsArcherRole(o)||!(o.alert||o._agg)||targetOf(o)!==T)continue;if(o.floor!=null&&e.floor!=null&&o.floor!==e.floor)continue;
+    const g=o._guardBy;if(g&&g!==e&&!g.dead&&g._gsArch===o&&!(g._guardBroke!=null&&playClockS-g._guardBroke<POSTURE_BREAK_STUN+FOE_ROLES.broken))continue;
+    const dd=Math.hypot(o.x-e.x,o.z-e.z);if(dd<bd){bd=dd;best=o;}}
+  if(a0&&a0!==best&&a0._guardBy===e)a0._guardBy=null;
+  e._gsAt=playClockS;e._gsArch=best;
+  if(!best){e._gs=null;return null;}
+  best._guardBy=e;const ax=T.x-best.x,az=T.z-best.z,ad=Math.hypot(ax,az)||1,k=Math.min(FOE_ROLES.out,ad/2);
+  e._gs={x:best.x+ax/ad*k,z:best.z+az/ad*k,a:best};return e._gs;}
+function foeGuardDrop(e){const a=e&&e._gsArch;if(a&&a._guardBy===e)a._guardBy=null;if(e){e._gsArch=null;e._gs=undefined;e._gsAt=null;}}
+// the tell's sound at its start: the wind-up's chirp, and from outside your view (more than 45° off where you look) a heavier one
+function foeTellCue(e,snd){FOE_CUES.n++;let unseen=false;const T=e&&targetOf(e);
+  if(T&&T.player&&typeof T.yaw==='number'){const fx=-Math.sin(T.yaw),fz=-Math.cos(T.yaw),dx=e.x-T.x,dz=e.z-T.z,d=Math.hypot(dx,dz)||1;
+    unseen=Math.acos(Math.max(-1,Math.min(1,(dx*fx+dz*fz)/d)))>FOE_ROLES.unseen;}
+  if(unseen)FOE_CUES.unseen++;if(e){e._cueAt=playClockS;e._cueUnseen=unseen;}
+  if(snd)snd();else if(unseen&&typeof sndTellUnseen==='function')sndTellUnseen();else if(typeof sndTelegraph==='function')sndTelegraph();
+  return unseen;}
 // ── Archers in cover (foes and bosses B, 2 of 7; Session 2845). An archer shoots from 8–20 m. It stands at the edge of the nearest
 // solid within 8 m of it that breaks your line (a tree, a rock, a wall), steps out to a clear line for the 0.7 s draw and goes back
 // once it has loosed. Within 6 m it backs off at ×1.2 its walk; still that close after 3 s it draws a knife and takes a melee turn,
@@ -395,7 +445,7 @@ function resolvePlayerStrike(_isPow){
         staggered.push({e,t:dazeS(POSTURE_BREAK_STUN)}); /* S1051 — Daze (Blunt 75) */
         staggerFlash(e);
       }
-      e.shieldUp=false;dropShieldGuard(e);e.alert=true;
+      e.shieldUp=false;dropShieldGuard(e);e.alert=true;e._guardBroke=playClockS;foeGuardDrop(e); /* S2851 — a plain blade for the stagger and 6 s after (foeGuardSpot) */
       if(armsPerk('blunt',50))e._rung=true; /* S1077 — Ringing (Blunt 50, Michael's A on #399): the shield stays down for the fight (reraiseGuard) */
       sndPowerHit();
       showMsg(`💥 ${e.name}'s guard breaks!`,'#ffcc66');
@@ -790,7 +840,7 @@ function revealMimic(e){
   e.telegraphMax = telegraphDuration(e);
   e.telegraphT = e.telegraphMax;
   e._burstNext = true;
-  if(typeof sndTelegraph==='function') sndTelegraph();
+  foeTellCue(e);
 }
 
 // S404 — the cavern master's slam (Michael's A on #95). Every 8–10 s, with you within six units, a lair's master
