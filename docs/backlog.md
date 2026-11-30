@@ -299,7 +299,7 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
     no shader and adds no program*: 18 → 20 compiles, 160 → 161 programs.
   - ~~**`cookfed`**~~ — **fixed, Session 2828 (S2778's Fire Arrows made the page six; the check reads 6).** (for the systems builder: the cooking page). *The page: 6 recipes, cooks two at 100 ("Two: Roast Meat."), Esc closes*; every
     fire and recipe rule before it passes.
-  - **`mainquest`** (for the systems builder: `js/20-quests.js`/`22-dialogue.js`). *E finds him, and his dialogue hands over The Merchant Knows*:
+  - ~~**`mainquest`**~~ — **fixed, Session 2848 (QA): the test's; a villager walking through your spot left the crosshair on nobody, and the nearest answered. E is now pressed once the aim is on Corwin (`docs/qa/flaky.md`).** (for the systems builder: `js/20-quests.js`/`22-dialogue.js`). *E finds him, and his dialogue hands over The Merchant Knows*:
     the merchant's choices hold no quest line (`clicked` false twice), q3 `available`. Red on 26 Nov too and not reproduced then. **Session 2829 (systems builder):** green here at s2144, 1 run of 1; its E is pressed in the evaluate that sets the yaw, the shape of `markshort`'s fault. Left to QA as a flake.
   - ~~**`guardintro`**~~ — **fixed, Session 2828 (c7_1_s7, walled, had no guard: its streets' points stepped over the 84 ± 4 m band; `streetRingCross`, `guardintro` +1).** (for the systems builder). After *lost over the rope*: `TypeError: Cannot read properties of undefined (reading 'g')` in the
     suite's next evaluate.
