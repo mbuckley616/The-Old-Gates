@@ -280,14 +280,15 @@
       else{const R=st.r+st.blend;if(d<R)sea*=sstep(st.r,R,d);}}}
     return sea;
   }
+  let RIDGE_NAT=null; /* S2850 — the nation of the spine ridgeAt's answer came from (the last call's), so landH can give the Mark's range its crags */
   function ridgeAt(x,z){ // S432 — from the chain's spine (it measured from the cell border, so the ranges were boxes)
-    const sp=rvSpines();let m=0;
+    const sp=rvSpines();let m=0;RIDGE_NAT=null;
     const wob=(_smoothNoise(x,z,SEED+72,190)-.5)*80;                        // the range wanders ±40u
     for(let k=0;k<sp.length;k++){const s=sp[k];const bb=s.bb;if(x<bb[0]||z<bb[1]||x>bb[2]||z>bb[3])continue;
       const d=polyDistM(s.pts,x+wob,z-wob,s.hw+80);if(d>=s.hw)continue;
       const vary=s.fixed?1:.55+fbm(x,z,240,SEED+73,2)*.9;                      // peaks and shoulders along it
       const pass=s.fixed?1-sstep(220,60,Math.abs(x-s.notchX)):sstep(.18,.34,fbm(x,z,320,SEED+74,2)); // gaps in the range; the Ferrous has one, at the Border Road
-      const b=sstep(s.hw,s.hw*.18,d)*vary*pass*(s.h/150);if(b>m)m=b;}
+      const b=sstep(s.hw,s.hw*.18,d)*vary*pass*(s.h/150);if(b>m){m=b;RIDGE_NAT=s.nat||null;}}
     return Math.min(1,m);
   }
   // ═══ RANGES AND RIVERS (Session 432 — Michael's C on #112: the horseshoe) ═══════════════════════

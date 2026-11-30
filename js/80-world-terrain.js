@@ -164,6 +164,12 @@
     return best;
   }
   function ridged(x,z,scale,seed){const v=fbm(x,z,scale,seed,3);return 1-Math.abs(v*2-1);}
+  /* S2850 — the Mark's fells as crags, not domes (P10b's *Snowy Peaks*, OG-147; the critic's mark-upland). On the Mark's spine only, by
+     how high on it a point stands (mt³): ridged noise squared, so its crests are sharp creases and its troughs gullies, at two scales (130 m
+     the buttresses, 48 m the teeth on them). The range's own swell is unchanged; this is added on it, about ±35 m at the spine. */
+  function markCrag(x,z,mt){const a=ridged(x,z,130,SEED+81),b=ridged(x,z,48,SEED+82);return mt*mt*mt*(a*a*(.6+.4*b)-.38)*80;}
+  /* a Mark peak is a horn: a steeper cone (t^1.7), its faces cut by arêtes (ridged at 60 m, squared) and a pointed summit (t^6) */
+  function markHorn(x,z,p,t){const r=ridged(x,z,60,SEED+83);return p.h*(Math.pow(t,1.7)*(.55+.9*r*r)+.5*Math.pow(t,6)+.06*t);}
   // Land without water carving — what pads and road beds are measured from.
   function landH(x,z){
     const amp=RV.routing?0:regionScalar(x,z,'amp'); /* S433 — the routing reads the bare land: no cell's regions, whatever is loaded, so the rivers are the same from any boot */
@@ -173,11 +179,14 @@
     const det=(_smoothNoise(x,z,SEED+3,24)-.5)*1.4+(_smoothNoise(x,z,SEED+4,8)-.5)*.4;
     let h=cont+hills+rg+det;
     const bf=basinAt(x,z);if(bf<1)h*=bf; // S432 — the horseshoe's basin floor and the valley out through its gap
-    const mt=ridgeAt(x,z);
+    const mt=ridgeAt(x,z),crag=mt>0&&RIDGE_NAT==='mark';
     if(mt>0)h+=mt*mt*(70+fbm(x,z,70,SEED+5,3)*60);
+    if(crag)h+=markCrag(x,z,mt);
     for(const p of PEAKS){
       const d=Math.hypot(x-p.x,z-p.z);if(d>=p.r)continue;
-      const t=1-d/p.r;const prof=Math.pow(t,1.35);
+      const t=1-d/p.r;
+      if(crag){h+=markHorn(x,z,p,t);continue;}
+      const prof=Math.pow(t,1.35);
       h+=p.h*prof*(.7+.6*ridged(x,z,45,SEED+8))+p.h*.08*t;
     }
     const sea=seaAt(x,z);
