@@ -4455,7 +4455,7 @@
     let fbIn=null;if(fb&&typeof PKIT!=="undefined"&&PKIT.wonders&&PKIT.wonders.frostbornLand){const L0=PKIT.wonders.frostbornLand(),XL=L0.consts.XL,z0=L0.box.z0,cc=Math.cos(fb.ry),ss=Math.sin(fb.ry);
       fbIn=(X,Z,mg)=>{const dx=X-fb.x,dz=Z-fb.z,lx=dx*cc-dz*ss,lz=dx*ss+dz*cc;return lx>-XL-mg&&lx<XL+mg&&lz>z0-mg&&lz<fb.dl+110+mg;};}
     const avoid=(x,z)=>(fbIn&&fbIn(x,z,450))||(nl&&Math.hypot(nl.x-x,nl.z-z)<1200);
-    let st=null;for(let mf=30;mf<=50&&!st;mf+=5)st=skyfallSearch(avoid,mf); /* the 30 m field's fall first; on seed 1 only the vault's fell meets it, so the next best falls more (the stones hang over it, nothing is levelled) */
+    let st=null;for(let mf=30;mf<=70&&!st;mf+=5)st=skyfallSearch(avoid,mf); /* the 30 m field's fall first; on seed 1 only the vault's fell meets it, so the next best falls more (the stones hang over it, nothing is levelled). S2871: to 70 m, since S2850's crags left no Mark field under 65 m that keeps 1.2 km off the Altar (seed 1: 62 m) */
     return (S.site=st);}
   function skyfallSearch(avoid,maxFall=30){
     if(typeof nationKeyOf!=='function')return null;landmassOf(0,0);for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++)getCell(i,j);
