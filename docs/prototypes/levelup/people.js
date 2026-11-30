@@ -2316,7 +2316,7 @@ function buildFaceMask(P, G, heads, byName, meshes) {
   const R0 = PACK.rest, D = G.dress, kind = ['gold', 'brass', 'construct'].includes(D.mask) ? D.mask : 'brass', gold = kind === 'gold', K = MASK, head = byName['head'];
   const hv = PACK.headV || (PACK.headV = [...new Set(PACK.G['body'])].filter(i => R0[i * 3 + 1] > .6)), hp = heads['head'], eyes = [heads['eye.L'], heads['eye.R']];
   const face = [], low = []; for (const i of hv) { const y = P[i * 3 + 1], z = P[i * 3 + 2], x = P[i * 3]; if (z > hp.z - .01 && Math.abs(x - hp.x) < .1) (y > hp.y - .06 ? face : y > hp.y - .12 ? low : []).push(new THREE.Vector3(x, y, z)); }
-  // (Session 2843) the chin and the jaw's underside below that band join the sheet's fit and its test, so a mask to the chin lies over the chin:
+  // (Session 2844) the chin and the jaw's underside below that band join the sheet's fit and its test, so a mask to the chin lies over the chin:
   // the Merchant's gold, to the chin under his hood, had the chin's point through it; only the band above says where the chin is
   // a veil (on the head bone, in its frame) lies under the gold: its points join the face's
   const over = []; for (const m of head.children) if (m.name === 'veil') { const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) over.push(new THREE.Vector3(a[i] + hp.x, a[i + 1] + hp.y, a[i + 2] + hp.z)); }

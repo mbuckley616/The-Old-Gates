@@ -1449,11 +1449,14 @@ function loop(now){
       // S404 — a lair's master winds up its slam: it holds still and starts no other blow until it lands
       const _slam=tickMasterSlam(e,dt,dist,now);
       // Ranged enemies hold at distance 3-5; melee enemies always close
-      const wantsToChase=!_slam&&(!e.ranged||(dist>4.5));
+      const _dwait=!e.ranged&&!e.isBoss&&!_slam&&!(e.telegraphT>0)&&!foeTurnOpen(e,ENEMIES); /* S2843 — no turn free: it holds the ring, 3.5–5 m round you (foeRingStep, 74-strikes.js) */
+      const _dring=_dwait&&dist<=FOE_TURNS.ring[1]+.3; /* farther off it comes along its path as any, and stops at the ring's 3.5 m */
+      if(_dring){const st=foeRingStep(e,T,dt,dungeonChaseSpeed(e));const[nx,nz]=dSlide(e.x,e.z,st[0],st[1]);e.x=nx;e.z=nz;e._close=true;}
+      const wantsToChase=!_slam&&!_dring&&(!e.ranged||(dist>4.5));
       e._close=false;
       // S622 — the path is cells: in your cell it is empty, and a foe that stopped there 0.9–1.4 off never swung. It now comes
       // straight at you in your cell, and plans again a quarter-second after you step into another cell, not up to 1.2 s later.
-      if(wantsToChase){const _cs=dungeonChaseSpeed(e),_sr=Math.max(.6,bodyR(e,.5)+.25,foeHoldDist(e,true,.6)); /* S2659 — it holds where its tell starts (foeHoldDist, 74-strikes.js) */ /* S635 — near your walk (#190 A); it stops at its disc and yours, which at the old pace it never reached along its path */const _tk=dCellOf(T.x)+','+dCellOf(T.z);if(e.pathT<=0||(e._pathTo!==_tk&&e.pathT<.95)){e.path=bfs(e.x,e.z,T.x,T.z);e.pathT=1.2;e._pathTo=_tk;}if(e.path&&e.path.length){const tc=dAt(e.path[0][0]),tr=dAt(e.path[0][1]),dx=tc-e.x,dz2=tr-e.z, /* S1283 — the path is cells, the foe metres */d=Math.hypot(dx,dz2);if(d<.1)e.path.shift();else{const step=_cs*dt;const[nx,nz]=dSlide(e.x,e.z,dx/d*step,dz2/d*step);if(Math.hypot(nx-T.x,nz-T.z)>=_sr||Math.hypot(nx-T.x,nz-T.z)>dist){e.x=nx;e.z=nz;}}}
+      if(wantsToChase){const _cs=dungeonChaseSpeed(e),_sr=Math.max(.6,bodyR(e,.5)+.25,foeHoldDist(e,true,.6),_dwait?FOE_TURNS.ring[0]:0); /* S2659 — it holds where its tell starts (foeHoldDist, 74-strikes.js) */ /* S635 — near your walk (#190 A); it stops at its disc and yours, which at the old pace it never reached along its path */const _tk=dCellOf(T.x)+','+dCellOf(T.z);if(e.pathT<=0||(e._pathTo!==_tk&&e.pathT<.95)){e.path=bfs(e.x,e.z,T.x,T.z);e.pathT=1.2;e._pathTo=_tk;}if(e.path&&e.path.length){const tc=dAt(e.path[0][0]),tr=dAt(e.path[0][1]),dx=tc-e.x,dz2=tr-e.z, /* S1283 — the path is cells, the foe metres */d=Math.hypot(dx,dz2);if(d<.1)e.path.shift();else{const step=_cs*dt;const[nx,nz]=dSlide(e.x,e.z,dx/d*step,dz2/d*step);if(Math.hypot(nx-T.x,nz-T.z)>=_sr||Math.hypot(nx-T.x,nz-T.z)>dist){e.x=nx;e.z=nz;}}}
         else if(dist>_sr&&dCellOf(e.x)===dCellOf(T.x)&&dCellOf(e.z)===dCellOf(T.z)){const step=Math.min(_cs*dt,dist-_sr);const[nx,nz]=dSlide(e.x,e.z,(T.x-e.x)/dist*step,(T.z-e.z)/dist*step);e.x=nx;e.z=nz;e._close=true;}}
       // Attack lunge animation
       let lungeFwd=0;
@@ -1509,7 +1512,7 @@ function loop(now){
       // Ranged attack — Phantoms and Wraiths fire magic orbs
       if(e.ranged&&e.alert&&!_slam){
         e.rangedCd-=dt;
-        if(dist>2.5&&dist<12&&e.rangedCd<=0){
+        if(dist>2.5&&dist<12&&e.rangedCd<=0&&foeShotOk(e,ENEMIES)){ /* S2843 — 2 shooting at you, 0.8 s apart */
           e.rangedCd=2.5+Math.random()*1.0;
           // Fire orb toward player
           const dx2=T.x-e.x,dz3=T.z-e.z,dd=Math.hypot(dx2,dz3)||1;
@@ -1527,7 +1530,7 @@ function loop(now){
           const orbGroundY = e.floor===2 ? FLOOR2_Y : 0;
           orb.position.set(e.x, orbGroundY+0.8, e.z);
           orb.userData={vx:(dx2/dd)*5,vy:0,vz:(dz3/dd)*5,life:4,isEnemyOrb:true,fire:fireFoe(e),dmg:8+Math.floor(Math.random()*7)+Math.floor(foeTierLevel(e)*1.5)}; /* S1979 — a Fire Elemental's orb burns (Tine's gift, Resist Heat) */ /* S1036 — the orb grows with the foe's tier's level, not yours (#373 A) */
-          dScene.add(orb);BALLS.push(orb);sndEnemyOrb();
+          dScene.add(orb);BALLS.push(orb);sndEnemyOrb();foeLoosed(e);
         }
       }
       // Pre-attack telegraph — winds up for telegraphDuration(e), pulses emissive red,
@@ -1541,10 +1544,12 @@ function loop(now){
           telegraphReset(e);
           if(foeReach(e,true).lunge&&e._string!==2)foeLunge(e,dBlk); /* S1041 — the wolf leaps at the bite; S1162 — not at the snap */
           executeDungeonStrike(e, now);
+          foeTurnStruck(e); /* S2843 — its turn ends 0.6 s after the recovery */
         }
-      } else if(!_slam&&!(e._slamT>0)&&dist<foeReach(e,true).engage&&e.atkCd<=0&&!e.ranged){ /* S1041 — F2b: hull to hull for the sheet's families, 0.9 for the rest */
+      } else if(!_slam&&!_dwait&&!(e._slamT>0)&&dist<foeReach(e,true).engage&&e.atkCd<=0&&!e.ranged){ /* S1041 — F2b: hull to hull for the sheet's families, 0.9 for the rest */
         e.telegraphMax = foeWindUp(e); // S1136 — one in four heavy, for the families with a heavy row
         e.telegraphT = e.telegraphMax;
+        foeTurnTake(e); /* S2843 — the tell starts its turn */
         // v63 — Stamp combatYaw at windup start (see zone tick for rationale).
         e.combatYaw = Math.atan2(T.x - e.x, T.z - e.z);
         sndTelegraph();

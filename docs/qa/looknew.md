@@ -433,11 +433,11 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `pickupids` | w14/20 | — | pass | 107 |  |
 | `piratehold` | w16/20 | — | pass | 179 |  |
 | `pirateram` | 7/14 | pass | pass | 68 |  |
-| `placeload` | — | pass (S1280) | pass | 318 | split from `placesave`, Session 1280 (side by side with the other two) |
+| `placeload` | — | pass (S1280) | pass | 318 | split from `placesave`, Session 1280 (side by side with the other two); section 2 in `placeload2` since Session 2837 |
 | `placenames` | w15/20 | — | pass | 179 |  |
 | `placerooms` | — | pass (S1280) | pass | 470 | split from `placesave`, Session 1280 |
-| `placerooms2` | w15/20 | — | pass | 874 |  |
-| `placesave` | 3/14 | pass | pass | 361 | sections 1–2 only since Session 1280; skipped (too slow whole) until QA's pipeline PR strikes it |
+| `placerooms2` | w15/20 | — | pass | 874 | the cellar in `placerooms3` since Session 2836 |
+| `placesave` | 3/14 | pass | pass | 361 | sections 1–2 only since Session 1280; Portclare's and Colman's Rest's swings in `placesave2` since Session 2838 (not skipped: the old note was stale) |
 | `plants` | 2/14 | pass | pass | 79 |  |
 | `player` | w9/20 | — | pass | 157 |  |
 | `poinames` | 8/14 | pass | pass | 43 |  |

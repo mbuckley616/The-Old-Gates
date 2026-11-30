@@ -5,6 +5,9 @@
 // (worldState.owned is keyed by id) went with it, and so did a save made inside a house.
 // Session 1280: split in three for CI's 900 s, each part booting its own game: this one (the ids through prosperity swings
 // and your own house), `placerooms` (a save inside each kind of room) and `placeload` (the three re-entries that go wrong).
+// Session 2838 (QA): split again for the cap. The weekly run of 29 Nov (46274186227, shard 18) killed both tries in section 1's
+// `g.settle` of its four towns, far apart, on a slow runner. Dunmore and Carraig Mór's swings and section 2 (the owned home, in
+// Dunmore) stay here; Portclare's and Colman's Rest's are `placesave2`, which sets `PLACESAVE_TOWNS` and shares this body.
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -17,8 +20,9 @@ const t00 = Date.now(); const lap = (s) => console.log(`${s} at ${Math.round((Da
 // S1997: and a kit piece's front may slide along its own street line by up to 0.7 m to clear a street beside it (kit.slide: the forge
 // since S1855, the guild hall since S1083), so a lot that changes kind with the town's prosperity can slide by the difference: the
 // front is compared with that taken out (Dunmore's g_dunmore_2, the forge slid 0.35 m at 61 and a merchant's house at 48; _17)
+const towns = globalThis.PLACESAVE_TOWNS || ['dunmore', 'carraig_mor'];
 const swing = [];
-for (const id of ['dunmore', 'carraig_mor', 'portclare', 'colmans_rest']) {
+for (const id of towns) {
   await g.settle(id);
   swing.push(await page.evaluate((id) => {
     const site = WORLD.siteAnywhere(id); const p0 = WORLD.prosperity(site);
@@ -34,9 +38,12 @@ for (const id of ['dunmore', 'carraig_mor', 'portclare', 'colmans_rest']) {
     build(p0); return r; }, id));
 }
 console.log('swing', JSON.stringify(swing));
-check('across prosperity swings of 13 and 26 in four towns, no house id moves to another lot', swing.every(s => s.cases.length >= 3 && s.cases.every(c => c.moved === 0 && c.unique && c.both > 0)), swing);
+check(`across prosperity swings of 13 and 26 in ${towns.length} towns (${towns.join(', ')}), no house id moves to another lot`, swing.every(s => s.cases.length >= 3 && s.cases.every(c => c.moved === 0 && c.unique && c.both > 0)), swing);
 check('and nobody is renamed: every keeper, resident and guard keeps the name the town first gave them (a guild hall\u2019s master is not the shopkeeper who takes the lot)', swing.every(s => s.cases.every(c => c.renamed.length === 0 && c.guardsSame)), swing.map(s => ({ id: s.id, cases: s.cases.map(c => ({ p: c.p, renamed: c.renamed.length, guardsSame: c.guardsSame, first: c.renamed[0] })) })));
 
+check('and they look the same: skin, hair, clothes and a resident\u2019s trade are kept with the name', swing.every(s => s.cases.every(c => c.relooked.length === 0)), swing.map(s => ({ id: s.id, cases: s.cases.map(c => ({ p: c.p, relooked: c.relooked.length, first: c.relooked[0] })) })));
+
+if (towns.includes('dunmore')) {
 // 2. your own house stays yours, where it was, through the same swings: the home nearest the centre (the first a new
 // shop would take), one in the middle and the farthest (the first a poorer town drops)
 const owned = await page.evaluate(() => {
@@ -53,9 +60,9 @@ const owned = await page.evaluate(() => {
   build(p0); return { p0, res, bare };
 });
 console.log('owned', JSON.stringify(owned));
-check('and they look the same: skin, hair, clothes and a resident\u2019s trade are kept with the name', swing.every(s => s.cases.every(c => c.relooked.length === 0)), swing.map(s => ({ id: s.id, cases: s.cases.map(c => ({ p: c.p, relooked: c.relooked.length, first: c.relooked[0] })) })));
 check('an owned home is still Your House at its own door after the town rises 26 or falls 26 and 45', owned.res.every(r => r.found && r.type === 'home' && r.name === 'Your House' && r.moved === 0), owned.res);
+}
 
-lap('swings and the owned home');
+lap(`swings in ${towns.join(', ')}${towns.includes('dunmore') ? ' and the owned home' : ''}`);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
