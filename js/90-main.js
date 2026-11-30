@@ -1449,6 +1449,7 @@ function loop(now){
       }
       // S404 — a lair's master winds up its slam: it holds still and starts no other blow until it lands
       if(bossPhaseTick(e,now)){e.mesh.position.set(e.x,e.baseY,e.z);e.mesh.lookAt(T.x,e.baseY,T.z);e.el.position.set(e.x,.8,e.z);return;} /* S2861 — it rears or stands open (BOSS_PHASES, 74-strikes.js) */
+      if(tickMasterCharge(e,dt,dist,now)){e.mesh.position.set(e.x,e.baseY,e.z);e.mesh.lookAt(e.x+e._charge.ux,e.baseY,e.z+e._charge.uz);e.el.position.set(e.x,.8,e.z);return;} /* S2864 — the master's charge (74-strikes.js) */
       const _slam=tickMasterSlam(e,dt,dist,now);
       // Ranged enemies hold at distance 3-5; melee enemies always close
       const _dgs=!e.ranged&&!_slam&&!(e.telegraphT>0)?foeGuardSpot(e,T,ENEMIES):null; /* S2851 — a defender stands between you and its archer (74-strikes.js) */

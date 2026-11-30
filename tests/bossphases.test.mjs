@@ -14,7 +14,7 @@ await page.waitForTimeout(1000);
 
 await page.evaluate(() => { window._stage = (d, frac) => { const e = window._lairBoss; currentFloor = e.floor || 1;
   ENEMIES.forEach(x => { if (x !== e) { x.dead = true; if (x.mesh) x.mesh.visible = false; } });
-  e.disguised = false; e.dormant = false; px = e.x + d; pz = e.z; jumpY = e.floor === 2 ? FLOOR2_Y : 0; PHP = 9999; dead = false; ROLL = null; blocking = false; staggered.length = 0;
+  e.disguised = false; e.dormant = false; if (!window._home) window._home = { x: e.x, z: e.z }; e.x = window._home.x; e.z = window._home.z; /* where the lair put it: the charge moves it */ px = e.x + d; pz = e.z; jumpY = e.floor === 2 ? FLOOR2_Y : 0; PHP = 9999; dead = false; ROLL = null; blocking = false; staggered.length = 0;
   e.alert = true; e.dead = false; e.hp = Math.round(e.maxHp * (frac == null ? 1 : frac)); e.telegraphT = 0; e.atkCd = 0; e._slamT = 0; e._slamCd = 99;
   e._phase = null; e._rearUntil = 0; e._openUntil = 0; e._rears = 0; e._rearLast = null; if (typeof e.posture !== 'number') initPosture(e); e.posture = e.maxPosture; return e; };
   // step the play clock by 1/60 and tick the machine alone, n times; hook(t, e) before each
@@ -108,6 +108,39 @@ check('from phase 2 the breath burns you on its line, the same with a dropped 15
 check('the next breath comes off the foe\'s own stream (at .5, 6.5 s of 5.5–7.5), not Math.random', [br.p2, br.p2drop, br.p3off].every(o => o.next === 6.5), br);
 check('phase 2: 40° off its line, the fire misses', br.p2off.last === 'miss' && br.p2off.dmg === 0, br);
 check('phase 3: the breath sweeps 90° over 1.2 s and burns you 40° off its line once, a dropped frame or not; 80° off it misses', br.p3off.dmg > 0 && br.p3offDrop.dmg === br.p3off.dmg && br.p3off.frames >= 125 && br.p3far.last === 'miss', br);
+
+// 9. Session 2864 — the master's charge, phase 3: a 0.9 s tell with an 8 m × 1.2 m strip, crossed in 0.6 s, heavy ×1.3 once to you in
+// the strip; stepped off or rolled, nothing; a solid stops it and stuns it 1.5 s. Never in phase 2, never within 3 s of a slam.
+const ch = await page.evaluate(() => { const out = {};
+  // an open line from the master: 9 m with no solid; and a wall: a line that meets one between 3 and 7 m
+  const e0 = window._stage(9); const clearTo = (a) => { for (let d = .1; d <= 9; d += .1) if (dBlk(e0.x + Math.sin(a) * d, e0.z + Math.cos(a) * d)) return d; return 99; };
+  let open = null, wall = null; for (let k = 0; k < 72; k++) { const a = k * Math.PI / 36, c = clearTo(a); if (open == null && c > 9) open = a; if (wall == null && c > 3 && c < 7) wall = { a, at: +c.toFixed(1) }; }
+  out.open = open; out.wall = wall; if (open == null) return out;
+  const run = (opt) => { const e = window._stage(9, .2); e._phase = 3; e._slamCd = 99; e._chargeCd = 0; e._charge = null; e._chargeEnd = -99; e._slamAt = -99; e._chargeLast = null; e.atkCd = 0;
+    if (opt.phase) { e.hp = Math.round(e.maxHp * .5); e._phase = opt.phase; } if (opt.slamCd != null) e._slamCd = opt.slamCd;
+    const a = opt.a ?? open, r = opt.r ?? 5; px = e.x + Math.sin(a) * r; pz = e.z + Math.cos(a) * r; const x0 = e.x, z0 = e.z;
+    let tell = 0, run = 0, lineW = 0, lineL = 0, started = false, frames = 0;
+    for (let t = 0; t < 240; t++) { const dt = (opt.drop && t === 70) ? .15 : 1 / 60; playClockS += dt; frames++;
+      if (opt.step && e._charge && playClockS - e._charge.t0 > .5) { px = e.x + Math.sin(a + Math.PI / 2) * 2.5; pz = e.z + Math.cos(a + Math.PI / 2) * 2.5; }
+      if (opt.roll && e._charge && !opt._rolled && playClockS - e._charge.t0 >= .9 + .6 * (r - 1.2) / 8) { const n = performance.now() / 1000; ROLL = { t0: n - .15, dur: .45, dist: 0, i0: .08, i1: .30, dx: 0, dz: 0, done: 0, heavy: false, fwd: 1 }; opt._rolled = true; }
+      const held = tickMasterCharge(e, dt, Math.hypot(px - e.x, pz - e.z), performance.now()); if (e._charge) started = true;
+      if (held && e._charge && playClockS - e._charge.t0 < .9) { tell++; if (e._chargeLine && e._chargeLine.visible) { const G = e._chargeLine.geometry; G.computeBoundingBox(); const sz = G.boundingBox.getSize(new THREE.Vector3()); lineL = +sz.z.toFixed(2); lineW = +sz.x.toFixed(2); } }
+      else if (held) run++;
+      if (started && !e._charge) break; }
+    ROLL = null; const res = { started, tell, run, lineL, lineW, last: e._chargeLast, dmg: 9999 - PHP, went: +Math.hypot(e.x - x0, e.z - z0).toFixed(2), stun: isStaggered(e) ? +staggered.find(q => q.e === e).t.toFixed(2) : 0, next: e._chargeCd };
+    staggered.length = 0; return res; };
+  out.hit = run({}); out.hitDrop = run({ drop: true }); out.step = run({ step: true }); out.roll = run({ roll: true });
+  if (wall) out.wall = Object.assign(wall, run({ a: wall.a, r: 1.2 + 0 }));
+  out.p2 = run({ phase: 2 }); out.slamNear = run({ slamCd: 2 });
+  const e = window._stage(9); e.hp = e.maxHp; e._phase = null; return out; });
+console.log(' charge', JSON.stringify(ch));
+const want = (o) => o && o.started;
+check('phase 3, you 5 m off: a 0.9 s tell with an 8 m × 1.2 m strip on the floor', ch.open != null && want(ch.hit) && Math.abs(ch.hit.tell - 54) <= 1 && Math.abs(ch.hit.lineL - 8) < .05 && Math.abs(ch.hit.lineW - 1.2) < .05, ch);
+check('it crosses the 8 m in 0.6 s and runs you down once; a dropped 150 ms frame mid-run does the same (its blow rolls on, so the number differs)', ch.hit.went === 8 && Math.abs(ch.hit.run - 36) <= 1 && typeof ch.hit.last === 'number' && ch.hit.dmg === ch.hit.last && ch.hitDrop.went === 8 && typeof ch.hitDrop.last === 'number' && ch.hitDrop.dmg === ch.hitDrop.last, ch);
+check('stepped 2.5 m off the line, or rolled as it reaches you: nothing taken', ch.step.last === 'clear' && ch.step.dmg === 0 && ch.roll.last === 'rolled' && ch.roll.dmg === 0, ch);
+check('a solid in its way stops it short and stuns it 1.5 s (you on that line were run down first)', !ch.wall || (ch.wall.started && ch.wall.went < ch.wall.at && ch.wall.went > ch.wall.at - .5 && ch.wall.stun >= 1.45), ch);
+check('the next charge 12–15 s on (the stream\'s)', ch.hit.next >= 12 && ch.hit.next <= 15, ch);
+check('never in phase 2, never with its slam under 3 s off', !ch.p2.started && !ch.slamNear.started, ch);
 
 // 7. the bar's ticks
 const bar = await page.evaluate(() => [...document.querySelectorAll('#bossHpFrame .bossHpTick')].map(d => d.style.left));
