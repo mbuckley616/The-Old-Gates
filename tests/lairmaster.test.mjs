@@ -37,6 +37,20 @@ for (const [k, kind] of KINDS.entries()) {
       height: b ? +(b.max.y - b.min.y).toFixed(2) : null, top: b ? +(b.max.y - (e.baseY || 0)).toFixed(2) : null, low: low && [low[0], +(low[1] - (e.baseY || 0)).toFixed(2)], held, ceiling: +ceiling.toFixed(2), oldBoxes: boxes, master: !!e.master, boss: !!e.boss, posture: e.maxPosture, floor: e.floor || 1,
       hoard: (() => { const it = worldState.masters[currentPortal.seed].hoard.items[1]; const want = it.slot === 'weapon' ? MATERIALS.find(q => q.tier === it.tier) : armorReq(it.tier, armorTypeOf(it)); return { name: it.name, tier: it.tier, reqAttr: it.reqAttr, reqVal: it.reqVal, ok: !!it.reqAttr && it.reqAttr === want.reqAttr && it.reqVal === want.reqVal && it.reqVal > 0 }; })(),
       slimeless: !e.disguised && !e.dormant && !e.isWraith && !e.ranged, inScene: !!e.mesh.parent }; }, kind));
+  // Session 2866 — its poses for the phase machine and the charge (foeBossPose, 32-people.js; wgBossPose, 34-creatures.js): each staged on a
+  // held play clock and posed by the bodies' own ticks for 30 frames; the bones read over its floor, the ceiling at its spot
+  Object.assign(rows[rows.length - 1], { pose: await page.evaluate(() => { const e = window._lairBoss; if (!e) return null; const rig = e.limbs.person || e.limbs.wolf, B = rig.B, V = new THREE.Vector3();
+    ENEMIES.forEach(x => { if (x !== e && x.mesh) x.mesh.visible = false; }); const raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; invOpen = true;
+    const fC = D_CEIL[e.floor || 1], ceiling = fC ? fC(e.x / DCELL, e.z / DCELL) : FLOOR_HEIGHT, z0 = e.z, C = playClockS, out = {};
+    const y = b => +(b.getWorldPosition(V).y - (e.baseY || 0)).toFixed(2), feet = e.limbs.person ? ['anL', 'anR'] : ['phL', 'phR'];
+    const stage = (nm, set, run) => { e._rearUntil = 0; e._openUntil = 0; e._charge = null; e.z = z0; e.mesh.rotation.set(0, 0, 0); e.mesh.position.set(e.x, e.baseY, e.z); set(); let now = performance.now();
+      for (let i = 0; i < 30; i++) { now += 1000 / 60; if (run) { e.z += 13.3 / 60; e.mesh.position.set(e.x, e.baseY, e.z); } tickPeople(1 / 60, now); tickCreatures(1 / 60, now); }
+      e.mesh.updateMatrixWorld(true); out[nm] = { m: rig._bpW ? rig._bpW.m : null, K: +(rig._bpK || 0).toFixed(2), head: y(B.head), wr: Math.max(y(B.wrL), y(B.wrR)), wrLow: Math.min(y(B.wrL), y(B.wrR)), foot: feet.map(f => y(B[f])), run: !!(rig.run || rig.gallop), v: +(rig.v || 0).toFixed(1) }; };
+    try { stage('idle', () => {}); stage('rear', () => { e._rearUntil = C + BOSS_PHASES.rear * .4; }); stage('slam', () => { e._rearUntil = C + BOSS_PHASES.rear * .03; });
+      stage('open', () => { e._openUntil = C + BOSS_PHASES.open * .6; }); stage('tell', () => { e._charge = { t0: C - CHARGE.tell * .8, x0: e.x, z0: e.z, ux: 0, uz: 1, along: 0 }; });
+      stage('run', () => { e._charge = { t0: C - 1, x0: e.x, z0: e.z, ux: 0, uz: 1, along: 0 }; }, true); stage('after', () => {}); }
+    finally { e.z = z0; e._rearUntil = 0; e._openUntil = 0; e._charge = null; window.requestAnimationFrame = raf; invOpen = false; }
+    return { ...out, ceiling: +ceiling.toFixed(2), person: !!e.limbs.person }; }) });
 }
 console.log(JSON.stringify(rows));
 check('a cavern was entered and its master found for each of the five kinds', rows.every(r => !r.none), rows);
@@ -49,5 +63,12 @@ check('its armour and resistances are the kind\'s, and nothing of the slot\'s am
 check('it stands under the cavern\'s ceiling: its top over its floor clears the ceiling at its spot by 0.14 m', rows.every(r => r.height > .8 && r.top <= r.ceiling - .14), rows.map(r => [r.kind, r.top, r.ceiling, r.height, r.low, r.held]));
 check('its posture is from its own health', rows.every(r => r.posture >= Math.round(r.hp * .5 * .9) || r.posture >= 18), rows.map(r => [r.kind, r.hp, r.posture]));
 check('the hoard\'s sword or cuirass asks what its tier asks (Session 708: it was built with no requirement)', rows.every(r => r.hoard && r.hoard.ok), rows.map(r => r.hoard));
+const P = rows.map(r => [r.kind, r.pose]); const pp = rows.filter(r => r.pose && r.pose.person).map(r => r.pose), wp = rows.filter(r => r.pose && !r.pose.person).map(r => r.pose);
+const footHeld = o => ['rear', 'slam', 'open', 'tell'].every(s => o[s].foot.every((f, i) => Math.abs(f - o.idle.foot[i]) < .06));
+check('Session 2866: each master takes its pose for the rear, the slam, the opening, the charge\'s tell and its run, and lets it go after', rows.every(r => r.pose && ['rear', 'slam', 'open', 'tell', 'run'].every(s => r.pose[s].K > .9) && r.pose.rear.m === 'raise' && r.pose.slam.m === 'slam' && r.pose.open.m === 'open' && r.pose.tell.m === 'tell' && r.pose.run.m === 'run' && r.pose.after.K < .05), P);
+check('the two-legged rear their fists up by the head (at least 0.5 m over where they hang), and in the slam bring them below where they hang; the head lowered for the charge', pp.length === 4 && pp.every(o => o.rear.wr > o.idle.wr + .5 && o.rear.wr <= o.rear.head + .1 && o.slam.wrLow < Math.min(o.idle.wr, o.idle.wrLow) && o.tell.head < o.idle.head - .15 && o.run.head < o.idle.head - .15), pp);
+check('the Cave Bear rears on its hind legs (its head 0.7 m higher, its forepaws off the floor by 1 m) and carries its head low to charge', wp.length === 1 && wp.every(o => o.rear.head > o.idle.head + .7 && o.rear.wrLow > o.idle.wrLow + 1 && o.tell.head < o.idle.head - .2 && o.run.head < o.idle.head - .2), wp);
+check('through every pose the feet stay where they stood (within 6 cm), and the rear\'s head and fists clear the ceiling by 0.14 m', rows.every(r => r.pose && footHeld(r.pose) && Math.max(r.pose.rear.head, r.pose.rear.wr) <= r.pose.ceiling - .14), P);
+check('the charge is run, not slid: 13.3 m/s reads as its run or gallop (tickPeople took more than 12 m/s for a jump)', rows.every(r => r.pose && r.pose.run.run && r.pose.run.v > 12), P);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

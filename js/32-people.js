@@ -1806,7 +1806,7 @@ function tickPeople(dt,now){
     let d=rig.lx==null?0:Math.hypot(at.x-rig.lx,at.z-rig.lz);rig.lx=at.x;rig.lz=at.z;
     // a teleport, not a stride: a jump, or more than 12 m/s, which no one walks or runs (S1223: the town's schedule moving someone on
     // through a hitch, or ticks with no tickPeople between, read as one step of a metre in a frame and latched the run for half a second)
-    if(d>1.5||(dt>0&&d/dt>12))d=0;
+    if(d>1.5||(dt>0&&d/dt>(rig.foe&&rig.e&&rig.e._charge?20:12)))d=0; /* S2866 — a master's charge crosses 8 m in 0.6 s (13.3 m/s): a run, not a jump */
     const spd=dt>0?d/dt:0,s=(root.scale.x||1)*(rig.foe?(top.scale.x||1):1);
     rig.phase=(rig.phase+d/(pwCycle(rig.w)*s))%1;
     // walk or run by the pace, smoothed over a few frames, in heights a second
@@ -1829,6 +1829,7 @@ function tickPeople(dt,now){
     {const o=pwOpts(rig),P=pwBlend(rig,mode,t,rig.phase,dt,o);pwApply(rig,P);if(rig.g.wraith)rig.wraithArm=P.shR[0];if(o.hoe&&rig.holds&&(!rig.hb||rig.hb.L>=2))pwHoeGear(rig);}
     if(rig.foe&&rig.g.wpn==='bow'&&rig.e)foeBowPose(rig,dt); /* S2853 — an archer's draw */
     else if(rig.foe&&rig.e&&(rig.e._gs||rig._gdK))foeGuardStance(rig,dt); /* S2854 — a defender's guard at its spot, and easing out of it */
+    if(rig.foe&&rig.e&&(rig.e.master||rig._bpK))foeBossPose(rig,dt); /* S2866 — a master rears, slams, stands winded, and lowers its head to charge */
     if(rig.hb&&rig.hb.lean&&!rig.sleep&&!rig.limp)hbCloakLean(rig); // S2045 — under a long cloak the spine's lean is the pelvis's
     if((rig.B.cloak||rig.B.hairB)&&!rig.lod&&!rig.sleep)peopleSwing(rig,dt); // S267; a sleeper's hair and cloak lie still (S752)
     // a captain's shield guard (S175): while it is up the left arm holds the shield across the body, the elbow bent
@@ -3090,6 +3091,43 @@ function foeGuardStance(rig,dt){const e=rig.e,B=rig.B,G=FOE_GUARD;if(!e)return;c
   X(B.spine,G.lean);X(B.shR,G.shR[0]);Z(B.shR,G.shR[2]);X(B.elR,G.elR);X(B.wrR,0);
   B.hips.position.y+=a0-ank();
   B.gear.rotation.x=-(B.hips.rotation.x+B.spine.rotation.x+B.shR.rotation.x+B.elR.rotation.x+B.wrR.rotation.x)+G.tip*k;B.gear.rotation.z=-(B.hips.rotation.z+B.spine.rotation.z+B.shR.rotation.z+B.elR.rotation.z+B.wrR.rotation.z);}
+// Session 2866 — a lair master's poses for the phase machine and the charge (S2865, S2864; the systems builder's asks: "the rear has no pose
+// of its own", "no charging pose"). Through those the dungeon's tick returns before attackPose, so it stood in its idle with only the glow.
+// The rear (1.2 s, e._rearUntil on the play clock): it rises, the chest thrown up and back, the head up, both arms raised out wide with the
+// fists by the head (not over it: a master stands 14 cm under its cavern's roof), to 0.8 of the rear; then it brings both fists down to the
+// floor in front of it in the last 0.2 s, bent at the hips and knees, as the 4 m ring strikes. Standing open (1.5 s, e._openUntil): winded,
+// bent over its knees, the head hung, the trunk heaving; up again through the last third. The charge's tell (0.9 s, "lowers its head"): the
+// left foot forward and both knees bent, the trunk down, the head lowered and the arms drawn back; the run (0.6 s): its run (tickPeople now
+// lets a charging foe go to 20 m/s) leaned in head-down with the arms back. The hips are let down by what the bent legs lift, read from the
+// driver's ankles as the guard's. Each pose is read from the clock (a dropped frame lands in the same place); in and out by τ 0.08 s. A look
+// only: the times and the blows are the rules' (74-strikes.js). The kit's body over the driver (a Frost Troll's) copies it.
+const BOSS_POSE={tau:.08,rise:.35,top:.8,
+  raise:{spine:[-.28,0,0],neck:[-.25,0,0],head:[-.2,0,0],shL:[-.15,0,1.55],shR:[-.15,0,-1.55],elL:[0,0,1.35],elR:[0,0,-1.35],thL:[0,0,.1],thR:[0,0,-.1]},
+  slam:{spine:[1.0,0,0],neck:[-.5,0,0],head:[-.15,0,0],shL:[-.35,0,.2],shR:[-.35,0,-.2],elL:[-.05,0,0],elR:[-.05,0,0],thL:[-.75,0,.14],knL:[1.15,0,0],thR:[-.75,0,-.14],knR:[1.15,0,0]},
+  open:{spine:[.6,0,0],neck:[.05,0,0],head:[.25,0,0],shL:[-.45,0,.2],shR:[-.45,0,-.2],elL:[-.35,0,0],elR:[-.35,0,0],thL:[-.4,0,.1],knL:[.7,0,0],thR:[-.4,0,-.1],knR:[.7,0,0]},
+  tell:{spine:[.55,0,0],neck:[-.2,0,0],head:[.25,0,0],shL:[.5,0,.3],shR:[.5,0,-.3],elL:[-.6,0,0],elR:[-.6,0,0],thL:[-.65,0,.06],knL:[.95,0,0],thR:[.3,0,-.06],knR:[.45,0,0]},
+  run:{spine:.45,neck:-.15,head:.25,sh:[.35,0,.25],el:-.6},breath:.07};
+const _bpv=new THREE.Vector3(),_bpm=new THREE.Matrix4(),_bpS=k=>k<=0?0:k>=1?1:k*k*(3-2*k);
+function bossPoseWhat(e){if(!e||e.dead||typeof playClockS==='undefined')return null;const P=BOSS_POSE,now=playClockS;
+  if(e._rearUntil>now&&typeof BOSS_PHASES!=='undefined'){const k=1-(e._rearUntil-now)/BOSS_PHASES.rear;return k<P.top?{m:'raise',k:_bpS(k/P.rise)}:{m:'slam',k:_bpS((k-P.top)/(1-P.top))};}
+  if(e._openUntil>now&&typeof BOSS_PHASES!=='undefined'){const j=1-(e._openUntil-now)/BOSS_PHASES.open;return {m:'open',k:_bpS(j/.2),j,up:_bpS((j-.67)/.33)};}
+  if(e._charge&&typeof CHARGE!=='undefined'){const el=now-e._charge.t0;return el<CHARGE.tell?{m:'tell',k:_bpS(el/.3)}:{m:'run',k:1};}
+  return null;}
+function foeBossPose(rig,dt){const e=rig.e,B=rig.B,P=BOSS_POSE;if(!e)return;const W=rig.limp||rig.sleep?null:bossPoseWhat(e);
+  const k0=rig._bpK||0;rig._bpK=k0+((W?1:0)-k0)*(1-Math.exp(-dt/P.tau));if(!W&&rig._bpK<.004){rig._bpK=0;rig._bpW=null;return;}
+  if(W)rig._bpW=W;const w=rig._bpW;if(!w)return;const K=rig._bpK;
+  const top=rig.root.parent||rig.root,ank=()=>{top.updateMatrixWorld(true);_bpm.copy(rig.root.matrixWorld).invert();return Math.min(B.anL.getWorldPosition(_bpv).applyMatrix4(_bpm).y,B.anR.getWorldPosition(_bpv).applyMatrix4(_bpm).y);};
+  const a0=ank(),to=(j,r,f)=>{const o=B[j].rotation;o.x+=(r[0]-o.x)*f;o.y+=(r[1]-o.y)*f;o.z+=(r[2]-o.z)*f;};
+  const pose=(T,f)=>{for(const j in T)to(j,T[j],f);for(const s of ['L','R']){if(T['th'+s]||T['kn'+s]){const th=B['th'+s].rotation.x,kn=B['kn'+s].rotation.x;B['an'+s].rotation.x+=(-(th+kn)-B['an'+s].rotation.x)*f;}}};
+  if(w.m==='raise')pose(P.raise,K*w.k);
+  else if(w.m==='slam'){pose(P.raise,K);pose(P.slam,K*w.k);}
+  else if(w.m==='open'){const f=K*(1-w.up);pose(P.slam,f);pose(P.open,f*w.k);B.spine.rotation.x+=P.breath*Math.sin(playClockS*Math.PI*2*1.1)*K*(1-w.up);}
+  else if(w.m==='tell')pose(P.tell,K*w.k);
+  else if(w.m==='run'){const R=P.run;B.spine.rotation.x+=R.spine*K;B.neck.rotation.x+=R.neck*K;B.head.rotation.x+=R.head*K;
+    to('shL',[R.sh[0],0,R.sh[2]],K*.8);to('shR',[R.sh[0],0,-R.sh[2]],K*.8);B.elL.rotation.x+=(R.el-B.elL.rotation.x)*K*.8;B.elR.rotation.x+=(R.el-B.elR.rotation.x)*K*.8;}
+  if(w.m!=='run'&&w.m!=='raise')B.hips.position.y+=a0-ank();
+  B.gear.rotation.x=-(B.hips.rotation.x+B.spine.rotation.x+B.shR.rotation.x+B.elR.rotation.x+B.wrR.rotation.x);B.gear.rotation.z=-(B.hips.rotation.z+B.spine.rotation.z+B.shR.rotation.z+B.elR.rotation.z+B.wrR.rotation.z);
+  if(rig.weapon)foeUnderRoof(rig);}
 // S1464 — a spearman's blow is a thrust (Michael's A on #755: 2.4 m in a 40° line), not the overhand swing every armed foe has
 // (attackPose): through the tell the head comes down level at the foe's front and the arm draws back; on the blow the arm drives
 // forward and comes back as the spear rises again. rig.thrust (0 to 1) is how level the spear lies: the hand holding it (the builder's
