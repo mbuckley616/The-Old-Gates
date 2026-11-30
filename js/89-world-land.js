@@ -75,6 +75,8 @@ vec3 landCol(vec3 base){
   // rock on the steep: strata and cracks over groundColor's own rock
   float rk = smoothstep(.32, .55, slope + (n1 - .5) * .2);
   vec3 rock = mix(vec3(.40,.38,.34), vec3(.56,.53,.47), n2) * (.86 + .22 * sin(vLW.y * 1.9 + n1 * 6.));
+  // S2850: a cold rock (the Mark's slate, bluer than it is red) keeps its own colour under the strata, so a fell's faces read dark
+  rock = mix(rock, base * (.85 + .4 * n2) * (.86 + .22 * sin(vLW.y * 1.9 + n1 * 6.)), smoothstep(.01, .05, base.b - base.r) * (1. - smoothstep(.4, .6, lum)));
   c = mix(c, mix(rock, base * 1.1, smoothstep(.75, .9, lum)), rk);
   // trodden ground in a site's stamp
   c = mix(c, mix(c, vec3(.48,.43,.33) * (.85 + .3 * n3), .35), vLMask.x * smoothstep(.45, .7, n2) * green);
