@@ -2,7 +2,7 @@
 
 These are the quest writer's drafts. None of them is canon until Michael promotes it into `quest_writing.md`, and none is a spec until it is approved. Each draft gives the quest's shape, every line verbatim with its speaker and people, and a note on what in the code would carry it.
 
-Calls read to: 2026-10-16T17:51:09.360Z (run 61, 29 Nov: no new calls on the page)
+Calls read to: 2026-10-16T17:51:09.360Z (run 62, 30 Nov: no new calls on the page)
 
 ---
 
@@ -8624,3 +8624,131 @@ True to the set: slack at 00:00, 06:00, 12:00 and 18:00, strongest between, a sw
 - **`87-world-quests.js`, `liveRumours(site)`** (not under the terraces freeze, which holds 80–83 and 89): after the war's rumours, `if(site.kind==='port')`, push the state's line for `nationKeyOf(ci,cj)` (`gatelands`, `mark`, `aurenne`), and the narrows line when a race lies within 2,500 m. One table, `SERPENT_TALK={heard:{gatelands,mark,aurenne},driven:{…},slain:{…},narrows:{…}}`, beside the function.
 - **No new `worldState` key, no roll, no rule.** The stats are the character's and already in `SS_CHAR_WS`; which rumour is picked stays `liveRumours`' cosmetic `Math.random`.
 - **A check, not a suite** (CLAUDE.md, *basic tests*): at one port on each island, set the two stats through the three states and read `liveRumours(site)` for the line; one port beside a race for the narrows with `{dir}` filled. Or two checks added to the `serpent` suite, if its owner prefers.
+
+## Foes and Bosses — the elites' names, the cries when a pack breaks, and the bosses' turns
+
+*Unapproved. Drafted 30 Nov 2026.* This is the quest writer's run that Michael's B on #2204 owes (`docs/design/foes-and-bosses.md`, *Cost*: "one quest-writer run for the names"; *Elites by place*: "a name from the quest writer"). The systems builder has built the turns (Session 2843). The archers, the defenders, the break, the elites and the phase machine are its next six sessions, and each one so far speaks only as the narrator or not at all. This draft gives them words: what an elite is called, by family and by the people of the place where it stands; what the last of a camp shouts as it runs; and one log line for each change of a boss's phase. It adds no rule. Where the design sheet says nothing, it reads the plain way and marks the spot **Rule read**.
+
+**Not drafted here.** Varek as a fight is the quest writer's call (OG-130). It is already placed: *The Great Gates, IV* (Varek's two arcs, 17 Oct, unapproved) puts his one fight at the gate that would make the sixth match, and the phase machine can carry it when that is built. A foe that yields and is spared is its own page (the sheet's *Not asked*).
+
+### 1. Who is named, and who is not
+
+The sheet makes one foe in a pack of three or more an elite in a tier 3 or tier 4 place. Who it is decides what kind of name it gets:
+
+| Family | Who | What it is called | Why |
+|---|---|---|---|
+| **People** | Bandit, Bandit Archer, Bandit Captain, Highwayman, Deserter, Pirate, Cultist, Rogue Mage | a first name and a byname, in the register of the people of the place (§2) | A person has a name, and the country knows it the way it knows any outlaw's |
+| **Beasts** | Wolf, Snow Wolf, Dire Wolf, Bear, Boar, Spider, Forest Troll | a byname the country gave it, by the people of the place | Shepherds name the one that takes the lambs. Nobody asked the beast |
+| **The occupied** | Goblin, Goblin Slinger, Kobold and their Shieldbearers | *{Kind} Elder* | §9a: an occupied gate is someone's home. The canon gives goblins no tongue and no names, so the plainer thing: the one the warren follows is its elder |
+| **Antibodies** | Skeleton, Wraith, Phantom, Golem, Gargoyle, Cave Troll, Slime, Mimic, Fire Elemental, the gates' foes | *Seamed {Kind}*, and no name | Part I: an antibody is not a person and does not know what it is. It holds its shape by the binding's pressure; the one that holds harder shows where the binding closed round it. The canon's word for that is *seam* (the Faolchú, §5's failing form). Nobody names it, because nobody comes back from a gate to say they saw the same one twice |
+
+**Rule read.** A foe of a gate that is human-shaped (a Cultist in a crypt) is named as a person. A beast in a lair below ground is named as a beast. The family is the foe's, not the place's.
+
+**Rule read.** The people of the place are those of its nation (`nationOf` at the foe's spawn, as the guards and the towns read it), not the player's. A Markish crew camped in the Gatelands is still named by the Gatelands, because the names below are what the country calls them.
+
+### 2. People: first name and byname
+
+The first name comes from the people's own bank (`NAMES` in `82-world-structures.js`, `PEOPLES[...].names`), man or woman by the foe's body (`hbFoeGenome`). The byname comes from the table below. Both are rolled on the elite's own stream, `seededRng('elite', e.id)`, so no other roll of the foe moves, and the same camp has the same elite after a reload (the co-op rule). The full name is what the log reads: *First blood — slew Cathal of the Wet Hollow*, *Slew Wystan Halfpay*.
+
+**Gatelands** (Gatelander). A byname is the place a person is from, or a thing the parish says of them. Eight:
+
+- *{First} of the Ford*
+- *{First} of the Bog Road*
+- *{First} of the Wet Hollow*
+- *{First} of the Burnt Mill*
+- *{First} of the Three Ditches*
+- *{First} Who Owes Nobody*
+- *{First} the Late Harvest*
+- *{First} Without a Parish*
+
+**The Mark** (Markman). A nickname, short, earned and not kind. Eight:
+
+- *{First} Halfpay*
+- *{First} the Nail*
+- *{First} Noonday*
+- *{First} Sevenfights*
+- *{First} Cold-Hearth*
+- *{First} Oathbreaker*
+- *{First} No-Ship*
+- *{First} Short-Count*
+
+**Aurenne** (Aurennais). A title kept after the right to it was lost. It is formal, it is a contract's language, and it swears to nothing. Eight:
+
+- *Master {First}, of No House*
+- *{First} the Unlicensed*
+- *{First} the Defaulter*
+- *{First}, Factor of Nothing*
+- *{First}, Twice Disbarred*
+- *{First} the Uncontracted*
+- *{First}, Late of the Customs*
+- *{First} Beyond Terms*
+
+None of the twenty-four names a body. A Captain who is the elite takes the name, and the name stands in for the word *Captain* in the log; the body is still a Captain's.
+
+### 3. Beasts: what the country calls it
+
+One byname, rolled the same way. `{kind}` is the foe's kind in lower case (*wolf*, *bear*, *spider*). The log reads it bare, as `foeLogName` reads a name with *the* in it: *Slew the Stile Wolf*, *Slew Sheepbane*.
+
+**Gatelands**: *Old Patience* · *the Stile {Kind}* · *the {Kind} of the Ditches* · *Grey Rent* · *the Neighbour* · *the Widow's {Kind}*
+
+**The Mark**: *Sheepbane* · *Old Tally* · *Blackfell* · *the Toll* · *Stormcoat* · *the Reeve's {Kind}*
+
+**Aurenne**: *the Arrears* · *the Outstanding Account* · *the Unwitnessed* · *the Clause* · *the Late Payment* · *the {Kind} Beyond Terms*
+
+Each kind's word is title-cased inside a name (*the Widow's Bear*). A name without `{kind}` suits every kind; that is why most of them have none.
+
+### 4. When a pack breaks
+
+The sheet: a human pack breaks when its leader falls or two in three are down; a beast pack when its largest falls or half are down. Undead, slimes, constructs and the gates' foes never break. When one does, there is one narrator line in the log, and one of those who run shouts a line as it turns, in the people of the place (the same reading as §1).
+
+**The narrator** (`addLog`, the ⚔ glyph the kill lines use):
+
+- a human pack: *The camp breaks. They run.*
+- a beast pack: *The pack scatters into the {ground}.* (`{ground}` is *trees* in a wood, *rocks* in the hills or a gate's mouth, *grass* elsewhere; **Rule read**: the region's biome as `lairBiome` reads it, and *grass* when in doubt)
+- a pack whose leader was the elite: *With {name} down, the rest run.*
+
+**The shout** (a speech line over the foe's head, as a guard's halt is drawn, or the log if the builder has no bark; one per break, rolled on the break's own stream, `seededRng('break', <the first runner's id>)`):
+
+**Gatelands** (Gatelander):
+- "There's no field worth this. Leave it!"
+- "Run, and let the Weaver count it after!"
+- "It's not our ground. It never was. Go!"
+
+**The Mark** (Markman):
+- "Done! We're done. Run!"
+- "Captain's down. Go!"
+- "Iron and blood, I'm not dying for this!"
+
+**Aurenne** (Aurennais):
+- "The arrangement is concluded. Withdraw!"
+- "We are released from terms. Go!"
+- "No fee covers this. Withdraw, I said!"
+
+A beast pack shouts nothing. A pirate crew breaks in the voice of the place where it is fought, as §1 reads it; at sea, in the voice of its home port's island.
+
+### 5. The bosses' turns
+
+One log line at each change of phase, at 60% and at 30%, in the voice of the Faolchú's lines in `quest_writing.md`: terse, what you see, never what it means. The Faolchú keeps its own five lines word for word (*The Faolchú's seams tear wider.*, *The Faolchú's sigils burn white-hot.*, and the rest); only their thresholds move to the sheet's 60 and 30.
+
+**A lair's master** (`{beast}` is the master's beast as its name gives it, `lairBeast(site)`, in lower case: *the bear*, *the marsh hag*):
+- at 60%: *🐾 The {beast} rears, and comes down with all its weight.*
+- at 30%: *🐾 The {beast} lowers its head and measures the room.* (the charge's 0.9 s tell follows it)
+- its death keeps the line it has.
+
+**A lair's dragon**:
+- at 60%: *🔥 Heat climbs the wyrm's throat.*
+- at 30%: *🔥 The wyrm turns its head along the hall, and the fire with it.*
+- its death keeps the line it has.
+
+The sheet's opening after each change (1.5 s at ×2 posture damage) has no line of its own: the rear and the ring say it, and a line would arrive after the moment had passed.
+
+### 6. What would carry it
+
+- `74-strikes.js` or `42-zone-enemies.js`, wherever the systems builder's *elites* session sets the flag: one table, `ELITE_NAMES = {gatelander:{people:[…],beast:[…]}, markman:{…}, aurennais:{…}}`, and `eliteName(e)` that reads the family (§1), the place's people (`nationOf`), the bank, and `seededRng('elite', e.id)`. It sets `e.name` and `e.named = true`, so `foeLogName` reads it bare. Nothing enters `worldState`, `SS` or the S242 list: the name is rolled again from the id on every load.
+- The break session (`alertPack`, `killZoneEnemy`): `BREAK_LINES = {gatelander:[…], markman:[…], aurennais:[…]}` and the three narrator lines.
+- The phase machine (`BOSS_PHASES`): the four lines of §5 beside each phase's row.
+- Every word above is ready to be built word for word as those sessions land. The quest writer's build run puts the tables in once the elites' flag is on main, or the systems builder takes them from here.
+
+### 7. Asked of Michael
+
+Nothing: the canon decides every name above, and where it is silent the draft takes the plainer thing (§1's *Elder* and *Seamed*). If either of those reads wrong to him, a note on the page is enough.
