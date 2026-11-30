@@ -1493,18 +1493,18 @@ function tickZoneEnemies(dt,now,sc){
       const dx2=wx-e.x,dz2=wz-e.z,wd=Math.hypot(dx2,dz2)||1;
       const step=e.spd*.3*dt*foeFootMult(e); /* S2475 — the ground underfoot */
       const nx=e.x+dx2/wd*step,nz=e.z+dz2/wd*step;
-      if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}
+      if(!e._agg&&!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;} /* S2845 — a kiting archer is moved by tickBehaviours alone: this wander drifted it home under its draw */
       const ety=foeY(e);
       e.mesh.position.set(e.x,ety,e.z);e.el.position.set(e.x,ety+.8,e.z);
       /* S628 — it faces the way it walks, and looks that way: the body stood at its spawn's turn and the sight cone at a random one, as the dungeon's wander (90-main.js) already turns both */
-      if(!e.isBoss){e.combatYaw=Math.atan2(dx2,dz2);e.mesh.lookAt(e.x+dx2/wd,ety,e.z+dz2/wd);}
+      if(!e.isBoss&&!e._agg){e.combatYaw=Math.atan2(dx2,dz2);e.mesh.lookAt(e.x+dx2/wd,ety,e.z+dz2/wd);}
       return;
     }
     // Chase player
     let dx2=T.x-e.x,dz2=T.z-e.z,d=Math.hypot(dx2,dz2)||1;
     const _fr = foeReach(e); /* S1041 — F2b: where its tell starts and how far its blow reaches, hull to hull (foeReach, 74-strikes.js); it still closes to 1.0, inside your shove */
     const _stopDist = e.isBoss ? Math.max(1.5, (e.bossDef.biteRange||2.0)-1.0) : foeHoldDist(e,false,1.0); /* S2659 — it holds where its tell starts, not at 1.0 */
-    const _archer=/Archer|Slinger/.test(e.name||'');let _flk=false; /* S2843 — heading for its flank point, d is the way there, not to you */
+    const _archer=/Archer|Slinger/.test(e.name||'')&&!e._knife;let _flk=false; /* S2845 — with its knife out (archerStep, 74-strikes.js) it fights as a blade */ /* S2843 — heading for its flank point, d is the way there, not to you */
     if(_archer){ // v80 S135 — archers keep 6–13u, back off when you close, and shoot
       e.arrowCd=(e.arrowCd||0)-dt;
       let want=0;if(d<6)want=-1;else if(d>13)want=1;
