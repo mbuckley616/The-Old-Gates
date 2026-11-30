@@ -264,13 +264,14 @@
     const a=L(i0,j0),b=L(i0+1,j0),c=L(i0,j0+1),d=L(i0+1,j0+1);
     return (a*(1-fu)+b*fu)*(1-fv)+(c*(1-fu)+d*fu)*fv;
   }
+  let SEA_F=1,SEA_ISL=1; /* S2861 — the last seaBare's land field (f: .5 the sea's edge, rising inland) and its islets' pull (1 none), for landH's sea cliffs */
   // sea without stamps — safe to call while a cell is being generated (pass its islets)
   function seaBare(x,z,islets){
     const wx=(fbm(x,z,2600,SEED+75,2)-.5)*1900+(fbm(x,z,900,SEED+77,2)-.5)*600,wz=(fbm(x+3000,z-3000,2600,SEED+76,2)-.5)*1900+(fbm(x-3000,z+3000,900,SEED+78,2)-.5)*600;
     let f=landField(x+wx,z+wz)+(fbm(x,z,560,SEED+70,3)-.5)*.5+(fbm(x,z,150,SEED+71,2)-.5)*.16;
-    let sea=sstep(.5,.41,f);
-    for(const il of (islets||[])){const d=Math.hypot(x-il.x,z-il.z)/il.r+(_smoothNoise(x,z,SEED+62,40)-.5)*.3;sea=Math.min(sea,sstep(.7,1.45,d));}
-    return sea;
+    let sea=sstep(.5,.41,f),isl=1;
+    for(const il of (islets||[])){const d=Math.hypot(x-il.x,z-il.z)/il.r+(_smoothNoise(x,z,SEED+62,40)-.5)*.3;const q=sstep(.7,1.45,d);if(q<isl)isl=q;sea=Math.min(sea,q);}
+    SEA_F=f;SEA_ISL=isl;return sea;
   }
   function seaAt(x,z){
     const [i,j]=cellOf(x,z);const c=getCell(i,j);
