@@ -2677,6 +2677,20 @@ function hbFoeGenome(rig){const g=rig.g,dr=FOE_DRESS[rig.hbFoe]||{},id=rig.e&&ri
 // driver's colours (10–20 ms a foe, a Bandit Captain 60–80) wait in HB_TINTQ, taken one or more a frame by tickPeople within 4 ms
 // (hbTintDrain): a chunk names all its foes in one job, and twenty chunks come in a row as you arrive. A foe's own body is never built
 // before its driver is tinted (hbAttach takes it first), so the far driver never shows the old genome's colours past the first frames.
+/* S2857 — the elite's mark (foes and bosses B, Michael's B on #2204: "the bodies builder marks it (a scar, a better weapon)"; the systems
+   builder's elites, S2855, foeElitePack in 74-strikes.js). An elite is chosen when its pack is spawned, after its genome is rolled at the
+   naming and before its body is built, so the mark is laid on a copy of its genome as the build begins (the job's start in hbTick, or
+   hbAttach): an old cut across one eye (the builder's scar, its side from the foe's id), the hood thrown back so the face shows, and its
+   weapon made again from the same kit in a finer make: the steel polished bright and the fittings gilt (a sword by its make keeps its
+   island's fittings and takes the bright blade). A bow, and the rusted kit of the dead, keep theirs. The far driver is as it was. Nothing is
+   saved: the elite is rolled again at each spawn, and the copy is never put back into HB_GENOMES, so the plain genome of the id is unchanged */
+const HB_ELITE={metal:0xeef2f8,guard:0xe2b440};
+function hbFoeElite(rig){const e=rig&&rig.e,G=rig&&rig.hbG;if(!rig||!rig.foe||!e||!e.elite||!G||G.elite)return;
+  const D=Object.assign({},G.dress||{});if(D.hood==='up')D.hood='down';
+  rig.hbG=Object.assign({},G,{dress:D,elite:true,scar:G.scar||(seededRng('eliteMark',String(e.id))()<.5?'L':'R')});
+  const g=rig.g,old=rig.weapon;if(!old||!old.parent||g.wpn==='bow'||g.skel||g.dead||g.goblin)return;
+  const w=buildWeapon(foeWpnKit(g),{tint:{metal:HB_ELITE.metal,guard:HB_ELITE.guard}});w.position.copy(old.position);w.quaternion.copy(old.quaternion);w.scale.copy(old.scale);
+  old.parent.add(w);old.parent.remove(old);rig.weapon=w;w.userData.elite=true;}
 const HB_TINTQ=[];
 function hbFoeKeyed(rig,e){if(!hbOn()||!HB_RIGS.has(rig)||rig.hbG||!rig.hbFoe||!e||e.id==null)return;rig.e=rig.e||e;
   try{rig.hbG=hbFoeGenome(rig);}catch(err){rig.hbFail=true;console.warn('F4: no genome for the foe',rig.hbFoe,err);return;}
@@ -2694,7 +2708,7 @@ const _hbq=new THREE.Quaternion(),_hbq2=new THREE.Quaternion(),_hbq3=new THREE.Q
 // a bone's rotation in the frame of `top` (an ancestor), from the local quaternions up the chain: no matrices, no world numbers
 function hbRel(b,top,q){q.copy(b.quaternion);let p=b.parent;while(p&&p!==top){q.premultiply(p.quaternion);p=p.parent;}return q;}
 function hbAttach(rig,P){if(rig.hbTintOwed)hbFoeTint(rig,true);const tA=performance.now();
-  if(!P)try{P=HB.makePerson(rig.hbG,HB_LEAN);}catch(e){rig.hbFail=true;console.warn('F4: makePerson failed for',rig.g.hbKey,e);return;}
+  if(!P)hbFoeElite(rig);if(!P)try{P=HB.makePerson(rig.hbG,HB_LEAN);}catch(e){rig.hbFail=true;console.warn('F4: makePerson failed for',rig.g.hbKey,e);return;}
   const root=P.root,by=P.byName,sk=P.skeleton;
   for(const [,n] of HB_MAP)if(!by[n]){rig.hbFail=true;console.warn('F4: the builder has no bone',n);return;}
   // its stature: the tallest skinned mesh's rest geometry (the body, sole to crown; hair cards have more vertices but less height)
@@ -3508,7 +3522,7 @@ function hbTick(now){let best=null,bd=HBODY.build,warm=null,wd=1e9;const rush=hb
      The nearest cold body within HBODY.near now takes the frame before any build goes on */
   if(warm){hbWarmStep(warm);return;}
   if(best&&best.hbFoe&&!best.hbG){try{best.hbG=hbFoeGenome(best);}catch(e){best.hbFail=true;console.warn('F4: no genome for the foe',best.hbFoe,e);best=null;}}
-  if(best&&HB.makePersonIter){try{HBODY.job={rig:best,it:HB.makePersonIter(best.hbG,HB_LEAN),ms:0,steps:0};}catch(e){best.hbFail=true;console.warn('F4: makePerson failed for',best.g.hbKey,e);}best=null;}
+  if(best&&HB.makePersonIter){hbFoeElite(best);try{HBODY.job={rig:best,it:HB.makePersonIter(best.hbG,HB_LEAN),ms:0,steps:0};}catch(e){best.hbFail=true;console.warn('F4: makePerson failed for',best.g.hbKey,e);}best=null;}
   const step=!best&&HBODY.job&&!busy;if(step)best=hbBuildStep(now);
   if(best){hbAttach(best,best.hbP);best.hbP=null;best.hbHid=false;if(!best.hb)best.mesh.visible=true;HBODY.last=now;if(best.hb){const t=best.foe?best.root.parent:best.root,d=Math.hypot(CAM.position.x-t.position.x,CAM.position.z-t.position.z);hbWarm(best);hbLevel(best,best.hb.cold?2:d<HBODY.near?0:d<HBODY.mid?1:2);if(!best.hbFoe&&best.hb.L===2)best.mesh.visible=!(best.hb.cold&&d<HBODY.near);if(best.hb.L<2)hbPose(best);}}
   else if(!step)hbWarmStep();}

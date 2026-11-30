@@ -191,5 +191,21 @@ const dead = await page.evaluate(() => { const f = _F[0], rig = f.rig, before = 
     darker: before.filter(([o, m]) => o.material !== m && o.material.color && o.material.color.r <= m.color.r * .36 + 1e-6).length, head: +(hb.y - WORLD.worldH(hb.x, hb.z)).toFixed(2), gap: +hb.distanceTo(hd).toFixed(2) }; });
 check('killed, the builder\'s body is darkened with every garment\'s shader kept, and falls with its driver', dead.cloned === dead.n && dead.shaded > 0 && dead.kept === dead.shaded && dead.darker === dead.n && dead.head < .6 && dead.gap < .3, dead);
 await page.evaluate(() => { REN.render(scene, CAM); });
+// S2857 — the elite's mark (Michael's B on #2204: a scar, a better weapon; the elites are S2855's foeElitePack): three Bandits in a tier-3 pack,
+// built as the game builds them. The one chosen wears a scar, its hood thrown back, and its weapon made again gilt and bright; the other two
+// are as they were, and the plain genome of the elite's id is unchanged
+const elite = await page.evaluate(() => { const f0 = _F[0].e, L = [0, 1, 2].map(i => { const x = f0.mesh.position.x + 3 + i * 1.4, z = f0.mesh.position.z - 3;
+    const e = keyFoe(buildZoneEnemy(WORLD.scene, [], x, z, 'Bandit', null), 'f4elite:' + i); e.mesh.position.set(x, WORLD.worldH(x, z), z); e.mesh.visible = true; if (!e.mesh.parent) WORLD.scene.add(e.mesh); return e; });
+  const E = foeElitePack(L, 'f4elite', 3), olds = L.map(e => e.limbs.person.weapon);
+  CAM.position.set(L[1].mesh.position.x, L[1].mesh.position.y + 1.65, L[1].mesh.position.z + 4); CAM.updateMatrixWorld(true);
+  let k = 0; HBODY.last = -1e9; while (L.some(e => !e.limbs.person.hb || e.limbs.person.hb.cold) && k++ < 1500) tickPeople(1 / 60, 9e5 + k * (HBODY.gap + 1));
+  return { k, chosen: !!E, out: L.map((e, i) => { const R = e.limbs.person, names = new Set(); if (R.hb) R.hb.root.traverse(o => names.add(o.name));
+    return { elite: !!e.elite, built: !!R.hb, scar: R.hbG.scar || null, hood: R.hbG.dress.hood, hoodUp: names.has('hoodUp'), gilt: !!(R.weapon && R.weapon.userData.elite && R.weapon !== olds[i] && R.weapon.parent),
+      plainHood: HB_GENOMES.get('foe:' + e.id).dress.hood, plainScar: HB_GENOMES.get('foe:' + e.id).scar || null }; }) }; });
+console.log('  elite:', JSON.stringify(elite));
+{ const E = elite.out.filter(o => o.elite), N = elite.out.filter(o => !o.elite);
+  check(`one of a tier-3 pack of three is the elite, and it is marked: a scar (${E[0] && E[0].scar}), its hood down, its weapon gilt; the other two plain, and its id's own genome unchanged (hood ${E[0] && E[0].plainHood})`,
+    elite.chosen && E.length === 1 && elite.out.every(o => o.built) && !!E[0].scar && E[0].hood === 'down' && !E[0].hoodUp && E[0].gilt && E[0].plainHood === 'up'
+    && N.every(o => o.hood === 'up' && o.hoodUp && !o.gilt), elite); }
 check('no page errors', g.errs.length === 0, g.errs.slice(0, 3));
 await g.close();
