@@ -192,8 +192,32 @@
     const sea=seaAt(x,z);
     if(sea>0)h=h*(1-sea)+(-8)*sea;
     if(sea<.02&&h<1.6)h=1.6-.6*(1-Math.exp((h-1.6)/1.5));
+    if(!RV.routing&&SEA_F<.68&&SEA_F>.3)h=coastCliff(x,z,h,SEA_F,SEA_ISL);
     return h;
   }
+  /* S2861 — the Gatelands' sea cliffs (P10b's *Coastal Cliffs*, OG-147; OG-099's "sea cliffs with arches and stacks"; the critic's
+     gatelands-coast, far for six sheets). Every shore was a strand: the land fell to the sea over 60–80 m. On the Gatelands, along most of
+     the open coast (about 85%: fbm at 900 m over .24 to .36), the land now rises toward the sea over the last 150–300 m (f, seaBare's land field, from .66 to .50) by 18–52 m
+     and drops at the brink (f .50 to .485, about 15 m) to below the water, so the old strand's low ground is sea at the cliff's foot.
+     Never within 260 m past a site's pad (ports keep their quays, towns their ground; the 3×3 cells' sites, from getCell, so it is the same
+     whatever has loaded), never by an islet, never in the routing's land (RV.routing), so the rivers are routed as before and their carve
+     cuts each mouth through the cliff as a cove. -> h */
+  const CLIFF_SITES=new Map();let _cliffBusy=0;
+  function cliffSites(x,z){const ci=Math.floor(x/SIZE),cj=Math.floor(z/SIZE),k=ci+','+cj;let L=CLIFF_SITES.get(k);if(L)return L;
+    if(_cliffBusy)return null;_cliffBusy=1;
+    try{let nat='gatelands';try{nat=nationKeyOf(ci,cj)||nat;}catch(e){}L={on:nat==='gatelands',d:[]};
+      if(L.on)for(let j=cj-1;j<=cj+1;j++)for(let i=ci-1;i<=ci+1;i++){if(i<0||j<0||i>=GRID||j>=GRID)continue;const c=getCell(i,j);if(!c)continue;
+        for(const t of c.sites)if(t.pad>0||t.kind==='port')L.d.push(t.x,t.z,(t.pad||0)+260);}
+      CLIFF_SITES.set(k,L);}
+    finally{_cliffBusy=0;}
+    return L;}
+  function coastCliff(x,z,h,f,isl){
+    const L=cliffSites(x,z);if(!L||!L.on)return h;
+    let k=sstep(.24,.36,fbm(x,z,900,SEED+90,2))*sstep(.6,1,isl);if(k<=0)return h;
+    const D=L.d;for(let q=0;q<D.length;q+=3){const dx=x-D[q],dz=z-D[q+1],R=D[q+2];if(dx*dx+dz*dz<R*R){k*=sstep(R-120,R,Math.hypot(dx,dz));if(k<=0)return h;}}
+    const H=18+34*fbm(x,z,420,SEED+91,2),u=f>=.5?sstep(.66,.5,f):1,t=sstep(.5,.485,f);
+    const hc=(h+H*u)*(1-t)+Math.min(h,-3)*t;
+    return h+(hc-h)*k;}
   // S1758 — the land keyed by place. landH reads the live REGIONS and PEAKS and rawH the INLETS: the loaded cells' only, so a height far
   // from the player depended on what had loaded (S1752: wreck beds 2.91 m apart between two boots). withPlace(x,z,fn) runs fn with those
   // three lists holding the 3×3 cells round the point's own cell (getCell), which is exactly what is loaded when the player stands in that
@@ -381,6 +405,10 @@
     c.multiplyScalar(1.25);
     _bioCol[b]=c;return c;
   }
+  /* S2861 — a Gatelands sea cliff (coastCliff) is a blue-grey limestone, dark as P10b's Coastal Cliffs' faces are, not the inland crag's
+     brown-grey: the land shader keeps a rock bluer than it is red under its strata (S2852). Below 70 m, within the cliffs' band of the shore */
+  const CLIFF_SEA_C=new THREE.Color(0x3e4656);
+  function seaCliffRock(x,z,h){if(h>70||h<-2)return false;seaBare(x,z,null);if(SEA_F>.68)return false;return shoreIsleAt(x,z)==='gatelands';}
   const ALP_C=new THREE.Color(0x45484f),ROCK_C=new THREE.Color(0x6a655c),SNOW_C=new THREE.Color(0xd8dce0),SAND_C=new THREE.Color(0xb8ac88),ROCK_COLD_C=new THREE.Color(0x1a2030),DEEP_C=new THREE.Color(0x36485a);
   // S2714 — the shore by island (the Gatelands' coast against P10b's Coastal Cliffs and its regional palettes: the Gatelands moss and
   // soft blue with green-grey water, the Mark slate, Aurenne ochre with a turquoise sea). Every shore was one pale sand, which on the
@@ -439,7 +467,7 @@
     }
     // Steep = rock.
     const rock=sstep(.86,.62,ny);
-    if(rock>0)out.lerp(cold?ROCK_COLD_C:ROCK_C,rock); /* S2852 — on cold ground (the Mark) the rock is a blue-black slate, as P10b's Snowy Peaks' faces are: the brown-grey hazed to white at a fell's range */
+    if(rock>0)out.lerp(cold?ROCK_COLD_C:seaCliffRock(x,z,h)?CLIFF_SEA_C:ROCK_C,rock); /* S2852 — on cold ground (the Mark) the rock is a blue-black slate, as P10b's Snowy Peaks' faces are: the brown-grey hazed to white at a fell's range */
     // High = snow / scree.
     // S2702 — the mountain shows its rock (the Mark upland's view against P10b's Snowy Peaks): over the line the turf gives way to
     // scree, steep faces shed the snow and windswept patches are scoured to a dusting, so a fell reads as snow over rock, not one
