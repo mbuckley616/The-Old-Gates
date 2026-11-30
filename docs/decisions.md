@@ -3,26 +3,6 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
-### Rare specimens and the field guide's plates (from the concept artist, 2026-11-29, #2240)
-**The question.** The nine rare specimens (Michael's B on #1463) each open only at their own hour or weather, but in the world each is drawn as another herb's mesh, and the field guide shows them in words only; backlog L8 owes their bodies and the guide's plates (OG-097). The concept artist built all nine as themselves, open and shut, in metres, and laid the guide's rare page in the approved open book (#116 A) three ways. How should the guide show a specimen?
-
-**Options.**
-- **A.** The game's words: one text entry per specimen, no picture; in the world each stays another herb's mesh.
-- **B (recommended).** A plate in ink and wash: a 200 × 150 plate beside each entry, the specimen's own mesh drawn once and washed in sepia, with a 10 cm bar; a specimen seen shut shows its bud, one not yet found an empty frame; the facing page lists what to come back for. About 30 ms a plate, 0.7 s for all nine. Bodies 616 to 8,372 triangles, 2 or 3 draws.
-- **C.** OG-097 as drawn: as B, in full colour, in a vignette of its own ground and sky at its hour, the bud sketched in the corner and the study's three marks under the words. About 70 ms a plate, 1.8 s for all nine.
-
-Under any of the three the nine bodies can replace the stand-in herbs in the world. The concept artist recommends B: it reads as a naturalist's book in the parchment's ink, where C's vignettes turn into dark blots at night and in rain and draw a second scene for every plate. Prototype `docs/prototypes/levelup/specimens.html`; entry in `docs/concepts.md`.
-
-### The courtyard house on a terraced town (from the look builder, 2026-11-29, #2236)
-**The question.** Since the terraced towns landed (S2793–S2811), no Aurennais port has the courtyard house (PKIT.au.courtyard, Michael's A on #329 and #318), nor does an inland town on terraces; only the flat towns keep it, and `courthouse` is red on main. A terrace band is 28 m between its edges with a cross street through its middle, so a house fronting a street has about 11 m before the bank; the courtyard house is 15.5 m deep. Facing it onto a climbing street puts it across the band's cross street, and sliding it along its street (±10 m) finds nowhere.
-
-**Options.**
-- **A (recommended).** On a terraced town the courtyard house takes a whole block of its band, fronting a climbing street; the band's cross street stops at its sides, a dead end each way, as a lane round a big house does. One a town, two a city, as now. The better quarter stays in the ports, where most of Aurenne's people are.
-- **B.** It stands on the top band only, behind the highest street, where the hill rises behind it and no bank does. Some ports will have none.
-- **C.** None on a terraced town; it stays in the flat towns, and the suite is pointed at them.
-
-Whichever is chosen is one look session. Details in `docs/devlog/2823.md` on `auto/look-2823`.
-
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
@@ -36,6 +16,30 @@ Whichever is chosen is one look session. Details in `docs/devlog/2823.md` on `au
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
 ## Answered
+### The courtyard house on a terraced town (from the look builder, 2026-11-29, #2236)
+**The question.** Since the terraced towns landed (S2793–S2811), no Aurennais port has the courtyard house (PKIT.au.courtyard, Michael's A on #329 and #318), nor does an inland town on terraces; only the flat towns keep it, and `courthouse` is red on main. A terrace band is 28 m between its edges with a cross street through its middle, so a house fronting a street has about 11 m before the bank; the courtyard house is 15.5 m deep. Facing it onto a climbing street puts it across the band's cross street, and sliding it along its street (±10 m) finds nowhere.
+
+**Options.**
+- **A (recommended).** On a terraced town the courtyard house takes a whole block of its band, fronting a climbing street; the band's cross street stops at its sides, a dead end each way, as a lane round a big house does. One a town, two a city, as now. The better quarter stays in the ports, where most of Aurenne's people are.
+- **B.** It stands on the top band only, behind the highest street, where the hill rises behind it and no bank does. Some ports will have none.
+- **C.** None on a terraced town; it stays in the flat towns, and the suite is pointed at them.
+
+Whichever is chosen is one look session. Details in `docs/devlog/2823.md` on `auto/look-2823`.
+
+Michael: **A whole block of its band, cross street dead-ends**. (2026-11-30)
+
+### Rare specimens and the field guide's plates (from the concept artist, 2026-11-29, #2240)
+**The question.** The nine rare specimens (Michael's B on #1463) each open only at their own hour or weather, but in the world each is drawn as another herb's mesh, and the field guide shows them in words only; backlog L8 owes their bodies and the guide's plates (OG-097). The concept artist built all nine as themselves, open and shut, in metres, and laid the guide's rare page in the approved open book (#116 A) three ways. How should the guide show a specimen?
+
+**Options.**
+- **A.** The game's words: one text entry per specimen, no picture; in the world each stays another herb's mesh.
+- **B (recommended).** A plate in ink and wash: a 200 × 150 plate beside each entry, the specimen's own mesh drawn once and washed in sepia, with a 10 cm bar; a specimen seen shut shows its bud, one not yet found an empty frame; the facing page lists what to come back for. About 30 ms a plate, 0.7 s for all nine. Bodies 616 to 8,372 triangles, 2 or 3 draws.
+- **C.** OG-097 as drawn: as B, in full colour, in a vignette of its own ground and sky at its hour, the bud sketched in the corner and the study's three marks under the words. About 70 ms a plate, 1.8 s for all nine.
+
+Under any of the three the nine bodies can replace the stand-in herbs in the world. The concept artist recommends B: it reads as a naturalist's book in the parchment's ink, where C's vignettes turn into dark blots at night and in rain and draw a second scene for every plate. Prototype `docs/prototypes/levelup/specimens.html`; entry in `docs/concepts.md`.
+
+Michael: **A plate in ink and wash**. (2026-11-30)
+
 ### Foes and bosses — turns alone, turns with roles and bosses in phases, or those plus the gates' guardians? (from the designer, 2026-11-29, #2204)
 Today every foe in reach can wind up at once (four wolves, four tells), nobody takes cover or flees, and the three bosses (the Faolchú, a lair's master, a lair's dragon) are three separate builds; the Faolchú's third phase also runs a 0.30 s tell, under combat B's 0.45 s floor. How should foes fight together, and how should a boss fight change as it goes (OG-130)? Page: `docs/design/foes-and-bosses.md`.
 
