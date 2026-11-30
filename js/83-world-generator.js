@@ -536,7 +536,7 @@ function genSettlement(site){
           {const y0=worldH(l.x,l.z);for(const q of [...C,...C.map((q,j)=>({x:(q.x+C[(j+1)%4].x)/2,z:(q.z+C[(j+1)%4].z)/2}))])if(Math.abs(worldH(q.x,q.z)-y0)>.2)return false;} /* on the level: its plinth is 0.24 m */
           return offPlots(l);};
         const order=use.map((l,i)=>i).filter(i=>i>=nS).sort((p,q)=>Math.hypot(use[p].x-cx,use[p].z-cz)-Math.hypot(use[q].x-cx,use[q].z-cz));
-        // S2855 (Michael's A on #2236) — on a town on terraces (S2793) no lot behind a street has the house's 15.5 m before the bank (about 11 m),
+        // S2856 (Michael's A on #2236) — on a town on terraces (S2793) no lot behind a street has the house's 15.5 m before the bank (about 11 m),
         // so it takes a whole block of its band: its front on a climbing street's line as a lot's is (2.8 m off it), its middle on the band's
         // cross street (slid along the climbing street by up to 3 m), and the cross street stops 1.2 m short of each side, a dead end each way,
         // as a street stops at a plot. Clear of the ring, the roads, every other street, the plots and the quay as above, on its band's ground
