@@ -1828,6 +1828,7 @@ function tickPeople(dt,now){
     const t=now/1000*rig.g.tempo+rig.g.phase;
     {const o=pwOpts(rig),P=pwBlend(rig,mode,t,rig.phase,dt,o);pwApply(rig,P);if(rig.g.wraith)rig.wraithArm=P.shR[0];if(o.hoe&&rig.holds&&(!rig.hb||rig.hb.L>=2))pwHoeGear(rig);}
     if(rig.foe&&rig.g.wpn==='bow'&&rig.e)foeBowPose(rig,dt); /* S2853 — an archer's draw */
+    else if(rig.foe&&rig.e&&(rig.e._gs||rig._gdK))foeGuardStance(rig,dt); /* S2854 — a defender's guard at its spot, and easing out of it */
     if(rig.hb&&rig.hb.lean&&!rig.sleep&&!rig.limp)hbCloakLean(rig); // S2045 — under a long cloak the spine's lean is the pelvis's
     if((rig.B.cloak||rig.B.hairB)&&!rig.lod&&!rig.sleep)peopleSwing(rig,dt); // S267; a sleeper's hair and cloak lie still (S752)
     // a captain's shield guard (S175): while it is up the left arm holds the shield across the body, the elbow bent
@@ -3033,6 +3034,23 @@ function foeBowPose(rig,dt){const e=rig.e,B=rig.B,W=rig.weapon;if(!e||!W)return;
   const ql=_fbq.clone().invert().multiply(_fbq2).multiply(B.wrL.getWorldQuaternion(new THREE.Quaternion())).multiply(rig._bowQ0);
   if(h){const p=new THREE.Vector3(),q=new THREE.Quaternion(),z=new THREE.Vector3();h.m0.decompose(p,q,z);h.mB=(h.mB||new THREE.Matrix4()).compose(p,ql,z);}
   else W.quaternion.copy(ql);}
+// S2854 — a defender's guard at its spot (foes and bosses B, S2851: a Captain or a Shieldbearer holds a spot on its archer's line to you,
+// foeGuardSpot, js/74-strikes.js). It stood there in the town's idle. Now, at its spot (within 0.6 m and walking under 0.6 m/s) and in no tell,
+// it sets its feet: the left forward and the right back, both knees bent to the same height (the left thigh −0.6, knee 0.9; the right
+// thigh 0.3, knee 0.3: each leg's height the same 1.78 of 2 lengths), the feet flat, the hips let down by as much as the folded legs lift
+// the feet (read from the driver's ankles before and after, so the lower foot stays on the ground), the trunk leaning in, and the weapon
+// held before it, point toward you. The shield's arm is the raised guard's (shieldUp, below), as before. In and out by τ 0.2 s
+const FOE_GUARD={near:.6,slow:.6,tau:.2,thL:-.6,knL:.9,thR:.3,knR:.3,lean:.16,shR:[-.35,0,-.15],elR:-1.0,tip:1.0};
+const _fgv=new THREE.Vector3(),_fgm=new THREE.Matrix4();
+function foeGuardStance(rig,dt){const e=rig.e,B=rig.B,G=FOE_GUARD;if(!e)return;const sp=e._gs;
+  const on=!!sp&&!e.dead&&!rig.limp&&!(e.telegraphT>0)&&!(e._wind>0)&&e._lunge==null&&Math.hypot(e.x-sp.x,e.z-sp.z)<G.near&&rig.v<G.slow*(rig.root.scale.x||1);
+  const k0=rig._gdK||0;rig._gdK=k0+((on?1:0)-k0)*(1-Math.exp(-dt/G.tau));if(!on&&rig._gdK<.004)rig._gdK=0;const k=rig._gdK;if(k<=0)return;
+  const top=rig.root.parent||rig.root,ank=()=>{top.updateMatrixWorld(true);_fgm.copy(rig.root.matrixWorld).invert();return Math.min(B.anL.getWorldPosition(_fgv).applyMatrix4(_fgm).y,B.anR.getWorldPosition(_fgv).applyMatrix4(_fgm).y);};
+  const a0=ank(),X=(o,x)=>{o.rotation.x+=(x-o.rotation.x)*k;},Z=(o,z)=>{o.rotation.z+=(z-o.rotation.z)*k;};
+  X(B.thL,G.thL);X(B.knL,G.knL);X(B.anL,-(G.thL+G.knL));X(B.thR,G.thR);X(B.knR,G.knR);X(B.anR,-(G.thR+G.knR));Z(B.thL,B.thL.rotation.z*(1-k));Z(B.thR,B.thR.rotation.z*(1-k));
+  X(B.spine,G.lean);X(B.shR,G.shR[0]);Z(B.shR,G.shR[2]);X(B.elR,G.elR);X(B.wrR,0);
+  B.hips.position.y+=a0-ank();
+  B.gear.rotation.x=-(B.hips.rotation.x+B.spine.rotation.x+B.shR.rotation.x+B.elR.rotation.x+B.wrR.rotation.x)+G.tip*k;B.gear.rotation.z=-(B.hips.rotation.z+B.spine.rotation.z+B.shR.rotation.z+B.elR.rotation.z+B.wrR.rotation.z);}
 // S1464 — a spearman's blow is a thrust (Michael's A on #755: 2.4 m in a 40° line), not the overhand swing every armed foe has
 // (attackPose): through the tell the head comes down level at the foe's front and the arm draws back; on the blow the arm drives
 // forward and comes back as the spear rises again. rig.thrust (0 to 1) is how level the spear lies: the hand holding it (the builder's
