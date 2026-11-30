@@ -277,7 +277,11 @@ function landHour(ws,den){
     /* S2839 — a storm's lid is indigo, not a neutral grey (P10b's Storm, OG-147): the sky, the haze and the fill cast blue-violet by the
        storm's share, and the grade cooled */
     if(storm>0){const st=Math.min(1,storm);for(const k of ['zen','mid','hor','haze'])_lMul(L[k],[1-.1*st,1-.07*st,1+.16*st]);
-      _lMul(L.amb,[1-.12*st,1-.08*st,1+.14*st]);_lMul(L.hSky,[1-.12*st,1-.08*st,1+.14*st]);L.warm-=.3*st;L.sat-=.12*st;L.exp*=1-.06*st;}}
+      _lMul(L.amb,[1-.12*st,1-.08*st,1+.14*st]);_lMul(L.hSky,[1-.12*st,1-.08*st,1+.14*st]);L.warm-=.3*st;L.sat-=.12*st;L.exp*=1-.06*st;
+      /* S2841 — the land under it: the fill dimmer and bluer, the ground's bounce cast too, and the dark tones drained further (the grade's
+         negative saturation spares the bright ones, so the lid's lilac breaks and a bolt keep their colour) */
+      _lMul(L.amb,[1-.1*st,1-.06*st,1+.1*st]);_lMul(L.hSky,[1-.1*st,1-.06*st,1+.1*st]);_lMul(L.hGnd,[1-.18*st,1-.14*st,1+.08*st]);
+      L.ambI*=1-.25*st;L.hemiI*=1-.2*st;L.warm-=.2*st;L.sat-=.14*st;}}
   L.storm=storm;
   L.hazeMax=cameraUnderwater()?0:.92;
   // haze thins as you climb, as the exp2 does (from a summit the whole country is in view)
