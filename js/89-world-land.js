@@ -190,7 +190,7 @@ function landWater(sh){
 // Colours are as the shader reads them (colour management off, 05-compat.js), before ACES.
 // S2816: the day's sky (8.5h, 12.5h, 15.5h) is P10b's hazed lilac-blue, not a clear saturated one: the zenith and middle carry red as well as
 // blue (R about level with G, B above both), the horizon and haze a pale lilac; read off OG-147's panels at 30, 15 and 5 degrees up.
-// S2844: the night (0h to 4.3h, 20.6h on) is P10b's moonlit blue, not a near-black sky over grey land (the look sheets' town at night): the
+// S2846: the night (0h to 4.3h, 20.6h on) is P10b's moonlit blue, not a near-black sky over grey land (the look sheets' town at night): the
 // sky a deep blue about three times as bright, the moon's light and the fill bluer, the ground's bounce blue, and the night's saturation
 // at -0.3 (was -0.6, which drained the sky to grey-black). The moon's phase still scales it all (a new moon leaves 0.4 of the sky).
 const LIGHT_KEYS=[
@@ -319,7 +319,7 @@ function landAtmosphere(){
     /* S2839 — under a storm the heaps are the lid's dark masses, darker than the sky between them, their lit side a cold lilac */
     const st=Math.min(1,L.storm||0);if(st>0){C.uHi.value.lerp(_lC.zen.copy(L.mid).lerp(L.hor,.3).multiply(_lC.tmp.setRGB(.98,.97,1.02)).multiplyScalar(.6),st);
       C.uLo.value.lerp(_lC.zen.copy(L.mid).multiply(_lC.tmp.setRGB(.96,.95,1)).multiplyScalar(.3),st);}
-    /* S2844 — by a moon the heaps are moonlit, paler than the blue sky between them (P10b's Night), not dark blots on it: the shade lifted
+    /* S2846 — by a moon the heaps are moonlit, paler than the blue sky between them (P10b's Night), not dark blots on it: the shade lifted
        toward the horizon's blue, the lit side toward the moon's light, by the night, the moon's lit share and a clear sky */
     const nm=(L.night||0)*(L.moon||0)*(1-cloud);if(nm>0){C.uLo.value.lerp(_lC.zen.copy(L.hor).multiplyScalar(1.25),.65*nm);
       C.uHi.value.lerp(_lC.zen.copy(L.hor).lerp(L.sun,.3).multiplyScalar(2.2),.5*nm);}
