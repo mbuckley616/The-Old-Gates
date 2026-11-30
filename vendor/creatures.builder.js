@@ -1685,17 +1685,25 @@ P.arms = (B, o) => {
 // bones, so they swing with the arm. `arm` is the arm pair, `side` 1 the left, -1 the right. A spear: `len`, `grip` (the fraction of
 // the shaft behind the fist), `rise` (degrees the point stands above level, ahead), `head` its blade's length. A shield: `r`, strapped
 // across the forearm's middle, its face turned out by `face` (x outward, z ahead), with a rim and a boss
-P.gear = (B, o) => { for (const it of o.list) { const names = B.chains['arm' + (it.arm || 0) + (it.side > 0 ? 'L' : 'R') + '_']; if (!names) continue; const at = n => B.by[n].p;
+// An elite's (Session 2874, foes and bosses B: "the bodies builder's scar and better weapon"; S2869 gave the kit the scar): a genome with
+// a `scar` carries its gear in a finer make, as a person's elite does (S2859, the game's HB_ELITE): the steel polished bright and the
+// fittings gilt, and bigger, so it reads from across a cave where the rake on a coarse hide (the troll's, the goblin's) is faint: a
+// blade half as long again, half as wide again and unnotched, a maul's head a fifth larger, a spear's head and a shield's boss the same bright and gilt. The
+// dead's kit (a `bare` plan: the skeletons) keeps its rust
+const FINE = { metal: 0xeef2f8, gilt: 0xe2b440 };
+P.gear = (B, o) => { const fine = (B.g.scar === 'L' || B.g.scar === 'R') && !B.plan.bare ? { metal: new THREE.Color(FINE.metal), gilt: new THREE.Color(FINE.gilt) } : null;
+  const iron = t => fine ? fine.metal : B.tone(t), gilt = t => fine ? fine.gilt : B.tone(t), ir = r => fine ? Math.min(r, .3) : r;
+  for (const it0 of o.list) { const it = fine ? { ...it0, ...(it0.len && it0.kind === 'sword' ? { len: it0.len * 1.5, w: it0.w * 1.5, notches: 0 } : {}), ...(it0.kind === 'maul' ? { head: it0.head.map(v => v * 1.2) } : {}), ...(it0.kind === 'spear' ? { head: it0.head * 1.3 } : {}) } : it0; const names = B.chains['arm' + (it.arm || 0) + (it.side > 0 ? 'L' : 'R') + '_']; if (!names) continue; const at = n => B.by[n].p;
   if (it.kind === 'spear') { const fist = at(names[2]).clone().lerp(at(names[3]), .7), a = (it.rise ?? 60) * DEG, ax = V(it.side * (it.splay || 0), Math.sin(a), Math.cos(a)).normalize(), L = it.len;
     const g = new THREE.CylinderGeometry(it.r, it.r * 1.15, L, 7); g.translate(0, L / 2, 0); const shaft = new THREE.Mesh(g, stdMat(B.tone('wood'), { rough: .8 }));
-    const hg = new THREE.ConeGeometry(it.r * 2.8, it.head, 4); hg.scale(1, 1, .3); hg.translate(0, L + it.head / 2 - it.r, 0); shaft.add(new THREE.Mesh(hg, stdMat(B.tone('iron'), { rough: .45, flat: true })));
-    const wg = new THREE.CylinderGeometry(it.r * 1.5, it.r * 1.5, it.head * .35, 7); wg.translate(0, L - it.head * .1, 0); shaft.add(new THREE.Mesh(wg, stdMat(B.tone('leather'), { rough: .9 })));
+    const hg = new THREE.ConeGeometry(it.r * 2.8, it.head, 4); hg.scale(1, 1, .3); hg.translate(0, L + it.head / 2 - it.r, 0); shaft.add(new THREE.Mesh(hg, stdMat(iron('iron'), { rough: ir(.45), flat: true })));
+    const wg = new THREE.CylinderGeometry(it.r * 1.5, it.r * 1.5, it.head * .35, 7); wg.translate(0, L - it.head * .1, 0); shaft.add(new THREE.Mesh(wg, stdMat(gilt('leather'), { rough: ir(.9) })));
     shaft.position.copy(fist).addScaledVector(ax, -L * it.grip); shaft.quaternion.setFromUnitVectors(UP, ax); shaft.name = 'spear'; B.bit(names[3], shaft); B.gear = [...(B.gear || []), 'spear']; }
   if (it.kind === 'shield') { const e = at(names[1]), w = at(names[2]), arm = w.clone().sub(e).normalize(), n = V(it.side * (it.face?.[0] ?? 1), 0, it.face?.[1] ?? 0); n.addScaledVector(arm, -n.dot(arm)).normalize();
     const c = e.clone().lerp(w, .5).addScaledVector(n, (it.off ?? .1) + it.t / 2), sh = new THREE.Group();
     const disc = new THREE.CylinderGeometry(it.r, it.r * .96, it.t, 28); sh.add(new THREE.Mesh(disc, stdMat(B.tone(it.tone || 'hide'), { rough: .9 })));
     const rim = new THREE.TorusGeometry(it.r, it.t * .7, 6, 28); rim.rotateX(Math.PI / 2); sh.add(new THREE.Mesh(rim, stdMat(B.tone(it.rim || 'wood'), { rough: .8 })));
-    const boss = new THREE.SphereGeometry(it.r * .2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); boss.translate(0, it.t / 2, 0); sh.add(new THREE.Mesh(boss, stdMat(B.tone(it.boss || 'iron'), { rough: .5 })));
+    const boss = new THREE.SphereGeometry(it.r * .2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); boss.translate(0, it.t / 2, 0); sh.add(new THREE.Mesh(boss, stdMat(gilt(it.boss || 'iron'), { rough: ir(.5) })));
     for (let k = 0; k < (it.lace || 0); k++) { const a = k / it.lace * Math.PI * 2, lg = new THREE.BoxGeometry(it.r * .06, it.t * 1.6, it.r * .16); lg.translate(Math.cos(a) * it.r * .86, 0, Math.sin(a) * it.r * .86); sh.add(new THREE.Mesh(lg, stdMat(B.tone('leather'), { rough: .9 }))); }
     sh.position.copy(c); sh.quaternion.setFromUnitVectors(UP, n); sh.name = 'shield'; B.bit(names[1], sh); B.gear = [...(B.gear || []), 'shield']; }
   // a sword (Session 934, the skeleton's): a flat blade narrowing to its point, its edges notched by the seed, a crossguard, a grip
@@ -1703,18 +1711,18 @@ P.gear = (B, o) => { for (const it of o.list) { const names = B.chains['arm' + (
   if (it.kind === 'sword') { const fist = at(names[2]).clone().lerp(at(names[3]), .7), a = (it.rise ?? -60) * DEG, ax = V(it.side * (it.splay || 0), Math.sin(a), Math.cos(a)).normalize(), L = it.len, w = it.w, r = rng(B.g.seed + 51), sw = new THREE.Group();
     const bg = new THREE.BoxGeometry(w, L, w * .16, 1, 16, 1), q = bg.attributes.position, nicks = new Set(Array.from({ length: it.notches || 0 }, () => Math.floor(r() * 26) - 13));
     for (let v = 0; v < q.count; v++) { const y = q.getY(v) / L + .5, x = q.getX(v), row = Math.round((y - .5) * 16 * 1.6), nick = nicks.has(row * Math.sign(x)) && y < .9 ? .55 : 1; q.setX(v, x * (1 - .55 * y ** 2) * (y > .9 ? (1 - y) / .1 : 1) * nick); }
-    bg.computeVertexNormals(); bg.translate(0, L / 2 + w * .5, 0); sw.add(new THREE.Mesh(bg, stdMat(B.tone('iron'), { rough: .55, flat: true })));
-    const cg = new THREE.BoxGeometry(w * 3.2, w * .35, w * .45); cg.translate(0, w * .3, 0); sw.add(new THREE.Mesh(cg, stdMat(B.tone('iron'), { rough: .6 })));
+    bg.computeVertexNormals(); bg.translate(0, L / 2 + w * .5, 0); sw.add(new THREE.Mesh(bg, stdMat(iron('iron'), { rough: ir(.55), flat: true })));
+    const cg = new THREE.BoxGeometry(w * 3.2, w * .35, w * .45); cg.translate(0, w * .3, 0); sw.add(new THREE.Mesh(cg, stdMat(gilt('iron'), { rough: ir(.6) })));
     const gg = new THREE.CylinderGeometry(w * .22, w * .22, w * 2.4, 7); gg.translate(0, -w * 1.1, 0); sw.add(new THREE.Mesh(gg, stdMat(B.tone('leather'), { rough: .9 })));
-    const pg = new THREE.SphereGeometry(w * .38, 10, 8); pg.translate(0, -w * 2.4, 0); sw.add(new THREE.Mesh(pg, stdMat(B.tone('iron'), { rough: .6 })));
+    const pg = new THREE.SphereGeometry(w * .38, 10, 8); pg.translate(0, -w * 2.4, 0); sw.add(new THREE.Mesh(pg, stdMat(gilt('iron'), { rough: ir(.6) })));
     sw.position.copy(fist).addScaledVector(ax, w * 1.1); sw.quaternion.setFromUnitVectors(UP, ax); sw.name = 'sword'; B.bit(names[3], sw); B.gear = [...(B.gear || []), 'sword']; }
   // a maul (Session 1378, the game's troll's, S208): a long haft wrapped at the grip, a heavy iron head across its top with a band at
   // each face; `len` the haft, `r` its radius, `head` [across, high, deep], `grip` the fraction of the haft below the fist, `rise` as a spear's
   if (it.kind === 'maul') { const fist = at(names[2]).clone().lerp(at(names[3]), .7), a = (it.rise ?? 60) * DEG, ax = V(it.side * (it.splay || 0), Math.sin(a), Math.cos(a)).normalize(), L = it.len, [hx, hy, hz] = it.head, m = new THREE.Group();
     const hg = new THREE.CylinderGeometry(it.r, it.r * 1.25, L, 8); hg.translate(0, L / 2, 0); m.add(new THREE.Mesh(hg, stdMat(B.tone('wood'), { rough: .8 })));
     const wg = new THREE.CylinderGeometry(it.r * 1.45, it.r * 1.45, L * .18, 8); wg.translate(0, L * it.grip, 0); m.add(new THREE.Mesh(wg, stdMat(B.tone('leather'), { rough: .9 })));
-    const bx = new THREE.BoxGeometry(hx, hy, hz, 2, 1, 1); bx.translate(0, L + hy * .3, 0); m.add(new THREE.Mesh(bx, stdMat(B.tone('iron'), { rough: .5, flat: true })));
-    for (const sd of [-1, 1]) { const bd = new THREE.CylinderGeometry(hy * .58, hy * .58, hx * .08, 12); bd.rotateZ(Math.PI / 2); bd.translate(sd * hx * .46, L + hy * .3, 0); m.add(new THREE.Mesh(bd, stdMat(B.tone('ironDark'), { rough: .55 }))); }
+    const bx = new THREE.BoxGeometry(hx, hy, hz, 2, 1, 1); bx.translate(0, L + hy * .3, 0); m.add(new THREE.Mesh(bx, stdMat(iron('iron'), { rough: ir(.5), flat: true })));
+    for (const sd of [-1, 1]) { const bd = new THREE.CylinderGeometry(hy * .58, hy * .58, hx * .08, 12); bd.rotateZ(Math.PI / 2); bd.translate(sd * hx * .46, L + hy * .3, 0); m.add(new THREE.Mesh(bd, stdMat(gilt('ironDark'), { rough: ir(.55) }))); }
     m.position.copy(fist).addScaledVector(ax, -L * it.grip); m.quaternion.setFromUnitVectors(UP, ax); m.name = 'maul'; B.bit(names[3], m); B.gear = [...(B.gear || []), 'maul']; } } };
 // wings: an arm (humerus, forearm) and a fan of two-bone fingers; the membrane between them is its own skinned mesh. A second pair
 // (Session 1191, membrane wings only) gives `pair: 2`, which goes into its bones' names (wing2L0…), its own `rest` turns in place of

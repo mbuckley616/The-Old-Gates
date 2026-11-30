@@ -68,7 +68,8 @@ const gt = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos
     const e = { id: 'f4trolls:gate:' + s, name: 'Cave Troll', mesh: m, limbs: { person: pr } }; e.x = X; e.z = Z; m.position.set(X, WORLD.worldH(X, Z), Z); m.rotation.y = Math.atan2(px - X, pz - Z);
     e.combatYaw = m.rotation.y; e.locked = false; WORLD.scene.add(m); pr.e = e; _GT.push({ s, e, rig: pr }); }
   window.hcGateSchool = real; let n = 0; HBODY.last = -1e9; const want = () => _GT.filter(f => !f.rig.hc && !f.rig.hcFail).length;
-  while (want() && n++ < 120) { tickPeople(1 / 60, 2.6e5 + n * (HBODY.gap + 1)); tickCreatures(1 / 60, 2.6e5 + n * (HBODY.gap + 1)); }
+  /* S2874 — the world's job queue (cells still streaming) holds the kit's builds back (hcTick's busy), as the suite's first build drains it */
+  while (want() && n++ < 120) { { const t1 = performance.now(); while (JOBS.length && performance.now() - t1 < 20000) runJobs(); } tickPeople(1 / 60, 2.6e5 + n * (HBODY.gap + 1)); tickCreatures(1 / 60, 2.6e5 + n * (HBODY.gap + 1)); }
   for (let i = 0; i < 30; i++) { tickPeople(1 / 60, 3.6e5 + i * 16.7); tickCreatures(1 / 60, 3.6e5 + i * 16.7); }
   const moss = _S[2].rig.hc.C.stats.tris;
   return _GT.map(({ s, e, rig }) => { const H = rig.hc; if (!H) return { s, hc: false, kind: rig.hcKind, fail: !!rig.hcFail }; rig.root.parent.updateMatrixWorld(true);
@@ -140,6 +141,19 @@ check(`killed, the kit's body is darkened and lies with its driver (its hips ${d
 // gone from the scene, it is dropped
 const drop = await page.evaluate(() => { const f = _S[0]; f.e.mesh.parent.remove(f.e.mesh); tickPeople(1 / 60, 9e5); tickCreatures(1 / 60, 9e5); return { hc: !!f.rig.hc, held: HC_RIGS.has(f.rig) }; });
 check('taken from the scene, its kit body is dropped', !drop.hc && !drop.held, drop);
+// S2874 — an elite's better weapon (foes and bosses B: "the bodies builder's scar and better weapon"): the kit's genome with a scar carries
+// its gear in a finer make, so a troll's and a goblin's elite read where the rake on their coarse hides is faint: the maul's head a fifth
+// larger, bright, its bands gilt; the goblin's knife half as long again, bright, gilt at the guard. A skeleton's rusted sword is the dead's, unchanged
+const fine = await page.evaluate(() => { const box = o => { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()); return +Math.max(s.x, s.y, s.z).toFixed(3); };
+  const one = (kind, gear, scar) => { const C = HC.build(HC.genome(hcPlan(kind), 'f4fine:' + kind, scar ? { scar } : {})); let G = null; C.root.traverse(o => { if (!G && o.name === gear) G = o; });
+    const head = gear === 'maul' ? G.children[2] : G.children[0], fit = gear === 'maul' ? G.children[3] : G.children[1];
+    return { size: box(head), metal: head.material.color.getHex().toString(16), fit: fit.material.color.getHex().toString(16) }; };
+  return { troll: [one('Cave Troll', 'maul', null), one('Cave Troll', 'maul', 'R')], goblin: [one('Goblin', 'sword', null), one('Goblin', 'sword', 'L')], skel: [one('Skeleton', 'sword', null), one('Skeleton', 'sword', 'R')] }; });
+console.log('  fine:', JSON.stringify(fine));
+{ const [tp, te] = fine.troll, [gp, ge] = fine.goblin, [sp, se] = fine.skel;
+  check(`an elite's gear in a finer make: the troll's maul head ${tp.size} → ${te.size} m, #${te.metal} with #${te.fit} bands; the goblin's knife ${gp.size} → ${ge.size} m, #${ge.metal} with a #${ge.fit} guard; the skeleton's sword unchanged (${sp.size}, ${se.size})`,
+    te.size / tp.size > 1.15 && te.metal === 'eef2f8' && te.fit === 'e2b440' && tp.metal !== te.metal && ge.size / gp.size > 1.35 && ge.metal === 'eef2f8' && ge.fit === 'e2b440'
+    && sp.size === se.size && sp.metal === se.metal, fine); }
 await page.evaluate(() => { REN.render(scene, CAM); });
 check('no page errors', g.errs.length === 0, g.errs.slice(0, 3));
 await g.close();
