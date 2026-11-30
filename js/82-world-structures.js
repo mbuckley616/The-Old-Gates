@@ -849,6 +849,63 @@
       Y.kit={tris:K.tris,draws:K.draws,sol:K.sol.length,farTris:Fa.tris,farDraws:Fa.draws,hull:K.hull,blocks:K.blocks,ways:K.ways,staging:K.staging};Y.group=LD;
       for(let i=YARDS.length-1;i>=0;i--)if(YARDS[i].id===Y.id||!YARDS[i].group.parent)YARDS.splice(i,1);YARDS.push(Y);out.push(LD);}
     return out;}
+  // S2875 (the gap: gatelands-valley against P10b's *Hope & Life · Green Valley*, OG-147, its keep on a rise over the valley; OG-099's "river
+  // country with falls and a hilltop castle"; OG-146's "a river village under a hill keep") — a hill keep: the Gatelands' ruined tower house
+  // (PKIT.places.towerhouse, Michael's A on #401, the kit the generated ruins already wear) on the best knoll of a Gatelands cell, in seven
+  // cells of ten. Read by place (withPlace over the cell's middle, the bare land, rawH), by its own stream (hillkeep:<cell>): points every
+  // 40 m (jittered) 150 m inside the cell, 14 m or more over the sea and 8 m under the snow line; its prominence, the point's height over the
+  // mean of 12 points 160 m round it, 14 m or more; the knoll's top within 4 m of the point 22 m round it (the pad's reach) and 7 m at 34 m,
+  // and no slope there over 1 in 2.5. Clear of: every pad by 160 m, every door by 110, every lake's rim by 40, every road's line by
+  // 70, the cell's farms, mills, lighthouses and shipyards by 120, its other places off and by the road by 150, its made hills, and the
+  // Gatelands' wonders by 450. The most prominent wins. Its gate (+z) turns toward the nearest site. -> [{ id, x, z, y, ry, prom }] on c._keeps
+  const HK_R=22.5,HK_PROM=14,HK_ODDS=1;
+  function hillKeepsAt(c){
+    if(c._keeps!==undefined)return c._keeps;c._keeps=[];
+    if(c.type==='sea'||!c.sites||window.OG_LOOK!=='new'||window.OG_KIT_TOWNS===false||typeof PKIT==='undefined'||!PKIT.places||!PKIT.places.towerhouse)return c._keeps;
+    if(nationKeyOf(c.i,c.j)!=='gatelands')return c._keeps;
+    const k=cellKey(c.i,c.j),r=PKIT.stream('hillkeep:'+k);if(r()>=HK_ODDS)return c._keeps;
+    const sites=[],defs=[],lakes=[],doors=[];for(let j=c.j-1;j<=c.j+1;j++)for(let i=c.i-1;i<=c.i+1;i++){const n=getCell(i,j);if(!n)continue;sites.push(...(n.sites||[]));defs.push(...(n.roadDefs||[]));lakes.push(...(n.lakes||[]));doors.push(...(n.doors||[]).filter(d=>d.x!=null));}
+    const byId={};for(const t of sites)byId[t.id]=t;const roads=[];for(const d of defs){const A=byId[d.a],B=byId[d.b];if(!A||!B)continue;try{roads.push(roadCurve(d,A,B));}catch(e){roads.push([A,B]);}}
+    const near=(pts,x,z)=>{let b=1e9;for(let i=0;i<pts.length-1;i++){const a=pts[i],q=pts[i+1],dx=q.x-a.x,dz=q.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));b=Math.min(b,Math.hypot(a.x+dx*t-x,a.z+dz*t-z));}return b;};
+    const others=[],farms=[];
+    try{for(const f of [limeCave,seaCove,mineAt,weaverDoorAt,roadCarvingAt,watcherAt,aqueductAt,waysideAt,offroadAt]){const o=f(c);if(o)others.push(o);}}catch(e){}
+    try{loneFarms(c).forEach(F=>farms.push({x:F.cx,z:F.cz}));c.sites.forEach(t=>{const F=villageFarm(t,c);if(F)farms.push({x:F.cx,z:F.cz});});}catch(e){}
+    try{for(const m of [...millsAt(c),...lighthousesAt(c),...shipyardsAt(c)])farms.push({x:m.x,z:m.z});}catch(e){}
+    const wonders=[];try{for(const K of WONDER_KINDS)if(K.nation==='gatelands'){const st=K.site();if(st)wonders.push(st);}}catch(e){}
+    let hills=[];try{hills=madeHillsNear(c);}catch(e){}
+    const cand=[];
+    withPlace(c.ox+SIZE/2,c.oz+SIZE/2,()=>{
+      for(let gz=c.oz+150;gz<c.oz+SIZE-150;gz+=40)for(let gx=c.ox+150;gx<c.ox+SIZE-150;gx+=40){const x=gx+(r()-.5)*30,z=gz+(r()-.5)*30,h=rawH(x,z);
+        if(h<14||h>snowLineAt(x,z)-8)continue;let m=0;for(let q=0;q<12;q++){const a=q/12*6.2832;m+=rawH(x+Math.sin(a)*160,z+Math.cos(a)*160);}const prom=h-m/12;
+        if(prom>=HK_PROM)cand.push({x,z,h,prom});}
+      cand.sort((a,b)=>b.prom-a.prom);
+      for(const C of cand){const {x,z,h}=C;
+        if(sites.some(s=>Math.hypot(s.x-x,s.z-z)<(s.pad||0)+160)||doors.some(e=>Math.hypot(e.x-x,e.z-z)<110))continue;
+        if(farms.some(F=>Math.hypot(F.x-x,F.z-z)<120)||others.some(o=>Math.hypot(o.x-x,o.z-z)<150)||wonders.some(w=>Math.hypot(w.x-x,w.z-z)<450))continue;
+        if(lakes.some(l=>Math.hypot(l.x-x,l.z-z)<(l.r||60)+40)||roads.some(P=>near(P,x,z)<70))continue;
+        let ok=true;for(let q=0;q<16&&ok;q++){const a=q/16*6.2832,sa=Math.sin(a),ca=Math.cos(a),h1=rawH(x+sa*HK_R,z+ca*HK_R),h2=rawH(x+sa*34,z+ca*34);
+          if(Math.abs(h1-h)>4||Math.abs(h2-h)>7)ok=false;else{const g=Math.hypot(rawH(x+sa*HK_R+3,z+ca*HK_R)-rawH(x+sa*HK_R-3,z+ca*HK_R),rawH(x+sa*HK_R,z+ca*HK_R+3)-rawH(x+sa*HK_R,z+ca*HK_R-3))/6;if(g>.4)ok=false;}}
+        if(!ok)continue;
+        if(hills.length&&madeHillLift(hills,x,z)>.5)continue;
+        if(typeof wildRiverNear==='function'&&(wildRiverNear(x,z,30)||wildLakeNear(x,z)))continue;
+        let t0=null,td=1e9;for(const s of sites){if(s.kind==='portal')continue;const d=Math.hypot(s.x-x,s.z-z);if(d<td){td=d;t0=s;}}
+        const ry=t0?Math.atan2(t0.x-x,t0.z-z):r()*6.2832;
+        c._keeps.push({id:`hillkeep_${c.i}_${c.j}`,x:+x.toFixed(2),z:+z.toFixed(2),y:+h.toFixed(2),ry:+ry.toFixed(4),prom:+C.prom.toFixed(1),cell:k});break;}});
+    return c._keeps;}
+  // its knoll's top: level HK_R round the middle, easing into the land over 14 m, and the scatter cleared 8 m past it (the cell's first step, so the chunks are built with it)
+  function hillKeepStamps(c,k){return hillKeepsAt(c).flatMap(K=>[addStamp({id:K.id+'_pad',kind:'door',x:K.x,z:K.z,r:HK_R,blend:14,y:K.y,cell:k}),addStamp({id:K.id+'_clear',kind:'door',noFlat:true,x:K.x,z:K.z,r:HK_R+8,blend:2,y:K.y,cell:k})]);}
+  // the ruin built on its knoll as a generated ruin's is (its group 0.06 under the pad, its solids), and its far copy, the kit's own (one draw on
+  // VC_MAT), past HOUSE_LOD.near and half its reach. No cellar and no record: its hatch stays shut, and nothing in it is anyone's
+  const HILL_KEEPS=[];
+  function placeHillKeeps(c,k){const out=[];for(const K of hillKeepsAt(c)){const y=worldH(K.x,K.z)-.06,co=Math.cos(K.ry),s_=Math.sin(K.ry);
+      const A=PKIT.places.towerhouse({key:K.id}),g=A.group;g.name='hill keep near';g.userData.noBake=true;
+      const lo=A.far.map(([fg,col])=>[fg,new THREE.Matrix4(),new THREE.Color(col)]),far=new THREE.Mesh(mergeGeos(lo),VC_MAT);lo.forEach(([fg])=>fg.dispose());
+      far.name='hill keep far';far.castShadow=true;far.receiveShadow=true;
+      const LD=new THREE.LOD();LD.name='hill keep';LD.position.set(K.x,y,K.z);LD.rotation.y=K.ry;LD.addLevel(g,0);LD.addLevel(far,HOUSE_LOD.near+HK_R/2,.05);sc.add(LD);
+      for(const b of A.sol)STATIC_SOL.push({cx:K.x+b.x*co+b.z*s_,cz:K.z-b.x*s_+b.z*co,rx:b.w/2,rz:b.d/2,c:Math.cos(K.ry+b.ry),s:Math.sin(K.ry+b.ry),h:b.h,bt:'wall',towerhouse:true});
+      K.kit={tris:A.tris,draws:A.draws,top:A.top,sol:A.sol.length,farTris:Math.round(far.geometry.attributes.position.count/3),farDraws:1,tower:A.tower,bawn:A.bawn};K.group=LD;
+      for(let i=HILL_KEEPS.length-1;i>=0;i--)if(HILL_KEEPS[i].id===K.id||!HILL_KEEPS[i].group.parent)HILL_KEEPS.splice(i,1);HILL_KEEPS.push(K);out.push(LD);}
+    return out;}
   // S1828 (card F8; Michael's A on #335, "a road", and his A on #1096, "inland, under a ridge beside a road") — Aurenne's trade tunnels
   // (PKIT.au.tunnel, places.js's aurenneTunnel): the road's short way under a hill, a bore of 56 m with a portal each side of the ridge
   // beside one of the cell's roads. Every Aurenne cell whose land holds one keeps one. Read by place (withPlace over the cell's middle, the
