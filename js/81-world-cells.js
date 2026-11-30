@@ -638,6 +638,7 @@
       ()=>{try{track(()=>placeLighthouses(c,k));}catch(e){console.warn('lighthouse',e);}}, /* S2639 — the ports' lighthouses */
       ()=>{try{track(()=>placeShipyards(c,k));}catch(e){console.warn('shipyard',e);}}, /* S2771 — the ports' shipyards */
       ()=>track(()=>buildFarFor(c)),
+      ()=>{try{track(()=>placeSeaStacks(c));}catch(e){console.warn('stacks',e);}}, /* S2868 — the sea stacks past the near tiles */
       ()=>{for(let n=solStart;n<STATIC_SOL.length;n++)if(STATIC_SOL[n].cell==null)STATIC_SOL[n].cell=k; /* S2288 — a solid that names its cell keeps it (a bridge redrawn while another cell loads) */L.pending=false;if(c.home)homeLoaded();},
     ];
     return steps;
