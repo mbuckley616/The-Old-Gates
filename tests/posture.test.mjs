@@ -66,5 +66,23 @@ const e2e = await page.evaluate(() => {
 });
 console.log(JSON.stringify(e2e));
 check('a bandit\'s unblocked blow drains 1.5× its damage', e2e.hp > 0 && Math.abs(e2e.post - 1.5 * e2e.raw) < .01, e2e);
+
+// Session 2860 — an archer's arrow, blocked or not, costs health and stamina but never posture, and never holds back the refill
+// (the critic's suspect of 30 Nov: 71 arrows in 150 s resetting the 1.5 s wait). Shot from 3 m in front, through tickZoneArrows.
+const arrow = await page.evaluate(() => {
+  const e = buildZoneEnemy(WORLD.scene, [], px - Math.sin(yaw) * 3, pz - Math.cos(yaw) * 3, 'Bandit Archer', null); if (!e.mesh.parent) WORLD.scene.add(e.mesh);
+  const out = {};
+  for (const held of [true, false]) {
+    PPOST.maxPosture = playerMaxPosture(); PPOST.posture = PPOST.maxPosture * .5; PPOST.lastHitAt = 7; PPOST.stagUntil = 0; PPOST.broke = false;
+    PHP = maxHP; blocking = held; ROLL = null;
+    fireZoneArrow(e, WORLD.scene); let n = 0; while (ZARROWS.length && n++ < 120) tickZoneArrows(1 / 60, performance.now());
+    out[held ? 'held' : 'open'] = { hp: maxHP - PHP, post: PPOST.posture / PPOST.maxPosture, lastHitAt: PPOST.lastHitAt };
+  }
+  blocking = false; PHP = maxHP; PPOST.posture = PPOST.maxPosture; WORLD.scene.remove(e.mesh);
+  return out;
+});
+console.log(JSON.stringify(arrow));
+check('an arrow, blocked or not, hurts but takes no posture and leaves the refill\'s clock alone',
+  arrow.held.hp > 0 && arrow.open.hp > arrow.held.hp && arrow.held.post === .5 && arrow.open.post === .5 && arrow.held.lastHitAt === 7 && arrow.open.lastHitAt === 7, arrow);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
