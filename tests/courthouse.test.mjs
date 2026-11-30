@@ -44,8 +44,9 @@ for (const id of await page.evaluate(towns)) {
     check(`its solid is its lot (${h.lot && h.lot.join(' by ')} m) with its walls inside (${h.wallD && h.wallD.join(', ')} m), and no other building's solid reaches into it (${h.others && h.others.length})`, h.lot && Math.abs(h.lot[0] - 15.46) < .05 && Math.abs(h.lot[1] - 15.83) < .05 && h.walls && h.others.length === 0, h);
     check(`from the knock point (clear: ${h.knockClear}) the street door is straight ahead, ${h.door && h.door.d} m in`, h.knockClear && h.door && h.door.leaf && h.door.d < 1.2, h);
     check(`it stands on level ground (${h.level} m across its lot), and the far copy covers it`, h.level <= .3 && h.inFar, h);
-    if (!shot) shot = h.view && { id, ...h.view };
-    if (!inside) inside = { id, wall: h.wall };
+    /* S2856 — the picture and the inside at the last town measured, where you stand: going back to the first cost 3.5 min on CI and the 900 s cap */
+    shot = h.view && { id, ...h.view };
+    inside = { id, wall: h.wall };
   }
 }
 check(`the courtyard house stands in at least two of the three towns (${found}; one on a slope keeps its homes)`, found >= 2);
