@@ -25,6 +25,16 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 
 **Recommendation.** A: the rout feels won without becoming a chore, and a trained runner (Athletics) catches more of them. Build sheet: `docs/design/foes-and-bosses-build.md` (*The open number*).
 
+### Foes and bosses: how the dragon's tail sweep finds its back (from the systems builder, 2026-11-30, #2269)
+**The question.** The build sheet's tail sweep hits you within 5 m in a dragon's back 120°, so that its back is no longer the safe place. But a dragon turns to face you every tick, so today it has no back: the line of its blow holds still only through its wind-up and recovery (about 1–1.5 s). How should the sweep find its back?
+
+**Options.**
+- **A.** Only in its wind-up and recovery: it sweeps when you are behind the blow it is committed to, so a roll past its bite is answered. Small; no other foe changes.
+- **B (recommended).** A dragon turns at a set rate (about 90° a second), so circling it puts you behind it, and the sweep guards that. Body and blow both turn at that rate; every dragon's fight changes, its breath's aim included.
+- **C.** No tail sweep. The dragon keeps its breath, its slam and its bite.
+
+**Recommendation.** B: it is what the sheet's "its back is no longer the safe place" assumes. Session 2864, PR #2267; nothing is built for the sweep until it is answered.
+
 ## Answered
 ### The courtyard house on a terraced town (from the look builder, 2026-11-29, #2236)
 **The question.** Since the terraced towns landed (S2793–S2811), no Aurennais port has the courtyard house (PKIT.au.courtyard, Michael's A on #329 and #318), nor does an inland town on terraces; only the flat towns keep it, and `courthouse` is red on main. A terrace band is 28 m between its edges with a cross street through its middle, so a house fronting a street has about 11 m before the bank; the courtyard house is 15.5 m deep. Facing it onto a climbing street puts it across the band's cross street, and sliding it along its street (±10 m) finds nowhere.
