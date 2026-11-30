@@ -124,14 +124,16 @@ check(`in first person with a one-hander (${V1 && V1.w}) drawn the empty left ha
 await page.evaluate(() => { EQ.weapon = window._fpWas; buildViewmodel(); });
 const held = await page.evaluate(() => { const w = EQ.weapon && EQ.weapon.name; if (EQ.weapon && !SHEATHED) sheathWeapon(); return { w, sheathed: SHEATHED }; });
 console.log('hand', JSON.stringify(held));
+// S2849: through 0.7 of the pull, not only to 0.3: the hands stay on the ledge while the body crouches up over them (they rose off it from
+// 0.35, 0.56 m off by 0.7); and the sheathe just before it, whose left hand took the left wrist 0.28 m off on a slow runner, yields to the pull
 const P = await page.evaluate(() => { thirdPerson = true; const at = []; let hb = false;
-  const r = _try(5, 1.5, { onPull: () => { const p = (FALL.clock - MANTLE.t0) / MANTLE_DUR, H = TP.rig && TP.rig.rig.hb; hb = hb || !!H; if (!H || p < .1 || p > .3) return;
+  const r = _try(5, 1.5, { onPull: () => { const p = (FALL.clock - MANTLE.t0) / MANTLE_DUR, H = TP.rig && TP.rig.rig.hb; hb = hb || !!H; if (!H || p < .1 || p > .7) return;
     TP.rig.root.updateMatrixWorld(true); const M = TP.rig.mantle; if (!M) return;
     at.push(['wrist.L', 'wrist.R'].map((k, i) => +H.P.byName[k].getWorldPosition(new THREE.Vector3()).distanceTo(M.T[i]).toFixed(3)).concat(+(M.T[0].y - 1.5).toFixed(3), +(M.T[0].x - _spotX()).toFixed(2))); } });
   thirdPerson = false; return { r, hb, at }; });
 console.log(JSON.stringify(P));
 const off = P.at.length ? Math.max(...P.at.map(a => Math.max(a[0], a[1]))) : null;
-check(`in third person the pull plants the builder's wrists on the ledge (within ${off} m of the hold over ${P.at.length} frames) and ends on it`, P.r.pulled && P.r.on && P.hb && P.at.length > 3 && off < .06 && P.at.every(a => a[2] > 0 && a[2] < .1 && a[3] > .5), P);
+check(`in third person the pull plants the builder's wrists on the ledge (within ${off} m of the hold over ${P.at.length} frames) and ends on it`, P.r.pulled && P.r.on && P.hb && P.at.length > 10 && off < .06 && P.at.every(a => a[2] > 0 && a[2] < .1 && a[3] > .5), P);
 // and in first person, empty-handed: both fists come down onto the ledge (FIST_POSE.press) and sink as the pull lifts you past them
 const V = await page.evaluate(() => { thirdPerson = false; const ys = [];
   const r = _try(5, 1.5, { onPull: () => { const p = (FALL.clock - MANTLE.t0) / MANTLE_DUR, u = vmSword && vmSword.userData; if (u && u.fists && u.fistL) ys.push([+p.toFixed(2), +vmSword.position.y.toFixed(3), +u.fistL.position.y.toFixed(3)]); } });
