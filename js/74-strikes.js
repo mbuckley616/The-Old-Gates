@@ -361,12 +361,12 @@ function archerClear(x,z,T,solid){const dx=T.x-x,dz=T.z-z,d=Math.hypot(dx,dz);co
   for(let i=1;i<n;i++){const t=i/n;if(d*t<.5||d*(1-t)<.6)continue;if(solid(x+dx*t,z+dz*t))return false;}return true;}
 // The cover nearest e: a free spot with a solid 0.7–1.5 m from it toward you, 8–20 m from you, and a free spot 1.2 m (or 2.4 m) to
 // one side of it with a clear line to you. Rings of 1.5 m out to 8 m, 24 bearings; the first found on the nearest ring wins.
-function archerFindCover(e,T,solid){const A=ARCHER_COVER;
+function archerFindCover(e,T,solid,reach){const A=ARCHER_COVER; /* S2867 — reach, if given: the spot must be walkable to from where it stands (below ground, not through a wall) */
   for(let r=0;r<=A.cover+1e-6;r+=1.5){const nb=r===0?1:24;let best=null,bd=1e9;
     for(let k=0;k<nb;k++){const a=k*Math.PI*2/nb,x=e.x+Math.sin(a)*r,z=e.z+Math.cos(a)*r;
       const dx=T.x-x,dz=T.z-z,d=Math.hypot(dx,dz)||1;if(d<A.shoot[0]||d>A.shoot[1])continue;const ux=dx/d,uz=dz/d;
       if(solid(x,z))continue;if(!(solid(x+ux*.7,z+uz*.7)||solid(x+ux*1.1,z+uz*1.1)||solid(x+ux*1.5,z+uz*1.5)))continue;
-      if(archerClear(x,z,T,solid))continue;
+      if(archerClear(x,z,T,solid))continue;if(reach&&!reach(x,z))continue;
       for(const m of [1,2])for(const s of [1,-1]){const ox=x-uz*s*A.out*m,oz=z+ux*s*A.out*m;if(solid(ox,oz)||solid((x+ox)/2,(z+oz)/2))continue;
         if(!archerClear(ox,oz,T,solid))continue;const dd=Math.hypot(x-e.x,z-e.z);if(dd<bd){bd=dd;best={x,z,ox,oz};}break;}
     }
@@ -381,7 +381,7 @@ function archerStep(e,T,dt,io){const A=ARCHER_COVER;const dx=T.x-e.x,dz=T.z-e.z,
   e._backT=null;
   const C=e._cov;
   if(!C||playClockS<C.at||(playClockS-C.at>=A.every&&(!C.p||Math.hypot(T.x-C.tx,T.z-C.tz)>A.moved||(e._draw==null&&e._arcOut==null&&!archerHides(C.p,T,io.solid))))){
-    const p=archerFindCover(e,T,io.solid);e._cov={p,tx:T.x,tz:T.z,at:playClockS};}
+    const p=archerFindCover(e,T,io.solid,io.reach);e._cov={p,tx:T.x,tz:T.z,at:playClockS};}
   const P=e._cov.p;
   const go=(x,z,sp)=>{const gx=x-e.x,gz=z-e.z,gd=Math.hypot(gx,gz);if(gd<.05)return true;const st=Math.min(gd,sp*dt);io.step(gx/gd*st,gz/gd*st);return gd-st<A.reach;};
   if(e._draw!=null){e._draw-=dt;if(e._draw>0)return null;
