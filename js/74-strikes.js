@@ -274,7 +274,9 @@ function foeTurnOpen(e,list){
   const T=targetOf(e);
   if(foeIsFlanker(e)&&T&&typeof T.yaw==='number'&&Math.abs(foeBackOff(e,T))<FOE_ROLES.back&&!foeBehindClaim(e,T,list)){e._askAt=playClockS;return false;} /* S2851 — behind you is the one flanker's: another there waits, and the ring takes it out of the arc */
   if(foeTurnHeld(e)){ /* a turn is one blow (or one string): with another waiting, it backs off through its recovery and 0.6 s after it, then joins the back of the queue; with none waiting it fights on */
-    for(const o of (list||[])){if(o===e||!foeTurnMelee(o)||!o.alert||foeTurnHeld(o)||targetOf(o)!==T)continue;if(o.floor!=null&&e.floor!=null&&o.floor!==e.floor)continue;
+    let others=0; /* S2875 — and only while under the cap: a free turn made three, and the three fought on together for good */
+    for(const o of (list||[])){if(o===e||!foeTurnMelee(o)||!o.alert||targetOf(o)!==T)continue;if(o.floor!=null&&e.floor!=null&&o.floor!==e.floor)continue;
+      if(foeTurnHeld(o)){if(++others>=FOE_TURNS.melee)return false;continue;}
       if(o._askAt!=null&&playClockS-o._askAt<FOE_TURNS.fresh)return false;}
     return true;}if(e._waitFrom==null)e._waitFrom=playClockS;e._askAt=playClockS;
   let held=0;const ahead=[];const id=foeTurnId(e);
