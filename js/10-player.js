@@ -1456,6 +1456,7 @@ function applyPostureDamage(target, amount, now){
   // can't instantly start regenning under sustained pressure, but don't re-stagger.
   if(isStaggered(target)) { target.lastHitAt = now; return false; }
   target.lastHitAt = now;
+  if(typeof bossOpen==='function'&&bossOpen(target))amount*=BOSS_PHASES.openPosture; /* S2865 — a boss stands open after its rear: posture ×2 */
   target.posture = Math.max(0, target.posture - amount);
   if(target.posture <= 0){
     target._finUntil = now + POSTURE_BREAK_STUN;

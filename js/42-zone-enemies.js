@@ -64,8 +64,8 @@ const BOSSES={
     // Phase 2/3 wired in Session B; Session A logs the transition only.
     phases:[
       { id:1, threshold:1.00, telegraphMult:1.0, embers:false },
-      { id:2, threshold:0.66, telegraphMult:0.85, embers:false },
-      { id:3, threshold:0.33, telegraphMult:0.55, embers:true  },
+      { id:2, threshold:0.60, telegraphMult:0.90, embers:false }, /* S2865 — 60 / 30 and ×0.9 a phase (BOSS_PHASES, 74-strikes.js) */
+      { id:3, threshold:0.30, telegraphMult:0.81, embers:true  },
     ],
     biteRange:2.8, telegraphBase:0.55,
   },
@@ -1442,6 +1442,7 @@ function tickZoneEnemies(dt,now,sc){
     }
     // Stagger check — frozen in place for stagger duration. Mirrors dungeon tick behavior.
     // Without this the zone hit handler's staggered.push() would be silent (no tick consumes `t`).
+    if(bossRearing(e))unstagger(e); /* S2865 — a rearing boss is beyond any stagger */
     const stag=staggered.find(s=>s.e===e);
     if(stag){
       stag.t-=dt;
@@ -1500,6 +1501,7 @@ function tickZoneEnemies(dt,now,sc){
       if(!e.isBoss&&!e._agg){e.combatYaw=Math.atan2(dx2,dz2);e.mesh.lookAt(e.x+dx2/wd,ety,e.z+dz2/wd);}
       return;
     }
+    if(bossPhaseTick(e,now)){const ety=foeY(e);e.mesh.position.set(e.x,ety,e.z);e.el.position.set(e.x,ety+.8,e.z);e.mesh.lookAt(T.x,ety,T.z);return;} /* S2865 — it rears or stands open (BOSS_PHASES, 74-strikes.js) */
     // Chase player
     let dx2=T.x-e.x,dz2=T.z-e.z,d=Math.hypot(dx2,dz2)||1;
     const _fr = foeReach(e); /* S1041 — F2b: where its tell starts and how far its blow reaches, hull to hull (foeReach, 74-strikes.js); it still closes to 1.0, inside your shove */
@@ -1581,7 +1583,7 @@ function tickZoneEnemies(dt,now,sc){
       if(e.isBoss && e.bossDef){
         const phases = e.bossDef.phases || [];
         const ph = phases.find(p=>p.id===e.phaseId) || phases[0] || {telegraphMult:1.0};
-        e.telegraphMax = Math.max(TELL_MIN, (e.bossDef.telegraphBase||0.6) * (ph.telegraphMult||1.0)); // S282 — no tell under 0.45 s, the frenzy included
+        e.telegraphMax = Math.max(TELL_MIN, (e.bossDef.telegraphBase||0.6) * (bossPhased(e)?bossTellMult(e):(ph.telegraphMult||1.0))); // S282 — no tell under 0.45 s, the frenzy included; S2865 — ×0.9 a phase (BOSS_PHASES)
       } else {
         e.telegraphMax = foeWindUp(e); // S1136 — one in four heavy, for the families with a heavy row
       }
@@ -1642,7 +1644,7 @@ function tickBossHud(){
   // Phase color class — set based on the boss's current phaseId so the
   // class transition matches the in-engine phase machine in tickZoneEnemies.
   // Fallback to HP fraction if phaseId isn't set (defensive).
-  const ph = boss.phaseId || (frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3);
+  const ph = boss.phaseId || (bossPhased(boss) ? (boss._phase||bossPhaseOf(boss)) : (frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3)); /* S2865 — a master's and a dragon's by BOSS_PHASES */
   fill.classList.remove('ph2','ph3');
   if(ph===2) fill.classList.add('ph2');
   else if(ph===3) fill.classList.add('ph3');

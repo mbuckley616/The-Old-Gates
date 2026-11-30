@@ -1375,6 +1375,7 @@ function loop(now){
       e.atkCd-=dt;e.pathT-=dt;
       if(e._slamT>0&&isStaggered(e))slamCancel(e); // S404 — a staggered master loses its slam
       // Stagger check
+      if(bossRearing(e))unstagger(e); /* S2865 — a rearing boss is beyond any stagger */
       const stag=staggered.find(s=>s.e===e);if(stag){stag.t-=dt;if(stag.t<=0){staggered=staggered.filter(s=>s.e!==e);reraiseGuard(e);}else{e.mesh.position.set(e.x,e.baseY,e.z);e.mesh.lookAt(T.x,e.mesh.position.y,T.z);e.el.position.set(e.x,.8,e.z);if(typeof foeDeflect==='function')foeDeflect(e);return;}} /* S1898 — a parried foe's deflect (32-people.js) */
       // Dormant state (Gargoyle) — statue-frozen until player comes close. No movement, no attack, no orbit.
       // Activation happens when player within 4u: flash + cry + clears dormant flag.
@@ -1447,6 +1448,8 @@ function loop(now){
         return;
       }
       // S404 — a lair's master winds up its slam: it holds still and starts no other blow until it lands
+      if(bossPhaseTick(e,now)){e.mesh.position.set(e.x,e.baseY,e.z);e.mesh.lookAt(T.x,e.baseY,T.z);e.el.position.set(e.x,.8,e.z);return;} /* S2865 — it rears or stands open (BOSS_PHASES, 74-strikes.js) */
+      if(tickMasterCharge(e,dt,dist,now)){e.mesh.position.set(e.x,e.baseY,e.z);e.mesh.lookAt(e.x+e._charge.ux,e.baseY,e.z+e._charge.uz);e.el.position.set(e.x,.8,e.z);return;} /* S2864 — the master's charge (74-strikes.js) */
       const _slam=tickMasterSlam(e,dt,dist,now);
       // Ranged enemies hold at distance 3-5; melee enemies always close
       const _dgs=!e.ranged&&!_slam&&!(e.telegraphT>0)?foeGuardSpot(e,T,ENEMIES):null; /* S2851 — a defender stands between you and its archer (74-strikes.js) */

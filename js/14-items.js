@@ -246,7 +246,8 @@ function weaponDamageType(w){
 const TELL_MIN=.45,TELL_DEFAULT=.61,TELL_GLOW_S=.15; /* S940 — TELL_DEFAULT is the families' tell in the attack table */
 function telegraphDuration(e){
   if(!e) return TELL_DEFAULT;
-  return TELEGRAPH_BY_NAME[e.baseType] ?? TELEGRAPH_BY_NAME[e.name] ?? foeAttack(e).tell;
+  const t=TELEGRAPH_BY_NAME[e.baseType] ?? TELEGRAPH_BY_NAME[e.name] ?? foeAttack(e).tell;
+  return (typeof bossPhased==='function'&&bossPhased(e)&&!e.isBoss)?Math.max(TELL_MIN,t*bossTellMult(e)):t; /* S2865 — a master's and a dragon's tells ×0.9 a phase (BOSS_PHASES); the Faolchú's are its own tick's */
 }
 // Pulse the enemy's emissive red during wind-up; reset to black when done/cancelled.
 // Shared across dungeon + zone telegraph ticks so visual behavior stays consistent.

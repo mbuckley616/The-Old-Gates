@@ -919,7 +919,7 @@ function tickMasterSlam(e,dt,dist,now){
     e.telegraphMax=SLAM_TELL;e._feint=0;telegraphPulse(e,p);
     const r=slamRing(e);r.visible=true;r.material.opacity=slamRingOpacity(p);
     if(e._slamT>0)return true;
-    e._slamT=0;telegraphReset(e);r.visible=false;e.atkCd=Math.max(e.atkCd||0,1.2);e._slamCd=slamEvery(e);e._slams=(e._slams||0)+1;
+    e._slamT=0;telegraphReset(e);r.visible=false;e.atkCd=Math.max(e.atkCd||0,1.2);e._slamCd=slamEvery(e);e._slams=(e._slams||0)+1;e._slamAt=playClockS; /* S2864 — the charge keeps 3 s from it */
     if(typeof sfxNoise==='function')sfxNoise(.5,0,0,.32,220);
     const d=Math.hypot(px-e.x,pz-e.z);
     if(d>=SLAM_R){e._slamLast='clear';showMsg('The ground cracks where you stood.','#c8e88a');return false;}
@@ -929,13 +929,105 @@ function tickMasterSlam(e,dt,dist,now){
     showMsg(`${e.name} slams the ground under you: ${dmg}.`,'#ff6060');
     if(PHP<=0&&!dead)playerDead();
     return false;}
-  if(!e.alert||e.disguised||e.dormant)return false;
+  if(!e.alert||e.disguised||e.dormant||bossBusy(e))return false; /* S2865 — no slam while it rears or stands open */
+  if(e._charge||playClockS-(e._chargeEnd??-99)<CHARGE.slamGap)return false; /* S2864 — never within 3 s of its charge */
+  if(bossPhased(e)&&(e._phase||bossPhaseOf(e))<2)return false; /* S2862 — the slam from phase 2 (the build sheet's *The masters' and dragons' moves*) */
   e._slamCd-=dt;
   if(e._slamCd>0||dist>=SLAM_NEAR||e.telegraphT>0||isStaggered(e))return false;
   e._slamT=SLAM_TELL;e.telegraphMax=SLAM_TELL;e.path=[];
   if(typeof sndTelegraph==='function')sndTelegraph();
   showMsg(`${e.name} rears up to strike the ground.`,'#ffb060');
   {const r=slamRing(e);r.material.opacity=slamRingOpacity(0);r.visible=true;}
+  return true;}
+
+// S2865 — the phase machine (foes and bosses B, session 6; docs/design/foes-and-bosses-build.md, *The phase machine*). A boss's phase
+// is read from its health, 100 / 60 / 30%, and never saved: a reload takes it up where its health stands, with no rear. Crossing down
+// into a phase (two thresholds in one blow is one crossing, to the lower) it rears 1.2 s, holding still and beyond any stagger, then
+// strikes a 4 m ring for its heavy blow (×1.0), rolled through or stepped out of as the slam, through any block. Then it stands open
+// 1.5 s: it starts no blow, slam or breath, and takes posture ×2 (applyPostureDamage). Each phase's tells are ×0.9 the last (×0.9, then
+// ×0.81), never under TELL_MIN. The Faolchú, a lair's master and a dragon have it; the sea serpent keeps its own. The clock is playClockS.
+// The masters' and dragons' new moves by phase are session 7's.
+const BOSS_PHASES={at:[.6,.3],tell:.9,rear:1.2,ring:4,ringMult:1.0,open:1.5,openPosture:2,slamAfter:2};
+function bossPhased(e){return !!(e&&(e.master||e.dragon||(e.isBoss&&e.bossDef&&e.bossId==='faolchu')));}
+function bossPhaseOf(e){const f=e&&e.maxHp>0?e.hp/e.maxHp:1;return f<=BOSS_PHASES.at[1]?3:f<=BOSS_PHASES.at[0]?2:1;}
+function bossTellMult(e){return bossPhased(e)?Math.pow(BOSS_PHASES.tell,((e._phase!=null)?e._phase:bossPhaseOf(e))-1):1;}
+function bossRearing(e){return !!(e&&e._rearUntil>playClockS);}
+function bossOpen(e){return !!(e&&!bossRearing(e)&&e._openUntil>playClockS);}
+function bossBusy(e){return bossRearing(e)||bossOpen(e);}
+function bossRing(e){if(activeZoneId!=='dungeon'||typeof dScene==='undefined'||!dScene)return null;const r=slamRing(e);r.scale.setScalar(BOSS_PHASES.ring/SLAM_R);return r;}
+// Ticked by the dungeon's and the world's foe ticks; true while the boss rears or stands open, when the tick moves it no further.
+function bossPhaseTick(e,now){
+  if(!bossPhased(e)||e.dead)return false;
+  if(e._phase==null){e._phase=bossPhaseOf(e);return false;}
+  const p=bossPhaseOf(e);
+  if(p>e._phase){
+    e._phase=p;e._rearUntil=playClockS+BOSS_PHASES.rear;if(e.master)e._slamCd=BOSS_PHASES.slamAfter; /* S2862 — its first slam 2 s after the opening ends (the clock waits while it is busy) */if(e._breath)e._breath=null;e._openUntil=e._rearUntil+BOSS_PHASES.open;e._rearStruck=false;e._rears=(e._rears||0)+1;
+    if(e._slamT>0)slamCancel(e);else telegraphReset(e);
+    e.telegraphT=0;e._heavy=false;e._feint=0;e._string=0;e.path=[];unstagger(e);
+    if(typeof sndTelegraph==='function')sndTelegraph();
+    showMsg(`${e.name} rears up to strike the ground.`,'#ffb060');
+  }
+  if(bossRearing(e)){
+    unstagger(e);e.telegraphMax=BOSS_PHASES.rear;const k=1-(e._rearUntil-playClockS)/BOSS_PHASES.rear;telegraphPulse(e,k);
+    const r=bossRing(e);if(r){r.visible=true;r.material.opacity=slamRingOpacity(k);}
+    return true;
+  }
+  if(e._rearUntil>0&&!e._rearStruck){
+    e._rearStruck=true;telegraphReset(e);if(e._slamRing){e._slamRing.visible=false;e._slamRing.scale.setScalar(1);}
+    if(typeof sfxNoise==='function')sfxNoise(.5,0,0,.32,220);
+    const T=targetOf(e),d=Math.hypot(T.x-e.x,T.z-e.z);
+    if(d>=BOSS_PHASES.ring)e._rearLast='clear';
+    else if(rollUntouchable(now/1000))e._rearLast='rolled';
+    else{const dmg=_warded(Math.max(1,Math.round(foeBlow(e)*HEAVY_ROW({}).dmg*BOSS_PHASES.ringMult)),e);PHP=Math.max(0,PHP-dmg);hurtT=.5;lastHitT=now/1000;lvAct.damageTaken+=dmg;armourUse();e._rearLast=dmg;
+      if(typeof sndPlayerHurt==='function')sndPlayerHurt();updateHUD();
+      showMsg(`${e.name} slams the ground under you: ${dmg}.`,'#ff6060');
+      if(PHP<=0&&!dead)playerDead();}
+  }
+  if(bossOpen(e)){e.atkCd=Math.max(e.atkCd||0,e._openUntil-playClockS);return true;}
+  return false;}
+
+// S2864 — the master's charge (foes and bosses B, session 7; the build sheet's *The masters' and dragons' moves*). In phase 3 a lair's
+// master (not a dragon) with you within 8 m, its slam at least 3 s off and none landed in the last 3 s, draws its line: 0.9 s of tell
+// with a strip 8 m × 1.2 m on the floor along the way it faces you. Then it crosses it in 0.6 s. Standing in the strip as it comes you
+// take its heavy ×1.3 (foeBlow ×2 ×1.3), once, through any block; stepped off it or mid-roll, nothing. A solid in its way stops it and
+// stuns it 1.5 s. Every 12–15 s on its own stream; the first 12–15 s after phase 3 begins. Below ground only. The clock is playClockS,
+// and the run is walked in 0.1 m steps, so a long frame cannot carry it through you or through a wall.
+const CHARGE={tell:.9,len:8,w:1.2,cross:.6,mult:1.3,every:[12,15],slamGap:3,stun:1.5,near:8};let _chargeGeo=null;
+function chargeEvery(e){return CHARGE.every[0]+foeRand(e)*(CHARGE.every[1]-CHARGE.every[0]);}
+function chargeLine(e){if(!e._chargeLine){if(!_chargeGeo){_chargeGeo=new THREE.PlaneGeometry(CHARGE.w,CHARGE.len);_chargeGeo.rotateX(-Math.PI/2);_chargeGeo.translate(0,0,CHARGE.len/2);}
+    const h=SLAM_LINE.hue,g=SLAM_LINE.gain;e._chargeLine=new THREE.Mesh(_chargeGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(h[0]*g,h[1]*g,h[2]*g),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide}));
+    e._chargeLine.renderOrder=2;e._chargeLine.userData.noHit=true;}
+  const L=e._chargeLine;if(L.parent!==dScene)dScene.add(L);return L;}
+function chargeEnd(e,why){const C=e._charge;e._charge=null;e._chargeEnd=playClockS;e._chargeCd=chargeEvery(e);e._chargeLast=C&&C.hit?C.hit:why;telegraphReset(e);if(e._chargeLine)e._chargeLine.visible=false;
+  e.atkCd=Math.max(e.atkCd||0,1.2);if(why==='wall'){const q=staggered.find(s=>s.e===e);if(q)q.t=Math.max(q.t,CHARGE.stun);else staggered.push({e,t:CHARGE.stun});if(typeof staggerFlash==='function')staggerFlash(e);}}
+function tickMasterCharge(e,dt,dist,now){
+  if(!e.master||e.dragon||e.dead){if(e._charge)chargeEnd(e,'gone');return false;}
+  const C=e._charge;
+  if(C){const el=playClockS-C.t0;
+    if(el<CHARGE.tell){e.telegraphMax=CHARGE.tell;e._feint=0;telegraphPulse(e,el/CHARGE.tell);const L=chargeLine(e);L.visible=true;L.material.opacity=slamRingOpacity(el/CHARGE.tell)*.5;return true;}
+    if(e._chargeLine)e._chargeLine.visible=false;
+    const want=Math.min(CHARGE.len,(el-CHARGE.tell)/CHARGE.cross*CHARGE.len),T=targetOf(e);
+    while(C.along<want-1e-6){const st=Math.min(.1,want-C.along),nx=e.x+C.ux*st,nz=e.z+C.uz*st;
+      if(dBlk(nx,nz)){chargeEnd(e,'wall');return false;}
+      e.x=nx;e.z=nz;C.along+=st;
+      if(!C.hit){const ax=T.x-C.x0,az=T.z-C.z0,a=ax*C.ux+az*C.uz,p=Math.abs(ax*C.uz-az*C.ux);
+        if(p<=CHARGE.w/2+.3&&a>=C.along-.6&&a<=C.along+.9){
+          if(rollUntouchable(now/1000))C.hit='rolled';
+          else{const dmg=_warded(Math.max(1,Math.round(foeBlow(e)*HEAVY_ROW({}).dmg*CHARGE.mult)),e);PHP=Math.max(0,PHP-dmg);hurtT=.5;lastHitT=now/1000;lvAct.damageTaken+=dmg;armourUse();C.hit=dmg;
+            if(typeof sndPlayerHurt==='function')sndPlayerHurt();updateHUD();showMsg(`${e.name} runs you down: ${dmg}.`,'#ff6060');if(PHP<=0&&!dead)playerDead();}}}}
+    if(C.along>=CHARGE.len-1e-6){chargeEnd(e,'clear');return false;}
+    return true;}
+  if(activeZoneId!=='dungeon'||!e.alert||e.disguised||e.dormant||bossBusy(e)||(e._phase||bossPhaseOf(e))<3)return false;
+  if(e._chargeCd==null)e._chargeCd=chargeEvery(e);
+  e._chargeCd-=dt;
+  if(e._chargeCd>0||dist>CHARGE.near||e.telegraphT>0||e._slamT>0||isStaggered(e))return false;
+  if((e._slamCd||0)<CHARGE.slamGap||playClockS-(e._slamAt??-99)<CHARGE.slamGap)return false;
+  const T=targetOf(e),d=Math.hypot(T.x-e.x,T.z-e.z)||1;
+  e._charge={t0:playClockS,x0:e.x,z0:e.z,ux:(T.x-e.x)/d,uz:(T.z-e.z)/d,along:0,hit:null};e._charges=(e._charges||0)+1;e.telegraphMax=CHARGE.tell;e.path=[];
+  e.combatYaw=Math.atan2(e._charge.ux,e._charge.uz);
+  const L=chargeLine(e);L.position.set(e.x,(e.floor===2?FLOOR2_Y:0)+.05,e.z);L.rotation.y=e.combatYaw;L.material.opacity=slamRingOpacity(0)*.5;L.visible=true;
+  if(typeof sndTelegraph==='function')sndTelegraph();
+  showMsg(`${e.name} lowers its head.`,'#ffb060');
   return true;}
 
 // Returns a display tag showing notable resist/def interaction, or '' if fully neutral.
