@@ -14,14 +14,24 @@ const at = await page.evaluate(() => { for (let i = 0; i < 120; i++) WORLD.tick(
 console.log('corwin', JSON.stringify(at));
 check('with The Merchant Knows to give, Corwin stands in the world’s Ashenmoor', at && at.d < 20 && at.role === 'Traveling Merchant', at);
 // talk to him by E and take the quest through his own dialogue
-await page.evaluate(() => { const c = ZONES.world.npcs.find(n => n.def && n.def.name === 'Corwin'); window._c = c; px = c.g.position.x; pz = c.g.position.z + 1.2; jumpY = c.g.position.y; yaw = 0; pitch = 0; });
-await g.frames(2); await page.evaluate(() => { px = _c.g.position.x; pz = _c.g.position.z + 1.2; jumpY = _c.g.position.y; }); await page.keyboard.press('e'); await g.frames(2);
+// Ashenmoor's villagers walk through the spot in front of him and shove you, and the camera follows you a frame late (S2848:
+// Aoife 0.17-0.4 m off, the camera 0.41 m behind a reset, one try in eight aimed at nobody, so the nearest, Aoife, answered).
+// So stand, let the camera arrive, and press E only once the crosshair is on Corwin, as a player would.
+let aimTries = 0, aimed = null;
+for (; aimTries < 10 && aimed !== 'Corwin'; aimTries++) {
+  await page.evaluate(() => { const c = ZONES.world.npcs.find(n => n.def && n.def.name === 'Corwin'); window._c = c; px = c.g.position.x; pz = c.g.position.z + 1.2; jumpY = c.g.position.y; yaw = 0; pitch = 0; });
+  await g.frames(2);
+  aimed = await page.evaluate(() => { const a = talkAimedNPC(ZONES.world.npcs); return a && a.def ? a.def.name : null; });
+}
+await page.keyboard.press('e'); await g.frames(2);
+const talked = await page.evaluate(() => (typeof dlgNPC !== 'undefined' && dlgNPC && dlgNPC.name) || null);
+console.log('aim', JSON.stringify({ aimTries, aimed, talked }));
 const pickC = (re) => page.evaluate((src) => { const b = [...document.querySelectorAll('#dlg-choices > *')].find(x => new RegExp(src).test(x.textContent)); if (b) b.click(); return { clicked: !!b, choices: [...document.querySelectorAll('#dlg-choices > *')].map(x => x.textContent.trim()) }; }, re);
 const c1 = await pickC('The Merchant Knows'); await g.frames(2);
 const c2 = await pickC('head out at first light'); await g.frames(2);
 const q3 = await page.evaluate(() => qState('q3_the_merchant_knows'));
 console.log(JSON.stringify({ c1, c2, q3 }));
-check('E finds him, and his dialogue hands over The Merchant Knows', c1.clicked && c2.clicked && q3 === 'active', { c1, c2, q3 });
+check('E finds him, and his dialogue hands over The Merchant Knows', c1.clicked && c2.clicked && q3 === 'active', { aimTries, aimed, talked, c1, c2, q3 });
 await page.evaluate(() => { try { closeDialog(); } catch (e) {} });
 // done: he leaves Ashenmoor (the harbours have him from here)
 const gone = await page.evaluate(() => { QS['q3_the_merchant_knows'].state = 'complete'; for (let i = 0; i < 120; i++) WORLD.tick(1 / 60, performance.now()); const A = WORLD.siteAnywhere('ashenmoor');
