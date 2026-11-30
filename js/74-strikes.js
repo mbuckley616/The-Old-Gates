@@ -220,6 +220,50 @@ function foeReach(e,inDun){
 // still starts, and steps no nearer; it used to close to 1.0 m in the world and 0.6 m in a dungeon, inside its own reach. A foe
 // with no stand on the sheet keeps the old floor.
 function foeHoldDist(e,inDun,floor){const f=foeReach(e,inDun);return f.stand?Math.max(floor,f.stand-.15):floor;}
+// Session 2839 — foes and bosses B (Michael's B on #2204, `docs/design/foes-and-bosses.md`), the turns. At most 2 melee foes hold a
+// turn against one target at a time: a turn runs from the tell's start through the blow's recovery and 0.6 s after it. The rest
+// hold a ring 3.5–5 m off, side-stepping at 1.2 m/s and facing you, and the turn passes to whichever has waited longest (ties by
+// id, so a host and a friend see one order). A foe you strike takes a free turn at once. Ranged: 2 shooting at one target, and no
+// two loosings within 0.8 s of each other. Counted per target through targetOf; read by the world's and the dungeon's wind-up
+// checks; nothing saved. A boss always takes its turn (it still counts as one), and the timing reads the play clock.
+const FOE_TURNS={melee:2,ranged:2,gap:.8,after:.6,ring:[3.5,5],side:1.2,fresh:.25,shooting:3,free:2};
+const FOE_LOOSE=new Map(); /* target → the play clock's last loosing at it */
+function foeTurnId(e){return e&&e.id!=null?String(e.id):(e&&e.name||'')+':'+((e&&e.homeX)||0).toFixed(2)+','+((e&&e.homeZ)||0).toFixed(2);}
+function foeTurnHeld(e){return !!e&&e._turnTo!=null&&e._turnTo>playClockS;}
+function foeTurnMelee(o){return !!o&&!o.dead&&!o.ranged&&!/Archer|Slinger/.test(o.name||'');}
+// Whether e may start a melee tell now; a foe asking marks its place in the queue (a foe in its cooldown asks too, so its place is
+// kept). A foe whose turn is spent may not, until the turn has run out.
+function foeTurnOpen(e,list){
+  if(!e||e.isBoss||e.wild)return true;
+  if(e._freeTurn!=null&&playClockS-e._freeTurn<FOE_TURNS.free)return true;
+  const T=targetOf(e);
+  if(foeTurnHeld(e)){ /* a turn is one blow (or one string): with another waiting, it backs off through its recovery and 0.6 s after it, then joins the back of the queue; with none waiting it fights on */
+    for(const o of (list||[])){if(o===e||!foeTurnMelee(o)||!o.alert||foeTurnHeld(o)||targetOf(o)!==T)continue;if(o.floor!=null&&e.floor!=null&&o.floor!==e.floor)continue;
+      if(o._askAt!=null&&playClockS-o._askAt<FOE_TURNS.fresh)return false;}
+    return true;}if(e._waitFrom==null)e._waitFrom=playClockS;e._askAt=playClockS;
+  let held=0;const ahead=[];const id=foeTurnId(e);
+  for(const o of (list||[])){if(o===e||!foeTurnMelee(o)||!o.alert||targetOf(o)!==T)continue;if(o.floor!=null&&e.floor!=null&&o.floor!==e.floor)continue;
+    if(foeTurnHeld(o)){held++;continue;}
+    if(o._waitFrom!=null&&o._askAt!=null&&playClockS-o._askAt<FOE_TURNS.fresh&&(o._waitFrom<e._waitFrom||(o._waitFrom===e._waitFrom&&foeTurnId(o)<id)))ahead.push(o);}
+  return ahead.length<FOE_TURNS.melee-held;
+}
+// e takes its turn: called where its tell starts, after telegraphMax is set.
+function foeTurnTake(e){if(!e)return;e._waitFrom=null;e._freeTurn=null;e._turnTo=playClockS+(e.telegraphMax||TELL_DEFAULT)+Math.max(.3,e.atkSpd||1)+FOE_TURNS.after;}
+// At the blow: the turn ends 0.6 s after its recovery (a string's second blow is its own tell inside the same turn).
+function foeTurnStruck(e){if(!e)return;e._turnTo=Math.max(e._turnTo||0,playClockS+Math.max(0,e.atkCd||0)+(e._string===2?e.telegraphT||0:0)+FOE_TURNS.after);}
+// A foe struck by you takes a free turn at once (applyMeleeDamage).
+function foeTurnDrawn(e){if(e&&!e.dead&&!foeTurnHeld(e))e._freeTurn=playClockS;}
+// The ring a waiting foe holds: a step (dx,dz) for this tick, away inside 3.5 m, in beyond 5, round you between at 1.2 m/s.
+function foeRingStep(e,T,dt,inSpd){const dx=e.x-T.x,dz=e.z-T.z,d=Math.hypot(dx,dz)||1,R=FOE_TURNS.ring;
+  if(e._flank==null)e._flank=(foeRand(e)<.5?-1:1)*(.5+foeRand(e)*.8);const sg=e._flank<0?-1:1;
+  if(d<R[0]){const st=Math.min(R[0]-d,(e.spd||1.5)*dt);return [dx/d*st,dz/d*st];}
+  if(d>R[1]){const st=Math.min(d-R[1],inSpd*dt);return [-dx/d*st,-dz/d*st];}
+  const st=FOE_TURNS.side*dt;return [-dz/d*st*sg,dx/d*st*sg];}
+// Ranged: whether e may loose at its target now (2 shooting, 0.8 s apart); foeLoosed marks the loosing.
+function foeShotOk(e,list){const T=targetOf(e),last=FOE_LOOSE.get(T);if(last!=null&&playClockS-last<FOE_TURNS.gap&&playClockS>=last)return false;
+  let n=0;for(const o of (list||[])){if(o===e||o.dead||targetOf(o)!==T)continue;if(o._loosedAt!=null&&playClockS-o._loosedAt<FOE_TURNS.shooting&&playClockS>=o._loosedAt)n++;}
+  return n<FOE_TURNS.ranged;}
+function foeLoosed(e){e._loosedAt=playClockS;FOE_LOOSE.set(targetOf(e),playClockS);}
 // ── Armour as a share (decision #181 B, held for this table): every blow on you is × 50 / (50 + armour), so 50 armour
 // halves it and nothing reaches 1 by armour alone. It replaces the flat half a point a point that put the cliff between
 // 20 and 40 armour (S610). Retuned so an ordinary blow of your level's tier, at a heavy kit of your level, lands near
@@ -440,6 +484,7 @@ function tickDrink(){
 }
 
 function applyMeleeDamage(e, rawDmg){
+  foeTurnDrawn(e); /* S2839 — a foe you strike takes a free turn at once */
   if(_exhaustedStrike)rawDmg=Math.max(1,Math.floor(rawDmg*.45)); // v80 S9 — exhausted swings land soft
   const effDef = (finisherOpen(e,performance.now()/1000)&&armsPerk('blade',100)) ? 0 : (e.def || 0); // S1051 — Clean edge (Blade 100)
   // Dormant enemies take 2× damage here too — consistent behavior across melee and magic.
