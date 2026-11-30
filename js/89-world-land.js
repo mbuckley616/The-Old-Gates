@@ -190,10 +190,13 @@ function landWater(sh){
 // Colours are as the shader reads them (colour management off, 05-compat.js), before ACES.
 // S2816: the day's sky (8.5h, 12.5h, 15.5h) is P10b's hazed lilac-blue, not a clear saturated one: the zenith and middle carry red as well as
 // blue (R about level with G, B above both), the horizon and haze a pale lilac; read off OG-147's panels at 30, 15 and 5 degrees up.
+// S2846: the night (0h to 4.3h, 20.6h on) is P10b's moonlit blue, not a near-black sky over grey land (the look sheets' town at night): the
+// sky a deep blue about three times as bright, the moon's light and the fill bluer, the ground's bounce blue, and the night's saturation
+// at -0.3 (was -0.6, which drained the sky to grey-black). The moon's phase still scales it all (a new moon leaves 0.4 of the sky).
 const LIGHT_KEYS=[
   //  h      sun colour     sunI   ambient        ambI  hemi sky        hemi ground    hemiI  zenith            middle            horizon          haze             hazeD   glow           glowK exp   warm  sat   con  bloom vig
-  [ 0,    [.50,.62,.95],.55, [.30,.38,.62],.22, [.30,.40,.70],[.06,.07,.09],.30, [.010,.016,.045],[.022,.036,.085],[.05,.075,.14], [.035,.05,.09], .0011, [0,0,0],        0, 1.05, -.5, -.6,  .06, .32, .45],
-  [ 4.3,  [.50,.62,.95],.55, [.30,.38,.62],.22, [.30,.40,.70],[.06,.07,.09],.30, [.010,.016,.045],[.022,.036,.085],[.05,.075,.14], [.035,.05,.09], .0011, [0,0,0],        0, 1.05, -.5, -.6,  .06, .32, .45],
+  [ 0,    [.45,.60,1.0], .6,  [.26,.36,.72],.26, [.26,.38,.82],[.05,.07,.12],.30, [.026,.055,.18],[.06,.11,.30],   [.08,.12,.27],  [.055,.08,.17], .0011, [0,0,0],        0, 1.05, -.5, -.3,  .06, .32, .45],
+  [ 4.3,  [.45,.60,1.0], .6,  [.26,.36,.72],.26, [.26,.38,.82],[.05,.07,.12],.30, [.026,.055,.18],[.06,.11,.30],   [.08,.12,.27],  [.055,.08,.17], .0011, [0,0,0],        0, 1.05, -.5, -.3,  .06, .32, .45],
   [ 5.2,  [.60,.60,.85],.20, [.42,.42,.62],.24, [.50,.50,.75],[.12,.10,.10],.32, [.04,.07,.19],   [.16,.18,.34],   [.62,.42,.48],  [.30,.28,.38],  .0012, [1,.5,.4],      .25, 1.08, -.1, -.25, .03, .26, .38],
   [ 6.0,  [1,.55,.32],  .9,  [.50,.48,.60],.30, [.70,.62,.72],[.30,.24,.18],.45, [.14,.25,.55],   [.50,.50,.66],   [1.0,.62,.42],  [.78,.62,.56],  .0013, [1,.62,.38],    .8, 1.1,  .55, .08, .05, .30, .34],
   [ 7.0,  [1,.78,.56],  1.3, [.55,.58,.72],.26, [.70,.76,.92],[.36,.36,.26],.42, [.12,.30,.66],   [.40,.58,.84],   [.96,.84,.72],  [.80,.78,.76],  .0010, [1,.8,.6],      .5, 1.02,  .3,  .08, .05, .24, .30],
@@ -204,8 +207,8 @@ const LIGHT_KEYS=[
   [17.85, [1,.50,.26],  1.05,[.52,.42,.56],.28, [.75,.52,.58],[.36,.26,.20],.44, [.12,.16,.42],   [.56,.40,.52],   [1.0,.52,.30],  [.80,.52,.44],  .0011, [1,.5,.28],    1.0, 1.1,  .75, .14, .08, .34, .38],
   [18.5,  [.60,.50,.70],.12, [.40,.36,.55],.28, [.50,.42,.60],[.14,.11,.12],.38, [.06,.09,.26],   [.28,.22,.40],   [.80,.42,.40],  [.38,.30,.40],  .0011, [1,.45,.35],    .4, 1.1,  .1,  .02, .06, .30, .40],
   [19.3,  [.50,.60,.90],.35, [.32,.38,.62],.24, [.34,.42,.70],[.07,.07,.09],.32, [.025,.045,.13], [.08,.12,.26],   [.20,.22,.38],  [.10,.12,.22],  .0011, [0,0,0],        0, 1.06, -.35,-.4,  .06, .32, .44],
-  [20.6,  [.50,.62,.95],.55, [.30,.38,.62],.22, [.30,.40,.70],[.06,.07,.09],.30, [.010,.016,.045],[.022,.036,.085],[.05,.075,.14], [.035,.05,.09], .0011, [0,0,0],        0, 1.05, -.5, -.6,  .06, .32, .45],
-  [24,    [.50,.62,.95],.55, [.30,.38,.62],.22, [.30,.40,.70],[.06,.07,.09],.30, [.010,.016,.045],[.022,.036,.085],[.05,.075,.14], [.035,.05,.09], .0011, [0,0,0],        0, 1.05, -.5, -.6,  .06, .32, .45]];
+  [20.6,  [.45,.60,1.0], .6,  [.26,.36,.72],.26, [.26,.38,.82],[.05,.07,.12],.30, [.026,.055,.18],[.06,.11,.30],   [.08,.12,.27],  [.055,.08,.17], .0011, [0,0,0],        0, 1.05, -.5, -.3,  .06, .32, .45],
+  [24,    [.45,.60,1.0], .6,  [.26,.36,.72],.26, [.26,.38,.82],[.05,.07,.12],.30, [.026,.055,.18],[.06,.11,.30],   [.08,.12,.27],  [.055,.08,.17], .0011, [0,0,0],        0, 1.05, -.5, -.3,  .06, .32, .45]];
 const LIGHT_F=['sun','sunI','amb','ambI','hSky','hGnd','hemiI','zen','mid','hor','haze','hazeD','glow','glowK','exp','warm','sat','con','bloom','vig'];
 // the islands' palettes (Michael's B on #719, 25 Oct 2026: each island its own air, OG-140 as the concept artist's air.js draws it,
 // blended across the sea), as ratios of each island's row to the Gatelands' laid over the curve: colours multiply, sunK, hemiK, hazeD
@@ -267,7 +270,7 @@ function landHour(ws,den){
   // light goes with its lit share (landLights), and under a new moon a fifth of a full moon's light is left on the land (the fill at
   // 0.55, where the moon carried two thirds of the night) and the sky keeps 0.4 of its own, so the skyline and the roofs still read
   // against it while a lit window carries across a dark field
-  const nt=(typeof _nightFactor==='function')?_nightFactor():0,moon=lightMoon(),ks=1-nt*.6*(1-moon),kf=1-nt*.45*(1-moon);L.moon=moon;
+  const nt=(typeof _nightFactor==='function')?_nightFactor():0,moon=lightMoon(),ks=1-nt*.6*(1-moon),kf=1-nt*.45*(1-moon);L.moon=moon;L.night=nt;
   if(nt>0){for(const k of ['zen','mid','hor','haze'])L[k].multiplyScalar(ks);L.hSky.multiplyScalar(kf);L.ambI*=kf;L.exp*=1+.06*nt;}
   const [cloud,storm]=lightCloud();L.cloud=cloud;
   if(cloud>0){const dk=storm*.3;
@@ -316,6 +319,10 @@ function landAtmosphere(){
     /* S2839 — under a storm the heaps are the lid's dark masses, darker than the sky between them, their lit side a cold lilac */
     const st=Math.min(1,L.storm||0);if(st>0){C.uHi.value.lerp(_lC.zen.copy(L.mid).lerp(L.hor,.3).multiply(_lC.tmp.setRGB(.98,.97,1.02)).multiplyScalar(.6),st);
       C.uLo.value.lerp(_lC.zen.copy(L.mid).multiply(_lC.tmp.setRGB(.96,.95,1)).multiplyScalar(.3),st);}
+    /* S2846 — by a moon the heaps are moonlit, paler than the blue sky between them (P10b's Night), not dark blots on it: the shade lifted
+       toward the horizon's blue, the lit side toward the moon's light, by the night, the moon's lit share and a clear sky */
+    const nm=(L.night||0)*(L.moon||0)*(1-cloud);if(nm>0){C.uLo.value.lerp(_lC.zen.copy(L.hor).multiplyScalar(1.25),.65*nm);
+      C.uHi.value.lerp(_lC.zen.copy(L.hor).lerp(L.sun,.3).multiplyScalar(2.2),.5*nm);}
     C.uRim.value.copy(L.glow).multiplyScalar(L.glowK*.9+.15*day);if(st>0)C.uRim.value.lerp(U.uBreak.value,st*.5);C.uOp.value=.88+.12*cloud;C.uGrow.value=1+cloud*.7;C.uCover.value=Math.min(1.06,(L.cover==null?1:L.cover)+cloud*1.2); /* the island's share of the heaps (#719), all of them under a lid */
     LAND.clouds.rotation.y=(worldState.gameTimeAbsMinutes||0)*.00012;}
   if(LAND.waterSky){LAND.waterSky.value.copy(L.mid).lerp(L.hor,.5);LAND.waterSun.value.copy(U.uSun.value);LAND.waterGlint.value=Math.max(0,el)*(1-cloud);

@@ -1182,7 +1182,7 @@
     SKY.moonDark.visible=SKY.moon.visible&&Math.abs(off)<33;
     SKY.stars.position.set(px,worldH(px,pz),pz);
     SKY.stars.scale.setScalar(SKY.R+60);
-    SKY.stars.material.opacity=(LAND.on?sstep(.6,1,t):t)*clear*.9; /* S2682 — on the new look the stars wait for the blue hour, not a sunset sky */
+    SKY.stars.material.opacity=(LAND.on?sstep(.85,1,t):t)*clear*.9; /* S2682 — on the new look the stars wait for the blue hour, not a sunset sky. S2847: from 18.5h, not 18.2h (0.6 at the gates’ dusk of 18.5h, against P10b’s Gate Light, which has none; 0 there now, 0.2 at 18.6h, full by 19h) */
     SKY.stars.visible=SKY.stars.material.opacity>.01;
   }
   // ── Atmosphere per frame (sky/fog/lights blend by region + time) ─────
