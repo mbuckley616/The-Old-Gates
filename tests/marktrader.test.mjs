@@ -7,7 +7,7 @@
 import { boot, check } from './lib/game.mjs';
 import path from 'path'; import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const towns = () => { anchoredPlaces(); return [...CELLS.values()].filter(c => c.type !== 'sea' && nationKeyOf(c.i, c.j) === 'mark').flatMap(c => c.sites).filter(s => ['town', 'port', 'city', 'village'].includes(s.kind)).slice(0, 6).map(s => s.id); };
+const towns = () => { const KIND_RANK = { city: 0, town: 1, port: 2, village: 3 }; anchoredPlaces(); return [...CELLS.values()].filter(c => c.type !== 'sea' && nationKeyOf(c.i, c.j) === 'mark').flatMap(c => c.sites).filter(s => ['town', 'port', 'city', 'village'].includes(s.kind)).sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind]).slice(0, 6).map(s => s.id); }; /* S2858 — cities first: at s2168 the armourer's hall stands only in the city c1_1_s7, the sixth place in cell order, and the four between were settled for nothing (about 100 s here, the 900 s cap on the 29 Nov weekly run) */
 const WORD = { misc: 'goods shop', armor: 'armourer', barber: 'barber' };
 
 const g = await boot({ look: 'new' }); const { page } = g; await g.intoWorld();

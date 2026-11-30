@@ -25,7 +25,7 @@ await page.evaluate(() => { window._stage = (d) => { const e = window._lairBoss;
   ENEMIES.forEach(x => { if (x !== e) { x.dead = true; if (x.mesh) x.mesh.visible = false; } });
   e.disguised = false; e.dormant = false; /* S435: the roster is random, and a Mimic master sits disguised and never slams */
   px = e.x + d; pz = e.z; jumpY = e.floor === 2 ? FLOOR2_Y : 0; /* the loop reads the floor from jumpY: a master on floor 2 with you on 1 is never ticked (S434) */ PHP = 9999; dead = false; ROLL = null; blocking = false; staggered.length = 0;
-  e.alert = true; e.dead = false; e.hp = Math.round(e.maxHp * .5); e._phase = 2; e._rearUntil = 0; e._openUntil = 0; /* S2861 — the slam is phase 2's (BOSS_PHASES): staged at half health, its phase taken without a rear */ e.telegraphT = 0; e.atkCd = 0; e._slamT = 0; e._slamCd = 0; e._slamLast = null; return e; };
+  e.alert = true; e.dead = false; e.hp = Math.round(e.maxHp * .5); e._phase = 2; e._rearUntil = 0; e._openUntil = 0; /* S2862 — the slam is phase 2's (BOSS_PHASES): staged at half health, its phase taken without a rear */ e.telegraphT = 0; e.atkCd = 0; e._slamT = 0; e._slamCd = 0; e._slamLast = null; return e; };
   // tick until the slam lands (or n ticks); at tick `at` run a hook (to move, roll or stagger mid-tell)
   window._drive = (n, hook) => { const e = window._lairBoss; let t = 0, held = 0, maxWind = 0, ringMax = 0, startedAt = -1; const s0 = e._slams || 0;
     for (; t < n; t++) { const now = performance.now(); if (hook) hook(t, e, now);
@@ -72,7 +72,7 @@ const f = await page.evaluate(() => { const e = window._stage(7); const r = wind
   return { ...r, other: !!o, os }; });
 check('seven units off, the master does not wind up', f.startedAt < 0 && !f.landed && f.held === 0, f);
 check('a foe that is not the master never slams (ten seconds beside it)', f.other && !f.os, f);
-// S2861 — in phase 1 (above 60% of its health) the master does not slam: ten seconds beside it, its timer spent
+// S2862 — in phase 1 (above 60% of its health) the master does not slam: ten seconds beside it, its timer spent
 const p1 = await page.evaluate(() => { const e = window._stage(2); e.hp = e.maxHp; e._phase = 1; const r = window._drive(600); e.hp = Math.round(e.maxHp * .5); e._phase = 2; return r; });
 check('above 60% of its health (phase 1) the master never slams (ten seconds beside it)', p1.startedAt < 0 && !p1.landed && p1.held === 0, p1);
 

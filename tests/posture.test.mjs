@@ -67,7 +67,7 @@ const e2e = await page.evaluate(() => {
 console.log(JSON.stringify(e2e));
 check('a bandit\'s unblocked blow drains 1.5× its damage', e2e.hp > 0 && Math.abs(e2e.post - 1.5 * e2e.raw) < .01, e2e);
 
-// Session 2860 — an archer's arrow, blocked or not, costs health and stamina but never posture, and never holds back the refill
+// Session 2863 — an archer's arrow, blocked or not, costs health and stamina but never posture, and never holds back the refill
 // (the critic's suspect of 30 Nov: 71 arrows in 150 s resetting the 1.5 s wait). Shot from 3 m in front, through tickZoneArrows.
 const arrow = await page.evaluate(() => {
   const e = buildZoneEnemy(WORLD.scene, [], px - Math.sin(yaw) * 3, pz - Math.cos(yaw) * 3, 'Bandit Archer', null); if (!e.mesh.parent) WORLD.scene.add(e.mesh);

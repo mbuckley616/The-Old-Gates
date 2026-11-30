@@ -929,8 +929,8 @@ function tickMasterSlam(e,dt,dist,now){
     showMsg(`${e.name} slams the ground under you: ${dmg}.`,'#ff6060');
     if(PHP<=0&&!dead)playerDead();
     return false;}
-  if(!e.alert||e.disguised||e.dormant||bossBusy(e))return false; /* S2860 — no slam while it rears or stands open */
-  if(bossPhased(e)&&(e._phase||bossPhaseOf(e))<2)return false; /* S2861 — the slam from phase 2 (the build sheet's *The masters' and dragons' moves*) */
+  if(!e.alert||e.disguised||e.dormant||bossBusy(e))return false; /* S2861 — no slam while it rears or stands open */
+  if(bossPhased(e)&&(e._phase||bossPhaseOf(e))<2)return false; /* S2862 — the slam from phase 2 (the build sheet's *The masters' and dragons' moves*) */
   e._slamCd-=dt;
   if(e._slamCd>0||dist>=SLAM_NEAR||e.telegraphT>0||isStaggered(e))return false;
   e._slamT=SLAM_TELL;e.telegraphMax=SLAM_TELL;e.path=[];
@@ -939,7 +939,7 @@ function tickMasterSlam(e,dt,dist,now){
   {const r=slamRing(e);r.material.opacity=slamRingOpacity(0);r.visible=true;}
   return true;}
 
-// S2860 — the phase machine (foes and bosses B, session 6; docs/design/foes-and-bosses-build.md, *The phase machine*). A boss's phase
+// S2861 — the phase machine (foes and bosses B, session 6; docs/design/foes-and-bosses-build.md, *The phase machine*). A boss's phase
 // is read from its health, 100 / 60 / 30%, and never saved: a reload takes it up where its health stands, with no rear. Crossing down
 // into a phase (two thresholds in one blow is one crossing, to the lower) it rears 1.2 s, holding still and beyond any stagger, then
 // strikes a 4 m ring for its heavy blow (×1.0), rolled through or stepped out of as the slam, through any block. Then it stands open
@@ -960,7 +960,7 @@ function bossPhaseTick(e,now){
   if(e._phase==null){e._phase=bossPhaseOf(e);return false;}
   const p=bossPhaseOf(e);
   if(p>e._phase){
-    e._phase=p;e._rearUntil=playClockS+BOSS_PHASES.rear;if(e.master)e._slamCd=BOSS_PHASES.slamAfter; /* S2861 — its first slam 2 s after the opening ends (the clock waits while it is busy) */if(e._breath)e._breath=null;e._openUntil=e._rearUntil+BOSS_PHASES.open;e._rearStruck=false;e._rears=(e._rears||0)+1;
+    e._phase=p;e._rearUntil=playClockS+BOSS_PHASES.rear;if(e.master)e._slamCd=BOSS_PHASES.slamAfter; /* S2862 — its first slam 2 s after the opening ends (the clock waits while it is busy) */if(e._breath)e._breath=null;e._openUntil=e._rearUntil+BOSS_PHASES.open;e._rearStruck=false;e._rears=(e._rears||0)+1;
     if(e._slamT>0)slamCancel(e);else telegraphReset(e);
     e.telegraphT=0;e._heavy=false;e._feint=0;e._string=0;e.path=[];unstagger(e);
     if(typeof sndTelegraph==='function')sndTelegraph();

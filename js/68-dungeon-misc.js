@@ -1001,7 +1001,7 @@ function detailDragon(e){if(!e.mesh||!e.mesh.isGroup||e._dragonBuilt)return;if(e
 }
 // breath: a cone of fire every few seconds within range; damage if you're in it
 const _BREATH=[];
-// S2861 — the breath on the play clock and the foe's own stream (foes and bosses B, session 7; the build sheet's *The breath's clock*):
+// S2862 — the breath on the play clock and the foe's own stream (foes and bosses B, session 7; the build sheet's *The breath's clock*):
 // its hit was decided inside a 900 ms setTimeout and its next breath rolled on Math.random, against the dropped-frame and the
 // seeded-stream rules. The draw now starts a record (`e._breath`) that tickDragons carries on playClockS; the hit is decided there, once.
 // As built: within 11 m it draws for 0.9 s, then a cone of ±0.45 rad, 10 m long, on the line it drew on; the next in 5.5–7.5 s.
@@ -1033,9 +1033,9 @@ function tickBreath(dt){for(let i=_BREATH.length-1;i>=0;i--){const b=_BREATH[i];
 function tickDragons(dt){const E=activeZoneId==='world'?(ZONES.world&&ZONES.world.enemies||[]):(typeof ENEMIES!=='undefined'?ENEMIES:[]);for(const e of E){if(e.dead||!e.dragon)continue;if(!e._dragonBuilt)detailDragon(e);
     // wings beat while alert
     if(e.mesh&&e.alert){const t=performance.now()*.004;e.mesh.children.forEach(c=>{if(c._wing)c.rotation.z=c._wing*(.35+Math.sin(t)*.35);});}
-    if(e._breath&&tickDragonBreath(e))continue; /* S2861 — a breath under way runs on the play clock */
-    if(!e.alert||(typeof bossBusy==='function'&&bossBusy(e)))continue; /* S2860 — no breath while it rears or stands open */
-    if(typeof bossPhaseOf==='function'&&(e._phase||bossPhaseOf(e))<2)continue; /* S2861 — the breath from phase 2 (the build sheet's *The masters' and dragons' moves*) */
+    if(e._breath&&tickDragonBreath(e))continue; /* S2862 — a breath under way runs on the play clock */
+    if(!e.alert||(typeof bossBusy==='function'&&bossBusy(e)))continue; /* S2861 — no breath while it rears or stands open */
+    if(typeof bossPhaseOf==='function'&&(e._phase||bossPhaseOf(e))<2)continue; /* S2862 — the breath from phase 2 (the build sheet's *The masters' and dragons' moves*) */
     e._breathT=(e._breathT==null?3:e._breathT)-dt;if(e._breathT<=0)dragonBreath(e);}
   tickBreath(dt);}
 

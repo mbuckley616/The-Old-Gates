@@ -1,4 +1,4 @@
-// Session 2860 — the phase machine (foes and bosses B, session 6; docs/design/foes-and-bosses-build.md, *The phase machine*). A boss's
+// Session 2861 — the phase machine (foes and bosses B, session 6; docs/design/foes-and-bosses-build.md, *The phase machine*). A boss's
 // phase is read from its health at 100 / 60 / 30%. Crossing down into one (two at once is one crossing) it rears 1.2 s beyond any
 // stagger, then strikes a 4 m ring for its heavy blow, rolled through or stepped out of; then it stands open 1.5 s, starting nothing and
 // taking posture ×2. Its tells are ×0.9 a phase, never under 0.45 s. The bar's ticks stand at 60 and 30. On a lair's master (the
@@ -85,9 +85,9 @@ const live = await page.evaluate(() => { const e = window._stage(1.5); e.atkCd =
 console.log(' live', JSON.stringify(live));
 check('in the loop: one rear and an opening, 2.7 s, with no tell or slam begun and the master standing still', live.rears === 1 && live.phase === 2 && Math.abs(live.busy - 162) <= 3 && live.tellIn === 0 && live.slamIn === 0 && live.moved < .01, live);
 check('after them it fights again', live.tellAfter > 0, live);
-check('its first slam comes 2 s after the opening ends (Session 2861)', live.slamWait != null && Math.abs(live.slamWait - 2) <= .05, live);
+check('its first slam comes 2 s after the opening ends (Session 2862)', live.slamWait != null && Math.abs(live.slamWait - 2) <= .05, live);
 
-// 8. Session 2861 — the breath (the master stands in for a dragon: the flag, its body taken as built). No breath in phase 1. From
+// 8. Session 2862 — the breath (the master stands in for a dragon: the flag, its body taken as built). No breath in phase 1. From
 // phase 2 the hit is decided on the play clock, the same with a dropped 150 ms frame; the next breath comes off the foe's stream. In
 // phase 3 the cone sweeps 90° over 1.2 s, so you 40° off the line it drew on are burned, once; in phase 2 you are not.
 const br = await page.evaluate(() => { const e = window._stage(9); e.dragon = true; e._dragonBuilt = true; e.hp = e.maxHp; e._phase = 1; e._breathT = 0; e._breath = null;
