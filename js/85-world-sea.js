@@ -1218,11 +1218,14 @@
     const packs=[];for(const e of E){if(e.dead||!e.alert)continue;if(PACK.has(e.name))packs.push(e);}
     if(!inWorld)tickArrows(dt);
     for(const e of E){if(e.dead)continue;const d=Math.hypot(e.x-px,e.z-pz);
-      if(RANGED.has(e.name)&&(e.alert||e._agg)){if(e.alert){e._agg=true;e.alert=false;}if(d>40){e._agg=false;continue;}const spd=(e.spd||1.2)*2.2;let mx=0,mz=0;const ux=(px-e.x)/(d||1),uz=(pz-e.z)/(d||1);
-        if(d<8){mx=-ux;mz=-uz;}else if(d>14){mx=ux;mz=uz;}else{mx=-uz*.6;mz=ux*.6;}
-        const nx=e.x+mx*spd*dt,nz=e.z+mz*spd*dt;if(!blockedE(e,nx,nz))_setPos(e,nx,nz);if(e.mesh)e.mesh.rotation.y=Math.atan2(px-e.x,pz-e.z);
-        e._shotT=(e._shotT||0)-dt;if(d<26&&e._shotT<=0&&(typeof foeShotOk!=='function'||foeShotOk(e,E))){e._shotT=2.4+Math.random()*.8;if(typeof foeLoosed==='function')foeLoosed(e); /* S2843 — 2 shooting at you, 0.8 s apart (74-strikes.js) */const m=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.9),new THREE.MeshLambertMaterial({color:0x3a2a18}));const fy=footAt(e)+1.2;m.position.set(e.x,fy,e.z);SC.add(m);ARROWS.push({m,scene:SC,sx:e.x,sz:e.z,sy:fy,tx:px+(Math.random()-.5)*1.6,tz:pz+(Math.random()-.5)*1.6,ty:jumpY+.6,t:0,dur:Math.max(.35,d/40),k:.4});if(typeof sfxNoise==='function')sfxNoise(.12,0,0,.06,1600);}
-        continue;}
+      if(RANGED.has(e.name)&&(e.alert||e._agg)&&!(e._knife&&d<=ARCHER_COVER.knifeOff)){if(e._knife)e._knife=false;if(e.alert){e._agg=true;e.alert=false;}if(d>40){e._agg=false;continue;}
+        /* S2845 — foes and bosses B: it shoots from 8–20 m out of cover, steps out for a 0.7 s draw, and within 6 m backs off, then draws a knife (archerStep, 74-strikes.js) */
+        const T=targetOf(e);const lineSolid=(x,z)=>inWorld?solidAt(x,z):(typeof dSolid==='function'&&dSolid(x,z));
+        const r=archerStep(e,T,dt,{solid:lineSolid,step:(sx,sz)=>{const nx=e.x+sx,nz=e.z+sz;if(!blockedE(e,nx,nz))_setPos(e,nx,nz);},spd:(e.spd||1.2)*2.2,list:E});
+        if(r==='knife'){e.alert=true;e._agg=false;}
+        else{if(e.mesh)e.mesh.rotation.y=Math.atan2(T.x-e.x,T.z-e.z);
+        if(r==='loose'){e._shotT=2.4+foeRand(e)*.8;foeLoosed(e);const m=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.9),new THREE.MeshLambertMaterial({color:0x3a2a18}));const fy=footAt(e)+1.2;m.position.set(e.x,fy,e.z);SC.add(m);ARROWS.push({m,scene:SC,sx:e.x,sz:e.z,sy:fy,tx:T.x+(Math.random()-.5)*1.6,tz:T.z+(Math.random()-.5)*1.6,ty:jumpY+.6,t:0,dur:Math.max(.35,d/40),k:.4});if(typeof sfxNoise==='function')sfxNoise(.12,0,0,.06,1600);}
+        continue;}}
       if(COWARD.has(e.name)&&(e.alert||e._flee)&&!e._fetched&&e.hp<e.maxHp*.4){let f=null,fd=1e9;for(const o of E){if(o===e||o.dead||o.alert)continue;const dd=Math.hypot(o.x-e.x,o.z-e.z);if(dd<70&&dd<fd){fd=dd;f=o;}}
         if(f){if(e.alert){e._flee=true;e.alert=false;}const ux=(f.x-e.x)/(fd||1),uz=(f.z-e.z)/(fd||1);const nx=e.x+ux*(e.spd||1.4)*3*dt,nz=e.z+uz*(e.spd||1.4)*3*dt;if(!blockedE(e,nx,nz))_setPos(e,nx,nz);if(!e._cried){e._cried=true;showMsg(`The ${e.name.toLowerCase()} runs for help.`,'#c8b880');}
           if(fd<4){for(const o of E){if(!o.dead&&Math.hypot(o.x-e.x,o.z-e.z)<12)o.alert=true;}e._fetched=true;e._flee=false;e.alert=true;}continue;}}

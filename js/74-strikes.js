@@ -230,7 +230,7 @@ const FOE_TURNS={melee:2,ranged:2,gap:.8,after:.6,ring:[3.5,5],side:1.2,fresh:.2
 const FOE_LOOSE=new Map(); /* target → the play clock's last loosing at it */
 function foeTurnId(e){return e&&e.id!=null?String(e.id):(e&&e.name||'')+':'+((e&&e.homeX)||0).toFixed(2)+','+((e&&e.homeZ)||0).toFixed(2);}
 function foeTurnHeld(e){return !!e&&e._turnTo!=null&&e._turnTo>playClockS;}
-function foeTurnMelee(o){return !!o&&!o.dead&&!o.ranged&&!/Archer|Slinger/.test(o.name||'');}
+function foeTurnMelee(o){return !!o&&!o.dead&&!o.ranged&&(!/Archer|Slinger/.test(o.name||'')||!!o._knife);} /* S2845 — an archer with its knife out takes melee turns */
 // Whether e may start a melee tell now; a foe asking marks its place in the queue (a foe in its cooldown asks too, so its place is
 // kept). A foe whose turn is spent may not, until the turn has run out.
 function foeTurnOpen(e,list){
@@ -264,6 +264,55 @@ function foeShotOk(e,list){const T=targetOf(e),last=FOE_LOOSE.get(T);if(last!=nu
   let n=0;for(const o of (list||[])){if(o===e||o.dead||targetOf(o)!==T)continue;if(o._loosedAt!=null&&playClockS-o._loosedAt<FOE_TURNS.shooting&&playClockS>=o._loosedAt)n++;}
   return n<FOE_TURNS.ranged;}
 function foeLoosed(e){e._loosedAt=playClockS;FOE_LOOSE.set(targetOf(e),playClockS);}
+// ── Archers in cover (foes and bosses B, 2 of 7; Session 2845). An archer shoots from 8–20 m. It stands at the edge of the nearest
+// solid within 8 m of it that breaks your line (a tree, a rock, a wall), steps out to a clear line for the 0.7 s draw and goes back
+// once it has loosed. Within 6 m it backs off at ×1.2 its walk; still that close after 3 s it draws a knife and takes a melee turn,
+// and goes back to the bow past 10 m. archerStep is one tick of it: io gives the solid test (solid), the move (step, a free step only),
+// the walk (spd) and the foes (list) for foeShotOk. It returns 'loose' when the draw ends on a clear line with a turn to shoot (the
+// caller looses and calls foeLoosed), 'knife' while the knife is out, else null. Only the knife and nothing else is kept on e past a tick.
+const ARCHER_COVER={shoot:[8,20],back:6,backT:3,backMul:1.2,knifeOff:10,cover:8,draw:.7,out:1.2,every:1,moved:3,hold:1.5,reach:.3};
+function archerClear(x,z,T,solid){const dx=T.x-x,dz=T.z-z,d=Math.hypot(dx,dz);const n=Math.max(2,Math.ceil(d/.5));
+  for(let i=1;i<n;i++){const t=i/n;if(d*t<.5||d*(1-t)<.6)continue;if(solid(x+dx*t,z+dz*t))return false;}return true;}
+// The cover nearest e: a free spot with a solid 0.7–1.5 m from it toward you, 8–20 m from you, and a free spot 1.2 m (or 2.4 m) to
+// one side of it with a clear line to you. Rings of 1.5 m out to 8 m, 24 bearings; the first found on the nearest ring wins.
+function archerFindCover(e,T,solid){const A=ARCHER_COVER;
+  for(let r=0;r<=A.cover+1e-6;r+=1.5){const nb=r===0?1:24;let best=null,bd=1e9;
+    for(let k=0;k<nb;k++){const a=k*Math.PI*2/nb,x=e.x+Math.sin(a)*r,z=e.z+Math.cos(a)*r;
+      const dx=T.x-x,dz=T.z-z,d=Math.hypot(dx,dz)||1;if(d<A.shoot[0]||d>A.shoot[1])continue;const ux=dx/d,uz=dz/d;
+      if(solid(x,z))continue;if(!(solid(x+ux*.7,z+uz*.7)||solid(x+ux*1.1,z+uz*1.1)||solid(x+ux*1.5,z+uz*1.5)))continue;
+      if(archerClear(x,z,T,solid))continue;
+      for(const m of [1,2])for(const s of [1,-1]){const ox=x-uz*s*A.out*m,oz=z+ux*s*A.out*m;if(solid(ox,oz)||solid((x+ox)/2,(z+oz)/2))continue;
+        if(!archerClear(ox,oz,T,solid))continue;const dd=Math.hypot(x-e.x,z-e.z);if(dd<bd){bd=dd;best={x,z,ox,oz};}break;}
+    }
+    if(best)return best;}
+  return null;}
+function archerStep(e,T,dt,io){const A=ARCHER_COVER;const dx=T.x-e.x,dz=T.z-e.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d;
+  e._shotT=(e._shotT||0)-dt;
+  if(e._knife){if(d>A.knifeOff){e._knife=false;}else return 'knife';}
+  if(d<A.back){e._draw=null;e._arcOut=null;e._backT=(e._backT||0)+dt;
+    if(e._backT>=A.backT){e._backT=null;e._knife=true;return 'knife';}
+    const st=io.spd*A.backMul*dt;io.step(-ux*st,-uz*st);return null;}
+  e._backT=null;
+  const C=e._cov;
+  if(!C||playClockS<C.at||(playClockS-C.at>=A.every&&(!C.p||Math.hypot(T.x-C.tx,T.z-C.tz)>A.moved||(e._draw==null&&e._arcOut==null&&!archerHides(C.p,T,io.solid))))){
+    const p=archerFindCover(e,T,io.solid);e._cov={p,tx:T.x,tz:T.z,at:playClockS};}
+  const P=e._cov.p;
+  const go=(x,z,sp)=>{const gx=x-e.x,gz=z-e.z,gd=Math.hypot(gx,gz);if(gd<.05)return true;const st=Math.min(gd,sp*dt);io.step(gx/gd*st,gz/gd*st);return gd-st<A.reach;};
+  if(e._draw!=null){e._draw-=dt;if(e._draw>0)return null;
+    const inBand=d>=A.shoot[0]&&d<=A.shoot[1],clear=archerClear(e.x,e.z,T,io.solid);
+    if(inBand&&clear&&foeShotOk(e,io.list)){e._draw=null;e._arcOut=null;return 'loose';}
+    if(!inBand||!clear||e._draw<-A.hold){e._draw=null;e._arcOut=null;e._shotT=.5;}return null;}
+  const ready=e._shotT<=0&&d>=A.shoot[0]&&d<=A.shoot[1];
+  if(P){if(ready){if(e._arcOut==null)e._arcOut=playClockS;const at=go(P.ox,P.oz,io.spd);
+      if((at||playClockS-e._arcOut>A.hold)&&archerClear(e.x,e.z,T,io.solid)&&foeShotOk(e,io.list))e._draw=A.draw;
+      else if(playClockS-e._arcOut>A.hold*2){e._arcOut=null;e._shotT=.5;e._cov=null;}
+      return null;}
+    e._arcOut=null;go(P.x,P.z,io.spd);return null;}
+  if(d>A.shoot[1])io.step(ux*io.spd*dt,uz*io.spd*dt);else if(d<A.shoot[0])io.step(-ux*io.spd*dt,-uz*io.spd*dt);
+  if(ready&&archerClear(e.x,e.z,T,io.solid)&&foeShotOk(e,io.list))e._draw=A.draw;
+  return null;}
+// Whether the spot p still hides from T (the solid between is still there and you have not walked round it).
+function archerHides(p,T,solid){const dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz)||1;if(d<ARCHER_COVER.shoot[0]||d>ARCHER_COVER.shoot[1])return false;return !archerClear(p.x,p.z,T,solid);}
 // ── Armour as a share (decision #181 B, held for this table): every blow on you is × 50 / (50 + armour), so 50 armour
 // halves it and nothing reaches 1 by armour alone. It replaces the flat half a point a point that put the cliff between
 // 20 and 40 armour (S610). Retuned so an ordinary blow of your level's tier, at a heavy kit of your level, lands near
