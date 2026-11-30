@@ -164,6 +164,12 @@
     return best;
   }
   function ridged(x,z,scale,seed){const v=fbm(x,z,scale,seed,3);return 1-Math.abs(v*2-1);}
+  /* S2852 — the Mark's fells as crags, not domes (P10b's *Snowy Peaks*, OG-147; the critic's mark-upland). On the Mark's spine only, by
+     how high on it a point stands (mt³): ridged noise squared, so its crests are sharp creases and its troughs gullies, at two scales (130 m
+     the buttresses, 48 m the teeth on them). The range's own swell is unchanged; this is added on it, about ±35 m at the spine. */
+  function markCrag(x,z,mt){const a=ridged(x,z,130,SEED+81),b=ridged(x,z,48,SEED+82);return mt*mt*mt*(a*a*(.55+.45*b*b)-.36)*100;}
+  /* a Mark peak is a horn: a steeper cone (t^1.7), its faces cut by arêtes (ridged at 60 m, squared) and a pointed summit (t^6) */
+  function markHorn(x,z,p,t){const r=ridged(x,z,60,SEED+83);return p.h*(Math.pow(t,1.7)*(.55+.9*r*r)+.5*Math.pow(t,6)+.06*t);}
   // Land without water carving — what pads and road beds are measured from.
   function landH(x,z){
     const amp=RV.routing?0:regionScalar(x,z,'amp'); /* S433 — the routing reads the bare land: no cell's regions, whatever is loaded, so the rivers are the same from any boot */
@@ -173,11 +179,14 @@
     const det=(_smoothNoise(x,z,SEED+3,24)-.5)*1.4+(_smoothNoise(x,z,SEED+4,8)-.5)*.4;
     let h=cont+hills+rg+det;
     const bf=basinAt(x,z);if(bf<1)h*=bf; // S432 — the horseshoe's basin floor and the valley out through its gap
-    const mt=ridgeAt(x,z);
+    const mt=ridgeAt(x,z),crag=mt>0&&RIDGE_NAT==='mark';
     if(mt>0)h+=mt*mt*(70+fbm(x,z,70,SEED+5,3)*60);
+    if(crag)h+=markCrag(x,z,mt);
     for(const p of PEAKS){
       const d=Math.hypot(x-p.x,z-p.z);if(d>=p.r)continue;
-      const t=1-d/p.r;const prof=Math.pow(t,1.35);
+      const t=1-d/p.r;
+      if(crag){h+=markHorn(x,z,p,t);continue;}
+      const prof=Math.pow(t,1.35);
       h+=p.h*prof*(.7+.6*ridged(x,z,45,SEED+8))+p.h*.08*t;
     }
     const sea=seaAt(x,z);
@@ -372,7 +381,7 @@
     c.multiplyScalar(1.25);
     _bioCol[b]=c;return c;
   }
-  const ALP_C=new THREE.Color(0x45484f),ROCK_C=new THREE.Color(0x6a655c),SNOW_C=new THREE.Color(0xd8dce0),SAND_C=new THREE.Color(0xb8ac88),DEEP_C=new THREE.Color(0x36485a);
+  const ALP_C=new THREE.Color(0x45484f),ROCK_C=new THREE.Color(0x6a655c),SNOW_C=new THREE.Color(0xd8dce0),SAND_C=new THREE.Color(0xb8ac88),ROCK_COLD_C=new THREE.Color(0x1a2030),DEEP_C=new THREE.Color(0x36485a);
   // S2714 — the shore by island (the Gatelands' coast against P10b's Coastal Cliffs and its regional palettes: the Gatelands moss and
   // soft blue with green-grey water, the Mark slate, Aurenne ochre with a turquoise sea). Every shore was one pale sand, which on the
   // new look keeps the pale ground's brightness: a Gatelands beach read white and its shallows Caribbean cyan through the water. Now
@@ -430,7 +439,7 @@
     }
     // Steep = rock.
     const rock=sstep(.86,.62,ny);
-    if(rock>0)out.lerp(ROCK_C,rock);
+    if(rock>0)out.lerp(cold?ROCK_COLD_C:ROCK_C,rock); /* S2852 — on cold ground (the Mark) the rock is a blue-black slate, as P10b's Snowy Peaks' faces are: the brown-grey hazed to white at a fell's range */
     // High = snow / scree.
     // S2702 — the mountain shows its rock (the Mark upland's view against P10b's Snowy Peaks): over the line the turf gives way to
     // scree, steep faces shed the snow and windswept patches are scoured to a dusting, so a fell reads as snow over rock, not one
@@ -438,7 +447,7 @@
     const hn=h+_smoothNoise(x,z,SEED+13,20)*8;
     const alp=sstep(sl-6,sl+14,hn);
     if(alp>0){out.lerp(ALP_C,alp*.8);
-      const shed=sstep(.8,.95,ny+(_smoothNoise(x,z,SEED+15,9)-.5)*.16),scour=1-.88*sstep(.5,.64,_smoothNoise(x,z,SEED+16,30)*.7+_smoothNoise(x,z,SEED+17,11)*.3);
+      const shed=sstep(cold?.86:.8,cold?.97:.95,ny+(_smoothNoise(x,z,SEED+15,9)-.5)*.16) /* S2852 — the Mark's crags shed their snow from a gentler face, so a fell is snow on ledges over dark rock */,scour=1-.88*sstep(.5,.64,_smoothNoise(x,z,SEED+16,30)*.7+_smoothNoise(x,z,SEED+17,11)*.3);
       const snow=sstep(sl,sl+20,hn)*shed*scour;
       if(snow>0)out.lerp(SNOW_C,snow);}
     // v80 S146 — snow that has settled. Flat ground holds it, steep ground sheds it, and it thickens
