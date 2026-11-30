@@ -280,7 +280,7 @@
       else{const R=st.r+st.blend;if(d<R)sea*=sstep(st.r,R,d);}}}
     return sea;
   }
-  let RIDGE_NAT=null; /* S2850 — the nation of the spine ridgeAt's answer came from (the last call's), so landH can give the Mark's range its crags */
+  let RIDGE_NAT=null; /* S2852 — the nation of the spine ridgeAt's answer came from (the last call's), so landH can give the Mark's range its crags */
   function ridgeAt(x,z){ // S432 — from the chain's spine (it measured from the cell border, so the ranges were boxes)
     const sp=rvSpines();let m=0;RIDGE_NAT=null;
     const wob=(_smoothNoise(x,z,SEED+72,190)-.5)*80;                        // the range wanders ±40u

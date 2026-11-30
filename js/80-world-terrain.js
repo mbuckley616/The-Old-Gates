@@ -164,7 +164,7 @@
     return best;
   }
   function ridged(x,z,scale,seed){const v=fbm(x,z,scale,seed,3);return 1-Math.abs(v*2-1);}
-  /* S2850 — the Mark's fells as crags, not domes (P10b's *Snowy Peaks*, OG-147; the critic's mark-upland). On the Mark's spine only, by
+  /* S2852 — the Mark's fells as crags, not domes (P10b's *Snowy Peaks*, OG-147; the critic's mark-upland). On the Mark's spine only, by
      how high on it a point stands (mt³): ridged noise squared, so its crests are sharp creases and its troughs gullies, at two scales (130 m
      the buttresses, 48 m the teeth on them). The range's own swell is unchanged; this is added on it, about ±35 m at the spine. */
   function markCrag(x,z,mt){const a=ridged(x,z,130,SEED+81),b=ridged(x,z,48,SEED+82);return mt*mt*mt*(a*a*(.55+.45*b*b)-.36)*100;}
@@ -439,7 +439,7 @@
     }
     // Steep = rock.
     const rock=sstep(.86,.62,ny);
-    if(rock>0)out.lerp(cold?ROCK_COLD_C:ROCK_C,rock); /* S2850 — on cold ground (the Mark) the rock is a blue-black slate, as P10b's Snowy Peaks' faces are: the brown-grey hazed to white at a fell's range */
+    if(rock>0)out.lerp(cold?ROCK_COLD_C:ROCK_C,rock); /* S2852 — on cold ground (the Mark) the rock is a blue-black slate, as P10b's Snowy Peaks' faces are: the brown-grey hazed to white at a fell's range */
     // High = snow / scree.
     // S2702 — the mountain shows its rock (the Mark upland's view against P10b's Snowy Peaks): over the line the turf gives way to
     // scree, steep faces shed the snow and windswept patches are scoured to a dusting, so a fell reads as snow over rock, not one
@@ -447,7 +447,7 @@
     const hn=h+_smoothNoise(x,z,SEED+13,20)*8;
     const alp=sstep(sl-6,sl+14,hn);
     if(alp>0){out.lerp(ALP_C,alp*.8);
-      const shed=sstep(cold?.86:.8,cold?.97:.95,ny+(_smoothNoise(x,z,SEED+15,9)-.5)*.16) /* S2850 — the Mark's crags shed their snow from a gentler face, so a fell is snow on ledges over dark rock */,scour=1-.88*sstep(.5,.64,_smoothNoise(x,z,SEED+16,30)*.7+_smoothNoise(x,z,SEED+17,11)*.3);
+      const shed=sstep(cold?.86:.8,cold?.97:.95,ny+(_smoothNoise(x,z,SEED+15,9)-.5)*.16) /* S2852 — the Mark's crags shed their snow from a gentler face, so a fell is snow on ledges over dark rock */,scour=1-.88*sstep(.5,.64,_smoothNoise(x,z,SEED+16,30)*.7+_smoothNoise(x,z,SEED+17,11)*.3);
       const snow=sstep(sl,sl+20,hn)*shed*scour;
       if(snow>0)out.lerp(SNOW_C,snow);}
     // v80 S146 — snow that has settled. Flat ground holds it, steep ground sheds it, and it thickens
