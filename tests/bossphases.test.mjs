@@ -75,16 +75,39 @@ check('never under 0.45 s', tells.floor >= tells.min, tells);
 // the rear and the opening, then winds up again
 const live = await page.evaluate(() => { const e = window._stage(1.5); e.atkCd = 99; invOpen = false;
   const raf = window.requestAnimationFrame, rr = REN.render; window.requestAnimationFrame = () => 0; REN.render = () => {};
-  let t = performance.now(), tellIn = 0, slamIn = 0, busy = 0, tellAfter = -1, moved = 0, x0 = null, z0 = null; /* where it stood when the rear began */
+  let t = performance.now(), tellIn = 0, slamIn = 0, busy = 0, tellAfter = -1, moved = 0, x0 = null, z0 = null, busyEnd = -1, slamAt = -1; /* where it stood when the rear began */
   try { for (let n = 0; n < 360; n++) { PHP = 9999; dead = false; px = e.x + 1.5; pz = e.z; if (n === 5) { e.hp = Math.round(e.maxHp * .5); e.atkCd = 0; e._slamCd = 0; }
       t += 1000 / 60; loop(t);
       if (bossBusy(e)) { if (x0 == null) { x0 = e.x; z0 = e.z; } busy++; if (e.telegraphT > 0) tellIn++; if (e._slamT > 0) slamIn++; moved = Math.max(moved, Math.hypot(e.x - x0, e.z - z0)); }
-      else if (n > 10 && tellAfter < 0 && (e.telegraphT > 0 || e._slamT > 0)) tellAfter = n; } }
+      else { if (n > 10 && busyEnd < 0) busyEnd = n; if (n > 10 && tellAfter < 0 && (e.telegraphT > 0 || e._slamT > 0)) tellAfter = n; if (n > 10 && slamAt < 0 && e._slamT > 0) slamAt = n; } } }
   finally { window.requestAnimationFrame = raf; REN.render = rr; prevT = 0; }
-  return { busy, tellIn, slamIn, moved: +moved.toFixed(3), tellAfter, phase: e._phase, rears: e._rears }; });
+  return { busy, tellIn, slamIn, moved: +moved.toFixed(3), tellAfter, slamWait: slamAt > 0 ? +((slamAt - busyEnd) / 60).toFixed(2) : null, phase: e._phase, rears: e._rears }; });
 console.log(' live', JSON.stringify(live));
 check('in the loop: one rear and an opening, 2.7 s, with no tell or slam begun and the master standing still', live.rears === 1 && live.phase === 2 && Math.abs(live.busy - 162) <= 3 && live.tellIn === 0 && live.slamIn === 0 && live.moved < .01, live);
 check('after them it fights again', live.tellAfter > 0, live);
+check('its first slam comes 2 s after the opening ends (Session 2861)', live.slamWait != null && Math.abs(live.slamWait - 2) <= .05, live);
+
+// 8. Session 2861 — the breath (the master stands in for a dragon: the flag, its body taken as built). No breath in phase 1. From
+// phase 2 the hit is decided on the play clock, the same with a dropped 150 ms frame; the next breath comes off the foe's stream. In
+// phase 3 the cone sweeps 90° over 1.2 s, so you 40° off the line it drew on are burned, once; in phase 2 you are not.
+const br = await page.evaluate(() => { const e = window._stage(9); e.dragon = true; e._dragonBuilt = true; e.hp = e.maxHp; e._phase = 1; e._breathT = 0; e._breath = null;
+  const out = {}; for (let k = 0; k < 120; k++) { playClockS += 1 / 60; tickDragons(1 / 60); } out.p1 = e._breaths || 0;
+  // one breath at a phase, you 5 m off, moved `off` radians round it once the draw has started; `drop` ticks one 150 ms frame mid-way
+  const one = (phase, off, drop) => { e.hp = Math.round(e.maxHp * (phase === 3 ? .2 : .5)); e._phase = phase; e._breath = null; e._breathLast = null;
+    px = e.x; pz = e.z + 5; PHP = 9999; dead = false; blocking = false; ROLL = null;
+    const R = Math.random, keepRng = e.rng; e.rng = () => .5; Math.random = () => 0; try { dragonBreath(e); } finally { Math.random = R; e.rng = keepRng; } const next = e._breathT; /* the foe's stream pinned at .5, Math.random at 0: the delay is the stream's */
+    px = e.x + Math.sin(off) * 5; pz = e.z + Math.cos(off) * 5; let n = 0, frames = 0;
+    while (e._breath && n++ < 400) { const dt = (drop && n === 60) ? .15 : 1 / 60; playClockS += dt; tickDragonBreath(e); frames++; }
+    return { last: e._breathLast, dmg: 9999 - PHP, next: +next.toFixed(3), frames }; };
+  out.p2 = one(2, 0, false); out.p2drop = one(2, 0, true); out.p2off = one(2, .7, false);
+  out.p3off = one(3, .7, false); out.p3offDrop = one(3, .7, true); out.p3far = one(3, 1.4, false);
+  e.dragon = false; e._breath = null; e.hp = e.maxHp; return out; });
+console.log(' breath', JSON.stringify(br));
+check('in phase 1 there is no breath (two seconds, its timer spent)', br.p1 === 0, br);
+check('from phase 2 the breath burns you on its line, the same with a dropped 150 ms frame', typeof br.p2.last === 'number' && br.p2.dmg > 0 && typeof br.p2drop.last === 'number' && br.p2drop.dmg === br.p2.dmg, br);
+check('the next breath comes off the foe\'s own stream (at .5, 6.5 s of 5.5–7.5), not Math.random', [br.p2, br.p2drop, br.p3off].every(o => o.next === 6.5), br);
+check('phase 2: 40° off its line, the fire misses', br.p2off.last === 'miss' && br.p2off.dmg === 0, br);
+check('phase 3: the breath sweeps 90° over 1.2 s and burns you 40° off its line once, a dropped frame or not; 80° off it misses', br.p3off.dmg > 0 && br.p3offDrop.dmg === br.p3off.dmg && br.p3off.frames >= 125 && br.p3far.last === 'miss', br);
 
 // 7. the bar's ticks
 const bar = await page.evaluate(() => [...document.querySelectorAll('#bossHpFrame .bossHpTick')].map(d => d.style.left));

@@ -930,6 +930,7 @@ function tickMasterSlam(e,dt,dist,now){
     if(PHP<=0&&!dead)playerDead();
     return false;}
   if(!e.alert||e.disguised||e.dormant||bossBusy(e))return false; /* S2860 — no slam while it rears or stands open */
+  if(bossPhased(e)&&(e._phase||bossPhaseOf(e))<2)return false; /* S2861 — the slam from phase 2 (the build sheet's *The masters' and dragons' moves*) */
   e._slamCd-=dt;
   if(e._slamCd>0||dist>=SLAM_NEAR||e.telegraphT>0||isStaggered(e))return false;
   e._slamT=SLAM_TELL;e.telegraphMax=SLAM_TELL;e.path=[];
@@ -945,7 +946,7 @@ function tickMasterSlam(e,dt,dist,now){
 // 1.5 s: it starts no blow, slam or breath, and takes posture ×2 (applyPostureDamage). Each phase's tells are ×0.9 the last (×0.9, then
 // ×0.81), never under TELL_MIN. The Faolchú, a lair's master and a dragon have it; the sea serpent keeps its own. The clock is playClockS.
 // The masters' and dragons' new moves by phase are session 7's.
-const BOSS_PHASES={at:[.6,.3],tell:.9,rear:1.2,ring:4,ringMult:1.0,open:1.5,openPosture:2};
+const BOSS_PHASES={at:[.6,.3],tell:.9,rear:1.2,ring:4,ringMult:1.0,open:1.5,openPosture:2,slamAfter:2};
 function bossPhased(e){return !!(e&&(e.master||e.dragon||(e.isBoss&&e.bossDef&&e.bossId==='faolchu')));}
 function bossPhaseOf(e){const f=e&&e.maxHp>0?e.hp/e.maxHp:1;return f<=BOSS_PHASES.at[1]?3:f<=BOSS_PHASES.at[0]?2:1;}
 function bossTellMult(e){return bossPhased(e)?Math.pow(BOSS_PHASES.tell,((e._phase!=null)?e._phase:bossPhaseOf(e))-1):1;}
@@ -959,7 +960,7 @@ function bossPhaseTick(e,now){
   if(e._phase==null){e._phase=bossPhaseOf(e);return false;}
   const p=bossPhaseOf(e);
   if(p>e._phase){
-    e._phase=p;e._rearUntil=playClockS+BOSS_PHASES.rear;e._openUntil=e._rearUntil+BOSS_PHASES.open;e._rearStruck=false;e._rears=(e._rears||0)+1;
+    e._phase=p;e._rearUntil=playClockS+BOSS_PHASES.rear;if(e.master)e._slamCd=BOSS_PHASES.slamAfter; /* S2861 — its first slam 2 s after the opening ends (the clock waits while it is busy) */if(e._breath)e._breath=null;e._openUntil=e._rearUntil+BOSS_PHASES.open;e._rearStruck=false;e._rears=(e._rears||0)+1;
     if(e._slamT>0)slamCancel(e);else telegraphReset(e);
     e.telegraphT=0;e._heavy=false;e._feint=0;e._string=0;e.path=[];unstagger(e);
     if(typeof sndTelegraph==='function')sndTelegraph();
