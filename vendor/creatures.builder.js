@@ -1517,6 +1517,7 @@ P.head = (B, o) => {
     B.meat('jaw', j, base.clone().addScaledVector(dir, len * o.jaw.len).addScaledVector(up, -r * o.jaw.drop), o.jaw.r * S, o.jaw.r * S * .55, { tone: o.tone }); }
   if (hn === 'head') B.headFrame = { base, dir, up, len, r };
   const at = (f, u, x) => base.clone().addScaledVector(dir, len * f).addScaledVector(up, r * u).add(V(r * x, 0, 0));
+  if (hn === 'head') { const e = (o.eyes || []).find(e => e.out); if (e) B.eyeSpot = at(e.f, e.up, Math.abs(e.out)); } // the scar's line through the eye (Session 2869)
   if (o.skull) skullBits(B, o, S * (o.skull.k || 1), base, dir, up);
   else for (const e of o.eyes || []) for (const sd of e.out ? [1, -1] : [1]) { const m = B.bit(hn, eye(e.r * S, e.color, at(e.f, e.up, e.out * sd))); if (e.slit) m.scale.set(e.slit, .4, .5); if (e.sc) m.scale.set(...e.sc); if (e.glow) m.material.emissive.copy(m.material.color).multiplyScalar(e.glow);
     if (e.hollow) Object.assign(m.material, { clearcoat: 0, roughness: 1 }).emissive.setRGB(0, 0, 0); } // `sc`, an eye's own shape, and `hollow`, a dull dark pit, not a glossy eye (Session 1428, the phantom's sockets and mouth) // a slit, and a glow of its own (Session 1177)
@@ -2265,11 +2266,43 @@ function gillSlits(geo, B, Q, pal) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals();
   const m = new THREE.Mesh(g, stdMat(pal[Q.tone] || pal.dark, { rough: .8 }).clone()); m.material.side = THREE.DoubleSide; /* a copy: stdMat's are shared */ m.name = 'gills'; m.userData.noShadow = true;
   B.bit(B.spineNames[B.spineNames.length - 1], m); }
+// an old wound (Session 2869, the elite's mark of foes and bosses B, Michael's B on #2204: "a scar"): the genome's `scar`, 'L' or 'R', lays
+// on that side three bare stripes raked across the trunk at the shoulders, where a claw or a blade took it, and one line down through
+// the eye. The stripes are healed skin, the coat parted along them (no fur over them), so the beast reads as marked from across a camp
+// and not only at arm's length. The rake runs across the trunk's side for a beast that goes on all fours and across its front for one
+// that stands, by the spine's own lean; each stripe is a capsule in the plane of that side, tapered at its ends
+function scarFrame(B, pal) {
+  const sd = B.g.scar === 'L' ? 1 : B.g.scar === 'R' ? -1 : 0; if (!sd || !B.spinePts) return null;
+  // `scarUp`: a hunched trunk whose arm hides its flank (the troll's) takes the rake up on its shoulders.
+  // `scarOn: 'tail'`: a plan whose trunk is its tail (the spider's abdomen) takes the rake there, across its widest capsule
+  const on = B.plan.scarOn === 'tail' && B.chains.tail ? B.chains.tail.map(nm => B.by[nm].i) : null;
+  let P = B.spinePts, sp, sS = B.spineS, bulk = B.g.sliders.bulk;
+  if (on) { const F = B.flesh.filter(f => on.includes(f.bone)).sort((x, y) => Math.max(y.ra, y.rb) * y.s[0] - Math.max(x.ra, x.rb) * x.s[0])[0]; if (!F) return null;
+    P = [F.a, F.b]; sp = { p: F.a.clone().lerp(F.b, .45), r: Math.max(F.ra, F.rb) }; sS = F.s; bulk = 1; }
+  const d = P[P.length - 1].clone().sub(P[0]).normalize(), upright = !on && Math.abs(d.y) > .96; if (!sp) sp = B.spineAt(upright ? .7 : .78);
+  const n = upright ? V(0, 0, 1) : V(sd, B.plan.scarUp || 0, 0).normalize(), w = n.clone().cross(d).normalize(), R = sp.r * (upright ? sS[0] : sS[1]) * bulk;
+  const out = sp.r * (upright ? 1 : sS[0]) * bulk, a = .95, ca = Math.cos(a), sa = Math.sin(a);
+  const u = d.clone().multiplyScalar(ca).addScaledVector(w, sa), q = d.clone().multiplyScalar(-sa).addScaledVector(w, ca); // u along a stripe, q across them
+  const sc = new Set(on || B.spineNames.map(nm => B.by[nm].i)), coat = on ? pal.pale || pal.coat : pal.coat, lum = .3 * coat.r + .59 * coat.g + .11 * coat.b;
+  const tone = lum > .3 ? new THREE.Color().setRGB(.4, .2, .18) : new THREE.Color().setRGB(.62, .44, .4).lerp(pal.skin || coat, .2); // healed skin, pink on a dark coat and raw on a pale one
+  let eye = null; if (B.eyeSpot && B.headFrame) { const H = B.headFrame, e = B.eyeSpot.clone(); e.x *= sd > 0 ? 1 : -1; eye = { a: e.clone().addScaledVector(H.up, H.r * .62).addScaledVector(H.dir, -H.len * .06), b: e.clone().addScaledVector(H.up, -H.r * .55).addScaledVector(H.dir, H.len * .1), w: H.r * .11, head: B.by.head.i, jaw: B.by.jaw?.i }; }
+  return { sd, c: sp.p.clone().addScaledVector(n, out * .2), n, u, q, R, out, sc, upright, tone, eye, gap: R * .36, wid: R * .08, half: R * .95 };
+}
+function scarAt(S, x, y, z, top, wb, tsum) {
+  const p = V(x, y, z); let k = 0;
+  if (S.eye && (wb[S.eye.head] + (S.eye.jaw !== undefined ? wb[S.eye.jaw] : 0)) / tsum > .5 && x * S.sd > 0) { const E = S.eye, ab = E.b.clone().sub(E.a), t = Math.max(0, Math.min(1, p.clone().sub(E.a).dot(ab) / ab.lengthSq())), dd = p.distanceTo(E.a.clone().addScaledVector(ab, t));
+    k = Math.max(k, sstep(E.w, E.w * .4, dd) * (.55 + .45 * Math.sin(Math.PI * t))); }
+  if (S.sc.has(top)) { const r = p.clone().sub(S.c), side = r.dot(S.n); if (side > S.out * .3) { const u = r.dot(S.u), q = r.dot(S.q);
+    for (let j = -1; j <= 1; j++) { const h = S.half * (1 - .18 * Math.abs(j)), uu = u - j * S.gap * .35, dq = Math.abs(q - j * S.gap); if (Math.abs(uu) > h) continue;
+      const wj = S.wid * (1 - .55 * (Math.abs(uu) / h) ** 2); k = Math.max(k, sstep(wj, wj * .35, dq) * sstep(S.out * .3, S.out * .55, side)); } } }
+  return k;
+}
 function* dressFlesh(geo, B, pal, plan) {
   const pos = geo.attributes.position, nrm = geo.attributes.normal, n = pos.count;
   const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), col = new Float32Array(n * 3), fur = new Float32Array(n), glow = new Float32Array(n), alpha = plan.faceClear ? new Float32Array(n).fill(1) : null;
   const wb = new Float32Array(B.bones.length), tones = Object.keys(pal), tw = new Float32Array(tones.length), toneI = Object.fromEntries(tones.map((t, i) => [t, i]));
   const kw = B.flesh.map(c => Math.max(.006, .32 * (c.ra + c.rb) / 2)), C = new THREE.Color(), D = new THREE.Color(), pat = plan.pattern, gl = plan.glow;
+  const SC = scarFrame(B, pal);
   for (let v = 0; v < n; v++) { if (v && !(v % 800)) yield;
     const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v); wb.fill(0); tw.fill(0);
     for (let c = 0; c < B.flesh.length; c++) { const f = B.flesh[c], d = capDist(f, x, y, z); if (d > kw[c] * 9) continue; const w = Math.exp(-Math.max(0, d) / kw[c]) * (d < 0 ? 1 + Math.min(4, -d / kw[c]) : 1); wb[f.bone] += w; tw[toneI[f.tone] ?? 0] += w * f.tk; }
@@ -2297,6 +2330,7 @@ function* dressFlesh(geo, B, pal, plan) {
     // from `from` (in the head's lengths; behind its root is negative), each `w` wide, between two distances out and two heights, leaning back by `tilt` as it rises
     if (plan.gills && !plan.gills.slit && B.headFrame) { const Q = plan.gills, H = B.headFrame, rel = V(x, y, z).sub(H.base), al = rel.dot(H.dir) / H.len, sd = Math.abs(rel.x) / H.r, up = rel.dot(H.up) / H.r;
       if (sd > Q.side[0] && sd < Q.side[1] && up > Q.up[0] && up < Q.up[1]) for (let k = 0; k < Q.n; k++) { const c = Q.from - k * Q.step * (1 - .06 * k), d = Math.abs(al - c + up * (Q.tilt || 0)) * H.len; if (d < Q.w) { C.lerp(pal[Q.tone], sstep(Q.w, Q.w * .35, d) * sstep(Q.side[0], Q.side[0] + .2, sd) * sstep(Q.up[1], Q.up[1] - .25, up) * sstep(Q.up[0], Q.up[0] + .25, up) * (Q.k ?? .9)); break; } } }
+    if (SC) { const k = scarAt(SC, x, y, z, top[0], wb, tsum); if (k > 0) { C.lerp(SC.tone, k * .9); furry *= 1 - k; } }
     const mott = 1 + (PN.noise(x * 4.1, y * 4.1, z * 4.1) * .16 + PN.noise(x * 17, y * 17, z * 17) * .06) * (plan.mottle ?? 1); C.multiplyScalar(mott);
     col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b; fur[v] = furry;
     // the ice thin over the face (Session 968, the frozen man's): the hide's opacity falls from the plan's `clear` to `faceClear` over the
@@ -2349,17 +2383,17 @@ function genome(plan, key, over = {}) {
   const seed = typeof key === 'number' ? key : hashKey(key), r = rng(seed), P0 = PLANS[plan], spread = P0.spread ?? .06;
   const sliders = {}, q = v => Math.round(v * 1000) / 1000; for (const k in SLIDERS) sliders[k] = q(1 + (r() - .5) * 2 * spread * (k === 'size' ? 1.5 : 1));
   const g = { plan, seed, sliders: { ...sliders, ...(over.sliders || {}) }, tint: over.tint ?? q((r() - .5) * .1), light: over.light ?? q((r() - .5) * .14) };
-  if (ISLES.includes(over.island)) g.island = over.island; return g;
+  if (ISLES.includes(over.island)) g.island = over.island; if (over.scar === 'L' || over.scar === 'R') g.scar = over.scar; return g;
 }
 // the saved genome (Session 807, B5): the envelope a person's has (people.js, toSaved), so one page and one loader (kit.js)
 // take both. A hand-edited genome is held to the sliders' ranges; a slider the kit does not know is dropped.
 const q3 = v => Math.round(v * 1000) / 1000;
-function toSaved(g) { return { species: 'creature', v: 1, plan: g.plan, seed: g.seed, sliders: Object.fromEntries(Object.keys(SLIDERS).map(k => [k, q3(g.sliders?.[k] ?? 1)])), tint: q3(g.tint || 0), light: q3(g.light || 0), ...(g.island ? { island: g.island } : {}) }; }
+function toSaved(g) { return { species: 'creature', v: 1, plan: g.plan, seed: g.seed, sliders: Object.fromEntries(Object.keys(SLIDERS).map(k => [k, q3(g.sliders?.[k] ?? 1)])), tint: q3(g.tint || 0), light: q3(g.light || 0), ...(g.island ? { island: g.island } : {}), ...(g.scar ? { scar: g.scar } : {}) }; }
 function fromSaved(J) {
   if (!J || J.species !== 'creature') throw new Error('not a creature genome'); if (J.v !== 1) throw new Error('creature genome version ' + J.v + ', the kit reads 1');
   if (!PLANS[J.plan]) throw new Error('no body plan called ' + J.plan); const g = genome(J.plan, J.seed ?? J.plan);
   for (const [k, [lo, hi]] of Object.entries(SLIDERS)) if (typeof J.sliders?.[k] === 'number') g.sliders[k] = q3(Math.max(lo, Math.min(hi, J.sliders[k])));
-  for (const k of ['tint', 'light']) if (typeof J[k] === 'number') g[k] = q3(Math.max(-.5, Math.min(.5, J[k]))); if (ISLES.includes(J.island)) g.island = J.island; return g;
+  for (const k of ['tint', 'light']) if (typeof J[k] === 'number') g[k] = q3(Math.max(-.5, Math.min(.5, J[k]))); if (ISLES.includes(J.island)) g.island = J.island; if (J.scar === 'L' || J.scar === 'R') g.scar = J.scar; return g;
 }
 
 // ── build: run the plan's parts, grow the flesh, bind it to the skeleton ──
@@ -2964,7 +2998,7 @@ const PLANS = {
       ['legs', { at: .05, kind: 'sprawl', out: .2, drop: .04, fan: -35, r: [.095, .075, .055, .045], claws: { r: .007, len: .035 } }],
       ['spines', { n: 9, from: .05, to: 1, len: .14, r: .02, taper: .5 }]
     ] },
-  spider: { name: 'Giant spider', src: 'OG-041, OG-088', gaits: ['walk', 'trot', 'stand'], speedK: 1.4, wag: .02, rough: .55, mottle: .6,
+  spider: { name: 'Giant spider', src: 'OG-041, OG-088', gaits: ['walk', 'trot', 'stand'], scarOn: 'tail', speedK: 1.4, wag: .02, rough: .55, mottle: .6,
     palette: { coat: [.12, .1, .09], pale: [.76, .73, .63], dark: [.03, .02, .02], skin: [.12, .1, .09], silk: [.95, .94, .9] },
     parts: [
       ['spine', { hip: [.62, -.12], chest: [.62, .26], n: 3, r: [.17, .2, .17], s: [1.1, .62], rump: .02, front: .1, tone: 'skin' }],
@@ -3808,7 +3842,7 @@ Object.assign(PLANS, {
 // gait engine's biped walk); the arms swing against the legs. Its hide is grey as stone with moss on what faces the sky.
 // The scraps of armour lashed on (OG-041) wait for gear on a creature; the Tine and Uisce trolls of OG-018 are its recolours ──
 Object.assign(PLANS, {
-  troll: { name: 'Cave Troll', src: 'OG-041 (cave troll: hunched and huge, a stone-grey hide with moss and lichen, a wide fanged mouth), OG-088 (a mossy river troll)', gaits: ['walk', 'trot', 'stand'],
+  troll: { name: 'Cave Troll', src: 'OG-041 (cave troll: hunched and huge, a stone-grey hide with moss and lichen, a wide fanged mouth), OG-088 (a mossy river troll)', gaits: ['walk', 'trot', 'stand'], scarUp: 1.2,
     rough: .9, mottle: 1.6, speedK: .8, wag: 0, pant: .04, neckNod: .05,
     palette: { coat: [.4, .4, .37], saddle: [.33, .34, .3], belly: [.5, .48, .44], moss: [.25, .33, .12], dark: [.06, .05, .05], horn: [.76, .7, .56], skin: [.36, .35, .32] },
     pattern: { kind: 'patches', tone: 'moss', size: .22, cut: .02, amount: .9, up: .15 },

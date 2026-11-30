@@ -103,6 +103,23 @@ const dead = await page.evaluate(() => { const f = _W[2], rig = f.rig, before = 
   return { cloned: before.filter(([o, m]) => o.material !== m).length, n: before.length, shaded: shaded.length, kept: shaded.filter(([o, m]) => o.material.onBeforeCompile === m.onBeforeCompile).length,
     darker: before.filter(([o, m]) => o.material !== m && o.material.color && o.material.color.r <= m.color.r * .36 + 1e-6).length, hips: +(a.y - WORLD.worldH(a.x, a.z)).toFixed(2), gap: +a.distanceTo(b).toFixed(3), dead: !!f.e.dead }; });
 check('killed, the kit\'s body is darkened with its shaders kept, and lies with its driver', dead.dead && dead.cloned === dead.n && dead.shaded > 0 && dead.kept === dead.shaded && dead.darker === dead.n && dead.gap < .05, dead);
+// S2869 — the beasts' elite mark (Michael's B on #2204: a scar; S2855's foeElitePack chooses it): three Wolves in a tier-3 pack, one the elite.
+// Its kit body is built with the genome's scar: three bare stripes on one shoulder (the coat's fur parted there) and a line through the eye.
+// The other two are plain, and the plain genome of the elite's id is unchanged
+const elite = await page.evaluate(() => { const f0 = _W[0].e, L = [0, 1, 2].map(i => { const x = f0.mesh.position.x + 3 + i * 2.6, z = f0.mesh.position.z - 4;
+    const e = keyFoe(buildZoneEnemy(WORLD.scene, [], x, z, 'Wolf', null), 'f4wolfelite:' + i); e.mesh.position.set(x, WORLD.worldH(x, z), z); e.mesh.visible = true; if (!e.mesh.parent) WORLD.scene.add(e.mesh);
+    const rig = e.limbs && e.limbs.wolf; if (rig) rig.e = e; return e; });
+  const E = foeElitePack(L, 'f4wolfelite', 3); let k = 0; const want = () => L.filter(e => e.limbs.wolf && !e.limbs.wolf.hc && !e.limbs.wolf.hcFail).length;
+  while (want() && k++ < 200) tickCreatures(1 / 60, 9e5 + k * (HBODY.gap + 1));
+  const fur = C => { const a = C.meshes[0].geometry.attributes.aFur; let n = 0; for (let v = 0; v < a.count; v++) if (a.getX(v) > .5) n++; return n; };
+  const out = L.map(e => { const C = e.limbs.wolf.hc && e.limbs.wolf.hc.C; return { elite: !!e.elite, built: !!C, scar: C ? C.g.scar || null : null, fur: C ? fur(C) : 0, verts: C ? C.meshes[0].geometry.attributes.aFur.count : 0 }; });
+  const ei = L.indexOf(E), plain = E ? HC.build(hcGenome(Object.assign({}, E.limbs.wolf, { e: Object.assign({}, E, { elite: false }) }))) : null;
+  return { out, ei, left: want(), plainScar: plain ? plain.g.scar || null : 'x', plainFur: plain ? fur(plain) : 0, plainVerts: plain ? plain.meshes[0].geometry.attributes.aFur.count : 0 }; });
+console.log('  elite:', JSON.stringify(elite));
+{ const E = elite.out[elite.ei] || {}, others = elite.out.filter((o, i) => i !== elite.ei);
+  check(`one of a tier-3 pack of three Wolves is the elite and its kit body is scarred (${E.scar}): ${elite.plainFur - E.fur} of ${E.verts} hide vertices bared of fur along the rake and the eye; the other two plain, and its id's plain genome unscarred`,
+    elite.ei >= 0 && elite.left === 0 && (E.scar === 'L' || E.scar === 'R') && E.verts === elite.plainVerts && elite.plainFur - E.fur > 15 && elite.plainFur - E.fur < E.verts * .03
+    && elite.plainScar === null && others.every(o => o.built && !o.elite && o.scar === null), elite); }
 await page.evaluate(() => { REN.render(scene, CAM); });
 check('no page errors', g.errs.length === 0, g.errs.slice(0, 3));
 await g.close();

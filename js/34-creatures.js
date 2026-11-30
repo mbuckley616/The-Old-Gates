@@ -1387,7 +1387,12 @@ function hcIsleOf(rig){const e=rig.e;if(!e||!e.mesh||typeof WORLD==='undefined'|
 function hcKind(rig){return rig.hcKind||rig.name;}
 function hcOk(rig){const K=HC_KINDS[hcKind(rig)];return !!K&&!K.fish&&!rig.spider===!K.spider&&(!!rig.hcKind||!rig.hunch&&!(rig.e&&rig.e.bossId));}
 // its genome, keyed by its foe id (or its name)
-function hcGenome(rig){const key=rig.hcKey||(HC_KINDS[hcKind(rig)].person?'foe:'+(rig.e&&rig.e.id!=null?rig.e.id:rig.g.seed):'wolf:'+(rig.e&&rig.e.id!=null?rig.e.id:rig.name));const isle=rig.hcIsland||!rig.hcKey&&hcIsleOf(rig);return HC.genome(hcPlan(hcKind(rig)),key,isle?{island:isle}:{});}
+function hcGenome(rig){const key=rig.hcKey||(HC_KINDS[hcKind(rig)].person?'foe:'+(rig.e&&rig.e.id!=null?rig.e.id:rig.g.seed):'wolf:'+(rig.e&&rig.e.id!=null?rig.e.id:rig.name));const isle=rig.hcIsland||!rig.hcKey&&hcIsleOf(rig),o=isle?{island:isle}:{};const sc=hcEliteScar(rig);if(sc)o.scar=sc;return HC.genome(hcPlan(hcKind(rig)),key,o);}
+/* S2869 — the beasts' elite mark (foes and bosses B, Michael's B on #2204: "a scar"; S2859 marked the people). An elite of the kit's bodies
+   (a wolf, a bear, a boar, a spider; a troll or a goblin, whose coarse hides take it faintly) is built with the kit's genome `scar`: three
+   healed stripes raked across one shoulder with the coat parted along them, and a line down through the eye, on the side its id's own
+   stream gives, as a person's. Only the copy built for this spawn carries it; nothing is saved, and the elite is rolled again at each spawn */
+function hcEliteScar(rig){const e=rig&&rig.e;if(!e||!e.elite||e.dead)return null;return typeof seededRng==='function'&&seededRng('eliteMark',String(e.id))()<.5?'L':'R';}
 // C, the kit's body when hcTick has built it a step at a time; without it (foewarm) the body is built here in one go
 function hcAttach(rig,C){const tA=performance.now();
   if(!C)try{C=HC.build(hcGenome(rig));}catch(e){rig.hcFail=true;console.warn('F4: the kit could not build',rig.name,e);return;}
