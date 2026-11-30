@@ -1204,16 +1204,22 @@ if (!process.argv.includes('--shots-only')) { const page = await browser.newPage
     // Session 2843 (the critic's 29 Nov note: the three strange folk in one beige; OG-054's Merchant is a cream veil over the head and a dark
     // navy robe worked in gold): a robe in his navy with the gold border at the neck, the cuffs and the hem; the cream cloak's hood up over
     // the head, the gold mask under it from the brow to the chin; nothing of the hood in front of the gold. Each of the sheet's points inside
-    // its outline is tried along the line from the head's middle out through it: a hood hit nearer than the gold is in front of it
+    // its middle is tried by a ray from it straight forward: a hood hit is the hood over the gold
     { const T = await import('three'), G = K.castGenome('Veiled'), p = K.makePerson(G); p.root.updateMatrixWorld(true); const sheet = p.root.getObjectByName('maskSheet'), hood = p.root.getObjectByName('hoodUp');
       const mats = n => { const m = p.root.getObjectByName(n); return m ? m.material.customProgramCacheKey() : ''; }, D = G.dress;
-      let front = 0, tried = 0; if (sheet && hood) { const hb = p.byName['head'].getWorldPosition(new T.Vector3()), pos = sheet.geometry.attributes.position, uv = sheet.geometry.attributes.uv, rc = new T.Raycaster(), V = new T.Vector3();
+      let front = 0, tried = 0, closed = 0; if (sheet && hood) { const hb = p.byName['head'].getWorldPosition(new T.Vector3()), pos = sheet.geometry.attributes.position, uv = sheet.geometry.attributes.uv, rc = new T.Raycaster(), V = new T.Vector3();
         // the hood is skinned: its posed copy, for the ray
-        const hg = hood.geometry.clone(), hp = hg.attributes.position; for (let i = 0; i < hp.count; i++) { hood.getVertexPosition(i, V); V.applyMatrix4(hood.matrixWorld); hp.setXYZ(i, V.x, V.y, V.z); } hg.computeBoundingSphere(); hg.computeBoundingBox();
-        const hm = new T.Mesh(hg, new T.MeshBasicMaterial({ side: T.DoubleSide }));
-        for (let i = 0; i < pos.count; i += 3) { const u = uv.getX(i), v = uv.getY(i); if (((u - .5) / .36) ** 2 + ((.5 - v) / .52) ** 2 >= .9) continue; V.fromBufferAttribute(pos, i).applyMatrix4(sheet.matrixWorld);
-          const d = V.clone().sub(hb), L = d.length(); rc.set(hb, d.normalize()); rc.far = L; tried++; if (rc.intersectObject(hm).some(h => h.distance < L - .001)) front++; } }
-      const hex3 = c => '#' + c.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); out.veiledRobe = { robe: hex3(D.robe), cloak: hex3(D.cloak), hood: D.hood, embNeck: /emb/.test(mats('tunic')), embHem: /emb/.test(mats('skirt')), hoodUp: !!hood, mask: p.mask, front, tried }; }
+        const hg = hood.geometry.clone(), hp = hg.attributes.position; for (let i = 0; i < hp.count; i++) { hood.getVertexPosition(i, V); V.applyMatrix4(hood.matrixWorld); hp.setXYZ(i, V.x, V.y, V.z); }
+        // the face's opening is cut in the hood's shader (its hole: aBase z > 0, x < 1): a triangle with a corner in it is left out, so
+        // the rim's own triangles never count; and the closed hood (nothing left out) is the control, which must cover the gold
+        const ab = hg.attributes.aBase, cut = i => ab.getZ(i) > 0 && ab.getX(i) < 1, ix = Array.from(hg.index.array), keep = []; for (let k = 0; k < ix.length; k += 3) if (!(cut(ix[k]) || cut(ix[k + 1]) || cut(ix[k + 2]))) keep.push(ix[k], ix[k + 1], ix[k + 2]);
+        const mat = new T.MeshBasicMaterial({ side: T.DoubleSide }), closedG = hg.clone(); hg.setIndex(keep); for (const g of [hg, closedG]) { g.computeBoundingSphere(); g.computeBoundingBox(); }
+        const hm = new T.Mesh(hg, mat), hc = new T.Mesh(closedG, mat);
+        // the gold's middle, out to two-thirds of its outline (the eyes, the nose, the mouth); the hood's rim frames its sides, as the sheet's veil does
+        for (let i = 0; i < pos.count; i += 3) { const u = uv.getX(i), v = uv.getY(i); if (((u - .5) / .36) ** 2 + ((.5 - v) / .52) ** 2 >= .45) continue; V.fromBufferAttribute(pos, i).applyMatrix4(sheet.matrixWorld);
+          rc.set(V.clone(), new T.Vector3(0, 0, 1)); rc.near = .001; rc.far = .5; tried++; if (rc.intersectObject(hm).length) front++; if (rc.intersectObject(hc).length) closed++; } }
+      const hex3 = c => '#' + c.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+      out.veiledRobe = { robe: hex3(D.robe), cloak: hex3(D.cloak), hood: D.hood, embNeck: /emb/.test(mats('tunic')), embHem: /emb/.test(mats('skirt')), hoodUp: !!hood, mask: p.mask, front, tried, closed }; }
     // the resting hands beside the thighs (Session 2794): every people, both sexes, a slight and a heavy build, at the old fixed arm (.73)
     out.thighs = []; for (const people of ['gatelander', 'markman', 'aurennais', 'oldblood']) for (const g of [0, 1]) for (const [muscle, weight] of [[.2, .2], [.8, .9]]) {
       const G0 = K.rollGenome('thigh:' + people + g, { people, g }), p = K.makePerson({ ...G0, muscle, weight, pose: { ...G0.pose, arm: .73 }, dress: { ...G0.dress, cloak: null, skirt: null, apron: null, mantle: null, staff: null, spear: null } });
@@ -1228,8 +1234,8 @@ if (!process.argv.includes('--shots-only')) { const page = await browser.newPage
     return out; });
   { const v = r.veiled, M = v.mask || {}; check(`the Veiled Merchant from CAST in a wrap and veil: ${v.off} m off his 1.90, saved and loaded back the same; the gold mask on ${v.on} over the veil (${M.overVeil} of its points), nothing in front of it (${M.through} of ${M.tested}), ${M.gap} m off at the least, ${M.tris} triangles`,
     v.off < .01 && v.saved && v.people === 'aurennais' && v.veil && v.on === 'head' && M.kind === 'gold' && M.overVeil > 0 && M.through === 0 && M.tested > 500 && M.gap >= .003 && M.tris < 6000 && M.draws === 1, v); }
-  { const v = r.veiledRobe, M = v.mask || {}; check(`the Merchant as OG-054 draws him (Session 2843): a ${v.robe} robe worked in gold at the neck (${v.embNeck}) and the hem (${v.embHem}) under a ${v.cloak} cloak, its hood ${v.hood}; the gold mask under it to the chin (${M.bottom} m under the eyes), nothing of the face through it (${M.through} of ${M.tested}), and the hood in front of it at ${v.front} of ${v.tried} points inside its outline`,
-    v.embNeck && v.embHem && v.hoodUp && v.hood === 'up' && M.kind === 'gold' && M.bottom < -.1 && M.through === 0 && M.tested > 500 && M.gap >= .003 && v.tried > 200 && v.front === 0, v); }
+  { const v = r.veiledRobe, M = v.mask || {}; check(`the Merchant as OG-054 draws him (Session 2843): a ${v.robe} robe worked in gold at the neck (${v.embNeck}) and the hem (${v.embHem}) under a ${v.cloak} cloak, its hood ${v.hood}; the gold mask under it to the chin (${M.bottom} m under the eyes), nothing of the face through it (${M.through} of ${M.tested}), and the hood in front of its middle at ${v.front} of ${v.tried} points (the hood closed: ${v.closed})`,
+    v.embNeck && v.embHem && v.hoodUp && v.hood === 'up' && M.kind === 'gold' && M.bottom < -.1 && M.through === 0 && M.tested > 500 && M.gap >= .003 && v.tried > 150 && v.front === 0 && v.closed > v.tried / 2, v); }
   { const q = r.veiled.posed || {}; check(`the Merchant's veil clear of his face as posed, the jaw turned (Session 2760): ${q.gap} m at the least over ${q.tested} points of the face's front (it was -0.0003, the chin through)`, q.tested > 200 && q.gap >= .003, q); }
   { const B = r.brass.mask || {}, C = r.construct.mask || {}; check(`the brass and the construct to the chin (${B.bottom}, ${C.bottom} m under the eyes), nothing in front (${B.through}, ${C.through}), no beard under them (${r.brass.beard}, ${r.construct.beard}), the construct's eyes lit (${C.glowTris} triangles); built under a raised hood too since Session 2843 (${r.hood?.kind}, ${r.hood?.through} through)`,
     B.kind === 'brass' && C.kind === 'construct' && B.bottom < -.08 && C.bottom < -.08 && B.through === 0 && C.through === 0 && !r.brass.beard && !r.construct.beard && C.glowTris > 0 && C.draws === 3 && r.hood?.kind === 'brass' && r.hood.through === 0, r); }
