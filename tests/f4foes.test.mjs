@@ -78,6 +78,19 @@ check('each dressed as its kind: hooded bandits and cultists, mail and helm on t
 const same = await page.evaluate(() => _F.filter(f => f.rig && f.rig.hb).every(f => { const k = JSON.stringify(HB.toSaved(f.rig.hbG)); const r = { ...f.rig, hbG: null }; return JSON.stringify(HB.toSaved(hbFoeGenome(r))) === k; }));
 check('a foe\'s genome is the same rolled again from its id', same);
 
+// S2857 — the Captain's round shield (attachShieldProp hangs it on the driver's left shoulder, hidden under the builder's body) is carried
+// on the builder's own left fist in its own guard: the forearm across the chest, the shield's face to the front, upright, at the chest
+const shield = await page.evaluate(() => { const f = _F.find(f => f.n === 'Bandit Captain'), rig = f.rig, e = f.e, sp = e.limbs.shieldProp; if (!rig || !rig.hb || !sp) return null;
+  tickPeople(1 / 60, performance.now()); rig.root.parent.updateMatrixWorld(true); const V = () => new THREE.Vector3(), P = rig.hb.P.byName;
+  const c = sp.getWorldPosition(V()), wr = P['wrist.L'].getWorldPosition(V()), hd = P.head.getWorldPosition(V()), gy = e.mesh.position.y;
+  const fw = V().set(0, 0, 1).transformDirection(rig.root.matrixWorld).setY(0).normalize(), face = V().set(0, 0, 1).transformDirection(sp.matrixWorld), up = V().set(0, 1, 0).transformDirection(sp.matrixWorld);
+  const sh = P['upperarm01.L'].getWorldPosition(V()), el = P['lowerarm01.L'].getWorldPosition(V());
+  return { up: e.shieldUp, carried: sp.parent === rig.hb.root, toWrist: +c.distanceTo(wr).toFixed(3), arm: +(sh.distanceTo(el) + el.distanceTo(wr)).toFixed(3), face: +face.dot(fw).toFixed(3), upright: +up.y.toFixed(3),
+    h: +((c.y - gy) / (hd.y - gy)).toFixed(3), fore: +((wr.y - el.y) / el.distanceTo(wr)).toFixed(3), ahead: +V().subVectors(c, hd).dot(fw).toFixed(3) }; });
+console.log('  shield:', JSON.stringify(shield));
+check(`the Captain's shield is in the builder's group, on its left fist (${shield && shield.toWrist} m from the wrist, under 0.25 of the arm), its face to the front (over 0.9, ${shield && shield.face}) and upright (${shield && shield.upright}), at the chest (${shield && shield.h} of the head's height), the forearm across it (its rise under 0.6: ${shield && shield.fore})`,
+  !!shield && shield.up && shield.carried && shield.toWrist < .25 * shield.arm && shield.face > .9 && shield.upright > .95 && shield.h > .6 && shield.h < .92 && Math.abs(shield.fore) < .6 && shield.ahead > .1, shield);
+
 // the game's weapon stays in the builder's fist
 // a body's arm, shoulder to elbow to wrist on the builder's own bones (S2532): the hands' reach scales with it, and the foes measured here
 // are whoever loaded first, so a length is checked against the arm it was measured on
@@ -178,5 +191,21 @@ const dead = await page.evaluate(() => { const f = _F[0], rig = f.rig, before = 
     darker: before.filter(([o, m]) => o.material !== m && o.material.color && o.material.color.r <= m.color.r * .36 + 1e-6).length, head: +(hb.y - WORLD.worldH(hb.x, hb.z)).toFixed(2), gap: +hb.distanceTo(hd).toFixed(2) }; });
 check('killed, the builder\'s body is darkened with every garment\'s shader kept, and falls with its driver', dead.cloned === dead.n && dead.shaded > 0 && dead.kept === dead.shaded && dead.darker === dead.n && dead.head < .6 && dead.gap < .3, dead);
 await page.evaluate(() => { REN.render(scene, CAM); });
+// S2859 — the elite's mark (Michael's B on #2204: a scar, a better weapon; the elites are S2855's foeElitePack): three Bandits in a tier-3 pack,
+// built as the game builds them. The one chosen wears a scar, its hood thrown back, and its weapon made again gilt and bright; the other two
+// are as they were, and the plain genome of the elite's id is unchanged
+const elite = await page.evaluate(() => { const f0 = _F[0].e, L = [0, 1, 2].map(i => { const x = f0.mesh.position.x + 3 + i * 1.4, z = f0.mesh.position.z - 3;
+    const e = keyFoe(buildZoneEnemy(WORLD.scene, [], x, z, 'Bandit', null), 'f4elite:' + i); e.mesh.position.set(x, WORLD.worldH(x, z), z); e.mesh.visible = true; if (!e.mesh.parent) WORLD.scene.add(e.mesh); return e; });
+  const E = foeElitePack(L, 'f4elite', 3), olds = L.map(e => e.limbs.person.weapon);
+  CAM.position.set(L[1].mesh.position.x, L[1].mesh.position.y + 1.65, L[1].mesh.position.z + 4); CAM.updateMatrixWorld(true);
+  let k = 0; HBODY.last = -1e9; while (L.some(e => !e.limbs.person.hb || e.limbs.person.hb.cold) && k++ < 1500) tickPeople(1 / 60, 9e5 + k * (HBODY.gap + 1));
+  return { k, chosen: !!E, out: L.map((e, i) => { const R = e.limbs.person, names = new Set(); if (R.hb) R.hb.root.traverse(o => names.add(o.name));
+    return { elite: !!e.elite, built: !!R.hb, scar: R.hbG.scar || null, hood: R.hbG.dress.hood, hoodUp: names.has('hoodUp'), gilt: !!(R.weapon && R.weapon.userData.elite && R.weapon !== olds[i] && R.weapon.parent),
+      plainHood: HB_GENOMES.get('foe:' + e.id).dress.hood, plainScar: HB_GENOMES.get('foe:' + e.id).scar || null }; }) }; });
+console.log('  elite:', JSON.stringify(elite));
+{ const E = elite.out.filter(o => o.elite), N = elite.out.filter(o => !o.elite);
+  check(`one of a tier-3 pack of three is the elite, and it is marked: a scar (${E[0] && E[0].scar}), its hood down, its weapon gilt; the other two plain, and its id's own genome unchanged (hood ${E[0] && E[0].plainHood})`,
+    elite.chosen && E.length === 1 && elite.out.every(o => o.built) && !!E[0].scar && E[0].hood === 'down' && !E[0].hoodUp && E[0].gilt && E[0].plainHood === 'up'
+    && N.every(o => o.hood === 'up' && o.hoodUp && !o.gilt), elite); }
 check('no page errors', g.errs.length === 0, g.errs.slice(0, 3));
 await g.close();

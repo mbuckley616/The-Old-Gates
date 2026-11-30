@@ -1836,7 +1836,8 @@ function tickPeople(dt,now){
     if(rig.g.gargoyle){const f=rig.e&&rig.e.dormant?1:0;rig.fold+=(f-rig.fold)*(1-Math.exp(-dt/.3));const fo=rig.fold,beat=Math.sin(now*.005+rig.g.phase)*(1-fo);rig.beat=beat;rig.beatA=now*.005+rig.g.phase; /* S1872 — the beat's angle, for a second pair of wings on its own phase (hcGarg) */
       rig.B.wingL.rotation.set(.1+.2*fo,.35+.95*fo,-.75*fo+.3*beat);rig.B.wingR.rotation.set(.1+.2*fo,-.35-.95*fo,.75*fo-.3*beat);
       rig.B.tail.rotation.set(.35*fo,.3*Math.sin(now*.0017+rig.g.phase)*(1-fo),0);}
-    if(rig.foe&&rig.e&&rig.e.shieldUp){const L=rig.e.limbs;if(L&&L.shieldArm){L.shieldArm.rotation.x=L.shieldArmUpX;L.shieldArm.rotation.z=L.shieldArmUpZ;rig.B.elL.rotation.x=-1.1;}}
+    if(rig.foe&&rig.e&&rig.e.shieldUp){const L=rig.e.limbs;if(L&&L.shieldArm){if(rig.hb&&rig.hb.L<2&&!rig.hb.cold&&L.shieldArm===rig.B.shL){const G=HB_SHIELD_GUARD;rig.B.shL.rotation.set(G.sh[0],G.sh[1],G.sh[2]);rig.B.elL.rotation.set(G.el,0,0);} /* S2857 — the builder's own guard (hbHold) */
+      else{L.shieldArm.rotation.x=L.shieldArmUpX;L.shieldArm.rotation.z=L.shieldArmUpZ;rig.B.elL.rotation.x=-1.1;}}}
   }
   if(HB_TINTQ.length)hbTintDrain(4); // S1468 — the named foes' drivers take their genome's colours, a few a frame
   if(HB_RIGS.size)hbTick(now); // S1195 (F4) — the builder's bodies follow their drivers
@@ -2676,6 +2677,20 @@ function hbFoeGenome(rig){const g=rig.g,dr=FOE_DRESS[rig.hbFoe]||{},id=rig.e&&ri
 // driver's colours (10–20 ms a foe, a Bandit Captain 60–80) wait in HB_TINTQ, taken one or more a frame by tickPeople within 4 ms
 // (hbTintDrain): a chunk names all its foes in one job, and twenty chunks come in a row as you arrive. A foe's own body is never built
 // before its driver is tinted (hbAttach takes it first), so the far driver never shows the old genome's colours past the first frames.
+/* S2859 — the elite's mark (foes and bosses B, Michael's B on #2204: "the bodies builder marks it (a scar, a better weapon)"; the systems
+   builder's elites, S2855, foeElitePack in 74-strikes.js). An elite is chosen when its pack is spawned, after its genome is rolled at the
+   naming and before its body is built, so the mark is laid on a copy of its genome as the build begins (the job's start in hbTick, or
+   hbAttach): an old cut across one eye (the builder's scar, its side from the foe's id), the hood thrown back so the face shows, and its
+   weapon made again from the same kit in a finer make: the steel polished bright and the fittings gilt (a sword by its make keeps its
+   island's fittings and takes the bright blade). A bow, and the rusted kit of the dead, keep theirs. The far driver is as it was. Nothing is
+   saved: the elite is rolled again at each spawn, and the copy is never put back into HB_GENOMES, so the plain genome of the id is unchanged */
+const HB_ELITE={metal:0xeef2f8,guard:0xe2b440};
+function hbFoeElite(rig){const e=rig&&rig.e,G=rig&&rig.hbG;if(!rig||!rig.foe||!e||!e.elite||!G||G.elite)return;
+  const D=Object.assign({},G.dress||{});if(D.hood==='up')D.hood='down';
+  rig.hbG=Object.assign({},G,{dress:D,elite:true,scar:G.scar||(seededRng('eliteMark',String(e.id))()<.5?'L':'R')});
+  const g=rig.g,old=rig.weapon;if(!old||!old.parent||g.wpn==='bow'||g.skel||g.dead||g.goblin)return;
+  const w=buildWeapon(foeWpnKit(g),{tint:{metal:HB_ELITE.metal,guard:HB_ELITE.guard}});w.position.copy(old.position);w.quaternion.copy(old.quaternion);w.scale.copy(old.scale);
+  old.parent.add(w);old.parent.remove(old);rig.weapon=w;w.userData.elite=true;}
 const HB_TINTQ=[];
 function hbFoeKeyed(rig,e){if(!hbOn()||!HB_RIGS.has(rig)||rig.hbG||!rig.hbFoe||!e||e.id==null)return;rig.e=rig.e||e;
   try{rig.hbG=hbFoeGenome(rig);}catch(err){rig.hbFail=true;console.warn('F4: no genome for the foe',rig.hbFoe,err);return;}
@@ -2693,7 +2708,7 @@ const _hbq=new THREE.Quaternion(),_hbq2=new THREE.Quaternion(),_hbq3=new THREE.Q
 // a bone's rotation in the frame of `top` (an ancestor), from the local quaternions up the chain: no matrices, no world numbers
 function hbRel(b,top,q){q.copy(b.quaternion);let p=b.parent;while(p&&p!==top){q.premultiply(p.quaternion);p=p.parent;}return q;}
 function hbAttach(rig,P){if(rig.hbTintOwed)hbFoeTint(rig,true);const tA=performance.now();
-  if(!P)try{P=HB.makePerson(rig.hbG,HB_LEAN);}catch(e){rig.hbFail=true;console.warn('F4: makePerson failed for',rig.g.hbKey,e);return;}
+  if(!P)hbFoeElite(rig);if(!P)try{P=HB.makePerson(rig.hbG,HB_LEAN);}catch(e){rig.hbFail=true;console.warn('F4: makePerson failed for',rig.g.hbKey,e);return;}
   const root=P.root,by=P.byName,sk=P.skeleton;
   for(const [,n] of HB_MAP)if(!by[n]){rig.hbFail=true;console.warn('F4: the builder has no bone',n);return;}
   // its stature: the tallest skinned mesh's rest geometry (the body, sole to crown; hair cards have more vertices but less height)
@@ -2746,8 +2761,11 @@ function hbAttach(rig,P){if(rig.hbTintOwed)hbFoeTint(rig,true);const tA=performa
   // the driver's bones, inside the driver's mesh, which is hidden while the builder's body shows: so they are carried in the builder's
   // group then, following their bone each frame (hbHold), the weapon's grip in the builder's fist, closed on it as people.js closes a
   // hand on a shield's grip (closeFist); a shield closes the left hand too
-  for(const o of [rig.weapon,rig.shieldKit]){if(!o||!o.parent)continue;const sd=o===rig.weapon?(o.parent===B.wrL?'L':'R'):'L';hbCloseFist(by,sd);
-    rig.hb.held.push({o,par:o.parent,m0:o.matrix.clone().compose(o.position,o.quaternion,o.scale),f:o===rig.weapon?[2,3,4,5].map(f=>by[`finger${f}-2.${sd}`]).filter(Boolean):null,sd});}
+  // S2857 — and a Captain's or a Shieldbearer's shield (attachShieldProp), which hangs on the driver's left shoulder: it is set on the builder's own left fist (sg)
+  const sP=rig.foe&&rig.e&&rig.e.limbs&&rig.e.limbs.person===rig&&rig.e.limbs.shieldProp;
+  for(const o of [rig.weapon,rig.shieldKit,sP]){if(!o||!o.parent)continue;const sd=o===rig.weapon?(o.parent===B.wrL?'L':'R'):'L';hbCloseFist(by,sd);
+    rig.hb.held.push({o,par:o.parent,m0:o.matrix.clone().compose(o.position,o.quaternion,o.scale),f:o===rig.weapon?[2,3,4,5].map(f=>by[`finger${f}-2.${sd}`]).filter(Boolean):null,sd,
+      sg:o===sP&&by['wrist.L']&&by['lowerarm01.L']&&by['finger3-1.L']?{el:by['lowerarm01.L'],wr:by['wrist.L'],kn:by['finger3-1.L'],w:null}:null});}
   // S1224 — one already asleep when the body comes (it is built after the room, so a sleeper always is) is laid again by its own shape:
   // the builder's head is longer than the driver's, and laid by the driver's shape its head bone sat 6 cm past the mattress's end, in the headboard, under the driver's quilt
   if(rig.sleep&&rig.bed&&rig.root.parent)personLie(rig.root,rig.bed);
@@ -3004,7 +3022,28 @@ const _hbm=new THREE.Matrix4(),_hbm2=new THREE.Matrix4();
 function hbHold(rig){const H=rig.hb,top=rig.foe?rig.root.parent:rig.root;top.updateMatrixWorld(true);_hbm2.copy(H.root.matrixWorld).invert();
   for(const h of H.held){const o=h.o;if(o.parent!==H.root&&o.parent!==h.par)continue;if(o.parent!==H.root)H.root.add(o);
     _hbm.multiplyMatrices(_hbm2,h.par.matrixWorld).multiply(h.mB||h.m0); /* S2853 — mB: the bow turned upright in the fist through an archer's draw (foeBowPose) */_hbm.decompose(o.position,o.quaternion,o.scale);
+    if(h.sg){hbShieldOn(rig,h,o);continue;}
     if(h.f&&h.f.length){const v=_hbv.set(0,0,0);for(const b of h.f)v.add(_hbv2.setFromMatrixPosition(b.matrixWorld));o.position.copy(v.multiplyScalar(1/h.f.length).applyMatrix4(_hbm2));}}}
+/* S2857 — the shield guard on the builder's arm (backlog I, S2854). The kit's shield hung on the driver's left shoulder, inside the driver's
+   mesh, which is hidden while the builder's body shows, so near a Captain held nothing, and the raised guard laid out for the driver's arm
+   (the upper arm x −1.15, z −0.5, the elbow −1.1) put the builder's left fist at its cheek. With the builder's body shown the guard is the
+   builder's own: the upper arm forward and down and twisted in (x −0.3, y −1.2, z 0.3), the elbow bent 1.6, so the forearm lies across the
+   chest at the breastbone's height, the fist in front of the right breast. The shield is centred on the fist (between the wrist and the
+   middle knuckle), its face forward (`off` metres out from the fist), upright, as a round shield is held by its boss's grip. Lowered (the
+   guard broken) the arm hangs and the shield is at the hip, its face out to the left. Fallen, it keeps its last place on the wrist */
+const HB_SHIELD_GUARD={sh:[-.3,-1.2,.3],el:-1.6,off:.07};
+const _hsA=new THREE.Vector3(),_hsB=new THREE.Vector3(),_hsU=new THREE.Vector3(),_hsN=new THREE.Vector3(),_hsY=new THREE.Vector3(),_hsX=new THREE.Vector3(),_hsS=new THREE.Vector3(),_hsM=new THREE.Matrix4(),_hsQ=new THREE.Quaternion();
+function hbShieldOn(rig,h,o){const S=h.sg,H=rig.hb;
+  if(rig.limp||rig.sleep){if(S.w){_hsM.multiplyMatrices(S.wr.matrixWorld,S.w).premultiply(_hbm2);_hsM.decompose(o.position,o.quaternion,o.scale);}return;}
+  o.updateMatrixWorld();o.getWorldScale(_hsS);
+  _hsA.setFromMatrixPosition(S.el.matrixWorld);_hsB.setFromMatrixPosition(S.wr.matrixWorld);_hsU.subVectors(_hsB,_hsA).normalize();
+  const up=!!(rig.e&&rig.e.shieldUp);_hsN.set(up?0:1,0,up?1:0).transformDirection(rig.root.matrixWorld);
+  _hsN.addScaledVector(_hsU,up?-_hsN.dot(_hsU):0).normalize();
+  _hsY.set(0,1,0).addScaledVector(_hsN,-_hsN.y).normalize();_hsX.crossVectors(_hsY,_hsN);
+  _hsQ.setFromRotationMatrix(_hsM.makeBasis(_hsX,_hsY,_hsN));
+  const ws=rig.root.getWorldScale(_hsA).x;_hsA.setFromMatrixPosition(S.kn.matrixWorld).add(_hsB).multiplyScalar(.5).addScaledVector(_hsN,HB_SHIELD_GUARD.off*ws);
+  _hsM.compose(_hsA,_hsQ,_hsS);S.w=(S.w||new THREE.Matrix4()).copy(S.wr.matrixWorld).invert().multiply(_hsM);
+  _hsM.premultiply(_hbm2);_hsM.decompose(o.position,o.quaternion,o.scale);}
 // S2853 — an archer's draw (foes and bosses B, S2845: archerStep's 0.7 s, counted down on e._draw). It stood through it with the bow
 // hanging at its side and the arrow left from its hip. Now, as the player's own draw (tpPose), the trunk turns side-on (the spine 0.55 rad),
 // the bow arm comes up straight along the aim (pitched to your height; swung back toward you about the trunk's own up, since an arm's Euler y is a twist about the arm and the player's pose's 0.55 there never undid the turn), and the right hand reaches the string and draws it to the cheek by
@@ -3483,7 +3522,7 @@ function hbTick(now){let best=null,bd=HBODY.build,warm=null,wd=1e9;const rush=hb
      The nearest cold body within HBODY.near now takes the frame before any build goes on */
   if(warm){hbWarmStep(warm);return;}
   if(best&&best.hbFoe&&!best.hbG){try{best.hbG=hbFoeGenome(best);}catch(e){best.hbFail=true;console.warn('F4: no genome for the foe',best.hbFoe,e);best=null;}}
-  if(best&&HB.makePersonIter){try{HBODY.job={rig:best,it:HB.makePersonIter(best.hbG,HB_LEAN),ms:0,steps:0};}catch(e){best.hbFail=true;console.warn('F4: makePerson failed for',best.g.hbKey,e);}best=null;}
+  if(best&&HB.makePersonIter){hbFoeElite(best);try{HBODY.job={rig:best,it:HB.makePersonIter(best.hbG,HB_LEAN),ms:0,steps:0};}catch(e){best.hbFail=true;console.warn('F4: makePerson failed for',best.g.hbKey,e);}best=null;}
   const step=!best&&HBODY.job&&!busy;if(step)best=hbBuildStep(now);
   if(best){hbAttach(best,best.hbP);best.hbP=null;best.hbHid=false;if(!best.hb)best.mesh.visible=true;HBODY.last=now;if(best.hb){const t=best.foe?best.root.parent:best.root,d=Math.hypot(CAM.position.x-t.position.x,CAM.position.z-t.position.z);hbWarm(best);hbLevel(best,best.hb.cold?2:d<HBODY.near?0:d<HBODY.mid?1:2);if(!best.hbFoe&&best.hb.L===2)best.mesh.visible=!(best.hb.cold&&d<HBODY.near);if(best.hb.L<2)hbPose(best);}}
   else if(!step)hbWarmStep();}
