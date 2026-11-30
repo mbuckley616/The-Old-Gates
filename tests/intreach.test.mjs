@@ -55,18 +55,25 @@ await page.evaluate(() => {
   };
 });
 const rows = [], shut = [];
+const t00 = Date.now();
 for (const town of TOWNS) {
-  await g.settle(town);
+  await g.settle(town); console.log(`${town} settled at ${Math.round((Date.now() - t00) / 1000)} s`);
   const ids = await page.evaluate((town) => { forceTime(13); const S = WORLD.settle.get(town); return S ? S.houses.filter(h => String(h.id).startsWith('g_') && !kitTownhouse(h)).map(h => h.id) : []; }, town); /* S1437: a kit townhouse (three floors, the bed and chest upstairs, you set down at its door) is walked by kittownhouse */
-  for (const id of ids) {
-    const r = await page.evaluate(([town, id]) => {
+  // Session 2839 (QA): the houses are walked BATCH to an evaluate, not one. Each evaluate waited behind one of the game's frames at the
+  // town (2.0–2.3 s on software GL here, against 10–40 ms for a house's build and walk), so a city's 253 homes held the suite about
+  // ten minutes and the weekly run of 29 Nov (46274186227, shard 4) killed both tries at 900 s. The same walks, in the same order.
+  const BATCH = 25;
+  for (let b = 0; b < ids.length; b += BATCH) {
+    const r = await page.evaluate(([town, list]) => { const all = [];
+      for (const id of list) {
       const h = WORLD.settle.get(town).houses.find(x => x.id === id); forceTime(13);
       const out = [Object.assign({ town }, window._walk(h, false))];
       if (out[0].doors) out.push(Object.assign({ town, shut: true }, window._walk(h, true)));
       const cel = ['inn', 'guild_f', 'guild_m', 'castle', 'church'].includes(h.type) && WORLD.cellarFor(h);
       if (cel && (h.type !== 'church' || cel.type === 'chapel')) out.push(Object.assign({ town }, window._walk(cel, false)));
-      return out;
-    }, [town, id]);
+      all.push(...out); }
+      return all;
+    }, [town, ids.slice(b, b + BATCH)]);
     for (const x of r) (x.shut ? shut : rows).push(x);
   }
 }
@@ -82,6 +89,7 @@ rows.push(...await page.evaluate(() => {
   for (const t of byD(['tower']).slice(0, 2)) { if (!WORLD.settlements.get(t.id)) WORLD.genSettlement(t);
     const h = ZONES.world.houses.find(x => x.type === 'tower' && x.siteId === t.id); if (h) out.push(Object.assign({ town: t.id }, window._walk(h, false))); }
   return out; }));
+console.log(`walked at ${Math.round((Date.now() - t00) / 1000)} s`);
 console.log('towns:', TOWNS.join(', '), ' styles:', [...new Set(rows.map(r => r.style))].join(', '));
 const bad = rows.filter(r => r.miss.length || r.startBlocked);
 console.log(`\n${rows.length} rooms; ${rows.reduce((a, r) => a + r.beds, 0)} beds, ${rows.reduce((a, r) => a + r.people, 0)} people, ${rows.filter(r => r.box).length} strongboxes or chests, ${rows.reduce((a, r) => a + r.doors, 0)} inner doors`);
