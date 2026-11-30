@@ -2781,3 +2781,84 @@ page errors.
   Blood 1.46–1.66, Markmen to 1.98). The table is the design's; a line correcting it is the designer's.
 
 No proposal this run.
+
+## 2026-11-30 — A bandit camp of six outside Dunmore, as a new character and as the armour table's level-6 player; the tiers round the start (build s2168, read to Session 2852)
+
+**The look against the art.** All eight views at High, `docs/look/critic-1130/` (`contact.jpg`), against `critic-1129`. Four of the eight
+moved since yesterday's sheets, all of them toward their panels.
+- *Gatelands valley (Green Valley)*: far. The sky is S2816's hazed lilac-blue now, not yesterday's saturated blue, and it reads as the panel's
+  air. The land is unchanged: a smooth green lawn and a wood of pale blobs; no keep, no crag, no dark painted foreground.
+- *Gatelands street (stone and thatch)*: far, unchanged but for the sky. Dressed stone and an arcade where the panel is one thatched house.
+- *Mark upland (Snowy Peaks)*: close (was far). S2852's crags are the biggest single change on the sheet: a horn over Heifialos and a toothed
+  range either side, where yesterday there were white domes. Still furthest: the faces are pale grey under the 13h haze where the panel's are
+  dark blue in shade, and long dark cloud shadows lie across the near snow like smears, more prominent than the juniper.
+- *Aurenne harbour (Golden Hour)*: far, unchanged. A strip a tenth of the frame high at 150 m.
+- *Gatelands west coast (Coastal Cliffs)*: far, unchanged. A gentle strand; the panel is cliffs and a sea keep.
+- *Town at night*: close (was far). S2846's blue night is in: a navy sky with stars, lit cloud, amber windows in the hall, the tower and the
+  street beyond, the square's lamps warm on the setts. The grass is still a dark green where the panel's land is blue all through, and the
+  moon is out of frame.
+- *Storm*: close (was close on colour only). S2839–S2841: indigo heaps on a dark lid, no seam where the fog meets the sky, the land dark
+  and blue-green. Still furthest: the heaps are separate round masses with hard, lumpy edges along the top of the frame, not one torn
+  ceiling. No bolt in this frame (it shows 0.3 s in 6–20, so a still will usually miss it; that is fine).
+- *Gate at dusk (Gate Light)*: close, a step nearer. S2818's broken flagstones and no stars at 18h30 (S2847). Still furthest: the sky's
+  pink cumulus where the panel has amber smoke between dark spires, and the slabs read as pale tiles on a flat olive lawn.
+
+The gap I would close first: **the coast** (far for six sheets running, and the only view whose subject, a cliff, the game does not have at
+all). The valley's keep is the second; both are composition, not colour, now that the sky grade has landed.
+
+**What I played.** Four boots on seed 1 at fixed 1/60 ticks driven through the game's own `loop` (the way `packturns` drives it), all within
+1 km of Dunmore at 15h. A camp of six (a Bandit Captain, two Bandit Archers, three Bandits) spawned alert 9–15 m off, fought by a crude bot
+that faces the nearest blade, walks in, swings when in reach and stamina allows, and in one mode holds block over any tell inside 3.2 m in
+its last 0.35 s. It never parries, rolls, or goes for the archers first, so its numbers are a floor on what a player can do, not the
+measure. To see the whole fight rather than its first death, health is refilled when it falls under a fraction of the maximum and the
+refills counted ("healths spent"). First as the character a new game makes (level 1, 130 health, no armour, the Wooden GreatClub or a
+Bronze Sword); then as the armour table's reference player at level 6 (S940's comment in `74-strikes.js`: 175 health, the heavy kit of
+`kitTier(6)` = tier 3, an Iron Sword 10–12), the "level-6 against a camp of six" that S2843, S2845 and S2851 each say is owed.
+
+**What I found.**
+- *The spot every camp test uses is a tier-3 place.* `packturns`' `_open()` (Dunmore + 150 m, + 150 m) is danger level 11, not the tier 2 I
+  expected: a Bandit there has 63 health (25 × 2.5) and rolls 30 before armour, the Captain 155. `worldTierAt` on a 300 m grid round Dunmore
+  (rows north to south, Dunmore at the middle):
+  `2222111 / 2221111 / 1122122 / 1111222 / 1113322 / 1113333 / 1113333`. Dunmore itself is tier 1 and 453 m from where a new game puts you,
+  in the home cell (5, 10); the home cell's own `wastes` region (REGION_TIER 3) has its centre 492 m from Dunmore with a 440 m reach, so
+  danger level 11 begins about 200 m south-east of the start town's square. Tier 2 starts 300 m east and north-west.
+- *What tier 3 means for a new character* (level 1, 130 health, armour 1.8): standing still against one Bandit for 25 s, its twelve blows
+  took 47–83 each (36–64%) and every one of them knocked the character off balance; holding block instead, every one of the twelve broke the
+  guard and still took 42–96. The Bandit Captain's every unblocked blow took the full 130: dead from full health in one blow, twelve times
+  out of twelve. The character's own Bronze Sword took a Bandit from 63 to 54 in five swings. Whether a start town should have that 200 m off
+  its square is a design call I can't make, but a new player walking out of Dunmore's south-east side would meet it with no warning, and a
+  Captain there kills in one blow. Filed in I for the systems builder with the grid, as a finding to judge rather than a fix.
+- *The level-6 measure, at a true tier-2 spot* (Dunmore + 200 m east; Bandit 44 health, raw blow 15). Swinging: in 150 s the bot killed
+  three Bandits (at 51, 56 and 71 s) and spent **13.2 healths** of 175 doing it; the Captain stood at 99/109 and the archers untouched. 52
+  arrows hit for 11 each (3.3 healths of the 13), and the character was knocked off balance 16 times. Blocking: **16.7 healths**, no kills,
+  37 guard breaks in 150 s and not one blocked blow that held; no single blow over 30% of health (heavies included). So the turns do what
+  S2843 says (never more than two blade tells at once in the blocking run), but against the armour table's own reference player a camp of
+  six at its own tier is not close to survivable by trading blows. A real player who parries and rolls and kills the archers first will do
+  far better than this bot; the point is the size of the gap (13 healths against 1) and two things in it:
+  (1) *a held block breaks the guard on light blows too.* With posture 130 and a light tier-2 blow about 25 after armour, a full guard should
+  take five. My guess at the cause, unconfirmed: the arrows. 71 arrows struck in the blocking run, one every 2.1 s, and if each one resets
+  `PPOST.lastHitAt` the posture never waits out its 1.5 s to refill. (2) *the archers are most of the pressure.* At 11 a shot and a loosing
+  every 2.1–2.9 s across two archers, they alone take a reference player's health in about 40 s, and blocking the blade in front does nothing
+  about them. Both filed in I for the systems builder, the first as a probe to run, the second as the number the build sheet should hold.
+- *At tier 3, the reference player (level 6) in its tier's full kit* spent 32 healths in 150 s and was killed outright once by a single blow
+  from above 45% of its health. That is expected two tiers up, and is recorded only so the next run doesn't mistake it for the tier-2 figure.
+- In the probe, three blade tells were seen at once in the swinging run at tier 2 (`maxTell` 3), where the cap is two. My count reads every
+  foe's `telegraphT`, archers included, so it may be an archer's knife or draw; unconfirmed, not filed.
+- No page errors in any of the four boots.
+
+**Harness notes for the next critic.** Moving `px`/`pz` without setting `jumpY = worldH(px, pz)` and `FALL.top = null` makes the first frame
+a fall from where you were: on my first boot it read as dying in 0.9 s to a camp. And the death screen stays up through later
+`PHP = maxHP`: the loop stops at death, so any later screenshot shows *YOU DIED* (it took four of mine). Removing `#died` did not bring
+the frames back: the next screenshot timed out at 120 s. Refill before death, never after.
+
+**Needs eyes, judged from play.**
+- S2841 (*a storm is now a dark afternoon; does a fight still read?*): I couldn't judge it. Both storm fight pictures were taken under the
+  death screen. The look sheet's storm is legible at a distance.
+- S2843 / S2845 / S2851 (*the level-6 measure against a camp of six*): measured above with a bot, at tier 2: 13.2 healths swinging, 16.7
+  blocking. The bot is crude and the number is a floor, but the gap is too wide to be the bot alone.
+- S2846 (*a full moon too bright for sneaking?*): the sneak never reads the moon (`lightMoon` is read only by the look, `89-world-land.js`),
+  so a bright night changes nothing for detection. Only how it looks; a playtest call on a real screen.
+- S2847, S2852, S2839, S2840: judged on the sheets above. S2835 (freckles), S2844 (the Merchant), S2849 (the pull's crouch): not played.
+- The QA sessions' *three CI greens owed* (S2836–S2838, S2842, S2848, S2850): not mine to judge headless; they wait for Sunday's run.
+
+**Backlog notes.** None new.
