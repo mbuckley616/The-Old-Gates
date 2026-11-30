@@ -2677,7 +2677,7 @@ function hbFoeGenome(rig){const g=rig.g,dr=FOE_DRESS[rig.hbFoe]||{},id=rig.e&&ri
 // driver's colours (10–20 ms a foe, a Bandit Captain 60–80) wait in HB_TINTQ, taken one or more a frame by tickPeople within 4 ms
 // (hbTintDrain): a chunk names all its foes in one job, and twenty chunks come in a row as you arrive. A foe's own body is never built
 // before its driver is tinted (hbAttach takes it first), so the far driver never shows the old genome's colours past the first frames.
-/* S2857 — the elite's mark (foes and bosses B, Michael's B on #2204: "the bodies builder marks it (a scar, a better weapon)"; the systems
+/* S2859 — the elite's mark (foes and bosses B, Michael's B on #2204: "the bodies builder marks it (a scar, a better weapon)"; the systems
    builder's elites, S2855, foeElitePack in 74-strikes.js). An elite is chosen when its pack is spawned, after its genome is rolled at the
    naming and before its body is built, so the mark is laid on a copy of its genome as the build begins (the job's start in hbTick, or
    hbAttach): an old cut across one eye (the builder's scar, its side from the foe's id), the hood thrown back so the face shows, and its

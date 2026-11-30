@@ -191,7 +191,7 @@ const dead = await page.evaluate(() => { const f = _F[0], rig = f.rig, before = 
     darker: before.filter(([o, m]) => o.material !== m && o.material.color && o.material.color.r <= m.color.r * .36 + 1e-6).length, head: +(hb.y - WORLD.worldH(hb.x, hb.z)).toFixed(2), gap: +hb.distanceTo(hd).toFixed(2) }; });
 check('killed, the builder\'s body is darkened with every garment\'s shader kept, and falls with its driver', dead.cloned === dead.n && dead.shaded > 0 && dead.kept === dead.shaded && dead.darker === dead.n && dead.head < .6 && dead.gap < .3, dead);
 await page.evaluate(() => { REN.render(scene, CAM); });
-// S2857 — the elite's mark (Michael's B on #2204: a scar, a better weapon; the elites are S2855's foeElitePack): three Bandits in a tier-3 pack,
+// S2859 — the elite's mark (Michael's B on #2204: a scar, a better weapon; the elites are S2855's foeElitePack): three Bandits in a tier-3 pack,
 // built as the game builds them. The one chosen wears a scar, its hood thrown back, and its weapon made again gilt and bright; the other two
 // are as they were, and the plain genome of the elite's id is unchanged
 const elite = await page.evaluate(() => { const f0 = _F[0].e, L = [0, 1, 2].map(i => { const x = f0.mesh.position.x + 3 + i * 1.4, z = f0.mesh.position.z - 3;
