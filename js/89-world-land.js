@@ -119,13 +119,15 @@ function landUniformsOff(){OG_U.haze.x=OG_U.haze.y=0;OG_U.gradeA.x=OG_U.gradeA.y
 // S2682: the haze band at the dome's foot is the land's own haze colour, so a far ridge melts into the sky with no seam; a low
 // sun spreads its glow along the horizon as a band (the sunset's), a high one keeps a round halo; the wash is broken by a broad,
 // slow variation (a painted sky is never one flat gradient); High adds thin cirrus, lit by the glow.
+// S2839: a storm (uStorm, the storm's share) breaks the lid into dark masses with cold lilac breaks between them (uBreak), and where
+// the weather's fog closes the land (uFoot.w) the foot is the fog's own colour over a deeper band (uFoot.x), so the fogged land meets it.
 function landSky(){
   const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
     uniforms:{uZen:{value:new THREE.Color()},uMid:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},
-      uHaze:{value:new THREE.Color()},uSun:{value:new THREE.Vector3(0,1,0)},uGlowK:{value:.35},uDisc:{value:1},uCirrus:{value:0},uDrift:{value:0},
+      uHaze:{value:new THREE.Color()},uSun:{value:new THREE.Vector3(0,1,0)},uGlowK:{value:.35},uDisc:{value:1},uCirrus:{value:0},uDrift:{value:0},uStorm:{value:0},uFoot:{value:new THREE.Vector4(.08,0,0,0)},uBreak:{value:new THREE.Color()},
       ogGradeA:{value:OG_U.gradeA},ogGradeB:{value:OG_U.gradeB}},
     vertexShader:'varying vec3 vD;\nvoid main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader:`uniform vec3 uZen, uMid, uHor, uGlow, uHaze, uSun; uniform float uGlowK, uDisc, uCirrus, uDrift; varying vec3 vD;
+    fragmentShader:`uniform vec3 uZen, uMid, uHor, uGlow, uHaze, uSun; uniform float uGlowK, uDisc, uCirrus, uDrift, uStorm; uniform vec4 uFoot; uniform vec3 uBreak; varying vec3 vD;
 ${LAND_NOISE}
 void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.);
   vec3 c = mix(uHor, uMid, smoothstep(0., .22, y)); c = mix(c, uZen, smoothstep(.18, .85, y));
@@ -135,10 +137,14 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.);
   c += uGlow * (pow(sd, 6.) * uGlowK + pow(sd, 48.) * uGlowK * .8 + band * uGlowK * 1.1 + pow(sd, 1600.) * 6. * uDisc);
   vec2 q = d.xz / (y + .25);
   c *= .955 + .09 * lfb(q * .8 + 3.);
+  if (uStorm > 0.) { vec2 p = q * .5 + vec2(uDrift * 1.6, uDrift * .5); float n = lfb(p) * .65 + lfb(p * 2.6 + 5.) * .35;
+    float k = uStorm * smoothstep(0., .1, y);
+    c = mix(c, c * (.42 + .7 * smoothstep(.32, .7, n)) + uBreak * smoothstep(.6, .8, n) * (.35 + .4 * y), k); }
+  if (uFoot.w > 0.) c = mix(c, uHaze, (1. - smoothstep(0., uFoot.x, y)) * uFoot.w);
   if (uCirrus > 0.) { vec2 p = q * 1.3 + vec2(uDrift, uDrift * .3); float n = lfb(p * vec2(1., 3.5)) * .7 + lvn(p * 6.) * .3;
     float k = smoothstep(.5, .78, n) * smoothstep(.04, .3, y) * (1. - smoothstep(.6, .95, y)) * uCirrus;
     c = mix(c, mix(uHor, vec3(1.), .35) + uGlow * pow(sd, 3.) * uGlowK, k * .42); }
-  c = mix(c, uHaze * .9, smoothstep(0., -.1, d.y));
+  c = mix(c, uHaze * (.9 + .1 * uFoot.w), smoothstep(0., -.1, d.y));
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
 }`});
@@ -267,7 +273,12 @@ function landHour(ws,den){
   if(cloud>0){const dk=storm*.3;
     for(const k of ['zen','mid','hor'])_lGrey(L[k],cloud*.85,dk);_lGrey(L.haze,cloud*.8,dk*.8);_lGrey(L.sun,cloud*.5,0);_lGrey(L.hSky,cloud*.6,0);
     L.sunI*=1-cloud*.65;L.ambI*=1+cloud*.9;L.hemiI*=1+cloud*.5; /* the lid takes the sun (shadows soften to nothing under a storm) and spreads it */L.hazeD*=1+cloud*1.6;L.glowK*=1-cloud*.8;
-    L.warm*=1-cloud*.8;L.sat-=cloud*.12;L.con-=cloud*.03;L.exp*=1-storm*.08;}
+    L.warm*=1-cloud*.8;L.sat-=cloud*.12;L.con-=cloud*.03;L.exp*=1-storm*.08;
+    /* S2839 — a storm's lid is indigo, not a neutral grey (P10b's Storm, OG-147): the sky, the haze and the fill cast blue-violet by the
+       storm's share, and the grade cooled */
+    if(storm>0){const st=Math.min(1,storm);for(const k of ['zen','mid','hor','haze'])_lMul(L[k],[1-.1*st,1-.07*st,1+.16*st]);
+      _lMul(L.amb,[1-.12*st,1-.08*st,1+.14*st]);_lMul(L.hSky,[1-.12*st,1-.08*st,1+.14*st]);L.warm-=.3*st;L.sat-=.12*st;L.exp*=1-.06*st;}}
+  L.storm=storm;
   L.hazeMax=cameraUnderwater()?0:.92;
   // haze thins as you climb, as the exp2 does (from a summit the whole country is in view)
   L.hazeD*=Math.max(.35,1-Math.max(0,worldH(px,pz))/160);
@@ -283,7 +294,12 @@ function landAtmosphere(){
   // the weather's colour (applyWeather has eased sc.fog toward its grey) reaches the dome's foot and the haze in step with the fog
   const wxI=WX.intensity>0?Math.min(1,WX.intensity):0;
   U.uZen.value.copy(L.zen);U.uMid.value.copy(L.mid);U.uHor.value.copy(L.hor);
-  U.uHaze.value.copy(L.haze).lerp(sc.fog.color,.35+.4*wxI);L.haze.copy(U.uHaze.value);
+  // S2839 — where the weather closes the land (a storm's 220 m, rain's 500), the far land is the fog's colour alone, and the dome's foot
+  // must be that colour too, over a band as deep as the lid is low; else a straight seam runs across the frame where the fogged land
+  // meets a paler horizon (the critic's storm, 27–29 Nov). fogK is 0 at an overcast's 1,100 m and clearer, so a clear sky is as it was.
+  const fogK=Math.max(0,Math.min(1,(1100-(WX.sightM||2400))/880));
+  U.uHaze.value.copy(L.haze).lerp(sc.fog.color,Math.max(.35+.4*wxI,fogK));L.haze.copy(U.uHaze.value);
+  U.uFoot.value.set(.08+.2*fogK,0,0,fogK);U.uStorm.value=Math.min(1,L.storm||0);U.uBreak.value.copy(L.hor).multiply(_lC.tmp.setRGB(.95,.93,1.25)).multiplyScalar(.55);
   U.uGlow.value.copy(L.glow);U.uGlowK.value=L.glowK;U.uDisc.value=SKY.sun?SKY.sun.material.opacity:0;
   U.uCirrus.value=(landQ().clouds>=30?1:0)*(1-cloud);U.uDrift.value=((worldState.gameTimeAbsMinutes||0)*.0004)%200;
   if(SKY.sun)SKY.sun.visible=false; // the dome draws the disc where skyBodies put it, bright under ACES, where the old flat disc read as a grey coin
@@ -293,7 +309,10 @@ function landAtmosphere(){
     const day=Math.max(.05,Math.min(1,(L.mid.r*.2126+L.mid.g*.7152+L.mid.b*.0722)/.48));
     C.uHi.value.setRGB(1.3,1.27,1.2).multiply(_lC.tmp.copy(L.sun).lerp(_lC.glow.setRGB(1,1,1),.45)).multiplyScalar(.2+.8*day).lerp(_lC.zen.copy(L.mid).lerp(L.hor,.5).multiplyScalar(1.15),.1+.75*cloud);
     C.uLo.value.copy(L.mid).lerp(L.hor,.55).multiply(_lC.tmp.setRGB(.86,.84,.94)).multiplyScalar(.6+.35*day).lerp(_lC.glow.copy(L.glow),.12*L.glowK);
-    C.uRim.value.copy(L.glow).multiplyScalar(L.glowK*.9+.15*day);C.uOp.value=.88+.12*cloud;C.uGrow.value=1+cloud*.7;C.uCover.value=Math.min(1.06,(L.cover==null?1:L.cover)+cloud*1.2); /* the island's share of the heaps (#719), all of them under a lid */
+    /* S2839 — under a storm the heaps are the lid's dark masses, darker than the sky between them, their lit side a cold lilac */
+    const st=Math.min(1,L.storm||0);if(st>0){C.uHi.value.lerp(_lC.zen.copy(L.mid).lerp(L.hor,.3).multiply(_lC.tmp.setRGB(.98,.97,1.02)).multiplyScalar(.6),st);
+      C.uLo.value.lerp(_lC.zen.copy(L.mid).multiply(_lC.tmp.setRGB(.96,.95,1)).multiplyScalar(.3),st);}
+    C.uRim.value.copy(L.glow).multiplyScalar(L.glowK*.9+.15*day);if(st>0)C.uRim.value.lerp(U.uBreak.value,st*.5);C.uOp.value=.88+.12*cloud;C.uGrow.value=1+cloud*.7;C.uCover.value=Math.min(1.06,(L.cover==null?1:L.cover)+cloud*1.2); /* the island's share of the heaps (#719), all of them under a lid */
     LAND.clouds.rotation.y=(worldState.gameTimeAbsMinutes||0)*.00012;}
   if(LAND.waterSky){LAND.waterSky.value.copy(L.mid).lerp(L.hor,.5);LAND.waterSun.value.copy(U.uSun.value);LAND.waterGlint.value=Math.max(0,el)*(1-cloud);
     if(LAND.waterSea)LAND.waterSea.value.copy(L.sea).multiplyScalar(1-.3*cloud);} /* an overcast's sea is a darker, duller water */
