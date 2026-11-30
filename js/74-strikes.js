@@ -270,7 +270,7 @@ function foeLoosed(e){e._loosedAt=playClockS;FOE_LOOSE.set(targetOf(e),playClock
 // and goes back to the bow past 10 m. archerStep is one tick of it: io gives the solid test (solid), the move (step, a free step only),
 // the walk (spd) and the foes (list) for foeShotOk. It returns 'loose' when the draw ends on a clear line with a turn to shoot (the
 // caller looses and calls foeLoosed), 'knife' while the knife is out, else null. Only the knife and nothing else is kept on e past a tick.
-const ARCHER_COVER={shoot:[8,20],back:6,backT:3,backMul:1.2,knifeOff:10,cover:8,draw:.7,out:1.2,every:1,moved:3,hold:1.5,reach:.3};
+const ARCHER_COVER={shoot:[8,20],keep:[9,18],back:6,backT:3,backMul:1.2,knifeOff:10,cover:8,draw:.7,out:1.2,every:1,moved:3,hold:1.5,reach:.3};
 function archerClear(x,z,T,solid){const dx=T.x-x,dz=T.z-z,d=Math.hypot(dx,dz);const n=Math.max(2,Math.ceil(d/.5));
   for(let i=1;i<n;i++){const t=i/n;if(d*t<.5||d*(1-t)<.6)continue;if(solid(x+dx*t,z+dz*t))return false;}return true;}
 // The cover nearest e: a free spot with a solid 0.7–1.5 m from it toward you, 8–20 m from you, and a free spot 1.2 m (or 2.4 m) to
@@ -308,7 +308,7 @@ function archerStep(e,T,dt,io){const A=ARCHER_COVER;const dx=T.x-e.x,dz=T.z-e.z,
       else if(playClockS-e._arcOut>A.hold*2){e._arcOut=null;e._shotT=.5;e._cov=null;}
       return null;}
     e._arcOut=null;go(P.x,P.z,io.spd);return null;}
-  if(d>A.shoot[1])io.step(ux*io.spd*dt,uz*io.spd*dt);else if(d<A.shoot[0])io.step(-ux*io.spd*dt,-uz*io.spd*dt);
+  if(d>A.keep[1])io.step(ux*io.spd*dt,uz*io.spd*dt);else if(d<A.keep[0])io.step(-ux*io.spd*dt,-uz*io.spd*dt); /* in the open it keeps 9–18 m, inside the 8–20 it shoots from, so a draw begun at the edge is not lost */
   if(ready&&archerClear(e.x,e.z,T,io.solid)&&foeShotOk(e,io.list))e._draw=A.draw;
   return null;}
 // Whether the spot p still hides from T (the solid between is still there and you have not walked round it).

@@ -16,9 +16,10 @@ await page.evaluate(() => { window._drive = (step, max) => {
   window._drop = (e) => { e.dead = true; WORLD.scene.remove(e.mesh); const L = ZONES.world.enemies; L.splice(L.indexOf(e), 1); };
   window._clear = () => { for (const e of ZONES.world.enemies.slice()) if (!e.dead && !e.isBoss) _drop(e); };
   window._open = () => { const t = WORLD.siteAnywhere('dunmore');
-    for (let a = 0; a < 40; a++) { const x = t.x + 150 + (a % 8) * 23, z = t.z + 150 + Math.floor(a / 8) * 23; let ok = true;
+    for (let a = 0; a < 96; a++) { const b = (a % 16) * Math.PI / 8, r = 140 + Math.floor(a / 16) * 30, x = t.x + Math.sin(b) * r, z = t.z + Math.cos(b) * r; let ok = true;
       for (let i = -24; i <= 24 && ok; i++) for (let j = -24; j <= 24; j++) if (solidAt(x + i * .5, z + j * .5)) { ok = false; break; }
-      if (ok && worldH(x, z) > 0) return { x, z }; } return null; };
+      for (let i = -2; i <= 30 && ok; i += 2) for (let j = -6; j <= 6; j += 3) if (worldH(x + i, z + j) < .5) { ok = false; break; } /* dry land to 30 m east: a foe cannot step into the sea */
+      if (ok) return { x, z }; } return null; };
 });
 
 // 1. an archer 14 m off with a post 1.5 m from it toward you: it hides, steps out to draw, looses on a clear line, goes back

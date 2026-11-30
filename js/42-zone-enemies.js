@@ -1493,11 +1493,11 @@ function tickZoneEnemies(dt,now,sc){
       const dx2=wx-e.x,dz2=wz-e.z,wd=Math.hypot(dx2,dz2)||1;
       const step=e.spd*.3*dt*foeFootMult(e); /* S2475 — the ground underfoot */
       const nx=e.x+dx2/wd*step,nz=e.z+dz2/wd*step;
-      if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}
+      if(!e._agg&&!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;} /* S2845 — a kiting archer is moved by tickBehaviours alone: this wander drifted it home under its draw */
       const ety=foeY(e);
       e.mesh.position.set(e.x,ety,e.z);e.el.position.set(e.x,ety+.8,e.z);
       /* S628 — it faces the way it walks, and looks that way: the body stood at its spawn's turn and the sight cone at a random one, as the dungeon's wander (90-main.js) already turns both */
-      if(!e.isBoss){e.combatYaw=Math.atan2(dx2,dz2);e.mesh.lookAt(e.x+dx2/wd,ety,e.z+dz2/wd);}
+      if(!e.isBoss&&!e._agg){e.combatYaw=Math.atan2(dx2,dz2);e.mesh.lookAt(e.x+dx2/wd,ety,e.z+dz2/wd);}
       return;
     }
     // Chase player
