@@ -1,4 +1,4 @@
-// Session 2861 — the phase machine (foes and bosses B, session 6; docs/design/foes-and-bosses-build.md, *The phase machine*). A boss's
+// Session 2865 — the phase machine (foes and bosses B, session 6; docs/design/foes-and-bosses-build.md, *The phase machine*). A boss's
 // phase is read from its health at 100 / 60 / 30%. Crossing down into one (two at once is one crossing) it rears 1.2 s beyond any
 // stagger, then strikes a 4 m ring for its heavy blow, rolled through or stepped out of; then it stands open 1.5 s, starting nothing and
 // taking posture ×2. Its tells are ×0.9 a phase, never under 0.45 s. The bar's ticks stand at 60 and 30. On a lair's master (the

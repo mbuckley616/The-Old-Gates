@@ -1034,7 +1034,7 @@ function tickDragons(dt){const E=activeZoneId==='world'?(ZONES.world&&ZONES.worl
     // wings beat while alert
     if(e.mesh&&e.alert){const t=performance.now()*.004;e.mesh.children.forEach(c=>{if(c._wing)c.rotation.z=c._wing*(.35+Math.sin(t)*.35);});}
     if(e._breath&&tickDragonBreath(e))continue; /* S2862 — a breath under way runs on the play clock */
-    if(!e.alert||(typeof bossBusy==='function'&&bossBusy(e)))continue; /* S2861 — no breath while it rears or stands open */
+    if(!e.alert||(typeof bossBusy==='function'&&bossBusy(e)))continue; /* S2865 — no breath while it rears or stands open */
     if(typeof bossPhaseOf==='function'&&(e._phase||bossPhaseOf(e))<2)continue; /* S2862 — the breath from phase 2 (the build sheet's *The masters' and dragons' moves*) */
     e._breathT=(e._breathT==null?3:e._breathT)-dt;if(e._breathT<=0)dragonBreath(e);}
   tickBreath(dt);}

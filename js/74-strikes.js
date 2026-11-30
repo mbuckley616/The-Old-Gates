@@ -929,7 +929,7 @@ function tickMasterSlam(e,dt,dist,now){
     showMsg(`${e.name} slams the ground under you: ${dmg}.`,'#ff6060');
     if(PHP<=0&&!dead)playerDead();
     return false;}
-  if(!e.alert||e.disguised||e.dormant||bossBusy(e))return false; /* S2861 — no slam while it rears or stands open */
+  if(!e.alert||e.disguised||e.dormant||bossBusy(e))return false; /* S2865 — no slam while it rears or stands open */
   if(e._charge||playClockS-(e._chargeEnd??-99)<CHARGE.slamGap)return false; /* S2864 — never within 3 s of its charge */
   if(bossPhased(e)&&(e._phase||bossPhaseOf(e))<2)return false; /* S2862 — the slam from phase 2 (the build sheet's *The masters' and dragons' moves*) */
   e._slamCd-=dt;
@@ -940,7 +940,7 @@ function tickMasterSlam(e,dt,dist,now){
   {const r=slamRing(e);r.material.opacity=slamRingOpacity(0);r.visible=true;}
   return true;}
 
-// S2861 — the phase machine (foes and bosses B, session 6; docs/design/foes-and-bosses-build.md, *The phase machine*). A boss's phase
+// S2865 — the phase machine (foes and bosses B, session 6; docs/design/foes-and-bosses-build.md, *The phase machine*). A boss's phase
 // is read from its health, 100 / 60 / 30%, and never saved: a reload takes it up where its health stands, with no rear. Crossing down
 // into a phase (two thresholds in one blow is one crossing, to the lower) it rears 1.2 s, holding still and beyond any stagger, then
 // strikes a 4 m ring for its heavy blow (×1.0), rolled through or stepped out of as the slam, through any block. Then it stands open
