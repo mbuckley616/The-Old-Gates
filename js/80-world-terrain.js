@@ -308,8 +308,29 @@
     let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
     geo.setIndex(I);geo=geo.toNonIndexed();geo.computeVertexNormals(); /* faceted, as cut stone: every face its own normal */
     const fm=new THREE.Mesh(geo,seaStackMat());fm.name='sea stacks';fm.userData.seaStacks=L.length;fm.castShadow=false;fm.receiveShadow=true;fm.onBeforeRender=seaStackSky;sc.add(fm);
+    if(window.OG_LOOK==='new')try{placeStackSurf(L);}catch(e){console.warn('stack surf',e);}
     for(const S of L)if(S.keep===1)try{placeSeaKeep(S);}catch(e){console.warn('sea keep',e);}
     return fm;}
+  /* S2895 — white water at the stacks' and the rocks' feet (P10b's *Coastal Cliffs*, OG-147: every rock in the panel's sea stands in surf; the
+     critic's gatelands-coast). A ragged ring a stack or rock, laid 0.3 m over the sea (the swell's crests, ±0.36 m, wash over it): from its
+     waterline (1.1 of its radius, under the stone) out 2.5–8 m by its size, 20 spokes whose reach (a quarter to 1.35 of it) is noise at 9 m round the rock, white at the stone
+     and thinning to nothing by alpha (a four-part colour), its middle band broken by noise at 4 m. One mesh a cell, one shared lit material
+     (so it darkens with the hour, as the water does) drawn after the water (renderOrder 1), no depth write; its opacity breathes .6–.85 on a
+     5.7 s swell.
+     The new look only. 80 triangles a ring. -> the mesh, or null */
+  let STACK_SURF_MAT=null;
+  function placeStackSurf(L){
+    if(!L.length)return null;
+    const N=20,P=[],C=[],I=[];
+    for(const S of L){const r0=S.r*1.1,reach=Math.min(8,2.5+S.r*.45),b=P.length/3;
+      for(let a=0;a<N;a++){const th=a/N*Math.PI*2+S.r,co=Math.cos(th),sn=Math.sin(th),ex=S.x+co*(r0+reach),ez=S.z+sn*(r0+reach),h=fbm(ex,ez,9,SEED+81,2),w=reach*(.25+1.1*h),m=fbm(ex,ez,4,SEED+82,1);
+        const R=[[r0,.8],[r0+w*.4,.05+.6*m*m],[r0+w,0]];
+        for(const [rr,al] of R){P.push(S.x+co*rr,SEA_Y+.3,S.z+sn*rr);C.push(.9,.95,1,al);}}
+      for(let a=0;a<N;a++){const q=(a+1)%N;for(let k=0;k<2;k++){const A=b+a*3+k,B=b+q*3+k;I.push(A,B+1,A+1,A,B,B+1);}}}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,4));geo.setIndex(I);geo.computeVertexNormals();
+    if(!STACK_SURF_MAT){STACK_SURF_MAT=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.75});STACK_SURF_MAT.name='stack surf';}
+    const m=new THREE.Mesh(geo,STACK_SURF_MAT);m.name='stack surf';m.renderOrder=1;m.castShadow=false;m.receiveShadow=false;
+    m.onBeforeRender=()=>{STACK_SURF_MAT.opacity=.725+.125*Math.sin(performance.now()*.0011);};sc.add(m);return m;}
   /* S2891 — the stacks' shaded faces read near black where P10b's Coastal Cliffs (OG-147) lights them blue from the sky: a faceted pillar has
      half its faces from the sun, and the hemisphere alone leaves them at a tenth of the lit side. The stacks get VC_MAT's twin (the same
      program) whose emissive is the hour's hemisphere sky × its intensity × SEA_STACK_SKY, set per frame by the mesh before it draws, so the
