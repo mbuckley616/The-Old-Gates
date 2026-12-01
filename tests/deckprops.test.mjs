@@ -88,7 +88,7 @@ const round = await roundRun(true), stuck = await roundRun(false);
 console.log('round', JSON.stringify(round), 'without the slide', JSON.stringify(stuck));
 check(`a pirate behind her barrel comes round it to you (within his hold, ${round.reach}, in ${round.secs} s), never through it; without the slide he stands ${stuck.best} off for 5 s`, round.best <= round.reach && !round.throughBarrel && stuck.best > stuck.reach && !stuck.throughBarrel, { round, stuck });
 
-// S2887 (QA's S2886, `saltwater2`): a black sail's last hand stood for good in her Captain's Chest's solid (laid square to the world
+// S2888 (QA's S2886, `saltwater2`): a black sail's last hand stood for good in her Captain's Chest's solid (laid square to the world
 // at the boarding, so on a sloop turned 2.3166 it reaches past her hatch's aft end), and when walked out, in the pocket between chest
 // and hatch. He walks out (foeUnstick), goes round the hatch (foeDetourPick) and takes his turn; without the two he stands 2.2 m off.
 const hatchRun = (fix) => page.evaluate((fix) => { const keep = [foeUnstick, foeDetourPick]; if (!fix) { foeUnstick = () => false; foeDetourPick = () => false; }

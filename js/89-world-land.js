@@ -154,23 +154,30 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.);
   LAND.sky=dome;LAND.skyMat=mat;return dome;
 }
 // ── the water: the old shader's swell and foam, with a sheen of the sky at a grazing angle and the sun's glint ──────
+// S2887 — the reflection reads the sky at the reflected ray's height: the dome's horizon near the horizon, its middle higher, and, while the
+// sun is low, its glow along its bearing (P10b's Golden Hour, OG-147: the far water mirrors the gold and pink of the sky). It was one colour, the middle
+// half-way to the horizon, darkened at a grazing angle, under a Fresnel capped at .55, so at 17h30 the harbour's water read a saturated teal
+// to the horizon. The Fresnel now reaches .88 at grazing (water's own is near 1); looking down, it is .03, so the near water keeps its body.
 function landWater(sh){
   sh.uniforms.uLSky=LAND.waterSky||(LAND.waterSky={value:new THREE.Color(.5,.66,.86)});
   sh.uniforms.uLSun=LAND.waterSun||(LAND.waterSun={value:new THREE.Vector3(0,1,0)});
   sh.uniforms.uLGlint=LAND.waterGlint||(LAND.waterGlint={value:1});
   sh.uniforms.uLSea=LAND.waterSea||(LAND.waterSea={value:new THREE.Color(1,1,1)}); // S2682 — the island's sea (Aurenne's turquoise), a tint on the lit water
+  sh.uniforms.uLHor=LAND.waterHor||(LAND.waterHor={value:new THREE.Color(1,1,1)}); // S2887 — the sky's horizon and the sun's glow, mirrored by the reflected ray's height
+  sh.uniforms.uLGlow=LAND.waterGlow||(LAND.waterGlow={value:new THREE.Color(0,0,0)});
   sh.vertexShader='varying vec3 vLWW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLWW = (modelMatrix * vec4(position, 1.)).xyz;');
-  sh.fragmentShader='uniform vec3 uLSky; uniform vec3 uLSun; uniform vec3 uLSea; uniform float uLGlint; varying vec3 vLWW;\n'+LAND_NOISE+sh.fragmentShader.replace('#include <opaque_fragment>',`
+  sh.fragmentShader='uniform vec3 uLSky; uniform vec3 uLSun; uniform vec3 uLSea; uniform vec3 uLHor; uniform vec3 uLGlow; uniform float uLGlint; varying vec3 vLWW;\n'+LAND_NOISE+sh.fragmentShader.replace('#include <opaque_fragment>',`
   { outgoingLight *= uLSea; vec2 p = vLWW.xz; float e = .9;
     float a = lfb(p / 7.), bx = lfb((p + vec2(e, 0.)) / 7.), bz = lfb((p + vec2(0., e)) / 7.);
     float a2 = lfb(p / 31. + 5.), bx2 = lfb((p + vec2(e, 0.)) / 31. + 5.), bz2 = lfb((p + vec2(0., e)) / 31. + 5.);
     vec3 nw = normalize(vec3((a - bx) * 1.4 + (a2 - bx2) * 2.2, 1., (a - bz) * 1.4 + (a2 - bz2) * 2.2));
     vec3 V = normalize(cameraPosition - vLWW);
-    float fr = pow(1. - max(dot(V, nw), 0.), 5.) * .55 + .04;
-    vec3 Rv = reflect(-V, nw);
-    vec3 refl = mix(uLSky * .85, uLSky * 1.2, clamp(Rv.y * 2., 0., 1.));
+    float fr = pow(1. - max(dot(V, nw), 0.), 5.) * .85 + .03;
+    vec3 Rv = reflect(-V, nw), sd = normalize(uLSun);
+    vec3 refl = mix(uLHor, uLSky * 1.1, smoothstep(.02, .35, Rv.y));
+    refl += uLGlow * pow(max(dot(normalize(Rv.xz + 1e-4), normalize(sd.xz + 1e-4)), 0.), 4.) * (1. - smoothstep(0., .4, Rv.y)) * (1. - smoothstep(.2, .6, sd.y)) * .6;
     outgoingLight = mix(outgoingLight, refl, fr);
-    outgoingLight += vec3(1., .88, .66) * pow(max(dot(Rv, normalize(uLSun)), 0.), 300.) * 4. * uLGlint;
+    outgoingLight += vec3(1., .88, .66) * pow(max(dot(Rv, sd), 0.), 300.) * 4. * uLGlint;
     diffuseColor.a = mix(diffuseColor.a, 1., fr * .6); }
   #include <opaque_fragment>`);
 }
@@ -331,7 +338,7 @@ function landAtmosphere(){
       C.uHi.value.lerp(_lC.zen.copy(L.hor).lerp(L.sun,.3).multiplyScalar(2.2),.5*nm);}
     C.uRim.value.copy(L.glow).multiplyScalar(L.glowK*.9+.15*day);if(st>0)C.uRim.value.lerp(U.uBreak.value,st*.5);C.uOp.value=.88+.12*cloud;C.uGrow.value=1+cloud*.7;C.uCover.value=Math.min(1.06,(L.cover==null?1:L.cover)+cloud*1.2); /* the island's share of the heaps (#719), all of them under a lid */
     LAND.clouds.rotation.y=(worldState.gameTimeAbsMinutes||0)*.00012;}
-  if(LAND.waterSky){LAND.waterSky.value.copy(L.mid).lerp(L.hor,.5);LAND.waterSun.value.copy(U.uSun.value);LAND.waterGlint.value=Math.max(0,el)*(1-cloud);
+  if(LAND.waterSky){LAND.waterSky.value.copy(L.mid).lerp(L.hor,.5);if(LAND.waterHor){LAND.waterHor.value.copy(U.uHor.value).lerp(U.uHaze.value,U.uFoot.value.w);LAND.waterGlow.value.copy(L.glow).multiplyScalar(L.glowK*(1-cloud));}LAND.waterSun.value.copy(U.uSun.value);LAND.waterGlint.value=Math.max(0,el)*(1-cloud);
     if(LAND.waterSea)LAND.waterSea.value.copy(L.sea).multiplyScalar(1-.3*cloud);} /* an overcast's sea is a darker, duller water */
   LAND.exposure=L.exp;LAND.bloomK=L.bloom;LAND.vig=L.vig;
   LAND.cloud=cloud;landStreak(); /* S2611 — the falling star's streak, by the clock */
