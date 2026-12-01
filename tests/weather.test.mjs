@@ -1,4 +1,5 @@
-// Fog thickens, rain is muffled indoors, snow is a low wind, snow settles and melts, the sky agrees with the clock.
+// Fog thickens, rain is muffled indoors, snow is a low wind. Snow settling and melting and the sky are `weather2` (Session 2894: the two
+// 9,000-frame spins put the whole past the 900 s cap on a slow runner).
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld(); const stop = g.keepAlive();
@@ -77,19 +78,5 @@ const audio = await page.evaluate(() => { try { initAudio(); } catch (e) {}
 check('rain muffled indoors (about a fifth)', audio.inside.gain < audio.out.gain * .3 && audio.inside.gain > 0, audio);
 check('rain nearly gone underground', audio.dungeon.gain < audio.out.gain * .1);
 check('snow is a low wind, not a hiss', audio.snow.hz < 600, audio.snow);
-await page.evaluate(() => { WORLD.wx.cover = 0; });
-await g.spin('snow', 9000);
-const cover = await page.evaluate(() => WORLD.wx.cover);
-check('snow settles after a few minutes', cover > .9, cover);
-await g.spin('clear', 9000);
-check('and melts off in the home province', (await page.evaluate(() => WORLD.wx.cover)) < .1);
-// sky
-const sky = async (h) => { await page.evaluate((h) => forceTime(h), h); await g.spin('clear', 40);
-  return page.evaluate(() => { const S = WORLD.sky; return { sun: S.sun.material.opacity, moon: S.moon.material.opacity, stars: S.stars.material.opacity }; }); };
-const noon = await sky(12), night = await sky(0);
-check('sun by day, not by night', noon.sun > .9 && night.sun === 0, { noon, night });
-check('moon and stars by night', night.moon > .8 && night.stars > .8 && noon.stars === 0);
-await g.spin('storm', 40);
-check('a storm hides the sky', (await page.evaluate(() => WORLD.sky.stars.material.opacity)) < .05);
 stop();
 await g.close();

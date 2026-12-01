@@ -15,7 +15,9 @@ const halls = await page.evaluate(() => WORLD.settle.get('dunmore').houses.filte
 check(`Dunmore's two guild halls stand as the kit's hall (${halls.join(', ')})`, halls.includes('guild_f') && halls.includes('guild_m'), halls);
 fs.mkdirSync(path.join(here, '../docs/prototypes'), { recursive: true });
 
-for (const type of ['guild_f', 'guild_m']) {
+// Session 2894 (QA): one hall a file for CI's 900 s cap (the weekly run of 29 Nov killed the whole at 900 s; 610 s alone here). This
+// file walks the Fighters' hall; `kitguild2` sets `KITGUILD_HALLS` to the Mages' and imports it. Every check is the one the whole held.
+for (const type of globalThis.KITGUILD_HALLS || ['guild_f']) {
   if (!halls.includes(type)) continue;
   const tag = type === 'guild_f' ? 'the Fighters’ hall' : 'the Mages’ hall';
   await page.evaluate(type => { const h = WORLD.settle.get('dunmore').houses.find(h => h.type === type && h.kit && h.kit.kind === 'guildhall'); window._H = h; forceTime(12); px = h.exitX; pz = h.exitZ; goToInterior(h); }, type);
