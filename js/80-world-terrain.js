@@ -236,9 +236,24 @@
         try{const c=cellOf(x,z),cl=getCell(c[0],c[1]);seaBare(x,z,cl?cl.islets:null);f=SEA_F;isl=SEA_ISL;}finally{SEA_F=kf;SEA_ISL=ki;}
         let w=(f>.36&&f<.475&&isl>=1)?sstep(.2,.32,fbm(x,z,900,SEED+90,2)):0;
         const D=L.d;for(let q=0;w>0&&q<D.length;q+=3){const dx=x-D[q],dz=z-D[q+1],R=D[q+2];if(dx*dx+dz*dz<R*R)w*=sstep(R-120,R,Math.hypot(dx,dz));}
-        if(w>.5){const a=hash01(gi,gj,64),b=hash01(gi,gj,65);S={x,z,r:6+8*a,H:26+30*b*(.6+.4*a)};}}}
+        if(w>.5){const a=hash01(gi,gj,64),b=hash01(gi,gj,65);S={x,z,r:6+8*a,H:26+30*b*(.6+.4*a),f};}}}
     SEA_STACKS.set(k,S);return S;}
-  function seaStackH(x,z,h){const S=seaStackAt(Math.floor(x/STACK_G),Math.floor(z/STACK_G));if(!S)return h;
+  /* S2878 — the sea keep (P10b's *Coastal Cliffs*, OG-147: a keep on a crag standing in the sea under the cliffs; the critic's gatelands-coast,
+     "no keep on a stack"). A stack holds one when it is the nearest the brink (seaBare's f, highest) of every stack within five squares
+     (700 m) each way, so keeps stand at least 700 m apart along a cliffed coast, each on the stack crowded closest under its cliff. That stack
+     is a crag: 15 m in radius or more, no lean, its sides falling steep to a flat top 95% of its height up, and on it the Gatelands' tower house
+     bare (PKIT.places.towerhouse, o.bare: the tower alone; Michael's A on #401), its door turned to the land. Decided once every square round it
+     has been read outside the cells' making (a square read then is not cached, and neither is this). -> the stack, its .keep set, or 0 */
+  const SEA_KEEP_R=15,SEA_KEEP_N=5;
+  function seaStackKeep(gi,gj){const S=seaStackAt(gi,gj);if(!S||S.keep!==undefined)return S;
+    let win=true;
+    for(let j=gj-SEA_KEEP_N;j<=gj+SEA_KEEP_N;j++)for(let i=gi-SEA_KEEP_N;i<=gi+SEA_KEEP_N;i++){if(i===gi&&j===gj)continue;
+      const T=seaStackAt(i,j);if(!SEA_STACKS.has(i+','+j))return S;if(T&&T.f>S.f)win=false;}
+    S.keep=win?1:0;
+    if(win){S.r=Math.max(S.r,SEA_KEEP_R);S.H=Math.max(S.H,30);S.lx=0;S.lz=0;
+      let best=-1e9;for(let q=0;q<16;q++){const a=q/16*6.2832,h=rawH(S.x+Math.sin(a)*70,S.z+Math.cos(a)*70);if(h>best){best=h;S.ry=a;}}} /* the door (+z) to the highest ground 70 m off: the land */
+    return S;}
+  function seaStackH(x,z,h){const S=seaStackKeep(Math.floor(x/STACK_G),Math.floor(z/STACK_G));if(!S)return h;
     const dx=x-S.x,dz=z-S.z;if(dx*dx+dz*dz>(S.r*1.3+8)*(S.r*1.3+8))return h;
     const d=Math.hypot(dx,dz)/(1+.55*(fbm(x,z,22,SEED+92,2)-.5));
     const s=sstep(S.r-1,S.r-8,d);if(s<=0)return h;
@@ -252,27 +267,40 @@
   function placeSeaStacks(c){
     const x0=c.ox,z0=c.oz,L=[];
     for(let j=Math.floor(z0/STACK_G);j<=Math.floor((z0+SIZE)/STACK_G);j++)for(let i=Math.floor(x0/STACK_G);i<=Math.floor((x0+SIZE)/STACK_G);i++){
-      const S=seaStackAt(i,j);if(S&&S.x>=x0&&S.x<x0+SIZE&&S.z>=z0&&S.z<z0+SIZE)L.push(S);}
+      const S=seaStackKeep(i,j);if(S&&S.x>=x0&&S.x<x0+SIZE&&S.z>=z0&&S.z<z0+SIZE)L.push(S);}
     if(!L.length)return null;
     const N=9,P=[],C=[],I=[],col=new THREE.Color(),cut=cc=>{if(window.OG_LOOK==='new'&&typeof LAND!=='undefined'){const l=cc.r*.299+cc.g*.587+cc.b*.114,k=LAND.k.value.x;cc.multiplyScalar(k+(.82-k)*sstep(.5,.78,l));}else cc.multiplyScalar(.72);return cc;};
     const put=(x,y,z,cc)=>{P.push(x,y,z);C.push(cc.r,cc.g,cc.b);return P.length/3-1;};
+    const KEEP_RING=[[-10,1.3,0],[0,1.14,1],[.3,1.04,2],[.6,.97,2],[.85,.92,2],[1,.88,2]]; /* S2878 — a keep's crag: steep, no spire, a flat top */
     const RING=[[-10,1.3,0],[0,1.14,1],[.3,1.02,2],[.58,.86,2],[.82,.7,2],[1,.58,2]]; /* the stack's rings: [height (-10 m, the waterline, then a part of its top), radius ×, colour: 0 the sea floor, 1 the wet foot, 2 the stone]; S2871: six, tapering to a spire's 58% (was a drum's 90%) */
     for(const S of L){
       for(const q of [0,Math.PI/4])STATIC_SOL.push({cx:S.x,cz:S.z,rx:S.r*.75,rz:S.r*.75,c:Math.cos(q),s:Math.sin(q),seaStack:1}); /* two boxes crossed, an octagon about its body: no walking up the land inside it */
       if(S.lx===undefined){const la=hash01(Math.round(S.x),Math.round(S.z),69)*Math.PI*2,lm=S.r*.25*hash01(Math.round(S.z),Math.round(S.x),70);S.lx=Math.cos(la)*lm;S.lz=Math.sin(la)*lm;} /* S2871: a lean, up to a quarter of its radius at the top, growing as the square of the height */
-      const ctr=seaStackTop(S,S.x,S.z,0)*1.04,R=[];
+      const KP=S.keep===1,RG=KP?KEEP_RING:RING,Y=S.H*.95,ctr=KP?Y:seaStackTop(S,S.x,S.z,0)*1.04,R=[];
       for(let a=0;a<N;a++){const th=a/N*Math.PI*2+S.r,co=Math.cos(th),sn=Math.sin(th),rho=S.r*(1+.55*(fbm(S.x+co*S.r,S.z+sn*S.r,22,SEED+92,2)-.5)),ty=seaStackTop(S,S.x+co*rho,S.z+sn*rho,S.r);
-        R.push(RING.map(([t,f,k],q)=>{const rr=rho*f*(1+(hash01(a+q*31,Math.round(S.x+S.z),67)-.5)*.3),y=t<=0?t:ty*t*(q===RING.length-1?.88+.24*hash01(a,Math.round(S.z),68):1),lt=Math.max(0,t)*t;
+        R.push(RG.map(([t,f,k],q)=>{const rr=rho*f*(1+(hash01(a+q*31,Math.round(S.x+S.z),67)-.5)*(KP?.12:.3)),y=t<=0?t:KP?Y*t:ty*t*(q===RG.length-1?.88+.24*hash01(a,Math.round(S.z),68):1),lt=Math.max(0,t)*t;
           if(k===0)col.copy(DEEP_C);else if(k===1)col.copy(CLIFF_SEA_C).multiplyScalar(.9);else col.copy(CLIFF_SEA_C).lerp(STACK_LIT_C,.35+.25*t).multiplyScalar(1.15+.4*hash01(q,Math.round(S.x)+a,66));
           return put(S.x+co*rr+S.lx*lt,y,S.z+sn*rr+S.lz*lt,cut(col));}));}
       groundColor(S.x,S.z,ctr,1,col);cut(col);const m=put(S.x+S.lx,ctr,S.z+S.lz,col),cap=[];
-      for(let a=0;a<N;a++){const q=R[a][RING.length-1];cap.push(put(P[q*3],P[q*3+1],P[q*3+2],col));}
+      for(let a=0;a<N;a++){const q=R[a][RG.length-1];cap.push(put(P[q*3],P[q*3+1],P[q*3+2],col));}
       for(let a=0;a<N;a++){const b=(a+1)%N;
-        for(let q=0;q<RING.length-1;q++)I.push(R[a][q+1],R[b][q],R[a][q],R[a][q+1],R[b][q+1],R[b][q]);
+        for(let q=0;q<RG.length-1;q++)I.push(R[a][q+1],R[b][q],R[a][q],R[a][q+1],R[b][q+1],R[b][q]);
         I.push(m,cap[b],cap[a]);}}
     let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
     geo.setIndex(I);geo=geo.toNonIndexed();geo.computeVertexNormals(); /* faceted, as cut stone: every face its own normal */
-    const fm=new THREE.Mesh(geo,VC_MAT);fm.name='sea stacks';fm.userData.seaStacks=L.length;fm.castShadow=false;fm.receiveShadow=true;sc.add(fm);return fm;}
+    const fm=new THREE.Mesh(geo,VC_MAT);fm.name='sea stacks';fm.userData.seaStacks=L.length;fm.castShadow=false;fm.receiveShadow=true;sc.add(fm);
+    for(const S of L)if(S.keep===1)try{placeSeaKeep(S);}catch(e){console.warn('sea keep',e);}
+    return fm;}
+  /* S2878 — the sea keep's body: the bare tower house on its crag's flat top (0.06 under it, as a ruin on its pad), its middle (0, -6 in the kit's
+     frame) over the crag's, its door to the land; near, the kit as drawn, and past SEA_KEEP_LOD the kit's far copy (one draw on VC_MAT). No solids
+     of its own (the crag's keep you off it) and no record: nobody goes up. In SEA_KEEPS while its cell stands. -> the LOD */
+  const SEA_KEEPS=[],SEA_KEEP_LOD=420;
+  function placeSeaKeep(S){if(window.OG_LOOK!=='new'||typeof PKIT==='undefined'||!PKIT.places||!PKIT.places.towerhouse)return null;
+    const id=`seakeep_${Math.round(S.x)}_${Math.round(S.z)}`,A=PKIT.places.towerhouse({key:id,bare:true}),g=A.group;g.name='sea keep near';g.userData.noBake=true;
+    const lo=A.far.map(([fg,col])=>[fg,new THREE.Matrix4(),new THREE.Color(col)]),far=new THREE.Mesh(mergeGeos(lo),VC_MAT);lo.forEach(([fg])=>fg.dispose());far.name='sea keep far';far.castShadow=true;far.receiveShadow=true;
+    const LD=new THREE.LOD();LD.name='sea keep';LD.position.set(S.x+6*Math.sin(S.ry),S.H*.95-.06,S.z+6*Math.cos(S.ry));LD.rotation.y=S.ry;LD.addLevel(g,0);LD.addLevel(far,SEA_KEEP_LOD,.05);sc.add(LD);
+    for(let i=SEA_KEEPS.length-1;i>=0;i--)if(SEA_KEEPS[i].id===id||!SEA_KEEPS[i].group.parent)SEA_KEEPS.splice(i,1);
+    SEA_KEEPS.push({id,x:S.x,z:S.z,y:S.H*.95,r:S.r,ry:S.ry,group:LD,tris:A.tris,draws:A.draws,farTris:Math.round(far.geometry.attributes.position.count/3)});return LD;}
   // S1758 — the land keyed by place. landH reads the live REGIONS and PEAKS and rawH the INLETS: the loaded cells' only, so a height far
   // from the player depended on what had loaded (S1752: wreck beds 2.91 m apart between two boots). withPlace(x,z,fn) runs fn with those
   // three lists holding the 3×3 cells round the point's own cell (getCell), which is exactly what is loaded when the player stands in that
