@@ -5,7 +5,7 @@
 // gone and the lord sends you to find her; walked out to the spot, E opens her dialogue and finds her; *It's done.* does
 // not take the service; *Serve* turns it in once and names the second rank; and with the lord's own job in hand, *Serve*
 // still gives the sixth service; and once it is turned in no Rowe is left sitting on the land (Session 463). Each step is taken as a player takes it: the lord's own dialogue, E in front of Rowe.
-// Session 2878 (QA): split by line for CI's 900 s cap. The weekly run of 29 Nov (46274186227, shard 18) killed the first try at
+// Session 2879 (QA): split by line for CI's 900 s cap. The weekly run of 29 Nov (46274186227, shard 18) killed the first try at
 // 900 s on a slow runner, in the Compact's half; the retry passed in 881 s. This file walks the League's line; `rowelines2`
 // sets `ROWELINES_LINES` to the Compact's and shares this body. The checks are unchanged.
 import { boot, check } from './lib/game.mjs';
