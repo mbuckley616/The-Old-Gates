@@ -16,7 +16,11 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(h
 // were lost to a silent duplicate in two days before it, S2436-S2443)
 export const SMOKE = ['looknew', 'saves', 'resolver', 'player', 'dungeon', 'autosave', 'topnames'];
 // a pull request's few suites go in short shards so it reports in minutes; the weekly run's in long ones under the job's hour
-const SOME_SHARD_SECS = 6 * 60, FULL_SHARD_SECS = 35 * 60, MAX_SHARDS = 20;
+// Session 2901: a full run takes up to 32 shards, a pull request still 20. The weekly run of 29 Nov (46274186227) packed 2,233
+// minutes of tests/times.json into 20 shards of 112, its runners ran 0.9-1.8 times the table, and five shards were cut at the
+// job's 240 minutes. At 32 a shard is 70 minutes by the table, 126 at the slowest runner seen, and the twelve past GitHub's
+// twenty jobs at once wait for a free runner: the same runner-minutes, and none lost to the limit.
+const SOME_SHARD_SECS = 6 * 60, FULL_SHARD_SECS = 35 * 60, MAX_SHARDS = 20, MAX_FULL_SHARDS = 32;
 
 const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
 // Session 1226: a suite named in tests/skip.json (red or too slow on the new look) is no suite of any run
@@ -32,7 +36,7 @@ export function selectSuites({ base, head = 'HEAD', full = false } = {}) {
   const cost = list => list.reduce((t, s) => t + (secs[s] || 60), 0);
   const pack = (mode, suites, reason) => {
     const per = mode === 'full' ? FULL_SHARD_SECS : SOME_SHARD_SECS;
-    const n = mode === 'none' ? 0 : Math.max(1, Math.min(MAX_SHARDS, Math.ceil(cost(suites) / per)));
+    const n = mode === 'none' ? 0 : Math.max(1, Math.min(mode === 'full' ? MAX_FULL_SHARDS : MAX_SHARDS, Math.ceil(cost(suites) / per)));
     return { mode, n, shards: Array.from({ length: n }, (_, i) => i + 1), suites, reason };
   };
   if (full || !base) return pack('full', all, full ? 'asked for every suite' : 'no base to compare with');
