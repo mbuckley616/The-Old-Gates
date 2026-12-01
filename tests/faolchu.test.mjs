@@ -91,8 +91,8 @@ check(`the kit's arms wind up (the hand ${arm.back} back) and rake (${arm.rake} 
 const rear = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), out = {}, V = new THREE.Vector3();
   const raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; invOpen = true; const C = playClockS;
   const stageAll = (nm, e, w, G) => { const y = b => +(b.getWorldPosition(V).y - G.position.y).toFixed(2);
-    const stage = (set) => { e._rearUntil = 0; e._openUntil = 0; set(); let t = performance.now(); for (let i = 0; i < 30; i++) tickCreatures(1 / 60, t += 1000 / 60);
-      G.updateMatrixWorld(true); return { m: w._bpW ? w._bpW.m : null, K: +(w._bpK || 0).toFixed(2), head: y(w.B.head), fore: Math.min(y(w.B.pfL), y(w.B.pfR)), hind: [y(w.B.phL), y(w.B.phR)] }; };
+    const stage = (set) => { e._rearUntil = 0; e._openUntil = 0; set(); let t = performance.now(), fl = 0; for (let i = 0; i < 30; i++) { const f0 = w.flap || 0; tickCreatures(1 / 60, t += 1000 / 60); fl = ((w.flap || 0) - f0 + Math.PI * 2) % (Math.PI * 2); }
+      G.updateMatrixWorld(true); return { m: w._bpW ? w._bpW.m : null, K: +(w._bpK || 0).toFixed(2), head: y(w.B.head), fore: Math.min(y(w.B.pfL), y(w.B.pfR)), hind: [y(w.B.phL), y(w.B.phR)], wing: +(w.wing || 0).toFixed(2), pace: +(fl * 60).toFixed(1) }; };
     const r = {}; r.phased = bossPhased(e);
     r.idle = stage(() => {});
     r.rear = stage(() => { e.hp = e.maxHp * .55; e._phase = 1; const pc = playClockS; bossPhaseTick(e, performance.now()); r.set = +(e._rearUntil - pc).toFixed(2); e._rearUntil = C + BOSS_PHASES.rear * .4; e._openUntil = 0; });
@@ -116,5 +116,34 @@ check(`the Faolchú rears: its head up ${(rear.faolchu.rear.head - rear.faolchu.
 check(`a world dragon rears under the open sky: its head up ${(rear.dragon.rear.head - rear.dragon.idle.head).toFixed(2)} m, its forefeet up ${(rear.dragon.rear.fore - rear.dragon.idle.fore).toFixed(2)} m`,
   rear.dragon.rear.head > rear.dragon.idle.head + 1 && rear.dragon.rear.fore > rear.dragon.idle.fore + 1, rear.dragon);
 check('and the hind feet stay where they stood through the rear and the slam (within a tenth of the body\'s rise)', RW.every(r => ['rear', 'slam'].every(s => r[s].hind.every((h, i) => Math.abs(h - r.idle.hind[i]) <= .1 * (r.rear.head - r.idle.head) + .03))), RW.map(r => [r.idle.hind, r.rear.hind, r.slam.hind]));
+// Session 2881: a dragon's wings in its rear (WG_WING_REAR): roused (alert) they beat at 6.5 rad/s; going up and in the slam they are spread
+// and beat faster (the world's dragon staged here is not yet roused, so its idle wings are folded), standing winded they half fold and beat slowly, and after they are as roused again
+const DW = rear.dragon;
+check(`a world dragon's wings beat hard as it rears (${DW.idle.pace} → ${DW.rear.pace} rad/s, the slam ${DW.slam.pace}), spread (${DW.rear.wing}), and half fold, slow, standing open (${DW.open.wing}, ${DW.open.pace} rad/s)`,
+  DW.rear.pace > DW.idle.pace * 1.6 && DW.slam.pace > DW.rear.pace && DW.rear.wing > .9 && DW.open.wing < .6 && DW.open.pace < DW.idle.pace * .5 && Math.abs(DW.after.pace - DW.idle.pace) < .5, DW);
+// Session 2881: the kit Faolchú's four arms in the rear (hcArmsRear): the driver has no arms, so the rear left them at the gait's swing. Going up
+// the fore pair is thrown up, held out to the side, the hind pair lifted; in the slam the fore claws come down; standing open they hang below their rest
+const kitRear = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), x = px + fx * 9, z = pz + fz * 9, V = new THREE.Vector3();
+  const { g: G, limbs } = buildFaolchuMesh(BOSSES.Faolchu); G.position.set(x, WORLD.worldH(x, z), z); WORLD.scene.add(G);
+  const w = limbs.wolf, e = { x, z, dead: false, alert: true, isBoss: true, bossId: 'faolchu', bossDef: BOSSES.Faolchu, hp: 100, maxHp: 100, name: 'Faolchú', telegraphT: 0, path: [], id: 'f4faol:2' }; w.e = e;
+  CAM.position.set(px, worldH(px, pz) + 1.65, pz); CAM.updateMatrixWorld(true);
+  let k = 0, t = 7e5; HBODY.last = -1e9; while (!w.hc && !w.hcFail && k++ < 400) { const t1 = performance.now(); while (JOBS.length && performance.now() - t1 < 2000) runJobs(); tickCreatures(1 / 60, t += HBODY.gap + 1); }
+  if (!w.hc) { WORLD.scene.remove(G); return { none: true, fail: !!w.hcFail, ok: hcOk(w), k }; }
+  const raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; invOpen = true; const C = playClockS, by = w.hc.C.byName;
+  // in the trunk's own frame (the spine's first bone), so the rear's pitch of the whole body is not read as the arms' own lift
+  const at = n => { G.updateMatrixWorld(true); const p = by.spine0.worldToLocal(by[n].getWorldPosition(V.clone())), q = by.spine0.worldToLocal(by[n.replace('_3', '_0')].getWorldPosition(V.clone())); return { up: +(p.y - q.y).toFixed(3), out: +Math.abs(p.x - q.x).toFixed(3) }; };
+  const stage = set => { e._rearUntil = 0; e._openUntil = 0; set(); for (let i = 0; i < 30; i++) tickCreatures(1 / 60, t += 1000 / 60);
+    return { m: w._bpW ? w._bpW.m : null, fL: at('arm0L_3'), fR: at('arm0R_3'), hL: at('arm1L_3'), hR: at('arm1R_3') }; };
+  const r = {};
+  try { r.idle = stage(() => {}); r.rear = stage(() => { e._rearUntil = C + BOSS_PHASES.rear * .4; }); r.slam = stage(() => { e._rearUntil = C + BOSS_PHASES.rear * .1; });
+    r.open = stage(() => { e._openUntil = C + BOSS_PHASES.open * .4; }); r.after = stage(() => {}); }
+  finally { window.requestAnimationFrame = raf; invOpen = false; e._rearUntil = e._openUntil = 0; WORLD.scene.remove(G); tickCreatures(1 / 60, t += 17); }
+  return r; });
+console.log('  kit rear:', JSON.stringify(kitRear));
+const KR = kitRear;
+check(`the kit Faolchú's fore arms are thrown up as it rears: the claws ${KR.idle && KR.idle.fL.up} → ${KR.rear && KR.rear.fL.up} m over the shoulder (L), ${KR.idle && KR.idle.fR.up} → ${KR.rear && KR.rear.fR.up} (R), kept out to the side (${KR.idle && KR.idle.fL.out} → ${KR.rear && KR.rear.fL.out} m), not closed over the back; the hind pair lifted`,
+  !KR.none && KR.rear.m === 'raise' && ['fL', 'fR'].every(a => KR.rear[a].up > KR.idle[a].up + .3 && KR.rear[a].out > KR.idle[a].out * .75) && ['hL', 'hR'].every(a => KR.rear[a].up > KR.idle[a].up + .03), KR);
+check('they rake down in the slam, hang below their rest standing open, and come home after', !KR.none && KR.slam.m === 'slam' && KR.open.m === 'open'
+  && ['fL', 'fR'].every(a => KR.slam[a].up < KR.rear[a].up - .1 && KR.open[a].up < KR.idle[a].up && Math.abs(KR.after[a].up - KR.idle[a].up) < .05), KR);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
