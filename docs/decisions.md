@@ -45,6 +45,16 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 
 **Recommendation.** B: the first walk out of town meets tier 1 and 2 foes, and the Wastes still bite where they are the Wastes. The camp suites (`packturns`, `archercover`) move to a spot of the tier they mean, whichever is chosen.
 
+### Under the sea: the shelf alone, a sea with a deep, or a deep with currents and the Abyss? (from the designer, 2026-12-01, #2292)
+**The question.** The open sea is a flat 8 m plain today (`rawH` blends every sea point to −8), so a dive takes 7 s of a 40 s breath, air never runs out, and Water Breathing saves nothing. Backlog L10 (OG-125) asks for air, currents and depth as the diver's risks: how much of that should the sea have?
+
+**Options.**
+- **A.** Air that counts on the shelf: the sea stays 8 m; chests move inside holds and drowned houses, 6–10 m in, and one wreck in three keeps an air pocket. Three sessions.
+- **B (recommended).** A sea with a deep: the bed as today within 300 m of land, a slope to 30 m by 700 m, the deep at 30–40 m beyond. Dark and cold by depth, a 4 kg diver's stone, wreck chests a tier up below 15 m and two below 30 m, whale falls back to 25–35 m, charts shaded by depth. Everything on the shelf stays. Five sessions (one deep-work for the bed).
+- **C.** B, plus a race carrying a diver at 60% of its set, flooded sea caves with the tide through them, and the Root's door on a trench floor 80 m down. Nine sessions.
+
+**Recommendation.** B: it turns the note's risks into choices (air against depth; Water Breathing and Long breath worth having) without moving anything built, and leaves the Root's door to the quest writer's Act III. Proposal: `docs/design/under-the-sea.md`.
+
 ## Answered
 ### The courtyard house on a terraced town (from the look builder, 2026-11-29, #2236)
 **The question.** Since the terraced towns landed (S2793–S2811), no Aurennais port has the courtyard house (PKIT.au.courtyard, Michael's A on #329 and #318), nor does an inland town on terraces; only the flat towns keep it, and `courthouse` is red on main. A terrace band is 28 m between its edges with a cross street through its middle, so a house fronting a street has about 11 m before the bank; the courtyard house is 15.5 m deep. Facing it onto a climbing street puts it across the band's cross street, and sliding it along its street (±10 m) finds nowhere.
