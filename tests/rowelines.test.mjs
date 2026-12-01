@@ -5,6 +5,9 @@
 // gone and the lord sends you to find her; walked out to the spot, E opens her dialogue and finds her; *It's done.* does
 // not take the service; *Serve* turns it in once and names the second rank; and with the lord's own job in hand, *Serve*
 // still gives the sixth service; and once it is turned in no Rowe is left sitting on the land (Session 463). Each step is taken as a player takes it: the lord's own dialogue, E in front of Rowe.
+// Session 2879 (QA): split by line for CI's 900 s cap. The weekly run of 29 Nov (46274186227, shard 18) killed the first try at
+// 900 s on a slow runner, in the Compact's half; the retry passed in 881 s. This file walks the League's line; `rowelines2`
+// sets `ROWELINES_LINES` to the Compact's and shares this body. The checks are unchanged.
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -38,7 +41,7 @@ const meet = async (getter, re) => { const ok = await page.evaluate((src) => { c
     r.said = await page.evaluate(() => (document.getElementById('dlg-text') || {}).textContent || ''); }
   await page.evaluate(() => { try { if (dlgOpen) closeDialog(); } catch (e) {} }); return r; };
 
-for (const fk of ['league', 'compact']) {
+for (const fk of (globalThis.ROWELINES_LINES || ['league'])) {
   const L = LINES[fk];
   const seat = await page.evaluate((fk) => { WORLD.anchoredPlaces(); const s = WORLD.siteAnywhere(WORLD.FACTIONS[fk].seat); return { id: s.id, name: s.name, kind: s.kind, x: s.x, z: s.z }; }, fk);
   const home = async () => { await page.evaluate(([x, z]) => { px = x; pz = z; }, [seat.x, seat.z]); await g.settle(seat.id);
