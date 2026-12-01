@@ -92,7 +92,7 @@ const rear = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.c
   const raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; invOpen = true; const C = playClockS;
   const stageAll = (nm, e, w, G) => { const y = b => +(b.getWorldPosition(V).y - G.position.y).toFixed(2);
     const stage = (set) => { e._rearUntil = 0; e._openUntil = 0; set(); let t = performance.now(), fl = 0; for (let i = 0; i < 30; i++) { const f0 = w.flap || 0; tickCreatures(1 / 60, t += 1000 / 60); fl = ((w.flap || 0) - f0 + Math.PI * 2) % (Math.PI * 2); }
-      G.updateMatrixWorld(true); return { m: w._bpW ? w._bpW.m : null, K: +(w._bpK || 0).toFixed(2), head: y(w.B.head), fore: Math.min(y(w.B.pfL), y(w.B.pfR)), hind: [y(w.B.phL), y(w.B.phR)], wing: +(w.wing || 0).toFixed(2), pace: +(fl * 60).toFixed(1) }; };
+      G.updateMatrixWorld(true); return { m: w._bpW ? w._bpW.m : null, K: +(w._bpK || 0).toFixed(2), head: y(w.B.head), fore: Math.min(y(w.B.pfL), y(w.B.pfR)), hind: [y(w.B.phL), y(w.B.phR)], wing: +(w.wing || 0).toFixed(2), pace: +(fl * 60).toFixed(1), droop: +(w.wDroop || 0).toFixed(2), tip: w.B.wingL ? +(w.B.wingL.localToWorld(new THREE.Vector3(.62, -.04, -.22)).y - G.position.y).toFixed(2) : null }; };
     const r = {}; r.phased = bossPhased(e);
     r.idle = stage(() => {});
     r.rear = stage(() => { e.hp = e.maxHp * .55; e._phase = 1; const pc = playClockS; bossPhaseTick(e, performance.now()); r.set = +(e._rearUntil - pc).toFixed(2); e._rearUntil = C + BOSS_PHASES.rear * .4; e._openUntil = 0; });
@@ -121,6 +121,11 @@ check('and the hind feet stay where they stood through the rear and the slam (wi
 const DW = rear.dragon;
 check(`a world dragon's wings beat hard as it rears (${DW.idle.pace} → ${DW.rear.pace} rad/s, the slam ${DW.slam.pace}), spread (${DW.rear.wing}), and half fold, slow, standing open (${DW.open.wing}, ${DW.open.pace} rad/s)`,
   DW.rear.pace > DW.idle.pace * 1.6 && DW.slam.pace > DW.rear.pace && DW.rear.wing > .9 && DW.open.wing < .6 && DW.open.pace < DW.idle.pace * .5 && Math.abs(DW.after.pace - DW.idle.pace) < .5, DW);
+// Session 2885: standing winded the dragon's wings droop open to the ground (WG_WING_DROOP, rig.wDroop; the kit's fold to 1): the driver's
+// wing tip (its first finger's end) hangs well below where it stood roused and going up, and lifts again after; the heave (±0.06 rad on the
+// play clock) moves the winded tip by about 0.35 m, so the bounds are by share (0.33 m here, 0.67 on CI, of 1.35 roused)
+check(`standing winded a world dragon's wings droop (${DW.open.droop}): the wing tip ${DW.idle.tip} m roused, ${DW.rear.tip} going up, ${DW.open.tip} winded, ${DW.after.tip} after`,
+  DW.rear.droop === 0 && DW.open.droop > .7 && DW.open.tip < DW.idle.tip * .6 && DW.open.tip < DW.rear.tip - 1.5 && DW.after.droop < DW.open.droop * .5 && DW.after.tip > DW.open.tip + .3, DW);
 // Session 2881: the kit Faolchú's four arms in the rear (hcArmsRear): the driver has no arms, so the rear left them at the gait's swing. Going up
 // the fore pair is thrown up, held out to the side, the hind pair lifted; in the slam the fore claws come down; standing open they hang below their rest
 const kitRear = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), x = px + fx * 9, z = pz + fz * 9, V = new THREE.Vector3();

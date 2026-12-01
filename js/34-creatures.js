@@ -729,7 +729,8 @@ function wgAttack(w,s,p){const q=wgZero();
 // in the last 0.2 s it drops onto its forefeet, the head down. Standing open: the head hung low, the jaw open, the flanks heaving. The
 // charge's tell: the head low and the jaw open; the run is its gallop (the run moves it), the head carried low.
 const WGB={up:.75,wyrm:.3,tau:.08};
-const WG_WING_REAR={raise:[1,1.8],slam:[1,2.4],open:[.4,.35]}; /* Session 2881 — a dragon's wings while it rears: [how open (rig.wing), the beat's pace over the roused 6.5 rad/s]; the charge leaves them as they were */ /* a lair's wyrm already fills its cavern (dragonBody): it rears only a little, its wings up; under the open sky (S2877) a dragon rears as far as a bear */
+const WG_WING_REAR={raise:[1,1.8],slam:[1,2.4],open:[.4,.35]};
+const WG_WING_DROOP={tau:.3,heave:.06}; /* Session 2885 — standing winded a dragon's wings droop open to the ground (rig.wDroop 0..1, eased in τ 0.3 s by the rear's own weight): the kit's fold goes to 1, the plan's "hang open to the ground", the beat damped to a fifth and the wings heaving with the flanks (1.1 Hz, ± heave rad) */ /* Session 2881 — a dragon's wings while it rears: [how open (rig.wing), the beat's pace over the roused 6.5 rad/s]; the charge leaves them as they were */ /* a lair's wyrm already fills its cavern (dragonBody): it rears only a little, its wings up; under the open sky (S2877) a dragon rears as far as a bear */
 function wgBossPose(rig,e,p,dt){const W=typeof bossPoseWhat==='function'&&!rig.limp?bossPoseWhat(e):null;
   const k0=rig._bpK||0;rig._bpK=k0+((W?1:0)-k0)*(1-Math.exp(-dt/WGB.tau));if(!W&&rig._bpK<.004){rig._bpK=0;rig._bpW=null;return;}
   if(W)rig._bpW=W;const w=rig._bpW;if(!w)return;const K=rig._bpK,add=(j,x,f)=>{p[j][0]+=x*f;},set=(j,x,f)=>{p[j][0]+=(x-p[j][0])*f;};
@@ -745,7 +746,7 @@ function wgDead(){const p=wgZero();p.drop=0;p.neck=[.35,0,0];p.head=[.2,0,0];p.j
 function wgApply(rig,P){const B=rig.B;WG.JOINTS.forEach(j=>{const r=P[j];B[j].rotation.set(r[0],r[1],r[2]);});B.hips.position.y=wolfHipY(rig.k)-P.drop;if(rig.k.horse){B.tail1.rotation.x=-.3;B.tail2.rotation.x=-.05;} /* S262 — a horse's tail hangs, swinging only side to side */if(rig.k.neck){B.neck.rotation.x+=rig.k.neck;B.head.rotation.x-=rig.k.neck*.6;}
   if(rig.hunch){B.spine.rotation.x+=rig.hunch[0];B.neck.rotation.x+=rig.hunch[1];B.head.rotation.x+=rig.hunch[2];} // S211 — the Faolchú's hunch
   // a dragon's wings (S177): folded back along its flanks at rest, beating while it is roused (rig.wing 0..1 blends them)
-  if(B.wingL){const w=rig.wing||0,f=rig.flap||0;const z=-.3*(1-w)+(.15+.5*Math.sin(f))*w,y=1.35*(1-w);B.wingL.rotation.set(0,y,z);B.wingR.rotation.set(0,-y,-z);}}
+  if(B.wingL){const w=rig.wing||0,f=rig.flap||0,d=rig.wDroop||0,hv=d?WG_WING_DROOP.heave*Math.sin(playClockS*Math.PI*2*1.1):0;const z=(-.3*(1-w)+(.15+.5*Math.sin(f))*w*(1-.8*d))*(1-d)+(-.75+hv)*d,y=1.35*(1-w)*(1-d)+.45*d;B.wingL.rotation.set(0,y,z);B.wingR.rotation.set(0,-y,-z);}} /* S2885 — the driver's wing, drooped (rig.wDroop): half open out to the side and hanging down along it */
 // S427 — the beasts on the wolf's bones fall as ragdolls too (Michael's C on #107): the wolves, the Snow Wolf, the Dire Wolf
 // (and the Faolchú on it), the Ash Hound, the boar and the Cave Bear. Session 422's prototype made to run every frame, on the
 // people's loop (RAGDOLLS, tickRagdolls in 32-people.js, which calls R.step and R.apply): 31 points (hips, spine, neck, head and
@@ -903,7 +904,7 @@ function tickCreatures(dt,now){
     if(w>0||st>0)wgAttack(w,st,out);
     if(e&&(e.master||rig._bpK||typeof bossPhased==='function'&&bossPhased(e)))wgBossPose(rig,e,out,dt); /* S2866 — a master beast rears on its hind legs, comes down, stands winded, lowers its head to charge; S2877 — the Faolchú and a world dragon too, as the rules phase them */
     if(rig.B.wingL){const roused=e&&(e.alert||e._agg)?1:0,bp=rig._bpK&&rig._bpW?rig._bpW.m:null,DW=WG_WING_REAR[bp]||null;
-      rig.wing=(rig.wing||0)+((DW?roused+(DW[0]-roused)*rig._bpK:roused)-(rig.wing||0))*(1-Math.exp(-dt/(DW?.15:.5)));rig.flap=((rig.flap||0)+dt*6.5*(DW?1+(DW[1]-1)*rig._bpK:1))%(Math.PI*2);} /* S2881 — a dragon's wings in its rear: spread and beating hard going up and in the slam, half-folded and slow standing winded (WG_WING_REAR) */
+      rig.wing=(rig.wing||0)+((DW?roused+(DW[0]-roused)*rig._bpK:roused)-(rig.wing||0))*(1-Math.exp(-dt/(DW?.15:.5)));rig.flap=((rig.flap||0)+dt*6.5*(DW?1+(DW[1]-1)*rig._bpK:1))%(Math.PI*2);rig.wDroop=(rig.wDroop||0)+((bp==='open'?rig._bpK:0)-(rig.wDroop||0))*(1-Math.exp(-dt/WG_WING_DROOP.tau));if(rig.wDroop<.002)rig.wDroop=0;} /* S2881 — a dragon's wings in its rear: spread and beating hard going up and in the slam, half-folded and slow standing winded (WG_WING_REAR) */
     wgApply(rig,out);
   }
   WG_L=WOLF_LEGS;WG_LK=1;WG_U=null;
@@ -1674,9 +1675,9 @@ function hcArmsRear(rig,arms,w,K){const R=HC_FAOL_REAR,mix=(A,T,f)=>{if(f<=0)ret
 // (wgApply: rig.wing 0 to 1, rig.flap the beat's phase). The kit's wings take the same two numbers through its own pose's turns
 // (creatures.js, "wings rest half-folded … or beat"): folded at the plan's own rest (wingFold, 0.22; at 1 a dragon's wings hang open to
 // the ground) by 1 - rig.wing, and beating by sin(rig.flap) · rig.wing
-function hcWings(rig){const w=rig.wing||0,C=rig.hc.C,fold=(C.plan.wingFold??.5)*(1-w),f=rig.flap||0;
-  for(const W of rig.hc.wings){const s=W.side,flap=Math.sin(f+W.ph)*w;
-    W.arm[0].rotation.set(-.15*fold,-s*.7*fold,s*(.5*flap-.35*fold));W.arm[1].rotation.set(0,s*1.1*fold,-s*.3*flap);W.arm[2].rotation.set(0,-s*.9*fold,-s*.2*flap);
+function hcWings(rig){const w=rig.wing||0,C=rig.hc.C,d=rig.wDroop||0,fold=(C.plan.wingFold??.5)*(1-w)*(1-d)+d,f=rig.flap||0,hv=d?WG_WING_DROOP.heave*d*Math.sin(playClockS*Math.PI*2*1.1):0;
+  for(const W of rig.hc.wings){const s=W.side,flap=Math.sin(f+W.ph)*w*(1-.8*d);
+    W.arm[0].rotation.set(-.15*fold,-s*.7*fold,s*(.5*flap-.35*fold+hv));W.arm[1].rotation.set(0,s*1.1*fold,-s*.3*flap);W.arm[2].rotation.set(0,-s*.9*fold,-s*.2*flap);
     W.fing.forEach((b,k)=>b.rotation.set(0,s*(k/W.fing.length)*.4*fold,0));}
   const T=rig.hc.sway;if(T){const B=rig.B,y=1.5*(B.tail1.rotation.y+B.tail2.rotation.y+B.tail3.rotation.y)/T.length;for(const b of T)b.rotation.set(0,y,0);}}
 // Session 1375: a gargoyle's wings and tail. The driver folds its wings down its back while it sleeps as a statue and spreads them, beating
