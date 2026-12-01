@@ -122,9 +122,10 @@ const DW = rear.dragon;
 check(`a world dragon's wings beat hard as it rears (${DW.idle.pace} → ${DW.rear.pace} rad/s, the slam ${DW.slam.pace}), spread (${DW.rear.wing}), and half fold, slow, standing open (${DW.open.wing}, ${DW.open.pace} rad/s)`,
   DW.rear.pace > DW.idle.pace * 1.6 && DW.slam.pace > DW.rear.pace && DW.rear.wing > .9 && DW.open.wing < .6 && DW.open.pace < DW.idle.pace * .5 && Math.abs(DW.after.pace - DW.idle.pace) < .5, DW);
 // Session 2885: standing winded the dragon's wings droop open to the ground (WG_WING_DROOP, rig.wDroop; the kit's fold to 1): the driver's
-// wing tip (its first finger's end) hangs well below where it stood roused and going up, and lifts again after
+// wing tip (its first finger's end) hangs well below where it stood roused and going up, and lifts again after; the heave (±0.06 rad on the
+// play clock) moves the winded tip by about 0.35 m, so the bounds are by share (0.33 m here, 0.67 on CI, of 1.35 roused)
 check(`standing winded a world dragon's wings droop (${DW.open.droop}): the wing tip ${DW.idle.tip} m roused, ${DW.rear.tip} going up, ${DW.open.tip} winded, ${DW.after.tip} after`,
-  DW.rear.droop === 0 && DW.open.droop > .7 && DW.open.tip < DW.idle.tip - .8 && DW.open.tip < DW.rear.tip - .8 && DW.after.droop < DW.open.droop * .5 && DW.after.tip > DW.open.tip + .5, DW);
+  DW.rear.droop === 0 && DW.open.droop > .7 && DW.open.tip < DW.idle.tip * .6 && DW.open.tip < DW.rear.tip - 1.5 && DW.after.droop < DW.open.droop * .5 && DW.after.tip > DW.open.tip + .3, DW);
 // Session 2881: the kit Faolchú's four arms in the rear (hcArmsRear): the driver has no arms, so the rear left them at the gait's swing. Going up
 // the fore pair is thrown up, held out to the side, the hind pair lifted; in the slam the fore claws come down; standing open they hang below their rest
 const kitRear = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), x = px + fx * 9, z = pz + fz * 9, V = new THREE.Vector3();
