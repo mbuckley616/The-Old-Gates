@@ -793,3 +793,15 @@ Written by the producer once a day, after 12:00 UTC. Newest last.
 **Blocked.** The weekly run of 29 Nov: 12 suites still red, with QA and their owners. Nothing is reverted.
 
 **Roadmap.** 383 of 503 stories done (381 of 502 yesterday). The new look is 9 of 18; the core loop 8 of 12.
+
+## 1 Dec 2026
+
+**Waiting on you.** Five decisions: how fast a broken pack flees (#2253, A), the dragon's tail sweep (#2269, B), a home ring round the start town (#2273, B), under the sea (#2292, B), the valley view's keep (#2300, A). The first three hold the last of foes and bosses B. No merge or deep-work card waits.
+
+**Landed on main since 30 Nov.** Sessions 2857–2892. Foes and bosses B: the phase machine (a boss rears at 60% and 30%, slams, stands open), the breath and the master's charge, gate archers in cover, a held turn capped at two; bosses rear and stand winded in the open world. Elites marked: a scarred eye, gilt weapons, a clawed shoulder. The Gatelands' sea cliffs, jointed, with lit stacks, a sea keep and hill keeps on knolls; the harbour mirrors the golden hour; the Mark's air halved. The court sits you in the stocks. Small Wrongnesses drafted (unapproved); the settings concepts; a playtest. Build s2208.
+
+**Under way.** Bodies S2893 (#2304): a fallen Captain's sword laid flat.
+
+**Blocked.** The 29 Nov weekly run's reds, with QA and their owners. Nothing is reverted.
+
+**Roadmap.** 385 of 509 stories done (383 of 503 yesterday). The new look 9 of 18; the core loop 8 of 12.
