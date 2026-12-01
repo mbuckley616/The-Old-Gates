@@ -84,5 +84,37 @@ const arm = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.co
 console.log('  arms:', JSON.stringify(arm));
 check(`the kit's arms wind up (the hand ${arm.back} back) and rake (${arm.rake} below rest, ${arm.ahead} ahead), the hind pair later (forward at step ${arm.hAt}, the fore at ${arm.fAt}), and come home`,
   arm.back > .05 && arm.rake > .05 && arm.ahead >= 0 && arm.fAt >= 0 && arm.hAt > arm.fAt && arm.home < .01, arm);
+// Session 2877: the Faolchú and a world dragon rear, slam, stand winded in the open world as a lair's master does below (wgBossPose,
+// S2866): the rules phase them (bossPhased) and set the clock, and the four-legged rig now takes the pose for them. Each staged on a held
+// play clock, the rear set by the rules' own bossPhaseTick at 55% health, posed by tickCreatures for 30 frames; under the open sky the dragon
+// rears 0.75 rad as the bear does (a lair's wyrm keeps 0.3)
+const rear = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), out = {}, V = new THREE.Vector3();
+  const raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; invOpen = true; const C = playClockS;
+  const stageAll = (nm, e, w, G) => { const y = b => +(b.getWorldPosition(V).y - G.position.y).toFixed(2);
+    const stage = (set) => { e._rearUntil = 0; e._openUntil = 0; set(); let t = performance.now(); for (let i = 0; i < 30; i++) tickCreatures(1 / 60, t += 1000 / 60);
+      G.updateMatrixWorld(true); return { m: w._bpW ? w._bpW.m : null, K: +(w._bpK || 0).toFixed(2), head: y(w.B.head), fore: Math.min(y(w.B.pfL), y(w.B.pfR)), hind: [y(w.B.phL), y(w.B.phR)] }; };
+    const r = {}; r.phased = bossPhased(e);
+    r.idle = stage(() => {});
+    r.rear = stage(() => { e.hp = e.maxHp * .55; e._phase = 1; const pc = playClockS; bossPhaseTick(e, performance.now()); r.set = +(e._rearUntil - pc).toFixed(2); e._rearUntil = C + BOSS_PHASES.rear * .4; e._openUntil = 0; });
+    r.slam = stage(() => { e._rearUntil = C + BOSS_PHASES.rear * .03; });
+    r.open = stage(() => { e._openUntil = C + BOSS_PHASES.open * .6; });
+    r.after = stage(() => {}); e._rearUntil = e._openUntil = 0; e.hp = e.maxHp; out[nm] = r; };
+  try {
+    { const x = px + fx * 14, z = pz + fz * 14; const { g: G, limbs } = buildFaolchuMesh(BOSSES.Faolchu); G.position.set(x, WORLD.worldH(x, z), z); WORLD.scene.add(G);
+      const e = { x, z, dead: false, alert: true, isBoss: true, bossId: 'faolchu', bossDef: BOSSES.Faolchu, hp: 100, maxHp: 100, name: 'Faolchú', telegraphT: 0, path: [] };
+      limbs.wolf.e = e; stageAll('faolchu', e, limbs.wolf, G); WORLD.scene.remove(G); }
+    { const x = px + fx * 40, z = pz + fz * 40; const e = buildZoneEnemy(WORLD.scene, [], x, z, 'Dragon');
+      e.mesh.position.set(x, WORLD.worldH(x, z), z); stageAll('dragon', e, e.limbs.wolf, e.mesh); WORLD.scene.remove(e.mesh); if (e.el && e.el.parent) e.el.parent.remove(e.el); }
+  } finally { window.requestAnimationFrame = raf; invOpen = false; }
+  return out; });
+console.log('  rear:', JSON.stringify(rear));
+const RW = ['faolchu', 'dragon'].map(k => rear[k]);
+check('Session 2877: the rules phase the Faolchú and a world dragon, and at 55% health set the rear\'s clock', RW.every(r => r.phased && r.set > 1), rear);
+check('each takes the four-legged rear, the slam and the opening (weight over 0.9), and lets it go after', RW.every(r => r.rear.m === 'raise' && r.slam.m === 'slam' && r.open.m === 'open' && r.rear.K > .9 && r.slam.K > .9 && r.open.K > .9 && r.after.K < .05), rear);
+check(`the Faolchú rears: its head up ${(rear.faolchu.rear.head - rear.faolchu.idle.head).toFixed(2)} m, its forepaws off the ground by ${(rear.faolchu.rear.fore - rear.faolchu.idle.fore).toFixed(2)} m, and hangs its head standing open`,
+  rear.faolchu.rear.head > rear.faolchu.idle.head + .4 && rear.faolchu.rear.fore > rear.faolchu.idle.fore + .5 && rear.faolchu.open.head < rear.faolchu.idle.head, rear.faolchu);
+check(`a world dragon rears under the open sky: its head up ${(rear.dragon.rear.head - rear.dragon.idle.head).toFixed(2)} m, its forefeet up ${(rear.dragon.rear.fore - rear.dragon.idle.fore).toFixed(2)} m`,
+  rear.dragon.rear.head > rear.dragon.idle.head + 1 && rear.dragon.rear.fore > rear.dragon.idle.fore + 1, rear.dragon);
+check('and the hind feet stay where they stood through the rear and the slam (within a tenth of the body\'s rise)', RW.every(r => ['rear', 'slam'].every(s => r[s].hind.every((h, i) => Math.abs(h - r.idle.hind[i]) <= .1 * (r.rear.head - r.idle.head) + .03))), RW.map(r => [r.idle.hind, r.rear.hind, r.slam.hind]));
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

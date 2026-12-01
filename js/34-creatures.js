@@ -728,11 +728,11 @@ function wgAttack(w,s,p){const q=wgZero();
 // hind thighs turned back by as much so the hind feet stay where they stood, the forelegs drawn up and out, the head up and the jaw open;
 // in the last 0.2 s it drops onto its forefeet, the head down. Standing open: the head hung low, the jaw open, the flanks heaving. The
 // charge's tell: the head low and the jaw open; the run is its gallop (the run moves it), the head carried low.
-const WGB={up:.75,wyrm:.3,tau:.08}; /* a lair's wyrm already fills its cavern (dragonBody): it rears only a little, its wings up */
+const WGB={up:.75,wyrm:.3,tau:.08}; /* a lair's wyrm already fills its cavern (dragonBody): it rears only a little, its wings up; under the open sky (S2877) a dragon rears as far as a bear */
 function wgBossPose(rig,e,p,dt){const W=typeof bossPoseWhat==='function'&&!rig.limp?bossPoseWhat(e):null;
   const k0=rig._bpK||0;rig._bpK=k0+((W?1:0)-k0)*(1-Math.exp(-dt/WGB.tau));if(!W&&rig._bpK<.004){rig._bpK=0;rig._bpW=null;return;}
   if(W)rig._bpW=W;const w=rig._bpW;if(!w)return;const K=rig._bpK,add=(j,x,f)=>{p[j][0]+=x*f;},set=(j,x,f)=>{p[j][0]+=(x-p[j][0])*f;};
-  const rear=f=>{const a=(rig.k&&rig.k.dragon?WGB.wyrm:WGB.up)*f;add('hips',-a,1);['L','R'].forEach(s=>{add('th'+s,a,1);set('sh'+s,-.9,f);set('el'+s,1.1,f);set('wr'+s,-.6,f);});add('neck',.25*f,1);add('head',.2*f,1);set('jaw',.55,f);add('tail1',.4*f,1);};
+  const rear=f=>{const a=(rig.k&&rig.k.dragon&&activeZoneId==='dungeon'?WGB.wyrm:WGB.up)*f;add('hips',-a,1);['L','R'].forEach(s=>{add('th'+s,a,1);set('sh'+s,-.9,f);set('el'+s,1.1,f);set('wr'+s,-.6,f);});add('neck',.25*f,1);add('head',.2*f,1);set('jaw',.55,f);add('tail1',.4*f,1);};
   if(w.m==='raise')rear(K*w.k);
   else if(w.m==='slam'){rear(K*(1-w.k));['L','R'].forEach(s=>set('sh'+s,-.35,K*w.k*(1-w.k)*4));add('neck',.35*K*w.k,1);}
   else if(w.m==='open'){const f=K*(1-w.up),b=Math.sin(playClockS*Math.PI*2*1.1);add('neck',.6*f,1);add('head',.3*f,1);set('jaw',.35+.1*b,f);add('spine',.05*b*f,1);}
@@ -900,7 +900,7 @@ function tickCreatures(dt,now){
     if(tot>0){WG.JOINTS.forEach(j=>{const a=out[j];a[0]/=tot;a[1]/=tot;a[2]/=tot;});out.drop/=tot;}
     const w=e?(e._wind||0):0,st=e&&e._lunge!=null?Math.sin(Math.max(0,e._lunge)/.3*Math.PI):0;
     if(w>0||st>0)wgAttack(w,st,out);
-    if(e&&(e.master||rig._bpK))wgBossPose(rig,e,out,dt); /* S2866 — a master beast rears on its hind legs, comes down, stands winded, lowers its head to charge */
+    if(e&&(e.master||rig._bpK||typeof bossPhased==='function'&&bossPhased(e)))wgBossPose(rig,e,out,dt); /* S2866 — a master beast rears on its hind legs, comes down, stands winded, lowers its head to charge; S2877 — the Faolchú and a world dragon too, as the rules phase them */
     if(rig.B.wingL){const roused=e&&(e.alert||e._agg)?1:0;rig.wing=(rig.wing||0)+(roused-(rig.wing||0))*(1-Math.exp(-dt/.5));rig.flap=((rig.flap||0)+dt*6.5)%(Math.PI*2);}
     wgApply(rig,out);
   }
