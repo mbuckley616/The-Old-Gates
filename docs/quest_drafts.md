@@ -2,7 +2,7 @@
 
 These are the quest writer's drafts. None of them is canon until Michael promotes it into `quest_writing.md`, and none is a spec until it is approved. Each draft gives the quest's shape, every line verbatim with its speaker and people, and a note on what in the code would carry it.
 
-Calls read to: 2026-10-16T17:51:09.360Z (run 62, 30 Nov: no new calls on the page)
+Calls read to: 2026-10-16T17:51:09.360Z (run 63, 1 Dec: no new calls on the page)
 
 ---
 
@@ -8752,3 +8752,64 @@ The sheet's opening after each change (1.5 s at ×2 posture damage) has no line 
 ### 7. Asked of Michael
 
 Nothing: the canon decides every name above, and where it is silent the draft takes the plainer thing (§1's *Elder* and *Seamed*). If either of those reads wrong to him, a note on the page is enough.
+
+## Small Wrongnesses — what the townland says of the door in the field, the wolf among the sheep and the stone by the road
+
+*Unapproved. Drafted 1 Dec 2026.* Backlog L5, *Small wrongnesses in a pleasant world* (look builder and quest writer; OG-096). Michael's B on #1005 (2 Nov): *one impossible element each, nothing lit, found only by looking*. All three are in the game: the Weaver door (Session 1782, `weaverDoorAt`, `82-world-structures.js`), the carving (Session 1783, `roadCarvingAt`, same file) and the watcher (Sessions 1784–1785, `watcherAt`, `88-world-ticks.js`; `watchTick`, `42-zone-enemies.js`), one Gatelands cell in three each. Nobody in the game says a word about any of them. This draft gives them their words, and only in people's mouths.
+
+**What the canon allows.** §10a: the surface is pleasant, *locals treat the strange as ordinary*, and §10's *written dry* stands: nobody in the townland thinks the door remarkable, only inconvenient. #1005 B: the wrongness is *found by looking, never pointed at*. So no line names an impossible element (the door's lift, the wolf's missing shadow, the fresh cut); at most a line tells you to look. §10a again: the player as the monster is *never said*, and §4.2 forbids applying the old descriptions to the player before Act III. So the carving's adventurer is nobody: no line likens them to you, and the relief keeps its hooded figure in no one's kit. The concept artist's note left that to the quest writer (`docs/concepts.md`, *Owed*: "the carving's adventurer in the player's own kit … decides whether it is you"); the plainer thing, and the canon's, is that it is not. Nothing is explained.
+
+### 1. Where it is said
+
+One line at a time in *Any news?*, beside the other live rumours (`liveRumours`, `87-world-quests.js`), at any settlement within 1,600 m of a door, a watcher or a carving: the nearest of each kind, so a town can carry up to three. The line gives a direction (`{dir}`, `compassWord(D.x-site.x, D.z-site.z)`), never a name or a mark: nothing on the map, no journal line, no notice card. That is how this draft reads B's *never pointed at*: hearsay with a bearing, as the warm stones are told today.
+
+The line goes by the **speaker's** people (`def.people`), not the island's: the three stand only in the Gatelands, so nearly every speaker is a Gatelander, and the ports' Markmen and Aurennais say their own. Two Gatelander lines a kind, so a town's two speakers can differ; one each for the others.
+
+### 2. The door in the field
+
+**Gatelander** (Townsperson): "There's a door stands in a field {dir} of here, and no house ever hung on it. The cattle walk round it. Cattle have more sense than people, and that's not saying a great deal."
+
+**Gatelander** (Townsperson): "There's an old arch out in the grazing {dir} of here, as clean as the day it was cut. My grandfather said it was there before the walls, and his said the same. A door that goes nowhere keeps nobody out, so we leave it be."
+
+**Markman** (Townsperson): "Stone door in a field {dir} of here. No wall. No house. I walked through it twice. Nothing. Still don't like it."
+
+**Aurennais** (Townsperson): "There is an arch of the old work in a pasture {dir} of here, Master. In Aurenne the Church would call it the Weaver's and charge a fee to look. The farmer here asks nothing, which in my experience is the dearer price."
+
+**Old Blood** (Townsperson): "*Doras.* Not every door is for us."
+
+### 3. The wolf among the sheep
+
+**Gatelander** (Townsperson): "There's a wolf sits up on the rise {dir} of here with the sheep round it, and the sheep don't mind it. It's never taken one. It only watches the road. There's worse company than a thing that only watches, and I've drunk with most of it."
+
+**Gatelander** (Townsperson): "Don't trouble the wolf on the rise {dir} of here. It troubles nobody. It'll turn its head after you the whole way past, mind. My mother said a thing that looks at you that long is trying to learn your face."
+
+**Markman** (Townsperson): "Wolf on a rise {dir} of here, sat in the middle of a flock. Doesn't hunt. Doesn't run. Just looks. Up home we'd have its hide by now. Here they leave it be. Turf-cutters."
+
+**Aurennais** (Townsperson): "A wolf sits among a flock {dir} of here, Master, and takes nothing. The shepherd regards it as an arrangement. I asked what the wolf receives in exchange. Nobody could tell me, which in a contract is never a good sign."
+
+**Old Blood** (Townsperson): "It is not watching the road."
+
+### 4. The stone by the road
+
+**Gatelander** (Townsperson): "There's a stone set in the wall by the road {dir} of here, with a traveller cut on it and the carvers all round them looking away. It's older than the wall, and the wall was old when my grandmother courted on it. Look close at it, if you're passing. I'll say no more. You'd only think less of me."
+
+**Gatelander** (Townsperson): "The old stone by the road {dir} of here: the little men on it have their backs to the one with the sword. My father said they were ashamed of the work. My mother said they were afraid of it. They were married thirty years on that question, and neither one gave ground."
+
+**Markman** (Townsperson): "Stone by the road {dir} of here. Someone on it with a sword and a pack. The little ones round them have their backs turned and their tools down. Never yet met a carver who'd drop his tools."
+
+**Aurennais** (Townsperson): "There is a stele in a wall {dir} of here, Master: an adventurer, and the masons turned away from them. The Church calls it a warning against gate-grubbing. I call it a very old joke, and I suspect the masons did too."
+
+**Old Blood** (Townsperson): "*Na snoíodóirí.* The carvers. They put their tools down. That is the whole of the story."
+
+### 5. What is not said
+
+- **The narrator says nothing.** No `showMsg` on coming near, on looking, or when the watcher dies to its one blow (`watchMake`: 1 health, no worth). B is *nothing lit*, and a line on approach is a light by other means.
+- **The watcher's death is not news.** Nothing saves it (`watcherAt` rebuilds it from the cell's seed), so the rumour stands after you strike it, as a town's talk of a thing they have not been back to see. **Rule read**: if the systems builder later saves its death, the line is dropped while it lies dead, and no new line is written for it.
+- **The impossible elements are never named**, by anyone, in any people's mouth.
+
+### 6. What carries it
+
+- **`87-world-quests.js`, `liveRumours(site)`**: a second argument, the speaker's `def`, passed from the one caller (`richTopics`' *Any news?*, line ~152: `liveRumours(site,def)`); every other line in it is unchanged. After the war's rumours: for each of `weaverDoorAt`, `watcherAt`, `roadCarvingAt` (all global since Session 484; each returns `null` off the new look or outside the Gatelands, so nothing else is gated), the nearest found in the site's cell and its eight neighbours (`getCell`), within 1,600 m; push its line by `def.people` (`gatelander`, `markman`, `aurennais`, `oldblood`; any other reads as `gatelander`), the Gatelander's two picked by a hash of the speaker's name so one person always says the same one.
+- One table beside the function, `WRONG_TALK={door:{gatelander:[a,b],markman,aurennais,oldblood},wolf:{…},stone:{…}}`.
+- **No new `worldState` key, no roll that decides an outcome, no rule, no mesh.** The look builder's and systems builder's three functions are read, not changed.
+- **A check, not a suite** (CLAUDE.md, *basic tests*): on seed 1, find a Gatelands town within 1,600 m of each kind, read `liveRumours(site,def)` for a Gatelander, a Markman and an Old Blood `def`, and see each kind's line with `{dir}` filled; a town with none of the three gets none of the lines.
