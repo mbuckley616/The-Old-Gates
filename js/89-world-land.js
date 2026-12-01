@@ -292,7 +292,11 @@ function landHour(ws,den){
   // haze thins as you climb, as the exp2 does (from a summit the whole country is in view)
   L.hazeD*=Math.max(.35,1-Math.max(0,worldH(px,pz))/160);
   _atm.sky.copy(L.mid);_atm.fog.copy(L.haze);
-  return den*.45;}
+  /* S2884 — the Mark's air is clear (P10b's Snowy Peaks, OG-147: the far fells' faces dark blue in shade, the range behind them sharp). The
+     moor's own haze (fogDen .005) laid 73% of the fog's pale blue over a fell 900 m off, so its slate faces read pale grey. On cold ground
+     the region's haze is halved; the weather's sight (WX_SIGHT, the foes' too) is untouched and still closes the land in a storm or a fog. */
+  const cold=typeof snowLineAt==='function'&&snowLineAt(px,pz)<30;
+  return den*.45*(cold?.5:1);}
 // ── per frame, at the end of atmosphere(): the dome, the clouds, the water and the post from LAND.L ────────────────────────
 function landAtmosphere(){
   if(!LAND.on||!LAND.skyMat||!LAND.L)return;

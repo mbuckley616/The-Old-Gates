@@ -190,6 +190,20 @@ const storm = await page.evaluate(() => { const wx = WORLD.wx, keep = [wx.type, 
 check('under a storm the dome\'s foot is the fog\'s own colour, and clear weather leaves it off', storm.clear.foot === 0 && storm.clear.storm === 0 && storm.st.foot === 1 && storm.st.storm >= .99 && storm.st.d < .002, storm);
 check('a storm\'s flash draws a bolt on the dome (44 triangles), gone 0.3 s later', storm.on && storm.off && storm.tris === 44, storm);
 
+// the far sheet under a sea cliff (Session 2882): a far square spanning the brink stood up through the strand at the cliff's foot
+const fc = await page.evaluate(() => {
+  const t = WORLD.siteAnywhere('hearthwick'); let ax = t.x, az = t.z; for (let k = 0; k < 2000 && worldH(ax, az) > WORLD.SEA_Y; k++) ax -= 5;
+  const out = { pts: 0, over: 0, worst: 0, cells: 0 }, rc = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0), meshes = new Map();
+  const farAt = (x, z) => { const c = cellOf(x, z), k = c.join(); let m = meshes.get(k); if (m === undefined) { const cl = getCell(c[0], c[1]); m = cl ? buildFarFor(cl) : null; if (m) { scene.remove(m); m.updateMatrixWorld(true); out.cells++; } meshes.set(k, m); }
+    if (!m) return null; rc.set(new THREE.Vector3(x, 400, z), dn); const h = rc.intersectObject(m, false)[0]; return h ? h.point.y : null; };
+  for (let z = az - 200; z <= az + 200; z += 4) for (let x = ax - 120; x <= ax + 200; x += 4) {
+    const h = worldH(x, z); if (h < -1 || h > 7) continue; let top = -99;
+    for (let a = 0; a < 8; a++) top = Math.max(top, worldH(x + Math.cos(a * .785) * 24, z + Math.sin(a * .785) * 24));
+    if (top < h + 15) continue; const f = farAt(x, z); if (f == null) continue; out.pts++;
+    if (f > h + .25) { out.over++; out.worst = Math.max(out.worst, +(f - h).toFixed(1)); } }
+  for (const m of meshes.values()) if (m) m.geometry.dispose(); return out; });
+check('under the Gatelands\' sea cliffs the far sheet stays under the near strand (Session 2882: it stood up through it, a pale dome at the cliff\'s foot)', fc.pts > 50 && fc.over === 0, fc);
+
 // a room is tone-mapped too (Session 1257, the critic's s782: a lamp near a keeper clipped skin and cloth to white), and the
 // renderer goes back to no tone mapping after it, for the hands
 const room = await page.evaluate(() => { const S = WORLD.settle.get('dunmore'); const h = S.houses.find(x => x.type === 'inn') || S.houses[0]; px = h.exitX; pz = h.exitZ; goToInterior(h); return h.type; });
