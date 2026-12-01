@@ -728,7 +728,8 @@ function wgAttack(w,s,p){const q=wgZero();
 // hind thighs turned back by as much so the hind feet stay where they stood, the forelegs drawn up and out, the head up and the jaw open;
 // in the last 0.2 s it drops onto its forefeet, the head down. Standing open: the head hung low, the jaw open, the flanks heaving. The
 // charge's tell: the head low and the jaw open; the run is its gallop (the run moves it), the head carried low.
-const WGB={up:.75,wyrm:.3,tau:.08}; /* a lair's wyrm already fills its cavern (dragonBody): it rears only a little, its wings up; under the open sky (S2877) a dragon rears as far as a bear */
+const WGB={up:.75,wyrm:.3,tau:.08};
+const WG_WING_REAR={raise:[1,1.8],slam:[1,2.4],open:[.4,.35]}; /* Session 2881 — a dragon's wings while it rears: [how open (rig.wing), the beat's pace over the roused 6.5 rad/s]; the charge leaves them as they were */ /* a lair's wyrm already fills its cavern (dragonBody): it rears only a little, its wings up; under the open sky (S2877) a dragon rears as far as a bear */
 function wgBossPose(rig,e,p,dt){const W=typeof bossPoseWhat==='function'&&!rig.limp?bossPoseWhat(e):null;
   const k0=rig._bpK||0;rig._bpK=k0+((W?1:0)-k0)*(1-Math.exp(-dt/WGB.tau));if(!W&&rig._bpK<.004){rig._bpK=0;rig._bpW=null;return;}
   if(W)rig._bpW=W;const w=rig._bpW;if(!w)return;const K=rig._bpK,add=(j,x,f)=>{p[j][0]+=x*f;},set=(j,x,f)=>{p[j][0]+=(x-p[j][0])*f;};
@@ -901,7 +902,8 @@ function tickCreatures(dt,now){
     const w=e?(e._wind||0):0,st=e&&e._lunge!=null?Math.sin(Math.max(0,e._lunge)/.3*Math.PI):0;
     if(w>0||st>0)wgAttack(w,st,out);
     if(e&&(e.master||rig._bpK||typeof bossPhased==='function'&&bossPhased(e)))wgBossPose(rig,e,out,dt); /* S2866 — a master beast rears on its hind legs, comes down, stands winded, lowers its head to charge; S2877 — the Faolchú and a world dragon too, as the rules phase them */
-    if(rig.B.wingL){const roused=e&&(e.alert||e._agg)?1:0;rig.wing=(rig.wing||0)+(roused-(rig.wing||0))*(1-Math.exp(-dt/.5));rig.flap=((rig.flap||0)+dt*6.5)%(Math.PI*2);}
+    if(rig.B.wingL){const roused=e&&(e.alert||e._agg)?1:0,bp=rig._bpK&&rig._bpW?rig._bpW.m:null,DW=WG_WING_REAR[bp]||null;
+      rig.wing=(rig.wing||0)+((DW?roused+(DW[0]-roused)*rig._bpK:roused)-(rig.wing||0))*(1-Math.exp(-dt/(DW?.15:.5)));rig.flap=((rig.flap||0)+dt*6.5*(DW?1+(DW[1]-1)*rig._bpK:1))%(Math.PI*2);} /* S2881 — a dragon's wings in its rear: spread and beating hard going up and in the slam, half-folded and slow standing winded (WG_WING_REAR) */
     wgApply(rig,out);
   }
   WG_L=WOLF_LEGS;WG_LK=1;WG_U=null;
@@ -1655,7 +1657,19 @@ function hcArms(rig){const H=rig.hc,sg=HC_KINDS[hcKind(rig)].person?-1:1,e=rig.e
     // the strike's course: from drawn back (-1) through the rake (+1) to the rest (0); the hind pair starts a beat late
     if(lk>=0){const k=Math.max(0,Math.min(1,(lk-(A.pair?F.lag:0))/(1-F.lag)));u=-Math.cos(1.5*Math.PI*k);}
     const s=A.sw*mv*Math.sin(tau*(rig.phase||0)+(A.side>0?0:Math.PI)+A.ph);
-    const f0=s+(u<0?F.rise:F.push)*u;A.b[0].rotation.set(sg*f0,sg<0?-A.side*.8*f0:0,0);A.b[1].rotation.set(sg*(-Math.abs(s)*.6-.2-F.cock*Math.max(0,-u)+F.reach*Math.max(0,u)),0,0);A.b[2].rotation.set(sg*.3*u,0,0);}}
+    const f0=s+(u<0?F.rise:F.push)*u;A.b[0].rotation.set(sg*f0,sg<0?-A.side*.8*f0:0,0);A.b[1].rotation.set(sg*(-Math.abs(s)*.6-.2-F.cock*Math.max(0,-u)+F.reach*Math.max(0,u)),0,0);A.b[2].rotation.set(sg*.3*u,0,0);}
+  if(rig._bpK&&rig._bpW&&sg>0)hcArmsRear(rig,H.arms,rig._bpW,rig._bpK);}
+// Session 2881: the Faolchú's four arms in its rear (wgBossPose moves only the driver's bones, and the driver has no arms). Going up, the fore
+// pair is thrown up and held out to its sides, the claws cocked, the hind pair lifted lower; in the slam they rake down and ahead as the body drops; standing
+// open they hang slack, swinging a little with the flanks' heave. Each is [shoulder about x (minus is up and ahead), out to its side (z by the
+// side), elbow, wrist], blended over what the gait and the strike gave by the pose's own weight
+const HC_FAOL_REAR={fore:[-.75,.4,-.7,-.45],hind:[-.25,.3,-.35,-.25],slam:[.85,.3,-.95,.35],open:[.5,.08,.25,.15]};
+function hcArmsRear(rig,arms,w,K){const R=HC_FAOL_REAR,mix=(A,T,f)=>{if(f<=0)return;const b=A.b;
+    b[0].rotation.x+=(T[0]-b[0].rotation.x)*f;b[0].rotation.z+=(A.side*T[1]-b[0].rotation.z)*f;b[1].rotation.x+=(T[2]-b[1].rotation.x)*f;b[2].rotation.x+=(T[3]-b[2].rotation.x)*f;};
+  for(const A of arms){const up=A.pair?R.hind:R.fore;
+    if(w.m==='raise')mix(A,up,K*w.k);
+    else if(w.m==='slam'){mix(A,up,K*(1-w.k));mix(A,R.slam,K*Math.sin(Math.PI*w.k)*(A.pair?.6:1));}
+    else if(w.m==='open'){const b=Math.sin(playClockS*Math.PI*2*1.1);mix(A,[R.open[0]+.08*b,R.open[1],R.open[2],R.open[3]],K*(1-w.up));}}}
 // Session 1348: a dragon's wings. The driver has one bone a side, folded along the back at rest and spread and beating once roused
 // (wgApply: rig.wing 0 to 1, rig.flap the beat's phase). The kit's wings take the same two numbers through its own pose's turns
 // (creatures.js, "wings rest half-folded … or beat"): folded at the plan's own rest (wingFold, 0.22; at 1 a dragon's wings hang open to
