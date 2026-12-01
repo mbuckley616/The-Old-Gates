@@ -85,11 +85,14 @@ const shield = await page.evaluate(() => { const f = _F.find(f => f.n === 'Bandi
   const c = sp.getWorldPosition(V()), wr = P['wrist.L'].getWorldPosition(V()), hd = P.head.getWorldPosition(V()), gy = e.mesh.position.y;
   const fw = V().set(0, 0, 1).transformDirection(rig.root.matrixWorld).setY(0).normalize(), face = V().set(0, 0, 1).transformDirection(sp.matrixWorld), up = V().set(0, 1, 0).transformDirection(sp.matrixWorld);
   const sh = P['upperarm01.L'].getWorldPosition(V()), el = P['lowerarm01.L'].getWorldPosition(V());
-  return { up: e.shieldUp, carried: sp.parent === rig.hb.root, toWrist: +c.distanceTo(wr).toFixed(3), arm: +(sh.distanceTo(el) + el.distanceTo(wr)).toFixed(3), face: +face.dot(fw).toFixed(3), upright: +up.y.toFixed(3),
+  // S2901: the rim's top against the eyes (the head's two eye spheres), so the guard leaves the face's upper half to be seen
+  const eyes = []; P.head.traverse(o => { if (o.isMesh && o.parent === P.head && o.geometry.type === 'SphereGeometry') eyes.push(o.getWorldPosition(V()).y); });
+  const rim = new THREE.Box3().setFromObject(sp).max.y, eyeY = eyes.length ? eyes.reduce((x, y) => x + y, 0) / eyes.length : null;
+  return { eyeClear: eyeY == null ? null : +(eyeY - rim).toFixed(3), up: e.shieldUp, carried: sp.parent === rig.hb.root, toWrist: +c.distanceTo(wr).toFixed(3), arm: +(sh.distanceTo(el) + el.distanceTo(wr)).toFixed(3), face: +face.dot(fw).toFixed(3), upright: +up.y.toFixed(3),
     h: +((c.y - gy) / (hd.y - gy)).toFixed(3), fore: +((wr.y - el.y) / el.distanceTo(wr)).toFixed(3), ahead: +V().subVectors(c, hd).dot(fw).toFixed(3) }; });
 console.log('  shield:', JSON.stringify(shield));
-check(`the Captain's shield is in the builder's group, on its left fist (${shield && shield.toWrist} m from the wrist, under 0.25 of the arm), its face to the front (over 0.9, ${shield && shield.face}) and upright (${shield && shield.upright}), at the chest (${shield && shield.h} of the head's height), the forearm across it (its rise under 0.6: ${shield && shield.fore})`,
-  !!shield && shield.up && shield.carried && shield.toWrist < .25 * shield.arm && shield.face > .9 && shield.upright > .95 && shield.h > .6 && shield.h < .92 && Math.abs(shield.fore) < .6 && shield.ahead > .1, shield);
+check(`the Captain's shield is in the builder's group, on its left fist (${shield && shield.toWrist} m from the wrist, under 0.25 of the arm), its face to the front (over 0.9, ${shield && shield.face}) and upright (${shield && shield.upright}), at the chest (${shield && shield.h} of the head's height), the forearm across it (its rise under 0.6: ${shield && shield.fore}), its rim under the eyes (by ${shield && shield.eyeClear} m, S2901)`,
+  !!shield && shield.up && shield.carried && shield.toWrist < .25 * shield.arm && shield.face > .9 && shield.upright > .95 && shield.h > .6 && shield.h < .92 && Math.abs(shield.fore) < .6 && shield.ahead > .1 && shield.eyeClear > .04, shield);
 
 // the game's weapon stays in the builder's fist
 // a body's arm, shoulder to elbow to wrist on the builder's own bones (S2532): the hands' reach scales with it, and the foes measured here

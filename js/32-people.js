@@ -3059,7 +3059,11 @@ function hbHoldFall(rig,h,o){const by=rig.hb.P&&rig.hb.P.byName,sd=h.sd||'R',el=
    chest at the breastbone's height, the fist in front of the right breast. The shield is centred on the fist (between the wrist and the
    middle knuckle), its face forward (`off` metres out from the fist), upright, as a round shield is held by its boss's grip. Lowered (the
    guard broken) the arm hangs and the shield is at the hip, its face out to the left. Fallen, it keeps its last place on the wrist */
-const HB_SHIELD_GUARD={sh:[-.3,-1.2,.3],el:-1.6,off:.07};
+/* S2901 (the critic, 1 Dec: "the high guard hides the whole face from in front"; S2857's own worry) — carried a hand lower: the upper arm
+   less raised (x −0.3 → −0.1) and turned further in (y −1.2 → −1.4, so the forearm still lies square across the body and the face stays
+   to the front), the elbow opened (−1.6 → −1.4). The rim stood 7 mm over the eyes; it is now about 10 cm under them, at the mouth, the
+   shield's centre at 0.8 of the head's height (was 0.87), so from in front the eyes show over it and tell you where he looks */
+const HB_SHIELD_GUARD={sh:[-.1,-1.4,.3],el:-1.4,off:.07};
 const _hsA=new THREE.Vector3(),_hsB=new THREE.Vector3(),_hsU=new THREE.Vector3(),_hsN=new THREE.Vector3(),_hsY=new THREE.Vector3(),_hsX=new THREE.Vector3(),_hsS=new THREE.Vector3(),_hsM=new THREE.Matrix4(),_hsQ=new THREE.Quaternion();
 function hbShieldOn(rig,h,o){const S=h.sg,H=rig.hb;
   if(rig.limp||rig.sleep){if(S.w){_hsM.multiplyMatrices(S.wr.matrixWorld,S.w).premultiply(_hbm2);_hsM.decompose(o.position,o.quaternion,o.scale);}return;}
@@ -3078,7 +3082,31 @@ function hbShieldOn(rig,h,o){const S=h.sg,H=rig.hb;
 // 70% of the draw, held there to the loose and through any wait for a clear line. The head turns back to you. In by τ 0.08 s, out by 0.18
 // (the loose lets go from full draw). The bow, hung along the forearm at rest, is turned in the fist so its limbs stand upright (the turn
 // from its long axis to plumb, in the wrist's frame): on the driver's bow itself, or on the builder's carried copy (hbHold's mB)
-const FOE_BOW={torso:-.55,arm:.55,swing:.55,inT:.08,outT:.18,full:.7,eye:1.45,sh:1.4};
+// S2902 (the critic, 1 Dec: "from in front it is a man holding a bow") — the drawing arm reached, not posed: the hand goes along the arrow's
+// line from the bow hand to the anchor under the right cheek (`anc`: right, up, forward of the head, ×the body's scale), from `nock` of the
+// way at the nock to all of it at full draw, and the elbow is found from the arm's two lengths, bent toward `pole` (back along the arrow, up and
+// out to the right), so at full draw it stands out behind the head at the shoulder's height where it was folded in front of the chest. The
+// bow is canted `cant` rad, its top toward the drawing side, so it no longer lies along the body's own upright line
+const FOE_BOW={torso:-.9,arm:.9,swing:.9,inT:.08,outT:.18,full:.7,eye:1.45,sh:1.4,cant:.3,nock:.25,anc:[.05,-.07,.05],pole:[-.5,-.5,1]};
+const _fbS=new THREE.Vector3(),_fbE=new THREE.Vector3(),_fbH=new THREE.Vector3(),_fbF=new THREE.Vector3(),_fbR=new THREE.Vector3(),_fbP=new THREE.Vector3(),_fbX=new THREE.Vector3(),_fbM=new THREE.Matrix4(),_fbq3=new THREE.Quaternion(),_fbW=new THREE.Vector3();
+function foeBowReach(rig,T,k,s,sc){const B=rig.B,F=FOE_BOW,H=rig.hb,P=H&&!H.cold&&H.L<2&&H.P&&H.P.byName;rig.root.parent&&rig.root.parent.updateMatrixWorld(true);
+  /* near, solved on the builder's own arm (its lengths and shoulder, last frame's), whose bones take the driver's turns: its proportions are
+     not the driver's, so a reach solved on the driver lands the builder's hand off its cheek */
+  const J=P&&P['upperarm01.R']&&P['lowerarm01.R']&&P['wrist.R']&&P['wrist.L']&&P.head?(H.root.updateMatrixWorld(true),{sh:P['upperarm01.R'],el:P['lowerarm01.R'],wr:P['wrist.R'],wl:P['wrist.L'],hd:P.head}):{sh:B.shR,el:B.elR,wr:B.wrR,wl:B.wrL,hd:B.head};
+  const S=J.sh.getWorldPosition(_fbS),l1=S.distanceTo(J.el.getWorldPosition(_fbE)),l2=_fbE.distanceTo(J.wr.getWorldPosition(_fbH));
+  _fbF.set(T.x-S.x,0,T.z-S.z);if(_fbF.lengthSq()<1e-6)return false;_fbF.normalize();_fbR.set(-_fbF.z,0,_fbF.x);
+  const Wl=J.wl.getWorldPosition(_fbW);J.hd.getWorldPosition(_fbH);
+  _fbH.addScaledVector(_fbR,F.anc[0]*sc);_fbH.y+=F.anc[1]*sc;_fbH.addScaledVector(_fbF,F.anc[2]*sc);
+  _fbH.sub(Wl).multiplyScalar(F.nock+(1-F.nock)*s).add(Wl);
+  let d=_fbH.distanceTo(S);const lo=Math.abs(l1-l2)+.01,hi=l1+l2-.005;_fbX.subVectors(_fbH,S).normalize();if(d<lo)d=lo;if(d>hi)d=hi;_fbH.copy(S).addScaledVector(_fbX,d);
+  const x=(l1*l1-l2*l2+d*d)/(2*d),r=Math.sqrt(Math.max(0,l1*l1-x*x));
+  _fbP.copy(_fbF).multiplyScalar(F.pole[0]).addScaledVector(_fbR,F.pole[2]);_fbP.y+=F.pole[1];_fbP.addScaledVector(_fbX,-_fbP.dot(_fbX));if(_fbP.lengthSq()<1e-8)return false;_fbP.normalize();
+  _fbE.copy(S).addScaledVector(_fbX,x).addScaledVector(_fbP,r);
+  const u=_fbS.subVectors(_fbE,S).normalize(),f=_fbF.subVectors(_fbH,_fbE).normalize(),yW=_fbR.copy(u).negate(),zW=_fbP.copy(f).addScaledVector(u,-f.dot(u));
+  if(zW.lengthSq()<1e-8)zW.copy(_fbX.set(0,1,0)).addScaledVector(u,-u.y);zW.normalize();const xW=_fbX.crossVectors(yW,zW);
+  _fbq3.setFromRotationMatrix(_fbM.makeBasis(xW,yW,zW));B.shR.parent.getWorldQuaternion(_fbq2).invert();_fbq2.multiply(_fbq3);
+  B.shR.quaternion.slerp(_fbq2,k);const a=Math.acos(Math.max(-1,Math.min(1,u.dot(f))));B.elR.rotation.set(B.elR.rotation.x+(-a-B.elR.rotation.x)*k,B.elR.rotation.y*(1-k),B.elR.rotation.z*(1-k));
+  B.wrR.rotation.set(B.wrR.rotation.x*(1-k),B.wrR.rotation.y*(1-k),B.wrR.rotation.z*(1-k));return true;}
 const _fbe=new THREE.Euler(),_fbq=new THREE.Quaternion(),_fbq2=new THREE.Quaternion(),_fbv=new THREE.Vector3(),_fbu=new THREE.Vector3();
 function foeBowPose(rig,dt){const e=rig.e,B=rig.B,W=rig.weapon;if(!e||!W)return;const on=e._draw!=null&&!e._knife&&!e.dead&&!rig.limp;
   const C=typeof ARCHER_COVER!=='undefined'?ARCHER_COVER.draw:.7;if(on)rig._bowS=Math.max(0,Math.min(1,1-e._draw/C));
@@ -3095,9 +3123,9 @@ function foeBowPose(rig,dt){const e=rig.e,B=rig.B,W=rig.weapon;if(!e||!W)return;
   L(B.spine,B.spine.rotation.x,FOE_BOW.torso,B.spine.rotation.z);L(B.neck,B.neck.rotation.x,-FOE_BOW.torso*.4,B.neck.rotation.z);L(B.head,B.head.rotation.x+pitch*.3,-FOE_BOW.torso*.6,B.head.rotation.z);
   const Q=(o,x,y,z)=>{_fbe.set(x,y,z);_fbq.setFromEuler(_fbe).premultiply(_fbq2.setFromAxisAngle(_fbu.set(0,1,0),FOE_BOW.swing));o.quaternion.slerp(_fbq,k);};
   Q(B.shL,aim,FOE_BOW.arm,0);L(B.elL,-.05,0,0);L(B.wrL,0,0,0);
-  Q(B.shR,aim,FOE_BOW.arm+.3+s*.45,0);L(B.elR,-.4-s*2.0,0,0);L(B.wrR,0,0,0);
+  if(!foeBowReach(rig,T,k,s,sc)){Q(B.shR,aim,FOE_BOW.arm+.3+s*.45,0);L(B.elR,-.4-s*2.0,0,0);L(B.wrR,0,0,0);}
   top.updateMatrixWorld(true);B.wrL.getWorldQuaternion(_fbq);_fbv.copy(rig._bowAx).applyQuaternion(rig._bowQ0).applyQuaternion(_fbq);
-  _fbu.set(0,_fbv.y<0?-1:1,0);_fbq2.setFromUnitVectors(_fbv,_fbu);_fbq2.slerp(_fbq.set(0,0,0,1),1-k);B.wrL.getWorldQuaternion(_fbq);
+  {const sg=_fbv.y<0?-1:1,fy=e.mesh?e.mesh.rotation.y:0,c=Math.cos(FOE_BOW.cant),n=Math.sin(FOE_BOW.cant);_fbu.set(-Math.cos(fy)*n*sg,c*sg,Math.sin(fy)*n*sg);}_fbq2.setFromUnitVectors(_fbv,_fbu);_fbq2.slerp(_fbq.set(0,0,0,1),1-k);B.wrL.getWorldQuaternion(_fbq);
   const ql=_fbq.clone().invert().multiply(_fbq2).multiply(B.wrL.getWorldQuaternion(new THREE.Quaternion())).multiply(rig._bowQ0);
   if(h){const p=new THREE.Vector3(),q=new THREE.Quaternion(),z=new THREE.Vector3();h.m0.decompose(p,q,z);h.mB=(h.mB||new THREE.Matrix4()).compose(p,ql,z);}
   else W.quaternion.copy(ql);}

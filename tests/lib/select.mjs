@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(h
 // were lost to a silent duplicate in two days before it, S2436-S2443)
 export const SMOKE = ['looknew', 'saves', 'resolver', 'player', 'dungeon', 'autosave', 'topnames'];
 // a pull request's few suites go in short shards so it reports in minutes; the weekly run's in long ones under the job's hour
-// Session 2901: a full run takes up to 32 shards, a pull request still 20. The weekly run of 29 Nov (46274186227) packed 2,233
+// Session 2903: a full run takes up to 32 shards, a pull request still 20. The weekly run of 29 Nov (46274186227) packed 2,233
 // minutes of tests/times.json into 20 shards of 112, its runners ran 0.9-1.8 times the table, and five shards were cut at the
 // job's 240 minutes. At 32 a shard is 70 minutes by the table, 126 at the slowest runner seen, and the twelve past GitHub's
 // twenty jobs at once wait for a free runner: the same runner-minutes, and none lost to the limit.

@@ -87,7 +87,7 @@ jobs:
     # (43717030831) drew runners of two speeds: nine shards ran their suites at 0.60-0.88 of tests/times.json and finished in 73-92
     # minutes, eleven at 1.17-1.67 and needed 120-167, and eight of those were cut at 150 with 21 suites never started. The table's
     # mean is right; the spread is the machine's, so the limit, not the table, moves. A pull request keeps 90.
-    # 1 Dec 2026 (Session 2901): a full run packs up to 32 shards, not 20 (tests/lib/select.mjs, MAX_FULL_SHARDS). The weekly run
+    # 1 Dec 2026 (Session 2903): a full run packs up to 32 shards, not 20 (tests/lib/select.mjs, MAX_FULL_SHARDS). The weekly run
     # of 29 Nov (46274186227) had 112 minutes of the table a shard, its runners ran 0.9-1.8 times it, and shards 4, 7, 11, 16 and 18
     # were cut at 240. At 32 a shard is 70 minutes; the twelve past the twenty jobs GitHub runs at once queue for a runner. 240 stays.
     needs: plan
