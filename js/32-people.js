@@ -3158,6 +3158,7 @@ function foeGuardStance(rig,dt){const e=rig.e,B=rig.B,G=FOE_GUARD;if(!e)return;c
 // only: the times and the blows are the rules' (74-strikes.js). The kit's body over the driver (a Frost Troll's) copies it.
 const BOSS_POSE={tau:.08,rise:.35,top:.8,
   raise:{spine:[-.28,0,0],neck:[-.25,0,0],head:[-.2,0,0],shL:[-.15,0,1.55],shR:[-.15,0,-1.55],elL:[0,0,1.35],elR:[0,0,-1.35],thL:[0,0,.1],thR:[0,0,-.1]},
+  over:{spine:[-.12,0,0],neck:[-.1,0,0],head:[-.15,0,0],shL:[-.1,0,2.5],shR:[-.1,0,-2.5],elL:[0,0,.2],elR:[0,0,-.2],thL:[0,0,.1],thR:[0,0,-.1]},lifts:[1,.8,.6,.4,.2,0],fist:.12,
   slam:{spine:[1.0,0,0],neck:[-.5,0,0],head:[-.15,0,0],shL:[-.35,0,.2],shR:[-.35,0,-.2],elL:[-.05,0,0],elR:[-.05,0,0],thL:[-.75,0,.14],knL:[1.15,0,0],thR:[-.75,0,-.14],knR:[1.15,0,0]},
   open:{spine:[.6,0,0],neck:[.05,0,0],head:[.25,0,0],shL:[-.45,0,.2],shR:[-.45,0,-.2],elL:[-.35,0,0],elR:[-.35,0,0],thL:[-.4,0,.1],knL:[.7,0,0],thR:[-.4,0,-.1],knR:[.7,0,0]},
   tell:{spine:[.55,0,0],neck:[-.2,0,0],head:[.25,0,0],shL:[.5,0,.3],shR:[.5,0,-.3],elL:[-.6,0,0],elR:[-.6,0,0],thL:[-.65,0,.06],knL:[.95,0,0],thR:[.3,0,-.06],knR:[.45,0,0]},
@@ -3174,8 +3175,9 @@ function foeBossPose(rig,dt){const e=rig.e,B=rig.B,P=BOSS_POSE;if(!e)return;cons
   const top=rig.root.parent||rig.root,ank=()=>{top.updateMatrixWorld(true);_bpm.copy(rig.root.matrixWorld).invert();return Math.min(B.anL.getWorldPosition(_bpv).applyMatrix4(_bpm).y,B.anR.getWorldPosition(_bpv).applyMatrix4(_bpm).y);};
   const a0=ank(),to=(j,r,f)=>{const o=B[j].rotation;o.x+=(r[0]-o.x)*f;o.y+=(r[1]-o.y)*f;o.z+=(r[2]-o.z)*f;};
   const pose=(T,f)=>{for(const j in T)to(j,T[j],f);for(const s of ['L','R']){if(T['th'+s]||T['kn'+s]){const th=B['th'+s].rotation.x,kn=B['kn'+s].rotation.x;B['an'+s].rotation.x+=(-(th+kn)-B['an'+s].rotation.x)*f;}}};
-  if(w.m==='raise')pose(P.raise,K*w.k);
-  else if(w.m==='slam'){pose(P.raise,K);pose(P.slam,K*w.k);}
+  const R=w.m==='raise'||w.m==='slam'?bossRaiseFor(rig):null;
+  if(w.m==='raise')pose(R,K*w.k);
+  else if(w.m==='slam'){pose(R,K);pose(P.slam,K*w.k);}
   else if(w.m==='open'){const f=K*(1-w.up);pose(P.slam,f);pose(P.open,f*w.k);B.spine.rotation.x+=P.breath*Math.sin(playClockS*Math.PI*2*1.1)*K*(1-w.up);}
   else if(w.m==='tell')pose(P.tell,K*w.k);
   else if(w.m==='run'){const R=P.run;B.spine.rotation.x+=R.spine*K;B.neck.rotation.x+=R.neck*K;B.head.rotation.x+=R.head*K;
@@ -3193,6 +3195,28 @@ function foeBossPose(rig,dt){const e=rig.e,B=rig.B,P=BOSS_POSE;if(!e)return;cons
   const Bx=rig._wBox;
   if(Bx&&activeZoneId==='dungeon'&&typeof D_CEIL!=='undefined'){const f=D_CEIL[e.floor||1],roof=(e.baseY||0)+(f?f(e.x/DCELL,e.z/DCELL):FLOOR_HEIGHT)-.18,W=rig.weapon,hi=()=>{let y=-1e9;for(let k=0;k<8;k++)y=Math.max(y,_fur.v.set(k&1?Bx.max.x:Bx.min.x,k&2?Bx.max.y:Bx.min.y,k&4?Bx.max.z:Bx.min.z).applyMatrix4(W.matrixWorld).y);return y;};
     for(let i=0;i<16&&hi()>roof&&Math.abs(th)<Math.PI*.95;i++){th+=th<0?-.06:.06;turn(th);}}}
+/* S2905 — the rear seen from in front (the critic, 1 Dec: "the rear raises the fists only to the cheeks, so from in front the rear and the
+   idle differ by less than a hand"). S2866 kept every master's fists by its head for the roof, but only the Ogre stands near it: the Hag's
+   and the Wight's builder heads are 1.2 and 1 m under a 3.6 m cavern's. So the rear now throws both arms up over the head in a V (BOSS_POSE.over)
+   as far as the master's own room allows: the lift (1 = the V, 0 = S2866's fists by the head) is fitted once a rear, as it starts, by trying
+   each of BOSS_POSE.lifts on the driver and reading where the hands would stand, on the builder's longer arms where it shows (its shoulder
+   and arm length, last frame's), a fist's height over the wrist, against the roof 0.14 m under the ceiling at its spot (fitted again if the builder's body comes or goes mid-rear). Outside a dungeon
+   (or with no roof) the lift is 1. A look only; 0 bones, 0 triangles. */
+const _brA=new THREE.Vector3(),_brB=new THREE.Vector3(),_brC=new THREE.Vector3();
+function bossRaiseFor(rig){const e=rig.e,P=BOSS_POSE;const key=e._rearUntil+(rig.hb&&rig.hb.map?'b':'d');if(rig._brKey===key&&rig._brPose)return rig._brPose;
+  const mix=L=>{const o={};for(const j in P.raise)o[j]=P.raise[j].map((v,i)=>v+((P.over[j]||P.raise[j])[i]-v)*L);return o;};
+  let lift=1;const B=rig.B;
+  if(activeZoneId==='dungeon'&&typeof D_CEIL!=='undefined'&&e){const f=D_CEIL[e.floor||1],base=e.baseY||0,roof=base+(f?f(e.x/DCELL,e.z/DCELL):FLOOR_HEIGHT)-.14;
+    const top=rig.root.parent||rig.root,J=Object.keys(P.raise),keep=J.map(j=>B[j].rotation.clone()),wy=b=>b.getWorldPosition(_brA).y;
+    top.updateMatrixWorld(true);const s=rig.root.getWorldScale(_brC).y||1,len=(a,b,c)=>a.getWorldPosition(_brA).distanceTo(b.getWorldPosition(_brB))+b.getWorldPosition(_brA).distanceTo(c.getWorldPosition(_brB));
+    const hm=rig.hb&&rig.hb.map?Object.fromEntries(rig.hb.map):null,sh0=[wy(B.shL),wy(B.shR)];
+    const k=['L','R'].map(x=>hm&&hm['sh'+x]?len(hm['sh'+x],hm['el'+x],hm['wr'+x])/Math.max(.01,len(B['sh'+x],B['el'+x],B['wr'+x])):1);
+    const hs=['L','R'].map((x,i)=>hm&&hm['sh'+x]?wy(hm['sh'+x]):sh0[i]);
+    lift=0;for(const L of P.lifts){const T=mix(L);for(const j of J)B[j].rotation.set(T[j][0],T[j][1],T[j][2]);top.updateMatrixWorld(true);
+      const hi=Math.max(...['L','R'].map((x,i)=>{const sy=wy(B['sh'+x]);return hs[i]+(sy-sh0[i])+(wy(B['wr'+x])-sy)*k[i];}))+P.fist*s;
+      if(hi<=roof){lift=L;break;}}
+    J.forEach((j,i)=>B[j].rotation.copy(keep[i]));top.updateMatrixWorld(true);}
+  rig._brKey=key;rig._brLift=lift;rig._brPose=mix(lift);return rig._brPose;}
 const _bhQ=new THREE.Quaternion(),_bhQ2=new THREE.Quaternion(),_bhQ3=new THREE.Quaternion(),_bhQ4=new THREE.Quaternion(),_bhX=new THREE.Vector3(1,0,0);
 /* S2898 — what a master holds follows its blow (backlog I, split from s2204 in S2893; S2866's note: the Ogre's club stood upright in its fist
    through the rear and the slam). The gear bone is pitched off upright (forward +, in the foe's own frame): cocked back over the shoulder as it
