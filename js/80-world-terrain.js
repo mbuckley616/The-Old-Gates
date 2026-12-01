@@ -230,14 +230,30 @@
   const STACK_G=140,SEA_STACKS=new Map();
   function seaStackAt(gi,gj){const k=gi+','+gj;if(SEA_STACKS.has(k))return SEA_STACKS.get(k);
     let S=0;
-    if(hash01(gi,gj,61)<.6){const x=(gi+.2+.6*hash01(gi,gj,62))*STACK_G,z=(gj+.2+.6*hash01(gi,gj,63))*STACK_G;
+    if(hash01(gi,gj,61)<.6)for(let n=0;n<3;n++){const x=(gi+.2+.6*hash01(gi+n*977,gj,62))*STACK_G,z=(gj+.2+.6*hash01(gi,gj+n*977,63))*STACK_G; /* S2896: three spots tried, the one nearest the brink kept */
       const L=cliffSites(x,z);if(!L)return 0;
       if(L.on){const kf=SEA_F,ki=SEA_ISL;let f=1,isl=1;
         try{const c=cellOf(x,z),cl=getCell(c[0],c[1]);seaBare(x,z,cl?cl.islets:null);f=SEA_F;isl=SEA_ISL;}finally{SEA_F=kf;SEA_ISL=ki;}
         let w=(f>.36&&f<.475&&isl>=1)?sstep(.2,.32,fbm(x,z,900,SEED+90,2)):0;
         const D=L.d;for(let q=0;w>0&&q<D.length;q+=3){const dx=x-D[q],dz=z-D[q+1],R=D[q+2];if(dx*dx+dz*dz<R*R)w*=sstep(R-120,R,Math.hypot(dx,dz));}
-        if(w>.5){const a=hash01(gi,gj,64),b=hash01(gi,gj,65);S={x,z,r:6+8*a,H:26+30*b*(.6+.4*a),f};}}}
+        if(w>.5&&(!S||f>S.f)){const a=hash01(gi,gj,64),b=hash01(gi,gj,65);S={x,z,r:6+8*a,H:26+30*b*(.6+.4*a),f};}}}
+    if(S)S.sats=seaStackSats(gi,gj,S);
     SEA_STACKS.set(k,S);return S;}
+  /* S2896 — the stacks crowded under the brink (P10b's *Coastal Cliffs*, OG-147: low rocks and lesser stacks scattered in the water between
+     the stacks and the cliff's foot; the critic's gatelands-coast, "the stacks stand in a row rather than crowded under the brink"). Each
+     stack keeps 3 to 6 lesser rocks: seven in ten on its landward side (up seaBare's f), 3–29 m past its rim, the rest round it 3–17 m;
+     2.5–7 m in radius, 4–30 m tall, most of them low. Each stays in the stack's square with its reach, in the sea (f under .484), and clear of
+     the others. They are stacks without a keep, drawn in the stack's mesh, raised in the land as it is and walled as it is. -> [rock] */
+  function seaFAt(x,z){const kf=SEA_F,ki=SEA_ISL;try{const c=cellOf(x,z),cl=getCell(c[0],c[1]);seaBare(x,z,cl?cl.islets:null);return SEA_F;}finally{SEA_F=kf;SEA_ISL=ki;}}
+  function seaStackSats(gi,gj,S){
+    const gx=seaFAt(S.x+20,S.z)-seaFAt(S.x-20,S.z),gz=seaFAt(S.x,S.z+20)-seaFAt(S.x,S.z-20),la=Math.atan2(gx,gz),n=3+Math.floor(4*hash01(gi,gj,71)),L=[];
+    for(let k=0;k<n;k++){const h=s=>hash01(gi*7+k*131,gj*13-k*71,s),land=h(72)<.7,a=land?la+(h(73)-.5)*2.4:h(73)*6.2832,d=S.r+3+(land?26:14)*h(74);
+      const r=2.5+4.5*h(75),x=S.x+Math.sin(a)*d,z=S.z+Math.cos(a)*d,m=r*1.3+8;
+      if(x-m<gi*STACK_G||x+m>(gi+1)*STACK_G||z-m<gj*STACK_G||z+m>(gj+1)*STACK_G)continue;
+      if(L.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+2))continue;
+      const f=seaFAt(x,z);if(f>.484)continue;
+      L.push({x,z,r,H:4+26*Math.pow(h(76),1.3),f,keep:0,sat:1});}
+    return L;}
   /* S2878 — the sea keep (P10b's *Coastal Cliffs*, OG-147: a keep on a crag standing in the sea under the cliffs; the critic's gatelands-coast,
      "no keep on a stack"). A stack holds one when it is the nearest the brink (seaBare's f, highest) of every stack within five squares
      (700 m) each way, so keeps stand at least 700 m apart along a cliffed coast, each on the stack crowded closest under its cliff. That stack
@@ -250,10 +266,12 @@
     for(let j=gj-SEA_KEEP_N;j<=gj+SEA_KEEP_N;j++)for(let i=gi-SEA_KEEP_N;i<=gi+SEA_KEEP_N;i++){if(i===gi&&j===gj)continue;
       const T=seaStackAt(i,j);if(!SEA_STACKS.has(i+','+j))return S;if(T&&T.f>S.f)win=false;}
     S.keep=win?1:0;
-    if(win){S.r=Math.max(S.r,SEA_KEEP_R);S.H=Math.max(S.H,30);S.lx=0;S.lz=0;
+    if(win){S.r=Math.max(S.r,SEA_KEEP_R);if(S.sats)S.sats=S.sats.filter(T=>Math.hypot(T.x-S.x,T.z-S.z)>S.r+T.r+2); /* S2896: no rock inside the crag */S.H=Math.max(S.H,30);S.lx=0;S.lz=0;
       let best=-1e9;for(let q=0;q<16;q++){const a=q/16*6.2832,h=rawH(S.x+Math.sin(a)*70,S.z+Math.cos(a)*70);if(h>best){best=h;S.ry=a;}}} /* the door (+z) to the highest ground 70 m off: the land */
     return S;}
   function seaStackH(x,z,h){const S=seaStackKeep(Math.floor(x/STACK_G),Math.floor(z/STACK_G));if(!S)return h;
+    h=seaStackH1(S,x,z,h);if(S.sats)for(const T of S.sats)h=seaStackH1(T,x,z,h);return h;}
+  function seaStackH1(S,x,z,h){
     const dx=x-S.x,dz=z-S.z;if(dx*dx+dz*dz>(S.r*1.3+8)*(S.r*1.3+8))return h;
     const d=Math.hypot(dx,dz)/(1+.55*(fbm(x,z,22,SEED+92,2)-.5));
     const s=sstep(S.r-1,S.r-8,d);if(s<=0)return h;
@@ -267,16 +285,17 @@
   function placeSeaStacks(c){
     const x0=c.ox,z0=c.oz,L=[];
     for(let j=Math.floor(z0/STACK_G);j<=Math.floor((z0+SIZE)/STACK_G);j++)for(let i=Math.floor(x0/STACK_G);i<=Math.floor((x0+SIZE)/STACK_G);i++){
-      const S=seaStackKeep(i,j);if(S&&S.x>=x0&&S.x<x0+SIZE&&S.z>=z0&&S.z<z0+SIZE)L.push(S);}
+      const S=seaStackKeep(i,j);if(S&&S.x>=x0&&S.x<x0+SIZE&&S.z>=z0&&S.z<z0+SIZE){L.push(S);if(S.sats)L.push(...S.sats);}} /* S2896: and its lesser rocks */
     if(!L.length)return null;
     const N=9,P=[],C=[],I=[],col=new THREE.Color(),cut=cc=>{if(window.OG_LOOK==='new'&&typeof LAND!=='undefined'){const l=cc.r*.299+cc.g*.587+cc.b*.114,k=LAND.k.value.x;cc.multiplyScalar(k+(.82-k)*sstep(.5,.78,l));}else cc.multiplyScalar(.72);return cc;};
     const put=(x,y,z,cc)=>{P.push(x,y,z);C.push(cc.r,cc.g,cc.b);return P.length/3-1;};
     const KEEP_RING=[[-10,1.3,0],[0,1.14,1],[.3,1.04,2],[.6,.97,2],[.85,.92,2],[1,.88,2]]; /* S2878 — a keep's crag: steep, no spire, a flat top */
     const RING=[[-10,1.3,0],[0,1.14,1],[.3,1.02,2],[.58,.86,2],[.82,.7,2],[1,.58,2]]; /* the stack's rings: [height (-10 m, the waterline, then a part of its top), radius ×, colour: 0 the sea floor, 1 the wet foot, 2 the stone]; S2871: six, tapering to a spire's 58% (was a drum's 90%) */
+    const ROCK_RING=[[-10,1.3,0],[0,1.15,1],[.35,1.06,2],[.65,.92,2],[.88,.72,2],[1,.45,2]]; /* S2896 — a low rock: a worn hump, not a spire */
     for(const S of L){
       for(const q of [0,Math.PI/4])STATIC_SOL.push({cx:S.x,cz:S.z,rx:S.r*.75,rz:S.r*.75,c:Math.cos(q),s:Math.sin(q),seaStack:1}); /* two boxes crossed, an octagon about its body: no walking up the land inside it */
       if(S.lx===undefined){const la=hash01(Math.round(S.x),Math.round(S.z),69)*Math.PI*2,lm=S.r*.25*hash01(Math.round(S.z),Math.round(S.x),70);S.lx=Math.cos(la)*lm;S.lz=Math.sin(la)*lm;} /* S2871: a lean, up to a quarter of its radius at the top, growing as the square of the height */
-      const KP=S.keep===1,RG=KP?KEEP_RING:RING,Y=S.H*.95,ctr=KP?Y:seaStackTop(S,S.x,S.z,0)*1.04,R=[];
+      const KP=S.keep===1,RG=KP?KEEP_RING:S.sat&&S.H<12?ROCK_RING:RING,Y=S.H*.95,ctr=KP?Y:seaStackTop(S,S.x,S.z,0)*1.04,R=[];
       for(let a=0;a<N;a++){const th=a/N*Math.PI*2+S.r,co=Math.cos(th),sn=Math.sin(th),rho=S.r*(1+.55*(fbm(S.x+co*S.r,S.z+sn*S.r,22,SEED+92,2)-.5)),ty=seaStackTop(S,S.x+co*rho,S.z+sn*rho,S.r);
         R.push(RG.map(([t,f,k],q)=>{const rr=rho*f*(1+(hash01(a+q*31,Math.round(S.x+S.z),67)-.5)*(KP?.12:.3)),y=t<=0?t:KP?Y*t:ty*t*(q===RG.length-1?.88+.24*hash01(a,Math.round(S.z),68):1),lt=Math.max(0,t)*t;
           if(k===0)col.copy(DEEP_C);else if(k===1)col.copy(CLIFF_SEA_C).multiplyScalar(.9);else col.copy(CLIFF_SEA_C).lerp(STACK_LIT_C,.35+.25*t).multiplyScalar(1.15+.4*hash01(q,Math.round(S.x)+a,66));
@@ -289,8 +308,29 @@
     let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
     geo.setIndex(I);geo=geo.toNonIndexed();geo.computeVertexNormals(); /* faceted, as cut stone: every face its own normal */
     const fm=new THREE.Mesh(geo,seaStackMat());fm.name='sea stacks';fm.userData.seaStacks=L.length;fm.castShadow=false;fm.receiveShadow=true;fm.onBeforeRender=seaStackSky;sc.add(fm);
+    if(window.OG_LOOK==='new')try{placeStackSurf(L);}catch(e){console.warn('stack surf',e);}
     for(const S of L)if(S.keep===1)try{placeSeaKeep(S);}catch(e){console.warn('sea keep',e);}
     return fm;}
+  /* S2897 — white water at the stacks' and the rocks' feet (P10b's *Coastal Cliffs*, OG-147: every rock in the panel's sea stands in surf; the
+     critic's gatelands-coast). A ragged ring a stack or rock, laid 0.3 m over the sea (the swell's crests, ±0.36 m, wash over it): from its
+     waterline (1.1 of its radius, under the stone) out 2.5–8 m by its size, 20 spokes whose reach (a quarter to 1.35 of it) is noise at 9 m round the rock, white at the stone
+     and thinning to nothing by alpha (a four-part colour), its middle band broken by noise at 4 m. One mesh a cell, one shared lit material
+     (so it darkens with the hour, as the water does) drawn after the water (renderOrder 1), no depth write; its opacity breathes .6–.85 on a
+     5.7 s swell.
+     The new look only. 80 triangles a ring. -> the mesh, or null */
+  let STACK_SURF_MAT=null;
+  function placeStackSurf(L){
+    if(!L.length)return null;
+    const N=20,P=[],C=[],I=[];
+    for(const S of L){const r0=S.r*1.1,reach=Math.min(8,2.5+S.r*.45),b=P.length/3;
+      for(let a=0;a<N;a++){const th=a/N*Math.PI*2+S.r,co=Math.cos(th),sn=Math.sin(th),ex=S.x+co*(r0+reach),ez=S.z+sn*(r0+reach),h=fbm(ex,ez,9,SEED+81,2),w=reach*(.25+1.1*h),m=fbm(ex,ez,4,SEED+82,1);
+        const R=[[r0,.8],[r0+w*.4,.05+.6*m*m],[r0+w,0]];
+        for(const [rr,al] of R){P.push(S.x+co*rr,SEA_Y+.3,S.z+sn*rr);C.push(.9,.95,1,al);}}
+      for(let a=0;a<N;a++){const q=(a+1)%N;for(let k=0;k<2;k++){const A=b+a*3+k,B=b+q*3+k;I.push(A,B+1,A+1,A,B,B+1);}}}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,4));geo.setIndex(I);geo.computeVertexNormals();
+    if(!STACK_SURF_MAT){STACK_SURF_MAT=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.75});STACK_SURF_MAT.name='stack surf';}
+    const m=new THREE.Mesh(geo,STACK_SURF_MAT);m.name='stack surf';m.renderOrder=1;m.castShadow=false;m.receiveShadow=false;
+    m.onBeforeRender=()=>{STACK_SURF_MAT.opacity=.725+.125*Math.sin(performance.now()*.0011);};sc.add(m);return m;}
   /* S2891 — the stacks' shaded faces read near black where P10b's Coastal Cliffs (OG-147) lights them blue from the sky: a faceted pillar has
      half its faces from the sun, and the hemisphere alone leaves them at a tenth of the lit side. The stacks get VC_MAT's twin (the same
      program) whose emissive is the hour's hemisphere sky × its intensity × SEA_STACK_SKY, set per frame by the mesh before it draws, so the

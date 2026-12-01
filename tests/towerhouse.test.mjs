@@ -60,7 +60,7 @@ check(`in at the pit, onto its landing (${q.y} m)`, back && Math.abs(q.y - q.wan
 // S2878: the sea keep off the west coast: the bare tower on its crag's flat top, the crag's solid round it, keeps 700 m apart, the far copy past 420 m
 await page.evaluate(() => { px = 12010; pz = 25290; }); await g.cells();
 const sk = await page.evaluate(() => { for (let k = 0; k < 900 && (JOBS.length || [...LOADED.values()].some(L => L.pending)); k++) { tickCells(1); const t0 = performance.now(); while (JOBS.length && performance.now() - t0 < 1500) runJobs(); }
-  const K = SEA_KEEPS.find(k => Math.hypot(k.x - 11798, k.z - 25578) < 30); if (!K) return { none: true, keeps: SEA_KEEPS.map(k => k.id) };
+  const K = SEA_KEEPS.find(k => Math.hypot(k.x - 11841, k.z - 25558) < 30); /* S2896: the stacks take the spot nearest their brink, so this keep moved 47 m from 11798, 25578 */ if (!K) return { none: true, keeps: SEA_KEEPS.map(k => k.id) };
   const st = sc.children.find(o => o.userData.seaStacks && o.parent && (() => { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) if (Math.hypot(P.getX(i) - K.x, P.getZ(i) - K.z) < .5) return true; return false; })());
   let cap = null; if (st) { const P = st.geometry.attributes.position; for (let i = 0; i < P.count; i++) if (Math.hypot(P.getX(i) - K.x, P.getZ(i) - K.z) < 12) cap = Math.max(cap ?? -1e9, P.getY(i)); }
   let near = 1e9; for (const a of SEA_KEEPS) for (const b of SEA_KEEPS) if (a !== b) near = Math.min(near, Math.hypot(a.x - b.x, a.z - b.z));
