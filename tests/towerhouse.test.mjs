@@ -4,7 +4,8 @@
 // outside it, the tower's door, the hall, the hatch, over the breach), the walls (the tower's four, the bawn's three, the flanker, the table)
 // solid, its cost, its far copy away from it, and no house on its pad (Session 1750). Session 1765: the cellar under the hatch, a place of
 // its own (#1026 A): in at the hatch, the walk through the cellar and the souterrain to the pit's landing, out at the pit's mouth on the
-// slope behind the bawn, and in again there onto the landing.
+// slope behind the bawn, and in again there onto the landing. Session 2878: the sea keep, the tower bare (o.bare) on the flat top of the stack
+// nearest its cliff within 700 m, seed 1's off the west coast under Hearthwick (11798, 25578).
 import { boot, check } from './lib/game.mjs';
 const g = await boot({ look: 'new' }); const { page } = g; await g.intoWorld();
 await page.evaluate(() => REN.setSize(320, 180, false));
@@ -48,10 +49,25 @@ const c = await page.evaluate(() => { const T = currentHouse._towerCellar, Bd = 
 check(`the cellar (${c.tris} triangles in ${c.draws} draws): arrived clear, walked to the pit's landing ${c.y} m up with no wall in the way and no step over 0.4 m, the souterrain's lintels at ${c.sout} m, its rock solid`,
   c.clear && c.blocked === 0 && c.maxStep <= .4 && c.y > 3 && c.sout > 2 && c.sout < 2.4 && c.rock && c.tris < 8000 && c.draws <= 16 && /pit/.test(c.prompt), c);
 const outside = await page.waitForFunction(() => !isInterior(), null, { timeout: 30000 }).then(() => true, () => false); await page.waitForTimeout(1200);
+// S2878: the exit sets you at the mouth 700 ms after the fade (exitInterior's _pendingWorldPos); on a slow machine that came after the 1.2 s wait (26.41 m off)
+await page.waitForFunction(id => { const P = WORLD.settle.get(id).towerHouse.pit; return Math.hypot(px - P.out.x, pz - P.out.z) < .5; }, id, { timeout: 15000 }).catch(() => {});
 const o = await page.evaluate(id => { const P = WORLD.settle.get(id).towerHouse.pit; return { d: +Math.hypot(px - P.out.x, pz - P.out.z).toFixed(2), dy: +(jumpY - activeTerrainH(px, pz)).toFixed(2), solid: solidAt(px, pz) }; }, id);
 check(`out at the pit's mouth, on the ground (${o.d} m from the spot)`, outside && o.d < .5 && Math.abs(o.dy) < .3 && !o.solid, o);
 await page.evaluate(id => { const P = WORLD.settle.get(id).towerHouse.pit; px = P.x; pz = P.z; interact(); }, id);
 const back = await inside(); await page.waitForTimeout(1200);
 const q = await page.evaluate(() => { const T = currentHouse._towerCellar; return { y: +jumpY.toFixed(2), want: +(T.pit.y - T.floor).toFixed(2), solid: intSolidAt(px, pz, .3, jumpY) }; });
 check(`in at the pit, onto its landing (${q.y} m)`, back && Math.abs(q.y - q.want) < .1 && !q.solid, q);
+// S2878: the sea keep off the west coast: the bare tower on its crag's flat top, the crag's solid round it, keeps 700 m apart, the far copy past 420 m
+await page.evaluate(() => { px = 12010; pz = 25290; }); await g.cells();
+const sk = await page.evaluate(() => { for (let k = 0; k < 900 && (JOBS.length || [...LOADED.values()].some(L => L.pending)); k++) { tickCells(1); const t0 = performance.now(); while (JOBS.length && performance.now() - t0 < 1500) runJobs(); }
+  const K = SEA_KEEPS.find(k => Math.hypot(k.x - 11798, k.z - 25578) < 30); if (!K) return { none: true, keeps: SEA_KEEPS.map(k => k.id) };
+  const st = sc.children.find(o => o.userData.seaStacks && o.parent && (() => { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) if (Math.hypot(P.getX(i) - K.x, P.getZ(i) - K.z) < .5) return true; return false; })());
+  let cap = null; if (st) { const P = st.geometry.attributes.position; for (let i = 0; i < P.count; i++) if (Math.hypot(P.getX(i) - K.x, P.getZ(i) - K.z) < 12) cap = Math.max(cap ?? -1e9, P.getY(i)); }
+  let near = 1e9; for (const a of SEA_KEEPS) for (const b of SEA_KEEPS) if (a !== b) near = Math.min(near, Math.hypot(a.x - b.x, a.z - b.z));
+  const L = K.group, cp = CAM.position.clone(); CAM.position.set(K.x + 300, K.y, K.z); CAM.updateMatrixWorld(true); L.updateMatrixWorld(true); L.update(CAM); const at300 = L.getCurrentLevel(); CAM.position.set(K.x + 450, K.y, K.z); CAM.updateMatrixWorld(true); L.update(CAM); const at450 = L.getCurrentLevel(); CAM.position.copy(cp);
+  return { id: K.id, tris: K.tris, draws: K.draws, farTris: K.farTris, inScene: !!L.parent, y: +K.y.toFixed(2), cap: cap == null ? null : +cap.toFixed(2), solid: solidAt(K.x, K.z), keeps: SEA_KEEPS.length, near: Math.round(near), at300, at450 }; });
+console.log(JSON.stringify(sk));
+check(`the sea keep ${sk.id} stands bare (${sk.tris} triangles in ${sk.draws} draws, under the bawned kit's ${r.tris})`, !sk.none && sk.inScene && sk.tris < r.tris && sk.draws <= 12, sk);
+check(`on its crag's flat top (${sk.y} m; the cap ${sk.cap} m), the crag solid under it`, !sk.none && sk.cap != null && Math.abs(sk.cap - sk.y) < .05 && sk.solid, sk);
+check(`${sk.keeps} sea keeps loaded, at least 700 m apart (${sk.near} m); near at 300 m, the far copy (${sk.farTris} triangles) at 450`, !sk.none && (sk.keeps < 2 || sk.near >= 700) && sk.at300 === 0 && sk.at450 === 1, sk);
 await g.close();

@@ -9479,12 +9479,13 @@ function aurenneOrrery(hAt, o = {}) {
   // they are is the systems builder's and the quest writer's; the prototype's held:false); the stair's well is shut by a hatch of boards
   // laid in the flags, so the cellar, the souterrain and its pit under the thorn are owed (they go under the land, which the world has no
   // way into yet). The floors are 0.12 m up (the group stands 0.06 under the pad), clear of the pad's ground. It returns its solids and a far copy.
-  // Local frame: a metre a unit, the yard at y 0, the bawn's gate on +z, the tower at the north (-z).
+  // Local frame: a metre a unit, the yard at y 0, the bawn's gate on +z, the tower at the north (-z). o.bare (Session 2878): the tower alone, for the
+  // sea keep on its crag: no bawn, no flanker, no yard, the fallen corner's heap 2.4 m out (was 4.2); the tower's middle is at (0, -6).
   //   PKIT.places.towerhouse(o) -> { group, tris, draws, top, sol: [{x, z, w, d, ry, h}], far: [[geo, colour]], tower { x0, x1, z0, z1, t,
   //   high, fallen, door { x, w, h } }, hall { x0, x1, z0, z1, floor, spring, crown }, hatch { x0, x1, z0, z1 }, bawn { x0, x1, z0, z1, t,
   //   gate { x, w }, breach }, flanker { x, z, r }, table { x, z } }
   function gatelandsTowerHouse(o = {}) {
-    const key = String(o.key || 'towerhouse'), r = stream('towerhouse:' + key), A = abbeyMats(), std = (c, ro = .9) => new THREE.MeshStandardMaterial({ color: c, roughness: ro });
+    const key = String(o.key || 'towerhouse'), bare = !!o.bare, r = stream('towerhouse:' + key), A = abbeyMats(), std = (c, ro = .9) => new THREE.MeshStandardMaterial({ color: c, roughness: ro });
     if (!AB.th) AB.th = { straw: mat('thatch', { ns: .7, color: 0xc8b07a, rough: 1 }), blanket: std(0x6a4a3a, 1), hide: std(0x6a5038, .95), char: std(0x1a1614, 1), vault: A.tower,
       tower: mat('cobble', { ns: 1.3, color: 0xdcd8cc, rough: .95 }), sack: std(0xa89a7c, 1), turf: std(0x4a5a30, 1), iron: std(0x2c2a28, .6), timber: mat('beam', { ns: 1.0, color: 0x8a6c4c, rough: .9 }),
       plank: mat('wood', { ns: .9, color: 0x9a8062, rough: .85 }), crate: mat('wood', { ns: .9, color: 0x9a7a52, rough: .85 }), keg: mat('wood', { ns: 1.0, color: 0x6a4a2a, rough: .7 }),
@@ -9540,18 +9541,18 @@ function aurenneOrrery(hAt, o = {}) {
     for (const x of [WX0 + .4, WX1 - .4]) bx('timber', x - .06, x + .06, FL - .004, FL + .012, WZ0 + .05, WZ1 - .05);
     put(new THREE.TorusGeometry(.07, .012, 4, 12).rotateX(Math.PI / 2), 'iron', WX1 - .7, FL + .014, (WZ0 + WZ1) / 2);
     // the bawn: four walls of rubble, the gateway in the south, a breach in the east; a round flanker at the south-west corner
-    const BH = 3.2, BRK = [-1.5, 2.5], brk = u => { const c = (BRK[0] + BRK[1]) / 2 - BZ0, w = (BRK[1] - BRK[0]) / 2; return Math.max(0, 1 - (Math.abs(u - c) / w) ** 2) ** .5 * (BH - .5 + rag(u * 3, 1.5)); };
-    wall(2 * (BX + BT), BT, u => BH + rag(u + 21), [], 'rubble', -BX - BT, BZ0 - BT / 2, 0);
+    const BH = 3.2, BRK = [-1.5, 2.5], brk = u => { const c = (BRK[0] + BRK[1]) / 2 - BZ0, w = (BRK[1] - BRK[0]) / 2; return Math.max(0, 1 - (Math.abs(u - c) / w) ** 2) ** .5 * (BH - .5 + rag(u * 3, 1.5)); }; const RUB = 0xb4ae9e;
+    if (!bare) { /* S2878: a bare tower (the sea keep on its crag) has no bawn, no flanker and no yard */ wall(2 * (BX + BT), BT, u => BH + rag(u + 21), [], 'rubble', -BX - BT, BZ0 - BT / 2, 0);
     wall(GX - GW / 2 + BX + BT, BT, u => BH + rag(u + 25) + (u > GX - GW / 2 + BX + BT - 1 ? .4 : 0), [], 'rubble', -BX - BT, BZ1 + BT / 2, 0);
     wall(BX + BT - GX - GW / 2, BT, u => BH + rag(u + 29) + (u < 1 ? .4 : 0), [], 'rubble', GX + GW / 2, BZ1 + BT / 2, 0);
     wall(BZ1 - BZ0, BT, u => BH + rag(u + 33), [], 'rubble', -BX - BT / 2, BZ0, -Math.PI / 2);
     wall(BZ1 - BZ0, BT, u => BH + rag(u + 37) - brk(u), [], 'rubble', BX + BT / 2, BZ0, -Math.PI / 2);
     for (let k = 0; k < 22; k++) { const z = BRK[0] + r() * (BRK[1] - BRK[0]), x = BX + BT / 2 + (r() > .5 ? 1 : -1) * (.8 + r() * 2.4); stone(x, 0, z, .3 + r() * .25); }
-    const RUB = 0xb4ae9e; farBox(0, -.4, BZ0 - BT / 2, 2 * (BX + BT), BH + .4, BT, 0, RUB);
+    farBox(0, -.4, BZ0 - BT / 2, 2 * (BX + BT), BH + .4, BT, 0, RUB);
     farBox((-BX - BT + GX - GW / 2) / 2, -.4, BZ1 + BT / 2, GX - GW / 2 + BX + BT, BH + .4, BT, 0, RUB); farBox((GX + GW / 2 + BX + BT) / 2, -.4, BZ1 + BT / 2, BX + BT - GX - GW / 2, BH + .4, BT, 0, RUB);
-    farBox(-BX - BT / 2, -.4, (BZ0 + BZ1) / 2, BT, BH + .4, BZ1 - BZ0, 0, RUB); farBox(BX + BT / 2, -.4, (BZ0 + BRK[0]) / 2, BT, BH + .4, BRK[0] - BZ0, 0, RUB); farBox(BX + BT / 2, -.4, (BRK[1] + BZ1) / 2, BT, BH + .4, BZ1 - BRK[1], 0, RUB);
+    farBox(-BX - BT / 2, -.4, (BZ0 + BZ1) / 2, BT, BH + .4, BZ1 - BZ0, 0, RUB); farBox(BX + BT / 2, -.4, (BZ0 + BRK[0]) / 2, BT, BH + .4, BRK[0] - BZ0, 0, RUB); farBox(BX + BT / 2, -.4, (BRK[1] + BZ1) / 2, BT, BH + .4, BZ1 - BRK[1], 0, RUB); }
     const FCX = -BX - BT / 2, FCZ = BZ1 + BT / 2, FRO = 2.6;
-    { const ri = 1.6, N = 48, pos = [], P = (rr, a, y) => [FCX + Math.sin(a) * rr, y, FCZ + Math.cos(a) * rr], ring = [];
+    if (!bare) { const ri = 1.6, N = 48, pos = [], P = (rr, a, y) => [FCX + Math.sin(a) * rr, y, FCZ + Math.cos(a) * rr], ring = [];
       for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, h = 5.0 + .35 * Math.sin(a * 3 + ph[7]) + rag(a * 4, 1.2); ring.push([P(FRO, a, -.5), P(FRO - .1, a, h), P(ri, a, h), P(ri, a, -.5)]); }
       const tri = (a, b, c) => pos.push(...a, ...b, ...c), quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
       for (let i = 0; i < N; i++) { const [ob, ot, it, ib] = ring[i], [OB, OT, IT, IB] = ring[i + 1]; quad(ob, OB, OT, ot); quad(ot, OT, IT, it); quad(ib, it, IT, IB); }
@@ -9559,7 +9560,7 @@ function aurenneOrrery(hAt, o = {}) {
       for (const a of [0, Math.PI / 4]) box(FCX, FCZ, 2 * FRO * .95, 2 * FRO * .95, a, 5);
       const cy = new THREE.CylinderGeometry(FRO, FRO, 5.4, 10, 1, true).toNonIndexed(); cy.translate(FCX, 2.3, FCZ); far.push([cy, RUB]); }
     // the fallen corner's stones, heaped outside it and spilled toward the bawn's east wall
-    for (let k = 0; k < 46; k++) { const a = r() * Math.PI * .5, d = Math.sqrt(r()) * 4.2, x = X1 + .2 + Math.cos(a) * d, z = Z1 + .2 + Math.sin(a) * d * .9 - .8, s = .3 + r() * .4; stone(x, Math.max(0, (4.2 - d) * .35 - .2), z, s, 'tower'); }
+    for (let k = 0; k < 46; k++) { const a = r() * Math.PI * .5, d = Math.sqrt(r()) * (bare ? 2.4 : 4.2), x = X1 + .2 + Math.cos(a) * d, z = Z1 + .2 + Math.sin(a) * d * .9 - .8, s = .3 + r() * .4; stone(x, Math.max(0, (4.2 - d) * .35 - .2), z, s, 'tower'); }
     // the camp in the hall, cold: three pallets, the dead fire with its pot, a table on kegs and a bench, the rack, the plunder
     const pallet = (x, z, ry, y0 = FL) => { put(new THREE.BoxGeometry(.85, .14, 1.9), 'straw', x, y0 + .07, z, 0, ry); put(new THREE.BoxGeometry(.8, .05, 1.1), 'blanket', x + Math.sin(ry) * .35, y0 + .16, z + Math.cos(ry) * .35, 0, ry + .05); };
     pallet(IX0 + .45, SZ - .2, 0); pallet(-2.4, IZ1 - .45, Math.PI / 2); pallet(-.25, IZ1 - .45, Math.PI / 2 + .06);
@@ -9578,7 +9579,7 @@ function aurenneOrrery(hAt, o = {}) {
     box(3.1, -8.0, 1.2, 1.1, 0, .9);
     { const x = .2, y = 2.05, z = IZ1 - .14; bx('iron', x - .02, x + .02, y + .2, y + .24, z - .02, z + .02); put(new THREE.BoxGeometry(.15, .22, .15), 'iron', x, y, z); put(new THREE.ConeGeometry(.11, .1, 4).rotateY(Math.PI / 4), 'iron', x, y + .16, z); }
     // the yard: a lean-to of poles and hides against the west wall, a cart with a broken wheel, the fighting platform and its ladder, the hurdle
-    { const x0 = -BX, x1 = -BX + 2.6, z0 = 1, z1 = 5.6; for (const z of [z0, (z0 + z1) / 2, z1]) { rod('timber', [x1, 0, z], [x1, 1.8, z], .05); rod('timber', [x1 - .1, 1.8, z], [x0 + .05, 2.6, z], .04); }
+    if (!bare) { { const x0 = -BX, x1 = -BX + 2.6, z0 = 1, z1 = 5.6; for (const z of [z0, (z0 + z1) / 2, z1]) { rod('timber', [x1, 0, z], [x1, 1.8, z], .05); rod('timber', [x1 - .1, 1.8, z], [x0 + .05, 2.6, z], .04); }
       put(new THREE.BoxGeometry(Math.hypot(x1 - x0, .8) + .1, .04, z1 - z0 + .4), 'hide', (x0 + x1) / 2, 2.25, (z0 + z1) / 2, 0, 0, -Math.atan2(.8, x1 - x0)); pallet(x0 + 1.0, (z0 + z1) / 2, 0, 0); }
     { const cx = 9.5, cz = 4.5, cry = .5, rot = (u, w) => [cx + Math.cos(cry) * u + Math.sin(cry) * w, cz - Math.sin(cry) * u + Math.cos(cry) * w];
       put(new THREE.BoxGeometry(2.4, .12, 1.3), 'plank', cx, .72, cz, 0, cry, -.12); for (const w of [-.62, .62]) { const [x, z] = rot(0, w); put(new THREE.BoxGeometry(2.4, .35, .05), 'plank', x, .92, z, 0, cry, -.12); }
@@ -9589,7 +9590,7 @@ function aurenneOrrery(hAt, o = {}) {
     { const px0 = -6.5, px1 = -1.6, pz0 = BZ1 - 1.6, pz1 = BZ1, PY = 1.9; for (const x of [px0 + .2, (px0 + px1) / 2, px1 - .2]) for (const z of [pz0 + .15, pz1 - .1]) rod('timber', [x, 0, z], [x, PY, z], .07);
       bx('plank', px0, px1, PY, PY + .08, pz0, pz1); for (const s of [-1, 1]) rod('timber', [-4.2 + s * .22, 0, pz0 - .95], [-4.2 + s * .22, PY + .9, pz0 + .05], .035);
       for (let k = 1; k < 8; k++) { const t = k / 8; rod('timber', [-4.42, (PY + .9) * t, pz0 - .95 + 1.0 * t], [-3.98, (PY + .9) * t, pz0 - .95 + 1.0 * t], .025, 4); } }
-    { const hx = GX + GW / 2 + .4, hz = BZ1 - .35; put(new THREE.BoxGeometry(2.0, 1.2, .08), 'basket', hx + 1.0, .58, hz, -.22, .05); }
+    { const hx = GX + GW / 2 + .4, hz = BZ1 - .35; put(new THREE.BoxGeometry(2.0, 1.2, .08), 'basket', hx + 1.0, .58, hz, -.22, .05); } }
     const group = new THREE.Group(); group.name = 'towerhouse'; let tris = 0;
     for (const [k, gs] of B) { const g = mergeGeometries(gs); gs.forEach(x => x.dispose()); const m = new THREE.Mesh(g, M[k]); m.name = k; m.castShadow = k !== 'turf'; m.receiveShadow = true; group.add(m); tris += g.attributes.position.count / 3; }
     return { group, tris: Math.round(tris), draws: group.children.length, top: +(HI + .4).toFixed(2), sol, far,
