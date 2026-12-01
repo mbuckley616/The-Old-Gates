@@ -908,7 +908,7 @@
   // S2696 — the Mark (a cold cell, by its nation): the leafed kinds that give way to its own woods, and the heather's cast on a bush there
   const COLD_SWAP=new Set(['broadleaf','oak','willow','autumn','autumnRed','autumnGold','oakAutumn','birchAutumn']),_heathC=new THREE.Color(.5,.56,.6);
   function coldCellAt(x,z){const [i,j]=cellOf(x,z);return climateOfCell(i,j)==='cold';}
-  /* S2906 — the Mark's stands of snow-pine (S2720) as one field, read by the scatter (which trees stand), by the near ground's woods from
+  /* S2907 — the Mark's stands of snow-pine (S2720) as one field, read by the scatter (which trees stand), by the near ground's woods from
      afar (landMask) and by the far terrain (buildFarFor), so a stand past the chunks' ring still reads as a dark wood on the snow, as P10b's
      Snowy Peaks paints its conifers, where before it ended at the ring's edge and the moor beyond was bare white. 0 outside a cold cell, up to
      .3 in a stand's core (a lattice point takes a tree one time in three); the slope (ny) and the height (h) thin it */
@@ -1028,7 +1028,7 @@
         // around white, so normalise toward 1.
         c.r=.72+c.r*.5;c.g=.72+c.g*.5;c.b=.72+c.b*.5;
         if(t.cold&&sp==='scrub'){const k=.9+(t.t-.5)*.16;c.copy(_heathC).multiplyScalar(k);} /* S2696 — the Mark's scrub is juniper and heather, dark and blue-green, not the Gatelands' bright blob */
-        if(t.cold&&sp==='snowpine'){const k=.9+(t.t-.5)*.16;c.setRGB(k*.74,k*.84,k);} /* S2906 — the Mark's snow-pines blue-black spires (P10b's Snowy Peaks, OG-147), not green: the tint was a multiplier round white that lifted the green; this one cools the needles and lays the snow on them in blue shade */
+        if(t.cold&&sp==='snowpine'){const k=.9+(t.t-.5)*.16;c.setRGB(k*.74,k*.84,k);} /* S2908 — the Mark’s snow-pines blue-black spires (P10b's Snowy Peaks, OG-147), not green: the tint was a multiplier round white that lifted the green; this one cools the needles and lays the snow on them in blue shade */
       },solR=sp==='scrub'?0:({oak:.85,oakAutumn:.85,birch:.35,birchAutumn:.35,spruce:.45,pine:.45}[sp]||.5);
       if(sp==='scrub'){ /* S2763 — the Mark's scrub is the juniper; each half names its own trees */
         for(const L of [trees[sp].filter(t=>!t.cold),trees[sp].filter(t=>t.cold)]){if(!L.length)continue;
@@ -1185,7 +1185,7 @@
       const dens=regionScalar(x,z,'density');
       // S521 — the autumn wood's canopy russet from afar, as its trees are near
       if(h>1.6&&h<30){if(dominantRegion(x,z).r.biome==='autumn')_tmpC2.setRGB(.5,.26,.1);else _tmpC2.setRGB(.22,.36,.18);c.lerp(_tmpC2,Math.min(.75,dens*.9));}
-      /* S2906 — the Mark's stands from afar: the snow-pine's own dark (blue-black spires, a little snow on them) over the snow, by the stand's field */
+      /* S2907 — the Mark's stands from afar: the snow-pine's own dark (blue-black spires, a little snow on them) over the snow, by the stand's field */
       {const ms=markStand(x,z,ny,h);if(ms>0)c.lerp(_tmpC2.setRGB(.07,.11,.12),Math.min(1,ms/.3)*.72);}
       /* match the near tiles: the old look's detail texture averages ~0.72; S2702 — on the new look the land's own albedo cut (89's landCol:
          the country at LAND.k's .5, snow and pale ground at .82), so a far fell's rock is as dark as the near rock and its snow as bright */
