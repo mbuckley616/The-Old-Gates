@@ -84,6 +84,13 @@ const LOOK_HB_BEARD={no:0,stubble:.12,pencil:.18,goatee:.35,chinstrap:.35,short:
 const LOOK_HB_TALL=[[0,'Short'],[.5,'Middling'],[1,'Tall']],LOOK_HB_BUILD=[[0,'Slight'],[.5,'Middling'],[1,'Strong']];
 const TP_HB={cache:new Map(),ms:0,n:0};
 function hbRGB(h){return [(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];}
+// S2889 — the build's lean on the frame, 0 inside the people's own range (a build of 0 to 1, every look saved before S2806) and full at the
+// creator's ends (Slight −3, Strong 3.5): a man's shoulders, neck and hips narrowed or broadened, the V of the back at Strong; a woman's
+// neck and hips only (on her the shoulders' target moves the bust, S2807). Added to the face's targets on the built genome, held to ±1
+const LOOK_HB_LEAN={m:{'torso-scale-horiz':[.7,.5],'neck-scale-horiz':[.6,.45],'hip-scale-horiz':[.35,.2],'torso-vshape':[0,.4]},f:{'neck-scale-horiz':[.55,.4],'hip-scale-horiz':[.6,.3]}};
+function lookHBLeanK(b){return b==null?0:b<0?Math.max(-1,b/3):b>1?Math.min(1,(b-1)/2.5):0;}
+function lookHBLean(G,b,g){const k=lookHBLeanK(b);if(!k)return;const T=LOOK_HB_LEAN[g?'m':'f'],f=G.face=Object.assign({},G.face||{});
+  for(const t in T){const w=T[t][k<0?0:1]*k;if(w)f[t]=Math.max(-1,Math.min(1,(f[t]||0)+w));}}
 // the genome for a look (cached by everything that goes into it): {G, saved}; null on the old look or if the builder fails
 function lookHBGenome(L,pp,name,female){if(typeof hbOn!=='function'||!hbOn())return null;
   HB.loadPack();const people=HB.PEOPLES[pp]?pp:'gatelander',g=L.body?(L.body==='woman'?0:1):(female?0:1),sx=g?'m':'f',P=HB.PEOPLES[people];
@@ -97,9 +104,12 @@ function lookHBGenome(L,pp,name,female){if(typeof hbOn!=='function'||!hbOn())ret
   const B=P.body[sx],lerp=(r,t)=>r[0]+(r[1]-r[0])*t;
   /* S2806 (#2185 B) — the creator's five builds run past the people's range (−3 to 3.5 on this lerp), so the builder's sliders are held to .05–1 */
   if(L.build!=null){const cl=v=>Math.max(.05,Math.min(1,v));G.muscle=cl(lerp(B.muscle,L.build));G.weight=cl(lerp(B.weight,L.build));}
+  /* S2889 (the critic's s2129: Slight and Lean one silhouette at 30 px) — past the people's range the builder's muscle and weight move the
+     outline little at the thin end, so a build there also leans the frame (lookHBLean); the saved genome is kept without it, so it never compounds */
+  const face0=G.face?Object.assign({},G.face):null;lookHBLean(G,L.build,g);
   // the height slider for a stature in metres is found by measuring the morphed body (nine morphs): only when the choice changes
   if(L.tall!=null&&!(own&&L.hbTall===L.tall&&L.hbBuild===L.build))G.height=HB.heightFor(G,lerp(B.metres,L.tall));
-  E={G,saved:HB.toSaved(Object.assign({},G,{dress:{}}))};
+  E={G,saved:HB.toSaved(Object.assign({},G,{dress:{},face:face0||G.face}))};
   if(TP_HB.cache.size>16)TP_HB.cache.clear();TP_HB.cache.set(key,E);return E;}
 // what the player wears, on a copy of the genome: the worn pieces as tpBuild reads them for the old body
 function tpHBDress(G0,o){const G=JSON.parse(JSON.stringify(G0)),D=Object.assign({},HB.DRESS_FLAGS),AR=o.AR;G.dress=D;D.skirt='short';
