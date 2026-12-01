@@ -55,6 +55,16 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 
 **Recommendation.** B: it turns the note's risks into choices (air against depth; Water Breathing and Long breath worth having) without moving anything built, and leaves the Root's door to the quest writer's Act III. Proposal: `docs/design/under-the-sea.md`.
 
+### The valley view's keep: a town's keep on its rise, or move the view (from the look builder, 2026-12-01, #2300)
+**The question.** The valley view (`gatelands-valley`, P10b's *Green Valley*, OG-147) has been far on every sheet, and the critic's sheet of 1 Dec names it the first gap: the panel's subject, a keep on a rise over the valley, is absent. S2875 built hill keeps (7 on seed 1), but the view's home cell (5, 10) has no knoll the rule could take, so getting a keep into the frame is a placing call, not a build.
+
+**Options.**
+- **A (recommended).** A town's keep: a Gatelands town with a rise within 600 m outside its pad gets a lord's keep on it, whole rather than ruined (OG-146's "a river village under a hill keep"), so the valley view over Hearthwick gets one from the rule. The rule accepts a lower prominence (8 m) near a town; the view is unchanged, so its sheets stay comparable.
+- **B.** Move the view: point `gatelands-valley` at the hill keep 3.4 km east of Dunmore (16951, 24749), with a devlog note. Cheapest; the sheets before and after are no longer the same frame.
+- **C.** Leave it: the keeps answer the Gatelands as a whole, and the view stays far on composition.
+
+**Recommendation.** A: the panel's subject comes from a rule of the world, and the view keeps its frame. Pictures: `docs/look/critic-1201/gatelands-valley.jpg`, `docs/look/s2875/hillkeep-7-10.png`. Asked by the look builder, Session 2890.
+
 ## Answered
 ### The courtyard house on a terraced town (from the look builder, 2026-11-29, #2236)
 **The question.** Since the terraced towns landed (S2793–S2811), no Aurennais port has the courtyard house (PKIT.au.courtyard, Michael's A on #329 and #318), nor does an inland town on terraces; only the flat towns keep it, and `courthouse` is red on main. A terrace band is 28 m between its edges with a cross street through its middle, so a house fronting a street has about 11 m before the bank; the courtyard house is 15.5 m deep. Facing it onto a climbing street puts it across the band's cross street, and sliding it along its street (±10 m) finds nowhere.
