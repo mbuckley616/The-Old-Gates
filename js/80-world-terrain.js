@@ -1028,6 +1028,7 @@
         // around white, so normalise toward 1.
         c.r=.72+c.r*.5;c.g=.72+c.g*.5;c.b=.72+c.b*.5;
         if(t.cold&&sp==='scrub'){const k=.9+(t.t-.5)*.16;c.copy(_heathC).multiplyScalar(k);} /* S2696 — the Mark's scrub is juniper and heather, dark and blue-green, not the Gatelands' bright blob */
+        if(t.cold&&sp==='snowpine'){const k=.9+(t.t-.5)*.16;c.setRGB(k*.74,k*.84,k);} /* S2906 — the Mark's snow-pines blue-black spires (P10b's Snowy Peaks, OG-147), not green: the tint was a multiplier round white that lifted the green; this one cools the needles and lays the snow on them in blue shade */
       },solR=sp==='scrub'?0:({oak:.85,oakAutumn:.85,birch:.35,birchAutumn:.35,spruce:.45,pine:.45}[sp]||.5);
       if(sp==='scrub'){ /* S2763 — the Mark's scrub is the juniper; each half names its own trees */
         for(const L of [trees[sp].filter(t=>!t.cold),trees[sp].filter(t=>t.cold)]){if(!L.length)continue;
