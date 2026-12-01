@@ -154,7 +154,7 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.);
   LAND.sky=dome;LAND.skyMat=mat;return dome;
 }
 // ── the water: the old shader's swell and foam, with a sheen of the sky at a grazing angle and the sun's glint ──────
-// S2886 — the reflection reads the sky at the reflected ray's height: the dome's horizon near the horizon, its middle higher, and, while the
+// S2887 — the reflection reads the sky at the reflected ray's height: the dome's horizon near the horizon, its middle higher, and, while the
 // sun is low, its glow along its bearing (P10b's Golden Hour, OG-147: the far water mirrors the gold and pink of the sky). It was one colour, the middle
 // half-way to the horizon, darkened at a grazing angle, under a Fresnel capped at .55, so at 17h30 the harbour's water read a saturated teal
 // to the horizon. The Fresnel now reaches .88 at grazing (water's own is near 1); looking down, it is .03, so the near water keeps its body.
@@ -163,7 +163,7 @@ function landWater(sh){
   sh.uniforms.uLSun=LAND.waterSun||(LAND.waterSun={value:new THREE.Vector3(0,1,0)});
   sh.uniforms.uLGlint=LAND.waterGlint||(LAND.waterGlint={value:1});
   sh.uniforms.uLSea=LAND.waterSea||(LAND.waterSea={value:new THREE.Color(1,1,1)}); // S2682 — the island's sea (Aurenne's turquoise), a tint on the lit water
-  sh.uniforms.uLHor=LAND.waterHor||(LAND.waterHor={value:new THREE.Color(1,1,1)}); // S2886 — the sky's horizon and the sun's glow, mirrored by the reflected ray's height
+  sh.uniforms.uLHor=LAND.waterHor||(LAND.waterHor={value:new THREE.Color(1,1,1)}); // S2887 — the sky's horizon and the sun's glow, mirrored by the reflected ray's height
   sh.uniforms.uLGlow=LAND.waterGlow||(LAND.waterGlow={value:new THREE.Color(0,0,0)});
   sh.vertexShader='varying vec3 vLWW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLWW = (modelMatrix * vec4(position, 1.)).xyz;');
   sh.fragmentShader='uniform vec3 uLSky; uniform vec3 uLSun; uniform vec3 uLSea; uniform vec3 uLHor; uniform vec3 uLGlow; uniform float uLGlint; varying vec3 vLWW;\n'+LAND_NOISE+sh.fragmentShader.replace('#include <opaque_fragment>',`
