@@ -3024,7 +3024,32 @@ function hbHold(rig){const H=rig.hb,top=rig.foe?rig.root.parent:rig.root;top.upd
   for(const h of H.held){const o=h.o;if(o.parent!==H.root&&o.parent!==h.par)continue;if(o.parent!==H.root)H.root.add(o);
     _hbm.multiplyMatrices(_hbm2,h.par.matrixWorld).multiply(h.mB||h.m0); /* S2853 — mB: the bow turned upright in the fist through an archer's draw (foeBowPose) */_hbm.decompose(o.position,o.quaternion,o.scale);
     if(h.sg){hbShieldOn(rig,h,o);continue;}
-    if(h.f&&h.f.length){const v=_hbv.set(0,0,0);for(const b of h.f)v.add(_hbv2.setFromMatrixPosition(b.matrixWorld));o.position.copy(v.multiplyScalar(1/h.f.length).applyMatrix4(_hbm2));}}}
+    if(h.f&&h.f.length){const v=_hbv.set(0,0,0);for(const b of h.f)v.add(_hbv2.setFromMatrixPosition(b.matrixWorld));o.position.copy(v.multiplyScalar(1/h.f.length).applyMatrix4(_hbm2));}
+    if(rig.limp&&!rig.sleep)hbHoldFall(rig,h,o);}}
+/* S2893 — a weapon in a fallen fist lies down with it (backlog I, the critic's s2204). Its turn is the driver's gear bone's, which the
+   ragdoll never rolls about the forearm, so a killed Captain's sword stood plumb out of the corpse (0.88 of upright, its tip 1.09 m over
+   the ground with the wrist at 0.25). Limp, it is turned about its grip in the fist: its long axis laid level across the forearm (still
+   square to it, as a grip holds it), its tip on the side away from the hips, its flat side down, the point let down to the ground when the hand lies propped (at most 44°); blended in as the wrist comes down from
+   HB_FALL.hi to HB_FALL.lo over the ground (× the body's scale), so it tips over through the fall, and read from the pose alone (no clock),
+   so a body built after the death lies the same. The weapon's long axis and its thinnest are found once from its geometry (h.ax, h.th) */
+const HB_FALL={hi:.8,lo:.35,rest:.02};
+const _hfQ=new THREE.Quaternion(),_hfQ2=new THREE.Quaternion(),_hfA=new THREE.Vector3(),_hfT=new THREE.Vector3(),_hfF=new THREE.Vector3(),_hfC=new THREE.Vector3(),_hfW=new THREE.Vector3(),_hfE=new THREE.Vector3(),_hfS=new THREE.Vector3();
+function hbHoldAxes(h,o){if(h.ax)return;const bb=new THREE.Box3(),inv=new THREE.Matrix4();o.updateMatrixWorld(true);inv.copy(o.matrixWorld).invert();
+  o.traverse(m=>{if(!m.isMesh||!m.geometry)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox.clone().applyMatrix4(_hsM.multiplyMatrices(inv,m.matrixWorld)));});
+  const e=[bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z],L=e.indexOf(Math.max(...e)),T=e.indexOf(Math.min(...e)),k='xyz';
+  h.ax=new THREE.Vector3();h.ax[k[L]]=Math.abs(bb.max[k[L]])>=Math.abs(bb.min[k[L]])?1:-1;h.len=Math.max(Math.abs(bb.max[k[L]]),Math.abs(bb.min[k[L]]));h.th=new THREE.Vector3();h.th[k[T===L?(L+1)%3:T]]=1;}
+function hbHoldFall(rig,h,o){const by=rig.hb.P&&rig.hb.P.byName,sd=h.sd||'R',el=by&&by[`lowerarm01.${sd}`],wr=by&&by[`wrist.${sd}`],hp=rig.B&&rig.B.hips;if(!el||!wr||!hp)return;
+  hbHoldAxes(h,o);const ws=rig.root.getWorldScale(_hfS).y||1;_hfW.setFromMatrixPosition(wr.matrixWorld);_hfE.setFromMatrixPosition(el.matrixWorld);
+  const gy=typeof WORLD!=='undefined'&&WORLD.worldH&&activeZoneId==='world'&&!(typeof isInterior==='function'&&isInterior())?WORLD.worldH(_hfW.x,_hfW.z):_hfW.y-HB_FALL.lo*ws;
+  const k=THREE.MathUtils.smoothstep((HB_FALL.hi-(_hfW.y-gy)/ws)/(HB_FALL.hi-HB_FALL.lo),0,1);if(k<=0)return;
+  _hfF.subVectors(_hfW,_hfE).normalize();_hfC.set(-_hfF.z,0,_hfF.x);if(_hfC.lengthSq()<.04)return; /* the forearm on end: nothing level is square to it */
+  _hfC.normalize();_hfE.setFromMatrixPosition(hp.matrixWorld).sub(_hfW);if(_hfC.dot(_hfE)>0)_hfC.negate();
+  const ln=h.len*o.getWorldScale(_hfS).x,sn=ln>.05?Math.min(.7,Math.max(0,(_hfW.y-gy-HB_FALL.rest*ws)/ln)):0;_hfC.multiplyScalar(Math.sqrt(1-sn*sn)).y=-sn; /* the loosened grip lets the point down to the ground */
+  rig.hb.root.getWorldQuaternion(_hfQ2);const qw=_hfQ.copy(_hfQ2).multiply(o.quaternion),q0=qw.clone();
+  _hfA.copy(h.ax).applyQuaternion(qw);qw.premultiply(_hsQ.setFromUnitVectors(_hfA,_hfC));
+  _hfT.copy(h.th).applyQuaternion(qw);_hfT.addScaledVector(_hfC,-_hfT.dot(_hfC));_hfA.set(0,1,0).addScaledVector(_hfC,-_hfC.y);if(_hfT.dot(_hfA)<0)_hfT.negate();
+  if(_hfT.lengthSq()>1e-8&&_hfA.lengthSq()>1e-8){_hfT.normalize();_hfA.normalize();qw.premultiply(_hsQ.setFromUnitVectors(_hfT,_hfA));}
+  o.quaternion.copy(_hfQ2.invert().multiply(q0.slerp(qw,k)));}
 /* S2857 — the shield guard on the builder's arm (backlog I, S2854). The kit's shield hung on the driver's left shoulder, inside the driver's
    mesh, which is hidden while the builder's body shows, so near a Captain held nothing, and the raised guard laid out for the driver's arm
    (the upper arm x −1.15, z −0.5, the elbow −1.1) put the builder's left fist at its cheek. With the builder's body shown the guard is the

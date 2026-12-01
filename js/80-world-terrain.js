@@ -230,7 +230,7 @@
   const STACK_G=140,SEA_STACKS=new Map();
   function seaStackAt(gi,gj){const k=gi+','+gj;if(SEA_STACKS.has(k))return SEA_STACKS.get(k);
     let S=0;
-    if(hash01(gi,gj,61)<.6)for(let n=0;n<3;n++){const x=(gi+.2+.6*hash01(gi+n*977,gj,62))*STACK_G,z=(gj+.2+.6*hash01(gi,gj+n*977,63))*STACK_G; /* S2894: three spots tried, the one nearest the brink kept */
+    if(hash01(gi,gj,61)<.6)for(let n=0;n<3;n++){const x=(gi+.2+.6*hash01(gi+n*977,gj,62))*STACK_G,z=(gj+.2+.6*hash01(gi,gj+n*977,63))*STACK_G; /* S2896: three spots tried, the one nearest the brink kept */
       const L=cliffSites(x,z);if(!L)return 0;
       if(L.on){const kf=SEA_F,ki=SEA_ISL;let f=1,isl=1;
         try{const c=cellOf(x,z),cl=getCell(c[0],c[1]);seaBare(x,z,cl?cl.islets:null);f=SEA_F;isl=SEA_ISL;}finally{SEA_F=kf;SEA_ISL=ki;}
@@ -239,7 +239,7 @@
         if(w>.5&&(!S||f>S.f)){const a=hash01(gi,gj,64),b=hash01(gi,gj,65);S={x,z,r:6+8*a,H:26+30*b*(.6+.4*a),f};}}}
     if(S)S.sats=seaStackSats(gi,gj,S);
     SEA_STACKS.set(k,S);return S;}
-  /* S2894 — the stacks crowded under the brink (P10b's *Coastal Cliffs*, OG-147: low rocks and lesser stacks scattered in the water between
+  /* S2896 — the stacks crowded under the brink (P10b's *Coastal Cliffs*, OG-147: low rocks and lesser stacks scattered in the water between
      the stacks and the cliff's foot; the critic's gatelands-coast, "the stacks stand in a row rather than crowded under the brink"). Each
      stack keeps 3 to 6 lesser rocks: seven in ten on its landward side (up seaBare's f), 3–29 m past its rim, the rest round it 3–17 m;
      2.5–7 m in radius, 4–30 m tall, most of them low. Each stays in the stack's square with its reach, in the sea (f under .484), and clear of
@@ -266,7 +266,7 @@
     for(let j=gj-SEA_KEEP_N;j<=gj+SEA_KEEP_N;j++)for(let i=gi-SEA_KEEP_N;i<=gi+SEA_KEEP_N;i++){if(i===gi&&j===gj)continue;
       const T=seaStackAt(i,j);if(!SEA_STACKS.has(i+','+j))return S;if(T&&T.f>S.f)win=false;}
     S.keep=win?1:0;
-    if(win){S.r=Math.max(S.r,SEA_KEEP_R);if(S.sats)S.sats=S.sats.filter(T=>Math.hypot(T.x-S.x,T.z-S.z)>S.r+T.r+2); /* S2894: no rock inside the crag */S.H=Math.max(S.H,30);S.lx=0;S.lz=0;
+    if(win){S.r=Math.max(S.r,SEA_KEEP_R);if(S.sats)S.sats=S.sats.filter(T=>Math.hypot(T.x-S.x,T.z-S.z)>S.r+T.r+2); /* S2896: no rock inside the crag */S.H=Math.max(S.H,30);S.lx=0;S.lz=0;
       let best=-1e9;for(let q=0;q<16;q++){const a=q/16*6.2832,h=rawH(S.x+Math.sin(a)*70,S.z+Math.cos(a)*70);if(h>best){best=h;S.ry=a;}}} /* the door (+z) to the highest ground 70 m off: the land */
     return S;}
   function seaStackH(x,z,h){const S=seaStackKeep(Math.floor(x/STACK_G),Math.floor(z/STACK_G));if(!S)return h;
@@ -285,13 +285,13 @@
   function placeSeaStacks(c){
     const x0=c.ox,z0=c.oz,L=[];
     for(let j=Math.floor(z0/STACK_G);j<=Math.floor((z0+SIZE)/STACK_G);j++)for(let i=Math.floor(x0/STACK_G);i<=Math.floor((x0+SIZE)/STACK_G);i++){
-      const S=seaStackKeep(i,j);if(S&&S.x>=x0&&S.x<x0+SIZE&&S.z>=z0&&S.z<z0+SIZE){L.push(S);if(S.sats)L.push(...S.sats);}} /* S2894: and its lesser rocks */
+      const S=seaStackKeep(i,j);if(S&&S.x>=x0&&S.x<x0+SIZE&&S.z>=z0&&S.z<z0+SIZE){L.push(S);if(S.sats)L.push(...S.sats);}} /* S2896: and its lesser rocks */
     if(!L.length)return null;
     const N=9,P=[],C=[],I=[],col=new THREE.Color(),cut=cc=>{if(window.OG_LOOK==='new'&&typeof LAND!=='undefined'){const l=cc.r*.299+cc.g*.587+cc.b*.114,k=LAND.k.value.x;cc.multiplyScalar(k+(.82-k)*sstep(.5,.78,l));}else cc.multiplyScalar(.72);return cc;};
     const put=(x,y,z,cc)=>{P.push(x,y,z);C.push(cc.r,cc.g,cc.b);return P.length/3-1;};
     const KEEP_RING=[[-10,1.3,0],[0,1.14,1],[.3,1.04,2],[.6,.97,2],[.85,.92,2],[1,.88,2]]; /* S2878 — a keep's crag: steep, no spire, a flat top */
     const RING=[[-10,1.3,0],[0,1.14,1],[.3,1.02,2],[.58,.86,2],[.82,.7,2],[1,.58,2]]; /* the stack's rings: [height (-10 m, the waterline, then a part of its top), radius ×, colour: 0 the sea floor, 1 the wet foot, 2 the stone]; S2871: six, tapering to a spire's 58% (was a drum's 90%) */
-    const ROCK_RING=[[-10,1.3,0],[0,1.15,1],[.35,1.06,2],[.65,.92,2],[.88,.72,2],[1,.45,2]]; /* S2894 — a low rock: a worn hump, not a spire */
+    const ROCK_RING=[[-10,1.3,0],[0,1.15,1],[.35,1.06,2],[.65,.92,2],[.88,.72,2],[1,.45,2]]; /* S2896 — a low rock: a worn hump, not a spire */
     for(const S of L){
       for(const q of [0,Math.PI/4])STATIC_SOL.push({cx:S.x,cz:S.z,rx:S.r*.75,rz:S.r*.75,c:Math.cos(q),s:Math.sin(q),seaStack:1}); /* two boxes crossed, an octagon about its body: no walking up the land inside it */
       if(S.lx===undefined){const la=hash01(Math.round(S.x),Math.round(S.z),69)*Math.PI*2,lm=S.r*.25*hash01(Math.round(S.z),Math.round(S.x),70);S.lx=Math.cos(la)*lm;S.lz=Math.sin(la)*lm;} /* S2871: a lean, up to a quarter of its radius at the top, growing as the square of the height */
@@ -311,7 +311,7 @@
     if(window.OG_LOOK==='new')try{placeStackSurf(L);}catch(e){console.warn('stack surf',e);}
     for(const S of L)if(S.keep===1)try{placeSeaKeep(S);}catch(e){console.warn('sea keep',e);}
     return fm;}
-  /* S2895 — white water at the stacks' and the rocks' feet (P10b's *Coastal Cliffs*, OG-147: every rock in the panel's sea stands in surf; the
+  /* S2897 — white water at the stacks' and the rocks' feet (P10b's *Coastal Cliffs*, OG-147: every rock in the panel's sea stands in surf; the
      critic's gatelands-coast). A ragged ring a stack or rock, laid 0.3 m over the sea (the swell's crests, ±0.36 m, wash over it): from its
      waterline (1.1 of its radius, under the stone) out 2.5–8 m by its size, 20 spokes whose reach (a quarter to 1.35 of it) is noise at 9 m round the rock, white at the stone
      and thinning to nothing by alpha (a four-part colour), its middle band broken by noise at 4 m. One mesh a cell, one shared lit material
