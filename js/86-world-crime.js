@@ -1165,10 +1165,25 @@
      of its middle, as before. */
   function stocksLetGo(S){const K=S&&S.stocks,cx=S.site.x,cz=S.site.z;if(!K)return {x:cx,z:cz+2,yaw:null};
     const x=K.x+Math.sin(K.ry),z=K.z+Math.cos(K.ry);return {x,z,yaw:Math.atan2(-(cx-x),-(cz-z))};}
+  /* S2892 — the court sits you in the stocks (S2226's piece keeps its bench as S.stocks.seat "for the court to sit you there"). The
+     fade's hours (S2227) end on the bench in first person, the eye at the crouched 1.1 m, facing the square over the boards, as the sitter
+     faces in. You are held there STOCKS_SIT.s (4 s) of the clock (performance.now(), so a dropped frame changes nothing), or until a step or a
+     jump after STOCKS_SIT.min (0.8 s); then you stand where S2238 lets you go, a step before the boards, facing the square's middle, and the view
+     goes back to third person if it was. Moved off the bench by anything else (fast travel, a door), the hold lets go where you are. A town with no stocks built (the old look, no clear spot) lets you go at once, as before. No word
+     is said and no rule changes: the hours, the goods and the fine are the fade's. Named action: stocksSit; the loop holds it (stocksHold). */
+  let STOCKS_SAT=null;const STOCKS_SIT={s:4,min:.8};
+  function stocksSit(S){const K=S&&S.stocks;if(!K||!K.seat||activeZoneId!=='world')return false;
+    STOCKS_SAT={S,t0:performance.now(),tp:!!thirdPerson};thirdPerson=false;px=K.seat.x;pz=K.seat.z;yaw=K.ry+Math.PI;pitch=0;return true;}
+  function stocksSeated(){return !!STOCKS_SAT;}
+  function stocksRise(){const Q=STOCKS_SAT;if(!Q)return false;STOCKS_SAT=null;const L=stocksLetGo(Q.S);px=L.x;pz=L.z;if(L.yaw!=null)yaw=L.yaw;if(Q.tp)thirdPerson=true;return true;}
+  function stocksHold(){const Q=STOCKS_SAT;if(!Q)return false;const P=Q.S.stocks.seat;if(activeZoneId!=='world'||isInterior()||PHP<=0||Math.hypot(px-P.x,pz-P.z)>1){STOCKS_SAT=null;if(Q.tp)thirdPerson=true;return false;}
+    const t=(performance.now()-Q.t0)/1000,K_=typeof K!=='undefined'?K:{};
+    if(t>=STOCKS_SIT.s||(t>=STOCKS_SIT.min&&(K_['KeyW']||K_['KeyA']||K_['KeyS']||K_['KeyD']||K_['Space']))){stocksRise();return false;}
+    px=P.x;pz=P.z;return true;}
   function toStocks(S,c){if(typeof isInterior==='function'&&isInterior()){try{closeDialog();}catch(e){}try{exitInterior();}catch(e){}let k=0;const w=()=>{if(!isInterior()||++k>60)toStocks(S,c);else setTimeout(w,100);};setTimeout(w,100);return;}
     const h=stocksHours(c);standDown(S);let stolen=0;for(let i=BAG.length-1;i>=0;i--)if(BAG[i].stolen){BAG.splice(i,1);stolen++;}c.bounty=0;c.shut=false;delete c.lockFine;
     const back=Math.min(Math.max(0,gold),c.loot||0);if(back>0){gold-=back;stolen++;}c.loot=0;
-    doFade(()=>{advanceClock(h*60);const L=stocksLetGo(S);px=L.x;pz=L.z;if(L.yaw!=null)yaw=L.yaw;jumpY=0;PHP=Math.max(PHP,Math.round(maxHP*.5));
+    doFade(()=>{advanceClock(h*60);if(!stocksSit(S)){const L=stocksLetGo(S);px=L.x;pz=L.z;if(L.yaw!=null)yaw=L.yaw;}jumpY=0;PHP=Math.max(PHP,Math.round(maxHP*.5));
       showMsg(`${h} ${h===1?'hour':'hours'} in the stocks on the plaza. ${stolen?'They took what you stole'+(back?` (${back} gold)`:'')+'. ':''}You are let go.`,'#c8b880');
       if(typeof addLog==='function')addLog('⛓',`${h} ${h===1?'hour':'hours'} in the stocks at ${S.site.name}${stolen?'; the stolen goods were taken'+(back?`, and ${back} gold`:''):''}.`);
       if(typeof renderInv==='function')renderInv();if(typeof updateHUD==='function')updateHUD();});}
