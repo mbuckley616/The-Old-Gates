@@ -18,16 +18,27 @@ check('refuse, and the guard draws: an enemy stands in for him and he leaves the
 
 // low on health, the offer to yield; the cells take the stolen goods and the night. S2227 (Michael's B on #1540): Dunmore is the Crown's,
 // and its court offers the stocks in place of the cells: an hour a 50 gold of the fine, the goods taken, and you stand on its plaza
-const cells = await page.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); BAG.push({ name: 'A tin locket', ico: '🎁', type: 'misc', weight: .1, qty: 1, stolen: true }); BAG.push({ name: 'Honest bread', ico: '🍞', type: 'misc', weight: .1, qty: 1 });
+const cells = await page.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); thirdPerson = true; STOCKS_SIT.s = STOCKS_SIT.min = 600; BAG.push({ name: 'A tin locket', ico: '🎁', type: 'misc', weight: .1, qty: 1, stolen: true }); BAG.push({ name: 'Honest bread', ico: '🍞', type: 'misc', weight: .1, qty: 1 });
   PHP = Math.round(maxHP * .2); const abs0 = worldState.gameTimeAbsMinutes || 0; WORLD.tickCrime(1 / 60, performance.now());
   const offered = dlgOpen && /cells|stocks|prison|Yield/.test(dlgNPC.greeting[0]); const yielder = dlgNPC && dlgNPC.name; window._yieldName = yielder; const held = ZONES.world.enemies.filter(x => x._guard && !x.dead).every(x => !x.alert);
   const t = dlgNPC.topics.find(x => /stocks/i.test(x.label)); const hrs = +(/\((\d) h\)/.exec(t.label) || [])[1]; const line = t.fn();
   // the cells run inside a screen fade, which on a slow machine can take longer than any fixed pause: wait for the clock to move
-  for (let k = 0; k < 240 && (worldState.gameTimeAbsMinutes || 0) === abs0; k++) await wait(250); await wait(300);
+  for (let k = 0; k < 240 && !stocksSeated() && (worldState.gameTimeAbsMinutes || 0) - abs0 < hrs * 60; k++) await wait(250); /* S2891 — the fade's own hours, not the clock's drift */
+  /* S2891 — the fade ends with you sat in the stocks: on their bench, first person (third person was on), held there with W pressed, the
+     eye low, facing the square; a jump past the hold's first moments stands you up a step before the boards, the view as it was. The hold
+     is real time (4 s), and a software-GL frame here is about 2 s, so the suite lengthens it for its look and gives it back after */
+  const frames = n => new Promise(r => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+  const Ks = window._S.stocks, seat = { sat: stocksSeated(), tpOff: !thirdPerson }; window._K['KeyW'] = true; await frames(3);
+  seat.atSeat = Ks ? +Math.hypot(px - Ks.seat.x, pz - Ks.seat.z).toFixed(2) : null; seat.stillSat = stocksSeated(); window._K['KeyW'] = false;
+  seat.eye = +(CAM.position.y - activeTerrainH(px, pz)).toFixed(2); seat.facing = Ks ? +Math.cos(Math.atan2(-(window._S.site.x - px), -(window._S.site.z - pz)) - yaw).toFixed(3) : null;
+  STOCKS_SIT.min = 0; window._K['Space'] = true; for (let k = 0; k < 20 && stocksSeated(); k++) await frames(1); window._K['Space'] = false;
+  seat.risen = !stocksSeated(); seat.tpBack = thirdPerson; thirdPerson = false; STOCKS_SIT.s = 4; STOCKS_SIT.min = .8; await wait(300);
   const absAdv = (worldState.gameTimeAbsMinutes || 0) - abs0; const keep = window._S.houses.find(h => h.type === 'castle');
   const L = stocksLetGo(window._S), there = [L.x, L.z], K = window._S.stocks; /* S2238 — let go a step before the stocks' boards */
   const atStocks = K ? +Math.hypot(px - K.x, pz - K.z).toFixed(2) : null, facing = K ? +Math.cos(Math.atan2(-(window._S.site.x - px), -(window._S.site.z - pz)) - yaw).toFixed(3) : null;
-  return { offered, yielder, guard: window._gd.def.name, held, line, hrs, hour: Math.floor(worldState.gameTimeMinutes / 60), absAdv: Math.round(absAdv), stolenGone: !BAG.some(i => i.stolen), breadKept: BAG.some(i => i.name === 'Honest bread'), bounty: WORLD.bountyAt('dunmore'), enemies: ZONES.world.enemies.filter(x => x._guard && !x.dead).length, guardBack: window._gd.g.visible, where: keep ? 'keep' : 'town centre (no keep)', atPlace: Math.hypot(px - there[0], pz - there[1]) < 1.5, atStocks, facing, hp: PHP / maxHP }; });
+  return { offered, yielder, guard: window._gd.def.name, held, line, hrs, hour: Math.floor(worldState.gameTimeMinutes / 60), absAdv: Math.round(absAdv), stolenGone: !BAG.some(i => i.stolen), breadKept: BAG.some(i => i.name === 'Honest bread'), bounty: WORLD.bountyAt('dunmore'), enemies: ZONES.world.enemies.filter(x => x._guard && !x.dead).length, guardBack: window._gd.g.visible, where: keep ? 'keep' : 'town centre (no keep)', atPlace: Math.hypot(px - there[0], pz - there[1]) < 1.5, atStocks, facing, hp: PHP / maxHP, seat }; });
+check(`sat in the stocks after the fade: on the bench (${cells.seat.atSeat} m off its seat with W held), first person, the eye ${cells.seat.eye} m up, facing the square (${cells.seat.facing}); then let go, third person back`,
+  cells.seat.sat && cells.seat.tpOff && cells.seat.atSeat != null && cells.seat.atSeat < .05 && cells.seat.stillSat && cells.seat.eye > .95 && cells.seat.eye < 1.3 && cells.seat.facing > .99 && cells.seat.risen && cells.seat.tpBack, cells.seat);
 check(`let go a step before Dunmore's stocks (${cells.atStocks} m from them), facing the square's middle (${cells.facing})`, cells.atStocks != null && cells.atStocks > .8 && cells.atStocks < 1.3 && cells.facing > .99, cells);
 check('the yield is offered by the guard who drew, by name (Session 171)', cells.yielder === cells.guard && cells.yielder !== 'The guard', { yielder: cells.yielder, guard: cells.guard });
 check(`at low health he offers a yield; the guards hold while you talk; the stocks take ${cells.hrs} h, the stolen goods and the fine`, cells.offered && cells.held && cells.hrs >= 1 && cells.absAdv >= cells.hrs * 60 && cells.absAdv <= cells.hrs * 60 + 30 && cells.stolenGone && cells.breadKept && cells.bounty === 0 && cells.enemies === 0 && cells.guardBack && cells.atPlace && cells.hp >= .5, cells);
