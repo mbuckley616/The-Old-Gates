@@ -828,7 +828,8 @@ window.CCL={r:null,s:null,c:null,rig:null,raf:0,explicit:{},yaw:0,touch:-1e9,las
 // dragging on it or with the arrow keys; it turns itself slowly only after four seconds untouched
 const CCL_IDLE=4000,CCL_SPIN=.3;
 function ccLookFrame(){const R=CCL.rig;if(!R||!CCL.c)return;R.root.rotation.y=0;R.root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(R.rig.mesh);
-  const top=bb.max.y,knee=top*.17,mid=(top+knee)/2,half=(top-knee)/2*1.08,d=half/Math.tan(THREE.MathUtils.degToRad(CCL.c.fov/2));
+  /* S2900 — a tall window (the one sheet's, taller than 0.7 of its width) shows the figure whole, crown to sole; the barber's, head to knees */
+  const top=bb.max.y,knee=CCL.c.aspect<.7?Math.min(0,bb.min.y):top*.17,mid=(top+knee)/2,half=(top-knee)/2*(CCL.c.aspect<.7?1.12:1.08),d=half/Math.tan(THREE.MathUtils.degToRad(CCL.c.fov/2));
   CCL.c.position.set(0,mid+.04,d);CCL.c.lookAt(0,mid,0);R.root.rotation.y=CCL.yaw;}
 function ccLookTurn(d){CCL.yaw+=d;CCL.touch=performance.now();if(CCL.rig)CCL.rig.root.rotation.y=CCL.yaw;}
 (function(){const cv=document.getElementById('cc-look-cv');if(!cv)return;let drag=null;cv.style.cursor='grab';cv.style.touchAction='none';
@@ -861,8 +862,8 @@ function ccHeightStep(pp,L,d){const r=ccHeightRange(pp,L);if(!r)return;const lo=
   L.tall=+((cm/100-r[0])/(r[1]-r[0])).toFixed(4);if(L.tall<0)L.tall=0;if(L.tall>1)L.tall=1;}
 function ccHeightRow(box,L,pp,row){const r=ccHeightRange(pp,L);if(!r){row('Height',LOOK_HB_TALL,()=>L.tall==null?.5:L.tall,v=>{L.tall=v;});return;}
   const cm=ccHeightCm(pp,L),lo=Math.round(r[0]*100),hi=Math.round(r[1]*100),ink=CCL.ui.ink||'#b8a880';
-  const d=document.createElement('div');d.className='cc-height';d.style.cssText='display:flex;align-items:center;gap:6px';
-  const l=document.createElement('span');l.textContent='Height';l.style.cssText='width:64px;color:'+ink+';font-size:12px;flex:none';d.appendChild(l);
+  const d=document.createElement('div');d.className='cc-height'+(CCL.ui.skin?' cc-half':'');d.style.cssText='display:flex;align-items:center;gap:6px';
+  const l=document.createElement('span');l.textContent='Height';l.style.cssText='width:'+(CCL.ui.skin?52:64)+'px;color:'+ink+';font-size:12px;flex:none';d.appendChild(l);
   const ar=(t,dd,off)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.title=dd<0?'1 cm shorter':'1 cm taller';b.disabled=off;
     b.style.cssText='padding:1px 8px;cursor:'+(off?'default':'pointer')+';font:14px Georgia,serif;border-radius:4px;background:#2a2020;color:'+(off?'#5a4a3a':'#c8b8a0')+';border:1px solid #5a4a3a';
     b.onclick=()=>{ccHeightStep(pp,L,dd);ccLookRows();ccLookRebuild();};return b;};
@@ -872,7 +873,9 @@ function ccHeightRow(box,L,pp,row){const r=ccHeightRange(pp,L);if(!r){row('Heigh
   const s=document.createElement('small');s.textContent=(lo/100).toFixed(2)+'–'+(hi/100).toFixed(2);s.style.cssText='color:'+ink+';font-size:11px;opacity:.8';d.appendChild(s);
   box.appendChild(d);}
 function ccLookRows(){const box=document.getElementById(CCL.ui.rows);if(!box)return;const pp=window._ccPeople||'gatelander';let P=null;try{P=WORLD.PEOPLES[pp];}catch(e){}const L=window._ccLook;
-  const row=(label,items,get,set)=>{const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:6px;flex-wrap:wrap';const l=document.createElement('span');l.textContent=label;l.style.cssText='width:64px;color:'+(CCL.ui.ink||'#b8a880')+';font-size:12px;flex:none';r.appendChild(l);
+  /* S2900 — the one sheet: on the creator a short row takes half the width beside its pair (Body and Height, Skin and Hair, Breeches and Boots) */
+  const half=CCL.ui.skin?' cc-half':'';
+  const row=(label,items,get,set,opt)=>{const r=document.createElement('div');r.className='cc-row'+(opt&&opt.half?half:'');r.style.cssText='display:flex;align-items:center;gap:6px;flex-wrap:wrap';const l=document.createElement('span');l.textContent=label;l.style.cssText='width:'+(opt&&opt.half&&half?52:64)+'px;color:'+(CCL.ui.ink||'#b8a880')+';font-size:12px;flex:none';r.appendChild(l);
     for(const it of items){const b=document.createElement('button');b.type='button';const col=typeof it==='number';b.title=col?'#'+it.toString(16).padStart(6,'0'):it[1];b.textContent=col?'':it[1];const on=get()===(col?it:it[0]);
       b.style.cssText=col?`width:22px;height:22px;border-radius:50%;cursor:pointer;background:#${it.toString(16).padStart(6,'0')};border:2px solid ${on?'#e8c860':'rgba(0,0,0,.5)'};box-shadow:${on?'0 0 0 1px #e8c860':'none'}`:`padding:3px 8px;cursor:pointer;font:12px Georgia,serif;border-radius:4px;background:${on?'#3a2a16':'#2a2020'};color:${on?'#f0e2c0':'#c8b8a0'};border:1px solid ${on?'#c8a84a':'#5a4a3a'}`;
       b.onclick=()=>{set(col?it:it[0]);ccLookRows();ccLookRebuild();};r.appendChild(b);}
@@ -880,19 +883,21 @@ function ccLookRows(){const box=document.getElementById(CCL.ui.rows);if(!box)ret
   box.innerHTML='';
   /* F10 (S1246) — on the new look the builder's body: man or woman, and the height and build inside the people's ranges (the creator only) */
   const hbRows=CCL.ui.skin&&typeof hbOn==='function'&&hbOn();
-  if(hbRows){row('Body',[['man','Man'],['woman','Woman']],()=>L.body||'man',v=>{L.body=v;if(v==='woman')L.beard=false;});ccHeightRow(box,L,pp,row);ccBuildRow(box,L);}
-  if(CCL.ui.skin)row('Skin',P&&P.skin||[0xd4a878],()=>L.skin,v=>{L.skin=v;});
-  row('Hair',P&&P.hair||[0x3a2a1a],()=>L.hair,v=>{L.hair=v;});
+  if(hbRows){row('Body',[['man','Man'],['woman','Woman']],()=>L.body||'man',v=>{L.body=v;if(v==='woman')L.beard=false;},{half:true});ccHeightRow(box,L,pp,row);ccBuildRow(box,L);}
+  if(CCL.ui.skin)row('Skin',P&&P.skin||[0xd4a878],()=>L.skin,v=>{L.skin=v;},{half:true});
+  row('Hair',P&&P.hair||[0x3a2a1a],()=>L.hair,v=>{L.hair=v;},{half:true});
   const DL=ccDrawnLists();
   row('Style',DL.styles,()=>DL.hb?ccDrawnOn(DL.styles,L.style,'style'):L.style,v=>{L.style=v;});
   if(!(DL.hb&&L.body==='woman'))row('Beard',DL.beards,()=>{const b=L.beard===true?'full':L.beard||'no';return DL.hb?ccDrawnOn(DL.beards,b,'beard'):b;},v=>{L.beard=v==='no'?false:v;});
   row('Tunic',LOOK_TUNICS,()=>L.tunic,v=>{L.tunic=v;CCL.explicit.tunic=true;});
-  row('Breeches',LOOK_BREECHES,()=>L.breeches,v=>{L.breeches=v;});
-  row('Boots',LOOK_BOOTS,()=>L.boots,v=>{L.boots=v;});
+  row('Breeches',LOOK_BREECHES,()=>L.breeches,v=>{L.breeches=v;},{half:true});
+  row('Boots',LOOK_BOOTS,()=>L.boots,v=>{L.boots=v;},{half:true});
   if(CCL.ui.cloak)row('Cloak',LOOK_TUNICS,()=>CCL.ui.cloakCol,v=>{CCL.ui.cloakCol=v;});}
 function ccLookRebuild(){const cv=document.getElementById(CCL.ui.cv);if(!cv||!window._ccLook)return;
   if(CCL.r&&CCL.rCv!==cv){try{CCL.r.dispose();}catch(e){}CCL.r=null;}
-  if(!CCL.r){CCL.rCv=cv;try{CCL.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});CCL.r.setSize(200,250,false);CCL.r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));CCL.s=new THREE.Scene();CCL.s.add(new THREE.AmbientLight(0xffffff,.55));const d=new THREE.DirectionalLight(0xfff0d0,.9);d.position.set(1.2,2,1.6);CCL.s.add(d);const d2=new THREE.DirectionalLight(0xc0c8ff,.35);d2.position.set(-1.5,.8,-1);CCL.s.add(d2);CCL.c=new THREE.PerspectiveCamera(28,200/250,.1,10);}catch(e){CCL.r=null;return;}}
+  /* S2900 — the preview's size is its canvas's own (the creator's 300 × 470 on the one sheet, the barber's 200 × 250), read once */
+  if(!cv.dataset.w){cv.dataset.w=cv.getAttribute('width')||200;cv.dataset.h=cv.getAttribute('height')||250;}const cw=+cv.dataset.w,ch=+cv.dataset.h;
+  if(!CCL.r){CCL.rCv=cv;try{CCL.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});CCL.r.setSize(cw,ch,false);CCL.r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));CCL.s=new THREE.Scene();CCL.s.add(new THREE.AmbientLight(0xffffff,.55));const d=new THREE.DirectionalLight(0xfff0d0,.9);d.position.set(1.2,2,1.6);CCL.s.add(d);const d2=new THREE.DirectionalLight(0xc0c8ff,.35);d2.position.set(-1.5,.8,-1);CCL.s.add(d2);CCL.c=new THREE.PerspectiveCamera(28,cw/ch,.1,10);}catch(e){CCL.r=null;return;}}
   if(CCL.rig)tpDispose(CCL.rig);
   const keep={};for(const k in EQ){keep[k]=EQ[k];}EQ.head=null;EQ.chest={name:'Tattered Tunic'};EQ.legs={name:'Worn Breeches'};EQ.feet={name:'Leather Boots'};EQ.hands=null;EQ.weapon=null;EQ.offhand=null;EQ.ammo=null;EQ.amulet=null;if(EQ.back&&CCL.ui.cloakCol!=null)EQ.back=Object.assign({},EQ.back,{col:CCL.ui.cloakCol});
   try{CCL.rig=tpBuild(window._ccLook,window._ccPeople||'gatelander');}finally{for(const k in keep)EQ[k]=keep[k];}
