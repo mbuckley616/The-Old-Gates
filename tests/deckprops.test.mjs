@@ -88,6 +88,30 @@ const round = await roundRun(true), stuck = await roundRun(false);
 console.log('round', JSON.stringify(round), 'without the slide', JSON.stringify(stuck));
 check(`a pirate behind her barrel comes round it to you (within his hold, ${round.reach}, in ${round.secs} s), never through it; without the slide he stands ${stuck.best} off for 5 s`, round.best <= round.reach && !round.throughBarrel && stuck.best > stuck.reach && !stuck.throughBarrel, { round, stuck });
 
+// S2887 (QA's S2886, `saltwater2`): a black sail's last hand stood for good in her Captain's Chest's solid (laid square to the world
+// at the boarding, so on a sloop turned 2.3166 it reaches past her hatch's aft end), and when walked out, in the pocket between chest
+// and hatch. He walks out (foeUnstick), goes round the hatch (foeDetourPick) and takes his turn; without the two he stands 2.2 m off.
+const hatchRun = (fix) => page.evaluate((fix) => { const keep = [foeUnstick, foeDetourPick]; if (!fix) { foeUnstick = () => false; foeDetourPick = () => false; }
+  try { const S = WORLD.ship; for (const o of [...WORLD.others]) WORLD.despawnOtherShip(o);
+    const o = WORLD.spawnOtherShip('pirate', _sea.x + 40, _sea.z, 'sea:deckprops:361:pirate', 'sloop'); o.yaw = 2.3166; o.speed = 0; WORLD.boardOther(o);
+    const m = o.mesh; WORLD.tick(1 / 60, performance.now()); m.updateMatrixWorld(true); const ry = m.rotation.y, c = Math.cos(ry), s = Math.sin(ry);
+    const W = (lx, lz) => [m.position.x + lx * c + lz * s, m.position.z - lx * s + lz * c];
+    o.crew[0].dead = true; o.crew[1].dead = true; o.crew[0].hp = o.crew[1].hp = 0; const e = o.crew[2]; e.alert = true;
+    [e.x, e.z] = W(-.53, -2.98); const [qx, qz] = W(.51, -1.03); const inChest = WORLD.solidAt(e.x, e.z);
+    const hatch = m.userData.props.find(p => p.hx); const reach = +(foeHoldDist(e, false, 1.0) + .25).toFixed(2);
+    let n = 0, best = 1e9, tell = false, through = false;
+    _drive(() => { PHP = maxHP; dead = false; S.x = _sea.x; S.z = _sea.z; S.speed = 0; o.speed = 0; px = qx; pz = qz; jumpY = 1.0; onGround = true;
+      const d = Math.hypot(e.x - px, e.z - pz); best = Math.min(best, d); if (e.telegraphT > 0) tell = true;
+      const dx = e.x - m.position.x, dz = e.z - m.position.z, lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx - hatch.x) < hatch.hx && Math.abs(lz - hatch.z) < hatch.hz) through = true;
+      return ++n > 300 || (d < reach && tell); }, 301);
+    const out = { secs: +(n / 60).toFixed(2), best: +best.toFixed(2), reach, tell, through, inChest };
+    WORLD.despawnOtherShip(o); for (const k of o.crew) { const i = ZONES.world.enemies.indexOf(k); if (i >= 0) ZONES.world.enemies.splice(i, 1); if (k.mesh && k.mesh.parent) k.mesh.parent.remove(k.mesh); }
+    return out; } finally { foeUnstick = keep[0]; foeDetourPick = keep[1]; } }, fix);
+const hatchFix = await hatchRun(true), hatchOld = await hatchRun(false);
+console.log('hatch', JSON.stringify(hatchFix), 'without', JSON.stringify(hatchOld));
+check(`a black sail's last hand standing in her chest's solid walks out and round her hatch to you (within ${hatchFix.reach} in ${hatchFix.secs} s) and takes his turn, never over the hatch; without it he stands ${hatchOld.best} off for 5 s`,
+  hatchFix.inChest && hatchFix.best <= hatchFix.reach && hatchFix.tell && !hatchFix.through && hatchOld.best > hatchOld.reach && !hatchOld.tell, { hatchFix, hatchOld });
+
 check('a merchantman\'s two hands stand on her deck, clear of her hatch and her cargo (S2126)', !!hands && hands.length === 2 && hands.every(([on, hit]) => on && !hit), hands);
 check('no page errors', g.errs.length === 0, g.errs);
 if (stop) stop(); await g.close();
