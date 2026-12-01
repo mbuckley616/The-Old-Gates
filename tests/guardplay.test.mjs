@@ -35,9 +35,17 @@ await page.evaluate(() => { forceTime(12); worldState.crime = {}; worldState.chu
 // a villager with nobody else within 4 units: the strike lands on the nearest townsperson in front of you, and two who
 // have stopped for a word stand 0.7 apart (Session 483: the swing struck Clodagh, who stood beside the Sorcha it was aimed at)
 const v = await face(`S.npcs.find(n => n.g.visible && !n._retreated && n.sched && !['guard','watch','constable'].includes(n.sched.type) && !(n.def && n.def._lord) && !S.npcs.some(m => m !== n && m.g.visible && !m._retreated && Math.hypot(m.g.position.x - n.g.position.x, m.g.position.z - n.g.position.z) < 4))`);
-const sw1 = await swing(); const s1 = await state(); const v1 = await page.evaluate(() => ({ scared: (window._n._scared || 0) > performance.now(), crimes: worldState.crimes.map(c => c.kind) }));
+// Session 2895: the scare is 20 s of real time from the strike (performance.now), and on software GL a frame here can take
+// seconds, so a check read after the swing's last frame saw it already over (red at s2207). The strike's own stamp says she
+// was frightened; her flight is driven by fixed ticks inside that window, as the game's tick would see it.
+const T0 = await page.evaluate(() => performance.now());
+const sw1 = await swing(); const s1 = await state(); const v1 = await page.evaluate((T0) => { const n = window._n, s = n._scared || 0;
+  const d0 = Math.hypot(n.g.position.x - px, n.g.position.z - pz);
+  for (let i = 0; i < 60; i++) WORLD.tick(1 / 60, s - 19000 + i * 1000 / 60);
+  const d1 = Math.hypot(n.g.position.x - px, n.g.position.z - pz);
+  return { scared: s - 20000 >= T0 - 1, sinceStrike: Math.round(performance.now() - (s - 20000)), d0: +d0.toFixed(2), d1: +d1.toFixed(2), crimes: worldState.crimes.map(c => c.kind) }; }, T0);
 console.log('villager', JSON.stringify(v), sw1, JSON.stringify(s1), JSON.stringify(v1));
-check('a swing at a townsperson in the street is assault: favour −3, a 75-gold fine, three points owed, and they run', sw1 && s1.favor === -3 && s1.bounty === 75 && s1.debt === 3 && v1.scared && v1.crimes.includes('assault'), { v, s1, v1 });
+check('a swing at a townsperson in the street is assault: favour −3, a 75-gold fine, three points owed, and they run', sw1 && s1.favor === -3 && s1.bounty === 75 && s1.debt === 3 && v1.scared && v1.d1 > v1.d0 + .5 && v1.crimes.includes('assault'), { v, s1, v1 });
 
 // 2. a guard in the street halts you: walk up to him and let the world's tick see you
 const gd = await page.evaluate(() => { const S = WORLD.settle.get('dunmore'); const n = WORLD.guardsOf(S).find(n => n.g.visible && !n._retreated); window._gd = n;
