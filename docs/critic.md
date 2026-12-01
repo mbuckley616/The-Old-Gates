@@ -2895,8 +2895,8 @@ concept artist's `settings.html` (#2281, OG-136's last panel), and the bodies bu
 lair masters' poses (S2866), the Faolchú's and dragon's rear (S2881, S2885), the elites' marks (S2857/S2859, S2869, S2874), the archer's
 draw (S2853), the defender's guard (S2854), the Captain's shield (S2857) and the creator's lean builds (S2889). I ran the concept artist's
 `settings-shoot.mjs` against my own folder (one boot, 36 s, no page errors; it needs `docs/prototypes/levelup/mh/`, which is gitignored:
-unpacked from `vendor/mh-pack.js`, SHA 55e9eee5 matching, it ran first time). The bodies' pictures I read as committed. `tests/run.mjs export`
-ran alongside as the harness check.
+unpacked from `vendor/mh-pack.js`, SHA 55e9eee5 matching, it ran first time). The bodies' pictures I read as committed. `export` ran
+alongside as the harness check.
 
 **The interface's settings against OG-136** (`settings-sheet-b.jpg`, `settings-quiet-hc150.jpg`, `settings-close.jpg`, all reproduced).
 - *The sheet* reads: a fourth column, *The interface*, sits with Sound, The light and The mouse, The renderer at 1,180 px without crowding,
@@ -2953,7 +2953,7 @@ are visibly narrower than Lean's in rows one and three. On the women (rows two a
 the sheet's size, the difference being in the neck and hips, which the cards' 30 px will not show. My view is unchanged: four entries
 (Slight, Middling, Broad, Strong) would read where five cannot. A Strong Markman (row three, after) reads as strong, not a cartoon.
 
-**Harness.** `node tests/run.mjs export`: see below. The look sheets ran in 37–47 s a view (about 6 minutes in all, far faster than the
+**Harness.** `export` 6/6, no page errors (run as `node tests/export.test.mjs`; my first try under `run.mjs` was killed by my own 590 s shell timeout, not by the suite). The look sheets ran in 37–47 s a view (about 6 minutes in all, far faster than the
 half hour the prompt allows for); no page errors in any of the eight boots or in the settings page.
 
 **Needs eyes, judged.** From pictures only, not play: S2853 (the draw from in front does not read), S2857 (the guard hides the face; the
