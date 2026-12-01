@@ -23,8 +23,8 @@ const cells = await page.evaluate(async () => { const wait = ms => new Promise(r
   const offered = dlgOpen && /cells|stocks|prison|Yield/.test(dlgNPC.greeting[0]); const yielder = dlgNPC && dlgNPC.name; window._yieldName = yielder; const held = ZONES.world.enemies.filter(x => x._guard && !x.dead).every(x => !x.alert);
   const t = dlgNPC.topics.find(x => /stocks/i.test(x.label)); const hrs = +(/\((\d) h\)/.exec(t.label) || [])[1]; const line = t.fn();
   // the cells run inside a screen fade, which on a slow machine can take longer than any fixed pause: wait for the clock to move
-  for (let k = 0; k < 240 && !stocksSeated() && (worldState.gameTimeAbsMinutes || 0) - abs0 < hrs * 60; k++) await wait(250); /* S2891 — the fade's own hours, not the clock's drift */
-  /* S2891 — the fade ends with you sat in the stocks: on their bench, first person (third person was on), held there with W pressed, the
+  for (let k = 0; k < 240 && !stocksSeated() && (worldState.gameTimeAbsMinutes || 0) - abs0 < hrs * 60; k++) await wait(250); /* S2892 — the fade's own hours, not the clock's drift */
+  /* S2892 — the fade ends with you sat in the stocks: on their bench, first person (third person was on), held there with W pressed, the
      eye low, facing the square; a jump past the hold's first moments stands you up a step before the boards, the view as it was. The hold
      is real time (4 s), and a software-GL frame here is about 2 s, so the suite lengthens it for its look and gives it back after */
   const frames = n => new Promise(r => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });

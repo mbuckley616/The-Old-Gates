@@ -397,7 +397,7 @@ function loop(now){
     }
     else{let[nx,nz]=dSlideP(px,pz,tdx,tdz);if(laidBlocks(nx,nz,jumpY)){if(!laidBlocks(nx,pz,jumpY))nz=pz;else if(!laidBlocks(px,nz,jumpY))nx=px;else{nx=px;nz=pz;}}px=nx;pz=nz;}} /* S1590 — a laid thing */ /* S1327 — a gate's chasm is open air to you (dSlideP) */
   try{pushFromBodies();}catch(err){} /* S623 — foes and townsfolk are solid to you */
-  const _inStocks=typeof stocksHold==='function'&&stocksHold(); /* S2891 — sat in the stocks: held on their bench (86-world-crime.js) */
+  const _inStocks=typeof stocksHold==='function'&&stocksHold(); /* S2892 — sat in the stocks: held on their bench (86-world-crime.js) */
 
   // Jump physics
   const GRAVITY=18,JUMP_VEL=5.5+1.1*skillT('acrobatics'); /* S941 — Acrobatics: 5.5 to 6.6 */

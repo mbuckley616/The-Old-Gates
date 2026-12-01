@@ -1165,7 +1165,7 @@
      of its middle, as before. */
   function stocksLetGo(S){const K=S&&S.stocks,cx=S.site.x,cz=S.site.z;if(!K)return {x:cx,z:cz+2,yaw:null};
     const x=K.x+Math.sin(K.ry),z=K.z+Math.cos(K.ry);return {x,z,yaw:Math.atan2(-(cx-x),-(cz-z))};}
-  /* S2891 — the court sits you in the stocks (S2226's piece keeps its bench as S.stocks.seat "for the court to sit you there"). The
+  /* S2892 — the court sits you in the stocks (S2226's piece keeps its bench as S.stocks.seat "for the court to sit you there"). The
      fade's hours (S2227) end on the bench in first person, the eye at the crouched 1.1 m, facing the square over the boards, as the sitter
      faces in. You are held there STOCKS_SIT.s (4 s) of the clock (performance.now(), so a dropped frame changes nothing), or until a step or a
      jump after STOCKS_SIT.min (0.8 s); then you stand where S2238 lets you go, a step before the boards, facing the square's middle, and the view
