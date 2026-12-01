@@ -837,6 +837,50 @@ body:has(#shop[style*="flex"]) #ledger .ldg:last-child{display:block;white-space
 #cc-begin{background:linear-gradient(160deg,#5a4218,#3a2c10);border:1px solid rgba(200,168,74,.6);color:#e8d8b0;font-size:14px;padding:10px 28px;border-radius:6px;cursor:pointer;letter-spacing:.05em;transition:background .15s, transform .12s;font-family:inherit}
 #cc-begin:hover{background:linear-gradient(160deg,#7a5a20,#4a3814)}
 #cc-begin:active{transform:scale(.98)}
+/* S2899 — the one sheet (Michael's A on #126, nothing scrolling; his B on #2185 and the concept artist's creator.css, the three columns):
+   you, your name and your figure whole on the left; your people, your look and your beginning in the middle; the weapon, the gifts,
+   the skills and Begin on the right. Below 1100 × 600 the sheet is one scrolling column, as before. */
+#cc-cols{display:flex;flex-direction:column;gap:14px}
+.cc-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+#cc-look-cv{width:200px;height:313px;background:rgba(20,14,6,.6);border:1px solid rgba(200,168,74,.2);border-radius:100px 100px 6px 6px;flex:none;align-self:center}
+#cc-look-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#7a6848;font:italic 12px Georgia,serif}
+#cc-look-shuffle{padding:3px 12px;background:#2a2020;color:#c8b8a0;border:1px solid #5a4a3a;border-radius:4px;cursor:pointer;font:12px Georgia,serif}
+#cc-look-rows{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
+#cc-look-rows>*{grid-column:1/-1;min-width:0}
+#cc-look-rows>.cc-half{grid-column:auto}
+@media (min-width:1100px) and (min-height:600px){
+  #cc-modal{overflow:hidden;align-items:stretch;padding:18px 24px}
+  #cc-inner{max-width:1240px;gap:8px;margin:0}
+  #cc-title{margin:0;font-size:20px}
+  #cc-cols{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:0 22px;flex:1;min-height:0}
+  .cc-col{gap:10px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+  #cc-col-body,#cc-col-gifts{border-left:1px solid rgba(200,168,74,.14);padding-left:21px;margin-left:-1px}
+  #cc-look-cv{width:300px;height:470px;align-self:auto}
+  .cc-label{margin-bottom:4px}
+  #cc-people-grid{flex-wrap:nowrap!important}
+  #cc-people-desc{font-style:italic;margin-top:4px!important;min-height:30px}
+  #cc-look-rows{gap:5px 12px}
+  #cc-arch-grid{grid-template-columns:repeat(8,1fr);gap:4px}
+  .cc-arch-tile{padding:5px 2px}
+  .cc-arch-icon{font-size:16px;margin-bottom:1px}
+  .cc-arch-name{font-size:10.5px}
+  #cc-arch-desc{margin-top:6px;padding:6px 10px;min-height:0}
+  #cc-weapon-grid{grid-template-columns:1fr;gap:0}
+  .cc-weapon-tile{display:grid;grid-template-columns:26px 1fr auto;align-items:center;column-gap:8px;text-align:left;padding:3px 8px;border-radius:0;border-width:0 0 1px;border-color:rgba(200,168,74,.12)}
+  .cc-weapon-tile.selected{border-color:rgba(200,168,74,.12);box-shadow:inset 3px 0 #c8a84a}
+  .cc-weapon-ico{font-size:15px;margin:0;grid-row:1}
+  .cc-weapon-name{font-size:13px}
+  .cc-weapon-stat{font-size:11px;margin:0;text-align:right}
+  .cc-weapon-desc{display:none;grid-column:1/-1;font-size:11px;margin:2px 0 1px}
+  .cc-weapon-tile.selected .cc-weapon-desc{display:block}
+  #cc-attr-grid{grid-template-columns:1fr;gap:1px}
+  .cc-attr-row{padding:2px 6px}
+  .cc-attr-text{flex-direction:row;align-items:baseline;gap:8px}
+  .cc-attr-name{flex:none}
+  .cc-attr-desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+  .cc-skill{margin:1px;padding:2px 5px;font-size:10.5px}
+  #cc-actions{margin-top:auto;padding-top:4px;justify-content:flex-end}
+}
 /* v61at: hub character sheet header — name + archetype shown above Vital Statistics. */
 #hub-charsheet-header{padding:0 0 10px;margin:0 0 10px;border-bottom:1px solid rgba(200,168,74,.18)}
 #hub-charsheet-name{color:#c8a84a;font-size:18px;font-weight:600;letter-spacing:.04em}
@@ -897,27 +941,32 @@ body:has(#shop[style*="flex"]) #ledger .ldg:last-child{display:block;white-space
   <div id="cc-modal" style="display:none">
     <div id="cc-inner">
       <h2 id="cc-title">⚔ Begin Your Tale</h2>
+      <div id="cc-cols">
+      <div class="cc-col" id="cc-col-you">
       <div id="cc-step-name">
         <label class="cc-label" for="cc-name">Name</label>
         <input id="cc-name" type="text" maxlength="20" placeholder="Traveller" autocomplete="off"/>
       </div>
-      <div id="cc-step-archetype">
-        <label class="cc-label">Choose your beginning</label>
-        <div id="cc-arch-grid"></div>
-        <div id="cc-arch-desc"></div>
+      <canvas id="cc-look-cv" width="300" height="470"></canvas>
+      <div id="cc-look-foot"><small>‹ drag to turn ›</small><button type="button" id="cc-look-shuffle">Shuffle</button></div>
       </div>
+      <div class="cc-col" id="cc-col-body">
       <div id="cc-step-people">
         <label class="cc-label">Your people</label>
         <div id="cc-people-grid" style="display:flex;gap:6px;flex-wrap:wrap"></div>
         <div id="cc-people-desc" style="color:#b8a880;font-size:12px;margin-top:6px"></div>
       </div>
       <div id="cc-step-look">
-        <label class="cc-label">Your look <button type="button" id="cc-look-shuffle" style="margin-left:10px;padding:2px 8px;background:#2a2020;color:#c8b8a0;border:1px solid #5a4a3a;border-radius:4px;cursor:pointer;font:12px Georgia,serif">Shuffle</button></label>
-        <div style="display:flex;gap:16px;align-items:flex-start">
-          <canvas id="cc-look-cv" width="200" height="250" style="width:200px;height:250px;position:sticky;top:8px;background:rgba(20,14,6,.6);border:1px solid rgba(200,168,74,.2);border-radius:6px;flex:none"></canvas>
-          <div id="cc-look-rows" style="flex:1;display:flex;flex-direction:column;gap:7px"></div>
-        </div>
+        <label class="cc-label">Your look</label>
+        <div id="cc-look-rows"></div>
       </div>
+      <div id="cc-step-archetype">
+        <label class="cc-label">Your beginning</label>
+        <div id="cc-arch-grid"></div>
+        <div id="cc-arch-desc"></div>
+      </div>
+      </div>
+      <div class="cc-col" id="cc-col-gifts">
       <div id="cc-step-weapon">
         <label class="cc-label">Starting weapon</label>
         <div id="cc-weapon-grid"></div>
@@ -932,6 +981,8 @@ body:has(#shop[style*="flex"]) #ledger .ldg:last-child{display:block;white-space
       </div>
       <div id="cc-actions">
         <button id="cc-begin">Begin →</button>
+      </div>
+      </div>
       </div>
     </div>
   </div>
