@@ -248,18 +248,21 @@ const LIGHT_F=['sun','sunI','amb','ambI','hSky','hGnd','hemiI','zen','mid','hor'
 // contrasty, less saturated grade; Aurenne a fierce white sun, a bleached warm horizon and haze (about 4 km), a warm ground's bounce,
 // turquoise water, a sky nearly bare of cloud and a warm, saturated grade. The biomes nudge on top (a forest's and a fen's green,
 // thicker haze, the wastes' and the dunes' dust, the tundra's cold).
+// S2902 — gnd is the hemisphere's ground bounce. The Mark's is the snow's: a cold blue-white light from below, where every island had the
+// Gatelands' olive turf (.42, .46, .30 at noon), and its fill is bluer. So a face turned from the sun, on a fell or a drift, reads blue in
+// shade as P10b's Snowy Peaks' faces do (OG-147), not grey.
 const LIGHT_PAL={
-  gatelands:{sun:[1,1,1],amb:[1,1,1],sky:[1,1,1],hor:[1,1,1],haze:[1,1.01,.99],sea:[.88,.9,.82],sunK:1,hemiK:1,hazeD:1.1,cover:1,warm:0,sat:-.04,con:-.02,exp:0},
-  mark:     {sun:[1,.95,.88],amb:[.82,.92,1.1],sky:[.88,.9,1.02],hor:[.92,.92,1.04],haze:[.84,.9,1.04],sea:[.55,.7,.85],sunK:1.2,hemiK:.8,hazeD:.35,cover:.55,warm:-.3,sat:-.14,con:.12,exp:.02},
-  aurenne:  {sun:[1,1.03,1.06],amb:[1.06,1.03,.96],sky:[.82,1.04,1.16],hor:[1.12,1.06,.95],haze:[1.14,1.05,.92],sea:[.68,1.1,1.14],sunK:1.2,hemiK:1.05,hazeD:.6,cover:.3,warm:.3,sat:.14,con:-.01,exp:-.03}};
+  gatelands:{sun:[1,1,1],amb:[1,1,1],gnd:[1,1,1],sky:[1,1,1],hor:[1,1,1],haze:[1,1.01,.99],sea:[.88,.9,.82],sunK:1,hemiK:1,hazeD:1.1,cover:1,warm:0,sat:-.04,con:-.02,exp:0},
+  mark:     {sun:[1,.95,.88],amb:[.74,.88,1.22],gnd:[.95,1.12,1.95],sky:[.88,.9,1.02],hor:[.92,.92,1.04],haze:[.84,.9,1.04],sea:[.55,.7,.85],sunK:1.2,hemiK:.8,hazeD:.35,cover:.55,warm:-.3,sat:-.14,con:.12,exp:.02},
+  aurenne:  {sun:[1,1.03,1.06],amb:[1.06,1.03,.96],gnd:[1,1,1],sky:[.82,1.04,1.16],hor:[1.12,1.06,.95],haze:[1.14,1.05,.92],sea:[.68,1.1,1.14],sunK:1.2,hemiK:1.05,hazeD:.6,cover:.3,warm:.3,sat:.14,con:-.01,exp:-.03}};
 const LIGHT_BIOME={
   forest:{haze:[.9,1.03,.9],hazeD:1.25},fen:{haze:[.95,1.03,.96],hazeD:1.5},swamp:{haze:[.92,1.02,.9],hazeD:1.6},
   moor:{haze:[.96,.98,1.0],hazeD:1.15,sat:-.04},autumn:{haze:[1.04,.99,.92],warm:.1,sat:.04},
   tundra:{haze:[.94,.98,1.06],amb:[1,1,1.06],exp:.03},wastes:{haze:[1.12,.98,.8],hazeD:1.5,sat:-.06,warm:.08},
   wasteland:{haze:[1.1,.97,.82],hazeD:1.4,sat:-.08},dunes:{haze:[1.1,1,.82],hazeD:1.2,warm:.12},coast:{hazeD:.95}};
-const LIGHT_C3=['sun','amb','sky','hor','haze','sea'],LIGHT_MUL=['sunK','hemiK','hazeD','cover'],LIGHT_ADD=['warm','sat','con','exp'];
+const LIGHT_C3=['sun','amb','gnd','sky','hor','haze','sea'],LIGHT_MUL=['sunK','hemiK','hazeD','cover'],LIGHT_ADD=['warm','sat','con','exp'];
 const _lC={zen:new THREE.Color(),mid:new THREE.Color(),hor:new THREE.Color(),glow:new THREE.Color(),tmp:new THREE.Color(),v3:new THREE.Vector3(),
-  pal:{sun:[1,1,1],amb:[1,1,1],sky:[1,1,1],hor:[1,1,1],haze:[1,1,1],sea:[1,1,1],sunK:1,hemiK:1,hazeD:1,cover:1,warm:0,sat:0,con:0,exp:0}};
+  pal:{sun:[1,1,1],amb:[1,1,1],gnd:[1,1,1],sky:[1,1,1],hor:[1,1,1],haze:[1,1,1],sea:[1,1,1],sunK:1,hemiK:1,hazeD:1,cover:1,warm:0,sat:0,con:0,exp:0}};
 // the curve at hour h, into out (an object of Colors and numbers, made once)
 function lightAt(h,out){
   h=((h%24)+24)%24;let i=0;while(i<LIGHT_KEYS.length-2&&LIGHT_KEYS[i+1][0]<=h)i++;
@@ -295,7 +298,7 @@ function _lGrey(c,k,dk){const l=c.r*.2126+c.g*.7152+c.b*.0722;c.lerp(_lC.tmp.set
 function landHour(ws,den){
   const L=LAND.L||(LAND.L={});const hr=(typeof gameHour==='function')?gameHour():12;lightAt(hr,L);
   const P=lightPalette(ws);
-  _lMul(L.sun,P.sun);_lMul(L.amb,P.amb);_lMul(L.hSky,P.amb);_lMul(L.zen,P.sky);_lMul(L.mid,P.sky);_lMul(L.hor,P.hor);_lMul(L.haze,P.haze);
+  _lMul(L.sun,P.sun);_lMul(L.amb,P.amb);_lMul(L.hSky,P.amb);_lMul(L.hGnd,P.gnd);_lMul(L.zen,P.sky);_lMul(L.mid,P.sky);_lMul(L.hor,P.hor);_lMul(L.haze,P.haze);
   L.sunI*=P.sunK;L.hemiI*=P.hemiK;L.hazeD*=P.hazeD;L.cover=P.cover;L.warm+=P.warm;L.sat+=P.sat;L.con+=P.con;L.exp+=P.exp;L.sea=L.sea||new THREE.Color();L.sea.setRGB(P.sea[0],P.sea[1],P.sea[2]);
   // the night by the moon's phase, with starlight as a floor (Michael's C on #629, 22 Oct 2026; hours.js's nightRow): the moon's own
   // light goes with its lit share (landLights), and under a new moon a fifth of a full moon's light is left on the land (the fill at
