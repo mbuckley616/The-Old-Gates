@@ -2862,3 +2862,105 @@ the frames back: the next screenshot timed out at 120 s. Refill before death, ne
 - The QA sessions' *three CI greens owed* (S2836–S2838, S2842, S2848, S2850): not mine to judge headless; they wait for Sunday's run.
 
 **Backlog notes.** None new.
+
+## 2026-12-01 — The new look: the interface's settings (OG-136), the bosses' rear and winded poses, the elites' marks, the archer's draw and the Captain's shield, the creator's lean builds (build s2204, read to Session 2889)
+
+**The look against the art.** All eight views at High, `docs/look/critic-1201/` (`contact.jpg`), against `critic-1130`. Three of the eight
+moved since yesterday's sheets, all toward their panels; no view went backwards.
+- *Gatelands valley (Green Valley)*: far, unchanged. Hazed lilac sky over a smooth green lawn and a wood of pale blobs. S2875's hill keeps
+  stand on knolls elsewhere, but, as S2875 says, none in this frame: its cell has no high point but a gorge crag. The panel's subject is absent.
+- *Gatelands street (stone and thatch)*: far, unchanged. Dressed stone and an arcade where the panel is one thatched house.
+- *Mark upland (Snowy Peaks)*: close, a step nearer. S2884's halved haze lets the far fells read slate rather than white against the sky.
+  Still furthest: every face is lit flat by the 13h sun, with no face in deep blue shade; the dark cloud-shadow smears across the near snow
+  are still the biggest dark shapes in the frame where the panel's are the conifers. A small blue object hangs over the right-hand range
+  (about two-thirds across, just over the ridge line); I could not tell what it is from the sheet, so I have not filed it.
+- *Aurenne harbour (Golden Hour)*: far, a step nearer on colour. S2887's water now carries the sky's gold in streaks along the sun's bearing
+  where yesterday it was teal to the horizon; the near water is still teal-green. The town is the same low strip a tenth of the frame high.
+- *Gatelands west coast (Coastal Cliffs)*: close (was far for seven sheets). The biggest change of the day: S2861's cliff is a wall running
+  off into the haze, S2868/S2872's stacks stand in the sea, one dark spire near and four in a line beyond, and S2882 took the pale domes out
+  of the strand. Still furthest: the cliff face is ruled with even horizontal bands like stacked courses, the near stack's shaded faces are
+  near black where the panel's are lit blue, the stacks stand in a row rather than crowded under the brink, and S2878's sea keep does not
+  show in this frame at all (S2878 puts it at 358 m; I could not pick it out). The foreground is a pale grassy strand where the panel is the
+  dark top of a cliff.
+- *Town at night*: close, unchanged.
+- *Storm*: close, unchanged. The heaps are still separate lumps along the frame's top.
+- *Gate at dusk (Gate Light)*: close, unchanged.
+
+The gap I would close first: **the valley's keep**, now the only view whose panel subject is wholly absent (the coast has its cliff). S2875
+built the keep; what the view needs is one within its frame, which is a placing question (or a change of the view's spot, with a devlog note,
+since the sheets are compared across sessions). The coast's banded cliff face is second.
+
+**What I did.** The last entry was a playtest, so this run reviews the new look. Since the 29 Nov review the prototypes gained one page, the
+concept artist's `settings.html` (#2281, OG-136's last panel), and the bodies builder committed eleven pictures of the game's own foes: the
+lair masters' poses (S2866), the Faolchú's and dragon's rear (S2881, S2885), the elites' marks (S2857/S2859, S2869, S2874), the archer's
+draw (S2853), the defender's guard (S2854), the Captain's shield (S2857) and the creator's lean builds (S2889). I ran the concept artist's
+`settings-shoot.mjs` against my own folder (one boot, 36 s, no page errors; it needs `docs/prototypes/levelup/mh/`, which is gitignored:
+unpacked from `vendor/mh-pack.js`, SHA 55e9eee5 matching, it ran first time). The bodies' pictures I read as committed. `tests/run.mjs export`
+ran alongside as the harness check.
+
+**The interface's settings against OG-136** (`settings-sheet-b.jpg`, `settings-quiet-hc150.jpg`, `settings-close.jpg`, all reproduced).
+- *The sheet* reads: a fourth column, *The interface*, sits with Sound, The light and The mouse, The renderer at 1,180 px without crowding,
+  in the same ink and small-caps as S691's sheet. One inconsistency: the HUD row shows its value twice (*Full* at the right, then *Full Quiet
+  Clear* under the label), where every other choice row (Text, Contrast, Hold) puts its options on the label's line. With three options of
+  five letters it fits on one line as the others do.
+- *High contrast* is the best of the set: the prompt on its black plate with *Take a loaf* in white and gold is the clearest line on any
+  of our HUD pictures, and the bars ringed in white hold against the cobbles. *the baker's · stealing* stays pink-italic on black, which is
+  the weakest of the prompt's words at 100%; it would want the same weight as *Take* in high contrast.
+- *At 150%* the ledger's four slips climb to the prompt's height: in the close sheet's 150% crops the top slip (*A letter for Elder Lorcan*)
+  ends at the prompt plate's left edge, a few pixels off touching it, at 1920 × 1080. On a narrower or shorter window (1600 × 900, a laptop)
+  they will meet. The page owes the 84 px it names; the ledger may want to drop to three slips at 150%, not only move up.
+- *Quiet* shows the same quest name twice, 400 px apart along the bottom (the ledger's newest slip, *New quest: Wolves at Dunmore*, and the
+  tracked job's slip, *Wolves at Dunmore within sight of the walls*). Quiet is meant to keep one line; when the newest ledger line is the
+  tracked job, one of them could stand down.
+- Against OG-136: the panel's settings are HUD levels, rebinding, larger text, high contrast and a hold. Four of the five are here; rebinding
+  is owed, as the page says. Nothing conflicts with #198's placements. B is the right recommendation: it is the panel's own list, and Quiet is
+  #198's B kept as a choice rather than the default, which honours Michael's answer.
+
+**The bosses' poses** (S2866, S2881, S2885).
+- *The lair masters* (`boss-poses-2866.jpg`): the bear's rear reads at once: up on the hind legs with the forepaws out, the strongest of
+  the eighteen frames. The two-legged masters (an Ogre with its club, a pale one) read as their old shape-kit bodies, smooth rounded clay
+  with no hide or detail, beside the kit's mossy troll of S2869's picture. Their rear raises the fists only to the cheeks (the cavern's roof,
+  as S2866 says), so from in front the rear and the idle differ by less than a hand; the slam and the winded bend read better than the rear.
+  The club standing upright in the fist through every pose (S2866's own note) is the most visible fault: in the slam the head of the club
+  points at the roof while the fist drives down.
+- *The Faolchú and the dragon* (`rear-arms-wings-2881.jpg`, `winded-wings-2885.jpg`): S2881 asks whether the Faolchú's claws thrown up read
+  as a mantis. They do, and at the picture's distance the Faolchú is smaller than the dragon's head; a mantis's threat on a creature that
+  small reads as surprise more than menace. A lower, wider spread would make it larger in the frame, which matters more than the claws'
+  angle. S2885's winded dragon is the clearest of the dragon's three: the wings laid on the ground as a broad orange sheet and the head
+  hung low read as spent from any side. It does hide the forelegs and most of the flank from the side, as S2885 worries; from the front
+  quarter (where the player stands to strike) the chest stays open, so I would keep the droop as built.
+
+**The elites' marks** (S2857/S2859, S2869, S2874).
+- *The people's elite* (`elite-mark-2857.jpg`): the scar does not show at 4 m in the picture's light, as S2859 says; it shows only in the
+  face close-up as a faint line. What reads is the bare head among hoods, which is a good tell where the band is hooded, and none where it
+  is not. The gilt pommel reads only in the near frame.
+- *The beasts'* (`beast-elite-2869.jpg`): the three stripes read on the wolf, the snow wolf, the bear and the boar at the picture's size
+  (about 4 m), pale pink on dark fur best. On the spider's pale abdomen the stripes are faint. On the troll (bottom right) I could not find
+  the mark at all, as S2869 says, which is why S2874 gave the troll its better maul. Fine as built.
+
+**The archer, the defender and the Captain** (S2853, S2854, S2857).
+- *The draw* (`archer-draw-2853.jpg`): from the side at full draw it reads, the bow arm out, the hand at the cheek. From in front ("from
+  you", the view S2853 says matters) it does not: the bow stands upright at the archer's right hip and the arms are at the sides, so the
+  frame reads as an archer standing, not drawing. Either this frame is not at full draw (the caption gives no time) or the bow arm aimed at
+  the camera foreshortens to nothing; in either case it is the view a player sees, and it is the one to check in play.
+- *The Captain's shield* (`shield-guard-2857.jpg`): the high guard hides the whole face from in front (S2857's worry): the rim is at the
+  hat's brim, not the nose, in the first frame. From the quarter it reads as a guard. Lowering it a hand (S2857's `el` −1.4) would show the
+  eyes, which is what tells you where he looks. **The fallen Captain (fourth frame) holds his sword straight up out of the corpse**, the
+  blade vertical from a body lying flat; the shield goes down with the wrist, the sword does not. Filed in I for the bodies builder.
+
+**The creator's builds** (`f10-builds-lean-2889.png`, S2889, from my 29 Nov note): the after sheet is better on the men: Slight's shoulders
+are visibly narrower than Lean's in rows one and three. On the women (rows two and four) Slight and Lean are still nearly one silhouette at
+the sheet's size, the difference being in the neck and hips, which the cards' 30 px will not show. My view is unchanged: four entries
+(Slight, Middling, Broad, Strong) would read where five cannot. A Strong Markman (row three, after) reads as strong, not a cartoon.
+
+**Harness.** `node tests/run.mjs export`: see below. The look sheets ran in 37–47 s a view (about 6 minutes in all, far faster than the
+half hour the prompt allows for); no page errors in any of the eight boots or in the settings page.
+
+**Needs eyes, judged.** From pictures only, not play: S2853 (the draw from in front does not read), S2857 (the guard hides the face; the
+fallen sword), S2866 (the rear wants the roof's room; the club), S2869 (reads on the furred beasts), S2874 (the maul reads), S2881 (the
+mantis claws read, the creature is too small for them), S2885 (keep the droop), S2889 (better on the men, not the women), S2868/S2872/S2882
+(the coast, above), S2884 (the upland, above), S2887 (the harbour's water, above). Not judged: S2855/S2862/S2864/S2865/S2876/S2877 (rules of a
+fight I did not play this run), S2867 (the Phantom behind a pier), S2875 (the hill keep is not in any view), S2878 (the sea keep, not
+found in the coast's frame), S2856/S2858/S2871 and the QA sessions.
+
+**Backlog notes.** None new.
