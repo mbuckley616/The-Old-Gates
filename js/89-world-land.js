@@ -249,11 +249,11 @@ const LIGHT_F=['sun','sunI','amb','ambI','hSky','hGnd','hemiI','zen','mid','hor'
 // turquoise water, a sky nearly bare of cloud and a warm, saturated grade. The biomes nudge on top (a forest's and a fen's green,
 // thicker haze, the wastes' and the dunes' dust, the tundra's cold).
 // S2902 — gnd is the hemisphere's ground bounce. The Mark's is the snow's: a cold blue-white light from below, where every island had the
-// Gatelands' olive turf (.42, .46, .30 at noon), and its fill is bluer. So a face turned from the sun, on a fell or a drift, reads blue in
-// shade as P10b's Snowy Peaks' faces do (OG-147), not grey.
+// Gatelands' olive turf (.42, .46, .30 at noon); its fill is a deeper blue and its sun a shade warmer against it. So a face turned from the
+// sun, on a fell or a drift, reads slate-blue in shade as P10b's Snowy Peaks' faces do (OG-147), not grey; the lit snow is unchanged.
 const LIGHT_PAL={
   gatelands:{sun:[1,1,1],amb:[1,1,1],gnd:[1,1,1],sky:[1,1,1],hor:[1,1,1],haze:[1,1.01,.99],sea:[.88,.9,.82],sunK:1,hemiK:1,hazeD:1.1,cover:1,warm:0,sat:-.04,con:-.02,exp:0},
-  mark:     {sun:[1,.95,.88],amb:[.74,.88,1.22],gnd:[.95,1.12,1.95],sky:[.88,.9,1.02],hor:[.92,.92,1.04],haze:[.84,.9,1.04],sea:[.55,.7,.85],sunK:1.2,hemiK:.8,hazeD:.35,cover:.55,warm:-.3,sat:-.14,con:.12,exp:.02},
+  mark:     {sun:[1,.93,.82],amb:[.55,.68,1.5],gnd:[.75,.9,2.4],sky:[.88,.9,1.02],hor:[.92,.92,1.04],haze:[.84,.9,1.04],sea:[.55,.7,.85],sunK:1.2,hemiK:.8,hazeD:.35,cover:.55,warm:-.3,sat:-.14,con:.12,exp:.02},
   aurenne:  {sun:[1,1.03,1.06],amb:[1.06,1.03,.96],gnd:[1,1,1],sky:[.82,1.04,1.16],hor:[1.12,1.06,.95],haze:[1.14,1.05,.92],sea:[.68,1.1,1.14],sunK:1.2,hemiK:1.05,hazeD:.6,cover:.3,warm:.3,sat:.14,con:-.01,exp:-.03}};
 const LIGHT_BIOME={
   forest:{haze:[.9,1.03,.9],hazeD:1.25},fen:{haze:[.95,1.03,.96],hazeD:1.5},swamp:{haze:[.92,1.02,.9],hazeD:1.6},
