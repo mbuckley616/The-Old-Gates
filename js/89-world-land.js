@@ -192,6 +192,10 @@ function landWater(sh){
     vec3 V = normalize(cameraPosition - vLWW);
     float fr = pow(1. - max(dot(V, nw), 0.), 5.) * .85 + .03;
     vec3 Rv = reflect(-V, nw), sd = normalize(uLSun);
+    // S2899: with the sun low, less light gets into the water, so its body goes dark and blue (P10b's Golden Hour) and the near water takes a little of the sky
+    float lowSun = (1. - smoothstep(.08, .5, sd.y)) * smoothstep(-.14, 0., sd.y);
+    outgoingLight *= mix(vec3(1.), vec3(.5, .56, .8), lowSun);
+    fr += (1. - fr) * .14 * lowSun;
     vec3 refl = mix(uLHor, uLSky * 1.1, smoothstep(.02, .35, Rv.y));
     refl += uLGlow * pow(max(dot(normalize(Rv.xz + 1e-4), normalize(sd.xz + 1e-4)), 0.), 4.) * (1. - smoothstep(0., .4, Rv.y)) * (1. - smoothstep(.2, .6, sd.y)) * .6;
     outgoingLight = mix(outgoingLight, refl, fr);
