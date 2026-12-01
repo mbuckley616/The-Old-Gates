@@ -288,9 +288,17 @@
         I.push(m,cap[b],cap[a]);}}
     let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
     geo.setIndex(I);geo=geo.toNonIndexed();geo.computeVertexNormals(); /* faceted, as cut stone: every face its own normal */
-    const fm=new THREE.Mesh(geo,VC_MAT);fm.name='sea stacks';fm.userData.seaStacks=L.length;fm.castShadow=false;fm.receiveShadow=true;sc.add(fm);
+    const fm=new THREE.Mesh(geo,seaStackMat());fm.name='sea stacks';fm.userData.seaStacks=L.length;fm.castShadow=false;fm.receiveShadow=true;fm.onBeforeRender=seaStackSky;sc.add(fm);
     for(const S of L)if(S.keep===1)try{placeSeaKeep(S);}catch(e){console.warn('sea keep',e);}
     return fm;}
+  /* S2891 — the stacks' shaded faces read near black where P10b's Coastal Cliffs (OG-147) lights them blue from the sky: a faceted pillar has
+     half its faces from the sun, and the hemisphere alone leaves them at a tenth of the lit side. The stacks get VC_MAT's twin (the same
+     program) whose emissive is the hour's hemisphere sky × its intensity × SEA_STACK_SKY, set per frame by the mesh before it draws, so the
+     floor follows the day and is gone at night with the hemisphere's own fall. -> the shared material */
+  let SEA_STACK_MAT=null;const SEA_STACK_SKY=.22;
+  function seaStackMat(){if(SEA_STACK_MAT)return SEA_STACK_MAT;if(window.OG_LOOK!=='new')return VC_MAT;
+    const m=new THREE.MeshLambertMaterial({vertexColors:true});m.name='sea stack stone';SEA_STACK_MAT=m;return m;}
+  function seaStackSky(){const m=SEA_STACK_MAT;if(!m||!hemi)return;m.emissive.copy(hemi.color).multiplyScalar(hemi.intensity*SEA_STACK_SKY);}
   /* S2878 — the sea keep's body: the bare tower house on its crag's flat top (0.06 under it, as a ruin on its pad), its middle (0, -6 in the kit's
      frame) over the crag's, its door to the land; near, the kit as drawn, and past SEA_KEEP_LOD the kit's far copy (one draw on VC_MAT). No solids
      of its own (the crag's keep you off it) and no record: nobody goes up. In SEA_KEEPS while its cell stands. -> the LOD */
