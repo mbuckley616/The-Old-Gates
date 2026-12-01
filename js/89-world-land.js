@@ -76,7 +76,25 @@ vec3 landCol(vec3 base){
   float rk = smoothstep(.32, .55, slope + (n1 - .5) * .2);
   vec3 rock = mix(vec3(.40,.38,.34), vec3(.56,.53,.47), n2) * (.86 + .22 * sin(vLW.y * 1.9 + n1 * 6.));
   // S2852: a cold rock (the Mark's slate, bluer than it is red) keeps its own colour under the strata, so a fell's faces read dark
-  rock = mix(rock, base * (.85 + .4 * n2) * (.86 + .22 * sin(vLW.y * 1.9 + n1 * 6.)), smoothstep(.01, .05, base.b - base.r) * (1. - smoothstep(.4, .6, lum)));
+  float cold = smoothstep(.01, .05, base.b - base.r) * (1. - smoothstep(.4, .6, lum));
+  rock = mix(rock, base * (.85 + .4 * n2) * (.86 + .22 * sin(vLW.y * 1.9 + n1 * 6.)), cold);
+  // S2890: a sea cliff (cold rock under 70 m) is jointed limestone, not coursed: beds of uneven depth that wander, cut by vertical joints
+  // and fluted in columns, streaked dark down the face from the brink and wet at the foot (P10b's Coastal Cliffs, OG-147). The joints
+  // run along whichever horizontal axis the face turns to, blended by the normal, so a curved face has no seam.
+  float seaC = cold * (1. - smoothstep(60., 80., vLW.y));
+  if (seaC * rk > .001) {
+    vec2 wn = vLN.xz * vLN.xz + 1e-4; wn /= wn.x + wn.y;
+    float bedY = vLW.y + (lfb(p / 46.) - .5) * 9.;
+    float beds = .5 + .5 * sin(bedY * .55 + 2.4 * sin(bedY * .17 + n1 * 3.));
+    float jA = lvn(vec2(vLW.z / 1.7, vLW.y / 16.)), jB = lvn(vec2(vLW.x / 1.7, vLW.y / 16.));
+    float cA = lvn(vec2(vLW.z / 6.5, vLW.y / 45.)), cB = lvn(vec2(vLW.x / 6.5, vLW.y / 45.));
+    float joint = jA * wn.x + jB * wn.y, colm = cA * wn.x + cB * wn.y;
+    float streak = smoothstep(.45, .85, lvn(vec2((vLW.x + vLW.z) / 3.2, vLW.y / 60.)));
+    vec3 cl = base * (.78 + .34 * n2) * (.74 + .5 * colm) * (.9 + .12 * beds);
+    cl *= 1. - .5 * smoothstep(.62, .8, joint) - .22 * streak;
+    cl = mix(cl, cl * vec3(.55, .62, .66), 1. - smoothstep(1., 4.5, vLW.y));
+    rock = mix(rock, cl, seaC);
+  }
   c = mix(c, mix(rock, base * 1.1, smoothstep(.75, .9, lum)), rk);
   // trodden ground in a site's stamp
   c = mix(c, mix(c, vec3(.48,.43,.33) * (.85 + .3 * n3), .35), vLMask.x * smoothstep(.45, .7, n2) * green);
