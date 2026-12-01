@@ -45,7 +45,10 @@ for (const [k, kind] of KINDS.entries()) {
     const y = b => +(b.getWorldPosition(V).y - (e.baseY || 0)).toFixed(2), feet = e.limbs.person ? ['anL', 'anR'] : ['phL', 'phR'];
     const stage = (nm, set, run) => { e._rearUntil = 0; e._openUntil = 0; e._charge = null; e.z = z0; e.mesh.rotation.set(0, 0, 0); e.mesh.position.set(e.x, e.baseY, e.z); set(); let now = performance.now();
       for (let i = 0; i < 30; i++) { now += 1000 / 60; if (run) { e.z += 13.3 / 60; e.mesh.position.set(e.x, e.baseY, e.z); } tickPeople(1 / 60, now); tickCreatures(1 / 60, now); }
-      e.mesh.updateMatrixWorld(true); out[nm] = { m: rig._bpW ? rig._bpW.m : null, K: +(rig._bpK || 0).toFixed(2), head: y(B.head), wr: Math.max(y(B.wrL), y(B.wrR)), wrLow: Math.min(y(B.wrL), y(B.wrR)), foot: feet.map(f => y(B[f])), run: !!(rig.run || rig.gallop), v: +(rig.v || 0).toFixed(1) }; };
+      e.mesh.updateMatrixWorld(true); out[nm] = { m: rig._bpW ? rig._bpW.m : null, K: +(rig._bpK || 0).toFixed(2), head: y(B.head), wr: Math.max(y(B.wrL), y(B.wrR)), wrLow: Math.min(y(B.wrL), y(B.wrR)), foot: feet.map(f => y(B[f])), run: !!(rig.run || rig.gallop), v: +(rig.v || 0).toFixed(1), held: heldOf() }; };
+    /* Session 2898 — what the master holds: the gear bone's long axis in the foe's frame (it faces +z here), and the weapon's top and foot over its floor */
+    const heldOf = () => { if (!rig.weapon || !B.gear) return null; const el = B.gear.matrixWorld.elements, n = Math.hypot(el[4], el[5], el[6]) || 1; const bx = new THREE.Box3().setFromObject(rig.weapon);
+      return { dir: [el[4] / n, el[5] / n, el[6] / n].map(v => +v.toFixed(2)), top: +(bx.max.y - (e.baseY || 0)).toFixed(2), low: +(bx.min.y - (e.baseY || 0)).toFixed(2) }; };
     try { stage('idle', () => {}); stage('rear', () => { e._rearUntil = C + BOSS_PHASES.rear * .4; }); stage('slam', () => { e._rearUntil = C + BOSS_PHASES.rear * .03; });
       stage('open', () => { e._openUntil = C + BOSS_PHASES.open * .6; }); stage('tell', () => { e._charge = { t0: C - CHARGE.tell * .8, x0: e.x, z0: e.z, ux: 0, uz: 1, along: 0 }; });
       stage('run', () => { e._charge = { t0: C - 1, x0: e.x, z0: e.z, ux: 0, uz: 1, along: 0 }; }, true); stage('after', () => {}); }
@@ -70,5 +73,7 @@ check('the two-legged rear their fists up by the head (at least 0.5 m over where
 check('the Cave Bear rears on its hind legs (its head 0.7 m higher, its forepaws off the floor by 1 m) and carries its head low to charge', wp.length === 1 && wp.every(o => o.rear.head > o.idle.head + .7 && o.rear.wrLow > o.idle.wrLow + 1 && o.tell.head < o.idle.head - .2 && o.run.head < o.idle.head - .2), wp);
 check('through every pose the feet stay where they stood (within 6 cm), and the rear\'s head and fists clear the ceiling by 0.14 m', rows.every(r => r.pose && footHeld(r.pose) && Math.max(r.pose.rear.head, r.pose.rear.wr) <= r.pose.ceiling - .14), P);
 check('the charge is run, not slid: 13.3 m/s reads as its run or gallop (tickPeople took more than 12 m/s for a jump)', rows.every(r => r.pose && r.pose.run.run && r.pose.run.v > 12), P);
+const hp2 = pp.filter(o => o.idle.held);
+check('Session 2898: a master\'s weapon follows its blow: cocked back as it rears, over and down onto the floor in front in the slam (not through it), trailed back for the charge, upright again after; under the roof throughout', hp2.length >= 1 && hp2.every(o => o.idle.held.dir[2] > -.2 && o.rear.held.dir[2] < -.4 && o.slam.held.dir[2] > .4 && o.slam.held.dir[1] < .1 && o.slam.held.low > -.12 && o.slam.held.low < .35 && o.tell.held.dir[2] < -.4 && o.after.held.dir[1] > .5 && ['rear', 'slam', 'open', 'tell'].every(s => o[s].held.top <= o.ceiling - .14)), hp2.map(o => ({ ceiling: o.ceiling, ...Object.fromEntries(['idle', 'rear', 'slam', 'open', 'tell', 'run', 'after'].map(s => [s, o[s].held])) })));
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

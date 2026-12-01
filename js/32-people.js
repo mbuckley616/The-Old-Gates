@@ -1581,16 +1581,18 @@ function pwApply(rig,P){const B=rig.B;PW.JOINTS.forEach(j=>{const r=P[j];B[j].ro
 // once in its own frame; its reach above the fist is read each frame from last frame's matrices, the gear bone's and the weapon's,
 // in the bone's own units (the pivot does not move with the tilt, so nothing feeds back).
 const _fur={inv:new THREE.Matrix4(),m:new THREE.Matrix4(),v:new THREE.Vector3()};
-function foeUnderRoof(rig){if(activeZoneId!=='dungeon'||typeof D_CEIL==='undefined')return;const e=rig.e;if(!e)return;
+function foeUnderRoof(rig){const need=foeRoofNeed(rig);if(need>0)rig.B.gear.rotation.x+=need;}
+/* S2898 — the turn off upright the roof asks of what the fist holds (0 when it fits, or outside a dungeon); the reach is kept (rig._wReach) */
+function foeRoofNeed(rig){if(activeZoneId!=='dungeon'||typeof D_CEIL==='undefined')return 0;const e=rig.e;if(!e)return 0;
   const G=rig.B.gear,W=rig.weapon,m=G.matrixWorld.elements;
   if(!rig._wBox){const b=new THREE.Box3();W.updateMatrixWorld(true);_fur.inv.copy(W.matrixWorld).invert();
     W.traverse(o=>{if(!o.isMesh||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(_fur.m.multiplyMatrices(_fur.inv,o.matrixWorld)));});
-    rig._wBox=b.isEmpty()?null:b;if(!rig._wBox)return;}
+    rig._wBox=b.isEmpty()?null:b;if(!rig._wBox)return 0;}
   const B=rig._wBox,M=_fur.m.multiplyMatrices(_fur.inv.copy(G.matrixWorld).invert(),W.matrixWorld);let r=0;
   for(let k=0;k<8;k++)r=Math.max(r,_fur.v.set(k&1?B.max.x:B.min.x,k&2?B.max.y:B.min.y,k&4?B.max.z:B.min.z).applyMatrix4(M).y);
-  const L=r*Math.hypot(m[4],m[5],m[6]);if(L<=0)return;
-  const f=D_CEIL[e.floor||1],room=(e.baseY||0)+(f?f(e.x/DCELL,e.z/DCELL):FLOOR_HEIGHT)-.18-m[13];if(room>=L)return;
-  G.rotation.x+=Math.acos(Math.max(0,room)/L);}
+  const L=r*Math.hypot(m[4],m[5],m[6]);rig._wReach=L;if(L<=0)return 0;
+  const f=D_CEIL[e.floor||1],room=(e.baseY||0)+(f?f(e.x/DCELL,e.z/DCELL):FLOOR_HEIGHT)-.18-m[13];if(room>=L)return 0;
+  return Math.acos(Math.max(0,room)/L);}
 // The sun's shadow pass draws every townsperson from the distant copy, whatever the range: a person's shadow is
 // ~25 texels tall in the 2048 map, where the two copies cast the same shape. The renderer has already listed each
 // mesh's geometry for the eye before it draws the shadows, so swapping it for the shadow pass alone costs nothing.
@@ -3152,7 +3154,32 @@ function foeBossPose(rig,dt){const e=rig.e,B=rig.B,P=BOSS_POSE;if(!e)return;cons
     to('shL',[R.sh[0],0,R.sh[2]],K*.8);to('shR',[R.sh[0],0,-R.sh[2]],K*.8);B.elL.rotation.x+=(R.el-B.elL.rotation.x)*K*.8;B.elR.rotation.x+=(R.el-B.elR.rotation.x)*K*.8;}
   if(w.m!=='run'&&w.m!=='raise')B.hips.position.y+=a0-ank();
   B.gear.rotation.x=-(B.hips.rotation.x+B.spine.rotation.x+B.shR.rotation.x+B.elR.rotation.x+B.wrR.rotation.x);B.gear.rotation.z=-(B.hips.rotation.z+B.spine.rotation.z+B.shR.rotation.z+B.elR.rotation.z+B.wrR.rotation.z);
-  if(rig.weapon)foeUnderRoof(rig);}
+  if(!rig.weapon)return;foeUnderRoof(rig);
+  /* S2898 — the weapon's turn built in the foe's own frame (the summed angles above hold only while the arm stays near the body's plane: with the
+     arms out wide in the rear they pitched it about the wrong axis), pitched by the pose and kept off the roof on its own side, eased in by K */
+  let th=bossHeldPitch(rig,w);const need=foeRoofNeed(rig);if(Math.abs(th)<need)th=th<0?-need:need;
+  top.updateMatrixWorld(true);const G=B.gear,qa=_bhQ3.copy(G.quaternion);G.parent.getWorldQuaternion(_bhQ4).invert().multiply(rig.root.getWorldQuaternion(_bhQ2));
+  const turn=t=>{G.quaternion.copy(qa).slerp(_bhQ.copy(_bhQ4).multiply(_bhQ2.setFromAxisAngle(_bhX,t)),K);G.updateMatrixWorld(true);};turn(th);
+  /* the roof by the weapon's own corners: tipped back or across, its head's thickness stands higher than its reach alone (the Ogre's club by
+     0.4 m in the rear), so it is tipped further, on its own side, until it clears */
+  const Bx=rig._wBox;
+  if(Bx&&activeZoneId==='dungeon'&&typeof D_CEIL!=='undefined'){const f=D_CEIL[e.floor||1],roof=(e.baseY||0)+(f?f(e.x/DCELL,e.z/DCELL):FLOOR_HEIGHT)-.18,W=rig.weapon,hi=()=>{let y=-1e9;for(let k=0;k<8;k++)y=Math.max(y,_fur.v.set(k&1?Bx.max.x:Bx.min.x,k&2?Bx.max.y:Bx.min.y,k&4?Bx.max.z:Bx.min.z).applyMatrix4(W.matrixWorld).y);return y;};
+    for(let i=0;i<16&&hi()>roof&&Math.abs(th)<Math.PI*.95;i++){th+=th<0?-.06:.06;turn(th);}}}
+const _bhQ=new THREE.Quaternion(),_bhQ2=new THREE.Quaternion(),_bhQ3=new THREE.Quaternion(),_bhQ4=new THREE.Quaternion(),_bhX=new THREE.Vector3(1,0,0);
+/* S2898 — what a master holds follows its blow (backlog I, split from s2204 in S2893; S2866's note: the Ogre's club stood upright in its fist
+   through the rear and the slam). The gear bone is pitched off upright (forward +, in the foe's own frame): cocked back over the shoulder as it
+   rears (BOSS_HELD.back), swung over and down with the fists in the slam, late, so the fists are down before the head passes the roof, to lie
+   along the floor in front, its head on the floor (read from the fist's height and the weapon's reach, last frame's); left lying there while
+   it stands winded and lifted as it straightens; trailed behind for the charge (BOSS_HELD.trail). The roof's rule still holds (foeUnderRoof,
+   on the pitch's own side). A look only; 0 bones, 0 triangles. */
+const BOSS_HELD={back:-.9,trail:-1.3,floor:.08};
+function bossHeldPitch(rig,w){const P=BOSS_HELD,down=()=>{const L=rig._wReach||0,e=rig.e,h=rig.B.gear.matrixWorld.elements[13]-((e&&e.baseY)||0)-P.floor;
+    return L>.05?Math.PI/2+Math.asin(Math.min(1,Math.max(0,h/L))):Math.PI/2;};
+  if(w.m==='raise')return P.back*w.k;
+  if(w.m==='slam'){const s=_bpS((w.k-.25)/.6);return P.back+(down()-P.back)*s;} /* late (the fists are coming down first), and down before the blow lands */
+  if(w.m==='open')return down()*(1-w.up);
+  if(w.m==='tell')return P.trail*w.k;
+  if(w.m==='run')return P.trail;return 0;}
 // S1464 — a spearman's blow is a thrust (Michael's A on #755: 2.4 m in a 40° line), not the overhand swing every armed foe has
 // (attackPose): through the tell the head comes down level at the foe's front and the arm draws back; on the blow the arm drives
 // forward and comes back as the spear rises again. rig.thrust (0 to 1) is how level the spear lies: the hand holding it (the builder's
