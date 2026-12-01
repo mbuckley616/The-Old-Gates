@@ -3059,7 +3059,11 @@ function hbHoldFall(rig,h,o){const by=rig.hb.P&&rig.hb.P.byName,sd=h.sd||'R',el=
    chest at the breastbone's height, the fist in front of the right breast. The shield is centred on the fist (between the wrist and the
    middle knuckle), its face forward (`off` metres out from the fist), upright, as a round shield is held by its boss's grip. Lowered (the
    guard broken) the arm hangs and the shield is at the hip, its face out to the left. Fallen, it keeps its last place on the wrist */
-const HB_SHIELD_GUARD={sh:[-.3,-1.2,.3],el:-1.6,off:.07};
+/* S2901 (the critic, 1 Dec: "the high guard hides the whole face from in front"; S2857's own worry) — carried a hand lower: the upper arm
+   less raised (x −0.3 → −0.1) and turned further in (y −1.2 → −1.4, so the forearm still lies square across the body and the face stays
+   to the front), the elbow opened (−1.6 → −1.4). The rim stood 7 mm over the eyes; it is now about 10 cm under them, at the mouth, the
+   shield's centre at 0.8 of the head's height (was 0.87), so from in front the eyes show over it and tell you where he looks */
+const HB_SHIELD_GUARD={sh:[-.1,-1.4,.3],el:-1.4,off:.07};
 const _hsA=new THREE.Vector3(),_hsB=new THREE.Vector3(),_hsU=new THREE.Vector3(),_hsN=new THREE.Vector3(),_hsY=new THREE.Vector3(),_hsX=new THREE.Vector3(),_hsS=new THREE.Vector3(),_hsM=new THREE.Matrix4(),_hsQ=new THREE.Quaternion();
 function hbShieldOn(rig,h,o){const S=h.sg,H=rig.hb;
   if(rig.limp||rig.sleep){if(S.w){_hsM.multiplyMatrices(S.wr.matrixWorld,S.w).premultiply(_hbm2);_hsM.decompose(o.position,o.quaternion,o.scale);}return;}
