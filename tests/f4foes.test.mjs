@@ -190,6 +190,18 @@ const dead = await page.evaluate(() => { const f = _F[0], rig = f.rig, before = 
   return { cloned: before.filter(([o, m]) => o.material !== m).length, n: before.length, shaded: shaded.length, kept: shaded.filter(([o, m]) => o.material.onBeforeCompile === m.onBeforeCompile).length,
     darker: before.filter(([o, m]) => o.material !== m && o.material.color && o.material.color.r <= m.color.r * .36 + 1e-6).length, head: +(hb.y - WORLD.worldH(hb.x, hb.z)).toFixed(2), gap: +hb.distanceTo(hd).toFixed(2) }; });
 check('killed, the builder\'s body is darkened with every garment\'s shader kept, and falls with its driver', dead.cloned === dead.n && dead.shaded > 0 && dead.kept === dead.shaded && dead.darker === dead.n && dead.head < .6 && dead.gap < .3, dead);
+// S2893 (backlog I, the critic's s2204): a fallen foe's weapon lay on the driver's gear bone's turn, so a killed Captain's sword stood plumb
+// out of the corpse, its tip 1.09 m over the ground. Killed, what it held lies down with its hand: its long axis at most 44° off level
+// (the point let down to the ground from a propped hand) and nothing of it 0.45 m over the fallen wrist (the sword stood 0.84 over it)
+const laid = await page.evaluate(() => { const out = [];
+  for (const f of _F.filter(f => /^(Bandit|Bandit Captain)$/.test(f.n))) { const rig = f.rig; if (!f.e.dead) { f.e.hp = 0; killZoneEnemy(f.e, WORLD.scene, ''); }
+    for (let i = 0; i < 240; i++) tickPeople(1 / 60, 7.2e5 + i * 16.7);
+    const h = rig.hb && rig.hb.held.find(h => h.o === rig.weapon); if (!h || !h.ax) { out.push({ n: f.n, none: !h, ax: !!(h && h.ax) }); continue; }
+    rig.root.parent.updateMatrixWorld(true); const o = h.o, a = h.ax.clone().applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())), bb = new THREE.Box3().setFromObject(o);
+    out.push({ n: f.n, up: +Math.abs(a.y).toFixed(2), top: +(bb.max.y - rig.hb.P.byName['wrist.' + (h.sd || 'R')].getWorldPosition(new THREE.Vector3()).y).toFixed(2)}); }
+  return out; });
+console.log('  laid:', JSON.stringify(laid));
+check(`killed, a foe's weapon lies down with its hand, not standing out of the body (${laid.map(x => x.n + ' ' + x.up + ' of plumb, top ' + x.top + ' m over the wrist').join('; ')})`, laid.length === 2 && laid.every(x => x.up <= .72 && x.top < .45), laid);
 await page.evaluate(() => { REN.render(scene, CAM); });
 // S2859 — the elite's mark (Michael's B on #2204: a scar, a better weapon; the elites are S2855's foeElitePack): three Bandits in a tier-3 pack,
 // built as the game builds them. The one chosen wears a scar, its hood thrown back, and its weapon made again gilt and bright; the other two
