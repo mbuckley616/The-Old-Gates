@@ -5,6 +5,8 @@
 // there: the ground cut and met, the far sheet under it, the decks, the ice and the solids, then dropped from 2.5 km.
 // Session 2574 (Michael's A on #1892: the vault takes the Fields' fell, the Fields move): the search finds that placing itself, at (9575, 7425)
 // with the gorge south; the road over the gorge's tail is not cut (the cut runs out short of it), and the suite builds the search's placing.
+// Session 2883: S2852's crags on the Mark's spine moved the search's best placing 335 m along the same fell, to (9425, 7125), its gorge
+// south-west (pads within 36.7 m, the datum 123.6 m up). The placing is checked there; its other limits are unchanged.
 import { boot, check } from './lib/game.mjs';
 const g = await boot({ look: 'new' }); const { page } = g; await g.intoWorld();
 await page.evaluate(() => REN.setSize(320, 180, false));
@@ -15,7 +17,7 @@ check(`the search over the Mark's fells answers the same twice (${s0.ms} ms), an
 const st = await page.evaluate(() => { const s = wonderFrostSite(); if (!s) return null; const { base, ...r } = s; r.nb = base.length; return r; });
 console.log(JSON.stringify(st));
 check(`the placing is the Fields' old fell (${st && st.x}, ${st && st.z}): pads within ${st && st.spread} m, the datum ${st && st.y} m up, the cut run out ${st && st.dl} m down the gorge, the cliff's foot read every 2 m`,
-  !!st && Math.hypot(st.x - 9575, st.z - 7425) < 120 && st.spread <= 44 && st.y >= 95 && st.dl >= 250 && st.nb === 401, st);
+  !!st && Math.hypot(st.x - 9425, st.z - 7125) < 120 && st.spread <= 44 && st.y >= 95 && st.dl >= 250 && st.nb === 401, st);
 /* no road's ground is moved more than 2 m by the cut, and the Fields stand clear of the vault's ground */
 const rd0 = await page.evaluate(() => { const s = WONDERS.frostborn.site, L = PKIT.wonders.frostbornLand({ dl: s.dl, base: s.base }), cc = Math.cos(s.ry), ss = Math.sin(s.ry), toL = (X, Z) => { const dx = X - s.x, dz = Z - s.z; return [dx * cc - dz * ss, dx * ss + dz * cc]; };
   const all = [...CELLS.values()], sites = all.flatMap(c => c.sites), byId = {}; sites.forEach(t => { byId[t.id] = t; });
