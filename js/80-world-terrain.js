@@ -1143,6 +1143,17 @@
     {const st=SIZE/n,lo=new Map();for(const t of STAMPS){if(!t.sink)continue;const fx=(t.x-cell.ox)/st,fz=(t.z-cell.oz)/st;if(fx<-1||fz<-1||fx>n+1||fz>n+1)continue;
         const i0=Math.floor(fx),j0=Math.floor(fz);for(let j=j0;j<=j0+1;j++)for(let i=i0;i<=i0+1;i++){if(i<0||j<0||i>n||j>n)continue;const q=j*(n+1)+i,y=t.y-3;if(!(lo.get(q)<=y))lo.set(q,y);}}
       if(lo.size)for(let i=0;i<pa.count;i++){const q=Math.round((pa.getZ(i)+SIZE/2)/st)*(n+1)+Math.round((pa.getX(i)+SIZE/2)/st),y=lo.get(q);if(y!==undefined&&y<pa.getY(i))pa.setY(i,y);}}
+    /* S2882 — a cliff to the shore (the Gatelands' sea cliffs, OG-147's Coastal Cliffs): one far square spans the brink, so its triangle
+       from a point on the top to one on the strand stood up to half the cliff's height over the near strand, a pale smooth dome at the cliff's
+       foot. A far point 6 m or more over the least of its eight neighbours, where that least is the shore (under 7 m), goes 3 m under the least
+       ground within half a step of it and those neighbours; from afar the brink stands one step further in, still steep. */
+    {const st=SIZE/n,N=n+1,hs=new Float32Array(N*N),dn=[];for(let i=0;i<pa.count;i++)hs[i]=pa.getY(i)+3;
+      for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=j*N+i,h=hs[q];if(h<6||h>90)continue;let lo=h;
+        for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>n||jj>n)continue;lo=Math.min(lo,hs[jj*N+ii]);}
+        if(lo>=7||h-lo<6)continue;const x=pa.getX(q)+cell.ox+SIZE/2,z=pa.getZ(q)+cell.oz+SIZE/2;
+        for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(a||b)lo=Math.min(lo,worldH(x+a*st/2,z+b*st/2));
+        dn.push(q,lo-3);}
+      for(let k=0;k<dn.length;k+=2)if(dn[k+1]<pa.getY(dn[k]))pa.setY(dn[k],dn[k+1]);}
     farSinkHoles(geo,cell.ox,cell.oz,SIZE/n);
     geo.setAttribute('color',new THREE.BufferAttribute(colArr,3));
     geo.computeVertexNormals();
