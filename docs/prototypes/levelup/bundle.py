@@ -313,4 +313,18 @@ def specimens_page(name, title, note, query):
     head = HEAD.format(title=title, note=note, V=V).replace('<style>', '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet"><style>' + css, 1)
     open(os.path.join(out, name), 'w', encoding='utf-8').write(head + code + '\n</script></body></html>\n')
 specimens_page('specimens-guide.html', 'Rare specimens', 'Rare specimens and the field guide (L8, OG-097): the nine, open and shut, and the guide’s plates. ?view=guide|plates|field|scale, &level=a|b|c (A the guide’s words as built; B a plate in ink and wash; C OG-097 as drawn, in colour in its place at its hour), &isle=gatelands|mark|aurenne, &all=1, &kind=<specimen>, &far=40.', '?view=guide&level=b')
+# the three map scales (concept, 1 Dec 2026; OG-136's panel 2): the approved Map page with a world view, a region on paper and a local
+# plan, as built (A), three scales on paper (B), and B with the world painted (C); the kit's CSS, icons and fonts inlined as cards_page's are
+def maps_page(name, title, note, query):
+    css = open(os.path.join(here, '..', 'hud', 'kit.css'), encoding='utf-8').read() + open(os.path.join(here, 'sheet.css'), encoding='utf-8').read() + open(os.path.join(here, 'maps.css'), encoding='utf-8').read()
+    defs = open(os.path.join(here, '..', 'hud', 'defs.html'), encoding='utf-8').read()
+    s = scene(open(os.path.join(here, 'maps-view.js'), encoding='utf-8').read())
+    s = s.replace('window.HUD_DEFS ||', json.dumps(defs) + ' ||')
+    s = kits(s, ['maps'])
+    imps = re.findall(r"^import .*;$", s, flags=re.M); body = re.sub(r"^import .*;\n", '', s, flags=re.M)
+    code = '\n'.join(merge_imports(imports_c + imps)) + '\n' + common_body + '\n' + body
+    code = code.replace("new URLSearchParams(location.search)", f"new URLSearchParams(location.search || '{query}')")
+    head = HEAD.format(title=title, note=note, V=V).replace('<style>', '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet"><style>' + css, 1)
+    open(os.path.join(out, name), 'w', encoding='utf-8').write(head + code + '\n</script></body></html>\n')
+maps_page('map-scales.html', 'The three map scales', 'The three map scales (L, OG-136): a world view, a region on paper, a local plan, on the approved Map page. ?level=a|b|c (A the map as built; B three scales on paper; C B with the world painted), &scale=world|region|local. Tab steps the scales.', '?level=c&scale=world')
 print('ok')
