@@ -38,7 +38,7 @@ const cov = await page.evaluate(() => { forceTime(12); _clear(); const o = _open
     if (e._draw != null && e._draw < .12) { const P = e.limbs.person, B = P.B, top = P.root.parent; top.updateMatrixWorld(true); const V = () => new THREE.Vector3();
       const sh = B.shL.getWorldPosition(V()), wl = B.wrL.getWorldPosition(V()).sub(sh).setY(0).normalize(), to = V().set(px - e.x, 0, pz - e.z).normalize();
       const W = P.weapon; const ax = P._bowAx.clone().applyQuaternion(W.getWorldQuaternion(new THREE.Quaternion()));
-      pose.push({ aim: +wl.dot(to).toFixed(3), up: +Math.abs(ax.y).toFixed(3), cheek: +B.wrR.getWorldPosition(V()).distanceTo(B.head.getWorldPosition(V())).toFixed(2) }); }
+      pose.push({ aim: +wl.dot(to).toFixed(3), up: +Math.abs(ax.y).toFixed(3), cheek: +B.wrR.getWorldPosition(V()).distanceTo(B.head.getWorldPosition(V())).toFixed(2), elBack: +B.elR.getWorldPosition(V()).sub(B.wrR.getWorldPosition(V())).dot(to).toFixed(3) * -1 }); }
     return false; }, 900);
   const out = { hid, waited, looses: looses.length, clearAtLoose, firstHide: firstHide == null ? null : +(firstHide - 0).toFixed(2), knife: !!e._knife, pose: pose.slice(-6),
     d: +Math.hypot(e.x - px, e.z - pz).toFixed(2), cov: e._cov && e._cov.p ? { x: +(e._cov.p.x - ax).toFixed(2), z: +(e._cov.p.z - az).toFixed(2) } : null };
@@ -48,8 +48,10 @@ const cov = await page.evaluate(() => { forceTime(12); _clear(); const o = _open
 console.log(' cover', JSON.stringify(cov));
 check(`behind a post it hides between shots (${cov.hid} of ${cov.waited} waiting ticks out of your line)`, !cov.none && cov.cov && cov.waited > 60 && cov.hid >= cov.waited * .8, cov);
 // S2853 — the draw's pose (foeBowPose, js/32-people.js): at full draw the bow arm points at you, the bow stands upright and the right hand is at the cheek
-{ const P = cov.pose || [], w = (f) => P.length ? Math.min(...P.map(f)) : 0;
-  check(`at full draw the bow arm is on you (cos ${w(p => p.aim)}), the bow upright (${w(p => p.up)}) and the string hand by the head (${P.length ? Math.max(...P.map(p => p.cheek)) : '–'})`, P.length >= 3 && w(p => p.aim) > .97 && w(p => p.up) > .97 && Math.max(...P.map(p => p.cheek)) < .3, P.slice(0, 4)); }
+// S2902: the bow canted FOE_BOW.cant off plumb (0.3 rad: |up| 0.955), and the drawing elbow behind the string hand, away from you
+{ const P = cov.pose || [], w = (f) => P.length ? Math.min(...P.map(f)) : 0, hi = (f) => P.length ? Math.max(...P.map(f)) : 1, c = await g.page.evaluate(() => FOE_BOW.cant);
+  check(`at full draw the bow arm is on you (cos ${w(p => p.aim)}), the bow canted ${c} rad (|up| ${w(p => p.up)}–${hi(p => p.up)}), the string hand by the head (${P.length ? Math.max(...P.map(p => p.cheek)) : '–'}) and the elbow behind it (${w(p => p.elBack)} m)`,
+    P.length >= 3 && w(p => p.aim) > .97 && w(p => p.up) > Math.cos(c + .08) && hi(p => p.up) < Math.cos(c - .08) && Math.max(...P.map(p => p.cheek)) < .3 && w(p => p.elBack) > .03, P.slice(0, 4)); }
 check(`it steps out and looses on a clear line (${cov.looses} loosings in 15 s, ${cov.clearAtLoose} clear), each after a 0.7 s draw (${cov.drawGaps})`, cov.looses >= 3 && cov.clearAtLoose === cov.looses && cov.drawGaps.every(x => x != null && x >= .68 && x <= 2.3), cov);
 
 // 2. open ground, no cover: it keeps 8–20 m and shoots

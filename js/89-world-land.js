@@ -248,7 +248,7 @@ const LIGHT_F=['sun','sunI','amb','ambI','hSky','hGnd','hemiI','zen','mid','hor'
 // contrasty, less saturated grade; Aurenne a fierce white sun, a bleached warm horizon and haze (about 4 km), a warm ground's bounce,
 // turquoise water, a sky nearly bare of cloud and a warm, saturated grade. The biomes nudge on top (a forest's and a fen's green,
 // thicker haze, the wastes' and the dunes' dust, the tundra's cold).
-// S2902 — gnd is the hemisphere's ground bounce. The Mark's is the snow's: a cold blue-white light from below, where every island had the
+// S2904 — gnd is the hemisphere's ground bounce. The Mark's is the snow's: a cold blue-white light from below, where every island had the
 // Gatelands' olive turf (.42, .46, .30 at noon); its fill is a deeper blue and its sun a shade warmer against it. So a face turned from the
 // sun, on a fell or a drift, reads slate-blue in shade as P10b's Snowy Peaks' faces do (OG-147), not grey; the lit snow is unchanged.
 const LIGHT_PAL={
