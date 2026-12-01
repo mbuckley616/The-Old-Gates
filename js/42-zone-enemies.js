@@ -1240,11 +1240,41 @@ function foeGroundFn(e){if(activeZoneId!=='world'||e._deck==null)return activeTe
   return (x,z)=>{const t=foeDeckTop(id,x,z);return t!=null?t:activeTerrainH(x,z);};}
 // S616 — a foe whose straight step is blocked (a barrel on a deck, a post, a trunk) slides along it: the step's one axis or
 // the other, else a sidestep to one side, kept until that side is blocked too. It stood still behind it before, for good.
+// S2888 — and two ways out of what the slide cannot leave: a foe inside a solid walks out (foeUnstick), and a foe the slide has
+// held in a pocket (blocked 0.6 s and 0.15 m or less nearer the way it wants: on a black sail's deck, between her chest and her
+// hatch) takes a detour (foeDetourPick) and holds it.
 function foeSlide(e,ux,uz,step){
+  if(foeUnstick(e,ux,uz,step))return true;
+  const pc=typeof playClockS==='number'?playClockS:0,st=e._stall;
+  if(!st||pc-st.last>FOE_DETOUR.gap||pc<st.t)e._stall={x:e.x,z:e.z,t:pc,last:pc};
+  else{st.last=pc;if(pc-st.t>=FOE_DETOUR.stall){const gain=(e.x-st.x)*ux+(e.z-st.z)*uz;e._stall=null;if(gain<FOE_DETOUR.gain&&foeDetourPick(e,ux,uz,step))return true;}}
   if(Math.abs(ux)>.3&&!currentZoneSolid(e.x+ux*step,e.z)){e.x+=ux*step;return true;}
   if(Math.abs(uz)>.3&&!currentZoneSolid(e.x,e.z+uz*step)){e.z+=uz*step;return true;}
   const sd=e._slide||1;for(const k of [sd,-sd]){const sx=e.x-uz*step*k,sz=e.z+ux*step*k;if(!currentZoneSolid(sx,sz)){e.x=sx;e.z=sz;e._slide=k;return true;}}
+  return foeDetourPick(e,ux,uz,step);}
+// S2888 — a foe standing inside a solid (a black sail's Captain's Chest is laid at the boarding, square to the world, where her
+// crew may stand) found every step solid, the slide's too, and stood there for good. It walks out instead, to the nearest free
+// ground within 1.5 m (16 bearings; of the nearest ring the one nearest the way it wants), the step taken whole through the solid it is leaving.
+const FOE_UNSTICK_R=[.15,.3,.5,.75,1,1.5];
+function foeUnstick(e,ux,uz,step){
+  if(!currentZoneSolid(e.x,e.z))return false;
+  for(const r of FOE_UNSTICK_R){let best=null,bd=-2;
+    for(let k=0;k<16;k++){const a=k/16*Math.PI*2,cx=Math.cos(a),cz=Math.sin(a);if(currentZoneSolid(e.x+cx*r,e.z+cz*r))continue;const dot=cx*ux+cz*uz;if(dot>bd){bd=dot;best=[cx,cz];}}
+    if(best){const s=Math.min(step,r);e.x+=best[0]*s;e.z+=best[1]*s;e._detTo=null;return true;}}
   return false;}
+// The detour: of 16 bearings, the one nearest the way it wants that is clear 1.2 m on (else 0.5), on her deck too if it stands on one
+// (deckSolid), held 0.7 s by the play clock (foeDetourStep, ahead of the chase's straight step) while the next step stays clear.
+const FOE_DETOUR={stall:.6,gain:.15,gap:.2,look:[1.2,.5],hold:.7};
+function foeDetourSolid(e){const dk=e._ship&&typeof deckSolid==='function'?deckSolid(e):null;return dk?(x,z)=>currentZoneSolid(x,z)||dk(x,z):currentZoneSolid;}
+function foeDetourPick(e,ux,uz,step){const S=foeDetourSolid(e),pc=typeof playClockS==='number'?playClockS:0;
+  for(const L of FOE_DETOUR.look){let best=null,bd=-2;
+    for(let k=0;k<16;k++){const a=k/16*Math.PI*2,cx=Math.cos(a),cz=Math.sin(a);if(S(e.x+cx*step,e.z+cz*step)||S(e.x+cx*L*.5,e.z+cz*L*.5)||S(e.x+cx*L,e.z+cz*L))continue;const dot=cx*ux+cz*uz;if(dot>bd){bd=dot;best=[cx,cz];}}
+    if(best){e._det=best;e._detTo=pc+FOE_DETOUR.hold;e.x+=best[0]*step;e.z+=best[1]*step;return true;}}
+  e._detTo=null;return false;}
+function foeDetourStep(e,step){const pc=typeof playClockS==='number'?playClockS:0;
+  if(e._detTo==null||!e._det)return false;if(pc>=e._detTo||pc<e._detTo-FOE_DETOUR.hold){e._detTo=null;return false;}
+  const nx=e.x+e._det[0]*step,nz=e.z+e._det[1]*step;if(foeDetourSolid(e)(nx,nz)){e._detTo=null;return false;}
+  e.x=nx;e.z=nz;return true;}
 function tickZoneEnemies(dt,now,sc){
   try{tickZoneArrows(dt,now);}catch(err){}
   staggerSweep();
@@ -1524,7 +1554,8 @@ function tickZoneEnemies(dt,now,sc){
     else if(!_archer&&(_flk||d>_stopDist)&&e._windup==null){ /* S2843 — a flank point nearer than its stand stalled it: 1 Bandit in 4 never closed */ /* S634 — a boss winding up its heavy (85-world-sea.js) holds its ground, so a step clear stays clear at the faster chase */
       const step=Math.min(_flk?d:1e9,(e.alert&&!e.isBoss?chaseSpeed(e):e.spd)*foeFootMult(e)*dt); /* S2475 — snow and mud slow the chase as the flight */ // alert, they come at a run (S634: near your walk)
       const nx=e.x+dx2/d*step,nz=e.z+dz2/d*step;
-      if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}else foeSlide(e,dx2/d,dz2/d,step);
+      if(foeDetourStep(e,step)){} /* S2888 — a detour round a pocket is held before the straight step */
+      else if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}else foeSlide(e,dx2/d,dz2/d,step);
     }
     const _gy=foeY(e);e.mesh.position.set(e.x,_gy,e.z);
     e.mesh.lookAt(T.x,_gy,T.z);
