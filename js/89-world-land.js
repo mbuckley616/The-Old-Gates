@@ -35,6 +35,7 @@ function landMask(geo,ox,oz){
     const st=stampAt(x,z);const ri=roadInfo(x,z);const rd=ri?ri.d:99;
     let field=0,wood=0;const ws=regionWeights(x,z);
     for(const e of ws){if(e.w<=0)continue;field+=e.w*(LAND_FIELD_BIOMES[e.r.biome]||0);wood+=e.w*(e.r.density||0)*(e.r.trees&&e.r.trees!=='dead'?1:.3);}
+    if(typeof markStand==='function'&&coldCellAt(x,z)){const ms=markStand(x,z,slopeNormalY(x,z),h);if(ms>0)wood=Math.max(wood,ms/.3*.85);} /* S2907 — a stand of the Mark's snow-pines is a wood from afar too */
     const away=sstep(ROAD_BLEND,ROAD_BLEND+14,rd)*(st&&!st.natural?0:1)*sstep(2.5,7,h);
     m.setXYZ(i,st&&!st.natural?1:0,Math.min(1,wood*1.2)*sstep(1.6,4,h),Math.min(1,field)*away);}
   m.needsUpdate=true;
@@ -71,7 +72,8 @@ vec3 landCol(vec3 base){
   float hedge = (1. - smoothstep(.02, .05 + dist / 12000., edge)) * fm;
   c = mix(c, vec3(.12,.22,.07) * (.8 + .4 * n2), hedge);
   // woods seen from afar, where the near trees end
-  c = mix(c, vec3(.11,.22,.08) * (.75 + .5 * n2), vLMask.y * smoothstep(120., 300., dist) * .85);
+  // S2907: on snow (the Mark's stands of snow-pine) the wood is the pines' blue-black, not a summer canopy's green
+  c = mix(c, mix(vec3(.11,.22,.08), vec3(.06,.10,.11), smoothstep(.5, .75, lum)) * (.75 + .5 * n2), vLMask.y * smoothstep(120., 300., dist) * .85);
   // rock on the steep: strata and cracks over groundColor's own rock
   float rk = smoothstep(.32, .55, slope + (n1 - .5) * .2);
   vec3 rock = mix(vec3(.40,.38,.34), vec3(.56,.53,.47), n2) * (.86 + .22 * sin(vLW.y * 1.9 + n1 * 6.));
