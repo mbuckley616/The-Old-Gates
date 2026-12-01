@@ -828,7 +828,7 @@ window.CCL={r:null,s:null,c:null,rig:null,raf:0,explicit:{},yaw:0,touch:-1e9,las
 // dragging on it or with the arrow keys; it turns itself slowly only after four seconds untouched
 const CCL_IDLE=4000,CCL_SPIN=.3;
 function ccLookFrame(){const R=CCL.rig;if(!R||!CCL.c)return;R.root.rotation.y=0;R.root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(R.rig.mesh);
-  /* S2899 — a tall window (the one sheet's, taller than 0.7 of its width) shows the figure whole, crown to sole; the barber's, head to knees */
+  /* S2900 — a tall window (the one sheet's, taller than 0.7 of its width) shows the figure whole, crown to sole; the barber's, head to knees */
   const top=bb.max.y,knee=CCL.c.aspect<.7?Math.min(0,bb.min.y):top*.17,mid=(top+knee)/2,half=(top-knee)/2*(CCL.c.aspect<.7?1.12:1.08),d=half/Math.tan(THREE.MathUtils.degToRad(CCL.c.fov/2));
   CCL.c.position.set(0,mid+.04,d);CCL.c.lookAt(0,mid,0);R.root.rotation.y=CCL.yaw;}
 function ccLookTurn(d){CCL.yaw+=d;CCL.touch=performance.now();if(CCL.rig)CCL.rig.root.rotation.y=CCL.yaw;}
@@ -873,7 +873,7 @@ function ccHeightRow(box,L,pp,row){const r=ccHeightRange(pp,L);if(!r){row('Heigh
   const s=document.createElement('small');s.textContent=(lo/100).toFixed(2)+'–'+(hi/100).toFixed(2);s.style.cssText='color:'+ink+';font-size:11px;opacity:.8';d.appendChild(s);
   box.appendChild(d);}
 function ccLookRows(){const box=document.getElementById(CCL.ui.rows);if(!box)return;const pp=window._ccPeople||'gatelander';let P=null;try{P=WORLD.PEOPLES[pp];}catch(e){}const L=window._ccLook;
-  /* S2899 — the one sheet: on the creator a short row takes half the width beside its pair (Body and Height, Skin and Hair, Breeches and Boots) */
+  /* S2900 — the one sheet: on the creator a short row takes half the width beside its pair (Body and Height, Skin and Hair, Breeches and Boots) */
   const half=CCL.ui.skin?' cc-half':'';
   const row=(label,items,get,set,opt)=>{const r=document.createElement('div');r.className='cc-row'+(opt&&opt.half?half:'');r.style.cssText='display:flex;align-items:center;gap:6px;flex-wrap:wrap';const l=document.createElement('span');l.textContent=label;l.style.cssText='width:'+(opt&&opt.half&&half?52:64)+'px;color:'+(CCL.ui.ink||'#b8a880')+';font-size:12px;flex:none';r.appendChild(l);
     for(const it of items){const b=document.createElement('button');b.type='button';const col=typeof it==='number';b.title=col?'#'+it.toString(16).padStart(6,'0'):it[1];b.textContent=col?'':it[1];const on=get()===(col?it:it[0]);
@@ -895,7 +895,7 @@ function ccLookRows(){const box=document.getElementById(CCL.ui.rows);if(!box)ret
   if(CCL.ui.cloak)row('Cloak',LOOK_TUNICS,()=>CCL.ui.cloakCol,v=>{CCL.ui.cloakCol=v;});}
 function ccLookRebuild(){const cv=document.getElementById(CCL.ui.cv);if(!cv||!window._ccLook)return;
   if(CCL.r&&CCL.rCv!==cv){try{CCL.r.dispose();}catch(e){}CCL.r=null;}
-  /* S2899 — the preview's size is its canvas's own (the creator's 300 × 470 on the one sheet, the barber's 200 × 250), read once */
+  /* S2900 — the preview's size is its canvas's own (the creator's 300 × 470 on the one sheet, the barber's 200 × 250), read once */
   if(!cv.dataset.w){cv.dataset.w=cv.getAttribute('width')||200;cv.dataset.h=cv.getAttribute('height')||250;}const cw=+cv.dataset.w,ch=+cv.dataset.h;
   if(!CCL.r){CCL.rCv=cv;try{CCL.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});CCL.r.setSize(cw,ch,false);CCL.r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));CCL.s=new THREE.Scene();CCL.s.add(new THREE.AmbientLight(0xffffff,.55));const d=new THREE.DirectionalLight(0xfff0d0,.9);d.position.set(1.2,2,1.6);CCL.s.add(d);const d2=new THREE.DirectionalLight(0xc0c8ff,.35);d2.position.set(-1.5,.8,-1);CCL.s.add(d2);CCL.c=new THREE.PerspectiveCamera(28,cw/ch,.1,10);}catch(e){CCL.r=null;return;}}
   if(CCL.rig)tpDispose(CCL.rig);

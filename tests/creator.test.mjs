@@ -14,7 +14,7 @@ const look = () => page.evaluate(() => { const R = CCL.rig, c = CCL.c; R.root.up
 // the page's own clock since the preview was shown (CCL.touch), so a hold read after a page blocked for seconds is judged by the rule
 const since = () => page.evaluate(() => Math.round(performance.now() - CCL.touch));
 const open0 = Object.assign(await look(), { since: await since() });
-// S2899 — the one sheet's window is tall (300 × 470) and shows the figure whole, crown to sole, where the old 200 × 250 framed head to knees
+// S2900 — the one sheet's window is tall (300 × 470) and shows the figure whole, crown to sole, where the old 200 × 250 framed head to knees
 check('the preview starts facing you, the whole figure inside the frame, crown to sole', open0.facing > .85 && open0.topY < .95 && open0.topY > .6 && open0.soleY > -1 && open0.soleY < -.8, open0);
 // S2813: the creator draws its people's and builds' pictures one at a time after it opens (S2805, S2806), each holding the page
 // 0.8-1 s on software GL, about 9 s in all here, while the grid reflows round them. Wait for them, so the clicks land where they aim.
@@ -50,7 +50,7 @@ const tallest = await page.evaluate(() => { let best = null; for (const k in WOR
 const t2 = await look();
 check('the tallest people is framed too, crown to sole, facing you', t2.topY < .95 && t2.soleY > -1 && t2.facing > .85, { tallest, t2 });
 fs.writeFileSync('tests/out/creator.png', await page.locator('#cc-look-cv').screenshot());
-// S2899 (Michael's A on #126 and B on #2185: one sheet, nothing scrolling; section I, QA's S2813): at 1280 × 720 the creator is three
+// S2900 (Michael's A on #126 and B on #2185: one sheet, nothing scrolling; section I, QA's S2813): at 1280 × 720 the creator is three
 // columns and nothing scrolls, neither the page nor a column, and every part of it (the figure, each step, Begin) stands inside the window
 const sheet = await page.evaluate(() => { const m = document.getElementById('cc-modal'), vw = innerWidth, vh = innerHeight;
   const ids = ['cc-step-name', 'cc-look-cv', 'cc-look-shuffle', 'cc-step-people', 'cc-step-look', 'cc-step-archetype', 'cc-step-weapon', 'cc-step-attrs', 'cc-step-skills', 'cc-begin'];
