@@ -29,7 +29,10 @@ const adds = await page.evaluate(() => { const e = ZONES.world.enemies.find(e =>
   return { phase: e.phaseId, n: L.length, d: L.map(x => +Math.hypot(x.x - e.x, x.z - e.z).toFixed(1)), sameScene: L.every(x => x.mesh && x.mesh.parent === e.mesh.parent) }; });
 console.log(JSON.stringify({ adds }));
 check('at its second phase a lesser wolf splits from its flank, in the world', adds.phase === 2 && adds.n === 1 && adds.d[0] < 4 && adds.sameScene, adds);
-await page.evaluate(() => { const e = ZONES.world.enemies.find(e => e.isBoss && e.bossId === 'faolchu'); px = e.x; pz = e.z + 1.6; jumpY = WORLD.worldH(px, pz); e.hp = 5; e.alert = true; window._hud = null; });
+// (its health is set by hand, so its phase is read again as a reload reads it, with no rear and the 60% step's rear dropped: since S2865 a crossing to 5 HP
+// rears it and its 4 m ring strikes for its heavy, 182 against 130 at 1.6 m, and the dead player's paused loop never swung again;
+// the rear is `bossphases`'s to test, and this suite's fight is the blows)
+await page.evaluate(() => { const e = ZONES.world.enemies.find(e => e.isBoss && e.bossId === 'faolchu'); px = e.x; pz = e.z + 1.6; jumpY = WORLD.worldH(px, pz); e.hp = 5; e._phase = null; e._rearUntil = e._openUntil = 0; e._rearStruck = true; e.alert = true; window._hud = null; });
 await g.frames(4); await page.evaluate(() => { const h = document.getElementById('bossHpHud'); window._hud = h && h.style.display; });
 // (what the slow runner does with its real frames here, done on purpose: four seconds of the fight with nobody swinging,
 // so the lessers are at your heels when the swings begin; the loop below must win from there)
