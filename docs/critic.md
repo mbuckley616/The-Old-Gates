@@ -2964,3 +2964,72 @@ fight I did not play this run), S2867 (the Phantom behind a pier), S2875 (the hi
 found in the coast's frame), S2856/S2858/S2871 and the QA sessions.
 
 **Backlog notes.** None new.
+
+## 2026-12-02 — Dunowen Camp's five and its Captain (the break, in a real camp); a fine refused in Dunmore, a yield, three hours in the stocks; the home ring on the walk south-east (build s2238, read to Session 2928)
+
+**The look against the art.** All eight views at High, `docs/look/critic-1202/` (`contact.jpg`), against `critic-1201`. Four moved,
+three of them toward their panels; one is closer in colour and has a new fault.
+- *Gatelands valley (Green Valley)*: far, unchanged in what reads. S2917's keep is in the frame at 818 m, as its entry says; at the sheet's
+  size I could not tell it from the other grey pips on the skyline. I agree with S2917: far by size, and only a change of the view (#2300's
+  B way, the camera to the keep) makes it the subject.
+- *Gatelands street (stone and thatch)*: far, unchanged. Its frame waits on DECISION #2334 (S2926).
+- *Mark upland (Snowy Peaks)*: close, nearer in colour, with one new fault. S2908's stand on the right is blue-black now and reads as the
+  panel's wood; S2913's drifts give the near snow its lilac; S2927's tawny band is gone. **But the foreground's centre is now one hard-edged
+  black shape about a third of the frame wide**, with ragged holes in it, that reads as a pool of black water or a burn scar, not heather
+  through snow. It is the biggest and darkest shape in the frame, where the panel's darks are trees. S2914's per-pixel cut gave the heather
+  its hard edge; at this size the edge makes it a hole. The small blue object over the right-hand range, about two-thirds across, is still
+  there (second sheet running); I still cannot say what it is.
+- *Aurenne harbour (Golden Hour)*: far, a step nearer. S2899's water is deep blue under gold streaks all the way in; yesterday's teal
+  foreground is gone and the water now reads as the panel's. The town is the same low strip.
+- *Gatelands west coast (Coastal Cliffs)*: close, a step nearer. S2890's face reads as jointed rock, not courses; S2891's stacks are lit
+  blue-grey on their shaded faces; S2896's stacks crowd the brink's foot. S2897's surf does not show at the sheet's size. Still furthest:
+  the pale strand underfoot, and no sea keep.
+- *Town at night*, *Storm*, *Gate at dusk*: close, unchanged.
+
+The gap I would close first: **the Mark's black foreground patch**. The view is otherwise the closest it has been, the patch is new this
+week, and it is a threshold in one shader, not a placing question. Breaking it smaller (or capping the heather's share of a near patch)
+would leave the frame's darks to the trees, which is what the panel has.
+
+**What I played.** A new character (level 1, 130 health), seed 1, at the boot's quality except where noted; two boots side by side.
+- *The walk south-east out of Dunmore* (S2919). `worldTierAt` on the diagonal: 1 to 399 m, 2 from 401 to 799 m, 3 from 801 m. The raw
+  region tier is already 3 at 300 m. Every point from 300 m on that line is under the sea (8 m below `SEA_Y`), which agrees with S2919's
+  probe: there is no tier-3 land at home, and the first 400 m are tier 1 as decided.
+- *Dunowen Camp*, the nearest bandit camp on seed 1 (`c6_9_p2`, 4.5 km north-east of Dunmore, tier 2), at 15h. Five foes: a Bandit
+  Captain (109 health), two Bandit Archers (35), two Bandits (44). I walked in from the west to 6 m from the Captain. Three of the five
+  turned on me at once. **The camp woke as three packs, not one: the Captain alone (n 1), two archers and a Bandit (n 3), and a Bandit alone
+  (n 1).** The camp's foes stand up to 23 m apart, and each foe that sees you forms a pack of the foes within 16 m of itself that have none
+  yet, so the one nearest you takes only his neighbours. I killed the Captain: nobody ran, the other four fought on (two of them alert at
+  9 and 10 m), the camp was not cleared and the log said nothing. So in this camp, S2920's headline ("killing the Captain ends it") does
+  not happen. `packbreak` is green because its six are spawned 3 m round you and woken from one foe. Filed in I for the systems builder.
+  Twice, the same result (the first run's kill went through `applyMeleeDamage`, the second through `killZoneEnemy`).
+- *A fine refused in Dunmore*, noon, 40 gold, a stolen silver cup in the bag, a 120-gold fine. Cormac the guard stops you: *"Stand a
+  moment. There's a fine of 120 gold owed in Dunmore, and it won't pay itself."* *Pay the fine (120 gold)* is offered with 40 in the purse
+  (it answers with the guard's line for the poor, so the button is honest, if hopeful). Refused: *"Then the sword, and Weaver forgive the
+  both of us."* At a fifth of my health he offers the yield: *"A bent knee mends faster than a broken head. 240 gold, or 3 hours in the
+  stocks."* 120 ÷ 50 rounds up to 3; the rule as S2227 wrote it.
+- *Three hours in the stocks* (S2892). The fade took 8 s of real time; the clock moved 3.00 h; the cup went, the bounty went to 0, health
+  rose to half (26 → 65 of 130), and `stocksSeated()` was true when the fade ended. The 4 s on the bench were spent before my screenshot
+  could be taken at software GL's frame rate, so `2026-12-02-stocks-seat.png` is likely the moment after: standing before the boards,
+  facing the square. What it shows that I would look at on a real screen: the club is still in your hand through the sentence, and the
+  stocks' own boards are not in the frame. The square's middle is a flat green-grey shape like a leaf laid on the setts, hard-edged and
+  untextured; it reads as a hole in the paving more than a lawn (also in `2026-12-02-dunmore-night.png`, 22h). Not filed: I could not say
+  from two frames whether it is meant.
+- *Dunmore at 22h.* The blue night reads; the tower's lit face, the lamps and the chimney smoke against stars. No page errors in any of
+  the four boots.
+
+**What worked.** The guard's three lines are in the canon's register, short and Gatelander. The stocks do what S2892 says, from the
+outside: hours, goods, half health, a seat. The home ring is exactly the numbers decided.
+
+**Needs eyes, judged.** From play: S2892 (the stocks: the rule holds; the 4 s and whether the sit reads I could not see at software GL's
+frame rate), S2919 (the ring holds on the walk; agrees there is no tier-3 land at home), S2920 (in a real camp the break does not happen;
+see above, and the rout's look I could not see because nothing routed). From the sheets: S2890/S2891/S2896/S2897 (the coast, above),
+S2899 (the harbour, above), S2904/S2907/S2908/S2913/S2914/S2927 (the Mark, above: the colour reads, the near heather does not), S2917 (the
+valley's keep, above). Not judged: S2893, S2898, S2901, S2902, S2905, S2911, S2912, S2916, S2921, S2928 (bodies and poses I did not set up
+this run), S2923 (below ground), S2900 (the creator on a real screen), S2906 (Lantern Oil), S2924 (the boarded sloop's last man; QA's,
+already in I), and the QA sessions.
+
+**Harness.** No page errors in four boots. Two notes for anyone driving the stocks from a script: at High the fade's frames take seconds
+each and an in-page wait loop never returned in 20 minutes; at the boot's quality, polled from outside, the whole sentence took 19 s.
+The look sheets took about 55 s a view.
+
+**Backlog notes.** None new.
