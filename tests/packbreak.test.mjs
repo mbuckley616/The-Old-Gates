@@ -120,6 +120,22 @@ check(`past 30 m they are gone, out of the scene, with no corpse (${bandits.gone
   bandits.gone === 5 && bandits.inScene === 0 && bandits.ticks < 1500 && bandits.corpses0 === bandits.corpses1, bandits);
 check('the camp reads cleared once its Captain is dead and the rest have fled', bandits.cleared, bandits);
 
+// 1b. S2930 — a camp's foes are one pack by their site, however far apart (the critic's s2238: Dunowen Camp's five, up to 23 m apart,
+// woke as three packs, and its Captain's fall broke none). Five of one site laid 12 m round a spot (24 m across); an archer at the
+// far side sees you first: one pack of five, led by the Captain, who stands 24 m from it; he falls and the other four run
+const spread = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x; pz = o.z; PHP = 1e6;
+  const kinds = ['Bandit Archer', 'Bandit', 'Bandit Archer', 'Bandit Captain', 'Bandit'];
+  const P = kinds.map((k, i) => { const a = i * 2 * Math.PI / kinds.length; const e = _spawnU(k, o.x + Math.sin(a) * 12, o.z + Math.cos(a) * 12); e._site = 'test:spread'; return e; });
+  const stray = _spawnU('Bandit', o.x + 40, o.z); /* a foe of no site 28 m off stays out of it */
+  P[0].alert = true; alertPack(P[0], 16);
+  const pk = P[0]._pack, cap = P.find(e => /Captain/.test(e.name)), far = +Math.hypot(cap.x - P[0].x, cap.z - P[0].z).toFixed(1);
+  const one = !!pk && P.every(e => e._pack === pk), n = pk && pk.n, leader = pk && pk.leader && pk.leader.name, strayIn = !!stray._pack;
+  _kill(cap); _drive(() => { PHP = 1e6; dead = false; return false; }, 2);
+  const routed = P.filter(e => !e.dead && e._rout).length; P.forEach(_dropU); _dropU(stray);
+  return { one, n, leader, far, strayIn, routed, broken: !!(pk && pk.broken) }; });
+console.log(' spread', JSON.stringify(spread));
+check(`a camp of five spread 24 m across wakes from one foe as one pack of ${spread.n}, led by its Captain ${spread.far} m from the one that saw you (a foe of no site out of it), and his fall breaks it: ${spread.routed} run`,
+  spread.one && spread.n === 5 && spread.leader === 'Bandit Captain' && spread.far > 16 && !spread.strayIn && spread.broken && spread.routed === 4, spread);
 // 2. four wolves: the first down holds, the second breaks them (ceil(4/2)); they run at 6 m/s
 const wolves = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x; pz = o.z; PHP = 1e6;
   const P = _wake(['Wolf', 'Wolf', 'Wolf', 'Wolf'], 3); const pk = P[0]._pack;
@@ -148,6 +164,21 @@ const fight = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x
 console.log(' fight on', JSON.stringify(fight));
 check(`six skeletons with four down: none runs, the two left fight on (alert ${fight.sk.alert}, ${fight.sk.tells} ticks of a tell in 5 s)`, fight.sk.n === 6 && fight.sk.ran === 0 && fight.sk.alert === 2 && fight.sk.tells > 0, fight.sk);
 check('two Bandits are a duel: one down, the other does not run', fight.duel.n === 2 && !fight.duel.broken && !fight.duel.ran && fight.duel.alert, fight.duel);
+// 5. S2931 — on a deck: a pirate sloop's crew of three is one pack; two cut down, the third runs along her deck, and cornered at her rail
+// goes over the side: gone (no corpse, no loot), so her deck is cleared (saltwater2 and blacksail waited on him for 7,200 frames)
+const deck = await page.evaluate(() => { _clearU(); const s = WORLD.siteAnywhere('dunmore');
+  const port = WORLD.allPorts().sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]; WORLD.enter(port.x, port.z);
+  const o = WORLD.spawnOtherShip('pirate', px + 30, pz); WORLD.boardOther(o); PHP = 1e6; dead = false;
+  /* boarding wakes her crew; your first blow makes them a pack (executeStrike's alertPack) */ alertPack(o.crew[0], 16);
+  _drive(() => { PHP = 1e6; dead = false; return !!(o.crew[0] && o.crew[0]._pack); }, 240);
+  const pk = o.crew[0] && o.crew[0]._pack; if (!pk) return { none: true, crew: o.crew.length };
+  const n = pk && pk.n, one = !!pk && o.crew.every(e => e._pack === pk);
+  const keep = o.crew.find(e => e !== pk.leader) || o.crew[0]; for (const e of o.crew) if (e !== keep) { PHP = 1e6; _kill(e); }
+  let t = 0, onDeck = 0, maxD = 0; _drive((k) => { PHP = 1e6; dead = false; t = k; if (!keep._gone) { maxD = Math.max(maxD, Math.hypot(keep.x - o.x, keep.z - o.z)); } return keep._gone || keep.dead; }, 600);
+  return { n, one, rout: !!keep._rout || !!keep._gone, gone: !!keep._gone, over: !!keep._overboard, t, maxD: +maxD.toFixed(1), cleared: o.crew.every(e => e.dead), inScene: !!(keep.mesh && keep.mesh.parent) }; });
+console.log(' deck', JSON.stringify(deck));
+check(`on a deck: a sloop's crew of ${deck.n} is one pack; two down, the third runs and, cornered at her rail ${deck.maxD} m from her centre, goes over the side by tick ${deck.t} (gone, out of the scene), and her deck is cleared`,
+  deck.one && deck.n === 3 && deck.rout && deck.gone && deck.over && !deck.inScene && deck.cleared && deck.t < 400, deck);
 // 4. S2923 — below ground: a fort's pack (goblins, seed 7101) breaks as in the open, and each survivor runs along the cells to the cell
 // it can reach farthest from you and cowers there (e._cower, S2916's pose): no blow, no tell, killable. A gate's foes make no pack.
 await page.evaluate(() => { window._prevDScene = typeof dScene !== 'undefined' ? dScene : null; level = 6;

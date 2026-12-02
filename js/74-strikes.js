@@ -223,7 +223,9 @@ function foeBreakHuman(e){return e&&e.shape!=='wolf'&&e.shape!=='spider'&&e.shap
 // Called by alertPack: e and every living foe within r of it with no pack yet are one pack.
 function foePackForm(e,E,r){
   if(!e||e._pack||e.dead||e.wild)return null;
-  const m=(E||[]).filter(o=>o&&!o.dead&&!o._pack&&!o.wild&&(o===e||Math.hypot(o.x-e.x,o.z-e.z)<r));if(!m.includes(e))m.push(e);
+  /* S2930 — a site's foes (a camp's, a glade's) are one pack by their site, however far apart they stand (the critic's s2238: Dunowen
+     Camp's five, up to 23 m apart, woke as three packs and its Captain's fall broke none); a foe of no site takes those within r */
+  const m=(E||[]).filter(o=>o&&!o.dead&&!o._pack&&!o.wild&&(o===e||(e._site?o._site===e._site:Math.hypot(o.x-e.x,o.z-e.z)<r)));if(!m.includes(e))m.push(e);
   const byId=(a,b)=>foeTurnId(a)<foeTurnId(b)?-1:foeTurnId(a)>foeTurnId(b)?1:0;
   const leader=m.filter(o=>/Captain/.test(foeKindName(o))).sort(byId)[0]||m.slice().sort((a,b)=>((b.maxHp||0)-(a.maxHp||0))||byId(a,b))[0];
   const P={m,n:m.length,leader,human:foeBreakHuman(leader),broken:false,at:null};
@@ -240,7 +242,7 @@ function foePackTick(list){
 }
 function foePackBreak(P){
   if(!P||P.broken)return 0;P.broken=true;P.at=typeof playClockS==='number'?playClockS:0;let n=0;
-  for(const o of P.m){if(!foeBreakable(o))continue;n++;o._rout=true;o.alert=false;o._agg=false;o._flee=false;o.telegraphT=0;o._windup=null;o._turnTo=null;o._waitFrom=null;o._string=0;o._heavy=false;o._feint=0;o._routYaw=null;o._cower=false;o._cowerPath=null;}
+  for(const o of P.m){if(!foeBreakable(o))continue;n++;o._rout=true;o.alert=false;o._agg=false;o._flee=false;o.telegraphT=0;o._windup=null;o._turnTo=null;o._waitFrom=null;o._string=0;o._heavy=false;o._feint=0;o._routYaw=null;o._cower=false;o._cowerPath=null;o._deckC=null;}
   return n;
 }
 function foeRoutSpeed(e){return foeBreakHuman(e)?FOE_BREAK.humanSpd:FOE_BREAK.beastSpd;}
@@ -257,6 +259,16 @@ function foeRoutStep(e,dt,solid){
   const step=foeRoutSpeed(e)*(typeof foeFootMult==='function'?foeFootMult(e):1)*(typeof foeSlowMult==='function'?foeSlowMult(e):1)*dt;
   const nx=e.x+ux*step,nz=e.z+uz*step;
   if(!(solid||currentZoneSolid)(nx,nz)){e.x=nx;e.z=nz;}else if(typeof foeSlide==='function')foeSlide(e,ux,uz,step);
+  return false;
+}
+// Session 2931 — the break on a deck (saltwater2, blacksail red since S2918): a ship's deck is too small to run 30 m on, and its edge
+// is her rail. A crewman or a boarder (e._ship) runs from you along her deck as in the open, and once it gains under 0.25 m on you in
+// a second it is cornered at her rail and goes over the side: gone as past 30 m in the open (no corpse, no loot, no kill), and the deck
+// counts it cleared. Returns true when it has gone.
+const FOE_DECK={gain:.25,t:1};
+function foeDeckRout(e,dt){
+  const T=targetOf(e),d=Math.hypot(e.x-T.x,e.z-T.z);let C=e._deckC;if(!C)C=e._deckC={t:0,d};
+  C.t+=dt;if(C.t>=FOE_DECK.t){if(d-C.d<FOE_DECK.gain){foeRoutGone(e);e._overboard=true;return true;}C.t=0;C.d=d;}
   return false;
 }
 // Gone: no corpse, no loot, no kill. Out of the scene; dead to every list that walks the living.

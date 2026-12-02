@@ -1295,7 +1295,8 @@ function tickZoneEnemies(dt,now,sc){
     // that predate v61gj). Idempotent — no-op if already stamped. Then regen tick.
     if(typeof e.posture!=='number') initPosture(e);
     tickPostureRegen(e, dt, now);
-    if(e._rout){if(!foeRoutStep(e,dt)){const _ry=foeY(e);e.mesh.position.set(e.x,_ry,e.z);e.mesh.lookAt(e.x+Math.sin(e._routYaw),_ry,e.z+Math.cos(e._routYaw));e.combatYaw=e._routYaw;if(e.el)e.el.position.set(e.x,_ry+.8,e.z);if(e.hpFg){e.hpFg.scale.x=e.hp/e.maxHp;e.hpFg.position.x=(e.hp/e.maxHp-1)*.275;}}return;} /* S2920 — a broken pack's survivor runs: no turn, no blow (foeRoutStep, 74-strikes.js) */
+    if(e._rout&&e._ship&&foeDeckRout(e,dt))return; /* S2931 — cornered at her rail, a ship's survivor goes over the side (foeDeckRout, 74-strikes.js) */
+    if(e._rout){if(!foeRoutStep(e,dt,e._ship?foeDetourSolid(e):null)){const _ry=foeY(e);e.mesh.position.set(e.x,_ry,e.z);e.mesh.lookAt(e.x+Math.sin(e._routYaw),_ry,e.z+Math.cos(e._routYaw));e.combatYaw=e._routYaw;if(e.el)e.el.position.set(e.x,_ry+.8,e.z);if(e.hpFg){e.hpFg.scale.x=e.hp/e.maxHp;e.hpFg.position.x=(e.hp/e.maxHp-1)*.275;}}return;} /* S2920 — a broken pack's survivor runs: no turn, no blow (foeRoutStep, 74-strikes.js) */
     const T=targetOf(e); /* S468 — co-op rule: the foe's target, never px/pz */
     const dist=Math.hypot(T.x-e.x,T.z-e.z);
     // v61c2 — Boss-specific tick block. Runs alongside the standard enemy
