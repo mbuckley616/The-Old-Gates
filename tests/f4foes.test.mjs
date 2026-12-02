@@ -22,7 +22,9 @@ const made = await page.evaluate((KINDS) => { forceTime(12);
     // the Shieldbearer is the dungeon's (56-dungeon-build.js builds it with buildFoe and keys it): built the same way here, its driver the
     // torso as the dungeon sets it (S2092: the tell is read from it)
     if (n === 'Shieldbearer') { const rig = buildFoe(n, x, z), grp = new THREE.Group(); grp.add(rig.root); grp.position.set(x, WORLD.worldH(x, z), z); grp.rotation.y = Math.atan2(px - x, pz - z); WORLD.scene.add(grp);
-      const e = keyFoe({ x, z, mesh: grp, dead: false, name: n, limbs: { person: rig, torso: rig.mesh } }, 'f4test:' + i); rig.e = e; return { n, e, rig }; }
+      const e = keyFoe({ x, z, mesh: grp, dead: false, name: n, limbs: { person: rig, torso: rig.mesh } }, 'f4test:' + i); rig.e = e;
+      /* S2912 — and its tower on the left shoulder bone, its guard up, as the dungeon gives it (56-dungeon-build.js) */
+      e.limbs.armL = rig.B.shL; attachShieldProp(grp, e.limbs, 1, 'tower'); e.limbs.shieldArmUpZ = -.5; e.limbs.shieldArm.rotation.z = -.5; e.shieldUp = true; return { n, e, rig }; }
     const e = keyFoe(buildZoneEnemy(WORLD.scene, [], x, z, n, null), 'f4test:' + i); e.mesh.position.set(x, WORLD.worldH(x, z), z); e.mesh.rotation.y = Math.atan2(px - x, pz - z); e.combatYaw = e.mesh.rotation.y;
     e.locked = false; e.mesh.visible = true; if (!e.mesh.parent) WORLD.scene.add(e.mesh); const rig = e.limbs && e.limbs.person; if (rig) rig.e = e; return { n, e, rig }; });
   // S1224: named, before any body is built, each foe has its genome and its driver's two copies are in its colours: of the driver's
@@ -125,6 +127,19 @@ const shotT = await page.evaluate(() => { const f = _F.find(x => x.n === 'Bandit
   WORLD.scene.updateMatrixWorld(true); REN.render(WORLD.scene, cam); const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; o.getContext('2d').drawImage(cv, 0, 0);
   telegraphReset(e); e._heavy = false; tickPeople(1 / 60, 7e5 + 17); return o.toDataURL('image/jpeg', .85); });
 fs.writeFileSync(path.join(OUT, 'f4-tell.jpg'), Buffer.from(shotT.split(',')[1], 'base64'));
+
+// S2912 — the Shieldbearer's tower on the same guard (S2857 never pictured it): held by its upper part, so its rim stands under the eyes and its
+// foot at the knee (it was set by its middle: the rim 0.10 m over the eyes, the whole head hidden from in front)
+const tower = await page.evaluate(() => { const f = _F.find(f => f.n === 'Shieldbearer'), rig = f.rig, e = f.e, sp = e.limbs.shieldProp; if (!rig || !rig.hb || !sp) return null;
+  tickPeople(1 / 60, performance.now()); rig.root.parent.updateMatrixWorld(true); const V = () => new THREE.Vector3(), P = rig.hb.P.byName, gy = e.mesh.position.y;
+  const eyes = []; P.head.traverse(o => { if (o.isMesh && o.parent === P.head && o.geometry.type === 'SphereGeometry') eyes.push(o.getWorldPosition(V()).y); });
+  const b = new THREE.Box3().setFromObject(sp), eyeY = eyes.length ? eyes.reduce((x, y) => x + y, 0) / eyes.length : null, kn = P['lowerleg01.L'].getWorldPosition(V()).y;
+  const fw = V().set(0, 0, 1).transformDirection(rig.root.matrixWorld).setY(0).normalize();
+  return { kit: sp.userData.kit, carried: sp.parent === rig.hb.root, eyeClear: eyeY == null ? null : +(eyeY - b.max.y).toFixed(3), foot: +(b.min.y - kn).toFixed(3), tall: +(b.max.y - b.min.y).toFixed(2),
+    face: +V().set(0, 0, 1).transformDirection(sp.matrixWorld).dot(fw).toFixed(3), up: +((b.max.y + b.min.y) / 2 - gy).toFixed(2) }; });
+console.log('  tower:', JSON.stringify(tower));
+check(`the Shieldbearer's tower is on its builder's fist in the guard, its face to the front (${tower && tower.face}), its rim under the eyes (by ${tower && tower.eyeClear} m) and its foot by the knee (${tower && tower.foot} m from it)`,
+  !!tower && tower.kit === 'tower' && tower.carried && tower.face > .9 && tower.eyeClear > .04 && Math.abs(tower.foot) < .12, tower);
 
 // Session 1898 (Michael's A on #1192, the deflect): parried perfectly, a human foe's weapon arm is flung out wide and low, its shield arm
 // thrown open and its trunk rocked back, through the zone's own tick, and the builder's body follows; by .9 s it is its own again

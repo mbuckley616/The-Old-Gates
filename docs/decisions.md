@@ -15,6 +15,7 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
+## Answered
 ### Foes and bosses: how fast a broken pack flees (from the designer, 2026-11-30, #2253)
 **The question.** When a human pack breaks (B on #2204), its survivors run, and they are gone past 30 m. Your sprint is 4.7 m/s untrained, and a full bar lasts about 7 s. How fast should they run? Beasts run at 6 m/s whatever is chosen.
 
@@ -24,6 +25,8 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 - **C.** 3.8 m/s, a jog. You catch every one of them.
 
 **Recommendation.** A: the rout feels won without becoming a chore, and a trained runner (Athletics) catches more of them. Build sheet: `docs/design/foes-and-bosses-build.md` (*The open number*).
+
+Michael: **4.2 m/s: you catch the nearest one**. (2026-12-01)
 
 ### Foes and bosses: how the dragon's tail sweep finds its back (from the systems builder, 2026-11-30, #2269)
 **The question.** The build sheet's tail sweep hits you within 5 m in a dragon's back 120°, so that its back is no longer the safe place. But a dragon turns to face you every tick, so today it has no back: the line of its blow holds still only through its wind-up and recovery (about 1–1.5 s). How should the sweep find its back?
@@ -35,6 +38,8 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 
 **Recommendation.** B: it is what the sheet's "its back is no longer the safe place" assumes. Session 2864, PR #2267; nothing is built for the sweep until it is answered.
 
+Michael: **A dragon turns at about 90° a second**. (2026-12-01)
+
 ### Enemies by place: tier 3 begins 200 m from the start town (from the systems builder, 2026-11-30, #2273)
 **The question.** The Wastes (tier 3, danger 11) reach to about 200 m south-east of Dunmore, the start town (tier 1), so walking out of its gate you step from tier 1 to tier 3 with nothing between and nothing to tell you. There a Bandit's blow takes 47–83 of a new character's 130 health, and a Bandit Captain's unblocked blow takes all 130 (the critic, 30 Nov, s2168). Enemies by place (A on #373) put each region on its own tier; it never said what happens at the start town's door.
 
@@ -44,6 +49,8 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 - **C.** One step at a time: a cell's tier is never more than one above its neighbour nearer the start town. Changes the tier at every edge of the map and moves every place's numbers a little.
 
 **Recommendation.** B: the first walk out of town meets tier 1 and 2 foes, and the Wastes still bite where they are the Wastes. The camp suites (`packturns`, `archercover`) move to a spot of the tier they mean, whichever is chosen.
+
+Michael: **A home ring around the start town**. (2026-12-01)
 
 ### Under the sea: the shelf alone, a sea with a deep, or a deep with currents and the Abyss? (from the designer, 2026-12-01, #2292)
 **The question.** The open sea is a flat 8 m plain today (`rawH` blends every sea point to −8), so a dive takes 7 s of a 40 s breath, air never runs out, and Water Breathing saves nothing. Backlog L10 (OG-125) asks for air, currents and depth as the diver's risks: how much of that should the sea have?
@@ -55,6 +62,8 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 
 **Recommendation.** B: it turns the note's risks into choices (air against depth; Water Breathing and Long breath worth having) without moving anything built, and leaves the Root's door to the quest writer's Act III. Proposal: `docs/design/under-the-sea.md`.
 
+Michael: **A sea with a deep**. (2026-12-01)
+
 ### The valley view's keep: a town's keep on its rise, or move the view (from the look builder, 2026-12-01, #2300)
 **The question.** The valley view (`gatelands-valley`, P10b's *Green Valley*, OG-147) has been far on every sheet, and the critic's sheet of 1 Dec names it the first gap: the panel's subject, a keep on a rise over the valley, is absent. S2875 built hill keeps (7 on seed 1), but the view's home cell (5, 10) has no knoll the rule could take, so getting a keep into the frame is a placing call, not a build.
 
@@ -65,7 +74,8 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 
 **Recommendation.** A: the panel's subject comes from a rule of the world, and the view keeps its frame. Pictures: `docs/look/critic-1201/gatelands-valley.jpg`, `docs/look/s2875/hillkeep-7-10.png`. Asked by the look builder, Session 2890.
 
-## Answered
+Michael: **A town's keep on a rise near Gatelands towns**. (2026-12-01)
+
 ### The courtyard house on a terraced town (from the look builder, 2026-11-29, #2236)
 **The question.** Since the terraced towns landed (S2793–S2811), no Aurennais port has the courtyard house (PKIT.au.courtyard, Michael's A on #329 and #318), nor does an inland town on terraces; only the flat towns keep it, and `courthouse` is red on main. A terrace band is 28 m between its edges with a cross street through its middle, so a house fronting a street has about 11 m before the bank; the courtyard house is 15.5 m deep. Facing it onto a climbing street puts it across the band's cross street, and sliding it along its street (±10 m) finds nowhere.
 
