@@ -225,7 +225,11 @@ function foePackForm(e,E,r){
   if(!e||e._pack||e.dead||e.wild)return null;
   /* S2930 — a site's foes (a camp's, a glade's) are one pack by their site, however far apart they stand (the critic's s2238: Dunowen
      Camp's five, up to 23 m apart, woke as three packs and its Captain's fall broke none); a foe of no site takes those within r */
-  const m=(E||[]).filter(o=>o&&!o.dead&&!o._pack&&!o.wild&&(o===e||(e._site?o._site===e._site:Math.hypot(o.x-e.x,o.z-e.z)<r)));if(!m.includes(e))m.push(e);
+  /* S2937 — and a foe of no site never takes a site's foe into its own pack: a stray that wakes first near a camp's edge split the camp
+     (S2930's note). The site's foes in its reach form their site's whole pack instead, as if one of them had woken first */
+  const free=o=>o&&!o.dead&&!o._pack&&!o.wild;
+  const m=(E||[]).filter(o=>free(o)&&(o===e||(e._site?o._site===e._site:(!o._site&&Math.hypot(o.x-e.x,o.z-e.z)<r))));if(!m.includes(e))m.push(e);
+  if(!e._site)for(const o of (E||[]))if(free(o)&&o._site&&Math.hypot(o.x-e.x,o.z-e.z)<r)foePackForm(o,E,r);
   const byId=(a,b)=>foeTurnId(a)<foeTurnId(b)?-1:foeTurnId(a)>foeTurnId(b)?1:0;
   const leader=m.filter(o=>/Captain/.test(foeKindName(o))).sort(byId)[0]||m.slice().sort((a,b)=>((b.maxHp||0)-(a.maxHp||0))||byId(a,b))[0];
   const P={m,n:m.length,leader,human:foeBreakHuman(leader),broken:false,at:null};

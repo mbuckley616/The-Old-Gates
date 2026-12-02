@@ -136,6 +136,21 @@ const spread = await page.evaluate(() => { _clearU(); const o = _open(); px = o.
 console.log(' spread', JSON.stringify(spread));
 check(`a camp of five spread 24 m across wakes from one foe as one pack of ${spread.n}, led by its Captain ${spread.far} m from the one that saw you (a foe of no site out of it), and his fall breaks it: ${spread.routed} run`,
   spread.one && spread.n === 5 && spread.leader === 'Bandit Captain' && spread.far > 16 && !spread.strayIn && spread.broken && spread.routed === 4, spread);
+// 1c. S2937 — a stray of no site that wakes first beside a camp no longer takes the campers near it into its own pack (S2930's note):
+// the camp forms whole by its site, the stray's pack holds only foes of no site, and the Captain's fall still breaks the camp
+const strayFirst = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x; pz = o.z; PHP = 1e6;
+  const kinds = ['Bandit Archer', 'Bandit', 'Bandit Archer', 'Bandit Captain', 'Bandit'];
+  const P = kinds.map((k, i) => { const a = i * 2 * Math.PI / kinds.length; const e = _spawnU(k, o.x + Math.sin(a) * 12, o.z + Math.cos(a) * 12); e._site = 'test:stray'; return e; });
+  const near = P[0], stray = _spawnU('Bandit', near.x + 6, near.z), stray2 = _spawnU('Bandit', near.x + 9, near.z + 3);
+  stray.alert = true; alertPack(stray, 16);
+  const pk = P[0]._pack, one = !!pk && P.every(e => e._pack === pk), n = pk && pk.n, leader = pk && pk.leader && pk.leader.name;
+  const sp = stray._pack, strayN = sp && sp.n, strayClean = !!sp && sp !== pk && sp.m.every(e => !e._site) && stray2._pack === sp;
+  const cap = P.find(e => /Captain/.test(e.name)); _kill(cap); _drive(() => { PHP = 1e6; dead = false; return false; }, 2);
+  const routed = P.filter(e => !e.dead && e._rout).length; P.forEach(_dropU); _dropU(stray); _dropU(stray2);
+  return { one, n, leader, strayN, strayClean, routed, broken: !!(pk && pk.broken) }; });
+console.log(' strayFirst', JSON.stringify(strayFirst));
+check(`a stray that wakes first 6 m off a camp's edge leaves the camp whole: one pack of ${strayFirst.n} led by its ${strayFirst.leader}, the strays a pack of ${strayFirst.strayN} with no camper in it; the Captain falls and ${strayFirst.routed} run`,
+  strayFirst.one && strayFirst.n === 5 && strayFirst.leader === 'Bandit Captain' && strayFirst.strayClean && strayFirst.strayN === 2 && strayFirst.broken && strayFirst.routed === 4, strayFirst);
 // 2. four wolves: the first down holds, the second breaks them (ceil(4/2)); they run at 6 m/s
 const wolves = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x; pz = o.z; PHP = 1e6;
   const P = _wake(['Wolf', 'Wolf', 'Wolf', 'Wolf'], 3); const pk = P[0]._pack;
