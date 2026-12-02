@@ -6,7 +6,7 @@ import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
 const r = await page.evaluate(() => {
-  const home = getCell(HOME_I, HOME_J).regions, C = home.find(q => q.id === 'coastal'), W = home.find(q => q.id === 'wastes');
+  const home = getCell(HOME_I, HOME_J).regions, C = home.find(q => q.id === 'coastal'), Wr = home.find(q => q.id === 'wastes'), W = (Wr => (() => { const m = siteAnywhere('dunmore'), d = Math.hypot(Wr.x - m.x, Wr.z - m.z); return { x: Wr.x + (Wr.x - m.x) / d * Wr.r * .75, z: Wr.z + (Wr.z - m.z) / d * Wr.r * .75 }; })())(Wr); /* S2917 — the home ring (#2273 B) caps the Wastes' centre, 492 m from Dunmore, at tier 2: their tier 3 is read 0.75 of their reach out, 822 m */
   const keep = { z: activeZoneId, p: currentPortal, f: currentFloor, L: level }, out = {};
   try {
     for (const [name, R] of [['t1', C], ['t3', W]]) for (const L of [1, 30]) {

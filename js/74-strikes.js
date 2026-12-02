@@ -1399,7 +1399,18 @@ function tierLevel(t){return DANGER_LV[Math.max(1,Math.min(4,t|0||1))];}
 function regionTier(r){if(!r)return 1;if(REGION_TIER[r.id]!=null)return REGION_TIER[r.id];return BIOME_TIER[r.biome]||2;}
 // the open world: the region whose field weighs most at (x,z) among the cell's and its neighbours' (the ring widens to three
 // cells for an islet in open sea, as lairBiome does); none at all is home's tier 1 at home and 2 elsewhere
-function worldTierAt(x,z){
+// the home ring (S2917, Michael's B on #2273): within 400 m of the start town, Dunmore, the open world is at most tier 1, within
+// 800 m at most tier 2; past that every region is its own tier. A dungeon's door inside the ring follows it (dungeonTier reads this)
+const HOME_RING=[[400,1],[800,2]];
+function homeRingCap(x,z){
+  if(typeof HOME_SITES==='undefined'||typeof HOME_I==='undefined'||typeof SIZE==='undefined')return 4;
+  const t=HOME_SITES.find(s=>s.id==='dunmore');if(!t)return 4;
+  const d=Math.hypot(x-(HOME_I*SIZE+t.x),z-(HOME_J*SIZE+t.z));
+  for(const [r,cap] of HOME_RING)if(d<=r)return cap;
+  return 4;
+}
+function worldTierAt(x,z){return Math.min(worldTierRaw(x,z),homeRingCap(x,z));}
+function worldTierRaw(x,z){
   if(typeof getCell!=='function'||typeof cellOf!=='function')return 1;
   const [ci,cj]=cellOf(x,z);const regs=[];
   for(let k=1;k<=3&&!regs.length;k++)for(let i=ci-k;i<=ci+k;i++)for(let j=cj-k;j<=cj+k;j++){const c=getCell(i,j);if(c&&c.regions)regs.push(...c.regions);}

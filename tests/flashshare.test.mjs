@@ -17,7 +17,7 @@ console.log(' open', JSON.stringify(open));
 check('in the open, twelve kinds: flashing one foe leaves its twin dark (no body material shared)', Object.keys(open).length === 12 && Object.values(open).every(o => !o.same && !o.otherLit), open);
 // since Session 1032 a dungeon's roster follows its door's place, not your level: the doors stand in the home cell's Wastes (tier 3),
 // as they did at level 12, or only four kinds come two to a floor
-const W = await page.evaluate(() => { const r = getCell(HOME_I, HOME_J).regions.find(r => r.id === 'wastes'); return { x: r.x, z: r.z }; });
+const W = await page.evaluate(() => { const r = getCell(HOME_I, HOME_J).regions.find(r => r.id === 'wastes'); return (() => { const m = siteAnywhere('dunmore'), d = Math.hypot(r.x - m.x, r.z - m.z); return { x: r.x + (r.x - m.x) / d * r.r * .75, z: r.z + (r.z - m.z) / d * r.r * .75 }; })(); }); /* S2917 — the home ring (#2273 B) caps the Wastes' centre, 492 m from Dunmore, at tier 2: their tier 3 is read 0.75 of their reach out, 822 m */
 const dun = {};
 for (const [theme, seed] of [['crypt', 3], ['cave', 5], ['mine', 9]]) { await enterDungeon(page, { theme, seed, x: W.x, z: W.z });
   Object.assign(dun, await page.evaluate(() => { const by = {}; for (const e of ENEMIES) if (e.mesh && enemyBodyMesh(e)) (by[e.name] = by[e.name] || []).push(e); const o = {};

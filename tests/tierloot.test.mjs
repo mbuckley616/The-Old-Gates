@@ -21,7 +21,7 @@ const r = await page.evaluate(() => {
   let top = 0; for (let i = 0; i < 2000; i++) top = Math.max(top, mat(withLootRng(seededRng('loot', 'tlh:' + i), () => rollLoot({ hp: 1 }, null, 'chest'))));
   out.here.top = top;
   // the world's foes carry their tier for their corpse
-  const home = getCell(HOME_I, HOME_J).regions, W = home.find(q => q.id === 'wastes');
+  const W = (() => { const ok = r => regionTier(r) === 3 && worldTierAt(r.x, r.z) === 3 && worldH(r.x, r.z) > WORLD.SEA_Y + .5; let best = null; for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) { if (i === HOME_I && j === HOME_J) continue; for (const r of (getCell(i, j).regions || [])) if (ok(r) && (!best || (best.biome !== 'wasteland' && r.biome === 'wasteland'))) best = r; } return best; })(); /* S2917 — the home ring (#2273 B): within 800 m of Dunmore the open world is tier 2 at most, which leaves the home Wastes no tier-3 land (their far side is sea); a far island's tier-3 region stands in, a wasteland first */
   if (W) { const c0 = Math.floor(W.x / CHUNK), d0 = Math.floor(W.z / CHUNK); const tiers = [];
     for (let cx = c0 - 1; cx <= c0 + 1; cx++) for (let cz = d0 - 1; cz <= d0 + 1; cz++) { const ch = { cx, cz, enemies: [] }; spawnChunkEncounters(ch); for (const e of ch.enemies) tiers.push(e.tier); despawnChunkEncounters(ch); }
     out.wastesFoes = tiers; }
