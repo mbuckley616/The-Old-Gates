@@ -70,7 +70,7 @@ check(`the phases recolour the kit's seam (the flare: ${JSON.stringify(kit.flare
 const arm = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), x = px + fx * 9, z = pz + fz * 9;
   const { g: G, limbs } = buildFaolchuMesh(BOSSES.Faolchu); G.position.set(x, WORLD.worldH(x, z), z); WORLD.scene.add(G);
   const w = limbs.wolf, e = { x, z, dead: false, alert: true, id: 'f4faol:1' }; w.e = e;
-  let k = 0, t = 8e5; HBODY.last = -1e9; while (!w.hc && !w.hcFail && k++ < 100) tickCreatures(1 / 60, t += HBODY.gap + 1);
+  let k = 0, t = 8e5; HBODY.last = -1e9; while (!w.hc && !w.hcFail && k++ < 400) { const t1 = performance.now(); while (JOBS.length && performance.now() - t1 < 2000) runJobs(); tickCreatures(1 / 60, t += HBODY.gap + 1); } /* S2921 — the build's jobs run, as the rear's check does (red on main at s2232: none in 100 ticks) */
   if (!w.hc) return { none: true };
   const by = w.hc.C.byName, at = n => { G.updateMatrixWorld(true); return w.root.worldToLocal(by[n].getWorldPosition(new THREE.Vector3())); };
   const tick = () => tickCreatures(1 / 60, t += 17), snap = () => ({ f: at('arm0L_3'), h: at('arm1L_3'), fs: by.arm0L_0.rotation.x, hs: by.arm1L_0.rotation.x });
@@ -146,8 +146,9 @@ const kitRear = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Mat
   return r; });
 console.log('  kit rear:', JSON.stringify(kitRear));
 const KR = kitRear;
-check(`the kit Faolchú's fore arms are thrown up as it rears: the claws ${KR.idle && KR.idle.fL.up} → ${KR.rear && KR.rear.fL.up} m over the shoulder (L), ${KR.idle && KR.idle.fR.up} → ${KR.rear && KR.rear.fR.up} (R), kept out to the side (${KR.idle && KR.idle.fL.out} → ${KR.rear && KR.rear.fL.out} m), not closed over the back; the hind pair lifted`,
-  !KR.none && KR.rear.m === 'raise' && ['fL', 'fR'].every(a => KR.rear[a].up > KR.idle[a].up + .3 && KR.rear[a].out > KR.idle[a].out * .75) && ['hL', 'hR'].every(a => KR.rear[a].up > KR.idle[a].up + .03), KR);
+// Session 2921 (the critic's 1 Dec note): the fore pair is flung out wide rather than thrown up like a mantis's, so it fills more of the frame
+check(`the kit Faolchú's fore arms are flung out wide as it rears: the claws ${KR.idle && KR.idle.fL.out} → ${KR.rear && KR.rear.fL.out} m out to the side (L), ${KR.idle && KR.idle.fR.out} → ${KR.rear && KR.rear.fR.out} (R), lifted from ${KR.idle && KR.idle.fL.up} to ${KR.rear && KR.rear.fL.up} m against the shoulder, not closed over the back; the hind pair lifted`,
+  !KR.none && KR.rear.m === 'raise' && ['fL', 'fR'].every(a => KR.rear[a].out > KR.idle[a].out + .25 && KR.rear[a].up > KR.idle[a].up + .15) && ['hL', 'hR'].every(a => KR.rear[a].up > KR.idle[a].up + .03), KR);
 check('they rake down in the slam, hang below their rest standing open, and come home after', !KR.none && KR.slam.m === 'slam' && KR.open.m === 'open'
   && ['fL', 'fR'].every(a => KR.slam[a].up < KR.rear[a].up - .1 && KR.open[a].up < KR.idle[a].up && Math.abs(KR.after[a].up - KR.idle[a].up) < .05), KR);
 check('no page errors', g.errs.length === 0, g.errs);
