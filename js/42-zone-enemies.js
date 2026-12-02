@@ -1534,7 +1534,8 @@ function tickZoneEnemies(dt,now,sc){
       if(!e.isBoss&&!e._agg){e.combatYaw=Math.atan2(dx2,dz2);e.mesh.lookAt(e.x+dx2/wd,ety,e.z+dz2/wd);}
       return;
     }
-    if(bossPhaseTick(e,now)){const ety=foeY(e);e.mesh.position.set(e.x,ety,e.z);e.el.position.set(e.x,ety+.8,e.z);e.mesh.lookAt(T.x,ety,T.z);return;} /* S2865 — it rears or stands open (BOSS_PHASES, 74-strikes.js) */
+    if(bossPhaseTick(e,now)){const ety=foeY(e);e.mesh.position.set(e.x,ety,e.z);e.el.position.set(e.x,ety+.8,e.z);foeFace(e,T,ety);return;} /* S2865 — it rears or stands open (BOSS_PHASES, 74-strikes.js) */
+    if(e.dragon){dragonTurn(e,T,dt);if(tickTailSweep(e,dt,now,currentZoneSolid)){const ety=foeY(e);e.mesh.position.set(e.x,ety,e.z);e.el.position.set(e.x,ety+.8,e.z);foeFace(e,T,ety);return;}} /* S2935 — a dragon turns at 90° a second, and sweeps its back with its tail (74-strikes.js) */
     // Chase player
     let dx2=T.x-e.x,dz2=T.z-e.z,d=Math.hypot(dx2,dz2)||1;
     const _fr = foeReach(e); /* S1041 — F2b: where its tell starts and how far its blow reaches, hull to hull (foeReach, 74-strikes.js); it still closes to 1.0, inside your shove */
@@ -1561,13 +1562,13 @@ function tickZoneEnemies(dt,now,sc){
       else if(!currentZoneSolid(nx,nz)){e.x=nx;e.z=nz;}else foeSlide(e,dx2/d,dz2/d,step);
     }
     const _gy=foeY(e);e.mesh.position.set(e.x,_gy,e.z);
-    e.mesh.lookAt(T.x,_gy,T.z);
+    foeFace(e,T,_gy); /* S2935 — a dragon by its own facing */
     // v63 — Live-update combatYaw only when NOT mid-attack. The visual mesh
     // turret tracks the player every frame, but combat facing freezes during
     // windup (telegraphT > 0) and recovery (atkCd > 0) — the player can
     // sidestep their swing and circle into the back arc during those windows.
     // Idle alert state keeps facing live: no back available to attack head-on.
-    if(e.telegraphT <= 0 && e.atkCd <= 0){
+    if(e.telegraphT <= 0 && e.atkCd <= 0 && !e.dragon){ /* S2935 — a dragon's turns at its own rate (dragonTurn) */
       e.combatYaw = Math.atan2(T.x - e.x, T.z - e.z);
     }
     e.el.position.set(e.x,_gy+.8,e.z);
@@ -1610,7 +1611,7 @@ function tickZoneEnemies(dt,now,sc){
         foeStringNext(e); /* S1162 — the string's second blow: the snap, no second leap; the stamp all round */
         foeTurnStruck(e); /* S2843 — its turn ends 0.6 s after the recovery */
       }
-    } else if(dist<_fr.engage && e.atkCd<=0 && !_wait && (!_gs||(dist<=FOE_ROLES.close&&foeTurnOpen(e,ZE)))){ /* S2851 — a defender takes its turn only with you within 2 m */ /* S1041 — F2b: where the tell starts, hull to hull for the sheet's families; a boss's bite its biteRange less its snout */
+    } else if(dist<_fr.engage && e.atkCd<=0 && !_wait && (!_gs||(dist<=FOE_ROLES.close&&foeTurnOpen(e,ZE))) && (!e.dragon||dragonFacesFor(e,T))){ /* S2935 — a dragon bites only what is in front of it */ /* S2851 — a defender takes its turn only with you within 2 m */ /* S1041 — F2b: where the tell starts, hull to hull for the sheet's families; a boss's bite its biteRange less its snout */
       // v61c2 — bosses use bossDef.telegraphBase (0.6s for Faolchú) scaled
       // by the current phase's telegraphMult (1.0 / 0.85 / 0.55) so the
       // wind-up shortens as HP drops — Phase 3 reads as frenzy.
@@ -1629,7 +1630,7 @@ function tickZoneEnemies(dt,now,sc){
       // at the moment of commitment. Backstab tests against this stored
       // value, giving the player a window to sidestep the swing and
       // strike from the flank/rear during windup + recovery.
-      e.combatYaw = Math.atan2(T.x - e.x, T.z - e.z);
+      if(!e.dragon)e.combatYaw = Math.atan2(T.x - e.x, T.z - e.z); /* S2935 — a dragon bites along its own facing */
       // v61c3 — Boss-specific telegraph sound. The Faolchú gets a
       // descending growl-scream replacing the generic chirp; signals to
       // the player that this is not a regular enemy wind-up.

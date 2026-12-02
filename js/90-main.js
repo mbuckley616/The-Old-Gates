@@ -1451,8 +1451,9 @@ function loop(now){
         return;
       }
       // S404 — a lair's master winds up its slam: it holds still and starts no other blow until it lands
-      if(bossPhaseTick(e,now)){e.mesh.position.set(e.x,e.baseY,e.z);e.mesh.lookAt(T.x,e.baseY,T.z);e.el.position.set(e.x,.8,e.z);return;} /* S2865 — it rears or stands open (BOSS_PHASES, 74-strikes.js) */
+      if(bossPhaseTick(e,now)){e.mesh.position.set(e.x,e.baseY,e.z);foeFace(e,T,e.baseY);e.el.position.set(e.x,.8,e.z);return;} /* S2865 — it rears or stands open (BOSS_PHASES, 74-strikes.js) */
       if(tickMasterCharge(e,dt,dist,now)){e.mesh.position.set(e.x,e.baseY,e.z);e.mesh.lookAt(e.x+e._charge.ux,e.baseY,e.z+e._charge.uz);e.el.position.set(e.x,.8,e.z);return;} /* S2864 — the master's charge (74-strikes.js) */
+      if(e.dragon){dragonTurn(e,T,dt);if(tickTailSweep(e,dt,now,null)){e.mesh.position.set(e.x,e.baseY,e.z);foeFace(e,T,e.baseY);e.el.position.set(e.x,.8,e.z);return;}} /* S2935 — a dragon turns at 90° a second, and sweeps its back with its tail (74-strikes.js) */
       const _slam=tickMasterSlam(e,dt,dist,now);
       // Ranged enemies hold at distance 3-5; melee enemies always close
       // S2867 — foes and bosses B, the archer's row below ground: a Phantom, a Wraith or a Fire Elemental shoots from 8–20 m out of cover
@@ -1480,9 +1481,9 @@ function loop(now){
       const hoverY=e.isWraith?Math.sin(swT*1.4+e.ph)*.12:0;
       const _wb=(e._wind||0)*.2,_wd=Math.hypot(T.x-e.x,T.z-e.z)||1,_wx=(T.x-e.x)/_wd,_wz=(T.z-e.z)/_wd;
       e.mesh.position.set(e.x+e.atkDir.x*lungeFwd-_wx*_wb,e.baseY+hoverY,e.z+e.atkDir.z*lungeFwd-_wz*_wb);
-      e.mesh.lookAt(T.x,e.mesh.position.y,T.z);e.el.position.set(e.x,.8,e.z);try{attackPose(e,true);}catch(err){}
+      foeFace(e,T,e.mesh.position.y);e.el.position.set(e.x,.8,e.z);try{attackPose(e,true);}catch(err){} /* S2935 — a dragon by its own facing */
       // v63 — Live-update combatYaw only when NOT mid-attack (see zone tick).
-      if(e.telegraphT <= 0 && e.atkCd <= 0){
+      if(e.telegraphT <= 0 && e.atkCd <= 0 && !e.dragon){ /* S2935 — a dragon's turns at its own rate (dragonTurn) */
         e.combatYaw = Math.atan2(T.x - e.x, T.z - e.z);
       }
       // Limb walk animation — only for humanoid/brute when alert and moving
@@ -1560,12 +1561,12 @@ function loop(now){
           executeDungeonStrike(e, now);
           foeTurnStruck(e); /* S2843 — its turn ends 0.6 s after the recovery */
         }
-      } else if(!_slam&&!_dwait&&!(e._slamT>0)&&dist<foeReach(e,true).engage&&e.atkCd<=0&&(!e.ranged||_rk)&&(!_dgs||(dist<=FOE_ROLES.close&&foeTurnOpen(e,ENEMIES)))){ /* S2851 — a defender only within 2 m */ /* S1041 — F2b: hull to hull for the sheet's families, 0.9 for the rest */
+      } else if(!_slam&&!_dwait&&!(e._slamT>0)&&dist<foeReach(e,true).engage&&e.atkCd<=0&&(!e.ranged||_rk)&&(!_dgs||(dist<=FOE_ROLES.close&&foeTurnOpen(e,ENEMIES)))&&(!e.dragon||dragonFacesFor(e,T))){ /* S2851 — a defender only within 2 m */ /* S2935 — a dragon bites only what is in front of it */ /* S1041 — F2b: hull to hull for the sheet's families, 0.9 for the rest */
         e.telegraphMax = foeWindUp(e); // S1136 — one in four heavy, for the families with a heavy row
         e.telegraphT = e.telegraphMax;
         foeTurnTake(e); /* S2843 — the tell starts its turn */
         // v63 — Stamp combatYaw at windup start (see zone tick for rationale).
-        e.combatYaw = Math.atan2(T.x - e.x, T.z - e.z);
+        if(!e.dragon)e.combatYaw = Math.atan2(T.x - e.x, T.z - e.z); /* S2935 — a dragon bites along its own facing */
         foeTellCue(e); /* S2851 */
       }});
     CHESTS.forEach(ch=>{if(ch.floor===currentFloor&&lookingAt(ch)&&(!ch.opened||ch.items.length>0)){ch._near=true;}else{ch._near=false;}}); // v80 — look-at

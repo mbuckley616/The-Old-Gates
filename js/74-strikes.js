@@ -1153,6 +1153,52 @@ function tickMasterCharge(e,dt,dist,now){
   showMsg(`${e.name} lowers its head.`,'#ffb060');
   return true;}
 
+// S2935 — a dragon turns at 90° a second, and its tail sweeps its back (foes and bosses B, session 7's last move; Michael's B on #2269:
+// "A dragon turns at about 90° a second"). Every other foe faces you every tick, so a dragon had no back. Now its facing, combatYaw,
+// turns toward you at DRAGON_TURN and no faster, and its body, its bite's arc and its breath's line all read it: circling it puts you
+// behind it. It holds its facing while it winds up a bite, draws or breathes, sweeps, rears, stands open or is staggered. It begins a
+// bite only with you inside the bite's arc, and draws breath only with you within 45° of where it faces; the breath goes down that line.
+// The sweep (the build sheet's row): you within 5 m of its middle in its back 120°, at most every 4 s, from phase 1. A 0.7 s tell (×0.9 a
+// phase, as every boss tell, never under TELL_MIN), holding still; then, if you are still within 5 m and in that 120° of the facing it
+// held, its heavy ×1.25 (foeBlow ×2 ×1.25), through any block, and you are knocked 2 m away from it (walked in 0.1 m steps, stopped by a
+// solid). Stepped out or mid-roll, nothing. On the play clock; no worldState key. Below ground and in the open world alike.
+const DRAGON_TURN=Math.PI/2,TAIL_SWEEP={r:5,back:120,tell:.7,mult:1.25,knock:2,every:4},BREATH_FRONT=Math.PI/4;
+function dragonHeld(e){return e.telegraphT>0||!!e._breath||!!e._sweep||bossBusy(e)||isStaggered(e);}
+function dragonTurn(e,T,dt){const want=Math.atan2(T.x-e.x,T.z-e.z);if(typeof e.combatYaw!=='number'){e.combatYaw=want;return;}if(dragonHeld(e))return;
+  let dy=want-e.combatYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const st=DRAGON_TURN*dt;e.combatYaw+=Math.max(-st,Math.min(st,dy));
+  e.combatYaw=Math.atan2(Math.sin(e.combatYaw),Math.cos(e.combatYaw));}
+function dragonOff(e,T){if(typeof e.combatYaw!=='number')return 0;let dy=Math.atan2(T.x-e.x,T.z-e.z)-e.combatYaw;return Math.abs(Math.atan2(Math.sin(dy),Math.cos(dy)));} /* radians off its facing, 0 to π */
+function dragonFacesFor(e,T){return dragonOff(e,T)<=strikeArc(e).deg*Math.PI/360;} /* you inside its bite's arc */
+function foeFace(e,T,y){if(e.dragon&&typeof e.combatYaw==='number')e.mesh.rotation.set(0,e.combatYaw,0);else e.mesh.lookAt(T.x,y,T.z);}
+function sweepBehind(e,T){return Math.hypot(T.x-e.x,T.z-e.z)<=TAIL_SWEEP.r&&dragonOff(e,T)>=Math.PI-TAIL_SWEEP.back*Math.PI/360;}
+function sweepKnock(e,solid){const T=targetOf(e);if(!T||!T.player)return 0;const d=Math.hypot(px-e.x,pz-e.z);if(!(d>1e-3))return 0;const ux=(px-e.x)/d,uz=(pz-e.z)/d,x0=px,z0=pz,n=Math.round(TAIL_SWEEP.knock/.1);
+  for(let i=0;i<n;i++){if(activeZoneId==='dungeon'&&typeof dSlideP==='function'){const[nx,nz]=dSlideP(px,pz,ux*.1,uz*.1);if(nx===px&&nz===pz)break;px=nx;pz=nz;}
+    else{const nx=px+ux*.1,nz=pz+uz*.1;if(solid&&solid(nx,nz))break;px=nx;pz=nz;}}
+  return Math.hypot(px-x0,pz-z0);}
+function tickTailSweep(e,dt,now,solid){
+  if(!e.dragon||e.dead){if(e._sweep){e._sweep=null;telegraphReset(e);}return false;}
+  const S=e._sweep,T=targetOf(e);
+  if(S){if(isStaggered(e)){e._sweep=null;telegraphReset(e);e._sweepEnd=playClockS;return false;}
+    const el=playClockS-S.t0;e.telegraphMax=S.tell;e._feint=0;telegraphPulse(e,Math.min(1,el/S.tell));
+    if(el<S.tell)return true;
+    e._sweep=null;e._sweepEnd=playClockS;telegraphReset(e);e.atkCd=Math.max(e.atkCd||0,.8);e._sweeps=(e._sweeps||0)+1;
+    if(typeof sfxNoise==='function')sfxNoise(.35,0,0,.28,420);
+    if(!sweepBehind(e,T)){e._sweepLast='clear';return false;}
+    if(rollUntouchable(now/1000)){e._sweepLast='rolled';showMsg('You roll under the tail.','#c8e88a');return false;}
+    const dmg=_warded(Math.max(1,Math.round(foeBlow(e)*HEAVY_ROW({}).dmg*TAIL_SWEEP.mult)),e);PHP=Math.max(0,PHP-dmg);hurtT=.5;lastHitT=now/1000;lvAct.damageTaken+=dmg;armourUse();e._sweepLast=dmg;
+    e._sweepKnock=sweepKnock(e,solid);
+    if(typeof sndPlayerHurt==='function')sndPlayerHurt();updateHUD();
+    showMsg(`${e.name}’s tail sweeps you aside: ${dmg}.`,'#ff6060');
+    if(PHP<=0&&!dead)playerDead();
+    return false;}
+  if(!e.alert||e.disguised||e.dormant||bossBusy(e)||e._breath||e.telegraphT>0||isStaggered(e))return false;
+  if(playClockS-(e._sweepEnd??-99)<TAIL_SWEEP.every||!sweepBehind(e,T))return false;
+  const tell=Math.max(TELL_MIN,TAIL_SWEEP.tell*bossTellMult(e));
+  e._sweep={t0:playClockS,tell};e.telegraphMax=tell;e.path=[];
+  foeTellCue(e);
+  showMsg(`${e.name} swings its tail round.`,'#ffb060');
+  return true;}
+
 // Returns a display tag showing notable resist/def interaction, or '' if fully neutral.
 // Priority: defPierced (Smól Mastery) > strong weak/resist > mild weak/resist > neutral.
 function dmgTag(info, e){
