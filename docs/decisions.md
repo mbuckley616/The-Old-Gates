@@ -3,6 +3,16 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The Gatelands street view — move it to a village's thatched cottage? (from the look builder, 2026-12-02, #2334)
+**The question.** The shot list's `gatelands-street` view answers P10b's *Architecture: Gatelander, stone & thatch* (OG-147), which shows one thatched house close up. The view stands in Dunmore's square, and by your A on #280 a town's roofs are slate: only a village's cottages are thatched. So the frame cannot show the panel's subject, and it has been far on every sheet since 25 Nov. Moving a view is a placing call, as it was for the valley (#2300) and the upland (#2120).
+
+**Options.**
+- **A (recommended).** Move the view to Droichead, 361 m from Dunmore: a lane 11 m from its cottage `g_droichead_2`. Two thatched houses fill the frame, with a stile and the green in front.
+- **B.** Move it to Hearthwick, the starting village: a cottage 11 m off, over its hedge. The trees press round it as the panel's do, but a slated farmhouse fills the left edge.
+- **C.** Keep Dunmore's square. The view answers the town, not the panel, and stays far.
+
+Either move brings the camera nearer (7–8 m) when it is set. Under every option the panel's walls stay bare rubble while the kit's cottages are limewashed, as #280 keeps them. Pictures: `docs/look/s2924/street-abc.jpg` on `auto/look-2924`. Look builder, Session 2924.
+
 ### The home ring leaves the home island no tier-3 land — keep it? (from the systems builder, 2026-12-02, #2328)
 **The question.** Your home ring (B on #2273) is built: tier 1 within 400 m of Dunmore, tier 2 within 800 m. A probe over the whole home Wastes on a 20 m grid shows every point of the Wastes past 800 m is sea, so the home island has **no tier-3 land** now: the Wastes' land and their Ash Wights, Hollowed and Ash Hounds all read tier 2. Tier 3 on land starts on the far islands. Is that what you want?
 
