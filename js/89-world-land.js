@@ -107,14 +107,16 @@ vec3 landCol(vec3 base){
   // heather to the snow), which read as cloud shadows. Near the eye the blend is cut per pixel instead: the snow takes the heather's
   // margins and shows in flecks through its cores, so the dark ground is broken patches and tufts through the snow, with hard edges
   // (only in a cold cell, and only a colour on the line from the heather to the snow, so the cold slate keeps its own)
+  // S2938: a heather patch's core stayed dark across a third of the frame, one black pool with holes; the core now sits just under the
+  // snow's threshold and a 1.7 m fractal breaks it, so it is tufts and runs through snow (about two in five dark), a shade lifted to slate
   vec3 hH = vec3(.137,.153,.176), hD = vec3(.71,.71,.702);
   float hoff = length(base - hH - hD * clamp(dot(base - hH, hD) / dot(hD, hD), 0., 1.));
   float hcold = landCold * (1. - smoothstep(.028, .045, hoff)) * step(3.4, vLW.y) * (1. - rk) * (1. - smoothstep(150., 400., dist));
   float hcov = 0.;
   if (hcold > .001) {
     float sn = clamp((lum - .15) / .67, 0., 1.);
-    hcov = smoothstep(.46, .54, sn * .7 + .33 + (lfb(p / 5.) - .5) * 1.2 + (lvn(p / 1.2) - .5) * .25);
-    vec3 hc = vec3(.14,.15,.18) * (.7 + .6 * n2), sc = vec3(.85,.86,.88) * (.9 + .14 * n1);
+    hcov = smoothstep(.46, .54, sn * .58 + .45 + (lfb(p / 5.) - .5) * .9 + (lfb(p / 1.7 + 3.1) - .5) * .7 + (lvn(p / 1.2) - .5) * .25);
+    vec3 hc = vec3(.17,.18,.23) * (.75 + .5 * n2), sc = vec3(.85,.86,.88) * (.9 + .14 * n1);
     c = mix(c, mix(hc, sc, hcov), hcold);
   }
   float snw = max(smoothstep(.68, .8, lum) * smoothstep(-.03, .01, base.b - base.r) * (1. - rk), hcold * hcov);
