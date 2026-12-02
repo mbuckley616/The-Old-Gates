@@ -86,8 +86,11 @@ const TP_HB={cache:new Map(),ms:0,n:0};
 function hbRGB(h){return [(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];}
 // S2889 — the build's lean on the frame, 0 inside the people's own range (a build of 0 to 1, every look saved before S2806) and full at the
 // creator's ends (Slight −3, Strong 3.5): a man's shoulders, neck and hips narrowed or broadened, the V of the back at Strong; a woman's
-// neck and hips only (on her the shoulders' target moves the bust, S2807). Added to the face's targets on the built genome, held to ±1
-const LOOK_HB_LEAN={m:{'torso-scale-horiz':[.7,.5],'neck-scale-horiz':[.6,.45],'hip-scale-horiz':[.35,.2],'torso-vshape':[0,.4]},f:{'neck-scale-horiz':[.55,.4],'hip-scale-horiz':[.6,.3]}};
+// neck and hips only (on her the shoulders' target moves the bust, S2807). Added to the face's targets on the built genome, held to ±1.
+// S2928 (the critic's 1 Dec: on the women Slight and Lean were still one silhouette) — a woman's thin end also takes the back's V in, .7 at
+// Slight: it narrows the shoulders over the waist without the bust (her Slight and Lean 4 px apart at 120 px, 0–2 before); at 1 it put more
+// tunic points through the mail, at .7 none more than main's
+const LOOK_HB_LEAN={m:{'torso-scale-horiz':[.7,.5],'neck-scale-horiz':[.6,.45],'hip-scale-horiz':[.35,.2],'torso-vshape':[0,.4]},f:{'neck-scale-horiz':[.55,.4],'hip-scale-horiz':[.6,.3],'torso-vshape':[.7,0]}};
 function lookHBLeanK(b){return b==null?0:b<0?Math.max(-1,b/3):b>1?Math.min(1,(b-1)/2.5):0;}
 function lookHBLean(G,b,g){const k=lookHBLeanK(b);if(!k)return;const T=LOOK_HB_LEAN[g?'m':'f'],f=G.face=Object.assign({},G.face||{});
   for(const t in T){const w=T[t][k<0?0:1]*k;if(w)f[t]=Math.max(-1,Math.min(1,(f[t]||0)+w));}}
