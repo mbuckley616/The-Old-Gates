@@ -151,5 +151,25 @@ check(`the kit Faolchú's fore arms are flung out wide as it rears: the claws ${
   !KR.none && KR.rear.m === 'raise' && ['fL', 'fR'].every(a => KR.rear[a].out > KR.idle[a].out + .25 && KR.rear[a].up > KR.idle[a].up + .15) && ['hL', 'hR'].every(a => KR.rear[a].up > KR.idle[a].up + .03), KR);
 check('they rake down in the slam, hang below their rest standing open, and come home after', !KR.none && KR.slam.m === 'slam' && KR.open.m === 'open'
   && ['fL', 'fR'].every(a => KR.slam[a].up < KR.rear[a].up - .1 && KR.open[a].up < KR.idle[a].up && Math.abs(KR.after[a].up - KR.idle[a].up) < .05), KR);
+// Session 2936: the dragon's tail sweep posed (wgTailSweep, owed by S2935). A world dragon on the kit's body, you 3 m behind it and 1.5 m
+// to its right (local +x): through the tell (e._sweep) its tail's tip coils to its left, away from you, and its head turns to look back
+// at you; when the tell ends the tip whips across to your side within 0.3 s, then comes back to rest (within the idle sway's 0.8 m of the middle). Read in the dragon's own frame
+const sweep = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), x = px + fx * 30, z = pz + fz * 30, V = new THREE.Vector3();
+  const e = buildZoneEnemy(WORLD.scene, [], x, z, 'Dragon'); const G = e.mesh; G.position.set(x, WORLD.worldH(x, z), z); const w = e.limbs.wolf;
+  w.e = e; e.alert = true; e.combatYaw = 0; G.rotation.set(0, 0, 0); e.id = e.id || 'f4drg:0';
+  CAM.position.set(px, worldH(px, pz) + 1.65, pz); CAM.updateMatrixWorld(true);
+  let k = 0, t = 11e5; HBODY.last = -1e9; while (!w.hc && !w.hcFail && k++ < 400) { const t1 = performance.now(); while (JOBS.length && performance.now() - t1 < 2000) runJobs(); tickCreatures(1 / 60, t += HBODY.gap + 1); }
+  const T = { x: x + 1.5, z: z - 3, player: true }, tgt = window.targetOf, raf = window.requestAnimationFrame; window.targetOf = () => T; window.requestAnimationFrame = () => 0; invOpen = true;
+  const tip = () => { G.updateMatrixWorld(true); const b = w.hc && w.hc.sway && w.hc.sway.length ? w.hc.sway[w.hc.sway.length - 1] : w.B.tail3; return +G.worldToLocal(b.getWorldPosition(V.clone())).x.toFixed(2); };
+  const head = () => { G.updateMatrixWorld(true); return +G.worldToLocal(w.B.head.getWorldPosition(V.clone())).x.toFixed(2); };
+  const step = n => { for (let i = 0; i < n; i++) { playClockS += 1 / 60; tickCreatures(1 / 60, t += 1000 / 60); } };
+  const r = { kit: !!w.hc };
+  try { step(10); r.idle = tip(); r.headIdle = head(); e._sweep = { t0: playClockS, tell: .7 }; step(42); r.coil = tip(); r.headCoil = head();
+    e._sweep = null; e._sweepEnd = playClockS; step(18); r.whip = tip(); step(40); r.rest = tip(); }
+  finally { window.targetOf = tgt; window.requestAnimationFrame = raf; invOpen = false; WORLD.scene.remove(G); if (e.el && e.el.parent) e.el.parent.remove(e.el); tickCreatures(1 / 60, t += 17); }
+  return r; });
+console.log('  sweep:', JSON.stringify(sweep));
+check(`a world dragon's tail coils away from you through the sweep's tell (tip ${sweep.idle} → ${sweep.coil} m), whips across to your side (${sweep.whip}) and comes back to rest (${sweep.rest}); its head looks back at you (${sweep.headIdle} → ${sweep.headCoil})`,
+  sweep.kit && sweep.coil < sweep.idle - 1.5 && sweep.whip > sweep.idle + 1.5 && Math.abs(sweep.rest) < .8 /* the idle tail sways ±0.4 m on its own */ && sweep.headCoil > sweep.headIdle + .1, sweep);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
