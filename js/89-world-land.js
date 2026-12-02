@@ -107,7 +107,7 @@ vec3 landCol(vec3 base){
   // heather to the snow), which read as cloud shadows. Near the eye the blend is cut per pixel instead: the snow takes the heather's
   // margins and shows in flecks through its cores, so the dark ground is broken patches and tufts through the snow, with hard edges
   // (only in a cold cell, and only a colour on the line from the heather to the snow, so the cold slate keeps its own)
-  // S2937: a heather patch's core stayed dark across a third of the frame, one black pool with holes; the core now sits just under the
+  // S2938: a heather patch's core stayed dark across a third of the frame, one black pool with holes; the core now sits just under the
   // snow's threshold and a 1.7 m fractal breaks it, so it is tufts and runs through snow (about two in five dark), a shade lifted to slate
   vec3 hH = vec3(.137,.153,.176), hD = vec3(.71,.71,.702);
   float hoff = length(base - hH - hD * clamp(dot(base - hH, hD) / dot(hD, hD), 0., 1.));
