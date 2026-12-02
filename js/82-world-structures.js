@@ -2152,6 +2152,15 @@
     RING_GATES.set(e.seed,G);try{refreshChunksNearWater([G.stamp]);}catch(err){console.warn('ring gate',err);}return G;}
   /* the ground as it is without the sink: what the laid ground draws and you walk on */
   function ringGateLifted(G,wx,wz){G.lift=true;try{return worldH(wx,wz);}finally{G.lift=false;}}
+  /* Session 2945 (the look sheets' gate at dusk against P10b's Gate Light, OG-147: the panel's foreground is bare ground and broken stone lit
+     amber to the frame's foot; ours was a dark lawn with the way's flags laid on it like stepping stones) — the ground a gate's comers have worn:
+     the court before the rings and the way in out to its last slabs, wide at the court and narrowing outward, its edge ragged. -> 0..1, read by
+     groundColor (earth and grit), so the world's chunks, the laid ground and the far copy agree; no mesh, no triangle */
+  function ringGateWorn(x,z){if(!RING_GATES.size)return 0;const S=rgShape(),R0=S.R0,WZ0=S.ZF0+R0*.85,WZ1=S.ZF0+R0*3.3;let w=0;
+    for(const G of RING_GATES.values()){if(Math.abs(x-G.ox)>R0*3.6+8||Math.abs(z-G.oz)>R0*3.6+8)continue;const [lx,lz]=G.toL(x,z);if(lz<S.FZ-1||lz>WZ1+9)continue;
+      const t=Math.min(1,Math.max(0,(lz-WZ0)/(WZ1-WZ0))),half=lz<WZ0?R0*1.05:R0*.28+5-3*t+(_smoothNoise(x,z,SEED+61,7)-.5)*4;
+      const e=sstep(half+3,half-1,Math.abs(lx))*sstep(WZ1+9,WZ1+1,lz);if(e>w)w=e;}
+    return w;}
   // the ground laid again over the sunk grid points (S2065's laid-back ground, for a hill): every square a sunk point touches drawn from the
   // ground without the sink, cut every metre, its normals and colours by point, the triangles that cross the hill's step in front of the rings'
   // opening left out; and the ring of squares round those again as the world's own (each point's height, colour, mask and normal as buildChunk
