@@ -5,7 +5,8 @@
 // solid, its cost, its far copy away from it, and no house on its pad (Session 1750). Session 1765: the cellar under the hatch, a place of
 // its own (#1026 A): in at the hatch, the walk through the cellar and the souterrain to the pit's landing, out at the pit's mouth on the
 // slope behind the bawn, and in again there onto the landing. Session 2878: the sea keep, the tower bare (o.bare) on the flat top of the stack
-// nearest its cliff within 700 m, seed 1's off the west coast under Hearthwick (11798, 25578).
+// nearest its cliff within 700 m, seed 1's off the west coast under Hearthwick (11798, 25578). Session 2917: a town's keep (Michael's A on
+// #2300), the tower house whole (o.whole) on a rise within 600 m of a Gatelands town's pad: Dunmore's, in the valley view's frame.
 import { boot, check } from './lib/game.mjs';
 const g = await boot({ look: 'new' }); const { page } = g; await g.intoWorld();
 await page.evaluate(() => REN.setSize(320, 180, false));
@@ -70,4 +71,21 @@ console.log(JSON.stringify(sk));
 check(`the sea keep ${sk.id} stands bare (${sk.tris} triangles in ${sk.draws} draws, under the bawned kit's ${r.tris})`, !sk.none && sk.inScene && sk.tris < r.tris && sk.draws <= 12, sk);
 check(`on its crag's flat top (${sk.y} m; the cap ${sk.cap} m), the crag solid under it`, !sk.none && sk.cap != null && Math.abs(sk.cap - sk.y) < .05 && sk.solid, sk);
 check(`${sk.keeps} sea keeps loaded, at least 700 m apart (${sk.near} m); near at 300 m, the far copy (${sk.farTris} triangles) at 450`, !sk.none && (sk.keeps < 2 || sk.near >= 700) && sk.at300 === 0 && sk.at450 === 1, sk);
+// S2917: Dunmore's keep, whole, on its rise 434 m from the town: no fallen corner (the tower's walls full height), no breach, roofed; the home
+// cell's keeps 1,000 m apart; its pad level and clear of the town's pad and the roads
+await page.evaluate(() => { const t = WORLD.siteAnywhere('dunmore'); px = t.x - 100; pz = t.z + 300; }); await g.cells();
+const tk = await page.evaluate(() => { for (let k = 0; k < 900 && (JOBS.length || [...LOADED.values()].some(L => L.pending)); k++) { tickCells(1); const t0 = performance.now(); while (JOBS.length && performance.now() - t0 < 1500) runJobs(); }
+  const t = WORLD.siteAnywhere('dunmore'), c = getCell(...cellOf(t.x, t.z)), all = hillKeepsAt(c), K = HILL_KEEPS.find(k => k.id === 'townkeep_dunmore'); if (!K) return { none: true, keeps: all.map(k => k.id) };
+  const co = Math.cos(K.ry), s_ = Math.sin(K.ry), W = (lx, lz) => [K.x + lx * co + lz * s_, K.z - lx * s_ + lz * co];
+  const towerH = Math.min(...STATIC_SOL.filter(b => b.towerhouse && Math.hypot(b.cx - K.x, b.cz - K.z) < 9).map(b => b.h));
+  const se = W(4.6, -2.5), breach = W(15.45, .5), spread = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map(q => Math.abs(worldH(K.x + Math.sin(q * .785) * 18, K.z + Math.cos(q * .785) * 18) - worldH(K.x, K.z))));
+  const ruin = HILL_KEEPS.find(k => !k.whole); let gap = 1e9; for (const a of all) for (const b of all) if (a !== b) gap = Math.min(gap, Math.hypot(a.x - b.x, a.z - b.z));
+  const roads = keepNear(c).roads; let road = 1e9; for (const P of roads) road = Math.min(road, farmSegD(K.x, K.z, P));
+  let slate = false; K.group.levels[0].object.traverse(o => { if (o.name === 'slate') slate = true; });
+  return { id: K.id, whole: K.whole, tris: K.kit.tris, draws: K.kit.draws, farTris: K.kit.farTris, from: Math.round(Math.hypot(K.x - t.x, K.z - t.z)), pad: t.pad, prom: K.prom, towerH: +towerH.toFixed(2),
+    seSolid: solidAt(...se), breachSolid: solidAt(...breach), spread: +spread.toFixed(2), slate, keeps: all.length, gap: Math.round(gap), road: Math.round(road), ruinTris: ruin && ruin.kit && ruin.kit.tris }; });
+console.log(JSON.stringify(tk));
+check(`Dunmore's keep ${tk.id} stands whole, ${tk.from} m from the town (pad ${tk.pad}), on a rise of ${tk.prom} m: ${tk.tris} triangles in ${tk.draws} draws, far ${tk.farTris}`, !tk.none && tk.whole && tk.from > tk.pad + 40 && tk.from <= tk.pad + 600 && tk.prom >= 8 && tk.tris < 30000 && tk.draws <= 20 && tk.farTris < 1000, tk);
+check(`its walls whole (the tower's lowest solid ${tk.towerH} m, the fallen corner and the breach solid) and roofed in slate`, !tk.none && tk.towerH >= 15.9 && tk.seSolid && tk.breachSolid && tk.slate, tk);
+check(`its pad level (${tk.spread} m over 18 m), ${tk.road} m off the nearest road; the home cell's ${tk.keeps} keeps ${tk.gap} m apart`, !tk.none && tk.spread < .3 && tk.road >= 30 && (tk.keeps < 2 || tk.gap >= 1000), tk);
 await g.close();
