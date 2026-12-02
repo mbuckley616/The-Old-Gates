@@ -3063,7 +3063,11 @@ function hbHoldFall(rig,h,o){const by=rig.hb.P&&rig.hb.P.byName,sd=h.sd||'R',el=
    less raised (x −0.3 → −0.1) and turned further in (y −1.2 → −1.4, so the forearm still lies square across the body and the face stays
    to the front), the elbow opened (−1.6 → −1.4). The rim stood 7 mm over the eyes; it is now about 10 cm under them, at the mouth, the
    shield's centre at 0.8 of the head's height (was 0.87), so from in front the eyes show over it and tell you where he looks */
-const HB_SHIELD_GUARD={sh:[-.1,-1.4,.3],el:-1.4,off:.07};
+/* S2910 (S2857's and S2901's owed note: the Shieldbearer's tower takes the same guard and was never pictured) — the tower is 0.9 m tall and was
+   set by its middle on the fist like the round shield, so its rim stood 0.10 m over the eyes and hid the whole head from in front (its foot
+   0.21 m over the knee). Raised, it is now held by its upper part, `tower` metres lower along its own height: the rim under the eyes, the foot
+   at the knee. The round shield and the lowered guard are unchanged */
+const HB_SHIELD_GUARD={sh:[-.1,-1.4,.3],el:-1.4,off:.07,tower:.2};
 const _hsA=new THREE.Vector3(),_hsB=new THREE.Vector3(),_hsU=new THREE.Vector3(),_hsN=new THREE.Vector3(),_hsY=new THREE.Vector3(),_hsX=new THREE.Vector3(),_hsS=new THREE.Vector3(),_hsM=new THREE.Matrix4(),_hsQ=new THREE.Quaternion();
 function hbShieldOn(rig,h,o){const S=h.sg,H=rig.hb;
   if(rig.limp||rig.sleep){if(S.w){_hsM.multiplyMatrices(S.wr.matrixWorld,S.w).premultiply(_hbm2);_hsM.decompose(o.position,o.quaternion,o.scale);}return;}
@@ -3073,7 +3077,7 @@ function hbShieldOn(rig,h,o){const S=h.sg,H=rig.hb;
   _hsN.addScaledVector(_hsU,up?-_hsN.dot(_hsU):0).normalize();
   _hsY.set(0,1,0).addScaledVector(_hsN,-_hsN.y).normalize();_hsX.crossVectors(_hsY,_hsN);
   _hsQ.setFromRotationMatrix(_hsM.makeBasis(_hsX,_hsY,_hsN));
-  const ws=rig.root.getWorldScale(_hsA).x;_hsA.setFromMatrixPosition(S.kn.matrixWorld).add(_hsB).multiplyScalar(.5).addScaledVector(_hsN,HB_SHIELD_GUARD.off*ws);
+  const ws=rig.root.getWorldScale(_hsA).x;_hsA.setFromMatrixPosition(S.kn.matrixWorld).add(_hsB).multiplyScalar(.5).addScaledVector(_hsN,HB_SHIELD_GUARD.off*ws);if(up&&o.userData.kit==='tower')_hsA.addScaledVector(_hsY,-HB_SHIELD_GUARD.tower*ws);
   _hsM.compose(_hsA,_hsQ,_hsS);S.w=(S.w||new THREE.Matrix4()).copy(S.wr.matrixWorld).invert().multiply(_hsM);
   _hsM.premultiply(_hbm2);_hsM.decompose(o.position,o.quaternion,o.scale);}
 // S2853 — an archer's draw (foes and bosses B, S2845: archerStep's 0.7 s, counted down on e._draw). It stood through it with the bow
