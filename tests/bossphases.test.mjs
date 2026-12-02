@@ -168,6 +168,11 @@ const dr = await page.evaluate(() => { const out = {}; const e0 = window._stage(
     e = stage(3, 0); const d0 = Math.hypot(px - e.x, pz - e.z); let tell = 0, startAt = -1, yaw0 = 0, yawMoved = 0, d1 = null;
     run(e, 70, null, (k, f) => { if (d1 == null && f._sweepLast != null) d1 = Math.hypot(px - f.x, pz - f.z); if (f._sweep) { tell++; if (startAt < 0) { startAt = k; yaw0 = f.combatYaw; } const d = Math.atan2(Math.sin(f.combatYaw - yaw0), Math.cos(f.combatYaw - yaw0)); yawMoved = Math.max(yawMoved, Math.abs(d)); } });
     out.hit = { tell, last: e._sweepLast, d0: +d0.toFixed(2), d1: d1 == null ? null : +d1.toFixed(2), knock: +(e._sweepKnock || 0).toFixed(2), yawMoved: +yawMoved.toFixed(4), want: [foeBlow(e) * 2 * 1.25] };
+    // S2942 — the same sweep with you on ice (the page's ice row: a knock 1.5× as far); iceUnderfoot stood in for a frozen pool under you
+    const iu = window.iceUnderfoot; window.iceUnderfoot = () => true;
+    try { e = stage(3, 0); const i0 = Math.hypot(px - e.x, pz - e.z); let i1 = null; run(e, 70, null, (k, f) => { if (i1 == null && f._sweepLast != null) i1 = Math.hypot(px - f.x, pz - f.z); });
+      out.ice = { last: e._sweepLast, knock: +(e._sweepKnock || 0).toFixed(2), moved: i1 == null ? null : +(i1 - i0).toFixed(2), mult: knockMult() }; } finally { window.iceUnderfoot = iu; }
+    out.dry = knockMult();
     // stepped out to 7 m in its tell
     e = stage(3, 0); run(e, 70, (k, f) => { if (f._sweep && playClockS - f._sweep.t0 > .4) { px = f.x + Math.sin(open) * 7; pz = f.z + Math.cos(open) * 7; } }); out.step = { last: e._sweepLast };
     // rolled as it lands
@@ -193,6 +198,7 @@ const dr = await page.evaluate(() => { const out = {}; const e0 = window._stage(
 console.log(' dragon', JSON.stringify(dr));
 check('a dragon turns at 90° a second: 1.5° a tick at most, 90° in a second toward you behind it, its body on its facing', dr.open != null && dr.turn?.maxStepDeg <= 1.501 && dr.turn.deg >= 89 && dr.turn.deg <= 90.1 && dr.turn.meshOff < 1e-3 && dr.turn.sweeps === 0, dr);
 check('you 3 m in its back: a 0.7 s tell, held on its facing, then its tail strikes you and knocks you 2 m', dr.hit && Math.abs(dr.hit.tell - 42) <= 1 && dr.hit.yawMoved === 0 && typeof dr.hit.last === 'number' && dr.hit.last > 0 && Math.abs(dr.hit.knock - 2) < .05 && Math.abs(dr.hit.d1 - dr.hit.d0 - 2) < .1, dr);
+check('on ice the same sweep knocks you 1.5× as far, 3 m; off it, ×1', dr.ice && typeof dr.ice.last === 'number' && dr.ice.mult === 1.5 && Math.abs(dr.ice.knock - 3) < .05 && Math.abs(dr.ice.moved - 3) < .1 && dr.dry === 1, dr);
 check('stepped out of its reach in the tell, or rolled as it lands: nothing; blocking takes it all the same', dr.step?.last === 'clear' && dr.roll?.last === 'rolled' && typeof dr.block?.last === 'number' && dr.block.last > 0, dr);
 check('in front of it, or 5.5 m behind, no sweep; the next no sooner than 4 s after the last', dr.front === 0 && dr.far === 0 && dr.cd39 === false && dr.cd40 === true, dr);
 check('it bites only once it has turned you into its bite\'s arc', dr.bite?.offAtTell != null && dr.bite.offAtTell <= dr.bite.half + .1 && dr.bite.ticks > 10, dr);
