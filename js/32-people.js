@@ -3162,7 +3162,7 @@ function foeGuardStance(rig,dt){const e=rig.e,B=rig.B,G=FOE_GUARD;if(!e)return;c
 // only: the times and the blows are the rules' (74-strikes.js). The kit's body over the driver (a Frost Troll's) copies it.
 const BOSS_POSE={tau:.08,rise:.35,top:.8,
   raise:{spine:[-.28,0,0],neck:[-.25,0,0],head:[-.2,0,0],shL:[-.15,0,1.55],shR:[-.15,0,-1.55],elL:[0,0,1.35],elR:[0,0,-1.35],thL:[0,0,.1],thR:[0,0,-.1]},
-  spread:{spine:[-.2,0,0],neck:[-.3,0,0],head:[-.12,0,0],shL:[-.15,-.5,1.3],shR:[-.15,.5,-1.3],elL:[0,0,.4],elR:[0,0,-.4],thL:[0,0,.1],thR:[0,0,-.1]},
+  spread:{spine:[-.2,0,0],neck:[-.3,0,0],head:[-.12,0,0],shL:[-.15,-.5,1.45],shR:[-.15,.5,-1.45],elL:[0,0,.4],elR:[0,0,-.4],thL:[0,0,.1],thR:[0,0,-.1]},
   over:{spine:[-.12,0,0],neck:[-.1,0,0],head:[-.15,0,0],shL:[-.1,0,2.5],shR:[-.1,0,-2.5],elL:[0,0,.2],elR:[0,0,-.2],thL:[0,0,.1],thR:[0,0,-.1]},lifts:[1,.8,.6,.4,.2,0],fist:.12,
   slam:{spine:[1.0,0,0],neck:[-.5,0,0],head:[-.15,0,0],shL:[-.35,0,.2],shR:[-.35,0,-.2],elL:[-.05,0,0],elR:[-.05,0,0],thL:[-.75,0,.14],knL:[1.15,0,0],thR:[-.75,0,-.14],knR:[1.15,0,0]},
   open:{spine:[.6,0,0],neck:[.05,0,0],head:[.25,0,0],shL:[-.45,0,.2],shR:[-.45,0,-.2],elL:[-.35,0,0],elR:[-.35,0,0],thL:[-.4,0,.1],knL:[.7,0,0],thR:[-.4,0,-.1],knR:[.7,0,0]},
