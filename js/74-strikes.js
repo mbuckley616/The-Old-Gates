@@ -240,7 +240,7 @@ function foePackTick(list){
 }
 function foePackBreak(P){
   if(!P||P.broken)return 0;P.broken=true;P.at=typeof playClockS==='number'?playClockS:0;let n=0;
-  for(const o of P.m){if(!foeBreakable(o))continue;n++;o._rout=true;o.alert=false;o._agg=false;o._flee=false;o.telegraphT=0;o._windup=null;o._turnTo=null;o._waitFrom=null;o._string=0;o._heavy=false;o._feint=0;o._routYaw=null;o._cower=false;o._cowerPath=null;}
+  for(const o of P.m){if(!foeBreakable(o))continue;n++;o._rout=true;o.alert=false;o._agg=false;o._flee=false;o.telegraphT=0;o._windup=null;o._turnTo=null;o._waitFrom=null;o._string=0;o._heavy=false;o._feint=0;o._routYaw=null;o._cower=false;o._cowerPath=null;o._deckC=null;}
   return n;
 }
 function foeRoutSpeed(e){return foeBreakHuman(e)?FOE_BREAK.humanSpd:FOE_BREAK.beastSpd;}
@@ -257,6 +257,16 @@ function foeRoutStep(e,dt,solid){
   const step=foeRoutSpeed(e)*(typeof foeFootMult==='function'?foeFootMult(e):1)*(typeof foeSlowMult==='function'?foeSlowMult(e):1)*dt;
   const nx=e.x+ux*step,nz=e.z+uz*step;
   if(!(solid||currentZoneSolid)(nx,nz)){e.x=nx;e.z=nz;}else if(typeof foeSlide==='function')foeSlide(e,ux,uz,step);
+  return false;
+}
+// Session 2929 — the break on a deck (saltwater2, blacksail red since S2918): a ship's deck is too small to run 30 m on, and its edge
+// is her rail. A crewman or a boarder (e._ship) runs from you along her deck as in the open, and once it gains under 0.25 m on you in
+// a second it is cornered at her rail and goes over the side: gone as past 30 m in the open (no corpse, no loot, no kill), and the deck
+// counts it cleared. Returns true when it has gone.
+const FOE_DECK={gain:.25,t:1};
+function foeDeckRout(e,dt){
+  const T=targetOf(e),d=Math.hypot(e.x-T.x,e.z-T.z);let C=e._deckC;if(!C)C=e._deckC={t:0,d};
+  C.t+=dt;if(C.t>=FOE_DECK.t){if(d-C.d<FOE_DECK.gain){foeRoutGone(e);e._overboard=true;return true;}C.t=0;C.d=d;}
   return false;
 }
 // Gone: no corpse, no loot, no kill. Out of the scene; dead to every list that walks the living.
