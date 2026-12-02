@@ -1561,6 +1561,9 @@ function footHere(){const now=performance.now();if(now-_foot.at>250||Math.hypot(
 function footRunMult(){return Math.max(.8,footHere().run);}
 function footDrainMult(){return footHere().drain;}
 function footRollMult(){return iceUnderfoot()?ICE.roll:footHere().roll;} /* S2476 — ice ×1.3 */
+/* S2942 — the page's ice row, owed since S2476: a blow that knocks you back knocks you 1.5× as far on ice (the dragon's tail sweep,
+   a lair beast's charge). Read once, where you stand as the blow lands; hobnails change the grip (iceAcc), not this. */
+function knockMult(){return iceUnderfoot()?ICE.knock:1;}
 // a foe's: the same ground at the same multiplier, kept on the foe half a second; the Mark's own (FOOT.snowOwn) ignore snow, not mud
 function foeFootMult(e){if(!e||!footOutside())return 1;const now=performance.now();
   if(e._footAt==null||now-e._footAt>500){e._footAt=now;const f=footingAt(e.x,e.z);e._foot=(FOOT.snowOwn[e.name]&&(f.k==='snow'||f.k==='deep'))?1:Math.max(.8,f.run);}
@@ -1569,7 +1572,7 @@ function foeFootMult(e){if(!e||!footOutside())return 1;const now=performance.now
 // speed eases toward what you ask at ICE.acc (6 m/s²), so a stop from the run slides 1.2 m and from a sprint 1.8; you carry onto it the
 // speed you came with, and out of a roll on it the roll's own. The roll on it goes ×1.3 as far. The page's clock: eased by the loop's dt.
 // Foes still treat a frozen pool as a wall (S1682), so ice is your ground alone; nothing knocks you back on a stagger today, so its ×1.5 waits.
-const ICE={acc:6,roll:1.3,vx:0,vz:0,on:false};
+const ICE={acc:6,roll:1.3,knock:1.5,vx:0,vz:0,on:false};
 function iceUnderfoot(){if(!onGround||!started)return false;
   const L=typeof laidLive==='function'?laidLive():null;if(L&&(L.kind==='floe'||L.kind==='bridge')&&laidInside(L,px,pz)&&Math.abs(jumpY-L.top)<.2)return true;
   if(lid&&lid.startsWith('dyn_'))return typeof dIceLift==='function'&&dIceLift(px,pz)>0;

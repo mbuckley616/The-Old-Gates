@@ -1175,7 +1175,7 @@ function dragonOff(e,T){if(typeof e.combatYaw!=='number')return 0;let dy=Math.at
 function dragonFacesFor(e,T){return dragonOff(e,T)<=strikeArc(e).deg*Math.PI/360;} /* you inside its bite's arc */
 function foeFace(e,T,y){if(e.dragon&&typeof e.combatYaw==='number')e.mesh.rotation.set(0,e.combatYaw,0);else e.mesh.lookAt(T.x,y,T.z);}
 function sweepBehind(e,T){return Math.hypot(T.x-e.x,T.z-e.z)<=TAIL_SWEEP.r&&dragonOff(e,T)>=Math.PI-TAIL_SWEEP.back*Math.PI/360;}
-function sweepKnock(e,solid){const T=targetOf(e);if(!T||!T.player)return 0;const d=Math.hypot(px-e.x,pz-e.z);if(!(d>1e-3))return 0;const ux=(px-e.x)/d,uz=(pz-e.z)/d,x0=px,z0=pz,n=Math.round(TAIL_SWEEP.knock/.1);
+function sweepKnock(e,solid){const T=targetOf(e);if(!T||!T.player)return 0;const d=Math.hypot(px-e.x,pz-e.z);if(!(d>1e-3))return 0;const ux=(px-e.x)/d,uz=(pz-e.z)/d,x0=px,z0=pz,n=Math.round(TAIL_SWEEP.knock*(typeof knockMult==='function'?knockMult():1)/.1); /* S2942 — ×1.5 on ice */
   for(let i=0;i<n;i++){if(activeZoneId==='dungeon'&&typeof dSlideP==='function'){const[nx,nz]=dSlideP(px,pz,ux*.1,uz*.1);if(nx===px&&nz===pz)break;px=nx;pz=nz;}
     else{const nx=px+ux*.1,nz=pz+uz*.1;if(solid&&solid(nx,nz))break;px=nx;pz=nz;}}
   return Math.hypot(px-x0,pz-z0);}
