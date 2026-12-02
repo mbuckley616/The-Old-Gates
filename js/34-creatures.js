@@ -1662,11 +1662,15 @@ function hcArms(rig){const H=rig.hc,sg=HC_KINDS[hcKind(rig)].person?-1:1,e=rig.e
   if(rig._bpK&&rig._bpW&&sg>0)hcArmsRear(rig,H.arms,rig._bpW,rig._bpK);}
 // Session 2881: the Faolchú's four arms in its rear (wgBossPose moves only the driver's bones, and the driver has no arms). Going up, the fore
 // pair is thrown up and held out to its sides, the claws cocked, the hind pair lifted lower; in the slam they rake down and ahead as the body drops; standing
-// open they hang slack, swinging a little with the flanks' heave. Each is [shoulder about x (minus is up and ahead), out to its side (z by the
-// side), elbow, wrist], blended over what the gait and the strike gave by the pose's own weight
-const HC_FAOL_REAR={fore:[-.75,.4,-.7,-.45],hind:[-.25,.3,-.35,-.25],slam:[.85,.3,-.95,.35],open:[.5,.08,.25,.15]};
+// open they hang slack, swinging a little with the flanks' heave. Each is [shoulder about x (minus is up and ahead), its z turn by the
+// side, elbow, wrist, and (S2921) its y turn by the side, which spreads it out], blended over what the gait and the strike gave by the pose's own weight
+// Session 2921 (the critic's 1 Dec note on S2881: thrown up, the claws read as a mantis's on a creature smaller in the frame than a dragon's
+// head; a lower, wider spread makes it larger): going up the fore pair is flung out wide instead, a little over the shoulder, turned out
+// about the shoulder's y (the fifth value, by the side; the z turn of S2881 only closed them over the back), elbows half bent, claws cocked.
+// From in front at 9 m the body and its claws span 183 px of a 1280 frame where S2881's rear spanned 120 (the idle 133)
+const HC_FAOL_REAR={fore:[-.9,0,-.6,-.45,.8],hind:[-.25,.3,-.35,-.25],slam:[.85,.3,-.95,.35],open:[.5,.08,.25,.15]};
 function hcArmsRear(rig,arms,w,K){const R=HC_FAOL_REAR,mix=(A,T,f)=>{if(f<=0)return;const b=A.b;
-    b[0].rotation.x+=(T[0]-b[0].rotation.x)*f;b[0].rotation.z+=(A.side*T[1]-b[0].rotation.z)*f;b[1].rotation.x+=(T[2]-b[1].rotation.x)*f;b[2].rotation.x+=(T[3]-b[2].rotation.x)*f;};
+    b[0].rotation.x+=(T[0]-b[0].rotation.x)*f;b[0].rotation.z+=(A.side*T[1]-b[0].rotation.z)*f;b[0].rotation.y+=(A.side*(T[4]||0)-b[0].rotation.y)*f;b[1].rotation.x+=(T[2]-b[1].rotation.x)*f;b[2].rotation.x+=(T[3]-b[2].rotation.x)*f;};
   for(const A of arms){const up=A.pair?R.hind:R.fore;
     if(w.m==='raise')mix(A,up,K*w.k);
     else if(w.m==='slam'){mix(A,up,K*(1-w.k));mix(A,R.slam,K*Math.sin(Math.PI*w.k)*(A.pair?.6:1));}
