@@ -284,6 +284,9 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   at the job's 240 minutes and printed no summary: five of shard 7's suites never started (`watch`, `theft`, `wealth`, `turnin`, `woodenkit`),
   and a suite that failed there once may have had its retry skipped past the budget. Each item is one suite; strike it with the session that
   fixes it. The owner comes from the code map, and the owner corrects it if it is wrong. The failing lines are in the shard's log.
+  **Session 2903 (QA), the cut shards:** a full run now packs up to 32 shards, not 20 (`tests/lib/select.mjs`, a pipeline PR waiting
+  for Michael's tap): 70 minutes of the table a shard against 112, so the slowest runner seen (1.8×) ends near 126 of the 240. Proof is
+  the weekly run of 6 Dec.
   **Session 2880 (systems builder), this lane's never-started three on main at s2191, one boot each:** `watch` 9/9 in 395 s, `theft` 5/5
   in 247 s, `turnin` 7/7 in 173 s, no page errors; `wealth` and `woodenkit` are not this lane's and were not run.
   *Red twice, the game's or not yet known:*

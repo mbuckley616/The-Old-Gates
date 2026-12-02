@@ -27,7 +27,9 @@ and the PRs queued 8 to 31 minutes behind each one. So:
   `tests/skip.json` and runs nowhere (a QA card in `docs/qa/skipped.md`); striking it from the list runs it in that PR. The
   shards are packed by `tests/times.json`, the new look's seconds per suite; refreshing it is not a harness change and runs
   nothing. A pull request's shard has 90 minutes (the new look is about 1.5 times slower); a full run's has 240 (Session 2304: the
-  weekly run's runners differ by up to 2.8 times in speed, and 150 cut eight of twenty shards on 15 Nov).
+  weekly run's runners differ by up to 2.8 times in speed, and 150 cut eight of twenty shards on 15 Nov). A full run takes up to 32 shards,
+  a pull request up to 20 (Session 2903: 240 still cut five of twenty on 29 Nov, each 112 minutes by the table; at 32 a shard is 70,
+  and the twelve past GitHub's twenty jobs at once wait for a free runner).
 
 ## How a PR merges now
 - **`automerge`** (`.github/workflows/automerge.yml`, `scripts/automerge.mjs`) runs when a check finishes and every fifteen
