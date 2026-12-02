@@ -590,7 +590,11 @@
     const sl=snowLineAt(x,z),cold=sl<30;
     if(cold&&h>3.2){
       let mw=0;for(const e of ws)if(e.r.biome==='moor')mw+=e.w;
-      if(mw>0){const hn2=_smoothNoise(x,z,SEED+18,17);_tmpC2.setHex(hn2>.52?0x23272d:0x7a6c50);out.lerp(_tmpC2,mw*(.6+.3*sstep(.3,.7,Math.abs(hn2-.52)*4)));}
+      if(mw>0){const hn2=_smoothNoise(x,z,SEED+18,17);_tmpC2.setHex(hn2>.52?0x23272d:0x7a6c50);out.lerp(_tmpC2,mw*(.6+.3*sstep(.3,.7,Math.abs(hn2-.52)*4)));
+        /* S2927 — the critic's and S2914's "tawny dead-grass band across the middle distance" (mark-upland against P10b's Snowy Peaks,
+           OG-147, whose low ground is snow with dark growth through it): old snow lies on the moor's flat dead grass at any height, so
+           below the 80 m reach the heather alone breaks through (S2914's shader cuts its edge); steep ground and the heather keep theirs */
+        const dg=mw*sstep(.5,.44,hn2)*sstep(.88,.97,ny);if(dg>0)out.lerp(SNOW_C,dg*.9);}
       const below=sstep(sl-80,sl-2,h);
       if(below>0){const t=1-.62*below,n=_smoothNoise(x,z,SEED+19,14)*.65+_smoothNoise(x,z,SEED+20,5)*.35;
         const lie=sstep(t,t+.08,n)*sstep(.86,.97,ny);
