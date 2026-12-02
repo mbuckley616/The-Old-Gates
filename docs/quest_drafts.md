@@ -2,7 +2,7 @@
 
 These are the quest writer's drafts. None of them is canon until Michael promotes it into `quest_writing.md`, and none is a spec until it is approved. Each draft gives the quest's shape, every line verbatim with its speaker and people, and a note on what in the code would carry it.
 
-Calls read to: 2026-10-16T17:51:09.360Z (run 63, 1 Dec: no new calls on the page)
+Calls read to: 2026-10-16T17:51:09.360Z (run 64, 2 Dec: no new calls on the page)
 
 ---
 
@@ -8813,3 +8813,182 @@ The line goes by the **speaker's** people (`def.people`), not the island's: the 
 - One table beside the function, `WRONG_TALK={door:{gatelander:[a,b],markman,aurennais,oldblood},wolf:{…},stone:{…}}`.
 - **No new `worldState` key, no roll that decides an outcome, no rule, no mesh.** The look builder's and systems builder's three functions are read, not changed.
 - **A check, not a suite** (CLAUDE.md, *basic tests*): on seed 1, find a Gatelands town within 1,600 m of each kind, read `liveRumours(site,def)` for a Gatelander, a Markman and an Old Blood `def`, and see each kind's line with `{dir}` filled; a town with none of the three gets none of the lines.
+
+---
+
+## Townsfolk with Names, I — the Salt and Lantern's keeper, the gravekeeper, the doubting brother, the shipwright and the forager
+
+*Unapproved. Drafted 2 Dec 2026.* Backlog L2, *Townsfolk with names* (OG-065, OG-080, OG-089, OG-082): "names in each people's register, the Aurennais drawn fair recoloured." The item names fifteen people, too many for one run. This first run takes OG-082 (sheet E2) whole, the five the concept artist prototyped on 20 Nov (`docs/prototypes/levelup/townsfolk.js`, ready to ask, not asked). The second run takes OG-065's five (Fen Oisín, Bronwen, Perrin, Síle, Garrick). The third takes OG-089's four (Tomas, the forager, Father Eamon, Rivel); Jora is *The Mark's Rings*' and is not drafted again. These five are not story people, unlike the people in *Faith* and *Travellers*. They are a town's fixtures. Each stands in a role the generator already fills (the inn's keeper, the church's priest, the slip's shipwright, someone at the apothecary's door, and the churchyard every church already has). Each one takes that role's place in one town a seed, keeps the role's own topics, and adds a few lines and one thread on machinery the game has. No **Rule read** is needed. Three small pieces of wiring are named under the code.
+
+### What the canon fixes, and where it is silent
+
+- **Names follow the register** (§2): the Irish register is the Gatelanders', and the Aurennais register takes Roman, Greek, Egyptian and Arabic roots (*The Aurennais Register*, approved 14 Oct). So **Mairead**, **Darragh** and **Caelen** are Gatelanders, and **Iliana** and **Lyra** are Aurennais. The sheet labels Darragh and Lyra Markmen and Caelen Aurennais. The catalogue already flags those labels as wrong (OG-082's row). The concept's prototype made Caelen Aurennais and Lyra a Gatelander. This draft reverses those two by their names, and the faces follow: Caelen as drawn (young, dark-haired, a Gatelander's fair skin), and Lyra recoloured to her people (olive skin, dark hair, the green hooded cloak kept).
+- **The Salt and Lantern** is placed by the sheet at Ashenmoor's pier, and Ashenmoor has none. It goes to **Portclare**, the Gatelands' port, as the inn on its quay.
+- **Burial.** Gatelanders bury their dead and walk the name up to a gate's door (*Say the Name at the Door*, built in Session 1600). The Old Blood bury theirs under a holed stone and take no name to a gate (*Off the Road*'s lone grave). *Every sigil is carved over a grave* (§3.1), and nobody on the surface knows why. Darragh reads old carvings for a living, so he comes as near to that as Amani does in *Faith*, and stops short in the same way.
+- **The cross-stone.** The canon has no cross, so the sheet's cross-stone becomes a ringed stone with its arms uncut, as the prototype drew it. The Church's sign is the shuttle. A church's yard already has its graves (`churchGeo`'s *a few graves in the yard*, `82-world-structures.js`).
+- **A Gatelander in the Church.** The Church of the Weaver is Aurennais (§1.3). It keeps a church in Gatelands towns too, as every generated church shows, and *The Seventh Niche*'s priests (approved, built in Session 979) already speak by their own people. Caelen swears on the Weaver as any Gatelander does. *Faith isn't certainty* is the sheet's line, and he says it.
+- **Iliana's tattooed forearms.** The canon says nothing of ink outside the Old Blood, whose marks are not ink at all (§3.1). The plainer thing is a shipwright's tally: each hull's name inked on her arm. Nobody takes it for the marks.
+- *Silent, and chosen plainly:* the bell (an Aurennais underwriter's custom: a hull is written with a drowned ship's bell aboard), written dry as §10 asks; and what a deer knows of a failing gate, which is only where it will not graze.
+- *No chosen one* (§4.2). The world keeps the player's deeds as Mairead's stories, told of *a traveller*. Nobody names the player, and nobody praises them as more than capable (Part I, *the player's role*).
+
+### The five
+
+| | People | Where | What they do |
+|---|---|---|---|
+| **Mairead** | Gatelander | the Salt and Lantern, Portclare's inn; its keeper | keeps the beds and the barrel; tells a story a night; turns the player's deeds into stories |
+| **Darragh** | Gatelander | the churchyard of one Gatelands town a seed, 7h–19h | keeps the yard and cuts the stones; lays a rubbing against the oldest of them |
+| **Brother Caelen** | Gatelander, of the Church | the same town's church; its priest | blesses and hears confession; asks what the warm stones say, and will not hear the answer |
+| **Iliana** | Aurennais | the slip of one Aurennais port a seed; its shipwright | builds hulls from wrecks; wants a drowned ship's bell for the one on the stocks |
+| **Lyra** | Aurennais | the door of one Aurennais town's apothecary, 6h–18h | gathers crocus and hunts; buys hides; says where the deer will not graze |
+
+Darragh and Caelen share a town on purpose: the yard and the church are one lot, and each of them mentions the other.
+
+Faces for the bodies builder, from the sheet and the prototype's B: Mairead stout and red-cheeked, a madder shawl over an apron, the pewter tankard and a ring of keys; Darragh hooded in grey, white-bearded, a little stooped, a horn lantern and a roll of chisels at the belt; Caelen young and dark-haired, a black hooded habit over white, a book and a pewter chalice; Iliana tall and strong, a red headscarf, her sleeves rolled, ink from wrist to elbow on the left forearm, an adze; Lyra in a green hooded cloak, olive-skinned and dark-haired, a bow and quiver on her back and a basket of purple crocus.
+
+### 1. Mairead, keeper of the Salt and Lantern (Gatelander; proverbs, indirection, no bare yes or no, oaths on the Weaver)
+
+**Greeting, first:** "In out of that, and welcome. The fire's free and the ale's not, and the stories come with whichever you're having."
+**Greeting, again:** "Yourself again. Sit where you sat. The chair's learned your shape."
+**Greeting, to a Gatelander player, first:** "Ah, one of our own, and the salt on you. Sit down before you fall down, as my mother said to every soul that came in that door, and she was right more than half the time."
+
+**Topics** (beside the inn's own: a room, a meal, *Who's passing through?*)
+- *Who are you?* — "Mairead. The Salt and Lantern's mine, and my mother's before me, and the damp in the back room is older than the both of us. I keep the beds and the barrel, and I keep the stories, which nobody pays for and everybody takes."
+- *Why the Salt and Lantern?* — "The salt's what comes in off the boats, and the lantern's what we hang in the window for the ones still out. Some nights it's the one and some nights the other. A house wants a name that'll do for both."
+- *A story?* — one a day, chosen by the day (cosmetic):
+  1. "A cow went into the old gate on the hill one wet spring and came out the same evening with her milk gone sweet as honey. The whole parish queued for a taste. Nobody asked the cow."
+  2. "A ferryman here took a Markman across for a song, because the Markman had no coin. He sang the whole way over and the boat went twice as fast. Well, it was the tide. But the ferryman takes songs to this day, and he's been out of pocket forty years."
+  3. "There's a fisherman on the quay caught a fish with a key in its belly. He's tried it in every door in Portclare, and not one. He says that's a comfort to him: wherever it opens is somewhere he's never been, and there's not many of those left to him."
+  4. "An Aurennais lady had the back room one summer and paid in advance, in writing, for the weather. It rained the whole week, and she asked for the difference. I gave it her, too. You'd want to have seen her face, being given a thing she'd asked for."
+  5. "A man from inland kept his breath in a barrel all one winter, to walk to the Mark along the sea floor. He got as far as the second buoy. He says it's further than any man from his parish ever walked, and he's not wrong."
+  6. "Every house on this quay used to hang a lantern for the boats. Now it's only us, since the harbour got its light. But there's a boat comes in some nights that the harbour light doesn't show, and she ties up under our window, and nobody gets off. Ah, sure. It's a story. You asked for one."
+  - Once she has been told one of the player's (below), the day's story is now and then one of those, in her words.
+
+**Her thread: *Told Better*.** Mairead keeps the coast's stories, and the player's become hers. The topic *You've the look of a story* shows while the player has a deed she has not been told, oldest first. The five kinds, each read from what the game already keeps: a lair's beast dead (`worldState.lairs`), a black sail sunk (`worldState.sunkShips`), the serpent driven off or slain (`stats.serpentsDriven`, `stats.serpentsSlain`), a road's camp cleared (`worldState.roadsCleared`), a festival's champion (`worldState.festChampions`).
+- *You've the look of a story.* — "You've the look of someone with a story and nobody to tell it to. Sit. Tell me it, and I'll tell it better."
+  - *Tell her.* — she tells it back, at once, as she will tell it to others. The player is *a traveller*, every time:
+    - A lair's beast: "A traveller went up to {place}, where the {beast} had the hill to itself, and came down the same day with the hill to nobody. The sheep are back on it. They'll not thank anybody. Sheep don't."
+    - A black sail: "A traveller went out after a black sail off the {island} coast and came home without her, which is how you know it went well. They drink to it on the tithe-ships, and those ones aren't great for drinking."
+    - The serpent slain: "A traveller met the thing in the narrows the fishers won't name, and now there's no need to name it. The fishers still won't. Habit's a hard knot."
+    - The serpent driven off: "A traveller met the thing in the narrows and turned it, and it went down sulking. It'll be back. So will the traveller, I'd say, if I know the type."
+    - A road: "A traveller cleared the camp on the road to {town}, and the carters came through this week with every egg whole for the first time in a year. You'd not think eggs were a story. Ask a carter."
+    - A champion: "A traveller took the {contest} at {town}'s {festival}, and wouldn't keep the prize. Or kept it. I tell it both ways, depending who's in."
+    - Then, every time: "There. It's mine now, and it's better than it was. You'll hear it back off a stranger some night and not know it for your own. That's how you know it's a good one."
+    - The first time only: "And the bed's on the house tonight. Don't argue with me in my own door."
+  - *Not tonight.* — "It'll keep. The good ones do. It's the bad ones go off."
+- To an Old Blood player, after any story told, one more line: "I'd describe the traveller, only I can't. I'd them in front of me the whole time, and I couldn't tell you were they tall or short. Isn't that a thing."
+- *Who's passing through?* gains, once she has a story of the player's: "A traveller I tell stories about. They don't know it yet. They will."
+
+### 2. Darragh, the gravekeeper (Gatelander)
+
+**Greeting, first:** "Mind where you stand, now. That one's a Ní Bhriain, and she never liked being stood on in life either."
+**Greeting, again:** "Back among the quiet, are you? There's worse company."
+**Greeting, to a Gatelander player, first:** "One of our own. You'll know, so, to walk round and not across."
+
+**Topics**
+- *Who are you?* — "Darragh. I keep the yard and cut the stones for it. Forty years. I've put half this parish in the ground and cut the other half's names ready, and not one of them has thanked me, which is the mark of a job well done."
+- *Who takes the names?* — "The ground gets the bones and the gate gets the name. Somebody walks it up to the door and says it in, and the dead are held, the Weaver keep them. I've the easier end of it. Bones don't argue."
+- *What are you cutting?* — "A ring-stone for a man who's not dead yet. He wants to see it first. Well, a man may buy his own coat. I don't see why not his own stone."
+- *The old stones?* — "There's three at the back of the yard older than the church, and older than the Crown, and I couldn't tell you how much older. The cutting on them isn't any letter I know. It's the same hand as the gates, though. I'd know a mason's hand across a field."
+- *The brother?* — "Caelen? A good lad. He buries them well. He asks me what I think the dead are doing, which is no question for a man with a spade, and I tell him they're resting, which is no answer for a man with a book. We get on grand."
+
+**His thread: *A Hand I Know*.** Shows from the second meeting, until done.
+- *Is there anything I can do?* — "There might be. They sell rubbings off the old gates, the paper with the warm stone on it. I've never had the price of one, and I'd not go in for it myself. My knees have opinions. Bring me one, only to look at. I'll give it back to you, and something for the loan."
+  - *I'll bring one.* — "Grand. No hurry. Nothing in this yard is going anywhere."
+  - *Not now.* — "Sure, it's waited this long."
+- *Here's a rubbing.* (shows with a rubbing in the bag) — the narrator, once: *He lays the paper against the oldest stone. The lines run on from one to the other.* Then Darragh: "Well, now. There it is. The same hand. Not like it: the same. Whoever cut the gates cut these, and these are graves. So there were graves before there were gates, or the gates were cut over the graves. I've been forty years waiting to know which, and now I know, and I find I'd as soon not." And: "There's your paper back, and twenty for the loan. Don't tell the brother. He'd only worry, and he's enough to be going on with." (The rubbing stays in the bag; 20 gold; a point of the town's favour.)
+- After, *The old stones?* reads: "Same hand as the gates. I cut a man's name on a stone and the stone holds the name. I'd not like to think what's held under a gate. Ah, don't mind me. It's the damp. It gets into the thinking."
+- To an Old Blood player, once, on the first meeting after the rubbing: "That line at your wrist. No, keep your sleeve down, it's no business of mine. Only it's the same hand as the old stones. I'd know it across a field."
+- *Farewell.* — "Mind the step at the gate. It's had three of the parish, and it's not particular."
+
+### 3. Brother Caelen (Gatelander, of the Church; proverbs, indirection, no bare yes or no, oaths on the Weaver)
+
+**Greeting, first:** "Come in, come in, there's no charge for the door. There's no charge for anything here, if I'm honest, and the Church writes to me about it."
+**Greeting, again:** "You came back. Either the sermon took, or the roof's better than outside. I'll take either."
+**Greeting, to an Old Blood player, first:** "Come in. You're cold, the whole of you. Sit by the candles. The Church has views on your people, I'm told. I've not been told what they are, and I've not asked."
+
+**Topics** (beside the priest's own: *A blessing?*, *Confess*, and *Who is the Guest?*, which *The Seventh Niche* gives every priest and which he says in its Gatelander's words)
+- *Who are you?* — "Caelen. Brother Caelen, the Church says. The parish says Caelen, and my mother says it with a sigh. I was born three fields over. I went to Aurenne to learn the book and came home with it, and with a few questions the book doesn't answer."
+- *What questions?* — "Whether the dead hold the world up. It's the first thing we're taught and the last thing we say over a grave. I say it every week, and I'd not stand in front of a parish and say a thing I didn't believe. So I believe it while I'm saying it, and the rest of the week I wonder. Faith isn't certainty, friend. If it were, it'd be arithmetic, and we'd leave it to the Aurennais."
+- *A blessing?* — (the priest's eight health) "Kneel, so. There. The Weaver keep you, and if the Weaver's busy, I'll keep an eye out myself."
+- *Confess.* — the priest's penance (`penanceTopics`), in his words where he says it: "It's heard. It's between us and the Weaver, and the Weaver's never once told me anything, so you're safe enough."
+- *Darragh?* — "He keeps the yard better than I keep the church. Ask him what the dead are doing and he'll tell you they're resting. Ask him again and he'll hand you a spade. There's a sermon in that, and I've never found it."
+
+**His thread: *What the Stone Said*.** Shows from the second meeting, until done.
+- *You go into the gates. What's down there?* — "You go into the gates, they tell me. What's down there, truly? Not what the Church says. I know what the Church says. I wrote some of it out by hand."
+  - *Stone, and things that fight.* — "Stone, and things that fight. That's what the salvagers say, and the Church says the salvagers are thieves, so I'm left with the stone. Well. It's not nothing."
+  - *I don't know.* — "Nor do I, and I've a collar on. Sit a while, and we'll not know it together."
+  - Then, either way: "Will you do a thing for me? The next time you put your hand to one of the warm stones, come and tell me what it said. Not what it means. Only what it said. I'll not write it down, and I'll not tell the Church, and I'll not ask twice."
+- *I put my hand to a warm stone.* (shows once a sigil has been read since he asked: `worldState.sigilsRead` has grown)
+  - With no new Mastery since he asked: *It said nothing I could follow.* — "Nothing you could follow. Well, that's most sermons. Thank you, friend. I'll sleep tonight, and I'll not say whether that's the good news."
+  - With a new Mastery since he asked (`worldState.masteries` has grown): *It said what it was for.* — "Don't. No, I asked, I know I asked. Only don't. I've a parish to bury, one at a time, for forty years yet, and I'd like to go on saying the words over them. Keep it, friend. It's yours. A man can carry a thing for someone without opening it."
+  - Either way: a point of the town's favour.
+- After, *What questions?* reads, by the answer given:
+  - Nothing followed: "I asked a traveller once what the stones say. They said nothing they could follow. I've found that a great comfort, which is a terrible thing for a priest to admit."
+  - What it was for: "I asked a traveller once what the stones say. They began to tell me, and I stopped them. I've never been sure was that faith or the other thing."
+- *Farewell.* — "Go easy. The road's long and the Weaver's busy."
+
+### 4. Iliana, the shipwright (Aurennais; formal, *Master*, qualifiers and contracts, never an oath)
+
+**Greeting, first:** "Mind the shavings, Master. They are slicker than they look, and the yard does not insure your ankles."
+**Greeting, again:** "Master. Still afloat, I see. I take a professional interest."
+**Greeting, to an Aurennais player, first:** "Master, a countryman. You will forgive my hands. There is no clean way to shake on a hull."
+
+**Topics** (beside the shipwright's own)
+- *Who are you?* — "Iliana, Master. I build ships, and when the sea has finished with somebody else's, I take them apart and build ships from those. The Factors call it salvage. I call it a second reading of the terms."
+- *Your arm?* — "The name of every hull I have launched, Master, from the wrist up. Thirty-one. The left arm is full. I am told I should have planned it better, and I am told so by people who have launched none."
+- *What's on the stocks?* — "A coaster, for a fishing house up the coast. The keel was the keel of a tithe-ship that went down off the point in my grandmother's time. Good timber does not drown, Master. It only waits for someone to come and read it."
+
+**Her thread: *The Sea's Signature*.** Shows from the second meeting, until done.
+- *Is she ready to launch?* — "Very nearly, Master, save one article. In Aurenne no underwriter will write a hull that carries no bell, and a bell bought new is only bronze. A bell the sea has already had is the sea's own signature on the contract. It has taken one ship, you understand, and is held to be in no hurry for another. I have a bell in mind. It lies at the bottom of the water {dir} of here, {far}, in the wreck there, and I am a shipwright, Master, not a fish."
+  - *I'll bring it up.* — "Then the yard is in your debt, which I will record properly. Forty gold on delivery, and the hull's first voyage drunk to your health. Mind your breath. The bell will wait. You have less time than it does." (The wreck is marked on the map.)
+  - *Not now.* — "As you like, Master. She has waited sixty years. She is accustomed to it."
+- In the wreck's chest: *A Drowned Ship's Bell*. On taking it, the narrator: *A ship's bell, green with the sea. The clapper is still in it.*
+- *I have your bell.* — "Oh, look at her. Green to the lip, and the clapper still in. Forty gold, Master, as contracted, and my thanks, which are not in the contract and are therefore free." (40 gold; a point of the town's favour.)
+- After, a game-day on: *How did she launch?* — "Beautifully, Master. The bell rang once as she took the water, and nobody had touched it. The fishing house was delighted. The underwriter has asked me not to mention it in writing, so I have not." And: "Thirty-two. I have started on the right arm."
+- *Farewell.* — "Fair water, Master. Or failing that, a good wright."
+
+### 5. Lyra, the forager (Aurennais)
+
+**Greeting, first:** "Good day, Master. Step round the basket, if you would. The crocus bruise, and bruised they are worth half."
+**Greeting, again:** "Master. Back from the hills, by your boots, or on your way to them."
+
+**Topics**
+- *Who are you?* — "Lyra, Master. I gather for the house of {keeper}, the apothecary: crocus on the terraces in autumn, roots in the spring. In between I hunt, for the table and for the tanners. The house pays by the basket. The hills pay by the day, and rather better."
+- *What's the crocus for?* — "The threads at its heart are saffron, Master: three to a flower, and a hundred and fifty flowers to the dram, and the dyers of {capital} pay silver for a dram. Most people who see me with a basket of flowers assume I am courting. I allow it. It keeps the terraces to myself."
+- *Will you buy a hide?* — once a game-week.
+  - With a hide in the bag: "If it is clean, Master. The house cures them with salt and sends them with the Caravan. Twelve gold. The tanner will give you four and a lecture." (The hide leaves the bag; 12 gold.)
+  - With none: "You have none, Master. The deer have them. That is generally where they are found."
+  - Already bought this week: "One a week, Master. I have one back, and a house with opinions."
+- *Where are the deer?* (shows once she has bought three) — the nearest lesser gate within 2,000 m whose condition is failing or worse:
+  - One found: "Since you ask, Master, and since you have earned an answer: not where they should be. The deer will not graze within a mile of the old gate {dir} of here, {gate}. They have not for a season. The hunters say there is no reason. The deer seem to have read the terms more closely than the hunters." (The gate is pencilled on the map, as the spyglass pencils.)
+  - None: "Where they should be, Master. I mention it because it is not always so."
+- *Farewell.* — "Good hunting, Master. Or good gathering. The second is quieter."
+
+### What in the code would carry it
+
+- **The five, as role-holders.** Each is the generator's own role-holder in one town, renamed and given these greetings and topics on top of the role's own, so every shop, bed and blessing works as it does:
+  - Mairead: Portclare's inn takes the name *The Salt and Lantern* and the keeper *Mairead*, through the inn's naming at `83-world-generator.js` (`keptName('i'+lot.n, …)`, the `INN_NAMES` pick), by a small table keyed by site id (`NAMED_FOLK={portclare:{inn:{name:'The Salt and Lantern',keeper:'Mairead'}}}`).
+  - Darragh and Caelen: one Gatelands town with a church (not Portclare, not a burned site), picked once a seed by `seededRng('townsfolk','yard')` in `anchoredPlaces()` (`87-world-quests.js`) as `yard`. Caelen is that church's `Priest`. Darragh is an authored def in the manner of `spireRoweDef` (`authored:true`, `people:'gatelander'`), stood by the church's yard graves 7h–19h.
+  - Iliana: one Aurennais port with a shipwright's lot (`shipwrightLot`, `81-world-cells.js`), picked once a seed as `slip`; she is its keeper.
+  - Lyra: one Aurennais town with an apothecary, picked once a seed as `crocus`; an authored def at the apothecary's door, 6h–18h, naming its keeper in *Who are you?*.
+- **Mairead's stories**: `richTopics` (`83-world-generator.js`) adds her topics where `def.name==='Mairead'` at her site. The deeds are read from `worldState.lairs`, `worldState.sunkShips`, `worldState.stats.serpentsDriven`/`serpentsSlain`, `worldState.roadsCleared` and `worldState.festChampions`, each keyed by its own id (a lair's id, a ship's id, `serpent:driven`/`serpent:slain`, a road's id, `<festival>:<site>`). The free night sets the next room's rent to 0 once (`worldState.rented`'s price).
+- **Darragh's rubbing**: reads `BAG` for `type:'rubbing'`; nothing leaves the bag.
+- **Caelen's stone**: records the counts of `worldState.sigilsRead` and `worldState.masteries` when he asks; the topic shows once either has grown.
+- **Iliana's bell**: on *I'll bring it up.*, the nearest wreck not yet looted within 1,500 m of her port (`85-world-sea.js`'s wrecks, through `getCell`, never what has loaded: the S533 rule) is chosen and its chest is given the item; the map note is `worldState.mapNotes`. The item: `{name:'A Drowned Ship\'s Bell',ico:'🔔',type:'misc',quest:'iliana',weight:4,sellMult:0}`.
+- **Lyra's deer**: `gateCondition` (`52-dungeon-gen.js`) on the lesser gates near her town, by their seeds; the map note as above.
+- **Saved**: one new `worldState` key, `townsfolk`, the world's (what the people in it remember), added to `_applyLoadData`'s list: `{mairead:{told:[ids]}, darragh:{done}, caelen:{at:{read,mast}, said}, iliana:{state, wreck}, lyra:{hides, week, told}}`. Ids by place and index, never a position or a time.
+- **Rolls**: the three picks by `seededRng('townsfolk', <key>)`, once a seed; Mairead's story of the day is cosmetic.
+- **A test worth having** (an existing suite extended, not a new one): Portclare's inn is *The Salt and Lantern* kept by Mairead; a cleared road's story told and the next bed free; Iliana's bell given, found in its wreck's chest, delivered and paid 40; the state saved and loaded.
+
+### Checked against the canon
+
+- *Registers* (§2): Mairead, Darragh and Caelen turn proverbs (*Habit's a hard knot*, *a man may buy his own coat*), give no bare yes or no, and swear on the Weaver; Iliana and Lyra say *Master*, speak in terms and contracts, and swear no oath.
+- *Names by register* (§2): Irish for the three Gatelanders, Greek for the two Aurennais. The sheet's people labels are set aside, and that is said above.
+- *The Church: Aurennais, salvage of the gates is sacrilege* (§1.3). Caelen is a Gatelander in its service who doubts its first teaching. Iliana salvages from the sea, which the Church has never minded.
+- *The Clearing is never told* (§3.1). Darragh sees that the gates were cut over graves and stops there. Caelen will not hear what a sigil is for. The narrator says only that the lines run on.
+- *The Old Blood player is described inconsistently* (§2.2): Mairead cannot say whether the traveller is tall or short.
+- *The marks are under the skin, not ink* (§3.1): Iliana's ink is a tally of hulls; Darragh sees the Old Blood player's mark as the same hand as the stones, which it is, and asks nothing.
+- *No chosen-one prophecies* (§4.2): the player is *a traveller* in every story, and nobody quotes the three descriptions.
+- *Slurs about work, land and gods* (§2.1): Caelen's *we'd leave it to the Aurennais* is about arithmetic, the canon's *ledgers*, said fondly.
+- *The surface is pleasant* (§10a): a cow with sweet milk, eggs whole on the road, a bell that rings once. The one eerie story (the boat nobody gets off) is *rare and eerie, not grim*, as the sea legends are.
+- *Where the canon is silent*: the bell's custom and the deer's grazing, both the plainer thing and written dry.
