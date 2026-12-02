@@ -1,7 +1,12 @@
 // Session 2855 — foes and bosses B (Michael's B on #2204, docs/design/foes-and-bosses-build.md), session 5: elites. In a tier 3 or 4
 // place one foe of a pack of three or more is an elite, chosen on the pack's seeded stream: ×1.6 health, ×1.25 posture, its family's
 // third move where it would roll a heavy (a family with none, a heavy at ×0.9 the tell and ×1.15 the blow), one more corpse roll.
-// The break (session 4) joins this suite when it is built. Outside Dunmore, by day; nothing is driven, the rules are read directly.
+// Outside Dunmore, by day; nothing is driven, the rules are read directly.
+// Session 2920 — session 4, the break (Michael's A on #2253): a pack is the foes alertPack woke together, its size counted once. A pack
+// of three or more breaks when its leader falls (a Captain, failing one the most health) or when ceil(2n/3) are down for people,
+// ceil(n/2) for beasts. Its survivors run straight away from you, people at 4.2 m/s and beasts at 6.0, holding no turn and striking no
+// blow; past 30 m they are gone, with no corpse. A camp whose foes are dead or fled is cleared. The undead fight on, and two is a duel.
+// These sections are driven by the game's own loop at fixed 1/60 ticks.
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -55,5 +60,92 @@ const more = await page.evaluate(() => { const out = {};
 console.log(' more', JSON.stringify(more));
 check(`a master picked from the elite is no elite, at its own health, and another of the pack is (${more.lair.n} elite)`, more.lair.back && more.lair.n === 1 && more.lair.other, more);
 check(`killing the elite rolls its corpse once more, and a plain foe does not (${more.loot.calls} call)`, more.loot.calls === 1, more);
+
+// ── the break (session 4) ──
+await page.evaluate(() => { window._drive = (step, max) => {
+  const raf = window.requestAnimationFrame, rr = REN.render; window.requestAnimationFrame = () => 0; REN.render = () => {};
+  let t = performance.now(), n = 0;
+  try { for (; n < max; n++) { if (step(n)) break; t += 1000 / 60; loop(t); } }
+  finally { window.requestAnimationFrame = raf; REN.render = rr; prevT = 0; }
+  return n; };
+  window._spawnU = (kind, x, z) => { const e = unlockFoe(buildZoneEnemy(WORLD.scene, [], x, z, kind, null)); ZONES.world.enemies.push(e); return e; };
+  window._dropU = (e) => { e.dead = true; if (e.mesh && e.mesh.parent) e.mesh.parent.remove(e.mesh); const L = ZONES.world.enemies, i = L.indexOf(e); if (i >= 0) L.splice(i, 1); };
+  window._clearU = () => { for (const e of ZONES.world.enemies.slice()) if (!e.isBoss) _dropU(e); };
+  // an open spot: no solid within 12 m of it on a 1 m grid
+  window._open = () => { const t = WORLD.siteAnywhere('dunmore');
+    for (let a = 0; a < 60; a++) { const x = t.x + 150 + (a % 8) * 23, z = t.z + 150 + Math.floor(a / 8) * 23; let ok = true;
+      for (let i = -12; i <= 12 && ok; i++) for (let j = -12; j <= 12; j++) if (currentZoneSolid(x + i, z + j)) { ok = false; break; }
+      if (ok) return { x, z }; } return null; };
+  // n foes of the kinds given round you at r m; the first sees you and wakes the rest (alertPack), which makes the pack
+  window._wake = (kinds, r) => { const out = kinds.map((k, i) => { const a = i * 2 * Math.PI / kinds.length + .3; return _spawnU(k, px + Math.sin(a) * r, pz + Math.cos(a) * r); });
+    out[0].alert = true; alertPack(out[0], 16); return out; };
+  window._kill = (e) => { e.hp = 0; killZoneEnemy(e, WORLD.scene); };
+  // drive until every one that ran is gone (or max ticks); the most PHP lost, any tell, and each runner's speed between 1 s and 2 s
+  window._rout = (P, max) => { const ran = P.filter(e => e._rout); const at = new Map(); let tells = 0, lost = 0, t = 0, back = 0;
+    _drive((n) => { const h0 = PHP; dead = false;
+      for (const e of ran) { if (e.telegraphT > 0) tells++; if (!e._gone && e._rout && Math.hypot(e.x - px, e.z - pz) < 2) back++; }
+      if (n === 60) for (const e of ran) at.set(e, { x: e.x, z: e.z });
+      if (n === 120) for (const e of ran) { const a = at.get(e); if (a && !e._gone) a.v = Math.hypot(e.x - a.x, e.z - a.z); }
+      t = n; return n > 120 && ran.every(e => e._gone || e.dead); }, max);
+    const v = ran.map(e => at.get(e) && at.get(e).v).filter(x => x != null);
+    return { ran: ran.length, gone: ran.filter(e => e._gone).length, ticks: t, tells, back, vMin: v.length ? +Math.min(...v).toFixed(2) : null, vMax: v.length ? +Math.max(...v).toFixed(2) : null,
+      inScene: ran.filter(e => e.mesh && e.mesh.parent).length }; };
+});
+
+// 1. six Bandits with a Captain, in a camp: kill the Captain
+const bandits = await page.evaluate(() => { forceTime(12); _clearU(); const o = _open(); if (!o) return { none: true };
+  px = o.x; pz = o.z; yaw = 0; PHP = 1e6; maxHP = Math.max(maxHP, 1e6);
+  const P = _wake(['Bandit', 'Bandit', 'Bandit Captain', 'Bandit', 'Bandit', 'Bandit'], 3);
+  const pk = P[0]._pack, one = P.every(e => e._pack === pk), n = pk && pk.n, leader = pk && pk.leader && pk.leader.name;
+  _drive(() => { PHP = 1e6; dead = false; return false; }, 60);
+  const cap = P.find(e => /Captain/.test(e.name)); _kill(cap); const corpses0 = typeof CORPSES !== 'undefined' ? CORPSES.length : null;
+  _drive(() => { PHP = 1e6; dead = false; return false; }, 2);
+  const routed = P.filter(e => !e.dead && e._rout).length, broken = !!pk.broken;
+  // struck while running: it runs on
+  const hit = P.find(e => !e.dead && e._rout); hit.hp = hit.maxHp; applyMeleeDamage(hit, 1); hit.hp = hit.maxHp;
+  PHP = 1e6; const r = _rout(P, 1500); r.hitRan = hit._gone || hit._rout; r.phpLost = 1e6 - PHP;
+  /* the camp's clear, read off a camp of these foes laid in SETTLE only for the call (a live tick would read it as a town) */
+  const S = { creatures: P, site: { id: 'test:camp', name: 'The Test Camp', x: o.x, z: o.z, kind: 'camp' } }; SETTLE.set('test:camp', S); if (worldState.lairs) delete worldState.lairs['test:camp'];
+  try { for (let i = 0; i < 130; i++) tickSiteDeaths(); } finally { SETTLE.delete('test:camp'); } const cleared = worldState.lairs && worldState.lairs['test:camp'] != null;
+  if (worldState.lairs) delete worldState.lairs['test:camp'];
+  const corpses1 = typeof CORPSES !== 'undefined' ? CORPSES.length : null;
+  P.forEach(_dropU); return Object.assign(r, { one, n, leader, routed, broken, cleared, corpses0, corpses1 }); });
+console.log(' bandits', JSON.stringify(bandits));
+check('six Bandits and a Captain woken together are one pack of six, led by the Captain', !bandits.none && bandits.one && bandits.n === 6 && bandits.leader === 'Bandit Captain', bandits);
+check(`the Captain falls and the pack breaks: all five run (${bandits.routed})`, bandits.broken && bandits.routed === 5, bandits);
+check(`they run at 4.2 m/s (the fastest ${bandits.vMax} m in the second second; slowest ${bandits.vMin}, by what it slid along), strike no blow (${bandits.phpLost} health lost) and start no tell (${bandits.tells})`, bandits.vMax >= 4.0 && bandits.vMax <= 4.3 && bandits.tells === 0 && bandits.phpLost === 0, bandits);
+check('one struck while running runs on', bandits.hitRan, bandits);
+check(`past 30 m they are gone, out of the scene, with no corpse (${bandits.gone} of ${bandits.ran} gone in ${bandits.ticks} ticks; corpses ${bandits.corpses0} → ${bandits.corpses1})`,
+  bandits.gone === 5 && bandits.inScene === 0 && bandits.ticks < 1500 && bandits.corpses0 === bandits.corpses1, bandits);
+check('the camp reads cleared once its Captain is dead and the rest have fled', bandits.cleared, bandits);
+
+// 2. four wolves: the first down holds, the second breaks them (ceil(4/2)); they run at 6 m/s
+const wolves = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x; pz = o.z; PHP = 1e6;
+  const P = _wake(['Wolf', 'Wolf', 'Wolf', 'Wolf'], 3); const pk = P[0]._pack;
+  _drive(() => { PHP = 1e6; dead = false; return false; }, 30);
+  const not = P.filter(e => e !== pk.leader); _kill(not[0]); _drive(() => { PHP = 1e6; dead = false; return false; }, 2);
+  const after1 = P.filter(e => e._rout).length;
+  _kill(not[1]); _drive(() => { PHP = 1e6; dead = false; return false; }, 2);
+  const after2 = P.filter(e => !e.dead && e._rout).length; const r = _rout(P, 1200);
+  P.forEach(_dropU); return Object.assign(r, { n: pk.n, human: pk.human, after1, after2 }); });
+console.log(' wolves', JSON.stringify(wolves));
+check(`four wolves: one down, they fight on (${wolves.after1} run); two down, the other two run (${wolves.after2})`, wolves.n === 4 && !wolves.human && wolves.after1 === 0 && wolves.after2 === 2, wolves);
+check(`the wolves run at 6 m/s (${wolves.vMin}–${wolves.vMax} m in the second second) and are gone past 30 m (${wolves.gone} of 2)`, wolves.vMax >= 5.7 && wolves.vMax <= 6.1 && wolves.gone === 2, wolves);
+
+// 3. six skeletons: four down and the last two fight on; and two Bandits are a duel, never a rout
+const fight = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x; pz = o.z; PHP = 1e6;
+  const P = _wake(['Skeleton', 'Skeleton', 'Skeleton', 'Skeleton', 'Skeleton', 'Skeleton'], 3); const pk = P[0]._pack;
+  _drive(() => { PHP = 1e6; dead = false; return false; }, 30);
+  for (let i = 0; i < 4; i++) _kill(P[i]);
+  let tells = 0; _drive(() => { PHP = 1e6; dead = false; if (P.some(e => !e.dead && e.telegraphT > 0)) tells++; return false; }, 300);
+  const sk = { n: pk.n, broken: !!pk.broken, ran: P.filter(e => e._rout).length, alert: P.filter(e => !e.dead && e.alert).length, tells };
+  P.forEach(_dropU);
+  const D = _wake(['Bandit', 'Bandit'], 3); const dk = D[0]._pack; _drive(() => { PHP = 1e6; dead = false; return false; }, 30);
+  _kill(D[0]); _drive(() => { PHP = 1e6; dead = false; return false; }, 60);
+  const duel = { n: dk.n, broken: !!dk.broken, ran: D[1]._rout === true, alert: D[1].alert };
+  D.forEach(_dropU); return { sk, duel }; });
+console.log(' fight on', JSON.stringify(fight));
+check(`six skeletons with four down: none runs, the two left fight on (alert ${fight.sk.alert}, ${fight.sk.tells} ticks of a tell in 5 s)`, fight.sk.n === 6 && fight.sk.ran === 0 && fight.sk.alert === 2 && fight.sk.tells > 0, fight.sk);
+check('two Bandits are a duel: one down, the other does not run', fight.duel.n === 2 && !fight.duel.broken && !fight.duel.ran && fight.duel.alert, fight.duel);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

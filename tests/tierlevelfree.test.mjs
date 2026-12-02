@@ -12,7 +12,7 @@ const open = await page.evaluate(() => {
   forceTime(23);
   // the chunks: nine at the centre of the Deepwood and nine in the Wastes
   const chunks = lv => { level = lv; const rows = [];
-    for (const id of ['deepwood', 'wastes']) { const reg = home.find(q => q.id === id); if (!reg) continue;
+    for (const id of ['deepwood', 'wastes']) { const reg = id === 'wastes' ? (() => { const ok = r => regionTier(r) === 3 && worldTierAt(r.x, r.z) === 3 && worldH(r.x, r.z) > WORLD.SEA_Y + .5; let best = null; for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) { if (i === HOME_I && j === HOME_J) continue; for (const r of (getCell(i, j).regions || [])) if (ok(r) && (!best || (best.biome !== 'wasteland' && r.biome === 'wasteland'))) best = r; } return best; })() : home.find(q => q.id === id); if (!reg) continue; /* S2919 — the home ring (#2273 B): within 800 m of Dunmore the open world is tier 2 at most, which leaves the home Wastes no tier-3 land (their far side is sea); a far island's tier-3 region stands in, a wasteland first */
       const c0 = Math.floor(reg.x / CHUNK) - 1, d0 = Math.floor(reg.z / CHUNK) - 1;
       for (let cx = c0; cx < c0 + 3; cx++) for (let cz = d0; cz < d0 + 3; cz++) { const ch = { cx, cz, enemies: [] }; spawnChunkEncounters(ch);
         for (const e of ch.enemies) rows.push([id, chunkKey(cx, cz), ...ROW(e)]); despawnChunkEncounters(ch); } }

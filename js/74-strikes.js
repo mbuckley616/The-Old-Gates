@@ -206,6 +206,66 @@ function foeElitePack(list,key,tier){
   if(typeof e.maxPosture==='number'){e.maxPosture=Math.round(e.maxPosture*FOE_ELITE.posture);e.posture=e.maxPosture;}
   return e;
 }
+// Session 2920 — foes and bosses B, session 4, the break (Michael's B on #2204, and A on #2253: 4.2 m/s; `docs/design/foes-and-bosses-build.md`,
+// *The break*). A pack is the foes alertPack woke together, counted once at the first alert (n). A pack of three or more breaks when
+// its leader falls (a Captain, failing one the most health, ties by id) or when ceil(2n/3) are down for people, ceil(n/2) for beasts
+// (the leader's kind decides). Then every living member that can fear runs straight away from its target, turning at most 180° a
+// second, at 4.2 m/s (people) or 6.0 (beasts), slowed by snow and mud as the chase is; it takes no turn and strikes no blow, and a
+// blow does not stop it. Killed, it falls as any foe; past 30 m from its target it is gone, no corpse and no loot. The undead, slimes,
+// constructs, the gates' foes, bosses, lairs' masters and wild animals never fear, and fight on. A camp whose foes are all dead or
+// fled is cleared (tickSiteDeaths). Below ground (a fort or a lair) a pack does not form yet: the dungeon's chase never calls
+// alertPack; the cower (S2916's pose, e._cower) is its next session. The cries wait on the quest writer's draft being approved.
+const FOE_BREAK={min:3,humanSpd:4.2,beastSpd:6.0,turn:Math.PI,gone:30};
+const FOE_NEVER_BREAK=new Set(['Skeleton','Phantom','Wraith','Hollowed','Ghoul','Ash Wight','Golem','Gargoyle','Slime','Small Slime','Mimic','Fire Elemental','Shore Wisp','Gale Wisp','Cave Troll']);
+function foeKindName(e){return e&&(e.baseType||e.baseName||e.name)||'';}
+function foeBreakable(e){return !!e&&!e.dead&&!e.isBoss&&!e.boss&&!e.lair&&!e.dragon&&!e.wild&&!e._duel&&!e._guard&&!FOE_NEVER_BREAK.has(foeKindName(e))&&!(typeof foeUndead==='function'&&foeUndead(e));}
+function foeBreakHuman(e){return e&&e.shape!=='wolf'&&e.shape!=='spider'&&e.shape!=='brute'&&e.shape!=='shark'&&foeFamily(e)==='humanoid';}
+// Called by alertPack: e and every living foe within r of it with no pack yet are one pack.
+function foePackForm(e,E,r){
+  if(!e||e._pack||e.dead||e.wild)return null;
+  const m=(E||[]).filter(o=>o&&!o.dead&&!o._pack&&!o.wild&&(o===e||Math.hypot(o.x-e.x,o.z-e.z)<r));if(!m.includes(e))m.push(e);
+  const byId=(a,b)=>foeTurnId(a)<foeTurnId(b)?-1:foeTurnId(a)>foeTurnId(b)?1:0;
+  const leader=m.filter(o=>/Captain/.test(foeKindName(o))).sort(byId)[0]||m.slice().sort((a,b)=>((b.maxHp||0)-(a.maxHp||0))||byId(a,b))[0];
+  const P={m,n:m.length,leader,human:foeBreakHuman(leader),broken:false,at:null};
+  for(const o of m)o._pack=P;
+  return P;
+}
+function foePackNeed(P){return P.human?Math.ceil(2*P.n/3):Math.ceil(P.n/2);}
+// Once a tick over the list the foes' tick walks: a pack whose leader is down, or enough of it, breaks.
+function foePackTick(list){
+  let seen=null;
+  for(const e of (list||[])){const P=e&&e._pack;if(!P||P.broken||P.n<FOE_BREAK.min)continue;if(!seen)seen=new Set();if(seen.has(P))continue;seen.add(P);
+    let down=0;for(const o of P.m)if(o.dead)down++;
+    if((P.leader&&P.leader.dead)||down>=foePackNeed(P))foePackBreak(P);}
+}
+function foePackBreak(P){
+  if(!P||P.broken)return 0;P.broken=true;P.at=typeof playClockS==='number'?playClockS:0;let n=0;
+  for(const o of P.m){if(!foeBreakable(o))continue;n++;o._rout=true;o.alert=false;o._agg=false;o._flee=false;o.telegraphT=0;o._windup=null;o._turnTo=null;o._waitFrom=null;o._string=0;o._heavy=false;o._feint=0;o._routYaw=null;o._cower=false;}
+  return n;
+}
+function foeRoutSpeed(e){return foeBreakHuman(e)?FOE_BREAK.humanSpd:FOE_BREAK.beastSpd;}
+// One tick of a routed foe in the open world: away from its target, turning at most 180°/s, sliding along what blocks it. Returns
+// true when it is gone (past 30 m), having taken it out of the world.
+function foeRoutStep(e,dt,solid){
+  e.alert=false;e._agg=false; /* a blow wakes it (applyMeleeDamage): it runs on, and holds no place in the turns */
+  const T=targetOf(e);const ax=e.x-T.x,az=e.z-T.z,d=Math.hypot(ax,az);
+  if(d>FOE_BREAK.gone){foeRoutGone(e);return true;}
+  const want=Math.atan2(ax,az);if(e._routYaw==null)e._routYaw=want;
+  let dy=want-e._routYaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;
+  const mx=FOE_BREAK.turn*dt;e._routYaw+=Math.max(-mx,Math.min(mx,dy));
+  const ux=Math.sin(e._routYaw),uz=Math.cos(e._routYaw);
+  const step=foeRoutSpeed(e)*(typeof foeFootMult==='function'?foeFootMult(e):1)*(typeof foeSlowMult==='function'?foeSlowMult(e):1)*dt;
+  const nx=e.x+ux*step,nz=e.z+uz*step;
+  if(!(solid||currentZoneSolid)(nx,nz)){e.x=nx;e.z=nz;}else if(typeof foeSlide==='function')foeSlide(e,ux,uz,step);
+  return false;
+}
+// Gone: no corpse, no loot, no kill. Out of the scene; dead to every list that walks the living.
+function foeRoutGone(e){
+  e.dead=true;e._gone=true;e._rout=false;e.alert=false;try{unstagger(e);}catch(err){}
+  if(e.mesh){e.mesh.visible=false;if(e.mesh.parent)e.mesh.parent.remove(e.mesh);}
+  if(e.el){e.el.visible=false;if(e.el.parent)e.el.parent.remove(e.el);}
+  if(e.hpFg)e.hpFg.visible=false;if(e.hpBg)e.hpBg.visible=false;
+}
 function foeEliteRepick(e){
   if(!e||!e.elite)return;const B=e._eliteBase||{},p=e._elitePack;
   if(B.maxHp){e.hp=Math.min(e.hp,B.maxHp);e.maxHp=B.maxHp;}if(typeof B.maxPosture==='number'){e.maxPosture=B.maxPosture;e.posture=Math.min(e.posture,B.maxPosture);}
@@ -1399,7 +1459,18 @@ function tierLevel(t){return DANGER_LV[Math.max(1,Math.min(4,t|0||1))];}
 function regionTier(r){if(!r)return 1;if(REGION_TIER[r.id]!=null)return REGION_TIER[r.id];return BIOME_TIER[r.biome]||2;}
 // the open world: the region whose field weighs most at (x,z) among the cell's and its neighbours' (the ring widens to three
 // cells for an islet in open sea, as lairBiome does); none at all is home's tier 1 at home and 2 elsewhere
-function worldTierAt(x,z){
+// the home ring (S2919, Michael's B on #2273): within 400 m of the start town, Dunmore, the open world is at most tier 1, within
+// 800 m at most tier 2; past that every region is its own tier. A dungeon's door inside the ring follows it (dungeonTier reads this)
+const HOME_RING=[[400,1],[800,2]];
+function homeRingCap(x,z){
+  if(typeof HOME_SITES==='undefined'||typeof HOME_I==='undefined'||typeof SIZE==='undefined')return 4;
+  const t=HOME_SITES.find(s=>s.id==='dunmore');if(!t)return 4;
+  const d=Math.hypot(x-(HOME_I*SIZE+t.x),z-(HOME_J*SIZE+t.z));
+  for(const [r,cap] of HOME_RING)if(d<=r)return cap;
+  return 4;
+}
+function worldTierAt(x,z){return Math.min(worldTierRaw(x,z),homeRingCap(x,z));}
+function worldTierRaw(x,z){
   if(typeof getCell!=='function'||typeof cellOf!=='function')return 1;
   const [ci,cj]=cellOf(x,z);const regs=[];
   for(let k=1;k<=3&&!regs.length;k++)for(let i=ci-k;i<=ci+k;i++)for(let j=cj-k;j<=cj+k;j++){const c=getCell(i,j);if(c&&c.regions)regs.push(...c.regions);}
