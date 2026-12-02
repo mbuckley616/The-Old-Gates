@@ -164,7 +164,7 @@ const fight = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x
 console.log(' fight on', JSON.stringify(fight));
 check(`six skeletons with four down: none runs, the two left fight on (alert ${fight.sk.alert}, ${fight.sk.tells} ticks of a tell in 5 s)`, fight.sk.n === 6 && fight.sk.ran === 0 && fight.sk.alert === 2 && fight.sk.tells > 0, fight.sk);
 check('two Bandits are a duel: one down, the other does not run', fight.duel.n === 2 && !fight.duel.broken && !fight.duel.ran && fight.duel.alert, fight.duel);
-// 5. S2929 — on a deck: a pirate sloop's crew of three is one pack; two cut down, the third runs along her deck, and cornered at her rail
+// 5. S2931 — on a deck: a pirate sloop's crew of three is one pack; two cut down, the third runs along her deck, and cornered at her rail
 // goes over the side: gone (no corpse, no loot), so her deck is cleared (saltwater2 and blacksail waited on him for 7,200 frames)
 const deck = await page.evaluate(() => { _clearU(); const s = WORLD.siteAnywhere('dunmore');
   const port = WORLD.allPorts().sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]; WORLD.enter(port.x, port.z);

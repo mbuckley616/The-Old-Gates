@@ -261,7 +261,7 @@ function foeRoutStep(e,dt,solid){
   if(!(solid||currentZoneSolid)(nx,nz)){e.x=nx;e.z=nz;}else if(typeof foeSlide==='function')foeSlide(e,ux,uz,step);
   return false;
 }
-// Session 2929 — the break on a deck (saltwater2, blacksail red since S2918): a ship's deck is too small to run 30 m on, and its edge
+// Session 2931 — the break on a deck (saltwater2, blacksail red since S2918): a ship's deck is too small to run 30 m on, and its edge
 // is her rail. A crewman or a boarder (e._ship) runs from you along her deck as in the open, and once it gains under 0.25 m on you in
 // a second it is cornered at her rail and goes over the side: gone as past 30 m in the open (no corpse, no loot, no kill), and the deck
 // counts it cleared. Returns true when it has gone.
