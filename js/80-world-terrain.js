@@ -581,6 +581,8 @@
     // Road verge: worn ground beside the ribbon.
     const ri=roadInfo(x,z);
     if(ri&&ri.d<ROAD_BLEND){_tmpC2.setHex(0x8a7a5a);out.lerp(_tmpC2,.35*(1-sstep(ROAD_HALF,ROAD_BLEND,ri.d)));}
+    /* S2945 — a ring gate's court and way in: worn earth and grit, not a lawn (ringGateWorn, js/82; the new look's gates only) */
+    if(typeof RING_GATES!=='undefined'&&RING_GATES.size){const gw=ringGateWorn(x,z);if(gw>0){const gn=_smoothNoise(x,z,SEED+62,2.3)*.7+_smoothNoise(x,z,SEED+63,9)*.3;_tmpC2.setHex(gn>.52?0x968e80:gn<.34?0x54483a:0x7a6850);out.lerp(_tmpC2,gw*.88);}}
     // S2705 — the Mark's low ground (the Mark upland's view against P10b's Snowy Peaks; the canon's "black moor"): in a cold cell the
     // moor is dark heather in patches with tawny dead grass between, not the Gatelands' brown, and old snow lies on the flat ground
     // under the snow line, in drifts that thin out 45 m below it. The Gatelands' and Aurenne's ground is unchanged.
