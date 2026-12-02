@@ -98,6 +98,16 @@ vec3 landCol(vec3 base){
     rock = mix(rock, cl, seaC);
   }
   c = mix(c, mix(rock, base * 1.1, smoothstep(.75, .9, lum)), rk);
+  // S2911: snow lies in wind-cut drifts, long across one wind, with sastrugi ripples near: the crests stay lit white and the hollows
+  // and lees are a blue-lilac, so open snow reads as P10b's Snowy Peaks' (OG-147), not one flat sheet of white
+  float snw = smoothstep(.68, .8, lum) * smoothstep(-.03, .01, base.b - base.r) * (1. - rk);
+  if (snw > .001) {
+    vec2 wq = vec2(dot(p, vec2(.83, .56)), dot(p, vec2(-.56, .83)));
+    float dr = lfb(wq / vec2(70., 22.) + lfb(p / 140.) * 1.3);
+    float lee = smoothstep(.42, .72, dr) * (1. - smoothstep(.78, .95, dr));
+    float rip = (.5 + .5 * sin(wq.y * .9 + dr * 10.)) * (1. - smoothstep(25., 140., dist));
+    c = mix(c, c * vec3(.56, .57, .86), snw * (.3 + .6 * lee + .2 * rip));
+  }
   // trodden ground in a site's stamp
   c = mix(c, mix(c, vec3(.48,.43,.33) * (.85 + .3 * n3), .35), vLMask.x * smoothstep(.45, .7, n2) * green);
   // the sea and river bed seen through the water: shallows bright, depth into teal
