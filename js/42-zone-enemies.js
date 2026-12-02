@@ -1206,7 +1206,7 @@ function prewarmFoes(sc,cam){
 function unlockFoe(e){if(!e)return e;e.locked=false;e.minLevel=1;if(e.mesh)e.mesh.visible=true;return e;}
 
 // v80 S135 — one of them sees you, the rest of the camp hears: everyone within reach wakes
-function alertPack(e,r){try{const E=(activeZoneId==='world'&&ZONES.world)?ZONES.world.enemies:(typeof ZE!=='undefined'?ZE:[]);for(const o of E){if(o===e||o.dead||o.alert)continue;if(typeof beastAtPeace==='function'&&beastAtPeace(o)){if(!(e._struck||e.hp<e.maxHp))continue;o._struck=true;} /* S777 — the Wolf-Mother's Cloak: a beast wakes only for a packmate you struck, and then stays awake */if(Math.hypot(o.x-e.x,o.z-e.z)<r)o.alert=true;}}catch(err){}}
+function alertPack(e,r){try{const E=(activeZoneId==='world'&&ZONES.world)?ZONES.world.enemies:(typeof ZE!=='undefined'?ZE:[]);for(const o of E){if(o===e||o.dead||o.alert)continue;if(typeof beastAtPeace==='function'&&beastAtPeace(o)){if(!(e._struck||e.hp<e.maxHp))continue;o._struck=true;} /* S777 — the Wolf-Mother's Cloak: a beast wakes only for a packmate you struck, and then stays awake */if(Math.hypot(o.x-e.x,o.z-e.z)<r)o.alert=true;}if(typeof foePackForm==='function')foePackForm(e,E,r); /* S2918 — the pack it woke, for the break */}catch(err){}}
 // v80 S135 — an archer's arrow: a shaft that flies flat at the player and can be blocked
 const ZARROWS=[];
 function fireZoneArrow(e,sc){const T=targetOf(e),ax=T.x-e.x,az=T.z-e.z,ad=Math.hypot(ax,az)||1;
@@ -1285,6 +1285,7 @@ function tickZoneEnemies(dt,now,sc){
       if(e.mesh)e.mesh.visible=true;
     }
   });
+  try{foePackTick(ZE);}catch(err){} /* S2918 — a pack whose leader, or enough of it, is down breaks */
   ZE.forEach(e=>{
     if(e.dead||e.locked)return;
     if(e._duelHold)return; /* S373 — Rowe holds: talking, or on one knee */
@@ -1294,6 +1295,7 @@ function tickZoneEnemies(dt,now,sc){
     // that predate v61gj). Idempotent — no-op if already stamped. Then regen tick.
     if(typeof e.posture!=='number') initPosture(e);
     tickPostureRegen(e, dt, now);
+    if(e._rout){if(!foeRoutStep(e,dt)){const _ry=foeY(e);e.mesh.position.set(e.x,_ry,e.z);e.mesh.lookAt(e.x+Math.sin(e._routYaw),_ry,e.z+Math.cos(e._routYaw));e.combatYaw=e._routYaw;if(e.el)e.el.position.set(e.x,_ry+.8,e.z);if(e.hpFg){e.hpFg.scale.x=e.hp/e.maxHp;e.hpFg.position.x=(e.hp/e.maxHp-1)*.275;}}return;} /* S2918 — a broken pack's survivor runs: no turn, no blow (foeRoutStep, 74-strikes.js) */
     const T=targetOf(e); /* S468 — co-op rule: the foe's target, never px/pz */
     const dist=Math.hypot(T.x-e.x,T.z-e.z);
     // v61c2 — Boss-specific tick block. Runs alongside the standard enemy
