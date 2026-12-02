@@ -924,12 +924,15 @@ function morph(G) {
 }
 
 // a garment: a fitting shell's region, pushed out along its normals, skinned like the body
+// no point is pushed across the body's middle (Session 2932): in a groove on the middle (the small of a slight back, the crotch, between
+// the breasts) the normals of the two sides meet, and a 3–5 cm push carried each side's points past the middle's, folding the shell over
+// on itself; a point that would cross stops on the middle, so the shell bridges the groove as cloth does
 // the skirts (Session 1164 adds the knee-length tunic, OG-109's Mark formal tunic worn longer): a short one is cut from its own small
 // region at rest -.2; a knee-length one from the long skirt's shell at -.345, over the kneecap (the joint is at -.369); a long one is the whole shell
 const SKIRT_CUT = { short: -.2, knee: -.345, long: -2 }, skirtR = D => D.skirt === 'short' ? PACK.R.skirtShort : PACK.R.skirtLong;
 function geomFor(P, index, push = 0) {
   const g = new THREE.BufferGeometry(), pos = P.slice(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(index, 1)); g.computeVertexNormals();
-  if (push) { const n = g.attributes.normal.array, used = new Uint8Array(PACK.N), R0 = PACK.rest; for (const i of index) used[i] = 1; for (let i = 0; i < PACK.N; i++) if (used[i]) { const d = typeof push === 'function' ? push(R0[i * 3], R0[i * 3 + 1], R0[i * 3 + 2], i) : push; pos[i * 3] += n[i * 3] * d; pos[i * 3 + 1] += n[i * 3 + 1] * d; pos[i * 3 + 2] += n[i * 3 + 2] * d; } g.computeVertexNormals(); }
+  if (push) { const n = g.attributes.normal.array, used = new Uint8Array(PACK.N), R0 = PACK.rest; for (const i of index) used[i] = 1; for (let i = 0; i < PACK.N; i++) if (used[i]) { const d = typeof push === 'function' ? push(R0[i * 3], R0[i * 3 + 1], R0[i * 3 + 2], i) : push; const x0 = pos[i * 3]; pos[i * 3] += n[i * 3] * d; if (x0 * pos[i * 3] < 0) pos[i * 3] = 0; pos[i * 3 + 1] += n[i * 3 + 1] * d; pos[i * 3 + 2] += n[i * 3 + 2] * d; } g.computeVertexNormals(); }
   g.setAttribute('aBase', new THREE.BufferAttribute(PACK.rest, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(PACK.skinIndex, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(PACK.skinWeight, 4)); return g;
 }
 function clip(index, P, f) { const out = []; for (let t = 0; t < index.length; t += 3) { const a = index[t], b = index[t + 1], c = index[t + 2], y = (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3; if (f(y)) out.push(a, b, c); } return new Uint32Array(out); }
