@@ -7,6 +7,7 @@
 // ceil(n/2) for beasts. Its survivors run straight away from you, people at 4.2 m/s and beasts at 6.0, holding no turn and striking no
 // blow; past 30 m they are gone, with no corpse. A camp whose foes are dead or fled is cleared. The undead fight on, and two is a duel.
 // These sections are driven by the game's own loop at fixed 1/60 ticks.
+// Session 2923 — below ground (section 4): in a fort or a lair a broken pack's survivors run to the cell farthest from you and cower.
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -147,5 +148,49 @@ const fight = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x
 console.log(' fight on', JSON.stringify(fight));
 check(`six skeletons with four down: none runs, the two left fight on (alert ${fight.sk.alert}, ${fight.sk.tells} ticks of a tell in 5 s)`, fight.sk.n === 6 && fight.sk.ran === 0 && fight.sk.alert === 2 && fight.sk.tells > 0, fight.sk);
 check('two Bandits are a duel: one down, the other does not run', fight.duel.n === 2 && !fight.duel.broken && !fight.duel.ran && fight.duel.alert, fight.duel);
+// 4. S2923 — below ground: a fort's pack (goblins, seed 7101) breaks as in the open, and each survivor runs along the cells to the cell
+// it can reach farthest from you and cowers there (e._cower, S2916's pose): no blow, no tell, killable. A gate's foes make no pack.
+await page.evaluate(() => { window._prevDScene = typeof dScene !== 'undefined' ? dScene : null; level = 6;
+  goToDungeon(Object.assign({}, PORTALS[0], { id: 'dyn_7101', theme: 'goblin', seed: 7101, size: 'medium', interior: 'fort_barracks', kind: 'fort_door', zone: 'world', tutorial: false })); });
+for (let k = 0; k < 40 && !(await page.evaluate(() => activeZoneId === 'dungeon' && scene === dScene && dScene !== window._prevDScene)); k++) await page.waitForTimeout(500);
+await page.waitForTimeout(1500);
+const below = await page.evaluate(() => { const out = { breaks: foeDunBreaks() };
+  { const cp = currentPortal; currentPortal = Object.assign({}, cp, { interior: 'cave', kind: 'gate', lair: null, lairDoor: null }); out.gate = foeDunBreaks(); currentPortal = cp; }
+  const free = (x, z) => !dSolid(x, z) && !dSolid(x + .5, z) && !dSolid(x - .5, z) && !dSolid(x, z + .5) && !dSolid(x, z - .5);
+  const F = ENEMIES.filter(e => !e.dead && (e.floor || 1) === 1 && foeBreakable(e) && foeBreakHuman(e)); out.kinds = F.map(e => e.name);
+  if (F.length < 4) return out; const P = F.slice(0, 4);
+  // a free spot with a free ring of 2.5 m round it
+  let S = null; for (let c = 1; c < dC - 1 && !S; c++) for (let r = 1; r < dR - 1 && !S; r++) { const x = dAt(c), z = dAt(r); if (!free(x, z)) continue;
+    const ring = []; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; ring.push({ x: x + Math.sin(a) * 2.5, z: z + Math.cos(a) * 2.5 }); }
+    if (ring.every(p => free(p.x, p.z))) S = { x, z, ring }; }
+  if (!S) return out;
+  for (const x of ENEMIES) if (!P.includes(x) && !x.dead && (x.floor || 1) === 1) { x.dead = true; x._tmp = true; }
+  px = S.x; pz = S.z; jumpY = 0; currentFloor = 1; P.forEach((e, i) => { e.x = S.ring[i].x; e.z = S.ring[i].z; e.alert = false; e._pack = null; e.dormant = false; e.disguised = false; e.canFlee = false; });
+  P[0].alert = true; _drive(() => { PHP = 1e6; dead = false; ROLL = null; return false; }, 2);
+  const pk = P[0]._pack; out.n = pk && pk.n; out.one = !!pk && P.every(e => e._pack === pk);
+  if (!pk) return out; const L = pk.leader; killE(L); const lost0 = PHP;
+  let tells = 0, lost = 0, cowerAt = null; const start = new Map(P.map(e => [e, { x: e.x, z: e.z }]));
+  _drive((n) => { PHP = 1e6; dead = false; ROLL = null; for (const e of P) if (!e.dead && e.telegraphT > 0) tells++;
+    const live = P.filter(e => !e.dead); if (cowerAt == null && live.length && live.every(e => e._cower)) cowerAt = n; return cowerAt != null && n > cowerAt + 30; }, 1800);
+  const live = P.filter(e => !e.dead); const walk = foeCellWalk(dCellOf(px), dCellOf(pz));
+  out.leader = L.name; out.broken = !!pk.broken; out.live = live.length; out.rout = live.filter(e => e._rout).length; out.cower = live.filter(e => e._cower).length;
+  out.cowerAt = cowerAt; out.tells = tells; out.gone = P.filter(e => e._gone).length;
+  // how far each ended from you by the cells' walk, against the farthest its floor holds that it could reach
+  let maxW = 0; for (let k = 0; k < walk.length; k++) if (walk[k] > maxW) maxW = walk[k];
+  out.ends = live.map(e => ({ w: walk[dCellOf(e.z) * dC + dCellOf(e.x)], d: +Math.hypot(e.x - start.get(e).x, e.z - start.get(e).z).toFixed(1) })); out.maxW = maxW;
+  // still and harmless for 3 s with you beside it; then struck down, an ordinary death
+  const c = live[0]; if (c) { const a = { x: c.x, z: c.z }; px = c.x + 1.2; pz = c.z; if (dSolid(px, pz)) px = c.x - 1.2; let t2 = 0;
+    _drive(() => { PHP = 1e6; dead = false; if (c.telegraphT > 0) t2++; return false; }, 180);
+    out.still = +Math.hypot(c.x - a.x, c.z - a.z).toFixed(3); out.tells2 = t2; out.alert2 = c.alert;
+    killE(c); out.killed = c.dead && !c._gone; }
+  for (const x of ENEMIES) if (x._tmp) { x.dead = false; x._tmp = false; } return out; });
+console.log(' below', JSON.stringify(below));
+check(`in a fort a pack forms below ground (${below.n} of ${(below.kinds || []).length} goblins, one pack), and in a gate none does (${below.gate})`, below.breaks && below.gate === false && below.n === 4 && below.one, below);
+check(`its leader falls (${below.leader}) and the three left run and cower (${below.rout} routed, ${below.cower} cowering, by tick ${below.cowerAt}), none gone (${below.gone})`,
+  below.broken && below.live === 3 && below.rout === 3 && below.cower === 3 && below.gone === 0, below);
+check(`each runs off along the cells, to a cell far from you (${(below.ends || []).map(e => e.w).join(', ')} cells' walk of the floor's farthest ${below.maxW})`,
+  (below.ends || []).length === 3 && below.ends.every(e => e.w >= below.maxW * .6 && e.d > 5), below);
+check(`no tell while it runs or cowers (${below.tells}; ${below.tells2} with you beside it, standing still ${below.still} m), and struck down it dies as any foe`,
+  below.tells === 0 && below.tells2 === 0 && below.still < .05 && below.killed, below);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

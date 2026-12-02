@@ -1267,6 +1267,7 @@ function loop(now){
         dmgNum(e,dmg,info); /* S761 — #198 A: the number, not the line */
         if(e.hp<=0)killE(e,dmgTag(info,e));dScene.remove(fb);BALLS.splice(i,1);}});}
     staggerSweep();
+    try{foeDunPack(ENEMIES,currentFloor);}catch(err){} /* S2923 — a fort's or a lair's pack, and its break (74-strikes.js) */
     ENEMIES.forEach(e=>{if(e.dead||e.floor!==currentFloor)return;if(typeof dFoeIce==='function')dFoeIce(e); /* S1692 — a foe on a frozen pool stands on its ice */const T=targetOf(e);const dist=Math.hypot(T.x-e.x,T.z-e.z);
       if(e.flier&&typeof eagleTick==='function'&&eagleTick(e,dt,T,dist))return; /* S2116 — the dusk eagle flies on its own tick (68-dungeon-misc.js) */
       // S222 — a slime quivers, faster as it creeps; a fire elemental's flames flicker and its core eases back to its glow
@@ -1278,6 +1279,7 @@ function loop(now){
       // out of detection range still recovers cleanly while off-screen.
       if(typeof e.posture!=='number') initPosture(e);
       tickPostureRegen(e, dt, now);
+      if(e._rout){foeCowerStep(e,dt,T);const _cy=e.baseY;e.mesh.position.set(e.x,_cy,e.z);if(e._cower)e.mesh.lookAt(T.x,_cy,T.z);else e.mesh.lookAt(e.x+Math.sin(e._routYaw||0),_cy,e.z+Math.cos(e._routYaw||0));e.el.position.set(e.x,.8,e.z);return;} /* S2923 — broken below ground: it runs to the cell farthest from you and cowers (foeCowerStep, 74-strikes.js) */
       if(e.cloakSleep&&typeof cloakSleepTick==='function'&&cloakSleepTick(e))return; /* S992 — the cloak's master sleeps until struck (#270 1A) */
       // v63 — Directional detection. canSeePlayer combines distance,
       // sneak/buff modulation, vision cone, and hearing radius. LOS still
