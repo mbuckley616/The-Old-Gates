@@ -731,6 +731,24 @@ function wgAttack(w,s,p){const q=wgZero();
 const WGB={up:.75,wyrm:.3,tau:.08};
 const WG_WING_REAR={raise:[1,1.8],slam:[1,2.4],open:[.4,.35]};
 const WG_WING_DROOP={tau:.3,heave:.06}; /* Session 2885 — standing winded a dragon's wings droop open to the ground (rig.wDroop 0..1, eased in τ 0.3 s by the rear's own weight): the kit's fold goes to 1, the plan's "hang open to the ground", the beat damped to a fifth and the wings heaving with the flanks (1.1 Hz, ± heave rad) */ /* Session 2881 — a dragon's wings while it rears: [how open (rig.wing), the beat's pace over the roused 6.5 rad/s]; the charge leaves them as they were */ /* a lair's wyrm already fills its cavern (dragonBody): it rears only a little, its wings up; under the open sky (S2877) a dragon rears as far as a bear */
+// Session 2936 — the dragon's tail sweep posed (owed by S2935: the sweep held the body still and glowed through its tell). Through the tell
+// (e._sweep, its own 0.7 s ×0.9 a phase) the tail coils to the side away from you, its three driver joints turned about y, the spine turned
+// a little the other way and the head looking back over that shoulder at you; when the tell ends (the rules strike then) the tail whips
+// across its back through where you stand in WG_SWEEP.whip s, past the middle to the far side, and comes back to rest in WG_SWEEP.back s.
+// The side is fixed at the tell's start from where you stand off its back (straight behind: by its id). The kit's dragon spreads the
+// driver's tail turn over its ten joints (hcWings, ×1.5), so the coil reads along the whole tail. Pose only: no rule reads it.
+const WG_SWEEP={tail:[.5,.42,.32],spine:.14,neck:.38,head:.22,whip:.3,back:.55,over:1};
+function wgTailSweep(rig,e,p){const S=e&&e._sweep,ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};let f=0;
+  if(S){if(rig._swT0!==S.t0){rig._swT0=S.t0;rig._swDone=false;const T=typeof targetOf==='function'?targetOf(e):null,y=e.combatYaw||0;
+      const lat=T?(T.x-e.x)*Math.cos(y)-(T.z-e.z)*Math.sin(y):0;rig._swS=Math.abs(lat)>.15?Math.sign(lat):(String(e.id||'').length%2?1:-1);}
+    f=ease((playClockS-S.t0)/(S.tell||.7));if(f>=.98)rig._swDone=true;}
+  else if(rig._swT0!=null){const u=playClockS-(e._sweepEnd??-99);
+    if(rig._swDone&&u>=0&&u<WG_SWEEP.whip)f=1-(1+WG_SWEEP.over)*ease(u/WG_SWEEP.whip);
+    else if(rig._swDone&&u>=0&&u<WG_SWEEP.whip+WG_SWEEP.back)f=-WG_SWEEP.over*(1-ease((u-WG_SWEEP.whip)/WG_SWEEP.back));
+    else{rig._swT0=null;rig._swDone=false;rig._swK=0;return;}}
+  else return;
+  const s=rig._swS||1,g=f*s;rig._swK=f;WG_SWEEP.tail.forEach((a,i)=>{p['tail'+(i+1)][1]+=a*g;});
+  const look=Math.max(0,f);p.spine[1]+=WG_SWEEP.spine*g;p.neck[1]+=WG_SWEEP.neck*s*look;p.head[1]+=WG_SWEEP.head*s*look;} /* a driver tail joint's +y carries the tip to its own −x, a neck's +y the head to +x (s, the side you stand on) */
 function wgBossPose(rig,e,p,dt){const W=typeof bossPoseWhat==='function'&&!rig.limp?bossPoseWhat(e):null;
   const k0=rig._bpK||0;rig._bpK=k0+((W?1:0)-k0)*(1-Math.exp(-dt/WGB.tau));if(!W&&rig._bpK<.004){rig._bpK=0;rig._bpW=null;return;}
   if(W)rig._bpW=W;const w=rig._bpW;if(!w)return;const K=rig._bpK,add=(j,x,f)=>{p[j][0]+=x*f;},set=(j,x,f)=>{p[j][0]+=(x-p[j][0])*f;};
@@ -902,7 +920,7 @@ function tickCreatures(dt,now){
     if(tot>0){WG.JOINTS.forEach(j=>{const a=out[j];a[0]/=tot;a[1]/=tot;a[2]/=tot;});out.drop/=tot;}
     const w=e?(e._wind||0):0,st=e&&e._lunge!=null?Math.sin(Math.max(0,e._lunge)/.3*Math.PI):0;
     if(w>0||st>0)wgAttack(w,st,out);
-    if(e&&(e.master||rig._bpK||typeof bossPhased==='function'&&bossPhased(e)))wgBossPose(rig,e,out,dt); /* S2866 — a master beast rears on its hind legs, comes down, stands winded, lowers its head to charge; S2877 — the Faolchú and a world dragon too, as the rules phase them */
+    if(e&&(e.master||rig._bpK||typeof bossPhased==='function'&&bossPhased(e)))wgBossPose(rig,e,out,dt);if(e&&e.dragon&&(e._sweep||rig._swT0!=null))wgTailSweep(rig,e,out); /* S2936 — the tail sweep's coil and whip; S2866 — a master beast rears on its hind legs, comes down, stands winded, lowers its head to charge; S2877 — the Faolchú and a world dragon too, as the rules phase them */
     if(rig.B.wingL){const roused=e&&(e.alert||e._agg)?1:0,bp=rig._bpK&&rig._bpW?rig._bpW.m:null,DW=WG_WING_REAR[bp]||null;
       rig.wing=(rig.wing||0)+((DW?roused+(DW[0]-roused)*rig._bpK:roused)-(rig.wing||0))*(1-Math.exp(-dt/(DW?.15:.5)));rig.flap=((rig.flap||0)+dt*6.5*(DW?1+(DW[1]-1)*rig._bpK:1))%(Math.PI*2);rig.wDroop=(rig.wDroop||0)+((bp==='open'?rig._bpK:0)-(rig.wDroop||0))*(1-Math.exp(-dt/WG_WING_DROOP.tau));if(rig.wDroop<.002)rig.wDroop=0;} /* S2881 — a dragon's wings in its rear: spread and beating hard going up and in the slam, half-folded and slow standing winded (WG_WING_REAR) */
     wgApply(rig,out);
