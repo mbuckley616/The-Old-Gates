@@ -223,7 +223,9 @@ function foeBreakHuman(e){return e&&e.shape!=='wolf'&&e.shape!=='spider'&&e.shap
 // Called by alertPack: e and every living foe within r of it with no pack yet are one pack.
 function foePackForm(e,E,r){
   if(!e||e._pack||e.dead||e.wild)return null;
-  const m=(E||[]).filter(o=>o&&!o.dead&&!o._pack&&!o.wild&&(o===e||Math.hypot(o.x-e.x,o.z-e.z)<r));if(!m.includes(e))m.push(e);
+  /* S2930 — a site's foes (a camp's, a glade's) are one pack by their site, however far apart they stand (the critic's s2238: Dunowen
+     Camp's five, up to 23 m apart, woke as three packs and its Captain's fall broke none); a foe of no site takes those within r */
+  const m=(E||[]).filter(o=>o&&!o.dead&&!o._pack&&!o.wild&&(o===e||(e._site?o._site===e._site:Math.hypot(o.x-e.x,o.z-e.z)<r)));if(!m.includes(e))m.push(e);
   const byId=(a,b)=>foeTurnId(a)<foeTurnId(b)?-1:foeTurnId(a)>foeTurnId(b)?1:0;
   const leader=m.filter(o=>/Captain/.test(foeKindName(o))).sort(byId)[0]||m.slice().sort((a,b)=>((b.maxHp||0)-(a.maxHp||0))||byId(a,b))[0];
   const P={m,n:m.length,leader,human:foeBreakHuman(leader),broken:false,at:null};

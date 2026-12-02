@@ -120,6 +120,22 @@ check(`past 30 m they are gone, out of the scene, with no corpse (${bandits.gone
   bandits.gone === 5 && bandits.inScene === 0 && bandits.ticks < 1500 && bandits.corpses0 === bandits.corpses1, bandits);
 check('the camp reads cleared once its Captain is dead and the rest have fled', bandits.cleared, bandits);
 
+// 1b. S2930 — a camp's foes are one pack by their site, however far apart (the critic's s2238: Dunowen Camp's five, up to 23 m apart,
+// woke as three packs, and its Captain's fall broke none). Five of one site laid 12 m round a spot (24 m across); an archer at the
+// far side sees you first: one pack of five, led by the Captain, who stands 24 m from it; he falls and the other four run
+const spread = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x; pz = o.z; PHP = 1e6;
+  const kinds = ['Bandit Archer', 'Bandit', 'Bandit Archer', 'Bandit Captain', 'Bandit'];
+  const P = kinds.map((k, i) => { const a = i * 2 * Math.PI / kinds.length; const e = _spawnU(k, o.x + Math.sin(a) * 12, o.z + Math.cos(a) * 12); e._site = 'test:spread'; return e; });
+  const stray = _spawnU('Bandit', o.x + 40, o.z); /* a foe of no site 28 m off stays out of it */
+  P[0].alert = true; alertPack(P[0], 16);
+  const pk = P[0]._pack, cap = P.find(e => /Captain/.test(e.name)), far = +Math.hypot(cap.x - P[0].x, cap.z - P[0].z).toFixed(1);
+  const one = !!pk && P.every(e => e._pack === pk), n = pk && pk.n, leader = pk && pk.leader && pk.leader.name, strayIn = !!stray._pack;
+  _kill(cap); _drive(() => { PHP = 1e6; dead = false; return false; }, 2);
+  const routed = P.filter(e => !e.dead && e._rout).length; P.forEach(_dropU); _dropU(stray);
+  return { one, n, leader, far, strayIn, routed, broken: !!(pk && pk.broken) }; });
+console.log(' spread', JSON.stringify(spread));
+check(`a camp of five spread 24 m across wakes from one foe as one pack of ${spread.n}, led by its Captain ${spread.far} m from the one that saw you (a foe of no site out of it), and his fall breaks it: ${spread.routed} run`,
+  spread.one && spread.n === 5 && spread.leader === 'Bandit Captain' && spread.far > 16 && !spread.strayIn && spread.broken && spread.routed === 4, spread);
 // 2. four wolves: the first down holds, the second breaks them (ceil(4/2)); they run at 6 m/s
 const wolves = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x; pz = o.z; PHP = 1e6;
   const P = _wake(['Wolf', 'Wolf', 'Wolf', 'Wolf'], 3); const pk = P[0]._pack;
