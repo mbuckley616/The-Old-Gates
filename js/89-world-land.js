@@ -25,7 +25,8 @@ float lfb(vec2 p){ float a = 0., m = .5; for (int i = 0; i < 4; i++) { a += m * 
 `;
 // ── the terrain ──────────────────────────────────────────────────────────────────────────────────────────────────
 // aMask per vertex: x the trodden ground of a site's stamp, y the woods (the region's tree density where trees grow),
-// z the open country where fields are laid (plains and autumn country, away from roads, stamps and the shore).
+// z the open country where fields are laid (plains and autumn country, away from roads, stamps and the shore); in a cold cell (the Mark)
+// it is written -1-field (S2914), and the shader reads the field back with landFz and the cold with landCold.
 const LAND_FIELD_BIOMES={plains:1,autumn:.8,moor:.25};
 function landMask(geo,ox,oz){
   if(!LAND.on)return;
@@ -35,9 +36,10 @@ function landMask(geo,ox,oz){
     const st=stampAt(x,z);const ri=roadInfo(x,z);const rd=ri?ri.d:99;
     let field=0,wood=0;const ws=regionWeights(x,z);
     for(const e of ws){if(e.w<=0)continue;field+=e.w*(LAND_FIELD_BIOMES[e.r.biome]||0);wood+=e.w*(e.r.density||0)*(e.r.trees&&e.r.trees!=='dead'?1:.3);}
-    if(typeof markStand==='function'&&coldCellAt(x,z)){const ms=markStand(x,z,slopeNormalY(x,z),h);if(ms>0)wood=Math.max(wood,ms/.3*.85);} /* S2907 — a stand of the Mark's snow-pines is a wood from afar too */
+    const cold=typeof coldCellAt==='function'&&coldCellAt(x,z);
+    if(cold&&typeof markStand==='function'){const ms=markStand(x,z,slopeNormalY(x,z),h);if(ms>0)wood=Math.max(wood,ms/.3*.85);} /* S2907 — a stand of the Mark's snow-pines is a wood from afar too */
     const away=sstep(ROAD_BLEND,ROAD_BLEND+14,rd)*(st&&!st.natural?0:1)*sstep(2.5,7,h);
-    m.setXYZ(i,st&&!st.natural?1:0,Math.min(1,wood*1.2)*sstep(1.6,4,h),Math.min(1,field)*away);}
+    const fz=Math.min(1,field)*away;m.setXYZ(i,st&&!st.natural?1:0,Math.min(1,wood*1.2)*sstep(1.6,4,h),cold?-1-fz:fz);} /* S2914 — a cold cell's vertex carries its field as -1-field, so the shader knows the Mark */
   m.needsUpdate=true;
 }
 function landTerrainMat(){
@@ -64,7 +66,8 @@ vec3 landCol(vec3 base){
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); vec2 r = o + vec2(lh12(ip + o), lh12(ip + o + 7.3)) - ff; float d = dot(r, r);
     if (d < d1) { d2 = d1; d1 = d; id = ip + o; } else if (d < d2) d2 = d; }
   float edge = sqrt(d2) - sqrt(d1);
-  float fm = vLMask.z * green * smoothstep(.16, .06, slope) * smoothstep(uLandK.y, uLandK.y * 3., dist);
+  float landFz = vLMask.z < -.5 ? -vLMask.z - 1. : max(vLMask.z, 0.), landCold = smoothstep(-.4, -.9, vLMask.z);
+  float fm = landFz * green * smoothstep(.16, .06, slope) * smoothstep(uLandK.y, uLandK.y * 3., dist);
   vec3 field = landField(lh12(id * 1.37)) * (.86 + .26 * n2) * (.7 + .5 * lum / .45);
   field *= .93 + .1 * (sin(dot(p, normalize(vec2(lh12(id), lh12(id + 3.)) - .5)) * 1.3) * .5 + .5);
   float keep = step(.22, lh12(id + 11.));
@@ -98,9 +101,23 @@ vec3 landCol(vec3 base){
     rock = mix(rock, cl, seaC);
   }
   c = mix(c, mix(rock, base * 1.1, smoothstep(.75, .9, lum)), rk);
-  // S2911: snow lies in wind-cut drifts, long across one wind, with sastrugi ripples near: the crests stay lit white and the hollows
+  // S2913: snow lies in wind-cut drifts, long across one wind, with sastrugi ripples near: the crests stay lit white and the hollows
   // and lees are a blue-lilac, so open snow reads as P10b's Snowy Peaks' (OG-147), not one flat sheet of white
-  float snw = smoothstep(.68, .8, lum) * smoothstep(-.03, .01, base.b - base.r) * (1. - rk);
+  // S2914: the Mark's heather where the old snow does not lie was soft dark blotches 40-80 m across (the vertex colour's lerp from the
+  // heather to the snow), which read as cloud shadows. Near the eye the blend is cut per pixel instead: the snow takes the heather's
+  // margins and shows in flecks through its cores, so the dark ground is broken patches and tufts through the snow, with hard edges
+  // (only in a cold cell, and only a colour on the line from the heather to the snow, so the cold slate keeps its own)
+  vec3 hH = vec3(.137,.153,.176), hD = vec3(.71,.71,.702);
+  float hoff = length(base - hH - hD * clamp(dot(base - hH, hD) / dot(hD, hD), 0., 1.));
+  float hcold = landCold * (1. - smoothstep(.028, .045, hoff)) * step(3.4, vLW.y) * (1. - rk) * (1. - smoothstep(150., 400., dist));
+  float hcov = 0.;
+  if (hcold > .001) {
+    float sn = clamp((lum - .15) / .67, 0., 1.);
+    hcov = smoothstep(.46, .54, sn * .7 + .33 + (lfb(p / 5.) - .5) * 1.2 + (lvn(p / 1.2) - .5) * .25);
+    vec3 hc = vec3(.14,.15,.18) * (.7 + .6 * n2), sc = vec3(.85,.86,.88) * (.9 + .14 * n1);
+    c = mix(c, mix(hc, sc, hcov), hcold);
+  }
+  float snw = max(smoothstep(.68, .8, lum) * smoothstep(-.03, .01, base.b - base.r) * (1. - rk), hcold * hcov);
   if (snw > .001) {
     vec2 wq = vec2(dot(p, vec2(.83, .56)), dot(p, vec2(-.56, .83)));
     float dr = lfb(wq / vec2(70., 22.) + lfb(p / 140.) * 1.3);
