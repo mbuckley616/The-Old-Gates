@@ -237,7 +237,7 @@ console.log('  elite:', JSON.stringify(elite));
   check(`one of a tier-3 pack of three is the elite, and it is marked: a scar (${E[0] && E[0].scar}), its hood down, its weapon gilt; the other two plain, and its id's own genome unchanged (hood ${E[0] && E[0].plainHood})`,
     elite.chosen && E.length === 1 && elite.out.every(o => o.built) && !!E[0].scar && E[0].hood === 'down' && !E[0].hoodUp && E[0].gilt && E[0].plainHood === 'up'
     && N.every(o => o.hood === 'up' && o.hoodUp && !o.gilt), elite); }
-// S2915 — cowering (foes and bosses B: a broken pack's survivor below ground cowers, killable, no blow; e._cower, set by the rules). The
+// S2916 — cowering (foes and bosses B: a broken pack's survivor below ground cowers, killable, no blow; e._cower, set by the rules). The
 // Highwayman, alive and built: down on its haunches, its head bone under 0.7 of where it stands (0.63), the left hand clasped to the nape (within 0.3 m
 // of the head), what it holds kept off the floor; and when e._cower is cleared it stands again as it was
 const cower = await page.evaluate(() => { const f = _F.find(f => f.n === 'Highwayman'), rig = f.rig, e = f.e, B = rig.B, v = new THREE.Vector3(), y0 = e.mesh.position.y;

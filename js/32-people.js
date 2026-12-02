@@ -1394,7 +1394,7 @@ function pwCrouch(t,o){const p=pwZero();const h=.2,z=.07;const [th,kn]=pwIK(z,-h
   p.thL=[th,0,.12];p.thR=[th,0,-.12];p.knL=[kn,0,0];p.knR=[kn,0,0];p.anL=[-(th+kn)+.05,0,-.08];p.anR=[-(th+kn)+.05,0,.08];
   p.spine=[.6,0,0];p.neck=[-.35,0,0];p.head=[-.3,0,0];p.shL=[-.75,0,.18];p.shR=[-.75,0,-.18];p.elL=[-.35,0,0];p.elR=[-.35,0,0];p.wrL=[.3,0,0];p.wrR=[.3,0,0];
   p.hipsY=h+PW.FOOT+PW.HIPJ;return p;}
-// S2915 — cowering (foes and bosses B, the break below ground: a broken pack's survivor "runs to the reachable cell farthest from you and
+// S2916 — cowering (foes and bosses B, the break below ground: a broken pack's survivor "runs to the reachable cell farthest from you and
 // cowers there, killable, no blow"; Michael's A on #2253). Down on its haunches, the knees apart, the trunk curled over them and the head
 // down; the left hand clasped to the nape, its elbow forward by the face, and the right fist drawn in under the chin, the weapon's point to the floor (tickPeople); it shakes.
 // Set by the rules with e._cower (the systems builder's break); a look only, blended in and out as any mode.
@@ -1835,7 +1835,7 @@ function tickPeople(dt,now){
     if(rig.sit)mode='sit'; // S2197 — on a bench (the ring's watchers, ringCrowdTick)
     if(rig.ride){mode='ride';rideTick(rig);} /* S2289 — astride a horse (the road's rider) */
     if(rig.play)mode='play'; /* S2206 — a child at a game (kidsTick) */
-    if(rig.foe&&rig.e&&rig.e._cower&&!rig.limp){mode='cower';if(rig.w.cower==null)rig.w.cower=0;} /* S2915 — a broken survivor cowers below ground (pwCower) */
+    if(rig.foe&&rig.e&&rig.e._cower&&!rig.limp){mode='cower';if(rig.w.cower==null)rig.w.cower=0;} /* S2916 — a broken survivor cowers below ground (pwCower) */
     if(rig.g.ghoul&&mode==='run')mode='walk'; // S534 — a ghoul never runs: a fast hobble on its limp
     if(rig.g.wraith){mode='idle';root.position.y=(.24+.05*Math.sin(now*.0021+rig.g.phase))*SCALE.ROOM_K;} // a wraith takes no steps: it glides, a little off the ground (S905, F2a: as high against its taller body as before)
     const t=now/1000*rig.g.tempo+rig.g.phase;
