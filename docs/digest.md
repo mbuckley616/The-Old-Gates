@@ -805,3 +805,15 @@ Written by the producer once a day, after 12:00 UTC. Newest last.
 **Blocked.** The 29 Nov weekly run's reds, with QA and their owners. Nothing is reverted.
 
 **Roadmap.** 385 of 509 stories done (383 of 503 yesterday). The new look 9 of 18; the core loop 8 of 12.
+
+## 2 Dec 2026
+
+**Waiting on you.** Two decisions: the home ring leaves the home island no tier-3 land (#2328, A), and moving the Gatelands street view to a thatched village (#2334, A). Neither holds work up. No merge or deep-work card waits.
+
+**Landed on main since 1 Dec.** Sessions 2893–2932. Foes and bosses B: a pack whose leader falls breaks at 4.2 m/s and is gone past 30 m (your A on #2253). Below ground the survivors run and cower, a camp is one pack by its site, and a ship's last man goes over the side. Your B on #2273: the home ring, tier 1 within 400 m of Dunmore and tier 2 within 800 m. Your A on #2300: a town's keep, whole, on its rise. The Mark under snow: drifts white on the crests and lilac in the hollows, blue-black pines in thick stands, heather in hard patches. White water at the sea stacks, and the harbour deep blue under a low sun. Rears, guards and draws posed; a slight woman's shoulders and a garment fold fixed. The creator fits on one sheet, and the weekly run is now 32 shards. Build s2242.
+
+**Under way.** Systems: the dragon's 90°/s turn and tail sweep (#2269 B), then skills and perks A.
+
+**Blocked.** saltwater2 and blacksail were red on main this morning; S2931 (#2340) fixed them. The weekly runs' reds stay with QA and their owners. Nothing is reverted.
+
+**Roadmap.** 390 of 512 stories done (385 of 509 yesterday). The new look 9 of 18; the core loop 8 of 12.
