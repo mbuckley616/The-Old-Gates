@@ -960,7 +960,10 @@
       /* S2720 — the Mark's moor stands in dark stands of pine (P10b's Snowy Peaks), not one lone tree in a hundred metres: in a cold cell a broad
          field (stands about 150–300 m across) gathers its trees, so where it is high the lattice point takes a tree about one time in three, whatever the region's
          density, and the moor between is open. Its trees are the dark conifers (below), and the slope and the height still thin it */
-      const stand=cold?markStand(x,z,ny,h):0;
+      /* S2929 — a stand's core is a wood, not a scatter: P10b's Snowy Peaks paints its conifers shoulder to shoulder, and at one lattice
+         point in three a stand read from 250 m as pines dotted on the snow. Past the field's half-way (.15) the core thickens to a tree about
+         one time in two (.54); a stand's thin edge is as it was, so the view's clearing at a stand's edge (S2748) keeps its trees */
+      let stand=cold?markStand(x,z,ny,h):0;stand+=stand*sstep(.15,.3,stand)*.8;
       if(stand>p)p=stand;
       if(roll<p){
         if(grazeAt(x,z)&&hash01(gx,gz,15)>=.08)continue; /* S2088 — a pasture keeps one tree in twelve, a lone thorn or ash in the grass */
