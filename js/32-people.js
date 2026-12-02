@@ -3158,6 +3158,7 @@ function foeGuardStance(rig,dt){const e=rig.e,B=rig.B,G=FOE_GUARD;if(!e)return;c
 // only: the times and the blows are the rules' (74-strikes.js). The kit's body over the driver (a Frost Troll's) copies it.
 const BOSS_POSE={tau:.08,rise:.35,top:.8,
   raise:{spine:[-.28,0,0],neck:[-.25,0,0],head:[-.2,0,0],shL:[-.15,0,1.55],shR:[-.15,0,-1.55],elL:[0,0,1.35],elR:[0,0,-1.35],thL:[0,0,.1],thR:[0,0,-.1]},
+  spread:{spine:[-.2,0,0],neck:[-.3,0,0],head:[-.12,0,0],shL:[-.15,-.5,1.3],shR:[-.15,.5,-1.3],elL:[0,0,.4],elR:[0,0,-.4],thL:[0,0,.1],thR:[0,0,-.1]},
   over:{spine:[-.12,0,0],neck:[-.1,0,0],head:[-.15,0,0],shL:[-.1,0,2.5],shR:[-.1,0,-2.5],elL:[0,0,.2],elR:[0,0,-.2],thL:[0,0,.1],thR:[0,0,-.1]},lifts:[1,.8,.6,.4,.2,0],fist:.12,
   slam:{spine:[1.0,0,0],neck:[-.5,0,0],head:[-.15,0,0],shL:[-.35,0,.2],shR:[-.35,0,-.2],elL:[-.05,0,0],elR:[-.05,0,0],thL:[-.75,0,.14],knL:[1.15,0,0],thR:[-.75,0,-.14],knR:[1.15,0,0]},
   open:{spine:[.6,0,0],neck:[.05,0,0],head:[.25,0,0],shL:[-.45,0,.2],shR:[-.45,0,-.2],elL:[-.35,0,0],elR:[-.35,0,0],thL:[-.4,0,.1],knL:[.7,0,0],thR:[-.4,0,-.1],knR:[.7,0,0]},
@@ -3201,13 +3202,17 @@ function foeBossPose(rig,dt){const e=rig.e,B=rig.B,P=BOSS_POSE;if(!e)return;cons
    as far as the master's own room allows: the lift (1 = the V, 0 = S2866's fists by the head) is fitted once a rear, as it starts, by trying
    each of BOSS_POSE.lifts on the driver and reading where the hands would stand, on the builder's longer arms where it shows (its shoulder
    and arm length, last frame's), a fist's height over the wrist, against the roof 0.14 m under the ceiling at its spot (fitted again if the builder's body comes or goes mid-rear). Outside a dungeon
-   (or with no roof) the lift is 1. A look only; 0 bones, 0 triangles. */
+   (or with no roof) the lift is 1. A look only; 0 bones, 0 triangles.
+   S2909 — the low end is BOSS_POSE.spread, not S2866's raise. The Ogre (whose builder body stands near the roof) took lift 0, and S2866's fists
+   by the head put its hands 0.46 m behind it and its club out of sight, so from in front its rear still read close to its idle. The spread
+   throws the arms out wide and a little forward (the hands ahead of the shoulders, at the head's height), and the fit then lifts it toward
+   the V as far as the roof allows (the Ogre 0.2 in a 3.6 m cavern). Where the V fits (lift 1) nothing changes. */
 const _brA=new THREE.Vector3(),_brB=new THREE.Vector3(),_brC=new THREE.Vector3();
 function bossRaiseFor(rig){const e=rig.e,P=BOSS_POSE;const key=e._rearUntil+(rig.hb&&rig.hb.map?'b':'d');if(rig._brKey===key&&rig._brPose)return rig._brPose;
-  const mix=L=>{const o={};for(const j in P.raise)o[j]=P.raise[j].map((v,i)=>v+((P.over[j]||P.raise[j])[i]-v)*L);return o;};
+  const mix=L=>{const o={};for(const j in P.spread)o[j]=P.spread[j].map((v,i)=>v+((P.over[j]||P.spread[j])[i]-v)*L);return o;};
   let lift=1;const B=rig.B;
   if(activeZoneId==='dungeon'&&typeof D_CEIL!=='undefined'&&e){const f=D_CEIL[e.floor||1],base=e.baseY||0,roof=base+(f?f(e.x/DCELL,e.z/DCELL):FLOOR_HEIGHT)-.14;
-    const top=rig.root.parent||rig.root,J=Object.keys(P.raise),keep=J.map(j=>B[j].rotation.clone()),wy=b=>b.getWorldPosition(_brA).y;
+    const top=rig.root.parent||rig.root,J=Object.keys(P.spread),keep=J.map(j=>B[j].rotation.clone()),wy=b=>b.getWorldPosition(_brA).y;
     top.updateMatrixWorld(true);const s=rig.root.getWorldScale(_brC).y||1,len=(a,b,c)=>a.getWorldPosition(_brA).distanceTo(b.getWorldPosition(_brB))+b.getWorldPosition(_brA).distanceTo(c.getWorldPosition(_brB));
     const hm=rig.hb&&rig.hb.map?Object.fromEntries(rig.hb.map):null,sh0=[wy(B.shL),wy(B.shR)];
     const k=['L','R'].map(x=>hm&&hm['sh'+x]?len(hm['sh'+x],hm['el'+x],hm['wr'+x])/Math.max(.01,len(B['sh'+x],B['el'+x],B['wr'+x])):1);
