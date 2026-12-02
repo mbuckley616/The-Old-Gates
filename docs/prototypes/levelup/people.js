@@ -466,9 +466,9 @@ function shellMat(color, layer, layers, o = {}) {
   m.customProgramCacheKey = () => 'shell' + layer + '/' + layers + JSON.stringify({ ...o, skin: !!o.skin });
   return m;
 }
-function skinMat(c, marks = null, scar = null, rot = 0, freckles = 0) {
+function skinMat(c, marks = null, scar = null, rot = 0, freckles = 0, bark = 0) {
   const m = new THREE.MeshPhysicalMaterial({ color: c, roughness: .6, metalness: 0, sheen: .18, sheenColor: new THREE.Color(1, .45, .35), sheenRoughness: .5, vertexColors: true });
-  if (marks != null) markSkin(m, marks); if (scar) scarSkin(m, scar); if (freckles > 0) freckleSkin(m, freckles); if (rot > 0) rotSkin(m, rot); return m;
+  if (marks != null) markSkin(m, marks); if (scar) scarSkin(m, scar); if (freckles > 0) freckleSkin(m, freckles); if (rot > 0) rotSkin(m, rot); if (bark > 0) barkSkin(m, bark); return m;
 }
 // the Old Blood's marks (Session 1052; canon §3.1, Michael's 2 B on OG-066): not ink but pale raised lines under the skin, branching
 // like veins, at the wrist, the back of the hand and the shoulder blade, on both sides. They spread as the Cold rises (§3.3), up the
@@ -596,6 +596,65 @@ vec3 rtSkin(vec3 c, vec3 p) {
   return c; }
 ` + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = rtSkin(diffuseColor.rgb, vRt);'); };
   m.customProgramCacheKey = () => (key ? key.call(m) : 'skin') + '+rot';
+}
+
+// bark for skin (Session 2944; Bláthnat's, OG-054 at c: the Rooted One "a tree that remembers", the critic's 29 Nov note: "what the art has
+// that we lack: bark"): `k` 0..1, how far it has grown over her. She stays a person (Michael's C on #1911, the canon's Old Blood): the bark
+// grows up the limbs from the ends, from the fingertips past the wrist and the elbow toward the shoulder, from the toes past the ankle and
+// the knee toward the hip, a k's share of each limb's length, and from a half up the neck and over the head, sparing the face's middle in
+// an oval that closes as k rises (the eyes, the nose and the mouth always). Its edge breaks into islands of plates. The bark itself is
+// plates between furrows that run along the limb (the half-way contours of a noise squeezed along the limb's bone; on the neck and head,
+// upright), crossed here and there by a crack, grey-brown with a paler grey on some plates and grey-green lichen, the furrows dark with
+// moss in them; the plates stand 1.2 mm proud by a bump read off their own slope; rough, and the skin's warm sheen dulled. Far off the
+// furrows give way to their average so they do not shimmer. The Old Blood's marks, drawn after, lie over it as pale tracery. All in the
+// skin's shader on the rest body (aBase), the same on every pose and build, with no new triangles
+export function barkPaths() {
+  const out = {}; for (const s of ['L', 'R']) {
+    const k = restJoint(`finger3-1.${s}`), w = restJoint(`wrist.${s}`), tip = k.clone().add(k.clone().sub(w).setLength(.075));
+    const t = restJoint(`toe3-1.${s}`), a = restJoint(`foot.${s}`), toe = t.clone().add(t.clone().sub(a).setLength(.045));
+    out['arm' + s] = [tip, w, restJoint(`lowerarm01.${s}`), restJoint(`upperarm01.${s}`)]; out['leg' + s] = [toe, a, restJoint(`lowerleg01.${s}`), restJoint(`upperleg01.${s}`)]; }
+  const E = ['L', 'R'].map(s => new THREE.Vector3(...scarLine(s).eye)); out.face = E[0].clone().add(E[1]).multiplyScalar(.5).add(new THREE.Vector3(0, -.035, 0));
+  out.neck = [restJoint('neck01'), restJoint('head')]; out.skull = restJoint('head').add(new THREE.Vector3(0, .085, .01)); return out;
+}
+function barkSkin(m, bark) {
+  const k = Math.max(0, Math.min(1, bark)), P = barkPaths(), len = Q => { let L = 0; for (let i = 1; i < Q.length; i++) L += Q[i].distanceTo(Q[i - 1]); return L; };
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey; m.sheen = .18 * (1 - .6 * k);
+  m.onBeforeCompile = (sh, rr) => { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev(sh, rr);
+    Object.assign(sh.uniforms, { bkAL: { value: P.armL }, bkAR: { value: P.armR }, bkLL: { value: P.legL }, bkLR: { value: P.legR }, bkRA: { value: Math.min(1, k * 1.1) * len(P.armL) },
+      bkRL: { value: Math.min(1, k * 1.1) * len(P.legL) }, bkNk: { value: P.neck }, bkSk: { value: P.skull }, bkFc: { value: P.face }, bkK: { value: k } });
+    sh.vertexShader = (sh.vertexShader.includes('attribute vec3 aBase;') ? '' : 'attribute vec3 aBase;\n') + 'varying vec3 vBk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBk = aBase;');
+    sh.fragmentShader = `varying vec3 vBk; uniform vec3 bkAL[4]; uniform vec3 bkAR[4]; uniform vec3 bkLL[4]; uniform vec3 bkLR[4]; uniform float bkRA; uniform float bkRL;
+uniform vec3 bkNk[2]; uniform vec3 bkSk; uniform vec3 bkFc; uniform float bkK; float bkV = 0., bkH = 0.;
+float bkHs(vec3 p) { return fract(sin(dot(p, vec3(71.3, 159.1, 33.7))) * 28461.913); }
+float bkN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(bkHs(i), bkHs(i + vec3(1, 0, 0)), f.x), mix(bkHs(i + vec3(0, 1, 0)), bkHs(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(bkHs(i + vec3(0, 0, 1)), bkHs(i + vec3(1, 0, 1)), f.x), mix(bkHs(i + vec3(0, 1, 1)), bkHs(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+void bkLimb(vec3 p, vec3 P[4], float reach, float R, inout float best, inout vec3 ax) { float a = 0.;
+  for (int i = 0; i < 3; i++) { vec3 ab = P[i + 1] - P[i]; float l = length(ab); if (reach > a) { float t = clamp(dot(p - P[i], ab) / l, 0., min(l, reach - a)), d = length(p - P[i] - ab / l * t) / R;
+      if (d < best) { best = d; ax = ab / l; } } a += l; } }
+vec3 bkSkin(vec3 c, vec3 p) {
+  float best = 9.; vec3 ax = vec3(0., 1., 0.); bkLimb(p, bkAL, bkRA, .075, best, ax); bkLimb(p, bkAR, bkRA, .075, best, ax); bkLimb(p, bkLL, bkRL, .1, best, ax); bkLimb(p, bkLR, bkRL, .1, best, ax);
+  float rag = (bkN(p * 30.) - .5) * .5, m = 1. - smoothstep(.75, 1., best + rag * .5);
+  vec3 nb = bkNk[1] - bkNk[0]; float nt = clamp(dot(p - bkNk[0], nb) / dot(nb, nb), 0., 1.), up = smoothstep(.45, .7, bkK);
+  float neck = (1. - smoothstep(.06, .075, length(p - bkNk[0] - nb * nt) + rag * .02)) * smoothstep(.55 - .5 * bkK, .75 - .5 * bkK, nt + rag * .2);
+  vec2 fq = (p.xy - bkFc.xy) / (vec2(.06, .085) * (1.35 - .5 * bkK)); float face = (1. - smoothstep(.75, 1.2, length(fq) + (bkN(p * 45. + 1.7) - .5) * .7)) * smoothstep(bkFc.z - .085, bkFc.z - .06, p.z);
+  float head = (1. - smoothstep(.13, .15, length(p - bkSk))) * (1. - face);
+  if (max(neck, head) * up > m) ax = vec3(0., 1., 0.); m = max(m, max(neck, head) * up);
+  if (m <= 0.) return c;
+  float isl = smoothstep(.42, .58, m + (bkN(p * 24. + 4.1) - .5) * .6 + (bkN(p * 70. + 8.3) - .5) * .35); if (isl <= 0.) return c;
+  float al = dot(p, ax); vec3 cr = p - ax * al, w = vec3(bkN(p * 24.), bkN(p * 24. + 3.1), bkN(p * 24. + 7.3)) - .5;
+  vec3 q = cr * 150. + ax * (al * 9.) + w * 1.1; float n = bkN(q), fw = fwidth(n), fur = 1. - smoothstep(0., .1 + fw, abs(n - .5));
+  float n2 = bkN(cr * 40. + ax * (al * 110.) + w * 2.), cra = (1. - smoothstep(0., .05 + fwidth(n2), abs(n2 - .5))) * smoothstep(.55, .72, bkN(p * 13. + 5.3));
+  float far = smoothstep(.15, .4, fw); fur = mix(max(fur, cra * .8), .3, far);
+  vec3 b = mix(vec3(.042, .033, .022), vec3(.1, .092, .075), smoothstep(.3, .7, bkN(q * .3 + 2.2)));
+  b = mix(b, vec3(.14, .17, .1), smoothstep(.6, .76, bkN(p * 30. + 11.)) * .75 * (1. - fur));
+  b = mix(b, mix(b * .22, vec3(.012, .022, .006), .4), fur);
+  bkV = isl; bkH = isl * (1. - fur) * .0012 * (1. - far); return mix(c, b, isl); }
+` + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = bkSkin(diffuseColor.rgb, vBk);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .92, bkV);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+ { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection;
+   vec3 g = sign(det) * (dFdx(bkH) * r1 + dFdy(bkH) * r2); if (abs(det) > 0.) normal = normalize(abs(det) * normal - g); }`); };
+  m.customProgramCacheKey = () => (key ? key.call(m) : 'skin') + '+bark';
 }
 
 // ── the genome ──
@@ -5750,7 +5809,7 @@ function* makePersonSteps(G, o = {}) {
     if (b.parent) { byName[b.parent].add(bone); bone.position.copy(heads[b.name]).sub(heads[b.parent]); } else bone.position.copy(heads[b.name]); }
   const skeleton = new THREE.Skeleton(bones), root = new THREE.Group(), meshes = [];
   const D0 = G.dress || {}, bodyIdx0 = D0.tunic ? (D0.trousers || D0.skirt === 'long' ? (D0.sandals ? PACK.R.bareFeet || (PACK.R.bareFeet = new Uint32Array([...PACK.R.bare, ...PACK.R.feet])) : PACK.R.bare) : PACK.R.bareLegs) : PACK.G.body,
-    bodyIdx = rolledOn(D0) ? (PACK['rolled' + bodyIdx0.length] || (PACK['rolled' + bodyIdx0.length] = new Uint32Array([...bodyIdx0, ...PACK.R.foreSkin]))) : bodyIdx0, body = new THREE.SkinnedMesh(geomFor(P, bodyIdx), skinMat(sRGB(...G.skin), G.marks ?? null, G.scar || null, G.rot || 0, G.freckles || 0));
+    bodyIdx = rolledOn(D0) ? (PACK['rolled' + bodyIdx0.length] || (PACK['rolled' + bodyIdx0.length] = new Uint32Array([...bodyIdx0, ...PACK.R.foreSkin]))) : bodyIdx0, body = new THREE.SkinnedMesh(geomFor(P, bodyIdx), skinMat(sRGB(...G.skin), G.marks ?? null, G.scar || null, G.rot || 0, G.freckles || 0, G.bark || 0));
   // skin tones by region: lips and cheeks warmer, the brow a touch darker
   { const col = new Float32Array(PACK.N * 3), BS = browShape(G); for (let i = 0; i < PACK.N; i++) { const x = rest0[i * 3], y = rest0[i * 3 + 1], z = rest0[i * 3 + 2]; let r = 1, g = 1, b = 1;
       const lip = Math.exp(-((x / .022) ** 2) - ((y - .655) / .009) ** 2) * (z > .13 ? 1 : 0), cheek = Math.exp(-(((Math.abs(x) - .05) / .025) ** 2) - ((y - .69) / .02) ** 2) * (z > .07 ? 1 : 0), nose = Math.exp(-((x / .02) ** 2) - ((y - .69) / .015) ** 2) * (z > .14 ? 1 : 0);
@@ -6158,14 +6217,14 @@ export function toSaved(G) {
   const style = G.hair?.style ?? ((G.hairLen ?? .3) < .45 ? 'short' : 'loose');
   return { species: 'human', v: 1, seed: String(G.seed ?? 'person'), people: G.people || 'markman', sliders: round({ ...Object.fromEntries(BODY_SLIDERS.map(k => [k, G[k] ?? (k === 'prop' ? .6 : .5)])), ...(G.face || {}) }),
     race: round(G.race || { caucasian: 1 }), palette: { skin: hex(G.skin), hair: hex(G.hairCol || [0, 0, 0]), eyes: hex(G.eyes) }, hair: { style, len: r3(G.hair?.len ?? G.hairLen ?? .3), beard: r3(G.beard || 0), ...(G.brow ? { brow: [r3(G.brow.thick), r3(G.brow.arch)] } : {}) },
-    dress, pose: round(G.pose || {}), ...(G.marks != null ? { marks: { cold: r3(G.marks) } } : {}), ...(G.scar ? { scar: G.scar } : {}), ...(G.rot ? { rot: r3(G.rot) } : {}), ...(G.freckles ? { freckles: r3(G.freckles) } : {}) };
+    dress, pose: round(G.pose || {}), ...(G.marks != null ? { marks: { cold: r3(G.marks) } } : {}), ...(G.scar ? { scar: G.scar } : {}), ...(G.rot ? { rot: r3(G.rot) } : {}), ...(G.freckles ? { freckles: r3(G.freckles) } : {}), ...(G.bark ? { bark: r3(G.bark) } : {}) };
 }
 export function fromSaved(J) {
   if (!J || J.species !== 'human') throw new Error('not a human genome'); const S = J.sliders || {}, G = { seed: J.seed, people: J.people, race: { ...(J.race || { caucasian: 1 }) }, face: {} };
   for (const [k, v] of Object.entries(S)) if (BODY_SLIDERS.includes(k)) G[k] = v; else G.face[k] = v;
   G.skin = unhex(J.palette.skin); G.hairCol = unhex(J.palette.hair); G.eyes = unhex(J.palette.eyes);
   G.hair = { style: J.hair?.style || 'short', len: J.hair?.len ?? .3 }; G.beard = J.hair?.beard || 0; if (J.hair?.brow) G.brow = { thick: J.hair.brow[0], arch: J.hair.brow[1] };
-  G.dress = { skirt: J.dress?.skirt || null }; for (const [k, d] of Object.entries(DRESS_FLAGS)) G.dress[k] = J.dress?.[k] ?? d; for (const k of GARMENTS) if (J.dress?.[k]) G.dress[k] = unhex(J.dress[k]); G.pose = { ...(J.pose || {}) }; if (J.marks) G.marks = J.marks.cold ?? 0; if (J.scar) G.scar = J.scar; if (J.rot) G.rot = J.rot; if (J.freckles) G.freckles = J.freckles; return G;
+  G.dress = { skirt: J.dress?.skirt || null }; for (const [k, d] of Object.entries(DRESS_FLAGS)) G.dress[k] = J.dress?.[k] ?? d; for (const k of GARMENTS) if (J.dress?.[k]) G.dress[k] = unhex(J.dress[k]); G.pose = { ...(J.pose || {}) }; if (J.marks) G.marks = J.marks.cold ?? 0; if (J.scar) G.scar = J.scar; if (J.rot) G.rot = J.rot; if (J.freckles) G.freckles = J.freckles; if (J.bark) G.bark = J.bark; return G;
 }
 // ── the four peoples (Session 806, B3): slider ranges over the one human body, from the canon's peoples table (§2) and the
 // kept sheets (OG-048 and OG-059 Gatelanders, OG-025 Markmen, OG-044 Aurennais, OG-066 the Old Blood). A people sets the
@@ -6490,9 +6549,10 @@ export const CAST = {
   // Bláthnat, the Rooted One (Session 2774): Old Blood, small and old, sat at the foot of the oldest elm by a Gatelands shrine since the elm
   // was a switch. At c, OG-054 as drawn (Michael's C on #1911): the skin green-grey, the hair dark with moss in it and loose to the waist,
   // the marks to the elbow, a moss-green tunic and trousers, barefoot, seated on the root (D.seat: the place gives the seat) with a
-  // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2782), and three bluebirds, on her shoulders and the wool (D.birds, Session 2783), and the twigs from her shoulders (D.twigs, Session 2789)
-  Bláthnat: { people: 'oldblood', fixed: true, g: 0, age: .97, muscle: .3, weight: .2, metres: 1.5, skin: [.3, .37, .27], hairCol: [.1, .14, .06], hair: { style: 'loose', len: .85 }, marks: .3,
-    dress: { tunic: [.3, .33, .26], trousers: [.26, .28, .22], seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09], birds: 3, twigs: [.27, .21, .15] } } };
+  // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2782), and three bluebirds, on her shoulders and the wool (D.birds, Session 2783), and the twigs from her shoulders (D.twigs, Session 2789);
+  // bark over her hands and feet, up her arms and legs past the elbow and the knee, up the neck and round the face (`bark`, Session 2944)
+  Bláthnat: { people: 'oldblood', fixed: true, g: 0, age: .97, muscle: .3, weight: .2, metres: 1.5, skin: [.3, .37, .27], hairCol: [.1, .14, .06], hair: { style: 'loose', len: .85 }, marks: .3, bark: .75,
+    dress: { tunic: [.24, .25, .14], trousers: [.2, .2, .12], seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09], birds: 3, twigs: [.27, .21, .15] } } };
 // a cast member's genome: their name's roll, then the sheet. `o.people` keeps a people the caller already knows (Corwin's), unless the
 // sheet's is `fixed` (Aldwyn's Old Blood, which the game's Gatelander driver does not know; Session 2103); `o.outfit` dresses them in one of
 // their sheet's other outfits in place of the first (Aldwyn's `travel`, Session 2113; `study`, Session 2135), the same face and body
@@ -6500,7 +6560,7 @@ export function castGenome(name, o = {}) {
   const C = CAST[name]; if (!C) return null; const people = !C.fixed && o.people && PEOPLES[o.people] ? o.people : C.people;
   const G = rollGenome('cast:' + name, { people, g: C.g });
   for (const k of ['age', 'muscle', 'weight', 'hairCol', 'beard', 'skin']) if (C[k] != null) G[k] = Array.isArray(C[k]) ? C[k].slice() : C[k];
-  G.hair = { ...C.hair }; if (C.brow) G.brow = { ...C.brow }; if (C.face) G.face = { ...(G.face || {}), ...C.face }; G.pose = { ...(G.pose || {}), stoop: 0, ...(C.pose || {}) }; G.scar = C.scar || null; G.marks = people === 'oldblood' ? C.marks ?? G.marks : null;
+  G.hair = { ...C.hair }; if (C.brow) G.brow = { ...C.brow }; if (C.face) G.face = { ...(G.face || {}), ...C.face }; G.pose = { ...(G.pose || {}), stoop: 0, ...(C.pose || {}) }; G.scar = C.scar || null; G.bark = C.bark || 0; G.marks = people === 'oldblood' ? C.marks ?? G.marks : null;
   G.dress = { ...Object.fromEntries(GARMENTS.map(k => [k, null])), ...DRESS_FLAGS, skirt: C.g ? 'short' : 'long', ...JSON.parse(JSON.stringify(C.outfits?.[o.outfit] || C.dress)) };
   G.height = heightFor(G, C.metres); G.cast = name; return G;
 }
