@@ -74,8 +74,11 @@ async function enter(lv) {
     return ENEMIES.map(e => ({ n: e.name, f: e.floor || 1, t: e.tier, hp: e.maxHp, m: +(e.dmgMult || 0).toFixed(3), ring: inRing(e) })); });
   // S1036 — a phantom's or wraith's orb on the first floor: 8–14 plus its tier's level × 1.5, not yours
   const orb = await page.evaluate(() => { const e = ENEMIES.find(q => q.ranged && (q.floor || 1) === 1 && !q.dead); if (!e) return null;
-    currentFloor = 1; px = e.x + 4; pz = e.z; e.alert = true; e.rangedCd = 0; BALLS.filter(b => b.userData.isEnemyOrb).forEach(b => b.userData._old = true); return { name: e.name, tier: e.tier }; });
-  if (orb) { for (let k = 0; k < 40 && !(await page.evaluate(() => BALLS.some(b => b.userData.isEnemyOrb && !b.userData._old))); k++) await g.frames(1); /* the dungeon's foes tick in the game's own loop (g.spin ticks the open world only) */
+    currentFloor = 1; /* S2919 — since S2867 a ranged foe looses from 8–20 m on a clear line and backs off inside 6 m: you stand 10–14 m off where its line is clear (the check stood you 4 m off, and it never loosed) */
+    let spot = null; for (const r of [12, 10, 14]) for (let k = 0; k < 16 && !spot; k++) { const a = k * Math.PI / 8, x = e.x + Math.sin(a) * r, z = e.z + Math.cos(a) * r; if (!dSolid(x, z) && archerClear(e.x, e.z, { x, z }, dSolid)) spot = { x, z }; }
+    if (!spot) return { name: e.name, tier: e.tier, noSpot: true };
+    px = spot.x; pz = spot.z; e.alert = true; e.rangedCd = 0; e._shotT = 0; BALLS.filter(b => b.userData.isEnemyOrb).forEach(b => b.userData._old = true); return { name: e.name, tier: e.tier }; });
+  if (orb) { for (let k = 0; k < 300 && !(await page.evaluate(() => BALLS.some(b => b.userData.isEnemyOrb && !b.userData._old))); k++) await g.frames(1); /* the dungeon's foes tick in the game's own loop (g.spin ticks the open world only) */
     orb.dmg = await page.evaluate(() => { const b = BALLS.find(b => b.userData.isEnemyOrb && !b.userData._old); return b ? b.userData.dmg : null; }); }
   r.orb = orb;
   await page.evaluate(() => { goToOW(); });
