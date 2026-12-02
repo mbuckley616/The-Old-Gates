@@ -94,7 +94,7 @@ const br = await page.evaluate(() => { const e = window._stage(9); e.dragon = tr
   const out = {}; for (let k = 0; k < 120; k++) { playClockS += 1 / 60; tickDragons(1 / 60); } out.p1 = e._breaths || 0;
   // one breath at a phase, you 5 m off, moved `off` radians round it once the draw has started; `drop` ticks one 150 ms frame mid-way
   const one = (phase, off, drop) => { e.hp = Math.round(e.maxHp * (phase === 3 ? .2 : .5)); e._phase = phase; e._breath = null; e._breathLast = null;
-    px = e.x; pz = e.z + 5; PHP = 9999; dead = false; blocking = false; ROLL = null;
+    px = e.x; pz = e.z + 5; PHP = 9999; dead = false; blocking = false; ROLL = null; e.combatYaw = 0; /* S2935 — it faces you: a dragon draws only within 45° of its facing */
     const R = Math.random, keepRng = e.rng; e.rng = () => .5; Math.random = () => 0; try { dragonBreath(e); } finally { Math.random = R; e.rng = keepRng; } const next = e._breathT; /* the foe's stream pinned at .5, Math.random at 0: the delay is the stream's */
     px = e.x + Math.sin(off) * 5; pz = e.z + Math.cos(off) * 5; let n = 0, frames = 0;
     while (e._breath && n++ < 400) { const dt = (drop && n === 60) ? .15 : 1 / 60; playClockS += dt; tickDragonBreath(e); frames++; }
@@ -141,6 +141,62 @@ check('stepped 2.5 m off the line, or rolled as it reaches you: nothing taken', 
 check('a solid in its way stops it short and stuns it 1.5 s (you on that line were run down first)', !ch.wall || (ch.wall.started && ch.wall.went < ch.wall.at && ch.wall.went > ch.wall.at - .5 && ch.wall.stun >= 1.45), ch);
 check('the next charge 12–15 s on (the stream\'s)', ch.hit.next >= 12 && ch.hit.next <= 15, ch);
 check('never in phase 2, never with its slam under 3 s off', !ch.p2.started && !ch.slamNear.started, ch);
+
+// 10. Session 2935 — a dragon turns at 90° a second (Michael's B on #2269), and its tail sweeps its back: you within 5 m in its back
+// 120°, a 0.7 s tell, its heavy ×1.25 through any block, knocked 2 m; stepped out or rolled, nothing; at most every 4 s. It bites only
+// what is inside its bite's arc, and breathes only with you within 45° of its facing, down that line. Through the game's own loop.
+const dr = await page.evaluate(() => { const out = {}; const e0 = window._stage(9);
+  /* a spot on its floor within 12 m of its home with a line clear 6.5 m behind it (past the knock) and 4 m in front (where you stand) */
+  const clearTo = (x, z, a) => { for (let d = .1; d <= 7; d += .1) if (dBlk(x + Math.sin(a) * d, z + Math.cos(a) * d)) return d; return 99; };
+  let open = null, sx = 0, sz = 0;
+  for (let r = 0; r <= 12 && open == null; r++) for (let q = 0; q < Math.max(1, r * 6) && open == null; q++) { const b = q * 2 * Math.PI / Math.max(1, r * 6), x = e0.x + Math.sin(b) * r, z = e0.z + Math.cos(b) * r; if (dBlk(x, z)) continue;
+    for (let k = 0; k < 36 && open == null; k++) { const a = k * Math.PI / 18; if (clearTo(x, z, a) > 6.5 && clearTo(x, z, a + Math.PI) > 4) { open = a; sx = x; sz = z; } } }
+  out.open = open; if (open == null) return out; out.spot = [+(sx - e0.x).toFixed(1), +(sz - e0.z).toFixed(1)];
+  const raf = window.requestAnimationFrame, rr = REN.render; window.requestAnimationFrame = () => 0; REN.render = () => {}; let t = performance.now();
+  const stage = (r, off) => { const e = window._stage(9); e.x = sx; e.z = sz; e.dragon = true; e._dragonBuilt = true; e._breathT = 99; e._breath = null; e._sweep = null; e._sweepEnd = -99; e._sweepLast = null; e._sweeps = 0; e.atkCd = 99;
+    e.combatYaw = open + Math.PI; px = e.x + Math.sin(open + off) * r; pz = e.z + Math.cos(open + off) * r; return e; }; /* off 0: straight behind it */
+  const run = (e, n, hook, after) => { for (let k = 0; k < n; k++) { PHP = 9999; dead = false; if (hook) hook(k, e); t += 1000 / 60; loop(t); if (after) after(k, e); } };
+  const meshYaw = (f) => { const v = new THREE.Vector3(0, 0, 1).applyQuaternion(f.mesh.quaternion); return Math.atan2(v.x, v.z); };
+  try {
+    // the turn: you 6 m straight behind it (past the sweep), it held where it stands, its blows held off
+    let e = stage(6, 0); let maxStep = 0, last = e.combatYaw, turned = 0, meshOff = 0; const hx = e.x, hz = e.z;
+    run(e, 1, (k, f) => { f.x = hx; f.z = hz; }); last = e.combatYaw; /* the loop's first frame after the stage */
+    run(e, 60, (k, f) => { f.x = hx; f.z = hz; }, (k, f) => { let d = f.combatYaw - last; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); maxStep = Math.max(maxStep, d); turned += d; last = f.combatYaw;
+      let m = meshYaw(f) - f.combatYaw; meshOff = Math.max(meshOff, Math.abs(Math.atan2(Math.sin(m), Math.cos(m)))); });
+    out.turn = { deg: +(turned * 180 / Math.PI).toFixed(1), maxStepDeg: +(maxStep * 180 / Math.PI).toFixed(3), meshOff: +meshOff.toFixed(4), sweeps: e._sweeps };
+    // the sweep: you 3 m behind it
+    e = stage(3, 0); const d0 = Math.hypot(px - e.x, pz - e.z); let tell = 0, startAt = -1, yaw0 = 0, yawMoved = 0, d1 = null;
+    run(e, 70, null, (k, f) => { if (d1 == null && f._sweepLast != null) d1 = Math.hypot(px - f.x, pz - f.z); if (f._sweep) { tell++; if (startAt < 0) { startAt = k; yaw0 = f.combatYaw; } const d = Math.atan2(Math.sin(f.combatYaw - yaw0), Math.cos(f.combatYaw - yaw0)); yawMoved = Math.max(yawMoved, Math.abs(d)); } });
+    out.hit = { tell, last: e._sweepLast, d0: +d0.toFixed(2), d1: d1 == null ? null : +d1.toFixed(2), knock: +(e._sweepKnock || 0).toFixed(2), yawMoved: +yawMoved.toFixed(4), want: [foeBlow(e) * 2 * 1.25] };
+    // stepped out to 7 m in its tell
+    e = stage(3, 0); run(e, 70, (k, f) => { if (f._sweep && playClockS - f._sweep.t0 > .4) { px = f.x + Math.sin(open) * 7; pz = f.z + Math.cos(open) * 7; } }); out.step = { last: e._sweepLast };
+    // rolled as it lands
+    e = stage(3, 0); let rolled = false; run(e, 70, (k, f) => { if (f._sweep && !rolled && playClockS - f._sweep.t0 > f._sweep.tell - 1 / 30) { const n = t / 1000; /* the loop's own clock */ ROLL = { t0: n - .15, dur: .45, dist: 0, i0: .08, i1: .30, dx: 0, dz: 0, done: 0, heavy: false, fwd: 1 }; rolled = true; } });
+    ROLL = null; out.roll = { last: e._sweepLast };
+    // blocking: the same as unguarded (through any block)
+    e = stage(3, 0); blocking = true; run(e, 70); blocking = false; out.block = { last: e._sweepLast };
+    // in front of it at 3 m, or behind at 5.5 m: no sweep in two seconds
+    e = stage(3, Math.PI); e.combatYaw = open + Math.PI; run(e, 120, (k, f) => { f.atkCd = 99; }); out.front = e._sweeps;
+    e = stage(5.5, 0); run(e, 10); out.far = e._sweeps;
+    // at most every 4 s: tickTailSweep alone, you behind it, after a sweep ended
+    e = stage(3, 0); e._sweepEnd = playClockS; const T0 = playClockS; playClockS = T0 + 3.9; out.cd39 = tickTailSweep(e, 1 / 60, performance.now(), null); playClockS = T0 + 4.01; out.cd40 = tickTailSweep(e, 1 / 60, performance.now(), null); e._sweep = null; telegraphReset(e);
+    // a bite: you 0.7 m off its flank (90°), inside its engage; it begins no tell until it has turned you into its arc
+    e = stage(.7, Math.PI / 2); e.atkCd = 0; let offAtTell = null, ticks = 0; const half = strikeArc(e).deg / 2;
+    run(e, 120, (k, f) => { px = f.x + Math.sin(open + Math.PI / 2) * .7; pz = f.z + Math.cos(open + Math.PI / 2) * .7; if (offAtTell == null && f.telegraphT > 0) { offAtTell = +(dragonOff(f, { x: px, z: pz }) * 180 / Math.PI).toFixed(1); ticks = k; } });
+    out.bite = { offAtTell, ticks, half, offEnd: +(dragonOff(e, { x: px, z: pz }) * 180 / Math.PI).toFixed(1), atkCd: e.atkCd, tT: e.telegraphT, dist: +Math.hypot(px - e.x, pz - e.z).toFixed(2), engage: foeReach(e, true).engage, alert: e.alert };
+    // the breath: 60° off its facing it waits; 30° off it draws, down its facing
+    e = stage(6, Math.PI + Math.PI / 3); e.hp = Math.round(e.maxHp * .5); e._phase = 2; e._breathT = 0; tickDragons(1 / 60); out.breath60 = !!e._breath;
+    e = stage(6, Math.PI + Math.PI / 6); e.hp = Math.round(e.maxHp * .5); e._phase = 2; e._breathT = 0; tickDragons(1 / 60); out.breath30 = e._breath ? +(Math.atan2(Math.sin(e._breath.ang - e.combatYaw), Math.cos(e._breath.ang - e.combatYaw))).toFixed(4) : null;
+    e._breath = null;
+  } finally { window.requestAnimationFrame = raf; REN.render = rr; prevT = 0; }
+  const e = window._stage(9); e.dragon = false; e._sweep = null; e.hp = e.maxHp; e._phase = null; return out; });
+console.log(' dragon', JSON.stringify(dr));
+check('a dragon turns at 90° a second: 1.5° a tick at most, 90° in a second toward you behind it, its body on its facing', dr.open != null && dr.turn?.maxStepDeg <= 1.501 && dr.turn.deg >= 89 && dr.turn.deg <= 90.1 && dr.turn.meshOff < 1e-3 && dr.turn.sweeps === 0, dr);
+check('you 3 m in its back: a 0.7 s tell, held on its facing, then its tail strikes you and knocks you 2 m', dr.hit && Math.abs(dr.hit.tell - 42) <= 1 && dr.hit.yawMoved === 0 && typeof dr.hit.last === 'number' && dr.hit.last > 0 && Math.abs(dr.hit.knock - 2) < .05 && Math.abs(dr.hit.d1 - dr.hit.d0 - 2) < .1, dr);
+check('stepped out of its reach in the tell, or rolled as it lands: nothing; blocking takes it all the same', dr.step?.last === 'clear' && dr.roll?.last === 'rolled' && typeof dr.block?.last === 'number' && dr.block.last > 0, dr);
+check('in front of it, or 5.5 m behind, no sweep; the next no sooner than 4 s after the last', dr.front === 0 && dr.far === 0 && dr.cd39 === false && dr.cd40 === true, dr);
+check('it bites only once it has turned you into its bite\'s arc', dr.bite?.offAtTell != null && dr.bite.offAtTell <= dr.bite.half + .1 && dr.bite.ticks > 10, dr);
+check('its breath waits with you 60° off its facing, and with you 30° off goes down its facing', dr.breath60 === false && dr.breath30 === 0, dr);
 
 // 7. the bar's ticks
 const bar = await page.evaluate(() => [...document.querySelectorAll('#bossHpFrame .bossHpTick')].map(d => d.style.left));

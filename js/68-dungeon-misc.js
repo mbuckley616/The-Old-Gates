@@ -1008,10 +1008,12 @@ const _BREATH=[];
 // From phase 3 (BOSS_PHASES) the cone sweeps 90°, from −45° to +45° about that line, over 1.2 s, and hits once at most: a dropped
 // frame reads the whole arc it swept since the last tick. The spray is cosmetic and stays on Math.random.
 const BREATH={draw:.9,len:10,half:.45,every:[5.5,7.5],near:11,sweep:Math.PI/2,sweepS:1.2,sprayEvery:.3};
-function dragonBreath(e){const T=targetOf(e),d=Math.hypot(e.x-T.x,e.z-T.z);if(d>BREATH.near)return;
+// S2935 — a dragon turns at 90° a second (dragonTurn, 74-strikes.js): it draws only with you within 45° of where it faces, and the
+// fire goes down that line, not straight at you.
+function dragonBreath(e){const T=targetOf(e),d=Math.hypot(e.x-T.x,e.z-T.z);if(d>BREATH.near)return;if(e.dragon&&typeof dragonOff==='function'&&dragonOff(e,T)>BREATH_FRONT)return;
   e._breathT=BREATH.every[0]+foeRand(e)*(BREATH.every[1]-BREATH.every[0]);
   const ph=typeof bossPhaseOf==='function'?(e._phase||bossPhaseOf(e)):1;
-  e._breath={t0:playClockS,ang:Math.atan2(T.x-e.x,T.z-e.z),sweep:ph>=3,last:null,hit:false,sprayAt:0,fired:false};e._breaths=(e._breaths||0)+1;
+  e._breath={t0:playClockS,ang:(e.dragon&&typeof e.combatYaw==='number')?e.combatYaw:Math.atan2(T.x-e.x,T.z-e.z),sweep:ph>=3,last:null,hit:false,sprayAt:0,fired:false};e._breaths=(e._breaths||0)+1;
   showMsg(`${e.name} draws breath.`,'#ffb060');try{sfxNoise(.5,0,0,.2,700);}catch(err){}}
 function breathSpray(e,ang){const N=60;const pos=new Float32Array(N*3);const vel=[];for(let i=0;i<N;i++){pos[i*3]=e.x;pos[i*3+1]=(e.floor===2?FLOOR2_Y:0)+1.6;pos[i*3+2]=e.z;const a=ang+(Math.random()-.5)*.6;vel.push([Math.sin(a)*(6+Math.random()*4),(Math.random()-.3)*1.5,Math.cos(a)*(6+Math.random()*4)]);}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));const pts=new THREE.Points(geo,new THREE.PointsMaterial({color:0xff7020,size:.45,transparent:true,opacity:.9,depthWrite:false}));const sc=(typeof scene!=='undefined')?scene:dScene;sc.add(pts);
@@ -1034,7 +1036,7 @@ function tickDragons(dt){const E=activeZoneId==='world'?(ZONES.world&&ZONES.worl
     // wings beat while alert
     if(e.mesh&&e.alert){const t=performance.now()*.004;e.mesh.children.forEach(c=>{if(c._wing)c.rotation.z=c._wing*(.35+Math.sin(t)*.35);});}
     if(e._breath&&tickDragonBreath(e))continue; /* S2862 — a breath under way runs on the play clock */
-    if(!e.alert||(typeof bossBusy==='function'&&bossBusy(e)))continue; /* S2865 — no breath while it rears or stands open */
+    if(!e.alert||(typeof bossBusy==='function'&&bossBusy(e))||e._sweep)continue; /* S2865 — no breath while it rears or stands open; S2935 — or sweeps its tail */
     if(typeof bossPhaseOf==='function'&&(e._phase||bossPhaseOf(e))<2)continue; /* S2862 — the breath from phase 2 (the build sheet's *The masters' and dragons' moves*) */
     e._breathT=(e._breathT==null?3:e._breathT)-dt;if(e._breathT<=0)dragonBreath(e);}
   tickBreath(dt);}
