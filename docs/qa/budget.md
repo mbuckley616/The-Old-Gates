@@ -2187,3 +2187,48 @@ at every level (one in Land, one in Other: 364 / 557 / 603 → 366 / 560 / 606),
 | Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Low | 389 | 719k | 0 | 0 | 62 (0 full) | 127 | 127 | 69 | Mesh 53, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 323, 610k |
 | Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Middle | 553 | 1.19 M | 142 | 6 | 62 (1 full) | 129 | 141 | 69 | Mesh 53, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 480, 1.06 M |
 | Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | High | 657 | 1.51 M | 174 | 6 | 94 (1 full) | 156 | 154 | 69 | Mesh 53, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 551, 1.32 M |
+
+### s2222 — 2026-12-02 01:05 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Dunmore street, noon | Low | 547 | 1.22 M | 0 | 0 | 47 (0 full) | 160 | 250 | 90 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 500, 1.07 M |
+| Dunmore street, noon | Middle | 808 | 2.22 M | 147 | 6 | 143 (5 full) | 161 | 261 | 90 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 639, 1.77 M |
+| Dunmore street, noon | High | 872 | 2.76 M | 193 | 6 | 143 (6 full) | 161 | 279 | 90 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 701, 2.29 M |
+| Dunmore street, midnight | Low | 598 | 1.16 M | 0 | 0 | 41 (0 full) | 216 | 250 | 91 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 557, 1.07 M |
+| Dunmore street, midnight | Middle | 720 | 1.85 M | 104 | 6 | 41 (1 full) | 217 | 261 | 91 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 677, 1.75 M |
+| Dunmore street, midnight | High | 782 | 2.36 M | 148 | 6 | 41 (1 full) | 217 | 279 | 91 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 739, 2.27 M |
+
+### s2222 — 2026-12-02 01:15 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| the field west of Dunmore, noon | Low | 449 | 634k | 0 | 0 | 26 (0 full) | 142 | 232 | 49 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 423, 575k |
+| the field west of Dunmore, noon | Middle | 553 | 1.09 M | 80 | 6 | 26 (0 full) | 142 | 250 | 49 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 526, 1.03 M |
+| the field west of Dunmore, noon | High | 602 | 1.58 M | 119 | 6 | 26 (0 full) | 143 | 259 | 49 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 575, 1.52 M |
+| the field west of Dunmore, dawn | Low | 522 | 622k | 0 | 0 | 20 (0 full) | 221 | 232 | 49 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 502, 575k |
+| the field west of Dunmore, dawn | Middle | 687 | 1.15 M | 141 | 6 | 20 (0 full) | 221 | 250 | 49 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 661, 1.09 M |
+| the field west of Dunmore, dawn | High | 739 | 1.68 M | 180 | 6 | 23 (0 full) | 222 | 259 | 49 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 707, 1.61 M |
+
+### s2222 — 2026-12-02 01:20 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Low | 390 | 719k | 0 | 0 | 62 (0 full) | 127 | 127 | 70 | Mesh 53, Group 12, Points 1, impostors 1, wayside laid ground 1 | 324, 610k |
+| Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Middle | 554 | 1.19 M | 142 | 6 | 62 (1 full) | 129 | 141 | 70 | Mesh 53, Group 12, Points 1, impostors 1, wayside laid ground 1 | 480, 1.06 M |
+| Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | High | 626 | 1.47 M | 174 | 6 | 62 (1 full) | 156 | 154 | 70 | Mesh 53, Group 12, Points 1, impostors 1, wayside laid ground 1 | 551, 1.32 M |
+
+### s2222 — 2026-12-02 01:28 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Portclare square, noon | Low | 361 | 827k | 0 | 0 | 19 (0 full) | 73 | 191 | 78 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 342, 739k |
+| Portclare square, noon | Middle | 607 | 1.70 M | 147 | 6 | 94 (2 full) | 75 | 207 | 78 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 505, 1.42 M |
+| Portclare square, noon | High | 666 | 2.14 M | 186 | 6 | 102 (3 full) | 76 | 218 | 78 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 558, 1.79 M |
+
+### s2222 — 2026-12-02 01:32 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| The Bramble Hearth (Dunmore's inn), the hall from the door, 20h | Middle (indoors) | 33 | 21k | 0 | 0 | 0 (0 full) | 0 | 0 | 33 |  | 33, 21k |
+| a medium gate (ruins, seed 11), from its entrance | Middle (indoors) | 105 | 396k | 0 | 0 | 33 (0 full) | 0 | 0 | 71 |  | 71, 351k |

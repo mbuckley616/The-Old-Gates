@@ -3063,7 +3063,7 @@ function hbHoldFall(rig,h,o){const by=rig.hb.P&&rig.hb.P.byName,sd=h.sd||'R',el=
    less raised (x −0.3 → −0.1) and turned further in (y −1.2 → −1.4, so the forearm still lies square across the body and the face stays
    to the front), the elbow opened (−1.6 → −1.4). The rim stood 7 mm over the eyes; it is now about 10 cm under them, at the mouth, the
    shield's centre at 0.8 of the head's height (was 0.87), so from in front the eyes show over it and tell you where he looks */
-/* S2910 (S2857's and S2901's owed note: the Shieldbearer's tower takes the same guard and was never pictured) — the tower is 0.9 m tall and was
+/* S2912 (S2857's and S2901's owed note: the Shieldbearer's tower takes the same guard and was never pictured) — the tower is 0.9 m tall and was
    set by its middle on the fist like the round shield, so its rim stood 0.10 m over the eyes and hid the whole head from in front (its foot
    0.21 m over the knee). Raised, it is now held by its upper part, `tower` metres lower along its own height: the rim under the eyes, the foot
    at the knee. The round shield and the lowered guard are unchanged */
@@ -3207,7 +3207,7 @@ function foeBossPose(rig,dt){const e=rig.e,B=rig.B,P=BOSS_POSE;if(!e)return;cons
    each of BOSS_POSE.lifts on the driver and reading where the hands would stand, on the builder's longer arms where it shows (its shoulder
    and arm length, last frame's), a fist's height over the wrist, against the roof 0.14 m under the ceiling at its spot (fitted again if the builder's body comes or goes mid-rear). Outside a dungeon
    (or with no roof) the lift is 1. A look only; 0 bones, 0 triangles.
-   S2909 — the low end is BOSS_POSE.spread, not S2866's raise. The Ogre (whose builder body stands near the roof) took lift 0, and S2866's fists
+   S2911 — the low end is BOSS_POSE.spread, not S2866's raise. The Ogre (whose builder body stands near the roof) took lift 0, and S2866's fists
    by the head put its hands 0.46 m behind it and its club out of sight, so from in front its rear still read close to its idle. The spread
    throws the arms out wide and a little forward (the hands ahead of the shoulders, at the head's height), and the fit then lifts it toward
    the V as far as the roof allows (the Ogre 0.2 in a 3.6 m cavern). Where the V fits (lift 1) nothing changes. */

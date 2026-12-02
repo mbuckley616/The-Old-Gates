@@ -23,7 +23,7 @@ const made = await page.evaluate((KINDS) => { forceTime(12);
     // torso as the dungeon sets it (S2092: the tell is read from it)
     if (n === 'Shieldbearer') { const rig = buildFoe(n, x, z), grp = new THREE.Group(); grp.add(rig.root); grp.position.set(x, WORLD.worldH(x, z), z); grp.rotation.y = Math.atan2(px - x, pz - z); WORLD.scene.add(grp);
       const e = keyFoe({ x, z, mesh: grp, dead: false, name: n, limbs: { person: rig, torso: rig.mesh } }, 'f4test:' + i); rig.e = e;
-      /* S2910 — and its tower on the left shoulder bone, its guard up, as the dungeon gives it (56-dungeon-build.js) */
+      /* S2912 — and its tower on the left shoulder bone, its guard up, as the dungeon gives it (56-dungeon-build.js) */
       e.limbs.armL = rig.B.shL; attachShieldProp(grp, e.limbs, 1, 'tower'); e.limbs.shieldArmUpZ = -.5; e.limbs.shieldArm.rotation.z = -.5; e.shieldUp = true; return { n, e, rig }; }
     const e = keyFoe(buildZoneEnemy(WORLD.scene, [], x, z, n, null), 'f4test:' + i); e.mesh.position.set(x, WORLD.worldH(x, z), z); e.mesh.rotation.y = Math.atan2(px - x, pz - z); e.combatYaw = e.mesh.rotation.y;
     e.locked = false; e.mesh.visible = true; if (!e.mesh.parent) WORLD.scene.add(e.mesh); const rig = e.limbs && e.limbs.person; if (rig) rig.e = e; return { n, e, rig }; });
@@ -128,7 +128,7 @@ const shotT = await page.evaluate(() => { const f = _F.find(x => x.n === 'Bandit
   telegraphReset(e); e._heavy = false; tickPeople(1 / 60, 7e5 + 17); return o.toDataURL('image/jpeg', .85); });
 fs.writeFileSync(path.join(OUT, 'f4-tell.jpg'), Buffer.from(shotT.split(',')[1], 'base64'));
 
-// S2910 — the Shieldbearer's tower on the same guard (S2857 never pictured it): held by its upper part, so its rim stands under the eyes and its
+// S2912 — the Shieldbearer's tower on the same guard (S2857 never pictured it): held by its upper part, so its rim stands under the eyes and its
 // foot at the knee (it was set by its middle: the rim 0.10 m over the eyes, the whole head hidden from in front)
 const tower = await page.evaluate(() => { const f = _F.find(f => f.n === 'Shieldbearer'), rig = f.rig, e = f.e, sp = e.limbs.shieldProp; if (!rig || !rig.hb || !sp) return null;
   tickPeople(1 / 60, performance.now()); rig.root.parent.updateMatrixWorld(true); const V = () => new THREE.Vector3(), P = rig.hb.P.byName, gy = e.mesh.position.y;
