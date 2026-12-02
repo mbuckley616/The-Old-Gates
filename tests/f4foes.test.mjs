@@ -237,5 +237,17 @@ console.log('  elite:', JSON.stringify(elite));
   check(`one of a tier-3 pack of three is the elite, and it is marked: a scar (${E[0] && E[0].scar}), its hood down, its weapon gilt; the other two plain, and its id's own genome unchanged (hood ${E[0] && E[0].plainHood})`,
     elite.chosen && E.length === 1 && elite.out.every(o => o.built) && !!E[0].scar && E[0].hood === 'down' && !E[0].hoodUp && E[0].gilt && E[0].plainHood === 'up'
     && N.every(o => o.hood === 'up' && o.hoodUp && !o.gilt), elite); }
+// S2915 — cowering (foes and bosses B: a broken pack's survivor below ground cowers, killable, no blow; e._cower, set by the rules). The
+// Highwayman, alive and built: down on its haunches, its head bone under 0.7 of where it stands (0.63), the left hand clasped to the nape (within 0.3 m
+// of the head), what it holds kept off the floor; and when e._cower is cleared it stands again as it was
+const cower = await page.evaluate(() => { const f = _F.find(f => f.n === 'Highwayman'), rig = f.rig, e = f.e, B = rig.B, v = new THREE.Vector3(), y0 = e.mesh.position.y;
+  const at = () => { rig.root.parent.updateMatrixWorld(true); const box = rig.weapon && rig.weapon.parent ? new THREE.Box3().setFromObject(rig.weapon) : null;
+    return { head: +(B.head.getWorldPosition(v).y - y0).toFixed(3), wrL: +B.wrL.getWorldPosition(new THREE.Vector3()).distanceTo(B.head.getWorldPosition(v)).toFixed(3), wpn: box ? +(box.min.y - y0).toFixed(3) : null }; };
+  const run = n => { for (let i = 0; i < n; i++) tickPeople(1 / 60, 1.1e6 + (window._ck = (window._ck || 0) + 1) * 16.7); };
+  run(60); const stand = at(); e._cower = true; run(90); const low = at(), w = +rig.w.cower.toFixed(2); e._cower = false; run(90); const up = at();
+  return { built: !!(rig.hb && !rig.hb.cold), stand, low, w, up }; });
+console.log('  cower:', JSON.stringify(cower));
+check(`a cowering foe is down, its hand at its nape, what it holds off the floor, and stands again after (head ${cower.stand.head} → ${cower.low.head} → ${cower.up.head} m; hand ${cower.low.wrL} m from the head; weapon's foot ${cower.low.wpn} m)`,
+  cower.built && cower.w > .95 && cower.low.head < .7 * cower.stand.head && cower.low.wrL < .3 && (cower.low.wpn == null || cower.low.wpn > .02) && Math.abs(cower.up.head - cower.stand.head) < .03, cower);
 check('no page errors', g.errs.length === 0, g.errs.slice(0, 3));
 await g.close();

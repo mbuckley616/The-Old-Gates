@@ -1394,6 +1394,16 @@ function pwCrouch(t,o){const p=pwZero();const h=.2,z=.07;const [th,kn]=pwIK(z,-h
   p.thL=[th,0,.12];p.thR=[th,0,-.12];p.knL=[kn,0,0];p.knR=[kn,0,0];p.anL=[-(th+kn)+.05,0,-.08];p.anR=[-(th+kn)+.05,0,.08];
   p.spine=[.6,0,0];p.neck=[-.35,0,0];p.head=[-.3,0,0];p.shL=[-.75,0,.18];p.shR=[-.75,0,-.18];p.elL=[-.35,0,0];p.elR=[-.35,0,0];p.wrL=[.3,0,0];p.wrR=[.3,0,0];
   p.hipsY=h+PW.FOOT+PW.HIPJ;return p;}
+// S2915 — cowering (foes and bosses B, the break below ground: a broken pack's survivor "runs to the reachable cell farthest from you and
+// cowers there, killable, no blow"; Michael's A on #2253). Down on its haunches, the knees apart, the trunk curled over them and the head
+// down; the left hand clasped to the nape, its elbow forward by the face, and the right fist drawn in under the chin, the weapon's point to the floor (tickPeople); it shakes.
+// Set by the rules with e._cower (the systems builder's break); a look only, blended in and out as any mode.
+const PW_COWER={h:.3,z:.05,spine:.85,neck:.35,head:.3,shL:[-2.5,0,-.4],elL:-2.4,shR:[-.85,0,-.3],elR:-1.75,shake:23,amp:.025,tip:2.35};
+function pwCower(t,o){const p=pwZero(),C=PW_COWER,[th,kn]=pwIK(C.z,-C.h),q=Math.sin(t*C.shake)*C.amp;
+  p.thL=[th,0,.3];p.thR=[th,0,-.3];p.knL=[kn,0,0];p.knR=[kn,0,0];p.anL=[-(th+kn),0,-.12];p.anR=[-(th+kn),0,.12];
+  p.spine=[C.spine+q,0,0];p.neck=[C.neck,0,0];p.head=[C.head,0,0];
+  p.shL=[C.shL[0]+q,C.shL[1],C.shL[2]];p.elL=[C.elL,0,0];p.wrL=[.2,0,0];p.shR=[C.shR[0]-q,C.shR[1],C.shR[2]];p.elR=[C.elR,0,0];p.wrR=[0,0,0];
+  p.hipsY=C.h+PW.FOOT+PW.HIPJ;return p;}
 // S752 — asleep in bed (the look half of Michael's A on #240): on the left side, the knees drawn up, the under arm bent with
 // its hand by the pillow, the upper arm laid forward over the hip; nothing moves but a slow breath. personLie turns the body.
 function pwSleep(t,o){const p=pwZero();const br=Math.sin(t*1.2);
@@ -1564,7 +1574,7 @@ function reinsTick(D){const N=D.npc,rig=N&&N.g.userData.rig,H=rig&&rig.ride&&rig
   D.reinsAt={L:L.clone(),R:R.clone(),hl:hand[0].clone(),hr:hand[1].clone()};}
 function pwBlend(rig,mode,t,ph,dt,o){const w=rig.w;const k=1-Math.exp(-dt/.11);for(const m in w)w[m]+=((m===mode?1:0)-w[m])*k;
   const out=pwZero();let tot=0;
-  for(const m in w){const wm=w[m];if(wm<.001)continue;tot+=wm;const p=m==='walk'?pwWalk(ph,o):m==='run'?pwRun(ph,o):m==='wave'?pwWave(t,o):m==='crouch'?pwCrouch(t,o):m==='sleep'?pwSleep(t,o):m==='sit'?pwSit(t,o):m==='ride'?pwRide(t,o):m==='play'?pwPlay(t,o,ph):pwIdle(t,o);
+  for(const m in w){const wm=w[m];if(wm<.001)continue;tot+=wm;const p=m==='walk'?pwWalk(ph,o):m==='run'?pwRun(ph,o):m==='wave'?pwWave(t,o):m==='crouch'?pwCrouch(t,o):m==='cower'?pwCower(t,o):m==='sleep'?pwSleep(t,o):m==='sit'?pwSit(t,o):m==='ride'?pwRide(t,o):m==='play'?pwPlay(t,o,ph):pwIdle(t,o);
     PW.JOINTS.forEach(j=>{const a=out[j],b=p[j];a[0]+=b[0]*wm;a[1]+=b[1]*wm;a[2]+=b[2]*wm;});out.sway+=p.sway*wm;out.hipsY+=p.hipsY*wm;}
   if(tot>0){PW.JOINTS.forEach(j=>{const a=out[j];a[0]/=tot;a[1]/=tot;a[2]/=tot;});out.sway/=tot;out.hipsY/=tot;}
   if(o.bear&&!w.sleep)pwBear(out,o.bear); /* S2273 — a bier's bearer: the arms on its poles, whatever the legs do */
@@ -1825,10 +1835,11 @@ function tickPeople(dt,now){
     if(rig.sit)mode='sit'; // S2197 — on a bench (the ring's watchers, ringCrowdTick)
     if(rig.ride){mode='ride';rideTick(rig);} /* S2289 — astride a horse (the road's rider) */
     if(rig.play)mode='play'; /* S2206 — a child at a game (kidsTick) */
+    if(rig.foe&&rig.e&&rig.e._cower&&!rig.limp){mode='cower';if(rig.w.cower==null)rig.w.cower=0;} /* S2915 — a broken survivor cowers below ground (pwCower) */
     if(rig.g.ghoul&&mode==='run')mode='walk'; // S534 — a ghoul never runs: a fast hobble on its limp
     if(rig.g.wraith){mode='idle';root.position.y=(.24+.05*Math.sin(now*.0021+rig.g.phase))*SCALE.ROOM_K;} // a wraith takes no steps: it glides, a little off the ground (S905, F2a: as high against its taller body as before)
     const t=now/1000*rig.g.tempo+rig.g.phase;
-    {const o=pwOpts(rig),P=pwBlend(rig,mode,t,rig.phase,dt,o);pwApply(rig,P);if(rig.g.wraith)rig.wraithArm=P.shR[0];if(o.hoe&&rig.holds&&(!rig.hb||rig.hb.L>=2))pwHoeGear(rig);}
+    {const o=pwOpts(rig),P=pwBlend(rig,mode,t,rig.phase,dt,o);pwApply(rig,P);if(rig.w.cower>.001)rig.B.gear.rotation.x+=PW_COWER.tip*rig.w.cower;if(rig.g.wraith)rig.wraithArm=P.shR[0];if(o.hoe&&rig.holds&&(!rig.hb||rig.hb.L>=2))pwHoeGear(rig);}
     if(rig.foe&&rig.g.wpn==='bow'&&rig.e)foeBowPose(rig,dt); /* S2853 — an archer's draw */
     else if(rig.foe&&rig.e&&(rig.e._gs||rig._gdK))foeGuardStance(rig,dt); /* S2854 — a defender's guard at its spot, and easing out of it */
     if(rig.foe&&rig.e&&(rig.e.master||rig._bpK))foeBossPose(rig,dt); /* S2866 — a master rears, slams, stands winded, and lowers its head to charge */
