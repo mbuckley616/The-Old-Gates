@@ -4064,6 +4064,7 @@
     for(const n of S.npcs||[]){const d=n&&n.def;if(d&&d.x!=null&&d.z!=null)doors.push([d.x,d.z]);} /* where each stands by right, not where he is now: the pass runs a step a frame, and he walks */
     const inR=(q,x,z,R)=>{const dx=x-q.cx,dz=z-q.cz;if(q.c!==undefined){const lx=dx*q.c-dz*q.s,lz=dx*q.s+dz*q.c;return Math.abs(lx)<q.rx+R&&Math.abs(lz)<q.rz+R;}return Math.abs(dx)<q.rx+R&&Math.abs(dz)<q.rz+R;};
     const plots=(S.plots||[]).map(p=>({cx:p.x,cz:p.z,rx:p.w/2,rz:p.d/2,c:Math.cos(p.ry),s:Math.sin(p.ry),type:p.type}));
+    const turfB=[]; /* S2942 — the yards, gardens and courts, kept bare of the land's grass (S.turf, below) */
     const discs=[];for(const Y of S.yards||[])discs.push([Y.x,Y.z,Y.r+1.5]);for(const K of [S.ring,S.fair,S.market])if(K&&K.x!=null)discs.push([K.x,K.z,(K.r||6)+1]);if(S.academy)discs.push([S.academy.cx,S.academy.cz,S.academy.r]);
     for(const K of [S.farmLod])if(K)discs.push([K.x,K.z,K.r]);for(const T of S.stalls||[])discs.push([T.x,T.z,1.6]);for(const T of S._stallAt||[])discs.push([T.x,T.z,2]);
     /* a grid of 4 m over the town for the clear test: every solid, claim and door filed in the squares it reaches, so a test reads its own few */
@@ -4100,7 +4101,7 @@
       if(Y>=2.2&&!mine&&gChoice!==null){stats.yards++; /* your own yard is left open for what you fit in it */const yv=-hd-Y,okB=(x,z)=>ok(x,z,.3,false,B),gateSide=gChoice||1,gv=gvv;
         const segs=gChoice===0?[[-U,yv,-1,yv],[1,yv,U,yv],[U,-hd+.3,U,yv],[-U,-hd+.3,-U,yv]]:[[-U,yv,U,yv],[gateSide*U,-hd+.3,gateSide*U,gv+1],[gateSide*U,gv-1,gateSide*U,yv],[-gateSide*U,-hd+.3,-gateSide*U,yv]];{const [gx,gz]=gChoice===0?W(0,yv):W(gateSide*U,gv);discs.push([gx,gz,1.7]);} /* the gate's ground kept clear, in and out */
         for(const [u0,v0,u1,v1] of segs){const [a,b]=W(u0,v0),[c2,d2]=W(u1,v1);for(const R of tdrBound(D,P,r,kind,a,b,c2,d2,okB)){solid(R.x,R.z,R.w/2,R.len/2,R.ry,true);stats.walls++;}}
-        const yc=W(0,-hd-Y/2),yard={cx:yc[0],cz:yc[1],rx:U,rz:Y/2,c:Math.cos(ry),s:Math.sin(ry),yard:true};claims.push(yard);
+        const yc=W(0,-hd-Y/2),yard={cx:yc[0],cz:yc[1],rx:U,rz:Y/2,c:Math.cos(ry),s:Math.sin(ry),yard:true};claims.push(yard);turfB.push(yard);
         if(live&&!shut&&!mine){const pool=isle==='mark'?['woodpile','woodpile','washing','beds','butt','tree:birch','logs']:isle==='aurenne'?['jars','tree:lemon','washing','beds','tree:olive','tree:cypress','bench']:['washing','peat','woodpile','beds','butt','coop','tree:apple'];
           const n=1+(Y>=3.4?1:0)+(rich&&Y>=4.2?1:0);const tried=new Set();
           for(let k=0;k<n+2&&tried.size<n+2;k++){const pick=pool[Math.floor(r()*pool.length)];if(tried.has(pick))continue;tried.add(pick);
@@ -4158,7 +4159,7 @@
         const sides=[[-hw,-hd,hw,-hd,'z',-1],[hw,-hd,hw,hd,'x',1],[hw,hd,-hw,hd,'z',1],[-hw,hd,-hw,-hd,'x',-1]];
         for(const [u0,v0,u1,v1,ax,sg] of sides){const gate=(ax==='z')===gz&&sg===gs;if(gate){const [gx_,gz_]=Wp((u0+u1)/2,(v0+v1)/2);discs.push([gx_,gz_,1.8]);}const segs=gate?[[u0,v0,(u0+u1)/2-(u1>u0?1:-1),(v0+v1)/2-(v1>v0?1:-1)],[(u0+u1)/2+(u1>u0?1:-1),(v0+v1)/2+(v1>v0?1:-1),u1,v1]]:[[u0,v0,u1,v1]];
           for(const [a0,b0,a1,b1] of segs){const [p0,q0]=Wp(a0,b0),[p1,q1]=Wp(a1,b1);for(const R of tdrBound(D,P,r,kind,p0,q0,p1,q1,okB)){solid(R.x,R.z,R.w/2,R.len/2,R.ry,true);stats.walls++;}}}
-        claims.push(claim);const y=worldH(x,z),tryAt=(u,v,R)=>{const [px_,pz_]=Wp(u,v);return ok(px_,pz_,R,true,claim)?[px_,pz_]:null;};
+        claims.push(claim);if(type==='garden'||type==='yard'||type==='court')turfB.push(claim);const y=worldH(x,z),tryAt=(u,v,R)=>{const [px_,pz_]=Wp(u,v);return ok(px_,pz_,R,true,claim)?[px_,pz_]:null;};
         const put=(name,u,v,R,iry,a1)=>{const solidP=!!TDR_R[name],at=solidP?(()=>{const [px_,pz_]=Wp(u,v);return ok(px_,pz_,R,false,claim,TDR_R[name])?[px_,pz_]:null;})():tryAt(u,v,R);if(!at)return;const b=TDR_PIECE[name](D,P,r,at[0],worldH(at[0],at[1]),at[1],iry==null?ry:iry,a1);if(b&&b.rx!=null)solid(at[0],at[1],b.rx,b.rz,iry==null?ry:iry);stats.items++;};
         const tree=(u,v,k)=>{const at=tryAt(u,v,.5);if(!at)return;const t=TDR_PIECE.tree(D,P,r,at[0],worldH(at[0],at[1]),at[1],k);solid(at[0],at[1],t.r,t.r,0);stats.items++;};
         if(type==='garden'){for(let v=-hd+1.1;v<hd-.9;v+=2.6)put('beds',-hw*.2,v,.3);if(hw>3)put(isle==='aurenne'?'jars':'butt',hw-.7,-hd+.7,.3);if(r()<.5)put('washing',0,hd-1.2,.3);}
@@ -4189,9 +4190,11 @@
       const skipS=(x,z)=>{if(onSol(x,z))return true;if(Math.hypot(x-cx,z-cz)<wob(Math.atan2(z-cz,x-cx))-.2)return true; /* the square is laid over it */const ri=roadInfo(x,z);return !!ri&&ri.d<ROAD_HALF*.85+.1;};
       const mainLine=p=>{if(!pv||(p.w||0)<2.3)return false;const a=p.pts[0],b=p.pts[p.pts.length-1],L=Math.hypot(b.x-a.x,b.z-a.z)||1;return Math.abs((cx-a.x)*(b.z-a.z)-(cz-a.z)*(b.x-a.x))/L<7;};
       const sett=tdrStyle(isle,'sett'),earth=tdrStyle(isle,'earth');stats.mainStreets=0;
-      const PS=S.paths||[];for(let pi=0;pi<PS.length;pi++){const p=PS[pi];if(pi%10===9)yield;if(!p||!p.pts||p.pts.length<2)continue;const main=mainLine(p),street=(p.w||0)>=2,st=main?sett:earth,Wd=main?2.15:street?p.w/2+.15:(p.w||1.3)/2-.05;if(main)stats.mainStreets++;
-        for(let k=0;k<p.pts.length-1;k++){const a=p.pts[k],b=p.pts[k+1],L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(L/3));for(let j=0;j<n;j++){const A={x:a.x+(b.x-a.x)*j/n,z:a.z+(b.z-a.z)*j/n},Bq={x:a.x+(b.x-a.x)*(j+1)/n,z:a.z+(b.z-a.z)*(j+1)/n};tdrStrip(D,A,Bq,Wd,st,r,occ,skipS,'p'+pi);}}}}
-    lap('ground');const F=tdrFinish(D,S,group);try{stats.relaid=tdrRelayRoads(site);}catch(e){}lap('finish');S.dress={...stats,...F,ms:Math.round(performance.now()-t0),isle,phase:ms,why,yardWhy};return S.dress;}
+      const turf={q:[cx,cz,sq,site.x*.01,site.z*.01],qp:plots.filter(q=>q.type!=='market').map(q=>[q.cx,q.cz,q.rx-.5,q.rz-.5,q.c,q.s]),c:[],s:[],b:turfB.map(q=>[q.cx,q.cz,q.rx+.3,q.rz+.3,q.c,q.s]).concat(plots.filter(q=>q.type==='market').map(q=>[q.cx,q.cz,q.rx+.3,q.rz+.3,q.c,q.s]))};for(const d of doors)turf.c.push([d[0],d[1],1.9]);for(const d of discs)turf.c.push([d[0],d[1],d[2]]);
+      const PS=S.paths||[];for(let pi=0;pi<PS.length;pi++){const p=PS[pi];if(pi%10===9)yield;if(!p||!p.pts||p.pts.length<2)continue;const main=mainLine(p),street=(p.w||0)>=2,st=main?sett:earth,Wd=main?2.15:street?p.w/2+.15:(p.w||1.3)/2-.05;if(main)stats.mainStreets++;{const m=Wd+(st.verge||0)+.4;for(let k=0;k<p.pts.length-1;k++)turf.s.push([p.pts[k].x,p.pts[k].z,p.pts[k+1].x,p.pts[k+1].z,m]);}
+        for(let k=0;k<p.pts.length-1;k++){const a=p.pts[k],b=p.pts[k+1],L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(L/3));for(let j=0;j<n;j++){const A={x:a.x+(b.x-a.x)*j/n,z:a.z+(b.z-a.z)*j/n},Bq={x:a.x+(b.x-a.x)*(j+1)/n,z:a.z+(b.z-a.z)*(j+1)/n};tdrStrip(D,A,Bq,Wd,st,r,occ,skipS,'p'+pi);}}}
+      S.turf=turf;} /* S2942 — the dressed town's bare ground (the square out to its wandering edge, less the plots it stops at; the paths and their verges, the doorsteps, the discs, the yards, gardens, courts and the market): the land's grass grows on the rest of its pad (landTurfOk, 89-world-land.js) */
+    lap('ground');const F=tdrFinish(D,S,group);try{stats.relaid=tdrRelayRoads(site);}catch(e){}try{stats.regrass=landTurfRelay(site);}catch(e){}lap('finish');S.dress={...stats,...F,ms:Math.round(performance.now()-t0),isle,phase:ms,why,yardWhy};return S.dress;}
   /* a road through a paved town is laid as its streets are (buildRoadRibbons): the town whose inner ring holds (x,z), or null */
   function tdrTownsNear(ox,oz){if(window.OG_LOOK!=='new')return '';const out=[];for(const t of SITES){if(!['town','city','port','garrison'].includes(t.kind)||!(t.pad>0))continue;const dx=Math.max(ox-t.x,0,t.x-(ox+CHUNK)),dz=Math.max(oz-t.z,0,t.z-(oz+CHUNK));if(Math.hypot(dx,dz)<t.pad)out.push(t.id);}return out.join('|');}
   /* a chunk's road laid before its town was known (a far jump streams the chunks first) is laid again once the town is dressed */

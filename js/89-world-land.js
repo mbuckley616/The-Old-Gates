@@ -127,6 +127,15 @@ vec3 landCol(vec3 base){
   }
   // trodden ground in a site's stamp
   c = mix(c, mix(c, vec3(.48,.43,.33) * (.85 + .3 * n3), .35), vLMask.x * smoothstep(.45, .7, n2) * green);
+  // S2942: a town's turf near the eye is cropped grass, not felt: tussocks a hand to a stride across, darker hollows and sun-dried tips,
+  // the bright vertex green pulled toward the field's own (Dunmore's square, the critic's 2 Dec sheet: "a hole in the paving")
+  float tf = vLMask.x * green * (1. - smoothstep(40., 110., dist));
+  if (tf > .001) {
+    float t1 = lvn(p / .38), t2 = lvn(p / 1.3 + 5.1), t3 = lfb(p / 4.2 + 2.7);
+    vec3 tc = c * vec3(.86, .9, .82) * (.68 + .5 * smoothstep(.2, .8, t1)) * (.8 + .32 * smoothstep(.15, .85, t2));
+    tc = mix(tc, tc * vec3(1.18, 1.08, .7), smoothstep(.55, .85, t3) * .55);
+    c = mix(c, tc, tf);
+  }
   // the sea and river bed seen through the water: shallows bright, depth into teal
   c = mix(c, vec3(.16,.34,.36), smoothstep(-.4, -5., vLW.y) * .7);
   // the ground at the feet reads darker, as soil between blades does
@@ -640,6 +649,33 @@ function landGrassMats(){
   _landFlower={geo:fg,mat:fm};
 }
 const LAND_FLOWERS=[[.62,.38,.78],[.78,.44,.70],[.96,.95,.90],[.98,.82,.20],[.85,.20,.18]]; // heather, foxglove, campion, buttercup, poppy
+// S2942 — a dressed town's open ground (its greens, lawns and the turf between the houses) grows the near grass too, kept short: it was flat
+// vertex-colour green under the eye, which the critic read as a hole in the paving (Dunmore's square, critic 2 Dec). Bare stays what the
+// town's dressing laid or keeps (S.turf, townDressRun in 82-world-structures.js). -> the chunk's share of a site stamp's bare shapes, or null
+// where the stamp is no dressed town's (a farm, a quay, a fort keep their pads bare, as before)
+function landTurfFor(st,ox,oz){
+  if(!st||st.kind!=='site'||typeof SETTLE==='undefined')return null;const S=SETTLE.get(String(st.id).slice(5)),T=S&&S.turf;if(!T)return null;
+  const x0=ox-2,x1=ox+CHUNK+2,z0=oz-2,z1=oz+CHUNK+2,Q=T.q,QR=Q?Q[2]*1.17+.6:0,out={q:Q&&Q[0]+QR>x0&&Q[0]-QR<x1&&Q[1]+QR>z0&&Q[1]-QR<z1?Q:null,qp:T.qp||[],c:[],s:[],b:[]};
+  for(const q of T.c)if(q[0]+q[2]>x0&&q[0]-q[2]<x1&&q[1]+q[2]>z0&&q[1]-q[2]<z1)out.c.push(q);
+  for(const q of T.s)if(Math.max(q[0],q[2])+q[4]>x0&&Math.min(q[0],q[2])-q[4]<x1&&Math.max(q[1],q[3])+q[4]>z0&&Math.min(q[1],q[3])-q[4]<z1)out.s.push(q);
+  for(const q of T.b){const R=Math.hypot(q[2],q[3]);if(q[0]+R>x0&&q[0]-R<x1&&q[1]+R>z0&&q[1]-R<z1)out.b.push(q);}
+  return out;
+}
+const landInBox=(q,x,z)=>{const dx=x-q[0],dz=z-q[1],lx=dx*q[4]-dz*q[5],lz=dx*q[5]+dz*q[4];return Math.abs(lx)<q[2]&&Math.abs(lz)<q[3];};
+function landTurfOk(T,x,z){
+  const Q=T.q;if(Q){const dx=x-Q[0],dz=z-Q[1],a=Math.atan2(dz,dx);if(dx*dx+dz*dz<(Q[2]*(1+.1*Math.sin(a*3+Q[3])+.07*Math.sin(a*7+Q[4]))+.5)**2&&!T.qp.some(q=>landInBox(q,x,z)))return false;} /* the square's setts, out to wob's own edge (townDressRun), less the plots they stop at */
+  for(const q of T.c){const dx=x-q[0],dz=z-q[1];if(dx*dx+dz*dz<q[2]*q[2])return false;}
+  for(const q of T.s){const dx=q[2]-q[0],dz=q[3]-q[1],l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-q[0])*dx+(z-q[1])*dz)/l2)),ex=x-q[0]-dx*t,ez=z-q[1]-dz*t;if(ex*ex+ez*ez<q[4]*q[4])return false;}
+  for(const q of T.b)if(landInBox(q,x,z))return false;
+  return true;
+}
+// once a town is dressed, the chunks over its pad that grew their grass before (none in the pad then) grow it again on landTick's next frames
+function landTurfRelay(site){
+  if(!LAND.on||typeof chunks==='undefined'||!site||!(site.pad>0))return 0;let n=0;
+  for(const ch of chunks.values()){if(!ch.landGrass)continue;const ox=ch.cx*CHUNK,oz=ch.cz*CHUNK,dx=Math.max(ox-site.x,0,site.x-(ox+CHUNK)),dz=Math.max(oz-site.z,0,site.z-(oz+CHUNK));
+    if(Math.hypot(dx,dz)<site.pad){landGrassDrop(ch);n++;}}
+  return n;
+}
 function landGrassChunk(ch){
   const Q=landQ();if(!Q.grass)return;
   landGrassMats();
@@ -651,10 +687,11 @@ function landGrassChunk(ch){
   // where grass may grow, once a vertex (289 tests, not one per blade): green ground by the chunk's own vertex colour (no sand,
   // rock, verge or snow), above the water, not steep, off roads, out of stamps and solids. A blade between four good vertices
   // grows; one beside a bad vertex is tested exactly. Heights come from the chunk's own mesh, so a blade stands on what is drawn.
+  const TF=new Map(),turf=(st,x,z)=>{let t=TF.get(st);if(t===undefined)TF.set(st,t=landTurfFor(st,ox,oz));return !!t&&landTurfOk(t,x,z);};
   const T=ch.terrain.attributes,P=T.position,col=T.color,NR=T.normal,SG=ch.segs||SEGS,V=SG+1,G=CHUNK/SG,ok=new Uint8Array(V*V); /* S2793 — a terraced town's chunk is 2 m a vertex */
   for(let j=0;j<V;j++)for(let i=0;i<V;i++){const vi=j*V+i,x=ox+i*G,z=oz+j*G,h=P.getY(vi),cr=col.getX(vi),cg=col.getY(vi),cb=col.getZ(vi);
     if(h<SEA_Y+.35||NR.getY(vi)<.82||cg<=Math.max(cr,cb)*.95||cr+cg+cb>1.9||(Math.min(cr,cb)>.42&&snowLineAt(x,z)<30))continue; /* S2819: nor on cold ground a drift has half whitened (the Mark's old snow; Aurenne's pale grass is warm ground) */
-    const ri=roadInfo(x,z);if(ri&&ri.d<ROAD_HALF+.6)continue;if(stampAt(x,z)||solidAt(x,z))continue;ok[vi]=1;}
+    const ri=roadInfo(x,z);if(ri&&ri.d<ROAD_HALF+.6)continue;if(solidAt(x,z))continue;const st=stampAt(x,z);if(st&&!turf(st,x,z))continue;ok[vi]=1;}
   // S1573 (Michael's C on #855) — the chunk's herbs, lifted: no blade inside a herb's own spread, and short in a 0.35 m ring round it
   const HB=(ch.herbs||[]).filter(h=>!h.bed&&h.spread).map(h=>[h.x-ox,h.z-oz,h.spread*.5]);
   let n=0,f=0,tries=0;
@@ -662,12 +699,13 @@ function landGrassChunk(ch){
     const lx=r()*CHUNK,lz=r()*CHUNK,x=ox+lx,z=oz+lz,i0=Math.min(SG-1,Math.floor(lx/G)),j0=Math.min(SG-1,Math.floor(lz/G)),u=lx/G-i0,v=lz/G-j0;
     const a00=j0*V+i0,a10=a00+1,a01=a00+V,a11=a01+1,good=ok[a00]+ok[a10]+ok[a01]+ok[a11];
     if(!good)continue;
-    if(good<4){const ri=roadInfo(x,z);if(ri&&ri.d<ROAD_HALF+.6)continue;if(stampAt(x,z)||solidAt(x,z))continue;if(!ok[u<.5?(v<.5?a00:a01):(v<.5?a10:a11)])continue;}
+    let st=null;if(good<4){const ri=roadInfo(x,z);if(ri&&ri.d<ROAD_HALF+.6)continue;if(solidAt(x,z))continue;st=stampAt(x,z);if(st&&!turf(st,x,z))continue;if(!ok[u<.5?(v<.5?a00:a01):(v<.5?a10:a11)])continue;}
+    else if(TF.size){st=stampAt(x,z);if(st&&(!turf(st,x,z)||solidAt(x,z)))continue;} /* in a town every blade is tested: its walls and benches are thinner than a vertex's 4 m */
     const h00=P.getY(a00),h10=P.getY(a10),h01=P.getY(a01),h11=P.getY(a11); // the quad's two triangles, split as PlaneGeometry splits it
     const h=u+v<1?h00+u*(h10-h00)+v*(h01-h00):h11+(1-u)*(h01-h11)+(1-v)*(h10-h11);
     const clump=.55+.9*Math.max(0,_smoothNoise(x,z,SEED+71,6)-.2);if(r()>clump*.9)continue;
     let near=9;for(let k=0;k<HB.length;k++){const b=HB[k],dx=lx-b[0],dz=lz-b[1];if(Math.abs(dx)<1&&Math.abs(dz)<1)near=Math.min(near,Math.hypot(dx,dz)-b[2]);}if(near<0)continue;
-    p.set(lx,h-.02,lz);q.setFromAxisAngle(up,r()*Math.PI);const hh=(.16+r()*.3)*clump*(near<.35?.25+near:1);sc.set(1+r()*.6,hh,1);
+    p.set(lx,h-.02,lz);q.setFromAxisAngle(up,r()*Math.PI);const hh=(.16+r()*.3)*clump*(near<.35?.25+near:1)*(st?.75:1); /* S2942 — a town's turf is kept: grazed and trodden, three parts in four of the field's */sc.set(1+r()*.6,hh,1);
     M.compose(p,q,sc);gm.setMatrixAt(n,M);
     const dry=sstep(.3,.8,_smoothNoise(x,z,SEED+72,18));c.setRGB(1-.1*r(),1-.12*dry,1-.45*dry-.1*r());gm.setColorAt(n,c);n++;
     if(fl&&f<F&&_smoothNoise(x,z,SEED+73,11)>.55&&r()<.5){const kr=r(),kind=kr<.38?0:kr<.5?1:kr<.74?2:kr<.95?3:4;
