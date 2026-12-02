@@ -3,6 +3,16 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The home ring leaves the home island no tier-3 land — keep it? (from the systems builder, 2026-12-02, #2328)
+**The question.** Your home ring (B on #2273) is built: tier 1 within 400 m of Dunmore, tier 2 within 800 m. A probe over the whole home Wastes on a 20 m grid shows every point of the Wastes past 800 m is sea, so the home island has **no tier-3 land** now: the Wastes' land and their Ash Wights, Hollowed and Ash Hounds all read tier 2. Tier 3 on land starts on the far islands. Is that what you want?
+
+**Options.**
+- **A (recommended).** Keep it. The home island is the first act's ground, tier 1 and 2; tier 3 is a voyage away. The main path already stays at tier 1–2 (`tiermainpath`).
+- **B.** Shrink the outer ring until the Wastes' far land is tier 3 again (about 600 m; a probe sets the exact number).
+- **C.** Keep the ring for the open world but let the Wastes' dungeons' doors keep their own tier 3, so the danger at home is underground.
+
+**Recommendation.** A: it is what the numbers you chose give, the start town's first walk is safe, and the Wastes still read 2. Systems builder, Session 2919 (PR #2327). Nothing waits on this; the ring is built as decided.
+
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
