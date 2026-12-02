@@ -4333,7 +4333,7 @@ function buildStaff(G, body, byName, meshes, root, grip) {
   return { mesh: st, stats: { make, len: +LEN.toFixed(3), top: +(B.y + LEN * A.y - crown).toFixed(3), foot: +(B.y - floor).toFixed(4), lean: +Math.acos(Math.min(1, A.y)).toFixed(3), fistAt: +(yF / LEN).toFixed(3), fistH: +((grip.C.y - floor) / (crown - floor)).toFixed(3), ahead: +(B.z - toe).toFixed(3), knob: +(2 * S.kn).toFixed(4),
     bend: +bendMax.toFixed(4), trueAtFist: +trueAt.toFixed(4), carve: K.carve, hoe: hoeSt, wheel: wheelSt && wheelStats(wheelSt, st, wornClouds(body, meshes, root), crown), outward: +(out / nv).toFixed(3), clear: +clear.toFixed(4), fist, gap: grip.gap, thumbIn: grip.thumbIn, thumbGap: grip.thumbGap, palm: grip.palm, gripPts: grip.n, curl: grip.curl, tris } };
 }
-// the pilgrim's staff head (Session 2940; OG-054's Clockwork Pilgrim, Fiontán): over the knob a brass collar and a short stem, then a
+// the pilgrim's staff head (Session 2941; OG-054's Clockwork Pilgrim, Fiontán): over the knob a brass collar and a short stem, then a
 // ring of brass standing in the staff's own plane across the body (its x), so it is seen whole from in front, eight spokes from it to an
 // orb of brass at its hub, a thinner ring through it square to it, and three small charms hung on cords from the ring's lower half. In the staff's frame (y up its axis);
 // returns the ring's centre height, its radius and the parts for the measures
@@ -6777,7 +6777,7 @@ const CAST = {
   // Fiontán, the pilgrim in the brass face (Session 2761): a Gatelander, tall and stooped, a chronicler a day behind you on the road. At c,
   // OG-054's construct, its corrections kept (a man, not a made thing): the riveted brass face with the eyes lit, the hands in brass, an undyed
   // robe under a madder sash, the straw hat, the hazel staff and the wicker creel; the ledger strapped to the creel and the wheel at the breast (Session 2764), and twelve patches on the robe (Session 2769)
-  // OG-054's three layers (Session 2940): the robe madder under a gold border at the neck, cuffs and hem, a cream cloak worn over the
+  // OG-054's three layers (Session 2941): the robe madder under a gold border at the neck, cuffs and hem, a cream cloak worn over the
   // shoulders with a gold hem, the sash gold; the staff the pilgrim's, hazel under a brass ring of eight spokes round a brass orb, three charms hung from it
   Fiontán: { people: 'gatelander', g: 1, age: .62, muscle: .45, weight: .3, metres: 1.86, hairCol: [.32, .3, .28], hair: { style: 'short', len: .4 }, beard: 0, pose: { stoop: .16 },
     dress: { robe: [.42, .09, .08], robeBorder: true, gownBorder: [.74, .56, .2], cloak: [.84, .79, .66], cloakLen: .9, cloakBack: true, cloakHem: [.74, .56, .2], cord: [.4, .32, .22], sash: [.74, .56, .2], sashPrint: false, boots: [.22, .15, .1], hat: [.8, .7, .45], hatKind: 'straw', staff: [.4, .3, .2], staffMake: 'pilgrim',

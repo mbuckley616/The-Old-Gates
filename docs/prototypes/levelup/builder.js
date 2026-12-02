@@ -111,7 +111,7 @@ function frame() {
   // over the head (Session 918): what is carried above it, a spear's head
   else if (view === 'over') { const sp = person.root.getObjectByName('spear'), b = sp && new THREE.Box3().setFromObject(sp), t = b ? new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y - .24, (b.min.z + b.max.z) / 2) : h.clone().setY(h.y + .45);
     cam.fov = 22; cam.position.set(t.x + .05, t.y + .06, t.z + 1.5 / zoom); cam.lookAt(t); }
-  // the staff's head (Session 2940): the pilgrim's ring and orb, or a plain staff's knob, from in front and a little above
+  // the staff's head (Session 2941): the pilgrim's ring and orb, or a plain staff's knob, from in front and a little above
   else if (view === 'staffhead') { const o = person.root.getObjectByName('staffOrb'), st = person.root.getObjectByName('staff'), t = new THREE.Vector3();
     if (o) o.getWorldPosition(t); else if (st) { const b = new THREE.Box3().setFromObject(st); t.set((b.min.x + b.max.x) / 2, b.max.y - .05, (b.min.z + b.max.z) / 2); } else t.copy(h);
     cam.fov = 22; cam.position.set(t.x + .25 * Math.sin(turn) / zoom, t.y + .12 / zoom, t.z + .9 / zoom); cam.lookAt(t.x, t.y - .06, t.z); }

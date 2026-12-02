@@ -2232,3 +2232,29 @@ at every level (one in Land, one in Other: 364 / 557 / 603 → 366 / 560 / 606),
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | The Bramble Hearth (Dunmore's inn), the hall from the door, 20h | Middle (indoors) | 33 | 21k | 0 | 0 | 0 (0 full) | 0 | 0 | 33 |  | 33, 21k |
 | a medium gate (ruins, seed 11), from its entrance | Middle (indoors) | 105 | 396k | 0 | 0 | 33 (0 full) | 0 | 0 | 71 |  | 71, 351k |
+
+### s2247 — 2026-12-02 19:04 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Dunmore street, noon | Low | 547 | 1.19 M | 0 | 0 | 45 (0 full) | 160 | 250 | 92 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 502, 1.07 M |
+| Dunmore street, noon | Middle | 787 | 2.17 M | 147 | 6 | 120 (4 full) | 161 | 261 | 92 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 642, 1.78 M |
+| Dunmore street, noon | High | 871 | 2.75 M | 193 | 6 | 140 (6 full) | 161 | 279 | 92 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 704, 2.29 M |
+| Dunmore street, midnight | Low | 598 | 1.15 M | 0 | 0 | 39 (0 full) | 216 | 250 | 93 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 559, 1.07 M |
+| Dunmore street, midnight | Middle | 720 | 1.84 M | 104 | 6 | 39 (1 full) | 217 | 261 | 93 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 679, 1.75 M |
+| Dunmore street, midnight | High | 782 | 2.36 M | 148 | 6 | 39 (1 full) | 217 | 279 | 93 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 741, 2.27 M |
+
+### s2247 — 2026-12-02 19:14 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Portclare square, noon | Low | 362 | 831k | 0 | 0 | 19 (0 full) | 73 | 191 | 79 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 343, 739k |
+| Portclare square, noon | Middle | 599 | 1.60 M | 147 | 6 | 85 (2 full) | 75 | 207 | 79 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 506, 1.42 M |
+| Portclare square, noon | High | 666 | 2.14 M | 186 | 6 | 101 (3 full) | 76 | 218 | 79 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 558, 1.78 M |
+
+### s2247 — 2026-12-02 19:19 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| The Bramble Hearth (Dunmore's inn), the hall from the door, 20h | Middle (indoors) | 33 | 21k | 0 | 0 | 0 (0 full) | 0 | 0 | 33 |  | 33, 21k |
+| a medium gate (ruins, seed 11), from its entrance | Middle (indoors) | 105 | 396k | 0 | 0 | 33 (0 full) | 0 | 0 | 71 |  | 71, 351k |
