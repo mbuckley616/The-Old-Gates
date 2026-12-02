@@ -206,7 +206,7 @@ function foeElitePack(list,key,tier){
   if(typeof e.maxPosture==='number'){e.maxPosture=Math.round(e.maxPosture*FOE_ELITE.posture);e.posture=e.maxPosture;}
   return e;
 }
-// Session 2918 — foes and bosses B, session 4, the break (Michael's B on #2204, and A on #2253: 4.2 m/s; `docs/design/foes-and-bosses-build.md`,
+// Session 2920 — foes and bosses B, session 4, the break (Michael's B on #2204, and A on #2253: 4.2 m/s; `docs/design/foes-and-bosses-build.md`,
 // *The break*). A pack is the foes alertPack woke together, counted once at the first alert (n). A pack of three or more breaks when
 // its leader falls (a Captain, failing one the most health, ties by id) or when ceil(2n/3) are down for people, ceil(n/2) for beasts
 // (the leader's kind decides). Then every living member that can fear runs straight away from its target, turning at most 180° a
@@ -1459,7 +1459,7 @@ function tierLevel(t){return DANGER_LV[Math.max(1,Math.min(4,t|0||1))];}
 function regionTier(r){if(!r)return 1;if(REGION_TIER[r.id]!=null)return REGION_TIER[r.id];return BIOME_TIER[r.biome]||2;}
 // the open world: the region whose field weighs most at (x,z) among the cell's and its neighbours' (the ring widens to three
 // cells for an islet in open sea, as lairBiome does); none at all is home's tier 1 at home and 2 elsewhere
-// the home ring (S2917, Michael's B on #2273): within 400 m of the start town, Dunmore, the open world is at most tier 1, within
+// the home ring (S2919, Michael's B on #2273): within 400 m of the start town, Dunmore, the open world is at most tier 1, within
 // 800 m at most tier 2; past that every region is its own tier. A dungeon's door inside the ring follows it (dungeonTier reads this)
 const HOME_RING=[[400,1],[800,2]];
 function homeRingCap(x,z){

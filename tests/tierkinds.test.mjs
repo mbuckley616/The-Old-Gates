@@ -14,7 +14,7 @@ const r = await page.evaluate(() => {
       despawnChunkEncounters(ch); }
     return rows; };
   const night = () => { forceTime(23); }; night();
-  for (const id of ['coastal', 'ashen', 'deepwood', 'foothills', 'wastes']) { const reg = id === 'wastes' ? (() => { const ok = r => regionTier(r) === 3 && worldTierAt(r.x, r.z) === 3 && worldH(r.x, r.z) > WORLD.SEA_Y + .5; let best = null; for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) { if (i === HOME_I && j === HOME_J) continue; for (const r of (getCell(i, j).regions || [])) if (ok(r) && (!best || (best.biome !== 'wasteland' && r.biome === 'wasteland'))) best = r; } return best; })() : home.find(q => q.id === id); if (!reg) continue; /* S2917 — the home ring (#2273 B): within 800 m of Dunmore the open world is tier 2 at most, which leaves the home Wastes no tier-3 land (their far side is sea); a far island's tier-3 region stands in, a wasteland first */
+  for (const id of ['coastal', 'ashen', 'deepwood', 'foothills', 'wastes']) { const reg = id === 'wastes' ? (() => { const ok = r => regionTier(r) === 3 && worldTierAt(r.x, r.z) === 3 && worldH(r.x, r.z) > WORLD.SEA_Y + .5; let best = null; for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) { if (i === HOME_I && j === HOME_J) continue; for (const r of (getCell(i, j).regions || [])) if (ok(r) && (!best || (best.biome !== 'wasteland' && r.biome === 'wasteland'))) best = r; } return best; })() : home.find(q => q.id === id); if (!reg) continue; /* S2919 — the home ring (#2273 B): within 800 m of Dunmore the open world is tier 2 at most, which leaves the home Wastes no tier-3 land (their far side is sea); a far island's tier-3 region stands in, a wasteland first */
     const a = sample(reg, 1), b = sample(reg, 30);
     out[id] = { n: a.length, tiers: [...new Set(a.map(x => x.t))], kinds: [...new Set(a.map(x => x.n))], kinds3: [...new Set(a.filter(x => x.t === 3).map(x => x.n))], same: JSON.stringify(a) === JSON.stringify(b),
       latent: a.concat(b).filter(x => x.locked || !x.shown).length, captains: a.filter(x => x.n === 'Bandit Captain').length,
@@ -23,7 +23,7 @@ const r = await page.evaluate(() => {
   const mt = {}; for (const k in ZONE_FOE_DEF) mt[k] = minTierOf(ZONE_FOE_DEF[k].minLevel);
   return { out, mt }; });
 console.log(JSON.stringify(r.out));
-const O = r.out; /* S2917 — O.wastes is a far island's tier-3 region now */
+const O = r.out; /* S2919 — O.wastes is a far island's tier-3 region now */
 check('a kind\'s least tier is its old minLevel\'s: Wolf and Skeleton 1, Cultist, Dire Wolf and Ogre 2, Ash Wight 3, Dragon 3',
   r.mt.Wolf === 1 && r.mt.Skeleton === 1 && r.mt.Cultist === 2 && r.mt['Dire Wolf'] === 2 && r.mt.Ogre === 2 && r.mt['Ash Wight'] === 3 && r.mt.Dragon === 3, r.mt);
 check('chunks were spawned in five of home\'s regions, at night', Object.keys(O).length === 5 && Object.values(O).every(o => o.n > 0), Object.fromEntries(Object.entries(O).map(([k, o]) => [k, o.n])));

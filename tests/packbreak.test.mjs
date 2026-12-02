@@ -2,7 +2,7 @@
 // place one foe of a pack of three or more is an elite, chosen on the pack's seeded stream: ×1.6 health, ×1.25 posture, its family's
 // third move where it would roll a heavy (a family with none, a heavy at ×0.9 the tell and ×1.15 the blow), one more corpse roll.
 // Outside Dunmore, by day; nothing is driven, the rules are read directly.
-// Session 2918 — session 4, the break (Michael's A on #2253): a pack is the foes alertPack woke together, its size counted once. A pack
+// Session 2920 — session 4, the break (Michael's A on #2253): a pack is the foes alertPack woke together, its size counted once. A pack
 // of three or more breaks when its leader falls (a Captain, failing one the most health) or when ceil(2n/3) are down for people,
 // ceil(n/2) for beasts. Its survivors run straight away from you, people at 4.2 m/s and beasts at 6.0, holding no turn and striking no
 // blow; past 30 m they are gone, with no corpse. A camp whose foes are dead or fled is cleared. The undead fight on, and two is a duel.

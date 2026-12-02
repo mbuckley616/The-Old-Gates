@@ -10,7 +10,7 @@ await g.intoWorld();
 
 const t = await page.evaluate(() => {
   const home = getCell(HOME_I, HOME_J).regions, at = id => home.find(r => r.id === id);
-  // S2917 — the home ring (Michael's B on #2273): the Wastes' centre stands 492 m from Dunmore, inside the 800 m ring, so its tier 3
+  // S2919 — the home ring (Michael's B on #2273): the Wastes' centre stands 492 m from Dunmore, inside the 800 m ring, so its tier 3
   // is read at the Wastes' far side, 0.75 of its reach out on the line from Dunmore (822 m)
   const dm = siteAnywhere('dunmore'), Wc = at('wastes'), wd = Math.hypot(Wc.x - dm.x, Wc.z - dm.z);
   const Wf = Object.assign({}, Wc, { x: Wc.x + (Wc.x - dm.x) / wd * Wc.r * .75, z: Wc.z + (Wc.z - dm.z) / wd * Wc.r * .75 });
