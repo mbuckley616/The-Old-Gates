@@ -3,6 +3,16 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The Shattered Ridge — what broke the land? (OG-099) (from the concept artist, 2026-12-02, #2356)
+**The question.** The Shattered Ridge is one of the Gatelands' country looks (backlog L5; OG-099's eighth panel, "fractured stone, as if the land itself were broken"). The prototype (`docs/prototypes/levelup/ridge.html`) is a Gatelands moor rising to a 48 m ridge, a worn track to a pass with a broken Weaver arch on it, 70 stacks of the ridge's stone and three Gatelanders for scale; only the stone changes between options. What broke the land?
+
+**Options.**
+- **A.** Weather: granite tors as on a real moor, 2 to 5 rounded slabs, 4 to 20 m, loose rocks at their feet. Nothing strange but how many.
+- **B.** Split, not worn: columns of 10 to 35 m cut by flat planes all leaning down to the north-east (toward a gate under the ridge), each piece slid down its cut. By #1005's rule (one impossible thing, nothing lit) the 26 m spire by the track floats 0.3 m above its stump. 27k triangles, one draw.
+- **C (recommended).** As drawn: B at the art's size (spires to 42 m) with a 59 m rock span between the two tallest, its crown 33 m over the pass. A landmark from 600 m and a way across for a climber (footholds with F2b). 29k triangles, one draw.
+
+**Recommendation.** C: at B's size the stacks read from the track as standing stones; the span is what makes the panel read from far off. Pictures: `docs/prototypes/levelup/ridge-options.jpg` and the rest in `docs/concepts.md`, "The Shattered Ridge". Concept artist, 2 Dec.
+
 ### The Gatelands street view — move it to a village's thatched cottage? (from the look builder, 2026-12-02, #2334)
 **The question.** The shot list's `gatelands-street` view answers P10b's *Architecture: Gatelander, stone & thatch* (OG-147), which shows one thatched house close up. The view stands in Dunmore's square, and by your A on #280 a town's roofs are slate: only a village's cottages are thatched. So the frame cannot show the panel's subject, and it has been far on every sheet since 25 Nov. Moving a view is a placing call, as it was for the valley (#2300) and the upland (#2120).
 
