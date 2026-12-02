@@ -16,10 +16,12 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `aldwynword` | w19/20 | — | pass | 314 |  |
 | `alehallroom` | w17/20 | — | pass | 192 |  |
 | `aqueduct` | w14/20 | — | pass | 112 |  |
+| `archercover` | ci | — | pass | 349 | CI 46728887210 (shard 5 of a PR run), first try; four more greens 28 Nov–1 Dec |
 | `armourfit` | 5/14 | pass | pass | 49 |  |
 | `armourkit` | w5/20 | — | pass | 226 |  |
 | `armourlines` | w19/20 | — | pass | 231 |  |
 | `armourlines-numbers` | 3/14 | pass | pass | 51 |  |
+| `arrowheads` | ci | — | pass | 232 | CI 46315318928 (shard 4), first try; red once in a cut shard on 29 Nov, fixed S2831 |
 | `articles` | 9/14 | pass | pass | 70 |  |
 | `ashenburn` | 3/14 | pass | pass | 235 | 15 Nov weekly: red twice (2 rigs left near the ruin), fixed S2397; 7/7 here at s1805 (S2481) |
 | `ashwort` | 6/14 | pass | pass | 46 |  |
@@ -56,6 +58,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `bodies` | 3/14 | pass | red | 66 | 15 Nov weekly: red twice; filed in section I (producer), fixed since |
 | `bornhere` | 4/14 | pass | pass | 64 |  |
 | `bossbarunder` | 5/14 | pass | pass | 93 |  |
+| `bossphases` | ci | — | pass | 199 | CI 46446017297 (shard 4), first try |
 | `bowsway` | w13/20 | — | pass | 202 |  |
 | `boxseed` | w7/20 | — | pass | 138 |  |
 | `boxspots` | 5/14 | pass | pass | 99 |  |
@@ -67,6 +70,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `budgetfield` | PR | — | pass | 420 | New, Session 2360 (the field west of Dunmore, from `budget`) |
 | `budgetindoor` | PR | — | pass | 178 | New, Session 2615 (the inn's hall and the gate, from `budgetport`) |
 | `budgetport` | w9/20 | — | pass | 400 | Session 2615: Portclare alone (666 s on CI with the indoor spots, killed at the 900 s cap once) |
+| `budgetterrace` | w13/20 | — | pass | 260 | weekly run of 29 Nov (46274186227) |
 | `buffstack` | 9/14 | pass | pass | 42 |  |
 | `buildsite` | 8/14 | pass | pass | 102 |  |
 | `burglary` | 6/14 | pass | pass | 146 |  |
@@ -173,6 +177,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `f4animals` | w15/20 | — | pass | 647 |  |
 | `f4beasts` | w8/20 | — | pass | 460 |  |
 | `f4bones` | w1/20 | — | pass | 376 |  |
+| `f4crowd` | here | — | pass | 417 | S2676's second half of `f4people`; green here at s2232, Session 2925 (2/2) |
 | `f4dead` | w11/20 | — | pass | 630 |  |
 | `f4foes` | w11/20 | — | pass | 517 |  |
 | `f4gargoyles` | w10/20 | — | red | 607 | Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
@@ -228,9 +233,12 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `fortunecaor` | 1/14 | pass | pass | 44 |  |
 | `fortunecard` | 4/14 | pass | pass | 37 |  |
 | `fortwalk` | 9/14 | pass | pass | 357 |  |
+| `fortwalk2` | w5/20 | — | pass | 319 | weekly run of 29 Nov |
+| `fortwalk3` | w3/20 | — | pass | 464 | weekly run of 29 Nov |
 | `fphands` | 9/14 | pass | pass | 51 |  |
 | `fpshield` | 3/14 | pass | pass | 47 |  |
 | `fpweapons` | 4/14 | pass | pass | 50 |  |
+| `frostborn` | w17/20 | — | pass | 199 | weekly run of 29 Nov; CI 46587514953 too |
 | `furniture` | w1/20 | — | pass | 115 |  |
 | `gait` | 3/14 | pass | pass | 73 |  |
 | `gargoyle` | w9/20 | — | pass | 134 |  |
@@ -329,6 +337,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `kitforge` | w9/20 | — | pass | 133 |  |
 | `kitgods` | w19/20 | — | pass | 479 |  |
 | `kitguild` | w2/20 | — | pass | 427 |  |
+| `kitguild2` | here | — | pass | 387 | S2894's Mages' hall; green here at s2232, Session 2925 (18/18) |
 | `kitinn` | w19/20 | — | pass | 277 |  |
 | `kitinnroom` | w8/20 | — | pass | 5 |  |
 | `kitislands` | w6/20 | — | pass | 306 |  |
@@ -390,6 +399,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `markshort` | PR | — | pass | | New since the weekly run of 15 Nov; green on its own pull request |
 | `marksmithy` | w4/20 | — | pass | 312 |  |
 | `marktownshop` | PR | — | pass | | New since the weekly run of 15 Nov; green on its own pull request |
+| `marktownshop2` | w13/20 | — | pass | 330 | red twice on 29 Nov (killed at 900 s); S2850 settles cities first; green here at s2232, Session 2925 (20/20) |
 | `marktrader` | PR | — | pass | | New since the weekly run of 15 Nov; green on its own pull request |
 | `markyard` | w18/20 | — | pass | 484 |  |
 | `masterslam` | 8/14 | pass | pass | 65 |  |
@@ -409,7 +419,9 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `ogre` | 10/14 | pass | pass | 50 |  |
 | `oldsaves` | w3/20 | — | pass | 256 |  |
 | `overcast` | w4/20 | — | pass | 171 |  |
+| `packbreak` | ci | — | pass | 230 | CI 46817833372 (#2327, shard 3), first try |
 | `packshape` | 3/14 | pass | pass | 64 |  |
+| `packturns` | ci | — | pass | 425 | CI 46538063640 (shard 4), first try |
 | `padspawn` | w16/20 | — | pass | 489 | Failed then passed on the retry (0 chunk foes loaded); fixed S2336. 5/5 at s1805 twice, each beside another boot (S2481) |
 | `panelfocus` | 2/14 | pass | pass | 437 | Red at the 900 s cap on 15 Oct with two shards sharing four cores (four 8 s `locator.click` timeouts in its panel walk); run alone on 16 Oct (Session 971's run) it passed in 437 s, inside CI's old-look 270–546 s. Load, not the look: no owner. |
 | `parryclock` | 3/14 | pass | pass | 66 |  |
@@ -434,10 +446,14 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `piratehold` | w16/20 | — | pass | 179 |  |
 | `pirateram` | 7/14 | pass | pass | 68 |  |
 | `placeload` | — | pass (S1280) | pass | 318 | split from `placesave`, Session 1280 (side by side with the other two); section 2 in `placeload2` since Session 2837 |
+| `placeload2` | here | — | pass | 305 | S2837's section 2 of `placeload`; green here at s2232, Session 2925 |
 | `placenames` | w15/20 | — | pass | 179 |  |
 | `placerooms` | — | pass (S1280) | pass | 470 | split from `placesave`, Session 1280 |
 | `placerooms2` | w15/20 | — | pass | 874 | the cellar in `placerooms3` since Session 2836 |
+| `placerooms3` | here | — | pass |  | S2836's cellar of `placerooms`; green here at s2232, Session 2925 (its 1,540 s include about 20 min waiting on the machine lock) |
 | `placesave` | 3/14 | pass | pass | 361 | sections 1–2 only since Session 1280; Portclare's and Colman's Rest's swings in `placesave2` since Session 2838 (not skipped: the old note was stale) |
+| `placesave2` | here | — | pass | 270 | S2838's two towns of `placesave`; green here at s2232, Session 2925 (4/4) |
+| `placesound` | w9/20 | — | pass | 466 | weekly run of 29 Nov |
 | `plants` | 2/14 | pass | pass | 79 |  |
 | `player` | w9/20 | — | pass | 157 |  |
 | `poinames` | 8/14 | pass | pass | 43 |  |
@@ -466,6 +482,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `resolver` | 9/14 | pass | pass | 58 |  |
 | `restslip` | 5/14 | pass | pass | 49 |  |
 | `ring` | w17/20 | — | pass | 93 |  |
+| `ringgate` | ci | — | pass | 290 | CI 46239800044 (shard 5), first try |
 | `ringtrial` | 7/14 | pass | pass | 81 |  |
 | `riverquay` | w10/20 | — | pass | 146 |  |
 | `rivers` | 8/14 | pass | pass | 78 |  |
@@ -476,9 +493,11 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `roll` | w10/20 | — | red | 215 | Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
 | `rowebeats` | w5/20 | — | pass | 900 |  |
 | `rowelines` | 17/20 (CI) | pass | pass, 544 s (was killed at 900 s twice on main, run 2337) | 544 | The suite's (Session 1254): its dialogue helper waited two rendered frames after opening and two after each click, 48 frames at about 14 s a frame in a town; it now waits for the choices, and one frame after the click. |
+| `rowelines2` | ci | — | pass | 292 | CI 46560502016 (shard 5), first try |
 | `sackseed` | 9/14 | pass | pass | 36 |  |
 | `sailtrim` | 5/14 | pass | pass | 57 |  |
 | `saltwater` | 10/20 (CI) | pass | pass, 700 s (was killed at 900 s twice on main, run 2337) | 700 | The suite's (Session 1254): the last step jumped from Camuros back to Carrigshane with no `g.settle`, so the new ring of cells built on rendered frames (about 9.5 min); it now settles there as every other jump does. CI still killed it at 900 s on PR #561 (the runner about 1.5× slower), so the walk along the coast is its own suite, `corwinwalk` (227 s here); `saltwater` 389 s here after the split. |
+| `saltwater2` | here | — | **red** | 480 | Green on CI 1 Dec (46599985763); red 2 of 2 here at s2232, Session 2924: the boarding's last pirate breaks (S2918) and is never cleared; the game's, for the systems builder (section I). `blacksail` red with it |
 | `savelabel` | 3/14 | pass | pass | 59 |  |
 | `savepic` | 4/14 | pass | pass | 67 |  |
 | `saveretry` | 6/14 | pass | pass | 56 |  |
@@ -491,11 +510,14 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `seacove` | w8/20 | — | flaky | 214 | FLAKY; fixed by Session 2271 |
 | `seagrotto` | w7/20 | — | pass | 114 |  |
 | `seahint` | 1/14 | pass | pass | 44 |  |
+| `searace` | w5/20 | — | pass | 123 | weekly run of 29 Nov |
+| `seareef` | w15/20 | — | pass | 129 | weekly run of 29 Nov |
 | `seaseed` | 8/14 | pass | pass | 51 |  |
 | `seasonwx` | 2/14 | pass | pass | 37 |  |
 | `seawear` | 10/14 | pass | pass | 87 |  |
 | `secondary` | 4/14 | pass | pass | 46 |  |
 | `selltopic` | 6/14 | pass | pass | 56 |  |
+| `serpent` | w2/20 | — | pass | 126 | weekly run of 29 Nov |
 | `settingsheet` | w1/20 | — | pass | 363 |  |
 | `seventhniche` | w19/20 | — | pass | 310 |  |
 | `shark` | 2/14 | pass | pass | 43 |  |
@@ -558,6 +580,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `stolenstack` | w8/20 | — | pass | 122 |  |
 | `stonecress` | 2/14 | pass | pass | 40 |  |
 | `stonessay` | w20/20 | — | pass | 153 |  |
+| `stormwatch` | here | — | pass | 123 | green here at s2232, Session 2925 (8/8) |
 | `stowdeck` | 5/14 | pass | pass | 46 |  |
 | `streetcone` | w15/20 | — | pass | 185 |  |
 | `string` | w17/20 | — | pass | 102 |  |
@@ -568,6 +591,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `taskhomes` | 7/14 | pass | pass | 155 |  |
 | `taverninn` | w7/20 | — | pass | 198 |  |
 | `tells` | 2/14 | pass | pass | 40 |  |
+| `terraces` | w19/20 | — | pass | 547 | weekly run of 29 Nov |
 | `theft` | w13/20 | — | pass | 213 |  |
 | `theftlevel1` | w14/20 | — | pass | 114 |  |
 | `thresholdname` | 4/14 | pass | pass | 60 | 15 Nov weekly: cut at 150 min mid-suite; green here at s1617, Session 2271 |
@@ -621,6 +645,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `wealth` | 7/14 | pass | pass | 82 |  |
 | `weapons` | 8/14 | pass | pass | 60 |  |
 | `weather` | w3/20 | — | pass | | Cut at 150 min in the weekly run of 15 Nov; green here at s1617, Session 2271 |
+| `weather2` | ci | — | pass | 408 | CI 46660250601 (shard 7), first try; S2894's snow and sky of `weather` |
 | `weaverdoor` | w8/20 | — | pass | 107 |  |
 | `wholepoints` | 4/14 | pass | pass | 42 |  |
 | `wildlife` | w2/20 | — | red | 387 | Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
