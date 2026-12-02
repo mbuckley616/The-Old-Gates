@@ -4263,6 +4263,7 @@ const STAFFS = {
   ash: { top: -.17, knob: 1.55, carve: 0, shoe: [.42, .43, .45], ring: [.42, .43, .45], cap: null },
   olive: { top: -.22, knob: 1.6, carve: 0, shoe: [.62, .45, .22], ring: null, cap: [.62, .45, .22] },
   carved: { top: .1, knob: 1.9, carve: .2, shoe: [.42, .43, .45], ring: null, cap: null },
+  pilgrim: { top: -.1, knob: 1.05, carve: 0, shoe: [.62, .46, .2], ring: [.62, .46, .2], cap: null, wheel: { orb: .03, r: .085, tube: .0045, spokes: 8, rise: .08, charms: 3 } },
   hoe: { top: -.3, knob: 1.06, carve: 0, bendK: .2, shoe: null, ring: null, cap: null, hoe: { eye: .11, sock: .075, rSock: .0175, w0: .115, w1: .155, ahead: .07, t0: .0045, t1: .0016, iron: [.32, .31, .3], edge: [.6, .6, .62] } } };
 // the farmer's hoe (Session 2517; the old rig's farmer, S153, held one in the driver): a sawn haft of ash (bent 2 mm, not a staff's 1 cm) in the staff's walking grip, its
 // top at the shoulder, ending 11 cm over the ground in an iron socket 7.5 cm long; under the socket a short gooseneck and the blade, a
@@ -4310,6 +4311,7 @@ function buildStaff(G, body, byName, meshes, root, grip) {
   // the shoe on its foot and the ring under the knob, each on the centre line where it sits
   if (K.shoe) { const o = S.off(.03), m = new THREE.Mesh(new THREE.CylinderGeometry(SPEAR_R * .9 + .0012, SPEAR_R * .82, .06, 16), metal(K.shoe)); m.position.set(o.x, .03, o.z); st.add(m); }
   if (K.ring) { const y = yK - .009, o = S.off(y), R = S.r(y, 0) + .0014, m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, .016, 16), metal(K.ring)); m.position.set(o.x, y, o.z); st.add(m); }
+  const wheelSt = K.wheel ? staffWheel(K.wheel, S, LEN, st, metal(K.ring || K.shoe)) : null;
   st.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.userData.shield = true; } });
   st.position.copy(B); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), A); root.add(st); root.updateMatrixWorld(true);
   const hoeSt = H ? hoeHead(H, st, A, B, floor) : null;
@@ -4329,7 +4331,37 @@ function buildStaff(G, body, byName, meshes, root, grip) {
   let out = 0, nv = 0; for (const m of [lo, hi]) { const P = m.geometry.attributes.position, N = m.geometry.attributes.normal; for (let i = 0; i < P.count; i++) { const y = P.getY(i), o = S.off(y); if (y < .001) continue; nv++; if ((P.getX(i) - o.x) * N.getX(i) + (P.getZ(i) - o.z) * N.getZ(i) > 0) out++; } }
   let bendMax = 0, trueAt = 0; for (let y = 0; y <= LEN; y += .01) { const b = S.off(y).length(); bendMax = Math.max(bendMax, b); if (Math.abs(y - yF) < .1) trueAt = Math.max(trueAt, b); }
   return { mesh: st, stats: { make, len: +LEN.toFixed(3), top: +(B.y + LEN * A.y - crown).toFixed(3), foot: +(B.y - floor).toFixed(4), lean: +Math.acos(Math.min(1, A.y)).toFixed(3), fistAt: +(yF / LEN).toFixed(3), fistH: +((grip.C.y - floor) / (crown - floor)).toFixed(3), ahead: +(B.z - toe).toFixed(3), knob: +(2 * S.kn).toFixed(4),
-    bend: +bendMax.toFixed(4), trueAtFist: +trueAt.toFixed(4), carve: K.carve, hoe: hoeSt, outward: +(out / nv).toFixed(3), clear: +clear.toFixed(4), fist, gap: grip.gap, thumbIn: grip.thumbIn, thumbGap: grip.thumbGap, palm: grip.palm, gripPts: grip.n, curl: grip.curl, tris } };
+    bend: +bendMax.toFixed(4), trueAtFist: +trueAt.toFixed(4), carve: K.carve, hoe: hoeSt, wheel: wheelSt && wheelStats(wheelSt, st, wornClouds(body, meshes, root), crown), outward: +(out / nv).toFixed(3), clear: +clear.toFixed(4), fist, gap: grip.gap, thumbIn: grip.thumbIn, thumbGap: grip.thumbGap, palm: grip.palm, gripPts: grip.n, curl: grip.curl, tris } };
+}
+// the pilgrim's staff head (Session 2941; OG-054's Clockwork Pilgrim, Fiontán): over the knob a brass collar and a short stem, then a
+// ring of brass standing in the staff's own plane across the body (its x), so it is seen whole from in front, eight spokes from it to an
+// orb of brass at its hub, a thinner ring through it square to it, and three small charms hung on cords from the ring's lower half. In the staff's frame (y up its axis);
+// returns the ring's centre height, its radius and the parts for the measures
+function staffWheel(W, S, LEN, st, brass) {
+  const o = S.off(LEN), parts = [], put = (g, name, x, y, z) => { const m = new THREE.Mesh(g, brass); m.name = name; m.position.set(o.x + x, y, o.z + z); st.add(m); parts.push(m); return m; };
+  const cy = LEN + W.rise + W.r;
+  put(new THREE.CylinderGeometry(SPEAR_R * 1.05, SPEAR_R * 1.25, .03, 16), 'staffCollar', 0, LEN - .01, 0);
+  put(new THREE.CylinderGeometry(SPEAR_R * .55, SPEAR_R * .7, W.rise + W.tube, 12), 'staffStem', 0, LEN + (W.rise + W.tube) / 2, 0);
+  put(new THREE.TorusGeometry(W.r, W.tube, 8, 48), 'staffRing', 0, cy, 0);
+  put(new THREE.SphereGeometry(W.orb, 20, 14), 'staffOrb', 0, cy, 0);
+  // a thinner ring through the first, square to it (along the staff's z), so the head reads as a sphere of rings from the side
+  put(new THREE.TorusGeometry(W.r * .62, W.tube * .6, 6, 36), 'staffRing', 0, cy, 0).rotation.y = Math.PI / 2;
+  for (let k = 0; k < W.spokes; k++) { const a = k / W.spokes * Math.PI * 2, L = W.r - W.orb * .7, m = put(new THREE.CylinderGeometry(W.tube * .45, W.tube * .45, L, 6), 'staffSpoke', Math.cos(a) * (W.orb * .7 + L / 2), cy + Math.sin(a) * (W.orb * .7 + L / 2), 0); m.rotation.z = a - Math.PI / 2; }
+  // the charms: a cord 4 to 7 cm down from the ring at 205°, 245° and 335° (clear of the stem under the ring), a teardrop of brass at its foot
+  for (let k = 0; k < W.charms; k++) { const a = [205, 245, 335][k % 3] * Math.PI / 180, x = Math.cos(a) * W.r, y = cy + Math.sin(a) * W.r, L = .04 + .015 * ((k * 7) % 3);
+    put(new THREE.CylinderGeometry(.0008, .0008, L, 4), 'staffCord', x, y - L / 2, 0);
+    const d = put(new THREE.SphereGeometry(.008, 10, 8), 'staffCharm', x, y - L - .008, 0); d.scale.set(1, 1.6, 1); }
+  return { cy, r: W.r, parts };
+}
+// the head's measures once the staff is in the fist: its top over the crown, and its clearance from every worn point (the hat's brim
+// first): every second vertex of its parts against the clouds' points within 10 cm of the head's bounding sphere
+function wheelStats(Wh, st, clouds, crown) {
+  st.updateMatrixWorld(true); const pts = [], v = new THREE.Vector3();
+  for (const m of Wh.parts) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i += 2) pts.push(v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).clone()); }
+  let clear = 1, top = -1e9; const c = new THREE.Vector3(); for (const p of pts) { top = Math.max(top, p.y); c.add(p); } c.multiplyScalar(1 / pts.length); let rad = 0; for (const p of pts) rad = Math.max(rad, p.distanceTo(c));
+  eachPoint(clouds, (x, y, z) => { if (Math.hypot(c.x - x, c.y - y, c.z - z) > rad + .1) return; for (const p of pts) { const d = Math.hypot(p.x - x, p.y - y, p.z - z); if (d < clear) clear = d; } });
+  let tris = 0; for (const m of Wh.parts) tris += m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3;
+  return { clear: +clear.toFixed(4), top: +(top - crown).toFixed(3), parts: Wh.parts.length, tris };
 }
 // the hoe's iron (Session 2517), laid in the world's frame and carried by the staff's group: the socket round the haft's foot along its
 // axis, the gooseneck from the socket's mouth forward and down, and the blade from the neck to its edge on the ground, square across the
@@ -6745,8 +6777,10 @@ const CAST = {
   // Fiontán, the pilgrim in the brass face (Session 2761): a Gatelander, tall and stooped, a chronicler a day behind you on the road. At c,
   // OG-054's construct, its corrections kept (a man, not a made thing): the riveted brass face with the eyes lit, the hands in brass, an undyed
   // robe under a madder sash, the straw hat, the hazel staff and the wicker creel; the ledger strapped to the creel and the wheel at the breast (Session 2764), and twelve patches on the robe (Session 2769)
+  // OG-054's three layers (Session 2941): the robe madder under a gold border at the neck, cuffs and hem, a cream cloak worn over the
+  // shoulders with a gold hem, the sash gold; the staff the pilgrim's, hazel under a brass ring of eight spokes round a brass orb, three charms hung from it
   Fiontán: { people: 'gatelander', g: 1, age: .62, muscle: .45, weight: .3, metres: 1.86, hairCol: [.32, .3, .28], hair: { style: 'short', len: .4 }, beard: 0, pose: { stoop: .16 },
-    dress: { robe: [.6, .56, .46], cord: [.4, .32, .22], sash: [.5, .14, .08], sashPrint: false, boots: [.22, .15, .1], hat: [.8, .7, .45], hatKind: 'straw', staff: [.4, .3, .2], staffMake: 'hazel',
+    dress: { robe: [.42, .09, .08], robeBorder: true, gownBorder: [.74, .56, .2], cloak: [.84, .79, .66], cloakLen: .9, cloakBack: true, cloakHem: [.74, .56, .2], cord: [.4, .32, .22], sash: [.74, .56, .2], sashPrint: false, boots: [.22, .15, .1], hat: [.8, .7, .45], hatKind: 'straw', staff: [.4, .3, .2], staffMake: 'pilgrim',
       backpack: [.5, .4, .26], backpackKind: 'creel', mask: 'construct', gloves: [.62, .46, .2], glovesKind: 'sheet',
       packLedger: [.26, .12, .07], wheel: [.62, .46, .2], patches: 12 } },
   // Bláthnat, the Rooted One (Session 2774): Old Blood, small and old, sat at the foot of the oldest elm by a Gatelands shrine since the elm
