@@ -2387,6 +2387,7 @@
   // two tents, a fire, a bedroll you can rest on (and take a banked level).
   const beds=[];
   function buildCamps(){}
+  const CAMP_PIECES=[[-2.6,-1.2,1.4],[2.4,-1.6,1.4],[0,1.2,.8],[-.2,3.6,.8]]; /* a road camp's two tents, its fire and its bed: x, z off its middle, and the reach of each */
   function buildCampsFor(c,k){
     let n=0;const LD=LOADED.get(k);if(!LD)return 0;
     LD.roads.forEach((rd,ri)=>{
@@ -2396,7 +2397,11 @@
         const a=rd.pts[i-1],b=rd.pts[i];acc+=Math.hypot(b.x-a.x,b.z-a.z);
         if(acc<260)continue;acc=0;
         const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1,side=hash01(ri,i,202)<.5?-1:1;
-        const cx=b.x+(-dz/L)*side*16,cz=b.z+(dx/L)*side*16;
+        /* S2934 — no tent, fire or bed on a road's bed: a tunnel's lane or a door's spur (which lay no stamp) can pass 16 m off the road the
+           camp is beside (Zarassa's lane b ran through camp_9,4_11_17's second tent). A spot a road crosses takes the road's other side, or none */
+        const onRd=(x,z)=>CAMP_PIECES.some(([ox,oz,r])=>{const q=roadInfo(x+ox,z+oz);return q&&q.d<ROAD_HALF+r+1;});
+        let cx=b.x+(-dz/L)*side*16,cz=b.z+(dx/L)*side*16;
+        if(onRd(cx,cz)){cx=b.x+(dz/L)*side*16;cz=b.z-(dx/L)*side*16;if(onRd(cx,cz))continue;}
         if(worldH(cx,cz)<1.5||slopeNormalY(cx,cz)<.75)continue;
         if(SITES.some(t=>t.pad>0&&Math.hypot(cx-t.x,cz-t.z)<t.pad+60))continue;
         if(stampAt(cx,cz)||stampsNear(cx,cz).some(o=>o.farm&&Math.hypot(cx-o.x,cz-o.z)<o.r+18))continue; /* S1455 — nor on a farm's yard or its edge */

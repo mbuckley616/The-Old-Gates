@@ -27,6 +27,14 @@ for (let n = 0; n < 8; n++) { await g.cells(); const ok = await page.evaluate(id
 for (let n = 0; n < 10; n++) { const ok = await page.evaluate(id => { const c = [...CELLS.values()].find(c => c._tunnel && c._tunnel.id === id), C = c && c._tunnel; if (!C || !C.lanes || !C.lanes.length) return false;
     return C.lanes.every(rd => rd.pts.every(p => chunks.has(chunkKey(Math.floor(p.x / CHUNK), Math.floor(p.z / CHUNK)))) && (() => { const pe = rd.pts[rd.pts.length - 1]; return RSEG.some(s => { if (s.road.def.via === 'spur' || s.road.def.via === 'quay') return false; const vx = s.bx - s.ax, vz = s.bz - s.az, t = Math.max(0, Math.min(1, ((pe.x - s.ax) * vx + (pe.z - s.az) * vz) / (s.len2 || 1))); return Math.hypot(s.ax + vx * t - pe.x, s.az + vz * t - pe.z) < .05; }); })()); }, k.near.id);
   if (ok) break; await g.cells(); await page.waitForTimeout(1000); }
+// S2934 — and until the statics of every cell a lane crosses are built (its camps, door rocks, forts): a roadside camp's tent stood on lane b
+// once they were, and the suite read the cell before them unless a slow runner got there first (QA, S2933)
+const statics = await page.evaluate(id => { const c = [...CELLS.values()].find(c => c._tunnel && c._tunnel.id === id), C = c._tunnel, ks = new Set();
+  for (const rd of C.lanes) for (const p of rd.pts) { const [i, j] = cellOf(p.x, p.z); ks.add(cellKey(i, j)); }
+  const built = () => [...ks].every(k => { const L = LOADED.get(k); return L && L.staticsBuilt; });
+  for (let n = 0; n < 20 && !built(); n++) { tickCells(1); const t0 = performance.now(); while (!built() && JOBS.length && performance.now() - t0 < 1500) runJobs(); }
+  return { cells: [...ks], built: built() }; }, k.near.id);
+console.log('statics', JSON.stringify(statics));
 await g.frames(2);
 const ln = await page.evaluate(id => { const c = [...CELLS.values()].find(c => c._tunnel && c._tunnel.id === id), C = c._tunnel;
   return (C.lanes || []).map(rd => { const P = rd.pts, E = rd.def.end === 'a' ? C : C.far, pe = P[P.length - 1];
@@ -36,8 +44,8 @@ const ln = await page.evaluate(id => { const c = [...CELLS.values()].find(c => c
     return { end: rd.def.end, via: rd.def.via, len: rd.len, grade: rd.grade, cut: rd.cut, start: +Math.hypot(P[0].x - E.x, P[0].z - E.z).toFixed(2), onRoad: +onRoad.toFixed(2), solid: P.filter(p => solidAt(p.x, p.z)).length,
       bed: +Math.max(...P.map(p => Math.abs(worldH(p.x, p.z) - p.y))).toFixed(2), drawn, inner: P.length - 2 }; }); }, k.near.id);
 console.log(JSON.stringify(ln));
-check(`a lane from each portal to the road (${ln.map(l => `${l.end}: ${l.len} m at 1 in ${(1 / Math.max(l.grade, .001)).toFixed(1)}, cut or fill to ${l.cut} m`).join('; ')}): 4 m out of the throat, onto a road's line, the ground its bed, drawn all along, through no solid`,
-  ln.length === 2 && ln.every(l => l.via === 'spur' && Math.abs(l.start - 4) < .05 && l.onRoad < .05 && l.solid === 0 && l.bed < .05 && l.drawn === l.inner && l.grade <= .25 && l.len < 110), ln);
+check(`a lane from each portal to the road (${ln.map(l => `${l.end}: ${l.len} m at 1 in ${(1 / Math.max(l.grade, .001)).toFixed(1)}, cut or fill to ${l.cut} m`).join('; ')}): 4 m out of the throat, onto a road's line, the ground its bed, drawn all along, through no solid (the statics of ${statics.cells.join(', ')} built)`,
+  statics.built && ln.length === 2 && ln.every(l => l.via === 'spur' && Math.abs(l.start - 4) < .05 && l.onRoad < .05 && l.solid === 0 && l.bed < .05 && l.drawn === l.inner && l.grade <= .25 && l.len < 110), ln);
 const at = async end => page.evaluate(([id, end]) => { const c = [...CELLS.values()].find(c => c._tunnel && c._tunnel.id === id), T = c && c._tunnel, C = T && (end ? T.far : T); if (!C || !T.house) return { none: true };
   const co = Math.cos(C.ry), s = Math.sin(C.ry), W = (u, v) => [C.x + u * co + v * s, C.z - u * s + v * co], sol = (u, v) => solidAt(...W(u, v));
   [px, pz] = W(0, 6); jumpY = activeTerrainH(px, pz); const away = limeCavePrompt(); [px, pz] = W(0, -1); jumpY = activeTerrainH(px, pz); const inn = limeCavePrompt();
