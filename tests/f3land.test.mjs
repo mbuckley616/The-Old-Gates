@@ -53,7 +53,7 @@ const grass = () => page.evaluate(() => { const cx = Math.floor(px / CHUNK), cz 
   for (const ch of chunks.values()) { const inRing = Math.abs(ch.cx - cx) <= Q.ring && Math.abs(ch.cz - cz) <= Q.ring; if (inRing) ringN++; const G = ch.landGrass; if (!G) continue; chunksG++;
     blades += G.grass.count; most = Math.max(most, G.grass.count); flowers += G.flowers ? G.flowers.count : 0;
     for (let i = 0; i < G.grass.count; i += 13) { G.grass.getMatrixAt(i, M); v.setFromMatrixPosition(M); const x = v.x + ch.cx * CHUNK, z = v.z + ch.cz * CHUNK; checked++;
-      const ri = roadInfo(x, z); if ((ri && ri.d < ROAD_HALF) || stampAt(x, z) || v.y < SEA_Y) bad++; } }
+      const ri = roadInfo(x, z), st = stampAt(x, z), tf = st && landTurfFor(st, ch.cx * CHUNK, ch.cz * CHUNK); if ((ri && ri.d < ROAD_HALF) || (st && !(tf && landTurfOk(tf, x, z))) || v.y < SEA_Y) bad++; } }
   const f0 = LAND_BLOOM.frames; REN.render(scene, CAM); const bloom = LAND_BLOOM.frames - f0, calls = REN.info.render.calls;
   return { level: Q.name, cap: Q.grass, chunksG, ringN, blades, most, flowers, bad, checked, shadow: sun.shadow.mapSize.x, puffs: LAND.clouds ? LAND.clouds.count : 0, cloudMeshes: LAND.clouds ? 1 : 0, bloom, calls,
     row: settingRows().some(r => r.k === 'quality'),
@@ -63,7 +63,7 @@ const grass = () => page.evaluate(() => { const cx = Math.floor(px / CHUNK), cz 
 const setQ = q => page.evaluate(q => { const row = settingRows().find(r => r.k === 'quality'); settingSet(row, q); for (let i = 0; i < 30; i++) WORLD.tick(1 / 60, performance.now()); }, q);
 const mid = await grass();
 check('grass grows in every chunk of the middle level\'s ring, within its count, with wildflowers among it', mid.level === 'Middle' && mid.chunksG === mid.ringN && mid.ringN >= 4 && mid.blades > 2000 && mid.most <= mid.cap && mid.flowers > 0, { field, ...mid });
-check('no blade stands on a road, in a site\'s stamp or under the sea', mid.checked > 100 && mid.bad === 0, mid);
+check('no blade stands on a road, in a site\'s stamp (but a dressed town\'s open turf, Session 2943) or under the sea', mid.checked > 100 && mid.bad === 0, mid);
 check('the clouds are one instanced mesh of puffs (one draw call), and the settings sheet has the Quality row', mid.cloudMeshes === 1 && mid.puffs > 200 && mid.row, mid);
 await setQ(2); const hi = await grass();
 await setQ(0); const lo = await grass();
@@ -203,6 +203,20 @@ const fc = await page.evaluate(() => {
     if (f > h + .25) { out.over++; out.worst = Math.max(out.worst, +(f - h).toFixed(1)); } }
   for (const m of meshes.values()) if (m) m.geometry.dispose(); return out; });
 check('under the Gatelands\' sea cliffs the far sheet stays under the near strand (Session 2882: it stood up through it, a pale dome at the cliff\'s foot)', fc.pts > 50 && fc.over === 0, fc);
+
+// Session 2943 (the critic, 2 Dec): a dressed town's open ground grows the near grass, kept short, and none on its square, its paths and their
+// verges, its doorsteps or anything solid; Dunmore's green was flat vertex colour under the eye
+const tw = await page.evaluate(() => { const S = WORLD.settle.get('dunmore'), t = S.site; px = t.x; pz = t.z + 30;
+  for (let k = 0; k < 600 && !S.dress; k++) { WORLD.tick(1 / 60, performance.now()); tdrDrain(); }
+  for (let k = 0; k < 120; k++) WORLD.tick(1 / 60, performance.now());
+  const T = S.turf, M = new THREE.Matrix4(), v = new THREE.Vector3(), out = { dress: !!S.dress, turf: T && T.s.length, inPad: 0, square: 0, path: 0, solid: 0, hs: [] };
+  for (const ch of chunks.values()) { const G = ch.landGrass; if (!G) continue;
+    for (let i = 0; i < G.grass.count; i++) { G.grass.getMatrixAt(i, M); v.setFromMatrixPosition(M); const x = v.x + ch.cx * CHUNK, z = v.z + ch.cz * CHUNK;
+      if (Math.hypot(x - t.x, z - t.z) > t.pad - 10) continue; out.inPad++; if (i % 7 === 0) out.hs.push(M.elements[5]);
+      const inPlot = (S.plots || []).some(p => p.type !== 'market' && Math.abs((x - p.x) * Math.cos(p.ry) - (z - p.z) * Math.sin(p.ry)) < p.w / 2 && Math.abs((x - p.x) * Math.sin(p.ry) + (z - p.z) * Math.cos(p.ry)) < p.d / 2);
+      if (!inPlot && Math.hypot(x - S.square.x, z - S.square.z) < S.square.r * .8) out.square++; if (solidAt(x, z)) out.solid++; if (!inPlot && groundPaved(x, z)) out.path++; } }
+  out.hs.sort((a, b) => a - b); out.hMed = +(out.hs[out.hs.length >> 1] || 0).toFixed(3); delete out.hs; return out; });
+check('Dunmore\'s open ground grows short grass once dressed, and no blade on its square, its setts or anything solid (a churchyard or an inn\'s plot the setts stop at is turf; Session 2943)', tw.dress && tw.turf > 0 && tw.inPad > 500 && tw.square === 0 && tw.path === 0 && tw.solid === 0 && tw.hMed < .3, tw);
 
 // a room is tone-mapped too (Session 1257, the critic's s782: a lamp near a keeper clipped skin and cloth to white), and the
 // renderer goes back to no tone mapping after it, for the hands
