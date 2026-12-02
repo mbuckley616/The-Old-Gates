@@ -127,7 +127,7 @@ vec3 landCol(vec3 base){
   }
   // trodden ground in a site's stamp
   c = mix(c, mix(c, vec3(.48,.43,.33) * (.85 + .3 * n3), .35), vLMask.x * smoothstep(.45, .7, n2) * green);
-  // S2942: a town's turf near the eye is cropped grass, not felt: tussocks a hand to a stride across, darker hollows and sun-dried tips,
+  // S2943: a town's turf near the eye is cropped grass, not felt: tussocks a hand to a stride across, darker hollows and sun-dried tips,
   // the bright vertex green pulled toward the field's own (Dunmore's square, the critic's 2 Dec sheet: "a hole in the paving")
   float tf = vLMask.x * green * (1. - smoothstep(40., 110., dist));
   if (tf > .001) {
@@ -649,7 +649,7 @@ function landGrassMats(){
   _landFlower={geo:fg,mat:fm};
 }
 const LAND_FLOWERS=[[.62,.38,.78],[.78,.44,.70],[.96,.95,.90],[.98,.82,.20],[.85,.20,.18]]; // heather, foxglove, campion, buttercup, poppy
-// S2942 — a dressed town's open ground (its greens, lawns and the turf between the houses) grows the near grass too, kept short: it was flat
+// S2943 — a dressed town's open ground (its greens, lawns and the turf between the houses) grows the near grass too, kept short: it was flat
 // vertex-colour green under the eye, which the critic read as a hole in the paving (Dunmore's square, critic 2 Dec). Bare stays what the
 // town's dressing laid or keeps (S.turf, townDressRun in 82-world-structures.js). -> the chunk's share of a site stamp's bare shapes, or null
 // where the stamp is no dressed town's (a farm, a quay, a fort keep their pads bare, as before)
@@ -705,7 +705,7 @@ function landGrassChunk(ch){
     const h=u+v<1?h00+u*(h10-h00)+v*(h01-h00):h11+(1-u)*(h01-h11)+(1-v)*(h10-h11);
     const clump=.55+.9*Math.max(0,_smoothNoise(x,z,SEED+71,6)-.2);if(r()>clump*.9)continue;
     let near=9;for(let k=0;k<HB.length;k++){const b=HB[k],dx=lx-b[0],dz=lz-b[1];if(Math.abs(dx)<1&&Math.abs(dz)<1)near=Math.min(near,Math.hypot(dx,dz)-b[2]);}if(near<0)continue;
-    p.set(lx,h-.02,lz);q.setFromAxisAngle(up,r()*Math.PI);const hh=(.16+r()*.3)*clump*(near<.35?.25+near:1)*(st?.75:1); /* S2942 — a town's turf is kept: grazed and trodden, three parts in four of the field's */sc.set(1+r()*.6,hh,1);
+    p.set(lx,h-.02,lz);q.setFromAxisAngle(up,r()*Math.PI);const hh=(.16+r()*.3)*clump*(near<.35?.25+near:1)*(st?.75:1); /* S2943 — a town's turf is kept: grazed and trodden, three parts in four of the field's */sc.set(1+r()*.6,hh,1);
     M.compose(p,q,sc);gm.setMatrixAt(n,M);
     const dry=sstep(.3,.8,_smoothNoise(x,z,SEED+72,18));c.setRGB(1-.1*r(),1-.12*dry,1-.45*dry-.1*r());gm.setColorAt(n,c);n++;
     if(fl&&f<F&&_smoothNoise(x,z,SEED+73,11)>.55&&r()<.5){const kr=r(),kind=kr<.38?0:kr<.5?1:kr<.74?2:kr<.95?3:4;
