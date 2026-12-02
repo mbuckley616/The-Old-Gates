@@ -213,12 +213,12 @@ function foeElitePack(list,key,tier){
 // second, at 4.2 m/s (people) or 6.0 (beasts), slowed by snow and mud as the chase is; it takes no turn and strikes no blow, and a
 // blow does not stop it. Killed, it falls as any foe; past 30 m from its target it is gone, no corpse and no loot. The undead, slimes,
 // constructs, the gates' foes, bosses, lairs' masters and wild animals never fear, and fight on. A camp whose foes are all dead or
-// fled is cleared (tickSiteDeaths). Below ground (a fort or a lair) a pack does not form yet: the dungeon's chase never calls
-// alertPack; the cower (S2916's pose, e._cower) is its next session. The cries wait on the quest writer's draft being approved.
+// fled is cleared (tickSiteDeaths). Below ground (a fort or a lair) see foeDunPack, Session 2923. The cries wait on the quest writer's
+// draft being approved.
 const FOE_BREAK={min:3,humanSpd:4.2,beastSpd:6.0,turn:Math.PI,gone:30};
 const FOE_NEVER_BREAK=new Set(['Skeleton','Phantom','Wraith','Hollowed','Ghoul','Ash Wight','Golem','Gargoyle','Slime','Small Slime','Mimic','Fire Elemental','Shore Wisp','Gale Wisp','Cave Troll']);
 function foeKindName(e){return e&&(e.baseType||e.baseName||e.name)||'';}
-function foeBreakable(e){return !!e&&!e.dead&&!e.isBoss&&!e.boss&&!e.lair&&!e.dragon&&!e.wild&&!e._duel&&!e._guard&&!FOE_NEVER_BREAK.has(foeKindName(e))&&!(typeof foeUndead==='function'&&foeUndead(e));}
+function foeBreakable(e){return !!e&&!e.dead&&!e.isBoss&&!e.boss&&!e.lair&&!e.master&&!e.dragon&&!e.wild&&!e._duel&&!e._guard&&!FOE_NEVER_BREAK.has(foeKindName(e))&&!(typeof foeUndead==='function'&&foeUndead(e));}
 function foeBreakHuman(e){return e&&e.shape!=='wolf'&&e.shape!=='spider'&&e.shape!=='brute'&&e.shape!=='shark'&&foeFamily(e)==='humanoid';}
 // Called by alertPack: e and every living foe within r of it with no pack yet are one pack.
 function foePackForm(e,E,r){
@@ -240,7 +240,7 @@ function foePackTick(list){
 }
 function foePackBreak(P){
   if(!P||P.broken)return 0;P.broken=true;P.at=typeof playClockS==='number'?playClockS:0;let n=0;
-  for(const o of P.m){if(!foeBreakable(o))continue;n++;o._rout=true;o.alert=false;o._agg=false;o._flee=false;o.telegraphT=0;o._windup=null;o._turnTo=null;o._waitFrom=null;o._string=0;o._heavy=false;o._feint=0;o._routYaw=null;o._cower=false;}
+  for(const o of P.m){if(!foeBreakable(o))continue;n++;o._rout=true;o.alert=false;o._agg=false;o._flee=false;o.telegraphT=0;o._windup=null;o._turnTo=null;o._waitFrom=null;o._string=0;o._heavy=false;o._feint=0;o._routYaw=null;o._cower=false;o._cowerPath=null;}
   return n;
 }
 function foeRoutSpeed(e){return foeBreakHuman(e)?FOE_BREAK.humanSpd:FOE_BREAK.beastSpd;}
@@ -265,6 +265,55 @@ function foeRoutGone(e){
   if(e.mesh){e.mesh.visible=false;if(e.mesh.parent)e.mesh.parent.remove(e.mesh);}
   if(e.el){e.el.visible=false;if(e.el.parent)e.el.parent.remove(e.el);}
   if(e.hpFg)e.hpFg.visible=false;if(e.hpBg)e.hpBg.visible=false;
+}
+// Session 2923 — the break below ground (the sheet's row *Below ground (forts, lairs)*). In a fort or a lair (dunKeepKind; never a
+// gate, whose foes do not fear, nor the tutorial) an alert foe with no pack makes one of the living foes of its floor within 10 m, the
+// reach alertPack wakes underground. The pack breaks by the same count as in the open. A dungeon has no edge to vanish past, so each
+// survivor runs at the rout's speed along the cells to the cell it can reach that is farthest from you (by the cells' walk, counted
+// once, as it breaks), and cowers there (e._cower, S2916's pose): killable, no turn, no tell, no blow, for good. One that cannot
+// get on (0.05 m in a second) cowers where it stands.
+const FOE_COWER={reach:10,stuck:1};
+function foeDunBreaks(){return activeZoneId==='dungeon'&&!!currentPortal&&!currentPortal.tutorial&&typeof dunKeepKind==='function'&&dunKeepKind(currentPortal);}
+// Once a tick, from the dungeon's chase, over the foes of the floor you are on.
+function foeDunPack(list,floor){
+  if(!foeDunBreaks())return;
+  const L=(list||[]).filter(o=>o&&!o.dead&&(o.floor||1)===floor);
+  for(const e of L)if(e.alert&&!e._pack&&!e.dormant&&!e.disguised)foePackForm(e,L,FOE_COWER.reach);
+  foePackTick(L);
+}
+// The cells' walk from each cell to (c0,r0) on the floor's map; par, when given, holds each cell's step back toward it.
+function foeCellWalk(c0,r0,par){
+  const N=dC*dR,d=new Int32Array(N).fill(-1);if(c0<0||r0<0||c0>=dC||r0>=dR)return d;
+  const k0=r0*dC+c0,q=[k0];d[k0]=0;
+  for(let h=0;h<q.length;h++){const k=q[h],c=k%dC,r=(k-c)/dC;
+    for(const[dc,dr]of[[0,1],[0,-1],[1,0],[-1,0]]){const nc=c+dc,nr=r+dr;if(nc<0||nr<0||nc>=dC||nr>=dR)continue;const nk=nr*dC+nc;
+      if(d[nk]>=0||dSolid(dAt(nc),dAt(nr)))continue;d[nk]=d[k]+1;if(par)par[nk]=k;q.push(nk);}}
+  return d;
+}
+// Where it runs: of the cells it can reach, the one farthest from you by the walk (a cell you cannot reach at all, farther still).
+function foeCowerPlan(e,T){
+  const ec=dCellOf(e.x),er=dCellOf(e.z),par=new Int32Array(dC*dR).fill(-1);
+  const dE=foeCellWalk(ec,er,par),dP=foeCellWalk(dCellOf(T.x),dCellOf(T.z));
+  let best=-1,bv=-1;
+  for(let k=0;k<dE.length;k++){if(dE[k]<0)continue;const v=dP[k]>=0?dP[k]:1e6+dE[k];if(v>bv){bv=v;best=k;}}
+  const path=[];if(best>=0)for(let k=best;k>=0&&k!==er*dC+ec;k=par[k])path.unshift([k%dC,Math.floor(k/dC)]);
+  e._cowerPath=path;e._cowerI=0;e._cowerChk={t:0,x:e.x,z:e.z};
+  return path;
+}
+// One tick of a routed foe below ground. Returns true once it cowers.
+function foeCowerStep(e,dt,T){
+  e.alert=false;e._agg=false;e.telegraphT=0;
+  if(e._cower)return true;
+  const P=e._cowerPath||foeCowerPlan(e,T);
+  let left=foeRoutSpeed(e)*(typeof foeSlowMult==='function'?foeSlowMult(e):1)*dt;
+  while(left>1e-6&&e._cowerI<P.length){const tx=dAt(P[e._cowerI][0]),tz=dAt(P[e._cowerI][1]),dx=tx-e.x,dz=tz-e.z,d=Math.hypot(dx,dz);
+    if(d<.08){e._cowerI++;continue;}
+    const s=Math.min(d,left),ux=dx/d,uz=dz/d;const[nx,nz]=dSlide(e.x,e.z,ux*s,uz*s);e.x=nx;e.z=nz;e._routYaw=Math.atan2(ux,uz);left-=s;
+    if(Math.hypot(tx-e.x,tz-e.z)<.08)e._cowerI++;else break;}
+  const C=e._cowerChk;C.t+=dt;
+  if(e._cowerI>=P.length){e._cower=true;}
+  else if(C.t>=FOE_COWER.stuck){if(Math.hypot(e.x-C.x,e.z-C.z)<.05)e._cower=true;C.t=0;C.x=e.x;C.z=e.z;}
+  return !!e._cower;
 }
 function foeEliteRepick(e){
   if(!e||!e.elite)return;const B=e._eliteBase||{},p=e._elitePack;
