@@ -577,7 +577,7 @@
      brown-grey: the land shader keeps a rock bluer than it is red under its strata (S2852). Below 70 m, within the cliffs' band of the shore */
   const CLIFF_SEA_C=new THREE.Color(0x3e4656),STACK_LIT_C=new THREE.Color(0x7d8ea8); /* S2871: the stacks' stone lifted toward P10b's lit blue (OG-147) */
   function seaCliffRock(x,z,h){if(h>70||h<-2)return false;seaBare(x,z,null);if(SEA_F>.68)return false;return shoreIsleAt(x,z)==='gatelands';}
-  const ALP_C=new THREE.Color(0x45484f),ROCK_C=new THREE.Color(0x6a655c),SNOW_C=new THREE.Color(0xd8dce0),SAND_C=new THREE.Color(0xb8ac88),ROCK_COLD_C=new THREE.Color(0x1a2030),DEEP_C=new THREE.Color(0x36485a);
+  const ALP_C=new THREE.Color(0x45484f),ROCK_C=new THREE.Color(0x6a655c),SNOW_C=new THREE.Color(0xd8dce0),SAND_C=new THREE.Color(0xb8ac88),ROCK_COLD_C=new THREE.Color(0x1a2030),ALP_COLD_C=new THREE.Color(0x2c3e70),DEEP_C=new THREE.Color(0x36485a);
   // S2714 — the shore by island (the Gatelands' coast against P10b's Coastal Cliffs and its regional palettes: the Gatelands moss and
   // soft blue with green-grey water, the Mark slate, Aurenne ochre with a turquoise sea). Every shore was one pale sand, which on the
   // new look keeps the pale ground's brightness: a Gatelands beach read white and its shallows Caribbean cyan through the water. Now
@@ -648,7 +648,10 @@
     // smooth white cone. The settled cover below (WX.cover) is unchanged.
     const hn=h+_smoothNoise(x,z,SEED+13,20)*8;
     const alp=sstep(sl-6,sl+14,hn);
-    if(alp>0){out.lerp(ALP_C,alp*.8);
+    /* S2954 — over the Mark's snow line the scree is the cold slate's blue-grey, not the Gatelands' neutral: a fell's flanks were ALP_C over
+       most of their height, mid-grey under the 13h sun (the mark-upland view looks away from it, so no face of Heifialos Fell is in shade),
+       where P10b's Snowy Peaks (OG-147) has its mountains white snow over blue */
+    if(alp>0){out.lerp(cold?ALP_COLD_C:ALP_C,alp*.8);
       const shed=sstep(cold?.86:.8,cold?.97:.95,ny+(_smoothNoise(x,z,SEED+15,9)-.5)*.16) /* S2852 — the Mark's crags shed their snow from a gentler face, so a fell is snow on ledges over dark rock */,scour=1-.88*sstep(.5,.64,_smoothNoise(x,z,SEED+16,30)*.7+_smoothNoise(x,z,SEED+17,11)*.3);
       const snow=sstep(sl,sl+20,hn)*shed*scour;
       if(snow>0)out.lerp(SNOW_C,snow);}
