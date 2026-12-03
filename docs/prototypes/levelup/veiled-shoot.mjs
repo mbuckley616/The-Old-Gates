@@ -1,8 +1,8 @@
-// node docs/prototypes/levelup/veiled-shoot.mjs [before-dir] [out] (Session 2975): the Veiled Merchant's gold-dotted mantle. Two rows, the builder served from
+// node docs/prototypes/levelup/veiled-shoot.mjs [before-dir] [out] (Session 2976): the Veiled Merchant's gold-dotted mantle. Two rows, the builder served from
 // before-dir above (a copy of this folder, e.g. from `git archive origin/main docs/prototypes/levelup`, with mh/ beside it) and this folder below,
-// each his whole figure from the front, his head and shoulders, and his mantle from the front three-quarter close to. Writes veiled-2975.jpg. Needs the pack: python3 mh_pack.py.
+// each his whole figure from the front, his head and shoulders, and his mantle from the front three-quarter close to. Writes veiled-2976.jpg. Needs the pack: python3 mh_pack.py.
 import { chromium } from 'playwright'; import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
-const here = path.dirname(fileURLToPath(import.meta.url)), beforeDir = path.resolve(process.argv[2] || here), out = path.resolve(here, process.argv[3] || 'veiled-2975.jpg');
+const here = path.dirname(fileURLToPath(import.meta.url)), beforeDir = path.resolve(process.argv[2] || here), out = path.resolve(here, process.argv[3] || 'veiled-2976.jpg');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.bin': 'application/octet-stream' };
 const serve = root => { const s = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) && q.url.startsWith('/mh/')) f = path.join(here, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }); return new Promise(ok => s.listen(0, () => ok(s))); };
 const srvs = [await serve(beforeDir), await serve(here)], launch = { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
