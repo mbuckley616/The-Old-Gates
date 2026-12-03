@@ -5104,9 +5104,12 @@ function buildCloakPatches(G, meshes, root) {
   const cand = []; for (let k = 2; k < K - 2; k++) for (let r = 12; r < R - hemRows - 6; r++) { const i = k * R + r; if (Math.abs(Nn[i * 3 + 1]) > .6) continue; cand.push(i); }
   const rnd = seeded((G.seed ?? 'person') + '|cloakPatches'), cand0 = cand.length, placed = [], A = { position: [], normal: [], uv: [], color: [], src: [] };
   let hidden = 0, crowded = 0, V = new THREE.Vector3();
+  // Session 2952: only the wools that stand off the cloak's own colour by .2 of luminance (on Fiontán's cream the cream square vanished);
+  // the same draws are made, so every patch keeps its spot and size and only its colour can change
+  const lum = c => .2126 * c[0] + .7152 * c[1] + .0722 * c[2], cl = Array.isArray(D.cloak) ? lum(D.cloak) : .5, wool0 = PATCH_WOOL.filter(c => Math.abs(lum(c) - cl) >= .2), wool = wool0.length >= 2 ? wool0 : PATCH_WOOL;
   while (placed.length < n && cand.length) {
     const ci = Math.floor(rnd() * cand.length), i = cand[ci], drop = () => { cand[ci] = cand[cand.length - 1]; cand.pop(); }, p = W(i), Nb = WN(i);
-    const s = .12 + rnd() * .08, h = s * (.8 + rnd() * .35), turn = (rnd() - .5) * .7, col = PATCH_WOOL[Math.floor(rnd() * PATCH_WOOL.length)];
+    const s = .12 + rnd() * .08, h = s * (.8 + rnd() * .35), turn = (rnd() - .5) * .7, col = wool[Math.floor(rnd() * wool.length)];
     if (placed.some(q => q.distanceTo(p) < .22)) { crowded++; drop(); continue; }
     let near = false; const r2 = Math.max(s, h) * .5 + .04; eachPoint(clouds, (x, y, z) => { if (near) return; const dx = x - p.x, dy = y - p.y, dz = z - p.z, d = dx * Nb.x + dy * Nb.y + dz * Nb.z; if (d < -.005 || d > .12) return;
       if (dx * dx + dy * dy + dz * dz - d * d < r2 * r2) near = true; }); if (near) { hidden++; drop(); continue; }
@@ -5118,13 +5121,13 @@ function buildCloakPatches(G, meshes, root) {
     for (let t = 0; t < idx.length; t += 3) { const T = [idx[t], idx[t + 1], idx[t + 2]], Q = T.map(inside); if (!Q.every(q => q.ok) || !Q.some(q => Math.abs(q.a) < hs && Math.abs(q.b) < hh) && !(Q.every(q => Math.abs(q.a) < hs * 1.6 && Math.abs(q.b) < hh * 1.6))) continue;
       T.forEach((v, k) => { A.position.push(P[v * 3] + Nn[v * 3] * lift, P[v * 3 + 1] + Nn[v * 3 + 1] * lift, P[v * 3 + 2] + Nn[v * 3 + 2] * lift); A.normal.push(Nn[v * 3], Nn[v * 3 + 1], Nn[v * 3 + 2]);
         A.uv.push(Q[k].a / (2 * hs) + .5, Q[k].b / (2 * hh) + .5); A.color.push(lin.r, lin.g, lin.b); A.src.push(v); }); } }
-  if (!placed.length) return { mesh: null, stats: { n: 0, asked: n, hidden, crowded, cand: cand0 } };
+  if (!placed.length) return { mesh: null, stats: { n: 0, asked: n, hidden, crowded, cand: cand0, wools: wool.length } };
   const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.uv, 2)); g.setAttribute('aBase', g.attributes.position);
   const mat = new THREE.MeshStandardMaterial({ map: ROBE_PATCH_TEX(), vertexColors: true, alphaTest: .5, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const mesh = new THREE.Mesh(g, mat); mesh.name = 'cloakPatches'; mesh.noCast = true; mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.src = new Int32Array(A.src);
   mesh.position.copy(cloak.position); mesh.quaternion.copy(cloak.quaternion); mesh.scale.copy(cloak.scale); cloak.parent.add(mesh); mesh.updateMatrixWorld(true);
   const back = placed.filter(q => q.z < 0).length;
-  return { mesh, stats: { n: placed.length, asked: n, hidden, crowded, cand: cand0, tris: A.position.length / 9, draws: 1, back, side: placed.length - back, lowest: +Math.min(...placed.map(q => q.y)).toFixed(3), highest: +Math.max(...placed.map(q => q.y)).toFixed(3) } };
+  return { mesh, stats: { n: placed.length, asked: n, hidden, crowded, cand: cand0, wools: wool.length, tris: A.position.length / 9, draws: 1, back, side: placed.length - back, lowest: +Math.min(...placed.map(q => q.y)).toFixed(3), highest: +Math.max(...placed.map(q => q.y)).toFixed(3) } };
 }
 // ── the ivy (Session 2782; Bláthnat's, OG-054 at c: "half grown into the tree", the ivy the elm's and not hers, Michael's C on #1911) ──
 // D.ivy, a colour (the leaves' middle green): trails of ivy over the shoulders and down the breast and the hair's fall, and, with the
