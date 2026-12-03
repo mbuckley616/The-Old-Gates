@@ -817,3 +817,15 @@ Written by the producer once a day, after 12:00 UTC. Newest last.
 **Blocked.** saltwater2 and blacksail were red on main this morning; S2931 (#2340) fixed them. The weekly runs' reds stay with QA and their owners. Nothing is reverted.
 
 **Roadmap.** 390 of 512 stories done (385 of 509 yesterday). The new look 9 of 18; the core loop 8 of 12.
+
+## 3 Dec 2026
+
+**Waiting on you.** One decision: riding (#2371, A recommended: a horse for the road that grows by use, no fighting from the saddle). It is the systems builder's next build. No merge or deep-work card waits.
+
+**Landed on main since 2 Dec.** Sessions 2933–2962. Your A on #2334: the street view moves to Droichead's thatched cottage, and the Gatelands thatch is weathered russet. A dragon turns at 90° a second and its tail sweeps its back. Surf at the Gatelands' cliffs; the Mark's fells in slate-blue scree; a ring gate's way in of worn earth, fallen stone and sunk flags. Fiontán's patched cloak and Bláthnat's bark arms. On ice a knock throws you 1.5× as far; an arrow is heard by what it lands in; First blood is written once a kind across reloads. A perk sweep found nothing. Build s2276.
+
+**Under way.** Bodies #2380 (Fiontán's cloak and construct mask); QA #2381 (the new look's ledger: no suite reads red).
+
+**Blocked.** Nothing new. The weekly runs' reds stay with QA and their owners until the 6 Dec run confirms the fixes. Nothing is reverted.
+
+**Roadmap.** 392 of 515 stories done (390 of 512 yesterday). The new look 9 of 18; the core loop 9 of 12.
