@@ -331,6 +331,43 @@
     if(!STACK_SURF_MAT){STACK_SURF_MAT=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.75});STACK_SURF_MAT.name='stack surf';}
     const m=new THREE.Mesh(geo,STACK_SURF_MAT);m.name='stack surf';m.renderOrder=1;m.castShadow=false;m.receiveShadow=false;
     m.onBeforeRender=()=>{STACK_SURF_MAT.opacity=.725+.125*Math.sin(performance.now()*.0011);};sc.add(m);return m;}
+  /* S2949 — surf along the shore (P10b's *Coastal Cliffs*, OG-147: white water breaks along the cliffs' foot as round the rocks; S2897's
+     *Needs eyes*, "the cliff's own foot has no surf: the waterline along the wall is clean"). On the new look, a near chunk on the Gatelands'
+     shore traces its waterline on its own height grid (the vertices it was just built from: no sampling), square by square, and lays a ragged
+     strip on the sea's side of it in S2897's surf material: from 0.8 m under the land out 1–13 m, wider and whiter where the land climbs
+     steeply from the water (a cliff's foot) than on a strand, by noise at 9 m along the shore, white at the land (broken by noise at 5 m) and gone by alpha. Laid 0.3 m
+     over the sea, so on a strand it washes the sand up to where the sand rises past it. Every value is read at the point, so two squares (or
+     two chunks) meeting on a crossing lay the same edge. None within a port's pad and 90 m (its quay's walls), none on the other islands.
+     One mesh a chunk on the shore, about six triangles a metre of 4 m of waterline; rebuilt when the chunk's heights are, disposed with it.
+     -> the mesh, or null */
+  function shoreSurf(ch){
+    if(ch.surf){ch.group.remove(ch.surf);ch.surf.geometry.dispose();ch.surf=null;}
+    if(window.OG_LOOK!=='new')return null;
+    const ox=ch.cx*CHUNK,oz=ch.cz*CHUNK,mx=ox+CHUNK/2,mz=oz+CHUNK/2;if(shoreIsleAt(mx,mz)!=='gatelands')return null;
+    const pa=ch.terrain.attributes.position,sg=ch.segs||SEGS,n=sg+1,st=CHUNK/sg,H=new Float32Array(n*n);let lo=1e9,hi=-1e9;
+    for(let i=0;i<pa.count;i++){const gx=Math.round((pa.getX(i)+CHUNK/2)/st),gz=Math.round((pa.getZ(i)+CHUNK/2)/st);const v=pa.getY(i)-SEA_Y;H[gz*n+gx]=v;if(v<lo)lo=v;if(v>hi)hi=v;}
+    if(lo>=0||hi<=0)return null;
+    {const [ci,cj]=cellOf(mx,mz);for(let j=cj-1;j<=cj+1;j++)for(let i=ci-1;i<=ci+1;i++){if(i<0||j<0||i>=GRID||j>=GRID)continue;const c=getCell(i,j);if(!c)continue;
+      for(const t of c.sites)if((t.kind==='port'||t.shore)&&Math.hypot(t.x-mx,t.z-mz)<(t.pad||70)+90+CHUNK*.71)return null;}}
+    const hAt=(x,z)=>{const u=Math.max(0,Math.min(sg-1e-4,(x-ox)/st)),v=Math.max(0,Math.min(sg-1e-4,(z-oz)/st)),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;
+      return (H[j*n+i]*(1-a)+H[j*n+i+1]*a)*(1-b)+(H[(j+1)*n+i]*(1-a)+H[(j+1)*n+i+1]*a)*b;};
+    const edge=(x,z)=>{let gx=hAt(x+2,z)-hAt(x-2,z),gz=hAt(x,z+2)-hAt(x,z-2);const g=Math.hypot(gx,gz)||1;gx/=g;gz/=g; /* the seaward way: downhill */
+      const steep=sstep(.25,.9,g/4),k=fbm(x,z,9,SEED+83,2),w=(2+7*steep)*(.35+1.1*k),m=fbm(x,z,4,SEED+84,1),wh=(.55+.4*steep)*(.45+.75*fbm(x,z,5,SEED+85,2));
+      return [[x+gx*.8,z+gz*.8,wh],[x-gx*w*.4,z-gz*w*.4,(.05+.6*m*m)*wh],[x-gx*w,z-gz*w,0]];};
+    const P=[],C=[],I=[],Y=SEA_Y+.3,memo=new Map(),vtx=(x,z)=>{const key=x.toFixed(2)+','+z.toFixed(2);let r=memo.get(key);if(r)return r;
+      r=edge(x,z).map(([ex,ez,al])=>{P.push(ex,Y,ez);C.push(.9,.95,1,al);return P.length/3-1;});memo.set(key,r);return r;};
+    const cross=(i0,j0,i1,j1)=>{const a=H[j0*n+i0],b=H[j1*n+i1],t=a/(a-b);return vtx(ox+(i0+(i1-i0)*t)*st,oz+(j0+(j1-j0)*t)*st);};
+    const seg=(A,B)=>{for(let k=0;k<2;k++){const a=A[k],b=B[k],c=A[k+1],d=B[k+1];I.push(a,b,d,a,d,c);}};
+    for(let j=0;j<sg;j++)for(let i=0;i<sg;i++){const h0=H[j*n+i],h1=H[j*n+i+1],h2=H[(j+1)*n+i+1],h3=H[(j+1)*n+i],q=(h0>0?1:0)|(h1>0?2:0)|(h2>0?4:0)|(h3>0?8:0);if(q===0||q===15)continue;
+      const E=[];if((h0>0)!==(h1>0))E.push(cross(i,j,i+1,j));if((h1>0)!==(h2>0))E.push(cross(i+1,j,i+1,j+1));if((h2>0)!==(h3>0))E.push(cross(i+1,j+1,i,j+1));if((h3>0)!==(h0>0))E.push(cross(i,j+1,i,j));
+      if(E.length===2)seg(E[0],E[1]);else if(E.length===4){seg(E[0],E[1]);seg(E[2],E[3]);}}
+    if(!I.length)return null;
+    for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,cy=(P[c]-P[a])*(P[b+2]-P[a+2])-(P[c+2]-P[a+2])*(P[b]-P[a]);if(cy<0){const s=I[t+1];I[t+1]=I[t+2];I[t+2]=s;}} /* every triangle faces up */
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,4));geo.setIndex(I);
+    const nr=new Float32Array(P.length);for(let i=1;i<nr.length;i+=3)nr[i]=1;geo.setAttribute('normal',new THREE.BufferAttribute(nr,3));geo.computeBoundingSphere();
+    if(!STACK_SURF_MAT){STACK_SURF_MAT=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.75});STACK_SURF_MAT.name='stack surf';}
+    const m=new THREE.Mesh(geo,STACK_SURF_MAT);m.name='shore surf';m.renderOrder=1;m.castShadow=false;m.receiveShadow=false;
+    m.onBeforeRender=()=>{STACK_SURF_MAT.opacity=.725+.125*Math.sin(performance.now()*.0011);};ch.group.add(m);ch.surf=m;return m;}
   /* S2891 — the stacks' shaded faces read near black where P10b's Coastal Cliffs (OG-147) lights them blue from the sky: a faceted pillar has
      half its faces from the sun, and the hemisphere alone leaves them at a tenth of the lit side. The stacks get VC_MAT's twin (the same
      program) whose emissive is the hour's hemisphere sky × its intensity × SEA_STACK_SKY, set per frame by the mesh before it draws, so the
@@ -1060,7 +1097,7 @@
   // touches take their heights and colours again.
   function refreshChunkTerrain(ch){terrResegment(ch);const geo=ch.terrain;const pa=geo.attributes.position;const col=geo.attributes.color;const ox=ch.cx*CHUNK,oz=ch.cz*CHUNK;const c=_tmpC;
     TERR_DRAW.on++;try{for(let i=0;i<pa.count;i++){const x=pa.getX(i)+ox+CHUNK/2,z=pa.getZ(i)+oz+CHUNK/2;const h=worldH(x,z);pa.setY(i,h);const ny=slopeNormalY(x,z);groundColor(x,z,h,ny,c);col.setXYZ(i,c.r,c.g,c.b);}}finally{TERR_DRAW.on--;}
-    pa.needsUpdate=true;col.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();landMask(geo,ox,oz);landGrassDrop(ch);} // S1184 (F3): new heights (a stamp, a river) leave no grass floating; it grows again on the new ground
+    pa.needsUpdate=true;col.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();landMask(geo,ox,oz);landGrassDrop(ch);try{shoreSurf(ch);}catch(e){console.warn('shore surf',e);}} // S1184 (F3): new heights (a stamp, a river) leave no grass floating; it grows again on the new ground
   /* S2793 — a chunk built before a terraced town's stamp was laid takes the town's 2 m vertices when it is refreshed (and gives them back
      when the stamp goes): a new sheet of the right count, its colours and mask written by refreshChunkTerrain as for any chunk */
   function terrResegment(ch){const sg=terrChunkSegs(ch.cx,ch.cz);if((ch.segs||SEGS)===sg||!ch.mesh)return;
@@ -1117,6 +1154,7 @@
     sc.add(group);
     const ch={cx,cz,group,sol,terrain:geo,mesh,segs:sg,enemies:[],herbs:[],treePts:_treePts.slice(),trees:_treeRecs.slice()};
     chunks.set(key,ch);
+    try{shoreSurf(ch);}catch(e){console.warn('shore surf',e);} // S2949: the surf along its waterline (the new look's Gatelands)
     spawnChunkEncounters(ch);
     spawnChunkHerbs(ch);spawnSeaHerbs(ch);spawnChunkVeins(ch);spawnChunkStumps(ch);spawnWreck(ch);spawnWhaleFall(ch);spawnSunkenVillage(ch);spawnSunkenQuarter(ch);spawnFishSchool(ch);
   }
@@ -1128,7 +1166,7 @@
     if(ch.loot&&typeof ZONE_CORPSES!=='undefined')ch.loot.forEach(c=>{const i=ZONE_CORPSES.indexOf(c);if(i>=0)ZONE_CORPSES.splice(i,1);});
     landGrassDrop(ch); // S1181 (F3): the grass's blade and flower are shared by every chunk; only its instances go
     sc.remove(ch.group);
-    ch.terrain.dispose();
+    ch.terrain.dispose();if(ch.surf)ch.surf.geometry.dispose();
     ch.group.traverse(o=>{if(o.isInstancedMesh){o.geometry.dispose();o.dispose();}});
     chunks.delete(key);
   }
