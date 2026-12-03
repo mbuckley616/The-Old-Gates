@@ -1171,6 +1171,8 @@
      jump after STOCKS_SIT.min (0.8 s); then you stand where S2238 lets you go, a step before the boards, facing the square's middle, and the view
      goes back to third person if it was. Moved off the bench by anything else (fast travel, a door), the hold lets go where you are. A town with no stocks built (the old look, no clear spot) lets you go at once, as before. No word
      is said and no rule changes: the hours, the goods and the fine are the fade's. Named action: stocksSit; the loop holds it (stocksHold). */
+  /* S2949 — sat, your hands are in the boards: the first-person hands and what they hold are not drawn (the loop's viewmodel pass), and a
+     click or F swings, guards, draws or casts nothing (the canvas's mousedown and the F key, 92-creator.js) until you stand. */
   let STOCKS_SAT=null;const STOCKS_SIT={s:4,min:.8};
   function stocksSit(S){const K=S&&S.stocks;if(!K||!K.seat||activeZoneId!=='world')return false;
     STOCKS_SAT={S,t0:performance.now(),tp:!!thirdPerson};thirdPerson=false;px=K.seat.x;pz=K.seat.z;yaw=K.ry+Math.PI;pitch=0;return true;}
