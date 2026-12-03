@@ -392,7 +392,7 @@ function landAtmosphere(){
   const fogK=Math.max(0,Math.min(1,(1100-(WX.sightM||2400))/880));
   U.uHaze.value.copy(L.haze).lerp(sc.fog.color,Math.max(.35+.4*wxI,fogK));L.haze.copy(U.uHaze.value);
   U.uFoot.value.set(.08+.2*fogK,0,0,fogK);U.uStorm.value=Math.min(1,L.storm||0);U.uBreak.value.copy(L.hor).multiply(_lC.tmp.setRGB(.95,.93,1.25)).multiplyScalar(.55);
-  /* S2982 — a storm's tears: light breaking through the lid, a white-blue by the day's height, dim and moonlit by night (P10b's Storm) */
+  /* S2983 — a storm's tears: light breaking through the lid, a white-blue by the day's height, dim and moonlit by night (P10b's Storm) */
   U.uTear.value.setRGB(.76,.86,1.18).multiplyScalar(.22+1.08*Math.max(0,Math.min(1,el*2.5)));
   U.uGlow.value.copy(L.glow);U.uGlowK.value=L.glowK;U.uDisc.value=SKY.sun?SKY.sun.material.opacity:0;
   U.uCirrus.value=(landQ().clouds>=30?1:0)*(1-cloud);U.uDrift.value=((worldState.gameTimeAbsMinutes||0)*.0004)%200;
@@ -417,7 +417,7 @@ function landAtmosphere(){
   LAND.exposure=L.exp;LAND.bloomK=L.bloom;LAND.vig=L.vig;
   LAND.cloud=cloud;landStreak(); /* S2611 — the falling star's streak, by the clock */
   landBolt(); /* S2840 — a storm's bolt at its flash */
-  landRain(); /* S2983 — a storm's far curtains of rain */
+  landRain(); /* S2984 — a storm's far curtains of rain */
 }
 // called at the end of atmosphere() (80) on the new look, after the old sun block: the sun (or the moon) as the light, from LAND.L
 const _lLD=new THREE.Vector3();
@@ -491,7 +491,7 @@ function landStreak(){if(!LAND.on||!LAND.sky)return;
   P.needsUpdate=true;
   m.material.uniforms.uA.value=sstep(0,.08,u)*(1-sstep(.8,1,u))*(1+.8*sstep(.55,.8,u))*(1-.85*(LAND.cloud||0));
   m.visible=true;m.userData.star=s.id;m.userData.u=u;}
-// ── S2983 — a storm's curtains of rain (P10b's Storm, OG-147: dark sheets of rain hang from the lid to the land; ours had the rain round
+// ── S2984 — a storm's curtains of rain (P10b's Storm, OG-147: dark sheets of rain hang from the lid to the land; ours had the rain round
 // the camera only, points too fine to read beyond a few metres). Nine sheets stand on a ring 280–720 m out, each turned to face the ring's
 // middle (you), 110–260 m wide and from under the land to 320 m up: streaked by a slanting noise that falls with the clock, patchy along
 // its width, soft at its sides and gone by its top, so it hangs out of the lid. Darker than the air (the haze's colour, darkened), drawn
@@ -499,7 +499,7 @@ function landStreak(){if(!LAND.on||!LAND.sky)return;
 // They ride the dome round you and turn slowly with the wind. A storm's share (rain's 0.4) sets their strength; none under a clear sky.
 // One mesh: 18 triangles, 1 draw, and none when the sky is clear.
 const RAINC={n:9};
-function landRainMesh(){if(LAND.rain)return LAND.rain;const n=RAINC.n,pos=[],uv=[],sd=[],ix=[];let q=2983;const R=()=>(q=(q*16807)%2147483647)/2147483647;
+function landRainMesh(){if(LAND.rain)return LAND.rain;const n=RAINC.n,pos=[],uv=[],sd=[],ix=[];let q=2984;const R=()=>(q=(q*16807)%2147483647)/2147483647;
   for(let i=0;i<n;i++){const az=(i+R()*.7)/n*Math.PI*2,r=280+R()*440,w=110+R()*150,y0=20,y1=300+R()*80,cx=Math.sin(az)*r,cz=Math.cos(az)*r,tx=Math.cos(az)*w/2,tz=-Math.sin(az)*w/2,s=R()*50,b=i*4;
     pos.push(cx-tx,y0,cz-tz,cx+tx,y0,cz+tz,cx-tx,y1,cz-tz,cx+tx,y1,cz+tz);uv.push(0,0,1,0,0,1,1,1);sd.push(s,s,s,s);ix.push(b,b+1,b+2,b+1,b+3,b+2);}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
