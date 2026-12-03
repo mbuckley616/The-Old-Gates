@@ -13662,7 +13662,7 @@ function aurenneOrrery(hAt, o = {}) {
     // down and one leaning, the right's script dead. Catastrophic: that head hung in the air over its stump with violet in the seam, two stelae
     // lifted off their beds, every band dead. Its solids: the pylons, the wing walls' blocks, the standing stelae, the fallen head. The
     // prototype's lights (a point light at each pylon's foot) are not made: the court's spill already carries the script's light (S2744).
-    const wards = { pylons: [], stelae: [], wing: [0, 0] }, way = { slabs: 0, blocks: 0, rock: 0, z0: 0, z1: 0, half: 0 };
+    const wards = { pylons: [], stelae: [], wing: [0, 0] }, way = { slabs: 0, blocks: 0, rock: 0, heaps: 0, z0: 0, z1: 0, half: 0 };
     if (o.wards !== false) {
       const rw = stream(key + ':wards:weave'), gmin = (x, z, s) => Math.min(ground(x, z), ground(x + s, z + s), ground(x - s, z + s), ground(x + s, z - s), ground(x - s, z - s));
       const wbox = (w, h, d, x, y, z, ry = 0) => { const b = new THREE.BoxGeometry(w, h, d); b.rotateY(ry); b.translate(x, y + h / 2, z); return b; };
@@ -13747,12 +13747,35 @@ function aurenneOrrery(hAt, o = {}) {
           k = rs() < .25 + .35 * t ? 'dressed' : 'stone';
         if (rs() < 1 / 8) { const c = rs() * 6.28, d = SLw * .27; for (const sg of [-1, 1]) flag(cx + Math.cos(c) * d * sg, cz + Math.sin(c) * d * sg, SLw * .36, sink, sg > 0 ? hv : 0, ha, k, 4); }
         else flag(cx, cz, SLw * .62 * (.82 + rs() * .1), sink, hv, ha, k, 5); }
-      const nB = cond === 'steady' ? 16 : 22, nR = cond === 'steady' ? 16 : 22, nearWard = (x, z) => wards.stelae.some(q => Math.hypot(q.x - x, q.z - z) < 1.6);
+      // Session 2949 — heaps (P10b's Gate Light, OG-147: the panel's foreground is heaps of broken masonry lit amber, ours was single blocks
+      // on flat ground). The outworks' stone fallen in heaps along both sides of the way's nearer half (where the outworks stand), 3.2 to 6.4 m across and 0.7 to 1.6 m high: a mound of
+      // eight sides on a ragged rim with a mid ring and a crown off its centre, two squared blocks lying in its slope; the mound in the pale
+      // stone (the dressed read black under the dusk's sky), its crown under the court's spill (the same uv as the ground's sheet, 6 cm over it;
+      // 8 triangles in the spill's own draw), so the gate's light lies on the heaps' tops as it lies on the ground. Up to six at a steady gate and eight at a failing or broken one (four to six fit), kept off the stelae, the camp and the walk (4 m from the middle at
+      // least). A heap over 0.55 m is a solid of its inner two thirds. Paid for by the scatter below: eight blocks and twelve rocks (an octahedron, 8
+      // triangles, not an icosahedron's 20) at a steady gate, ten and fourteen at the others, so the rubble costs fewer triangles than before.
+      const rh = stream(key + ':wards:heaps'), nH = cond === 'steady' ? 6 : 8, heaps = [];
+      for (let q = 0, tries = 0; q < nH && tries < 200; tries++) { const side = q % 2 ? 1 : -1, r = 1.6 + rh() * 1.6, h = .7 + rh() * .9, x = side * (WH + .4 + r + rh() * R0 * .55), z = WZ0 + R0 * .15 + rh() * ((WZ1 - WZ0) * .5 - R0 * .15);
+        if (wards.stelae.some(w => Math.hypot(w.x - x, w.z - z) < r + .8) || heaps.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + .4) || Math.hypot(camp.x - x, camp.z - z) < r + 7 || onStair(x, z) || Math.abs(x) - r < 4) continue; q++;
+        heaps.push({ x, z, r }); const n = 8, a0 = rh() * 6.28, rim = [], mid = [], k = 'stone';
+        for (let i = 0; i < n; i++) { const a = a0 + (i + (rh() - .5) * .45) * 6.2832 / n, rr = r * (.75 + rh() * .4), wx = x + Math.cos(a) * rr, wz = z + Math.sin(a) * rr; rim.push([wx, ground(wx, wz) - .15, wz]); }
+        const gy = Math.min(...rim.map(p => p[1])) + .15;
+        for (let i = 0; i < n; i++) { const t = .45 + rh() * .2; mid.push([x + (rim[i][0] - x) * t, gy + h * (.4 + rh() * .45), z + (rim[i][2] - z) * t]); }
+        const top = [x + (rh() - .5) * r * .4, gy + h, z + (rh() - .5) * r * .4], v = [];
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; v.push(...rim[i], ...mid[j], ...rim[j], ...rim[i], ...mid[i], ...mid[j], ...mid[i], ...top, ...mid[j]); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); wput(k, g);
+        { const cp = [], cu = [], RXs = R0 * 1.6, RZs = R0 * 3.4; for (let i = 0; i < n; i++) for (const P of [mid[i], top, mid[(i + 1) % n]]) { cp.push(P[0], P[1] + .06, P[2]); cu.push(.25 + P[0] / (4 * RXs), .5 + (P[2] - ZF0 - 1) / (2 * RZs)); }
+          const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(cu, 2)); put('spill' + sk, cg); }
+        if (h > .55) sol.push({ x, z, w: r * 1.3, d: r * 1.3, h: gy + h * .8, fallen: true, heap: true });
+        for (let b = 0; b < 2; b++) { const i = Math.floor(rh() * n), w = .5 + rh() * .7, bh = .3 + rh() * .35, d = .4 + rh() * .5, bg = new THREE.BoxGeometry(w, bh, d), P = mid[i];
+          bg.rotateX((rh() - .5) * .9); bg.rotateZ((rh() - .5) * .9); bg.rotateY(rh() * 6.28); bg.translate((P[0] + rim[i][0]) / 2, (P[1] + rim[i][1]) / 2 + bh * .2, (P[2] + rim[i][2]) / 2); wput(rh() < .7 ? 'stone' : 'dressed', bg); way.blocks++; }
+        way.heaps = (way.heaps || 0) + 1; }
+      const nB = cond === 'steady' ? 8 : 10, nR = cond === 'steady' ? 12 : 14, nearWard = (x, z) => wards.stelae.some(q => Math.hypot(q.x - x, q.z - z) < 1.6) || heaps.some(o => Math.hypot(o.x - x, o.z - z) < o.r + .3);
       for (let q = 0, tries = 0; q < nB + nR && tries < 160; tries++) { const blk = q < nB, side = rv2() < .5 ? -1 : 1, onWay = rv2() < .2, x = onWay ? side * (1.5 + rv2() * (WH * .8 - 1.5)) : side * (WH + .4 + rv2() * R0 * .4), z = WZ0 + R0 * .2 + rv2() * ((WZ1 - WZ0) * .8 - R0 * .2);
         if (nearWard(x, z) || onStair(x, z) || (onWay && z < WZ0 + (WZ1 - WZ0) * .4)) continue; q++;
         if (blk) { const w = .5 + rv2() * .9, h = .35 + rv2() * .55, d = .4 + rv2() * .7, g = new THREE.BoxGeometry(w, h, d); g.rotateX((rv2() - .5) * .5); g.rotateZ((rv2() - .5) * .5); g.rotateY(rv2() * 6.28);
           const y = Math.min(ground(x - w / 2, z), ground(x + w / 2, z), ground(x, z - d / 2), ground(x, z + d / 2), ground(x, z)); g.translate(x, y + h * .3, z); const b = bb(g); if (b.max.y - y > .55) sol.push({ ...solBox(g), fallen: true }); wput('stone', g); way.blocks++; }
-        else { const sz = .12 + rv2() * .28, g = new THREE.IcosahedronGeometry(sz, 0); g.scale(1, .55 + rv2() * .3, 1); g.rotateY(rv2() * 6.28); g.translate(x, ground(x, z) - sz * .15, z); put('rock', g); way.rock++; } } }
+        else { const sz = .14 + rv2() * .3, g = new THREE.OctahedronGeometry(sz, 0); g.scale(1, .55 + rv2() * .3, .8 + rv2() * .4); g.rotateY(rv2() * 6.28); g.translate(x, ground(x, z) - sz * .15, z); put('rock', g); way.rock++; } } }
     // Session 2784 — the haze (gateMouthMats): across the court before the rings, half-way to the stelae, at the first stelae, and a column up
     // each pylon's front; stood on the ground's lowest point under each so none shows its foot, none of it a wall (it is light)
     { const hk = cond === 'steady' ? 'haze' : cond === 'failing' ? 'hazeDim' : 'hazeRift', PXh = HW + R0 * .3, PZh = FZ + R0 * .25, lo = (x0, x1, z) => { let m = Infinity; for (let i = 0; i <= 8; i++) m = Math.min(m, ground(x0 + (x1 - x0) * i / 8, z)); return m; };
