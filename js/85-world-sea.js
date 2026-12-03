@@ -1434,7 +1434,8 @@
   // tests' spin, the Noon Ring) clears its heavy mark, and setting the weather itself snaps WX.heavy to it, so no heavy roll lingers.
   const WX={_type:'clear',_next:'clear',get type(){return this._type;},set type(v){this._type=v;this.heavy=this.nextHeavy&&this.nextHeavy===v?1:0;},
     get next(){return this._next;},set next(v){this._next=v;this.nextHeavy=null;},k:0,intensity:0,timer:0,rain:null,snow:null,flashT:0,rainG:null,rainSrc:null,windT:0,cover:0,coverPainted:0,coverQ:null,sRain:1,sSnow:1,sFog:1,cold:.4,heavy:0,nextHeavy:null};
-  const WX_COL={overcast:0x8a8f96,fog:0xb8bcc0,rain:0x6a717a,storm:0x464a5c,snow:0xb8c0c8};
+  // S2983 — on the new look a storm's air is indigo, not slate (P10b's Storm, OG-147: the whole frame is blue under the lid)
+  const WX_COL={overcast:0x8a8f96,fog:0xb8bcc0,rain:0x6a717a,storm:window.OG_LOOK==='new'?0x3a4468:0x464a5c,snow:0xb8c0c8};
   function weatherWeights(){
     const [i,j]=cellOf(px,pz);const cl=climateOfCell(i,j);const b=dominantRegion(px,pz).r.biome;
     let w={clear:.5,overcast:.2,fog:.08,rain:.15,storm:.05,snow:0};
