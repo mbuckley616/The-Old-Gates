@@ -22,6 +22,18 @@ const r = await page.evaluate(() => { forceTime(13); openShop(); gold = 5000; re
   const g0 = gold; document.getElementById('qty-custom').value = '5'; document.getElementById('qty-custom-go').click();
   out.sold = { left: it.qty, inBag: BAG.includes(it), gained: gold - g0 };
   openQtyModal(it, 'buy', -1); out.buyAgain = go(); closeQtyModal();
+  // S2970 — a stack sold through the prompt keeps the counter's rules, as one piece sold on a click does
+  const sellN = (item, n) => { BAG.push(item); renderShop(); const j = BAG.indexOf(item); const q0 = item.qty, g0 = gold, st = { ...(worldState.stats || {}) };
+    openQtyModal(item, 'sell', j); const unit = _qtyCtx.unitPrice; qtyPick(n);
+    return { unit, gained: gold - g0, left: BAG.includes(item) ? item.qty : 0, sold: (worldState.stats.sold || 0) - (st.sold || 0), goldIn: (worldState.stats.goldIn || 0) - (st.goldIn || 0), q0 }; };
+  out.arrows = sellN({ name: 'Test Arrow', ico: '➶', type: 'ammo', qty: 6, buyPrice: 2, weight: .05 }, 6);
+  const bl = bladeLicensed, pt = priorsTown;
+  try {
+    bladeLicensed = () => true; out.tithe = sellN({ name: 'Tithe Draught', ico: '🧪', type: 'potion', qty: 10, heal: 20, buyPrice: 100 }, 10); bladeLicensed = bl;
+    priorsTown = () => true; out.salvage = sellN({ name: 'Test Ingot', ico: '🧱', type: 'misc', ingot: 3, qty: 4, buyPrice: 40, sellMult: .3, weight: 1, salvage: true }, 2);
+    out.salvage.church = ((worldState.church || {}).notes || []).some(x => x.kind === 'sacrilege' && x.item === 'Test Ingot');
+  } finally { bladeLicensed = bl; priorsTown = pt; }
+  out.statsSold = out.tithe.sold;
   return out; });
 console.log(JSON.stringify(r));
 check('the shop is open', r.open, r);
@@ -29,5 +41,9 @@ check('buying, the prompt and its typed-amount button say Buy', !!r.buy && /^Buy
 check('selling, they say Sell (the button said Buy)', /^Sell /.test(r.sell.title) && r.sell.go === 'Sell', r.sell);
 check('a typed 5 on the Sell button sells five', r.sold.left === 15 && r.sold.gained > 0, r.sold);
 check('opened again to buy, it says Buy again', r.buyAgain === 'Buy', r.buyAgain);
+check('a stack worth no coin a piece is not taken for nothing (six arrows were sold for 0)', r.arrows.unit === 0 && r.arrows.left === 6 && r.arrows.gained === 0, r.arrows);
+check('ten sold at once count ten in the tally, and the gold in', r.tithe.sold === 10 && r.tithe.goldIn === r.tithe.unit * 10, r.tithe);
+check('under the Gate-Blade’s licence the Crown takes its twentieth of a stack', r.tithe.unit > 0 && r.tithe.gained === r.tithe.unit * 10 - Math.round(r.tithe.unit * 10 / 20), r.tithe);
+check('gate salvage sold by the stack in a Prior’s town is taken for the Church, not paid for', r.salvage.gained === 0 && r.salvage.left === 0 && r.salvage.church, r.salvage);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

@@ -1292,17 +1292,24 @@ function _sellStackable(it, bagIdx, units, unitPrice){
   if(!live || live.name!==it.name){ renderShop(); return; }  // bag shifted; bail
   if(live.unique || live.name==="Aldwyn's Seal"){ showMsg(`${live.name} cannot be sold.`,'#c8a84a'); return; }
   if(live.type==='cargo'){ showMsg(`A harbour's factor buys trade goods, not a shop.`,'#c8a84a'); return; } // S390
+  // S2970 — the counter's own rules, as sellItem keeps them for one piece: nothing for a piece worth no coin (a stack of arrows
+  // was taken for 0), the Church's claim on gate salvage in a Prior's town, the Crown's twentieth under the Gate-Blade's licence,
+  // and the tally of what was sold. A stack of more than one came here and skipped all four.
+  if(!(unitPrice>0)){ showMsg(`${live.name} is not worth a coin at the counter.`,'#c8a84a'); return; }
+  if(typeof sellSacrilege==='function'&&sellSacrilege(bagIdx)){ updateHUD(); return; }
   const sellPieces=Math.min(units, live.qty||1);
   if(sellPieces<=0) return;
   const gain=unitPrice*sellPieces;
-  gold+=gain;
+  const tithe=typeof bladeTithe==='function'?bladeTithe(gain):0;
+  gold+=gain-tithe;
+  const _st=worldState.stats||(worldState.stats={});_st.sold=(_st.sold||0)+sellPieces;_st.goldIn=(_st.goldIn||0)+gain;
   _pushBuyBack({...live, qty:sellPieces}, unitPrice); // buy-back priced per piece
   live.qty-=sellPieces;
   if(live.qty<=0) BAG.splice(bagIdx,1);
   lvAct.transactions++;speechTrade(it,'sell'); /* S941; S2762 */
   sndTrade(it,'sell'); /* S2717 */
   if(currentHouse)addLog('🏪','Sold items at '+currentHouse.name);
-  showMsg(`Sold ${sellPieces}× ${it.name} for ${gain}🪙`,'#44ee44');
+  showMsg(`Sold ${sellPieces}× ${it.name} for ${gain}🪙${tithe?` (the Crown's twentieth, ${tithe})`:''}`,'#44ee44');
 }
 
 function getLootItem(){return rollLoot(currentPortal?currentPortal.diffScale:null, currentPortal?currentPortal.theme:null);}
