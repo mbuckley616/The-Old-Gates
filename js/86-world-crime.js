@@ -1146,11 +1146,19 @@
        writer's (the page), so the two choices speak only as the narrator for now.
      The Mark's duel and Aurenne's ledger are the next two sessions; until then both keep the cells as built. */
   function courtOf(S){const s=S&&S.site;if(!s)return null;try{return nationAt(s.x,s.z);}catch(e){return null;}}
-  function stolenFrom(S){return BAG.filter(b=>b&&b.stolen&&b.stolenAt&&b.stolenAt===S.site.id);}
+  /* S2966 — the stolen goods are what you carry, worn or in the bag: a stolen sword in your hand, stolen arrows on the string or a stolen
+     helm on your head are taken and handed back as the bag's are. Before, every taking searched the bag alone, so wielding the piece kept it. */
+  function stolenCarried(pred){const L=BAG.filter(b=>b&&b.stolen&&pred(b));for(const k in EQ){const it=EQ[k];if(it&&it.stolen&&pred(it))L.push(it);}return L;}
+  // named action: the goods given up, out of the bag and off you. Returns how many entries went
+  function takeStolen(L){let n=0,worn=false;for(const it of L){const i=BAG.indexOf(it);if(i>=0){BAG.splice(i,1);n++;continue;}
+      for(const k in EQ)if(EQ[k]===it){EQ[k]=null;n++;worn=true;break;}}
+    if(worn){try{invalidateArmorCache();buildViewmodel();buildShieldViewmodel();}catch(e){}}
+    if(typeof renderInv==='function')try{renderInv();}catch(e){}return n;}
+  function stolenFrom(S){return stolenCarried(b=>b.stolenAt&&b.stolenAt===S.site.id);}
   function stolenWorth(L){return L.reduce((a,b)=>a+(b.buyPrice||0)*(b.qty||1),0);}
   // named action: the goods handed back. Returns the gold the fine fell by, or 0
   function restitute(S,c){if(courtOf(S)!=='gatelands'||!c||c.bounty<=0)return 0;const L=stolenFrom(S);if(!L.length)return 0;const w=stolenWorth(L),f0=c.bounty;
-    for(const it of L){const i=BAG.indexOf(it);if(i>=0)BAG.splice(i,1);}c.bounty=Math.max(0,c.bounty-w);if(c.lockFine)c.lockFine=Math.min(c.lockFine,c.bounty);if(c.bounty===0)c.shut=false;
+    takeStolen(L);c.bounty=Math.max(0,c.bounty-w);if(c.lockFine)c.lockFine=Math.min(c.lockFine,c.bounty);if(c.bounty===0)c.shut=false;
     if(typeof addLog==='function')addLog('⚖',`Handed back ${L.length===1?L[0].name.toLowerCase():L.length+' stolen things'} at ${S.site.name}: the fine fell from ${f0} to ${c.bounty} gold.`);
     if(typeof renderInv==='function')renderInv();return f0-c.bounty;}
   function restitutionTopic(S,c,reopen,indoor){if(courtOf(S)!=='gatelands'||!c||c.bounty<=0)return [];const L=stolenFrom(S);if(!L.length)return [];
@@ -1183,7 +1191,7 @@
     if(t>=STOCKS_SIT.s||(t>=STOCKS_SIT.min&&(K_['KeyW']||K_['KeyA']||K_['KeyS']||K_['KeyD']||K_['Space']))){stocksRise();return false;}
     px=P.x;pz=P.z;return true;}
   function toStocks(S,c){if(typeof isInterior==='function'&&isInterior()){try{closeDialog();}catch(e){}try{exitInterior();}catch(e){}let k=0;const w=()=>{if(!isInterior()||++k>60)toStocks(S,c);else setTimeout(w,100);};setTimeout(w,100);return;}
-    const h=stocksHours(c);standDown(S);let stolen=0;for(let i=BAG.length-1;i>=0;i--)if(BAG[i].stolen){BAG.splice(i,1);stolen++;}c.bounty=0;c.shut=false;delete c.lockFine;
+    const h=stocksHours(c);standDown(S);let stolen=takeStolen(stolenCarried(()=>true));c.bounty=0;c.shut=false;delete c.lockFine;
     const back=Math.min(Math.max(0,gold),c.loot||0);if(back>0){gold-=back;stolen++;}c.loot=0;
     doFade(()=>{advanceClock(h*60);if(!stocksSit(S)){const L=stocksLetGo(S);px=L.x;pz=L.z;if(L.yaw!=null)yaw=L.yaw;}jumpY=0;PHP=Math.max(PHP,Math.round(maxHP*.5));
       showMsg(`${h} ${h===1?'hour':'hours'} in the stocks on the plaza. ${stolen?'They took what you stole'+(back?` (${back} gold)`:'')+'. ':''}You are let go.`,'#c8b880');
@@ -1216,7 +1224,7 @@
   function prisonNights(c){return Math.max(1,Math.min(PRISON_MAX,Math.ceil((c&&c.bounty||0)/PRISON_PER)));}
   // named action: prison (the Compact's court, after the yield)
   function toPrison(S,c){if(typeof isInterior==='function'&&isInterior()){try{closeDialog();}catch(e){}try{exitInterior();}catch(e){}let k=0;const w=()=>{if(!isInterior()||++k>60)toPrison(S,c);else setTimeout(w,100);};setTimeout(w,100);return;}
-    const nights=prisonNights(c);standDown(S);let stolen=0;for(let i=BAG.length-1;i>=0;i--)if(BAG[i].stolen){BAG.splice(i,1);stolen++;}c.bounty=0;c.shut=false;delete c.lockFine;c.base=0;c.weeks=0;
+    const nights=prisonNights(c);standDown(S);let stolen=takeStolen(stolenCarried(()=>true));c.bounty=0;c.shut=false;delete c.lockFine;c.base=0;c.weeks=0;
     const back=Math.min(Math.max(0,gold),c.loot||0);if(back>0){gold-=back;stolen++;}c.loot=0;
     doFade(()=>{const gtm=worldState.gameTimeMinutes||0;const to=(gtm<7*60?7*60-gtm:1440-gtm+7*60)+(nights-1)*1440;advanceClock(to);worldState.gameTimeMinutes=7*60; /* advanceClock wraps the day once only */
       const keep=S.houses.find(h=>h.type==='castle');if(keep){px=keep.exitX!=null?keep.exitX:keep.doorX;pz=keep.exitZ!=null?keep.exitZ:keep.doorZ+2;}else{px=S.site.x;pz=S.site.z;}jumpY=0;PHP=Math.max(PHP,Math.round(maxHP*.5));
@@ -1316,7 +1324,7 @@
         :{label:'The cells.',quest:true,fn:()=>{setTimeout(()=>{try{closeDialog();}catch(e){}toCells(S,c);},60);return L.cells;}},
       {label:'Fight on.',bye:true}]});}
   function toCells(S,c){if(typeof isInterior==='function'&&isInterior()){try{closeDialog();}catch(e){}try{exitInterior();}catch(e){}let k=0;const w=()=>{if(!isInterior()||++k>60)toCells(S,c);else setTimeout(w,100);};setTimeout(w,100);return;} // S241 — taken from a room: out first
-    standDown(S);let stolen=0;for(let i=BAG.length-1;i>=0;i--)if(BAG[i].stolen){BAG.splice(i,1);stolen++;}c.bounty=0;c.shut=false;
+    standDown(S);let stolen=takeStolen(stolenCarried(()=>true));c.bounty=0;c.shut=false;
     const back=Math.min(Math.max(0,gold),c.loot||0);if(back>0){gold-=back;stolen++;}c.loot=0; // S168 — the gold stolen in this town goes back too, as much of it as you still carry
     doFade(()=>{const gtm=worldState.gameTimeMinutes||0;const to=gtm<7*60?7*60-gtm:1440-gtm+7*60;worldState.gameTimeAbsMinutes=(worldState.gameTimeAbsMinutes||0)+to;worldState.gameTimeMinutes=7*60; // to the next morning, on both clocks
       const keep=S.houses.find(h=>h.type==='castle');if(keep){px=keep.exitX!=null?keep.exitX:keep.doorX;pz=keep.exitZ!=null?keep.exitZ:keep.doorZ+2;}else{px=S.site.x;pz=S.site.z;}jumpY=0;PHP=Math.max(PHP,Math.round(maxHP*.5));
