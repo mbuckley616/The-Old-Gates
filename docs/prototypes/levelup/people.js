@@ -1250,7 +1250,10 @@ function armRoomV(m) { const B = PACK.ix.bones, arm = PACK.armBones || (PACK.arm
 export const CLOAK_BACK_OPEN = 1.3;
 // a long cloak worn back while the right fist holds a tankard or the hammer forward at the waist (Session 2729): over the right shoulder's
 // front its side hung over the forearm and stood out round it in a lump; on that side it is hung from behind the shoulder's top (B's opening)
-const CLOAK_BACK_HELD = 1.69;
+// and a staff in the right fist (Session 2963, the critic's 3 Dec note on Fiontán): worn over the shoulders' fronts (his 1.0), the right
+// side came down over the forearm held forward to the staff and broke into shards round it, and at 1.3 a notch was cut from it at the
+// elbow. That side is hung from the shoulder's top (1.4): the cloth still lies over the shoulder, and the arm is in front of it
+const CLOAK_BACK_HELD = 1.69, CLOAK_BACK_STAFF = 1.4;
 function buildCloak(G, body, byName, rnd, hairMeshes = null, wornOver = null) {
   const D = G.dress, out = [], PP = posedBody(body), S = surfGrid(PP, PACK.G['body'], (x, y) => y > -.75);
   const neck = new THREE.Vector3(); byName['neck01'].getWorldPosition(neck); const neckY = neck.y;
@@ -1286,7 +1289,7 @@ function buildCloak(G, body, byName, rnd, hairMeshes = null, wornOver = null) {
   // 0.3 mm from its edge once the Gatelanders' shoulders narrowed; it opens from the side as for a staff
   const capeStaff = cape && (!!D.staff || !!D.spear || !!D.crossbow && !D.chair);
   const thrown = !back && !!(D.spear || D.crossbow || D.staff || D.basket || D.lantern || D.book) && (!cape || capeStaff), low = thrown && !D.spear && !D.crossbow && !D.basket && !D.lantern && !D.book;
-  const th0 = capeStaff ? -Math.PI / 2 - .15 : low ? -Math.PI / 2 - .33 : thrown ? -Math.PI / 2 + .35 : -Math.PI + (back && (tankardOn(D) || hammerOn(D)) ? Math.max(open, CLOAK_BACK_HELD) : open), th1 = Math.PI - open, cols = [], tops = [];
+  const th0 = capeStaff ? -Math.PI / 2 - .15 : low ? -Math.PI / 2 - .33 : thrown ? -Math.PI / 2 + .35 : -Math.PI + (back && (tankardOn(D) || hammerOn(D)) ? Math.max(open, CLOAK_BACK_HELD) : back && D.staff ? Math.max(open, CLOAK_BACK_STAFF) : open), th1 = Math.PI - open, cols = [], tops = [];
   // the shoulder line, set out evenly along itself (Session 1944): the furthest point in each of K evenly turned directions is not evenly
   // placed. Many directions over the back find the same few points by the spine, and over the shoulders' round a few find points far
   // apart, so a man's 56 columns stood 14 to 0.4 rad over the spine (the seam down the back, its folds crowded into a pleat) and 12 cm
@@ -2363,21 +2366,42 @@ function buildCirclet(P, G, heads, byName, meshes) {
 // `strange.js` `faceMask`, 22 Nov 2026, made a kit piece) ──
 // A beaten sheet over the face, carried by the head bone: the Veiled Merchant's gold (D.mask 'gold', from 4.5 cm over the eyes to 4 cm under
 // them, the veil taking the rest), Fiontán's brass (D.mask 'brass', the brow to 3 cm under the chin) or OG-054's riveted construct (D.mask
-// 'construct', the brass with a seam down the middle, a ring of rivets and the eye-holes lit amber from inside). Round the face's middle
+// 'construct', dark bronze in plates with rivets, the sockets shaded, a mouth line, and the eye-holes lit pale from inside; constructTex). Round the face's middle
 // (the eyes' height, 3.5 cm behind the head bone) in 56 × 36 directions, each bin is the furthest point in it of the face, and of a veil
 // when there is one, so the gold lies over the cream; spread to its neighbours and smoothed four times, so it bridges the nose and the lips
 // as a sheet does, then stood 5 mm off (4 for the gold). Its outline (an oval, the gold's sides cut back at the ears) and two almond
 // eye-holes where the eyes are are an alpha map; no mouth. Never under a helm or a raised hood; a hat's brim (Fiontán's straw) sits over it.
 const MASK = { na: 56, nb: 36, a0: -1.45, a1: 1.45 };
 function maskOn(D) { return !!(D && D.mask && !D.helm && !(D.tier && tierHelmOn(D))); }
-function maskTex(kind) { const key = 'maskTex_' + kind; if (PACK[key]) return PACK[key];
+function maskTex(kind) { if (kind === 'construct') return null; const key = 'maskTex_' + kind; if (PACK[key]) return PACK[key];
   const c = document.createElement('canvas'); c.width = 512; c.height = 384; const x = c.getContext('2d'), w = 512, h = 384, gold = kind === 'gold', rnd = seeded('mask|' + kind);
   const gr = x.createLinearGradient(0, 0, w, h); for (const [t, s] of gold ? [[0, '#c9a050'], [.5, '#e2c37a'], [1, '#a07a34']] : [[0, '#a87a34'], [.45, '#d4a456'], [1, '#8a6024']]) gr.addColorStop(t, s); x.fillStyle = gr; x.fillRect(0, 0, w, h);
   x.globalAlpha = .06; for (let i = 0; i < 900; i++) { x.fillStyle = rnd() < .5 ? '#5a3a10' : '#fff0c0'; x.beginPath(); x.ellipse(rnd() * w, rnd() * h, 3 + rnd() * 4, 2 + rnd() * 3, rnd() * 3, 0, Math.PI * 2); x.fill(); } x.globalAlpha = 1;
-  if (kind === 'construct') { x.strokeStyle = '#5a4018'; x.lineWidth = 3; x.beginPath(); x.moveTo(w / 2, h * .02); x.lineTo(w / 2, h * .98); x.stroke(); x.beginPath(); x.ellipse(w / 2, h / 2, w * .27, h * .47, 0, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = '#e6c77e'; x.lineWidth = 1.5; for (let i = 0; i < 22; i++) { const t = i / 22 * Math.PI * 2; x.beginPath(); x.arc(w / 2 + Math.cos(t) * w * .255, h / 2 + Math.sin(t) * h * .445, 4.5, 0, Math.PI * 2); x.fill(); x.stroke(); }
-    for (let i = 0; i < 8; i++) { x.beginPath(); x.arc(w / 2 + (i % 2 ? 9 : -9), h * (.1 + i * .11), 3.5, 0, Math.PI * 2); x.fill(); x.stroke(); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return (PACK[key] = t); }
+// the construct's face (Session 2965, the critic's 3 Dec note: at full-body distance Fiontán's face read as the Merchant's smooth oval). OG-054's
+// pilgrim has a dark, weathered bronze face in plates, deep sockets with pale lit eyes, and a set mouth. Drawn for this face, since the
+// sockets and the mouth sit at its own eyes: a darker bronze with grime and verdigris, plate seams (the middle, the brow, from each socket
+// down the cheek to the jaw, the jaw's line) each a dark groove with a lit edge, rivets along them, the sockets shaded round the holes, and
+// the mouth a dark line with a lit lip under it. `eu` is each eye's [u, v] on the sheet, `mv` the mouth's v
+function constructTex(eu, mv) { const c = document.createElement('canvas'); c.width = 512; c.height = 384; const x = c.getContext('2d'), w = 512, h = 384, rnd = seeded('mask|construct');
+  const gr = x.createLinearGradient(0, 0, w * .4, h); for (const [t, s] of [[0, '#6a4622'], [.45, '#8c6230'], [1, '#4a3014']]) gr.addColorStop(t, s); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1400; i++) { const v = rnd(); x.globalAlpha = .05 + .07 * rnd(); x.fillStyle = v < .5 ? '#2a1a08' : v < .8 ? '#c89a58' : '#4f6a4a'; x.beginPath(); x.ellipse(rnd() * w, rnd() * h, 2 + rnd() * 9, 1.5 + rnd() * 5, rnd() * 3, 0, Math.PI * 2); x.fill(); } x.globalAlpha = 1;
+  const E = eu.map(([u, v]) => [u * w, (1 - v) * h]), [eL, eR] = E[0][0] < E[1][0] ? E : [E[1], E[0]], my = (1 - mv) * h, browY = Math.min(eL[1], eR[1]) - h * .075, jawY = my + h * .13;
+  // the sockets: dark round each hole, fading out over 2.4 times its width
+  for (const [ex, ey] of E) { const g = x.createRadialGradient(ex, ey, 2, ex, ey, w * .085); g.addColorStop(0, 'rgba(14,8,2,.95)'); g.addColorStop(.45, 'rgba(20,12,4,.6)'); g.addColorStop(1, 'rgba(20,12,4,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(ex, ey, w * .085, h * .075, 0, 0, Math.PI * 2); x.fill(); }
+  const seams = [[[w / 2, 0], [w / 2, browY]], [[w / 2, my + h * .04], [w / 2, h]], [[w * .16, browY + h * .02], [w * .32, browY], [w * .68, browY], [w * .84, browY + h * .02]],
+    [[eL[0] - w * .02, eL[1] + h * .05], [eL[0] - w * .05, my], [w * .4, jawY]], [[eR[0] + w * .02, eR[1] + h * .05], [eR[0] + w * .05, my], [w * .6, jawY]], [[w * .4, jawY], [w * .6, jawY]]];
+  const path = pts => { x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) x.lineTo(pts[k][0], pts[k][1]); };
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const pts of seams) { x.strokeStyle = 'rgba(232,190,120,.55)'; x.lineWidth = 3; x.save(); x.translate(1.5, 2.5); path(pts); x.stroke(); x.restore(); x.strokeStyle = '#1e1206'; x.lineWidth = 5; path(pts); x.stroke(); }
+  // the mouth: a set line, a lit lip under it
+  x.strokeStyle = 'rgba(232,190,120,.6)'; x.lineWidth = 3; x.beginPath(); x.moveTo(w * .43, my + 6); x.quadraticCurveTo(w / 2, my + 2, w * .57, my + 6); x.stroke();
+  x.strokeStyle = '#140b03'; x.lineWidth = 6; x.beginPath(); x.moveTo(w * .42, my + 2); x.quadraticCurveTo(w / 2, my - 3, w * .58, my + 2); x.stroke();
+  // rivets along the seams, every 26 px, and round the outline
+  const rivet = (rx, ry) => { x.fillStyle = '#2a1a08'; x.beginPath(); x.arc(rx + 1, ry + 1.5, 5.5, 0, Math.PI * 2); x.fill(); x.fillStyle = '#d8b070'; x.beginPath(); x.arc(rx, ry, 4.2, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff0c8'; x.beginPath(); x.arc(rx - 1.2, ry - 1.4, 1.4, 0, Math.PI * 2); x.fill(); };
+  for (const pts of seams) for (let k = 1; k < pts.length; k++) { const [ax, ay] = pts[k - 1], [bx, by] = pts[k], L = Math.hypot(bx - ax, by - ay), n = Math.floor(L / 26); for (let q = 1; q < n; q++) { const t = q / n, rx = ax + (bx - ax) * t + (ay === by ? 0 : 7), ry = ay + (by - ay) * t + (ay === by ? 7 : 0); rivet(rx, ry); } }
+  for (let i = 0; i < 26; i++) { const t = i / 26 * Math.PI * 2; rivet(w / 2 + Math.cos(t) * w * .27, h / 2 + Math.sin(t) * h * .47); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 function buildFaceMask(P, G, heads, byName, meshes) {
   const R0 = PACK.rest, D = G.dress, kind = ['gold', 'brass', 'construct'].includes(D.mask) ? D.mask : 'brass', gold = kind === 'gold', K = MASK, head = byName['head'];
   const hv = PACK.headV || (PACK.headV = [...new Set(PACK.G['body'])].filter(i => R0[i * 3 + 1] > .6)), hp = heads['head'], eyes = [heads['eye.L'], heads['eye.R']];
@@ -2406,10 +2430,13 @@ function buildFaceMask(P, G, heads, byName, meshes) {
   const ac = document.createElement('canvas'); ac.width = 512; ac.height = 384; { const x = ac.getContext('2d'), w = 512, h = 384; x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(w / 2, h / 2, w * (gold ? .36 : .3), h * .52, 0, 0, Math.PI * 2); x.fill();
     if (gold) x.fillRect(w * .14, 0, w * .72, h * .5); x.fillStyle = '#000'; for (const [u, v] of eu) { x.beginPath(); x.ellipse(u * w, (1 - v) * h, w * .034, h * .03, 0, 0, Math.PI * 2); x.fill(); } }
   const alpha = new THREE.CanvasTexture(ac), grp = new THREE.Group(); grp.name = 'mask';
-  const mat = new THREE.MeshStandardMaterial({ map: maskTex(kind), alphaMap: alpha, alphaTest: .5, color: 0xffffff, metalness: gold ? .5 : .45, roughness: gold ? .3 : .4, emissive: new THREE.Color(gold ? .16 : .1, gold ? .11 : .06, .02), side: THREE.DoubleSide });
+  // the construct's mouth 7.2 cm under the eyes (a man's), on the sheet's own rows; its bronze darker and duller than the brass (Session 2965)
+  const cons = kind === 'construct', mv = cons ? (Math.atan2(eyeY - .072 - c.y, front - c.z) - B0) / (B1 - B0) : 0;
+  const mat = new THREE.MeshStandardMaterial({ map: cons ? constructTex(eu, mv) : maskTex(kind), alphaMap: alpha, alphaTest: .5, color: 0xffffff, metalness: gold ? .5 : cons ? .5 : .45, roughness: gold ? .3 : cons ? .55 : .4, emissive: cons ? new THREE.Color(.03, .018, .006) : new THREE.Color(gold ? .16 : .1, gold ? .11 : .06, .02), side: THREE.DoubleSide });
   const sheet = new THREE.Mesh(geo, mat); sheet.name = 'maskSheet'; grp.add(sheet); let glowTris = 0;
-  // the construct's eyes: an amber light 2.6 cm across behind each hole, 2 mm in front of the eye
-  if (kind === 'construct') for (const e of eyes) { const sg = new THREE.SphereGeometry(.013, 12, 8); sg.translate(e.x, e.y, e.z + .002); const gm = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: sRGB(1, .6, .2), emissive: sRGB(1, .55, .15), emissiveIntensity: 3 })); gm.name = 'maskEye'; grp.add(gm); glowTris += sg.index.count / 3; }
+  // the construct's eyes: a light 2.6 cm across behind each hole, 2 mm in front of the eye; pale blue-white as OG-054 draws them (amber
+  // until Session 2965, which was lost in the brass at any distance)
+  if (kind === 'construct') for (const e of eyes) { const sg = new THREE.SphereGeometry(.013, 12, 8); sg.translate(e.x, e.y, e.z + .002); const gm = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: sRGB(.8, .92, 1), emissive: sRGB(.7, .88, 1), emissiveIntensity: 4 })); gm.name = 'maskEye'; grp.add(gm); glowTris += sg.index.count / 3; }
   // its numbers: face points in front of the sheet inside its outline (none should be), the sheet's least gap to the face there
   const inside = (az, el) => { const u = (az - A0) / (A1 - A0), v = (el - B0) / (B1 - B0); if (u < 0 || u > 1 || v < 0 || v > 1) return false; const ex = (u - .5) / (gold ? .36 : .3), ey = (.5 - v) / .52, inOval = ex * ex + ey * ey < 1 || (gold && u > .14 && u < .86 && v > .5); if (!inOval) return false; return !eu.some(([eU, eV]) => ((u - eU) / .034) ** 2 + ((v - eV) / .03) ** 2 < 1); };
   let through = 0, tested = 0, gap = 9; for (const q of [...face, ...low, ...over]) { const d = q.clone().sub(c), az = Math.atan2(d.x, d.z), el = Math.atan2(d.y, Math.hypot(d.x, d.z)); if (!inside(az, el)) continue;
@@ -6600,9 +6627,11 @@ export const CAST = {
   // OG-054's construct, its corrections kept (a man, not a made thing): the riveted brass face with the eyes lit, the hands in brass, an undyed
   // robe under a madder sash, the straw hat, the hazel staff and the wicker creel; the ledger strapped to the creel and the wheel at the breast (Session 2764), and twelve patches on the robe (Session 2769)
   // OG-054's three layers (Session 2941): the robe madder under a gold border at the neck, cuffs and hem, a cream cloak worn over the
-  // shoulders with a gold hem, the sash gold; the staff the pilgrim's, hazel under a brass ring of eight spokes round a brass orb, three charms hung from it
+  // shoulders with a gold hem, the sash gold; the staff the pilgrim's, hazel under a brass ring of eight spokes round a brass orb, three charms hung from it;
+  // the cloak worn over the shoulders' fronts (Session 2963, the critic's 3 Dec note: at 1.3 it hung as two boards down his sides), its
+  // right side hung from behind the shoulder, clear of the staff's forearm
   Fiontán: { people: 'gatelander', g: 1, age: .62, muscle: .45, weight: .3, metres: 1.86, hairCol: [.32, .3, .28], hair: { style: 'short', len: .4 }, beard: 0, pose: { stoop: .16 },
-    dress: { robe: [.42, .09, .08], robeBorder: true, gownBorder: [.74, .56, .2], cloak: [.84, .79, .66], cloakLen: .9, cloakBack: true, cloakHem: [.74, .56, .2], cord: [.4, .32, .22], sash: [.74, .56, .2], sashPrint: false, boots: [.22, .15, .1], hat: [.8, .7, .45], hatKind: 'straw', staff: [.4, .3, .2], staffMake: 'pilgrim',
+    dress: { robe: [.42, .09, .08], robeBorder: true, gownBorder: [.74, .56, .2], cloak: [.84, .79, .66], cloakLen: .9, cloakBack: 1.0, cloakHem: [.74, .56, .2], cord: [.4, .32, .22], sash: [.74, .56, .2], sashPrint: false, boots: [.22, .15, .1], hat: [.8, .7, .45], hatKind: 'straw', staff: [.4, .3, .2], staffMake: 'pilgrim',
       backpack: [.5, .4, .26], backpackKind: 'creel', mask: 'construct', gloves: [.62, .46, .2], glovesKind: 'sheet',
       packLedger: [.26, .12, .07], wheel: [.62, .46, .2], patches: 12, cloakPatches: 8 } },
   // Bláthnat, the Rooted One (Session 2774): Old Blood, small and old, sat at the foot of the oldest elm by a Gatelands shrine since the elm
