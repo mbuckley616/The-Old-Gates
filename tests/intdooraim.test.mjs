@@ -3,11 +3,12 @@
 // 645–656, and the doors were left by nearness). In inns and back-room shops in two towns, stand 1.0 from a door on each
 // side: looking at the doorway the prompt names the door and E opens it, and E again shuts it; looking along the wall or
 // back into the room, no door is offered and E leaves it as it is; 1.8 away looking straight at it, nothing.
+// Dunmore here; Vieux Marché in intdooraim2 (Session 2948: split by town, 839 s of the 900 s cap on a 1.9× runner on 29 Nov).
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
 const out = [];
-for (const site of ['dunmore', 'vieux_marche']) {
+for (const site of ['dunmore']) {
   await g.settle(site);
   const hs = await page.evaluate((site) => { const S = WORLD.settle.get(site); return S ? S.houses.filter(h => h.dlg && /inn|potion|weapon|armor|misc/.test(h.type)).slice(0, 4).map(h => h.id) : []; }, site);
   for (const id of hs) {

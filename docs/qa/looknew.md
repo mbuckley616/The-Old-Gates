@@ -308,7 +308,8 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `inspector` | w19/20 | — | pass | 43 |  |
 | `inspplaces` | w6/20 | — | pass | 10 |  |
 | `intaim` | 5/14 | pass | pass | 109 |  |
-| `intdooraim` | w19/20 | — | pass | 749 |  |
+| `intdooraim` | w19/20 | — | pass | 749 | Session 2948: 839 s on the 29 Nov weekly run (a 1.9× runner), 61 s under the cap; split by town, Dunmore here (15 door sides), Vieux Marché in `intdooraim2`. |
+| `intdooraim2` | new | — | pass | 340 | Session 2948, cut from `intdooraim`: Vieux Marché's inns and back-room shops (11 door sides). |
 | `intdoors` | w8/20 | — | pass | 124 |  |
 | `interiors` | w20/20 | — | pass | 171 |  |
 | `intnpcs` | w8/20 | — | pass | 112 |  |
