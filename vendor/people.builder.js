@@ -356,6 +356,8 @@ function loadPack() {
     // arm's own skin from under the roll to where the bare hand begins (slvX .375), drawn with the body when the sleeves are rolled
     roll: sel(G['body'], (x, y, z) => y > .25 && y <= .585 && Math.abs(x) > .225 && uaOf(x, y, z) > .6 && uaOf(x, y, z) < .94),
     foreSkin: sel(G['body'], (x, y, z) => y > 0 && y <= .585 && Math.abs(x) > .225 && uaOf(x, y, z) > .72 && slvX(x, y, z) <= .375),
+    // a sleeveless tunic (Session 2960): the arm's own skin from 1.5 cm inside the armhole (ARMHOLE) to where the bare hand begins
+    armSkin: sel(G['body'], (x, y, z) => y > .1 && y <= .585 && Math.abs(x) > armholeX(y) - .015 && slvX(x, y, z) <= .375),
     skirtShort: sel(G['helper-skirt'], (x, y) => y > -.24),
     skirtLong: sel(G['helper-skirt'], () => true),
     // the beard under a cheek line (Session 840): from the sideburn by the ear (y .712) down to the corner of the mouth
@@ -917,11 +919,13 @@ function barkPaths() {
   const E = ['L', 'R'].map(s => new THREE.Vector3(...scarLine(s).eye)); out.face = E[0].clone().add(E[1]).multiplyScalar(.5).add(new THREE.Vector3(0, -.035, 0));
   out.neck = [restJoint('neck01'), restJoint('head')]; out.skull = restJoint('head').add(new THREE.Vector3(0, .085, .01)); return out;
 }
+// the arms lead the legs (Session 2960): at her .75 an arm is bark to the shoulder (1.35·k, the whole arm from k .74), a leg past the knee (1.1·k)
+const BARK_ARM = 1.35;
 function barkSkin(m, bark) {
   const k = Math.max(0, Math.min(1, bark)), P = barkPaths(), len = Q => { let L = 0; for (let i = 1; i < Q.length; i++) L += Q[i].distanceTo(Q[i - 1]); return L; };
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey; m.sheen = .18 * (1 - .6 * k);
   m.onBeforeCompile = (sh, rr) => { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev(sh, rr);
-    Object.assign(sh.uniforms, { bkAL: { value: P.armL }, bkAR: { value: P.armR }, bkLL: { value: P.legL }, bkLR: { value: P.legR }, bkRA: { value: Math.min(1, k * 1.1) * len(P.armL) },
+    Object.assign(sh.uniforms, { bkAL: { value: P.armL }, bkAR: { value: P.armR }, bkLL: { value: P.legL }, bkLR: { value: P.legR }, bkRA: { value: Math.min(1, k * BARK_ARM) * len(P.armL) },
       bkRL: { value: Math.min(1, k * 1.1) * len(P.legL) }, bkNk: { value: P.neck }, bkSk: { value: P.skull }, bkFc: { value: P.face }, bkK: { value: k } });
     sh.vertexShader = (sh.vertexShader.includes('attribute vec3 aBase;') ? '' : 'attribute vec3 aBase;\n') + 'varying vec3 vBk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBk = aBase;');
     sh.fragmentShader = `varying vec3 vBk; uniform vec3 bkAL[4]; uniform vec3 bkAR[4]; uniform vec3 bkLL[4]; uniform vec3 bkLR[4]; uniform float bkRA; uniform float bkRL;
@@ -6065,7 +6069,14 @@ function sashBeltPush(D, x, y) { const inner = Math.abs(x) < .2 ? .022 * Math.ma
 const ROLL = { cut: .8, lo: .68, hi: .87, push: .028 };
 // the arm's points past the roll's cut (the upper arm and below it), for the tunic's hole: no point of the body's side is so far out
 const ROLL_ARM = 'abs(vB.x) > .225 && vB.y > .1';
-const rolledOn = D => !!(D && D.sleevesRolled && D.tunic && !D.robe && !coatOn(D));
+const rolledOn = D => !!(D && D.sleevesRolled && D.tunic && !D.robe && !coatOn(D) && !sleevelessOn(D));
+// a sleeveless tunic (Session 2960; OG-054's Rooted One, whose arms are bark to the shoulder): D.sleeveless cuts the tunic at the
+// waistcoat's armhole (Session 1144), 19 cm from the middle under the arm curving in to 16 cm at the shoulder's top, and the arm's own skin
+// is drawn from under the cut to the hand. Only over a tunic, and not as a robe, under a coat, or with mail or scales on the same shell; it
+// takes the cuffs and the rolled sleeves' place. The cut is plain arithmetic (no smoothstep), so the game's middle-level bake keeps it.
+const armholeX = y => .19 - .03 * Math.min(1, Math.max(0, (y - .38) / .105));
+const ARMHOLE = 'vB.y > .1 && abs(vB.x) > .19 - .03 * min(1., max(0., (vB.y - .38) / .105))';
+function sleevelessOn(D) { return !!(D && D.sleeveless && D.tunic && !D.robe && !D.mail && !D.scales && !coatOn(D)); }
 const ROLL_SHADE = `(.62 + .48 * sqrt(max(0., sin(3.14159 * fract(3. * clamp((${UA_T} - ${ROLL.lo.toFixed(3)}) / ${(ROLL.hi - ROLL.lo).toFixed(3)}, 0., .999))))))`;
 const WAISTCOAT_EDGE = '(vB.z > .02 && vB.y < .46 ? 1. - .5 * (1. - smoothstep(.001, .0025, abs(vB.x + .012))) : 1.)';
 const WAISTCOAT_HOLE = '(vB.z > .02 && vB.y > .44 && abs(vB.x) < .006 + .35 * (vB.y - .44)) || abs(vB.x) > .19 - .03 * smoothstep(.38, .485, vB.y)';
@@ -6151,7 +6162,7 @@ function* makePersonSteps(G, o = {}) {
     if (b.parent) { byName[b.parent].add(bone); bone.position.copy(heads[b.name]).sub(heads[b.parent]); } else bone.position.copy(heads[b.name]); }
   const skeleton = new THREE.Skeleton(bones), root = new THREE.Group(), meshes = [];
   const D0 = G.dress || {}, bodyIdx0 = D0.tunic ? (D0.trousers || D0.skirt === 'long' ? (D0.sandals ? PACK.R.bareFeet || (PACK.R.bareFeet = new Uint32Array([...PACK.R.bare, ...PACK.R.feet])) : PACK.R.bare) : PACK.R.bareLegs) : PACK.G.body,
-    bodyIdx = rolledOn(D0) ? (PACK['rolled' + bodyIdx0.length] || (PACK['rolled' + bodyIdx0.length] = new Uint32Array([...bodyIdx0, ...PACK.R.foreSkin]))) : bodyIdx0, body = new THREE.SkinnedMesh(geomFor(P, bodyIdx), skinMat(sRGB(...G.skin), G.marks ?? null, G.scar || null, G.rot || 0, G.freckles || 0, G.bark || 0));
+    bodyIdx = sleevelessOn(D0) ? (PACK['armless' + bodyIdx0.length] || (PACK['armless' + bodyIdx0.length] = new Uint32Array([...bodyIdx0, ...PACK.R.armSkin]))) : rolledOn(D0) ? (PACK['rolled' + bodyIdx0.length] || (PACK['rolled' + bodyIdx0.length] = new Uint32Array([...bodyIdx0, ...PACK.R.foreSkin]))) : bodyIdx0, body = new THREE.SkinnedMesh(geomFor(P, bodyIdx), skinMat(sRGB(...G.skin), G.marks ?? null, G.scar || null, G.rot || 0, G.freckles || 0, G.bark || 0));
   // skin tones by region: lips and cheeks warmer, the brow a touch darker
   { const col = new Float32Array(PACK.N * 3), BS = browShape(G); for (let i = 0; i < PACK.N; i++) { const x = rest0[i * 3], y = rest0[i * 3 + 1], z = rest0[i * 3 + 2]; let r = 1, g = 1, b = 1;
       const lip = Math.exp(-((x / .022) ** 2) - ((y - .655) / .009) ** 2) * (z > .13 ? 1 : 0), cheek = Math.exp(-(((Math.abs(x) - .05) / .025) ** 2) - ((y - .69) / .02) ** 2) * (z > .07 ? 1 : 0), nose = Math.exp(-((x / .02) ** 2) - ((y - .69) / .015) ** 2) * (z > .14 ? 1 : 0);
@@ -6179,7 +6190,7 @@ function* makePersonSteps(G, o = {}) {
   // the winter coat's two shells (Session 1147), defined here since the belt rides over them: see the coat, below
   const coat = coatOn(D), coatOpen = coatOpenOn(D), coatPush = (x, y) => tunicPush(x, y) + (coatOpen ? .02 : .014), cHem = coat ? coatHem(D) : 0, coatSkirtPush = (x, y) => .028 + .008 * Math.max(0, Math.min(1, (y + .05) / .15)) + .012 * Math.max(0, Math.min(1, (.14 - y) / .3)) + .025 * Math.max(0, Math.min(1, (-.1 - y) / .45)) ** 1.2;
   yield;
-  if (D.tunic) push('tunic', PACK.R.tunic, clothMat(sRGB(...D.tunic), 'wool', { cut: [D.robe ? .145 : D.skirt ? .12 : -.02, .612, rolledOn(D) ? 9 : .4, .002], ...(rolledOn(D) ? { hole: `${ROLL_ARM} && ${UA_T} > ${ROLL.cut.toFixed(3)}` } : {}), ...(D.robe ? { side: THREE.DoubleSide, inner: .55 } : {}), ...(D.dots ? { dots: sRGB(...D.dots), dotsPowder: D.dotsStyle !== 'drift' } : {}), ...lozOf(LOZ_NECK), ...embOf(EMB_NECK, EMB_SLEEVE), ...stripeOf(D, true) }), tunicPush);
+  if (D.tunic) push('tunic', PACK.R.tunic, clothMat(sRGB(...D.tunic), 'wool', { cut: [D.robe ? .145 : D.skirt ? .12 : -.02, .612, rolledOn(D) ? 9 : .4, .002], ...(sleevelessOn(D) ? { hole: ARMHOLE } : rolledOn(D) ? { hole: `${ROLL_ARM} && ${UA_T} > ${ROLL.cut.toFixed(3)}` } : {}), ...(D.robe ? { side: THREE.DoubleSide, inner: .55 } : {}), ...(D.dots ? { dots: sRGB(...D.dots), dotsPowder: D.dotsStyle !== 'drift' } : {}), ...lozOf(LOZ_NECK), ...embOf(EMB_NECK, EMB_SLEEVE), ...stripeOf(D, true) }), tunicPush);
   // a laced bodice over the chemise (Session 888; OG-110's green laced gown, OG-109's Gatelands bodices): 8 mm over the
   // tunic, ending under the belt (rest .14), open down the front between the eyelets, so the chemise shows in the gap; the lacing is built after the pose
   if (D.bodice) push('bodice', PACK.R.bodice, clothMat(sRGB(...D.bodice), 'wool', { cut: [.14, .62, .19, .002], hole: '(vB.z > .03 && abs(vB.x) < .0085 && vB.y > .2 && vB.y < .5) || (vB.y > .485 && (abs(vB.x) < .068 || abs(vB.x) > .148))', side: THREE.DoubleSide, inner: .5 }), (x, y) => .021 + (Math.abs(x) < .2 ? .022 * Math.max(0, Math.min(1, (.46 - y) / .2)) * (1 - .8 * waistIn(D, y)) : 0));
@@ -6222,7 +6233,7 @@ function* makePersonSteps(G, o = {}) {
   // times: a band 4.3 cm wide, off the arm's own skin by 2.8 cm (1.3 over the sleeve), each turn lighter on its crown and dark in the crease between; no cuffs
   if (rolledOn(D)) { const o = { hole: `${UA_T} < ${ROLL.lo.toFixed(3)} || ${UA_T} > ${ROLL.hi.toFixed(3)}`, shade: ROLL_SHADE };
     push('roll', PACK.R.roll, clothMat(sRGB(...D.tunic), 'wool', o), ROLL.push).customDepthMaterial = cutDepth(o); }
-  if (D.cuffs && !rolledOn(D)) push('cuffs', PACK.R.cuffs, clothMat(sRGB(...D.cuffs), 'wool', { hole: `${SLV_T} < .371 || ${SLV_T} > .411`, ...(D.bands ? lozOf(LOZ_CUFF) : D.cuffBand ? { band: sRGB(...D.cuffBand) } : {}) }), .02);
+  if (D.cuffs && !rolledOn(D) && !sleevelessOn(D)) push('cuffs', PACK.R.cuffs, clothMat(sRGB(...D.cuffs), 'wool', { hole: `${SLV_T} < .371 || ${SLV_T} > .411`, ...(D.bands ? lozOf(LOZ_CUFF) : D.cuffBand ? { band: sRGB(...D.cuffBand) } : {}) }), .02);
   // the winter coat (Session 1147): its body and sleeves the tunic's shell 1.4 cm further out, to the wrist (rest |x| .405) and down under
   // the belt to rest .1, 2 cm past the tunic's own edge under it, so no tunic shows between the belt and the coat's skirt; its skirt off the skirt shell, from under the belt to its hem, 1.6 cm over a skirt's (2.4 at the waist, over the coat's own body there) and flaring to 2.5 cm more at
   // the hem, so it hangs over a man's tunic skirt, a woman's long skirt and the trousers alike; heavy wool, its inside darker; belted over
@@ -6555,7 +6566,7 @@ function markGenome(rnd, g, o = {}) {
 const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 const unhex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const r3 = v => Math.round(v * 1000) / 1000, round = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]));
-const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger', 'lap', 'ivy', 'twigs'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, patches: 0, cloakPatches: 0, seat: false, birds: 0, robeBorder: false };
+const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger', 'lap', 'ivy', 'twigs'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, sleeveless: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, patches: 0, cloakPatches: 0, seat: false, birds: 0, robeBorder: false };
 function toSaved(G) {
   const D = G.dress || {}, dress = {}; for (const k of GARMENTS) if (D[k]) dress[k] = hex(D[k]); dress.skirt = D.skirt || null; for (const [k, d] of Object.entries(DRESS_FLAGS)) if (D[k] != null && (typeof D[k] === 'number' ? r3(D[k]) : D[k]) !== d) dress[k] = typeof D[k] === 'number' ? r3(D[k]) : D[k];
   const style = G.hair?.style ?? ((G.hairLen ?? .3) < .45 ? 'short' : 'loose');
@@ -6895,9 +6906,9 @@ const CAST = {
   // the marks to the elbow, a moss-green tunic and trousers, barefoot, seated on the root (D.seat: the place gives the seat) with a
   // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2782), and three bluebirds, on her shoulders and the wool (D.birds, Session 2783), and the twigs from her shoulders (D.twigs, Session 2789);
   // bark over her hands and feet, up her arms and legs past the elbow and the knee, up the neck and round the face (`bark`, Session 2944)
-  // and her sleeves rolled to the elbow (Session 2955), so the bark shows from the wrist to the roll, as OG-054's arms are bark
+  // and her tunic sleeveless (Session 2960; rolled to the elbow in Session 2955), so the bark shows up the whole arm, as OG-054's arms are bark
   Bláthnat: { people: 'oldblood', fixed: true, g: 0, age: .97, muscle: .3, weight: .2, metres: 1.5, skin: [.3, .37, .27], hairCol: [.1, .14, .06], hair: { style: 'loose', len: .85 }, marks: .3, bark: .75,
-    dress: { tunic: [.24, .25, .14], trousers: [.2, .2, .12], sleevesRolled: true, seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09], birds: 3, twigs: [.27, .21, .15] } } };
+    dress: { tunic: [.24, .25, .14], trousers: [.2, .2, .12], sleeveless: true, seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09], birds: 3, twigs: [.27, .21, .15] } } };
 // a cast member's genome: their name's roll, then the sheet. `o.people` keeps a people the caller already knows (Corwin's), unless the
 // sheet's is `fixed` (Aldwyn's Old Blood, which the game's Gatelander driver does not know; Session 2103); `o.outfit` dresses them in one of
 // their sheet's other outfits in place of the first (Aldwyn's `travel`, Session 2113; `study`, Session 2135), the same face and body
