@@ -2570,7 +2570,10 @@ function buildEyepatch(P, G, heads, byName, meshes) {
 // tail), with coins hung from its front half on small rings. The chain is found by rays from inside the neck: level at the nape,
 // down onto the shoulders' tops at the sides, steeply down onto the breastbone in front, each ray's last point of what is worn
 // within 8 mm of it (the hair, the beard and a raised hood are not under it). Each coin hangs from its ring down the surface, its
-// centre found by rays too, a little lower, so its face lies on the chest and not across it. Carried rigid by the chest bone
+// centre found by rays too, a little lower, so its face lies on the chest and not across it. Carried rigid by the chest bone.
+// A long chain (`necklaceDrop`, metres further down in front; Session 2981, OG-054's Veiled Merchant): the same loop, its front let
+// down onto the breast, lying under a cloak (the mantle is not under it) and worn under a raised hood, whose front it falls clear of;
+// it is heavier (3.2 mm) and carries five pieces, a medallion of 3.4 cm in the middle and two pendants of 1.6 cm either side
 const COIN_TEX = () => PACK.coinTex || (PACK.coinTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
   x.fillStyle = '#b0b0b0'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#ffffff'; x.lineWidth = 9; x.beginPath(); x.arc(64, 64, 57, 0, 7); x.stroke();
   x.fillStyle = '#e8e8e8'; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; x.beginPath(); x.arc(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44, 2.6, 0, 7); x.fill(); }
@@ -2578,18 +2581,18 @@ const COIN_TEX = () => PACK.coinTex || (PACK.coinTex = (() => { const c = docume
   x.strokeStyle = '#efefef'; x.lineWidth = 5; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + .2; x.beginPath(); x.moveTo(66 + Math.cos(a) * 14, 62 + Math.sin(a) * 14); x.lineTo(66 + Math.cos(a) * 30, 62 + Math.sin(a) * 30); x.stroke(); }
   x.fillStyle = '#f4f4f4'; x.beginPath(); x.arc(66, 62, 9, 0, 7); x.fill(); const t = new THREE.CanvasTexture(c); return t; })());
 function buildNecklace(G, body, byName, meshes, root) {
-  const D = G.dress, man = (G.g ?? .5) > .5, chest = byName['spine03'] || byName['spine04'];
+  const D = G.dress, man = (G.g ?? .5) > .5, chest = byName['spine03'] || byName['spine04'], drop = Math.max(0, +D.necklaceDrop || 0);
   const neck = new THREE.Vector3().setFromMatrixPosition(byName['neck01'].matrixWorld);
   // what it lies on, read across every triangle near the neck at 15 points (a tunic's points are a few centimetres apart, and
   // between the breast and the collar its cloth is hollow, so its triangles stand out past its points): the body and what is
   // skinned over it, not the hair, the beard or a hood; and the points of what is carried rigid there (a sash, a bodice's lacing)
-  const box = (x, y) => y > neck.y - .24 && y < neck.y + .06 && Math.abs(x - neck.x) < .27, CPa = [];
-  for (const m of meshes) { if (!m.isSkinnedMesh || /^(beard|moust|brows|scalp|hood|hair)/.test(m.name)) continue; const X = m === body ? posedBody(m) : posedOf(m), I = m === body ? PACK.G['body'] : m.geometry.index.array;
+  const box = (x, y) => y > neck.y - .24 - drop && y < neck.y + .06 && Math.abs(x - neck.x) < .27, CPa = [], under = drop ? /^(beard|moust|brows|scalp|hood|hair|cloak)/ : /^(beard|moust|brows|scalp|hood|hair)/;
+  for (const m of meshes) { if (!m.isSkinnedMesh || under.test(m.name)) continue; const X = m === body ? posedBody(m) : posedOf(m), I = m === body ? PACK.G['body'] : m.geometry.index.array;
     for (let t = 0; t < I.length; t += 3) { const A = I[t] * 3, B = I[t + 1] * 3, Cc = I[t + 2] * 3; if (!box(X[A], X[A + 1]) && !box(X[B], X[B + 1]) && !box(X[Cc], X[Cc + 1])) continue;
       for (let i = 0; i <= 4; i++) for (let j = 0; i + j <= 4; j++) { const wa = i / 4, wb = j / 4, wc = 1 - wa - wb; CPa.push(X[A] * wa + X[B] * wb + X[Cc] * wc, X[A + 1] * wa + X[B + 1] * wb + X[Cc + 1] * wc, X[A + 2] * wa + X[B + 2] * wb + X[Cc + 2] * wc); } } }
-  root.updateMatrixWorld(true); root.traverse(m => { if (!m.isMesh || m.isSkinnedMesh || m.userData.shield) return; const a = m.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); if (box(v.x, v.y)) CPa.push(v.x, v.y, v.z); } });
+  root.updateMatrixWorld(true); root.traverse(m => { if (!m.isMesh || m.isSkinnedMesh || m.userData.shield || drop && /^(cloak|hood|brooch)/.test(m.name)) return; const a = m.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); if (box(v.x, v.y)) CPa.push(v.x, v.y, v.z); } });
   const CP = Float32Array.from(CPa), clouds = [{ X: CP, ids: null }];
-  const NR = 120, RHO = .012, CR = man ? .0011 : .0009, OFF = CR + .001;
+  const NR = 120, RHO = .012, CR = drop ? .0016 : man ? .0011 : .0009, OFF = CR + .001;
   // the neck's own middle, 3 to 6 cm over the neck bone's head (which sits at its back, under the shoulders' line): the middle of
   // the skin's points in that slab
   const PB = posedBody(body), ax = new THREE.Vector3(); let na = 0; for (const i of bodyV()) { const y = PB[i * 3 + 1] - neck.y; if (y > .03 && y < .06 && Math.abs(PB[i * 3] - neck.x) < .09) { ax.x += PB[i * 3]; ax.z += PB[i * 3 + 2]; na++; } } ax.divideScalar(na || 1);
@@ -2598,7 +2601,7 @@ function buildNecklace(G, body, byName, meshes, root) {
   // tops at the sides, 6.5 cm out from the middle. The chain lies where it meets the first thing worn there; the head and the jaw
   // (more than 5 cm over the neck bone) are not under it
   const radial = ph => new THREE.Vector3(Math.sin(ph), 0, Math.cos(ph));
-  const aimAt = (ph, dy = 0) => { const f = (1 + Math.cos(ph)) / 2, s = Math.sin(ph) ** 2; return new THREE.Vector3(ax.x, neck.y + .01 - .04 * f - (man ? .045 : .055) * Math.max(0, Math.cos(ph)) ** 1.5 + dy, ax.z).addScaledVector(radial(ph), .065 * s); };
+  const aimAt = (ph, dy = 0) => { const f = (1 + Math.cos(ph)) / 2, s = Math.sin(ph) ** 2; return new THREE.Vector3(ax.x, neck.y + .01 - .04 * f - ((man ? .045 : .055) + drop) * Math.max(0, Math.cos(ph)) ** 1.5 + dy, ax.z).addScaledVector(radial(ph), .065 * s); };
   const inAt = ph => { const al = 1.05 * Math.sin(ph) ** 2; return radial(ph).multiplyScalar(-Math.cos(al)).add(new THREE.Vector3(0, -Math.sin(al), 0)); };
   // each ray starts out in the air: 25 cm out where it is level (a tunic stands up to 3.5 cm off a woman's breast), 10 cm where it
   // comes down onto the shoulders, so it passes under the ears and any hoops in them
@@ -2620,10 +2623,10 @@ function buildNecklace(G, body, byName, meshes, root) {
   const grp = new THREE.Group(); grp.name = 'necklace'; grp.add(chain);
   // the coins: along the front half, every 2.2 cm (2.4 on a man) of chain, the middle one larger
   const arc = [0]; for (let k = 1; k <= NR; k++) arc.push(arc[k - 1] + pts[k - 1].distanceTo(pts[k % NR])); const total = arc[NR];
-  const front = [], step = man ? .024 : .022, n = man ? 7 : 9, half = (n - 1) / 2; for (let j = -half; j <= half; j++) { let s = (j * step + total) % total, k = 0; while (arc[k + 1] < s) k++; front.push({ k, f: (s - arc[k]) / (arc[k + 1] - arc[k]), mid: j === 0 }); }
+  const front = [], step = drop ? .024 : man ? .024 : .022, n = drop ? 5 : man ? 7 : 9, half = (n - 1) / 2; for (let j = -half; j <= half; j++) { let s = (j * step + total) % total, k = 0; while (arc[k + 1] < s) k++; front.push({ k, f: (s - arc[k]) / (arc[k + 1] - arc[k]), mid: j === 0 }); }
   const coinMat = new THREE.MeshStandardMaterial({ color: sRGB(...D.necklace), metalness: .9, roughness: .38, map: COIN_TEX(), bumpMap: COIN_TEX(), bumpScale: 1.2 });
   const coins = []; let tris = chain.geometry.index.count / 3, stacked = 0, hangErr = 0;
-  for (const c of front) { const P = pts[c.k].clone().lerp(pts[(c.k + 1) % NR], c.f), ph = rays[c.k].ph + c.f * (2 * Math.PI / NR), r = c.mid ? (man ? .011 : .012) : (man ? .0085 : .009), T = .0012, hang = r + .0035;
+  for (const c of front) { const P = pts[c.k].clone().lerp(pts[(c.k + 1) % NR], c.f), ph = rays[c.k].ph + c.f * (2 * Math.PI / NR), r = drop ? (c.mid ? .017 : .008) : c.mid ? (man ? .011 : .012) : (man ? .0085 : .009), T = drop && c.mid ? .002 : .0012, hang = r + (drop && c.mid ? .006 : .0035);
     // the coin's centre: the ray a little further down that lands hang below the ring, pushed out by the coin's half-thickness and 0.7 mm
     // (the last one short of it: where the surface steps, as onto the shoulder's top, the one past it can be far off)
     let Q = null, lo = 0, hi = .12; for (let it = 0; it < 14; it++) { const dh = (lo + hi) / 2, d = inAt(ph), q = hitOf(aimAt(ph, -dh), d, ph); if (!q) { hi = dh; continue; } q.addScaledVector(d, -(T / 2 + .0007)); if (q.distanceTo(P) < hang) { lo = dh; Q = q; } else hi = dh; }
@@ -6230,9 +6233,9 @@ function* makePersonSteps(G, o = {}) {
   // and a headscarf's point and knot (Session 1029), the same way
   yield;
   let tailStats = null; if ((D.wrapTail || D.scarf) && wrapStats && !D.cloak) tailStats = buildWrapTail(G, body, byName, meshes, root)?.stats ?? null;
-  // the coin necklace (Session 1003), over everything at the neck but a cloak, which hangs over it; none under a raised hood
+  // the coin necklace (Session 1003), over everything at the neck but a cloak, which hangs over it; none under a raised hood but a long one (Session 2981), which falls clear of its front
   yield;
-  let neckStats = null; if (D.necklace && !hoodUpOn(D)) { root.updateMatrixWorld(true); neckStats = buildNecklace(G, body, byName, meshes, root).stats; }
+  let neckStats = null; if (D.necklace && (!hoodUpOn(D) || D.necklaceDrop > 0)) { root.updateMatrixWorld(true); neckStats = buildNecklace(G, body, byName, meshes, root).stats; }
   // coins hanging from the belt (Session 1004), when nothing hangs over the belt's front (a tabard, an apron)
   let beltCoinStats = null; if (D.beltCoins && D.belt && !D.tabard && !D.apron) { root.updateMatrixWorld(true); beltCoinStats = buildBeltCoins(G, body, byName, meshes, root)?.stats ?? null; }
   // the Old Blood's amulet and charms on the belt (Session 1042), when nothing hangs over the belt's front, as for the coins
@@ -6344,7 +6347,7 @@ export function markGenome(rnd, g, o = {}) {
 const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 const unhex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const r3 = v => Math.round(v * 1000) / 1000, round = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]));
-export const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'cloakDots', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger', 'lap', 'ivy', 'twigs'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, sleeveless: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, patches: 0, cloakPatches: 0, seat: false, birds: 0, robeBorder: false };
+export const BODY_SLIDERS = ['g', 'age', 'muscle', 'weight', 'height', 'prop'], GARMENTS = ['tunic', 'trousers', 'boots', 'belt', 'mantle', 'cuffs', 'skirtColor', 'cloak', 'cloakFur', 'cloakHem', 'cloakDots', 'brooch', 'apron', 'tabard', 'tabardTrim', 'sash', 'sashBorder', 'wrap', 'wrapBorder', 'earrings', 'necklace', 'beltCoins', 'sashBelt', 'sandals', 'robe', 'cord', 'bodice', 'lace', 'cuffBand', 'mail', 'helm', 'shield', 'shieldPaint', 'shieldRim', 'spear', 'crossbow', 'legWraps', 'scarfPrint', 'basket', 'basketCloth', 'amulet', 'charms', 'dots', 'shoulderWrap', 'eyepatch', 'staff', 'chair', 'waistcoat', 'tartan', 'tartanLine', 'coat', 'coatFur', 'bands', 'bandsMotif', 'robeStripe', 'robeStripeLine', 'circlet', 'circletStone', 'gownBorder', 'burnousStripe', 'veil', 'vambrace', 'gloves', 'greaves', 'plateGlow', 'cowl', 'lantern', 'pipe', 'tankard', 'hammer', 'coatTrim', 'sword', 'satchel', 'backpack', 'book', 'penner', 'seal', 'astrolabe', 'maps', 'purses', 'lenses', 'specs', 'hat', 'hatBand', 'shuttle', 'guildStar', 'reliquary', 'packSkull', 'wheel', 'packLedger', 'lap', 'ivy', 'twigs'], DRESS_FLAGS = { hood: null, cloakLen: .8, bib: false, apronLeather: false, cape: false, tabardLen: .5, sashSide: 'L', sashPrint: true, sashKnot: true, turban: false, scarf: false, wrapTail: null, shieldTurn: 1, shieldMetal: false, shieldShape: 'round', scales: false, spearHead: null, crossbowMake: null, swordMake: null, amuletSide: 'L', shoulderWrapSide: 'L', eyepatchSide: 'L', staffMake: null, dotsStyle: 'powder', waistcoatLeather: false, coatLen: .75, coatHood: null, tier: null, burnous: false, plate: null, vambraceKind: 'sheet', glovesKind: 'leather', greavesKind: 'sheet', cuisses: false, plateSig: null, sleevesRolled: false, sleeveless: false, coatOpen: false, broochMake: null, backpackKind: null, tabardSign: null, capeOpen: .14, cloakBack: false, hatKind: 'straw', helmKind: null, mask: null, necklaceDrop: 0, patches: 0, cloakPatches: 0, seat: false, birds: 0, robeBorder: false };
 export function toSaved(G) {
   const D = G.dress || {}, dress = {}; for (const k of GARMENTS) if (D[k]) dress[k] = hex(D[k]); dress.skirt = D.skirt || null; for (const [k, d] of Object.entries(DRESS_FLAGS)) if (D[k] != null && (typeof D[k] === 'number' ? r3(D[k]) : D[k]) !== d) dress[k] = typeof D[k] === 'number' ? r3(D[k]) : D[k];
   const style = G.hair?.style ?? ((G.hairLen ?? .3) < .45 ? 'short' : 'loose');
@@ -6669,7 +6672,7 @@ export const CAST = {
   // but for the eyes, a long cream coat trimmed in gold, pale gloves, a gold chain
   Veiled: { people: 'aurennais', g: 1, age: .5, muscle: .4, weight: .3, metres: 1.9, skin: [.2, .12, .08], hairCol: [.05, .04, .035], hair: { style: 'short', len: .3 }, beard: 0,
     dress: { robe: [.09, .1, .26], tunic: [.09, .1, .26], skirt: 'long', gownBorder: [.85, .66, .3], robeBorder: true, cord: [.74, .56, .2], trousers: [.08, .08, .14], boots: [.14, .11, .09],
-      cloak: [.84, .79, .66], cloakDots: [.8, .6, .24], cloakLen: .8, hood: 'up', brooch: [.74, .56, .2], gloves: [.86, .84, .78], glovesKind: 'leather', mask: 'gold', necklace: [.74, .56, .2] } },
+      cloak: [.84, .79, .66], cloakDots: [.8, .6, .24], cloakLen: .8, hood: 'up', brooch: [.74, .56, .2], gloves: [.86, .84, .78], glovesKind: 'leather', mask: 'gold', necklace: [.74, .56, .2], necklaceDrop: .2 } },
   // Fiontán, the pilgrim in the brass face (Session 2761): a Gatelander, tall and stooped, a chronicler a day behind you on the road. At c,
   // OG-054's construct, its corrections kept (a man, not a made thing): the riveted brass face with the eyes lit, the hands in brass, an undyed
   // robe under a madder sash, the straw hat, the hazel staff and the wicker creel; the ledger strapped to the creel and the wheel at the breast (Session 2764), and twelve patches on the robe (Session 2769)
