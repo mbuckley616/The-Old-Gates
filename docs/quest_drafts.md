@@ -2,7 +2,7 @@
 
 These are the quest writer's drafts. None of them is canon until Michael promotes it into `quest_writing.md`, and none is a spec until it is approved. Each draft gives the quest's shape, every line verbatim with its speaker and people, and a note on what in the code would carry it.
 
-Calls read to: 2026-10-16T17:51:09.360Z (run 64, 2 Dec: no new calls on the page)
+Calls read to: 2026-10-16T17:51:09.360Z (run 65, 3 Dec: no new calls on the page)
 
 ---
 
@@ -8992,3 +8992,182 @@ Faces for the bodies builder, from the sheet and the prototype's B: Mairead stou
 - *Slurs about work, land and gods* (§2.1): Caelen's *we'd leave it to the Aurennais* is about arithmetic, the canon's *ledgers*, said fondly.
 - *The surface is pleasant* (§10a): a cow with sweet milk, eggs whole on the road, a bell that rings once. The one eerie story (the boat nobody gets off) is *rare and eerie, not grim*, as the sea legends are.
 - *Where the canon is silent*: the bell's custom and the deer's grazing, both the plainer thing and written dry.
+
+---
+
+## Townsfolk with Names, II — the ostler, the chart-keeper, the tinker, the midwife and the man on the wall
+
+*Unapproved. Drafted 3 Dec 2026.* Backlog L2, *Townsfolk with names*, the second of three runs: OG-065 (sheet E3) whole, Fen Oisín, Bronwen, Perrin, Síle and Garrick. As in part I, these are a town's fixtures, not story people. Each takes a role the generator already fills (a coaching inn's yard, a quay, a city's market, a village's midwife, a port's wall), keeps that role's own topics, and adds a few lines and one thread on machinery the game has. No **Rule read** is needed. Garrick's chair and his hound are the bodies builder's (below), and he stands without them until they come.
+
+### What the canon fixes, and where it is silent
+
+- **Names set the people** (§2), as in part I. **Oisín** and **Síle** are Irish-register names. Síle is drawn Old Blood, and the Old Blood keep the older forms, so the parish calls her Síle and her mother called her **Bébinn** (a birth-goddess's name in the old stories, said once and never explained). **Garrick** is Anglo-register, so he is a Markman. The sheet labels him a Gatelander, and he is recoloured to his people: ash-grey where he was dark, the beard kept. **Perrin** is a Norman name. The canon drops the Norman register for Aurenne but keeps it for the Crown's own (Coeur de Vie, Quartermaster Roland). So Perrin is a Gatelander of a Crown city, drawn fair as the sheet drew him, and nobody recolours him. The sheet's *Aurennais* label goes.
+- **Bronwen** is a Welsh form, which is no people's register, and the catalogue flags it (OG-065's row). She is a Markman by the sheet and by her trade, so she takes the nearest Anglo-register form, **Brunwyn**. That keeps the sound and drops the Welsh. *If Michael wants Bronwen kept, the draft reads the same with the name changed back.*
+- **Fen.** The sheet calls him *Fen Oisín*. Markmen give nicknames (§2), so *Fen* is what the Markish drovers on his road call him, for the fen he was born on. He answers to both.
+- **Síle's marks.** The marks are under the skin, at the wrist, the back of the hand and the shoulder blade, and they spread with the Cold, *up the arm and at last to the face* (§3.1, §3.3). The sheet draws them across her face. So she read once, when she was young, and stopped. That is the Withdrawal's law kept late, and it is all she says of it. She keeps the tongue and the marks, not the knowledge (§3.1): she knows that readers *go strange, then quiet*, and not why. *The plainer alternative, if Michael prefers it: her marks at the wrists and hands only, and the line about reading cut.*
+- **Garrick's gun** is a crossbow (decision 7, A). **His hound** is his own (decision 12, A: the player has no companion).
+- **The war** was one generation ago. The Crown won it and the Mark remembers it, and the Hollowed Wastes was its field (§1.4). Garrick lost his legs there. A Gatelander carried him off the field. He is the named Markman who contradicts the Mark's own sample line, *"A Gatelander won't leave a wounded man. I wouldn't say that of a Markman"* (§2.1), from the other side: he was the wounded man.
+- **The free captains.** The Mark quietly sponsors the black sails (§1.2). Garrick watches for them anyway.
+- *Silent, and chosen plainly:* what the sigil stone does to Perrin's bird (it runs, once, which is the strange written dry, §10a), and what rowan is for at a birth (it is put over the door, and nobody asks why).
+- *No chosen one* (§4.2). Síle sees an Old Blood player's marks and asks nothing. Nobody names the player as more than capable.
+
+### The five
+
+| | People | Where | What they do |
+|---|---|---|---|
+| **Oisín** (*Fen*) | Gatelander | the yard of one Gatelands coaching inn a seed; its ostler | keeps the coach's horses and any beast that comes in; knows the road by what the horses will and won't do |
+| **Brunwyn** | Markman | the quay of one Markish port a seed, 6h–20h | fishes, and keeps a chart of the coast's floor; sells a wreck's place once a week |
+| **Perrin** | Gatelander, of a Crown city | a bench at the market of one Gatelands city a seed, 8h–18h | mends what is brought him and makes clockwork birds; wants a sigil stone |
+| **Síle** | Old Blood | one Gatelands village a seed, on high ground; its midwife | brings the parish in and sees it out; keeps who was born and who died |
+| **Garrick** | Markman | the seaward wall of the same Markish port as Brunwyn, 7h–21h | watches the sea and the land from his chair, with a crossbow and a wolfhound |
+
+Brunwyn and Garrick share a port on purpose, and each of them mentions the other.
+
+Faces for the bodies builder, from the sheet: Oisín round-faced and curly, a leather vest over green, saddlebags and a horseshoe at the belt, a lantern; Brunwyn grey-haired and weathered, a net-draped shawl, a rolled chart and a spyglass; Perrin wild-haired in round spectacles, a red kerchief, a leather apron of tools, a brass bird in his hands; Síle tall for her people, though slight, with long white hair in a braid, the marks pale across her face and the backs of her hands, a plum robe, a knotwork staff; Garrick broad, bearded, ash-grey, a fur collar, a crossbow across his knees, in a wheeled chair, with a black wolfhound lying by it. **Owed** (bodies builder): the wheeled chair (a seat on two large wheels and two small, the sitting pose the stocks already use), and the wolfhound (the creature kit's dog, black, rough-coated, lying).
+
+### 1. Oisín, the ostler (Gatelander; proverbs, indirection, no bare yes or no, oaths on the Weaver)
+
+**Greeting, first:** "Mind the grey, she bites. Not hard. Only enough to make a point, and she's a point to make with everyone."
+**Greeting, again:** "Yourself. The grey remembers you, by the look of her ears. That's either good or it isn't."
+**Greeting, to a Markish player, first:** "A Markman. You'll call me Fen, so, like the rest of your crowd off the drove road. I've stopped minding. I never started, if I'm honest."
+
+**Topics** (beside the inn's own)
+- *Who are you?* — "Oisín. The drovers call me Fen, for where I was born, which was wetter than here and not by much. I keep the coach's horses and whatever else comes in the gate with four legs. I've had a goat in that stall. I've had a man in it, too, on a fair night, but he was no trouble once he was down."
+- *The horses?* — "Every creature has a reason. A horse that won't cross a bridge has seen something in the water. A horse that won't leave the yard has heard something on the road. You've only to be patient enough to find out what. Most aren't. That's why they think horses are stupid."
+- *What's on the road?* — the road the coach runs, by what the game keeps:
+  - Its camp not cleared: "The horses don't like the stretch past {place}. They go quiet there. A horse goes quiet when she's listening, and she's listening for men in the ditch. There's a camp up there, or I'm a Markman."
+  - Cleared: "Quiet. The horses go by {place} with their heads down and their minds on their supper. That's the best news a road can give you."
+- *Farewell.* — "Safe road. Walk the hills slow, and let the beast pick the line. She's more legs than you."
+
+**His thread: *What the Horses Heard*.** Shows from the second meeting while the coach's road has a camp not cleared.
+- *Can I help?* — "You could. The coach'll run past {place} whether the horses like it or not, because the coach has a timetable and the horses have only sense. Clear that camp and I'll not forget it. Neither will the grey, and she forgets nothing."
+  - *I'll see to it.* — "Grand. Go careful. If they've a dog with them, it'll hear you before they do."
+  - *Not now.* — "Sure, it's there tomorrow too. That's the trouble with it."
+- Once that road is cleared (`worldState.roadsCleared`), *The road's clear.* — "I know. The grey told me before you did. She went by the place this morning and never looked once." And: "There's twenty-five for you, and a shoe off her near fore. She threw it last week, and it's lucky, or so the drovers say. I've never seen it do anything but lie there." (25 gold; *A Grey Mare's Shoe*; a point of the town's favour.)
+- After: *The horses?* adds: "The grey's taken to you. Don't let it go to your head. She took to a gatepost once."
+
+### 2. Brunwyn, the chart-keeper (Markman; short sentences, *aye*, nicknames, oaths on iron and blood, no honorifics)
+
+**Greeting, first:** "You're on my nets."
+**Greeting, again:** "You. Aye. Off the nets."
+**Greeting, to a Markish player, first:** "One of ours. Good. You'll know not to talk while I'm counting."
+
+**Topics** (beside the fisher's own)
+- *Who are you?* — "Brunwyn. I fish. And I chart. Forty years of soundings. The Captains have maps of the coast. I have a map of under it."
+- *What's under it?* — "Wrecks. Reefs. Old channels. The tides remember routes the maps forgot. The sea's lazy. It goes the way it went before."
+- *Sell me a chart?* — once a game-week, 15 gold: the nearest wreck within 2,000 m of the quay whose chest the player has not opened, pencilled on the map.
+  - One found: "Fifteen. {dir}, {far}. She went down before my time. Chest's likely still in her. Nobody goes down that far who can help it." (The wreck is pencilled on the map.)
+  - None: "Nothing near I'd sell you. You've had them all. Go further out."
+  - Already sold this week: "One a week. I've to eat."
+- *Garrick?* — "Up on the wall. Sees more than the Reeve. Says less. Good man. Don't push the chair."
+- *Farewell.* — "Tide's turning. Go on."
+
+**Her thread: *Off What He Brought Up*.** Shows from the second meeting, until done.
+- *Your chart has a blank.* — "Aye. The deep beds past the reef. I can sound them. Can't see them. I don't put a thing on the chart off a man's word. I put it off what he brought up. Bring me a deep pearl. Then I know you were down there."
+  - *I'll bring one.* — "Good. Mind your breath. The sea doesn't."
+  - *Not now.* — "It's been blank forty years."
+- *Here's a deep pearl.* (shows with a *Deep Pearl* in the bag) — "Aye. That's off the bed, all right. Black at the lip." The narrator: *She inks a line on the chart, then another, and does not look up for some time.* Then: "There. That's the reef's floor. First time. Keep the pearl. Here." The three nearest unopened wrecks to the quay are pencilled on the player's map, and the pearl stays in the bag. A point of the town's favour.
+- After, *What's under it?* adds: "The reef's floor's on the chart now. Your name's not. I don't put names on charts. It's not personal."
+
+### 3. Perrin, the tinker (Gatelander of a Crown city; proverbs, indirection, no bare yes or no, oaths on the Weaver; quicker than a countryman)
+
+**Greeting, first:** "Don't touch the bird! Or, touch it, she won't mind. She doesn't work yet, so she can't be broken, can she?"
+**Greeting, again:** "You again. Good. I've a question, and I've forgotten what it is, but it'll come."
+**Greeting, to an Aurennais player, first:** "From the academy? No? Pity. I wrote to them twice. They answered once, in a hand you'd need a ladder to read."
+
+**Topics**
+- *Who are you?* — "Perrin. Perrin of the Mint Lane, my mother said, as if there were others. I mend what's broken. Kettles, locks, a clock, a man's spectacles. Broken things are only unexplained things, you know. Explain one and it goes again."
+- *The bird?* — "A wren. Brass, and forty-one parts, and every one of them right. She ought to sing. She ought to hop. She does neither, and I've been three winters asking her why. A wren's a patient teacher."
+- *Mend something?* — a smith's repair at the smith's price, in his words: "Leave it with me. Come back when you've had your dinner. If it's not done, have another."
+- *Farewell.* — "Go well. If you find a thing you can't name, bring it to me first. I'll not name it either, but I'll take it apart."
+
+**His thread: *The Wren*.** Shows from the second meeting, until done.
+- *Why won't she go?* — "Because she's nothing to go on. A clock has its weight and a mill has its river. A wren the size of my hand has room for neither. I've heard tell the stones in the old gates are warm. A sigil stone, the salvagers call it. Warm all the year round and never burning. If a stone's warm and stays warm, there's something in it that could turn a spring. Bring me one. I'll pay what the salvagers ask, and the Crown's licence on top, the Weaver help my purse."
+  - *I'll bring one.* — "Ah, grand. Don't tell the Prior if you're ever in Aurenne. He'd have the both of us."
+  - *Not now.* — "She's waited three winters. One more is only one more."
+- *Here's a sigil stone.* (shows with a *Sigil stone of …* in the bag) — he takes it. The narrator: *He sets the stone in the wren's breast and closes her. She lifts her head. She sings three notes, and stops.* Then Perrin, slowly: "Well. She went. She's never gone. Feel the stone, now. It's warm the way a hand is warm. Not a fire. A hand. Ah, that's foolish talk. Here." The stone leaves the bag; he pays its price and half again, and gives the player the wren. (*A Brass Wren*: misc, weight 1, sells for 30; a point of the town's favour.) "Keep her. I'll not have her in the shop. I'll make another. She'll not go, and I'll know why, and that'll be a comfort."
+- After, *The bird?* reads: "I'm making another. She'll run on a spring like a Weaver-fearing bird. The first one, you have. I don't ask what she's doing. I'd not want her to tell me."
+
+### 4. Síle, the midwife (Old Blood; sparing, exact, old words, the older name for the thing)
+
+**Greeting, first:** "Come in. Sit. You've walked far. It's in the feet."
+**Greeting, again:** "You. Sit."
+**Greeting, to an Old Blood player, first:** she looks at the player's wrist and then their face. "Sit. Show me nothing. I see it."
+
+**Topics**
+- *Who are you?* — "Síle, the parish says. My mother said Bébinn. I bring them in. I see them out. Between, I keep who they were."
+- *Who they were?* — "Every soul in this parish. Born when, died when, and one true thing between. Everyone arrives with a story. Some need help remembering it."
+- *Your marks?* — "I read once. Young. A stone in the hill. It took my colour and gave me these, to the face. Then I stopped." And, if asked again: "Readers go strange. Then quiet. I have buried two. I stopped."
+- *The gates?* — "*Doirse.* Doors. The parish says gates. The parish says what it was told."
+- *A story?* — one a day (cosmetic), each one a parish life:
+  1. "Máire Ní Chonaill. Born in the snow. Died at ninety in the sun, in a chair, mid-word. The word was *butter*."
+  2. "A boy born with a caul. They say he cannot drown. He went out fishing and came back. Proof of nothing."
+  3. "Tomás Óg. Kept bees forty years. When he died, they swarmed to the church roof and stayed a week. Then they went home."
+  4. "Twins. One laughed at everything. One at nothing. They married brothers who were the same."
+  5. "A Markman came to the hill for a birth, his wife's, in the snow. He carried a calf in under his coat to warm it on the way. Both lived. All three."
+
+**Her thread: *Rowan Over the Door*.** Shows from the second meeting, until done.
+- *Is there anything you need?* — "Caorthann. Rowan. Three sprigs. A lying-in at the Ó Riain house, three nights off. It goes over the door."
+  - *Why over the door?* — "So nothing comes in that was not asked." And no more.
+  - *I'll bring it.* — "Three. Not two."
+  - *Not now.* — "Then someone else will. Or no one."
+- *Here's rowan.* (shows with three *Caorthann* in the bag) — "Good. Three." The three leave the bag. A game-day later, *The lying-in?* — "A girl. In the small hours. She came as they all come, by the door. They have named her for her grandmother. The rowan is still up." The family's thanks: 15 gold, and a point of the town's favour.
+- After, *A story?* now and then gives: "The Ó Riain girl. Born in the small hours, under rowan. A stranger brought the rowan. I keep that too."
+- To an Old Blood player whose Cold has risen since they last spoke (`worldState.cold`): "You have read. It is in the colour. Stop." And, once: "I said it once. I will not say it again. It is yours."
+- *Farewell.* — "Go. Come back whole."
+
+### 5. Garrick, the man on the wall (Markman)
+
+**Greeting, first:** "You're in my light. Move. There. Now I can see you and the sea both."
+**Greeting, again:** "Back. Hound likes you. Don't let it go to your head. He likes the Reeve."
+**Greeting, to a Gatelander player, first:** "A turf-cutter. Sit on the wall. I owe your lot a drink. Long story. Not a bad one."
+
+**Topics**
+- *Who are you?* — "Garrick. Scout, once. Twenty years walking the ridges. Now I watch them. Can't walk them. Can still see."
+- *The war?* — "The Wastes. Lost the legs at the ford. Lay there a day. Our lot pulled back. A turf-cutter came out under their own flag and carried me in. Hill-dog over his shoulder. He wouldn't leave a wounded man. Not even one of ours. Never got his name. Drank to him every year since."
+- *The hound?* — "Tithe. Takes a tenth of everything I eat. More, if I'm not watching." The hound's ears go up at his name.
+- *What have you seen?* — by the day, from the sea and the land as the game keeps them:
+  - A black sail at sea within 3,000 m of the wall: "Black sail. Off the point. Running {dir}. No flag. The League says free captains. On the wall we said what you can't see a flag on, you watch."
+  - None, and a lesser gate within 2,000 m failing or worse: "The old gate {dir} of here. {gate}. Light in it some nights. Wrong colour. Gulls won't sit on it. Gulls sit on anything."
+  - Neither: "Weather from the west. Herring off the stacks. Brunwyn knows. She'll not tell you. I'm telling you."
+- *Brunwyn?* — "Best chart on the coast. Won't sell it whole. Won't say why. I know why. It's hers."
+- *Farewell.* — "Iron keep you. Off my wall."
+
+**His thread: *No Flag*.** Shows from the second meeting, until done.
+- *Want something done?* — "Aye. There's a black sail works this coast. Takes the fishing boats' catch. Our own boats. The League won't touch her. She's a free captain, they say, and they're paid to say it. I'm not paid. Sink her. Don't tell the Reeve I asked."
+  - *I'll find her.* — "Good. She'll run. Let her. Then don't."
+  - *That's the League's business.* — "Aye. That's what the League says. Off you go, then."
+- Once any black sail is sunk after he asked (`worldState.sunkShips` has grown), *She's down.* — "I know. Saw the smoke from here. Hound barked at it." He holds out a purse. "Thirty. My pension's paid in iron. I pay in silver. Don't argue." (30 gold; a point of the town's favour.) And, to any player: "Iron and blood. That's the oath. I've kept the iron. Somebody had to keep the other."
+- After, *What have you seen?* can begin: "Nothing with no flag. Good week."
+
+### What in the code would carry it
+
+- **The five, as role-holders**, as in part I: each is the generator's own role-holder (or an authored def beside the role) in one town a seed, picked by `seededRng('townsfolk', <key>)` in `anchoredPlaces()` (`87-world-quests.js`), so every shop, bed and blessing works as it does:
+  - Oisín (`stable`): one Gatelands coaching inn (the `inn` lot with its yard and stables, `82-world-structures.js`, and its coach in `COACHES`, `87-world-quests.js`). An authored def in the manner of `spireRoweDef` (`authored:true`, `people:'gatelander'`), stood in the yard by the stables, 6h–21h. *What's on the road?* reads the road its coach runs (`ra|rb`, the key `markRoadCleared` writes).
+  - Brunwyn and Garrick (`quay`): one Markish port. Brunwyn is an authored def on the quay, 6h–20h. Garrick is an authored def on the port's seaward wall, or, where there is none, at the quay's seaward end, 7h–21h, seated (`pwSit`, the stocks' pose, until the chair comes).
+  - Perrin (`bench`): one Gatelands city with a market, an authored def at a stall, 8h–18h. His *Mend something?* calls the smith's repair (`60-shop.js`) at its price.
+  - Síle (`hill`): one Gatelands village whose square stands 40 m or more above the sea (the Old Blood strongest in the hills, §3.1). She takes the place of the village's `midwife` (`TRADES_BY_ROLE.Villager`, `87-world-quests.js`), with `people:'oldblood'`.
+- **Topics**: `richTopics` (`83-world-generator.js`) adds each one's topics by `def.name` at its site, as part I does for Mairead.
+- **Brunwyn's chart**: the wreck spots by chunk key through `getCell` (never what has loaded: the S533 rule), the chest's id `wreck:<chunkKey>`. Opened wrecks are recorded by that id in `townsfolk.brunwyn.seen` when a wreck's chest is opened. The pencil is `worldState.mapNotes`. The pearl is read from `BAG` by name (*Deep Pearl*) and stays there.
+- **Perrin's wren**: reads `BAG` for an item with `sigilStone`; removes one and pays `GATE_SIGIL.price × 1.5`. The item: `{name:'A Brass Wren',ico:'🐦',type:'misc',weight:1,sellPrice:30}`.
+- **Síle's rowan**: three `caorthann` (`HERB_DEF`) leave the bag. The lying-in resolves a game-day later (`gameTimeAbsMinutes`, read, never a frame count). Her Cold line reads `worldState.cold` against the value recorded when she last spoke.
+- **Garrick's watch**: the black sails at sea (`85-world-sea.js`'s other ships, the pirates) within 3,000 m; the gates by `gateCondition` (`52-dungeon-gen.js`) by their seeds, as Lyra's deer in part I. *She's down* reads the length of `worldState.sunkShips` against the count recorded when he asked.
+- **Oisín's shoe**: `{name:'A Grey Mare\'s Shoe',ico:'🧲',type:'misc',weight:1,sellPrice:2}`.
+- **Saved**: part I's key, `townsfolk`, the world's, on `_applyLoadData`'s list, with five more entries: `{oisin:{state}, brunwyn:{week, seen:[ids], state}, perrin:{state}, sile:{state, at, cold}, garrick:{state, sunkAt}}`. Ids by place and index, never a position or a time. If part II is built before part I, it adds the key.
+- **Rolls**: the five picks by `seededRng('townsfolk', <key>)`, once a seed; the stories of the day are cosmetic.
+- **A test worth having** (part I's suite extended, not a new one): the chart sold and its wreck pencilled; the wren given for a sigil stone; the rowan given and the girl born a day later; the state saved and loaded.
+- **Owed to the bodies builder**: Garrick's wheeled chair and Tithe, the black wolfhound, lying (the creature kit's dog). The faces above, from OG-065.
+
+### Checked against the canon
+
+- *Registers* (§2): Oisín and Perrin turn proverbs (*a wren's a patient teacher*, *there's a camp up there, or I'm a Markman*), give no bare yes or no, and swear on the Weaver; Perrin is a city man and quicker, but he speaks the same tongue. Brunwyn and Garrick speak in short sentences and say *aye*, use no honorifics, give nicknames (*Fen*, *turf-cutter*, *Tithe*), and swear on iron and blood. Síle is sparing and exact and gives the older word (*Doirse*, *Caorthann*, *Bébinn*).
+- *Names by register* (§2): Irish for Oisín and Síle, with Síle's older name in the deep register; Anglo for Garrick and Brunwyn; Norman for Perrin, as a Crown city's man. The sheet's people labels are set aside where the names disagree, as part I did, and *Bronwen* is changed, which is said above.
+- *Slurs about work, land and gods* (§2.1): *hill-dog*, *turf-cutter*. Each is said by a person who contradicts it in the same breath, and Garrick contradicts the Mark's own line from experience. *Tithe* the hound is a joke about the Compact's work.
+- *The Withdrawal's law* (§3.1, §3.3): Síle read once, went partway into the Cold, stopped, and knows only that readers go strange, then quiet. She does not know why. She tells an Old Blood player to stop, and says it once.
+- *The Clearing is never told* (§3.1): Perrin finds the stone warm *the way a hand is warm* and calls himself foolish. Síle calls the gates doors, *and the parish says what it was told*. She says no more, because she knows no more.
+- *Salvage is licensed in the Gatelands and sacrilege in Aurenne* (§1.1, §1.3): Perrin pays the Crown's licence and jokes about the Prior.
+- *The Mark sponsors the black sails* (§1.2): Garrick says so, and sinks one anyway, through the player.
+- *Firearms* (decision 7, A): Garrick's crossbow. *No companion* (decision 12, A): Tithe stays on the wall.
+- *The surface is pleasant* (§10a): a horse with opinions, a wren that sings once, a girl born under rowan, bees that go home. The strange is written dry.
+- *No chosen-one prophecies* (§4.2): nobody tells the player what they are; Síle sees an Old Blood player's marks and says *show me nothing*.
+- *Where the canon is silent*: rowan over the door, the wren's three notes, the hound's name. Each is the plainer thing.
