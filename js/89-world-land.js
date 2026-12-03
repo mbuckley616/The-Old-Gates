@@ -417,6 +417,7 @@ function landAtmosphere(){
   LAND.exposure=L.exp;LAND.bloomK=L.bloom;LAND.vig=L.vig;
   LAND.cloud=cloud;landStreak(); /* S2611 — the falling star's streak, by the clock */
   landBolt(); /* S2840 — a storm's bolt at its flash */
+  landRain(); /* S2983 — a storm's far curtains of rain */
 }
 // called at the end of atmosphere() (80) on the new look, after the old sun block: the sun (or the moon) as the light, from LAND.L
 const _lLD=new THREE.Vector3();
@@ -490,6 +491,35 @@ function landStreak(){if(!LAND.on||!LAND.sky)return;
   P.needsUpdate=true;
   m.material.uniforms.uA.value=sstep(0,.08,u)*(1-sstep(.8,1,u))*(1+.8*sstep(.55,.8,u))*(1-.85*(LAND.cloud||0));
   m.visible=true;m.userData.star=s.id;m.userData.u=u;}
+// ── S2983 — a storm's curtains of rain (P10b's Storm, OG-147: dark sheets of rain hang from the lid to the land; ours had the rain round
+// the camera only, points too fine to read beyond a few metres). Nine sheets stand on a ring 280–720 m out, each turned to face the ring's
+// middle (you), 110–260 m wide and from under the land to 320 m up: streaked by a slanting noise that falls with the clock, patchy along
+// its width, soft at its sides and gone by its top, so it hangs out of the lid. Darker than the air (the haze's colour, darkened), drawn
+// over the fogged land and the dome (no fog of their own: at a storm's 220 m the fog would take them whole) and behind anything nearer.
+// They ride the dome round you and turn slowly with the wind. A storm's share (rain's 0.4) sets their strength; none under a clear sky.
+// One mesh: 18 triangles, 1 draw, and none when the sky is clear.
+const RAINC={n:9};
+function landRainMesh(){if(LAND.rain)return LAND.rain;const n=RAINC.n,pos=[],uv=[],sd=[],ix=[];let q=2983;const R=()=>(q=(q*16807)%2147483647)/2147483647;
+  for(let i=0;i<n;i++){const az=(i+R()*.7)/n*Math.PI*2,r=280+R()*440,w=110+R()*150,y0=20,y1=300+R()*80,cx=Math.sin(az)*r,cz=Math.cos(az)*r,tx=Math.cos(az)*w/2,tz=-Math.sin(az)*w/2,s=R()*50,b=i*4;
+    pos.push(cx-tx,y0,cz-tz,cx+tx,y0,cz+tz,cx-tx,y1,cz-tz,cx+tx,y1,cz+tz);uv.push(0,0,1,0,0,1,1,1);sd.push(s,s,s,s);ix.push(b,b+1,b+2,b+1,b+3,b+2);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('aS',new THREE.Float32BufferAttribute(sd,1));geo.setIndex(ix);
+  const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,
+    uniforms:{uC:{value:new THREE.Color()},uA:{value:0},uT:{value:0}},
+    vertexShader:'attribute float aS; varying vec2 vU; varying float vS;\nvoid main(){ vU = uv; vS = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader:`uniform vec3 uC; uniform float uA, uT; varying vec2 vU; varying float vS;
+${LAND_NOISE}
+void main(){ float x = vU.x, y = vU.y, sx = x + y * .16;
+  float soft = smoothstep(0., .3, x) * (1. - smoothstep(.7, 1., x)) * (1. - smoothstep(.35, .92, y)) * smoothstep(0., .1, y);
+  float body = smoothstep(.3, .7, lfb(vec2(sx * 2.6 + vS, y * .9 + uT * .02)));
+  float streak = .5 + .5 * lfb(vec2(sx * 26. + vS, y * 1.2 + uT * 1.6));
+  gl_FragColor = vec4(uC, uA * soft * body * streak);
+  #include <tonemapping_fragment>
+}`});
+  const m=new THREE.Mesh(geo,mat);m.name='stormRain';m.frustumCulled=false;m.visible=false;LAND.sky.add(m);return LAND.rain=m;}
+function landRain(){if(!LAND.on||!LAND.sky)return;const st=Math.min(1,(LAND.L&&LAND.L.storm)||0),m=LAND.rain||(st>0?landRainMesh():null);if(!m)return;
+  m.visible=st>0;if(!st)return;const U=m.material.uniforms;U.uA.value=.62*st;U.uC.value.copy(LAND.skyMat.uniforms.uHaze.value).multiplyScalar(.55);
+  U.uT.value=performance.now()/1000;m.rotation.y=(worldState.gameTimeAbsMinutes||0)*.0003;}
 // ── S2840 — a storm's bolt (P10b's Storm, OG-147: the bolt is the first thing in the panel). The weather's tick fires the flash
 // (86-world-crime.js: WX.flash 0.14 s every 6–20 s in a storm, the thunder after it), which lit the land but drew nothing in the sky.
 // At each new flash a bolt is drawn on the dome, as the falling star's streak is: a jagged stroke from the lid (20–32° up) to the
