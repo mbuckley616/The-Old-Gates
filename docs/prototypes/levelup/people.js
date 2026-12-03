@@ -3739,7 +3739,7 @@ export function astrolabeParts(D) {
   const s = new THREE.Shape(), y0 = R - .01; s.moveTo(-.021, y0); s.quadraticCurveTo(-.022, R + .006, -.013, R + .011); s.quadraticCurveTo(-.012, R + .024, 0, R + .026);
   s.quadraticCurveTo(.012, R + .024, .013, R + .011); s.quadraticCurveTo(.022, R + .006, .021, y0); s.closePath();
   const hole = new THREE.Path(); hole.absarc(0, R + .017, .0035, 0, Math.PI * 2, true); s.holes.push(hole);
-  const th = new THREE.ExtrudeGeometry(s, { depth: K.T - K.back - .001, bevelEnabled: true, bevelThickness: .0006, bevelSize: .0006, bevelSegments: 1, curveSegments: 6 }); th.translate(0, cy, K.back + .0006);
+  const th = new THREE.ExtrudeGeometry(s, { depth: K.T - K.back - .001, bevelEnabled: true, bevelThickness: .0006, bevelSize: .0006, bevelSegments: 1, curveSegments: 4 }); th.translate(0, cy, K.back + .0006);
   add(th, plain, 'astroThrone');
   // the shackle through the throne's hole, across the disc's plane; the ring on it, in the plane
   const sh = new THREE.TorusGeometry(.0055, .0015, 6, 14); sh.rotateY(Math.PI / 2); sh.translate(0, cy + R + .0215, K.T / 2 + .0003); add(sh, plain, 'astroShackle');
@@ -5271,25 +5271,61 @@ function buildIvy(G, body, byName, meshes, root, skeleton) {
 // carried by what it stands on: a shoulder's bird by the shoulder's bone, the lap's by the root bone the blanket rides. All three are one
 // skinned mesh, one draw, each bird's points weighted wholly to its bone. Nothing of a bird within 2 cm of a hand
 const BIRD = { len: .15, perch: .002, foot: .03, handClear: .02, kinds: [{ on: 'L', ry: .4 }, { on: 'R', ry: -.5 }, { on: 'lap', ry: .7 }] };
-// one bird in its own frame: feet at the origin, facing +z, in metres; a non-indexed geometry with a colour per vertex
+// one bird in its own frame: feet at the origin, facing +z, in metres; a non-indexed geometry with a colour per vertex. Session 2974 (the critic,
+// 3 Dec: "blue spheres with dot eyes"): one smooth body from the tail's root to the beak, swelling at the breast and narrowing at the neck, sitting
+// upright as a perched bluebird does; the colours blended, not stepped; folded wings and a tail cut into feathers; a beak in two parts and a glint in each eye
 function birdGeo() {
-  const blue = sRGB(.13, .3, .68), dark = sRGB(.08, .17, .42), rust = sRGB(.66, .33, .14), belly = sRGB(.86, .82, .74), black = sRGB(.04, .04, .05), parts = [];
-  const add = (g, col, m) => { g = g.index ? g.toNonIndexed() : g; g.applyMatrix4(m); const p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = typeof col === 'function' ? col(p.getX(i), p.getY(i), p.getZ(i)) : col; c.push(k.r, k.g, k.b); }
+  const blue = sRGB(.16, .36, .78), crown = sRGB(.3, .52, .9), dark = sRGB(.06, .13, .34), rust = sRGB(.72, .36, .15), belly = sRGB(.9, .87, .8), black = sRGB(.03, .03, .04), horn = sRGB(.16, .15, .15), glint = sRGB(1, 1, 1), parts = [];
+  const mix = (a, b, t) => a.clone().lerp(b, Math.max(0, Math.min(1, t))), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const add = (g, col, m) => { g = g.index ? g.toNonIndexed() : g; if (m) g.applyMatrix4(m); const p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = typeof col === 'function' ? col(p.getX(i), p.getY(i), p.getZ(i), i) : col; c.push(k.r, k.g, k.b); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); parts.push(g); };
   const M = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
-  // the body: an egg 8 cm long, tipped forward a little; blue above, the rust breast in front, pale under the tail
-  const bodyCol = (x, y, z) => { const up = (y - .034) / .026, fr = z / .04; return up > .25 ? blue : fr > -.1 ? (up < -.55 && fr < .45 ? belly : rust) : up < -.2 ? belly : blue; };
-  { const g = new THREE.SphereGeometry(.026, 16, 12); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); p.setZ(i, z * (z > 0 ? 1.45 : 1.75)); } g.computeVertexNormals(); add(g, bodyCol, M(0, .034, 0, -.22)); }
-  // the head, round on a short neck, the beak and the eyes
-  { const g = new THREE.SphereGeometry(.0175, 14, 10); add(g, (x, y, z) => (y < -.006 && z > .004) ? rust : blue, M(0, .062, .03)); }
-  { const g = new THREE.ConeGeometry(.0045, .014, 8); g.rotateX(Math.PI / 2); add(g, black, M(0, .06, .052)); }
-  for (const s of [1, -1]) add(new THREE.SphereGeometry(.0032, 8, 6), black, M(s * .0135, .066, .039));
-  // the wings folded along the sides, darker at their tips; the tail a fan held a little down
-  for (const s of [1, -1]) { const g = new THREE.SphereGeometry(.022, 12, 8); add(g, (x, y, z) => z < -.02 ? dark : blue, M(s * .02, .042, -.012, -.3, s * .1, 0, .32, .62, 1.45)); }
-  { const sh = new THREE.Shape(); sh.moveTo(-.008, 0); sh.lineTo(.008, 0); sh.lineTo(.013, -.052); sh.lineTo(0, -.047); sh.lineTo(-.013, -.052); sh.closePath(); const g = new THREE.ExtrudeGeometry(sh, { depth: .003, bevelEnabled: false }); g.rotateX(Math.PI / 2 + .35); add(g, dark, M(0, .036, -.04)); }
+  // the body and the head as one surface round a spine in the middle plane (y, z) from the tail's root to the beak's base, a ring every step;
+  // each ring's width and depth from the table (s, half-width, half-depth, how much more it hangs below the spine than above)
+  const spine = new THREE.CatmullRomCurve3([[0, .032, -.046], [0, .036, -.022], [0, .043, .002], [0, .053, .018], [0, .064, .026], [0, .07, .036], [0, .068, .05]].map(p => new THREE.Vector3(...p)));
+  const R = [[0, .006, .006, 0], [.12, .014, .013, .1], [.36, .0215, .023, .2], [.55, .02, .021, .15], [.68, .0135, .0135, 0], [.8, .0165, .0155, 0], [.93, .0115, .01, 0], [1, .004, .0035, 0]];
+  const rAt = s => { let i = 0; while (i < R.length - 2 && s > R[i + 1][0]) i++; const a = R[i], b = R[i + 1], t = ss(0, 1, (s - a[0]) / (b[0] - a[0])); return [1, 2, 3].map(k => a[k] + (b[k] - a[k]) * t); };
+  const NS = 26, NA = 14, ring = [], fr = new THREE.Vector3(), up = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0);
+  for (let i = 0; i <= NS; i++) { const s = i / NS, c = spine.getPointAt(s), t = spine.getTangentAt(s); up.crossVectors(t, X).normalize(); const [w, d, sag] = rAt(s), row = [];
+    for (let j = 0; j < NA; j++) { const a = j / NA * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); fr.copy(c).addScaledVector(X, sa * w).addScaledVector(up, ca * d * (ca < 0 ? 1 + sag : 1)); row.push({ p: fr.clone(), s, up: ca, side: sa }); } ring.push(row); }
+  // the colour of a point of the body: blue above, a rust breast and throat, a pale belly under the tail, the crown brighter, the face darker by the eye
+  const bodyCol = q => { const { s, up: u } = q; let k = mix(blue, crown, ss(.72, .9, s) * ss(.2, .8, u)); const under = ss(.05, -.35, u), front = ss(.2, .45, s) * (1 - ss(.78, .86, s));
+    k = mix(k, mix(belly, rust, front + ss(.3, .4, s) * .2), under * (s < .78 ? 1 : 1 - ss(.78, .86, s))); k = mix(k, dark, ss(.86, .97, s) * ss(-.3, .1, Math.abs(q.side) - .2) * .5); return k; };
+  { const P = [], C = [], I = [], put = q => { P.push(q.p.x, q.p.y, q.p.z); const k = bodyCol(q); C.push(k.r, k.g, k.b); return P.length / 3 - 1; };
+    const id = ring.map(row => row.map(put)), tail = put({ p: spine.getPointAt(0).add(new THREE.Vector3(0, -.002, -.004)), s: 0, up: 0, side: 0 }), tip = put({ p: spine.getPointAt(1).add(new THREE.Vector3(0, 0, .002)), s: 1, up: 0, side: 0 });
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NA; j++) { const a = id[i][j], b = id[i][(j + 1) % NA], c = id[i + 1][j], d = id[i + 1][(j + 1) % NA]; I.push(a, c, b, b, c, d); }
+    for (let j = 0; j < NA; j++) I.push(id[0][(j + 1) % NA], tail, id[0][j], id[NS][j], tip, id[NS][(j + 1) % NA]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); parts.push(g.toNonIndexed()); }
+  // the beak, two parts, the upper a little longer and hooked down at its tip
+  { const b0 = spine.getPointAt(1); const g = new THREE.ConeGeometry(.0034, .013, 8); g.rotateX(Math.PI / 2); g.scale(.75, .7, 1); add(g, horn, M(0, b0.y + .0012, b0.z + .0055, .12));
+    const h = new THREE.ConeGeometry(.0028, .010, 8); h.rotateX(Math.PI / 2); h.scale(.7, .55, 1); add(h, mix(horn, black, .5), M(0, b0.y - .0018, b0.z + .004, -.06)); }
+  // the eyes set into the head's sides, glossy black with a glint toward the light (a pale ring round each stood off the head like a loop, and was left out)
+  { const hc = spine.getPointAt(.83), [w] = rAt(.83); for (const s of [1, -1]) { const ex = s * (w - .002), ey = hc.y + .002, ez = hc.z + .004;
+    add(new THREE.SphereGeometry(.0028, 8, 6), black, M(ex, ey, ez)); add(new THREE.SphereGeometry(.0008, 6, 4), glint, M(ex + s * .0021, ey + .001, ez + .0012)); } }
+  // a folded wing: a long blade from the shoulder to past the rump, the coverts in front blue, the flight feathers behind darker, their tips
+  // cut into five points; laid along the body's side and closing over the back toward its tip
+  const wingShape = () => { const L = .068, Hh = .024, sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(.004, .014, .016, Hh, .03, Hh * .95);
+    const tips = 5; for (let k = 0; k < tips; k++) { const u0 = .03 + (L - .03) * k / tips, u1 = .03 + (L - .03) * (k + 1) / tips, v0 = Hh * .95 * (1 - .85 * k / tips), v1 = Hh * .95 * (1 - .85 * (k + 1) / tips);
+      sh.lineTo(u1 - .002, v0 * .5 + v1 * .5 + .0015); sh.lineTo(u1, v1); } sh.lineTo(L - .004, -.001); sh.bezierCurveTo(.04, -.006, .012, -.006, 0, 0); return { sh, L, Hh }; };
+  // each point of the blade is laid on the body: along the spine from the shoulder back past the tail's root, round the body from its side to
+  // its back, 1.2 mm over it; toward the tip it closes over the back so the two tips cross above the tail
+  { const { sh, L, Hh } = wingShape(), len = spine.getLength(), t0 = spine.getTangentAt(0), on = new THREE.Vector3(), nU = new THREE.Vector3();
+    const at = (u, vn, w, s) => { const sa = .6 - u * .86; let c, t, bw, bd; if (sa >= 0) { c = spine.getPointAt(sa); t = spine.getTangentAt(sa); [bw, bd] = rAt(sa); } else { c = spine.getPointAt(0).addScaledVector(t0, sa * len); t = t0; bw = bd = .0065; }
+      nU.crossVectors(t, X).normalize(); const a = (1.85 - 1.25 * vn) * (1 - .68 * ss(.5, 1, u)) + .06 * ss(.5, 1, u), r = 1.06 + w / .012;
+      return on.copy(c).addScaledVector(X, s * Math.sin(a) * (bw * r + .0012)).addScaledVector(nU, Math.cos(a) * (bd * r + .0012)).clone(); };
+    for (const s of [1, -1]) { const g = new THREE.ExtrudeGeometry(sh, { depth: .0018, bevelEnabled: false, curveSegments: 4 }), p = g.attributes.position, uv = [];
+      for (let i = 0; i < p.count; i++) { const u = Math.max(0, p.getX(i) / L), vn = (p.getY(i) + .006) / (Hh + .006), v = at(u, vn, p.getZ(i), s); uv.push(u, vn); p.setXYZ(i, v.x, v.y, v.z); }
+      let G2 = g.index ? g.toNonIndexed() : g; G2.setAttribute('wuv', new THREE.Float32BufferAttribute(g.index ? Array.from(g.index.array).flatMap(k => [uv[k * 2], uv[k * 2 + 1]]) : uv, 2));
+      // the far side's blade is the near side's mirrored: turn its triangles round so they face out
+      if (s < 0) for (const A of Object.values(G2.attributes)) { const n = A.itemSize, a = A.array; for (let i = 0; i < a.length; i += 3 * n) for (let k = 0; k < n; k++) { const t = a[i + n + k]; a[i + n + k] = a[i + 2 * n + k]; a[i + 2 * n + k] = t; } }
+      G2.deleteAttribute('normal'); G2.deleteAttribute('uv'); G2.computeVertexNormals(); const W = G2.attributes.wuv; add(G2, (x, y, z, i) => { const u = W.getX(i), vn = W.getY(i);
+        let k = mix(blue, crown, ss(.4, 1, vn) * (1 - ss(.15, .45, u)) * .7); k = mix(k, dark, ss(.4, .8, u)); const fe = ((vn * 5) % 1 + 1) % 1; if (u > .42 && fe < .14) k = mix(k, black, .5); return k; }); } }
+  // the tail: a fan of feathers held a little down behind, notched at the end, each feather's shaft drawn darker
+  { const sh = new THREE.Shape(), L = .058; sh.moveTo(-.007, 0); sh.lineTo(.007, 0); sh.lineTo(.0125, -L); sh.lineTo(.006, -L + .004); sh.lineTo(0, -L + .006); sh.lineTo(-.006, -L + .004); sh.lineTo(-.0125, -L); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: .0022, bevelEnabled: false }); g.rotateX(Math.PI / 2 + .5); add(g, (x, y, z) => { const f = ((x / .005) % 1 + 1) % 1; return f < .12 ? black : mix(dark, blue, .35); }, M(0, .031, -.044)); }
   // the legs and the toes, gripping
-  for (const s of [1, -1]) { add(new THREE.CylinderGeometry(.0013, .0013, .016, 5), black, M(s * .008, .008, .004));
-    for (const a of [-.5, 0, .5, Math.PI]) { const g = new THREE.CylinderGeometry(.001, .001, .011, 4); g.rotateX(Math.PI / 2); g.translate(0, 0, .0055); add(g, black, M(s * .008, .001, .004, 0, a)); } }
+  for (const s of [1, -1]) { add(new THREE.CylinderGeometry(.0013, .0013, .016, 5), horn, M(s * .008, .008, .004));
+    for (const a of [-.5, 0, .5, Math.PI]) { const g = new THREE.CylinderGeometry(.001, .001, .011, 4); g.rotateX(Math.PI / 2); g.translate(0, 0, .0055); add(g, horn, M(s * .008, .001, .004, 0, a)); } }
   const out = new THREE.BufferGeometry(), A = { position: [], normal: [], color: [] };
   for (const g of parts) { if (!g.attributes.normal) g.computeVertexNormals(); for (const k of ['position', 'normal', 'color']) A[k].push(...g.attributes[k].array); }
   for (const k of ['position', 'normal', 'color']) out.setAttribute(k, new THREE.Float32BufferAttribute(A[k], 3)); return out;
@@ -5319,7 +5355,8 @@ function buildBirds(G, body, byName, meshes, root, skeleton) {
   const g = mesh.geometry; for (const k of ['position', 'normal', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], 3));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(A.skinIndex, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(A.skinWeight, 4));
   mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; meshes.push(mesh);
-  return { stats: { n: placed.length, placed, tris: A.position.length / 9, draws: 1, perBird: geo0.attributes.position.count / 3 } };
+  geo0.computeBoundingBox(); const bb = geo0.boundingBox;
+  return { stats: { n: placed.length, placed, tris: A.position.length / 9, draws: 1, perBird: geo0.attributes.position.count / 3, len: +(bb.max.z - bb.min.z).toFixed(3), tall: +bb.max.y.toFixed(3) } };
 }
 // ── the twigs from her shoulders (Session 2789; Bláthnat's, OG-054 at c: "half grown into the tree", Michael's C on #1911) ──
 // D.twigs, a colour (the bark at the root; the tips are paler and greyer): six bare twigs, three a side, growing out of the back of her
