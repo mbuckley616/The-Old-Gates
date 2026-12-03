@@ -55,7 +55,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `bladekey` | w6/20 | — | pass | 88 |  |
 | `bladestone` | w20/20 | — | pass | 224 |  |
 | `boardlines` | 4/14 | pass | pass | 59 |  |
-| `bodies` | 3/14 | pass | red | 66 | 15 Nov weekly: red twice; filed in section I (producer), fixed since |
+| `bodies` | 3/14 | pass | pass | 187 | 15 Nov weekly red twice, fixed since; 8/8 here on main at s2276 (a296ffb, Session 2964). Before: 15 Nov weekly: red twice; filed in section I (producer), fixed since |
 | `bornhere` | 4/14 | pass | pass | 64 |  |
 | `bossbarunder` | 5/14 | pass | pass | 93 |  |
 | `bossphases` | ci | — | pass | 199 | CI 46446017297 (shard 4), first try |
@@ -151,7 +151,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `doorbed` | 5/14 | pass | pass | 149 |  |
 | `doorids` | w3/20 | — | pass | 185 |  |
 | `doublenames` | w17/20 | — | pass | 4 |  |
-| `dragonsize` | w10/20 | — | red | 181 | Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
+| `dragonsize` | w10/20 | — | pass | 181 | 15 Nov weekly red twice, fixed since; 12/12 here on main at s2276 (a296ffb, Session 2964). Before: Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
 | `drownedbell` | w14/20 | — | pass | 73 |  |
 | `drydoors` | 3/14 | pass | pass | 86 |  |
 | `due` | 10/14 | pass | pass | 44 |  |
@@ -163,7 +163,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `dungeonchase` | 3/14 | pass | pass | 47 |  |
 | `dungeonexit` | 1/14 | pass | pass | 124 |  |
 | `dungeonfoes` | w2/20 | — | pass | 206 |  |
-| `dungeonpace` | 5/14 | pass | red | 54 | 15 Nov weekly: red twice; filed in section I (producer), fixed since |
+| `dungeonpace` | 5/14 | pass | pass | 193 | Green first try on the weekly run of 29 Nov (46274186227, s2139; Session 2964). Before: 15 Nov weekly: red twice; filed in section I (producer), fixed since |
 | `dungeonscale` | w2/20 | — | pass | 218 |  |
 | `dunseed` | 8/14 | pass | pass | 82 |  |
 | `dunwarm` | 4/14 | pass | pass | 324 |  |
@@ -180,14 +180,14 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `f4crowd` | here | — | pass | 417 | S2676's second half of `f4people`; green here at s2232, Session 2925 (2/2) |
 | `f4dead` | w11/20 | — | pass | 630 |  |
 | `f4foes` | w11/20 | — | pass | 517 |  |
-| `f4gargoyles` | w10/20 | — | red | 607 | Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
+| `f4gargoyles` | w10/20 | — | pass | 687 | Green first try on the weekly run of 29 Nov (46274186227, s2139; Session 2964). Before: Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
 | `f4goblins` | w20/20 | — | pass | 289 |  |
 | `f4golems` | w8/20 | — | pass | 293 |  |
 | `f4hags` | w5/20 | — | pass | 474 |  |
 | `f4kids` | w6/20 | — | pass | 104 |  |
 | `f4kobolds` | w8/20 | — | pass | 213 |  |
 | `f4ogres` | w11/20 | — | pass | 560 |  |
-| `f4people` | w12/20 | — | red | 683 | Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
+| `f4people` | w12/20 | — | pass | 400 | Green first try on the weekly run of 29 Nov (46274186227, s2139; Session 2964). Before: Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
 | `f4sharks` | w2/20 | — | pass | 275 |  |
 | `f4sleep` | w14/20 | — | pass | 209 |  |
 | `f4slimes` | w6/20 | — | pass | 155 |  |
@@ -200,7 +200,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `falls` | 9/14 | pass | red, then pass | 1707 | Its first try lost the page (*Target page … has been closed*) after five of eight drops, in the dungeon, in the half hour this container ran a third, stray run of the whole suite beside the two shards (six boots on four cores; the first try alone took ~1,490 s against CI's 219). The retry passed. Run alone after: see the line under the table. |
 | `faolchu` | w20/20 | — | pass | 169 |  |
 | `feasts` | w15/20 | — | pass | 179 |  |
-| `feastsquare` | 5/14 | pass | red | 67 | 15 Nov weekly: red twice; filed in section I (producer), fixed since |
+| `feastsquare` | 5/14 | pass | pass | 303 | Green first try on the weekly run of 29 Nov (46274186227, s2139; Session 2964). Before: 15 Nov weekly: red twice; filed in section I (producer), fixed since |
 | `feaststalls` | new | — | pass | 393 | New since 15 Nov; 15/15 at s1805 (S2481) |
 | `featurenames` | 8/14 | pass | pass | 12 |  |
 | `feint` | w16/20 | — | pass | 156 |  |
@@ -219,7 +219,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `foereach` | w3/20 | — | pass | 132 |  |
 | `foes` | 1/14 | pass | pass | 71 |  |
 | `foeseed` | w20/20 | — | pass | 211 |  |
-| `foewarm` | 5/14 | pass | **red** | 170 | Red twice (identical): *raising every foe kind compiles no shader and adds no program* read 2 compiles and one new program (41→42, 42→43) when every kind is raised and drawn; the prewarm itself ran (33 kinds, 17 programs). On 0.170 the prewarm (`prewarmFoes`, `js/42-zone-enemies.js`) leaves one foe program to be compiled on its first draw: the game's, filed in backlog I for the systems builder. **Fixed S988, S1267; red again on main since about S1364 (S1374 saw it at 819f6e4; weekly run 25 Oct; S1411 at ed26b39): 2 compiled, 1 program added, the creature kit's flat-shaded sword on the Goblin and the Skeleton, which the prewarm never builds; filed in I for the systems builder, S1411.** |
+| `foewarm` | 5/14 | pass | pass | 172 | red twice on the weekly of 29 Nov, fixed S2829; 4/4 here on main at s2276 (a296ffb, Session 2964). Before: Red twice (identical): *raising every foe kind compiles no shader and adds no program* read 2 compiles and one new program (41→42, 42→43) when every kind is raised and drawn; the prewarm itself ran (33 kinds, 17 programs). On 0.170 the prewarm (`prewarmFoes`, `js/42-zone-enemies.js`) leaves one foe program to be compiled on its first draw: the game's, filed in backlog I for the systems builder. **Fixed S988, S1267; red again on main since about S1364 (S1374 saw it at 819f6e4; weekly run 25 Oct; S1411 at ed26b39): 2 compiled, 1 program added, the creature kit's flat-shaded sword on the Goblin and the Skeleton, which the prewarm never builds; filed in I for the systems builder, S1411.** |
 | `foeweapons` | w11/20 | — | pass | 18 |  |
 | `footing` | new | — | pass | 431 | New, systems S2475–2477; 22/22 at s1805 (S2481) |
 | `forge` | w6/20 | — | pass | 95 |  |
@@ -289,7 +289,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `homesleep` | w18/20 | — | pass | 294 |  |
 | `honesttown` | 3/14 | pass | pass | 43 |  |
 | `horselegs` | 10/14 | pass | pass | 17 |  |
-| `hourhitch` | 5/14 | pass | **red** | 896 | Red twice in shard 5 under load: a worst frame of 12.6 and 13.8 s against noon's 2.8 and 2.2 s. **Classified, Session 992**: run alone, the new look is red twice at the same step, the jump to 21h, at 11.2 and 11.5 s, with 0 shaders compiled, 42 programs before and after, and the steps' median 3.2–3.5 s. The old look, alone in the same container, passed 3 of 3 (worst 3.0–7.2 s). The game's: filed in backlog I (*On the new look one jump of the clock stalls the frame for 11 s with nothing compiled*), for the systems builder or the F card that owns the new look. The suite now also logs each step's buffer and texture uploads. |
+| `hourhitch` | 5/14 | pass | pass | 396 | Green first try on the weekly run of 29 Nov (46274186227, s2139; Session 2964). Before: Red twice in shard 5 under load: a worst frame of 12.6 and 13.8 s against noon's 2.8 and 2.2 s. **Classified, Session 992**: run alone, the new look is red twice at the same step, the jump to 21h, at 11.2 and 11.5 s, with 0 shaders compiled, 42 programs before and after, and the steps' median 3.2–3.5 s. The old look, alone in the same container, passed 3 of 3 (worst 3.0–7.2 s). The game's: filed in backlog I (*On the new look one jump of the clock stalls the frame for 11 s with nothing compiled*), for the systems builder or the F card that owns the new look. The suite now also logs each step's buffer and texture uploads. |
 | `houseao` | w5/20 | — | pass | 258 |  |
 | `housebuy` | 4/14 | pass | pass | 54 |  |
 | `houseexits` | w4/20 | — | pass | 231 |  |
@@ -298,7 +298,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `hubregen` | 2/14 | pass | pass | 42 |  |
 | `hubreturn` | 9/14 | pass | pass | 446 | 15 Nov weekly: red twice (the armour sub-tab's click, 30 s). The compile wait (S2336) came after the click that starts it: red twice here at s1805 with one boot beside it. Every click given the wait's 400 s bound (S2481): 2/2 beside another boot, 446 and 469 s |
 | `hullbakes` | 7/14 | pass | pass | 62 |  |
-| `hullshape` | 4/14 | pass | red | 46 | 15 Nov weekly: red twice; filed in section I (producer), fixed since |
+| `hullshape` | 4/14 | pass | pass | 46 | 15 Nov weekly red twice, fixed since; 6/6 here on main at s2276 (a296ffb, Session 2964). Before: 15 Nov weekly: red twice; filed in section I (producer), fixed since |
 | `huntvariant` | 7/14 | pass | pass | 43 |  |
 | `icecave` | w15/20 | — | pass | 203 |  |
 | `implements` | w12/20 | — | pass | 152 | Red on main at s1826 since a bodies change between s1797 and S2485 (the orb's word 0.05–0.06 m from the left hand, < 0.05 asked): the suite read the hand frames after the spawn. The test's; it reads both hands at the spawn, Session 2502 (0 m, 2/2). |
@@ -313,7 +313,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `intdoors` | w8/20 | — | pass | 124 |  |
 | `interiors` | w20/20 | — | pass | 171 |  |
 | `intnpcs` | w8/20 | — | pass | 112 |  |
-| `intreach` | w17/20 | — | red | 750 | Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
+| `intreach` | w17/20 | — | pass | 750 | 15 Nov weekly red twice, fixed since; 10/10 here on main at s2276 (a296ffb, Session 2964). Before: Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
 | `investlacks` | 2/14 | pass | pass | 73 |  |
 | `investwords` | 4/14 | pass | pass | 63 |  |
 | `ironwork` | 2/14 | pass | pass | 89 |  |
@@ -357,7 +357,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `lairgrade` | 8/14 | pass | pass | 51 |  |
 | `lairhoard` | 1/14 | pass | pass | 70 |  |
 | `lairload` | 9/14 | pass | pass | 65 |  |
-| `lairmaster` | 4/14 | pass | red | 49 | 15 Nov weekly: red twice; filed in section I (producer), fixed since |
+| `lairmaster` | 4/14 | pass | pass | 202 | Green first try on the weekly run of 29 Nov (46274186227, s2139; Session 2964). Before: 15 Nov weekly: red twice; filed in section I (producer), fixed since |
 | `lairname` | 8/14 | pass | pass | 97 |  |
 | `lairrumour` | 7/14 | pass | pass | 44 |  |
 | `lairtheme` | 2/14 | pass | pass | 136 |  |
@@ -436,7 +436,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `perkarmour` | w16/20 | — | pass | 177 |  |
 | `perkarms` | w2/20 | — | pass | 133 |  |
 | `perkbody` | w12/20 | — | pass | 101 |  |
-| `perkbow` | w14/20 | — | red | 234 | Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
+| `perkbow` | w14/20 | — | pass | 209 | Green first try on the weekly run of 29 Nov (46274186227, s2139; Session 2964). Before: Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
 | `perkcatch` | w18/20 | — | pass | 170 |  |
 | `perkfall` | w18/20 | — | pass | 170 |  |
 | `perkguard` | w19/20 | — | pass | 184 |  |
@@ -474,7 +474,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `questgold` | w9/20 | — | pass | 116 |  |
 | `questtargets` | 7/14 | pass | pass | 190 |  |
 | `ragdoll` | 2/14 | pass | pass | 160 |  |
-| `ragdollsearch` | 5/14 | pass | **red** (main, run 2337, failed twice) | 110 | Two the game's, one the suite's (Session 1254): the builder's cloak stands where a fallen Bandit stood (bodies builder, `js/32-people.js`); a corpse's bones are cached before its body attaches (systems builder, `bodyAimed`); the suite killed the foe before its body was on (fixed on `auto/wip-ragdollsearch`, lands with the cloak's fix). Backlog I. |
+| `ragdollsearch` | 5/14 | pass | pass | 65 | fixed since S1254; 10/10 here on main at s2276 (a296ffb, Session 2964). Before: Two the game's, one the suite's (Session 1254): the builder's cloak stands where a fallen Bandit stood (bodies builder, `js/32-people.js`); a corpse's bones are cached before its body attaches (systems builder, `bodyAimed`); the suite killed the foe before its body was on (fixed on `auto/wip-ragdollsearch`, lands with the cloak's fix). Backlog I. |
 | `raisevarek` | 3/14 | pass | pass | 42 |  |
 | `reachtable` | w3/20 | — | pass | 178 |  |
 | `reader` | 8/14 | pass | pass | 257 | Session 2535: killed at run.mjs's 900 s on the weekly runs of 15 and 22 Nov (three reloads); cut to one reload, the seven hours away moved to `heldbreath`. 256 s alone here. |
@@ -491,14 +491,14 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `roadfolk` | PR | — | pass | | New since the weekly run of 15 Nov; green on its own pull request |
 | `roadseed` | 7/14 | pass | pass | 103 |  |
 | `rocks` | 4/14 | pass | pass | 55 |  |
-| `roll` | w10/20 | — | red | 215 | Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
+| `roll` | w10/20 | — | pass | 215 | 15 Nov weekly red twice, fixed since; 21/21 here on main at s2276 (a296ffb, Session 2964). Before: Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
 | `rowebeats` | w5/20 | — | pass | 900 |  |
 | `rowelines` | 17/20 (CI) | pass | pass, 544 s (was killed at 900 s twice on main, run 2337) | 544 | The suite's (Session 1254): its dialogue helper waited two rendered frames after opening and two after each click, 48 frames at about 14 s a frame in a town; it now waits for the choices, and one frame after the click. |
 | `rowelines2` | ci | — | pass | 292 | CI 46560502016 (shard 5), first try |
 | `sackseed` | 9/14 | pass | pass | 36 |  |
 | `sailtrim` | 5/14 | pass | pass | 57 |  |
 | `saltwater` | 10/20 (CI) | pass | pass, 700 s (was killed at 900 s twice on main, run 2337) | 700 | The suite's (Session 1254): the last step jumped from Camuros back to Carrigshane with no `g.settle`, so the new ring of cells built on rendered frames (about 9.5 min); it now settles there as every other jump does. CI still killed it at 900 s on PR #561 (the runner about 1.5× slower), so the walk along the coast is its own suite, `corwinwalk` (227 s here); `saltwater` 389 s here after the split. |
-| `saltwater2` | here | — | **red** | 480 | Green on CI 1 Dec (46599985763); red 2 of 2 here at s2232, Session 2924: the boarding's last pirate breaks (S2918) and is never cleared; the game's, for the systems builder (section I). `blacksail` red with it |
+| `saltwater2` | here | — | pass | 210 | fixed S2931; 10/10 here on main at s2276 (a296ffb, Session 2964). Before: Green on CI 1 Dec (46599985763); red 2 of 2 here at s2232, Session 2924: the boarding's last pirate breaks (S2918) and is never cleared; the game's, for the systems builder (section I). `blacksail` red with it |
 | `savelabel` | 3/14 | pass | pass | 59 |  |
 | `savepic` | 4/14 | pass | pass | 67 |  |
 | `saveretry` | 6/14 | pass | pass | 56 |  |
@@ -649,7 +649,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `weather2` | ci | — | pass | 408 | CI 46660250601 (shard 7), first try; S2894's snow and sky of `weather` |
 | `weaverdoor` | w8/20 | — | pass | 107 |  |
 | `wholepoints` | 4/14 | pass | pass | 42 |  |
-| `wildlife` | w2/20 | — | red | 387 | Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
+| `wildlife` | w2/20 | — | pass | 338 | Green first try on the weekly run of 29 Nov (46274186227, s2139; Session 2964). Before: Red twice in the weekly run of 15 Nov; filed in section I (producer), fixed since |
 | `wildseed` | w1/20 | — | pass | 86 |  |
 | `windows` | 10/14 | pass | pass | 49 |  |
 | `witness` | 7/14 | pass | pass | 120 |  |
@@ -695,3 +695,9 @@ The 309 older rows keep their October results, with 15 Nov's written beside any 
 `gatescript`, `gatesecrets`, `hollow`, `topnames`) and the six left red or owed after 15 Nov (`ashenburn`, `cairn`, `hubreturn`, `innrooms`,
 `padspawn`, `scaleratio`) were run on main at s1805 (1455d75), two at a time on four cores. All fourteen are green; `hubreturn` only after its
 clicks were given the compile's bound (S2481). The ledger now holds all 640 files. The rows still written red are 15 Nov's, fixed since by their owners; the weekly run of 22 Nov reads them again.
+
+**The red rows, 3 Dec (Session 2964).** Sixteen rows still read red, every one fixed since by its owner. Eight passed first try on the weekly
+run of 29 Nov (`dungeonpace`, `f4gargoyles`, `f4people`, `feastsquare`, `hourhitch`, `lairmaster`, `perkbow`, `wildlife`); the other eight were
+not in a finished shard there, or red there and fixed after (`foewarm`, S2829), and were run on main at s2276 (a296ffb), two at a time on
+four cores: `foewarm` 4/4, `ragdollsearch` 10/10, `saltwater2` 10/10, `bodies` 8/8, `intreach` 10/10, `dragonsize` 12/12, `hullshape` 6/6,
+`roll` 21/21, no page errors. No row of the ledger reads red now; the rows marked *red, then pass* were classified at the time and passed since.
