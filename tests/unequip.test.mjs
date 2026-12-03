@@ -60,6 +60,12 @@ const snd = await page.evaluate(() => { const out = { err: null }; try { initAud
   out.one = hear(() => takeLootItem(0)); out.all = hear(() => takeAllLoot()); out.left = box.items.length; closeLoot && closeLoot();
   out.put = hear(() => depositToStash(BAG.length - 1)); out.take = hear(() => withdrawFromStash(stashBag.length - 1));
   BAG.splice(b0); gold = g0;
+  // S2977 — Take all passes over a piece too heavy and takes the gold and the lighter pieces after it
+  { const mc = maxCarry; maxCarry = () => (totalCarryWeight() + 1) / 1.25; const b2 = BAG.length, g2 = gold, ms = []; const sm = showMsg; showMsg = t => ms.push(t);
+    const hb = { items: [{ name: 'Anvil', type: 'misc', weight: 40 }, { type: 'gold', value: 11 }, { name: 'Old Letter', type: 'misc', weight: .01 }] };
+    openLoot(hb); takeAllLoot(); closeLoot && closeLoot(); showMsg = sm; maxCarry = mc;
+    out.heavy = { left: hb.items.map(x => x.name || x.type), gold: gold - g2, letter: BAG.slice(b2).some(b => b.name === 'Old Letter'), said: ms.filter(t => /Too heavy/.test(t)).length };
+    BAG.splice(b2); gold = g2; }
   out.drink = { potion: hear(() => sndConsume('potion')), water: hear(() => sndConsume('drink')), meal: hear(() => sndConsume('food')), herb: hear(() => sndConsume('herb')) };
   out.voices = { letter: itemVoice({ name: 'Old Letter', type: 'misc' }), ingot: itemVoice({ name: 'Iron Ingot', ingot: true }), arrows: itemVoice({ type: 'ammo', name: 'Arrows' }),
     buckler: itemVoice(A('offhand', 1)), shield: itemVoice(A('offhand', 4)), bow: itemVoice(W('bow')) };
@@ -77,6 +83,8 @@ check(`equipping is heard by what it is: sword ${E.sword && E.sword.v}, mace ${E
 check(`a take from a container is one sound (gold ${snd.one.v}); Take all is one sound for the rest (${snd.all.v}, ${snd.left} left); the stash's put and take (${snd.put.v}, ${snd.take.v})`,
   snd.one.calls === 1 && snd.one.v === 'move/take/coin' && snd.one.nodes >= 3 && snd.all.calls === 1 && snd.all.v === 'move/take/plate' && snd.left === 0
   && snd.put.calls === 1 && /^move\/put\//.test(snd.put.v) && snd.take.calls === 1 && /^move\/take\//.test(snd.take.v), snd);
+check(`Take all passes over a piece too heavy: ${JSON.stringify(snd.heavy)}`,
+  snd.heavy && snd.heavy.left.join() === 'Anvil' && snd.heavy.gold === 11 && snd.heavy.letter && snd.heavy.said === 1, snd.heavy);
 check(`drinking, eating and a herb each sound (${Object.entries(snd.drink).map(([k, o]) => k + ' ' + o.nodes).join(', ')} nodes); a letter is paper, an ingot stone, arrows, a wooden buckler and a steel shield, a bow`,
   Object.values(snd.drink).every(o => o.calls === 1 && o.nodes >= 3) && snd.voices.letter === 'paper' && snd.voices.ingot === 'stone' && snd.voices.arrows === 'arrows'
   && snd.voices.buckler === 'shieldwood' && snd.voices.shield === 'shieldmetal' && snd.voices.bow === 'bow', snd);
