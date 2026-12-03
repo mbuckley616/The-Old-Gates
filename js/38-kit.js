@@ -186,7 +186,8 @@ function glMats() {
   MAT.ridge = new THREE.MeshStandardMaterial({ color: new THREE.Color(.36, .14, .09), roughness: .7 }); MAT.pot = new THREE.MeshStandardMaterial({ color: new THREE.Color(.62, .30, .18), roughness: .8 });
   MAT.tar = new THREE.MeshStandardMaterial({ color: new THREE.Color(.035, .035, .04), roughness: .45 }); MAT.iron = new THREE.MeshStandardMaterial({ color: new THREE.Color(.06, .06, .065), roughness: .45, metalness: .6 });
   MAT.frame = new THREE.MeshStandardMaterial({ color: new THREE.Color(.90, .88, .82), roughness: .6 }); MAT.board = mat('wood', { ns: 1.1, color: 0xb8a890 });
-  MAT.glass = new THREE.MeshStandardMaterial({ color: new THREE.Color(.04, .05, .06), roughness: .05, metalness: .2 });
+  /* (Session 2966) old glass by day holds a little of the sky (was .04/.05/.06, a black pane that read as paint on the wall at the street's range) */
+  MAT.glass = new THREE.MeshStandardMaterial({ color: new THREE.Color(.17, .21, .27), roughness: .05, metalness: .2 });
   MAT.lit = new THREE.MeshStandardMaterial({ color: new THREE.Color(.1, .08, .05), emissive: new THREE.Color(1, .66, .32), emissiveIntensity: .5, roughness: .2 });
   MAT.dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(.025, .02, .016), roughness: 1, side: THREE.BackSide });
   for (const k in PAINTS) { const m = mat('wood', { ns: .7 }); m.color.setRGB(...PAINTS[k].map(v => Math.min(1, v * 2.7)), THREE.SRGBColorSpace); MAT['p:' + k] = m; }
@@ -266,13 +267,15 @@ function face(bk, Mf, o) {
 // ── the openings: what fills each hole ──
 function piece(add, op, F) {
   const fin = F.fin, inset = op.inset ?? fin.inset, z0 = -inset, l = op.x - op.w / 2, r = op.x + op.w / 2, top = op.y + op.h, spring = op.arch ? top - op.w / 2 : top;
+  // (Session 2966) a cottage's sashes in its door's paint, so a window reads as a frame set back in the white reveal, not panes painted on the wall
+  const fk = fin.paintFrames ? F.paint : 'frame';
   const B = (k, w, h, d, x, y, z, rz = 0, s = .5) => { const g = box(w, h, d, s); if (rz) g.rotateZ(rz); g.translate(x, y, z); add(k, g); return g; };
   const glass = (y0, k) => { const s = outline({ ...op, y: y0, h: top - y0 }, new THREE.Shape()); const g = new THREE.ShapeGeometry(s, 12); g.translate(0, 0, z0 - .03); add(k || ((F.r || rnd)() < .14 ? 'lit' : 'glass'), g); };
   // a glazed sash: its frame and bars between y0 and y1, c by r panes
-  const sash = (y0, y1, c, rr, z = z0) => { const fw = .055; B('frame', op.w, fw, .07, op.x, y0 + fw / 2, z); B('frame', op.w, fw, .07, op.x, y1 - fw / 2, z); B('frame', fw, y1 - y0, .07, l + fw / 2, (y0 + y1) / 2, z); B('frame', fw, y1 - y0, .07, r - fw / 2, (y0 + y1) / 2, z);
-    for (let i = 1; i < c; i++) B('frame', .03, y1 - y0, .05, l + op.w * i / c, (y0 + y1) / 2, z); for (let j = 1; j < rr; j++) B('frame', op.w, .03, .05, op.x, y0 + (y1 - y0) * j / rr, z); };
-  const fan = (z = z0) => { const rr = op.w / 2, sp = spring; for (let k = 0; k <= 6; k++) { const a = Math.PI * k / 6, g = box(.03, rr, .04); g.translate(0, rr / 2, 0); g.rotateZ(a - Math.PI / 2); g.translate(op.x, sp, z); add('frame', g); }
-    const ring = new THREE.TorusGeometry(rr * .38, .02, 4, 16, Math.PI); ring.translate(op.x, sp, z); add('frame', ring); B('frame', op.w, .07, .08, op.x, sp, z); };
+  const sash = (y0, y1, c, rr, z = z0) => { const fw = .055; B(fk, op.w, fw, .07, op.x, y0 + fw / 2, z); B(fk, op.w, fw, .07, op.x, y1 - fw / 2, z); B(fk, fw, y1 - y0, .07, l + fw / 2, (y0 + y1) / 2, z); B(fk, fw, y1 - y0, .07, r - fw / 2, (y0 + y1) / 2, z);
+    for (let i = 1; i < c; i++) B(fk, .03, y1 - y0, .05, l + op.w * i / c, (y0 + y1) / 2, z); for (let j = 1; j < rr; j++) B(fk, op.w, .03, .05, op.x, y0 + (y1 - y0) * j / rr, z); };
+  const fan = (z = z0) => { const rr = op.w / 2, sp = spring; for (let k = 0; k <= 6; k++) { const a = Math.PI * k / 6, g = box(.03, rr, .04); g.translate(0, rr / 2, 0); g.rotateZ(a - Math.PI / 2); g.translate(op.x, sp, z); add(fk, g); }
+    const ring = new THREE.TorusGeometry(rr * .38, .02, 4, 16, Math.PI); ring.translate(op.x, sp, z); add(fk, ring); B(fk, op.w, .07, .08, op.x, sp, z); };
   const leaf = (k, x0, x1, y0, y1, z = z0 - .02) => B(k, x1 - x0, y1 - y0, .06, (x0 + x1) / 2, (y0 + y1) / 2, z, 0, .9);
   const step = () => B('dress', op.w + .5, PS.step, .42, op.x, PS.step / 2, .21);
   // the dressing round an opening: a cut-stone lintel, or a ring of voussoirs with a keystone over a round head
@@ -412,7 +415,7 @@ function building(P) {
 
 // ── the plans ──
 const FIN = {
-  lime: () => ({ key: 'w:lime', inset: .3, plinth: true, sillKey: 'w:lime', stackKey: 'w:lime' }),
+  lime: () => ({ key: 'w:lime', inset: .3, plinth: true, paintFrames: true, sillKey: 'w:lime', stackKey: 'w:lime' }),
   render: c => ({ key: 'w:' + c, inset: .16, quoins: true, dress: false, uv: .42 }),
   whiteTown: () => ({ key: 'w:lime', inset: .16, quoins: false, stackKey: 'w:lime' }),
   stone: () => ({ key: 'rubble', inset: .18, quoins: true, dress: true, uv: .8 }),
