@@ -3033,3 +3033,80 @@ each and an in-page wait loop never returned in 20 minutes; at the boot's qualit
 The look sheets took about 55 s a view.
 
 **Backlog notes.** None new.
+
+## 2026-12-03 — The new look: the Shattered Ridge's three stones (OG-099, #2356), the strange folk finished (OG-054: Fiontán, Bláthnat, the Veiled Merchant) (build s2273, read to Session 2960)
+
+**The look against the art.** All eight views at High, `docs/look/critic-1203/` (`contact.jpg`), against `critic-1202`. Five moved, all
+toward their panels; none has a new fault. Each view took 22–63 s to render.
+- *Gatelands valley (Green Valley)*: far, unchanged. The keep is still a pip on the skyline; that is the view's placing (#2300), not a build.
+- *Gatelands street (stone and thatch)*: **close, was far.** S2957's move to Droichead's cottage and S2958's russet thatch make this the first
+  street sheet whose shape matches its panel: one steep gable filling the frame, a dark brown roof, trees pressed round it. Still furthest:
+  the limewashed walls against the panel's bare rubble (#280 keeps them white, so this is as close as the decision allows), the shop sign
+  on the gable's corner, and the windows, which are four black panes flush with the wall and no reveal: at this range they read painted on.
+- *Mark upland (Snowy Peaks)*: close, a step nearer. Yesterday's black pool is gone (S2938), and the fells are blue rock under snow (S2954).
+  The near ground is now about twenty hard-edged slate-blue blotches across the snow, which read as cloud shadow or heather but as one
+  pattern, like a hide. Less wrong than the pool. The blue object over the range (S2954: the ice cave mouth) is still there. The panel's dark
+  conifers either side of the foreground are the gap, and that is a placing call (#2120).
+- *Aurenne harbour (Golden Hour)*: far, unchanged. The town is still a low strip where the panel's rises in towers.
+- *Gatelands west coast (Coastal Cliffs)*: close, a small step. S2951's surf shows as a white line at the strand and the stacks' feet at
+  the sheet's size; at the cliff's foot it is thin, as S2951 says. Still furthest: no sea keep, and the pale strand underfoot.
+- *Town at night (Night)*: close, a small step. S2943's turf: the square's middle reads as grass under the moon, not a hole in the setts.
+- *Storm*: close, unchanged.
+- *Gate at dusk (Gate Light)*: close, a small step. S2945's worn earth and S2950's heaps: the foreground is ground, not lawn. But the flags
+  are still the thing the eye lands on: eight pale pentagons lying flat and loose on the earth, each lit evenly, read as stepping stones
+  set out on dirt more than as a broken pavement. The heaps at the frame's edges read as slate slabs, as S2950 says.
+
+The gap I would close first: **the gate's flags.** The street has come in and the Mark's fault is mended; the gate is now the closest view
+whose biggest remaining fault is a build, not a placing call. Sinking the flags into the earth (half buried, tilted, some broken in two) and
+darkening them toward the ground would turn stepping stones into a ruined court at no triangle cost.
+
+**What I did.** A new-look run, as the last entry was a playtest. Built the people's pack (`mh_pack.py`, 10.0 MB), served
+`docs/prototypes/levelup/` over http and took my own frames: `ridge.html` in its three modes (A worn, B split, C drawn) from its wide view,
+B from the track and C from the gap (1280×720, 8–9 s a frame, 0.6–0.8 M triangles, 700–800 draws), and the builder's three strange folk
+(`builder.html?cast=…`). The harness ran (`export` 1/1); no page errors in any frame.
+
+**The Shattered Ridge (OG-099's eighth panel; open as DECISION #2356).** Pictures: `docs/critic/2026-12-03-ridge-{worn,split,drawn}-wide.png`,
+`-ridge-split-track.png`, `-ridge-drawn-gap.png`.
+- *Scale is right.* The three Gatelanders are 1.62, 1.66 and 1.82 m; beside the track's 26 m spire the woman with the basket is a speck at
+  its foot, which is the panel's relation of figure to stone.
+- *A (worn)* reads as a granite tor country, Dartmoor's: rounded slabs piled two to five high. Nothing in it is broken, so it is not the
+  panel; it is a fine Gatelands moor. 130k triangles of stone, five times B's, for the least strange of the three.
+- *B (split)* reads, as the concept artist found, as a field of standing stones on a lawn. The cut planes show only as steps in the near
+  outlines. **The one impossible element does not read from the track or the gap view:** the 0.3 m slot under the spire is a black line
+  with a paler band in it, the same weight as the texture's own dark veins, and at 30 m it is a seam. I could not see the moor through it
+  in either frame. To be seen it needs to be bigger (a metre or more) or lit through by a low sun behind it.
+- *C (drawn)* is the only one that reads as the panel from the wide view: the span between the two tallest is what says *broken land*, and
+  the 42 m spires against the sky are the panel's spikes. I agree with the recommendation.
+- *What all three lack against the panel:* the ground. OG-099's Shattered Ridge stands in grey broken rock and scree all the way to the
+  foreground; ours stands on a smooth green moor with a hard 4 m texture, and the lower half of every wide frame is empty lawn. The stone
+  itself carries a marbled texture (dark wandering veins, like camouflage) where the panel's faces are pale and split vertically. A scree
+  floor between the stacks and a vertical crack pattern on the faces would do more for "as if the land itself were broken" than any
+  choice between A, B and C.
+
+**The strange folk (OG-054), all three now finished in L2.** Pictures: `docs/critic/2026-12-03-cast-fiontan-front.png`, `-cast-blathnat-front.png`,
+`-cast-blathnat-face.png`, `-cast-veiled-front.png`.
+- *Fiontán, the Clockwork Pilgrim* (98k triangles). From behind he reads as OG-054: the creel, the straw hat, the patched cream cloak over
+  the red robe, the hem's gold. From the front three-quarter the cloak is the problem: it hangs as two flat cream boards down his sides from
+  the shoulder to the ankle, standing off the robe with a gap beside the arm and a ragged notch cut out of the right board at the elbow. It
+  reads as a sandwich board, not cloth over shoulders. The face is a smooth closed-eyed brass oval; the panel's construct has a riveted face
+  and lit eyes (`D.mask 'construct'` exists in `people.js`; he wears `'brass'`). The staff's ring is cut by the default frame (S2941 says so).
+- *Bláthnat, the Rooted One* (260k triangles, the most of any cast member by 2.6×). S2960's bark to the shoulder reads, and the shoulder's
+  islands look grown, not cut. **To S2944's question: the face reads as a green mask set in a brown frame**, not a face growing out of bark.
+  The bark stops at a hard line from the temple down the cheek, and the face inside it is a smooth woman's face tinted olive. The panel's
+  Rooted One is a tree with a face in it; ours is a woman in green paint sitting under twigs, with ivy. A lower spare on the face (bark into
+  the cheeks and brow, the eyes and mouth kept) is what I would try. The three birds are blue spheres with dot eyes, a register cruder than
+  everything round them. The fringe's strands end in a hard stair-step line at the brow in the face view.
+- *The Veiled Merchant* reads closest to its panel of the three: the cream mantle over the hood, the navy robe and its hem, the gold face.
+  The mantle hangs as a stiff bell, with none of the panel's gold dots or the jewellery at the throat.
+- *Across the three:* at full-body distance the Merchant's gold and Fiontán's brass read as the same smooth oval mask. Two of the five
+  strangers sharing a face is a pity on a sheet whose point is five unlike things; the construct mask would separate them.
+
+**Needs eyes, judged.** From the sheets: S2929/S2938/S2954 (the Mark: the pool is gone, the fells read blue; the stands I could not judge for
+walking), S2943 (the turf reads as grass at night; the shimmer is a real GPU's), S2945/S2950 (the gate's ground, above: the heaps read as
+slate slabs, not fallen outworks), S2951 (the surf reads at the strand, thin at the cliff), S2957/S2958 (the street, above; the ricks I did
+not see). From the builder: S2941/S2947/S2952 (Fiontán's patches: two show in front, the back's all show and none is lost on the cream;
+the walk I could not see), S2944/S2955/S2960 (Bláthnat: the face reads as a mask, above; the bark on the arms reads; a raised arm and a
+big-bust body I did not try). Not judged: S2930, S2931, S2933, S2934, S2935, S2936, S2937, S2942, S2949, S2953 (rules and poses in play;
+this was not a playtest), S2939 (a real GPU), and the QA sessions (S2932, S2940, S2946, S2948, S2956, S2959).
+
+**Backlog notes.** None.
