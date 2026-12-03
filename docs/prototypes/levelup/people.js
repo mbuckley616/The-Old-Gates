@@ -2378,7 +2378,7 @@ function maskTex(kind) { if (kind === 'construct') return null; const key = 'mas
   const gr = x.createLinearGradient(0, 0, w, h); for (const [t, s] of gold ? [[0, '#c9a050'], [.5, '#e2c37a'], [1, '#a07a34']] : [[0, '#a87a34'], [.45, '#d4a456'], [1, '#8a6024']]) gr.addColorStop(t, s); x.fillStyle = gr; x.fillRect(0, 0, w, h);
   x.globalAlpha = .06; for (let i = 0; i < 900; i++) { x.fillStyle = rnd() < .5 ? '#5a3a10' : '#fff0c0'; x.beginPath(); x.ellipse(rnd() * w, rnd() * h, 3 + rnd() * 4, 2 + rnd() * 3, rnd() * 3, 0, Math.PI * 2); x.fill(); } x.globalAlpha = 1;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return (PACK[key] = t); }
-// the construct's face (Session 2964, the critic's 3 Dec note: at full-body distance Fiontán's face read as the Merchant's smooth oval). OG-054's
+// the construct's face (Session 2965, the critic's 3 Dec note: at full-body distance Fiontán's face read as the Merchant's smooth oval). OG-054's
 // pilgrim has a dark, weathered bronze face in plates, deep sockets with pale lit eyes, and a set mouth. Drawn for this face, since the
 // sockets and the mouth sit at its own eyes: a darker bronze with grime and verdigris, plate seams (the middle, the brow, from each socket
 // down the cheek to the jaw, the jaw's line) each a dark groove with a lit edge, rivets along them, the sockets shaded round the holes, and
@@ -2430,12 +2430,12 @@ function buildFaceMask(P, G, heads, byName, meshes) {
   const ac = document.createElement('canvas'); ac.width = 512; ac.height = 384; { const x = ac.getContext('2d'), w = 512, h = 384; x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(w / 2, h / 2, w * (gold ? .36 : .3), h * .52, 0, 0, Math.PI * 2); x.fill();
     if (gold) x.fillRect(w * .14, 0, w * .72, h * .5); x.fillStyle = '#000'; for (const [u, v] of eu) { x.beginPath(); x.ellipse(u * w, (1 - v) * h, w * .034, h * .03, 0, 0, Math.PI * 2); x.fill(); } }
   const alpha = new THREE.CanvasTexture(ac), grp = new THREE.Group(); grp.name = 'mask';
-  // the construct's mouth 7.2 cm under the eyes (a man's), on the sheet's own rows; its bronze darker and duller than the brass (Session 2964)
+  // the construct's mouth 7.2 cm under the eyes (a man's), on the sheet's own rows; its bronze darker and duller than the brass (Session 2965)
   const cons = kind === 'construct', mv = cons ? (Math.atan2(eyeY - .072 - c.y, front - c.z) - B0) / (B1 - B0) : 0;
   const mat = new THREE.MeshStandardMaterial({ map: cons ? constructTex(eu, mv) : maskTex(kind), alphaMap: alpha, alphaTest: .5, color: 0xffffff, metalness: gold ? .5 : cons ? .5 : .45, roughness: gold ? .3 : cons ? .55 : .4, emissive: cons ? new THREE.Color(.03, .018, .006) : new THREE.Color(gold ? .16 : .1, gold ? .11 : .06, .02), side: THREE.DoubleSide });
   const sheet = new THREE.Mesh(geo, mat); sheet.name = 'maskSheet'; grp.add(sheet); let glowTris = 0;
   // the construct's eyes: a light 2.6 cm across behind each hole, 2 mm in front of the eye; pale blue-white as OG-054 draws them (amber
-  // until Session 2964, which was lost in the brass at any distance)
+  // until Session 2965, which was lost in the brass at any distance)
   if (kind === 'construct') for (const e of eyes) { const sg = new THREE.SphereGeometry(.013, 12, 8); sg.translate(e.x, e.y, e.z + .002); const gm = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: sRGB(.8, .92, 1), emissive: sRGB(.7, .88, 1), emissiveIntensity: 4 })); gm.name = 'maskEye'; grp.add(gm); glowTris += sg.index.count / 3; }
   // its numbers: face points in front of the sheet inside its outline (none should be), the sheet's least gap to the face there
   const inside = (az, el) => { const u = (az - A0) / (A1 - A0), v = (el - B0) / (B1 - B0); if (u < 0 || u > 1 || v < 0 || v > 1) return false; const ex = (u - .5) / (gold ? .36 : .3), ey = (.5 - v) / .52, inOval = ex * ex + ey * ey < 1 || (gold && u > .14 && u < .86 && v > .5); if (!inOval) return false; return !eu.some(([eU, eV]) => ((u - eU) / .034) ** 2 + ((v - eV) / .03) ** 2 < 1); };

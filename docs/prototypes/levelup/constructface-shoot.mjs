@@ -1,6 +1,6 @@
-// node docs/prototypes/levelup/constructface-shoot.mjs (Session 2964): Fiontán's construct face, the critic's 3 Dec note (at full-body
+// node docs/prototypes/levelup/constructface-shoot.mjs (Session 2965): Fiontán's construct face, the critic's 3 Dec note (at full-body
 // distance it read as the Merchant's smooth oval). Two rows, origin/main's kit (unpacked with git archive beside the pack) and this folder's:
-// the face from the front and the three-quarter, and the whole man from the front three-quarter and the front. Writes constructface-2964.jpg.
+// the face from the front and the three-quarter, and the whole man from the front three-quarter and the front. Writes constructface-2965.jpg.
 // Needs the people's pack: python3 docs/prototypes/levelup/mh_pack.py (generated, not committed).
 import { chromium } from 'playwright'; import http from 'http'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { execSync } from 'child_process'; import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, '../../..'), old = fs.mkdtempSync(path.join(os.tmpdir(), 'og-main-'));
@@ -20,4 +20,4 @@ const page = await browser.newPage({ viewport: { width: W * SHOTS.length, height
 const jpg = await page.evaluate(async ({ rows, W, H }) => { const c = document.createElement('canvas'); c.width = W * rows[0].length; c.height = H * rows.length; const x = c.getContext('2d');
   for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) { const im = new Image(); im.src = rows[j][i].url; await im.decode(); x.drawImage(im, i * W, j * H); }
   x.font = 'bold 22px sans-serif'; x.fillStyle = '#fff'; x.fillText('main: the construct, a smooth brass oval', 12, 30); x.fillText('now: dark bronze in plates, the eyes lit pale', 12, H + 30); return c.toDataURL('image/jpeg', .86); }, { rows: rows.map(r => r.map(s => ({ url: s.url }))), W, H });
-fs.writeFileSync(path.join(here, 'constructface-2964.jpg'), Buffer.from(jpg.split(',')[1], 'base64')); console.log('wrote constructface-2964.jpg'); await browser.close(); srv.close(); fs.rmSync(old, { recursive: true, force: true });
+fs.writeFileSync(path.join(here, 'constructface-2965.jpg'), Buffer.from(jpg.split(',')[1], 'base64')); console.log('wrote constructface-2965.jpg'); await browser.close(); srv.close(); fs.rmSync(old, { recursive: true, force: true });
