@@ -187,10 +187,10 @@ function landUniformsOff(){OG_U.haze.x=OG_U.haze.y=0;OG_U.gradeA.x=OG_U.gradeA.y
 function landSky(){
   const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
     uniforms:{uZen:{value:new THREE.Color()},uMid:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},
-      uHaze:{value:new THREE.Color()},uSun:{value:new THREE.Vector3(0,1,0)},uGlowK:{value:.35},uDisc:{value:1},uCirrus:{value:0},uDrift:{value:0},uStorm:{value:0},uFoot:{value:new THREE.Vector4(.08,0,0,0)},uBreak:{value:new THREE.Color()},
+      uHaze:{value:new THREE.Color()},uSun:{value:new THREE.Vector3(0,1,0)},uGlowK:{value:.35},uDisc:{value:1},uCirrus:{value:0},uDrift:{value:0},uStorm:{value:0},uFoot:{value:new THREE.Vector4(.08,0,0,0)},uBreak:{value:new THREE.Color()},uTear:{value:new THREE.Color()},
       ogGradeA:{value:OG_U.gradeA},ogGradeB:{value:OG_U.gradeB}},
     vertexShader:'varying vec3 vD;\nvoid main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader:`uniform vec3 uZen, uMid, uHor, uGlow, uHaze, uSun; uniform float uGlowK, uDisc, uCirrus, uDrift, uStorm; uniform vec4 uFoot; uniform vec3 uBreak; varying vec3 vD;
+    fragmentShader:`uniform vec3 uZen, uMid, uHor, uGlow, uHaze, uSun; uniform float uGlowK, uDisc, uCirrus, uDrift, uStorm; uniform vec4 uFoot; uniform vec3 uBreak, uTear; varying vec3 vD;
 ${LAND_NOISE}
 void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.);
   vec3 c = mix(uHor, uMid, smoothstep(0., .22, y)); c = mix(c, uZen, smoothstep(.18, .85, y));
@@ -204,6 +204,10 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.);
     float k = uStorm * smoothstep(0., .1, y);
     c = mix(c, c * (.42 + .7 * smoothstep(.32, .7, n)) + uBreak * smoothstep(.6, .8, n) * (.35 + .4 * y), k); }
   if (uFoot.w > 0.) c = mix(c, uHaze, (1. - smoothstep(0., uFoot.x, y)) * uFoot.w);
+  if (uStorm > 0.) { vec2 p = q * .21 + vec2(uDrift * .9 + 11., uDrift * .3 - 4.); float m = lfb(p) * .7 + lfb(p * 3.1 + 2.) * .3;
+    float h = smoothstep(.05, .34, y) * (1. - smoothstep(.75, .98, y)) * uStorm, t = smoothstep(.58, .7, m) * h;
+    float rim = (smoothstep(.5, .58, m) - t / max(h, .001)) * h;
+    c = mix(c, uTear * (.55 + .6 * smoothstep(.3, .75, lfb(q * 1.5 + vec2(uDrift * 2.2, 7.)))), t * .9) + uTear * max(rim, 0.) * .3; }
   if (uCirrus > 0.) { vec2 p = q * 1.3 + vec2(uDrift, uDrift * .3); float n = lfb(p * vec2(1., 3.5)) * .7 + lvn(p * 6.) * .3;
     float k = smoothstep(.5, .78, n) * smoothstep(.04, .3, y) * (1. - smoothstep(.6, .95, y)) * uCirrus;
     c = mix(c, mix(uHor, vec3(1.), .35) + uGlow * pow(sd, 3.) * uGlowK, k * .42); }
@@ -388,6 +392,8 @@ function landAtmosphere(){
   const fogK=Math.max(0,Math.min(1,(1100-(WX.sightM||2400))/880));
   U.uHaze.value.copy(L.haze).lerp(sc.fog.color,Math.max(.35+.4*wxI,fogK));L.haze.copy(U.uHaze.value);
   U.uFoot.value.set(.08+.2*fogK,0,0,fogK);U.uStorm.value=Math.min(1,L.storm||0);U.uBreak.value.copy(L.hor).multiply(_lC.tmp.setRGB(.95,.93,1.25)).multiplyScalar(.55);
+  /* S2982 — a storm's tears: light breaking through the lid, a white-blue by the day's height, dim and moonlit by night (P10b's Storm) */
+  U.uTear.value.setRGB(.76,.86,1.18).multiplyScalar(.22+1.08*Math.max(0,Math.min(1,el*2.5)));
   U.uGlow.value.copy(L.glow);U.uGlowK.value=L.glowK;U.uDisc.value=SKY.sun?SKY.sun.material.opacity:0;
   U.uCirrus.value=(landQ().clouds>=30?1:0)*(1-cloud);U.uDrift.value=((worldState.gameTimeAbsMinutes||0)*.0004)%200;
   if(SKY.sun)SKY.sun.visible=false; // the dome draws the disc where skyBodies put it, bright under ACES, where the old flat disc read as a grey coin
