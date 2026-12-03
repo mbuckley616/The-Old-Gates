@@ -395,6 +395,7 @@ function _buildSavePayload(){
     HERB_CONSUME_COUNTS:{...HERB_CONSUME_COUNTS},
     WM_discovered:{...WM.discovered},
     booksRead:[...booksRead],
+    seenFoes:[...seenEnemyTypes], /* S2962 — the kinds you have killed, so a load does not write their First blood again */
     arch:(typeof playerArchetype!=='undefined'?playerArchetype:''),charId:(typeof worldState!=='undefined'&&worldState&&worldState.charId)||null, // v80 S136
     wS:{...worldState}, // v61ad: worldState flags (ashenmoorBurned, ashenmoorPending, commissioned, bramBodyRead)
     // v61at: character-creator persistence. metNPCs is a Set, serialize as
@@ -777,6 +778,10 @@ function _applyLoadData(d,w){
   /* S2464 — coachSeat (S267, the character's in SS_CHAR_WS) and zoneSpawnT (the zones' last spawn, the world's) were saved and never read back */
   ['coachSeat','zoneSpawnT','register','roadfolk','roadAlms','bridges','netted','sighted','gameTimeAbsMinutes','_rentWk','crime','crimes','boxes','picked','refuse','church','war','wars','lairDays','shrines','towerLoot','towerPicked','shelfTaken','masteries','varek','roadsWalked','chapelAt','knowing','unbound','varekList','cargoMkt','told','mapNotes','feastMeals','challenge','artifacts','artifactTries','shrineVerse','gatesWalked','shuttleCarry','greatGates','herbsKnown','dishesKnown','cup','fed','watered','rested','queasy','veins','pearlBeds','felled','racks','fittings','clay','garden','masterworks','arena','festivals','festChampions','firstSnow','rings','sunkShips','gateOrbs','gateKeeps','gateSecrets','skywood','relicArcs','exposureSeen','wxSeen','licences','tithe'].forEach(k=>{const v=d.wS?d.wS[k]:undefined;if(v===undefined||v===null)delete worldState[k];else worldState[k]=v;});
   journalLoad(d.wS&&d.wS.journal); // S486 — the journal is the character's; a save without one (older than S486) starts it empty
+  /* S2962 — the kinds already slain: never saved before, so every load wrote First blood again for each kind on its next kill. A save
+     from before S2962 has none, so they are read back from the journal's own First blood lines (foeLogName's "a"/"an" taken off). */
+  seenEnemyTypes.clear();if(Array.isArray(d.seenFoes))d.seenFoes.forEach(n=>{if(typeof n==='string')seenEnemyTypes.add(n);});
+  GAME_LOG.forEach(e=>{const m=/^First blood — slew (?:an? )?(.+)$/.exec(e.text);if(m)seenEnemyTypes.add(m[1]);});
   try{ssSanitizeLoaded();}catch(e){console.warn('sanitize',e);}  // v80 S137
   // v61aw: tutorialDone migration. Saves predating v61aw never had this
   // flag, so fall back to TRUE — those characters are already past the

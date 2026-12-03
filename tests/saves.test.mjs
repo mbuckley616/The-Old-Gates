@@ -47,6 +47,20 @@ const keep = await page.evaluate(() => {
 check('a load keeps the starter sword, club and dagger as made (attack, price, weight)', JSON.stringify(keep.a) === JSON.stringify(keep.b) && keep.a[0] === 'Wooden Sword 5-9 14 3', keep);
 check('a save written before S2752 still has its weapons rebuilt from the tables once', keep.old[0] === 'Wooden Sword 6-7 5 3', keep.old);
 check('the creator shows the bow and great club it gives (makeItem at tier 1)', keep.pick.every(([s, m]) => s === m), keep.pick);
+// S2962 — the kinds you have slain come back from a load, so the journal's First blood is written once a kind, not once a load;
+// a save from before S2962 (no seenFoes) reads them back from the journal's own First blood lines
+const seen = await page.evaluate(() => {
+  const was = [...seenEnemyTypes], log = GAME_LOG.length; seenEnemyTypes.clear();
+  for (const n of ['Wolf', 'Ash Hound', 'Aodh the Grey']) { seenEnemyTypes.add(n); addLog('⚔', 'First blood — slew ' + foeLogName({ name: n })); }
+  const d = JSON.parse(ssStringify(_buildSavePayload())); seenEnemyTypes.clear();
+  _applyLoadData(JSON.parse(JSON.stringify(d))); const now = [...seenEnemyTypes].sort(), saved = (d.seenFoes || []).slice().sort();
+  delete d.seenFoes; seenEnemyTypes.clear(); _applyLoadData(JSON.parse(JSON.stringify(d))); const old = [...seenEnemyTypes].sort();
+  GAME_LOG.length = log; seenEnemyTypes.clear(); was.forEach(n => seenEnemyTypes.add(n));
+  return { now, old, saved };
+});
+const slain = 'Aodh the Grey,Ash Hound,Wolf';
+check('the kinds you have slain are saved and come back from a load', seen.saved.join() === slain && seen.now.join() === slain, seen);
+check('a save from before S2962 reads them back from the journal', seen.old.join() === slain, seen);
 // …and a bedroll, a tent and a Markish sword come back from a real load (the legacy row below) as what they were
 await page.evaluate(() => { BAG.push(rollItem('wool'), { ...TENT_ITEM }, swordStamp(makeItem(3, WEAPON_TYPES.find(t => t.type === 'Sword')), 'mark')); });
 // legacy migration: the s135 way of storing a save
