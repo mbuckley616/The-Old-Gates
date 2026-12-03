@@ -73,7 +73,7 @@ function loop(now){
   if(_held){}else if(scene===dScene)dRender(scene,CAM);else REN.render(scene,CAM); /* S1302 — a gate draws by space (56-dungeon-build.js) */
   if(PERF.on)perfNote(now,_pfL,_pfD,performance.now());
   // Viewmodel render on top (clear depth only, not colour)
-  if(!_held&&started&&!dead&&!won&&!invOpen&&!shopOpen&&!lootOpen&&!stashOpen&&!hubOpen&&!(document.getElementById('quest-popup')&&document.getElementById('quest-popup').style.display==='flex')&&(vmSword||vmShield)){
+  if(!_held&&started&&!dead&&!won&&!invOpen&&!shopOpen&&!lootOpen&&!stashOpen&&!hubOpen&&!(typeof stocksSeated==='function'&&stocksSeated())&&!(document.getElementById('quest-popup')&&document.getElementById('quest-popup').style.display==='flex')&&(vmSword||vmShield)){
     // v70.2 — recompute arm bridges so they span shoulder→wrist AFTER the swing
     // tween has moved the hands this frame. Matrices must be fresh for the
     // hand world-position read.

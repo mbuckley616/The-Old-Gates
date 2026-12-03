@@ -13747,7 +13747,7 @@ function aurenneOrrery(hAt, o = {}) {
           k = rs() < .25 + .35 * t ? 'dressed' : 'stone';
         if (rs() < 1 / 8) { const c = rs() * 6.28, d = SLw * .27; for (const sg of [-1, 1]) flag(cx + Math.cos(c) * d * sg, cz + Math.sin(c) * d * sg, SLw * .36, sink, sg > 0 ? hv : 0, ha, k, 4); }
         else flag(cx, cz, SLw * .62 * (.82 + rs() * .1), sink, hv, ha, k, 5); }
-      // Session 2949 — heaps (P10b's Gate Light, OG-147: the panel's foreground is heaps of broken masonry lit amber, ours was single blocks
+      // Session 2950 — heaps (P10b's Gate Light, OG-147: the panel's foreground is heaps of broken masonry lit amber, ours was single blocks
       // on flat ground). The outworks' stone fallen in heaps along both sides of the way's nearer half (where the outworks stand), 3.2 to 6.4 m across and 0.7 to 1.6 m high: a mound of
       // eight sides on a ragged rim with a mid ring and a crown off its centre, two squared blocks lying in its slope; the mound in the pale
       // stone (the dressed read black under the dusk's sky), its crown under the court's spill (the same uv as the ground's sheet, 6 cm over it;

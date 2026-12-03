@@ -331,7 +331,7 @@
     if(!STACK_SURF_MAT){STACK_SURF_MAT=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.75});STACK_SURF_MAT.name='stack surf';}
     const m=new THREE.Mesh(geo,STACK_SURF_MAT);m.name='stack surf';m.renderOrder=1;m.castShadow=false;m.receiveShadow=false;
     m.onBeforeRender=()=>{STACK_SURF_MAT.opacity=.725+.125*Math.sin(performance.now()*.0011);};sc.add(m);return m;}
-  /* S2949 — surf along the shore (P10b's *Coastal Cliffs*, OG-147: white water breaks along the cliffs' foot as round the rocks; S2897's
+  /* S2951 — surf along the shore (P10b's *Coastal Cliffs*, OG-147: white water breaks along the cliffs' foot as round the rocks; S2897's
      *Needs eyes*, "the cliff's own foot has no surf: the waterline along the wall is clean"). On the new look, a near chunk on the Gatelands'
      shore traces its waterline on its own height grid (the vertices it was just built from: no sampling), square by square, and lays a ragged
      strip on the sea's side of it in S2897's surf material: from 0.8 m under the land out 1–13 m, wider and whiter where the land climbs
@@ -1154,7 +1154,7 @@
     sc.add(group);
     const ch={cx,cz,group,sol,terrain:geo,mesh,segs:sg,enemies:[],herbs:[],treePts:_treePts.slice(),trees:_treeRecs.slice()};
     chunks.set(key,ch);
-    try{shoreSurf(ch);}catch(e){console.warn('shore surf',e);} // S2949: the surf along its waterline (the new look's Gatelands)
+    try{shoreSurf(ch);}catch(e){console.warn('shore surf',e);} // S2951: the surf along its waterline (the new look's Gatelands)
     spawnChunkEncounters(ch);
     spawnChunkHerbs(ch);spawnSeaHerbs(ch);spawnChunkVeins(ch);spawnChunkStumps(ch);spawnWreck(ch);spawnWhaleFall(ch);spawnSunkenVillage(ch);spawnSunkenQuarter(ch);spawnFishSchool(ch);
   }
