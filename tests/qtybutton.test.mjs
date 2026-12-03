@@ -45,5 +45,15 @@ check('a stack worth no coin a piece is not taken for nothing (six arrows were s
 check('ten sold at once count ten in the tally, and the gold in', r.tithe.sold === 10 && r.tithe.goldIn === r.tithe.unit * 10, r.tithe);
 check('under the Gate-Blade’s licence the Crown takes its twentieth of a stack', r.tithe.unit > 0 && r.tithe.gained === r.tithe.unit * 10 - Math.round(r.tithe.unit * 10 / 20), r.tithe);
 check('gate salvage sold by the stack in a Prior’s town is taken for the Church, not paid for', r.salvage.gained === 0 && r.salvage.left === 0 && r.salvage.church, r.salvage);
+// S2982 — the Renown sheet's Gold acquired counts every coin in: gold taken from a container, a purse won, a stake's winnings
+const t = await page.evaluate(() => { closeShop(); const st = worldState.stats || (worldState.stats = {}); const in0 = st.goldIn || 0, g0 = gold;
+  const c = { items: [{ name: 'Gold Coins', ico: '🪙', type: 'gold', value: 17 }] }; currentLootContainer = c; takeLootItem(0); currentLootContainer = null;
+  const loot = (worldState.stats.goldIn || 0) - in0;
+  const in1 = worldState.stats.goldIn; payPurse(30); const purse = worldState.stats.goldIn - in1;
+  const in2 = worldState.stats.goldIn; placeStake(10, 'test'); const back = settleStake(true, 2); const stake = worldState.stats.goldIn - in2;
+  const in3 = worldState.stats.goldIn; placeStake(10, 'test'); settleStake(false); const lost = worldState.stats.goldIn - in3;
+  return { loot, purse, stake, back, lost, net: gold - g0 }; });
+console.log(JSON.stringify(t));
+check('gold taken from a container, a purse and a stake’s winnings count in Gold acquired (none did)', t.loot === 17 && t.purse === 30 && t.stake === 10 && t.back === 20 && t.lost === 0 && t.net === 17 + 30 + 10 - 10, t);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

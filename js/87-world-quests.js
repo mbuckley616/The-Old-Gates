@@ -1212,7 +1212,7 @@ const giver=`${lord.title} ${lord.name}`;
   function erBorrowChoose(id,choice){const q=qActive().find(x=>x.id===id);if(!q||q.data.choice)return null;const d=q.data,now=worldState.gameTimeAbsMinutes||0;d.choice=choice;d.at=now;
     addFavor(d.siteId,choice==='hand'?-1:choice==='month'?1:choice==='spare'?2:0);
     if(choice==='hand')bagAdd({name:`${q.giver}’s ${d.thing}`,ico:'🧰',type:'misc',weight:2,qty:1,unique:true,desc:`Lent to ${d.who} of ${d.town}, and taken back.`});
-    if(choice==='coin'){gold+=d.n;updateHUD();q.erDue=now+14*1440;}
+    if(choice==='coin'){gold+=d.n;tallyGold(d.n); /* S2982 */updateHUD();q.erDue=now+14*1440;}
     qJournal(q,'ready',choice==='hand'?`${d.who} gave up the ${d.thing}. Carry it back to ${q.giver}.`:choice==='month'?`You left ${d.who} the ${d.thing} a month. ${q.giver} will want to hear it.`:
       choice==='coin'?`${d.who} sold the ${d.thing}. You have the ${d.n} gold it fetched, for ${q.giver}.`:`${d.who} sold the ${d.thing}. You left them the coin. ${q.giver} will want to hear it.`);
     return null;}
@@ -2897,7 +2897,7 @@ const giver=`${lord.title} ${lord.name}`;
   function bladeTithe(sp){return bladeLicensed()?Math.round(sp/20):0;}
   function crownGiveBlade(){if(!yieldArtifact('gate_blade','crown'))return null;const F=fstate(),C=F.crown;const sworn=Object.keys(FACTIONS).some(o=>o!=='crown'&&F[o].rank>=2);
     for(let i=BAG.length-1;i>=0;i--)if(BAG[i]&&BAG[i].licence==='gate_blade')BAG.splice(i,1);
-    gold+=1500;if(typeof updateHUD==='function')updateHUD();let k;
+    gold+=1500;tallyGold(1500); /* S2982 */if(typeof updateHUD==='function')updateHUD();let k;
     if(sworn)k='gaveSworn';else if(!C.rank){C.done=Math.max(C.done,3);C.rank=1;k='gaveNew';}else{giftServices('crown',1);k='gaveRanked';} /* S790 — never past the ninth service's eve */
     if(typeof addLog==='function')addLog('🗡',`Gave the Gate-Blade to the Crown, for 1500 gold.`);return CROWN_BLADE[k];}
   function crownLicenseBlade(){const S=artifactState('gate_blade');if(!S||S.yielded||S.licence||!artifactCarried('gate_blade'))return null;S.licence={day:dayNow()};
@@ -2926,7 +2926,7 @@ const giver=`${lord.title} ${lord.name}`;
     if(!st){const L=SHIP.L,W=SHIP.W;SHIP.L=cog.L;SHIP.W=cog.W;const port=grantShip(site);if(!port){SHIP.L=L;SHIP.W=W;return null;}
       shipCfg().cls='cog';applyShipClass();shipCfg().hull=cog.hull;shipCfg().rig=100;return port.id===site.id?'The cog is at the quay here.':`The cog is at the quay at ${port.name}.`;}
     const nm=st.name||SHIP.name;
-    if(shipClass().worth>=cog.worth){gold+=cog.worth;if(typeof updateHUD==='function')updateHUD();if(typeof addLog==='function')addLog('⛵',`The Compact paid the cog's worth, ${cog.worth} gold.`);
+    if(shipClass().worth>=cog.worth){gold+=cog.worth;tallyGold(cog.worth); /* S2982 */if(typeof updateHUD==='function')updateHUD();if(typeof addLog==='function')addLog('⛵',`The Compact paid the cog's worth, ${cog.worth} gold.`);
       return `You keep a ship already, and a larger one. The house will pay the cog's worth instead: ${cog.worth} gold.`;}
     st.cls='cog';
     if(st.sunk){if(!st.raise){const port=allPorts().filter(p=>shoreDir(p)).sort((a,b)=>Math.hypot(a.x-st.sunk.x,a.z-st.sunk.z)-Math.hypot(b.x-st.sunk.x,b.z-st.sunk.z))[0];
@@ -4674,7 +4674,7 @@ const giver=`${lord.title} ${lord.name}`;
   function coachInteract(){const C=coachNear();if(!C)return false;if(C.riding){C.riding=false;const ang=C.cart.rotation.y;px=C.cart.position.x+Math.cos(ang)*2.2;pz=C.cart.position.z-Math.sin(ang)*2.2;jumpY=worldH(px,pz);showMsg('You step down.','#c8b880');if(typeof saveGame==='function')saveGame();return true;} /* S353 — #66 A: stepping off the coach autosaves */C.riding=true;showMsg(C.state==='wait'?`You take a seat. The coach ${coachWhen(C)}.`:'You swing aboard.','#c8b880');if(typeof addLog==='function')addLog('🐎','Took the coach.');return true;}
   function rentSum(){const T=worldState.towns||{};let sum=0,n=0;for(const id in T){if(T[id].flags.owned==null)continue;const t=siteAnywhere(id);if(!t)continue;n++;sum+=Math.round(20+T[id].p*(t.kind==='city'?3:t.kind==='town'?1.6:.8));}return {sum,n};}
   // S498 — the weeks start on day 1, so the rent falls on the first day of the week (calDay), the day the Due view names
-  function tickRents(){const wk=Math.floor((worldState.gameTimeAbsMinutes||0)/(1440*7));if(worldState._rentWk===wk)return;worldState._rentWk=wk;const sum=rentSum().sum;if(sum>0){gold+=sum;updateHUD();showMsg(`Rents: ${sum} gold from your towns.`,'#e8d8a0');}}
+  function tickRents(){const wk=Math.floor((worldState.gameTimeAbsMinutes||0)/(1440*7));if(worldState._rentWk===wk)return;worldState._rentWk=wk;const sum=rentSum().sum;if(sum>0){gold+=sum;tallyGold(sum); /* S2982 */updateHUD();showMsg(`Rents: ${sum} gold from your towns.`,'#e8d8a0');}}
   // S499 — the seasons in the weather (DECISION #132, part B; the design page: *the Gatelands' winter brings snow on the
   // low ground and rain in autumn rises from today's weight by half; the Mark is colder in each; Aurenne's summer is
   // drier*). Called by weatherWeights on the climate's odds, before the biome's; the season is calDay's. Day length stays.

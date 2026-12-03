@@ -1045,7 +1045,7 @@ function completeQuest(id){
   // truncates cleanly and saves never see fractional values.
   const _baseGold = q.rewards.gold||0;
   const _finalGold = questGold(_baseGold);
-  gold += _finalGold;
+  gold += _finalGold;if(typeof tallyGold==='function')tallyGold(_finalGold); /* S2982 */
   xp+=(q.rewards.xp||0);chkLvl();
   questMarks(q.questline==='sigil_lore'?null:(q.questline||'main')==='main'?'main':'quest'); /* S2722 — #2059 D: a main-quest step 3 marks; a sigil's tier is attained, not handed in */
   (q.rewards.items||[]).forEach(it=>bagAdd({...it,qty:1}));

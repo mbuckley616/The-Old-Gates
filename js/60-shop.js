@@ -33,8 +33,11 @@ function closeShop(){
 // is taken from your purse into the open stake (worldState.arena.stake, the character's) and settled once: back ×mult on a win (a brawl's
 // 2, your stake and theirs), kept on a loss. A purse is paid straight.
 function placeStake(n,what){n=Math.round(n);if(!(n>0)||gold<n)return false;gold-=n;arenaState().stake={n,what:what||null,day:dayNow()};if(typeof updateHUD==='function')updateHUD();return true;}
-function settleStake(won,mult){const A=arenaState(),S=A.stake;if(!S)return 0;A.stake=null;const back=won?Math.round(S.n*(mult||1)):0;gold+=back;if(typeof updateHUD==='function')updateHUD();return back;}
-function payPurse(n){n=Math.max(0,Math.round(n));gold+=n;if(typeof updateHUD==='function')updateHUD();return n;}
+function settleStake(won,mult){const A=arenaState(),S=A.stake;if(!S)return 0;A.stake=null;const back=won?Math.round(S.n*(mult||1)):0;gold+=back;tallyGold(back-S.n); /* S2982 — the winnings, not the stake back */if(typeof updateHUD==='function')updateHUD();return back;}
+// S2982 — the Renown sheet's Gold acquired: every coin that comes in is counted through here (only sales, cargo, the fence and the world's
+// quests were; loot, purses, winnings, rents, guild tasks, theft and the old quest chain were not). Returns n.
+function tallyGold(n){if(n>0){const s=worldState.stats||(worldState.stats={});s.goldIn=(s.goldIn||0)+n;}return n;}
+function payPurse(n){n=Math.max(0,Math.round(n));gold+=n;tallyGold(n);if(typeof updateHUD==='function')updateHUD();return n;}
 // ── LOOT PANEL ──────────────────────────────────────────────
 // Opens when player presses E near a container (chest/barrel/corpse). Items are pre-rolled at spawn
 // and stored on the container; panel iterates the items array and each click/take-all splices from it.
@@ -113,7 +116,7 @@ function takeLootItem(idx){
   if(!it)return;
   if(it._skin){skinStart(it);return;}
   if(it.type==='gold'){
-    gold += it.value;
+    gold += it.value;tallyGold(it.value); /* S2982 */
     showMsg(`+${it.value} gold`, '#ffd700');
     if(!LOOT_QUIET.on)sndMove(it,'take');else LOOT_QUIET.n++; /* S2710 — taken from a container, heard by what it is */
   } else {
