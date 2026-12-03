@@ -6895,8 +6895,9 @@ const CAST = {
   // the marks to the elbow, a moss-green tunic and trousers, barefoot, seated on the root (D.seat: the place gives the seat) with a
   // wool blanket over her knees (D.lap) and her hands on it; the ivy over her shoulders, her hair and the wool (D.ivy, Session 2782), and three bluebirds, on her shoulders and the wool (D.birds, Session 2783), and the twigs from her shoulders (D.twigs, Session 2789);
   // bark over her hands and feet, up her arms and legs past the elbow and the knee, up the neck and round the face (`bark`, Session 2944)
+  // and her sleeves rolled to the elbow (Session 2955), so the bark shows from the wrist to the roll, as OG-054's arms are bark
   Bláthnat: { people: 'oldblood', fixed: true, g: 0, age: .97, muscle: .3, weight: .2, metres: 1.5, skin: [.3, .37, .27], hairCol: [.1, .14, .06], hair: { style: 'loose', len: .85 }, marks: .3, bark: .75,
-    dress: { tunic: [.24, .25, .14], trousers: [.2, .2, .12], seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09], birds: 3, twigs: [.27, .21, .15] } } };
+    dress: { tunic: [.24, .25, .14], trousers: [.2, .2, .12], sleevesRolled: true, seat: true, lap: [.24, .3, .2], ivy: [.16, .34, .09], birds: 3, twigs: [.27, .21, .15] } } };
 // a cast member's genome: their name's roll, then the sheet. `o.people` keeps a people the caller already knows (Corwin's), unless the
 // sheet's is `fixed` (Aldwyn's Old Blood, which the game's Gatelander driver does not know; Session 2103); `o.outfit` dresses them in one of
 // their sheet's other outfits in place of the first (Aldwyn's `travel`, Session 2113; `study`, Session 2135), the same face and body
