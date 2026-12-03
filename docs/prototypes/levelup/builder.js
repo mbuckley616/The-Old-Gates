@@ -87,6 +87,8 @@ function frame() {
   cam.clearViewOffset(); if (view === 'face') { const ly = +(Q.get('ly') || 0); cam.fov = 18; cam.position.set(h.x + .22, h.y + .1 + ly, h.z + 1.25 / zoom); cam.lookAt(h.x, h.y + .05 + ly, h.z); }
   else if (view === 'head') { cam.fov = 22; cam.position.set(h.x + .5 / zoom, h.y + .2, h.z + .9 / zoom); cam.lookAt(h.x, h.y - .05 + (person.wrap?.turban ? .04 : 0) + +(Q.get('ly') || 0), h.z); }
   // the throat and the upper chest (Session 1003): what is worn at the neck's base, a necklace
+  // one of Bláthnat's birds close to (Session 2974): &bird=0 the left shoulder's, 1 the right's, 2 the lap's, seen from in front and a little to its side
+  else if (view === 'bird') { const P = person.birds?.placed?.[+(Q.get('bird') || 0)], t = P ? person.root.localToWorld(new THREE.Vector3(...P.at)).add(new THREE.Vector3(0, .045, 0)) : h.clone(), s = +(Q.get('bird') || 0) === 1 ? -1 : 1; cam.fov = 20; cam.position.set(t.x + s * .2 / zoom, t.y + .06, t.z + .42 / zoom); cam.lookAt(t); }
   else if (view === 'neck') { cam.fov = 22; cam.position.set(h.x + .3 / zoom, h.y - .1, h.z + .95 / zoom); cam.lookAt(h.x, h.y - .2, h.z); }
   // the left hand and wrist (Session 1052): the Old Blood's marks, seen from outside the arm and a little in front
   else if (view === 'hand') { const w = new THREE.Vector3(); person.byName['wrist.L'].getWorldPosition(w); const o = new THREE.Vector3(1, 0, 0).applyQuaternion(person.root.quaternion); cam.fov = 20; cam.position.set(w.x + o.x * .55 / zoom + .12 * Math.cos(turn), w.y + .12, w.z + o.z * .55 / zoom + .35 / zoom); cam.lookAt(w.x, w.y + .02, w.z); }
