@@ -584,7 +584,7 @@
   // the Gatelands' shore is a grey-brown sand with shingle, the Mark's dark slate shingle, Aurenne's the pale sand as before; the
   // strand a metre either side of the waterline is wet and darker. Keyed by the point's own cell (as snowLineAt is), never by the
   // loaded regions, so a chunk laid after a far jump takes its own island's shore; the islands are apart, so no shore has a seam.
-  const SHORE_C={gatelands:new THREE.Color(0x7f7764),mark:new THREE.Color(0x4f5052),aurenne:SAND_C},SHINGLE_C=new THREE.Color(0x5a5650),_shC=new THREE.Color();
+  const SHORE_C={gatelands:new THREE.Color(0x67645c),mark:new THREE.Color(0x4f5052),aurenne:SAND_C},SHINGLE_C=new THREE.Color(0x5a5650),_shC=new THREE.Color();
   function shoreIsleAt(x,z){let k='gatelands';try{const c=cellOf(x,z);k=nationKeyOf(c[0],c[1])||k;}catch(e){}return SHORE_C[k]?k:'gatelands';}
   function shoreColor(x,z,h){
     if(typeof LAND==='undefined'||!LAND.on)return SAND_C;
@@ -907,7 +907,8 @@
   // and kind, built on first use and instanced as the old rock was.
   const ROCK_DRESS={moor:{base:0x7a766c,lichen:0xb8b060,band:0x5a564c},forest:{base:0x6a6860,top:0x3e5a24,topCover:.38,lichen:0x8a9a6a,band:0x4a4840},
     fen:{base:0x5a5a50,top:0x4a6a2a,topCover:.3,band:0x3a3a30},dunes:{base:0xc0a070,band:0x9a7040},wastes:{base:0x3a3634,band:0x2a2624},
-    tundra:{base:0x6e7278,top:0xeef2f6,topCover:.25,lichen:0x9aa4a0,band:0x50545a}};
+    tundra:{base:0x6e7278,top:0xeef2f6,topCover:.25,lichen:0x9aa4a0,band:0x50545a},
+    shore:{base:0x3c434e,lichen:0x8a8a7c,band:0x2a2f38}}; /* S2977: the Gatelands' foreshore, the sea cliffs' blue-grey (CLIFF_SEA_C) wet */
   const ROCK_OF_BIOME={plains:'moor',coast:'moor',moor:'moor',forest:'forest',autumn:'forest',fen:'fen',swamp:'fen',dunes:'dunes',wasteland:'wastes',wastes:'wastes',tundra:'tundra'};
   function rockBake(o){const hsh=(x,y,z,s)=>{const v=Math.sin(x*127.1+y*311.7+z*74.7+s*17.3)*43758.5453;return v-Math.floor(v);};
     const vn=(x,y,z,s)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),fx=x-X,fy=y-Y,fz=z-Z;const u=t=>t*t*(3-2*t);let r=0;
@@ -967,6 +968,21 @@
       if(_twRing.size>64)_twRing.clear();_twRing.set(key,regs);}
     let sum=0,tw=0,near=null,nd=1e9;for(const r_ of regs){const d=Math.hypot(x-r_.x,z-r_.z);let w=Math.max(0,1-d/r_.r);w*=w;sum+=w;if(r_.biome==='tundra')tw+=w;if(d/r_.r<nd){nd=d/r_.r;near=r_;}}
     return sum>1e-6?tw/sum:(near&&near.biome==='tundra'?1:0);}
+  /* S2977 — the Gatelands' foreshore (P10b's *Coastal Cliffs*, OG-147: dark broken rock at the water, white surf round it; the critic's
+     gatelands-coast, "the pale strand underfoot"). The scatter skipped every point under 1.6 m, so a strand was bare sand to the water. On the
+     new look, a Gatelands lattice point from 1.6 m down to 1.2 m under the sea takes a rock of the sea cliffs' blue-grey stone: thick along
+     rocky reaches (a field at about 140 m, so sand and rock take turns along a shore), thin elsewhere, bigger and half sunk toward the water,
+     so the low ones break the surface and the surf (S2951) washes round them. Never on a stamp or a road. Keyed by the lattice's hash and the
+     point's own cell, as every rock is. Two kinds (a cluster, an outcrop), so a shore chunk adds two draws. S2714's Gatelands sand is darker with it
+     (SHORE_C, 0x7f7764 to 0x67645c). -> true when it placed one */
+  function shoreRockRoll(x,z,gx,gz,h0,rocks){
+    if(typeof LAND==='undefined'||!LAND.on||shoreIsleAt(x,z)!=='gatelands')return false;
+    const reach=sstep(.36,.56,fbm(x,z,140,SEED+71,2)),p=.12+.7*reach,roll=hash01(gx,gz,17);if(roll>=p)return false;
+    if(stampAt(x,z))return false;const ri=roadInfo(x,z);if(ri&&ri.d<ROAD_HALF+3)return false;
+    const kind=hash01(gx,gz,13)<.45?'cluster':'outcrop',wet=sstep(1.6,-1.2,h0);
+    const s=(1.1+hash01(gx,gz,8)*1.6)*(1+.7*wet)*(1+.5*reach);
+    rocks.push({x,z,h:meshH(x,z)-.04,s,r:hash01(gx,gz,9)*Math.PI*2,ny:slopeNormalY(x,z),sink:-.25*s*hash01(gx,gz,18),proto:rockProto('shore',kind)});
+    return true;}
   function scatterChunk(cx,cz,group,sol){
     _treePts=[];_treeRecs=[];
     const ox=cx*CHUNK,oz=cz*CHUNK;
@@ -987,7 +1003,7 @@
       const z=oz+(iz+.15+hash01(gx,gz,2)*.7)*STEP;
       if(x<2||z<2||x>SIZE*GRID-2||z>SIZE*GRID-2)continue;
       const h0=worldH(x,z);
-      if(h0<1.6)continue;
+      if(h0<1.6){if(h0>-1.2)shoreRockRoll(x,z,gx,gz,h0,rocks);continue;}
       if(stampAt(x,z))continue;
       const h=meshH(x,z)-.04; // v80 S133 — trees, rocks and bushes stand on the drawn ground, not the analytic one (trunks floated, bushes sank)
       const _ri=roadInfo(x,z);if(_ri&&_ri.d<ROAD_HALF+3)continue;
@@ -1088,7 +1104,7 @@
       {const im=group.children[group.children.length-1];if(im&&im.isInstancedMesh)im.userData.tids=trees[sp].map(t=>t.id);
         for(const t of trees[sp])_treeRecs.push({id:t.id,x:t.x,z:t.z,h:t.h,sp,r:solR*t.s*(t.g||1)});} /* S1511 — felling's records */
     }
-    {const by={};rocks.forEach(r=>{r.sink=0;(by[r.proto]||(by[r.proto]=[])).push(r);});for(const k in by)place(by[k],k,(t,c)=>{c.setRGB(.9+t.ny*.1,.9+t.ny*.08,.9);},true,.55);} // S264 — one instanced mesh per kind of rock in the chunk
+    {const by={};rocks.forEach(r=>{r.sink=r.sink||0;(by[r.proto]||(by[r.proto]=[])).push(r);});for(const k in by)place(by[k],k,(t,c)=>{c.setRGB(.9+t.ny*.1,.9+t.ny*.08,.9);},true,.55);} // S264 — one instanced mesh per kind of rock in the chunk
     place(bushes.filter(t=>!t.cold),'bush',(t,c)=>{c.setRGB(.92+(t.s-1)*.2,1,.9);if(t.sn)c.lerp(_snowBushC,.55*t.sn);},false,0);
     place(bushes.filter(t=>t.cold),'heath',(t,c)=>{const k=.85+(t.s-1)*.3;c.setRGB(k,k*.97,k*.98);if(t.sn)c.lerp(_snowBushC,.3*t.sn);},false,0); /* S2763 — in the Mark a bush is a clump of heather, frosted where the snow lies */ /* S2073 — a bush in the Mark's snow is frosted, not bright green */
     if(embers.length){place(embers,'ember',(t,c)=>{c.setRGB(1,1,1);},false,0);const gl=group.children[group.children.length-1];if(gl&&gl.isInstancedMesh){gl.material=new THREE.MeshBasicMaterial({vertexColors:true});}}
