@@ -115,8 +115,11 @@ vec3 landCol(vec3 base){
   float hcov = 0.;
   if (hcold > .001) {
     float sn = clamp((lum - .15) / .67, 0., 1.);
-    hcov = smoothstep(.46, .54, sn * .58 + .45 + (lfb(p / 5.) - .5) * .9 + (lfb(p / 1.7 + 3.1) - .5) * .7 + (lvn(p / 1.2) - .5) * .25);
-    vec3 hc = vec3(.17,.18,.23) * (.75 + .5 * n2), sc = vec3(.85,.86,.88) * (.9 + .14 * n1);
+    // S2970: the 5 m cut made twenty round dark spots of one size, a hide (the critic, 3 Dec); the heather is now combed by the drifts' wind
+    // into runs 3-12 m long and a stride wide, with flecks at their ends, and it is winter heather's russet-umber, not a shadow's slate
+    vec2 hq = vec2(dot(p, vec2(.83, .56)), dot(p, vec2(-.56, .83)));
+    hcov = smoothstep(.47, .53, sn * .58 + .49 + (lfb(hq / vec2(11., 2.6)) - .5) * 1.05 + (lfb(hq / vec2(3.2, 1.) + 3.1) - .5) * .55 + (lvn(p / .55) - .5) * .3);
+    vec3 hc = mix(vec3(.15,.10,.10), vec3(.21,.17,.13), n3) * (.8 + .4 * n2), sc = vec3(.85,.86,.88) * (.9 + .14 * n1);
     c = mix(c, mix(hc, sc, hcov), hcold);
   }
   float snw = max(smoothstep(.68, .8, lum) * smoothstep(-.03, .01, base.b - base.r) * (1. - rk), hcold * hcov);
