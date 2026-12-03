@@ -152,7 +152,7 @@ function arrowRider(u,e,dealt){const H=ARROW_HEADS[u&&u.arrowHead];if(!H||!e||e.
   return null;}
 // S2781 — the noise and the look (ranged by job B, Michael's B on #2153): an arrow of yours that plants in wood or stone draws the nearest
 // unaware foe within 10 m that cannot see you to go and look; on earth or grass 5 m, in snow, mud or water none, and half in the rain.
-// A gate is stone; the open world counts every landing as earth until its solids name their surfaces (the page, *What must be true
+// A gate is stone; the open world's landing is named by arrowLandSurfaceOW (S2953; earth until then, the page's *What must be true
 // first*). The foe turns to the spot, walks there at 0.6 of its chase pace (12 s at most), scans for 6 s and goes home. It calls no
 // pack, and its sight works all the while, so a careless step still alerts it. One foe a noise; one that has looked ignores noises for
 // 30 s. All on the play clock; nothing is saved past the visit. The look is aimed at a spot, never at you: targetOf(e) is untouched.
@@ -169,6 +169,19 @@ function arrowNoise(x,z,isOW,surface){const R=arrowNoiseR(surface||(isOW?'earth'
     const d=Math.hypot(e.x-x,e.z-z);if(d>bd)continue;
     if(canSeePlayer(e,Math.hypot(e.x-px,e.z-pz),isOW?20:9))continue;best=e;bd=d;}
   if(!best)return null;best._lookAt={x,z,phase:'go',until:now+LOOK_GO_MAX_S};best._lookDeaf=now+LOOK_DEAF_S;return best;}
+// S2953 — the open world's landing names its stuff, as the page asks once the world's solids name theirs (S1960's impactWorldSurface):
+// into a solid, the solid's (a tree, a gate leaf, a yard's fence or a Mark house wood; a wall, a house, a rock, a bridge stone), probed
+// up to 0.4 m on along the flight, since the world's solid test pads its boxes by 0.3 m; onto the ground, the footsteps' kind
+// (groundKind: snow lying, mud after rain, a paved street or a crag stone, grass), with the sea and a river's or a lake's water water.
+// Sand, gravel and a solid that names nothing count as earth, as every landing did before.
+const ARROW_LAND_AS={stone:'stone',wood:'wood',snow:'snow',mud:'mud',water:'water',grass:'grass'};
+function arrowLandSurfaceOW(x,y,z,dx,dz,solid){
+  if(solid){const L=Math.hypot(dx||0,dz||0)||1;
+    if(typeof impactWorldSolid==='function')for(let d=0;d<=.4+1e-6;d+=.1){const h=impactWorldSolid(x+dx/L*d,z+dz/L*d,y);if(h){return impactWorldSurface(h.s,h.S)||'earth';}}
+    return 'earth';}
+  try{if(typeof worldH==='function'&&worldH(x,z)<SEA_Y)return 'water';
+    if(typeof ambFresh==='function'){const f=ambFresh(x,z,1);if(f&&f.d<=0)return 'water';}
+    const k=typeof groundKind==='function'?groundKind(x,z):'earth';return ARROW_LAND_AS[k]||'earth';}catch(e){return 'earth';}}
 // one step of a foe's look, from its unaware branch; true when it moved the foe this frame
 function foeLookStep(e,dt,dun){const L=e&&e._lookAt;if(!L)return false;const now=playClockS;
   if(e.alert||e.dead||now>=L.until){e._lookAt=null;if(dun&&!e.alert&&!e.dead){e._homing=true;e.path=[];e.pathT=0;}return false;}

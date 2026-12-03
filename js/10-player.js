@@ -1273,6 +1273,7 @@ function tickArrowMotion(arrow, dt, isOW){
       if(currentZoneSolid(arrow.position.x, arrow.position.z)){
         // Hit a wall. Back the arrow up a fraction so it visually plants
         // ON the wall surface rather than inside the geometry.
+        if(ud.bowName && typeof arrowLandSurfaceOW === 'function') ud.landOn = arrowLandSurfaceOW(arrow.position.x, arrow.position.y, arrow.position.z, ud.vx, ud.vz, true); /* S2953 — what it struck, for the noise */
         arrow.position.x -= ud.vx * sdt * 0.5;
         arrow.position.z -= ud.vz * sdt * 0.5;
         stuckThisFrame = true;
@@ -1318,7 +1319,7 @@ function tickArrowMotion(arrow, dt, isOW){
     ud.stuck = true;
     ud.stuckType = 'stuck-geom';
     ud.stuckLife = STUCK_ARROW_LIFE;
-    if(ud.bowName && typeof arrowNoise === 'function') arrowNoise(arrow.position.x, arrow.position.z, isOW); /* S2781 — your arrow's landing draws a foe to look */
+    if(ud.bowName && typeof arrowNoise === 'function') arrowNoise(arrow.position.x, arrow.position.z, isOW, isOW ? (ud.landOn || (typeof arrowLandSurfaceOW === 'function' ? arrowLandSurfaceOW(arrow.position.x, arrow.position.y, arrow.position.z, 0, 0, false) : 'earth')) : undefined); /* S2781 — your arrow's landing draws a foe to look; S2953 — by what it landed in */
     if(ud.arrowHead === 'fire'){ ud.stuckLife = FIRE_ARROW_SPENT; if(!isOW && typeof arrowFireThing === 'function') arrowFireThing(arrow); } /* S2780 — a fire arrow is spent on landing, and fires the gate's thing it lands in */
     // Zero out velocity so any future code that reads it gets a sane value.
     ud.vx = 0; ud.vy = 0; ud.vz = 0;
