@@ -13731,22 +13731,28 @@ function aurenneOrrery(hAt, o = {}) {
       // and over half at the far end are the darker dressed stone, so the way is two stones' worth of tone and not one pale tile repeated.
       // Their own stream, so the rubble's stays its own. 3n - 2 triangles a stone, 13 (10 a half; 12 a box), so the gate's near kit stays under 8,000; no material or draw added.
       const rs = stream(key + ':wards:flags');
-      const flag = (cx, cz, r, sink, hv, ha, k, n) => { const a0 = rs() * 6.28, R = [], A = [], dy = rs() * .02;
-        for (let i = 0; i < n; i++) { A.push(a0 + (i + (rs() - .5) * .5) * 6.2832 / n); R.push(r * (.8 + rs() * .3)); }
-        const at = (i, f, y) => { const wx = cx + Math.cos(A[i]) * R[i] * f, wz = cz + Math.sin(A[i]) * R[i] * f, lift = hv * Math.max(0, (Math.cos(A[i]) * Math.cos(ha) + Math.sin(A[i]) * Math.sin(ha)) * .5 + .5);
+      // Session 2961 (the critic's 3 Dec: "eight pale pentagons lying flat and loose on the earth, each lit evenly, read as stepping stones set
+      // out on dirt"): each flag is sunk into the earth and tilted, its top 7 cm over the ground at its middle and 4 to 11 cm more or less at its
+      // edges (tl, across the angle ta), so one side stands proud and the other goes under the ground and is lost in it; the outline is
+      // rougher (0.68 to 1.1 of the radius), and its top bevel 6 cm in.
+      const flag = (cx, cz, r, sink, hv, ha, k, n, tl, ta) => { const a0 = rs() * 6.28, R = [], A = [], dy = rs() * .02;
+        for (let i = 0; i < n; i++) { A.push(a0 + (i + (rs() - .5) * .5) * 6.2832 / n); R.push(r * (.68 + rs() * .42)); }
+        const at = (i, f, y) => { const wx = cx + Math.cos(A[i]) * R[i] * f, wz = cz + Math.sin(A[i]) * R[i] * f, lift = hv * Math.max(0, (Math.cos(A[i]) * Math.cos(ha) + Math.sin(A[i]) * Math.sin(ha)) * .5 + .5) + tl * Math.cos(A[i] - ta) * f;
           return [wx, ground(wx, wz) + (y === null ? -.3 : y + dy - sink + lift), wz]; };
         const top = [], foot = [], v = [];
-        for (let i = 0; i < n; i++) { top.push(at(i, 1 - .09 / R[i], .09)); foot.push(at(i, 1, null)); }
+        for (let i = 0; i < n; i++) { top.push(at(i, 1 - .06 / R[i], .07)); foot.push(at(i, 1, null)); }
         for (let i = 1; i < n - 1; i++) v.push(...top[0], ...top[i + 1], ...top[i]);
         for (let i = 0; i < n; i++) { const j = (i + 1) % n; v.push(...top[i], ...top[j], ...foot[j], ...top[i], ...foot[j], ...foot[i]); }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); wput(k, g); way.slabs++; };
       for (let z = WZ0 + SLw / 2; z < WZ1; z += SLw) for (let x = -WH + SLw / 2; x < WH; x += SLw) {
-        const t = (z - WZ0) / (WZ1 - WZ0), edge = Math.abs(x) / WH, keep = (.9 - .58 * t) * (1 - .3 * edge * edge);
+        const t = (z - WZ0) / (WZ1 - WZ0), edge = Math.abs(x) / WH, keep = .95 * (.9 - .58 * t) * (1 - .3 * edge * edge);
         if (rs() > keep || onStair(x, z)) continue;
-        const cx = x + (rs() - .5) * SLw * .17, cz = z + (rs() - .5) * SLw * .17, sink = rs() < .15 ? .03 + rs() * .05 : 0, hv = rs() < .12 ? heave * (.4 + rs() * .6) : 0, ha = rs() * 6.28,
-          k = rs() < .25 + .35 * t ? 'dressed' : 'stone';
-        if (rs() < 1 / 8) { const c = rs() * 6.28, d = SLw * .27; for (const sg of [-1, 1]) flag(cx + Math.cos(c) * d * sg, cz + Math.sin(c) * d * sg, SLw * .36, sink, sg > 0 ? hv : 0, ha, k, 4); }
-        else flag(cx, cz, SLw * .62 * (.82 + rs() * .1), sink, hv, ha, k, 5); }
+        // Session 2961: the stones darkened toward the earth (one in four the dressed stone, the rest but one in eight near the court the gate's
+        // rock, the scree's, already drawn), one in four broken in two, each half tilted its own way and the one sunk deeper, a hand and more apart.
+        const cx = x + (rs() - .5) * SLw * .17, cz = z + (rs() - .5) * SLw * .17, sink = rs() < .3 ? .02 + rs() * .05 : 0, hv = rs() < .12 ? heave * (.4 + rs() * .6) : 0, ha = rs() * 6.28,
+          kr = rs(), k = kr < .25 ? 'dressed' : kr < .25 + .12 * (1 - t) ? 'stone' : 'rock', tl = .04 + rs() * .07, ta = rs() * 6.28;
+        if (rs() < 1 / 4) { const c = rs() * 6.28, d = SLw * (.29 + rs() * .06); for (const sg of [-1, 1]) flag(cx + Math.cos(c) * d * sg, cz + Math.sin(c) * d * sg, SLw * .36, sg > 0 ? sink : sink + .04, sg > 0 ? hv : 0, ha, k, 4, tl, sg > 0 ? ta : ta + 1.6 + rs() * 1.5); }
+        else flag(cx, cz, SLw * .62 * (.82 + rs() * .1), sink, hv, ha, k, 5, tl, ta); }
       // Session 2950 — heaps (P10b's Gate Light, OG-147: the panel's foreground is heaps of broken masonry lit amber, ours was single blocks
       // on flat ground). The outworks' stone fallen in heaps along both sides of the way's nearer half (where the outworks stand), 3.2 to 6.4 m across and 0.7 to 1.6 m high: a mound of
       // eight sides on a ragged rim with a mid ring and a crown off its centre, two squared blocks lying in its slope; the mound in the pale
