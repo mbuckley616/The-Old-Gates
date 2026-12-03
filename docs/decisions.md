@@ -3,35 +3,15 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
-### The Shattered Ridge — what broke the land? (OG-099) (from the concept artist, 2026-12-02, #2356)
-**The question.** The Shattered Ridge is one of the Gatelands' country looks (backlog L5; OG-099's eighth panel, "fractured stone, as if the land itself were broken"). The prototype (`docs/prototypes/levelup/ridge.html`) is a Gatelands moor rising to a 48 m ridge, a worn track to a pass with a broken Weaver arch on it, 70 stacks of the ridge's stone and three Gatelanders for scale; only the stone changes between options. What broke the land?
+### Riding — a horse for the road, a horse to fight from, or a pack mule only? (from the designer, 2026-12-03, #2371)
+**The question.** Every beast of burden now has a body in the game, and nothing rides it; two pages left mounts to their own proposal. Should you ride, and how far should it go?
 
 **Options.**
-- **A.** Weather: granite tors as on a real moor, 2 to 5 rounded slabs, 4 to 20 m, loose rocks at their feet. Nothing strange but how many.
-- **B.** Split, not worn: columns of 10 to 35 m cut by flat planes all leaning down to the north-east (toward a gate under the ridge), each piece slid down its cut. By #1005's rule (one impossible thing, nothing lit) the 26 m spire by the track floats 0.3 m above its stump. 27k triangles, one draw.
-- **C (recommended).** As drawn: B at the art's size (spires to 42 m) with a 59 m rock span between the two tallest, its crown 33 m over the pass. A landmark from 600 m and a way across for a climber (footholds with F2b). 29k triangles, one draw.
+- **A (recommended).** A horse for the road that grows by use: four gaits (canter 7.5 m/s, gallop 12 on its own stamina), each island its own beasts as jobs, not tiers (Gatelands horse 250 g, fjord horse, reindeer, mule, camel), no fighting from the saddle, a beast at 0 health runs home to its stable rather than dying, and it gets better by the kilometres ridden. Four systems sessions and one bodies.
+- **B.** A, plus fighting from the saddle: the bow at a walk or trot, a ride-by strike that adds speed to damage and posture, foes that go for the horse, horse theft. Ten sessions, and it doubles combat's hit tables while F2b and the resolver are still tuning them on foot.
+- **C.** No riding: a pack mule that follows you and carries 80. Two sessions.
 
-**Recommendation.** C: at B's size the stacks read from the track as standing stones; the span is what makes the panel read from far off. Pictures: `docs/prototypes/levelup/ridge-options.jpg` and the rest in `docs/concepts.md`, "The Shattered Ridge". Concept artist, 2 Dec.
-
-### The Gatelands street view — move it to a village's thatched cottage? (from the look builder, 2026-12-02, #2334)
-**The question.** The shot list's `gatelands-street` view answers P10b's *Architecture: Gatelander, stone & thatch* (OG-147), which shows one thatched house close up. The view stands in Dunmore's square, and by your A on #280 a town's roofs are slate: only a village's cottages are thatched. So the frame cannot show the panel's subject, and it has been far on every sheet since 25 Nov. Moving a view is a placing call, as it was for the valley (#2300) and the upland (#2120).
-
-**Options.**
-- **A (recommended).** Move the view to Droichead, 361 m from Dunmore: a lane 11 m from its cottage `g_droichead_2`. Two thatched houses fill the frame, with a stile and the green in front.
-- **B.** Move it to Hearthwick, the starting village: a cottage 11 m off, over its hedge. The trees press round it as the panel's do, but a slated farmhouse fills the left edge.
-- **C.** Keep Dunmore's square. The view answers the town, not the panel, and stays far.
-
-Either move brings the camera nearer (7–8 m) when it is set. Under every option the panel's walls stay bare rubble while the kit's cottages are limewashed, as #280 keeps them. Pictures: `docs/look/s2924/street-abc.jpg` on `auto/look-2924`. Look builder, Session 2924.
-
-### The home ring leaves the home island no tier-3 land — keep it? (from the systems builder, 2026-12-02, #2328)
-**The question.** Your home ring (B on #2273) is built: tier 1 within 400 m of Dunmore, tier 2 within 800 m. A probe over the whole home Wastes on a 20 m grid shows every point of the Wastes past 800 m is sea, so the home island has **no tier-3 land** now: the Wastes' land and their Ash Wights, Hollowed and Ash Hounds all read tier 2. Tier 3 on land starts on the far islands. Is that what you want?
-
-**Options.**
-- **A (recommended).** Keep it. The home island is the first act's ground, tier 1 and 2; tier 3 is a voyage away. The main path already stays at tier 1–2 (`tiermainpath`).
-- **B.** Shrink the outer ring until the Wastes' far land is tier 3 again (about 600 m; a probe sets the exact number).
-- **C.** Keep the ring for the open world but let the Wastes' dungeons' doors keep their own tier 3, so the danger at home is underground.
-
-**Recommendation.** A: it is what the numbers you chose give, the start town's first walk is safe, and the Wastes still read 2. Systems builder, Session 2919 (PR #2327). Nothing waits on this; the ring is built as decided.
+**Recommendation.** A. The page: `docs/design/riding.md`. Designer, 3 Dec.
 
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
@@ -46,6 +26,42 @@ Either move brings the camera nearer (7–8 m) when it is set. Under every optio
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
 ## Answered
+### The Shattered Ridge — what broke the land? (OG-099) (from the concept artist, 2026-12-02, #2356)
+**The question.** The Shattered Ridge is one of the Gatelands' country looks (backlog L5; OG-099's eighth panel, "fractured stone, as if the land itself were broken"). The prototype (`docs/prototypes/levelup/ridge.html`) is a Gatelands moor rising to a 48 m ridge, a worn track to a pass with a broken Weaver arch on it, 70 stacks of the ridge's stone and three Gatelanders for scale; only the stone changes between options. What broke the land?
+
+**Options.**
+- **A.** Weather: granite tors as on a real moor, 2 to 5 rounded slabs, 4 to 20 m, loose rocks at their feet. Nothing strange but how many.
+- **B.** Split, not worn: columns of 10 to 35 m cut by flat planes all leaning down to the north-east (toward a gate under the ridge), each piece slid down its cut. By #1005's rule (one impossible thing, nothing lit) the 26 m spire by the track floats 0.3 m above its stump. 27k triangles, one draw.
+- **C (recommended).** As drawn: B at the art's size (spires to 42 m) with a 59 m rock span between the two tallest, its crown 33 m over the pass. A landmark from 600 m and a way across for a climber (footholds with F2b). 29k triangles, one draw.
+
+**Recommendation.** C: at B's size the stacks read from the track as standing stones; the span is what makes the panel read from far off. Pictures: `docs/prototypes/levelup/ridge-options.jpg` and the rest in `docs/concepts.md`, "The Shattered Ridge". Concept artist, 2 Dec.
+
+Michael: **As drawn: B at the art's size with a 59 m span**. (2026-12-03)
+
+### The Gatelands street view — move it to a village's thatched cottage? (from the look builder, 2026-12-02, #2334)
+**The question.** The shot list's `gatelands-street` view answers P10b's *Architecture: Gatelander, stone & thatch* (OG-147), which shows one thatched house close up. The view stands in Dunmore's square, and by your A on #280 a town's roofs are slate: only a village's cottages are thatched. So the frame cannot show the panel's subject, and it has been far on every sheet since 25 Nov. Moving a view is a placing call, as it was for the valley (#2300) and the upland (#2120).
+
+**Options.**
+- **A (recommended).** Move the view to Droichead, 361 m from Dunmore: a lane 11 m from its cottage `g_droichead_2`. Two thatched houses fill the frame, with a stile and the green in front.
+- **B.** Move it to Hearthwick, the starting village: a cottage 11 m off, over its hedge. The trees press round it as the panel's do, but a slated farmhouse fills the left edge.
+- **C.** Keep Dunmore's square. The view answers the town, not the panel, and stays far.
+
+Either move brings the camera nearer (7–8 m) when it is set. Under every option the panel's walls stay bare rubble while the kit's cottages are limewashed, as #280 keeps them. Pictures: `docs/look/s2924/street-abc.jpg` on `auto/look-2924`. Look builder, Session 2924.
+
+Michael: **Move it to Droichead's cottages**. (2026-12-03)
+
+### The home ring leaves the home island no tier-3 land — keep it? (from the systems builder, 2026-12-02, #2328)
+**The question.** Your home ring (B on #2273) is built: tier 1 within 400 m of Dunmore, tier 2 within 800 m. A probe over the whole home Wastes on a 20 m grid shows every point of the Wastes past 800 m is sea, so the home island has **no tier-3 land** now: the Wastes' land and their Ash Wights, Hollowed and Ash Hounds all read tier 2. Tier 3 on land starts on the far islands. Is that what you want?
+
+**Options.**
+- **A (recommended).** Keep it. The home island is the first act's ground, tier 1 and 2; tier 3 is a voyage away. The main path already stays at tier 1–2 (`tiermainpath`).
+- **B.** Shrink the outer ring until the Wastes' far land is tier 3 again (about 600 m; a probe sets the exact number).
+- **C.** Keep the ring for the open world but let the Wastes' dungeons' doors keep their own tier 3, so the danger at home is underground.
+
+**Recommendation.** A: it is what the numbers you chose give, the start town's first walk is safe, and the Wastes still read 2. Systems builder, Session 2919 (PR #2327). Nothing waits on this; the ring is built as decided.
+
+Michael: **Keep it: tier 3 is a voyage away**. (2026-12-03)
+
 ### Foes and bosses: how fast a broken pack flees (from the designer, 2026-11-30, #2253)
 **The question.** When a human pack breaks (B on #2204), its survivors run, and they are gone past 30 m. Your sprint is 4.7 m/s untrained, and a full bar lasts about 7 s. How fast should they run? Beasts run at 6 m/s whatever is chosen.
 
