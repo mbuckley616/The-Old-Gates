@@ -904,8 +904,10 @@ vec3 rtSkin(vec3 c, vec3 p) {
 // bark for skin (Session 2944; Bláthnat's, OG-054 at c: the Rooted One "a tree that remembers", the critic's 29 Nov note: "what the art has
 // that we lack: bark"): `k` 0..1, how far it has grown over her. She stays a person (Michael's C on #1911, the canon's Old Blood): the bark
 // grows up the limbs from the ends, from the fingertips past the wrist and the elbow toward the shoulder, from the toes past the ankle and
-// the knee toward the hip, a k's share of each limb's length, and from a half up the neck and over the head, sparing the face's middle in
-// an oval that closes as k rises (the eyes, the nose and the mouth always). Its edge breaks into islands of plates. The bark itself is
+// the knee toward the hip, a k's share of each limb's length, and from a half up the neck and over the head. Since Session 2969 (the critic's
+// 3 Dec note: "a green mask set in a brown frame") it grows into the face too, over the brow, the cheeks and the chin, and spares only the
+// eyes with their lids, the nose's ridge and the mouth, each a little smaller as k rises, so the face reads as grown out of the bark. Its
+// edge breaks into islands of plates. The bark itself is
 // plates between furrows that run along the limb (the half-way contours of a noise squeezed along the limb's bone; on the neck and head,
 // upright), crossed here and there by a crack, grey-brown with a paler grey on some plates and grey-green lichen, the furrows dark with
 // moss in them; the plates stand 1.2 mm proud by a bump read off their own slope; rough, and the skin's warm sheen dulled. Far off the
@@ -917,7 +919,7 @@ function barkPaths() {
     const t = restJoint(`toe3-1.${s}`), a = restJoint(`foot.${s}`), toe = t.clone().add(t.clone().sub(a).setLength(.045));
     out['arm' + s] = [tip, w, restJoint(`lowerarm01.${s}`), restJoint(`upperarm01.${s}`)]; out['leg' + s] = [toe, a, restJoint(`lowerleg01.${s}`), restJoint(`upperleg01.${s}`)]; }
   const E = ['L', 'R'].map(s => new THREE.Vector3(...scarLine(s).eye)); out.face = E[0].clone().add(E[1]).multiplyScalar(.5).add(new THREE.Vector3(0, -.035, 0));
-  out.neck = [restJoint('neck01'), restJoint('head')]; out.skull = restJoint('head').add(new THREE.Vector3(0, .085, .01)); return out;
+  out.eyeX = Math.abs(E[0].x - E[1].x) / 2; out.neck = [restJoint('neck01'), restJoint('head')]; out.skull = restJoint('head').add(new THREE.Vector3(0, .085, .01)); return out;
 }
 // the arms lead the legs (Session 2960): at her .75 an arm is bark to the shoulder (1.35·k, the whole arm from k .74), a leg past the knee (1.1·k)
 const BARK_ARM = 1.35;
@@ -926,10 +928,10 @@ function barkSkin(m, bark) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey; m.sheen = .18 * (1 - .6 * k);
   m.onBeforeCompile = (sh, rr) => { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev(sh, rr);
     Object.assign(sh.uniforms, { bkAL: { value: P.armL }, bkAR: { value: P.armR }, bkLL: { value: P.legL }, bkLR: { value: P.legR }, bkRA: { value: Math.min(1, k * BARK_ARM) * len(P.armL) },
-      bkRL: { value: Math.min(1, k * 1.1) * len(P.legL) }, bkNk: { value: P.neck }, bkSk: { value: P.skull }, bkFc: { value: P.face }, bkK: { value: k } });
+      bkRL: { value: Math.min(1, k * 1.1) * len(P.legL) }, bkNk: { value: P.neck }, bkSk: { value: P.skull }, bkFc: { value: P.face }, bkE: { value: P.eyeX }, bkK: { value: k } });
     sh.vertexShader = (sh.vertexShader.includes('attribute vec3 aBase;') ? '' : 'attribute vec3 aBase;\n') + 'varying vec3 vBk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBk = aBase;');
     sh.fragmentShader = `varying vec3 vBk; uniform vec3 bkAL[4]; uniform vec3 bkAR[4]; uniform vec3 bkLL[4]; uniform vec3 bkLR[4]; uniform float bkRA; uniform float bkRL;
-uniform vec3 bkNk[2]; uniform vec3 bkSk; uniform vec3 bkFc; uniform float bkK; float bkV = 0., bkH = 0.;
+uniform vec3 bkNk[2]; uniform vec3 bkSk; uniform vec3 bkFc; uniform float bkE; uniform float bkK; float bkV = 0., bkH = 0.;
 float bkHs(vec3 p) { return fract(sin(dot(p, vec3(71.3, 159.1, 33.7))) * 28461.913); }
 float bkN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(bkHs(i), bkHs(i + vec3(1, 0, 0)), f.x), mix(bkHs(i + vec3(0, 1, 0)), bkHs(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(bkHs(i + vec3(0, 0, 1)), bkHs(i + vec3(1, 0, 1)), f.x), mix(bkHs(i + vec3(0, 1, 1)), bkHs(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
@@ -942,7 +944,10 @@ vec3 bkSkin(vec3 c, vec3 p) {
   vec3 nb = bkNk[1] - bkNk[0]; float nt = clamp(dot(p - bkNk[0], nb) / dot(nb, nb), 0., 1.), up = smoothstep(.45, .7, bkK);
   float neck = (1. - smoothstep(.06, .075, length(p - bkNk[0] - nb * nt) + rag * .02)) * smoothstep(.55 - .5 * bkK, .75 - .5 * bkK, nt + rag * .2);
   vec2 fq = (p.xy - bkFc.xy) / (vec2(.06, .085) * (1.35 - .5 * bkK)); float face = (1. - smoothstep(.75, 1.2, length(fq) + (bkN(p * 45. + 1.7) - .5) * .7)) * smoothstep(bkFc.z - .085, bkFc.z - .06, p.z);
-  float head = (1. - smoothstep(.13, .15, length(p - bkSk))) * (1. - face);
+  vec2 fm = p.xy - bkFc.xy - vec2(0., .035); float fs = 1.3 - .4 * bkK, ny = clamp(-(fm.y + .005) / .043, 0., 1.);
+  float fd = min(min(length((vec2(abs(fm.x), fm.y) - vec2(bkE, 0.)) / vec2(.02, .013)), length((fm - vec2(0., -.07)) / vec2(.026, .013))), length(vec2(fm.x, fm.y + .005 + ny * .043)) / mix(.008, .015, ny)) / fs;
+  float feat = smoothstep(.9, 1.9, fd + (bkN(p * 60. + 2.9) - .5) * .9);
+  float head = max(1. - smoothstep(.13, .15, length(p - bkSk)), face) * mix(1., feat, face);
   if (max(neck, head) * up > m) ax = vec3(0., 1., 0.); m = max(m, max(neck, head) * up);
   if (m <= 0.) return c;
   float isl = smoothstep(.42, .58, m + (bkN(p * 24. + 4.1) - .5) * .6 + (bkN(p * 70. + 8.3) - .5) * .35); if (isl <= 0.) return c;
