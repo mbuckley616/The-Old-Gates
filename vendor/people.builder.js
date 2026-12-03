@@ -1548,7 +1548,10 @@ function armRoomV(m) { const B = PACK.ix.bones, arm = PACK.armBones || (PACK.arm
 const CLOAK_BACK_OPEN = 1.3;
 // a long cloak worn back while the right fist holds a tankard or the hammer forward at the waist (Session 2729): over the right shoulder's
 // front its side hung over the forearm and stood out round it in a lump; on that side it is hung from behind the shoulder's top (B's opening)
-const CLOAK_BACK_HELD = 1.69;
+// and a staff in the right fist (Session 2963, the critic's 3 Dec note on Fiontán): worn over the shoulders' fronts (his 1.0), the right
+// side came down over the forearm held forward to the staff and broke into shards round it, and at 1.3 a notch was cut from it at the
+// elbow. That side is hung from the shoulder's top (1.4): the cloth still lies over the shoulder, and the arm is in front of it
+const CLOAK_BACK_HELD = 1.69, CLOAK_BACK_STAFF = 1.4;
 function buildCloak(G, body, byName, rnd, hairMeshes = null, wornOver = null) {
   const D = G.dress, out = [], PP = posedBody(body), S = surfGrid(PP, PACK.G['body'], (x, y) => y > -.75);
   const neck = new THREE.Vector3(); byName['neck01'].getWorldPosition(neck); const neckY = neck.y;
@@ -1584,7 +1587,7 @@ function buildCloak(G, body, byName, rnd, hairMeshes = null, wornOver = null) {
   // 0.3 mm from its edge once the Gatelanders' shoulders narrowed; it opens from the side as for a staff
   const capeStaff = cape && (!!D.staff || !!D.spear || !!D.crossbow && !D.chair);
   const thrown = !back && !!(D.spear || D.crossbow || D.staff || D.basket || D.lantern || D.book) && (!cape || capeStaff), low = thrown && !D.spear && !D.crossbow && !D.basket && !D.lantern && !D.book;
-  const th0 = capeStaff ? -Math.PI / 2 - .15 : low ? -Math.PI / 2 - .33 : thrown ? -Math.PI / 2 + .35 : -Math.PI + (back && (tankardOn(D) || hammerOn(D)) ? Math.max(open, CLOAK_BACK_HELD) : open), th1 = Math.PI - open, cols = [], tops = [];
+  const th0 = capeStaff ? -Math.PI / 2 - .15 : low ? -Math.PI / 2 - .33 : thrown ? -Math.PI / 2 + .35 : -Math.PI + (back && (tankardOn(D) || hammerOn(D)) ? Math.max(open, CLOAK_BACK_HELD) : back && D.staff ? Math.max(open, CLOAK_BACK_STAFF) : open), th1 = Math.PI - open, cols = [], tops = [];
   // the shoulder line, set out evenly along itself (Session 1944): the furthest point in each of K evenly turned directions is not evenly
   // placed. Many directions over the back find the same few points by the spine, and over the shoulders' round a few find points far
   // apart, so a man's 56 columns stood 14 to 0.4 rad over the spine (the seam down the back, its folds crowded into a pleat) and 12 cm
@@ -6896,9 +6899,11 @@ const CAST = {
   // OG-054's construct, its corrections kept (a man, not a made thing): the riveted brass face with the eyes lit, the hands in brass, an undyed
   // robe under a madder sash, the straw hat, the hazel staff and the wicker creel; the ledger strapped to the creel and the wheel at the breast (Session 2764), and twelve patches on the robe (Session 2769)
   // OG-054's three layers (Session 2941): the robe madder under a gold border at the neck, cuffs and hem, a cream cloak worn over the
-  // shoulders with a gold hem, the sash gold; the staff the pilgrim's, hazel under a brass ring of eight spokes round a brass orb, three charms hung from it
+  // shoulders with a gold hem, the sash gold; the staff the pilgrim's, hazel under a brass ring of eight spokes round a brass orb, three charms hung from it;
+  // the cloak worn over the shoulders' fronts (Session 2963, the critic's 3 Dec note: at 1.3 it hung as two boards down his sides), its
+  // right side hung from behind the shoulder, clear of the staff's forearm
   Fiontán: { people: 'gatelander', g: 1, age: .62, muscle: .45, weight: .3, metres: 1.86, hairCol: [.32, .3, .28], hair: { style: 'short', len: .4 }, beard: 0, pose: { stoop: .16 },
-    dress: { robe: [.42, .09, .08], robeBorder: true, gownBorder: [.74, .56, .2], cloak: [.84, .79, .66], cloakLen: .9, cloakBack: true, cloakHem: [.74, .56, .2], cord: [.4, .32, .22], sash: [.74, .56, .2], sashPrint: false, boots: [.22, .15, .1], hat: [.8, .7, .45], hatKind: 'straw', staff: [.4, .3, .2], staffMake: 'pilgrim',
+    dress: { robe: [.42, .09, .08], robeBorder: true, gownBorder: [.74, .56, .2], cloak: [.84, .79, .66], cloakLen: .9, cloakBack: 1.0, cloakHem: [.74, .56, .2], cord: [.4, .32, .22], sash: [.74, .56, .2], sashPrint: false, boots: [.22, .15, .1], hat: [.8, .7, .45], hatKind: 'straw', staff: [.4, .3, .2], staffMake: 'pilgrim',
       backpack: [.5, .4, .26], backpackKind: 'creel', mask: 'construct', gloves: [.62, .46, .2], glovesKind: 'sheet',
       packLedger: [.26, .12, .07], wheel: [.62, .46, .2], patches: 12, cloakPatches: 8 } },
   // Bláthnat, the Rooted One (Session 2774): Old Blood, small and old, sat at the foot of the oldest elm by a Gatelands shrine since the elm
