@@ -115,7 +115,7 @@ vec3 landCol(vec3 base){
   float hcov = 0.;
   if (hcold > .001) {
     float sn = clamp((lum - .15) / .67, 0., 1.);
-    // S2970: the 5 m cut made twenty round dark spots of one size, a hide (the critic, 3 Dec); the heather is now combed by the drifts' wind
+    // S2972: the 5 m cut made twenty round dark spots of one size, a hide (the critic, 3 Dec); the heather is now combed by the drifts' wind
     // into runs 3-12 m long and a stride wide, with flecks at their ends, and it is winter heather's russet-umber, not a shadow's slate
     vec2 hq = vec2(dot(p, vec2(.83, .56)), dot(p, vec2(-.56, .83)));
     hcov = smoothstep(.47, .53, sn * .58 + .49 + (lfb(hq / vec2(11., 2.6)) - .5) * 1.05 + (lfb(hq / vec2(3.2, 1.) + 3.1) - .5) * .55 + (lvn(p / .55) - .5) * .3);
@@ -404,7 +404,7 @@ function landAtmosphere(){
        toward the horizon's blue, the lit side toward the moon's light, by the night, the moon's lit share and a clear sky */
     const nm=(L.night||0)*(L.moon||0)*(1-cloud);if(nm>0){C.uLo.value.lerp(_lC.zen.copy(L.hor).multiplyScalar(1.25),.65*nm);
       C.uHi.value.lerp(_lC.zen.copy(L.hor).lerp(L.sun,.3).multiplyScalar(2.2),.5*nm);}
-    C.uRim.value.copy(L.glow).multiplyScalar(L.glowK*.9+.15*day);if(st>0)C.uRim.value.lerp(U.uBreak.value,st*.5);C.uOp.value=(.88+.12*cloud)*(1-.4*st);C.uGrow.value=1+cloud*.7+st*.55;C.uSt.value=st; /* S2970 — a storm's heaps swell, soften at the edge and lose the flat base, so they run together into the lid's masses rather than standing in it as separate lumps (the critic, 1-3 Dec) */C.uCover.value=Math.min(1.06,(L.cover==null?1:L.cover)+cloud*1.2); /* the island's share of the heaps (#719), all of them under a lid */
+    C.uRim.value.copy(L.glow).multiplyScalar(L.glowK*.9+.15*day);if(st>0)C.uRim.value.lerp(U.uBreak.value,st*.5);C.uOp.value=(.88+.12*cloud)*(1-.4*st);C.uGrow.value=1+cloud*.7+st*.55;C.uSt.value=st; /* S2972 — a storm's heaps swell, soften at the edge and lose the flat base, so they run together into the lid's masses rather than standing in it as separate lumps (the critic, 1-3 Dec) */C.uCover.value=Math.min(1.06,(L.cover==null?1:L.cover)+cloud*1.2); /* the island's share of the heaps (#719), all of them under a lid */
     LAND.clouds.rotation.y=(worldState.gameTimeAbsMinutes||0)*.00012;}
   if(LAND.waterSky){LAND.waterSky.value.copy(L.mid).lerp(L.hor,.5);if(LAND.waterHor){LAND.waterHor.value.copy(U.uHor.value).lerp(U.uHaze.value,U.uFoot.value.w);LAND.waterGlow.value.copy(L.glow).multiplyScalar(L.glowK*(1-cloud));}LAND.waterSun.value.copy(U.uSun.value);LAND.waterGlint.value=Math.max(0,el)*(1-cloud);
     if(LAND.waterSea)LAND.waterSea.value.copy(L.sea).multiplyScalar(1-.3*cloud);} /* an overcast's sea is a darker, duller water */
