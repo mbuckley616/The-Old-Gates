@@ -321,16 +321,20 @@
   let STACK_SURF_MAT=null;
   function placeStackSurf(L){
     if(!L.length)return null;
-    const N=20,P=[],C=[],I=[];
-    for(const S of L){const r0=S.r*1.1,reach=Math.min(8,2.5+S.r*.45),b=P.length/3;
+    const m=new THREE.Mesh(stackSurfGeo(L,S=>Math.min(8,2.5+S.r*.45),20),stackSurfMat());m.name='stack surf';m.renderOrder=1;m.castShadow=false;m.receiveShadow=false;
+    m.onBeforeRender=stackSurfBreathe;sc.add(m);return m;}
+  function stackSurfMat(){if(!STACK_SURF_MAT){STACK_SURF_MAT=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.75});STACK_SURF_MAT.name='stack surf';}return STACK_SURF_MAT;}
+  function stackSurfBreathe(){STACK_SURF_MAT.opacity=.725+.125*Math.sin(performance.now()*.0011);}
+  /* S2977 — S2897's rings as one geometry: L the rocks ({x,z,r}), reachOf(S) how far out the white runs, N spokes a ring */
+  function stackSurfGeo(L,reachOf,N){
+    const P=[],C=[],I=[];
+    for(const S of L){const r0=S.r*1.1,reach=reachOf(S),b=P.length/3;
       for(let a=0;a<N;a++){const th=a/N*Math.PI*2+S.r,co=Math.cos(th),sn=Math.sin(th),ex=S.x+co*(r0+reach),ez=S.z+sn*(r0+reach),h=fbm(ex,ez,9,SEED+81,2),w=reach*(.25+1.1*h),m=fbm(ex,ez,4,SEED+82,1);
         const R=[[r0,.8],[r0+w*.4,.05+.6*m*m],[r0+w,0]];
         for(const [rr,al] of R){P.push(S.x+co*rr,SEA_Y+.3,S.z+sn*rr);C.push(.9,.95,1,al);}}
       for(let a=0;a<N;a++){const q=(a+1)%N;for(let k=0;k<2;k++){const A=b+a*3+k,B=b+q*3+k;I.push(A,B+1,A+1,A,B,B+1);}}}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,4));geo.setIndex(I);geo.computeVertexNormals();
-    if(!STACK_SURF_MAT){STACK_SURF_MAT=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.75});STACK_SURF_MAT.name='stack surf';}
-    const m=new THREE.Mesh(geo,STACK_SURF_MAT);m.name='stack surf';m.renderOrder=1;m.castShadow=false;m.receiveShadow=false;
-    m.onBeforeRender=()=>{STACK_SURF_MAT.opacity=.725+.125*Math.sin(performance.now()*.0011);};sc.add(m);return m;}
+    return geo;}
   /* S2951 — surf along the shore (P10b's *Coastal Cliffs*, OG-147: white water breaks along the cliffs' foot as round the rocks; S2897's
      *Needs eyes*, "the cliff's own foot has no surf: the waterline along the wall is clean"). On the new look, a near chunk on the Gatelands'
      shore traces its waterline on its own height grid (the vertices it was just built from: no sampling), square by square, and lays a ragged
@@ -981,7 +985,7 @@
     if(stampAt(x,z))return false;const ri=roadInfo(x,z);if(ri&&ri.d<ROAD_HALF+3)return false;
     const kind=hash01(gx,gz,13)<.45?'cluster':'outcrop',wet=sstep(1.6,-1.2,h0);
     const s=(1.1+hash01(gx,gz,8)*1.6)*(1+.7*wet)*(1+.5*reach);
-    rocks.push({x,z,h:meshH(x,z)-.04,s,r:hash01(gx,gz,9)*Math.PI*2,ny:slopeNormalY(x,z),sink:-.25*s*hash01(gx,gz,18),proto:rockProto('shore',kind)});
+    rocks.push({x,z,h:meshH(x,z)-.04,s,r:hash01(gx,gz,9)*Math.PI*2,ny:slopeNormalY(x,z),sink:-.25*s*hash01(gx,gz,18),proto:rockProto('shore',kind),surf:h0<.3});
     return true;}
   function scatterChunk(cx,cz,group,sol){
     _treePts=[];_treeRecs=[];
@@ -1104,7 +1108,13 @@
       {const im=group.children[group.children.length-1];if(im&&im.isInstancedMesh)im.userData.tids=trees[sp].map(t=>t.id);
         for(const t of trees[sp])_treeRecs.push({id:t.id,x:t.x,z:t.z,h:t.h,sp,r:solR*t.s*(t.g||1)});} /* S1511 — felling's records */
     }
-    {const by={};rocks.forEach(r=>{r.sink=r.sink||0;(by[r.proto]||(by[r.proto]=[])).push(r);});for(const k in by)place(by[k],k,(t,c)=>{c.setRGB(.9+t.ny*.1,.9+t.ny*.08,.9);},true,.55);} // S264 — one instanced mesh per kind of rock in the chunk
+    {const by={};rocks.forEach(r=>{r.sink=r.sink||0;(by[r.proto]||(by[r.proto]=[])).push(r);});for(const k in by)place(by[k],k,(t,c)=>{c.setRGB(.9+t.ny*.1,.9+t.ny*.08,.9);},true,.55);}
+    /* S2978 — white water round the foreshore's rocks that stand in the sea (S2977's shoreRockRoll; P10b's *Coastal Cliffs*, OG-147: every
+       rock at the water stands in surf). S2897's ring, smaller (out 1.2–3.5 m by the rock's size, 12 spokes, 48 triangles), one mesh a chunk
+       in the stacks' surf material, laid 0.3 m over the sea. The new look only (shoreRockRoll's rocks are). */
+    {const W=[];for(const r of rocks)if(r.surf)W.push({x:r.x,z:r.z,r:r.s*.85});
+      if(W.length){const m=new THREE.Mesh(stackSurfGeo(W,S=>Math.min(3.5,1.2+S.r*.6),12),stackSurfMat());m.name='rock surf';m.userData.rockSurf=W.length;
+        m.renderOrder=1;m.castShadow=false;m.receiveShadow=false;m.onBeforeRender=stackSurfBreathe;group.add(m);}} // S264 — one instanced mesh per kind of rock in the chunk
     place(bushes.filter(t=>!t.cold),'bush',(t,c)=>{c.setRGB(.92+(t.s-1)*.2,1,.9);if(t.sn)c.lerp(_snowBushC,.55*t.sn);},false,0);
     place(bushes.filter(t=>t.cold),'heath',(t,c)=>{const k=.85+(t.s-1)*.3;c.setRGB(k,k*.97,k*.98);if(t.sn)c.lerp(_snowBushC,.3*t.sn);},false,0); /* S2763 — in the Mark a bush is a clump of heather, frosted where the snow lies */ /* S2073 — a bush in the Mark's snow is frosted, not bright green */
     if(embers.length){place(embers,'ember',(t,c)=>{c.setRGB(1,1,1);},false,0);const gl=group.children[group.children.length-1];if(gl&&gl.isInstancedMesh){gl.material=new THREE.MeshBasicMaterial({vertexColors:true});}}
@@ -1186,7 +1196,7 @@
     landGrassDrop(ch); // S1181 (F3): the grass's blade and flower are shared by every chunk; only its instances go
     sc.remove(ch.group);
     ch.terrain.dispose();if(ch.surf)ch.surf.geometry.dispose();
-    ch.group.traverse(o=>{if(o.isInstancedMesh){o.geometry.dispose();o.dispose();}});
+    ch.group.traverse(o=>{if(o.isInstancedMesh){o.geometry.dispose();o.dispose();}else if(o.userData.rockSurf)o.geometry.dispose();});
     chunks.delete(key);
   }
   // Keep the ring around (x,z) current. `sync` builds everything now

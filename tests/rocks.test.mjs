@@ -16,6 +16,13 @@ const K = Object.entries(r.kinds);
 check('the old dodecahedron rock is gone from the loaded chunks', r.old === 0, r.old);
 check('rocks are loaded near the start, of more than one kind', r.n > 5 && new Set(K.map(([k]) => k.split('_')[2])).size >= 2, Object.fromEntries(K.map(([k, v]) => [k, v.count])));
 check('each kind is vertex-coloured: a boulder or an outcrop about 320 triangles, a cluster about 1,280', K.every(([k, v]) => v.colours && (k.endsWith('cluster') ? v.tris === 1280 : v.tris === 320)), Object.fromEntries(K.map(([k, v]) => [k, v.tris])));
+// Sessions 2977–2978: the Gatelands' foreshore near the start has rocks of the shore's stone, and those standing in the sea are ringed by surf
+const fs2 = await page.evaluate(() => { let shore = 0, wet = 0, rings = 0, below = 0; for (const ch of WORLD.chunkList()) ch.group.children.forEach(o => {
+    if (o.userData.rockSurf) { rings++; wet += o.userData.rockSurf; }
+    if (!o.isInstancedMesh || !/^rock_shore_/.test(o.userData.scatter || '')) return; shore += o.count; const m = new THREE.Matrix4(), v = new THREE.Vector3();
+    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); v.setFromMatrixPosition(m); if (WORLD.worldH(v.x, v.z) >= 1.6) below++; } });
+  return { shore, wet, rings, landRocks: below }; });
+check('the foreshore near the start has shore rocks, none above 1.6 m, and those in the sea stand in surf', fs2.shore > 10 && fs2.landRocks === 0 && fs2.rings > 0 && fs2.wet > 0 && fs2.wet < fs2.shore, fs2);
 // every dressing and kind builds, and the dressings differ
 const all = await page.evaluate(() => { const out = {}; for (const d of ['moor', 'forest', 'fen', 'dunes', 'wastes', 'tundra']) { const k = WORLD.rockProto(d, 'boulder'); const g = WORLD.treeProtos()[k]; const c = g.attributes.color; let r = 0, gg = 0, b = 0; for (let i = 0; i < c.count; i++) { r += c.getX(i); gg += c.getY(i); b += c.getZ(i); }
     out[d] = [r, gg, b].map(v => +(v / c.count).toFixed(3)); WORLD.rockProto(d, 'outcrop'); WORLD.rockProto(d, 'cluster'); } return out; });
