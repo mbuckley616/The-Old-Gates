@@ -1146,7 +1146,7 @@
        writer's (the page), so the two choices speak only as the narrator for now.
      The Mark's duel and Aurenne's ledger are the next two sessions; until then both keep the cells as built. */
   function courtOf(S){const s=S&&S.site;if(!s)return null;try{return nationAt(s.x,s.z);}catch(e){return null;}}
-  /* S2966 — the stolen goods are what you carry, worn or in the bag: a stolen sword in your hand, stolen arrows on the string or a stolen
+  /* S2968 — the stolen goods are what you carry, worn or in the bag: a stolen sword in your hand, stolen arrows on the string or a stolen
      helm on your head are taken and handed back as the bag's are. Before, every taking searched the bag alone, so wielding the piece kept it. */
   function stolenCarried(pred){const L=BAG.filter(b=>b&&b.stolen&&pred(b));for(const k in EQ){const it=EQ[k];if(it&&it.stolen&&pred(it))L.push(it);}return L;}
   // named action: the goods given up, out of the bag and off you. Returns how many entries went

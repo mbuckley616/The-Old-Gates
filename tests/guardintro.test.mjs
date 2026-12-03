@@ -28,13 +28,13 @@ check('the same guard spoken to in the street still lets you give your name', in
 // S2227 (Michael's B on #1540, the Crown's court): goods stolen in Dunmore handed back at the halt take their worth off the fine and the
 // points' 25 stays; goods of another town are kept; an hour in the stocks for every 50 gold, from 1 to 6
 const rs = await page.evaluate(() => { const S = WORLD.settle.get('dunmore'), id = S.site.id, c = { bounty: 110, debt: 2, last: dayNow() };
-  /* S2966 — the cloak is worn: goods stolen and put on are handed back as the bag's are */
+  /* S2968 — the cloak is worn: goods stolen and put on are handed back as the bag's are */
   const back0 = EQ.back; EQ.back = { name: 'Wool Cloak', type: 'equip', slot: 'back', buyPrice: 40, qty: 1, stolen: true, stolenAt: id };
   BAG.push({ name: 'A tin locket', type: 'misc', buyPrice: 20, qty: 1, stolen: true, stolenAt: id }, { name: 'A bone comb', type: 'misc', buyPrice: 15, qty: 1, stolen: true, stolenAt: 'elsewhere' });
   const lbl = restitutionTopic(S, c, () => {}, false).map(t => t.label); const fell = restitute(S, c), left = c.bounty, kept = BAG.filter(b => b.stolen).map(b => b.name), worn = !!EQ.back; EQ.back = back0;
   for (let i = BAG.length - 1; i >= 0; i--) if (BAG[i].stolen) BAG.splice(i, 1);
   return { court: courtOf(S), lbl, fell, left, kept, worn, hours: [0, 50, 51, 180, 400].map(b => stocksHours({ bounty: b })) }; });
-check(`Dunmore's court is the Crown's: “${rs.lbl[0]}”, the fine 110 → ${rs.left} (the goods' ${rs.fell}), another town's comb kept, the worn cloak handed back (S2966); the stocks ${rs.hours} h`,
+check(`Dunmore's court is the Crown's: “${rs.lbl[0]}”, the fine 110 → ${rs.left} (the goods' ${rs.fell}), another town's comb kept, the worn cloak handed back (S2968); the stocks ${rs.hours} h`,
   rs.court === 'gatelands' && rs.lbl[0] === 'Hand back the goods (the fine falls to 50 gold)' && rs.fell === 60 && rs.left === 50 && rs.kept.join() === 'A bone comb' && !rs.worn && rs.hours.join() === '1,1,2,4,6', rs);
 // S2228 (Michael's B on #1540, the Mark's court): a fine in a town of the Mark is a claim, fought at the halt to a yield against the
 // guard (tier 3, the bout's rules), 6:00 to noon only; asked later, the halt waits for 6:00. Won: void, half the favour back, the
@@ -100,7 +100,7 @@ console.log(JSON.stringify(au_a));
 check(`a theft in ${auIds[0]} (90) is on the Compact's ledger, not the town's (${au_a.town}), and ${auIds[1]}'s guard would halt you for ${au_a.atB}; Dunmore's 40 its own`, au_a.court === 'aurenne' && au_a.town === 0 && au_a.ledger === 90 && au_a.atB === 90 && au_a.dun === 40 && au_a.debt === 2 && au_a.nat === "the Compact's ledger", au_a);
 check(`the guard halts you for the ledger: ${au_a.halt[0]}`, /Pay the fine \(90 gold\)/.test(au_a.halt[0]), au_a.halt);
 check(`10% a week, capped at double: ${au_a.wk.join(' → ')}`, au_a.wk[0] === 99 && au_a.wk[1] === 109 && au_a.wk[3] === 132 && au_a.wk[11] === 180 && au_a.wk[7] === 180, au_a.wk);
-const au_y = await page.evaluate(([A]) => { const S = WORLD.settle.get(A); const L = fineRec(S); L.bounty = 250; BAG.push({ name: 'A brass cup', type: 'misc', buyPrice: 10, qty: 1, stolen: true }); EQ.head = { name: 'Stolen helm', type: 'equip', slot: 'head', def: 2, buyPrice: 30, qty: 1, stolen: true }; /* S2966 — worn, and taken all the same */
+const au_y = await page.evaluate(([A]) => { const S = WORLD.settle.get(A); const L = fineRec(S); L.bounty = 250; BAG.push({ name: 'A brass cup', type: 'misc', buyPrice: 10, qty: 1, stolen: true }); EQ.head = { name: 'Stolen helm', type: 'equip', slot: 'head', def: 2, buyPrice: 30, qty: 1, stolen: true }; /* S2968 — worn, and taken all the same */
   offerYield(S, L); const lbl = [...document.querySelectorAll('#dlg-choices > button')].map(b => b.textContent.trim()); try { closeDialog(); } catch (e) {}
   const t0 = worldState.gameTimeAbsMinutes, h0 = worldState.gameTimeMinutes; toPrison(S, L); return { lbl, t0, h0 }; }, auIds);
 await page.waitForFunction(t0 => worldState.gameTimeAbsMinutes - t0 > 60, au_y.t0, { timeout: 120000, polling: 250 }).catch(() => {}); /* S2617 — the clock moves in doFade's callback, which waits on the page's frames: wait for it, not 3 s */
