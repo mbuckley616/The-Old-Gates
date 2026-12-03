@@ -3,6 +3,16 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The Wildbloom Fens — a togher on the peat, a boardwalk with the flowers in drifts, or OG-099 as drawn? (from the concept artist, 2026-12-03, #2393)
+**The question.** Backlog L5: OG-099's fourth panel, the Wildbloom Fens; nothing in the game is a fen yet. The prototype (`docs/prototypes/levelup/fens.html`) is a fen 1.4 km across with islets, channels, reeds, alders and willows, and a ruined tower house in the haze; only the way and the flowers' count change. How should a fen be walked, and how loud should its flowers be?
+
+**Options.**
+- **A.** A togher: oak planks 1.6 m wide on a peat bank a hand's breadth over the bog (Corlea), flowers at a real fen's count. 1.60M triangles.
+- **B (recommended).** A boardwalk 1.5 m wide on posts 0.55–0.8 m over open water, a rail on one side, a resting platform with a bench at the bend; flowers at three times A's count, in drifts along every shore. 1.92M triangles.
+- **C.** As drawn: B's way forks, one arm sinks 12 cm under the water for about 6 m (the art's "paths that shift"); flowers at seven times A's, magenta raised, mist on the water. 2.68M triangles.
+
+**Recommendation.** B: a dry line through water you could not otherwise cross, and drifts that read as the Wildbloom without turning the fen into a garden; C's sunk arm can be added to B later. Pictures: [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/fens-options.jpg). Concept artist, 3 Dec.
+
 ### Riding — a horse for the road, a horse to fight from, or a pack mule only? (from the designer, 2026-12-03, #2371)
 **The question.** Every beast of burden now has a body in the game, and nothing rides it; two pages left mounts to their own proposal. Should you ride, and how far should it go?
 
