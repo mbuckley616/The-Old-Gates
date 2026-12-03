@@ -13774,6 +13774,11 @@ function aurenneOrrery(hAt, o = {}) {
         for (let i = 0; i < n; i++) { const j = (i + 1) % n; v.push(...rim[i], ...mid[j], ...rim[j], ...rim[i], ...mid[i], ...mid[j], ...mid[i], ...top, ...mid[j]); }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); wput(k, g);
         { const cp = [], cu = [], RXs = R0 * 1.6, RZs = R0 * 3.4; for (let i = 0; i < n; i++) for (const P of [mid[i], top, mid[(i + 1) % n]]) { cp.push(P[0], P[1] + .06, P[2]); cu.push(.25 + P[0] / (4 * RXs), .5 + (P[2] - ZF0 - 1) / (2 * RZs)); }
+          /* Session 2966 — the slope facing the way under the spill too (the critic, 3 Dec: the heaps' sides read slate-blue at dusk, P10b's rubble is
+             lit amber through): of the eight sides, those whose middle lies toward the way's middle, rim to mid ring, about four a heap, 8 triangles */
+          const lift = P => [x + (P[0] - x) * 1.03, P[1] + .03, z + (P[2] - z) * 1.03];
+          for (let i = 0; i < n; i++) { const j = (i + 1) % n; if ((rim[i][0] + rim[j][0] + mid[i][0] + mid[j][0]) / 4 - x > 0 === side > 0) continue;
+            for (const P of [rim[i], mid[j], rim[j], rim[i], mid[i], mid[j]]) { const Q = lift(P); cp.push(...Q); cu.push(.25 + Q[0] / (4 * RXs), .5 + (Q[2] - ZF0 - 1) / (2 * RZs)); } }
           const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(cu, 2)); put('spill' + sk, cg); }
         if (h > .55) sol.push({ x, z, w: r * 1.3, d: r * 1.3, h: gy + h * .8, fallen: true, heap: true });
         for (let b = 0; b < 2; b++) { const i = Math.floor(rh() * n), w = .5 + rh() * .7, bh = .3 + rh() * .35, d = .4 + rh() * .5, bg = new THREE.BoxGeometry(w, bh, d), P = mid[i];
