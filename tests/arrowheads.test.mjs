@@ -149,6 +149,7 @@ check(`the Mark's goods shop sells ${qv.shop.mark}; the Gatelands' ${JSON.string
 // 5b. the noise (Session 2781): an arrow on the ground 3 m from an unaware Bandit 30 m off draws it to look; its neighbour stays
 await page.evaluate(() => _drive(null, 120)); /* the chunks round the start streamed, so their trees stand */
 const nz = await page.evaluate(() => { forceTime(12); const out = {}, keep = ZE.splice(0, ZE.length), x0 = px, z0 = pz, wx0 = WX.type;
+  WX.cover = 0; worldState.wxSeen = {}; /* S2953 — the landing's ground is named now: no snow lying and no mud from an earlier rain under the spot */
   let fx = -Math.sin(yaw), fz = -Math.cos(yaw), far = 30, A, B, found = false;
   for (const D of [30, 45, 60, 80]) { for (let k = 0; k < 24 && !found; k++) { const an = k * Math.PI / 12, dx = Math.sin(an), dz = Math.cos(an), cx = px + dx * D, cz = pz + dz * D, qx = -dz, qz = dx; let ok = true;
       for (let u = -13; u <= 8 && ok; u += .25) for (let v = -1.5; v <= 1.5 && ok; v += .5) if (currentZoneSolid(cx + qx * u + dx * v, cz + qz * u + dz * v)) ok = false; /* the foes' line, 1.5 m either side */
@@ -188,6 +189,37 @@ check(`it walks there in ${nz.at} s (×${nz.pace} of its chase), stops ${nz.reac
 check(`one that has looked is deaf to the next (${nz.again}); a noise by the other, ${nz.bAt} m off the spot, draws it (${nz.other})`, nz.again === false && nz.other === true && nz.bAt > 5, nz);
 check(`on earth 5 m: drawn at 4.5 m (${nz.far}); in rain 2.5 m: none at 3 m (${nz.rain}), drawn at 2 m (${nz.rainNear}); a foe that sees you is not drawn (${nz.seen})`,
   nz.far === true && nz.rain === null && nz.rainNear === true && nz.seen === null, nz);
+// 5c. what it lands in (Session 2953): the open world's landing named by its stuff, through tickArrowMotion
+const ls = await page.evaluate(() => { const out = {}, x0 = px, z0 = pz, wx0 = WX.type, cv0 = WX.cover, ws0 = worldState.wxSeen;
+  const fly = (x, y, z, vx, vy, vz) => { const a = new THREE.Object3D(); a.position.set(x, y, z); WORLD.scene.add(a);
+    a.userData = { vx, vy, vz, life: ARROW_LIFE, isArrow: true, bowName: 'Test Bow' };
+    let st = 'flying'; for (let i = 0; i < 90 && st === 'flying'; i++) st = tickArrowMotion(a, 1 / 60, true); WORLD.scene.remove(a);
+    return { st, on: a.userData.landOn || null }; };
+  try { WX.type = 'clear'; WX.cover = 0; worldState.wxSeen = {};
+    // a tree: the nearest loaded trunk, shot level from 4 m off
+    let tree = null, bd = 1e9; for (const ch of chunks.values()) for (const s of ch.sol) if (s.tid != null) { const d = Math.hypot(s.cx - px, s.cz - pz); if (d < bd) { bd = d; tree = s; } }
+    if (tree) { let r = null; for (let k = 0; k < 8 && !(r && r.on); k++) { const an = k * Math.PI / 4, sx = tree.cx + Math.sin(an) * 4, sz = tree.cz + Math.cos(an) * 4; if (currentZoneSolid(sx, sz)) continue;
+        r = fly(sx, activeTerrainH(sx, sz) + 1.2, sz, -Math.sin(an) * 28, 0, -Math.cos(an) * 28); } out.tree = r; }
+    // a town's house or wall: the nearest town solid that names stone, shot along its box's own axis from 3 m off (the town's boxes stand turned)
+    let wall = null, WS = null; bd = 1e9; for (const S of SETTLE.values()) for (const s of S.sol) { if (impactWorldSurface(s, S) !== 'stone') continue; const d = Math.hypot(s.cx - px, s.cz - pz); if (d < bd) { bd = d; wall = s; WS = S; } }
+    if (wall) { const c = wall.c !== undefined ? wall.c : 1, sn = wall.c !== undefined ? wall.s : 0; let r = null;
+      for (const [lx, lz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ext = lx ? wall.rx : wall.rz, ax = lx * c + lz * sn, az = -lx * sn + lz * c, sx = wall.cx + ax * (ext + 3), sz = wall.cz + az * (ext + 3);
+        if (currentZoneSolid(sx, sz)) continue; r = fly(sx, activeTerrainH(sx, sz) + 1.2, sz, -ax * 28, 0, -az * 28); if (r.st === 'stuck-geom' && r.on) break; } out.wall = r; }
+    // the ground: open grass 20–300 m off, clear; then with snow lying; and a point of sea
+    let gp = null; for (let rr = 20; rr < 300 && !gp; rr += 10) for (let k = 0; k < 16 && !gp; k++) { const x = px + Math.sin(k * Math.PI / 8) * rr, z = pz + Math.cos(k * Math.PI / 8) * rr; if (groundKind(x, z) === 'grass') gp = [x, z]; }
+    const [gx, gz] = gp || [px + 2, pz + 2], gy = activeTerrainH(gx, gz) + .5;
+    out.ground = { kind: groundKind(gx, gz), on: arrowLandSurfaceOW(gx, gy, gz, 0, 0, false) };
+    WX.cover = 1; out.snow = arrowLandSurfaceOW(gx, gy, gz, 0, 0, false); WX.cover = 0;
+    let sea = null; for (let r = 50; r < 3000 && !sea; r += 50) for (let k = 0; k < 16 && !sea; k++) { const x = px + Math.sin(k * Math.PI / 8) * r, z = pz + Math.cos(k * Math.PI / 8) * r; if (worldH(x, z) < SEA_Y - 1) sea = [x, z]; }
+    out.sea = sea && arrowLandSurfaceOW(sea[0], SEA_Y, sea[1], 0, 0, false);
+    out.R = { wood: arrowNoiseR('wood', true), stone: arrowNoiseR('stone', true), grass: arrowNoiseR('grass', true), snow: arrowNoiseR('snow', true), water: arrowNoiseR('water', true) };
+  } finally { WX.type = wx0; WX.cover = cv0; worldState.wxSeen = ws0; px = x0; pz = z0; }
+  return out; });
+console.log('land', JSON.stringify(ls));
+check(`an arrow into a tree lands in wood (${ls.tree && ls.tree.on}), into a town's wall in stone (${ls.wall && ls.wall.on}): heard ${ls.R.wood} and ${ls.R.stone} m off`,
+  ls.tree && ls.tree.st === 'stuck-geom' && ls.tree.on === 'wood' && ls.wall && ls.wall.st === 'stuck-geom' && ls.wall.on === 'stone' && ls.R.wood === 10 && ls.R.stone === 10, ls);
+check(`on the ground by its kind: ${ls.ground.kind} → ${ls.ground.on} (${ls.R.grass} m); with snow lying ${ls.snow}, in the sea ${ls.sea}: heard by none`,
+  ls.ground.on === 'grass' && ls.snow === 'snow' && ls.sea === 'water' && ls.R.snow === 0 && ls.R.water === 0, ls);
 // 6. the shot in the world (Session 2780): a fire arrow lights a cold brazier and burns a web in a gate; an iron one does neither
 await enterDungeon(page, { theme: 'ruins', size: 'large', seed: 909 });
 const gt = await page.evaluate(() => { const out = {};
