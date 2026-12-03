@@ -159,14 +159,16 @@ const LOOT_QUIET={on:false,n:0,it:null};
 function takeAllLoot(){
   if(!currentLootContainer)return;
   LOOT_QUIET.on=true;LOOT_QUIET.n=0;LOOT_QUIET.it=null;try{
-  // Iterate by snapshot, take one-by-one; stop if bag fills up
-  let i=0;
+  /* S2977 — a piece too heavy is passed over, not the end of the sweep: the gold and the lighter pieces after it are still taken, and the refusal is said once */
+  let i=0,heavy=0;
   while(i<currentLootContainer.items.length){
     const it=currentLootContainer.items[i];if(it&&it._skin){i++;continue;} /* S2123 — the hide is skinned after the rest */
+    if(it&&it.type!=='gold'&&!canCarry(it)){heavy++;i++;continue;}
     const preLen=currentLootContainer.items.length;
     takeLootItem(i);
-    if(currentLootContainer.items.length===preLen)break; // bag full, nothing more can be taken
+    if(currentLootContainer.items.length===preLen)i++;
   }
+  if(heavy)showMsg('Too heavy to carry!','#cc8844');
   }finally{LOOT_QUIET.on=false;}if(LOOT_QUIET.n)sndMove(LOOT_QUIET.it||{type:'gold'},'take');
   const sk=currentLootContainer.items.find(x=>x&&x._skin);if(sk&&hasSkinKnife())skinStart(sk);
 }

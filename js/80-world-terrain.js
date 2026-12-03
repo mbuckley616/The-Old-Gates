@@ -325,7 +325,7 @@
     m.onBeforeRender=stackSurfBreathe;sc.add(m);return m;}
   function stackSurfMat(){if(!STACK_SURF_MAT){STACK_SURF_MAT=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.75});STACK_SURF_MAT.name='stack surf';}return STACK_SURF_MAT;}
   function stackSurfBreathe(){STACK_SURF_MAT.opacity=.725+.125*Math.sin(performance.now()*.0011);}
-  /* S2977 — S2897's rings as one geometry: L the rocks ({x,z,r}), reachOf(S) how far out the white runs, N spokes a ring */
+  /* S2979 — S2897's rings as one geometry: L the rocks ({x,z,r}), reachOf(S) how far out the white runs, N spokes a ring */
   function stackSurfGeo(L,reachOf,N){
     const P=[],C=[],I=[];
     for(const S of L){const r0=S.r*1.1,reach=reachOf(S),b=P.length/3;
@@ -912,7 +912,7 @@
   const ROCK_DRESS={moor:{base:0x7a766c,lichen:0xb8b060,band:0x5a564c},forest:{base:0x6a6860,top:0x3e5a24,topCover:.38,lichen:0x8a9a6a,band:0x4a4840},
     fen:{base:0x5a5a50,top:0x4a6a2a,topCover:.3,band:0x3a3a30},dunes:{base:0xc0a070,band:0x9a7040},wastes:{base:0x3a3634,band:0x2a2624},
     tundra:{base:0x6e7278,top:0xeef2f6,topCover:.25,lichen:0x9aa4a0,band:0x50545a},
-    shore:{base:0x3c434e,lichen:0x8a8a7c,band:0x2a2f38}}; /* S2977: the Gatelands' foreshore, the sea cliffs' blue-grey (CLIFF_SEA_C) wet */
+    shore:{base:0x3c434e,lichen:0x8a8a7c,band:0x2a2f38}}; /* S2979: the Gatelands' foreshore, the sea cliffs' blue-grey (CLIFF_SEA_C) wet */
   const ROCK_OF_BIOME={plains:'moor',coast:'moor',moor:'moor',forest:'forest',autumn:'forest',fen:'fen',swamp:'fen',dunes:'dunes',wasteland:'wastes',wastes:'wastes',tundra:'tundra'};
   function rockBake(o){const hsh=(x,y,z,s)=>{const v=Math.sin(x*127.1+y*311.7+z*74.7+s*17.3)*43758.5453;return v-Math.floor(v);};
     const vn=(x,y,z,s)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),fx=x-X,fy=y-Y,fz=z-Z;const u=t=>t*t*(3-2*t);let r=0;
@@ -972,7 +972,7 @@
       if(_twRing.size>64)_twRing.clear();_twRing.set(key,regs);}
     let sum=0,tw=0,near=null,nd=1e9;for(const r_ of regs){const d=Math.hypot(x-r_.x,z-r_.z);let w=Math.max(0,1-d/r_.r);w*=w;sum+=w;if(r_.biome==='tundra')tw+=w;if(d/r_.r<nd){nd=d/r_.r;near=r_;}}
     return sum>1e-6?tw/sum:(near&&near.biome==='tundra'?1:0);}
-  /* S2977 — the Gatelands' foreshore (P10b's *Coastal Cliffs*, OG-147: dark broken rock at the water, white surf round it; the critic's
+  /* S2979 — the Gatelands' foreshore (P10b's *Coastal Cliffs*, OG-147: dark broken rock at the water, white surf round it; the critic's
      gatelands-coast, "the pale strand underfoot"). The scatter skipped every point under 1.6 m, so a strand was bare sand to the water. On the
      new look, a Gatelands lattice point from 1.6 m down to 1.2 m under the sea takes a rock of the sea cliffs' blue-grey stone: thick along
      rocky reaches (a field at about 140 m, so sand and rock take turns along a shore), thin elsewhere, bigger and half sunk toward the water,
@@ -1109,7 +1109,7 @@
         for(const t of trees[sp])_treeRecs.push({id:t.id,x:t.x,z:t.z,h:t.h,sp,r:solR*t.s*(t.g||1)});} /* S1511 — felling's records */
     }
     {const by={};rocks.forEach(r=>{r.sink=r.sink||0;(by[r.proto]||(by[r.proto]=[])).push(r);});for(const k in by)place(by[k],k,(t,c)=>{c.setRGB(.9+t.ny*.1,.9+t.ny*.08,.9);},true,.55);}
-    /* S2978 — white water round the foreshore's rocks that stand in the sea (S2977's shoreRockRoll; P10b's *Coastal Cliffs*, OG-147: every
+    /* S2980 — white water round the foreshore's rocks that stand in the sea (S2979's shoreRockRoll; P10b's *Coastal Cliffs*, OG-147: every
        rock at the water stands in surf). S2897's ring, smaller (out 1.2–3.5 m by the rock's size, 12 spokes, 48 triangles), one mesh a chunk
        in the stacks' surf material, laid 0.3 m over the sea. The new look only (shoreRockRoll's rocks are). */
     {const W=[];for(const r of rocks)if(r.surf)W.push({x:r.x,z:r.z,r:r.s*.85});

@@ -16,7 +16,7 @@ const K = Object.entries(r.kinds);
 check('the old dodecahedron rock is gone from the loaded chunks', r.old === 0, r.old);
 check('rocks are loaded near the start, of more than one kind', r.n > 5 && new Set(K.map(([k]) => k.split('_')[2])).size >= 2, Object.fromEntries(K.map(([k, v]) => [k, v.count])));
 check('each kind is vertex-coloured: a boulder or an outcrop about 320 triangles, a cluster about 1,280', K.every(([k, v]) => v.colours && (k.endsWith('cluster') ? v.tris === 1280 : v.tris === 320)), Object.fromEntries(K.map(([k, v]) => [k, v.tris])));
-// Sessions 2977–2978: the Gatelands' foreshore near the start has rocks of the shore's stone, and those standing in the sea are ringed by surf
+// Sessions 2979–2980: the Gatelands' foreshore near the start has rocks of the shore's stone, and those standing in the sea are ringed by surf
 const fs2 = await page.evaluate(() => { let shore = 0, wet = 0, rings = 0, below = 0; for (const ch of WORLD.chunkList()) ch.group.children.forEach(o => {
     if (o.userData.rockSurf) { rings++; wet += o.userData.rockSurf; }
     if (!o.isInstancedMesh || !/^rock_shore_/.test(o.userData.scatter || '')) return; shore += o.count; const m = new THREE.Matrix4(), v = new THREE.Vector3();
