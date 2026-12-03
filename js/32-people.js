@@ -2893,7 +2893,7 @@ function hbSkinLoose(P){const sk=P.skeleton,lo=P.byName.root,il=sk.bones.indexOf
 const HB_CLOAK_LEGS={w:.8,w2:.9,back:.3,depth:.12,shin:.5,side:1,up:.08,heel:.8,k:1.1,arc:.8,low:.5,upF:.5,toe:.9,kF:2.2,kFYou:1.6,arcF:.85,lowF:.55,lowFYou:.4,arcS:.1,kS:2,kSYou:1.6,capS:.9,capF:.2,arcFYou:.96,capFYou:.3,upFYou:.7,lowYou:.15,arcLYou:.25,wYou:.83};
 function hbCloakLegs(P,heel,front){const sk=P.skeleton,by=P.byName,ix=n=>by[n]?sk.bones.indexOf(by[n]):-1,il=ix('root'),iL=ix('upperleg01.L'),iR=ix('upperleg01.R'),sL=ix('lowerleg01.L'),sR=ix('lowerleg01.R');
   if(il<0||iL<0||iR<0||sL<0||sR<0||!by['foot.L']||!by['foot.R']||!by['toe1-1.L'])return null;
-  if(P.cloakLegs)return P.cloakLegs;const sheet=[];P.root.traverse(o=>{if(o.isSkinnedMesh&&/^(cloak|cloakHem)$/.test(o.name))sheet.push(o);});if(!sheet.length)return null;
+  if(P.cloakLegs)return P.cloakLegs;const sheet=[];P.root.traverse(o=>{if(o.isSkinnedMesh&&/^(cloak|cloakHem|cloakPatches)$/.test(o.name))sheet.push(o);});if(!sheet.length)return null;
   P.root.updateWorldMatrix(true,true);const inv=new THREE.Matrix4().copy(P.root.matrixWorld).invert(),Mb=i=>new THREE.Matrix4().multiplyMatrices(inv,sk.bones[i].matrixWorld).multiply(sk.boneInverses[i]);
   const at=n=>by[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv),hL=at('upperleg01.L'),hR=at('upperleg01.R'),kY=(at('lowerleg01.L').y+at('lowerleg01.R').y)/2,aY=(at('foot.L').y+at('foot.R').y)/2;
   const hY=(hL.y+hR.y)/2,mid=hL.clone().add(hR).multiplyScalar(.5),ax=hL.clone().sub(hR).setY(0),half=ax.length()/2||.1;ax.normalize();
@@ -2966,7 +2966,7 @@ function hbHem(rig){const P=rig.hb.P,hem=P&&P.hem;if(!hem)return;P.byName.root.u
    2.2 cm (dunmore#4:Niamh, 2.8% of her hair by it; dunmore#3:Caoimhe 10%). A cape is cut to the elbows and sits on the shoulders, so every
    weight it had on the root passes to the chest; a long cloak, which falls to the legs, keeps the root and its hem's bones */
 function hbCapeChest(P){const sk=P.skeleton,il=sk.bones.indexOf(P.byName.root),ic=P.byName.spine03?sk.bones.indexOf(P.byName.spine03):-1;if(il<0||ic<0)return 0;let n=0;
-  P.root.traverse(o=>{if(!o.isSkinnedMesh||!/^(cloak|cloakHem|brooch|collar\d)$/.test(o.name))return;const g=o.geometry,si=g.attributes.skinIndex.clone(),a=si.array;
+  P.root.traverse(o=>{if(!o.isSkinnedMesh||!/^(cloak|cloakHem|cloakPatches|brooch|collar\d)$/.test(o.name))return;const g=o.geometry,si=g.attributes.skinIndex.clone(),a=si.array;
     for(let i=0;i<a.length;i++)if(a[i]===il){a[i]=ic;n++;}g.setAttribute('skinIndex',si);});return n;}
 const HB_HAIR_CLOAK={in:.02,out:.07,cell:.07};
 function hbHairOnCloak(P){const st=P.cloak&&P.cloak.hairOver;if(!st)return null;const sk=P.skeleton,lo=P.byName.root,il=sk.bones.indexOf(lo);if(il<0)return null;
