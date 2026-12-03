@@ -404,7 +404,7 @@ function landAtmosphere(){
        toward the horizon's blue, the lit side toward the moon's light, by the night, the moon's lit share and a clear sky */
     const nm=(L.night||0)*(L.moon||0)*(1-cloud);if(nm>0){C.uLo.value.lerp(_lC.zen.copy(L.hor).multiplyScalar(1.25),.65*nm);
       C.uHi.value.lerp(_lC.zen.copy(L.hor).lerp(L.sun,.3).multiplyScalar(2.2),.5*nm);}
-    C.uRim.value.copy(L.glow).multiplyScalar(L.glowK*.9+.15*day);if(st>0)C.uRim.value.lerp(U.uBreak.value,st*.5);C.uOp.value=.88+.12*cloud;C.uGrow.value=1+cloud*.7;C.uCover.value=Math.min(1.06,(L.cover==null?1:L.cover)+cloud*1.2); /* the island's share of the heaps (#719), all of them under a lid */
+    C.uRim.value.copy(L.glow).multiplyScalar(L.glowK*.9+.15*day);if(st>0)C.uRim.value.lerp(U.uBreak.value,st*.5);C.uOp.value=(.88+.12*cloud)*(1-.4*st);C.uGrow.value=1+cloud*.7+st*.55;C.uSt.value=st; /* S2970 — a storm's heaps swell, soften at the edge and lose the flat base, so they run together into the lid's masses rather than standing in it as separate lumps (the critic, 1-3 Dec) */C.uCover.value=Math.min(1.06,(L.cover==null?1:L.cover)+cloud*1.2); /* the island's share of the heaps (#719), all of them under a lid */
     LAND.clouds.rotation.y=(worldState.gameTimeAbsMinutes||0)*.00012;}
   if(LAND.waterSky){LAND.waterSky.value.copy(L.mid).lerp(L.hor,.5);if(LAND.waterHor){LAND.waterHor.value.copy(U.uHor.value).lerp(U.uHaze.value,U.uFoot.value.w);LAND.waterGlow.value.copy(L.glow).multiplyScalar(L.glowK*(1-cloud));}LAND.waterSun.value.copy(U.uSun.value);LAND.waterGlint.value=Math.max(0,el)*(1-cloud);
     if(LAND.waterSea)LAND.waterSea.value.copy(L.sea).multiplyScalar(1-.3*cloud);} /* an overcast's sea is a darker, duller water */
@@ -795,7 +795,7 @@ function landClouds(){
       list.push([cx+ox,cy+oy,cz+oz,size*(.5+r()*.34)*(1.25-.4*hn),hn,ox/size,oz/size,cy,hk]);}}
   const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,
     uniforms:{uMap:{value:landPuffTex()},uLo:{value:new THREE.Color()},uHi:{value:new THREE.Color()},uRim:{value:new THREE.Color()},uSunV:{value:new THREE.Vector3(0,1,0)},uSun:LAND.skyMat.uniforms.uSun,
-      uOp:{value:.9},uGrow:{value:1},uCover:{value:1},ogGradeA:{value:OG_U.gradeA},ogGradeB:{value:OG_U.gradeB}},
+      uOp:{value:.9},uGrow:{value:1},uCover:{value:1},uSt:{value:0},ogGradeA:{value:OG_U.gradeA},ogGradeB:{value:OG_U.gradeB}},
     vertexShader:`attribute vec4 aPuff; attribute float aHeap; varying vec2 vUv; varying vec4 vP; varying float vH; varying float vJ; varying float vK;
 void main(){ vUv = uv; vP = aPuff; vK = aHeap; vec4 c = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); float sz = length(instanceMatrix[0].xyz) * uGrow;
   vec2 o = position.xy * sz; c.xy += o;
@@ -803,11 +803,11 @@ void main(){ vUv = uv; vP = aPuff; vK = aHeap; vec4 c = modelViewMatrix * vec4(i
   vH = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).y + dot(vec3(o, 0.), upV) - modelMatrix[3][1];
   vJ = fract(sin(float(gl_InstanceID) * 12.9898) * 43758.5453);
   gl_Position = projectionMatrix * c; }`.replace('void main','uniform float uGrow;\nvoid main'),
-    fragmentShader:`uniform sampler2D uMap; uniform vec3 uLo, uHi, uRim, uSunV, uSun; uniform float uOp, uCover; varying vec2 vUv; varying vec4 vP; varying float vH; varying float vJ; varying float vK;
+    fragmentShader:`uniform sampler2D uMap; uniform vec3 uLo, uHi, uRim, uSunV, uSun; uniform float uOp, uCover, uSt; varying vec2 vUv; varying vec4 vP; varying float vH; varying float vJ; varying float vK;
 ${LAND_NOISE}
 void main(){ float base = vP.w; vec2 q = vUv * 2. - 1.;
   float ta = texture2D(uMap, vUv).a, er = lvn(q * 2.6 + vJ * 37.) * .6 + lvn(q * 6.1 + vJ * 11.) * .4;
-  float a = smoothstep(.04, .7, ta * (.35 + 1.1 * er)) * uOp * smoothstep(base - 6., base + 26., vH) * (1. - smoothstep(uCover - .06, uCover, vK)); if (a < .01) discard; vec3 n = normalize(vec3(q * .9, sqrt(max(0., 1. - dot(q, q) * .81))));
+  float a = smoothstep(.04, .7 + .55 * uSt, ta * (.35 + 1.1 * er)) * uOp * smoothstep(base - 6. - 50. * uSt, base + 26. + 50. * uSt, vH) * (1. - smoothstep(uCover - .06, uCover, vK)); if (a < .01) discard; vec3 n = normalize(vec3(q * .9, sqrt(max(0., 1. - dot(q, q) * .81))));
   vec3 nh = normalize(vec3(vP.y, vP.x * 1.4 - .35, vP.z)), nw = (vec4(n, 0.) * viewMatrix).xyz;
   vec3 S = normalize(uSunV); float lit = .5 + .5 * dot(normalize(nh + nw * .18), normalize(uSun));
   float shade = smoothstep(.22, .78, lit * .7 + vP.x * .45 - .08 + (er - .5) * .12);
