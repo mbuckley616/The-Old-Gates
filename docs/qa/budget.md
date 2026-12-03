@@ -2258,3 +2258,29 @@ at every level (one in Land, one in Other: 364 / 557 / 603 → 366 / 560 / 606),
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | The Bramble Hearth (Dunmore's inn), the hall from the door, 20h | Middle (indoors) | 33 | 21k | 0 | 0 | 0 (0 full) | 0 | 0 | 33 |  | 33, 21k |
 | a medium gate (ruins, seed 11), from its entrance | Middle (indoors) | 105 | 396k | 0 | 0 | 33 (0 full) | 0 | 0 | 71 |  | 71, 351k |
+
+### s2267 — 2026-12-03 06:57 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Portclare square, noon | Low | 367 | 816k | 0 | 0 | 18 (0 full) | 73 | 197 | 79 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 349, 740k |
+| Portclare square, noon | Middle | 588 | 1.61 M | 147 | 6 | 66 (1 full) | 75 | 215 | 79 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 514, 1.48 M |
+| Portclare square, noon | High | 663 | 2.15 M | 186 | 6 | 90 (3 full) | 76 | 226 | 79 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 567, 1.92 M |
+
+### s2267 — 2026-12-03 07:00 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| The Bramble Hearth (Dunmore's inn), the hall from the door, 20h | Middle (indoors) | 33 | 21k | 0 | 0 | 0 (0 full) | 0 | 0 | 33 |  | 33, 21k |
+| a medium gate (ruins, seed 11), from its entrance | Middle (indoors) | 105 | 396k | 0 | 0 | 33 (0 full) | 0 | 0 | 71 |  | 71, 351k |
+
+### s2267 — 2026-12-03 07:08 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Dunmore street, noon | Low | 547 | 1.21 M | 0 | 0 | 45 (0 full) | 160 | 250 | 92 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 502, 1.07 M |
+| Dunmore street, noon | Middle | 789 | 2.26 M | 147 | 6 | 117 (4 full) | 161 | 266 | 92 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 647, 1.87 M |
+| Dunmore street, noon | High | 857 | 2.89 M | 193 | 6 | 121 (6 full) | 161 | 284 | 92 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 709, 2.49 M |
+| Dunmore street, midnight | Low | 598 | 1.15 M | 0 | 0 | 39 (0 full) | 216 | 250 | 93 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 559, 1.07 M |
+| Dunmore street, midnight | Middle | 725 | 1.94 M | 104 | 6 | 39 (1 full) | 217 | 266 | 93 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 684, 1.85 M |
+| Dunmore street, midnight | High | 787 | 2.56 M | 148 | 6 | 39 (1 full) | 217 | 284 | 93 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 746, 2.47 M |
