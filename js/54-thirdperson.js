@@ -1373,6 +1373,7 @@ function tpUpdate(dt,st){
      off the eye on CI), and mid-raise each frame's solve started from a body at another height of its breath (the wrist backed 2.8 cm out) */
   st.still=glassU;
   tpPose(R,dt,st);
+  tpRide(R,st.now/1000); /* S2992 — astride your own beast */
   if(R.rig.B.cloak||R.rig.B.hairB)peopleSwing(R.rig,dt); // S277 — your own back hair (and a cloak, should you wear one) swings as the townsfolk's (S267)
   tpRollTumble(R,st.roll);
   const rodK=R.weapon&&R.weapon.userData.kit==='rod'&&rodOut()?rodPhase():null;if(rodK)tpRodArm(R,rodK); /* S2224 — the rod held out */
@@ -1385,6 +1386,33 @@ function tpUpdate(dt,st){
   // too close to see past: step out of the way
   R.root.visible=TP.near>.32||TP.dist>.55;
 }
+/* S2992 — astride your own beast (riding, Michael's A on #2371: the page's one bodies session). The systems builder's S2989 put you where the
+   beast stands and left your body standing in it, the legs walking through its barrel. Now the driver takes the road rider's seat (S2289's
+   pwRide: the thighs open round the barrel, the knees bent, the hands low at the reins over the withers, the back giving to the stride), the
+   hips set each frame on the saddle by rideTick from the beast's own driver (its back's height and its stride's bob). Through the 0.6 s up the
+   pose comes in from what you were doing (the hips rising from the ground to the saddle), and through the 0.4 s down it goes out again.
+   A beast's back is RIDE's horse (1.45 m at its build of 1.6) scaled by its root, unless TP_RIDE_BACK names its body: measured on the kit's
+   bodies at their build from side pictures (S2992), the back under the seat over the beast's feet. */
+const TP_RIDE_BACK={Reindeer:1.0,Camel:1.84};
+function tpRideBeast(){return typeof MOUNT!=='undefined'&&(MOUNT.on||MOUNT.tr)&&MOUNT.rig&&MOUNT.rig.root&&MOUNT.rig.root.parent?MOUNT.rig:null;}
+function tpRideW(){if(typeof MOUNT==='undefined')return 0;if(MOUNT.on&&!MOUNT.tr)return 1;
+  if(MOUNT.tr==='up')return Math.max(0,Math.min(1,1-MOUNT.t/MOUNT_UP));if(MOUNT.tr==='down')return Math.max(0,Math.min(1,MOUNT.t/MOUNT_DOWN));return 0;}
+/* the builder's body is not the driver's: hbPose moves its root bone by the driver's hips' rise over PW.HIPS through the body's own frame
+   and height (H.A, H.kh, H.Bi), so its pelvis rose 1.22 times as far as the driver's hips and the seat floated 0.33 m over the saddle (your
+   1.87 m body on a Gatelands horse). rideTick's height is for the driver's hips; this is the driver height that puts the builder's pelvis
+   there: its rest (PW.HIPS) and its rise per unit of the driver's, both read through the root bone's parent as they are now */
+const _trdV=new THREE.Vector3(),_trdM=new THREE.Matrix3();
+function tpRideHy(rg,hy){const H=rg.hb;if(!H||!H.map||!H.A||!H.Bi)return hy;const rb=H.map[0][1],par=rb.parent;if(!par)return hy;
+  par.updateWorldMatrix(true,false);rg.root.updateWorldMatrix(true,false);const y0=rg.root.matrixWorld.elements[13],s=_trdV.setFromMatrixScale(rg.root.matrixWorld).y||1;
+  const rest=_trdV.copy(H.pos0).applyMatrix4(par.matrixWorld).y-y0;
+  _trdV.set(0,1,0).applyMatrix3(H.A);_trdV.y*=H.kh;_trdV.applyMatrix3(H.Bi).applyMatrix3(_trdM.setFromMatrix4(par.matrixWorld));const per=_trdV.y;
+  if(!(per>1e-4))return hy;return PW.HIPS+(hy*s-rest)/per;}
+function tpRide(R,now){const rg=R.rig,B=tpRideBeast(),w=B?tpRideW():0;
+  if(w<=0){if(rg.ride)delete rg.ride;return;}
+  if(!rg.ride||rg.ride.beast!==B){const K=MOUNT_KINDS[(worldState.mount||{}).kind]||{};rg.ride={beast:B,hy:0,bob:0,back:TP_RIDE_BACK[K.body]!=null?TP_RIDE_BACK[K.body]:null};}
+  rideTick(rg);const P=pwRide(now,{ride:rg.ride}),J=rg.B;P.hipsY=tpRideHy(rg,P.hipsY);
+  for(const j of PW.JOINTS){const r=P[j],b=J[j];if(!b)continue;b.rotation.set(b.rotation.x+(r[0]-b.rotation.x)*w,b.rotation.y+(r[1]-b.rotation.y)*w,b.rotation.z+(r[2]-b.rotation.z)*w);}
+  J.hips.position.y+=(P.hipsY-J.hips.position.y)*w;J.hips.position.x*=1-w;}
 // S275 — through a roll the body turns once head over heels about its middle, forward or back as you roll, the
 // middle dropping to a crouch at the top of the turn. The pose sets the root's pitch every frame (the fall), so
 // outside a roll this leaves it alone.

@@ -1444,7 +1444,7 @@ function rideTick(rig){const R=rig.ride,H=R.beast;rig.root.updateWorldMatrix(tru
   if(!H||!H.root||!H.root.parent){R.hy=PW.L2+PW.FOOT+PW.HIPJ;R.bob=0;return;}
   H.root.updateWorldMatrix(true,false);const k=_rideV.setFromMatrixScale(H.root.matrixWorld).y||RIDE.at;_rideV.setFromMatrixPosition(H.root.matrixWorld);
   const bob=H.B&&H.B.hips&&H.k?(H.B.hips.position.y-wolfHipY(H.k))*k:0;R.bob+=(bob-R.bob)*.5;
-  R.hy=(_rideV.y+RIDE.back*k/RIDE.at+R.bob+RIDE.pad-y0)/s;}
+  R.hy=(_rideV.y+(R.back!=null?R.back:RIDE.back*k/RIDE.at)+R.bob+RIDE.pad-y0)/s;} /* S2992 — R.back: a beast's own back in metres (your own mount's kinds, TP_RIDE_BACK) */
 /* S2300 — a rider's skirt (the tunic's, a coat's or mail's) sits on the saddle. The pack weights a skirt to the thighs, and pwRide swings
    them forward and out, so its back panel came up with the backs of the thighs and stood out behind him over the cantle as a flat shelf
    (S2291's road-tack-back.jpg). Once he is posed astride (and his horse's body built), each point of the skirt is re-seated on the pelvis
