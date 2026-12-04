@@ -1522,7 +1522,7 @@ function mountBuild(){const R=mountRec();if(!R)return null;const key=R.kind+'|'+
     if(K.body==='Horse'||K.body==='Grey Horse')rg.hcKind=K.body==='Horse'?'Riding Horse':'Grey Riding Horse'; /* saddled, as the road's rider's (S2291) */
     g.add(rg.root);}
   g.userData.mount=true;MOUNT.g=g;MOUNT.rig=rg;MOUNT.builtFor=key;return g;}
-/* Session 3014 — the saddlebag (riding.md, "It carries a saddlebag"; the kind's bag, +40 a Gatelands horse to +100 a camel). It counts as
+/* Session 3016 — the saddlebag (riding.md, "It carries a saddlebag"; the kind's bag, +40 a Gatelands horse to +100 a camel). It counts as
    the ship's hold does (cargoBonus, 86: within 20 m or on her deck): in the saddle, or with the beast standing within 20 m of you in the open
    world; not indoors, not while it is away, in a hold or in a stable */
 const MOUNT_BAG_NEAR=20;
@@ -1619,9 +1619,9 @@ function mountWhistle(){const R=mountRec();if(!R||MOUNT.on||MOUNT.tr||dead)retur
   if(d>S.reach){showMsg(`You whistle. Your ${R.name} is too far off to hear.`,'#c8b880');return false;}
   if(d<=2.2){showMsg(`Your ${R.name} is here.`,'#c8b880');return true;}
   MOUNT.stuck=false;MOUNT.pathAt=performance.now();MOUNT.path=mountPath(R.x,R.z,px,pz);
-  if(!MOUNT.path){MOUNT.call=false;MOUNT.lost=(MOUNT.lost||0)+1;showMsg(`You whistle. Your ${R.name} cannot find a way to you.`,'#dd8844');return false;} /* S3013 — the way is found before it sets off */
+  if(!MOUNT.path){MOUNT.call=false;MOUNT.lost=(MOUNT.lost||0)+1;showMsg(`You whistle. Your ${R.name} cannot find a way to you.`,'#dd8844');return false;} /* S3015 — the way is found before it sets off */
   MOUNT.call=true;showMsg(`You whistle. Your ${R.name} comes.`,'#c8b880');return true;}
-/* Session 3013 — the whistle finds a way (S2990's owed path-finding). A grid search on 2 m cells over the box round the beast and you, padded
+/* Session 3015 — the whistle finds a way (S2990's owed path-finding). A grid search on 2 m cells over the box round the beast and you, padded
    40 m, with the same solid test the beast's step uses (`currentZoneSolid` at the ground's height), kept 0.6 m off it: eight ways, no corner cut past a solid,
    at most MOUNT_PATH_MAX cells opened, then the cells pulled into straight runs, each as long as its line stays clear.
    A straight clear line needs no search. No way within the box is the S3010 line, said at once. */
@@ -1667,7 +1667,7 @@ function mountPathFind(x0,z0,x1,z1){if(mountLineClear(x0,z0,x1,z1))return [{x:x1
   const out=[];let ax=x0,az=z0,k=0;while(k<cells.length){let j=k;while(j+1<cells.length&&mountLineClear(ax,az,cells[j+1].x,cells[j+1].z))j++;out.push(cells[j]);ax=cells[j].x;az=cells[j].z;k=j+1;}
   return out;}
 function mountGiveUp(R){MOUNT.call=false;MOUNT.path=null;MOUNT.lost=(MOUNT.lost||0)+1;showMsg(`Your ${R.name} cannot find a way to you.`,'#dd8844');}
-/* each frame in the world, not ridden (from mountAfter): a called beast comes on at a canter, along its path (S3013); the path is laid again
+/* each frame in the world, not ridden (from mountAfter): a called beast comes on at a canter, along its path (S3015); the path is laid again
    when you have moved 6 m from its end, or when the beast is stopped on it, at most once a second (by the clock), and given up when no way is found */
 function mountCome(R,dt){if(!MOUNT.call){MOUNT.path=null;return;}if(MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior()){MOUNT.call=false;MOUNT.path=null;return;}
   const d=Math.hypot(px-R.x,pz-R.z);if(d<=2){MOUNT.call=false;MOUNT.path=null;return;}

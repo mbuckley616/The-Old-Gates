@@ -101,7 +101,10 @@ if (before) rows.push({ label: before, shots: await render(unpack(before), 'befo
 rows.push({ label: before ? 'this build' : 'the game', shots: await render(null, 'after') });
 
 // the sheets: [before |] the game | the panel, one a view, and all of them in contact.jpg
-const art = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(ROOT, 'docs', 'art', 'thumbs', 'OG-147.jpg')).toString('base64');
+// the panel is cut from the full-size copy (1536 px; Session 3012, Michael on #2418: the thumbnail's crop was blurry). The boxes in
+// shotlist.json stay in the 480 px thumbnail's pixels and are scaled by the image's width / 480; the thumbnail is the fallback.
+const artFull = path.join(ROOT, 'docs', 'art', '_full', 'OG-147.jpg'), artThumb = path.join(ROOT, 'docs', 'art', 'thumbs', 'OG-147.jpg');
+const art = 'data:image/jpeg;base64,' + fs.readFileSync(fs.existsSync(artFull) ? artFull : artThumb).toString('base64');
 const b = await chromium.launch(); const p = await b.newPage();
 const sheets = await p.evaluate(async ([views, rows, art, quality]) => {
   const img = u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
@@ -112,8 +115,8 @@ const sheets = await p.evaluate(async ([views, rows, art, quality]) => {
     const n = rows.length + 1, c = document.createElement('canvas'); c.width = n * W + (n - 1) * PAD; c.height = H + HEAD; const x = c.getContext('2d');
     x.fillStyle = '#1b1712'; x.fillRect(0, 0, c.width, c.height);
     for (let k = 0; k < rows.length; k++) tile(x, rows[k].shots[v.id] ? await img(rows[k].shots[v.id]) : null, k * (W + PAD), 0, `${v.title} — ${rows[k].label}${k === rows.length - 1 ? ' (quality ' + quality + ')' : ''}`);
-    // the panel, scaled to fill the tile's height (it is a crop of a 480 px thumbnail: its colour and composition, not its detail)
-    const [bx, by, bw, bh] = v.panel.box, s = Math.max(W / bw, H / bh), dw = bw * s, dh = bh * s, dx = rows.length * (W + PAD);
+    // the panel, scaled to fill the tile's height; the box is in the 480 px thumbnail's pixels, scaled to the image read
+    const ak = A.width / 480, [bx, by, bw, bh] = v.panel.box.map(n => n * ak), s = Math.max(W / bw, H / bh), dw = bw * s, dh = bh * s, dx = rows.length * (W + PAD);
     x.save(); x.beginPath(); x.rect(dx, HEAD, W, H); x.clip(); x.drawImage(A, bx, by, bw, bh, dx + (W - dw) / 2, HEAD + (H - dh) / 2, dw, dh); x.restore();
     x.fillStyle = '#eee'; x.font = '15px Georgia, serif'; x.fillText('P10b: ' + v.panel.name, dx + 4, 18);
     out[v.id] = c.toDataURL('image/jpeg', .85);

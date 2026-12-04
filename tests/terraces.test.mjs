@@ -53,7 +53,13 @@ for (const id of SITES_) {
     if (id !== 'c7_1_s14') check(`${id}: a switchback climbs it`, w.rise <= 3.5 || w.switchbacks >= 1, w); }
   if (id === 'c7_1_s1') { /* S2802 (#2110's B half): an Aurenne port's core rises, three storeys and belvederes */
     const k = await page.evaluate(id => { const H = WORLD.settlements.get(id).houses.map(h => h.kit && h.kit.o).filter(Boolean); return { three: H.filter(o => o.storeys === 3).length, belv: H.filter(o => o.belvedere).length }; }, id);
-    check(`${id}: three storeys and belvederes at its core`, k.three >= 1 && k.belv >= 1, k); }
+    check(`${id}: three storeys and belvederes at its core`, k.three >= 1 && k.belv >= 1, k);
+    /* S3013 (Michael's C on #2418): it rises in towers too, merchants' towers on its upper bands, never two within 14 m, and its church's campanile */
+    const t = await page.evaluate(id => { const S = WORLD.settlements.get(id), T = S.site.terr, hs = S.houses.filter(h => h.kit && h.kit.o && h.kit.o.tower), ch = S.houses.find(h => h.kit && h.kit.kind === 'aurchurch');
+      const at = hs.map(h => { const x = h.doorX, z = h.doorZ; /* the door, on its own lot's band (S2797) */ return { x, z, band: terrBand(T, terrSV(T, x, z)[0]), h: h.kit.o.tower.h, head: h.kit.o.tower.head }; });
+      let near = 1e9; for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) near = Math.min(near, Math.hypot(at[i].x - at[j].x, at[i].z - at[j].z));
+      return { n: at.length, at, near: +near.toFixed(1), towerK: ch && ch.kit.towerK }; }, id);
+    check(`${id}: two merchants' towers or more above the waterfront, 18–30 m, their doors 10 m apart or more (the lots 14), and the church's campanile`, t.n >= 2 && t.at.every(a => a.band >= 1 && a.h >= 18 && a.h <= 30) && t.near >= 10 && t.towerK === 1.7, t); }
 }
 const flat = await page.evaluate(() => ['dunmore'].map(id => { const t = WORLD.siteAnywhere(id); return t && terrSpec(t); }));
 check('Dunmore stays on its pad', flat.every(x => !x), flat);

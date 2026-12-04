@@ -149,7 +149,7 @@ await page.evaluate(() => { const R = worldState.mount; for (let i = 0; i < 600 
 const came = await page.evaluate(() => { const R = worldState.mount; return { d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), call: !!MOUNT.call, lost: MOUNT.lost || 0, hit: currentZoneSolid(R.x, R.z, activeTerrainH(R.x, R.z)) }; });
 console.log(JSON.stringify({ far, near, came }));
 check('G at 200 m: a green beast does not hear; at 16 m it comes on at a canter and stops 2 m off', !far.ok && !far.call && near.ok && near.call && !came.call && Math.abs(came.d - 2) < .1, { far, near, came });
-// S3009 — whistled, it meets a wall: it stops where it is and the line says so; come the whole way, nothing is said (S3013: walled in on
+// S3009 — whistled, it meets a wall: it stops where it is and the line says so; come the whole way, nothing is said (S3015: walled in on
 // every side, no way is found and it gives up where it stands)
 const wall = await page.evaluate(() => { const R = worldState.mount, keep = currentZoneSolid, sm = window.showMsg, x0 = R.x, z0 = R.z; let msg = ''; const l0 = MOUNT.lost || 0;
   R.x = px + 10; R.z = pz; MOUNT.call = true; window.showMsg = t => { msg = t; }; currentZoneSolid = () => true;
@@ -157,7 +157,7 @@ const wall = await page.evaluate(() => { const R = worldState.mount, keep = curr
   const out = { call: !!MOUNT.call, msg, d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), lost: (MOUNT.lost || 0) - l0 }; R.x = x0; R.z = z0; return out; });
 console.log(JSON.stringify(wall));
 check('whistled into a wall it stops 10 m off and says it cannot find a way to you; come the whole way it says nothing', !wall.call && wall.d === 10 && /cannot find a way to you/.test(wall.msg) && wall.lost === 1 && !(came.lost), { wall, came });
-// S3013 — the whistle finds a way: a wall between, it comes round the end and stops 2 m off, never standing in it; and the same round a
+// S3015 — the whistle finds a way: a wall between, it comes round the end and stops 2 m off, never standing in it; and the same round a
 // real house in the world (the nearest standing solid with clear ground 3 m off either side and the straight line between through it)
 const round = await page.evaluate(() => { const R = worldState.mount, x0 = R.x, z0 = R.z, l0 = MOUNT.lost || 0;
   const wallAt = (x, z) => Math.abs(x - (px + 5)) < .6 && Math.abs(z - pz) < 10.3; let inWall = 0, n = 0, out = {};
@@ -177,7 +177,7 @@ const house = await page.evaluate(() => { const R = worldState.mount, x0 = R.x, 
 console.log(JSON.stringify({ round, house }));
 check('whistled with a wall between, it comes round the wall\'s end and stops 2 m off, never in the wall, and says nothing', round.ok && round.legs > 1 && round.inWall === 0 && !round.call && Math.abs(round.d - 2) < .1 && round.lost === 0, round);
 check('whistled from behind a house, it finds its way round and stops within 3 m, never in a solid, the way found in under 100 ms', house.found && house.ok && house.legs > 1 && house.hit === 0 && !house.call && house.d <= 3 && house.lost === 0 && house.ms < 100, house);
-// S3014 — the saddlebag: the kind's bag (a Gatelands horse +40) to what you can carry, in the saddle or with it within 20 m, as the ship's hold
+// S3016 — the saddlebag: the kind's bag (a Gatelands horse +40) to what you can carry, in the saddle or with it within 20 m, as the ship's hold
 const bag = await page.evaluate(() => { const R = worldState.mount, x0 = R.x, z0 = R.z, on0 = MOUNT.on, out = {}; const at = d => { R.x = px + d; R.z = pz; return maxCarry(); };
   delete R.away; out.none = (() => { const k = R.kind; R.kind = 'nope'; const c = maxCarry(); R.kind = k; return c; })();
   out.near = at(2) - out.none; out.edge = at(19) - out.none; out.far = at(30) - out.none; MOUNT.on = true; out.ridden = at(0) - out.none; MOUNT.on = on0;
