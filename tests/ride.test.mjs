@@ -22,7 +22,7 @@ const set = await page.evaluate(() => {
   if (at) { px = at.x; pz = at.z; jumpY = activeTerrainH(px, pz); }
   yaw = best == null ? 0 : best; const R = mountGive('gatelands');
   window._mdt = []; const o = mountAfter; window._mAfterOrig = o;
-  mountAfter = function (dt, x0, z0, want) { const r = o.apply(this, arguments); if (MOUNT.on) window._mdt.push({ dt, d: Math.hypot(px - x0, pz - z0), gait: MOUNT.gait, gallop: MOUNT.gallop, stam: MOUNT.stam }); return r; };
+  mountAfter = function (dt, x0, z0, want) { const r = o.apply(this, arguments); window._mdist = (window._mdist || 0) + (MOUNT.on ? Math.hypot(px - x0, pz - z0) : 0); if (MOUNT.on) window._mdt.push({ dt, d: Math.hypot(px - x0, pz - z0), gait: MOUNT.gait, gallop: MOUNT.gallop, stam: MOUNT.stam }); return r; };
   return { yaw, open: best != null, R: { ...R } };
 });
 // face it and press E
@@ -57,14 +57,14 @@ check('Shift at a canter gallops a Gatelands horse at 12 m/s, its bar drained 8 
 check('let go of Shift it canters again; Space does not jump from the saddle', !jump.gallop && jump.gait === 3 && jump.onGround, jump);
 
 await tap('KeyS'); await tap('KeyS'); await tap('KeyS');
-const stood = await page.evaluate(() => ({ gait: MOUNT.gait, km: worldState.mount.km }));
+const stood = await page.evaluate(() => ({ gait: MOUNT.gait, km: worldState.mount.km, rode: window._mdist }));
 await page.evaluate(() => mountInteract());
 await until(() => !MOUNT.on && !MOUNT.tr && _eyeHeightCur < 1.69);
 const off = await page.evaluate(() => { const R = worldState.mount; return { on: MOUNT.on, d: +Math.hypot(px - R.x, pz - R.z).toFixed(2), eye: +_eyeHeightCur.toFixed(2), vis: MOUNT.g && MOUNT.g.visible, row: document.getElementById('mntrow').style.display,
   charRow: SS_CHAR_WS.mount === 1 }; });
 await page.evaluate(() => { mountAfter = window._mAfterOrig; });
 console.log(JSON.stringify({ stood, off }));
-check('S steps it back to a stand; the distance ridden counts into its km', stood.gait === 0 && stood.km > .01, stood);
+check('S steps it back to a stand; every metre ridden counts into its km', stood.gait === 0 && stood.km > .005 && Math.abs(stood.km * 1000 - stood.rode) < .5, stood);
 check('E dismounts: set down 1.2 m to its side, the eye back to a standing 1.65, the beast left standing there, the bar hidden', !off.on && Math.abs(off.d - 1.2) < .05 && Math.abs(off.eye - 1.65) < .05 && off.vis && off.row === 'none', off);
 check('the beast is the character\'s (the character row of the save)', off.charRow, off);
 // S2990 — the stable and the whistle: an inn sells its island's beasts (the Gatelands' horse at 250), one at a time, and it waits by the
@@ -101,8 +101,11 @@ const gr = await page.evaluate(() => { const out = {}; const wx = WORLD.wx, keep
 console.log(JSON.stringify(gr));
 check('a road speeds the Gatelands horse 10% and not the mule; mud takes 30% off; deep snow 40%, not for the reindeer; a town\'s pad is a walk', gr.found.road && gr.found.soil && gr.roadH === 1.1 && gr.roadM === 1 && gr.mud.m === .7 && gr.mud.why === 'mud' && gr.deepH === .6 && gr.deepR === 1 && gr.pad === true, gr);
 check('a 35° rise stops the camel (30°) and not the mule (42°)', gr.steepCamel === true && gr.steepMule === false, gr);
-await page.evaluate(() => { const R = worldState.mount; yaw = Math.atan2(-(R.x - px), -(R.z - pz)); mountInteract(); });
+const re = await page.evaluate(() => { const R = worldState.mount; let a = 0; for (; a < 16; a++) { const x = R.x + Math.cos(a * Math.PI / 8) * 1.5, z = R.z + Math.sin(a * Math.PI / 8) * 1.5; if (!currentZoneSolid(x, z)) { px = x; pz = z; break; } }
+  jumpY = activeTerrainH(px, pz); onGround = true; yaw = Math.atan2(-(R.x - px), -(R.z - pz));
+  return { near: mountNear(), took: mountInteract(), tr: MOUNT.tr, on: MOUNT.on, onGround, dead, lid, zone: activeZoneId, swim: WORLD.isSwimming() }; });
 await until(() => MOUNT.on);
+const reOn = await page.evaluate(() => MOUNT.on); if (!reOn) console.log('  remount refused', JSON.stringify(re));
 const ft0 = await page.evaluate(() => { WORLD.devUnlockAll(); const t = SITES.filter(t => t.kind === 'town' || t.kind === 'village').map(t => ({ t, d: Math.hypot(t.x - px, t.z - pz) })).filter(o => o.d > 300).sort((a, b) => a.d - b.d)[0];
   if (!t) return null; const a = WORLD.arrivalFor(t.t.id); const dist = Math.hypot(a.x - px, a.z - pz), m0 = worldState.gameTimeAbsMinutes; const ok = WORLD.fastTravel(t.t.id);
   return { id: t.t.id, ok, on: MOUNT.on, dist: Math.round(dist), mins: Math.round(worldState.gameTimeAbsMinutes - m0), half: Math.round(dist / 3.83 / 60 * 60 * .5), full: Math.round(dist / 3.83 / 60 * 60), ax: a.x, az: a.z }; });
