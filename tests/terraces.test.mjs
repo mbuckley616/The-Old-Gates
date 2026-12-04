@@ -59,7 +59,14 @@ for (const id of SITES_) {
       const at = hs.map(h => { const x = h.doorX, z = h.doorZ; /* the door, on its own lot's band (S2797) */ return { x, z, band: terrBand(T, terrSV(T, x, z)[0]), h: h.kit.o.tower.h, head: h.kit.o.tower.head }; });
       let near = 1e9; for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) near = Math.min(near, Math.hypot(at[i].x - at[j].x, at[i].z - at[j].z));
       return { n: at.length, at, near: +near.toFixed(1), towerK: ch && ch.kit.towerK }; }, id);
-    check(`${id}: two merchants' towers or more above the waterfront, 18–30 m, their doors 10 m apart or more (the lots 14), and the church's campanile`, t.n >= 2 && t.at.every(a => a.band >= 1 && a.h >= 18 && a.h <= 30) && t.near >= 10 && t.towerK === 1.7, t); }
+    check(`${id}: two merchants' towers or more above the waterfront, 18–30 m, their doors 10 m apart or more (the lots 14), and the church's campanile`, t.n >= 2 && t.at.every(a => a.band >= 1 && a.h >= 18 && a.h <= 30) && t.near >= 10 && t.towerK === 1.7, t);
+    /* S3022 (#2418 C, its third part): and its harbour light on a 45 m mole off the quay, walked at the quay's height to the light's door, the base a solid, the fire lit only by night */
+    const L = await page.evaluate(id => { const S = WORLD.settlements.get(id), H = S.harbourLight, sd = shoreDir(S.site); if (!H || H.none) return { none: true };
+      const walk = []; for (let t = .5; t <= H.len - 9; t += 2) walk.push(+activeTerrainH(H.x + sd.dx * t, H.z + sd.dz * t).toFixed(2));
+      const lamp = S.lamps.find(l => l.glass && l.glass.name === 'harbour fire'); forceTime(12); tickSettlements(0, true); const day = lamp && lamp.glass.visible; forceTime(22); tickSettlements(0, true); const night = lamp && lamp.glass.visible; forceTime(17.5);
+      return { u: H.u, top: H.top, tris: H.tris, draws: H.draws, lo: Math.min(...walk), hi: Math.max(...walk), base: solidAt(H.x + sd.dx * (H.len - 4.5), H.z + sd.dz * (H.len - 4.5)), root: solidAt(H.x + sd.dx * 2, H.z + sd.dz * 2), day, night }; }, id);
+    console.log(id, 'harbour light', JSON.stringify(L));
+    check(`${id}: its harbour light stands 30–36 m on a mole walked at 1.1 m to its door (its base a solid, under 5,000 triangles), the fire lit by night alone`, !L.none && L.top >= 30 && L.top <= 36 && L.lo >= 1.05 && L.hi <= 1.6 && L.base && !L.root && L.tris < 5000 && L.night === true && L.day === false, L); }
 }
 const flat = await page.evaluate(() => ['dunmore'].map(id => { const t = WORLD.siteAnywhere(id); return t && terrSpec(t); }));
 check('Dunmore stays on its pad', flat.every(x => !x), flat);
