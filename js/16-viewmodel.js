@@ -231,18 +231,28 @@ function _fistBridge(shoulder,fist){const b=buildArmBridge();b.userData.shoulder
 // The left mirrors them. rest: low in the corners, thumbs up; jab: out at the middle of the view, palm down; guard: both
 // fists before the face; cock: the power punch's draw, back by the shoulder.
 const FIST_POSE={rest:[.18,-.215,-.48,.85,.2,-.45],jab:[.035,-.13,-.74,.1,.02,0],guard:[.09,-.075,-.4,1.3,.18,-.4],cock:[.24,-.19,-.36,1,.3,-.55],
-  press:[.15,-.24,-.62,.05,.05,-.1]}; /* S1401 — the mantle's: low before you, palm down on the ledge (vmMantle) */
+  press:[.15,-.24,-.62,.05,.05,-.1], /* S1401 — the mantle's: low before you, palm down on the ledge (vmMantle) */
+  rein:[.085,-.2,-.52,.6,.12,-.25]}; /* S3006 — in the saddle: both fists low before you and close together, knuckles forward, at the reins */
 function vmFistPose(gb,pb,sway,bob){
   const u=vmSword.userData,fL=u.fistL,SP=ANIM_PARAMS.swing,R=FIST_POSE;
   const ease=t=>(1-Math.cos(Math.max(0,Math.min(1,t))*Math.PI))/2,mix=(A,B,t)=>A.map((v,i)=>v+(B[i]-v)*t);
   // the jab: a short draw, out to full reach as the strike lands (impactPoint), held a beat, and back
   const p=u.swingMax>0?1-swingT/u.swingMax:0,ip=Math.max(.2,Math.min(.8,SP.impactPoint||.5)),a=ip*.35;let e=0;
   if(p>0)e=p<a?-.25*ease(p/a):p<ip?-.25+1.25*ease((p-a)/(ip-a)):p<ip+.1?1:1-ease((p-ip-.1)/(.9-ip));
-  let r=mix(mix(R.rest,R.guard,gb),R.cock,pb);
+  const rn=fpReinK();let r=mix(mix(mix(R.rest,R.rein,rn),R.guard,gb),R.cock,pb);
   r=e>=0?mix(r,R.jab,e):mix(r,R.cock,-e);
   if(u.swingIsPower&&e>0){r[1]+=.02*e;r[2]-=.07*e;}
   vmSword.position.set(r[0]+sway,r[1]+bob,r[2]);vmSword.rotation.set(r[3],r[4],r[5]);
-  if(fL){const l=mix(R.rest,R.guard,gb);fL.position.set(-l[0]+sway,l[1]+bob,l[2]);fL.rotation.set(l[3],-l[4],-l[5]);}}
+  if(fL){const l=mix(mix(R.rest,R.rein,rn),R.guard,gb);fL.position.set(-l[0]+sway,l[1]+bob,l[2]);fL.rotation.set(l[3],-l[4],-l[5]);}}
+/* S3006 — in the saddle the first-person hand is empty, as third person's is (S2994's tpRideSlung): the weapon goes down to where it is
+   worn by S2466's sheathe, the fists come up to the reins (FIST_POSE.rein), and on the ground the weapon comes up again by the draw. A look
+   only: 74-strikes.js's SHEATHED is not touched. fpRideTick (called by tpUpdate each frame) rebuilds the view when the saddle's state turns;
+   buildViewmodel builds the empty hand while it holds. FP_RIDE.k eases the fists to the reins over the 0.6 s up */
+const FP_RIDE={s:false,in:false,k:0,t:null};
+function fpRideSlung(){return typeof tpRideSlung==='function'&&tpRideSlung()&&!(typeof SHEATHED!=='undefined'&&SHEATHED);}
+function fpRideTick(){const s=fpRideSlung();if(s===FP_RIDE.s)return;FP_RIDE.s=s;if(typeof sheathView==='function')sheathView();else buildViewmodel();}
+function fpReinK(){const on=typeof mountRiding==='function'&&mountRiding(),now=performance.now()/1000,dt=FP_RIDE.t==null?0:Math.min(.1,Math.max(0,now-FP_RIDE.t));FP_RIDE.t=now;
+  FP_RIDE.k=on?Math.min(1,FP_RIDE.k+dt/.6):Math.max(0,FP_RIDE.k-dt/.4);return FP_RIDE.k*FP_RIDE.k*(3-2*FP_RIDE.k);}
 // S1401 — the mantle's pull in first person (S1385): empty-handed, both fists come down onto the ledge before you, palms flat
 // (FIST_POSE.press), and sink below the view as the pull lifts you past them; a held weapon's hand goes to the ledge with it, so
 // the weapon drops out of the view's lower edge, lying flat. Both come back as you stand. Laid over the pose the loop set this
@@ -309,7 +319,7 @@ function fpDrawAt(){const k=vmSword&&vmSword.userData.kit,u=vmSword&&vmSword.use
   let a='hip';try{if(k&&typeof tpSheathAt==='function')a=tpSheathAt(k,EQ.weapon);}catch(e){}return FP_DRAW_AT[a]||FP_DRAW_AT.hip;}
 function fpDrawNow(){return FP_DRAW.now?FP_DRAW.now():performance.now()/1000;}
 function fpDrawDrop(){const D=FP_DRAW;for(const o of [D.ghost,D.gArm,D.gL])if(o&&o.parent)o.parent.remove(o);D.ghost=D.gArm=D.gL=null;}
-function fpDrawSeen(){const D=FP_DRAW,sh=typeof SHEATHED!=='undefined'&&!!SHEATHED,was=D.sh;D.sh=sh;
+function fpDrawSeen(){const D=FP_DRAW,sh=typeof SHEATHED!=='undefined'&&!!SHEATHED||FP_RIDE.in,was=D.sh;D.sh=sh; /* S3006 — the saddle's slung weapon goes and comes as a sheathe and a draw */
   if(was===null||was===sh||!started||!vmSword||typeof thirdPerson!=='undefined'&&thirdPerson){return;}
   fpDrawDrop();D.to=fpDrawAt();D.ghost=vmSword;D.gL=vmSword.userData.fistL||null;D.gArm=vmArmR;D.gP=vmSword.position.clone();D.gR=vmSword.rotation.clone();
   D.gLP=D.gL?D.gL.position.clone():null;vmSword=null;vmArmR=null;D.t0=fpDrawNow();D.from=null;}
@@ -350,6 +360,7 @@ let _fpSwordH=0;
 function fpSwordFit(k){const w=k.children[0];if(!w)return;const h=o=>{const b=new THREE.Box3().setFromObject(o);return b.max.y-b.min.y;};
   if(!_fpSwordH)_fpSwordH=h(buildWeapon('sword'));const s=_fpSwordH/Math.max(.1,h(w));w.scale.multiplyScalar(s);}
 function buildViewmodel(){
+  if(EQ.weapon&&fpRideSlung()){const w=EQ.weapon;EQ.weapon=null;FP_RIDE.in=true;try{return buildViewmodel();}finally{EQ.weapon=w;FP_RIDE.in=false;}} /* S3006 — the hands at the reins in the saddle */
   if(typeof workShown==='function'){const t=workShown();if(t&&EQ.weapon!==(t.bare?null:t))return workWield(buildViewmodel);} /* S2225 — the net's bare hands: the hand empty is already its own */ /* S1520 — the pick or the hatchet while you work (54-thirdperson.js) */
   fpDrawSeen(); /* S2466 — a draw or a sheathe keeps the hand it leaves as the ghost that goes (vmDraw) */
   if(vmSword){if(vmSword.userData.fistL)VM_SCENE.remove(vmSword.userData.fistL);VM_SCENE.remove(vmSword);vmSword=null;}
