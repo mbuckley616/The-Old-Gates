@@ -61,7 +61,8 @@ function mats() {
     gold: std(0xc8952e, { rough: .35, metal: .7 }), leaf: std(AUR.leaf, { rough: .9 }), leaf2: std(AUR.leaf2, { rough: .95 }), bloom: std(AUR.bloom, { rough: .8 }),
     /* the courtyard house's (Session 899) */ pave: mat('limestone', { ns: 1.0, rough: .8 }), floor: mat('flag', { ns: .7, color: 0xf0a078, rough: .7 }), orange: std(0xe07a1c, { rough: .6 }),
     water: new THREE.MeshStandardMaterial({ color: 0x2f6f82, roughness: .05, metalness: .1, transparent: true, opacity: .78 }),
-    /* the church's inside (Session 947): the dome painted night blue, its lights seen from within */ heaven: mat('plaster', { ns: .3, color: 0x2a3e72, rough: .95 }), sky: new THREE.MeshStandardMaterial({ color: 0xdfe8f0, emissive: new THREE.Color(.85, .9, 1), emissiveIntensity: 1.1, roughness: 1 }) };
+    /* the church's inside (Session 947): the dome painted night blue, its lights seen from within */ heaven: mat('plaster', { ns: .3, color: 0x2a3e72, rough: .95 }), sky: new THREE.MeshStandardMaterial({ color: 0xdfe8f0, emissive: new THREE.Color(.85, .9, 1), emissiveIntensity: 1.1, roughness: 1 }),
+    /* the harbour light's fire (Session 3008) */ flame: new THREE.MeshStandardMaterial({ color: 0x2a1406, emissive: new THREE.Color(1, .72, .38), emissiveIntensity: 1.4, roughness: .5 }) };
   M.pantile.side = THREE.DoubleSide; M.awning.side = THREE.DoubleSide; return M;
 }
 const TEXTURED = new Set(['wall', 'stone', 'plinth', 'pantile', 'zellige', 'glaze', 'cedar', 'door', 'awning', 'pave', 'floor']);
@@ -373,7 +374,7 @@ export function aurenneCourtyard(o = {}, r = stream('courtyard')) {
 // Weaver's sign, a gilt shuttle; an arcaded porch across the front; a square bell tower with an open belfry and a little dome.
 // o.rank 'village' | 'town' | 'cathedral' (Michael's C on #294, Session 885: the dome by rank, a village's limewashed, a town's and the
 // cathedral's in blue glaze; a church with corner domes is a cathedral unless told), o.dome 'blue' | 'white' (overrides the rank),
-// o.w (the cube, 12 to 22 m), o.tower 0 | 1 | 2, o.corners (four small domes at the cube's corners,
+// o.w (the cube, 12 to 22 m), o.tower 0 | 1 | 2, o.towerK (Session 3008: the bell tower's height × this, a campanile; 1 as before), o.corners (four small domes at the cube's corners,
 // a cathedral's), o.wall (a wall colour index), o.interior (Session 947, rooms.js: no dark fill and no door leaves, the ceiling open in a
 // round oculus into the drum, which is lined inside with its lights glowing, under a dome painted inside).
 // aurenneChurch(o, r) -> { group, roofTop, tris, draws, kind: 'church', front, inner: {W, D, T, pl, H, top, R, Ri, y0, dh} }.
@@ -435,7 +436,7 @@ export function aurenneChurch(o, r) {
     put(box(W + .6, .3, pd + .2), 'stone', 0, pl + ah + .15, D / 2 + pd / 2 - .1); put(box(W + .4, .5, .04), 'zellige', 0, pl + ah - .45, az + .32);
     put(box(W + .5, .55, .3), wallK, 0, pl + ah + .57, az + .1); }
   // the bell tower: a square shaft with slit windows, a string course, an open belfry with a bell in it, a cornice and a small dome
-  let towerTop = 0; for (let t = 0; t < (o.tower ?? 1); t++) { const sx = t ? -1 : 1, s = 3.6, Ht = +(H * 1.9).toFixed(2), bh = 4.2, x = sx * (W / 2 + s / 2 + .4), z = D / 2 + pd - s / 2 - .2, sh = Ht - bh;
+  let towerTop = 0; for (let t = 0; t < (o.tower ?? 1); t++) { const sx = t ? -1 : 1, s = 3.6 * (o.towerK > 1 ? 1.12 : 1), Ht = +(H * 1.9 * (o.towerK || 1)).toFixed(2), bh = 4.2, x = sx * (W / 2 + s / 2 + .4), z = D / 2 + pd - s / 2 - .2, sh = Ht - bh;
     put(box(s + .4, pl, s + .4), 'plinth', x, pl / 2, z); put(box(s, sh, s), wallK, x, pl + sh / 2, z);
     for (let k = 1; k <= 3; k++) put(box(.28, 1.2, .06), 'dark', x, pl + k * sh / 4, z + s / 2 + .01);
     put(box(s + .3, .3, s + .3), 'stone', x, pl + sh * .55, z); put(box(s + .4, .35, s + .4), 'stone', x, pl + sh + .17, z);
@@ -582,6 +583,60 @@ export function aurenneAcademy(o, r) {
     for (let i = 0; i < P.count; i++) { const k = 1 + .12 * Math.sin(P.getY(i) * 5 + Math.atan2(P.getZ(i), P.getX(i)) * 5 + r() * .5); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); } g.computeVertexNormals(); put(g, 'leaf2', cx, pl, cz); }
   put(box(W * .5, .45, .5), 'stone', 0, pl + .22, D / 2 - T - .5);
   const out = finish(); out.group.userData = { roofTop: out.roofTop, kind: 'academy', towerTops: tops }; return { ...out, kind: 'academy', front: D / 2 + 3.4, towerTops: tops, arches: fr.filter(h => h.y < 1).map(h => h.x), inner: { W, D, T, pl, H, towers, bench: { x0: -W * .25, x1: W * .25, z0: D / 2 - T - .75, z1: D / 2 - T - .25, y: pl + .45 } } };
+}
+
+// ── a merchant house's tower and the harbour light (Session 3008, card F6, a prototype for the harbour view's gap: P10b's Golden
+// Hour, OG-147, a port rising in towers; OG-061 draws slender square towers over every coastal town and a lighthouse among its
+// "ports and coastal structures"). The canon (§1.3): the Compact is merchant houses, Factors over the houses' ports, "the sea is a road".
+// aurenneTower(o, r): a square shaft of limewashed ashlar (o.s 3.6 to 4.6 m a side, o.h 18 to 30 m to its cornice), string courses
+// every storey or two, small arched lights up its front, and a head of one of three kinds: 'loggia' (an open room of an arch a side
+// under a flat roof and parapet), 'dome' (the loggia under a little blue dome and a gilt ball), 'merlons' (a crenellated parapet on
+// corbels, the Compact's stepped merlons); o.head picks one, or the stream does.
+// aurenneLight(o, r): a square base (o.base 8 m) on the mole, a round shaft tapering to its gallery (o.h 26 m), the gallery on corbels
+// with an iron rail, the lantern of eight arched openings with the fire inside it (lit, 'flame'), a small blue dome and a gilt finial.
+// Both -> { group, roofTop, tris, draws, kind }.
+export function aurenneTower(o = {}, r = stream('tower')) {
+  const { put, wallGeo, box, finish } = aurKit(), s = o.s || +(3.6 + r() * 1).toFixed(2), Ht = o.h || +(18 + r() * 12).toFixed(1), wallK = 'wall:' + (o.wall ?? Math.floor(r() * AUR.walls.length)), pl = .5;
+  const head = o.head || ['loggia', 'dome', 'merlons'][Math.floor(r() * 3)], domeUV = (g, rad) => { g.userData.uvRep = [Math.max(1, Math.round(2 * Math.PI * rad * UVS.glaze)), Math.max(1, Math.round(rad * 1.7 * UVS.glaze))]; return g; };
+  const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), n);
+  put(box(s + .5, pl, s + .5), 'plinth', 0, pl / 2, 0); put(box(s, Ht, s), wallK, 0, pl + Ht / 2, 0);
+  // string courses and lights: one band every 6 to 8 m, a pair of slit lights on the front and the sea side between them
+  const nb = Math.max(2, Math.round(Ht / 7)); for (let k = 1; k < nb; k++) { const y = pl + k * Ht / nb; put(box(s + .24, .22, s + .24), 'stone', 0, y, 0); }
+  for (let k = 0; k < nb; k++) { const y = pl + (k + .45) * Ht / nb; for (const f of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { if (r() < .35) continue; const w = .42, h = 1.1, g = new THREE.Shape(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.lineTo(w / 2, h - w / 2); g.absarc(0, h - w / 2, w / 2, 0, Math.PI, false); g.lineTo(-w / 2, 0);
+    put(new THREE.ShapeGeometry(g, 6), 'dark', Math.sin(f) * (s / 2 + .01), y, Math.cos(f) * (s / 2 + .01), f); } }
+  let top = pl + Ht;
+  if (head === 'merlons') { put(box(s + .7, .5, s + .7), 'stone', 0, top + .25, 0); for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { const a = -s / 2 - .1 + (k + .5) * (s + .2) / 4, [x, z] = [[a, s / 2 + .2], [a, -s / 2 - .2], [s / 2 + .2, a], [-s / 2 - .2, a]][i];
+      put(box(i < 2 ? .55 : .35, .9, i < 2 ? .35 : .55), wallK, x, top + .95, z); put(box(i < 2 ? .3 : .3, .3, .3), wallK, x, top + 1.55, z); } top += 1.7; }
+  else { // the loggia: four arched sides on piers, a cornice and a flat roof behind a parapet (or the little dome)
+    const lh = 3.4; for (let f = 0; f < 4; f++) { const ry = f * Math.PI / 2; put(wallGeo(s, lh, [{ x: 0, y: 0, w: s - 1.3, h: lh - .6, arch: 1 }], .45), wallK, Math.sin(ry) * (s / 2 - .22), top, Math.cos(ry) * (s / 2 - .22), ry); }
+    put(box(s - .6, .1, s - .6), 'dark', 0, top + .05, 0); put(box(s + .6, .35, s + .6), 'stone', 0, top + lh + .17, 0); top += lh + .35;
+    if (head === 'dome') { const rt = s * .42, pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; pts.push([Math.max(.001, rt * Math.cos(a)), rt * 1.15 * Math.sin(a)]); }
+      put(new THREE.CylinderGeometry(rt, rt, .7, 20), wallK, 0, top + .35, 0); put(domeUV(lathe(pts, 22), rt), 'glaze', 0, top + .7, 0); put(new THREE.SphereGeometry(.2, 10, 8), 'gold', 0, top + .7 + rt * 1.15 + .2, 0); top += .9 + rt * 1.15 + .3; }
+    else { for (const sz of [1, -1]) put(box(s + .5, .7, .3), wallK, 0, top + .35, sz * (s / 2 + .1)); for (const sx of [-1, 1]) put(box(.3, .7, s - .1), wallK, sx * (s / 2 + .1), top + .35, 0); top += .7; } }
+  const out = finish(); out.group.userData = { roofTop: out.roofTop, kind: 'tower', head }; return { ...out, kind: 'tower', head, h: Ht, s };
+}
+export function aurenneLight(o = {}, r = stream('light')) {
+  const { put, wallGeo, box, finish } = aurKit(), B = o.base || 8, Ht = o.h || 26, wallK = 'wall:' + (o.wall ?? 4), bh = 6;
+  const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), n);
+  // the base: a square block with a door to the mole and a cornice, its roof a terrace
+  put(box(B, bh, B), wallK, 0, bh / 2, 0); put(box(B + .5, .4, B + .5), 'stone', 0, bh + .2, 0); put(box(1.3, 2.4, .1), 'dark', 0, 1.2, -B / 2 - .02);
+  for (const sz of [1, -1]) put(box(B + .2, .8, .3), wallK, 0, bh + .8, sz * (B / 2)); for (const sx of [-1, 1]) put(box(.3, .8, B), wallK, sx * (B / 2), bh + .8, 0);
+  // the shaft: round, battered from 2.6 m to 1.9 m a radius, with a string course and a slit light on each third
+  const r0 = 2.6, r1 = 1.9, sh = Ht - bh; put(new THREE.CylinderGeometry(r1, r0, sh, 28), wallK, 0, bh + sh / 2, 0);
+  for (const k of [1, 2]) { const y = bh + k * sh / 3, rr = r0 + (r1 - r0) * k / 3; put(new THREE.TorusGeometry(rr + .05, .14, 6, 28), 'stone', 0, y, 0, 0, Math.PI / 2);
+    for (let i = 0; i < 2; i++) { const a = i * Math.PI + k; put(box(.3, 1.0, .05), 'dark', Math.sin(a) * (rr + .02), y - sh / 6, Math.cos(a) * (rr + .02), a); } }
+  // the gallery on corbels and its rail
+  const gy = Ht; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; put(box(.35, .6, .7), 'stone', Math.sin(a) * (r1 + .25), gy - .4, Math.cos(a) * (r1 + .25), a); }
+  put(new THREE.CylinderGeometry(r1 + .9, r1 + .9, .3, 28), 'stone', 0, gy, 0);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; put(new THREE.CylinderGeometry(.03, .03, 1.0, 5), 'iron', Math.sin(a) * (r1 + .8), gy + .65, Math.cos(a) * (r1 + .8)); }
+  put(new THREE.TorusGeometry(r1 + .8, .04, 4, 28), 'iron', 0, gy + 1.15, 0, 0, Math.PI / 2);
+  // the lantern: eight piers round the fire, a cornice, the dome and the finial
+  const lr = 1.45, lh = 3.2; for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * Math.PI * 2; put(box(.3, lh, .3), 'stone', Math.sin(a) * lr, gy + .15 + lh / 2, Math.cos(a) * lr, a); }
+  put(new THREE.CylinderGeometry(lr - .3, lr - .3, lh * .7, 12), 'flame', 0, gy + .15 + lh * .45, 0);
+  put(new THREE.CylinderGeometry(lr + .35, lr + .35, .35, 24), 'stone', 0, gy + .15 + lh + .17, 0);
+  { const rt = lr + .1, pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; pts.push([Math.max(.001, rt * Math.cos(a)), rt * 1.1 * Math.sin(a)]); } const g = lathe(pts, 22); g.userData.uvRep = [Math.max(1, Math.round(2 * Math.PI * rt * UVS.glaze)), Math.max(1, Math.round(rt * 1.7 * UVS.glaze))]; put(g, 'glaze', 0, gy + .15 + lh + .35, 0); }
+  const fy = gy + .15 + lh + .35 + (lr + .1) * 1.1; put(new THREE.CylinderGeometry(.05, .05, 1.4, 6), 'gold', 0, fy + .6, 0); put(new THREE.SphereGeometry(.22, 10, 8), 'gold', 0, fy + .35, 0);
+  const out = finish(); out.group.userData = { roofTop: out.roofTop, kind: 'light' }; return { ...out, kind: 'light', h: Ht, fire: gy + .15 + lh * .45 };
 }
 
 // ── the Gatelands house (Session 818): the lane slice's house (street.js, Session 769; Michael approved the slices, 12 Oct)
