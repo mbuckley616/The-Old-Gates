@@ -315,7 +315,7 @@
   // on the side of the quay away from the breakwater, the warehouse and the tithe house (the quay's +F, the tavern's side), past the tavern.
   // Lines parallel to the quay from 34 m off it out to 70 m, 6 m apart: on each the mole's root is where the ground walking out from the town
   // first comes down to the quay's height (1.1), with land behind it (over 1.1 three metres back, under 4); it passes when its whole length
-  // past 8 m and both its flanks stand in the sea between 0.5 and 14 m down, no road's bed, settlement solid or other site's pad is within
+  // past 8 m and both its flanks stand over ground lower than its top (a shelving foreshore is passed) and under 14 m down, no road's bed, settlement solid or other site's pad is within
   // 6 m of its root, and the light's head is at least 3 m down. The nearest line wins. Read when the port is built, after the cell's stamps.
   // -> {x, z (the root), ry (+z out along the quay's heading), len, u, s0, depth} or null. New look only.
   const MOLE_LEN=45,MOLE_W=9,MOLE_Y=1.1;
@@ -326,7 +326,7 @@
     const hit=(x,z)=>(sol||[]).some(b=>{const dx=x-b.cx,dz=z-b.cz;if(b.c!==undefined){const lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c;return Math.abs(lx)<b.rx+3&&Math.abs(lz)<b.rz+3;}return Math.abs(dx)<b.rx+3&&Math.abs(dz)<b.rz+3;});
     for(let u=34;u<=70;u+=6){let s0=null;for(let s=-40;s<=40;s+=.5){const h=worldH(...at(u,s));if(h<=MOLE_Y){s0=s;break;}}
       if(s0==null)continue;{const hb=worldH(...at(u,s0-3));if(!(hb>MOLE_Y&&hb<4))continue;}
-      let ok=true,deep=0;for(let t=8;t<=MOLE_LEN&&ok;t+=3)for(const v of [-MOLE_W/2,0,MOLE_W/2]){const b=worldH(...at(u+v,s0+t));if(!(b<SEA_Y-.5&&b>SEA_Y-14)){ok=false;break;}deep=Math.min(deep,b);}
+      let ok=true,deep=0;for(let t=8;t<=MOLE_LEN&&ok;t+=3)for(const v of [-MOLE_W/2,0,MOLE_W/2]){const b=worldH(...at(u+v,s0+t));if(!(b<MOLE_Y-.3&&b>SEA_Y-14)){ok=false;break;}deep=Math.min(deep,b);}
       if(!ok||worldH(...at(u,s0+MOLE_LEN-4.5))>SEA_Y-3)continue;
       const [x,z]=at(u,s0);let clear=true;
       for(const v of [-MOLE_W/2,0,MOLE_W/2])for(const t of [-2,4,12]){const [px,pz]=at(u+v,s0+t),ri=roadInfo(px,pz,true);if((ri&&ri.d<ROAD_HALF+2)||hit(px,pz)){clear=false;break;}}
