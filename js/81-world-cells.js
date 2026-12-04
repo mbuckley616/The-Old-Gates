@@ -198,6 +198,7 @@
       }
       c.sites.push({id:`c${i}_${j}_s${k}`,name:kind==='camp'?`${genName(r,reg)} Camp`:kind==='ruin'?`Ruins of ${genName(r,reg)}`:genName(r,reg),kind,x:p.x,z:p.z,pad,cell:key(i,j),reg,shore:p.shore||null});
     });
+    spreadSites(c,ox,oz); /* S2997 — no two settlements' pads over each other */
     // points of interest: one to three per province, on dry ground away from the others
     {const nPoi=3+Math.floor(r()*4);for(let k=0;k<nPoi;k++){const POI_W=['glade','glade','glade','shrine','shrine','shrine','tower','tower','lair','bcamp'];const kind=POI_W[Math.floor(r()*POI_W.length)];let x=ox+220+r()*(SIZE-440),z=oz+220+r()*(SIZE-440),ok=false;
       for(let t2=0;t2<14&&!ok;t2++){x=ox+220+r()*(SIZE-440);z=oz+220+r()*(SIZE-440);ok=seaBare(x,z,c.islets)<.08&&!c.sites.some(t=>Math.hypot(t.x-x,t.z-z)<t.pad+POI_PAD[kind]+40);}
@@ -228,6 +229,31 @@
     return c;
   }
   function key(i,j){return cellKey(i,j);}
+  /* S2997 — a cell's settlements kept off each other's pads. The lattice puts each candidate down on its own: a port walks out to the shore and
+     a village is nudged inland off the wet, so the two could meet (Selira's flat pad 49 m from Qarara's middle levelled the port's top two
+     terraces back to 1.8 m, and the harbour read as a low strip, the gap in aurenne-harbour against P10b's Golden Hour; on seed 1, 14 pairs,
+     four ports 4 to 19 m from another). For each pair nearer than their pads and 30 m: the one that is not a port (the later if both are not)
+     steps straight away from the other (then on bearings 45°, 90° and 135° off it), 10 m at a time, to dry ground clear of every other, inside its cell; a port (when both are) steps along its shore and
+     walks out to it again, as the lattice placed it. A site that finds no room in 400 m stays where it was. Moves only: no site is dropped and
+     no roll is taken, so the cell's stream, its ids and everything after are as they were. */
+  function spreadSites(c,ox,oz){
+    const S=c.sites.filter(t=>t.pad>0&&!t.islet),gap=(A,B)=>A.pad+B.pad+30;
+    const inCell=(M,x,z)=>(M.kind==='port'&&M.shore&&M.shore[0]||x>ox+40&&x<ox+SIZE-40)&&(M.kind==='port'&&M.shore&&M.shore[1]||z>oz+40&&z<oz+SIZE-40); /* a port's shore-ward axis is the shore's */
+    const clear=(M,x,z)=>inCell(M,x,z)&&S.every(o=>o===M||Math.hypot(o.x-x,o.z-z)>=gap(M,o));
+    const move=(M,F)=>{let ux=M.x-F.x,uz=M.z-F.z,d=Math.hypot(ux,uz);
+      if(M.kind==='port'&&M.shore){const sx=-M.shore[1],sz=M.shore[0],sg=(ux*sx+uz*sz)>=0?1:-1;
+        for(let k=1;k<=40;k++){const bx=M.x+sx*sg*k*10-M.shore[0]*200,bz=M.z+sz*sg*k*10-M.shore[1]*200;let found=null;
+          for(let e=0;e<=1300;e+=20)if(seaBare(bx+M.shore[0]*e,bz+M.shore[1]*e,c.islets)>.5){found=e;break;}
+          if(found==null||found<40)continue;const x=bx+M.shore[0]*(found-62),z=bz+M.shore[1]*(found-62);if(clear(M,x,z)){M.x=x;M.z=z;return true;}}
+        return false;}
+      if(d<1){ux=1;uz=0;d=1;}const a0=Math.atan2(uz/d,ux/d);
+      for(const da of [0,.785,-.785,1.571,-1.571,2.356,-2.356]){const cx=Math.cos(a0+da),cz=Math.sin(a0+da); /* straight away first, then wider */
+        for(let k=1;k<=40;k++){const x=M.x+cx*k*10,z=M.z+cz*k*10;if(seaBare(x,z,c.islets)<=.12&&clear(M,x,z)){M.x=x;M.z=z;return true;}}}
+      return false;};
+    for(let pass=0;pass<3;pass++){let moved=0;
+      for(let b=1;b<S.length;b++)for(let a=0;a<b;a++){const A=S[a],B=S[b];if(Math.hypot(A.x-B.x,A.z-B.z)>=gap(A,B))continue;
+        const M=B.kind==='port'&&A.kind!=='port'?A:B;if(move(M,M===A?B:A))moved++;}
+      if(!moved)break;}}
   function addPortals(c,S_){const {i,j}=c;
     ['E','S','W','N'].forEach(sd=>{
       const ni=i+(sd==='E'?1:sd==='W'?-1:0),nj=j+(sd==='S'?1:sd==='N'?-1:0);
