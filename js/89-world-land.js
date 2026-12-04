@@ -152,6 +152,45 @@ vec3 landCol(vec3 base){
   m.customProgramCacheKey=()=>'og-land-terrain';
   LAND.mat=m;return m;
 }
+// ── S2987 — the far terrain's fells: snow fields broken by dark rock ribs (the mark-upland view against P10b's Snowy Peaks, OG-147) ──
+// The far terrain (buildFarFor, js/80) drew with VC_MAT, its vertex colour alone on a 16-32 m grid: every range past the near tiles was a
+// smooth blue-grey cone with a paler top, where the panel's peaks are white snow cut by dark ribs of rock running down their faces. On the
+// new look the far mesh takes this material instead: on cold ground (aCold, the Mark's: snowLineAt under 30 m, set per far vertex) and
+// over 25-55 m, any slope that is snow or the cold slate is laid again per pixel. Rock ribs and couloirs run down the fall line (a noise
+// stretched seven times taller than wide, sampled on whichever vertical plane the face turns to, as the sea cliffs' joints are, so a
+// curved face has no seam), the steeper the face the more rock shows, and a bump from the same noise lets the ribs take the light.
+// Flat snow, the moor and every warm island draw as before. No draw and no triangle: one more program.
+function landFarMat(){
+  if(LAND.farMat)return LAND.farMat;
+  const m=new THREE.MeshLambertMaterial({vertexColors:true});
+  m.onBeforeCompile=s=>{
+    s.vertexShader='attribute float aCold;\nvarying vec3 vFW;\nvarying vec3 vFN;\nvarying float vFCold;\n'+s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n vFW = (modelMatrix * vec4(position, 1.)).xyz; vFN = normalize(mat3(modelMatrix) * normal); vFCold = aCold;');
+    s.fragmentShader='varying vec3 vFW;\nvarying vec3 vFN;\nvarying float vFCold;\nfloat fH = 0., fM = 0.;\n'+LAND_NOISE+`
+vec3 farCol(vec3 base){
+  float slope = 1. - clamp(vFN.y, 0., 1.);
+  float lum = dot(base, vec3(.299, .587, .114)), blue = base.b - base.r;
+  float snowy = smoothstep(.5, .66, lum) * smoothstep(-.03, .01, blue);
+  float slate = smoothstep(.03, .09, blue) * (1. - smoothstep(.45, .6, lum));
+  float mtn = vFCold * clamp(snowy + slate, 0., 1.) * smoothstep(.05, .16, slope) * smoothstep(25., 55., vFW.y);
+  if (mtn < .001) return base;
+  vec2 wn = vFN.xz * vFN.xz + 1e-4; wn /= wn.x + wn.y;
+  float rib = lfb(vec2(vFW.z / 19., vFW.y / 130.)) * wn.x + lfb(vec2(vFW.x / 19., vFW.y / 130.)) * wn.y;
+  float fine = lvn(vec2(vFW.z / 6., vFW.y / 48.)) * wn.x + lvn(vec2(vFW.x / 6., vFW.y / 48.)) * wn.y, blot = lfb(vFW.xz / 90.);
+  float s = slope * 1.9 + (rib - .5) * 1.3 + (fine - .5) * .45 + (blot - .5) * .35;
+  float snowK = 1. - smoothstep(.38, .44, s);
+  vec3 rock = vec3(.075, .1, .175) * (.75 + .6 * fine) * (.85 + .3 * blot);
+  vec3 snow = vec3(.86, .87, .9) * (.93 + .1 * blot);
+  fH = rib * .75 + fine * .25; fM = mtn;
+  return mix(base, mix(rock, snow, snowK), mtn); }
+vec3 farBump(vec3 sp, vec3 sn, vec2 dH, float fd){
+  vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp)), R1 = cross(sy, sn), R2 = cross(sn, sx);
+  float det = dot(sx, R1) * fd; return normalize(abs(det) * sn - sign(det) * (dH.x * R1 + dH.y * R2)); }
+`+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb = farCol(vColor);')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if (fM > .001) normal = farBump(-vViewPosition, normal, vec2(dFdx(fH), dFdy(fH)) * 4. * fM, faceDirection);');};
+  m.customProgramCacheKey=()=>'og-land-far';
+  LAND.farMat=m;return m;
+}
 // ── S2682 — the haze and the grade as uniforms every material shares (the light-and-grade card) ─────────────────────
 // Two things the frame needs from every lit material, set per frame by the clock: an aerial haze over three's own fog, and the
 // grade's warmth, saturation and contrast (and the corruption level's drain and hue turn, visual-foundation.md, 0 for now). three
