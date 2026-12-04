@@ -108,9 +108,11 @@ check('a 35° rise stops the camel (30°) and not the mule (42°)', gr.steepCame
 const heldBefore = await held(); await clear();
 const re = await page.evaluate(() => { const R = worldState.mount; let a = 0; for (; a < 16; a++) { const x = R.x + Math.cos(a * Math.PI / 8) * 1.5, z = R.z + Math.sin(a * Math.PI / 8) * 1.5; if (!currentZoneSolid(x, z)) { px = x; pz = z; break; } }
   jumpY = activeTerrainH(px, pz); onGround = true; yaw = Math.atan2(-(R.x - px), -(R.z - pz));
-  return { near: mountNear(), took: mountInteract(), tr: MOUNT.tr, on: MOUNT.on, onGround, dead, lid, zone: activeZoneId, swim: WORLD.isSwimming() }; });
+  mountUnbuild(); /* as a purchase leaves it (mountBuy), before any frame has built its body */ const built0 = !!MOUNT.g; const near = mountNear(), took = mountInteract(); mountBuild(); /* S2991 — bought, its body not yet built: the build must not set you down */
+  return { built0, near, took, trAfterBuild: MOUNT.tr, on: MOUNT.on, onGround, dead, lid, zone: activeZoneId, swim: WORLD.isSwimming() }; });
 for (let i = 0; i < 60 && !(await page.evaluate(() => MOUNT.on)); i++) { await clear(); await page.waitForTimeout(2000); } /* a popup opened meanwhile is closed again */
-const reOn = await page.evaluate(() => MOUNT.on); if (!reOn) console.log('  remount refused', JSON.stringify({ re, heldBefore, heldNow: await held(), t: await page.evaluate(() => MOUNT.t) }));
+const reOn = await page.evaluate(() => MOUNT.on);
+check('E pressed before the bought beast\'s body is built: building it does not set you down (S2991; it reset the mount)', re.built0 === false && re.took && re.trAfterBuild === 'up', re); if (!reOn) console.log('  remount refused', JSON.stringify({ re, heldBefore, heldNow: await held(), t: await page.evaluate(() => MOUNT.t) }));
 const ft0 = await page.evaluate(() => { WORLD.devUnlockAll(); const t = SITES.filter(t => t.kind === 'town' || t.kind === 'village').map(t => ({ t, d: Math.hypot(t.x - px, t.z - pz) })).filter(o => o.d > 300).sort((a, b) => a.d - b.d)[0];
   if (!t) return null; const a = WORLD.arrivalFor(t.t.id); const dist = Math.hypot(a.x - px, a.z - pz), m0 = worldState.gameTimeAbsMinutes; const ok = WORLD.fastTravel(t.t.id);
   return { id: t.t.id, ok, on: MOUNT.on, dist: Math.round(dist), mins: Math.round(worldState.gameTimeAbsMinutes - m0), half: Math.round(dist / 3.83 / 60 * 60 * .5), full: Math.round(dist / 3.83 / 60 * 60), ax: a.x, az: a.z }; });
