@@ -2449,6 +2449,7 @@ function aurMats() {
     /* the courtyard house's (Session 899) */ pave: mat('limestone', { ns: 1.0, rough: .8 }), floor: mat('flag', { ns: .7, color: 0xf0a078, rough: .7 }), orange: std(0xe07a1c, { rough: .6 }),
     water: new THREE.MeshStandardMaterial({ color: 0x2f6f82, roughness: .05, metalness: .1, transparent: true, opacity: .78 }),
     /* the church's inside (Session 947): the dome painted night blue, its lights seen from within */ heaven: mat('plaster', { ns: .3, color: 0x2a3e72, rough: .95 }), sky: new THREE.MeshStandardMaterial({ color: 0xdfe8f0, emissive: new THREE.Color(.85, .9, 1), emissiveIntensity: 1.1, roughness: 1 }) };
+  /* the harbour light's fire (Session 3023; pieces.js's of Session 3008) */ AM.flame = new THREE.MeshStandardMaterial({ color: 0x2a1406, emissive: new THREE.Color(1, .72, .38), emissiveIntensity: 1.4, roughness: .5 });
   AM.pantile.side = THREE.DoubleSide; AM.awning.side = THREE.DoubleSide; return AM;
 }
 const AUR_TEXTURED = new Set(['wall', 'stone', 'plinth', 'pantile', 'zellige', 'glaze', 'cedar', 'door', 'awning', 'pave', 'floor']);
@@ -2500,6 +2501,43 @@ function aurTowerShaft(put, wallGeo, box, wallK, s, y0, Ht, head, x, z, r) {
       put(new THREE.CylinderGeometry(rt, rt, .7, 20), wallK, x, top + .35, z); put(g, 'glaze', x, top + .7, z); put(new THREE.SphereGeometry(.2, 10, 8), 'gold', x, top + .7 + rt * 1.15 + .2, z); top += .9 + rt * 1.15 + .3; }
     else { for (const sz of [1, -1]) put(box(s + .5, .7, .3), wallK, x, top + .35, z + sz * (s / 2 + .1)); for (const sx of [-1, 1]) put(box(.3, .7, s - .1), wallK, x + sx * (s / 2 + .1), top + .35, z); top += .7; } }
   return top;
+}
+
+// the harbour light (Session 3023; pieces.js's aurenneLight of Session 3008, as drawn; Michael's C on #2418): a square base (o.base 8 m)
+// with a door to the mole and a terrace roof, a round shaft battered from 2.6 to 1.9 m a radius up to its gallery (o.h 26 m) on sixteen
+// corbels with an iron rail, the lantern of eight piers round the fire ('flame', its own mesh), a small blue dome and a gilt finial.
+// -> { group, roofTop, tris, draws, kind: 'light', h, fire, base }
+function aurenneLight(o = {}, r = stream('light')) {
+  const { put, box, finish } = aurKit(), B = o.base || 8, Ht = o.h || 26, wallK = 'wall:' + (o.wall ?? 4), bh = 6;
+  const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), n);
+  put(box(B, bh, B), wallK, 0, bh / 2, 0); put(box(B + .5, .4, B + .5), 'stone', 0, bh + .2, 0); put(box(1.3, 2.4, .1), 'dark', 0, 1.2, -B / 2 - .02);
+  for (const sz of [1, -1]) put(box(B + .2, .8, .3), wallK, 0, bh + .8, sz * (B / 2)); for (const sx of [-1, 1]) put(box(.3, .8, B), wallK, sx * (B / 2), bh + .8, 0);
+  const r0 = 2.6, r1 = 1.9, sh = Ht - bh; put(new THREE.CylinderGeometry(r1, r0, sh, 28), wallK, 0, bh + sh / 2, 0);
+  for (const k of [1, 2]) { const y = bh + k * sh / 3, rr = r0 + (r1 - r0) * k / 3; put(new THREE.TorusGeometry(rr + .05, .14, 6, 28), 'stone', 0, y, 0, 0, Math.PI / 2);
+    for (let i = 0; i < 2; i++) { const a = i * Math.PI + k; put(box(.3, 1.0, .05), 'dark', Math.sin(a) * (rr + .02), y - sh / 6, Math.cos(a) * (rr + .02), a); } }
+  const gy = Ht; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; put(box(.35, .6, .7), 'stone', Math.sin(a) * (r1 + .25), gy - .4, Math.cos(a) * (r1 + .25), a); }
+  put(new THREE.CylinderGeometry(r1 + .9, r1 + .9, .3, 28), 'stone', 0, gy, 0);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; put(new THREE.CylinderGeometry(.03, .03, 1.0, 5), 'iron', Math.sin(a) * (r1 + .8), gy + .65, Math.cos(a) * (r1 + .8)); }
+  put(new THREE.TorusGeometry(r1 + .8, .04, 4, 28), 'iron', 0, gy + 1.15, 0, 0, Math.PI / 2);
+  const lr = 1.45, lh = 3.2; for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * Math.PI * 2; put(box(.3, lh, .3), 'stone', Math.sin(a) * lr, gy + .15 + lh / 2, Math.cos(a) * lr, a); }
+  put(new THREE.CylinderGeometry(lr - .3, lr - .3, lh * .7, 12), 'flame', 0, gy + .15 + lh * .45, 0);
+  put(new THREE.CylinderGeometry(lr + .35, lr + .35, .35, 24), 'stone', 0, gy + .15 + lh + .17, 0);
+  { const rt = lr + .1, pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; pts.push([Math.max(.001, rt * Math.cos(a)), rt * 1.1 * Math.sin(a)]); } const g = lathe(pts, 22); g.userData.uvRep = [Math.max(1, Math.round(2 * Math.PI * rt * AUR_UVS.glaze)), Math.max(1, Math.round(rt * 1.7 * AUR_UVS.glaze))]; put(g, 'glaze', 0, gy + .15 + lh + .35, 0); }
+  const fy = gy + .15 + lh + .35 + (lr + .1) * 1.1; put(new THREE.CylinderGeometry(.05, .05, 1.4, 6), 'gold', 0, fy + .6, 0); put(new THREE.SphereGeometry(.22, 10, 8), 'gold', 0, fy + .35, 0);
+  const out = finish(); out.group.userData = { roofTop: out.roofTop, kind: 'light' }; return { ...out, kind: 'light', h: Ht, fire: gy + .15 + lh * .45, base: B, baseH: bh };
+}
+
+// the mole the harbour light stands on (Session 3023; aurenne.js's harbour view of Session 3008 laid it as one 9 m block 44.6 m long): a
+// mole of the quay's ashlar from its landward end (z 0) out to o.len along +z, o.w wide, its top at y 0 under a coping, its face down o.depth
+// past the bed, a bollard every 7.5 m along each side, and the light (aurenneLight) on its head, its door to the land, 4.5 m from the end.
+// -> { group, tris, draws, light: { z, h, base, top, fire }, fire: the flame's mesh (to be lit by the clock) }
+function aurenneMole(o = {}, r = stream('mole')) {
+  const { put, box, finish } = aurKit(), len = o.len || 45, w = o.w || 9, dep = o.depth || 8;
+  put(box(w, dep, len), 'stone', 0, -dep / 2 - .2, len / 2); put(box(w + .3, .25, len + .15), 'plinth', 0, -.125, len / 2 - .075);
+  for (let z = 4; z < len - 9; z += 7.5) for (const sx of [-1, 1]) { put(new THREE.CylinderGeometry(.16, .2, .55, 8), 'iron', sx * (w / 2 - .45), .27, z); put(new THREE.SphereGeometry(.2, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), 'iron', sx * (w / 2 - .45), .55, z); }
+  const M = finish(), L = aurenneLight({}, r), lz = len - 4.5; L.group.position.set(0, 0, lz); M.group.add(L.group);
+  const fire = L.group.children.find(m => m.name === 'flame');
+  return { group: M.group, tris: M.tris + L.tris, draws: M.draws + L.draws, light: { z: lz, h: L.h, base: L.base, baseH: L.baseH, top: L.roofTop, fire: L.fire }, fire };
 }
 
 // a street's lots by Michael's mix (Session 1287: pieces.js's aurenneLot of Session 816, copied as it stands; #259 B): in every run of three lots one is Roman (which one, by the street's seed), two are flat.
@@ -14046,6 +14084,6 @@ function aurenneOrrery(hAt, o = {}) {
   })();
   return { stream, hashKey, mergeByMaterial, dayGlow: DAYGLOW, gateSpill: GM_SPILL, places: { gatemouth: lesserGateMouth, gatemouthShape: gateMouthShape, gatemouthMats: gateMouthMats, abbey: gatelandsAbbey, towerhouse: gatelandsTowerHouse, towercellar: gatelandsTowerCellar, towerpit: gatelandsTowerPit, cairn: gatelandsCairn, cave: gatelandsCave, cavemouth: gatelandsCaveMouth, cove: smugglersCove, coveEscape, grotto: aurenneGrotto, mine: markMine, minehead: markMineHead, mill: gatelandsMill, lighthouse: gatelandsLighthouse, lighthouseLit, shipyard: gatelandsShipyard, shipyardShape, shipyardFoot: SY, mineheadShape: mineHeadShape, aqueduct: aurenneAqueduct, carriage: gatelandsCarriage, hunters: markHuntersCamp, charcoal: gatelandsCharcoalCamp, cellar: gatelandsCellar, erratic: gatelandsErratic, shepherd: gatelandsShepherdHut, peat: gatelandsPeatCamp, cabin: markHuntingCabin, logging: markLoggingCamp, unfinished: markUnfinishedCamp, merchants: gatelandsMerchantCamp, expedition: aurenneExpedition, falls: gatelandsFalls, watchtower: aurenneWatchtower, icemouth: markIceMouth, hollow: markHollowBelow, inlet: aurenneCove, whale: seaWhaleFall, arches: seaDrownedArches, village: seaSunkenVillage, quarter: seaSunkenQuarter }, wonders: { skyfall: markSkyfall, orrery: aurenneOrrery, lough: gatelandsLough, ring: weaverRingRuin, northlight: northlightAltarRuin, spires: drownedSpiresRuin, isles: gateIslesRuin, aqueducts: aqueductsRuin, aqueductsPlan, frostborn: frostbornRuin, frostbornLand, scarred: scarredGateRuin, stormwatch: stormwatchRuin, stormwatchLand, ridge: shatteredRidge, fens: wildbloomFens.build, fensLand: wildbloomFens.land, gatePiece, weaverDoor, carving: stoneCarving }, halls: { fixtures: hallFixtures }, props: { bench: joinerBench, butt: contestButt, butts: contestButts, ring: contestRing, bursar: bursarTable, saffron: caravanScale, stocks: parishStocks, trunk: felledTrunk, stump: treeStump, claycut: clayCut, coach: roadCoach, camp: campGear, fire: campFire, rack: workRack, clay: clayFitting, still: stillFitting, garden: houseGarden, leanto: yardLeanTo, crater: starCrater, skypine: skywoodPine, sigilstone: scriptStone, oysters: oysterBed }, ships: { SWATCHES: SHIP_SWATCHES, swatch: shipSwatch, black: shipBlack, BANNERS: SHIP_BANNERS, banner: shipBanner, ballista: shipBallista, fitBallista: shipFitBallista, sideGroups: shipSideGroups, sloop: glSloop, sloopBase, cutter: mkCutter, cutterBase, caravel: mkCaravel, caravelBase, cog: mkCog, cogBase, galleon: mkGalleon, galleonBase }, texturesMade: () => Object.keys(TEX).length, signsMade: () => Object.keys(SIGNS).filter(k => !PANEL_KEY.test(k)).length, panelsMade: () => Object.keys(SIGNS).filter(k => PANEL_KEY.test(k)).length,
     mk: { hall: markHall, townhouse: markTownHouse, lot: markLot, alehall: markAlehall, smithy: markSmithy, apothecary: markApothecary, trader: markTrader, TRADER_TRADES, TOWN_TRADES, longhouse: markLonghouse, townroom: markTownRoom, cabin: markCabinRoom, mats: markMats, yard: markYard, ring: markRing },
-    au: { house: aurenneHouse, lot: aurenneLot, smithy: aurenneSmithy, smithyStack: aurSmithyStack, apothecary: aurenneApothecary, courtyard: aurenneCourtyard, church: aurenneChurch, churchBox: aurenneChurchBox, civic: aurenneCivic, academy: aurenneAcademy, academyBox: aurenneAcademyBox, library: aurenneLibrary, churchHall: aurenneChurchHall, courtyardHouse: aurenneCourtyardHouse, home: aurenneHome, homeOne: aurenneHomeOne, tavern: aurenneTavern, mats: aurMats, roomMats: homeMats, AUR, tunnel: aurenneTunnel },
+    au: { house: aurenneHouse, lot: aurenneLot, smithy: aurenneSmithy, smithyStack: aurSmithyStack, apothecary: aurenneApothecary, courtyard: aurenneCourtyard, church: aurenneChurch, churchBox: aurenneChurchBox, light: aurenneLight, mole: aurenneMole, civic: aurenneCivic, academy: aurenneAcademy, academyBox: aurenneAcademyBox, library: aurenneLibrary, churchHall: aurenneChurchHall, courtyardHouse: aurenneCourtyardHouse, home: aurenneHome, homeOne: aurenneHomeOne, tavern: aurenneTavern, mats: aurMats, roomMats: homeMats, AUR, tunnel: aurenneTunnel },
     gl: { PLANS, FIN, PS, PAINTS, guildHall: guildHallRoom, forge: forgeRoom, apothecary: apothecaryRoom, TOWN: GL_TOWN, building, church, keep, market: marketHouse, marketRoom, farmstead, coachInn, coachInnPlan, coachRoom, townhouse: townhouseRoom, farmhouse: farmhouseRoom, byre: byreRoom, barn: barnRoom, row: shrineRow, ROW_GODS, inn: gatelandsInn, cottage: gatelandsCottage, churchLen: n => +((n === 2 ? 2 : 3) * 4.8 + 1.6 + 5.6 - .5 + 7.2 - .9 - .02).toFixed(2), lot: gatelandsLot, mats: glMats, BAYS, bayPlan, bayWidth, baysFor } };
 })();
