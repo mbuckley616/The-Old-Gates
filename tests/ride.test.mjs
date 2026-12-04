@@ -189,6 +189,32 @@ const gw = await page.evaluate(() => { const R = worldState.mount, out = { bar: 
 console.log(JSON.stringify(gw));
 check('the gallop bar by stage: 8 a second green, 100/18 steady, 4 seasoned', gw.bar[0] === 8 && gw.bar[20] === 5.56 && gw.bar[60] === 4, gw);
 check('shying: a green beast at one wolf stops 1 s, once; steady not at one, at three; seasoned never', gw.shy.green1.shies === 1 && Math.abs(gw.shy.green1.stopped - 60) <= 1 && gw.shy.green1.after && gw.shy.steady1.shies === 0 && gw.shy.steady1.stopped === 0 && gw.shy.steady3.shies === 1 && gw.shy.seasoned3.shies === 0 && gw.shy.seasoned3.stopped === 0, gw);
+// S3004 — the hold: a cog takes the beast into her hold as you take the helm (10 of her space), and it comes off with you ashore; a full hold
+// leaves it ashore; a sloop cannot carry it, so at a port it waits in the stable, 2 gold a day begun, paid beside it; a ship sunk with it
+// aboard sends it to its own stable by dawn (15 gold of care), as a bolt does
+const hd = await page.evaluate(() => { const R = worldState.mount, out = {}; MOUNT.on = false; MOUNT.tr = null; MOUNT.call = false; delete R.away; delete R.owed; delete R.flee; R.health = MOUNT_KINDS[R.kind].hp;
+  const ship0 = worldState.ship; worldState.ship = { cls: 'cog', hold: {}, dress: 'gatelands' }; spawnShip(px + 40, pz, 0); SHIP.sailing = false;
+  R.x = px + 3; R.z = pz; onGround = true;
+  out.cap = holdCap(); out.used0 = holdUsed(); out.said = mountShipSail(); out.aboard = !!R.aboard; out.used1 = holdUsed();
+  out.near = mountNear(); out.whistle = mountWhistle();
+  SHIP.sailing = true; mountAfter(1 / 60, px, pz, 0); out.sailing = !!R.aboard;
+  SHIP.sailing = false; mountAfter(1 / 60, px, pz, 0); out.off = { aboard: !!R.aboard, d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), used: holdUsed() };
+  const k = Object.keys(CARGO_GOODS)[0]; worldState.ship.hold[k] = Math.ceil((holdCap() - 5) / CARGO_GOODS[k].w);
+  out.full = mountShipSail(); out.fullAboard = !!R.aboard; worldState.ship.hold = {};
+  worldState.ship.cls = 'sloop'; R.x = px + 3; R.z = pz; out.wild = mountShipSail(); out.wildKeep = !!R.keep;
+  const port = SITES.filter(t => t.kind === 'port').sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0];
+  const p0 = { x: px, z: pz }; px = port.x; pz = port.z; R.x = px + 3; R.z = pz; const m0 = worldState.gameTimeAbsMinutes;
+  out.sloop = mountShipSail(); out.keep = R.keep && { name: R.keep.name, port: port.name, due: mountKeepDue(R) }; out.travel = (mountTravelled(px + 500, pz), !!R.keep);
+  worldState.gameTimeAbsMinutes = m0 + 1440 * 1.5; out.due2 = mountKeepDue(R);
+  px = R.x + 1.5; pz = R.z; yaw = Math.atan2(-(R.x - px), -(R.z - pz)); out.prompt = mountPrompt(); gold = 3; mountInteract(); out.poorKeep = !!R.keep;
+  gold = 10; mountInteract(); out.paid = { keep: !!R.keep, gold, tr: MOUNT.tr }; px = p0.x; pz = p0.z; worldState.gameTimeAbsMinutes = m0;
+  worldState.ship.cls = 'cog'; R.x = px + 3; R.z = pz; mountShipSail(); out.sinkAboard = !!R.aboard; shipSink(); out.sunk = { aboard: !!R.aboard, away: R.away > m0, owed: R.owed };
+  delete R.away; delete R.owed; worldState.ship = ship0; return out; });
+console.log(JSON.stringify(hd));
+check('a cog takes the beast into her hold as you take the helm: 10 of her space, out of reach of the whistle, off with you at rest ashore', hd.aboard && /led into the hold/.test(hd.said) && hd.used1 - hd.used0 === 10 && !hd.near && hd.whistle === false && hd.sailing && !hd.off.aboard && hd.off.d <= 2.01 && hd.off.used === hd.used0, hd);
+check('a full hold leaves it ashore; a sloop cannot carry it, and away from a port it stays where it stands', /No room/.test(hd.full) && !hd.fullAboard && hd.wild === '' && !hd.wildKeep, hd);
+check('from a port a sloop leaves it in the port\'s stable, 2 gold a day begun, paid beside it; fast travel does not bring it', /stable at/.test(hd.sloop) && hd.keep && hd.keep.name === hd.keep.port && hd.keep.due === 2 && hd.travel && hd.due2 === 4 && /keep at the stable.*4 gold/.test(hd.prompt) && hd.poorKeep && !hd.paid.keep && hd.paid.gold === 6, hd);
+check('a ship sunk with it aboard: it is at its own stable by dawn, 15 gold of care', hd.sinkAboard && !hd.sunk.aboard && hd.sunk.away && hd.sunk.owed === 15, hd);
 stop();
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

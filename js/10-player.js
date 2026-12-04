@@ -1522,13 +1522,13 @@ function mountBuild(){const R=mountRec();if(!R)return null;const key=R.kind+'|'+
     if(K.body==='Horse'||K.body==='Grey Horse')rg.hcKind=K.body==='Horse'?'Riding Horse':'Grey Riding Horse'; /* saddled, as the road's rider's (S2291) */
     g.add(rg.root);}
   g.userData.mount=true;MOUNT.g=g;MOUNT.rig=rg;MOUNT.builtFor=key;return g;}
-function mountNear(){const R=mountRec();if(!R||R.away||MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior())return false;const dx=R.x-px,dz=R.z-pz,d=Math.hypot(dx,dz);if(d>MOUNT_NEAR)return false;
+function mountNear(){const R=mountRec();if(!R||R.away||R.aboard||MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior())return false;const dx=R.x-px,dz=R.z-pz,d=Math.hypot(dx,dz);if(d>MOUNT_NEAR)return false;
   return d<.8||(dx*-Math.sin(yaw)+dz*-Math.cos(yaw))/d>.3;}
 function mountPrompt(){const R=mountRec();if(!R)return null;if(MOUNT.on)return `Riding ${R.name} — ${MOUNT.gallop?'Gallop':MOUNT_GAITS[MOUNT.gait].w} · W/S the gait · Shift gallops · E to dismount`;
-  if(!mountNear())return null;return R.owed?`${R.name} — the ostler at ${mountHomeName(R)} wants ${R.owed} gold for its care`:`${R.name} — Press 'E' to mount`;}
+  if(!mountNear())return null;if(R.keep)return `${R.name} — its keep at the stable at ${R.keep.name}: ${mountKeepDue(R)} gold · Press 'E' to pay`;return R.owed?`${R.name} — the ostler at ${mountHomeName(R)} wants ${R.owed} gold for its care`:`${R.name} — Press 'E' to mount`;}
 /* interact()'s first word (50-travel.js): true when E was the saddle's */
 function mountInteract(){if(MOUNT.tr)return true;if(MOUNT.on){MOUNT.tr='down';MOUNT.t=MOUNT_DOWN;MOUNT.gait=0;MOUNT.gallop=false;return true;}
-  if(!mountNear()||dead||!onGround)return false;const R=mountRec();if(R.owed){showMsg(`The ostler at ${mountHomeName(R)} keeps your ${R.name} until its care is paid: ${R.owed} gold.`,'#c8b880');return true;}if(typeof WORLD!=='undefined'&&WORLD.isSwimming&&WORLD.isSwimming())return false;
+  if(!mountNear()||dead||!onGround)return false;const R=mountRec();if(R.keep){mountKeepPay(R);return true;}if(R.owed){showMsg(`The ostler at ${mountHomeName(R)} keeps your ${R.name} until its care is paid: ${R.owed} gold.`,'#c8b880');return true;}if(typeof WORLD!=='undefined'&&WORLD.isSwimming&&WORLD.isSwimming())return false;
   _sneaking=false;MOUNT.tr='up';MOUNT.t=MOUNT_UP;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.wHeld=!!(K['KeyW']||K['ArrowUp']);MOUNT.sHeld=!!(K['KeyS']||K['ArrowDown']);
   px=R.x;pz=R.z;return true;}
 /* the loop's step while mounted (90-main.js): the way and speed you move this frame, or null on foot. Holding you still through the
@@ -1556,7 +1556,7 @@ function mountStep(dt){const R=mountRec();
   const _dv=(typeof DEV_SPEED_MUL!=='undefined')?DEV_SPEED_MUL:1;
   return {dx:-Math.sin(yaw),dz:-Math.cos(yaw),v:v*_dv,still:v<=0};}
 /* after the step: the beast under you (or where it stands), its km, and the gait dropped to a stand against a wall */
-function mountAfter(dt,x0,z0,want){const R=mountRec();if(!R)return;const inW=mountInWorld()&&!isInterior();mountAwayTick(R,dt);
+function mountAfter(dt,x0,z0,want){const R=mountRec();if(!R)return;const inW=mountInWorld()&&!isInterior();mountAwayTick(R,dt);if(R.aboard&&mountHoldTick(R,inW)){if(MOUNT.g)MOUNT.g.visible=false;return;}
   if((MOUNT.on||MOUNT.tr)&&!R.away){if(inW){const d=Math.hypot(px-x0,pz-z0);R.km+=d/1000;if(MOUNT.on&&want>0&&d<want*.1){MOUNT.gait=0;MOUNT.gallop=false;}R.x=px;R.z=pz;R.yaw=yaw;}}
   if(!inW||(R.away&&!R.flee)){if(MOUNT.g)MOUNT.g.visible=false;return;}
   if(!MOUNT.on&&!MOUNT.tr)mountCome(R,dt); /* S2990 — whistled for */
@@ -1602,6 +1602,8 @@ function mountTopics(house,people){const isle=mountIsleAt(house&&house.exitX!=nu
         if(mountRec())return L.have(mountRec().name);if(gold<K.price)return L.poor(K.price,gold);
         mountBuy(k,house);return L.bought(K.name);}};}),{label:'Not today.',response:L.not}];}},...mountCareTopics(house)];}
 function mountWhistle(){const R=mountRec();if(!R||MOUNT.on||MOUNT.tr||dead)return false;
+  if(R.aboard){showMsg(`Your ${R.name} is in the ${(typeof SHIP!=='undefined'&&SHIP.name)||'ship'}'s hold.`,'#c8b880');return false;} /* S3004 */
+  if(R.keep){showMsg(`Your ${R.name} is in the stable at ${R.keep.name}, its keep owed.`,'#c8b880');return false;}
   if(R.away||R.owed){showMsg(R.away?`Your ${R.name} has bolted for ${mountHomeName(R)}. It will be there at dawn.`:`Your ${R.name} is in the stable at ${mountHomeName(R)}, its care unpaid.`,'#c8b880');return false;}
   if(!mountInWorld()||isInterior()){showMsg('Nothing outside hears you whistle in here.','#c8b880');return false;}
   const d=Math.hypot(R.x-px,R.z-pz),S=mountStage(R);
@@ -1638,7 +1640,7 @@ function mountSteep(kind,fx,fz){if(!mountInWorld()||typeof activeTerrainH!=='fun
   return Math.atan2(Math.abs(h1-h0),a)*180/Math.PI>MOUNT_KINDS[kind].slope;}
 /* fastTravel's (83-world-generator.js): the minutes' multiplier, and the beast brought after the jump */
 function mountTravelMul(){return mountRiding()?.5:1;}
-function mountTravelled(x0,z0){const R=mountRec();if(!R||R.away||R.owed||mountRiding())return;if(Math.hypot(R.x-x0,R.z-z0)>mountStage(R).reach)return;
+function mountTravelled(x0,z0){const R=mountRec();if(!R||R.away||R.owed||R.aboard||R.keep||mountRiding())return;if(Math.hypot(R.x-x0,R.z-z0)>mountStage(R).reach)return;
   R.x=px+Math.cos(yaw)*2;R.z=pz-Math.sin(yaw)*2;R.yaw=yaw;MOUNT.call=false;}
 /* Session 3002 — riding's growth by use (riding.md, "Growth by use"): a beast's km sets its stage, green, steady at 15 km, seasoned at 50.
    The stage sets the gallop bar (12.5 s, 18, 25: the bar drains 100 over that many seconds; MOUNT_STAGES.bar), the whistle's reach
@@ -1689,3 +1691,40 @@ function mountCareTopics(house){const R=mountRec();if(!R||!(R.away||R.owed))retu
     get follow(){const R=mountRec();if(!R||R.away||!R.owed)return [];return [{label:`Pay ${R.owed} gold.`,quest:true,fn:()=>{const R=mountRec();if(!R||!R.owed)return 'It is paid.';
         if(gold<R.owed)return `That is ${R.owed} gold, and you have ${gold}.`;gold-=R.owed;if(typeof updateHUD==='function')updateHUD();
         R.health=MOUNT_KINDS[R.kind].hp;delete R.owed;return `Paid. Your ${R.name} is fit to ride.`;}},{label:'Not today.',response:'It keeps.'}];}}];}
+/* Session 3004 — riding's hold (riding.md, "The rest": "A cog or larger carries it in the hold (10 space); a sloop cannot, so it waits at
+   the port's stable, 2 gold a day"). When you take the helm of your ship with your beast within the whistle's reach (fast travel's rule,
+   S2991): a ship of the cog's length or more (the cog, the caravel, the galleon; SHIP_CLASSES.L 17 and up) leads it into the hold, where it
+   takes 10 of her space (holdUsed, 84-world-interiors.js), if she has 10 free; the sloop and the cutter (13) cannot, and if it stands at a
+   port it waits in that port's stable, beside the inn's door, for 2 gold a day begun. It comes off with you when you step ashore within
+   40 m of her, at rest. A kept beast is paid for at the stable (E beside it), then ridden. A ship that sinks with it aboard: it does not
+   drown, as a beast at 0 health does not die (the page's bolt); it is at the stable it was bought at by the next dawn, 15 gold of care. */
+const MOUNT_HOLD=10,MOUNT_HOLD_L=17,MOUNT_KEEP=2,MOUNT_OFF=40;
+function mountShipCarries(){try{const st=worldState.ship;const C=SHIP_CLASSES[(st&&st.cls)||'sloop'];return !!C&&C.L>=MOUNT_HOLD_L;}catch(e){return false;}}
+function mountInHold(){const R=mountRec();return !!(R&&R.aboard);}
+function mountKeepDue(R){if(!R||!R.keep)return 0;const m=(worldState&&worldState.gameTimeAbsMinutes)||0;return MOUNT_KEEP*Math.max(1,Math.ceil((m-R.keep.at)/1440));}
+function mountKeepPay(R){const n=mountKeepDue(R);if(gold<n){showMsg(`The stable at ${R.keep.name} keeps your ${R.name} until its keep is paid: ${n} gold.`,'#c8b880');return false;}
+  gold-=n;if(typeof updateHUD==='function')updateHUD();const at=R.keep.name;delete R.keep;showMsg(`Paid ${n} gold for its keep. Your ${R.name} is yours to ride.`,'#c8b880');
+  if(typeof addLog==='function')addLog('🐎',`Paid ${n} gold at the stable at ${at} for your ${R.name}'s keep.`);return true;}
+/* the port the beast stands at, if any: a port whose pad (and 60 m round it) holds it */
+function mountPortAt(x,z){let best=null,bd=1e9;try{for(const t of SITES){if(t.kind!=='port')continue;const d=Math.hypot(x-t.x,z-t.z);if(d<(t.pad||0)+60&&d<bd){bd=d;best=t;}}}catch(e){}return best;}
+/* shipInteract's (85-world-sea.js), as you take the helm: the line to add to the helm's, or '' */
+function mountShipSail(){const R=mountRec();if(!R||R.aboard||R.away||R.owed||R.keep||mountRiding()||!mountInWorld())return '';
+  if(Math.hypot(R.x-px,R.z-pz)>mountStage(R).reach)return '';const ship=(typeof SHIP!=='undefined'&&SHIP.name)||'ship';
+  if(mountShipCarries()){if(typeof holdUsed==='function'&&holdUsed()+MOUNT_HOLD>holdCap())return `No room in the ${ship}'s hold for your ${R.name} (it takes ${MOUNT_HOLD}); it stays ashore.`;
+    R.aboard=true;MOUNT.call=false;if(typeof addLog==='function')addLog('🐎',`Your ${R.name} went aboard the ${ship}, in her hold.`);return `Your ${R.name} is led into the hold.`;}
+  const port=mountPortAt(R.x,R.z);if(!port)return '';
+  let inn=null;try{inn=ZONES.world.houses.find(h=>h&&h.siteId===port.id&&h.type==='inn'&&h.exitX!=null);}catch(e){}
+  if(inn){const ey=inn.exitYaw!=null?inn.exitYaw:0;R.x=inn.exitX+Math.cos(ey)*2;R.z=inn.exitZ-Math.sin(ey)*2;R.yaw=ey;}
+  R.keep={name:port.name,site:port.id,at:(worldState&&worldState.gameTimeAbsMinutes)||0};MOUNT.call=false;
+  if(typeof addLog==='function')addLog('🐎',`Your ${R.name} waits in the stable at ${port.name}, ${MOUNT_KEEP} gold a day.`);
+  return `The ${ship} has no hold for your ${R.name}: it waits in the stable at ${port.name}, ${MOUNT_KEEP} gold a day.`;}
+/* each frame while it is aboard (mountAfter): true while it stays in the hold. It rides at her place; off with you when you are ashore near her */
+function mountHoldTick(R,inW){if(typeof SHIP==='undefined'||!SHIP.mesh){if(!(worldState&&worldState.ship)){delete R.aboard;return false;}return true;}
+  R.x=SHIP.x;R.z=SHIP.z;R.yaw=SHIP.yaw;
+  if(!inW||SHIP.sailing||dead||!onGround||(typeof onDeck==='function'&&onDeck())||(WORLD.isSwimming&&WORLD.isSwimming()))return true;
+  const p=SHIP.plat;const d=p?Math.hypot(Math.max(p.x0-px,0,px-p.x1),Math.max(p.z0-pz,0,pz-p.z1)):Math.hypot(SHIP.x-px,SHIP.z-pz);if(d>MOUNT_OFF)return true;
+  const sx=px+Math.cos(yaw)*2,sz=pz-Math.sin(yaw)*2;let wet=false;try{wet=worldH(sx,sz)<SEA_Y-.3;}catch(e){} /* over the water off a quay: it stands where you do */
+  R.x=wet?px:sx;R.z=wet?pz:sz;R.yaw=yaw;delete R.aboard;showMsg(`Your ${R.name} comes off the ${SHIP.name||'ship'} with you.`,'#c8b880');return false;}
+/* shipSink's (86-world-crime.js): the hold goes down; the beast swims clear and is at its stable by dawn */
+function mountShipSunk(){const R=mountRec();if(!R||!R.aboard)return '';delete R.aboard;const m=(worldState&&worldState.gameTimeAbsMinutes)||0;R.away=mountDawnAfter(m);R.owed=MOUNT_CARE;delete R.flee;
+  if(typeof addLog==='function')addLog('🐎',`Your ${R.name} swam clear of the wreck. It will be at ${mountHomeName(R)} by dawn.`);return `Your ${R.name} swims clear; it will be at ${mountHomeName(R)} by dawn.`;}

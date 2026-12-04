@@ -803,7 +803,7 @@
     if(berthNear()){openSleepUI();return true;} /* S1565 */
     if(chartDeckNear()){chartRead();return true;} /* S1880 */
     if(SHIP.sailing){SHIP.sailing=false;SHIP.speed=0;Object.assign(worldState.ship,{x:SHIP.x,z:SHIP.z,yaw:SHIP.yaw,name:SHIP.name});showMsg(`You let go of the ${helmWord()}.`,'#c8b880');return true;}
-    if(nearWheel()){px=SHIP.helm.x;pz=SHIP.helm.z;jumpY=SHIP.helm.y;yaw=SHIP.yaw;SHIP.sailing=true;showMsg(`You take the ${helmWord()} of the ${SHIP.name}. W/S sail, A/D turn, E to let go.`,'#c8b880');return true;}
+    if(nearWheel()){px=SHIP.helm.x;pz=SHIP.helm.z;jumpY=SHIP.helm.y;yaw=SHIP.yaw;SHIP.sailing=true;const _mh=typeof mountShipSail==='function'?mountShipSail():'';showMsg(`You take the ${helmWord()} of the ${SHIP.name}. W/S sail, A/D turn, E to let go.${_mh?' '+_mh:''}`,'#c8b880');return true;} /* S3004 — your beast into her hold, or the port's stable (10-player.js) */
     if(nearShip())return startClimb(SHIP.mesh,SHIP.W,shipNetSide(SHIP.mesh,SHIP.W),null);
     return false;
   }
