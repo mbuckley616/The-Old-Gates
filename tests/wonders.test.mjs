@@ -10,6 +10,7 @@
 // Session 2468: the Scarred Gate on Aurenne's dunes, walked up its plinth and through the ring.
 // Session 2487: the Gate Isles off a Gatelands shore, climbed from the water to each ring's sill; a ship stops off their rock.
 // Session 2491: the Forgotten Aqueducts cut into a Gatelands hill, walked down the flight to the scree; the hole sealed to the bed's walker.
+// Session 2993: the Shattered Ridge (#2356 C) on a Gatelands ridge, its spires solid, the scatter cleared under them.
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -385,6 +386,30 @@ check(`it is sealed: rock meets the bed's walker at ${aw.ring} of ${aw.ringN} be
 check(`no herb or vein is left on the sunk ground (${aw.herbs})`, aw.herbs === 0, aw);
 const adr = await page.evaluate(() => { const S = WONDERS.aqueducts; px = S.site.x + 2500; pz = S.site.z; WONDERS._t = 0; tickWonders(); return { gone: !S.W, sol: STATIC_SOL.filter(q => q.cell === 'wonder:aqueducts').length, plats: ZONES.world.platforms.filter(p => p.wonder === 'aqueducts').length }; });
 check('2.5 km off it is dropped, its solids and its walk with it', adr.gone && adr.sol === 0 && adr.plats === 0, adr);
+// Session 2993: the Shattered Ridge (#2356 C) on a Gatelands ridge: 70 stacks of split stone, the span over the pass, the spire by the
+// way 0.3 m clear of its stump; each column's body a solid, the scatter cleared under every stack.
+const rdg = await page.evaluate(() => { const a = wonderRidgeSite(); WONDERS.ridge.site = undefined; const t0 = performance.now(), b = wonderRidgeSite(), ms = Math.round(performance.now() - t0);
+  if (!b) return { none: true }; const sites = [...CELLS.values()].flatMap(c => c.sites), near = sites.reduce((m, t) => Math.min(m, Math.hypot(t.x - b.x, t.z - b.z) - (t.pad || 0)), 1e9);
+  const ws = [wonderRingSite(), wonderLoughSite(), wonderSpiresSite(), wonderIslesSite(), wonderAqueductsSite(), wonderStormSite()].filter(Boolean), wonder = Math.min(...ws.map(w => Math.hypot(w.x - b.x, w.z - b.z)));
+  return { ...b, ms, same: JSON.stringify(a) === JSON.stringify(b), nation: nationKeyOf(...cellOf(b.x, b.z)), near: Math.round(near), wonder: Math.round(wonder) }; });
+console.log(JSON.stringify(rdg));
+check(`the Shattered Ridge's crest is the Gatelands', ${rdg.prom} m over its sides, the same asked twice (${rdg.ms} ms); ${rdg.near} m past the nearest pad, ${rdg.wonder} m from the nearest Gatelands wonder`, !rdg.none && rdg.nation === 'gatelands' && rdg.prom >= 18 && rdg.same && rdg.near >= 420 && rdg.wonder >= 1200, rdg);
+const rdgAt = await page.evaluate((s) => { const [x, z] = wonderToWorld(s, 0, 160); return { x, z }; }, rdg);
+await page.evaluate(({ x, z }) => goToZone('world', x, z, 0, 'x'), rdgAt);
+await page.waitForFunction(([x, z]) => document.getElementById('fd').style.opacity === '0' && activeZoneId === 'world' && Math.hypot(px - x, pz - z) < 50, [rdgAt.x, rdgAt.z], { timeout: 180000 });
+await g.cells(); await g.hide();
+const rdgW = await page.evaluate(() => { forceTime(13); WONDERS._t = 0; tickWonders(); const S = WONDERS.ridge, W = S.W, st = S.site; if (!W) return { none: true };
+  let meshes = 0, lit = 0; W.group.traverse(o => { if (o.isMesh) { meshes++; const m = o.material; if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() !== 0) lit++; } });
+  const m = new THREE.Matrix4(), v = new THREE.Vector3(); let under = 0;
+  for (const q of S.stamps) for (const ch of chunks.values()) for (const o of ch.group.children) { if (!o.isInstancedMesh || !o.userData.scatter) continue; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); v.setFromMatrixPosition(m); if (Math.hypot(v.x - q.x, v.z - q.z) < q.r) under++; } }
+  const s0 = W.sol[0], [hx, hz] = wonderToWorld(st, s0.x, s0.z), [ox, oz] = wonderToWorld(st, s0.x, s0.z + s0.r + 6);
+  return { tris: W.tris, draws: W.draws, meshes, lit, spires: W.spires, tallest: W.tallest, span: W.span, gap: W.gap, hero: W.hero, stamps: S.stamps.length, under, sol: S.sol.length, inScene: W.group.parent === sc,
+    heroSolid: solidAt(hx, hz), besideOpen: !solidAt(ox, oz), gapEye: +(W.hero.y0 - meshH(hx, hz)).toFixed(2) }; });
+console.log(JSON.stringify(rdgW));
+check(`within 1.6 km it stands: ${rdgW.spires} stacks to ${rdgW.tallest} m, a span ${rdgW.span && rdgW.span.len} m long, ${rdgW.tris} triangles in ${rdgW.draws} draws, nothing lit`, !rdgW.none && rdgW.inScene && rdgW.spires === 70 && rdgW.tallest >= 40 && rdgW.span && rdgW.span.len > 50 && rdgW.span.len < 70 && rdgW.draws === rdgW.meshes && rdgW.draws <= 8 && rdgW.tris < 60000 && rdgW.lit === 0, rdgW);
+check(`the spire by the way stands ${rdgW.gap} m clear of its stump, the gap ${rdgW.gapEye} m over its ground; no scatter under its ${rdgW.stamps} stacks (${rdgW.under}); its columns are solid (${rdgW.sol / 2}), the moor beside them open`, rdgW.gap === .3 && rdgW.gapEye > 1.4 && rdgW.gapEye < 1.7 && rdgW.stamps === 70 && rdgW.under === 0 && rdgW.heroSolid && rdgW.besideOpen, rdgW);
+const rdgDrop = await page.evaluate(() => { const S = WONDERS.ridge; px = S.site.x + 2500; pz = S.site.z; WONDERS._t = 0; tickWonders(); return { gone: !S.W, sol: STATIC_SOL.filter(q => q.cell === 'wonder:ridge').length }; });
+check('2.5 km off it is dropped, its solids with it', rdgDrop.gone && rdgDrop.sol === 0, rdgDrop);
 // Session 2431: no chunk foe on a wonder's ground (S2409: foes stood inside the Northlight Altar's ring). Every chunk whose centre lies
 // within a wonder's ground + 70 m is spawned afresh at 23h (the night's density), with the rule and without it: with it none spawns.
 const wf = await page.evaluate(() => { forceTime(23); const C = WORLD.CHUNK, out = {}, keep = wonderFoeClear;
@@ -395,8 +420,8 @@ const wf = await page.evaluate(() => { forceTime(23); const C = WORLD.CHUNK, out
     out[K.k] = { chunks: n, on, off, inRule: wonderFoeClear(G.x, G.z), out: wonderFoeClear(G.x + G.r + 200, G.z) }; }
   forceTime(13); return out; });
 console.log(JSON.stringify(wf));
-// S2574: eleven stand on seed 1, the Frostborn Vault on the Fields' old fell (#1892 A).
+// S2574: eleven stand on seed 1, the Frostborn Vault on the Fields' old fell (#1892 A). S2993: twelve, with the Shattered Ridge.
 const wk = Object.entries(wf).filter(([, v]) => v), off = wk.reduce((m, [, v]) => m + v.off, 0);
-check(`no chunk foe spawns on any of the ${wk.length} wonders' ground (${wk.map(([k, v]) => `${k} ${v.on} of ${v.chunks} chunks`).join(', ')}; ${off} without the rule)`, wk.length === 11 && wk.every(([, v]) => v.on === 0 && v.inRule && !v.out && v.chunks > 0), wf);
+check(`no chunk foe spawns on any of the ${wk.length} wonders' ground (${wk.map(([k, v]) => `${k} ${v.on} of ${v.chunks} chunks`).join(', ')}; ${off} without the rule)`, wk.length === 12 && wk.every(([, v]) => v.on === 0 && v.inRule && !v.out && v.chunks > 0), wf);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
