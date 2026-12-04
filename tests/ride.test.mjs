@@ -43,6 +43,8 @@ check('mounted: you sit where it stood, the eye at 2.5 m, its body in the world 
 // (1.45 m at its build of 1.6) plus RIDE.pad, the knees out round the barrel; on main it stood in the horse, the pelvis at a standing 1.03
 await page.evaluate(() => { thirdPerson = true; });
 await g.frames(12);
+/* S2999 — the skirt is seated once the horse's kit body is built and you have sat three full frames: on a slow runner that comes after 12 frames (CI, #2408), so wait on it */
+await until(() => { const H = TP.rig && TP.rig.rig.hb; return !!(H && H.rideSkirt); }, 240000);
 const seat = await page.evaluate(() => { const R = TP.rig, H = MOUNT.g, by = R && R.rig.hb && R.rig.hb.P.byName, v = new THREE.Vector3();
   const at = n => { const b = by && by[n]; if (!b) return null; b.getWorldPosition(v); return { y: +(v.y - H.position.y).toFixed(3), x: v.x, z: v.z }; };
   const p = at('pelvis.L'), kl = at('lowerleg01.L'), kr = at('lowerleg01.R'); thirdPerson = false;
