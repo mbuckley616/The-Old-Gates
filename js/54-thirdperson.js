@@ -1346,6 +1346,7 @@ function tpDeathEnd(){const D=TP_DEATH,R=D.R;D.on=false;D.R=null;CAM.rotation.se
   R.rig.limp=false;R.rig.mesh.frustumCulled=D.cull;if(D.hips0)R.rig.B.hips.position.copy(D.hips0);R.root.rotation.x=0;TP.deadT=0;}
 function tpUpdate(dt,st){
   workTick();
+  if(typeof fpRideTick==='function')fpRideTick(); /* S3006 — the first-person hand empty in the saddle (16-viewmodel.js) */
   if(TP_DEATH.on&&!dead)tpDeathEnd(); /* S2694 — up again after the load */
   if(!thirdPerson){
     if(TP.rig&&TP.rig.root.visible)TP.rig.root.visible=false;

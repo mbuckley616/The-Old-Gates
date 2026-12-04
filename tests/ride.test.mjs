@@ -59,6 +59,10 @@ check('third person, mounted: your body sits the saddle (its pelvis within 6 cm 
 check('third person, mounted: the weapon is slung (worn where the sheath wears it, not in the hand), the sheath\'s state untouched', seat.slung && seat.slung.w && !seat.slung.inHand && seat.slung.sheathed && seat.slung.worn && seat.slung.SHEATHED === false, seat.slung);
 // S2995 — your tunic's skirt seated on the saddle (the road rider's bake, S2300), kept to be undone: on main it hung into the saddle's blanket
 check('third person, mounted: your tunic\'s skirt is seated on the saddle (laid on it), what it rewrote kept to undo', seat.skirt && seat.skirt.seated && seat.skirt.N && seat.skirt.N.laid > 0 && seat.skirt.kept > 0, seat.skirt);
+// S3006 — first person in the saddle: the hand empty, the fists at the reins, as third person's (on main the club stood up the right of the frame)
+const fpv = () => page.evaluate(() => ({ w: EQ.weapon && EQ.weapon.name, fists: !!(vmSword && vmSword.userData.fists), SHEATHED, rein: +FP_RIDE.k.toFixed(2) }));
+await g.frames(10); const fpUp = await fpv();
+check('first person, mounted: the hand is empty at the reins (the fists, not the weapon), the sheath\'s state untouched', fpUp.w && fpUp.fists && fpUp.SHEATHED === false && fpUp.rein > .9, fpUp);
 
 // the gaits: a tap of W each, turned back to the open heading first
 await page.evaluate(y => { yaw = y; }, set.yaw);
@@ -97,6 +101,8 @@ const down = await page.evaluate(() => { const R = TP.rig, H = R && R.rig.hb; th
   return R && { w: EQ.weapon && EQ.weapon.name, inHand: !!R.weapon, sheathed: !!R.sheathed, skirt: H && { seated: !!H.rideSkirt, kept: !!H.rideKeep, sig: +t.toFixed(4), pinned: root } }; });
 console.log(JSON.stringify({ down }));
 check('dismounted, third person: the weapon slung for the ride is in the hand again', down && down.w && down.inHand && !down.sheathed, down);
+await g.frames(10); const fpDown = await fpv();
+check('dismounted, first person: the weapon is in the hand again', fpDown.w && !fpDown.fists, fpDown);
 check('dismounted: the skirt let down again (its places and skin as they were, no longer pinned to the pelvis)', down && down.skirt && !down.skirt.seated && !down.skirt.kept && !down.skirt.pinned && seat.skirt && down.skirt.sig !== seat.skirt.sig, { down: down && down.skirt, seat: seat.skirt && seat.skirt.sig });
 check('the beast is the character\'s (the character row of the save)', off.charRow, off);
 // S2990 — the stable and the whistle: an inn sells its island's beasts (the Gatelands' horse at 250), one at a time, and it waits by the
