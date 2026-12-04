@@ -124,9 +124,16 @@ await page.evaluate(() => { const R = worldState.mount; let y = 0; for (let a = 
   R.x = px - Math.sin(y) * 16; R.z = pz - Math.cos(y) * 16; });
 const near = await page.evaluate(() => ({ ok: mountWhistle(), call: !!MOUNT.call }));
 await page.evaluate(() => { const R = worldState.mount; for (let i = 0; i < 600 && MOUNT.call; i++) mountCome(R, 1 / 60); }); /* its own step at 1/60, as the loop calls it */
-const came = await page.evaluate(() => { const R = worldState.mount; return { d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), call: !!MOUNT.call, hit: currentZoneSolid(R.x, R.z, activeTerrainH(R.x, R.z)) }; });
+const came = await page.evaluate(() => { const R = worldState.mount; return { d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), call: !!MOUNT.call, lost: MOUNT.lost || 0, hit: currentZoneSolid(R.x, R.z, activeTerrainH(R.x, R.z)) }; });
 console.log(JSON.stringify({ far, near, came }));
 check('G at 200 m: a green beast does not hear; at 16 m it comes on at a canter and stops 2 m off', !far.ok && !far.call && near.ok && near.call && !came.call && Math.abs(came.d - 2) < .1, { far, near, came });
+// S3009 — whistled, it meets a wall: it stops where it is and the line says so (no path-finding yet); come the whole way, nothing is said
+const wall = await page.evaluate(() => { const R = worldState.mount, keep = currentZoneSolid, sm = window.showMsg, x0 = R.x, z0 = R.z; let msg = ''; const l0 = MOUNT.lost || 0;
+  R.x = px + 10; R.z = pz; MOUNT.call = true; window.showMsg = t => { msg = t; }; currentZoneSolid = () => true;
+  try { for (let i = 0; i < 30 && MOUNT.call; i++) mountCome(R, 1 / 60); } finally { currentZoneSolid = keep; window.showMsg = sm; }
+  const out = { call: !!MOUNT.call, msg, d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), lost: (MOUNT.lost || 0) - l0 }; R.x = x0; R.z = z0; return out; });
+console.log(JSON.stringify(wall));
+check('whistled into a wall it stops 10 m off and says it cannot find a way to you; come the whole way it says nothing', !wall.call && wall.d === 10 && /cannot find a way to you/.test(wall.msg) && wall.lost === 1 && !(came.lost), { wall, came });
 // S2991 — the ground: a road +10% for the Gatelands horse only, mud −30%, deep snow −40% but not for the reindeer, a town's pad at a walk;
 // past its slope it stops (the camel 30°, the mule 42°); fast travel mounted costs half the minutes and brings the beast under you
 const gr = await page.evaluate(() => { const out = {}; const wx = WORLD.wx, keep = { type: wx.type, cover: wx.cover };
@@ -143,6 +150,14 @@ const gr = await page.evaluate(() => { const out = {}; const wx = WORLD.wx, keep
 console.log(JSON.stringify(gr));
 check('a road speeds the Gatelands horse 10% and not the mule; mud takes 30% off; deep snow 40%, not for the reindeer; a town\'s pad is a walk', gr.found.road && gr.found.soil && gr.roadH === 1.1 && gr.roadM === 1 && gr.mud.m === .7 && gr.mud.why === 'mud' && gr.deepH === .6 && gr.deepR === 1 && gr.pad === true, gr);
 check('a 35° rise stops the camel (30°) and not the mule (42°)', gr.steepCamel === true && gr.steepMule === false, gr);
+// S3009 — in a town's pad Shift at a canter takes no gallop and spends none of the bar; the gait reads Walk, as it moves
+const pg = await page.evaluate(() => { const R = worldState.mount, x0 = px, z0 = pz, t = SITES.find(t => MOUNT_GROUND.padKinds[t.kind] && t.pad && Math.hypot(t.x - px, t.z - pz) < 1500) || SITES.find(t => MOUNT_GROUND.padKinds[t.kind] && t.pad);
+  px = t.x + 3; pz = t.z + 3; MOUNT.on = true; MOUNT.tr = null; MOUNT.shyT = 0; MOUNT.gait = 3; MOUNT.gallop = false; MOUNT.shiftHeld = false; MOUNT.stam = 100; K['ShiftLeft'] = true;
+  let vmax = 0, gal = false; for (let i = 0; i < 60; i++) { const st = mountStep(1 / 60); if (st) vmax = Math.max(vmax, st.v); gal = gal || MOUNT.gallop; }
+  const out = { site: t.name, gal, stam: +MOUNT.stam.toFixed(2), vmax: +vmax.toFixed(2), word: mountGaitWord(), pad: MOUNT.pad };
+  K['ShiftLeft'] = false; MOUNT.on = false; MOUNT.gait = 0; MOUNT.pad = false; px = x0; pz = z0; return out; });
+console.log(JSON.stringify(pg));
+check('in a town\'s pad, Shift at a canter: no gallop, the bar unspent, held to the walk (1.7 m/s), and the gait reads Walk', !pg.gal && pg.stam === 100 && pg.vmax > 0 && pg.vmax <= 1.71 && pg.word === 'Walk', pg);
 const heldBefore = await held(); await clear();
 const re = await page.evaluate(() => { const R = worldState.mount; let a = 0; for (; a < 16; a++) { const x = R.x + Math.cos(a * Math.PI / 8) * 1.5, z = R.z + Math.sin(a * Math.PI / 8) * 1.5; if (!currentZoneSolid(x, z)) { px = x; pz = z; break; } }
   jumpY = activeTerrainH(px, pz); onGround = true; yaw = Math.atan2(-(R.x - px), -(R.z - pz));
@@ -180,6 +195,11 @@ check('in the saddle a foe\'s blow lands on the beast (120 → 100), not on you'
 check('a heavy blow throws you from the saddle and lands on you; you are down at its side in 0.8 s', bl.heavy.tr === 'thrown' && !bl.heavy.on && !bl.heavy.riding && bl.heavy.php > 0 && bl.heavy.hp === bl.light.hp && bl.landed.tr === null && !bl.landed.on && Math.abs(bl.landed.d - 1.2) < .05, bl);
 check('struck under 40% it throws you and bolts (galloping off, then gone from sight), owed 15 gold of care at its stable by the next dawn; no whistle reaches it', bl.bolt.tr === 'thrown' && bl.bolt.php === 0 && bl.bolt.hp === 40 && bl.bolt.wait > 0 && bl.bolt.wait <= 1440 && (bl.bolt.away % 1440) === 300 && bl.bolt.owed === 15 && bl.bolt.flee && bl.gone.d > 5 && !bl.gone.flee && !bl.gone.shown && !bl.gone.whistle && !bl.gone.near && /Not in yet/.test(bl.before), bl);
 check('at dawn it stands at its stable; the ostler there keeps it until 15 gold is paid, and paid its health is full', !bl.home.away && bl.home.d < .01 && /wants 15 gold for its care/.test(bl.prompt) && bl.refused && /15 gold/.test(bl.at) && /you have 10/.test(bl.poor) && bl.owedPoor === 15 && /fit to ride/.test(bl.paid) && bl.after.hp === bl.max && bl.after.owed === undefined && bl.after.gold === 5 && bl.other === 1, bl);
+// S3009 — bought at an inn, its stable is that house by id: an inn of the same name elsewhere is not it
+const byId = await page.evaluate(() => { const R = worldState.mount, h0 = R.home, o0 = R.owed; R.home = Object.assign({}, h0, { name: 'Bramble Hearth', id: 'g_dunmore_7' }); R.owed = 15;
+  const has = h => mountTopics(h).some(t => /bolted/.test(t.label)); const out = { own: has({ id: 'g_dunmore_7', name: 'Bramble Hearth' }), twin: has({ id: 'g_colmans_3', name: 'Bramble Hearth' }) };
+  R.home = h0; if (o0 == null) delete R.owed; else R.owed = o0; return out; });
+check('its care is asked at its own inn and not at another of the same name', byId.own && !byId.twin, byId);
 // S3002 — growth by km: the gallop bar lasts 12.5 s green, 18 steady (15 km), 25 seasoned (50 km); a green beast shies 1 s at one wolf
 // within 15 m, a steady one at three, a seasoned one never
 const gw = await page.evaluate(() => { const R = worldState.mount, out = { bar: {}, shy: {} }; const km0 = R.km;

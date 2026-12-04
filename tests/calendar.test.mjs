@@ -6,6 +6,23 @@ import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
 
+// 0. S3009 — the count and the clock read the same hour (abs % 1440 is the clock): a new game starts both at 6h, forceTime carries
+// the count forward to the next minute of its hour, and a save whose count began at 0 while the clock began at 6h is carried on
+const k = await page.evaluate(() => {
+  const rd = () => ({ gtm: worldState.gameTimeMinutes, abs: worldState.gameTimeAbsMinutes });
+  const fresh = rd(); const t0 = worldState.gameTimeAbsMinutes, g0 = worldState.gameTimeMinutes;
+  worldState.gameTimeAbsMinutes = 1440; worldState.gameTimeMinutes = 0; forceTime(8); const at8 = rd(), wd8 = calDay().day.name, dawn = mountDawnAfter(at8.abs) - at8.abs;
+  forceTime(5); const at5 = rd();
+  worldState.gameTimeAbsMinutes = 3 * 1440 + 120; worldState.gameTimeMinutes = 480; const moved = clockAlign(), old = rd();
+  worldState.gameTimeAbsMinutes = t0; worldState.gameTimeMinutes = g0; clockAlign();
+  return { fresh, at8, wd8, dawn, at5, moved, old };
+});
+console.log(JSON.stringify(k));
+check('a new game: the count reads the clock\'s hour', Math.abs(k.fresh.abs % 1440 - k.fresh.gtm) < 0.01, k.fresh);
+check('forceTime(8) on Stoneday at midnight: the count is Stoneday 8h, and a bolted beast is home at the next 5h, 21 hours on', k.at8.abs === 1440 + 480 && k.wd8 === 'Stoneday' && k.dawn === 21 * 60, k);
+check('forceTime(5) after 8h: the count goes on to the next morning, never back', k.at5.abs === 2 * 1440 + 300, k.at5);
+check('a count six hours behind its clock (an old save) is carried forward to the clock\'s hour', k.moved === 360 && k.old.abs === 3 * 1440 + 480, k);
+
 // 1. the arithmetic
 const c = await page.evaluate(() => {
   const at = d => calDay(d * 1440 + 600);

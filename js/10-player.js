@@ -1524,7 +1524,9 @@ function mountBuild(){const R=mountRec();if(!R)return null;const key=R.kind+'|'+
   g.userData.mount=true;MOUNT.g=g;MOUNT.rig=rg;MOUNT.builtFor=key;return g;}
 function mountNear(){const R=mountRec();if(!R||R.away||R.aboard||MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior())return false;const dx=R.x-px,dz=R.z-pz,d=Math.hypot(dx,dz);if(d>MOUNT_NEAR)return false;
   return d<.8||(dx*-Math.sin(yaw)+dz*-Math.cos(yaw))/d>.3;}
-function mountPrompt(){const R=mountRec();if(!R)return null;if(MOUNT.on)return `Riding ${R.name} — ${MOUNT.gallop?'Gallop':MOUNT_GAITS[MOUNT.gait].w} · W/S the gait · Shift gallops · E to dismount`;
+/* the gait it moves at: in a town's pad a trot or canter is held to the walk, and says so (S3009) */
+function mountGaitWord(){return MOUNT.gallop?'Gallop':MOUNT_GAITS[MOUNT.pad&&MOUNT.gait>1?1:MOUNT.gait].w;}
+function mountPrompt(){const R=mountRec();if(!R)return null;if(MOUNT.on)return `Riding ${R.name} — ${mountGaitWord()} · W/S the gait · Shift gallops · E to dismount`;
   if(!mountNear())return null;if(R.keep)return `${R.name} — its keep at the stable at ${R.keep.name}: ${mountKeepDue(R)} gold · Press 'E' to pay`;return R.owed?`${R.name} — the ostler at ${mountHomeName(R)} wants ${R.owed} gold for its care`:`${R.name} — Press 'E' to mount`;}
 /* interact()'s first word (50-travel.js): true when E was the saddle's */
 function mountInteract(){if(MOUNT.tr)return true;if(MOUNT.on){MOUNT.tr='down';MOUNT.t=MOUNT_DOWN;MOUNT.gait=0;MOUNT.gallop=false;return true;}
@@ -1545,9 +1547,10 @@ function mountStep(dt){const R=mountRec();
   if(w&&!MOUNT.wHeld)MOUNT.gait=Math.min(3,MOUNT.gait+1);if(s&&!MOUNT.sHeld)MOUNT.gait=Math.max(0,MOUNT.gait-1);MOUNT.wHeld=w;MOUNT.sHeld=s;
   if(K['KeyA'])yaw+=MOUNT_TURN*dt;if(K['KeyD'])yaw-=MOUNT_TURN*dt;
   const KD=MOUNT_KINDS[R.kind];
-  if(MOUNT.gait<3||!sh)MOUNT.gallop=false;else if(sh&&!MOUNT.shiftHeld&&MOUNT.stam>0)MOUNT.gallop=true;MOUNT.shiftHeld=sh;
+  const padHere=MOUNT.gait>0&&!!mountGroundHere(R.kind).pad;MOUNT.pad=padHere; /* S3009 — a town's pad holds it to a walk: no gallop taken there, no bar spent */
+  if(MOUNT.gait<3||!sh||padHere)MOUNT.gallop=false;else if(sh&&!MOUNT.shiftHeld&&MOUNT.stam>0)MOUNT.gallop=true;MOUNT.shiftHeld=sh;
   if(MOUNT.gallop){MOUNT.stam=Math.max(0,MOUNT.stam-100/mountStage(R).bar*dt);if(MOUNT.stam<=0)MOUNT.gallop=false;} /* S3002 — the bar lasts 12.5 s green, 18 steady, 25 seasoned */
-  else MOUNT.stam=Math.min(100,MOUNT.stam+MOUNT_GAITS[MOUNT.gait].st*dt);
+  else MOUNT.stam=Math.min(100,MOUNT.stam+MOUNT_GAITS[padHere?Math.min(1,MOUNT.gait):MOUNT.gait].st*dt);
   let v=MOUNT.gallop?KD.gallop:MOUNT_GAITS[MOUNT.gait].v;
   if(v>0&&mountSteep(R.kind,-Math.sin(yaw),-Math.cos(yaw))){MOUNT.gait=0;MOUNT.gallop=false;v=0;if(!MOUNT.steepMsg||performance.now()-MOUNT.steepMsg>2500){MOUNT.steepMsg=performance.now();showMsg(`Too steep for your ${R.name}.`,'#dd8844');}} /* S2991 — past its slope it stops */
   else if(v>0){const G=mountGroundHere(R.kind);v*=G.m;if(G.pad)v=Math.min(v,MOUNT_GAITS[1].v);} /* S2991 — mud, deep snow, sand, the road; a town's pad at a walk */
@@ -1576,7 +1579,7 @@ function mountIsleAt(x,z){try{const c=WORLD.cellOf(x,z);return nationKeyOf(c[0],
 function mountBuy(kind,house){const K=MOUNT_KINDS[kind];if(!K)return null;if(mountRec())return null;if(gold<K.price)return null;
   const ex=house&&house.exitX!=null?house.exitX:(house&&house.x!=null?house.x:px),ez=house&&house.exitZ!=null?house.exitZ:(house&&house.z!=null?house.z:pz),ey=house&&house.exitYaw!=null?house.exitYaw:yaw;
   gold-=K.price;if(typeof updateHUD==='function')updateHUD();
-  mountDrop();worldState.mount={kind,name:K.name,km:0,health:K.hp,x:ex+Math.cos(ey)*2,z:ez-Math.sin(ey)*2,yaw:ey};worldState.mount.home={x:worldState.mount.x,z:worldState.mount.z,yaw:ey,name:(house&&house.name)||'the inn'}; /* S3000 — the stable it bolts home to */MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.call=false;
+  mountDrop();worldState.mount={kind,name:K.name,km:0,health:K.hp,x:ex+Math.cos(ey)*2,z:ez-Math.sin(ey)*2,yaw:ey};worldState.mount.home={x:worldState.mount.x,z:worldState.mount.z,yaw:ey,name:(house&&house.name)||'the inn',id:(house&&house.id)||null}; /* S3009 — keyed by the house's id (g_<site>_<lot>): two inns of one name are two stables */ /* S3000 — the stable it bolts home to */MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.call=false;
   if(typeof addLog==='function')addLog('🐎',`Bought a ${K.name} at ${(house&&house.name)||'the inn'} for ${K.price} gold.`);return worldState.mount;}
 /* S3001 — the stable's lines by the keeper's people (the quest writer's Finding 58, docs/quest_review.md), as lampTopics has them; a people
    not in the table reads as gatelander. The player's own labels are as they were. */
@@ -1616,7 +1619,7 @@ function mountCome(R,dt){if(!MOUNT.call)return;if(MOUNT.on||MOUNT.tr||!mountInWo
   const st=Math.min(d-2,MOUNT_GAITS[3].v*dt),ux=dx/d,uz=dz/d,nx=R.x+ux*st,nz=R.z+uz*st;
   const sol=(x,z)=>typeof currentZoneSolid==='function'&&currentZoneSolid(x,z,typeof activeTerrainH==='function'?activeTerrainH(x,z):0);
   if(!sol(nx,R.z))R.x=nx;if(!sol(R.x,nz))R.z=nz;
-  R.yaw=Math.atan2(-ux,-uz);if(d-Math.hypot(px-R.x,pz-R.z)<st*.5)MOUNT.call=false;} /* something in the way: it stops where it is (no path-finding yet) */
+  R.yaw=Math.atan2(-ux,-uz);if(d-Math.hypot(px-R.x,pz-R.z)<st*.5){MOUNT.call=false;MOUNT.lost=(MOUNT.lost||0)+1;showMsg(`Your ${R.name} cannot find a way to you.`,'#dd8844');}} /* something in the way: it stops where it is (no path-finding yet), and says so (S3009, the critic's s2306) */
 /* Session 2991 — riding's third slice: the ground, and fast travel (riding.md, "The ground" and "The rest"). Past its slope the beast stops
    (the rise or fall over the next 2 m against the kind's: a Gatelands horse 35°, the fjord horse 40, the reindeer and the mule 42, the camel
    30): the gait drops to a stand, and you dismount and climb. Mud takes 30% off, deep snow 40% (not the fjord horse or the reindeer), sand off a
@@ -1685,7 +1688,7 @@ function mountAwayTick(R,dt){if(!R.away)return;const m=(worldState&&worldState.g
   const sol=(x,z)=>typeof currentZoneSolid==='function'&&currentZoneSolid(x,z,typeof activeTerrainH==='function'?activeTerrainH(x,z):0);
   if(!sol(nx,R.z))R.x=nx;else F.ux=-F.ux;if(!sol(R.x,nz))R.z=nz;else F.uz=-F.uz;R.yaw=Math.atan2(-F.ux,-F.uz);}
 /* the ostler where it was bought: its care, 15 gold, its health full again */
-function mountCareTopics(house){const R=mountRec();if(!R||!(R.away||R.owed))return [];if(R.home&&house&&house.name&&R.home.name!==house.name)return [];
+function mountCareTopics(house){const R=mountRec();if(!R||!(R.away||R.owed))return [];if(R.home&&house&&(R.home.id?R.home.id!==house.id:(house.name&&R.home.name!==house.name)))return []; /* S3009 — its own stable by id; a save from before S3009 keeps the name */
   return [{label:`My ${R.name} bolted.`,get response(){const R=mountRec();if(!R)return 'As you like.';if(R.away)return 'Not in yet. They come home by dawn, mostly.';
       if(!R.owed)return `Your ${R.name} is well.`;return `In, and hurt. Its care is ${R.owed} gold.`;},
     get follow(){const R=mountRec();if(!R||R.away||!R.owed)return [];return [{label:`Pay ${R.owed} gold.`,quest:true,fn:()=>{const R=mountRec();if(!R||!R.owed)return 'It is paid.';

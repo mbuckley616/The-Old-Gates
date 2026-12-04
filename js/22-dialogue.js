@@ -1473,6 +1473,7 @@ const worldState={
   // gameHour(), gameTimeOfDay(), forceTime() helpers below operate on
   // this single field. Tide system reads from it via isTideOut().
   gameTimeMinutes:360,
+  gameTimeAbsMinutes:360, /* S3009 — the count starts at the clock's hour, so abs % 1440 is the clock (clockAlign) */
 };
 
 // ── ZONE SYSTEM ───────────────────────────────────────────────
