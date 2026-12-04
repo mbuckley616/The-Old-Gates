@@ -828,6 +828,7 @@ function _applyLoadData(d,w){
   } else {
     worldState.gameTimeMinutes = 360;
   }
+  if(typeof clockAlign==='function')clockAlign(); /* S3009 — a save from before the count started at 6h: carried forward to the clock's hour */
   if(QS && d.QS && !d.QS.q0_arrival){ /* S474 — a save with quests but no Q0; a character row alone has no QS and keeps the fresh world's */
     // Saved data has no Q0 entry → pre-v61aw character. Mark Q0 complete
     // so the quest log doesn't show a stale "active" tutorial quest, and

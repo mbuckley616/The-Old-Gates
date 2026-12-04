@@ -2902,6 +2902,13 @@ function advanceClock(dt){
     worldState.gameTimeMinutes -= 1440;
   }
 }
+// S3009 — the absolute count's hour is the clock's: abs % 1440 === gameTimeMinutes. A new game starts both at 360; a clock set
+// on its own (forceTime, an old save whose count began at 0 while the clock began at 6h) carries the count forward to the next
+// minute that reads the clock's hour, so the readers of the count (the calendar's day, the market's hours, a bolted beast's
+// dawn) agree with the sundial. Never backward: what is stamped on the count stays in the past.
+function clockAlign(){if(!worldState||typeof worldState.gameTimeMinutes!=='number')return 0;
+  const abs=worldState.gameTimeAbsMinutes||0,d=(((worldState.gameTimeMinutes-abs)%1440)+1440)%1440;
+  if(d>1e-3&&d<1440-1e-3)worldState.gameTimeAbsMinutes=abs+d;else if(worldState.gameTimeAbsMinutes==null)worldState.gameTimeAbsMinutes=abs;return d;}
 
 // Cinematic time-lock. Sets the clock to a target hour. Used by Q7
 // scripted scenes per design_notes.md: burn → 'dawn' (5:30), Aldwyn
@@ -2924,6 +2931,7 @@ function forceTime(targetHour){
     : targetHour;
   if(typeof h !== 'number' || isNaN(h)) h = 12;
   worldState.gameTimeMinutes = ((h % 24) * 60);
+  clockAlign();
 }
 
 // v61d7 → v61e6: Inis Rua tidal causeway, ported to the in-game clock.
