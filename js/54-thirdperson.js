@@ -307,7 +307,11 @@ const TP_SHEATH={hip:{dir:[.06,-.85,-.52],at:.06,out:0,fwd:.05},belt:{dir:[-.12,
   back:{blade:[.5,-.86,0],haft:[-.5,.86,0],gap:.012}};
 // S2472 — whether a weapon is worn in a scabbard when sheathed (tpSheath's own rule): a blade at the hip, a claymore or a longsword on the back
 function tpScabOn(W){const k=(W.userData.kit||'').split(':')[0];return /^(dagger|sword|cutlass|longsword|claymore)$/.test(k);}
-function tpSheathed(){return typeof SHEATHED!=='undefined'&&SHEATHED&&!!EQ.weapon&&EQ.weapon===_sheathedItem;}
+function tpSheathed(){return typeof SHEATHED!=='undefined'&&SHEATHED&&!!EQ.weapon&&EQ.weapon===_sheathedItem||tpRideSlung();}
+/* S2994 — in the saddle the weapon is slung where tpSheath wears it (a blade at the hip, an axe through the belt, the rest across the back):
+   the hands are at the reins, and the saddle's rules allow no swing. Third person's look only, from the moment you start up until you are
+   down; the sheath's own state (74-strikes.js's SHEATHED) is not touched, so a drawn weapon is in the hand again on the ground */
+function tpRideSlung(){return !!EQ.weapon&&typeof mountRiding==='function'&&mountRiding();}
 function tpSheathAt(W,it){const k=(W.userData.kit||'').split(':')[0];if(k==='impl')return implementOf(it)==='wand'?'hip':'back';
   return /^(dagger|sword|cutlass|longsword)$/.test(k)?'hip':/^(axe|mace|hatchet|flail)$/.test(k)?'belt':'back';}
 const _tsM=new THREE.Matrix4(),_tsV=new THREE.Vector3(),_tsB=new THREE.Box3();
