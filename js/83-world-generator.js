@@ -1364,10 +1364,13 @@ function genSettlement(site){
       // S1343 (card F6, Michael's A on #642) — none in the coaching inn's plot (its gateway, yard and stables, PLOTS' 'inn' lot): a second-half
       // spot there is passed over; a first-half spot steps out past the plot's nearer side or its back, 0.5 m into the plot's own margin,
       // drawing nothing, so every draw after it is as before (S817's rule), and is dropped only if that spot is not clear either.
-      const innP=PLOTS.find(P=>P.type==='inn'),inInnYard=(x,z)=>{if(!innP)return false;const L=innP.lot,ex=x-L.x,ez=z-L.z;return Math.abs(ex*innP.tx+ez*innP.tz)<L.d/2+.4&&Math.abs(ex*innP.tz-ez*innP.tx)<L.w/2+.4;};
-      const outOfYard=(x,z)=>{const L=innP.lot,tx=innP.tx,tz=innP.tz,ex=x-L.x,ez=z-L.z,al=ex*tx+ez*tz,ac=ex*tz-ez*tx,hw=L.w/2+.5,hd=L.d/2+.5;
+      // S3020 — and none in a church's plot that holds the gods' row (lot.gods): its yard, its row and, in Aurenne, the walk inside the railing,
+      // on the same rule (c7_1_s7's crate stood in the walk, red in kitgods once the town was laid after its neighbours' chunks)
+      const innP=PLOTS.find(P=>P.type==='inn'),YARDS=[...(innP?[{L:innP.lot,tx:innP.tx,tz:innP.tz}]:[]),...PLOTS.filter(P=>P.type==='church'&&P.lot&&P.lot.gods).map(P=>({L:P,tx:P.tx,tz:P.tz}))];
+      const yardAt=(x,z)=>YARDS.find(Y=>{const L=Y.L,ex=x-L.x,ez=z-L.z;return Math.abs(ex*Y.tx+ez*Y.tz)<L.d/2+.4&&Math.abs(ex*Y.tz-ez*Y.tx)<L.w/2+.4;}),inInnYard=(x,z)=>!!yardAt(x,z);
+      const outOfYard=(x,z)=>{const Y=yardAt(x,z),L=Y.L,tx=Y.tx,tz=Y.tz,ex=x-L.x,ez=z-L.z,al=ex*tx+ez*tz,ac=ex*tz-ez*tx,hw=L.w/2+.5,hd=L.d/2+.5;
         const opts=[[al,hw],[al,-hw],[-hd,ac]].sort((a,b)=>Math.hypot(a[0]-al,a[1]-ac)-Math.hypot(b[0]-al,b[1]-ac));
-        for(const [a,b] of opts){const X=L.x+tx*a+tz*b,Z=L.z+tz*a-tx*b;if(!ownHit(X,Z,.4)&&!solidAt(X,Z)&&!settleSolid(X,Z,.4))return [X,Z];}return null;};
+        for(const [a,b] of opts){const X=L.x+tx*a+tz*b,Z=L.z+tz*a-tx*b;if(!ownHit(X,Z,.4)&&!solidAt(X,Z)&&!settleSolid(X,Z,.4)&&!yardAt(X,Z))return [X,Z];}return null;};
       const placeBarrels=(r,want,own)=>{const goal=made+want;
       for(let k=0;k<want*4&&made<goal;k++){
         const lot=use[Math.floor(r()*use.length)];if(!lot)break;
