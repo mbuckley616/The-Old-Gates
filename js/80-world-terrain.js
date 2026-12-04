@@ -1250,9 +1250,12 @@
     const pa=geo.attributes.position;
     const colArr=new Float32Array(pa.count*3);
     const c=_tmpC;
+    /* S2987 — on the new look each far vertex says whether its ground is cold (the Mark's), for the far material's rock ribs (landFarMat, js/89) */
+    const farNew=typeof LAND!=='undefined'&&LAND.on,coldArr=farNew?new Float32Array(pa.count):null;
     for(let i=0;i<pa.count;i++){
       const x=pa.getX(i)+cell.ox+SIZE/2,z=pa.getZ(i)+cell.oz+SIZE/2;
       const h=worldH(x,z);
+      if(coldArr)coldArr[i]=snowLineAt(x,z)<30?1:0;
       pa.setY(i,h-3.0); // horizon only: sits well under the near tiles so it never pokes through
       const ny=slopeNormalY(x,z);
       groundColor(x,z,h,ny,c);
@@ -1288,8 +1291,9 @@
       for(let k=0;k<dn.length;k+=2)if(dn[k+1]<pa.getY(dn[k]))pa.setY(dn[k],dn[k+1]);}
     farSinkHoles(geo,cell.ox,cell.oz,SIZE/n);
     geo.setAttribute('color',new THREE.BufferAttribute(colArr,3));
+    if(coldArr)geo.setAttribute('aCold',new THREE.BufferAttribute(coldArr,1));
     geo.computeVertexNormals();
-    const fm=new THREE.Mesh(geo,VC_MAT);fm.userData.far={ox:cell.ox,oz:cell.oz,st:SIZE/n};
+    const fm=new THREE.Mesh(geo,coldArr?landFarMat():VC_MAT);fm.userData.far={ox:cell.ox,oz:cell.oz,st:SIZE/n};
     fm.position.set(cell.ox+SIZE/2,0,cell.oz+SIZE/2);
     sc.add(fm);return fm;
   }

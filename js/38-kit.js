@@ -13807,7 +13807,100 @@ function aurenneOrrery(hAt, o = {}) {
     return { group, tris, draws, byMat, size: SZ, cond, R0, CY, STEP, rings: RINGS.map(q => ({ ...q })), plate: +PLATE.toFixed(2), face: +FZ.toFixed(2), holeR: +holeR.toFixed(2), HW: +HW.toFixed(2), door, floors, lost, hung, counts,
       hill: { h: +H.HH.toFixed(1), a: +H.HA.toFixed(1), c: +H.HC.toFixed(1), z: +H.HZ.toFixed(1) }, camp: o.camp !== false ? camp : null, stair, sol, wards: o.wards !== false ? wards : null, way: o.wards !== false ? way : null, across: +(2 * RINGS[0].ro).toFixed(1) };
   }
-  return { stream, hashKey, mergeByMaterial, dayGlow: DAYGLOW, gateSpill: GM_SPILL, places: { gatemouth: lesserGateMouth, gatemouthShape: gateMouthShape, gatemouthMats: gateMouthMats, abbey: gatelandsAbbey, towerhouse: gatelandsTowerHouse, towercellar: gatelandsTowerCellar, towerpit: gatelandsTowerPit, cairn: gatelandsCairn, cave: gatelandsCave, cavemouth: gatelandsCaveMouth, cove: smugglersCove, coveEscape, grotto: aurenneGrotto, mine: markMine, minehead: markMineHead, mill: gatelandsMill, lighthouse: gatelandsLighthouse, lighthouseLit, shipyard: gatelandsShipyard, shipyardShape, shipyardFoot: SY, mineheadShape: mineHeadShape, aqueduct: aurenneAqueduct, carriage: gatelandsCarriage, hunters: markHuntersCamp, charcoal: gatelandsCharcoalCamp, cellar: gatelandsCellar, erratic: gatelandsErratic, shepherd: gatelandsShepherdHut, peat: gatelandsPeatCamp, cabin: markHuntingCabin, logging: markLoggingCamp, unfinished: markUnfinishedCamp, merchants: gatelandsMerchantCamp, expedition: aurenneExpedition, falls: gatelandsFalls, watchtower: aurenneWatchtower, icemouth: markIceMouth, hollow: markHollowBelow, inlet: aurenneCove, whale: seaWhaleFall, arches: seaDrownedArches, village: seaSunkenVillage, quarter: seaSunkenQuarter }, wonders: { skyfall: markSkyfall, orrery: aurenneOrrery, lough: gatelandsLough, ring: weaverRingRuin, northlight: northlightAltarRuin, spires: drownedSpiresRuin, isles: gateIslesRuin, aqueducts: aqueductsRuin, aqueductsPlan, frostborn: frostbornRuin, frostbornLand, scarred: scarredGateRuin, stormwatch: stormwatchRuin, stormwatchLand, gatePiece, weaverDoor, carving: stoneCarving }, halls: { fixtures: hallFixtures }, props: { bench: joinerBench, butt: contestButt, butts: contestButts, ring: contestRing, bursar: bursarTable, saffron: caravanScale, stocks: parishStocks, trunk: felledTrunk, stump: treeStump, claycut: clayCut, coach: roadCoach, camp: campGear, fire: campFire, rack: workRack, clay: clayFitting, still: stillFitting, garden: houseGarden, leanto: yardLeanTo, crater: starCrater, skypine: skywoodPine, sigilstone: scriptStone, oysters: oysterBed }, ships: { SWATCHES: SHIP_SWATCHES, swatch: shipSwatch, black: shipBlack, BANNERS: SHIP_BANNERS, banner: shipBanner, ballista: shipBallista, fitBallista: shipFitBallista, sideGroups: shipSideGroups, sloop: glSloop, sloopBase, cutter: mkCutter, cutterBase, caravel: mkCaravel, caravelBase, cog: mkCog, cogBase, galleon: mkGalleon, galleonBase }, texturesMade: () => Object.keys(TEX).length, signsMade: () => Object.keys(SIGNS).filter(k => !PANEL_KEY.test(k)).length, panelsMade: () => Object.keys(SIGNS).filter(k => PANEL_KEY.test(k)).length,
+  // Session 2993 — the Shattered Ridge (Michael's C on #2356: OG-099's eighth panel as drawn, "fractured stone, as if the land itself
+  // were broken"): ridge.js's stone in its 'drawn' mode, copied for the world. The prototype's own moor, track and trees are the world's
+  // or left out: the stacks stand on the drawn ground, hAt(lx, lz), in the wonder's frame (the ridge's crest along x through the pass at
+  // the origin, the way up from +z). The same streams ('ridge:layout', 'ridge:stack:<key>', 'ridge:span') drawn in the same order, so
+  // the 70 stacks, their columns and the span are the prototype's: spires of 16 to 42 m cut by planes that all lean down to the north-east
+  // (the frame's), each piece slid down its cut; fallen prisms and scree at their feet; a span of the same stone 59 m long between the two
+  // tallest; and the one impossible thing, nothing lit (#1005 B): the 26 m spire by the way stands 0.3 m clear of its stump at eye height.
+  // The gate kit's arch at 0.7, broken, a ruin on the pass. One differs: a column's foot is the lowest ground under its outline (the
+  // prototype's moor was smooth; the world's slopes would leave a lip in the air), and the hero's gap stays 1.55 m over its own ground.
+  //   PKIT.wonders.ridge(hAt) -> { group, tris, draws, spires, tallest, span: { len, top }, gap, hero: { x, z, y0, y1 },
+  //     sol: [{ x, z, r, top }] (a column's body: the world lays two crossed boxes), stacks: [{ x, z, h, key }], arch: { x, z } }
+  const shatteredRidge = (function () {
+    const CUT = { x: .62 / Math.hypot(.62, .78), y: -.78 / Math.hypot(.62, .78) }, CREST = -160; /* plain numbers: nothing here touches THREE while the page loads */
+    const trackX = z => 9 * Math.sin(z / 55) + 6 * Math.sin(z / 23 + 1);
+    function poly(r, n, R) { const a0 = R() * 6.28, out = []; for (let i = 0; i < n; i++) { const a = a0 + (i + (R() - .5) * .5) / n * 6.283, k = r * (.72 + .3 * R()); out.push([Math.cos(a) * k, Math.sin(a) * k]); } return out; }
+    function prism(P, y0, b, y1, t, taper = 1, shift = [0, 0]) {
+      const n = P.length, pos = [], push = (...v) => pos.push(...v);
+      const lo = P.map(([x, z]) => [x, y0 + b[0] * x + b[1] * z, z]);
+      const hi = P.map(([x, z]) => { const X = x * taper + shift[0], Z = z * taper + shift[1]; return [X, y1 + t[0] * X + t[1] * Z, Z]; });
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; push(...lo[i], ...hi[j], ...lo[j]); push(...lo[i], ...hi[i], ...hi[j]); }
+      for (let i = 1; i < n - 1; i++) { push(...hi[0], ...hi[i + 1], ...hi[i]); push(...lo[0], ...lo[i], ...lo[i + 1]); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; }
+    // the stone's colour by vertex (ridge.js's paint): darker to the ground and in the north faces, lichen on the tops, the cut faces paler.
+    // The prototype's page shows its colours through an sRGB output; the game's output is linear, so the colour is laid as that page shows it.
+    function paint(g, ground) { const P = g.attributes.position, N = g.attributes.normal, c = new Float32Array(P.count * 3), E = v => Math.pow(Math.max(0, v), 1 / 2.2);
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), ny = N.getY(i), nz = N.getZ(i), h = y - ground(x, z);
+        const ao = .55 + .45 * Math.min(1, Math.max(0, h / 3.5)), north = 1 - .12 * Math.max(0, -nz), lich = Math.max(0, pfbm(x / 3.1 + 7, z / 3.1 + y / 4, 3) - .08) * 3.2, ora = Math.max(0, pfbm(x / 1.7, y / 1.7 + z, 2) - .28) * 3;
+        const flat = ny > .55 ? 1 : 0, fresh = ny > .3 && ny < .98 ? .12 : 0, streak = .9 + .1 * Math.sin(x * 1.7 + z * 2.3) * (1 - Math.abs(ny));
+        let r = .62 + fresh, gg = .61 + fresh, b = .58 + fresh; const L = Math.min(.85, lich * (flat ? 1.4 : .7));
+        r = r + (.56 - r) * L; gg = gg + (.62 - gg) * L; b = b + (.44 - b) * L; const O = Math.min(.5, ora * .3); r += (.72 - r) * O; gg += (.5 - gg) * O; b += (.26 - b) * O;
+        const k = ao * north * streak; c[i * 3] = E(r * k); c[i * 3 + 1] = E(gg * k); c[i * 3 + 2] = E(b * k); }
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
+    // ridge.js's layout, the crest moved to z 0
+    function layout() { const R = stream('ridge:layout'), out = [];
+      out.push([15, -52, 1, 1.0, 'hero'], [-34, CREST + 12, 1.55, 1.25, 'spanW'], [30, CREST - 4, 1.5, 1.2, 'spanE']);
+      for (let i = 0; out.length < 70 && i < 4000; i++) { const x = (R() - .5) * 700, z = -10 - R() * 300, rz = z - CREST, onRidge = Math.exp(-(rz * rz) / (2 * 70 * 70));
+        if (R() > .06 + .94 * onRidge) continue; if (Math.abs(x - trackX(z)) < 14) continue; if (out.some(s => Math.hypot(s[0] - x, s[1] - z) < 20 * Math.max(s[3], .6))) continue;
+        out.push([x, z, .35 + .65 * R() * (.5 + .5 * onRidge), .55 + .5 * R(), 's' + i]); }
+      return out.map(([x, z, h, r, k]) => [x, z - CREST, h, r, k]); }
+    let _M = null;
+    const rockM = () => _M || (_M = new THREE.MeshStandardMaterial({ map: tex('rock').map, normalMap: tex('rock').normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughness: .93, vertexColors: true, color: 0xf0e4cc }));
+    return function shatteredRidge(hAt) {
+      const group = new THREE.Group(), stone = [], L = layout(), sol = [], stacks = [];
+      group.name = 'wonder:ridge';
+      // the ground on a 2 m lattice, cached: paint() asks it once a vertex
+      const HC = new Map(), ground = (x, z) => { const i = Math.round(x / 2), j = Math.round(z / 2), k = i * 100003 + j; let v = HC.get(k); if (v === undefined) HC.set(k, v = hAt(i * 2, j * 2)); return v; };
+      const lowUnder = (cx, cz, P) => { let m = hAt(cx, cz); for (const [px, pz] of P) m = Math.min(m, hAt(cx + px * 1.05, cz + pz * 1.05)); return m; };
+      let tallest = 0, gap = 0, span = null, spires = 0, hero = null;
+      const axis = new THREE.Vector3(-CUT.y, 0, CUT.x);
+      for (const [x, z, hk, rk, key] of L) {
+        const r = stream('ridge:stack:' + key);
+        let H = (10 + 16 * hk) * 1.6; if (key === 'spanW' || key === 'spanE') H = 42 - (key === 'spanE' ? 3 : 0);
+        const rad = (2.2 + 2.2 * rk) * 1.35 * (key.startsWith('span') ? 1.3 : 1), nc = key === 'hero' ? 2 : 1 + Math.floor(r() * 4);
+        for (let c = 0; c < nc; c++) { const a0 = key === 'hero' ? Math.PI * .92 + .2 * r() : r() * 6.28, cx = c ? x + Math.cos(a0) * rad * (.9 + .5 * r()) : x, cz = c ? z + Math.sin(a0) * rad * (.9 + .5 * r()) : z, cH = c ? H * (.35 + .5 * r()) : H, cr = c ? rad * (.5 + .3 * r()) : rad;
+          const P0 = poly(cr, 5 + Math.floor(r() * 3), r), n = 2 + Math.floor(r() * 3) + (cH > 24 ? 1 : 0), cuts = []; for (let k = 1; k < n; k++) cuts.push(cH * (k / n + (r() - .5) * .12));
+          const heroGap = key === 'hero' && !c, cg = lowUnder(cx, cz, P0) - .6; if (heroGap) cuts[0] = hAt(cx, cz) + 1.55 - cg;
+          const lean = heroGap ? 0 : (2 + 5 * r()) * Math.PI / 180, rot = new THREE.Matrix4().makeRotationAxis(axis, lean);
+          let y0 = cg, b = [0, 0], shift = [0, 0], scaleAcc = 1;
+          for (let k = 0; k < n; k++) { const last = k === n - 1, ang = (heroGap && k === 0 ? 0 : 22 + 16 * r()) * Math.PI / 180, sl = Math.tan(ang), tl = Math.tan(.9 + .3 * r()), t = last ? [-CUT.x * tl, -CUT.y * tl] : [-CUT.x * sl, -CUT.y * sl];
+            const y1 = last ? cg + cH : cg + cuts[k], tap = last ? .5 + .2 * r() : .86 + .07 * r(), Pk = P0.map(([px, pz]) => [px * scaleAcc + shift[0], pz * scaleAcc + shift[1]]);
+            const lift = heroGap && k === 1 ? .3 : 0; if (lift) { gap = lift; hero = { x: +cx.toFixed(2), z: +cz.toFixed(2), y0: +(cg + cuts[0]).toFixed(2), y1: +(cg + cuts[0] + lift).toFixed(2) }; }
+            const g = prism(Pk, y0 + lift, b, y1, t, tap); g.translate(0, -cg, 0); g.applyMatrix4(rot); g.translate(cx, cg, cz);
+            stone.push(paint(worldUV(g, .12), ground));
+            const slide = heroGap && k === 0 ? 0 : .3 + 1.3 * r(); shift = [shift[0] * tap + CUT.x * slide, shift[1] * tap + CUT.y * slide]; scaleAcc *= tap * (.97 + .03 * r()); y0 = y1 + lift; b = t; }
+          sol.push({ x: +cx.toFixed(2), z: +cz.toFixed(2), r: +(cr * .78).toFixed(2), top: +(cg + cH).toFixed(1) }); }
+        tallest = Math.max(tallest, H); spires++; stacks.push({ x: +x.toFixed(1), z: +z.toFixed(1), h: +H.toFixed(1), key });
+        const nf = 2 + Math.floor(r() * 3);
+        for (let k = 0; k < nf; k++) { const len = 2 + r() * 5 * 1.4, rr = rad * (.35 + .3 * r()), Pf = poly(rr, 5 + Math.floor(r() * 2), r), g = prism(Pf, -len / 2, [0, 0], len / 2, [CUT.x * .5, CUT.y * .5], .92);
+          g.rotateX(Math.PI / 2 - .12 * r()); g.rotateY(Math.atan2(CUT.x, CUT.y) + (r() - .5) * 1.2); const d = rad + 1 + r() * rad * 1.4, a = Math.atan2(CUT.y, CUT.x) + (r() - .5) * 2, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d;
+          g.translate(fx, hAt(fx, fz) + rr * .25 - .3, fz); stone.push(paint(worldUV(g, .12), ground)); }
+        for (let k = 0; k < 8 + Math.floor(r() * 8); k++) { const rr = .25 + r() * .7, Pf = poly(rr, 4 + Math.floor(r() * 3), r), h = rr * (.5 + r()), g = prism(Pf, 0, [0, 0], h, [(r() - .5) * .8, (r() - .5) * .8], .85);
+          const a = r() * 6.3, d = rad * (.9 + r() * 2.2), fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d; g.rotateY(r() * 6.3); g.translate(fx, hAt(fx, fz) - .1, fz); stone.push(paint(worldUV(g, .2), ground)); }
+      }
+      // the span, between the two tallest, flat on its back
+      { const W = L[1], E = L[2], a = new THREE.Vector3(W[0] + 4, hAt(W[0], W[1]) + 26, W[1]), e = new THREE.Vector3(E[0] - 4, hAt(E[0], E[1]) + 24, E[1]);
+        const mid = a.clone().lerp(e, .5); mid.y = Math.max(a.y, e.y) + 6; const curve = new THREE.QuadraticBezierCurve3(a, mid, e), segs = 36;
+        let len = 0; { let p = curve.getPoint(0); for (let i = 1; i <= 40; i++) { const q = curve.getPoint(i / 40); len += p.distanceTo(q); p = q; } }
+        const ringAt = t => { const p = curve.getPoint(t), d = curve.getTangent(t), sv = new THREE.Vector3(-d.z, 0, d.x).normalize(), up = new THREE.Vector3(0, 1, 0), q = Math.pow(Math.abs(t - .5) * 2, 2);
+          const thick = 5.2 + 8 * q + 1.4 * pfbm(t * 6, 1.3, 2), wide = 5.5 + 4 * q + 1.2 * pfbm(t * 5, 4.1, 2), lip = .5 * pfbm(t * 9, 7.7, 2);
+          return [[-wide / 2, -thick], [-wide * .2, -thick - .6 - lip], [wide / 2, -thick + .4], [wide / 2 + .4 * lip, -.1], [wide * .2, .25], [-wide / 2 - .3 * lip, 0]].map(([u, v]) => p.clone().addScaledVector(sv, u).addScaledVector(up, v)); };
+        const rings = []; for (let i = 0; i <= segs; i++) rings.push(ringAt(i / segs));
+        const pos = [], m = rings[0].length; for (let i = 0; i < segs; i++) { const A = rings[i], B2 = rings[i + 1]; for (let j = 0; j < m; j++) { const jj = (j + 1) % m; pos.push(...A[j].toArray(), ...B2[jj].toArray(), ...A[jj].toArray(), ...A[j].toArray(), ...B2[j].toArray(), ...B2[jj].toArray()); } }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); stone.push(paint(worldUV(g, .12), ground));
+        span = { len: Math.round(len), top: Math.round(mid.y * .5 + Math.max(a.y, e.y) * .5 - hAt(0, 0)) }; }
+      let tris = 0, draws = 0;
+      { const geo = mergeGeometries(stone), mesh = new THREE.Mesh(geo, rockM()); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.key = 'stone'; group.add(mesh); tris += geo.attributes.position.count / 3; draws++; }
+      // the ruin on the pass: the gate kit's arch at 0.7, broken, the script dead
+      const ax = trackX(CREST) + 2, az = 2;
+      { const arch = gatePiece('arch', { cond: 'broken', ruin: true, cut: true, school: 'cloch', key: 'ridge:arch' }); arch.scale.setScalar(.7); arch.position.set(ax, hAt(ax, az) - .3, az); arch.rotation.y = .12; group.add(arch);
+        arch.traverse(m => { if (m.isMesh) { tris += m.geometry.attributes.position.count / 3; draws++; } }); }
+      return { group, tris: Math.round(tris), draws, spires, tallest: Math.round(tallest * 10) / 10, span, gap, hero, sol, stacks, arch: { x: +ax.toFixed(1), z: az }, tick() {} };
+    };
+  })();
+  return { stream, hashKey, mergeByMaterial, dayGlow: DAYGLOW, gateSpill: GM_SPILL, places: { gatemouth: lesserGateMouth, gatemouthShape: gateMouthShape, gatemouthMats: gateMouthMats, abbey: gatelandsAbbey, towerhouse: gatelandsTowerHouse, towercellar: gatelandsTowerCellar, towerpit: gatelandsTowerPit, cairn: gatelandsCairn, cave: gatelandsCave, cavemouth: gatelandsCaveMouth, cove: smugglersCove, coveEscape, grotto: aurenneGrotto, mine: markMine, minehead: markMineHead, mill: gatelandsMill, lighthouse: gatelandsLighthouse, lighthouseLit, shipyard: gatelandsShipyard, shipyardShape, shipyardFoot: SY, mineheadShape: mineHeadShape, aqueduct: aurenneAqueduct, carriage: gatelandsCarriage, hunters: markHuntersCamp, charcoal: gatelandsCharcoalCamp, cellar: gatelandsCellar, erratic: gatelandsErratic, shepherd: gatelandsShepherdHut, peat: gatelandsPeatCamp, cabin: markHuntingCabin, logging: markLoggingCamp, unfinished: markUnfinishedCamp, merchants: gatelandsMerchantCamp, expedition: aurenneExpedition, falls: gatelandsFalls, watchtower: aurenneWatchtower, icemouth: markIceMouth, hollow: markHollowBelow, inlet: aurenneCove, whale: seaWhaleFall, arches: seaDrownedArches, village: seaSunkenVillage, quarter: seaSunkenQuarter }, wonders: { skyfall: markSkyfall, orrery: aurenneOrrery, lough: gatelandsLough, ring: weaverRingRuin, northlight: northlightAltarRuin, spires: drownedSpiresRuin, isles: gateIslesRuin, aqueducts: aqueductsRuin, aqueductsPlan, frostborn: frostbornRuin, frostbornLand, scarred: scarredGateRuin, stormwatch: stormwatchRuin, stormwatchLand, ridge: shatteredRidge, gatePiece, weaverDoor, carving: stoneCarving }, halls: { fixtures: hallFixtures }, props: { bench: joinerBench, butt: contestButt, butts: contestButts, ring: contestRing, bursar: bursarTable, saffron: caravanScale, stocks: parishStocks, trunk: felledTrunk, stump: treeStump, claycut: clayCut, coach: roadCoach, camp: campGear, fire: campFire, rack: workRack, clay: clayFitting, still: stillFitting, garden: houseGarden, leanto: yardLeanTo, crater: starCrater, skypine: skywoodPine, sigilstone: scriptStone, oysters: oysterBed }, ships: { SWATCHES: SHIP_SWATCHES, swatch: shipSwatch, black: shipBlack, BANNERS: SHIP_BANNERS, banner: shipBanner, ballista: shipBallista, fitBallista: shipFitBallista, sideGroups: shipSideGroups, sloop: glSloop, sloopBase, cutter: mkCutter, cutterBase, caravel: mkCaravel, caravelBase, cog: mkCog, cogBase, galleon: mkGalleon, galleonBase }, texturesMade: () => Object.keys(TEX).length, signsMade: () => Object.keys(SIGNS).filter(k => !PANEL_KEY.test(k)).length, panelsMade: () => Object.keys(SIGNS).filter(k => PANEL_KEY.test(k)).length,
     mk: { hall: markHall, townhouse: markTownHouse, lot: markLot, alehall: markAlehall, smithy: markSmithy, apothecary: markApothecary, trader: markTrader, TRADER_TRADES, TOWN_TRADES, longhouse: markLonghouse, townroom: markTownRoom, cabin: markCabinRoom, mats: markMats, yard: markYard, ring: markRing },
     au: { house: aurenneHouse, lot: aurenneLot, smithy: aurenneSmithy, smithyStack: aurSmithyStack, apothecary: aurenneApothecary, courtyard: aurenneCourtyard, church: aurenneChurch, churchBox: aurenneChurchBox, civic: aurenneCivic, academy: aurenneAcademy, academyBox: aurenneAcademyBox, library: aurenneLibrary, churchHall: aurenneChurchHall, courtyardHouse: aurenneCourtyardHouse, home: aurenneHome, homeOne: aurenneHomeOne, tavern: aurenneTavern, mats: aurMats, roomMats: homeMats, AUR, tunnel: aurenneTunnel },
     gl: { PLANS, FIN, PS, PAINTS, guildHall: guildHallRoom, forge: forgeRoom, apothecary: apothecaryRoom, TOWN: GL_TOWN, building, church, keep, market: marketHouse, marketRoom, farmstead, coachInn, coachInnPlan, coachRoom, townhouse: townhouseRoom, farmhouse: farmhouseRoom, byre: byreRoom, barn: barnRoom, row: shrineRow, ROW_GODS, inn: gatelandsInn, cottage: gatelandsCottage, churchLen: n => +((n === 2 ? 2 : 3) * 4.8 + 1.6 + 5.6 - .5 + 7.2 - .9 - .02).toFixed(2), lot: gatelandsLot, mats: glMats, BAYS, bayPlan, bayWidth, baysFor } };

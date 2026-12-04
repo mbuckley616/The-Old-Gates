@@ -2,7 +2,7 @@
 
 These are the quest writer's drafts. None of them is canon until Michael promotes it into `quest_writing.md`, and none is a spec until it is approved. Each draft gives the quest's shape, every line verbatim with its speaker and people, and a note on what in the code would carry it.
 
-Calls read to: 2026-10-16T17:51:09.360Z (run 65, 3 Dec: no new calls on the page)
+Calls read to: 2026-10-16T17:51:09.360Z (run 66, 4 Dec: no new calls on the page)
 
 ---
 
@@ -9171,3 +9171,156 @@ Faces for the bodies builder, from the sheet: Oisín round-faced and curly, a le
 - *The surface is pleasant* (§10a): a horse with opinions, a wren that sings once, a girl born under rowan, bees that go home. The strange is written dry.
 - *No chosen-one prophecies* (§4.2): nobody tells the player what they are; Síle sees an Old Blood player's marks and says *show me nothing*.
 - *Where the canon is silent*: rowan over the door, the wren's three notes, the hound's name. Each is the plainer thing.
+
+## Townsfolk with Names, III — the ferrymaster, the apothecary, the priest of the round and the chronicler
+
+*Unapproved. Drafted 4 Dec 2026.* Backlog L2, *Townsfolk with names*, the last of three runs: OG-089 (with OG-080, its earlier pass) less Jora, who is *The Mark's Rings*' and is not drafted again. Tomas, the forager the sheet calls Sera, Father Eamon and Rivel. As in parts I and II, these are a town's fixtures, not story people. Each takes a role the generator already fills (a port's ferry, a town's apothecary, the shrines, the academy's city), keeps that role's own topics, and adds a few lines and one thread on machinery the game has. No **Rule read** is needed.
+
+### What the canon fixes, and where it is silent
+
+- **Names set the people** (§2), as in parts I and II. **Tomas** is drawn red-bearded and fair, a Gatelander's colouring, so he takes the Irish form, **Tomás**, and the quay calls him **Tomás Mór**, big Tomás, which he is. **Eamon** is Irish-register: a Gatelander, as drawn.
+- **The forager** is named *Sera* on the sheet, and the canon gives Sera to Ashenmoor's guard. She is labelled Aurennais and drawn fair with dark curls, which is a Gatelander's look (fair to ruddy, dark or red hair). Part I already has an Aurennais forager (Lyra). So she is a Gatelander, an apothecary who gathers her own stock, and she takes a flower's name in the Irish register, **Róisín**, little rose. It is a common name in the Gatelands' bank, and that is right for a woman who keeps a shop.
+- **Rivel** is labelled Aurennais and drawn fair. He has the academy's things (an astrolabe, rolled charts, spectacles), so he stays Aurennais and is recoloured to his people (olive skin, dark hair; the cream coat, the scarf and the ink kept). *Rivel* is no root of the Aurennais register (Roman, Greek, Egyptian, Arabic: *The Aurennais Register*, approved 14 Oct), so he takes the nearest Greek form that keeps the sound, **Rhodion**. *If Michael wants Rivel kept, the draft reads the same with the name changed back.*
+- **Which faith Father Eamon serves** is the catalogue's open question (OG-080's row: *ask which church he serves*). Brother Caelen in part I is the Church of the Weaver's priest in a Gatelands town. Eamon is the plainer other thing the canon already holds: the Gatelands' own six (§4.1), whose shrines stand on the roads. He walks the round of them, and the parish calls him *Father*, as it would a priest of its own. His ringed crook is the round: six knots on the ring, one a god. *The alternative, if Michael prefers it:* he is the Church's, a mendicant brother, and his thread is the same with the book's verses in the Church's words.
+- **The Guest** (§4.2) has no shrine and no verse. Eamon's book has six verses and a seventh page left blank. He says why in one line, and it is not the Church's line or Varek's.
+- **The dead** (§3.1). The three peoples were told their dead *held* the world. Eamon believes it and says it in the Weaver's verse. That is the folk faith, said honestly by a man who was not lied to about the outcome, only about the mechanism. Nobody here knows more.
+- **The war** (§1.4). The Hollowed Wastes was its field. Róisín's salve is for old soldiers' wounds that ache in the cold, and it goes to both sides. The berry she wants grows on the Wastes (*Caor Dubh*, the black berry, `HERB_PLACE`: wastes, wasteland, swamp).
+- **Ferries** (§1.4): trade runs by sea, so a ferry is a political thing. Tomás is not political. He says so, which is a Gatelander's way of being political.
+- *Silent, and chosen plainly:* the name of Tomás's father's ferry (*the Swallow*, *an Fháinleog*), what Eamon's ring is (six knots), and the blank on Rhodion's map (the nearest place on Aurenne that the player has not found, chosen once).
+- *No chosen one* (§4.2). Rhodion writes down where the player has been and never what they are. Varek's fourth discovery (*the map*, §6) is his alone: Rhodion is pleased by a quick traveller and thinks nothing more of it.
+
+### The four
+
+| | People | Where | What they do |
+|---|---|---|---|
+| **Tomás Mór** | Gatelander | Portclare's quay, 6h–21h; its ferry | sells the harbour's passages (the harbourmaster keeps the cargo); builds and mends boats on the slip |
+| **Róisín** | Gatelander | the apothecary of one Gatelands town a seed; its keeper | sells the apothecary's stock; gathers her own; makes a winter salve |
+| **Father Eamon** | Gatelander, of the six | one Gatelands shrine a game-week, 7h–19h, by the round | blesses the shrines, says the verses, asks the player to say three he cannot reach |
+| **Rhodion** | Aurennais | the library or the Mages' Guild of Aurenne's capital, 9h–18h | draws the island's maps and keeps its chronicle; has one blank he wants walked |
+
+Tomás and Mairead (part I) share Portclare's quay on purpose, and each of them mentions the other.
+
+Faces for the bodies builder, from OG-089: Tomás big, red-bearded, laughing, a tankard, a coil of rope and a lantern at his belt; Róisín dark curls under a red headscarf, a green shawl, an armful of wildflowers, a basket and a mortar; Eamon grey-bearded in red and cream vestments, a tall brass crook topped with a ring, a book with a ringed cover, a censer; Rhodion young, round spectacles, a scarf, ink on his fingers, a cream coat, rolled charts and an astrolabe, recoloured to an Aurennais. **Owed** (bodies builder, once approved): the crook and the censer in Eamon's hands; the astrolabe in Rhodion's. Until they come, Eamon carries a plain staff and Rhodion a rolled chart.
+
+### 1. Tomás Mór, the ferrymaster (Gatelander; proverbs, indirection, no bare yes or no, oaths on the Weaver)
+
+**Greeting, first:** "Mind the rope, it's older than you and twice as cross. Are you crossing, or only looking at the water? Both are allowed. Only one of them pays."
+**Greeting, again:** "Yourself again! The sea's the same as you left it. Wetter, if anything."
+**Greeting, to a Markish player, first:** "A Markman on my quay and not a sword drawn. The Weaver's in a good mood today."
+**Greeting, to an Aurennais player, first:** "From the Compact? Then you'll want a receipt. I've none. You'll have to trust me, and I'll have to trust you, and that's the cheapest crossing there is."
+
+**Topics** (beside the ferry's passages, which are his)
+- *Who are you?* — "Tomás. Tomás Mór, the quay says, as if there were a Tomás Beag somewhere wanting to be told apart from me. There isn't. I take the ferry out and I bring her back, and between times I build boats on the slip. The building's the easy part. A boat's only wood until the sea agrees to it."
+- *The crossing?* — "The sea's a road with no stones to know it by. You go by the weather and by what your father told you, and by luck, and the luck's the biggest of the three. The Compact's ships come back, they say. Mine come back too. Mine are only slower about it."
+- *The islands?* — "Three islands and the one sea between, and every one of them thinks the sea's theirs. The sea doesn't think about it at all. That's the difference between the sea and a man. I don't take sides. I take fares."
+- *Mairead?* — "The Salt and Lantern. She'll tell you a story about me if you sit long enough. Some of it's true. The parts about the drink are true. The part about the seal is not, and I'll swear it on the Weaver, and she'll swear the other way on the same Weaver, and the Weaver can sort it out."
+- *Farewell.* — "Calm water. And if it isn't calm, hold on to something that floats."
+
+**His thread: *The Swallow*.** Shows from the second meeting, until done.
+- *That's a fine boat on the slip.* — "She's fine. She's not the *Swallow*. My father's ferry, *an Fháinleog*. She went down off the point the winter I was nine, with my father not in her, thank the Weaver, and the mail and two cows in her, and the cows were never right after. The sea took her. It's never said where it put her. It's out there {dir}, they say, under {far} of water. I'd like her name back. The board off her stern, with the swallow cut in it. A boat's name is the only part of her that knows she was a boat."
+  - *I'll find her.* — "Will you? Go easy. A wreck's a house nobody's living in, and it'll still close a door on you."
+  - *Not now.* — "Sure, she's waited thirty years. She's not in a hurry. She's not anything, now."
+- At the wreck (the nearest wreck to the quay within 2,000 m, by chunk key, chosen once when he asks): the prompt *Press 'E' to take the nameboard*, and the narrator: *The board is black with the sea. Under the weed, a swallow is cut in it, wings back.* (*The Swallow's Nameboard*: misc, weight 3, not for sale.)
+- *Here's her name.* (shows with the nameboard in the bag) — he takes it. The narrator: *He turns it over twice, and laughs, and stops laughing.* Then: "That's her. That's my father's knife in that wing, he cut it crooked and never let anyone say so. Ah, Weaver. She'll go over the slip, where the boats can see her. They'll want to know what a good one looks like." And: "Your crossing's paid from here. For good, or till I'm dead, and I'm a big man and slow at everything." From then on the passages from Portclare cost him nothing to give and the player nothing to take, and a point of the town's favour.
+- After, *The crossing?* adds: "The *Swallow*'s over the slip. The children touch her for luck before they go out. It's not luck, I tell them. It's a board. They touch her anyway, and they come back, so who am I to say."
+
+### 2. Róisín, the apothecary (Gatelander)
+
+**Greeting, first:** "Don't mind the flowers, they're for the counter, not the pot. Most of them. What's ailing you? Or is it someone else, and you've come for them?"
+**Greeting, again:** "Back again, and walking. That's the best review a shop like this gets."
+**Greeting, to an Old Blood player, first:** "Sit a minute, you're pale as a candle. Or is that only you? I'd not be the first to ask, I'd say."
+
+**Topics** (beside the apothecary's own)
+- *Who are you?* — "Róisín. I keep the shop and I fill it myself, from the hedges and the ditches and the bog, and once from a roof, which I'd not do again. Every flower is a little medicine, if you know which part, and a little poison if you don't. Most of the trade is knowing which part."
+- *The flowers?* — "Meadowsweet for the head, foxglove for the heart and not too much of it, and the rest of these for no reason but that they were looking at me. A shop wants a bit of colour. A sick man looks at the flowers before he looks at you."
+- *What's good for…?* — the apothecary's own advice, by her: "There's a cure for most things and a patience for the rest. I sell the first. The second you'll have to bring yourself."
+- *Farewell.* — "Mind yourself. And if you mind yourself badly, you know where I am."
+
+**Her thread: *For the Cold Months*.** Shows from the second meeting, until done. The berry is *Caor Dubh*.
+- *Is there something you need?* — "There is, and it's far from here, which is the way with the things I need. Caor Dubh. The black berry. It grows on the Wastes, where the war was, and nowhere else I've found, as if the ground wanted something to show for it. I make a salve from it for the old wounds. They ache in the cold months, the old soldiers say, as if the sword was still in. Bring me five and I'll make the winter's batch."
+  - *Who is the salve for?* — "Anyone who fought there and is still about, and there's fewer each winter. Ours. Theirs, too. A Markish carter takes a few jars north every year. A hurt knee doesn't know which side it was on."
+  - *I'll bring them.* — "Grand. Pick them ripe, black through. A red one's only a promise."
+  - *Not now.* — "The cold months come whether you do or not. They're good that way."
+- *Here are the berries.* (shows with five *Caor Dubh* in the bag) — the five leave the bag. "Black through, every one. You've an eye. I'll have the batch on the fire tonight." She gives the player a jar (*Róisín's Winter Salve*: a potion, heals as a lesser healing draught, sells for 15) and 20 gold, and a point of the town's favour.
+- After, *Who is the salve for?* adds: "The carter took his jars north last week. He says there's a man on a harbour wall up there who swears at the salve and uses every bit of it." And, if part II is built and Garrick's port is on the Mark, the line names it: "…a man on the wall at {port}…"
+
+### 3. Father Eamon, of the round (Gatelander, a priest of the six; proverbs, indirection, no bare yes or no, oaths on the Weaver)
+
+**Greeting, first:** "Sit, if your road allows it. Mine doesn't, often, but the stone's warm from the sun and that's a blessing of a kind."
+**Greeting, again:** "You found me again. I'm not hard to find. I'm only never where I was."
+**Greeting, to an Aurennais player, first:** "The Church would call me a country error, I'm told. Sit down, so. An error's good company on a long day."
+
+**Topics**
+- *Who are you?* — "Eamon. Father Eamon, the parishes say, though I've fathered nothing but blisters. I walk the round. The six shrines of this island, one after the next, and back to the first, and the year's gone. Somebody has to sweep them and say the verses. The gods don't mind dust. The people do."
+- *The ring on your staff?* — "Six knots on the one ring. The Sea, the Sky, the Beasts, the Stone, the Hearth and the Weaver. You can start the round at any knot, and you'll come back to it. That's all the theology I have, and it's done me sixty years."
+- *The seventh?* — "There's a seventh, the old people said, and no stone for it. The Church says it was a mistake of ours. Maybe. I leave a page for it in the book, all the same. You'd not write a guest's name in before they've come. You'd not tear the page out, either, in case they do."
+- *Where are you going next?* — the next shrine of the round, by what the game keeps: "The shrine of {god}, {dir}, at {place}, a week from now, if my knees agree with me, and they generally have the last word."
+- *Farewell.* — "Go with whichever of them you like. They'll not quarrel over you."
+
+**His thread: *The Round*.** Shows from the second meeting, until done.
+- *Can I help on the road?* — "You can. My knees won't make the round this year, not the whole of it. There are three shrines I'll not reach before the cold: the shrine of {god1} at {place1}, the shrine of {god2} at {place2}, and the shrine of {god3} at {place3}. Say a prayer at each, any day, in any order. The gods don't care who says the verse. I'd only like it said."
+  - *I'll say them.* — "Thank you. You needn't kneel. The stone knows what you mean."
+  - *Not now.* — "Then they'll wait a year. They've waited longer."
+- At each of the three shrines, after the prayer's own line, the narrator: *You say the verse for Father Eamon. The altar is quiet, as altars are.*
+- *I said the three.* (shows when all three are prayed at since he asked) — "I know. I can't tell you how I know. A man who's walked a road for sixty years hears when someone else walks it." He gives the player his old book. (*The Round of the Six*: a book, below.) "Take that. I've the verses by heart, and the book's heavier every year. You'll find a page at the back with nothing on it. Leave it so." A point of the favour of the town nearest his shrine that week.
+- After, *The ring on your staff?* adds: "You've been round it now, or near enough. You'll find you go on noticing the shrines. That's not a blessing. It's a habit. They're much the same."
+
+**The book: *The Round of the Six*** (ico 📖, weight 1, sells for 8; `BOOKS`, read in the book reader):
+1. "THE ROUND OF THE SIX\n\nThe verses said at the six shrines of the Gatelands, one at each, as the round is walked. Written out by a priest of the round, in his own hand, for whoever has it next."
+2. "AT THE SHRINE OF THE SEA\n\nThe sea owns them twice a day.\nWhat it gives back, it gives back.\nWhat it keeps, it keeps for good,\nand we do not ask where."
+3. "AT THE SHRINE OF THE SKY\n\nNight and day and the weather between.\nWe do not ask for sun.\nWe ask for the knowing of when it will come,\nand the patience until it does."
+4. "AT THE SHRINE OF THE BEASTS\n\nHer children run in the hill and the hedge,\nand some of them do not know their mother.\nWe ask her to know them for us,\nand to keep them off the road."
+5. "AT THE SHRINE OF THE STONE\n\nUnder the field, the stone.\nUnder the stone, the old doors.\nWe walk on what was made before us,\nand we ask it to hold."
+6. "AT THE SHRINE OF THE HEARTH\n\nThe lamp, the road and the name.\nA house is a fire with walls round it.\nA town is houses that know each other.\nWe ask for the lamp to be lit when we come home."
+7. "AT THE SHRINE OF THE WEAVER\n\nThe thread is drawn and the loom holds.\nOur dead go into the weave and hold it with us.\nWe do not grieve them less for that.\nWe grieve them as a roof is grieved: from under it."
+8. "" — the last page, blank. The reader shows it as a page with nothing on it.
+
+### 4. Rhodion, the chronicler (Aurennais; formal, *Master*, qualifiers and contracts, never an oath)
+
+**Greeting, first:** "Forgive me, Master, I have ink to the wrist. If you are come for a map, you are welcome; if you are come to tell me a map of mine is wrong, you are, if anything, more welcome."
+**Greeting, again:** "Master. You have been somewhere since we last spoke, I think. One can generally tell by the boots."
+**Greeting, to a Gatelander player, first:** "From the Gatelands? Then you will forgive the academy's maps of your island, Master. They were drawn by people who had read about it."
+
+**Topics**
+- *Who are you?* — "Rhodion, Master, of the academy, in the junior way: I draw the island's maps and keep its chronicle, which is to say I write down where things are and what happened at them, and am corrected by people who were there. A map is a contract between the land and the reader. The land seldom keeps its side."
+- *Your maps?* — "Aurenne in eleven sheets, the coasts very good and the inland rather less so. The coasts are drawn from the ships, Master, and the ships come back. The inland is drawn from what the caravans say, and the caravans are generous with distance."
+- *The chronicle?* — "This year, so far: a dry spring, the price of glass up, a whale in the harbour at {capital} that the Prior declined to bless, and some account of yourself, Master, if you have done anything a clerk might hear of. I write it down without praise. The academy finds praise unreliable."
+- *Farewell.* — "Go well, Master, and if you find a road that is not on my sheets, I should be very much obliged to hear of it."
+
+**His thread: *The Blank*.** Shows from the second meeting, until done. The blank is the nearest place on Aurenne within 3,000 m of the capital that the player has not discovered (a ruin, a lair, a fort, a gate or a village), chosen once when he asks.
+- *Is there anything you need?* — "There is a blank, Master. On the fourth sheet, {dir} of here, about {far}: the old surveys write a name there, {place}, and nothing else. No road, no shape, no account. I should like it walked, and I am, I regret, a junior clerk with ink to the wrist and no leave. If you would go there and come back and tell me what is there, I should consider the account settled at twenty-five gold, and a copy of the sheet."
+  - *I'll go.* — "Then we have terms, Master. Note the way the ground lies. The rest I can imagine; the ground I cannot."
+  - *Not now.* — "Of course, Master. The blank has kept a long time. It is the one thing on the sheet that is never out of date."
+- *I've been to {place}.* (shows when that place is discovered since he asked) — "Then tell me, Master. Slowly." The narrator: *You tell him. He draws while you talk, and asks twice which way the water ran.* Then: "There. The blank is a place. Your twenty-five, Master, and the sheet: I have put in every name within a morning's walk of it that the old surveys knew. They are only names. Whether there is anything at them is, I'm afraid, the next clerk's affair." 25 gold; the names of every site within 1,500 m of that place pencilled on the player's map (not discovered); a point of the capital's favour.
+- After, *The chronicle?* adds: "And in the spring, a blank on the fourth sheet walked by a traveller, who would not, Master, give their name for the margin. I have written *a traveller*. The academy prefers it."
+
+### What in the code would carry it
+
+- **The four, as role-holders**, as in parts I and II: each an authored def beside the generator's own role in one place a seed, picked by `seededRng('townsfolk', <key>)` in `anchoredPlaces()` (`87-world-quests.js`), so every passage, sale and prayer works as it does:
+  - Tomás (`ferry`): Portclare's quay, 6h–21h, an authored def in the manner of `spireRoweDef` (`authored:true`, `people:'gatelander'`). He gives `ferryTopics(site)` (`84-world-interiors.js`), and the harbourmaster there keeps the cargo board but not the passages. Once the board is given, `ferryPrice(from,to)` returns 0 when `from` is Portclare (a flag read there, `townsfolk.tomas.state==='done'`).
+  - Róisín (`apoth`): the apothecary's keeper in one Gatelands town a seed, `people:'gatelander'`, the shop's own trade topics kept.
+  - Eamon (`round`): the Gatelands' shrine sites (`S.god`) in a fixed round by their ids, one a game-week, the week from `gameTimeAbsMinutes`; he stands at that week's shrine 7h–19h. *Where are you going next?* names the next in the round. His three are the three shrines of the round farthest from that week's, chosen once when he asks, by different gods.
+  - Rhodion (`chron`): Aurenne's capital (`FACTIONS.compact.seat`), at its library or the Mages' Guild, 9h–18h, `people:'aurennais'`.
+- **Topics**: `richTopics` (`83-world-generator.js`) adds each one's topics by `def.name` at its site, as parts I and II do. *Mairead?* shows only where part I is built.
+- **Tomás's wreck**: the nearest wreck to Portclare's quay within 2,000 m, by chunk key through `getCell` (never what has loaded: the S533 rule), its id `wreck:<chunkKey>` as in part II. The nameboard is a pickup at the wreck, as Varek's list in the crypt is (*The Last Entry*, Session 2174), shown while the thread is open and the board not taken, whether or not the chest was opened. The item: `{name:'The Swallow\'s Nameboard',ico:'🪧',type:'misc',weight:3,sellPrice:0,quest:true}`.
+- **Róisín's berries**: five `caordubh` (`HERB_DEF`) leave the bag. The salve: a potion item that heals as the lesser draught, `{name:'Róisín\'s Winter Salve',sellPrice:15}`. Garrick's port is read from part II's pick, if built.
+- **Eamon's three**: `worldState.shrines[siteId]` (the time of the last prayer at each, `87-world-quests.js`'s shrine prompt) later than the time he asked, for each of the three. The narrator's line after the prayer's own, at `shrinePrompt`'s prayer, for a shrine of the three. The book: one entry in `BOOKS` (`14-items.js`), id `round_of_six`, the eight pages above, the last `""`.
+- **Rhodion's blank**: the sites of Aurenne by `getCell` within 3,000 m of the capital, of kinds ruin, lair, fort, gate or village, not in `worldState.wdisc`, nearest first; the chosen site's id kept. Done when `discovered(id)` is true. The names: `worldState.mapNotes`, one per site within 1,500 m of it, as Brunwyn's chart pencils wrecks.
+- **Saved**: part I's key, `townsfolk`, the world's, on `_applyLoadData`'s list, with four more entries: `{tomas:{state, wreck}, roisin:{state}, eamon:{state, at, three:[ids]}, rhodion:{state, blank}}`. Ids by place and index (site ids, chunk keys), never a position or a time but the game clock's own `at`. If part III is built before part I, it adds the key.
+- **Rolls**: the four picks, the wreck, the three shrines and the blank by `seededRng('townsfolk', <key>)` or nearest-first by id, once a seed; nothing else rolls.
+- **A test worth having** (part I's suite extended, not a new one): the board taken and the passage from Portclare free; five berries given and the salve in the bag; the three prayers said and the book in the bag; the blank discovered and paid; the state saved and loaded.
+- **Owed to the bodies builder**: Eamon's ringed crook and censer, Rhodion's astrolabe. The faces above, from OG-089.
+
+### Checked against the canon
+
+- *Registers* (§2): Tomás, Róisín and Eamon turn proverbs (*a boat's only wood until the sea agrees to it*, *a red one's only a promise*, *the gods don't mind dust; the people do*), give no bare yes or no, and swear on the Weaver. Rhodion is formal, says *Master*, qualifies (*I regret*, *I'm afraid*, *if anything*), speaks in contracts (*a map is a contract between the land and the reader*, *we have terms*, *the account settled*) and swears nothing.
+- *Names by register* (§2): Irish for Tomás, Róisín and Eamon; Greek-rooted for Rhodion under *The Aurennais Register*. *Sera* is given up to the guard who had it first, and *Rivel* is changed, which is said above.
+- *The peoples' looks* (§2, decision 4): Róisín as drawn, a Gatelander; Rhodion recoloured to an Aurennais.
+- *Slurs about work, land and gods* (§2.1): none is said. Eamon names the Church's opinion of him (*a country error*) and is easy about it; Tomás is easy about a Markman's sword and an Aurennais's receipt.
+- *The pantheon* (§4.1): six gods, a shrine each, the icons kept (the Sea's *twice a day* is scripture, the Beasts' *children who do not know their mother*). The Weaver's verse holds the folk belief, *our dead hold the weave*, which is what the peoples were told (§3.1). Nobody says more.
+- *The Guest* (§4.2): no shrine, no verse, a blank page. Eamon gives the Church's line and his own, and neither is Varek's.
+- *The war* (§1.4): the berry grows on its field; the salve goes to both sides.
+- *Varek's fourth discovery is his* (§6): Rhodion is glad of a quick traveller and asks nothing.
+- *The surface is pleasant* (§10a): a laughing ferryman, a board the children touch, flowers for the counter, a priest whose knees have the last word, a clerk who prefers *a traveller* to praise.
+- *No chosen-one prophecies* (§4.2): the chronicle writes *a traveller*; nobody names the player.
+- *Where the canon is silent*: the *Swallow*, the six knots, the blank on the fourth sheet, the black berry's salve. Each is the plainer thing.

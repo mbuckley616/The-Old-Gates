@@ -6,6 +6,8 @@ Every player-readable string added or changed in `index.html` and, since the spl
 
 | Branch | Reviewed to | Note |
 |---|---|---|
+| main | `112673ec` | run 66: Sessions 2953–2988 as merged (build s2297), three new player-readable lines, the counter's and the loot's: *{item} is not worth a coin at the counter.*, the sale's *(the Crown's twentieth, {n})* (the one-piece sale's words, now on a stack too, S2970), and *Too heavy to carry!* said once for Take all (S2977, the line as it was). The arrows' landing, the stolen goods worn, the tally of gold, the First blood kept across a load, the storm, the strand and the far range add no line. Plain voice, no person speaks. Clean |
+| auto/systems-2987 | `d6c9e54d` | run 66: open PR #2402 (riding, Sessions 2989–2991, `10-player.js`), about a dozen new lines. The narrator's are clean (*You whistle. Your {beast} comes.*, *… is too far off to hear.*, *Your {beast} is here.*, *Nothing outside hears you whistle in here.*, *Too steep for your {beast}.*, *Bought a {beast} at {inn} for {n} gold.*, the saddle's prompts). One finding (58): the innkeeper sells the stable's beasts in one voice on every island |
 | main | `5f0f8173` | run 65: Sessions 2916–2952 as merged (build s2264), four new player-readable lines, all the narrator's at the dragon's tail sweep and a lair beast's charge (S2935, S2942): *{foe} swings its tail round.*, *{foe}’s tail sweeps you aside: {n}.*, *You roll under the tail.*, *{foe} bowls you over: {n}.*; *{site} is quiet now.* unchanged (a broken pack now clears its camp, S2920). The break, the packs, the stocks' hands, the ice's knock, the keeps, the heather and the surf add no line. Plain voice, no person speaks. Clean |
 | (open PRs) | — | run 65: none open from an auto/* branch |
 | main | `585c10f7` | run 64: Sessions 2882–2915 as merged (build s2227), five new player-readable lines: the creator's sheet (S2900: *Your look*, *Your beginning*, *Shuffle*, *‹ drag to turn ›*), and the bag's card no longer offering *Click to use* on Lantern Oil (S2906, a line removed). The stocks' bench (S2892), the foes' detour (S2888), the poses and the land add no line. The sheet's plain voice; no person speaks. Clean |
@@ -81,6 +83,56 @@ Every player-readable string added or changed in `index.html` and, since the spl
 | auto/split | — | merged into main, nothing ahead |
 | claude/lucid-faraday-6qlft7 | — | shares no history with main; not read |
 ---
+
+## Run 66 — 4 Dec 2026
+
+About 15 player-readable strings read: three on main from `5f0f8173` to `112673ec` (Sessions 2953–2988, build s2297), all the narrator's and clean, and a dozen on the open riding PR (#2402, `auto/systems-2987`), where the narrator's are clean and the innkeeper's are one finding.
+
+**Michael's calls:** none newer than 16 Oct on the drafts page.
+
+**Built:** nothing. Every approved draft is built except *The Seventh Niche*'s niche, which waits on §1a's approval. No `FREEZE:` issue is open.
+
+**Drafted:** *Townsfolk with Names, III* (backlog L2, OG-089 and OG-080), unapproved, the last of three runs: Tomás Mór, Portclare's ferrymaster, whose father's ferry lies off the point; Róisín, a Gatelands apothecary, who wants black berries off the Wastes for a salve that goes to old soldiers of both sides; Father Eamon, who walks the round of the six shrines and keeps a page in his book for no one; and Rhodion (Rivel on the sheet), a young chronicler at the academy, who has a blank on his map he would like filled by someone who walked there. Jora is *The Mark's Rings*' and is not drafted again. This closes the item.
+
+### Finding 58 — auto/systems-2987 (PR #2402) — the stable's beasts are sold in one voice on every island
+
+**Where.** `10-player.js`, `mountTopics(house)` (S2990), added to the inn's topics in `83-world-generator.js` beside `lampTopics(house,people)`. The innkeeper's lines: `Your ${R.name} is yours already. One is enough to keep.` · `'In the stable: '+…+'.'` (each beast as *a {beast}, {n} gold*, joined by `; `) · `Your ${mountRec().name} is yours already.` · `That is ${K.price} gold, and you have ${gold}.` · `The ${K.name} is yours. It waits at the door.` · *Not today.* answered `As you like.`
+
+**Why.** §2 and §1.5 (*speech follows the speaker*). The inn's other talk is by the keeper's people (`LAMP_LINES`, Finding 57's knock, the coaching inn's Finding 4); this one is a single plain voice for a Gatelands innkeeper, who never gives a bare price without a turn on it, a Markman, who would not say *As you like* where *Suit yourself* is meant, and an Aurennais, who sells nothing without a *Master* and terms. The player's own labels (*A beast for the road?*, *The {beast}. {n} gold.*, *Not today.*) are fine as they are.
+
+**Replacement.** `mountTopics(house,people)`, called with the inn's `people` as `lampTopics` is; any people not in the table reads as *gatelander*. `{beast}` is the beast's name as now (`R.name` or `K.name`), `{n}` its price, `{g}` the gold you have, and `{list}` the island's beasts, each as `{a} {beast} at {n} gold` (`a` or `an` as now), joined by ` or `. The narrator's lines and the colours stay as they are. Exactly:
+```
+already own one (the response, and the buy's own guard):
+gatelander:  "You've a {beast} at the door already. A rider with two beasts feeds two mouths and sits the one saddle."
+markman:     "You've one. One's plenty."
+aurennais:   "You have a {beast} in your keeping already, Master. The house does not sell a second against the first."
+oldblood:    "You have one. One is enough."
+
+what the stable holds:
+gatelander:  "There's {list} in the stable, if your road's long enough to want one."
+markman:     "Stable's got {list}."
+aurennais:   "The stable can offer {list}, Master, each sound in wind and foot."
+oldblood:    "In the stable: {list}."
+
+too little gold:
+gatelander:  "{n} gold, and you've {g}. A beast is bought with the purse you have, not the one you mean to have."
+markman:     "{n} gold. You've {g}. Come back with the rest."
+aurennais:   "The price is {n} gold, Master, and your purse holds {g}. The house regrets it cannot write the difference."
+oldblood:    "{n} gold. You have {g}."
+
+bought:
+gatelander:  "Then the {beast}'s yours, and the road's the shorter for it. It's waiting at the door."
+markman:     "Aye. The {beast}'s yours. At the door."
+aurennais:   "Then the {beast} is yours, Master, by fair sale. You will find it at the door."
+oldblood:    "It is yours. It waits by the door."
+
+Not today.:
+gatelander:  "The stable'll keep. So will the beasts, more's the pity for my hay."
+markman:     "Suit yourself."
+aurennais:   "As you wish, Master. The offer stands."
+oldblood:    "Then not."
+```
+Where *Townsfolk with Names, II* is built, the coaching inn that Oisín keeps the yard of gives this topic to him, in the *gatelander* lines, and the innkeeper there does not repeat it.
 
 ## Run 59 — 27 Nov 2026
 
