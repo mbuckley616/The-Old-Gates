@@ -1554,6 +1554,41 @@ function mountStep(dt){const R=mountRec();
 function mountAfter(dt,x0,z0,want){const R=mountRec();if(!R)return;const inW=mountInWorld()&&!isInterior();
   if(MOUNT.on||MOUNT.tr){if(inW){const d=Math.hypot(px-x0,pz-z0);R.km+=d/1000;if(MOUNT.on&&want>0&&d<want*.1){MOUNT.gait=0;MOUNT.gallop=false;}R.x=px;R.z=pz;R.yaw=yaw;}}
   if(!inW){if(MOUNT.g)MOUNT.g.visible=false;return;}
+  if(!MOUNT.on&&!MOUNT.tr)mountCome(R,dt); /* S2988 — whistled for */
   const sc=WORLD.scene;if(!sc)return;const g=mountBuild();if(!g)return;if(g.parent!==sc)sc.add(g);
   const far=Math.hypot(R.x-px,R.z-pz)>320;g.visible=!far;if(far)return;
   const y=typeof activeTerrainH==='function'?activeTerrainH(R.x,R.z):0;g.position.set(R.x,y,R.z);g.rotation.y=R.yaw+Math.PI;}
+/* Session 2988 — riding's second slice: the stable and the whistle (riding.md: "You buy a beast from the ostler at a coaching inn's or a
+   town's stables … G whistles it to you"). Every inn sells its island's beasts at the page's prices, one beast at a time: the Gatelands'
+   horse; the Mark's fjord horse and reindeer; Aurenne's mule and camel. Bought, it stands 2 m beside the inn's door, facing out, and
+   gives its name. G whistles: within reach (the page's growth table by km ridden, 150 m green, 300 steady, 600 seasoned) it comes to you
+   at a canter and stops 2 m off; farther, nothing hears. Not indoors. */
+const MOUNT_SOLD={gatelands:['gatelands'],mark:['fjord','reindeer'],aurenne:['mule','camel']};
+const MOUNT_STAGES=[{at:0,w:'Green',reach:150},{at:15,w:'Steady',reach:300},{at:50,w:'Seasoned',reach:600}]; /* km ridden */
+function mountStage(R){let s=MOUNT_STAGES[0];for(const S of MOUNT_STAGES)if((R&&R.km||0)>=S.at)s=S;return s;}
+function mountIsleAt(x,z){try{const c=WORLD.cellOf(x,z);return nationKeyOf(c[0],c[1])||'gatelands';}catch(e){return 'gatelands';}}
+/* bought at an inn: it stands beside the door the inn lets you out of */
+function mountBuy(kind,house){const K=MOUNT_KINDS[kind];if(!K)return null;if(mountRec())return null;if(gold<K.price)return null;
+  const ex=house&&house.exitX!=null?house.exitX:(house&&house.x!=null?house.x:px),ez=house&&house.exitZ!=null?house.exitZ:(house&&house.z!=null?house.z:pz),ey=house&&house.exitYaw!=null?house.exitYaw:yaw;
+  gold-=K.price;if(typeof updateHUD==='function')updateHUD();
+  mountDrop();worldState.mount={kind,name:K.name,km:0,health:K.hp,x:ex+Math.cos(ey)*2,z:ez-Math.sin(ey)*2,yaw:ey};MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.call=false;
+  if(typeof addLog==='function')addLog('🐎',`Bought a ${K.name} at ${(house&&house.name)||'the inn'} for ${K.price} gold.`);return worldState.mount;}
+function mountTopics(house){const isle=mountIsleAt(house&&house.exitX!=null?house.exitX:px,house&&house.exitZ!=null?house.exitZ:pz),kinds=MOUNT_SOLD[isle]||MOUNT_SOLD.gatelands;
+  return [{label:'A beast for the road?',get response(){const R=mountRec();if(R)return `Your ${R.name} is yours already. One is enough to keep.`;
+      return 'In the stable: '+kinds.map(k=>`${/^[AEIOU]/.test(MOUNT_KINDS[k].name)?'an':'a'} ${MOUNT_KINDS[k].name}, ${MOUNT_KINDS[k].price} gold`).join('; ')+'.';},
+    get follow(){if(mountRec())return [];return [...kinds.map(k=>{const K=MOUNT_KINDS[k];return {label:`The ${K.name}. ${K.price} gold.`,quest:true,fn:()=>{
+        if(mountRec())return `Your ${mountRec().name} is yours already.`;if(gold<K.price)return `That is ${K.price} gold, and you have ${gold}.`;
+        mountBuy(k,house);return `The ${K.name} is yours. It waits at the door.`;}};}),{label:'Not today.',response:'As you like.'}];}}];}
+function mountWhistle(){const R=mountRec();if(!R||MOUNT.on||MOUNT.tr||dead)return false;
+  if(!mountInWorld()||isInterior()){showMsg('Nothing outside hears you whistle in here.','#c8b880');return false;}
+  const d=Math.hypot(R.x-px,R.z-pz),S=mountStage(R);
+  if(d>S.reach){showMsg(`You whistle. Your ${R.name} is too far off to hear.`,'#c8b880');return false;}
+  if(d<=2.2){showMsg(`Your ${R.name} is here.`,'#c8b880');return true;}
+  MOUNT.call=true;showMsg(`You whistle. Your ${R.name} comes.`,'#c8b880');return true;}
+/* each frame in the world, not ridden (from mountAfter): a called beast comes on at a canter */
+function mountCome(R,dt){if(!MOUNT.call)return;if(MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior()){MOUNT.call=false;return;}
+  const dx=px-R.x,dz=pz-R.z,d=Math.hypot(dx,dz);if(d<=2){MOUNT.call=false;return;}
+  const st=Math.min(d-2,MOUNT_GAITS[3].v*dt),ux=dx/d,uz=dz/d,nx=R.x+ux*st,nz=R.z+uz*st;
+  const sol=(x,z)=>typeof currentZoneSolid==='function'&&currentZoneSolid(x,z,typeof activeTerrainH==='function'?activeTerrainH(x,z):0);
+  if(!sol(nx,R.z))R.x=nx;if(!sol(R.x,nz))R.z=nz;
+  R.yaw=Math.atan2(-ux,-uz);if(d-Math.hypot(px-R.x,pz-R.z)<st*.5)MOUNT.call=false;} /* something in the way: it stops where it is (no path-finding yet) */

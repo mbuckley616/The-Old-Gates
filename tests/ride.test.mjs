@@ -61,6 +61,24 @@ console.log(JSON.stringify({ stood, off }));
 check('S steps it back to a stand; the distance ridden counts into its km', stood.gait === 0 && stood.km > .02, stood);
 check('E dismounts: set down 1.2 m to its side, the eye back to a standing 1.65, the beast left standing there, the bar hidden', !off.on && Math.abs(off.d - 1.2) < .05 && Math.abs(off.eye - 1.65) < .05 && off.vis && off.row === 'none', off);
 check('the beast is the character\'s (the character row of the save)', off.charRow, off);
+// S2988 — the stable and the whistle: an inn sells its island's beasts (the Gatelands' horse at 250), one at a time, and it waits by the
+// door; G within reach (150 m for a green beast) brings it at a canter to 2 m off; farther, nothing hears
+const buy = await page.evaluate(() => { delete worldState.mount; mountDrop(); const house = { name: 'Test Inn', exitX: px + 5, exitZ: pz, exitYaw: 0 };
+  const T = mountTopics(house)[0]; const out = { resp: T.response, opts: T.follow.map(f => f.label) };
+  gold = 100; out.poor = T.follow[0].fn(); out.poorRec = !!worldState.mount; out.gold0 = gold;
+  gold = 300; out.paid = T.follow[0].fn(); out.gold1 = gold; const R = worldState.mount; out.rec = R && { kind: R.kind, dx: +(R.x - house.exitX).toFixed(2), dz: +(R.z - house.exitZ).toFixed(2), km: R.km };
+  out.again = T.response; out.againOpts = T.follow.length; return out; });
+console.log(JSON.stringify(buy));
+check('an inn in the Gatelands sells a Gatelands horse at 250 gold; short of it nothing is sold; bought, it stands 2 m beside the door, and one is enough', /a Gatelands horse, 250 gold/.test(buy.resp) && buy.opts[0] === 'The Gatelands horse. 250 gold.' && /That is 250 gold, and you have 100/.test(buy.poor) && !buy.poorRec && buy.gold0 === 100 && /yours\. It waits at the door/.test(buy.paid) && buy.gold1 === 50 && buy.rec && buy.rec.kind === 'gatelands' && buy.rec.dx === 2 && buy.rec.dz === 0 && /yours already/.test(buy.again) && buy.againOpts === 0, buy);
+const far = await page.evaluate(y => { const R = worldState.mount; R.x = px - Math.sin(y) * 200; R.z = pz - Math.cos(y) * 200; return { ok: mountWhistle(), call: !!MOUNT.call }; }, set.yaw);
+await page.evaluate(() => { const R = worldState.mount; let y = 0; for (let a = 0; a < 32; a++) { y = a * Math.PI / 16; let ok = true;
+  for (let s = .5; s <= 20; s += .5) if (currentZoneSolid(px - Math.sin(y) * s, pz - Math.cos(y) * s, activeTerrainH(px - Math.sin(y) * s, pz - Math.cos(y) * s))) { ok = false; break; } if (ok) break; }
+  R.x = px - Math.sin(y) * 16; R.z = pz - Math.cos(y) * 16; });
+const near = await page.evaluate(() => ({ ok: mountWhistle(), call: !!MOUNT.call }));
+await page.evaluate(() => new Promise(r => { const t0 = Date.now(); const t = setInterval(() => { if (!MOUNT.call || Date.now() - t0 > 240000) { clearInterval(t); r(); } }, 100); }));
+const came = await page.evaluate(() => { const R = worldState.mount; return { d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), call: !!MOUNT.call, hit: currentZoneSolid(R.x, R.z, activeTerrainH(R.x, R.z)) }; });
+console.log(JSON.stringify({ far, near, came }));
+check('G at 200 m: a green beast does not hear; at 16 m it comes on at a canter and stops 2 m off', !far.ok && !far.call && near.ok && near.call && !came.call && Math.abs(came.d - 2) < .1, { far, near, came });
 stop();
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
