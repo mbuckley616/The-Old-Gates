@@ -1512,7 +1512,7 @@ function mountRiding(){return MOUNT.on||MOUNT.tr==='up';}
 function mountInWorld(){return typeof lid!=='undefined'&&lid==='overworld'&&activeZoneId==='world'&&typeof WORLD!=='undefined';}
 /* the beast's rec: given, or bought (the ostler's session); stands 2 m to your right */
 function mountGive(kind,name){const K=MOUNT_KINDS[kind];if(!K)return null;mountDrop();const sx=Math.cos(yaw)*2,sz=-Math.sin(yaw)*2;
-  worldState.mount={kind,name:name||K.name,km:0,health:K.hp,x:px+sx,z:pz+sz,yaw};MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;return worldState.mount;}
+  worldState.mount={kind,name:name||K.name,km:0,health:K.hp,x:px+sx,z:pz+sz,yaw,home:{x:px+sx,z:pz+sz,yaw,name:'where you were given it'}};MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;return worldState.mount;}
 function mountDrop(){MOUNT.on=false;MOUNT.tr=null;MOUNT.t=0;mountUnbuild();}
 /* the beast's body taken out of the world (S2991: alone, so building it never sets you down) */
 function mountUnbuild(){if(MOUNT.g){try{if(MOUNT.g.parent)MOUNT.g.parent.remove(MOUNT.g);}catch(e){}}MOUNT.g=null;MOUNT.rig=null;MOUNT.builtFor=null;}
@@ -1522,13 +1522,13 @@ function mountBuild(){const R=mountRec();if(!R)return null;const key=R.kind+'|'+
     if(K.body==='Horse'||K.body==='Grey Horse')rg.hcKind=K.body==='Horse'?'Riding Horse':'Grey Riding Horse'; /* saddled, as the road's rider's (S2291) */
     g.add(rg.root);}
   g.userData.mount=true;MOUNT.g=g;MOUNT.rig=rg;MOUNT.builtFor=key;return g;}
-function mountNear(){const R=mountRec();if(!R||MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior())return false;const dx=R.x-px,dz=R.z-pz,d=Math.hypot(dx,dz);if(d>MOUNT_NEAR)return false;
+function mountNear(){const R=mountRec();if(!R||R.away||MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior())return false;const dx=R.x-px,dz=R.z-pz,d=Math.hypot(dx,dz);if(d>MOUNT_NEAR)return false;
   return d<.8||(dx*-Math.sin(yaw)+dz*-Math.cos(yaw))/d>.3;}
 function mountPrompt(){const R=mountRec();if(!R)return null;if(MOUNT.on)return `Riding ${R.name} — ${MOUNT.gallop?'Gallop':MOUNT_GAITS[MOUNT.gait].w} · W/S the gait · Shift gallops · E to dismount`;
-  return mountNear()?`${R.name} — Press 'E' to mount`:null;}
+  if(!mountNear())return null;return R.owed?`${R.name} — the ostler at ${mountHomeName(R)} wants ${R.owed} gold for its care`:`${R.name} — Press 'E' to mount`;}
 /* interact()'s first word (50-travel.js): true when E was the saddle's */
 function mountInteract(){if(MOUNT.tr)return true;if(MOUNT.on){MOUNT.tr='down';MOUNT.t=MOUNT_DOWN;MOUNT.gait=0;MOUNT.gallop=false;return true;}
-  if(!mountNear()||dead||!onGround)return false;const R=mountRec();if(typeof WORLD!=='undefined'&&WORLD.isSwimming&&WORLD.isSwimming())return false;
+  if(!mountNear()||dead||!onGround)return false;const R=mountRec();if(R.owed){showMsg(`The ostler at ${mountHomeName(R)} keeps your ${R.name} until its care is paid: ${R.owed} gold.`,'#c8b880');return true;}if(typeof WORLD!=='undefined'&&WORLD.isSwimming&&WORLD.isSwimming())return false;
   _sneaking=false;MOUNT.tr='up';MOUNT.t=MOUNT_UP;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.wHeld=!!(K['KeyW']||K['ArrowUp']);MOUNT.sHeld=!!(K['KeyS']||K['ArrowDown']);
   px=R.x;pz=R.z;return true;}
 /* the loop's step while mounted (90-main.js): the way and speed you move this frame, or null on foot. Holding you still through the
@@ -1555,9 +1555,9 @@ function mountStep(dt){const R=mountRec();
   const _dv=(typeof DEV_SPEED_MUL!=='undefined')?DEV_SPEED_MUL:1;
   return {dx:-Math.sin(yaw),dz:-Math.cos(yaw),v:v*_dv,still:v<=0};}
 /* after the step: the beast under you (or where it stands), its km, and the gait dropped to a stand against a wall */
-function mountAfter(dt,x0,z0,want){const R=mountRec();if(!R)return;const inW=mountInWorld()&&!isInterior();
-  if(MOUNT.on||MOUNT.tr){if(inW){const d=Math.hypot(px-x0,pz-z0);R.km+=d/1000;if(MOUNT.on&&want>0&&d<want*.1){MOUNT.gait=0;MOUNT.gallop=false;}R.x=px;R.z=pz;R.yaw=yaw;}}
-  if(!inW){if(MOUNT.g)MOUNT.g.visible=false;return;}
+function mountAfter(dt,x0,z0,want){const R=mountRec();if(!R)return;const inW=mountInWorld()&&!isInterior();mountAwayTick(R,dt);
+  if((MOUNT.on||MOUNT.tr)&&!R.away){if(inW){const d=Math.hypot(px-x0,pz-z0);R.km+=d/1000;if(MOUNT.on&&want>0&&d<want*.1){MOUNT.gait=0;MOUNT.gallop=false;}R.x=px;R.z=pz;R.yaw=yaw;}}
+  if(!inW||(R.away&&!R.flee)){if(MOUNT.g)MOUNT.g.visible=false;return;}
   if(!MOUNT.on&&!MOUNT.tr)mountCome(R,dt); /* S2990 — whistled for */
   const sc=WORLD.scene;if(!sc)return;const g=mountBuild();if(!g)return;if(g.parent!==sc)sc.add(g);
   const far=Math.hypot(R.x-px,R.z-pz)>320;g.visible=!far;if(far)return;
@@ -1575,15 +1575,16 @@ function mountIsleAt(x,z){try{const c=WORLD.cellOf(x,z);return nationKeyOf(c[0],
 function mountBuy(kind,house){const K=MOUNT_KINDS[kind];if(!K)return null;if(mountRec())return null;if(gold<K.price)return null;
   const ex=house&&house.exitX!=null?house.exitX:(house&&house.x!=null?house.x:px),ez=house&&house.exitZ!=null?house.exitZ:(house&&house.z!=null?house.z:pz),ey=house&&house.exitYaw!=null?house.exitYaw:yaw;
   gold-=K.price;if(typeof updateHUD==='function')updateHUD();
-  mountDrop();worldState.mount={kind,name:K.name,km:0,health:K.hp,x:ex+Math.cos(ey)*2,z:ez-Math.sin(ey)*2,yaw:ey};MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.call=false;
+  mountDrop();worldState.mount={kind,name:K.name,km:0,health:K.hp,x:ex+Math.cos(ey)*2,z:ez-Math.sin(ey)*2,yaw:ey};worldState.mount.home={x:worldState.mount.x,z:worldState.mount.z,yaw:ey,name:(house&&house.name)||'the inn'}; /* S2997 — the stable it bolts home to */MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.call=false;
   if(typeof addLog==='function')addLog('🐎',`Bought a ${K.name} at ${(house&&house.name)||'the inn'} for ${K.price} gold.`);return worldState.mount;}
 function mountTopics(house){const isle=mountIsleAt(house&&house.exitX!=null?house.exitX:px,house&&house.exitZ!=null?house.exitZ:pz),kinds=MOUNT_SOLD[isle]||MOUNT_SOLD.gatelands;
   return [{label:'A beast for the road?',get response(){const R=mountRec();if(R)return `Your ${R.name} is yours already. One is enough to keep.`;
       return 'In the stable: '+kinds.map(k=>`${/^[AEIOU]/.test(MOUNT_KINDS[k].name)?'an':'a'} ${MOUNT_KINDS[k].name}, ${MOUNT_KINDS[k].price} gold`).join('; ')+'.';},
     get follow(){if(mountRec())return [];return [...kinds.map(k=>{const K=MOUNT_KINDS[k];return {label:`The ${K.name}. ${K.price} gold.`,quest:true,fn:()=>{
         if(mountRec())return `Your ${mountRec().name} is yours already.`;if(gold<K.price)return `That is ${K.price} gold, and you have ${gold}.`;
-        mountBuy(k,house);return `The ${K.name} is yours. It waits at the door.`;}};}),{label:'Not today.',response:'As you like.'}];}}];}
+        mountBuy(k,house);return `The ${K.name} is yours. It waits at the door.`;}};}),{label:'Not today.',response:'As you like.'}];}},...mountCareTopics(house)];}
 function mountWhistle(){const R=mountRec();if(!R||MOUNT.on||MOUNT.tr||dead)return false;
+  if(R.away||R.owed){showMsg(R.away?`Your ${R.name} has bolted for ${mountHomeName(R)}. It will be there at dawn.`:`Your ${R.name} is in the stable at ${mountHomeName(R)}, its care unpaid.`,'#c8b880');return false;}
   if(!mountInWorld()||isInterior()){showMsg('Nothing outside hears you whistle in here.','#c8b880');return false;}
   const d=Math.hypot(R.x-px,R.z-pz),S=mountStage(R);
   if(d>S.reach){showMsg(`You whistle. Your ${R.name} is too far off to hear.`,'#c8b880');return false;}
@@ -1619,5 +1620,44 @@ function mountSteep(kind,fx,fz){if(!mountInWorld()||typeof activeTerrainH!=='fun
   return Math.atan2(Math.abs(h1-h0),a)*180/Math.PI>MOUNT_KINDS[kind].slope;}
 /* fastTravel's (83-world-generator.js): the minutes' multiplier, and the beast brought after the jump */
 function mountTravelMul(){return mountRiding()?.5:1;}
-function mountTravelled(x0,z0){const R=mountRec();if(!R||mountRiding())return;if(Math.hypot(R.x-x0,R.z-z0)>mountStage(R).reach)return;
+function mountTravelled(x0,z0){const R=mountRec();if(!R||R.away||R.owed||mountRiding())return;if(Math.hypot(R.x-x0,R.z-z0)>mountStage(R).reach)return;
   R.x=px+Math.cos(yaw)*2;R.z=pz-Math.sin(yaw)*2;R.yaw=yaw;MOUNT.call=false;}
+/* Session 2997 — riding's fourth slice: a blow in the saddle, and bolting home (riding.md, "A blow in the saddle"). No fighting from the
+   saddle, so a foe's blow that lands while you ride lands on the beast (its health: 120; the mule 100, the camel 140), from the one
+   resolver every melee blow goes through (executeStrike, 74-strikes.js), at the blow's raw damage: your armour is not on it. A heavy blow
+   (the families' HEAVY_ROW) unhorses you instead: you land in 0.8 s and take the blow yourself, and fight on foot. Struck under 40% of its
+   health the beast throws you the same way and bolts: it gallops away from the foe, out of sight, and does not die. It is at the stable it
+   was bought at by the next dawn (5:00), where the ostler asks 15 gold for its care before you can ride it again; paid, its health is full.
+   Until dawn the whistle cannot reach it and fast travel does not bring it. */
+const MOUNT_BOLT=.4,MOUNT_CARE=15,MOUNT_THROWN=.8,MOUNT_DAWN=300,MOUNT_FLEE=150; /* the bolt's share of health; gold; s; the dawn's minute; m out of sight */
+function mountHomeName(R){return (R&&R.home&&R.home.name)||'the stable';}
+/* executeStrike's first word: true when the beast took the blow */
+function mountBlow(e,raw,hv){const R=mountRec();if(!R||!MOUNT.on||MOUNT.tr||R.away)return false;
+  const nm=(e&&e.name)||'The blow';
+  if(hv){mountThrow();showMsg(`${nm}'s heavy blow throws you from the saddle.`,'#ff6060');return false;} /* you take it, on foot */
+  const K=MOUNT_KINDS[R.kind],d=Math.max(1,Math.round(raw||0));R.health=Math.max(0,(R.health==null?K.hp:R.health)-d);if(e)e._lunge=.3;
+  MOUNT.lastBlow={by:nm,dmg:d,health:R.health};
+  if(R.health<K.hp*MOUNT_BOLT){mountBolt(R,e);return true;}
+  showMsg(`${nm} strikes your ${R.name}.`,'#dd8844');return true;}
+/* off the saddle, landing in 0.8 s: mountStep holds you still and sets you down at its side, as a dismount does */
+function mountThrow(){MOUNT.on=false;MOUNT.tr='thrown';MOUNT.t=MOUNT_THROWN;MOUNT.gait=0;MOUNT.gallop=false;}
+function mountDawnAfter(m){const t=Math.floor(m/1440)*1440+MOUNT_DAWN;return t>m?t:t+1440;}
+function mountBolt(R,e){mountThrow();const m=(worldState&&worldState.gameTimeAbsMinutes)||0;R.away=mountDawnAfter(m);R.owed=MOUNT_CARE;MOUNT.call=false;
+  let ux=R.x-(e?e.x:px),uz=R.z-(e?e.z:pz);const l=Math.hypot(ux,uz);if(l<.01){ux=-Math.sin(R.yaw);uz=-Math.cos(R.yaw);}else{ux/=l;uz/=l;}
+  R.flee={ux,uz,t:0};showMsg(`Your ${R.name} throws you and bolts for ${mountHomeName(R)}.`,'#ff6060');
+  if(typeof addLog==='function')addLog('🐎',`Your ${R.name} bolted, hurt. It will be at ${mountHomeName(R)} by dawn.`);}
+/* each frame (mountAfter): a bolting beast gallops off until out of sight; at dawn it stands at its stable */
+function mountAwayTick(R,dt){if(!R.away)return;const m=(worldState&&worldState.gameTimeAbsMinutes)||0;
+  if(m>=R.away){const H=R.home||{x:R.x,z:R.z,yaw:R.yaw};R.x=H.x;R.z=H.z;R.yaw=H.yaw||0;delete R.away;delete R.flee;return;}
+  const F=R.flee;if(!F)return;if(MOUNT.tr==='thrown')return; /* it goes as you land */
+  if(!mountInWorld()||isInterior()||Math.hypot(R.x-px,R.z-pz)>MOUNT_FLEE||(F.t+=dt)>30){delete R.flee;return;}
+  const st=MOUNT_KINDS[R.kind].gallop*dt,nx=R.x+F.ux*st,nz=R.z+F.uz*st;
+  const sol=(x,z)=>typeof currentZoneSolid==='function'&&currentZoneSolid(x,z,typeof activeTerrainH==='function'?activeTerrainH(x,z):0);
+  if(!sol(nx,R.z))R.x=nx;else F.ux=-F.ux;if(!sol(R.x,nz))R.z=nz;else F.uz=-F.uz;R.yaw=Math.atan2(-F.ux,-F.uz);}
+/* the ostler where it was bought: its care, 15 gold, its health full again */
+function mountCareTopics(house){const R=mountRec();if(!R||!(R.away||R.owed))return [];if(R.home&&house&&house.name&&R.home.name!==house.name)return [];
+  return [{label:`My ${R.name} bolted.`,get response(){const R=mountRec();if(!R)return 'As you like.';if(R.away)return 'Not in yet. They come home by dawn, mostly.';
+      if(!R.owed)return `Your ${R.name} is well.`;return `In, and hurt. Its care is ${R.owed} gold.`;},
+    get follow(){const R=mountRec();if(!R||R.away||!R.owed)return [];return [{label:`Pay ${R.owed} gold.`,quest:true,fn:()=>{const R=mountRec();if(!R||!R.owed)return 'It is paid.';
+        if(gold<R.owed)return `That is ${R.owed} gold, and you have ${gold}.`;gold-=R.owed;if(typeof updateHUD==='function')updateHUD();
+        R.health=MOUNT_KINDS[R.kind].hp;delete R.owed;return `Paid. Your ${R.name} is fit to ride.`;}},{label:'Not today.',response:'It keeps.'}];}}];}

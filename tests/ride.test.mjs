@@ -146,6 +146,28 @@ await g.frames(2);
 const ft = await page.evaluate(() => { const R = worldState.mount; return { on: MOUNT.on, d: +Math.hypot(R.x - px, R.z - pz).toFixed(2) }; });
 console.log(JSON.stringify({ ft0, ft }));
 check('fast travel in the saddle costs half the walk\'s minutes and you arrive mounted', ft0 && ft0.ok && ft0.on && ft0.mins === ft0.half && ft0.half < ft0.full && ft.on && ft.d < .01, { ft0, ft });
+// S2997 — a blow in the saddle lands on the beast; a heavy one throws you (0.8 s) and lands on you; struck under 40% it throws you and bolts
+// for its stable, out of sight, and stands there at dawn, where the ostler asks 15 gold for its care
+const bl = await page.evaluate(() => { const R = worldState.mount, K = MOUNT_KINDS[R.kind], out = { hp0: R.health, max: K.hp };
+  MOUNT.on = true; MOUNT.tr = null; px = R.x; pz = R.z; PHP = maxHP; const step = n => { for (let i = 0; i < n; i++) mountStep(1 / 60); };
+  const foe = h => ({ name: 'Bandit', x: px + 1, z: pz, _heavy: h });
+  const p0 = PHP; executeStrike(foe(false), 20, performance.now()); out.light = { hp: R.health, php: p0 - PHP, on: MOUNT.on };
+  const p1 = PHP; executeStrike(foe(true), 20, performance.now()); out.heavy = { tr: MOUNT.tr, on: MOUNT.on, php: p1 - PHP, hp: R.health, riding: mountRiding() };
+  step(60); out.landed = { tr: MOUNT.tr, on: MOUNT.on, d: +Math.hypot(px - R.x, pz - R.z).toFixed(2) };
+  PHP = maxHP; MOUNT.on = true; MOUNT.tr = null; px = R.x; pz = R.z; R.health = 50; const p2 = PHP, m = worldState.gameTimeAbsMinutes;
+  executeStrike(foe(false), 10, performance.now()); out.bolt = { tr: MOUNT.tr, on: MOUNT.on, php: p2 - PHP, hp: R.health, away: R.away, wait: R.away - m, owed: R.owed, flee: !!R.flee };
+  step(60); for (let i = 0; i < 60 * 40 && R.flee; i++) mountAwayTick(R, 1 / 60);
+  mountAfter(1 / 60, px, pz, 0); out.gone = { d: Math.round(Math.hypot(px - R.x, pz - R.z)), flee: !!R.flee, shown: !!(MOUNT.g && MOUNT.g.visible), whistle: mountWhistle(), near: mountNear() };
+  const house = { name: R.home.name }; const T = mountTopics(house).find(t => /bolted/.test(t.label)); out.before = T && T.response;
+  worldState.gameTimeAbsMinutes = R.away; mountAwayTick(R, 1 / 60); out.home = { away: !!R.away, d: +Math.hypot(R.x - R.home.x, R.z - R.home.z).toFixed(2) };
+  px = R.x + 1.5; pz = R.z; yaw = Math.atan2(-(R.x - px), -(R.z - pz)); out.prompt = mountPrompt(); out.refused = mountInteract() && !MOUNT.tr;
+  const T2 = mountTopics(house).find(t => /bolted/.test(t.label)); out.at = T2 && T2.response; gold = 10; out.poor = T2.follow[0].fn(); out.owedPoor = R.owed;
+  gold = 20; out.paid = T2.follow[0].fn(); out.after = { hp: R.health, owed: R.owed, gold }; out.other = mountTopics({ name: 'Another Inn' }).length; return out; });
+console.log(JSON.stringify(bl));
+check('in the saddle a foe\'s blow lands on the beast (120 → 100), not on you', bl.light.hp === bl.max - 20 && bl.light.php === 0 && bl.light.on, bl);
+check('a heavy blow throws you from the saddle and lands on you; you are down at its side in 0.8 s', bl.heavy.tr === 'thrown' && !bl.heavy.on && !bl.heavy.riding && bl.heavy.php > 0 && bl.heavy.hp === bl.light.hp && bl.landed.tr === null && !bl.landed.on && Math.abs(bl.landed.d - 1.2) < .05, bl);
+check('struck under 40% it throws you and bolts (galloping off, then gone from sight), owed 15 gold of care at its stable by the next dawn; no whistle reaches it', bl.bolt.tr === 'thrown' && bl.bolt.php === 0 && bl.bolt.hp === 40 && bl.bolt.wait > 0 && bl.bolt.wait <= 1440 && (bl.bolt.away % 1440) === 300 && bl.bolt.owed === 15 && bl.bolt.flee && bl.gone.d > 5 && !bl.gone.flee && !bl.gone.shown && !bl.gone.whistle && !bl.gone.near && /Not in yet/.test(bl.before), bl);
+check('at dawn it stands at its stable; the ostler there keeps it until 15 gold is paid, and paid its health is full', !bl.home.away && bl.home.d < .01 && /wants 15 gold for its care/.test(bl.prompt) && bl.refused && /15 gold/.test(bl.at) && /you have 10/.test(bl.poor) && bl.owedPoor === 15 && /fit to ride/.test(bl.paid) && bl.after.hp === bl.max && bl.after.owed === undefined && bl.after.gold === 5 && bl.other === 1, bl);
 stop();
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
