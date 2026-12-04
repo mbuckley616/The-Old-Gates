@@ -829,3 +829,15 @@ Written by the producer once a day, after 12:00 UTC. Newest last.
 **Blocked.** Nothing new. The weekly runs' reds stay with QA and their owners until the 6 Dec run confirms the fixes. Nothing is reverted.
 
 **Roadmap.** 392 of 515 stories done (390 of 512 yesterday). The new look 9 of 18; the core loop 9 of 12.
+
+## 4 Dec 2026
+
+**Waiting on you.** Nothing: no decision, merge or deep-work card.
+
+**Landed on main since 3 Dec.** Sessions 2974–3007. Riding, your A on #2371: buy a beast at an inn's stable, four gaits, the whistle, fast travel in the saddle; a blow lands on the beast and a hurt one bolts home; it grows by the kilometres ridden, and a cog carries it in her hold. You sit astride it, weapon slung and skirt seated. Your B on #2393: the Wildbloom Fens, a 313 m boardwalk over the water with flowers in drifts. The Shattered Ridge on a Gatelands fell; the Mark's far peaks cut by dark rock ribs; storm light breaking through the lid, with far curtains of rain; dark rock and white water on the strand. Qarara climbs its hill again. Bláthnat's bluebirds, the Veiled Merchant's gold, softer hairlines. Build s2311.
+
+**Under way.** Bodies #2415: in first person in the saddle the hands hold the reins. The critic's four riding notes (a clock six hours behind, a gallop in town, a silent whistle at a wall, duplicate inn names) are with the systems builder.
+
+**Blocked.** Nothing. Main is green.
+
+**Roadmap.** 395 of 517 stories done (392 of 515 yesterday). The new look 9 of 18; the core loop 9 of 12.
