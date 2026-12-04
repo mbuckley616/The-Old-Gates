@@ -746,6 +746,10 @@ if (!process.argv.includes('--shots-only')) { const page = await browser.newPage
     if (k.split('+')[0] === 'loose' && s.part != null) check(`${k}: loose hair covers the front of the head over the brow (${(s.part * 100).toFixed(1)} cm bare at most)`, s.part < .012, s.part);
     // Session 2986 (the critic's 3 Dec note on Bláthnat's fringe): a front root began at v .85, where every stroke of the texture is drawn, a square end
     if (k.split('+')[0] === 'loose' && s.rootV != null) check(`${k}: loose hair's front roots start where the strands still fade in (v ${s.rootV} at most, under .47)`, s.rootV < .47, s.rootV);
+    // Session 3003 (S2986's owed note, Niamh's stepped temple): loose hair's locks at the temple ran straight back from their roots, thin and fading in,
+    // so the hairline stopped at the brow's corner and the curtain fell 2 cm behind it: 30% of the corner in front of the ear bare on the plain genome
+    // (11% on Niamh), 26% (2%) after
+    if (k.split('+')[0] === 'loose' && s.corner) check(`${k}: loose hair covers the temple's corner in front of the ear (${Math.round(s.corner.bare * 100)}% of ${s.corner.n} points bare)`, s.corner.bare < .28, s.corner);
     // Session 879: and at the temples, where the root region stops on a mesh edge, by the root's distance to that edge
     // (Session 1582: shaved sides have no strands at the temples, their stubble is the scalp's shell)
     if (k.split('+')[0] === 'shaved') check(`${k}: no strand at the temples, the stubble is the shell's (${s.temples?.edge ?? 0} strands within 0.75 cm of the region's edge)`, !s.temples?.edge, s.temples);

@@ -1176,7 +1176,7 @@ const PLAIT_LIE = .012;
 // faded out at its own length, begin one by one (all are drawn from v .47), and it climbs to 1 over LOOSE_VR, LOOSE_VE more by the hairline (by
 // the square of how fine it is there): the front strands feather in over about a centimetre; the ones behind them, under the front's hair, are
 // opaque 9 mm up as before, which the brow's cover (S1681) asks
-const LOOSE_VR = .02, LOOSE_VE = .02, LOOSE_V0 = .15;
+const LOOSE_VR = .02, LOOSE_VE = .02, LOOSE_V0 = .15, TEMPLE_FEATHER = .005, TEMPLE_FALL = .3;
 const HAIR_STYLES = ['short', 'loose', 'braid', 'braids', 'tail', 'bun', 'crown', 'plait', 'shaved'];
 // the sleeve's place along the forearm (Session 1228), for the checks
 function buildHair(P, G, heads, scalpTris, headB, rnd, checks = true) {
@@ -1246,7 +1246,7 @@ function buildHair(P, G, heads, scalpTris, headB, rnd, checks = true) {
     // and at the temples and over the ears (Session 879) by the root's distance to the region's border, so the side of the brow
     // is not a step of full-width strands where the region's triangles stop
     const E = scalpTris === PACK.R.cropRoots ? PACK.cropEdge : scalpTris === PACK.R.tiedRoots ? PACK.tiedEdge : PACK.scalpEdge, eD = E[scalpTris[t]] * (1 - u - v) + E[scalpTris[t + 1]] * u + E[scalpTris[t + 2]] * v, wS = Math.max(Math.max(0, Math.min(1, (r0.z + .04) / .03)) * (1 - Math.max(0, Math.min(1, (r0.z - .04) / .02))), tiedR ? Math.max(0, Math.min(1, (Math.abs(r0.x) - .048) / .01)) * (1 - Math.max(0, Math.min(1, (r0.z - .1) / .012))) : 0);
-    const hlR = HL_Y - .004 - .03 * (r0.x / .075) ** 2, eF = Math.min(r0.z > .04 ? Math.max(0, Math.min(1, (r0.y - (tiedR && Math.abs(r0.x) > .062 ? Math.min(hlR, .742 + 3 * Math.max(0, r0.z - .08)) : hlR)) / .015)) : 1, 1 - wS * (1 - Math.min(1, eD / .015))), fine0 = .35 + .65 * eF * eF * (3 - 2 * eF);
+    const hlR = HL_Y - .004 - .03 * (r0.x / .075) ** 2, hlT = tiedR && Math.abs(r0.x) > .062 ? Math.min(hlR, .742 + 3 * Math.max(0, r0.z - .08)) : hlR, eFw = w => Math.min(r0.z > .04 ? Math.max(0, Math.min(1, (r0.y - hlT) / w)) : 1, 1 - wS * (1 - Math.min(1, eD / w))), eF = eFw(.015), fine0 = .35 + .65 * eF * eF * (3 - 2 * eF);
     // the parting closes at the brow (Session 1681, Michael's note on #272): a root within 2 cm of the midline and 3 cm of the front hairline
     // splits to its side less, down to not at all on the line itself, so the parting starts behind the hairline; split from the very edge,
     // the strands either side left a triangle of bare brow 2 cm wide and 2 cm deep in the crop, under their roots' faded ends
@@ -1264,7 +1264,12 @@ function buildHair(P, G, heads, scalpTris, headB, rnd, checks = true) {
     const cropK = short ? Math.max(0, Math.min(1, (r0.y - .742) / .05)) : 1, cropS = cropK < 1 && Math.abs(r0.x) > .045 && r0.z > -.03, burn = cropS && r0.z > .058 && r0.y < .745, cropW = cropS ? (burn ? new THREE.Vector3(0, -1, -.1) : new THREE.Vector3(0, -.4, -1)) : null;
     // the sideburn lies under the front hairline's height, which reads it all as the hairline's edge: it keeps 0.75 of a strand's width
     // the strip's edge (Session 1582): a root within 1.2 cm of it is finer, down to 0.4 of the width, so the strip thins onto the stubble
-    const stK = shT ? Math.max(0, Math.min(1, (shT - Math.abs(p.x - hc.x)) / .012)) : 1, fine = (burn ? Math.max(.75, fine0) : fine0) * (.4 + .6 * stK * stK * (3 - 2 * stK));
+    // loose hair's locks at the temple (Session 3003): a lock rooted in the band between the brow's corner and the ear, in front of the ear, runs back
+    // and out to the curtain over its first 3 to 4 cm, and by the region's edge (within 1.5 cm of it, which is all of that band) it was a third of a
+    // strand's width and fading in over 4 cm, so it crossed the temple unseen: the hairline came down the brow to its corner and stopped, and the
+    // curtain fell straight from 2 cm behind it, a step. There it thins over TEMPLE_FEATHER instead, and comes up to opaque over LOOSE_VR alone
+    const tpl = free && lock && tiedR ? Math.max(0, Math.min(1, (Math.abs(r0.x) - .055) / .01)) * Math.max(0, Math.min(1, (r0.z - .045) / .01)) * (1 - Math.max(0, Math.min(1, (r0.y - .78) / .015))) : 0, eT = tpl ? eFw(TEMPLE_FEATHER) : 0, fineT = tpl ? fine0 + (.35 + .65 * eT * eT * (3 - 2 * eT) - fine0) * tpl : fine0;
+    const stK = shT ? Math.max(0, Math.min(1, (shT - Math.abs(p.x - hc.x)) / .012)) : 1, fine = (burn ? Math.max(.75, fineT) : fineT) * (.4 + .6 * stK * stK * (3 - 2 * stK));
     // a woman's (by the genome's sex, G.g) thins out over its lower 2.8 cm and does not end on a line at the ear's middle
     if (burn && r0.y < .708 + .028 * (1 - (G.g ?? .5)) * rnd()) continue;
     const pts = [q.clone()], ns = [n.clone()], dir = new THREE.Vector3(), myL = burn ? .012 + .01 * rnd() : L * (free ? (.7 + .45 * rnd()) * (1 - .22 * sx * sx) : .75 + .4 * rnd()) * (.3 + .7 * cropK), relY = free ? hc.y - .03 - .035 * rnd() : 0; let fell = -1, under = false, nRel = null;
@@ -1274,7 +1279,7 @@ function buildHair(P, G, heads, scalpTris, headB, rnd, checks = true) {
     for (let l = 0; l < (crown ? .3 : myL + (g ? 1 : 0)); l += step) {
       let want;
       if (g) { want = g.p.clone().sub(q).normalize(); const front = Math.max(0, Math.min(1, (q.z - hc.z + .01) / .05)); if (!crown) want.z -= 1.4 * front; }
-      else { const back = Math.max(0, Math.min(1, (faceZ + .02 - q.z) / .1)); want = lock ? (hang(q) ? new THREE.Vector3(side * .12, -1, lockZ(q)) : new THREE.Vector3(side * .6, -(.25 + .75 * back), -(1 - .75 * back))) : new THREE.Vector3(sideW, -(.25 + .75 * back), -(1 - .55 * back));
+      else { const back = Math.max(Math.max(0, Math.min(1, (faceZ + .02 - q.z) / .1)), TEMPLE_FALL * tpl); want = lock ? (hang(q) ? new THREE.Vector3(side * .12, -1, lockZ(q)) : new THREE.Vector3(side * .6, -(.25 + .75 * back), -(1 - .75 * back))) : new THREE.Vector3(sideW, -(.25 + .75 * back), -(1 - .55 * back));
         // loose hair leaves the skull where the skull turns under (its surface faces down), so it parts from it on a tangent and
         // with no ledge; then it falls straight down with a little spread to the side, and never back in toward the head's axis,
         // so it hangs as wide as the head and is not pinched in to the nape
@@ -1326,7 +1331,7 @@ function buildHair(P, G, heads, scalpTris, headB, rnd, checks = true) {
     // (Session 1688, Michael's note on #272: loose hair ran 0 up its whole length, so a 30 cm strand's first 12 cm were the texture's thin foot,
     // under the alpha test; nothing covered the front of the head but the scalp's painted shell, and the strands seemed to start at the crown.
     // Its strands now come up to the opaque end over their first 4 cm and stay there; by the hairline they start lower in the fade, as the crop's do)
-    strands.push({ r0x: r0.x, pts, ns, w: (short ? .008 : free ? (lock ? .012 : .008) : crown ? .015 : .011) * (.8 + .4 * rnd()) * fine, tip: free ? .85 : .5, ...crown || short ? { v0: Math.max(0, Math.min(1 - pts.length * step / .35, .2 + .65 * (fine - .35) / .65)), v1: 1 } : free && !g ? { v0: .1 + LOOSE_V0 * (fine - .35) / .65, v1: 1, vR: (LOOSE_VR + LOOSE_VE * (1 - (fine - .35) / .65) ** 2) / step } : { v0: 0, v1: Math.min(1, pts.length * step / (g ? .35 : myL)) } });
+    strands.push({ r0x: r0.x, pts, ns, w: (short ? .008 : free ? (lock ? .012 : .008) : crown ? .015 : .011) * (.8 + .4 * rnd()) * fine, tip: free ? .85 : .5, ...crown || short ? { v0: Math.max(0, Math.min(1 - pts.length * step / .35, .2 + .65 * (fine - .35) / .65)), v1: 1 } : free && !g ? { v0: .1 + LOOSE_V0 * (fine - .35) / .65, v1: 1, vR: (LOOSE_VR + LOOSE_VE * (1 - tpl) * (1 - (fine - .35) / .65) ** 2) / step } : { v0: 0, v1: Math.min(1, pts.length * step / (g ? .35 : myL)) } });
     // the front's highest root on the texture (Session 2986): under v .47, where strandTex's strokes still start one by one, no square end
     if (free && !g && r0.z > .04) rootV = Math.max(rootV, strands.at(-1).v0);
   }
@@ -1338,14 +1343,14 @@ function buildHair(P, G, heads, scalpTris, headB, rnd, checks = true) {
   // the checks' numbers: strand points under the skin, and strand points lying on the face (by the rest place of the skin under them)
   // and Session 877's: how high the roots sit on the skin, and how high the hair stands over the crown
   // (Session 1315: a third of the hair's time, and no part of the hair; the game asks for none, makePerson's o.hairStats false)
-  let rootH = 0, crownH = 0, crownN = 0, inside = 0, onFace = 0, pts = 0, seamN = 0, seamBare = 0, bandN = 0, bandBare = 0; if (checks) { for (const st of strands) { const h0 = heightOver(S, st.pts[0]); if (h0) rootH = Math.max(rootH, h0.h); }
+  let rootH = 0, crownH = 0, crownN = 0, inside = 0, onFace = 0, pts = 0, seamN = 0, seamBare = 0, bandN = 0, bandBare = 0, cornerN = 0, cornerBare = 0; if (checks) { for (const st of strands) { const h0 = heightOver(S, st.pts[0]); if (h0) rootH = Math.max(rootH, h0.h); }
   for (const st of strands) for (const q of st.pts) { pts++; const hit = heightOver(S, q); if (!hit) continue; if (hit.h < -.001) inside++; if (q.y > hc.y + .04) { crownH += hit.h; crownN++; }
     const v = hit.e.v, x = R0[v * 3], y = R0[v * 3 + 1], z = R0[v * 3 + 2]; if (hit.h < .03 && z > .05 && y > .6 && y < HL_Y - .01 - .03 * (x / .075) ** 2 && Math.abs(x) < .07) onFace++; }
   // Session 874's number, the seam: points down the back of the scalp's midline, above the occiput, with no strand over them within 4 mm
   const SG = new Map(), sk = (x, y, z) => (Math.floor(x / .01) * 4096 + Math.floor(y / .01)) * 4096 + Math.floor(z / .01);
   for (const st of strands) for (const q of st.pts) { const k = sk(q.x, q.y, q.z); if (!SG.has(k)) SG.set(k, []); SG.get(k).push(q); }
-  const nearStrand = (q, n) => { let bd = 1e9; const i = Math.floor(q.x / .01), j = Math.floor(q.y / .01), k = Math.floor(q.z / .01), d = new THREE.Vector3();
-    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) for (const w of SG.get(((i + a) * 4096 + (j + b)) * 4096 + (k + c)) || []) { d.copy(w).sub(q); const h = d.dot(n); if (h < -.004 || h > .02) continue; bd = Math.min(bd, d.addScaledVector(n, -h).lengthSq()); } return Math.sqrt(bd); };
+  const nearStrand = (q, n, G_ = SG) => { let bd = 1e9; const i = Math.floor(q.x / .01), j = Math.floor(q.y / .01), k = Math.floor(q.z / .01), d = new THREE.Vector3();
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) for (const w of G_.get(((i + a) * 4096 + (j + b)) * 4096 + (k + c)) || []) { d.copy(w).sub(q); const h = d.dot(n); if (h < -.004 || h > .02) continue; bd = Math.min(bd, d.addScaledVector(n, -h).lengthSq()); } return Math.sqrt(bd); };
   for (let t = 0; t < scalpTris.length; t += 3) { A.fromArray(P, scalpTris[t] * 3); B.fromArray(P, scalpTris[t + 1] * 3); C.fromArray(P, scalpTris[t + 2] * 3);
     const tn = B.clone().sub(A).cross(C.clone().sub(A)).normalize(); if (tn.dot(A.clone().sub(hc)) < 0) tn.negate();
     for (const q of [A.clone().add(B).add(C).multiplyScalar(1 / 3), A.clone().add(B).multiplyScalar(.5), B.clone().add(C).multiplyScalar(.5), C.clone().add(A).multiplyScalar(.5)]) if (q.z < hc.z - .03 && Math.abs(q.x - hc.x) < .015 && q.y > hc.y - .02) { seamN++; if (nearStrand(q, tn) > .004 && !(crown && crown.under(q))) seamBare++; } }
@@ -1353,7 +1358,14 @@ function buildHair(P, G, heads, scalpTris, headB, rnd, checks = true) {
   // (over the tied styles' region whatever the style, so a style on the old region counts the band it leaves bare)
   const BT = PACK.R.tiedRoots; for (let t = 0; t < BT.length; t += 3) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { const v = BT[t + k] * 3; x += R0[v] / 3; y += R0[v + 1] / 3; z += R0[v + 2] / 3; } if (!sideBand(x, y, z)) continue;
     A.fromArray(P, BT[t] * 3); B.fromArray(P, BT[t + 1] * 3); C.fromArray(P, BT[t + 2] * 3); const tn = B.clone().sub(A).cross(C.clone().sub(A)).normalize(); if (tn.dot(A.clone().sub(hc)) < 0) tn.negate();
-    for (const q of [A.clone().add(B).add(C).multiplyScalar(1 / 3), A.clone().add(B).multiplyScalar(.5), B.clone().add(C).multiplyScalar(.5), C.clone().add(A).multiplyScalar(.5)]) { bandN++; if (nearStrand(q, tn) > .004) bandBare++; } } }
+    for (const q of [A.clone().add(B).add(C).multiplyScalar(1 / 3), A.clone().add(B).multiplyScalar(.5), B.clone().add(C).multiplyScalar(.5), C.clone().add(A).multiplyScalar(.5)]) { bandN++; if (nearStrand(q, tn) > .004) bandBare++; } }
+  // the temple's corner (Session 3003): points of the tied styles' region in front of the ear and under the brow's corner (|x| over 6 cm, z .05 to .1,
+  // y under .785) with no strand over them within 5 mm where it is drawn at least half opaque (its texture's v .5 on), which a hairline that stops at the
+  // brow's corner leaves bare: the step between it and the curtain falling 2 cm behind
+  if (free) { const SO = new Map(); for (const st of strands) st.pts.forEach((q, i) => { if (strandV(st, i, st.pts.length) < .5) return; const k = sk(q.x, q.y, q.z); if (!SO.has(k)) SO.set(k, []); SO.get(k).push(q); });
+    for (let t = 0; t < BT.length; t += 3) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { const v = BT[t + k] * 3; x += R0[v] / 3; y += R0[v + 1] / 3; z += R0[v + 2] / 3; } if (!(Math.abs(x) > .06 && z > .05 && z < .1 && y < .785)) continue;
+      A.fromArray(P, BT[t] * 3); B.fromArray(P, BT[t + 1] * 3); C.fromArray(P, BT[t + 2] * 3); const tn = B.clone().sub(A).cross(C.clone().sub(A)).normalize(); if (tn.dot(A.clone().sub(hc)) < 0) tn.negate();
+      for (const q of [A.clone().add(B).add(C).multiplyScalar(1 / 3), A.clone().add(B).multiplyScalar(.5), B.clone().add(C).multiplyScalar(.5), C.clone().add(A).multiplyScalar(.5)]) { cornerN++; if (nearStrand(q, tn, SO) > .005) cornerBare++; } } } }
   const cards = strandCards(strands, col, headB); cards.name = 'hair'; out.push(cards);
   // what the gathering makes
   const tie = new THREE.MeshStandardMaterial({ color: sRGB(.25, .17, .11), roughness: .7 }), lm = lockMat(col.clone().multiplyScalar(.95));
@@ -1415,7 +1427,7 @@ function buildHair(P, G, heads, scalpTris, headB, rnd, checks = true) {
         brush.push({ pts, ns, w: .007, v0: .5, v1: 1 }); }
       const bm = strandCards(brush, col, headB); bm.name = 'brush'; out.push(bm); }
   }
-  return { meshes: out, stats: { style, strands: strands.length, gather: gather.length, ...crown ? { ring: crown.n, ringMiss: crownMiss } : {}, ...checks ? { points: pts, inside, onFace, seam: seamN ? +(seamBare / seamN).toFixed(3) : 0, seamN, rootH: +rootH.toFixed(4), crown: +(crownH / Math.max(1, crownN)).toFixed(4) } : {}, drapeMin: +drapeMin.toFixed(4), ...plaitS ? { plaitLift: +plaitLift.toFixed(4) } : {}, ...tuckN ? { tuck: { n: tuckN, top: +tuckTop.toFixed(4) } } : {}, ...lockN ? { locks: { n: lockN, flat: lockFlat, run: +lockRun.toFixed(4) } } : {}, ...checks ? { part: +partGap.toFixed(4), ...free ? { rootV: +rootV.toFixed(3) } : {} } : {}, hairline: { edge: edgeN, ratio: +((edgeW / Math.max(1, edgeN)) / (backW / Math.max(1, backN))).toFixed(3) }, temples: { edge: tN, inner: tbN, ratio: +((tW / Math.max(1, tN)) / (tbW / Math.max(1, tbN))).toFixed(3) }, sides: { roots: sideN, n: bandN, bare: bandN ? +(bandBare / bandN).toFixed(3) : 0 } } };
+  return { meshes: out, stats: { style, strands: strands.length, gather: gather.length, ...crown ? { ring: crown.n, ringMiss: crownMiss } : {}, ...checks ? { points: pts, inside, onFace, seam: seamN ? +(seamBare / seamN).toFixed(3) : 0, seamN, rootH: +rootH.toFixed(4), crown: +(crownH / Math.max(1, crownN)).toFixed(4) } : {}, drapeMin: +drapeMin.toFixed(4), ...plaitS ? { plaitLift: +plaitLift.toFixed(4) } : {}, ...tuckN ? { tuck: { n: tuckN, top: +tuckTop.toFixed(4) } } : {}, ...lockN ? { locks: { n: lockN, flat: lockFlat, run: +lockRun.toFixed(4) } } : {}, ...checks ? { part: +partGap.toFixed(4), ...free ? { rootV: +rootV.toFixed(3) } : {} } : {}, hairline: { edge: edgeN, ratio: +((edgeW / Math.max(1, edgeN)) / (backW / Math.max(1, backN))).toFixed(3) }, temples: { edge: tN, inner: tbN, ratio: +((tW / Math.max(1, tN)) / (tbW / Math.max(1, tbN))).toFixed(3) }, ...cornerN ? { corner: { n: cornerN, bare: +(cornerBare / cornerN).toFixed(3) } } : {}, sides: { roots: sideN, n: bandN, bare: bandN ? +(bandBare / bandN).toFixed(3) : 0 } } };
 }
 
 // ── the cloak (Session 805, B2): cloth hung from the shoulders ──
