@@ -348,6 +348,7 @@
     if(ch.surf){ch.group.remove(ch.surf);ch.surf.geometry.dispose();ch.surf=null;}
     if(window.OG_LOOK!=='new')return null;
     const ox=ch.cx*CHUNK,oz=ch.cz*CHUNK,mx=ox+CHUNK/2,mz=oz+CHUNK/2;if(shoreIsleAt(mx,mz)!=='gatelands')return null;
+    if(calmAt(mx,mz)||calmAt(ox,oz)||calmAt(ox+CHUNK,oz)||calmAt(ox,oz+CHUNK)||calmAt(ox+CHUNK,oz+CHUNK))return null; /* S3005 — no surf on a fen's still water */
     const pa=ch.terrain.attributes.position,sg=ch.segs||SEGS,n=sg+1,st=CHUNK/sg,H=new Float32Array(n*n);let lo=1e9,hi=-1e9;
     for(let i=0;i<pa.count;i++){const gx=Math.round((pa.getX(i)+CHUNK/2)/st),gz=Math.round((pa.getZ(i)+CHUNK/2)/st);const v=pa.getY(i)-SEA_Y;H[gz*n+gx]=v;if(v<lo)lo=v;if(v>hi)hi=v;}
     if(lo>=0||hi<=0)return null;
@@ -415,9 +416,11 @@
   }
   function stampAt(x,z){ // stamp whose core radius contains the point, or null
     const arr=stampsNear(x,z);
-    for(let i=0;i<arr.length;i++){const s=arr[i];if(s.kind!=='graze'&&!s.off&&Math.hypot(x-s.x,z-s.z)<s.r&&(!s.inside||s.inside(x,z)))return s;}
+    for(let i=0;i<arr.length;i++){const s=arr[i];if(s.kind!=='graze'&&!s.off&&Math.hypot(x-s.x,z-s.z)<s.r&&(!s.inside||s.inside(x,z))&&!(s.wild&&s.wild(x,z)))return s;} /* S3005 — a wild stamp of a height (the Wildbloom Fens' easing) is no stamp where wild() says: the scatter and the grass go on over it */
     return null;
   }
+  /* S3005 — calm water: inside a calm stamp (the Wildbloom Fens) no surf is laid and no shore rock stands. -> true inside one */
+  function calmAt(x,z){const arr=stampsNear(x,z);for(let i=0;i<arr.length;i++){const s=arr[i];if(s.calm&&!s.off&&Math.hypot(x-s.x,z-s.z)<s.r&&(!s.inside||s.inside(x,z)))return true;}return false;}
   /* S2088 — a grazed stamp (kind 'graze', noFlat) is no stamp to the ground, the grass or anything that asks stampAt: it only thins the trees
      the scatter would stand in it (the shepherd's pasture). -> true inside one */
   function grazeAt(x,z){const arr=stampsNear(x,z);for(let i=0;i<arr.length;i++){const s=arr[i];if(s.kind==='graze'&&Math.hypot(x-s.x,z-s.z)<s.r)return true;}return false;}
@@ -611,7 +614,9 @@
     aurenne:[new THREE.Color(0x103c50),new THREE.Color(0x03141c)]};
   function seaBody(m,dt){const b=SEA_BODY[shoreIsleAt(px,pz)]||SEA_BODY.gatelands,k=dt>=5?1:Math.min(1,(dt||0)*2);
     m.color.lerp(b[0],k);m.emissive.lerp(b[1],k);}
-  function groundColor(x,z,h,ny,out){
+  /* S3005 — the Wildbloom Fens' ground laid over the land's colour by its stamp's weight (wonderFenTint, js/82) */
+  function groundColor(x,z,h,ny,out){groundColorLand(x,z,h,ny,out);if(typeof wonderFenTint==='function')wonderFenTint(x,z,h,out);return out;}
+  function groundColorLand(x,z,h,ny,out){
     const ws=regionWeights(x,z);
     out.setRGB(0,0,0);
     for(const e of ws){if(e.w<=0)continue;const c=biomeGround(e.r.biome);out.r+=c.r*e.w;out.g+=c.g*e.w;out.b+=c.b*e.w;}
@@ -982,7 +987,7 @@
   function shoreRockRoll(x,z,gx,gz,h0,rocks){
     if(typeof LAND==='undefined'||!LAND.on||shoreIsleAt(x,z)!=='gatelands')return false;
     const reach=sstep(.36,.56,fbm(x,z,140,SEED+71,2)),p=.12+.7*reach,roll=hash01(gx,gz,17);if(roll>=p)return false;
-    if(stampAt(x,z))return false;const ri=roadInfo(x,z);if(ri&&ri.d<ROAD_HALF+3)return false;
+    if(stampAt(x,z)||calmAt(x,z))return false;const ri=roadInfo(x,z);if(ri&&ri.d<ROAD_HALF+3)return false;
     const kind=hash01(gx,gz,13)<.45?'cluster':'outcrop',wet=sstep(1.6,-1.2,h0);
     const s=(1.1+hash01(gx,gz,8)*1.6)*(1+.7*wet)*(1+.5*reach);
     rocks.push({x,z,h:meshH(x,z)-.04,s,r:hash01(gx,gz,9)*Math.PI*2,ny:slopeNormalY(x,z),sink:-.25*s*hash01(gx,gz,18),proto:rockProto('shore',kind),surf:h0<.3});

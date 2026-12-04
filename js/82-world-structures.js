@@ -4569,7 +4569,7 @@
   // Stones are cosmetic; the place is the seed's.
   // When it stands (within 1.6 km, in the open world) every stone has a stamp that only clears the scatter under it (noFlat: the
   // ground is not flattened), the walls' standing courses are solids, and from 20h to 5h the stones drift and the seams burn.
-  const WONDERS={skyfall:{site:undefined,W:null,stamps:null,sol:[]},orrery:{site:undefined,W:null,stamps:null,sol:[],plats:[]},lough:{site:undefined,W:null,stamps:null,sol:[],plats:[]},ring:{site:undefined,W:null,stamps:null,sol:[],plats:[]},northlight:{site:undefined,W:null,stamps:null,sol:[],plats:[]},spires:{site:undefined,W:null,stamps:null,sol:[],plats:[]},scarred:{site:undefined,W:null,stamps:null,sol:[],plats:[]},isles:{site:undefined,W:null,sol:[],plats:[]},aqueducts:{site:undefined,W:null,stamp:null,stamps:null,sol:[],plats:[]},frostborn:{site:undefined,W:null,stamp:null,stamps:null,land:null,sol:[],plats:[]},stormwatch:{site:undefined,W:null,stamp:null,stamps:null,sol:[],plats:[]},ridge:{site:undefined,W:null,stamps:null,sol:[]},near:1600,_t:0};
+  const WONDERS={skyfall:{site:undefined,W:null,stamps:null,sol:[]},orrery:{site:undefined,W:null,stamps:null,sol:[],plats:[]},lough:{site:undefined,W:null,stamps:null,sol:[],plats:[]},ring:{site:undefined,W:null,stamps:null,sol:[],plats:[]},northlight:{site:undefined,W:null,stamps:null,sol:[],plats:[]},spires:{site:undefined,W:null,stamps:null,sol:[],plats:[]},scarred:{site:undefined,W:null,stamps:null,sol:[],plats:[]},isles:{site:undefined,W:null,sol:[],plats:[]},aqueducts:{site:undefined,W:null,stamp:null,stamps:null,sol:[],plats:[]},frostborn:{site:undefined,W:null,stamp:null,stamps:null,land:null,sol:[],plats:[]},stormwatch:{site:undefined,W:null,stamp:null,stamps:null,sol:[],plats:[]},ridge:{site:undefined,W:null,stamps:null,sol:[]},fens:{site:undefined,W:null,stamps:null,stamp:null,land:null,sol:[],plats:[]},near:1600,_t:0};
   // S2574 — Michael's A on #1892: the Frostborn Vault takes the Fields' fell and the Fields move. skyfallFell() is the search as it was
   // (the fell the Fields would take alone, cached): the Northlight Altar keeps 1.2 km off it as before, so the Altar stands where it stood.
   // The vault's search leaves the Fields out; then the Fields' own search (wonderSkyfallSite) keeps the field's middle 450 m clear of the
@@ -5326,7 +5326,80 @@
     return W;}
   function wonderRidgeDrop(){const S=WONDERS.ridge;if(S.W){if(S.W.group.parent)S.W.group.parent.remove(S.W.group);S.W=null;}
     for(let i=STATIC_SOL.length-1;i>=0;i--)if(STATIC_SOL[i].cell==='wonder:ridge')STATIC_SOL.splice(i,1);S.sol=[];}
-  const WONDER_KINDS=[{k:'skyfall',nation:'mark',site:wonderSkyfallSite,build:wonderSkyfallBuild,drop:wonderSkyfallDrop},{k:'orrery',nation:'aurenne',site:wonderOrrerySite,build:wonderOrreryBuild,drop:wonderOrreryDrop},{k:'lough',nation:'gatelands',site:wonderLoughSite,build:wonderLoughBuild,drop:wonderLoughDrop},{k:'ring',nation:'gatelands',site:wonderRingSite,build:wonderRingBuild,drop:wonderRingDrop},{k:'northlight',nation:'mark',site:wonderNorthSite,build:wonderNorthBuild,drop:wonderNorthDrop},{k:'spires',nation:'gatelands',site:wonderSpiresSite,build:wonderSpiresBuild,drop:wonderSpiresDrop},{k:'scarred',nation:'aurenne',site:wonderScarredSite,build:wonderScarredBuild,drop:wonderScarredDrop},{k:'isles',nation:'gatelands',site:wonderIslesSite,build:wonderIslesBuild,drop:wonderIslesDrop},{k:'aqueducts',nation:'gatelands',site:wonderAqueductsSite,build:wonderAqueductsBuild,drop:wonderAqueductsDrop},{k:'frostborn',nation:'mark',site:wonderFrostSite,build:wonderFrostBuild,drop:wonderFrostDrop},{k:'stormwatch',nation:'gatelands',site:wonderStormSite,build:wonderStormBuild,drop:wonderStormDrop},{k:'ridge',nation:'gatelands',site:wonderRidgeSite,build:wonderRidgeBuild,drop:wonderRidgeDrop}];
+  // S3005 — the Wildbloom Fens (Michael's B on #2393: a boardwalk over the water, flowers in drifts; OG-099's fourth panel; the kit's
+  // PKIT.wonders.fens, from fens.js), on the new look only. Its place is one low, level stretch of the Gatelands, the same for every load of
+  // a seed: on a 100 m grid over the Gatelands' land cells (getCell, all of them, the Gatelands' regions in REGIONS while it looks), a point
+  // whose ground 300 m either way along x and 280 m along z (a 50 m lattice) all lies 0.3 to 10 m over the sea, so the fen sits in the land
+  // and never opens to the sea; 1.2 km from every other Gatelands wonder; 420 m past every site's pad, 80 m from every door, 40 m from every
+  // road's line and every lake, wild river and wild lake within the fen's box (680 by 640 m). The score asks for the lowest and most level
+  // ground. The way comes in from the frame's +z. Within 1.6 km it stands: one stamp of a height lays the fen's ground (the kit's fensLand:
+  // its islets and channels in the core, easing into the land over 110 m), and the water is the world's own plane at SEA_Y. The stamp is
+  // calm (no surf, no shore rocks in it) and wild (no stamp to stampAt: the world's grass grows on its green islets over 0.35 m, and its trees
+  // on the easing's dry ground over 1.6 m, as anywhere; nothing of the scatter stands under 1.6 m); chunks built before it are built again over it. The walk: the boardwalk is one platform whose height is the deck's within 0.8 m of the way's
+  // line (deckAt), the resting platform another; the trees' trunks are solids.
+  function wonderFensSite(){const S=WONDERS.fens;if(S.site!==undefined)return S.site;S.site=null;
+    if(typeof nationKeyOf!=='function'||typeof PKIT==='undefined'||!PKIT.wonders||!PKIT.wonders.fensLand)return null;landmassOf(0,0);for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++)getCell(i,j);if(!RV.ready)routeWorld();
+    const all=[...CELLS.values()],gl=all.filter(c=>c.type!=='sea'&&nationKeyOf(c.i,c.j)==='gatelands');if(!gl.length)return null;
+    const others=[wonderRingSite(),wonderLoughSite(),wonderSpiresSite(),wonderIslesSite(),wonderAqueductsSite(),wonderStormSite(),wonderRidgeSite()].filter(Boolean);
+    const sites=all.flatMap(c=>c.sites),byId={};sites.forEach(t=>{byId[t.id]=t;});const doors=all.flatMap(c=>c.doors||[]).filter(d=>d.x!=null),lakes=all.flatMap(c=>c.lakes||[]);
+    const roads=all.flatMap(c=>c.roadDefs||[]).map(d=>[byId[d.a],byId[d.b]]).filter(([a,b])=>a&&b);
+    const segD=(a,b,x,z)=>{const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/L));return Math.hypot(a.x+dx*t-x,a.z+dz*t-z);};
+    const B=PKIT.wonders.fensLand().box,F=[];for(let lx=-300;lx<=300;lx+=50)for(let lz=-280;lz<=280;lz+=50)F.push([lx,lz]);
+    const inBox=(x0,z0,X,Z,mg)=>X>x0+B.x0-mg&&X<x0+B.x1+mg&&Z>z0+B.z0-mg&&Z<z0+B.z1+mg;
+    /* every point it reads is on one 50 m lattice (the grid's points and the field's marks), so each height is read once (S3005: 978 ms before) */
+    const LAT=new Map(),lat=(x,z)=>{const k=Math.round(x/50)*100003+Math.round(z/50);let v=LAT.get(k);if(v===undefined){v=rawH(x,z);LAT.set(k,v);}return v;};
+    let best=null;
+    withGatelandsRegions(()=>{for(const c of gl){for(let a=50;a<SIZE;a+=100)for(let b=50;b<SIZE;b+=100){const x=c.i*SIZE+a,z=c.j*SIZE+b,h0=lat(x,z);if(h0<SEA_Y+.3||h0>SEA_Y+10)continue;
+      if(others.some(o=>Math.hypot(o.x-x,o.z-z)<1200))continue;
+      if(sites.some(s=>Math.hypot(s.x-x,s.z-z)<(s.pad||0)+420))continue;
+      let ok=true,lo=1e9,hi=-1e9,sum=0;for(const [lx,lz] of F){const y=lat(x+lx,z+lz);if(y<SEA_Y+.3||y>SEA_Y+10){ok=false;break;}lo=Math.min(lo,y);hi=Math.max(hi,y);sum+=y;}
+      if(!ok)continue;const mean=sum/F.length,score=-mean-(hi-lo)*1.5;if(best&&score<=best.score)continue;
+      if(doors.some(d=>inBox(x,z,d.x,d.z,80))||lakes.some(l=>inBox(x,z,l.x,l.z,(l.r||60)+40))||roads.some(([p,q])=>{for(const [lx,lz] of F)if(segD(p,q,x+lx,z+lz)<40+36)return true;return false;}))continue;
+      for(const [lx,lz] of F){if(typeof wildRiverNear==='function'&&(wildRiverNear(x+lx,z+lz,40)||wildLakeNear(x+lx,z+lz))){ok=false;break;}}if(!ok)continue;
+      best={x,z,ry:0,y:+h0.toFixed(2),mean:+mean.toFixed(1),spread:+(hi-lo).toFixed(1),score:+score.toFixed(2),cell:cellKey(c.i,c.j)};}}});
+    return (S.site=best);}
+  function wonderFensLand(st){const S=WONDERS.fens;if(S.land&&S.land.st===st)return S.land;const L=PKIT.wonders.fensLand(),c=Math.cos(st.ry),s_=Math.sin(st.ry);
+    L.st=st;L.toL=(wx,wz)=>{const dx=wx-st.x,dz=wz-st.z;return [dx*c-dz*s_,dx*s_+dz*c];};return (S.land=L);}
+  function wonderFensStamp(st){const S=WONDERS.fens;if(S.stamp)return S.stamp;const L=wonderFensLand(st),B=L.box,r=Math.hypot(Math.max(-B.x0,B.x1),Math.max(-B.z0,B.z1))+4;
+    S.stamp=addStamp({id:'wonder_fens',kind:'wonder',natural:true,calm:true,x:st.x,z:st.z,r,blend:0,y:SEA_Y,farFn:true,
+      inside:(wx,wz)=>L.weight(...L.toL(wx,wz))>0,wild:()=>true,
+      fn:(wx,wz,h)=>{const [lx,lz]=L.toL(wx,wz),w=L.weight(lx,lz);return w>=1?SEA_Y+L.ground(lx,lz):h*(1-w)+(SEA_Y+L.ground(lx,lz))*w;}});S.stamps=[S.stamp];
+    /* the chunks built over the land as it was go, and the stream builds them again over the fen (their scatter, grass, herbs and surf with them) */
+    let n=0;for(const [key,ch] of [...chunks.entries()]){const x0=ch.cx*CHUNK,z0=ch.cz*CHUNK;if(x0+CHUNK<st.x-r||x0>st.x+r||z0+CHUNK<st.z-r||z0>st.z+r)continue;dropChunk(key);n++;}
+    if(n){lastCX=null;lastCZ=null;}
+    try{farSinkUnder();}catch(e){console.warn('wonder far',e);}
+    return S.stamp;}
+  function wonderFensBuild(){const S=WONDERS.fens,st=wonderFensSite();if(!st||typeof PKIT==='undefined'||!PKIT.wonders||!PKIT.wonders.fens)return null;
+    const L=wonderFensLand(st);wonderFensStamp(st);
+    const hAt=(lx,lz)=>{const [x,z]=wonderToWorld(st,lx,lz);return meshH(x,z)-SEA_Y;};const W=PKIT.wonders.fens(hAt);
+    // the alders and willows at the kit's points, from the world's own trees (the new look's leaf cards), one draw a kind
+    if(typeof landTreeGeo==='function'&&typeof PROTO!=='undefined'){const SP={alder:'broadleaf',willow:'willow'},m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),s3=new THREE.Vector3(),col=new THREE.Color();
+      for(const k of ['alder','willow']){const sp=SP[k],list=W.trees.filter(t=>t.kind===k);if(!list.length||!PROTO[sp])continue;const T=landTreeMat('green'),im=new THREE.InstancedMesh(landTreeGeo(sp,false),T.mat,list.length);
+        list.forEach((t,i)=>{const s=t.s*(k==='alder'?1.5:1.25);q.setFromAxisAngle(up,t.r);v.set(t.x,hAt(t.x,t.z)-.04,t.z);s3.set(s,s,s);m4.compose(v,q,s3);im.setMatrixAt(i,m4);col.setRGB(t.tint[0]*1.6,t.tint[1]*1.5,t.tint[2]*1.6);im.setColorAt(i,col);});
+        im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.customDepthMaterial=T.depth;im.castShadow=true;im.userData.key='trees:'+k;im.computeBoundingSphere();W.group.add(im);W.draws++;
+        const g=im.geometry,tn=(g.index?g.index.count:g.attributes.position.count)/3;W.tris+=Math.round(tn*list.length);}}
+    W.sig=wonderCellSig(st);W.group.position.set(st.x,SEA_Y,st.z);W.group.rotation.y=st.ry;W.group.userData.noBake=true;W.group.updateMatrixWorld(true);sc.add(W.group);S.W=W;
+    const c=Math.cos(st.ry),s_=Math.sin(st.ry),xs=[],zs=[];for(const [lx,lz] of L.way){const [x,z]=wonderToWorld(st,lx,lz);xs.push(x);zs.push(z);}
+    S.plats=[{x0:Math.min(...xs)-1,x1:Math.max(...xs)+1,z0:Math.min(...zs)-1,z1:Math.max(...zs)+1,y:SEA_Y,wonder:'fens',yAt:(wx,wz)=>{const y=L.deckAt(...L.toL(wx,wz));return y==null?null:SEA_Y+y;}}];
+    {const P=L.plat,[x,z]=wonderToWorld(st,P.x,P.z),ex=(Math.abs(c)*P.w+Math.abs(s_)*P.d)/2,ez=(Math.abs(s_)*P.w+Math.abs(c)*P.d)/2;
+      S.plats.push({x0:x-ex,x1:x+ex,z0:z-ez,z1:z+ez,y:SEA_Y+P.y,wonder:'fens',inside:(wx,wz)=>{const [lx,lz]=L.toL(wx,wz);return Math.abs(lx-P.x)<P.w/2&&Math.abs(lz-P.z)<P.d/2;}});}
+    S.plats.forEach(p=>ZONES.world.platforms.push(p));
+    S.sol=W.trees.map(t=>{const [x,z]=wonderToWorld(st,t.x,t.z),r=.3*t.s*1.5;return {cx:x,cz:z,rx:r,rz:r,cell:'wonder:fens',wonder:true};});
+    S.sol.forEach(q=>STATIC_SOL.push(q));
+    return W;}
+  function wonderFensDrop(){const S=WONDERS.fens;if(S.W){if(S.W.group.parent)S.W.group.parent.remove(S.W.group);S.W.group.traverse(m=>{if(m.isInstancedMesh&&!m.userData.key.startsWith('trees:'))m.geometry.dispose();else if(m.isMesh&&!m.isInstancedMesh)m.geometry.dispose();});S.W=null;}
+    for(let i=STATIC_SOL.length-1;i>=0;i--)if(STATIC_SOL[i].cell==='wonder:fens')STATIC_SOL.splice(i,1);S.sol=[];
+    const P=ZONES.world.platforms;for(let i=P.length-1;i>=0;i--)if(P[i].wonder==='fens')P.splice(i,1);S.plats=[];}
+  // the fen's ground colour over what groundColor laid (fens.js's: dark peat under the water, sphagnum's rust and lime at the margins, sedge
+  // green on the islets, heather on the dry tops), by the stamp's weight; nothing outside it
+  const FEN_PEAT=new THREE.Color(.10,.09,.06),FEN_C=new THREE.Color();
+  function wonderFenTint(x,z,h,out){const S=typeof WONDERS!=='undefined'&&WONDERS.fens;if(!S||!S.stamp||S.stamp.off)return;const st=S.site,L=S.land;
+    if(Math.abs(x-st.x)>S.stamp.r||Math.abs(z-st.z)>S.stamp.r)return;const [lx,lz]=L.toL(x,z),w=L.weight(lx,lz);if(w<=0)return;
+    const y=h-SEA_Y,t=Math.min(1,Math.max(0,_smoothNoise(x,z,SEED+81,11)*1.6-.3)),sph=Math.max(0,_smoothNoise(x,z,SEED+82,6)-.4)*2;
+    if(y<-.05)FEN_C.copy(FEN_PEAT);else if(y<.25)FEN_C.setRGB(.30+.08*sph,.30+.05*t,.11);else FEN_C.setRGB(.24+.08*t,.30+.08*t,.12+.03*t);
+    if(y>.25&&_smoothNoise(x,z,SEED+83,21)>.7)FEN_C.setRGB(.40,.30,.34);
+    out.lerp(FEN_C,w);}
+  const WONDER_KINDS=[{k:'skyfall',nation:'mark',site:wonderSkyfallSite,build:wonderSkyfallBuild,drop:wonderSkyfallDrop},{k:'orrery',nation:'aurenne',site:wonderOrrerySite,build:wonderOrreryBuild,drop:wonderOrreryDrop},{k:'lough',nation:'gatelands',site:wonderLoughSite,build:wonderLoughBuild,drop:wonderLoughDrop},{k:'ring',nation:'gatelands',site:wonderRingSite,build:wonderRingBuild,drop:wonderRingDrop},{k:'northlight',nation:'mark',site:wonderNorthSite,build:wonderNorthBuild,drop:wonderNorthDrop},{k:'spires',nation:'gatelands',site:wonderSpiresSite,build:wonderSpiresBuild,drop:wonderSpiresDrop},{k:'scarred',nation:'aurenne',site:wonderScarredSite,build:wonderScarredBuild,drop:wonderScarredDrop},{k:'isles',nation:'gatelands',site:wonderIslesSite,build:wonderIslesBuild,drop:wonderIslesDrop},{k:'aqueducts',nation:'gatelands',site:wonderAqueductsSite,build:wonderAqueductsBuild,drop:wonderAqueductsDrop},{k:'frostborn',nation:'mark',site:wonderFrostSite,build:wonderFrostBuild,drop:wonderFrostDrop},{k:'stormwatch',nation:'gatelands',site:wonderStormSite,build:wonderStormBuild,drop:wonderStormDrop},{k:'ridge',nation:'gatelands',site:wonderRidgeSite,build:wonderRidgeBuild,drop:wonderRidgeDrop},{k:'fens',nation:'gatelands',site:wonderFensSite,build:wonderFensBuild,drop:wonderFensDrop}];
   function tickWonders(){if(typeof LAND==='undefined'||!LAND.on)return;const t=performance.now(),due=t-WONDERS._t>1000||WONDERS._t===0&&WONDER_KINDS.some(K=>!WONDERS[K.k].W);if(due)WONDERS._t=t;
     let nk=null;for(const K of WONDER_KINDS){const S=WONDERS[K.k];
       if(S.W&&S.W.group.parent!==sc)K.drop(); /* the world's scene was built again */
@@ -5355,6 +5428,7 @@
     if(k==='stormwatch'){const [x,z]=wonderToWorld(st,0,130);return {x,z,r:360};} /* S2526 — the raised land, the brink to 320 m in */
     if(k==='spires'){const [x,z]=wonderToWorld(st,0,(st.spit+5)/2);return {x,z,r:(st.spit+95)/2+11};}
     if(k==='ridge')return {x:st.x,z:st.z,r:200}; /* S2993 — the crest and the spires' flanks */
+    if(k==='fens')return {x:st.x,z:st.z,r:300}; /* S3005 — the fen's core */
     return null;}
   function wonderFoeClear(x,z){if(typeof LAND==='undefined'||!LAND.on)return false;let nk=null;
     for(const K of WONDER_KINDS){const S=WONDERS[K.k];

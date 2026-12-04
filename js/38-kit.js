@@ -13900,7 +13900,123 @@ function aurenneOrrery(hAt, o = {}) {
       return { group, tris: Math.round(tris), draws, spires, tallest: Math.round(tallest * 10) / 10, span, gap, hero, sol, stacks, arch: { x: +ax.toFixed(1), z: az }, tick() {} };
     };
   })();
-  return { stream, hashKey, mergeByMaterial, dayGlow: DAYGLOW, gateSpill: GM_SPILL, places: { gatemouth: lesserGateMouth, gatemouthShape: gateMouthShape, gatemouthMats: gateMouthMats, abbey: gatelandsAbbey, towerhouse: gatelandsTowerHouse, towercellar: gatelandsTowerCellar, towerpit: gatelandsTowerPit, cairn: gatelandsCairn, cave: gatelandsCave, cavemouth: gatelandsCaveMouth, cove: smugglersCove, coveEscape, grotto: aurenneGrotto, mine: markMine, minehead: markMineHead, mill: gatelandsMill, lighthouse: gatelandsLighthouse, lighthouseLit, shipyard: gatelandsShipyard, shipyardShape, shipyardFoot: SY, mineheadShape: mineHeadShape, aqueduct: aurenneAqueduct, carriage: gatelandsCarriage, hunters: markHuntersCamp, charcoal: gatelandsCharcoalCamp, cellar: gatelandsCellar, erratic: gatelandsErratic, shepherd: gatelandsShepherdHut, peat: gatelandsPeatCamp, cabin: markHuntingCabin, logging: markLoggingCamp, unfinished: markUnfinishedCamp, merchants: gatelandsMerchantCamp, expedition: aurenneExpedition, falls: gatelandsFalls, watchtower: aurenneWatchtower, icemouth: markIceMouth, hollow: markHollowBelow, inlet: aurenneCove, whale: seaWhaleFall, arches: seaDrownedArches, village: seaSunkenVillage, quarter: seaSunkenQuarter }, wonders: { skyfall: markSkyfall, orrery: aurenneOrrery, lough: gatelandsLough, ring: weaverRingRuin, northlight: northlightAltarRuin, spires: drownedSpiresRuin, isles: gateIslesRuin, aqueducts: aqueductsRuin, aqueductsPlan, frostborn: frostbornRuin, frostbornLand, scarred: scarredGateRuin, stormwatch: stormwatchRuin, stormwatchLand, ridge: shatteredRidge, gatePiece, weaverDoor, carving: stoneCarving }, halls: { fixtures: hallFixtures }, props: { bench: joinerBench, butt: contestButt, butts: contestButts, ring: contestRing, bursar: bursarTable, saffron: caravanScale, stocks: parishStocks, trunk: felledTrunk, stump: treeStump, claycut: clayCut, coach: roadCoach, camp: campGear, fire: campFire, rack: workRack, clay: clayFitting, still: stillFitting, garden: houseGarden, leanto: yardLeanTo, crater: starCrater, skypine: skywoodPine, sigilstone: scriptStone, oysters: oysterBed }, ships: { SWATCHES: SHIP_SWATCHES, swatch: shipSwatch, black: shipBlack, BANNERS: SHIP_BANNERS, banner: shipBanner, ballista: shipBallista, fitBallista: shipFitBallista, sideGroups: shipSideGroups, sloop: glSloop, sloopBase, cutter: mkCutter, cutterBase, caravel: mkCaravel, caravelBase, cog: mkCog, cogBase, galleon: mkGalleon, galleonBase }, texturesMade: () => Object.keys(TEX).length, signsMade: () => Object.keys(SIGNS).filter(k => !PANEL_KEY.test(k)).length, panelsMade: () => Object.keys(SIGNS).filter(k => PANEL_KEY.test(k)).length,
+  // Session 3005 — the Wildbloom Fens (Michael's B on #2393: "a boardwalk over the water, flowers in drifts"; OG-099's fourth panel; backlog
+  // L5): fens.js in its 'boardwalk' mode, copied for the world. The frame is the prototype's moved 140 m along z, so its origin is the fen's
+  // middle and the way runs in from +z (170) to the far side (-130); every noise is read at the prototype's own point, so the islets, the
+  // channel by the way and the drifts are its own. The fen's ground is relative to the water (the world's SEA_Y): its floor under the water,
+  // islets of peat a hand to a metre over it. The world lays that ground with one stamp of a height (fensLand: the core, 460 by 420 m, the
+  // fen's own ground; over the next 110 m it eases back into the land as it was), so the water is the world's own plane.
+  // What is left out: the prototype's tower house on its knoll (the world has its own keeps) and its alders and willows, which the world
+  // plants from its own trees' templates at the kit's points (trees). Mode B only: the togher and the drawn fork are not built.
+  //   PKIT.wonders.fensLand() -> { ground(lx, lz), weight(lx, lz), wayD(lx, lz, max), deckAt(lx, lz), box, core, way, plat }
+  //   PKIT.wonders.fens(hAt, o) -> { group, tris, draws, flowers, counts, way: { len, wide, over }, trees: [{ x, z, s, r, kind, tint }], snags: [{ x, z }] }
+  //     hAt(lx, lz): the drawn ground over the water in the frame (the world's meshH less SEA_Y)
+  const wildbloomFens = (function () {
+    const OZ = 140, AX = 230, AZ = 210, BL = 110;
+    const WAY = [[0, 30], [0, 0], [4, -30], [14, -60], [10, -92], [-4, -120], [-8, -150], [2, -182], [16, -210], [22, -240], [14, -270]].map(([x, z]) => [x, z + OZ]);
+    const BEND = [-4, -120 + OZ];
+    let PTS = null, GRID = null;
+    // the way: a Catmull-Rom through the points, resampled to one point a metre (fens.js's along), and a 10 m grid of its points
+    function along(P, step) { const out = []; for (let i = 0; i < P.length - 1; i++) { const [x0, z0] = P[i], [x1, z1] = P[i + 1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / step));
+        for (let k = 0; k < n; k++) { const t = k / n, pm = P[Math.max(0, i - 1)], pn = P[Math.min(P.length - 1, i + 2)];
+          const cr = (a, b, c, d) => .5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+          out.push([cr(pm[0], x0, x1, pn[0]), cr(pm[1], z0, z1, pn[1])]); } }
+      out.push(P[P.length - 1]);
+      const even = [out[0]]; let carry = 0; for (let i = 1; i < out.length; i++) { const [x0, z0] = out[i - 1], [x1, z1] = out[i], L = Math.hypot(x1 - x0, z1 - z0); let d = 1 - carry;
+        while (d <= L) { even.push([x0 + (x1 - x0) * d / L, z0 + (z1 - z0) * d / L]); d += 1; } carry = L - (d - 1); }
+      return even; }
+    function pts() { if (PTS) return PTS; PTS = along(WAY, 1); GRID = new Map(); PTS.forEach(([x, z], i) => { const k = Math.floor(x / 10) + ',' + Math.floor(z / 10); (GRID.get(k) || GRID.set(k, []).get(k)).push(i); }); return PTS; }
+    // the nearest way point within max (at most 10 m): [distance, index], or null
+    function nearWay(x, z, max) { const P = pts(), gx = Math.floor(x / 10), gz = Math.floor(z / 10); let d = max, at = -1;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const L = GRID.get((gx + a) + ',' + (gz + b)); if (!L) continue; for (const i of L) { const e = Math.hypot(P[i][0] - x, P[i][1] - z); if (e < d) { d = e; at = i; } } }
+      return at < 0 ? null : [d, at]; }
+    // fens.js's ground at the prototype's point, without its far rise and the ruin's knoll; and the channel the way follows in stretches
+    function ground(lx, lz) { const x = lx, z = lz - OZ, isl = pfbm(x / 38 + 3, z / 38 - 1, 4), fine = pfbm(x / 7, z / 7, 3);
+      let y = -.08 + (isl + .04) * 2.2 + fine * .3; if (y < 0) y = Math.max(-1.2, y * 2.2);
+      const w = nearWay(lx, lz, 9); if (w && pfbm(z / 40, 2.2, 2) > -.08) y = Math.min(y, -.4 + Math.max(0, w[0] - 3) * .14);
+      return y; }
+    // how much of the fen's ground a point takes: 1 in the core, easing to 0 over BL past it (a rounded box)
+    function weight(lx, lz) { const dx = Math.max(0, Math.abs(lx) - AX), dz = Math.max(0, Math.abs(lz) - AZ), d = Math.hypot(dx, dz); if (d >= BL) return 0; const t = 1 - d / BL; return t * t * (3 - 2 * t); }
+    const deckOf = i => .55 + .25 * Math.sin(i / 37);
+    // the deck's top over the water at a point within 0.8 m of the way's line, or null (the world's platform)
+    function deckAt(lx, lz) { const w = nearWay(lx, lz, .8); if (!w) return null; const P = pts()[w[1]]; return Math.max(deckOf(w[1]), ground(P[0], P[1]) + .2) + .025; }
+    function land() { pts(); return { ground, weight, wayD: (x, z, m) => { const w = nearWay(x, z, m); return w ? w[0] : null; }, deckAt, box: { x0: -AX - BL, x1: AX + BL, z0: -AZ - BL, z1: AZ + BL }, core: { ax: AX, az: AZ, bl: BL },
+      way: PTS, plat: { x: BEND[0] - 1.8, z: BEND[1], w: 4, d: 3.2, y: .62 + .04 }, end: PTS[0] }; }
+    // one plant: fens.js's plantGeo, the same streams, lighter for the world (S3005: the prototype's 1.31 M triangles of plants in the frame):
+    // the loosestrife's spike 5 whorls (was 9) and 2 leaves (4), meadowsweet's and bog cotton's heads octahedra (icosahedra), sedge one quad a
+    // blade (two), reed two (three) and its heads open (no caps); and 2,200 reeds (3,200) and 6,000 sedge tussocks (16,000 in the prototype, 7,000 tried first)
+    function plantGeo(kind) { const parts = [], col = c => g => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+      const ni = g => (g.index ? g.toNonIndexed() : g), stem = (h, c) => { const g = new THREE.CylinderGeometry(.006, .01, h, 3, 1); g.translate(0, h / 2, 0); parts.push(col(c)(ni(g))); };
+      const R = stream('fens:plant:' + kind);
+      if (kind === 'loose') for (let s = 0; s < 4; s++) { const h = .9 + R() * .5, lx = (R() - .5) * .14, lz = (R() - .5) * .14; const g = new THREE.CylinderGeometry(.006, .01, h, 3, 1); g.translate(lx, h / 2, lz); parts.push(col([.24, .32, .14])(ni(g)));
+        for (let k = 0; k < 5; k++) { const y = h - .42 + k * .08, r = .045 - k * .005, b = new THREE.OctahedronGeometry(r, 0); b.scale(1, 1.3, 1); b.translate(lx, y, lz); parts.push(col([.78, .2, .58])(ni(b))); }
+        for (let k = 0; k < 2; k++) { const l = new THREE.PlaneGeometry(.025, .09); l.rotateY(R() * 6.3); l.rotateX(.6); l.translate(lx, h * (.2 + k * .28), lz); parts.push(col([.22, .34, .12])(ni(l))); } }
+      if (kind === 'flag') { for (let s = 0; s < 7; s++) { const h = .6 + R() * .35, l = new THREE.PlaneGeometry(.035, h, 1, 2); l.translate(0, h / 2, 0); l.rotateZ((R() - .5) * .35); l.rotateY(s * .45 + R() * .2); parts.push(col([.26, .42, .16])(ni(l))); }
+        for (let s = 0; s < 2; s++) { const h = .75 + R() * .12, x = (R() - .5) * .1; stem(h, [.28, .4, .16]); const f = new THREE.ConeGeometry(.05, .08, 5, 1, true); f.rotateX(Math.PI); f.translate(x, h + .03, 0); parts.push(col([.95, .78, .12])(ni(f)));
+          const p = new THREE.OctahedronGeometry(.035, 0); p.scale(1.6, .4, 1.6); p.translate(x, h, 0); parts.push(col([.98, .84, .18])(ni(p))); } }
+      if (kind === 'sweet') for (let s = 0; s < 3; s++) { const h = .85 + R() * .3, x = (R() - .5) * .16, z = (R() - .5) * .16; const g = new THREE.CylinderGeometry(.006, .01, h, 3, 1); g.translate(x, h / 2, z); parts.push(col([.3, .32, .16])(ni(g)));
+        for (let k = 0; k < 6; k++) { const b = new THREE.OctahedronGeometry(.035 + R() * .02, 0); b.scale(1, .6, 1); b.translate(x + (R() - .5) * .1, h + (R() - .3) * .06, z + (R() - .5) * .1); parts.push(col([.93, .9, .76])(ni(b))); } }
+      if (kind === 'cotton') for (let s = 0; s < 5; s++) { const h = .28 + R() * .14, x = (R() - .5) * .12, z = (R() - .5) * .12; const g = new THREE.CylinderGeometry(.003, .005, h, 3, 1); g.translate(x, h / 2, z); parts.push(col([.4, .42, .22])(ni(g)));
+        const b = new THREE.OctahedronGeometry(.028, 0); b.scale(1, 1.3, 1); b.translate(x, h + .02, z); parts.push(col([.97, .97, .94])(ni(b))); }
+      if (kind === 'sedge') for (let s = 0; s < 10; s++) { const h = .3 + R() * .4, g = new THREE.PlaneGeometry(.018, h, 1, 1); g.translate(0, h / 2, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) / h; p.setX(i, p.getX(i) + t * t * .12); }
+        g.rotateY(R() * 6.3); g.translate((R() - .5) * .25, 0, (R() - .5) * .25); parts.push(col([.34 + R() * .14, .42 + R() * .1, .16])(ni(g))); }
+      if (kind === 'reed') for (let s = 0; s < 12; s++) { const h = 1.0 + R() * .8, g = new THREE.PlaneGeometry(.022, h, 1, 2); g.translate(0, h / 2, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) / h; p.setX(i, p.getX(i) + t * t * .2); }
+        g.rotateY(R() * 6.3); g.translate((R() - .5) * .4, 0, (R() - .5) * .4); parts.push(col([.42 + R() * .12, .46 + R() * .08, .22])(ni(g)));
+        if (s % 5 === 0) { const b = new THREE.CylinderGeometry(.022, .022, .16, 4, 1, true); const px = (R() - .5) * .4, pz = (R() - .5) * .4; b.translate(px, h * .82, pz); parts.push(col([.32, .2, .12])(ni(b))); } }
+      if (kind === 'pad') { for (let s = 0; s < 6; s++) { const r = .12 + R() * .1, g = new THREE.CircleGeometry(r, 9, .3, 5.98); g.rotateX(-Math.PI / 2); g.translate((R() - .5) * 1.2, .015, (R() - .5) * 1.2); parts.push(col([.2, .36, .14])(ni(g))); }
+        const f = new THREE.ConeGeometry(.06, .05, 7, 1, true); f.rotateX(Math.PI); f.translate(.1, .04, 0); parts.push(col([.98, .96, .92])(ni(f))); }
+      const g = mergeGeometries(parts); g.computeVertexNormals(); return g; }
+    function build(hAt, o = {}) {
+      const L = land(), P0 = L.way, H = ground, group = new THREE.Group(); let tris = 0, draws = 0, flowers = 0;
+      const add = (m, cast) => { m.castShadow = cast; m.receiveShadow = true; group.add(m); const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n * (m.count || 1); draws++; return m; };
+      // ── the way: a deck of planks on bearers, posts in pairs every 2.4 m, a rail on the east side (fens.js's lay, mode B) ──
+      const wood = mat('wood', { ns: .8, color: new THREE.Color(.62, .52, .42) }), wet = mat('wood', { ns: .8, color: new THREE.Color(.34, .3, .24) });
+      const B = { dry: [], wet: [] }, way = { len: P0.length - 1, wide: 1.5, over: 0 }, put = (g, k = 'dry') => B[k].push(g.index ? g.toNonIndexed() : g), rp = stream('fens:way:boardwalk');
+      const T = P0.map((p, i) => { const a = P0[Math.max(0, i - 1)], b = P0[Math.min(P0.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; });
+      for (let i = 0; i < P0.length; i += .3) { const k = Math.floor(i), [x, z] = P0[k], [tx, tz] = T[k], f = i - k, nx = P0[Math.min(k + 1, P0.length - 1)], X = x + (nx[0] - x) * f, Z = z + (nx[1] - z) * f, y = Math.max(deckOf(i), H(X, Z) + .2);
+        const g = new THREE.BoxGeometry(1.5 + (rp() - .5) * .06, .05, .29); g.rotateZ((rp() - .5) * .03); g.rotateY(Math.atan2(tx, tz) + (rp() - .5) * .03); g.translate(X, y, Z); put(worldUV(g, .5), y < .05 ? 'wet' : 'dry'); way.over = Math.max(way.over, y); }
+      for (let i = 0; i < P0.length; i += 2.4) { const k = Math.floor(i), [x, z] = P0[k], [tx, tz] = T[k], y = Math.max(deckOf(k), H(x, z) + .2);
+        for (const side of [-.7, .7]) { const px = x + tz * side, pz = z - tx * side, bot = Math.min(hAt(px, pz), -.3) - .4, h = y - bot, g = new THREE.CylinderGeometry(.08, .09, h, 6); g.translate(px, bot + h / 2, pz); put(worldUV(g, .5), 'wet'); }
+        const b = new THREE.BoxGeometry(1.7, .12, .12); b.rotateY(Math.atan2(tx, tz)); b.translate(x, y - .09, z); put(worldUV(b, .5), 'wet');
+        const rx = x + tz * .74, rz = z - tx * .74, r = new THREE.CylinderGeometry(.045, .05, 1.0, 5); r.translate(rx, y + .5, rz); put(worldUV(r, .5));
+        const n = Math.min(P0.length - 1, Math.floor(i + 2.4)), [x2, z2] = P0[n], [t2x, t2z] = T[n], y2 = Math.max(deckOf(n), H(x2, z2) + .2), r2x = x2 + t2z * .74, r2z = z2 - t2x * .74, len = Math.hypot(r2x - rx, r2z - rz);
+        if (len > .5) { const h = new THREE.CylinderGeometry(.035, .035, len, 5); h.rotateZ(Math.PI / 2); h.rotateY(-Math.atan2(r2z - rz, r2x - rx)); h.translate((rx + r2x) / 2, (y + y2) / 2 + .95, (rz + r2z) / 2); put(worldUV(h, .5)); } }
+      // the resting platform at the bend, 4 by 3.2 m, a bench of a split log on two stumps
+      { const [x, z] = BEND, y = .62, d = new THREE.BoxGeometry(4, .08, 3.2); d.translate(x - 1.8, y, z); put(worldUV(d, .5));
+        for (const [ox, oz] of [[-3.6, -1.4], [-3.6, 1.4], [0, -1.4], [0, 1.4]]) { const g = new THREE.CylinderGeometry(.1, .1, 1.5, 6); g.translate(x + ox, y - .75, z + oz); put(worldUV(g, .5), 'wet'); }
+        const s = new THREE.CylinderGeometry(.18, .18, 1.6, 8, 1, false, 0, Math.PI); s.rotateZ(Math.PI / 2); s.rotateX(-Math.PI / 2); s.translate(x - 3.2, y + .44, z); put(worldUV(s, .5));
+        for (const oz of [-.6, .6]) { const g = new THREE.CylinderGeometry(.14, .16, .42, 7); g.translate(x - 3.2, y + .25, z + oz); put(worldUV(g, .5)); } }
+      for (const k of ['dry', 'wet']) if (B[k].length) { const clean = B[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); return g; }); const m = add(new THREE.Mesh(mergeGeometries(clean), k === 'wet' ? wet : wood), true); m.userData.key = 'way:' + k; }
+      // ── the plants: reeds, sedge and lily pads, and the flowers in drifts at the wet margins (B: three times a real fen's count) ──
+      const plantMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide });
+      const rf = stream('fens:plants'), drift = (x, z, sd) => pfbm(x / 14 + sd, (z - OZ) / 14 - sd, 3), counts = {}, wd = (x, z, m) => { const w = nearWay(x, z, m); return w ? w[0] : 1e9; };
+      const scatter = (kind, n, ok, sc, tint, near) => { const geo = plantGeo(kind), list = [];
+        for (let i = 0; i < n * 30 && list.length < n; i++) { let x = (rf() - .5) * 420, z = 40 - rf() * 360 + OZ; if (near && rf() < near) { const p = P0[Math.floor(rf() * 140)]; x = p[0] + (rf() - .5) * 50; z = p[1] + (rf() - .5) * 50; } if (!ok(x, z)) continue; if (wd(x, z, 1.2) < 1.2) continue; list.push([x, z, sc[0] + rf() * (sc[1] - sc[0]), rf() * 6.3]); }
+        if (!list.length) return 0; const im = new THREE.InstancedMesh(geo, plantMat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s3 = new THREE.Vector3();
+        list.forEach(([x, z, s, ry], i) => { q.setFromAxisAngle(up, ry); v.set(x, kind === 'pad' ? 0 : Math.max(-.08, hAt(x, z)) - .02, z); s3.set(s, s, s); M.compose(v, q, s3); im.setMatrixAt(i, M); if (tint) im.setColorAt(i, tint(rf)); });
+        im.userData.key = 'plant:' + kind; add(im, false); counts[kind] = list.length; return list.length; };
+      const margin = (x, z) => { const y = H(x, z); return y > -.04 && y < .42; }, open = (x, z) => H(x, z) < -.3, dryish = (x, z) => H(x, z) > .05, N = o.plants ?? 1;
+      scatter('reed', Math.round(2200 * N), (x, z) => { const y = H(x, z); return y > -.4 && y < .04 && drift(x, z, 4) > -.1 && wd(x, z, 3.5) >= 3.5; }, [.8, 1.2], null, .4);
+      scatter('sedge', Math.round(6000 * N), (x, z) => H(x, z) > -.05, [.8, 1.3], null, .75);
+      scatter('pad', Math.round(700 * N), (x, z) => open(x, z) && drift(x, z, 8) > .05, [.85, 1.2]);
+      const magenta = r => new THREE.Color(.95 + r() * .1, .95 + r() * .1, 1);
+      flowers += scatter('loose', Math.round(780 * N), (x, z) => margin(x, z) && drift(x, z, 1) > -.05, [.85, 1.15], magenta, .6);
+      flowers += scatter('flag', Math.round(330 * N), (x, z) => margin(x, z) && drift(x, z, 2) > 0, [.9, 1.1], null, .6);
+      flowers += scatter('sweet', Math.round(270 * N), (x, z) => dryish(x, z) && drift(x, z, 3) > .05, [.85, 1.15]);
+      flowers += scatter('cotton', Math.round(900 * N), (x, z) => dryish(x, z) && drift(x, z, 5) > -.1, [.8, 1.2]);
+      // ── the trees' points: alders and willows on the higher islets (fens.js's, inside the core), planted by the world; snags standing dead in the water ──
+      const trees = [], snags = [], rt = stream('fens:trees');
+      for (let i = 0; i < 9000 && trees.length < 260; i++) { const x = (rt() - .5) * 900, z = 60 - rt() * 640 + OZ, y = H(x, z), s = .45 + .35 * rt(), r = rt() * 6.3, tint = [.46 + .1 * rt(), .58, .4 + .08 * rt()], kind = rt() < .6 ? 'alder' : 'willow';
+        if (y < .3 || wd(x, z, 6) < 6 || Math.abs(x) > AX - 10 || Math.abs(z) > AZ - 10) continue; trees.push({ x, z, s, r, tint, kind }); }
+      { const bark = new THREE.MeshStandardMaterial({ color: new THREE.Color(.55, .52, .46), roughness: .95 }), gs = [];
+        for (let i = 0; i < 400 && snags.length < 18; i++) { const x = (rt() - .5) * 300, z = 20 - rt() * 300 + OZ, y = H(x, z); if (y > -.1 || wd(x, z, 4) < 4) continue; const h = 3 + rt() * 5, g = new THREE.CylinderGeometry(.06, .18, h, 6, 2); g.translate(0, h / 2 - .5, 0); g.rotateZ((rt() - .5) * .25); g.translate(x, hAt(x, z), z);
+          const b = new THREE.CylinderGeometry(.03, .06, 1.6, 5); b.translate(0, .8, 0); b.rotateZ(.9); b.translate(x, hAt(x, z) + h * .65, z); gs.push(g.toNonIndexed(), b.toNonIndexed()); snags.push({ x: +x.toFixed(2), z: +z.toFixed(2) }); }
+        if (gs.length) { const m = add(new THREE.Mesh(mergeGeometries(gs), bark), true); m.userData.key = 'snags'; } }
+      return { group, tris: Math.round(tris), draws, flowers, counts, way, trees, snags, tick() {} };
+    }
+    return { land, build };
+  })();
+  return { stream, hashKey, mergeByMaterial, dayGlow: DAYGLOW, gateSpill: GM_SPILL, places: { gatemouth: lesserGateMouth, gatemouthShape: gateMouthShape, gatemouthMats: gateMouthMats, abbey: gatelandsAbbey, towerhouse: gatelandsTowerHouse, towercellar: gatelandsTowerCellar, towerpit: gatelandsTowerPit, cairn: gatelandsCairn, cave: gatelandsCave, cavemouth: gatelandsCaveMouth, cove: smugglersCove, coveEscape, grotto: aurenneGrotto, mine: markMine, minehead: markMineHead, mill: gatelandsMill, lighthouse: gatelandsLighthouse, lighthouseLit, shipyard: gatelandsShipyard, shipyardShape, shipyardFoot: SY, mineheadShape: mineHeadShape, aqueduct: aurenneAqueduct, carriage: gatelandsCarriage, hunters: markHuntersCamp, charcoal: gatelandsCharcoalCamp, cellar: gatelandsCellar, erratic: gatelandsErratic, shepherd: gatelandsShepherdHut, peat: gatelandsPeatCamp, cabin: markHuntingCabin, logging: markLoggingCamp, unfinished: markUnfinishedCamp, merchants: gatelandsMerchantCamp, expedition: aurenneExpedition, falls: gatelandsFalls, watchtower: aurenneWatchtower, icemouth: markIceMouth, hollow: markHollowBelow, inlet: aurenneCove, whale: seaWhaleFall, arches: seaDrownedArches, village: seaSunkenVillage, quarter: seaSunkenQuarter }, wonders: { skyfall: markSkyfall, orrery: aurenneOrrery, lough: gatelandsLough, ring: weaverRingRuin, northlight: northlightAltarRuin, spires: drownedSpiresRuin, isles: gateIslesRuin, aqueducts: aqueductsRuin, aqueductsPlan, frostborn: frostbornRuin, frostbornLand, scarred: scarredGateRuin, stormwatch: stormwatchRuin, stormwatchLand, ridge: shatteredRidge, fens: wildbloomFens.build, fensLand: wildbloomFens.land, gatePiece, weaverDoor, carving: stoneCarving }, halls: { fixtures: hallFixtures }, props: { bench: joinerBench, butt: contestButt, butts: contestButts, ring: contestRing, bursar: bursarTable, saffron: caravanScale, stocks: parishStocks, trunk: felledTrunk, stump: treeStump, claycut: clayCut, coach: roadCoach, camp: campGear, fire: campFire, rack: workRack, clay: clayFitting, still: stillFitting, garden: houseGarden, leanto: yardLeanTo, crater: starCrater, skypine: skywoodPine, sigilstone: scriptStone, oysters: oysterBed }, ships: { SWATCHES: SHIP_SWATCHES, swatch: shipSwatch, black: shipBlack, BANNERS: SHIP_BANNERS, banner: shipBanner, ballista: shipBallista, fitBallista: shipFitBallista, sideGroups: shipSideGroups, sloop: glSloop, sloopBase, cutter: mkCutter, cutterBase, caravel: mkCaravel, caravelBase, cog: mkCog, cogBase, galleon: mkGalleon, galleonBase }, texturesMade: () => Object.keys(TEX).length, signsMade: () => Object.keys(SIGNS).filter(k => !PANEL_KEY.test(k)).length, panelsMade: () => Object.keys(SIGNS).filter(k => PANEL_KEY.test(k)).length,
     mk: { hall: markHall, townhouse: markTownHouse, lot: markLot, alehall: markAlehall, smithy: markSmithy, apothecary: markApothecary, trader: markTrader, TRADER_TRADES, TOWN_TRADES, longhouse: markLonghouse, townroom: markTownRoom, cabin: markCabinRoom, mats: markMats, yard: markYard, ring: markRing },
     au: { house: aurenneHouse, lot: aurenneLot, smithy: aurenneSmithy, smithyStack: aurSmithyStack, apothecary: aurenneApothecary, courtyard: aurenneCourtyard, church: aurenneChurch, churchBox: aurenneChurchBox, civic: aurenneCivic, academy: aurenneAcademy, academyBox: aurenneAcademyBox, library: aurenneLibrary, churchHall: aurenneChurchHall, courtyardHouse: aurenneCourtyardHouse, home: aurenneHome, homeOne: aurenneHomeOne, tavern: aurenneTavern, mats: aurMats, roomMats: homeMats, AUR, tunnel: aurenneTunnel },
     gl: { PLANS, FIN, PS, PAINTS, guildHall: guildHallRoom, forge: forgeRoom, apothecary: apothecaryRoom, TOWN: GL_TOWN, building, church, keep, market: marketHouse, marketRoom, farmstead, coachInn, coachInnPlan, coachRoom, townhouse: townhouseRoom, farmhouse: farmhouseRoom, byre: byreRoom, barn: barnRoom, row: shrineRow, ROW_GODS, inn: gatelandsInn, cottage: gatelandsCottage, churchLen: n => +((n === 2 ? 2 : 3) * 4.8 + 1.6 + 5.6 - .5 + 7.2 - .9 - .02).toFixed(2), lot: gatelandsLot, mats: glMats, BAYS, bayPlan, bayWidth, baysFor } };
