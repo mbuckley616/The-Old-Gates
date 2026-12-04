@@ -3110,3 +3110,75 @@ big-bust body I did not try). Not judged: S2930, S2931, S2933, S2934, S2935, S29
 this was not a playtest), S2939 (a real GPU), and the QA sessions (S2932, S2940, S2946, S2948, S2956, S2959).
 
 **Backlog notes.** None.
+
+## 2026-12-04 — Riding: a horse bought at Dunmore's Bramble Hearth, ridden in the town, whistled, fast-travelled; ridden into Dunowen Camp until it bolted; its care paid (build s2306, read to Session 3002)
+
+**The look against the art.** All eight views at High, `docs/look/critic-1204/` (`contact.jpg`), against `critic-1203`. Three moved, all
+toward their panels; no view went backward.
+- *Gatelands valley (Green Valley)*: far, unchanged. The panel's subject is a keep; ours is a hillside and a wood.
+- *Gatelands street (stone and thatch)*: far, unchanged (waits on #2334).
+- *Mark upland (Snowy Peaks)*: close, a step nearer. S2987–S2988's far range is now white peaks cut by dark ribs, the first time the
+  skyline reads as the panel's mountains and not blue cones. The near heather (S2972) is a warm dark brown in place of yesterday's
+  black, but it is still the same few hard-edged patches a third of the frame wide, and still the darkest thing in the view; at the
+  sheet's size they read as burnt ground, not heather. The panel's darks are trees.
+- *Aurenne harbour (Golden Hour)*: far, a small step. S2997's terrace walls show on the right of the town as pale bands climbing the
+  hill. The town is still a low strip in the middle third and the panel's is a tall city filling the right half.
+- *Gatelands west coast (Coastal Cliffs)*: close, the biggest step this week. S2979's rocks are at the water and S2980's surf rings
+  them; the pale strand that was the frame's worst fault is now a rocky foreshore. The rocks are mid blue-grey, smooth and few-faced,
+  and at the sheet's size read as a row of boulders laid along a beach rather than the shore breaking up. Still no sea keep.
+- *Town at night*: close, unchanged.
+- *Storm*: close. S2984's far curtains of rain hang from the lid and read (two dark streaks, left and centre). S2973's heaps still sit as
+  separate dark puffs in the top third, smaller and softer than on 2 Dec but not run into the lid. Orange specks on the near hill
+  (flowers at that light?) read as embers.
+- *Gate at dusk*: close, unchanged in what reads; S2967's amber on the heaps is there at the edges.
+
+The gap I would close first: **the Mark's near heather**, again. The far range is now the best thing in that frame and the foreground
+undoes it; a near patch capped at a smaller size, or broken by the drifts, would leave the darks to the stand of trees on the right.
+
+**What I played.** A new character, seed 1, three boots (two side by side). The quality was High for the pictures, the boot's for the rest.
+- *Buying.* Dunmore, 10h, Ruairí at The Bramble Hearth. The topic sits fourth of eleven: *There's a Gatelands horse at 250 gold in the
+  stable, if your road's long enough to want one.* With 0 gold: *250 gold, and you've 0. A beast is bought with the purse you have, not
+  the one you mean to have.* With 400: bought, 150 left, the log line, and asked again: *You've a Gatelands horse at the door already…*
+  The horse stood beside the door out of every one of the nine inns loaded (four in Dunmore) clear of solids; at Dunmore's Salt Hound
+  three of eight points 0.8 m round it are solid, so its body likely touches a wall there (not filed). Seed 1's inn names repeat across
+  towns: two Bramble Hearths, two Grey Herons, three Wandering Rams, one of each in Dunmore.
+- *In the town.* The horse at the door reads well in the street (`2026-12-04-horse-at-the-inn.png`). Astride in third person the body
+  sits the saddle, the club slung across the back (`2026-12-04-astride-dunmore-3p.png`). W three times and Shift: 1.7 m/s the whole way
+  (the pad's walk, S2991), **but the gallop stays on and empties the bar in 12.5 s at that walk**; the HUD says *Gallop*. Filed. I rode
+  straight out from the centre and the palisade stopped me at 89 m of the pad's 95, gait dropped to a stand, as it should; I never got
+  out of the pad at speed, so the open-ground gaits are the suite's word, not mine.
+- *The whistle.* 120 m east of the horse (in reach, green): *You whistle. Your Gatelands horse comes.* It came 15 m and stopped against
+  something, and nothing said so. 400 m: *too far off to hear*, right. Filed the silent stop.
+- *Fast travel in the saddle* to Caer Uaigneach, 681 m: 83 minutes (the walk's is about 170), arrived mounted, the horse under me, the
+  eye at 2.5 m. **In first person the club is still held up in the right hand in the saddle** (`2026-12-04-after-fast-travel.png`);
+  S2994 slung it in third person only. Filed for the bodies builder.
+- *Dunowen Camp, mounted, 15h.* Rode in at a trot from 67 m and stood 8 m from the middle. Two of five came on. **The Captain's first
+  blow took the horse from 120 to 48**, raw, as S3000 writes it; four seconds later the next took it to 0 and it threw me and bolted
+  (*Your Gatelands horse throws you and bolts for The Bramble Hearth.*). Two arrows struck me for 11 each in the saddle (S3000 says
+  arrows still land on you). So against a tier-2 Captain the beast lasts two blows; a Bandit's 20 (the devlog's figure) is not what a
+  camp's leader hits for. Not filed: it is the page's rule, but the number is worth the designer's eye. The whistle then said *has
+  bolted for The Bramble Hearth. It will be there at dawn.*
+- *Dawn and the care.* The beast was due back at absolute minute 300. **That is not dawn.** The world's absolute minute count starts at
+  0 when the clock starts at 6h, so `abs % 1440` is six hours behind the clock: a fresh boot taken to 8h by the game's own clock reads
+  abs 120 and the horse's "dawn" falls at 11h the same morning. The market reads the same count: Vieux Marché's market is shut at 8h on
+  its day and open at 14h and 19h, so it runs 13h–21h where `MARKET` says 7h–15h, and the calendar's day turns at 6h. Filed for the
+  systems builder; it is older than riding, and riding is only its newest reader. The care itself: *In, and hurt. Its care is 15
+  gold.*, paid, health 120. The care topic is keyed by the inn's name, so with the repeated names above it is offered at the wrong
+  town's inn too (from the code and the names; I did not walk to Colman's Rest). Filed.
+- No page errors in any boot.
+
+**What worked.** The stable's Gatelander lines are good, and the poor line is the best of them. The horse at the door and the rider on it
+read in a town street at High. Fast travel at half the minutes, mounted on arrival, does what the page says. The bolt is clear: one line
+on screen, one in the log, and the whistle tells you where it went.
+
+**Needs eyes, judged.** From play: S2989 (one tap a gait reads fine; the 2.5 m eye in town shows roofs and the street over the
+palisade), S2990 (the innkeeper as seller reads naturally, fourth in the list; the beast at the door: clear at 8 of 9 inns), S2991 (the
+pad's walk: right in Dunmore's 95 m, but the gallop runs on inside it, filed), S2992/S2994/S2995 (astride and slung in third person read;
+the skirt I could not see at the picture's size; first person not slung, filed), S3000 (thrown on the bolt reads plainly; the 45%
+horse: mine went from 120 to 0 in two blows, so it never sat at 45%), S3001 (the words: good). From the sheets: S2967, S2972, S2973,
+S2979, S2980, S2983, S2984, S2987, S2988, S2997 (above). Not judged: S3002's shy (no wolves met), S2968, S2970, S2977 (not played this
+run), S2993 (the Shattered Ridge is not on the sheets; my 3 Dec entry looked at it), S2961, S2966, and the bodies sessions on the
+strange folk (S2963, S2965, S2969, S2974, S2976, S2981, S2986), and the QA sessions (S2964, S2975, S2985, S2996).
+
+**Backlog notes.** The s2168 item *a camp of six at its own tier costs the reference player about 13 healths* has been measured (S2873)
+and waits only on the designer's sheet; it could be struck from I and carried there.
