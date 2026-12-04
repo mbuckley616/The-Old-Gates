@@ -305,7 +305,7 @@ let ROLL=null;
 function rollUntouchable(nowS){if(nowS<FINISHER_SAFE_UNTIL||nowS<PHASE_UNTIL)return true;if(!ROLL)return false;const t=nowS-ROLL.t0;return t>=ROLL.i0&&t<=ROLL.i1;}
 function startRoll(nowS,keys){
   const K=keys||{};
-  if(typeof mountRiding==='function'&&mountRiding())return false; /* S2987 — no roll from the saddle */
+  if(typeof mountRiding==='function'&&mountRiding())return false; /* S2989 — no roll from the saddle */
   if(!ROLL&&!onGround&&airDashStart(K))return true; /* S1011 — Swallow's turn: Q in the air is the air dash while it is unspent */
   if(!ROLL&&!dead&&started&&!onGround)FALL.qAt=FALL.clock; // S429 — pressed in the air: rolled on landing if it is within FALL_ROLL_WIN
   if(ROLL||dead||!started||!onGround||playerStaggered(nowS))return false;
@@ -1488,7 +1488,7 @@ function tickPostureRegen(target, dt, now){
   if(now/1000 - (target.lastHitAt||0) < POSTURE_REGEN_DELAY) return;
   target.posture = Math.min(target.maxPosture, target.posture + POSTURE_REGEN * dt);
 }
-/* ── Riding (Session 2987; Michael's A on #2371, docs/design/riding.md: "a horse for the road that grows by use") ──────────────────────
+/* ── Riding (Session 2989; Michael's A on #2371, docs/design/riding.md: "a horse for the road that grows by use") ──────────────────────
    This session is the page's first slice, the mounted mode and its gaits. Your beast is worldState.mount (the character's, as the page
    says: a friend arrives with their own horse): its kind, name, km ridden, health and where it stands (x, z, yaw, in the world). E within
    MOUNT_NEAR of it, facing it, mounts in 0.6 s; E dismounts in 0.4 s. Mounted, W and S step through the gaits (stand, walk, trot, canter:
@@ -1547,8 +1547,8 @@ function mountStep(dt){const R=mountRec();
   if(MOUNT.gallop){MOUNT.stam=Math.max(0,MOUNT.stam-MOUNT_DRAIN*dt);if(MOUNT.stam<=0)MOUNT.gallop=false;}
   else MOUNT.stam=Math.min(100,MOUNT.stam+MOUNT_GAITS[MOUNT.gait].st*dt);
   let v=MOUNT.gallop?KD.gallop:MOUNT_GAITS[MOUNT.gait].v;
-  if(v>0&&mountSteep(R.kind,-Math.sin(yaw),-Math.cos(yaw))){MOUNT.gait=0;MOUNT.gallop=false;v=0;if(!MOUNT.steepMsg||performance.now()-MOUNT.steepMsg>2500){MOUNT.steepMsg=performance.now();showMsg(`Too steep for your ${R.name}.`,'#dd8844');}} /* S2989 — past its slope it stops */
-  else if(v>0){const G=mountGroundHere(R.kind);v*=G.m;if(G.pad)v=Math.min(v,MOUNT_GAITS[1].v);} /* S2989 — mud, deep snow, sand, the road; a town's pad at a walk */
+  if(v>0&&mountSteep(R.kind,-Math.sin(yaw),-Math.cos(yaw))){MOUNT.gait=0;MOUNT.gallop=false;v=0;if(!MOUNT.steepMsg||performance.now()-MOUNT.steepMsg>2500){MOUNT.steepMsg=performance.now();showMsg(`Too steep for your ${R.name}.`,'#dd8844');}} /* S2991 — past its slope it stops */
+  else if(v>0){const G=mountGroundHere(R.kind);v*=G.m;if(G.pad)v=Math.min(v,MOUNT_GAITS[1].v);} /* S2991 — mud, deep snow, sand, the road; a town's pad at a walk */
   if(typeof WORLD!=='undefined'&&WORLD.isSwimming&&WORLD.isSwimming())v=Math.min(v,1.5); /* the page: past 1.4 m of water it swims at 1.5 */
   const _dv=(typeof DEV_SPEED_MUL!=='undefined')?DEV_SPEED_MUL:1;
   return {dx:-Math.sin(yaw),dz:-Math.cos(yaw),v:v*_dv,still:v<=0};}
@@ -1556,11 +1556,11 @@ function mountStep(dt){const R=mountRec();
 function mountAfter(dt,x0,z0,want){const R=mountRec();if(!R)return;const inW=mountInWorld()&&!isInterior();
   if(MOUNT.on||MOUNT.tr){if(inW){const d=Math.hypot(px-x0,pz-z0);R.km+=d/1000;if(MOUNT.on&&want>0&&d<want*.1){MOUNT.gait=0;MOUNT.gallop=false;}R.x=px;R.z=pz;R.yaw=yaw;}}
   if(!inW){if(MOUNT.g)MOUNT.g.visible=false;return;}
-  if(!MOUNT.on&&!MOUNT.tr)mountCome(R,dt); /* S2988 — whistled for */
+  if(!MOUNT.on&&!MOUNT.tr)mountCome(R,dt); /* S2990 — whistled for */
   const sc=WORLD.scene;if(!sc)return;const g=mountBuild();if(!g)return;if(g.parent!==sc)sc.add(g);
   const far=Math.hypot(R.x-px,R.z-pz)>320;g.visible=!far;if(far)return;
   const y=typeof activeTerrainH==='function'?activeTerrainH(R.x,R.z):0;g.position.set(R.x,y,R.z);g.rotation.y=R.yaw+Math.PI;}
-/* Session 2988 — riding's second slice: the stable and the whistle (riding.md: "You buy a beast from the ostler at a coaching inn's or a
+/* Session 2990 — riding's second slice: the stable and the whistle (riding.md: "You buy a beast from the ostler at a coaching inn's or a
    town's stables … G whistles it to you"). Every inn sells its island's beasts at the page's prices, one beast at a time: the Gatelands'
    horse; the Mark's fjord horse and reindeer; Aurenne's mule and camel. Bought, it stands 2 m beside the inn's door, facing out, and
    gives its name. G whistles: within reach (the page's growth table by km ridden, 150 m green, 300 steady, 600 seasoned) it comes to you
@@ -1594,11 +1594,11 @@ function mountCome(R,dt){if(!MOUNT.call)return;if(MOUNT.on||MOUNT.tr||!mountInWo
   const sol=(x,z)=>typeof currentZoneSolid==='function'&&currentZoneSolid(x,z,typeof activeTerrainH==='function'?activeTerrainH(x,z):0);
   if(!sol(nx,R.z))R.x=nx;if(!sol(R.x,nz))R.z=nz;
   R.yaw=Math.atan2(-ux,-uz);if(d-Math.hypot(px-R.x,pz-R.z)<st*.5)MOUNT.call=false;} /* something in the way: it stops where it is (no path-finding yet) */
-/* Session 2989 — riding's third slice: the ground, and fast travel (riding.md, "The ground" and "The rest"). Past its slope the beast stops
+/* Session 2991 — riding's third slice: the ground, and fast travel (riding.md, "The ground" and "The rest"). Past its slope the beast stops
    (the rise or fall over the next 2 m against the kind's: a Gatelands horse 35°, the fjord horse 40, the reindeer and the mule 42, the camel
    30): the gait drops to a stand, and you dismount and climb. Mud takes 30% off, deep snow 40% (not the fjord horse or the reindeer), sand off a
    road 30% (not the camel); on a road the Gatelands horse goes 10% faster. Inside a town's pad (a village's, town's, city's, port's,
-   garrison's or outpost's) it walks: no faster than 1.7. Water past 1.4 m: 1.5 (S2987). Read once a quarter second, as your own footing is.
+   garrison's or outpost's) it walks: no faster than 1.7. Water past 1.4 m: 1.5 (S2989). Read once a quarter second, as your own footing is.
    Fast travel mounted costs half the minutes and brings the beast under you; on foot it brings it if it is within the whistle's reach. */
 const MOUNT_GROUND={mud:.7,deep:.6,sand:.7,road:1.1,ahead:2,snowOwn:{fjord:1,reindeer:1},sandOwn:{camel:1},padKinds:{village:1,town:1,city:1,port:1,garrison:1,outpost:1}};
 const _mntG={at:-1e9,x:0,z:0,m:1,pad:false,why:''};

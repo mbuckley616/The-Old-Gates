@@ -1,4 +1,4 @@
-// Riding (Session 2987; Michael's A on #2371, docs/design/riding.md), the page's first slice: the mounted mode and its gaits. E mounts
+// Riding (Session 2989; Michael's A on #2371, docs/design/riding.md), the page's first slice: the mounted mode and its gaits. E mounts
 // the beast you face within 2.5 m in 0.6 s and dismounts in 0.4 s; W and S step through stand, walk 1.7, trot 4.0 and canter 7.5 m/s;
 // Shift at a canter gallops at the kind's speed (a Gatelands horse 12) on the beast's bar, 100 drained at 8 a second; the eye at 2.5 m;
 // no roll, no jump, no swing from the saddle; the km ridden counts; the beast is the character's (SS_CHAR_WS).
@@ -8,7 +8,7 @@ const g = await boot(); const { page } = g;
 await g.intoWorld();
 const stop = g.keepAlive();
 // a heading with 120 m of open ground ahead, and the beast given 2 m to the right of it
-// S2989: on firm open ground outside any town's pad and off the roads (a pad is a walk, a road the Gatelands horse's +10%), clear weather
+// S2991: on firm open ground outside any town's pad and off the roads (a pad is a walk, a road the Gatelands horse's +10%), clear weather
 const set = await page.evaluate(() => {
   const wx = WORLD.wx; wx.type = 'clear'; wx.next = 'clear'; wx.k = 1; wx.cover = 0;
   const firm = (x, z) => { const G = mountGroundAt('gatelands', x, z); return G.m === 1 && !G.pad; };
@@ -67,7 +67,7 @@ console.log(JSON.stringify({ stood, off }));
 check('S steps it back to a stand; the distance ridden counts into its km', stood.gait === 0 && stood.km > .02, stood);
 check('E dismounts: set down 1.2 m to its side, the eye back to a standing 1.65, the beast left standing there, the bar hidden', !off.on && Math.abs(off.d - 1.2) < .05 && Math.abs(off.eye - 1.65) < .05 && off.vis && off.row === 'none', off);
 check('the beast is the character\'s (the character row of the save)', off.charRow, off);
-// S2988 — the stable and the whistle: an inn sells its island's beasts (the Gatelands' horse at 250), one at a time, and it waits by the
+// S2990 — the stable and the whistle: an inn sells its island's beasts (the Gatelands' horse at 250), one at a time, and it waits by the
 // door; G within reach (150 m for a green beast) brings it at a canter to 2 m off; farther, nothing hears
 const buy = await page.evaluate(() => { delete worldState.mount; mountDrop(); const house = { name: 'Test Inn', exitX: px + 5, exitZ: pz, exitYaw: 0 };
   const T = mountTopics(house)[0]; const out = { resp: T.response, opts: T.follow.map(f => f.label) };
@@ -85,7 +85,7 @@ await page.evaluate(() => new Promise(r => { const t0 = Date.now(); const t = se
 const came = await page.evaluate(() => { const R = worldState.mount; return { d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), call: !!MOUNT.call, hit: currentZoneSolid(R.x, R.z, activeTerrainH(R.x, R.z)) }; });
 console.log(JSON.stringify({ far, near, came }));
 check('G at 200 m: a green beast does not hear; at 16 m it comes on at a canter and stops 2 m off', !far.ok && !far.call && near.ok && near.call && !came.call && Math.abs(came.d - 2) < .1, { far, near, came });
-// S2989 — the ground: a road +10% for the Gatelands horse only, mud −30%, deep snow −40% but not for the reindeer, a town's pad at a walk;
+// S2991 — the ground: a road +10% for the Gatelands horse only, mud −30%, deep snow −40% but not for the reindeer, a town's pad at a walk;
 // past its slope it stops (the camel 30°, the mule 42°); fast travel mounted costs half the minutes and brings the beast under you
 const gr = await page.evaluate(() => { const out = {}; const wx = WORLD.wx, keep = { type: wx.type, cover: wx.cover };
   let road = null, soil = null; for (let r = 4; r < 400 && !(road && soil); r += 3) for (let a = 0; a < 24; a++) { const x = px + Math.cos(a / 24 * 6.283) * r, z = pz + Math.sin(a / 24 * 6.283) * r;
