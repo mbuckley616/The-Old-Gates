@@ -1354,6 +1354,7 @@ function tpUpdate(dt,st){
     if(typeof fpHBCheck==='function')fpHBCheck();
     rodTick(null);netTick(null);
     {const gh=glassOut();if(gh)VM_SCENE.visible=false;else if(TP.glassVM)VM_SCENE.visible=true;TP.glassVM=gh;} /* S2236 — the glass's ring is the view */
+    tpReinsSafe(); /* S3011 — your own beast's reins, to the first-person fists */
     return;}
   if(!TP.hidVM){TP.hidVM=true;VM_SCENE.visible=false;}
   tpEnsure();
@@ -1386,6 +1387,7 @@ function tpUpdate(dt,st){
   const glassK=glassU>0&&R.weapon&&R.weapon.userData.kit==='glass'&&!R.mantle;if(glassK)tpGlassArms(R,glassU,st.camY);else R.glassSol=null; /* S2236 — the glass to the eye */
   tpDrawTick(R,'arm'); // S2471 — the hand to the hilt while a weapon is drawn or sheathed
   tpHBPose(R); // F10 — the builder's body follows the driver
+  tpReinsSafe(); /* S3011 — your own beast's reins, to the palms as posed this frame */
   if(glassK)tpGlassHeld(R,glassU,st.camY);
   rodTick(R);netTick(R);
   // too close to see past: step out of the way
@@ -1399,6 +1401,57 @@ function tpUpdate(dt,st){
    A beast's back is RIDE's horse (1.45 m at its build of 1.6) scaled by its root, unless TP_RIDE_BACK names its body: measured on the kit's
    bodies at their build from side pictures (S2992), the back under the seat over the beast's feet. */
 const TP_RIDE_BACK={Reindeer:1.0,Camel:1.84};
+/* S3011 — your own beast's reins (the bodies builder; S3006's note: no rein ran from the fists to the bit). The road rider's strap (S2291's
+   reinsBuild, laid by reinsLay) under the beast's group, here in five spans: the bit's left ring (reinsBit, the kit's bridle), a point
+   between it and the left hand, the left hand, the right hand, a point between, the right ring. Ridden, the hands are your palms in third
+   person (kidPalm) or the first-person fists in first (their grip carried from the view model's camera to the world's at the same place on
+   the screen, as the rod's tip is, fpRodHeld), and each point between is the middle of the road rider's strap from bit to hand, sagged as
+   his is. With nobody up they are left as a rider leaves them: along each side of the neck, from the bit to the side of the neck's middle
+   and up onto the crest before the saddle, arched over the mane between. Through the 0.6 s up and the 0.4 s down every point and sag goes
+   between the two by tpRideW. One mesh, one draw, 100 triangles; none until the beast's kit body (and its bridle) is built, and none on a
+   beast with no bridle (the mule's halter has its ring alone). The places on the hide are measured (tpReinsHide) */
+const TP_REINS={m:null,lie:[.01,.01,-.05,.01,.01],spots:[{t:.2,a:.45},{t:.55,a:1.3}],lift:.012,up:1.3,v:[0,1,2,3,4,5,6,7].map(()=>new THREE.Vector3()),box:new THREE.Box3()};
+function tpReinsHide(){if(TP_REINS.m)TP_REINS.m.visible=false;}
+function tpReinsSafe(){try{tpReins();}catch(e){tpReinsHide();if(!TP_REINS.warn){TP_REINS.warn=true;console.warn('reins',e);}}}
+/* a place on the neck's hide, either side by sd (±1): where a ray cast at the neck line (neckPts, body space; the point k is the base of
+   chains.neck[k]) a share t up from its root strikes the hide, from a radians to that side of straight over, in the plane across the neck,
+   lifted TP_REINS.lift off it. The kit's capsule radii are not the hide (the neck's blend into the chest and the mane make it wider and
+   higher; P.harness fits its collar to the hide for that), so it is measured, once a body, against the body as it stands, and kept in
+   that neck bone's frame (its rest is unrotated: the offset from its base is the offset in its frame), carried by it after; with nothing
+   struck, the capsule's radius by TP_REINS.up */
+const _trc=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],_trRay=new THREE.Raycaster();
+function tpReinsSpots(B){const C=B.hc.C,K=C.B,P=K.neckPts,nm=K.chains&&K.chains.neck;if(!P||P.length<2||!nm||typeof K.neckR!=='function')return null;
+  if(C.userData&&C.userData.reinsSpots)return C.userData.reinsSpots;
+  const meshes=[];C.root.traverse(o=>{if(o.isMesh&&o.visible!==false&&!/bridle|rein|saddle|blanket|eye/i.test(o.name||''))meshes.push(o);});C.root.updateWorldMatrix(true,true);
+  const S=K.neckS||[1,1],out=TP_REINS.spots.map(({t,a})=>{const f=t*(P.length-1),i=Math.min(P.length-2,Math.floor(f)),bn=C.byName[nm[Math.min(i,nm.length-1)]];if(!bn)return null;
+    const d=_trc[0].copy(P[i+1]).sub(P[i]).normalize(),up=_trc[1].set(0,1,0).addScaledVector(d,-d.y).normalize(),r=K.neckR(t)*Math.max(S[0],S[1]),c=P[i].clone().lerp(P[i+1],f-i);
+    bn.updateWorldMatrix(true,false);const toW=bn.matrixWorld,toL=new THREE.Matrix4().copy(toW).invert();
+    return {bone:bn,at:[1,-1].map(sd=>{const dir=_trc[2].copy(up).multiplyScalar(Math.cos(a)).add(new THREE.Vector3(Math.sin(a)*sd,0,0)).normalize();
+      const o=c.clone().addScaledVector(dir,r*4).sub(P[i]).applyMatrix4(toW),e=c.clone().sub(P[i]).applyMatrix4(toW),dw=e.sub(o),len=dw.length();dw.normalize();
+      _trRay.set(o,dw);_trRay.far=len;let hit=null;try{const H=_trRay.intersectObjects(meshes,false);hit=H.length?H[0].point.clone().addScaledVector(dw,-TP_REINS.lift):null;}catch(err){hit=null;}
+      return hit?hit.applyMatrix4(toL):c.clone().addScaledVector(dir,r*TP_REINS.up).sub(P[i]);})};});
+  if(out.some(x=>!x))return null;(C.userData||(C.userData={})).reinsSpots=out;return out;}
+function tpReinsSpot(B,k,sd,o){const S=tpReinsSpots(B);if(!S)return false;const X=S[k];X.bone.updateWorldMatrix(true,false);o.copy(X.at[sd>0?0:1]).applyMatrix4(X.bone.matrixWorld);return true;}
+/* a first-person fist's grip, in the world: its box's middle in the view model's space (cached on the fist in its own frame), carried */
+function tpReinsFist(f,o){if(!f||!f.parent)return false;f.updateWorldMatrix(true,true);let g=f.userData.grip;
+  if(!g){TP_REINS.box.setFromObject(f);if(TP_REINS.box.isEmpty())return false;g=f.userData.grip=f.worldToLocal(TP_REINS.box.getCenter(new THREE.Vector3()));}
+  o.copy(g).applyMatrix4(f.matrixWorld);const s=Math.tan(CAM.fov*Math.PI/360)/Math.tan(VM_CAM.fov*Math.PI/360);o.x*=s;o.y*=s;CAM.updateMatrixWorld();o.applyMatrix4(CAM.matrixWorld);return true;}
+function tpReins(){const B=typeof MOUNT!=='undefined'?MOUNT.rig:null,G=B&&MOUNT.g;
+  if(!G||!G.parent||!B.hc||!B.hc.C||B.hc.L>1||!B.root.visible){tpReinsHide();return;}
+  const V=TP_REINS.v,L=V[0],R=V[5];if(!B.hc.C.B.bridle||!reinsBit(B,L,R)){tpReinsHide();return;}
+  /* left as left: [ring, the side of the neck, the crest] each side */
+  if(!tpReinsSpot(B,1,1,V[1])||!tpReinsSpot(B,0,1,V[2])||!tpReinsSpot(B,0,-1,V[3])||!tpReinsSpot(B,1,-1,V[4])){tpReinsHide();return;}
+  const w=tpRideW(),lie=TP_REINS.lie;let sag=lie;
+  if(w>0){let ok=false;const a=V[6],b=V[7];
+    if(thirdPerson){const rg=TP.rig&&TP.rig.rig,pl=rg&&TP.rig.root.visible&&kidPalm(rg,'L'),pr=pl&&kidPalm(rg,'R');if(pl&&pr){a.copy(pl.p);b.copy(pr.p);ok=true;}}
+    else if(typeof vmSword!=='undefined'&&vmSword&&vmSword.userData.fists&&VM_SCENE.visible){ok=tpReinsFist(vmSword.userData.fistL,a)&&tpReinsFist(vmSword,b);}
+    if(ok){const T=RIDE_TACK.sag,gy=new THREE.Vector3().setFromMatrixScale(G.matrixWorld).y||1;
+      /* the road rider's strap from bit to hand, halved: its middle sagged by the whole span's sag, each half by a quarter of it */
+      const m1=_trc[0].copy(L).add(a).multiplyScalar(.5),m2=_trc[1].copy(R).add(b).multiplyScalar(.5);m1.y-=T[0]*gy;m2.y-=T[2]*gy;
+      V[1].lerp(m1,w);V[4].lerp(m2,w);V[2].lerp(a,w);V[3].lerp(b,w);
+      const rs=[T[0]/4,T[0]/4,T[1],T[2]/4,T[2]/4];sag=lie.map((v,i)=>v+(rs[i]-v)*w);}}
+  let m=TP_REINS.m;if(!m||m.parent!==G){if(m&&m.parent)m.parent.remove(m);m=TP_REINS.m=reinsBuild(5);m.name='reinsOwn';G.add(m);}
+  m.visible=true;reinsLay(m,G,V.slice(0,6),sag);}
 function tpRideBeast(){return typeof MOUNT!=='undefined'&&(MOUNT.on||MOUNT.tr)&&MOUNT.rig&&MOUNT.rig.root&&MOUNT.rig.root.parent?MOUNT.rig:null;}
 function tpRideW(){if(typeof MOUNT==='undefined')return 0;if(MOUNT.on&&!MOUNT.tr)return 1;
   if(MOUNT.tr==='up')return Math.max(0,Math.min(1,1-MOUNT.t/MOUNT_UP));if(MOUNT.tr==='down')return Math.max(0,Math.min(1,MOUNT.t/MOUNT_DOWN));return 0;}
