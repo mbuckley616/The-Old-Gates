@@ -1535,6 +1535,9 @@ function hbRideSkirt(rig){const H=rig.hb,R=rig.ride,G=R&&R.beast;if(!H||H.rideSk
       w.applyMatrix4(Mi);if(w.distanceToSquared(v)>1e-10)moved++;pa.setXYZ(i,w.x,w.y,w.z);for(let c=0;c<4;c++){nI[i*4+c]=c?0:ip;nW[i*4+c]=c?0:1;}}
     pa.needsUpdate=true;g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(nI,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(nW,4));g.computeVertexNormals();}
   H.rideSkirtN={moved,laid,vent:ventCut};
+  hbMidRebake(H);}
+/* the middle level baked again from the full body's pieces as they are now (a skirt seated or let down again) */
+function hbMidRebake(H){const P=H.P,by=P.byName;
   if(H.mid){const old=H.mid,cards=new Set();old.parent&&old.parent.remove(old);P.root.traverse(o=>{if(o.isMesh&&(HBODY.cards.test(o.name)||o.parent===by.head))cards.add(o);});
     try{const m=hbMerge(P,cards);m.geometry.boundingSphere=old.geometry.boundingSphere;m.material=old.material;m.visible=old.visible;P.root.add(m);H.mid=m;old.geometry.dispose();}catch(e){P.root.add(old);console.warn('F4: the rider\'s middle level was not baked again',e);}}}
 const _hbIdM=new THREE.Matrix4();

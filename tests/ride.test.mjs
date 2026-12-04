@@ -46,13 +46,17 @@ await g.frames(12);
 const seat = await page.evaluate(() => { const R = TP.rig, H = MOUNT.g, by = R && R.rig.hb && R.rig.hb.P.byName, v = new THREE.Vector3();
   const at = n => { const b = by && by[n]; if (!b) return null; b.getWorldPosition(v); return { y: +(v.y - H.position.y).toFixed(3), x: v.x, z: v.z }; };
   const p = at('pelvis.L'), kl = at('lowerleg01.L'), kr = at('lowerleg01.R'); thirdPerson = false;
+  const H2 = R && R.rig.hb, skSig = () => { let t = 0; H2 && H2.P.root.traverse(o => { if (!o.isSkinnedMesh || !HB_RIDE_SKIRT.re.test(o.name)) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i += 7) t += pa.getY(i); }); return +t.toFixed(4); };
+  const skirt = H2 && { seated: !!H2.rideSkirt, N: H2.rideSkirtN, kept: H2.rideKeep ? H2.rideKeep.length : 0, sig: skSig() };
   const slung = R && { w: EQ.weapon && EQ.weapon.name, inHand: !!R.weapon, sheathed: !!R.sheathed, worn: !!(R.hbSheath && R.hbSheath.parent), at: R.sheathAt || null, SHEATHED };
-  return { slung, hb: !!by, pelvis: p && p.y, knees: kl && kr ? +Math.hypot(kl.x - kr.x, kl.z - kr.z).toFixed(3) : null, ride: !!(R && R.rig.ride), want: +(RIDE.back + RIDE.pad).toFixed(3) }; });
+  return { skirt, slung, hb: !!by, pelvis: p && p.y, knees: kl && kr ? +Math.hypot(kl.x - kr.x, kl.z - kr.z).toFixed(3) : null, ride: !!(R && R.rig.ride), want: +(RIDE.back + RIDE.pad).toFixed(3) }; });
 console.log(JSON.stringify({ seat }));
 check('third person, mounted: your body sits the saddle (its pelvis within 6 cm of the horse\'s back and the pad), the knees apart round the barrel', seat.hb && seat.ride && Math.abs(seat.pelvis - seat.want) < .06 && seat.knees > .7, seat);
 // S2994 — in the saddle the weapon is slung where the sheath wears it (the boot's Great Club across the back), not held up from the rein fist;
 // the sheath's own state is not touched (on main the club stood up before the face from the right fist)
 check('third person, mounted: the weapon is slung (worn where the sheath wears it, not in the hand), the sheath\'s state untouched', seat.slung && seat.slung.w && !seat.slung.inHand && seat.slung.sheathed && seat.slung.worn && seat.slung.SHEATHED === false, seat.slung);
+// S2995 — your tunic's skirt seated on the saddle (the road rider's bake, S2300), kept to be undone: on main it hung into the saddle's blanket
+check('third person, mounted: your tunic\'s skirt is seated on the saddle (laid on it), what it rewrote kept to undo', seat.skirt && seat.skirt.seated && seat.skirt.N && seat.skirt.N.laid > 0 && seat.skirt.kept > 0, seat.skirt);
 
 // the gaits: a tap of W each, turned back to the open heading first
 await page.evaluate(y => { yaw = y; }, set.yaw);
@@ -86,9 +90,12 @@ check('S steps it back to a stand; every metre ridden counts into its km', stood
 check('E dismounts: set down 1.2 m to its side, the eye back to a standing 1.65, the beast left standing there, the bar hidden', !off.on && Math.abs(off.d - 1.2) < .05 && Math.abs(off.eye - 1.65) < .05 && off.vis && off.row === 'none', off);
 // S2994 — on the ground the drawn weapon is in the hand again
 await page.evaluate(() => { thirdPerson = true; }); await g.frames(8);
-const down = await page.evaluate(() => { const R = TP.rig; thirdPerson = false; return R && { w: EQ.weapon && EQ.weapon.name, inHand: !!R.weapon, sheathed: !!R.sheathed }; });
+const down = await page.evaluate(() => { const R = TP.rig, H = R && R.rig.hb; thirdPerson = false; let t = 0, root = false;
+  H && H.P.root.traverse(o => { if (!o.isSkinnedMesh || !HB_RIDE_SKIRT.re.test(o.name)) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i += 7) t += pa.getY(i); const si = o.geometry.attributes.skinIndex; root = root || [0, 1, 2, 3].every(c => si.getComponent(0, c) === (c ? 0 : si.getComponent(0, 0))) && o.geometry.attributes.skinWeight.getComponent(0, 0) === 1 && si.getComponent(0, 0) === H.P.skeleton.bones.indexOf(H.P.byName.root); });
+  return R && { w: EQ.weapon && EQ.weapon.name, inHand: !!R.weapon, sheathed: !!R.sheathed, skirt: H && { seated: !!H.rideSkirt, kept: !!H.rideKeep, sig: +t.toFixed(4), pinned: root } }; });
 console.log(JSON.stringify({ down }));
 check('dismounted, third person: the weapon slung for the ride is in the hand again', down && down.w && down.inHand && !down.sheathed, down);
+check('dismounted: the skirt let down again (its places and skin as they were, no longer pinned to the pelvis)', down && down.skirt && !down.skirt.seated && !down.skirt.kept && !down.skirt.pinned && seat.skirt && down.skirt.sig !== seat.skirt.sig, { down: down && down.skirt, seat: seat.skirt && seat.skirt.sig });
 check('the beast is the character\'s (the character row of the save)', off.charRow, off);
 // S2990 — the stable and the whistle: an inn sells its island's beasts (the Gatelands' horse at 250), one at a time, and it waits by the
 // door; G within reach (150 m for a green beast) brings it at a canter to 2 m off; farther, nothing hears

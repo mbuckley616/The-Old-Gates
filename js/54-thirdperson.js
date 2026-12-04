@@ -1411,10 +1411,21 @@ function tpRideHy(rg,hy){const H=rg.hb;if(!H||!H.map||!H.A||!H.Bi)return hy;cons
   const rest=_trdV.copy(H.pos0).applyMatrix4(par.matrixWorld).y-y0;
   _trdV.set(0,1,0).applyMatrix3(H.A);_trdV.y*=H.kh;_trdV.applyMatrix3(H.Bi).applyMatrix3(_trdM.setFromMatrix4(par.matrixWorld));const per=_trdV.y;
   if(!(per>1e-4))return hy;return PW.HIPS+(hy*s-rest)/per;}
+/* S2995 — your skirt seated on the saddle (a tunic's, a coat's, a mail shirt's): the road rider's bake (S2300's hbRideSkirt, rigid on the
+   pelvis, laid on the beast's saddle and hide) is one way, once a rider for good. Yours is undone: what it rewrites (the cloth's places,
+   normals, skin and the vent's cut) is kept first, laid back when you are halfway down, and the bake is made again on the next mount */
+function tpRideSkirt(rg,w){const H=rg.hb;if(!H||!H.P)return;H.rideSat=w>=.99?(H.rideSat||0)+1:0; /* the bake reads the body as it sits: posed astride for three frames first (a body built or first shown in the saddle is still standing on its first) */
+  if(H.rideSat>3&&!H.rideSkirt&&rg.ride&&rg.ride.beast&&(rg.ride.beast.hc||rg.ride.beast.hcFail)){const keep=[];H.P.root.traverse(o=>{if(!o.isSkinnedMesh||!HB_RIDE_SKIRT.re.test(o.name))return;const g=o.geometry,n=g.attributes.normal;
+      keep.push({g,pos:g.attributes.position.array.slice(),nrm:n?n.array.slice():null,sI:g.attributes.skinIndex,sW:g.attributes.skinWeight,idx:g.index});});
+    hbRideSkirt(rg);if(H.rideSkirt)H.rideKeep=keep;return;}
+  if(w<.5&&H.rideSkirt&&H.rideKeep){for(const k of H.rideKeep){const g=k.g,pa=g.attributes.position;pa.array.set(k.pos);pa.needsUpdate=true;
+      if(k.nrm&&g.attributes.normal){g.attributes.normal.array.set(k.nrm);g.attributes.normal.needsUpdate=true;}
+      g.setAttribute('skinIndex',k.sI);g.setAttribute('skinWeight',k.sW);g.setIndex(k.idx);}
+    H.rideKeep=null;H.rideSkirt=false;H.rideSkirtN=null;hbMidRebake(H);}}
 function tpRide(R,now){const rg=R.rig,B=tpRideBeast(),w=B?tpRideW():0;
-  if(w<=0){if(rg.ride)delete rg.ride;return;}
+  if(w<=0){tpRideSkirt(rg,0);if(rg.ride)delete rg.ride;return;}
   if(!rg.ride||rg.ride.beast!==B){const K=MOUNT_KINDS[(worldState.mount||{}).kind]||{};rg.ride={beast:B,hy:0,bob:0,back:TP_RIDE_BACK[K.body]!=null?TP_RIDE_BACK[K.body]:null};}
-  rideTick(rg);const P=pwRide(now,{ride:rg.ride}),J=rg.B;P.hipsY=tpRideHy(rg,P.hipsY);
+  tpRideSkirt(rg,w);rideTick(rg);const P=pwRide(now,{ride:rg.ride}),J=rg.B;P.hipsY=tpRideHy(rg,P.hipsY);
   for(const j of PW.JOINTS){const r=P[j],b=J[j];if(!b)continue;b.rotation.set(b.rotation.x+(r[0]-b.rotation.x)*w,b.rotation.y+(r[1]-b.rotation.y)*w,b.rotation.z+(r[2]-b.rotation.z)*w);}
   J.hips.position.y+=(P.hipsY-J.hips.position.y)*w;J.hips.position.x*=1-w;}
 // S275 — through a roll the body turns once head over heels about its middle, forward or back as you roll, the
