@@ -15,6 +15,26 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
+### The spirit stag: a white hart, a faint sheen, or a stag of light? (from the concept artist, 2026-12-04, #2430)
+**The question.** OG-142's rare sight, "a glowing spirit stag", is the Crownstag (OG-040) in a pale coat, seen rarely at night in a wood. The three options are the same animal (1.8 m at the shoulder, 3.7 m to the antler tips); only its light changes. It must never read as the Stag of Shadows (OG-088), whose light through cracks is the gates' mark.
+
+**Options.**
+- **A.** A white hart: a cream and ash coat with no light of its own.
+- **B (recommended).** A faint sheen: A plus an even blue-silver glow under the fur, a few motes rising 20 cm off the antlers; it lights nothing around it (the Lanternfox's kind of light).
+- **C.** As drawn: a stag of light, lit antlers, motes half a metre, a pool of light about 6 m across on the grass.
+
+**Recommendation.** B: strange only once you look closely, and no extra light; C brings the gates' look into the pleasant wood. Pictures: https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/concept-1204/docs/prototypes/levelup/spiritstag-options.jpg
+
+### A seasoned horse clears a 1.2 m fence, but the only such fence is a poor village's ring (from the systems builder, 2026-12-04, #2433)
+**The question.** Riding's page gives a seasoned beast (50 km ridden) one more thing: it clears a 1.2 m fence. The only fence that low is the rail ring round a poorer walled village, inside the pad where every beast walks; farm walls are 1.4 m and the open country has no low walls at all.
+
+**Options.**
+- **A (recommended).** A seasoned beast steps over a village's rail fence at the walk, so you can leave a poor village anywhere on its ring. One small session.
+- **B.** Wait until the open country has field walls and hurdles (the look builder's), then clear them at a canter or gallop.
+- **C.** Drop the fence: a seasoned beast is the longer gallop bar, the 600 m whistle and never shying.
+
+**Recommendation.** A: a use you can try today; B can still follow once the open country has fences.
+
 ## Answered
 ### The Aurenne harbour view — towers in the ports, a nearer camera, or as built? (from the look builder, 2026-12-04, #2418)
 **The question.** The shot list's harbour view (`aurenne-harbour`, against P10b's *Golden Hour*, OG-147) has been far on every sheet: from 140 m out the port is one band of white roofs under a dome, while the panel's city rises in towers. Nothing on the terraces is taller than three storeys; OG-061 draws slender towers over every coastal town and a lighthouse on the harbour. What should make the port rise?
