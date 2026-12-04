@@ -911,7 +911,9 @@ function buildShieldViewmodel(){
   if(vmArmL){ VM_SCENE.remove(vmArmL); vmArmL=null; }
   if(vmSword&&vmSword.userData.fistL){VM_SCENE.remove(vmSword.userData.fistL);vmSword.userData.fistL=null;}
   if(!sh){
-    const _w = EQ.weapon;
+    /* S3017 — the weapon the view shows, not the one equipped: in the saddle (S3006) or a sheathe the right hand is the fists while EQ.weapon
+       still holds the slung blade, and a call made alone (fpHBCheck, a glove or an off hand changed) took the left fist away for good */
+    const _w = vmSword&&vmSword.userData.fists ? null : EQ.weapon;
     // S396 — the empty off hand beside the fists is the left fist, in its guard
     if(!_w&&vmSword&&vmSword.userData.fists){const fl=buildFistMesh(true);VM_SCENE.add(fl);vmSword.userData.fistL=fl;
       vmArmL=_fistBridge(FIST_SHOULDER_L,fl);VM_SCENE.add(vmArmL);vmFistPose(0,0,0,0);return;}

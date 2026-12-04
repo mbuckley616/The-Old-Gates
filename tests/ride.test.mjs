@@ -81,6 +81,11 @@ const fpv = () => page.evaluate(() => ({ w: EQ.weapon && EQ.weapon.name, fists: 
 /* no frames of its own: the view is rebuilt on the tick the saddle's state turns (fpRideTick), long since; CI's 900 s cap is near */
 const fpUp = await fpv();
 check('first person, mounted: the hand is empty at the reins (the fists, not the weapon), the sheath\'s state untouched', fpUp.w && fpUp.fists && fpUp.SHEATHED === false, fpUp);
+/* S3017 — both fists: the left is buildShieldViewmodel's, and a call of it alone (fpHBCheck's rebuild, a glove changed) read the slung weapon
+   in EQ.weapon and took the left fist away; on main only the right was drawn in the saddle once the hands were cut from the builder's body */
+const fistL = await page.evaluate(() => { const has = () => { const f = vmSword && vmSword.userData.fistL; return !!(f && f.parent === VM_SCENE && f.visible && vmArmL && vmArmL.parent === VM_SCENE); };
+  const a = has(); buildShieldViewmodel(); const b = has(); FP_HB.miss = null; fpHBCheck(); return { built: a, alone: b, check: has() }; });
+check('first person, mounted: the left fist is at the reins beside the right, and stays when the off hand is rebuilt alone', fistL.built && fistL.alone && fistL.check, fistL);
 
 // the gaits: a tap of W each, turned back to the open heading first
 await page.evaluate(y => { yaw = y; }, set.yaw);
