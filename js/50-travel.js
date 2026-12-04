@@ -3524,6 +3524,7 @@ function interact(){
     // Dungeon portals — any zone
     const nearPortal=PORTALS.find(p=>Math.hypot(px-p.x,pz-p.z)<2.0);
     if(nearPortal&&typeof erNameSay==='function'&&erNameSay(nearPortal))return; /* S1600 — a name owed at this door is said first, then the door is a door again */
+    if(nearPortal&&typeof mouthDoorShut==='function'&&mouthDoorShut(nearPortal))return; /* S3019 — the Mouth lets in only a word at Comprehension */
     if(nearPortal){if(typeof greatRingBack==='function'&&greatRingBack(nearPortal)){greatDoorChoice(nearPortal);return;} /* S1354 — the way back to a great gate's ring */goToDungeon(nearPortal);return;}
     // House doors — Ashenmoor, Hearthwick, or Ironhaven
     if(activeZoneId==='overworld'){
@@ -3757,6 +3758,7 @@ function interact(){
   {const sw=typeof sluiceWheelNear==='function'&&sluiceWheelNear();if(sw){sluiceGrip(sw);return;}} /* S2417 — a sluice's wheel, turned while E is held (68-dungeon-misc.js) */
   {const lv=typeof liftLeverNear==='function'&&liftLeverNear();if(lv){liftGrip(lv);return;}} /* S2418 — a lift's lever, wound while E is held (68-dungeon-misc.js) */
   {const sl=typeof scriptLintelNear==='function'&&scriptLintelNear();if(sl){scriptE(sl);return;}} /* S2423 — the plates' lintel, its script read (68-dungeon-misc.js) */
+  if(typeof mouthNear==='function'&&mouthNear()){mouthTouch();return;} /* S3019 — the Mouth's carving */
   if(typeof knotNear==='function'&&knotNear()){knotUse();return;} /* S1346 — a great gate's knot */
   {const gc=typeof gateCacheNear==='function'&&gateCacheNear();if(gc){openCache(gc.seed);return;}} /* S2469 — the keep's cache, opened (68-dungeon-misc.js) */
   if(typeof gateAltarNear==='function'){const a=gateAltarNear();if(a){takeArc(a.seed);return;}const gv=gateVeinNear();if(gv){gateMine(gv);return;}} /* S2371 — a keep's arc and its crystal (68-dungeon-misc.js) */
