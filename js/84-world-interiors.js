@@ -302,7 +302,7 @@
       if(r()<.5){const cr=new THREE.Mesh(SK.rbox(.9,.8,.9,.05,2),new THREE.MeshLambertMaterial({color:0x7a5a28}));cr.position.set(bx,QY+.5,bz);cr.rotation.y=r();group.add(cr);} // S250 — the town's rounded crate
       else{const net=new THREE.Mesh(netHeapGeo(k),SETTLE_MAT);net.position.set(bx,QY+.1,bz);group.add(net);}} // S250 — a heap of net with cork floats (it was a wireframe cone)
     try{addDrownedArches(S,site,sd);}catch(e){console.warn('drowned arches',e);} /* S2200 — OG-125's causeway off a Gatelands port */
-    try{addHarbourLight(S,site,sd);}catch(e){console.warn('harbour light',e);} /* S3022 — Aurenne's harbour light on its mole (#2418 C) */
+    try{addHarbourLight(S,site,sd);}catch(e){console.warn('harbour light',e);} /* S3023 — Aurenne's harbour light on its mole (#2418 C) */
     // harbourmaster at the landward end of the quay
     const hx=startX+sd.dx*3-sd.dz*2,hz=startZ+sd.dz*3+sd.dx*2;
     const def=makeDef(site,S.reg,r,'Harbourmaster',pick(r,(NAMES[S.reg]||NAMES.irish).m),{x:hx,z:hz,bCol:0x2a3a5a,sCol:0xc09070,topics:[...ferryTopics(site),cargoTopic(site),{label:'What comes through here?',response:'Salt fish, timber, wool, and trouble. Mostly fish.'}]});
@@ -310,7 +310,7 @@
     const hn=spawnNPC(def,ang+Math.PI,true);hn.sched={type:'harbour',door:{x:hx,z:hz},plaza:{x:site.x,z:site.z}};S.npcs.push(hn); // v80 S235 — on the quay by day (was 'keeper': hidden 8–18 as if behind a counter)
   }
 
-  // S3022 (Michael's C on #2418, its third part; S3008's prototype, aurenne.js's harbour view: OG-061's lighthouse among the ports) — every
+  // S3023 (Michael's C on #2418, its third part; S3008's prototype, aurenne.js's harbour view: OG-061's lighthouse among the ports) — every
   // Aurennais port's harbour light (PKIT.au.mole: pieces.js's aurenneLight, 32.7 m, on a mole of the quay's ashlar 45 m long and 9 wide),
   // on the side of the quay away from the breakwater, the warehouse and the tithe house (the quay's +F, the tavern's side), past the tavern.
   // Lines parallel to the quay from 22 m off it out to 70 m, 6 m apart: on each the mole's root is where the ground walking out from the town

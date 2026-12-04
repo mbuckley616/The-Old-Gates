@@ -2449,7 +2449,7 @@ function aurMats() {
     /* the courtyard house's (Session 899) */ pave: mat('limestone', { ns: 1.0, rough: .8 }), floor: mat('flag', { ns: .7, color: 0xf0a078, rough: .7 }), orange: std(0xe07a1c, { rough: .6 }),
     water: new THREE.MeshStandardMaterial({ color: 0x2f6f82, roughness: .05, metalness: .1, transparent: true, opacity: .78 }),
     /* the church's inside (Session 947): the dome painted night blue, its lights seen from within */ heaven: mat('plaster', { ns: .3, color: 0x2a3e72, rough: .95 }), sky: new THREE.MeshStandardMaterial({ color: 0xdfe8f0, emissive: new THREE.Color(.85, .9, 1), emissiveIntensity: 1.1, roughness: 1 }) };
-  /* the harbour light's fire (Session 3022; pieces.js's of Session 3008) */ AM.flame = new THREE.MeshStandardMaterial({ color: 0x2a1406, emissive: new THREE.Color(1, .72, .38), emissiveIntensity: 1.4, roughness: .5 });
+  /* the harbour light's fire (Session 3023; pieces.js's of Session 3008) */ AM.flame = new THREE.MeshStandardMaterial({ color: 0x2a1406, emissive: new THREE.Color(1, .72, .38), emissiveIntensity: 1.4, roughness: .5 });
   AM.pantile.side = THREE.DoubleSide; AM.awning.side = THREE.DoubleSide; return AM;
 }
 const AUR_TEXTURED = new Set(['wall', 'stone', 'plinth', 'pantile', 'zellige', 'glaze', 'cedar', 'door', 'awning', 'pave', 'floor']);
@@ -2503,7 +2503,7 @@ function aurTowerShaft(put, wallGeo, box, wallK, s, y0, Ht, head, x, z, r) {
   return top;
 }
 
-// the harbour light (Session 3022; pieces.js's aurenneLight of Session 3008, as drawn; Michael's C on #2418): a square base (o.base 8 m)
+// the harbour light (Session 3023; pieces.js's aurenneLight of Session 3008, as drawn; Michael's C on #2418): a square base (o.base 8 m)
 // with a door to the mole and a terrace roof, a round shaft battered from 2.6 to 1.9 m a radius up to its gallery (o.h 26 m) on sixteen
 // corbels with an iron rail, the lantern of eight piers round the fire ('flame', its own mesh), a small blue dome and a gilt finial.
 // -> { group, roofTop, tris, draws, kind: 'light', h, fire, base }
@@ -2527,7 +2527,7 @@ function aurenneLight(o = {}, r = stream('light')) {
   const out = finish(); out.group.userData = { roofTop: out.roofTop, kind: 'light' }; return { ...out, kind: 'light', h: Ht, fire: gy + .15 + lh * .45, base: B, baseH: bh };
 }
 
-// the mole the harbour light stands on (Session 3022; aurenne.js's harbour view of Session 3008 laid it as one 9 m block 44.6 m long): a
+// the mole the harbour light stands on (Session 3023; aurenne.js's harbour view of Session 3008 laid it as one 9 m block 44.6 m long): a
 // mole of the quay's ashlar from its landward end (z 0) out to o.len along +z, o.w wide, its top at y 0 under a coping, its face down o.depth
 // past the bed, a bollard every 7.5 m along each side, and the light (aurenneLight) on its head, its door to the land, 4.5 m from the end.
 // -> { group, tris, draws, light: { z, h, base, top, fire }, fire: the flame's mesh (to be lit by the clock) }

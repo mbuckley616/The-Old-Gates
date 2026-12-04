@@ -60,7 +60,7 @@ for (const id of SITES_) {
       let near = 1e9; for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) near = Math.min(near, Math.hypot(at[i].x - at[j].x, at[i].z - at[j].z));
       return { n: at.length, at, near: +near.toFixed(1), towerK: ch && ch.kit.towerK }; }, id);
     check(`${id}: two merchants' towers or more above the waterfront, 18–30 m, their doors 10 m apart or more (the lots 14), and the church's campanile`, t.n >= 2 && t.at.every(a => a.band >= 1 && a.h >= 18 && a.h <= 30) && t.near >= 10 && t.towerK === 1.7, t);
-    /* S3022 (#2418 C, its third part): and its harbour light on a 45 m mole off the quay, walked at the quay's height to the light's door, the base a solid, the fire lit only by night */
+    /* S3023 (#2418 C, its third part): and its harbour light on a 45 m mole off the quay, walked at the quay's height to the light's door, the base a solid, the fire lit only by night */
     const L = await page.evaluate(id => { const S = WORLD.settlements.get(id), H = S.harbourLight, sd = shoreDir(S.site); if (!H || H.none) return { none: true };
       const walk = []; for (let t = .5; t <= H.len - 9; t += 2) walk.push(+activeTerrainH(H.x + sd.dx * t, H.z + sd.dz * t).toFixed(2));
       const lamp = S.lamps.find(l => l.glass && l.glass.name === 'harbour fire'); forceTime(12); tickSettlements(0, true); const day = lamp && lamp.glass.visible; forceTime(22); tickSettlements(0, true); const night = lamp && lamp.glass.visible; forceTime(17.5);
