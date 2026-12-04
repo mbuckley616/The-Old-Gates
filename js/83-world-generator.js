@@ -521,7 +521,7 @@ function genSettlement(site){
       // keeper's bench lines (lot.kit.alehall, which innBench reads). An inn lot with no room for the hall keeps the old inn and its rooms.
       // S1305 — an Aurennais town's church on its plot is the Church of the Weaver (the plot was laid for it, so it fits by construction)
       // S1485 — a village's on its plot is the village's church (lot.kit.o, at rank 'village')
-      if(AU)use.forEach((lot,i)=>{if(shopTypes[i]==='church'&&lot.plot==='church'&&lot.au)lot.kit=lot.vil?{kind:'aurchapel',o:AU_VCH,w0:lot.w,d0:lot.d}:{kind:'aurchurch',w0:lot.w,d0:lot.d};});
+      if(AU)use.forEach((lot,i)=>{if(shopTypes[i]==='church'&&lot.plot==='church'&&lot.au)lot.kit=lot.vil?{kind:'aurchapel',o:AU_VCH,w0:lot.w,d0:lot.d}:{kind:'aurchurch',w0:lot.w,d0:lot.d};if(lot.kit.kind==='aurchurch'&&site.kind==='port')lot.kit.towerK=1.7;}); /* S3013 (Michael's C on #2418) — a port's church raises its bell tower ×1.7 to a campanile (about 42 m over its podium); its plot, its place and its door as before (the shaft 0.43 m wider into its 1.5 m yard) */
       // S1320 — the tavern's lot (planLots, above) is the tavern's ground: the kit builds it whole (kitAurTavern)
       if(AU)use.forEach((lot,i)=>{if(lot.k==='tv'&&shopTypes[i]==='inn')lot.kit={kind:'aurtavern',w0:lot.w,d0:lot.d};});
       // S1419 (card F6, Michael's A on #329 and #318; OG-115) — the better quarter: an Aurennais town's or port's courtyard house, a city's two
@@ -565,7 +565,7 @@ function genSettlement(site){
             if(ok&&g.length<=4){go=g;break;}}
           if(!go){lot.w=w0;lot.d=d0;lot.x=x0;lot.z=z0;continue;}
           lot.kit={kind:'aurcourt',ext:E,w0,d0,slide:0,shell:`${site.id}:court:${lot.n}`};lot.two=true;for(const u of go)use.splice(use.indexOf(u),1);n--;}}
-      if(MK||AU){const mkLater=[];use.forEach((lot,i)=>{const t=shopTypes[i]||null,inn=MK&&t==='inn';if(t&&!KIT_SHOPS.has(t)&&!inn)return;if(lot.kit&&lot.kit.kind==='aurcourt')return;if(lot.k==='sw'||(site.kind==='port'&&site.quayStart&&Math.hypot(lot.x-site.quayStart.x,lot.z-site.quayStart.z)<34))return;
+      if(MK||AU){const mkLater=[],auTw=[];use.forEach((lot,i)=>{const t=shopTypes[i]||null,inn=MK&&t==='inn';if(t&&!KIT_SHOPS.has(t)&&!inn)return;if(lot.kit&&lot.kit.kind==='aurcourt')return;if(lot.k==='sw'||(site.kind==='port'&&site.quayStart&&Math.hypot(lot.x-site.quayStart.x,lot.z-site.quayStart.z)<34))return;
         const o1=(MK?PKIT.mk:PKIT.au).lot(site.id,lot.n).o,o0=inn?Object.assign({},o1,{roof:'shingle',porch:true,chimney:false,carve:true,w:10,d:18}):o1,w0=lot.w,d0=lot.d,x0=lot.x,z0=lot.z,W0=inn?7:MK?5.6:5.4,D0=inn?10:MK?6.5:5;
         // what stands round the house, by side: [back, front, the -x side, the +x side]
         const ext=o=>MK?[.15,o.porch?3.35:1.8,.15,.15]:[.08,o.kind==='tile'&&o.arcade?2.46:.71,o.stair&&o.kind!=='tile'?.95:.08,.08];
@@ -613,7 +613,15 @@ function genSettlement(site){
           // the heart takes a third storey (three in four within 0.6 of the ring), and a flat roof clear of a dome a belvedere (one in three
           // within 0.7, one in seven beyond), the pergola given up for it. Drawn from the lot's own stream; the rooms inside are as before.
           if(AU&&site.kind==='port'&&window.OG_LOOK==='new'){const q=PKIT.stream(`${site.id}:storeys:${lot.n}`),f=Math.hypot(lot.x-cx,lot.z-cz)/inner,a=q(),b=q();
-            if(o.two&&f<.6&&a<.75)o.storeys=3;if(o.kind==='flat'&&!o.dome&&b<(f<.7?.35:.15)){o.belvedere=true;o.pergola=false;}}
+            if(o.two&&f<.6&&a<.75)o.storeys=3;
+            /* S3013 (Michael's C on #2418; S3008's prototype, OG-061) — and a port rises in towers: a flat-roofed house with no dome, 6.4 m or more
+               a side, off the waterfront (on a terraced port its band 1 or higher, else 0.3 of the ring from the heart or more), takes a merchant's
+               tower one lot in seven (its own stream), never two within 14 m: a square shaft at the roof's back corner, 18 to 30 m to its cornice
+               over the lot's ground, under a loggia, a little blue dome or merlons; the belvedere given up for it */
+            {const tq=PKIT.stream(`${site.id}:tower:${lot.n}`),up=TT?terrBand(TT,terrSV(TT,lot.x,lot.z)[0])>=1:f>=.3,m=Math.min(o.w,o.d);
+              if(o.kind==='flat'&&!o.dome&&m>=6.4&&up&&tq()<1/7&&auTw.every(p=>Math.hypot(p.x-lot.x,p.z-lot.z)>=14)){
+                o.tower={s:+Math.min(4.4,m*.55).toFixed(2),h:+(18+tq()*12).toFixed(1),head:['loggia','dome','merlons'][Math.floor(tq()*3)],key:`${site.id}:tower:${lot.n}`};o.pergola=false;auTw.push({x:lot.x,z:lot.z});}}
+            if(o.kind==='flat'&&!o.dome&&!o.tower&&b<(f<.7?.35:.15)){o.belvedere=true;o.pergola=false;}}
           lot.kit={kind:MK?'markhall':'aurhouse',o,ext:E,w0,d0};if(!MK)lot.kit.shell=`${site.id}:windows:${lot.n}`; /* S1831 — the street's stream, which the rooms inside draw their shell from */if(MK)lot.kit.stoop=E[1];if(inn)lot.kit.alehall=true;return;}
         // S2003 (card F6, Michael's C on #1300; OG-034, OG-025) — a Markish home or shop whose lot will not take the hall is the kit's town
         // house (PKIT.mk.townhouse, Session 1986): gable to the street, two storeys jettied 0.4 m, on a low footing with 0.6 m of steps, 4.2 to
@@ -861,6 +869,10 @@ function genSettlement(site){
       if(!tile){let dc=new THREE.Color(.66,.63,.57);try{dc=PKIT.au.mats().plinth.color.clone();}catch(e){}const g=new THREE.BoxGeometry(o.w-.42,.02,o.d-.42).toNonIndexed();g.translate(0,hgt+.01,0);kitLo.push([g,mx,dc]);} /* S2689 — the flat roof's deck inside the parapet */
       if(o.dome){const R=Math.min(o.w,o.d)*.27,x2=-o.w*.18,z2=-o.d*.1;kitLoCyl(R*1.02,R*1.02,1.0,12,x2,H.top,z2,mx,cream);kitLoDome(R,R*1.08,12,x2,H.top+1.0,z2,mx,o.dome==='blue'?new THREE.Color(.25,.42,.62):cream);} /* the drum and the dome (S2689: round, as the near house's) */
       if(o.belvedere&&!tile){const bw=Math.min(3.2,o.w*.42);part(bw,2.84,bw,(o.dome?1:-1)*(o.w/2-bw/2-.2),H.top,-(o.d/2-bw/2-.2));} /* S2802 — the belvedere, a block to its cornice */
+      if(o.tower&&!tile&&!o.belvedere){const T_=o.tower,ts=T_.s,tx=(o.dome?1:-1)*(o.w/2-ts/2-.2),tz=-(o.d/2-ts/2-.2),y0=H.top-.1,ty=Math.max(T_.h,H.top+6),mt=mx.clone().multiply(new THREE.Matrix4().makeTranslation(tx,0,tz)); /* S3013 — the merchant's tower: its shaft, then its head (the loggia's arches dark on four faces, under a parapet or a little blue dome; or the merlons' parapet) */
+        part(ts,ty-y0,ts,tx,y0,tz);if(T_.head==='merlons')part(ts+.7,1.7,ts+.7,tx,ty,tz);
+        else{part(ts+.1,3.75,ts+.1,tx,ty,tz);const ar=[{x:0,y:0,w:ts-1.3,h:2.8,arch:1}],f=(ts+.1)/2+.01;kitLoHoles(ar,'z+',f,ty,mt);kitLoHoles(ar,'z-',f,ty,mt);kitLoHoles(ar,'x+',f,ty,mt);kitLoHoles(ar,'x-',f,ty,mt);
+          if(T_.head==='dome'){const rt=ts*.42;kitLoCyl(rt,rt,.7,10,tx,ty+3.75,tz,mx,cream);kitLoDome(rt,rt*1.15,10,tx,ty+4.45,tz,mx,new THREE.Color(.25,.42,.62));}else part(ts+.5,.7,ts+.5,tx,ty+3.75,tz);}}
       if(tile&&o.arcade){const n=Math.max(3,Math.round(o.w/2.2));part(o.w+.3,2.05+o.w/n/2+.35+H.yW,1.9,0,0,o.d/2+.95);} /* the arcade */
       if(o.stair&&!tile)part(.9,H.top*.6,o.d-.6,-(o.w/2+.5),0,.3); /* the outside stair, its flight as a block of 0.6 of the wall */
       if(tile){const rw=o.w/2+.45,rd=o.d/2+.45;kitLo.push([kitHip(rw,rd,hgt,Math.tan(22*Math.PI/180)*Math.min(rw,rd)),mx,new THREE.Color(.58,.32,.22)]);} /* S2689 — hipped, as the near house's (was a gable) */
@@ -916,7 +928,7 @@ function genSettlement(site){
     // and its door on the street's line; its far copy a box for the podium and the cube, one for the porch, a block for the drum and
     // the dome, one for the tower and one for its little dome; no smoke
     // (S1485: a village's, lot.kit.o, at 12 m under the limewashed dome, its far copy's dome and the tower's in limewash)
-    function kitAurChurch(lot){const o=lot.kit.o||{rank:'town',w:14,tower:1},B=PKIT.au.churchBox(o),C=PKIT.au.church(o,PKIT.stream(`${site.id}:church`)),y=worldH(lot.x,lot.z)-.06,c=Math.cos(lot.ry),s_=Math.sin(lot.ry);
+    function kitAurChurch(lot){const o=lot.kit.o||{rank:'town',w:14,tower:1},B=PKIT.au.churchBox(o),oC=lot.kit.towerK?Object.assign({},o,{towerK:lot.kit.towerK}):o,C=PKIT.au.church(oC,PKIT.stream(`${site.id}:church`)),y=worldH(lot.x,lot.z)-.06,c=Math.cos(lot.ry),s_=Math.sin(lot.ry);
       const u=-(B.x0+B.x1)/2,v=-(B.z0+B.z1)/2,X=lot.x+u*c+v*s_,Z=lot.z-u*s_+v*c,I=C.inner;C.group.position.set(X-cx,y,Z-cz);C.group.rotation.y=lot.ry;C.group.traverse(m=>{if(m.isMesh){m.castShadow=m.name!=='dark';m.receiveShadow=true;}});kitG.add(C.group);
       const mx=new THREE.Matrix4().makeRotationY(lot.ry).setPosition(X,y,Z),lime=new THREE.Color(.9,.88,.82),blue=new THREE.Color(.25,.42,.62),part=(bw,bh,bd,bx,y0,bz,col)=>{const b=new THREE.BoxGeometry(bw,bh,bd).toNonIndexed();b.translate(bx,y0+bh/2,bz);kitLo.push([b,mx,col||lime]);};
       const dcol=o.rank==='village'?lime:blue,dark=new THREE.Color(.16,.15,.15),green=new THREE.Color(.17,.25,.15);
@@ -924,7 +936,7 @@ function genSettlement(site){
       {const wi=Math.min(1.5,I.W*.08),tall=[0,1,2].map(i=>({x:-I.W/2+(i+.5)*I.W/3,y:3.2,w:wi,h:I.H*.42,arch:1})),f=I.W/2+.31;kitLoHoles(tall,'z-',f,I.pl,mx);kitLoHoles(tall,'x+',f,I.pl,mx);kitLoHoles(tall,'x-',f,I.pl,mx);
         const n=I.W>16?7:5,sp=(I.W+.4)/n,ar=[];for(let i=0;i<n;i++)ar.push({x:-(I.W+.4)/2+(i+.5)*sp,y:0,w:sp-.55,h:4.2+(sp-.55)/2,arch:1});kitLoHoles(ar,'z+',I.D/2+4.41,I.pl,mx);} /* S2689 — the tall windows and the porch's arches */
       kitLoCyl(I.R*1.03,I.R,I.dh+.4,20,0,I.top,0,mx,lime);kitLoDome(I.R,I.R*1.12,20,0,I.y0+I.dh,0,mx,dcol); /* S2689 — the drum and the dome, round */
-      {const s=3.6,tx=I.W/2+s/2+.4,tz=I.D/2+4.4-s/2-.2,ty=B.towerTop-1.1-1.0-s*.44*1.15,rt=s*.44,bh=4.2,by=ty-bh,e=s/2+.03;
+      {const s=3.6*(oC.towerK>1?1.12:1),tx=I.W/2+s/2+.4,tz=I.D/2+4.4-s/2-.2,ty=C.towerTop-1.1-1.0-s*.44*1.15,rt=s*.44,bh=4.2,by=ty-bh,e=s/2+.03;
         for(let f=0;f<(o.tower??1);f++){const t_=f?-1:1;part(s,ty,s,t_*tx,0,tz);
           for(const [ox,oz,w_,d_] of [[0,e,1.5,.06],[0,-e,1.5,.06],[e,0,.06,1.5],[-e,0,.06,1.5]])part(w_,3.0,d_,t_*tx+ox,by+.5,tz+oz,dark); /* the belfry's four openings */
           part(s+.5,.4,s+.5,t_*tx,ty,tz);kitLoCyl(rt,rt,.6,12,t_*tx,ty+.4,tz,mx,lime);kitLoDome(rt,rt*1.15,12,t_*tx,ty+1,tz,mx,dcol);}} /* the cornice, the little drum and dome */
