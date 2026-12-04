@@ -268,7 +268,7 @@ function _enterGame(){
     }
     if(e2.button===1){e2.preventDefault();toggleLock();return;}
     if(playerStaggered(performance.now()/1000)&&(e2.button===0||e2.button===2))return; // S281 — staggered, open
-    if(typeof stocksSeated==='function'&&stocksSeated()&&(e2.button===0||e2.button===2))return; /* S2949 — sat in the stocks your hands are in the boards: no swing, no guard, no draw */
+    if(typeof stocksSeated==='function'&&stocksSeated()&&(e2.button===0||e2.button===2))return;if(typeof mountRiding==='function'&&mountRiding()&&(e2.button===0||e2.button===2))return; /* S2987 — no fighting from the saddle (riding A) */ /* S2949 — sat in the stocks your hands are in the boards: no swing, no guard, no draw */
     if(e2.button===2){
       // v64 — RMB while drawing a bow cancels the draw (no arrow consumed,
       // no release fired). Does NOT start a block — bow + shield are mutually

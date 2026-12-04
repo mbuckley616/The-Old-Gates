@@ -171,6 +171,7 @@ function loop(now){
   tickLock(dt);
   commitTurn(dt); /* S940 — while a swing is committed you turn at most 90° a second */
   tickDrink();
+  const _mnt=typeof mountStep==='function'?mountStep(dt):null; /* S2987 — in the saddle (riding, 10-player.js): the gait's way and speed, A and D turn it */
   fwdX=-Math.sin(yaw);fwdZ=-Math.cos(yaw);rgtX=Math.cos(yaw);rgtZ=-Math.sin(yaw);
 
   // Sprint — blocked during cooldown AND when overloaded (>=100% cap)
@@ -178,7 +179,7 @@ function loop(now){
   // sneaking is a deliberate stealth posture).
   const _canSprint = _encState!=='overloaded' && _encState!=='immobile' && !_sneaking;
   const _sprintAttempt = K['ShiftLeft']&&stamina>0&&staminaCD<=0&&(K['KeyW']||K['ArrowUp']);
-  const sprinting = _sprintAttempt && _canSprint && !DRINK && !xbowSpanning() && !warBowDrawn(); /* S1549 — a war bow is drawn at it; S940 — a potion is drunk at walking pace; S1457 — a crossbow spanned at it */
+  const sprinting = !_mnt && _sprintAttempt && _canSprint && !DRINK && !xbowSpanning() && !warBowDrawn(); /* S1549 — a war bow is drawn at it; S940 — a potion is drunk at walking pace; S1457 — a crossbow spanned at it */
   // Feedback: if player tries to sprint but is too encumbered, show message (throttled to once per 2s).
   if(_sprintAttempt && !_canSprint){
     if(!window._lastEncMsg || performance.now()-window._lastEncMsg > 2000){
@@ -355,11 +356,12 @@ function loop(now){
   if(_roll){mdx=_roll.dx;mdz=_roll.dz;}
   const _dash=_roll?null:tickAirDash(performance.now()/1000); /* S1011 — Swallow's turn, the air dash (10-player.js) */
   if(_dash){mdx=_dash.dx;mdz=_dash.dz;}
+  if(_mnt){mdx=_mnt.still?0:_mnt.dx;mdz=_mnt.still?0:_mnt.dz;} /* S2987 — the beast goes where it faces, at its gait */
   let moving=!!(mdx||mdz);
   _pStep=moving; // S634 — a foe hears you walk (hearingRadius, 10-player.js)
   /* S2659 — standing still: the play time since you last moved, rolled, swung, sprinted or left the ground (stRegenPose) */
   _stillS=(moving||sprinting||SWING||ROLL||!onGround)?0:_stillS+dt;
-  if(moving)athleticsStep(spd,sprinting); /* S941 — Athletics: ten metres sprinted or swum */
+  if(moving&&!_mnt)athleticsStep(spd,sprinting); /* S2987 — riding gives your own skills nothing (the page) */ /* S941 — Athletics: ten metres sprinted or swum */
   stealthTick(dt);
   // v62.7 — Forward lunge boost. If lungeT > 0 AND W is currently held, add an
   // extra forward-direction displacement on top of normal WASD motion. The
@@ -371,8 +373,9 @@ function loop(now){
   const _wHeldNow = !!(K['KeyW']||K['ArrowUp']);
   const _lungeBoostActive = lungeT > 0 && _wHeldNow && !_roll && !_dash;
   let _iceStep=false; /* S2476 — ice: the step eases (iceTick, 50-travel.js); a roll or a dash on it hands on its own speed */
-  if(typeof iceTick==='function'){const _ir=iceTick(moving?mdx:0,moving?mdz:0,spd,dt,!!(_roll||_dash));if(_ir){mdx=_ir.dx;mdz=_ir.dz;moving=!!(mdx||mdz);_iceStep=true;}}
-  if(moving){const len=Math.sqrt(mdx*mdx+mdz*mdz)||1,dx=(_roll||_dash||_iceStep)?mdx:mdx/len*spd,dz=(_roll||_dash||_iceStep)?mdz:mdz/len*spd;
+  const _mx0=px,_mz0=pz,_mWant=_mnt&&!_mnt.still?_mnt.v*dt:0;
+  if(typeof iceTick==='function'&&!_mnt){const _ir=iceTick(moving?mdx:0,moving?mdz:0,spd,dt,!!(_roll||_dash));if(_ir){mdx=_ir.dx;mdz=_ir.dz;moving=!!(mdx||mdz);_iceStep=true;}}
+  if(moving){const len=Math.sqrt(mdx*mdx+mdz*mdz)||1,_sp=_mnt?_mWant:spd,dx=(_roll||_dash||_iceStep)?mdx:mdx/len*_sp,dz=(_roll||_dash||_iceStep)?mdz:mdz/len*_sp; /* S2987 — mounted, the gait's speed */
     // Extra forward displacement during lunge — added to the WASD-driven dx/dz.
     // Magnitude is (_lungeMult - 1) × spd so the total forward component
     // resolves to spd × _lungeMult (matching the design intent of "forward
@@ -397,6 +400,7 @@ function loop(now){
     }
     else{let[nx,nz]=dSlideP(px,pz,tdx,tdz);if(laidBlocks(nx,nz,jumpY)){if(!laidBlocks(nx,pz,jumpY))nz=pz;else if(!laidBlocks(px,nz,jumpY))nx=px;else{nx=px;nz=pz;}}px=nx;pz=nz;}} /* S1590 — a laid thing */ /* S1327 — a gate's chasm is open air to you (dSlideP) */
   try{pushFromBodies();}catch(err){} /* S623 — foes and townsfolk are solid to you */
+  if(typeof mountAfter==='function')mountAfter(dt,_mx0,_mz0,_mWant); /* S2987 — the beast under you, or where it stands */
   const _inStocks=typeof stocksHold==='function'&&stocksHold(); /* S2892 — sat in the stocks: held on their bench (86-world-crime.js) */
 
   // Jump physics
@@ -410,7 +414,7 @@ function loop(now){
   if(typeof tickSheath==='function')tickSheath(); /* S1080 — the sheath (S2659: only H sheathes it now) */
   if(!mantleTick(K)) /* S1385 — the mantle (10-player.js): while it pulls you up, nothing else moves your flight */
   airStepTick(K); /* S1009 — Second step, the double jump (10-player.js); before the ground's jump, so a landing always resets it first */
-  if(onGround&&K['Space']){
+  if(onGround&&K['Space']&&!_mnt){ /* S2987 — no jump from the saddle */
     if(inOverworld) jumpY=laidGround(px,pz,jumpY,activeTerrainH(px,pz)); /* S1590 — from a laid top */
     velY=Math.max(laidUpdraft(px,pz)?Math.max(JUMP_VEL,laidUpdraftV()):JUMP_VEL,eanRise());onGround=false;sndJump();_jumpFrom=jumpY; /* S1590 — Séideán's updraft; S1605 — Éan's rise */
   }
@@ -457,7 +461,7 @@ function loop(now){
   // visual without needing a separate skeletal crouch animation.
   // S880 (F2a) — a swimmer's eye stays where the old eye put it over the water (SCALE.EYE_SWIM), not 1.65 above the swim floor
   const _swimEye = activeZoneId==='world' && typeof WORLD!=='undefined' && WORLD.isSwimming();
-  const _eyeTarget = Math.min(_swimEye ? SCALE.EYE_SWIM : (_sneaking||_inStocks) ? EYE_CROUCH : EYE_STAND, (isInterior() && currentHouse && currentHouse._eyeMax) || 9); /* S1555 — a room may stoop you: the sloop's hold, 1.58 m under her beams */
+  const _eyeTarget = Math.min((typeof mountRiding==='function'&&mountRiding()) ? MOUNT_EYE : _swimEye ? SCALE.EYE_SWIM : (_sneaking||_inStocks) ? EYE_CROUCH : EYE_STAND, (isInterior() && currentHouse && currentHouse._eyeMax) || 9); /* S1555 — a room may stoop you: the sloop's hold, 1.58 m under her beams */
   _eyeHeightCur += (_eyeTarget - _eyeHeightCur) * Math.min(1, dt * CROUCH_LERP_RATE);
   const _bobMult = _sneaking ? SNEAK_BOB_MULT : 1.0;
   const bob=moving?(lid==='overworld'?Math.sin(swT*4)*.008*_bobMult:Math.sin(swT*3.8)*.012*_bobMult):0;
@@ -967,7 +971,8 @@ function loop(now){
     // loot panel and getting the investigate branch instead.
     const nearBramBodyPrompt=ZONE_CORPSES.find(c=>c.zone===activeZoneId&&c.bramBody&&Math.hypot(px-c.x,pz-c.z)<1.3);
     const iprOW=document.getElementById('ipr');
-    if(nearPortal&&typeof erNamePrompt==='function'&&erNamePrompt(nearPortal)){iprOW.textContent=erNamePrompt(nearPortal);iprOW.style.opacity='1';iprOW.style.display='block';} /* S1600 — a name owed at this door (Asked in Passing, errand 4) */
+    if(typeof mountPrompt==='function'&&mountPrompt()){iprOW.textContent=mountPrompt();iprOW.style.opacity='1';iprOW.style.display='block';} /* S2987 — the saddle */
+    else if(nearPortal&&typeof erNamePrompt==='function'&&erNamePrompt(nearPortal)){iprOW.textContent=erNamePrompt(nearPortal);iprOW.style.opacity='1';iprOW.style.display='block';} /* S1600 — a name owed at this door (Asked in Passing, errand 4) */
     else if(nearPortal&&typeof greatDoorPrompt==='function'&&greatDoorPrompt(nearPortal)){iprOW.textContent=greatDoorPrompt(nearPortal);iprOW.style.opacity='1';iprOW.style.display='block';} /* S1354 — a great gate's way back */
     else if(nearPortal){const ds=nearPortal.diffScale||DIFF_SCALE.normal;iprOW.innerHTML=`Press 'E' to enter <b>${nearPortal.name}</b>`; /* S2659 — no [difficulty · theme · size] on the door (Michael's playtest: they break immersion) */iprOW.style.opacity='1';iprOW.style.display='block';}
     else if(nearGate){

@@ -3488,6 +3488,7 @@ function keeperInReach(){return !!(intNPCMesh&&Math.abs(jumpY)<1.2&&(Math.hypot(
 // any jump or step and under a storey.
 function doorAtFeet(h){if(activeZoneId!=='world'||h.doorX==null)return true;return Math.abs(jumpY-activeTerrainH(h.doorX,h.doorZ))<3;}
 function interact(){
+  if(typeof mountInteract==='function'&&mountInteract())return; /* S2987 — E mounts the beast you face, and dismounts (10-player.js) */
   if(lid==='overworld'){
     // Zone gates — highest priority after portals
     const activeGates=ZONES[activeZoneId]?ZONES[activeZoneId].gates:ASHENMOOR_GATES;

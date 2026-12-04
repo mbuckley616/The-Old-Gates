@@ -305,6 +305,7 @@ let ROLL=null;
 function rollUntouchable(nowS){if(nowS<FINISHER_SAFE_UNTIL||nowS<PHASE_UNTIL)return true;if(!ROLL)return false;const t=nowS-ROLL.t0;return t>=ROLL.i0&&t<=ROLL.i1;}
 function startRoll(nowS,keys){
   const K=keys||{};
+  if(typeof mountRiding==='function'&&mountRiding())return false; /* S2987 — no roll from the saddle */
   if(!ROLL&&!onGround&&airDashStart(K))return true; /* S1011 — Swallow's turn: Q in the air is the air dash while it is unspent */
   if(!ROLL&&!dead&&started&&!onGround)FALL.qAt=FALL.clock; // S429 — pressed in the air: rolled on landing if it is within FALL_ROLL_WIN
   if(ROLL||dead||!started||!onGround||playerStaggered(nowS))return false;
@@ -1487,3 +1488,72 @@ function tickPostureRegen(target, dt, now){
   if(now/1000 - (target.lastHitAt||0) < POSTURE_REGEN_DELAY) return;
   target.posture = Math.min(target.maxPosture, target.posture + POSTURE_REGEN * dt);
 }
+/* ── Riding (Session 2987; Michael's A on #2371, docs/design/riding.md: "a horse for the road that grows by use") ──────────────────────
+   This session is the page's first slice, the mounted mode and its gaits. Your beast is worldState.mount (the character's, as the page
+   says: a friend arrives with their own horse): its kind, name, km ridden, health and where it stands (x, z, yaw, in the world). E within
+   MOUNT_NEAR of it, facing it, mounts in 0.6 s; E dismounts in 0.4 s. Mounted, W and S step through the gaits (stand, walk, trot, canter:
+   a tap each, the beast keeps the gait you leave it in), A and D turn it (the mouse turns it too), and Shift held at a canter gallops on the
+   beast's own bar, MOUNT.stam, 100 drained at 8 a second (12.5 s), filled at a walk or standing by 10 and at a trot by 6, never at a canter;
+   emptied, the gallop stops until Shift is pressed again. Your eye rides at 2.5 m. In the saddle you do not jump, roll, sneak, swing, guard,
+   draw or cast (the page's A: no fighting from the saddle). Its distance counts into km (the stages are the page's last session). Through
+   any door, into a gate or off the open world you are set down where you stand and the beast waits there. The ostler, the whistle, the
+   ground and slopes, the blow in the saddle and the growth are the page's later sessions; mountGive(kind) gives a beast meanwhile. */
+const MOUNT_KINDS={ /* the page's "By island" table; gallop in m/s, slope in degrees, bag in carry, hp the beast's health */
+  gatelands:{name:'Gatelands horse',body:'Horse',scale:1.6,isle:'gatelands',price:250,gallop:12,slope:35,bag:40,hp:120},
+  fjord:{name:'Fjord horse',body:'Grey Horse',scale:1.6,isle:'mark',price:220,gallop:11,slope:40,bag:40,hp:120},
+  reindeer:{name:'Reindeer',body:'Reindeer',isle:'mark',price:180,gallop:10.5,slope:42,bag:25,hp:120},
+  mule:{name:'Mule',body:'Mule',scale:1.44,isle:'aurenne',price:120,gallop:9,slope:42,bag:80,hp:100},
+  camel:{name:'Camel',body:'Camel',isle:'aurenne',price:300,gallop:10.5,slope:30,bag:100,hp:140}};
+const MOUNT_GAITS=[{w:'Standing',v:0,st:10},{w:'Walk',v:1.7,st:10},{w:'Trot',v:4.0,st:6},{w:'Canter',v:7.5,st:0}]; /* the gallop: the kind's speed, −8 a second */
+const MOUNT_EYE=2.5,MOUNT_NEAR=2.5,MOUNT_UP=.6,MOUNT_DOWN=.4,MOUNT_DRAIN=8,MOUNT_TURN=1.6; /* turn: rad a second on A or D */
+const MOUNT={on:false,t:0,tr:null,gait:0,gallop:false,stam:100,shiftHeld:false,wHeld:false,sHeld:false,g:null,rig:null,builtFor:null};
+function mountRec(){return (typeof worldState!=='undefined'&&worldState&&worldState.mount&&MOUNT_KINDS[worldState.mount.kind])?worldState.mount:null;}
+function mountRiding(){return MOUNT.on||MOUNT.tr==='up';}
+function mountInWorld(){return typeof lid!=='undefined'&&lid==='overworld'&&activeZoneId==='world'&&typeof WORLD!=='undefined';}
+/* the beast's rec: given, or bought (the ostler's session); stands 2 m to your right */
+function mountGive(kind,name){const K=MOUNT_KINDS[kind];if(!K)return null;mountDrop();const sx=Math.cos(yaw)*2,sz=-Math.sin(yaw)*2;
+  worldState.mount={kind,name:name||K.name,km:0,health:K.hp,x:px+sx,z:pz+sz,yaw};MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;return worldState.mount;}
+function mountDrop(){MOUNT.on=false;MOUNT.tr=null;MOUNT.t=0;if(MOUNT.g){try{if(MOUNT.g.parent)MOUNT.g.parent.remove(MOUNT.g);}catch(e){}}MOUNT.g=null;MOUNT.rig=null;MOUNT.builtFor=null;}
+function mountBuild(){const R=mountRec();if(!R)return null;const key=R.kind+'|'+((typeof worldState!=='undefined'&&worldState.charId)||'');if(MOUNT.g&&MOUNT.builtFor===key)return MOUNT.g;mountDrop();
+  const K=MOUNT_KINDS[R.kind];let rg=null;try{rg=K.scale?buildWolf(K.body,K.scale):buildAnimal(K.body,null,K.isle);}catch(e){rg=null;}
+  const g=new THREE.Group();if(rg){rg.hcKey='mount:'+((worldState&&worldState.charId)||'c');if(ANIMAL_ISLES.includes(K.isle))rg.hcIsland=K.isle;
+    if(K.body==='Horse'||K.body==='Grey Horse')rg.hcKind=K.body==='Horse'?'Riding Horse':'Grey Riding Horse'; /* saddled, as the road's rider's (S2291) */
+    g.add(rg.root);}
+  g.userData.mount=true;MOUNT.g=g;MOUNT.rig=rg;MOUNT.builtFor=key;return g;}
+function mountNear(){const R=mountRec();if(!R||MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior())return false;const dx=R.x-px,dz=R.z-pz,d=Math.hypot(dx,dz);if(d>MOUNT_NEAR)return false;
+  return d<.8||(dx*-Math.sin(yaw)+dz*-Math.cos(yaw))/d>.3;}
+function mountPrompt(){const R=mountRec();if(!R)return null;if(MOUNT.on)return `Riding ${R.name} — ${MOUNT.gallop?'Gallop':MOUNT_GAITS[MOUNT.gait].w} · W/S the gait · Shift gallops · E to dismount`;
+  return mountNear()?`${R.name} — Press 'E' to mount`:null;}
+/* interact()'s first word (50-travel.js): true when E was the saddle's */
+function mountInteract(){if(MOUNT.tr)return true;if(MOUNT.on){MOUNT.tr='down';MOUNT.t=MOUNT_DOWN;MOUNT.gait=0;MOUNT.gallop=false;return true;}
+  if(!mountNear()||dead||!onGround)return false;const R=mountRec();if(typeof WORLD!=='undefined'&&WORLD.isSwimming&&WORLD.isSwimming())return false;
+  _sneaking=false;MOUNT.tr='up';MOUNT.t=MOUNT_UP;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.wHeld=!!(K['KeyW']||K['ArrowUp']);MOUNT.sHeld=!!(K['KeyS']||K['ArrowDown']);
+  px=R.x;pz=R.z;return true;}
+/* the loop's step while mounted (90-main.js): the way and speed you move this frame, or null on foot. Holding you still through the
+   0.6 s up and the 0.4 s down. */
+function mountStep(dt){const R=mountRec();
+  if(!R){if(MOUNT.on||MOUNT.tr)mountDrop();return null;}
+  if((MOUNT.on||MOUNT.tr)&&(!mountInWorld()||isInterior()||dead)){MOUNT.on=false;MOUNT.tr=null;MOUNT.gait=0;MOUNT.gallop=false;return null;} /* through a door: set down, the beast waits where it was last ridden */
+  if(MOUNT.tr){MOUNT.t-=dt;if(MOUNT.t<=0){if(MOUNT.tr==='up')MOUNT.on=true;else{MOUNT.on=false;const sx=Math.cos(R.yaw+Math.PI/2),sz=-Math.sin(R.yaw+Math.PI/2);
+      const nx=px-sx*1.2,nz=pz-sz*1.2;if(typeof currentZoneSolid!=='function'||!currentZoneSolid(nx,nz,jumpY)){px=nx;pz=nz;}} /* down on its left */
+    MOUNT.tr=null;}return {dx:0,dz:0,v:0,still:true};}
+  if(!MOUNT.on)return null;
+  _sneaking=false;
+  const w=!!(K['KeyW']||K['ArrowUp']),s=!!(K['KeyS']||K['ArrowDown']),sh=!!(K['ShiftLeft']||K['ShiftRight']);
+  if(w&&!MOUNT.wHeld)MOUNT.gait=Math.min(3,MOUNT.gait+1);if(s&&!MOUNT.sHeld)MOUNT.gait=Math.max(0,MOUNT.gait-1);MOUNT.wHeld=w;MOUNT.sHeld=s;
+  if(K['KeyA'])yaw+=MOUNT_TURN*dt;if(K['KeyD'])yaw-=MOUNT_TURN*dt;
+  const KD=MOUNT_KINDS[R.kind];
+  if(MOUNT.gait<3||!sh)MOUNT.gallop=false;else if(sh&&!MOUNT.shiftHeld&&MOUNT.stam>0)MOUNT.gallop=true;MOUNT.shiftHeld=sh;
+  if(MOUNT.gallop){MOUNT.stam=Math.max(0,MOUNT.stam-MOUNT_DRAIN*dt);if(MOUNT.stam<=0)MOUNT.gallop=false;}
+  else MOUNT.stam=Math.min(100,MOUNT.stam+MOUNT_GAITS[MOUNT.gait].st*dt);
+  let v=MOUNT.gallop?KD.gallop:MOUNT_GAITS[MOUNT.gait].v;
+  if(typeof WORLD!=='undefined'&&WORLD.isSwimming&&WORLD.isSwimming())v=Math.min(v,1.5); /* the page: past 1.4 m of water it swims at 1.5 */
+  const _dv=(typeof DEV_SPEED_MUL!=='undefined')?DEV_SPEED_MUL:1;
+  return {dx:-Math.sin(yaw),dz:-Math.cos(yaw),v:v*_dv,still:v<=0};}
+/* after the step: the beast under you (or where it stands), its km, and the gait dropped to a stand against a wall */
+function mountAfter(dt,x0,z0,want){const R=mountRec();if(!R)return;const inW=mountInWorld()&&!isInterior();
+  if(MOUNT.on||MOUNT.tr){if(inW){const d=Math.hypot(px-x0,pz-z0);R.km+=d/1000;if(MOUNT.on&&want>0&&d<want*.1){MOUNT.gait=0;MOUNT.gallop=false;}R.x=px;R.z=pz;R.yaw=yaw;}}
+  if(!inW){if(MOUNT.g)MOUNT.g.visible=false;return;}
+  const sc=WORLD.scene;if(!sc)return;const g=mountBuild();if(!g)return;if(g.parent!==sc)sc.add(g);
+  const far=Math.hypot(R.x-px,R.z-pz)>320;g.visible=!far;if(far)return;
+  const y=typeof activeTerrainH==='function'?activeTerrainH(R.x,R.z):0;g.position.set(R.x,y,R.z);g.rotation.y=R.yaw+Math.PI;}
