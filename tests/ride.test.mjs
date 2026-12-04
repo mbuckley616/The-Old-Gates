@@ -43,6 +43,8 @@ check('mounted: you sit where it stood, the eye at 2.5 m, its body in the world 
 // (1.45 m at its build of 1.6) plus RIDE.pad, the knees out round the barrel; on main it stood in the horse, the pelvis at a standing 1.03
 await page.evaluate(() => { thirdPerson = true; });
 await g.frames(12);
+/* S3002 — the skirt is seated once the horse's kit body is built and you have sat three full frames: on a slow runner that comes after 12 frames (CI, #2408), so wait on it */
+await until(() => { const H = TP.rig && TP.rig.rig.hb; return !!(H && H.rideSkirt); }, 240000);
 const seat = await page.evaluate(() => { const R = TP.rig, H = MOUNT.g, by = R && R.rig.hb && R.rig.hb.P.byName, v = new THREE.Vector3();
   const at = n => { const b = by && by[n]; if (!b) return null; b.getWorldPosition(v); return { y: +(v.y - H.position.y).toFixed(3), x: v.x, z: v.z }; };
   const p = at('pelvis.L'), kl = at('lowerleg01.L'), kr = at('lowerleg01.R'); thirdPerson = false;
@@ -105,7 +107,10 @@ const buy = await page.evaluate(() => { delete worldState.mount; mountDrop(); co
   gold = 300; out.paid = T.follow[0].fn(); out.gold1 = gold; const R = worldState.mount; out.rec = R && { kind: R.kind, dx: +(R.x - house.exitX).toFixed(2), dz: +(R.z - house.exitZ).toFixed(2), km: R.km };
   out.again = T.response; out.againOpts = T.follow.length; return out; });
 console.log(JSON.stringify(buy));
-check('an inn in the Gatelands sells a Gatelands horse at 250 gold; short of it nothing is sold; bought, it stands 2 m beside the door, and one is enough', /a Gatelands horse, 250 gold/.test(buy.resp) && buy.opts[0] === 'The Gatelands horse. 250 gold.' && /That is 250 gold, and you have 100/.test(buy.poor) && !buy.poorRec && buy.gold0 === 100 && /yours\. It waits at the door/.test(buy.paid) && buy.gold1 === 50 && buy.rec && buy.rec.kind === 'gatelands' && buy.rec.dx === 2 && buy.rec.dz === 0 && /yours already/.test(buy.again) && buy.againOpts === 0, buy);
+check('an inn in the Gatelands sells a Gatelands horse at 250 gold; short of it nothing is sold; bought, it stands 2 m beside the door, and one is enough', buy.resp === "There's a Gatelands horse at 250 gold in the stable, if your road's long enough to want one." && buy.opts[0] === 'The Gatelands horse. 250 gold.' && /^250 gold, and you've 100\. A beast is bought/.test(buy.poor) && !buy.poorRec && buy.gold0 === 100 && /yours, and the road's the shorter for it\. It's waiting at the door/.test(buy.paid) && buy.gold1 === 50 && buy.rec && buy.rec.kind === 'gatelands' && buy.rec.dx === 2 && buy.rec.dz === 0 && /^You've a Gatelands horse at the door already/.test(buy.again) && buy.againOpts === 0, buy);
+// S3001 — the stable speaks by the keeper's people (Finding 58): a Markman's stable joins its two beasts with 'or'
+const ppl = await page.evaluate(() => ({ mark: MOUNT_LINES.markman.stable('a Fjord horse at 220 gold or a Reindeer at 180 gold'), aur: MOUNT_LINES.aurennais.poor(120, 40), old: MOUNT_LINES.oldblood.not, none: !!MOUNT_LINES.nobody }));
+check('the stable\'s lines by people: Markman, Aurennais, Old Blood', ppl.mark === 'Stable\'s got a Fjord horse at 220 gold or a Reindeer at 180 gold.' && ppl.aur === 'The price is 120 gold, Master, and your purse holds 40. The house regrets it cannot write the difference.' && ppl.old === 'Then not.' && !ppl.none, ppl);
 const far = await page.evaluate(y => { const R = worldState.mount; R.x = px - Math.sin(y) * 200; R.z = pz - Math.cos(y) * 200; return { ok: mountWhistle(), call: !!MOUNT.call }; }, set.yaw);
 await page.evaluate(() => { const R = worldState.mount; let y = 0; for (let a = 0; a < 32; a++) { y = a * Math.PI / 16; let ok = true;
   for (let s = .5; s <= 20; s += .5) if (currentZoneSolid(px - Math.sin(y) * s, pz - Math.cos(y) * s, activeTerrainH(px - Math.sin(y) * s, pz - Math.cos(y) * s))) { ok = false; break; } if (ok) break; }
@@ -146,6 +151,44 @@ await g.frames(2);
 const ft = await page.evaluate(() => { const R = worldState.mount; return { on: MOUNT.on, d: +Math.hypot(R.x - px, R.z - pz).toFixed(2) }; });
 console.log(JSON.stringify({ ft0, ft }));
 check('fast travel in the saddle costs half the walk\'s minutes and you arrive mounted', ft0 && ft0.ok && ft0.on && ft0.mins === ft0.half && ft0.half < ft0.full && ft.on && ft.d < .01, { ft0, ft });
+// S3000 — a blow in the saddle lands on the beast; a heavy one throws you (0.8 s) and lands on you; struck under 40% it throws you and bolts
+// for its stable, out of sight, and stands there at dawn, where the ostler asks 15 gold for its care
+const bl = await page.evaluate(() => { const R = worldState.mount, K = MOUNT_KINDS[R.kind], out = { hp0: R.health, max: K.hp };
+  MOUNT.on = true; MOUNT.tr = null; px = R.x; pz = R.z; PHP = maxHP; const step = n => { for (let i = 0; i < n; i++) mountStep(1 / 60); };
+  const foe = h => ({ name: 'Bandit', x: px + 1, z: pz, _heavy: h });
+  const p0 = PHP; executeStrike(foe(false), 20, performance.now()); out.light = { hp: R.health, php: p0 - PHP, on: MOUNT.on };
+  const p1 = PHP; executeStrike(foe(true), 20, performance.now()); out.heavy = { tr: MOUNT.tr, on: MOUNT.on, php: p1 - PHP, hp: R.health, riding: mountRiding() };
+  step(60); out.landed = { tr: MOUNT.tr, on: MOUNT.on, d: +Math.hypot(px - R.x, pz - R.z).toFixed(2) };
+  PHP = maxHP; MOUNT.on = true; MOUNT.tr = null; px = R.x; pz = R.z; R.health = 50; const p2 = PHP, m = worldState.gameTimeAbsMinutes;
+  executeStrike(foe(false), 10, performance.now()); out.bolt = { tr: MOUNT.tr, on: MOUNT.on, php: p2 - PHP, hp: R.health, away: R.away, wait: R.away - m, owed: R.owed, flee: !!R.flee };
+  step(60); for (let i = 0; i < 60 * 40 && R.flee; i++) mountAwayTick(R, 1 / 60);
+  mountAfter(1 / 60, px, pz, 0); out.gone = { d: Math.round(Math.hypot(px - R.x, pz - R.z)), flee: !!R.flee, shown: !!(MOUNT.g && MOUNT.g.visible), whistle: mountWhistle(), near: mountNear() };
+  const house = { name: R.home.name }; const T = mountTopics(house).find(t => /bolted/.test(t.label)); out.before = T && T.response;
+  worldState.gameTimeAbsMinutes = R.away; mountAwayTick(R, 1 / 60); out.home = { away: !!R.away, d: +Math.hypot(R.x - R.home.x, R.z - R.home.z).toFixed(2) };
+  px = R.x + 1.5; pz = R.z; yaw = Math.atan2(-(R.x - px), -(R.z - pz)); out.prompt = mountPrompt(); out.refused = mountInteract() && !MOUNT.tr;
+  const T2 = mountTopics(house).find(t => /bolted/.test(t.label)); out.at = T2 && T2.response; gold = 10; out.poor = T2.follow[0].fn(); out.owedPoor = R.owed;
+  gold = 20; out.paid = T2.follow[0].fn(); out.after = { hp: R.health, owed: R.owed, gold }; out.other = mountTopics({ name: 'Another Inn' }).length; return out; });
+console.log(JSON.stringify(bl));
+check('in the saddle a foe\'s blow lands on the beast (120 → 100), not on you', bl.light.hp === bl.max - 20 && bl.light.php === 0 && bl.light.on, bl);
+check('a heavy blow throws you from the saddle and lands on you; you are down at its side in 0.8 s', bl.heavy.tr === 'thrown' && !bl.heavy.on && !bl.heavy.riding && bl.heavy.php > 0 && bl.heavy.hp === bl.light.hp && bl.landed.tr === null && !bl.landed.on && Math.abs(bl.landed.d - 1.2) < .05, bl);
+check('struck under 40% it throws you and bolts (galloping off, then gone from sight), owed 15 gold of care at its stable by the next dawn; no whistle reaches it', bl.bolt.tr === 'thrown' && bl.bolt.php === 0 && bl.bolt.hp === 40 && bl.bolt.wait > 0 && bl.bolt.wait <= 1440 && (bl.bolt.away % 1440) === 300 && bl.bolt.owed === 15 && bl.bolt.flee && bl.gone.d > 5 && !bl.gone.flee && !bl.gone.shown && !bl.gone.whistle && !bl.gone.near && /Not in yet/.test(bl.before), bl);
+check('at dawn it stands at its stable; the ostler there keeps it until 15 gold is paid, and paid its health is full', !bl.home.away && bl.home.d < .01 && /wants 15 gold for its care/.test(bl.prompt) && bl.refused && /15 gold/.test(bl.at) && /you have 10/.test(bl.poor) && bl.owedPoor === 15 && /fit to ride/.test(bl.paid) && bl.after.hp === bl.max && bl.after.owed === undefined && bl.after.gold === 5 && bl.other === 1, bl);
+// S3002 — growth by km: the gallop bar lasts 12.5 s green, 18 steady (15 km), 25 seasoned (50 km); a green beast shies 1 s at one wolf
+// within 15 m, a steady one at three, a seasoned one never
+const gw = await page.evaluate(() => { const R = worldState.mount, out = { bar: {}, shy: {} }; const km0 = R.km;
+  const ride = () => { MOUNT.on = true; MOUNT.tr = null; MOUNT.shyT = 0; MOUNT.shyLatch = false; px = R.x; pz = R.z; };
+  for (const km of [0, 20, 60]) { ride(); R.km = km; MOUNT.gait = 3; MOUNT.gallop = true; MOUNT.shiftHeld = true; K['ShiftLeft'] = true; MOUNT.stam = 100;
+    mountStep(1); out.bar[km] = +(100 - MOUNT.stam).toFixed(2); }
+  K['ShiftLeft'] = false; MOUNT.gallop = false;
+  const wolves = n => { const w = []; for (let i = 0; i < n; i++) w.push({ name: 'Wolf', x: px + 10, z: pz + i, hp: 10, _test: 1 }); ZE.push(...w); return w; };
+  const clear = () => { for (let i = ZE.length - 1; i >= 0; i--) if (ZE[i]._test) ZE.splice(i, 1); };
+  const run = (km, n) => { ride(); R.km = km; MOUNT.gait = 3; const s0 = MOUNT.shies || 0; wolves(n); const still = []; for (let i = 0; i < 90; i++) { const st = mountStep(1 / 60); still.push(st && st.v === 0 ? 1 : 0); } clear();
+    return { shies: (MOUNT.shies || 0) - s0, stopped: still.reduce((a, b) => a + b, 0), after: still.slice(70).every(x => !x) }; };
+  out.shy.green1 = run(0, 1); out.shy.steady1 = run(20, 1); out.shy.steady3 = run(20, 3); out.shy.seasoned3 = run(60, 3);
+  R.km = km0; MOUNT.on = false; MOUNT.gait = 0; return out; });
+console.log(JSON.stringify(gw));
+check('the gallop bar by stage: 8 a second green, 100/18 steady, 4 seasoned', gw.bar[0] === 8 && gw.bar[20] === 5.56 && gw.bar[60] === 4, gw);
+check('shying: a green beast at one wolf stops 1 s, once; steady not at one, at three; seasoned never', gw.shy.green1.shies === 1 && Math.abs(gw.shy.green1.stopped - 60) <= 1 && gw.shy.green1.after && gw.shy.steady1.shies === 0 && gw.shy.steady1.stopped === 0 && gw.shy.steady3.shies === 1 && gw.shy.seasoned3.shies === 0 && gw.shy.seasoned3.stopped === 0, gw);
 stop();
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

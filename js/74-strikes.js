@@ -814,6 +814,7 @@ function executeStrike(e, rawDmg, now){
   const _hv = e._heavy ? foeHeavyRow(e) : null; e._heavy = false; // S1136 — this blow's heavy row, spent with it
   // S275 — mid-roll you are not there to be hit
   if(rollUntouchable(now/1000)){sndSwing();e._lunge=.3;showMsg(`${e.name} strikes empty air.`,'#c8b880');if(e._spar&&typeof sparBlow==='function')sparBlow(e,'roll');return;}
+  if(typeof mountBlow==='function'&&mountBlow(e,rawDmg,_hv))return; /* S3000 — in the saddle the beast takes the blow; a heavy one throws you and lands on you below */
   const sh = EQ.offhand;
   const hasShield = sh && sh.shieldType==='shield';
   // v65 — Block reduction tier (canon order):
