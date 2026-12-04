@@ -1547,6 +1547,8 @@ function mountStep(dt){const R=mountRec();
   if(MOUNT.gallop){MOUNT.stam=Math.max(0,MOUNT.stam-MOUNT_DRAIN*dt);if(MOUNT.stam<=0)MOUNT.gallop=false;}
   else MOUNT.stam=Math.min(100,MOUNT.stam+MOUNT_GAITS[MOUNT.gait].st*dt);
   let v=MOUNT.gallop?KD.gallop:MOUNT_GAITS[MOUNT.gait].v;
+  if(v>0&&mountSteep(R.kind,-Math.sin(yaw),-Math.cos(yaw))){MOUNT.gait=0;MOUNT.gallop=false;v=0;if(!MOUNT.steepMsg||performance.now()-MOUNT.steepMsg>2500){MOUNT.steepMsg=performance.now();showMsg(`Too steep for your ${R.name}.`,'#dd8844');}} /* S2989 — past its slope it stops */
+  else if(v>0){const G=mountGroundHere(R.kind);v*=G.m;if(G.pad)v=Math.min(v,MOUNT_GAITS[1].v);} /* S2989 — mud, deep snow, sand, the road; a town's pad at a walk */
   if(typeof WORLD!=='undefined'&&WORLD.isSwimming&&WORLD.isSwimming())v=Math.min(v,1.5); /* the page: past 1.4 m of water it swims at 1.5 */
   const _dv=(typeof DEV_SPEED_MUL!=='undefined')?DEV_SPEED_MUL:1;
   return {dx:-Math.sin(yaw),dz:-Math.cos(yaw),v:v*_dv,still:v<=0};}
@@ -1592,3 +1594,28 @@ function mountCome(R,dt){if(!MOUNT.call)return;if(MOUNT.on||MOUNT.tr||!mountInWo
   const sol=(x,z)=>typeof currentZoneSolid==='function'&&currentZoneSolid(x,z,typeof activeTerrainH==='function'?activeTerrainH(x,z):0);
   if(!sol(nx,R.z))R.x=nx;if(!sol(R.x,nz))R.z=nz;
   R.yaw=Math.atan2(-ux,-uz);if(d-Math.hypot(px-R.x,pz-R.z)<st*.5)MOUNT.call=false;} /* something in the way: it stops where it is (no path-finding yet) */
+/* Session 2989 — riding's third slice: the ground, and fast travel (riding.md, "The ground" and "The rest"). Past its slope the beast stops
+   (the rise or fall over the next 2 m against the kind's: a Gatelands horse 35°, the fjord horse 40, the reindeer and the mule 42, the camel
+   30): the gait drops to a stand, and you dismount and climb. Mud takes 30% off, deep snow 40% (not the fjord horse or the reindeer), sand off a
+   road 30% (not the camel); on a road the Gatelands horse goes 10% faster. Inside a town's pad (a village's, town's, city's, port's,
+   garrison's or outpost's) it walks: no faster than 1.7. Water past 1.4 m: 1.5 (S2987). Read once a quarter second, as your own footing is.
+   Fast travel mounted costs half the minutes and brings the beast under you; on foot it brings it if it is within the whistle's reach. */
+const MOUNT_GROUND={mud:.7,deep:.6,sand:.7,road:1.1,ahead:2,snowOwn:{fjord:1,reindeer:1},sandOwn:{camel:1},padKinds:{village:1,town:1,city:1,port:1,garrison:1,outpost:1}};
+const _mntG={at:-1e9,x:0,z:0,m:1,pad:false,why:''};
+function mountGroundAt(kind,x,z){const G=MOUNT_GROUND,out={m:1,pad:false,why:''};if(typeof footOutside!=='function'||!footOutside())return out;
+  try{for(const t of SITES){if(!G.padKinds[t.kind])continue;if(Math.hypot(x-t.x,z-t.z)<(t.pad||0)){out.pad=true;break;}}}catch(e){}
+  let road=false;try{const ri=roadInfo(x,z);road=!!(ri&&ri.d<ROAD_HALF);}catch(e){}
+  if(road){if(kind==='gatelands'){out.m=G.road;out.why='road';}return out;}
+  const f=footingAt(x,z);
+  if(f.k==='mud'){out.m=G.mud;out.why='mud';}
+  else if(f.k==='deep'&&!G.snowOwn[kind]){out.m=G.deep;out.why='deep snow';}
+  else{try{if(!stampAt(x,z)&&CLIMATE.sand[specBiome(x,z)]&&!G.sandOwn[kind]){out.m=G.sand;out.why='sand';}}catch(e){}}
+  return out;}
+function mountGroundHere(kind){const now=performance.now();if(now-_mntG.at>250||Math.hypot(px-_mntG.x,pz-_mntG.z)>1){Object.assign(_mntG,mountGroundAt(kind,px,pz));_mntG.at=now;_mntG.x=px;_mntG.z=pz;}return _mntG;}
+/* too steep the way it faces: the rise or fall over MOUNT_GROUND.ahead m, in degrees, against the kind's */
+function mountSteep(kind,fx,fz){if(!mountInWorld()||typeof activeTerrainH!=='function')return false;const a=MOUNT_GROUND.ahead,h0=activeTerrainH(px,pz),h1=activeTerrainH(px+fx*a,pz+fz*a);
+  return Math.atan2(Math.abs(h1-h0),a)*180/Math.PI>MOUNT_KINDS[kind].slope;}
+/* fastTravel's (83-world-generator.js): the minutes' multiplier, and the beast brought after the jump */
+function mountTravelMul(){return mountRiding()?.5:1;}
+function mountTravelled(x0,z0){const R=mountRec();if(!R||mountRiding())return;if(Math.hypot(R.x-x0,R.z-z0)>mountStage(R).reach)return;
+  R.x=px+Math.cos(yaw)*2;R.z=pz-Math.sin(yaw)*2;R.yaw=yaw;MOUNT.call=false;}

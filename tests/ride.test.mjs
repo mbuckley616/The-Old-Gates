@@ -8,10 +8,16 @@ const g = await boot(); const { page } = g;
 await g.intoWorld();
 const stop = g.keepAlive();
 // a heading with 120 m of open ground ahead, and the beast given 2 m to the right of it
+// S2989: on firm open ground outside any town's pad and off the roads (a pad is a walk, a road the Gatelands horse's +10%), clear weather
 const set = await page.evaluate(() => {
-  let best = null;
-  for (let a = 0; a < 32 && !best; a++) { const y = a * Math.PI / 16, fx = -Math.sin(y), fz = -Math.cos(y); let ok = true;
-    for (let s = 1; s <= 120; s += 1) if (currentZoneSolid(px + fx * s, pz + fz * s)) { ok = false; break; } if (ok) best = y; }
+  const wx = WORLD.wx; wx.type = 'clear'; wx.next = 'clear'; wx.k = 1; wx.cover = 0;
+  const firm = (x, z) => { const G = mountGroundAt('gatelands', x, z); return G.m === 1 && !G.pad; };
+  let best = null, at = null;
+  for (let r = 0; r <= 400 && best == null; r += 20) for (let k = 0; k < (r ? 16 : 1) && best == null; k++) { const ox = px + Math.cos(k / 16 * 6.283) * r, oz = pz + Math.sin(k / 16 * 6.283) * r;
+    for (let a = 0; a < 16 && best == null; a++) { const y = a * Math.PI / 8, fx = -Math.sin(y), fz = -Math.cos(y); let ok = true;
+      for (let s = 0; s <= 120 && ok; s += 2) { const x = ox + fx * s, z = oz + fz * s; if (currentZoneSolid(x, z)) ok = false; else if (s <= 60 && (!firm(x, z) || Math.atan2(Math.abs(activeTerrainH(x + fx * 2, z + fz * 2) - activeTerrainH(x, z)), 2) > .5)) ok = false; }
+      if (ok) { best = y; at = { x: ox, z: oz }; } } }
+  if (at) { px = at.x; pz = at.z; jumpY = activeTerrainH(px, pz); }
   yaw = best == null ? 0 : best; const R = mountGive('gatelands');
   window._mdt = []; const o = mountAfter; window._mAfterOrig = o;
   mountAfter = function (dt, x0, z0, want) { const r = o.apply(this, arguments); if (MOUNT.on) window._mdt.push({ dt, d: Math.hypot(px - x0, pz - z0), gait: MOUNT.gait, gallop: MOUNT.gallop, stam: MOUNT.stam }); return r; };
@@ -79,6 +85,31 @@ await page.evaluate(() => new Promise(r => { const t0 = Date.now(); const t = se
 const came = await page.evaluate(() => { const R = worldState.mount; return { d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), call: !!MOUNT.call, hit: currentZoneSolid(R.x, R.z, activeTerrainH(R.x, R.z)) }; });
 console.log(JSON.stringify({ far, near, came }));
 check('G at 200 m: a green beast does not hear; at 16 m it comes on at a canter and stops 2 m off', !far.ok && !far.call && near.ok && near.call && !came.call && Math.abs(came.d - 2) < .1, { far, near, came });
+// S2989 — the ground: a road +10% for the Gatelands horse only, mud −30%, deep snow −40% but not for the reindeer, a town's pad at a walk;
+// past its slope it stops (the camel 30°, the mule 42°); fast travel mounted costs half the minutes and brings the beast under you
+const gr = await page.evaluate(() => { const out = {}; const wx = WORLD.wx, keep = { type: wx.type, cover: wx.cover };
+  let road = null, soil = null; for (let r = 4; r < 400 && !(road && soil); r += 3) for (let a = 0; a < 24; a++) { const x = px + Math.cos(a / 24 * 6.283) * r, z = pz + Math.sin(a / 24 * 6.283) * r;
+    const ri = roadInfo(x, z), on = ri && ri.d < ROAD_HALF; if (on && !road) road = { x, z }; if (!on && !soil && !stampAt(x, z) && slopeNormalY(x, z) > .8 && worldH(x, z) > 5 && !CLIMATE.sand[specBiome(x, z)] && !SITES.some(t => Math.hypot(x - t.x, z - t.z) < (t.pad || 0))) soil = { x, z }; }
+  out.found = { road: !!road, soil: !!soil };
+  if (road) { out.roadH = mountGroundAt('gatelands', road.x, road.z).m; out.roadM = mountGroundAt('mule', road.x, road.z).m; }
+  if (soil) { wx.type = 'rain'; wx.cover = 0; out.mud = mountGroundAt('gatelands', soil.x, soil.z); wx.type = 'clear'; wx.cover = .95; out.deepH = mountGroundAt('gatelands', soil.x, soil.z).m; out.deepR = mountGroundAt('reindeer', soil.x, soil.z).m; }
+  wx.type = keep.type; wx.cover = keep.cover;
+  const town = SITES.find(t => MOUNT_GROUND.padKinds[t.kind] && t.pad); out.pad = town ? mountGroundAt('gatelands', town.x, town.z).pad : null;
+  const keepH = activeTerrainH, x0 = px; activeTerrainH = (x, z) => (x - x0) * .7; /* a 35° rise toward +x */
+  const facing = () => { yaw = -Math.PI / 2; return [-Math.sin(yaw), -Math.cos(yaw)]; }; const [fx, fz] = facing();
+  out.steepCamel = mountSteep('camel', fx, fz); out.steepMule = mountSteep('mule', fx, fz); activeTerrainH = keepH; return out; });
+console.log(JSON.stringify(gr));
+check('a road speeds the Gatelands horse 10% and not the mule; mud takes 30% off; deep snow 40%, not for the reindeer; a town\'s pad is a walk', gr.found.road && gr.found.soil && gr.roadH === 1.1 && gr.roadM === 1 && gr.mud.m === .7 && gr.mud.why === 'mud' && gr.deepH === .6 && gr.deepR === 1 && gr.pad === true, gr);
+check('a 35° rise stops the camel (30°) and not the mule (42°)', gr.steepCamel === true && gr.steepMule === false, gr);
+await page.evaluate(() => { const R = worldState.mount; yaw = Math.atan2(-(R.x - px), -(R.z - pz)); mountInteract(); });
+await page.evaluate(() => new Promise(r => { const t0 = Date.now(); const t = setInterval(() => { if (MOUNT.on || Date.now() - t0 > 60000) { clearInterval(t); r(); } }, 50); }));
+const ft0 = await page.evaluate(() => { WORLD.devUnlockAll(); const t = SITES.filter(t => t.kind === 'town' || t.kind === 'village').map(t => ({ t, d: Math.hypot(t.x - px, t.z - pz) })).filter(o => o.d > 300).sort((a, b) => a.d - b.d)[0];
+  if (!t) return null; const a = WORLD.arrivalFor(t.t.id); const dist = Math.hypot(a.x - px, a.z - pz), m0 = worldState.gameTimeAbsMinutes; const ok = WORLD.fastTravel(t.t.id);
+  return { id: t.t.id, ok, on: MOUNT.on, dist: Math.round(dist), mins: Math.round(worldState.gameTimeAbsMinutes - m0), half: Math.round(dist / 3.83 / 60 * 60 * .5), full: Math.round(dist / 3.83 / 60 * 60), ax: a.x, az: a.z }; });
+await g.frames(10);
+const ft = await page.evaluate(() => { const R = worldState.mount; return { on: MOUNT.on, d: +Math.hypot(R.x - px, R.z - pz).toFixed(2) }; });
+console.log(JSON.stringify({ ft0, ft }));
+check('fast travel in the saddle costs half the walk\'s minutes and you arrive mounted', ft0 && ft0.ok && ft0.on && ft0.mins === ft0.half && ft0.half < ft0.full && ft.on && ft.d < .01, { ft0, ft });
 stop();
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

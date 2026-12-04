@@ -1889,9 +1889,9 @@ function genSettlement(site){
     noteFastTravel(id);
     if(typeof hubOpen!=='undefined'&&hubOpen&&typeof closeHub==='function')closeHub();
     const dist=Math.hypot(a.x-px,a.z-pz);
-    const mins=Math.round(dist/3.83/60*60); // one game hour per ~230u at a walk
+    const mins=Math.round(dist/3.83/60*60*(typeof mountTravelMul==='function'?mountTravelMul():1)); // one game hour per ~230u at a walk; S2989 — mounted, half (riding, 10-player.js)
     if(typeof advanceClock==='function')advanceClock(mins);else worldState.gameTimeMinutes+=mins;
-    enter(a.x,a.z,a.yaw,'🌍 '+a.name);
+    const _fx0=px,_fz0=pz;enter(a.x,a.z,a.yaw,'🌍 '+a.name);if(typeof mountTravelled==='function')mountTravelled(_fx0,_fz0); /* S2989 — the beast comes too */
     if(typeof addLog==='function')addLog('🗺️',`Travelled to ${a.name}.`);
     return true;
   }
