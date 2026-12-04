@@ -11,6 +11,8 @@
 // Session 2487: the Gate Isles off a Gatelands shore, climbed from the water to each ring's sill; a ship stops off their rock.
 // Session 2491: the Forgotten Aqueducts cut into a Gatelands hill, walked down the flight to the scree; the hole sealed to the bed's walker.
 // Session 2993: the Shattered Ridge (#2356 C) on a Gatelands ridge, its spires solid, the scatter cleared under them.
+// Session 3005: the Wildbloom Fens (#2393 B) are counted here; their own checks are tests/fens.test.mjs (this suite already runs near
+// run.mjs's 900 s on a slow runner).
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -420,8 +422,8 @@ const wf = await page.evaluate(() => { forceTime(23); const C = WORLD.CHUNK, out
     out[K.k] = { chunks: n, on, off, inRule: wonderFoeClear(G.x, G.z), out: wonderFoeClear(G.x + G.r + 200, G.z) }; }
   forceTime(13); return out; });
 console.log(JSON.stringify(wf));
-// S2574: eleven stand on seed 1, the Frostborn Vault on the Fields' old fell (#1892 A). S2993: twelve, with the Shattered Ridge.
+// S2574: eleven stand on seed 1, the Frostborn Vault on the Fields' old fell (#1892 A). S2993: twelve, with the Shattered Ridge. S3005: thirteen, with the Fens.
 const wk = Object.entries(wf).filter(([, v]) => v), off = wk.reduce((m, [, v]) => m + v.off, 0);
-check(`no chunk foe spawns on any of the ${wk.length} wonders' ground (${wk.map(([k, v]) => `${k} ${v.on} of ${v.chunks} chunks`).join(', ')}; ${off} without the rule)`, wk.length === 12 && wk.every(([, v]) => v.on === 0 && v.inRule && !v.out && v.chunks > 0), wf);
+check(`no chunk foe spawns on any of the ${wk.length} wonders' ground (${wk.map(([k, v]) => `${k} ${v.on} of ${v.chunks} chunks`).join(', ')}; ${off} without the rule)`, wk.length === 13 && wk.every(([, v]) => v.on === 0 && v.inRule && !v.out && v.chunks > 0), wf);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
