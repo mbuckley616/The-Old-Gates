@@ -74,7 +74,7 @@ function _enterGame(){
     if(invOpen){if(e2.code==='KeyI'||e2.code==='Escape')closeInv();return;}
     if(luOpen)return;
     if(e2.code==='Escape'){e2.preventDefault();openPauseLeaf();return;} // S690 — Esc in play, no panel open: the pause leaf
-    K[e2.code]=true;if(['KeyW','KeyS','KeyA','KeyD','KeyF','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e2.code))e2.preventDefault();if(e2.code==='KeyF'&&!(typeof stocksSeated==='function'&&stocksSeated()))castSpell();if(e2.code==='KeyI')openHub('inv');if(e2.code==='KeyE'){e2.preventDefault();interact();}
+    K[e2.code]=true;if(['KeyW','KeyS','KeyA','KeyD','KeyF','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e2.code))e2.preventDefault();if(e2.code==='KeyF'&&!(typeof stocksSeated==='function'&&stocksSeated()))castSpell();if(e2.code==='KeyI')openHub('inv');if(e2.code==='KeyE'){e2.preventDefault();interact();}if(e2.code==='KeyG'&&!e2.repeat&&typeof mountWhistle==='function')mountWhistle(); /* S2990 — the whistle (riding) */
     if(e2.code==='KeyQ'&&!e2.repeat)startRoll(performance.now()/1000,K); // S275 — the roll
     if(e2.code==='KeyH'&&!e2.repeat)toggleSheath(); // S1080 — sheathe or draw (#399)
     if(e2.code==='KeyB'&&!e2.repeat&&typeof quiverTurn==='function')quiverTurn(); /* S2779 — the quiver key, a bow or crossbow in hand */
@@ -268,7 +268,7 @@ function _enterGame(){
     }
     if(e2.button===1){e2.preventDefault();toggleLock();return;}
     if(playerStaggered(performance.now()/1000)&&(e2.button===0||e2.button===2))return; // S281 — staggered, open
-    if(typeof stocksSeated==='function'&&stocksSeated()&&(e2.button===0||e2.button===2))return; /* S2949 — sat in the stocks your hands are in the boards: no swing, no guard, no draw */
+    if(typeof stocksSeated==='function'&&stocksSeated()&&(e2.button===0||e2.button===2))return;if(typeof mountRiding==='function'&&mountRiding()&&(e2.button===0||e2.button===2))return; /* S2989 — no fighting from the saddle (riding A) */ /* S2949 — sat in the stocks your hands are in the boards: no swing, no guard, no draw */
     if(e2.button===2){
       // v64 — RMB while drawing a bow cancels the draw (no arrow consumed,
       // no release fired). Does NOT start a block — bow + shield are mutually
