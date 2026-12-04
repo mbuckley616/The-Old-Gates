@@ -1516,10 +1516,12 @@ function mountGive(kind,name){const K=MOUNT_KINDS[kind];if(!K)return null;mountD
 function mountDrop(){MOUNT.on=false;MOUNT.tr=null;MOUNT.t=0;mountUnbuild();}
 /* the beast's body taken out of the world (S2991: alone, so building it never sets you down) */
 function mountUnbuild(){if(MOUNT.g){try{if(MOUNT.g.parent)MOUNT.g.parent.remove(MOUNT.g);}catch(e){}}MOUNT.g=null;MOUNT.rig=null;MOUNT.builtFor=null;}
+const MOUNT_TACK={Mule:'Riding Mule',Reindeer:'Riding Reindeer',Camel:'Riding Camel'}; /* S3021 — the kit's riding plans (HC_KINDS, 34-creatures.js) */
 function mountBuild(){const R=mountRec();if(!R)return null;const key=R.kind+'|'+((typeof worldState!=='undefined'&&worldState.charId)||'');if(MOUNT.g&&MOUNT.builtFor===key)return MOUNT.g;mountUnbuild(); /* S2991 — was mountDrop: a body built the frame after E (bought, then mounted before the next frame) threw you off the mount */
   const K=MOUNT_KINDS[R.kind];let rg=null;try{rg=K.scale?buildWolf(K.body,K.scale):buildAnimal(K.body,null,K.isle);}catch(e){rg=null;}
   const g=new THREE.Group();if(rg){rg.hcKey='mount:'+((worldState&&worldState.charId)||'c');if(ANIMAL_ISLES.includes(K.isle))rg.hcIsland=K.isle;
     if(K.body==='Horse'||K.body==='Grey Horse')rg.hcKind=K.body==='Horse'?'Riding Horse':'Grey Riding Horse'; /* saddled, as the road's rider's (S2291) */
+    else if(MOUNT_TACK[K.body])rg.hcKind=MOUNT_TACK[K.body]; /* S3021 — the mule, the reindeer and the camel saddled too, and bridled or haltered */
     g.add(rg.root);}
   g.userData.mount=true;MOUNT.g=g;MOUNT.rig=rg;MOUNT.builtFor=key;return g;}
 /* Session 3016 — the saddlebag (riding.md, "It carries a saddlebag"; the kind's bag, +40 a Gatelands horse to +100 a camel). It counts as

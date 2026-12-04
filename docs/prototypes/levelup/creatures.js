@@ -408,10 +408,47 @@ P.shell = (B, o) => { const sp = B.spineAt(o.at), c = sp.p.clone().add(V(0, o.li
     const tris = []; for (let i = 1; i < pts.length - 1; i++) tris.push(0, i, i + 1); B.sheets.push({ pts, tris, bones: pts.map(() => B.by[sp.bone].i), cols }); }
 };
 // a saddle on the back (Session 773): a socket's first rider. A leather seat over a wool blanket, both draped over the spine
-P.saddle = (B, o) => { const sp = B.spineAt(o.at), fl = (B.plan.fur?.len || 0) * .8, R = sp.r * B.spineS[0] + fl, Ry = sp.r * B.spineS[1] + fl; // it sits on the fur, not under it
+P.saddle = (B, o) => { if (o.skin) return saddleOnSkin(B, o); const sp = B.spineAt(o.at), fl = (B.plan.fur?.len || 0) * .8, R = sp.r * B.spineS[0] + fl, Ry = sp.r * B.spineS[1] + fl; // it sits on the fur, not under it
   const drape = (r, ry, len, th, c) => { const g = new THREE.CylinderGeometry(1, 1, len, 24, 1, true, Math.PI / 2 - th / 2, th); g.rotateZ(Math.PI / 2); g.rotateY(Math.PI / 2); g.scale(r, ry, 1); const m = new THREE.Mesh(g, stdMat(c, { rough: .8 })); m.material.side = THREE.DoubleSide; m.position.copy(sp.p); return m; };
   B.bit(sp.bone, drape(R * 1.06, Ry * 1.06, o.len * 1.25, 2.3, B.tone('blanket'))); B.bit(sp.bone, drape(R * 1.09, Ry * 1.09, o.len, 1.6, B.tone('leather')));
   const horn = new THREE.Mesh(new THREE.CylinderGeometry(o.len * .05, o.len * .07, o.len * .22, 10), stdMat(B.tone('leather'), { rough: .6 })); horn.position.copy(sp.p).add(V(0, Ry * 1.12, o.len * .42)); B.bit(sp.bone, horn); };
+// Session 3021 — `skin`: the saddle laid on the grown hide, as the harness's straps are (P.straps), for a back the spine's capsules do not
+// describe (the camel's hump, the reindeer's withers): a blanket and a leather seat, each a sheet over the top of the trunk from `at`'s
+// length .5 behind to .5 ahead (the blanket 1.25 of `len`, `arc` degrees round the back each side, the seat `len` and `seatArc`), a girth
+// round the belly at its middle, and the horn rigid on the spine bone at the seat's front. Every point of a sheet is a point of the hide
+// lifted off it (over the fur), skinned as that point is, so the saddle bends with the back and follows a hump over its top.
+// `B.saddle` = { tris, lo, hi, pts } (the least and most lift over the point each was laid from, metres; the sheets' points) for the kit's check
+function saddleOnSkin(B, o) { (B.after ||= []).push(geo => {
+  const pos = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, n = pos.count, X = V(1, 0, 0);
+  const spineI = new Set(B.spineNames.map(nm => B.by[nm].i)), onTrunk = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { let bw = -1, bi = -1; for (let c = 0; c < 4; c++) { const w = SW.getComponent(i, c); if (w > bw) { bw = w; bi = SI.getComponent(i, c); } } onTrunk[i] = spineI.has(bi) ? 1 : 0; }
+  const frame = t => { const a = B.spineAt(t - .03).p, b = B.spineAt(t + .03).p, ax = b.clone().sub(a).normalize(); return { p: B.spineAt(t).p, ax, belly: X.clone().cross(ax).normalize() }; };
+  const fl = (B.plan.fur?.len || 0) * .8, v = V(0, 0, 0);
+  // the hide's farthest trunk point at t, `deg` round from the belly (180 the top of the back), lifted `lift` off it along that ray
+  const surf = (t, deg, lift) => { const F = frame(t), th = deg * DEG, dir = F.belly.clone().multiplyScalar(Math.cos(th)).addScaledVector(X, Math.sin(th)); let best = -1, R = 0;
+    // the narrowest cone that finds the hide: a wide one on a hump's steep side takes the crest's radius and floats the leather off it
+    for (const cone of [3, 6, 9]) { for (const any of [false, true]) { for (let i = 0; i < n; i++) { if (!any && !onTrunk[i]) continue; v.fromBufferAttribute(pos, i).sub(F.p); const along = v.dot(F.ax); if (Math.abs(along) > .025) continue;
+        v.addScaledVector(F.ax, -along); const r = v.length(); if (r < 1e-4 || v.dot(dir) / r < Math.cos(cone * DEG)) continue; if (r > R) { R = r; best = i; } } if (best >= 0) break; } if (best >= 0) break; }
+    return best < 0 ? null : { p: F.p.clone().addScaledVector(dir, R + lift), n: dir, src: best }; };
+  const spineLen = B.spineAt(0).p.distanceTo(B.spineAt(1).p), skinOf = i => ({ i: [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)], w: [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)] });
+  let tris = 0, lo = 1e9, hi = 0; const all = [];
+  const sheet = (len, arc, lift, tone, NR, NC) => { const pts = [], skin = [], cols = [], bones = [], tr = [], c0 = B.tone(tone), dt = len / spineLen; let last = null;
+    for (let i = 0; i <= NR; i++) { const t = o.at + (i / NR - .5) * dt;
+      for (let j = 0; j <= NC; j++) { let q = surf(t, 180 + (j / NC * 2 - 1) * arc, fl + lift); if (!q) q = last; last = q;
+        pts.push(q.p); skin.push(skinOf(q.src)); bones.push(SI.getX(q.src)); cols.push(c0.clone().multiplyScalar(.9 + .2 * (((i * 5 + j * 3) % 7) / 7)));
+        v.fromBufferAttribute(pos, q.src); const d = q.p.distanceTo(v); lo = Math.min(lo, d); hi = Math.max(hi, d); } }
+    for (let i = 0; i < NR; i++) for (let j = 0; j < NC; j++) { const a = i * (NC + 1) + j, b = a + NC + 1; tr.push(a, b, a + 1, a + 1, b, b + 1); }
+    B.sheets.push({ pts, tris: tr, bones, skin, cols }); tris += tr.length / 3; all.push(...pts); };
+  sheet(o.len * 1.25, o.arc ?? 66, .012, 'blanket', 10, 14);
+  sheet(o.len, o.seatArc ?? 46, .03, 'leather', 8, 10);
+  // the girth: a band round the trunk at the middle, from one side of the blanket's edge under the belly to the other
+  { const pts = [], skin = [], cols = [], bones = [], tr = [], c0 = B.tone('leather'), w = .05 / spineLen, N = 24, arc = o.arc ?? 66;
+    for (let j = 0; j <= N; j++) { const deg = 180 + arc + j / N * (360 - 2 * arc); for (const sd of [-1, 1]) { const q = surf(o.at + sd * w / 2, (deg % 360 + 360) % 360, fl + .008); if (!q) continue; pts.push(q.p); skin.push(skinOf(q.src)); bones.push(SI.getX(q.src)); cols.push(c0.clone()); } }
+    for (let k = 0; k + 3 < pts.length; k += 2) tr.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); B.sheets.push({ pts, tris: tr, bones, skin, cols }); tris += tr.length / 3; }
+  // the horn at the seat's front, standing off the leather
+  { const q = surf(o.at + o.len / spineLen * .42, 180, fl + .03), sp = B.spineAt(o.at), h = o.len * .2;
+    if (q) { const m = new THREE.Mesh(new THREE.CylinderGeometry(o.len * .05, o.len * .07, h, 10), stdMat(B.tone('leather'), { rough: .6 })); m.position.copy(q.p).addScaledVector(q.n, h * .45); m.quaternion.setFromUnitVectors(V(0, 1, 0), q.n); m.name = 'saddleHorn'; B.bit(sp.bone, m); tris += 40; } }
+  B.saddle = { tris, lo: +lo.toFixed(4), hi: +hi.toFixed(4), pts: all }; }); }
 // a bridle on the head (Session 2294, the road's rider's horse): the headstall laid on the grown skin of the head and jaw, rigid on the
 // head bone. A crownpiece over the poll behind the ears, a browband across the forehead, a noseband round the face, a cheekpiece down
 // each side to the bit's rings at the mouth's corners, and the bit's bar through the mouth between them. No throatlatch: the kit's
@@ -2379,7 +2416,18 @@ PLANS.ridinghorse = re(PLANS.horse, { name: 'Riding horse', src: 'OG-046 (beasts
 // a halter with its lead's ring under the chin (Session 2652: the string is tied nose to tail)
 PLANS.packcamel = re(PLANS.camel, { name: 'Pack camel', src: 'OG-046 (beasts of burden: the camel with its bales, the caravans)', coatAs: 'camel', scale: PLANS.camel.scale, speedK: PLANS.camel.speedK,
   palette: { ...PLANS.camel.palette, ...GEAR, pack: [.7, .62, .48] }, parts: [...PLANS.camel.parts, ['packs', { at: .5, len: .8, w: .32, h: .62, roll: false, sack: true, fit: 1.02, hang: .25, frame: { up: .64 } }], ['bridle', { halter: true }]] });
-export const HARNESSED = ['packmule', 'draughthorse', 'yokedox', 'ridinghorse', 'packcamel'];
+// the riding mule, reindeer and camel (Session 3021: the beasts the inns sell, riding.md's "By island", which the game rode bare: no saddle
+// under you and no rein in your hands). Each saddled on its hide where the game seats you: the seat's middle 7 cm ahead of your hips'
+// joint, as the riding horse's is (measured in the game: the pelvis at −.29, −.22 and −.27 along the body), in the
+// riding horse's colours; the mule bridled with a bit as the horse is, the reindeer and the camel in a halter, their reins tied at its ring
+const RIDE_TACK_TONES = { blanket: [.36, .17, .13], leather: [.235, .14, .08] };
+PLANS.ridingmule = re(PLANS.mule, { name: 'Riding mule', src: 'OG-046 (beasts of burden: the mule, saddled and bridled for a rider)', scale: PLANS.mule.scale, palette: { ...PLANS.mule.palette, ...RIDE_TACK_TONES },
+  parts: [...PLANS.mule.parts, ['saddle', { at: .38, len: .6, skin: true }], ['bridle', {}]] });
+PLANS.ridingreindeer = re(PLANS.reindeer, { name: 'Riding reindeer', src: 'OG-046 (beasts of burden: the reindeer, saddled, in a halter)', scale: PLANS.reindeer.scale, palette: { ...PLANS.reindeer.palette, ...RIDE_TACK_TONES },
+  parts: [...PLANS.reindeer.parts, ['saddle', { at: .41, len: .5, skin: true }], ['bridle', { halter: true }]] });
+PLANS.ridingcamel = re(PLANS.camel, { name: 'Riding camel', src: 'OG-046 (beasts of burden: the camel, saddled over its hump, in a halter)', coatAs: 'camel', scale: PLANS.camel.scale, speedK: PLANS.camel.speedK, palette: { ...PLANS.camel.palette, ...RIDE_TACK_TONES },
+  parts: [...PLANS.camel.parts, ['saddle', { at: .4, len: .7, skin: true }], ['bridle', { halter: true }]] });
+export const HARNESSED = ['packmule', 'draughthorse', 'yokedox', 'ridinghorse', 'packcamel', 'ridingmule', 'ridingreindeer', 'ridingcamel'];
 
 // ── Session 919: the corrupted (OG-088's second row; backlog L4, "corrupted animals by school"). A gate's antibodies wear
 // the animals of its country, and each is a change of shape, never a recolour: the gate's work shows in what grows out of it.
