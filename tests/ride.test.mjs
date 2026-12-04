@@ -171,6 +171,22 @@ check('in the saddle a foe\'s blow lands on the beast (120 → 100), not on you'
 check('a heavy blow throws you from the saddle and lands on you; you are down at its side in 0.8 s', bl.heavy.tr === 'thrown' && !bl.heavy.on && !bl.heavy.riding && bl.heavy.php > 0 && bl.heavy.hp === bl.light.hp && bl.landed.tr === null && !bl.landed.on && Math.abs(bl.landed.d - 1.2) < .05, bl);
 check('struck under 40% it throws you and bolts (galloping off, then gone from sight), owed 15 gold of care at its stable by the next dawn; no whistle reaches it', bl.bolt.tr === 'thrown' && bl.bolt.php === 0 && bl.bolt.hp === 40 && bl.bolt.wait > 0 && bl.bolt.wait <= 1440 && (bl.bolt.away % 1440) === 300 && bl.bolt.owed === 15 && bl.bolt.flee && bl.gone.d > 5 && !bl.gone.flee && !bl.gone.shown && !bl.gone.whistle && !bl.gone.near && /Not in yet/.test(bl.before), bl);
 check('at dawn it stands at its stable; the ostler there keeps it until 15 gold is paid, and paid its health is full', !bl.home.away && bl.home.d < .01 && /wants 15 gold for its care/.test(bl.prompt) && bl.refused && /15 gold/.test(bl.at) && /you have 10/.test(bl.poor) && bl.owedPoor === 15 && /fit to ride/.test(bl.paid) && bl.after.hp === bl.max && bl.after.owed === undefined && bl.after.gold === 5 && bl.other === 1, bl);
+// S2999 — growth by km: the gallop bar lasts 12.5 s green, 18 steady (15 km), 25 seasoned (50 km); a green beast shies 1 s at one wolf
+// within 15 m, a steady one at three, a seasoned one never
+const gw = await page.evaluate(() => { const R = worldState.mount, out = { bar: {}, shy: {} }; const km0 = R.km;
+  const ride = () => { MOUNT.on = true; MOUNT.tr = null; MOUNT.shyT = 0; MOUNT.shyLatch = false; px = R.x; pz = R.z; };
+  for (const km of [0, 20, 60]) { ride(); R.km = km; MOUNT.gait = 3; MOUNT.gallop = true; MOUNT.shiftHeld = true; K['ShiftLeft'] = true; MOUNT.stam = 100;
+    mountStep(1); out.bar[km] = +(100 - MOUNT.stam).toFixed(2); }
+  K['ShiftLeft'] = false; MOUNT.gallop = false;
+  const wolves = n => { const w = []; for (let i = 0; i < n; i++) w.push({ name: 'Wolf', x: px + 10, z: pz + i, hp: 10, _test: 1 }); ZE.push(...w); return w; };
+  const clear = () => { for (let i = ZE.length - 1; i >= 0; i--) if (ZE[i]._test) ZE.splice(i, 1); };
+  const run = (km, n) => { ride(); R.km = km; MOUNT.gait = 3; const s0 = MOUNT.shies || 0; wolves(n); const still = []; for (let i = 0; i < 90; i++) { const st = mountStep(1 / 60); still.push(st && st.v === 0 ? 1 : 0); } clear();
+    return { shies: (MOUNT.shies || 0) - s0, stopped: still.reduce((a, b) => a + b, 0), after: still.slice(70).every(x => !x) }; };
+  out.shy.green1 = run(0, 1); out.shy.steady1 = run(20, 1); out.shy.steady3 = run(20, 3); out.shy.seasoned3 = run(60, 3);
+  R.km = km0; MOUNT.on = false; MOUNT.gait = 0; return out; });
+console.log(JSON.stringify(gw));
+check('the gallop bar by stage: 8 a second green, 100/18 steady, 4 seasoned', gw.bar[0] === 8 && gw.bar[20] === 5.56 && gw.bar[60] === 4, gw);
+check('shying: a green beast at one wolf stops 1 s, once; steady not at one, at three; seasoned never', gw.shy.green1.shies === 1 && Math.abs(gw.shy.green1.stopped - 60) <= 1 && gw.shy.green1.after && gw.shy.steady1.shies === 0 && gw.shy.steady1.stopped === 0 && gw.shy.steady3.shies === 1 && gw.shy.seasoned3.shies === 0 && gw.shy.seasoned3.stopped === 0, gw);
 stop();
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

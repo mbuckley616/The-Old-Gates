@@ -1546,12 +1546,13 @@ function mountStep(dt){const R=mountRec();
   if(K['KeyA'])yaw+=MOUNT_TURN*dt;if(K['KeyD'])yaw-=MOUNT_TURN*dt;
   const KD=MOUNT_KINDS[R.kind];
   if(MOUNT.gait<3||!sh)MOUNT.gallop=false;else if(sh&&!MOUNT.shiftHeld&&MOUNT.stam>0)MOUNT.gallop=true;MOUNT.shiftHeld=sh;
-  if(MOUNT.gallop){MOUNT.stam=Math.max(0,MOUNT.stam-MOUNT_DRAIN*dt);if(MOUNT.stam<=0)MOUNT.gallop=false;}
+  if(MOUNT.gallop){MOUNT.stam=Math.max(0,MOUNT.stam-100/mountStage(R).bar*dt);if(MOUNT.stam<=0)MOUNT.gallop=false;} /* S2999 — the bar lasts 12.5 s green, 18 steady, 25 seasoned */
   else MOUNT.stam=Math.min(100,MOUNT.stam+MOUNT_GAITS[MOUNT.gait].st*dt);
   let v=MOUNT.gallop?KD.gallop:MOUNT_GAITS[MOUNT.gait].v;
   if(v>0&&mountSteep(R.kind,-Math.sin(yaw),-Math.cos(yaw))){MOUNT.gait=0;MOUNT.gallop=false;v=0;if(!MOUNT.steepMsg||performance.now()-MOUNT.steepMsg>2500){MOUNT.steepMsg=performance.now();showMsg(`Too steep for your ${R.name}.`,'#dd8844');}} /* S2991 — past its slope it stops */
   else if(v>0){const G=mountGroundHere(R.kind);v*=G.m;if(G.pad)v=Math.min(v,MOUNT_GAITS[1].v);} /* S2991 — mud, deep snow, sand, the road; a town's pad at a walk */
   if(typeof WORLD!=='undefined'&&WORLD.isSwimming&&WORLD.isSwimming())v=Math.min(v,1.5); /* the page: past 1.4 m of water it swims at 1.5 */
+  if(mountShy(R,dt))v=0; /* S2999 — shying at wolves, by its stage */
   const _dv=(typeof DEV_SPEED_MUL!=='undefined')?DEV_SPEED_MUL:1;
   return {dx:-Math.sin(yaw),dz:-Math.cos(yaw),v:v*_dv,still:v<=0};}
 /* after the step: the beast under you (or where it stands), its km, and the gait dropped to a stand against a wall */
@@ -1568,7 +1569,7 @@ function mountAfter(dt,x0,z0,want){const R=mountRec();if(!R)return;const inW=mou
    gives its name. G whistles: within reach (the page's growth table by km ridden, 150 m green, 300 steady, 600 seasoned) it comes to you
    at a canter and stops 2 m off; farther, nothing hears. Not indoors. */
 const MOUNT_SOLD={gatelands:['gatelands'],mark:['fjord','reindeer'],aurenne:['mule','camel']};
-const MOUNT_STAGES=[{at:0,w:'Green',reach:150},{at:15,w:'Steady',reach:300},{at:50,w:'Seasoned',reach:600}]; /* km ridden */
+const MOUNT_STAGES=[{at:0,w:'Green',reach:150,bar:12.5,shy:1},{at:15,w:'Steady',reach:300,bar:18,shy:3},{at:50,w:'Seasoned',reach:600,bar:25,shy:0}]; /* km ridden; bar: the gallop's seconds; shy: the wolves within 15 m it shies at (0 never) — S2999 */
 function mountStage(R){let s=MOUNT_STAGES[0];for(const S of MOUNT_STAGES)if((R&&R.km||0)>=S.at)s=S;return s;}
 function mountIsleAt(x,z){try{const c=WORLD.cellOf(x,z);return nationKeyOf(c[0],c[1])||'gatelands';}catch(e){return 'gatelands';}}
 /* bought at an inn: it stands beside the door the inn lets you out of */
@@ -1639,6 +1640,16 @@ function mountSteep(kind,fx,fz){if(!mountInWorld()||typeof activeTerrainH!=='fun
 function mountTravelMul(){return mountRiding()?.5:1;}
 function mountTravelled(x0,z0){const R=mountRec();if(!R||R.away||R.owed||mountRiding())return;if(Math.hypot(R.x-x0,R.z-z0)>mountStage(R).reach)return;
   R.x=px+Math.cos(yaw)*2;R.z=pz-Math.sin(yaw)*2;R.yaw=yaw;MOUNT.call=false;}
+/* Session 2999 — riding's growth by use (riding.md, "Growth by use"): a beast's km sets its stage, green, steady at 15 km, seasoned at 50.
+   The stage sets the gallop bar (12.5 s, 18, 25: the bar drains 100 over that many seconds; MOUNT_STAGES.bar), the whistle's reach
+   (S2990) and the shying. A green beast shies at a wolf within 15 m, a steady one only at a pack of three or more, a seasoned one never.
+   To shy is to stop dead for 1 s, the gallop dropped, the keys not heeded, then go on in the gait you left it in. It shies once as the
+   wolves close, and again only after they have dropped under its count. Riding gives your own skills nothing (the page). */
+const MOUNT_SHY_R=15,MOUNT_SHY_S=1;
+function mountWolvesNear(){let n=0;try{if(typeof ZE==='undefined'||!ZE)return 0;for(const e of ZE){if(!e||e.dead||!(e.hp>0)||!/Wolf\b/.test(e.name||''))continue;if(Math.hypot(e.x-px,e.z-pz)<=MOUNT_SHY_R)n++;}}catch(_){}return n;}
+function mountShy(R,dt){if(MOUNT.shyT>0){MOUNT.shyT-=dt;return true;}const need=mountStage(R).shy;if(!need){MOUNT.shyLatch=false;return false;}
+  const n=mountWolvesNear();if(n<need){MOUNT.shyLatch=false;return false;}if(MOUNT.shyLatch)return false;
+  MOUNT.shyLatch=true;MOUNT.shyT=MOUNT_SHY_S;MOUNT.gallop=false;MOUNT.shies=(MOUNT.shies||0)+1;showMsg(`Your ${R.name} shies at the ${n>1?'wolves':'wolf'}.`,'#dd8844');return true;}
 /* Session 2997 — riding's fourth slice: a blow in the saddle, and bolting home (riding.md, "A blow in the saddle"). No fighting from the
    saddle, so a foe's blow that lands while you ride lands on the beast (its health: 120; the mule 100, the camel 140), from the one
    resolver every melee blow goes through (executeStrike, 74-strikes.js), at the blow's raw damage: your armour is not on it. A heavy blow
