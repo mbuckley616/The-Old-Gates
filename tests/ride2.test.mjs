@@ -193,6 +193,15 @@ check('a cog takes the beast into her hold as you take the helm: 10 of her space
 check('a full hold leaves it ashore; a sloop cannot carry it, and away from a port it stays where it stands', /No room/.test(hd.full) && !hd.fullAboard && hd.wild === '' && !hd.wildKeep, hd);
 check('from a port a sloop leaves it in the port\'s stable, 2 gold a day begun, paid beside it; fast travel does not bring it', /stable at/.test(hd.sloop) && hd.keep && hd.keep.name === hd.keep.port && hd.keep.due === 2 && hd.travel && hd.due2 === 4 && /keep at the stable.*4 gold/.test(hd.prompt) && hd.poorKeep && !hd.paid.keep && hd.paid.gold === 6, hd);
 check('a ship sunk with it aboard: it is at its own stable by dawn, 15 gold of care', hd.sinkAboard && !hd.sunk.aboard && hd.sunk.away && hd.sunk.owed === 15, hd);
+// S3021 (the bodies builder) — the mule, the reindeer and the camel were ridden bare: no saddle, no bridle, so no rein from your hands. A camel
+// bought now is the kit's riding camel, saddled over its hump and in a halter, and mounted its reins run from the halter's ring to your hands
+await page.evaluate(() => { const R = worldState.mount; if (MOUNT.on || MOUNT.tr) mountDrop(); mountGive('camel'); thirdPerson = true; const C = worldState.mount; yaw = Math.atan2(-(C.x - px), -(C.z - pz)); });
+await until(() => MOUNT.rig && MOUNT.rig.hc && MOUNT.rig.hc.C && MOUNT.rig.hc.L <= 1, 180000);
+await clear(); await page.evaluate(() => mountInteract()); await until(() => MOUNT.on && !MOUNT.tr && TP_REINS.m && TP_REINS.m.visible, 120000);
+const tack = await page.evaluate(() => { const C = MOUNT.rig && MOUNT.rig.hc && MOUNT.rig.hc.C, B = C && C.B; let horn = false; if (C) C.root.traverse(o => { if (o.name === 'saddleHorn') horn = true; });
+  return { kind: MOUNT.rig && hcKind(MOUNT.rig), saddle: !!(B && B.saddle && B.saddle.tris > 0), horn, halter: !!(B && B.bridle && B.bridle.halter), reins: !!(TP_REINS.m && TP_REINS.m.visible) }; });
+console.log(JSON.stringify({ tack }));
+check('a bought camel is saddled over its hump and haltered, and mounted its reins run from the halter to your hands', tack.kind === 'Riding Camel' && tack.saddle && tack.horn && tack.halter && tack.reins, tack);
 stop();
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

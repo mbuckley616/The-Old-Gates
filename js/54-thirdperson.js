@@ -1409,7 +1409,8 @@ const TP_RIDE_BACK={Reindeer:1.0,Camel:1.84};
    his is. With nobody up they are left as a rider leaves them: along each side of the neck, from the bit to the side of the neck's middle
    and up onto the crest before the saddle, arched over the mane between. Through the 0.6 s up and the 0.4 s down every point and sag goes
    between the two by tpRideW. One mesh, one draw, 100 triangles; none until the beast's kit body (and its bridle) is built, and none on a
-   beast with no bridle (the mule's halter has its ring alone). The places on the hide are measured (tpReinsHide) */
+   beast with no bridle (since S3021 every beast the inns sell has one: the mule a bit, the reindeer and the camel a halter, whose one
+   ring holds both reins). The places on the hide are measured (tpReinsHide) */
 const TP_REINS={m:null,lie:[.01,.01,-.05,.01,.01],spots:[{t:.2,a:.45},{t:.55,a:1.3}],lift:.012,up:1.3,v:[0,1,2,3,4,5,6,7].map(()=>new THREE.Vector3()),box:new THREE.Box3()};
 function tpReinsHide(){if(TP_REINS.m)TP_REINS.m.visible=false;}
 function tpReinsSafe(){try{tpReins();}catch(e){tpReinsHide();if(!TP_REINS.warn){TP_REINS.warn=true;console.warn('reins',e);}}}

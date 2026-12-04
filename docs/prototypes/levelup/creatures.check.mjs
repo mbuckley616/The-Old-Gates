@@ -560,6 +560,16 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
   for (const [k, b] of Object.entries(bridle)) check(b.halter ? `${k}: the halter lies on the head (its straps ${b.lo}–${b.hi} cm off the hide), the lead's ring under the chin (${b.rings[0]} cm from the hide), ${b.tris} triangles`
     : `${k}: the bridle lies on the head (its straps ${b.lo}–${b.hi} cm off the hide), the bit's rings at the mouth (${b.rings.join(', ')} cm from the hide, ${b.apart} cm apart), ${b.tris} triangles`,
     b.halter ? b.lo > .3 && b.hi < 3 && b.rings[0] < 6 && b.apart < .01 && b.tris < 1500 : b.lo > .3 && b.hi < 3 && b.rings.every(r => r < 5) && b.apart > 8 && b.apart < 22 && b.tris < 1500, b);
+  // the saddle laid on the hide (Session 3021, the riding mule, reindeer and camel): every point of its blanket, seat and girth stands 0.5 to
+  // 6 cm off the hide's nearest point past the fur (on it, not sunk nor floating), over the camel's hump too, in under 800 triangles
+  const saddles = await page.evaluate(async () => { const K = await import('./creatures.js'), out = {};
+    for (const k of ['ridingmule', 'ridingreindeer', 'ridingcamel']) { const C = K.build(K.genome(k, k + ':check')), S = C.B.saddle; if (!S) { out[k] = null; continue; }
+      const hide = C.meshes.find(m => m.name === 'hide').geometry.attributes.position, box = S.pts.reduce((b, p) => [Math.min(b[0], p.z), Math.max(b[1], p.z)], [1e9, -1e9]), hp = [];
+      for (let i = 0; i < hide.count; i++) { const z = hide.getZ(i); if (z > box[0] - .15 && z < box[1] + .15) hp.push([hide.getX(i), hide.getY(i), z]); }
+      let lo = 1e9, hi = 0, top = -1e9; for (const p of S.pts) { let d = 1e9; for (const q of hp) d = Math.min(d, (p.x - q[0]) ** 2 + (p.y - q[1]) ** 2 + (p.z - q[2]) ** 2); d = Math.sqrt(d); lo = Math.min(lo, d); hi = Math.max(hi, d); top = Math.max(top, p.y); }
+      out[k] = { lo: +(lo * 100).toFixed(2), hi: +(hi * 100).toFixed(2), fur: +((C.plan.fur?.len || 0) * 80).toFixed(1), top: +top.toFixed(3), tris: S.tris, ring: !!C.B.bridle, halter: !!(C.B.bridle && C.B.bridle.halter) }; } return out; });
+  for (const [k, s] of Object.entries(saddles)) check(`${k}: the saddle lies on the hide (${s && s.lo}–${s && s.hi} cm off it, over ${s && s.fur} cm of fur), ${s && s.tris} triangles, and the reins have a ring to tie to${s && s.halter ? ' (the halter\'s)' : ''}`,
+    !!s && s.lo > .5 && s.hi < 6 + s.fur && s.tris < 800 && s.ring, s);
   check('no page errors', errs.length === 0, errs.slice(0, 3)); await page.close(); }
 if (process.argv.includes('--shots')) {
   const shot = async (name, q, w = 1920, h = 1080) => { const page = await browser.newPage({ viewport: { width: w, height: h } }); const errs = []; page.on('pageerror', e => errs.push(String(e)));
