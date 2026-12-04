@@ -302,12 +302,59 @@
       if(r()<.5){const cr=new THREE.Mesh(SK.rbox(.9,.8,.9,.05,2),new THREE.MeshLambertMaterial({color:0x7a5a28}));cr.position.set(bx,QY+.5,bz);cr.rotation.y=r();group.add(cr);} // S250 — the town's rounded crate
       else{const net=new THREE.Mesh(netHeapGeo(k),SETTLE_MAT);net.position.set(bx,QY+.1,bz);group.add(net);}} // S250 — a heap of net with cork floats (it was a wireframe cone)
     try{addDrownedArches(S,site,sd);}catch(e){console.warn('drowned arches',e);} /* S2200 — OG-125's causeway off a Gatelands port */
+    try{addHarbourLight(S,site,sd);}catch(e){console.warn('harbour light',e);} /* S3022 — Aurenne's harbour light on its mole (#2418 C) */
     // harbourmaster at the landward end of the quay
     const hx=startX+sd.dx*3-sd.dz*2,hz=startZ+sd.dz*3+sd.dx*2;
     const def=makeDef(site,S.reg,r,'Harbourmaster',pick(r,(NAMES[S.reg]||NAMES.irish).m),{x:hx,z:hz,bCol:0x2a3a5a,sCol:0xc09070,topics:[...ferryTopics(site),cargoTopic(site),{label:'What comes through here?',response:'Salt fish, timber, wool, and trouble. Mostly fish.'}]});
     def.role='Harbourmaster';
     const hn=spawnNPC(def,ang+Math.PI,true);hn.sched={type:'harbour',door:{x:hx,z:hz},plaza:{x:site.x,z:site.z}};S.npcs.push(hn); // v80 S235 — on the quay by day (was 'keeper': hidden 8–18 as if behind a counter)
   }
+
+  // S3022 (Michael's C on #2418, its third part; S3008's prototype, aurenne.js's harbour view: OG-061's lighthouse among the ports) — every
+  // Aurennais port's harbour light (PKIT.au.mole: pieces.js's aurenneLight, 32.7 m, on a mole of the quay's ashlar 45 m long and 9 wide),
+  // on the side of the quay away from the breakwater, the warehouse and the tithe house (the quay's +F, the tavern's side), past the tavern.
+  // Lines parallel to the quay from 34 m off it out to 70 m, 6 m apart: on each the mole's root is where the ground walking out from the town
+  // first comes down to the quay's height (1.1), with land behind it (over 1.1 three metres back, under 4); it passes when its whole length
+  // past 8 m and both its flanks stand in the sea between 0.5 and 14 m down, no road's bed, settlement solid or other site's pad is within
+  // 6 m of its root, and the light's head is at least 3 m down. The nearest line wins. Read when the port is built, after the cell's stamps.
+  // -> {x, z (the root), ry (+z out along the quay's heading), len, u, s0, depth} or null. New look only.
+  const MOLE_LEN=45,MOLE_W=9,MOLE_Y=1.1;
+  function harbourLightSpot(site,sd,sol){
+    if(!sd||site.kind!=='port'||window.OG_LOOK!=='new'||typeof PKIT==='undefined'||!PKIT.au||!PKIT.au.mole)return null;
+    let nk='';try{nk=nationKeyOf(...cellOf(site.x,site.z));}catch(e){}if(nk!=='aurenne')return null;
+    const q=quayLine(site,sd,MOLE_Y),F={x:sd.dz,z:-sd.dx},at=(u,s)=>[q.startX+sd.dx*s+F.x*u,q.startZ+sd.dz*s+F.z*u];
+    const hit=(x,z)=>(sol||[]).some(b=>{const dx=x-b.cx,dz=z-b.cz;if(b.c!==undefined){const lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c;return Math.abs(lx)<b.rx+3&&Math.abs(lz)<b.rz+3;}return Math.abs(dx)<b.rx+3&&Math.abs(dz)<b.rz+3;});
+    for(let u=34;u<=70;u+=6){let s0=null;for(let s=-40;s<=40;s+=.5){const h=worldH(...at(u,s));if(h<=MOLE_Y){s0=s;break;}}
+      if(s0==null)continue;{const hb=worldH(...at(u,s0-3));if(!(hb>MOLE_Y&&hb<4))continue;}
+      let ok=true,deep=0;for(let t=8;t<=MOLE_LEN&&ok;t+=3)for(const v of [-MOLE_W/2,0,MOLE_W/2]){const b=worldH(...at(u+v,s0+t));if(!(b<SEA_Y-.5&&b>SEA_Y-14)){ok=false;break;}deep=Math.min(deep,b);}
+      if(!ok||worldH(...at(u,s0+MOLE_LEN-4.5))>SEA_Y-3)continue;
+      const [x,z]=at(u,s0);let clear=true;
+      for(const v of [-MOLE_W/2,0,MOLE_W/2])for(const t of [-2,4,12]){const [px,pz]=at(u+v,s0+t),ri=roadInfo(px,pz,true);if((ri&&ri.d<ROAD_HALF+2)||hit(px,pz)){clear=false;break;}}
+      if(clear&&SITES.some(o=>o!==site&&o.pad>0&&Math.hypot(o.x-x,o.z-z)<o.pad+6))clear=false;
+      if(!clear)continue;
+      return {x:+x.toFixed(2),z:+z.toFixed(2),ry:Math.atan2(sd.dx,sd.dz),len:MOLE_LEN,u,s0,depth:+(MOLE_Y-deep+1.5).toFixed(2)};}
+    return null;}
+  // the mole and its light built (near: the kit, one mesh a material; far, past HOUSE_LOD.near: one vertex-coloured mesh and the fire, S.moleLod);
+  // the mole's top a platform you walk out on at the quay's height (the ground's where that stands higher, at the root), the light's base a
+  // solid; the fire its own mesh, shown from dusk to dawn with a light of 40 m (S.lamps, the settlement's lamps' switch)
+  function addHarbourLight(S,site,sd){
+    const M0=harbourLightSpot(site,sd,S.sol);S.harbourLight=M0?{...M0}:{none:true};if(!M0)return;
+    const K=PKIT.au.mole({len:M0.len,w:MOLE_W,depth:M0.depth},PKIT.stream(site.id+':light')),G=new THREE.Group();G.name='harbour light';G.userData.noBake=true;
+    K.group.position.set(M0.x,MOLE_Y,M0.z);K.group.rotation.y=M0.ry;G.add(K.group);S.group.add(G);
+    const co=Math.cos(M0.ry),s_=Math.sin(M0.ry),toW=(lx,lz)=>[M0.x+lx*co+lz*s_,M0.z-lx*s_+lz*co];
+    /* the fire: out of the merge, shown by the lamps' switch, with its light */
+    let glass=null;if(K.fire){K.fire.parent.updateMatrixWorld(true);glass=new THREE.Group();glass.name='harbour fire';K.fire.parent.remove(K.fire);K.group.updateMatrixWorld(true);
+      const [fx,fz]=toW(0,K.light.z);glass.position.set(fx,MOLE_Y+K.light.fire,fz);K.fire.position.set(0,0,0);K.fire.geometry.translate(0,-K.light.fire,0);glass.add(K.fire);S.group.add(glass);
+      const hl=regLight(0xffc070,0,40,site.id);hl.position.copy(glass.position);S.lamps.push({glass,light:hl});glass.visible=false;}
+    /* the far copy: every mesh baked into one on VC_MAT, each coloured by its material */
+    {const body=[],tint=m=>(m&&m.color?m.color.clone():new THREE.Color(0x999999)).multiplyScalar(m&&m.map?.85:1);G.updateMatrixWorld(true);const inv=G.matrixWorld.clone().invert();
+      K.group.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry;body.push([g,inv.clone().multiply(o.matrixWorld),tint(o.material),g!==o.geometry]);});
+      const lo=new THREE.Mesh(mergeGeos(body),VC_MAT);body.forEach(([g,,,tmp])=>{if(tmp)g.dispose();});lo.name='harbour light far';lo.userData.noBake=true;lo.castShadow=true;lo.receiveShadow=true;lo.visible=false;S.group.add(lo);
+      const [cx,cz]=toW(0,M0.len/2);S.moleLod={hi:G,lo,x:cx,z:cz,r:M0.len/2,tris:Math.round(lo.geometry.attributes.position.count/3)};}
+    /* walked: the mole's top, an axis-aligned box as the quay's (the shore's heading is one of the four); the light's base a solid */
+    {const [ax,az]=toW(-MOLE_W/2,-.5),[bx,bz]=toW(MOLE_W/2,M0.len);ZONES.world.platforms.push({x0:Math.min(ax,bx),x1:Math.max(ax,bx),z0:Math.min(az,bz),z1:Math.max(az,bz),yAt:(x,z)=>Math.max(MOLE_Y,worldH(x,z)),site:site.id,mole:true});}
+    {const B=K.light.base,[lx,lz]=toW(0,K.light.z);S.sol.push({cx:lx,cz:lz,rx:B/2,rz:B/2,c:co,s:s_,bt:'harbourlight'});}
+    S.harbourLight={...M0,tris:K.tris,draws:K.draws,top:+(MOLE_Y+K.light.top).toFixed(2),fireY:+(MOLE_Y+K.light.fire).toFixed(2),farTris:S.moleLod.tris};}
 
   // S2200 — the drowned arches beside a Gatelands port (OG-125, card F11; undersea.js's drownedArches as PKIT.places.arches): one Gatelands
   // port in two by its id keeps an old causeway running out parallel to its quay, on the side away from the breakwater and the berth, 22 to
