@@ -345,8 +345,10 @@
       W.push({s:f,v:col(k),y:T.Y[k]});W.push({s:f,v:col(k+1),y:T.Y[k+1]});W.push({s:mid(k+1),v:col(k+1),y:T.Y[k+1]});}
     W.push({s:mid(hi.b),v:inV(mid(hi.b),hi.v),y:T.Y[hi.b]});
     if(W.some(w=>Math.hypot(w.s,w.v)>Rin)){ /* no switchback fits (a small village's core): the road keeps its line, graded evenly from where it comes in to the middle's band */
-      const run=pts.slice(a0),Ls=[0];for(let i=1;i<run.length;i++)Ls.push(Ls[i-1]+Math.hypot(run[i].x-run[i-1].x,run[i].z-run[i-1].z));
-      const y0=baseH(A.x,A.z),y1=T.Y[bC],tot=Ls[Ls.length-1]||1;return (o=>atStart?o.reverse():o)(pts.slice(0,a0).concat(run.map((p,i)=>({x:p.x,z:p.z,fy:+(y0+(y1-y0)*Ls[i]/tot).toFixed(3)}))));}
+      let b0=a0;const y1=T.Y[bC],len=k=>{let L=0;for(let i=k+1;i<pts.length;i++)L+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);return L;};
+      while(b0>0&&len(b0)<8.5*Math.abs(y1-baseH(pts[b0].x,pts[b0].z)))b0--; /* S2997: the grade starts far enough out for 1 in 8.5 (c7_1_s1's road to the shore fell 10 m in 75, 1 in 7.5) */
+      const run=pts.slice(b0),Ls=[0];for(let i=1;i<run.length;i++)Ls.push(Ls[i-1]+Math.hypot(run[i].x-run[i-1].x,run[i].z-run[i-1].z));
+      const y0=baseH(pts[b0].x,pts[b0].z),tot=Ls[Ls.length-1]||1;return (o=>atStart?o.reverse():o)(pts.slice(0,b0).concat(run.map((p,i)=>({x:p.x,z:p.z,fy:+(y0+(y1-y0)*Ls[i]/tot).toFixed(3)}))));}
     if(!up)W.reverse();
     /* the corners rounded (a quadratic bend of ROUND metres each way), then the line sampled every STEP metres; heights along it by length */
     const L=[];for(let i=0;i<W.length;i++){const w=W[i],p=W[i-1],q=W[i+1];
