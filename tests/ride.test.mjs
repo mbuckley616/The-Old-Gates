@@ -8,6 +8,10 @@ const g = await boot({ dpr: .5 }); const { page } = g; /* half the pixels: the s
 await g.intoWorld();
 const stop = g.keepAlive();
 // the shard's runners draw a frame in seconds on software GL, so the suite waits on conditions, never on a count of frames
+// what holds the player's step (the loop's early return, 90-main.js): a quest's popup on a slow runner can open mid-suite and freeze a
+// mount's 0.6 s, as it should; held() names it and clear() closes the popups a test may meet, as g.hide() does
+const held = () => page.evaluate(() => { const q = document.getElementById('quest-popup'); return { qpop: !!(q && q.style.display === 'flex'), dlgOpen, luOpen, hubOpen, invOpen, shopOpen, lootOpen, nbOpen, intro: _introFadeActive, book: isBookOpen() }; });
+const clear = async () => { await g.hide(); await page.evaluate(() => { const q = document.getElementById('quest-popup'); if (q && q.style.display === 'flex' && typeof closeQuestUpdatePopup === 'function') closeQuestUpdatePopup(); }); };
 const until = (fn, ms = 120000) => page.waitForFunction(fn, null, { timeout: ms, polling: 100 }).catch(() => {});
 // a heading with 120 m of open ground ahead, and the beast given 2 m to the right of it
 // S2991: on firm open ground outside any town's pad and off the roads (a pad is a walk, a road the Gatelands horse's +10%), clear weather
@@ -27,7 +31,7 @@ const set = await page.evaluate(() => {
 });
 // face it and press E
 await page.evaluate(() => { const R = worldState.mount; yaw = Math.atan2(-(R.x - px), -(R.z - pz)); });
-await g.frames(2);
+await clear(); await g.frames(2);
 const up = await page.evaluate(() => ({ prompt: mountPrompt(), took: mountInteract(), tr: MOUNT.tr }));
 await until(() => MOUNT.on && _eyeHeightCur > 2.47);
 const on = await page.evaluate(() => { const R = worldState.mount; return { on: MOUNT.on, at: Math.hypot(px - R.x, pz - R.z), eye: +_eyeHeightCur.toFixed(2), body: !!(MOUNT.g && MOUNT.g.parent === WORLD.scene && MOUNT.rig), hcKey: MOUNT.rig && MOUNT.rig.hcKey,
@@ -101,11 +105,12 @@ const gr = await page.evaluate(() => { const out = {}; const wx = WORLD.wx, keep
 console.log(JSON.stringify(gr));
 check('a road speeds the Gatelands horse 10% and not the mule; mud takes 30% off; deep snow 40%, not for the reindeer; a town\'s pad is a walk', gr.found.road && gr.found.soil && gr.roadH === 1.1 && gr.roadM === 1 && gr.mud.m === .7 && gr.mud.why === 'mud' && gr.deepH === .6 && gr.deepR === 1 && gr.pad === true, gr);
 check('a 35° rise stops the camel (30°) and not the mule (42°)', gr.steepCamel === true && gr.steepMule === false, gr);
+const heldBefore = await held(); await clear();
 const re = await page.evaluate(() => { const R = worldState.mount; let a = 0; for (; a < 16; a++) { const x = R.x + Math.cos(a * Math.PI / 8) * 1.5, z = R.z + Math.sin(a * Math.PI / 8) * 1.5; if (!currentZoneSolid(x, z)) { px = x; pz = z; break; } }
   jumpY = activeTerrainH(px, pz); onGround = true; yaw = Math.atan2(-(R.x - px), -(R.z - pz));
   return { near: mountNear(), took: mountInteract(), tr: MOUNT.tr, on: MOUNT.on, onGround, dead, lid, zone: activeZoneId, swim: WORLD.isSwimming() }; });
-await until(() => MOUNT.on);
-const reOn = await page.evaluate(() => MOUNT.on); if (!reOn) console.log('  remount refused', JSON.stringify(re));
+for (let i = 0; i < 60 && !(await page.evaluate(() => MOUNT.on)); i++) { await clear(); await page.waitForTimeout(2000); } /* a popup opened meanwhile is closed again */
+const reOn = await page.evaluate(() => MOUNT.on); if (!reOn) console.log('  remount refused', JSON.stringify({ re, heldBefore, heldNow: await held(), t: await page.evaluate(() => MOUNT.t) }));
 const ft0 = await page.evaluate(() => { WORLD.devUnlockAll(); const t = SITES.filter(t => t.kind === 'town' || t.kind === 'village').map(t => ({ t, d: Math.hypot(t.x - px, t.z - pz) })).filter(o => o.d > 300).sort((a, b) => a.d - b.d)[0];
   if (!t) return null; const a = WORLD.arrivalFor(t.t.id); const dist = Math.hypot(a.x - px, a.z - pz), m0 = worldState.gameTimeAbsMinutes; const ok = WORLD.fastTravel(t.t.id);
   return { id: t.t.id, ok, on: MOUNT.on, dist: Math.round(dist), mins: Math.round(worldState.gameTimeAbsMinutes - m0), half: Math.round(dist / 3.83 / 60 * 60 * .5), full: Math.round(dist / 3.83 / 60 * 60), ax: a.x, az: a.z }; });
