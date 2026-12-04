@@ -1577,12 +1577,29 @@ function mountBuy(kind,house){const K=MOUNT_KINDS[kind];if(!K)return null;if(mou
   gold-=K.price;if(typeof updateHUD==='function')updateHUD();
   mountDrop();worldState.mount={kind,name:K.name,km:0,health:K.hp,x:ex+Math.cos(ey)*2,z:ez-Math.sin(ey)*2,yaw:ey};worldState.mount.home={x:worldState.mount.x,z:worldState.mount.z,yaw:ey,name:(house&&house.name)||'the inn'}; /* S2997 — the stable it bolts home to */MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.call=false;
   if(typeof addLog==='function')addLog('🐎',`Bought a ${K.name} at ${(house&&house.name)||'the inn'} for ${K.price} gold.`);return worldState.mount;}
-function mountTopics(house){const isle=mountIsleAt(house&&house.exitX!=null?house.exitX:px,house&&house.exitZ!=null?house.exitZ:pz),kinds=MOUNT_SOLD[isle]||MOUNT_SOLD.gatelands;
-  return [{label:'A beast for the road?',get response(){const R=mountRec();if(R)return `Your ${R.name} is yours already. One is enough to keep.`;
-      return 'In the stable: '+kinds.map(k=>`${/^[AEIOU]/.test(MOUNT_KINDS[k].name)?'an':'a'} ${MOUNT_KINDS[k].name}, ${MOUNT_KINDS[k].price} gold`).join('; ')+'.';},
+/* S2998 — the stable's lines by the keeper's people (the quest writer's Finding 58, docs/quest_review.md), as lampTopics has them; a people
+   not in the table reads as gatelander. The player's own labels are as they were. */
+const MOUNT_LINES={
+  gatelander:{have:b=>`You've a ${b} at the door already. A rider with two beasts feeds two mouths and sits the one saddle.`,
+    stable:l=>`There's ${l} in the stable, if your road's long enough to want one.`,
+    poor:(n,g)=>`${n} gold, and you've ${g}. A beast is bought with the purse you have, not the one you mean to have.`,
+    bought:b=>`Then the ${b}'s yours, and the road's the shorter for it. It's waiting at the door.`,
+    not:"The stable'll keep. So will the beasts, more's the pity for my hay."},
+  markman:{have:b=>"You've one. One's plenty.",stable:l=>`Stable's got ${l}.`,poor:(n,g)=>`${n} gold. You've ${g}. Come back with the rest.`,
+    bought:b=>`Aye. The ${b}'s yours. At the door.`,not:'Suit yourself.'},
+  aurennais:{have:b=>`You have a ${b} in your keeping already, Master. The house does not sell a second against the first.`,
+    stable:l=>`The stable can offer ${l}, Master, each sound in wind and foot.`,
+    poor:(n,g)=>`The price is ${n} gold, Master, and your purse holds ${g}. The house regrets it cannot write the difference.`,
+    bought:b=>`Then the ${b} is yours, Master, by fair sale. You will find it at the door.`,not:'As you wish, Master. The offer stands.'},
+  oldblood:{have:b=>'You have one. One is enough.',stable:l=>`In the stable: ${l}.`,poor:(n,g)=>`${n} gold. You have ${g}.`,
+    bought:b=>'It is yours. It waits by the door.',not:'Then not.'}};
+function mountTopics(house,people){const isle=mountIsleAt(house&&house.exitX!=null?house.exitX:px,house&&house.exitZ!=null?house.exitZ:pz),kinds=MOUNT_SOLD[isle]||MOUNT_SOLD.gatelands;
+  const L=MOUNT_LINES[people]||MOUNT_LINES.gatelander;
+  return [{label:'A beast for the road?',get response(){const R=mountRec();if(R)return L.have(R.name);
+      return L.stable(kinds.map(k=>`${/^[AEIOU]/.test(MOUNT_KINDS[k].name)?'an':'a'} ${MOUNT_KINDS[k].name} at ${MOUNT_KINDS[k].price} gold`).join(' or '));},
     get follow(){if(mountRec())return [];return [...kinds.map(k=>{const K=MOUNT_KINDS[k];return {label:`The ${K.name}. ${K.price} gold.`,quest:true,fn:()=>{
-        if(mountRec())return `Your ${mountRec().name} is yours already.`;if(gold<K.price)return `That is ${K.price} gold, and you have ${gold}.`;
-        mountBuy(k,house);return `The ${K.name} is yours. It waits at the door.`;}};}),{label:'Not today.',response:'As you like.'}];}},...mountCareTopics(house)];}
+        if(mountRec())return L.have(mountRec().name);if(gold<K.price)return L.poor(K.price,gold);
+        mountBuy(k,house);return L.bought(K.name);}};}),{label:'Not today.',response:L.not}];}},...mountCareTopics(house)];}
 function mountWhistle(){const R=mountRec();if(!R||MOUNT.on||MOUNT.tr||dead)return false;
   if(R.away||R.owed){showMsg(R.away?`Your ${R.name} has bolted for ${mountHomeName(R)}. It will be there at dawn.`:`Your ${R.name} is in the stable at ${mountHomeName(R)}, its care unpaid.`,'#c8b880');return false;}
   if(!mountInWorld()||isInterior()){showMsg('Nothing outside hears you whistle in here.','#c8b880');return false;}
