@@ -8,7 +8,7 @@
 // Session 836: ?view=academy, the Mages' academy and its white towers from its forecourt; &towers=2|3.
 import * as THREE from 'three';
 import { Q, STILL, W, H, STATS, makeRenderer, makeComposer, buildTextures, mat, worldUV, skyDome, clouds, run } from './common.js';
-import { aurenneHouse, aurenneLot, aurenneChurch, aurenneCivic, aurenneAcademy, stream, aurenneTextures } from './pieces.js';
+import { aurenneHouse, aurenneLot, aurenneChurch, aurenneCivic, aurenneAcademy, aurenneTower, aurenneLight, stream, aurenneTextures } from './pieces.js';
 import { loadPack, makePerson, rollGenome } from './people.js';
 
 const R = makeRenderer(.82), scene = new THREE.Scene(), VIEW = Q.get('view') || 'street', STREET = Q.get('street') || 'aurenne-street';
@@ -33,8 +33,10 @@ if (VIEW === 'harbour') {
   // Session 2725: an Aurenne harbour town from the water at 17h30, about 150 m out and 8 m up, as the look's shot list frames it
   // (docs/art/shotlist.json, aurenne-harbour, against P10b's Golden Hour). &opt=a: as the game builds a port today, houses of one and
   // two storeys by Michael's mix on flat ground; b: the same lots, the storeys rising toward the town's middle (three in the core),
-  // a belvedere on one flat roof in four; c: b on a hill, each row back 4.2 m above the one before it on a terrace wall.
-  const OPT = Q.get('opt') || 'b', rise = OPT === 'c' ? 4.2 : 0, H_ = STATS.harbour = { opt: OPT, lots: 0, storeys: [0, 0, 0, 0], belvederes: 0, tris: 0, top: 0 };
+  // a belvedere on one flat roof in four; c: b on a hill, each row back 4.2 m above the one before it on a terrace wall; d (Session 3008): c with towers.
+  // Session 3008: d, c with towers: the church's bell tower raised to a campanile (×1.7), one lot in seven from the second row up a merchant
+  // house's tower (aurenneTower), and the harbour light (aurenneLight) at the head of a mole off the quay's west end (OG-061).
+  const OPT = Q.get('opt') || 'b', rise = OPT === 'c' || OPT === 'd' ? 4.2 : 0, TW = OPT === 'd', H_ = STATS.harbour = { opt: OPT, lots: 0, storeys: [0, 0, 0, 0], belvederes: 0, tris: 0, top: 0, towers: [], light: null, campanile: 0 };
   const wm = mat('ashlar', { ns: 1.1, color: 0xd9c9a8, rough: .9 });
   { const g = new THREE.BoxGeometry(260, 3.2, 1.2); worldUV(g, .5); const q = new THREE.Mesh(g, wm); q.position.set(0, -1.6, 7.4); q.receiveShadow = true; scene.add(q); }
   { const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 2000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2c7a86, emissive: 0x0c2a34, roughness: .32, metalness: .05 })); sea.position.set(0, -1.4, 1008); scene.add(sea); }
@@ -50,18 +52,22 @@ if (VIEW === 'harbour') {
   // the quay's front: the tithe house between two warehouses, as the game's port lays its quay
   civic({ kind: 'tithe', w: 20, d: 13 }, 'hb:tithe', 0, -6.5, 0); civic({ kind: 'warehouse', w: 22, d: 11 }, 'hb:w0', -27, -5.5, 0); civic({ kind: 'warehouse', w: 18, d: 11 }, 'hb:w1', 25, -5.5, 0);
   // the church on the second row, a little east of the middle
-  const chX = 14, chRow = 2; { const c = church({ w: 16, rank: 'town', tower: 1 }, 'hb:church', chX, 0, 0); c.group.position.set(chX, rowY(chRow), rowZ(chRow) - 4); }
+  const chX = 14, chRow = 2; { const c = church({ w: 16, rank: 'town', tower: 1, towerK: TW ? 1.7 : 1 }, 'hb:church', chX, 0, 0); H_.campanile = +(rowY(chRow) + CH[CH.length - 1].towerTop).toFixed(1); c.group.position.set(chX, rowY(chRow), rowZ(chRow) - 4); }
   // the rows of houses, fronts to the sea, narrowing up the town; each lot's storeys by the option
   let n = 0;
   for (let k = 1; k <= ROWS; k++) { const half = 62 - k * 7; let x = -half;
     while (x < half) { const lot = aurenneLot('harbour', n++), o = lot.o, w = o.w; if (x + w > half) break;
       const cx = x + w / 2; x += w + .3 + (lot.r() < .2 ? 3.2 : 0);
       if (k === chRow && Math.abs(cx - chX) < 15) continue;
+      if (TW && k >= 2 && lot.r() < .15 && H_.towers.length < 6 && !H_.towers.some(t => Math.abs(t.x - cx) < 14)) { const T = aurenneTower({}, stream('hb:tower:' + n)), z = rowZ(k) - T.s / 2 - 1.5; T.group.position.set(cx, rowY(k), z); scene.add(T.group);
+        H_.towers.push({ x: +cx.toFixed(1), row: k, h: T.h, s: T.s, head: T.head, top: +(rowY(k) + T.roofTop).toFixed(1), tris: T.tris, draws: T.draws }); continue; }
       const core = Math.hypot(cx / 1.6, (k - 1.5) * 14), rr = lot.r();
       if (OPT !== 'a') { o.storeys = core < 26 ? (rr < .7 ? 3 : 2) : core < 48 ? (rr < .75 ? 2 : 1) : (rr < .4 ? 2 : 1); o.two = o.storeys > 1; if (o.storeys > 1) o.stair = false;
         o.belvedere = o.kind === 'flat' && !o.dome && lot.r() < (core < 40 ? .35 : .15); if (o.belvedere) o.pergola = false; }
       place(lot, cx, rowZ(k) - o.d / 2 + (o.arcade ? -1.8 : 0), 0); const h = scene.children[scene.children.length - 1]; h.position.y = rowY(k);
       H_.lots++; H_.storeys[o.storeys ?? (o.two ? 2 : 1)]++; if (o.belvedere) H_.belvederes++; } }
+  if (TW) { const mx = -60, mz0 = 7.4, mz1 = 52, g = new THREE.BoxGeometry(9, 2.4, mz1 - mz0); worldUV(g, .5); const m = new THREE.Mesh(g, wm); m.position.set(mx, -.6, (mz0 + mz1) / 2); m.receiveShadow = m.castShadow = true; scene.add(m);
+    const L = aurenneLight({}, stream('hb:light')); L.group.position.set(mx, .6, mz1 - 4.5); scene.add(L.group); H_.light = { h: L.h, top: +(L.roofTop + .6).toFixed(1), tris: L.tris, draws: L.draws }; }
   H_.tris = STAT.reduce((a, s) => a + s.tris, 0); H_.top = +Math.max(...STAT.map(s => s.roofTop + 0)).toFixed(1);
   cam.fov = 50; cam.updateProjectionMatrix(); if (Q.has('near')) { cam.position.set(-24, 4, 70); cam.lookAt(0, 9 + rise * 2, -30); } else { cam.position.set(-40, 8, 150); cam.lookAt(0, 9 + rise * 1.5, -30); }
   sun.position.copy(SUN).multiplyScalar(220).add(new THREE.Vector3(0, 0, -30)); sun.target.position.set(0, 0, -30); Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 1, far: 600 }); sun.shadow.camera.updateProjectionMatrix();
