@@ -521,7 +521,7 @@ function genSettlement(site){
       // keeper's bench lines (lot.kit.alehall, which innBench reads). An inn lot with no room for the hall keeps the old inn and its rooms.
       // S1305 — an Aurennais town's church on its plot is the Church of the Weaver (the plot was laid for it, so it fits by construction)
       // S1485 — a village's on its plot is the village's church (lot.kit.o, at rank 'village')
-      if(AU)use.forEach((lot,i)=>{if(shopTypes[i]==='church'&&lot.plot==='church'&&lot.au)lot.kit=lot.vil?{kind:'aurchapel',o:AU_VCH,w0:lot.w,d0:lot.d}:{kind:'aurchurch',w0:lot.w,d0:lot.d};if(lot.kit.kind==='aurchurch'&&site.kind==='port')lot.kit.towerK=1.7;}); /* S3013 (Michael's C on #2418) — a port's church raises its bell tower ×1.7 to a campanile (about 42 m over its podium); its plot, its place and its door as before (the shaft 0.43 m wider into its 1.5 m yard) */
+      if(AU)use.forEach((lot,i)=>{if(shopTypes[i]==='church'&&lot.plot==='church'&&lot.au){lot.kit=lot.vil?{kind:'aurchapel',o:AU_VCH,w0:lot.w,d0:lot.d}:{kind:'aurchurch',w0:lot.w,d0:lot.d};if(lot.kit.kind==='aurchurch'&&site.kind==='port')lot.kit.towerK=1.7;}}); /* S3013 (Michael's C on #2418) — a port's church raises its bell tower ×1.7 to a campanile (about 42 m over its podium); its plot, its place and its door as before (the shaft 0.43 m wider into its 1.5 m yard) */
       // S1320 — the tavern's lot (planLots, above) is the tavern's ground: the kit builds it whole (kitAurTavern)
       if(AU)use.forEach((lot,i)=>{if(lot.k==='tv'&&shopTypes[i]==='inn')lot.kit={kind:'aurtavern',w0:lot.w,d0:lot.d};});
       // S1419 (card F6, Michael's A on #329 and #318; OG-115) — the better quarter: an Aurennais town's or port's courtyard house, a city's two
@@ -565,7 +565,7 @@ function genSettlement(site){
             if(ok&&g.length<=4){go=g;break;}}
           if(!go){lot.w=w0;lot.d=d0;lot.x=x0;lot.z=z0;continue;}
           lot.kit={kind:'aurcourt',ext:E,w0,d0,slide:0,shell:`${site.id}:court:${lot.n}`};lot.two=true;for(const u of go)use.splice(use.indexOf(u),1);n--;}}
-      if(MK||AU){const mkLater=[],auTw=[];use.forEach((lot,i)=>{const t=shopTypes[i]||null,inn=MK&&t==='inn';if(t&&!KIT_SHOPS.has(t)&&!inn)return;if(lot.kit&&lot.kit.kind==='aurcourt')return;if(lot.k==='sw'||(site.kind==='port'&&site.quayStart&&Math.hypot(lot.x-site.quayStart.x,lot.z-site.quayStart.z)<34))return;
+      if(MK||AU){const mkLater=[];use.forEach((lot,i)=>{const t=shopTypes[i]||null,inn=MK&&t==='inn';if(t&&!KIT_SHOPS.has(t)&&!inn)return;if(lot.kit&&lot.kit.kind==='aurcourt')return;if(lot.k==='sw'||(site.kind==='port'&&site.quayStart&&Math.hypot(lot.x-site.quayStart.x,lot.z-site.quayStart.z)<34))return;
         const o1=(MK?PKIT.mk:PKIT.au).lot(site.id,lot.n).o,o0=inn?Object.assign({},o1,{roof:'shingle',porch:true,chimney:false,carve:true,w:10,d:18}):o1,w0=lot.w,d0=lot.d,x0=lot.x,z0=lot.z,W0=inn?7:MK?5.6:5.4,D0=inn?10:MK?6.5:5;
         // what stands round the house, by side: [back, front, the -x side, the +x side]
         const ext=o=>MK?[.15,o.porch?3.35:1.8,.15,.15]:[.08,o.kind==='tile'&&o.arcade?2.46:.71,o.stair&&o.kind!=='tile'?.95:.08,.08];
@@ -614,14 +614,7 @@ function genSettlement(site){
           // within 0.7, one in seven beyond), the pergola given up for it. Drawn from the lot's own stream; the rooms inside are as before.
           if(AU&&site.kind==='port'&&window.OG_LOOK==='new'){const q=PKIT.stream(`${site.id}:storeys:${lot.n}`),f=Math.hypot(lot.x-cx,lot.z-cz)/inner,a=q(),b=q();
             if(o.two&&f<.6&&a<.75)o.storeys=3;
-            /* S3013 (Michael's C on #2418; S3008's prototype, OG-061) — and a port rises in towers: a flat-roofed house with no dome, 6.4 m or more
-               a side, off the waterfront (on a terraced port its band 1 or higher, else 0.3 of the ring from the heart or more), takes a merchant's
-               tower one lot in seven (its own stream), never two within 14 m: a square shaft at the roof's back corner, 18 to 30 m to its cornice
-               over the lot's ground, under a loggia, a little blue dome or merlons; the belvedere given up for it */
-            {const tq=PKIT.stream(`${site.id}:tower:${lot.n}`),up=TT?terrBand(TT,terrSV(TT,lot.x,lot.z)[0])>=1:f>=.3,m=Math.min(o.w,o.d);
-              if(o.kind==='flat'&&!o.dome&&m>=6.4&&up&&tq()<1/7&&auTw.every(p=>Math.hypot(p.x-lot.x,p.z-lot.z)>=14)){
-                o.tower={s:+Math.min(4.4,m*.55).toFixed(2),h:+(18+tq()*12).toFixed(1),head:['loggia','dome','merlons'][Math.floor(tq()*3)],key:`${site.id}:tower:${lot.n}`};o.pergola=false;auTw.push({x:lot.x,z:lot.z});}}
-            if(o.kind==='flat'&&!o.dome&&!o.tower&&b<(f<.7?.35:.15)){o.belvedere=true;o.pergola=false;}}
+            if(o.kind==='flat'&&!o.dome&&b<(f<.7?.35:.15)){o.belvedere=true;o.pergola=false;}}
           lot.kit={kind:MK?'markhall':'aurhouse',o,ext:E,w0,d0};if(!MK)lot.kit.shell=`${site.id}:windows:${lot.n}`; /* S1831 — the street's stream, which the rooms inside draw their shell from */if(MK)lot.kit.stoop=E[1];if(inn)lot.kit.alehall=true;return;}
         // S2003 (card F6, Michael's C on #1300; OG-034, OG-025) — a Markish home or shop whose lot will not take the hall is the kit's town
         // house (PKIT.mk.townhouse, Session 1986): gable to the street, two storeys jettied 0.4 m, on a low footing with 0.6 m of steps, 4.2 to
@@ -633,7 +626,17 @@ function genSettlement(site){
           if(fit(w,d,E)){const q=PKIT.stream(`${site.id}:townhouse:${lot.n}`),o={w,d,wall:o1.wall,chimney:!!o1.chimney,pitch:+(46+q()*12).toFixed(1),h2:+(2.7+q()*.2).toFixed(2),side:q()<.5?-1:1};
             lot.kit={kind:'marktown',o,ext:E,w0,d0,stoop:E[1],shell:`${site.id}:windows:${lot.n}`};return;}}
           lot.w=w0;lot.d=d0;lot.x=x0;lot.z=z0;});});
-        for(const f of mkLater)f();}
+        for(const f of mkLater)f();
+      /* S3013 (Michael's C on #2418; S3008's prototype, OG-061) — an Aurennais port rises in towers: of its flat-roofed houses with no dome, 6.4 m
+         or more a side, off the waterfront (on a terraced port band 1 or higher, else 0.3 of the ring from the heart or more), about one in four
+         and never fewer than two take a merchant's tower, those whose own roll (keyed by the town and the lot) is lowest, never two within 14 m: a
+         square shaft at the roof's back corner, 18 to 30 m to its cornice over the lot's ground, under a loggia, a little blue dome or merlons; the
+         belvedere and the pergola given up for it. The house, its door, its room and its resident are as before */
+      if(AU&&site.kind==='port'&&window.OG_LOOK==='new'){const C=[];for(const lot of use){const k=lot.kit,o=k&&k.kind==='aurhouse'&&!k.smithy&&!k.apothecary&&k.o;if(!o||o.kind!=='flat'||o.dome||Math.min(o.w,o.d)<6.4)continue;
+          const up=TT?terrBand(TT,terrSV(TT,lot.x,lot.z)[0])>=1:Math.hypot(lot.x-cx,lot.z-cz)/inner>=.3;if(!up)continue;const q=PKIT.stream(`${site.id}:tower:${lot.n}`);C.push({lot,o,q,roll:q()});}
+        C.sort((a,b)=>a.roll-b.roll);const want=Math.max(2,Math.round(C.length/4)),at=[];
+        for(const c of C){if(at.length>=want)break;const {lot,o,q}=c;if(!at.every(p=>Math.hypot(p.x-lot.x,p.z-lot.z)>=14))continue;const m=Math.min(o.w,o.d);
+          o.tower={s:+Math.min(4.4,m*.55).toFixed(2),h:+(18+q()*12).toFixed(1),head:['loggia','dome','merlons'][Math.floor(q()*3)],key:`${site.id}:tower:${lot.n}`};o.belvedere=false;o.pergola=false;at.push({x:lot.x,z:lot.z});}}}
       else{
       // S1275 — its front goes first on the lot's own street line (dB: planLots grew a guild's lot to 13 by 11 m about its centre, which
       // brought that front 2.5–3 m nearer the street), so the hall stands where the house a poorer town puts on the lot stands, and the
