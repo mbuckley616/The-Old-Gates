@@ -39,6 +39,16 @@ const on = await page.evaluate(() => { const R = worldState.mount; return { on: 
 console.log(JSON.stringify({ set, up, on }));
 check('E facing the beast within 2.5 m mounts it, the prompt naming it', set.open && up.took && up.tr === 'up' && /Gatelands horse — Press 'E' to mount/.test(up.prompt), { set, up });
 check('mounted: you sit where it stood, the eye at 2.5 m, its body in the world keyed mount:<charId>, the beast\'s bar shown, no roll', on.on && on.at < .01 && Math.abs(on.eye - 2.5) < .05 && on.body && /^mount:/.test(on.hcKey) && on.roll === false && on.row === '' && /E to dismount/.test(on.prompt), on);
+// S2992 — your own body astride (the bodies builder): in third person the builder's body sits the saddle, its pelvis on the horse's back
+// (1.45 m at its build of 1.6) plus RIDE.pad, the knees out round the barrel; on main it stood in the horse, the pelvis at a standing 1.03
+await page.evaluate(() => { thirdPerson = true; });
+await g.frames(12);
+const seat = await page.evaluate(() => { const R = TP.rig, H = MOUNT.g, by = R && R.rig.hb && R.rig.hb.P.byName, v = new THREE.Vector3();
+  const at = n => { const b = by && by[n]; if (!b) return null; b.getWorldPosition(v); return { y: +(v.y - H.position.y).toFixed(3), x: v.x, z: v.z }; };
+  const p = at('pelvis.L'), kl = at('lowerleg01.L'), kr = at('lowerleg01.R'); thirdPerson = false;
+  return { hb: !!by, pelvis: p && p.y, knees: kl && kr ? +Math.hypot(kl.x - kr.x, kl.z - kr.z).toFixed(3) : null, ride: !!(R && R.rig.ride), want: +(RIDE.back + RIDE.pad).toFixed(3) }; });
+console.log(JSON.stringify({ seat }));
+check('third person, mounted: your body sits the saddle (its pelvis within 6 cm of the horse\'s back and the pad), the knees apart round the barrel', seat.hb && seat.ride && Math.abs(seat.pelvis - seat.want) < .06 && seat.knees > .7, seat);
 
 // the gaits: a tap of W each, turned back to the open heading first
 await page.evaluate(y => { yaw = y; }, set.yaw);
