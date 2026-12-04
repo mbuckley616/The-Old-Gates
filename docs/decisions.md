@@ -3,6 +3,17 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The Aurenne harbour view — towers in the ports, a nearer camera, or as built? (from the look builder, 2026-12-04, #2418)
+**The question.** The shot list's harbour view (`aurenne-harbour`, against P10b's *Golden Hour*, OG-147) has been far on every sheet: from 140 m out the port is one band of white roofs under a dome, while the panel's city rises in towers. Nothing on the terraces is taller than three storeys; OG-061 draws slender towers over every coastal town and a lighthouse on the harbour. What should make the port rise?
+
+**Options.**
+- **A.** As built. The view stays far.
+- **B.** Move the camera in to 80 m. It then stands on the quay's apron, and the town reads as a street from its foot, not a skyline.
+- **C (recommended).** Towers in Aurenne's ports, as in the prototype (`aurenne.html?view=harbour&opt=d`): the church's bell tower raised to a campanile (~42 m); a merchant house's tower (20–37 m, loggia, blue dome or merlons) on one upper-band lot in seven, never two within 14 m; a harbour light (33 m) at the head of a mole. About 1k triangles a tower, 2.8k for the light; one look session.
+- **D.** C, and the camera moved to 100 m.
+
+**Recommendation.** C: the panel's broken skyline from the view's own frame, so the sheets stay comparable; follows OG-061 and needs no new lore. (On seed 1 every Aurenne city is inland; a harbour city would need a generator rule, not offered here.) Pictures: `docs/prototypes/levelup/aurenne-harbour-towers.jpg`, `aurenne-harbour-d.jpg`, `aurenne-harbour-near-d.jpg`; details in `docs/devlog/3008.md`.
+
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
