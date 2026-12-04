@@ -43,7 +43,7 @@ check('mounted: you sit where it stood, the eye at 2.5 m, its body in the world 
 // (1.45 m at its build of 1.6) plus RIDE.pad, the knees out round the barrel; on main it stood in the horse, the pelvis at a standing 1.03
 await page.evaluate(() => { thirdPerson = true; });
 await g.frames(12);
-/* S2999 — the skirt is seated once the horse's kit body is built and you have sat three full frames: on a slow runner that comes after 12 frames (CI, #2408), so wait on it */
+/* S3002 — the skirt is seated once the horse's kit body is built and you have sat three full frames: on a slow runner that comes after 12 frames (CI, #2408), so wait on it */
 await until(() => { const H = TP.rig && TP.rig.rig.hb; return !!(H && H.rideSkirt); }, 240000);
 const seat = await page.evaluate(() => { const R = TP.rig, H = MOUNT.g, by = R && R.rig.hb && R.rig.hb.P.byName, v = new THREE.Vector3();
   const at = n => { const b = by && by[n]; if (!b) return null; b.getWorldPosition(v); return { y: +(v.y - H.position.y).toFixed(3), x: v.x, z: v.z }; };
@@ -108,7 +108,7 @@ const buy = await page.evaluate(() => { delete worldState.mount; mountDrop(); co
   out.again = T.response; out.againOpts = T.follow.length; return out; });
 console.log(JSON.stringify(buy));
 check('an inn in the Gatelands sells a Gatelands horse at 250 gold; short of it nothing is sold; bought, it stands 2 m beside the door, and one is enough', buy.resp === "There's a Gatelands horse at 250 gold in the stable, if your road's long enough to want one." && buy.opts[0] === 'The Gatelands horse. 250 gold.' && /^250 gold, and you've 100\. A beast is bought/.test(buy.poor) && !buy.poorRec && buy.gold0 === 100 && /yours, and the road's the shorter for it\. It's waiting at the door/.test(buy.paid) && buy.gold1 === 50 && buy.rec && buy.rec.kind === 'gatelands' && buy.rec.dx === 2 && buy.rec.dz === 0 && /^You've a Gatelands horse at the door already/.test(buy.again) && buy.againOpts === 0, buy);
-// S2998 — the stable speaks by the keeper's people (Finding 58): a Markman's stable joins its two beasts with 'or'
+// S3001 — the stable speaks by the keeper's people (Finding 58): a Markman's stable joins its two beasts with 'or'
 const ppl = await page.evaluate(() => ({ mark: MOUNT_LINES.markman.stable('a Fjord horse at 220 gold or a Reindeer at 180 gold'), aur: MOUNT_LINES.aurennais.poor(120, 40), old: MOUNT_LINES.oldblood.not, none: !!MOUNT_LINES.nobody }));
 check('the stable\'s lines by people: Markman, Aurennais, Old Blood', ppl.mark === 'Stable\'s got a Fjord horse at 220 gold or a Reindeer at 180 gold.' && ppl.aur === 'The price is 120 gold, Master, and your purse holds 40. The house regrets it cannot write the difference.' && ppl.old === 'Then not.' && !ppl.none, ppl);
 const far = await page.evaluate(y => { const R = worldState.mount; R.x = px - Math.sin(y) * 200; R.z = pz - Math.cos(y) * 200; return { ok: mountWhistle(), call: !!MOUNT.call }; }, set.yaw);
@@ -151,7 +151,7 @@ await g.frames(2);
 const ft = await page.evaluate(() => { const R = worldState.mount; return { on: MOUNT.on, d: +Math.hypot(R.x - px, R.z - pz).toFixed(2) }; });
 console.log(JSON.stringify({ ft0, ft }));
 check('fast travel in the saddle costs half the walk\'s minutes and you arrive mounted', ft0 && ft0.ok && ft0.on && ft0.mins === ft0.half && ft0.half < ft0.full && ft.on && ft.d < .01, { ft0, ft });
-// S2997 — a blow in the saddle lands on the beast; a heavy one throws you (0.8 s) and lands on you; struck under 40% it throws you and bolts
+// S3000 — a blow in the saddle lands on the beast; a heavy one throws you (0.8 s) and lands on you; struck under 40% it throws you and bolts
 // for its stable, out of sight, and stands there at dawn, where the ostler asks 15 gold for its care
 const bl = await page.evaluate(() => { const R = worldState.mount, K = MOUNT_KINDS[R.kind], out = { hp0: R.health, max: K.hp };
   MOUNT.on = true; MOUNT.tr = null; px = R.x; pz = R.z; PHP = maxHP; const step = n => { for (let i = 0; i < n; i++) mountStep(1 / 60); };
@@ -173,7 +173,7 @@ check('in the saddle a foe\'s blow lands on the beast (120 → 100), not on you'
 check('a heavy blow throws you from the saddle and lands on you; you are down at its side in 0.8 s', bl.heavy.tr === 'thrown' && !bl.heavy.on && !bl.heavy.riding && bl.heavy.php > 0 && bl.heavy.hp === bl.light.hp && bl.landed.tr === null && !bl.landed.on && Math.abs(bl.landed.d - 1.2) < .05, bl);
 check('struck under 40% it throws you and bolts (galloping off, then gone from sight), owed 15 gold of care at its stable by the next dawn; no whistle reaches it', bl.bolt.tr === 'thrown' && bl.bolt.php === 0 && bl.bolt.hp === 40 && bl.bolt.wait > 0 && bl.bolt.wait <= 1440 && (bl.bolt.away % 1440) === 300 && bl.bolt.owed === 15 && bl.bolt.flee && bl.gone.d > 5 && !bl.gone.flee && !bl.gone.shown && !bl.gone.whistle && !bl.gone.near && /Not in yet/.test(bl.before), bl);
 check('at dawn it stands at its stable; the ostler there keeps it until 15 gold is paid, and paid its health is full', !bl.home.away && bl.home.d < .01 && /wants 15 gold for its care/.test(bl.prompt) && bl.refused && /15 gold/.test(bl.at) && /you have 10/.test(bl.poor) && bl.owedPoor === 15 && /fit to ride/.test(bl.paid) && bl.after.hp === bl.max && bl.after.owed === undefined && bl.after.gold === 5 && bl.other === 1, bl);
-// S2999 — growth by km: the gallop bar lasts 12.5 s green, 18 steady (15 km), 25 seasoned (50 km); a green beast shies 1 s at one wolf
+// S3002 — growth by km: the gallop bar lasts 12.5 s green, 18 steady (15 km), 25 seasoned (50 km); a green beast shies 1 s at one wolf
 // within 15 m, a steady one at three, a seasoned one never
 const gw = await page.evaluate(() => { const R = worldState.mount, out = { bar: {}, shy: {} }; const km0 = R.km;
   const ride = () => { MOUNT.on = true; MOUNT.tr = null; MOUNT.shyT = 0; MOUNT.shyLatch = false; px = R.x; pz = R.z; };
