@@ -1612,14 +1612,68 @@ function mountWhistle(){const R=mountRec();if(!R||MOUNT.on||MOUNT.tr||dead)retur
   const d=Math.hypot(R.x-px,R.z-pz),S=mountStage(R);
   if(d>S.reach){showMsg(`You whistle. Your ${R.name} is too far off to hear.`,'#c8b880');return false;}
   if(d<=2.2){showMsg(`Your ${R.name} is here.`,'#c8b880');return true;}
+  MOUNT.stuck=false;MOUNT.pathAt=performance.now();MOUNT.path=mountPath(R.x,R.z,px,pz);
+  if(!MOUNT.path){MOUNT.call=false;MOUNT.lost=(MOUNT.lost||0)+1;showMsg(`You whistle. Your ${R.name} cannot find a way to you.`,'#dd8844');return false;} /* S3013 — the way is found before it sets off */
   MOUNT.call=true;showMsg(`You whistle. Your ${R.name} comes.`,'#c8b880');return true;}
-/* each frame in the world, not ridden (from mountAfter): a called beast comes on at a canter */
-function mountCome(R,dt){if(!MOUNT.call)return;if(MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior()){MOUNT.call=false;return;}
-  const dx=px-R.x,dz=pz-R.z,d=Math.hypot(dx,dz);if(d<=2){MOUNT.call=false;return;}
-  const st=Math.min(d-2,MOUNT_GAITS[3].v*dt),ux=dx/d,uz=dz/d,nx=R.x+ux*st,nz=R.z+uz*st;
-  const sol=(x,z)=>typeof currentZoneSolid==='function'&&currentZoneSolid(x,z,typeof activeTerrainH==='function'?activeTerrainH(x,z):0);
-  if(!sol(nx,R.z))R.x=nx;if(!sol(R.x,nz))R.z=nz;
-  R.yaw=Math.atan2(-ux,-uz);if(d-Math.hypot(px-R.x,pz-R.z)<st*.5){MOUNT.call=false;MOUNT.lost=(MOUNT.lost||0)+1;showMsg(`Your ${R.name} cannot find a way to you.`,'#dd8844');}} /* something in the way: it stops where it is (no path-finding yet), and says so (S3009, the critic's s2306) */
+/* Session 3013 — the whistle finds a way (S2990's owed path-finding). A grid search on 2 m cells over the box round the beast and you, padded
+   40 m, with the same solid test the beast's step uses (`currentZoneSolid` at the ground's height), kept 0.6 m off it: eight ways, no corner cut past a solid,
+   at most MOUNT_PATH_MAX cells opened, then the cells pulled into straight runs, each as long as its line stays clear.
+   A straight clear line needs no search. No way within the box is the S3010 line, said at once. */
+const MOUNT_PATH_STEP=2,MOUNT_PATH_PAD=40,MOUNT_PATH_MAX=20000;
+function mountSolidAt(x,z){return typeof currentZoneSolid==='function'&&!!currentZoneSolid(x,z,typeof activeTerrainH==='function'?activeTerrainH(x,z):0);}
+/* the way is laid as the foes ask the world's solids, with no feet's height (every solid blocks): the static solids, the loaded chunks' and
+   the towns' (solidAt's three lists, 81), gathered once a search into 4 m buckets over its box, since one scan of them all is 150 µs */
+let MOUNT_PLAN=null;
+function mountPlanGather(x0,z0,x1,z1){const R=.3,B=4,m=2,lx=x0-m,lz=z0-m,hx=x1+m,hz=z1+m,W=Math.ceil((hx-lx)/B)+1,H=Math.ceil((hz-lz)/B)+1,cells=new Map();
+  const add=s=>{const r=(s.c!==undefined?Math.hypot(s.rx,s.rz):Math.max(s.rx,s.rz))+R;if(s.cx+r<lx||s.cx-r>hx||s.cz+r<lz||s.cz-r>hz)return;
+    const i0=Math.max(0,Math.floor((s.cx-r-lx)/B)),i1=Math.min(W-1,Math.floor((s.cx+r-lx)/B)),j0=Math.max(0,Math.floor((s.cz-r-lz)/B)),j1=Math.min(H-1,Math.floor((s.cz+r-lz)/B));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*W+i;let L=cells.get(k);if(!L)cells.set(k,L=[]);L.push(s);}};
+  if(typeof STATIC_SOL!=='undefined')for(const s of STATIC_SOL)add(s);
+  if(typeof chunks!=='undefined'&&typeof CHUNK!=='undefined')for(let cz=Math.floor(lz/CHUNK)-1;cz<=Math.floor(hz/CHUNK)+1;cz++)for(let cx=Math.floor(lx/CHUNK)-1;cx<=Math.floor(hx/CHUNK)+1;cx++){const ch=chunks.get(chunkKey(cx,cz));if(ch&&ch.sol)for(const s of ch.sol)add(s);}
+  if(typeof SETTLE!=='undefined')for(const S of SETTLE.values()){const t=S.site,reach=S.reach||t.pad+6;if(t.x+reach<lx||t.x-reach>hx||t.z+reach<lz||t.z-reach>hz||!S.sol)continue;for(const s of S.sol)if(!(typeof NPC_THRU_DRESS!=='undefined'&&NPC_THRU_DRESS&&s.dress))add(s);}
+  return (x,z)=>{if(x<lx||z<lz||x>hx||z>hz)return mountPlanFall(x,z);const L=cells.get(Math.floor((z-lz)/B)*W+Math.floor((x-lx)/B));if(!L)return false;
+    for(let n=0;n<L.length;n++){const s=L[n],dx=x-s.cx,dz=z-s.cz;if(s.c!==undefined){const ax=dx*s.c-dz*s.s,az=dx*s.s+dz*s.c;if(Math.abs(ax)<s.rx+R&&Math.abs(az)<s.rz+R)return true;}else if(Math.abs(dx)<s.rx+R&&Math.abs(dz)<s.rz+R)return true;}return false;};}
+function mountPlanFall(x,z){return typeof currentZoneSolid==='function'&&!!currentZoneSolid(x,z);}
+function mountPlanSolid(x,z){return MOUNT_PLAN?MOUNT_PLAN(x,z):mountPlanFall(x,z);}
+const MOUNT_PATH_CLEAR=.6; /* the way keeps this far off a solid, so the beast's own step (a point) never snags on an edge the way grazed */
+function mountClearAt(x,z){const c=MOUNT_PATH_CLEAR;return !mountPlanSolid(x,z)&&!mountPlanSolid(x+c,z)&&!mountPlanSolid(x-c,z)&&!mountPlanSolid(x,z+c)&&!mountPlanSolid(x,z-c);}
+/* clear at every half metre, with the clearance except within 1.2 m of either end (where the beast or you may stand close to a wall) */
+function mountLineClear(x0,z0,x1,z1){const d=Math.hypot(x1-x0,z1-z0),n=Math.ceil(d/.5);for(let i=1;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,e=Math.min(t,1-t)*d;if(e<1.2?mountPlanSolid(x,z):!mountClearAt(x,z))return false;}return true;}
+function mountPath(x0,z0,x1,z1){const P=MOUNT_PATH_PAD+2;MOUNT_PLAN=typeof solidAt==='function'&&ZONES.world&&ZONES.world.solidFn===solidAt&&activeZoneId==='world'?mountPlanGather(Math.min(x0,x1)-P,Math.min(z0,z1)-P,Math.max(x0,x1)+P,Math.max(z0,z1)+P):null;
+  try{return mountPathFind(x0,z0,x1,z1);}finally{MOUNT_PLAN=null;}}
+function mountPathFind(x0,z0,x1,z1){if(mountLineClear(x0,z0,x1,z1))return [{x:x1,z:z1}];
+  const S=MOUNT_PATH_STEP,ox=Math.min(x0,x1)-MOUNT_PATH_PAD,oz=Math.min(z0,z1)-MOUNT_PATH_PAD,W=Math.ceil((Math.abs(x1-x0)+2*MOUNT_PATH_PAD)/S)+1,H=Math.ceil((Math.abs(z1-z0)+2*MOUNT_PATH_PAD)/S)+1,N=W*H;
+  const cx=i=>ox+(i%W)*S,cz=i=>oz+Math.floor(i/W)*S,at=(x,z)=>Math.min(H-1,Math.max(0,Math.round((z-oz)/S)))*W+Math.min(W-1,Math.max(0,Math.round((x-ox)/S)));
+  const solid=new Int8Array(N),g=new Float32Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),shut=new Uint8Array(N);
+  const blk=i=>{if(!solid[i])solid[i]=mountClearAt(cx(i),cz(i))?2:1;return solid[i]===1;};
+  const s0=at(x0,z0),s1=at(x1,z1),hx=i=>{const ax=Math.abs(cx(i)-x1),az=Math.abs(cz(i)-z1);return Math.max(ax,az)+.4142*Math.min(ax,az);};
+  const heap=[],push=(i,f)=>{heap.push([f,i]);let k=heap.length-1;while(k){const p=(k-1)>>1;if(heap[p][0]<=heap[k][0])break;[heap[p],heap[k]]=[heap[k],heap[p]];k=p;}};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<heap.length&&heap[a][0]<heap[m][0])m=a;if(b<heap.length&&heap[b][0]<heap[m][0])m=b;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m;}}return top[1];};
+  g[s0]=0;push(s0,hx(s0));let open=0,end=-1;
+  while(heap.length&&open<MOUNT_PATH_MAX){const i=pop();if(shut[i])continue;shut[i]=1;open++;
+    if(i===s1||Math.hypot(cx(i)-x1,cz(i)-z1)<=S*1.5&&mountLineClear(cx(i),cz(i),x1,z1)){end=i;break;}
+    const ix=i%W,iz=(i-ix)/W;
+    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;const jx=ix+dx,jz=iz+dz;if(jx<0||jz<0||jx>=W||jz>=H)continue;const j=jz*W+jx;
+      if(shut[j]||blk(j))continue;if(dx&&dz&&(blk(iz*W+jx)||blk(jz*W+ix)))continue;
+      const ng=g[i]+(dx&&dz?1.4142:1)*S;if(ng<g[j]){g[j]=ng;from[j]=i;push(j,ng+hx(j));}}}
+  MOUNT.pathOpened=open;if(end<0)return null;
+  const cells=[];for(let i=end;i>=0&&i!==s0;i=from[i])cells.push({x:cx(i),z:cz(i)});cells.reverse();cells.push({x:x1,z:z1});
+  const out=[];let ax=x0,az=z0,k=0;while(k<cells.length){let j=k;while(j+1<cells.length&&mountLineClear(ax,az,cells[j+1].x,cells[j+1].z))j++;out.push(cells[j]);ax=cells[j].x;az=cells[j].z;k=j+1;}
+  return out;}
+function mountGiveUp(R){MOUNT.call=false;MOUNT.path=null;MOUNT.lost=(MOUNT.lost||0)+1;showMsg(`Your ${R.name} cannot find a way to you.`,'#dd8844');}
+/* each frame in the world, not ridden (from mountAfter): a called beast comes on at a canter, along its path (S3013); the path is laid again
+   when you have moved 6 m from its end, or when the beast is stopped on it, at most once a second (by the clock), and given up when no way is found */
+function mountCome(R,dt){if(!MOUNT.call){MOUNT.path=null;return;}if(MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior()){MOUNT.call=false;MOUNT.path=null;return;}
+  const d=Math.hypot(px-R.x,pz-R.z);if(d<=2){MOUNT.call=false;MOUNT.path=null;return;}
+  const now=performance.now(),P=MOUNT.path,endMoved=!P||!P.length||Math.hypot(P[P.length-1].x-px,P[P.length-1].z-pz)>6&&!(MOUNT.pathAt&&now-MOUNT.pathAt<1000);
+  if(MOUNT.stuck&&d<=3){MOUNT.call=false;MOUNT.path=null;MOUNT.stuck=false;return;} /* held up at your side: it stands there */
+  if(endMoved||MOUNT.stuck){if(MOUNT.stuck&&MOUNT.pathAt&&now-MOUNT.pathAt<1000&&!endMoved){mountGiveUp(R);MOUNT.stuck=false;return;}
+    MOUNT.stuck=false;MOUNT.pathAt=now;MOUNT.path=mountPath(R.x,R.z,px,pz);if(!MOUNT.path){mountGiveUp(R);return;}}
+  const path=MOUNT.path;while(path.length>1&&Math.hypot(path[0].x-R.x,path[0].z-R.z)<.02)path.shift(); /* a corner is reached, never cut */
+  const w=path[0],last=path.length===1,tx=last?px:w.x,tz=last?pz:w.z,dx=tx-R.x,dz=tz-R.z,dw=Math.hypot(dx,dz)||1e-6;
+  const st=Math.min(last?Math.max(0,d-2):dw,MOUNT_GAITS[3].v*dt),ux=dx/dw,uz=dz/dw,nx=R.x+ux*st,nz=R.z+uz*st;
+  const x0=R.x,z0=R.z;if(!mountSolidAt(nx,R.z))R.x=nx;if(!mountSolidAt(R.x,nz))R.z=nz;
+  R.yaw=Math.atan2(-ux,-uz);if(st>0&&Math.hypot(R.x-x0,R.z-z0)<st*.5)MOUNT.stuck=true;}
 /* Session 2991 — riding's third slice: the ground, and fast travel (riding.md, "The ground" and "The rest"). Past its slope the beast stops
    (the rise or fall over the next 2 m against the kind's: a Gatelands horse 35°, the fjord horse 40, the reindeer and the mule 42, the camel
    30): the gait drops to a stand, and you dismount and climb. Mud takes 30% off, deep snow 40% (not the fjord horse or the reindeer), sand off a

@@ -149,13 +149,34 @@ await page.evaluate(() => { const R = worldState.mount; for (let i = 0; i < 600 
 const came = await page.evaluate(() => { const R = worldState.mount; return { d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), call: !!MOUNT.call, lost: MOUNT.lost || 0, hit: currentZoneSolid(R.x, R.z, activeTerrainH(R.x, R.z)) }; });
 console.log(JSON.stringify({ far, near, came }));
 check('G at 200 m: a green beast does not hear; at 16 m it comes on at a canter and stops 2 m off', !far.ok && !far.call && near.ok && near.call && !came.call && Math.abs(came.d - 2) < .1, { far, near, came });
-// S3009 — whistled, it meets a wall: it stops where it is and the line says so (no path-finding yet); come the whole way, nothing is said
+// S3009 — whistled, it meets a wall: it stops where it is and the line says so; come the whole way, nothing is said (S3013: walled in on
+// every side, no way is found and it gives up where it stands)
 const wall = await page.evaluate(() => { const R = worldState.mount, keep = currentZoneSolid, sm = window.showMsg, x0 = R.x, z0 = R.z; let msg = ''; const l0 = MOUNT.lost || 0;
   R.x = px + 10; R.z = pz; MOUNT.call = true; window.showMsg = t => { msg = t; }; currentZoneSolid = () => true;
   try { for (let i = 0; i < 30 && MOUNT.call; i++) mountCome(R, 1 / 60); } finally { currentZoneSolid = keep; window.showMsg = sm; }
   const out = { call: !!MOUNT.call, msg, d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), lost: (MOUNT.lost || 0) - l0 }; R.x = x0; R.z = z0; return out; });
 console.log(JSON.stringify(wall));
 check('whistled into a wall it stops 10 m off and says it cannot find a way to you; come the whole way it says nothing', !wall.call && wall.d === 10 && /cannot find a way to you/.test(wall.msg) && wall.lost === 1 && !(came.lost), { wall, came });
+// S3013 — the whistle finds a way: a wall between, it comes round the end and stops 2 m off, never standing in it; and the same round a
+// real house in the world (the nearest standing solid with clear ground 3 m off either side and the straight line between through it)
+const round = await page.evaluate(() => { const R = worldState.mount, x0 = R.x, z0 = R.z, l0 = MOUNT.lost || 0;
+  const wallAt = (x, z) => Math.abs(x - (px + 5)) < .6 && Math.abs(z - pz) < 10.3; let inWall = 0, n = 0, out = {};
+  const wall = { cx: px + 5, cz: pz, rx: .3, rz: 10 }; STATIC_SOL.push(wall); /* a solid of the world's own list, 0.6 by 20 m with the step's margin */
+  try { R.x = px + 10; R.z = pz; out.ok = mountWhistle(); out.legs = MOUNT.path && MOUNT.path.length;
+    for (; n < 1200 && MOUNT.call; n++) { mountCome(R, 1 / 60); if (wallAt(R.x, R.z)) inWall++; } } finally { STATIC_SOL.splice(STATIC_SOL.indexOf(wall), 1); }
+  out.n = n; out.inWall = inWall; out.call = !!MOUNT.call; out.d = +Math.hypot(R.x - px, R.z - pz).toFixed(2); out.lost = (MOUNT.lost || 0) - l0; R.x = x0; R.z = z0; return out; });
+const house = await page.evaluate(() => { const R = worldState.mount, x0 = R.x, z0 = R.z, p0 = { x: px, z: pz, y: jumpY }, l0 = MOUNT.lost || 0, sol = (x, z) => mountSolidAt(x, z);
+  const cand = STATIC_SOL.filter(s => s.rx >= 2.5 && s.rz >= 2.5 && s.rx <= 12 && s.rz <= 12).sort((a, b) => Math.hypot(a.cx - px, a.cz - pz) - Math.hypot(b.cx - px, b.cz - pz));
+  let pick = null; for (const s of cand.slice(0, 200)) { for (const ax of ['x', 'z']) { const o = (ax === 'x' ? s.rx : s.rz) + 3, A = { x: s.cx + (ax === 'x' ? o : 0), z: s.cz + (ax === 'z' ? o : 0) }, B = { x: s.cx - (ax === 'x' ? o : 0), z: s.cz - (ax === 'z' ? o : 0) };
+      if (!sol(A.x, A.z) && !sol(B.x, B.z) && !mountLineClear(A.x, A.z, B.x, B.z)) { pick = { s, A, B }; break; } } if (pick) break; }
+  if (!pick) return { found: false, cands: cand.length };
+  px = pick.A.x; pz = pick.A.z; R.x = pick.B.x; R.z = pick.B.z; let hit = 0, n = 0; const t0 = performance.now(); const ok = mountWhistle(); const ms = performance.now() - t0, legs = MOUNT.path && MOUNT.path.length, opened = MOUNT.pathOpened;
+  for (; n < 3000 && MOUNT.call; n++) { mountCome(R, 1 / 60); if (sol(R.x, R.z)) hit++; }
+  const out = { found: true, at: { x: Math.round(pick.s.cx), z: Math.round(pick.s.cz), rx: +pick.s.rx.toFixed(1), rz: +pick.s.rz.toFixed(1) }, ok, legs, opened, ms: Math.round(ms), n, hit, call: !!MOUNT.call, d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), lost: (MOUNT.lost || 0) - l0 };
+  px = p0.x; pz = p0.z; jumpY = p0.y; R.x = x0; R.z = z0; MOUNT.call = false; return out; });
+console.log(JSON.stringify({ round, house }));
+check('whistled with a wall between, it comes round the wall\'s end and stops 2 m off, never in the wall, and says nothing', round.ok && round.legs > 1 && round.inWall === 0 && !round.call && Math.abs(round.d - 2) < .1 && round.lost === 0, round);
+check('whistled from behind a house, it finds its way round and stops within 3 m, never in a solid, the way found in under 100 ms', house.found && house.ok && house.legs > 1 && house.hit === 0 && !house.call && house.d <= 3 && house.lost === 0 && house.ms < 100, house);
 // S2991 — the ground: a road +10% for the Gatelands horse only, mud −30%, deep snow −40% but not for the reindeer, a town's pad at a walk;
 // past its slope it stops (the camel 30°, the mule 42°); fast travel mounted costs half the minutes and brings the beast under you
 const gr = await page.evaluate(() => { const out = {}; const wx = WORLD.wx, keep = { type: wx.type, cover: wx.cover };
