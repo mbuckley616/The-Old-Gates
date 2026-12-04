@@ -1522,6 +1522,12 @@ function mountBuild(){const R=mountRec();if(!R)return null;const key=R.kind+'|'+
     if(K.body==='Horse'||K.body==='Grey Horse')rg.hcKind=K.body==='Horse'?'Riding Horse':'Grey Riding Horse'; /* saddled, as the road's rider's (S2291) */
     g.add(rg.root);}
   g.userData.mount=true;MOUNT.g=g;MOUNT.rig=rg;MOUNT.builtFor=key;return g;}
+/* Session 3014 — the saddlebag (riding.md, "It carries a saddlebag"; the kind's bag, +40 a Gatelands horse to +100 a camel). It counts as
+   the ship's hold does (cargoBonus, 86: within 20 m or on her deck): in the saddle, or with the beast standing within 20 m of you in the open
+   world; not indoors, not while it is away, in a hold or in a stable */
+const MOUNT_BAG_NEAR=20;
+function mountBagBonus(){const R=mountRec();if(!R||R.away||R.aboard||R.keep||R.owed||!mountInWorld()||isInterior())return 0;const K=MOUNT_KINDS[R.kind];
+  return MOUNT.on||MOUNT.tr||Math.hypot(R.x-px,R.z-pz)<MOUNT_BAG_NEAR?K.bag:0;}
 function mountNear(){const R=mountRec();if(!R||R.away||R.aboard||MOUNT.on||MOUNT.tr||!mountInWorld()||isInterior())return false;const dx=R.x-px,dz=R.z-pz,d=Math.hypot(dx,dz);if(d>MOUNT_NEAR)return false;
   return d<.8||(dx*-Math.sin(yaw)+dz*-Math.cos(yaw))/d>.3;}
 /* the gait it moves at: in a town's pad a trot or canter is held to the walk, and says so (S3009) */

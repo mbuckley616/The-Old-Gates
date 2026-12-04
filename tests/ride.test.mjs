@@ -177,6 +177,14 @@ const house = await page.evaluate(() => { const R = worldState.mount, x0 = R.x, 
 console.log(JSON.stringify({ round, house }));
 check('whistled with a wall between, it comes round the wall\'s end and stops 2 m off, never in the wall, and says nothing', round.ok && round.legs > 1 && round.inWall === 0 && !round.call && Math.abs(round.d - 2) < .1 && round.lost === 0, round);
 check('whistled from behind a house, it finds its way round and stops within 3 m, never in a solid, the way found in under 100 ms', house.found && house.ok && house.legs > 1 && house.hit === 0 && !house.call && house.d <= 3 && house.lost === 0 && house.ms < 100, house);
+// S3014 — the saddlebag: the kind's bag (a Gatelands horse +40) to what you can carry, in the saddle or with it within 20 m, as the ship's hold
+const bag = await page.evaluate(() => { const R = worldState.mount, x0 = R.x, z0 = R.z, on0 = MOUNT.on, out = {}; const at = d => { R.x = px + d; R.z = pz; return maxCarry(); };
+  delete R.away; out.none = (() => { const k = R.kind; R.kind = 'nope'; const c = maxCarry(); R.kind = k; return c; })();
+  out.near = at(2) - out.none; out.edge = at(19) - out.none; out.far = at(30) - out.none; MOUNT.on = true; out.ridden = at(0) - out.none; MOUNT.on = on0;
+  R.x = px + 2; R.away = 1; out.away = maxCarry() - out.none; delete R.away; R.aboard = true; out.aboard = maxCarry() - out.none; delete R.aboard;
+  const k = R.kind; R.kind = 'camel'; out.camel = maxCarry() - out.none; R.kind = k; R.x = x0; R.z = z0; return out; });
+console.log(JSON.stringify({ bag }));
+check('the saddlebag: +40 to your carry with your Gatelands horse beside you, at 19 m and in the saddle; none at 30 m, bolted or in a hold; a camel\'s +100', bag.near === 40 && bag.edge === 40 && bag.far === 0 && bag.ridden === 40 && bag.away === 0 && bag.aboard === 0 && bag.camel === 100, bag);
 // S2991 — the ground: a road +10% for the Gatelands horse only, mud −30%, deep snow −40% but not for the reindeer, a town's pad at a walk;
 // past its slope it stops (the camel 30°, the mule 42°); fast travel mounted costs half the minutes and brings the beast under you
 const gr = await page.evaluate(() => { const out = {}; const wx = WORLD.wx, keep = { type: wx.type, cover: wx.cover };
