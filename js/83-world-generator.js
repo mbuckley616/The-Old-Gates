@@ -1364,7 +1364,7 @@ function genSettlement(site){
       // S1343 (card F6, Michael's A on #642) — none in the coaching inn's plot (its gateway, yard and stables, PLOTS' 'inn' lot): a second-half
       // spot there is passed over; a first-half spot steps out past the plot's nearer side or its back, 0.5 m into the plot's own margin,
       // drawing nothing, so every draw after it is as before (S817's rule), and is dropped only if that spot is not clear either.
-      // S3019 — and none in a church's plot that holds the gods' row (lot.gods): its yard, its row and, in Aurenne, the walk inside the railing,
+      // S3020 — and none in a church's plot that holds the gods' row (lot.gods): its yard, its row and, in Aurenne, the walk inside the railing,
       // on the same rule (c7_1_s7's crate stood in the walk, red in kitgods once the town was laid after its neighbours' chunks)
       const innP=PLOTS.find(P=>P.type==='inn'),YARDS=[...(innP?[{L:innP.lot,tx:innP.tx,tz:innP.tz}]:[]),...PLOTS.filter(P=>P.type==='church'&&P.lot&&P.lot.gods).map(P=>({L:P,tx:P.tx,tz:P.tz}))];
       const yardAt=(x,z)=>YARDS.find(Y=>{const L=Y.L,ex=x-L.x,ez=z-L.z;return Math.abs(ex*Y.tx+ez*Y.tz)<L.d/2+.4&&Math.abs(ex*Y.tz-ez*Y.tx)<L.w/2+.4;}),inInnYard=(x,z)=>!!yardAt(x,z);

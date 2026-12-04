@@ -59,7 +59,7 @@ check(`the row is ${ok[0] && ok[0].tris} tris in ${ok[0] && ok[0].draws} materia
 // the weekly run of 8 Nov. Settled first it stands at 8.30 m, every niche 0.02 m over its ground.
 const AU_SITES = () => { anchoredPlaces(); return [...CELLS.values()].filter(c => c.type !== 'sea' && nationKeyOf(c.i, c.j) === 'aurenne').flatMap(c => c.sites).filter(s => ['town', 'port', 'city'].includes(s.kind) && s.pad > 0).slice(0, 14); };
 const AU0 = await page.evaluate(`(${AU_SITES})().map(s => ({ id: s.id, kind: s.kind }))`);
-// Session 3019: a town on terraces (S2793) whose band leaves no 4.5 m beside its church keeps the 1.5 m yard and no row, by the generator's
+// Session 3020: a town on terraces (S2793) whose band leaves no 4.5 m beside its church keeps the 1.5 m yard and no row, by the generator's
 // rule; Qarara (c7_1_s1, the first port) is one, its climbing road through where the yard would be. The port settled is the first with its row.
 const auIds = [AU0.find(r => r.kind === 'town').id];
 for (const r of AU0.filter(r => r.kind === 'port').slice(0, 4)) { await g.settle(r.id); if (await page.evaluate(id => !!WORLD.settle.get(id).gods, r.id)) { auIds.push(r.id); break; } }
