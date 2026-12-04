@@ -1513,8 +1513,10 @@ function mountInWorld(){return typeof lid!=='undefined'&&lid==='overworld'&&acti
 /* the beast's rec: given, or bought (the ostler's session); stands 2 m to your right */
 function mountGive(kind,name){const K=MOUNT_KINDS[kind];if(!K)return null;mountDrop();const sx=Math.cos(yaw)*2,sz=-Math.sin(yaw)*2;
   worldState.mount={kind,name:name||K.name,km:0,health:K.hp,x:px+sx,z:pz+sz,yaw};MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;return worldState.mount;}
-function mountDrop(){MOUNT.on=false;MOUNT.tr=null;MOUNT.t=0;if(MOUNT.g){try{if(MOUNT.g.parent)MOUNT.g.parent.remove(MOUNT.g);}catch(e){}}MOUNT.g=null;MOUNT.rig=null;MOUNT.builtFor=null;}
-function mountBuild(){const R=mountRec();if(!R)return null;const key=R.kind+'|'+((typeof worldState!=='undefined'&&worldState.charId)||'');if(MOUNT.g&&MOUNT.builtFor===key)return MOUNT.g;mountDrop();
+function mountDrop(){MOUNT.on=false;MOUNT.tr=null;MOUNT.t=0;mountUnbuild();}
+/* the beast's body taken out of the world (S2991: alone, so building it never sets you down) */
+function mountUnbuild(){if(MOUNT.g){try{if(MOUNT.g.parent)MOUNT.g.parent.remove(MOUNT.g);}catch(e){}}MOUNT.g=null;MOUNT.rig=null;MOUNT.builtFor=null;}
+function mountBuild(){const R=mountRec();if(!R)return null;const key=R.kind+'|'+((typeof worldState!=='undefined'&&worldState.charId)||'');if(MOUNT.g&&MOUNT.builtFor===key)return MOUNT.g;mountUnbuild(); /* S2991 — was mountDrop: a body built the frame after E (bought, then mounted before the next frame) threw you off the mount */
   const K=MOUNT_KINDS[R.kind];let rg=null;try{rg=K.scale?buildWolf(K.body,K.scale):buildAnimal(K.body,null,K.isle);}catch(e){rg=null;}
   const g=new THREE.Group();if(rg){rg.hcKey='mount:'+((worldState&&worldState.charId)||'c');if(ANIMAL_ISLES.includes(K.isle))rg.hcIsland=K.isle;
     if(K.body==='Horse'||K.body==='Grey Horse')rg.hcKind=K.body==='Horse'?'Riding Horse':'Grey Riding Horse'; /* saddled, as the road's rider's (S2291) */

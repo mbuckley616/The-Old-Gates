@@ -4,9 +4,15 @@
 // no roll, no jump, no swing from the saddle; the km ridden counts; the beast is the character's (SS_CHAR_WS).
 // Driven through the game's own loop; speeds read per frame against the frame's own dt, so the runner's frame rate does not matter.
 import { boot, check } from './lib/game.mjs';
-const g = await boot(); const { page } = g;
+const g = await boot({ dpr: .5 }); const { page } = g; /* half the pixels: the suite reads rules, not the picture */
 await g.intoWorld();
 const stop = g.keepAlive();
+// the shard's runners draw a frame in seconds on software GL, so the suite waits on conditions, never on a count of frames
+// what holds the player's step (the loop's early return, 90-main.js): a quest's popup on a slow runner can open mid-suite and freeze a
+// mount's 0.6 s, as it should; held() names it and clear() closes the popups a test may meet, as g.hide() does
+const held = () => page.evaluate(() => { const q = document.getElementById('quest-popup'); return { qpop: !!(q && q.style.display === 'flex'), dlgOpen, luOpen, hubOpen, invOpen, shopOpen, lootOpen, nbOpen, intro: _introFadeActive, book: isBookOpen() }; });
+const clear = async () => { await g.hide(); await page.evaluate(() => { const q = document.getElementById('quest-popup'); if (q && q.style.display === 'flex' && typeof closeQuestUpdatePopup === 'function') closeQuestUpdatePopup(); }); };
+const until = (fn, ms = 120000) => page.waitForFunction(fn, null, { timeout: ms, polling: 100 }).catch(() => {});
 // a heading with 120 m of open ground ahead, and the beast given 2 m to the right of it
 // S2991: on firm open ground outside any town's pad and off the roads (a pad is a walk, a road the Gatelands horse's +10%), clear weather
 const set = await page.evaluate(() => {
@@ -20,15 +26,14 @@ const set = await page.evaluate(() => {
   if (at) { px = at.x; pz = at.z; jumpY = activeTerrainH(px, pz); }
   yaw = best == null ? 0 : best; const R = mountGive('gatelands');
   window._mdt = []; const o = mountAfter; window._mAfterOrig = o;
-  mountAfter = function (dt, x0, z0, want) { const r = o.apply(this, arguments); if (MOUNT.on) window._mdt.push({ dt, d: Math.hypot(px - x0, pz - z0), gait: MOUNT.gait, gallop: MOUNT.gallop, stam: MOUNT.stam }); return r; };
+  mountAfter = function (dt, x0, z0, want) { const r = o.apply(this, arguments); window._mdist = (window._mdist || 0) + (MOUNT.on ? Math.hypot(px - x0, pz - z0) : 0); if (MOUNT.on) window._mdt.push({ dt, d: Math.hypot(px - x0, pz - z0), gait: MOUNT.gait, gallop: MOUNT.gallop, stam: MOUNT.stam }); return r; };
   return { yaw, open: best != null, R: { ...R } };
 });
 // face it and press E
 await page.evaluate(() => { const R = worldState.mount; yaw = Math.atan2(-(R.x - px), -(R.z - pz)); });
-await g.frames(2);
+await clear(); await g.frames(2);
 const up = await page.evaluate(() => ({ prompt: mountPrompt(), took: mountInteract(), tr: MOUNT.tr }));
-await page.evaluate(() => new Promise(r => { const t0 = Date.now(); const t = setInterval(() => { if (MOUNT.on || Date.now() - t0 > 60000) { clearInterval(t); r(); } }, 50); }));
-await g.frames(30);
+await until(() => MOUNT.on && _eyeHeightCur > 2.47);
 const on = await page.evaluate(() => { const R = worldState.mount; return { on: MOUNT.on, at: Math.hypot(px - R.x, pz - R.z), eye: +_eyeHeightCur.toFixed(2), body: !!(MOUNT.g && MOUNT.g.parent === WORLD.scene && MOUNT.rig), hcKey: MOUNT.rig && MOUNT.rig.hcKey,
   roll: startRoll(performance.now() / 1000, {}), prompt: mountPrompt(), row: document.getElementById('mntrow').style.display }; });
 console.log(JSON.stringify({ set, up, on }));
@@ -47,18 +52,18 @@ check('third person, mounted: your body sits the saddle (its pelvis within 6 cm 
 
 // the gaits: a tap of W each, turned back to the open heading first
 await page.evaluate(y => { yaw = y; }, set.yaw);
-const tap = async (k) => { await page.evaluate(k => { K[k] = true; }, k); await g.frames(2); await page.evaluate(k => { K[k] = false; }, k); await g.frames(2); };
+const tap = async (k) => { await page.evaluate(k => { K[k] = true; }, k); await g.frames(1); await page.evaluate(k => { K[k] = false; }, k); await g.frames(1); };
 const speedAt = async (n) => { await page.evaluate(() => { window._mdt.length = 0; }); await g.frames(n);
   return page.evaluate(() => { const f = window._mdt.filter(e => e.dt > 0).map(e => e.d / e.dt).sort((a, b) => a - b); return { med: +(f[f.length >> 1] || 0).toFixed(2), n: f.length, gait: MOUNT.gait, gallop: MOUNT.gallop, stam: +MOUNT.stam.toFixed(1) }; }); };
-await tap('KeyW'); const walk = await speedAt(8);
-await tap('KeyW'); const trot = await speedAt(8);
-await tap('KeyW'); const canter = await speedAt(10);
+await tap('KeyW'); const walk = await speedAt(4);
+await tap('KeyW'); const trot = await speedAt(4);
+await tap('KeyW'); const canter = await speedAt(4);
 await page.evaluate(() => { K['ShiftLeft'] = true; window._mdt.length = 0; });
-await g.frames(2);
-const gal = await speedAt(10);
+await g.frames(1);
+const gal = await speedAt(6);
 const drain = await page.evaluate(() => { const g = window._mdt.filter(e => e.gallop); let s = 0; for (const e of g) s += e.dt; return { dt: +s.toFixed(3), stam: +MOUNT.stam.toFixed(2) }; });
 await page.evaluate(() => { K['ShiftLeft'] = false; K['Space'] = true; });
-await g.frames(3);
+await g.frames(2);
 const jump = await page.evaluate(() => { K['Space'] = false; return { onGround, gallop: MOUNT.gallop, gait: MOUNT.gait }; });
 console.log(JSON.stringify({ walk, trot, canter, gal, drain, jump }));
 check('W steps the gaits: walk 1.7, trot 4.0, canter 7.5 m/s', walk.gait === 1 && Math.abs(walk.med - 1.7) < .1 && trot.gait === 2 && Math.abs(trot.med - 4) < .15 && canter.gait === 3 && Math.abs(canter.med - 7.5) < .25, { walk, trot, canter });
@@ -66,15 +71,14 @@ check('Shift at a canter gallops a Gatelands horse at 12 m/s, its bar drained 8 
 check('let go of Shift it canters again; Space does not jump from the saddle', !jump.gallop && jump.gait === 3 && jump.onGround, jump);
 
 await tap('KeyS'); await tap('KeyS'); await tap('KeyS');
-const stood = await page.evaluate(() => ({ gait: MOUNT.gait, km: worldState.mount.km }));
+const stood = await page.evaluate(() => ({ gait: MOUNT.gait, km: worldState.mount.km, rode: window._mdist }));
 await page.evaluate(() => mountInteract());
-await page.evaluate(() => new Promise(r => { const t0 = Date.now(); const t = setInterval(() => { if ((!MOUNT.on && !MOUNT.tr) || Date.now() - t0 > 60000) { clearInterval(t); r(); } }, 50); }));
-await g.frames(20);
+await until(() => !MOUNT.on && !MOUNT.tr && _eyeHeightCur < 1.69);
 const off = await page.evaluate(() => { const R = worldState.mount; return { on: MOUNT.on, d: +Math.hypot(px - R.x, pz - R.z).toFixed(2), eye: +_eyeHeightCur.toFixed(2), vis: MOUNT.g && MOUNT.g.visible, row: document.getElementById('mntrow').style.display,
   charRow: SS_CHAR_WS.mount === 1 }; });
 await page.evaluate(() => { mountAfter = window._mAfterOrig; });
 console.log(JSON.stringify({ stood, off }));
-check('S steps it back to a stand; the distance ridden counts into its km', stood.gait === 0 && stood.km > .02, stood);
+check('S steps it back to a stand; every metre ridden counts into its km', stood.gait === 0 && stood.km > .005 && Math.abs(stood.km * 1000 - stood.rode) < .5, stood);
 check('E dismounts: set down 1.2 m to its side, the eye back to a standing 1.65, the beast left standing there, the bar hidden', !off.on && Math.abs(off.d - 1.2) < .05 && Math.abs(off.eye - 1.65) < .05 && off.vis && off.row === 'none', off);
 check('the beast is the character\'s (the character row of the save)', off.charRow, off);
 // S2990 — the stable and the whistle: an inn sells its island's beasts (the Gatelands' horse at 250), one at a time, and it waits by the
@@ -91,7 +95,7 @@ await page.evaluate(() => { const R = worldState.mount; let y = 0; for (let a = 
   for (let s = .5; s <= 20; s += .5) if (currentZoneSolid(px - Math.sin(y) * s, pz - Math.cos(y) * s, activeTerrainH(px - Math.sin(y) * s, pz - Math.cos(y) * s))) { ok = false; break; } if (ok) break; }
   R.x = px - Math.sin(y) * 16; R.z = pz - Math.cos(y) * 16; });
 const near = await page.evaluate(() => ({ ok: mountWhistle(), call: !!MOUNT.call }));
-await page.evaluate(() => new Promise(r => { const t0 = Date.now(); const t = setInterval(() => { if (!MOUNT.call || Date.now() - t0 > 240000) { clearInterval(t); r(); } }, 100); }));
+await page.evaluate(() => { const R = worldState.mount; for (let i = 0; i < 600 && MOUNT.call; i++) mountCome(R, 1 / 60); }); /* its own step at 1/60, as the loop calls it */
 const came = await page.evaluate(() => { const R = worldState.mount; return { d: +Math.hypot(R.x - px, R.z - pz).toFixed(2), call: !!MOUNT.call, hit: currentZoneSolid(R.x, R.z, activeTerrainH(R.x, R.z)) }; });
 console.log(JSON.stringify({ far, near, came }));
 check('G at 200 m: a green beast does not hear; at 16 m it comes on at a canter and stops 2 m off', !far.ok && !far.call && near.ok && near.call && !came.call && Math.abs(came.d - 2) < .1, { far, near, came });
@@ -111,12 +115,18 @@ const gr = await page.evaluate(() => { const out = {}; const wx = WORLD.wx, keep
 console.log(JSON.stringify(gr));
 check('a road speeds the Gatelands horse 10% and not the mule; mud takes 30% off; deep snow 40%, not for the reindeer; a town\'s pad is a walk', gr.found.road && gr.found.soil && gr.roadH === 1.1 && gr.roadM === 1 && gr.mud.m === .7 && gr.mud.why === 'mud' && gr.deepH === .6 && gr.deepR === 1 && gr.pad === true, gr);
 check('a 35° rise stops the camel (30°) and not the mule (42°)', gr.steepCamel === true && gr.steepMule === false, gr);
-await page.evaluate(() => { const R = worldState.mount; yaw = Math.atan2(-(R.x - px), -(R.z - pz)); mountInteract(); });
-await page.evaluate(() => new Promise(r => { const t0 = Date.now(); const t = setInterval(() => { if (MOUNT.on || Date.now() - t0 > 60000) { clearInterval(t); r(); } }, 50); }));
+const heldBefore = await held(); await clear();
+const re = await page.evaluate(() => { const R = worldState.mount; let a = 0; for (; a < 16; a++) { const x = R.x + Math.cos(a * Math.PI / 8) * 1.5, z = R.z + Math.sin(a * Math.PI / 8) * 1.5; if (!currentZoneSolid(x, z)) { px = x; pz = z; break; } }
+  jumpY = activeTerrainH(px, pz); onGround = true; yaw = Math.atan2(-(R.x - px), -(R.z - pz));
+  mountUnbuild(); /* as a purchase leaves it (mountBuy), before any frame has built its body */ const built0 = !!MOUNT.g; const near = mountNear(), took = mountInteract(); mountBuild(); /* S2991 — bought, its body not yet built: the build must not set you down */
+  return { built0, near, took, trAfterBuild: MOUNT.tr, on: MOUNT.on, onGround, dead, lid, zone: activeZoneId, swim: WORLD.isSwimming() }; });
+for (let i = 0; i < 60 && !(await page.evaluate(() => MOUNT.on)); i++) { await clear(); await page.waitForTimeout(2000); } /* a popup opened meanwhile is closed again */
+const reOn = await page.evaluate(() => MOUNT.on);
+check('E pressed before the bought beast\'s body is built: building it does not set you down (S2991; it reset the mount)', re.built0 === false && re.took && re.trAfterBuild === 'up', re); if (!reOn) console.log('  remount refused', JSON.stringify({ re, heldBefore, heldNow: await held(), t: await page.evaluate(() => MOUNT.t) }));
 const ft0 = await page.evaluate(() => { WORLD.devUnlockAll(); const t = SITES.filter(t => t.kind === 'town' || t.kind === 'village').map(t => ({ t, d: Math.hypot(t.x - px, t.z - pz) })).filter(o => o.d > 300).sort((a, b) => a.d - b.d)[0];
   if (!t) return null; const a = WORLD.arrivalFor(t.t.id); const dist = Math.hypot(a.x - px, a.z - pz), m0 = worldState.gameTimeAbsMinutes; const ok = WORLD.fastTravel(t.t.id);
   return { id: t.t.id, ok, on: MOUNT.on, dist: Math.round(dist), mins: Math.round(worldState.gameTimeAbsMinutes - m0), half: Math.round(dist / 3.83 / 60 * 60 * .5), full: Math.round(dist / 3.83 / 60 * 60), ax: a.x, az: a.z }; });
-await g.frames(10);
+await g.frames(2);
 const ft = await page.evaluate(() => { const R = worldState.mount; return { on: MOUNT.on, d: +Math.hypot(R.x - px, R.z - pz).toFixed(2) }; });
 console.log(JSON.stringify({ ft0, ft }));
 check('fast travel in the saddle costs half the walk\'s minutes and you arrive mounted', ft0 && ft0.ok && ft0.on && ft0.mins === ft0.half && ft0.half < ft0.full && ft.on && ft.d < .01, { ft0, ft });
