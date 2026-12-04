@@ -1170,7 +1170,7 @@ function drape(S, start, dir0, L, clearAt, o = {}) {
 // how far out of its clearance the plait lies down the breast (Session 1665): its own half-thickness, so the locks sit on the cloth
 const PLAIT_LIE = .012;
 // loose hair's strands reach the strand texture's opaque end this far from the root (Session 1688)
-// (Session 2985, the critic's 3 Dec note on Bláthnat: "the fringe's strands end in a hard stair-step line at the brow") a strand's root
+// (Session 2986, the critic's 3 Dec note on Bláthnat: "the fringe's strands end in a hard stair-step line at the brow") a strand's root
 // started at v .2 to .85 of strandTex, where at .85 every stroke is already drawn, so a full-width card began on a square end 1.6 cm wide and
 // the front hairline was a row of those ends at their roots' heights. Now the root starts at v .1 to .25 (LOOSE_V0), where the strokes, each
 // faded out at its own length, begin one by one (all are drawn from v .47), and it climbs to 1 over LOOSE_VR, LOOSE_VE more by the hairline (by
@@ -1327,7 +1327,7 @@ function buildHair(P, G, heads, scalpTris, headB, rnd, checks = true) {
     // under the alpha test; nothing covered the front of the head but the scalp's painted shell, and the strands seemed to start at the crown.
     // Its strands now come up to the opaque end over their first 4 cm and stay there; by the hairline they start lower in the fade, as the crop's do)
     strands.push({ r0x: r0.x, pts, ns, w: (short ? .008 : free ? (lock ? .012 : .008) : crown ? .015 : .011) * (.8 + .4 * rnd()) * fine, tip: free ? .85 : .5, ...crown || short ? { v0: Math.max(0, Math.min(1 - pts.length * step / .35, .2 + .65 * (fine - .35) / .65)), v1: 1 } : free && !g ? { v0: .1 + LOOSE_V0 * (fine - .35) / .65, v1: 1, vR: (LOOSE_VR + LOOSE_VE * (1 - (fine - .35) / .65) ** 2) / step } : { v0: 0, v1: Math.min(1, pts.length * step / (g ? .35 : myL)) } });
-    // the front's highest root on the texture (Session 2985): under v .47, where strandTex's strokes still start one by one, no square end
+    // the front's highest root on the texture (Session 2986): under v .47, where strandTex's strokes still start one by one, no square end
     if (free && !g && r0.z > .04) rootV = Math.max(rootV, strands.at(-1).v0);
   }
   // the brow's cover (Session 1681): over the midline, 4 cm either side of it, the widest stretch no strand's opaque part (its card's v over .55)

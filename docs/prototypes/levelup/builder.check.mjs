@@ -744,7 +744,7 @@ if (!process.argv.includes('--shots-only')) { const page = await browser.newPage
     // Session 1688 (Michael's note on #272): loose hair's strands ran the texture's thin foot up their first third, so nothing opaque lay over the brow
     // (all 8 cm either side of the midline bare, 2 to 3.5 cm over the hairline, on eight genomes; 0 to 0.8 cm after)
     if (k.split('+')[0] === 'loose' && s.part != null) check(`${k}: loose hair covers the front of the head over the brow (${(s.part * 100).toFixed(1)} cm bare at most)`, s.part < .012, s.part);
-    // Session 2985 (the critic's 3 Dec note on Bláthnat's fringe): a front root began at v .85, where every stroke of the texture is drawn, a square end
+    // Session 2986 (the critic's 3 Dec note on Bláthnat's fringe): a front root began at v .85, where every stroke of the texture is drawn, a square end
     if (k.split('+')[0] === 'loose' && s.rootV != null) check(`${k}: loose hair's front roots start where the strands still fade in (v ${s.rootV} at most, under .47)`, s.rootV < .47, s.rootV);
     // Session 879: and at the temples, where the root region stops on a mesh edge, by the root's distance to that edge
     // (Session 1582: shaved sides have no strands at the temples, their stubble is the scalp's shell)

@@ -1,8 +1,8 @@
-// node docs/prototypes/levelup/hairline-shoot.mjs [before-dir] [out] (Session 2985): loose hair's front hairline. Two rows, the builder served from
+// node docs/prototypes/levelup/hairline-shoot.mjs [before-dir] [out] (Session 2986): loose hair's front hairline. Two rows, the builder served from
 // before-dir above (a copy of this folder, e.g. from `git archive origin/main docs/prototypes/levelup`; mh/ is read from this folder) and this
-// folder below: Bláthnat's brow and face, and Niamh's brow and head from the front three-quarter. Writes hairline-2985.jpg. Needs the pack: python3 mh_pack.py.
+// folder below: Bláthnat's brow and face, and Niamh's brow and head from the front three-quarter. Writes hairline-2986.jpg. Needs the pack: python3 mh_pack.py.
 import { chromium } from 'playwright'; import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
-const here = path.dirname(fileURLToPath(import.meta.url)), beforeDir = path.resolve(process.argv[2] || here), out = path.resolve(here, process.argv[3] || 'hairline-2985.jpg');
+const here = path.dirname(fileURLToPath(import.meta.url)), beforeDir = path.resolve(process.argv[2] || here), out = path.resolve(here, process.argv[3] || 'hairline-2986.jpg');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.bin': 'application/octet-stream' };
 const serve = root => { const s = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) && q.url.startsWith('/mh/')) f = path.join(here, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }); return new Promise(ok => s.listen(0, () => ok(s))); };
 const srvs = [await serve(beforeDir), await serve(here)], launch = { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };

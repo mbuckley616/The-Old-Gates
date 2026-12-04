@@ -2310,3 +2310,22 @@ at every level (one in Land, one in Other: 364 / 557 / 603 → 366 / 560 / 606),
 | Dunmore street, midnight | Low | 599 | 1.15 M | 0 | 0 | 39 (0 full) | 216 | 250 | 94 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 560, 1.07 M |
 | Dunmore street, midnight | Middle | 726 | 1.94 M | 104 | 6 | 39 (1 full) | 217 | 266 | 94 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 685, 1.85 M |
 | Dunmore street, midnight | High | 788 | 2.56 M | 148 | 6 | 39 (1 full) | 217 | 284 | 94 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 747, 2.47 M |
+
+### s2294 — 2026-12-04 00:57 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| the field west of Dunmore, noon | Low | 414 | 645k | 0 | 0 | 20 (0 full) | 86 | 258 | 50 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 394, 598k |
+| the field west of Dunmore, noon | Middle | 537 | 1.19 M | 99 | 6 | 20 (0 full) | 86 | 276 | 50 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 516, 1.14 M |
+| the field west of Dunmore, noon | High | 586 | 1.72 M | 138 | 6 | 20 (0 full) | 87 | 285 | 50 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 565, 1.67 M |
+| the field west of Dunmore, dawn | Low | 456 | 637k | 0 | 0 | 16 (0 full) | 132 | 258 | 50 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 440, 599k |
+| the field west of Dunmore, dawn | Middle | 639 | 1.25 M | 159 | 6 | 16 (0 full) | 132 | 276 | 50 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 617, 1.20 M |
+| the field west of Dunmore, dawn | High | 691 | 1.82 M | 198 | 6 | 19 (0 full) | 133 | 285 | 50 | Mesh 28, lighthouse 6, cave mouth 4, quaywall 2, sea stacks 2 | 663, 1.76 M |
+
+### s2294 — 2026-12-04 01:00 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Low | 389 | 719k | 0 | 0 | 62 (0 full) | 127 | 127 | 69 | Mesh 53, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 323, 610k |
+| Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Middle | 553 | 1.21 M | 142 | 6 | 62 (1 full) | 129 | 141 | 69 | Mesh 53, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 479, 1.08 M |
+| Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | High | 657 | 1.57 M | 174 | 6 | 94 (2 full) | 156 | 154 | 69 | Mesh 53, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 550, 1.37 M |

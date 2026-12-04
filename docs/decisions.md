@@ -3,26 +3,6 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
-### The Wildbloom Fens — a togher on the peat, a boardwalk with the flowers in drifts, or OG-099 as drawn? (from the concept artist, 2026-12-03, #2393)
-**The question.** Backlog L5: OG-099's fourth panel, the Wildbloom Fens; nothing in the game is a fen yet. The prototype (`docs/prototypes/levelup/fens.html`) is a fen 1.4 km across with islets, channels, reeds, alders and willows, and a ruined tower house in the haze; only the way and the flowers' count change. How should a fen be walked, and how loud should its flowers be?
-
-**Options.**
-- **A.** A togher: oak planks 1.6 m wide on a peat bank a hand's breadth over the bog (Corlea), flowers at a real fen's count. 1.60M triangles.
-- **B (recommended).** A boardwalk 1.5 m wide on posts 0.55–0.8 m over open water, a rail on one side, a resting platform with a bench at the bend; flowers at three times A's count, in drifts along every shore. 1.92M triangles.
-- **C.** As drawn: B's way forks, one arm sinks 12 cm under the water for about 6 m (the art's "paths that shift"); flowers at seven times A's, magenta raised, mist on the water. 2.68M triangles.
-
-**Recommendation.** B: a dry line through water you could not otherwise cross, and drifts that read as the Wildbloom without turning the fen into a garden; C's sunk arm can be added to B later. Pictures: [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/fens-options.jpg). Concept artist, 3 Dec.
-
-### Riding — a horse for the road, a horse to fight from, or a pack mule only? (from the designer, 2026-12-03, #2371)
-**The question.** Every beast of burden now has a body in the game, and nothing rides it; two pages left mounts to their own proposal. Should you ride, and how far should it go?
-
-**Options.**
-- **A (recommended).** A horse for the road that grows by use: four gaits (canter 7.5 m/s, gallop 12 on its own stamina), each island its own beasts as jobs, not tiers (Gatelands horse 250 g, fjord horse, reindeer, mule, camel), no fighting from the saddle, a beast at 0 health runs home to its stable rather than dying, and it gets better by the kilometres ridden. Four systems sessions and one bodies.
-- **B.** A, plus fighting from the saddle: the bow at a walk or trot, a ride-by strike that adds speed to damage and posture, foes that go for the horse, horse theft. Ten sessions, and it doubles combat's hit tables while F2b and the resolver are still tuning them on foot.
-- **C.** No riding: a pack mule that follows you and carries 80. Two sessions.
-
-**Recommendation.** A. The page: `docs/design/riding.md`. Designer, 3 Dec.
-
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
@@ -36,6 +16,30 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
 ## Answered
+### The Wildbloom Fens — a togher on the peat, a boardwalk with the flowers in drifts, or OG-099 as drawn? (from the concept artist, 2026-12-03, #2393)
+**The question.** Backlog L5: OG-099's fourth panel, the Wildbloom Fens; nothing in the game is a fen yet. The prototype (`docs/prototypes/levelup/fens.html`) is a fen 1.4 km across with islets, channels, reeds, alders and willows, and a ruined tower house in the haze; only the way and the flowers' count change. How should a fen be walked, and how loud should its flowers be?
+
+**Options.**
+- **A.** A togher: oak planks 1.6 m wide on a peat bank a hand's breadth over the bog (Corlea), flowers at a real fen's count. 1.60M triangles.
+- **B (recommended).** A boardwalk 1.5 m wide on posts 0.55–0.8 m over open water, a rail on one side, a resting platform with a bench at the bend; flowers at three times A's count, in drifts along every shore. 1.92M triangles.
+- **C.** As drawn: B's way forks, one arm sinks 12 cm under the water for about 6 m (the art's "paths that shift"); flowers at seven times A's, magenta raised, mist on the water. 2.68M triangles.
+
+**Recommendation.** B: a dry line through water you could not otherwise cross, and drifts that read as the Wildbloom without turning the fen into a garden; C's sunk arm can be added to B later. Pictures: [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/fens-options.jpg). Concept artist, 3 Dec.
+
+Michael: **A boardwalk over the water, flowers in drifts**. (2026-12-03)
+
+### Riding — a horse for the road, a horse to fight from, or a pack mule only? (from the designer, 2026-12-03, #2371)
+**The question.** Every beast of burden now has a body in the game, and nothing rides it; two pages left mounts to their own proposal. Should you ride, and how far should it go?
+
+**Options.**
+- **A (recommended).** A horse for the road that grows by use: four gaits (canter 7.5 m/s, gallop 12 on its own stamina), each island its own beasts as jobs, not tiers (Gatelands horse 250 g, fjord horse, reindeer, mule, camel), no fighting from the saddle, a beast at 0 health runs home to its stable rather than dying, and it gets better by the kilometres ridden. Four systems sessions and one bodies.
+- **B.** A, plus fighting from the saddle: the bow at a walk or trot, a ride-by strike that adds speed to damage and posture, foes that go for the horse, horse theft. Ten sessions, and it doubles combat's hit tables while F2b and the resolver are still tuning them on foot.
+- **C.** No riding: a pack mule that follows you and carries 80. Two sessions.
+
+**Recommendation.** A. The page: `docs/design/riding.md`. Designer, 3 Dec.
+
+Michael: **A horse for the road that grows by use**. (2026-12-03)
+
 ### The Shattered Ridge — what broke the land? (OG-099) (from the concept artist, 2026-12-02, #2356)
 **The question.** The Shattered Ridge is one of the Gatelands' country looks (backlog L5; OG-099's eighth panel, "fractured stone, as if the land itself were broken"). The prototype (`docs/prototypes/levelup/ridge.html`) is a Gatelands moor rising to a 48 m ridge, a worn track to a pass with a broken Weaver arch on it, 70 stacks of the ridge's stone and three Gatelanders for scale; only the stone changes between options. What broke the land?
 
