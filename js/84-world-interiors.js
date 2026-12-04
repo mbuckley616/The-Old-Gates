@@ -313,7 +313,7 @@
   // S3022 (Michael's C on #2418, its third part; S3008's prototype, aurenne.js's harbour view: OG-061's lighthouse among the ports) — every
   // Aurennais port's harbour light (PKIT.au.mole: pieces.js's aurenneLight, 32.7 m, on a mole of the quay's ashlar 45 m long and 9 wide),
   // on the side of the quay away from the breakwater, the warehouse and the tithe house (the quay's +F, the tavern's side), past the tavern.
-  // Lines parallel to the quay from 34 m off it out to 70 m, 6 m apart: on each the mole's root is where the ground walking out from the town
+  // Lines parallel to the quay from 22 m off it out to 70 m, 6 m apart: on each the mole's root is where the ground walking out from the town
   // first comes down to the quay's height (1.1), with land behind it (over 1.1 three metres back, under 4); it passes when its whole length
   // past 8 m and both its flanks stand over ground lower than its top (a shelving foreshore is passed) and under 14 m down, no road's bed, settlement solid or other site's pad is within
   // 6 m of its root, and the light's head is at least 3 m down. The nearest line wins. Read when the port is built, after the cell's stamps.
@@ -324,14 +324,14 @@
     let nk='';try{nk=nationKeyOf(...cellOf(site.x,site.z));}catch(e){}if(nk!=='aurenne')return null;
     const q=quayLine(site,sd,MOLE_Y),F={x:sd.dz,z:-sd.dx},at=(u,s)=>[q.startX+sd.dx*s+F.x*u,q.startZ+sd.dz*s+F.z*u];
     const hit=(x,z)=>(sol||[]).some(b=>{const dx=x-b.cx,dz=z-b.cz;if(b.c!==undefined){const lx=dx*b.c-dz*b.s,lz=dx*b.s+dz*b.c;return Math.abs(lx)<b.rx+3&&Math.abs(lz)<b.rz+3;}return Math.abs(dx)<b.rx+3&&Math.abs(dz)<b.rz+3;});
-    for(let u=34;u<=70;u+=6){let s0=null;for(let s=-40;s<=40;s+=.5){const h=worldH(...at(u,s));if(h<=MOLE_Y){s0=s;break;}}
-      if(s0==null)continue;{const hb=worldH(...at(u,s0-3));if(!(hb>MOLE_Y&&hb<4))continue;}
+    for(let u=22;u<=70;u+=6){let s0=null;for(let s=-40;s<=40;s+=.5){const h=worldH(...at(u,s));if(h<=MOLE_Y){s0=s;break;}}
+      if(s0==null)continue;{const hb=worldH(...at(u,s0-3));if(!(hb>MOLE_Y&&hb<4)){(window._moleWhy=window._moleWhy||[]).push(site.id+' u'+u+' hb '+hb.toFixed(2));continue;}}
       let ok=true,deep=0;for(let t=8;t<=MOLE_LEN&&ok;t+=3)for(const v of [-MOLE_W/2,0,MOLE_W/2]){const b=worldH(...at(u+v,s0+t));if(!(b<MOLE_Y-.3&&b>SEA_Y-14)){ok=false;break;}deep=Math.min(deep,b);}
-      if(!ok||worldH(...at(u,s0+MOLE_LEN-4.5))>SEA_Y-3)continue;
+      if(!ok||worldH(...at(u,s0+MOLE_LEN-4.5))>SEA_Y-3){(window._moleWhy=window._moleWhy||[]).push(site.id+' u'+u+' bed '+ok);continue;}
       const [x,z]=at(u,s0);let clear=true;
       for(const v of [-MOLE_W/2,0,MOLE_W/2])for(const t of [-2,4,12]){const [px,pz]=at(u+v,s0+t),ri=roadInfo(px,pz,true);if((ri&&ri.d<ROAD_HALF+2)||hit(px,pz)){clear=false;break;}}
       if(clear&&SITES.some(o=>o!==site&&o.pad>0&&Math.hypot(o.x-x,o.z-z)<o.pad+6))clear=false;
-      if(!clear)continue;
+      if(!clear){(window._moleWhy=window._moleWhy||[]).push(site.id+' u'+u+' clear');continue;}
       return {x:+x.toFixed(2),z:+z.toFixed(2),ry:Math.atan2(sd.dx,sd.dz),len:MOLE_LEN,u,s0,depth:+(MOLE_Y-deep+1.5).toFixed(2)};}
     return null;}
   // the mole and its light built (near: the kit, one mesh a material; far, past HOUSE_LOD.near: one vertex-coloured mesh and the fire, S.moleLod);
