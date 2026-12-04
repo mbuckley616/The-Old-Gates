@@ -1619,6 +1619,7 @@ function loop(now){
     else if(typeof sluiceWheelNear==='function'&&sluiceWheelNear()){iprEl.textContent=SLUICE_TURN&&SLUICE_TURN.rec===sluiceWheelNear()?'Turning the wheel':"Hold 'E' to turn the wheel";iprEl.style.opacity='1';iprEl.style.display='block';} /* S2417 — a sluice */
     else if(typeof liftLeverNear==='function'&&liftLeverNear()){iprEl.textContent=LIFT_HOLD&&LIFT_HOLD.rec===liftLeverNear()?'Winding the lever':"Hold 'E' to wind the lever";iprEl.style.opacity='1';iprEl.style.display='block';} /* S2418 — a lift */
     else if(typeof scriptLintelNear==='function'&&scriptLintelNear()){iprEl.textContent=scriptPrompt(scriptLintelNear());iprEl.style.opacity='1';iprEl.style.display='block';} /* S2423 — the plates' script */
+    else if(typeof mouthNear==='function'&&mouthNear()){iprEl.textContent=mouthPrompt();iprEl.style.opacity='1';iprEl.style.display='block';} /* S3019 */
     else if(typeof knotNear==='function'&&knotNear()){iprEl.textContent=knotPrompt();iprEl.style.opacity='1';iprEl.style.display='block';} /* S1346 */
     else if(typeof gateCacheNear==='function'&&gateCacheNear()){iprEl.textContent="Press 'E' to take what the niche holds";iprEl.style.opacity='1';iprEl.style.display='block';} /* S2469 */
     else if(typeof gateAltarNear==='function'&&(gateAltarNear()||gateVeinNear())){iprEl.textContent=gateAltarNear()?"Press 'E' to take the arc":gateVeinWord(gateVeinNear());iprEl.style.opacity='1';iprEl.style.display='block';} /* S2371 */

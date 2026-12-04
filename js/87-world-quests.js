@@ -4903,13 +4903,13 @@ const giver=`${lord.title} ${lord.name}`;
     return {ok:true,again:prev==='torn',fate:greatFate()};}
   // laid by buildDungeon after the scaling pass, in metres: the knot over the middle of the ring chamber's dais
   let KNOT_LIE=null;
-  function knotLay(portal,gen){KNOT_LIE=null;const school=greatSchoolOf(portal);if(!school||!gen||!gen.gate||gen.ring==null)return null;
+  function knotLay(portal,gen){KNOT_LIE=null;MOUTH_LIE=null;const school=greatSchoolOf(portal);if(!school||!gen||!gen.gate||gen.ring==null)return null;
     const sp=gen.spaces[gen.ring];if(!sp||!sp.dais)return null;const fl=sp.floor||1,x=dAt((sp.dais.x0+sp.dais.x1)/2),z=dAt((sp.dais.z0+sp.dais.z1)/2),y=(fl===2?FLOOR2_Y:0)+.4;
     const g=new THREE.Group();g.position.set(x,y,z);g.userData.knot=school;dScene.add(g);
     // S1400 — the ring stands behind the dais from the way in (the threshold into the ring chamber), the knot before it (#680 A)
     {const t=(gen.thresholds||[]).find(t=>(t.a===gen.ring||t.b===gen.ring)&&(t.floor||1)===fl);if(t){const dx=dAt(t.c)-x,dz=dAt(t.r)-z;g.rotation.y=Math.abs(dx)>Math.abs(dz)?(dx>0?Math.PI/2:-Math.PI/2):(dz>0?0:Math.PI);}}
     const name=portal.canonicalName||(typeof dungeonName==='function'?dungeonName(portal.seed,portal.theme):'the great gate');
-    KNOT_LIE={x,z,floor:fl,school,name,mesh:g,knot:null};knotDress();return KNOT_LIE;}
+    KNOT_LIE={x,z,floor:fl,school,name,mesh:g,knot:null};knotDress();try{mouthLay(portal,sp);}catch(e){console.warn('mouthLay',e);} /* S3019 — the Mouth's carving at the dais's foot */return KNOT_LIE;}
   // the knot as it stands now: the look builder's ring and knot (greatKnotProp, 56-dungeon-build.js) on the new look, the plain torus
   // knot on the old look or if the prop fails; called by knotLay and again when the knot is cut or bound
   function knotDress(){const L=KNOT_LIE;if(!L||!L.mesh)return;const g=L.mesh,st=greatGateState(L.school),state=st==='torn'?'torn':st==='sealed'?'sealed':'untied';
@@ -4985,6 +4985,49 @@ const giver=`${lord.title} ${lord.name}`;
   // called by goToDungeon once you stand at the way in: to the dais, 2.2 m short of the knot, facing it
   function knotLandAtRing(){const L=KNOT_LIE;if(!L)return false;currentFloor=L.floor;px=L.x;pz=L.z+2.2;yaw=0;pitch=0;velY=0;
     jumpY=(L.floor===2?FLOOR2_Y:0)+.45;onGround=false;showMsg(RING_BACK,'#c8d0e0');return true;}
+
+  // ═══ THE MOUTH (words-and-the-mouth-build.md session 4, its rules; Michael's 2 A on #695 and A on #735; Session 3019) ═══
+  // The Gatelands' great gate, Uisce's, under Inis Rua. Its door lets in a character who holds any word at Comprehension or above
+  // (the raw tier, knownWords, never effTier: a torn gate's loan is not what you know); before that the canon's examine line and nothing
+  // more. Its ring holds the carving at the dais's foot: once per character it raises one word you hold at Comprehension, your choice,
+  // to Mastery, if you have its Intelligence; kept as worldState.register.mouth (the character's row). A Mastery here is a stone's, so
+  // it fires onMasteryTouch and costs an Old Blood a Cold; later touches warm the hand and give 15 mana, as a spent sigil does.
+  // The portal is authored (portal.mouth, with great:'uisce'), laid by the look builder's Inis Rua; until it stands, devMouth(seed)
+  // flags a gate's seed for this page only, as devGreatGate does.
+  const MOUTH_STANDIN={},MOUTH_TOUCH=1.6,MOUTH_MANA=15;
+  let MOUTH_LIE=null;
+  function mouthOf(portal){return !!(portal&&(portal.mouth===true||(portal.seed!=null&&MOUTH_STANDIN[portal.seed])));}
+  function devMouth(seed){const sd=seed!=null?seed:(currentPortal&&currentPortal.seed);if(sd==null)return false;MOUTH_STANDIN[sd]=true;GREAT_STANDIN[sd]='uisce';return true;}
+  function mouthReady(){for(const id in knownWords)if((knownWords[id]||0)>=2)return true;return false;}
+  // the door (interact's portal branch): true when it turned you away
+  function mouthDoorShut(portal){if(!mouthOf(portal)||mouthReady())return false;showMsg('You are not ready to go in.','#a8b4c8');return true;}
+  // the words the carving may raise: held at Comprehension (raw), with the Intelligence for their Mastery
+  function mouthWords(){const out=[];for(const id in knownWords){if(knownWords[id]!==2)continue;const w=spellOrWord(id);if(w&&w.intReqs&&ATTRS.intelligence>=w.intReqs[2])out.push(id);}return out;}
+  function mouthNeed(){let n=Infinity;for(const id in knownWords){if(knownWords[id]!==2)continue;const w=spellOrWord(id);if(w&&w.intReqs)n=Math.min(n,w.intReqs[2]);}return n===Infinity?null:n;}
+  // laid by knotLay in a gate that is the Mouth: a stand-in stone (the look builder's to dress) 0.9 m past the dais's edge, toward the way in
+  function mouthLay(portal,sp){MOUTH_LIE=null;const K=KNOT_LIE;if(!K||!mouthOf(portal)||!sp||!sp.dais)return null;
+    const r=K.mesh.rotation.y,fx=Math.sin(r),fz=Math.cos(r),half=Math.abs(fx)>.5?dAt(sp.dais.x1-sp.dais.x0)/2:dAt(sp.dais.z1-sp.dais.z0)/2,off=half+.9;
+    const x=K.x+fx*off,z=K.z+fz*off,y=(K.floor===2?FLOOR2_Y:0);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.0,.28),new THREE.MeshLambertMaterial({color:0x5a6068,emissive:parseInt(SCHOOL_DEF.uisce.col.slice(1),16),emissiveIntensity:.18}));
+    m.position.set(x,y+.5,z);m.rotation.y=r;m.userData.mouthCarving=true;dScene.add(m);
+    MOUTH_LIE={x,z,floor:K.floor,mesh:m,seed:portal.seed};return MOUTH_LIE;}
+  function mouthNear(){const L=MOUTH_LIE;return !!(L&&activeZoneId==='dungeon'&&currentFloor===L.floor&&Math.hypot(px-L.x,pz-L.z)<MOUTH_TOUCH);}
+  function mouthPrompt(){const R=registerOf();return R.mouth?'The carving at the ring’s foot':'The carving at the ring’s foot — Press \'E\' to lay your hand on it';}
+  // the named action: the carving's one Mastery. 'spent' once used; 'word' not held at Comprehension; 'int' short of its Intelligence
+  function mouthMaster(id){const R=registerOf();if(R.mouth)return 'spent';const w=spellOrWord(id);if(!w||knownWords[id]!==2)return 'word';
+    if(ATTRS.intelligence<w.intReqs[2])return 'int';
+    learnSpell(id,3);R.mouth=id;
+    if(typeof WORLD!=='undefined'&&WORLD.playerPeople&&WORLD.playerPeople()==='oldblood'){worldState.cold=(worldState.cold||0)+1;showMsg('Something at the edge of your attention turns to look. You are colder.','#a0a8c0');}
+    onMasteryTouch(id);return 'mastered';}
+  // E at the carving
+  function mouthTouch(){const L=MOUTH_LIE;if(!L)return null;const R=registerOf();
+    if(R.mouth){mana=Math.min(effMaxMana(),mana+MOUTH_MANA);updateHUD();showMsg('The sigil has nothing more for you. It warms your hand.','#8a8ac8');return 'warm';}
+    const ids=mouthWords();
+    if(!ids.length){const n=mouthNeed();showMsg(n!=null?`The stone is warm under your hand and gives nothing. (Intelligence ${n})`:'The stone is warm under your hand and gives nothing.','#c8a84a');return 'none';}
+    const pick=id=>{setTimeout(()=>{try{closeDialog();}catch(e){}mouthMaster(id);},60);return '';};
+    openDialog({name:'The carving',role:'The Mouth',ico:'◎',noIntro:true,greeting:['The carving names nothing. Under your hand it waits for a word.'],
+      topics:ids.map(id=>{const w=spellOrWord(id);return {label:`${w.nameIr}, ${w.nameEn}.`,quest:true,fn:()=>pick(id)};}).concat([{label:'Take your hand away.',bye:true}])});
+    return 'choose';}
 
   // ═══ THE LOOSING KNIFE (great-gates-build.md session 2, its first half, Session 1353; piece II, approved 16 Oct 2026) ═══
   // The first time a great ring is reached carrying neither tool, Varek's note is folded into your pack on your next waking
