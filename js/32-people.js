@@ -1550,9 +1550,9 @@ const _hbIdM=new THREE.Matrix4();
 // built. The saddle's and the blanket's colours are RIDE_TACK's.
 const RIDE_TACK={blanket:0x5c2c22,leather:0x3c2414,w:.018,n:10,sag:[.035,.15,.035],mat:null};
 const _rtv=[0,1,2,3,4,5,6].map(()=>new THREE.Vector3()),_rtm=new THREE.Matrix4();
-function reinsBuild(){const n=RIDE_TACK.n,V=3*(n+1)*2,g=new THREE.BufferGeometry(),I=[];
+function reinsBuild(spans){const k=spans||3,n=RIDE_TACK.n,V=k*(n+1)*2,g=new THREE.BufferGeometry(),I=[]; /* S3011 — of k spans (3 unless given) */
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(V*3),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(V*3),3));
-  for(let sp=0;sp<3;sp++)for(let i=0;i<n;i++){const a=(sp*(n+1)+i)*2;I.push(a,a+1,a+2,a+1,a+3,a+2);}g.setIndex(I);
+  for(let sp=0;sp<k;sp++)for(let i=0;i<n;i++){const a=(sp*(n+1)+i)*2;I.push(a,a+1,a+2,a+1,a+3,a+2);}g.setIndex(I);
   const M=RIDE_TACK.mat||(RIDE_TACK.mat=new THREE.MeshStandardMaterial({color:RIDE_TACK.leather,roughness:.7,metalness:0,side:THREE.DoubleSide}));
   const m=new THREE.Mesh(g,M);m.name='reins';m.castShadow=true;m.frustumCulled=false;m.matrixAutoUpdate=false;return m;}
 // the bit's two rings, in the world: the mouth's corners on the kit head (H: the horse's driver rig, its kit body H.hc)
@@ -1565,16 +1565,21 @@ function reinsTick(D){const N=D.npc,rig=N&&N.g.userData.rig,H=rig&&rig.ride&&rig
   let m=D.reins;const L=_rtv[0],R=_rtv[1],hand=[_rtv[2],_rtv[3]];
   if(!reinsBit(H,L,R)||!bierHands(N,hand)){if(m)m.visible=false;return;}
   if(!m){m=D.reins=reinsBuild();G.add(m);}m.visible=N.g.visible!==false&&H.root.visible!==false;
-  G.updateMatrixWorld(true);_rtm.copy(G.matrixWorld).invert();for(const v of [L,R,hand[0],hand[1]])v.applyMatrix4(_rtm);
-  const n=RIDE_TACK.n,w=RIDE_TACK.w/2,P=m.geometry.attributes.position,Nn=m.geometry.attributes.normal,spans=[[L,hand[0]],[hand[0],hand[1]],[hand[1],R]],q=_rtv[4],t=_rtv[5],s=_rtv[6];
+  reinsLay(m,G,[L,hand[0],hand[1],R]);
+  D.reinsAt={L:L.clone(),R:R.clone(),hl:hand[0].clone(),hr:hand[1].clone()};}
+/* S3011 — the strap laid through its spans, one between each two of pts (world points, from the bit's left ring by way of the hands to its
+   right: turned into G's frame here, so the points passed are changed), each sagging by its own share (sagK, RIDE_TACK.sag unless given);
+   reinsTick's own body until this session (three spans), now your own beast's reins too (tpReins, 54-thirdperson.js: five) */
+function reinsLay(m,G,pts,sagK){
+  G.updateMatrixWorld(true);_rtm.copy(G.matrixWorld).invert();for(const v of pts)v.applyMatrix4(_rtm);
+  const n=RIDE_TACK.n,w=RIDE_TACK.w/2,P=m.geometry.attributes.position,Nn=m.geometry.attributes.normal,spans=pts.slice(1).map((b,k)=>[pts[k],b]),q=_rtv[4],t=_rtv[5],s=_rtv[6],SG=sagK||RIDE_TACK.sag;
   // G may carry a scale; the strap's width is the world's
   const gs=1/(new THREE.Vector3().setFromMatrixScale(G.matrixWorld).y||1);
-  spans.forEach(([a,b],sp)=>{const sag=RIDE_TACK.sag[sp]*gs;t.copy(b).sub(a).normalize();s.set(-t.z,0,t.x);if(s.lengthSq()<1e-6)s.set(1,0,0);s.normalize().multiplyScalar(w*gs);
+  spans.forEach(([a,b],sp)=>{const sag=SG[sp]*gs;t.copy(b).sub(a).normalize();s.set(-t.z,0,t.x);if(s.lengthSq()<1e-6)s.set(1,0,0);s.normalize().multiplyScalar(w*gs);
     const nx=t.y*s.z-t.z*s.y,ny=t.z*s.x-t.x*s.z,nz=t.x*s.y-t.y*s.x,nl=Math.hypot(nx,ny,nz)||1;
     for(let i=0;i<=n;i++){const u=i/n;q.copy(a).lerp(b,u);q.y-=sag*4*u*(1-u);const k=(sp*(n+1)+i)*2;
       P.setXYZ(k,q.x-s.x,q.y-s.y,q.z-s.z);P.setXYZ(k+1,q.x+s.x,q.y+s.y,q.z+s.z);Nn.setXYZ(k,nx/nl,ny/nl,nz/nl);Nn.setXYZ(k+1,nx/nl,ny/nl,nz/nl);}});
-  P.needsUpdate=true;Nn.needsUpdate=true;m.matrix.identity();m.matrixWorldNeedsUpdate=true;
-  D.reinsAt={L:L.clone(),R:R.clone(),hl:hand[0].clone(),hr:hand[1].clone()};}
+  P.needsUpdate=true;Nn.needsUpdate=true;m.matrix.identity();m.matrixWorldNeedsUpdate=true;}
 function pwBlend(rig,mode,t,ph,dt,o){const w=rig.w;const k=1-Math.exp(-dt/.11);for(const m in w)w[m]+=((m===mode?1:0)-w[m])*k;
   const out=pwZero();let tot=0;
   for(const m in w){const wm=w[m];if(wm<.001)continue;tot+=wm;const p=m==='walk'?pwWalk(ph,o):m==='run'?pwRun(ph,o):m==='wave'?pwWave(t,o):m==='crouch'?pwCrouch(t,o):m==='cower'?pwCower(t,o):m==='sleep'?pwSleep(t,o):m==='sit'?pwSit(t,o):m==='ride'?pwRide(t,o):m==='play'?pwPlay(t,o,ph):pwIdle(t,o);

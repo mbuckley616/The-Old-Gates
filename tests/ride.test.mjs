@@ -45,6 +45,23 @@ await page.evaluate(() => { thirdPerson = true; });
 await g.frames(12);
 /* S3002 — the skirt is seated once the horse's kit body is built and you have sat three full frames: on a slow runner that comes after 12 frames (CI, #2408), so wait on it */
 await until(() => { const H = TP.rig && TP.rig.rig.hb; return !!(H && H.rideSkirt); }, 240000);
+/* S3011 — your own beast's reins (the bodies builder): one strap of five spans from the bit's rings to the hands as they are drawn this frame
+   (the palms in third person, the fists in first, carried to the world), or laid along the neck onto its crest with nobody up; on main no
+   rein was drawn. Read from the strap's own points (the middle of each end's pair), so no frames of their own: the suite's frames lay it */
+const reinsRd = () => page.evaluate(() => { const m = TP_REINS.m, G = MOUNT.g, B = MOUNT.rig; if (!m || !G || !B) return { m: !!m };
+  const pa = m.geometry.attributes.position, n = RIDE_TACK.n, a = new THREE.Vector3(), b = new THREE.Vector3(); G.updateMatrixWorld(true);
+  const at = k => a.fromBufferAttribute(pa, k).add(b.fromBufferAttribute(pa, k + 1)).multiplyScalar(.5).applyMatrix4(G.matrixWorld).clone();
+  const end = k => at(2 * (k * (n + 1) + n)), ends = [at(0), end(1), end(2), end(4)], L = new THREE.Vector3(), R = new THREE.Vector3(); reinsBit(B, L, R);
+  const want = [new THREE.Vector3(), new THREE.Vector3()], w = tpRideW(); let how = 'crest';
+  if (w >= 1 && thirdPerson) { const pl = kidPalm(TP.rig.rig, 'L'), pr = kidPalm(TP.rig.rig, 'R'); if (pl && pr) { want[0].copy(pl.p); want[1].copy(pr.p); how = 'palms'; } }
+  else if (w >= 1) { tpReinsFist(vmSword.userData.fistL, want[0]); tpReinsFist(vmSword, want[1]); how = 'fists'; }
+  else { tpReinsSpot(B, 0, 1, want[0]); tpReinsSpot(B, 0, -1, want[1]); }
+  const cm = v => +(v * 100).toFixed(1);
+  return { m: true, vis: m.visible, under: m.parent === G, how, bit: cm(Math.max(ends[0].distanceTo(L), ends[3].distanceTo(R))), hands: cm(Math.max(ends[1].distanceTo(want[0]), ends[2].distanceTo(want[1]))),
+    back: cm(L.distanceTo(ends[1])), tris: m.geometry.index.count / 3 }; });
+const reinsTp = await reinsRd();
+console.log(JSON.stringify({ reinsTp }));
+check('third person, mounted: the reins run from the bit\'s rings to your palms (each end within 2 cm, the hands half a metre or more behind the bit)', reinsTp.m && reinsTp.vis && reinsTp.under && reinsTp.how === 'palms' && reinsTp.bit < 2 && reinsTp.hands < 2 && reinsTp.back > 50, reinsTp);
 const seat = await page.evaluate(() => { const R = TP.rig, H = MOUNT.g, by = R && R.rig.hb && R.rig.hb.P.byName, v = new THREE.Vector3();
   const at = n => { const b = by && by[n]; if (!b) return null; b.getWorldPosition(v); return { y: +(v.y - H.position.y).toFixed(3), x: v.x, z: v.z }; };
   const p = at('pelvis.L'), kl = at('lowerleg01.L'), kr = at('lowerleg01.R'); thirdPerson = false;
@@ -87,6 +104,7 @@ check('let go of Shift it canters again; Space does not jump from the saddle', !
 
 await tap('KeyS'); await tap('KeyS'); await tap('KeyS');
 const stood = await page.evaluate(() => ({ gait: MOUNT.gait, km: worldState.mount.km, rode: window._mdist }));
+const reinsFp = await reinsRd();
 await page.evaluate(() => mountInteract());
 await until(() => !MOUNT.on && !MOUNT.tr && _eyeHeightCur < 1.69);
 const off = await page.evaluate(() => { const R = worldState.mount; return { on: MOUNT.on, d: +Math.hypot(px - R.x, pz - R.z).toFixed(2), eye: +_eyeHeightCur.toFixed(2), vis: MOUNT.g && MOUNT.g.visible, row: document.getElementById('mntrow').style.display,
@@ -94,6 +112,10 @@ const off = await page.evaluate(() => { const R = worldState.mount; return { on:
 await page.evaluate(() => { mountAfter = window._mAfterOrig; });
 console.log(JSON.stringify({ stood, off }));
 check('S steps it back to a stand; every metre ridden counts into its km', stood.gait === 0 && stood.km > .005 && Math.abs(stood.km * 1000 - stood.rode) < .5, stood);
+const reinsOff = await reinsRd();
+console.log(JSON.stringify({ reinsFp, reinsOff }));
+check('first person, mounted: the reins run from the bit\'s rings to the fists where they are drawn', reinsFp.m && reinsFp.vis && reinsFp.how === 'fists' && reinsFp.bit < 2 && reinsFp.hands < 2 && reinsFp.back > 30, reinsFp);
+check('dismounted: the reins are left lying on the crest of the neck, still on the bit', reinsOff.m && reinsOff.vis && reinsOff.how === 'crest' && reinsOff.bit < 2 && reinsOff.hands < 2 && reinsOff.back > 30, reinsOff);
 check('E dismounts: set down 1.2 m to its side, the eye back to a standing 1.65, the beast left standing there, the bar hidden', !off.on && Math.abs(off.d - 1.2) < .05 && Math.abs(off.eye - 1.65) < .05 && off.vis && off.row === 'none', off);
 // S2994 — on the ground the drawn weapon is in the hand again
 await page.evaluate(() => { thirdPerson = true; }); await g.frames(8);
