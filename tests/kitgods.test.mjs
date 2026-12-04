@@ -59,7 +59,11 @@ check(`the row is ${ok[0] && ok[0].tris} tris in ${ok[0] && ok[0].draws} materia
 // the weekly run of 8 Nov. Settled first it stands at 8.30 m, every niche 0.02 m over its ground.
 const AU_SITES = () => { anchoredPlaces(); return [...CELLS.values()].filter(c => c.type !== 'sea' && nationKeyOf(c.i, c.j) === 'aurenne').flatMap(c => c.sites).filter(s => ['town', 'port', 'city'].includes(s.kind) && s.pad > 0).slice(0, 14); };
 const AU0 = await page.evaluate(`(${AU_SITES})().map(s => ({ id: s.id, kind: s.kind }))`);
-const auIds = [AU0.find(r => r.kind === 'town'), AU0.find(r => r.kind === 'port')].filter(Boolean).map(r => r.id);
+// Session 3019: a town on terraces (S2793) whose band leaves no 4.5 m beside its church keeps the 1.5 m yard and no row, by the generator's
+// rule; Qarara (c7_1_s1, the first port) is one, its climbing road through where the yard would be. The port settled is the first with its row.
+const auIds = [AU0.find(r => r.kind === 'town').id];
+for (const r of AU0.filter(r => r.kind === 'port').slice(0, 4)) { await g.settle(r.id); if (await page.evaluate(id => !!WORLD.settle.get(id).gods, r.id)) { auIds.push(r.id); break; } }
+check(`an Aurennais port with its row among the first four (${auIds[1]})`, auIds.length === 2, auIds);
 for (const id of auIds) { await g.settle(id);
   const q = await page.evaluate(id => { const S = WORLD.settle.get(id), G = S.gods, fx = Math.sin(G.ry), fz = Math.cos(G.ry), ax = Math.cos(G.ry), az = -Math.sin(G.ry), at = (u, v) => [G.x + u * ax + v * fx, G.z + u * az + v * fz], so = (u, v) => WORLD.solidAt(...at(u, v)), L = G.rail;
     const P = S.plots.find(p => p.type === 'church'), ch = S.houses.find(h => h.type === 'church' && h.kit), toNave = ((P.lot.x - G.x) * fx + (P.lot.z - G.z) * fz) / Math.hypot(P.lot.x - G.x, P.lot.z - G.z);
@@ -73,9 +77,9 @@ for (const id of auIds) { await g.settle(id);
 const AU = await page.evaluate(src => { const A = (0, eval)(src)();
   return A.map(site => { if (!WORLD.settle.get(site.id)) genSettlement(site); const S = WORLD.settle.get(site.id), P = (S.plots || []).find(p => p.type === 'church'), G = S.gods;
     const ch = S.houses.find(h => h.type === 'church' && h.kit);
-    return { id: site.id, kind: site.kind, au: !!(ch && ch.kit.kind === 'aurchurch'), yard: P ? +(P.w - P.lot.w).toFixed(2) : null, gods: !!G, island: G && G.island, n: G ? G.niches.length : 0, basins: G ? G.niches.filter(n => n.basin).length : 0, guest: G && G.niches[6].god, tris: G && G.tris, draws: G && G.draws }; }); }, String(AU_SITES));
-const auOk = AU.filter(r => r.au && r.gods && r.island === 'aurenne');
-check(`every Aurennais town, port and city tried has the Church of the Weaver with the row in Aurenne's dress (${auOk.length} of ${AU.length})`, AU.length >= 8 && auOk.length === AU.length, AU.filter(r => !auOk.includes(r)));
+    return { id: site.id, kind: site.kind, terr: !!site.terr, au: !!(ch && ch.kit.kind === 'aurchurch'), yard: P ? +(P.w - P.lot.w).toFixed(2) : null, gods: !!G, island: G && G.island, n: G ? G.niches.length : 0, basins: G ? G.niches.filter(n => n.basin).length : 0, guest: G && G.niches[6].god, tris: G && G.tris, draws: G && G.draws }; }); }, String(AU_SITES));
+const auOk = AU.filter(r => r.au && r.gods && r.island === 'aurenne'), auTerr = AU.filter(r => r.au && !r.gods && r.terr && Math.abs(r.yard - 3) < 1e-6);
+check(`every Aurennais town, port and city tried has the Church of the Weaver with the row in Aurenne's dress (${auOk.length} of ${AU.length}), or on terraces with no room for it the 1.5 m yard (${auTerr.map(r => r.id).join(', ') || 'none'})`, AU.length >= 8 && auOk.length + auTerr.length === AU.length && auOk.length >= AU.length / 2, AU.filter(r => !auOk.includes(r)));
 check(`its yard is 1.5 + 4.5 m wider than the church (${[...new Set(auOk.map(r => r.yard))].join(', ')} m); seven niches, six basins, the Guest's last`, auOk.every(r => Math.abs(r.yard - 6) < 1e-6 && r.n === 7 && r.basins === 6 && r.guest === 'guest'), auOk);
 check(`Aurenne's row is ${auOk[0] && auOk[0].tris} tris in ${auOk[0] && auOk[0].draws} materials (at most 15)`, auOk.every(r => r.draws <= 15 && r.tris > 10000 && r.tris < 40000), auOk.map(r => [r.tris, r.draws]));
 await g.settle(auIds[0]);

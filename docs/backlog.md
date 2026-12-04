@@ -287,10 +287,10 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
 - ~~**The journal's *First blood* was written again for every kind after each reload**~~ — **fixed, Session 2962** (the systems builder's sweep of the character's own globals the save never wrote: `seenEnemyTypes`, the kinds you have slain, lived only until the page closed, so after a load the next Wolf wrote *First blood — slew a Wolf* a second time, and so on for every kind. It is saved as `seenFoes` in the character row; a save from before reads it back from the journal's own lines; `saves` +2)
 
 ## I. Found in play (the critic)
-- **`kitgods` red on origin/main at s2317: c7_1_s7's row** (the look builder, Session 3013, run on main's unpacked copy and on the branch with the
+- ~~**`kitgods` red on origin/main at s2317: c7_1_s7's row** (the look builder, Session 3013, run on main's unpacked copy and on the branch with the
   same numbers: not this session's). *c7_1_s7: the row faces the nave … the walk inside its railing … open its whole length* reads `walkAlong`
   false, its gate closed at all four probes and every kneeling place shut (`kneel` [true,false] ×6), the walk 1.2 m, the door clear. For the
-  look builder's next run (the gods' row on a hill town's terraces, `kitGods`, `js/83-world-generator.js`).
+  look builder's next run (the gods' row on a hill town's terraces, `kitGods`, `js/83-world-generator.js`).~~ — done, Session 3019 (the walk held a town crate, now kept out of a church plot with the row; and the suite's first port, Qarara, is on terraces with no room for the row, so it takes the first port that has one)
 - **The harbour light, C's third part** (Michael's C on #2418; S3008's `aurenneLight` in pieces.js, 33 m on a 45 m mole off the quay's west end;
   for the look builder). S3013 brought the merchants' towers and the campanile into the game; the light wants the mole laid into the sea
   (its ground, its solid, its place on each Aurennais port's quay) and its fire lit at night.
