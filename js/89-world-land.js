@@ -102,6 +102,11 @@ vec3 landCol(vec3 base){
     vec3 cl = base * (.78 + .34 * n2) * (.74 + .5 * colm) * (.9 + .12 * beds);
     cl *= 1. - .5 * smoothstep(.62, .8, joint) - .22 * streak;
     cl = mix(cl, cl * vec3(.55, .62, .66), 1. - smoothstep(1., 4.5, vLW.y));
+    // S3034: a Gatelands sea cliff (not the Mark's slate, landCold) is the foreshore's dark umber (S3031), not blue-grey: P10b's Coastal
+    // Cliffs (OG-147) paints its crags brown, the lit faces warm and only the shade blue, which the sky's light gives. The vertex keeps
+    // CLIFF_SEA_C's blue, which is how this branch and the far sheet's (landFarMat) know the cliff; its value carries over, the hue turns
+    float seaW = (1. - landCold) * smoothstep(-2., 0., vLW.y);
+    cl = mix(cl, vec3(dot(cl, vec3(.299, .587, .114))) * vec3(1.2, .98, .8) * (1. + .14 * (n2 - .5)), seaW);
     rock = mix(rock, cl, seaC);
   }
   c = mix(c, mix(rock, base * 1.1, smoothstep(.75, .9, lum)), rk);
@@ -210,6 +215,9 @@ vec3 farCol(vec3 base){
   float snowy = smoothstep(.5, .66, lum) * smoothstep(-.03, .01, blue);
   float slate = smoothstep(.03, .09, blue) * (1. - smoothstep(.45, .6, lum));
   float mtn = vFCold * clamp(snowy + slate, 0., 1.) * smoothstep(.05, .16, slope) * smoothstep(25., 55., vFW.y);
+  /* S3034: a Gatelands sea cliff seen far turns to the same umber as near (landTerrainMat's seaW), so there is no seam at the ring */
+  float seaW = (1. - vFCold) * slate * (1. - smoothstep(60., 80., vFW.y)) * smoothstep(-2., 0., vFW.y);
+  base = mix(base, vec3(lum) * vec3(1.2, .98, .8), seaW);
   if (mtn < .001) return base;
   vec2 wn = vFN.xz * vFN.xz + 1e-4; wn /= wn.x + wn.y;
   float rib = lfb(vec2(vFW.z / 19., vFW.y / 130.)) * wn.x + lfb(vec2(vFW.x / 19., vFW.y / 130.)) * wn.y;
