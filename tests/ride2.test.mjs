@@ -40,7 +40,7 @@ check('an inn in the Gatelands sells a Gatelands horse at 250 gold; short of it 
 // S3001 — the stable speaks by the keeper's people (Finding 58): a Markman's stable joins its two beasts with 'or'
 const ppl = await page.evaluate(() => ({ mark: MOUNT_LINES.markman.stable('a Fjord horse at 220 gold or a Reindeer at 180 gold'), aur: MOUNT_LINES.aurennais.poor(120, 40), old: MOUNT_LINES.oldblood.not, none: !!MOUNT_LINES.nobody }));
 check('the stable\'s lines by people: Markman, Aurennais, Old Blood', ppl.mark === 'Stable\'s got a Fjord horse at 220 gold or a Reindeer at 180 gold.' && ppl.aur === 'The price is 120 gold, Master, and your purse holds 40. The house regrets it cannot write the difference.' && ppl.old === 'Then not.' && !ppl.none, ppl);
-// S3026 — a door onto a lane (Dunmore's Salt Hound opens 2.3 m from Fionn's House's back wall): with a wall laid 0.5 m before a test door,
+// S3028 — a door onto a lane (Dunmore's Salt Hound opens 2.3 m from Fionn's House's back wall): with a wall laid 0.5 m before a test door,
 // the beast no longer stands in it facing out, but along the lane, its whole body clear; on open ground it keeps its spot 2 m beside the door
 const lane = await page.evaluate(() => { const W = ZONES.world.solidFn, ex = px + 5, ez = pz, ey = 0, open = mountDoorSpot(ex, ez, ey);
   ZONES.world.solidFn = function (x, z, y) { return (z < ez - .5 && z > ez - 9 && Math.abs(x - ex) < 8) || W.call(this, x, z, y); };

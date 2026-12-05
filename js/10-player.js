@@ -1584,7 +1584,7 @@ const MOUNT_STAGES=[{at:0,w:'Green',reach:150,bar:12.5,shy:1},{at:15,w:'Steady',
 function mountStage(R){let s=MOUNT_STAGES[0];for(const S of MOUNT_STAGES)if((R&&R.km||0)>=S.at)s=S;return s;}
 function mountIsleAt(x,z){try{const c=WORLD.cellOf(x,z);return nationKeyOf(c[0],c[1])||'gatelands';}catch(e){return 'gatelands';}}
 /* bought at an inn: it stands beside the door the inn lets you out of */
-/* Session 3026 — where a beast stands at an inn's door: 2 m to the door's right as before, or the first spot of the door's left, 3 m out to
+/* Session 3028 — where a beast stands at an inn's door: 2 m to the door's right as before, or the first spot of the door's left, 3 m out to
    either side, then a step further from the wall, where its whole body (2.6 m nose to tail, 0.8 m across, facing out) stands clear of the
    world's solids; where none does (a door onto a lane), along the wall 2.5 or 3.5 m to a side, its nose away from the door. Read through the
    world's own test, since you buy from inside the inn. Dunmore's Salt Hound, whose door opens 2.3 m from Fionn's House's back wall, put 9 of
