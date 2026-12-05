@@ -39,6 +39,19 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
       let bad = 0, lo = 1e9, hi = -1e9; for (let v = 0; v < a.count; v++) { const x = a.getX(v); if (!Number.isFinite(x)) bad++; else { lo = Math.min(lo, x); hi = Math.max(hi, x); } }
       return { n: a.count, bad, lo: +lo.toFixed(3), hi: +hi.toFixed(3) }; });
     check(`a glow of base alone (no freq): every vertex finite, an even sheen ${sh.lo}–${sh.hi} under its base .24`, sh.bad === 0 && sh.lo >= .11 && sh.hi <= .2401 && sh.hi > .23, sh); }
+  // the tawny owl (Session 3032): not the flier with another beak. Its face is two feather dishes on the head bone facing forward, each
+  // eye seated in its own, no fur grown through them, and its hue's roll a third of the others' (a saturated brown turned 18° read red)
+  { const ow = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), C = K.build(K.genome('owl', 'owl:check')); C.root.updateMatrixWorld(true);
+      const H = C.B.headFrame, head = C.byName.head, discs = [], eyes = []; head.traverse(o => { if (o.name === 'disc') discs.push(o); else if (o.isMesh && o.material.isMeshPhysicalMaterial) eyes.push(o); });
+      const out = discs.map(d => { const n = new THREE.Vector3(0, 1, 0).applyQuaternion(d.getWorldQuaternion(new THREE.Quaternion())), o = d.getWorldPosition(new THREE.Vector3()); d.geometry.computeBoundingSphere();
+        const R = d.geometry.boundingSphere.radius, e = eyes.map(m => m.getWorldPosition(new THREE.Vector3())).sort((a, b) => a.distanceTo(o) - b.distanceTo(o))[0], rel = e.clone().sub(o), depth = rel.dot(n), off = rel.clone().addScaledVector(n, -depth).length();
+        return { face: +(Math.acos(Math.min(1, n.dot(H.dir))) * 180 / Math.PI).toFixed(1), off: +(off / R).toFixed(2), depth: +(depth * 100).toFixed(2), e }; });
+      const g = C.meshes[0].geometry, P = g.attributes.position, F = g.attributes.aFur; let n = 0, s = 0;
+      for (let v = 0; v < P.count; v++) { const p = new THREE.Vector3(P.getX(v), P.getY(v), P.getZ(v)); if (out.some(d => d.e.distanceTo(p) < .015)) { n++; s += F.getX(v); } }
+      let tint = 0; for (let i = 0; i < 40; i++) tint = Math.max(tint, Math.abs(K.genome('owl', 'owl:' + i).tint));
+      return { discs: out.map(({ e, ...d }) => d), faceFur: +(s / Math.max(1, n)).toFixed(3), faceN: n, tint }; });
+    check(`the owl's face: two feather dishes facing forward (${ow.discs.map(d => d.face).join(', ')}° off the head's way), each eye in its own (${ow.discs.map(d => d.off).join(', ')} of the dish off its axis), no fur through them (${ow.faceFur}, 1 without the face's flesh), its hue's roll held to ${ow.tint}`,
+      ow.discs.length === 2 && ow.discs.every(d => d.face < 35 && d.off < .1 && d.depth > -1 && d.depth < 1.5) && ow.faceN > 20 && ow.faceFur < .35 && ow.tint <= .016, ow); }
   // the coats (Session 845): the cow pied, the badger's face white with its stripes, read off the vertex colours
   const coats = await page.evaluate(async () => { const K = await import('./creatures.js'), out = {};
     for (const plan of ['cow', 'badger']) { const C = K.build(K.genome(plan, plan + ':check')), col = C.meshes[0].geometry.attributes.color, n = col.count; let pale = 0, dark = 0;
