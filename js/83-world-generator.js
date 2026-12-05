@@ -717,7 +717,7 @@ function genSettlement(site){
     // the lot's id, so its colours, paint and lit windows are the same at every visit). The houses stand in one group at the town's
     // centre, merged at the end into one mesh per material (PKIT.mergeByMaterial), so a town of them is some twenty draws.
     const KIT_TRADE={weapon:'ARMS · BLADES · BOWS',armor:'ARMOUR · MAIL · SHIELDS',potion:'APOTHECARY · HERBS',misc:'GENERAL GOODS',barber:'BARBER · SURGEON'};
-    let kitG=null;const kitLo=[];
+    let kitG=null;const kitLo=[],kitLoLit=[]; /* S3044 — the far copy's lamplit openings (h.lit), one mesh on the lit material */
     /* S2689 — round pieces for the far copy (Aurenne's domes, drums, round towers and caps, the cypresses): a lathe or a cylinder in the
        piece's own frame, smooth-shaded, in the one merged far mesh; from the harbour or a hill the town is its far copy, and its skyline was cubes */
     const kitLoLathe=(pts,n,x,y0,z,mx,col)=>{const g=new THREE.LatheGeometry(pts.map(([a,b])=>new THREE.Vector2(a,b)),n).toNonIndexed();g.translate(x,y0,z);kitLo.push([g,mx,col]);};
@@ -730,7 +730,7 @@ function genSettlement(site){
     /* a face's openings as dark quads just proud of the far box (u along the face, y from the plinth's top, the face at depth f) */
     const kitLoHoles=(list,face,f,y0,mx,mir,dc)=>{const dk=new THREE.Color(.17,.16,.17),dr=dc||new THREE.Color(.33,.22,.15);for(const h of list||[]){const ht=h.h-(h.arch?h.w*.22:0),g=new THREE.PlaneGeometry(h.w,ht);const u=mir?-h.x:h.x;
       if(face==='z+'){g.translate(u,y0+h.y+ht/2,f);}else if(face==='z-'){g.rotateY(Math.PI);g.translate(u,y0+h.y+ht/2,-f);}else if(face==='x+'){g.rotateY(Math.PI/2);g.translate(f,y0+h.y+ht/2,-u);}else{g.rotateY(-Math.PI/2);g.translate(-f,y0+h.y+ht/2,u);}
-      kitLo.push([g.toNonIndexed(),mx,h.door?dr:dk]);g.dispose();}};
+      (h.lit&&!h.door?kitLoLit:kitLo).push([g.toNonIndexed(),mx,h.door?dr:dk]);g.dispose();}};
     const kitLoDome=(R,Hd,n,x,y0,z,mx,col)=>{const pts=[];for(let i=0;i<=5;i++){const a=i/5*Math.PI/2;pts.push([Math.max(.001,R*Math.cos(a)),Hd*Math.sin(a)]);}kitLoLathe(pts,n,x,y0,z,mx,col);};
     // a gable roof as one prism: eaves at y0 along ±hw (x) and ±hd (z), the ridge at y1 along x, its gables closed (non-indexed, for mergeGeos)
     function kitRoof(hw,hd,y0,y1){const P=[[-hw,y0,hd],[hw,y0,hd],[hw,y1,0],[-hw,y0,hd],[hw,y1,0],[-hw,y1,0],[hw,y0,-hd],[-hw,y0,-hd],[-hw,y1,0],[hw,y0,-hd],[-hw,y1,0],[hw,y1,0],[-hw,y0,-hd],[-hw,y0,hd],[-hw,y1,0],[hw,y0,hd],[hw,y0,-hd],[hw,y1,0]];
@@ -1551,6 +1551,7 @@ function genSettlement(site){
         h.exitX=nx;h.exitZ=nz;}}
     if(kitG){S.kitTris=PKIT.mergeByMaterial(kitG);S.kitCalls=kitG.children.length; // S1072 — the kit's houses, one mesh per material
       const lo=new THREE.Mesh(mergeGeos(kitLo),VC_MAT);lo.name='kit houses far';lo.userData.noBake=true;lo.castShadow=true;lo.receiveShadow=true;lo.visible=false;group.add(lo);kitLo.forEach(([g])=>g.dispose()); /* S1073 — and their far copy */
+      if(kitLoLit.length){const L=new THREE.Mesh(mergeGeos(kitLoLit),PKIT.au.mats().lit);L.name='kit houses far lit';L.userData.noBake=true;lo.add(L);kitLoLit.forEach(([g])=>g.dispose());} /* S3044 — a lamplit room seen from outside the town: the near house's own roll (h.lit), on its material, so kitWindowsTick lights both; shown with the far copy */
       let r=0;for(const l of use)if(l.kit)r=Math.max(r,Math.hypot(l.x-cx,l.z-cz)+(l.kit.r||Math.max(l.w,l.d)/2)); /* S1143 — the keep's reach is its bawn's */for(const Y of S.yards||[])r=Math.max(r,Math.hypot(Y.x-cx,Y.z-cz)+Y.r+2);if(S.market)r=Math.max(r,Math.hypot(S.market.x-cx,S.market.z-cz)+S.market.r); /* S1904 — and the market house */if(S.academy)r=Math.max(r,Math.hypot(S.academy.cx-cx,S.academy.cz-cz)+S.academy.r); /* S1959 — and the academy */ /* S1658 — and a yard outside the walls */S.kitLod={hi:kitG,lo,x:cx,z:cz,r,tris:lo.geometry.attributes.position.count/3};}
     try{S.leanTos=typeof townLeanTos==='function'?townLeanTos(site,houses,sol,group,S.paths):[];}catch(e){console.warn('lean-tos',e);S.leanTos=[];} /* S2680 — your house's lean-to workshop (84), before the racks and the garden */
     try{S.racks=townRacks(site,houses,sol,group,S.paths);}catch(e){console.warn('racks',e);S.racks=[];} /* S2136 — the smith's and the harbour's racks in their yards */
