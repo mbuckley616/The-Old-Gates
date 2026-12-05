@@ -795,7 +795,9 @@ const WILD_ISLE_KINDS={
   'Glasswing':{walk:.3,run:12,fly:true},'Sunfan':{walk:.4,run:5},'Bellthroat':{walk:.3,run:2},
   /* S1911 — the last three peaceful ones (bodies Sessions 1906 and 1907, on the crawlers' path): the two tortoises plod at 0.2 and make off at
      0.4, the Shatterhorn ("a peaceful giant") a browser's walk and 6 at a run, under the Frostmane's 7 for its size */
-  'Mossback':{walk:.2,run:.4},'Sailshell':{walk:.2,run:.4},'Shatterhorn':{walk:.8,run:6}};
+  'Mossback':{walk:.2,run:.4},'Sailshell':{walk:.2,run:.4},'Shatterhorn':{walk:.8,run:6},
+  /* S3048 — the tawny owl (OG-142; bodies Session 3032): a bird of the night wood that hops on the ground and soars off as the Crag Hawk does */
+  'Tawny Owl':{walk:.3,run:10,fly:true}};
 // S1796 — animals that answer back (Michael's A on #1050): the three the catalogue calls aggressive (the Gatefen Boar, the Icecrab, the
 // Saltspine Monitor) graze as the rest do and never bolt, but one you strike or come within WILD_ANSWER.near of turns on you (e.angry) and
 // fights as a foe with the hostile Boar's blow (5, every 1.3 s) and 16 health at tier 1 everywhere; WILD_ANSWER.quit off it gives up and
@@ -943,11 +945,18 @@ const BELL_CALL={r:150,gap:12};
 function bellthroatCall(e,W,dist,dt){if(W.mode==='flee'||dist>BELL_CALL.r||gameTimeOfDay()!=='dusk'){if(e._call==null)e._call=Math.random()*BELL_CALL.gap;return;}
   if(e._call==null)e._call=Math.random()*BELL_CALL.gap;e._call-=dt;if(e._call>0)return;
   e._call=BELL_CALL.gap*(.7+Math.random()*.6);e._calls=(e._calls||0)+1;if(typeof sndBellthroat==='function')sndBellthroat(1-dist/BELL_CALL.r);}
+// S3048 — the tawny owl hoots at night (OG-142's "an owl at night"): heard within OWL_CALL.r, one call every OWL_CALL.gap seconds or so, never
+// while it flies from you. Cosmetic, as the Bellthroat's: the gap is Math.random's; e._calls counts them
+const OWL_CALL={r:150,gap:16};
+function owlCall(e,W,dist,dt){if(e._call==null)e._call=Math.random()*OWL_CALL.gap;if(W.mode==='fly'||W.mode==='flee'||dist>OWL_CALL.r||!isNight())return;
+  e._call-=dt;if(e._call>0)return;
+  e._call=OWL_CALL.gap*(.7+Math.random()*.6);e._calls=(e._calls||0)+1;if(typeof sndOwl==='function')sndOwl(1-dist/OWL_CALL.r);}
 function tickWildOne(e,dt){if(!(dt>0))return;
   if(e.watch){watchTick(e,dt);return;}
   const P=WILD_PACE[e.baseName]||WILD_PACE.Deer,W=e._w||(e._w={mode:'graze',t:2+e.rng()*6});
   const T=targetOf(e),dist=Math.hypot(T.x-e.x,T.z-e.z);
   if(e.baseName==='Bellthroat')bellthroatCall(e,W,dist,dt);
+  if(e.baseName==='Tawny Owl')owlCall(e,W,dist,dt);
   if(e.answer&&!e.swim&&(e.alert||dist<WILD_ANSWER.near)){e.angry=true;e.alert=true;e._agg=true;e._quit=Math.max(WILD_ANSWER.quit,dist+WILD_ANSWER.near);W.mode='graze';W.t=0;return;} /* S1796 — struck, or come too near: it turns on you (an arrow from past 25 m: it comes for you, and gives up 4 m past where you shot from) */
   if(e.answer&&e.swim&&P.swim&&seaAnswerStep(e,W,P,T,dt))return; /* S2623 — a reef creature that answers back, in the water */
   if(e.alert){e.alert=false;wildFlee(e,T);} /* a blow that did not kill, or a pack's cry */

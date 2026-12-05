@@ -635,6 +635,16 @@ function sndBellthroat(k){
   for(let i=0;i<3;i++)setTimeout(()=>boom(g,190-i*12),i*320);
   for(let i=0;i<3;i++)setTimeout(()=>boom(g*.3,190-i*12),700+i*320);
 }
+// S3048 — the tawny owl's call by night: one long hoot falling a little, a breath's silence, then a short note and the quavering hoot
+// after it (hu, hu-hu-hu-hooo). k is 0 (at the edge of hearing) to 1 (beside it)
+function sndOwl(k){
+  if(!AX||volLevel===0)return;k=Math.max(0,Math.min(1,k||0));const g=.03+.16*k;
+  const hoo=(a,f0,f1,d)=>{sfxTone(f0,f1,d,a,'sine');sfxTone(f0*2,f1*2,d*.8,a*.12,'triangle');};
+  hoo(g,430,395,.6);
+  setTimeout(()=>hoo(g*.7,410,400,.12),2300);
+  for(let i=0;i<3;i++)setTimeout(()=>hoo(g*.8,415-i*4,405-i*4,.08),2700+i*110);
+  setTimeout(()=>hoo(g,420,360,.85),3060);
+}
 function sndEnemyCry(name){
   if(!AX||volLevel===0)return;
   if(name==='Skeleton'){
