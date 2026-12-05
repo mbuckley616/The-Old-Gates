@@ -39,6 +39,25 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
       let bad = 0, lo = 1e9, hi = -1e9; for (let v = 0; v < a.count; v++) { const x = a.getX(v); if (!Number.isFinite(x)) bad++; else { lo = Math.min(lo, x); hi = Math.max(hi, x); } }
       return { n: a.count, bad, lo: +lo.toFixed(3), hi: +hi.toFixed(3) }; });
     check(`a glow of base alone (no freq): every vertex finite, an even sheen ${sh.lo}–${sh.hi} under its base .24`, sh.bad === 0 && sh.lo >= .11 && sh.hi <= .2401 && sh.hi > .23, sh); }
+  // the spirit stag (Session 3051, Michael's C on #2430: a stag of light): the Crownstag's body and size, its whole hide lit, its antlers burning
+  // with their own light, motes rising off every tine, a cool pale light (blue over red, never the Stag of Shadows' violet), and the pool's light
+  // a spec for the place, not a light in the body
+  { const ss = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), size = C => { C.root.updateMatrixWorld(true); const b = new THREE.Box3(); C.root.traverse(o => { if (o.isSkinnedMesh) { o.computeBoundingBox(); b.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); return +b.max.y.toFixed(2); };
+      const C = K.build(K.genome('spiritstag', 'spiritstag:check')), K0 = K.build(K.genome('crownstag', 'spiritstag:check')), a = C.meshes[0].geometry.attributes.aGlow;
+      let lo = 1e9, bad = 0; for (let v = 0; v < a.count; v++) { const x = a.getX(v); if (!Number.isFinite(x)) bad++; else lo = Math.min(lo, x); }
+      const ants = []; let lights = 0; C.root.traverse(o => { if (o.name === 'antler') ants.push(o.material.emissive.toArray().map(v => +v.toFixed(2))); if (o.isLight) lights++; });
+      const gc = K.PLANS.spiritstag.glow.color;
+      return { bad, lo: +lo.toFixed(2), ants, motes: C.mist ? C.mist.geometry.attributes.position.count : 0, tips: C.mist ? C.mist.userData.q.length : 0, lights, cool: gc[2] > gc[1] && gc[1] > gc[0], h: size(C), hk: size(K0), strange: K.STRANGE.includes('spiritstag') /* not one of OG-040's fourteen: a Crownstag seen rarely */, pool: !!K.SPIRIT_POOL }; });
+    check(`the spirit stag: its hide lit all over (glow ${ss.lo} at the least, ${ss.bad} bad), its antlers lit (${JSON.stringify(ss.ants)}), ${ss.motes} motes off its tines, a cool light, the Crownstag's height (${ss.h} m, ${ss.hk}), no light in the body (${ss.lights}), the pool a spec`,
+      ss.bad === 0 && ss.lo > .3 && ss.ants.length === 2 && ss.ants.every(e => e[2] > .5 && e[2] > e[0]) && ss.motes >= 20 && ss.cool && Math.abs(ss.h - ss.hk) < .15 && ss.lights === 0 && !ss.strange && ss.pool, ss); }
+  // a bird's feathers are matte (Session 3051, S3047's note: from behind the owl's folded coverts read "as a ladder of light cards on its
+  // back", the cards' .5 roughness catching the sky): every feathered bird's cards at .9 or more, a fish's fins still .5
+  { const fr = await page.evaluate(async () => { const K = await import('./creatures.js'), out = {}, feathered = [], other = [];
+      for (const k of Object.keys(K.PLANS)) { if (!K.PLANS[k].parts.some(([n, o]) => n === 'wings' && o.feathers) && !['trout', 'riverjaw'].includes(k)) continue; const C = K.build(K.genome(k, k + ':check')), m = C.meshes.find(x => x.name === 'fins'); if (!m) continue;
+        (K.PLANS[k].parts.some(([n, o]) => n === 'wings' && o.feathers) ? feathered : other).push([k, m.material.roughness]); }
+      return { feathered, other }; });
+    check(`a bird's feathers are matte: ${fr.feathered.length} feathered birds' cards at ${Math.min(...fr.feathered.map(x => x[1]))} or more; ${fr.other.map(x => x.join(' ')).join(', ')} unchanged`,
+      fr.feathered.length >= 8 && fr.feathered.every(x => x[1] >= .9) && fr.other.every(x => x[1] === .5), fr); }
   // the tawny owl (Session 3032): not the flier with another beak. Its face is two feather dishes on the head bone facing forward, each
   // eye seated in its own, no fur grown through them, and its hue's roll a third of the others' (a saturated brown turned 18° read red)
   { const ow = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), C = K.build(K.genome('owl', 'owl:check')); C.root.updateMatrixWorld(true);
@@ -219,7 +238,7 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
   const sm = await page.evaluate(async () => { const K = await import('./creatures.js'), C = K.build(K.genome('shadowstag', 'shadowstag:check')), m = C.mist, P = m.geometry.attributes.position, A = m.geometry.attributes.aAlpha;
     const snap = ph => { K.pose(C, ph); return Array.from(P.array); }, a = snap(.1), b = snap(.35), a2 = snap(.1); let moved = 0, same = 0, up = 0; for (let i = 0; i < a.length; i++) { moved = Math.max(moved, Math.abs(a[i] - b[i])); same = Math.max(same, Math.abs(a[i] - a2[i])); }
     const tips = m.userData.q.length / (m.userData.o.per); let amax = 0; for (let i = 0; i < A.count; i++) amax = Math.max(amax, A.getX(i));
-    return { puffs: P.count, tips, onHead: m.parent === C.byName.head, shadow: m.castShadow, moved: +moved.toFixed(3), same, amax: +amax.toFixed(2), others: Object.keys(K.PLANS).filter(k => k !== 'shadowstag' && K.PLANS[k].parts.some(([, o]) => o.antlers?.mist)).length }; });
+    return { puffs: P.count, tips, onHead: m.parent === C.byName.head, shadow: m.castShadow, moved: +moved.toFixed(3), same, amax: +amax.toFixed(2), others: Object.keys(K.PLANS).filter(k => k !== 'shadowstag' && k !== 'spiritstag' && K.PLANS[k].parts.some(([, o]) => o.antlers?.mist)).length }; });
   check(`shadowstag: its antlers breathe a mist, ${sm.puffs} puffs from ${sm.tips} tines on the head bone, no shadow, moving ${sm.moved} m through the stride and the same at the same phase`,
     sm.onHead && !sm.shadow && sm.tips >= 10 && sm.moved > .05 && sm.same === 0 && sm.amax > 0 && sm.amax <= .2 && sm.others === 0, sm);
   // the griffin's hooked talons (Session 970): each forefoot claw bows off the line from its root to its tip (an arch), and its tip reaches

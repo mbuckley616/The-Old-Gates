@@ -2083,7 +2083,8 @@ function horn(o, S, c, p, side) {
     pts.push(V(side * (o.out0 || .2 + t * (o.spread || .5)) * o.len * S * t, Math.sin(a) * o.len * S * .45 + t * o.len * S * (o.rise || .2), -(1 - Math.cos(a)) * o.len * S * .4 - t * o.len * S * (o.back || .3))); }
   const m = new THREE.Mesh(taperTube(pts, o.r * S, o.r * S * .12, 10), stdMat(c, { rough: .5 })); m.position.copy(p); return m;
 }
-// antlers: a beam that sweeps up and back, with tines along it that branch forward and up
+// antlers: a beam that sweeps up and back, with tines along it that branch forward and up. `lit` (Session 3051, the spirit stag): an
+// emissive colour, so the antlers burn with their own light
 function antler(o, S, c, p, side, r) {
   const geos = [], tips = [], L = o.len * S;
   const grow = (start, dir, len, rad, depth) => { const pts = [start.clone()]; let d = dir.clone(); const n = 5;
@@ -2091,7 +2092,7 @@ function antler(o, S, c, p, side, r) {
     geos.push(taperTube(pts, rad, rad * .3, 7)); tips.push(pts[n].clone());
     if (depth > 0) for (let i = 1; i < n; i++) if (r() < (depth > 1 ? .75 : .45)) { const td = V(side * (r() - .3) * .6, .8, .55 + r() * .4).normalize(); grow(pts[i], td, len * (.32 + r() * .2), rad * .55, depth - 1); } };
   grow(V(), V(side * .55, .7, -.15).normalize(), L, o.r * S, o.depth ?? 2);
-  const m = new THREE.Mesh(mergeGeometries(geos), stdMat(c, { rough: .75 })); m.name = 'antler'; m.position.copy(p); m.userData.tips = tips.map(t => t.add(p)); return m;
+  const m = new THREE.Mesh(mergeGeometries(geos), stdMat(c, o.lit ? { rough: .75, emissive: new THREE.Color().setRGB(...o.lit) } : { rough: .75 })); m.name = 'antler'; m.position.copy(p); m.userData.tips = tips.map(t => t.add(p)); return m;
 }
 // a mist the antlers breathe (Session 969, OG-088's stag of shadows): from each tine's tip `per` puffs rise, swell and fade, each one
 // `life` of a stride behind the last, so the whole mist loops with the gait and a still picture is the same every time. The puffs are
@@ -2510,7 +2511,9 @@ function* buildSteps(g) {
   if (plan.fur) for (let k = 1; k <= plan.fur.layers; k++) { const fg = geo.clone(); fg.setAttribute('aBase', new THREE.BufferAttribute(geo.attributes.position.array.slice(), 3)); const p = fg.attributes.position, nm = fg.attributes.normal, fa = fg.attributes.aFur, d = plan.fur.len * k / plan.fur.layers;
     for (let v = 0; v < p.count; v++) { if (v && !(v % 3000)) { pause(); yield; go(); } const e = d * fa.getX(v); p.setXYZ(v, p.getX(v) + nm.getX(v) * e, p.getY(v) + nm.getY(v) * e + (plan.fur.droop || 0) * -e * e / plan.fur.len, p.getZ(v) + nm.getZ(v) * e); }
     const m = new THREE.SkinnedMesh(fg, furMat(plan.fur, k, plan.fur.layers)); m.castShadow = k < 3; m.name = 'fur' + k; meshes.push(m); pause(); yield; go(); }
-  if (B.sheets.length) { const m = new THREE.SkinnedMesh(sheetGeo(B, pal), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: plan.finRough ?? .5, transparent: true, opacity: plan.finOpacity ?? .9 })); m.castShadow = true; m.name = 'fins'; meshes.push(m); }
+  // Session 3051: a bird's feathers are matte (the cards' default .5 caught the sky as a pale sheen, so the owl's folded coverts read from
+  // behind as "a ladder of light cards on its back", S3047's note); fins and frills keep their .5
+  if (B.sheets.length) { const m = new THREE.SkinnedMesh(sheetGeo(B, pal), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: plan.finRough ?? (B.wings.some(w => w.feathered) ? .92 : .5), transparent: true, opacity: plan.finOpacity ?? .9 })); m.castShadow = true; m.name = 'fins'; meshes.push(m); }
   if (B.tubes.length) { const m = new THREE.SkinnedMesh(tubeGeo(B, pal, plan.threadGlow || 1), plan.threadGlow ? new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 })); m.name = 'threads'; meshes.push(m); }
   for (const w of B.wings) { const m = new THREE.SkinnedMesh(wingGeo(B, w, pal), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .75, ...(plan.wingOpacity < 1 ? { transparent: true, opacity: plan.wingOpacity, depthWrite: false } : {}) })); m.castShadow = true; m.name = 'wing';
     // a membrane lets light through (Session 959): the face away from the sun was lit by nothing and drew near black, so a skin wing
@@ -3619,6 +3622,15 @@ Object.assign(PLANS, {
   crownstag: re(PLANS.stag, { name: 'Crownstag', src: 'OG-040 (Gatelands: a forest monarch; antlers like living branches hung with moss)', scale: 1.3, rough: .8,
     palette: { coat: [.36, .25, .16], saddle: [.22, .15, .09], belly: [.74, .66, .52], dark: [.05, .04, .04], hoof: [.1, .08, .07], horn: [.34, .38, .2] }, fur: { len: .03, layers: 8, sx: 260, droop: .35 },
     parts: PLANS.stag.parts.map(([k, o]) => k === 'head' ? [k, { ...o, antlers: { len: 1.15, r: .04, f: .1, up: .85, out: .4, depth: 3 } }] : [k, o]) }),
+  // Session 3051 — the spirit stag (OG-142's "a glowing spirit stag", rare, at night; Michael's C on #2430: "as drawn: a stag of light").
+  // The Crownstag's body (OG-040: none of it gate-made), so its light is even, cool and pale, never the Stag of Shadows' cracks: a pale hide
+  // that glows all over (`glow.all` 1, the fur giving way to it), the antlers lit (`antlers.lit`), and motes rising half a metre off every
+  // tine (`antlers.mist`, S969's mist in a pale blue). The pool of light on the ground is the place's, not the body's (`SPIRIT_POOL`).
+  spiritstag: re(PLANS.stag, { name: 'Spirit stag', src: 'OG-142 (a glowing spirit stag, rare, at night) as drawn; OG-040 (the Crownstag, its body)', scale: 1.3, rough: .5,
+    palette: { coat: [.8, .86, .9], saddle: [.7, .68, .62], belly: [.92, .95, 1], dark: [.08, .07, .07], hoof: [.2, .18, .16], horn: [.6, .64, .5], mist: [.82, .9, 1] },
+    glow: { color: [.75, 1.0, 1.55], base: 1, freq: 2.2, w: .05, all: 1 }, fur: { len: .03, layers: 8, sx: 260, droop: .35 },
+    parts: PLANS.stag.parts.map(([k, o]) => k === 'head' ? [k, { ...o, eyes: o.eyes.map(e => ({ ...e, color: [.04, .04, .05] })),
+      antlers: { len: 1.15, r: .04, f: .1, up: .85, out: .4, depth: 3, lit: [.5, .675, .99], mist: { per: 7, rate: .8, rise: .55, drift: .08, r0: .04, r1: .14, alpha: .55 } } }] : [k, o]) }),
   lanternfox: re(PLANS.redfox, { name: 'Lanternfox', src: 'OG-040 (Gatelands: a black fox whose fur glows blue and silver at night)', scale: 1.05,
     palette: { coat: [.07, .08, .11], saddle: [.03, .03, .05], belly: [.2, .22, .3], dark: [.02, .02, .03], pale: [.7, .78, .92] }, fur: PLANS.redfox.fur,
     glow: { color: [.7, 1.5, 3.2], freq: 9, w: .06, all: .8 } }),
@@ -3672,6 +3684,9 @@ Object.assign(PLANS, {
     palette: { coat: [.86, .72, .44], saddle: [.72, .56, .3], belly: [.94, .88, .72], dark: [.06, .05, .04], skin: [.5, .32, .2], horn: [.4, .3, .18], comb: [.98, .68, .14], feather: [1, .74, .2], featherTip: [.92, .4, .08] },
     parts: PLANS.heron.parts.map(([k, o]) => k === 'neck' ? [k, { ...o, len: .36, bends: undefined }] : k === 'head' ? [k, { ...o, beak: { len: .07, r: .012, up: -.05, hook: .2 }, ears: { kind: 'leaf', size: .045, f: .2, up: 1, out: .2, back: 35, splay: 8, tone: 'comb' } }] : k === 'tail' ? [k, { ...o, droop: -40, fan: { n: 15, len: .62, spread: 170, raise: 72 } }] : [k, o]) })
 });
+// the spirit stag's pool of light (Session 3051, #2430 C: "a pool of light about 6 m across on the grass"): a point light 1.25 m up over its
+// middle, for whoever places it to add (a light is the place's budget, not the body's); its radius by the ground lit at a quarter or more
+const SPIRIT_POOL = { color: [.66, .8, 1], intensity: 3.2, distance: 9, decay: 2, y: 1.25 };
 const STRANGE = ['crownstag', 'mossback', 'bellthroat', 'lanternfox', 'thornrunner', 'shatterhorn', 'frostmane', 'glasswing', 'stonejaw', 'stormplume', 'redcrest', 'sunfan', 'mineprowler', 'sailshell'];
 // ── Session 854: the sea (OG-016's coastal and open-ocean bands, OG-084; backlog L3). The Tidecrab, the Storm Whale,
 // the giant octopus and the Shatterback were built; these are twelve more, and the gate eel and the Gate Leviathan are
@@ -4453,5 +4468,5 @@ Object.assign(PLANS, {
 });
 const CRAWLERS = ['bogcrawler'];
 
-return {hashKey,rng,genome,toSaved,fromSaved,build,buildIter,speedOf,strideOf,step,pose,kneelShares,humpSurge,footAt,SLIDERS,GAITS,STOOP,KICK,KNEEL,HUMP,FLIP,PLANS,COMMON,ISLES,COATS,LIVESTOCK,GATELANDS,MARK,AURENNE,STRANGE,SEA,SHORE,BURDEN,HARNESSED,CORRUPTED,TROLLS,SLIMES,GOBLINS,GARGOYLES,SKELETONS,FROST,FAILING,GOLEMS,WRAITHS,PHANTOMS,ELEMENTALS,HOUNDS,CRAWLERS};
+return {hashKey,rng,genome,toSaved,fromSaved,build,buildIter,speedOf,strideOf,step,pose,kneelShares,humpSurge,footAt,SLIDERS,GAITS,STOOP,KICK,KNEEL,HUMP,FLIP,PLANS,COMMON,ISLES,COATS,LIVESTOCK,GATELANDS,MARK,AURENNE,SPIRIT_POOL,STRANGE,SEA,SHORE,BURDEN,HARNESSED,CORRUPTED,TROLLS,SLIMES,GOBLINS,GARGOYLES,SKELETONS,FROST,FAILING,GOLEMS,WRAITHS,PHANTOMS,ELEMENTALS,HOUNDS,CRAWLERS};
 })();
