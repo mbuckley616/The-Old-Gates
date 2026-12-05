@@ -287,6 +287,15 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
 - ~~**The journal's *First blood* was written again for every kind after each reload**~~ — **fixed, Session 2962** (the systems builder's sweep of the character's own globals the save never wrote: `seenEnemyTypes`, the kinds you have slain, lived only until the page closed, so after a load the next Wolf wrote *First blood — slew a Wolf* a second time, and so on for every kind. It is saved as `seenFoes` in the character row; a save from before reads it back from the journal's own lines; `saves` +2)
 
 ## I. Found in play (the critic)
+- **`budget` red on origin/main at s2330: Dunmore's street at noon is over Middle's 2.4 M triangles** (QA, Session 3025; for the look
+  builder: #2391's foreshore rocks and surf, `js/80`–`85`). *at Middle, every view (2) under 2.4 M triangles* reads 2,426,426 for the
+  street at noon (midnight 2.05 M; Low and High within theirs). Not in the smoke set, so no PR's run could see it, and the weekly run of 6 Dec will be red on it.
+  The frame was 2.31 M at s2284. With every body hidden the place itself went from 1.87 to 1.98 M. Measured at Middle on the commits either side of each
+  landing since: #2391 (S2979–2980) +78k and 22 calls (land 266 → 277), #2405's ridge +26k, nothing else over 5k. The bodies' share,
+  0.40–0.45 M, swings with who stands near (120–143 calls), and that swing is what tipped this reading over. #2391 did more at Portclare's
+  square: the place 1.49 → 1.68 M at Middle (+13%, 62 calls, land 223 → 259), the whole frame 1.67 → 1.90 M at Middle and 2.27 → 2.84 M at
+  High (S2330's ledger). Expected: the street under 2.4 M at Middle with its people in it, as at s2284. The check stays as it is: lighter
+  foreshore pieces past a distance, or fewer of them in a town's view, are the owner's choice, and a higher ceiling would be Michael's (#2125 C).
 - ~~**`kitgods` red on origin/main at s2317: c7_1_s7's row** (the look builder, Session 3013, run on main's unpacked copy and on the branch with the
   same numbers: not this session's). *c7_1_s7: the row faces the nave … the walk inside its railing … open its whole length* reads `walkAlong`
   false, its gate closed at all four probes and every kneeling place shut (`kneel` [true,false] ×6), the walk 1.2 m, the door clear. For the
