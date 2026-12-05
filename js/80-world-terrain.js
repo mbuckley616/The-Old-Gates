@@ -298,7 +298,7 @@
       const KP=S.keep===1,RG=KP?KEEP_RING:S.sat&&S.H<12?ROCK_RING:RING,Y=S.H*.95,ctr=KP?Y:seaStackTop(S,S.x,S.z,0)*1.04,R=[];
       for(let a=0;a<N;a++){const th=a/N*Math.PI*2+S.r,co=Math.cos(th),sn=Math.sin(th),rho=S.r*(1+.55*(fbm(S.x+co*S.r,S.z+sn*S.r,22,SEED+92,2)-.5)),ty=seaStackTop(S,S.x+co*rho,S.z+sn*rho,S.r);
         R.push(RG.map(([t,f,k],q)=>{const rr=rho*f*(1+(hash01(a+q*31,Math.round(S.x+S.z),67)-.5)*(KP?.12:.3)),y=t<=0?t:KP?Y*t:ty*t*(q===RG.length-1?.88+.24*hash01(a,Math.round(S.z),68):1),lt=Math.max(0,t)*t;
-          if(k===0)col.copy(DEEP_C);else if(k===1)col.copy(CLIFF_SEA_C).multiplyScalar(.9);else col.copy(CLIFF_SEA_C).lerp(STACK_LIT_C,.35+.25*t).multiplyScalar(1.15+.4*hash01(q,Math.round(S.x)+a,66));
+          if(k===0)col.copy(DEEP_C);else if(k===1)col.copy(STACK_FOOT_C);else col.copy(STACK_C).lerp(STACK_LIT_C,.35+.25*t).multiplyScalar(1.15+.4*hash01(q,Math.round(S.x)+a,66));
           return put(S.x+co*rr+S.lx*lt,y,S.z+sn*rr+S.lz*lt,cut(col));}));}
       groundColor(S.x,S.z,ctr,1,col);cut(col);const m=put(S.x+S.lx,ctr,S.z+S.lz,col),cap=[];
       for(let a=0;a<N;a++){const q=R[a][RG.length-1];cap.push(put(P[q*3],P[q*3+1],P[q*3+2],col));}
@@ -582,7 +582,7 @@
   }
   /* S2861 — a Gatelands sea cliff (coastCliff) is a blue-grey limestone, dark as P10b's Coastal Cliffs' faces are, not the inland crag's
      brown-grey: the land shader keeps a rock bluer than it is red under its strata (S2852). Below 70 m, within the cliffs' band of the shore */
-  const CLIFF_SEA_C=new THREE.Color(0x3e4656),STACK_LIT_C=new THREE.Color(0x7d8ea8); /* S2871: the stacks' stone lifted toward P10b's lit blue (OG-147) */
+  const CLIFF_SEA_C=new THREE.Color(0x3e4656),STACK_C=new THREE.Color(0x4a3d33),STACK_FOOT_C=new THREE.Color(0x2a2b24),STACK_LIT_C=new THREE.Color(0x9c7a56); /* S2871: the stacks' stone lifted toward P10b's lit blue (OG-147). S3034: the stacks the foreshore's umber (S3031) with a warm lit stone and a wet, weedy foot, as the panel's crags; the shade's blue is the sky's (seaStackSky). CLIFF_SEA_C stays the cliff's vertex colour, which the land shader reads as the mark of a sea cliff and turns to the same umber */
   function seaCliffRock(x,z,h){if(h>70||h<-2)return false;seaBare(x,z,null);if(SEA_F>.68)return false;return shoreIsleAt(x,z)==='gatelands';}
   const ALP_C=new THREE.Color(0x45484f),ROCK_C=new THREE.Color(0x6a655c),SNOW_C=new THREE.Color(0xd8dce0),SAND_C=new THREE.Color(0xb8ac88),ROCK_COLD_C=new THREE.Color(0x1a2030),ALP_COLD_C=new THREE.Color(0x2c3e70),DEEP_C=new THREE.Color(0x36485a);
   // S2714 — the shore by island (the Gatelands' coast against P10b's Coastal Cliffs and its regional palettes: the Gatelands moss and
