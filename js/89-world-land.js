@@ -136,7 +136,7 @@ vec3 landCol(vec3 base){
     // S2972: the 5 m cut made twenty round dark spots of one size, a hide (the critic, 3 Dec); the heather is now combed by the drifts' wind
     // into runs 3-12 m long and a stride wide, with flecks at their ends, and it is winter heather's russet-umber, not a shadow's slate
     vec2 hq = vec2(dot(p, vec2(.83, .56)), dot(p, vec2(-.56, .83)));
-    // S3025: a patch still read a third of the frame wide and the darkest thing in the view, burnt ground (the critic, 4 Dec); the drifts
+    // S3026: a patch still read a third of the frame wide and the darkest thing in the view, burnt ground (the critic, 4 Dec); the drifts
     // now lie over it in their lees and a 16 m by 5 m layer cuts it into pieces, so the dark is runs on the scoured crests, about one in
     // three of a patch, and it is frosted heather's grizzled mauve-brown, lighter than the pines, so the frame's darks are the trees
     float hdr = lfb(hq / vec2(70., 22.) + lfb(p / 140.) * 1.3), hlee = smoothstep(.4, .66, hdr) * (1. - smoothstep(.8, .95, hdr));
@@ -145,7 +145,7 @@ vec3 landCol(vec3 base){
     hc = mix(hc, sc * .8, .22 * smoothstep(.45, .8, lvn(p / .9 + 9.7)));
     c = mix(c, mix(hc, sc, hcov), hcold);
   }
-  // S3025: the moor's dead grass on a slope (groundColor's 7a6c50, which the old snow leaves to the steeper ground) blended into the
+  // S3026: the moor's dead grass on a slope (groundColor's 7a6c50, which the old snow leaves to the steeper ground) blended into the
   // snow round it across whole 8 m triangles, smooth brown wedges and smears near the eye. It is cut per pixel as the heather is: tussocks
   // of straw combed by the same wind through the snow, ending ragged halfway to a snowy vertex, so no triangle shows
   vec3 gH = vec3(.478,.424,.314), gD = vec3(.369,.439,.564);
