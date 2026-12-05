@@ -1902,7 +1902,7 @@
         const l=Math.hypot(dx,dz);
         if(hits>=1&&hits<=3&&l>.01){const ox=-dx/l,oz=-dz/l,off=60+hash01(cx,cz,211)*340,x=sx+ox*off,z=sz+oz*off,span=20+hash01(cx,cz,212)*20,n=3+Math.floor(hash01(cx,cz,213)*5),rocks=[];
           for(let k=0;k<n;k++){const a=hash01(cx+k,cz,214)*Math.PI*2,r=Math.sqrt(hash01(cz,cx+k,215))*span/2,rx=x+Math.cos(a)*r,rz=z+Math.sin(a)*r;
-            const head=SEA_Y-.6-hash01(cx+k,cz+k,216)*.6,bed=placeH(rx,rz);if(bed<head-.3)rocks.push({x:rx,z:rz,r:.75+hash01(cz+k,cx,217)*.75,head,bed});}
+            const head=SEA_Y-.6-hash01(cx+k,cz+k,216)*.6,bed=placeH(rx,rz);if(bed<head-.3&&bed>=SEA_Y-10)rocks.push({x:rx,z:rz,r:.75+hash01(cz+k,cx,217)*.75,head,bed});}
           if(rocks.length)R={key:'reef:'+key,cx,cz,x,z,rocks};}}}
     REEF_CH.set(key,R);return R;}
   // the rocks that reach into a 256 m tile, gathered once from every chunk whose reef could lie there

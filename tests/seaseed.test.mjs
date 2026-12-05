@@ -3,6 +3,7 @@
 // she came up, `sea:<chunk>:<minute>:<kind>`, and her heading, her crew (each a keyed foe), her volleys and her chest roll on
 // streams of that id. The roll that raises her is keyed by your chunk and the minute. Two machines are stood in for by the
 // same state twice: it must give the same ship, the same crew, the same arrows and the same chest; another id must not.
+// Session 3050: and the sea's bed (seaBedAt), the same from two boots, the shelf unchanged, the deep at 29 to 41 m.
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -60,5 +61,28 @@ console.log('raised', rolls.join(' '));
 check(`at the wheel, one chunk and minute raise the same ships twice (${same}/12 minutes; ${met} ships met, not every minute)`, same === 12 && met > 0 && rolls.some(r => r !== 'pirate+merchant'), rolls);
 
 await clear();
-check('no page errors', g.errs.length === 0, g.errs);
+
+// 5. S3050 — the sea's bed (under the sea B, session 1): seaBedAt from its 50 m distance grid, the same from any boot
+const bedPts = () => page.evaluate(() => { const out = [];
+  for (let k = 0; k < 200; k++) { const x = 300 + hash01(k, 1, 9001) * 28200, z = 300 + hash01(k, 2, 9002) * 28200, d = seaDistAt(x, z), b = seaBedAt(x, z);
+    let h = null, h0 = null; if (d <= SEA_BED.SHELF) { h = landH(x, z); SEA_BED.flat++; try { h0 = landH(x, z); } finally { SEA_BED.flat--; } }
+    out.push({ x, z, d, b, h, h0 }); }
+  return { ms: SEA_BED.ms, N: SEA_BED.N, out }; });
+const A = await bedPts();
+const deep = A.out.filter(p => p.d >= 700), shelf = A.out.filter(p => p.d <= 300);
+console.log('bed grid', A.N + '²', A.ms + ' ms;', deep.length, 'points past 700 m,', shelf.length, 'within 300 m');
+check(`the bed past 700 m lies between −41 and −29 (${deep.length} points, ${Math.min(...deep.map(p => p.b)).toFixed(1)} to ${Math.max(...deep.map(p => p.b)).toFixed(1)})`,
+  deep.length >= 20 && deep.every(p => p.b >= -41 && p.b <= -29), deep.filter(p => p.b < -41 || p.b > -29));
+check(`within 300 m of land the ground is the old −8 blend to the byte (${shelf.length} points)`, shelf.length >= 20 && shelf.every(p => p.b === -8 && p.h === p.h0), shelf.filter(p => p.h !== p.h0));
 await g.close();
+
+const g2 = await boot(); const page2 = g2.page;
+await g2.intoWorld();
+await page2.evaluate(() => WORLD.enter(24500, 4200, 0, 'test'));
+await g2.spin(30);
+const B = await page2.evaluate(() => { const out = []; for (let k = 0; k < 200; k++) { const x = 300 + hash01(k, 1, 9001) * 28200, z = 300 + hash01(k, 2, 9002) * 28200; out.push(seaBedAt(x, z)); } return { ms: SEA_BED.ms, out }; });
+const diff = Math.max(...A.out.map((p, k) => Math.abs(p.b - B.out[k])));
+check(`a second boot jumped across the world lays the same bed at 200 points (worst ${diff.toFixed(4)} m); the grid built in ${A.ms} and ${B.ms} ms (≤ 800)`,
+  diff <= .01 && A.ms <= 800 && B.ms <= 800, { diff, a: A.ms, b: B.ms });
+check('no page errors', g.errs.length === 0 && g2.errs.length === 0, [...g.errs, ...g2.errs]);
+await g2.close();

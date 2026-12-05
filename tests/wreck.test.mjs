@@ -41,8 +41,9 @@ if (c && !c.err) { check('the hoard is the kit chest (body and lid), still in th
 // chunk left and entered again takes the same built bones back rather than building them twice
 const wf = await page.evaluate(() => { const N = Math.ceil(WORLD.SIZE * GRID / CHUNK), L = []; for (let cx = 0; cx < N; cx++) for (let cz = 0; cz < N; cz++) { if (hash01(cx, cz, 170) > WHALE_FALL_ODDS) continue; const d = whaleFallSpot(cx, cz); if (d) L.push({ cx, cz, ...d }); }
   const again = L.every(d => { const e = whaleFallSpot(d.cx, d.cz); return e && e.x === d.x && e.z === d.z && e.ry === d.ry; }), wrecks = L.filter(d => wreckSpot(d.cx, d.cz)).length;
-  L.sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)); return { n: L.length, again, wrecks, near: L[0] }; });
-check(`${wf.n} whale falls lie on the open bed (60 to 300), the same when asked again, none in a wreck's chunk`, wf.n >= 60 && wf.n <= 300 && wf.again && wf.wrecks === 0, wf);
+  L.sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)); return { n: L.length, again, wrecks, near: L[0], lo: Math.min(...L.map(d => d.bed)), hi: Math.max(...L.map(d => d.bed)) }; });
+// Session 3050 (the sea's bed): the falls lie on the deep's floor, past 700 m from land, 25 to 40 m down; 48 in the world (was 144 at 8 to 9 m)
+check(`${wf.n} whale falls lie on the deep's floor (30 to 200), ${wf.lo.toFixed(1)} to ${wf.hi.toFixed(1)} m, the same when asked again, none in a wreck's chunk`, wf.n >= 30 && wf.n <= 200 && wf.lo > -40 && wf.hi < -25 && wf.again && wf.wrecks === 0, wf);
 if (wf.near) { const D = wf.near, key = `${D.cx},${D.cz}`;
   await page.evaluate(D => WORLD.enter(D.x - 14, D.z + 6, 0, 'test'), D);
   for (let k = 0; k < 30; k++) { await g.spin('clear', 20); if (await page.evaluate(k => !!(chunks.get(k) && chunks.get(k).whale), key)) break; }
