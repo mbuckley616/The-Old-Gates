@@ -923,7 +923,7 @@
     const vn=(x,y,z,s)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),fx=x-X,fy=y-Y,fz=z-Z;const u=t=>t*t*(3-2*t);let r=0;
       for(let i=0;i<2;i++)for(let j=0;j<2;j++)for(let k=0;k<2;k++)r+=hsh(X+i,Y+j,Z+k,s)*(i?u(fx):1-u(fx))*(j?u(fy):1-u(fy))*(k?u(fz):1-u(fz));return r;};
     const fb=(x,y,z,s)=>vn(x,y,z,s)*.55+vn(x*2.1,y*2.1,z*2.1,s+3)*.3+vn(x*4.3,y*4.3,z*4.3,s+7)*.15;
-    const g0=new THREE.IcosahedronGeometry(1,3),g1=g0.index?g0.toNonIndexed():g0,p=g1.attributes.position,disp=new Float32Array(p.count),cuts=[];
+    const g0=new THREE.IcosahedronGeometry(1,o.detail==null?3:o.detail),g1=g0.index?g0.toNonIndexed():g0,p=g1.attributes.position,disp=new Float32Array(p.count),cuts=[];
     for(let c=0;c<6;c++){const th=hsh(c,1,2,o.seed)*Math.PI*2,ph=(hsh(c,3,4,o.seed)-.35)*2.2;cuts.push([Math.cos(th)*Math.cos(ph),Math.sin(ph),Math.sin(th)*Math.cos(ph),.55+hsh(c,5,6,o.seed)*.22]);}
     const sx=o.sx||1,sy=o.sy||.7,sz=o.sz||1;
     for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const big=fb(x*1.3+5,y*1.3,z*1.3,o.seed)-.5,crack=Math.abs(vn(x*5,y*5,z*5,o.seed+9)-.5)*2;
@@ -943,8 +943,9 @@
       col[i*3]=cc.r;col[i*3+1]=cc.g;col[i*3+2]=cc.b;}
     g1.setAttribute('color',new THREE.BufferAttribute(col,3));g1.translate(0,sy*.55,0);if(g1!==g0)g0.dispose();return g1;}
   // one rock geometry per dressing and kind (the key the scatter instances by), made on first use
-  function rockProto(dress,kind){const key='rock_'+dress+'_'+kind;if(PROTO[key])return key;const D=ROCK_DRESS[dress]||ROCK_DRESS.moor,sd=pHash(key)%997;
-    const one=(o,s,x,y,z,rz)=>{const g=rockBake(Object.assign({},D,o));if(rz)g.rotateZ(rz);g.scale(s,s,s);g.translate(x||0,y||0,z||0);return g;};
+  // far (S3026): the same rock from an icosahedron of detail 1 (80 triangles a stone, not 320), seeded as the near one
+  function rockProto(dress,kind,far){const k0='rock_'+dress+'_'+kind,key=k0+(far?'_far':'');if(PROTO[key])return key;const D=ROCK_DRESS[dress]||ROCK_DRESS.moor,sd=pHash(k0)%997;
+    const one=(o,s,x,y,z,rz)=>{const g=rockBake(Object.assign({},D,o,far?{detail:1}:null));if(rz)g.rotateZ(rz);g.scale(s,s,s);g.translate(x||0,y||0,z||0);return g;};
     let parts;if(kind==='outcrop')parts=[one({seed:sd,sy:.6,sx:1.4,sz:1,layers:6,lump:.4},1,0,-.08,0,.22)];
     else if(kind==='cluster')parts=[one({seed:sd},1),...[[1.05,.1,.35,.42],[-.8,-.1,.6,.3],[.3,-.15,-.95,.36]].map(([x,y,z,r],i)=>one({seed:sd+i*11+1,sy:.75},r,x,y*r,z))];
     else parts=[one({seed:sd},1)];
@@ -1113,7 +1114,14 @@
       {const im=group.children[group.children.length-1];if(im&&im.isInstancedMesh)im.userData.tids=trees[sp].map(t=>t.id);
         for(const t of trees[sp])_treeRecs.push({id:t.id,x:t.x,z:t.z,h:t.h,sp,r:solR*t.s*(t.g||1)});} /* S1511 — felling's records */
     }
-    {const by={};rocks.forEach(r=>{r.sink=r.sink||0;(by[r.proto]||(by[r.proto]=[])).push(r);});for(const k in by)place(by[k],k,(t,c)=>{c.setRGB(.9+t.ny*.1,.9+t.ny*.08,.9);},true,.55);}
+    {const by={},rt=(t,c)=>{c.setRGB(.9+t.ny*.1,.9+t.ny*.08,.9);};rocks.forEach(r=>{r.sink=r.sink||0;(by[r.proto]||(by[r.proto]=[])).push(r);});
+      for(const k in by){place(by[k],k,rt,true,.55);
+        /* S3026 — the foreshore's rocks (S2979) took 78k triangles and 22 calls from Dunmore's street at Middle, all of them 170-320 m off
+           (QA, S3025: the street over the 2.4 M ceiling). A shore chunk's rocks are a THREE.LOD at the chunk's middle: the rocks as they were
+           within 120 m, past it the same rocks from rockProto's far copy, a quarter of the triangles and no shadow. The solids are the near's */
+        if(k.startsWith('rock_shore_')){const near=group.children.pop(),lod=new THREE.LOD();lod.name='shore rocks';lod.position.set(ox+CHUNK/2,0,oz+CHUNK/2);
+          place(by[k],rockProto('shore',k.slice(11),true),rt,false,0);const far=group.children.pop();
+          for(const m of [near,far])m.position.set(-ox-CHUNK/2,0,-oz-CHUNK/2);lod.addLevel(near,0);lod.addLevel(far,120);group.add(lod);}}}
     /* S2980 — white water round the foreshore's rocks that stand in the sea (S2979's shoreRockRoll; P10b's *Coastal Cliffs*, OG-147: every
        rock at the water stands in surf). S2897's ring, smaller (out 1.2–3.5 m by the rock's size, 12 spokes, 48 triangles), one mesh a chunk
        in the stacks' surf material, laid 0.3 m over the sea. The new look only (shoreRockRoll's rocks are). */
