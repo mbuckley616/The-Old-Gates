@@ -917,14 +917,18 @@
   const ROCK_DRESS={moor:{base:0x7a766c,lichen:0xb8b060,band:0x5a564c},forest:{base:0x6a6860,top:0x3e5a24,topCover:.38,lichen:0x8a9a6a,band:0x4a4840},
     fen:{base:0x5a5a50,top:0x4a6a2a,topCover:.3,band:0x3a3a30},dunes:{base:0xc0a070,band:0x9a7040},wastes:{base:0x3a3634,band:0x2a2624},
     tundra:{base:0x6e7278,top:0xeef2f6,topCover:.25,lichen:0x9aa4a0,band:0x50545a},
-    shore:{base:0x3c434e,lichen:0x8a8a7c,band:0x2a2f38}}; /* S2979: the Gatelands' foreshore, the sea cliffs' blue-grey (CLIFF_SEA_C) wet */
+    shore:{base:0x4a4540,lichen:0xb08a40,band:0x2e2c2d,foot:0x23271f,cuts:9,cutAt:.42,sharp:.93,lump:.45}};
+  /* S2979: the Gatelands' foreshore. S3031 (the critic, 4 Dec: "mid blue-grey, smooth and few-faced … a row of boulders laid along a beach";
+     P10b's *Coastal Cliffs*, OG-147, paints the shore's rock dark umber, broken into blocks, its sunlit faces warm): a dark brown-grey stone
+     with the sea's orange lichen in flecks and a wet, weedy foot; nine fracture planes cut nearer the middle and normals smoothed only
+     within 21°, so a stone is all flat faces and hard edges; and in rockProto it stands up (see there) */
   const ROCK_OF_BIOME={plains:'moor',coast:'moor',moor:'moor',forest:'forest',autumn:'forest',fen:'fen',swamp:'fen',dunes:'dunes',wasteland:'wastes',wastes:'wastes',tundra:'tundra'};
   function rockBake(o){const hsh=(x,y,z,s)=>{const v=Math.sin(x*127.1+y*311.7+z*74.7+s*17.3)*43758.5453;return v-Math.floor(v);};
     const vn=(x,y,z,s)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),fx=x-X,fy=y-Y,fz=z-Z;const u=t=>t*t*(3-2*t);let r=0;
       for(let i=0;i<2;i++)for(let j=0;j<2;j++)for(let k=0;k<2;k++)r+=hsh(X+i,Y+j,Z+k,s)*(i?u(fx):1-u(fx))*(j?u(fy):1-u(fy))*(k?u(fz):1-u(fz));return r;};
     const fb=(x,y,z,s)=>vn(x,y,z,s)*.55+vn(x*2.1,y*2.1,z*2.1,s+3)*.3+vn(x*4.3,y*4.3,z*4.3,s+7)*.15;
     const g0=new THREE.IcosahedronGeometry(1,o.detail==null?3:o.detail),g1=g0.index?g0.toNonIndexed():g0,p=g1.attributes.position,disp=new Float32Array(p.count),cuts=[];
-    for(let c=0;c<6;c++){const th=hsh(c,1,2,o.seed)*Math.PI*2,ph=(hsh(c,3,4,o.seed)-.35)*2.2;cuts.push([Math.cos(th)*Math.cos(ph),Math.sin(ph),Math.sin(th)*Math.cos(ph),.55+hsh(c,5,6,o.seed)*.22]);}
+    for(let c=0;c<(o.cuts||6);c++){const th=hsh(c,1,2,o.seed)*Math.PI*2,ph=(hsh(c,3,4,o.seed)-.35)*2.2;cuts.push([Math.cos(th)*Math.cos(ph),Math.sin(ph),Math.sin(th)*Math.cos(ph),(o.cutAt||.55)+hsh(c,5,6,o.seed)*.22]);}
     const sx=o.sx||1,sy=o.sy||.7,sz=o.sz||1;
     for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const big=fb(x*1.3+5,y*1.3,z*1.3,o.seed)-.5,crack=Math.abs(vn(x*5,y*5,z*5,o.seed+9)-.5)*2;
       let k=1+big*(o.lump||.7)-(1-crack)*(1-crack)*.08;for(const [dx,dy,dz,off] of cuts){const d=(x*dx+y*dy+z*dz)*k;if(d>off)k*=off/d;}
@@ -932,7 +936,7 @@
       disp[i]=k;p.setXYZ(i,x*k*sx,y*k*sy,z*k*sz);}
     {const fn=[],at=new Map(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();const key=i=>Math.round(p.getX(i)*1e4)+','+Math.round(p.getY(i)*1e4)+','+Math.round(p.getZ(i)*1e4);
       for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);const n0=new THREE.Vector3().subVectors(c,b).cross(a.clone().sub(b)).normalize();fn.push(n0);for(let j=0;j<3;j++){const kk=key(i+j);(at.get(kk)||at.set(kk,[]).get(kk)).push(n0);}}
-      const nn=new Float32Array(p.count*3),v=new THREE.Vector3();for(let i=0;i<p.count;i++){const own=fn[Math.floor(i/3)];v.set(0,0,0);for(const f of at.get(key(i)))if(f.dot(own)>.79)v.add(f);v.normalize();nn[i*3]=v.x;nn[i*3+1]=v.y;nn[i*3+2]=v.z;}
+      const nn=new Float32Array(p.count*3),v=new THREE.Vector3();for(let i=0;i<p.count;i++){const own=fn[Math.floor(i/3)];v.set(0,0,0);for(const f of at.get(key(i)))if(f.dot(own)>(o.sharp||.79))v.add(f);v.normalize();nn[i*3]=v.x;nn[i*3+1]=v.y;nn[i*3+2]=v.z;}
       g1.setAttribute('normal',new THREE.BufferAttribute(nn,3));}
     const n=g1.attributes.normal,col=new Float32Array(p.count*3),cc=new THREE.Color();
     for(let i=0;i<p.count;i++){const y=p.getY(i),ny=n.getY(i);cc.set(o.base);const sp=fb(p.getX(i)*3,y*3,p.getZ(i)*3,o.seed+1);
@@ -940,14 +944,18 @@
       if(o.layers){const bb=Math.floor((y/sy+1)*o.layers/2)%2;cc.lerp(new THREE.Color(o.band),bb*.75);}
       if(o.top&&ny>.45){const m=(ny-.45)/.55*(fb(p.getX(i)*2.5,y,p.getZ(i)*2.5,o.seed+4)>(o.topCover||.45)?1:0);cc.lerp(new THREE.Color(o.top),Math.min(1,m));}
       if(o.lichen&&ny>-.2){const l=vn(p.getX(i)*9,y*9,p.getZ(i)*9,o.seed+5);if(l>.8)cc.lerp(new THREE.Color(o.lichen),.4);}
+      if(o.foot){const f=1-sstep(-.35,.25,y/sy);if(f>0){cc.lerp(new THREE.Color(o.foot),f*.85);}} /* S3031 — the shore's wet foot and its weed, dark to the tide's line */
       col[i*3]=cc.r;col[i*3+1]=cc.g;col[i*3+2]=cc.b;}
     g1.setAttribute('color',new THREE.BufferAttribute(col,3));g1.translate(0,sy*.55,0);if(g1!==g0)g0.dispose();return g1;}
   // one rock geometry per dressing and kind (the key the scatter instances by), made on first use
   // far (S3026): the same rock from an icosahedron of detail 1 (80 triangles a stone, not 320), seeded as the near one
   function rockProto(dress,kind,far){const k0='rock_'+dress+'_'+kind,key=k0+(far?'_far':'');if(PROTO[key])return key;const D=ROCK_DRESS[dress]||ROCK_DRESS.moor,sd=pHash(k0)%997;
     const one=(o,s,x,y,z,rz)=>{const g=rockBake(Object.assign({},D,o,far?{detail:1}:null));if(rz)g.rotateZ(rz);g.scale(s,s,s);g.translate(x||0,y||0,z||0);return g;};
-    let parts;if(kind==='outcrop')parts=[one({seed:sd,sy:.6,sx:1.4,sz:1,layers:6,lump:.4},1,0,-.08,0,.22)];
-    else if(kind==='cluster')parts=[one({seed:sd},1),...[[1.05,.1,.35,.42],[-.8,-.1,.6,.3],[.3,-.15,-.95,.36]].map(([x,y,z,r],i)=>one({seed:sd+i*11+1,sy:.75},r,x,y*r,z))];
+    let parts;const sh=dress==='shore'; /* S3031 — the shore's stones stand: the outcrop a block of steep-tilted beds, the cluster's boulder as tall as it is wide with a split leaning on it */
+    if(kind==='outcrop')parts=sh?[one({seed:sd,sy:1.05,sx:1.25,sz:.75,layers:5,lump:.35},1,0,-.1,0,.62),one({seed:sd+5,sy:1.2,sx:.6,sz:.55,layers:4,lump:.3},.62,-.95,0,.35,.5)]
+      :[one({seed:sd,sy:.6,sx:1.4,sz:1,layers:6,lump:.4},1,0,-.08,0,.22)];
+    else if(kind==='cluster')parts=sh?[one({seed:sd,sy:1.15,sx:.9,sz:.85},1),...[[1.0,.1,.3,.55,1.3],[-.85,0,.55,.42,1.1],[.25,-.1,-.9,.38,.8]].map(([x,y,z,r,yy],i)=>one({seed:sd+i*11+1,sy:yy},r,x,y*r,z,(i-1)*.35))]
+      :[one({seed:sd},1),...[[1.05,.1,.35,.42],[-.8,-.1,.6,.3],[.3,-.15,-.95,.36]].map(([x,y,z,r],i)=>one({seed:sd+i*11+1,sy:.75},r,x,y*r,z))];
     else parts=[one({seed:sd},1)];
     const P=[],N=[],C=[];for(const g of parts){const a=g.attributes;P.push(...a.position.array);N.push(...a.normal.array);C.push(...a.color.array);g.dispose();}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
