@@ -1806,7 +1806,11 @@ function genSettlement(site){
     if(IMP_B.o)IMP_B.mesh.position.set(IMP_B.o.x,0,IMP_B.o.z);IMP_B.mesh.updateMatrixWorld(true);
     IMP_B.mesh.visible=list.length>0;if(!IMP_B.mesh.parent)sc.add(IMP_B.mesh);IMP_B.n=list.length;IMP_B.merges++;}
   // an impostor's `visible` is its own: setting it merges the batch again (only when it changes)
-  function impostorAdd(id,m){m._shown=true;Object.defineProperty(m,'visible',{get(){return this._shown;},set(v){v=!!v;if(v===this._shown)return;this._shown=v;impostorMerge();},configurable:true});
+  /* S3054 — a stand-in made after its place already stands (the cell's impostor step runs a frame or more after the town's job, which
+     needs only the pad's stamp) starts hidden: it was drawn in the square over the real town (S3049). An id made again replaces its entry. */
+  function impostorBuilt(id){if(SETTLE.has(id))return true;for(const S of SETTLE.values())if(S.impostorId===id)return true;return false;}
+  function impostorAdd(id,m){const old=IMPOSTORS[id];if(old&&old!==m){old.geometry.dispose();for(let i=impostorList.length-1;i>=0;i--)if(impostorList[i].id===id)impostorList.splice(i,1);}
+    m._shown=!impostorBuilt(id);Object.defineProperty(m,'visible',{get(){return this._shown;},set(v){v=!!v;if(v===this._shown)return;this._shown=v;impostorMerge();},configurable:true});
     m.updateMatrixWorld(true);IMPOSTORS[id]=m;}
   function buildImpostors(){}
   function buildImpostorsFor(cell){

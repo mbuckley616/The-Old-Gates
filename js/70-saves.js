@@ -98,7 +98,7 @@ const ZONE_LABEL={overworld:'🌿 Ashenmoor',forest:'🌲 Deepwood',ironhaven:'�
 // Saves belong to a character (charId set when the character is made) and
 // come in two kinds: manual slots 1–8 and an autosave ring of 5 that
 // rotates. Old DOS_save_N entries are moved into the store on first boot.
-// S3054 — a jump-in (docs/design/jump-ins.md, rule 2: it never touches the real save). An address with ?jump (an id, or none for the
+// S3055 — a jump-in (docs/design/jump-ins.md, rule 2: it never touches the real save). An address with ?jump (an id, or none for the
 // list) keeps every save of the page in a store of its own: its own IndexedDB database, index and Continue keys, and localStorage prefix.
 // SS_JUMP is the id ('' for the list), or null on an ordinary boot. It is read here, the first file that writes a save.
 const SS_JUMP=(()=>{try{const m=/[?&]jump(?:=([^&#]*))?(?:[&#]|$)/.exec(location.search);return m?decodeURIComponent(m[1]||''):null;}catch(e){return null;}})();
@@ -118,7 +118,7 @@ function ssClearStore(){return ssOpen().then(db=>new Promise(res=>{if(!db){res(t
   tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false);})).catch(()=>false);}
 function unmakeWorld(){SS.unmaking=true;const at=Date.now();try{localStorage.setItem(SS_UNMADE_KEY,JSON.stringify({at}));}catch(e){}
   const keys=SS.idx.map(e=>e.key);SS.idx=[];ssSaveIndex();SS.cache={};
-  try{localStorage.removeItem(SS_ACTIVE_KEY);if(!SS_NS){localStorage.removeItem('og_carry');localStorage.removeItem('DOS_save_active');} /* S3054 — a jump's unmaking ends only the jump's saves */
+  try{localStorage.removeItem(SS_ACTIVE_KEY);if(!SS_NS){localStorage.removeItem('og_carry');localStorage.removeItem('DOS_save_active');} /* S3055 — a jump's unmaking ends only the jump's saves */
     const gone=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.startsWith(SS_LS)||(!SS_NS&&k.startsWith('DOS_save_'))))gone.push(k);}gone.forEach(k=>localStorage.removeItem(k));}catch(e){}
   return Promise.all(keys.flatMap(k=>[ssDel(k),ssDel(ssWorldKey(k)),ssDel(ssPicKey(k))])).then(()=>ssClearStore()).then(ok=>({at,rows:keys.length,cleared:ok}));}
 function ssSaveIndex(){try{localStorage.setItem(SS_INDEX_KEY,JSON.stringify(SS.idx));}catch(e){}}
@@ -347,7 +347,7 @@ function getActiveSlot(){return ssActiveKey();}
 function setActiveSlot(key){ssSetActive(key);}
 function loadFromSlot(key){return ssLoad(key);} // async now: a Promise of the payload
 // ── first boot: move the old localStorage slots into the store ──
-function ssMigrate(){ssLoadIndex();const moves=[];if(SS_NS)return Promise.resolve(); /* S3054 — a jump never moves the player's old slots */try{for(let n=0;n<10;n++){const raw=localStorage.getItem('DOS_save_'+n);if(!raw)continue;let d;try{d=JSON.parse(raw);}catch(e){continue;}d.charId=d.charId||'legacy';const meta=ssMetaFrom(d,'manual',n);meta.charName=d.pName||'Earlier saves';meta.size=raw.length;
+function ssMigrate(){ssLoadIndex();const moves=[];if(SS_NS)return Promise.resolve(); /* S3055 — a jump never moves the player's old slots */try{for(let n=0;n<10;n++){const raw=localStorage.getItem('DOS_save_'+n);if(!raw)continue;let d;try{d=JSON.parse(raw);}catch(e){continue;}d.charId=d.charId||'legacy';const meta=ssMetaFrom(d,'manual',n);meta.charName=d.pName||'Earlier saves';meta.size=raw.length;
       moves.push(ssPut(meta.key,JSON.stringify(d)).then(()=>{SS.idx=SS.idx.filter(e=>e.key!==meta.key);SS.idx.push(meta);ssSaveIndex();localStorage.removeItem('DOS_save_'+n);}).catch(()=>{}));}
   }catch(e){}
   return Promise.all(moves).then(()=>{try{const oldActive=localStorage.getItem('DOS_save_active');if(oldActive!==null&&!ssActiveKey()){const m=SS.idx.find(e=>e.charId==='legacy'&&e.kind==='manual'&&e.slot===parseInt(oldActive));if(m)ssSetActive(m.key);}}catch(e){}try{localStorage.removeItem('DOS_save_active');}catch(e){}})

@@ -1,4 +1,4 @@
-// Jump-ins (Session 3054; docs/design/jump-ins.md, rule 6: "one suite boots them all"). index.html?jump=<id> puts a stock character
+// Jump-ins (Session 3055; docs/design/jump-ins.md, rule 6: "one suite boots them all"). index.html?jump=<id> puts a stock character
 // in one moment of the game past the title and the creator, in through WORLD.enter, on save slots of its own. This opens every id in
 // JUMPS and checks it reaches play (in the open world at its spot, the title and creator gone, the banner up, no page error), that
 // ?jump alone lists every id, and that the player's own saves (their index, Continue, a row in their store, a carried world) read the
@@ -41,7 +41,7 @@ for (const id of ids) {
   const r = await page.evaluate((id) => { const J = JUMPS[id], P = J.opening ? null : jumpPlace(J), hidden = i => { const e = document.getElementById(i); return !e || getComputedStyle(e).display === 'none'; };
     return { ready: JUMP.ready, id: JUMP.id, opening: !!J.opening, world: J.opening ? (activeZoneId === 'dungeon' && scene === dScene) : (lid === 'overworld' && activeZoneId === 'world'), off: J.opening ? 0 : +Math.hypot(px - P.x, pz - P.z).toFixed(1),
       riding: typeof mountRiding === 'function' && mountRiding(), sailing: !!(WORLD.ship && WORLD.ship.sailing), hour: +(worldState.gameTimeMinutes / 60).toFixed(2), want: J.hour,
-      title: hidden('ov'), creator: hidden('cc-modal'), intro: hidden('intro-overlay'), popup: (document.getElementById('quest-popup') || { style: {} }).style.display !== 'flex', banner: !!document.getElementById('jump-banner'), level, hp: PHP, max: maxHP,
+      title: hidden('ov'), creator: hidden('cc-modal'), intro: hidden('intro-overlay'), popup: (document.getElementById('quest-popup') || { style: {} }).style.display !== 'flex', banner: JUMP.banner > 0, level, hp: PHP, max: maxHP,
       weapon: EQ.weapon && EQ.weapon.name, store: SS.db ? SS.db.name : (SS.fallback ? 'fallback' : null), idxKey: SS_INDEX_KEY, ms: Math.round(JUMP.at) }; }, id);
   const secs = Math.round((Date.now() - t0) / 1000);
   check(`${id}: reaches play (the open world, or the crypt for the opening) within ${r.off} m of its spot (${secs} s here, ${r.ms} ms in the page from the call to the arrival)`, r.ready && r.id === id && r.world && r.off < 25, r);
