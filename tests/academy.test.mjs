@@ -12,7 +12,7 @@ const kit = await page.evaluate(() => [[30, 3], [26, 3], [24, 2]].map(([w, t]) =
   return { w, t, tris: A.tris, draws: A.draws, tops: A.towerTops, inBox: b.min.x >= B.x0 - .01 && b.max.x <= B.x1 + .01 && b.min.z >= B.z0 - .01 && b.max.z <= B.z1 + .01, foot: +b.min.y.toFixed(3) }; }));
 console.log(JSON.stringify(kit));
 check(`the kit's academy at 30, 26 and 24 m (${kit.map(k => `${k.tris} triangles in ${k.draws} draws`).join(', ')}), every tower over the hall, the observatory's the tallest`,
-  kit.every(k => k.tris < 20000 && k.draws <= 8 && k.tops.length === k.t && Math.min(...k.tops) > 25 && Math.max(...k.tops) > 38 && k.inBox && k.foot === 0), kit);
+  /* S3048: 9 draws alone, the lamplit windows' material its ninth; in a town it is merged by material with the houses, which already draw it */ kit.every(k => k.tris < 20000 && k.draws <= 9 && k.tops.length === k.t && Math.min(...k.tops) > 25 && Math.max(...k.tops) > 38 && k.inBox && k.foot === 0), kit);
 const cap = await page.evaluate(() => { const c = guestChapelHouse(); return c && { id: c.id, name: c.name }; });
 check(`Aurenne's capital is ${cap && cap.name} (${cap && cap.id})`, !!cap, cap);
 check('it stands on the new look', await g.settle(cap.id));
