@@ -1527,7 +1527,12 @@ P.head = (B, o) => {
     if (o.antlers.mist) (B.mistTips ||= []).push(...m.userData.tips); }
   if (o.antlers?.mist) B.mist = { ...o.antlers.mist, tips: B.mistTips, color: B.tone(o.antlers.mist.tone || 'mist') };
   if (o.crystals) for (const sd of [1, -1]) B.bit(hn, crystals(o.crystals, S, B.tone('horn'), at(o.crystals.f, o.crystals.up, o.crystals.out * sd), sd, rng(B.g.seed + (sd > 0 ? 3 : 4))));
-  if (o.beak) B.bit(hn, beak(o.beak, S, B.tone('horn'), at(1, o.beak.up || 0, 0), dir));
+  // the face under the dishes (Session 3032): flesh in the disc's tone across the front, its front at the dishes' floor, so no fur grows
+  // through them and the head's feathers run up to their rims
+  if (o.disc) { const e = o.eyes[0], R = o.disc.r * r, f = e.f - (R * (o.disc.face ?? .9) + e.r * S * .4) / len;
+    B.meat(hn, at(f, e.up, -e.out), at(f, e.up, e.out), R * (o.disc.face ?? .9), R * (o.disc.face ?? .9), { tone: o.disc.tone || 'disc', tk: 6, group: 'face' }); }
+  if (o.disc) for (const sd of [1, -1]) B.bit(hn, facialDisc(o.disc, o.eyes[0], S, r, at, dir, up, sd, B.tone(o.disc.tone || 'disc'), B.tone(o.disc.rimTone || 'rim'), rng(B.g.seed + (sd > 0 ? 5 : 6))));
+  if (o.beak) B.bit(hn, beak(o.beak, S, B.tone('horn'), at(o.beak.f ?? 1, o.beak.up || 0, 0), dir)); // `f` (Session 3032): the owl's sits out at its face, not inside the head's fur
   // a crown (Session 1936, OG-040's Stormplume: a red patch on the crown above the beak): a low ellipsoid of bare skin laid along the
   // skull's top, `f` along the head, `up` its height in the head's radius (out past the fur where a plan has fur), `len` its length in the
   // head's length, `w` and `h` its half-width and half-height in the head's radius; matte, its own tone (`comb` by default)
@@ -2116,6 +2121,23 @@ function crystals(o, S, c, p, side, r) {
 // Session 1925: `curve` bends the beak down toward its tip (a raptor's or a terror bird's hook), a share of its length at the tip, and
 // `deep` makes it taller than it is wide. The cone is built along y and turned onto `dir`; whichever of its cross axes the turn carries
 // nearest the vertical is the one bent and deepened
+// a facial disc (Session 3032, the tawny owl: the kit's flier read as "a hawk in a fur ball", concept artist, 4 Dec): each eye sits in a
+// shallow dish of feathers that faces forward and a little out (`splay` degrees), `r` its radius in the head's, `depth` its hollow in its own
+// radius; its feathers drawn as fine dark lines running out from the eye, and its edge a dark rim that curls back into the head's feathers
+// (`lip`). Rigid, on the head bone; a lathe, matte, no fur over it, so the two dishes read as the owl's face from any side but behind
+function facialDisc(o, e, S, r, at, dir, up, sd, c, rimC, rnd) {
+  const R = o.r * r, dep = (o.depth ?? .28) * R, lip = o.lip ?? .14, N = 10, prof = [];
+  for (let i = 0; i <= N; i++) { const t = i / N; prof.push(new THREE.Vector2(R * t, -dep * (1 - t * t))); }
+  prof.push(new THREE.Vector2(R * (1 + lip * .6), dep * .06), new THREE.Vector2(R * (1 + lip), -dep * .5), new THREE.Vector2(R * (1 + lip * .4), -dep * 1.6), new THREE.Vector2(R * .7, -dep * 2.6));
+  const SEG = 40, g = new THREE.LatheGeometry(prof, SEG), P = g.attributes.position, col = new Float32Array(P.count * 3), streak = [];
+  for (let k = 0; k < SEG; k++) streak.push(.55 + .45 * rnd());
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), d = Math.hypot(x, z) / R, a = (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1, k = Math.floor(a * SEG * 3) % SEG;
+    // the lines: every third ray darker by its own amount, faint at the eye and strongest mid-dish; the rim dark past .86
+    const line = (Math.floor(a * SEG * 3) % 3 === 0 ? streak[k] : 0) * sstep(.15, .5, d) * (1 - sstep(.8, .95, d)), rim = sstep(.9, 1.02, d) * (o.rimK ?? .75);
+    const cc = c.clone().multiplyScalar(1 - .6 * line).lerp(rimC, rim); col.set([cc.r, cc.g, cc.b], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  const n = dir.clone().applyAxisAngle(up, sd * (o.splay ?? 22) * DEG).normalize(), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }));
+  m.quaternion.setFromUnitVectors(UP, n); m.position.copy(at(e.f, e.up, e.out * sd)).addScaledVector(n, dep - e.r * S * (o.sink ?? .5)); /* the bowl's floor `sink` of the eye's radius behind its middle */ m.name = 'disc'; return m; }
 function beak(o, S, c, p, dir) { const q = new THREE.Quaternion().setFromUnitVectors(UP, dir.clone().add(V(0, -(o.hook || .1), 0)).normalize());
   const g = new THREE.ConeGeometry(o.r * S, o.len * S, 8, o.curve ? 5 : 1); g.scale(1, 1, .75); g.translate(0, o.len * S / 2, 0);
   if (o.curve || o.deep) { const ax = V(1, 0, 0).applyQuaternion(q).y, az = V(0, 0, 1).applyQuaternion(q).y, useX = Math.abs(ax) > Math.abs(az), sg = -Math.sign(useX ? ax : az) || 1, P = g.attributes.position;
@@ -2428,7 +2450,7 @@ const SLIDERS = { size: [.5, 3], leg: [.6, 1.6], bulk: [.7, 1.4], neck: [.5, 1.8
 function genome(plan, key, over = {}) {
   const seed = typeof key === 'number' ? key : hashKey(key), r = rng(seed), P0 = PLANS[plan], spread = P0.spread ?? .06;
   const sliders = {}, q = v => Math.round(v * 1000) / 1000; for (const k in SLIDERS) sliders[k] = q(1 + (r() - .5) * 2 * spread * (k === 'size' ? 1.5 : 1));
-  const g = { plan, seed, sliders: { ...sliders, ...(over.sliders || {}) }, tint: over.tint ?? q((r() - .5) * .1), light: over.light ?? q((r() - .5) * .14) };
+  const g = { plan, seed, sliders: { ...sliders, ...(over.sliders || {}) }, tint: over.tint ?? q((r() - .5) * .1 * (P0.tintK ?? 1)), /* `tintK` (Session 3032): a plan's share of the hue's roll; a saturated brown turned 18° reads red */ light: over.light ?? q((r() - .5) * .14) };
   if (ISLES.includes(over.island)) g.island = over.island; if (over.scar === 'L' || over.scar === 'R') g.scar = over.scar; return g;
 }
 // the saved genome (Session 807, B5): the envelope a person's has (people.js, toSaved), so one page and one loader (kit.js)
@@ -2680,7 +2702,7 @@ function pose(C, phase) {
   // the stoop holds them half folded (STOOP.fold) and still; the strike holds them high (STOOP.mantle, a beat's top) with the hand a little bent
   for (const W of B.wings) if (W.feathered) { const fold = G.stoop ? STOOP.fold : G.strike ? 0 : G.flap ? 0 : (C.plan.wingFold ?? 1), s = W.side,
     beat = G.strike ? STOOP.mantle + .06 * Math.sin(tau * ph * 3) : G.flap ? Math.sin(tau * ph) : 0, up = G.strike ? STOOP.hand : G.flap ? Math.max(0, -Math.cos(tau * ph)) : 0;
-    C.byName[W.arm[0]].rotation.set(.1 * fold, s * 1.2 * fold, s * (.55 * beat - .25 * fold));
+    C.byName[W.arm[0]].rotation.set((.1 + (C.plan.wingPitch || 0)) * fold, s * 1.2 * fold, s * (.55 * beat - (.25 + (C.plan.wingTuck || 0)) * fold)); /* `wingPitch` and `wingTuck` (Session 3032): an upright bird's folded wing lies down its back and against its flank */
     C.byName[W.arm[1]].rotation.set(0, -s * (2.5 * fold + .35 * up), -s * .15 * beat);
     C.byName[W.arm[2]].rotation.set(0, s * (2.3 * fold + .3 * up), -s * .2 * beat);
     if (W.quills) stowQuills(C, W, G.flap || G.stoop || G.strike ? 0 : 1); }
@@ -3217,6 +3239,23 @@ const flier = o => [
   ['wings', { at: .82, out: .04, up: .03, span: .62, r: [.025, .018, .012], feathers: { ns: 8, np: 9, len: .42, primary: o.primary } }]];
 PLANS.skyraven.parts = flier({ eye: [.1, .08, .06], beak: .075, hook: .12, primary: 1 });
 PLANS.craghawk.parts = flier({ eye: [.9, .75, .15], beak: .05, hook: .4, primary: 1.1 });
+// ── Session 3032: the tawny owl (OG-142's "an owl at night", backlog L12; the concept artist's 4 Dec note: on the flier it read as a hawk
+// in a fur ball). An owl is not a flier with another beak: it sits upright, the body a pear with no neck to see, the head as wide as the
+// shoulders and flat in front, the eyes set forward in two feather dishes (the head's `disc`), a short hooked beak tucked between them, the
+// legs feathered to the toes and mostly hidden, a short tail and rounded wings. 38 cm tall; warm rufous-brown streaked darker, the
+// dishes paler and rimmed dark, the eyes near black ──
+PLANS.owl = { name: 'Tawny owl', src: 'OG-142 (an owl at night), OG-084 (all islands)', gaits: ['soar', 'stand', 'hop'], tintK: .3, wingPitch: -.55, wingTuck: .3, flyH: 1.1, finOpacity: 1, rough: .6, neckNod: .02, wag: .02, fold: 1.1,
+  palette: { coat: [.42, .26, .14], saddle: [.28, .17, .09], belly: [.62, .47, .3], dark: [.04, .03, .03], horn: [.78, .72, .5], skin: [.58, .46, .32], feather: [.4, .26, .15], featherTip: [.16, .1, .06], covert: [.48, .32, .18],
+    disc: [.66, .5, .34], rim: [.22, .13, .07] },
+  pattern: { kind: 'stripes', period: .02, tone: 'saddle' }, fur: { len: .02, layers: 7, sx: 150, sy: 70 },
+  parts: [
+    ['spine', { hip: [.13, -.035], chest: [.25, .02], n: 3, r: [.072, .078, .066], s: [.96, 1], rump: .03, front: .015, frontDrop: .0 }],
+    ['neck', { len: .025, n: 1, rise: 85, r: [.062, .058] }],
+    ['head', { len: .07, r: .06, pitch: 0, s: [1.22, 1, .9], disc: { r: .66, depth: .24, splay: 28, lip: .08, face: .72 },
+      eyes: [{ f: 1.14, up: .12, out: .5, r: .0105, color: [.05, .035, .03] }], beak: { f: 1.2, len: .018, r: .006, up: -.3, hook: .95, curve: .35 } }],
+    ['tail', { len: .03, n: 1, r: [.03, .022], droop: 10, fan: { n: 7, len: .12, spread: 40 } }],
+    ['legs', { at: .25, kind: 'bird', out: .032, drop: .035, claws: { r: .0035, len: .016 } }],
+    ['wings', { at: .82, out: .05, up: .02, span: .6, r: [.028, .02, .014], feathers: { ns: 8, np: 9, len: .38, primary: .85 } }]] };
 // the post hare is the Snowleap Hare's body at five and a half times its size, saddled
 PLANS.posthare.parts = [...PLANS.snowhare.parts, ['saddle', { at: .55, len: .14 }]];
 // ── Session 843: the common set (OG-084's "all islands": wolf, red fox, brown hare, raven, crow, wild boar, deer, badger,
