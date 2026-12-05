@@ -3,26 +3,6 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
-### The camp's pass mark: take out the Captain's old phase-2 blow? (from the systems builder, 2026-12-05, #2452)
-**The question.** Measured with the designer's played bot against a tier-2 camp of six at level 6, the camp's mark (cleared in 180 s for 1.0 healths or less in 3 of 4) is met only in one setting. Any Captain, Troll, Ogre, Wight, Hag or Bear under half health enters an old "phase 2" whose blow (×2.2 within 3.2 m every 6 s) sits outside the turns and the tell the parry reads, so only a roll avoids it; against the level-6 reference it lands for 123 of 175. No design page names it.
-
-**Options.**
-- **A (recommended).** Take out the phase-2 blow (keep the 30% speed-up) and set `FOE_TURNS.melee` 1 at tiers 1–2: 7 of 8 fights pass. Tier 3 and up keep two turns.
-- **B.** Take out the phase-2 blow only: 3 of 8 pass; the mark would also move, for example to 2.0 healths.
-- **C.** Change nothing: a camp at its tier stays harder than the mark, about 2 healths a played fight.
-
-**Recommendation.** A, the only setting that passes. Table: `docs/devlog/3035.md`.
-
-### Seasons in play: the hedgerow, the harvest in the market, or those plus the beasts' year? (from the designer, 2026-12-05, #2448)
-**The question.** The calendar turns four seasons of about fourteen evenings each, but nothing you gather, grow or sell changes with them. What should the year change in play? Nothing a player needs is ever absent for a season (the field guide's rule).
-
-**Options.**
-- **A.** The year in the hedgerow: eight seasonal forage goods for the pot; a dish made in season lasts +10 minutes; each herb has a month of plenty (×2) and a lean one (×0.5). Two systems sessions.
-- **B (recommended).** A, plus the harvest in the market: grain and beef ×0.75 at home at the harvest, ×1.35 everywhere in Wolfmonth and Lean (wool, furs and fish by their own months); food and herbs ×0.85 / ×1.2 at the counters; harvest stalls and the spring market's seed; the garden slower in winter (5 / 7 / 10 days, Aurenne 5 all year); the inn's meal ×1.25 in the lean months. Four systems sessions, no look.
-- **C.** B, plus the beasts' year: the rut (stags charge in Leaffall), bears denned in winter, fawns, migration. Seven systems sessions and two bodies.
-
-**Recommendation.** B: it makes the year a decision (buy at the harvest, sell in the lean) on systems already built, with no look work. Page: `docs/design/seasons-in-play.md`.
-
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
@@ -36,6 +16,30 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
 ## Answered
+### The camp's pass mark: take out the Captain's old phase-2 blow? (from the systems builder, 2026-12-05, #2452)
+**The question.** Measured with the designer's played bot against a tier-2 camp of six at level 6, the camp's mark (cleared in 180 s for 1.0 healths or less in 3 of 4) is met only in one setting. Any Captain, Troll, Ogre, Wight, Hag or Bear under half health enters an old "phase 2" whose blow (×2.2 within 3.2 m every 6 s) sits outside the turns and the tell the parry reads, so only a roll avoids it; against the level-6 reference it lands for 123 of 175. No design page names it.
+
+**Options.**
+- **A (recommended).** Take out the phase-2 blow (keep the 30% speed-up) and set `FOE_TURNS.melee` 1 at tiers 1–2: 7 of 8 fights pass. Tier 3 and up keep two turns.
+- **B.** Take out the phase-2 blow only: 3 of 8 pass; the mark would also move, for example to 2.0 healths.
+- **C.** Change nothing: a camp at its tier stays harder than the mark, about 2 healths a played fight.
+
+**Recommendation.** A, the only setting that passes. Table: `docs/devlog/3035.md`.
+
+Michael: **Remove the blow; one blade's turn at tiers 1–2**. (2026-12-05, on the control room)
+
+### Seasons in play: the hedgerow, the harvest in the market, or those plus the beasts' year? (from the designer, 2026-12-05, #2448)
+**The question.** The calendar turns four seasons of about fourteen evenings each, but nothing you gather, grow or sell changes with them. What should the year change in play? Nothing a player needs is ever absent for a season (the field guide's rule).
+
+**Options.**
+- **A.** The year in the hedgerow: eight seasonal forage goods for the pot; a dish made in season lasts +10 minutes; each herb has a month of plenty (×2) and a lean one (×0.5). Two systems sessions.
+- **B (recommended).** A, plus the harvest in the market: grain and beef ×0.75 at home at the harvest, ×1.35 everywhere in Wolfmonth and Lean (wool, furs and fish by their own months); food and herbs ×0.85 / ×1.2 at the counters; harvest stalls and the spring market's seed; the garden slower in winter (5 / 7 / 10 days, Aurenne 5 all year); the inn's meal ×1.25 in the lean months. Four systems sessions, no look.
+- **C.** B, plus the beasts' year: the rut (stags charge in Leaffall), bears denned in winter, fawns, migration. Seven systems sessions and two bodies.
+
+**Recommendation.** B: it makes the year a decision (buy at the harvest, sell in the lean) on systems already built, with no look work. Page: `docs/design/seasons-in-play.md`.
+
+Michael: **A, plus the harvest in the market** (B). (2026-12-05, on the control room)
+
 ### The spirit stag: a white hart, a faint sheen, or a stag of light? (from the concept artist, 2026-12-04, #2430)
 **The question.** OG-142's rare sight, "a glowing spirit stag", is the Crownstag (OG-040) in a pale coat, seen rarely at night in a wood. The three options are the same animal (1.8 m at the shoulder, 3.7 m to the antler tips); only its light changes. It must never read as the Stag of Shadows (OG-088), whose light through cracks is the gates' mark.
 
