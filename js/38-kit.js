@@ -2450,7 +2450,7 @@ function aurMats() {
     water: new THREE.MeshStandardMaterial({ color: 0x2f6f82, roughness: .05, metalness: .1, transparent: true, opacity: .78 }),
     /* the church's inside (Session 947): the dome painted night blue, its lights seen from within */ heaven: mat('plaster', { ns: .3, color: 0x2a3e72, rough: .95 }), sky: new THREE.MeshStandardMaterial({ color: 0xdfe8f0, emissive: new THREE.Color(.85, .9, 1), emissiveIntensity: 1.1, roughness: 1 }) };
   /* the harbour light's fire (Session 3023; pieces.js's of Session 3008) */ AM.flame = new THREE.MeshStandardMaterial({ color: 0x2a1406, emissive: new THREE.Color(1, .72, .38), emissiveIntensity: 1.4, roughness: .5 });
-  /* a lamplit room seen through an open window (Session 3044): the room's gloom by day; kitWindowsTick (js/85) lights it amber by night */ AM.lit = new THREE.MeshStandardMaterial({ color: 0x0d0a08, emissive: new THREE.Color(1, .5, .2), emissiveIntensity: 0, roughness: 1 });
+  /* a lamplit room seen through an open window (Session 3045): the room's gloom by day; kitWindowsTick (js/85) lights it amber by night */ AM.lit = new THREE.MeshStandardMaterial({ color: 0x0d0a08, emissive: new THREE.Color(1, .5, .2), emissiveIntensity: 0, roughness: 1 });
   AM.pantile.side = THREE.DoubleSide; AM.awning.side = THREE.DoubleSide; return AM;
 }
 const AUR_TEXTURED = new Set(['wall', 'stone', 'plinth', 'pantile', 'zellige', 'glaze', 'cedar', 'door', 'awning', 'pave', 'floor']);
@@ -2702,7 +2702,7 @@ function aurenneHouse(o, r) {
   const sideW = o.stairWin ? side.map(h => h.up ? h : { ...h, ...o.stairWin }) : side;
   put(wallGeo(d - 2 * T + .02, H, side), wallK, w / 2 - T / 2, yW, 0, Math.PI / 2); put(wallGeo(d - 2 * T + .02, H, sideW), wallK, -w / 2 + T / 2, yW, 0, -Math.PI / 2);
   if (!o.interior) put(box(w - 2 * T, H - .3, d - 2 * T), 'dark', 0, yW + (H - .3) / 2, 0);
-  /* Session 3044 (the town at night: P10b's Night, OG-147, is orange windows against blue, and an Aurennais port's houses were all dark):
+  /* Session 3045 (the town at night: P10b's Night, OG-147, is orange windows against blue, and an Aurennais port's houses were all dark):
      about one window in two shows a lamplit room, a pane in the window's own shape on the gloom's face behind the opening. Chosen by a hash
      of the house and the opening, not by r, so the rest of the house rolls as before. One material for the whole town (AM.lit). */
   const litWin = (h, k) => { const v = Math.sin(h.x * 12.9898 + h.y * 78.233 + w * 3.71 + d * 7.13 + k * 19.19) * 43758.5453; return v - Math.floor(v) < .5; };

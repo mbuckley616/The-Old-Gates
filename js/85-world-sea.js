@@ -870,7 +870,7 @@
   // Diving: while swimming, look down and hold W to dive, look up (or Space)
   // to rise; let go and you drift up slowly. Breath lasts ~40 s underwater,
   // then you take damage. The camera below the surface gets blue fog.
-  const DIVE={depth:null,breath:1,under:false,ui:null,hurtT:0};
+  const DIVE={depth:null,breath:1,under:false,ui:null,hurtT:0,let:false};
   const BREATH_S=40;
   function diveTick(dt,surfaceY){
     // called from the engine's terrain follow with the ground/surface y; returns the y to hold, or null
@@ -881,7 +881,13 @@
     if(DIVE.depth==null)DIVE.depth=SWIM_Y;
     const fwd=HELD_KEYS.KeyW,down=pitch<-.35,up=pitch>.35||HELD_KEYS.Space;
     let vy=0;
-    if(fwd&&down)vy=-2.2;else if((fwd&&up)||HELD_KEYS.Space)vy=2.4;else if(!fwd)vy=.6; // buoyancy
+    /* S3044 — under the sea B, the diver's stone (docs/design/under-the-sea-build.md, The dive): with one in the bag you go down at 3.5,
+       hold your depth with no drift and climb with W at 1.2. Space under water lets one go (the bag −1, a puff of silt) and you rise at
+       2.4 as an unweighted swimmer until you are back at the swimmer's line, when the next dive takes a stone again. */
+    const under0=DIVE.depth<SWIM_Y-.15;if(DIVE.depth>=SWIM_Y-.001)DIVE.let=false;
+    if(under0&&HELD_KEYS.Space&&!DIVE.let&&diveStone()){bagTake(b=>b&&b.tool==='stone',1);DIVE.let=true;if(typeof sfxNoise==='function')sfxNoise(.2,0,0,.14,500);}
+    if(!DIVE.let&&diveStone()){if(fwd&&down)vy=-3.5;else if(fwd&&up)vy=1.2;}
+    else if(fwd&&down)vy=-2.2;else if((fwd&&up)||HELD_KEYS.Space)vy=2.4;else if(!fwd)vy=.6; // buoyancy
     const d0=DIVE.depth;DIVE.depth=Math.min(SWIM_Y,Math.max(bed+.9,DIVE.depth+vy*dt)); /* S1084 (F2b) — a body lying in the water clears the bed by 0.90 (0.55), and never rises over the swimmer's line */
     {const sp=seaSolSpan(px,pz,d0);if(sp){if(DIVE.depth<sp.lo)DIVE.depth=Math.min(Math.max(d0,sp.lo),SWIM_Y);if(DIVE.depth>sp.hi)DIVE.depth=Math.max(Math.min(d0,sp.hi),bed+.9);}} /* S2220 — a drowned place's stone under you is a floor, over you a roof */
     const under=DIVE.depth<SWIM_Y-.15;
@@ -890,6 +896,7 @@
     else DIVE.breath=Math.min(1,DIVE.breath+dt/4);
     breathUI();return DIVE.depth;
   }
+  function diveStone(){return BAG.some(b=>b&&b.tool==='stone');}
   function breathUI(){
     if(typeof document==='undefined'||!document.body)return;
     let el=DIVE.ui;if(!el){el=document.createElement('div');if(!el.style)return;el.id='breath';el.style.cssText='position:fixed;left:50%;bottom:120px;transform:translateX(-50%);width:220px;height:10px;background:rgba(10,20,40,.7);border:1px solid #8ab;border-radius:5px;display:none;z-index:50';el.innerHTML='<div id="breath-fill" style="height:100%;width:100%;background:#7ac8ff;border-radius:4px"></div>';document.body.appendChild(el);DIVE.ui=el;}
@@ -1572,7 +1579,7 @@
     const f=Math.round(_nightFactor()*100)/100;if(f===_kitWinF)return;_kitWinF=f;const M=PKIT.gl.mats();
     if(M.lit){if(!M.lit.userData.amber){M.lit.userData.amber=1;M.lit.emissive.setRGB(1,.5,.2);}M.lit.emissiveIntensity=.25+2.15*f;}
     if(M.glass){if(!M.glass.userData.amber){M.glass.userData.amber=1;M.glass.emissive.setRGB(1,.48,.16);}M.glass.emissiveIntensity=1.2*f;}
-    /* Session 3044 — an Aurennais house's lamplit rooms (aurMats().lit, one window in two): the gloom by day, amber by night */
+    /* Session 3045 — an Aurennais house's lamplit rooms (aurMats().lit, one window in two): the gloom by day, amber by night */
     if(PKIT.au&&PKIT.au.mats){const A=PKIT.au.mats();if(A.lit)A.lit.emissiveIntensity=3*f;}}
   function tickLampLine(){try{kitWindowsTick();}catch(e){}
     const on=activeZoneId==='world'&&!(typeof isInterior==='function'&&isInterior())&&typeof lampsOn==='function';
