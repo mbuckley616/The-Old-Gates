@@ -916,7 +916,7 @@ function genSettlement(site){
       part(I.W+.4,I.pl+I.H+1.2,I.D,0,0,0);part(I.W+.4,I.pl,3.6,0,0,I.D/2+1.8); /* the hall to its cresting; the plinth's apron */
       {const n=Math.round(I.W/3.4),sp=I.W/n,fr=[],rest=len=>{const hs=[],k=Math.max(1,Math.round(len/4));for(let i=0;i<k;i++){const x=-len/2+(i+.5)*len/k;hs.push({x,y:1.8,w:.8,h:1.6,arch:1},{x,y:6.2,w:1.0,h:2.8,arch:1});}return hs;};
         for(let i=0;i<n;i++){const x=-I.W/2+(i+.5)*sp;fr.push({x,y:0,w:sp-.9,h:4.6,arch:1},{x,y:6.0,w:1.1,h:3.2,arch:1});}
-        const lit=(hs,f)=>{if(typeof aurAcademySalt==='function')for(const h of hs)if(h.y>1&&aurLitRoll(h,aurAcademySalt(I.W,f),.5))h.lit=1;return hs;}; /* S3048 — the near academy's lamplit windows, the same roll */
+        const lit=(hs,f)=>{if(typeof aurAcademySalt==='function')for(const h of hs)if(h.y>1&&aurLitRoll(h,aurAcademySalt(I.W,f),.5))h.lit=1;return hs;}; /* S3049 — the near academy's lamplit windows, the same roll */
         kitLoHoles(lit(fr,0),'z+',I.D/2+.02,I.pl,mx);kitLoHoles(lit(rest(I.W),1),'z-',I.D/2+.02,I.pl,mx);kitLoHoles(lit(rest(I.D-1.2),2),'x+',I.W/2+.22,I.pl,mx);kitLoHoles(lit(rest(I.D-1.2),3),'x-',I.W/2+.22,I.pl,mx);} /* S2689 — the arcade and the windows, as the kit's (I.T is the wall's .6) */
       I.towers.forEach((T,i)=>{const top=A.towerTops[i],R=T.r/1.06,mid=R>2.4,lR=R*.78,gy=mid?top-1.7-lR-.1-3.55:top-9.35,cy=gy+.15+3.4; /* S2689 — round, as the kit draws them: the shaft, the gallery, the lantern, the white cap or the observatory's dome */
         kitLoCyl(R*1.06,R,gy,14,T.x,0,T.z,mx,lime);kitLoCyl(R+.9,R+.9,1.2,14,T.x,gy-.1,T.z,mx,lime);kitLoCyl(lR,lR,3.4,12,T.x,gy+.15,T.z,mx,lime);
@@ -937,7 +937,7 @@ function genSettlement(site){
       const mx=new THREE.Matrix4().makeRotationY(lot.ry).setPosition(X,y,Z),lime=new THREE.Color(.9,.88,.82),blue=new THREE.Color(.25,.42,.62),part=(bw,bh,bd,bx,y0,bz,col)=>{const b=new THREE.BoxGeometry(bw,bh,bd).toNonIndexed();b.translate(bx,y0+bh/2,bz);kitLo.push([b,mx,col||lime]);};
       const dcol=o.rank==='village'?lime:blue,dark=new THREE.Color(.16,.15,.15),green=new THREE.Color(.17,.25,.15);
       part(I.W+.6,I.top+1.2,I.D+.6,0,0,0);part(I.W+.6,I.pl+4.2+(I.W+.4)/(I.W>16?7:5)/2+.9+.85,4.4,0,0,I.D/2+2.2); /* the cube, the porch */
-      {const wi=Math.min(1.5,I.W*.08),tall=[0,1,2].map(i=>({x:-I.W/2+(i+.5)*I.W/3,y:3.2,w:wi,h:I.H*.42,arch:1,lit:1})),f=I.W/2+.31; /* S3048 — lit, as the near church's */kitLoHoles(tall,'z-',f,I.pl,mx);kitLoHoles(tall,'x+',f,I.pl,mx);kitLoHoles(tall,'x-',f,I.pl,mx);
+      {const wi=Math.min(1.5,I.W*.08),tall=[0,1,2].map(i=>({x:-I.W/2+(i+.5)*I.W/3,y:3.2,w:wi,h:I.H*.42,arch:1,lit:1})),f=I.W/2+.31; /* S3049 — lit, as the near church's */kitLoHoles(tall,'z-',f,I.pl,mx);kitLoHoles(tall,'x+',f,I.pl,mx);kitLoHoles(tall,'x-',f,I.pl,mx);
         const n=I.W>16?7:5,sp=(I.W+.4)/n,ar=[];for(let i=0;i<n;i++)ar.push({x:-(I.W+.4)/2+(i+.5)*sp,y:0,w:sp-.55,h:4.2+(sp-.55)/2,arch:1});kitLoHoles(ar,'z+',I.D/2+4.41,I.pl,mx);} /* S2689 — the tall windows and the porch's arches */
       kitLoCyl(I.R*1.03,I.R,I.dh+.4,20,0,I.top,0,mx,lime);kitLoDome(I.R,I.R*1.12,20,0,I.y0+I.dh,0,mx,dcol); /* S2689 — the drum and the dome, round */
       {const s=3.6*(oC.towerK>1?1.12:1),tx=I.W/2+s/2+.4,tz=I.D/2+4.4-s/2-.2,ty=C.towerTop-1.1-1.0-s*.44*1.15,rt=s*.44,bh=4.2,by=ty-bh,e=s/2+.03;
