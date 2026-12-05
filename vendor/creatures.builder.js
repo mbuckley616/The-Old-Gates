@@ -2139,7 +2139,7 @@ function facialDisc(o, e, S, r, at, dir, up, sd, c, rimC, rnd) {
   const n = dir.clone().applyAxisAngle(up, sd * (o.splay ?? 22) * DEG).normalize(), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }));
   m.quaternion.setFromUnitVectors(UP, n); m.position.copy(at(e.f, e.up, e.out * sd)).addScaledVector(n, dep - e.r * S * (o.sink ?? .5)); /* the bowl's floor `sink` of the eye's radius behind its middle */ m.name = 'disc'; return m; }
 function beak(o, S, c, p, dir) { const q = new THREE.Quaternion().setFromUnitVectors(UP, dir.clone().add(V(0, -(o.hook || .1), 0)).normalize());
-  const g = new THREE.ConeGeometry(o.r * S, o.len * S, 8, o.curve ? 5 : 1); g.scale(1, 1, .75); g.translate(0, o.len * S / 2, 0);
+  const g = o.tip ? new THREE.CylinderGeometry(o.r * S * o.tip, o.r * S, o.len * S, 8, o.curve ? 5 : 1) : new THREE.ConeGeometry(o.r * S, o.len * S, 8, o.curve ? 5 : 1); g.scale(1, 1, .75); /* `tip` (Session 3036): a blunt bill, its end that share of its base's width */ g.translate(0, o.len * S / 2, 0);
   if (o.curve || o.deep) { const ax = V(1, 0, 0).applyQuaternion(q).y, az = V(0, 0, 1).applyQuaternion(q).y, useX = Math.abs(ax) > Math.abs(az), sg = -Math.sign(useX ? ax : az) || 1, P = g.attributes.position;
     for (let i = 0; i < P.count; i++) { const t = P.getY(i) / (o.len * S); let v = useX ? P.getX(i) : P.getZ(i); v = v * (o.deep || 1) + sg * (o.curve || 0) * o.len * S * t * t; useX ? P.setX(i, v) : P.setZ(i, v); }
     g.computeVertexNormals(); }
@@ -2723,6 +2723,8 @@ function pose(C, phase) {
   if (KK) { const lean = KICK.back * KK.a * (1 - KK.b) + KICK.fwd * KK.b; sp.rotation.x += lean; if (B.chains.neck) C.byName[B.chains.neck[0]].rotation.x -= lean * KICK.neck; }
   // the stoop's neck stretched out ahead; the strike's body pitched back to brake, the neck taking half of it back so the eyes stay on the prey
   if (G.stoop && B.chains.neck) B.chains.neck.forEach(nm => { C.byName[nm].rotation.x += STOOP.neck / B.chains.neck.length; });
+  // a goose's neck in flight (Session 3036): stretched out level ahead (`neckFly`, radians over the chain), the head turned back to keep the bill on the way
+  if (G.aloft && C.plan.neckFly && B.chains.neck) { B.chains.neck.forEach(nm => { C.byName[nm].rotation.x += C.plan.neckFly / B.chains.neck.length; }); if (C.byName.head) C.byName.head.rotation.x -= C.plan.neckFly * (C.plan.neckFlyHead ?? .8); }
   if (G.strike) { sp.rotation.x += STOOP.brake; if (B.chains.neck) C.byName[B.chains.neck[0]].rotation.x -= STOOP.brake * .5; }
   C.rig.updateMatrixWorld(true);
   // the legs: the foot's target from the gait, then IK
@@ -3256,6 +3258,20 @@ PLANS.owl = { name: 'Tawny owl', src: 'OG-142 (an owl at night), OG-084 (all isl
     ['tail', { len: .03, n: 1, r: [.03, .022], droop: 10, fan: { n: 7, len: .12, spread: 40 } }],
     ['legs', { at: .25, kind: 'bird', out: .032, drop: .035, claws: { r: .0035, len: .016 } }],
     ['wings', { at: .82, out: .05, up: .02, span: .6, r: [.028, .02, .014], feathers: { ns: 8, np: 9, len: .38, primary: .85 } }]] };
+// ── Session 3036: the greylag goose (OG-142's "geese passing", backlog L12). A heavy bird of the fields and the water: a long horizontal
+// body on short pink legs set well back, a long neck carried up in a shallow S, a small head and a deep orange bill, flattened (the beak's
+// `deep` under 1) and nearly straight. Grey-brown, each feather of the back and wings edged pale, the belly paler, a white vent; long
+// broad wings (1.6 m across in flight), the flight feathers dark. 0.8 m long, its crown 0.7 m off the ground standing ──
+PLANS.goose = { name: 'Greylag goose', src: 'OG-142 (geese passing), OG-084 (all islands)', gaits: ['walk', 'stand', 'soar'], tintK: .3, neckFly: 1.1, wingTuck: .3, flyH: 1.5, finOpacity: 1, rough: .55, neckNod: .1, wag: .02, fold: 1.05, speedK: .8,
+  palette: { coat: [.6, .57, .52], saddle: [.4, .38, .34], belly: [.82, .8, .76], dark: [.05, .05, .05], horn: [.93, .55, .22], skin: [.9, .6, .54], feather: [.5, .48, .45], featherTip: [.22, .21, .2], covert: [.66, .63, .58] },
+  pattern: { kind: 'stripes', period: .03, tone: 'saddle' }, fur: { len: .018, layers: 7, sx: 140, sy: 55, droop: .4 },
+  parts: [
+    ['spine', { hip: [.25, -.15], chest: [.28, .14], n: 3, r: [.115, .135, .11], s: [.9, 1], rump: .1, rumpDrop: .02, front: .06, frontDrop: .02 }],
+    ['neck', { len: .36, n: 3, rise: 74, curve: -26, r: [.045, .026], fwd: -.01 }],
+    ['head', { len: .085, r: .036, pitch: 4, eyes: [{ f: .42, up: .35, out: .74, r: .0065, color: [.07, .05, .04] }], beak: { len: .058, r: .021, up: -.1, hook: .06, deep: .66, tip: .45 } }],
+    ['tail', { len: .08, n: 1, r: [.06, .035], droop: 8, fan: { n: 9, len: .13, spread: 45 } }],
+    ['legs', { at: .42, kind: 'bird', out: .06, drop: .05, r: [.05, .028, .02, .016], claws: { r: .004, len: .02 } }],
+    ['wings', { at: .82, out: .06, up: .04, span: .68, r: [.035, .026, .018], feathers: { ns: 10, np: 10, len: .42, primary: 1 } }]] };
 // the post hare is the Snowleap Hare's body at five and a half times its size, saddled
 PLANS.posthare.parts = [...PLANS.snowhare.parts, ['saddle', { at: .55, len: .14 }]];
 // ── Session 843: the common set (OG-084's "all islands": wolf, red fox, brown hare, raven, crow, wild boar, deer, badger,
