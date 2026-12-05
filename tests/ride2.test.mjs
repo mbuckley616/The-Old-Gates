@@ -40,6 +40,13 @@ check('an inn in the Gatelands sells a Gatelands horse at 250 gold; short of it 
 // S3001 — the stable speaks by the keeper's people (Finding 58): a Markman's stable joins its two beasts with 'or'
 const ppl = await page.evaluate(() => ({ mark: MOUNT_LINES.markman.stable('a Fjord horse at 220 gold or a Reindeer at 180 gold'), aur: MOUNT_LINES.aurennais.poor(120, 40), old: MOUNT_LINES.oldblood.not, none: !!MOUNT_LINES.nobody }));
 check('the stable\'s lines by people: Markman, Aurennais, Old Blood', ppl.mark === 'Stable\'s got a Fjord horse at 220 gold or a Reindeer at 180 gold.' && ppl.aur === 'The price is 120 gold, Master, and your purse holds 40. The house regrets it cannot write the difference.' && ppl.old === 'Then not.' && !ppl.none, ppl);
+// S3028 — a door onto a lane (Dunmore's Salt Hound opens 2.3 m from Fionn's House's back wall): with a wall laid 0.5 m before a test door,
+// the beast no longer stands in it facing out, but along the lane, its whole body clear; on open ground it keeps its spot 2 m beside the door
+const lane = await page.evaluate(() => { const W = ZONES.world.solidFn, ex = px + 5, ez = pz, ey = 0, open = mountDoorSpot(ex, ez, ey);
+  ZONES.world.solidFn = function (x, z, y) { return (z < ez - .5 && z > ez - 9 && Math.abs(x - ex) < 8) || W.call(this, x, z, y); };
+  try { const at = mountDoorSpot(ex, ez, ey); return { open: { dx: +(open.x - ex).toFixed(2), dz: +(open.z - ez).toFixed(2), yaw: open.yaw }, old: mountBodyClear(ex + 2, ez, ey), at: { d: +Math.hypot(at.x - ex, at.z - ez).toFixed(2), turn: +(at.yaw - ey).toFixed(2) }, clear: mountBodyClear(at.x, at.z, at.yaw) }; }
+  finally { ZONES.world.solidFn = W; } });
+check('a door onto a lane: the beast stands along it, clear of the wall, not in it; on open ground 2 m beside the door as before', lane.open.dx === 2 && lane.open.dz === 0 && lane.open.yaw === 0 && !lane.old && lane.clear && Math.abs(Math.abs(lane.at.turn) - Math.PI / 2) < .01 && lane.at.d > 2 && lane.at.d < 4, lane);
 const far = await page.evaluate(y => { const R = worldState.mount; R.x = px - Math.sin(y) * 200; R.z = pz - Math.cos(y) * 200; return { ok: mountWhistle(), call: !!MOUNT.call }; }, set.yaw);
 await page.evaluate(() => { const R = worldState.mount; let y = 0; for (let a = 0; a < 32; a++) { y = a * Math.PI / 16; let ok = true;
   for (let s = .5; s <= 20; s += .5) if (currentZoneSolid(px - Math.sin(y) * s, pz - Math.cos(y) * s, activeTerrainH(px - Math.sin(y) * s, pz - Math.cos(y) * s))) { ok = false; break; } if (ok) break; }
