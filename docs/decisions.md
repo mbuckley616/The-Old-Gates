@@ -3,6 +3,16 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The camp's pass mark: take out the Captain's old phase-2 blow? (from the systems builder, 2026-12-05, #2452)
+**The question.** Measured with the designer's played bot against a tier-2 camp of six at level 6, the camp's mark (cleared in 180 s for 1.0 healths or less in 3 of 4) is met only in one setting. Any Captain, Troll, Ogre, Wight, Hag or Bear under half health enters an old "phase 2" whose blow (×2.2 within 3.2 m every 6 s) sits outside the turns and the tell the parry reads, so only a roll avoids it; against the level-6 reference it lands for 123 of 175. No design page names it.
+
+**Options.**
+- **A (recommended).** Take out the phase-2 blow (keep the 30% speed-up) and set `FOE_TURNS.melee` 1 at tiers 1–2: 7 of 8 fights pass. Tier 3 and up keep two turns.
+- **B.** Take out the phase-2 blow only: 3 of 8 pass; the mark would also move, for example to 2.0 healths.
+- **C.** Change nothing: a camp at its tier stays harder than the mark, about 2 healths a played fight.
+
+**Recommendation.** A, the only setting that passes. Table: `docs/devlog/3035.md`.
+
 ### Seasons in play: the hedgerow, the harvest in the market, or those plus the beasts' year? (from the designer, 2026-12-05, #2448)
 **The question.** The calendar turns four seasons of about fourteen evenings each, but nothing you gather, grow or sell changes with them. What should the year change in play? Nothing a player needs is ever absent for a season (the field guide's rule).
 
