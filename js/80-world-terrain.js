@@ -32,7 +32,7 @@
   const SEGS=16;          // terrain segments per chunk (4u per vertex)
   let RADIUS=4;           // chunks loaded each side of the player (9×9); WORLD.setRadius(n) to tune
   const SEA_Y=0;          // sea level
-  const SEED=(()=>{try{const c=JSON.parse(localStorage.getItem('og_carry')||'null');if(c&&c.seed)return 8080+(c.seed%90000);}catch(e){}return (typeof window!=='undefined'&&window.OG_SEED)||8080;})();
+  const SEED=(()=>{try{const c=SS_JUMP!=null?null:JSON.parse(localStorage.getItem('og_carry')||'null');if(c&&c.seed)return 8080+(c.seed%90000);}catch(e){}return (typeof window!=='undefined'&&window.OG_SEED)||8080;})();
   const FAR_STEP=16;      // far-terrain vertex spacing
   const BUILD_PER_FRAME=1;// chunk builds per frame after initial load
 

@@ -208,7 +208,7 @@
               {label:'Farewell.',bye:true}]};def.temper='weary';
     const n=spawnNPC(def,0,true);n.sched={type:'lost'};n.g.position.set(def.x,worldH(def.x,def.z),def.z);ROOTS.npc=n;showMsg('Varek is standing at the mouth of the Root.','#a0a8c0');}
   function ending(kind){const S=story();S.ending=kind;S.step='end';const q=qFind('act3_root');if(q){qComplete(q);q.turnedIn=true;}
-    if(kind==='unbound'){worldState.unbound=true;try{localStorage.setItem('og_carry',JSON.stringify({name:typeof playerName!=='undefined'?playerName:'',people:worldState.people,look:worldState.look||null,item:(typeof BAG!=='undefined'&&BAG[0])?BAG[0]:null,seed:Date.now()%100000,deaths:(worldState.varek&&worldState.varek.deaths)|0,list:true}));/* S2174 — The Last Entry: the list goes with you */}catch(e){}}
+    if(kind==='unbound'){worldState.unbound=true;try{if(SS_JUMP==null)localStorage.setItem('og_carry',JSON.stringify({name:typeof playerName!=='undefined'?playerName:'',people:worldState.people,look:worldState.look||null,item:(typeof BAG!=='undefined'&&BAG[0])?BAG[0]:null,seed:Date.now()%100000,deaths:(worldState.varek&&worldState.varek.deaths)|0,list:true}));/* S2174 — The Last Entry: the list goes with you */}catch(e){}}
     if(kind==='open'){worldState.knowing=true;}
     if(typeof addLog==='function')addLog('📖',kind==='unbound'?'The Root broken. The world unbinds; a new book begins.':kind==='sealed'?'The Root sealed. The window narrows.':'The Root left open, knowing.');
     setTimeout(()=>endingScreen(kind),1500);}
@@ -688,3 +688,93 @@
   function devUnlockAll(){if(!worldState.wdisc)worldState.wdisc={};let n=0;for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++){const c=getCell(i,j);c.sites.forEach(t=>{if(t.kind==='portal'||t.pad<0)return;if(!discovered(t.id)){worldState.wdisc[t.id]=true;n++;}});c.doors.forEach(e=>{if(!e.wet&&!discovered('door_'+e.seed)){worldState.wdisc['door_'+e.seed]=true;n++;}});c.peaks.forEach(p=>{if(!discovered(p.id)){worldState.wdisc[p.id]=true;n++;}});c.lakes.forEach(l=>{if(!discovered(l.id)){worldState.wdisc[l.id]=true;n++;}});}if(typeof showMsg==='function')showMsg(`Unlocked ${n} places across the continent.`,'#e8d8a0');return n;}
 var WORLD={SIZE,deckSolid,nightFoes,doorSpot,innTopics,CARGO_GOODS,startTile,tileStep,withCellData,ridgeAt,routeWorld,get routed(){return RV;},get spawn(){build();return {x:spawn.x,z:spawn.z,yaw:spawn.yaw};},movedPlaceAt,rvSpines,spinePeaks,basinAt,riverSample,cargoItem,ferryTopics,ferryPrice,shipRaiseCost,compactRefit,mapEntries,restoreShip,seaState,openWater,seaRaces,raceSet,get races(){return seaRaces();},spawnShip,shipBarsUI,shipBars,shipWear,shipSpeedNow,shipMendCost,upgradeTopics,tickHullCollisions,volley,get boarders(){return BOARDERS;},cargoNation,cargoWorld,cargoBlockaded,cargoAsk,cargoBid,cargoBuy,cargoSell,cargoRows,cargoBoard,cargoTopic,holdCap,holdUsed,duelKill,duelDown,get duel(){return DUEL;},get bout(){return BOUT;},get spar(){return SPAR;},sparStart,sparEnd,get brawl(){return BRAWL;},get ladder(){return LBOUT;},ladderCall,ladderWager,takeBribe,reportFixer,titleRefuse,brawlStart,brawlEnd,tickDuel,tickSpire,spireGive,onWatch,spireOnRoof,get spire(){return SPIRE;},get rival(){return RIVAL;},liveRumours,shipTrim,windDir,smokeWant,smokeLegacy,shellWalls,shellFrame,get smoke(){return SMOKE;},windowView:windowTexture,townGateGeo,CHUNK,SEA_Y,GRID,MASK,wxAudio,get sky(){return SKY;},footprint:fpWalk,get footprints(){return FP;},get wx(){return WX;},chunkList(){return [...chunks.values()];},dominant(){return dominantRegion(px,pz).r.biome;},get scene(){return sc;},intDoorInteract,intDoorPrompt,get intDoors(){return INT_DOORS;},get intNpcs(){return INT_NPCS;},drawLocalMap,BLD,directionTopics,compassWord,get way(){return WAY;},set way(v){WAY=v;},get settle(){return SETTLE;},devUnlockAll,tutLeads,camSolid,devSurvey,get tut(){return TUT();},siteAnywhere,get jobs(){return JOBS;},CULTURES,shipInteract,shipPrompt,isSwimming:swimAnywhere,roomSwimming,roomWater,onLadder,buyShip,get ship(){return SHIP;},diveTick,get dive(){return DIVE;},get others(){return OTHER;},despawnOtherShip,get STATIC_SOL(){return STATIC_SOL;},rainIndoor(m){WX.indoorMul=m;if(WX.rainG&&activeZoneId!=='world'){WX.rainG.gain.value+=(0-WX.rainG.gain.value)*.08;}},compassPlaces,cellarFor,doorAnywhere,doorAnywhere,spawnOtherShip,boardOther,allPorts,ferryTo,lordFor,nationOf,nationKeyOf,PEOPLES,NATIONS,NAMES,peopleOfSite,haltLines,yieldLines,guildGreet:GUILD_GREET,playerPeople,TS,prosperity,favor,addFavor,setProsperity,flag,stateLine,townCard,routes,coaches,coachInteract,compassMarkers,tickBehaviours,get arrows(){return ARROWS;},story,beginActII,onEnterPortal,onLeavePortal,etchedGateFor,canonicalGateName,get coachLines(){return COACHES;},FACTIONS,fstate,anchoredPlaces,get caravans(){return CARAVANS;},get wrecks(){return WRECKS;},nearestSigilDoor,onMasteryTouch,sigilDoors,GODS,priceMulAt(id){const t=SITE[id];return t&&(t.kind in BASE_P)?priceMul(t)*factionPriceMul(t):1;},priceMulHere(){let best=null,bd=1e9;for(const t of SITES){if(!(t.kind in BASE_P))continue;const d=Math.hypot(px-t.x,pz-t.z);if(d<t.pad+40&&d<bd){bd=d;best=t;}}return best?priceMul(best)*factionPriceMul(best):1;},mirrorLight,regLight,unregLight,sweepLights,seaBare,nearNpcName,get lightSources(){return LSRC;},get quests(){return QJ();},townQuestFor,qTurnIn,cargoBonus,catchFish,get whales(){return WHALES;},get boarders(){return BOARDERS;},get fish(){return LIFE.fish;},get herbLod(){return {list:HERB_IMS,lod:HERB_LOD};},treeProtos(){return PROTO;},houseProto(key,w,d,seed,opts){const r=pRng(seed>>>0);const st=STYLE[key];opts=Object.assign({chimney:true,twoStory:null},opts||{});const hi=buildingGeo(w,d,st,r,opts);return {hi,lo:hi.userData.lo,variant:hi.userData.variant,winTop:hi.userData.winTop,eaveLow:hi.userData.eaveLow,thatch:hi.userData.thatch};},houseStyles(){return Object.keys(STYLE);},poiPreview,poiGeo(k){return k==='tower'?towerGeoHi(38,4.6):k==='shrine'?shrineGeoHi():cragGeo(2,1);},furnProto(k,seed){const r=pRng(seed>>>0);const f={well:()=>wellGeo(),stall:()=>stallGeo(r),tent:()=>tentGeo(r),ruin:()=>ruinGeo(r),stone:()=>standingStoneGeo(r)}[k];const hi=f();return {hi,lo:hi.userData.lo};},civicProto(kind,w,d){const f=kind==='church'?churchGeo:keepGeo;const hi=f(w,d,STYLE.stone,Math.random);return {hi,lo:hi.userData.lo};},treeMix(){return TREE_MIX;},shipBake,boatBake,SHIP_MAT,boatBake,buildShipMesh,bedInteract,bedPrompt,hatchPrompt,hatchInteract,lootPrompt,shelfPrompt,shelfInteract,shelfBookFor,takeShelfBook,lootInteract,get intLoot(){return INT_LOOT;},boxPrompt,boxInteract,boxCoins,get intBox(){return INT_BOX;},doorLockNow,doorLockFor,doorPicked,refusesTrade,bountyAt,tickCrimeDay,witnessOf,intSightLine,intClearLine,tickCrime,strikeNpc,guardKilled,guardsOf,guardDraw,dispatchGuard,get guardSent(){return CR.sent;},penanceTopics,nationRecord,factionTopics,guestPrompt,guestInteract,guestChapelHouse,noteDeath,noteSessionGap,tickRealClock,get varek(){return vstate();},fieldFor,varekDue,HOME_I,HOME_J,getCell,cellOf,LOADED,DOORS:CELL_DOORS,REGIONS,SITES,SITE,ROAD_DEFS,STAMPS,PEAKS,LAKES,RIVERS,buildInteriorFor,shopClosedNow,npcInsideNow,drawMinimap,drawLocalMap,tickInterior,interiorTalk,guild:{onKill,onHarvest,onOre,onFell,onTalk,onEnterInterior,onCast,state:gstate,rankOf,GUILD_DEF},worldH,rawH,baseH,landH,roadInfo,bridgeGeo,bridgeRedraw,bridgeIsDown,get bridgeGaps(){return BRIDGE_GAPS;},buildSiteGeo,fortKeepGeoHi,wreckGeo,coachGeo,rockProto,lampPostGeo,doorLanternGeo,tradeSignGeo,signpostGeo,nameBoardGeo,loadCell,unloadCell,wallSegHi,gateTowerHi,quayGeoHi,breakwaterHeap,netHeapGeo,openMap,closeMap,fastTravel,discover,discovered,arrivalFor,regionWeights,dominantRegion,withPlace,placeH,addStamp,build,enter,restore,tick,solidAt,setRadius,gazetteer,genSettlement,pickSeen,disposeSettlement,get settlements(){return SETTLE;},
           get scene(){return sc;},get chunks(){return chunks;},get portals(){return portals;},get cleared(){return cleared;},get roads(){return ROADS;},get dungeonPos(){return dungeonWorldPos;}};
+// ═══ S3054 — jump-ins (docs/design/jump-ins.md; Michael, 5 Dec 2026: "if we can add 'jump-in' links that would be HUGE") ═══
+// index.html?jump=<id> puts a stock character in one moment of the game, past the title and the creator, in through WORLD.enter, with
+// the hour, the weather, the kit and the entry's own setup applied; ?jump alone lists them. Its saves go to a store of its own (SS_JUMP,
+// 70-saves.js), emptied at each start, so the player's slots read the same before and after. Seed 1 always (the world's SEED ignores a
+// carried world), and Math.random is a stream seeded by the jump's id from the moment it starts, so a look and a clip see the same place.
+// An entry: name, q (the question asked of whoever opens it), at {site, dx, dz, look:[dx,dz]} (metres from the site; look is the point
+// faced, from the site), hour, weather, level, kit ('heavy' is the resolver's reference player: kitTier(level)'s armour and a sword of that
+// tier), arch, setup(J) for anything else, demo [{s, keys, act}] (seconds of held keys, played with &demo for the clip). F8 starts it again.
+const JUMPS={
+  'camp-dunowen':{name:'Dunowen Camp, armed',q:'Does the camp wake as one pack, and does the Captain’s fall break it?',
+    at:{site:'c6_9_p2',dx:-45,dz:0,look:[0,0]},hour:15,weather:'clear',level:6,kit:'heavy',
+    demo:[{s:1.5},{s:5,keys:['KeyW']},{s:4,keys:['KeyW'],act:'attack'}]},
+  'dunmore-noon':{name:'Dunmore at noon',q:'Does the square read as a lived-in town at midday?',
+    at:{site:'dunmore',dx:0,dz:30,look:[0,-40]},hour:12,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
+  'dunmore-night':{name:'Dunmore at night',q:'Do the lamps and windows carry the street at 23h?',
+    at:{site:'dunmore',dx:0,dz:30,look:[0,-40]},hour:23,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]}
+};
+const JUMP={id:null,t0:0,ready:false,demo:null};
+function jumpRng(id){let h=2166136261;for(const ch of String(id)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}let a=h>>>0;
+  return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+function jumpBuildTag(){const m=/build s\d+/.exec((document.getElementById('cbar')||{}).textContent||'');return m?m[0]:'';}
+function jumpList(note){const ov=document.getElementById('ov');if(ov)ov.style.display='none';
+  const d=document.createElement('div');d.id='jump-list';
+  d.style.cssText='position:fixed;inset:0;z-index:9000;background:#14110d;color:#e8dcc0;font:15px Georgia,serif;overflow:auto;padding:24px 16px;box-sizing:border-box';
+  const h=document.createElement('div');h.style.cssText='font-size:22px;margin:0 auto 6px;max-width:640px';h.textContent='Jump in';d.appendChild(h);
+  const s=document.createElement('div');s.style.cssText='opacity:.7;margin:0 auto 16px;max-width:640px';s.textContent=(note?note+' ':'')+jumpBuildTag();d.appendChild(s);
+  for(const id of Object.keys(JUMPS)){const J=JUMPS[id],a=document.createElement('a');a.href='?jump='+encodeURIComponent(id);
+    a.style.cssText='display:block;max-width:640px;margin:0 auto 8px;padding:10px 14px;border:1px solid #6a5a40;border-radius:6px;color:#f0e4c8;text-decoration:none;background:#211c15';
+    a.innerHTML='<b></b> <span style="opacity:.55"></span><div style="opacity:.75;font-size:13px;margin-top:3px"></div>';
+    a.children[0].textContent=J.name;a.children[1].textContent=id;a.children[2].textContent=J.q||'';d.appendChild(a);}
+  document.body.appendChild(d);}
+function jumpBanner(J,id){const b=document.createElement('div');b.id='jump-banner';
+  b.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9000;max-width:min(640px,calc(100% - 32px));background:rgba(20,17,13,.88);color:#f0e4c8;font:14px Georgia,serif;padding:8px 14px;border:1px solid #6a5a40;border-radius:6px;text-align:center;pointer-events:none;transition:opacity 1s';
+  b.innerHTML='<b></b> <span style="opacity:.6"></span><div style="margin-top:3px"></div><div style="opacity:.55;font-size:12px;margin-top:3px">F8 starts it again</div>';
+  b.children[0].textContent=J.name;b.children[1].textContent='· '+id+' · '+jumpBuildTag();b.children[2].textContent=J.q||'';
+  document.body.appendChild(b);setTimeout(()=>{b.style.opacity='0';},6000);setTimeout(()=>{b.remove();},7200);}
+// the stock character: the creator's first people and the archetype's preset, as a new player who pressed Begin, with no tutorial
+function jumpCharacter(J){
+  openCharacterCreator();const nm=document.getElementById('cc-name');if(nm)nm.value='';
+  if(J.arch&&J.arch!=='warrior')applyArchetypePreset(J.arch);
+  playerName='Traveller';playerArchetype=_ccState.archetypeId;
+  const L=Math.max(1,J.level|0||1);skillsInit(playerArchetype,L);levelMarks=0;levelUps={};
+  for(const k of Object.keys(_ccState.attrs))ATTRS[k]=_ccState.attrs[k]||0;
+  const wTpl=STARTER_WEAPONS[_ccState.weaponId]||STARTER_WEAPONS.sword;
+  if(wTpl.buildVia){const T=WEAPON_TYPES.find(t=>t.type===wTpl.buildVia);EQ.weapon=T?makeItem(1,T,null,false):JSON.parse(JSON.stringify(STARTER_WEAPONS.sword));if(wTpl.grantsAmmo==='arrow')EQ.ammo=JSON.parse(JSON.stringify(ARROW_IRON));}
+  else EQ.weapon=JSON.parse(JSON.stringify(wTpl));
+  level=L;maxHP=hpRef(L);maxStamina=100;maxMana=100;
+  const fort=ATTRS.fortitude||0;if(fort>0){maxHP+=10*fort;maxStamina+=5*fort;}
+  const intel=ATTRS.intelligence||0;if(intel>0)maxMana+=10*intel;
+  if(J.kit==='heavy'){const t=kitTier(L);for(const p of KIT_PIECES){const T=ARMOR_TYPES.find(x=>x.type===p);if(T)EQ[T.slot]=makeItem(t,T,null,true);}
+    const wt=WEAPON_TYPES.find(w=>/sword/i.test(w.name||w.type||''));if(wt)EQ.weapon=makeItem(t,wt,null,false);}
+  PHP=maxHP;stamina=maxStamina;mana=maxMana;gold=Math.max(gold,J.gold!=null?J.gold:100);
+  metNPCs.clear();
+  document.getElementById('cc-modal').style.display='none';
+  if(window._ccLook)worldState.look=JSON.parse(JSON.stringify(window._ccLook));applyLook();ccLookStop();
+  worldState.tutorialDone=true;if(QS.q0_arrival){QS.q0_arrival.state='complete';(QS.q0_arrival.objectives||[]).forEach(o=>o.current=1);}
+}
+function jumpPlace(J){const A=J.at||{};const s=A.site?siteAnywhere(A.site):null;const bx=s?s.x:(A.x||0),bz=s?s.z:(A.z||0);
+  const x=bx+(A.dx||0),z=bz+(A.dz||0),lk=A.look||[A.dx||0,(A.dz||0)-10];const fx=bx+lk[0]-x,fz=bz+lk[1]-z;
+  return {x,z,yaw:Math.atan2(-fx,-fz),label:s?s.name:J.name};}
+function jumpTo(id){const J=JUMPS[id];if(!J)return false;
+  JUMP.id=id;JUMP.t0=performance.now();JUMP.ready=false;
+  Math.random=jumpRng(id);
+  SS.idx=[];ssSaveIndex();SS.cache={};ssClearStore();
+  jumpCharacter(J);
+  _enterGame();buildViewmodel();try{buildShieldViewmodel();}catch(e){}
+  try{const io=document.getElementById('intro-overlay');if(io)io.style.display='none';_introFadeActive=false;}catch(e){}
+  if(J.hour!=null)forceTime(J.hour);
+  const P=jumpPlace(J);
+  WORLD.enter(P.x,P.z,P.yaw,P.label);
+  // the arrival: the fade lifted with you in the world; then the weather, the entry's setup, the banner, and the demo if asked
+  const arrive=()=>{if(!(lid==='overworld'&&activeZoneId==='world'&&document.getElementById('fd').style.opacity==='0'&&Math.hypot(px-P.x,pz-P.z)<60)){setTimeout(arrive,100);return;}
+    if(J.weather){const w=WORLD.wx;w.type=w.next=J.weather;w.k=1;}
+    if(J.hour!=null)forceTime(J.hour);
+    if(typeof J.setup==='function'){try{J.setup(J);}catch(e){console.error('jump setup',e);}}
+    PHP=maxHP;JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
+    if(/[?&]demo\b/.test(location.search)&&J.demo)setTimeout(()=>jumpDemo(J.demo),500);};
+  setTimeout(arrive,500);
+  return true;}
+// the clip's few seconds of input: each step holds its keys for s seconds of the clock (never frames), and act:'attack' swings each 0.7 s
+function jumpDemo(steps){let i=-1,end=0,next=0,held=[];const D=JUMP.demo={on:true,step:-1};
+  const tick=()=>{const now=performance.now();
+    if(now>=end){for(const k of held)K[k]=false;held=[];i++;D.step=i;if(i>=steps.length){D.on=false;return;}const st=steps[i];end=now+(st.s||1)*1000;next=now;held=(st.keys||[]).slice();for(const k of held)K[k]=true;}
+    const st=steps[i];if(st.act==='attack'&&now>=next){next=now+700;try{attack(false);}catch(e){}}
+    requestAnimationFrame(tick);};
+  tick();}
+if(SS_JUMP!=null){
+  window.addEventListener('keydown',e=>{if(e.code==='F8'&&JUMP.id){e.preventDefault();location.reload();}});
+  window.addEventListener('load',()=>setTimeout(()=>{if(SS_JUMP&&JUMPS[SS_JUMP])jumpTo(SS_JUMP);else jumpList(SS_JUMP?'No jump named “'+SS_JUMP+'”.':'');},0));
+}

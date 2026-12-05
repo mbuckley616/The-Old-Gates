@@ -98,8 +98,13 @@ const ZONE_LABEL={overworld:'🌿 Ashenmoor',forest:'🌲 Deepwood',ironhaven:'�
 // Saves belong to a character (charId set when the character is made) and
 // come in two kinds: manual slots 1–8 and an autosave ring of 5 that
 // rotates. Old DOS_save_N entries are moved into the store on first boot.
+// S3054 — a jump-in (docs/design/jump-ins.md, rule 2: it never touches the real save). An address with ?jump (an id, or none for the
+// list) keeps every save of the page in a store of its own: its own IndexedDB database, index and Continue keys, and localStorage prefix.
+// SS_JUMP is the id ('' for the list), or null on an ordinary boot. It is read here, the first file that writes a save.
+const SS_JUMP=(()=>{try{const m=/[?&]jump(?:=([^&#]*))?(?:[&#]|$)/.exec(location.search);return m?decodeURIComponent(m[1]||''):null;}catch(e){return null;}})();
+const SS_NS=SS_JUMP!=null?'jump_':'';
 const SS={db:null,ready:false,idx:[],cache:{},fallback:false};
-const SS_INDEX_KEY='OG_save_index',SS_ACTIVE_KEY='OG_save_active',SS_MANUAL=8,SS_AUTO=5;
+const SS_INDEX_KEY=SS_NS?'OG_jump_save_index':'OG_save_index',SS_ACTIVE_KEY=SS_NS?'OG_jump_save_active':'OG_save_active',SS_MANUAL=8,SS_AUTO=5,SS_LS=SS_NS?'OGJ_':'OGS_';
 function ssLoadIndex(){try{SS.idx=JSON.parse(localStorage.getItem(SS_INDEX_KEY)||'[]');}catch(e){SS.idx=[];}
   /* S1367 — an unmaking cut short (the tab closed after the stamp) is finished here: no row older than the stamp is listed again */
   const u=ssUnmadeAt();if(u){const old=SS.idx.filter(e=>!(e.ts>=u));if(old.length){SS.idx=SS.idx.filter(e=>e.ts>=u);ssSaveIndex();for(const e of old){ssDel(e.key);ssDel(ssWorldKey(e.key));ssDel(ssPicKey(e.key));}}}
@@ -107,14 +112,14 @@ function ssLoadIndex(){try{SS.idx=JSON.parse(localStorage.getItem(SS_INDEX_KEY)|
 // ── the unmaking (S1367; the great gates' build sheet, session 5: Michael's B on #413, every save ends; his A on #650, a file
 // made before it is refused) ── og_unmade={at} is written first and is not itself a save; then every row in the store, the index,
 // the active key, any old DOS_save_ key and og_carry go. The settings stay (they are the machine's). Writes are refused meanwhile.
-const SS_UNMADE_KEY='og_unmade',SS_GONE='That world is gone.';
+const SS_UNMADE_KEY=SS_NS?'og_jump_unmade':'og_unmade',SS_GONE='That world is gone.';
 function ssUnmadeAt(){try{const u=JSON.parse(localStorage.getItem(SS_UNMADE_KEY)||'null');return u&&u.at>0?u.at:0;}catch(e){return 0;}}
 function ssClearStore(){return ssOpen().then(db=>new Promise(res=>{if(!db){res(true);return;}let tx;try{tx=db.transaction('saves','readwrite');tx.objectStore('saves').clear();}catch(e){res(false);return;}
   tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false);})).catch(()=>false);}
 function unmakeWorld(){SS.unmaking=true;const at=Date.now();try{localStorage.setItem(SS_UNMADE_KEY,JSON.stringify({at}));}catch(e){}
   const keys=SS.idx.map(e=>e.key);SS.idx=[];ssSaveIndex();SS.cache={};
-  try{localStorage.removeItem(SS_ACTIVE_KEY);localStorage.removeItem('og_carry');localStorage.removeItem('DOS_save_active');
-    const gone=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.startsWith('OGS_')||k.startsWith('DOS_save_')))gone.push(k);}gone.forEach(k=>localStorage.removeItem(k));}catch(e){}
+  try{localStorage.removeItem(SS_ACTIVE_KEY);if(!SS_NS){localStorage.removeItem('og_carry');localStorage.removeItem('DOS_save_active');} /* S3054 — a jump's unmaking ends only the jump's saves */
+    const gone=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.startsWith(SS_LS)||(!SS_NS&&k.startsWith('DOS_save_'))))gone.push(k);}gone.forEach(k=>localStorage.removeItem(k));}catch(e){}
   return Promise.all(keys.flatMap(k=>[ssDel(k),ssDel(ssWorldKey(k)),ssDel(ssPicKey(k))])).then(()=>ssClearStore()).then(ok=>({at,rows:keys.length,cleared:ok}));}
 function ssSaveIndex(){try{localStorage.setItem(SS_INDEX_KEY,JSON.stringify(SS.idx));}catch(e){}}
 // v80 S2351 — the store's wall: it counts the time the page was free to hear the store, not the clock. A 250 ms beat credits at most
@@ -128,20 +133,20 @@ function ssOpen(){return new Promise((res,rej)=>{if(SS.db||SS.fallback)return re
   // v80 S137 — settle exactly once; a request that never answers (blocked, stalled) is an error with a name, not a hang
   let settled=false;const fin=(f,v)=>{if(settled)return;settled=true;to();f(v);};
   const to=ssWatch(8000,()=>fin(rej,new Error('the save store did not open')));
-  let req;try{req=indexedDB.open('the_old_gates',1);}catch(e){SS.fallback=true;return fin(res,null);}
+  let req;try{req=indexedDB.open(SS_NS?'the_old_gates_jump':'the_old_gates',1);}catch(e){SS.fallback=true;return fin(res,null);}
   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('saves'))db.createObjectStore('saves');};
   req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{try{db.close();}catch(e){}if(SS.db===db)SS.db=null;};db.onclose=()=>{if(SS.db===db)SS.db=null;};SS.db=db;fin(res,db);};
   req.onerror=()=>{SS.fallback=true;fin(res,null);};});}
-function ssPut(key,str,retried){return ssOpen().then(db=>new Promise((res,rej)=>{if(!db){try{localStorage.setItem('OGS_'+key,str);res(true);}catch(e){rej(e);}return;}
+function ssPut(key,str,retried){return ssOpen().then(db=>new Promise((res,rej)=>{if(!db){try{localStorage.setItem(SS_LS+key,str);res(true);}catch(e){rej(e);}return;}
   // v80 S137 — a quota failure arrives as 'abort', not 'error'; without onabort the promise never settled and the menu just sat there
   let settled=false;const fin=(f,v)=>{if(settled)return;settled=true;to();f(v);};
   const to=ssWatch(10000,()=>fin(rej,new Error('the save store did not answer')));
   let tx;try{tx=db.transaction('saves','readwrite');tx.objectStore('saves').put(str,key);}
   catch(e){if(e&&e.name==='InvalidStateError'&&!retried){if(SS.db===db)SS.db=null;to();settled=true;return ssPut(key,str,true).then(res,rej);}return fin(rej,e);}
   tx.oncomplete=()=>fin(res,true);tx.onerror=()=>fin(rej,tx.error||new Error('the write failed'));tx.onabort=()=>fin(rej,tx.error||new Error('the write was aborted'));}));}
-function ssGet(key){if(SS.cache[key])return Promise.resolve(SS.cache[key]);return ssOpen().then(db=>new Promise((res,rej)=>{if(!db){res(localStorage.getItem('OGS_'+key));return;}
+function ssGet(key){if(SS.cache[key])return Promise.resolve(SS.cache[key]);return ssOpen().then(db=>new Promise((res,rej)=>{if(!db){res(localStorage.getItem(SS_LS+key));return;}
   const tx=db.transaction('saves','readonly');tx.onabort=()=>rej(tx.error||new Error('the read was aborted'));const rq=tx.objectStore('saves').get(key);rq.onsuccess=()=>res(rq.result||null);rq.onerror=()=>rej(rq.error);}));}
-function ssDel(key){return ssOpen().then(db=>new Promise((res)=>{delete SS.cache[key];if(!db){try{localStorage.removeItem('OGS_'+key);}catch(e){}res(true);return;}
+function ssDel(key){return ssOpen().then(db=>new Promise((res)=>{delete SS.cache[key];if(!db){try{localStorage.removeItem(SS_LS+key);}catch(e){}res(true);return;}
   const tx=db.transaction('saves','readwrite');tx.objectStore('saves').delete(key);tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false);})).catch(()=>false);}
 // ── the index ──
 function ssEntry(key){return SS.idx.find(e=>e.key===key)||null;}
@@ -342,7 +347,7 @@ function getActiveSlot(){return ssActiveKey();}
 function setActiveSlot(key){ssSetActive(key);}
 function loadFromSlot(key){return ssLoad(key);} // async now: a Promise of the payload
 // ── first boot: move the old localStorage slots into the store ──
-function ssMigrate(){ssLoadIndex();const moves=[];try{for(let n=0;n<10;n++){const raw=localStorage.getItem('DOS_save_'+n);if(!raw)continue;let d;try{d=JSON.parse(raw);}catch(e){continue;}d.charId=d.charId||'legacy';const meta=ssMetaFrom(d,'manual',n);meta.charName=d.pName||'Earlier saves';meta.size=raw.length;
+function ssMigrate(){ssLoadIndex();const moves=[];if(SS_NS)return Promise.resolve(); /* S3054 — a jump never moves the player's old slots */try{for(let n=0;n<10;n++){const raw=localStorage.getItem('DOS_save_'+n);if(!raw)continue;let d;try{d=JSON.parse(raw);}catch(e){continue;}d.charId=d.charId||'legacy';const meta=ssMetaFrom(d,'manual',n);meta.charName=d.pName||'Earlier saves';meta.size=raw.length;
       moves.push(ssPut(meta.key,JSON.stringify(d)).then(()=>{SS.idx=SS.idx.filter(e=>e.key!==meta.key);SS.idx.push(meta);ssSaveIndex();localStorage.removeItem('DOS_save_'+n);}).catch(()=>{}));}
   }catch(e){}
   return Promise.all(moves).then(()=>{try{const oldActive=localStorage.getItem('DOS_save_active');if(oldActive!==null&&!ssActiveKey()){const m=SS.idx.find(e=>e.charId==='legacy'&&e.kind==='manual'&&e.slot===parseInt(oldActive));if(m)ssSetActive(m.key);}}catch(e){}try{localStorage.removeItem('DOS_save_active');}catch(e){}})
