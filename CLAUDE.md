@@ -83,6 +83,14 @@ for before | after | art, `--out=` for the folder). It is a script, not a suite,
 - **The producer** shows the latest `contact.jpg` on the control room.
 A view is changed only with a note in the devlog, since the sheets are compared across sessions.
 
+## Jump-ins and clips (Michael, 5 Dec 2026)
+Michael tests from links, not by playing through: "It's just the tedium of grinding to get to certain areas in each game to even begin testing them. If I can immediately test them, this pain point vanishes." `docs/design/jump-ins.md` is the spec.
+- **A jump point** is a named setup, `index.html?jump=<id>` on the build GitHub Pages serves, that puts a player in one moment within about twenty seconds, on save slots of its own that never touch the player's. The presets are one table, `JUMPS`, entered through `jumpTo(id)` and `WORLD.enter`.
+- **Every session** with anything under *Needs eyes* names its jump point there (`jump: <id>`), adding one when none fits. This starts once the mechanism is on main.
+- **The producer** adds one batch of at most five playtests a week (Saturday morning, Central) to the control room's **Playtests** tab (the collection `jumpins`, apart from decisions): a jump link, a clip when there is one, one question, and good, off or broken. One Slack message a batch. Playtests are never decisions, never nudged and never count as stalls.
+- **The desktop runner** records a 45 to 60 second clip of each playtest's jump on Michael's PC and posts it in the batch's Slack thread. Clips never go in the repository.
+- Never ask Michael to play through, reach or find something. A request for his eyes carries a link.
+
 ## The split layout — `js/` (backlog K)
 Session 368 built the tooling and Session 379 cut the file (1 Oct 2026); Session 484 dissolved the world module into nine files
 (4 Oct 2026). The rules:
