@@ -1623,7 +1623,7 @@ function mountTopics(house,people){const isle=mountIsleAt(house&&house.exitX!=nu
       return L.stable(kinds.map(k=>`${/^[AEIOU]/.test(MOUNT_KINDS[k].name)?'an':'a'} ${MOUNT_KINDS[k].name} at ${MOUNT_KINDS[k].price} gold`).join(' or '));},
     get follow(){if(mountRec())return [];return [...kinds.map(k=>{const K=MOUNT_KINDS[k];return {label:`The ${K.name}. ${K.price} gold.`,quest:true,fn:()=>{
         if(mountRec())return L.have(mountRec().name);if(gold<K.price)return L.poor(K.price,gold);
-        mountBuy(k,house);return L.bought(K.name);}};}),{label:'Not today.',response:L.not}];}},...mountCareTopics(house)];}
+        mountBuy(k,house);return L.bought(K.name);}};}),{label:'Not today.',response:L.not}];}},...mountCareTopics(house,people)];}
 function mountWhistle(){const R=mountRec();if(!R||MOUNT.on||MOUNT.tr||dead)return false;
   if(R.aboard){showMsg(`Your ${R.name} is in the ${(typeof SHIP!=='undefined'&&SHIP.name)||'ship'}'s hold.`,'#c8b880');return false;} /* S3004 */
   if(R.keep){showMsg(`Your ${R.name} is in the stable at ${R.keep.name}, its keep owed.`,'#c8b880');return false;}
@@ -1762,12 +1762,36 @@ function mountAwayTick(R,dt){if(!R.away)return;const m=(worldState&&worldState.g
   const sol=(x,z)=>typeof currentZoneSolid==='function'&&currentZoneSolid(x,z,typeof activeTerrainH==='function'?activeTerrainH(x,z):0);
   if(!sol(nx,R.z))R.x=nx;else F.ux=-F.ux;if(!sol(R.x,nz))R.z=nz;else F.uz=-F.uz;R.yaw=Math.atan2(-F.ux,-F.uz);}
 /* the ostler where it was bought: its care, 15 gold, its health full again */
-function mountCareTopics(house){const R=mountRec();if(!R||!(R.away||R.owed))return [];if(R.home&&house&&(R.home.id?R.home.id!==house.id:(house.name&&R.home.name!==house.name)))return []; /* S3009 — its own stable by id; a save from before S3009 keeps the name */
-  return [{label:`My ${R.name} bolted.`,get response(){const R=mountRec();if(!R)return 'As you like.';if(R.away)return 'Not in yet. They come home by dawn, mostly.';
-      if(!R.owed)return `Your ${R.name} is well.`;return `In, and hurt. Its care is ${R.owed} gold.`;},
-    get follow(){const R=mountRec();if(!R||R.away||!R.owed)return [];return [{label:`Pay ${R.owed} gold.`,quest:true,fn:()=>{const R=mountRec();if(!R||!R.owed)return 'It is paid.';
-        if(gold<R.owed)return `That is ${R.owed} gold, and you have ${gold}.`;gold-=R.owed;if(typeof updateHUD==='function')updateHUD();
-        R.health=MOUNT_KINDS[R.kind].hp;delete R.owed;return `Paid. Your ${R.name} is fit to ride.`;}},{label:'Not today.',response:'It keeps.'}];}}];}
+/* S3030 — the ostler's care by the keeper's people (the quest writer's Finding 59, docs/quest_review.md), as MOUNT_LINES; a people not in
+   the table reads as gatelander. The player's own labels are as they were. */
+const MOUNT_CARE_LINES={
+  gatelander:{none:"There's nothing of yours in my stable, and I've looked twice.",
+    away:"Not in yet. A frightened beast goes home the long way round, but it goes home. Look for it by dawn.",
+    well:b=>`Your ${b}'s in the stable and none the worse. Better fed than when it left, I'd say.`,
+    hurt:n=>`It came in, and it came in hurt. I've dressed it. The dressing's ${n} gold, and the hay I'll not count.`,
+    paid:"That's settled. A debt paid twice is a gift, and I'd not take a gift off a rider.",
+    poor:(n,g)=>`${n} gold, and you've ${g}. It'll eat my hay the while, but it'll wait.`,
+    fit:b=>"Then it's fit, and it's yours. Ride it gentler than whatever ran it off.",
+    not:"It keeps. So does the bill, mind."},
+  markman:{none:'Nothing of yours here.',away:'Not in. They come home by dawn. Mostly.',well:b=>`Your ${b}'s fine. Eating.`,
+    hurt:n=>`In. Hurt. I've seen to it. ${n} gold.`,paid:'Paid already.',poor:(n,g)=>`${n} gold. You've ${g}. It stays.`,
+    fit:b=>'Aye. Fit to ride.',not:'It keeps. So does the bill.'},
+  aurennais:{none:'The house holds nothing in your name at present, Master.',
+    away:'It has not come in yet, Master. They return by dawn, as a rule, and the house will receive it when it does.',
+    well:b=>`Your ${b} is in the house's keeping, Master, and in good health.`,
+    hurt:n=>`It came in hurt, Master, and the house has had it seen to. The account stands at ${n} gold.`,
+    paid:'The account is settled, Master.',
+    poor:(n,g)=>`The account stands at ${n} gold, Master, and your purse holds ${g}. The house will keep the beast until it is settled.`,
+    fit:b=>`The account is settled, Master. Your ${b} is fit to ride.`,not:'As you wish, Master. The account will keep.'},
+  oldblood:{none:'Nothing of yours is here.',away:'Not yet. By dawn.',well:b=>'It is well.',hurt:n=>`It is hurt. It is tended. ${n} gold.`,
+    paid:'It is paid.',poor:(n,g)=>`${n} gold. You have ${g}.`,fit:b=>'It is whole. Ride.',not:'It waits.'}};
+function mountCareTopics(house,people){const R=mountRec();if(!R||!(R.away||R.owed))return [];if(R.home&&house&&(R.home.id?R.home.id!==house.id:(house.name&&R.home.name!==house.name)))return []; /* S3009 — its own stable by id; a save from before S3009 keeps the name */
+  const L=MOUNT_CARE_LINES[people]||MOUNT_CARE_LINES.gatelander;
+  return [{label:`My ${R.name} bolted.`,get response(){const R=mountRec();if(!R)return L.none;if(R.away)return L.away;
+      if(!R.owed)return L.well(R.name);return L.hurt(R.owed);},
+    get follow(){const R=mountRec();if(!R||R.away||!R.owed)return [];return [{label:`Pay ${R.owed} gold.`,quest:true,fn:()=>{const R=mountRec();if(!R||!R.owed)return L.paid;
+        if(gold<R.owed)return L.poor(R.owed,gold);gold-=R.owed;if(typeof updateHUD==='function')updateHUD();
+        R.health=MOUNT_KINDS[R.kind].hp;delete R.owed;return L.fit(R.name);}},{label:'Not today.',response:L.not}];}}];}
 /* Session 3004 — riding's hold (riding.md, "The rest": "A cog or larger carries it in the hold (10 space); a sloop cannot, so it waits at
    the port's stable, 2 gold a day"). When you take the helm of your ship with your beast within the whistle's reach (fast travel's rule,
    S2991): a ship of the cog's length or more (the cog, the caravel, the galleon; SHIP_CLASSES.L 17 and up) leads it into the hold, where it
