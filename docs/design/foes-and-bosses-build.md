@@ -122,9 +122,41 @@ A table, `BOSS_PHASES`, holds the thresholds, the tell multipliers and the added
 
 Five ordinary systems sessions, in the page's order: (3) defenders and flankers, (4) the break, (5) elites, (6) the phase machine, (7) the masters' and dragons' moves.
 
-After session 5, the builder measures a level-6 character against a camp of six at tier 2, using `g.spin` time to kill, against the same fight on main before session 1. The pass is 0.8 to 1.5 times the time, and fewer deaths than before. Turns ease a fight and roles and elites harden it; this checks they come out near even.
+~~After session 5, the builder measures a level-6 character against a camp of six at tier 2, using `g.spin` time to kill, against the same fight on main before session 1. The pass is 0.8 to 1.5 times the time, and fewer deaths than before.~~ Replaced on 5 Dec by *The camp's pass mark*, below: Session 2873 found that no bot clears the camp on either build, so the ratio has no number.
 
 The bodies builder owes the archer's 0.7 s draw (S2845's note), the defender's guard stance, a cowering pose for below ground, and the elite's mark. The quest writer's words are drafted and wait on Michael's approval.
+
+## The camp's pass mark (5 Dec, for backlog I's s2168)
+
+**The question the measure left.** Session 2873 ran four bots, with the level-6 reference player (175 health, Blade 20, the heavy kit of `kitTier(6)`, an Iron Sword), against a tier-2 camp of six: a Captain (109), two archers (35) and three Bandits (44). The turns took 25 to 59% off what the fight cost on main before them, in every mode. But no bot cleared the camp in 150 s, or in 300 s going for the archers first, so the 0.8 to 1.5 ratio of time could not be read. The critic's line asks whether a camp of six at its own tier is meant to be cleared by trading blows.
+
+**The answer: no.** Standing in the middle of six and swinging at the nearest one should lose. The brief asks for Elden Ring's shape at Dragonwilds' difficulty, and a world that pushes back. In Elden Ring a camp that is rushed kills you, and one that is read (the archer on the wall first, the leader pulled out, the rest taken at a doorway) falls to a character of its level. Skyrim's camps fall to anyone holding the attack button and drinking potions. That is the click-and-swing fight Michael asked the combat page to leave behind. But the brief also says *not a punishing Souls-like*: a camp at your own tier has to be clearable, by play anyone can learn, at a cost an evening can carry. The camp already has the tools: archers who die in seconds once reached, a Captain whose death breaks the rest (#2253, 4.2 m/s), and turns that hold four of six back in a ring.
+
+**The pass mark.** The builder adds a fifth bot, **played**, to Session 2873's script. It makes the measure:
+
+| Step | What the played bot does | Why |
+|---|---|---|
+| 1 | sprints to the nearer archer, then the other (the *hunt* bot's opening) | the camp's ranged pressure is the one thing the ring does not hold back |
+| 2 | then the Captain, through the ring | his death is the break: the Bandits flee and the camp reads cleared |
+| 3 | parries a tell within 3.2 m at its last 0.1 s, then strikes into the opening; blocks when the parry would fall outside the window | the parry bot's timing, with the riposte the combat page built it for |
+| 4 | rolls away from the ring when two tells are live within 3.2 m at once | the move the earlier bots never had |
+
+| Bot | Pass | Fail means |
+|---|---|---|
+| played | clears the camp (all dead, or the break) within **180 s**, spending **1.0 healths or less** (175 damage), in at least **3 of 4** trials (the four fan turns) | the camp is too hard at its tier |
+| swing | spends **1.0 healths or more** before the camp is clear, in every trial | the camp can be face-tanked: too easy |
+| hunt, block, parry | no mark; recorded beside the played bot, as in S2873 | |
+
+**Why 180 s and 1.0 health.** A full health is what a level-6 player carries, plus about two draughts of Restore Health. A fight that costs one health costs them those draughts, which is a price you notice, and not a reload. Three minutes is a long fight for one camp. An evening (one to three hours, the brief) holds several of them, between the road and a gate. The swing line keeps the other side of it honest: if mashing at the nearest Bandit wins as cheaply, the turns have made the camp a crowd, not a fight.
+
+**If the played bot fails,** the builder turns these, in this order, at tiers 1 and 2 only. Tier 3 and up keep the sheet's numbers, since its elites are what hardens them. Re-measure after each change, and stop at the first that passes:
+1. The archers' rest between loosings, 2.1–2.9 s to 3.0–3.6 s. The critic's run found the archers alone take a reference player's health in about 40 s; this makes it about 55 s, and the archers stay the first thing to deal with.
+2. `FOE_TURNS.gap` 0.8 to 1.2 s, the time between one blade's turn and the next. This leaves a riposte's length between tells.
+3. `FOE_TURNS.melee` 2 to 1 against one target. This is the last resort: it makes a small camp a line of duels, which Michael's B on #2204 did not ask for.
+
+**If the swing bot clears it cheaply,** undo the last step taken. If none was taken, raise the Bandit's blow at tier 2 by 10%, one step of `blowRef`, and measure again.
+
+The measure stays a script in `tests/tmp/`, not a suite (CLAUDE.md: basic tests), and its table goes in the session's devlog. Nothing here is a new number a player would feel without the measure behind it, so no DECISION is raised. A tier step that turns out to need a change outside tiers 1 and 2 would be one.
 
 ## The open number
 
