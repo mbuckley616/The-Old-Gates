@@ -884,7 +884,7 @@
     /* S3044 — under the sea B, the diver's stone (docs/design/under-the-sea-build.md, The dive): with one in the bag you go down at 3.5,
        hold your depth with no drift and climb with W at 1.2. Space under water lets one go (the bag −1, a puff of silt) and you rise at
        2.4 as an unweighted swimmer until you are back at the swimmer's line, when the next dive takes a stone again. */
-    const under0=DIVE.depth<SWIM_Y-.15;if(!under0)DIVE.let=false;
+    const under0=DIVE.depth<SWIM_Y-.15;if(DIVE.depth>=SWIM_Y-.001)DIVE.let=false;
     if(under0&&HELD_KEYS.Space&&!DIVE.let&&diveStone()){bagTake(b=>b&&b.tool==='stone',1);DIVE.let=true;if(typeof sfxNoise==='function')sfxNoise(.2,0,0,.14,500);}
     if(!DIVE.let&&diveStone()){if(fwd&&down)vy=-3.5;else if(fwd&&up)vy=1.2;}
     else if(fwd&&down)vy=-2.2;else if((fwd&&up)||HELD_KEYS.Space)vy=2.4;else if(!fwd)vy=.6; // buoyancy
