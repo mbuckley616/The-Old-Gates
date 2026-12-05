@@ -2450,6 +2450,7 @@ function aurMats() {
     water: new THREE.MeshStandardMaterial({ color: 0x2f6f82, roughness: .05, metalness: .1, transparent: true, opacity: .78 }),
     /* the church's inside (Session 947): the dome painted night blue, its lights seen from within */ heaven: mat('plaster', { ns: .3, color: 0x2a3e72, rough: .95 }), sky: new THREE.MeshStandardMaterial({ color: 0xdfe8f0, emissive: new THREE.Color(.85, .9, 1), emissiveIntensity: 1.1, roughness: 1 }) };
   /* the harbour light's fire (Session 3023; pieces.js's of Session 3008) */ AM.flame = new THREE.MeshStandardMaterial({ color: 0x2a1406, emissive: new THREE.Color(1, .72, .38), emissiveIntensity: 1.4, roughness: .5 });
+  /* a lamplit room seen through an open window (Session 3045): the room's gloom by day; kitWindowsTick (js/85) lights it amber by night */ AM.lit = new THREE.MeshStandardMaterial({ color: 0x0d0a08, emissive: new THREE.Color(1, .5, .2), emissiveIntensity: 0, roughness: 1 });
   AM.pantile.side = THREE.DoubleSide; AM.awning.side = THREE.DoubleSide; return AM;
 }
 const AUR_TEXTURED = new Set(['wall', 'stone', 'plinth', 'pantile', 'zellige', 'glaze', 'cedar', 'door', 'awning', 'pave', 'floor']);
@@ -2680,7 +2681,7 @@ function aurenneCourtyard(o = {}, r = stream('courtyard')) {
 }
 
 function aurenneHouse(o, r) {
-  const { Mt, put, wallGeo: wallG, box, finish } = aurKit(), w = o.w, d = o.d;
+  const { Mt, put, wallGeo: wallG, box, finish, holePath } = aurKit(), w = o.w, d = o.d;
   const T = .32, pl = .24, fh = 3.0, NS = o.storeys ?? (o.two ? 2 : 1), H = fh + 2.6 * (NS - 1), wallK = 'wall:' + (o.wall ?? Math.floor(r() * AUR.walls.length)), doorK = 'door:' + (o.door ?? Math.floor(r() * AUR.doors.length));
   const wallGeo = (len, ht, holes, t = T) => wallG(len, ht, holes, t);
   // the openings, by storey: an arched door on the front, windows small and deep as in a hot country
@@ -2701,6 +2702,12 @@ function aurenneHouse(o, r) {
   const sideW = o.stairWin ? side.map(h => h.up ? h : { ...h, ...o.stairWin }) : side;
   put(wallGeo(d - 2 * T + .02, H, side), wallK, w / 2 - T / 2, yW, 0, Math.PI / 2); put(wallGeo(d - 2 * T + .02, H, sideW), wallK, -w / 2 + T / 2, yW, 0, -Math.PI / 2);
   if (!o.interior) put(box(w - 2 * T, H - .3, d - 2 * T), 'dark', 0, yW + (H - .3) / 2, 0);
+  /* Session 3045 (the town at night: P10b's Night, OG-147, is orange windows against blue, and an Aurennais port's houses were all dark):
+     about one window in two shows a lamplit room, a pane in the window's own shape on the gloom's face behind the opening. Chosen by a hash
+     of the house and the opening, not by r, so the rest of the house rolls as before. One material for the whole town (AM.lit). */
+  const litWin = (h, k) => { const v = Math.sin(h.x * 12.9898 + h.y * 78.233 + w * 3.71 + d * 7.13 + k * 19.19) * 43758.5453; return v - Math.floor(v) < .5; };
+  if (!o.interior) for (const [list, k, x, z, ry] of [[front, 0, 0, d / 2 - T + .02, 0], [back, 1, 0, -(d / 2 - T + .02), Math.PI], [side, 2, w / 2 - T + .02, 0, Math.PI / 2], [sideW, 3, -(w / 2 - T + .02), 0, -Math.PI / 2]])
+    for (const h of list) { if (h.door || (k === 0 && h.up && o.lattice) || !litWin(h, k)) continue; h.lit = 1; put(new THREE.ShapeGeometry(new THREE.Shape(holePath(h).getPoints(8)), 6), 'lit', x, yW, z, ry); }
   // the door: five cedar boards in its colour set back in the reveal under a half-round head, iron studs, a stone step, the tile frame round it
   for (const h of front.filter(h => h.door)) { const dz = d / 2 - T * .7, nb = 5, sh = h.h - h.w / 2;
     /* o.interior (Session 891, rooms.js): the room hangs its own leaf, open */ if (!o.interior) for (let i = 0; i < nb; i++) put(box(h.w / nb - .012, sh + .02, .06), doorK, h.x - h.w / 2 + (i + .5) * h.w / nb, yW + sh / 2, dz);
@@ -2714,7 +2721,7 @@ function aurenneHouse(o, r) {
   for (const [list, face] of [[front, 0], [back, 1]]) for (const h of list) { if (h.door) continue; const z = face ? -(d / 2) : d / 2, s = face ? -1 : 1, hx = h.x * s;
     put(box(h.w + .22, .08, .2), 'stone', hx, yW + h.y - .04, z + s * .05);
     if (h.up && o.lattice && !face) { const bw = h.w + .34, bh = h.h + .25, by = yW + h.y + bh / 2 - .12;
-      if (!o.interior) put(box(bw, bh, .4), 'dark', hx, by, z + s * .2);
+      if (!o.interior) { if (litWin(h, 4)) h.lit = 1; put(box(bw, bh, .4), h.lit ? 'lit' : 'dark', hx, by, z + s * .2); }
       for (let i = 0; i <= 7; i++) put(box(i % 7 ? .035 : .07, bh, .04), 'cedar', hx - bw / 2 + i * bw / 7, by, z + s * .42);
       for (let i = 1; i < 10; i++) put(box(bw, .035, .035), 'cedar', hx, by - bh / 2 + i * bh / 10, z + s * .43);
       put(box(bw + .12, .08, .56), 'cedar', hx, by + bh / 2 + .04, z + s * .22); put(box(bw + .08, .08, .52), 'cedar', hx, by - bh / 2 - .04, z + s * .22);
