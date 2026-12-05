@@ -41,6 +41,7 @@ function isStackable(it){
   if(it.type==='misc'&&it.name==='Mystic Scroll')return true;
   if(it.type==='misc'&&it.name==='Gold Coins')return true;
   if(it.type==='misc'&&it.name==='Lockpick')return true; // v80 S170 — picks stack, so the count on the lock is the whole bag's
+  if(it.type==='misc'&&it.tool==='stone')return true; /* S3044 — the diver's stone is the one tool that stacks: one is spent a dive */
   // S1525 — survival's goods stack by kind (the critic's s995: four fellings were four rows of logs); its tools never do
   if(it.type==='misc'&&!it.tool&&(it.log||it.ore||it.ingot||it.plank||it.spar||it.heartwood||it.lodestone||it.feather||it.food||it.second||it.name==='Charcoal'||it.name==='Pitch'||it.name==='Clay Pot'||it.firePot||it.hide||it.salt||it.leather||it.clay||it.jar||it.vial||it.gateCrystal))return true; /* S2560 — glass vials */ /* S2139 — leather, clay and empty jars too */ /* S1837 — pots stack */ /* S2123 — hides and salt */
   return false;
