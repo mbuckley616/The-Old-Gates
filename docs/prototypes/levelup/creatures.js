@@ -1006,6 +1006,10 @@ function* dressFlesh(geo, B, pal, plan) {
 function seamRun(S, z) { let k = 1; if (S.z) k = sstep(S.z[0] - .05, S.z[0], z) * sstep(S.z[1] + .05, S.z[1], z);
   if (S.gaps) k *= sstep(-.15, .2, PN.noise(z * S.gaps, 3.7, 1.3)); return k; }
 // ── materials: the hide, fur shells (cut by noise, as the people's mantles are), and the binding's glow ──
+// `fur.sleek` (Session 3058): a short smooth coat (the cow's, the horse's), 0 to 1. The shells' light steps (dark at the root, bright at the tip,
+// each strand its own shade) are what read as a pelt on a wolf; on a coat a centimetre deep they read as a white grain over the hide's colour
+// at 6 to 25 m. At 1 every shell is one shade, .8 of the hide's
+// colour (the steps' mean over the layers, so the coat keeps its tone), and only its cut strands show.
 const GLOW_HEAD = 'attribute float aGlow; attribute float aFur; varying float vGlow; varying float vFur; varying vec3 vRP;\n';
 function hideMat(o) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? .85, metalness: 0, ...(o.opacity < 1 ? { transparent: true, opacity: o.opacity, depthWrite: false } : {}) });
@@ -1026,8 +1030,8 @@ function furMat(o, layer, layers) {
       + s.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', `float L = uFL;
         vec3 q = vRP * uFS; float strand = nz(q) * .7 + nz(q * 2.3) * .3;
         float keep = step(L * .85 + .1, strand) * step(.5, vFur) * step(vGlow, .25);
-        vec4 diffuseColor = vec4(diffuse * (.55 + .6 * L) * (.85 + .3 * strand), keep);`); };
-  m.customProgramCacheKey = () => 'cfur'; return m;
+        vec4 diffuseColor = vec4(diffuse * mix(vec3(.8), vec3((.55 + .6 * L) * (.85 + .3 * strand)), ${(1 - (o.sleek || 0)).toFixed(3)}), keep);`); };
+  m.customProgramCacheKey = () => 'cfur' + (o.sleek || 0); return m;
 }
 
 // ── the genome: a plan, a seed, the generic sliders and a palette shift; a few hundred bytes ──
@@ -1995,7 +1999,7 @@ export const COATS = {
 Object.assign(PLANS, {
   cow: { name: 'Cow', src: 'OG-035, OG-023 (livestock on the farms)', gaits: ['walk', 'trot', 'stand'], speedK: .75, wag: .1, fold: .5, rough: .6, pattern: { kind: 'patches', size: .32, cut: .12, tone: 'pale' },
     palette: { coat: [.48, .3, .18], saddle: [.36, .21, .12], belly: [.86, .82, .74], dark: [.07, .05, .05], hoof: [.12, .1, .08], horn: [.86, .82, .72], skin: [.78, .55, .5], pale: [.9, .87, .8] },
-    fur: { len: .012, layers: 6, sx: 300 },
+    fur: { len: .012, layers: 6, sx: 300, sleek: .8 },
     parts: [
       ['spine', { hip: [1.3, -.72], chest: [1.32, .58], n: 4, r: [.36, .42, .38], s: [.9, 1.15], rump: .24, rumpDrop: .02, front: .22, frontDrop: .12 }],
       ['neck', { len: .4, n: 2, rise: 10, r: [.3, .2], s: [.8, 1.25], fwd: .02 }],
@@ -2372,7 +2376,7 @@ Object.assign(PLANS, {
     // Session 1261: heavier. At the coach's size the first horse read as a thin-legged foal (S1251's trial): the barrel deeper and
     // rounder, the neck deep at the withers and flat-sided, the legs a third thicker with a full hoof (Michael on S262's horse, "far too
     // small/lean ... considerably thicker"), a mane along the neck, and the tail full, hanging from a raised dock
-    fur: { len: .01, layers: 5, sx: 420, maneK: 6, droop: .5 },
+    fur: { len: .01, layers: 5, sx: 420, maneK: 6, droop: .5, sleek: .8 },
     parts: [
       ['spine', { hip: [1.4, -.66], chest: [1.44, .5], n: 4, r: [.34, .36, .38], s: [.84, 1.18], rump: .24, rumpDrop: .06, front: .22, frontDrop: .14, arch: -.02 }],
       ['neck', { len: .78, n: 3, rise: 52, curve: -14, r: [.29, .14], s: [.62, 1.38], fwd: .06, up: .06, mane: { r: [.1, .07], w: .45, at: 1.04, fall: .2, tk: 16 } }],

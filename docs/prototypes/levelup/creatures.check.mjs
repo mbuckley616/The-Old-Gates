@@ -58,6 +58,15 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
       return { feathered, other }; });
     check(`a bird's feathers are matte: ${fr.feathered.length} feathered birds' cards at ${Math.min(...fr.feathered.map(x => x[1]))} or more; ${fr.other.map(x => x.join(' ')).join(', ')} unchanged`,
       fr.feathered.length >= 8 && fr.feathered.every(x => x[1] >= .9) && fr.other.every(x => x[1] === .5), fr); }
+  // a sleek coat (Session 3058, the jump `animals`: the cow's red read speckled white at 6 to 25 m): the cow's and the horse's fur shells hold one
+  // shade, the steps' mean (their shells' light steps at .2 of the full), and a pelt's (the wolf's) keep the full steps
+  { const sk = await page.evaluate(async () => { const K = await import('./creatures.js'), out = {};
+      for (const k of ['cow', 'horse', 'ridinghorse', 'wolf']) { const C = K.build(K.genome(k, k + ':check')), m = C.meshes.find(x => /^fur\d/.test(x.name)); if (!m) { out[k] = null; continue; }
+        const sh = { vertexShader: '#include <begin_vertex>', fragmentShader: 'vec4 diffuseColor = vec4( diffuse, opacity );', uniforms: {} }; m.material.onBeforeCompile(sh);
+        const g = /mix\(vec3\(\.8\), vec3\([^;]*\), ([0-9.]+)\), keep\)/.exec(sh.fragmentShader); out[k] = { k: g ? +g[1] : null, key: m.material.customProgramCacheKey() }; }
+      return out; });
+    check(`a sleek coat: the cow's and the horses' fur shells at ${sk.cow && sk.cow.k} of the full light steps, the wolf's at ${sk.wolf && sk.wolf.k}, each its own program`,
+      sk.cow && sk.cow.k === .2 && sk.horse && sk.horse.k === .2 && sk.ridinghorse && sk.ridinghorse.k === .2 && sk.wolf && sk.wolf.k === 1 && sk.cow.key !== sk.wolf.key, sk); }
   // the tawny owl (Session 3032): not the flier with another beak. Its face is two feather dishes on the head bone facing forward, each
   // eye seated in its own, no fur grown through them, and its hue's roll a third of the others' (a saturated brown turned 18° read red)
   { const ow = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), C = K.build(K.genome('owl', 'owl:check')); C.root.updateMatrixWorld(true);
