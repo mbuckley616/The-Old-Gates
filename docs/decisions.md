@@ -3,16 +3,6 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
-### The pearl beds after the deep: the sheet's count, or raise the odds to keep today's? (from the deep-work card *the sea's bed*, 2026-12-05, #2471)
-**The question.** The sheet put the pearl beds on the shelf at 8 to 10 m, within 300 m of land, and expected every bed to keep its place. 549 of today's 721 lay on the old open plain beyond 300 m, where the slope to the deep now runs; with the sheet's rule there are 188 beds, so Deep Pearls (the temper of tiers 8–10) become four times as rare.
-
-**Options.**
-- **A.** Keep the sheet's rule as built: 188 beds, pearls four times rarer than today.
-- **B (recommended).** Keep the rule and raise the odds from 1 chunk of Aurenne's sea in 40 to 1 in 10: 718 beds, as many as today, all on the shelf at 8 to 10 m; beds that stay keep their records.
-- **C.** Let the beds follow the bed down to 8–12 m and out to 400 m: about as many as A plus a narrow ring, beds lying on a slope.
-
-The card lands with A; B is one number (`PEARL.odds`, `js/50-travel.js`) for the systems builder.
-
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
@@ -26,6 +16,18 @@ The card lands with A; B is one number (`PEARL.odds`, `js/50-travel.js`) for the
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
 ## Answered
+### The pearl beds after the deep: the sheet's count, or raise the odds to keep today's? (from the deep-work card *the sea's bed*, 2026-12-05, #2471)
+**The question.** The sheet put the pearl beds on the shelf at 8 to 10 m, within 300 m of land, and expected every bed to keep its place. 549 of today's 721 lay on the old open plain beyond 300 m, where the slope to the deep now runs; with the sheet's rule there are 188 beds, so Deep Pearls (the temper of tiers 8–10) become four times as rare.
+
+**Options.**
+- **A.** Keep the sheet's rule as built: 188 beds, pearls four times rarer than today.
+- **B (recommended).** Keep the rule and raise the odds from 1 chunk of Aurenne's sea in 40 to 1 in 10: 718 beds, as many as today, all on the shelf at 8 to 10 m; beds that stay keep their records.
+- **C.** Let the beds follow the bed down to 8–12 m and out to 400 m: about as many as A plus a narrow ring, beds lying on a slope.
+
+The card lands with A; B is one number (`PEARL.odds`, `js/50-travel.js`) for the systems builder.
+
+Michael: **Keep the rule, raise odds to 1 in 10: 718 beds**. (2026-12-05) The systems builder sets `PEARL.odds` to 1 in 10.
+
 ### The camp's pass mark: take out the Captain's old phase-2 blow? (from the systems builder, 2026-12-05, #2452)
 **The question.** Measured with the designer's played bot against a tier-2 camp of six at level 6, the camp's mark (cleared in 180 s for 1.0 healths or less in 3 of 4) is met only in one setting. Any Captain, Troll, Ogre, Wight, Hag or Bear under half health enters an old "phase 2" whose blow (×2.2 within 3.2 m every 6 s) sits outside the turns and the tell the parry reads, so only a roll avoids it; against the level-6 reference it lands for 123 of 175. No design page names it.
 
