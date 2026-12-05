@@ -2374,3 +2374,22 @@ at every level (one in Land, one in Other: 364 / 557 / 603 → 366 / 560 / 606),
 | Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Low | 356 | 664k | 0 | 0 | 51 (0 full) | 117 | 118 | 66 | Mesh 51, Group 12, impostors 1, wayside laid ground 1, aqueduct lod 1 | 301, 577k |
 | Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Middle | 520 | 1.14 M | 144 | 6 | 51 (0 full) | 118 | 131 | 66 | Mesh 51, Group 12, impostors 1, wayside laid ground 1, aqueduct lod 1 | 457, 1.03 M |
 | Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | High | 540 | 1.37 M | 150 | 6 | 51 (1 full) | 120 | 143 | 66 | Mesh 51, Group 12, impostors 1, wayside laid ground 1, aqueduct lod 1 | 477, 1.26 M |
+
+### s2338 — 2026-12-05 06:57 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Dunmore street, noon | Low | 568 | 1.26 M | 0 | 0 | 48 (0 full) | 160 | 261 | 99 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 520, 1.11 M |
+| Dunmore street, noon | Middle | 833 | 2.36 M | 147 | 6 | 143 (5 full) | 161 | 277 | 99 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 663, 1.92 M |
+| Dunmore street, noon | High | 897 | 3.00 M | 193 | 6 | 143 (7 full) | 161 | 295 | 99 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 725, 2.54 M |
+| Dunmore street, midnight | Low | 619 | 1.20 M | 0 | 0 | 42 (0 full) | 216 | 261 | 100 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 577, 1.11 M |
+| Dunmore street, midnight | Middle | 744 | 1.98 M | 102 | 6 | 42 (1 full) | 217 | 277 | 100 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 700, 1.89 M |
+| Dunmore street, midnight | High | 806 | 2.60 M | 146 | 6 | 42 (1 full) | 217 | 295 | 100 | Mesh 46, mill 12, sea cave mouth 8, cave mouth 7, weaver door 4 | 762, 2.51 M |
+
+### s2338 — 2026-12-05 07:02 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Portclare square, noon | Low | 416 | 914k | 0 | 0 | 29 (0 full) | 73 | 228 | 86 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 387, 803k |
+| Portclare square, noon | Middle | 660 | 1.77 M | 154 | 6 | 93 (2 full) | 75 | 246 | 86 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 556, 1.55 M |
+| Portclare square, noon | High | 803 | 2.71 M | 193 | 6 | 185 (5 full) | 76 | 257 | 86 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 610, 1.99 M |
