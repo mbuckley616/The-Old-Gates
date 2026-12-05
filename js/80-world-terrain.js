@@ -918,7 +918,7 @@
     fen:{base:0x5a5a50,top:0x4a6a2a,topCover:.3,band:0x3a3a30},dunes:{base:0xc0a070,band:0x9a7040},wastes:{base:0x3a3634,band:0x2a2624},
     tundra:{base:0x6e7278,top:0xeef2f6,topCover:.25,lichen:0x9aa4a0,band:0x50545a},
     shore:{base:0x4a4540,lichen:0xb08a40,band:0x2e2c2d,foot:0x23271f,cuts:9,cutAt:.42,sharp:.93,lump:.45}};
-  /* S2979: the Gatelands' foreshore. S3030 (the critic, 4 Dec: "mid blue-grey, smooth and few-faced … a row of boulders laid along a beach";
+  /* S2979: the Gatelands' foreshore. S3031 (the critic, 4 Dec: "mid blue-grey, smooth and few-faced … a row of boulders laid along a beach";
      P10b's *Coastal Cliffs*, OG-147, paints the shore's rock dark umber, broken into blocks, its sunlit faces warm): a dark brown-grey stone
      with the sea's orange lichen in flecks and a wet, weedy foot; nine fracture planes cut nearer the middle and normals smoothed only
      within 21°, so a stone is all flat faces and hard edges; and in rockProto it stands up (see there) */
@@ -944,14 +944,14 @@
       if(o.layers){const bb=Math.floor((y/sy+1)*o.layers/2)%2;cc.lerp(new THREE.Color(o.band),bb*.75);}
       if(o.top&&ny>.45){const m=(ny-.45)/.55*(fb(p.getX(i)*2.5,y,p.getZ(i)*2.5,o.seed+4)>(o.topCover||.45)?1:0);cc.lerp(new THREE.Color(o.top),Math.min(1,m));}
       if(o.lichen&&ny>-.2){const l=vn(p.getX(i)*9,y*9,p.getZ(i)*9,o.seed+5);if(l>.8)cc.lerp(new THREE.Color(o.lichen),.4);}
-      if(o.foot){const f=1-sstep(-.35,.25,y/sy);if(f>0){cc.lerp(new THREE.Color(o.foot),f*.85);}} /* S3030 — the shore's wet foot and its weed, dark to the tide's line */
+      if(o.foot){const f=1-sstep(-.35,.25,y/sy);if(f>0){cc.lerp(new THREE.Color(o.foot),f*.85);}} /* S3031 — the shore's wet foot and its weed, dark to the tide's line */
       col[i*3]=cc.r;col[i*3+1]=cc.g;col[i*3+2]=cc.b;}
     g1.setAttribute('color',new THREE.BufferAttribute(col,3));g1.translate(0,sy*.55,0);if(g1!==g0)g0.dispose();return g1;}
   // one rock geometry per dressing and kind (the key the scatter instances by), made on first use
   // far (S3026): the same rock from an icosahedron of detail 1 (80 triangles a stone, not 320), seeded as the near one
   function rockProto(dress,kind,far){const k0='rock_'+dress+'_'+kind,key=k0+(far?'_far':'');if(PROTO[key])return key;const D=ROCK_DRESS[dress]||ROCK_DRESS.moor,sd=pHash(k0)%997;
     const one=(o,s,x,y,z,rz)=>{const g=rockBake(Object.assign({},D,o,far?{detail:1}:null));if(rz)g.rotateZ(rz);g.scale(s,s,s);g.translate(x||0,y||0,z||0);return g;};
-    let parts;const sh=dress==='shore'; /* S3030 — the shore's stones stand: the outcrop a block of steep-tilted beds, the cluster's boulder as tall as it is wide with a split leaning on it */
+    let parts;const sh=dress==='shore'; /* S3031 — the shore's stones stand: the outcrop a block of steep-tilted beds, the cluster's boulder as tall as it is wide with a split leaning on it */
     if(kind==='outcrop')parts=sh?[one({seed:sd,sy:1.05,sx:1.25,sz:.75,layers:5,lump:.35},1,0,-.1,0,.62),one({seed:sd+5,sy:1.2,sx:.6,sz:.55,layers:4,lump:.3},.62,-.95,0,.35,.5)]
       :[one({seed:sd,sy:.6,sx:1.4,sz:1,layers:6,lump:.4},1,0,-.08,0,.22)];
     else if(kind==='cluster')parts=sh?[one({seed:sd,sy:1.15,sx:.9,sz:.85},1),...[[1.0,.1,.3,.55,1.3],[-.85,0,.55,.42,1.1],[.25,-.1,-.9,.38,.8]].map(([x,y,z,r,yy],i)=>one({seed:sd+i*11+1,sy:yy},r,x,y*r,z,(i-1)*.35))]
