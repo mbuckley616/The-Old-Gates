@@ -38,15 +38,16 @@ for (const id of ids) {
   const t0 = Date.now();
   await page.goto(url + '?jump=' + encodeURIComponent(id));
   await page.waitForFunction(() => typeof JUMP !== 'undefined' && JUMP.ready, null, { polling: 250, timeout: 240000 }).catch(() => {});
-  const r = await page.evaluate((id) => { const J = JUMPS[id], P = J.opening ? null : jumpPlace(J), hidden = i => { const e = document.getElementById(i); return !e || getComputedStyle(e).display === 'none'; };
-    return { ready: JUMP.ready, id: JUMP.id, opening: !!J.opening, world: J.opening ? (activeZoneId === 'dungeon' && scene === dScene) : (lid === 'overworld' && activeZoneId === 'world'), off: J.opening ? 0 : +Math.hypot(px - P.x, pz - P.z).toFixed(1),
+  const r = await page.evaluate((id) => { const J = JUMPS[id], gate = !!(J.at && J.at.door != null), P = J.opening || gate ? null : jumpPlace(J), hidden = i => { const e = document.getElementById(i); return !e || getComputedStyle(e).display === 'none'; };
+    return { ready: JUMP.ready, id: JUMP.id, opening: !!J.opening, gate, gateSeed: gate ? J.at.door : null, lid, world: J.opening || gate ? (activeZoneId === 'dungeon' && scene === dScene) : (lid === 'overworld' && activeZoneId === 'world'), off: J.opening || gate ? 0 : +Math.hypot(px - P.x, pz - P.z).toFixed(1),
       riding: typeof mountRiding === 'function' && mountRiding(), sailing: !!(WORLD.ship && WORLD.ship.sailing), hour: +(worldState.gameTimeMinutes / 60).toFixed(2), want: J.hour,
       title: hidden('ov'), creator: hidden('cc-modal'), intro: hidden('intro-overlay'), popup: (document.getElementById('quest-popup') || { style: {} }).style.display !== 'flex', banner: JUMP.banner > 0, level, hp: PHP, max: maxHP,
       weapon: EQ.weapon && EQ.weapon.name, store: SS.db ? SS.db.name : (SS.fallback ? 'fallback' : null), idxKey: SS_INDEX_KEY, ms: Math.round(JUMP.at) }; }, id);
   const secs = Math.round((Date.now() - t0) / 1000);
-  check(`${id}: reaches play (the open world, or the crypt for the opening) within ${r.off} m of its spot (${secs} s here, ${r.ms} ms in the page from the call to the arrival)`, r.ready && r.id === id && r.world && r.off < 25, r);
+  check(`${id}: reaches play (the open world, the crypt for the opening, the gate for a gate's jump) within ${r.off} m of its spot (${secs} s here, ${r.ms} ms in the page from the call to the arrival)`, r.ready && r.id === id && r.world && r.off < 25, r);
   if (r.opening) check(`${id}: the creator's Begin into the crypt, past the title and the creator, its banner up`, r.title && r.creator && r.banner, r);
   else check(`${id}: past the title, the creator, the intro and the quest popup, its banner up`, r.title && r.creator && r.intro && r.popup && r.banner, r);
+  if (r.gate) check(`${id}: inside the gate whose door it names (${r.lid})`, r.lid === 'dyn_' + r.gateSeed, r);
   if (id === 'riding') check(`riding: astride the horse`, r.riding, r);
   if (id === 'sailing') check(`sailing: at the wheel of your own ship`, r.sailing, r);
   check(`${id}: the hour is its own (${r.want == null ? 'any' : r.want + 'h'}), the character armed (${r.weapon}), at full health`, (r.want == null || Math.abs(r.hour - r.want) < .6) && !!r.weapon && r.hp === r.max, r);
