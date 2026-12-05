@@ -51,27 +51,26 @@ for (const id of ids) {
   if (id === 'sailing') check(`sailing: at the wheel of your own ship`, r.sailing, r);
   check(`${id}: the hour is its own (${r.want == null ? 'any' : r.want + 'h'}), the character armed (${r.weapon}), at full health`, (r.want == null || Math.abs(r.hour - r.want) < .6) && !!r.weapon && r.hp === r.max, r);
   check(`${id}: saves go to the jump's own store (${r.store}, ${r.idxKey})`, r.store !== 'the_old_gates' && r.idxKey !== 'OG_save_index', r);
+  if (id === 'camp-dunowen') {
+    // the camp's fight (checked in the loop, so the page loads each jump once: run.mjs stops a suite at 900 s, and a jump takes
+    // 100–150 s on CI): the resolver's level-6 reference player (S2873: 175 health, the heavy kit of kitTier(6), an iron sword), with the
+    // stock warrior's Fortitude on top as the creator gives it (+10 a point)
+    const camp = await page.evaluate(() => { const s = siteAnywhere('c6_9_p2'); return { name: s && s.name, d: s ? +Math.hypot(px - s.x, pz - s.z).toFixed(1) : null, level, max: maxHP, ref: hpRef(6) + 10 * (ATTRS.fortitude || 0), tier: kitTier(level),
+      kit: KIT_PIECES.map(p => { const T = ARMOR_TYPES.find(x => x.type === p); return T && EQ[T.slot] ? EQ[T.slot].name : null; }), weapon: EQ.weapon && EQ.weapon.name }; });
+    check(`camp-dunowen stands an armed level-6 character ${camp.d} m outside ${camp.name}, in the heavy kit of tier ${camp.tier}`,
+      camp.name === 'Dunowen Camp' && camp.d > 25 && camp.d < 70 && camp.level === 6 && camp.max === camp.ref && camp.kit.every(Boolean) && /sword/i.test(camp.weapon || ''), camp);
+  }
+  if (id === 'animals') {
+    // the farm beasts (S3057): Salthaven's farm stock stands in view when the jump arrives, its cows within 20 m and the yard's hens beyond
+    await g.spin(null, 120);
+    const farm = await page.evaluate(() => { const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      return ZONES.world.enemies.filter(e => e.farmStock).map(e => { const P = e.mesh ? e.mesh.position : e, dx = P.x - px, dz = P.z - pz, d = Math.hypot(dx, dz);
+        return { n: e.baseName || e.name, d: +d.toFixed(1), ahead: +((-dx * fx - dz * fz) / (d || 1)).toFixed(2) }; }); });
+    const cows = farm.filter(b => /Cow/.test(b.n) && b.d < 20 && b.ahead > .5), hens = farm.filter(b => /Hen/.test(b.n) && b.d < 70);
+    check(`animals: Salthaven's stock in view on arrival (${cows.length} cows ahead within 20 m, ${hens.length} hens within 70 m)`, cows.length >= 2 && hens.length >= 2, farm);
+  }
   check(`${id}: no page error`, g.errs.length === errs0, g.errs.slice(errs0));
 }
-// the camp's fight: the resolver's level-6 reference player (S2873: 175 health, the heavy kit of kitTier(6), an iron sword), with the
-// stock warrior's Fortitude on top as the creator gives it (+10 a point)
-await page.goto(url + '?jump=camp-dunowen');
-await page.waitForFunction(() => typeof JUMP !== 'undefined' && JUMP.ready, null, { polling: 250, timeout: 240000 }).catch(() => {});
-const camp = await page.evaluate(() => { const s = siteAnywhere('c6_9_p2'); return { name: s && s.name, d: s ? +Math.hypot(px - s.x, pz - s.z).toFixed(1) : null, level, max: maxHP, ref: hpRef(6) + 10 * (ATTRS.fortitude || 0), tier: kitTier(level),
-  kit: KIT_PIECES.map(p => { const T = ARMOR_TYPES.find(x => x.type === p); return T && EQ[T.slot] ? EQ[T.slot].name : null; }), weapon: EQ.weapon && EQ.weapon.name }; });
-check(`camp-dunowen stands an armed level-6 character ${camp.d} m outside ${camp.name}, in the heavy kit of tier ${camp.tier}`,
-  camp.name === 'Dunowen Camp' && camp.d > 25 && camp.d < 70 && camp.level === 6 && camp.max === camp.ref && camp.kit.every(Boolean) && /sword/i.test(camp.weapon || ''), camp);
-
-// the farm beasts (S3057): Salthaven's farm stock stands in view when the jump arrives, its cows within 20 m and the yard's hens beyond
-await page.goto(url + '?jump=animals');
-await page.waitForFunction(() => typeof JUMP !== 'undefined' && JUMP.ready, null, { polling: 250, timeout: 240000 }).catch(() => {});
-await g.spin(null, 120);
-const farm = await page.evaluate(() => { const fx = Math.sin(yaw), fz = Math.cos(yaw);
-  return ZONES.world.enemies.filter(e => e.farmStock).map(e => { const P = e.mesh ? e.mesh.position : e, dx = P.x - px, dz = P.z - pz, d = Math.hypot(dx, dz);
-    return { n: e.baseName || e.name, d: +d.toFixed(1), ahead: +((-dx * fx - dz * fz) / (d || 1)).toFixed(2) }; }); });
-const cows = farm.filter(b => /Cow/.test(b.n) && b.d < 20 && b.ahead > .5), hens = farm.filter(b => /Hen/.test(b.n) && b.d < 70);
-check(`animals: Salthaven's stock in view on arrival (${cows.length} cows ahead within 20 m, ${hens.length} hens within 70 m)`, cows.length >= 2 && hens.length >= 2, farm);
-
 const after = await theirs();
 check('the player\'s saves read the same after every jump (their index, Continue, their store\'s rows, the carried world)',
   JSON.stringify(after) === JSON.stringify(before), { before, after });
