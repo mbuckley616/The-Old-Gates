@@ -1584,10 +1584,22 @@ const MOUNT_STAGES=[{at:0,w:'Green',reach:150,bar:12.5,shy:1},{at:15,w:'Steady',
 function mountStage(R){let s=MOUNT_STAGES[0];for(const S of MOUNT_STAGES)if((R&&R.km||0)>=S.at)s=S;return s;}
 function mountIsleAt(x,z){try{const c=WORLD.cellOf(x,z);return nationKeyOf(c[0],c[1])||'gatelands';}catch(e){return 'gatelands';}}
 /* bought at an inn: it stands beside the door the inn lets you out of */
+/* Session 3026 — where a beast stands at an inn's door: 2 m to the door's right as before, or the first spot of the door's left, 3 m out to
+   either side, then a step further from the wall, where its whole body (2.6 m nose to tail, 0.8 m across, facing out) stands clear of the
+   world's solids; where none does (a door onto a lane), along the wall 2.5 or 3.5 m to a side, its nose away from the door. Read through the
+   world's own test, since you buy from inside the inn. Dunmore's Salt Hound, whose door opens 2.3 m from Fionn's House's back wall, put 9 of
+   27 of the body's points in that wall (the critic, 4 Dec); the other ten inns of seed 1 loaded then keep their spot */
+const MOUNT_BODY={half:1.3,side:.4};
+function mountBodyClear(x,z,ey){const W=typeof ZONES!=='undefined'&&ZONES.world&&ZONES.world.solidFn;if(!W)return true;const fx=-Math.sin(ey),fz=-Math.cos(ey),rx=Math.cos(ey),rz=-Math.sin(ey),B=MOUNT_BODY;
+  for(let a=-B.half;a<=B.half+1e-6;a+=B.half/4)for(const b of [-B.side,0,B.side])if(W(x+fx*a+rx*b,z+fz*a+rz*b))return false;return true;}
+function mountDoorSpot(ex,ez,ey){const fx=-Math.sin(ey),fz=-Math.cos(ey),rx=Math.cos(ey),rz=-Math.sin(ey),at=(side,out,yaw)=>({x:ex+rx*side+fx*out,z:ez+rz*side+fz*out,yaw});
+  for(const out of [0,1,2])for(const side of [2,-2,3,-3]){const p=at(side,out,ey);if(mountBodyClear(p.x,p.z,ey))return p;}
+  for(const out of [0,-.5])for(const side of [2.5,-2.5,3.5,-3.5]){const p=at(side,out,ey+(side>0?-1:1)*Math.PI/2);if(mountBodyClear(p.x,p.z,p.yaw))return p;}
+  return at(2,0,ey);}
 function mountBuy(kind,house){const K=MOUNT_KINDS[kind];if(!K)return null;if(mountRec())return null;if(gold<K.price)return null;
   const ex=house&&house.exitX!=null?house.exitX:(house&&house.x!=null?house.x:px),ez=house&&house.exitZ!=null?house.exitZ:(house&&house.z!=null?house.z:pz),ey=house&&house.exitYaw!=null?house.exitYaw:yaw;
-  gold-=K.price;if(typeof updateHUD==='function')updateHUD();
-  mountDrop();worldState.mount={kind,name:K.name,km:0,health:K.hp,x:ex+Math.cos(ey)*2,z:ez-Math.sin(ey)*2,yaw:ey};worldState.mount.home={x:worldState.mount.x,z:worldState.mount.z,yaw:ey,name:(house&&house.name)||'the inn',id:(house&&house.id)||null}; /* S3009 — keyed by the house's id (g_<site>_<lot>): two inns of one name are two stables */ /* S3000 — the stable it bolts home to */MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.call=false;
+  gold-=K.price;if(typeof updateHUD==='function')updateHUD();const at=mountDoorSpot(ex,ez,ey);
+  mountDrop();worldState.mount={kind,name:K.name,km:0,health:K.hp,x:at.x,z:at.z,yaw:at.yaw};worldState.mount.home={x:worldState.mount.x,z:worldState.mount.z,yaw:at.yaw,name:(house&&house.name)||'the inn',id:(house&&house.id)||null}; /* S3009 — keyed by the house's id (g_<site>_<lot>): two inns of one name are two stables */ /* S3000 — the stable it bolts home to */MOUNT.stam=100;MOUNT.gait=0;MOUNT.gallop=false;MOUNT.call=false;
   if(typeof addLog==='function')addLog('🐎',`Bought a ${K.name} at ${(house&&house.name)||'the inn'} for ${K.price} gold.`);return worldState.mount;}
 /* S3001 — the stable's lines by the keeper's people (the quest writer's Finding 58, docs/quest_review.md), as lampTopics has them; a people
    not in the table reads as gatelander. The player's own labels are as they were. */
@@ -1779,7 +1791,7 @@ function mountShipSail(){const R=mountRec();if(!R||R.aboard||R.away||R.owed||R.k
     R.aboard=true;MOUNT.call=false;if(typeof addLog==='function')addLog('🐎',`Your ${R.name} went aboard the ${ship}, in her hold.`);return `Your ${R.name} is led into the hold.`;}
   const port=mountPortAt(R.x,R.z);if(!port)return '';
   let inn=null;try{inn=ZONES.world.houses.find(h=>h&&h.siteId===port.id&&h.type==='inn'&&h.exitX!=null);}catch(e){}
-  if(inn){const ey=inn.exitYaw!=null?inn.exitYaw:0;R.x=inn.exitX+Math.cos(ey)*2;R.z=inn.exitZ-Math.sin(ey)*2;R.yaw=ey;}
+  if(inn){const ey=inn.exitYaw!=null?inn.exitYaw:0,at=mountDoorSpot(inn.exitX,inn.exitZ,ey);R.x=at.x;R.z=at.z;R.yaw=at.yaw;}
   R.keep={name:port.name,site:port.id,at:(worldState&&worldState.gameTimeAbsMinutes)||0};MOUNT.call=false;
   if(typeof addLog==='function')addLog('🐎',`Your ${R.name} waits in the stable at ${port.name}, ${MOUNT_KEEP} gold a day.`);
   return `The ${ship} has no hold for your ${R.name}: it waits in the stable at ${port.name}, ${MOUNT_KEEP} gold a day.`;}
