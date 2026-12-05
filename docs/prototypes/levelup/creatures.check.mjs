@@ -32,6 +32,13 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
   // the common set (Session 843): OG-084's ten animals of all islands, each a plan, each from that sheet
   const common = await page.evaluate(async () => { const K = await import('./creatures.js'); return (K.COMMON || []).map(k => ({ k, ok: !!K.PLANS[k], src: K.PLANS[k]?.src || '' })); });
   const stock = await page.evaluate(async () => { const K = await import('./creatures.js'); return (K.LIVESTOCK || []).map(k => ({ k, ok: !!K.PLANS[k], src: K.PLANS[k]?.src || '' })); });
+  // a glow of `base` alone (Session 3024, the concept artist's spirit stag): no `freq` or `w` once wrote NaN into every vertex's glow, and the
+  // bloom smeared it black; now it is the even sheen asked for, on the back at `base` and half that under the belly
+  { const sh = await page.evaluate(async () => { const K = await import('./creatures.js'), P = K.PLANS.crownstag, G0 = P.glow; P.glow = { color: [.6, .8, 1.2], base: .24 };
+      let a; try { a = K.build(K.genome('crownstag', 'crownstag:check')).meshes[0].geometry.attributes.aGlow; } finally { P.glow = G0; }
+      let bad = 0, lo = 1e9, hi = -1e9; for (let v = 0; v < a.count; v++) { const x = a.getX(v); if (!Number.isFinite(x)) bad++; else { lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+      return { n: a.count, bad, lo: +lo.toFixed(3), hi: +hi.toFixed(3) }; });
+    check(`a glow of base alone (no freq): every vertex finite, an even sheen ${sh.lo}–${sh.hi} under its base .24`, sh.bad === 0 && sh.lo >= .11 && sh.hi <= .2401 && sh.hi > .23, sh); }
   // the coats (Session 845): the cow pied, the badger's face white with its stripes, read off the vertex colours
   const coats = await page.evaluate(async () => { const K = await import('./creatures.js'), out = {};
     for (const plan of ['cow', 'badger']) { const C = K.build(K.genome(plan, plan + ':check')), col = C.meshes[0].geometry.attributes.color, n = col.count; let pale = 0, dark = 0;

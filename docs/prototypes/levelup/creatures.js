@@ -953,8 +953,9 @@ function* dressFlesh(geo, B, pal, plan) {
     if (alpha && B.headFrame && B.by.head) { const H = B.headFrame, hs = (wb[B.by.head.i] + (B.by.jaw ? wb[B.by.jaw.i] : 0)) / tsum, rel = V(x, y, z).sub(H.base), fwd = rel.dot(H.dir) / H.len, upw = rel.dot(H.up) / H.r;
       alpha[v] = lerp(1, plan.faceClear / plan.clear, sstep(.5, .85, hs) * sstep(.25, .5, fwd) * sstep(.9, .45, upw)); }
     // the binding's seams: a crack pattern along the line `glow.line` (the spine's seam) or over the whole hide
-    if (gl) { const cr = Math.abs(PN.noise(x * gl.freq, y * gl.freq, z * gl.freq * .6)), seam = gl.seam ? sstep(gl.seam.w, 0, Math.abs(x)) * sstep(gl.seam.y0, gl.seam.y0 + .08, y) * (ny > .2 ? 1 : 0) * seamRun(gl.seam, z) : 0;
-      glow[v] = Math.max(seam, sstep(gl.w, 0, cr) * (gl.all || 0), (gl.base || 0) * (1 - .5 * Math.max(0, -ny)));
+    // a glow with no `freq` (a `base` alone, as the spirit stag's sheen) has no cracks: the noise at x × undefined was NaN (Session 3024)
+    if (gl) { const cr = gl.freq && gl.w ? Math.abs(PN.noise(x * gl.freq, y * gl.freq, z * gl.freq * .6)) : 1, seam = gl.seam ? sstep(gl.seam.w, 0, Math.abs(x)) * sstep(gl.seam.y0, gl.seam.y0 + .08, y) * (ny > .2 ? 1 : 0) * seamRun(gl.seam, z) : 0;
+      glow[v] = Math.max(seam, (gl.freq && gl.w ? sstep(gl.w, 0, cr) : 0) * (gl.all || 0), (gl.base || 0) * (1 - .5 * Math.max(0, -ny)));
       // a tone that is itself light (Session 1185, the fire elemental's flame): `tones` lights a vertex by its share of each
       if (gl.tones) for (const [t, k] of Object.entries(gl.tones)) if (tw[toneI[t]]) glow[v] = Math.max(glow[v], k * tw[toneI[t]] / ts); }
   }
