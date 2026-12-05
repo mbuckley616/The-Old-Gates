@@ -52,6 +52,18 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
       return { discs: out.map(({ e, ...d }) => d), faceFur: +(s / Math.max(1, n)).toFixed(3), faceN: n, tint }; });
     check(`the owl's face: two feather dishes facing forward (${ow.discs.map(d => d.face).join(', ')}° off the head's way), each eye in its own (${ow.discs.map(d => d.off).join(', ')} of the dish off its axis), no fur through them (${ow.faceFur}, 1 without the face's flesh), its hue's roll held to ${ow.tint}`,
       ow.discs.length === 2 && ow.discs.every(d => d.face < 35 && d.off < .1 && d.depth > -1 && d.depth < 1.5) && ow.faceN > 20 && ow.faceFur < .35 && ow.tint <= .016, ow); }
+  // the greylag goose (Session 3036): its neck carried up standing and stretched out level ahead in flight (the plan's `neckFly`), the head
+  // turned back so the bill points on the way; the bill blunt (the beak's `tip`), and the bird 0.6–0.75 m to its crown standing
+  { const go = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), C = K.build(K.genome('goose', 'goose:check')), out = {};
+      const w = n => C.byName[n].getWorldPosition(new THREE.Vector3()), neck0 = C.B.chains.neck[0];
+      for (const gait of ['stand', 'soar']) { C.gait = gait; K.pose(C, .2); C.root.updateMatrixWorld(true);
+        const a = w(neck0), h = w('head'), d = h.clone().sub(a), fwd = C.dir.clone().setY(0).normalize(), along = d.dot(fwd), bill = new THREE.Vector3(0, 1, 0);
+        let b = null; C.byName.head.traverse(o => { if (o.isMesh && o.geometry.type === 'CylinderGeometry') b = o; });
+        if (b) bill.applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()));
+        out[gait] = { rise: +(Math.atan2(d.y, Math.hypot(d.x, d.z)) * 180 / Math.PI).toFixed(1), ahead: along > 0, crown: +(h.y - C.root.position.y).toFixed(2), bill: +(Math.asin(Math.max(-1, Math.min(1, bill.y))) * 180 / Math.PI).toFixed(1), tip: b ? +(b.geometry.parameters.radiusTop / b.geometry.parameters.radiusBottom).toFixed(2) : 0 }; }
+      return out; });
+    check(`the goose's neck: up ${go.stand.rise}° standing (its crown ${go.stand.crown} m), out ${go.soar.rise}° in flight with its head ahead, the bill ${go.soar.bill}° off level aloft, blunt (its end ${go.stand.tip} of its base)`,
+      go.stand.rise > 50 && go.soar.rise < 25 && go.soar.ahead && Math.abs(go.soar.bill) < 30 && go.stand.tip > .3 && go.stand.tip < .7 && go.stand.crown > .55 && go.stand.crown < .8, go); }
   // the coats (Session 845): the cow pied, the badger's face white with its stripes, read off the vertex colours
   const coats = await page.evaluate(async () => { const K = await import('./creatures.js'), out = {};
     for (const plan of ['cow', 'badger']) { const C = K.build(K.genome(plan, plan + ':check')), col = C.meshes[0].geometry.attributes.color, n = col.count; let pale = 0, dark = 0;
