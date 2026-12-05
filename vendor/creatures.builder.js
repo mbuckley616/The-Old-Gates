@@ -1511,7 +1511,7 @@ P.head = (B, o) => {
   B.bone(hn, parent, base);
   B.meat(hn, base, base.clone().addScaledVector(dir, len * .42), r, r * .92, { s, tone: o.tone });
   const m = o.muzzle; if (m) { const a = base.clone().addScaledVector(dir, len * .35), b = base.clone().addScaledVector(dir, len).addScaledVector(up, -(m.drop || 0) * len);
-    B.meat(hn, a, b, m.r * S, m.r * S * (m.taper ?? .62), { s: m.s || s, tone: o.tone });
+    B.meat(hn, a, b, m.r * S, m.r * S * (m.taper ?? .62), { s: m.s || s, tone: m.tone || o.tone, tk: m.tk }); /* `tone`, `tk` (Session 3041): the goose's forehead runs into its bill in a tone no fur grows from */
     if (m.nose) B.bit(hn, ball(m.r * S * .42, B.tone('dark'), b.clone().addScaledVector(dir, m.r * S * .35).addScaledVector(up, m.r * S * .25), .35)); }
   if (o.jaw) { const j = base.clone().addScaledVector(dir, len * .3).addScaledVector(up, -r * .5); B.bone('jaw', hn, j);
     B.meat('jaw', j, base.clone().addScaledVector(dir, len * o.jaw.len).addScaledVector(up, -r * o.jaw.drop), o.jaw.r * S, o.jaw.r * S * .55, { tone: o.tone }); }
@@ -1532,7 +1532,7 @@ P.head = (B, o) => {
   if (o.disc) { const e = o.eyes[0], R = o.disc.r * r, f = e.f - (R * (o.disc.face ?? .9) + e.r * S * .4) / len;
     B.meat(hn, at(f, e.up, -e.out), at(f, e.up, e.out), R * (o.disc.face ?? .9), R * (o.disc.face ?? .9), { tone: o.disc.tone || 'disc', tk: 6, group: 'face' }); }
   if (o.disc) for (const sd of [1, -1]) B.bit(hn, facialDisc(o.disc, o.eyes[0], S, r, at, dir, up, sd, B.tone(o.disc.tone || 'disc'), B.tone(o.disc.rimTone || 'rim'), rng(B.g.seed + (sd > 0 ? 5 : 6))));
-  if (o.beak) B.bit(hn, beak(o.beak, S, B.tone('horn'), at(o.beak.f ?? 1, o.beak.up || 0, 0), dir)); // `f` (Session 3032): the owl's sits out at its face, not inside the head's fur
+  if (o.beak) B.bit(hn, beak(o.beak, S, B.tone('horn'), at(o.beak.f ?? 1, o.beak.up || 0, 0), dir, o.beak.nail && B.tone('nail'))); // `f` (Session 3032): the owl's sits out at its face, not inside the head's fur
   // a crown (Session 1936, OG-040's Stormplume: a red patch on the crown above the beak): a low ellipsoid of bare skin laid along the
   // skull's top, `f` along the head, `up` its height in the head's radius (out past the fur where a plan has fur), `len` its length in the
   // head's length, `w` and `h` its half-width and half-height in the head's radius; matte, its own tone (`comb` by default)
@@ -2138,12 +2138,16 @@ function facialDisc(o, e, S, r, at, dir, up, sd, c, rimC, rnd) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
   const n = dir.clone().applyAxisAngle(up, sd * (o.splay ?? 22) * DEG).normalize(), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }));
   m.quaternion.setFromUnitVectors(UP, n); m.position.copy(at(e.f, e.up, e.out * sd)).addScaledVector(n, dep - e.r * S * (o.sink ?? .5)); /* the bowl's floor `sink` of the eye's radius behind its middle */ m.name = 'disc'; return m; }
-function beak(o, S, c, p, dir) { const q = new THREE.Quaternion().setFromUnitVectors(UP, dir.clone().add(V(0, -(o.hook || .1), 0)).normalize());
+// `nail` (Session 3041, the critic: the goose's bill "a carrot", its end cut square): a goose's bill ends in a hard pale nail, here a
+// flattened ball as wide as the bill's end, set on it, so the end reads rounded; `rough`, the bill's own (a goose's is matte, not horn)
+function beak(o, S, c, p, dir, nailC) { const q = new THREE.Quaternion().setFromUnitVectors(UP, dir.clone().add(V(0, -(o.hook || .1), 0)).normalize());
   const g = o.tip ? new THREE.CylinderGeometry(o.r * S * o.tip, o.r * S, o.len * S, 8, o.curve ? 5 : 1) : new THREE.ConeGeometry(o.r * S, o.len * S, 8, o.curve ? 5 : 1); g.scale(1, 1, .75); /* `tip` (Session 3036): a blunt bill, its end that share of its base's width */ g.translate(0, o.len * S / 2, 0);
   if (o.curve || o.deep) { const ax = V(1, 0, 0).applyQuaternion(q).y, az = V(0, 0, 1).applyQuaternion(q).y, useX = Math.abs(ax) > Math.abs(az), sg = -Math.sign(useX ? ax : az) || 1, P = g.attributes.position;
     for (let i = 0; i < P.count; i++) { const t = P.getY(i) / (o.len * S); let v = useX ? P.getX(i) : P.getZ(i); v = v * (o.deep || 1) + sg * (o.curve || 0) * o.len * S * t * t; useX ? P.setX(i, v) : P.setZ(i, v); }
     g.computeVertexNormals(); }
-  const m = new THREE.Mesh(g, stdMat(c, { rough: .4 })); m.position.copy(p); m.quaternion.copy(q); return m; }
+  const m = new THREE.Mesh(g, stdMat(c, { rough: o.rough ?? .4 })); m.position.copy(p); m.quaternion.copy(q);
+  if (nailC) { const rt = o.r * S * (o.tip || .3), n = new THREE.Mesh(new THREE.SphereGeometry(rt, 12, 8), stdMat(nailC, { rough: .5 })); const vx = Math.abs(V(1, 0, 0).applyQuaternion(q).y) > Math.abs(V(0, 0, 1).applyQuaternion(q).y), dk = o.deep || 1; n.scale.set(1.05 * (vx ? dk : 1), o.nail.l ?? .9, .8 * (vx ? 1 : dk)); n.position.set(0, o.len * S - rt * .25, 0); n.name = 'nail'; m.add(n); }
+  return m; }
 
 // ── the flesh: a smooth surface grown around the capsules, meshed by surface nets on a grid ──
 // A capsule's field is exp(-d/k), d its distance; capsules of one group take their nearest (hard union), groups add
@@ -3263,12 +3267,13 @@ PLANS.owl = { name: 'Tawny owl', src: 'OG-142 (an owl at night), OG-084 (all isl
 // `deep` under 1) and nearly straight. Grey-brown, each feather of the back and wings edged pale, the belly paler, a white vent; long
 // broad wings (1.6 m across in flight), the flight feathers dark. 0.8 m long, its crown 0.7 m off the ground standing ──
 PLANS.goose = { name: 'Greylag goose', src: 'OG-142 (geese passing), OG-084 (all islands)', gaits: ['walk', 'stand', 'soar'], tintK: .3, neckFly: 1.1, wingTuck: .3, flyH: 1.5, finOpacity: 1, rough: .55, neckNod: .1, wag: .02, fold: 1.05, speedK: .8,
-  palette: { coat: [.6, .57, .52], saddle: [.4, .38, .34], belly: [.82, .8, .76], dark: [.05, .05, .05], horn: [.93, .55, .22], skin: [.9, .6, .54], feather: [.5, .48, .45], featherTip: [.22, .21, .2], covert: [.66, .63, .58] },
+  palette: { coat: [.6, .57, .52], saddle: [.4, .38, .34], belly: [.82, .8, .76], dark: [.05, .05, .05], horn: [.8, .5, .38], nail: [.8, .7, .62], face: [.5, .46, .41], skin: [.9, .6, .54], feather: [.5, .48, .45], featherTip: [.22, .21, .2], covert: [.66, .63, .58] },
   pattern: { kind: 'stripes', period: .03, tone: 'saddle' }, fur: { len: .018, layers: 7, sx: 140, sy: 55, droop: .4 },
   parts: [
     ['spine', { hip: [.25, -.15], chest: [.28, .14], n: 3, r: [.115, .135, .11], s: [.9, 1], rump: .1, rumpDrop: .02, front: .06, frontDrop: .02 }],
     ['neck', { len: .36, n: 3, rise: 74, curve: -26, r: [.045, .026], fwd: -.01 }],
-    ['head', { len: .085, r: .036, pitch: 4, eyes: [{ f: .42, up: .35, out: .74, r: .0065, color: [.07, .05, .04] }], beak: { len: .058, r: .021, up: -.1, hook: .06, deep: .66, tip: .45 } }],
+    ['head', { len: .085, r: .036, pitch: 4, eyes: [{ f: .42, up: .35, out: .74, r: .0065, color: [.07, .05, .04] }], muzzle: { r: .028, taper: .7, drop: .12, s: [.88, 1, 1], tone: 'face', tk: 1.6 },
+      beak: { f: .9, len: .068, r: .019, up: -.26, hook: .1, deep: 1.3, tip: .42, rough: .62, nail: { l: .7 } } }],
     ['tail', { len: .08, n: 1, r: [.06, .035], droop: 8, fan: { n: 9, len: .13, spread: 45 } }],
     ['legs', { at: .42, kind: 'bird', out: .06, drop: .05, r: [.05, .028, .02, .016], claws: { r: .004, len: .02 } }],
     ['wings', { at: .82, out: .06, up: .04, span: .68, r: [.035, .026, .018], feathers: { ns: 10, np: 10, len: .42, primary: 1 } }]] };

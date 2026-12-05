@@ -64,6 +64,17 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
       return out; });
     check(`the goose's neck: up ${go.stand.rise}° standing (its crown ${go.stand.crown} m), out ${go.soar.rise}° in flight with its head ahead, the bill ${go.soar.bill}° off level aloft, blunt (its end ${go.stand.tip} of its base)`,
       go.stand.rise > 50 && go.soar.rise < 25 && go.soar.ahead && Math.abs(go.soar.bill) < 30 && go.stand.tip > .3 && go.stand.tip < .7 && go.stand.crown > .55 && go.stand.crown < .8, go); }
+  // the goose's head (Session 3041, the critic of 5 Dec: "a traffic-cone cylinder stuck into a fur ball"): the forehead runs down into the
+  // bill in a tone no fur grows from, so the hide round the bill's root is close to bare and reaches it; the bill a duller orange-pink, its
+  // end a pale nail. Read at rest, in the body's own space (the hide's positions and the bones' rest places)
+  { const gh = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), C = K.build(K.genome('goose', 'goose:check'));
+      let b = null, hide = null; C.byName.head.traverse(o => { if (o.isMesh && o.geometry.type === 'CylinderGeometry') b = o; }); C.root.traverse(o => { if (o.name === 'hide') hide = o; });
+      const base = C.B.by.head.p.clone().add(b.position), P = hide.geometry.attributes.position, F = hide.geometry.attributes.aFur, p = new THREE.Vector3();
+      let near = 1, n = 0, fur = 0; for (let v = 0; v < P.count; v++) { p.fromBufferAttribute(P, v); const d = p.distanceTo(base); near = Math.min(near, d); if (d < .02) { n++; fur += F.getX(v); } }
+      const hsl = {}; b.material.color.getHSL(hsl); const nail = b.children.find(o => o.name === 'nail');
+      return { near: +near.toFixed(4), n, fur: +(fur / Math.max(1, n)).toFixed(2), sat: +hsl.s.toFixed(2), hue: Math.round(hsl.h * 360), nail: !!nail, nailAt: nail ? +(nail.position.y / b.geometry.parameters.height).toFixed(2) : 0 }; });
+    check(`the goose's bill grows from its face: the hide ${gh.near} m from the bill's root, ${gh.n} hide points within 2 cm of it at fur ${gh.fur}; the bill orange-pink (hue ${gh.hue}°, saturation ${gh.sat}), a pale nail at its end (${gh.nailAt} along)`,
+      gh.near < .025 && gh.n > 10 && gh.fur < .5 && gh.sat < .75 && gh.hue > 10 && gh.hue < 35 && gh.nail && gh.nailAt > .85, gh); }
   // the coats (Session 845): the cow pied, the badger's face white with its stripes, read off the vertex colours
   const coats = await page.evaluate(async () => { const K = await import('./creatures.js'), out = {};
     for (const plan of ['cow', 'badger']) { const C = K.build(K.genome(plan, plan + ':check')), col = C.meshes[0].geometry.attributes.color, n = col.count; let pale = 0, dark = 0;
