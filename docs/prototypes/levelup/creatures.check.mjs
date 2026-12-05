@@ -50,6 +50,14 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
       return { bad, lo: +lo.toFixed(2), ants, motes: C.mist ? C.mist.geometry.attributes.position.count : 0, tips: C.mist ? C.mist.userData.q.length : 0, lights, cool: gc[2] > gc[1] && gc[1] > gc[0], h: size(C), hk: size(K0), strange: K.STRANGE.includes('spiritstag') /* not one of OG-040's fourteen: a Crownstag seen rarely */, pool: !!K.SPIRIT_POOL }; });
     check(`the spirit stag: its hide lit all over (glow ${ss.lo} at the least, ${ss.bad} bad), its antlers lit (${JSON.stringify(ss.ants)}), ${ss.motes} motes off its tines, a cool light, the Crownstag's height (${ss.h} m, ${ss.hk}), no light in the body (${ss.lights}), the pool a spec`,
       ss.bad === 0 && ss.lo > .3 && ss.ants.length === 2 && ss.ants.every(e => e[2] > .5 && e[2] > e[0]) && ss.motes >= 20 && ss.cool && Math.abs(ss.h - ss.hk) < .15 && ss.lights === 0 && !ss.strange && ss.pool, ss); }
+  // a bird's feathers are matte (Session 3051, S3047's note: from behind the owl's folded coverts read "as a ladder of light cards on its
+  // back", the cards' .5 roughness catching the sky): every feathered bird's cards at .9 or more, a fish's fins still .5
+  { const fr = await page.evaluate(async () => { const K = await import('./creatures.js'), out = {}, feathered = [], other = [];
+      for (const k of Object.keys(K.PLANS)) { if (!K.PLANS[k].parts.some(([n, o]) => n === 'wings' && o.feathers) && !['trout', 'riverjaw'].includes(k)) continue; const C = K.build(K.genome(k, k + ':check')), m = C.meshes.find(x => x.name === 'fins'); if (!m) continue;
+        (K.PLANS[k].parts.some(([n, o]) => n === 'wings' && o.feathers) ? feathered : other).push([k, m.material.roughness]); }
+      return { feathered, other }; });
+    check(`a bird's feathers are matte: ${fr.feathered.length} feathered birds' cards at ${Math.min(...fr.feathered.map(x => x[1]))} or more; ${fr.other.map(x => x.join(' ')).join(', ')} unchanged`,
+      fr.feathered.length >= 8 && fr.feathered.every(x => x[1] >= .9) && fr.other.every(x => x[1] === .5), fr); }
   // the tawny owl (Session 3032): not the flier with another beak. Its face is two feather dishes on the head bone facing forward, each
   // eye seated in its own, no fur grown through them, and its hue's roll a third of the others' (a saturated brown turned 18° read red)
   { const ow = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), C = K.build(K.genome('owl', 'owl:check')); C.root.updateMatrixWorld(true);
