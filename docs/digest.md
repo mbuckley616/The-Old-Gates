@@ -841,3 +841,15 @@ Written by the producer once a day, after 12:00 UTC. Newest last.
 **Blocked.** Nothing. Main is green.
 
 **Roadmap.** 395 of 517 stories done (392 of 515 yesterday). The new look 9 of 18; the core loop 9 of 12.
+
+## 5 Dec 2026
+
+**Waiting on you.** Two decisions: the camp's pass mark (take out the Captain's old phase-2 blow?) and seasons in play (what should the year change?).
+
+**Landed on main since 4 Dec.** Sessions 3008–3043. Your C on #2430 is written: the spirit stag is a stag of light. Your A on #2433 is built: a seasoned beast steps over a poorer village's rail ring. Riding's loose ends: no gallop in a town, a whistle that finds a way round a house, the saddlebag, reins in both fists on the horse, mule, reindeer and camel. Aurenne's ports rise in merchant towers, a campanile and a harbour light on its mole. Town nights: lamps burn amber with a halo under a dimmer moon. The coast's rocks and cliffs in dark umber; the Mark's heather frosted. The tawny owl and the greylag goose, with the critic's face and bill fixes. The Mouth's rules ahead of its place; the day count reads the clock. Build s2351.
+
+**Under way.** No PR open. Next: the look builder's fire for town nights (a question first), the bodies builder's folded wings, the systems builder's camp once you answer.
+
+**Blocked.** Nothing. Main is green; every PR's CI green since 4 Dec noon, and the skip list is empty.
+
+**Roadmap.** 395 of 520 stories done (395 of 517 yesterday; three added). The new look 9 of 18; the core loop 9 of 12.
