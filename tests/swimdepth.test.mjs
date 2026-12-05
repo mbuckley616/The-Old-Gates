@@ -76,15 +76,15 @@ const stone = await page.evaluate((s) => {
   BAG.splice(0, BAG.length, ...BAG.filter(b => b && b.tool !== 'stone')); bagAdd({ ...STONE_ITEM }); bagAdd({ ...STONE_ITEM });
   const n = BAG.filter(b => b && b.tool === 'stone').length, q = bagCount(b => b.tool === 'stone');
   _drive(() => false, 30);
-  const rate = (k) => { const y0 = jumpY; _drive(() => false, k); return +((jumpY - y0) / (k / 60)).toFixed(2); };
+  const D = () => WORLD.dive.depth, rate = (k) => { const y0 = D(); _drive(() => false, k); return +((D() - y0) / (k / 60)).toFixed(2); };
   const hold = (keys, p) => { pitch = p; HELD_KEYS.KeyW = !!keys.w; HELD_KEYS.Space = !!keys.sp; K['KeyW'] = !!keys.w; };
   hold({ w: 1 }, -.8); _drive(() => false, 10); const down = rate(30);
   hold({}, 0); _drive(() => false, 5); const level = rate(60);
   hold({ w: 1 }, .8); _drive(() => false, 5); const climb = rate(30);
   hold({ w: 1 }, -.8); _drive(() => false, 20); hold({}, 0);
-  const deep = +(SWIM_Y - jumpY).toFixed(2);
+  const deep = +(SWIM_Y - D()).toFixed(2);
   hold({ sp: 1 }, 0); _drive(() => false, 3); const left = bagCount(b => b.tool === 'stone'); const rise = rate(20); hold({}, 0);
-  _drive(() => jumpY >= SWIM_Y - .001, 600); const top = +(jumpY - SWIM_Y).toFixed(3);
+  _drive(() => D() >= SWIM_Y - .001, 600); const top = +(D() - SWIM_Y).toFixed(3);
   hold({ w: 1 }, -.8); _drive(() => false, 10); const again = rate(20); hold({}, 0); pitch = 0;
   BAG.splice(0, BAG.length, ...BAG.filter(b => b && b.tool !== 'stone'));
   return { bed: +WORLD.worldH(px, pz).toFixed(2), n, q, down, level, climb, deep, left, rise, top, again, stack: isStackable(STONE_ITEM) }; }, shore);
