@@ -2,7 +2,7 @@
 
 These are the quest writer's drafts. None of them is canon until Michael promotes it into `quest_writing.md`, and none is a spec until it is approved. Each draft gives the quest's shape, every line verbatim with its speaker and people, and a note on what in the code would carry it.
 
-Calls read to: 2026-10-16T17:51:09.360Z (run 66, 4 Dec: no new calls on the page)
+Calls read to: 2026-12-05T04:06:53Z (run 67, 5 Dec: no new calls on the page)
 
 ---
 
@@ -9324,3 +9324,182 @@ Faces for the bodies builder, from OG-089: Tomás big, red-bearded, laughing, a 
 - *The surface is pleasant* (§10a): a laughing ferryman, a board the children touch, flowers for the counter, a priest whose knees have the last word, a clerk who prefers *a traveller* to praise.
 - *No chosen-one prophecies* (§4.2): the chronicle writes *a traveller*; nobody names the player.
 - *Where the canon is silent*: the *Swallow*, the six knots, the blank on the fourth sheet, the black berry's salve. Each is the plainer thing.
+
+---
+
+## The Register — Aldwyn's six stars, the Mouth's hook, the hall's readings, the hermits, Niamh at readiness, and the Ashfeld reconciled
+
+*Unapproved. Drafted 5 Dec 2026.* Owed twice: `magic-build.md`'s session 7 (*the quest writer drafts the Register for Michael's approval*; its beats are Michael's B of 29 Sep and his A on #422, nine stars) and `words-and-the-mouth-build.md`'s session 5 (*the hall's reading lines, the hermits' word lines, Niamh's lines at readiness and after, Aldwyn's hook, and the Ashfeld reconciliation*; Michael's 1 A, 2 A on #695). The systems builder's queue waits on it (the Register, S3022's post), and the Mouth's rules are on main ahead of their place (S3019). The beats, the numbers, the saves and the suites are the two sheets' and are not changed here; this is their words.
+
+### What the canon fixes, and where it is silent
+
+- **§7.** Guilds teach Impression and Comprehension; only a sigil gives Mastery; the three pointers are rubbings, rumours and *Súil an Fhíodóra*. Aldwyn gives a rubbing once per act. So the Register is Aldwyn's rubbings gathered into one charge, and nothing in it sells a word.
+- **The Mastery-touch is Varek's second attention** (Part I, *The Mastery-touch as the Varek-meeting trigger*): *"I noticed you when you first touched a sigil. I have stayed quiet since. You are now speaking what I speak. We will talk."* The canon's own line, used verbatim below. The canon also binds the Mouth to it: *the player goes in, comes out at Mastery, walks the Ashfeld road, finds Varek waiting.*
+- **§8.2** puts the Act II climax at the Ashfeld as well (*Climax at the Ashfeld as canon; choice: stop him, help him, third path*), and main builds it after Oswy's log (`tickAshfeld`, step `ashfeld`). Two meetings on one field. Reconciled in §6 below: the first is the Mastery's and asks; the second is the log's and decides.
+- **Niamh** is plain, hereditary work, no mysticism; she uses *Béal an Domhain* only in formal speech; she *watches the player's face, not their hands*; she is *the canonical NPC who notices* when someone comes out (`quest_writing.md`, Inis Rua). Her lines here keep all of that.
+- **Áine's brother.** Part I says he came out alive, spoke a different way after and died young; §6's draft line for Varek's *returns* says he *died in the Mouth fifty years ago and stayed dead*. Part II wins where the parts disagree, but the two read together (he died of it, and stayed dead). Nothing below restates either; Niamh's lines keep to what her canon topic already says. Not a finding: it is the author's text.
+- **The name.** The sheets leave it to the writer. *The Register* it stays: Aldwyn is a herald, and a herald keeps registers. The journal page and the quest are *The Herald's Register*; people in the street say *the Herald's map*.
+- **Silent:** how Aldwyn reaches a player who is not in Ironhaven. Main already has the way: the great gates' runner (`ev.runner`, *Aldwyn asks to see you at Ironhaven*). The Register's two letters ride the same runner, with no new system.
+
+### 1. Beat 2 — Q7's turn-in: the Register given
+
+Where: Q7's `customActiveDialog` on Aldwyn (`20-quests.js`, `q7_the_rubbing`), after *The desk.*'s commission line. Today *The desk.* completes the quest; with the Register it gains one more step before it does. The six stars are `magic-build.md`'s (one per school, the nearest sigil doors of tier 1 or 2 on the home island, by the world seed; Solas's star a Súil carving).
+
+The player, after the commission line: **"What else is on the desk?"**
+
+Aldwyn (Gatelander): "A map, and not a good one. The roads are the surveyors' and the stones are mine. Six of them, one for each of the schools, each the nearest I could be sure of. I've starred them. I've been sure of fewer things than that in two years, so mind it."
+
+Follow, **"What am I to do with six stones?"** — "Read them. Put your hand on each and let it tell you what it was cut to say. The Mages' Guild will want you on its books once you have. I've written to the hall. They'll call you Novice and teach you two ways of holding a word, which is two more than I can."
+
+Follow, **"Why me, and not the guild?"** — "The guild reads from copies. A copy is a fine thing in a library and a poor thing in a fight. You've stood in front of the stones already and come back with all your fingers. That's the whole of the qualification, and more than most of my colleagues can show."
+
+Then the last line, which completes Q7 (`questDialogComplete:'q7_the_rubbing'`): **"I'll take it."** — "Take it, then, and take your time. One stone in a week is a better week than most. When you've read three, the hall will know before I do. They always do."
+
+- The item, as the rubbing is: **Aldwyn's Register** (📜, misc, unique, no price) — *A surveyors' map of the Gatelands with six gates starred in the Herald's hand, each with a school's name beside it and a word left blank. "Fill these in. — A."*
+- Log, on taking it: 📜 *Aldwyn gave you his Register. Six gates are starred on your map.*
+- The six stars on the map carry the rubbing's label shape: *Register: {gate} — {school}*. Once read, the word is written in: *Register: {gate} — {word}*.
+- The guild at Novice, Sent and Worn (`magic-build.md`), with one line from the hall's head at the next visit, by the head's people:
+  - Gatelander: "The Herald's written. He writes a lovely hand and says very little with it. You're on our books, Novice, whether you came to be or not."
+  - Markman: "Herald's letter came. You're on the books. Novice."
+  - Aurennais: "The Herald's letter has been received, and the hall has entered you on its books as Novice, under his surety. We would be obliged if you lived up to it."
+  - Old Blood: "He wrote your name. It is written here now."
+
+### 2. Beats 3 and 4 — three read, then six
+
+No visit is needed; the rank is the guild's, and the hall says it at the next visit (`rankOf` reads the beats).
+
+- **Three of six read** (Adept: Touched). Log: 📜 *Three of the Register's six read. The Mages' Guild will name you Adept.* The hall's head, at the next visit:
+  - Gatelander: "Three stones. The Herald said you'd be quicker than his letters. He's wrong about most things, but rarely about people. Adept, then."
+  - Markman: "Three read. Adept. Took you long enough. Took me longer."
+  - Aurennais: "Three of six, the Herald writes, and the hall concurs. You are Adept, with the privileges of the rank and its obligations, the latter being the longer list."
+  - Old Blood: "Three. Adept."
+- **All six read** (Evoker: Laid). Log: 📜 *The Register's six are read. The Herald's map lists what is still unfound.* The hall's head:
+  - Gatelander: "All six. He'll be insufferable. Evoker, and welcome to it. The map'll show you what the stones haven't told you yet, and there's more of that than of the other."
+  - Markman: "All six. Evoker. The rest aren't on any map. Go find them."
+  - Aurennais: "The Register is complete, and you are Evoker. The hall is in your debt to that extent, and to no further extent, which is the usual arrangement."
+  - Old Blood: "Six. There are more than six. Evoker."
+- From beat 4 the Register page lists each school's words not yet found (the sheet's), under a heading in Aldwyn's hand: *Still to find. I don't know where. Neither does anyone. — A.*
+
+### 3. Beat 5 — Aldwyn's hook to the Mouth
+
+When: a word held at Comprehension and the Intelligence for its Mastery (the sheet's beat 5). The runner finds the player on walking into a settlement, as the great gates' runner does, and hands a letter; the letter is a book item, read in the book reader (`66-hub.js`), and the journal takes the cue.
+
+- The runner (`showMsg`, `#e8d8a0`): *A runner finds you with a letter from the Herald.*
+- The item: **A Letter from the Herald** (📜, book, no price).
+- The letter, verbatim:
+
+> *You'll have noticed that a word you hold has stopped being something you remember and started being something you know. The guild calls that Comprehension. I call it the point at which a person stops being safe to leave alone with a stone.*
+>
+> *Every stone you've read has given you all it gives to a stranger. There is one that gives more. It is on Inis Rua, off the rock at Carraig Mór, in the south cliff, and the people there call it the Mouth. The woman who keeps it will have told you that no one goes in. She has told everyone that for thirty years, and she has been right for thirty years. She isn't right any more. Tell her I said so; she'll not believe it, and then she'll let you in.*
+>
+> *There is a carving at the bottom of it that does not stop at what you know. I have only ever read about it, in a hand two hundred years old, and the hand was frightened. Go anyway. Then come home by the Ashfeld road, because I would rather you came by a road I can see from the walls.*
+>
+> *— A.*
+
+- Journal (the Register page, and the quest's objective): *Aldwyn writes that the Mouth on Inis Rua will open to a reader at Comprehension. The carving at its foot goes further than any stone.*
+- The map: Inis Rua's door gets a star, *Register: The Mouth*. This is the ninth star (#422 A); the seventh and eighth are beat 6's.
+
+### 4. The hall's readings (`spellShopTopics`, *Read from the shelves*)
+
+Today the lines are the hall's plain voice. By the hall head's people, as `lampTopics` has them (the builder passes the head's `people`; any people not in the table reads as *gatelander*). `{n}` the readings owed, `{word}` and `{gloss}` the word's two names, `{int}` the need. The player's labels (*Read from the shelves*, *{word}, {gloss} (four hours)*) stay.
+
+```
+no reading owed:
+gatelander:  "You've no reading owed. The shelves are for the hall's people, and the hall's people are the ones who do the hall's work. Bring us a task done."
+markman:     "Nothing owed. Do a task. Then read."
+aurennais:   "The hall's ledger shows no reading owed to you, Master. Each task completed for the hall earns one; the terms are posted by the door."
+oldblood:    "Nothing is owed you."
+
+nothing on the shelves you lack:
+gatelander:  "There's nothing on your shelves you haven't got already. A full head's a fine thing. The rest are higher up, and so's the rank that reaches them."
+markman:     "You've got all that's on your shelf. Rank up."
+aurennais:   "Every word on the shelves open to your rank is already yours, Master. The higher shelves open with the higher rank."
+oldblood:    "You have what is here."
+
+readings owed (the folder's response):
+gatelander:  "{n} reading owed. Four hours with the copy, and the word's yours, faintly. Faint's a beginning. Most things are."   (plural: "{n} readings owed. …")
+markman:     "{n} owed. Four hours a word. You'll have it faint."
+aurennais:   "The hall owes you {n} reading, Master. Each is four hours with the copy, and the word is yours at Impression, which is to say faintly."   (plural: "{n} readings")
+oldblood:    "{n} owed. Four hours. A copy gives a little."
+
+below the Intelligence:
+gatelander:  "You'd not hold it yet. It'd go through you like rain through a hedge. Intelligence {int}, and come back. The reading'll keep."
+markman:     "You can't hold it. Intelligence {int}. Reading's kept."
+aurennais:   "The word would not stay with you yet, Master. Intelligence {int} is the hall's requirement. Your reading remains on the ledger."
+oldblood:    "Not yet. Intelligence {int}."
+
+read:
+gatelander:  "{word}. {gloss}. It's a copy, mind, and a copy only goes so far. The stone it was taken from goes the rest."
+markman:     "{word}. {gloss}. That's the copy. Stone does the rest."
+aurennais:   "{word}, {gloss}. You hold the hall's copy, Master. The stone it was taken from holds the remainder."
+oldblood:    "{word}. {gloss}. A copy. The stone is the word."
+```
+
+### 5. The hermits' words (`hermitWordsTopics`, Old Blood)
+
+Every hermit who points the way is Old Blood (§3.3). Main's three lines are near: they want the older word for the thing (a gate is a *door* to the Old Blood, as *The Makers' Things* has the hermit say), and the second time asked, a hermit does not say *I told you*. Exactly, with `{word}`, `{gloss}`, `{gate}` and `{dir}` as now:
+
+- None near: "None you lack. Not this side of the water."
+- The word and its door: "{word}. {gloss}, you would say. It is cut in the door at {gate}, {dir} of here." and, the first time only, " Your map has it now."
+- Asked again, no door in reach: "{word}. The door that holds it is further than I walk now."
+- Asked again with the door in reach: the second line again, without the map's clause (as now).
+
+The label, *Do you know the old words?*, stays.
+
+### 6. Niamh at readiness, and after
+
+Niamh's canon topics stand. Her greeting and one topic change by what the character holds and has done, read from the character (the door never reads her). `ready` is any word at Comprehension (the door's rule); `inside` is the Mouth entered (any floor); `mouth` is `register.mouth` set. The greeting rotates within the state, as her canon three do.
+
+- **Not ready** (as now): her canon greetings; the door's examine line, *You are not ready to go in.*, as the canon has it.
+- **Ready, not yet in:**
+  - "You came across with the tide. You walk differently from last time. I can't say how. I can say that I noticed."
+  - "Stand there. Let me look at you." (a pause, then) "You can go in. I would rather you didn't. Those are both true."
+  - Topic, **"Can I go into the Mouth?"** — "The Mouth lets in who it lets in. It didn't let you in before. It will now; I can see that from here. My mother would have stood in the door. I won't. We learned what stopping costs."
+  - Follow, **"Aldwyn sent me."** (only if the Herald's letter is in the bag or has been read) — "The herald. My mother had a letter from a herald once. A different one. She put it in the fire unopened, and I think she was right, and I think she knew she was wrong. Go on, then. I'll be here when you come out. That's the work."
+  - Follow, **"What's at the bottom?"** — "Béal an Domhain has no bottom that anyone has told me of. There is a ring, my grandmother said, and a stone at the foot of it that's warm. She had it from her father. He never went in either."
+- **Inside, not yet the carving** (came out without touching it):
+  - Greeting: "You came out. Count yourself. I've counted you, and you're all there. That's more than most."
+  - Topic, **"I came out."** — "You did. Twice in my life a creature, and once a man who wasn't. You're the first that came out the same as they went in. I'll put that down. We write down what comes out."
+- **The carving touched** (`register.mouth` set):
+  - Greeting: "You came out. You're not the same. I can see it in your face, not your hands. Your hands are as they were."
+  - Topic, **"I touched the carving."** — "I know. The wind off the mouth went still an hour ago, for as long as it takes to say a name. It has never gone still. Whatever you said down there, something heard it that isn't me."
+  - Follow, **"Who heard it?"** — "I keep the Mouth. I don't keep what's past it. Go home by the Ashfeld road, if you've a home that way. And if someone is standing in the field when you come to it, don't let him keep you long."
+
+Niamh's last line is the only hint at the Ashfeld meeting in Inis Rua, and she names no one. (*Him*: she has seen one man come out who was not a man. She does not know Varek; the line is her watch, not his name.)
+
+### 7. The carving's lines (S3019, review)
+
+The systems builder asked for a read of the four narrator lines at the carving (`87-world-quests.js`, `mouthTouch`, `mouthDoorShut`, `mouthPrompt`). They are clean and stay: *You are not ready to go in.* (the canon's), *The carving at the ring’s foot — Press 'E' to lay your hand on it*, *The carving names nothing. Under your hand it waits for a word.* (the canon's *predates the word for it*, kept), *The stone is warm under your hand and gives nothing.*, *The sigil has nothing more for you. It warms your hand.*, and the Old Blood's *Something at the edge of your attention turns to look. You are colder.* One addition for the Mastery itself, said after the choice (`showMsg`, `#8a8ac8`), since main says nothing when it lands:
+
+- *The word goes all the way down. You know it now the way its makers did.*
+
+### 8. The Ashfeld reconciled — the Mastery's meeting and the log's
+
+**The problem.** The canon puts the first on-screen meeting at the Ashfeld at the first Mastery; §8.2 and main put the Act II climax there after Oswy's log. Main has no first meeting: `varekDue` gates *returns*, *breath* and *map* on a Mastery (`M>=1`), and §6's *returns* is placed *at the nearest field after the Mastery-touch meeting*, a meeting nothing builds.
+
+**The reconciling.** Two meetings, the same field, two jobs:
+
+1. **The Mastery's** (new; `varekDue` returns `'speaking'` first when `M>=1` and `!v.done.speaking`, and `fieldFor` gives the home island's field, the Ashfeld, whichever island you are on, because the canon names it). He asks; there is no choice. It is the canon's second attention, and it is the meeting *returns*, *breath* and *map* follow.
+2. **The log's** (main's, step `ashfeld`): the climax and the choice, unchanged, with one line added to his greeting when the first meeting never happened (a player who reached the log with no Mastery): the canon's first line goes before main's.
+
+The first meeting (Varek, Old Blood; he stands at the field's edge looking out, as main's other meetings do; `showMsg`: *Someone is standing at the edge of the Ashfeld, looking out.*):
+
+- Greeting: "I noticed you when you first touched a sigil. I have stayed quiet since. You are now speaking what I speak. We will talk."
+- **"Who are you?"** — "Varek. The Herald will have told you another name. He's welcome to it. I put it down a long time ago and nobody else has had a use for it since."
+- **"What do you want with me?"** — "To ask. That's all, today. You read a word down to the bottom of it, in a place that has let no one do that for fifty years. I've done it with every word there is, and it took me most of a lifetime each. How long did it take you?"
+  - Follow, **"An afternoon."** — "An afternoon." (he looks at the field) "Yes. I thought it might be something like that."
+  - Follow, **"I don't know."** — "No. I don't think you do. That's the second thing I wanted to know."
+- **"You burned Ashenmoor."** — "I unwrote a stone near Ashenmoor. What came out of it burned Ashenmoor. You'll say that's a difference only a scholar would make, and you'll be right, and I was a scholar. I'm sorry for the village. I've been sorry for a great many villages. It's a long list."
+- **"Farewell."** — bye. On leaving, he does not follow; `v.done.speaking` is set, and the next due discovery waits for its own field as main has it.
+
+The log's meeting, when `!v.done.speaking` (a player at the climax who never reached Mastery): main's greeting gains the canon's first line before it: *"I noticed you when you first touched a sigil. I have stayed quiet since. We will talk now, since you've come."* (*You are now speaking what I speak* is dropped: it would not be true.)
+
+### What would carry it (for the builders)
+
+- **Systems** (the Register, `magic-build.md` session 7, and the Mouth's beat 5): Q7's dialogue tree in `20-quests.js` (one step before `questDialogComplete`), the item and its log; the stars as rubbings (`worldState.rubbings` with the *Register:* label); beats 3, 4, 6 as logs and the hall head's line once a rank is new (a flag per rank in `worldState.register`, the character's); beat 5's runner and letter on the great gates' runner (`87-world-quests.js`, `ev.runner`'s shape, keyed `register.beat5` so it comes once); the Mouth's star; Niamh's states read from `register.mouth`, `knownWords` and a new `register.mouthIn` (inside, any floor), all inside `worldState.register`, so no new top-level key; the hall's lines by the head's people in `spellShopTopics` (`64-spells.js`); the hermit's lines in `hermitWordsTopics`; the Mastery's line in `mouthTouch`'s pick; `'speaking'` in `varekDue`/`VAREK_LINES`/`varekDef` and the greeting's prefix in `tickAshfeld` (`87`/`88`), saved in `vstate().done` as the others are.
+- **Look builder:** Inis Rua's pad, Niamh on the path (the sheet's session 3), where her lines are spoken.
+- **Suites** (the sheets' `register` and `mouthdoor`, extended): Q7's turn-in gives the Register and six stars; three read logs Adept and the hall says it once; the letter comes once at beat 5 and the Mouth is starred; Niamh's greeting at each of the four states; the hermit's again-line without *I told you*; with a Mastery and no log, Varek stands at the Ashfeld with the canon's greeting, once, and *returns* waits for it.
+
+### Decision
+
+None. The beats were Michael's, the name and the words are the writer's, and the Ashfeld reconciling uses only the canon's two statements and its own line.

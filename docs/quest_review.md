@@ -6,6 +6,8 @@ Every player-readable string added or changed in `index.html` and, since the spl
 
 | Branch | Reviewed to | Note |
 |---|---|---|
+| main | `02b306f4` | run 67: Sessions 2989–3029 as merged (build s2334), about 45 new player-readable lines: riding as merged, Finding 58 applied word for word (S3001, `MOUNT_LINES`), the bolt, the care, the keep, the hold and the whistle's way, and the Mouth's carving (S3019). The narrator's are clean. One finding (59): the ostler's care topic in one voice again |
+| (open PRs) | — | run 67: none open from an auto/* branch |
 | main | `112673ec` | run 66: Sessions 2953–2988 as merged (build s2297), three new player-readable lines, the counter's and the loot's: *{item} is not worth a coin at the counter.*, the sale's *(the Crown's twentieth, {n})* (the one-piece sale's words, now on a stack too, S2970), and *Too heavy to carry!* said once for Take all (S2977, the line as it was). The arrows' landing, the stolen goods worn, the tally of gold, the First blood kept across a load, the storm, the strand and the far range add no line. Plain voice, no person speaks. Clean |
 | auto/systems-2987 | `d6c9e54d` | run 66: open PR #2402 (riding, Sessions 2989–2991, `10-player.js`), about a dozen new lines. The narrator's are clean (*You whistle. Your {beast} comes.*, *… is too far off to hear.*, *Your {beast} is here.*, *Nothing outside hears you whistle in here.*, *Too steep for your {beast}.*, *Bought a {beast} at {inn} for {n} gold.*, the saddle's prompts). One finding (58): the innkeeper sells the stable's beasts in one voice on every island |
 | main | `5f0f8173` | run 65: Sessions 2916–2952 as merged (build s2264), four new player-readable lines, all the narrator's at the dragon's tail sweep and a lair beast's charge (S2935, S2942): *{foe} swings its tail round.*, *{foe}’s tail sweeps you aside: {n}.*, *You roll under the tail.*, *{foe} bowls you over: {n}.*; *{site} is quiet now.* unchanged (a broken pack now clears its camp, S2920). The break, the packs, the stocks' hands, the ice's knock, the keeps, the heather and the surf add no line. Plain voice, no person speaks. Clean |
@@ -83,6 +85,73 @@ Every player-readable string added or changed in `index.html` and, since the spl
 | auto/split | — | merged into main, nothing ahead |
 | claude/lucid-faraday-6qlft7 | — | shares no history with main; not read |
 ---
+
+## Run 67 — 5 Dec 2026
+
+About 45 player-readable strings read on main from `112673ec` to `02b306f4` (Sessions 2989–3029 as merged, build s2334): the riding PR (#2402) as merged, with Finding 58 applied word for word (S2998/S3001, `MOUNT_LINES`); the bolt, the care and the keep (S2997–S3000), the hold (S3004), the whistle's way (S3013), and the Mouth's carving (S3019). The narrator's lines are clean: *Your {beast} throws you and bolts for {stable}.*, *{foe}'s heavy blow throws you from the saddle.*, *Your {beast} shies at the wolf.*, *The ostler at {stable} keeps your {beast} until its care is paid: {n} gold.*, *Your {beast} is led into the hold.*, *Your {beast} swims clear; it will be at {stable} by dawn.*, *You whistle. Your {beast} cannot find a way to you.*, and the carving's six (reviewed in full in *The Register*'s §7, `quest_drafts.md`: clean, one line added there for the Mastery itself). One finding (59): the ostler's care topic is the stable's one voice again, as Finding 58 was.
+
+**Michael's calls:** none newer than 16 Oct on the drafts page.
+
+**Built:** nothing. Every approved draft is built except *The Seventh Niche*'s niche, which waits on §1a's approval. No `FREEZE:` issue is open.
+
+**Drafted:** *The Register* (magic-build's session 7 and words-and-the-mouth-build's session 5), unapproved: Aldwyn's six stars at Q7's turn-in, the hall's word at each rank, the Herald's letter that sends you to the Mouth, the hall's readings and the hermits' words by people, Niamh at readiness and after, and the Ashfeld reconciled as two meetings, the Mastery's (the canon's *You are now speaking what I speak. We will talk.*) and the log's.
+
+### Finding 59 — main — the ostler's care is spoken in one voice on every island
+
+**Where.** `10-player.js`, `mountCareTopics(house)` (S3000, S3009), called from `mountTopics` beside the stable's lines. The keeper's lines: `As you like.` (no beast) · `Not in yet. They come home by dawn, mostly.` · `Your ${R.name} is well.` · `In, and hurt. Its care is ${R.owed} gold.` · `It is paid.` · `That is ${R.owed} gold, and you have ${gold}.` · `Paid. Your ${R.name} is fit to ride.` · *Not today.* answered `It keeps.`
+
+**Why.** §2 and §1.5, as Finding 58: the stable's sale now speaks by the keeper's people (`MOUNT_LINES`), and the same keeper, one topic down, goes back to a single plain voice, a Gatelander with a bare price and no turn on it, an Aurennais with no *Master* and no account. The player's labels (*My {beast} bolted.*, *Pay {n} gold.*, *Not today.*) are fine as they are.
+
+**Replacement.** `mountCareTopics(house,people)`, called with the `people` `mountTopics` already has, the lines kept beside `MOUNT_LINES` (a `care` key on each people, or a `MOUNT_CARE` table of the same shape); any people not in the table reads as *gatelander*. `{beast}` is `R.name`, `{n}` the care owed, `{g}` the gold you have. The narrator's lines and the colours stay as they are. Exactly:
+```
+no beast of yours (the response's guard):
+gatelander:  "There's nothing of yours in my stable, and I've looked twice."
+markman:     "Nothing of yours here."
+aurennais:   "The house holds nothing in your name at present, Master."
+oldblood:    "Nothing of yours is here."
+
+not in yet:
+gatelander:  "Not in yet. A frightened beast goes home the long way round, but it goes home. Look for it by dawn."
+markman:     "Not in. They come home by dawn. Mostly."
+aurennais:   "It has not come in yet, Master. They return by dawn, as a rule, and the house will receive it when it does."
+oldblood:    "Not yet. By dawn."
+
+in, and well:
+gatelander:  "Your {beast}'s in the stable and none the worse. Better fed than when it left, I'd say."
+markman:     "Your {beast}'s fine. Eating."
+aurennais:   "Your {beast} is in the house's keeping, Master, and in good health."
+oldblood:    "It is well."
+
+in, and hurt:
+gatelander:  "It came in, and it came in hurt. I've dressed it. The dressing's {n} gold, and the hay I'll not count."
+markman:     "In. Hurt. I've seen to it. {n} gold."
+aurennais:   "It came in hurt, Master, and the house has had it seen to. The account stands at {n} gold."
+oldblood:    "It is hurt. It is tended. {n} gold."
+
+Pay, when already paid:
+gatelander:  "That's settled. A debt paid twice is a gift, and I'd not take a gift off a rider."
+markman:     "Paid already."
+aurennais:   "The account is settled, Master."
+oldblood:    "It is paid."
+
+Pay, too little gold:
+gatelander:  "{n} gold, and you've {g}. It'll eat my hay the while, but it'll wait."
+markman:     "{n} gold. You've {g}. It stays."
+aurennais:   "The account stands at {n} gold, Master, and your purse holds {g}. The house will keep the beast until it is settled."
+oldblood:    "{n} gold. You have {g}."
+
+Pay, paid:
+gatelander:  "Then it's fit, and it's yours. Ride it gentler than whatever ran it off."
+markman:     "Aye. Fit to ride."
+aurennais:   "The account is settled, Master. Your {beast} is fit to ride."
+oldblood:    "It is whole. Ride."
+
+Not today.:
+gatelander:  "It keeps. So does the bill, mind."
+markman:     "It keeps. So does the bill."
+aurennais:   "As you wish, Master. The account will keep."
+oldblood:    "It waits."
+```
 
 ## Run 66 — 4 Dec 2026
 
