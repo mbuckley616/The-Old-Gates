@@ -713,7 +713,7 @@ function showIntroFade(archetypeId){
 }
 
 function ccBegin(){
-  try{const c=JSON.parse(localStorage.getItem('og_carry')||'null');if(c){window._ogCarry=c;localStorage.removeItem('og_carry');}}catch(e){} // v80 — the loom released: a new world, same name
+  if(SS_JUMP==null)try{const c=JSON.parse(localStorage.getItem('og_carry')||'null');if(c){window._ogCarry=c;localStorage.removeItem('og_carry');}}catch(e){} /* S3055 — a jump's opening never takes the player's carried world */ // v80 — the loom released: a new world, same name
   // Read name. Empty/whitespace falls back to the placeholder default.
   const nameEl=document.getElementById('cc-name');
   if(window._ogCarry&&window._ogCarry.name&&nameEl&&!nameEl.value)nameEl.value=window._ogCarry.name;
