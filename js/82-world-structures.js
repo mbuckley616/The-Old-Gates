@@ -2291,6 +2291,27 @@
   // a lantern's housing round its middle: a base plate, four ribs, a pyramid cap with a ring on top (s the half-width)
   function lanternCage(add,s,h,z,y){y=y||0;add(SK.rbox(2*s+.04,.035,2*s+.04,.012,1),IRON,0,y-h/2-.02,z);for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])add(SK.cyl(.012,.012,h,4),IRON,a*s,y,z+b*s);
     add(SK.cone(s*1.55,h*.45,4),IRON,0,y+h/2+h*.2,z,0,Math.PI/4,0);add(SK.torus(.035,.01,3,8),IRON2,0,y+h/2+h*.48,z);}
+  /* Session 3037 (the look sheets' town at night, the critic of 5 Dec: "the square is lit blue and flat … almost no warm light in this frame";
+     P10b's Night, OG-147: warm points of fire against cold blue) — on the new look a town's lamps read as fire. Each lantern's glass
+     and flame go a deep amber, bright enough for the bloom to catch, and every lamp of the town gets a halo: one THREE.Points a size
+     (the posts and the harbour's lamps, which carry a light, at 3 m; the shops' wall lanterns at 1.5 m), additive, so two draws a town.
+     The halos join S.lamps, so the lamps' switch (tickSettlements) shows them from dusk to dawn. A lamp with a light burns at 3.2,
+     not 2.4 (l.on), in a deeper orange than 0xffb050, which the moon's blue turned to white on the cobbles. Called once, before the bake. */
+  let _haloTex=null;
+  function lampHaloTex(){if(_haloTex)return _haloTex;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);
+    gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.12,'rgba(255,255,255,.55)');gr.addColorStop(.4,'rgba(255,255,255,.14)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);
+    return _haloTex=new THREE.CanvasTexture(c);}
+  const LAMP_HALO={lit:{size:3,op:.7},wall:{size:1.5,op:.7},col:[1,.4,.1],pane:[1,.56,.2],paneK:1.8,flame:[1,.78,.42],flameK:3,light:0xff8a36,on:3.2};
+  function lampHalos(S){if(!(typeof LAND!=='undefined'&&LAND.on)||!S||!S.lamps||!S.lamps.length)return;
+    const H=LAMP_HALO,pts={lit:[],wall:[]};
+    for(const l of S.lamps){const g=l.glass;if(!g||!g.isObject3D||g.isPoints)continue;
+      g.traverse(o=>{if(!o.isMesh||!o.material||!o.material.isMeshBasicMaterial)return;const f=o.geometry&&o.geometry.type==='ConeGeometry';
+        o.material.color.setRGB(...(f?H.flame:H.pane)).multiplyScalar(f?H.flameK:H.paneK);});
+      if(l.light){l.on=H.on;if(l.light.distance<=16)l.light.color.setHex(H.light);}
+      (l.light?pts.lit:pts.wall).push(g.position.x,g.position.y,g.position.z);}
+    for(const k of ['lit','wall']){const P=pts[k];if(!P.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+      const m=new THREE.PointsMaterial({map:lampHaloTex(),color:new THREE.Color(...H.col),size:H[k].size,sizeAttenuation:true,transparent:true,opacity:H[k].op,depthWrite:false,blending:THREE.AdditiveBlending});
+      const p=new THREE.Points(geo,m);p.name='lamp halos';p.userData.noBake=true;p.frustumCulled=false;p.renderOrder=3;p.visible=false;S.group.add(p);S.lamps.push({glass:p,light:null});}}
   // a lamp post: a stone footing, a lathed iron post with collars and a finial, a scrolled arm and the lantern hung at .42
   function lampPostGeo(){const P=[],add=ironAdd(P);
     add(SK.rbox(.46,.22,.46,.05,1),0x7a746a,0,.09,0,0,0,0,.06);

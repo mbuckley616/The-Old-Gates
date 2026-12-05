@@ -1565,12 +1565,13 @@
      windows, a blue moonlit night with every window amber") — the Gatelands kit's panes by the hour, on its two shared materials, so no
      draw is added: the lamplit panes (one in seven, glMats().lit) from a faint 0.25 by day to 2.4 at night, and every other pane
      (glMats().glass) from dark by day to an amber 0.75. Both follow the dusk's and the dawn's smoothstep (_nightFactor). Indoors the panes
-     are the room's own material, so this is the street's only. */
+     are the room's own material, so this is the street's only. Session 3037: both a deeper amber (the lamplit (1,.66,.32) → (1,.5,.2), the rest
+     (1,.6,.26) → (1,.48,.16)) and the rest at 1.2 by night, not 0.75: P10b's Night is orange windows against blue, and the old hue read peach. */
   let _kitWinF=-1;
   function kitWindowsTick(){if(!(typeof LAND!=='undefined'&&LAND.on)||typeof PKIT==='undefined'||!PKIT.gl||typeof _nightFactor!=='function')return;
     const f=Math.round(_nightFactor()*100)/100;if(f===_kitWinF)return;_kitWinF=f;const M=PKIT.gl.mats();
-    if(M.lit)M.lit.emissiveIntensity=.25+2.15*f;
-    if(M.glass){if(!M.glass.userData.amber){M.glass.userData.amber=1;M.glass.emissive.setRGB(1,.6,.26);}M.glass.emissiveIntensity=.75*f;}}
+    if(M.lit){if(!M.lit.userData.amber){M.lit.userData.amber=1;M.lit.emissive.setRGB(1,.5,.2);}M.lit.emissiveIntensity=.25+2.15*f;}
+    if(M.glass){if(!M.glass.userData.amber){M.glass.userData.amber=1;M.glass.emissive.setRGB(1,.48,.16);}M.glass.emissiveIntensity=1.2*f;}}
   function tickLampLine(){try{kitWindowsTick();}catch(e){}
     const on=activeZoneId==='world'&&!(typeof isInterior==='function'&&isInterior())&&typeof lampsOn==='function';
     const s=on?lampLineNear():null,mins=worldState.gameTimeMinutes;
