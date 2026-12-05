@@ -52,6 +52,26 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
       return { discs: out.map(({ e, ...d }) => d), faceFur: +(s / Math.max(1, n)).toFixed(3), faceN: n, tint }; });
     check(`the owl's face: two feather dishes facing forward (${ow.discs.map(d => d.face).join(', ')}° off the head's way), each eye in its own (${ow.discs.map(d => d.off).join(', ')} of the dish off its axis), no fur through them (${ow.faceFur}, 1 without the face's flesh), its hue's roll held to ${ow.tint}`,
       ow.discs.length === 2 && ow.discs.every(d => d.face < 35 && d.off < .1 && d.depth > -1 && d.depth < 1.5) && ow.faceN > 20 && ow.faceFur < .35 && ow.tint <= .016, ow); }
+  // the owl's face flush (Session 3042, the critic of 5 Dec: the dishes "stand forward of the head like a pair of goggles … The dishes need to
+  // sit back into the head and meet in the middle"): the two dishes meet on the face's middle line and neither crosses it, neither has a
+  // cup wall behind its rim, and at the outer edge a dish stands at most a little ahead of the furred head beside it (the ruff's fur).
+  // Read at rest in the body's space: the hide's points with their fur's length out along their normals, the dishes' points in their bones'
+  { const of = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), C = K.build(K.genome('owl', 'owl:check')); C.root.updateMatrixWorld(true);
+      const H = C.B.headFrame, head = C.byName.head, discs = []; head.traverse(o => { if (o.name === 'disc') discs.push(o); });
+      let hide = null; C.root.traverse(o => { if (o.name === 'hide') hide = o; }); const fl = K.PLANS.owl.fur.len, P = hide.geometry.attributes.position, N = hide.geometry.attributes.normal, F = hide.geometry.attributes.aFur;
+      const hp = []; for (let v = 0; v < P.count; v++) { const p = new THREE.Vector3().fromBufferAttribute(P, v); hp.push(p.addScaledVector(new THREE.Vector3().fromBufferAttribute(N, v), fl * F.getX(v))); }
+      const hb = C.B.by.head.p, mid = [], cross = [], back = [], stand = [];
+      for (const d of discs) { d.updateMatrix(); const g = d.geometry, Q = g.attributes.position, pts = []; let ymin = 0; g.computeBoundingSphere(); const R = g.boundingSphere.radius;
+        for (let i = 0; i < Q.count; i++) { ymin = Math.min(ymin, Q.getY(i)); pts.push(new THREE.Vector3().fromBufferAttribute(Q, i).applyMatrix4(d.matrix).add(hb)); }
+        const sd = Math.sign(pts.reduce((s, p) => s + p.x, 0)), inner = Math.min(...pts.map(p => p.x * sd)); mid.push(+(inner * 1000).toFixed(1)); cross.push(inner < -.0005);
+        back.push(+(-ymin / R).toFixed(2));
+        const xs = pts.map(p => p.x * sd), xo = Math.max(...xs), outer = pts.filter(p => p.x * sd > xo - .006); let worst = -1;
+        for (const p of outer) { const f = p.clone().sub(H.base).dot(H.dir), near = hp.filter(h => Math.abs(h.y - p.y) < .008 && Math.abs(h.x - p.x) < .015 && h.x * sd > 0);
+          if (near.length) worst = Math.max(worst, f - Math.max(...near.map(h => h.clone().sub(H.base).dot(H.dir)))); }
+        stand.push(+(worst * 100).toFixed(2)); }
+      return { mid, cross, back, stand }; });
+    check(`the owl's face flush: its dishes meet ${of.mid.join(', ')} mm from the middle line, crossing it: ${of.cross.some(Boolean)}, no cup wall (their backs ${of.back.join(', ')} of their radius), the outer edges ${of.stand.join(', ')} cm ahead of the furred head beside them`,
+      of.mid.length === 2 && of.mid.every(m => Math.abs(m) < 1.5) && !of.cross.some(Boolean) && of.back.every(b => b < .3) && of.stand.every(s => s < .6), of); }
   // the greylag goose (Session 3036): its neck carried up standing and stretched out level ahead in flight (the plan's `neckFly`), the head
   // turned back so the bill points on the way; the bill blunt (the beak's `tip`), and the bird 0.6–0.75 m to its crown standing
   { const go = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), C = K.build(K.genome('goose', 'goose:check')), out = {};
@@ -64,6 +84,17 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
       return out; });
     check(`the goose's neck: up ${go.stand.rise}° standing (its crown ${go.stand.crown} m), out ${go.soar.rise}° in flight with its head ahead, the bill ${go.soar.bill}° off level aloft, blunt (its end ${go.stand.tip} of its base)`,
       go.stand.rise > 50 && go.soar.rise < 25 && go.soar.ahead && Math.abs(go.soar.bill) < 30 && go.stand.tip > .3 && go.stand.tip < .7 && go.stand.crown > .55 && go.stand.crown < .8, go); }
+  // the goose's head (Session 3041, the critic of 5 Dec: "a traffic-cone cylinder stuck into a fur ball"): the forehead runs down into the
+  // bill in a tone no fur grows from, so the hide round the bill's root is close to bare and reaches it; the bill a duller orange-pink, its
+  // end a pale nail. Read at rest, in the body's own space (the hide's positions and the bones' rest places)
+  { const gh = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), C = K.build(K.genome('goose', 'goose:check'));
+      let b = null, hide = null; C.byName.head.traverse(o => { if (o.isMesh && o.geometry.type === 'CylinderGeometry') b = o; }); C.root.traverse(o => { if (o.name === 'hide') hide = o; });
+      const base = C.B.by.head.p.clone().add(b.position), P = hide.geometry.attributes.position, F = hide.geometry.attributes.aFur, p = new THREE.Vector3();
+      let near = 1, n = 0, fur = 0; for (let v = 0; v < P.count; v++) { p.fromBufferAttribute(P, v); const d = p.distanceTo(base); near = Math.min(near, d); if (d < .02) { n++; fur += F.getX(v); } }
+      const hsl = {}; b.material.color.getHSL(hsl); const nail = b.children.find(o => o.name === 'nail');
+      return { near: +near.toFixed(4), n, fur: +(fur / Math.max(1, n)).toFixed(2), sat: +hsl.s.toFixed(2), hue: Math.round(hsl.h * 360), nail: !!nail, nailAt: nail ? +(nail.position.y / b.geometry.parameters.height).toFixed(2) : 0 }; });
+    check(`the goose's bill grows from its face: the hide ${gh.near} m from the bill's root, ${gh.n} hide points within 2 cm of it at fur ${gh.fur}; the bill orange-pink (hue ${gh.hue}°, saturation ${gh.sat}), a pale nail at its end (${gh.nailAt} along)`,
+      gh.near < .025 && gh.n > 10 && gh.fur < .5 && gh.sat < .75 && gh.hue > 10 && gh.hue < 35 && gh.nail && gh.nailAt > .85, gh); }
   // the coats (Session 845): the cow pied, the badger's face white with its stripes, read off the vertex colours
   const coats = await page.evaluate(async () => { const K = await import('./creatures.js'), out = {};
     for (const plan of ['cow', 'badger']) { const C = K.build(K.genome(plan, plan + ':check')), col = C.meshes[0].geometry.attributes.color, n = col.count; let pale = 0, dark = 0;

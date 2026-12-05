@@ -81,7 +81,7 @@ P.head = (B, o) => {
   B.bone(hn, parent, base);
   B.meat(hn, base, base.clone().addScaledVector(dir, len * .42), r, r * .92, { s, tone: o.tone });
   const m = o.muzzle; if (m) { const a = base.clone().addScaledVector(dir, len * .35), b = base.clone().addScaledVector(dir, len).addScaledVector(up, -(m.drop || 0) * len);
-    B.meat(hn, a, b, m.r * S, m.r * S * (m.taper ?? .62), { s: m.s || s, tone: o.tone });
+    B.meat(hn, a, b, m.r * S, m.r * S * (m.taper ?? .62), { s: m.s || s, tone: m.tone || o.tone, tk: m.tk }); /* `tone`, `tk` (Session 3041): the goose's forehead runs into its bill in a tone no fur grows from */
     if (m.nose) B.bit(hn, ball(m.r * S * .42, B.tone('dark'), b.clone().addScaledVector(dir, m.r * S * .35).addScaledVector(up, m.r * S * .25), .35)); }
   if (o.jaw) { const j = base.clone().addScaledVector(dir, len * .3).addScaledVector(up, -r * .5); B.bone('jaw', hn, j);
     B.meat('jaw', j, base.clone().addScaledVector(dir, len * o.jaw.len).addScaledVector(up, -r * o.jaw.drop), o.jaw.r * S, o.jaw.r * S * .55, { tone: o.tone }); }
@@ -101,8 +101,12 @@ P.head = (B, o) => {
   // through them and the head's feathers run up to their rims
   if (o.disc) { const e = o.eyes[0], R = o.disc.r * r, f = e.f - (R * (o.disc.face ?? .9) + e.r * S * .4) / len;
     B.meat(hn, at(f, e.up, -e.out), at(f, e.up, e.out), R * (o.disc.face ?? .9), R * (o.disc.face ?? .9), { tone: o.disc.tone || 'disc', tk: 6, group: 'face' }); }
+  // a ruff (Session 3042, the critic of 5 Dec: the dishes "stand forward of the head like a pair of goggles"): a furred ridge down each side
+  // of the face, round the dish's outer edge, so the head's feathers rise to the rim and hide the cup's wall; `f` along the head, `out`
+  // past the eye, `h` its half-height and `r` its radius, all in the head's radius
+  if (o.disc?.ruff) { const e = o.eyes[0], F = o.disc.ruff; for (const sd of [1, -1]) B.meat(hn, at(F.f, e.up + F.h, (e.out + F.out) * sd), at(F.f, e.up - F.h * .8, (e.out + F.out * .8) * sd), F.r * r, F.r * r * .8, { tone: o.tone }); }
   if (o.disc) for (const sd of [1, -1]) B.bit(hn, facialDisc(o.disc, o.eyes[0], S, r, at, dir, up, sd, B.tone(o.disc.tone || 'disc'), B.tone(o.disc.rimTone || 'rim'), rng(B.g.seed + (sd > 0 ? 5 : 6))));
-  if (o.beak) B.bit(hn, beak(o.beak, S, B.tone('horn'), at(o.beak.f ?? 1, o.beak.up || 0, 0), dir)); // `f` (Session 3032): the owl's sits out at its face, not inside the head's fur
+  if (o.beak) B.bit(hn, beak(o.beak, S, B.tone('horn'), at(o.beak.f ?? 1, o.beak.up || 0, 0), dir, o.beak.nail && B.tone('nail'))); // `f` (Session 3032): the owl's sits out at its face, not inside the head's fur
   // a crown (Session 1936, OG-040's Stormplume: a red patch on the crown above the beak): a low ellipsoid of bare skin laid along the
   // skull's top, `f` along the head, `up` its height in the head's radius (out past the fur where a plan has fur), `len` its length in the
   // head's length, `w` and `h` its half-width and half-height in the head's radius; matte, its own tone (`comb` by default)
@@ -698,22 +702,32 @@ function crystals(o, S, c, p, side, r) {
 function facialDisc(o, e, S, r, at, dir, up, sd, c, rimC, rnd) {
   const R = o.r * r, dep = (o.depth ?? .28) * R, lip = o.lip ?? .14, N = 10, prof = [];
   for (let i = 0; i <= N; i++) { const t = i / N; prof.push(new THREE.Vector2(R * t, -dep * (1 - t * t))); }
-  prof.push(new THREE.Vector2(R * (1 + lip * .6), dep * .06), new THREE.Vector2(R * (1 + lip), -dep * .5), new THREE.Vector2(R * (1 + lip * .4), -dep * 1.6), new THREE.Vector2(R * .7, -dep * 2.6));
+  prof.push(new THREE.Vector2(R * (1 + lip * .6), dep * .06), new THREE.Vector2(R * (1 + lip), -dep * .5));
+  if (!o.join) prof.push(new THREE.Vector2(R * (1 + lip * .4), -dep * 1.6), new THREE.Vector2(R * .7, -dep * 2.6)); /* a joined face has no cup wall: the ruff's fur closes its edge */
   const SEG = 40, g = new THREE.LatheGeometry(prof, SEG), P = g.attributes.position, col = new Float32Array(P.count * 3), streak = [];
+  // `join` (Session 3042): the two dishes meet in the middle as one face, so the dark rim runs round the outside only and fades where a
+  // dish faces its fellow; the way toward the middle, in the lathe's own plane
+  const n = dir.clone().applyAxisAngle(up, sd * (o.splay ?? 22) * DEG).normalize(), q = new THREE.Quaternion().setFromUnitVectors(UP, n), inL = V(-sd, 0, 0).applyQuaternion(q.clone().invert()), inH = Math.hypot(inL.x, inL.z) || 1;
   for (let k = 0; k < SEG; k++) streak.push(.55 + .45 * rnd());
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), d = Math.hypot(x, z) / R, a = (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1, k = Math.floor(a * SEG * 3) % SEG;
     // the lines: every third ray darker by its own amount, faint at the eye and strongest mid-dish; the rim dark past .86
-    const line = (Math.floor(a * SEG * 3) % 3 === 0 ? streak[k] : 0) * sstep(.15, .5, d) * (1 - sstep(.8, .95, d)), rim = sstep(.9, 1.02, d) * (o.rimK ?? .75);
+    const line = (Math.floor(a * SEG * 3) % 3 === 0 ? streak[k] : 0) * sstep(.15, .5, d) * (1 - sstep(.8, .95, d)), rim = sstep(.9, 1.02, d) * (o.rimK ?? .75) * (1 - (o.join || 0) * sstep(-.2, .45, (x * inL.x + z * inL.z) / ((Math.hypot(x, z) || 1) * inH)));
     const cc = c.clone().multiplyScalar(1 - .6 * line).lerp(rimC, rim); col.set([cc.r, cc.g, cc.b], i * 3); }
+  // joined, each dish stops at the face's middle line: what would cross it is laid on it, so the two meet in one seam down the face
+  if (o.join) { const c = e.out * r, ix = inL.x / inH, iz = inL.z / inH; for (let i = 0; i < P.count; i++) { const ip = P.getX(i) * ix + P.getZ(i) * iz; if (ip > c) { P.setX(i, P.getX(i) - (ip - c) * ix); P.setZ(i, P.getZ(i) - (ip - c) * iz); } } }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
-  const n = dir.clone().applyAxisAngle(up, sd * (o.splay ?? 22) * DEG).normalize(), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }));
-  m.quaternion.setFromUnitVectors(UP, n); m.position.copy(at(e.f, e.up, e.out * sd)).addScaledVector(n, dep - e.r * S * (o.sink ?? .5)); /* the bowl's floor `sink` of the eye's radius behind its middle */ m.name = 'disc'; return m; }
-function beak(o, S, c, p, dir) { const q = new THREE.Quaternion().setFromUnitVectors(UP, dir.clone().add(V(0, -(o.hook || .1), 0)).normalize());
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }));
+  m.quaternion.copy(q); m.position.copy(at(e.f, e.up, e.out * sd)).addScaledVector(n, dep - e.r * S * (o.sink ?? .5)); /* the bowl's floor `sink` of the eye's radius behind its middle */ m.name = 'disc'; return m; }
+// `nail` (Session 3041, the critic: the goose's bill "a carrot", its end cut square): a goose's bill ends in a hard pale nail, here a
+// flattened ball as wide as the bill's end, set on it, so the end reads rounded; `rough`, the bill's own (a goose's is matte, not horn)
+function beak(o, S, c, p, dir, nailC) { const q = new THREE.Quaternion().setFromUnitVectors(UP, dir.clone().add(V(0, -(o.hook || .1), 0)).normalize());
   const g = o.tip ? new THREE.CylinderGeometry(o.r * S * o.tip, o.r * S, o.len * S, 8, o.curve ? 5 : 1) : new THREE.ConeGeometry(o.r * S, o.len * S, 8, o.curve ? 5 : 1); g.scale(1, 1, .75); /* `tip` (Session 3036): a blunt bill, its end that share of its base's width */ g.translate(0, o.len * S / 2, 0);
   if (o.curve || o.deep) { const ax = V(1, 0, 0).applyQuaternion(q).y, az = V(0, 0, 1).applyQuaternion(q).y, useX = Math.abs(ax) > Math.abs(az), sg = -Math.sign(useX ? ax : az) || 1, P = g.attributes.position;
     for (let i = 0; i < P.count; i++) { const t = P.getY(i) / (o.len * S); let v = useX ? P.getX(i) : P.getZ(i); v = v * (o.deep || 1) + sg * (o.curve || 0) * o.len * S * t * t; useX ? P.setX(i, v) : P.setZ(i, v); }
     g.computeVertexNormals(); }
-  const m = new THREE.Mesh(g, stdMat(c, { rough: .4 })); m.position.copy(p); m.quaternion.copy(q); return m; }
+  const m = new THREE.Mesh(g, stdMat(c, { rough: o.rough ?? .4 })); m.position.copy(p); m.quaternion.copy(q);
+  if (nailC) { const rt = o.r * S * (o.tip || .3), n = new THREE.Mesh(new THREE.SphereGeometry(rt, 12, 8), stdMat(nailC, { rough: .5 })); const vx = Math.abs(V(1, 0, 0).applyQuaternion(q).y) > Math.abs(V(0, 0, 1).applyQuaternion(q).y), dk = o.deep || 1; n.scale.set(1.05 * (vx ? dk : 1), o.nail.l ?? .9, .8 * (vx ? 1 : dk)); n.position.set(0, o.len * S - rt * .25, 0); n.name = 'nail'; m.add(n); }
+  return m; }
 
 // ── the flesh: a smooth surface grown around the capsules, meshed by surface nets on a grid ──
 // A capsule's field is exp(-d/k), d its distance; capsules of one group take their nearest (hard union), groups add
@@ -1823,8 +1837,8 @@ PLANS.owl = { name: 'Tawny owl', src: 'OG-142 (an owl at night), OG-084 (all isl
   parts: [
     ['spine', { hip: [.13, -.035], chest: [.25, .02], n: 3, r: [.072, .078, .066], s: [.96, 1], rump: .03, front: .015, frontDrop: .0 }],
     ['neck', { len: .025, n: 1, rise: 85, r: [.062, .058] }],
-    ['head', { len: .07, r: .06, pitch: 0, s: [1.22, 1, .9], disc: { r: .66, depth: .24, splay: 28, lip: .08, face: .72 },
-      eyes: [{ f: 1.14, up: .12, out: .5, r: .0105, color: [.05, .035, .03] }], beak: { f: 1.2, len: .018, r: .006, up: -.3, hook: .95, curve: .35 } }],
+    ['head', { len: .07, r: .06, pitch: 0, s: [1.25, 1, .72], disc: { r: .72, depth: .2, splay: 0, lip: .04, face: .72, join: 1, ruff: { f: .98, out: .7, h: .3, r: .14 } },
+      eyes: [{ f: 1.04, up: .12, out: .5, r: .0105, color: [.05, .035, .03] }], beak: { f: 1.08, len: .018, r: .006, up: -.3, hook: .95, curve: .35 } }],
     ['tail', { len: .03, n: 1, r: [.03, .022], droop: 10, fan: { n: 7, len: .12, spread: 40 } }],
     ['legs', { at: .25, kind: 'bird', out: .032, drop: .035, claws: { r: .0035, len: .016 } }],
     ['wings', { at: .82, out: .05, up: .02, span: .6, r: [.028, .02, .014], feathers: { ns: 8, np: 9, len: .38, primary: .85 } }]] };
@@ -1833,12 +1847,13 @@ PLANS.owl = { name: 'Tawny owl', src: 'OG-142 (an owl at night), OG-084 (all isl
 // `deep` under 1) and nearly straight. Grey-brown, each feather of the back and wings edged pale, the belly paler, a white vent; long
 // broad wings (1.6 m across in flight), the flight feathers dark. 0.8 m long, its crown 0.7 m off the ground standing ──
 PLANS.goose = { name: 'Greylag goose', src: 'OG-142 (geese passing), OG-084 (all islands)', gaits: ['walk', 'stand', 'soar'], tintK: .3, neckFly: 1.1, wingTuck: .3, flyH: 1.5, finOpacity: 1, rough: .55, neckNod: .1, wag: .02, fold: 1.05, speedK: .8,
-  palette: { coat: [.6, .57, .52], saddle: [.4, .38, .34], belly: [.82, .8, .76], dark: [.05, .05, .05], horn: [.93, .55, .22], skin: [.9, .6, .54], feather: [.5, .48, .45], featherTip: [.22, .21, .2], covert: [.66, .63, .58] },
+  palette: { coat: [.6, .57, .52], saddle: [.4, .38, .34], belly: [.82, .8, .76], dark: [.05, .05, .05], horn: [.8, .5, .38], nail: [.8, .7, .62], face: [.5, .46, .41], skin: [.9, .6, .54], feather: [.5, .48, .45], featherTip: [.22, .21, .2], covert: [.66, .63, .58] },
   pattern: { kind: 'stripes', period: .03, tone: 'saddle' }, fur: { len: .018, layers: 7, sx: 140, sy: 55, droop: .4 },
   parts: [
     ['spine', { hip: [.25, -.15], chest: [.28, .14], n: 3, r: [.115, .135, .11], s: [.9, 1], rump: .1, rumpDrop: .02, front: .06, frontDrop: .02 }],
     ['neck', { len: .36, n: 3, rise: 74, curve: -26, r: [.045, .026], fwd: -.01 }],
-    ['head', { len: .085, r: .036, pitch: 4, eyes: [{ f: .42, up: .35, out: .74, r: .0065, color: [.07, .05, .04] }], beak: { len: .058, r: .021, up: -.1, hook: .06, deep: .66, tip: .45 } }],
+    ['head', { len: .085, r: .036, pitch: 4, eyes: [{ f: .42, up: .35, out: .74, r: .0065, color: [.07, .05, .04] }], muzzle: { r: .028, taper: .7, drop: .12, s: [.88, 1, 1], tone: 'face', tk: 1.6 },
+      beak: { f: .9, len: .068, r: .019, up: -.26, hook: .1, deep: 1.3, tip: .42, rough: .62, nail: { l: .7 } } }],
     ['tail', { len: .08, n: 1, r: [.06, .035], droop: 8, fan: { n: 9, len: .13, spread: 45 } }],
     ['legs', { at: .42, kind: 'bird', out: .06, drop: .05, r: [.05, .028, .02, .016], claws: { r: .004, len: .02 } }],
     ['wings', { at: .82, out: .06, up: .04, span: .68, r: [.035, .026, .018], feathers: { ns: 10, np: 10, len: .42, primary: 1 } }]] };
