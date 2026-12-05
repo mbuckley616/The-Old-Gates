@@ -1599,6 +1599,7 @@ function genSettlement(site){
     if(window.OG_LOOK==='new'&&['village','town','city','port','garrison','outpost'].includes(site.kind))try{const J=townDressJob(S,{inner,pros:TST?prosperity(site):50,burned:burnedV,abandoned:abandonedV||sackedV},T=>{ /* a step a frame on the job queue, after the town stands */
       if(!T)return;const pm=group.children.find(m=>m.name==='town paths');if(pm){group.remove(pm);if(typeof _ribbons!=='undefined'){const k=_ribbons.indexOf(pm.geometry);if(k>=0)_ribbons.splice(k,1);}pm.geometry.dispose();}
       S._work=null; /* the ways' grid read as the town stood meets the dressing as any later solid; the night beat's never does */});if(J)TDR_Q.push(J);}catch(e){console.warn('town dress',e);}
+    try{lampHalos(S);}catch(e){console.warn('lamp halos',e);} /* S3039 — the lamps' amber and halos on the new look (82) */
     bakeSettlement(S);
     if(S.chimneys.length)try{smokeFor(S);}catch(e){console.warn('smoke',e);}
     sc.add(group);
@@ -1753,7 +1754,7 @@ function genSettlement(site){
     const _dark=isNight()||hourNow()<6.5||hourNow()>=19;
     let _spawned=0;
     for(const S of SETTLE.values()){
-      if(S.lamps&&S._lit!==_dark){S._lit=_dark;S.lamps.forEach(l=>{l.glass.visible=_dark;if(l.light)l.light.intensity=_dark?2.4:0;});}
+      if(S.lamps&&S._lit!==_dark){S._lit=_dark;S.lamps.forEach(l=>{l.glass.visible=_dark;if(l.light)l.light.intensity=_dark?(l.on||2.4):0;});}
       for(const res of S.residents){
         const d=Math.hypot(px-res.def.x,pz-res.def.z);
         if(d<70&&!res.n&&_spawned<2){_spawned++;res.n=spawnNPC(res.def,res.ry,false);res.n._settle=S;/* S2209 — her own town, not the last one built (_curSettle) */res.n.home={x:res.def.x,z:res.def.z};res.n.sched={type:'resident',door:res.door,plaza:{x:S.site.x,z:S.site.z},padR:Math.max(10,S.site.pad-22),inn:S.innDoor||null};
