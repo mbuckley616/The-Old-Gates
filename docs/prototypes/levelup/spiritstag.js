@@ -15,7 +15,7 @@
 // spiritStag({ mode, key }) -> { group, C (the creature), tick(t), light (C only), tris, draws, height (withers, m), len (m), antler (span, m) }.
 // Everything that varies comes from the creature kit's seeded genome (keyed 'spiritstag:<key>'), never Math.random.
 import * as THREE from 'three';
-import { PLANS, genome, build, pose } from './creatures.js';
+import { PLANS, genome, build, pose, SPIRIT_POOL } from './creatures.js';
 
 export const SS_MODES = { pale: 'A, a white hart: pale, no light of its own', sheen: 'B, a faint sheen: the Lanternfox\'s light under the fur, a few motes', drawn: 'C, as drawn: a stag of light, the ground lit round it' };
 const PALE = { coat: [.84, .82, .76], saddle: [.7, .68, .62], belly: [.94, .93, .9], dark: [.08, .07, .07], hoof: [.2, .18, .16], horn: [.6, .64, .5], mist: [.82, .9, 1] };
@@ -26,9 +26,8 @@ Object.assign(PLANS, {
   spiritstagB: { ...crown, name: 'Spirit stag (B, a sheen)', src: 'OG-142, OG-040 (the Lanternfox\'s light)', palette: PALE,
     glow: { color: [1.3, 1.75, 2.7], base: .24, freq: 1, w: .01, all: 0 }, fur: { len: .03, layers: 8, sx: 260, droop: .35 },
     parts: crown.parts.map(([k, o]) => k === 'head' ? [k, headOf(o, { per: 2, rate: .5, rise: .22, drift: .04, r0: .025, r1: .06, alpha: .18 })] : [k, o]) },
-  spiritstagC: { ...crown, name: 'Spirit stag (C, as drawn)', src: 'OG-142 as drawn', palette: { ...PALE, coat: [.8, .86, .9], belly: [.92, .95, 1] }, rough: .5,
-    glow: { color: [.75, 1.0, 1.55], base: 1, freq: 2.2, w: .05, all: 1 }, fur: { len: .03, layers: 8, sx: 260, droop: .35 },
-    parts: crown.parts.map(([k, o]) => k === 'head' ? [k, headOf(o, { per: 7, rate: .8, rise: .55, drift: .08, r0: .04, r1: .14, alpha: .55 })] : [k, o]) }
+  // C, Michael's choice (#2430), is the kit's own plan since Session 3051: `PLANS.spiritstag`
+  spiritstagC: PLANS.spiritstag
 });
 
 const countTris = g => { let t = 0, d = 0; g.traverse(o => { if (o.isMesh && o.geometry) { t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.count || 1); d++; } }); return { t: Math.round(t), d }; };
@@ -41,11 +40,11 @@ export function spiritStag({ mode = 'sheen', key = 'gl:wood:1' } = {}) {
   const C = build(g); C.gait = 'stand'; pose(C, 0);
   const group = new THREE.Group(); group.add(C.root);
   // the antlers: lit in C, faintly in B; nothing in A
-  C.root.traverse(o => { if (o.isMesh && o.userData.tips) { o.material = o.material.clone(); if (mode === 'drawn') o.material.emissive = new THREE.Color(.55, .75, 1.1).multiplyScalar(.9); if (mode === 'sheen') o.material.emissive = new THREE.Color(.25, .34, .5).multiplyScalar(.25); } });
+  C.root.traverse(o => { if (o.isMesh && o.userData.tips) { o.material = o.material.clone(); if (mode === 'sheen') o.material.emissive = new THREE.Color(.25, .34, .5).multiplyScalar(.25); } });
   // B's light is the coat's, not the hooves': the glow under the fur showed through the bare hooves as four white socks
   if (mode === 'sheen') { const hide = C.meshes.find(m => m.name === 'hide'), P = hide.geometry.attributes.position, G = hide.geometry.attributes.aGlow; for (let v = 0; v < P.count; v++) if (P.getY(v) < .16) G.setX(v, 0); G.needsUpdate = true; }
   let light = null;
-  if (mode === 'drawn') { light = new THREE.PointLight(new THREE.Color(.66, .8, 1), 3.2, 9, 2); light.position.set(0, 1.25, 0); light.castShadow = false; group.add(light); }
+  if (mode === 'drawn') { light = new THREE.PointLight(new THREE.Color(...SPIRIT_POOL.color), SPIRIT_POOL.intensity, SPIRIT_POOL.distance, SPIRIT_POOL.decay); light.position.set(0, SPIRIT_POOL.y, 0); light.castShadow = false; group.add(light); }
   const st = countTris(C.root), box = boxOf(C.root);
   // the withers: the top of the spine's chest end, in metres over the ground
   C.root.updateMatrixWorld(true); const sp = C.byName['spine' + (C.B.spineNames.length - 1)].getWorldPosition(new THREE.Vector3());
