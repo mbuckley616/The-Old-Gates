@@ -2453,6 +2453,10 @@ function aurMats() {
   /* a lamplit room seen through an open window (Session 3045): the room's gloom by day; kitWindowsTick (js/85) lights it amber by night */ AM.lit = new THREE.MeshStandardMaterial({ color: 0x0d0a08, emissive: new THREE.Color(1, .5, .2), emissiveIntensity: 0, roughness: 1 });
   AM.pantile.side = THREE.DoubleSide; AM.awning.side = THREE.DoubleSide; return AM;
 }
+/* Session 3049 — whether an opening of a church, a hall or a tower shows a lamplit room by night (S3045's for a house): a hash of the
+   opening's place and a salt (the building's size and the face), not the building's stream, so every other roll stays as it was; the far
+   copy (js/83) reads the same roll for the same opening */
+function aurLitRoll(h, salt, p) { const v = Math.sin(h.x * 12.9898 + h.y * 78.233 + salt * 19.19) * 43758.5453; return v - Math.floor(v) < p; }
 const AUR_TEXTURED = new Set(['wall', 'stone', 'plinth', 'pantile', 'zellige', 'glaze', 'cedar', 'door', 'awning', 'pave', 'floor']);
 const AUR_UVS = { wall: .42, stone: .45, plinth: .5, pantile: .96, zellige: 1.47, glaze: 1.2, cedar: .9, door: .9, awning: .5, pave: .55, floor: 1.1 };
 
@@ -2475,11 +2479,15 @@ function aurKit() {
   const wallGeo = (len, ht, holes, t) => { const s = new THREE.Shape(); s.moveTo(-len / 2, 0); s.lineTo(len / 2, 0); s.lineTo(len / 2, ht); s.lineTo(-len / 2, ht); s.lineTo(-len / 2, 0);
     holes.forEach(h => s.holes.push(holePath(h))); const g = new THREE.ExtrudeGeometry(s, { depth: t - .06, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 1, curveSegments: 9 }); g.translate(0, 0, -(t - .06) / 2); return g; };
   const box = (a, b, c) => new THREE.BoxGeometry(a, b, c);
+  /* S3049: a lamplit pane in each opening of a list that rolls lit (aurLitRoll), in the opening's own shape, laid in the wall's frame at
+     (x, y, z) turned ry, which the caller sets just in front of the gloom's face; doors, gates and loading doors are left */
+  const litPanes = (list, x, y, z, ry, salt, p) => { for (const h of list) { if (h.door || h.gate || h.load || !aurLitRoll(h, salt, p)) continue; h.lit = 1;
+    put(new THREE.ShapeGeometry(new THREE.Shape(holePath(h).getPoints(8)), 6), 'lit', x, y, z, ry); } };
   const finish = () => { const group = new THREE.Group(); let tris = 0;
     for (const [key, geos] of buckets) { const [base, idx] = key.split(':'), m = idx != null ? Mt[base][+idx] : Mt[base], g = mergeGeometries(geos, false); for (const x of geos) x.dispose();
       const mesh = new THREE.Mesh(g, m); mesh.castShadow = base !== 'dark'; mesh.receiveShadow = true; mesh.name = key; group.add(mesh); tris += g.attributes.position.count / 3; }
     return { group, tris: Math.round(tris), draws: group.children.length, roofTop: new THREE.Box3().setFromObject(group).max.y }; };
-  return { Mt, put, holePath, wallGeo, box, finish };
+  return { Mt, put, holePath, wallGeo, box, finish, litPanes };
 }
 
 // a merchant house's tower (Session 3013; pieces.js's aurenneTower of Session 3008, its shaft and head as they stand): a square shaft s a
@@ -2491,7 +2499,7 @@ function aurTowerShaft(put, wallGeo, box, wallK, s, y0, Ht, head, x, z, r) {
   put(box(s, sh, s), wallK, x, y0 + sh / 2, z);
   const nb = Math.max(2, Math.round(sh / 7)); for (let k = 1; k < nb; k++) put(box(s + .24, .22, s + .24), 'stone', x, y0 + k * sh / nb, z);
   for (let k = 0; k < nb; k++) { const y = y0 + (k + .45) * sh / nb; for (const f of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { if (r() < .35) continue; const w = .42, h = 1.1, g = new THREE.Shape(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.lineTo(w / 2, h - w / 2); g.absarc(0, h - w / 2, w / 2, 0, Math.PI, false); g.lineTo(-w / 2, 0);
-    put(new THREE.ShapeGeometry(g, 6), 'dark', x + Math.sin(f) * (s / 2 + .01), y, z + Math.cos(f) * (s / 2 + .01), f); } }
+    /* S3049: about one slit in three a lit stair by night */ put(new THREE.ShapeGeometry(g, 6), aurLitRoll({ x: x + Math.sin(f) * s, y: y + z * .37 }, s, .35) ? 'lit' : 'dark', x + Math.sin(f) * (s / 2 + .01), y, z + Math.cos(f) * (s / 2 + .01), f); } }
   let top = Ht;
   if (head === 'merlons') { put(box(s + .7, .5, s + .7), 'stone', x, top + .25, z); for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { const a = -s / 2 - .1 + (k + .5) * (s + .2) / 4, [mx, mz] = [[a, s / 2 + .2], [a, -s / 2 - .2], [s / 2 + .2, a], [-s / 2 - .2, a]][i];
       put(box(i < 2 ? .55 : .35, .9, i < 2 ? .35 : .55), wallK, x + mx, top + .95, z + mz); put(box(.3, .3, .3), wallK, x + mx, top + 1.55, z + mz); } top += 1.7; }
@@ -3053,7 +3061,7 @@ function aurenneHomeOne(o = {}, r = stream('aurhome1')) {
 // before the doors). Front +z, its plinth's foot y 0, the middle at x = z = 0; closed (a dark fill behind the openings).
 // -> { group, roofTop, tris, draws, kind, front } (front: how far out from the middle what stands before the front reaches)
 function aurenneCivic(o, r) {
-  const { put, wallGeo, box, finish } = aurKit(), kind = o.kind || 'tithe', W = o.w, D = o.d, T = .6, pl = .5, wallK = 'wall:' + (o.wall ?? (kind === 'tithe' ? 2 : 1)), doorK = 'door:' + (o.door ?? 1);
+  const { put, wallGeo, box, finish, litPanes } = aurKit(), kind = o.kind || 'tithe', W = o.w, D = o.d, T = .6, pl = .5, wallK = 'wall:' + (o.wall ?? (kind === 'tithe' ? 2 : 1)), doorK = 'door:' + (o.door ?? 1);
   const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), n);
   // merlons along a run: a block with a smaller block stepped on it, every 1.1 m
   const merlons = (len, x, y, z, ry) => { if (o.crown === 'plain') { put(new THREE.CylinderGeometry(.21, .21, len, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), wallK, x, y - .05, z, ry); return; } const n = Math.floor(len / 1.1), c = Math.cos(ry), sn = Math.sin(ry);
@@ -3089,6 +3097,10 @@ function aurenneCivic(o, r) {
     const sideH = (len) => { const hs = [], k = Math.max(1, Math.round(len / 4.5)); for (let i = 0; i < k; i++) { const x = -len / 2 + (i + .5) * len / k; hs.push({ x, y: 1.6, w: .7, h: 1.2, arch: 1 }, { x, y: g1 + .9, w: 1.0, h: 2.6, arch: 1 }); } return hs; };
     put(wallGeo(W, H, sideH(W), T), wallK, 0, pl, -D / 2 + T / 2, Math.PI); for (const sx of [-1, 1]) put(wallGeo(D - 2 * T + .02, H, sideH(D - 2 * T), T), wallK, sx * (W / 2 - T / 2), pl, 0, sx * Math.PI / 2);
     put(box(W - 2 * T, H - .3, D - la - T), 'dark', 0, pl + (H - .3) / 2, -la / 2); put(box(W - 2 * T, g2 - .3, la - .1), 'dark', 0, pl + g1 + (g2 - .3) / 2 + .05, D / 2 - la / 2 - .2);
+    /* Session 3049: the Factor's floor, about two windows in five lit by night, each pane just in front of its gloom's face (the upper front's
+       stands 0.25 m in, the back's 0.3 m) */
+    { const sl = W * 3.71 + D * 7.13, upS = hs => hs.filter(h => h.y > g1); litPanes(up, 0, pl + g1, D / 2 - .23, 0, sl, .4); litPanes(upS(sideH(W)), 0, pl, -(D / 2 - .28), Math.PI, sl + 1, .4);
+      for (const sx of [-1, 1]) litPanes(upS(sideH(D - 2 * T)), sx * (W / 2 - T + .02), pl, 0, sx * Math.PI / 2, sl + (sx > 0 ? 2 : 3), .4); }
     // the cornice, the roof, the merlons, the lookout and its banner
     const top = pl + H; put(box(W + .5, .35, D + .5), 'stone', 0, top + .17, 0); put(box(W - .3, .2, D - .3), 'plinth', 0, top + .1, 0);
     for (const sz of [1, -1]) { put(box(W + .3, .5, .4), wallK, 0, top + .6, sz * (D / 2 + .05)); merlons(W, 0, top + .85, sz * (D / 2 + .05), 0); }
@@ -3133,7 +3145,7 @@ function aurenneCivic(o, r) {
 // o.towerK (Session 3013, pieces.js's of Session 3008; Michael's C on #2418): the bell tower's height × this, a port's campanile (1 as before).
 // aurenneChurch(o, r) -> { group, roofTop, tris, draws, kind: 'church', front, domeTop, towerTop, door, inner }.
 function aurenneChurch(o, r) {
-  const { put, wallGeo, box, finish } = aurKit(), W = o.w || 14, D = W, T = .8, pl = .9, H = +(W * .72).toFixed(2), pd = 4.4, wallK = 'wall:' + (o.wall ?? 4), rank = o.rank || (o.corners ? 'cathedral' : 'town'), dome = o.dome || (rank === 'village' ? 'white' : 'blue'), domeK = dome === 'white' ? wallK : 'glaze';
+  const { put, wallGeo, box, finish, litPanes } = aurKit(), W = o.w || 14, D = W, T = .8, pl = .9, H = +(W * .72).toFixed(2), pd = 4.4, wallK = 'wall:' + (o.wall ?? 4), rank = o.rank || (o.corners ? 'cathedral' : 'town'), dome = o.dome || (rank === 'village' ? 'white' : 'blue'), domeK = dome === 'white' ? wallK : 'glaze';
   const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), n);
   const domeUV = (g, rad) => { if (domeK === 'glaze') g.userData.uvRep = [Math.max(1, Math.round(2 * Math.PI * rad * AUR_UVS.glaze)), Math.max(1, Math.round(rad * 1.7 * AUR_UVS.glaze))]; return g; };
   // the podium the church and its porch stand on, and three steps down to the square
@@ -3145,6 +3157,10 @@ function aurenneChurch(o, r) {
   put(wallGeo(W, H, fh, T), wallK, 0, pl, D / 2 - T / 2); put(wallGeo(W, H, tall(3), T), wallK, 0, pl, -D / 2 + T / 2, Math.PI);
   for (const sx of [-1, 1]) put(wallGeo(D - 2 * T + .02, H, tall(3), T), wallK, sx * (W / 2 - T / 2), pl, 0, sx * Math.PI / 2);
   if (!o.interior) put(box(W - 2 * T, H - .4, D - 2 * T), 'dark', 0, pl + (H - .4) / 2, 0);
+  /* Session 3049 (the town at night, P10b's Night, OG-147): the Weaver's house keeps its lamps lit, every tall window amber by night on the
+     gloom's face behind it (kitWindowsTick, js/85); the far copy (js/83) lights the same */
+  if (!o.interior) { const zf = D / 2 - T + .02, xf = W / 2 - T + .02; litPanes(fh, 0, pl, zf, 0, 0, 1); litPanes(tall(3), 0, pl, -zf, Math.PI, 0, 1);
+    for (const sx of [-1, 1]) litPanes(tall(3), sx * xf, pl, 0, sx * Math.PI / 2, 0, 1); }
   // stone sills, and an iron grille in each window
   for (let f = 0; f < 4; f++) { const ry = [0, Math.PI, Math.PI / 2, -Math.PI / 2][f], hs = f ? tall(3) : fh.slice(1), cz = f < 2 ? D / 2 : W / 2;
     for (const h of hs) { const c = Math.cos(ry), sn = Math.sin(ry), at = (lx, z) => [lx * c + z * sn, -lx * sn + z * c];
@@ -3169,7 +3185,7 @@ function aurenneChurch(o, r) {
   if (o.interior) { put(lathe([[Ri, dh], [Ri, -.4]], 36), wallK, 0, y0, 0); put(new THREE.TorusGeometry(Ri - .05, .1, 6, 36), 'gold', 0, y0 + dh, 0, 0, Math.PI / 2);
     const pts = []; for (let i = 16; i >= 0; i--) { const a = i / 16 * Math.PI / 2; pts.push([Math.max(.001, Ri * Math.cos(a)), Ri * 1.12 * Math.sin(a)]); } put(lathe(pts, 36), 'heaven', 0, y0 + dh, 0); }
   { const lw = Math.min(1.1, 2 * Math.PI * R / nl * .38), lh = dh * .6, sh = new THREE.Shape(); sh.moveTo(-lw / 2, 0); sh.lineTo(lw / 2, 0); sh.lineTo(lw / 2, lh - lw / 2); sh.absarc(0, lh - lw / 2, lw / 2, 0, Math.PI, false); sh.lineTo(-lw / 2, 0);
-    for (let i = 0; i < nl; i++) { const a = (i + .5) / nl * Math.PI * 2; put(new THREE.ShapeGeometry(sh, 6), 'dark', Math.sin(a) * (R + .03), y0 + dh * .2, Math.cos(a) * (R + .03), a); if (o.interior) put(new THREE.ShapeGeometry(sh, 6), 'sky', Math.sin(a) * (Ri - .03), y0 + dh * .2, Math.cos(a) * (Ri - .03), a + Math.PI); put(box(lw + .2, .1, .25), 'stone', Math.sin(a) * (R + .06), y0 + dh * .2 - .05, Math.cos(a) * (R + .06), a); } }
+    /* S3049: the drum's lights lit by night too, a crown of amber over the town */ for (let i = 0; i < nl; i++) { const a = (i + .5) / nl * Math.PI * 2; put(new THREE.ShapeGeometry(sh, 6), o.interior ? 'dark' : 'lit', Math.sin(a) * (R + .03), y0 + dh * .2, Math.cos(a) * (R + .03), a); if (o.interior) put(new THREE.ShapeGeometry(sh, 6), 'sky', Math.sin(a) * (Ri - .03), y0 + dh * .2, Math.cos(a) * (Ri - .03), a + Math.PI); put(box(lw + .2, .1, .25), 'stone', Math.sin(a) * (R + .06), y0 + dh * .2 - .05, Math.cos(a) * (R + .06), a); } }
   put(new THREE.TorusGeometry(R * 1.03, .14, 6, 36), 'stone', 0, y0 + .05, 0, 0, Math.PI / 2); put(new THREE.TorusGeometry(R * 1.02, .12, 6, 36), 'stone', 0, y0 + dh, 0, 0, Math.PI / 2);
   const dTop = y0 + dh + R * 1.12; { const pts = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI / 2; pts.push([Math.max(.001, R * Math.cos(a) * (1 + .05 * Math.sin(a * 2))), R * 1.12 * Math.sin(a)]); } put(domeUV(lathe(pts, 40), R), domeK, 0, y0 + dh, 0); }
   put(lathe([[.001, 0], [.45, 0], [.3, .35], [.18, .5], [.22, .7], [.001, .75]], 14), 'stone', 0, dTop - .05, 0);
@@ -3222,8 +3238,10 @@ function aurenneChurchBox(o) {
 // one (or the end one of two) the tallest under the observatory's dome, the rest under pointed white caps; two cypresses and a bench.
 // Front +z, its plinth's foot y 0, the hall's middle at x = z = 0; closed (a dark fill behind the openings) unless o.interior.
 // -> { group, roofTop, tris, draws, kind, front, towerTops, arches, inner }
+/* S3049: the academy's lit-window salt by its width and face (0 front, 1 back, 2 east, 3 west), the near piece's and the far copy's */
+function aurAcademySalt(W, f) { return W * 3.71 + 13 * 7.13 + f; }
 function aurenneAcademy(o, r) {
-  const { put, wallGeo, box, finish } = aurKit(), W = o.w || 30, D = 13, T = .6, pl = .6, H = 10.5, wallK = 'wall:' + (o.wall ?? 4), nt = o.towers ?? 3;
+  const { put, wallGeo, box, finish, litPanes } = aurKit(), W = o.w || 30, D = 13, T = .6, pl = .6, H = 10.5, wallK = 'wall:' + (o.wall ?? 4), nt = o.towers ?? 3;
   const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), n);
   put(box(W + .4, pl, D + 3.6), 'plinth', 0, pl / 2, 1.6);
   // the hall: an arcade of round arches along the ground floor of the front, tall windows over it, small windows round the rest
@@ -3233,6 +3251,9 @@ function aurenneAcademy(o, r) {
   const rest = len => { const hs = [], k = Math.max(1, Math.round(len / 4)); for (let i = 0; i < k; i++) { const x = -len / 2 + (i + .5) * len / k; hs.push({ x, y: 1.8, w: .8, h: 1.6, arch: 1 }, { x, y: 6.2, w: 1.0, h: 2.8, arch: 1 }); } return hs; };
   put(wallGeo(W, H, rest(W), T), wallK, 0, pl, -D / 2 + T / 2, Math.PI); for (const sx of [-1, 1]) put(wallGeo(D - 2 * T + .02, H, rest(D - 2 * T), T), wallK, sx * (W / 2 - T / 2), pl, 0, sx * Math.PI / 2);
   if (!o.interior) put(box(W - 2 * T, H - .3, D - 2 * T), 'dark', 0, pl + (H - .3) / 2, 0);
+  /* Session 3049: about one window in two a scholar's lamp by night (not the arcade); aurAcademyLit is the roll, the far copy's too */
+  if (!o.interior) { const zf = D / 2 - T + .02, xf = W / 2 - T + .02; litPanes(fr.filter(h => h.y > 1), 0, pl, zf, 0, aurAcademySalt(W, 0), .5); litPanes(rest(W), 0, pl, -zf, Math.PI, aurAcademySalt(W, 1), .5);
+    for (const sx of [-1, 1]) litPanes(rest(D - 2 * T), sx * xf, pl, 0, sx * Math.PI / 2, aurAcademySalt(W, sx > 0 ? 2 : 3), .5); }
   for (let i = 0; i <= n; i++) { const x = Math.max(-W / 2 + .25, Math.min(W / 2 - .25, -W / 2 + i * span)); put(lathe([[0, 0], [.3, 0], [.3, .15], [.22, .25], [.2, 3.6], [.26, 3.75], [.34, 3.9], [.34, 4.0], [0, 4.0]], 12), 'stone', x, pl, D / 2 + .3); }
   for (const f of fr.filter(h => h.y > 1)) { put(box(f.w + .3, .12, .35), 'stone', f.x, pl + f.y - .06, D / 2 + .1); for (let k = 1; k < 4; k++) put(new THREE.CylinderGeometry(.02, .02, f.h - f.w / 2, 5), 'iron', f.x - f.w / 2 + k * f.w / 4, pl + f.y + (f.h - f.w / 2) / 2, D / 2 - T / 2); }
   put(box(W, .6, .04), 'zellige', 0, pl + 5.4, D / 2 + .02); put(box(W + .5, .35, D + .5), 'stone', 0, pl + H + .17, 0);
@@ -3243,7 +3264,7 @@ function aurenneAcademy(o, r) {
   let top = 0; const tops = [], towers = [];
   for (let t = 0; t < nt; t++) { const x = nt === 1 ? 0 : -W / 2 + 3 + t * (W - 6) / (nt - 1), mid = nt === 3 ? t === 1 : t === nt - 1, R = mid ? 2.6 : 2.1, Ht = (mid ? 34 : 26) + Math.round(r() * 20) / 10, z = -D / 2 + .4; towers.push({ x, z, r: +(R * 1.06).toFixed(3) });
     const sh = Ht - 3.2; put(new THREE.CylinderGeometry(R, R * 1.06, sh, 28), wallK, x, pl + sh / 2, z);
-    for (let k = 0; k < 5; k++) { const y = pl + H + 2 + k * (Ht - H - 6) / 5, a = k * 1.3; put(box(.3, 1.3, .2), 'dark', x + Math.sin(a) * (R + .01), y, z + Math.cos(a) * (R + .01), a); }
+    for (let k = 0; k < 5; k++) { const y = pl + H + 2 + k * (Ht - H - 6) / 5, a = k * 1.3; put(box(.3, 1.3, .2), !o.interior && aurLitRoll({ x: x + k, y }, R, .4) ? 'lit' : 'dark', x + Math.sin(a) * (R + .01), y, z + Math.cos(a) * (R + .01), a); }
     put(new THREE.TorusGeometry(R + .04, .12, 6, 28), 'stone', x, pl + H + .9, z, 0, Math.PI / 2);
     // the gallery: a ring of corbels, a stone floor, a pierced parapet of little posts and a rail
     const gy = pl + Ht - 3.2, gR = R + .9; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; put(box(.3, .7, .9), 'stone', x + Math.sin(a) * (R + .4), gy - .45, z + Math.cos(a) * (R + .4), a); }
