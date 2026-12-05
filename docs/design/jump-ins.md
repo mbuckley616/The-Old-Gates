@@ -61,6 +61,8 @@ Michael (chat, 5 Dec 2026), asked whether what was already waiting would reach t
 - **Clips:** the desktop runner records them in rank order as it has time, the first ten before the rest.
 - **Done once.** When the sweep is written, the producer adds a line under this section, `Done: <date>, <N> playtests`, and never sweeps again; after that, new work reaches the list only through the weekly batch.
 
+Done: 5 Dec 2026, 20 playtests (written by Claude in Michael's chat, since the producer's run after the merge had not swept). Do not sweep again.
+
 ## Clips (the desktop runner)
 
 With each batch the producer queues one desktop-runner to-do, "Record this week's clips", listing the jump ids. On Michael's PC, with its real GPU, the runner opens each link in a headed browser, plays the jump's `demo` (or stands and fights with the test bot when it has none), and records 45 to 60 seconds at 1280 x 720 as an mp4. It notes the median frame rate and the worst frame of the recording on the card, uploads the clip to the batch's Slack thread, and sets the card's `Clip` link. Clips never go in the repository. A clip it cannot record comes back on the to-do with the reason, and the batch goes out with links alone. Those frame rates are the real-GPU numbers `docs/qa/budget.md` has never had: QA copies them there.
