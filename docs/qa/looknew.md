@@ -205,6 +205,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `featurenames` | 8/14 | pass | pass | 12 |  |
 | `feint` | w16/20 | — | pass | 156 |  |
 | `felling` | w1/20 | — | pass | 98 |  |
+| `fens` | here | — | pass | 104 | Cut from `wonders` by the look builder (S3005). 6/6 here on main at s2350 (Session 3043); green first try on CI (47330738541) |
 | `ferry` | 1/14 | pass | pass | 57 |  |
 | `fieldpatch` | w4/20 | — | pass | 188 |  |
 | `fiercewolf` | 9/14 | pass | pass | 59 |  |
@@ -337,6 +338,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `kitfarmhouse` | w16/20 | — | pass | 535 | Killed at run.mjs's 900 s cap at s1834, alone and beside another boot, and at s1831: its 22 yard walks yield between 60-tick batches, and each yield let the loop draw the village (about 7 s a frame on software GL; the ticks cost 6 ms). The test's: the drawing is stubbed for the walks, Session 2512, 40/40 in 535 s beside a second boot |
 | `kitforge` | w9/20 | — | pass | 133 |  |
 | `kitgods` | w19/20 | — | pass | 479 |  |
+| `kitgodsau` | here | — | pass | 253 | Cut from `kitgods` by the look builder (S3020). 11/11 here on main at s2350 (Session 3043); green first try on CI (47427894779) |
 | `kitguild` | w2/20 | — | pass | 427 |  |
 | `kitguild2` | here | — | pass | 387 | S2894's Mages' hall; green here at s2232, Session 2925 (18/18) |
 | `kitinn` | w19/20 | — | pass | 277 |  |
@@ -409,6 +411,7 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `mimicspots` | w4/20 | — | pass | 346 |  |
 | `mine` | w6/20 | — | pass | 95 |  |
 | `moundsolid` | w2/20 | — | pass | 161 |  |
+| `mouthdoor` | here | — | pass | 76 | Added by the systems builder (S3019). 13/13 here on main at s2350 (Session 3043); green first try on CI (47413979442) |
 | `mushrooms` | 1/14 | pass | pass | 112 |  |
 | `names` | 1/14 | pass | pass | 97 |  |
 | `netclimb` | 3/14 | pass | pass | 55 |  |
@@ -482,6 +485,8 @@ Started 15 Oct 2026 (QA run of 18:51 UTC, main 0773903 plus Sessions 946–949).
 | `renewal` | 7/14 | pass | red, then pass | 223 | Red twice in shard 7: it threw on `S.altar`, so the shrine was not built. It was also red alone in the old look. The cause was the harness: its own 60 s wait for the shrine, its cell's sixth site, which stood after 42 s with one boot. Fixed in Session 1006 (`g.settle` runs the job queue). The shrine then built in all 8 runs across both looks; 7 of 8 passed whole. One new-look run, six boots on four cores, hit the 900 s cap later, in its 40 real frames. |
 | `resolver` | 9/14 | pass | pass | 58 |  |
 | `restslip` | 5/14 | pass | pass | 49 |  |
+| `ride` | here | — | pass | 239 | Cut at the stable, Session 3018 (red at the 900 s cap on #2415). 20/20 here on main at s2350 (Session 3043); green first try on CI since the cut (47405135703) |
+| `ride2` | here | — | pass | 213 | Cut from `ride`, Session 3018. 28/28 here on main at s2350 (Session 3043); green first try on 5 CI runs since (47405135703 to 47513405287) |
 | `ring` | w17/20 | — | pass | 93 |  |
 | `ringgate` | ci | — | pass | 290 | CI 46239800044 (shard 5), first try |
 | `ringtrial` | 7/14 | pass | pass | 81 |  |
@@ -701,3 +706,8 @@ run of 29 Nov (`dungeonpace`, `f4gargoyles`, `f4people`, `feastsquare`, `hourhit
 not in a finished shard there, or red there and fixed after (`foewarm`, S2829), and were run on main at s2276 (a296ffb), two at a time on
 four cores: `foewarm` 4/4, `ragdollsearch` 10/10, `saltwater2` 10/10, `bodies` 8/8, `intreach` 10/10, `dragonsize` 12/12, `hullshape` 6/6,
 `roll` 21/21, no page errors. No row of the ledger reads red now; the rows marked *red, then pass* were classified at the time and passed since.
+
+**Five new files, 5 Dec (Session 3043).** The ledger lacked five suites added on 4 Dec: `fens` (cut from `wonders`, S3005), `kitgodsau`
+(cut from `kitgods`, S3020), `mouthdoor` (S3019), and `ride`/`ride2` (cut at the stable, S3018). Each was run alone on main at s2350
+(`d1f894664`) behind `run.mjs`'s machine lock: `fens` 6/6 in 104 s, `kitgodsau` 11/11 in 253 s, `mouthdoor` 13/13 in 76 s, `ride` 20/20
+in 239 s, `ride2` 28/28 in 213 s, no page errors, and each was green first try on its CI runs. The ledger holds all 673 files.
