@@ -136,9 +136,27 @@ vec3 landCol(vec3 base){
     // S2972: the 5 m cut made twenty round dark spots of one size, a hide (the critic, 3 Dec); the heather is now combed by the drifts' wind
     // into runs 3-12 m long and a stride wide, with flecks at their ends, and it is winter heather's russet-umber, not a shadow's slate
     vec2 hq = vec2(dot(p, vec2(.83, .56)), dot(p, vec2(-.56, .83)));
-    hcov = smoothstep(.47, .53, sn * .58 + .49 + (lfb(hq / vec2(11., 2.6)) - .5) * 1.05 + (lfb(hq / vec2(3.2, 1.) + 3.1) - .5) * .55 + (lvn(p / .55) - .5) * .3);
-    vec3 hc = mix(vec3(.15,.10,.10), vec3(.21,.17,.13), n3) * (.8 + .4 * n2), sc = vec3(.85,.86,.88) * (.9 + .14 * n1);
+    // S3025: a patch still read a third of the frame wide and the darkest thing in the view, burnt ground (the critic, 4 Dec); the drifts
+    // now lie over it in their lees and a 16 m by 5 m layer cuts it into pieces, so the dark is runs on the scoured crests, about one in
+    // three of a patch, and it is frosted heather's grizzled mauve-brown, lighter than the pines, so the frame's darks are the trees
+    float hdr = lfb(hq / vec2(70., 22.) + lfb(p / 140.) * 1.3), hlee = smoothstep(.4, .66, hdr) * (1. - smoothstep(.8, .95, hdr));
+    hcov = smoothstep(.47, .53, sn * .58 + .53 + hlee * .22 + (lfb(hq / vec2(16., 5.) + 7.3) - .5) * .7 + (lfb(hq / vec2(11., 2.6)) - .5) * .9 + (lfb(hq / vec2(3.2, 1.) + 3.1) - .5) * .55 + (lvn(p / .55) - .5) * .3);
+    vec3 hc = mix(vec3(.25,.2,.21), vec3(.33,.28,.27), n3) * (.82 + .36 * n2), sc = vec3(.85,.86,.88) * (.9 + .14 * n1);
+    hc = mix(hc, sc * .8, .22 * smoothstep(.45, .8, lvn(p / .9 + 9.7)));
     c = mix(c, mix(hc, sc, hcov), hcold);
+  }
+  // S3025: the moor's dead grass on a slope (groundColor's 7a6c50, which the old snow leaves to the steeper ground) blended into the
+  // snow round it across whole 8 m triangles, smooth brown wedges and smears near the eye. It is cut per pixel as the heather is: tussocks
+  // of straw combed by the same wind through the snow, ending ragged halfway to a snowy vertex, so no triangle shows
+  vec3 gH = vec3(.478,.424,.314), gD = vec3(.369,.439,.564);
+  float gt = clamp(dot(base - gH, gD) / dot(gD, gD), 0., 1.), goff = length(base - gH - gD * gt);
+  float gcold = landCold * (1. - smoothstep(.03, .05, goff)) * step(3.4, vLW.y) * (1. - rk) * (1. - hcold) * (1. - smoothstep(150., 400., dist)) * step(.02, gt);
+  if (gcold > .001) {
+    vec2 gq = vec2(dot(p, vec2(.83, .56)), dot(p, vec2(-.56, .83)));
+    float gcov = smoothstep(.47, .53, gt * 1.4 - .05 + (lfb(gq / vec2(9., 2.2) + 4.4) - .5) * .9 + (lvn(p / .45) - .5) * .35);
+    // the snow between is this pixel's own colour carried to the snow's (c scaled by snow / base), so it meets the snow round it unseamed
+    vec3 gc = gH * (.85 + .3 * n2) * mix(vec3(1.), vec3(.9, .92, 1.), n3), sc = c * vec3(.847,.863,.878) / max(base, vec3(.05));
+    c = mix(c, mix(gc, sc, gcov), gcold); hcov = max(hcov, gcov * gcold); hcold = max(hcold, gcold);
   }
   float snw = max(smoothstep(.68, .8, lum) * smoothstep(-.03, .01, base.b - base.r) * (1. - rk), hcold * hcov);
   if (snw > .001) {
