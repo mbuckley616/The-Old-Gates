@@ -715,7 +715,12 @@ const JUMPS={
   'sailing':{name:'Sailing off Portclare',q:'Does the ship answer the wind and the wheel the way a ship should?',
     at:{site:'portclare',sea:true},hour:14,weather:'clear',level:3,
     setup(){worldState.ship={dress:nationAt(px,pz)};spawnShip(px,pz,yaw);SHIP.sailing=true;if(SHIP.helm){px=SHIP.helm.x;pz=SHIP.helm.z;jumpY=SHIP.helm.y;}yaw=SHIP.yaw;},
-    demo:[{s:2},{s:6,keys:['KeyW']},{s:4,keys:['KeyW','KeyA']}]}
+    demo:[{s:2},{s:6,keys:['KeyW']},{s:4,keys:['KeyW','KeyA']}]},
+  // S3057 — the farm beasts by day (backlog L3; the playtests' backfill, "the new animals"): Salthaven's farm, 12 m from its three cows,
+  // facing across them to the yard and its hens, at 10h. The owl (by night, in a wood, a roll) and the goose and the spirit stag (in the
+  // kit, not yet in the game) cannot be jumped to
+  'animals':{name:'Farm beasts at Salthaven',q:'Do the cows and the hens read as themselves at play distance, standing and walking?',
+    at:{farm:'salthaven',dx:-6,dz:-51,look:[-8,-11]},hour:10,weather:'clear',demo:[{s:2},{s:4,keys:['KeyW']},{s:3}]}
 };
 const JUMP={id:null,t0:0,ready:false,demo:null};
 function jumpRng(id){let h=2166136261;for(const ch of String(id)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}let a=h>>>0;
@@ -758,7 +763,9 @@ function jumpCharacter(J){
   worldState.tutorialDone=true;if(QS.q0_arrival){QS.q0_arrival.state='complete';(QS.q0_arrival.objectives||[]).forEach(o=>o.current=1);}
   if(QS.q1_first_blood&&QS.q1_first_blood.state==='locked'){QS.q1_first_blood.state='available';QS.q1_first_blood._announced=true;} /* as a player past the crypt has it: told once, no popup */
 }
-function jumpPlace(J){const A=J.at||{};const s=A.site?siteAnywhere(A.site):null;const bx=s?s.x:(A.x||0),bz=s?s.z:(A.z||0);
+function jumpPlace(J){const A=J.at||{};let s=A.site?siteAnywhere(A.site):null;
+  if(A.farm){const t=siteAnywhere(A.farm),F=t&&villageFarm(t,getCell(...cellOf(t.x,t.z)));if(F)s={x:F.x,z:F.z,name:t.name};} /* S3057 — at:{farm:<village>} measures from that village's farm (villageFarm's x, z) */
+  const bx=s?s.x:(A.x||0),bz=s?s.z:(A.z||0);
   if(A.sea&&s){for(let r=300;r<=2400;r+=100)for(let k=0;k<48;k++){const a=k/48*Math.PI*2,x=bx+Math.cos(a)*r,z=bz+Math.sin(a)*r;if(worldH(x,z)<-6)return {x,z,yaw:Math.atan2(-(x-bx),-(z-bz)),label:s.name,sea:true};}}
   const x=bx+(A.dx||0),z=bz+(A.dz||0),lk=A.look||[A.dx||0,(A.dz||0)-10];const fx=bx+lk[0]-x,fz=bz+lk[1]-z;
   return {x,z,yaw:Math.atan2(-fx,-fz),label:s?s.name:J.name};}

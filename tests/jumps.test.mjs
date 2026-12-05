@@ -62,6 +62,16 @@ const camp = await page.evaluate(() => { const s = siteAnywhere('c6_9_p2'); retu
 check(`camp-dunowen stands an armed level-6 character ${camp.d} m outside ${camp.name}, in the heavy kit of tier ${camp.tier}`,
   camp.name === 'Dunowen Camp' && camp.d > 25 && camp.d < 70 && camp.level === 6 && camp.max === camp.ref && camp.kit.every(Boolean) && /sword/i.test(camp.weapon || ''), camp);
 
+// the farm beasts (S3057): Salthaven's farm stock stands in view when the jump arrives, its cows within 20 m and the yard's hens beyond
+await page.goto(url + '?jump=animals');
+await page.waitForFunction(() => typeof JUMP !== 'undefined' && JUMP.ready, null, { polling: 250, timeout: 240000 }).catch(() => {});
+await g.spin(null, 120);
+const farm = await page.evaluate(() => { const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  return ZONES.world.enemies.filter(e => e.farmStock).map(e => { const P = e.mesh ? e.mesh.position : e, dx = P.x - px, dz = P.z - pz, d = Math.hypot(dx, dz);
+    return { n: e.baseName || e.name, d: +d.toFixed(1), ahead: +((-dx * fx - dz * fz) / (d || 1)).toFixed(2) }; }); });
+const cows = farm.filter(b => /Cow/.test(b.n) && b.d < 20 && b.ahead > .5), hens = farm.filter(b => /Hen/.test(b.n) && b.d < 70);
+check(`animals: Salthaven's stock in view on arrival (${cows.length} cows ahead within 20 m, ${hens.length} hens within 70 m)`, cows.length >= 2 && hens.length >= 2, farm);
+
 const after = await theirs();
 check('the player\'s saves read the same after every jump (their index, Continue, their store\'s rows, the carried world)',
   JSON.stringify(after) === JSON.stringify(before), { before, after });
