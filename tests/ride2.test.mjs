@@ -178,6 +178,16 @@ const gw = await page.evaluate(() => { const R = worldState.mount, out = { bar: 
 console.log(JSON.stringify(gw));
 check('the gallop bar by stage: 8 a second green, 100/18 steady, 4 seasoned', gw.bar[0] === 8 && gw.bar[20] === 5.56 && gw.bar[60] === 4, gw);
 check('shying: a green beast at one wolf stops 1 s, once; steady not at one, at three; seasoned never', gw.shy.green1.shies === 1 && Math.abs(gw.shy.green1.stopped - 60) <= 1 && gw.shy.green1.after && gw.shy.steady1.shies === 0 && gw.shy.steady1.stopped === 0 && gw.shy.steady3.shies === 1 && gw.shy.seasoned3.shies === 0 && gw.shy.seasoned3.stopped === 0, gw);
+// S3037 — a seasoned beast clears a 1.2 m fence (Michael's A on #2433): a poorer walled village's rail ring (1.15 m) is passed by your own
+// step in the saddle of a seasoned beast only; green and steady, on foot, the whistle's way (no feet's height) and a 1.4 m wall still stop
+const fen = await page.evaluate(() => { const R = worldState.mount, km0 = R.km; let x = px + 6, z = pz; const y = () => activeTerrainH(x, z);
+  const clear0 = !currentZoneSolid(x, z, y()) && !currentZoneSolid(x, z); const put = h => SETTLE.set('_test_fence', { site: { id: '_test_fence', x, z, pad: 0 }, reach: 20, sol: [{ cx: x, cz: z, rx: 1.6, rz: .3, c: 1, s: 0, bt: 'wall', fence: h }] });
+  const at = (km, on) => { R.km = km; MOUNT.on = on; MOUNT.tr = null; return currentZoneSolid(x, z, y()); }; const out = { clear0 };
+  try { put(1.15); out.green = at(0, true); out.steady = at(20, true); out.seasoned = at(60, true); out.noY = currentZoneSolid(x, z); out.foot = at(60, false); out.whistle = mountSolidAt(x, z);
+    put(1.4); out.tall = at(60, true); } finally { SETTLE.delete('_test_fence'); R.km = km0; MOUNT.on = false; }
+  return out; });
+console.log(JSON.stringify(fen));
+check('a 1.15 m rail fence: a seasoned beast steps over it ridden; green, steady, on foot and the whistle\'s way meet it; a 1.4 m wall stops a seasoned beast', fen.clear0 && fen.green && fen.steady && !fen.seasoned && fen.noY && fen.foot && fen.whistle && fen.tall, fen);
 // S3004 — the hold: a cog takes the beast into her hold as you take the helm (10 of her space), and it comes off with you ashore; a full hold
 // leaves it ashore; a sloop cannot carry it, so at a port it waits in the stable, 2 gold a day begun, paid beside it; a ship sunk with it
 // aboard sends it to its own stable by dawn (15 gold of care), as a bolt does

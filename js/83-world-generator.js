@@ -1241,7 +1241,7 @@ function genSettlement(site){
         if(WS.crenels){const K=WS.crenels;for(let k=-K;k<=K;k++)lp.push({geo:new THREE.BoxGeometry(.9,.6,WS.d+.1),color:capC,x:k*len*(K===1?.3:.18),y:wallH+.3,jitter:.06});}
         {const tx_=-Math.sin(am)*len/2,tz_=Math.cos(am)*len/2;const hiG=wallSegHi(WT,len,wallH,WS.d,wallC,capC,worldH(mx-tx_,mz-tz_)-y,worldH(mx+tx_,mz+tz_)-y,pRng(pHash(site.id+'|wall|'+i)));
           for(const [geo,lod] of [[hiG,'hi'],[mergeParts(lp),'lo']]){const m=new THREE.Mesh(geo,SETTLE_MAT);m.position.set(mx,y,mz);m.rotation.y=wry;m.castShadow=true;m.receiveShadow=true;m.userData.lod=lod;m.userData.wall=WT;group.add(m);}}
-        sol.push({cx:mx,cz:mz,rx:len/2,rz:WS.capRz,c:Math.cos(wry),s:Math.sin(wry),bt:'wall'});
+        sol.push({cx:mx,cz:mz,rx:len/2,rz:WS.capRz,c:Math.cos(wry),s:Math.sin(wry),bt:'wall',fence:WT==='fence'?WS.h:undefined}); /* S3037 — the rail ring's height, which a seasoned beast steps over (mountOverFence, 10-player.js) */
       }
       // a couple of guards at the gates
       streets.slice(0,2).forEach((rd,gi)=>{
@@ -1763,12 +1763,12 @@ function genSettlement(site){
     }
   }
   var NPC_THRU_DRESS=false; /* S2670 — set while a townsperson's step is tested (solidAtNpc, 82): the town's dressing is skipped */
-  function settleSolid(x,z,R,MIN){
+  function settleSolid(x,z,R,MIN,y){ /* S3037 — y, the feet's height, only from the player's own step (solidAt) */
     for(const S of SETTLE.values()){
       const t=S.site;const reach=S.reach||t.pad+6;if(Math.abs(x-t.x)>reach||Math.abs(z-t.z)>reach)continue;
       const sol=S.sol;
       for(let i=0;i<sol.length;i++){
-        const s=sol[i];if(MIN&&Math.max(s.rx,s.rz)<MIN)continue;if(NPC_THRU_DRESS&&s.dress)continue;const dx=x-s.cx,dz=z-s.cz;
+        const s=sol[i];if(MIN&&Math.max(s.rx,s.rz)<MIN)continue;if(NPC_THRU_DRESS&&s.dress)continue;if(s.fence&&y!=null&&typeof mountOverFence==='function'&&mountOverFence(s.fence))continue;const dx=x-s.cx,dz=z-s.cz;
         if(s.c!==undefined){ // rotated rect: rotate the point into the rect's frame (mesh rotation.y = atan2(s,c))
           const lx=dx*s.c-dz*s.s,lz=dx*s.s+dz*s.c;
           if(Math.abs(lx)<s.rx+R&&Math.abs(lz)<s.rz+R)return true;
