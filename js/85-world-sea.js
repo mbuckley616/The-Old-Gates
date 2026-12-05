@@ -1571,7 +1571,9 @@
   function kitWindowsTick(){if(!(typeof LAND!=='undefined'&&LAND.on)||typeof PKIT==='undefined'||!PKIT.gl||typeof _nightFactor!=='function')return;
     const f=Math.round(_nightFactor()*100)/100;if(f===_kitWinF)return;_kitWinF=f;const M=PKIT.gl.mats();
     if(M.lit){if(!M.lit.userData.amber){M.lit.userData.amber=1;M.lit.emissive.setRGB(1,.5,.2);}M.lit.emissiveIntensity=.25+2.15*f;}
-    if(M.glass){if(!M.glass.userData.amber){M.glass.userData.amber=1;M.glass.emissive.setRGB(1,.48,.16);}M.glass.emissiveIntensity=1.2*f;}}
+    if(M.glass){if(!M.glass.userData.amber){M.glass.userData.amber=1;M.glass.emissive.setRGB(1,.48,.16);}M.glass.emissiveIntensity=1.2*f;}
+    /* Session 3044 — an Aurennais house's lamplit rooms (aurMats().lit, one window in two): the gloom by day, amber by night */
+    if(PKIT.au&&PKIT.au.mats){const A=PKIT.au.mats();if(A.lit)A.lit.emissiveIntensity=3*f;}}
   function tickLampLine(){try{kitWindowsTick();}catch(e){}
     const on=activeZoneId==='world'&&!(typeof isInterior==='function'&&isInterior())&&typeof lampsOn==='function';
     const s=on?lampLineNear():null,mins=worldState.gameTimeMinutes;
