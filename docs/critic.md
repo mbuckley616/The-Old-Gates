@@ -3182,3 +3182,50 @@ strange folk (S2963, S2965, S2969, S2974, S2976, S2981, S2986), and the QA sessi
 
 **Backlog notes.** The s2168 item *a camp of six at its own tier costs the reference player about 13 healths* has been measured (S2873)
 and waits only on the designer's sheet; it could be struck from I and carried there.
+
+## 2026-12-05 — The new look: the Wildbloom Fens in the game (OG-099), Qarara's harbour light by night, the tawny owl and the greylag goose (OG-142) (build s2346, read to Session 3036)
+
+*The look against the art* (`docs/look/critic-1205/`, all eight at High; against `docs/look/critic-1204/`):
+- *gatelands-valley*: far, unchanged. Still an open plain under a pale sky; the panel's subject is a ruined hold on a rise, and there is nothing in the frame to be its subject.
+- *gatelands-street*: close, unchanged. The cottage reads; the panel's stone and moss are still a white render and a clean thatch.
+- *mark-upland*: close. S3026's heather is broken by the drifts and frosted, and it no longer pulls the eye. What is still furthest: the peaks are a thin band on the horizon where the panel's fill the top half, and the near conifers are short dark stubs scattered on the snow, not a forest at the frame's sides.
+- *aurenne-harbour*: far, the most changed view since yesterday. The harbour light (S3023), the campanile and two merchants' towers (S3013) give the town three heights over its roofs. The light is the brightest, tallest thing in the frame, and it stands in front of the church. The panel's city is still a mass that fills the right half and climbs a rock. Qarara is a strip of white boxes 140 m off. That is the town's size, which #2418 did not ask about.
+- *gatelands-coast*: close. S3030's and S3034's umber reads: one dark brown rock from the foreshore to the stacks, warm in the light and blue in the shade. The sea keep is not in frame at all at this size. The strand still runs between the cliff and the water.
+- *town-night*: far, unchanged. The square is lit blue and flat. The panel's night is warm windows and a hearth's orange against cold blue, and the game has almost no warm light in this frame.
+- *storm*: close, unchanged. The orange specks are Firemoss (S3031), still there.
+- *gate-dusk*: close, unchanged.
+
+The one gap I would close first is still **town-night**: warm windows. The Qarara night pictures below show the same fault in a second town, so it is not one view's camera.
+
+**What I did.** This was a new-look run (my 4 Dec entry was a playtest). The prototype pages added since my last new-look entry are the owl (`owl-shoot.mjs`, S3032), the goose (`goose-shoot.mjs`, S3036), the fens (S3005) and the harbour towers (S3008). I shot the owl and the goose on their pages. The fens and the harbour towers are in the game now, so I looked at them there, at High, rather than on their pages. I did not shoot the hair pages (S3003, S3029), because they need the MakeHuman pack built locally (`mh/`), and I did not build it. No page errors on any page or in either game boot.
+
+**The Wildbloom Fens in the game** (OG-099, fourth panel; `2026-12-05-fen-way-noon.jpg`, `-fen-high.jpg`, `-fen-way-rain.jpg`). I went in through `wonderFensSite()` and stood on the boardwalk at points 40, 90 and 20 of its 314. Frames: 1.43 M triangles at noon on the deck, 1.70 M in rain, 1.91 M from 40 m up, all at High. That is inside the eight views' 0.6–2.4 M.
+- The boardwalk reads well: planks, a post-and-rail on one side, lily pads, reedmace with brown heads. From above the way winds between islets the way OG-099's panel does.
+- **The game's fen is mostly open water with few flowers.** At point 40, looking along the way, it is a lake: open water to the horizon on both sides, one reed bed on the right, a dozen loosestrife spikes far off. The prototype's B picture (`fens-b-way.jpg`) has dense reeds and loosestrife to both rails. At point 90 the flowers are there (loosestrife and yellow iris on the left islet), so it depends on where you stand. The panel is a flowered wetland; along much of the way the game shows a lake with a boardwalk. The test's 2,280 flowers over a 313 m way and 55% water is the cause. More of the way should run between islets than across open water.
+- The trees are one round broadleaf shape, the same size, in a row along the horizon. Alder and willow do not read apart, and the row looks planted. From above they look like the round broadleaves in the valley view.
+- From above, the islets' margins show S3005's rust-brown peat, which reads as bare mud, and a pale grey flat patch at the left foreground. I think that is shallow water showing the sky, but at that height it looks like a slab.
+- At 19h30 (December) it is full night, and the boardwalk reads as a black band with nothing lit. That is right for an empty fen.
+
+**Qarara's harbour light at night** (S3023's needs-eyes; `2026-12-05-harbour-night.jpg`, `-harbour-night-near.jpg`; 22h, clear).
+- The lantern reads: a warm pale glow in the gallery, the brightest thing in the frame. It does not bloom too hard at High. Its 40 m light does nothing you can see on the water from 150 m: no pool on the sea, no reflection.
+- The town behind it is dark. One lit wall by the quay, and no warm windows in the church, the towers or the houses. A port with a lit harbour light and dark houses reads as abandoned. This is the town-night gap again, in Aurenne.
+- From the quay's foot (60 m), the campanile and both towers read as stone towers. The left tower's foot is hidden behind the terrace wall, so it seems to stand on the wall, as S3013 warned. At night that does not matter. By day, from the street, it is worth a look.
+
+**Rain** (not a fault, an owed piece). In the fens at 8h and at Qarara at 13h, rain draws as round soft white dots (`mkPoints` with `softTex`, 0.12 m, in `85-world-sea.js`). In a still frame it reads as snow or drifting seed, and in December that is easy to mistake. The backlog already owes "the heavier rain on the new look's shaders" (card F3, *Weather that matters*). I did not file it again.
+
+**The tawny owl** (S3032; OG-142's "an owl at night"; `2026-12-05-owl.jpg`, with the crag hawk above for comparison).
+- From the side and full-figure it reads as an owl: upright, round-headed, brown, feathered legs. At about 0.4 m beside the 1.8 m figure, its size is right.
+- **The facial dishes are the problem.** In three-quarter and side views they stand forward of the head like a pair of goggles, each with its own lathed rim and a gap between them. A tawny owl's disc is flush with the face, one heart-shaped plane split by the beak. On this owl the face is two cups mounted on a head. S3032's note says "a little as plates"; from my pictures it is more than a little. Rims of feather cards will not fix it. The dishes need to sit back into the head and meet in the middle.
+- From the front, the folded wings stand off the body like arms held out (S3032's own note). At night, at play distance, that becomes the silhouette.
+
+**The greylag goose** (S3036; `2026-12-05-goose.jpg`).
+- From the side, standing, it reads as a goose: a long low body, a raised neck, short pink legs, all right. In flight from below and above it reads as a goose too: a long neck ahead, a 1.78 m span beside the figure, and a skein of these at dawn will read.
+- **The bill reads as a carrot.** It is a bright orange truncated cylinder stuck into a fur ball the width of the neck. No forehead slopes down into it, and its colour is a saturated traffic-cone orange, where the greylag's is a duller orange-pink. In the two head shots it is the first thing you see. At a skein's height none of this shows; on a lawn by a farm it will.
+- Walking from the side, the frame shows the same pose as standing (cell 5 matches cell 1, apart from the shadow). The walk may have been caught at its rest phase; I did not step it.
+- The ragged edge where the fur meets the bill is visible as white flecks.
+
+**Needs eyes, judged.** From pictures: S3005 (the fens against B: it reads as B at the prototype's spot and as a lake elsewhere, above), S3008/S3013/S3023 (the towers and the light read; the light does not bloom too hard; its fire has no pool on the water; the town round it is dark), S3026 (mark-upland: close, as said), S3027/S3031/S3034 (gatelands-coast: the rocks and cliffs one umber now; keep not seen), S3032 (the owl: the dishes, above), S3036 (the goose: the bill, above). Not judged: S3003 and S3029 (the hair; the pack not built here), S3004, S3006, S3010, S3011, S3015, S3016, S3017, S3021, S3028 (riding's sessions; none of them was in a picture this run), S3019 (the Mouth's door), S3020 (Qarara's church yard; I did not walk to it), and the docs and QA sessions (S3007, S3009, S3012, S3018, S3022, S3024, S3025, S3030, S3033, S3035), which have nothing to look at.
+
+**Backlog notes.** Nothing new.
+
+No proposals this run.
