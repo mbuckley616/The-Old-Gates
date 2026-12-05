@@ -300,6 +300,8 @@ const OWL = await page.evaluate(() => { const out = { rows: [], def: null, at23:
   Object.assign(out, { night: run(23, 30, 64), noon: run(12, 30, 64), far: run(23, 200, 64), flying: run(23, 30, 64, 'fly') });
   { const rig = buildAnimal('Tawny Owl', 's3048:body'), G = new THREE.Group(); G.add(rig.root); G.position.set(px + 4, WORLD.worldH(px + 4, pz), pz); WORLD.scene.add(G);
     const f = { name: 'Tawny Owl', x: G.position.x, z: pz, mesh: G, limbs: { wolf: rig, torso: rig.mesh }, dead: false }; rig.e = f; ZONES.world.enemies.push(f);
+    CAM.position.set(px, WORLD.worldH(px, pz) + 1.65, pz); CAM.lookAt(G.position); CAM.updateMatrixWorld(true); /* the kit dresses a body near the eye */
+    { const t1 = performance.now(); while (JOBS.length && performance.now() - t1 < 20000) runJobs(); } /* and builds none while the world's jobs wait */
     let k = 0; HBODY.last = -1e9; while (!rig.hc && !rig.hcFail && k++ < 300) hcTick(7e5 + k * (HBODY.gap + 1)); ZONES.world.enemies.splice(ZONES.world.enemies.indexOf(f), 1);
     if (rig.hc) { G.updateMatrixWorld(true); const bx = new THREE.Box3(); for (const m of rig.hc.C.meshes) bx.union(new THREE.Box3().setFromObject(m));
       out.body = { plan: rig.hc.C.g.plan, key: rig.hcKey, len: +(bx.max.z - bx.min.z).toFixed(3), top: +(bx.max.y - G.position.y).toFixed(3), low: +(bx.min.y - G.position.y).toFixed(3) }; } else out.body = { fail: !!rig.hcFail };
