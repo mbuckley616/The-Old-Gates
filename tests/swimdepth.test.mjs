@@ -67,5 +67,32 @@ check('a dive goes under, and the camera with it', dive.under && dive.camUnder, 
 check('the diver keeps 0.90 off the bed', dive.clear >= .9 - .01, dive);
 check('let go, the diver drifts back up to the line and no higher, still swimming', dive.highest <= .001 && Math.abs(dive.back) < .02 && dive.swim && Math.abs(dive.eye - .2) <= .05, dive);
 
+// S3044 — under the sea B, the diver's stone (docs/design/under-the-sea-build.md, *The dive*): with one in the bag the dive goes down at
+// 3.5 m/s, holds its depth with W let go, climbs with W looking up at 1.2; Space under water lets one go (the bag −1) and you rise at 2.4.
+// Measured on today's shelf, where the bed is 4 to 9 m down; the sheet's 35 m dive waits on the deep (its session 1).
+const stone = await page.evaluate((s) => {
+  let d = 0; for (d = s.len; d < s.len + 400; d++) if (WORLD.worldH(s.x0 + s.dx * d, s.z0 + s.dz * d) < -6) break;
+  px = s.x0 + s.dx * d; pz = s.z0 + s.dz * d; jumpY = SWIM_Y; velY = 0; onGround = false; yaw = Math.atan2(-s.dx, -s.dz); pitch = 0;
+  BAG.splice(0, BAG.length, ...BAG.filter(b => b && b.tool !== 'stone')); bagAdd({ ...STONE_ITEM }); bagAdd({ ...STONE_ITEM });
+  const n = BAG.filter(b => b && b.tool === 'stone').length, q = bagCount(b => b.tool === 'stone');
+  _drive(() => false, 30);
+  const rate = (k) => { const y0 = jumpY; _drive(() => false, k); return +((jumpY - y0) / (k / 60)).toFixed(2); };
+  const hold = (keys, p) => { pitch = p; HELD_KEYS.KeyW = !!keys.w; HELD_KEYS.Space = !!keys.sp; K['KeyW'] = !!keys.w; };
+  hold({ w: 1 }, -.8); _drive(() => false, 10); const down = rate(30);
+  hold({}, 0); _drive(() => false, 5); const level = rate(60);
+  hold({ w: 1 }, .8); _drive(() => false, 5); const climb = rate(30);
+  hold({ w: 1 }, -.8); _drive(() => false, 20); hold({}, 0);
+  const deep = +(SWIM_Y - jumpY).toFixed(2);
+  hold({ sp: 1 }, 0); _drive(() => false, 3); const left = bagCount(b => b.tool === 'stone'); const rise = rate(20); hold({}, 0);
+  _drive(() => jumpY >= SWIM_Y - .001, 600); const top = +(jumpY - SWIM_Y).toFixed(3);
+  hold({ w: 1 }, -.8); _drive(() => false, 10); const again = rate(20); hold({}, 0); pitch = 0;
+  BAG.splice(0, BAG.length, ...BAG.filter(b => b && b.tool !== 'stone'));
+  return { bed: +WORLD.worldH(px, pz).toFixed(2), n, q, down, level, climb, deep, left, rise, top, again, stack: isStackable(STONE_ITEM) }; }, shore);
+console.log(JSON.stringify(stone));
+check('two diver’s stones stack as one row of 2', stone.stack && stone.n === 1 && stone.q === 2, stone);
+check('weighted by a stone you go down at 3.5 m/s, hold your depth, and climb at 1.2', Math.abs(stone.down + 3.5) < .05 && Math.abs(stone.level) < .01 && Math.abs(stone.climb - 1.2) < .05, stone);
+check('Space under water lets one stone go and you rise at 2.4', stone.deep > 1 && stone.left === 1 && Math.abs(stone.rise - 2.4) < .05, stone);
+check('back at the swimmer’s line the next dive takes the last stone again', Math.abs(stone.top) < .01 && Math.abs(stone.again + 3.5) < .05, stone);
+
 check('no page errors', g.errs.length === 0, g.errs);
 stop(); await g.close();
