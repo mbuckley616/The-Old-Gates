@@ -720,7 +720,12 @@ const JUMPS={
   // facing across them to the yard and its hens, at 10h. The owl (by night, in a wood, a roll) and the goose and the spirit stag (in the
   // kit, not yet in the game) cannot be jumped to
   'animals':{name:'Farm beasts at Salthaven',q:'Do the cows and the hens read as themselves at play distance, standing and walking?',
-    at:{farm:'salthaven',dx:-6,dz:-51,look:[-8,-11]},hour:10,weather:'clear',demo:[{s:2},{s:4,keys:['KeyW']},{s:3}]}
+    at:{farm:'salthaven',dx:-6,dz:-51,look:[-8,-11]},hour:10,weather:'clear',demo:[{s:2},{s:4,keys:['KeyW']},{s:3}]},
+  // S3059 — inside a lesser gate's first hall: a medium gate of the ruins 815 m from Dunmore (seed 428), its door's own portal, entered
+  // through goToDungeon as the E at the door enters it, at the armour table's level 4; it arrives when the gate stands with the fade lifted
+  'gate-first':{name:'A lesser gate, its first hall',q:'Does the first hall of a gate feel vast, old and dangerous?',
+    at:{door:428},hour:11,weather:'clear',level:4,kit:'heavy',
+    demo:[{s:2},{s:6,keys:['KeyW']},{s:3,keys:['KeyW','KeyA']},{s:4,keys:['KeyW'],act:'attack'}]}
 };
 const JUMP={id:null,t0:0,ready:false,demo:null};
 function jumpRng(id){let h=2166136261;for(const ch of String(id)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}let a=h>>>0;
@@ -763,7 +768,9 @@ function jumpCharacter(J){
   worldState.tutorialDone=true;if(QS.q0_arrival){QS.q0_arrival.state='complete';(QS.q0_arrival.objectives||[]).forEach(o=>o.current=1);}
   if(QS.q1_first_blood&&QS.q1_first_blood.state==='locked'){QS.q1_first_blood.state='available';QS.q1_first_blood._announced=true;} /* as a player past the crypt has it: told once, no popup */
 }
-function jumpPlace(J){const A=J.at||{};let s=A.site?siteAnywhere(A.site):null;
+function jumpPlace(J){const A=J.at||{};
+  if(A.door!=null){const e=doorAnywhere(A.door),w=e&&doorSpot(e);if(w)return {x:w.x,z:w.z+3,yaw:0,label:e.canonicalName||J.name,door:e};} /* S3059 — 3 m in front of a gate's door, facing it */
+  let s=A.site?siteAnywhere(A.site):null;
   if(A.farm){const t=siteAnywhere(A.farm),F=t&&villageFarm(t,getCell(...cellOf(t.x,t.z)));if(F)s={x:F.x,z:F.z,name:t.name};} /* S3057 — at:{farm:<village>} measures from that village's farm (villageFarm's x, z) */
   const bx=s?s.x:(A.x||0),bz=s?s.z:(A.z||0);
   if(A.sea&&s){for(let r=300;r<=2400;r+=100)for(let k=0;k<48;k++){const a=k/48*Math.PI*2,x=bx+Math.cos(a)*r,z=bz+Math.sin(a)*r;if(worldH(x,z)<-6)return {x,z,yaw:Math.atan2(-(x-bx),-(z-bz)),label:s.name,sea:true};}}
@@ -789,10 +796,21 @@ function jumpTo(id){const J=JUMPS[id];if(!J)return false;
     if(J.hour!=null)forceTime(J.hour);
     if(typeof J.setup==='function'){try{J.setup(J);}catch(e){console.error('jump setup',e);}}
     try{const qp=document.getElementById('quest-popup');if(qp&&qp.style.display==='flex')closeQuestUpdatePopup();}catch(e){}
-    PHP=maxHP;JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
+    PHP=maxHP;
+    if(P.door){jumpGate(J,id,P);return;}
+    JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
     if(/[?&]demo\b/.test(location.search)&&J.demo)setTimeout(()=>jumpDemo(J.demo),500);};
   setTimeout(arrive,500);
   return true;}
+// S3059 — a jump inside a gate: at its door in the world, through the door's own portal (the one E there takes, once its cell has placed
+// it; a portal made from the door's entry where it stands, as the autosave suite does, until then), and ready when the gate's floor stands
+function jumpGate(J,id,P){const t0=performance.now(),e=P.door,pos=dungeonWorldPos[e.seed];
+  let p=PORTALS.find(q=>q.seed===e.seed);if(!p){p=makePortalDef(e);if(pos){p.x=pos.x;p.z=pos.z;}p.zone='world';}
+  const prev=typeof dScene!=='undefined'?dScene:null;goToDungeon(p);
+  const inside=()=>{if(!(activeZoneId==='dungeon'&&scene===dScene&&dScene!==prev&&document.getElementById('fd').style.opacity==='0')){if(performance.now()-t0<120000)setTimeout(inside,100);return;}
+    PHP=maxHP;JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
+    if(/[?&]demo\b/.test(location.search)&&J.demo)setTimeout(()=>jumpDemo(J.demo),500);};
+  setTimeout(inside,500);}
 // the clip's few seconds of input: each step holds its keys for s seconds of the clock (never frames), and act:'attack' swings each 0.7 s
 function jumpDemo(steps){let i=-1,end=0,next=0,held=[];const D=JUMP.demo={on:true,step:-1};
   const tick=()=>{const now=performance.now();
