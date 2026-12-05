@@ -1582,6 +1582,12 @@ function mountAfter(dt,x0,z0,want){const R=mountRec();if(!R)return;const inW=mou
 const MOUNT_SOLD={gatelands:['gatelands'],mark:['fjord','reindeer'],aurenne:['mule','camel']};
 const MOUNT_STAGES=[{at:0,w:'Green',reach:150,bar:12.5,shy:1},{at:15,w:'Steady',reach:300,bar:18,shy:3},{at:50,w:'Seasoned',reach:600,bar:25,shy:0}]; /* km ridden; bar: the gallop's seconds; shy: the wolves within 15 m it shies at (0 never) — S3002 */
 function mountStage(R){let s=MOUNT_STAGES[0];for(const S of MOUNT_STAGES)if((R&&R.km||0)>=S.at)s=S;return s;}
+/* Session 3037 — a seasoned beast clears a 1.2 m fence (riding.md's growth table; Michael's A on #2433): the rail ring round a poorer walled
+   village (WALL_SPEC.fence, 1.15 m) is the only fence that low, and it stands inside the pad, so the beast steps over it at the walk and you
+   leave such a village anywhere on its ring. Only your own step in the saddle asks (solidAt → settleSolid, with the feet's height); the
+   whistle's way, the foes and the camera still meet the fence, and every taller wall still stops a seasoned beast. */
+const MOUNT_FENCE=1.2;
+function mountOverFence(h){if(!MOUNT.on)return false;const R=mountRec();return !!R&&!R.away&&mountStage(R)===MOUNT_STAGES[MOUNT_STAGES.length-1]&&h<=MOUNT_FENCE;}
 function mountIsleAt(x,z){try{const c=WORLD.cellOf(x,z);return nationKeyOf(c[0],c[1])||'gatelands';}catch(e){return 'gatelands';}}
 /* bought at an inn: it stands beside the door the inn lets you out of */
 /* Session 3028 — where a beast stands at an inn's door: 2 m to the door's right as before, or the first spot of the door's left, 3 m out to
