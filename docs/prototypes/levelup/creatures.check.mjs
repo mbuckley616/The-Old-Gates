@@ -180,6 +180,19 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
     if (r.mirror !== undefined) check(`${k}: its two folded wings mirror each other, every feather within ${r.mirror} degrees`, r.mirror < .5, r.mirror);
     if (r.fan) check(r.fan.ragged ? `${k}: its few primaries stand apart when folded, at least ${r.fan.step} degrees between neighbours` : `${k}: its folded primaries stack close (${r.fan.step} degrees between neighbours at least)`, r.fan.ragged ? r.fan.step >= 2.4 : r.fan.step < 2.4, r.fan);
     if (r.openOff !== undefined) check(`${k}: its feathers open as built in flight (turned at most ${r.openOff} rad)`, r.openOff < 1e-6, r); }
+  // a folded wing against the flank (Session 3047, the critic of 5 Dec: from the front the owl's folded wings "stand off the body like arms
+  // held out"): at rest, no point of a folded wing (its flesh and its feathers) stands further out than one and a half times the body's own
+  // half-width (the trunk's flesh and fur, without the head, the neck, the legs or the tail). On main the owl's reached 2.4 times, the raven's 3
+  { const fw = await page.evaluate(async () => { const K = await import('./creatures.js'), T = await import('three'), out = {}, v = new T.Vector3();
+      for (const k of Object.keys(K.PLANS)) { const C = K.build(K.genome(k, k + ':check')); if (!C.B.wings.some(w => w.feathered)) continue; const rest = C.plan.gaits.find(g => !K.GAITS[g].flap); if (!rest) continue;
+        C.gait = rest; K.pose(C, .2); C.root.updateMatrixWorld(true); const inv = C.rig.matrixWorld.clone().invert(); let body = 0, wing = 0;
+        for (const m of C.meshes) { if (!['hide', 'fins', 'fur0'].includes(m.name)) continue; const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+          for (let i = 0; i < g.attributes.position.count; i++) { let bi = si.getX(i), bw = sw.getX(i); for (const c of ['Y', 'Z', 'W']) if (sw['get' + c](i) > bw) { bw = sw['get' + c](i); bi = si['get' + c](i); }
+            const nm = m.skeleton.bones[bi].name; if (/leg|foot|toe|tail|neck|head|jaw|beak|crest|ear/i.test(nm)) continue; m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv);
+            if (nm.startsWith('wing')) wing = Math.max(wing, Math.abs(v.x)); else body = Math.max(body, Math.abs(v.x)); } }
+        out[k] = { gait: rest, body: +body.toFixed(3), wing: +wing.toFixed(3), k: +(wing / body).toFixed(2) }; }
+      return out; });
+    for (const [k, r] of Object.entries(fw)) check(`${k}: its folded wings lie against its flank (${r.gait}): out ${r.wing} m at most beside a body ${r.body} m wide each side, ${r.k} of it`, r.k < 1.5, r); }
   // the gargoyles (Session 956, OG-018's Cloch and Gaoth rows): stone wings folded close down the back at rest (`wingRest`), every wing bone
   // behind the shoulder and inside a width less than its body's length, and spread wide when it flies
   const ga = await page.evaluate(async () => { const K = await import('./creatures.js'), T = await import('three'), out = {};

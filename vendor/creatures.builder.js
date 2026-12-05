@@ -1758,7 +1758,7 @@ P.wings = (B, o) => {
     for (let i = 0; i < F.np; i++) { const t = i / (F.np - 1), p = wrist.clone().lerp(tip, t * .92), d = V(side * (.25 + .9 * t), 0, -(1 - .85 * t)).normalize(), ac = V(-d.z * side, 0, d.x * side).normalize(), q = quill(arm[2], p, d, 'p', t, ac);
       feather(B, p, d, ac, span * F.len * (.7 + .3 * t) * (F.primary || 1), span * .06, q, 'feather', 'featherTip');
       if (i < F.np - 2) feather(B, p.clone().add(V(0, .004 * span, .008 * span)), d, ac, span * F.len * .4, span * .055, q, 'covert', 'feather'); }
-    B.wings.push({ side, arm, fingers: [], feathered: true, quills, ragged: F.ragged || 0 }); } return; }
+    B.wings.push({ side, arm, fingers: [], feathered: true, quills, ragged: F.ragged || 0, hug: { base: B.by[sp.bone].p.clone(), r: [o.r[1], o.r[2], o.r[2] * .5].map(x => x * B.g.sliders.bulk) } }); } return; }
   for (const side of [1, -1]) {
     const root = sp.p.clone().add(V(side * o.out, o.up || 0, 0)), X = V(side, 0, 0);
     const elbow = root.clone().add(V(side * span * .2, span * .16, -span * .05)), wrist = elbow.clone().add(V(side * span * .26, -span * .04, span * .04));
@@ -2655,6 +2655,25 @@ function stowQuills(C, W, k) {
     _vN.copy(f.n).applyQuaternion(qp).applyQuaternion(_qD); _vF.set(W.side * Math.cos(e), Math.sin(e), 0).addScaledVector(_vT, -_vT.dot(_vF)).normalize();
     if (_vN.dot(_vF) < 0) _vF.negate(); _qD.premultiply(_qR.setFromUnitVectors(_vN, _vF));
     _qP.copy(qp).invert().multiply(_qD).multiply(qp); b.quaternion.copy(_qI).slerp(_qP, k); } }
+// a folded wing laid against the flank (Session 3047, the critic of 5 Dec: "from the front, the folded wings stand off the body like arms
+// held out"). The Z of the fold above turns each bone about its own axis, and each turn carried the next joint further out, so the owl's
+// wingtip stood 17 cm out from its middle on a body 8.6 cm wide. Here the elbow, the wrist and the tip, in turn, are swung in about the
+// joint before them until they lie no further out than the body's flank beside them (the spine's radius at that point, read in the frame
+// of the spine bone the wing hangs from) and the arm's own radius there; the bone keeps its length, and a joint already inside is left
+const _hP = new THREE.Vector3(), _hA = new THREE.Vector3(), _hB = new THREE.Vector3(), _hD = new THREE.Vector3(), _hQ = new THREE.Quaternion(), _hQ2 = new THREE.Quaternion();
+function flankAt(B, p) { const P = B.spinePts, a = P[0], b = P[P.length - 1]; _hD.subVectors(b, a); const t = Math.max(-.4, Math.min(1, _hD.dot(_hP.subVectors(p, a)) / _hD.lengthSq()));
+  return B.spineR(Math.max(0, t)) * B.g.sliders.bulk * B.spineS[0] * (t < 0 ? 1 + t : 1); }
+function hugWing(C, W, k) {
+  if (!k || !C.B.spinePts) return; const par = C.byName[W.arm[0]].parent, base = W.hug.base;
+  const at = (nm, v) => { C.byName[nm].getWorldPosition(v); return par.worldToLocal(v).add(base); };
+  for (let j = 0; j < 3; j++) { const bone = C.byName[W.arm[j]]; par.updateWorldMatrix(true, true);
+    const a = at(W.arm[j], _hA), end = at(W.arm[j + 1], _hB), lim = flankAt(C.B, end) + W.hug.r[j], x = end.x * W.side; if (x <= lim) continue;
+    const d = _hD.subVectors(end, a), L = d.length(), dx = Math.max(-L * .98, Math.min(L * .98, W.side * lim - a.x)), yz = Math.hypot(d.y, d.z), f = Math.sqrt(Math.max(0, L * L - dx * dx)) / (yz || 1);
+    const to = new THREE.Vector3(dx, d.y * f, d.z * f), want = d.clone().lerp(to, k).normalize(); d.normalize();
+    // the swing, from the spine bone's frame into the bone's parent's: q_local' = parent⁻¹ · S · R · S⁻¹ · parent · q_local
+    par.getWorldQuaternion(_hQ); _hQ2.setFromUnitVectors(d, want); _hQ2.premultiply(_hQ).multiply(_hQ.clone().invert());
+    const pq = bone.parent.getWorldQuaternion(new THREE.Quaternion()), bq = bone.getWorldQuaternion(new THREE.Quaternion());
+    bone.quaternion.copy(pq.invert().multiply(_hQ2.multiply(bq))); } }
 // the kick's numbers (Session 1915), as fractions of the leg's own height (hR) and radians: chambered, the foot lifts `lift` and draws back
 // `tuck` and the knee folds by `fold`; struck, the foot is `high` up and `reach` ahead; the body pitches by `back` (nose up, negative) chambered and by `fwd` (nose down) struck
 // the dive's numbers (Session 2118): the stoop's wing fold (0 spread, 1 the perch's fold) and the neck's stretch (radians, nose down, over its
@@ -2719,6 +2738,7 @@ function pose(C, phase) {
     C.byName[W.arm[0]].rotation.set((.1 + (C.plan.wingPitch || 0)) * fold, s * 1.2 * fold, s * (.55 * beat - (.25 + (C.plan.wingTuck || 0)) * fold)); /* `wingPitch` and `wingTuck` (Session 3032): an upright bird's folded wing lies down its back and against its flank */
     C.byName[W.arm[1]].rotation.set(0, -s * (2.5 * fold + .35 * up), -s * .15 * beat);
     C.byName[W.arm[2]].rotation.set(0, s * (2.3 * fold + .3 * up), -s * .2 * beat);
+    if (W.hug && !(G.flap || G.stoop || G.strike)) hugWing(C, W, Math.min(1, fold));
     if (W.quills) stowQuills(C, W, G.flap || G.stoop || G.strike ? 0 : 1); }
   for (const W of B.wings) if (!W.feathered) { const flap = G.flap ? Math.sin(tau * ph + W.phase) : 0, fold = G.flap ? 0 : (C.plan.wingFold ?? .5);
     // an upright body's wings at rest (Session 956, the gargoyle's): the fold above lays a level back's wings along it, which on an
