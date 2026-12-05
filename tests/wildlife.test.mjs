@@ -283,6 +283,35 @@ const NBC = await page.evaluate(() => { const e = buildZoneEnemy(sc, STATIC_SOL,
 console.log('  bellthroat:', JSON.stringify(NBC));
 check(`the Bellthroat's call: ${NBC.dusk} calls in a minute at dusk from 30 m (k ${NBC.ks[0]}), ${NBC.noon} at noon, ${NBC.far} from 200 m, ${NBC.night} at night`,
   NBC.ok && NBC.played === true && NBC.dusk >= 3 && NBC.dusk <= 8 && NBC.noon === 0 && NBC.far === 0 && NBC.night === 0 && NBC.ks.length === NBC.dusk && NBC.ks.every(k => k === 0.8), NBC);
+// S3048 — the tawny owl (OG-142's "an owl at night"; the kit's owl, bodies S3032): in the Gatelands' two woods by night only, alone, weight 1;
+// a one-blow bird that flies; on seed 1 the wood at 12773, 24373 holds one at 23h and none at noon; it hoots within 150 m by night, every 16 s
+// or so, never by day, from 200 m or while it flies
+const OWL = await page.evaluate(() => { const out = { rows: [], def: null, at23: [], at12: [] };
+  for (const isle in WILD_ISLE) for (const b in WILD_ISLE[isle]) for (const r of WILD_ISLE[isle][b]) if (r.name === 'Tawny Owl') out.rows.push(isle + '/' + b + ':' + r.w + (r.night ? ' night' : '') + ' ' + r.n.join('-'));
+  for (const b in WILD_TABLE) for (const r of WILD_TABLE[b]) if (r.name === 'Tawny Owl') out.rows.push('common/' + b);
+  const D = ZONE_FOE_DEF['Tawny Owl']; out.def = D && { hp: D.hp, shape: D.shape, wild: D.wild, fly: !!(WILD_PACE['Tawny Owl'] || {}).fly, bird: !!BIRD['Tawny Owl'], plan: (HC_KINDS['Tawny Owl'] || {}).plan };
+  const spawn = h => { forceTime(h); WX.type = 'clear'; for (const ch of [...WILD_CH]) wildDrop(ch); px = 12773; pz = 24373; stream(px, pz, true); _wildT = 0; tickWildSpawn(.1);
+    return ZONES.world.enemies.filter(e => e.wild && !e.dead && e.name === 'Tawny Owl' && Math.hypot(e.x - px, e.z - pz) < 150).map(e => [Math.round(e.x), Math.round(e.z), e.hp]); };
+  out.at23 = spawn(23); out.at12 = spawn(12);
+  const e = buildZoneEnemy(sc, STATIC_SOL, px + 6, pz + 6, 'Tawny Owl', null, { tier: 1, key: 's3048:owl', island: 'gatelands' });
+  const so = window.sndOwl, ks = []; window.sndOwl = k => { ks.push(+k.toFixed(2)); };
+  const run = (h, d, secs, mode) => { forceTime(h); e._calls = 0; e._call = null; e._w = { mode: mode || 'graze', t: 99 };
+    for (let i = 0; i < secs * 10; i++) { e._w.mode = mode || 'graze'; e._w.t = 99; owlCall(e, e._w, d, .1); } return e._calls; };
+  Object.assign(out, { night: run(23, 30, 64), noon: run(12, 30, 64), far: run(23, 200, 64), flying: run(23, 30, 64, 'fly') });
+  { const rig = buildAnimal('Tawny Owl', 's3048:body'), G = new THREE.Group(); G.add(rig.root); G.position.set(px + 4, WORLD.worldH(px + 4, pz), pz); WORLD.scene.add(G);
+    const f = { name: 'Tawny Owl', x: G.position.x, z: pz, mesh: G, limbs: { wolf: rig, torso: rig.mesh }, dead: false }; rig.e = f; ZONES.world.enemies.push(f);
+    let k = 0; HBODY.last = -1e9; while (!rig.hc && !rig.hcFail && k++ < 300) hcTick(7e5 + k * (HBODY.gap + 1)); ZONES.world.enemies.splice(ZONES.world.enemies.indexOf(f), 1);
+    if (rig.hc) { G.updateMatrixWorld(true); const bx = new THREE.Box3(); for (const m of rig.hc.C.meshes) bx.union(new THREE.Box3().setFromObject(m));
+      out.body = { plan: rig.hc.C.g.plan, key: rig.hcKey, len: +(bx.max.z - bx.min.z).toFixed(3), top: +(bx.max.y - G.position.y).toFixed(3), low: +(bx.min.y - G.position.y).toFixed(3) }; } else out.body = { fail: !!rig.hcFail };
+    G.parent.remove(G); }
+  window.sndOwl = so; try { so(.5); out.played = true; } catch (er) { out.played = String(er); } out.ks = ks;
+  if (e.mesh && e.mesh.parent) e.mesh.parent.remove(e.mesh); for (const ch of [...WILD_CH]) wildDrop(ch); forceTime(12); return out; });
+console.log('  owl:', JSON.stringify(OWL));
+check(`the tawny owl: ${OWL.rows.join(', ')}; ${OWL.def && OWL.def.hp} health, flies, the kit's ${OWL.def && OWL.def.plan} (${OWL.body && OWL.body.len} m beak to tail, ${OWL.body && OWL.body.top} m tall); the wood at 12773, 24373 holds ${OWL.at23.length} at 23h and ${OWL.at12.length} at noon; ${OWL.night} calls in 64 s at night from 30 m, ${OWL.noon} at noon, ${OWL.far} from 200 m, ${OWL.flying} flying`,
+  OWL.rows.join() === 'gatelands/forest:1 night 1-1,gatelands/autumn:1 night 1-1' && OWL.def && OWL.def.hp === 1 && OWL.def.shape === 'bird' && OWL.def.wild && OWL.def.fly && OWL.def.bird && OWL.def.plan === 'owl'
+  && OWL.body && OWL.body.plan === 'game:Tawny Owl' && Math.abs(OWL.body.len - .35) < .03 && OWL.body.top > .3 && OWL.body.top < .5 && Math.abs(OWL.body.low) < .02
+  && OWL.at23.length === 1 && OWL.at23[0][2] === 1 && OWL.at12.length === 0
+  && OWL.played === true && OWL.night >= 3 && OWL.night <= 7 && OWL.noon === 0 && OWL.far === 0 && OWL.flying === 0 && OWL.ks.length === OWL.night && OWL.ks.every(k => k === 0.8), OWL);
 // S2622 — the sea's creatures (#1954 A): a sea chunk rolls one group in four by its id, by the water's depth: the shallows under 5 m the
 // Starweed Ray, the turtle, the tidecrab and the jelly by night; open water the tuna, the squid and the skyskimmer; a cell all sea the angler,
 // the eel and the Sailfin Ray. Each holds between the bed and the surface at its kind's depth; the same chunk rolls the same group; taken off
