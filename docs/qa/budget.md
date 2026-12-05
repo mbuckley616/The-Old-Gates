@@ -2329,3 +2329,18 @@ at every level (one in Land, one in Other: 364 / 557 / 603 → 366 / 560 / 606),
 | Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Low | 389 | 719k | 0 | 0 | 62 (0 full) | 127 | 127 | 69 | Mesh 53, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 323, 610k |
 | Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | Middle | 553 | 1.21 M | 142 | 6 | 62 (1 full) | 129 | 141 | 69 | Mesh 53, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 479, 1.08 M |
 | Qarara (c7_1_s1, aurenne, 4 terraces), its quay at noon, up the stack | High | 657 | 1.57 M | 174 | 6 | 94 (2 full) | 156 | 154 | 69 | Mesh 53, Group 12, impostors 1, wayside laid ground 1, LOD 1 | 550, 1.37 M |
+
+### s2330 — 2026-12-05 00:59 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Portclare square, noon | Low | 415 | 981k | 0 | 0 | 29 (0 full) | 73 | 227 | 86 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 386, 858k |
+| Portclare square, noon | Middle | 679 | 1.90 M | 174 | 6 | 93 (2 full) | 75 | 245 | 86 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 575, 1.68 M |
+| Portclare square, noon | High | 821 | 2.84 M | 213 | 6 | 184 (5 full) | 76 | 256 | 86 | Mesh 31, mill 10, cave mouth 8, sea cave mouth 8, Group 6 | 629, 2.13 M |
+
+### s2330 — 2026-12-05 01:02 UTC
+
+| View | Level | Calls | Triangles | Shadow | Post | Bodies | Houses | Land | Other | Most of the other | Without bodies (calls, triangles) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| The Bramble Hearth (Dunmore's inn), the hall from the door, 20h | Middle (indoors) | 33 | 21k | 0 | 0 | 0 (0 full) | 0 | 0 | 33 |  | 33, 21k |
+| a medium gate (ruins, seed 11), from its entrance | Middle (indoors) | 105 | 396k | 0 | 0 | 33 (0 full) | 0 | 0 | 71 |  | 71, 351k |
