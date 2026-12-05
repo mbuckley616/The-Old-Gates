@@ -744,6 +744,7 @@ function jumpCharacter(J){
   document.getElementById('cc-modal').style.display='none';
   if(window._ccLook)worldState.look=JSON.parse(JSON.stringify(window._ccLook));applyLook();ccLookStop();
   worldState.tutorialDone=true;if(QS.q0_arrival){QS.q0_arrival.state='complete';(QS.q0_arrival.objectives||[]).forEach(o=>o.current=1);}
+  if(QS.q1_first_blood&&QS.q1_first_blood.state==='locked'){QS.q1_first_blood.state='available';QS.q1_first_blood._announced=true;} /* as a player past the crypt has it: told once, no popup */
 }
 function jumpPlace(J){const A=J.at||{};const s=A.site?siteAnywhere(A.site):null;const bx=s?s.x:(A.x||0),bz=s?s.z:(A.z||0);
   const x=bx+(A.dx||0),z=bz+(A.dz||0),lk=A.look||[A.dx||0,(A.dz||0)-10];const fx=bx+lk[0]-x,fz=bz+lk[1]-z;
@@ -763,6 +764,7 @@ function jumpTo(id){const J=JUMPS[id];if(!J)return false;
     if(J.weather){const w=WORLD.wx;w.type=w.next=J.weather;w.k=1;}
     if(J.hour!=null)forceTime(J.hour);
     if(typeof J.setup==='function'){try{J.setup(J);}catch(e){console.error('jump setup',e);}}
+    try{const qp=document.getElementById('quest-popup');if(qp&&qp.style.display==='flex')closeQuestUpdatePopup();}catch(e){}
     PHP=maxHP;JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
     if(/[?&]demo\b/.test(location.search)&&J.demo)setTimeout(()=>jumpDemo(J.demo),500);};
   setTimeout(arrive,500);

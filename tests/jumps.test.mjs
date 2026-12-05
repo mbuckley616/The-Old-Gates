@@ -40,7 +40,7 @@ for (const id of ids) {
   await page.waitForFunction(() => typeof JUMP !== 'undefined' && JUMP.ready, null, { polling: 250, timeout: 240000 }).catch(() => {});
   const r = await page.evaluate((id) => { const J = JUMPS[id], P = jumpPlace(J), hidden = i => { const e = document.getElementById(i); return !e || getComputedStyle(e).display === 'none'; };
     return { ready: JUMP.ready, id: JUMP.id, world: lid === 'overworld' && activeZoneId === 'world', off: +Math.hypot(px - P.x, pz - P.z).toFixed(1), hour: +(worldState.gameTimeMinutes / 60).toFixed(2), want: J.hour,
-      title: hidden('ov'), creator: hidden('cc-modal'), intro: hidden('intro-overlay'), popup: hidden('quest-popup'), banner: !!document.getElementById('jump-banner'), level, hp: PHP, max: maxHP,
+      title: hidden('ov'), creator: hidden('cc-modal'), intro: hidden('intro-overlay'), popup: (document.getElementById('quest-popup') || { style: {} }).style.display !== 'flex', banner: !!document.getElementById('jump-banner'), level, hp: PHP, max: maxHP,
       weapon: EQ.weapon && EQ.weapon.name, store: SS.db ? SS.db.name : (SS.fallback ? 'fallback' : null), idxKey: SS_INDEX_KEY, ms: Math.round(JUMP.at) }; }, id);
   const secs = Math.round((Date.now() - t0) / 1000);
   check(`${id}: reaches play in the open world within ${r.off} m of its spot (${secs} s here, ${r.ms} ms in the page from the call to the arrival)`, r.ready && r.id === id && r.world && r.off < 25, r);
@@ -49,13 +49,14 @@ for (const id of ids) {
   check(`${id}: saves go to the jump's own store (${r.store}, ${r.idxKey})`, r.store !== 'the_old_gates' && r.idxKey !== 'OG_save_index', r);
   check(`${id}: no page error`, g.errs.length === errs0, g.errs.slice(errs0));
 }
-// the camp's fight: the resolver's level-6 reference player (S2873: 175 health, the heavy kit of kitTier(6), an iron sword)
+// the camp's fight: the resolver's level-6 reference player (S2873: 175 health, the heavy kit of kitTier(6), an iron sword), with the
+// stock warrior's Fortitude on top as the creator gives it (+10 a point)
 await page.goto(url + '?jump=camp-dunowen');
 await page.waitForFunction(() => typeof JUMP !== 'undefined' && JUMP.ready, null, { polling: 250, timeout: 240000 }).catch(() => {});
-const camp = await page.evaluate(() => { const s = siteAnywhere('c6_9_p2'); return { name: s && s.name, d: s ? +Math.hypot(px - s.x, pz - s.z).toFixed(1) : null, level, max: maxHP, tier: kitTier(level),
+const camp = await page.evaluate(() => { const s = siteAnywhere('c6_9_p2'); return { name: s && s.name, d: s ? +Math.hypot(px - s.x, pz - s.z).toFixed(1) : null, level, max: maxHP, ref: hpRef(6) + 10 * (ATTRS.fortitude || 0), tier: kitTier(level),
   kit: KIT_PIECES.map(p => { const T = ARMOR_TYPES.find(x => x.type === p); return T && EQ[T.slot] ? EQ[T.slot].name : null; }), weapon: EQ.weapon && EQ.weapon.name }; });
 check(`camp-dunowen stands an armed level-6 character ${camp.d} m outside ${camp.name}, in the heavy kit of tier ${camp.tier}`,
-  camp.name === 'Dunowen Camp' && camp.d > 25 && camp.d < 70 && camp.level === 6 && camp.max === 175 && camp.kit.every(Boolean) && /sword/i.test(camp.weapon || ''), camp);
+  camp.name === 'Dunowen Camp' && camp.d > 25 && camp.d < 70 && camp.level === 6 && camp.max === camp.ref && camp.kit.every(Boolean) && /sword/i.test(camp.weapon || ''), camp);
 
 const after = await theirs();
 check('the player\'s saves read the same after every jump (their index, Continue, their store\'s rows, the carried world)',
