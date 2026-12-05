@@ -2291,7 +2291,7 @@
   // a lantern's housing round its middle: a base plate, four ribs, a pyramid cap with a ring on top (s the half-width)
   function lanternCage(add,s,h,z,y){y=y||0;add(SK.rbox(2*s+.04,.035,2*s+.04,.012,1),IRON,0,y-h/2-.02,z);for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])add(SK.cyl(.012,.012,h,4),IRON,a*s,y,z+b*s);
     add(SK.cone(s*1.55,h*.45,4),IRON,0,y+h/2+h*.2,z,0,Math.PI/4,0);add(SK.torus(.035,.01,3,8),IRON2,0,y+h/2+h*.48,z);}
-  /* Session 3037 (the look sheets' town at night, the critic of 5 Dec: "the square is lit blue and flat … almost no warm light in this frame";
+  /* Session 3039 (the look sheets' town at night, the critic of 5 Dec: "the square is lit blue and flat … almost no warm light in this frame";
      P10b's Night, OG-147: warm points of fire against cold blue) — on the new look a town's lamps read as fire. Each lantern's glass
      and flame go a deep amber, bright enough for the bloom to catch, and every lamp of the town gets a halo: one THREE.Points a size
      (the posts and the harbour's lamps, which carry a light, at 3 m; the shops' wall lanterns at 1.5 m), additive, so two draws a town.
@@ -3251,7 +3251,7 @@
     // the roof's numbers first: the windows are kept under its eaves (Michael: the Irish eaves covered the window heads)
     const rise=opts.rise||st.rise||1.6,thatch=!!(st.thatch||st.turf),over=thatch?.45:.55,run=d/2+over,slope=Math.atan2(rise,d/2),len=Math.hypot(run,rise*run/(d/2)),th=thatch?.46:.14;
     const yb=pl+H,eaveLow=yb-over*rise/(d/2)-th/2/Math.cos(slope);
-    const win=(x,y,z,fz,wd,ht)=>{add(new THREE.BoxGeometry(wd,ht,.08),0x2a3038,x,y,z-fz*.06,0,0,0,0);add(new THREE.BoxGeometry(wd+.24,.1,.24),stoneC,x,y-ht/2-.05,z+fz*.04);add(new THREE.BoxGeometry(wd+.2,.12,.14),st.framed?fr:stoneC,x,y+ht/2+.06,z+fz*.02);
+    const win=(x,y,z,fz,wd,ht)=>{add(new THREE.BoxGeometry(wd,ht,.08),0x2a3040,x,y,z-fz*.06,0,0,0,0);add(new THREE.BoxGeometry(wd+.24,.1,.24),stoneC,x,y-ht/2-.05,z+fz*.04);add(new THREE.BoxGeometry(wd+.2,.12,.14),st.framed?fr:stoneC,x,y+ht/2+.06,z+fz*.02);
       add(new THREE.BoxGeometry(.05,ht,.06),fr,x,y,z-fz*.02);add(new THREE.BoxGeometry(wd,.05,.06),fr,x,y+.05,z-fz*.02);for(const s of [-1,1])add(new THREE.BoxGeometry(.06,ht,.1),fr,x+s*wd/2,y,z);
       if(st.shutter)for(const s of [-1,1])add(new THREE.BoxGeometry(wd/2,ht+.04,.05),st.shutter,x+s*(wd*.75+.06),y,z+fz*.03,0,s*fz*.25,0,.06);};
     const wh=.78,wy=Math.min(pl+Math.min(H,st.h||2.6)*.58,(two?yb-SU:eaveLow)-.22-wh/2-.06),nw=st.long?3:2;

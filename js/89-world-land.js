@@ -352,7 +352,7 @@ function landWater(sh){
 // Colours are as the shader reads them (colour management off, 05-compat.js), before ACES.
 // S2816: the day's sky (8.5h, 12.5h, 15.5h) is P10b's hazed lilac-blue, not a clear saturated one: the zenith and middle carry red as well as
 // blue (R about level with G, B above both), the horizon and haze a pale lilac; read off OG-147's panels at 30, 15 and 5 degrees up.
-// S3038: the moon's light 0.6 → 0.45 by night (the look sheets' town at night, the critic of 5 Dec: lit plaster was the brightest thing in a
+// S3040: the moon's light 0.6 → 0.45 by night (the look sheets' town at night, the critic of 5 Dec: lit plaster was the brightest thing in a
 // night square, where P10b's Night is a dark blue town and its fires); the sky, the fill and the bounce are unchanged.
 // S2846: the night (0h to 4.3h, 20.6h on) is P10b's moonlit blue, not a near-black sky over grey land (the look sheets' town at night): the
 // sky a deep blue about three times as bright, the moon's light and the fill bluer, the ground's bounce blue, and the night's saturation
