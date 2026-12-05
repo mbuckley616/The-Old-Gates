@@ -3,6 +3,16 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The pearl beds after the deep: the sheet's count, or raise the odds to keep today's? (from the deep-work card *the sea's bed*, 2026-12-05, #2471)
+**The question.** The sheet put the pearl beds on the shelf at 8 to 10 m, within 300 m of land, and expected every bed to keep its place. 549 of today's 721 lay on the old open plain beyond 300 m, where the slope to the deep now runs; with the sheet's rule there are 188 beds, so Deep Pearls (the temper of tiers 8–10) become four times as rare.
+
+**Options.**
+- **A.** Keep the sheet's rule as built: 188 beds, pearls four times rarer than today.
+- **B (recommended).** Keep the rule and raise the odds from 1 chunk of Aurenne's sea in 40 to 1 in 10: 718 beds, as many as today, all on the shelf at 8 to 10 m; beds that stay keep their records.
+- **C.** Let the beds follow the bed down to 8–12 m and out to 400 m: about as many as A plus a narrow ring, beds lying on a slope.
+
+The card lands with A; B is one number (`PEARL.odds`, `js/50-travel.js`) for the systems builder.
+
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
