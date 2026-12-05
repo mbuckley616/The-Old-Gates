@@ -368,7 +368,7 @@
     if(pHash(site.id+'|arches')%1000/1000>=ARCHES_ODDS)return null;
     const q=quayLine(site,sd,1.1),p={x:-sd.dz,z:sd.dx},at=(u,s)=>[q.startX+sd.dx*s+p.x*u,q.startZ+sd.dz*s+p.z*u];
     for(const u of [-22,-26,-30]){let s0=null;for(let s=-29;s<=40;s++){if(placeH(...at(u,s))<-1.9){s0=s;break;}}if(s0==null||placeH(...at(u,s0-4))<-1.6)continue;
-      let ok=true,deep=0;for(let t=1;t<=42&&ok;t+=2)for(const v of [-3,0,3]){const b=placeH(...at(u+v,s0+t));if(!(b<-1.6&&b>-9.5)){ok=false;break;}deep=Math.min(deep,b);}
+      let ok=true,deep=0;for(let t=1;t<=42&&ok;t+=2)for(const v of [-3,0,3]){const b=placeH(...at(u+v,s0+t));if(!(b<-1.6&&b>-9.5)||!seaShelfAt(...at(u+v,s0+t))){ok=false;break;} /* S3050 — on the shelf */deep=Math.min(deep,b);}
       if(!ok||deep>-4.5)continue;const [x,z]=at(u,s0-1);return {x,z,ry:Math.atan2(-sd.dx,-sd.dz),u,s0};}
     return null;}
   function addDrownedArches(S,site,sd){

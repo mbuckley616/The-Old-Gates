@@ -973,10 +973,10 @@
   // entered again does not build her twice, and an older one is let go only once her chunk has dropped. New look only. {x,z,ry,bed} or null.
   const WHALE_FALL_ODDS=1/800,WHALE_FALLS=new Map();
   function whaleFallSpot(cx,cz){
-    if(hash01(cx,cz,170)>WHALE_FALL_ODDS||wreckSpot(cx,cz))return null;
+    if(hash01(cx,cz,170)>WHALE_FALL_ODDS||seaDistAt(cx*CHUNK+CHUNK/2,cz*CHUNK+CHUNK/2)<=SEA_BED.FOOT||wreckSpot(cx,cz))return null; /* S3050 — back at depth: past the slope's foot, on the deep's floor */
     const ry=hash01(cx,cz,171)*Math.PI*2,co=Math.cos(ry),s_=Math.sin(ry);
     for(let k=0;k<6;k++){const tx=cx*CHUNK+16+hash01(cx+k,cz,172)*(CHUNK-32),tz=cz*CHUNK+16+hash01(cz,cx+k,173)*(CHUNK-32);let ok=true,bed=0;
-      for(const [u,v] of [[0,0],[-14,0],[11,0],[0,-6],[0,6]]){const b=placeH(tx+u*co+v*s_,tz-u*s_+v*co);if(!(b<-7&&b>-10)){ok=false;break;}if(!u&&!v)bed=b;}
+      for(const [u,v] of [[0,0],[-14,0],[11,0],[0,-6],[0,6]]){const b=placeH(tx+u*co+v*s_,tz-u*s_+v*co);if(!(b<-25&&b>-40)){ok=false;break;}if(!u&&!v)bed=b;}
       if(ok)return {x:tx,z:tz,ry,bed};}
     return null;}
   function spawnWhaleFall(ch){
@@ -1003,7 +1003,7 @@
       if(placeH(tx,tz)>-4.8)continue;
       for(let q=0;q<4;q++){const ry=r0+q*Math.PI/2,co=Math.cos(ry),s_=Math.sin(ry),B=(u,v)=>placeH(tx+u*co+(v+26)*s_,tz-u*s_+(v+26)*co);
         const head=B(0,-4);if(!(head<-2&&head>-6.5))continue;const end=B(0,-46);if(!(end<head-1.5))continue;let ok=true;
-        for(let v=-8;v>=-48&&ok;v-=5)for(const u of [-9,-4,0,4,9]){const b=B(u,v);if(!(b<-4.8&&b>-10)){ok=false;break;}}
+        for(let v=-8;v>=-48&&ok;v-=5)for(const u of [-9,-4,0,4,9]){const b=B(u,v);if(!(b<-4.8&&b>-10)||!seaShelfAt(tx+u*co+(v+26)*s_,tz-u*s_+(v+26)*co)){ok=false;break;}} /* S3050 — and on the shelf, within 300 m of land, so a lane never runs down the slope */
         if(ok)return {x:tx,z:tz,ry,head:+head.toFixed(2),end:+end.toFixed(2)};}}
     return null;}
   // built when its chunk loads (new look only), on the drawn ground (meshH) in its own frame; the last three built are kept whole, as the whale falls are
@@ -1029,7 +1029,7 @@
     let nk='';try{nk=nationKeyOf(...cellOf(cx*CHUNK+CHUNK/2,cz*CHUNK+CHUNK/2));}catch(e){}if(nk!=='aurenne')return null;
     for(let k=0;k<6;k++){const tx=cx*CHUNK+12+hash01(cx+k,cz,191)*(CHUNK-24),tz=cz*CHUNK+12+hash01(cz,cx+k,192)*(CHUNK-24),r0=hash01(cx,cz+k,193)*Math.PI*2;
       const bed=placeH(tx,tz);if(!(bed<-6.5&&bed>-10))continue;
-      for(let q=0;q<4;q++){const ry=r0+q*Math.PI/2,co=Math.cos(ry),s_=Math.sin(ry),B=(u,v)=>placeH(tx+(u-12)*co+v*s_,tz-(u-12)*s_+v*co);let ok=true;
+      for(let q=0;q<4;q++){const ry=r0+q*Math.PI/2,co=Math.cos(ry),s_=Math.sin(ry),B=(u,v)=>seaShelfAt(tx+(u-12)*co+v*s_,tz-(u-12)*s_+v*co)?placeH(tx+(u-12)*co+v*s_,tz-(u-12)*s_+v*co):-99;let ok=true; /* S3050 — a point off the shelf (past 300 m) reads as out of every band, so the quarter lies on the shelf */
         for(const [u,v] of [[-3,15],[27,15],[12,15],[-3,0],[27,0],[12,-9],[0,-9],[24,-9]]){const b=B(u,v);if(!(b<-4&&b>-11)){ok=false;break;}}
         for(const u of [-38,-27.6,-16.4,-6]){if(!ok)break;for(const v of [-16.3,-11.7]){const b=B(u,v);if(!(b<-7.2&&b>-10)){ok=false;break;}}}
         if(!ok||!(B(-48,-14)<-3&&B(4,-14)<-3))continue;

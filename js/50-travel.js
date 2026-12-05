@@ -2052,10 +2052,10 @@ function spawnChunkSky(ch){if(!ch.trees)return;for(const s of skyPines()){if(Mat
 // last oyster was taken. Its record is `worldState.pearlBeds['<cx,cz>:pearl:0']` = {t: the oysters taken as bits, d: the day of the last,
 // e: how often it has come back} (the world's), changed only by `pearlTake`. A pearl is the temper of tiers 8–10 at the forge (one a
 // temper, at the metal's Smithing gate; `temperNeed`). The shells are a plain stand-in on the old look; on the new the kit's bed (S2619).
-const PEARL={odds:1/40,depth:8,n:5,p:1/6,days:14,ring:2.4,reach:2.2,tries:6,price:150};
+const PEARL={odds:1/40,depth:8,floor:10,n:5,p:1/6,days:14,ring:2.4,reach:2.2,tries:6,price:150};
 function pearlBedSpot(cx,cz){if(hash01(cx,cz,410)>PEARL.odds)return null;
   let nk='';try{nk=nationKeyOf(...cellOf(cx*CHUNK+CHUNK/2,cz*CHUNK+CHUNK/2));}catch(e){return null;}if(nk!=='aurenne')return null;
-  const deep=(x,z)=>placeH(x,z)<=SEA_Y-PEARL.depth+.05;
+  const deep=(x,z)=>{const b=placeH(x,z);return b<=SEA_Y-PEARL.depth+.05&&b>=SEA_Y-PEARL.floor&&seaShelfAt(x,z);}; /* S3050 — 8 to 10 m, on the shelf (within 300 m of land): the beds stay where #1861 A set them, not down the slope */
   for(let k=0;k<PEARL.tries;k++){const x=cx*CHUNK+6+hash01(cx+k,cz,411)*(CHUNK-12),z=cz*CHUNK+6+hash01(cz,cx+k,412)*(CHUNK-12);
     if([[0,0],[3,0],[-3,0],[0,3],[0,-3]].every(([u,v])=>deep(x+u,z+v)))return {id:cx+','+cz+':pearl:0',x,z};}
   return null;}

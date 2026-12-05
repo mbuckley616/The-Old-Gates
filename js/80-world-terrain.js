@@ -170,6 +170,37 @@
   function markCrag(x,z,mt){const a=ridged(x,z,130,SEED+81),b=ridged(x,z,48,SEED+82);return mt*mt*mt*(a*a*(.55+.45*b*b)-.36)*100;}
   /* a Mark peak is a horn: a steeper cone (t^1.7), its faces cut by arêtes (ridged at 60 m, squared) and a pointed summit (t^6) */
   function markHorn(x,z,p,t){const r=ridged(x,z,60,SEED+83);return p.h*(Math.pow(t,1.7)*(.55+.9*r*r)+.5*Math.pow(t,6)+.06*t);}
+  /* S3050 — the sea's bed (under the sea B, session 1; docs/design/under-the-sea-build.md, Michael's B on #2292). The open sea was a
+     plain 8 m down. Now it has a deep: the bed as before within 300 m of land, a slope from there to the deep's floor by 700 m, and the
+     deep at 35 m, ±5 (fbm at 400 m) and ±1 (at 60 m). Distance from land is read off one grid of 50 m squares over the whole world
+     (576 × 576), land where seaBare (the bare land mask, keyed by seed and cell, never by what has loaded; no port pad) is under .5 at a
+     square's middle, two chamfer passes, kept as whole metres to 1,000 m. It is built once, at the first sea point a terrain call asks
+     for (the routing's lattice, at boot), so the bed is the same from any boot. The distance used is the grid's, read bilinearly, plus
+     (fbm at 600 m − .5) × 160 m, so the shelf's edge is not a clean offset of the coast. The slope runs from −8 to the deep's own floor
+     (not to a flat −30), so it meets the deep without a step. -> metres (SEA_Y 0) */
+  const SEA_BED={G:50,N:0,d:null,ms:0,busy:0,flat:0,SHELF:300,FOOT:700}; /* flat: a search that reads the old flat bed (the Gate Isles') */
+  function seaBedGrid(){
+    if(SEA_BED.d||SEA_BED.busy)return SEA_BED.d;SEA_BED.busy=1;
+    const t0=performance.now(),G=SEA_BED.G,N=Math.round(SIZE*GRID/G),kf=SEA_F,ki=SEA_ISL;
+    try{const D=new Float32Array(N*N),R2=Math.SQRT2;
+      for(let b=0;b<N;b++)for(let a=0;a<N;a++){const x=(a+.5)*G,z=(b+.5)*G,c=getCell(Math.floor(x/SIZE),Math.floor(z/SIZE));D[b*N+a]=seaBare(x,z,c?c.islets:null)<.5?0:1e9;}
+      for(let b=0;b<N;b++)for(let a=0;a<N;a++){const n=b*N+a;let d=D[n];if(!d)continue;if(a>0)d=Math.min(d,D[n-1]+1);if(b>0){d=Math.min(d,D[n-N]+1);if(a>0)d=Math.min(d,D[n-N-1]+R2);if(a<N-1)d=Math.min(d,D[n-N+1]+R2);}D[n]=d;}
+      for(let b=N-1;b>=0;b--)for(let a=N-1;a>=0;a--){const n=b*N+a;let d=D[n];if(!d)continue;if(a<N-1)d=Math.min(d,D[n+1]+1);if(b<N-1){d=Math.min(d,D[n+N]+1);if(a<N-1)d=Math.min(d,D[n+N+1]+R2);if(a>0)d=Math.min(d,D[n+N-1]+R2);}D[n]=d;}
+      const U=new Uint16Array(N*N);for(let n=0;n<N*N;n++)U[n]=Math.min(1000,Math.round(D[n]*G));
+      SEA_BED.N=N;SEA_BED.d=U;}
+    finally{SEA_F=kf;SEA_ISL=ki;SEA_BED.busy=0;}
+    SEA_BED.ms=Math.round(performance.now()-t0);return SEA_BED.d;}
+  /* the grid's distance from land at x,z, bilinear between the four squares' middles (clamped at the world's edge) -> metres */
+  function seaGridDist(x,z){const U=seaBedGrid();if(!U)return 0;const N=SEA_BED.N,G=SEA_BED.G;
+    let u=x/G-.5,v=z/G-.5;u=u<0?0:u>N-1?N-1:u;v=v<0?0:v>N-1?N-1:v;const a=Math.min(N-2,Math.floor(u)),b=Math.min(N-2,Math.floor(v)),fu=u-a,fv=v-b,n=b*N+a;
+    return (U[n]*(1-fu)+U[n+1]*fu)*(1-fv)+(U[n+N]*(1-fu)+U[n+N+1]*fu)*fv;}
+  /* the distance the bed is laid by: the grid's plus the shelf edge's wander (±80 m at most) -> metres */
+  function seaDistAt(x,z){const g=seaGridDist(x,z);return g<=SEA_BED.SHELF-80?g:g+(fbm(x,z,600,SEED+96,2)-.5)*160;}
+  /* on the shelf: within 300 m of land, where the bed is −8 as it always was -> bool */
+  function seaShelfAt(x,z){return seaDistAt(x,z)<=SEA_BED.SHELF;}
+  function seaBedAt(x,z){if(SEA_BED.flat)return -8;const d=seaDistAt(x,z);if(d<=SEA_BED.SHELF)return -8;
+    const deep=-35+(fbm(x,z,400,SEED+97,2)-.5)*10+(_smoothNoise(x,z,SEED+98,60)-.5)*2;
+    return d>=SEA_BED.FOOT?deep:-8+(deep+8)*sstep(SEA_BED.SHELF,SEA_BED.FOOT,d);}
   // Land without water carving — what pads and road beds are measured from.
   function landH(x,z){
     const amp=RV.routing?0:regionScalar(x,z,'amp'); /* S433 — the routing reads the bare land: no cell's regions, whatever is loaded, so the rivers are the same from any boot */
@@ -190,7 +221,7 @@
       h+=p.h*prof*(.7+.6*ridged(x,z,45,SEED+8))+p.h*.08*t;
     }
     const sea=seaAt(x,z);
-    if(sea>0)h=h*(1-sea)+(-8)*sea;
+    if(sea>0)h=h*(1-sea)+(RV.routing?-8:seaBedAt(x,z))*sea; /* S3050 — the bed: −8 on the shelf, the deep past it. The routing's lattice reads the old flat bed (it only asks where the sea is), so the rivers are routed exactly as before */
     if(sea<.02&&h<1.6)h=1.6-.6*(1-Math.exp((h-1.6)/1.5));
     if(!RV.routing&&SEA_F<.68&&SEA_F>.3)h=coastCliff(x,z,h,SEA_F,SEA_ISL);
     return h;

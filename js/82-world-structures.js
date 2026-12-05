@@ -4943,6 +4943,7 @@
     REGIONS.length=0;PEAKS.length=0;INLETS.length=0;ring.forEach(c=>{c.regions.forEach(q=>REGIONS.push(q));c.peaks.forEach(q=>PEAKS.push(q));(c.inlets||[]).forEach(q=>INLETS.push(q));});
     const DECK=SEA_Y+4.5,line=[];{let x=0,z=0,h=0;for(let i=0;i<6;i++){line.push([x,z,h]);const hn=h+(14/5)*Math.PI/180;x+=Math.sin(hn)*50;z-=Math.cos(hn)*50;h=hn;}}
     let best=null;
+    SEA_BED.flat++; /* S3050 — as the Isles: the search reads the old flat bed, so the Spires keep their strand (on the new bed it moved to cell 2,8) */
     try{
     for(const c of gl){const x0=c.i*SIZE-500,x1=(c.i+1)*SIZE+500,z0=c.j*SIZE-500,z1=(c.j+1)*SIZE+500,inB=(x,z)=>x>x0&&x<x1&&z>z0&&z<z1;
       const cs=sites.filter(s=>inB(s.x,s.z)||(s.pad||0)>100),cd=doors.filter(d=>inB(d.x,d.z)),cr=roads.filter(([p,q])=>!(Math.max(p.x,q.x)<x0||Math.min(p.x,q.x)>x1||Math.max(p.z,q.z)<z0||Math.min(p.z,q.z)>z1));
@@ -4958,7 +4959,7 @@
         if(!spit)continue;
         const score=-Math.abs(last-(SEA_Y-14))+open*2-spit/15;if(best&&score<=best.score)continue;
         best={x,z,ry:+(t+Math.PI).toFixed(4),y:+r0.toFixed(2),last:+last.toFixed(1),open,spit,score:+score.toFixed(1),cell:cellKey(c.i,c.j)};}}}
-    }finally{REGIONS.length=0;PEAKS.length=0;INLETS.length=0;keep[0].forEach(q=>REGIONS.push(q));keep[1].forEach(q=>PEAKS.push(q));keep[2].forEach(q=>INLETS.push(q));}
+    }finally{SEA_BED.flat--;REGIONS.length=0;PEAKS.length=0;INLETS.length=0;keep[0].forEach(q=>REGIONS.push(q));keep[1].forEach(q=>PEAKS.push(q));keep[2].forEach(q=>INLETS.push(q));}
     return (S.site=best);}
   function wonderSpiresBuild(){const S=WONDERS.spires,st=wonderSpiresSite();if(!st||typeof PKIT==='undefined'||!PKIT.wonders||!PKIT.wonders.spires)return null;
     if(!S.stamps){S.stamps=[];for(let d=4.7,k=0;d<=st.spit+4;d+=8,k++){const [x,z]=wonderToWorld(st,0,d);S.stamps.push(addStamp({id:'wonder_spires_'+k,kind:'wonder',x,z,r:7,blend:10,y:SEA_Y+4.5}));}
@@ -4991,6 +4992,7 @@
     const keep=[REGIONS.slice(),PEAKS.slice(),INLETS.slice()];
     REGIONS.length=0;PEAKS.length=0;INLETS.length=0;ring.forEach(c=>{c.regions.forEach(q=>REGIONS.push(q));c.peaks.forEach(q=>PEAKS.push(q));(c.inlets||[]).forEach(q=>INLETS.push(q));});
     const G=50,ZS=[0,-270,-580,-930,-1330],RS=[40,48,36,52,44];let best=null;
+    SEA_BED.flat++; /* S3050 — the search reads the old flat bed (−8 past the shelf), so the Isles keep the line they had: on the new bed their chain stands in 8 to 27 m */
     try{
       const i0=Math.min(...ring.map(c=>c.i)),i1=Math.max(...ring.map(c=>c.i))+1,j0=Math.min(...ring.map(c=>c.j)),j1=Math.max(...ring.map(c=>c.j))+1;
       const X0=i0*SIZE,Z0=j0*SIZE,NX=Math.round((i1-i0)*SIZE/G),NZ=Math.round((j1-j0)*SIZE/G),rk=new Set(ring.map(c=>c.i+','+c.j));
@@ -5015,7 +5017,7 @@
           if(pts.some(([px_,pz_])=>others.some(w=>Math.hypot(w.x-px_,w.z-pz_)<1200)||sites.some(s=>Math.hypot(s.x-px_,s.z-pz_)<400+(s.pad||0))))continue;
           const [mx,mz]=[x+ux*665,z+uz*665];
           best={x:+mx.toFixed(2),z:+mz.toFixed(2),ry:+ry.toFixed(4),ox:+x.toFixed(2),oz:+z.toFixed(2),y:+y0.toFixed(1),shore:Math.round(d0),far,score:+score.toFixed(1),cell:cellKey(...cellOf(x,z))};}}
-    }finally{REGIONS.length=0;PEAKS.length=0;INLETS.length=0;keep[0].forEach(q=>REGIONS.push(q));keep[1].forEach(q=>PEAKS.push(q));keep[2].forEach(q=>INLETS.push(q));}
+    }finally{SEA_BED.flat--;REGIONS.length=0;PEAKS.length=0;INLETS.length=0;keep[0].forEach(q=>REGIONS.push(q));keep[1].forEach(q=>PEAKS.push(q));keep[2].forEach(q=>INLETS.push(q));}
     return (S.site=best);}
   function wonderIslesFrame(st){return {x:st.ox,z:st.oz,ry:st.ry};}
   function wonderIslesBuild(){const S=WONDERS.isles,st=wonderIslesSite();if(!st||typeof PKIT==='undefined'||!PKIT.wonders||!PKIT.wonders.isles)return null;
