@@ -925,7 +925,10 @@ function barkPaths() {
 }
 // the arms lead the legs (Session 2960): at her .75 an arm is bark to the shoulder (1.35·k, the whole arm from k .74), a leg past the knee (1.1·k)
 const BARK_ARM = 1.35;
-function barkSkin(m, bark) {
+// edge (Session 3029): the scalp's shell of a barked head, whose hairline fades to the skin's plain colour (o.skin) under the fringe: lit
+// off the skin, that fade read as a pale green band between the brow's bark and the hair. Its first half is cut away on a ragged line (the
+// body's own bark shows to the shell's dark), and what is left of the fade takes the bark by it (1 - hl)
+function barkSkin(m, bark, edge = false) {
   const k = Math.max(0, Math.min(1, bark)), P = barkPaths(), len = Q => { let L = 0; for (let i = 1; i < Q.length; i++) L += Q[i].distanceTo(Q[i - 1]); return L; };
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey; m.sheen = .18 * (1 - .6 * k);
   m.onBeforeCompile = (sh, rr) => { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev(sh, rr);
@@ -961,12 +964,12 @@ vec3 bkSkin(vec3 c, vec3 p) {
   b = mix(b, vec3(.14, .17, .1), smoothstep(.6, .76, bkN(p * 30. + 11.)) * .75 * (1. - fur));
   b = mix(b, mix(b * .22, vec3(.012, .022, .006), .4), fur);
   bkV = isl; bkH = isl * (1. - fur) * .0012 * (1. - far); return mix(c, b, isl); }
-` + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = bkSkin(diffuseColor.rgb, vBk);')
+` + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (edge ? ' diffuseColor.a *= step(.5 + (nz(vBk * vec3(140., 60., 140.) + 3.7) - .5) * .5, hl); diffuseColor.rgb = mix(diffuseColor.rgb, bkSkin(diffuseColor.rgb, vBk), 1. - hl); bkV *= 1. - hl; bkH *= 1. - hl;' : ' diffuseColor.rgb = bkSkin(diffuseColor.rgb, vBk);'))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .92, bkV);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
  { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection;
    vec3 g = sign(det) * (dFdx(bkH) * r1 + dFdy(bkH) * r2); if (abs(det) > 0.) normal = normalize(abs(det) * normal - g); }`); };
-  m.customProgramCacheKey = () => (key ? key.call(m) : 'skin') + '+bark';
+  m.customProgramCacheKey = () => (key ? key.call(m) : 'skin') + (edge ? '+barkEdge' : '+bark');
 }
 
 // ── the genome ──
@@ -6366,6 +6369,7 @@ function* makePersonSteps(G, o = {}) {
     // (Session 1649, Michael's note on #272: loose hair roots on the tied styles' region too, down to the line over the ear and the temple in
     // front of it; on Session 804's region it left a bare band 3 cm deep from the temple back over the ear, where the hair falls from)
     const sm = push('scalp', sty === 'shaved' ? PACK.R.shaveRoots : roots, shellMat(sRGB(...G.hairCol).multiplyScalar(.55), 0, 3, { solid: true, hairline: true, edge: true, skin: sRGB(...G.skin), ...sty === 'shaved' ? { stub: .04 } : {}, ...low ? { temple: true } : {} }), (x, y, z, i) => { if (sty === 'shaved' && Math.abs(x) > .03) return .0015; const w = Math.max(0, Math.min(1, (z + .04) / .03)) * (1 - Math.max(0, Math.min(1, (z - .03) / .02))), k = 1 - w * (1 - Math.min(1, rootEdge[i] / .012)); return .0008 + .0017 * k * k * (3 - 2 * k); });
+    if (G.bark > 0) barkSkin(sm.material, G.bark, true);
     // the temples' fade (Session 879): the shell reads its distance to the root region's border, worked out once on the rest body,
     // and at the sides comes down onto the skin toward that border (0.8 mm, from 2.5), so its faded edge is not a ledge seen side-on by the ear
     sm.geometry.setAttribute('aEdge', new THREE.BufferAttribute(rootEdge, 1));
