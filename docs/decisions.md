@@ -3,6 +3,16 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### Seasons in play: the hedgerow, the harvest in the market, or those plus the beasts' year? (from the designer, 2026-12-05, #2448)
+**The question.** The calendar turns four seasons of about fourteen evenings each, but nothing you gather, grow or sell changes with them. What should the year change in play? Nothing a player needs is ever absent for a season (the field guide's rule).
+
+**Options.**
+- **A.** The year in the hedgerow: eight seasonal forage goods for the pot; a dish made in season lasts +10 minutes; each herb has a month of plenty (×2) and a lean one (×0.5). Two systems sessions.
+- **B (recommended).** A, plus the harvest in the market: grain and beef ×0.75 at home at the harvest, ×1.35 everywhere in Wolfmonth and Lean (wool, furs and fish by their own months); food and herbs ×0.85 / ×1.2 at the counters; harvest stalls and the spring market's seed; the garden slower in winter (5 / 7 / 10 days, Aurenne 5 all year); the inn's meal ×1.25 in the lean months. Four systems sessions, no look.
+- **C.** B, plus the beasts' year: the rut (stags charge in Leaffall), bears denned in winter, fawns, migration. Seven systems sessions and two bodies.
+
+**Recommendation.** B: it makes the year a decision (buy at the harvest, sell in the lean) on systems already built, with no look work. Page: `docs/design/seasons-in-play.md`.
+
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
