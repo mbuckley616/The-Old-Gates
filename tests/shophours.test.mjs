@@ -197,6 +197,10 @@ const seasons = await page.evaluate(() => { const set = (d, h) => { worldState.g
   window.homeMine = () => true; window.homeFitted = () => true; delete G[h.id];
   try { BAG.push(seedItem('oats', 1)); const rows = gardenRows(h, (a, l) => `<b data-a="${a}">${l}</b>`); o.sow = { offered: /Sow oats/.test(rows), r: gardenPlant(h, 0, 'second', 'oats'), left: BAG.filter(b => b && b.sow).length, bed: gardenBeds(h)[0] && gardenBeds(h)[0].s,
       pot: BAG.some(b => b && b.second === 'oats') };
+    /* S3095 — Michael's B on #2499: the seed's bed gives 6, a bed sown from the crop 4 */
+    o.sow.seedBed = !!gardenBeds(h)[0].seed; BAG.push(secondItem('oats', 1)); o.sow.crop = gardenPlant(h, 1, 'second', 'oats'); o.sow.cropSeed = !!(gardenBeds(h)[1] && gardenBeds(h)[1].seed);
+    gardenBeds(h).forEach(e => { if (e) e.at -= 20 * 1440; }); const n0 = bagCount(b => b.second === 'oats'); o.sow.got = [gardenTake(h, 0).got, gardenTake(h, 1).got];
+    o.sow.gain = bagCount(b => b.second === 'oats') - n0; bagTake(b => b.second === 'oats', o.sow.gain);
     o.saved = _serItem(seedItem('rye', 2)); } catch (e) { o.err = e.message; }
   finally { window.homeMine = hm; window.homeFitted = hf; if (g0) G[h.id] = g0; else delete G[h.id]; }
   set(1, 10); return o; });
@@ -207,7 +211,7 @@ check('seasons B: Reaping and Leaffall\'s market holds 2 stalls more, the harves
   && seasons.thaw.on && seasons.thaw.n === seasons.base && seasons.thaw.kinds.at(-1) === 'seed' && seasons.thaw.kinds.filter(k => k === 'seed').length === 1 && seasons.sowing.kinds.at(-1) === 'seed', seasons);
 check('the harvest stall sells the Gatelands\' food (the three mains, oats, apples and butter) at ×0.85 a stall\'s price',
   /^The Harvest, Dunmore/.test(seasons.harvest.name) && seasons.harvest.rows.join() === 'Raw Meat,Fresh Fish,Root Vegetables,Oats,Apples,Butter' && Math.abs(seasons.harvest.cost / seasons.harvest.plain - .85) < .02, seasons.harvest);
-check('the spring stall sells the Gatelands\' bed crops as seed, 3 gold a bed; a seed sows a bed as its second does, is offered for sowing, is no second for the pot, and keeps its kind through the save',
-  /^Seed, Dunmore/.test(seasons.seed.name) && seasons.seed.rows.join() === 'Seed Oats:3:oats,Seed Apples:3:apples' && seasons.sow && seasons.sow.offered && seasons.sow.r.done && seasons.sow.left === 0 && seasons.sow.bed === 'oats' && !seasons.sow.pot && seasons.saved && seasons.saved.sow === 'rye' && seasons.saved.qty === 2, seasons);
+check('the spring stall sells the Gatelands\' bed crops as seed, 3 gold a bed; a seed sows a bed as its second does, is offered for sowing, is no second for the pot, and keeps its kind through the save; its bed gives 6 where the crop\'s gives 4 (#2499 B)',
+  /^Seed, Dunmore/.test(seasons.seed.name) && seasons.seed.rows.join() === 'Seed Oats:3:oats,Seed Apples:3:apples' && seasons.sow && seasons.sow.offered && seasons.sow.r.done && seasons.sow.left === 0 && seasons.sow.bed === 'oats' && !seasons.sow.pot && seasons.sow.seedBed && seasons.sow.crop.done && !seasons.sow.cropSeed && seasons.sow.got.join() === '6 Oats,4 Oats' && seasons.sow.gain === 10 && seasons.saved && seasons.saved.sow === 'rye' && seasons.saved.qty === 2, seasons);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
