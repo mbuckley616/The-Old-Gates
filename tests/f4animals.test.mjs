@@ -181,6 +181,30 @@ const perch = await page.evaluate(() => _B.filter(b => ['Raven', 'Hen'].includes
 console.log('  perch:', JSON.stringify(perch));
 check(`a raven set on a branch perches (${perch.map(p => p.nm + ' ' + p.gaits.join('/') + ', sunk ' + p.sink + ' cm').join('; ')}), and stands again when it is cleared; the hen, with no perch, stands`,
   perch.length === 2 && perch.every(p => p.nm === 'Hen' ? p.gaits.every(x => x === 'stand') && Math.abs(p.sink) < .5 : p.gaits.join() === 'stand,perch,stand' && p.sink > 3 && p.back < .002 && p.r === .03), perch);
+// Session 3091: the greylag goose (the kit's goose, S3036) on the birds' path, wild, at its own size: 0.95 m beak to tail. Its plan walks,
+// stands and soars, so fast it walks and lifted it soars; its neck is carried up standing and stretched out ahead aloft (the kit's neckFly)
+const goose = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), x = px + fx * 3, z = pz + fz * 3;
+  const rig = buildAnimal('Greylag Goose', 'f4goose:0'), G = new THREE.Group(); G.add(rig.root); G.position.set(x, WORLD.worldH(x, z), z); G.rotation.y = yaw + Math.PI / 2; WORLD.scene.add(G);
+  const e = { name: 'Greylag Goose', x, z, mesh: G, limbs: { wolf: rig, torso: rig.mesh }, dead: false }; rig.e = e; window._GO = { rig, G, e };
+  CAM.position.set(px, worldH(px, pz) + 1.65, pz); CAM.updateMatrixWorld(true);
+  const ZE = ZONES.world.enemies; ZE.push(e); let k = 0; HBODY.last = -1e9; while (!rig.hc && !rig.hcFail && k++ < 300) hcTick(8.6e5 + k * (HBODY.gap + 1)); ZE.splice(ZE.indexOf(e), 1);
+  const H = rig.hc; if (!H) return { fail: !!rig.hcFail }; const C = H.C, sk = C.skel, t0 = performance.now; let i0 = 0;
+  const neck = () => { C.rig.updateMatrixWorld(true); const a = C.rig.worldToLocal(C.byName.neck0.getWorldPosition(new THREE.Vector3())), b = C.rig.worldToLocal(C.byName.head.getWorldPosition(new THREE.Vector3())).sub(a);
+    return +(Math.atan2(b.y, b.dot(C.dir)) * 180 / Math.PI).toFixed(1); };
+  const run = (n, sp, lift) => { for (let i = 0; i < n; i++) { G.position.x += Math.sin(G.rotation.y) * sp / 60; G.position.z += Math.cos(G.rotation.y) * sp / 60;
+      G.position.y = WORLD.worldH(G.position.x, G.position.z) + lift; i0++; performance.now = () => 8.7e5 + i0 * 1000 / 60; try { hcBirdPose(rig); } finally { performance.now = t0; } }
+    sk.update(); return Array.from(sk.boneMatrices); };
+  const mv = (p, q) => { let m = 0; for (let i = 0; i < p.length; i++) m = Math.max(m, Math.abs(p[i] - q[i])); return +m.toFixed(3); };
+  const seen = {}, a = run(30, 0, 0); seen.still = rig.gaitNow; const up0 = neck(); const b = run(60, .4, 0); seen.slow = rig.gaitNow; const c = run(60, 1.6, 0); seen.fast = rig.gaitNow;
+  const d = run(60, 6, 4); seen.up = rig.gaitNow; const up1 = neck(); run(30, 0, 0); G.position.y = WORLD.worldH(G.position.x, G.position.z); run(30, 0, 0);
+  const r0 = G.rotation.y; G.rotation.y = 0; G.updateMatrixWorld(true); const bx = new THREE.Box3(); for (const m of C.meshes) bx.union(new THREE.Box3().setFromObject(m)); G.rotation.y = r0; G.updateMatrixWorld(true);
+  return { plan: C.g.plan, seed: C.g.seed, want: HC.hashKey(rig.hcKey), key: rig.hcKey.split(':')[0], bones: C.bones.length, tris: C.stats.tris, wolf: WOLF_RIGS.has(rig),
+    len: +(bx.max.z - bx.min.z).toFixed(3), low: +(bx.min.y - G.position.y).toFixed(3), seen, moved: [mv(a, b), mv(b, c), mv(c, d)], neck: [up0, up1] }; });
+console.log('  goose:', JSON.stringify(goose));
+check(`the greylag goose wears the kit's (${goose.plan}, ${goose.bones} bones, ${goose.tris} triangles, ${goose.len} m beak to tail, keyed ${goose.key}); still ${goose.seen && goose.seen.still}, 0.4 m/s ${goose.seen && goose.seen.slow}, 1.6 m/s ${goose.seen && goose.seen.fast}, 4 m up ${goose.seen && goose.seen.up}; its neck ${goose.neck && goose.neck[0]}° up standing, ${goose.neck && goose.neck[1]}° aloft`,
+  !goose.fail && goose.plan === 'game:Greylag Goose' && goose.key === 'wild' && goose.seed === goose.want && goose.bones > 16 && goose.tris < 8000 && !goose.wolf && Math.abs(goose.len - .95) < .05 && Math.abs(goose.low) < .01 &&
+  goose.seen.still === 'stand' && goose.seen.slow === 'walk' && goose.seen.fast === 'walk' && goose.seen.up === 'soar' && goose.moved.every(m => m > .01) && goose.neck[0] > 40 && goose.neck[1] < goose.neck[0] - 25, goose);
+await page.evaluate(() => { _GO.G.parent.remove(_GO.G); });
 await page.evaluate(() => { const a = _B[0].G, b = _B[_B.length - 1].G, mx = (a.position.x + b.position.x) / 2, mz = (a.position.z + b.position.z) / 2, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   for (const { G } of _B) G.position.y = WORLD.worldH(G.position.x, G.position.z); px = mx - fx * 5; pz = mz - fz * 5; pitch = -.24; });
 for (let i = 0; i < 8; i++) await g.frames(1);
