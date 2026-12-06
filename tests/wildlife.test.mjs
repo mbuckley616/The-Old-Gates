@@ -314,6 +314,24 @@ check(`the tawny owl: ${OWL.rows.join(', ')}; ${OWL.def && OWL.def.hp} health, f
   && OWL.body && OWL.body.plan === 'game:Tawny Owl' && Math.abs(OWL.body.len - .35) < .03 && OWL.body.top > .3 && OWL.body.top < .5 && Math.abs(OWL.body.low) < .02
   && OWL.at23.length === 1 && OWL.at23[0][2] === 1 && OWL.at12.length === 0
   && OWL.played === true && OWL.night >= 3 && OWL.night <= 7 && OWL.noon === 0 && OWL.far === 0 && OWL.flying === 0 && OWL.ks.length === OWL.night && OWL.ks.every(k => k === 0.8), OWL);
+// S3111 — the greylag goose (Michael's A on #2526: "a gaggle of 3–5 in fens and plains by day"): in the Gatelands' fen and plains rows,
+// day only, three to five, weight 3; a one-blow bird that flies; on seed 1 the plains chunk 219,372 (near 14000, 23950) holds a gaggle at
+// noon and none at 23h; one startled, the whole gaggle rises
+const GOOSE = await page.evaluate(() => { const out = { rows: [], def: null };
+  for (const isle in WILD_ISLE) for (const b in WILD_ISLE[isle]) for (const r of WILD_ISLE[isle][b]) if (r.name === 'Greylag Goose') out.rows.push(isle + '/' + b + ':' + r.w + (r.day ? ' day' : '') + ' ' + r.n.join('-'));
+  for (const b in WILD_TABLE) for (const r of WILD_TABLE[b]) if (r.name === 'Greylag Goose') out.rows.push('common/' + b);
+  const D = ZONE_FOE_DEF['Greylag Goose']; out.def = D && { hp: D.hp, shape: D.shape, wild: D.wild, fly: !!(WILD_PACE['Greylag Goose'] || {}).fly, plan: (HC_KINDS['Greylag Goose'] || {}).plan };
+  const spawn = h => { forceTime(h); WX.type = 'clear'; for (const ch of [...WILD_CH]) wildDrop(ch); px = 14000; pz = 23950; stream(px, pz, true); _wildT = 0; tickWildSpawn(.1);
+    const ch = [...WILD_CH].find(c => chunkKey(c.cx, c.cz) === '219,372'); return ch ? ch.wild.filter(e => !e.dead) : null; };
+  const night = spawn(23); out.at23 = night ? night.filter(e => e.name === 'Greylag Goose').length : -1;
+  const day = spawn(12); out.at12 = day ? day.filter(e => e.name === 'Greylag Goose').length : -1;
+  if (day && day.length) { out.span = +Math.max(...day.map(a => Math.max(...day.map(b => Math.hypot(a.x - b.x, a.z - b.z))))).toFixed(1);
+    wildFlee(day[0], { x: day[0].x + 20, z: day[0].z }); out.rose = day.filter(e => e._w && e._w.mode === 'fly').length; }
+  for (const ch of [...WILD_CH]) wildDrop(ch); forceTime(12); return out; });
+console.log('  goose:', JSON.stringify(GOOSE));
+check(`the greylag goose: ${GOOSE.rows.join(', ')}; ${GOOSE.def && GOOSE.def.hp} health, flies, the kit's ${GOOSE.def && GOOSE.def.plan}; chunk 219,372 holds ${GOOSE.at12} at noon (${GOOSE.span} m across) and ${GOOSE.at23} at 23h; one startled, ${GOOSE.rose} rise`,
+  GOOSE.rows.join() === 'gatelands/plains:3 day 3-5,gatelands/fen:3 day 3-5' && GOOSE.def && GOOSE.def.hp === 1 && GOOSE.def.shape === 'bird' && GOOSE.def.wild && GOOSE.def.fly && GOOSE.def.plan === 'goose'
+  && GOOSE.at12 >= 3 && GOOSE.at12 <= 5 && GOOSE.at23 === 0 && GOOSE.span < 12 && GOOSE.rose === GOOSE.at12, GOOSE);
 // S3080 — the owl sits in a tree (backlog L; the perch pose, bodies S3079): still and unseen, the wood's owl takes the nearest drawn tree
 // and sits on a branch of it, aloft and perched; startled it flies off from the branch's height, and where it lands it takes a tree again
 const PERCH = await page.evaluate(() => { const out = {};
