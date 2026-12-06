@@ -10,7 +10,7 @@ import { boot, check, localBuild } from './lib/game.mjs';
 const J_SYS = {
   'lair-master': ['its master stands within 12 m on your floor, roused', s => s.boss && !s.boss.dragon && s.boss.d < 12 && s.boss.floor && s.boss.alert],
   'lair-dragon': ['the cavern\'s wyrm stands within 15 m on your floor, roused', s => s.boss && s.boss.dragon && s.boss.d < 15 && s.boss.floor && s.boss.alert],
-  'crime-dunmore': ['at the shop\'s strongbox (within 1.5 m) with six picks, its keeper awake in the room with her back to you (S3089)', s => s.box && s.box.kind === 'shop' && s.box.d < 1.5 && s.picks === 6 && s.keeper && !s.keeper.asleep && s.keeper.facing < 0],
+  'crime-dunmore': ['at the shop\'s strongbox (within 1.5 m) with six picks, its keeper awake in the room with her back to you (S3090)', s => s.box && s.box.kind === 'shop' && s.box.d < 1.5 && s.picks === 6 && s.keeper && !s.keeper.asleep && s.keeper.facing < 0],
   'lockpick': ['the shop door\'s lock open in your hands, live, with six picks', s => s.lockOpen && s.live && s.pins >= 3 && s.picks === 6],
   'inn-room': ['inside The Bramble Hearth, its keeper in the room', s => s.house === 'The Bramble Hearth' && s.keeper && !s.keeper.asleep]
 };
