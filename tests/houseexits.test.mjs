@@ -8,6 +8,7 @@ for (const look of ['new', 'old']) {
   await g.intoWorld(); await g.settle('dunmore');
   const r = await page.evaluate(() => {
     const S = WORLD.settle.get('dunmore'), hs = S.houses.filter(h => h.exitX != null);
+    /* S3104: the residents first (two a half-second by distance, so a fast runner read the keepers alone and a slow one some residents), so their doors are always read */ for (let i = 0; i < 80; i++) tickSettlements(1, true);
     const row = h => { const L = Math.hypot(h.exitX - h.doorX, h.exitZ - h.doorZ);
       return { id: h.id, L: +L.toFixed(2), solid: WORLD.solidAt(h.exitX, h.exitZ) }; };
     const rows = hs.filter(h => h.type !== 'market').map(row); /* S2017: the market house's room upstairs (S1912) opens on the stair's landing, its exit beside the door on the landing, not out of it into a street */

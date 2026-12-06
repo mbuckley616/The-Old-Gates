@@ -1569,6 +1569,7 @@ function genSettlement(site){
         const u=Math.max(.6,t-.3),nx=h.doorX+ux*u,nz=h.doorZ+uz*u;if(hit(nx,nz))continue;
         for(const n of snpcs)if(n.sched&&n.sched.door&&Math.abs(n.sched.door.x-h.exitX)<.01&&Math.abs(n.sched.door.z-h.exitZ)<.01){n.sched.door.x=nx;n.sched.door.z=nz;}
         if(S.innDoor&&Math.abs(S.innDoor.x-h.exitX)<.01&&Math.abs(S.innDoor.z-h.exitZ)<.01){S.innDoor.x=nx;S.innDoor.z=nz;}
+        for(const res of S.residents)if(res.door&&Math.abs(res.door.x-h.exitX)<.01&&Math.abs(res.door.z-h.exitZ)<.01){res.door.x=nx;res.door.z=nz;} /* S3104 — and a resident's, who is spawned later by distance with this door (houseexits read 0.55 m off on a slow runner) */
         h.exitX=nx;h.exitZ=nz;}}
     if(kitG){S.kitTris=PKIT.mergeByMaterial(kitG);S.kitCalls=kitG.children.length; // S1072 — the kit's houses, one mesh per material
       const lo=new THREE.Mesh(mergeGeos(kitLo),VC_MAT);lo.name='kit houses far';lo.userData.noBake=true;lo.castShadow=true;lo.receiveShadow=true;lo.visible=false;group.add(lo);kitLo.forEach(([g])=>g.dispose()); /* S1073 — and their far copy */
