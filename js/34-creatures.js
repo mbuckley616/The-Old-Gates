@@ -926,6 +926,7 @@ function tickCreatures(dt,now){
     if(e&&(e.master||rig._bpK||typeof bossPhased==='function'&&bossPhased(e)))wgBossPose(rig,e,out,dt);if(e&&e.dragon&&(e._sweep||rig._swT0!=null))wgTailSweep(rig,e,out); /* S2936 — the tail sweep's coil and whip; S2866 — a master beast rears on its hind legs, comes down, stands winded, lowers its head to charge; S2877 — the Faolchú and a world dragon too, as the rules phase them */
     if(rig.B.wingL){const roused=e&&(e.alert||e._agg)?1:0,bp=rig._bpK&&rig._bpW?rig._bpW.m:null,DW=WG_WING_REAR[bp]||null;
       rig.wing=(rig.wing||0)+((DW?roused+(DW[0]-roused)*rig._bpK:roused)-(rig.wing||0))*(1-Math.exp(-dt/(DW?.15:.5)));rig.flap=((rig.flap||0)+dt*6.5*(DW?1+(DW[1]-1)*rig._bpK:1))%(Math.PI*2);rig.wDroop=(rig.wDroop||0)+((bp==='open'?rig._bpK:0)-(rig.wDroop||0))*(1-Math.exp(-dt/WG_WING_DROOP.tau));if(rig.wDroop<.002)rig.wDroop=0;} /* S2881 — a dragon's wings in its rear: spread and beating hard going up and in the slam, half-folded and slow standing winded (WG_WING_REAR) */
+    if(rig===MOUNT.rig)wgHopTuck(rig,out); /* S3066 — the legs folded over a rail */
     wgApply(rig,out);
   }
   WG_L=WOLF_LEGS;WG_LK=1;WG_U=null;
@@ -1964,9 +1965,23 @@ function mountHopTarget(x,z,ey){if(typeof SETTLE==='undefined'||typeof mountOver
       const c=s.c!==undefined?s.c:1,sn=s.c!==undefined?s.s:0,lx=dx*c-dz*sn,lz=dx*sn+dz*c,hx=fx*c-fz*sn,hz=fx*sn+fz*c;
       if(Math.abs(hz)<Math.sin(20*Math.PI/180))continue;const tt=-lz/hz;if(Math.abs(tt)>H.flat+H.ramp)continue;if(Math.abs(lx+hx*tt)>s.rx+.3)continue;
       if(!best||Math.abs(tt)<Math.abs(best))best=tt;}}
-  if(best==null)return {y:0,p:0};const d=Math.abs(best);if(d<=H.flat)return {y:H.up,p:0};
+  if(best==null)return {y:0,p:0,t:null};const d=Math.abs(best);if(d<=H.flat)return {y:H.up,p:0,t:best};
   const u=1-(d-H.flat)/H.ramp,y=H.up*u*u*(3-2*u),sl=H.up*6*u*(1-u)/H.ramp; /* smoothstep, and its slope per metre toward the rail */
-  return {y,p:Math.atan(sl)*H.pitch*(best>0?1:-1)};}
-function mountFenceLift(R,dt){const H=MOUNT_HOP;let T={y:0,p:0};if(MOUNT.on&&!R.away){const t=mountHopTarget(R.x,R.z,R.yaw);if(t)T=t;}
+  return {y,p:Math.atan(sl)*H.pitch*(best>0?1:-1),t:best};}
+function mountFenceLift(R,dt){const H=MOUNT_HOP;let T={y:0,p:0,t:null};if(MOUNT.on&&!R.away){const t=mountHopTarget(R.x,R.z,R.yaw);if(t)T=t;}
   const k=Math.min(1,dt*H.ease),L=MOUNT.hop||(MOUNT.hop={y:0,p:0});L.y+=(T.y-L.y)*k;L.p+=(T.p-L.p)*k;if(L.y<1e-4)L.y=0;if(Math.abs(L.p)<1e-4)L.p=0;
-  MOUNT.lift=L.y;return L;}
+  L.t=T.t;MOUNT.lift=L.y;return L;}
+/* Session 3066 — the legs over the rail (S3061's note: "the legs still pass through the lower rails"). The body rose 0.62 m, but its legs
+   hung straight under it through both rails (0.5 and 1.0 m). Now each pair folds as the rail passes under it: the forelegs as the rail
+   comes under the shoulders (the forearm swung forward, the knee folded hard, the hoof up under the elbow), then the hinds (the stifle
+   forward, the hock folded up, the hoof under the belly): each hoof 0.62 m over the body's ground, so 1.24 m with the lift, over the top rail.
+   The angles are the wolf rig's own (its rest bends the other way to the master's rear), found on the riding horse by a search. Each pair's place along the heading is read off the rig's own bones once (a
+   mule's and a camel's legs are not a horse's); the fold is full within MOUNT_TUCK.flat of the rail and eases out over MOUNT_TUCK.ramp. Set
+   on the mount's driver before wgApply, so the kit's body copies it as it copies the gait (hcPose). */
+const MOUNT_TUCK={flat:.5,ramp:.45,fore:{sh:-1.2,el:.4,wr:2.2},hind:{th:-.2,kn:.4,hk:-2}};
+function mountTuckZ(rig){if(rig._tuckZ)return rig._tuckZ;const B=rig.B,v=new THREE.Vector3(),r=rig.root;r.updateMatrixWorld(true);
+  const z=b=>{r.worldToLocal(b.getWorldPosition(v));return v.z*r.scale.z;};return rig._tuckZ={fore:(z(B.shL)+z(B.shR))/2,hind:(z(B.thL)+z(B.thR))/2};}
+function wgHopTuck(rig,out){const L=MOUNT.hop;if(!L||L.t==null||!MOUNT.on||rig!==MOUNT.rig)return;const Z=mountTuckZ(rig),T=MOUNT_TUCK;
+  const w=dz=>{const d=Math.abs(L.t-dz);if(d<=T.flat)return 1;if(d>=T.flat+T.ramp)return 0;const u=1-(d-T.flat)/T.ramp;return u*u*(3-2*u);};
+  const fold=(P,k)=>{if(k<=0)return;for(const j in P)['L','R'].forEach(s=>{const a=out[j+s];a[0]+=(P[j]-a[0])*k;a[1]*=1-k;a[2]*=1-k;});};
+  fold(T.fore,w(Z.fore));fold(T.hind,w(Z.hind));}
