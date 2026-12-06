@@ -32,11 +32,11 @@ export async function jumpSuite(shard, of) {
   // ?jump alone: the list, one button an id
   await page.goto(url + '?jump');
   await page.waitForFunction(() => !!document.getElementById('jump-list'), null, { timeout: 120000 }).catch(() => {});
-  const list = await page.evaluate(() => { const d = document.getElementById('jump-list'); return { ids: Object.keys(JUMPS), links: d ? [...d.querySelectorAll('a')].map(a => a.getAttribute('href')) : [], title: getComputedStyle(document.getElementById('ov')).display }; });
+  const list = await page.evaluate(() => { const d = document.getElementById('jump-list'); return { look: Object.keys(JUMPS).filter(k => JUMPS[k].lane === 'look'), ids: Object.keys(JUMPS), links: d ? [...d.querySelectorAll('a')].map(a => a.getAttribute('href')) : [], title: getComputedStyle(document.getElementById('ov')).display }; });
   if (shard === 0) check(`?jump alone lists every jump as a button (${list.links.length} of ${list.ids.length}), over the title`,
     list.ids.length > 0 && list.ids.every(id => list.links.includes('?jump=' + encodeURIComponent(id))) && list.title === 'none', list);
 
-  const ids = list.ids.filter((id, i) => i % of === shard); /* this half's jumps: every other id */
+  const ids = list.ids.filter(id => !list.look.includes(id)).filter((id, i) => i % of === shard); /* this half's jumps: every other id, but the look's places (S3060: jumpslook and jumpslook2 boot those) */
   for (const id of ids) {
     const errs0 = g.errs.length;
     const t0 = Date.now();

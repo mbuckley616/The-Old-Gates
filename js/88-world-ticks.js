@@ -730,6 +730,45 @@ const JUMPS={
 const JUMP={id:null,t0:0,ready:false,demo:null};
 function jumpRng(id){let h=2166136261;for(const ch of String(id)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}let a=h>>>0;
   return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+// S3060 (the look builder) — the places: Portclare's square (the budget's worst spot), the fens' boardwalk, Qarara at dusk, and the eight
+// views of docs/art/shotlist.json under their own ids, each stood on its camera's ground spot (a player's eye, not the shot's height) facing
+// the shot's look point. Two step off it: the valley's and the storm's 60 m down the shot's line (on its own spot the eye is inside a black
+// slope, the hill the shot's 28 m clears), and the harbour's, whose camera is over the water, at the wheel of your own sloop there, as `sailing` does. A view anchored on a peak, a coast or a wonder resolves it by getCell's data at the jump (jumpAnchor), never the loaded
+// cells; gate 137 is placed by what loaded first (S2732), so its jump stands at the shot list's fixed point and steps to the court's front once there.
+// lane:'look' marks them for their own suites (jumpslook, jumpslook2): seventeen jumps in one suite ran 45 minutes, past run.mjs's 900 s.
+const JUMP_AT={};
+function jumpAnchor(k){if(JUMP_AT[k])return JUMP_AT[k];let r=null;
+  if(k==='heifialos'){for(let j=0;!r&&j<GRID;j++)for(let i=0;!r&&i<GRID;i++){const p=(getCell(i,j).peaks||[]).find(q=>q.name==='Heifialos Fell');if(p)r={x:p.x,z:p.z};}}
+  else if(k==='coast-w'){const t=siteAnywhere('hearthwick');if(t){let x=t.x;for(let n=0;n<2000&&worldH(x,t.z)>SEA_Y;n++)x-=5;r={x,z:t.z};}}
+  else if(k==='fens'){const st=typeof wonderFensSite==='function'?wonderFensSite():null,L=st&&wonderFensLand(st);
+    if(L&&L.way.length>40){const [x,z]=wonderToWorld(st,L.way[12][0],L.way[12][1]),[lx,lz]=wonderToWorld(st,L.way[40][0],L.way[40][1]);r={x,z,look:[lx-x,lz-z]};}}
+  return (JUMP_AT[k]=r||{x:0,z:0});}
+function jumpGateFront(seed,f){const G=typeof RING_GATES!=='undefined'&&RING_GATES.get(seed);if(!G)return false;
+  px=G.ox+Math.sin(G.ry)*f;pz=G.oz+Math.cos(G.ry)*f;yaw=Math.atan2(-(G.ox-px),-(G.oz-pz));return true;}
+Object.assign(JUMPS,{
+  'portclare-square':{lane:'look',name:'Portclare’s square at noon',q:'Does the square hold together as a port town, and does it run smoothly?',
+    at:{site:'portclare',dx:0,dz:4,look:[0,-40]},hour:12,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
+  'fens-boardwalk':{lane:'look',name:'The Wildbloom Fens’ boardwalk',q:'Does the fen read as wet ground with a way through it, and is the walk easy to follow?',
+    get at(){const A=jumpAnchor('fens');return {x:A.x,z:A.z,look:A.look};},hour:11,weather:'clear',demo:[{s:1.5},{s:8,keys:['KeyW']}]},
+  'qarara-dusk':{lane:'look',name:'Qarara at dusk',q:'Do the church, the towers and the houses light up as the sun goes down?',
+    at:{site:'c7_1_s1',dx:0,dz:0,look:[-40,0]},hour:18.5,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
+  'gatelands-valley':{lane:'look',name:'A Gatelands valley',q:'Does the valley read as P10b’s green valley (OG-147): green land, clear sky, haze in the distance?',
+    at:{site:'hearthwick',dx:-80.5,dz:-375,look:[300,60]},hour:10,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
+  'gatelands-street':{lane:'look',name:'A Gatelands cottage, Droichead',q:'Does the cottage read as stone and thatch, the gable and the roof as the art has them?',
+    at:{site:'droichead',dx:-22.6,dz:-31,look:[-19.1,-23.3]},hour:10,weather:'clear',demo:[{s:1.5},{s:4,keys:['KeyW']}]},
+  'mark-upland':{lane:'look',name:'A Mark upland',q:'Does the moor under the fell feel lonely and cold, as P10b’s snowy peaks do?',
+    get at(){const A=jumpAnchor('heifialos');return {x:A.x,z:A.z,dx:-294,dz:881,look:[0,0]};},hour:13,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
+  'aurenne-harbour':{lane:'look',name:'An Aurenne harbour, golden hour',q:'Does Qarara’s harbour glow as P10b’s golden hour does?',
+    at:{site:'c7_1_s1',dx:-140,dz:60,look:[40,-10]},hour:17.5,setup(){worldState.ship={dress:nationAt(px,pz)};spawnShip(px,pz,yaw);SHIP.sailing=true;if(SHIP.helm){px=SHIP.helm.x;pz=SHIP.helm.z;jumpY=SHIP.helm.y;}yaw=SHIP.yaw;},weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
+  'gatelands-coast':{lane:'look',name:'The Gatelands’ west coast',q:'Do the cliffs and the surf read as a coast you would walk along?',
+    get at(){const A=jumpAnchor('coast-w');return {x:A.x,z:A.z,dx:40,dz:-160,look:[0,40]};},hour:13,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
+  'town-night':{lane:'look',name:'A Gatelands town at night',q:'Does Dunmore’s street read as P10b’s night: dark, with warm windows and lamps?',
+    at:{site:'dunmore',dx:0,dz:30,look:[0,-40]},hour:23,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
+  'storm':{lane:'look',name:'A storm over open land',q:'Does the storm feel heavy: the sky, the rain, the light and the wind?',
+    at:{site:'hearthwick',dx:-80.5,dz:-375,look:[300,60]},hour:15,weather:'storm',setup(){try{devWeather('storm');}catch(e){}const w=WORLD.wx;w.type=w.next='storm';w.k=1;w.heavy=1;},demo:[{s:1.5},{s:6,keys:['KeyW']}]},
+  'gate-dusk':{lane:'look',name:'A lesser gate’s court at dusk',q:'Does the gate’s court read as strange and old in the last light?',
+    at:{x:12982,z:25602,look:[0,34]},hour:18.5,weather:'clear',setup(){jumpGateFront(137,34);},demo:[{s:1.5},{s:5,keys:['KeyW']}]}
+});
 function jumpBuildTag(){const m=/build s\d+/.exec((document.getElementById('cbar')||{}).textContent||'');return m?m[0]:'';}
 function jumpList(note){const ov=document.getElementById('ov');if(ov)ov.style.display='none';
   const d=document.createElement('div');d.id='jump-list';
