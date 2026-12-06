@@ -1,4 +1,5 @@
 // The player's body (Session 154): the same builder as the townsfolk, tpPose's combat poses on top, the gait when walking.
+import fs from 'fs';
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -30,7 +31,11 @@ const walk = await page.evaluate(() => { const R = TP.rig; const vL = new THREE.
 check('walking, the player\'s feet stay planted; a swing still raises the sword arm', Math.abs(walk.adv - walk.expect) < .01 && walk.stillMm < 4 && walk.swingMm > 8 && walk.armMoved, walk);
 
 // the photograph: third person, from behind, kit on
+// Session 3088: drawn and copied in one evaluate, as kitgods' pictures (S1451): a page.screenshot waits for the next frame the page
+// paints, and on a loaded runner the town's frame crossed its 120 s (FLAKY on auto/systems-3080, 6 Dec). The picture is no check.
 await page.evaluate(() => { EQ.head = null; EQ.hands = null; TP.want = 2.4; pitch = -.15; }); await page.waitForTimeout(2500);
-await page.screenshot({ path: 'tests/out/player-third.png' });
+{ const url = await page.evaluate(() => { const cv = REN.domElement; scene.updateMatrixWorld(true); REN.render(scene, CAM);
+    const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; o.getContext('2d').drawImage(cv, 0, 0); return o.toDataURL('image/png'); });
+  fs.mkdirSync('tests/out', { recursive: true }); fs.writeFileSync('tests/out/player-third.png', Buffer.from(url.split(',')[1], 'base64')); }
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
