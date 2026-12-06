@@ -14,7 +14,7 @@ await page.evaluate(() => { window._drive = (step, max) => {
   try { for (; n < max; n++) { if (step(n)) break; t += 1000 / 60; loop(t); } }
   finally { window.requestAnimationFrame = raf; REN.render = rr; prevT = 0; }
   return n; };
-  window._spawn = (kind, x, z) => { const e = unlockFoe(buildZoneEnemy(WORLD.scene, [], x, z, kind, null)); ZONES.world.enemies.push(e); return e; };
+  window._spawn = (kind, x, z, tier) => { const e = unlockFoe(buildZoneEnemy(WORLD.scene, [], x, z, kind, null, tier != null ? { tier } : undefined)); ZONES.world.enemies.push(e); return e; };
   window._drop = (e) => { e.dead = true; WORLD.scene.remove(e.mesh); const L = ZONES.world.enemies; L.splice(L.indexOf(e), 1); };
   window._clear = () => { for (const e of ZONES.world.enemies.slice()) if (!e.dead && !e.isBoss) _drop(e); };
   // an open spot: no solid within 9 m of it
@@ -22,13 +22,13 @@ await page.evaluate(() => { window._drive = (step, max) => {
     for (let a = 0; a < 40; a++) { const x = t.x + 150 + (a % 8) * 23, z = t.z + 150 + Math.floor(a / 8) * 23; let ok = true;
       for (let i = -12; i <= 12 && ok; i++) for (let j = -12; j <= 12; j++) if (currentZoneSolid(x + i * .5, z + j * .5)) { ok = false; break; }
       if (ok) return { x, z }; } return null; };
-  window._ring = (kind, n, r) => { const out = []; for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n + .3; const e = _spawn(kind, px + Math.sin(a) * r, pz + Math.cos(a) * r); e.alert = true; out.push(e); } return out; };
+  window._ring = (kind, n, r, tier) => { const out = []; for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n + .3; const e = _spawn(kind, px + Math.sin(a) * r, pz + Math.cos(a) * r, tier); e.alert = true; out.push(e); } return out; };
 });
 
-// 1. four Bandits at 2.5 m, ten seconds
+// 1. four Bandits at 2.5 m, ten seconds, at tier 3 (two turns; tiers 1–2 hold one, 1b)
 const melee = await page.evaluate((cap) => { forceTime(12); _clear(); const o = _open(); if (!o) return { none: true };
   px = o.x; pz = o.z; yaw = 0; const keep = FOE_TURNS.melee; FOE_TURNS.melee = cap;
-  const P = _ring('Bandit', 4, 2.5); let maxTell = 0, maxHeld = 0; const took = new Set(); const ringD = []; let tells = 0;
+  const P = _ring('Bandit', 4, 2.5, 3); let maxTell = 0, maxHeld = 0; const took = new Set(); const ringD = []; let tells = 0;
   _drive((n) => { PHP = 1e6; dead = false; blocking = false;
     const tl = P.filter(e => e.telegraphT > 0).length, hd = P.filter(e => foeTurnHeld(e)).length;
     maxTell = Math.max(maxTell, tl); maxHeld = Math.max(maxHeld, hd); P.forEach((e, i) => { if (e.telegraphT > 0) took.add(i); });
@@ -39,16 +39,27 @@ const melee = await page.evaluate((cap) => { forceTime(12); _clear(); const o = 
   return { maxTell, maxHeld, took: took.size, ringN: ringD.length, inRing, ringMin: ringD.length ? +Math.min(...ringD).toFixed(2) : null, ringMax: ringD.length ? +Math.max(...ringD).toFixed(2) : null, dead: nDead }; }, 2);
 console.log(' melee', JSON.stringify(melee));
 const before = await page.evaluate(() => { _clear(); const o = _open(); px = o.x; pz = o.z; const keep = FOE_TURNS.melee; FOE_TURNS.melee = 99;
-  const P = _ring('Bandit', 4, 2.5); let maxTell = 0; _drive(() => { PHP = 1e6; dead = false; maxTell = Math.max(maxTell, P.filter(e => e.telegraphT > 0).length); return false; }, 600);
+  const P = _ring('Bandit', 4, 2.5, 3); let maxTell = 0; _drive(() => { PHP = 1e6; dead = false; maxTell = Math.max(maxTell, P.filter(e => e.telegraphT > 0).length); return false; }, 600);
   FOE_TURNS.melee = keep; P.forEach(_drop); return maxTell; });
 console.log(' with no cap, the most tells at once:', before);
 check(`four Bandits round you: at most 2 tells at once (${melee.maxTell}; ${before} with no cap) and 2 turns held (${melee.maxHeld})`, !melee.none && melee.maxTell <= 2 && melee.maxHeld <= 2 && melee.maxHeld >= 1, melee);
 check(`the turn passes: all four wound up inside ten seconds (${melee.took} of 4)`, melee.took === 4, melee);
 check(`the ones waiting hold the ring 3.5–5 m off (${melee.inRing} of ${melee.ringN} samples in 3.3–5.3 m; ${melee.ringMin}–${melee.ringMax})`, melee.ringN >= 10 && melee.inRing >= melee.ringN * .85, melee);
 
+// 1b. Session 3069 — Michael's A on #2452: at tiers 1–2 one blade holds a turn at a time. Four tier-2 Bandits, fifteen seconds.
+const low = await page.evaluate(() => { _clear(); const o = _open(); px = o.x; pz = o.z; yaw = 0;
+  const P = _ring('Bandit', 4, 2.5, 2); let maxTell = 0, maxHeld = 0; const took = new Set();
+  _drive(() => { PHP = 1e6; dead = false; blocking = false;
+    maxTell = Math.max(maxTell, P.filter(e => e.telegraphT > 0).length); maxHeld = Math.max(maxHeld, P.filter(e => foeTurnHeld(e)).length);
+    P.forEach((e, i) => { if (e.telegraphT > 0) took.add(i); }); return false; }, 900);
+  const cap = [foeTurnCap(P[0]), foeTurnCap({ tier: 1 }), foeTurnCap({ tier: 3 })]; P.forEach(_drop); return { maxTell, maxHeld, took: took.size, cap }; });
+console.log(' tier 2', JSON.stringify(low));
+check(`four tier-2 Bandits round you: one tell and one turn at a time (${low.maxTell}, ${low.maxHeld}; caps at tiers 2, 1, 3: ${low.cap})`, low.maxTell === 1 && low.maxHeld === 1 && low.cap.join() === '1,1,2', low);
+check(`and the turn still passes: ${low.took} of 4 wound up inside fifteen seconds`, low.took >= 3, low);
+
 // 2. a foe you strike takes a free turn
 const drawn = await page.evaluate(() => { _clear(); const o = _open(); px = o.x; pz = o.z;
-  const P = _ring('Bandit', 4, 2.5); let held = -1, w = null;
+  const P = _ring('Bandit', 4, 2.5, 3); let held = -1, w = null;
   _drive(() => { PHP = 1e6; dead = false; const h = P.filter(e => foeTurnHeld(e)); if (h.length === 2) { w = P.find(e => !foeTurnHeld(e)); held = h.length; return true; } return false; }, 600);
   if (!w) { P.forEach(_drop); return { none: true }; }
   const shut = !foeTurnOpen(w, ZE); w.hp = w.maxHp * 10; w.maxHp *= 10; applyMeleeDamage(w, 1); const open = foeTurnOpen(w, ZE);

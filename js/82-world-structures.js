@@ -3854,7 +3854,7 @@
   // townGardensLive (from houseLod) shows a garden within RACK_SHOW and reads its beds again once a second; set() rebuilds only when they differ.
   // -> [{g, key, house, h, x, z, t}] (S.gardens); [] on the old look
   function gardenBedsOf(h){const L=(worldState.garden&&worldState.garden[h.id])||[],now=typeof gameMinNow==='function'?gameMinNow():0,D=(typeof GARDEN_DAYS!=='undefined'?GARDEN_DAYS:5)*1440;
-    return [0,1,2,3].map(i=>{const e=L[i];if(!e)return null;const f=(now-e.at)/D,stage=f>=1?'ready':f<.2?'sown':'growing';
+    return [0,1,2,3].map(i=>{const e=L[i];if(!e)return null;const f=(now-e.at)/(e.d?e.d*1440:D), /* S3071 — a bed's own days by the season sown */stage=f>=1?'ready':f<.2?'sown':'growing';
       if(e.k==='second')return {crop:e.s,stage};const nm=e.item&&e.item.name;let hk=null;if(typeof HERB_DEF!=='undefined')for(const k in HERB_DEF){const d=HERB_DEF[k];if(d&&((d.item&&d.item.name===nm)||d.name===nm)){hk=k;break;}}
       return {crop:'herb',herb:hk,stage};});}
   function yardGardenProp(x,z,ry,o){if(window.OG_LOOK!=='new'||typeof PKIT==='undefined'||!PKIT.props||!PKIT.props.garden)return null;o=o||{};

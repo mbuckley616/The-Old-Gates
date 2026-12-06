@@ -188,7 +188,18 @@
   function cargoBlockaded(site){return OTHER.some(o=>o.kind==='pirate'&&!o.dead&&Math.hypot(o.x-site.x,o.z-site.z)<CARGO_BLOCKADE);}
   function cargoHard(site){const st=TS(site);return st.flags.sacked!=null||st.flags.occupied!=null||st.flags.besieged!=null;}
   function cargoAtWar(site){const W=war();const nk=cargoNation(site);return !!(W&&(W.a===nk||W.b===nk));}
-  function cargoWorld(site,key){let m=1;if((key==='grain'||key==='iron')&&cargoHard(site))m*=CARGO_SACKED;if((key==='iron'||key==='horse')&&cargoAtWar(site))m*=CARGO_WAR;return m;}
+  // Session 3070 — seasons in play B (Michael's B on #2448, `docs/design/seasons-in-play.md`), the cargo's year: grain and salt beef ×0.75 at
+  // home in Reaping and Leaffall and ×1.35 everywhere in Wolfmonth and Lean; wool ×0.8 at home in Shearing; furs ×1.3 abroad in Culling and
+  // Longnight; salt fish ×0.85 at home in Highsun. Read from the month (`calDay`), so nothing is saved or rolled; it stacks with the sack and the war.
+  // `home`: true at the good's own island's quays, false abroad, absent everywhere. `why` is the factor's note under the table.
+  const CARGO_SEASON={grain:[{m:[6,7],home:true,x:.75,why:'cheap at the harvest'},{m:[10,11],x:1.35,why:'dear in the lean months'}],
+    beef:[{m:[6,7],home:true,x:.75,why:'cheap at the harvest'},{m:[10,11],x:1.35,why:'dear in the lean months'}],
+    wool:[{m:[3],home:true,x:.8,why:'cheap at the shearing'}],furs:[{m:[8,9],home:false,x:1.3,why:'dear in the cold months'}],
+    fish:[{m:[5],home:true,x:.85,why:'cheap in high summer'}]};
+  function cargoSeasonRow(site,key,at){const L=CARGO_SEASON[key],g=CARGO_GOODS[key];if(!L||!g||typeof calDay!=='function')return null;const mo=calDay(at).month,home=g.home===cargoNation(site);
+    for(const r of L)if(r.m.includes(mo)&&(r.home==null||r.home===home))return r;return null;}
+  function cargoSeason(site,key,at){const r=cargoSeasonRow(site,key,at);return r?r.x:1;}
+  function cargoWorld(site,key){let m=cargoSeason(site,key);if((key==='grain'||key==='iron')&&cargoHard(site))m*=CARGO_SACKED;if((key==='iron'||key==='horse')&&cargoAtWar(site))m*=CARGO_WAR;return m;}
   function cargoAbroad(site){return cargoBlockaded(site)?1+2*(CARGO_ABROAD-1):CARGO_ABROAD;}
   function cargoPress(site,key){const m=worldState.cargoMkt||(worldState.cargoMkt={});const s=m[site.id]||(m[site.id]={});const now=worldState.gameTimeAbsMinutes||0;
     const e=s[key];if(!e)return {p:1,t:now};const p=1+(e.p-1)*Math.pow(CARGO_HEAL,Math.max(0,now-e.t)/1440);return {p,t:now};}

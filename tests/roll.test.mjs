@@ -51,7 +51,7 @@ check('a pack carries the first 20 kg of goods weightless, never a weapon, and w
 check('8 kg in the pack rolls light, 12 kg rolls heavy', p8.ok && !p8.heavy && p12.ok && p12.heavy, { p8, p12 });
 check('every goods shop sells its island\'s pack at 40 gold and 2 kg; an inn does not', pk.stock.gatelands === 'Wicker Creel:40:2' && pk.stock.mark === 'Birch Pack Frame:40:2' && pk.stock.aurenne === 'Saddle-Roll:40:2' && pk.innPack === false, pk.stock);
 /* S2262 — 14 rows since S2221 put the spyglass and the net in the kit (#1504 B); the check was written at 13 */
-check('the Kit tab lists the working kit, the pack held with its load', pk.kitRows === 14 && /^\+Pack,-/.test(pk.kit) && /8\.0 \/ 20 kg in it/.test(pk.kitText), { kit: pk.kit, t: pk.kitText });
+check('the Kit tab lists the working kit, the pack held with its load', pk.kitRows === 15 && /-Diver’s stone/.test(pk.kit) && /^\+Pack,-/.test(pk.kit) && /8\.0 \/ 20 kg in it/.test(pk.kitText), { kit: pk.kit, t: pk.kitText });
 
 const r = await page.evaluate(() => {
   const out = {};
@@ -124,20 +124,21 @@ console.log(JSON.stringify({ ...e2e, ...e2 }));
 check('a bandit\'s blow lands 1.5 ahead (it whiffed past 1.4)', e2e.ahead > 0, e2e);
 check('stepped 70° round its frozen facing at 1.0, it whiffs', e2.round70 === 0, e2);
 check('mid-roll, a bandit\'s blow at 1.0 misses', e2.rolling === 0, e2);
-// Session 283: the rest of an enemy's damage goes by a roll too. A troll's heavy blow (the world's behaviours: at half
-// health it winds up a second and hits everything within 3.2) lands standing and misses 0.15 s into a roll.
+// Session 283: the rest of an enemy's damage goes by a roll too. Session 3069: the troll's phase-2 heavy blow this checked is gone
+// (Michael's A on #2452); a lair beast's charge is the world's behaviour that hits outside a tell, and it lands standing and misses
+// 0.15 s into a roll.
 const heavy2 = await page.evaluate(() => {
   const one = rolling => {
     const e = buildZoneEnemy(WORLD.scene, [], px + 2, pz, 'Cave Troll', null); if (!e.mesh.parent) WORLD.scene.add(e.mesh);
-    e.locked = false; e.alert = true; e.x = px + 2; e.z = pz; e.hp = e.maxHp * .4; e._phase2 = true; e._heavyT = 99; e._windup = .001; e.atkCd = 99; e.spd = 0;
-    ZE.push(e); PHP = maxHP; blocking = false;
+    e.locked = false; e.alert = true; e.lair = true; e.x = px + 2; e.z = pz; e._chT = 99; e._charge = .5; e._cAng = Math.atan2(px - e.x, pz - e.z); e.atkCd = 99;
+    ZE.push(e); PHP = maxHP; blocking = false; const x0 = px, z0 = pz;
     ROLL = rolling ? { t0: performance.now() / 1000 - .15, dur: .45, dist: 0, i0: .08, i1: .3, dx: 0, dz: 0, done: 0, fwd: 1 } : null;
     try { WORLD.tickBehaviours(1 / 60); } finally { ROLL = null; ZE.splice(ZE.indexOf(e), 1); WORLD.scene.remove(e.mesh); }
-    const lost = maxHP - PHP; PHP = maxHP; return lost; };
+    const lost = maxHP - PHP; PHP = maxHP; px = x0; pz = z0; return lost; };
   return { standing: one(false), rolling: one(true) };
 });
 console.log(JSON.stringify(heavy2));
-check('a troll\'s heavy blow lands standing and misses mid-roll', heavy2.standing > 0 && heavy2.rolling === 0, heavy2);
+check('a lair beast\'s charge lands standing and misses mid-roll', heavy2.standing > 0 && heavy2.rolling === 0, heavy2);
 const src = await page.evaluate(() => [executeStrike, tickZoneArrows].map(f => /rollUntouchable/.test(String(f))));
 check('melee blows and arrows read the roll', src.every(Boolean), src);
 check('no page errors', g.errs.length === 0, g.errs);

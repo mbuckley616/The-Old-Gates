@@ -7,15 +7,19 @@ const g = await boot(); const { page } = g;
 await g.intoWorld();
 const stop = g.keepAlive();
 
+// Session 3070: the cargo's year moves grain and beef at the Gatelands' quays in Reaping, the month a game starts in, so the
+// prices below are read in Thaw (day 168), which the year leaves alone, and the year has its own block at the end.
+await page.evaluate(() => { window.THAW = 168 * 1440; });
+
 // one port of each island
 const ports = await page.evaluate(() => { const out = {}; const s = WORLD.siteAnywhere('dunmore');
   for (const p of WORLD.allPorts().sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))) { const n = WORLD.cargoNation(p); if (!out[n]) out[n] = p.id; }
   return out; });
 check('a harbour on each island', ports.gatelands && ports.mark && ports.aurenne, ports);
 
-const prices = await page.evaluate((ports) => { worldState.cargoMkt = {}; const S = id => WORLD.siteAnywhere(id); const G = S(ports.gatelands), M = S(ports.mark), A = S(ports.aurenne);
+const prices = await page.evaluate((ports) => { worldState.cargoMkt = {}; const t0 = worldState.gameTimeAbsMinutes; worldState.gameTimeAbsMinutes = THAW + t0 % 1440; try { const S = id => WORLD.siteAnywhere(id); const G = S(ports.gatelands), M = S(ports.mark), A = S(ports.aurenne);
   return { grainAskHome: WORLD.cargoAsk(G, 'grain'), ironAskMark: WORLD.cargoAsk(M, 'iron'), ironBidHome: WORLD.cargoBid(M, 'iron').net, ironBidGates: WORLD.cargoBid(G, 'iron'),
-    grainBidAur: WORLD.cargoBid(A, 'grain'), grainBidMark: WORLD.cargoBid(M, 'grain') }; }, ports);
+    grainBidAur: WORLD.cargoBid(A, 'grain'), grainBidMark: WORLD.cargoBid(M, 'grain') }; } finally { worldState.gameTimeAbsMinutes = t0; } }, ports);
 console.log(JSON.stringify(prices));
 check('at home a good is ×0.6 (grain 12, iron 24 in the Mark)', prices.grainAskHome === 12 && prices.ironAskMark === 24, prices);
 check('abroad it is bought at ×1.4 less a tenth (iron in the Gatelands 50; grain in the Mark 25)', prices.ironBidGates.net === 50 && prices.ironBidGates.tithe === 0 && prices.grainBidMark.net === 25, prices);
@@ -70,7 +74,7 @@ check('with her away the board says so and a sale comes off your back', /not at 
 check('a shop counter takes no crate', hold.counterPrice === 0 && hold.counterGold === 0 && /factor/.test(hold.counterMsg), hold);
 
 // S391 — prices that follow the world (B)
-const world = await page.evaluate((ports) => { worldState.cargoMkt = {}; const G = WORLD.siteAnywhere(ports.gatelands), A = WORLD.siteAnywhere(ports.aurenne); const out = {};
+const world = await page.evaluate((ports) => { worldState.cargoMkt = {}; const t0 = worldState.gameTimeAbsMinutes; worldState.gameTimeAbsMinutes = THAW + t0 % 1440; try { const G = WORLD.siteAnywhere(ports.gatelands), A = WORLD.siteAnywhere(ports.aurenne); const out = {};
   const st = worldState.towns[G.id]; const keepFlags = { ...st.flags }, keepWar = worldState.war;
   const row = () => ({ grain: WORLD.cargoAsk(G, 'grain'), wool: WORLD.cargoAsk(G, 'wool'), ironBid: WORLD.cargoBid(G, 'iron').net, horse: WORLD.cargoAsk(G, 'horse'), ironAur: WORLD.cargoBid(A, 'iron').net, silverBid: WORLD.cargoBid(G, 'silver').net });
   out.calm = row();
@@ -82,7 +86,7 @@ const world = await page.evaluate((ports) => { worldState.cargoMkt = {}; const G
   st.flags = keepFlags; out.after = row();
   // a horse goes only in a hold
   worldState.ship = null; gold = 1000; out.horseNoShip = WORLD.cargoBuy(G, 'horse'); out.horseGold = gold;
-  return out; }, ports);
+  return out; } finally { worldState.gameTimeAbsMinutes = t0; } }, ports);
 console.log(JSON.stringify(world));
 check('in calm a Gatelands port asks 12 for grain and 66 for a horse, and pays 50 for iron and 120 for silver', world.calm.grain === 12 && world.calm.horse === 66 && world.calm.ironBid === 50 && world.calm.silverBid === 120, world.calm);
 check('sacked, it asks half again for grain (18) and pays it for iron (76); wool and silver unchanged; the board says why', world.sacked.grain === 18 && world.sacked.ironBid === 76 && world.sacked.wool === world.calm.wool && world.sacked.silverBid === 120 && /hard used/.test(world.sackedBoard), world);
@@ -122,5 +126,27 @@ check('buying there takes the gold, puts the chest in your bag, and the row now 
 await page.evaluate(() => { closeCargoPanel(); closeDialog(); for (let k = BAG.length - 1; k >= 0; k--) if (BAG[k].type === 'cargo') BAG.splice(k, 1); });
 
 stop();
+// Session 3070 — seasons in play B (Michael's B on #2448), the cargo's year, read from the month: grain and salt beef ×0.75 at home in
+// Reaping and Leaffall, ×1.35 everywhere in Wolfmonth and Lean; wool ×0.8 at home in Shearing; furs ×1.3 abroad in Culling and Longnight;
+// salt fish ×0.85 at home in Highsun; it stacks with a sacking; the factor's board says which goods the month moves.
+const yr = await page.evaluate((ports) => { worldState.cargoMkt = {}; const S = id => WORLD.siteAnywhere(id); const G = S(ports.gatelands), M = S(ports.mark), A = S(ports.aurenne);
+  const t0 = worldState.gameTimeAbsMinutes, noon = t0 % 1440, D = 1440, at = (n) => { worldState.gameTimeAbsMinutes = n * D + noon; return calDay().month; }; const out = {};
+  try {
+    out.mThaw = at(168); out.thaw = { grainG: WORLD.cargoAsk(G, 'grain'), beefG: WORLD.cargoAsk(G, 'beef'), grainM: WORLD.cargoBid(M, 'grain').net, woolG: WORLD.cargoAsk(G, 'wool'), fursG: WORLD.cargoBid(G, 'furs').net, fursM: WORLD.cargoAsk(M, 'furs'), fishA: WORLD.cargoAsk(A, 'fish'), board: (openCargoPanel(G), document.getElementById('cargo-rows').textContent) }; closeCargoPanel();
+    out.mReap = at(0); out.reap = { grainG: WORLD.cargoAsk(G, 'grain'), beefG: WORLD.cargoAsk(G, 'beef'), grainM: WORLD.cargoBid(M, 'grain').net, board: (openCargoPanel(G), document.getElementById('cargo-rows').textContent) }; closeCargoPanel();
+    out.mLeaf = at(28 + 5); out.leaf = { grainG: WORLD.cargoAsk(G, 'grain') };
+    out.mWolf = at(112); out.wolf = { grainG: WORLD.cargoAsk(G, 'grain'), grainM: WORLD.cargoBid(M, 'grain').net, beefA: WORLD.cargoBid(A, 'beef').raw, board: (openCargoPanel(M), document.getElementById('cargo-rows').textContent) }; closeCargoPanel();
+    const st = worldState.towns[G.id], keep = { ...st.flags }; st.flags.sacked = worldState.gameTimeAbsMinutes; out.wolf.sackedG = WORLD.cargoAsk(G, 'grain'); st.flags = keep;
+    out.mShear = at(252); out.shear = { woolG: WORLD.cargoAsk(G, 'wool'), woolM: WORLD.cargoBid(M, 'wool').net };
+    out.mCull = at(56); out.cull = { fursG: WORLD.cargoBid(G, 'furs').net, fursM: WORLD.cargoAsk(M, 'furs') };
+    out.mHigh = at(308); out.high = { fishA: WORLD.cargoAsk(A, 'fish'), fishG: WORLD.cargoBid(G, 'fish').net };
+  } finally { worldState.gameTimeAbsMinutes = t0; worldState.cargoMkt = {}; }
+  return out; }, ports);
+console.log(JSON.stringify(yr));
+check(`the months: day 0 Reaping, 33 Leaffall, 56 Culling, 112 Wolfmonth, 168 Thaw, 252 Shearing, 308 Highsun (${[yr.mReap, yr.mLeaf, yr.mCull, yr.mWolf, yr.mThaw, yr.mShear, yr.mHigh]})`, [yr.mReap, yr.mLeaf, yr.mCull, yr.mWolf, yr.mThaw, yr.mShear, yr.mHigh].join() === '6,7,8,10,0,3,5', yr);
+check(`in Thaw nothing moves (grain 12, beef 17, wool 18 at home; the Mark pays 25 for grain; furs 76 abroad, 36 at home; fish 16) and the board names no season`, yr.thaw.grainG === 12 && yr.thaw.beefG === 17 && yr.thaw.woolG === 18 && yr.thaw.grainM === 25 && yr.thaw.fursG === 76 && yr.thaw.fursM === 36 && yr.thaw.fishA === 16 && !/harvest|lean months|shearing|cold months|high summer/.test(yr.thaw.board), yr.thaw);
+check(`at the harvest grain and beef are ×0.75 at home (grain ${yr.reap.grainG}, beef ${yr.reap.beefG}; Leaffall ${yr.leaf.grainG}) and unchanged abroad (the Mark pays ${yr.reap.grainM}); the board says so`, yr.reap.grainG === 9 && yr.reap.beefG === 13 && yr.leaf.grainG === 9 && yr.reap.grainM === 25 && /Grain and Salt Beef: cheap at the harvest\./.test(yr.reap.board), yr.reap);
+check(`in the lean months grain is ×1.35 everywhere (at home ${yr.wolf.grainG}, the Mark pays ${yr.wolf.grainM}, beef in Aurenne ${yr.wolf.beefA}); a sacked quay stacks (${yr.wolf.sackedG}); the Mark's board says so`, yr.wolf.grainG === 16 && yr.wolf.grainM === 34 && yr.wolf.beefA === 48 && yr.wolf.sackedG === 24 && /Grain and Salt Beef: dear in the lean months\./.test(yr.wolf.board), yr.wolf);
+check(`wool ×0.8 at home in Shearing (${yr.shear.woolG}), not abroad (${yr.shear.woolM}); furs ×1.3 abroad in Culling (${yr.cull.fursG}), not at home (${yr.cull.fursM}); fish ×0.85 at home in Highsun (${yr.high.fishA}), not abroad (${yr.high.fishG})`, yr.shear.woolG === 14 && yr.shear.woolM === 38 && yr.cull.fursG === 98 && yr.cull.fursM === 36 && yr.high.fishA === 13 && yr.high.fishG === 32, yr);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
