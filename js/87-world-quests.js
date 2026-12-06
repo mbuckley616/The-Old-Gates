@@ -4710,6 +4710,7 @@ const giver=`${lord.title} ${lord.name}`;
   // S498 — what the calendar owes you (DECISION #132, part B; the Journal's Due view): every dated thing already kept,
   // as {at, icon, text}, soonest first. The rent from the towns you own, the ship on the shipwright's slip, the masons at
   // a town, the room you have let, the coach seat held. Read from the absolute clock alone.
+  const DUE_LEAN=[10,11]; /* Wolfmonth and Lean, the cargo's dear grain (CARGO_SEASON) */
   function calendarDue(){
     const now=worldState.gameTimeAbsMinutes||0,out=[];
     const r=rentSum();if(r.n)out.push({at:(Math.floor(now/(1440*7))+1)*1440*7,icon:'🪙',text:`Rent from ${r.n===1?'your town':`your ${r.n} towns`}, about ${r.sum} gold at today’s prosperity.`});
@@ -4721,6 +4722,7 @@ const giver=`${lord.title} ${lord.name}`;
     const nf=typeof nextFeast==='function'?nextFeast(now):null;if(nf)out.push({at:nf.at,icon:nf.f.ico,text:`${nf.f.name} — ${nf.f.due}`,feast:nf.f.key}); /* S550 — the next feast (today's, on the day) */
     {const nv=nextFestival(now,isleAt(px,pz));if(nv)out.push({at:nv.at,icon:nv.f.ico,text:`${nv.f.name} — ${nv.f.due}`,festival:nv.f.key});} /* S2313 — the next festival of the island you stand on */
     {const nm=nextMarket(now,isleAt(px,pz));if(nm)out.push({at:nm.at,icon:'⚖',text:'Market day in the towns here, 7 to 15: a tenth off what you buy at a counter, a tenth more for what you sell.',market:true});} /* S2642 — the island's market day (#1971 B) */
+    {const c=calDay(now),k=DUE_LEAN.indexOf(c.month);if(k>=0)out.push({at:(c.n-(c.dom-1)+CAL.monthLen*(DUE_LEAN.length-k))*1440,icon:'🌾',text:'Grain is dear in the Mark until Thaw.',lean:true});} /* S3077 — seasons B (#2448): the lean months, to the first of Thaw */
     qActive().forEach(q=>{if(q.due&&!q.done)out.push({at:q.due-1,icon:'📜',text:`${q.title} — for ${q.giver}: ${Math.round((q.reward||0)*1.25)} gold if it is done by then; after it, the work is taken back.`});});
     return out.filter(e=>isFinite(e.at)).sort((a,b)=>a.at-b.at);
   }
