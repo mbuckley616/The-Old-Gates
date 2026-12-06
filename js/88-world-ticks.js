@@ -286,12 +286,15 @@
   // two woods, by night only, alone, uncommon (1) by S1769's weights: the Badger's place in the common set, among the island's own
   // S3078 — the spirit stag (OG-142's "a glowing spirit stag" as a rare sight, Michael's C on #2430: a stag of light) in the same two woods,
   // by night only, alone, rare (.5) by S1769's weights, as the Crownstag whose body it wears
+  // S3111 — the greylag goose (OG-142's geese; Michael's A on #2526: "a gaggle of 3–5 in fens and plains by day"; the kit's goose, bodies
+  // Session 3091) in the Gatelands' fen and plains rows, by day only (day: not rolled while isNight), three to five together, common (3) by
+  // S1769's weights. A gaggle pecks close (BIRD's spread) and rises together when one is startled; no skein, no scene, no meat (as the other birds)
   const WILD_ISLE={
     gatelands:{
       forest:[{name:'Elderstag',w:3,n:[1,3]},{name:'Hollowcat',w:1,n:[1,1]},{name:'Capercaillie',w:1,n:[1,1]},{name:'Crag Hawk',w:1,n:[1,1]},{name:'Lantern Beetle',w:.5,n:[2,4],night:true},{name:'Gatefen Boar',w:2,n:[1,2]},{name:'Crownstag',w:.5,n:[1,1]},{name:'Lanternfox',w:.5,n:[1,1]},{name:'Mossback',w:1,n:[1,1]},{name:'Tawny Owl',w:1,n:[1,1],night:true},{name:'Spirit Stag',w:.5,n:[1,1],night:true}], /* S1911 — the last four of OG-040 by the catalogue's habitats and rarity, S1769's weights: the Mossback (woodlands, uncommon) in both woods; the Shatterhorn (alpine peaks, rare) on the Mark's high tundra; the Mineprowler (deserts, uncommon; hostile, it answers back) and the Sailshell (deserts and dry valleys, unmarked) in Aurenne's dunes and wastes, the Sailshell in its scrub too */ /* S1870 — OG-040's strange beasts by its habitats and rarity, S1769's weights: the Crownstag and the Lanternfox rare in the woods, the Thornrunner unmarked on the hills and farmland, the Frostmane in the Mark's snow forests in small herds, the Stonejaw on its tundra */ /* S1796 — the three that answer back (#1050 A), unmarked: 2 */
       autumn:[{name:'Elderstag',w:3,n:[1,3]},{name:'Hollowcat',w:1,n:[1,1]},{name:'Capercaillie',w:1,n:[1,1]},{name:'Lantern Beetle',w:.5,n:[2,4],night:true},{name:'Gatefen Boar',w:2,n:[1,2]},{name:'Crownstag',w:.5,n:[1,1]},{name:'Lanternfox',w:.5,n:[1,1]},{name:'Mossback',w:1,n:[1,1]},{name:'Tawny Owl',w:1,n:[1,1],night:true},{name:'Spirit Stag',w:.5,n:[1,1],night:true}],
-      plains:[{name:'Redspine Fox',w:3,n:[1,1]},{name:'Greenward Stoat',w:2,n:[1,1]},{name:'Stonecrawler',w:1,n:[1,1]},{name:'Thornrunner',w:2,n:[1,1]}],
-      fen:   [{name:'Great Heron',w:3,n:[1,1]},{name:'Marsh Frog',w:2,n:[1,3]},{name:'Mire Snake',w:1,n:[1,1]},{name:'Gatefen Boar',w:2,n:[1,2]},{name:'Bellthroat',w:2,n:[1,1]}], /* S1895 — the Bellthroat (rivers and wetlands, unmarked) */
+      plains:[{name:'Redspine Fox',w:3,n:[1,1]},{name:'Greenward Stoat',w:2,n:[1,1]},{name:'Stonecrawler',w:1,n:[1,1]},{name:'Thornrunner',w:2,n:[1,1]},{name:'Greylag Goose',w:3,n:[3,5],day:true}],
+      fen:   [{name:'Great Heron',w:3,n:[1,1]},{name:'Marsh Frog',w:2,n:[1,3]},{name:'Mire Snake',w:1,n:[1,1]},{name:'Gatefen Boar',w:2,n:[1,2]},{name:'Bellthroat',w:2,n:[1,1]},{name:'Greylag Goose',w:3,n:[3,5],day:true}], /* S1895 — the Bellthroat (rivers and wetlands, unmarked) */
       moor:  [{name:'Crag Hawk',w:2,n:[1,1]},{name:'Stonecrawler',w:1,n:[1,1]},{name:'Greenward Stoat',w:1,n:[1,1]},{name:'Thornrunner',w:2,n:[1,1]}],
       coast: [{name:'Great Heron',w:1,n:[1,1]}]},
     mark:{
@@ -497,7 +500,7 @@
     if(wildPadNear(cxw,czw,40))return;
     const biome=lairBiome({x:cxw,z:czw}),night=isNight();
     const isle=nationAt(cxw,czw),own=WILD_ISLE[isle]&&WILD_ISLE[isle][biome]; /* S1769 — the island's own beside the common set */
-    let table=(WILD_TABLE[biome]||[]).concat(own||[]).filter(g=>(!g.night||night)&&ZONE_FOE_DEF[g.name]);
+    let table=(WILD_TABLE[biome]||[]).concat(own||[]).filter(g=>(!g.night||night)&&(!g.day||!night)&&ZONE_FOE_DEF[g.name]); /* S3111 — day: the goose */
     const river=wildRiverNear(cxw,czw,30);if(river)table=table.concat([{name:'Otter',w:3,n:[1,1]}]);
     if(!table.length)return;
     const part=wildPart();
@@ -827,7 +830,12 @@ Object.assign(JUMPS,{
     at:{x:12773,z:24373,look:[0,-20]},hour:23,weather:'clear',level:3,
     setup(){const x=px-Math.sin(yaw)*22,z=pz-Math.cos(yaw)*22;const e=keyFoe(buildZoneEnemy(sc,STATIC_SOL,x,z,'Tawny Owl',null,{tier:1,key:'jump:owl',island:'gatelands'}),'wild:jump:owl');
       if(e)owlPerchStep(e,e._w||(e._w={mode:'graze',t:1}));},
-    demo:[{s:4},{s:5,keys:['KeyW']},{s:3}]}
+    demo:[{s:4},{s:5,keys:['KeyW']},{s:3}]},
+  // S3111 — the greylag geese (Michael's A on #2526): the gaggle the plains chunk 219,372 rolls at noon on seed 1 (the one `wildlife` reads),
+  // 35 m ahead; the demo stands, then walks at them until they rise together
+  'gaggle':{name:'Geese on the plains',q:'Does the gaggle read as geese grazing together, and do they rise as one when you walk at them?',
+    at:{x:14070,z:23866,look:[0,-35]},hour:12,weather:'clear',level:3,
+    demo:[{s:4},{s:6,keys:['KeyW']},{s:3}]}
 });
 // S3064 — a jump into a room: the house found once its town stands, entered by goToInterior, ready when the room is up and the fade lifted
 function jumpRoom(J,id){const t0=performance.now(),R=J.room;let h=null,went=false;

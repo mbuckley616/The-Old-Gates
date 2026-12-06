@@ -3,6 +3,18 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The Eldertree Vale: an old wood, the elders at the oldest real size, or as drawn? (from the concept artist, 2026-12-06, #2529)
+**The question.** OG-099's first panel is the Eldertree Vale: "a vast, ancient forest where trees older than any kingdom still stand", an old forest with a mossy ruined arch and a standing stone (backlog L5). The same place in every option: a vale of oak wood, a path through a ruined arch (7 m across, crown 6.7 m) to a standing stone of 3.5 m in a glade, Gatelanders of 1.6 to 1.8 m for scale. How old should the wood look, and how loud is its "living magic"?
+
+**Options.**
+- **A.** An old wood: the kit's oaks (16 to 24 m) round the arch and the stone, moss on the stone's tops. Old in its ruin and its name only.
+- **B (recommended).** The elders: ten veteran oaks at the oldest real size (boles 2.2 to 2.8 m across, 19 to 25 m tall, crowns to 47 m), moss on everything that faces up, beards of moss on the limbs and the arch, and one elder riding the arch's wall with its roots down both faces. Faint shafts of sun. Nothing glows.
+- **C.** As drawn: B's elders beyond nature (boles 4 to 5 m across, to 45 m tall, crowns to 80 m), a gold haze, thick shafts of sun and motes of light drifting in them.
+
+**Recommendation.** B: real veteran oaks and a ruin held in a tree's roots make the wood older than any kingdom with nothing lit, as the Shattered Ridge's rule (#1005 B). C reads as the panel at once, but at 45 m an oak reads as a world-tree, and the motes are a light of their own in the open world.
+
+**Pictures:** [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-options.jpg) · [B, the elder on the arch](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-elder-arch.jpg) · [B under an elder](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-elder-scale.jpg) · [C whole](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-drawn-wide.jpg) · [C at the stone](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-drawn-stone.jpg). Prototype `docs/prototypes/levelup/eldertree.html` (?mode=old|elder|drawn).
+
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
