@@ -45,13 +45,18 @@ check(`at evening the farmer goes in by the yard door (${eve.d} m from it, hidde
 // S2512 — the walks yield between batches of 60 ticks, and each yield let the game's loop draw a frame of the village (about 7 s on
 // software GL): 22 walks ran past run.mjs's 900 s cap. The drawing is stubbed for the walks and put back after; the ticks are as before.
 await page.evaluate(() => { window._kfhRender = REN.render; REN.render = () => {}; });
+// S3110 — every walk on the same evening: the loop runs the clock between batches, and forceTime(18.2) a minute past 18h12 carries the
+// count on to the next day's (S3009), so the 22 walks ran over 22 days and the last met a feast, when the farmer goes to the square (the
+// weekly run of 6 Dec: spot 210 7 and 12 m off, not in). The count is set back to the first walk's evening, which is no feast's.
 const ways = await page.evaluate(tid => new Promise(res => { const S = WORLD.settle.get(tid), m = S.residents.find(r => r.farm).n, Y = m.sched.yard, out = []; let i = 0;
-  const one = () => { if (i >= Y.pts.length) return res(out); forceTime(18.2); const q = Y.pts[i]; m.g.visible = true; m._arrivedHide = false; m.g.position.x = q.x; m.g.position.z = q.z; m._stuck = 0; let k = 0;
+  forceTime(18.2); const eve0 = worldState.gameTimeAbsMinutes, at = () => { worldState.gameTimeAbsMinutes = eve0; worldState.gameTimeMinutes = eve0 % 1440; };
+  const one = () => { if (i >= Y.pts.length) return res(out); at(); const q = Y.pts[i]; m.g.visible = true; m._arrivedHide = false; m.g.position.x = q.x; m.g.position.z = q.z; m._stuck = 0; let k = 0;
     const f = () => { for (let j = 0; j < 60; j++) WORLD.tick(1 / 60, performance.now()); k += 60;
-      if (!m.g.visible || k >= 2400) { out.push({ i, hid: !m.g.visible, d: +Math.hypot(m.g.position.x - Y.door.x, m.g.position.z - Y.door.z).toFixed(2) }); i += 10; setTimeout(one, 0); } else setTimeout(f, 0); }; f(); };
+      if (!m.g.visible || k >= 2400) { out.push({ i, day: Math.floor(worldState.gameTimeAbsMinutes / 1440), feast: feastNow(tid), hid: !m.g.visible, d: +Math.hypot(m.g.position.x - Y.door.x, m.g.position.z - Y.door.z).toFixed(2) }); i += 10; setTimeout(one, 0); } else setTimeout(f, 0); }; f(); };
   one(); }), tid);
 await page.evaluate(() => { REN.render = window._kfhRender; delete window._kfhRender; });
-check(`from ${ways.length} spots of the yard the farmer goes in by its door (at most ${Math.max(...ways.map(w => w.d))} m from it)`, ways.length >= 2 && ways.every(w => w.hid && w.d < 1.5), ways.filter(w => !w.hid || w.d >= 1.5));
+check(`from ${ways.length} spots of the yard the farmer goes in by its door (at most ${Math.max(...ways.map(w => w.d))} m from it)`, ways.length >= 2 && ways.every(w => w.hid && w.d < 1.5 && !w.feast), ways.filter(w => !w.hid || w.d >= 1.5 || w.feast));
+console.log(`  the walks' days: ${[...new Set(ways.map(w => w.day))].join(', ')}`);
 
 await page.evaluate(id => { forceTime(12); const h = ZONES.world.houses.find(x => x.id === id); px = h.exitX; pz = h.exitZ; goToInterior(h); }, H.id);
 for (let k = 0; k < 40 && !(await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
