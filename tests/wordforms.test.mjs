@@ -126,7 +126,7 @@ const q = await page.evaluate(() => {
   // two schools under 25: the 10% wild; both at 25 none; one school never
   SKILLS.tine.lv = 20; out.mixed = [riderMixedWild('caor', 'sioc')]; SKILLS.tine.lv = 25; SKILLS.uisce.lv = 25; out.mixed.push(riderMixedWild('caor', 'sioc'), riderMixedWild('caor', null));
   // a Sent Caor with Séideán's rider: its bolt carries the rider
-  knownWords.sideen = 2; const ms = bookMake('sent', 'caor', 'sideen'); bookSelect(ms.i); out.sentMade = ms.i;
+  knownWords.sideen = 2; SKILLS[WORD_BY.sideen.school] = { lv: 25, p: 0 }; /* both schools at 25: no two-school wild (10%, seeded by the count, which S3009 moved; it fizzled this cast; Session 3109) */ const ms = bookMake('sent', 'caor', 'sideen'); bookSelect(ms.i); out.sentMade = ms.i;
   // the bolt is stilled the moment it is pushed into BALLS, so a slow frame cannot fly it into a wall before the test sees it
   const _push = BALLS.push; BALLS.push = function (...a) { for (const f of a) if (f.userData && f.userData.rider === 'sideen') {
     f.userData.vx = f.userData.vy = f.userData.vz = 0; f.userData.life = 30; f.position.set(px - Math.sin(yaw) * 2, 1, pz - Math.cos(yaw) * 2);

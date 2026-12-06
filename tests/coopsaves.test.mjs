@@ -12,7 +12,7 @@ const sk = `(function sk(v) { return Array.isArray(v) ? v.map(sk) : (v && typeof
 const set = await page.evaluate(async () => {
   playerName = 'Traveller'; gold = 777; level = 7; ATTRS.might = (ATTRS.might || 10) + 3;
   BAG.push({ name: 'Blue Stone', ico: '💎', type: 'misc', weight: .1, sellMult: 1, buyPrice: 9, qty: 2 });
-  worldState.gameTimeMinutes = 1000; worldState.gameTimeAbsMinutes = 5000;
+  worldState.gameTimeMinutes = 1000; worldState.gameTimeAbsMinutes = 5320; /* day 3 at 16h40, the count's hour the clock's (S3009's clockAlign carries a count that is not on to the clock's hour; Session 3109) */
   worldState.boxes = { g_test_3: { taken: 2 } }; worldState.picked = { g_test_3: 4400 };
   const qid = Object.keys(QS)[1]; QS[qid].state = 'active'; QS[qid].objectives[0].current = 1;
   worldState.stats = Object.assign(worldState.stats || {}, { sold: 11 }); worldState.favor = { dunmore: 3 };
@@ -24,7 +24,7 @@ check('one index entry per slot, v3, sized for both rows', rows.meta.v === 3 && 
 check('the character row carries the character', rows.c.v === 3 && rows.c.gold === 777 && rows.c.level === 7 && rows.c.ATTRS.might === set.might && rows.c.BAG.some(it => it && it.name === 'Blue Stone')
   && Math.abs(rows.c.px - set.px) < .01 && rows.c.wS.stats.sold === 11 && rows.c.wS.favor.dunmore === 3 && rows.c.wS.look !== undefined, { gold: rows.c.gold, level: rows.c.level });
 check('and no world', rows.c.QS === undefined && rows.c.merchantStock === undefined && !('gameTimeMinutes' in rows.c.wS) && !('boxes' in rows.c.wS) && !('towns' in rows.c.wS) && !('ashenmoorBurned' in rows.c.wS), Object.keys(rows.c.wS));
-check('the world row carries the world', rows.w.v === 3 && rows.w.QS[set.qid].state === 'active' && rows.w.wS.gameTimeMinutes === 1000 && rows.w.wS.gameTimeAbsMinutes === 5000 && rows.w.wS.boxes.g_test_3.taken === 2
+check('the world row carries the world', rows.w.v === 3 && rows.w.QS[set.qid].state === 'active' && rows.w.wS.gameTimeMinutes === 1000 && rows.w.wS.gameTimeAbsMinutes === 5320 && rows.w.wS.boxes.g_test_3.taken === 2
   && rows.w.wS.picked.g_test_3 === 4400 && rows.w.charId === rows.c.charId, { qs: rows.w.QS[set.qid].state, clock: rows.w.wS.gameTimeMinutes });
 check('and no character', rows.w.gold === undefined && rows.w.BAG === undefined && rows.w.EQ === undefined && rows.w.px === undefined && !('stats' in rows.w.wS) && !('favor' in rows.w.wS) && !('look' in rows.w.wS), Object.keys(rows.w));
 const lossless = await page.evaluate((skSrc) => { const sk = (0, eval)(skSrc); const d = JSON.parse(ssStringify(_buildSavePayload())); const r = ssSplitPayload(d); const j = ssJoinPayload(r.c, r.w);
@@ -40,7 +40,7 @@ await page.evaluate(() => { window._ssPending = 0; const w = ssWrite; ssWrite = 
 const back = await page.evaluate((qid) => ({ started, gold, level, might: ATTRS.might, stone: BAG.filter(it => it && it.name === 'Blue Stone').length, px, pz, clock: worldState.gameTimeMinutes, abs: worldState.gameTimeAbsMinutes,
   qs: QS[qid].state, obj: QS[qid].objectives[0].current, box: worldState.boxes && worldState.boxes.g_test_3 && worldState.boxes.g_test_3.taken, picked: worldState.picked && worldState.picked.g_test_3, sold: worldState.stats && worldState.stats.sold, fav: worldState.favor && worldState.favor.dunmore }), set.qid);
 check('the character comes back', back.started && back.gold === 777 && back.level === 7 && back.might === set.might && back.stone === 1 && Math.abs(back.px - set.px) < .5 && Math.abs(back.pz - set.pz) < .5 && back.sold === 11 && back.fav === 3, back);
-check('and the world', back.qs === 'active' && back.obj === 1 && back.clock >= 1000 && back.clock < 1010 && back.abs >= 5000 && back.abs < 5010 && back.box === 2 && back.picked === 4400, back);
+check('and the world', back.qs === 'active' && back.obj === 1 && back.clock >= 1000 && back.clock < 1010 && back.abs >= 5320 && back.abs < 5330 && back.box === 2 && back.picked === 4400, back);
 
 // 3. a save in the old one-row shape (v2), written by hand into the store and the index: the boot splits it, Continue loads the same state
 await page.evaluate(() => { SS.lastAuto = Date.now(); }); await page.waitForFunction(() => window._ssPending === 0, null, { timeout: 60000 });

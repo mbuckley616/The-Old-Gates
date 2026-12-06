@@ -139,8 +139,10 @@ const aw = await page.evaluate(() => { const out = [], keep = ZE, ke = ZONES.wor
   try { for (const m of WORLD.scene.children.filter(o => o.userData.bridge && ZONES.world.platforms.filter(p => p.bridge === o.userData.bridgeId).length === 1)) { const S = m.userData.span, sx = Math.sin(S.ang), cz = Math.cos(S.ang), deck = m.position.y + .28;
     const W = u => ({ x: m.position.x + sx * u, z: m.position.z + cz * u }), st = W(0), me = W(-12); px = me.x; pz = me.z; jumpY = activeTerrainH(px, pz); PHP = 9999;
     const e = buildZoneEnemy(WORLD.scene, [], st.x, st.z, 'Bandit Archer', null); e.locked = false; e.isBoss = false; if (!e.mesh.parent) WORLD.scene.add(e.mesh); e._deck = m.userData.bridgeId; e.alert = true;
-    ZE = [e]; ZONES.world.enemies = [e]; const n0 = ARROWS.length; WORLD.tickBehaviours(1 / 60); const a = ARROWS[n0];
-    out.push({ id: m.userData.bridgeId, shot: !!a, off: a ? +(a.sy - deck).toFixed(2) : null, bed: +(activeTerrainH(st.x, st.z) - deck).toFixed(2) });
+    ZE = [e]; ZONES.world.enemies = [e]; const n0 = ARROWS.length;
+    /* since S2845 an archer draws 0.7 s before it looses (`archerStep`): tick it up to 2 s, held on the deck's middle and in the open (no cover to walk to), until the arrow leaves (Session 3109) */
+    FOE_LOOSE.clear(); /* the foes' turn to shoot keeps a gap between two shots at you (`foeShotOk`), and the clock does not move here */ let n = 0; for (; n < 120 && ARROWS.length === n0; n++) { e.x = st.x; e.z = st.z; e._cov = { p: null, tx: px, tz: pz, at: playClockS }; WORLD.tickBehaviours(1 / 60); } const a = ARROWS[n0];
+    out.push({ id: m.userData.bridgeId, shot: !!a, ticks: n, off: a ? +(a.sy - deck).toFixed(2) : null, bed: +(activeTerrainH(st.x, st.z) - deck).toFixed(2) });
     WORLD.scene.remove(e.mesh); if (e.el && e.el.parent) e.el.parent.remove(e.el); } }
   finally { ZE = keep; ZONES.world.enemies = ke; PHP = php; } return out; });
 console.log(JSON.stringify(aw));

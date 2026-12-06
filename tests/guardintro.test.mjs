@@ -153,7 +153,8 @@ const fo = await page.evaluate(() => { let t = null;
   for (let j = 0; j < GRID && !t; j++) for (let i = 0; i < GRID && !t; i++) { const c = getCell(i, j); if (!c || !c.sites) continue;
     for (const s of c.sites) if (!t && chaseLord(s) && foresterBeat(s)) t = s; }
   if (!t) return { none: true }; const B = foresterBeat(t), inChase = B.pts.filter(p => (chaseAt(p.x, p.z) || {}).id === t.id).length;
-  const m0 = Math.ceil(((worldState.gameTimeAbsMinutes || 0) + 1) / (B.L / FORESTER_SPD)) * (B.L / FORESTER_SPD); worldState.gameTimeAbsMinutes = m0; forceTime(12);
+  /* noon first, then read the count: since S3009 the count's hour is the clock's, so a count set apart from the clock is carried on to the clock's hour (`clockAlign`), and the hour on below moves both (Session 3109) */
+  forceTime(12); const m0 = worldState.gameTimeAbsMinutes;
   const P0 = foresterAt(t); _forBeat.delete(t.id); const P1 = foresterAt(t), same = Math.hypot(P0.x - P1.x, P0.z - P1.z) < 1e-6;
   const SP = [px, pz]; px = P0.x + 30; pz = P0.z; _forT = 0; tickForester(.1); const b = _forBody.get(t.id), body = !!(b && b.g.parent === sc), role = b && b.def.role,
     at = b ? Math.hypot(b.g.position.x - P0.x, b.g.position.z - P0.z) : -1;
@@ -162,7 +163,7 @@ const fo = await page.evaluate(() => { let t = null;
   px = AH[0]; pz = AH[1]; const W = witnessOf; witnessOf = () => null; const C = worldState.crime || (worldState.crime = {}); delete C[t.id]; const L = worldState.licences; if (L) delete L[t.id];
   const e = buildZoneEnemy(sc, STATIC_SOL, P0.x, P0.z, 'Deer', null, { tier: 1, key: 'foresttest' }); ZONES.world.enemies.push(e); killZoneEnemy(e, sc);
   const booked = (C[t.id] || {}).bounty || 0; witnessOf = W; delete C[t.id];
-  worldState.gameTimeAbsMinutes = m0 + 60; tickForester(.1); const moved = Math.hypot(b.g.position.x - P0.x, b.g.position.z - P0.z), along = foresterAt(t);
+  worldState.gameTimeAbsMinutes = m0 + 60; worldState.gameTimeMinutes = (m0 + 60) % 1440; tickForester(.1); const moved = Math.hypot(b.g.position.x - P0.x, b.g.position.z - P0.z), along = foresterAt(t);
   forceTime(0); tickForester(.1); const night = { body: _forBody.size, sees: !!foresterSees(), gone: !b.g.parent }; forceTime(12);
   px = P0.x + 2000; pz = P0.z; _forT = 0; tickForester(.1); const far = _forBody.has(t.id); px = SP[0]; pz = SP[1];
   return { site: t.name, n: B.pts.length, inChase, L: Math.round(B.L), name: B.name, same, body, role, at: +at.toFixed(3), ahead: ahead && ahead.d, by: ahead && ahead.w.name, behind: !!behind, booked, moved: Math.round(moved), toNext: Math.round(Math.hypot(along.x - b.g.position.x, along.z - b.g.position.z)), night, far }; });
