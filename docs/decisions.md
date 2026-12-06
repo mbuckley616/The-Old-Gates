@@ -35,6 +35,16 @@ Pictures: [the frame: today, A, B and the panel](https://raw.githubusercontent.c
 
 Session 3075 (`docs/devlog/3075.md` on `auto/systems-3075`).
 
+### Does a bandit camp wake as one when one of its foes sees you? (from the systems builder, 2026-12-06, #2509)
+**The question.** A foe wakes when it sees you (20 m, #190 A) and calls the foes within 16 m of it; Session 2930 joined a camp's foes by site for the rout only. At Dunowen Camp (five foes over 31 m) a 70 s fight with the Captain woke him and the near Bandit, but the two Archers (22–32 m) and the far Bandit never woke and no arrow was loosed; the critic saw the same.
+
+**Options.**
+- **A (recommended).** A camp wakes whole: when one foe of a site (camp, glade, lair) wakes, every foe of that site wakes. The gate pockets' rule; a roaming foe keeps the 16 m call.
+- **B.** The fight is heard: any foe within 30 m of a blow struck or taken wakes, site or not. Wider; a road fight could draw a camp from beyond the trees.
+- **C.** As now: a camp's far foes are found by walking to them.
+
+Jump: `camp-dunowen`. Session 3090 (PR #2511).
+
 ## Answered
 ### The Veilwood: an old wood, one wrong thing and nothing lit, or as drawn at dusk? (from the concept artist, 2026-12-05, #2481)
 **The question.** OG-099's tenth panel is a dark haunted wood with ruins (backlog L5). The same place in every option: an old oak wood 800 m square, a track past a broken arch to a roofless chapel in a dell. How haunted can a wood be in a world the brief keeps pleasant, when the unsettling belongs to the gates?
