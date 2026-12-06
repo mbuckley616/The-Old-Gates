@@ -10,8 +10,10 @@ const enter = async type => { await page.evaluate(() => { try { if (interiorScen
       for (const t of c.slice(0, 24)) { const S = WORLD.settlements.get(t.id) || WORLD.genSettlement(t); h = S && S.houses.find(x => x.type === type); if (h) break; } }
     if (!h) return false; window._S = h; px = h.exitX; pz = h.exitZ; goToInterior(h); return true; }, type);
   if (ok) { await page.waitForTimeout(4000); await g.hide(); } return ok; };
-const look = () => page.evaluate(() => { const sc = interiorScene, W = _S.intW, D = _S.intD, furn = sc.children.filter(o => o.userData.furn); let meshes = 0, cyl = 0; sc.traverse(o => { if (o.isMesh) { meshes++; if (o.geometry.type === 'CylinderGeometry') cyl++; } });
-  return { type: _S.type, W, D, furn: furn.length, tris: furn.map(f => f.userData.tris), fire: furn.some(f => f.userData.fire), meshes, cyl, sol: INT_SOL.length }; });
+const look = () => page.evaluate(() => { const sc = interiorScene, W = _S.intW, D = _S.intD, furn = sc.children.filter(o => o.userData.furn); let meshes = 0, cyl = 0, people = 0; /* S3105: the room's people are not its furnishing (CI's slow runner read a body of 21 meshes in the keep's hall, one a cylinder): a top-level child that is a room's person or holds a bone is skipped */
+  const folk = new Set((typeof INT_NPCS !== 'undefined' ? INT_NPCS : []).map(n => n && n.g).filter(Boolean)), rig = o => { let b = false; o.traverse(q => { if (q.isBone || q.isSkinnedMesh) b = true; }); return b; };
+  for (const top of sc.children) { if (folk.has(top) || rig(top)) { people++; continue; } top.traverse(o => { if (o.isMesh) { meshes++; if (o.geometry.type === 'CylinderGeometry') cyl++; } }); }
+  return { type: _S.type, W, D, furn: furn.length, tris: furn.map(f => f.userData.tris), fire: furn.some(f => f.userData.fire), meshes, cyl, people, sol: INT_SOL.length }; });
 const shoot = views => page.evaluate(views => { const sc = interiorScene, W = _S.intW, D = _S.intD, cv = REN.domElement, CW = cv.width, CH = cv.height, cam = new THREE.PerspectiveCamera(60, CW / CH, .05, 120);
   const c = document.createElement('canvas'); c.width = CW; c.height = CH / 2; const x = c.getContext('2d');
   views.forEach((v, i) => { const f = new Function('W', 'D', 'return ' + v)(W, D); cam.position.set(f[0], f[1], f[2]); cam.lookAt(f[3], f[4], f[5]); sc.updateMatrixWorld(true); REN.render(sc, cam); x.drawImage(cv, 0, 0, CW, CH, i * CW / 2, 0, CW / 2, CH / 2); });
