@@ -4,9 +4,9 @@
 // - A Goblin or a Kobold under 40% health, alert, runs for the nearest friend that has not seen you (within 70 units), says so once
 //   (*The goblin runs for help.*), and within four units of it raises everyone within 12; then both come for you. If it sees
 //   you again on the way, its cry raises the pack within 16 (`alertPack`), and the friend comes from there (Session 441's correction).
-// - A big foe (a boss, a Captain, Troll, Ogre, Wight, Hag or Bear) under half health roars and speeds up by a third; from
-//   then, every 6 s within 7 units it winds up a full second and lands a heavy blow (2.2× its damage) within 3.2 units, and
-//   a player who steps out of that reach takes nothing (*You step clear.*).
+// - A big foe (a boss, a Captain, Troll, Ogre, Wight, Hag or Bear) under half health roars and speeds up by a third. Its old
+//   heavy blow (every 6 s a wind-up into 2.2× within 3.2 units, outside the turns and the tell the parry reads) was taken out
+//   in Session 3067 (Michael's A on #2452): every blow it lands now comes through a tell.
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
@@ -38,25 +38,20 @@ check('it brings the friend in under 10 s: reached (within four units), or raise
 check('and both come for you: each nearer you six seconds on', cw.alert[0] && cw.alert[1] && cw.back && cw.back.c < cw.raisedAt.cYou + 1 && cw.back.f < cw.raisedAt.fYou - 4, cw);
 }
 
-// 2. the second phase: an Ogre two units off at 45%; you step out of its first heavy's reach, then stand for the second
+// 2. the second phase: an Ogre two units off at 45%, fifteen seconds stood in its reach
 const ph = await page.evaluate(() => {
   forceTime(12); PHP = maxHP; dead = false; PPOST.stagUntil = 0; const L = ZONES.world.enemies;
   const e = unlockFoe(buildZoneEnemy(WORLD.scene, [], px, pz - 2, 'Ogre', null)); e.alert = true; e.hp = Math.floor(e.maxHp * .45); L.push(e);
-  const spd0 = e.spd, msgs = []; const _m = showMsg; showMsg = function (t) { if (/roars|winds up|heavy blow|step clear/.test(t)) msgs.push([+(n / 60).toFixed(2), t]); return _m.apply(this, arguments); };
-  let n = 0, winds = 0, stepped = null;
+  const spd0 = e.spd, msgs = []; let n = 0, winds = 0, tells = 0, untold = 0, lastTell = -99;
+  const _m = showMsg; showMsg = function (t) { if (/roars|winds up|heavy blow|step clear/.test(t)) msgs.push([+(n / 60).toFixed(2), t]); return _m.apply(this, arguments); };
   const step = () => { n++; if (PHP < 60) PHP = maxHP; e.hp = Math.max(e.hp, Math.floor(e.maxHp * .4));
-    if (e._windup != null && e._windup > .5 && winds === 1 && !stepped) { stepped = n; const ux = (px - e.x), uz = (pz - e.z), d = Math.hypot(ux, uz) || 1; px = e.x + ux / d * 4.5; pz = e.z + uz / d * 4.5; }
-    if (e._windup != null && e._windup > .95) winds = msgs.filter(m => /winds up/.test(m[1])).length;
-    return msgs.filter(m => /heavy blow|step clear/.test(m[1])).length >= 2; };
-  try { _drive(step, 60 * 25); } finally { showMsg = _m; }
-  const out = { dmg: e.dmg, heavy: foeBlow(e, e.dmg * 2.2), spd0, spd: e.spd, msgs }; _clear([e]); return out; });
+    if (e._windup != null) winds++; if (e.telegraphT > 0) { if (lastTell < n - 1) tells++; lastTell = n; }
+    return n > 60 * 15; };
+  try { _drive(step, 60 * 16); } finally { showMsg = _m; }
+  const out = { spd0, spd: e.spd, msgs, winds, tells }; _clear([e]); return out; });
 console.log('second phase', JSON.stringify(ph));
 const T = (re) => ph.msgs.filter(m => re.test(m[1])).map(m => m[0]);
 check('under half health the Ogre roars once and quickens by a third', T(/roars/).length === 1 && Math.abs(ph.spd / ph.spd0 - 1.3) < .01, ph);
-check('it winds up a second before each heavy, the heavies six seconds apart', T(/winds up/).length >= 2 && Math.abs(T(/winds up/)[1] - T(/winds up/)[0] - 6) < .1 && Math.abs(T(/heavy blow|step clear/)[0] - T(/winds up/)[0] - 1) < .1, ph.msgs);
-// S949 — since S940 the heavy goes through the attack table like every blow: 2.2× the Ogre's roll, its row and place, then your
-// armour's share (foeBlow), where it was 2.2× the bare roll.
-check('stood in reach, the heavy lands for 2.2× its blow, through your armour\'s share', ph.msgs.some(m => m[1] === `Ogre's heavy blow: ${ph.heavy}.`), ph);
-check('stepped out of reach during the wind-up, it lands nothing', ph.msgs.some(m => m[1] === 'You step clear.'), ph.msgs);
+check(`in fifteen seconds stood in its reach it winds up no heavy blow outside its tells (${ph.winds} wind-up ticks, ${T(/winds up|heavy blow|step clear/).length} lines) and still strikes through its tells (${ph.tells})`, ph.winds === 0 && T(/winds up|heavy blow|step clear/).length === 0 && ph.tells >= 2, ph);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
