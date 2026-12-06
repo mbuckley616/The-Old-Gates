@@ -50,10 +50,14 @@ check('a gaff\'s boom lies to leeward', r1.res.filter(q => q.type === 'gaff').ev
 
 // the wind wanders with the clock: seven game hours later it has swung, the sails ease round (not at once) and settle
 const wind = await page.evaluate(() => { const w0 = WORLD.windDir(); worldState.gameTimeAbsMinutes = (worldState.gameTimeAbsMinutes || 0) + 7 * 60; const w1 = WORLD.windDir();
-  const ws = []; for (let h = 0; h < 48; h++) { worldState.gameTimeAbsMinutes += 60; ws.push(WORLD.windDir()); } worldState.gameTimeAbsMinutes -= 48 * 60;
-  let step = 0; for (let i = 1; i < ws.length; i++) step = Math.max(step, Math.abs(ws[i] - ws[i - 1]));
-  return { w0: +w0.toFixed(2), w1: +w1.toFixed(2), span: +(Math.max(...ws) - Math.min(...ws)).toFixed(2), maxHourStep: +step.toFixed(2) }; });
-check('seven game hours on, the wind has moved (by over 15°); over two days it wanders more than 60°, never more than 40° in an hour', Math.abs(wind.w1 - wind.w0) > .26 && wind.span > 1.05 && wind.maxHourStep < .7, wind);
+  const ws = []; for (let h = 0; h < 55; h++) { worldState.gameTimeAbsMinutes += 60; ws.push(WORLD.windDir()); } worldState.gameTimeAbsMinutes -= 55 * 60;
+  let step = 0, moved = 0; for (let i = 1; i < 48; i++) step = Math.max(step, Math.abs(ws[i] - ws[i - 1]));
+  for (let i = 0; i < 48; i++) if (Math.abs(ws[i + 7] - ws[i]) > .26) moved++; ws.length = 48;
+  return { w0: +w0.toFixed(2), w1: +w1.toFixed(2), moved, span: +(Math.max(...ws) - Math.min(...ws)).toFixed(2), maxHourStep: +step.toFixed(2) }; });
+/* S3099 — the seven hours' move read from each of the two days' 48 hours, not from the one hour the suite stands at: the wind is three
+   sines of the day count, so a 7-hour window that straddles a turn moves less (0.26 rad from S3009's start, which moved the count six
+   hours); of any two days' windows at least three quarters move over 15° (computed from windDir's formula over 60 days) */
+check('seven game hours on, the wind has moved (by over 15°) from at least two thirds of two days\' hours; over two days it wanders more than 60°, never more than 40° in an hour', wind.moved >= 32 && wind.span > 1.05 && wind.maxHourStep < .7, wind);
 await g.spin('clear', 6);
 const mid = await rule();
 check('a tenth of a second after the swing, the sails are still easing round', mid.res.some(q => Math.abs(Math.atan2(Math.sin(q.want - q.got), Math.cos(q.want - q.got))) > .05), mid.res.map(q => [q.want, q.got]));

@@ -348,7 +348,7 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
       since S3009; the count used to stand six hours back. `shopCost` has the ×0.9 and the suites' `want` does not. `barter` reproduced here
       on main (4 of 11 red).
     - `reader` (shard 16): *the day count and the Church's notes come back from the save* reads day 10 against the suite's 9 (notes 1, right).
-    - `sailtrim` (shard 11): *seven game hours on, the wind has moved by over 15°* reads 0.26 rad (w0 1.65, w1 1.91) against `> .26`; the span
+    - ~~`sailtrim` (shard 11)~~ — fixed, Session 3100 (the seven hours' move read from two days' 48 hours, at least 32 of them; 42 here): *seven game hours on, the wind has moved by over 15°* reads 0.26 rad (w0 1.65, w1 1.91) against `> .26`; the span
       (3.94) and the hour's step (0.46) pass. Reproduced here on main; the wind is read from the count.
   *Red twice, the game's or not yet known:*
     - `kittavern` (shard 12; for the look builder: `PKIT.au.house`, `js/38-kit.js`). *Aurenne's house three ways builds to the prototype's*:
