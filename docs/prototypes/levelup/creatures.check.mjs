@@ -182,11 +182,16 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
   const qu = await page.evaluate(async () => { const K = await import('./creatures.js'), T = await import('three'), out = {}, q = new T.Quaternion(), qr = new T.Quaternion(), v = new T.Vector3(), back = new T.Vector3(0, 0, -1);
     for (const k of Object.keys(K.PLANS)) { const C0 = K.build(K.genome(k, k + ':check')); if (!C0.B.wings.some(w => w.feathered)) continue;
       const rest = C0.plan.gaits.find(g => !K.GAITS[g].flap), fly = C0.plan.gaits.find(g => K.GAITS[g].flap), ws = C0.B.wings.filter(w => w.feathered);
-      const worst = (C, stow) => { C.rig.updateMatrixWorld(true); C.rig.getWorldQuaternion(qr).invert(); let a = 0, n = 0, off = 0, eMax = 0, eSum = 0;
-        for (const W of ws) for (const f of W.quills) { const b = C.byName[f.name]; n++; if (!stow) { off = Math.max(off, b.quaternion.angleTo(new T.Quaternion())); b.quaternion.identity(); b.updateMatrixWorld(true); }
-          v.copy(f.d).applyQuaternion(b.getWorldQuaternion(q).premultiply(qr)); a = Math.max(a, v.angleTo(back) * 180 / Math.PI);
-          v.copy(f.n).applyQuaternion(q); const e = Math.asin(Math.min(1, Math.abs(v.y))) * 180 / Math.PI; eMax = Math.max(eMax, e); eSum += e; }
-        return { a: +a.toFixed(1), n, off, face: +eMax.toFixed(1), faceMean: +(eSum / n).toFixed(1) }; };
+      // the line is the body's own (Session 3072): straight back, turned K.STOW_BODY of the way to the line from the wing's spine bone to the
+      // hindmost, in the rig's frame with the sway taken out; on a level bird within a few degrees of straight back, on the upright owl 30 down
+      const lineOf = (C, W) => { const par = C.byName[W.arm[0]].parent, sp0 = C.byName[C.B.spineNames[0]], qp = par.getWorldQuaternion(new T.Quaternion()), qpi = qp.clone().invert();
+        const d = sp0.getWorldPosition(new T.Vector3()).sub(par.getWorldPosition(new T.Vector3())).applyQuaternion(qpi); d.x = 0; d.normalize();
+        const qs = new T.Quaternion().setFromUnitVectors(back, d).slerp(new T.Quaternion(), 1 - K.STOW_BODY); return back.clone().applyQuaternion(qs).applyQuaternion(qp).applyQuaternion(qr); };
+      const worst = (C, stow) => { C.rig.updateMatrixWorld(true); C.rig.getWorldQuaternion(qr).invert(); let a = 0, n = 0, off = 0, eMax = 0, eSum = 0, tilt = 0;
+        for (const W of ws) { const line = lineOf(C, W); tilt = Math.max(tilt, line.angleTo(back) * 180 / Math.PI); for (const f of W.quills) { const b = C.byName[f.name]; n++; if (!stow) { off = Math.max(off, b.quaternion.angleTo(new T.Quaternion())); b.quaternion.identity(); b.updateMatrixWorld(true); }
+          v.copy(f.d).applyQuaternion(b.getWorldQuaternion(q).premultiply(qr)); a = Math.max(a, v.angleTo(line) * 180 / Math.PI);
+          v.copy(f.n).applyQuaternion(q); const e = Math.asin(Math.min(1, Math.abs(v.y))) * 180 / Math.PI; eMax = Math.max(eMax, e); eSum += e; } }
+        return { a: +a.toFixed(1), n, off, face: +eMax.toFixed(1), faceMean: +(eSum / n).toFixed(1), tilt: +tilt.toFixed(1) }; };
       const r = {}; if (rest) { C0.gait = rest; K.pose(C0, .2); r.stowed = worst(C0, true); K.pose(C0, .2); r.rigid = worst(C0, false); }
       if (fly) { C0.gait = fly; let off = 0; for (let i = 0; i < 6; i++) { K.pose(C0, i / 6); for (const W of ws) for (const f of W.quills) off = Math.max(off, C0.byName[f.name].quaternion.angleTo(new T.Quaternion())); } r.openOff = +off.toFixed(4); }
       // the primaries' fan at rest (Session 984): the least angle between neighbours' lines, the wing's ragged share
@@ -204,6 +209,10 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
   for (const [k, r] of Object.entries(qu)) { if (r.stowed) { check(`${k}: its ${r.quills} folded flight feathers lie back along the body, the worst ${r.stowed.a} degrees off its line (${r.rigid.a} on the arm alone)`, r.quills >= 20 && r.stowed.a < 25 && r.stowed.a < r.rigid.a, r);
       // and rolled to lean down over the flank (Session 983): each card's face tipped no more than 62 degrees up from facing straight out,
       // so the folded wing shows its face from the side; flat on the back, as before the roll, the faces were tipped near 90
+      // on an upright bird the line turns down its back (Session 3072: the owl's, stowed straight back, stood out behind it as a shelf of
+      // slats, "a ladder of light cards"); a level bird's stays within a few degrees of straight back
+      if (k === 'owl') check(`owl: upright, its folded feathers lie down its back, the line ${r.stowed.tilt} degrees under straight back`, r.stowed.tilt > 20 && r.stowed.tilt < 45, r.stowed);
+      else if (['goose', 'raven', 'craghawk', 'gull'].includes(k)) check(`${k}: level, its folded feathers' line within ${r.stowed.tilt} degrees of straight back`, r.stowed.tilt < 8, r.stowed);
       check(`${k}: its folded feathers lean down over the flank, faces tipped at most ${r.stowed.face} degrees from facing out (${r.stowed.faceMean} on average)`, r.stowed.face < 62 && r.stowed.faceMean < 50, r.stowed); }
     if (r.mirror !== undefined) check(`${k}: its two folded wings mirror each other, every feather within ${r.mirror} degrees`, r.mirror < .5, r.mirror);
     if (r.fan) check(r.fan.ragged ? `${k}: its few primaries stand apart when folded, at least ${r.fan.step} degrees between neighbours` : `${k}: its folded primaries stack close (${r.fan.step} degrees between neighbours at least)`, r.fan.ragged ? r.fan.step >= 2.4 : r.fan.step < 2.4, r.fan);

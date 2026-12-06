@@ -307,7 +307,11 @@ P.gear = (B, o) => { const fine = (B.g.scar === 'L' || B.g.scar === 'R') && !B.p
 // (Session 1191, membrane wings only) gives `pair: 2`, which goes into its bones' names (wing2L0…), its own `rest` turns in place of
 // the plan's `wingRest`, and a `phase` (radians) so it beats out of step with the first
 // a feather (Session 775): a tapered card from its root along dir, its width across in the wing's plane; the tip darker
-function feather(B, root, dir, across, len, w, bone, tone, tip) {
+// A covert (`round`, Session 3072) ends blunt, its edge rounded over the last 15% and only a third of the way to its tip's tone, so a row of
+// them lapped on a folded wing reads as one band of small feathers, not a stair of dark points
+function feather(B, root, dir, across, len, w, bone, tone, tip, round) {
+  if (round) { const at = (l, a) => root.clone().addScaledVector(dir, len * l).addScaledVector(across, w * a), pts = [at(0, -.3), at(0, .3), at(.5, .5), at(.86, .42), at(1, 0), at(.86, -.42), at(.5, -.5)];
+    const c0 = B.tone(tone), c1 = c0.clone().lerp(B.tone(tip || tone), .35); B.sheets.push({ pts, tris: [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6], bones: pts.map(() => B.by[bone].i), cols: [c0, c0, c0, c0.clone().lerp(c1, .6), c1, c0.clone().lerp(c1, .6), c0] }); return; }
   const pts = [root.clone().addScaledVector(across, -w * .25), root.clone().addScaledVector(across, w * .25), root.clone().addScaledVector(dir, len * .65).addScaledVector(across, w * .5), root.clone().addScaledVector(dir, len), root.clone().addScaledVector(dir, len * .65).addScaledVector(across, -w * .5)];
   const c0 = B.tone(tone), c1 = B.tone(tip || tone); B.sheets.push({ pts, tris: [0, 1, 2, 0, 2, 3, 0, 3, 4], bones: pts.map(() => B.by[bone].i), cols: [c0, c0, c0.clone().lerp(c1, .5), c1, c0.clone().lerp(c1, .5)] }); }
 P.wings = (B, o) => {
@@ -323,11 +327,11 @@ P.wings = (B, o) => {
     // as a bird's ligaments do; its covert rides on the same bone. `kind` is the row: c on the humerus, s the forearm, p the hand
     const quills = [], quill = (par, p, d, kind, t, ac) => { const n = tag + 'q' + quills.length; B.bone(n, par, p); quills.push({ name: n, d: d.clone(), n: d.clone().cross(ac).normalize(), kind, t }); return n; };
     for (let i = 0; i < F.ns; i++) { const t = i / (F.ns - 1), p = elbow.clone().lerp(wrist, t), d = back.clone().add(V(side * .15 * t, 0, 0)).normalize(), q = quill(arm[1], p, d, 's', t, V(side, 0, 0)); feather(B, p, d, V(side, 0, 0), span * F.len * (.62 + .08 * t), span * .07, q, 'feather', B.plan.palette.secTip ? 'secTip' : 'featherTip');
-      feather(B, p.clone().add(V(0, .004 * span, .01 * span)), d, V(side, 0, 0), span * F.len * .34, span * .065, q, 'covert', 'feather'); }
-    for (let i = 0; i < 3; i++) { const p = root.clone().lerp(elbow, .3 + .3 * i); feather(B, p, back, V(side, 0, 0), span * F.len * .5, span * .07, quill(arm[0], p, back, 'c', i / 2, V(side, 0, 0)), 'covert', 'feather'); }
+      feather(B, p.clone().add(V(0, .004 * span, .01 * span)), d, V(side, 0, 0), span * F.len * .34, span * .065, q, 'covert', 'feather', true); }
+    for (let i = 0; i < 3; i++) { const p = root.clone().lerp(elbow, .3 + .3 * i); feather(B, p, back, V(side, 0, 0), span * F.len * .5, span * .07, quill(arm[0], p, back, 'c', i / 2, V(side, 0, 0)), 'covert', 'feather', true); }
     for (let i = 0; i < F.np; i++) { const t = i / (F.np - 1), p = wrist.clone().lerp(tip, t * .92), d = V(side * (.25 + .9 * t), 0, -(1 - .85 * t)).normalize(), ac = V(-d.z * side, 0, d.x * side).normalize(), q = quill(arm[2], p, d, 'p', t, ac);
       feather(B, p, d, ac, span * F.len * (.7 + .3 * t) * (F.primary || 1), span * .06, q, 'feather', 'featherTip');
-      if (i < F.np - 2) feather(B, p.clone().add(V(0, .004 * span, .008 * span)), d, ac, span * F.len * .4, span * .055, q, 'covert', 'feather'); }
+      if (i < F.np - 2) feather(B, p.clone().add(V(0, .004 * span, .008 * span)), d, ac, span * F.len * .4, span * .055, q, 'covert', 'feather', true); }
     B.wings.push({ side, arm, fingers: [], feathered: true, quills, ragged: F.ragged || 0, hug: { base: B.by[sp.bone].p.clone(), r: [o.r[1], o.r[2], o.r[2] * .5].map(x => x * B.g.sliders.bulk) } }); } return; }
   for (const side of [1, -1]) {
     const root = sp.p.clone().add(V(side * o.out, o.up || 0, 0)), X = V(side, 0, 0);
@@ -1221,15 +1225,24 @@ const liftAt = (air, ph) => { for (const a of air) { let u = (ph - a.start + 1) 
 // A wing whose primaries are too few to close (`feathers.ragged`, Session 984) fans them further down the flank, the outermost lowest,
 // so their tips stand apart with the light between them instead of stacking into one blade
 const QUILL_LIE = { p: t => [.01 + .04 * t, -.05 - .07 * t, 34 - 6 * t], s: t => [.02 + .03 * t, -.03 - .03 * t, 44 - 6 * t], c: t => [.01 + .01 * t, -.01, 58] };
+// how far a stowed feather turns from straight back to the body's own line (Session 3072): all the way, the owl's tips reached the ground past its feet
+export const STOW_BODY = .55;
+const _qL = new THREE.Quaternion(), _vB = new THREE.Vector3(), _vR = new THREE.Vector3(), _vBk = new THREE.Vector3(0, 0, -1);
 const _qS = new THREE.Quaternion(), _qP = new THREE.Quaternion(), _qD = new THREE.Quaternion(), _qI = new THREE.Quaternion(), _qR = new THREE.Quaternion(), _vN = new THREE.Vector3(), _vT = new THREE.Vector3(), _vF = new THREE.Vector3();
 function stowQuills(C, W, k) {
   if (!k) { for (const f of W.quills) C.byName[f.name].quaternion.identity(); return; }
   const arm0 = C.byName[W.arm[0]]; C.byName[W.arm[2]].updateWorldMatrix(true, false); arm0.parent.getWorldQuaternion(_qS).invert();
   const rel = {}; for (const nm of W.arm) rel[nm] = C.byName[nm].getWorldQuaternion(new THREE.Quaternion()).premultiply(_qS);
+  // Session 3072: "back" is the body's own line, from the spine bone the wing hangs from to the hindmost spine bone, in that bone's frame.
+  // On a level bird it is within a few degrees of straight back; on an upright one (the owl, its chest raised 66 degrees over its rump) the
+  // feathers stowed straight back stood out behind it like a shelf, their cards stacked one over another as slats ("a ladder of light
+  // cards on its back", S3047); along the line they lie down its back to the tail, lapped lengthwise as a level bird's are
+  const sp0 = C.byName[C.B.spineNames[0]], par = arm0.parent; _qL.identity();
+  if (sp0 !== par) { sp0.updateWorldMatrix(true, false); par.getWorldPosition(_vB); sp0.getWorldPosition(_vR).sub(_vB).applyQuaternion(_qS); _vR.x = 0; if (_vR.lengthSq() > 1e-8) _qL.setFromUnitVectors(_vBk, _vR.normalize()).slerp(_qI, 1 - STOW_BODY); }
   for (const f of W.quills) {
     const b = C.byName[f.name], qp = rel[b.parent.name], [out, down, tip] = QUILL_LIE[f.kind](f.t), e = tip * Math.PI / 180;
-    _vN.copy(f.d).applyQuaternion(qp); _vT.set(W.side * out, down - (f.kind === 'p' ? W.ragged * f.t : 0), -1).normalize(); _qD.setFromUnitVectors(_vN, _vT);
-    _vN.copy(f.n).applyQuaternion(qp).applyQuaternion(_qD); _vF.set(W.side * Math.cos(e), Math.sin(e), 0).addScaledVector(_vT, -_vT.dot(_vF)).normalize();
+    _vN.copy(f.d).applyQuaternion(qp); _vT.set(W.side * out, down - (f.kind === 'p' ? W.ragged * f.t : 0), -1).normalize().applyQuaternion(_qL); _qD.setFromUnitVectors(_vN, _vT);
+    _vN.copy(f.n).applyQuaternion(qp).applyQuaternion(_qD); _vF.set(W.side * Math.cos(e), Math.sin(e), 0).applyQuaternion(_qL).addScaledVector(_vT, -_vT.dot(_vF)).normalize();
     if (_vN.dot(_vF) < 0) _vF.negate(); _qD.premultiply(_qR.setFromUnitVectors(_vN, _vF));
     _qP.copy(qp).invert().multiply(_qD).multiply(qp); b.quaternion.copy(_qI).slerp(_qP, k); } }
 // a folded wing laid against the flank (Session 3047, the critic of 5 Dec: "from the front, the folded wings stand off the body like arms
