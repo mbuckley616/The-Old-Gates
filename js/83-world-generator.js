@@ -336,6 +336,7 @@ function genSettlement(site){
       return out;}
     // (S1485: the town's state read here, before the streets, so a village's plot can ask planLots, below, whether it has a church)
     const TST=(site.kind in BASE_P)?TS(site):null;const burnedV=!!(TST&&TST.flags.burned!=null),sackedV=!!(TST&&TST.flags.sacked!=null),abandonedV=!!(TST&&TST.flags.abandoned!=null);
+    const fireOn=typeof LAND!=='undefined'&&LAND.on&&plan.rows>0&&(!TST||lampsLit(site))&&!burnedV&&!abandonedV; /* S3102 — the town's fire by night (townFire*, 82), and no wall lantern at a door it lights */
     if(useGrid){
       const G=TT?TT.G:site.kind==='city'?38:site.kind==='village'?17:site.kind==='port'?22:34; // block size; villages/ports one row per side (S2793: a terraced town's band)
       const nmax=Math.floor((inner-6)/G);
@@ -1117,7 +1118,7 @@ function genSettlement(site){
       houses.push(house);Object.defineProperty(house,'_lot',{value:lot}); /* S2136 — the racks' yard reads the lot (townRacks, 82); not enumerable, so nothing saves it */
       if(lot._wallH){house.wallH=lot._wallH;house.storeys=lot._storeys;}
       if(lot.kit&&lot.kit.kind==='keep'){house.w=lot.kit.w0;house.d=lot.kit.d0;} /* S1143 — the steward's room is the old keep's (its lot is the tower's now) */
-      { // wall lantern by the door (glow only)
+      if(!(fireOn&&type==='inn'))/* S3102 — an inn's door has its two torches by night instead (townFireTorch) */{ // wall lantern by the door (glow only)
         const lo=lot.kit&&lot.kit.kind==='forge'?1.55:1.05; /* S1855 — beside the forge's cart door (1.2 m each side of its middle), not in it */
         const lx=doorX+lot.tx*.25+lot.tz*lo,lz=doorZ+lot.tz*.25-lot.tx*lo,ly=worldH(doorX,doorZ)+SCALE.DOOR_H+.2;
         {const m=new THREE.Mesh(doorLanternGeo(),VC_MAT);m.position.set(doorX+lot.tz*lo,ly,doorZ-lot.tx*lo);m.rotation.y=lot.ry;group.add(m);} // S258 — bracket and cage on the kit
@@ -1203,6 +1204,17 @@ function genSettlement(site){
     if(!burnedV&&!abandonedV)try{kitButts();}catch(e){console.warn('butts',e);} /* S2331 — Riverfair's butts outside the town (#1672 A) */
     {const MP=PLOTS.find(P=>P.type==='market');if(MP&&plan.rows>0)try{kitMarket(MP.lot);}catch(e){console.warn('market',e);}} /* S1904 — the market house on its plot */
     {const AP=PLOTS.find(P=>P.type==='academy');if(AP)try{kitAcademy(AP.lot);}catch(e){console.warn('academy',e);}} /* S1959 — the Mages' academy on its plot */
+    if(fireOn)try{ /* S3102 — fire in the town by night (Michael's B on #2497): a basket in the square, torches at the inns' doors and the market house's middle arch (townFire*, 82) */
+      const F=townFireNew(cx,worldH(cx,cz),cz),keep=[{x:cx+6,z:cz+4,r:2.6},{x:cx+3,z:cz-4,r:2},{x:cx,z:cz,r:2.2},...[-1,1].flatMap(a=>[-1,1].map(b=>({x:cx+a*9,z:cz+b*9,r:1.6}))),...(S._stallAt||[]).map(q=>({x:q.x,z:q.z,r:2.8})),...(S.stocks?[{x:S.stocks.x,z:S.stocks.z,r:2.4}]:[])];
+      let at=null;for(const rad of [5,6.5,8])for(let k=0;k<16&&!at;k++){const a=Math.PI/2+(k%2?-1:1)*Math.ceil(k/2)*Math.PI/8,x=cx+Math.cos(a)*rad,z=cz+Math.sin(a)*rad;
+        if(at||keep.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+1)||inPlot(x,z,1.2)||sol.some(q=>Math.abs(q.cx-x)<(q.rx||0)+Math.max(q.rx||0,q.rz||0)+.8&&Math.abs(q.cz-z)<(q.rz||0)+Math.max(q.rx||0,q.rz||0)+.8))continue;
+        let lo=1e9,hi=-1e9;for(const [u,v] of [[-.6,0],[.6,0],[0,-.6],[0,.6]]){const h=worldH(x+u,z+v);lo=Math.min(lo,h);hi=Math.max(hi,h);}if(hi-lo<.25)at={x,z};}
+      if(at){townFireBasket(F,at.x,at.z,pHash(site.id+'|basket'),site.id);sol.push({cx:at.x,cz:at.z,rx:.45,rz:.45});S.fireAt={x:at.x,z:at.z};}
+      let ph=1;for(const h of houses)if(h.type==='inn'&&h._lot&&h.doorX!=null){const L=h._lot,ry=Math.atan2(L.tx,L.tz),y=worldH(h.doorX,h.doorZ);
+        townFireTorchPair(F,h.doorX+L.tx*.02,y,h.doorZ+L.tz*.02,ry,.95,site.id,ph++);}
+      if(S.market){const L=S.market,c=Math.cos(L.ry),s_=Math.sin(L.ry); /* both long faces of the arcade, on the piers either side of its middle arch */
+        for(const f of [1,-1]){const hd=f*(L.d/2+.02);townFireTorchPair(F,L.x+hd*s_,L.y,L.z+hd*c,L.ry+(f<0?Math.PI:0),1.4,site.id,ph++);}}
+      townFireDone(F,S);}catch(e){console.warn('town fire',e);}
     // Walls with gates where roads cross; towers at the gates.
     if(plan.walls&&!burnedV&&!abandonedV){
       const WT=TST?wallTierFor(site):(plan.walls==='palisade'?'logs':'stone');const WS=WALL_SPEC[WT]; // v80 S129 — fence → logs → stone → dressed stone
@@ -1767,6 +1779,7 @@ function genSettlement(site){
     let _spawned=0;
     for(const S of SETTLE.values()){
       if(S.lamps&&S._lit!==_dark){S._lit=_dark;S.lamps.forEach(l=>{l.glass.visible=_dark;if(l.light)l.light.intensity=_dark?(l.on||2.4):0;});}
+      if(S.fire)townFireSwitch(S,_dark); /* S3102 — dusk to midnight */
       for(const res of S.residents){
         const d=Math.hypot(px-res.def.x,pz-res.def.z);
         if(d<70&&!res.n&&_spawned<2){_spawned++;res.n=spawnNPC(res.def,res.ry,false);res.n._settle=S;/* S2209 — her own town, not the last one built (_curSettle) */res.n.home={x:res.def.x,z:res.def.z};res.n.sched={type:'resident',door:res.door,plaza:{x:S.site.x,z:S.site.z},padR:Math.max(10,S.site.pad-22),inn:S.innDoor||null};

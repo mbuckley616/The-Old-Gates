@@ -2312,6 +2312,81 @@
     for(const k of ['lit','wall']){const P=pts[k];if(!P.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
       const m=new THREE.PointsMaterial({map:lampHaloTex(),color:new THREE.Color(...H.col),size:H[k].size,sizeAttenuation:true,transparent:true,opacity:H[k].op,depthWrite:false,blending:THREE.AdditiveBlending});
       const p=new THREE.Points(geo,m);p.name='lamp halos';p.userData.noBake=true;p.frustumCulled=false;p.renderOrder=3;p.visible=false;S.group.add(p);S.lamps.push({glass:p,light:null});}}
+  /* Session 3102 — fire in a town at night (Michael's B on #2497: "the basket, and torches at the night doors"; the look sheets' town-night
+     against P10b's Night, OG-147). The two props of S3074's prototype (docs/prototypes/levelup/townfire.js), in metres: a fire basket of iron
+     straps 0.62 m across on a three-legged stand, its rim at 1.05 m, split logs and coals in it and a flame 0.9 m tall (836 triangles), in the
+     square; and a pitch torch in an iron bracket, its flame at 2.49 m (178), two at each door open by night (the inns', and the market house's
+     middle arch). A town's fire is one group at the square's middle, merged by material: the iron and wood one mesh, the flames' cards two
+     (an outer and a paler core, additive, so the bloom takes them), the coals one and the halos two Points, so six draws a town however many
+     doors. The basket has a light from the pool of 12 m, and each pair of torches one of 8 m between them. Lit from dusk to midnight (S.fires, tickSettlements);
+     townFireTick flickers the flames' brightness and every light on the clock. New look only; the old look builds none. */
+  const TOWNFIRE={basket:{r:.31,rim:1.05,deep:.34,legs:3,flame:.9,halo:2.4,light:[0xff7a2a,4.5,12]},torch:{up:2.05,len:.55,lean:.35,flame:.32,halo:1.2,light:[0xff7a2a,3.8,8]},
+    iron:[.09,.085,.08],wood:[.36,.25,.16],char:[.08,.06,.05],coal:[1,.38,.1],outer:[1,.62,.3,2.2],core:[1,.85,.6,2.6],halo:[1,.42,.12,.75]};
+  let _tfMats=null,_tfTex=null;
+  function townFireMats(){if(_tfMats)return _tfMats;
+    const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d'),gr=x.createRadialGradient(32,100,2,32,86,60);
+    gr.addColorStop(0,'rgba(255,240,200,1)');gr.addColorStop(.25,'rgba(255,190,90,.95)');gr.addColorStop(.55,'rgba(255,110,30,.6)');gr.addColorStop(1,'rgba(200,40,0,0)');x.fillStyle=gr;
+    x.beginPath();x.moveTo(32,2);x.bezierCurveTo(44,40,62,70,56,104);x.bezierCurveTo(50,126,14,126,8,104);x.bezierCurveTo(2,70,20,40,32,2);x.fill();
+    _tfTex=new THREE.CanvasTexture(c);const T=TOWNFIRE,card=k=>new THREE.MeshBasicMaterial({map:_tfTex,color:new THREE.Color(T[k][0],T[k][1],T[k][2]).multiplyScalar(T[k][3]),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+    const halo=sz=>new THREE.PointsMaterial({map:lampHaloTex(),color:new THREE.Color(T.halo[0],T.halo[1],T.halo[2]),size:sz,sizeAttenuation:true,transparent:true,opacity:T.halo[3],depthWrite:false,blending:THREE.AdditiveBlending});
+    return _tfMats={iron:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.25}),outer:card('outer'),core:card('core'),
+      coal:new THREE.MeshBasicMaterial({color:new THREE.Color(T.coal[0],T.coal[1],T.coal[2]).multiplyScalar(1.6)}),haloB:halo(T.basket.halo),haloT:halo(T.torch.halo)};}
+  // a rod from a to b, radius r, s sides
+  function tfRod(a,b,r,s){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),g=new THREE.CylinderGeometry(r,r,A.distanceTo(B),s||5,1);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize()));const m=A.add(B).multiplyScalar(.5);g.translate(m.x,m.y,m.z);return g;}
+  // the accumulator of one town's fire: parts in the props' own frame, put into the town's by M (the group sits at the square's middle)
+  function townFireNew(ox,oy,oz){return{o:[ox,oy,oz],iron:[],outer:[],core:[],coal:[],hB:[],hT:[],lights:[],tris:0,n:{basket:0,torch:0}};}
+  function tfPut(F,list,geo,M,rgb){geo=geo.index?geo.toNonIndexed():geo;geo.applyMatrix4(M);
+    if(rgb){const n=geo.attributes.position.count,C=new Float32Array(n*3);for(let i=0;i<n;i++)C.set(rgb,i*3);geo.setAttribute('color',new THREE.BufferAttribute(C,3));}
+    list.push(geo);F.tris+=geo.attributes.position.count/3;}
+  function tfMerge(list){const out=new THREE.BufferGeometry();for(const k of ['position','normal','uv','color']){if(!list.every(g=>g.attributes[k]))continue;
+    const sz=list[0].attributes[k].itemSize,A=new Float32Array(list.reduce((n,g)=>n+g.attributes[k].count,0)*sz);let o=0;for(const g of list){A.set(g.attributes[k].array,o);o+=g.attributes[k].array.length;}
+    out.setAttribute(k,new THREE.BufferAttribute(A,sz));}out.computeBoundingSphere();return out;}
+  function tfFrame(F,x,y,z,ry){return new THREE.Matrix4().makeRotationY(ry||0).setPosition(x-F.o[0],y-F.o[1],z-F.o[2]);}
+  // a flame's cards and halo, its foot at p (in the prop's frame)
+  function tfFlame(F,M,p,h,big){const w=h*.55;
+    for(let k=0;k<3;k++)tfPut(F,F.outer,new THREE.PlaneGeometry(w,h).translate(0,h/2,0).rotateY(k*Math.PI/3).translate(p[0],p[1],p[2]),M);
+    for(let k=0;k<2;k++)tfPut(F,F.core,new THREE.PlaneGeometry(w*.5,h*.55).translate(0,h*.27,0).rotateY(k*Math.PI/2+.4).translate(p[0],p[1],p[2]),M);
+    const q=new THREE.Vector3(p[0],p[1]+h*.45,p[2]).applyMatrix4(M);(big?F.hB:F.hT).push(q.x,q.y,q.z);}
+  function tfLight(F,M,p,spec,site,ph){const q=new THREE.Vector3(...p).applyMatrix4(M),L=regLight(spec[0],0,spec[2],site);L.position.set(q.x+F.o[0],q.y+F.o[1],q.z+F.o[2]);F.lights.push({light:L,on:spec[1],ph});}
+  function townFireBasket(F,x,z,seed,site){const B=TOWNFIRE.basket,I=TOWNFIRE.iron,M=tfFrame(F,x,worldH(x,z)-.04,z,0),r=pRng(seed),iron=g=>tfPut(F,F.iron,g,M,I);
+    for(let k=0;k<B.legs;k++){const a=k/B.legs*Math.PI*2+.3,c=Math.cos(a),s=Math.sin(a);iron(tfRod([c*B.r*.55,B.rim-B.deep,s*B.r*.55],[c*.46,0,s*.46],.022));iron(new THREE.BoxGeometry(.09,.025,.09).translate(c*.46,.012,s*.46));}
+    iron(new THREE.TorusGeometry(.33,.012,4,14).rotateX(Math.PI/2).translate(0,.42,0));
+    iron(new THREE.TorusGeometry(B.r,.016,4,18).rotateX(Math.PI/2).translate(0,B.rim,0));
+    iron(new THREE.TorusGeometry(B.r*.72,.014,4,16).rotateX(Math.PI/2).translate(0,B.rim-B.deep*.55,0));
+    iron(new THREE.CylinderGeometry(B.r*.42,B.r*.42,.02,12).translate(0,B.rim-B.deep,0));
+    for(let k=0;k<8;k++){const a=k/8*Math.PI*2;iron(tfRod([Math.cos(a)*B.r*.42,B.rim-B.deep,Math.sin(a)*B.r*.42],[Math.cos(a)*B.r,B.rim+.04,Math.sin(a)*B.r],.011,4));}
+    for(let k=0;k<5;k++){const a=k/5*Math.PI*2+r()*.5,R=B.r*(.55+r()*.2),y0=B.rim-B.deep+.05;
+      tfPut(F,F.iron,tfRod([Math.cos(a)*R,y0,Math.sin(a)*R],[Math.cos(a)*.04,y0+.3+r()*.08,Math.sin(a)*.04],.035+r()*.01,5),M,k%2?TOWNFIRE.char:TOWNFIRE.wood);}
+    tfPut(F,F.coal,new THREE.SphereGeometry(B.r*.62,10,4,0,Math.PI*2,0,Math.PI/2).scale(1,.35,1).translate(0,B.rim-B.deep+.03,0),M);
+    tfFlame(F,M,[0,B.rim-B.deep*.5,0],B.flame,true);tfLight(F,M,[0,B.rim+.45,0],B.light,site,seed%7);F.n.basket++;}
+  // a torch on a wall at (x, z), the wall's face toward ry (the bracket's plate at the face, the torch out along it), on ground y
+  function townFireTorch(F,x,y,z,ry,site,ph){const T=TOWNFIRE.torch,M=tfFrame(F,x,y,z,ry),iron=g=>tfPut(F,F.iron,g,M,TOWNFIRE.iron);
+    iron(new THREE.BoxGeometry(.1,.2,.02).translate(0,T.up,.01));
+    iron(tfRod([0,T.up,.02],[0,T.up+.02,.16],.012,4));iron(tfRod([0,T.up-.09,.02],[0,T.up+.01,.15],.01,4));
+    iron(new THREE.TorusGeometry(.035,.008,4,10).rotateX(Math.PI/2-T.lean).translate(0,T.up+.02,.16));
+    const d=[0,Math.cos(T.lean),Math.sin(T.lean)],at=s=>[0,T.up+.02+d[1]*s,.16+d[2]*s];
+    tfPut(F,F.iron,tfRod(at(-.22),at(T.len-.22),.02,5),M,TOWNFIRE.wood);tfPut(F,F.iron,tfRod(at(T.len-.34),at(T.len-.2),.034,6),M,TOWNFIRE.char);
+    const tip=at(T.len-.22);tfFlame(F,M,tip,T.flame,false);F.n.torch++;return tip;}
+  // two torches either side of a door or an arch, half apart from its middle, and one light between them (a pair's, so a town's doors take half the pool)
+  function townFireTorchPair(F,x,y,z,ry,half,site,ph){const sx=Math.cos(ry),sz=-Math.sin(ry);let tip=null;for(const sd of [-1,1])tip=townFireTorch(F,x+sx*sd*half,y,z+sz*sd*half,ry,site,ph);
+    tfLight(F,tfFrame(F,x,y,z,ry),[0,tip[1]+TOWNFIRE.torch.flame*.35,tip[2]+.25],TOWNFIRE.torch.light,site,ph);}
+  // the town's fire as one group: the iron (shown always) and the flames, coals and halos (shown when lit); S.fires the switch's list
+  function townFireDone(F,S){if(!F.iron.length)return null;const Mt=townFireMats(),G=new THREE.Group();G.name='town fire';G.position.set(...F.o);G.userData.noBake=true;
+    const flame=new THREE.Group();flame.name='town fire flames';flame.visible=false;G.add(flame);
+    const mesh=(list,mat,par,name)=>{if(!list.length)return;const m=new THREE.Mesh(tfMerge(list),mat);m.name=name;par.add(m);list.forEach(g=>g.dispose());return m;};
+    const im=mesh(F.iron,Mt.iron,G,'town fire iron');im.castShadow=true;im.receiveShadow=true;
+    for(const [k,o] of [['outer',4],['core',5]]){const m=mesh(F[k],Mt[k],flame,'town fire '+k);if(m)m.renderOrder=o;}
+    mesh(F.coal,Mt.coal,flame,'town fire coals');
+    for(const [k,mat] of [['hB',Mt.haloB],['hT',Mt.haloT]]){if(!F[k].length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(F[k],3));
+      const p=new THREE.Points(g,mat);p.name='town fire halos';p.frustumCulled=false;p.renderOrder=6;flame.add(p);}
+    S.group.add(G);S.fire={g:G,flame,lights:F.lights,tris:Math.round(F.tris),n:F.n};S._fire=null;return S.fire;}
+  // dusk to midnight: the lamps' dark (tickSettlements' _dark) before 24h
+  function townFireSwitch(S,dark){if(!S.fire)return;const lit=dark&&hourNow()>=12;if(S._fire===lit)return;S._fire=lit;S.fire.flame.visible=lit;for(const l of S.fire.lights)l.light.intensity=lit?l.on:0;}
+  // the flicker: the flames' cards a little brighter and dimmer together, each light on its own phase (cosmetic)
+  function townFireTick(){if(!_tfMats)return;const t=performance.now()*.001,T=TOWNFIRE,k=1+.12*Math.sin(t*9.3)+.08*Math.sin(t*14.1+1.3);
+    _tfMats.outer.color.setRGB(T.outer[0],T.outer[1],T.outer[2]).multiplyScalar(T.outer[3]*k);_tfMats.core.color.setRGB(T.core[0],T.core[1],T.core[2]).multiplyScalar(T.core[3]*(.6+.4*k));
+    for(const S of SETTLE.values()){if(!S._fire||!S.fire)continue;for(const l of S.fire.lights)l.light.intensity=l.on*(1+.1*Math.sin(t*8.7+l.ph*2.1)+.07*Math.sin(t*13.3+l.ph));}}
   // a lamp post: a stone footing, a lathed iron post with collars and a finial, a scrolled arm and the lantern hung at .42
   function lampPostGeo(){const P=[],add=ironAdd(P);
     add(SK.rbox(.46,.22,.46,.05,1),0x7a746a,0,.09,0,0,0,0,.06);

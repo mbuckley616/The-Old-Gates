@@ -27,5 +27,17 @@ const t = await page.evaluate(() => { const S = WORLD.settlements.get('hearthwic
 if (t.shot) { fs.writeFileSync('tests/out/ironwork.png', Buffer.from(t.shot.split(',')[1], 'base64')); delete t.shot; }
 console.log(JSON.stringify(t));
 check('Hearthwick builds with a shop to look at and its lamps listed', !t.none && t.lamps > 0, t);
+// Session 3102 — fire in a town at night (Michael's B on #2497): Dunmore's basket in the square and a pair of torches at each inn's door and on
+// each long face of the market house's arcade, one group of at most six draws, lit from dusk to midnight
+await g.settle('dunmore');
+const f = await page.evaluate(() => { const S = WORLD.settlements.get('dunmore'), F = S.fire; if (!F) return { none: true };
+  const inns = S.houses.filter(h => h.type === 'inn').length, mk = !!S.market, at = hr => { forceTime(hr); tickSettlements(1, true); return { flame: F.flame.visible, on: F.lights.filter(l => l.light.intensity > 0).length }; };
+  let draws = 0; F.g.traverse(o => { if (o.isMesh || o.isPoints) draws++; });
+  const d = S.fireAt ? Math.hypot(S.fireAt.x - S.site.x, S.fireAt.z - S.site.z) : null;
+  return { inns, mk, n: F.n, lights: F.lights.length, tris: F.tris, draws, d, h23: at(23), h12: at(12), h1: at(1), h21: at(21) }; });
+console.log(JSON.stringify(f));
+check(`Dunmore's fire: a basket ${f.d != null ? f.d.toFixed(1) : '?'} m from the square's middle, ${f.n && f.n.torch} torches (${f.inns} inns' doors, the market's arcade), ${f.draws} draws, ${f.tris} triangles, ${f.lights} lights`,
+  !f.none && f.n.basket === 1 && f.d > 3 && f.d < 9 && f.n.torch === 2 * f.inns + (f.mk ? 4 : 0) && f.draws <= 6 && f.lights === 1 + f.inns + (f.mk ? 2 : 0) && f.tris < 1000 + 180 * f.n.torch, f);
+check('the fire burns from dusk to midnight: lit at 21h and 23h, out at noon and at 1h', !f.none && f.h23.flame && f.h23.on === f.lights && f.h21.flame && !f.h12.flame && f.h12.on === 0 && !f.h1.flame && f.h1.on === 0, f);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
