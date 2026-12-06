@@ -314,6 +314,32 @@ check(`the tawny owl: ${OWL.rows.join(', ')}; ${OWL.def && OWL.def.hp} health, f
   && OWL.body && OWL.body.plan === 'game:Tawny Owl' && Math.abs(OWL.body.len - .35) < .03 && OWL.body.top > .3 && OWL.body.top < .5 && Math.abs(OWL.body.low) < .02
   && OWL.at23.length === 1 && OWL.at23[0][2] === 1 && OWL.at12.length === 0
   && OWL.played === true && OWL.night >= 3 && OWL.night <= 7 && OWL.noon === 0 && OWL.far === 0 && OWL.flying === 0 && OWL.ks.length === OWL.night && OWL.ks.every(k => k === 0.8), OWL);
+// S3078 — the spirit stag (OG-142's rare sight; Michael's C on #2430, a stag of light; the kit's spiritstag, bodies S3051): in the Gatelands'
+// two woods by night only, alone, rare (.5); one blow, the Crownstag's pace, no meat; its pool of light (1.25 m up, 9 m) a light in its group
+// that the world's light pool takes over and follows
+const SPIRIT = await page.evaluate(() => { const out = { rows: [] };
+  for (const isle in WILD_ISLE) for (const b in WILD_ISLE[isle]) for (const r of WILD_ISLE[isle][b]) if (r.name === 'Spirit Stag') out.rows.push(isle + '/' + b + ':' + r.w + (r.night ? ' night' : '') + ' ' + r.n.join('-'));
+  const D = ZONE_FOE_DEF['Spirit Stag']; out.def = D && { hp: D.hp, wild: D.wild, walk: (WILD_PACE['Spirit Stag'] || {}).walk, run: (WILD_PACE['Spirit Stag'] || {}).run, plan: (HC_KINDS['Spirit Stag'] || {}).plan };
+  forceTime(23); const e = keyFoe(buildZoneEnemy(sc, STATIC_SOL, px + 8, pz + 8, 'Spirit Stag', null, { tier: 1, key: 's3078:stag', island: 'gatelands' }), 'wild:s3078:stag');
+  out.meat = bodyMeat(e, [], 's3078').length; let L = null; e.mesh.traverse(o => { if (o.isPointLight && o.name === 'spirit pool') L = o; });
+  out.light = L && { y: L.position.y, d: L.distance, i: L.intensity, col: L.color.getHexString() };
+  sweepLights(); const v = LSRC.find(x => x.follow === e.mesh); out.swept = !!v && !L.parent; out.follows = v && { d: v.distance, y: +(v.offset && v.offset.y).toFixed(2) };
+  _lpT = 0; tickLightPool(1); out.lit = LPOOL.some(P => P.intensity > 0 && Math.abs(P.position.x - e.mesh.position.x) < .01 && Math.abs(P.position.z - e.mesh.position.z) < .01);
+  e.mesh.parent.remove(e.mesh); const k = ZONES.world.enemies.indexOf(e); if (k >= 0) ZONES.world.enemies.splice(k, 1); _lpT = 0; tickLightPool(1); out.gone = !LSRC.includes(v);
+  { const rig = buildAnimal('Spirit Stag', 's3078:body'), G = new THREE.Group(); G.add(rig.root); G.position.set(px + 5, WORLD.worldH(px + 5, pz), pz); WORLD.scene.add(G);
+    const f = { name: 'Spirit Stag', x: G.position.x, z: pz, mesh: G, limbs: { wolf: rig, torso: rig.mesh }, dead: false }; rig.e = f; ZONES.world.enemies.push(f);
+    CAM.position.set(px, WORLD.worldH(px, pz) + 1.65, pz); CAM.lookAt(G.position); CAM.updateMatrixWorld(true);
+    { const t1 = performance.now(); while (JOBS.length && performance.now() - t1 < 20000) runJobs(); }
+    let n = 0; HBODY.last = -1e9; while (!rig.hc && !rig.hcFail && n++ < 300) hcTick(8e5 + n * (HBODY.gap + 1)); ZONES.world.enemies.splice(ZONES.world.enemies.indexOf(f), 1);
+    if (rig.hc) { G.updateMatrixWorld(true); const bx = new THREE.Box3(); for (const m of rig.hc.C.meshes) bx.union(new THREE.Box3().setFromObject(m));
+      out.body = { plan: rig.hc.C.g.plan, top: +(bx.max.y - G.position.y).toFixed(2), len: +(bx.max.z - bx.min.z).toFixed(2) }; } else out.body = { fail: !!rig.hcFail };
+    G.parent.remove(G); }
+  forceTime(12); return out; });
+console.log('  spirit:', JSON.stringify(SPIRIT));
+check(`the spirit stag: ${SPIRIT.rows.join(', ')}; ${SPIRIT.def && SPIRIT.def.hp} health, ${SPIRIT.def && SPIRIT.def.walk}/${SPIRIT.def && SPIRIT.def.run} m/s, no meat; the kit's ${SPIRIT.body && SPIRIT.body.plan} (${SPIRIT.body && SPIRIT.body.top} m to the tines); its pool of light 1.25 m up, 9 m, taken by the world's light pool, lit where it stands, and gone with it`,
+  SPIRIT.rows.join() === 'gatelands/forest:0.5 night 1-1,gatelands/autumn:0.5 night 1-1' && SPIRIT.def && SPIRIT.def.hp === 1 && SPIRIT.def.wild && SPIRIT.def.walk === 1.1 && SPIRIT.def.run === 9 && SPIRIT.def.plan === 'spiritstag' && SPIRIT.meat === 0
+  && SPIRIT.light && SPIRIT.light.y === 1.25 && SPIRIT.light.d === 9 && SPIRIT.swept && SPIRIT.follows && SPIRIT.follows.d === 9 && SPIRIT.follows.y === 1.25 && SPIRIT.lit && SPIRIT.gone
+  && SPIRIT.body && SPIRIT.body.plan === 'spiritstag' && SPIRIT.body.top > 2 && SPIRIT.body.top < 5, SPIRIT);
 // S2622 — the sea's creatures (#1954 A): a sea chunk rolls one group in four by its id, by the water's depth: the shallows under 5 m the
 // Starweed Ray, the turtle, the tidecrab and the jelly by night; open water the tuna, the squid and the skyskimmer; a cell all sea the angler,
 // the eel and the Sailfin Ray. Each holds between the bed and the surface at its kind's depth; the same chunk rolls the same group; taken off
