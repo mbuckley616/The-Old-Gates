@@ -198,6 +198,12 @@ const hop = await page.evaluate(() => { const R = worldState.mount, km0 = R.km; 
   return out; });
 console.log(JSON.stringify(hop));
 check('over a rail fence a seasoned beast\'s body rises 0.62 m, nose up going in and down coming off, none 2.2 m off or for a green beast; the camera passes the rail with it', hop.over.y === .62 && hop.in.y > .2 && hop.in.p > .1 && hop.off.y > .2 && hop.off.p < -.1 && hop.far.y === 0 && !hop.cam && hop.green.y === 0 && hop.camGreen, hop);
+// S3066 — its legs over the rail: the forelegs fold while the rail is under the shoulders, the hinds while it is under the hips, neither 1.5 m off
+const tuck = await page.evaluate(() => { const on0 = MOUNT.on, hop0 = MOUNT.hop; if (!MOUNT.rig) mountBuild(); const rig = MOUNT.rig; if (!rig) return { rig: false };
+  const Z = mountTuckZ(rig), T = MOUNT_TUCK, at = t => { MOUNT.hop = { y: .62, p: 0, t }; const o = wgZero(); wgHopTuck(rig, o); return { fore: o.shL[0] === T.fore.sh && o.wrR[0] === T.fore.wr, hind: o.thL[0] === T.hind.th && o.hkR[0] === T.hind.hk, none: WG.JOINTS.every(j => o[j][0] === 0) }; };
+  try { MOUNT.on = true; return { Z, fore: at(Z.fore), hind: at(Z.hind), far: at(Z.fore + 1.5), none: at(null) }; } finally { MOUNT.on = on0; MOUNT.hop = hop0; } });
+console.log(JSON.stringify(tuck));
+check('over the rail the beast folds its forelegs while the rail is under its shoulders and its hinds under its hips, neither 1.5 m off', tuck.Z && tuck.Z.fore > .1 && tuck.Z.hind < -.1 && tuck.fore.fore && !tuck.fore.hind && tuck.hind.hind && !tuck.hind.fore && tuck.far.none && tuck.none.none, tuck);
 // S3004 — the hold: a cog takes the beast into her hold as you take the helm (10 of her space), and it comes off with you ashore; a full hold
 // leaves it ashore; a sloop cannot carry it, so at a port it waits in the stable, 2 gold a day begun, paid beside it; a ship sunk with it
 // aboard sends it to its own stable by dawn (15 gold of care), as a bolt does
