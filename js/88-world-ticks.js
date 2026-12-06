@@ -711,6 +711,12 @@ const JUMPS={
     at:{site:'dunmore',dx:0,dz:70,look:[0,0]},hour:10,weather:'clear',level:3,
     setup(){const y=yaw;mountGive('gatelands');const R=worldState.mount;yaw=Math.atan2(-(R.x-px),-(R.z-pz));mountInteract();yaw=y;},
     demo:[{s:2},{s:3,keys:['KeyW']},{s:3,keys:['KeyW']},{s:4,keys:['KeyW','ShiftLeft']},{s:3,keys:['KeyS']}]},
+  // S3061 — a seasoned Gatelands horse (60 km ridden) 30 m west of The Thorngate, an outpost with a rail ring at 21 m, facing in across its west
+  // rail, in third person (not saved as the player's choice); the demo walks it over the rail (S3037's step, S3061's lift)
+  'rail-hop':{name:'Over the Thorngate rail',q:'Does a seasoned horse read as hopping the rail, rider and all, or as floating over it?',
+    at:{site:'thorngate',dx:-30,dz:3.3,look:[0,3.3]},hour:10,weather:'clear',level:3,
+    setup(){const y=yaw;mountGive('gatelands');const R=worldState.mount;R.km=60;yaw=Math.atan2(-(R.x-px),-(R.z-pz));mountInteract();yaw=y;thirdPerson=true;TP.cur=0;},
+    demo:[{s:2},{s:9,keys:['KeyW']},{s:2}]},
   // at the wheel of your own sloop in open water off Portclare (the first spot 300 m or more out where the sea is 6 m deep), at 14h
   'sailing':{name:'Sailing off Portclare',q:'Does the ship answer the wind and the wheel the way a ship should?',
     at:{site:'portclare',sea:true},hour:14,weather:'clear',level:3,
