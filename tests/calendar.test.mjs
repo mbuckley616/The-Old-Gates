@@ -58,5 +58,35 @@ console.log(JSON.stringify(r));
 check('on its god\'s own day the boon lasts two days, and it says so', r && r.own.rem === 3600 && r.own.msg.startsWith(`It is ${r.dayName}. You are restored`) && /two days/.test(r.own.msg), r);
 check('prayed again the same day, the altar is quiet', r && /The altar is quiet/.test(r.again.msg), r && r.again);
 check('on another day the boon lasts one, as before', r && r.other.rem === 1800 && /until tomorrow/.test(r.other.msg), r && r.other);
+// Session 3069 — seasons in play B (Michael's B on #2448): the garden's year (a bed sown in spring or summer ready in 5 days, autumn 7,
+// winter 10; Aurenne's 5 all year; kept on the bed, so a bed sown before keeps 5) and the inn's meal ×1.25 in Wolfmonth and Lean.
+await g.settle('dunmore');
+const yr = await page.evaluate(() => { const t0 = worldState.gameTimeAbsMinutes, noon = t0 % 1440; const at = n => n * 1440 + noon; const out = {};
+  const S = WORLD.settle.get('dunmore');
+  const h = S.houses.find(x => x.type === 'home'); const isle = houseIsle(h); const keepOwn = h.ownedByPlayer; h.ownedByPlayer = true;
+  /* an Aurenne house: a stand-in at an Aurennais port, which houseIsle reads */ const aur = WORLD.allPorts().find(p => WORLD.cargoNation(p) === 'aurenne');
+  const ha = { siteId: aur && aur.id, doorX: aur && aur.x, doorZ: aur && aur.z };
+  out.isle = isle; out.aurIsle = houseIsle(ha);
+  out.days = [0, 84, 168, 252].map(n => [calDay(at(n)).season, gardenDaysFor(h, at(n)), gardenDaysFor(ha, at(n))]);
+  /* sow a bed in Leaffall, gather it in Culling: 7 days, not 5 */
+  const r = homeFitRec(h); const fitted = r.fit.includes('garden'); if (!fitted) r.fit.push('garden'); const own = homeMine(h);
+  const L = gardenBeds(h); const keep0 = L[0]; L[0] = null; bagAdd(secondItem('oats', 1));
+  worldState.gameTimeAbsMinutes = at(52); const sown = gardenPlant(h, 0, 'second', 'oats'); out.sown = { done: sown.done, why: sown.why, d: L[0] && L[0].d, left: L[0] && gardenLeft(L[0]) };
+  worldState.gameTimeAbsMinutes = at(57); out.at5 = gardenReady(L[0]); worldState.gameTimeAbsMinutes = at(59); out.at7 = gardenReady(L[0]);
+  out.old = gardenDays({ at: 0 }); L[0] = keep0; h.ownedByPlayer = keepOwn; bagTake(b => b.second === 'oats', 9); if (!fitted) homeUnfit(h, 'garden');
+  /* the inn's meal */
+  const keepH = currentHouse; const stew = SHOP_STOCK.inn.find(i => i.name === 'Hot Stew'), pot = SHOP_STOCK.inn.find(i => i.name === 'Health Potion');
+  currentHouse = { type: 'inn', name: 'Test Inn', siteId: S.id || S.def && S.def.id };
+  const row = n => { worldState.gameTimeAbsMinutes = at(n); return [CAL.monthNames[calDay().month], shopCost(stew), shopCost(pot), innLeanMul(stew)]; };
+  out.inn = [row(0), row(112), row(140), row(168)];
+  currentHouse = { type: 'misc', name: 'Test Shop', siteId: S.id || S.def && S.def.id }; worldState.gameTimeAbsMinutes = at(112); out.shop = shopCost(stew);
+  currentHouse = keepH; worldState.gameTimeAbsMinutes = t0; out.own = own; return out; });
+console.log(' year', JSON.stringify(yr));
+check(`a bed's days by the season sown: ${yr.days.map(d => d[0] + ' ' + d[1]).join(', ')} at home (${yr.isle}); Aurenne (${yr.aurIsle}) ${yr.days.map(d => d[2]).join(', ')}`,
+  yr.isle === 'gatelands' && yr.aurIsle === 'aurenne' && yr.days.map(d => d[0] + d[1] + d[2]).join() === 'autumn75,winter105,spring55,summer55', yr.days);
+check(`oats sown in Leaffall keep 7 days (${yr.sown.d}, “${yr.sown.left}”): not ready at 5 in Culling, ready at 7; a bed saved before reads ${yr.old}`,
+  yr.sown.done && yr.sown.d === 7 && yr.sown.left === '7 d' && !yr.at5 && yr.at7 && yr.old === 5, yr);
+check(`the inn's meal is ×1.25 in Wolfmonth and Lean (Hot Stew ${yr.inn.map(r => r[0] + ' ' + r[1]).join(', ')}), not its potion (${yr.inn.map(r => r[2])}) and not at a shop (${yr.shop})`,
+  yr.inn.map(r => r[3]).join() === '1,1.25,1.25,1' && yr.inn[1][1] > yr.inn[0][1] && yr.inn[2][1] === yr.inn[1][1] && yr.inn[3][1] === yr.inn[0][1] && new Set(yr.inn.map(r => r[2])).size === 1 && yr.shop === yr.inn[0][1] && yr.inn[1][0] === 'Wolfmonth' && yr.inn[2][0] === 'Lean', yr);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

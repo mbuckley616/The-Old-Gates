@@ -1360,7 +1360,7 @@ function homeDraw(){const ov=document.getElementById('homeui');if(!ov)return;con
   const B=ov.querySelector('#hm-body');B.innerHTML=s;
   B.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const [a,k,how]=b.dataset.a.split(':');
     if(a==='use'){closeHousePage();if(k==='bench')openBenchPage();else if(k==='still')openBrewPage();else openCurePage();return;}
-    if(a==='bed'){const [,bi,what]=b.dataset.a.split(':');const res=what==='take'?gardenTake(h,+bi):gardenPlant(h,+bi,what,b.dataset.v);homeSaid=res.done?(what==='take'?res.got+'.':'Planted. Ready in '+GARDEN_DAYS+' days.'):res.why;if(res.done&&typeof uiTone==='function')uiTone(520,700,.08,.08,'triangle');if(typeof renderHubInv==='function')renderHubInv();homeDraw();return;} /* S2140 */
+    if(a==='bed'){const [,bi,what]=b.dataset.a.split(':');const res=what==='take'?gardenTake(h,+bi):gardenPlant(h,+bi,what,b.dataset.v);homeSaid=res.done?(what==='take'?res.got+'.':'Planted. Ready in '+gardenDays(gardenBeds(h)[+bi])+' days.'):res.why;if(res.done&&typeof uiTone==='function')uiTone(520,700,.08,.08,'triangle');if(typeof renderHubInv==='function')renderHubInv();homeDraw();return;} /* S2140 */
     if(a==='kiln'){const res=kilnFire(h,k);homeSaid=res.done?`${KILN_WARES[k].a[0].toUpperCase()+KILN_WARES[k].a.slice(1)}, fired.`:res.why;if(res.done&&typeof uiTone==='function')uiTone(440,660,.08,.08,'triangle');if(typeof renderHubInv==='function')renderHubInv();homeDraw();return;}
     const res=a==='fit'?homeFit(h,k,how):homeUnfit(h,k);homeSaid=res.done?(a==='fit'?`${HOME_FITS[k].a[0].toUpperCase()+HOME_FITS[k].a.slice(1)} stands in the house.`:`The ${HOME_FITS[k].n} is taken out and kept.`):res.why;
     if(res.done&&typeof uiTone==='function')uiTone(660,880,.08,.08,'triangle');if(typeof renderHubInv==='function')renderHubInv();homeDraw();});
@@ -1428,8 +1428,14 @@ function useJarThing(){const r=jarMeal();showMsg(r.done?`The ${r.name.toLowerCas
 // `worldState.garden[houseId]`, four entries, each null or {k:'second', s} or {k:'herb', item}, with `at`; sowing and gathering are the
 // two named actions (`gardenPlant`, `gardenTake`). The page's yields are fixed numbers, so no stream is drawn.
 const GARDEN_BEDS=4,GARDEN_DAYS=5,GARDEN_SECOND=4,GARDEN_HERB=3;
+// Session 3069 — seasons in play B (Michael's B on #2448), the garden's year: a bed sown in spring or summer is ready in 5 days, in autumn 7,
+// in winter 10; Aurenne's beds 5 all year (its coast barely has a winter, canon §1.3). Read from the month it is sown and kept on the bed (`d`),
+// so a bed sown in Leaffall keeps its 7 into Culling; a bed saved before this has none and reads 5.
+const GARDEN_SEASON={spring:5,summer:5,autumn:7,winter:10};
+function gardenDaysFor(h,at){return houseIsle(h)==='aurenne'?GARDEN_DAYS:(GARDEN_SEASON[calDay(at).season]||GARDEN_DAYS);}
+function gardenDays(e){return (e&&e.d)||GARDEN_DAYS;}
 function gardenBeds(h){const G=worldState.garden||(worldState.garden={});let L=G[h.id];if(!Array.isArray(L)||L.length!==GARDEN_BEDS)L=G[h.id]=Array.from({length:GARDEN_BEDS},(_,i)=>(Array.isArray(L)&&L[i])||null);return L;}
-function gardenReady(e){return !!e&&gameMinNow()-e.at>=GARDEN_DAYS*1440;}
+function gardenReady(e){return !!e&&gameMinNow()-e.at>=gardenDays(e)*1440;}
 // S2175 — crops only (Michael's A on #1495): butter and curd are not grown; they stay bought at the inn and the goods shop
 const GARDEN_UNSOWN=new Set(['butter','curd']);
 function gardenSeconds(h){const isle=houseIsle(h);return Object.keys(DISH_SECONDS).filter(k=>DISH_SECONDS[k].isle===isle&&!GARDEN_UNSOWN.has(k));}
@@ -1437,15 +1443,15 @@ function gardenSeconds(h){const isle=houseIsle(h);return Object.keys(DISH_SECOND
 function gardenPlant(h,bi,what,v){if(!homeMine(h)||!homeFitted(h,'garden'))return {done:false,why:'There is no garden here.'};const L=gardenBeds(h);
   if(bi<0||bi>=GARDEN_BEDS)return {done:false,why:''};if(L[bi])return {done:false,why:'Something grows in that bed already.'};
   if(what==='second'){if(!DISH_SECONDS[v])return {done:false,why:''};if(GARDEN_UNSOWN.has(v))return {done:false,why:`${DISH_SECONDS[v].name} does not grow in a bed.`};if(DISH_SECONDS[v].isle!==houseIsle(h))return {done:false,why:`${DISH_SECONDS[v].name} will not grow on this island.`};
-    if(!bagTake(b=>b.second===v,1))return {done:false,why:`You have no ${DISH_SECONDS[v].name.toLowerCase()}.`};L[bi]={k:'second',s:v,at:gameMinNow()};return {done:true};}
+    if(!bagTake(b=>b.second===v,1))return {done:false,why:`You have no ${DISH_SECONDS[v].name.toLowerCase()}.`};{const t=gameMinNow();L[bi]={k:'second',s:v,at:t,d:gardenDaysFor(h,t)};}return {done:true};}
   if(what==='herb'){const i=BAG.findIndex(b=>b&&b.type==='herb'&&!b.spec&&b.name===v); /* S2160 — a rare specimen is not sown */if(i<0)return {done:false,why:'You have no such herb.'};
-    const it=JSON.parse(JSON.stringify({...BAG[i],qty:1}));delete it.stolen;bagTake(b=>b===BAG[i],1);L[bi]={k:'herb',item:it,at:gameMinNow()};return {done:true};}
+    const it=JSON.parse(JSON.stringify({...BAG[i],qty:1}));delete it.stolen;bagTake(b=>b===BAG[i],1);{const t=gameMinNow();L[bi]={k:'herb',item:it,at:t,d:gardenDaysFor(h,t)};}return {done:true};}
   return {done:false,why:''};}
 // gather a bed that is ready. Returns {done, got} or {done:false, why}
 function gardenTake(h,bi){const L=gardenBeds(h),e=L[bi];if(!e)return {done:false,why:'The bed is bare.'};if(!gardenReady(e))return {done:false,why:'It is not ready.'};
   const it=e.k==='second'?secondItem(e.s,GARDEN_SECOND):{...e.item,qty:GARDEN_HERB};if(typeof canCarry==='function'&&!canCarry(it))return {done:false,why:'Too heavy to carry!'};
   bagAdd(it);L[bi]=null;skillUse(e.k==='second'?'cooking':'alchemy',1,'garden:'+h.id+':'+bi+':'+e.at);return {done:true,got:`${it.qty} ${it.name}`};}
-function gardenLeft(e){const m=Math.max(0,GARDEN_DAYS*1440-(gameMinNow()-e.at)),H=Math.ceil(m/60),d=Math.floor(H/24),hh=H%24; /* S2220 — the hours ceiled before the days are taken, so 7,199.9 minutes is 5 d, not 4 d 24 h */return d?(hh?`${d} d ${hh} h`:`${d} d`):`${hh} h`;}
+function gardenLeft(e){const m=Math.max(0,gardenDays(e)*1440-(gameMinNow()-e.at)),H=Math.ceil(m/60),d=Math.floor(H/24),hh=H%24; /* S2220 — the hours ceiled before the days are taken, so 7,199.9 minutes is 5 d, not 4 d 24 h */return d?(hh?`${d} d ${hh} h`:`${d} d`):`${hh} h`;}
 // the beds' rows on the house's page
 function gardenRows(h,btn){const L=gardenBeds(h),secs=gardenSeconds(h).filter(k=>bagCount(b=>b.second===k)>0),herbs=[...new Set(BAG.filter(b=>b&&b.type==='herb'&&!b.spec).map(b=>b.name))]; /* S2220 — a rare specimen is not offered: gardenPlant refuses it (S2160) */
   let s='';L.forEach((e,bi)=>{s+=`<div style="padding-left:12px">Bed ${bi+1}: `;
