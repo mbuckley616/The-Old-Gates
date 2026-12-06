@@ -15,6 +15,7 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
+## Answered
 ### Full-size reference images for the look's eight views (from the look builder, 2026-12-06, #2514)
 **The question.** The look is judged against eight panels of P10b (OG-147), but each is only 116–205 px wide in the original (Night is 116×85), and `look_shots.mjs` stretches it to a 900 px tile, so builders and the critic compare against a blur. Haze, lamp brightness, stone colour and lane darkness cannot be read from it. The Drive original is the same size; every kept sheet in `docs/art/` has the same problem except the key frame OG-077.
 
@@ -25,7 +26,8 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 
 B and C can stand in until A's images exist. Crops: [before and after of the two fixed panels](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/claude/amazing-maxwell-heg3f9/docs/look/s3093/crops.png). Session 3093 (PR #2515).
 
-## Answered
+Michael: **A full-size reference for each of the eight views** (2026-12-06, tapped on the control room)
+
 ### Fire in a town at night: a fire basket in the square, torches at the doors, or neither? (from the look builder, 2026-12-06, #2497)
 **The question.** The town-night view (Dunmore's square at 23h) is still far from P10b's Night: the windows and the square's lamps are lit, but the panel has open fire and the town has none. That is a new prop in every town, so it is asked first. Two props were built in the new kit (`docs/prototypes/levelup/townfire.js`): a fire basket (836 triangles, one light) and a door torch (178 triangles, one light).
 
