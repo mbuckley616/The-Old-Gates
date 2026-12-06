@@ -437,7 +437,7 @@ function hcBirdPose(rig){const H=rig.hc,e=rig.e,g=e&&e.mesh;if(!H||!g||e.dead)re
   if(H.spineY0==null){H.C.root.updateMatrixWorld(true);const s0=H.C.byName.spine0;H.spineY0=s0?H.C.root.worldToLocal(s0.getWorldPosition(new THREE.Vector3())).y:0;} /* at the stand it was attached in */
   const x=g.position.x,z=g.position.z;let d=rig.lx==null?0:Math.hypot(x-rig.lx,z-rig.lz);rig.lx=x;rig.lz=z;if(d>2)d=0;
   rig.v=dt>0?rig.v+(d/dt-rig.v)*Math.min(1,dt*6):rig.v;
-  const gy=typeof activeTerrainH==='function'?activeTerrainH(x,z):g.position.y,up=g.position.y-gy>BIRD.air,B=BIRD[rig.name]||BIRD.Raven;
+  const gy=typeof activeTerrainH==='function'?activeTerrainH(x,z):g.position.y,up=!e.perch&&g.position.y-gy>BIRD.air,B=BIRD[rig.name]||BIRD.Raven;
   const C=H.C,PG=C.plan.gaits||['hop','soar'],fast=B.run||(PG.includes('hop')?'hop':PG.includes('trot')?'trot':'walk');
   let gait=e.flier&&BIRD_DIVE[e.flier.mode]||(up&&PG.includes('soar')?'soar':rig.v>B.hop?fast:rig.v>BIRD.walk?'walk':'stand');
   if(C.plan.gaits&&!PG.includes(gait))gait='stand'; /* S1746: a gait its plan lacks (the swift's walk) is a stand */

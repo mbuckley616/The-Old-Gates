@@ -818,7 +818,14 @@ Object.assign(JUMPS,{
   'spirit-stag':{name:'The spirit stag',q:'Does the stag of light read as a rare, pleasant wonder of the wood, and never as the gates’ Stag of Shadows?',
     at:{x:12773,z:24373,look:[0,-20]},hour:23,weather:'clear',level:3,
     setup(){const x=px-Math.sin(yaw)*14,z=pz-Math.cos(yaw)*14;keyFoe(buildZoneEnemy(sc,STATIC_SOL,x,z,'Spirit Stag',null,{tier:1,key:'jump:spirit',island:'gatelands'}),'wild:jump:spirit');},
-    demo:[{s:4},{s:4,keys:['KeyW']},{s:2}]}
+    demo:[{s:4},{s:4,keys:['KeyW']},{s:2}]},
+  // S3080 — the tawny owl on its branch (backlog L, Animals by the hour; the perch pose, bodies S3079): the same wood at 23h, an owl set in the
+  // tree nearest a spot 22 m ahead, past the 20 m it sees you from; the demo stands, then walks toward it until it flies
+  'owl-perch':{name:'The owl in the tree',q:'Does the owl read as sitting on a branch of its tree, at a height an owl would choose, and does it leave the branch well when you come near?',
+    at:{x:12773,z:24373,look:[0,-20]},hour:23,weather:'clear',level:3,
+    setup(){const x=px-Math.sin(yaw)*22,z=pz-Math.cos(yaw)*22;const e=keyFoe(buildZoneEnemy(sc,STATIC_SOL,x,z,'Tawny Owl',null,{tier:1,key:'jump:owl',island:'gatelands'}),'wild:jump:owl');
+      if(e)owlPerchStep(e,e._w||(e._w={mode:'graze',t:1}));},
+    demo:[{s:4},{s:5,keys:['KeyW']},{s:3}]}
 });
 // S3064 — a jump into a room: the house found once its town stands, entered by goToInterior, ready when the room is up and the fade lifted
 function jumpRoom(J,id){const t0=performance.now(),R=J.room;let h=null,went=false;
