@@ -1930,7 +1930,7 @@ PLANS.owl = { name: 'Tawny owl', src: 'OG-142 (an owl at night), OG-084 (all isl
 // broad wings (1.6 m across in flight), the flight feathers dark. 0.8 m long, its crown 0.7 m off the ground standing ──
 PLANS.goose = { name: 'Greylag goose', src: 'OG-142 (geese passing), OG-084 (all islands)', gaits: ['walk', 'stand', 'soar'], tintK: .3, neckFly: 1.1, wingTuck: .3, flyH: 1.5, finOpacity: 1, rough: .55, neckNod: .1, wag: .02, fold: 1.05, speedK: .8,
   palette: { coat: [.6, .57, .52], saddle: [.4, .38, .34], belly: [.82, .8, .76], dark: [.05, .05, .05], horn: [.8, .5, .38], nail: [.8, .7, .62], face: [.5, .46, .41], skin: [.9, .6, .54], feather: [.5, .48, .45], featherTip: [.22, .21, .2], covert: [.66, .63, .58] },
-  pattern: { kind: 'stripes', period: .03, tone: 'saddle' }, fur: { len: .018, layers: 7, sx: 140, sy: 55, droop: .4 },
+  pattern: { kind: 'stripes', period: .03, tone: 'saddle' }, fur: { len: .012, layers: 6, sx: 140, sy: 55, droop: .4, sleek: .8 },
   parts: [
     ['spine', { hip: [.25, -.15], chest: [.28, .14], n: 3, r: [.115, .135, .11], s: [.9, 1], rump: .1, rumpDrop: .02, front: .06, frontDrop: .02 }],
     ['neck', { len: .36, n: 3, rise: 74, curve: -26, r: [.045, .026], fwd: -.01 }],
