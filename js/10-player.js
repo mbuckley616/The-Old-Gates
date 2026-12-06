@@ -1573,7 +1573,8 @@ function mountAfter(dt,x0,z0,want){const R=mountRec();if(!R)return;const inW=mou
   if(!MOUNT.on&&!MOUNT.tr)mountCome(R,dt); /* S2990 — whistled for */
   const sc=WORLD.scene;if(!sc)return;const g=mountBuild();if(!g)return;if(g.parent!==sc)sc.add(g);
   const far=Math.hypot(R.x-px,R.z-pz)>320;g.visible=!far;if(far)return;
-  const y=typeof activeTerrainH==='function'?activeTerrainH(R.x,R.z):0;g.position.set(R.x,y,R.z);g.rotation.y=R.yaw+Math.PI;}
+  const y=typeof activeTerrainH==='function'?activeTerrainH(R.x,R.z):0;const L=typeof mountFenceLift==='function'?mountFenceLift(R,dt):{y:0,p:0}; /* S3061 — over a rail fence (34-creatures.js) */
+  g.position.set(R.x,y+L.y,R.z);g.rotation.order='YXZ';g.rotation.y=R.yaw+Math.PI;g.rotation.x=-L.p;}
 /* Session 2990 — riding's second slice: the stable and the whistle (riding.md: "You buy a beast from the ostler at a coaching inn's or a
    town's stables … G whistles it to you"). Every inn sells its island's beasts at the page's prices, one beast at a time: the Gatelands'
    horse; the Mark's fjord horse and reindeer; Aurenne's mule and camel. Bought, it stands 2 m beside the inn's door, facing out, and

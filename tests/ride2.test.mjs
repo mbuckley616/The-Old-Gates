@@ -188,6 +188,16 @@ const fen = await page.evaluate(() => { const R = worldState.mount, km0 = R.km; 
   return out; });
 console.log(JSON.stringify(fen));
 check('a 1.15 m rail fence: a seasoned beast steps over it ridden; green, steady, on foot and the whistle\'s way meet it; a 1.4 m wall stops a seasoned beast', fen.clear0 && fen.green && fen.steady && !fen.seasoned && fen.noY && fen.foot && fen.whistle && fen.tall, fen);
+// S3061 — the beast's body over the rail: 0.62 m up while the rail is under its barrel, nose up going in and down coming off, nothing 2 m
+// off it or for a green beast; the third-person camera passes the rail a seasoned rider crosses
+const hop = await page.evaluate(() => { const R = worldState.mount, km0 = R.km; const x = px + 6, z = pz, ey = 0, fx = 0, fz = -1; /* heading north, the rail across it */
+  SETTLE.set('_test_fence', { site: { id: '_test_fence', x, z, pad: 0 }, reach: 20, sol: [{ cx: x, cz: z, rx: 3, rz: .08, c: 1, s: 0, bt: 'wall', fence: 1.15 }] });
+  const at = d => { const t = mountHopTarget(x - fx * d, z - fz * d, ey); return t && { y: +t.y.toFixed(3), p: +t.p.toFixed(3) }; }; const out = {};
+  try { R.km = 60; MOUNT.on = true; MOUNT.tr = null; out.over = at(0); out.in = at(1.3); out.off = at(-1.3); out.far = at(2.2); out.cam = tpBlocked(x, z);
+    R.km = 0; out.green = at(0); out.camGreen = tpBlocked(x, z); } finally { SETTLE.delete('_test_fence'); R.km = km0; MOUNT.on = false; }
+  return out; });
+console.log(JSON.stringify(hop));
+check('over a rail fence a seasoned beast\'s body rises 0.62 m, nose up going in and down coming off, none 2.2 m off or for a green beast; the camera passes the rail with it', hop.over.y === .62 && hop.in.y > .2 && hop.in.p > .1 && hop.off.y > .2 && hop.off.p < -.1 && hop.far.y === 0 && !hop.cam && hop.green.y === 0 && hop.camGreen, hop);
 // S3004 — the hold: a cog takes the beast into her hold as you take the helm (10 of her space), and it comes off with you ashore; a full hold
 // leaves it ashore; a sloop cannot carry it, so at a port it waits in the stable, 2 gold a day begun, paid beside it; a ship sunk with it
 // aboard sends it to its own stable by dawn (15 gold of care), as a bolt does
