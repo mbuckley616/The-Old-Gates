@@ -1,8 +1,8 @@
-// The look's jump points (Session 3059; docs/design/jump-ins.md, rule 6): the places and the shot list's eight views, the JUMPS entries
+// The look's jump points (Session 3060; docs/design/jump-ins.md, rule 6): the places and the shot list's eight views, the JUMPS entries
 // marked lane:'look'. `jumps` boots every other id; seventeen in one suite ran 45 minutes here, past run.mjs's 900 s, so the look's are split
 // in two by table order: this file the first six, jumpslook2 (which imports this one) the rest. Each id is opened by its link and must reach
 // play at its spot, past the title and the creator, at its hour, armed and at full health, saving to the jump's own store, with no page error.
-// Basic, not bulletproof: it does not judge what each jump shows (docs/look/s3059/jumps.jpg pictures them).
+// Basic, not bulletproof: it does not judge what each jump shows (docs/look/s3060/jumps.jpg pictures them).
 import { boot, check, localBuild } from './lib/game.mjs';
 const part = /jumpslook2\.test\.mjs$/.test(process.argv[1] || '') ? 2 : 1;
 const g = await boot(); const { page } = g;
