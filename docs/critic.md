@@ -3229,3 +3229,82 @@ The one gap I would close first is still **town-night**: warm windows. The Qarar
 **Backlog notes.** Nothing new.
 
 No proposals this run.
+
+## 2026-12-06 — The jump points as a player meets them: caught at Clodagh's strongbox, supper at The Bramble Hearth, Dunowen Camp's Captain, the opening (build s2386, read to Session 3079)
+
+*The look against the art* (`docs/look/critic-1206/`, all eight at High; against `docs/look/critic-1205/`). Nothing moved since yesterday:
+the largest change is the coast's (6% of pixels by more than 20 levels, the surf and the clouds), and every other view is under 1.5%.
+The night-light sessions since S3036 (S3039–S3040, S3045–S3049, S3067–S3068) were already on main for yesterday's sheet, or they light
+towns this frame does not show.
+- *gatelands-valley*: far, unchanged. A plain and a wood under a pale sky; the panel's subject is a ruined hold on a rise, and the frame has none.
+- *gatelands-street*: close, unchanged. The cottage reads; the render is white and the thatch is clean where the panel's are stone and moss.
+- *mark-upland*: close, unchanged. White peaks on the skyline, the snow and the heather right; the panel's forest at the frame's sides is still a scatter of short dark stubs.
+- *aurenne-harbour*: far, unchanged. The harbour light and the towers give Qarara three heights, but the town is still a strip at 140 m where the panel's city fills the right half.
+- *gatelands-coast*: close, unchanged. One umber rock from the foreshore to the stacks.
+- *town-night*: close-to-far. I read it warmer than yesterday's entry did: the hall's and the church's windows are amber, the posts throw warm pools on the cobbles, and the sky is a dark blue with stars. What is still furthest from the panel is fire, a brazier or a hearth's glow in a door, and S3074 has put that to Michael as a question.
+- *storm*: close, unchanged.
+- *gate-dusk*: close, unchanged. The view rendered after all eight in order with every ring lit (905 draws), so the anchor fault of 27 Nov (backlog I) did not show this run.
+
+The gap I would close first is still town-night's fire, and it waits on S3074's decision. Of the views that need no decision, it is
+gatelands-valley's missing subject.
+
+**What I did.** This was a playtest run (yesterday's was the new look). The jump points landed this week (S3055–S3064, S3078), so I
+played the game through them, as Michael will: `?jump=<id>` in the harness, then a short script that plays from there. Each
+jump reached play on software GL in 78–125 s (`start-crypt` in 7 s), past the title and the creator, with its banner and question up.
+Seven boots, no page error in any.
+
+**Caught at a strongbox, Dunmore** (`crime-dunmore`, 14h). You stand at Clodagh's Goods' strongbox with six picks. E opens the lock
+panel (*A strongbox — a good lock*, 4 pins). Clodagh sees you at the first press, so the pick never starts: *Clodagh saw you pick the lock*,
+a 25-gold fine, and a guard sent from the street (Fionn, 36 m off). Indoors, by the room's own clock, Fionn walks in 38 s later (30 s
+before he sets out, then the walk) with *Stand a moment. There's a fine of 25 gold owed in Dunmore, and it won't pay itself*. The fine
+pays, or *I'll not pay* means a fight. `docs/critic/2026-12-06-crime-dunmore-guard.jpg`. All of it holds together and reads plainly.
+Two things for the jump, not bugs. (1) Its question promises "the guard, the fine and the stocks"; the stocks come only after refusing
+and losing a fight to below 30% health, a minute or two of play the link does not set up. (2) 38 s standing in a shop with nothing to
+do is a long wait in a jump; a player who does not know a guard is coming will leave first. A note on my own harness: `g.spin` ticks only
+the open world, so a room's clock has to be driven through `tickInterior`. My first two runs said "no guard comes" for that reason, and
+they were wrong.
+
+**Supper at The Bramble Hearth** (`inn-room`, 19h30). Ruairí stands behind the counter 5 m off. E opens his topics (twelve, *Fire's lit.
+Take a seat.*). *Something to eat and drink?* opens his stock: Hot Stew 13, Mulled Cider 17, Fish Stew with Butter 19, Oat Ale 11,
+Road Rations 10, Oats 2, Apples 2 (`2026-12-06-inn-stock.jpg`). *A bed for the night?*: *There's 4 guests in tonight. A room is 11 gold
+— the middle front room on the second floor*. The jump's own question (does E always take what the reticle is on) I could only half
+judge: E on the keeper took the keeper.
+**A fault**: every meal and drink in the stock wears the potion's purple 🧪 badge and is called *Potion*, though Hot Stew carries its
+own 🥣 (`iconHTML` gives every `type:'potion'` the flask). Filed in section I.
+
+**Dunowen Camp, armed** (`camp-dunowen`, 15h, level 6, the heavy kit of tier 3, an iron sword, 205 health). I played it badly on
+purpose, as a first-time player might: walk at the Captain and swing, no block, no parry, no roll. Three runs, two of them logged hit by hit.
+- The pack woke, and **only the Captain came to me**. The other four (two Bandits, two Archers) held at 18–34 m for the whole fight.
+  S3069's one blade's turn at tier 2 works, and from the ground it reads as the others waiting their turn. The archers did not shoot in
+  70 s at 22–28 m. That may be the turn rule too; I did not check whether it should hold archers back.
+- The Captain kept his shield up, and my swings landed for about 1 a blow (109 → 98 in some sixty swings). That is the shield doing its job.
+- He killed me in three blows: a heavy for 120 (with *You are knocked off balance!*), then 62, then the last 23. His plain blow samples at
+  56–62 against my armour, 0.29 of my health. I traced it before calling it a fault, and it is not one: `BLOW_SHARE` is a sixth for an
+  *ordinary* foe (`dmg` 7), and the Captain's table carries 13, about twice that. So by the numbers he is meant to be a two-blows-for-one
+  leader. As felt: a heavy that takes 59% of a full health bar is the moment a new player puts the game down, unless the tell before it
+  is unmistakable. Headless I could not judge the tell. The jump is the right place for Michael to judge it (`camp-dunowen`).
+- `docs/critic/2026-12-06-camp-captain.jpg`: the Captain at arm's length, helm, red beard, round shield, the camp's tents and its ring of
+  stones behind. He reads as a person in front of you.
+
+**The opening** (`start-crypt`). Ready in 7 s. The intro text (*Stone above. Stone below.*) is up for its full length, so a still at
+4 s shows only text: fine, by design. The stock warrior holds the Wooden Great Club (the archetype's `defaultWeapon`), and so do the
+level-3 jumps. In the shop and the inn its first-person head stands upright on the right and covers about a third of the frame
+(`2026-12-06-inn-keeper.jpg`; the crime picture too). Outdoors with a sword it is fine. A jump into a room might start with the weapon
+sheathed (H), so the room is what you see. That is the jump's setup, not a fault.
+
+**What worked well.** The jumps themselves. Seven links, seven arrivals, every one at its spot and hour. The crime system's chain, from a
+witness to the fine to a guard who knows the sum to a choice, is clear and in the canon's plain voice. The inn's keeper talks like an
+innkeeper.
+
+**Needs eyes, judged.** From my own play: S3064 (`crime-dunmore`: the keeper is 0.7 m off and sees you at the first press, as its note
+says; a quieter start would test more of the rule, and I agree it should), S3069 (`camp-dunowen`: one blade at a time reads as waiting
+your turn, not as politeness; I cannot judge the tells headless), S3071 and S3075 (the inn's meal at 13 for Hot Stew; the seed's price is
+#2499, Michael's). From the sheets: S3039–S3040 and S3049 (town-night, above). Not judged: the jumps I did not open (`riding`, `rail-hop`,
+`sailing`, `animals`, `lair-master`, `lair-dragon`, `lockpick`, `gate-first`, `spirit-stag`, the look's places); the birds' sessions
+(S3041, S3042, S3047, S3052, S3072, S3079: prototype pictures, not in play); the owl in the wood and its call (S3048); the sea's bed and
+the diver's stone (S3044, S3050, S3065); the seasons sessions whose effects wait 112 days (S3070, S3076, S3077); and the QA and budget
+sessions (S3043, S3053, S3062, S3073), which have nothing to look at.
+
+**Backlog notes.** Nothing new.
+
+No proposals this run.
