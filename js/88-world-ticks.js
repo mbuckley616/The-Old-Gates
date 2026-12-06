@@ -800,9 +800,11 @@ Object.assign(JUMPS,{
     at:{door:111762},hour:11,weather:'clear',level:10,kit:'heavy',inside(){jumpMaster(12);},
     demo:[{s:3},{s:5,keys:['KeyD']},{s:3,keys:['KeyW'],act:'attack'}]},
   // Clodagh's Goods, Dunmore, at 14h: by its strongbox with six picks, the keeper in the room. E on the box picks it in their sight
-  'crime-dunmore':{name:'Caught at a strongbox, Dunmore',q:'Pick the strongbox while the keeper is in the room: do the guard, the fine and the stocks feel fair and easy to follow?',
+  // S3089 — the keeper's back to you at her counter (S3064's and the critic's quieter start): she sees nothing until she turns, and a pick snapped in the lock is heard (S1542), so the jump tests the pick, the hearing and the witness, not a fine at the first press
+  'crime-dunmore':{name:'Caught at a strongbox, Dunmore',q:'Pick the strongbox behind the keeper’s back: if a snapped pick turns her round, do the guard and the fine feel fair and easy to follow?',
     at:{site:'dunmore',dx:8,dz:41,look:[8,36]},room:{site:'dunmore',lot:5},hour:14,weather:'clear',level:3,
-    inside(){jumpPicks(6);const X=WORLD.intBox;if(!X)return;const f=X.z+.9<currentHouse._roomD-.3?.9:-.9;px=X.x;pz=X.z+f;jumpY=X.y||0;const ey=jumpY+(typeof _eyeHeightCur==='number'?_eyeHeightCur:1.6);yaw=Math.atan2(-(X.x-px),-(X.z-pz));pitch=Math.atan2(jumpY+.3-ey,Math.hypot(X.x-px,X.z-pz));},
+    inside(){jumpPicks(6);const X=WORLD.intBox;if(!X)return;const f=X.z+.9<currentHouse._roomD-.3?.9:-.9;px=X.x;pz=X.z+f;jumpY=X.y||0;const ey=jumpY+(typeof _eyeHeightCur==='number'?_eyeHeightCur:1.6);yaw=Math.atan2(-(X.x-px),-(X.z-pz));pitch=Math.atan2(jumpY+.3-ey,Math.hypot(X.x-px,X.z-pz));
+      const m=typeof intNPCMesh!=='undefined'&&intNPCMesh,am=m&&m.userData.amble;if(am&&am.paused&&!m.userData.asleep){am.ry=Math.atan2(m.position.x-px,m.position.z-pz);m.rotation.y=am.ry;}},
     demo:[{s:2},{s:2,keys:['KeyS']},{s:2,keys:['KeyW']}]},
   // the same shop's door at 2h, locked for the night: six picks, and the lock opened in your hands on arrival (E at the door does the same)
   'lockpick':{name:'A shop’s lock at night, Dunmore',q:'Is the window fair, and is losing a set pin on a snap too harsh?',

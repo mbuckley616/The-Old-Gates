@@ -10,7 +10,7 @@ import { boot, check, localBuild } from './lib/game.mjs';
 const J_SYS = {
   'lair-master': ['its master stands within 12 m on your floor, roused', s => s.boss && !s.boss.dragon && s.boss.d < 12 && s.boss.floor && s.boss.alert],
   'lair-dragon': ['the cavern\'s wyrm stands within 15 m on your floor, roused', s => s.boss && s.boss.dragon && s.boss.d < 15 && s.boss.floor && s.boss.alert],
-  'crime-dunmore': ['at the shop\'s strongbox (within 1.5 m) with six picks, its keeper awake in the room', s => s.box && s.box.kind === 'shop' && s.box.d < 1.5 && s.picks === 6 && s.keeper && !s.keeper.asleep],
+  'crime-dunmore': ['at the shop\'s strongbox (within 1.5 m) with six picks, its keeper awake in the room with her back to you (S3089)', s => s.box && s.box.kind === 'shop' && s.box.d < 1.5 && s.picks === 6 && s.keeper && !s.keeper.asleep && s.keeper.facing < 0],
   'lockpick': ['the shop door\'s lock open in your hands, live, with six picks', s => s.lockOpen && s.live && s.pins >= 3 && s.picks === 6],
   'inn-room': ['inside The Bramble Hearth, its keeper in the room', s => s.house === 'The Bramble Hearth' && s.keeper && !s.keeper.asleep]
 };
@@ -84,7 +84,7 @@ export async function jumpSuite(shard, of) {
     // S3064 — the systems lane's backfill four: each stands where its question is asked
     if (J_SYS[id]) { const s = await page.evaluate(() => { const e = window._lairBoss, X = WORLD.intBox, m = typeof intNPCMesh !== 'undefined' && intNPCMesh;
         return { boss: e && !e.dead ? { n: e.name, d: +Math.hypot(px - e.x, pz - e.z).toFixed(1), floor: (e.floor || 1) === currentFloor, alert: !!e.alert, dragon: !!e.dragon } : null,
-          box: X ? { d: +Math.hypot(px - X.x, pz - X.z).toFixed(2), kind: X.kind } : null, keeper: m ? { d: +Math.hypot(px - m.position.x, pz - m.position.z).toFixed(1), asleep: !!m.userData.asleep } : null,
+          box: X ? { d: +Math.hypot(px - X.x, pz - X.z).toFixed(2), kind: X.kind } : null, keeper: m ? { d: +Math.hypot(px - m.position.x, pz - m.position.z).toFixed(1), asleep: !!m.userData.asleep, facing: +((Math.sin(m.rotation.y) * (px - m.position.x) + Math.cos(m.rotation.y) * (pz - m.position.z)) / (Math.hypot(px - m.position.x, pz - m.position.z) || 1)).toFixed(2) } : null,
           npcs: (INT_NPCS || []).length + (m ? 1 : 0), lockOpen, pins: lockOpen ? LP.pins.length : 0, live: lockOpen && LP.live, picks: lpPicks(), house: currentHouse && currentHouse.name }; });
       check(`${id}: ${J_SYS[id][0]}`, J_SYS[id][1](s), s); }
     check(`${id}: no page error`, g.errs.length === errs0, g.errs.slice(errs0));
