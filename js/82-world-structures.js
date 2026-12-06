@@ -455,9 +455,9 @@
   function buttsLane(t,c){
     if(t._butts!==undefined)return t._butts;
     if(!BUTTS_KINDS[t.kind]||!(t.pad>0)||t.islet||window.OG_LOOK!=='new'||window.OG_KIT_TOWNS===false||typeof PKIT==='undefined'||!PKIT.props||!PKIT.props.butts){t._butts=null;return null;}
-    if(!c){const [ci,cj]=cellOf(t.x,t.z);c=getCell(ci,cj);}
+    if(!c){const m=typeof t.cell==='string'?t.cell.split(','):cellOf(t.x,t.z);c=getCell(+m[0],+m[1]);} /* S3110: the site's own cell, not the one it stands in: a port moved along its shore (spreadSites) can stand over its cell's edge, in the sea's */
     if(c.type==='sea'||nationOf(c.i,c.j).people!=='gatelander'){t._butts=null;return null;}
-    const port=t.kind==='port',R0=port?t.pad*.72:t.pad,B0=port?t.pad*.3:Math.max(30,t.pad*.7),Y0=port?Math.max(SEA_Y+1.3,Math.min(landH(t.x,t.z),3.0)):Math.max(SEA_Y+1.6,landH(t.x,t.z));
+    const port=t.kind==='port',R0=port?t.pad*.72:t.pad,B0=port?t.pad*.3:Math.max(30,t.pad*.7);let Y0=0; /* S3110: the pad's height is read inside withPlace below, not from the loaded cells' regions */
     t._butts=null;const N=c._buttsNear||(c._buttsNear=(()=>{const X=farmNear(c),near=X.near; /* the cell's neighbourhood once, for all its towns */
       return {roads:X.roads,sites:near.flatMap(n=>n.sites).filter(s=>s.pad>0&&s.kind!=='portal'),gates:farmGates(near),
         farms:[...near.flatMap(n=>n.sites.filter(s=>s.kind==='village').map(s=>villageFarm(s,n))),...near.flatMap(n=>loneFarms(n))].filter(Boolean),
@@ -482,7 +482,7 @@
       const at=v=>{const f=(v+BUTTS_BACK)/4,i=Math.min(hc.length-2,Math.floor(f));return hc[i]+(hc[i+1]-hc[i])*(f-i);},eye=at(0)+1.5;
       for(const D of BUTTS_ENDS){const fy=at(D)+1.2;for(let v=2;v<D-1;v+=2)if(eye+(fy-eye)*v/D<at(v)+.3)return null;}
       return {ry,y:+at(0).toFixed(3),rise:+(Math.max(...hc)-Math.min(...hc)).toFixed(2)};};
-    withPlace(t.x,t.z,()=>{const r=PKIT.stream('butts:'+t.id),a0=r()*Math.PI*2,turn=r()<.5?1:-1;
+    withPlace(t.x,t.z,()=>{const h0=landH(t.x,t.z);Y0=port?Math.max(SEA_Y+1.3,Math.min(h0,3.0)):Math.max(SEA_Y+1.6,h0);const r=PKIT.stream('butts:'+t.id),a0=r()*Math.PI*2,turn=r()<.5?1:-1;
       for(const off of [8,20,34])for(let k=0;k<24&&!t._butts;k++){const a=a0+k*Math.PI/12,ux=Math.sin(a),uz=Math.cos(a),mx=t.x+ux*(R0+off),mz=t.z+uz*(R0+off);
         for(const [dx,dz] of [[ux,uz],[uz*turn,-ux*turn],[-uz*turn,ux*turn]]){const F=fits(mx,mz,dx,dz);
           if(F){t._butts={id:'butts_'+t.id,x:+mx.toFixed(3),z:+mz.toFixed(3),dx:+dx.toFixed(5),dz:+dz.toFixed(5),ry:F.ry,y:F.y,rise:F.rise,off};break;}}}});
