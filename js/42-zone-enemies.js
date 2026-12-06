@@ -1254,6 +1254,25 @@ function unlockFoe(e){if(!e)return e;e.locked=false;e.minLevel=1;if(e.mesh)e.mes
 
 // v80 S135 — one of them sees you, the rest of the camp hears: everyone within reach wakes
 function alertPack(e,r){try{const E=(activeZoneId==='world'&&ZONES.world)?ZONES.world.enemies:(typeof ZE!=='undefined'?ZE:[]);for(const o of E){if(o===e||o.dead||o.alert)continue;if(typeof beastAtPeace==='function'&&beastAtPeace(o)){if(!(e._struck||e.hp<e.maxHp))continue;o._struck=true;} /* S777 — the Wolf-Mother's Cloak: a beast wakes only for a packmate you struck, and then stays awake */if(Math.hypot(o.x-e.x,o.z-e.z)<r)o.alert=true;}if(typeof foePackForm==='function')foePackForm(e,E,r); /* S2920 — the pack it woke, for the break */}catch(err){}}
+// S3096 — #2509 A (Michael, 6 Dec 2026): a camp wakes whole. When one foe of a site (a camp, a glade, a lair: siteCreatures gives
+// each its _site) wakes, by sight, a blow, a spell or a call, every living foe of that site wakes with it, however far apart they
+// stand; a foe of no site keeps alertPack's 16 m call. Read each tick of the open world's foes, so every way of waking counts. The
+// beasts the Wolf-Mother's Cloak keeps at peace, a wild animal (it answers on its own rule), and a sleeping, dormant or disguised foe
+// are left as they are. While any of the site's foes that is awake stands within the forget distance of you, a far one keeps up the
+// fight (foeSiteFight), or an archer 32 m off woke and forgot you on the next tick.
+function foeSiteWake(e){
+  if(!e||!e._site)return 0;if(!e.alert){e._siteAwake=false;return 0;}if(e._siteAwake)return 0;e._siteAwake=true;
+  const E=(ZONES.world&&ZONES.world.enemies)||[];let n=0;const struck=!!(e._struck||e.hp<e.maxHp);
+  for(const o of E){if(o===e||!o||o.dead||o.alert||o._site!==e._site||o.wild||o.dormant||o.disguised||o.cloakSleep)continue;
+    if(typeof beastAtPeace==='function'&&beastAtPeace(o)&&!struck)continue;o.alert=true;o._siteAwake=true;n++;}
+  if(typeof foePackForm==='function')foePackForm(e,E,16);
+  return n;
+}
+function foeSiteFight(e,reach){
+  if(!e||!e._site)return false;const E=(ZONES.world&&ZONES.world.enemies)||[];
+  for(const o of E){if(o===e||!o||o.dead||!o.alert||o._site!==e._site)continue;const T=targetOf(o);if(Math.hypot(o.x-T.x,o.z-T.z)<=reach)return true;}
+  return false;
+}
 // v80 S135 — an archer's arrow: a shaft that flies flat at the player and can be blocked
 const ZARROWS=[];
 function fireZoneArrow(e,sc){const T=targetOf(e),ax=T.x-e.x,az=T.z-e.z,ad=Math.hypot(ax,az)||1;
@@ -1559,7 +1578,8 @@ function tickZoneEnemies(dt,now,sc){
       }
       if(los){ e.alert = true; alertPack(e, _inWorld?16:10); }
     }
-    if(e.alert && dist > (_inWorld?30:18)) e.alert = false;
+    if(_inWorld&&e._site)foeSiteWake(e); /* S3096 — #2509 A: a camp wakes whole */
+    if(e.alert && dist > (_inWorld?30:18) && !(_inWorld&&e._site&&foeSiteFight(e,30))) e.alert = false; /* S3096 — a site's far foe fights on while one of its own is near you */
     // v61c2 — Bosses are ALWAYS alert. The fight starts on entry and doesn't
     // soft-disengage if the player kites past 18u. Ashenmoor's village square
     // is small enough this rarely matters in practice, but explicit here so

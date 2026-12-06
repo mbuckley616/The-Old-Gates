@@ -151,6 +151,34 @@ const strayFirst = await page.evaluate(() => { _clearU(); const o = _open(); px 
 console.log(' strayFirst', JSON.stringify(strayFirst));
 check(`a stray that wakes first 6 m off a camp's edge leaves the camp whole: one pack of ${strayFirst.n} led by its ${strayFirst.leader}, the strays a pack of ${strayFirst.strayN} with no camper in it; the Captain falls and ${strayFirst.routed} run`,
   strayFirst.one && strayFirst.n === 5 && strayFirst.leader === 'Bandit Captain' && strayFirst.strayClean && strayFirst.strayN === 2 && strayFirst.broken && strayFirst.routed === 4, strayFirst);
+// 1d. S3096 — #2509 A (Michael, 6 Dec 2026): a camp wakes whole. Dunowen Camp's five over 31 m: the Captain at 2 m sees you, and the
+// Bandit at 6 m, the two Archers at 22 and 30 m and the Bandit at 28 m wake with him; the archers shoot; a foe of no site 25 m the
+// other way does not wake. Walk 120 m off and the whole camp forgets you.
+const whole = await page.evaluate(() => { forceTime(12); _clearU();
+  /* dry land the camp's whole length (the archers step and shoot only there; _open can find a spot in the sea), no solid within 3 m of its line */
+  const t = WORLD.siteAnywhere('dunmore'); let o = null;
+  for (let a = 0; a < 400 && !o; a++) { const x = t.x - 250 + (a % 20) * 25, z = t.z - 250 + Math.floor(a / 20) * 25; if (Math.hypot(x - t.x, z - t.z) < 110) continue; let ok = true;
+    for (let d = -27; d <= 34 && ok; d += 1) for (let i = -6; i <= 6; i++) { const qx = x + i * .5, qz = z - d; if (currentZoneSolid(qx, qz) || worldH(qx, qz) < 1) { ok = false; break; } }
+    if (ok) o = { x, z }; }
+  if (!o) return { none: true }; px = o.x; pz = o.z; yaw = 0; PHP = 1e6;
+  const lay = [['Bandit Captain', 2], ['Bandit', 6], ['Bandit Archer', 22], ['Bandit', 28], ['Bandit Archer', 30]];
+  const P = lay.map(([k, d], i) => { const e = _spawnU(k, o.x + (i % 2 ? 1.5 : -1.5), o.z - d); e._site = 'test:dunowen'; e.hp = e.maxHp = 1e5; return e; });
+  const stray = _spawnU('Bandit', o.x, o.z + 25);
+  P[0].alert = true; _drive(() => { PHP = 1e6; dead = false; return false; }, 2);
+  const up = e => !!(e.alert || e._agg); /* an archer's alert becomes _agg, its shooting state (tickBehaviours) */ const woke = P.filter(up).length, strayUp = !!stray.alert, one = P.every(e => e._pack && e._pack === P[0]._pack);
+  const arch = P.filter(e => /Archer/.test(e.name)); const shot = arch.map(() => 0), last = arch.map(e => e._loosedAt);
+  let farAwake = 0, n = 0;
+  _drive(() => { PHP = 1e6; dead = false; blocking = false; n++; arch.forEach((e, i) => { if (e._loosedAt != null && e._loosedAt !== last[i]) { last[i] = e._loosedAt; shot[i]++; } });
+    if (up(P[4])) farAwake++; return false; }, 900);
+  const archD = arch.map(e => +Math.hypot(e.x - px, e.z - pz).toFixed(1));
+  px = o.x + 120; pz = o.z + 120; _drive(() => { PHP = 1e6; dead = false; return false; }, 120);
+  const after = P.filter(up).length; P.forEach(_dropU); _dropU(stray);
+  return { at: o, woke, one, strayUp, shot, archD, farAwake: +(farAwake / n).toFixed(2), after }; });
+console.log(' whole', JSON.stringify(whole));
+check(`a camp wakes whole (#2509 A): the Captain sees you and ${whole.woke} of 5 wake, one pack, up to 30 m off; a foe of no site 25 m the other way sleeps (${!whole.strayUp})`,
+  !whole.none && whole.woke === 5 && whole.one && !whole.strayUp, whole);
+check(`its archers are in the fight: shots in 15 s ${whole.shot.join(' and ')}; the archer 30 m off awake ${Math.round(whole.farAwake * 100)}% of it; 120 m off, ${whole.after} still awake`,
+  whole.shot.every(k => k >= 1) && whole.farAwake >= .9 && whole.after === 0, whole);
 // 2. four wolves: the first down holds, the second breaks them (ceil(4/2)); they run at 6 m/s
 const wolves = await page.evaluate(() => { _clearU(); const o = _open(); px = o.x; pz = o.z; PHP = 1e6;
   const P = _wake(['Wolf', 'Wolf', 'Wolf', 'Wolf'], 3); const pk = P[0]._pack;
