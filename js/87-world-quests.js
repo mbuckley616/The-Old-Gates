@@ -2541,7 +2541,20 @@ const giver=`${lord.title} ${lord.name}`;
   // drawn by seededRng('market', '<site>:<week>:<i>') under the co-op rules, so the stalls restock each week. A stall is a counter like any
   // other: the town's prices, the market day's ×0.9 and +10%, home prices and the barter all apply. Nothing is saved.
   const MSTALL_NEAR=140,MSTALL_TRADES=['inn','potion','misc'],MSTALL_WARES={inn:'Food',potion:'Remedies',misc:'Odds and ends'},MSTALLS=new Map();let _mstallT=0;
-  function marketStallCount(site){let p=50;try{p=prosperity(site);}catch(e){}return 4+Math.floor(Math.max(0,Math.min(100,p))/25);}
+  function marketStallCount(site,at){let p=50;try{p=prosperity(site);}catch(e){}return 4+Math.floor(Math.max(0,Math.min(100,p))/25)+(marketHarvest(at)?MSTALL_HARVEST.n:0);}
+  /* Session 3075 — seasons in play B (Michael's B on #2448, docs/design/seasons-in-play.md): on market days in Reaping and Leaffall the square
+     holds 2 stalls more, the harvest's, selling the island's food (the pot's three mains and the island's three seconds) at ×0.85; in Thaw and
+     Sowing the last stall sells seed for a house's beds, the island's crops the garden takes, 3 gold a bed (seedItem, 50-travel.js). A month
+     turns on a week's edge (28 days), so a stall's kind holds all its week. Read from the clock and the place; nothing rolled, nothing saved. */
+  const MSTALL_HARVEST={months:[6,7],n:2,x:.85},MSTALL_SEED={months:[0,2]};
+  function marketHarvest(at){return typeof calDay==='function'&&MSTALL_HARVEST.months.includes(calDay(at).month);}
+  function marketSeedTime(at){return typeof calDay==='function'&&MSTALL_SEED.months.includes(calDay(at).month);}
+  function marketStallKind(site,i,at){const n=marketStallCount(site,at);if(marketForeignStall(site,i))return 'foreign';if(marketHarvest(at)&&i>=n-MSTALL_HARVEST.n)return 'harvest';
+    if(marketSeedTime(at)&&i===n-1)return 'seed';return 'stall';}
+  function marketIsle(site){const [ci,cj]=cellOf(site.x,site.z);return nationKeyOf(ci,cj);}
+  function marketHarvestPack(site){const isle=marketIsle(site),rows=['meat','fish','produce'].map(k=>Object.assign({},SURV_ITEMS[k]));
+    for(const k in DISH_SECONDS)if(DISH_SECONDS[k].isle===isle)rows.push(secondItem(k,1));return rows;}
+  function marketSeedPack(site){const isle=marketIsle(site);return Object.keys(DISH_SECONDS).filter(k=>DISH_SECONDS[k].isle===isle&&!GARDEN_UNSOWN.has(k)).map(k=>seedItem(k,1));}
   function marketStallSpots(site){const S=SETTLE.get(site.id),n=marketStallCount(site),out=[];const ck=n+'',C=S&&(S._mspots||(S._mspots=new Map()));if(C&&C.has(ck))return C.get(ck).map(o=>Object.assign({},o)); /* S2741 — kept by the town and the count: the tick asks every second */
     for(const a of ((S&&S._stallAt)||[])){if(out.length>=n)break;const dx=a.x-site.x,dz=a.z-site.z,L=Math.hypot(dx,dz)||1;out.push({x:a.x+dx/L*1.3,z:a.z+dz/L*1.3,ang:Math.atan2(-dx,-dz),stall:true});}
     const r=seededRng('marketspots',site.id);for(let k=0;out.length<n&&k<n*12;k++){const a=r()*Math.PI*2,d=10+r()*4,x=site.x+Math.cos(a)*d,z=site.z+Math.sin(a)*d;
@@ -2555,7 +2568,10 @@ const giver=`${lord.title} ${lord.name}`;
   function marketStallPack(site,i,week){const r=seededRng('market',site.id+':'+week+':'+i),trade=MSTALL_TRADES[(i+Math.floor(r()*3))%3],src=(typeof SHOP_STOCK!=='undefined'&&SHOP_STOCK[trade])||[];
     const idx=src.map((_,k)=>k);for(let k=idx.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[idx[k],idx[j]]=[idx[j],idx[k]];}
     const n=Math.min(src.length,4+Math.floor(r()*4));return {trade,rows:idx.slice(0,n).sort((x,y)=>x-y).map(k=>Object.assign({},src[k]))};}
-  function marketStallHouse(site,i,name){const w=marketWeek();if(marketForeignStall(site,i)){const F=marketForeignPack(site,w),N=F.isles.map(k=>NATIONS[k].name).join(' and ');
+  function marketStallHouse(site,i,name){const w=marketWeek();const K=marketStallKind(site,i);
+    if(K==='harvest')return {id:site.id+':market:'+i,name:`The Harvest, ${site.name}’s market`,keeper:name,type:'misc',siteId:site.id,pack:marketHarvestPack(site),marketStall:true,stallMul:MSTALL_HARVEST.x};
+    if(K==='seed')return {id:site.id+':market:'+i,name:`Seed, ${site.name}’s market`,keeper:name,type:'misc',siteId:site.id,pack:marketSeedPack(site),marketStall:true};
+    if(marketForeignStall(site,i)){const F=marketForeignPack(site,w),N=F.isles.map(k=>NATIONS[k].name).join(' and ');
       return {id:site.id+':market:'+i,name:`From ${N}, ${site.name}’s market`,keeper:name,type:'misc',siteId:site.id,pack:F.rows,marketStall:true,foreign:F.isles.slice(),foreignMul:MSTALL_FOREIGN};}
     const P=marketStallPack(site,i,w);return {id:site.id+':market:'+i,name:`${MSTALL_WARES[P.trade]}, ${site.name}’s market`,keeper:name,type:P.trade==='potion'?'potion':'misc',siteId:site.id,pack:P.rows,marketStall:true};}
   /* S2713 — a port's foreign stall (#1971 B, docs/design/a-towns-day.md: "one stall sells a single crate's worth of the other islands'
@@ -4694,6 +4710,7 @@ const giver=`${lord.title} ${lord.name}`;
   // S498 — what the calendar owes you (DECISION #132, part B; the Journal's Due view): every dated thing already kept,
   // as {at, icon, text}, soonest first. The rent from the towns you own, the ship on the shipwright's slip, the masons at
   // a town, the room you have let, the coach seat held. Read from the absolute clock alone.
+  const DUE_LEAN=[10,11]; /* Wolfmonth and Lean, the cargo's dear grain (CARGO_SEASON) */
   function calendarDue(){
     const now=worldState.gameTimeAbsMinutes||0,out=[];
     const r=rentSum();if(r.n)out.push({at:(Math.floor(now/(1440*7))+1)*1440*7,icon:'🪙',text:`Rent from ${r.n===1?'your town':`your ${r.n} towns`}, about ${r.sum} gold at today’s prosperity.`});
@@ -4705,6 +4722,7 @@ const giver=`${lord.title} ${lord.name}`;
     const nf=typeof nextFeast==='function'?nextFeast(now):null;if(nf)out.push({at:nf.at,icon:nf.f.ico,text:`${nf.f.name} — ${nf.f.due}`,feast:nf.f.key}); /* S550 — the next feast (today's, on the day) */
     {const nv=nextFestival(now,isleAt(px,pz));if(nv)out.push({at:nv.at,icon:nv.f.ico,text:`${nv.f.name} — ${nv.f.due}`,festival:nv.f.key});} /* S2313 — the next festival of the island you stand on */
     {const nm=nextMarket(now,isleAt(px,pz));if(nm)out.push({at:nm.at,icon:'⚖',text:'Market day in the towns here, 7 to 15: a tenth off what you buy at a counter, a tenth more for what you sell.',market:true});} /* S2642 — the island's market day (#1971 B) */
+    {const c=calDay(now),k=DUE_LEAN.indexOf(c.month);if(k>=0)out.push({at:(c.n-(c.dom-1)+CAL.monthLen*(DUE_LEAN.length-k))*1440,icon:'🌾',text:'Grain is dear in the Mark until Thaw.',lean:true});} /* S3077 — seasons B (#2448): the lean months, to the first of Thaw */
     qActive().forEach(q=>{if(q.due&&!q.done)out.push({at:q.due-1,icon:'📜',text:`${q.title} — for ${q.giver}: ${Math.round((q.reward||0)*1.25)} gold if it is done by then; after it, the work is taken back.`});});
     return out.filter(e=>isFinite(e.at)).sort((a,b)=>a.at-b.at);
   }

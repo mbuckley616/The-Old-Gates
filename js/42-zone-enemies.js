@@ -797,7 +797,11 @@ const WILD_ISLE_KINDS={
      0.4, the Shatterhorn ("a peaceful giant") a browser's walk and 6 at a run, under the Frostmane's 7 for its size */
   'Mossback':{walk:.2,run:.4},'Sailshell':{walk:.2,run:.4},'Shatterhorn':{walk:.8,run:6},
   /* S3048 — the tawny owl (OG-142; bodies Session 3032): a bird of the night wood that hops on the ground and soars off as the Crag Hawk does */
-  'Tawny Owl':{walk:.3,run:10,fly:true}};
+  'Tawny Owl':{walk:.3,run:10,fly:true},
+  /* S3078 — the spirit stag (OG-142's rare sight; Michael's C on #2430, its body bodies Session 3051): the Crownstag's pace. Its pool of
+     light on the ground (the kit's SPIRIT_POOL: a cool white point light 1.25 m up, 9 m reach) is a light in its group, which the world's
+     light pool takes over (sweepLights) */
+  'Spirit Stag':{walk:1.1,run:9}};
 // S1796 — animals that answer back (Michael's A on #1050): the three the catalogue calls aggressive (the Gatefen Boar, the Icecrab, the
 // Saltspine Monitor) graze as the rest do and never bolt, but one you strike or come within WILD_ANSWER.near of turns on you (e.angry) and
 // fights as a foe with the hostile Boar's blow (5, every 1.3 s) and 16 health at tier 1 everywhere; WILD_ANSWER.quit off it gives up and
@@ -1040,6 +1044,7 @@ function buildZoneEnemy(sc,sol,x,z,type,variantKey,zOpts){
   }
   else if(d.wild&&((WOLF_KINDS[type]&&(WOLF_KINDS[type].wild||WOLF_KINDS[type].farm))||(typeof BIRD!=='undefined'&&BIRD[type])||(typeof SWIMMER!=='undefined'&&SWIMMER[type]&&(d.swim||SWIMMER[type].land)))){ /* S1769 — or one of the islands' on the land path (a snake, a lizard, a frog, a beetle, a crab) */ /* S1759 — or a trout (buildSwimmer) */ /* S1711 — or a bird (buildBird) */ /* S1707 — a peaceful animal at its own size, its kit body keyed by the spawner's id (a hind by it, S1706) */
     wolfRig=buildAnimal(type,zOpts&&zOpts.key!=null?zOpts.key:null,zOpts&&zOpts.island); /* S1769 — the island's coat (S1721) */g.add(wolfRig.root);limbs.torso=wolfRig.mesh;limbs.wolf=wolfRig;
+    if(type==='Spirit Stag'){const L=new THREE.PointLight(0xa8ccff,1.4,9);L.position.y=1.25;L.name='spirit pool';g.add(L);} /* S3078 — its pool of light on the grass (SPIRIT_POOL's colour, 1.25 m up, 9 m), a street lamp's strength; the world's light pool takes it over */
   }
   else if(zShapeExtra(type,d,g,mat,sc2,limbs)){}
   else if((d.shape==='wolf'||type==='Cave Bear')&&WOLF_KINDS[type]){ // v80 S166 (S223: and the Cave Bear, still a brute) — the wolf family on the shape kit: one skinned mesh, planted paws

@@ -97,7 +97,7 @@ check('by home: at Dunmore a Gatelands-made piece is ×0.85 to buy and to sell, 
 const stalls = await page.evaluate(() => { const set = (d, h) => { worldState.gameTimeAbsMinutes = 1440 * d + h * 60; worldState.gameTimeMinutes = h * 60; };
   const S = WORLD.settle.get('dunmore'), t = S.site; px = t.x + 3; pz = t.z + 3; const o = {};
   const tick = () => { _mstallT = 0; tickMarketStalls(); return [...MSTALLS.values()].filter(D => D.site === 'dunmore'); };
-  set(1, 10); const L = tick(); o.n = L.length; o.want = 4 + Math.floor(prosperity(t) / 25); o.onSquare = L.every(D => Math.hypot(D.npc.g.position.x - t.x, D.npc.g.position.z - t.z) < 16);
+  set(1, 10); const L = tick(); o.n = L.length; o.want = 4 + Math.floor(prosperity(t) / 25) + 2; /* S3075 — day 1 is in Reaping: the harvest's two more */ o.onSquare = L.every(D => Math.hypot(D.npc.g.position.x - t.x, D.npc.g.position.z - t.z) < 16);
   o.npcs = L.every(D => npcs.includes(D.npc) && D.npc.def.topics.some(c => c.trade));
   // S2698 — each stall's keeper has a name of their own: none twice on the square, none a keeper's, resident's or townsperson's of the town;
   // past the bank's free names (Dunmore leaves 5 of 24 for 6 stalls) only as many as it is short; the same names when drawn again
@@ -181,5 +181,33 @@ check(`a port's foreign stall (${foreign.port}: "${foreign.name}"): the Mark's a
 check('the foreign stall sells at the counter\'s price ×1.3 (the import\'s ×1.2 and market day\'s ×0.9 under it)', Math.abs(foreign.stall / foreign.counter - 1.3) < .03, { stall: foreign.stall, counter: foreign.counter });
 check('the day before Dunmore\'s market its road carries one merchant more, from the far end bound for Dunmore, 6 to 18; the day\'s other travellers as rolled; none more on market day itself, and again the eve a week on',
   !!foreign.road && foreign.road.mk.length >= 1 && foreign.road.mk.some(m => m.kind === 'merchant' && m.to === 'dunmore' && m.from !== foreign.road.dunEnd && m.h >= 6 && m.h < 18) && foreign.road.n === foreign.road.base + foreign.road.mk.length && foreign.road.sameRest && foreign.road.onDay === 0 && foreign.road.eveAgain === 1, foreign.road);
+// S3075: seasons in play B (Michael's B on #2448). On market days in Reaping and Leaffall the square holds 2 stalls more, the harvest's,
+// selling the island's food at ×0.85; in Thaw and Sowing the last stall sells seed for a house's beds, 3 gold a bed; Highsun has neither.
+const seasons = await page.evaluate(() => { const set = (d, h) => { worldState.gameTimeAbsMinutes = 1440 * d + h * 60; worldState.gameTimeMinutes = h * 60; };
+  const S = WORLD.settle.get('dunmore'), t = S.site, base = 4 + Math.floor(prosperity(t) / 25), o = { base }, ch0 = currentHouse, ii = window.isInterior;
+  const at = d => { set(d, 10); const n = marketStallCount(t); return { month: CAL.monthNames[calDay().month], on: marketOn(t.id), n, kinds: Array.from({ length: n }, (_, i) => marketStallKind(t, i)) }; };
+  o.reaping = at(1); o.leaffall = at(29); o.lean = at(141); o.highsun = at(309); o.thaw = at(169); o.sowing = at(225); o.lambing = at(197);
+  set(1, 10); const H = marketStallHouse(t, o.reaping.n - 1, 'X'), P = marketStallHouse(t, 0, 'Y'); o.harvest = { name: H.name, rows: H.pack.map(r => r.name), mul: H.stallMul };
+  window.isInterior = () => true; const pr = Object.assign({}, H.pack.find(r => r.food === 'produce'), { buyPrice: 100 });
+  currentHouse = H; o.harvest.cost = shopCost(pr); currentHouse = P; o.harvest.plain = shopCost(Object.assign({}, pr));
+  set(169, 10); const Sd = marketStallHouse(t, o.thaw.n - 1, 'Z'); o.seed = { name: Sd.name, rows: Sd.pack.map(r => r.name + ':' + r.buyPrice + ':' + r.sow) };
+  currentHouse = ch0; window.isInterior = ii;
+  // a seed sows a bed as its second does, and never goes into a pot
+  const h = S.houses.find(x => x.type === 'home'), hm = window.homeMine, hf = window.homeFitted, G = worldState.garden || (worldState.garden = {}), g0 = G[h.id];
+  window.homeMine = () => true; window.homeFitted = () => true; delete G[h.id];
+  try { BAG.push(seedItem('oats', 1)); const rows = gardenRows(h, (a, l) => `<b data-a="${a}">${l}</b>`); o.sow = { offered: /Sow oats/.test(rows), r: gardenPlant(h, 0, 'second', 'oats'), left: BAG.filter(b => b && b.sow).length, bed: gardenBeds(h)[0] && gardenBeds(h)[0].s,
+      pot: BAG.some(b => b && b.second === 'oats') };
+    o.saved = _serItem(seedItem('rye', 2)); } catch (e) { o.err = e.message; }
+  finally { window.homeMine = hm; window.homeFitted = hf; if (g0) G[h.id] = g0; else delete G[h.id]; }
+  set(1, 10); return o; });
+console.log(JSON.stringify(seasons));
+check('seasons B: Reaping and Leaffall\'s market holds 2 stalls more, the harvest\'s (the last two); Highsun, Lambing and Lean as ever; Thaw and Sowing\'s last stall sells seed',
+  seasons.reaping.on && seasons.reaping.n === seasons.base + 2 && seasons.reaping.kinds.slice(-2).join() === 'harvest,harvest' && seasons.reaping.kinds.filter(k => k === 'harvest').length === 2
+  && seasons.leaffall.n === seasons.base + 2 && seasons.highsun.on && seasons.highsun.n === seasons.base && seasons.highsun.kinds.every(k => k === 'stall') && seasons.lambing.kinds.every(k => k === 'stall') && seasons.lean.n === seasons.base && seasons.lean.kinds.every(k => k === 'stall') && seasons.highsun.month === 'Highsun' && seasons.lean.month === 'Lean'
+  && seasons.thaw.on && seasons.thaw.n === seasons.base && seasons.thaw.kinds.at(-1) === 'seed' && seasons.thaw.kinds.filter(k => k === 'seed').length === 1 && seasons.sowing.kinds.at(-1) === 'seed', seasons);
+check('the harvest stall sells the Gatelands\' food (the three mains, oats, apples and butter) at ×0.85 a stall\'s price',
+  /^The Harvest, Dunmore/.test(seasons.harvest.name) && seasons.harvest.rows.join() === 'Raw Meat,Fresh Fish,Root Vegetables,Oats,Apples,Butter' && Math.abs(seasons.harvest.cost / seasons.harvest.plain - .85) < .02, seasons.harvest);
+check('the spring stall sells the Gatelands\' bed crops as seed, 3 gold a bed; a seed sows a bed as its second does, is offered for sowing, is no second for the pot, and keeps its kind through the save',
+  /^Seed, Dunmore/.test(seasons.seed.name) && seasons.seed.rows.join() === 'Seed Oats:3:oats,Seed Apples:3:apples' && seasons.sow && seasons.sow.offered && seasons.sow.r.done && seasons.sow.left === 0 && seasons.sow.bed === 'oats' && !seasons.sow.pot && seasons.saved && seasons.saved.sow === 'rye' && seasons.saved.qty === 2, seasons);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

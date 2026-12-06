@@ -89,7 +89,7 @@ const IS = await page.evaluate(() => {
   for (const I in B) { const ks = new Set(); let bare = 0; for (const b of B[I]) { let any = 0; for (const c of ['tree', 'water', 'sand', 'house', 'rock', 'open']) herbCandidates(b, c, I).forEach(([k]) => { ks.add(k); any++; }); if (!any) bare++; }
     o.cand[I] = { n: ks.size, wrong: [...ks].filter(k => herbIsland(k) !== I), bare }; }
   const pt = {}; for (let j = 0; j < GRID && Object.keys(pt).length < 3; j++) for (let i = 0; i < GRID; i++) { if (!isLandCell(i, j)) continue; const n = nationKeyOf(i, j); if (!pt[n]) pt[n] = [i * SIZE + SIZE / 2, j * SIZE + SIZE / 2]; }
-  { const m = herbCandidates('forest', 'tree', 'mark'), wb = m.find(c => c[0] === 'wolfsbane'), fc = m.find(c => c[0] === 'frostcap'); o.wolf = wb && { w: wb[1], other: fc && fc[1], gl: herbCandidates('forest', 'tree', 'gatelands').some(c => c[0] === 'wolfsbane') }; }
+  { const m = herbCandidates('forest', 'tree', 'mark'), wb = m.find(c => c[0] === 'wolfsbane'), fc = m.find(c => c[0] === 'frostcap'); o.wolf = wb && { w: wb[2], other: fc && fc[2], /* S3076 — the weight before the season's */ gl: herbCandidates('forest', 'tree', 'gatelands').some(c => c[0] === 'wolfsbane') }; }
   const sx = px, sz = pz;
   for (const I in pt) { px = pt[I][0]; pz = pt[I][1]; const seen = new Set(); for (let i = 0; i < 400; i++) { const h = randomLootHerb(); if (h) seen.add(herbKeyOf(h)); }
     o.loot[I] = { at: herbIsleHere(), wrong: [...seen].filter(k => herbIsland(k) !== null && herbIsland(k) !== I), n: seen.size }; }
@@ -100,6 +100,26 @@ console.log(JSON.stringify(IS));
 check(`by island: the Gatelands' ${IS.cand.gatelands.n} land herbs, the Mark's ${IS.cand.mark.n}, Aurenne's ${IS.cand.aurenne.n}; none grows on another's ground; no biome of an island bare`,
   ['gatelands', 'mark', 'aurenne'].every(I => !IS.cand[I].wrong.length && IS.cand[I].bare === 0) && IS.cand.mark.n >= 12 && IS.cand.aurenne.n === 11 && IS.cand.gatelands.n >= 15, IS.cand);
 check(`Wolf's Bane grows on the Mark's forest floor, by trees, at a third of a common herb's weight (${JSON.stringify(IS.wolf)})`, IS.wolf && IS.wolf.w === 1 && IS.wolf.other === 3 && !IS.wolf.gl, IS.wolf);
+// S3076 — seasons in play B (#2448; the page's A, *The herbs' year*): a herb's plenty (×2 its weight) and lean (×0.5) by shape: leaves and
+// ferns spring, berries summer, fungi autumn, roots winter, the lean across the year; mosses, the sea's and the gates' none. At the counters
+// food and herbs ×0.85 in their plenty and ×1.2 in their lean (food's are the harvest and the lean months), buying and selling.
+const YR = await page.evaluate(() => { const D = { autumn: 1, winter: 85, spring: 169, summer: 253, wolf: 113 }, o = { w: {}, mul: {} };
+  const w = (b, c, I, k) => { const r = herbCandidates(b, c, I).find(x => x[0] === k); return r && [r[1], r[2]]; };
+  for (const [s, d] of Object.entries(D)) { const at = d * 1440 + 600; worldState.gameTimeAbsMinutes = at;
+    o.w[s] = { fungus: w('forest', 'tree', 'mark', 'frostcap'), moss: w('tundra', 'rock', 'mark', 'shardmoss'), wolf: w('forest', 'tree', 'mark', 'wolfsbane') };
+    o.mul[s] = { oats: seasonMul(secondItem('oats', 1)), meat: seasonMul({ ...SURV_ITEMS.meat }), frostcap: seasonMul({ ...HERB_DEF.frostcap.item }), silver: seasonMul({ ...HERB_DEF.silverleaf.item }),
+      moss: seasonMul({ ...HERB_DEF.firemoss.item }), sword: seasonMul({ name: 'Iron Sword', type: 'equip', buyPrice: 50 }), seed: seasonMul(seedItem('oats', 1)) }; }
+  worldState.gameTimeAbsMinutes = D.autumn * 1440 + 600;
+  o.shapes = { frostcap: HERB_DEF.frostcap.shape, silverleaf: HERB_DEF.silverleaf.shape, shardmoss: HERB_DEF.shardmoss.shape };
+  o.guide = { silver: herbWhere('silverleaf'), fire: herbWhere('firemoss'), heart: herbWhere('heartroot'), kelp: Object.keys(HERB_DEF).filter(k => HERB_DEF[k].zone === 'sea').map(herbWhere)[0] };
+  return o; });
+console.log(JSON.stringify(YR));
+check(`the herbs' year: Frostcap (a fungus) weighs ${YR.w.autumn.fungus && YR.w.autumn.fungus[0]} under the Mark's pines in autumn, ${YR.w.spring.fungus && YR.w.spring.fungus[0]} in spring, ${YR.w.summer.fungus && YR.w.summer.fungus[0]} in summer, from 3; Shardmoss and Wolf's Bane the same all year`,
+  YR.shapes.frostcap === 'fungus' && YR.shapes.silverleaf === 'leaf' && YR.w.autumn.fungus[0] === 6 && YR.w.spring.fungus[0] === 1.5 && YR.w.summer.fungus[0] === 3 && YR.w.winter.fungus[0] === 3 && ['autumn', 'winter', 'spring', 'summer'].every(s => YR.w[s].fungus[1] === 3 && YR.w[s].moss[0] === YR.w[s].moss[1] && YR.w[s].moss[0] > 0 && YR.w[s].wolf[0] === 1), YR.w);
+check('the counters\' year: oats and meat ×0.85 at the harvest, ×1.2 in Wolfmonth, ×1 in spring and summer; Frostcap ×0.85 in autumn and ×1.2 in spring, Silverleaf the other way; a moss, a sword and a seed ×1',
+  YR.mul.autumn.oats === .85 && YR.mul.autumn.meat === .85 && YR.mul.wolf.oats === 1.2 && YR.mul.spring.oats === 1 && YR.mul.summer.meat === 1 && YR.mul.autumn.frostcap === .85 && YR.mul.spring.frostcap === 1.2 && YR.mul.summer.frostcap === 1
+  && YR.mul.spring.silver === .85 && YR.mul.autumn.silver === 1.2 && Object.values(YR.mul).every(m => m.moss === 1 && m.sword === 1 && m.seed === 1), YR.mul);
+check(`the field guide names a herb's season: "${YR.guide.silver}"; a moss and the sea's none`, /Plentiful in spring\.$/.test(YR.guide.silver) && /Plentiful in winter\.$/.test(YR.guide.heart) && !/Plentiful/.test(YR.guide.fire) && !/Plentiful/.test(YR.guide.kelp || ''), YR.guide);
 check(`a chest's herbs are its island's: ${Object.entries(IS.loot).map(([I, L]) => `${I} ${L.n} kinds, ${L.wrong.length} wrong`).join('; ')}`, Object.keys(IS.loot).length === 3 && Object.entries(IS.loot).every(([I, L]) => L.at === I && !L.wrong.length && L.n > 3), IS.loot);
 check(`the loaded country round the start (${IS.home}) grows none of the other islands' herbs (${IS.world.join(',') || 'none'})`, IS.home === 'gatelands' && IS.world.length === 0, IS.world);
 // Session 2704: a herb picked is heard (Michael, 25 Nov), by what the plant is: a pick in the world sounds once on the audio clock in its
