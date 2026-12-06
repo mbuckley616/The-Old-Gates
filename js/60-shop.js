@@ -493,6 +493,15 @@ function itemHome(it){if(!it)return null;if(it.make&&SWORD_MAKES[it.make])return
 // the town whose prices a counter keeps: counterSiteId's, or the road's merchant's home town
 function priceSiteId(){if(typeof currentHouse!=='undefined'&&currentHouse&&currentHouse.roadMul)return currentHouse.siteId||null;return counterSiteId();}
 function homeMul(it){const h=itemHome(it);if(!h)return 1;const id=priceSiteId();const n=id&&festIsleOf(id);return n?(n===h?HOME_PRICE.here:HOME_PRICE.abroad):1;}
+// Session 3076 — seasons in play B (Michael's B on #2448, docs/design/seasons-in-play.md, *Counters*): food and herbs ×0.85 in their plenty and
+// ×1.2 in their lean, beside homeMul, at every counter (buying and selling). Food (a main, a second, its seed's crop) is the cargo's grain:
+// plenty at the harvest (Reaping, Leaffall), lean in Wolfmonth and Lean. A herb's plenty and lean are its season by shape (herbSeason,
+// 50-travel.js); a herb with no season (mosses, spikes, the sea's, the gates') and everything else is ×1. Read from the clock: nothing saved.
+const SEASON_PRICE={plenty:.85,lean:1.2},FOOD_YEAR={plenty:[6,7],lean:[10,11]};
+function herbKeyOfItem(it){if(!it||it.type!=='herb'||typeof HERB_DEF==='undefined')return null;itemHome(it);if(!_herbByName)return null;return _herbByName.get(it.name)||null;}
+function seasonMul(it,at){if(!it||typeof calDay!=='function')return 1;
+  if(it.food||it.second){const m=calDay(at).month;return FOOD_YEAR.plenty.includes(m)?SEASON_PRICE.plenty:FOOD_YEAR.lean.includes(m)?SEASON_PRICE.lean:1;}
+  const k=herbKeyOfItem(it),r=k&&typeof herbSeason==='function'?herbSeason(k,at):null;return r==='plenty'?SEASON_PRICE.plenty:r==='lean'?SEASON_PRICE.lean:1;}
 // the next market day of an island, from now (today's while its hours last), as {at} at 7:00
 function nextMarket(at,nation){const now=at!=null?at:((worldState&&worldState.gameTimeAbsMinutes)||0),d0=Math.floor(Math.max(0,now)/1440),wd=marketDayOf(nation);
   for(let d=d0;d<d0+CAL.days.length+1;d++){if(calDay(d*1440).weekday!==wd)continue;if(d===d0&&now-d*1440>=MARKET.to*60)continue;return {at:d*1440+MARKET.from*60};}return null;}
@@ -1203,8 +1212,8 @@ function furWarm(){if(!(typeof cloakOn==='function'&&cloakOn('fur'))&&!(typeof _
 const INN_LEAN={months:[10,11],x:1.25};
 function innLeanMul(it){if(!it||!it.meal||typeof currentHouse==='undefined'||!currentHouse||currentHouse.type!=='inn')return 1;const c=calDay();
   return INN_LEAN.months.includes(c.month)&&!feastOn()?INN_LEAN.x:1;}
-function shopCost(it){const b=it.buyPrice||0;if(it._boughtBack||b<=0)return b;return Math.max(1,Math.round(b*shopMul()*homeMul(it)*innLeanMul(it)*(marketHere()?MARKET.buy:1)*((typeof currentHouse!=='undefined'&&currentHouse&&(currentHouse.foreignMul||currentHouse.stallMul))||1)*(typeof knockMulNow==='function'?knockMulNow():1)*(1-barterPct())));} /* S3075 — a harvest stall's ×0.85 (stallMul); S2650 — a knock's ×1.25 at the door; S2642 — market day ×0.9; S2643 — by home */
-function counterSellPrice(it){const sp=sellPrice(it);return sp<=0?0:counterCap(it,Math.max(1,Math.round(sp*homeMul(it)*(marketHere()?MARKET.sell:1)*(1+barterPct()))));} /* S2642 — market day +10%; S2643 — by home */
+function shopCost(it){const b=it.buyPrice||0;if(it._boughtBack||b<=0)return b;return Math.max(1,Math.round(b*shopMul()*homeMul(it)*seasonMul(it)*innLeanMul(it)*(marketHere()?MARKET.buy:1)*((typeof currentHouse!=='undefined'&&currentHouse&&(currentHouse.foreignMul||currentHouse.stallMul))||1)*(typeof knockMulNow==='function'?knockMulNow():1)*(1-barterPct())));} /* S3075 — a harvest stall's ×0.85 (stallMul); S2650 — a knock's ×1.25 at the door; S2642 — market day ×0.9; S2643 — by home */
+function counterSellPrice(it){const sp=sellPrice(it);return sp<=0?0:counterCap(it,Math.max(1,Math.round(sp*homeMul(it)*seasonMul(it)*(marketHere()?MARKET.sell:1)*(1+barterPct()))));} /* S2642 — market day +10%; S2643 — by home */
 // S2755 — a counter never pays more for a piece than it asks for one like it, less a coin (never under 1). Charisma's quarter,
 // Speech's fifth, Haggle, the cape and market day all raise the sale and cut the price, and from Charisma 50 on a market day
 // the two crossed: a Greater Potion bought for 26 sold back for 28, and at the full 52% an Iron Sword bought for 13 sold for 23.

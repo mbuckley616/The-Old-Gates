@@ -575,10 +575,19 @@ const GUIDE_ISLE={gatelands:'the Gatelands',mark:'the Mark',aurenne:'Aurenne'};
 const GUIDE_GROUND={rock:'on rock',open:'in the open',water:'by water',sand:'on sand',tree:'under trees',house:'by houses'};
 const GUIDE_BIOME={plains:'grassland',forest:'forest',autumn:'the autumn woods',fen:'fen',swamp:'swamp',moor:'moor',tundra:'tundra',coast:'coast',dunes:'dunes',wastes:'the wastes',wasteland:'the wasteland'};
 const GUIDE_GATE={lichenbloom:'On the stone about a steady gate.',gatelotus:'In the grass about a failing gate.',gateresin:'On bare stone about a gate near breaking.',caverglow:'On the walls of a lair’s way in.'};
+// Session 3076 — seasons in play B (#2448; the page's A, *The herbs' year*): each herb has a season of plenty (×2 its weight where herbs are
+// placed, herbCandidates) and a lean one (×0.5), by its shape: leaves and ferns in spring, berries in summer, fungi in autumn, roots in
+// winter; the lean is the season across the year from it. Mosses, spikes and the rest, the sea's and the gates' have none. Nothing goes to
+// zero (the field guide's rule). A chunk reads the season when it is built; nothing is saved.
+const HERB_YEAR={leaf:['spring','autumn'],fern:['spring','autumn'],berry:['summer','winter'],fungus:['autumn','spring'],root:['winter','summer']},HERB_YEAR_W={plenty:2,lean:.5};
+function herbYear(k){const d=typeof HERB_DEF!=='undefined'&&HERB_DEF[k];if(!d||d.zone==='sea'||d.zone==='gate')return null;return HERB_YEAR[d.shape]||null;}
+function herbSeason(k,at){const Y=herbYear(k);if(!Y||typeof calDay!=='function')return null;const s=calDay(at).season;return s===Y[0]?'plenty':s===Y[1]?'lean':null;}
+function herbSeasonW(k,at){const r=herbSeason(k,at);return r?HERB_YEAR_W[r]:1;}
 function herbWhere(k){const d=HERB_DEF[k];if(!d)return '';if(d.zone==='gate')return GUIDE_GATE[k]||'About the gates.';if(d.zone==='sea')return 'On the sea floor, in any island’s waters.';
   const p=herbPlaceOf(k),isle=GUIDE_ISLE[herbIsland(k)]||'the Gatelands';if(!p)return isle[0].toUpperCase()+isle.slice(1)+'.';
   const gr=p.ctx.map(c=>GUIDE_GROUND[c]||c),bi=p.biomes.map(b=>GUIDE_BIOME[b]||b);
-  return (isle[0].toUpperCase()+isle.slice(1))+': '+gr.join(', ')+'; '+bi.join(', ')+'.';}
+  const Y=herbYear(k); /* S3076 — its season of plenty */
+  return (isle[0].toUpperCase()+isle.slice(1))+': '+gr.join(', ')+'; '+bi.join(', ')+'.'+(Y?' Plentiful in '+Y[0]+'.':'');}
 function herbFxLine(k){const fx=HERB_FX[k];if(!fx){const d=HERB_DEF[k];return d&&d.knownDesc||'';}
   return fx.map((f,i)=>herbFxKnown(k,i)?(ALCH_FX[f]?ALCH_FX[f].label:f):'?').join(' · ');}
 // the guide's sections, in HERB_DEF's order: each island's herbs, then the sea's and the gates'
