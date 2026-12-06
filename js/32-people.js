@@ -2751,7 +2751,7 @@ function hbAttach(rig,P){if(rig.hbTintOwed)hbFoeTint(rig,true);const tA=performa
     if(HBODY.cards.test(o.name)||o.parent===by.head)cards.add(o);});
   /* S2041 — a foe in a long cloak takes the hem's bones too (the Cultist, the Rogue Mage, the Marsh Hag: 167 bones); a caped foe's sheet ends
      above the hips and stays at 163. A foe's front has no `upF`: its hanging hands came out through the front edges with it (the hag 6.7 → 15.8 cm) */
-  const fG=rig.foe&&rig.hbG&&rig.hbG.dress;hbCloakLegs(P,!rig.foe||!!(fG&&fG.cloak&&!fG.cape),!rig.foe&&(rig.hbLazy?'you':true));hbHairOnCloak(P);if(rig.hbG&&rig.hbG.dress&&rig.hbG.dress.cape)hbCapeChest(P);if(!rig.foe&&!rig.hbLazy)hbSkirtHeel(P); /* S3098 */
+  const fG=rig.foe&&rig.hbG&&rig.hbG.dress;hbCloakLegs(P,!rig.foe||!!(fG&&fG.cloak&&!fG.cape),!rig.foe&&(rig.hbLazy?'you':true));hbHairOnCloak(P);if(rig.hbG&&rig.hbG.dress&&rig.hbG.dress.cape)hbCapeChest(P);if(!rig.foe&&!rig.hbLazy)hbSkirtHeel(P); /* S3102 */
   // F10 (Session 1256) — a body that is only ever seen near (the player's, rig.hbLazy) bakes its middle level when it is first asked for
   // (hbMid: first person's hands, a bed), not at attach: the bake was 200 to 700 ms of every change of what the player wears
   let mid=null;if(!rig.hbLazy){try{mid=hbMerge(P,cards);}catch(e){rig.root.remove(W);rig.hbFail=true;console.warn('F4: the middle level failed for',rig.g.hbKey,e);return;}mid.geometry.boundingSphere=sph.clone();root.add(mid);
@@ -2957,7 +2957,7 @@ function hbCloakLegs(P,heel,front){const sk=P.skeleton,by=P.byName,ix=n=>by[n]?s
       pa.needsUpdate=si.needsUpdate=sw.needsUpdate=true;}}
   if(hem)P.hem=hem;return P.cloakLegs={n,apron:na};}
 const HB_CLOAK_APRON=[.94,.8];
-/* S3098 — a long skirt with no long cloak over it: the back of the skirt and the trailing heel. The pack weights a skirt to the thighs
+/* S3102 — a long skirt with no long cloak over it: the back of the skirt and the trailing heel. The pack weights a skirt to the thighs
    and shins, so a leg trailing behind the hips bent its knee and lifted its boot back out through the skirt's back panel (Bríd of
    Dunmore, `docs/prototypes/f4/skirtheel-3098.jpg`). The long cloak's hem bones (S1989, S2026) already answer this for a cloak: here a
    skirt alone takes the middle and side bones, its points behind the hips eased in from `low` of the way from the hips to the knee,
