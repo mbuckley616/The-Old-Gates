@@ -197,7 +197,7 @@ const seasons = await page.evaluate(() => { const set = (d, h) => { worldState.g
   window.homeMine = () => true; window.homeFitted = () => true; delete G[h.id];
   try { BAG.push(seedItem('oats', 1)); const rows = gardenRows(h, (a, l) => `<b data-a="${a}">${l}</b>`); o.sow = { offered: /Sow oats/.test(rows), r: gardenPlant(h, 0, 'second', 'oats'), left: BAG.filter(b => b && b.sow).length, bed: gardenBeds(h)[0] && gardenBeds(h)[0].s,
       pot: BAG.some(b => b && b.second === 'oats') };
-    /* S3095 — Michael's B on #2499: the seed's bed gives 6, a bed sown from the crop 4 */
+    /* S3097 — Michael's B on #2499: the seed's bed gives 6, a bed sown from the crop 4 */
     o.sow.seedBed = !!gardenBeds(h)[0].seed; BAG.push(secondItem('oats', 1)); o.sow.crop = gardenPlant(h, 1, 'second', 'oats'); o.sow.cropSeed = !!(gardenBeds(h)[1] && gardenBeds(h)[1].seed);
     gardenBeds(h).forEach(e => { if (e) e.at -= 20 * 1440; }); const n0 = bagCount(b => b.second === 'oats'); o.sow.got = [gardenTake(h, 0).got, gardenTake(h, 1).got];
     o.sow.gain = bagCount(b => b.second === 'oats') - n0; bagTake(b => b.second === 'oats', o.sow.gain);

@@ -1254,7 +1254,7 @@ function unlockFoe(e){if(!e)return e;e.locked=false;e.minLevel=1;if(e.mesh)e.mes
 
 // v80 S135 — one of them sees you, the rest of the camp hears: everyone within reach wakes
 function alertPack(e,r){try{const E=(activeZoneId==='world'&&ZONES.world)?ZONES.world.enemies:(typeof ZE!=='undefined'?ZE:[]);for(const o of E){if(o===e||o.dead||o.alert)continue;if(typeof beastAtPeace==='function'&&beastAtPeace(o)){if(!(e._struck||e.hp<e.maxHp))continue;o._struck=true;} /* S777 — the Wolf-Mother's Cloak: a beast wakes only for a packmate you struck, and then stays awake */if(Math.hypot(o.x-e.x,o.z-e.z)<r)o.alert=true;}if(typeof foePackForm==='function')foePackForm(e,E,r); /* S2920 — the pack it woke, for the break */}catch(err){}}
-// S3094 — #2509 A (Michael, 6 Dec 2026): a camp wakes whole. When one foe of a site (a camp, a glade, a lair: siteCreatures gives
+// S3096 — #2509 A (Michael, 6 Dec 2026): a camp wakes whole. When one foe of a site (a camp, a glade, a lair: siteCreatures gives
 // each its _site) wakes, by sight, a blow, a spell or a call, every living foe of that site wakes with it, however far apart they
 // stand; a foe of no site keeps alertPack's 16 m call. Read each tick of the open world's foes, so every way of waking counts. The
 // beasts the Wolf-Mother's Cloak keeps at peace, a wild animal (it answers on its own rule), and a sleeping, dormant or disguised foe
@@ -1578,8 +1578,8 @@ function tickZoneEnemies(dt,now,sc){
       }
       if(los){ e.alert = true; alertPack(e, _inWorld?16:10); }
     }
-    if(_inWorld&&e._site)foeSiteWake(e); /* S3094 — #2509 A: a camp wakes whole */
-    if(e.alert && dist > (_inWorld?30:18) && !(_inWorld&&e._site&&foeSiteFight(e,30))) e.alert = false; /* S3094 — a site's far foe fights on while one of its own is near you */
+    if(_inWorld&&e._site)foeSiteWake(e); /* S3096 — #2509 A: a camp wakes whole */
+    if(e.alert && dist > (_inWorld?30:18) && !(_inWorld&&e._site&&foeSiteFight(e,30))) e.alert = false; /* S3096 — a site's far foe fights on while one of its own is near you */
     // v61c2 — Bosses are ALWAYS alert. The fight starts on entry and doesn't
     // soft-disengage if the player kites past 18u. Ashenmoor's village square
     // is small enough this rarely matters in practice, but explicit here so

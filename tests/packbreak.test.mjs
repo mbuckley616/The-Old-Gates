@@ -151,7 +151,7 @@ const strayFirst = await page.evaluate(() => { _clearU(); const o = _open(); px 
 console.log(' strayFirst', JSON.stringify(strayFirst));
 check(`a stray that wakes first 6 m off a camp's edge leaves the camp whole: one pack of ${strayFirst.n} led by its ${strayFirst.leader}, the strays a pack of ${strayFirst.strayN} with no camper in it; the Captain falls and ${strayFirst.routed} run`,
   strayFirst.one && strayFirst.n === 5 && strayFirst.leader === 'Bandit Captain' && strayFirst.strayClean && strayFirst.strayN === 2 && strayFirst.broken && strayFirst.routed === 4, strayFirst);
-// 1d. S3094 — #2509 A (Michael, 6 Dec 2026): a camp wakes whole. Dunowen Camp's five over 31 m: the Captain at 2 m sees you, and the
+// 1d. S3096 — #2509 A (Michael, 6 Dec 2026): a camp wakes whole. Dunowen Camp's five over 31 m: the Captain at 2 m sees you, and the
 // Bandit at 6 m, the two Archers at 22 and 30 m and the Bandit at 28 m wake with him; the archers shoot; a foe of no site 25 m the
 // other way does not wake. Walk 120 m off and the whole camp forgets you.
 const whole = await page.evaluate(() => { forceTime(12); _clearU();

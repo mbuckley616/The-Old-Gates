@@ -1441,7 +1441,7 @@ function useJarThing(){const r=jarMeal();showMsg(r.done?`The ${r.name.toLowerCas
 // `worldState.garden[houseId]`, four entries, each null or {k:'second', s} or {k:'herb', item}, with `at`; sowing and gathering are the
 // two named actions (`gardenPlant`, `gardenTake`). The page's yields are fixed numbers, so no stream is drawn.
 const GARDEN_BEDS=4,GARDEN_DAYS=5,GARDEN_SECOND=4,GARDEN_HERB=3;
-// Session 3095 — Michael's B on #2499: a bed sown from the spring market's seed yields 6, not 4 (the seed costs 3 gold a bed, as before; the
+// Session 3097 — Michael's B on #2499: a bed sown from the spring market's seed yields 6, not 4 (the seed costs 3 gold a bed, as before; the
 // crop sown as it is still yields 4). Kept on the bed (`seed`), so a bed sown before this reads 4. Seed is sown before the crop when you hold both.
 const GARDEN_SEED=6;
 // Session 3071 — seasons in play B (Michael's B on #2448), the garden's year: a bed sown in spring or summer is ready in 5 days, in autumn 7,
@@ -1465,14 +1465,14 @@ function gardenPlant(h,bi,what,v){if(!homeMine(h)||!homeFitted(h,'garden'))retur
   return {done:false,why:''};}
 // gather a bed that is ready. Returns {done, got} or {done:false, why}
 function gardenTake(h,bi){const L=gardenBeds(h),e=L[bi];if(!e)return {done:false,why:'The bed is bare.'};if(!gardenReady(e))return {done:false,why:'It is not ready.'};
-  const it=e.k==='second'?secondItem(e.s,e.seed?GARDEN_SEED:GARDEN_SECOND):{...e.item,qty:GARDEN_HERB}; /* S3095 — from seed, 6 */if(typeof canCarry==='function'&&!canCarry(it))return {done:false,why:'Too heavy to carry!'};
+  const it=e.k==='second'?secondItem(e.s,e.seed?GARDEN_SEED:GARDEN_SECOND):{...e.item,qty:GARDEN_HERB}; /* S3097 — from seed, 6 */if(typeof canCarry==='function'&&!canCarry(it))return {done:false,why:'Too heavy to carry!'};
   bagAdd(it);L[bi]=null;skillUse(e.k==='second'?'cooking':'alchemy',1,'garden:'+h.id+':'+bi+':'+e.at);return {done:true,got:`${it.qty} ${it.name}`};}
 function gardenLeft(e){const m=Math.max(0,gardenDays(e)*1440-(gameMinNow()-e.at)),H=Math.ceil(m/60),d=Math.floor(H/24),hh=H%24; /* S2220 — the hours ceiled before the days are taken, so 7,199.9 minutes is 5 d, not 4 d 24 h */return d?(hh?`${d} d ${hh} h`:`${d} d`):`${hh} h`;}
 // the beds' rows on the house's page
 function gardenRows(h,btn){const L=gardenBeds(h),secs=gardenSeconds(h).filter(k=>bagCount(b=>b.second===k||b.sow===k)>0) /* S3075 — or its seed */,herbs=[...new Set(BAG.filter(b=>b&&b.type==='herb'&&!b.spec).map(b=>b.name))]; /* S2220 — a rare specimen is not offered: gardenPlant refuses it (S2160) */
   let s='';L.forEach((e,bi)=>{s+=`<div style="padding-left:12px">Bed ${bi+1}: `;
-    if(e){const nm=e.k==='second'?DISH_SECONDS[e.s].name+(e.seed?', from seed':''):e.item.name; /* S3095 */s+=`${nm} <i style="font-size:12px;color:#8a7050">${gardenReady(e)?'ready':gardenLeft(e)+' more'}</i> `+btn('bed:'+bi+':take','Gather',gardenReady(e));}
-    else{s+='<i style="font-size:12px;color:#8a7050">bare</i> ';secs.forEach(k=>{s+=btn('bed:'+bi+':second',`Sow ${DISH_SECONDS[k].name.toLowerCase()}${bagCount(b=>b.sow===k)>0?' from seed':''}`,true) /* S3095 — seed first, and it yields 6 */.replace('data-a=',`data-v="${k}" data-a=`);});
+    if(e){const nm=e.k==='second'?DISH_SECONDS[e.s].name+(e.seed?', from seed':''):e.item.name; /* S3097 */s+=`${nm} <i style="font-size:12px;color:#8a7050">${gardenReady(e)?'ready':gardenLeft(e)+' more'}</i> `+btn('bed:'+bi+':take','Gather',gardenReady(e));}
+    else{s+='<i style="font-size:12px;color:#8a7050">bare</i> ';secs.forEach(k=>{s+=btn('bed:'+bi+':second',`Sow ${DISH_SECONDS[k].name.toLowerCase()}${bagCount(b=>b.sow===k)>0?' from seed':''}`,true) /* S3097 — seed first, and it yields 6 */.replace('data-a=',`data-v="${k}" data-a=`);});
       herbs.forEach(n=>{s+=btn('bed:'+bi+':herb',`Plant ${n}`,true).replace('data-a=',`data-v="${n.replace(/"/g,'&quot;')}" data-a=`);});
       if(!secs.length&&!herbs.length)s+='<i style="font-size:12px;color:#8a7050">nothing to sow: this island’s seconds, or a herb you have picked</i>';}
     s+='</div>';});
