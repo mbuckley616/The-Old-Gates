@@ -7,6 +7,13 @@
 // ?jump alone lists every id, and that the player's own saves (their index, Continue, a row in their store, a carried world) read the
 // same after every jump as before. Basic, not bulletproof: it does not judge what each jump shows.
 import { boot, check, localBuild } from './lib/game.mjs';
+const J_SYS = {
+  'lair-master': ['its master stands within 12 m on your floor, roused', s => s.boss && !s.boss.dragon && s.boss.d < 12 && s.boss.floor && s.boss.alert],
+  'lair-dragon': ['the cavern\'s wyrm stands within 15 m on your floor, roused', s => s.boss && s.boss.dragon && s.boss.d < 15 && s.boss.floor && s.boss.alert],
+  'crime-dunmore': ['at the shop\'s strongbox (within 1.5 m) with six picks, its keeper awake in the room', s => s.box && s.box.kind === 'shop' && s.box.d < 1.5 && s.picks === 6 && s.keeper && !s.keeper.asleep],
+  'lockpick': ['the shop door\'s lock open in your hands, live, with six picks', s => s.lockOpen && s.live && s.pins >= 3 && s.picks === 6],
+  'inn-room': ['inside The Bramble Hearth with people in the room', s => s.house === 'The Bramble Hearth' && s.npcs >= 2]
+};
 export async function jumpSuite(shard, of) {
   const g = await boot(); const { page } = g;
   const url = 'file://' + localBuild();
@@ -42,13 +49,13 @@ export async function jumpSuite(shard, of) {
     const t0 = Date.now();
     await page.goto(url + '?jump=' + encodeURIComponent(id));
     await page.waitForFunction(() => typeof JUMP !== 'undefined' && JUMP.ready, null, { polling: 250, timeout: 240000 }).catch(() => {});
-    const r = await page.evaluate((id) => { const J = JUMPS[id], gate = !!(J.at && J.at.door != null), P = J.opening || gate ? null : jumpPlace(J), hidden = i => { const e = document.getElementById(i); return !e || getComputedStyle(e).display === 'none'; };
-      return { ready: JUMP.ready, id: JUMP.id, opening: !!J.opening, gate, gateSeed: gate ? J.at.door : null, lid, world: J.opening || gate ? (activeZoneId === 'dungeon' && scene === dScene) : (lid === 'overworld' && activeZoneId === 'world'), off: J.opening || gate ? 0 : +Math.hypot(px - P.x, pz - P.z).toFixed(1),
+    const r = await page.evaluate((id) => { const J = JUMPS[id], gate = !!(J.at && J.at.door != null), room = !!J.room, P = J.opening || gate || room ? null : jumpPlace(J), hidden = i => { const e = document.getElementById(i); return !e || getComputedStyle(e).display === 'none'; };
+      return { ready: JUMP.ready, id: JUMP.id, opening: !!J.opening, gate, gateSeed: gate ? J.at.door : null, room: room ? 'g_' + J.room.site + '_' + J.room.lot : null, house: currentHouse ? currentHouse.id : null, lid, world: J.opening || gate ? (activeZoneId === 'dungeon' && scene === dScene) : room ? (isInterior() && !!currentHouse && currentHouse.id === 'g_' + J.room.site + '_' + J.room.lot) : (lid === 'overworld' && activeZoneId === 'world'), off: J.opening || gate || room ? 0 : +Math.hypot(px - P.x, pz - P.z).toFixed(1),
         riding: typeof mountRiding === 'function' && mountRiding(), sailing: !!(WORLD.ship && WORLD.ship.sailing), hour: +(worldState.gameTimeMinutes / 60).toFixed(2), want: J.hour,
         title: hidden('ov'), creator: hidden('cc-modal'), intro: hidden('intro-overlay'), popup: (document.getElementById('quest-popup') || { style: {} }).style.display !== 'flex', banner: JUMP.banner > 0, level, hp: PHP, max: maxHP,
         weapon: EQ.weapon && EQ.weapon.name, store: SS.db ? SS.db.name : (SS.fallback ? 'fallback' : null), idxKey: SS_INDEX_KEY, ms: Math.round(JUMP.at) }; }, id);
     const secs = Math.round((Date.now() - t0) / 1000);
-    check(`${id}: reaches play (the open world, the crypt for the opening, the gate for a gate's jump) within ${r.off} m of its spot (${secs} s here, ${r.ms} ms in the page from the call to the arrival)`, r.ready && r.id === id && r.world && r.off < 25, r);
+    check(`${id}: reaches play (the open world, the crypt for the opening, the gate for a gate's jump, the room for a room's) within ${r.off} m of its spot (${secs} s here, ${r.ms} ms in the page from the call to the arrival)`, r.ready && r.id === id && r.world && r.off < 25, r);
     if (r.opening) check(`${id}: the creator's Begin into the crypt, past the title and the creator, its banner up`, r.title && r.creator && r.banner, r);
     else check(`${id}: past the title, the creator, the intro and the quest popup, its banner up`, r.title && r.creator && r.intro && r.popup && r.banner, r);
     if (r.gate) check(`${id}: inside the gate whose door it names (${r.lid})`, r.lid === 'dyn_' + r.gateSeed, r);
@@ -74,6 +81,12 @@ export async function jumpSuite(shard, of) {
       const cows = farm.filter(b => /Cow/.test(b.n) && b.d < 20 && b.ahead > .5), hens = farm.filter(b => /Hen/.test(b.n) && b.d < 70);
       check(`animals: Salthaven's stock in view on arrival (${cows.length} cows ahead within 20 m, ${hens.length} hens within 70 m)`, cows.length >= 2 && hens.length >= 2, farm);
     }
+    // S3063 — the systems lane's backfill four: each stands where its question is asked
+    if (J_SYS[id]) { const s = await page.evaluate(() => { const e = window._lairBoss, X = WORLD.intBox, m = typeof intNPCMesh !== 'undefined' && intNPCMesh;
+        return { boss: e && !e.dead ? { n: e.name, d: +Math.hypot(px - e.x, pz - e.z).toFixed(1), floor: (e.floor || 1) === currentFloor, alert: !!e.alert, dragon: !!e.dragon } : null,
+          box: X ? { d: +Math.hypot(px - X.x, pz - X.z).toFixed(2), kind: X.kind } : null, keeper: m ? { d: +Math.hypot(px - m.position.x, pz - m.position.z).toFixed(1), asleep: !!m.userData.asleep } : null,
+          npcs: (INT_NPCS || []).length + (m ? 1 : 0), lockOpen, pins: lockOpen ? LP.pins.length : 0, live: lockOpen && LP.live, picks: lpPicks(), house: currentHouse && currentHouse.name }; });
+      check(`${id}: ${J_SYS[id][0]}`, J_SYS[id][1](s), s); }
     check(`${id}: no page error`, g.errs.length === errs0, g.errs.slice(errs0));
   }
   const after = await theirs();
