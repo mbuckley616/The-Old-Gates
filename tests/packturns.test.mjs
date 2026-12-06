@@ -46,7 +46,7 @@ check(`four Bandits round you: at most 2 tells at once (${melee.maxTell}; ${befo
 check(`the turn passes: all four wound up inside ten seconds (${melee.took} of 4)`, melee.took === 4, melee);
 check(`the ones waiting hold the ring 3.5–5 m off (${melee.inRing} of ${melee.ringN} samples in 3.3–5.3 m; ${melee.ringMin}–${melee.ringMax})`, melee.ringN >= 10 && melee.inRing >= melee.ringN * .85, melee);
 
-// 1b. Session 3067 — Michael's A on #2452: at tiers 1–2 one blade holds a turn at a time. Four tier-2 Bandits, fifteen seconds.
+// 1b. Session 3069 — Michael's A on #2452: at tiers 1–2 one blade holds a turn at a time. Four tier-2 Bandits, fifteen seconds.
 const low = await page.evaluate(() => { _clear(); const o = _open(); px = o.x; pz = o.z; yaw = 0;
   const P = _ring('Bandit', 4, 2.5, 2); let maxTell = 0, maxHeld = 0; const took = new Set();
   _drive(() => { PHP = 1e6; dead = false; blocking = false;

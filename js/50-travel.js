@@ -1428,7 +1428,7 @@ function useJarThing(){const r=jarMeal();showMsg(r.done?`The ${r.name.toLowerCas
 // `worldState.garden[houseId]`, four entries, each null or {k:'second', s} or {k:'herb', item}, with `at`; sowing and gathering are the
 // two named actions (`gardenPlant`, `gardenTake`). The page's yields are fixed numbers, so no stream is drawn.
 const GARDEN_BEDS=4,GARDEN_DAYS=5,GARDEN_SECOND=4,GARDEN_HERB=3;
-// Session 3069 — seasons in play B (Michael's B on #2448), the garden's year: a bed sown in spring or summer is ready in 5 days, in autumn 7,
+// Session 3071 — seasons in play B (Michael's B on #2448), the garden's year: a bed sown in spring or summer is ready in 5 days, in autumn 7,
 // in winter 10; Aurenne's beds 5 all year (its coast barely has a winter, canon §1.3). Read from the month it is sown and kept on the bed (`d`),
 // so a bed sown in Leaffall keeps its 7 into Culling; a bed saved before this has none and reads 5.
 const GARDEN_SEASON={spring:5,summer:5,autumn:7,winter:10};

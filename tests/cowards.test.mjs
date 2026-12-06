@@ -6,7 +6,7 @@
 //   you again on the way, its cry raises the pack within 16 (`alertPack`), and the friend comes from there (Session 441's correction).
 // - A big foe (a boss, a Captain, Troll, Ogre, Wight, Hag or Bear) under half health roars and speeds up by a third. Its old
 //   heavy blow (every 6 s a wind-up into 2.2× within 3.2 units, outside the turns and the tell the parry reads) was taken out
-//   in Session 3067 (Michael's A on #2452): every blow it lands now comes through a tell.
+//   in Session 3069 (Michael's A on #2452): every blow it lands now comes through a tell.
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();

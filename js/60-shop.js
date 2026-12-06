@@ -1198,7 +1198,7 @@ function armorLinesFor(h){const ln=h&&(h.type==='armor'?'light':(h.type==='misc'
 function capeCounter(){if(typeof cloakOn!=='function'||!cloakOn('cape'))return false;try{const h=typeof currentHouse!=='undefined'&&currentHouse;const t=h&&h.siteId&&siteAnywhere(h.siteId);return !!(t&&nationKeyOf(...cellOf(t.x,t.z))==='aurenne');}catch(e){return false;}}
 // S552 — the fur-lined cloak: stamina +10% in falling snow, or at night above the snowline, in the open world
 function furWarm(){if(!(typeof cloakOn==='function'&&cloakOn('fur'))&&!(typeof _hasBuff==='function'&&_hasBuff('resistCold'))||activeZoneId!=='world')return false; /* S1483 — a tincture's Resist Cold warms as the fur cloak does */try{if(typeof isInterior==='function'&&isInterior())return false;if(WX.type==='snow')return true;return isNight()&&worldH(px,pz)>snowLineAt(px,pz);}catch(e){return false;}}
-// Session 3069 — seasons in play B (Michael's B on #2448): the inn's meal (a dish of the inn's, `meal`) ×1.25 in Wolfmonth and Lean, the year's
+// Session 3071 — seasons in play B (Michael's B on #2448): the inn's meal (a dish of the inn's, `meal`) ×1.25 in Wolfmonth and Lean, the year's
 // lean end, except on a feast day; the Kindling, the year's first day, ends it.
 const INN_LEAN={months:[10,11],x:1.25};
 function innLeanMul(it){if(!it||!it.meal||typeof currentHouse==='undefined'||!currentHouse||currentHouse.type!=='inn')return 1;const c=calDay();

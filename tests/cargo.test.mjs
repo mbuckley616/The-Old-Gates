@@ -7,7 +7,7 @@ const g = await boot(); const { page } = g;
 await g.intoWorld();
 const stop = g.keepAlive();
 
-// Session 3068: the cargo's year moves grain and beef at the Gatelands' quays in Reaping, the month a game starts in, so the
+// Session 3070: the cargo's year moves grain and beef at the Gatelands' quays in Reaping, the month a game starts in, so the
 // prices below are read in Thaw (day 168), which the year leaves alone, and the year has its own block at the end.
 await page.evaluate(() => { window.THAW = 168 * 1440; });
 
@@ -126,7 +126,7 @@ check('buying there takes the gold, puts the chest in your bag, and the row now 
 await page.evaluate(() => { closeCargoPanel(); closeDialog(); for (let k = BAG.length - 1; k >= 0; k--) if (BAG[k].type === 'cargo') BAG.splice(k, 1); });
 
 stop();
-// Session 3068 — seasons in play B (Michael's B on #2448), the cargo's year, read from the month: grain and salt beef ×0.75 at home in
+// Session 3070 — seasons in play B (Michael's B on #2448), the cargo's year, read from the month: grain and salt beef ×0.75 at home in
 // Reaping and Leaffall, ×1.35 everywhere in Wolfmonth and Lean; wool ×0.8 at home in Shearing; furs ×1.3 abroad in Culling and Longnight;
 // salt fish ×0.85 at home in Highsun; it stacks with a sacking; the factor's board says which goods the month moves.
 const yr = await page.evaluate((ports) => { worldState.cargoMkt = {}; const S = id => WORLD.siteAnywhere(id); const G = S(ports.gatelands), M = S(ports.mark), A = S(ports.aurenne);

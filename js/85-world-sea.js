@@ -1250,7 +1250,7 @@
           if(Math.hypot(e.x-px,e.z-pz)<2.3&&!rollUntouchable(performance.now()/1000)){const dmg=_warded(Math.round(foeBlow(e,(e.dmg||10)*2)*(blocking?.5:1)),e); /* S940 — armour as a share */PHP=Math.max(0,PHP-dmg);lvAct.damageTaken+=dmg;updateHUD();const kx=(px-e.x)/(d||1),kz=(pz-e.z)/(d||1),kn=Math.round(3*(typeof knockMult==='function'?knockMult():1)/.5); /* S2942 — ×1.5 on ice, in 0.5 m steps */for(let k=1;k<=kn;k++){if(blocked(px+kx*.5,pz+kz*.5))break;px+=kx*.5;pz+=kz*.5;}showMsg(`${e.name} bowls you over: ${dmg}.`,'#ff6060');if(typeof sfxNoise==='function')sfxNoise(.5,0,0,.3,250);e._charge=null;if(PHP<=0&&typeof playerDead==='function')playerDead();}
           if(e._charge!=null&&e._charge<=0)e._charge=null;}}
       if((e.boss||/Captain|Troll|Ogre|Wight|Hag|Bear/.test(e.name))&&e.alert){if(!e._phase2&&e.hp<e.maxHp*.5){e._phase2=true;e.spd=(e.spd||1)*1.3;showMsg(`${e.name} roars.`,'#ff8060');if(typeof sfxNoise==='function')sfxNoise(.8,0,0,.3,200);}}
-      /* Session 3067 — Michael's A on #2452: the phase-2 blow (every 6 s a 1.0 s wind-up into ×2.2 within 3.2 m, outside the turns and the tell the parry reads) is gone; the roar and the 30% speed-up stay */
+      /* Session 3069 — Michael's A on #2452: the phase-2 blow (every 6 s a 1.0 s wind-up into ×2.2 within 3.2 m, outside the turns and the tell the parry reads) is gone; the roar and the 30% speed-up stay */
     }
   }
   function tickSharks(){
@@ -1578,7 +1578,10 @@
     if(M.lit){if(!M.lit.userData.amber){M.lit.userData.amber=1;M.lit.emissive.setRGB(1,.5,.2);}M.lit.emissiveIntensity=.25+2.15*f;}
     if(M.glass){if(!M.glass.userData.amber){M.glass.userData.amber=1;M.glass.emissive.setRGB(1,.48,.16);}M.glass.emissiveIntensity=1.2*f;}
     /* Session 3045 — an Aurennais house's lamplit rooms (aurMats().lit, one window in two): the gloom by day, amber by night */
-    if(PKIT.au&&PKIT.au.mats){const A=PKIT.au.mats();if(A.lit)A.lit.emissiveIntensity=3*f;}}
+    if(PKIT.au&&PKIT.au.mats){const A=PKIT.au.mats();if(A.lit)A.lit.emissiveIntensity=3*f;}
+    /* Session 3068 — a Markish house's lamplit windows (markMats().glow, two in five): a fixed 0.5 at every hour before, so a faint amber by day and
+       a dim one by night; now 0.15 by day to 2.4 at night, the Gatelands' lamplit panes' amber, near and in the far copy */
+    if(PKIT.mk&&PKIT.mk.mats){const G=PKIT.mk.mats().glow;if(G){if(!G.userData.amber){G.userData.amber=1;G.emissive.setRGB(1,.5,.2);}G.emissiveIntensity=.15+2.25*f;}}}
   function tickLampLine(){try{kitWindowsTick();}catch(e){}
     const on=activeZoneId==='world'&&!(typeof isInterior==='function'&&isInterior())&&typeof lampsOn==='function';
     const s=on?lampLineNear():null,mins=worldState.gameTimeMinutes;

@@ -386,7 +386,7 @@ function foeHoldDist(e,inDun,floor){const f=foeReach(e,inDun);return f.stand?Mat
 // id, so a host and a friend see one order). A foe you strike takes a free turn at once. Ranged: 2 shooting at one target, and no
 // two loosings within 0.8 s of each other. Counted per target through targetOf; read by the world's and the dungeon's wind-up
 // checks; nothing saved. A boss always takes its turn (it still counts as one), and the timing reads the play clock.
-// Session 3067 — Michael's A on #2452 (the camp's pass mark): at tiers 1–2 one blade holds a turn at a time (`meleeLow`); tier 3 and up keep two.
+// Session 3069 — Michael's A on #2452 (the camp's pass mark): at tiers 1–2 one blade holds a turn at a time (`meleeLow`); tier 3 and up keep two.
 // A foe's cap is its own tier's (`foeTurnCap`), read where it asks.
 const FOE_TURNS={melee:2,meleeLow:1,lowTier:2,ranged:2,gap:.8,after:.6,ring:[3.5,5],side:1.2,fresh:.25,shooting:3,free:2};
 function foeTurnCap(e){const t=e&&e.tier!=null?e.tier:tierHere();return t<=FOE_TURNS.lowTier?FOE_TURNS.meleeLow:FOE_TURNS.melee;}

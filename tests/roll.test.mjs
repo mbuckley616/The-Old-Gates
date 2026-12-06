@@ -124,7 +124,7 @@ console.log(JSON.stringify({ ...e2e, ...e2 }));
 check('a bandit\'s blow lands 1.5 ahead (it whiffed past 1.4)', e2e.ahead > 0, e2e);
 check('stepped 70° round its frozen facing at 1.0, it whiffs', e2.round70 === 0, e2);
 check('mid-roll, a bandit\'s blow at 1.0 misses', e2.rolling === 0, e2);
-// Session 283: the rest of an enemy's damage goes by a roll too. Session 3067: the troll's phase-2 heavy blow this checked is gone
+// Session 283: the rest of an enemy's damage goes by a roll too. Session 3069: the troll's phase-2 heavy blow this checked is gone
 // (Michael's A on #2452); a lair beast's charge is the world's behaviour that hits outside a tell, and it lands standing and misses
 // 0.15 s into a roll.
 const heavy2 = await page.evaluate(() => {

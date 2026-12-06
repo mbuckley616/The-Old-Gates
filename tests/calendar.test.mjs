@@ -58,7 +58,7 @@ console.log(JSON.stringify(r));
 check('on its god\'s own day the boon lasts two days, and it says so', r && r.own.rem === 3600 && r.own.msg.startsWith(`It is ${r.dayName}. You are restored`) && /two days/.test(r.own.msg), r);
 check('prayed again the same day, the altar is quiet', r && /The altar is quiet/.test(r.again.msg), r && r.again);
 check('on another day the boon lasts one, as before', r && r.other.rem === 1800 && /until tomorrow/.test(r.other.msg), r && r.other);
-// Session 3069 — seasons in play B (Michael's B on #2448): the garden's year (a bed sown in spring or summer ready in 5 days, autumn 7,
+// Session 3071 — seasons in play B (Michael's B on #2448): the garden's year (a bed sown in spring or summer ready in 5 days, autumn 7,
 // winter 10; Aurenne's 5 all year; kept on the bed, so a bed sown before keeps 5) and the inn's meal ×1.25 in Wolfmonth and Lean.
 await g.settle('dunmore');
 const yr = await page.evaluate(() => { const t0 = worldState.gameTimeAbsMinutes, noon = t0 % 1440; const at = n => n * 1440 + noon; const out = {};

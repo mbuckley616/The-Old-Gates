@@ -717,7 +717,7 @@ function genSettlement(site){
     // the lot's id, so its colours, paint and lit windows are the same at every visit). The houses stand in one group at the town's
     // centre, merged at the end into one mesh per material (PKIT.mergeByMaterial), so a town of them is some twenty draws.
     const KIT_TRADE={weapon:'ARMS · BLADES · BOWS',armor:'ARMOUR · MAIL · SHIELDS',potion:'APOTHECARY · HERBS',misc:'GENERAL GOODS',barber:'BARBER · SURGEON'};
-    let kitG=null;const kitLo=[],kitLoLit=[]; /* S3046 — the far copy's lamplit openings (h.lit), one mesh on the lit material */
+    let kitG=null;const kitLo=[],kitLoLit=[],kitLoGlass=[],kitLoMk=[]; /* S3046 — the far copy's lamplit openings (h.lit), one mesh on the lit material; S3067 — a Gatelands window's glass (h.glass), one mesh on the kit's glass */
     /* S2689 — round pieces for the far copy (Aurenne's domes, drums, round towers and caps, the cypresses): a lathe or a cylinder in the
        piece's own frame, smooth-shaded, in the one merged far mesh; from the harbour or a hill the town is its far copy, and its skyline was cubes */
     const kitLoLathe=(pts,n,x,y0,z,mx,col)=>{const g=new THREE.LatheGeometry(pts.map(([a,b])=>new THREE.Vector2(a,b)),n).toNonIndexed();g.translate(x,y0,z);kitLo.push([g,mx,col]);};
@@ -730,7 +730,15 @@ function genSettlement(site){
     /* a face's openings as dark quads just proud of the far box (u along the face, y from the plinth's top, the face at depth f) */
     const kitLoHoles=(list,face,f,y0,mx,mir,dc)=>{const dk=new THREE.Color(.17,.16,.17),dr=dc||new THREE.Color(.33,.22,.15);for(const h of list||[]){const ht=h.h-(h.arch?h.w*.22:0),g=new THREE.PlaneGeometry(h.w,ht);const u=mir?-h.x:h.x;
       if(face==='z+'){g.translate(u,y0+h.y+ht/2,f);}else if(face==='z-'){g.rotateY(Math.PI);g.translate(u,y0+h.y+ht/2,-f);}else if(face==='x+'){g.rotateY(Math.PI/2);g.translate(f,y0+h.y+ht/2,-u);}else{g.rotateY(-Math.PI/2);g.translate(-f,y0+h.y+ht/2,u);}
-      (h.lit&&!h.door?kitLoLit:kitLo).push([g.toNonIndexed(),mx,h.door?dr:dk]);g.dispose();}};
+      (h.lit&&!h.door?kitLoLit:h.glass&&!h.door?kitLoGlass:kitLo).push([g.toNonIndexed(),mx,h.door?dr:dk]);g.dispose();}};
+    /* S3068 — a Markish house's lamplit windows (markMats().glow) in its far copy: each glow's box, in the house's frame, laid as a quad on the
+       far box's nearest face (half-widths hx, hz0 behind and hz1 in front, top) and kept to the walls; one mesh on the glow, which kitWindowsTick lights by the hour */
+    const kitLoGlows=(grp,mx,hx,hz0,hz1,top)=>{const G=PKIT.mk.mats().glow,bb=new THREE.Box3(),c=new THREE.Vector3(),sz=new THREE.Vector3(),v=new THREE.Vector3();
+      for(const m of grp.children){if(!m.isMesh||m.material!==G)continue;const P=m.geometry.attributes.position; /* merged by material (PKIT.mergeByMaterial): non-indexed, a box's 36 vertices after another's, in the house's frame */
+        for(let i0=0;i0+36<=P.count;i0+=36){bb.makeEmpty();for(let i=i0;i<i0+36;i++)bb.expandByPoint(v.fromBufferAttribute(P,i));bb.getCenter(c);bb.getSize(sz);if(bb.max.y>top)continue;
+          const ux=Math.abs(c.x)/hx,uz=c.z>=0?c.z/hz1:-c.z/hz0,g=new THREE.PlaneGeometry((ux>uz?sz.z:sz.x)*1.6,sz.y*1.6); /* drawn 1.6 times its size: a 0.6 m window is under a pixel from 150 m, and a lamp's window blooms at a distance */
+          if(ux>uz){g.rotateY(c.x>0?Math.PI/2:-Math.PI/2);g.translate(c.x>0?hx+.02:-hx-.02,c.y,c.z);}else{if(c.z<0)g.rotateY(Math.PI);g.translate(c.x,c.y,c.z>=0?hz1+.02:-hz0-.02);}
+          kitLoMk.push([g.toNonIndexed(),mx,new THREE.Color(1,1,1)]);g.dispose();}}};
     const kitLoDome=(R,Hd,n,x,y0,z,mx,col)=>{const pts=[];for(let i=0;i<=5;i++){const a=i/5*Math.PI/2;pts.push([Math.max(.001,R*Math.cos(a)),Hd*Math.sin(a)]);}kitLoLathe(pts,n,x,y0,z,mx,col);};
     // a gable roof as one prism: eaves at y0 along ±hw (x) and ±hd (z), the ridge at y1 along x, its gables closed (non-indexed, for mergeGeos)
     function kitRoof(hw,hd,y0,y1){const P=[[-hw,y0,hd],[hw,y0,hd],[hw,y1,0],[-hw,y0,hd],[hw,y1,0],[-hw,y1,0],[hw,y0,-hd],[-hw,y0,-hd],[-hw,y1,0],[hw,y0,-hd],[-hw,y1,0],[hw,y1,0],[-hw,y0,-hd],[-hw,y0,hd],[-hw,y1,0],[hw,y0,hd],[hw,y0,-hd],[hw,y1,0]];
@@ -846,7 +854,7 @@ function genSettlement(site){
     function kitMarkHall(lot,type){const k=lot.kit,o=k.o,H=PKIT.mk.hall(o,PKIT.stream(`${site.id}:windows:${lot.n}`)),y=worldH(lot.x,lot.z)-.06,hz=lot.d/2-o.d/2-k.stoop,c=Math.cos(lot.ry),s_=Math.sin(lot.ry);
       H.group.position.set(lot.x+hz*s_-cx,y,lot.z+hz*c-cz);H.group.rotation.y=lot.ry;H.group.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});kitG.add(H.group);
       const eave=H.sill+H.wh,ridge=H.ry0+(o.w/2+H.ov)*Math.tan(H.pitch),turf=o.roof==='turf',mx=new THREE.Matrix4().makeRotationY(lot.ry).setPosition(lot.x+hz*s_,y,lot.z+hz*c);
-      {const b=new THREE.BoxGeometry(o.w+.3,eave,o.d+.3).toNonIndexed();b.translate(0,eave/2,0);kitLo.push([b,mx,PKIT.mk.mats().wall[o.wall].color.clone().multiplyScalar(.5)]);}
+      {const b=new THREE.BoxGeometry(o.w+.3,eave,o.d+.3).toNonIndexed();b.translate(0,eave/2,0);kitLo.push([b,mx,PKIT.mk.mats().wall[o.wall].color.clone().multiplyScalar(.5)]);kitLoGlows(H.group,mx,o.w/2+.15,o.d/2+.15,o.d/2+.15,eave);}
       {const r=kitRoof(o.d/2+(turf?.4:.6),o.w/2+H.ov,H.ry0,ridge);r.rotateY(Math.PI/2);kitLo.push([r,mx,new THREE.Color(...(turf?[.42,.36,.24]:[.16,.15,.15]))]);}
       lot._kitDoor=0;lot._wallH=H.wh;lot._storeys=1;lot.two=false;k.tris=H.tris;k.calls=H.draws;k.colour=o.roof; /* S2344 — the wall over its floor, as S1321's: a storey is floor to eaves (was the footing's top to the eaves from the ground) */k.door=0;
       const sm=o.chimney?{u:-o.w/4,v:-o.d*.25,y:ridge+.95}:{u:0,v:-o.d*.15,y:ridge+.6};S.chimneys.push({x:lot.x+sm.u*c+(hz+sm.v)*s_,y:y+sm.y,z:lot.z-sm.u*s_+(hz+sm.v)*c,t:type||'home',k:0});}
@@ -856,7 +864,7 @@ function genSettlement(site){
     function kitMarkTown(lot,type){const k=lot.kit,o=k.o,E=k.ext,H=PKIT.mk.townhouse(o,PKIT.stream(k.shell)),y=worldH(lot.x,lot.z)-.06,hz=lot.d/2-o.d/2-E[1],c=Math.cos(lot.ry),s_=Math.sin(lot.ry);
       H.group.position.set(lot.x+hz*s_-cx,y,lot.z+hz*c-cz);H.group.rotation.y=lot.ry;H.group.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});kitG.add(H.group);
       const ridge=H.ry0+(o.w/2+H.ov)*Math.tan(H.pitch),J=H.jetty,mx=new THREE.Matrix4().makeRotationY(lot.ry).setPosition(lot.x+hz*s_,y,lot.z+hz*c);
-      {const b=new THREE.BoxGeometry(o.w+.24,H.top,o.d+J+.24).toNonIndexed();b.translate(0,H.top/2,J/2);kitLo.push([b,mx,PKIT.mk.mats().wall[o.wall].color.clone().multiplyScalar(.5)]);}
+      {const b=new THREE.BoxGeometry(o.w+.24,H.top,o.d+J+.24).toNonIndexed();b.translate(0,H.top/2,J/2);kitLo.push([b,mx,PKIT.mk.mats().wall[o.wall].color.clone().multiplyScalar(.5)]);kitLoGlows(H.group,mx,o.w/2+.12,o.d/2+.12,o.d/2+J+.12,H.top);}
       {const r=kitRoof((o.d+J)/2+.45,o.w/2+H.ov,H.ry0,ridge);r.rotateY(Math.PI/2);r.translate(0,0,J/2);kitLo.push([r,mx,new THREE.Color(.16,.15,.15)]);}
       lot._kitDoor=+H.door.x.toFixed(3);lot._wallH=+(H.top-H.sill).toFixed(3);lot._storeys=2;lot.two=true;k.tris=H.tris;k.calls=H.draws;k.colour='shingle';k.door=lot._kitDoor;k.ridge=+ridge.toFixed(3);
       const sm=o.chimney?{u:-o.w/4,v:-o.d*.25,y:ridge+.85}:{u:0,v:-o.d*.2,y:ridge+.6};S.chimneys.push({x:lot.x+sm.u*c+(hz+sm.v)*s_,y:y+sm.y,z:lot.z-sm.u*s_+(hz+sm.v)*c,t:type||'home',k:0});}
@@ -1010,7 +1018,7 @@ function genSettlement(site){
         const gx=P.roof.hip?sz.w/2+(P.roof.ov??.3):P.roof.parapet?sz.w/2:sz.w/2+(th?.35:.2),gz=sz.d/2+(th?.45:.25),rc=kitLoTone(th?'thatch':'slate',th?1:.92),fin=P.fin,
           part=(bw,bh,bd,u,y0,v,col)=>{const b=new THREE.BoxGeometry(bw,bh,bd).toNonIndexed();b.translate(u,y0+bh/2,v);kitLo.push([b,mx,col]);};
         kitLo.push([box,mx,kitLoTone(fin.key)],[P.roof.hip?kitHip(gx,gz,sz.eave,sz.ridge-sz.eave):kitRoof(gx,gz,sz.eave,sz.ridge),mx,rc]);
-        const dc=kitLoTone('p:'+(P.paint||'green'),.8),hs=(k,lo)=>(P.open[k]||[]).filter(o=>lo?o.y+o.h<=sz.eave+.05:o.y+o.h>sz.eave+.05).map(o=>({x:o.x,y:o.y,w:o.w,h:o.h,door:/half|fan|transom|plank|shopdoor|cart/.test(o.kind)}));
+        const dc=kitLoTone('p:'+(P.paint||'green'),.8),hs=(k,lo)=>(P.open[k]||[]).filter(o=>lo?o.y+o.h<=sz.eave+.05:o.y+o.h>sz.eave+.05).map(o=>({x:o.x,y:o.y,w:o.w,h:o.h,door:/half|fan|transom|plank|shopdoor|cart/.test(o.kind),glass:1}));
         {const fr=k=>hs(k,1).filter(o=>!o.door).map(o=>({x:o.x,y:o.y-.07,w:o.w+.14,h:o.h+.14,door:1})),fc=kitLoTone('frame',.9); /* the windows' white frames, a quad behind each */
           kitLoHoles(fr('front'),'z+',sz.d/2+.02,0,mx,false,fc);kitLoHoles(fr('back'),'z-',sz.d/2+.02,0,mx,true,fc);kitLoHoles(fr('right'),'x+',sz.w/2+.02,0,mx,false,fc);kitLoHoles(fr('left'),'x-',sz.w/2+.02,0,mx,false,fc);}
         kitLoHoles(hs('front',1),'z+',sz.d/2+.03,0,mx,false,dc);kitLoHoles(hs('back',1),'z-',sz.d/2+.03,0,mx,true,dc);kitLoHoles(hs('right',1),'x+',sz.w/2+.03,0,mx,false,dc);kitLoHoles(hs('left',1),'x-',sz.w/2+.03,0,mx,false,dc);
@@ -1552,7 +1560,9 @@ function genSettlement(site){
         h.exitX=nx;h.exitZ=nz;}}
     if(kitG){S.kitTris=PKIT.mergeByMaterial(kitG);S.kitCalls=kitG.children.length; // S1072 — the kit's houses, one mesh per material
       const lo=new THREE.Mesh(mergeGeos(kitLo),VC_MAT);lo.name='kit houses far';lo.userData.noBake=true;lo.castShadow=true;lo.receiveShadow=true;lo.visible=false;group.add(lo);kitLo.forEach(([g])=>g.dispose()); /* S1073 — and their far copy */
-      if(kitLoLit.length){const L=new THREE.Mesh(mergeGeos(kitLoLit),PKIT.au.mats().lit);L.name='kit houses far lit';L.userData.noBake=true;lo.add(L);kitLoLit.forEach(([g])=>g.dispose());} /* S3046 — a lamplit room seen from outside the town: the near house's own roll (h.lit), on its material, so kitWindowsTick lights both; shown with the far copy */
+      if(kitLoLit.length){const L=new THREE.Mesh(mergeGeos(kitLoLit),PKIT.au.mats().lit);L.name='kit houses far lit';L.userData.noBake=true;lo.add(L);kitLoLit.forEach(([g])=>g.dispose());}
+      if(kitLoMk.length){const L=new THREE.Mesh(mergeGeos(kitLoMk),PKIT.mk.mats().glow);L.name='kit houses far glow';L.userData.noBake=true;lo.add(L);kitLoMk.forEach(([g])=>g.dispose());} /* S3068 — the Mark's lamplit windows from outside the town */
+      if(kitLoGlass.length){const G=new THREE.Mesh(mergeGeos(kitLoGlass),PKIT.gl.mats().glass);G.name='kit houses far glass';G.userData.noBake=true;lo.add(G);kitLoGlass.forEach(([g])=>g.dispose());} /* S3067 — a Gatelands house's windows from outside the town: the near panes' own glass (kitWindowsTick lights it amber by night), not a grey quad, so a town seen from a road at night is lit as it is from its square */ /* S3046 — a lamplit room seen from outside the town: the near house's own roll (h.lit), on its material, so kitWindowsTick lights both; shown with the far copy */
       let r=0;for(const l of use)if(l.kit)r=Math.max(r,Math.hypot(l.x-cx,l.z-cz)+(l.kit.r||Math.max(l.w,l.d)/2)); /* S1143 — the keep's reach is its bawn's */for(const Y of S.yards||[])r=Math.max(r,Math.hypot(Y.x-cx,Y.z-cz)+Y.r+2);if(S.market)r=Math.max(r,Math.hypot(S.market.x-cx,S.market.z-cz)+S.market.r); /* S1904 — and the market house */if(S.academy)r=Math.max(r,Math.hypot(S.academy.cx-cx,S.academy.cz-cz)+S.academy.r); /* S1959 — and the academy */ /* S1658 — and a yard outside the walls */S.kitLod={hi:kitG,lo,x:cx,z:cz,r,tris:lo.geometry.attributes.position.count/3};}
     try{S.leanTos=typeof townLeanTos==='function'?townLeanTos(site,houses,sol,group,S.paths):[];}catch(e){console.warn('lean-tos',e);S.leanTos=[];} /* S2680 — your house's lean-to workshop (84), before the racks and the garden */
     try{S.racks=townRacks(site,houses,sol,group,S.paths);}catch(e){console.warn('racks',e);S.racks=[];} /* S2136 — the smith's and the harbour's racks in their yards */

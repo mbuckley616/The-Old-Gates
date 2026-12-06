@@ -188,7 +188,7 @@
   function cargoBlockaded(site){return OTHER.some(o=>o.kind==='pirate'&&!o.dead&&Math.hypot(o.x-site.x,o.z-site.z)<CARGO_BLOCKADE);}
   function cargoHard(site){const st=TS(site);return st.flags.sacked!=null||st.flags.occupied!=null||st.flags.besieged!=null;}
   function cargoAtWar(site){const W=war();const nk=cargoNation(site);return !!(W&&(W.a===nk||W.b===nk));}
-  // Session 3068 — seasons in play B (Michael's B on #2448, `docs/design/seasons-in-play.md`), the cargo's year: grain and salt beef ×0.75 at
+  // Session 3070 — seasons in play B (Michael's B on #2448, `docs/design/seasons-in-play.md`), the cargo's year: grain and salt beef ×0.75 at
   // home in Reaping and Leaffall and ×1.35 everywhere in Wolfmonth and Lean; wool ×0.8 at home in Shearing; furs ×1.3 abroad in Culling and
   // Longnight; salt fish ×0.85 at home in Highsun. Read from the month (`calDay`), so nothing is saved or rolled; it stacks with the sack and the war.
   // `home`: true at the good's own island's quays, false abroad, absent everywhere. `why` is the factor's note under the table.
