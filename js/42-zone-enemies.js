@@ -798,6 +798,9 @@ const WILD_ISLE_KINDS={
   'Mossback':{walk:.2,run:.4},'Sailshell':{walk:.2,run:.4},'Shatterhorn':{walk:.8,run:6},
   /* S3048 — the tawny owl (OG-142; bodies Session 3032): a bird of the night wood that hops on the ground and soars off as the Crag Hawk does */
   'Tawny Owl':{walk:.3,run:10,fly:true},
+  /* S3111 — the greylag goose (L12; Michael's A on #2526; its body bodies Session 3091): a gaggle that grazes at the heron's walk and,
+     startled, rises together (the group's startle, WILD_HERD) and flies off at the hawk's 12 */
+  'Greylag Goose':{walk:.4,run:12,fly:true},
   /* S3078 — the spirit stag (OG-142's rare sight; Michael's C on #2430, its body bodies Session 3051): the Crownstag's pace. Its pool of
      light on the ground (the kit's SPIRIT_POOL: a cool white point light 1.25 m up, 9 m reach) is a light in its group, which the world's
      light pool takes over (sweepLights) */
