@@ -2783,6 +2783,8 @@ function cargoPanelDraw(){const ov=document.getElementById('cargoui');if(!ov||!c
   if(FN){const sv=BAG.map((it,i)=>[it,i]).filter(([it])=>it&&it.salvage); /* S2258 — gate salvage at the fence: the page's lawful road (the sacrilege row) */
     if(sv.length){h+='<tr style="font-size:12px;color:#6a5a3a;text-align:right"><td style="text-align:left;padding-top:6px">Gate salvage</td><td></td><td>Bid</td><td></td><td></td></tr>';
       for(const [it,i] of sv)h+=`<tr data-i="${i}" style="text-align:right"><td style="text-align:left">${it.name}</td><td>—</td><td>${sellPrice(it)}</td><td>1</td><td style="white-space:nowrap"><button type="button" data-a="salv" style="${B}">−</button></td></tr>`;}}
+  { /* S3068 — the factor says which goods the season moves (seasons in play B) */ const by=new Map();for(const k of keys){const r=cargoSeasonRow(FN?(site.port||site):site,k);if(!r)continue;if(!by.has(r.why))by.set(r.why,[]);by.get(r.why).push(CARGO_GOODS[k].n.replace(/^\w+ of /,''));}
+    for(const [why,ns] of by){const t=ns.length>1?ns.slice(0,-1).join(', ')+' and '+ns[ns.length-1]:ns[0];h+=`<tr><td colspan="5" style="font-size:12px;font-style:italic;color:#6a5a3a;padding-top:4px">${t[0].toUpperCase()+t.slice(1)}: ${why}.</td></tr>`;}}
   ov.querySelector('#cargo-rows').innerHTML=h;
   for(const b of ov.querySelectorAll('#cargo-rows button')){if(b.disabled)b.style.opacity='.35';const k=b.closest('tr').dataset.k,a=b.dataset.a;if(a==='salv'){const i=+b.closest('tr').dataset.i;b.onclick=()=>{cargoSaid=fenceSalvage(site,i);cargoPanelDraw();};continue;}
     b.onclick=()=>{cargoSaid=a==='sell'?(FN?fenceSell(site,k):cargoSell(site,k)):FN?'':a==='buy'?cargoBuy(site,k):cargoFill(site,k);cargoPanelDraw();};}
