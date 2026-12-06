@@ -775,6 +775,52 @@ Object.assign(JUMPS,{
   'gate-dusk':{lane:'look',name:'A lesser gate’s court at dusk',q:'Does the gate’s court read as strange and old in the last light?',
     at:{x:12982,z:25602,look:[0,34]},hour:18.5,weather:'clear',setup(){jumpGateFront(137,34);},demo:[{s:1.5},{s:5,keys:['KeyW']}]}
 });
+// S3064 (the systems builder) — the backfill's four that were this lane's (docs/design/jump-ins.md; the Playtests tab's 9, 18, 19 and 20):
+// a lair's master and a cavern wyrm, staged in front of it on its floor and roused (inside, after jumpGate's door); getting caught at a
+// strongbox by day with its keeper in the room; a shop's door at night with the lock already in your hands; an inn at the evening's
+// meal. A jump with `room` arrives at the house's door in the world and goes in by goToInterior, as E at the door does (jumpRoom); its
+// `inside` runs once the room stands; `wait` holds the arrival until what the setup needs stands. Six picks in the bag where a lock is the point (the loot's own stack).
+function jumpPicks(n){for(let i=BAG.length-1;i>=0;i--)if(BAG[i].name==='Lockpick')BAG.splice(i,1);BAG.push({name:'Lockpick',ico:'🗝',type:'misc',buyPrice:12,sellMult:.4,weight:.05,qty:n||6});}
+function jumpHouse(site,lot){const S=WORLD.settle.get(site);return S?S.houses.find(h=>h.id==='g_'+site+'_'+lot)||null:null;}
+// a lair's master (or wyrm) where it stands: you on its floor d metres off along the line to the cavern's door side, facing it, it roused
+function jumpMaster(d){const e=window._lairBoss;if(!e||e.dead)return false;currentFloor=e.floor||1;jumpY=e.floor===2?FLOOR2_Y:0;
+  let best=null;for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=e.x+Math.sin(a)*d,z=e.z+Math.cos(a)*d;
+    if(dSolid(x,z))continue;let clear=true;for(let t=.15;t<1;t+=.1)if(dSolid(e.x+(x-e.x)*t,e.z+(z-e.z)*t)){clear=false;break;}
+    if(clear){best={x,z};break;}}
+  if(!best)return false;px=best.x;pz=best.z;yaw=Math.atan2(-(e.x-px),-(e.z-pz));pitch=0;e.disguised=false;e.dormant=false;e.alert=true;return true;}
+Object.assign(JUMPS,{
+  // Carrigkeel's Lair, 1.5 km from Dunmore: its cavern's master is the Cave Bear (lairBeast); you stand 9 m from it, level 6 in the heavy kit
+  'lair-master':{name:'Carrigkeel’s Lair, its master',q:'Can you read when the master rears, slams and stands winded, and strike in the opening?',
+    at:{door:489634},hour:11,weather:'clear',level:6,kit:'heavy',inside(){jumpMaster(9);},
+    demo:[{s:3},{s:4,keys:['KeyA']},{s:3,keys:['KeyW'],act:'attack'},{s:3,keys:['KeyS']}]},
+  // The Salt Mouth, a dragon's lair (the nearest to Dunmore, 16 km): its cavern's wyrm, 12 m off, level 10 in the heavy kit
+  'lair-dragon':{name:'The Salt Mouth, its wyrm',q:'Can you read the wyrm’s rear, its slam and its tail, and get behind it?',
+    at:{door:111762},hour:11,weather:'clear',level:10,kit:'heavy',inside(){jumpMaster(12);},
+    demo:[{s:3},{s:5,keys:['KeyD']},{s:3,keys:['KeyW'],act:'attack'}]},
+  // Clodagh's Goods, Dunmore, at 14h: by its strongbox with six picks, the keeper in the room. E on the box picks it in their sight
+  'crime-dunmore':{name:'Caught at a strongbox, Dunmore',q:'Pick the strongbox while the keeper is in the room: do the guard, the fine and the stocks feel fair and easy to follow?',
+    at:{site:'dunmore',dx:8,dz:41,look:[8,36]},room:{site:'dunmore',lot:5},hour:14,weather:'clear',level:3,
+    inside(){jumpPicks(6);const X=WORLD.intBox;if(!X)return;const f=X.z+.9<currentHouse._roomD-.3?.9:-.9;px=X.x;pz=X.z+f;jumpY=X.y||0;const ey=jumpY+(typeof _eyeHeightCur==='number'?_eyeHeightCur:1.6);yaw=Math.atan2(-(X.x-px),-(X.z-pz));pitch=Math.atan2(jumpY+.3-ey,Math.hypot(X.x-px,X.z-pz));},
+    demo:[{s:2},{s:2,keys:['KeyS']},{s:2,keys:['KeyW']}]},
+  // the same shop's door at 2h, locked for the night: six picks, and the lock opened in your hands on arrival (E at the door does the same)
+  'lockpick':{name:'A shop’s lock at night, Dunmore',q:'Is the window fair, and is losing a set pin on a snap too harsh?',
+    at:{site:'dunmore',dx:8,dz:37.2,look:[8,30]},hour:2,weather:'clear',level:3,wait(){return !!jumpHouse('dunmore',5);},
+    setup(){jumpPicks(6);const h=jumpHouse('dunmore',5);if(h&&WORLD.doorLockNow(h)){px=h.doorX;pz=h.doorZ+.3;tryLockpick(WORLD.doorLockFor(h));}},
+    demo:[{s:3}]},
+  // The Bramble Hearth, Dunmore's inn on the north side, at 19h30, its keeper in (a generated inn holds its keeper alone; a coach inn's travellers are coachInnFolk's)
+  'inn-room':{name:'The Bramble Hearth at supper',q:'In an inn, does E always take what your reticle is on: the keeper, a bed, a chair, a door?',
+    at:{site:'dunmore',dx:-7,dz:-49,look:[-7,-53]},room:{site:'dunmore',lot:8},hour:19.5,weather:'clear',level:3,
+    demo:[{s:2},{s:4,keys:['KeyW']},{s:3,keys:['KeyA']}]}
+});
+// S3064 — a jump into a room: the house found once its town stands, entered by goToInterior, ready when the room is up and the fade lifted
+function jumpRoom(J,id){const t0=performance.now(),R=J.room;let h=null,went=false;
+  const step=()=>{if(performance.now()-t0>120000)return;
+    if(!went){h=jumpHouse(R.site,R.lot);if(!h){setTimeout(step,100);return;}if(J.hour!=null)forceTime(J.hour);px=h.doorX;pz=h.doorZ;goToInterior(h);went=true;setTimeout(step,300);return;}
+    if(!(currentHouse===h&&isInterior()&&document.getElementById('fd').style.opacity==='0')){setTimeout(step,100);return;}
+    if(typeof J.inside==='function'){try{J.inside(J);}catch(e){console.error('jump inside',e);}}
+    PHP=maxHP;JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
+    if(/[?&]demo\b/.test(location.search)&&J.demo)setTimeout(()=>jumpDemo(J.demo),500);};
+  setTimeout(step,0);}
 function jumpBuildTag(){const m=/build s\d+/.exec((document.getElementById('cbar')||{}).textContent||'');return m?m[0]:'';}
 function jumpList(note){const ov=document.getElementById('ov');if(ov)ov.style.display='none';
   const d=document.createElement('div');d.id='jump-list';
@@ -836,13 +882,14 @@ function jumpTo(id){const J=JUMPS[id];if(!J)return false;
   const P=jumpPlace(J);
   WORLD.enter(P.x,P.z,P.yaw,P.label);
   // the arrival: the fade lifted with you in the world; then the weather, the entry's setup, the banner, and the demo if asked
-  const arrive=()=>{if(!(lid==='overworld'&&activeZoneId==='world'&&document.getElementById('fd').style.opacity==='0'&&Math.hypot(px-P.x,pz-P.z)<60)){setTimeout(arrive,100);return;}
+  const arrive=()=>{if(!(lid==='overworld'&&activeZoneId==='world'&&document.getElementById('fd').style.opacity==='0'&&Math.hypot(px-P.x,pz-P.z)<60&&(typeof J.wait!=='function'||J.wait()||performance.now()-JUMP.t0>120000))){setTimeout(arrive,100);return;} /* S3064 — J.wait: what the setup needs stands (a town's house) */
     if(J.weather){const w=WORLD.wx;w.type=w.next=J.weather;w.k=1;}
     if(J.hour!=null)forceTime(J.hour);
     if(typeof J.setup==='function'){try{J.setup(J);}catch(e){console.error('jump setup',e);}}
     try{const qp=document.getElementById('quest-popup');if(qp&&qp.style.display==='flex')closeQuestUpdatePopup();}catch(e){}
     PHP=maxHP;
     if(P.door){jumpGate(J,id,P);return;}
+    if(J.room){jumpRoom(J,id);return;}
     JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
     if(/[?&]demo\b/.test(location.search)&&J.demo)setTimeout(()=>jumpDemo(J.demo),500);};
   setTimeout(arrive,500);
@@ -853,6 +900,7 @@ function jumpGate(J,id,P){const t0=performance.now(),e=P.door,pos=dungeonWorldPo
   let p=PORTALS.find(q=>q.seed===e.seed);if(!p){p=makePortalDef(e);if(pos){p.x=pos.x;p.z=pos.z;}p.zone='world';}
   const prev=typeof dScene!=='undefined'?dScene:null;goToDungeon(p);
   const inside=()=>{if(!(activeZoneId==='dungeon'&&scene===dScene&&dScene!==prev&&document.getElementById('fd').style.opacity==='0')){if(performance.now()-t0<120000)setTimeout(inside,100);return;}
+    if(typeof J.inside==='function'){try{J.inside(J);}catch(e){console.error('jump inside',e);}} /* S3064 — the entry's own staging inside (a lair's master) */
     PHP=maxHP;JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
     if(/[?&]demo\b/.test(location.search)&&J.demo)setTimeout(()=>jumpDemo(J.demo),500);};
   setTimeout(inside,500);}

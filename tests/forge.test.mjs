@@ -249,7 +249,9 @@ if (PB.first) {
   }, PB.first);
 }
 console.log(JSON.stringify({ PB, PR }));
-check('S2520: oyster beds lie off Aurenne only, every one 8 m down on the open bed, keyed <cx,cz>:pearl:0', PB.n > 100 && Object.keys(PB.isles).join() === 'aurenne' && PB.deep && PB.ids, PB);
+/* S3065 (Michael's B on #2471): one chunk in 10 of the shelf. The decision's 718 counts every chunk of Aurenne's sea; this counts the sea cells'
+   alone (isLandCell skips the coast's), 625 at 1/10 against 163 at 1/40 */
+check(`S2520: oyster beds lie off Aurenne only, every one 8 m down on the open bed, keyed <cx,cz>:pearl:0; S3065: ${PB.n} in the sea cells, about 625 (one chunk in 10; 163 at 1 in 40)`, PB.n >= 590 && PB.n <= 660 && Object.keys(PB.isles).join() === 'aurenne' && PB.deep && PB.ids, PB);
 check('S2520: a bed is 5 oysters on the sea bed within 2.4 m of its middle; none can be opened from the surface', PR && PR.oy === 5 && PR.onBed && PR.ring && !PR.surface, PR);
 check('S2520: E down on the bed opens each oyster; the pearls are the seeded one in six; the shells go, and nothing more opens', PR && PR.miss == null && PR.rec.t === 31 && PR.pearls === PR.want && PR.msgs.length === 5 && PR.msgs.every(m => /deep pearl|oyster is empty/.test(m)) && PR.shells === 0 && !PR.after, PR);
 check('S2619: on the new look the bed is the kit\'s (#1952 A): the bank, rubble, oysters, weed and fans in at most 10 draws and 12,000 triangles, all five shut; opened, all five drawn open', PR && PR.kit0 && PR.kit0.look === 'new' && PR.kit0.draws >= 7 && PR.kit0.draws <= 10 && PR.kit0.tris > 5000 && PR.kit0.tris < 12000 && PR.kit0.open === 0 && PR.kit0.onBed && PR.kitOpen && PR.kitOpen.open === 5 && PR.kitOpen.draws <= 10, PR && { kit0: PR.kit0, kitOpen: PR.kitOpen });
