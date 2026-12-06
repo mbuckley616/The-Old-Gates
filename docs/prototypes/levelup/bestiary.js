@@ -3,7 +3,7 @@
 // (?view=one&plan=ironwolf&gait=trot&seed=7). ?bones shows the skeleton through the flesh.
 import * as THREE from 'three';
 import { Q, W, H, STILL, STATS, makeRenderer, makeComposer, run } from './common.js';
-import { PLANS, GAITS, SLIDERS, genome, build, pose, step, speedOf } from './creatures.js';
+import { PLANS, GAITS, SLIDERS, genome, build, pose, step, speedOf, perchBranch } from './creatures.js';
 
 const R = makeRenderer(.9), scene = new THREE.Scene(); scene.background = new THREE.Color(.52, .58, .64); scene.fog = new THREE.Fog(scene.background, 60, 260);
 const cam = new THREE.PerspectiveCamera(32, W / H, .05, 600);
@@ -29,6 +29,10 @@ function skeletonView(C) { const h = new THREE.SkeletonHelper(C.rig); h.material
 const all = {}; STATS.creatures = all;
 function make(plan, key, over) { const g = genome(plan, key, over); const C = build(g); C.gait = Q.get('gait') && PLANS[plan].gaits.includes(Q.get('gait')) ? Q.get('gait') : PLANS[plan].gaits[0];
   all[plan] = { ...C.stats, gait: C.gait, speed: +speedOf(C).toFixed(2), legs: C.B.legs.length }; if (SHOW_BONES) skeletonView(C); return C; }
+// a perched bird (Session 3079) on a bare branch 1.2 m up: the body's ground is the branch's top, its line across the body under the toes
+const BRANCH_Y = 1.2, branch = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20), new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: .9 })); branch.rotation.z = Math.PI / 2; branch.castShadow = branch.receiveShadow = true; branch.visible = false; scene.add(branch);
+function perchSet(C) { const on = C.gait === 'perch' && C.B.legs.length; branch.visible = !!on; C.root.position.y = on ? BRANCH_Y : 0; if (!on) return;
+  const P = perchBranch(C, C.B.legs[0]), r = P.r * C.S; branch.scale.set(r, 1.6, r); branch.position.set(0, BRANCH_Y - r, C.root.position.z + P.z * C.S); }
 const bbox = C => { C.root.updateMatrixWorld(true); C.meshes.forEach(m => m.computeBoundingBox && m.computeBoundingBox()); return new THREE.Box3().setFromObject(C.root); };
 
 if (VIEW === 'line') {
@@ -61,11 +65,11 @@ if (VIEW === 'line') {
     if (cv === 'foot' && C.B.legs.length) { C.rig.updateMatrixWorld(true); const L = C.B.legs.find(l => l.side > 0) || C.B.legs[0], h = L.bones[L.bones.length - 1].getWorldPosition(new THREE.Vector3()).sub(C.root.position), fr = Math.max(.12, L.hR * .45); cam.fov = 24; cam.updateProjectionMatrix();
       const look = h.clone(); look.y += C.root.position.y; return { off: h.clone().add(new THREE.Vector3(fr * 2.2, fr * .9, fr * 3.2)), look }; }
     return { off, look: new THREE.Vector3(0, b.min.y + size.y * .4, (b.min.z - C.root.position.z) * .35) }; };
-  pose(C, +(Q.get('phase') || .2)); let fz = 0, F = frame(); // framed in the pose it is shown in: a bird aloft is higher than one perched
+  perchSet(C); pose(C, +(Q.get('phase') || .2)); let fz = 0, F = frame(); // framed in the pose it is shown in: a bird aloft is higher than one perched
   const place = () => { const p = C.root.position; cam.position.copy(p).add(F.off); cam.lookAt(p.x + F.look.x, F.look.y, p.z + F.look.z); sun.position.set(p.x + 25, 40, p.z + 30); sun.target.position.copy(p); };
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 150 }); sun.shadow.camera.updateProjectionMatrix();
-  place(); live[0].refit = () => { pose(live[0].C, live[0].C.phase); F = frame(); place(); };
-  live[0].follow = () => { if (C.root.position.z > 120) { C.root.position.z -= 240; } f.position.z = C.root.position.z + fz; place(); };
+  place(); live[0].refit = () => { perchSet(live[0].C); pose(live[0].C, live[0].C.phase); F = frame(); place(); };
+  live[0].follow = () => { if (C.root.position.z > 120) { C.root.position.z -= 240; } f.position.z = C.root.position.z + fz; if (branch.visible) perchSet(C); place(); };
   if (!STILL) panel(plan, g => { scene.remove(C.root); C = make(g.plan, g.seed, g); turn(C); wet(C); C.gait = live[0].C.gait; scene.add(C.root); live[0].C = C; pose(C, 0); F = frame(); place(); });
 }
 

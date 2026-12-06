@@ -697,4 +697,21 @@ if (process.argv.includes('--shots')) {
   if (process.argv.includes('--sheet-only')) list.length = 0;
   for (const plan of list) { await shot(plan + tag, `view=one&plan=${plan}${xq}`, 1280, 720); if (process.argv.includes('--bones')) await shot(plan + tag + '-bones', `view=one&plan=${plan}&bones${xq}`, 1280, 720); }
 }
+// a bird perched (Session 3079, the owl's tree, the systems builder's S3078 note): on a branch whose top is the body's ground, each foot's toes
+// curled down over its front and the claws' tips under its top, the body sunk onto its folded legs (its chest lower than standing), and no
+// flesh but the feet's inside the branch (every hide vertex whose bone is not a leg's lies outside its round, by the vertex's own position)
+{ const page = await browser.newPage({ viewport: { width: 320, height: 240 } }); await page.goto(`http://localhost:${port}/creatures.html?view=one&still&w=320&h=240`); await page.waitForFunction(() => window.__done || window.__err, null, { timeout: 300000 });
+  const r = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), out = {};
+    for (const k of ['owl', 'raven', 'crow', 'craghawk']) { const C = K.build(K.genome(k, k + ':check')), M = C.meshes[0], inv = () => C.rig.matrixWorld.clone().invert();
+      const chestY = () => { C.rig.updateMatrixWorld(true); const p = C.byName.spine2 || C.byName.spine1; return C.rig.worldToLocal(p.getWorldPosition(new THREE.Vector3())).y; };
+      C.gait = 'stand'; K.pose(C, 0); const y0 = chestY(); C.gait = 'perch'; K.pose(C, 0); const y1 = chestY(); M.skeleton.update();
+      const legB = new Set(C.B.legs.flatMap(L => L.names.map(n => C.bones.indexOf(C.byName[n])))), P = K.perchBranch(C, C.B.legs[0]), si = M.geometry.attributes.skinIndex, sw = M.geometry.attributes.skinWeight, v = new THREE.Vector3(), I = inv();
+      let inside = 0, deep = 0; for (let i = 0; i < si.count; i++) { let best = 0, bi = -1; for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > best) { best = w; bi = si.getComponent(i, j); } } if (legB.has(bi)) continue;
+        M.getVertexPosition(i, v); v.applyMatrix4(M.matrixWorld).applyMatrix4(I); const d = Math.hypot(v.y + P.r, v.z - P.z); if (d < P.r) { inside++; deep = Math.max(deep, P.r - d); } }
+      const toes = C.B.legs.map(L => { const a = L.bones[L.bones.length - 1], m = L.J.length - 1; C.rig.updateMatrixWorld(true); const tip = C.rig.worldToLocal(a.localToWorld(L.J[m].clone().sub(L.J[m - 1]))); return { y: +(tip.y * C.S * 100).toFixed(1), z: +((tip.z - P.z) * C.S * 100).toFixed(1) }; });
+      out[k] = { sink: +((y0 - y1) * C.S * 100).toFixed(1), inside, deep: +(deep * C.S * 1000).toFixed(1), toes, r: +(P.r * C.S * 100).toFixed(1) }; }
+    return out; });
+  for (const [k, q] of Object.entries(r)) check(`${k} perched on a ${q.r} cm branch: the chest ${q.sink} cm lower than standing, its toes' tips curled over the front (${q.toes.map(t => t.z + ' cm ahead, ' + t.y + ' cm').join('; ')}), no body flesh inside the branch (${q.inside} vertices, ${q.deep} mm)`,
+    q.sink > 0 && q.toes.every(t => t.y < 0 && t.z > 0) && q.inside === 0, q);
+  await page.close(); }
 await browser.close(); srv.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);
