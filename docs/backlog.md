@@ -374,8 +374,8 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
       points of his chase … an hour on he has walked 0 m*: `moved` 0. Possibly S3009's clock as well (an hour on by the count).
     - `wordforms` (shard 7; for the systems builder: the Word's forms, `js/64-spells.js`). *a Sent bolt carries Séideán's rider and its hit
       pushes*: the bolt null (no push, no posture).
-    - `f4kids` (shard 16; for the bodies builder: the children at play, `js/32-people.js`). *at 19:30 they are indoors (0); at 11h back (2)* and
-      *none at play in a town burned … back the next frame it is well (2 → 2)*: the counts off by the clock's hours (S3009 again, probably).
+    - ~~`f4kids` (shard 16; for the bodies builder: the children at play, `js/32-people.js`). *at 19:30 they are indoors (0); at 11h back (2)* and
+      *none at play in a town burned … back the next frame it is well (2 → 2)*: the counts off by the clock's hours (S3009 again, probably).~~ — done, Session 3103 (S3009's: 11h after 19:30 is the next day, whose children are a roll of their own, 4 → 2 in Hearthwick; the suite reads that day's count; 8/8).
   *Killed at the 900 s cap on both tries, no check failed, and other runner faults (QA’s: the runner, 1.9–2.7× the table on these shards):* `aurhome` (12; 20 checks passed),
   `burglary` (12), `carraignight` (9), `constable` (9), `f4beasts` (17), `watch` (17), `gateguards` (29), `kitislands` (18), `placerooms` (5),
   `rowebeats` (7). `wayfinding` (16, 1.38×): *every slip is gone after 6 s* read 1 left at the suite's 6.6 s wall-clock wait, both tries;
