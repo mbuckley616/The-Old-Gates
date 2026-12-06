@@ -1580,7 +1580,10 @@
     if(M.lit){if(!M.lit.userData.amber){M.lit.userData.amber=1;M.lit.emissive.setRGB(1,.5,.2);}M.lit.emissiveIntensity=.25+2.15*f;}
     if(M.glass){if(!M.glass.userData.amber){M.glass.userData.amber=1;M.glass.emissive.setRGB(1,.48,.16);}M.glass.emissiveIntensity=1.2*f;}
     /* Session 3045 — an Aurennais house's lamplit rooms (aurMats().lit, one window in two): the gloom by day, amber by night */
-    if(PKIT.au&&PKIT.au.mats){const A=PKIT.au.mats();if(A.lit)A.lit.emissiveIntensity=3*f;}}
+    if(PKIT.au&&PKIT.au.mats){const A=PKIT.au.mats();if(A.lit)A.lit.emissiveIntensity=3*f;}
+    /* Session 3068 — a Markish house's lamplit windows (markMats().glow, two in five): a fixed 0.5 at every hour before, so a faint amber by day and
+       a dim one by night; now 0.15 by day to 2.4 at night, the Gatelands' lamplit panes' amber, near and in the far copy */
+    if(PKIT.mk&&PKIT.mk.mats){const G=PKIT.mk.mats().glow;if(G){if(!G.userData.amber){G.userData.amber=1;G.emissive.setRGB(1,.5,.2);}G.emissiveIntensity=.15+2.25*f;}}}
   function tickLampLine(){try{kitWindowsTick();}catch(e){}
     const on=activeZoneId==='world'&&!(typeof isInterior==='function'&&isInterior())&&typeof lampsOn==='function';
     const s=on?lampLineNear():null,mins=worldState.gameTimeMinutes;
