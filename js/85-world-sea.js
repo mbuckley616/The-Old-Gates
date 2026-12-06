@@ -1582,7 +1582,7 @@
     /* Session 3068 — a Markish house's lamplit windows (markMats().glow, two in five): a fixed 0.5 at every hour before, so a faint amber by day and
        a dim one by night; now 0.15 by day to 2.4 at night, the Gatelands' lamplit panes' amber, near and in the far copy */
     if(PKIT.mk&&PKIT.mk.mats){const G=PKIT.mk.mats().glow;if(G){if(!G.userData.amber){G.userData.amber=1;G.emissive.setRGB(1,.5,.2);}G.emissiveIntensity=.15+2.25*f;}}}
-  function tickLampLine(){try{kitWindowsTick();}catch(e){}
+  function tickLampLine(){try{kitWindowsTick();}catch(e){}try{townFireTick();}catch(e){} /* S3104 — the town's fire flickers (82) */
     const on=activeZoneId==='world'&&!(typeof isInterior==='function'&&isInterior())&&typeof lampsOn==='function';
     const s=on?lampLineNear():null,mins=worldState.gameTimeMinutes;
     const h=s&&isleAt(s.x,s.z)==='aurenne'&&lampsPort(s)&&mins>=LAMPW_DUSK*60?lampsOn(s):null;
