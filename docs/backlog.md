@@ -335,6 +335,54 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
 - ~~**A pirate on her deck holds behind the hatch and never comes round**~~ — done, Session 2888 (it was her Captain's Chest, not the hatch: the chest's solid is laid square to the world at the boarding, 0.75 × 0.6 m round it with the walker, and on a sloop turned 2.3166 it takes in the post at aft 3, side −0.5; he stood 0.36 m from its centre, inside it, and every step from inside a solid tests solid. `foeUnstick` walks a foe out of a solid to the nearest free ground within 1.5 m, and `foeDetourPick` takes a pocket the slide cannot leave, blocked 0.6 s and 0.15 m or less nearer, by the free bearing nearest the way it wants, clear 1.2 m on and on her deck, held 0.7 s; `42-zone-enemies.js`; `deckprops` +1: round in 0.68 s and his tell, 2.21 m off for 5 s without). (QA, Session 2886, from `saltwater2`; for the systems builder: the foes' step on a ship's deck, `tickBehaviours`'s `blockedE` in `js/85-world-sea.js` and the turn wait in `js/74-strikes.js`). A black sail spawned at minute 361 off Camuros (the sloop, yaw 2.3166, her centre 16312.5, 13990.8): two of her three crew come at you, the third steps from his post (aft 3.0, side −1.2) into the hatch's solid (aft 1.5–3.5, 1 m wide) and stops at its corner (aft 2.98, side −0.53, `_slide` 1), his turn asked for at 2.1 s and never taken. With you on the hatch's other corner, 2.2 m off, he stands for the next 7,200 frames without a step or a blow; he fights only when you walk round to him. On land a foe goes round what stands between you; on her deck he does not. Expected: a pirate with no straight walk to you steps round the hatch (or the mast) to reach you.
 - ~~**`frostborn` red on main since S2852** (found by the look builder, Session 2882: *the placing is the Fields' old fell* pinned the Vault within 120 m of (9575, 7425); the Mark's crags moved the search's placing to (9425, 7125) on the same fell, every other limit passing)~~ — done, Session 2883 (the pinned spot moved, the game unchanged; `frostborn` 11/11)
 - **`seacove` and `wonders` red on origin/main at s2173** (the look builder, Session 2861, run against main's unpacked copy as well as its own branch; for QA first, then the owner by the code map). `seacove`: *out of the tunnel onto the land over the cave* stands you at the mouth (`fromMouth` 0, `hole` 40.27, `land` 3.97) for cove_5_9 (Ballyard Cove), so its two last checks fail. `wonders`: `wonderSkyfallSite()` returns null (the North site at 7825, 4675 and the Frostborn Vault at 9425, 7125 are found), so the suite's first evaluate throws on `b.x`. **Session 2870 (QA), on main at s2182:** `seacove` green 2 of 2 here (19/19 each; the tunnel's end came out 40.27 m from the mouth, 4.94 m over the sea), and green on the weekly run of 29 Nov; the one red was a local run beside a second boot, so it is a flake in `docs/qa/flaky.md`, watched, not the game's. `wonders` is the game's, for the look builder (`wonderSkyfallSite`/`skyfallSearch`, `js/82-world-structures.js`, against S2852's crags in `js/80-world-terrain.js`): green on the weekly run of 29 Nov (s2139, 666 s), and the Mark's crags took the Skyfall Fields' place. On the commit before S2850 (`b3b06c0a6^`) the search finds the field at 7750, 4950 with a 39 m fall (the suite's *on seed 1 39 m*); on main no Mark field falls 50 m or less outside the Frostborn Vault's margin and 1.2 km of the Northlight Altar (7825, 4675), so the site is null and the wonder is gone from seed 1. Without the avoid rule the best field on main falls 45.5 m at 6650, 4650, 1,175 m from the Altar; at 30 m nothing passes. The rest of the suite, run past the Fields (a local copy, not committed): every other wonder's 75 checks pass; only *no chunk foe on any wonder's ground* fails, for the Fields' null. Whether the fix is a looser fall, a field the crags spare or a nearer Altar is the owner's. **Session 2871 (look builder):** `wonders` fixed, 86/86. The fall's cap now loosens to 70 m, and the 1.2 km between wonders is kept. On seed 1 the Fields stand at 4350, 7650 on a 62 m fall. `seacove` stays with QA's flaky list.
+- **The weekly run of 6 Dec: 28 suites red twice, 7 FLAKY, no shard cut** (QA, Session 3098; `check` run 47663000583 on main `e0c4805`, s2395,
+  14:48–18:24 UTC). S2903's 32 shards held: the longest ran 3 h 34 min of the job's 240. The runners ran 1.1 to 2.7 times `tests/times.json`
+  (the shards' passing suites against the table; 13 of 32 over 2×), and on those `run.mjs`'s fixed 900 s cap killed every try of ten suites
+  that pass alone. Each line is one suite; strike it with the session that fixes it. The owner comes from the code map, and the owner corrects
+  it if it is wrong. The failing lines are in the shard's log (`gh api repos/mbuckley616/the-old-gates/actions/runs/47663000583/jobs`).
+  *Behind S3009's clock (the day count now reads the clock's hour, `gameTimeAbsMinutes` from 360), for QA:* the suites' sums were made on the
+  old count; re-measured to the new truth by QA, the game left alone unless a probe shows otherwise.
+    - `barter` (shard 6), `prices` (25), `lockpicks` (6): Dunmore's counter at `forceTime(13)` charges about 0.9 of the suites' sum
+      (Iron Sword 27 against 30, a Health Potion 13 against 14, a lockpick 10 against 12): the market day's ×0.9. A probe here at s2400: after the boot
+      `forceTime(13)` lands on day 1 (abs 2,220), Stoneday, the Gatelands' market day (`cloch`), `marketHere()` true, inside 7–15 on the clock
+      since S3009; the count used to stand six hours back. `shopCost` has the ×0.9 and the suites' `want` does not. `barter` reproduced here
+      on main (4 of 11 red).
+    - `reader` (shard 16): *the day count and the Church's notes come back from the save* reads day 10 against the suite's 9 (notes 1, right).
+    - `sailtrim` (shard 11): *seven game hours on, the wind has moved by over 15°* reads 0.26 rad (w0 1.65, w1 1.91) against `> .26`; the span
+      (3.94) and the hour's step (0.46) pass. Reproduced here on main; the wind is read from the count.
+  *Red twice, the game's or not yet known:*
+    - `kittavern` (shard 12; for the look builder: `PKIT.au.house`, `js/38-kit.js`). *Aurenne's house three ways builds to the prototype's*:
+      every key one draw more and 19–119 triangles more than the suite's table (a 5,527 in 13 against 5,408 in 12, b 8,002 in 15 against
+      7,966 in 14, c 5,011 in 12 against 4,992 in 11), the vertices' hashes changed, the roof tops the same. Reproduced here on main.
+      Red already at `55a72a1` (6 Dec 02:19, PR #2488, the last to touch the suite and the oldest commit this shallow clone holds), so a piece
+      added to the house before then without its table, or #2488's table set short.
+    - `abbey` (shard 8; for the look builder: the siting against the snow line, `js/83-world-generator.js`). *no Gatelands site stands within
+      8 m of the snow line* reads site `c6_9_s14` 2.2 m under it (427 sites).
+    - `butts` (shard 4; for the look builder: the archery butts, `js/82-world-structures.js`). *each lane is chosen the same from nothing
+      cached*: `c3_8_s10`, `c4_8_s0`, `c4_8_s2`, `c4_8_s5`, `c4_8_s6` differ (the "what had loaded" rule in CLAUDE.md, S533).
+    - `civicfurn` (shard 23; for the look builder: the keep's hall, `buildInteriorFor`, `js/83`/`84`). *the keep's hall is one bake …
+      none of the old cylinder pillars or braziers*: 15,254 triangles and the flames right, but `cyl` 1.
+    - `houseexits` (shard 13; for the look builder: the kit's doors, `js/82`/`83`). *the keepers' doors and the inn's door are the houses'
+      exits*: Tadhg's door 0.55 m off his house's exit.
+    - `kitfarmhouse` (shard 24; for the look builder, the farm kit's yard, `js/38-kit.js`/`82`). *from 22 spots of the yard the farmer goes in
+      by its door*: spot 210 not hidden, 7.32 m from the door on the first try and 12.14 m on the retry (a walk that varies by frame).
+    - `bridges` (shard 3; for the systems builder: a foe's shot on a bridge's deck, `js/42`/`62`). *an archer on a bridge's middle looses from
+      1.2 m over the setts*: every bridge's archer `shot` false, `off` null (the bed −0.83): none loosed at all.
+    - `coopsaves` (shard 26; for the systems builder: `ssSplitPayload`/`_applyLoadData`, `js/70-saves.js`). *and the world* fails on a world
+      row that reads gold 777, level 7, clock 1000.1 (abs 5320.1), quest active, 4,400 picked; its sibling checks pass.
+    - `guardintro` (shard 31; for the systems builder: the forester's chase, `js/88-world-ticks.js`). *the forester of Huho, Grurheind, walks 8
+      points of his chase … an hour on he has walked 0 m*: `moved` 0. Possibly S3009's clock as well (an hour on by the count).
+    - `wordforms` (shard 7; for the systems builder: the Word's forms, `js/64-spells.js`). *a Sent bolt carries Séideán's rider and its hit
+      pushes*: the bolt null (no push, no posture).
+    - `f4kids` (shard 16; for the bodies builder: the children at play, `js/32-people.js`). *at 19:30 they are indoors (0); at 11h back (2)* and
+      *none at play in a town burned … back the next frame it is well (2 → 2)*: the counts off by the clock's hours (S3009 again, probably).
+  *Killed at the 900 s cap on both tries, no check failed, and other runner faults (QA’s: the runner, 1.9–2.7× the table on these shards):* `aurhome` (12; 20 checks passed),
+  `burglary` (12), `carraignight` (9), `constable` (9), `f4beasts` (17), `watch` (17), `gateguards` (29), `kitislands` (18), `placerooms` (5),
+  `rowebeats` (7). `wayfinding` (16, 1.38×): *every slip is gone after 6 s* read 1 left at the suite's 6.6 s wall-clock wait, both tries;
+  green here at s2400 (23 of 23), so a wait on the page's clock, QA's. `ragdoll` (18, a 2.27× runner): *a fall costs under 15 ms a step* read 28 and 34 ms, the runner's and QA's.
+  *FLAKY (red, green on the retry; QA's ledger):* `cellrace`, `intdooraim`, `keepercone`, `keeperwalk`, `lod` (the cap or the boot's 60 s
+  wait on a 1.8–2.3× runner), `kitfarm` (`TypeError … reading 'exitX'` on the first try), `guardsindoor` (*the stocks take you out of the room*
+  on the first try).
 - **The weekly run of 29 Nov: 23 suites red, 5 shards cut at 240 minutes** (QA, Session 2821; `check` run 46274186227 on main `f2eec8d`, s2139,
   14:41–18:42 UTC). The runners ran 0.9 to 1.8 times `tests/times.json` (shards 1, 2, 9 at 1.8), so shards 4, 7, 11, 16 and 18 were cancelled
   at the job's 240 minutes and printed no summary: five of shard 7's suites never started (`watch`, `theft`, `wealth`, `turnin`, `woodenkit`),
