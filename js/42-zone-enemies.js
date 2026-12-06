@@ -955,6 +955,38 @@ const OWL_CALL={r:150,gap:16};
 function owlCall(e,W,dist,dt){if(e._call==null)e._call=Math.random()*OWL_CALL.gap;if(W.mode==='fly'||W.mode==='flee'||dist>OWL_CALL.r||!isNight())return;
   e._call-=dt;if(e._call>0)return;
   e._call=OWL_CALL.gap*(.7+Math.random()*.6);e._calls=(e._calls||0)+1;if(typeof sndOwl==='function')sndOwl(1-dist/OWL_CALL.r);}
+// S3080 — the tawny owl sits in a tree, not on the ground (backlog L, *Animals by the hour*: "a perch in a tree rather than the ground"; the
+// pose is the bodies builder's S3079, `e.perch`). Still, it takes the nearest standing tree within OWL_PERCH.r of where it is, read from the
+// trees its chunk draws (the instances felling also reads, so a felled tree is never one), and sits on a branch of it: OWL_PERCH.at of the
+// tree's own height by its kit (under a broadleaf's crown, below a pine's), OWL_PERCH.out times the tree's scale out from the trunk, facing
+// out. Scrub, dead trees and the snowpine take none. Up there it is aloft (a blade cannot reach it; an arrow must pass near its height), and
+// startled it flies off from the branch's height. Where it lands again it looks for a tree as before. Which tree is the nearest drawn one,
+// a cosmetic place for a bird that is one blow and gives nothing
+const OWL_PERCH={r:30,branch:.035,out:.5,at:{broad:.42,oak:.42,birch:.5,cone:.24,pine:.6}};
+function owlPerchFind(x,z){if(activeZoneId!=='world'||typeof chunks==='undefined'||typeof LAND_TREE_KIT==='undefined')return null;
+  let best=null,bd=OWL_PERCH.r;const cx0=Math.floor(x/CHUNK),cz0=Math.floor(z/CHUNK),m=new THREE.Matrix4(),v=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3();
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx0+dx,cz0+dz));if(!ch||!ch.group)continue;
+    for(const o of ch.group.children){const sp=o.isInstancedMesh&&o.userData.tids&&o.userData.scatter,kit=sp&&LAND_TREE_KIT[sp];if(!kit)continue;
+      for(let j=0;j<o.count;j++){o.getMatrixAt(j,m);v.setFromMatrixPosition(m);const d=Math.hypot(v.x-x,v.z-z);if(d>=bd)continue;
+        m.decompose(v,q,sc);if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+        bd=d;best={x:v.x,z:v.z,y:v.y,H:o.geometry.boundingBox.max.y*sc.y,s:sc.x,kit,id:o.userData.tids[j]};}}}
+  if(!best)return null;
+  const a=Math.atan2(x-best.x,z-best.z)||0,out=OWL_PERCH.out*Math.max(.8,best.s);
+  return {x:best.x+Math.sin(a)*out,z:best.z+Math.cos(a)*out,y:best.y+best.H*OWL_PERCH.at[best.kit],yaw:a,tree:best.id};}
+function owlPerchStep(e,W){if(W.mode!=='graze'&&W.mode!=='walk')return false;
+  if(!e._perch){if(e._perchTry)return false;e._perchTry=true;const P=owlPerchFind(e.x,e.z);if(!P)return false;
+    e._perch=P;e.x=P.x;e.z=P.z;e.combatYaw=P.yaw;e.homeX=P.x;e.homeZ=P.z;}
+  const P=e._perch;e.perch=OWL_PERCH.branch;e.aloft=true;W.mode='graze';W.t=99;
+  if(e.mesh){e.mesh.position.set(P.x,P.y,P.z);e.mesh.rotation.set(0,e.combatYaw,0);}return true;}
+// flown far enough from you, it picks the tree nearest where it is and flies into it, down to the branch's height, at its flight's speed
+function owlFlyIn(e,W,P,dt){if(W.mode!=='fly')return false;if(!(W.gone>=WILD_FLY.far)){W.to=undefined;return false;}
+  if(W.to===undefined)W.to=owlPerchFind(e.x,e.z);const T=W.to;if(!T)return false;
+  const dx=T.x-e.x,dz=T.z-e.z,d=Math.hypot(dx,dz),st=P.run*dt,g=typeof activeTerrainH==='function'?foeY(e):0;
+  if(d<=st){e.x=T.x;e.z=T.z;W.to=undefined;W.fy=0;e._perch=T;e._perchTry=true;e.combatYaw=T.yaw;e.homeX=T.x;e.homeZ=T.z;W.mode='graze';owlPerchStep(e,W);return true;}
+  W.yaw=Math.atan2(dx,dz);e.x+=dx/d*st;e.z+=dz/d*st;W.gone+=st;W.fy+=Math.max(-WILD_FLY.climb*dt,Math.min(WILD_FLY.climb*dt,(T.y-g)-W.fy));e.aloft=true;
+  let dr=W.yaw-e.combatYaw;dr=Math.atan2(Math.sin(dr),Math.cos(dr));e.combatYaw+=dr*Math.min(1,dt*8);
+  if(e.mesh){e.mesh.position.set(e.x,g+W.fy,e.z);e.mesh.rotation.set(0,e.combatYaw,0);}return true;}
+function owlPerchLeave(e,W){if(!e._perch)return;const g=typeof activeTerrainH==='function'?foeY(e):0;W.fy=Math.max(W.fy||0,e._perch.y-g);W.to=undefined;e._perch=null;e.perch=null;e._perchTry=false;}
 function tickWildOne(e,dt){if(!(dt>0))return;
   if(e.watch){watchTick(e,dt);return;}
   const P=WILD_PACE[e.baseName]||WILD_PACE.Deer,W=e._w||(e._w={mode:'graze',t:2+e.rng()*6});
@@ -965,6 +997,7 @@ function tickWildOne(e,dt){if(!(dt>0))return;
   if(e.answer&&e.swim&&P.swim&&seaAnswerStep(e,W,P,T,dt))return; /* S2623 — a reef creature that answers back, in the water */
   if(e.alert){e.alert=false;wildFlee(e,T);} /* a blow that did not kill, or a pack's cry */
   else if(W.mode!=='flee'&&W.mode!=='fly'&&!_hasBuff('vanish')&&(e.tame?dist<FARM_TAME.near:canSeePlayer(e,dist,20)))wildFlee(e,T);
+  if(e.baseName==='Tawny Owl'){if(W.mode==='fly'||W.mode==='flee'){owlPerchLeave(e,W);if(owlFlyIn(e,W,P,dt))return;}else if(owlPerchStep(e,W))return;}
   if(W.mode==='fly'){wildFlyStep(e,W,P,T,dt);return;}
   if(e.seal&&e.ashore){sealShoreStep(e,W,P,T,dt);return;} /* S2624 — a seal hauled out */
   if(P.swim){wildSwimStep(e,W,P,T,dt);return;} /* S1759 — a trout */
@@ -1002,7 +1035,7 @@ function wildFlyStep(e,W,P,T,dt){const F=WILD_FLY;
   else{const open=wildOpen(e.x,e.z);
     if(W.gone>F.max&&!open){W.fy=Math.max(1,W.fy-F.glide*dt);}
     else W.fy=Math.max(open?0:1,W.fy-F.glide*dt);
-    if(W.fy<=0&&open){W.fy=0;W.mode='graze';W.t=3+e.rng()*5;e.homeX=e.x;e.homeZ=e.z;}}
+    if(W.fy<=0&&open){W.fy=0;W.mode='graze';W.t=3+e.rng()*5;e.homeX=e.x;e.homeZ=e.z;e._perchTry=false;}}
   e.aloft=W.fy>F.aloft;
   let dr=W.yaw-e.combatYaw;dr=Math.atan2(Math.sin(dr),Math.cos(dr));e.combatYaw+=dr*Math.min(1,dt*8);
   if(e.mesh){const g=typeof activeTerrainH==='function'?foeY(e):0;e.mesh.position.set(e.x,g+W.fy,e.z);e.mesh.rotation.set(0,e.combatYaw,0);}}

@@ -314,6 +314,27 @@ check(`the tawny owl: ${OWL.rows.join(', ')}; ${OWL.def && OWL.def.hp} health, f
   && OWL.body && OWL.body.plan === 'game:Tawny Owl' && Math.abs(OWL.body.len - .35) < .03 && OWL.body.top > .3 && OWL.body.top < .5 && Math.abs(OWL.body.low) < .02
   && OWL.at23.length === 1 && OWL.at23[0][2] === 1 && OWL.at12.length === 0
   && OWL.played === true && OWL.night >= 3 && OWL.night <= 7 && OWL.noon === 0 && OWL.far === 0 && OWL.flying === 0 && OWL.ks.length === OWL.night && OWL.ks.every(k => k === 0.8), OWL);
+// S3080 — the owl sits in a tree (backlog L; the perch pose, bodies S3079): still and unseen, the wood's owl takes the nearest drawn tree
+// and sits on a branch of it, aloft and perched; startled it flies off from the branch's height, and where it lands it takes a tree again
+const PERCH = await page.evaluate(() => { const out = {};
+  forceTime(23); WX.type = 'clear'; for (const ch of [...WILD_CH]) wildDrop(ch); px = 12773; pz = 24373; stream(px, pz, true); _wildT = 0; tickWildSpawn(.1);
+  const e = ZONES.world.enemies.find(f => f.wild && !f.dead && f.name === 'Tawny Owl'); if (!e) return out;
+  px = e.x + 60; for (let i = 0; i < 3; i++) tickWildOne(e, .1);
+  const P = e._perch; out.perch = P && { tree: P.tree, up: +(e.mesh.position.y - worldH(e.x, e.z)).toFixed(2) };
+  if (P) { const [cx, cz] = P.tree.split(':')[0].split(',').map(Number), ch = chunks.get(chunkKey(cx, cz)); const t = ch && ch.trees.find(r => r.id === P.tree);
+    out.tree = t && { sp: t.sp, d: +Math.hypot(e.x - t.x, e.z - t.z).toFixed(2), kit: LAND_TREE_KIT[t.sp] }; }
+  out.flags = { perch: e.perch, aloft: e.aloft, mode: e._w.mode };
+  const x0 = e.x, z0 = e.z; for (let i = 0; i < 20; i++) tickWildOne(e, .1); out.still = Math.hypot(e.x - x0, e.z - z0) < .01;
+  px = e.x + 5; pz = e.z; e.alert = true; tickWildOne(e, .1); out.fly = { mode: e._w.mode, up: +(e.mesh.position.y - worldH(e.x, e.z)).toFixed(2), perch: e.perch };
+  for (let i = 0; i < 900 && e._w.mode === 'fly'; i++) tickWildOne(e, .1); px = e.x + 60; for (let i = 0; i < 3; i++) tickWildOne(e, .1);
+  out.again = { mode: e._w.mode, perched: !!e._perch, up: +(e.mesh.position.y - worldH(e.x, e.z)).toFixed(2), far: Math.round(Math.hypot(e.x - x0, e.z - z0)) };
+  for (const ch of [...WILD_CH]) wildDrop(ch); forceTime(12); return out; });
+console.log('  perch:', JSON.stringify(PERCH));
+check(`the owl in a tree: on ${PERCH.tree && PERCH.tree.sp} ${PERCH.perch && PERCH.perch.tree}, ${PERCH.perch && PERCH.perch.up} m up and ${PERCH.tree && PERCH.tree.d} m from its trunk, still; startled it leaves the branch at ${PERCH.fly && PERCH.fly.up} m; ${PERCH.again && PERCH.again.far} m on it sits in a tree again, ${PERCH.again && PERCH.again.up} m up`,
+  PERCH.perch && PERCH.tree && PERCH.tree.kit && PERCH.perch.up > 1.5 && PERCH.perch.up < 8 && PERCH.tree.d > .3 && PERCH.tree.d < 1.5
+  && PERCH.flags.perch === .035 && PERCH.flags.aloft === true && PERCH.flags.mode === 'graze' && PERCH.still
+  && PERCH.fly.mode === 'fly' && PERCH.fly.perch == null && PERCH.fly.up >= PERCH.perch.up - .05
+  && PERCH.again.perched && PERCH.again.up > 1.5 && PERCH.again.far > 20, PERCH);
 // S3078 — the spirit stag (OG-142's rare sight; Michael's C on #2430, a stag of light; the kit's spiritstag, bodies S3051): in the Gatelands'
 // two woods by night only, alone, rare (.5); one blow, the Crownstag's pace, no meat; its pool of light (1.25 m up, 9 m) a light in its group
 // that the world's light pool takes over and follows

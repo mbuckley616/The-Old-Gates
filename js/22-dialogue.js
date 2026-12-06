@@ -1382,11 +1382,14 @@ function iconHTML(it){if(!it)return '';const name=(it.name||'').toLowerCase();le
   if(t==='equip'&&it.ico&&typeof implementOf==='function'&&implementOf(it))g=it.ico;
   else if(t==='equip'){const sl=it.slot;g=sl==='weapon'?(WEAPON_GLYPH[it.weaponShape]||'⚔'):sl==='head'?'🪖':sl==='chest'?'👕':sl==='legs'?'👖':sl==='feet'?'🥾':sl==='hands'?'🧤':sl==='ring'?'💍':sl==='amulet'?'📿':sl==='offhand'?(it.torchType?(it.ico||'🔦'):'🛡'):sl==='ammo'?'➶':g;}
   const eff=(it)=>{const e=it.effect||it.item||{};const has=k=>it[k]!=null||e[k]!=null;if(has('heal')||has('hp'))return '#b03030';if(has('mana')||has('mp'))return '#3a6ab8';if(has('stam')||has('stamina')||has('sta'))return '#3a9a3a';if(/mana|focus|draught|MP/i.test(name+(it.desc||'')))return '#3a6ab8';if(/stamina|vigor|energy/i.test(name+(it.desc||'')))return '#3a9a3a';if(/heal|health|HP/i.test(name+(it.desc||'')))return '#b03030';return null;};
-  if(t==='potion'){g='🧪';col=eff(it)||'#7a5a9a';}
+  if(t==='potion'&&foodWord(it)){g=it.ico||(it.cup?'🍺':'🥣');col=foodWord(it)==='Drink'?'#8a6a3a':'#9a5a2a';} /* S3080 — a meal or a cup keeps its own glyph (s2386) */
+  else if(t==='potion'){g='🧪';col=eff(it)||'#7a5a9a';}
   else if(t==='herb'){g='🌿';col=eff(it)||'#4a7a3a';}else if(/lockpick/i.test(name)){g='🗝';col='#8a8f98';}else if(t==='spellbook'){g='📕';col='#7a3a5a';}else if(t==='rubbing'){g='📜';col='#c8b890';}else if(t==='scroll'){g='📜';col='#a08a60';}else if(t==='gold'){g='●';col='#e0c060';}
   const neutral=(t==='equip');
   return `<span class="ico-badge" style="display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;border-radius:5px;background:${col};box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.4);font-size:13px;line-height:1;margin-right:6px"><span style="${neutral?'filter:grayscale(1) brightness(.28) contrast(1.4)':'filter:saturate(.85)'}">${g}</span></span>`;}
-function _typeWord(it){return it.type==='equip'?(it.slot==='weapon'?'Weapon':it.slot==='offhand'?'Shield':it.slot==='ring'?'Ring':it.slot==='amulet'?'Amulet':'Armour — '+(it.slot||'').replace(/^./,c=>c.toUpperCase())):it.type==='potion'?'Potion':it.type==='herb'?'Herb':it.type==='spellbook'?'Spellbook':it.type==='rubbing'?'Rubbing':it.type==='scroll'?'Scroll':it.type==='misc'?'Sundries':(it.type||'—');}
+// S3080 — what an inn sells (a meal, a cup) reads as Food or Drink, never Potion (s2386): a cup, or a meal served in a mug, is a drink
+function foodWord(it){if(!it||it.type!=='potion')return null;if(it.cup||(it.meal&&/[🍺🍵🍷🥛]/u.test(it.ico||'')))return 'Drink';return it.meal?'Food':null;}
+function _typeWord(it){return it.type==='equip'?(it.slot==='weapon'?'Weapon':it.slot==='offhand'?'Shield':it.slot==='ring'?'Ring':it.slot==='amulet'?'Amulet':'Armour — '+(it.slot||'').replace(/^./,c=>c.toUpperCase())):it.type==='potion'?(foodWord(it)||'Potion'):it.type==='herb'?'Herb':it.type==='spellbook'?'Spellbook':it.type==='rubbing'?'Rubbing':it.type==='scroll'?'Scroll':it.type==='misc'?'Sundries':(it.type||'—');}
 function sellPrice(it){
   // S366 — ammo is priced by the bundle it is sold in (a dozen arrows for 2), so one piece is worth a twelfth of that:
   // under a coin, and nothing at the counter. Was the whole bundle's price a piece (a dozen bought for 2 sold for 12–60).
