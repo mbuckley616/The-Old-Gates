@@ -2751,7 +2751,7 @@ function hbAttach(rig,P){if(rig.hbTintOwed)hbFoeTint(rig,true);const tA=performa
     if(HBODY.cards.test(o.name)||o.parent===by.head)cards.add(o);});
   /* S2041 — a foe in a long cloak takes the hem's bones too (the Cultist, the Rogue Mage, the Marsh Hag: 167 bones); a caped foe's sheet ends
      above the hips and stays at 163. A foe's front has no `upF`: its hanging hands came out through the front edges with it (the hag 6.7 → 15.8 cm) */
-  const fG=rig.foe&&rig.hbG&&rig.hbG.dress;hbCloakLegs(P,!rig.foe||!!(fG&&fG.cloak&&!fG.cape),!rig.foe&&(rig.hbLazy?'you':true));hbHairOnCloak(P);if(rig.hbG&&rig.hbG.dress&&rig.hbG.dress.cape)hbCapeChest(P);
+  const fG=rig.foe&&rig.hbG&&rig.hbG.dress;hbCloakLegs(P,!rig.foe||!!(fG&&fG.cloak&&!fG.cape),!rig.foe&&(rig.hbLazy?'you':true));hbHairOnCloak(P);if(rig.hbG&&rig.hbG.dress&&rig.hbG.dress.cape)hbCapeChest(P);if(!rig.foe&&!rig.hbLazy)hbSkirtHeel(P); /* S3102 */
   // F10 (Session 1256) — a body that is only ever seen near (the player's, rig.hbLazy) bakes its middle level when it is first asked for
   // (hbMid: first person's hands, a bed), not at attach: the bake was 200 to 700 ms of every change of what the player wears
   let mid=null;if(!rig.hbLazy){try{mid=hbMerge(P,cards);}catch(e){rig.root.remove(W);rig.hbFail=true;console.warn('F4: the middle level failed for',rig.g.hbKey,e);return;}mid.geometry.boundingSphere=sph.clone();root.add(mid);
@@ -2957,6 +2957,41 @@ function hbCloakLegs(P,heel,front){const sk=P.skeleton,by=P.byName,ix=n=>by[n]?s
       pa.needsUpdate=si.needsUpdate=sw.needsUpdate=true;}}
   if(hem)P.hem=hem;return P.cloakLegs={n,apron:na};}
 const HB_CLOAK_APRON=[.94,.8];
+/* S3102 — a long skirt with no long cloak over it: the back of the skirt and the trailing heel. The pack weights a skirt to the thighs
+   and shins, so a leg trailing behind the hips bent its knee and lifted its boot back out through the skirt's back panel (Bríd of
+   Dunmore, `docs/prototypes/f4/skirtheel-3098.jpg`). The long cloak's hem bones (S1989, S2026) already answer this for a cloak: here a
+   skirt alone takes the middle and side bones, its points behind the hips eased in from `low` of the way from the hips to the knee,
+   each blended from its own weights by up to `heel`, and hbHem swings them back by the trailing leg. No front bone: the pack's own
+   thigh weights carry the front. The townsfolk's only (a foe's and the player's skeletons keep their counts); 4 bones, 0 triangles */
+const HB_SKIRT_HEEL={heel:.8,low:.35,arc:.8,arcS:.1};
+function hbSkirtHeel(P){if(P.hem||P.skirtHeel)return P.skirtHeel||null;const sk=P.skeleton,by=P.byName;const skirt=[];P.root.traverse(o=>{if(o.isSkinnedMesh&&o.name==='skirt')skirt.push(o);});if(!skirt.length)return null;
+  if(!by.root||!by['upperleg01.L']||!by['upperleg01.R']||!by['lowerleg01.L']||!by['lowerleg01.R']||!by['foot.L']||!by['foot.R']||!by['toe1-1.L'])return null;
+  P.root.updateWorldMatrix(true,true);const inv=new THREE.Matrix4().copy(P.root.matrixWorld).invert(),at=n=>by[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+  const hL=at('upperleg01.L'),hR=at('upperleg01.R'),hY=(hL.y+hR.y)/2,kY=(at('lowerleg01.L').y+at('lowerleg01.R').y)/2,mid=hL.clone().add(hR).multiplyScalar(.5),ax=hL.clone().sub(hR).setY(0);ax.normalize();
+  const fw=new THREE.Vector3(-ax.z,0,ax.x);if(fw.dot(at('toe1-1.L').sub(at('foot.L')))<0)fw.negate();
+  /* the skirt's own points read where they are drawn before any bone is added, so a point keeps its place at the build */
+  const Mk=[],Mi=k=>Mk[k]||(Mk[k]=new THREE.Matrix4().multiplyMatrices(inv,sk.bones[k].matrixWorld).multiply(sk.boneInverses[k]));
+  const rb=by.root,mk=nm=>{const hb=new THREE.Bone();hb.name=nm;rb.add(hb);hb.position.copy(rb.worldToLocal(mid.clone().applyMatrix4(P.root.matrixWorld)));hb.updateMatrixWorld(true);
+    sk.bones.push(hb);sk.boneInverses.push(new THREE.Matrix4().multiplyMatrices(inv,hb.matrixWorld).invert());return hb;};
+  const C=HB_SKIRT_HEEL,ss=u=>u<=0?0:u>=1?1:u*u*(3-2*u),q=new THREE.Vector3(),p=new THREE.Vector3(),d=new THREE.Vector3(),M=new THREE.Matrix4(),E=new THREE.Matrix4();
+  const plan=[];for(const m of skirt){const g=m.geometry,pa=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,used=new Uint8Array(pa.count);for(const i of g.index.array)used[i]=1;
+    for(let i=0;i<pa.count;i++){if(!used[i])continue;q.fromBufferAttribute(pa,i);p.set(0,0,0);for(let k=0;k<4;k++){const wk=sw.getComponent(i,k);if(wk)p.addScaledVector(d.copy(q).applyMatrix4(Mi(si.getComponent(i,k))),wk);}
+      const dz=d.copy(p).sub(mid).dot(fw),dx=d.copy(p).sub(mid).dot(ax),bk=-dz/Math.max(1e-3,Math.hypot(dx,dz)),lw=ss((hY-C.low*(hY-kY)-p.y)/Math.max(.05,(1-C.low)*(hY-kY)));
+      const hb0=C.heel*ss((bk-C.arc)/(1-C.arc))*lw,hs=C.heel*ss((bk-C.arcS)/(C.arc-C.arcS))*lw,hw=Math.max(hb0,hs);if(hw<=.02)continue;plan.push([m,i,p.clone(),hw,hs>hb0?hb0/hs:1,dx>=0]);}}
+  if(!plan.length)return null;
+  const hb=mk('hemBone'),fb=mk('hemBoneF'),lb=mk('hemBoneL'),rb2=mk('hemBoneR'),n0=sk.bones.length,iH=n0-4,iSL=n0-2,iSR=n0-1;sk.boneMatrices=new Float32Array(n0*16);if(sk.boneTexture){sk.boneTexture.dispose();sk.boneTexture=null;}
+  const qr=rb.getWorldQuaternion(new THREE.Quaternion()).invert(),qp=P.root.getWorldQuaternion(new THREE.Quaternion()),inL=v=>v.clone().applyQuaternion(qp).applyQuaternion(qr);
+  const hem={bone:hb,front:null,side:[lb,rb2],you:false,aS:[0,0],ax:inL(ax),fw:inL(fw),dn:inL(new THREE.Vector3(0,-1,0)),rest:[0,0],a:0,aF:0,skirt:true};hem.rest=[hbHemAngle(P,hem,'L'),hbHemAngle(P,hem,'R')];
+  /* the shell's skin is the pack's, shared by every body (S2020's gotcha): the skirt takes its own copy first */
+  for(const m of skirt){const g=m.geometry;g.setAttribute('skinIndex',g.attributes.skinIndex.clone());g.setAttribute('skinWeight',g.attributes.skinWeight.clone());}
+  for(const[m,i,pp,hw,hm,left]of plan){const g=m.geometry,pa=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,acc=new Map(),add=(b,wk)=>{if(wk>0)acc.set(b,(acc.get(b)||0)+wk);};
+    for(let k=0;k<4;k++)add(si.getComponent(i,k),sw.getComponent(i,k)*(1-hw));add(iH,hw*hm);add(left?iSL:iSR,hw*(1-hm));
+    const top=[...acc].sort((a,b)=>b[1]-a[1]).slice(0,4);let tw=0;for(const x of top)tw+=x[1];while(top.length<4)top.push([iH,0]);
+    const e=M.elements;e.fill(0);for(const[b,wk]of top)if(wk){const be=Mi(b).elements;for(let j=0;j<16;j++)e[j]+=be[j]*wk/tw;}
+    if(Math.abs(M.determinant())<1e-9)continue;q.copy(pp).applyMatrix4(E.copy(M).invert());pa.setXYZ(i,q.x,q.y,q.z);
+    si.setXYZW(i,top[0][0],top[1][0],top[2][0],top[3][0]);sw.setXYZW(i,top[0][1]/tw,top[1][1]/tw,top[2][1]/tw,top[3][1]/tw);}
+  for(const m of skirt){const g=m.geometry;g.attributes.position.needsUpdate=g.attributes.skinIndex.needsUpdate=g.attributes.skinWeight.needsUpdate=true;}
+  P.hem=hem;return P.skirtHeel={n:plan.length};}
 /* a leg's angle behind the vertical, in the pelvis bone's frame: the hip joint to the ankle, on the hips' plane of forward and down */
 const _hbhA=new THREE.Vector3(),_hbhB=new THREE.Vector3(),_hbhQ=new THREE.Quaternion(),_hbhR=new THREE.Quaternion();
 function hbHemAngle(P,hem,s){const rb=P.byName.root;rb.getWorldQuaternion(_hbhR).invert();P.byName['upperleg01.'+s].getWorldPosition(_hbhA);P.byName['foot.'+s].getWorldPosition(_hbhB);
