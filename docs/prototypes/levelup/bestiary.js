@@ -62,6 +62,9 @@ if (VIEW === 'line') {
     if (cv === 'head' || cv === 'headside') { C.rig.updateMatrixWorld(true); const h = C.byName.head.getWorldPosition(new THREE.Vector3()).sub(C.root.position), hr = (C.B.headFrame?.len || .3) * 2.6; cam.fov = 24; cam.updateProjectionMatrix();
       const look = h.clone().add(new THREE.Vector3(0, 0, hr * .25)); look.y += C.root.position.y; return { off: h.clone().add(cv === 'head' ? new THREE.Vector3(hr * 1.3, hr * .35, hr * 2.6) : new THREE.Vector3(hr * 2.9, hr * .2, hr * .3)), look }; }
     // close on a forefoot (Session 970): cam=foot, from the front and a little to the side, low
+    // cam=footside (Session 3087, the hind toe): the same foot from its outer side, level, so the toes ahead and the hallux behind read apart
+    if (cv === 'footside' && C.B.legs.length) { C.rig.updateMatrixWorld(true); const L = C.B.legs.find(l => l.side > 0) || C.B.legs[0], h = L.bones[L.bones.length - 2].getWorldPosition(new THREE.Vector3()).sub(C.root.position), fr = Math.max(.1, L.hR * .4); cam.fov = 24; cam.updateProjectionMatrix();
+      const look = h.clone(); look.y += C.root.position.y; return { off: h.clone().add(new THREE.Vector3(fr * 4, fr * .3, fr * .2)), look }; }
     if (cv === 'foot' && C.B.legs.length) { C.rig.updateMatrixWorld(true); const L = C.B.legs.find(l => l.side > 0) || C.B.legs[0], h = L.bones[L.bones.length - 1].getWorldPosition(new THREE.Vector3()).sub(C.root.position), fr = Math.max(.12, L.hR * .45); cam.fov = 24; cam.updateProjectionMatrix();
       const look = h.clone(); look.y += C.root.position.y; return { off: h.clone().add(new THREE.Vector3(fr * 2.2, fr * .9, fr * 3.2)), look }; }
     return { off, look: new THREE.Vector3(0, b.min.y + size.y * .4, (b.min.z - C.root.position.z) * .35) }; };
