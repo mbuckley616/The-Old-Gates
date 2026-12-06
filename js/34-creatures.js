@@ -1949,3 +1949,24 @@ function hcRepose(rig){if(rig&&rig.hc&&rig.hc.L<2)hcPose(rig);}
 {const _r=REN.shadowMap.render;
   REN.shadowMap.render=function(){const hv=[];for(const rig of HC_RIGS)if(rig.hc&&!rig.mesh.visible){rig.mesh.visible=true;hv.push(rig);}
     try{return _r.apply(this,arguments);}finally{for(const rig of hv)rig.mesh.visible=false;}};}
+/* Session 3061 — a seasoned beast over a rail fence (S3037's note: "the beast's body goes through the rails with no lift as it steps over").
+   S3037 lets your own point in the saddle pass a rail ring of 1.2 m or less; the body, 2.6 m long, stood on the ground through it, the
+   rails at 1.15 m through its barrel. Now, while a fence your beast may cross (mountOverFence) runs across its line within reach, the body
+   rises: the full lift while the rail is under its barrel (within .9 m of its middle along its heading), easing over the .9 m either side,
+   nose up going in and down coming off by the lift's slope. Read by the rail's own frame (a ring's rail is a rotated rect, the rail along
+   its x); a rail crossed at under 20° to it, or past its ends, does not count. mountAfter adds the lift to the body's height and its pitch;
+   rideTick reads the beast's root, so the seat rises with it, and the eye in the saddle by MOUNT.lift. Eased at 8 a second, so turning
+   about on the rail does not snap. */
+const MOUNT_HOP={up:.62,flat:.9,ramp:.9,pitch:.55,ease:8,reach:3.2};
+function mountHopTarget(x,z,ey){if(typeof SETTLE==='undefined'||typeof mountOverFence!=='function')return null;const fx=-Math.sin(ey),fz=-Math.cos(ey),H=MOUNT_HOP;let best=null;
+  for(const S of SETTLE.values()){const t=S.site,reach=(S.reach||t.pad+6)+H.reach;if(Math.abs(x-t.x)>reach||Math.abs(z-t.z)>reach)continue;
+    for(const s of S.sol){if(!s.fence||!mountOverFence(s.fence))continue;const dx=x-s.cx,dz=z-s.cz;if(Math.abs(dx)>s.rx+s.rz+H.reach+2||Math.abs(dz)>s.rx+s.rz+H.reach+2)continue;
+      const c=s.c!==undefined?s.c:1,sn=s.c!==undefined?s.s:0,lx=dx*c-dz*sn,lz=dx*sn+dz*c,hx=fx*c-fz*sn,hz=fx*sn+fz*c;
+      if(Math.abs(hz)<Math.sin(20*Math.PI/180))continue;const tt=-lz/hz;if(Math.abs(tt)>H.flat+H.ramp)continue;if(Math.abs(lx+hx*tt)>s.rx+.3)continue;
+      if(!best||Math.abs(tt)<Math.abs(best))best=tt;}}
+  if(best==null)return {y:0,p:0};const d=Math.abs(best);if(d<=H.flat)return {y:H.up,p:0};
+  const u=1-(d-H.flat)/H.ramp,y=H.up*u*u*(3-2*u),sl=H.up*6*u*(1-u)/H.ramp; /* smoothstep, and its slope per metre toward the rail */
+  return {y,p:Math.atan(sl)*H.pitch*(best>0?1:-1)};}
+function mountFenceLift(R,dt){const H=MOUNT_HOP;let T={y:0,p:0};if(MOUNT.on&&!R.away){const t=mountHopTarget(R.x,R.z,R.yaw);if(t)T=t;}
+  const k=Math.min(1,dt*H.ease),L=MOUNT.hop||(MOUNT.hop={y:0,p:0});L.y+=(T.y-L.y)*k;L.p+=(T.p-L.p)*k;if(L.y<1e-4)L.y=0;if(Math.abs(L.p)<1e-4)L.p=0;
+  MOUNT.lift=L.y;return L;}

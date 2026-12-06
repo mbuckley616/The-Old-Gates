@@ -682,7 +682,9 @@ function tpInteriorBox(){const _intW={weapon:11,armor:11,potion:9,misc:10,inn:13
 function tpBlocked(x,z){
   if(isInterior()){const b=tpInteriorBox();return x<.18||z<.18||x>b.W-.18||z>b.D-.18||!!(currentHouse&&currentHouse._base&&currentHouse._eyeMax&&intSolidAt(x,z,.1,currentHouse._eyeMax-.2));}
   if(lid&&lid.startsWith('dyn_')){const r=.14;return dSolid(x-r,z-r)||dSolid(x+r,z-r)||dSolid(x-r,z+r)||dSolid(x+r,z+r);}
-  if(activeZoneId==='world'&&typeof WORLD!=='undefined'&&WORLD.camSolid)return WORLD.camSolid(x,z);
+  /* S3061 — riding a seasoned beast, the camera passes the rail fence the beast steps over (mountOverFence): behind you on the crossing it met
+     the rail, pulled in onto you and hid your body for the two seconds the beast was over it */
+  if(activeZoneId==='world'&&typeof WORLD!=='undefined'&&WORLD.camSolid){const over=typeof mountRiding==='function'&&mountRiding()&&typeof CAM_OVER_FENCE!=='undefined';if(over)CAM_OVER_FENCE=true;try{return WORLD.camSolid(x,z);}finally{if(over)CAM_OVER_FENCE=false;}}
   return currentZoneSolid(x,z);}
 function tpCeil(){if(isInterior()){const c=tpInteriorBox().C-.22,e=currentHouse&&currentHouse._eyeMax;return e?Math.min(c,e+.12):c;}if(lid&&lid.startsWith('dyn_'))return (currentFloor===2?FLOOR2_Y:0)+dCeil(px,pz)-.25;return 1e9;} /* S1293 — the roof over you (a gate's spaces) */
 /* S1572 — below deck (a room with house._eyeMax, the ship bases) the camera keeps under the beams' undersides, 8 cm clear (the eye
