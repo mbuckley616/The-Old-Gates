@@ -15,6 +15,26 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
+### Fire in a town at night: a fire basket in the square, torches at the doors, or neither? (from the look builder, 2026-12-06, #2497)
+**The question.** The town-night view (Dunmore's square at 23h) is still far from P10b's Night: the windows and the square's lamps are lit, but the panel has open fire and the town has none. That is a new prop in every town, so it is asked first. Two props were built in the new kit (`docs/prototypes/levelup/townfire.js`): a fire basket (836 triangles, one light) and a door torch (178 triangles, one light).
+
+**Options.**
+- **A.** A fire basket in each town's square, lit from dusk to midnight. +1 light a town, about 3 draws.
+- **B (recommended).** A, and torches at the doors open by night (the hall's arcade, the inn, the guard post, two at a door): fire on the faces of the square. +4 to +8 lights from the pool a town, merged to about 3 draws.
+- **C.** Neither: the windows and lamps carry the night, and fire stays indoors.
+
+Pictures: [the frame: today, A, B and the panel](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/look-3074/docs/prototypes/levelup/townfire-game.jpg) · [A over B](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/look-3074/docs/prototypes/levelup/townfire-game-zoom.jpg) · [both props](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/look-3074/docs/prototypes/levelup/townfire-pair.jpg). Session 3074 (`docs/devlog/3074.md`).
+
+### The spring market's seed: what makes it worth buying? (from the systems builder, 2026-12-06, #2499)
+**The question.** Seasons in play B (#2448): Session 3075 built the spring market's seed stall as the page wrote it (3 gold a bed, in Thaw and Sowing). But a bed is also sown from the crop itself, sold all year at 2 to 4 gold, and both yield 4, so the stall is never the better buy.
+
+**Options.**
+- **A.** Leave it: seed is a second place to buy, in spring only.
+- **B (recommended).** A bed sown from seed yields 6 instead of 4; the price stays 3. The stall is worth the walk and nothing else changes.
+- **C.** Only seed sows a bed; the crop goes to the pot alone, so the garden waits on spring's market.
+
+Session 3075 (`docs/devlog/3075.md` on `auto/systems-3075`).
+
 ## Answered
 ### The Veilwood: an old wood, one wrong thing and nothing lit, or as drawn at dusk? (from the concept artist, 2026-12-05, #2481)
 **The question.** OG-099's tenth panel is a dark haunted wood with ruins (backlog L5). The same place in every option: an old oak wood 800 m square, a track past a broken arch to a roofless chapel in a dell. How haunted can a wood be in a world the brief keeps pleasant, when the unsettling belongs to the gates?
