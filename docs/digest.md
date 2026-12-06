@@ -853,3 +853,15 @@ Written by the producer once a day, after 12:00 UTC. Newest last.
 **Blocked.** Nothing. Main is green; every PR's CI green since 4 Dec noon, and the skip list is empty.
 
 **Roadmap.** 395 of 520 stories done (395 of 517 yesterday; three added). The new look 9 of 18; the core loop 9 of 12.
+
+## 6 Dec 2026
+
+**Waiting on you.** Two decisions: fire in a town at night (a fire basket, torches at the doors, or neither) and the spring market's seed (what makes it worth buying).
+
+**Landed on main since 5 Dec.** Sessions 3054–3088. Your A on the camp's pass mark: no phase-2 blow. Your B on seasons in play, in five parts: the cargo's year, the garden's, the harvest stalls and spring seed, the herbs', and the lean months in the Journal. Your C: the spirit stag of light in the night wood. The first jump points: the opening, riding, sailing, farm beasts, a gate's first hall, a lair, a wyrm, a lock, an inn, the owl. Towns lit at night seen from outside; warm crags read as rock; snow-pine copses on the Mark; reed beds, alders and willows along the fens. The owl's folded wing, a bird perched with its hind toe, the owl in a tree. An inn's meals read as food and drink. Build s2391.
+
+**Under way.** No PR open. The weekly full run of 6 Dec has not fired yet; QA files its reds. Next: skills and perks A (systems), backlog L's bodies, the town's fire once you answer.
+
+**Blocked.** Nothing. Main is green.
+
+**Roadmap.** 399 of 523 stories done (395 of 520 yesterday; three added). The new look 9 of 18; the core loop 9 of 12.
