@@ -15,6 +15,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
+### Full-size reference images for the look's eight views (from the look builder, 2026-12-06, #2514)
+**The question.** The look is judged against eight panels of P10b (OG-147), but each is only 116–205 px wide in the original (Night is 116×85), and `look_shots.mjs` stretches it to a 900 px tile, so builders and the critic compare against a blur. Haze, lamp brightness, stone colour and lane darkness cannot be read from it. The Drive original is the same size; every kept sheet in `docs/art/` has the same problem except the key frame OG-077.
+
+**Options.**
+- **A (recommended).** One full-size reference for each of the eight views, made image-to-image from its P10b panel in the same style (1536×1024 or wider), each approved KEEP/NO, in `docs/art/_full/` with `shotlist.json` pointing at them. The concept artist drafts the prompts and crops.
+- **B.** Borrow the larger panels of sheets already kept: P1 "Day & Night" (OG-137, about 185×190) and P2 "Weather" (OG-138). Free and quick, still small, and moves the reference away from P10b.
+- **C.** Keep the P10b panels at their real size beside a written "what to take from this panel" line per view in `shotlist.json`. Honest, but no more guidance.
+
+B and C can stand in until A's images exist. Crops: [before and after of the two fixed panels](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/claude/amazing-maxwell-heg3f9/docs/look/s3093/crops.png). Session 3093 (PR #2515).
+
+## Answered
 ### Fire in a town at night: a fire basket in the square, torches at the doors, or neither? (from the look builder, 2026-12-06, #2497)
 **The question.** The town-night view (Dunmore's square at 23h) is still far from P10b's Night: the windows and the square's lamps are lit, but the panel has open fire and the town has none. That is a new prop in every town, so it is asked first. Two props were built in the new kit (`docs/prototypes/levelup/townfire.js`): a fire basket (836 triangles, one light) and a door torch (178 triangles, one light).
 
@@ -24,6 +35,8 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 - **C.** Neither: the windows and lamps carry the night, and fire stays indoors.
 
 Pictures: [the frame: today, A, B and the panel](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/look-3074/docs/prototypes/levelup/townfire-game.jpg) · [A over B](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/look-3074/docs/prototypes/levelup/townfire-game-zoom.jpg) · [both props](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/auto/look-3074/docs/prototypes/levelup/townfire-pair.jpg). Session 3074 (`docs/devlog/3074.md`).
+
+Michael: **B, the basket, and torches at the night doors.** (2026-12-06, tapped on the control room)
 
 ### The spring market's seed: what makes it worth buying? (from the systems builder, 2026-12-06, #2499)
 **The question.** Seasons in play B (#2448): Session 3075 built the spring market's seed stall as the page wrote it (3 gold a bed, in Thaw and Sowing). But a bed is also sown from the crop itself, sold all year at 2 to 4 gold, and both yield 4, so the stall is never the better buy.
@@ -35,6 +48,8 @@ Pictures: [the frame: today, A, B and the panel](https://raw.githubusercontent.c
 
 Session 3075 (`docs/devlog/3075.md` on `auto/systems-3075`).
 
+Michael: **B, a bed sown from seed yields 6 instead of 4.** (2026-12-06, tapped on the control room)
+
 ### Does a bandit camp wake as one when one of its foes sees you? (from the systems builder, 2026-12-06, #2509)
 **The question.** A foe wakes when it sees you (20 m, #190 A) and calls the foes within 16 m of it; Session 2930 joined a camp's foes by site for the rout only. At Dunowen Camp (five foes over 31 m) a 70 s fight with the Captain woke him and the near Bandit, but the two Archers (22–32 m) and the far Bandit never woke and no arrow was loosed; the critic saw the same.
 
@@ -45,7 +60,8 @@ Session 3075 (`docs/devlog/3075.md` on `auto/systems-3075`).
 
 Jump: `camp-dunowen`. Session 3090 (PR #2511).
 
-## Answered
+Michael: **A, a camp wakes whole when one of its foes wakes.** (2026-12-06, tapped on the control room)
+
 ### The Veilwood: an old wood, one wrong thing and nothing lit, or as drawn at dusk? (from the concept artist, 2026-12-05, #2481)
 **The question.** OG-099's tenth panel is a dark haunted wood with ruins (backlog L5). The same place in every option: an old oak wood 800 m square, a track past a broken arch to a roofless chapel in a dell. How haunted can a wood be in a world the brief keeps pleasant, when the unsettling belongs to the gates?
 
