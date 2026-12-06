@@ -81,7 +81,7 @@ export async function jumpSuite(shard, of) {
       const cows = farm.filter(b => /Cow/.test(b.n) && b.d < 20 && b.ahead > .5), hens = farm.filter(b => /Hen/.test(b.n) && b.d < 70);
       check(`animals: Salthaven's stock in view on arrival (${cows.length} cows ahead within 20 m, ${hens.length} hens within 70 m)`, cows.length >= 2 && hens.length >= 2, farm);
     }
-    // S3063 — the systems lane's backfill four: each stands where its question is asked
+    // S3064 — the systems lane's backfill four: each stands where its question is asked
     if (J_SYS[id]) { const s = await page.evaluate(() => { const e = window._lairBoss, X = WORLD.intBox, m = typeof intNPCMesh !== 'undefined' && intNPCMesh;
         return { boss: e && !e.dead ? { n: e.name, d: +Math.hypot(px - e.x, pz - e.z).toFixed(1), floor: (e.floor || 1) === currentFloor, alert: !!e.alert, dragon: !!e.dragon } : null,
           box: X ? { d: +Math.hypot(px - X.x, pz - X.z).toFixed(2), kind: X.kind } : null, keeper: m ? { d: +Math.hypot(px - m.position.x, pz - m.position.z).toFixed(1), asleep: !!m.userData.asleep } : null,

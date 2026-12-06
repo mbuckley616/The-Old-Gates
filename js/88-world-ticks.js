@@ -775,7 +775,7 @@ Object.assign(JUMPS,{
   'gate-dusk':{lane:'look',name:'A lesser gate’s court at dusk',q:'Does the gate’s court read as strange and old in the last light?',
     at:{x:12982,z:25602,look:[0,34]},hour:18.5,weather:'clear',setup(){jumpGateFront(137,34);},demo:[{s:1.5},{s:5,keys:['KeyW']}]}
 });
-// S3063 (the systems builder) — the backfill's four that were this lane's (docs/design/jump-ins.md; the Playtests tab's 9, 18, 19 and 20):
+// S3064 (the systems builder) — the backfill's four that were this lane's (docs/design/jump-ins.md; the Playtests tab's 9, 18, 19 and 20):
 // a lair's master and a cavern wyrm, staged in front of it on its floor and roused (inside, after jumpGate's door); getting caught at a
 // strongbox by day with its keeper in the room; a shop's door at night with the lock already in your hands; an inn at the evening's
 // meal. A jump with `room` arrives at the house's door in the world and goes in by goToInterior, as E at the door does (jumpRoom); its
@@ -812,7 +812,7 @@ Object.assign(JUMPS,{
     at:{site:'dunmore',dx:-7,dz:-49,look:[-7,-53]},room:{site:'dunmore',lot:8},hour:19.5,weather:'clear',level:3,
     demo:[{s:2},{s:4,keys:['KeyW']},{s:3,keys:['KeyA']}]}
 });
-// S3063 — a jump into a room: the house found once its town stands, entered by goToInterior, ready when the room is up and the fade lifted
+// S3064 — a jump into a room: the house found once its town stands, entered by goToInterior, ready when the room is up and the fade lifted
 function jumpRoom(J,id){const t0=performance.now(),R=J.room;let h=null,went=false;
   const step=()=>{if(performance.now()-t0>120000)return;
     if(!went){h=jumpHouse(R.site,R.lot);if(!h){setTimeout(step,100);return;}if(J.hour!=null)forceTime(J.hour);px=h.doorX;pz=h.doorZ;goToInterior(h);went=true;setTimeout(step,300);return;}
@@ -882,7 +882,7 @@ function jumpTo(id){const J=JUMPS[id];if(!J)return false;
   const P=jumpPlace(J);
   WORLD.enter(P.x,P.z,P.yaw,P.label);
   // the arrival: the fade lifted with you in the world; then the weather, the entry's setup, the banner, and the demo if asked
-  const arrive=()=>{if(!(lid==='overworld'&&activeZoneId==='world'&&document.getElementById('fd').style.opacity==='0'&&Math.hypot(px-P.x,pz-P.z)<60&&(typeof J.wait!=='function'||J.wait()||performance.now()-JUMP.t0>120000))){setTimeout(arrive,100);return;} /* S3063 — J.wait: what the setup needs stands (a town's house) */
+  const arrive=()=>{if(!(lid==='overworld'&&activeZoneId==='world'&&document.getElementById('fd').style.opacity==='0'&&Math.hypot(px-P.x,pz-P.z)<60&&(typeof J.wait!=='function'||J.wait()||performance.now()-JUMP.t0>120000))){setTimeout(arrive,100);return;} /* S3064 — J.wait: what the setup needs stands (a town's house) */
     if(J.weather){const w=WORLD.wx;w.type=w.next=J.weather;w.k=1;}
     if(J.hour!=null)forceTime(J.hour);
     if(typeof J.setup==='function'){try{J.setup(J);}catch(e){console.error('jump setup',e);}}
@@ -900,7 +900,7 @@ function jumpGate(J,id,P){const t0=performance.now(),e=P.door,pos=dungeonWorldPo
   let p=PORTALS.find(q=>q.seed===e.seed);if(!p){p=makePortalDef(e);if(pos){p.x=pos.x;p.z=pos.z;}p.zone='world';}
   const prev=typeof dScene!=='undefined'?dScene:null;goToDungeon(p);
   const inside=()=>{if(!(activeZoneId==='dungeon'&&scene===dScene&&dScene!==prev&&document.getElementById('fd').style.opacity==='0')){if(performance.now()-t0<120000)setTimeout(inside,100);return;}
-    if(typeof J.inside==='function'){try{J.inside(J);}catch(e){console.error('jump inside',e);}} /* S3063 — the entry's own staging inside (a lair's master) */
+    if(typeof J.inside==='function'){try{J.inside(J);}catch(e){console.error('jump inside',e);}} /* S3064 — the entry's own staging inside (a lair's master) */
     PHP=maxHP;JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
     if(/[?&]demo\b/.test(location.search)&&J.demo)setTimeout(()=>jumpDemo(J.demo),500);};
   setTimeout(inside,500);}
