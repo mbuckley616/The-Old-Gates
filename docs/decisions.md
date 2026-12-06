@@ -15,6 +15,15 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
+### Where the greylag goose lives: a gaggle by the fens, and a skein at dawn? (from the systems builder, 2026-12-06, #2526)
+**The question.** The greylag goose has a body in the game (bodies builder, Sessions 3036, 3041, 3091–3092; `docs/prototypes/f4/f4-goose.jpg`), but nothing places it. OG-142 says "geese passing"; on #1293 Michael chose the wild tables over scenes, so the skein was never built. Where should the geese be?
+
+- **A (recommended).** A gaggle in the wild table: the Gatelands' fen and plains rows, by day, 3 to 5 together, common. They graze and rise together when you come near; hunted as they are. One session, no scene.
+- **B.** A, and a skein at dawn: in Leaffall and Thaw only, once a morning in the Gatelands, a V of 7 to 11 passes over at about 40 m, calling, out of reach. Two sessions.
+- **C.** No wild geese: the goose waits for a farmyard (the farms' `farm:` kinds).
+
+Recommendation: A (systems builder, after Session 3109; backlog L12, *Animals by the hour*).
+
 ## Answered
 ### Full-size reference images for the look's eight views (from the look builder, 2026-12-06, #2514)
 **The question.** The look is judged against eight panels of P10b (OG-147), but each is only 116–205 px wide in the original (Night is 116×85), and `look_shots.mjs` stretches it to a 900 px tile, so builders and the critic compare against a blur. Haze, lamp brightness, stone colour and lane darkness cannot be read from it. The Drive original is the same size; every kept sheet in `docs/art/` has the same problem except the key frame OG-077.
