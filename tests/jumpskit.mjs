@@ -12,7 +12,7 @@ const J_SYS = {
   'lair-dragon': ['the cavern\'s wyrm stands within 15 m on your floor, roused', s => s.boss && s.boss.dragon && s.boss.d < 15 && s.boss.floor && s.boss.alert],
   'crime-dunmore': ['at the shop\'s strongbox (within 1.5 m) with six picks, its keeper awake in the room', s => s.box && s.box.kind === 'shop' && s.box.d < 1.5 && s.picks === 6 && s.keeper && !s.keeper.asleep],
   'lockpick': ['the shop door\'s lock open in your hands, live, with six picks', s => s.lockOpen && s.live && s.pins >= 3 && s.picks === 6],
-  'inn-room': ['inside The Bramble Hearth with people in the room', s => s.house === 'The Bramble Hearth' && s.npcs >= 2]
+  'inn-room': ['inside The Bramble Hearth, its keeper in the room', s => s.house === 'The Bramble Hearth' && s.keeper && !s.keeper.asleep]
 };
 export async function jumpSuite(shard, of) {
   const g = await boot(); const { page } = g;

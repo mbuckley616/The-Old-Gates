@@ -777,7 +777,7 @@ Object.assign(JUMPS,{
 });
 // S3063 (the systems builder) — the backfill's four that were this lane's (docs/design/jump-ins.md; the Playtests tab's 9, 18, 19 and 20):
 // a lair's master and a cavern wyrm, staged in front of it on its floor and roused (inside, after jumpGate's door); getting caught at a
-// strongbox by day with its keeper in the room; a shop's door at night with the lock already in your hands; a busy inn at the evening's
+// strongbox by day with its keeper in the room; a shop's door at night with the lock already in your hands; an inn at the evening's
 // meal. A jump with `room` arrives at the house's door in the world and goes in by goToInterior, as E at the door does (jumpRoom); its
 // `inside` runs once the room stands. Six picks in the bag where a lock is the point (the loot's own stack).
 function jumpPicks(n){for(let i=BAG.length-1;i>=0;i--)if(BAG[i].name==='Lockpick')BAG.splice(i,1);BAG.push({name:'Lockpick',ico:'🗝',type:'misc',buyPrice:12,sellMult:.4,weight:.05,qty:n||6});}
@@ -785,7 +785,7 @@ function jumpHouse(site,lot){const S=WORLD.settle.get(site);return S?S.houses.fi
 // a lair's master (or wyrm) where it stands: you on its floor d metres off along the line to the cavern's door side, facing it, it roused
 function jumpMaster(d){const e=window._lairBoss;if(!e||e.dead)return false;currentFloor=e.floor||1;jumpY=e.floor===2?FLOOR2_Y:0;
   let best=null;for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=e.x+Math.sin(a)*d,z=e.z+Math.cos(a)*d;
-    if(dSolid(dCellOf(x),dCellOf(z)))continue;let clear=true;for(let t=.15;t<1;t+=.1)if(dSolid(dCellOf(e.x+(x-e.x)*t),dCellOf(e.z+(z-e.z)*t))){clear=false;break;}
+    if(dSolid(x,z))continue;let clear=true;for(let t=.15;t<1;t+=.1)if(dSolid(e.x+(x-e.x)*t,e.z+(z-e.z)*t)){clear=false;break;}
     if(clear){best={x,z};break;}}
   if(!best)return false;px=best.x;pz=best.z;yaw=Math.atan2(-(e.x-px),-(e.z-pz));pitch=0;e.disguised=false;e.dormant=false;e.alert=true;return true;}
 Object.assign(JUMPS,{
@@ -807,8 +807,8 @@ Object.assign(JUMPS,{
     at:{site:'dunmore',dx:8,dz:37.2,look:[8,30]},hour:2,weather:'clear',level:3,
     setup(){jumpPicks(6);const h=jumpHouse('dunmore',5);if(h&&WORLD.doorLockNow(h)){px=h.doorX;pz=h.doorZ+.3;tryLockpick(WORLD.doorLockFor(h));}},
     demo:[{s:3}]},
-  // The Bramble Hearth, Dunmore's inn on the north side, at 19h30: the room full for the evening
-  'inn-room':{name:'The Bramble Hearth at supper',q:'In a busy inn, does E always take what your reticle is on: a person, a bed, a chair, the door?',
+  // The Bramble Hearth, Dunmore's inn on the north side, at 19h30, its keeper in (a generated inn holds its keeper alone; a coach inn's travellers are coachInnFolk's)
+  'inn-room':{name:'The Bramble Hearth at supper',q:'In an inn, does E always take what your reticle is on: the keeper, a bed, a chair, a door?',
     at:{site:'dunmore',dx:-7,dz:-49,look:[-7,-53]},room:{site:'dunmore',lot:8},hour:19.5,weather:'clear',level:3,
     demo:[{s:2},{s:4,keys:['KeyW']},{s:3,keys:['KeyA']}]}
 });
