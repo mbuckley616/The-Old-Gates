@@ -28,11 +28,11 @@ check('the player\'s saves are seeded before any jump', before.row && before.idx
 // ?jump alone: the list, one button an id
 await page.goto(url + '?jump');
 await page.waitForFunction(() => !!document.getElementById('jump-list'), null, { timeout: 120000 }).catch(() => {});
-const list = await page.evaluate(() => { const d = document.getElementById('jump-list'); return { ids: Object.keys(JUMPS), links: d ? [...d.querySelectorAll('a')].map(a => a.getAttribute('href')) : [], title: getComputedStyle(document.getElementById('ov')).display }; });
+const list = await page.evaluate(() => { const d = document.getElementById('jump-list'); return { look: Object.keys(JUMPS).filter(k => JUMPS[k].lane === 'look'), ids: Object.keys(JUMPS), links: d ? [...d.querySelectorAll('a')].map(a => a.getAttribute('href')) : [], title: getComputedStyle(document.getElementById('ov')).display }; });
 check(`?jump alone lists every jump as a button (${list.links.length} of ${list.ids.length}), over the title`,
   list.ids.length > 0 && list.ids.every(id => list.links.includes('?jump=' + encodeURIComponent(id))) && list.title === 'none', list);
 
-const ids = list.ids;
+const ids = list.ids.filter(id => !list.look.includes(id)); /* S3060: the look's places are booted by jumpslook and jumpslook2 (one suite of every id ran past run.mjs's 900 s) */
 for (const id of ids) {
   const errs0 = g.errs.length;
   const t0 = Date.now();
