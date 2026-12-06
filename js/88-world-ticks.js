@@ -779,7 +779,7 @@ Object.assign(JUMPS,{
 // a lair's master and a cavern wyrm, staged in front of it on its floor and roused (inside, after jumpGate's door); getting caught at a
 // strongbox by day with its keeper in the room; a shop's door at night with the lock already in your hands; an inn at the evening's
 // meal. A jump with `room` arrives at the house's door in the world and goes in by goToInterior, as E at the door does (jumpRoom); its
-// `inside` runs once the room stands. Six picks in the bag where a lock is the point (the loot's own stack).
+// `inside` runs once the room stands; `wait` holds the arrival until what the setup needs stands. Six picks in the bag where a lock is the point (the loot's own stack).
 function jumpPicks(n){for(let i=BAG.length-1;i>=0;i--)if(BAG[i].name==='Lockpick')BAG.splice(i,1);BAG.push({name:'Lockpick',ico:'🗝',type:'misc',buyPrice:12,sellMult:.4,weight:.05,qty:n||6});}
 function jumpHouse(site,lot){const S=WORLD.settle.get(site);return S?S.houses.find(h=>h.id==='g_'+site+'_'+lot)||null:null;}
 // a lair's master (or wyrm) where it stands: you on its floor d metres off along the line to the cavern's door side, facing it, it roused
@@ -804,7 +804,7 @@ Object.assign(JUMPS,{
     demo:[{s:2},{s:2,keys:['KeyS']},{s:2,keys:['KeyW']}]},
   // the same shop's door at 2h, locked for the night: six picks, and the lock opened in your hands on arrival (E at the door does the same)
   'lockpick':{name:'A shop’s lock at night, Dunmore',q:'Is the window fair, and is losing a set pin on a snap too harsh?',
-    at:{site:'dunmore',dx:8,dz:37.2,look:[8,30]},hour:2,weather:'clear',level:3,
+    at:{site:'dunmore',dx:8,dz:37.2,look:[8,30]},hour:2,weather:'clear',level:3,wait(){return !!jumpHouse('dunmore',5);},
     setup(){jumpPicks(6);const h=jumpHouse('dunmore',5);if(h&&WORLD.doorLockNow(h)){px=h.doorX;pz=h.doorZ+.3;tryLockpick(WORLD.doorLockFor(h));}},
     demo:[{s:3}]},
   // The Bramble Hearth, Dunmore's inn on the north side, at 19h30, its keeper in (a generated inn holds its keeper alone; a coach inn's travellers are coachInnFolk's)
@@ -882,7 +882,7 @@ function jumpTo(id){const J=JUMPS[id];if(!J)return false;
   const P=jumpPlace(J);
   WORLD.enter(P.x,P.z,P.yaw,P.label);
   // the arrival: the fade lifted with you in the world; then the weather, the entry's setup, the banner, and the demo if asked
-  const arrive=()=>{if(!(lid==='overworld'&&activeZoneId==='world'&&document.getElementById('fd').style.opacity==='0'&&Math.hypot(px-P.x,pz-P.z)<60)){setTimeout(arrive,100);return;}
+  const arrive=()=>{if(!(lid==='overworld'&&activeZoneId==='world'&&document.getElementById('fd').style.opacity==='0'&&Math.hypot(px-P.x,pz-P.z)<60&&(typeof J.wait!=='function'||J.wait()||performance.now()-JUMP.t0>120000))){setTimeout(arrive,100);return;} /* S3063 — J.wait: what the setup needs stands (a town's house) */
     if(J.weather){const w=WORLD.wx;w.type=w.next=J.weather;w.k=1;}
     if(J.hour!=null)forceTime(J.hour);
     if(typeof J.setup==='function'){try{J.setup(J);}catch(e){console.error('jump setup',e);}}
