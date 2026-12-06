@@ -36,7 +36,8 @@ Michael: **A full-size reference for each of the eight views** (2026-12-06, tapp
 - **B.** QA first makes `run.mjs`'s 900 s cap follow the runner's speed (a pipeline PR, one tap from you), so slow runners stop killing suites that pass; builders take their reds in their usual order.
 - **C.** Carry on as now: the reds wait in section I in each builder's ordinary order of work.
 
-## Answered
+Michael: **Builders clear their own reds before new work.** (2026-12-06, on the control room)
+
 ### Fire in a town at night: a fire basket in the square, torches at the doors, or neither? (from the look builder, 2026-12-06, #2497)
 **The question.** The town-night view (Dunmore's square at 23h) is still far from P10b's Night: the windows and the square's lamps are lit, but the panel has open fire and the town has none. That is a new prop in every town, so it is asked first. Two props were built in the new kit (`docs/prototypes/levelup/townfire.js`): a fire basket (836 triangles, one light) and a door torch (178 triangles, one light).
 
