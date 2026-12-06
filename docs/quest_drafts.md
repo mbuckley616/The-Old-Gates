@@ -2,7 +2,7 @@
 
 These are the quest writer's drafts. None of them is canon until Michael promotes it into `quest_writing.md`, and none is a spec until it is approved. Each draft gives the quest's shape, every line verbatim with its speaker and people, and a note on what in the code would carry it.
 
-Calls read to: 2026-12-05T04:06:53Z (run 67, 5 Dec: no new calls on the page)
+Calls read to: 2026-12-06T04:30:00Z (run 68, 6 Dec: no new calls on the page; the newest is 16 Oct)
 
 ---
 
@@ -9503,3 +9503,110 @@ The log's meeting, when `!v.done.speaking` (a player at the climax who never rea
 ### Decision
 
 None. The beats were Michael's, the name and the words are the writer's, and the Ashfeld reconciling uses only the canon's two statements and its own line.
+
+---
+
+## The Road's People — the five travellers' first words, by island
+
+*Unapproved. Drafted 6 Dec 2026.* Owed by Michael's B on *The road between towns* (15 Nov; `docs/design/the-road-between-towns.md`, *Cost*: "one quest-writer run for five voices by island"). The systems builder built the five travellers in Sessions 2268–2302 (`roadTravellers`, `merchantDef`, `pilgrimDef`, `riderDef`, `officialDef`, `familyDef`, `87-world-quests.js`), and Findings 48–51 gave the answers they already had (the family's thanks, the rider's empty road, the official's writ, the lord's bridge) a voice by people. What none of them has is a first word of their own. Each greets you from the townsfolk's pools (`firstWords`, with S2299's `AT_HOME_LINE` taking out the lines said at a door), so a family pushing a handcart out of a burned town says *Grand weather for it* or *What is it?*, mourners under a bier greet you as a shopkeeper would, and nobody on the road says who they are or why they are on it. The design page's loop is *you meet the world walking the other way*; today the world walks past without saying which way it is going.
+
+This draft gives each of the five (and the two who walk beside them, the official's guard and the family's second) one first word by island, and voices the two answers that are still one voice: the pilgrim's *Where are you bound?* and the rider's news. The answers Findings 48–51 wrote stay exactly as they are.
+
+### The rule
+
+- **The greeting.** A traveller of the road (`def.roadfolk`) greets from the table below in place of `firstWords`' pools, every meeting (a traveller is on the road one day; the pools' first-and-again would only repeat). The line is by the traveller's people (`def.people`, set from `nationOf` of their home), falling back to the Gatelander's. One line each, so no roll. The listener's people does not change it: these are words about the road, not about you, and the Old Blood player's inconsistent descriptions (§2.2) belong to the townsfolk who look at you, not to people passing.
+- **Which line.** By what the traveller is: `merchant` (and `merchantSaved` once you have driven the bandits off him today, `rfRec(T.id).saved`), `pilgrim`, `mourner` (both bearers say it), `rider`, `official`, `guard` (the official's, `k=1`), `family` (the man at the cart, `k=0`, by why they left) and `familySecond` (`k=1`).
+- **Why the family left.** The newest of the home's six road flags (`ROAD_EVENT_FLAGS`: besieged, sacked, burned, plague, occupied, abandoned) set within `ROADFOLK_FLED`. It is the same test that put them on the road (`roadEndNews`), so there is always one.
+- **Placeholders.** `{home}` the traveller's home town's name, `{dest}` the other end's, `{post}` `RIDER_POST`/`OFFICIAL_POST` as they are (*the Crown's post*, *a reeve's man*, *the Compact's clerk*, …), capitalised as `{Post}` where it opens a sentence. `{goal}` the pilgrim's goal as the pilgrim's answer already writes it (*the* before a shrine). `{dir}` `compassWord` as now. `{line}` the rider's event, `{ago}` `riderAgo` (*today*, *yesterday*, *{n} days ago*), `{Ago}` capitalised.
+
+### 1. The merchant and his pack train
+
+*He sells his home's goods at its prices ×1.1, and ×0.8 the day you save him.*
+
+| People | First word | Once you have saved him today |
+|---|---|---|
+| Gatelander | "Out of {home} and bound for {dest}, and the mule of the opinion we should have stopped at the last ford. A pack's lighter by the sale than by the mile, if you'd see what's in it." | "There's a debt between us now, and I'd sooner pay it in goods than in thanks. Thanks never fed a mule." |
+| Markman | "{home} to {dest}. Goods on the mule, friend. Buying?" | "You came in when you didn't have to. I'll not forget it. Cheap today." |
+| Aurennais | "Good day, Master. I carry for a house of {home}, consigned to {dest}, but nothing in the pack is so promised that it cannot be sold on the road, at a fair margin." | "I am in your debt, Master, and I would rather it were entered than left owing. Today's prices are written down accordingly." |
+
+### 2. The pilgrim, and the mourners
+
+*A pilgrim leaves the road for a shrine or a lesser gate within 1,500 m; one in six bound for a gate are mourners with a bier, and say nothing of what happens there (§3.1: the three peoples were told their dead hold the world).*
+
+**The pilgrim's first word.**
+- Gatelander: "The Weaver walks slower than I do, they say, so I'm in no hurry. Bound for the stones, and glad of the road's company."
+- Markman: "Walking to the stones. Long way. Good for the legs."
+- Aurennais: "Peace on your road, Master. I go on an undertaking to my house, and the undertaking does not forbid conversation on the way."
+
+**The pilgrim's answer to *Where are you bound?*** (replacing *To {goal}. It lies {dir} of here.*; the map's pencilled line, the narrator's, stays):
+- Gatelander: "To {goal}. It lies {dir} of here, and the road knows the way better than I do. I only follow it."
+- Markman: "{goal}. {dir} of here, off the road." (`{goal}` capitalised where it opens the line: *The Thornwell shrine*.)
+- Aurennais: "To {goal}, Master, {dir} of here. You will find it on your map, if you keep one. I am told that pilgrims who carry maps arrive no sooner."
+
+**The mourners' word** (both bearers; they have no topics and are given none):
+- Gatelander: "We're carrying ours to the stones, where they'll hold up the world the way they held up the house. Let us by, so."
+- Markman: "Carrying our dead to the gate. Let us pass, friend."
+- Aurennais: "Forgive us, Master. We carry our dead to the gate, as the Church asks it, and the Church does not ask us to stop on the road."
+
+### 3. The rider
+
+*The Crown's post on the Gatelands, a reeve's rider on the Mark, the Compact's courier in Aurenne, at 5.5 m a minute; he reins in within 6 m.*
+
+**His first word, as he reins in.**
+- Gatelander: "Whoa, now. {Post}, and the post stops for nobody but the one standing in front of it. Quick, so."
+- Markman: "Whoa. {Post}. Make it quick."
+- Aurennais: "Master. {Post}, under the Compact's seal. The seal allows you a moment, and not two."
+
+**His news** (replacing the answer's *{line} That was {ago}.*; the journal's line, the map's note and its pinned toast stay as they are, and so does the quiet road of Finding 50):
+- Gatelander: "{line} That was {ago}, and bad news travels faster than I do."
+- Markman: "{line} {Ago}."
+- Aurennais: "{line} It was reported {ago}, Master."
+
+### 4. The official and his guard
+
+*The Crown's road-warden, a reeve's man, the Compact's clerk, with a guard beside him; he writes you a writ on a camp that breaks his road. His answers to* Any trouble on the road? *are Finding 50's and stay.*
+
+| People | The official | His guard |
+|---|---|---|
+| Gatelander | "{Post}. A road's like a hedge: let it go a season and it's someone else's. Walk on, or tell me what you've seen on it." | "I walk where the warden walks. It's him you'll want." |
+| Markman | "{Post}. The road's the reeve's. Walk it straight." | "Not me. Him." |
+| Aurennais | "Good day, Master. {Post}, on the road's account. The Compact would have travellers' names, but I find they give them more freely when nobody asks." | "The clerk speaks for the Compact, Master. I only stand beside him." |
+
+The Gatelands' road-warden is the canon's office (*the Warden of Roads*); none of these lines names Warden Edwin, who is one man and not every warden on every road.
+
+### 5. The family and its handcart
+
+*Two more a day from an end besieged, sacked, burned, plagued, occupied or abandoned in the last 20 days, walking to the other end. Give 15 gold and their town remembers it once it is whole; their answers to the gift are Finding 48's and stay.*
+
+**The one at the cart** (`k=0`), by why they left:
+
+| Why | Gatelander | Markman | Aurennais |
+|---|---|---|---|
+| besieged | "We came out of {home} the night before they shut the gate. A shut door keeps the wind out, they say, and the hunger in." | "{home}'s under siege. We got out. That's all." | "Forgive the cart in the road, Master. {home} is under siege, and we judged our lives a poor thing to leave behind a shut gate." |
+| sacked | "{home} was sacked. What they didn't carry off, we're carrying. It's not much, but it's ours, and it's lighter than what we left." | "{home}'s sacked. We've the cart. Nothing else." | "{home} was sacked, Master. The house's goods were taken. We carry what was not on their list." |
+| burned | "{home} burned. You'd not know the street now. I don't know it myself, and I was born on it." | "{home} burned. We walked out of it." | "{home} burned, Master. Our deeds burned with the house, so at present we own a cart." |
+| plague | "There's sickness in {home}. We're well, the Weaver be thanked, and we mean to stay well on the far side of a long road." | "Sickness in {home}. Not in us. Not yet." | "There is sickness in {home}, Master. We are well, and we intend to remain so, at a distance." |
+| occupied | "{home}'s under another flag now. We'd not live under it, so we're walking till we find our own." | "Another flag over {home}. Not ours. So we left." | "{home} is held by another power, Master. We have not signed its terms, and we do not intend to." |
+| abandoned | "There's nobody left in {home} but the crows and the rent. We left the rent." | "Nobody left in {home}. We were the last." | "{home} is empty, Master. The last lease there was ours, and we have let it lapse." |
+
+**The one beside the cart** (`k=1`):
+- Gatelander: "He'll talk enough for the two of us. The Weaver knows he always has."
+- Markman: "Ask him. He talks."
+- Aurennais: "He speaks for the household, Master."
+
+### The register, checked
+
+The Gatelanders answer in proverbs and turns (*a shut door keeps the wind out and the hunger in*, *thanks never fed a mule*, *a road's like a hedge*), swear only on the Weaver, and nowhere say a bare yes or no. The Markmen speak in short sentences with *friend* and no honorific, and the merchant's *Buying?* is a question, not an answer. The Aurennais say *Master*, qualify (*at present*, *at a distance*, *not so promised*), speak in contracts (*consigned*, *entered*, *on the road's account*, *signed its terms*, *the last lease*, *let it lapse*) and swear by nothing; the pilgrim goes on an *undertaking*, not a vow, for that reason. Nobody speaks of another people at all, so no coinage needs its answer. The mourners say where and not what: the dead *hold up the world* (the Gatelander's, the story the three peoples were told) and *the Church asks it* (the Aurennais's: the Church blesses the dead into the gates, §3.1), and neither knows more.
+
+### What carries it
+
+- **`87-world-quests.js`**, beside the roadfolk defs: `ROAD_GREET`, a table `{merchant, merchantSaved, pilgrim, mourner, rider, official, guard, familySecond}` of `{gatelander, markman, aurennais}` lines (functions where a placeholder is filled), and `ROAD_FLED` `{besieged, sacked, burned, plague, occupied, abandoned}` of the same three for the man at the cart. `PILGRIM_BOUND` and `RIDER_SAYS` the same three for the two answers.
+- Each def says what it is: `def.roadKind = 'merchant' | 'pilgrim' | 'mourner' | 'rider' | 'official' | 'guard' | 'family' | 'familySecond'` (`pilgrimDef` gives `mourner` when `Q.mourners`, `officialDef` and `familyDef` by `k`), and the family's def carries `def.fled`, the newest of `ROAD_EVENT_FLAGS` on its home within `ROADFOLK_FLED` (a small `roadEndWhy(site)` beside `roadEndNews`). The merchant's saved line reads `rfRec(def.roadfolk)`, so a load keeps it.
+- **`firstWords(def,site)`**: as its first statement, `if(def.roadfolk&&def.roadKind){const g=roadGreet(def);if(g){noteMet(metKey(def,site));return g;}}`. `S2299`'s `AT_HOME_LINE` filter stays for anything else that reads the pools.
+- `pilgrimDef`'s answer and `riderTell`'s last return read the people (`nat.people` and the `pp` riderTell already takes).
+- **Saves:** nothing new. Every line is read from what is already kept (the day's roll, `worldState.towns`' flags, `worldState.roadfolk`). No roll decides an outcome.
+- **The suite:** `roadfolk`, extended: a traveller of each kind built on a road on each island greets with its line, a family from a burned town says its burned line, the merchant's line turns once he is saved and survives a save and load, and the pilgrim's answer still pencils the map.
+
+### Decision
+
+None. The page asked for five voices by island, and every line is fitted to rules that are built.

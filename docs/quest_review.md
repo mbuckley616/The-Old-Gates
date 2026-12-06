@@ -6,6 +6,8 @@ Every player-readable string added or changed in `index.html` and, since the spl
 
 | Branch | Reviewed to | Note |
 |---|---|---|
+| main | `f7f88902` | run 68: Sessions 3030–3066 as merged (build s2378), about 40 new player-readable lines: the ostler's care in four voices, Finding 59 applied word for word (S3030, `MOUNT_CARE_LINES`), the jump list's names and questions (S3055–S3064, Michael's own tool, plain), *That world is gone.*; the owl, the goose, the stone, the rail and the crags add no line. Clean |
+| auto/bodies-3066 | `d7b80254` | run 68: open PR #2491 (the legs over the rail, `34-creatures.js`): no line a player reads |
 | main | `02b306f4` | run 67: Sessions 2989–3029 as merged (build s2334), about 45 new player-readable lines: riding as merged, Finding 58 applied word for word (S3001, `MOUNT_LINES`), the bolt, the care, the keep, the hold and the whistle's way, and the Mouth's carving (S3019). The narrator's are clean. One finding (59): the ostler's care topic in one voice again |
 | (open PRs) | — | run 67: none open from an auto/* branch |
 | main | `112673ec` | run 66: Sessions 2953–2988 as merged (build s2297), three new player-readable lines, the counter's and the loot's: *{item} is not worth a coin at the counter.*, the sale's *(the Crown's twentieth, {n})* (the one-piece sale's words, now on a stack too, S2970), and *Too heavy to carry!* said once for Take all (S2977, the line as it was). The arrows' landing, the stolen goods worn, the tally of gold, the First blood kept across a load, the storm, the strand and the far range add no line. Plain voice, no person speaks. Clean |
@@ -85,6 +87,18 @@ Every player-readable string added or changed in `index.html` and, since the spl
 | auto/split | — | merged into main, nothing ahead |
 | claude/lucid-faraday-6qlft7 | — | shares no history with main; not read |
 ---
+
+## Run 68 — 6 Dec 2026
+
+About 40 player-readable strings read on main from `02b306f4` to `f7f88902` (Sessions 3030–3066, build s2378) and on the one open PR from an auto/* branch (#2491, Bodies, no line a player reads). No finding.
+
+**main.** Finding 59 is on main word for word (S3030): the ostler's eight care lines in each of four voices, `MOUNT_CARE_LINES` beside the sale's `MOUNT_LINES`, the Gatelander as the fallback. The jump list (S3055–S3064: `JUMPS`' names and one question each, *No jump named “{id}”.*) is Michael's playtest tool and speaks plainly to him, as it should. *That world is gone.* is the narrator's. Clean.
+
+**Michael's calls:** none newer than 16 Oct on the drafts page.
+
+**Built:** nothing. Every approved draft is built but *The Seventh Niche*'s niche, which waits on §1a's approval. No `FREEZE:` issue is open.
+
+**Drafted:** *The Road's People*, the quest-writer run Michael's B on *The road between towns* (15 Nov) owes: the five travellers' first words by island.
 
 ## Run 67 — 5 Dec 2026
 
