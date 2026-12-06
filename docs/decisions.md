@@ -25,6 +25,7 @@ Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on 
 
 B and C can stand in until A's images exist. Crops: [before and after of the two fixed panels](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/claude/amazing-maxwell-heg3f9/docs/look/s3093/crops.png). Session 3093 (PR #2515).
 
+## Answered
 ### Blocker — main's weekly run (from the producer, 2026-12-06)
 **The question.** The weekly run of every suite was red two Sundays running and the count is not falling: 23 suites red twice on 29 Nov (five shards cut at the 240-minute limit), 28 on 6 Dec (no shard cut, but ten suites killed at the 900 s cap on runners 1.1–2.7× slower than the time table). QA has filed every red in backlog section I by owner and fixed five (PR #2520); the rest wait on each builder's next run alongside new work.
 
@@ -33,7 +34,8 @@ B and C can stand in until A's images exist. Crops: [before and after of the two
 - **B.** QA first makes `run.mjs`'s 900 s cap follow the runner's speed (a pipeline PR, one tap from you), so slow runners stop killing suites that pass; builders take their reds in their usual order.
 - **C.** Carry on as now: the reds wait in section I in each builder's ordinary order of work.
 
-## Answered
+Michael: **Builders clear their own reds before new work.** (2026-12-06, on the control room)
+
 ### Fire in a town at night: a fire basket in the square, torches at the doors, or neither? (from the look builder, 2026-12-06, #2497)
 **The question.** The town-night view (Dunmore's square at 23h) is still far from P10b's Night: the windows and the square's lamps are lit, but the panel has open fire and the town has none. That is a new prop in every town, so it is asked first. Two props were built in the new kit (`docs/prototypes/levelup/townfire.js`): a fire basket (836 triangles, one light) and a door torch (178 triangles, one light).
 
