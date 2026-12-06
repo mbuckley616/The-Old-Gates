@@ -27,7 +27,7 @@ const t = await page.evaluate(() => { const S = WORLD.settlements.get('hearthwic
 if (t.shot) { fs.writeFileSync('tests/out/ironwork.png', Buffer.from(t.shot.split(',')[1], 'base64')); delete t.shot; }
 console.log(JSON.stringify(t));
 check('Hearthwick builds with a shop to look at and its lamps listed', !t.none && t.lamps > 0, t);
-// Session 3102 — fire in a town at night (Michael's B on #2497): Dunmore's basket in the square and a pair of torches at each inn's door and on
+// Session 3104 — fire in a town at night (Michael's B on #2497): Dunmore's basket in the square and a pair of torches at each inn's door and on
 // each long face of the market house's arcade, one group of at most six draws, lit from dusk to midnight
 await g.settle('dunmore');
 const f = await page.evaluate(() => { const S = WORLD.settlements.get('dunmore'), F = S.fire; if (!F) return { none: true };

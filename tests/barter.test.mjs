@@ -3,12 +3,12 @@
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld(); await g.settle('dunmore');
-await page.evaluate(() => { forceTime(13); const S = WORLD.settle.get('dunmore'); const h = S.houses.find(x => x.type === 'weapon' && x.keeper) || S.houses.find(x => x.type === 'armor' && x.keeper);
+await page.evaluate(() => { forceTime(16); /* S3099 — 16h, past the market's 7–15: since S3009 the boot's day 1 is the Gatelands' market day, and its ×0.9 is not the town's price */ const S = WORLD.settle.get('dunmore'); const h = S.houses.find(x => x.type === 'weapon' && x.keeper) || S.houses.find(x => x.type === 'armor' && x.keeper);
   px = h.exitX; pz = h.exitZ; goToInterior(h); });
 await page.waitForTimeout(4500); await g.hide();
 const r = await page.evaluate(() => {
   // S953 (skills and perks A): Charisma 0.5% a point to a quarter, Speech 0.2% a level on top; Speech is pinned at 0 so Charisma is measured alone
-  forceTime(13); SKILLS.speech = { lv: 0, p: 0 }; openShop(); gold = 99999;
+  forceTime(16); SKILLS.speech = { lv: 0, p: 0 }; openShop(); gold = 99999;
   const tbl = currentHouse.id && currentHouse.id.startsWith('ih') ? IH_SHOP_STOCK : SHOP_STOCK; const base = tbl[currentHouse.type] || tbl.misc;
   const it = base.find(i => i.type === 'equip' && i.buyPrice > 20 && !i.torchType);
   const rowOf = (sel, name) => [...document.querySelectorAll(sel + ' .sh-row')].find(r => r.textContent.includes(name));

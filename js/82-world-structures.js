@@ -2312,7 +2312,7 @@
     for(const k of ['lit','wall']){const P=pts[k];if(!P.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
       const m=new THREE.PointsMaterial({map:lampHaloTex(),color:new THREE.Color(...H.col),size:H[k].size,sizeAttenuation:true,transparent:true,opacity:H[k].op,depthWrite:false,blending:THREE.AdditiveBlending});
       const p=new THREE.Points(geo,m);p.name='lamp halos';p.userData.noBake=true;p.frustumCulled=false;p.renderOrder=3;p.visible=false;S.group.add(p);S.lamps.push({glass:p,light:null});}}
-  /* Session 3102 — fire in a town at night (Michael's B on #2497: "the basket, and torches at the night doors"; the look sheets' town-night
+  /* Session 3104 — fire in a town at night (Michael's B on #2497: "the basket, and torches at the night doors"; the look sheets' town-night
      against P10b's Night, OG-147). The two props of S3074's prototype (docs/prototypes/levelup/townfire.js), in metres: a fire basket of iron
      straps 0.62 m across on a three-legged stand, its rim at 1.05 m, split logs and coals in it and a flame 0.9 m tall (836 triangles), in the
      square; and a pitch torch in an iron bracket, its flame at 2.49 m (178), two at each door open by night (the inns', and the market house's

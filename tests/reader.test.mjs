@@ -17,7 +17,7 @@ await g.intoWorld();
 // and on this page too: an init script reaches only the loads after it, and this page saves the first time
 await page.evaluate(offClock);
 await page.evaluate(() => { localStorage.setItem('__off', '0'); worldState.masteries = 1; delete worldState.varek;
-  worldState.gameTimeAbsMinutes = 9 * 1440 + 600; (worldState.church || (worldState.church = { notes: [] })).notes.push({ kind: 'guard', site: 'dunmore', day: 9 }); });
+  worldState.gameTimeAbsMinutes = 9 * 1440 + 600; worldState.gameTimeMinutes = 600; /* S3101 — the clock with the count (S3009's clockAlign carries the count on to the clock's hour) */ (worldState.church || (worldState.church = { notes: [] })).notes.push({ kind: 'guard', site: 'dunmore', day: 9 }); });
 await g.spin(null, 60);
 // a save, a reload with the real clock at `off`, and Continue; done when the loaded game stands in the open world
 const cont = async (off) => {
