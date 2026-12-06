@@ -153,7 +153,7 @@ const fo = await page.evaluate(() => { let t = null;
   for (let j = 0; j < GRID && !t; j++) for (let i = 0; i < GRID && !t; i++) { const c = getCell(i, j); if (!c || !c.sites) continue;
     for (const s of c.sites) if (!t && chaseLord(s) && foresterBeat(s)) t = s; }
   if (!t) return { none: true }; const B = foresterBeat(t), inChase = B.pts.filter(p => (chaseAt(p.x, p.z) || {}).id === t.id).length;
-  /* noon first, then read the count: since S3009 the count's hour is the clock's, so a count set apart from the clock is carried on to the clock's hour (`clockAlign`), and the hour on below moves both (Session 3104) */
+  /* noon first, then read the count: since S3009 the count's hour is the clock's, so a count set apart from the clock is carried on to the clock's hour (`clockAlign`), and the hour on below moves both (Session 3109) */
   forceTime(12); const m0 = worldState.gameTimeAbsMinutes;
   const P0 = foresterAt(t); _forBeat.delete(t.id); const P1 = foresterAt(t), same = Math.hypot(P0.x - P1.x, P0.z - P1.z) < 1e-6;
   const SP = [px, pz]; px = P0.x + 30; pz = P0.z; _forT = 0; tickForester(.1); const b = _forBody.get(t.id), body = !!(b && b.g.parent === sc), role = b && b.def.role,

@@ -12,7 +12,7 @@ const sk = `(function sk(v) { return Array.isArray(v) ? v.map(sk) : (v && typeof
 const set = await page.evaluate(async () => {
   playerName = 'Traveller'; gold = 777; level = 7; ATTRS.might = (ATTRS.might || 10) + 3;
   BAG.push({ name: 'Blue Stone', ico: '💎', type: 'misc', weight: .1, sellMult: 1, buyPrice: 9, qty: 2 });
-  worldState.gameTimeMinutes = 1000; worldState.gameTimeAbsMinutes = 5320; /* day 3 at 16h40, the count's hour the clock's (S3009's clockAlign carries a count that is not on to the clock's hour; Session 3104) */
+  worldState.gameTimeMinutes = 1000; worldState.gameTimeAbsMinutes = 5320; /* day 3 at 16h40, the count's hour the clock's (S3009's clockAlign carries a count that is not on to the clock's hour; Session 3109) */
   worldState.boxes = { g_test_3: { taken: 2 } }; worldState.picked = { g_test_3: 4400 };
   const qid = Object.keys(QS)[1]; QS[qid].state = 'active'; QS[qid].objectives[0].current = 1;
   worldState.stats = Object.assign(worldState.stats || {}, { sold: 11 }); worldState.favor = { dunmore: 3 };
