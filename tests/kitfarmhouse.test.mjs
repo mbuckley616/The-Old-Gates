@@ -45,7 +45,7 @@ check(`at evening the farmer goes in by the yard door (${eve.d} m from it, hidde
 // S2512 — the walks yield between batches of 60 ticks, and each yield let the game's loop draw a frame of the village (about 7 s on
 // software GL): 22 walks ran past run.mjs's 900 s cap. The drawing is stubbed for the walks and put back after; the ticks are as before.
 await page.evaluate(() => { window._kfhRender = REN.render; REN.render = () => {}; });
-// S3110 — every walk on the same evening: the loop runs the clock between batches, and forceTime(18.2) a minute past 18h12 carries the
+// S3113 — every walk on the same evening: the loop runs the clock between batches, and forceTime(18.2) a minute past 18h12 carries the
 // count on to the next day's (S3009), so the 22 walks ran over 22 days and the last met a feast, when the farmer goes to the square (the
 // weekly run of 6 Dec: spot 210 7 and 12 m off, not in). The count is set back to the first walk's evening, which is no feast's.
 const ways = await page.evaluate(tid => new Promise(res => { const S = WORLD.settle.get(tid), m = S.residents.find(r => r.farm).n, Y = m.sched.yard, out = []; let i = 0;

@@ -455,9 +455,9 @@
   function buttsLane(t,c){
     if(t._butts!==undefined)return t._butts;
     if(!BUTTS_KINDS[t.kind]||!(t.pad>0)||t.islet||window.OG_LOOK!=='new'||window.OG_KIT_TOWNS===false||typeof PKIT==='undefined'||!PKIT.props||!PKIT.props.butts){t._butts=null;return null;}
-    if(!c){const m=typeof t.cell==='string'?t.cell.split(','):cellOf(t.x,t.z);c=getCell(+m[0],+m[1]);} /* S3110: the site's own cell, not the one it stands in: a port moved along its shore (spreadSites) can stand over its cell's edge, in the sea's */
+    if(!c){const m=typeof t.cell==='string'?t.cell.split(','):cellOf(t.x,t.z);c=getCell(+m[0],+m[1]);} /* S3112: the site's own cell, not the one it stands in: a port moved along its shore (spreadSites) can stand over its cell's edge, in the sea's */
     if(c.type==='sea'||nationOf(c.i,c.j).people!=='gatelander'){t._butts=null;return null;}
-    const port=t.kind==='port',R0=port?t.pad*.72:t.pad,B0=port?t.pad*.3:Math.max(30,t.pad*.7);let Y0=0; /* S3110: the pad's height is read inside withPlace below, not from the loaded cells' regions */
+    const port=t.kind==='port',R0=port?t.pad*.72:t.pad,B0=port?t.pad*.3:Math.max(30,t.pad*.7);let Y0=0; /* S3112: the pad's height is read inside withPlace below, not from the loaded cells' regions */
     t._butts=null;const N=c._buttsNear||(c._buttsNear=(()=>{const X=farmNear(c),near=X.near; /* the cell's neighbourhood once, for all its towns */
       return {roads:X.roads,sites:near.flatMap(n=>n.sites).filter(s=>s.pad>0&&s.kind!=='portal'),gates:farmGates(near),
         farms:[...near.flatMap(n=>n.sites.filter(s=>s.kind==='village').map(s=>villageFarm(s,n))),...near.flatMap(n=>loneFarms(n))].filter(Boolean),
