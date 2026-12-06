@@ -441,8 +441,9 @@ function hcBirdPose(rig){const H=rig.hc,e=rig.e,g=e&&e.mesh;if(!H||!g||e.dead)re
   const C=H.C,PG=C.plan.gaits||['hop','soar'],fast=B.run||(PG.includes('hop')?'hop':PG.includes('trot')?'trot':'walk');
   let gait=e.flier&&BIRD_DIVE[e.flier.mode]||(up&&PG.includes('soar')?'soar':rig.v>B.hop?fast:rig.v>BIRD.walk?'walk':'stand');
   if(C.plan.gaits&&!PG.includes(gait))gait='stand'; /* S1746: a gait its plan lacks (the swift's walk) is a stand */
+  if(gait==='stand'&&e.perch&&PG.includes('perch')){gait='perch';C.perchR=typeof e.perch==='number'?e.perch:undefined;} /* S3079: a bird the caller set on a branch (e.perch, true or the branch's radius in metres): the group's height is the branch's top */
   C.gait=gait;C.kick=hcBirdKick(rig,e);
-  if(gait==='soar'||gait==='stand'||gait==='stoop'||gait==='strike')rig.ph+=dt*(gait==='stand'?.25:(B.beat||BIRD.beat)*(e.flier&&e.flier.mode==='tell'?BIRD_DIVE.tellBeat:1));else rig.ph+=d/Math.max(1e-3,HC.strideOf(C)*H.f);
+  if(gait==='soar'||gait==='stand'||gait==='perch'||gait==='stoop'||gait==='strike')rig.ph+=dt*(gait==='stand'||gait==='perch'?.25:(B.beat||BIRD.beat)*(e.flier&&e.flier.mode==='tell'?BIRD_DIVE.tellBeat:1));else rig.ph+=d/Math.max(1e-3,HC.strideOf(C)*H.f);
   HC.pose(C,rig.ph);
   // aloft the kit lifts its body by the plan's flyH: the group's own height is the flight, so the lift is taken back off
   if(gait==='soar'||gait==='stoop'||gait==='strike'){if(H.fly==null){C.root.updateMatrixWorld(true);const s0=C.byName.spine0;H.fly=s0?C.root.worldToLocal(s0.getWorldPosition(new THREE.Vector3())).y-H.spineY0:0;}H.W.position.y=H.y0-H.fly*H.f;}

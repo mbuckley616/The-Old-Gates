@@ -1185,8 +1185,14 @@ export const GAITS = {
   // as they sit, the forelegs laid forward along the ground from the elbow (lieLeg)
   lie: { duty: 1, fr: 0, sit: 1, lie: 1, phase: () => 0 },
   // a camel's couch (Session 2686): lowered level as lying, the forelegs folded under the chest, kneeling on the wrists (couchLeg)
-  couch: { duty: 1, fr: 0, sit: 1, lie: 1, couch: 1, phase: () => 0 }
+  couch: { duty: 1, fr: 0, sit: 1, lie: 1, couch: 1, phase: () => 0 },
+  // Session 3079: a bird perched on a branch (the owl in its tree, the systems builder's S3078 note): the branch's top is the body's ground
+  // (y 0), its line across the body; the body sinks onto its folded legs and each foot's toes curl down over the branch's front (perchLeg)
+  perch: { duty: 1, fr: 0, perch: 1, phase: () => 0 }
 };
+// the perch's numbers (Session 3079): the branch's radius in metres (`C.perchR` a caller's own), how far the body sinks of the leg's height,
+// the ball of the foot's place on the branch (radians behind its top), the feet drawn in toward the middle line, and the toes' curl at most
+export const PERCH = { r: .03, sink: .45, ball: .25, narrow: .8, curl: 2.2 };
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = V(), _m = new THREE.Matrix4();
 // a bone's rotation and position in the rig's frame (the body's own space: the ground is y = 0)
 function rigQuat(C, bone, out) { out.identity(); for (let b = bone; b && b !== C.rig; b = b.parent) out.premultiply(b.quaternion); return out; }
@@ -1281,6 +1287,7 @@ export function pose(C, phase) {
   const bob = (G.bob || 0) * C.legH * Math.cos(tau * ph * 2), breathe = .006 * Math.sin(tau * ph);
   const air = liftAt(flights(C, G), ph) + (G.aloft ? (C.plan.flyH || 0) + .04 * C.legH * Math.sin(tau * ph + 1.6) : 0);
   sp.position.y += -bob * .5 + air + (G.duty === 1 && !G.wave ? breathe * C.legH : 0);
+  if (G.perch) sp.position.y -= PERCH.sink * C.legH;
   if (C.sac) { const s = 1 + .45 * Math.max(0, Math.sin(tau * (G.fr > 0 ? ph : ph * 3))) ** 2; C.sac.scale.set(1.15 * s, .8 * s, s); }
   sp.rotation.set((G.flex || 0) * Math.sin(tau * ph) * .4, (G.sway || 0) * Math.sin(tau * ph), (G.sway || 0) * .5 * Math.sin(tau * ph + 1));
   const spn = B.spineNames; for (let k = 1; k < spn.length; k++) C.byName[spn[k]].rotation.set(-(G.flex || 0) * Math.sin(tau * ph) / spn.length, -(G.sway || 0) * Math.sin(tau * ph - k * .4) / spn.length, 0);
@@ -1357,6 +1364,7 @@ export function pose(C, phase) {
   for (const L of B.legs) {
     if (C.kneelW && (L.at === order[0] || L.at === order[order.length - 1])) { worst = Math.max(worst, kneelLeg(C, L)); continue; } /* S2703 — the kneel between the stand and the couch */
     if (G.sit && L.at === order[order.length - 1]) { worst = Math.max(worst, sitLeg(C, L)); continue; }
+    if (G.perch && !L.yaw) { worst = Math.max(worst, perchLeg(C, L)); continue; }
     if (G.lie && L.at === order[0]) { worst = Math.max(worst, G.couch ? couchLeg(C, L) : lieLeg(C, L)); continue; }
     const p = order.indexOf(L.at), s = L.side > 0 ? 0 : 1, F0 = L.rest[L.rest.length - 1];
     let fl = ph + G.phase(p, s, n) + L.wobble; fl -= Math.floor(fl);
@@ -1373,6 +1381,18 @@ export function pose(C, phase) {
   }
   if (C.mist) { const hd = C.mist.parent; hd.updateWorldMatrix(true, false); const qi = hd.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(C.rig.getWorldQuaternion(new THREE.Quaternion())); mistTick(C.mist, ph, qi); }
   return worst;
+}
+// a foot on the branch (Session 3079). The branch runs across the body under the toes' middle, its top at y 0 and its centre r under it.
+// The ball of the foot (the joint before the toes) sits on its curve PERCH.ball behind the top; the toes reach on round its front, their
+// tip on the same curve a toe's length on (the chord), so the toe bone is turned down by the fold that lays it there, and the claws on it
+// hook under. The two bones above are solved to the ball as the stand solves them to the foot
+export function perchRadius(C) { return (C.perchR ?? PERCH.r) / C.S; }
+export function perchBranch(C, L) { const m = L.J.length - 1, ball = L.rest[m - 1], tip = L.rest[m]; return { z: lerp(ball.z, tip.z, .5), r: perchRadius(C) }; }
+function perchLeg(C, L) {
+  const m = L.J.length - 1, d0 = L.dirs[m - 1], lt = L.lens[m - 1], { z, r } = perchBranch(C, L), on = a => V(L.rest[m].x * PERCH.narrow, -r + r * Math.cos(a), z + r * Math.sin(a));
+  const a0 = -PERCH.ball, a1 = a0 + Math.min(PERCH.curl, 2 * Math.asin(Math.min(1, lt / (2 * r)))), ball = on(a0), T = on(a1), dt = T.clone().sub(ball);
+  const fold = Math.atan2(d0.y, d0.z) - Math.atan2(dt.y, dt.z);
+  return solveLeg(C, L, T, fold);
 }
 // sitting (Session 1114). The body turns nose-up about the line through the forelegs' roots, so the forefeet stay where they
 // stand; how far is found once per creature, halving the hip's height until the lowest point of the body and thighs (every vertex
@@ -1834,11 +1854,11 @@ export const PLANS = {
   sailshell: { name: 'Sailshell', src: 'OG-040 (a desert tortoise with a sail-like shell)', gaits: ['walk', 'stand'], speedK: .25, wag: .02, pant: .02, fold: .4, rough: .7, finOpacity: 1,
     palette: { coat: [.38, .28, .18], saddle: [.28, .2, .12], belly: [.52, .43, .3], dark: [.08, .06, .04], shell: [.76, .58, .34], seam: [.34, .21, .1], sail: [.8, .3, .15], sail2: [.93, .56, .25] },
     parts: null },
-  skyraven: { name: 'Skyraven', src: 'OG-031 (follows travellers, scavenges battlefields)', gaits: ['hop', 'soar', 'walk', 'stand'], flyH: .9, finOpacity: 1, rough: .35, neckNod: .1, wag: .04, fold: 1.1,
+  skyraven: { name: 'Skyraven', src: 'OG-031 (follows travellers, scavenges battlefields)', gaits: ['hop', 'soar', 'walk', 'stand', 'perch'], flyH: .9, finOpacity: 1, rough: .35, neckNod: .1, wag: .04, fold: 1.1,
     palette: { coat: [.08, .08, .1], saddle: [.05, .05, .07], belly: [.1, .1, .12], dark: [.03, .03, .03], horn: [.05, .05, .06], skin: [.08, .08, .08], feather: [.08, .08, .1], featherTip: [.03, .03, .05], covert: [.1, .1, .13] },
     fur: { len: .012, layers: 6, sx: 160, sy: 60 },
     parts: null },
-  craghawk: { name: 'Crag Hawk', src: 'OG-009 (nests on ruined towers), OG-047 (Cliffhawk)', gaits: ['soar', 'walk', 'stand'], flyH: 1.3, finOpacity: 1, rough: .5, neckNod: .06, wag: .03, fold: 1.1,
+  craghawk: { name: 'Crag Hawk', src: 'OG-009 (nests on ruined towers), OG-047 (Cliffhawk)', gaits: ['soar', 'walk', 'stand', 'perch'], flyH: 1.3, finOpacity: 1, rough: .5, neckNod: .06, wag: .03, fold: 1.1,
     palette: { coat: [.44, .31, .2], saddle: [.3, .2, .12], belly: [.88, .82, .7], dark: [.04, .03, .03], horn: [.22, .2, .18], skin: [.82, .66, .2], feather: [.46, .33, .2], featherTip: [.17, .11, .06], covert: [.54, .4, .26] },
     pattern: { kind: 'stripes', period: .028, tone: 'saddle' }, fur: { len: .013, layers: 6, sx: 150, sy: 60 },
     parts: null }
@@ -1870,7 +1890,7 @@ PLANS.craghawk.parts = flier({ eye: [.9, .75, .15], beak: .05, hook: .4, primary
 // shoulders and flat in front, the eyes set forward in two feather dishes (the head's `disc`), a short hooked beak tucked between them, the
 // legs feathered to the toes and mostly hidden, a short tail and rounded wings. 38 cm tall; warm rufous-brown streaked darker, the
 // dishes paler and rimmed dark, the eyes near black ──
-PLANS.owl = { name: 'Tawny owl', src: 'OG-142 (an owl at night), OG-084 (all islands)', gaits: ['soar', 'stand', 'hop'], tintK: .3, wingPitch: -.55, wingTuck: .3, flyH: 1.1, finOpacity: 1, rough: .6, neckNod: .02, wag: .02, fold: 1.1,
+PLANS.owl = { name: 'Tawny owl', src: 'OG-142 (an owl at night), OG-084 (all islands)', gaits: ['soar', 'stand', 'hop', 'perch'], tintK: .3, wingPitch: -.55, wingTuck: .3, flyH: 1.1, finOpacity: 1, rough: .6, neckNod: .02, wag: .02, fold: 1.1,
   palette: { coat: [.42, .26, .14], saddle: [.28, .17, .09], belly: [.62, .47, .3], dark: [.04, .03, .03], horn: [.78, .72, .5], skin: [.58, .46, .32], feather: [.4, .26, .15], featherTip: [.16, .1, .06], covert: [.48, .32, .18],
     disc: [.66, .5, .34], rim: [.22, .13, .07] },
   pattern: { kind: 'stripes', period: .02, tone: 'saddle' }, fur: { len: .02, layers: 7, sx: 150, sy: 70 },
@@ -1918,7 +1938,7 @@ Object.assign(PLANS, {
     ] },
   brownhare: re(PLANS.snowhare, { name: 'Brown hare', src: 'OG-084 (all islands: brown hare)', scale: 1.2, palette: { coat: [.56, .42, .28], saddle: [.4, .29, .18], belly: [.9, .86, .78], dark: [.08, .06, .05], pale: [.95, .94, .9] }, fur: { len: .02, layers: 8, sx: 380 }, parts: PLANS.snowhare.parts }),
   raven: re(PLANS.skyraven, { name: 'Raven', src: 'OG-084 (all islands: raven)', scale: .9, palette: PLANS.skyraven.palette, fur: PLANS.skyraven.fur }),
-  crow: re(PLANS.skyraven, { name: 'Crow', src: 'OG-084 (all islands: crow)', scale: .72, gaits: ['walk', 'hop', 'soar', 'stand'],
+  crow: re(PLANS.skyraven, { name: 'Crow', src: 'OG-084 (all islands: crow)', scale: .72, gaits: ['walk', 'hop', 'soar', 'stand', 'perch'],
     palette: { coat: [.13, .13, .15], saddle: [.09, .09, .11], belly: [.16, .16, .18], dark: [.03, .03, .03], horn: [.06, .06, .07], skin: [.08, .08, .08], feather: [.12, .12, .14], featherTip: [.05, .05, .06], covert: [.15, .15, .18] }, fur: PLANS.skyraven.fur,
     parts: flier({ eye: [.1, .08, .06], beak: .055, hook: .06, primary: .9 }) }),
   boar: { name: 'Wild boar', src: 'OG-084 (all islands: wild boar), OG-009 (Gatefen Boar)', gaits: ['trot', 'walk', 'gallop', 'stand'], wag: .08, fold: .7, speedK: .9, rough: .7,

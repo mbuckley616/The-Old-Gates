@@ -171,6 +171,16 @@ const kick = await page.evaluate(() => _B.filter(b => ['Stormplume', 'Redcrest',
 console.log('  kick:', JSON.stringify(kick));
 check(`the Stormplume and the Redcrest kick: chambered a foot rises ${kick.filter(k => k.nm !== 'Raven').map(k => k.nm + ' ' + k.up).join(', ')} of the leg's height; struck it goes ${kick.filter(k => k.nm !== 'Raven').map(k => k.fwd + ' forward, ' + k.hi + ' up').join('; ')}; the next strike the other foot (${kick.map(k => k.sides.join('/')).join(', ')}); standing, back within ${Math.max(...kick.map(k => k.back))}; the raven ${kick.find(k => k.nm === 'Raven').up} with the same wind-up`,
   kick.length === 3 && kick.every(k => k.nm === 'Raven' ? Math.abs(k.up) < .02 && Math.abs(k.fwd) < .02 : k.up > .3 && k.fwd > .6 && k.hi > .2 && k.sides[0] === -k.sides[1] && k.back < .02), kick);
+// Session 3079: a bird set on a branch (e.perch, the branch's radius in metres) holds the kit's perch while it is still: its body sunk onto
+// its folded legs, the toes curled over the branch; cleared, it stands again. A bird whose plan has no perch (the hen) stands
+const perch = await page.evaluate(() => _B.filter(b => ['Raven', 'Hen'].includes(b.nm)).map(({ nm, rig, e, G }) => { const H = rig.hc, C = H.C, t0 = performance.now; let i0 = 0;
+  const pose = n => { for (let i = 0; i < n; i++) { i0++; performance.now = () => 8.5e5 + i0 * 1000 / 60; try { hcBirdPose(rig); } finally { performance.now = t0; } } C.rig.updateMatrixWorld(true);
+    return C.rig.worldToLocal(C.byName.spine0.getWorldPosition(new THREE.Vector3())).y * C.S; };
+  G.position.y = WORLD.worldH(G.position.x, G.position.z); const y0 = pose(30), g0 = rig.gaitNow; e.perch = .03; const y1 = pose(30), g1 = rig.gaitNow, r = C.perchR; delete e.perch; const y2 = pose(30), g2 = rig.gaitNow;
+  return { nm, gaits: [g0, g1, g2], sink: +((y0 - y1) * 100).toFixed(1), back: +Math.abs(y2 - y0).toFixed(4), r }; }));
+console.log('  perch:', JSON.stringify(perch));
+check(`a raven set on a branch perches (${perch.map(p => p.nm + ' ' + p.gaits.join('/') + ', sunk ' + p.sink + ' cm').join('; ')}), and stands again when it is cleared; the hen, with no perch, stands`,
+  perch.length === 2 && perch.every(p => p.nm === 'Hen' ? p.gaits.every(x => x === 'stand') && Math.abs(p.sink) < .5 : p.gaits.join() === 'stand,perch,stand' && p.sink > 3 && p.back < .002 && p.r === .03), perch);
 await page.evaluate(() => { const a = _B[0].G, b = _B[_B.length - 1].G, mx = (a.position.x + b.position.x) / 2, mz = (a.position.z + b.position.z) / 2, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   for (const { G } of _B) G.position.y = WORLD.worldH(G.position.x, G.position.z); px = mx - fx * 5; pz = mz - fz * 5; pitch = -.24; });
 for (let i = 0; i < 8; i++) await g.frames(1);
