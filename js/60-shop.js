@@ -1203,7 +1203,7 @@ function furWarm(){if(!(typeof cloakOn==='function'&&cloakOn('fur'))&&!(typeof _
 const INN_LEAN={months:[10,11],x:1.25};
 function innLeanMul(it){if(!it||!it.meal||typeof currentHouse==='undefined'||!currentHouse||currentHouse.type!=='inn')return 1;const c=calDay();
   return INN_LEAN.months.includes(c.month)&&!feastOn()?INN_LEAN.x:1;}
-function shopCost(it){const b=it.buyPrice||0;if(it._boughtBack||b<=0)return b;return Math.max(1,Math.round(b*shopMul()*homeMul(it)*innLeanMul(it)*(marketHere()?MARKET.buy:1)*((typeof currentHouse!=='undefined'&&currentHouse&&currentHouse.foreignMul)||1)*(typeof knockMulNow==='function'?knockMulNow():1)*(1-barterPct())));} /* S2650 — a knock's ×1.25 at the door; S2642 — market day ×0.9; S2643 — by home */
+function shopCost(it){const b=it.buyPrice||0;if(it._boughtBack||b<=0)return b;return Math.max(1,Math.round(b*shopMul()*homeMul(it)*innLeanMul(it)*(marketHere()?MARKET.buy:1)*((typeof currentHouse!=='undefined'&&currentHouse&&(currentHouse.foreignMul||currentHouse.stallMul))||1)*(typeof knockMulNow==='function'?knockMulNow():1)*(1-barterPct())));} /* S3075 — a harvest stall's ×0.85 (stallMul); S2650 — a knock's ×1.25 at the door; S2642 — market day ×0.9; S2643 — by home */
 function counterSellPrice(it){const sp=sellPrice(it);return sp<=0?0:counterCap(it,Math.max(1,Math.round(sp*homeMul(it)*(marketHere()?MARKET.sell:1)*(1+barterPct()))));} /* S2642 — market day +10%; S2643 — by home */
 // S2755 — a counter never pays more for a piece than it asks for one like it, less a coin (never under 1). Charisma's quarter,
 // Speech's fifth, Haggle, the cape and market day all raise the sale and cut the price, and from Charisma 50 on a market day

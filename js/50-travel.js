@@ -1011,6 +1011,10 @@ const BAKE_NAMES={'produce:oats':'Oat Bread','produce:rye':'Rye Bread','produce:
   'meat:oats':'Meat Pie with Oats','meat:rye':'Meat Pie with Rye','meat:wheat':'Meat Pie with Wheat',
   'fish:oats':'Fish Pie with Oats','fish:rye':'Fish Pie with Rye','fish:wheat':'Fish Pie with Wheat'};
 function secondItem(k,qty){const S=DISH_SECONDS[k];return {name:S.name,ico:S.ico,type:'misc',weight:.3,buyPrice:S.price,sellMult:.3,second:k,qty:qty||1};}
+// Session 3075 — seasons in play B (Michael's B on #2448): the spring market's seed, one a bed at 3 gold, sown as its second is (`sow`, the
+// second's key; it is not a second, so it never goes into a pot). A bed sown from seed yields as a bed sown from the second.
+const SEED_PRICE=3;
+function seedItem(k,qty){const S=DISH_SECONDS[k];return {name:'Seed '+S.name,ico:'🌱',type:'misc',weight:.1,buyPrice:SEED_PRICE,sellMult:.3,sow:k,qty:qty||1};}
 // a food's main: its own, or a caught fish's kind (a trout, a pike, a salmon, a sea catch)
 function foodOf(b){return b?(b.food||(b._typeKey==='fish'?'fish':null)):null;}
 function dishesKnown(){return worldState.dishesKnown||(worldState.dishesKnown={});}
@@ -1443,7 +1447,7 @@ function gardenSeconds(h){const isle=houseIsle(h);return Object.keys(DISH_SECOND
 function gardenPlant(h,bi,what,v){if(!homeMine(h)||!homeFitted(h,'garden'))return {done:false,why:'There is no garden here.'};const L=gardenBeds(h);
   if(bi<0||bi>=GARDEN_BEDS)return {done:false,why:''};if(L[bi])return {done:false,why:'Something grows in that bed already.'};
   if(what==='second'){if(!DISH_SECONDS[v])return {done:false,why:''};if(GARDEN_UNSOWN.has(v))return {done:false,why:`${DISH_SECONDS[v].name} does not grow in a bed.`};if(DISH_SECONDS[v].isle!==houseIsle(h))return {done:false,why:`${DISH_SECONDS[v].name} will not grow on this island.`};
-    if(!bagTake(b=>b.second===v,1))return {done:false,why:`You have no ${DISH_SECONDS[v].name.toLowerCase()}.`};{const t=gameMinNow();L[bi]={k:'second',s:v,at:t,d:gardenDaysFor(h,t)};}return {done:true};}
+    if(!bagTake(b=>b.sow===v,1)&&!bagTake(b=>b.second===v,1))return {done:false,why:`You have no ${DISH_SECONDS[v].name.toLowerCase()}.`};{const t=gameMinNow();L[bi]={k:'second',s:v,at:t,d:gardenDaysFor(h,t)};}return {done:true};}
   if(what==='herb'){const i=BAG.findIndex(b=>b&&b.type==='herb'&&!b.spec&&b.name===v); /* S2160 — a rare specimen is not sown */if(i<0)return {done:false,why:'You have no such herb.'};
     const it=JSON.parse(JSON.stringify({...BAG[i],qty:1}));delete it.stolen;bagTake(b=>b===BAG[i],1);{const t=gameMinNow();L[bi]={k:'herb',item:it,at:t,d:gardenDaysFor(h,t)};}return {done:true};}
   return {done:false,why:''};}
@@ -1453,7 +1457,7 @@ function gardenTake(h,bi){const L=gardenBeds(h),e=L[bi];if(!e)return {done:false
   bagAdd(it);L[bi]=null;skillUse(e.k==='second'?'cooking':'alchemy',1,'garden:'+h.id+':'+bi+':'+e.at);return {done:true,got:`${it.qty} ${it.name}`};}
 function gardenLeft(e){const m=Math.max(0,gardenDays(e)*1440-(gameMinNow()-e.at)),H=Math.ceil(m/60),d=Math.floor(H/24),hh=H%24; /* S2220 — the hours ceiled before the days are taken, so 7,199.9 minutes is 5 d, not 4 d 24 h */return d?(hh?`${d} d ${hh} h`:`${d} d`):`${hh} h`;}
 // the beds' rows on the house's page
-function gardenRows(h,btn){const L=gardenBeds(h),secs=gardenSeconds(h).filter(k=>bagCount(b=>b.second===k)>0),herbs=[...new Set(BAG.filter(b=>b&&b.type==='herb'&&!b.spec).map(b=>b.name))]; /* S2220 — a rare specimen is not offered: gardenPlant refuses it (S2160) */
+function gardenRows(h,btn){const L=gardenBeds(h),secs=gardenSeconds(h).filter(k=>bagCount(b=>b.second===k||b.sow===k)>0) /* S3075 — or its seed */,herbs=[...new Set(BAG.filter(b=>b&&b.type==='herb'&&!b.spec).map(b=>b.name))]; /* S2220 — a rare specimen is not offered: gardenPlant refuses it (S2160) */
   let s='';L.forEach((e,bi)=>{s+=`<div style="padding-left:12px">Bed ${bi+1}: `;
     if(e){const nm=e.k==='second'?DISH_SECONDS[e.s].name:e.item.name;s+=`${nm} <i style="font-size:12px;color:#8a7050">${gardenReady(e)?'ready':gardenLeft(e)+' more'}</i> `+btn('bed:'+bi+':take','Gather',gardenReady(e));}
     else{s+='<i style="font-size:12px;color:#8a7050">bare</i> ';secs.forEach(k=>{s+=btn('bed:'+bi+':second',`Sow ${DISH_SECONDS[k].name.toLowerCase()}`,true).replace('data-a=',`data-v="${k}" data-a=`);});
