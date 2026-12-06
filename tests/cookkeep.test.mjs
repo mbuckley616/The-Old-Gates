@@ -111,5 +111,14 @@ check(`the line by people (quest review Finding 45): ${JSON.stringify(t.voices)}
   && /in the crock/.test(t.voices.oldblood || '') && t.voices.other === t.voices.gatelander && new Set(Object.values(t.voices)).size === 4, t.voices);
 check(`cups: rye unfed leaves no meal, fed adds ${t.ryeAdds} min; berries +${t.berries}; curd warms ${t.warm[0]} → ${t.warm[1]} for ${t.warm[2]} min; olives cool ${t.cool[0]} → ${t.cool[1]}; butter on a roast stamina ×${t.rich.toFixed(4)}; the pill; saved`,
   !t.ryeUnfed && t.ryeAdds === 600 && t.berries[0] === 15 && t.berries[1] === 15 && t.warm[1] === t.warm[0] + 1 && t.warm[2] === 600 && t.cool[1] === t.cool[0] + 1 && Math.abs(t.rich - 1.1875) < .01 && t.pill && t.save, t);
+// S3080 — what an inn sells reads as food or drink, never a potion (s2386)
+const fw = await page.evaluate(() => {
+  const its = [...SHOP_STOCK.inn.filter(i => i.meal), mealItem('meat', 1), cupItem('oats'), cupItem('curd'), SHOP_STOCK.inn.find(i => i.type === 'potion' && !i.meal && !i.cup)].filter(Boolean);
+  return its.map(i => ({ n: i.name, w: _typeWord(i), flask: iconHTML(i).includes('🧪'), own: iconHTML(i).includes(i.ico) }));
+});
+const fFood = fw.slice(0, -1), fPot = fw[fw.length - 1];
+check(`the inn's meals and cups: ${fw.map(x => x.n + ' ' + x.w + (x.flask ? ' 🧪' : '')).join(', ')}`,
+  fFood.length >= 5 && fFood.every(x => (x.w === 'Food' || x.w === 'Drink') && !x.flask && x.own) && fPot.w === 'Potion' && fPot.flask
+  && fw.find(x => x.n === 'Hot Stew').w === 'Food' && fw.find(x => x.n === 'Mulled Cider').w === 'Drink' && fw.find(x => x.n === 'Oat Ale').w === 'Drink' && fw.find(x => x.n === 'Roast Meat').w === 'Food', fw);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
