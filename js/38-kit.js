@@ -53,6 +53,20 @@ const idr = id => { let n = (id * 2654435761) >>> 0; n ^= n >>> 15; return (n % 
     const h = gap ? 0 : Math.min(1, edge * 14) * (.78 + .14 * n + .06 * tool) - (chip ? .25 : 0); const v = .5 + .14 * r + .14 * (n - .5) - (chip ? .08 : 0);
     return [h, ...(gap ? [.16, .15, .14] : [v * 1.02, v * .99, v * .94])]; }, 2.2),
     thatch: () => texPair(256, (x, y) => { const s = tn(x, y * .08, 64, 4), course = (y * 6) % 1, n = tfbm(x, y, 8, 3, 2), h = s * .7 + (1 - course) * .3; const c = .55 + .25 * s; return [h, c * .93 + .05 * n, c * .74 + .04 * n, c * .42]; }, 2.4),
+    // (Session 3094) the Gatelands' limewash over rubble (P10b's *Architecture: Gatelander, stone & thatch*, OG-147; the critic, 6 Dec: "the
+    // render is white … where the panel's are stone"): the wash fills the joints a shade greyer, the stones swell through it (the rubble's
+    // own courses, 7 a tile as `stone`), it wears thin on a proud face in patches so the grey stone shows, and rain streaks it downward
+    limewash: () => texPair(512, (X, Y) => { const x = X + (tfbm(X, Y, 8, 3, 53) - .5) * .045, y = Y + (tfbm(X, Y, 8, 3, 51) - .5) * .035, rows = 14, row = Math.floor(y * rows), ry = y * rows - row, off = tn(row / rows, .3, 997, 7) * .9, cols = 8, xx = x * cols + off * (row % 2 ? 1 : .5), col = Math.floor(xx), rx = xx - col;
+    const id = ((((row % rows) + rows) % rows) * 31 + ((col % cols) + cols) % cols * 7), r = idr(id + 3), r2 = idr(id + 11), edge = Math.min(rx, 1 - rx, ry * 1.6, (1 - ry) * 1.6) * (.7 + .6 * tn(X, Y, 48, 57)), n = tfbm(X, Y, 32, 4, r * 5), fine = tfbm(X, Y, 12, 5), brush = tfbm(X, Y, 80, 3, 4);
+    const body = Math.min(1, edge * 6) * (.75 + .25 * n), joint = 1 - Math.min(1, edge * 9), sst = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const wear = sst(.5, .62, tfbm(X, Y, 3, 4, 13) * .75 + tn(X, Y, 16, 71) * .25) * (.7 + .3 * n);
+    const streak = sst(.62, .8, tn(X, Y * .2, 64, 17)) * (.5 + .5 * tfbm(X, Y, 24, 2, 19));
+    const h = body * (.3 + .4 * wear) + fine * .35 + brush * .2 - joint * (.04 + .3 * wear); const c = .95 - .06 * fine - .03 * brush - .02 * joint - .05 * streak, v = .36 + .26 * r + .1 * n, k = wear * body * .85, w = .97 + .08 * (r2 - .5);
+    return [h, c * (1 - k) + v * 1.1 * w * k, c * .975 * (1 - k) + v * .98 * k, c * .935 * (1 - k) + v * .82 / w * k]; }, 1.8),
+    // (Session 3094) a lived-in thatch: the straw of a few winters, grey-brown in broad patches where the fresh is gold, and moss in its hollows
+    oldthatch: () => texPair(256, (x, y) => { const s = tn(x, y * .08, 64, 4), course = (y * 6) % 1, n = tfbm(x, y, 8, 3, 2), age = tfbm(x, y, 3, 4, 31), moss = Math.max(0, Math.min(1, (tfbm(x, y, 5, 4, 37) - .55) * 5)) * (.5 + .5 * (1 - s));
+    const h = s * .7 + (1 - course) * .3 - moss * .15, c = .5 + .24 * s; let R = c * .93 + .05 * n, G = c * .76 + .04 * n, B = c * .5; const L = (R + G + B) / 3, a = .45 + .45 * age;
+    R += (L * 1.0 - R) * a; G += (L * .94 - G) * a; B += (L * .84 - B) * a; const m = moss * .5; R = R * (1 - m) + .26 * m; G = G * (1 - m) + .33 * m; B = B * (1 - m) + .14 * m; return [h, R, G, B]; }, 2.4),
     slate: () => texPair(256, (x, y) => { const rows = 10, row = Math.floor(y * rows), ry = y * rows - row, xx = x * 6 + (row % 2) * .5, col = Math.floor(xx), rx = xx - col, r = idr(row * 13 + ((col % 6) + 6) % 6);
     const gap = rx < .04 || rx > .96; const h = gap ? 0 : ry * .8 + .2 * tfbm(x, y, 20, 2, r); const v = .26 + .08 * r; return [h, ...(gap ? [.1, .1, .11] : [v * .92, v * .98, v * 1.1])]; }, 3),
     wood: () => texPair(256, (x, y) => { const p = 5, pl = Math.floor(x * p), px = x * p - pl, r = idr(pl + 1), g = Math.sin((y * 14 + tfbm(x, y, 4, 3, pl) * 3 + r * 6) * Math.PI * 2) * .5 + .5, gap = px < .03;
@@ -180,9 +194,9 @@ const PAINTS = { green: [.13, .30, .20], red: [.55, .12, .10], blue: [.14, .26, 
 let MAT = null;
 function glMats() {
   if (MAT) return MAT; MAT = {};
-  for (const k in RENDER) MAT['w:' + k] = mat('plaster', { ns: .55, color: RENDER[k], rough: .95 });
+  for (const k in RENDER) MAT['w:' + k] = k === 'lime' ? (m => { m.map.repeat.set(.5, .5); m.normalMap.repeat.set(.5, .5); return m; })(mat('limewash', { ns: .8, color: RENDER[k], rough: .95 })) : mat('plaster', { ns: .55, color: RENDER[k], rough: .95 }); /* (Session 3094) limewash shows its rubble */
   MAT.rubble = mat('stone', { ns: 1.0, color: 0xf4efe6 }); MAT.ashlar = mat('ashlar', { ns: .9, color: 0xece6da }); MAT.dress = mat('ashlar', { ns: .7, color: 0xf2ede2 });
-  MAT.thatch = mat('thatch', { ns: 1.5, rough: 1, color: 0xd0a8b0 }); MAT.slate = mat('slate', { ns: 1.3, rough: .55, color: 0xe0e4ec });
+  MAT.thatch = mat('oldthatch', { ns: 1.5, rough: 1, color: 0xd0b0b0 }); /* (Session 3094) the roof's straw weathered */ MAT.slate = mat('slate', { ns: 1.3, rough: .55, color: 0xe0e4ec });
   MAT.ridge = new THREE.MeshStandardMaterial({ color: new THREE.Color(.36, .14, .09), roughness: .7 }); MAT.pot = new THREE.MeshStandardMaterial({ color: new THREE.Color(.62, .30, .18), roughness: .8 });
   MAT.tar = new THREE.MeshStandardMaterial({ color: new THREE.Color(.035, .035, .04), roughness: .45 }); MAT.iron = new THREE.MeshStandardMaterial({ color: new THREE.Color(.06, .06, .065), roughness: .45, metalness: .6 });
   MAT.frame = new THREE.MeshStandardMaterial({ color: new THREE.Color(.90, .88, .82), roughness: .6 }); MAT.board = mat('wood', { ns: 1.1, color: 0xb8a890 });
