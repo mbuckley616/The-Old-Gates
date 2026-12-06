@@ -5396,9 +5396,13 @@
     const L=wonderFensLand(st);wonderFensStamp(st);
     const hAt=(lx,lz)=>{const [x,z]=wonderToWorld(st,lx,lz);return meshH(x,z)-SEA_Y;};const W=PKIT.wonders.fens(hAt);
     // the alders and willows at the kit's points, from the world's own trees (the new look's leaf cards), one draw a kind
-    if(typeof landTreeGeo==='function'&&typeof PROTO!=='undefined'){const SP={alder:'broadleaf',willow:'willow'},m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),s3=new THREE.Vector3(),col=new THREE.Color();
+    /* S3086 — the alders and willows read apart (the critic, 5 Dec: "the trees are one round broadleaf shape … alder and willow do not read
+       apart"): the willow kit's crown was the broadleaf's. An alder now takes the birch's template, a narrow crown high on a long trunk, in the
+       green leaves and the plain brown bark (an alder's oval), and a shade darker; a willow keeps the low round crown, a silvery grey-green */
+    if(typeof landTreeGeo==='function'&&typeof PROTO!=='undefined'){const SP={alder:'birch',willow:'willow'},m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),s3=new THREE.Vector3(),col=new THREE.Color();
       for(const k of ['alder','willow']){const sp=SP[k],list=W.trees.filter(t=>t.kind===k);if(!list.length||!PROTO[sp])continue;const T=landTreeMat('green'),im=new THREE.InstancedMesh(landTreeGeo(sp,false),T.mat,list.length);
-        list.forEach((t,i)=>{const s=t.s*(k==='alder'?1.5:1.25);q.setFromAxisAngle(up,t.r);v.set(t.x,hAt(t.x,t.z)-.04,t.z);s3.set(s,s,s);m4.compose(v,q,s3);im.setMatrixAt(i,m4);col.setRGB(t.tint[0]*1.6,t.tint[1]*1.5,t.tint[2]*1.6);im.setColorAt(i,col);});
+        list.forEach((t,i)=>{const s=t.s*(k==='alder'?1.5:1.25);q.setFromAxisAngle(up,t.r);v.set(t.x,hAt(t.x,t.z)-.04,t.z);s3.set(s,s,s);m4.compose(v,q,s3);im.setMatrixAt(i,m4);
+          if(k==='alder')col.setRGB(t.tint[0]*1.3,t.tint[1]*1.3,t.tint[2]*1.25);else col.setRGB(t.tint[0]*1.6+.14,t.tint[1]*1.5+.1,t.tint[2]*1.6+.2);im.setColorAt(i,col);});
         im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.customDepthMaterial=T.depth;im.castShadow=true;im.userData.key='trees:'+k;im.computeBoundingSphere();W.group.add(im);W.draws++;
         const g=im.geometry,tn=(g.index?g.index.count:g.attributes.position.count)/3;W.tris+=Math.round(tn*list.length);}}
     W.sig=wonderCellSig(st);W.group.position.set(st.x,SEA_Y,st.z);W.group.rotation.y=st.ry;W.group.userData.noBake=true;W.group.updateMatrixWorld(true);sc.add(W.group);S.W=W;
