@@ -366,14 +366,14 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
       exits*: Tadhg's door 0.55 m off his house's exit.
     - `kitfarmhouse` (shard 24; for the look builder, the farm kit's yard, `js/38-kit.js`/`82`). *from 22 spots of the yard the farmer goes in
       by its door*: spot 210 not hidden, 7.32 m from the door on the first try and 12.14 m on the retry (a walk that varies by frame).
-    - `bridges` (shard 3; for the systems builder: a foe's shot on a bridge's deck, `js/42`/`62`). *an archer on a bridge's middle looses from
-      1.2 m over the setts*: every bridge's archer `shot` false, `off` null (the bed −0.83): none loosed at all.
-    - `coopsaves` (shard 26; for the systems builder: `ssSplitPayload`/`_applyLoadData`, `js/70-saves.js`). *and the world* fails on a world
-      row that reads gold 777, level 7, clock 1000.1 (abs 5320.1), quest active, 4,400 picked; its sibling checks pass.
-    - `guardintro` (shard 31; for the systems builder: the forester's chase, `js/88-world-ticks.js`). *the forester of Huho, Grurheind, walks 8
-      points of his chase … an hour on he has walked 0 m*: `moved` 0. Possibly S3009's clock as well (an hour on by the count).
-    - `wordforms` (shard 7; for the systems builder: the Word's forms, `js/64-spells.js`). *a Sent bolt carries Séideán's rider and its hit
-      pushes*: the bolt null (no push, no posture).
+    - ~~`bridges` (shard 3; for the systems builder: a foe's shot on a bridge's deck, `js/42`/`62`). *an archer on a bridge's middle looses from
+      1.2 m over the setts*: every bridge's archer `shot` false, `off` null (the bed −0.83): none loosed at all.~~ — done, Session 3104 (the suite's: one tick, and since S2845 an archer draws 0.7 s and the foes' turn keeps a gap between shots; every archer looses at tick 43 from 1.2 m)
+    - ~~`coopsaves` (shard 26; for the systems builder: `ssSplitPayload`/`_applyLoadData`, `js/70-saves.js`). *and the world* fails on a world
+      row that reads gold 777, level 7, clock 1000.1 (abs 5320.1), quest active, 4,400 picked; its sibling checks pass.~~ — done, Session 3104 (S3009's clock: the suite set a count off the clock's hour; it sets 5320 for 16h40)
+    - ~~`guardintro` (shard 31; for the systems builder: the forester's chase, `js/88-world-ticks.js`). *the forester of Huho, Grurheind, walks 8
+      points of his chase … an hour on he has walked 0 m*: `moved` 0. Possibly S3009's clock as well (an hour on by the count).~~ — done, Session 3104 (S3009's clock: noon set first, then the count read, and the hour on moves both; 72 m)
+    - ~~`wordforms` (shard 7; for the systems builder: the Word's forms, `js/64-spells.js`). *a Sent bolt carries Séideán's rider and its hit
+      pushes*: the bolt null (no push, no posture).~~ — done, Session 3104 (the cast fizzled: the two-school wild is seeded by the count S3009 moved; the suite sets Séideán's school to 25 as Caor's)
     - `f4kids` (shard 16; for the bodies builder: the children at play, `js/32-people.js`). *at 19:30 they are indoors (0); at 11h back (2)* and
       *none at play in a town burned … back the next frame it is well (2 → 2)*: the counts off by the clock's hours (S3009 again, probably).
   *Killed at the 900 s cap on both tries, no check failed, and other runner faults (QA’s: the runner, 1.9–2.7× the table on these shards):* `aurhome` (12; 20 checks passed),
