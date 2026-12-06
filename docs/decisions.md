@@ -3,16 +3,6 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
-### The Veilwood: an old wood, one wrong thing and nothing lit, or as drawn at dusk? (from the concept artist, 2026-12-05, #2481)
-**The question.** OG-099's tenth panel is a dark haunted wood with ruins (backlog L5). The same place in every option: an old oak wood 800 m square, a track past a broken arch to a roofless chapel in a dell. How haunted can a wood be in a world the brief keeps pleasant, when the unsettling belongs to the gates?
-
-**Options.**
-- **A.** An old wood and nothing more: dark only from its trees, afternoon sun through the crowns; only the name says it is haunted.
-- **B (recommended).** One wrong thing, nothing lit: for 34 m round the chapel the trees are dead and lean away from it (6° to 20°), dead bracken, a still mist in the dell only; a grey hole in the canopy from above. Follows the B on #1005 (the Shattered Ridge).
-- **C.** As drawn: dusk in a cold blue-green haze, dead trees all through, mist between trunks, 60 pale wisps, a cold light in the chapel's east window.
-
-Pictures: [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/veilwood-options.jpg) · [B by the door](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/veilwood-wrong-scale.jpg) · [C's window](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/veilwood-drawn-ruin.jpg). Prototype `docs/prototypes/levelup/veilwood.html`; builder notes in `docs/concepts.md`.
-
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
@@ -26,6 +16,18 @@ Pictures: [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gate
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
 ## Answered
+### The Veilwood: an old wood, one wrong thing and nothing lit, or as drawn at dusk? (from the concept artist, 2026-12-05, #2481)
+**The question.** OG-099's tenth panel is a dark haunted wood with ruins (backlog L5). The same place in every option: an old oak wood 800 m square, a track past a broken arch to a roofless chapel in a dell. How haunted can a wood be in a world the brief keeps pleasant, when the unsettling belongs to the gates?
+
+**Options.**
+- **A.** An old wood and nothing more: dark only from its trees, afternoon sun through the crowns; only the name says it is haunted.
+- **B (recommended).** One wrong thing, nothing lit: for 34 m round the chapel the trees are dead and lean away from it (6° to 20°), dead bracken, a still mist in the dell only; a grey hole in the canopy from above. Follows the B on #1005 (the Shattered Ridge).
+- **C.** As drawn: dusk in a cold blue-green haze, dead trees all through, mist between trunks, 60 pale wisps, a cold light in the chapel's east window.
+
+Pictures: [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/veilwood-options.jpg) · [B by the door](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/veilwood-wrong-scale.jpg) · [C's window](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/veilwood-drawn-ruin.jpg). Prototype `docs/prototypes/levelup/veilwood.html`; builder notes in `docs/concepts.md`.
+
+Michael: **C, as drawn, at dusk.** (2026-12-05, tapped on the control room)
+
 ### The pearl beds after the deep: the sheet's count, or raise the odds to keep today's? (from the deep-work card *the sea's bed*, 2026-12-05, #2471)
 **The question.** The sheet put the pearl beds on the shelf at 8 to 10 m, within 300 m of land, and expected every bed to keep its place. 549 of today's 721 lay on the old open plain beyond 300 m, where the slope to the deep now runs; with the sheet's rule there are 188 beds, so Deep Pearls (the temper of tiers 8–10) become four times as rare.
 
