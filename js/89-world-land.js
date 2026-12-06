@@ -185,9 +185,12 @@ vec3 landCol(vec3 base){
   // the sea and river bed seen through the water: shallows bright, depth into teal
   c = mix(c, vec3(.16,.34,.36), smoothstep(-.4, -5., vLW.y) * .7);
   // the ground at the feet reads darker, as soil between blades does
-  c *= mix(uLandK.z, 1., smoothstep(4., 30., dist));
+  // S3063: not a crag's face, which stands at the eye rather than under it (the valley shot's spot, 1 m from a road's cut bank)
+  c *= mix(uLandK.z, 1., max(smoothstep(4., 30., dist), rk));
   // snow and the pale ground keep their brightness; the green and brown country takes the albedo cut
-  return c * mix(uLandK.x, .82, smoothstep(.5, .78, lum)); }
+  // S3063: a warm crag (not the Mark's slate, not a sea cliff: cold) keeps a lighter cut, .66, so a face the sun takes at a slant reads as
+  // grey rock and not a black sheet (it was 32 of 255 at 1 m); the far terrain's vertices take the same by their slope (js/80, buildFarFor)
+  return c * mix(mix(uLandK.x, .82, smoothstep(.5, .78, lum)), .66, rk * (1. - cold) * (1. - smoothstep(.62, .8, lum))); }
 `+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n for (int i = 0; i < 6; i++) { vec4 h = uLandHoles[i]; if (h.w > .5 && length(vLW.xz - h.xy) < h.z) discard; }').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb = landCol(vColor);')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if (lFM > .001) normal = landBump(-vViewPosition, normal, vec2(dFdx(lFH), dFdy(lFH)) * 4. * lFM, faceDirection);');
     LAND.terrainShader=s;};
