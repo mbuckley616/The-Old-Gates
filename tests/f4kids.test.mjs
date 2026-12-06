@@ -35,7 +35,7 @@ const r = await page.evaluate(() => {
     for (const j of PW.JOINTS) if (!p[j].every(Number.isFinite)) bad++; if (!Number.isFinite(p.hipsY)) bad++; }
   out.bad = bad;
   px = S.site.x; pz = S.site.z + 3; forceTime(19.5); tickPeople(1 / 60, 9e5); out.dusk = KIDS.list.length;
-  forceTime(11); tickPeople(1 / 60, 9.1e5); out.back = KIDS.list.length; px += 300; tickPeople(1 / 60, 9.2e5); out.away = KIDS.list.length; px -= 300;
+  out.day0 = gameDayNow(); forceTime(11); tickPeople(1 / 60, 9.1e5); out.back = KIDS.list.length; out.day1 = gameDayNow(); out.backKey = KIDS.key; /* S3102 — since S3009 forceTime(11) from 19:30 is the next day's 11h (clockAlign), so the children are that day's roll, not the first day's: the count is that day's own */ px += 300; tickPeople(1 / 60, 9.2e5); out.away = KIDS.list.length; px -= 300;
   // Session 2397: no children in a town that is dead, sick or besieged (ashenburn's ruin had two at play); the flags read live, the next frame
   { const T = worldState.towns || (worldState.towns = {}), had = !!T[S.site.id], st = T[S.site.id] || (T[S.site.id] = { p: 50, flags: {}, builds: [] }), f0 = Object.assign({}, st.flags);
     tickPeople(1 / 60, 9.3e5); out.before = KIDS.list.length; out.gone = {};
@@ -50,7 +50,7 @@ check(`all ${r.built} take the builder's body, carry nothing of a grown townsman
 check(`what a hand holds is in the builder's palm (${(r.held || []).map(h => h[0] + ' ' + h[1] + ' m').join(', ') || 'nothing held here'})`, (r.held || []).every(h => h[1] < .15), r);
 check('the same town on the same day is the same children at the same games in the same places', r.same, r);
 check(`every game's pose is finite at any phase (${r.bad} bad)`, r.bad === 0, r);
-check(`at 19:30 they are indoors (${r.dusk}); at 11h back (${r.back}); 300 m off, gone (${r.away}); nothing saved`, r.dusk === 0 && r.back === r.n && r.away === 0 && !r.saved, r);
-check(`none at play in a town burned, abandoned, sick, besieged or dead (${JSON.stringify(r.gone)}), and back the next frame it is well (${r.before} → ${r.after})`, r.gone && Object.values(r.gone).every(n => n === 0) && r.before === r.n && r.after === r.n, r);
+check(`at 19:30 they are indoors (${r.dusk}); at 11h the next day (day ${r.day0} → ${r.day1}) that day's are out (${r.back}, keyed ${r.backKey}); 300 m off, gone (${r.away}); nothing saved`, r.dusk === 0 && r.day1 === r.day0 + 1 && r.back >= 2 && r.back <= 4 && String(r.backKey).endsWith(':' + r.day1) && r.away === 0 && !r.saved, r);
+check(`none at play in a town burned, abandoned, sick, besieged or dead (${JSON.stringify(r.gone)}), and back the next frame it is well (${r.before} → ${r.after})`, r.gone && Object.values(r.gone).every(n => n === 0) && r.before === r.back && r.after === r.back, r);
 check(`no page error (${errs.length})`, errs.length === 0, errs.slice(0, 3));
 await g.close();
