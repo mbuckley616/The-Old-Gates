@@ -714,4 +714,18 @@ if (process.argv.includes('--shots')) {
   for (const [k, q] of Object.entries(r)) check(`${k} perched on a ${q.r} cm branch: the chest ${q.sink} cm lower than standing, its toes' tips curled over the front (${q.toes.map(t => t.z + ' cm ahead, ' + t.y + ' cm').join('; ')}), no body flesh inside the branch (${q.inside} vertices, ${q.deep} mm)`,
     q.sink > 0 && q.toes.every(t => t.y < 0 && t.z > 0) && q.inside === 0, q);
   await page.close(); }
+// the hind toe (Session 3087): each perching bird has a hallux on each foot. Standing, its tip lies back of the ball on the ground (within a
+// centimetre over it, not under it); perched, its tip is behind the branch's line and under its top, on the bark's round and not inside it
+{ const page = await browser.newPage({ viewport: { width: 320, height: 240 } }); await page.goto(`http://localhost:${port}/creatures.html?view=one&still&w=320&h=240`); await page.waitForFunction(() => window.__done || window.__err, null, { timeout: 300000 });
+  const r = await page.evaluate(async () => { const K = await import('./creatures.js'), THREE = await import('three'), out = {};
+    for (const k of ['owl', 'raven', 'crow', 'craghawk']) { const C = K.build(K.genome(k, k + ':check')), cm = v => +(v * C.S * 100).toFixed(2);
+      const tips = () => { C.rig.updateMatrixWorld(true); return C.B.legs.map(L => { const H = L.hallux, m = L.J.length - 1, t = C.rig.worldToLocal(H.obj.localToWorld(H.dir.clone().multiplyScalar(H.lt))), b = C.rig.worldToLocal(L.bones[m - 1].getWorldPosition(new THREE.Vector3())); return { t, b, H }; }); };
+      if (!C.B.legs.every(L => L.hallux)) { out[k] = { missing: true }; continue; }
+      C.gait = 'stand'; K.pose(C, 0); const st = tips().map(({ t, b }) => ({ y: cm(t.y), back: cm(b.z - t.z) }));
+      C.gait = 'perch'; K.pose(C, 0); const P = K.perchBranch(C, C.B.legs[0]), pe = tips().map(({ t, H }) => ({ y: cm(t.y), behind: cm(P.z - t.z), off: cm(Math.hypot(t.y + P.r, t.z - P.z) - P.r) }));
+      out[k] = { st, pe, len: cm(C.B.legs[0].hallux.lt) }; }
+    return out; });
+  for (const [k, q] of Object.entries(r)) check(`${k} has a hind toe (${q.len} cm): standing its tip ${q.st?.map(t => t.back + ' cm back, ' + t.y + ' cm up').join('; ')}; perched ${q.pe?.map(t => t.behind + ' cm behind the branch, ' + t.y + ' cm, ' + t.off + ' cm off the bark').join('; ')}`,
+    !q.missing && q.st.every(t => t.back > 0 && t.y > -.3 && t.y < 1) && q.pe.every(t => t.behind > 0 && t.y < 0 && t.off > -.05), q);
+  await page.close(); }
 await browser.close(); srv.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

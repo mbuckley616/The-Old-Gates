@@ -1665,7 +1665,16 @@ P.legs = (B, o) => {
           const len = th.len * (.7 + .6 * r2()) * (1 - .35 * (k - 1) / Math.max(1, J.length - 3)), g = new THREE.ConeGeometry(th.r, len, 5); g.translate(0, len / 2, 0);
           g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, o2.clone().addScaledVector(d, th.rake ?? .7).normalize())); const p = up(a.clone().addScaledVector(d, Ls * t)).addScaledVector(o2, rad * .85); g.translate(p.x, p.y, p.z); gs.push(g.toNonIndexed()); }
         const m = new THREE.Mesh(mergeGeometries(gs), stdMat(B.tone(th.tone || 'dark'), { rough: .45 })); m.name = 'thorns'; B.bit(names[k], m); B.thorns = (B.thorns || 0) + n; } }
-    B.legs.push({ names, J, side, at: o.at, pre, hR, ik: pre.ik, yaw: !!pre.yaw, fan, wobble: o.wobble || 0 });
+    // the hallux (Session 3087, the perching birds' hind toe; S3079's foot showed three toes forward and nothing behind): a toe from the ball
+    // pointing back, `claws.hind` of the front toes' length, with its own claw. It rides on the tarsus (the bone before the toes), so the toes'
+    // curl does not swing it up; standing it lies back to the ground, and perched the pose turns it down round the branch's back (halluxPose)
+    let hallux = null;
+    if (o.claws && o.claws.hind) { const m = J.length - 1, lt = J[m - 1].distanceTo(J[m]) * o.claws.hind, rT = along(rr, 1) * B.g.sliders.bulk * .85, P0 = Jf[m - 1];
+      const dy = Math.max(-.85 * lt, rT - P0.y), dir = V(0, dy, -Math.sqrt(Math.max(0, lt * lt - dy * dy))).normalize(), g = new THREE.Group();
+      const tg = new THREE.CylinderGeometry(rT * .8, rT, lt, 6); tg.translate(0, lt / 2, 0); const toe = new THREE.Mesh(tg, stdMat(B.tone(pre.tips || 'skin'), { rough: .7 })); toe.quaternion.setFromUnitVectors(UP, dir); g.add(toe);
+      g.add(claw(o.claws.r, o.claws.len * (o.claws.hindClaw ?? 1), B.tone('dark'), dir.clone().multiplyScalar(lt * .92), dir.clone().add(V(0, -.35, 0)).normalize(), o.claws.hook ?? .5));
+      g.position.copy(P0); g.name = 'hallux'; B.bit(names[m - 2], g); hallux = { obj: g, dir, lt, r: rT }; }
+    B.legs.push({ names, J, side, at: o.at, pre, hR, ik: pre.ik, yaw: !!pre.yaw, fan, wobble: o.wobble || 0, hallux });
   }
 };
 // arms: hang from a socket (the shoulders, or a seam on the back), swing against the legs; no feet to plant.
@@ -2809,6 +2818,7 @@ function pose(C, phase) {
       T.copy(F0); T.y += h * (KICK.lift * a + KICK.high * k); T.addScaledVector(D, h * (-KICK.tuck * a + KICK.reach * k)); fold = KICK.fold * a; }
     worst = Math.max(worst, solveLeg(C, L, T, fold));
   }
+  if (B.legs.some(L => L.hallux)) halluxPose(C, G);
   if (C.mist) { const hd = C.mist.parent; hd.updateWorldMatrix(true, false); const qi = hd.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(C.rig.getWorldQuaternion(new THREE.Quaternion())); mistTick(C.mist, ph, qi); }
   return worst;
 }
@@ -2823,6 +2833,18 @@ function perchLeg(C, L) {
   const a0 = -PERCH.ball, a1 = a0 + Math.min(PERCH.curl, 2 * Math.asin(Math.min(1, lt / (2 * r)))), ball = on(a0), T = on(a1), dt = T.clone().sub(ball);
   const fold = Math.atan2(d0.y, d0.z) - Math.atan2(dt.y, dt.z);
   return solveLeg(C, L, T, fold);
+}
+// the hind toe perched (Session 3087): its tip laid on the branch's round behind the ball, a toe's length round from it (at most
+// PERCH.curl) from the toe's own root (the ball's flesh, lifted off the bone by the sole), on a round half the toe's thickness out from the
+// bark so it lies on it; its claw hooks in under. Off the branch it
+// keeps its rest on the tarsus, lying back
+function halluxPose(C, G) {
+  C.rig.updateMatrixWorld(true); const q = new THREE.Quaternion(), qd = new THREE.Quaternion();
+  for (const L of C.B.legs) { const H = L.hallux; if (!H) continue; if (!G.perch || L.yaw) { H.obj.quaternion.identity(); continue; }
+    const m = L.J.length - 1, { z, r } = perchBranch(C, L), R = r + H.r * .5, ball = rigPos(C, H.obj, V()), on = a => V(ball.x, -r + R * Math.cos(a), z + R * Math.sin(a));
+    let lo = -PERCH.ball - PERCH.curl, hi = -PERCH.ball; if (on(lo).distanceTo(ball) > H.lt) { for (let k = 0; k < 24; k++) { const a = (lo + hi) / 2; if (on(a).distanceTo(ball) > H.lt) lo = a; else hi = a; } }
+    const d = on((lo + hi) / 2).sub(ball).normalize();
+    rigQuat(C, L.bones[m - 2], q); qd.setFromUnitVectors(H.dir, d); H.obj.quaternion.copy(q.invert().multiply(qd)); }
 }
 // sitting (Session 1114). The body turns nose-up about the line through the forelegs' roots, so the forefeet stay where they
 // stand; how far is found once per creature, halving the hip's height until the lowest point of the body and thighs (every vertex
@@ -3311,7 +3333,7 @@ const flier = o => [
   ['neck', { len: .07, n: 1, rise: 45, r: [.048, .04] }],
   ['head', { len: .085, r: .038, pitch: 0, eyes: [{ f: .45, up: .3, out: .72, r: .008, color: o.eye }], beak: { len: o.beak, r: .016, up: -.05, hook: o.hook } }],
   ['tail', { len: .05, n: 1, r: [.03, .02], droop: 15, fan: { n: 7, len: .2, spread: 35 } }],
-  ['legs', { at: .45, kind: 'bird', out: .03, drop: .06, claws: { r: .003, len: .015 } }],
+  ['legs', { at: .45, kind: 'bird', out: .03, drop: .06, claws: { r: .003, len: .015, hind: .6 } }],
   ['wings', { at: .82, out: .04, up: .03, span: .62, r: [.025, .018, .012], feathers: { ns: 8, np: 9, len: .42, primary: o.primary } }]];
 PLANS.skyraven.parts = flier({ eye: [.1, .08, .06], beak: .075, hook: .12, primary: 1 });
 PLANS.craghawk.parts = flier({ eye: [.9, .75, .15], beak: .05, hook: .4, primary: 1.1 });
@@ -3330,7 +3352,7 @@ PLANS.owl = { name: 'Tawny owl', src: 'OG-142 (an owl at night), OG-084 (all isl
     ['head', { len: .07, r: .06, pitch: 0, s: [1.25, 1, .72], disc: { r: .72, depth: .2, splay: 0, lip: .04, face: .72, join: 1, ruff: { f: .98, out: .7, h: .3, r: .14 } },
       eyes: [{ f: 1.04, up: .12, out: .5, r: .0105, color: [.05, .035, .03] }], beak: { f: 1.08, len: .018, r: .006, up: -.3, hook: .95, curve: .35 } }],
     ['tail', { len: .03, n: 1, r: [.03, .022], droop: 10, fan: { n: 7, len: .12, spread: 40 } }],
-    ['legs', { at: .25, kind: 'bird', out: .032, drop: .035, claws: { r: .0035, len: .016 } }],
+    ['legs', { at: .25, kind: 'bird', out: .032, drop: .035, claws: { r: .0035, len: .016, hind: .55 } }],
     ['wings', { at: .82, out: .05, up: .02, span: .6, r: [.028, .02, .014], feathers: { ns: 8, np: 9, len: .38, primary: .85 } }]] };
 // ── Session 3036: the greylag goose (OG-142's "geese passing", backlog L12). A heavy bird of the fields and the water: a long horizontal
 // body on short pink legs set well back, a long neck carried up in a shallow S, a small head and a deep orange bill, flattened (the beak's
