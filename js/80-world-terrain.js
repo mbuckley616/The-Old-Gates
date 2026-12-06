@@ -1320,7 +1320,9 @@
       {const ms=markStand(x,z,ny,h);if(ms>0)c.lerp(_tmpC2.setRGB(.07,.11,.12),Math.min(1,ms/.3)*.72);}
       /* match the near tiles: the old look's detail texture averages ~0.72; S2702 — on the new look the land's own albedo cut (89's landCol:
          the country at LAND.k's .5, snow and pale ground at .82), so a far fell's rock is as dark as the near rock and its snow as bright */
-      if(window.OG_LOOK==='new'&&typeof LAND!=='undefined'){const l=c.r*.299+c.g*.587+c.b*.114,k=LAND.k.value.x;c.multiplyScalar(k+(.82-k)*sstep(.5,.78,l));}
+      if(window.OG_LOOK==='new'&&typeof LAND!=='undefined'){const l=c.r*.299+c.g*.587+c.b*.114,k=LAND.k.value.x;let cut=k+(.82-k)*sstep(.5,.78,l);
+        /* S3063 — a warm crag keeps landCol's lighter cut (.66 by its slope, not the Mark's slate or a sea cliff), so near and far meet */
+        const rk=sstep(.32,.55,1-ny)*(1-sstep(.01,.05,c.b-c.r)*(1-sstep(.4,.6,l)))*(1-sstep(.62,.8,l));cut+=(.66-cut)*rk;c.multiplyScalar(cut);}
       else c.multiplyScalar(.72);
       colArr[i*3]=c.r;colArr[i*3+1]=c.g;colArr[i*3+2]=c.b;
     }
