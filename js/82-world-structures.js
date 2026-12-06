@@ -5396,7 +5396,7 @@
     const L=wonderFensLand(st);wonderFensStamp(st);
     const hAt=(lx,lz)=>{const [x,z]=wonderToWorld(st,lx,lz);return meshH(x,z)-SEA_Y;};const W=PKIT.wonders.fens(hAt);
     // the alders and willows at the kit's points, from the world's own trees (the new look's leaf cards), one draw a kind
-    /* S3082 — the alders and willows read apart (the critic, 5 Dec: "the trees are one round broadleaf shape … alder and willow do not read
+    /* S3086 — the alders and willows read apart (the critic, 5 Dec: "the trees are one round broadleaf shape … alder and willow do not read
        apart"): the willow kit's crown was the broadleaf's. An alder now takes the birch's template, a narrow crown high on a long trunk, in the
        green leaves and the plain brown bark (an alder's oval), and a shade darker; a willow keeps the low round crown, a silvery grey-green */
     if(typeof landTreeGeo==='function'&&typeof PROTO!=='undefined'){const SP={alder:'birch',willow:'willow'},m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),s3=new THREE.Vector3(),col=new THREE.Color();

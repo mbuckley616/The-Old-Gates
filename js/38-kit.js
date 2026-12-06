@@ -14090,7 +14090,7 @@ function aurenneOrrery(hAt, o = {}) {
         list.forEach(([x, z, s, ry], i) => { q.setFromAxisAngle(up, ry); v.set(x, kind === 'pad' ? 0 : Math.max(-.08, hAt(x, z)) - .02, z); s3.set(s, s, s); M.compose(v, q, s3); im.setMatrixAt(i, M); if (tint) im.setColorAt(i, tint(rf)); });
         im.userData.key = 'plant:' + kind; add(im, false); counts[kind] = list.length; return list.length; };
       const margin = (x, z) => { const y = H(x, z); return y > -.04 && y < .42; }, open = (x, z) => H(x, z) < -.3, dryish = (x, z) => H(x, z) > .05, N = o.plants ?? 1;
-      // Session 3081 (the critic, 5 Dec: "along much of the way the game shows a lake with a boardwalk", where fens-b-way.jpg is reeds to both
+      // Session 3085 (the critic, 5 Dec: "along much of the way the game shows a lake with a boardwalk", where fens-b-way.jpg is reeds to both
       // rails; 36% of the water within 16 m of the way bare): the reeds stand out into the water to 0.8 m deep (was 0.4: reedmace and common
       // reed grow in a metre of water), 3,400 of them (2,200; the prototype's 3,200), seven in ten drawn to the way (four), and the plants drawn to the way
       // come from its whole length (its first 140 m only)

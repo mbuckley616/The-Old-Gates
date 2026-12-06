@@ -1008,7 +1008,7 @@
      afar (landMask) and by the far terrain (buildFarFor), so a stand past the chunks' ring still reads as a dark wood on the snow, as P10b's
      Snowy Peaks paints its conifers, where before it ended at the ring's edge and the moor beyond was bare white. 0 outside a cold cell, up to
      .3 in a stand's core (a lattice point takes a tree one time in three); the slope (ny) and the height (h) thin it */
-  /* S3080 — copses on the open moor between the stands (the critic's mark-upland, 5 Dec: "the near conifers are short dark stubs scattered on
+  /* S3084 — copses on the open moor between the stands (the critic's mark-upland, 5 Dec: "the near conifers are short dark stubs scattered on
      the snow, not a forest at the frame's sides"; P10b's Snowy Peaks, OG-147). The stubs were the moor's juniper, 1.5 m, and no stand reached the
      view. A second, finer field (about 90 m) gathers clumps of snow-pine some 40-80 m across over about a fifth of the Mark's ground: thinner
      than a stand's core (.22, about a tree a lattice point in three once the scatter thickens it), so a copse reads as a clump on open snow */
