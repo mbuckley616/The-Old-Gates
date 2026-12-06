@@ -342,7 +342,7 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   it if it is wrong. The failing lines are in the shard's log (`gh api repos/mbuckley616/the-old-gates/actions/runs/47663000583/jobs`).
   *Behind S3009's clock (the day count now reads the clock's hour, `gameTimeAbsMinutes` from 360), for QA:* the suites' sums were made on the
   old count; re-measured to the new truth by QA, the game left alone unless a probe shows otherwise.
-    - `barter` (shard 6), `prices` (25), `lockpicks` (6): Dunmore's counter at `forceTime(13)` charges about 0.9 of the suites' sum
+    - ~~`barter` (shard 6), `prices` (25), `lockpicks` (6)~~ — fixed, Session 3099 (the suites at 16h, past the market's 7–15; 11/11, 5/5, 4/4): Dunmore's counter at `forceTime(13)` charges about 0.9 of the suites' sum
       (Iron Sword 27 against 30, a Health Potion 13 against 14, a lockpick 10 against 12): the market day's ×0.9. A probe here at s2400: after the boot
       `forceTime(13)` lands on day 1 (abs 2,220), Stoneday, the Gatelands' market day (`cloch`), `marketHere()` true, inside 7–15 on the clock
       since S3009; the count used to stand six hours back. `shopCost` has the ×0.9 and the suites' `want` does not. `barter` reproduced here
