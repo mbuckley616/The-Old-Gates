@@ -14085,12 +14085,16 @@ function aurenneOrrery(hAt, o = {}) {
       const plantMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide });
       const rf = stream('fens:plants'), drift = (x, z, sd) => pfbm(x / 14 + sd, (z - OZ) / 14 - sd, 3), counts = {}, wd = (x, z, m) => { const w = nearWay(x, z, m); return w ? w[0] : 1e9; };
       const scatter = (kind, n, ok, sc, tint, near) => { const geo = plantGeo(kind), list = [];
-        for (let i = 0; i < n * 30 && list.length < n; i++) { let x = (rf() - .5) * 420, z = 40 - rf() * 360 + OZ; if (near && rf() < near) { const p = P0[Math.floor(rf() * 140)]; x = p[0] + (rf() - .5) * 50; z = p[1] + (rf() - .5) * 50; } if (!ok(x, z)) continue; if (wd(x, z, 1.2) < 1.2) continue; list.push([x, z, sc[0] + rf() * (sc[1] - sc[0]), rf() * 6.3]); }
+        for (let i = 0; i < n * 30 && list.length < n; i++) { let x = (rf() - .5) * 420, z = 40 - rf() * 360 + OZ; if (near && rf() < near) { const p = P0[Math.floor(rf() * P0.length)]; x = p[0] + (rf() - .5) * 50; z = p[1] + (rf() - .5) * 50; } if (!ok(x, z)) continue; if (wd(x, z, 1.2) < 1.2) continue; list.push([x, z, sc[0] + rf() * (sc[1] - sc[0]), rf() * 6.3]); }
         if (!list.length) return 0; const im = new THREE.InstancedMesh(geo, plantMat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s3 = new THREE.Vector3();
         list.forEach(([x, z, s, ry], i) => { q.setFromAxisAngle(up, ry); v.set(x, kind === 'pad' ? 0 : Math.max(-.08, hAt(x, z)) - .02, z); s3.set(s, s, s); M.compose(v, q, s3); im.setMatrixAt(i, M); if (tint) im.setColorAt(i, tint(rf)); });
         im.userData.key = 'plant:' + kind; add(im, false); counts[kind] = list.length; return list.length; };
       const margin = (x, z) => { const y = H(x, z); return y > -.04 && y < .42; }, open = (x, z) => H(x, z) < -.3, dryish = (x, z) => H(x, z) > .05, N = o.plants ?? 1;
-      scatter('reed', Math.round(2200 * N), (x, z) => { const y = H(x, z); return y > -.4 && y < .04 && drift(x, z, 4) > -.1 && wd(x, z, 3.5) >= 3.5; }, [.8, 1.2], null, .4);
+      // Session 3081 (the critic, 5 Dec: "along much of the way the game shows a lake with a boardwalk", where fens-b-way.jpg is reeds to both
+      // rails; 36% of the water within 16 m of the way bare): the reeds stand out into the water to 0.8 m deep (was 0.4: reedmace and common
+      // reed grow in a metre of water), 3,400 of them (2,200; the prototype's 3,200), seven in ten drawn to the way (four), and the plants drawn to the way
+      // come from its whole length (its first 140 m only)
+      scatter('reed', Math.round(3400 * N), (x, z) => { const y = H(x, z); return y > -.8 && y < .04 && drift(x, z, 4) > -.1 && wd(x, z, 3.5) >= 3.5; }, [.8, 1.2], null, .7);
       scatter('sedge', Math.round(6000 * N), (x, z) => H(x, z) > -.05, [.8, 1.3], null, .75);
       scatter('pad', Math.round(700 * N), (x, z) => open(x, z) && drift(x, z, 8) > .05, [.85, 1.2]);
       const magenta = r => new THREE.Color(.95 + r() * .1, .95 + r() * .1, 1);
