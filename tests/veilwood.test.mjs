@@ -47,6 +47,6 @@ await page.goto('file://' + localBuild() + '?jump=veilwood-chapel');
 await page.waitForFunction(() => typeof JUMP !== 'undefined' && JUMP.ready, null, { polling: 250, timeout: 240000 }).catch(() => {});
 const j = await page.evaluate(() => { const J = JUMPS['veilwood-chapel'], P = jumpPlace(J), st = WONDERS.veilwood.site;
   return { ready: JUMP.ready, world: lid === 'overworld' && activeZoneId === 'world', off: +Math.hypot(px - P.x, pz - P.z).toFixed(1), chapel: st ? Math.round(Math.hypot(px - st.x, pz - st.z)) : null, hour: +(worldState.gameTimeMinutes / 60).toFixed(2), night: !!(WONDERS.veilwood && WONDERS.veilwood._night), store: SS.db ? SS.db.name : (SS.fallback ? 'fallback' : null) }; });
-check(`veilwood-chapel: reaches the track ${j.off} m from its spot, ${j.chapel} m from the chapel (${Math.round((Date.now() - t0) / 1000)} s here), at ${j.hour}h, dusk with the wisps lit (S3140), on the jump's own store`, j.ready && j.world && j.off < 25 && j.chapel > 30 && j.chapel < 70 && Math.abs(j.hour - 18.5) < .3 && j.night && j.store !== 'the_old_gates', j);
+check(`veilwood-chapel: reaches the track ${j.off} m from its spot, ${j.chapel} m from the chapel (${Math.round((Date.now() - t0) / 1000)} s here), at ${j.hour}h, dusk with the wisps lit (S3141), on the jump's own store`, j.ready && j.world && j.off < 25 && j.chapel > 30 && j.chapel < 70 && Math.abs(j.hour - 18.5) < .3 && j.night && j.store !== 'the_old_gates', j);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();
