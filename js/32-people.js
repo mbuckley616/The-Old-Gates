@@ -1426,8 +1426,9 @@ function pwSit(t,o){const p=pwZero(),S=o.sit||{},br=Math.sin(t*1.3),c=S.c||0,lk=
 // 0.85 forward, the knees bent 1.15: at a rider's 1.24 the knee stands 0.35 m out from the spine at 1.32 m, the ankle 0.32 out at 1.0,
 // both clear of the barrel (0.22–0.26 m a side, measured on the kit's horse). The hands are low and forward at the reins over the withers,
 // the back upright and giving to the horse's stride. o.ride.hy (figure units) puts the hips on the saddle: set each frame by rideTick.
+const RIDE_LEG={th:[-.85,.7,.4],kn:[1.15,0,0],an:[-.2,0,-.25]};
 function pwRide(t,o){const p=pwZero(),R=o.ride||{},br=Math.sin(t*1.3),bob=R.bob||0;
-  p.thL=[-.85,.7,.4];p.thR=[-.85,-.7,-.4];p.knL=[1.15,0,0];p.knR=[1.15,0,0];p.anL=[-.2,0,-.25];p.anR=[-.2,0,.25];
+  const L=RIDE_LEG;p.thL=L.th.slice();p.thR=[L.th[0],-L.th[1],-L.th[2]];p.knL=L.kn.slice();p.knR=L.kn.slice();p.anL=L.an.slice();p.anR=[L.an[0],-L.an[1],-L.an[2]];
   p.spine=[.06+.015*br-.25*bob,0,0];p.neck=[-.04+.2*bob,0,0];p.head=[0,0,0];
   // S2291: the hands together at the reins, a fist's breadth either side of the withers' line (the builder's palms ±0.11 m, 0.39 m before the hips,
   // 0.3 m over the seat); the upper arms turned in, where S2289's held them out at ±0.29, as a staff or a spear had them
