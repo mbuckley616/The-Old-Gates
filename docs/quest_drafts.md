@@ -2,7 +2,7 @@
 
 These are the quest writer's drafts. None of them is canon until Michael promotes it into `quest_writing.md`, and none is a spec until it is approved. Each draft gives the quest's shape, every line verbatim with its speaker and people, and a note on what in the code would carry it.
 
-Calls read to: 2026-12-06T04:30:00Z (run 68, 6 Dec: no new calls on the page; the newest is 16 Oct)
+Calls read to: 2026-12-07T05:00:00Z (run 69, 7 Dec: no new calls on the page; the newest is 16 Oct)
 
 ---
 
@@ -9610,3 +9610,84 @@ The Gatelanders answer in proverbs and turns (*a shut door keeps the wind out an
 ### Decision
 
 None. The page asked for five voices by island, and every line is fitted to rules that are built.
+
+---
+
+## The Hedgerow's Year — the eight forage goods, their names, places and lines
+
+*Unapproved.* *Drafted 7 Dec 2026. Backlog L12, *Seasons in the land*, the page's A (`docs/design/seasons-in-play.md`, *The year in the hedgerow*; Michael's B on #2448 carries A whole). The systems builder built the rest of B in Sessions 3068–3097 and left the eight goods waiting on "the quest writer's names and lines" (S3070, S3076, S3077). This is them: eight goods, two a season, each on the island the canon gives it, each a second for the pot with its rider, with its card's line and one thing a townsperson of its island says while it is in season. The numbers in the second table are the page's; the riders and prices are proposals the systems builder may move without asking.*
+
+### The eight
+
+The page's list is OG-139's own: morels and watercress, bilberries and cloudberries, ceps and hazelnuts, sloes and rosehips. Each is placed by the canon's islands (§1.1–1.3): the Gatelands are the only island with autumn woods, so the woods' goods are theirs; the Mark is cold moor, bog and fell, so the summer berries are its; Aurenne is warm, with spring-fed channels and terraced coasts, and has a winter only in name, so it takes the cress in spring and the hips through the winter. That gives the Gatelands four, the Mark two and Aurenne two, which is the share of hedgerow each island has. Every name is the plain one. The canon is silent on any older word for these, and a forage good is food, not a herb with a lore of its own.
+
+| Key | Name | Island | Season (months) | Ground (`ctx`) | Biomes | Kit shape | Rider | Price |
+|---|---|---|---|---|---|---|---|---|
+| `morels` | Morels | Gatelands | spring (Thaw, Lambing, Sowing) | tree | forest, autumn | `mushrooms` | restoring | 4 |
+| `watercress` | Watercress | Aurenne | spring | water | plains, swamp, coast | `herb` | cool | 2 |
+| `bilberries` | Bilberries | Mark | summer (Shearing, Haysel, Highsun) | open, tree | moor, forest | `lowbush` | restoring | 2 |
+| `cloudberries` | Cloudberries | Mark | summer | open, water | tundra, moor | `lowbush` | rich | 4 |
+| `ceps` | Ceps | Gatelands | autumn (Reaping, Leaffall, Culling) | tree | autumn, forest | `mushrooms` | rich | 4 |
+| `hazelnuts` | Hazelnuts | Gatelands | autumn | tree, house | forest, plains, autumn | `bush` | filling | 2 |
+| `sloes` | Sloes | Gatelands | winter (Longnight, Wolfmonth, Lean) | house, open | plains, moor | `bush` | warmth | 2 |
+| `rosehips` | Rosehips | Aurenne | winter | open, house | plains, coast, wasteland | `bush` | restoring | 3 |
+
+The Mark has nothing in winter and Aurenne nothing in summer or autumn. That is the page's rule kept: nothing a player needs is ever absent, and a plain *Root Vegetables* fills the same pot.
+
+### The rules they ride (the page's, unchanged)
+
+- **Where:** in its season, one herb spot in six in its island, ground and biome is the good instead, read from the chunk's own stream and the season (`<cx,cz>:<k>:<season>`).
+- **Out of season:** none of it grows; the herb takes the spot back. Picked goods in the bag keep, as the seconds do.
+- **In the pot:** a second like the island's three (`DISH_SECONDS`), with its rider (`DISH_RIDER`). A dish whose second is in season lasts +10 game minutes.
+- **Dish names:** the working pattern the pot already uses, `{Meat|Fish|Root} Stew with {Name}` (*Root Stew with Ceps*). None is a grain, so none bakes.
+- **Sold:** not at any counter. They are found, not bought, and the counters' `seasonMul` (S3076) leaves them at their price.
+
+### Every line
+
+**The card** (the item's `desc`, the narrator):
+
+| Good | Card |
+|---|---|
+| Morels | "Honeycombed caps from under the ash, in spring." |
+| Watercress | "Peppery cress from running water, gathered in spring." |
+| Bilberries | "Small blue berries off the fells in summer. They stain everything they touch." |
+| Cloudberries | "Amber berries from the bog in summer, one to a stem." |
+| Ceps | "Fat brown mushrooms from the autumn woods." |
+| Hazelnuts | "Hazelnuts off the hedge in autumn." |
+| Sloes | "Blackthorn fruit, picked after the first frost. Better in the pot than in the mouth." |
+| Rosehips | "Red hips off the wild rose, through the winter." |
+
+**The pick** (narrator): the herbs' own line, *Picked {name}!*, unchanged.
+
+**The pot** (narrator; the cooking page and the dish's card):
+- Beside a forage second that is in season, on the page's row: *in season*
+- On the dish's card when it was cooked in season: *In season: ten minutes longer.*
+
+**What the town says** (one line a good, in *Any news?* while it is in season, said in a town of its island whose people is the island's own; a port's foreigners do not say it):
+
+| Good | Speaker | Line |
+|---|---|---|
+| Morels | Gatelander | "The morels are up under the ash. Go early, they say: the crows know the way as well as the cottiers do." |
+| Ceps | Gatelander | "There's ceps in the woods since the rain. A wet autumn fills the pot, they say, if it empties the barn." |
+| Hazelnuts | Gatelander | "The hazels are dropping along the hedges. First to the ditch eats, the old ones say, and the squirrels are up before any of us." |
+| Sloes | Gatelander | "The frost's been at the blackthorn, so the sloes are fit to pick. Before the frost they'd turn your mouth inside out. After it, only halfway." |
+| Bilberries | Markman | "Bilberries on the fell. Every child in town's got blue hands. Go up before they've had the lot." |
+| Cloudberries | Markman | "Cloudberries out on the bog. One to a stem. Worth wet feet, aye." |
+| Watercress | Aurennais | "The cress is up in the spring-fed channels, Master. The water belongs to the house whose channel it is; what grows wild at its edge, by long custom, belongs to whoever is there to cut it." |
+| Rosehips | Aurennais | "The wild roses on the terraces have set their hips, Master. The apothecaries buy them by the basket at this season, though I could not undertake to quote you their price." |
+
+### The register, checked
+
+The Gatelanders turn each line on a saying (*the crows know the way*, *a wet autumn fills the pot if it empties the barn*, *first to the ditch eats*), and none answers yes or no. None swears, since nothing here calls for an oath. The Markmen speak in short sentences, with one *aye* and no honorific. The Aurennais say *Master*, qualify (*by long custom*, *though I could not undertake*), speak of who a thing belongs to and what may be undertaken, and never swear. No line says anything of another people, so no slur needs its answer. Nothing claims a forage good does more than feed you.
+
+### What carries it
+
+- **`50-travel.js`** (the systems builder's; I build only the words once the rule lands): a table `FORAGE` beside `DISH_SECONDS`, keyed as above, `{name, ico, isle, season, r, price, desc, ctx, biomes, kin}`. Each key joins `DISH_SECONDS` as a second (`secondItem` reads it), so `cookAt`, `DISH_RIDER` and `dishesKnown` take it with no new path. `cookAt` adds 10 game minutes to the dish when `forageInSeason(k)` holds, and marks the meal `inSeason` for the card's line.
+- **`82-world-structures.js`**, `herbCandidates`/the chunk's herb roll: in season, one spot in six whose island, ground and biome match is the good, from `seededRng('forage','<cx,cz>:<k>:<season>')`. The pick goes through the herbs' pick, *Picked {name}!*, and gives the second, not a herb: it is not entered in the field guide.
+- **`87-world-quests.js`**, `liveRumours(site)`: `forageRumour(site)`, the line of the good in season on the site's island, when the site's people is that island's own (`FORAGE_TALK[k]`).
+- **Saves:** nothing new. The season is read from the clock and the place, and a picked good is a bag item like any second.
+- **The suite:** `forage` (or `cookkeep` and `herbids` extended): on seed 1, a Gatelands wood in Thaw holds morels and none in Highsun; a stew with ceps cooked in Leaffall lasts 10 minutes longer than one cooked in Lean; a town's *Any news?* can give the cep line in autumn and never in spring.
+
+### Decision
+
+None. The page and Michael's B set the goods and the rules; the names are the plain ones, and the riders and prices are numbers the systems builder owns.
