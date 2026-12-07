@@ -36,6 +36,9 @@ check(`the chapel's walls are solid (${W.sol} solids) and its west door and nave
 check('at 13h the wisps and the window are dark', W.night === false && !W.wisps && W.light === 0, W);
 const dusk = await page.evaluate(() => { forceTime(19.5); WONDERS._t = 0; tickWonders(); const S = WONDERS.veilwood; return { night: S._night, wisps: S.W.group.getObjectByName('veilwood night').visible, light: S.light.intensity }; });
 check(`at 19h30 the wisps show and the window's light burns (${dusk.light})`, dusk.night && dusk.wisps && dusk.light > 0, dusk);
+// S3123: the wisps drift: the world's tick carries the clock to their shader's one uniform
+const drift = await page.evaluate(() => { const W = WONDERS.veilwood.W, wm = W.group.getObjectByName('veilwood night').children.find(m => m.userData.key === 'wisps'); W.tick(4.5, true); const a = wm.userData.wispT.value; W.tick(12, true); return { a, b: wm.userData.wispT.value, hasAttr: !!wm.geometry.attributes.aC && !!wm.geometry.attributes.aW }; });
+check(`the wisps drift: their clock follows the world's tick (${drift.a} then ${drift.b} s), each wisp carried round its own middle`, drift.a === 4.5 && drift.b === 12 && drift.hasAttr, drift);
 const drop = await page.evaluate(() => { const S = WONDERS.veilwood; px = S.site.x + 2500; pz = S.site.z; WONDERS._t = 0; tickWonders(); return { gone: !S.W, sol: STATIC_SOL.filter(q => q.cell === 'wonder:veilwood').length, light: LSRC.filter(l => l.owner === 'wonder:veilwood').length }; });
 check('2.5 km off it is dropped, its solids and its light with it', drop.gone && drop.sol === 0 && drop.light === 0, drop);
 // the jump: veilwood-chapel, booted by its link

@@ -14250,8 +14250,21 @@ function aurenneOrrery(hAt, o = {}) {
         m.renderOrder = 3; m.userData.key = 'mist'; m.castShadow = false; group.add(m); draws++; tris += gs.length * 2; }
       // ── C: wisps of pale light at head height, and the cold glow in the east window; shown from dusk to dawn ──
       const night = new THREE.Group(); night.name = 'veilwood night'; group.add(night);
-      { const rw = stream('veilwood:wisps'), gs = []; for (let i = 0; i < 60; i++) { const a = rw() * 6.28, r = 6 + rw() * 70, x = Math.cos(a) * r - 20, z = Math.sin(a) * r + 20, g = new THREE.IcosahedronGeometry(.05 + rw() * .05, 1); g.translate(x, hAt(x, z) + 1.2 + rw() * 1.6, z); gs.push(g); }
-        const wm = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 3.2, 3.0), fog: false })); wm.userData.key = 'wisps'; night.add(wm); draws++; tris += gs.length * 80; }
+      // S3123: the wisps drift. Each wisp keeps its middle (aC) and its own phase, rate and reach (aW); the vertex shader carries it round
+      // its middle on a slow loop (0.5 to 1.4 m, a 9 to 22 s turn), bobs it 0.2 to 0.35 m and swells it by a fifth and back, so no two
+      // move together. One uniform, set by tick(t); the geometry stays where it was built (its bounds padded by the reach), 0 draws more.
+      const wispT = { value: 0 };
+      { const rw = stream('veilwood:wisps'), gs = []; for (let i = 0; i < 60; i++) { const a = rw() * 6.28, r = 6 + rw() * 70, x = Math.cos(a) * r - 20, z = Math.sin(a) * r + 20, g = new THREE.IcosahedronGeometry(.05 + rw() * .05, 1), y = hAt(x, z) + 1.2 + rw() * 1.6; g.translate(x, y, z);
+          g.userData.wisp = { c: [x, y, z], w: [rw() * 6.28, (.28 + rw() * .42), .5 + rw() * .9, .2 + rw() * .15] }; gs.push(g); }
+        const wmat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 3.2, 3.0), fog: false });
+        wmat.onBeforeCompile = sh => { sh.uniforms.uWispT = wispT; sh.vertexShader = 'uniform float uWispT;\nattribute vec3 aC;\nattribute vec4 aW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float wt = uWispT * aW.y + aW.x; vec3 wd = vec3(sin(wt) * aW.z, sin(wt * 1.7 + aW.x * 2.0) * aW.w, cos(wt * .8 + aW.x * 1.3) * aW.z); float ws = 1.0 + .2 * sin(uWispT * (1.1 + aW.y) + aW.x * 3.0); transformed = aC + (transformed - aC) * ws + wd; }'); };
+        wmat.customProgramCacheKey = () => 'veilwood-wisps';
+        const wg = mergeGeometries(gs);
+        /* the kit's merge keeps position, normal and uv only: each wisp's middle and its loop are laid on the merged copy in the same order */
+        { const n = wg.attributes.position.count, C = new Float32Array(n * 3), Wv = new Float32Array(n * 4); let o = 0; for (const g of gs) { const c = g.attributes.position.count, q = g.userData.wisp; for (let k = 0; k < c; k++, o++) { C.set(q.c, o * 3); Wv.set(q.w, o * 4); } }
+          wg.setAttribute('aC', new THREE.BufferAttribute(C, 3)); wg.setAttribute('aW', new THREE.BufferAttribute(Wv, 4)); }
+        wg.computeBoundingSphere(); wg.boundingSphere.radius += 1.5;
+        const wm = new THREE.Mesh(wg, wmat); wm.userData.key = 'wisps'; wm.userData.wispT = wispT; night.add(wm); draws++; tris += gs.length * 80; }
       { const g = new THREE.PlaneGeometry(.9, 1.5); g.rotateY(-Math.PI / 2); g.translate(x1 - T / 2 - .05, PADY + 2.75, 0); const glow = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.6, 2.4), side: THREE.DoubleSide, fog: false })); glow.userData.key = 'window'; night.add(glow); draws++; tris += 2; }
       // the solids: the walls as boxes in the kit's frame (the west door and the fallen stretch of the south wall left to the walls'
       // ends; a 1.1 m wall is still a wall), the arch's two piers, the cross's base and the altar
@@ -14261,7 +14274,7 @@ function aurenneOrrery(hAt, o = {}) {
       for (const k of [-1, 1]) { const u = k * 1.6; sol.push({ x: AP[0] + Math.cos(ary) * u, z: AP[1] - Math.sin(ary) * u, hx: .5, hz: .45, ry: ary }); }
       return { group, tris: Math.round(tris), draws, trees: { ring: ring.length, leanMax: 20 }, counts, mist, wisps: 60, sol, chapel: { x0, x1, zN, zS, wall: WH, gable: 7.8, pady: PADY },
         light: { x: x1 - T - .4, y: PADY + 2.9, z: 0 }, door: { x: x0 - 1.6, z: .2 }, view: VIEW(), arch: { x: AP[0], z: AP[1], ry: ary },
-        night(on) { night.visible = !!on; }, tick() {} };
+        night(on) { night.visible = !!on; }, tick(t) { wispT.value = t || 0; } };
     }
     return { land, build };
   })();
