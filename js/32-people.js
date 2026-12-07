@@ -1564,7 +1564,7 @@ function reinsBit(H,L,R){const C=H&&H.hc&&H.hc.C,F=C&&C.B&&C.B.headFrame,hb=C&&C
 function reinsTick(D){const N=D.npc,rig=N&&N.g.userData.rig,H=rig&&rig.ride&&rig.ride.beast,G=D.beast;if(!G||!H)return;
   let m=D.reins;const L=_rtv[0],R=_rtv[1],hand=[_rtv[2],_rtv[3]];
   if(!reinsBit(H,L,R)||!bierHands(N,hand)){if(m)m.visible=false;return;}
-  if(!m){m=D.reins=reinsBuild();G.add(m);}m.visible=N.g.visible!==false&&H.root.visible!==false;
+  if(!m){m=D.reins=reinsBuild();G.add(m);}m.visible=N.g.visible!==false&&H.root.visible!==false&&!hbUnseen(N);
   reinsLay(m,G,[L,hand[0],hand[1],R]);
   D.reinsAt={L:L.clone(),R:R.clone(),hl:hand[0].clone(),hr:hand[1].clone()};}
 /* S3011 — the strap laid through its spans, one between each two of pts (world points, from the bit's left ring by way of the hands to its
@@ -2080,7 +2080,7 @@ function kidsTick(now,dt){const C=KIDS;if(!C.on||typeof WORLD==='undefined'||typ
     const pR=kidPalm(rig,'R'),pL=kidPalm(rig,'L'),shown=!!pR;
     /* S3136 — a child not drawn while the builder's body waits (hbHid, S2661: nearer than HBODY.near) takes its toys out of sight too: the
        hoop rolled round the square on its own, and a doll, a kite and its line, the horse on its string and a pair's ball hung where no child stood */
-    const hid=!!rig.hbHid;for(const o of [K.hoop,K.doll,K.kite,K.line,K.horse,K.str])if(o)o.visible=!hid;if(K.ball)K.ball.visible=!hid&&!(K.mate&&K.mate.rig.hbHid);
+    const hid=!!rig.hbHid&&!rig.hb;for(const o of [K.hoop,K.doll,K.kite,K.line,K.horse,K.str])if(o)o.visible=!hid;if(K.ball)K.ball.visible=!hid&&!(K.mate&&K.mate.rig.hbHid&&!K.mate.rig.hb);
     if(K.stick){K.stick.visible=shown;if(shown&&K.hoopAt){const d=K.hoopAt.clone().sub(pR.p),L=d.length()+.12;kidPlace(K.stick,pR.p.clone().addScaledVector(d,-.12/(L-.12)),d,fw);K.stick.matrix.scale(new V(1,L,1));}}
     if(K.doll){const ch=g.position.clone().add(new V(0,(rig.g.height||1)*.78*SCALE.PERSON_MODEL*.92,0)).addScaledVector(fw,.17);if(pR&&pL)ch.copy(pR.p).lerp(pL.p,.5).add(new V(0,.05,0)).addScaledVector(fw,.03);kidPlace(K.doll,ch,new V(0,1,0).addScaledVector(fw,-.2),fw);}
     if(K.sword){K.sword.visible=shown;if(shown)kidPlace(K.sword,pR.p,pR.k.clone().addScaledVector(up,.9),pR.n);}
@@ -2143,11 +2143,13 @@ function hbBearerDress(G){const D=Object.assign({},G.dress,HB_BEARER_STRIP);
 function bierAttach(D){const F=D.follow&&D.follow[0];if(!F)return null;F.side=0;F.back=BIER.gap;F.trail=true;
   const a=D.npc.g.userData.rig,b=F.npc.g.userData.rig;if(a)a.bear=1;if(b)b.bear=-1;const g=bierBuild(D.T&&D.T.id);D.bier=g;return g;}
 const _bv=[0,1,2,3,4,5,6].map(()=>new THREE.Vector3()),_bm=new THREE.Matrix4();
+/* S3137 — a walker not drawn while the builder's body waits (hbHid, S2661): what rides in its hands (a bier, a handcart, a led horse's reins) waits with it, as a child's toys do (S3136) */
+function hbUnseen(N){const r=N&&N.g&&N.g.userData.rig;return !!(r&&r.hbHid&&!r.hb);} /* a body attached by another road (a room's rush, a suite) leaves hbHid as it was */
 function bierHands(N,o){const g=N.g,rig=g.userData.rig;g.updateMatrixWorld(true);const pl=rig&&kidPalm(rig,'L'),pr=rig&&kidPalm(rig,'R');
   if(pl&&pr){o[0].copy(pl.p);o[1].copy(pr.p);return true;}
   if(rig&&rig.B&&rig.B.wrL&&rig.B.wrR){rig.B.wrL.getWorldPosition(o[0]);rig.B.wrR.getWorldPosition(o[1]);const d=.07*(rig.g.height||1);o[0].y-=d;o[1].y-=d;return true;}return false;}
 function bierTick(D){const G=D.bier,F=D.follow&&D.follow[0];if(!G||!F)return;const A=[_bv[0],_bv[1]],B=[_bv[2],_bv[3]];
-  if(!bierHands(D.npc,A)||!bierHands(F.npc,B)){G.visible=false;return;}G.visible=D.npc.g.visible!==false;
+  if(!bierHands(D.npc,A)||!bierHands(F.npc,B)){G.visible=false;return;}G.visible=D.npc.g.visible!==false&&!hbUnseen(D.npc)&&!hbUnseen(F.npc);
   const fm=_bv[4].copy(A[0]).add(A[1]).multiplyScalar(.5),bm=_bv[5].copy(B[0]).add(B[1]).multiplyScalar(.5);
   const z=_bv[6].copy(fm).sub(bm);if(z.lengthSq()<1e-6)return;z.normalize();
   const x=new THREE.Vector3(0,1,0).cross(z).normalize(),y=z.clone().cross(x),w=(A[0].distanceTo(A[1])+B[0].distanceTo(B[1]))/2,k=Math.max(.7,Math.min(1.5,w/BIER.w));
@@ -2199,7 +2201,7 @@ function cartBuild(id){const r=pRng(pHash('cart|'+(id||''))),g=new THREE.Group()
 // the road's tick hands the cart its pusher (D.npc) once, and calls cartTick after it has set him
 function cartAttach(D){const a=D.npc&&D.npc.g.userData.rig;if(!a)return null;a.push=1;const g=cartBuild(D.T&&D.T.id);D.cart=g;return g;}
 const _cv=[0,1,2,3,4].map(()=>new THREE.Vector3()),_cm=new THREE.Matrix4();
-function cartTick(D){const G=D.cart;if(!G)return;const H=[_cv[0],_cv[1]];if(!bierHands(D.npc,H)){G.visible=false;return;}G.visible=D.npc.g.visible!==false;
+function cartTick(D){const G=D.cart;if(!G)return;const H=[_cv[0],_cv[1]];if(!bierHands(D.npc,H)){G.visible=false;return;}G.visible=D.npc.g.visible!==false&&!hbUnseen(D.npc);
   const h=_cv[2].copy(H[0]).add(H[1]).multiplyScalar(.5),ang=D.npc.g.rotation.y,fx=Math.sin(ang),fz=Math.cos(ang),L=CART.len,gy=(x,z)=>typeof roadY==='function'?roadY(x,z):typeof worldH==='function'?worldH(x,z):0;
   // the axle CART.len from the grips, on the ground ahead: two passes find where the shafts' slope lands it
   let ax=h.x+fx*L*.9,az=h.z+fz*L*.9,ay=gy(ax,az)+CART.r;
