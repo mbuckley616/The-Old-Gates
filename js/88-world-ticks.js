@@ -845,6 +845,7 @@ function jumpRoom(J,id){const t0=performance.now(),R=J.room;let h=null,went=fals
     if(!went){h=jumpHouse(R.site,R.lot);if(!h){setTimeout(step,100);return;}if(J.hour!=null)forceTime(J.hour);px=h.doorX;pz=h.doorZ;goToInterior(h);went=true;setTimeout(step,300);return;}
     if(!(currentHouse===h&&isInterior()&&document.getElementById('fd').style.opacity==='0')){setTimeout(step,100);return;}
     if(typeof J.inside==='function'){try{J.inside(J);}catch(e){console.error('jump inside',e);}}
+    if(!J.drawn&&typeof sheathWeapon==='function')sheathWeapon(); /* S3117 — a room's jump starts with the weapon sheathed (H draws it), so the room is what you see (the critic, 6 Dec) */
     PHP=maxHP;JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
     if(/[?&]demo\b/.test(location.search)&&J.demo)setTimeout(()=>jumpDemo(J.demo),500);};
   setTimeout(step,0);}
