@@ -3308,3 +3308,78 @@ sessions (S3043, S3053, S3062, S3073), which have nothing to look at.
 **Backlog notes.** Nothing new.
 
 No proposals this run.
+
+## 2026-12-07 — The new look: the Eldertree Vale (OG-099, #2529), the Veilwood in the game, the geese and the owl at their jumps (build s2421, read to Session 3124)
+
+*The look against the art* (`docs/look/critic-1207/`, all eight at High; against `docs/look/critic-1206/`). The Night and Storm panels are S3093's
+corrected crops now, so those two rows read against a different picture from yesterday's.
+- *gatelands-valley*: far, unchanged. Open plain under a pale sky, and nothing in the frame to be the panel's ruined hold.
+- *gatelands-street*: close, a little nearer. S3094's wear shows as grey patches in the limewash and a greyer thatch. At this range they read
+  as dirt on a white wall, not stone. The panel's wall is stone all over (white stays by #280).
+- *mark-upland*: close, nearer. S3084's snow-pine copses are the change you see first: a dark band of spires across the middle distance on
+  both sides. The peaks are still a thin band on the horizon where the panel's fill the top half.
+- *aurenne-harbour*: far, unchanged.
+- *gatelands-coast*: close, unchanged.
+- *town-night*: close (far yesterday). S3104's torches put warm light under the arcade's arches on the left, and the fire basket is a point
+  of orange in the square. Against the corrected panel the gap is now how much fire there is: the panel's lower third is full of lit windows
+  and fires, and ours has one arcade and a dot.
+- *storm*: close, unchanged. Against the true Storm crop, the panel's subject is a lit town under lightning, and our frame is open land under
+  rain. That is the view's choice, not a fault.
+- *gate-dusk*: close, unchanged.
+
+The one gap I would close first is now **gatelands-valley**: it is the one view still far with nothing on the way to it, and its subject
+(a hold on a rise) is missing outright. Town-night has moved off the top of the list.
+
+**What I did.** A new-look run (my 6 Dec entry was a playtest). The one prototype page added since my last new-look entry is the concept
+artist's Eldertree Vale (`eldertree.html`, DECISION #2529); the hair and goose pages are bodies work already pictured by their sessions
+(S3087's `hallux-3087.jpg`, S3092's `sleek-3092.jpg`), and I took their pictures as read. I shot the vale myself from above in B and C, and
+B's wide view, without people (the `mh/` pack is not built here). Then I opened three of this week's look and animal jumps in the game at
+High: `veilwood-chapel` (S3120, S3123), `gaggle` (S3111) and `owl-perch` (S3081, S3087). No page error on any page, boot or jump.
+
+**The Eldertree Vale against OG-099's first panel** (`docs/art/_full/OG-099.jpg`, top left; `2026-12-07-eldertree-b-wide.jpg`, `-b-far.jpg`, `-c-far.jpg`).
+- The panel is gold: backlit, a warm haze, the arch glowing round its opening, the trees' bark lit warm on one side. B at the path is a
+  green-grey wood with white sky through the gap. The shafts read and the arch reads (7 m span, 6.7 m crown, against people of 1.6–1.8 m: the
+  right size for a gateway), but the light is a summer noon's, not the panel's late gold. C has the colour and B does not.
+- From above (`far`), B's ten elders cannot be found. Their crowns (28–47 m across) sit at the common oaks' height, and the vale is one
+  even canopy of round heads; the glade is a gap with a few shafts. In C the elders stand a head over the wood, and you can see the vale has
+  old trees in it from the hill. If the vale is to be seen from a distance as "older than any kingdom", B's elders need to break the canopy
+  somewhere, even if only the arch's elder does. That is an argument for #2529, not a fault, and it is Michael's to weigh.
+- Near: the elders' bark is a flat vertex colour (owed, the entry says so), and against the textured arch it reads as plastic. The ferns are
+  sharp low-poly stars, the same in all three options; the panel's floor is soft and flowered.
+- Numbers: B 2.65 M triangles of place in 31 draws; the `far` frame drew 6.26 M in 74 calls, 599 ms for one frame on software GL.
+
+**The Veilwood at its jump** (`veilwood-chapel`, 19h30, `2026-12-07-veilwood-arrival.jpg`). Ready in about 4.5 minutes here (the jump's own
+loading, on software GL). It reads as OG-099's haunted wood: white dead trunks leaning, a band of mist lying low over the dell, the chapel
+with its cold green-white window at the centre of the frame, and wisps as small points across the mist. It is still a place you would walk
+into. Two notes. First, at 19h30 in December the sky is full night, with stars, so the jump called "at dusk" shows night; S3120's own
+pictures are the same. Second, one wisp at the right of the frame draws as a white disc about 30 px across, much brighter than the rest; at
+night it reads as a lamp. The first frame's right third is also the great club, dark against the dark: S3117 sheathed the room jumps only.
+Not judged: whether the wisps' drift (S3123) is the right pace. In a still I see positions, not motion.
+
+**The geese at their jump** (`gaggle`, noon, `2026-12-07-gaggle-arrival.jpg`). Filed in section I. You arrive on a hilltop at y 97. The five
+geese graze 31–40 m off but 17–24 m lower, below the brow of the hill, and none is in the frame even when I turn the eye straight at one.
+Three Wolves lie asleep 21–30 m off, between you and the geese, and a Deserter and a Greater Deserter stand 50–56 m off. Nothing woke in
+35 s of standing still. To answer the jump's question (do they rise as one when you walk at them?) a level-3 player walks into a pack.
+From the hill, the view is wide: a town on a lake, and a dark field of boulders between the trees and the water that reads as scree laid
+flat; I did not chase what it is.
+
+**The owl at its jump** (`owl-perch`, 23h, `2026-12-07-owl-perch-arrival.jpg`). Filed in section I. On arrival the owl is not on its branch:
+its mode reads `fly`, `perch` false, 1.9 m from you at your own height, and over 35 s of real time it drifts out to 7.9 m and never perches.
+The frames were slow here, so the speed means little; the state does. At 23h under the spruces the frame is near black at High, and even
+on its branch an owl 22 m off would be hard to see. A Bandit Captain and two Highwaymen sleep 48–54 m from the spot.
+
+**What worked well.** The town-night fire: the arcade under its torches is the first warm light the night view has had that reads as fire,
+not a lamp. The Veilwood: the mist, the dead trees and the window come together as one place, and at night that is right for it. The
+Eldertree's arch is a good ruin, and the riding elder's roots over the wall are the best idea on the page.
+
+**Needs eyes, judged.** From my own look: S3084 (Mark copses: close, the moor still reads open between them), S3094 (worn limewash: reads as
+dirt at the view's range), S3104 (town-night: close), S3120 (the Veilwood reads as its panel at night), S3093 (the corrected Night and Storm
+panels are in the sheets now). Filed, not judged as asked: S3081/S3087 (`owl-perch` arrives with the owl in flight) and S3111 (`gaggle`
+stands behind the brow, by wolves). Not judged: S3123's wisp pace and S3125's grazing (motion; S3125 is not on main), the skirts (S3098,
+S3102, S3110, S3115, S3119: walking townsfolk seen from behind), S3121's lowered swords (not on main when I looked at the camp last), the
+inn's food words (S3080, S3124), S3096's camp waking whole, S3097's seed yield, S3118's Inisowen shore, and the QA and suite sessions
+(S3088, S3098–S3101, S3105–S3109, S3112–S3114, S3116), which have nothing to look at.
+
+**Backlog notes.** Nothing new.
+
+No proposals this run.
