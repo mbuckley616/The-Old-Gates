@@ -422,8 +422,8 @@ const wf = await page.evaluate(() => { forceTime(23); const C = WORLD.CHUNK, out
     out[K.k] = { chunks: n, on, off, inRule: wonderFoeClear(G.x, G.z), out: wonderFoeClear(G.x + G.r + 200, G.z) }; }
   forceTime(13); return out; });
 console.log(JSON.stringify(wf));
-// S2574: eleven stand on seed 1, the Frostborn Vault on the Fields' old fell (#1892 A). S2993: twelve, with the Shattered Ridge. S3005: thirteen, with the Fens.
+// S2574: eleven stand on seed 1, the Frostborn Vault on the Fields' old fell (#1892 A). S2993: twelve, with the Shattered Ridge. S3005: thirteen, with the Fens. S3120: fourteen, with the Veilwood.
 const wk = Object.entries(wf).filter(([, v]) => v), off = wk.reduce((m, [, v]) => m + v.off, 0);
-check(`no chunk foe spawns on any of the ${wk.length} wonders' ground (${wk.map(([k, v]) => `${k} ${v.on} of ${v.chunks} chunks`).join(', ')}; ${off} without the rule)`, wk.length === 13 && wk.every(([, v]) => v.on === 0 && v.inRule && !v.out && v.chunks > 0), wf);
+check(`no chunk foe spawns on any of the ${wk.length} wonders' ground (${wk.map(([k, v]) => `${k} ${v.on} of ${v.chunks} chunks`).join(', ')}; ${off} without the rule)`, wk.length === 14 && wk.every(([, v]) => v.on === 0 && v.inRule && !v.out && v.chunks > 0), wf);
 check('no page errors', g.errs.length === 0, g.errs);
 await g.close();

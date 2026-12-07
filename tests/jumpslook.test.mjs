@@ -7,7 +7,7 @@ import { boot, check, localBuild } from './lib/game.mjs';
 const part = /jumpslook2\.test\.mjs$/.test(process.argv[1] || '') ? 2 : 1;
 const g = await boot(); const { page } = g;
 const url = 'file://' + localBuild();
-const all = await page.evaluate(() => Object.keys(JUMPS).filter(k => JUMPS[k].lane === 'look'));
+const all = await page.evaluate(() => Object.keys(JUMPS).filter(k => JUMPS[k].lane === 'look' && !JUMPS[k].suite)); /* S3120 — a jump with a suite of its own (veilwood-chapel) is booted there, so these halves stay under run.mjs's 900 s */
 check(`the look's jump points are in the table (${all.length})`, all.length >= 11, all);
 const ids = part === 1 ? all.slice(0, 6) : all.slice(6);
 for (const id of ids) {

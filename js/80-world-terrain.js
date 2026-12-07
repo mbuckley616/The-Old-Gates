@@ -646,7 +646,7 @@
   function seaBody(m,dt){const b=SEA_BODY[shoreIsleAt(px,pz)]||SEA_BODY.gatelands,k=dt>=5?1:Math.min(1,(dt||0)*2);
     m.color.lerp(b[0],k);m.emissive.lerp(b[1],k);}
   /* S3005 — the Wildbloom Fens' ground laid over the land's colour by its stamp's weight (wonderFenTint, js/82) */
-  function groundColor(x,z,h,ny,out){groundColorLand(x,z,h,ny,out);if(typeof wonderFenTint==='function')wonderFenTint(x,z,h,out);return out;}
+  function groundColor(x,z,h,ny,out){groundColorLand(x,z,h,ny,out);if(typeof wonderFenTint==='function')wonderFenTint(x,z,h,out);if(typeof wonderVeilTint==='function')wonderVeilTint(x,z,h,out);return out;}
   function groundColorLand(x,z,h,ny,out){
     const ws=regionWeights(x,z);
     out.setRGB(0,0,0);
@@ -1093,6 +1093,7 @@
            the plains or the moor's mix put there (an oak, a broadleaf, a willow, an autumn kind) is a spruce, a snowpine or a birch, by its own
            die. Keyed by the cell's climate (getCell's nation), never by what has loaded. The Mark upland's view had oaks against the fell. */
         if(cold&&COLD_SWAP.has(sp)){const d=hash01(gx,gz,16);sp=d<.5?'spruce':d<.8?'snowpine':'birch';}
+        if(!cold&&typeof veilDeadAt==='function'&&veilDeadAt(x,z,gx,gz))sp='dead'; /* S3120 — the Veilwood (#2481 C): one tree in five stands dead round its chapel */
         if(stand>.2&&roll<stand&&sp!=='dead')sp='snowpine'; /* S2720 — a stand is snow-pine alone, no birch, scrub or spruce: the spruce's leaf cards read a bright summer green against the panel's dark spires */
         const sc_=hash01(gx,gz,5);const gi=.84+hash01(gx,gz,12)*.34;(trees[sp]=trees[sp]||[]).push({id:cx+','+cz+':'+(iz*100+ix),x,z,h,s:sc_<.06?1.7+sc_*3:.8+sc_*.7,r:hash01(gx,gz,6)*Math.PI*2,t:hash01(gx,gz,7),g:gi,sy:1+(1-gi)*.7,au:base==='autumn',cold}); // .8–1.5, rare giants; the girth (S192) a squat tree wider, a tall one slimmer
         _treePts.push(x,z);
@@ -1532,7 +1533,7 @@
     const t=(typeof _nightFactor==='function')?_nightFactor():0;
     if(LAND.on)den=landHour(ws,den); /* S2682 — the new look's sky and haze by the hour and the island (89-world-land.js) */
     else{_atm.sky.lerp(NIGHT_SKY,t);_atm.fog.lerp(NIGHT_FOG,t*.92);}
-    WX.fogMul=1;WX.sunMul=1;WX.fogFloor=0;applyWeather();den*=WX.fogMul;if(WX.fogFloor>0)den=Math.max(den,WX.fogFloor); // v80 S145
+    WX.fogMul=1;WX.sunMul=1;WX.fogFloor=0;applyWeather();if(typeof veilHaze==='function')veilHaze(_atm.fog);den*=WX.fogMul;if(WX.fogFloor>0)den=Math.max(den,WX.fogFloor); // v80 S145
     if(cameraUnderwater()){_atm.sky.setHex(0x1a4a6a);_atm.fog.setHex(0x1a4a6a);den=.06;}
     // Ease toward target so region borders never snap.
     const k=Math.min(1,dt*1.5);

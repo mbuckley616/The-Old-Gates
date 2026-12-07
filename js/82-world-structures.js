@@ -4665,7 +4665,7 @@
   // Stones are cosmetic; the place is the seed's.
   // When it stands (within 1.6 km, in the open world) every stone has a stamp that only clears the scatter under it (noFlat: the
   // ground is not flattened), the walls' standing courses are solids, and from 20h to 5h the stones drift and the seams burn.
-  const WONDERS={skyfall:{site:undefined,W:null,stamps:null,sol:[]},orrery:{site:undefined,W:null,stamps:null,sol:[],plats:[]},lough:{site:undefined,W:null,stamps:null,sol:[],plats:[]},ring:{site:undefined,W:null,stamps:null,sol:[],plats:[]},northlight:{site:undefined,W:null,stamps:null,sol:[],plats:[]},spires:{site:undefined,W:null,stamps:null,sol:[],plats:[]},scarred:{site:undefined,W:null,stamps:null,sol:[],plats:[]},isles:{site:undefined,W:null,sol:[],plats:[]},aqueducts:{site:undefined,W:null,stamp:null,stamps:null,sol:[],plats:[]},frostborn:{site:undefined,W:null,stamp:null,stamps:null,land:null,sol:[],plats:[]},stormwatch:{site:undefined,W:null,stamp:null,stamps:null,sol:[],plats:[]},ridge:{site:undefined,W:null,stamps:null,sol:[]},fens:{site:undefined,W:null,stamps:null,stamp:null,land:null,sol:[],plats:[]},near:1600,_t:0};
+  const WONDERS={skyfall:{site:undefined,W:null,stamps:null,sol:[]},orrery:{site:undefined,W:null,stamps:null,sol:[],plats:[]},lough:{site:undefined,W:null,stamps:null,sol:[],plats:[]},ring:{site:undefined,W:null,stamps:null,sol:[],plats:[]},northlight:{site:undefined,W:null,stamps:null,sol:[],plats:[]},spires:{site:undefined,W:null,stamps:null,sol:[],plats:[]},scarred:{site:undefined,W:null,stamps:null,sol:[],plats:[]},isles:{site:undefined,W:null,sol:[],plats:[]},aqueducts:{site:undefined,W:null,stamp:null,stamps:null,sol:[],plats:[]},frostborn:{site:undefined,W:null,stamp:null,stamps:null,land:null,sol:[],plats:[]},stormwatch:{site:undefined,W:null,stamp:null,stamps:null,sol:[],plats:[]},ridge:{site:undefined,W:null,stamps:null,sol:[]},fens:{site:undefined,W:null,stamps:null,stamp:null,land:null,sol:[],plats:[]},veilwood:{site:undefined,W:null,stamps:null,stamp:null,land:null,sol:[],light:null},near:1600,_t:0};
   // S2574 — Michael's A on #1892: the Frostborn Vault takes the Fields' fell and the Fields move. skyfallFell() is the search as it was
   // (the fell the Fields would take alone, cached): the Northlight Altar keeps 1.2 km off it as before, so the Altar stands where it stood.
   // The vault's search leaves the Fields out; then the Fields' own search (wonderSkyfallSite) keeps the field's middle 450 m clear of the
@@ -5501,7 +5501,76 @@
     if(y<-.05)FEN_C.copy(FEN_PEAT);else if(y<.25)FEN_C.setRGB(.30+.08*sph,.30+.05*t,.11);else FEN_C.setRGB(.24+.08*t,.30+.08*t,.12+.03*t);
     if(y>.25&&_smoothNoise(x,z,SEED+83,21)>.7)FEN_C.setRGB(.40,.30,.34);
     out.lerp(FEN_C,w);}
-  const WONDER_KINDS=[{k:'skyfall',nation:'mark',site:wonderSkyfallSite,build:wonderSkyfallBuild,drop:wonderSkyfallDrop},{k:'orrery',nation:'aurenne',site:wonderOrrerySite,build:wonderOrreryBuild,drop:wonderOrreryDrop},{k:'lough',nation:'gatelands',site:wonderLoughSite,build:wonderLoughBuild,drop:wonderLoughDrop},{k:'ring',nation:'gatelands',site:wonderRingSite,build:wonderRingBuild,drop:wonderRingDrop},{k:'northlight',nation:'mark',site:wonderNorthSite,build:wonderNorthBuild,drop:wonderNorthDrop},{k:'spires',nation:'gatelands',site:wonderSpiresSite,build:wonderSpiresBuild,drop:wonderSpiresDrop},{k:'scarred',nation:'aurenne',site:wonderScarredSite,build:wonderScarredBuild,drop:wonderScarredDrop},{k:'isles',nation:'gatelands',site:wonderIslesSite,build:wonderIslesBuild,drop:wonderIslesDrop},{k:'aqueducts',nation:'gatelands',site:wonderAqueductsSite,build:wonderAqueductsBuild,drop:wonderAqueductsDrop},{k:'frostborn',nation:'mark',site:wonderFrostSite,build:wonderFrostBuild,drop:wonderFrostDrop},{k:'stormwatch',nation:'gatelands',site:wonderStormSite,build:wonderStormBuild,drop:wonderStormDrop},{k:'ridge',nation:'gatelands',site:wonderRidgeSite,build:wonderRidgeBuild,drop:wonderRidgeDrop},{k:'fens',nation:'gatelands',site:wonderFensSite,build:wonderFensBuild,drop:wonderFensDrop}];
+  // S3120 — the Veilwood (Michael's C on #2481: OG-099's tenth panel as drawn, at dusk; the kit's PKIT.wonders.veilwood, from veilwood.js),
+  // on the new look only. Its place is one wood of the Gatelands, the same for every load of a seed: on a 100 m grid over the Gatelands' land
+  // cells (getCell, all of them; the Gatelands' regions in REGIONS while it looks), a point 6 to 40 m over the sea whose ground 250 m round it
+  // (a 50 m lattice) stands dry, 3 m or more over the sea, with no more than 22 m between its lowest and highest mark; 1.2 km from every other
+  // Gatelands wonder; 420 m past every site's pad, 80 m from every door, 40 m from every road's line and every lake, wild river and wild lake
+  // within 260 m. The score asks for the thickest wood (the regions' tree density over the lattice, read where the wood is thickest) and then
+  // the least relief. The track comes in from the frame's +z. Within 1.6 km it stands: one stamp of a height lays the dell (4 m deep at the
+  // chapel, its pad level within 13 m, easing to nothing at the ring's 34 m) and keeps the scatter and the grass off the ring, the track and
+  // the line from the track's view point to the chapel;
+  // the chunks built before it are built again over it. In them one tree in five within 230 m stands dead (veilDeadAt, 80's scatter). The
+  // chapel's walls, the arch's piers, the cross and the altar are solids; the east window's cold light is one light from the pool, lit with
+  // the wisps from 18h30 to 5h30 (the wood's dusk to its dawn).
+  const VEIL_DEAD_R=230;
+  function wonderVeilSite(){const S=WONDERS.veilwood;if(S.site!==undefined)return S.site;S.site=null;
+    if(typeof nationKeyOf!=='function'||typeof PKIT==='undefined'||!PKIT.wonders||!PKIT.wonders.veilwoodLand)return null;landmassOf(0,0);for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++)getCell(i,j);if(!RV.ready)routeWorld();
+    const all=[...CELLS.values()],gl=all.filter(c=>c.type!=='sea'&&nationKeyOf(c.i,c.j)==='gatelands');if(!gl.length)return null;
+    const others=[wonderRingSite(),wonderLoughSite(),wonderSpiresSite(),wonderIslesSite(),wonderAqueductsSite(),wonderStormSite(),wonderRidgeSite(),wonderFensSite()].filter(Boolean);
+    const sites=all.flatMap(c=>c.sites),byId={};sites.forEach(t=>{byId[t.id]=t;});const doors=all.flatMap(c=>c.doors||[]).filter(d=>d.x!=null),lakes=all.flatMap(c=>c.lakes||[]);
+    const roads=all.flatMap(c=>c.roadDefs||[]).map(d=>[byId[d.a],byId[d.b]]).filter(([a,b])=>a&&b);
+    const segD=(a,b,x,z)=>{const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/L));return Math.hypot(a.x+dx*t-x,a.z+dz*t-z);};
+    const F=[];for(let lx=-250;lx<=250;lx+=50)for(let lz=-250;lz<=250;lz+=50)if(Math.hypot(lx,lz)<=260)F.push([lx,lz]);
+    const LAT=new Map(),lat=(x,z)=>{const k=Math.round(x/50)*100003+Math.round(z/50);let v=LAT.get(k);if(v===undefined){v=rawH(x,z);LAT.set(k,v);}return v;};
+    const DEN=new Map(),den=(x,z)=>{const k=Math.round(x/50)*100003+Math.round(z/50);let v=DEN.get(k);if(v===undefined){v=regionScalar(x,z,'density')*(dominantRegion(x,z).r.trees==='dead'?.3:1);DEN.set(k,v);}return v;};
+    let best=null;
+    withGatelandsRegions(()=>{for(const c of gl){for(let a=50;a<SIZE;a+=100)for(let b=50;b<SIZE;b+=100){const x=c.i*SIZE+a,z=c.j*SIZE+b,h0=lat(x,z);if(h0<SEA_Y+6||h0>SEA_Y+40)continue;
+      if(others.some(o=>Math.hypot(o.x-x,o.z-z)<1200))continue;
+      if(sites.some(s=>Math.hypot(s.x-x,s.z-z)<(s.pad||0)+420))continue;
+      let ok=true,lo=1e9,hi=-1e9;for(const [lx,lz] of F){const y=lat(x+lx,z+lz);if(y<SEA_Y+3){ok=false;break;}lo=Math.min(lo,y);hi=Math.max(hi,y);}
+      if(!ok||hi-lo>22)continue;let d=0;for(const [lx,lz] of F)d+=den(x+lx,z+lz);d/=F.length;const score=d*10-(hi-lo)*.05;if(best&&score<=best.score)continue;
+      if(doors.some(q=>Math.hypot(q.x-x,q.z-z)<260+80)||lakes.some(l=>Math.hypot(l.x-x,l.z-z)<260+(l.r||60)+40)||roads.some(([p,q])=>segD(p,q,x,z)<260+40))continue;
+      for(const [lx,lz] of F){if(typeof wildRiverNear==='function'&&(wildRiverNear(x+lx,z+lz,40)||wildLakeNear(x+lx,z+lz))){ok=false;break;}}if(!ok)continue;
+      best={x,z,ry:0,y:+h0.toFixed(2),dens:+d.toFixed(3),relief:+(hi-lo).toFixed(1),score:+score.toFixed(3),cell:cellKey(c.i,c.j)};}}});
+    return (S.site=best);}
+  function wonderVeilLand(st){const S=WONDERS.veilwood;if(S.land&&S.land.st===st)return S.land;const L=PKIT.wonders.veilwoodLand(),c=Math.cos(st.ry),s_=Math.sin(st.ry);
+    L.st=st;L.toL=(wx,wz)=>{const dx=wx-st.x,dz=wz-st.z;return [dx*c-dz*s_,dx*s_+dz*c];};return (S.land=L);}
+  function wonderVeilStamp(st){const S=WONDERS.veilwood;if(S.stamp)return S.stamp;const L=wonderVeilLand(st),R=L.ring,P=L.pad,r=L.box.r;
+    /* the pad's level: the bare land at the middle, less the dell's depth (the land is read once, so the pad is the same for every load) */
+    const padY=withPlace(st.x,st.z,()=>rawH(st.x,st.z))-L.dip(0,0);S.padY=padY;
+    S.stamp=addStamp({id:'wonder_veilwood',kind:'wonder',natural:true,x:st.x,z:st.z,r,blend:0,y:padY,
+      inside:(wx,wz)=>{const [lx,lz]=L.toL(wx,wz);return Math.hypot(lx,lz)<R||L.trackD(lx,lz,4)<3.2||L.inSight(lx,lz);}, /* the ring, the track and the line from the track's view point to the chapel (the prototype keeps its trees off both) */
+      fn:(wx,wz,h)=>{const [lx,lz]=L.toL(wx,wz),d=Math.hypot(lx,lz);if(d>=R)return h;const y=h-L.dip(lx,lz);if(d<=P)return padY;if(d>=P+8)return y;const t=(d-P)/8,e=t*t*(3-2*t);return padY+(y-padY)*e;}});
+    S.stamps=[S.stamp];
+    let n=0;for(const [key,ch] of [...chunks.entries()]){const x0=ch.cx*CHUNK,z0=ch.cz*CHUNK,RR=Math.max(r,VEIL_DEAD_R)+4;if(x0+CHUNK<st.x-RR||x0>st.x+RR||z0+CHUNK<st.z-RR||z0>st.z+RR)continue;dropChunk(key);n++;}
+    if(n){lastCX=null;lastCZ=null;}
+    return S.stamp;}
+  /* 80's scatter: one tree in five within VEIL_DEAD_R of the chapel stands dead (C's "dead and twisted trees all through it"), by its own die */
+  function veilDeadAt(x,z,gx,gz){const S=typeof WONDERS!=='undefined'&&WONDERS.veilwood;if(!S||!S.stamp)return false;const st=S.site;
+    if(Math.abs(x-st.x)>VEIL_DEAD_R||Math.abs(z-st.z)>VEIL_DEAD_R||Math.hypot(x-st.x,z-st.z)>VEIL_DEAD_R)return false;return hash01(gx,gz,17)<.22;}
+  function wonderVeilBuild(){const S=WONDERS.veilwood,st=wonderVeilSite();if(!st||typeof PKIT==='undefined'||!PKIT.wonders||!PKIT.wonders.veilwood)return null;
+    wonderVeilStamp(st);const hAt=(lx,lz)=>{const [x,z]=wonderToWorld(st,lx,lz);return meshH(x,z);};const W=PKIT.wonders.veilwood(hAt);
+    W.sig=wonderCellSig(st);W.group.position.set(st.x,0,st.z);W.group.rotation.y=st.ry;W.group.userData.noBake=true;W.group.updateMatrixWorld(true);sc.add(W.group);S.W=W;
+    S.sol=W.sol.map(b=>{const [x,z]=wonderToWorld(st,b.x,b.z),ry=st.ry+b.ry;return {cx:x,cz:z,rx:b.hx,rz:b.hz,c:Math.cos(ry),s:Math.sin(ry),cell:'wonder:veilwood',wonder:true};});S.sol.forEach(q=>STATIC_SOL.push(q));
+    {const [x,z]=wonderToWorld(st,W.light.x,W.light.z);S.light=regLight(0x8cf2e6,0,16,'wonder:veilwood');S.light.position.set(x,W.light.y,z);}
+    S._night=null;const tick=W.tick;W.tick=(t,awake)=>{const h=hourNow(),on=h>=18.5||h<5.5;if(on!==S._night){S._night=on;W.night(on);if(S.light)S.light.intensity=on?2.4:0;}tick(t,awake);};W.tick(0,false);
+    return W;}
+  function wonderVeilDrop(){const S=WONDERS.veilwood;if(S.W){if(S.W.group.parent)S.W.group.parent.remove(S.W.group);S.W.group.traverse(m=>{if(m.isMesh)m.geometry.dispose();});S.W=null;}
+    for(let i=STATIC_SOL.length-1;i>=0;i--)if(STATIC_SOL[i].cell==='wonder:veilwood')STATIC_SOL.splice(i,1);S.sol=[];
+    unregLights('wonder:veilwood');S.light=null;S._night=null;}
+  /* the wood's own air (C: "the wood at dusk in a cold blue-green haze"): within 170 m of the chapel the fog is tinted cold (less red, a
+     little less green) and held to at least 0.009 (the prototype's dusk 0.014 read as night by day here), easing out to nothing at 300 m.
+     From 80's atmosphere, after the weather has had its say; nothing while the wood is not built. -> the share, 0 to 1 */
+  function veilHaze(fog){const S=typeof WONDERS!=='undefined'&&WONDERS.veilwood;if(!S||!S.W||typeof LAND==='undefined'||!LAND.on)return 0;const st=S.site,d=Math.hypot(px-st.x,pz-st.z);if(d>=300)return 0;
+    const w=1-sstep(170,300,d);fog.r*=1-.28*w;fog.g*=1-.06*w;WX.fogFloor=Math.max(WX.fogFloor,.009*w);return w;}
+  // the wood's floor over what groundColor laid (veilwood.js's): the track worn to earth, the ring's floor old litter with no moss
+  const VEIL_EARTH=new THREE.Color(.57,.49,.42),VEIL_C=new THREE.Color();
+  function wonderVeilTint(x,z,h,out){const S=typeof WONDERS!=='undefined'&&WONDERS.veilwood;if(!S||!S.stamp)return;const st=S.site,L=S.land;
+    if(Math.abs(x-st.x)>S.stamp.r||Math.abs(z-st.z)>S.stamp.r)return;const [lx,lz]=L.toL(x,z),d=Math.hypot(lx,lz);
+    if(d<L.ring+4){const w=Math.min(1,(L.ring+4-d)/8),m=_smoothNoise(x,z,SEED+91,9);VEIL_C.setRGB(.42+.06*m,.38+.05*m,.33+.03*m);out.lerp(VEIL_C,w*.8);}
+    const t=L.trackD(lx,lz,3);if(t<1.6)out.copy(VEIL_EARTH);else if(t<2.6)out.lerp(VEIL_EARTH,.4);}
+  const WONDER_KINDS=[{k:'skyfall',nation:'mark',site:wonderSkyfallSite,build:wonderSkyfallBuild,drop:wonderSkyfallDrop},{k:'orrery',nation:'aurenne',site:wonderOrrerySite,build:wonderOrreryBuild,drop:wonderOrreryDrop},{k:'lough',nation:'gatelands',site:wonderLoughSite,build:wonderLoughBuild,drop:wonderLoughDrop},{k:'ring',nation:'gatelands',site:wonderRingSite,build:wonderRingBuild,drop:wonderRingDrop},{k:'northlight',nation:'mark',site:wonderNorthSite,build:wonderNorthBuild,drop:wonderNorthDrop},{k:'spires',nation:'gatelands',site:wonderSpiresSite,build:wonderSpiresBuild,drop:wonderSpiresDrop},{k:'scarred',nation:'aurenne',site:wonderScarredSite,build:wonderScarredBuild,drop:wonderScarredDrop},{k:'isles',nation:'gatelands',site:wonderIslesSite,build:wonderIslesBuild,drop:wonderIslesDrop},{k:'aqueducts',nation:'gatelands',site:wonderAqueductsSite,build:wonderAqueductsBuild,drop:wonderAqueductsDrop},{k:'frostborn',nation:'mark',site:wonderFrostSite,build:wonderFrostBuild,drop:wonderFrostDrop},{k:'stormwatch',nation:'gatelands',site:wonderStormSite,build:wonderStormBuild,drop:wonderStormDrop},{k:'ridge',nation:'gatelands',site:wonderRidgeSite,build:wonderRidgeBuild,drop:wonderRidgeDrop},{k:'fens',nation:'gatelands',site:wonderFensSite,build:wonderFensBuild,drop:wonderFensDrop},{k:'veilwood',nation:'gatelands',site:wonderVeilSite,build:wonderVeilBuild,drop:wonderVeilDrop}];
   function tickWonders(){if(typeof LAND==='undefined'||!LAND.on)return;const t=performance.now(),due=t-WONDERS._t>1000||WONDERS._t===0&&WONDER_KINDS.some(K=>!WONDERS[K.k].W);if(due)WONDERS._t=t;
     let nk=null;for(const K of WONDER_KINDS){const S=WONDERS[K.k];
       if(S.W&&S.W.group.parent!==sc)K.drop(); /* the world's scene was built again */
@@ -5531,6 +5600,7 @@
     if(k==='spires'){const [x,z]=wonderToWorld(st,0,(st.spit+5)/2);return {x,z,r:(st.spit+95)/2+11};}
     if(k==='ridge')return {x:st.x,z:st.z,r:200}; /* S2993 — the crest and the spires' flanks */
     if(k==='fens')return {x:st.x,z:st.z,r:300}; /* S3005 — the fen's core */
+    if(k==='veilwood')return {x:st.x,z:st.z,r:120}; /* S3120 — the chapel, its ring and the track's last stretch */
     return null;}
   function wonderFoeClear(x,z){if(typeof LAND==='undefined'||!LAND.on)return false;let nk=null;
     for(const K of WONDER_KINDS){const S=WONDERS[K.k];
