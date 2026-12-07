@@ -513,6 +513,7 @@
     RVG.clear();
     for(const c of cells){for(const rv of c.rivers){if(!rv.ws)rv.ws=rv.pts.map(()=>rv.w);rvgRiver(rv);}for(const lk of c.lakes)rvgLake(lk);}
     shoreSites(cells);
+    lowPorts(cells); /* S3118 — a port drawn on a sea cliff walks along its shore to low ground */
     // the bank towns (S433): a settlement within a short walk of navigable water keeps the nearest point of the channel,
     // the way to it and the flow's direction there, and the settlement builder puts a quay on that bank
     const navPieces=[];for(const c of cells)for(const rv of c.rivers){if(!rv.nav||rv.arm)continue;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of rv.pts){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<z0)z0=p[1];if(p[1]>z1)z1=p[1];}navPieces.push({rv,bb:[x0,z0,x1,z1]});}
@@ -561,6 +562,30 @@
         const dx=got.x-t.x,dz=got.z-t.z;t.drawnAt={x:t.x,z:t.z};t.x=got.x;t.z=got.z;moved++;list.push({id:t.id,from:t.drawnAt,dx,dz,pad:t.pad});
         for(const e of c.doors)if(e.lairDoor&&e.lairSite===t.id){e.x+=dx;e.z+=dz;}}}
     RV.shore={moved,stuck,list};}
+  /* S3118 — a port is set down by the lattice 62 m behind the first sea it meets walking to its cell's sea edge, and nothing there reads the
+     height: on seed 1 cell 6,9's two ports stood on sea cliffs (Inismore 90 m of bare land at its middle, Inisowen 132 m once S2997 walked
+     it along its shore), their pads stamped down to 7 m, so each town sat in a pit 100 m below the land round it and Inisowen under the snow
+     line (`abbey`). Every other port stands at 19 m or under. The land cannot be read while a cell is made (S3108 tried: 81 ports of 106),
+     so once the carve is known a port whose bare land rises over 30 m at its middle or 60 m round it walks along its shore, 20 m at a step
+     either way to 1.2 km, finding the sea again as the lattice did, to the nearest spot under 20 m at its middle and 30 m round it, inside its
+     cell, clear of every other pad and gate as the cell's draw keeps them and off the rivers. A port with no such spot stays where it was
+     (`t.cliff`). Moves only; the bare land is the routing's, so every boot moves the same ports to the same spots. */
+  function portRise(x,z){let m=doorGround(x,z),c=m;for(let k=0;k<12;k++){const a=k/12*Math.PI*2;m=Math.max(m,doorGround(x+Math.cos(a)*60,z+Math.sin(a)*60));}return {mid:c,ring:m};}
+  function lowPorts(cells){const list=[];let stuck=0;
+    for(const c of cells){if(c.home||c.type==='sea')continue;
+      for(const t of c.sites){if(t.kind!=='port'||!t.shore||t.islet)continue;const h0=portRise(t.x,t.z);if(h0.mid<=30&&h0.ring<=60)continue;
+        const sh=t.shore,sx=-sh[1],sz=sh[0],m=t.pad+40;let got=null;
+        const ok=(x,z)=>{if((!sh[0]&&(x<c.ox+m||x>c.ox+SIZE-m))||(!sh[1]&&(z<c.oz+m||z>c.oz+SIZE-m)))return false;
+          for(const s of c.sites){if(s===t||!(s.pad>0)||s.kind==='portal')continue;if(Math.hypot(s.x-x,s.z-z)<s.pad+t.pad+30)return false;}
+          for(const e of c.doors){if(e.wet)continue;if(Math.hypot(e.x-x,e.z-z)<t.pad+(e.kind==='fort_door'?110:60))return false;}
+          for(const rv of c.rivers){const nr=rvNearest(rv,x,z);if(nr.d-nr.w<t.pad)return false;}
+          const h=portRise(x,z);return h.mid<20&&h.ring<30;};
+        for(let k=1;k<=60&&!got;k++)for(const sg of [1,-1]){const bx=t.x+sx*sg*k*20-sh[0]*200,bz=t.z+sz*sg*k*20-sh[1]*200;let found=null;
+          for(let e=0;e<=1300;e+=20)if(seaBare(bx+sh[0]*e,bz+sh[1]*e,c.islets)>.5){found=e;break;}
+          if(found==null||found<40)continue;const x=bx+sh[0]*(found-62),z=bz+sh[1]*(found-62);if(ok(x,z)){got={x,z};break;}}
+        if(!got){t.cliff=true;stuck++;continue;}
+        list.push({id:t.id,from:{x:t.x,z:t.z},to:got,was:Math.round(h0.mid)});t.x=got.x;t.z=got.z;}}
+    RV.ports={moved:list.length,stuck,list};}
   // S455 — a save made standing in a place the routing moved (on its pad, at its gate, or behind one of its doors) reads
   // ground that is now open water. The place moved whole, so the spot moves with it: within 1.5 pads of where the place
   // was drawn, a position in the water is carried by the place's own offset. Anywhere else, or on dry ground, null.
