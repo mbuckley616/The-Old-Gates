@@ -214,6 +214,12 @@ const bi = await page.evaluate((id) => { const D = ROADWALK.get(id); if (!D || !
     hb: [D.npc, D.follow[0].npc].map(N => { const r = N.g.userData.rig, H = r.hb; return H ? [H.L, !!H.cold, H.root.visible, !!H.P, N.g.visible] : [r.hbG ? 'nohb' : 'nogenome', !!r.hbFail]; }) }; }, pil.mourn.id);
 console.log(JSON.stringify(bi));
 check('the mourners carry a bier, its two poles through their four palms (within 4 cm)', bi.bier && bi.shown && bi.off.every(d => d !== null && d < .04) && bi.bear[0] === 1 && bi.bear[1] === -1, bi);
+// S3137 — a bearer not drawn while the builder's body waits (hbHid, S2661: no builder body yet, nearer than 16 m) takes the bier out of sight with
+// him (the driver's wrists carried it, floating), and back the frame he is drawn; the same for the handcart, below
+const unseenOf = (id, G) => page.evaluate(([id, G]) => { const D = ROADWALK.get(id); if (!D || !D[G]) return null; const tick = G === 'bier' ? bierTick : cartTick;
+  const rig = D.npc.g.userData.rig, was = rig.hbHid, hb = rig.hb; rig.hbHid = true; rig.hb = null; tick(D); const hid = D[G].visible; rig.hbHid = was; rig.hb = hb; tick(D); return [hid, D[G].visible]; }, [id, G]);
+const unseenB = await unseenOf(pil.mourn.id, 'bier');
+check(`the bier waits unseen with a bearer not yet drawn, and shows with him (${JSON.stringify(unseenB)})`, unseenB && unseenB[0] === false && unseenB[1] === true, unseenB);
 check('its bearers hold nothing and wear no cloak, cape or mantle; the bier under 2,000 triangles', bi.bier && bi.dress.every(l => l.length === 0) && bi.tris < 2000, bi);
 // S2275 — the rider: find one mid-road on a loaded road, stand 3 m off him, and he reins in; asked, he gives the news; walk off and he rides on
 const rf = await page.evaluate(() => { const now = worldState.gameTimeAbsMinutes || 0, day = Math.floor(now / 1440);
@@ -239,7 +245,9 @@ check('a rider is drawn seated on his horse, and within 6 m he reins in', h1.dra
   && S.knL[0] > .3 && S.knR[0] < -.3 && S.anL[0] > .28 && S.anR[0] < -.28 && S.anL[1] < 1.1 && S.anR[1] < 1.1, S); }
 // S2291 — his horse is saddled (the kit's saddle on the riding kind) and he holds the reins: nothing else in his hands, the straps from his two fists
 // to the bit's rings, the rings ahead of and below the fists; and he is not the namesake at home (a rider was Hearthwick's guard, spear and all)
-{ await page.evaluate((id) => { const H = ROADWALK.get(id).npc.g.userData.rig.ride.beast; if (!H.hc && !H.hcFail) hcAttach(H); }, rf.id); await g.frames(3);
+// (S3137: his own builder body attached too, as the mourners' are: a rider not yet drawn holds no reins in sight)
+{ await page.evaluate((id) => { const rig = ROADWALK.get(id).npc.g.userData.rig, H = rig.ride.beast; if (!H.hc && !H.hcFail) hcAttach(H);
+    if (HBODY.job && HBODY.job.rig === rig) HBODY.job = null; if (!rig.hb && rig.hbG) { hbAttach(rig); if (rig.hb) { hbLevel(rig, 0); hbPose(rig); } } }, rf.id); await g.frames(3);
   const T = await page.evaluate((id) => { const D = ROADWALK.get(id), rig = D.npc.g.userData.rig, H = rig.ride.beast, P = H.hc && HC.PLANS[hcPlan(hcKind(H))], dz = (rig.hbG && rig.hbG.dress) || {};
     const A = D.reinsAt, f = v => v.toArray().map(x => +x.toFixed(3));
     return { kind: hcKind(H), saddle: !!P && P.parts.some(([k]) => k === 'saddle'), held: Object.keys(HB_BEARER_STRIP).filter(k => dz[k]), key: rig.g.hbKey, shown: !!(D.reins && D.reins.visible && D.reins.parent === D.beast),
@@ -330,6 +338,9 @@ ct.r1 = await page.evaluate((id) => { const D = ROADWALK.get(id); return D && D.
 console.log(JSON.stringify(ct));
 check('the man pushes a handcart: its grips in his palms (within 3 cm), both wheels on the road (within 3 cm), and they turn as it goes (a game minute: about a metre)', ct.cart && ct.shown && ct.push === 1 && !ct.follow && ct.off.every(d => d !== null && d < .03) && ct.gap.every(d => Math.abs(d) < .03) && ct.r1 - ct.r0 > .5, ct);
 check('he holds nothing and wears no cloak, cape or mantle; the cart under 2,500 triangles', ct.cart && ct.dress.length === 0 && ct.tris < 2500, ct);
+// S3137 — a bearer not drawn while the builder's body waits (hbHid, S2661) takes the handcart out of sight with him, and back after
+const unseenC = await unseenOf(fm.id, 'cart');
+check(`the handcart waits unseen with its pusher not yet drawn, and shows with him (${JSON.stringify(unseenC)})`, unseenC && unseenC[0] === false && unseenC[1] === true, unseenC);
 const fp = await page.evaluate((o) => { const f0 = (worldState.favor || {})[o.site] || 0; delete TS(siteAnywhere(o.site)).flags.burned; familyPay();
   const f1 = (worldState.favor || {})[o.site] || 0; const E = worldState.roadAlms[o.site]; E.owed = 0; E.n = 2; TS(siteAnywhere(o.site)); const before = E.n;
   // a third gift (another family) counts for nothing more
