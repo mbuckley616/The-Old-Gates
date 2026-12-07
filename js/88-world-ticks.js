@@ -887,7 +887,7 @@ function jumpCharacter(J){
   if(QS.q1_first_blood&&QS.q1_first_blood.state==='locked'){QS.q1_first_blood.state='available';QS.q1_first_blood._announced=true;} /* as a player past the crypt has it: told once, no popup */
 }
 function jumpPlace(J){const A=J.at||{};
-  if((A.site||A.farm)&&!RV.ready)routeWorld(); /* S3116 — a place the routing moves (S452's shore, S3116's ports) is read where it stands, not where its cell drew it */
+  if((A.site||A.farm)&&!RV.ready)routeWorld(); /* S3118 — a place the routing moves (S452's shore, S3118's ports) is read where it stands, not where its cell drew it */
   if(A.door!=null){const e=doorAnywhere(A.door),w=e&&doorSpot(e);if(w)return {x:w.x,z:w.z+3,yaw:0,label:e.canonicalName||J.name,door:e};} /* S3059 — 3 m in front of a gate's door, facing it */
   let s=A.site?siteAnywhere(A.site):null;
   if(A.farm){const t=siteAnywhere(A.farm),F=t&&villageFarm(t,getCell(...cellOf(t.x,t.z)));if(F)s={x:F.x,z:F.z,name:t.name};} /* S3057 — at:{farm:<village>} measures from that village's farm (villageFarm's x, z) */

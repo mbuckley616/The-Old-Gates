@@ -513,7 +513,7 @@
     RVG.clear();
     for(const c of cells){for(const rv of c.rivers){if(!rv.ws)rv.ws=rv.pts.map(()=>rv.w);rvgRiver(rv);}for(const lk of c.lakes)rvgLake(lk);}
     shoreSites(cells);
-    lowPorts(cells); /* S3116 — a port drawn on a sea cliff walks along its shore to low ground */
+    lowPorts(cells); /* S3118 — a port drawn on a sea cliff walks along its shore to low ground */
     // the bank towns (S433): a settlement within a short walk of navigable water keeps the nearest point of the channel,
     // the way to it and the flow's direction there, and the settlement builder puts a quay on that bank
     const navPieces=[];for(const c of cells)for(const rv of c.rivers){if(!rv.nav||rv.arm)continue;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of rv.pts){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<z0)z0=p[1];if(p[1]>z1)z1=p[1];}navPieces.push({rv,bb:[x0,z0,x1,z1]});}
@@ -562,7 +562,7 @@
         const dx=got.x-t.x,dz=got.z-t.z;t.drawnAt={x:t.x,z:t.z};t.x=got.x;t.z=got.z;moved++;list.push({id:t.id,from:t.drawnAt,dx,dz,pad:t.pad});
         for(const e of c.doors)if(e.lairDoor&&e.lairSite===t.id){e.x+=dx;e.z+=dz;}}}
     RV.shore={moved,stuck,list};}
-  /* S3116 — a port is set down by the lattice 62 m behind the first sea it meets walking to its cell's sea edge, and nothing there reads the
+  /* S3118 — a port is set down by the lattice 62 m behind the first sea it meets walking to its cell's sea edge, and nothing there reads the
      height: on seed 1 cell 6,9's two ports stood on sea cliffs (Inismore 90 m of bare land at its middle, Inisowen 132 m once S2997 walked
      it along its shore), their pads stamped down to 7 m, so each town sat in a pit 100 m below the land round it and Inisowen under the snow
      line (`abbey`). Every other port stands at 19 m or under. The land cannot be read while a cell is made (S3108 tried: 81 ports of 106),
