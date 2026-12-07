@@ -242,7 +242,9 @@ check('a rider is drawn seated on his horse, and within 6 m he reins in', h1.dra
 // S2289 — astride, not on the bench pose: the hips 5 to 15 cm over the horse's back (1.30 m at the saddle standing, higher in its stride), each knee and ankle out past
 // the barrel (0.20 to 0.27 m a side), the left on the left; the old pose hung the shins straight down through the horse's shoulder
 { const S = h1.seat; check('he rides astride: the hips over the horse\'s back, a knee and an ankle down either side of its barrel', !!S && S.w > .9 && S.hips[1] > 1.3 && S.hips[1] < 1.6 && Math.abs(S.hips[0]) < .05
-  && S.knL[0] > .3 && S.knR[0] < -.3 && S.anL[0] > .28 && S.anR[0] < -.28 && S.anL[1] < 1.1 && S.anR[1] < 1.1, S); }
+  && S.knL[0] > .18 && S.knR[0] < -.18 && S.anL[0] > .14 && S.anR[0] < -.14 && S.anL[1] < 1.1 && S.anR[1] < 1.1, S); }
+// S3142: the seat's legs close on the barrel (RIDE_LEG): the driver's knees 0.23 m a side and its ankles 0.18 (were 0.3 and 0.28 and more,
+// the builder's knees 25 cm off the hide); the builder's body against the kit horse's hide is ride's check
 // S2291 — his horse is saddled (the kit's saddle on the riding kind) and he holds the reins: nothing else in his hands, the straps from his two fists
 // to the bit's rings, the rings ahead of and below the fists; and he is not the namesake at home (a rider was Hearthwick's guard, spear and all)
 // (S3137: his own builder body attached too, as the mourners' are: a rider not yet drawn holds no reins in sight)
