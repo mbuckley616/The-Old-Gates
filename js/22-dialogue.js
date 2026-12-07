@@ -1388,7 +1388,8 @@ function iconHTML(it){if(!it)return '';const name=(it.name||'').toLowerCase();le
   const neutral=(t==='equip');
   return `<span class="ico-badge" style="display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;border-radius:5px;background:${col};box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.4);font-size:13px;line-height:1;margin-right:6px"><span style="${neutral?'filter:grayscale(1) brightness(.28) contrast(1.4)':'filter:saturate(.85)'}">${g}</span></span>`;}
 // S3080 — what an inn sells (a meal, a cup) reads as Food or Drink, never Potion (s2386): a cup, or a meal served in a mug, is a drink
-function foodWord(it){if(!it||it.type!=='potion')return null;if(it.cup||(it.meal&&/[🍺🍵🍷🥛]/u.test(it.ico||'')))return 'Drink';return it.meal?'Food':null;}
+// S3124 — and the road's food with no meal of its own (Road Rations, Travel Ration, Hard Bread, the salted and smoked fish) reads Food by its glyph, a mug Drink
+function foodWord(it){if(!it||it.type!=='potion')return null;const ic=it.ico||'';const brew=/potion|draught/i.test(it.name||'');if(it.cup||(!brew&&/[🍺🍵🍷🥛]/u.test(ic)))return 'Drink';if(it.meal)return 'Food';return !brew&&/[🥖🍞🐟🧀🍎🥩🍖🥣🥧🫓]/u.test(ic)?'Food':null;}
 function _typeWord(it){return it.type==='equip'?(it.slot==='weapon'?'Weapon':it.slot==='offhand'?'Shield':it.slot==='ring'?'Ring':it.slot==='amulet'?'Amulet':'Armour — '+(it.slot||'').replace(/^./,c=>c.toUpperCase())):it.type==='potion'?(foodWord(it)||'Potion'):it.type==='herb'?'Herb':it.type==='spellbook'?'Spellbook':it.type==='rubbing'?'Rubbing':it.type==='scroll'?'Scroll':it.type==='misc'?'Sundries':(it.type||'—');}
 function sellPrice(it){
   // S366 — ammo is priced by the bundle it is sold in (a dozen arrows for 2), so one piece is worth a twelfth of that:
