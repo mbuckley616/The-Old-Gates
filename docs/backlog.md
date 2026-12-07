@@ -1056,6 +1056,8 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   `fly`, `perch` false, 1.9 m from you at y 14.4 (your feet 14.2), drifting out to 7.9 m over the next 35 s and never perched. S3081 says it
   sits 2.38 m up a spruce 22 m ahead. A Bandit Captain and two Highwaymen sleep 48–54 m off the same spot at 23h.
 
+- ~~**The keeps' far copy draws 2.2 times too pale** (look builder, Session 3126, found chasing the valley view's keep: the far boxes took the kit materials' bare colours, not colour times map; a beige block past 81 m).~~ — done, Session 3126 (`kitTone`, `js/38-kit.js`; `towerhouse` +1). Owed: the other kit far copies with painted maps (the abbey's first).
+
 ## J. Design proposals wanted (Michael, 27 Sep 2026)
 Michael wants to hear proposals from the team before anything is built. Each proposal is a page in `docs/design/<topic>.md`: the problem in his words, 2–3 directions with a recommendation, what it displaces, cost in sessions. Nothing here is a spec until it carries a `Michael:` line in docs/decisions.md. His brief is `docs/design_brief.md`.
 - **Magic**: today's mix of old Elder Scrolls spell-buying with Skyrim's shout-style dungeon unlocks doesn't convince him. Wanted: a loop that isn't *buy more/better spells* — schools as skills, discovery, crafting or combining, costs and risks, spells that change how you move through the world.

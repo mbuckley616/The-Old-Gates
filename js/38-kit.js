@@ -37,8 +37,12 @@ const idr = id => { let n = (id * 2654435761) >>> 0; n ^= n >>> 15; return (n % 
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = (at(x + 1, y) - at(x - 1, y)) * strength, dy = (at(x, y + 1) - at(x, y - 1)) * strength, l = Math.hypot(dx, dy, 1), i = (y * N + x) * 4;
       nor[i] = (-dx / l * .5 + .5) * 255; nor[i + 1] = (dy / l * .5 + .5) * 255; nor[i + 2] = (1 / l * .5 + .5) * 255; nor[i + 3] = 255; }
     const mk = data => { const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').putImageData(new ImageData(data, N, N), 0, 0); return finishTex(c); };
-    return { map: mk(col), normalMap: mk(nor) };
+    const map = mk(col), mean = [0, 0, 0]; for (let i = 0; i < N * N * 4; i += 4) { mean[0] += col[i]; mean[1] += col[i + 1]; mean[2] += col[i + 2]; } map.userData.mean = mean.map(v => v / (N * N * 255));
+    return { map, normalMap: mk(nor) };
   }
+  // S3126 — what a textured kit material reads as from afar: its colour times its map's mean (texPair keeps the mean on the map). A far copy
+  // on VC_MAT coloured with the material's bare colour drew 2.2 times too pale: the town keep's tower a beige block at 350 m, its slate grey-blue.
+  function kitTone(m) { const t = (m.map && m.map.userData.mean) || [1, 1, 1], c = m.color; return new THREE.Color(c.r * t[0], c.g * t[1], c.b * t[2]).getHex(); }
   // the painters, as common.js's buildTextures has them; each runs once, the first time a material asks for it
   // the Mark's turf painters' tufts and their three-way mix (markTextures' own, Session 1159)
   const tuft = (x, y, s) => { const a = tfbm(x, y, 10, 3, s), b = tn(x, y, 22, s + 5), c = tfbm(x, y, 48, 2, s + 9); return { a, b, c, h: a * .55 + b * .3 + c * .15 }; };
@@ -9642,7 +9646,7 @@ function aurenneOrrery(hAt, o = {}) {
     wall(X1 - X0, T, u => HI + rag(u + 9), [archHole(5.5, .22, 1.0, 1.9), ...winds([3.4, 7.8])], 'tower', X0, Z0 + T / 2, 0) /* the north wall */;
     wall(IZ1 - IZ0, T, u => (whole ? HI : HI - .2) + rag(u + 13), [archHole(2.75, .22, 1.0, 1.9), ...winds([2.75])], 'tower', X0 + T / 2, IZ0, -Math.PI / 2) /* the west wall */;
     wall(IZ1 - IZ0, T, u => (whole ? HI : HI - .8) + rag(u + 17) - fallE(u), winds([1.6]), 'tower', X1 - T / 2, IZ0, -Math.PI / 2) /* the east wall */;
-    farBox(0, -.4, (Z0 + Z1) / 2 - 2, X1 - X0, HI, Z1 - Z0 - 4, 0, 0xc4c0b2); farBox(-1.5, -.4, Z1 - 2, X1 - X0 - 3, HI - 1, 4, 0, 0xc4c0b2); if (whole) farBox(4, -.4, Z1 - 2, 3, HI, 4, 0, 0xc4c0b2); else farBox(4, -.4, Z1 - 2, 3, FALL + .5, 4, 0, 0xbab6a8);
+    const TWc = kitTone(M.tower), RBc = kitTone(M.rubble); farBox(0, -.4, (Z0 + Z1) / 2 - 2, X1 - X0, HI, Z1 - Z0 - 4, 0, TWc); farBox(-1.5, -.4, Z1 - 2, X1 - X0 - 3, HI - 1, 4, 0, TWc); if (whole) farBox(4, -.4, Z1 - 2, 3, HI, 4, 0, TWc); else farBox(4, -.4, Z1 - 2, 3, FALL + .5, 4, 0, RBc);
     // a whole keep's head: the string course, the merlons on the walls' outer half, the two gables east and west, the slate roof and the chimney
     if (whole) { const SC = .16, MW = .7, MH = .9, MD = .55, RH = 3.6, RO = .25, EZ0 = IZ0 + .1, EZ1 = IZ1 - .1, ZM = (IZ0 + IZ1) / 2;
       bx('dress', X0 - SC, X1 + SC, HI - .32, HI, Z0 - SC, Z0 + .3); bx('dress', X0 - SC, X1 + SC, HI - .32, HI, Z1 - .3, Z1 + SC);
@@ -9654,7 +9658,10 @@ function aurenneOrrery(hAt, o = {}) {
       for (const e of [-1, 1]) put(new THREE.BoxGeometry(IX1 - IX0 + .5, .12, sl + .1), 'slate', 0, HI + RH / 2 + .1, ZM + e * run / 2, e * pitch, 0, 0, .7);
       bx('dress', IX0 - .3, IX1 + .3, HI + RH, HI + RH + .14, ZM - .1, ZM + .1);
       bx('tower', IX0 - .55, IX0 + .45, HI + RH - .6, HI + RH + 1.5, ZM - .45, ZM + .45); bx('dress', IX0 - .65, IX0 + .55, HI + RH + 1.5, HI + RH + 1.7, ZM - .55, ZM + .55);
-      farBox(0, HI, (Z0 + Z1) / 2, IX1 - IX0, RH * .6, IZ1 - IZ0, 0, 0x6a6e78); farBox(0, HI, (Z0 + Z1) / 2, X1 - X0, MH, Z1 - Z0, 0, 0xc4c0b2); }
+      farBox(0, HI, (Z0 + Z1) / 2, X1 - X0, MH, Z1 - Z0, 0, TWc);
+      /* S3126: the far roof is the near one's shape, a ridge east to west between two gables, not a flat slab under the parapet */
+      { const sh = new THREE.Shape([V(EZ0 - RO, 0), V(EZ1 + RO, 0), V(ZM, RH + .15)]), rg = new THREE.ExtrudeGeometry(sh, { depth: IX1 - IX0 + .7, bevelEnabled: false }).toNonIndexed();
+        rg.translate(0, 0, -(IX1 - IX0 + .7) / 2); rg.rotateY(-Math.PI / 2); rg.translate(0, HI, 0); far.push([rg, kitTone(M.slate)]); } }
     // the vault over the hall: the spandrels and the first floor's bed as one solid, its soffit a half round across the hall's width; turf on it
     { const sh = new THREE.Shape(); sh.moveTo(-VR, VS); sh.lineTo(-VR, FY1); sh.lineTo(VR, FY1); sh.lineTo(VR, VS); sh.absarc(0, VS, VR, 0, Math.PI, false);
       const g = new THREE.ExtrudeGeometry(sh, { depth: IX1 - IX0, bevelEnabled: false, curveSegments: 28 }); g.translate(0, 0, -(IX1 - IX0) / 2); put(g, 'vault', 0, 0, VZ, 0, Math.PI / 2, 0, .6);
@@ -9668,7 +9675,7 @@ function aurenneOrrery(hAt, o = {}) {
     for (const x of [WX0 + .4, WX1 - .4]) bx('timber', x - .06, x + .06, FL - .004, FL + .012, WZ0 + .05, WZ1 - .05);
     put(new THREE.TorusGeometry(.07, .012, 4, 12).rotateX(Math.PI / 2), 'iron', WX1 - .7, FL + .014, (WZ0 + WZ1) / 2);
     // the bawn: four walls of rubble, the gateway in the south, a breach in the east; a round flanker at the south-west corner
-    const BH = 3.2, BRK = [-1.5, 2.5], brk = u => { if (whole) return 0; const c = (BRK[0] + BRK[1]) / 2 - BZ0, w = (BRK[1] - BRK[0]) / 2; return Math.max(0, 1 - (Math.abs(u - c) / w) ** 2) ** .5 * (BH - .5 + rag(u * 3, 1.5)); }; const RUB = 0xb4ae9e;
+    const BH = 3.2, BRK = [-1.5, 2.5], brk = u => { if (whole) return 0; const c = (BRK[0] + BRK[1]) / 2 - BZ0, w = (BRK[1] - BRK[0]) / 2; return Math.max(0, 1 - (Math.abs(u - c) / w) ** 2) ** .5 * (BH - .5 + rag(u * 3, 1.5)); }; const RUB = kitTone(M.rubble);
     if (!bare) { /* S2878: a bare tower (the sea keep on its crag) has no bawn, no flanker and no yard */ wall(2 * (BX + BT), BT, u => BH + rag(u + 21), [], 'rubble', -BX - BT, BZ0 - BT / 2, 0);
     wall(GX - GW / 2 + BX + BT, BT, u => BH + rag(u + 25) + (u > GX - GW / 2 + BX + BT - 1 ? .4 : 0), [], 'rubble', -BX - BT, BZ1 + BT / 2, 0);
     wall(BX + BT - GX - GW / 2, BT, u => BH + rag(u + 29) + (u < 1 ? .4 : 0), [], 'rubble', GX + GW / 2, BZ1 + BT / 2, 0);
@@ -9687,7 +9694,7 @@ function aurenneOrrery(hAt, o = {}) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); put(g, 'rubble', 0, 0, 0, 0, 0, 0, .55);
       for (const a of [0, Math.PI / 4]) box(FCX, FCZ, 2 * FRO * .95, 2 * FRO * .95, a, 5);
       const cy = new THREE.CylinderGeometry(FRO, FRO, 5.4, 10, 1, true).toNonIndexed(); cy.translate(FCX, 2.3, FCZ); far.push([cy, RUB]);
-      if (whole) { put(new THREE.ConeGeometry(FRO + .25, 2.6, 20), 'slate', FCX, 5.0 + 1.3, FCZ, 0, 0, 0, .7); const cn = new THREE.ConeGeometry(FRO + .25, 2.6, 10).toNonIndexed(); cn.translate(FCX, 6.3, FCZ); far.push([cn, 0x6a6e78]); } }
+      if (whole) { put(new THREE.ConeGeometry(FRO + .25, 2.6, 20), 'slate', FCX, 5.0 + 1.3, FCZ, 0, 0, 0, .7); const cn = new THREE.ConeGeometry(FRO + .25, 2.6, 10).toNonIndexed(); cn.translate(FCX, 6.3, FCZ); far.push([cn, kitTone(M.slate)]); } }
     // the fallen corner's stones, heaped outside it and spilled toward the bawn's east wall
     if (!whole) for (let k = 0; k < 46; k++) { const a = r() * Math.PI * .5, d = Math.sqrt(r()) * (bare ? 2.4 : 4.2), x = X1 + .2 + Math.cos(a) * d, z = Z1 + .2 + Math.sin(a) * d * .9 - .8, s = .3 + r() * .4; stone(x, Math.max(0, (4.2 - d) * .35 - .2), z, s, 'tower'); }
     // the camp in the hall, cold: three pallets, the dead fire with its pot, a table on kegs and a bench, the rack, the plunder
