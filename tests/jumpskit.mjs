@@ -53,7 +53,7 @@ export async function jumpSuite(shard, of) {
       return { ready: JUMP.ready, id: JUMP.id, opening: !!J.opening, gate, gateSeed: gate ? J.at.door : null, room: room ? 'g_' + J.room.site + '_' + J.room.lot : null, house: currentHouse ? currentHouse.id : null, lid, world: J.opening || gate ? (activeZoneId === 'dungeon' && scene === dScene) : room ? (isInterior() && !!currentHouse && currentHouse.id === 'g_' + J.room.site + '_' + J.room.lot) : (lid === 'overworld' && activeZoneId === 'world'), off: J.opening || gate || room ? 0 : +Math.hypot(px - P.x, pz - P.z).toFixed(1),
         riding: typeof mountRiding === 'function' && mountRiding(), sailing: !!(WORLD.ship && WORLD.ship.sailing), hour: +(worldState.gameTimeMinutes / 60).toFixed(2), want: J.hour,
         title: hidden('ov'), creator: hidden('cc-modal'), intro: hidden('intro-overlay'), popup: (document.getElementById('quest-popup') || { style: {} }).style.display !== 'flex', banner: JUMP.banner > 0, level, hp: PHP, max: maxHP,
-        weapon: EQ.weapon && EQ.weapon.name, store: SS.db ? SS.db.name : (SS.fallback ? 'fallback' : null), idxKey: SS_INDEX_KEY, ms: Math.round(JUMP.at) }; }, id);
+        weapon: EQ.weapon && EQ.weapon.name, sheathed: SHEATHED, drawn: !!J.drawn, store: SS.db ? SS.db.name : (SS.fallback ? 'fallback' : null), idxKey: SS_INDEX_KEY, ms: Math.round(JUMP.at) }; }, id);
     const secs = Math.round((Date.now() - t0) / 1000);
     check(`${id}: reaches play (the open world, the crypt for the opening, the gate for a gate's jump, the room for a room's) within ${r.off} m of its spot (${secs} s here, ${r.ms} ms in the page from the call to the arrival)`, r.ready && r.id === id && r.world && r.off < 25, r);
     if (r.opening) check(`${id}: the creator's Begin into the crypt, past the title and the creator, its banner up`, r.title && r.creator && r.banner, r);
@@ -62,6 +62,7 @@ export async function jumpSuite(shard, of) {
     if (id === 'riding') check(`riding: astride the horse`, r.riding, r);
     if (id === 'sailing') check(`sailing: at the wheel of your own ship`, r.sailing, r);
     check(`${id}: the hour is its own (${r.want == null ? 'any' : r.want + 'h'}), the character armed (${r.weapon}), at full health`, (r.want == null || Math.abs(r.hour - r.want) < .6) && !!r.weapon && r.hp === r.max, r);
+    if (!r.opening && !r.gate) check(`${id}: the weapon ${r.drawn ? 'drawn, as its entry asks' : 'sheathed on arrival'} (S3134)`, r.sheathed === !r.drawn, r);
     check(`${id}: saves go to the jump's own store (${r.store}, ${r.idxKey})`, r.store !== 'the_old_gates' && r.idxKey !== 'OG_save_index', r);
     if (id === 'camp-dunowen') {
       // the camp's fight (checked in the loop, so the page loads each jump once: run.mjs stops a suite at 900 s, and a jump takes
