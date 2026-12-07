@@ -2963,7 +2963,12 @@ const HB_CLOAK_APRON=[.94,.8];
    skirt alone takes the middle and side bones, its points behind the hips eased in from `low` of the way from the hips to the knee,
    each blended from its own weights by up to `heel`, and hbHem swings them back by the trailing leg. No front bone: the pack's own
    thigh weights carry the front. The townsfolk's only (a foe's and the player's skeletons keep their counts); 4 bones, 0 triangles */
-const HB_SKIRT_HEEL={heel:.8,low:.35,arc:.8,arcS:.1,k:1.1,pel:1};
+/* S3115 — the side bones take a long skirt's sides from a little before the hip's line (arcS -.25, was .1) and carry their full share
+   from arcS2 (.45) back, not only from arc (.8): at a run the trailing heel kicks up behind its own hip, off the back's middle, where
+   half of the skirt stayed on the pelvis and the boot came out through it. That side now swings back with its leg and lifts over the boot.
+   Only the middle bone's share moves its thigh weights to the pelvis now (S3110's pel, by hw·hm): a side keeps its own thigh's, or the
+   leading knee comes out through the side it no longer follows */
+const HB_SKIRT_HEEL={heel:.8,low:.35,arc:.8,arcS:-.25,arcS2:.45,k:1.1,pel:1};
 function hbSkirtHeel(P){if(P.hem||P.skirtHeel)return P.skirtHeel||null;const sk=P.skeleton,by=P.byName;const skirt=[];P.root.traverse(o=>{if(o.isSkinnedMesh&&o.name==='skirt')skirt.push(o);});if(!skirt.length)return null;
   if(!by.root||!by['upperleg01.L']||!by['upperleg01.R']||!by['lowerleg01.L']||!by['lowerleg01.R']||!by['foot.L']||!by['foot.R']||!by['toe1-1.L'])return null;
   P.root.updateWorldMatrix(true,true);const inv=new THREE.Matrix4().copy(P.root.matrixWorld).invert(),at=n=>by[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
@@ -2977,7 +2982,7 @@ function hbSkirtHeel(P){if(P.hem||P.skirtHeel)return P.skirtHeel||null;const sk=
   const plan=[];for(const m of skirt){const g=m.geometry,pa=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,used=new Uint8Array(pa.count);for(const i of g.index.array)used[i]=1;
     for(let i=0;i<pa.count;i++){if(!used[i])continue;q.fromBufferAttribute(pa,i);p.set(0,0,0);for(let k=0;k<4;k++){const wk=sw.getComponent(i,k);if(wk)p.addScaledVector(d.copy(q).applyMatrix4(Mi(si.getComponent(i,k))),wk);}
       const dz=d.copy(p).sub(mid).dot(fw),dx=d.copy(p).sub(mid).dot(ax),bk=-dz/Math.max(1e-3,Math.hypot(dx,dz)),lw=ss((hY-C.low*(hY-kY)-p.y)/Math.max(.05,(1-C.low)*(hY-kY)));
-      const hb0=C.heel*ss((bk-C.arc)/(1-C.arc))*lw,hs=C.heel*ss((bk-C.arcS)/(C.arc-C.arcS))*lw,hw=Math.max(hb0,hs);if(hw<=.02)continue;plan.push([m,i,p.clone(),hw,hs>hb0?hb0/hs:1,dx>=0]);}}
+      const hb0=C.heel*ss((bk-C.arc)/(1-C.arc))*lw,hs=C.heel*ss((bk-C.arcS)/((C.arcS2||C.arc)-C.arcS))*lw,hw=Math.max(hb0,hs);if(hw<=.02)continue;plan.push([m,i,p.clone(),hw,hs>hb0?hb0/hs:1,dx>=0]);}}
   if(!plan.length)return null;
   const hb=mk('hemBone'),fb=mk('hemBoneF'),lb=mk('hemBoneL'),rb2=mk('hemBoneR'),n0=sk.bones.length,iH=n0-4,iSL=n0-2,iSR=n0-1;sk.boneMatrices=new Float32Array(n0*16);if(sk.boneTexture){sk.boneTexture.dispose();sk.boneTexture=null;}
   const qr=rb.getWorldQuaternion(new THREE.Quaternion()).invert(),qp=P.root.getWorldQuaternion(new THREE.Quaternion()),inL=v=>v.clone().applyQuaternion(qp).applyQuaternion(qr);
@@ -2986,7 +2991,7 @@ function hbSkirtHeel(P){if(P.hem||P.skirtHeel)return P.skirtHeel||null;const sk=
   for(const m of skirt){const g=m.geometry;g.setAttribute('skinIndex',g.attributes.skinIndex.clone());g.setAttribute('skinWeight',g.attributes.skinWeight.clone());}
   const iP=sk.bones.indexOf(rb),legB=new Set();sk.bones.forEach((b,k)=>{if(/^(upperleg|lowerleg)/.test(b.name))legB.add(k);});
   for(const[m,i,pp,hw,hm,left]of plan){const g=m.geometry,pa=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,acc=new Map(),add=(b,wk)=>{if(wk>0)acc.set(b,(acc.get(b)||0)+wk);};
-    const fp=Math.min(1,(C.pel||0)*hw/C.heel);for(let k=0;k<4;k++){const b=si.getComponent(i,k),wk=sw.getComponent(i,k)*(1-hw);if(legB.has(b)){add(iP,wk*fp);add(b,wk*(1-fp));}else add(b,wk);}add(iH,hw*hm);add(left?iSL:iSR,hw*(1-hm));
+    const fp=Math.min(1,(C.pel||0)*hw*hm/C.heel);for(let k=0;k<4;k++){const b=si.getComponent(i,k),wk=sw.getComponent(i,k)*(1-hw);if(legB.has(b)){add(iP,wk*fp);add(b,wk*(1-fp));}else add(b,wk);}add(iH,hw*hm);add(left?iSL:iSR,hw*(1-hm));
     const top=[...acc].sort((a,b)=>b[1]-a[1]).slice(0,4);let tw=0;for(const x of top)tw+=x[1];while(top.length<4)top.push([iH,0]);
     const e=M.elements;e.fill(0);for(const[b,wk]of top)if(wk){const be=Mi(b).elements;for(let j=0;j<16;j++)e[j]+=be[j]*wk/tw;}
     if(Math.abs(M.determinant())<1e-9)continue;q.copy(pp).applyMatrix4(E.copy(M).invert());pa.setXYZ(i,q.x,q.y,q.z);
