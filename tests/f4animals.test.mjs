@@ -101,6 +101,23 @@ console.log('  hind:', JSON.stringify(hind));
 check(`a deer keyed f4animals:5 is a hind: the kit's deer without its antlers (${hind.tris} triangles), its hips at ${hind.hipY} m (the stag's ${who[0].hipY}); ${hind.share} of 400 keys are hinds`,
   hind.kind === 'Hind' && hind.plan === 'game:Hind' && !hind.antlers && hind.stag && hind.stagKind === null && hind.gap < .03 && Math.abs(hind.hipY - who[0].hipY * .9) < .03 && hind.share > .4 && hind.share < .6, hind);
 
+// Session 3128: a grazer standing in the wild tick's `graze` crops the grass in bouts (BEAST_GRAZE, wgGraze, hcBeastGraze): the neck bowed,
+// the chest dipped and the forelegs folded, its muzzle held to the grass and no further, its forefeet on the ground; startled, heads up again
+const beastGraze = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), out = {};
+  for (const i of [5, 6, 0]) { const { nm, rig, G } = _A[i]; if (!rig.hc) { out[nm] = { fail: true }; continue; }
+    CAM.position.set(G.position.x - fx * 5, G.position.y + 1.65, G.position.z - fz * 5); CAM.updateMatrixWorld(true);
+    const e = { wild: true, x: G.position.x, z: G.position.z, _w: { mode: 'graze', t: 99 } }; rig.e = e; let t = 7e5 + i * 1e5;
+    const run = n => { for (let k = 0; k < n; k++) { t += 1000 / 60; tickCreatures(1 / 60, t); } };
+    const C = rig.hc.C, P = n => { C.root.updateMatrixWorld(true); const V = C.byName[n].getWorldPosition(new THREE.Vector3()); return +(V.y - activeTerrainH(V.x, V.z)).toFixed(3); };
+    rig.gzT = 99; rig.gzDown = false; run(40); const up = P('head');
+    rig.gzDown = true; run(150); const w = +rig.gzW.toFixed(2), down = P('head'), clear = +rig.gzClear.toFixed(3), K = +rig.gzK.toFixed(2), feet = ['leg0L_4', 'leg0R_4'].map(P);
+    e._w.mode = 'flee'; run(90); const back = P('head'), w2 = +rig.gzW.toFixed(3); rig.e = null; rig.gzT = null; run(30);
+    out[nm] = { up, down, clear, K, feet, w, back, w2 }; }
+  return out; });
+console.log('  beast graze:', JSON.stringify(beastGraze));
+check(`a grazing cow, sheep and deer bow to the grass (the head ${Object.entries(beastGraze).map(([n, b]) => n + ' ' + b.up + ' → ' + b.down + ' m').join(', ')}; the muzzle ${Object.values(beastGraze).map(b => b.clear).join(', ')} m over its least), forefeet on the ground, heads up again startled`,
+  Object.values(beastGraze).every(b => !b.fail && b.w > .95 && Math.abs(b.clear) < .06 && b.down < b.up - .3 && b.feet.every(y => Math.abs(y) < .1) && b.back > b.up - .1 && b.w2 < .05), beastGraze);
+
 // the levels: near the hide and its fur, at 25 m without the fur, at 60 m the driver; and the driver's own copy swaps by distance
 const lv = await page.evaluate(() => { const f = _A[0], G = f.G, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   const at = (dd, k) => { CAM.position.set(G.position.x - fx * dd, G.position.y + 1.65, G.position.z - fz * dd); CAM.updateMatrixWorld(true); for (let i = 0; i < 3; i++) tickCreatures(1 / 60, 5e5 + k * 100 + i * 17);
