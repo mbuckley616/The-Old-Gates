@@ -82,10 +82,14 @@ const tk = await page.evaluate(() => { for (let k = 0; k < 900 && (JOBS.length |
   const ruin = HILL_KEEPS.find(k => !k.whole); let gap = 1e9; for (const a of all) for (const b of all) if (a !== b) gap = Math.min(gap, Math.hypot(a.x - b.x, a.z - b.z));
   const roads = keepNear(c).roads; let road = 1e9; for (const P of roads) road = Math.min(road, farmSegD(K.x, K.z, P));
   let slate = false; K.group.levels[0].object.traverse(o => { if (o.name === 'slate') slate = true; });
+  /* S3126: the far copy's walls take the near tower's tone (its colour times its map's mean), not the bare colour (2.2 times too pale) */
+  const tw = K.group.levels[0].object.children.find(m => m.name === 'tower'), mean = tw && tw.material.map && tw.material.map.userData.mean;
+  const want = mean ? tw.material.color.r * mean[0] : -1, fc = K.group.levels[1].object.geometry.attributes.color, fr = fc ? fc.getX(0) : -1, tone = { want: +want.toFixed(3), far: +fr.toFixed(3) };
   return { id: K.id, whole: K.whole, tris: K.kit.tris, draws: K.kit.draws, farTris: K.kit.farTris, from: Math.round(Math.hypot(K.x - t.x, K.z - t.z)), pad: t.pad, prom: K.prom, towerH: +towerH.toFixed(2),
-    seSolid: solidAt(...se), breachSolid: solidAt(...breach), spread: +spread.toFixed(2), slate, keeps: all.length, gap: Math.round(gap), road: Math.round(road), ruinTris: ruin && ruin.kit && ruin.kit.tris }; });
+    seSolid: solidAt(...se), breachSolid: solidAt(...breach), spread: +spread.toFixed(2), slate, keeps: all.length, gap: Math.round(gap), road: Math.round(road), ruinTris: ruin && ruin.kit && ruin.kit.tris, tone }; });
 console.log(JSON.stringify(tk));
 check(`Dunmore's keep ${tk.id} stands whole, ${tk.from} m from the town (pad ${tk.pad}), on a rise of ${tk.prom} m: ${tk.tris} triangles in ${tk.draws} draws, far ${tk.farTris}`, !tk.none && tk.whole && tk.from > tk.pad + 40 && tk.from <= tk.pad + 600 && tk.prom >= 8 && tk.tris < 30000 && tk.draws <= 20 && tk.farTris < 1000, tk);
 check(`its walls whole (the tower's lowest solid ${tk.towerH} m, the fallen corner and the breach solid) and roofed in slate`, !tk.none && tk.towerH >= 15.9 && tk.seSolid && tk.breachSolid && tk.slate, tk);
+check(`its far copy reads as its near one: the walls' red ${tk.tone && tk.tone.far} against the near tower's ${tk.tone && tk.tone.want}`, !tk.none && tk.tone && tk.tone.want > 0 && Math.abs(tk.tone.far - tk.tone.want) < .03, tk.tone);
 check(`its pad level (${tk.spread} m over 18 m), ${tk.road} m off the nearest road; the home cell's ${tk.keeps} keeps ${tk.gap} m apart`, !tk.none && tk.spread < .3 && tk.road >= 30 && (tk.keeps < 2 || tk.gap >= 1000), tk);
 await g.close();
