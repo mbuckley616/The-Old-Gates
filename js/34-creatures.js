@@ -423,6 +423,13 @@ BIRD['Greylag Goose']={len:.95,col:0x8a8478,hop:1.2};
 // over its legs, up to `reach`, to the grass below the feet). Startled, walking or aloft it is the
 // kit's pose as before. 0 bones, 0 triangles, 0 draws
 const BIRD_GRAZE={'Greylag Goose':{neck:[1.5,.7,.3],head:-.6,peck:.16,rate:2.4,down:[2.5,7],up:[1,3.5],tau:.3,min:.06,reach:.35}};
+// Session 3133: the farm's hen (owed by S3125, S3129 and S3130). A hen does not crop; she pecks. Her line has `hover`: while she is down
+// the bend's share sits at `hover` with the head a hand over the ground, and each peck (`rate` a second, a sharp pulse, the pulse's
+// power `sharp`) carries the share to 1, the beak to the ground, and back. Her neck is short (two bones rising at 75°), so most of the
+// reach is the body tipped forward over her legs (`tip`, radians on the spine's root, shared as the neck's), as a hen leans to feed.
+// The falling ground's lean (`reach`) is off for her: on top of `tip` it pitched her 40° at a peck and hid her head under the breast; and
+// the neck's further bone is bent little (0.3), since more folds the head back into the breast's fur. The head's lowest vertex comes to 4 cm
+BIRD_GRAZE.Hen={neck:[.9,.3],head:-.6,peck:0,rate:2.2,sharp:6,hover:.55,tip:.55,down:[2,5],up:[1,3],tau:.18,min:.03,reach:0};
 const _GZV=new THREE.Vector3(),_GZP=new THREE.Vector3();
 function hcBirdGraze(rig,e,gait,now,dt){const Z=BIRD_GRAZE[rig.name];if(!Z)return;const H=rig.hc,C=H&&H.C;if(!C)return;
   const nk=C.B.chains.neck,hd=C.byName.head;if(!nk||!hd)return;const W=e._w;
@@ -430,16 +437,19 @@ function hcBirdGraze(rig,e,gait,now,dt){const Z=BIRD_GRAZE[rig.name];if(!Z)retur
   if(rig.gzT==null){rig.gzT=Math.random()*Z.up[1];rig.gzDown=false;rig.gzW=0;rig.gzO=Math.random()*6;}
   rig.gzT-=dt;if(rig.gzT<=0){rig.gzDown=!rig.gzDown;const R=rig.gzDown?Z.down:Z.up;rig.gzT=R[0]+Math.random()*(R[1]-R[0]);}
   rig.gzW+=((on&&rig.gzDown?1:0)-rig.gzW)*Math.min(1,dt/Z.tau);const w=rig.gzW;rig.grazing=w;if(w<.002)return;
-  const pk=Z.peck*Math.max(0,Math.sin(Math.PI*2*Z.rate*now+rig.gzO))**2,last=nk.length-1;
-  const bend=f=>{for(let k=0;k<nk.length;k++)C.byName[nk[k]].rotation.x+=f*((Z.neck[k]||0)+(k===last?pk:0));hd.rotation.x+=f*Z.head;C.byName[nk[0]].updateMatrixWorld(true);};
+  const pk=Z.peck*Math.max(0,Math.sin(Math.PI*2*Z.rate*now+rig.gzO))**2,last=nk.length-1,sp=C.byName[C.B.spineNames[0]];
+  const bend=f=>{for(let k=0;k<nk.length;k++)C.byName[nk[k]].rotation.x+=f*((Z.neck[k]||0)+(k===last?pk:0));hd.rotation.x+=f*Z.head;
+    if(Z.tip){sp.rotation.x+=f*Z.tip;sp.updateMatrixWorld(true);}else C.byName[nk[0]].updateMatrixWorld(true);};
   const ter=(x,z)=>typeof activeTerrainH==='function'?activeTerrainH(x,z):-1e9;
   const clear=()=>{hd.getWorldPosition(_GZV);return _GZV.y-ter(_GZV.x,_GZV.z)-Z.min;}; /* the head's height over the ground under it, past `min` */
   /* the largest share of a move (0 to `hi`) that keeps the head clear: the head's height is not linear in it, so five halvings */
   const fit=(move,hi)=>{move(hi);if(clear()>=0)return;let lo=0,at=hi;for(let i=0;i<5;i++){const m=(lo+hi)/2;move(m-at);at=m;if(clear()>=0)lo=m;else hi=m;}move(lo-at);};
-  fit(bend,w);
+  /* a pecker (hover) holds the share low and strikes on each pulse; a cropper holds it whole */
+  const hv=Z.hover!=null?Z.hover+(1-Z.hover)*Math.abs(Math.sin(Math.PI*Z.rate*now+rig.gzO))**(Z.sharp||2):1;
+  fit(bend,w*hv);if(hv<.97)return;
   /* on falling ground the grass is under the feet's level: the body tips forward over its legs (up to `reach`), by the head's lever off the
      spine's root; bowing the neck on would only swing the head back under the breast */
-  const gap=clear()-.02,sp=C.byName[C.B.spineNames[0]];
+  const gap=clear()-.02;
   if(gap>0){const P=sp.getWorldPosition(_GZP),lev=Math.max(.15,Math.hypot(_GZV.x-P.x,_GZV.z-P.z));fit(f=>{sp.rotation.x+=f;sp.updateMatrixWorld(true);},w*Math.min(Z.reach,gap/lev));}}
 const BIRD_DIVE={circle:'soar',climb:'soar',tell:'soar',dive:'stoop',low:'strike',tellBeat:1.8};
 function birdStandIn(len,col){const k=len/.535,parts=[],M=new THREE.Matrix4(),put=(geo,x,y,z,sx,sy,sz,rx)=>{M.makeRotationX(rx||0);
@@ -812,7 +822,7 @@ function wgDead(){const p=wgZero();p.drop=0;p.neck=[.35,0,0];p.head=[.2,0,0];p.j
 // falling. Past about 1.25 of these values the neck curls back and the muzzle rises again, so `over` is the cap. Walking, startled or
 // sitting it is the stand as before. 0 bones, 0 triangles, 0 draws
 const BEAST_GRAZE_DEF={down:[4,11],up:[1.5,4],tau:.45,rate:.75,tug:.12,chew:.12,sweep:.12,min:.03,over:1.25,keep:1,legK:2.2};
-const BEAST_GRAZE={Cow:{neck:1.25,head:-.5,neck2:.75,dip:.3},Sheep:{neck:1.2,head:-.5,neck2:.7,dip:.25},Goat:{neck:1.2,head:-.5,neck2:.7,dip:.25},Deer:{neck:1.25,head:-.55,neck2:.9,dip:.32,down:[2.5,7],up:[2,5]},
+const BEAST_GRAZE={Cow:{neck:1.25,head:-.5,neck2:.75,dip:.3},Sheep:{neck:1.2,head:-.5,neck2:.7,dip:.3},Goat:{neck:1.2,head:-.5,neck2:.7,dip:.25},Deer:{neck:1.25,head:-.55,neck2:.9,dip:.32,down:[2.5,7],up:[2,5]},
   Elderstag:{neck:1.25,head:-.55,neck2:.9,dip:.32,down:[2.5,7],up:[2,5]},'Ironpine Elk':{neck:1.25,head:-.55,neck2:.9,dip:.36,down:[2.5,7],up:[2,5]},Icehorn:{neck:1.2,head:-.5,neck2:.7,dip:.25},
   'Craghorn Ram':{neck:1.2,head:-.5,neck2:.7,dip:.25},'Terrace Ram':{neck:1.2,head:-.5,neck2:.7,dip:.25},Duneskimmer:{neck:1.25,head:-.55,neck2:.8,dip:.24,down:[2.5,7],up:[2,5]}};
 for(const n in BEAST_GRAZE)BEAST_GRAZE[n]=Object.assign({},BEAST_GRAZE_DEF,BEAST_GRAZE[n]);

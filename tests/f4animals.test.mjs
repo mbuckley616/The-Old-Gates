@@ -234,6 +234,26 @@ console.log('  graze:', JSON.stringify(graze));
 check(`a grazing goose bows to the grass (its head ${graze.up} m over the ground standing, ${graze.lows && graze.lows.slice(-3).join(', ')} m cropping, never under ${graze.min}) and is upright again when startled (${graze.back} m)`,
   !graze.fail && graze.w > .95 && graze.lows.slice(-3).every(h => h >= graze.min - .005 && h < .2) && graze.up > .45 && graze.back > .45 && graze.w2 < .01, graze);
 await page.evaluate(() => { _GO.G.parent.remove(_GO.G); });
+// Session 3133: the farm's hen pecks (BIRD_GRAZE.Hen's `hover`): standing in `graze` her head hangs low over the ground and strikes it on
+// (the head bone, the skull's middle, is about 9 cm up when the beak and the head's lowest vertex are at 4 cm: under 0.12 m is a peck)
+// each peck, `rate` a second, never under `min` (on ground falling away ahead she stops short by the fall: `reach` is off for her);
+// startled, she stands up again
+const hen = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), x = px + fx * 3, z = pz + fz * 3;
+  const rig = buildAnimal('Hen', 'f4hen:0'), G = new THREE.Group(); G.add(rig.root); G.position.set(x, WORLD.worldH(x, z), z); G.rotation.y = yaw + Math.PI / 2; WORLD.scene.add(G);
+  const e = { name: 'Hen', x, z, mesh: G, limbs: { wolf: rig, torso: rig.mesh }, dead: false }; rig.e = e;
+  const ZE = ZONES.world.enemies; ZE.push(e); let j = 0; HBODY.last = -1e9; while (!rig.hc && !rig.hcFail && j++ < 300) hcTick(9.2e5 + j * (HBODY.gap + 1)); ZE.splice(ZE.indexOf(e), 1);
+  const C = rig.hc && rig.hc.C, t0 = performance.now; if (!C) { G.parent.remove(G); return { fail: true }; } let i0 = 0;
+  const run = n => { for (let i = 0; i < n; i++) { i0++; performance.now = () => 9.3e5 + i0 * 1000 / 60; try { hcBirdPose(rig); } finally { performance.now = t0; } } };
+  const head = () => { C.rig.updateMatrixWorld(true); const V = C.byName.head.getWorldPosition(new THREE.Vector3()); return V.y - activeTerrainH(V.x, V.z); };
+  G.position.y = WORLD.worldH(G.position.x, G.position.z); G.updateMatrixWorld(true); run(10); const up = +head().toFixed(3);
+  const fall = () => { C.rig.updateMatrixWorld(true); const V = C.byName.head.getWorldPosition(new THREE.Vector3()); return G.position.y - activeTerrainH(V.x, V.z); };
+  e._w = { mode: 'graze', t: 99 }; rig.gzT = 99; rig.gzDown = true; run(40); const hs = []; let drop = 0; for (let k = 0; k < 90; k++) { run(1); const h = head(); if (!hs.length || h < Math.min(...hs)) drop = fall(); hs.push(h); }
+  let pecks = 0; for (let k = 1; k < hs.length - 1; k++) if (hs[k] < hs[k - 1] && hs[k] <= hs[k + 1] && hs[k] < Math.min(...hs) + .03) pecks++;
+  e._w.mode = 'flee'; run(60); const back = +head().toFixed(3), w2 = +rig.grazing.toFixed(3); G.parent.remove(G);
+  return { up, drop: +drop.toFixed(3), low: +Math.min(...hs).toFixed(3), high: +Math.max(...hs).toFixed(3), pecks, back, w2, min: BIRD_GRAZE.Hen.min }; });
+console.log('  hen:', JSON.stringify(hen));
+check(`a grazing hen pecks at the ground (her head ${hen.up} m up standing; feeding ${hen.high} m between pecks and ${hen.low} m at a peck over ground ${hen.drop} m below her feet, never under ${hen.min}; ${hen.pecks} pecks in 1.5 s) and stands up when startled (${hen.back} m)`,
+  !hen.fail && hen.low >= hen.min - .005 && hen.low - Math.max(0, hen.drop) < .12 && hen.high > hen.low + .06 && hen.high < hen.up - .05 && hen.pecks >= 2 && hen.pecks <= 5 && hen.back > hen.up - .03 && hen.w2 < .01, hen);
 await page.evaluate(() => { const a = _B[0].G, b = _B[_B.length - 1].G, mx = (a.position.x + b.position.x) / 2, mz = (a.position.z + b.position.z) / 2, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   for (const { G } of _B) G.position.y = WORLD.worldH(G.position.x, G.position.z); px = mx - fx * 5; pz = mz - fz * 5; pitch = -.24; });
 for (let i = 0; i < 8; i++) await g.frames(1);
