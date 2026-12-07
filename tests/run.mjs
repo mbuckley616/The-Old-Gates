@@ -40,15 +40,25 @@ if (shardArg) { const [k, n] = shardArg.slice(8).split('/').map(Number); const l
 // with it (tests/lib/machine.mjs; nothing changes on CI).
 if (files.length) { const { holdMachine } = await import('./lib/machine.mjs'); await holdMachine(); }
 const retry = !args.includes('--no-retry'), budget = +(process.env.RETRY_BUDGET_MIN || 50) * 60000, start = Date.now();
-const run = f => spawnSync('node', [path.join(here, f)], { stdio: 'inherit', timeout: 900000 }).status === 0;
+// Session 3122: each suite's cap follows the runner. Until then every suite was killed at a fixed 900 s, and on the weekly run of
+// 6 Dec, whose shards ran 1.1 to 2.7 times tests/times.json, that cap killed both tries of ten suites in which no check failed
+// (placerooms 644 s in the table, rowebeats 609, carraignight 582, …). The shard's speed is what its suites have taken so far against
+// the table (the passes on a first try, of suites the table lists; 1 until one has, never under 1 nor over 4), and a suite's cap is
+// 2.5 times its table time at that speed, never under the old 900 s nor over 1,800. A suite that hangs costs at most twice as much as
+// before; one that only runs slow on a slow runner now finishes. The cap is printed with the suite's name.
+const CAP_MIN = 900, CAP_MAX = 1800; let spent = 0, tabled = 0;
+const speed = () => tabled ? Math.min(4, Math.max(1, spent / tabled)) : 1;
+const capOf = name => Math.round(Math.min(CAP_MAX, Math.max(CAP_MIN, 2.5 * (SECS[name] || 60) * speed())));
+const run = (f, cap) => spawnSync('node', [path.join(here, f)], { stdio: 'inherit', timeout: cap * 1000 }).status === 0;
 let failed = 0; const times = [], flaky = [];
 for (const f of files) {
-  console.log(`\n== ${f} ==`);
-  const t0 = Date.now(), name = f.replace('.test.mjs', '');
-  let ok = run(f), note = '';
-  if (!ok && retry && Date.now() - start + (SECS[name] || 60) * 1500 < budget) {
+  const t0 = Date.now(), name = f.replace('.test.mjs', ''), cap = capOf(name);
+  console.log(`\n== ${f} == (cap ${cap} s, shard speed ${speed().toFixed(2)}×)`);
+  let ok = run(f, cap), note = '';
+  if (ok && SECS[name]) { spent += (Date.now() - t0) / 1000; tabled += SECS[name]; }
+  if (!ok && retry && Date.now() - start + Math.min(cap, (SECS[name] || 60) * 1.5 * speed()) * 1000 < budget) {
     console.log(`\n== ${f} (failed; running it once more) ==`);
-    ok = run(f); note = ok ? ' FLAKY (failed, then passed on the retry)' : ' (failed twice)';
+    ok = run(f, cap); note = ok ? ' FLAKY (failed, then passed on the retry)' : ' (failed twice)';
     if (ok) { flaky.push(name); if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Flaky test::${name} failed, then passed on the retry`); }
   }
   times.push(`${name} ${Math.round((Date.now() - t0) / 1000)}s${ok ? note : ' FAILED' + note}`);

@@ -1797,7 +1797,7 @@
     // (solStart), so a splice under it would shift them. A rail no longer wanted (mended, four to two) is emptied and lets go of its bridge.
     const had_=STATIC_SOL.filter(q=>q.bridge===id),want=[];
     for(const sx of [-1,1])for(const [a,b] of runs){const u=(a+b)/2;want.push({cx:mx+c_*sx*2.45+s_*u,cz:mz-s_*sx*2.45+c_*u,rx:.2,rz:(b-a)/2,c:c_,s:s_,cell:S.cell,bridge:id});}
-    want.forEach((q,i)=>{if(had_[i])Object.assign(had_[i],q);else STATIC_SOL.push(q);});for(let i=want.length;i<had_.length;i++)Object.assign(had_[i],{rx:-1,rz:-1,bridge:null});
+    want.forEach((q,i)=>{if(had_[i])Object.assign(had_[i],q);else STATIC_SOL.push(q);});for(let i=want.length;i<had_.length;i++)Object.assign(had_[i],{rx:-1,rz:-1,bridge:null});solIdxDirty();
     bridgeWalkDrop(id);for(const [a,b] of runs)ZONES.world.platforms.push(bridgeWalk(id,S.cell,mx,mz,g.position.y+BRIDGE_SETTS,s_,c_,a,b,len));
     const had=BRIDGE_GAPS.has(id);if(gap)BRIDGE_GAPS.set(id,{x:mx,z:mz,s:s_,c:c_,z0:gap.z0,z1:gap.z1});else BRIDGE_GAPS.delete(id);
     if(gap||had)bridgeGround(mx,mz,len/2+ROAD_BLEND+2);}

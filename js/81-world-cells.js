@@ -4,10 +4,28 @@
   // impactInBox (74) and the towns' own tests do; this test and the camera's read it as a box on the world's axes, so a bridge not laid
   // north to south had its rails across its deck (a 43 m bridge at 25° blocked you 6 m short of its middle and slid you off the side)
   function solBoxHit(s,x,z,R){const dx=x-s.cx,dz=z-s.cz;if(s.c!==undefined){const lx=dx*s.c-dz*s.s,lz=dx*s.s+dz*s.c;return Math.abs(lx)<s.rx+R&&Math.abs(lz)<s.rz+R;}return Math.abs(dx)<s.rx+R&&Math.abs(dz)<s.rz+R;}
+  // S3138 — the static solids by place. solidAt and camSolid scanned every box in STATIC_SOL on every call: 4,771 with nine cells
+  // loaded (the ring gates' 2,480 among them), 119 µs a call, 4.2 ms of the player's step (QA, S3136). SOL_IDX bins each box by its
+  // reach on the world's axes (a turned box by its turn), widened by SOL_IDX_PAD (more than either test's R), on a 16 m grid, so a
+  // test reads one bin. The list changes by push and splice only, and the bridges' rails are rewritten in place (bridgeFit, 82):
+  // a push is added to the bins at the next test, a splice or a rewrite (solIdxDirty) bins the whole list again. A box over 64 bins
+  // is kept apart and tested always. Which box blocks is unchanged; only which boxes are looked at.
+  const SOL_IDX_G=16,SOL_IDX_PAD=.5;
+  let SOL_IDX={bins:new Map(),big:[],n:0,dirty:true};
+  function solIdxDirty(){SOL_IDX.dirty=true;}
+  Object.defineProperty(STATIC_SOL,'splice',{value:function(){SOL_IDX.dirty=true;return Array.prototype.splice.apply(this,arguments);},writable:true,configurable:true});
+  function solIdxAdd(s){if(!(s.rx>=0&&s.rz>=0))return;let ex=s.rx,ez=s.rz;if(s.c!==undefined){const c=Math.abs(s.c),n=Math.abs(s.s);ex=c*s.rx+n*s.rz;ez=n*s.rx+c*s.rz;}
+    const G=SOL_IDX_G,P=SOL_IDX_PAD,i0=Math.floor((s.cx-ex-P)/G),i1=Math.floor((s.cx+ex+P)/G),j0=Math.floor((s.cz-ez-P)/G),j1=Math.floor((s.cz+ez+P)/G);
+    if(!(i1>=i0&&j1>=j0))return;if((i1-i0+1)*(j1-j0+1)>64){SOL_IDX.big.push(s);return;}
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=i*4096+j;let b=SOL_IDX.bins.get(k);if(!b){b=[];SOL_IDX.bins.set(k,b);}b.push(s);}}
+  function solIdxFresh(){const I=SOL_IDX,L=STATIC_SOL;if(I.dirty||L.length<I.n){I.bins.clear();I.big.length=0;I.n=0;I.dirty=false;}
+    for(;I.n<L.length;I.n++)solIdxAdd(L[I.n]);return I;}
+  function solIdxBin(x,z){return solIdxFresh().bins.get(Math.floor(x/SOL_IDX_G)*4096+Math.floor(z/SOL_IDX_G));}
   // v80 S126 — the camera ignores posts, trunks and stakes; walls, rocks and houses pull it in
   function camSolid(x,z){const R=.12,MIN=.55;const cx=Math.floor(x/CHUNK),cz=Math.floor(z/CHUNK);
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx+dx,cz+dz));if(!ch)continue;const sol=ch.sol;for(let i=0;i<sol.length;i++){const s=sol[i];if(Math.max(s.rx,s.rz)<MIN)continue;if(Math.abs(x-s.cx)<s.rx+R&&Math.abs(z-s.cz)<s.rz+R)return true;}}
-    for(let i=0;i<STATIC_SOL.length;i++){const s=STATIC_SOL[i];if(Math.max(s.rx,s.rz)<MIN)continue;if(solBoxHit(s,x,z,R))return true;}
+    {const B=solIdxBin(x,z),G=SOL_IDX.big;if(B)for(let i=0;i<B.length;i++){const s=B[i];if(Math.max(s.rx,s.rz)<MIN)continue;if(solBoxHit(s,x,z,R))return true;}
+      for(let i=0;i<G.length;i++){const s=G[i];if(Math.max(s.rx,s.rz)<MIN)continue;if(solBoxHit(s,x,z,R))return true;}}
     if(settleSolid(x,z,R,MIN))return true;return false;}
   // S1927 — a solid may carry its top (world y): one asked with the feet's height y (the player's own step, currentZoneSolid's third
   // argument) passes over it when y stands within STEP_UP of that top, so you walk along an aqueduct's channel over its arcade. Asked
@@ -26,7 +44,8 @@
       const sol=ch.sol;
       for(let i=0;i<sol.length;i++){const s=sol[i];if(Math.abs(x-s.cx)<s.rx+R&&Math.abs(z-s.cz)<s.rz+R)return true;}
     }
-    for(let i=0;i<STATIC_SOL.length;i++){const s=STATIC_SOL[i];if(s.top!=null&&y!=null&&y>=s.top-STEP_UP)continue;if(solBoxHit(s,x,z,R))return true;}
+    {const B=solIdxBin(x,z),G=SOL_IDX.big;if(B)for(let i=0;i<B.length;i++){const s=B[i];if(s.top!=null&&y!=null&&y>=s.top-STEP_UP)continue;if(solBoxHit(s,x,z,R))return true;}
+      for(let i=0;i<G.length;i++){const s=G[i];if(s.top!=null&&y!=null&&y>=s.top-STEP_UP)continue;if(solBoxHit(s,x,z,R))return true;}}
     if(settleSolid(x,z,R,undefined,y))return true;
     if(typeof shipPropSolid==='function'&&shipPropSolid(x,z,R))return true; /* S616 — barrels, crates and masts on a deck */
     return false;

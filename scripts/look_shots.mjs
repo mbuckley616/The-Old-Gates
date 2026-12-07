@@ -50,7 +50,11 @@ async function render(src, label) {
       else if (A.coast) { const t = WORLD.siteAnywhere(A.coast); const d = { w: [-1, 0], e: [1, 0], n: [0, -1], s: [0, 1] }[A.dir || 'w'];
         ax = t.x; az = t.z; for (let k = 0; k < 2000 && worldH(ax, az) > WORLD.SEA_Y; k++) { ax += d[0] * 5; az += d[1] * 5; } }
       else if (A.gate) { [ax, az] = A.at || [px, pz]; } // Session 2697: from a fixed point, not where the last view left px
-      const C = v.cam, L = v.look; return { ax, az, cx: ax + C.dx, cz: az + C.dz, lx: ax + L.dx, lz: az + L.dz }; }, v);
+      const C = v.cam, L = v.look; let lx = ax + L.dx, lz = az + L.dz;
+      // Session 3139 (Michael's A on #2549): a view may look at a town's keep (look.keep, the town's site), found where the game lays it
+      if (L.keep) { const t = WORLD.siteAnywhere(L.keep); const c = t && getCell(Math.floor(t.x / SIZE), Math.floor(t.z / SIZE)); const K = c && hillKeepsAt(c).find(K => K.site === t.id);
+        if (!K) return { err: 'no keep for ' + L.keep }; lx = K.x; lz = K.z; }
+      return { ax, az, cx: ax + C.dx, cz: az + C.dz, lx, lz }; }, v);
     if (at.err) { console.log(`  ${label}: ${v.id}: ${at.err}`); continue; }
     await page.evaluate(([x, z]) => { px = x; pz = z; }, [at.cx, at.cz]);
     await g.cells();
@@ -81,11 +85,12 @@ async function render(src, label) {
       // over the sea, "up" is over the water and not the sea floor (Session 2689: the harbour's camera stood in the surface)
       const gy = (x, z) => Math.max(worldH(x, z), WORLD.SEA_Y);
       const cy = gy(at.cx, at.cz) + v.cam.up, ly = gy(at.lx, at.lz) + v.look.up;
+      const fov0 = CAM.fov; if (v.fov) { CAM.fov = v.fov; CAM.updateProjectionMatrix(); } // Session 3139: a view's own lens (#2549 A)
       for (let i = 0; i < 90; i++) { CAM.position.set(at.cx, cy, at.cz); CAM.lookAt(at.lx, ly, at.lz); CAM.updateMatrixWorld(true); WORLD.tick(1 / 60, performance.now()); }
       CAM.position.set(at.cx, cy, at.cz); CAM.lookAt(at.lx, ly, at.lz); CAM.updateMatrixWorld(true);
       try { applyDayNightLighting(performance.now() / 1000); } catch (e) {}
       WORLD.tick(1 / 60, performance.now()); CAM.position.set(at.cx, cy, at.cz); CAM.lookAt(at.lx, ly, at.lz); CAM.updateMatrixWorld(true);
-      REN.render(scene, CAM);
+      REN.render(scene, CAM); if (CAM.fov !== fov0) { CAM.fov = fov0; CAM.updateProjectionMatrix(); }
       return { url: REN.domElement.toDataURL('image/jpeg', .9), where: [Math.round(at.cx), Math.round(at.cz), Math.round(cy)], calls: REN.info.render.calls, tris: REN.info.render.triangles };
     }, [v, at]);
     if (url.err) { console.log(`  ${label}: ${v.id}: ${url.err}`); continue; }
