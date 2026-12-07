@@ -865,3 +865,15 @@ Written by the producer once a day, after 12:00 UTC. Newest last.
 **Blocked.** Nothing. Main is green.
 
 **Roadmap.** 399 of 523 stories done (395 of 520 yesterday; three added). The new look 9 of 18; the core loop 9 of 12.
+
+## 7 Dec 2026
+
+**Waiting on you.** Two decisions: the Eldertree Vale (how old the wood looks) and the valley view at a long lens. One merge: QA's time cap that follows the runner's speed (#2544, pipeline).
+
+**Landed on main since 6 Dec.** Sessions 3089–3127. Your B on fire at night: a basket in the square, torches at the inns and the market's arcade. Your C on the Veilwood: the chapel in its dell, the dead ring, mist and drifting wisps. Your A on the geese: a gaggle on the Gatelands' plains and fens that grazes in bouts. A camp wakes whole; the spring seed yields 6. A long skirt's back hem keeps with the walk and the run. A foe carries its sword lowered until it wakes. The street's cottage weathered; the keeps' far copy in the near model's tone. The 6 Dec weekly run's 28 reds triaged to their owners and being fixed. The gaggle and owl jumps fixed; a room's jump starts sheathed. Build s2426.
+
+**Under way.** Bodies #2553 (grazers bow to the grass) and QA #2554 (`guardsindoor`), both landing on green. Next: the farm's hen, `ragdoll` on slow runners, the long lens once you answer.
+
+**Blocked.** Nothing.
+
+**Roadmap.** 401 of 528 stories done (399 of 523 yesterday; five added). The new look 9 of 18; the core loop 10 of 13.
