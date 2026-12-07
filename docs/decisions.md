@@ -3,30 +3,6 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
-### The valley view at a long lens, aimed at Dunmore's keep? (from the look builder, 2026-12-07, #2549)
-**The question.** The valley view (`gatelands-valley`, P10b's *Green Valley*, OG-147) is the one view the critic still reads as far with nothing on the way (sheet of 7 Dec). By your A on #2300, Dunmore's keep stands in its frame, 818 m off; at the game's 75° field it is a few pixels, and closer cameras do not help (the oak wood round its rise is as tall as the tower). The panel is painted at a long lens; the shot list takes every view at 75°. Should the valley view use a long lens?
-
-**Options.**
-- **A (recommended).** The valley's own camera, unchanged, at a 16° field, aimed at Dunmore's keep: the keep on its shore with the sea stacks beyond. Only the lens and the aim change. The haze is F3's.
-- **B.** A camera 350 m off the keep's seaward side, at 16°: the keep and its bawn over the shore rocks. A new place, so the earlier sheets no longer compare.
-- **C.** Leave the view at 75°, far by size.
-
-**Recommendation.** A. The spyglass (S2234) already narrows the game's view, so a long lens is something a player can see; either A or B is one line in `docs/art/shotlist.json` and a `fov` the shot script reads.
-
-**Pictures:** [the two at 16°](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/look/s3126/valley-lens-options.jpg) · [the sheet](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/look/s3126/contact.jpg) · [the keep's far copy: main | near | far](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/look/s3126/townkeep-far-main-near-far.jpg)
-
-### The Eldertree Vale: an old wood, the elders at the oldest real size, or as drawn? (from the concept artist, 2026-12-06, #2529)
-**The question.** OG-099's first panel is the Eldertree Vale: "a vast, ancient forest where trees older than any kingdom still stand", an old forest with a mossy ruined arch and a standing stone (backlog L5). The same place in every option: a vale of oak wood, a path through a ruined arch (7 m across, crown 6.7 m) to a standing stone of 3.5 m in a glade, Gatelanders of 1.6 to 1.8 m for scale. How old should the wood look, and how loud is its "living magic"?
-
-**Options.**
-- **A.** An old wood: the kit's oaks (16 to 24 m) round the arch and the stone, moss on the stone's tops. Old in its ruin and its name only.
-- **B (recommended).** The elders: ten veteran oaks at the oldest real size (boles 2.2 to 2.8 m across, 19 to 25 m tall, crowns to 47 m), moss on everything that faces up, beards of moss on the limbs and the arch, and one elder riding the arch's wall with its roots down both faces. Faint shafts of sun. Nothing glows.
-- **C.** As drawn: B's elders beyond nature (boles 4 to 5 m across, to 45 m tall, crowns to 80 m), a gold haze, thick shafts of sun and motes of light drifting in them.
-
-**Recommendation.** B: real veteran oaks and a ruin held in a tree's roots make the wood older than any kingdom with nothing lit, as the Shattered Ridge's rule (#1005 B). C reads as the panel at once, but at 45 m an oak reads as a world-tree, and the motes are a light of their own in the open world.
-
-**Pictures:** [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-options.jpg) · [B, the elder on the arch](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-elder-arch.jpg) · [B under an elder](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-elder-scale.jpg) · [C whole](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-drawn-wide.jpg) · [C at the stone](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-drawn-stone.jpg). Prototype `docs/prototypes/levelup/eldertree.html` (?mode=old|elder|drawn).
-
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
@@ -40,6 +16,34 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
 ## Answered
+### The valley view at a long lens, aimed at Dunmore's keep? (from the look builder, 2026-12-07, #2549)
+**The question.** The valley view (`gatelands-valley`, P10b's *Green Valley*, OG-147) is the one view the critic still reads as far with nothing on the way (sheet of 7 Dec). By your A on #2300, Dunmore's keep stands in its frame, 818 m off; at the game's 75° field it is a few pixels, and closer cameras do not help (the oak wood round its rise is as tall as the tower). The panel is painted at a long lens; the shot list takes every view at 75°. Should the valley view use a long lens?
+
+**Options.**
+- **A (recommended).** The valley's own camera, unchanged, at a 16° field, aimed at Dunmore's keep: the keep on its shore with the sea stacks beyond. Only the lens and the aim change. The haze is F3's.
+- **B.** A camera 350 m off the keep's seaward side, at 16°: the keep and its bawn over the shore rocks. A new place, so the earlier sheets no longer compare.
+- **C.** Leave the view at 75°, far by size.
+
+**Recommendation.** A. The spyglass (S2234) already narrows the game's view, so a long lens is something a player can see; either A or B is one line in `docs/art/shotlist.json` and a `fov` the shot script reads.
+
+**Pictures:** [the two at 16°](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/look/s3126/valley-lens-options.jpg) · [the sheet](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/look/s3126/contact.jpg) · [the keep's far copy: main | near | far](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/look/s3126/townkeep-far-main-near-far.jpg)
+
+Michael: **Same camera, 16° lens, aimed at the keep.** (2026-12-07)
+
+### The Eldertree Vale: an old wood, the elders at the oldest real size, or as drawn? (from the concept artist, 2026-12-06, #2529)
+**The question.** OG-099's first panel is the Eldertree Vale: "a vast, ancient forest where trees older than any kingdom still stand", an old forest with a mossy ruined arch and a standing stone (backlog L5). The same place in every option: a vale of oak wood, a path through a ruined arch (7 m across, crown 6.7 m) to a standing stone of 3.5 m in a glade, Gatelanders of 1.6 to 1.8 m for scale. How old should the wood look, and how loud is its "living magic"?
+
+**Options.**
+- **A.** An old wood: the kit's oaks (16 to 24 m) round the arch and the stone, moss on the stone's tops. Old in its ruin and its name only.
+- **B (recommended).** The elders: ten veteran oaks at the oldest real size (boles 2.2 to 2.8 m across, 19 to 25 m tall, crowns to 47 m), moss on everything that faces up, beards of moss on the limbs and the arch, and one elder riding the arch's wall with its roots down both faces. Faint shafts of sun. Nothing glows.
+- **C.** As drawn: B's elders beyond nature (boles 4 to 5 m across, to 45 m tall, crowns to 80 m), a gold haze, thick shafts of sun and motes of light drifting in them.
+
+**Recommendation.** B: real veteran oaks and a ruin held in a tree's roots make the wood older than any kingdom with nothing lit, as the Shattered Ridge's rule (#1005 B). C reads as the panel at once, but at 45 m an oak reads as a world-tree, and the motes are a light of their own in the open world.
+
+**Pictures:** [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-options.jpg) · [B, the elder on the arch](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-elder-arch.jpg) · [B under an elder](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-elder-scale.jpg) · [C whole](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-drawn-wide.jpg) · [C at the stone](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/eldertree-drawn-stone.jpg). Prototype `docs/prototypes/levelup/eldertree.html` (?mode=old|elder|drawn).
+
+Michael: **As drawn: elders beyond nature.** (2026-12-07)
+
 ### Where the greylag goose lives: a gaggle by the fens, and a skein at dawn? (from the systems builder, 2026-12-06, #2526)
 **The question.** The greylag goose has a body in the game (bodies builder, Sessions 3036, 3041, 3091–3092; `docs/prototypes/f4/f4-goose.jpg`), but nothing places it. OG-142 says "geese passing"; on #1293 Michael chose the wild tables over scenes, so the skein was never built. Where should the geese be?
 
