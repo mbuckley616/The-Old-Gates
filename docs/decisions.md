@@ -3,6 +3,18 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The valley view at a long lens, aimed at Dunmore's keep? (from the look builder, 2026-12-07, #2549)
+**The question.** The valley view (`gatelands-valley`, P10b's *Green Valley*, OG-147) is the one view the critic still reads as far with nothing on the way (sheet of 7 Dec). By your A on #2300, Dunmore's keep stands in its frame, 818 m off; at the game's 75° field it is a few pixels, and closer cameras do not help (the oak wood round its rise is as tall as the tower). The panel is painted at a long lens; the shot list takes every view at 75°. Should the valley view use a long lens?
+
+**Options.**
+- **A (recommended).** The valley's own camera, unchanged, at a 16° field, aimed at Dunmore's keep: the keep on its shore with the sea stacks beyond. Only the lens and the aim change. The haze is F3's.
+- **B.** A camera 350 m off the keep's seaward side, at 16°: the keep and its bawn over the shore rocks. A new place, so the earlier sheets no longer compare.
+- **C.** Leave the view at 75°, far by size.
+
+**Recommendation.** A. The spyglass (S2234) already narrows the game's view, so a long lens is something a player can see; either A or B is one line in `docs/art/shotlist.json` and a `fov` the shot script reads.
+
+**Pictures:** [the two at 16°](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/look/s3126/valley-lens-options.jpg) · [the sheet](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/look/s3126/contact.jpg) · [the keep's far copy: main | near | far](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/look/s3126/townkeep-far-main-near-far.jpg)
+
 ### The Eldertree Vale: an old wood, the elders at the oldest real size, or as drawn? (from the concept artist, 2026-12-06, #2529)
 **The question.** OG-099's first panel is the Eldertree Vale: "a vast, ancient forest where trees older than any kingdom still stand", an old forest with a mossy ruined arch and a standing stone (backlog L5). The same place in every option: a vale of oak wood, a path through a ruined arch (7 m across, crown 6.7 m) to a standing stone of 3.5 m in a glade, Gatelanders of 1.6 to 1.8 m for scale. How old should the wood look, and how loud is its "living magic"?
 
