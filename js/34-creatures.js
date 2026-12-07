@@ -799,7 +799,7 @@ function wgBossPose(rig,e,p,dt){const W=typeof bossPoseWhat==='function'&&!rig.l
 // a body on its side: the legs slack, the head and tail down, the jaw a little open
 function wgDead(){const p=wgZero();p.drop=0;p.neck=[.35,0,0];p.head=[.2,0,0];p.jaw=[.25,0,0];p.tail1=[-.6,0,0];p.tail2=[-.2,0,0];
   ['L','R'].forEach((K,i)=>{p['sh'+K]=[-.35-.15*i,0,0];p['el'+K]=[.3,0,0];p['wr'+K]=[.4,0,0];p['th'+K]=[.4+.2*i,0,0];p['kn'+K]=[-.3,0,0];p['hk'+K]=[.35,0,0];});return p;}
-// Session 3128: a grazing beast crops the grass (S3125's owed step: the goose grazed, the four-legged grazers stood heads up). The wild
+// Session 3129: a grazing beast crops the grass (S3125's owed step: the goose grazed, the four-legged grazers stood heads up). The wild
 // tick's `graze` (42-zone-enemies.js) is a stand, and the driver's stand carries the head at the withers' height, so a field of cows at
 // noon "grazed" looking at the horizon. Now a grazer standing in `graze` feeds in bouts, as the goose does: down `down` seconds, then up
 // `up` to look about (cosmetic, so Math.random), eased by `tau`. Down: the driver's neck (which the kit's neck0 copies) bows by `neck`
@@ -1005,7 +1005,7 @@ function tickCreatures(dt,now){
     if(e&&(e.master||rig._bpK||typeof bossPhased==='function'&&bossPhased(e)))wgBossPose(rig,e,out,dt);if(e&&e.dragon&&(e._sweep||rig._swT0!=null))wgTailSweep(rig,e,out); /* S2936 — the tail sweep's coil and whip; S2866 — a master beast rears on its hind legs, comes down, stands winded, lowers its head to charge; S2877 — the Faolchú and a world dragon too, as the rules phase them */
     if(rig.B.wingL){const roused=e&&(e.alert||e._agg)?1:0,bp=rig._bpK&&rig._bpW?rig._bpW.m:null,DW=WG_WING_REAR[bp]||null;
       rig.wing=(rig.wing||0)+((DW?roused+(DW[0]-roused)*rig._bpK:roused)-(rig.wing||0))*(1-Math.exp(-dt/(DW?.15:.5)));rig.flap=((rig.flap||0)+dt*6.5*(DW?1+(DW[1]-1)*rig._bpK:1))%(Math.PI*2);rig.wDroop=(rig.wDroop||0)+((bp==='open'?rig._bpK:0)-(rig.wDroop||0))*(1-Math.exp(-dt/WG_WING_DROOP.tau));if(rig.wDroop<.002)rig.wDroop=0;} /* S2881 — a dragon's wings in its rear: spread and beating hard going up and in the slam, half-folded and slow standing winded (WG_WING_REAR) */
-    if(e&&e.wild&&BEAST_GRAZE[rig.name])wgGraze(rig,e,out,dt,t); /* S3128 — a grazing beast crops the grass */
+    if(e&&e.wild&&BEAST_GRAZE[rig.name])wgGraze(rig,e,out,dt,t); /* S3129 — a grazing beast crops the grass */
     if(rig===MOUNT.rig)wgHopTuck(rig,out); /* S3066 — the legs folded over a rail */
     wgApply(rig,out);
   }
@@ -1622,7 +1622,7 @@ function hcPose(rig){const H=rig.hc,B=rig.B,map=H.map,uh=H.unhunch&&rig.hunch,rs
   if(H.arms)hcArms(rig);
   if(H.wings)hcWings(rig);
   if(H.garg)hcGarg(rig);
-  if(BEAST_GRAZE[rig.name])hcBeastGraze(rig); /* S3128 — the grazing neck, and the muzzle held to the grass */
+  if(BEAST_GRAZE[rig.name])hcBeastGraze(rig); /* S3129 — the grazing neck, and the muzzle held to the grass */
   if(rig.thrust>0&&!rig.limp){const wb=(map.find(m=>m[0]==='wrR')||[])[1],sp=wb&&foeSpearOf(rig,H.W,wb);if(sp)foeSpearAim(rig,wb,sp);} /* S1464 — a spearman's thrust levels the kit's spear (32-people.js, foeThrust) */
   if(uh){B.spine.rotation.x+=uh[0];B.neck.rotation.x+=uh[1];B.head.rotation.x+=uh[2];}
   if(rs)for(const [j,v] of rs){const r=B[j].rotation;r.x+=v[0];r.y+=v[1];r.z+=v[2];}

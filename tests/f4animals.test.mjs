@@ -101,7 +101,7 @@ console.log('  hind:', JSON.stringify(hind));
 check(`a deer keyed f4animals:5 is a hind: the kit's deer without its antlers (${hind.tris} triangles), its hips at ${hind.hipY} m (the stag's ${who[0].hipY}); ${hind.share} of 400 keys are hinds`,
   hind.kind === 'Hind' && hind.plan === 'game:Hind' && !hind.antlers && hind.stag && hind.stagKind === null && hind.gap < .03 && Math.abs(hind.hipY - who[0].hipY * .9) < .03 && hind.share > .4 && hind.share < .6, hind);
 
-// Session 3128 (the elk and the Craghorn Ram, Session 3129): a grazer standing in the wild tick's `graze` crops the grass in bouts (BEAST_GRAZE, wgGraze, hcBeastGraze): the neck bowed,
+// Session 3129 (the elk and the Craghorn Ram, Session 3130): a grazer standing in the wild tick's `graze` crops the grass in bouts (BEAST_GRAZE, wgGraze, hcBeastGraze): the neck bowed,
 // the chest dipped and the forelegs folded, its muzzle held to the grass and no further, its forefeet on the ground; startled, heads up again
 const beastGraze = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw), out = {};
   for (const i of [5, 6, 0, 14, 15]) { const { nm, rig, G } = _A[i]; if (!rig.hc) { out[nm] = { fail: true }; continue; }
