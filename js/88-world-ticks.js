@@ -834,15 +834,37 @@ Object.assign(JUMPS,{
   // tree nearest a spot 22 m ahead, past the 20 m it sees you from; the demo stands, then walks toward it until it flies
   'owl-perch':{name:'The owl in the tree',q:'Does the owl read as sitting on a branch of its tree, at a height an owl would choose, and does it leave the branch well when you come near?',
     at:{x:12773,z:24373,look:[0,-20]},hour:23,weather:'clear',level:3,
-    setup(){const x=px-Math.sin(yaw)*22,z=pz-Math.cos(yaw)*22;const e=keyFoe(buildZoneEnemy(sc,STATIC_SOL,x,z,'Tawny Owl',null,{tier:1,key:'jump:owl',island:'gatelands'}),'wild:jump:owl');
-      if(e)owlPerchStep(e,e._w||(e._w={mode:'graze',t:1}));},
+    setup(){jumpOwlClear();const t=jumpOwlTree(),x=t?t.x:px-Math.sin(yaw)*26,z=t?t.z:pz-Math.cos(yaw)*26;const e=keyFoe(buildZoneEnemy(sc,STATIC_SOL,x,z,'Tawny Owl',null,{tier:1,key:'jump:owl',island:'gatelands'}),'wild:jump:owl');
+      if(e&&ZONES.world.enemies.indexOf(e)<0)ZONES.world.enemies.push(e); /* S3127 — in the foes' list, so it ticks: it leaves its branch when you come near */
+      if(e&&owlPerchStep(e,e._w||(e._w={mode:'graze',t:1}))&&e._perch){const P=e._perch,ey=worldH(px,pz)+(typeof _eyeHeightCur==='number'?_eyeHeightCur:1.6);yaw=Math.atan2(-(P.x-px),-(P.z-pz));pitch=Math.atan2(P.y-ey,Math.hypot(P.x-px,P.z-pz));}
+      if(typeof sheathWeapon==='function')sheathWeapon();},
     demo:[{s:4},{s:5,keys:['KeyW']},{s:3}]},
   // S3111 — the greylag geese (Michael's A on #2526): the gaggle the plains chunk 219,372 rolls at noon on seed 1 (the one `wildlife` reads),
   // 35 m ahead; the demo stands, then walks at them until they rise together
+  // S3127 — the critic's 7 Dec play: the old spot (14070, 23866) stood on the hill's brow 21–30 m from three Wolves, with the geese under the brow
+  // out of the frame. Now 28 m below the gaggle on its south-east side (past the 20 m a goose sees you from), looking up the slope at it, the
+  // weapon sheathed as in a room's jump (S3117; H draws it): the Wolves 62–68 m off behind the geese, the Boar 52 m below, the Bandits' camp
+  // 90 m east; walking at the geese takes you away from the Boar and the camp
   'gaggle':{name:'Geese on the plains',q:'Does the gaggle read as geese grazing together, and do they rise as one when you walk at them?',
-    at:{x:14070,z:23866,look:[0,-35]},hour:12,weather:'clear',level:3,
+    at:{x:14089.4,z:23810.8,look:[-19.4,20.2]},hour:12,weather:'clear',level:3,
+    setup(){const tx=14070,tz=23831,d=Math.hypot(tx-px,tz-pz),ey=worldH(px,pz)+(typeof _eyeHeightCur==='number'?_eyeHeightCur:1.6);pitch=Math.atan2(worldH(tx,tz)+.4-ey,d);
+      if(typeof sheathWeapon==='function')sheathWeapon();},
     demo:[{s:4},{s:6,keys:['KeyW']},{s:3}]}
 });
+// S3127 — the owl's tree for `owl-perch` (the critic's 7 Dec play: it arrived flying at your head, never perched). owlPerchFind takes the tree
+// nearest the spot it is given within 30 m, and in this wood the nearest to a spot 22 m ahead stood 2 m from you, inside the 20 m it sees you
+// from, so it fled on the first tick. The tree is picked here: the nearest past 23 m within 25° of ahead (up to 32 m) that takes a perch, and the owl is
+// built 0.3 m from its trunk on your side, so owlPerchFind finds that tree and sets it on the branch facing you.
+// The owl the critic saw was not the jump's: that one was built and perched but never put in the foes' list, so it never ticked. The wood's
+// chunk 199,380 rolls its own owl at 23h on the spot you arrive on, and that one fled from your head. jumpOwlClear takes the wood's owls
+// within WILD_R as taken for the day (they come back tomorrow, as any taken beast), so the jump's owl is the only one
+function jumpOwlClear(){const L=ZONES.world.enemies;for(let i=L.length-1;i>=0;i--){const e=L[i];if(e.dead||e.baseName!=='Tawny Owl'&&e.name!=='Tawny Owl'||!e._wildKey||Math.hypot(e.x-px,e.z-pz)>WILD_R)continue;
+  WILD_TAKEN.set(e._wildKey,lootDay());if(e.mesh&&e.mesh.parent)e.mesh.parent.remove(e.mesh);if(e.el&&e.el.parent)e.el.parent.remove(e.el);L.splice(i,1);}}
+function jumpOwlTree(){if(typeof chunks==='undefined'||typeof LAND_TREE_KIT==='undefined')return null;
+  const m=new THREE.Matrix4(),v=new THREE.Vector3(),fx=-Math.sin(yaw),fz=-Math.cos(yaw);let best=null,bd=32;
+  for(const ch of chunks.values()){if(!ch.group)continue;for(const o of ch.group.children){const kit=o.isInstancedMesh&&o.userData.tids&&o.userData.scatter&&LAND_TREE_KIT[o.userData.scatter];if(!kit||OWL_PERCH.at[kit]==null)continue;
+    for(let j=0;j<o.count;j++){o.getMatrixAt(j,m);v.setFromMatrixPosition(m);const dx=v.x-px,dz=v.z-pz,d=Math.hypot(dx,dz);if(d<23||d>=bd||(dx*fx+dz*fz)/d<.9)continue;bd=d;best={x:v.x,z:v.z,d};}}}
+  if(!best)return null;return {x:best.x-(best.x-px)/best.d*.3,z:best.z-(best.z-pz)/best.d*.3};}
 // S3064 — a jump into a room: the house found once its town stands, entered by goToInterior, ready when the room is up and the fade lifted
 function jumpRoom(J,id){const t0=performance.now(),R=J.room;let h=null,went=false;
   const step=()=>{if(performance.now()-t0>120000)return;
