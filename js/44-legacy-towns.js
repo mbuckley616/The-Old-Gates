@@ -2513,7 +2513,7 @@ function buildIronhaven(){
 // The runtime Z/ZE swap reads ZONES[id].enemies and ZONES[id].portals, which
 // are populated by the builder (buildVillage, buildTown, buildWildernessZone).
 const ZONE_BUILDERS = {
-  overworld:    {builder:null,             sceneGet:()=>owScene,           displayName:'🌿 Village of Ashenmoor',         musicTrack:'village'},
+  overworld:    {builder:owSceneNow,       sceneGet:()=>owScene,           displayName:'🌿 Village of Ashenmoor',         musicTrack:'village'},
   bealach_south:{builder:buildBealachSouth, sceneGet:()=>bealachSouthScene, displayName:'🌾 An Bealach Mór — South',       musicTrack:'road'},
   hearthwick:   {builder:buildHearthwick,   sceneGet:()=>hearthwickScene,   displayName:'🏠 Hearthwick',                    musicTrack:'village'},
   forest:       {builder:buildForest,       sceneGet:()=>forestScene,       displayName:'🌲 The Deepwood Forest',           musicTrack:'forest'},
