@@ -778,7 +778,9 @@ Object.assign(JUMPS,{
   'storm':{lane:'look',name:'A storm over open land',q:'Does the storm feel heavy: the sky, the rain, the light and the wind?',
     at:{site:'hearthwick',dx:-80.5,dz:-375,look:[300,60]},hour:15,weather:'storm',setup(){try{devWeather('storm');}catch(e){}const w=WORLD.wx;w.type=w.next='storm';w.k=1;w.heavy=1;},demo:[{s:1.5},{s:6,keys:['KeyW']}]},
   'gate-dusk':{lane:'look',name:'A lesser gate’s court at dusk',q:'Does the gate’s court read as strange and old in the last light?',
-    at:{x:12982,z:25602,look:[0,34]},hour:18.5,weather:'clear',setup(){jumpGateFront(137,34);},demo:[{s:1.5},{s:5,keys:['KeyW']}]}
+    at:{x:12982,z:25602,look:[0,34]},hour:18.5,weather:'clear',setup(){jumpGateFront(137,34);},demo:[{s:1.5},{s:5,keys:['KeyW']}]},
+  'inisowen-shore':{lane:'look',name:'Inisowen and Inismore on their shore',q:'Do the two ports stand on low shore by the sea, with no cliff over them?',
+    at:{site:'c6_9_s14',dx:0,dz:-40,look:[60,120]},hour:11,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]}
 });
 // S3064 (the systems builder) — the backfill's four that were this lane's (docs/design/jump-ins.md; the Playtests tab's 9, 18, 19 and 20):
 // a lair's master and a cavern wyrm, staged in front of it on its floor and roused (inside, after jumpGate's door); getting caught at a
@@ -885,6 +887,7 @@ function jumpCharacter(J){
   if(QS.q1_first_blood&&QS.q1_first_blood.state==='locked'){QS.q1_first_blood.state='available';QS.q1_first_blood._announced=true;} /* as a player past the crypt has it: told once, no popup */
 }
 function jumpPlace(J){const A=J.at||{};
+  if((A.site||A.farm)&&!RV.ready)routeWorld(); /* S3116 — a place the routing moves (S452's shore, S3116's ports) is read where it stands, not where its cell drew it */
   if(A.door!=null){const e=doorAnywhere(A.door),w=e&&doorSpot(e);if(w)return {x:w.x,z:w.z+3,yaw:0,label:e.canonicalName||J.name,door:e};} /* S3059 — 3 m in front of a gate's door, facing it */
   let s=A.site?siteAnywhere(A.site):null;
   if(A.farm){const t=siteAnywhere(A.farm),F=t&&villageFarm(t,getCell(...cellOf(t.x,t.z)));if(F)s={x:F.x,z:F.z,name:t.name};} /* S3057 — at:{farm:<village>} measures from that village's farm (villageFarm's x, z) */
