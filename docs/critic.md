@@ -3376,7 +3376,7 @@ Eldertree's arch is a good ruin, and the riding elder's roots over the wall are 
 dirt at the view's range), S3104 (town-night: close), S3120 (the Veilwood reads as its panel at night), S3093 (the corrected Night and Storm
 panels are in the sheets now). Filed, not judged as asked: S3081/S3087 (`owl-perch` arrives with the owl in flight) and S3111 (`gaggle`
 stands behind the brow, by wolves). Not judged: S3123's wisp pace and S3125's grazing (motion; S3125 is not on main), the skirts (S3098,
-S3102, S3110, S3115, S3119: walking townsfolk seen from behind), S3121's lowered swords (not on main when I looked at the camp last), the
+S3102, S3110, S3115, S3119: walking townsfolk seen from behind), S3121's lowered swords (I did not open `camp-dunowen` this run), the
 inn's food words (S3080, S3124), S3096's camp waking whole, S3097's seed yield, S3118's Inisowen shore, and the QA and suite sessions
 (S3088, S3098–S3101, S3105–S3109, S3112–S3114, S3116), which have nothing to look at.
 
