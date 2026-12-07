@@ -68,9 +68,17 @@ const seat = await page.evaluate(() => { const R = TP.rig, H = MOUNT.g, by = R &
   const H2 = R && R.rig.hb, skSig = () => { let t = 0; H2 && H2.P.root.traverse(o => { if (!o.isSkinnedMesh || !HB_RIDE_SKIRT.re.test(o.name)) return; const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i += 7) t += pa.getY(i); }); return +t.toFixed(4); };
   const skirt = H2 && { seated: !!H2.rideSkirt, N: H2.rideSkirtN, kept: H2.rideKeep ? H2.rideKeep.length : 0, sig: skSig() };
   const slung = R && { w: EQ.weapon && EQ.weapon.name, inHand: !!R.weapon, sheathed: !!R.sheathed, worn: !!(R.hbSheath && R.hbSheath.parent), at: R.sheathAt || null, SHEATHED };
-  return { skirt, slung, hb: !!by, pelvis: p && p.y, knees: kl && kr ? +Math.hypot(kl.x - kr.x, kl.z - kr.z).toFixed(3) : null, ride: !!(R && R.rig.ride), want: +(RIDE.back + RIDE.pad).toFixed(3) }; });
+  /* S3142 — each knee's joint against the hide beside it: its distance from the beast's midline less the hide's half-width at its height and
+     place along the body (the kit body's skinned points in the beast's frame, metres) */
+  const Bk = MOUNT.rig, hide = []; Bk && Bk.hc && Bk.hc.C.root.traverse(o => { if (o.isMesh && o.name === 'hide') hide.push(o); });
+  let gaps = null;
+  if (hide.length && by) { Bk.root.updateWorldMatrix(true, true); const inv = new THREE.Matrix4().copy(Bk.root.matrixWorld).invert(), sc = new THREE.Vector3().setFromMatrixScale(Bk.root.matrixWorld), q = new THREE.Vector3(), pts = [];
+    for (let i = 0; i < hide[0].geometry.attributes.position.count; i++) { hide[0].getVertexPosition(i, q); q.applyMatrix4(inv); pts.push([q.x * sc.x, q.y * sc.y, q.z * sc.z]); }
+    gaps = ['lowerleg01.L', 'lowerleg01.R'].map(n => { by[n].getWorldPosition(q); q.applyMatrix4(inv); const x = q.x * sc.x, y = q.y * sc.y, z = q.z * sc.z; let w = 0;
+      for (const P of pts) if (Math.abs(P[2] - z) < .05 && Math.abs(P[1] - y) < .04) w = Math.max(w, Math.abs(P[0])); return +(Math.abs(x) - w).toFixed(3); }); }
+  return { skirt, slung, hb: !!by, pelvis: p && p.y, knees: kl && kr ? +Math.hypot(kl.x - kr.x, kl.z - kr.z).toFixed(3) : null, gaps, ride: !!(R && R.rig.ride), want: +(RIDE.back + RIDE.pad).toFixed(3) }; });
 console.log(JSON.stringify({ seat }));
-check('third person, mounted: your body sits the saddle (its pelvis within 6 cm of the horse\'s back and the pad), the knees apart round the barrel', seat.hb && seat.ride && Math.abs(seat.pelvis - seat.want) < .06 && seat.knees > .7, seat);
+check('third person, mounted: your body sits the saddle (its pelvis within 6 cm of the horse\'s back and the pad), each knee close against the barrel (its joint 3 to 14 cm off the hide beside it, S3142; was 25 cm out)', seat.hb && seat.ride && Math.abs(seat.pelvis - seat.want) < .06 && seat.gaps && seat.gaps.every(d => d > .03 && d < .14), seat);
 // S2994 — in the saddle the weapon is slung where the sheath wears it (the boot's Great Club across the back), not held up from the rein fist;
 // the sheath's own state is not touched (on main the club stood up before the face from the right fist)
 check('third person, mounted: the weapon is slung (worn where the sheath wears it, not in the hand), the sheath\'s state untouched', seat.slung && seat.slung.w && !seat.slung.inHand && seat.slung.sheathed && seat.slung.worn && seat.slung.SHEATHED === false, seat.slung);
