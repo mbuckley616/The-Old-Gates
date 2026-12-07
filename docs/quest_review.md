@@ -6,6 +6,8 @@ Every player-readable string added or changed in `index.html` and, since the spl
 
 | Branch | Reviewed to | Note |
 |---|---|---|
+| main | `29e90bb7` | run 69: Sessions 3067–3118 as merged (build s2415), about 20 new player-readable lines, all the narrator's: the garden's *Planted. Ready in {n} days.* and *You have no {second}.*, *Seed {second}*, the stalls' *The Harvest, {town}’s market* and *Seed, {town}’s market*, the guide's *Plentiful in {season}.*, the Due line *Grain is dear in the Mark until Thaw.*, the factor's *cheap at the harvest* / *dear in the lean months* / *cheap at the shearing* / *dear in the cold months*, *{foe} roars.*, and the jump list's names and questions (Michael's own tool). Clean |
+| (open PRs) | — | run 69: none open from an auto/* branch |
 | main | `f7f88902` | run 68: Sessions 3030–3066 as merged (build s2378), about 40 new player-readable lines: the ostler's care in four voices, Finding 59 applied word for word (S3030, `MOUNT_CARE_LINES`), the jump list's names and questions (S3055–S3064, Michael's own tool, plain), *That world is gone.*; the owl, the goose, the stone, the rail and the crags add no line. Clean |
 | auto/bodies-3066 | `d7b80254` | run 68: open PR #2491 (the legs over the rail, `34-creatures.js`): no line a player reads |
 | main | `02b306f4` | run 67: Sessions 2989–3029 as merged (build s2334), about 45 new player-readable lines: riding as merged, Finding 58 applied word for word (S3001, `MOUNT_LINES`), the bolt, the care, the keep, the hold and the whistle's way, and the Mouth's carving (S3019). The narrator's are clean. One finding (59): the ostler's care topic in one voice again |
