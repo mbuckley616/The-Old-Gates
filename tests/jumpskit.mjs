@@ -82,7 +82,7 @@ export async function jumpSuite(shard, of) {
       check(`animals: Salthaven's stock in view on arrival (${cows.length} cows ahead within 20 m, ${hens.length} hens within 70 m)`, cows.length >= 2 && hens.length >= 2, farm);
     }
     // S3127 — the critic's 7 Dec play: the gaggle in view below you with no foe near, the owl on its branch ahead past the 20 m it sees you from
-    if (id === 'gaggle' || id === 'owl-perch') {
+    if (id === 'gaggle' || id === 'owl-perch' || id === 'spirit-stag') {
       await g.spin(null, 60);
       const w = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
         return ZONES.world.enemies.filter(e => !e.dead).map(e => { const dx = e.x - px, dz = e.z - pz, d = Math.hypot(dx, dz);
@@ -90,6 +90,8 @@ export async function jumpSuite(shard, of) {
       const foes = w.filter(e => !e.wild && e.d < 45);
       if (id === 'gaggle') { const geese = w.filter(e => /Goose/.test(e.n) && e.d > 20 && e.d < 40 && e.ahead > .8 && e.mode !== 'fly' && e.mode !== 'flee');
         check(`gaggle: ${geese.length} geese grazing ahead 20–40 m off, ${foes.length} foes within 45 m (S3127)`, geese.length >= 3 && !foes.length, w); }
+      else if (id === 'spirit-stag') { const st = w.find(e => e.n === 'Spirit Stag'), owls = w.filter(e => e.n === 'Tawny Owl' && e.d < 20);
+        check(`spirit-stag: the stag ${st && st.d} m ahead in the foes' list, ${st && st.mode}, past the 20 m it sees you from; ${owls.length} owls within 20 m, ${foes.length} foes within 45 m (S3131)`, st && st.d > 20 && st.ahead > .8 && st.mode !== 'flee' && !owls.length && !foes.length, w); }
       else { const owl = w.find(e => e.n === 'Tawny Owl');
         check(`owl-perch: the owl perched ${owl && owl.d} m ahead, past the 20 m it sees you from, ${foes.length} foes within 45 m (S3127)`, owl && owl.perch && owl.mode !== 'fly' && owl.d > 20 && owl.ahead > .8 && !foes.length, w); }
     }

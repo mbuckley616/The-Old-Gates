@@ -826,9 +826,13 @@ Object.assign(JUMPS,{
     demo:[{s:2},{s:4,keys:['KeyW']},{s:3,keys:['KeyA']}]},
   // S3078 — the spirit stag (OG-142's rare sight, Michael's C on #2430): a Gatelands wood on seed 1 (the one `wildlife` reads the owl in) at 23h,
   // a spirit stag set 14 m ahead, its pool of light on the ground; the demo stands, then walks toward it
+  // S3131 — S3127's owed half: the stag stood outside the foes' list, still as a statue, and the wood's own owl (`wild:199,380:0`) flew at your
+  // head on arrival, as on `owl-perch`. The owl is cleared, and the stag is in the list 30 m ahead, grazing about its spot until you come within 20 m
   'spirit-stag':{name:'The spirit stag',q:'Does the stag of light read as a rare, pleasant wonder of the wood, and never as the gates’ Stag of Shadows?',
     at:{x:12773,z:24373,look:[0,-20]},hour:23,weather:'clear',level:3,
-    setup(){const x=px-Math.sin(yaw)*14,z=pz-Math.cos(yaw)*14;keyFoe(buildZoneEnemy(sc,STATIC_SOL,x,z,'Spirit Stag',null,{tier:1,key:'jump:spirit',island:'gatelands'}),'wild:jump:spirit');},
+    setup(){jumpOwlClear();const D=30,x=px-Math.sin(yaw)*D,z=pz-Math.cos(yaw)*D;const e=keyFoe(buildZoneEnemy(sc,STATIC_SOL,x,z,'Spirit Stag',null,{tier:1,key:'jump:spirit',island:'gatelands'}),'wild:jump:spirit');
+      if(e){if(ZONES.world.enemies.indexOf(e)<0)ZONES.world.enemies.push(e);e.combatYaw=Math.atan2(px-x,pz-z);if(e.mesh)e.mesh.rotation.y=e.combatYaw;const ey=worldH(px,pz)+(typeof _eyeHeightCur==='number'?_eyeHeightCur:1.6);pitch=Math.atan2(worldH(x,z)+1.2-ey,D);} /* S3131 — in the foes' list, so it grazes and bolts as the wood's own would; set 30 m off, past the 20 m it sees you from and its 10 m of wander, and facing you (a grazing beast sees only ahead, so with its back turned it let you walk up to it) */
+      if(typeof sheathWeapon==='function')sheathWeapon();},
     demo:[{s:4},{s:4,keys:['KeyW']},{s:2}]},
   // S3080 — the tawny owl on its branch (backlog L, Animals by the hour; the perch pose, bodies S3079): the same wood at 23h, an owl set in the
   // tree nearest a spot 22 m ahead, past the 20 m it sees you from; the demo stands, then walks toward it until it flies
