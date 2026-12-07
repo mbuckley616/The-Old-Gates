@@ -14260,11 +14260,13 @@ function aurenneOrrery(hAt, o = {}) {
       // S3123: the wisps drift. Each wisp keeps its middle (aC) and its own phase, rate and reach (aW); the vertex shader carries it round
       // its middle on a slow loop (0.5 to 1.4 m, a 9 to 22 s turn), bobs it 0.2 to 0.35 m and swells it by a fifth and back, so no two
       // move together. One uniform, set by tick(t); the geometry stays where it was built (its bounds padded by the reach), 0 draws more.
+      // S3143 (the critic, 7 Dec: one wisp at the jump's edge drew as a white disc 30 px across, a lamp): a wisp shrinks as it nears the eye,
+      // to 0.3 of its size within 2 m and whole again from 14 m, so a near one stays a mote and the far ones are as they were.
       const wispT = { value: 0 };
       { const rw = stream('veilwood:wisps'), gs = []; for (let i = 0; i < 60; i++) { const a = rw() * 6.28, r = 6 + rw() * 70, x = Math.cos(a) * r - 20, z = Math.sin(a) * r + 20, g = new THREE.IcosahedronGeometry(.05 + rw() * .05, 1), y = hAt(x, z) + 1.2 + rw() * 1.6; g.translate(x, y, z);
           g.userData.wisp = { c: [x, y, z], w: [rw() * 6.28, (.28 + rw() * .42), .5 + rw() * .9, .2 + rw() * .15] }; gs.push(g); }
         const wmat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 3.2, 3.0), fog: false });
-        wmat.onBeforeCompile = sh => { sh.uniforms.uWispT = wispT; sh.vertexShader = 'uniform float uWispT;\nattribute vec3 aC;\nattribute vec4 aW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float wt = uWispT * aW.y + aW.x; vec3 wd = vec3(sin(wt) * aW.z, sin(wt * 1.7 + aW.x * 2.0) * aW.w, cos(wt * .8 + aW.x * 1.3) * aW.z); float ws = 1.0 + .2 * sin(uWispT * (1.1 + aW.y) + aW.x * 3.0); transformed = aC + (transformed - aC) * ws + wd; }'); };
+        wmat.onBeforeCompile = sh => { sh.uniforms.uWispT = wispT; sh.vertexShader = 'uniform float uWispT;\nattribute vec3 aC;\nattribute vec4 aW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float wt = uWispT * aW.y + aW.x; vec3 wd = vec3(sin(wt) * aW.z, sin(wt * 1.7 + aW.x * 2.0) * aW.w, cos(wt * .8 + aW.x * 1.3) * aW.z); float ws = 1.0 + .2 * sin(uWispT * (1.1 + aW.y) + aW.x * 3.0); float wv = -(modelViewMatrix * vec4(aC + wd, 1.0)).z; ws *= .3 + .7 * smoothstep(2.0, 14.0, wv); transformed = aC + (transformed - aC) * ws + wd; }'); };
         wmat.customProgramCacheKey = () => 'veilwood-wisps';
         const wg = mergeGeometries(gs);
         /* the kit's merge keeps position, normal and uv only: each wisp's middle and its loop are laid on the merged copy in the same order */

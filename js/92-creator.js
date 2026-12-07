@@ -1193,7 +1193,8 @@ document.getElementById('cb').onclick=function(e){
   const _key=ssActiveKey();
   const _go=(d)=>{
   if(!d){
-    px=15;pz=20;yaw=0;pitch=0;lid='overworld';activeZoneId='overworld';scene=owScene;ZE=[];ZB=[];velY=0;jumpY=0;onGround=true;
+    if(window.OG_LOOK==='new'){_enterGame();WORLD.enter(null,null,null,'🌍 The open country');showMsg('Could not load save — starting fresh.','#e8c88a');return;} /* S3144 — the new look starts fresh in the world, never in the 1.0 Ashenmoor */
+    px=15;pz=20;yaw=0;pitch=0;lid='overworld';activeZoneId='overworld';scene=owSceneNow();ZE=[];ZB=[];velY=0;jumpY=0;onGround=true;
     showZoneName('🌿 Village of Ashenmoor');
     _enterGame();
     showMsg('Could not load save — starting fresh.','#e8c88a');
@@ -1218,8 +1219,9 @@ document.getElementById('cb').onclick=function(e){
 document.getElementById('lgb').onclick=function(e){
   e.stopPropagation();
   // Silently enter game world so scene is ready, then show load menu
-  px=15;pz=20;yaw=0;pitch=0;lid='overworld';activeZoneId='overworld';scene=owScene;ZE=[];ZB=[];velY=0;jumpY=0;onGround=true;
-  showZoneName('🌿 Village of Ashenmoor');
+  /* S3144 — the new look waits on its black boot scene behind the menu (a load puts you in the world; closing it reloads to the title) */
+  if(window.OG_LOOK!=='new'){px=15;pz=20;yaw=0;pitch=0;lid='overworld';activeZoneId='overworld';scene=owSceneNow();ZE=[];ZB=[];velY=0;jumpY=0;onGround=true;
+  showZoneName('🌿 Village of Ashenmoor');}
   _enterGame();
   openSLMenu('load', true);
 };

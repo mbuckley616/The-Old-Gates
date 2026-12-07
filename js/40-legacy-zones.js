@@ -2939,6 +2939,10 @@ function buildOW(){
   _terrainHeights = ASHENMOOR_CONFIG._heights;
   _terrainSize    = OW;
 }
+// S3144 — on the new look the 1.0 zones are no longer built at boot (Michael, 7 Dec 2026: a playtest link showed the old Ashenmoor
+// while the world loaded, the first scene the page drew). Old Ashenmoor is built the first time something still sends you there;
+// every fallback that read owScene reads this.
+function owSceneNow(){if(!owScene)buildOW();return owScene;}
 
 // ── v61ad: BURNED ASHENMOOR ─────────────────────────────────────────────────
 // Post-Act-I variant. Same zone id, same gates, same terrain — but every
@@ -3181,10 +3185,10 @@ function _syncAshenmoorZoneEntry(){
   // mournful — just no longer mute.
   ZONE_BUILDERS.overworld.musicTrack = b ? 'burned' : 'village';
   // Builder: when burned, lazy-build owBurnedScene on first call. When not
-  // burned, no-op (owScene is eagerly built at startup).
+  // burned, build owScene if it is not built yet (S3144: the new look no longer builds it at startup).
   ZONE_BUILDERS.overworld.builder = b
     ? (()=>{ if(!owBurnedScene) owBurnedScene = buildAshenmoorBurned(); return owBurnedScene; })
-    : null;
+    : owSceneNow;
 }
 
 function owSolid(x,z){const R=0.3;if(x<R||x>OW-R||z<R||z>OW-R)return true;for(const s of OW_SOL)if(Math.abs(x-s.cx)<s.rx+R&&Math.abs(z-s.cz)<s.rz+R)return true;return false;}

@@ -70,7 +70,7 @@ function goToZone(targetZone,spawnX,spawnZ,spawnYaw,label){
     if(!zb){
       // Unknown zone — fall back to overworld to avoid a black-screen hang
       activeZoneId='overworld';
-      scene=owScene;lid='overworld';ZE=[];ZB=[];
+      scene=owSceneNow();lid='overworld';ZE=[];ZB=[];
       PORTALS=WORLD_DUNGEONS.filter(e=>e.zone==='overworld').map(makePortalDef);
     } else {
       if(zb.builder && !zb.sceneGet())zb.builder();

@@ -4422,7 +4422,7 @@ function goToOW(){
     const zb=(typeof ZONE_BUILDERS!=='undefined')?ZONE_BUILDERS[returnZone]:null;
     if(RGE){spawnX=RGE.x;spawnZ=RGE.z;}
     if(zb){
-      scene=zb.sceneGet()||owScene;
+      if(zb.builder&&!zb.sceneGet())zb.builder();scene=zb.sceneGet()||owSceneNow(); /* S3144 — the old zones are built when first visited */
       ZE=(ZONES[returnZone]&&ZONES[returnZone].enemies)||[];
       ZB=[];
       px=spawnX;pz=spawnZ;
@@ -4437,7 +4437,7 @@ function goToOW(){
       }
     } else {
       // Fallback — unknown zone id
-      scene=owScene;ZE=[];ZB=[];
+      scene=owSceneNow();ZE=[];ZB=[];
       px=spawnX;pz=spawnZ;yaw=Math.PI;
       showZoneName('🌿 Village of Ashenmoor');
     }
