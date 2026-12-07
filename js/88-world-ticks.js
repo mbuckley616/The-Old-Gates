@@ -764,7 +764,7 @@ Object.assign(JUMPS,{
   'fens-boardwalk':{lane:'look',name:'The Wildbloom Fens’ boardwalk',q:'Does the fen read as wet ground with a way through it, and is the walk easy to follow?',
     get at(){const A=jumpAnchor('fens');return {x:A.x,z:A.z,look:A.look};},hour:11,weather:'clear',demo:[{s:1.5},{s:8,keys:['KeyW']}]},
   'veilwood-chapel':{lane:'look',suite:'veilwood',name:'The Veilwood’s chapel at dusk',q:'Does the wood read as OG-099’s haunted wood (dead trees, mist, the wisps and the cold window), and is it still a place you would walk into?',
-    get at(){const A=jumpAnchor('veilwood');return {x:A.x,z:A.z,look:A.look};},hour:19.5,weather:'clear',demo:[{s:1.5},{s:8,keys:['KeyW']}]},
+    get at(){const A=jumpAnchor('veilwood');return {x:A.x,z:A.z,look:A.look};},hour:18.5,weather:'clear',demo:[{s:1.5},{s:8,keys:['KeyW']}]},
   'qarara-dusk':{lane:'look',name:'Qarara at dusk',q:'Do the church, the towers and the houses light up as the sun goes down?',
     at:{site:'c7_1_s1',dx:0,dz:0,look:[-40,0]},hour:18.5,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
   'gatelands-valley':{lane:'look',name:'A Gatelands valley',q:'Does the valley read as P10b’s green valley (OG-147): green land, clear sky, haze in the distance?',

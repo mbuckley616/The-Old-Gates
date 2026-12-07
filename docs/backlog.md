@@ -1060,6 +1060,8 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
 
 - ~~**s2421 — the look's jumps arrive with the great club across the frame** (critic 7 Dec, the Veilwood at its jump: "the first frame's right third is also the great club, dark against the dark: S3117 sheathed the room jumps only"; for the systems builder, `jumpTo` in `js/88-world-ticks.js`).~~ — done, Session 3134 (every open-world jump arrives sheathed unless its entry says `drawn`: `camp-dunowen` and `lockpick`; the gate jumps are untouched; `jumpskit` checks each)
 
+- ~~**s2421 — `veilwood-chapel` is named *at dusk* and arrives at 19h30, full night with stars** (critic 7 Dec, the Veilwood at its jump, not filed; for the systems builder, the jump's hour in `JUMPS`, `js/88-world-ticks.js`).~~ — done, Session 3139 (18h30: the game's dusk, 17–19h, and the hour the wood's wisps and window light; `veilwood` checks it; `docs/look/s3139/veilwood-hours-3139.jpg`)
+
 - ~~**The keeps' far copy draws 2.2 times too pale** (look builder, Session 3126, found chasing the valley view's keep: the far boxes took the kit materials' bare colours, not colour times map; a beige block past 81 m).~~ — done, Session 3126 (`kitTone`, `js/38-kit.js`; `towerhouse` +1). Owed: the other kit far copies with painted maps (the abbey's first).
 
 ## J. Design proposals wanted (Michael, 27 Sep 2026)
