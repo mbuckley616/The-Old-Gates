@@ -1430,11 +1430,21 @@ function impactWorldSurface(s,S){
 }
 function impactSitePeople(t){try{const [ni,nj]=cellOf(t.x,t.z);const N=nationOf(ni,nj);return N&&N.people||'';}catch(e){return '';}}
 function impactInBox(s,x,z){const dx=x-s.cx,dz=z-s.cz;if(s.c!==undefined){const lx=dx*s.c-dz*s.s,lz=dx*s.s+dz*s.c;return Math.abs(lx)<s.rx&&Math.abs(lz)<s.rz;}return Math.abs(dx)<s.rx&&Math.abs(dz)<s.rz;}
+/* S3144 — the first static solid (STATIC_SOL's order) at (x,z) for feet height y, read through the world's 16 m bins (S3138's SOL_IDX, 81):
+   a swing asks about 40 points and walked all 4,771 boxes at each, 113 µs a point. A bin keeps its boxes in the list's order, and a box too big
+   to bin is kept apart, so when a bin's box and a big one both hold the point the earlier in the list answers, as the whole scan did. */
+function impactStaticAt(x,z,y){
+  const ok=s=>!(s.top!=null&&y>=s.top-STEP_UP)&&impactInBox(s,x,z);
+  if(typeof solIdxBin!=='function'){for(const s of STATIC_SOL)if(ok(s))return s;return null;}
+  const B=solIdxBin(x,z),G=SOL_IDX.big;let a=null,b=null;
+  if(B)for(let i=0;i<B.length;i++)if(ok(B[i])){a=B[i];break;}
+  for(let i=0;i<G.length;i++)if(ok(G[i])){b=G[i];break;}
+  return a&&b?(STATIC_SOL.indexOf(a)<STATIC_SOL.indexOf(b)?a:b):a||b;}
 /* the solid at (x,z) for a swing at feet height y: the chunks' (tagged chunk:true here, not on the record), the stamps', the towns' */
 function impactWorldSolid(x,z,y){
   const cx=Math.floor(x/CHUNK),cz=Math.floor(z/CHUNK);
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(chunkKey(cx+dx,cz+dz));if(!ch)continue;for(const s of ch.sol)if(impactInBox(s,x,z))return {s:s.tid!=null||s.rx!==s.rz?s:Object.assign({chunk:true},s),src:s};}
-  for(const s of STATIC_SOL){if(s.top!=null&&y>=s.top-STEP_UP)continue;if(impactInBox(s,x,z))return {s,src:s};}
+  {const st=impactStaticAt(x,z,y);if(st)return {s:st,src:st};}
   for(const S of SETTLE.values()){const t=S.site,reach=S.reach||t.pad+6;if(Math.abs(x-t.x)>reach||Math.abs(z-t.z)>reach)continue;for(const s of S.sol)if(impactInBox(s,x,z))return {s,src:s,S};}
   return null;
 }
