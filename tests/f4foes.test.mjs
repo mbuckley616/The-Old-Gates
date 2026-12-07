@@ -107,6 +107,20 @@ const fist = await page.evaluate(() => _F.filter(f => f.rig && f.rig.hb && f.rig
   return [f.n, +d.toFixed(3), rig.weapon.parent === rig.hb.root, +hbArmLen(rig, sd).toFixed(3)]; }));
 check('each kit weapon is held in the builder\'s fist (the bow in the left), within 0.27 of its arm (14 cm on the longest) of its wrist, carried in the builder\'s group (the driver\'s is hidden)', fist.length >= 6 && fist.every(([, d, shown, arm]) => d < .27 * arm && shown), fist);
 
+// Session 3121: a sword is carried lowered until its foe wakes (FOE_SWORD_REST), as the townsfolk's since S2366: asleep in its camp a Bandit held
+// the blade plumb by its head. Its top no higher than the wrist's 0.15 m (the pommel), and the blade forward of the fist; woken (e.alert), plumb
+// again within 1.5 s, its top 0.6 m and more over the wrist. The foes are left awake, as every later check found them before
+const rest = await page.evaluate(() => { const W = _F.filter(f => f.rig && f.rig.hb && f.rig.weapon && f.rig.g.wpn === 'sword'); let t = 7e5;
+  const tick = n => { for (let i = 0; i < n; i++) tickPeople(1 / 60, t += 17); };
+  const read = f => { const rig = f.rig, top = rig.root.parent || rig.root; top.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(rig.weapon), c = b.getCenter(new THREE.Vector3());
+    const wr = rig.hb.map.find(([j]) => j === 'wrR')[1].getWorldPosition(new THREE.Vector3()), inv = new THREE.Matrix4().copy(rig.root.matrixWorld).invert();
+    const fw = c.clone().applyMatrix4(inv).z - wr.clone().applyMatrix4(inv).z; return { top: +(b.max.y - wr.y).toFixed(2), ahead: +(fw * rig.root.getWorldScale(new THREE.Vector3()).z).toFixed(2), k: +(rig._srK || 0).toFixed(2) }; };
+  W.forEach(f => { f.e.alert = false; }); tick(90); const a = W.map(f => [f.n, read(f)]);
+  W.forEach(f => { f.e.alert = true; }); tick(90); const b = W.map(f => [f.n, read(f)]); return { a, b }; });
+console.log('  rest:', JSON.stringify(rest));
+check(`a sword is carried lowered until its foe wakes: its top ${rest.a.map(([n, r]) => r.top).join(', ')} m over the wrist and the blade forward of the fist (${rest.a.map(([n, r]) => r.ahead).join(', ')} m); woken, plumb within 1.5 s (${rest.b.map(([n, r]) => r.top).join(', ')} m)`,
+  rest.a.length >= 2 && rest.a.every(([, r]) => r.top < .15 && r.ahead > .15 && r.k === 1) && rest.b.every(([, r]) => r.top > .6 && r.k < .01), rest);
+
 // Session 2092 (Michael's B on #1278, the weapon's edge carries it): at the tell's height the builder's body keeps its own colours and
 // what the foe holds is lit, gold for a light blow and red for a heavy one: a blade's two edges, an axe's or a spear's head round its
 // outline, a blunt head or a staff's top in a skin; an unarmed foe's right hand carries the glare. All of it goes out with the tell
