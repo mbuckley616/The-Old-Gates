@@ -324,7 +324,7 @@ function spawnFaolchu(){
   // ZONE_BUILDERS.overworld.sceneGet returns owBurnedScene; before, owScene.
   const sc = (typeof owBurnedScene!=='undefined' && owBurnedScene)
              ? owBurnedScene
-             : owScene;
+             : owSceneNow();
   const e = keyFoe(faolchuAt(sc, sx, sz, ey), 'ashenmoor:faolchu');
   ZE.push(e);
   // Also push into ZONES.overworld.enemies so a zone re-entry that re-reads
@@ -412,7 +412,7 @@ function spawnLesserFaolchu(parentBoss){
   const sc = (parentBoss && parentBoss.mesh && parentBoss.mesh.parent) // S271 — the boss's own scene (the world's, in the world)
              || ((typeof owBurnedScene!=='undefined' && owBurnedScene)
              ? owBurnedScene
-             : owScene);
+             : owSceneNow());
   sc.add(g);
   const el = new THREE.PointLight(lesserDef.light, 0.6, 4);
   el.position.set(sx, ey+0.5, sz);

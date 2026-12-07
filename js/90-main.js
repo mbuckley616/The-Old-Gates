@@ -1,5 +1,10 @@
 
-buildOW();buildForest();buildHearthwick();buildBealachSouth();buildIronhaven();buildDungeon(PORTALS[0]);buildViewmodel();buildShieldViewmodel();buildSpellOrbTemplates();scene=owScene;
+// S3142 — the new look builds none of the five 1.0 zones at boot and starts on an empty black scene: the old Ashenmoor was the first
+// scene the page drew, faint behind the title and whole behind a playtest link's load (Michael, 7 Dec 2026). goToZone and the fallbacks
+// (owSceneNow) still build one the first time something sends you there. The old look keeps its boot as it was.
+if(window.OG_LOOK==='new'){scene=new THREE.Scene();scene.background=new THREE.Color(0);}
+else{buildOW();buildForest();buildHearthwick();buildBealachSouth();buildIronhaven();}
+buildDungeon(PORTALS[0]||WORLD_DUNGEONS.filter(e=>e.zone==='overworld'&&e.kind!=='fort_door').map(makePortalDef)[0]); /* S3142 — the same first gate buildOW put in PORTALS */buildViewmodel();buildShieldViewmodel();buildSpellOrbTemplates();if(window.OG_LOOK!=='new')scene=owScene;
 // v80 — expose the streamed-world entry as a dev shortcut (paste in console): devWorld()
 window.devUnlockAll=function(){return WORLD.devUnlockAll();};
 window.devGold=function(n){n=(n==null?1000:+n)|0;gold+=n;updateHUD();showMsg(`+${n} gold (dev)`,'#e8d8a0');return gold;};

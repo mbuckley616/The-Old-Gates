@@ -887,7 +887,8 @@ function _applyZoneFromSave(d){
   lid='overworld'; blocking=false; staggered=[];
   currentHouse=null; // v61ae: belt-and-suspenders — ensure no stale interior state from prior session
   // v80 — a world game restores by LOCATION: into the world at the place's door, then back into the place itself
-  if(typeof WORLD!=='undefined'&&(d.worldGame||d.where||d.wret||sz==='dungeon'||(d.wS&&(d.wS.people!=null||d.wS.towns!=null)))){
+  // S3142 — on the new look every save restores into the world: a 1.0 save in Ashenmoor, the Deepwood or Ironhaven starts at the world's spawn, as an old save with no place does
+  if(typeof WORLD!=='undefined'&&(window.OG_LOOK==='new'||d.worldGame||d.where||d.wret||sz==='dungeon'||(d.wS&&(d.wS.people!=null||d.wS.towns!=null)))){
     const W=d.where||(d.wret?Object.assign({kind:'world'},d.wret):null);
     let r=(W&&W.kind==='world')?W:(W&&W.door)?W.door:(d.wret||null);
     // S455 — saved in a place the lakes were laid over (S452 moved 42 to the shore): the spot goes with the place, door and all
@@ -923,7 +924,7 @@ function _applyZoneFromSave(d){
       scene=owBurnedScene;
       showZoneName('🔥 Ashenmoor — Ruins');
     } else {
-      scene=owScene;
+      scene=owSceneNow();
       showZoneName('🌿 Village of Ashenmoor');
     }
     activeZoneId='overworld'; ZE=[]; ZB=[];

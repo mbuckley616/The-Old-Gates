@@ -532,7 +532,7 @@ function exitInterior(){
     // "visually-Ashenmoor-but-gameplay-says-Hearthwick" desync on inn exit.
     const zb=(typeof ZONE_BUILDERS!=='undefined')?ZONE_BUILDERS[fromZone]:null;
     if(zb){
-      scene=zb.sceneGet()||owScene;
+      if(zb.builder&&!zb.sceneGet())zb.builder();scene=zb.sceneGet()||owSceneNow(); /* S3142 — the old zones are built when first visited */
       ZE=(ZONES[fromZone]&&ZONES[fromZone].enemies)||[];
       ZB=[];
       showZoneName(zb.displayName||'—');
@@ -543,7 +543,7 @@ function exitInterior(){
       }
     } else {
       // Fallback — unknown zone id, stay safe
-      scene=owScene;ZE=[];ZB=[];
+      scene=owSceneNow();ZE=[];ZB=[];
       showZoneName('🌿 Village of Ashenmoor');
     }
     document.getElementById('fbtn').style.display='block';
