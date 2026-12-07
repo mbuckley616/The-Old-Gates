@@ -835,13 +835,13 @@ Object.assign(JUMPS,{
   'owl-perch':{name:'The owl in the tree',q:'Does the owl read as sitting on a branch of its tree, at a height an owl would choose, and does it leave the branch well when you come near?',
     at:{x:12773,z:24373,look:[0,-20]},hour:23,weather:'clear',level:3,
     setup(){jumpOwlClear();const t=jumpOwlTree(),x=t?t.x:px-Math.sin(yaw)*26,z=t?t.z:pz-Math.cos(yaw)*26;const e=keyFoe(buildZoneEnemy(sc,STATIC_SOL,x,z,'Tawny Owl',null,{tier:1,key:'jump:owl',island:'gatelands'}),'wild:jump:owl');
-      if(e&&ZONES.world.enemies.indexOf(e)<0)ZONES.world.enemies.push(e); /* S3126 — in the foes' list, so it ticks: it leaves its branch when you come near */
+      if(e&&ZONES.world.enemies.indexOf(e)<0)ZONES.world.enemies.push(e); /* S3127 — in the foes' list, so it ticks: it leaves its branch when you come near */
       if(e&&owlPerchStep(e,e._w||(e._w={mode:'graze',t:1}))&&e._perch){const P=e._perch,ey=worldH(px,pz)+(typeof _eyeHeightCur==='number'?_eyeHeightCur:1.6);yaw=Math.atan2(-(P.x-px),-(P.z-pz));pitch=Math.atan2(P.y-ey,Math.hypot(P.x-px,P.z-pz));}
       if(typeof sheathWeapon==='function')sheathWeapon();},
     demo:[{s:4},{s:5,keys:['KeyW']},{s:3}]},
   // S3111 — the greylag geese (Michael's A on #2526): the gaggle the plains chunk 219,372 rolls at noon on seed 1 (the one `wildlife` reads),
   // 35 m ahead; the demo stands, then walks at them until they rise together
-  // S3126 — the critic's 7 Dec play: the old spot (14070, 23866) stood on the hill's brow 21–30 m from three Wolves, with the geese under the brow
+  // S3127 — the critic's 7 Dec play: the old spot (14070, 23866) stood on the hill's brow 21–30 m from three Wolves, with the geese under the brow
   // out of the frame. Now 28 m below the gaggle on its south-east side (past the 20 m a goose sees you from), looking up the slope at it, the
   // weapon sheathed as in a room's jump (S3117; H draws it): the Wolves 62–68 m off behind the geese, the Boar 52 m below, the Bandits' camp
   // 90 m east; walking at the geese takes you away from the Boar and the camp
@@ -851,7 +851,7 @@ Object.assign(JUMPS,{
       if(typeof sheathWeapon==='function')sheathWeapon();},
     demo:[{s:4},{s:6,keys:['KeyW']},{s:3}]}
 });
-// S3126 — the owl's tree for `owl-perch` (the critic's 7 Dec play: it arrived flying at your head, never perched). owlPerchFind takes the tree
+// S3127 — the owl's tree for `owl-perch` (the critic's 7 Dec play: it arrived flying at your head, never perched). owlPerchFind takes the tree
 // nearest the spot it is given within 30 m, and in this wood the nearest to a spot 22 m ahead stood 2 m from you, inside the 20 m it sees you
 // from, so it fled on the first tick. The tree is picked here: the nearest past 23 m within 25° of ahead (up to 32 m) that takes a perch, and the owl is
 // built 0.3 m from its trunk on your side, so owlPerchFind finds that tree and sets it on the branch facing you.

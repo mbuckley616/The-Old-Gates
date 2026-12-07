@@ -81,7 +81,7 @@ export async function jumpSuite(shard, of) {
       const cows = farm.filter(b => /Cow/.test(b.n) && b.d < 20 && b.ahead > .5), hens = farm.filter(b => /Hen/.test(b.n) && b.d < 70);
       check(`animals: Salthaven's stock in view on arrival (${cows.length} cows ahead within 20 m, ${hens.length} hens within 70 m)`, cows.length >= 2 && hens.length >= 2, farm);
     }
-    // S3126 — the critic's 7 Dec play: the gaggle in view below you with no foe near, the owl on its branch ahead past the 20 m it sees you from
+    // S3127 — the critic's 7 Dec play: the gaggle in view below you with no foe near, the owl on its branch ahead past the 20 m it sees you from
     if (id === 'gaggle' || id === 'owl-perch') {
       await g.spin(null, 60);
       const w = await page.evaluate(() => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
@@ -89,9 +89,9 @@ export async function jumpSuite(shard, of) {
           return { n: e.baseName || e.name, wild: !!e.wild, d: +d.toFixed(1), ahead: +((dx * fx + dz * fz) / (d || 1)).toFixed(2), mode: e._w && e._w.mode, perch: !!e._perch }; }).filter(e => e.d < 60); });
       const foes = w.filter(e => !e.wild && e.d < 45);
       if (id === 'gaggle') { const geese = w.filter(e => /Goose/.test(e.n) && e.d > 20 && e.d < 40 && e.ahead > .8 && e.mode !== 'fly' && e.mode !== 'flee');
-        check(`gaggle: ${geese.length} geese grazing ahead 20–40 m off, ${foes.length} foes within 45 m (S3126)`, geese.length >= 3 && !foes.length, w); }
+        check(`gaggle: ${geese.length} geese grazing ahead 20–40 m off, ${foes.length} foes within 45 m (S3127)`, geese.length >= 3 && !foes.length, w); }
       else { const owl = w.find(e => e.n === 'Tawny Owl');
-        check(`owl-perch: the owl perched ${owl && owl.d} m ahead, past the 20 m it sees you from, ${foes.length} foes within 45 m (S3126)`, owl && owl.perch && owl.mode !== 'fly' && owl.d > 20 && owl.ahead > .8 && !foes.length, w); }
+        check(`owl-perch: the owl perched ${owl && owl.d} m ahead, past the 20 m it sees you from, ${foes.length} foes within 45 m (S3127)`, owl && owl.perch && owl.mode !== 'fly' && owl.d > 20 && owl.ahead > .8 && !foes.length, w); }
     }
     // S3064 — the systems lane's backfill four: each stands where its question is asked
     if (J_SYS[id]) { const s = await page.evaluate(() => { const e = window._lairBoss, X = WORLD.intBox, m = typeof intNPCMesh !== 'undefined' && intNPCMesh;
