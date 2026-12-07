@@ -108,7 +108,9 @@ check('your blows land on him indoors', hit.hp < hit.hp0, hit);
 const h0 = await page.evaluate(() => { PHP = Math.round(maxHP * .2); const h = worldState.gameTimeAbsMinutes; WORLD.tickInterior(1 / 60, performance.now()); return h; });
 const y = await dlg();
 await page.evaluate(() => { const b = [...document.querySelectorAll('#dlg-choices > *')].find(x => /The stocks/.test(x.textContent)); if (b) b.click(); });
-await page.waitForTimeout(9000); await g.hide();
+// (S3128: a fixed 9 s here; the clock moves in the stocks' doFade callback, after the room's own exit fade, and on the 6 Dec weekly
+// run's slow runner the room was left with the clock still unmoved, `mins` 0. Wait for the move itself.)
+await page.waitForFunction((h0) => !isInterior() && worldState.gameTimeAbsMinutes - h0 >= 59, h0, { timeout: 90000 }).catch(() => {}); await g.hide();
 const cells = await page.evaluate((h0) => ({ inside: isInterior(), zone: activeZoneId, mins: Math.round(worldState.gameTimeAbsMinutes - h0), fine: WORLD.bountyAt('dunmore'), guards: ZONES.world.enemies.filter(e => e._guard && !e.dead).length }), h0);
 console.log('yield', JSON.stringify(y), JSON.stringify(cells));
 check(`at a fifth of health he offers the yield; the stocks take you out of the room, ${cells.mins} minutes, the fine cleared`, (y.choices || []).some(x => /The stocks \(\d h\)/.test(x)) && !cells.inside && cells.zone === 'world' && cells.mins >= 60 && cells.mins <= 6 * 60 + 60 && cells.fine === 0 && cells.guards === 0, { y, cells });
