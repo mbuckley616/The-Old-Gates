@@ -2078,6 +2078,9 @@ function kidsTick(now,dt){const C=KIDS;if(!C.on||typeof WORLD==='undefined'||typ
     if(K.G==='spar'&&K.mate){const mu=(((t-K.T0)/per+(K.mate.k?.5:0))%1+1)%1;P.blk=mu<.32?Math.sin(Math.min(1,mu/.3)*Math.PI):0;}
     g.updateMatrixWorld(true);
     const pR=kidPalm(rig,'R'),pL=kidPalm(rig,'L'),shown=!!pR;
+    /* S3136 — a child not drawn while the builder's body waits (hbHid, S2661: nearer than HBODY.near) takes its toys out of sight too: the
+       hoop rolled round the square on its own, and a doll, a kite and its line, the horse on its string and a pair's ball hung where no child stood */
+    const hid=!!rig.hbHid;for(const o of [K.hoop,K.doll,K.kite,K.line,K.horse,K.str])if(o)o.visible=!hid;if(K.ball)K.ball.visible=!hid&&!(K.mate&&K.mate.rig.hbHid);
     if(K.stick){K.stick.visible=shown;if(shown&&K.hoopAt){const d=K.hoopAt.clone().sub(pR.p),L=d.length()+.12;kidPlace(K.stick,pR.p.clone().addScaledVector(d,-.12/(L-.12)),d,fw);K.stick.matrix.scale(new V(1,L,1));}}
     if(K.doll){const ch=g.position.clone().add(new V(0,(rig.g.height||1)*.78*SCALE.PERSON_MODEL*.92,0)).addScaledVector(fw,.17);if(pR&&pL)ch.copy(pR.p).lerp(pL.p,.5).add(new V(0,.05,0)).addScaledVector(fw,.03);kidPlace(K.doll,ch,new V(0,1,0).addScaledVector(fw,-.2),fw);}
     if(K.sword){K.sword.visible=shown;if(shown)kidPlace(K.sword,pR.p,pR.k.clone().addScaledVector(up,.9),pR.n);}
