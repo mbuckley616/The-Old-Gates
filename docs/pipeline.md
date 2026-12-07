@@ -30,6 +30,10 @@ and the PRs queued 8 to 31 minutes behind each one. So:
   weekly run's runners differ by up to 2.8 times in speed, and 150 cut eight of twenty shards on 15 Nov). A full run takes up to 32 shards,
   a pull request up to 20 (Session 2903: 240 still cut five of twenty on 29 Nov, each 112 minutes by the table; at 32 a shard is 70,
   and the twelve past GitHub's twenty jobs at once wait for a free runner).
+- **A suite's time cap follows the runner** (Session 3122). `tests/run.mjs` used to kill any suite at 900 s; on the weekly run of
+  6 Dec that killed both tries of ten suites in which no check failed, on runners 1.9 to 2.7 times slower than the table. A suite's
+  cap is now 2.5 times its `tests/times.json` seconds at the shard's measured speed (what its suites have taken so far against the
+  table, between 1 and 4), never under 900 s nor over 1,800. A hung suite costs up to twice what it did; a slow one finishes.
 
 ## How a PR merges now
 - **`automerge`** (`.github/workflows/automerge.yml`, `scripts/automerge.mjs`) runs when a check finishes and every fifteen
