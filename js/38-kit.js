@@ -9660,7 +9660,7 @@ function aurenneOrrery(hAt, o = {}) {
       bx('tower', IX0 - .55, IX0 + .45, HI + RH - .6, HI + RH + 1.5, ZM - .45, ZM + .45); bx('dress', IX0 - .65, IX0 + .55, HI + RH + 1.5, HI + RH + 1.7, ZM - .55, ZM + .55);
       farBox(0, HI, (Z0 + Z1) / 2, X1 - X0, MH, Z1 - Z0, 0, TWc);
       /* S3126: the far roof is the near one's shape, a ridge east to west between two gables, not a flat slab under the parapet */
-      { const sh = new THREE.Shape([V(EZ0 - RO, 0), V(EZ1 + RO, 0), V(ZM, RH + .15)]), rg = new THREE.ExtrudeGeometry(sh, { depth: IX1 - IX0 + .7, bevelEnabled: false }).toNonIndexed();
+      { const sh = new THREE.Shape([V(EZ0 - RO, 0), V(EZ1 + RO, 0), V(ZM, RH + .15)]), rg = new THREE.ExtrudeGeometry(sh, { depth: IX1 - IX0 + .7, bevelEnabled: false });
         rg.translate(0, 0, -(IX1 - IX0 + .7) / 2); rg.rotateY(-Math.PI / 2); rg.translate(0, HI, 0); far.push([rg, kitTone(M.slate)]); } }
     // the vault over the hall: the spandrels and the first floor's bed as one solid, its soffit a half round across the hall's width; turf on it
     { const sh = new THREE.Shape(); sh.moveTo(-VR, VS); sh.lineTo(-VR, FY1); sh.lineTo(VR, FY1); sh.lineTo(VR, VS); sh.absarc(0, VS, VR, 0, Math.PI, false);
