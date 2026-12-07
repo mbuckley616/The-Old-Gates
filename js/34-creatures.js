@@ -414,6 +414,33 @@ BIRD['Tawny Owl']={len:.35,col:0x7a5a3a,hop:.8};
 // wild: 0.95 m beak to tail, its neck up in an S standing and stretched out ahead aloft (the kit's neckFly). Its plan walks, stands and
 // soars, so fast it walks and lifted it flies. Nothing places it yet: a goose on a lough or a farm's pond is the spawn's (the systems builder's)
 BIRD['Greylag Goose']={len:.95,col:0x8a8478,hop:1.2};
+// Session 3125: a grazing bird crops the grass (the `gaggle` jump's question: "geese grazing together"). The wild tick's `graze` (42-zone-
+// enemies.js) is a stand, and the kit's stand carries a goose's neck up in its S, so the gaggle at noon stood five sentries, heads up, for
+// as long as it grazed. Now, standing in `graze`, it feeds in bouts: the neck bowed forward and down (BIRD_GRAZE.neck, radians a bone from
+// the base, the head turned back by `head` so the bill meets the grass), quick nips at `rate` a second while it is down, and between bouts
+// the head up to look about, `down` and `up` seconds (a range each, cosmetic, so Math.random). Eased in and out by `tau`; never through the
+// ground (the head held `min` over the terrain under it, the bend scaled back on a rising slope; on a falling one the body tips forward
+// over its legs, up to `reach`, to the grass below the feet). Startled, walking or aloft it is the
+// kit's pose as before. 0 bones, 0 triangles, 0 draws
+const BIRD_GRAZE={'Greylag Goose':{neck:[1.5,.7,.3],head:-.6,peck:.16,rate:2.4,down:[2.5,7],up:[1,3.5],tau:.3,min:.06,reach:.35}};
+const _GZV=new THREE.Vector3(),_GZP=new THREE.Vector3();
+function hcBirdGraze(rig,e,gait,now,dt){const Z=BIRD_GRAZE[rig.name];if(!Z)return;const H=rig.hc,C=H&&H.C;if(!C)return;
+  const nk=C.B.chains.neck,hd=C.byName.head;if(!nk||!hd)return;const W=e._w;
+  const on=gait==='stand'&&!!W&&W.mode==='graze'&&!e.perch&&!e.dead;
+  if(rig.gzT==null){rig.gzT=Math.random()*Z.up[1];rig.gzDown=false;rig.gzW=0;rig.gzO=Math.random()*6;}
+  rig.gzT-=dt;if(rig.gzT<=0){rig.gzDown=!rig.gzDown;const R=rig.gzDown?Z.down:Z.up;rig.gzT=R[0]+Math.random()*(R[1]-R[0]);}
+  rig.gzW+=((on&&rig.gzDown?1:0)-rig.gzW)*Math.min(1,dt/Z.tau);const w=rig.gzW;rig.grazing=w;if(w<.002)return;
+  const pk=Z.peck*Math.max(0,Math.sin(Math.PI*2*Z.rate*now+rig.gzO))**2,last=nk.length-1;
+  const bend=f=>{for(let k=0;k<nk.length;k++)C.byName[nk[k]].rotation.x+=f*((Z.neck[k]||0)+(k===last?pk:0));hd.rotation.x+=f*Z.head;C.byName[nk[0]].updateMatrixWorld(true);};
+  const ter=(x,z)=>typeof activeTerrainH==='function'?activeTerrainH(x,z):-1e9;
+  const clear=()=>{hd.getWorldPosition(_GZV);return _GZV.y-ter(_GZV.x,_GZV.z)-Z.min;}; /* the head's height over the ground under it, past `min` */
+  /* the largest share of a move (0 to `hi`) that keeps the head clear: the head's height is not linear in it, so five halvings */
+  const fit=(move,hi)=>{move(hi);if(clear()>=0)return;let lo=0,at=hi;for(let i=0;i<5;i++){const m=(lo+hi)/2;move(m-at);at=m;if(clear()>=0)lo=m;else hi=m;}move(lo-at);};
+  fit(bend,w);
+  /* on falling ground the grass is under the feet's level: the body tips forward over its legs (up to `reach`), by the head's lever off the
+     spine's root; bowing the neck on would only swing the head back under the breast */
+  const gap=clear()-.02,sp=C.byName[C.B.spineNames[0]];
+  if(gap>0){const P=sp.getWorldPosition(_GZP),lev=Math.max(.15,Math.hypot(_GZV.x-P.x,_GZV.z-P.z));fit(f=>{sp.rotation.x+=f;sp.updateMatrixWorld(true);},w*Math.min(Z.reach,gap/lev));}}
 const BIRD_DIVE={circle:'soar',climb:'soar',tell:'soar',dive:'stoop',low:'strike',tellBeat:1.8};
 function birdStandIn(len,col){const k=len/.535,parts=[],M=new THREE.Matrix4(),put=(geo,x,y,z,sx,sy,sz,rx)=>{M.makeRotationX(rx||0);
     const g=geo.index?geo.toNonIndexed():geo;g.applyMatrix4(new THREE.Matrix4().makeScale(sx,sy,sz).premultiply(M).premultiply(new THREE.Matrix4().makeTranslation(x*k,y*k,z*k)));parts.push(g);};
@@ -452,6 +479,7 @@ function hcBirdPose(rig){const H=rig.hc,e=rig.e,g=e&&e.mesh;if(!H||!g||e.dead)re
   // aloft the kit lifts its body by the plan's flyH: the group's own height is the flight, so the lift is taken back off
   if(gait==='soar'||gait==='stoop'||gait==='strike'){if(H.fly==null){C.root.updateMatrixWorld(true);const s0=C.byName.spine0;H.fly=s0?C.root.worldToLocal(s0.getWorldPosition(new THREE.Vector3())).y-H.spineY0:0;}H.W.position.y=H.y0-H.fly*H.f;}
   else H.W.position.y=H.y0;rig.gaitNow=gait;
+  hcBirdGraze(rig,e,gait,now,dt); /* S3125 — a grazing goose crops the grass */
   // S2120 — a fighting bird's wind-up red and a parry's gold, lit on the stand-in (the far level, hidden near), on the kit's hide too, as hcFishPose does
   if(e.flier){const m=rig.mesh.material,em=m&&m.emissive?m.emissive.getHex():0;if(em!==H.em){H.em=em;for(const o of H.hide)for(const x of Array.isArray(o.material)?o.material:[o.material])if(x.emissive)x.emissive.setHex(em);}}}
 // Session 1712: the trout (L3's last common animal, OG-084: "trout; Rock Trout"). A fish has no legs for the wolf's driver, so it has

@@ -204,6 +204,18 @@ console.log('  goose:', JSON.stringify(goose));
 check(`the greylag goose wears the kit's (${goose.plan}, ${goose.bones} bones, ${goose.tris} triangles, ${goose.len} m beak to tail, keyed ${goose.key}); still ${goose.seen && goose.seen.still}, 0.4 m/s ${goose.seen && goose.seen.slow}, 1.6 m/s ${goose.seen && goose.seen.fast}, 4 m up ${goose.seen && goose.seen.up}; its neck ${goose.neck && goose.neck[0]}° up standing, ${goose.neck && goose.neck[1]}° aloft`,
   !goose.fail && goose.plan === 'game:Greylag Goose' && goose.key === 'wild' && goose.seed === goose.want && goose.bones > 16 && goose.tris < 8000 && !goose.wolf && Math.abs(goose.len - .95) < .05 && Math.abs(goose.low) < .01 &&
   goose.seen.still === 'stand' && goose.seen.slow === 'walk' && goose.seen.fast === 'walk' && goose.seen.up === 'soar' && goose.moved.every(m => m > .01) && goose.neck[0] > 40 && goose.neck[1] < goose.neck[0] - 25, goose);
+// Session 3125: a goose standing in the wild tick's `graze` crops the grass in bouts (BIRD_GRAZE, hcBirdGraze): its head comes down to the
+// ground and no further (BIRD_GRAZE.min over the terrain under it), and startled (the tick's `flee`) it is the kit's stand again, neck up
+const graze = await page.evaluate(() => { const { rig, G, e } = _GO, C = rig.hc && rig.hc.C, t0 = performance.now; if (!C) return { fail: true }; let i0 = 0;
+  const run = n => { for (let i = 0; i < n; i++) { i0++; performance.now = () => 9.1e5 + i0 * 1000 / 60; try { hcBirdPose(rig); } finally { performance.now = t0; } } };
+  const head = () => { C.rig.updateMatrixWorld(true); const V = C.byName.head.getWorldPosition(new THREE.Vector3()); return +(V.y - activeTerrainH(V.x, V.z)).toFixed(3); };
+  G.position.y = WORLD.worldH(G.position.x, G.position.z); G.updateMatrixWorld(true); run(10); const up = head();
+  e._w = { mode: 'graze', t: 99 }; rig.gzT = .001; rig.gzDown = false; const lows = []; for (let k = 0; k < 6; k++) { run(20); lows.push(head()); }
+  const w = +rig.grazing.toFixed(2); e._w.mode = 'flee'; run(90); const back = head(), w2 = +rig.grazing.toFixed(3); delete e._w; run(5);
+  return { up, lows, w, back, w2, min: BIRD_GRAZE['Greylag Goose'].min }; });
+console.log('  graze:', JSON.stringify(graze));
+check(`a grazing goose bows to the grass (its head ${graze.up} m over the ground standing, ${graze.lows && graze.lows.slice(-3).join(', ')} m cropping, never under ${graze.min}) and is upright again when startled (${graze.back} m)`,
+  !graze.fail && graze.w > .95 && graze.lows.slice(-3).every(h => h >= graze.min - .005 && h < .2) && graze.up > .45 && graze.back > .45 && graze.w2 < .01, graze);
 await page.evaluate(() => { _GO.G.parent.remove(_GO.G); });
 await page.evaluate(() => { const a = _B[0].G, b = _B[_B.length - 1].G, mx = (a.position.x + b.position.x) / 2, mz = (a.position.z + b.position.z) / 2, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   for (const { G } of _B) G.position.y = WORLD.worldH(G.position.x, G.position.z); px = mx - fx * 5; pz = mz - fz * 5; pitch = -.24; });
