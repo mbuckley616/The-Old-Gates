@@ -753,6 +753,8 @@ function jumpAnchor(k){if(JUMP_AT[k])return JUMP_AT[k];let r=null;
   else if(k==='coast-w'){const t=siteAnywhere('hearthwick');if(t){let x=t.x;for(let n=0;n<2000&&worldH(x,t.z)>SEA_Y;n++)x-=5;r={x,z:t.z};}}
   else if(k==='fens'){const st=typeof wonderFensSite==='function'?wonderFensSite():null,L=st&&wonderFensLand(st);
     if(L&&L.way.length>40){const [x,z]=wonderToWorld(st,L.way[12][0],L.way[12][1]),[lx,lz]=wonderToWorld(st,L.way[40][0],L.way[40][1]);r={x,z,look:[lx-x,lz-z]};}}
+  else if(k==='veilwood'){const st=typeof wonderVeilSite==='function'?wonderVeilSite():null,L=st&&wonderVeilLand(st); /* S3120 — on the track, 44 m short of the chapel's door, looking at it */
+    if(L){const [x,z]=wonderToWorld(st,L.view[0],L.view[1]);r={x,z,look:[st.x-x,st.z-z]};}}
   return (JUMP_AT[k]=r||{x:0,z:0});}
 function jumpGateFront(seed,f){const G=typeof RING_GATES!=='undefined'&&RING_GATES.get(seed);if(!G)return false;
   px=G.ox+Math.sin(G.ry)*f;pz=G.oz+Math.cos(G.ry)*f;yaw=Math.atan2(-(G.ox-px),-(G.oz-pz));return true;}
@@ -761,6 +763,8 @@ Object.assign(JUMPS,{
     at:{site:'portclare',dx:0,dz:4,look:[0,-40]},hour:12,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
   'fens-boardwalk':{lane:'look',name:'The Wildbloom Fens’ boardwalk',q:'Does the fen read as wet ground with a way through it, and is the walk easy to follow?',
     get at(){const A=jumpAnchor('fens');return {x:A.x,z:A.z,look:A.look};},hour:11,weather:'clear',demo:[{s:1.5},{s:8,keys:['KeyW']}]},
+  'veilwood-chapel':{lane:'look',suite:'veilwood',name:'The Veilwood’s chapel at dusk',q:'Does the wood read as OG-099’s haunted wood (dead trees, mist, the wisps and the cold window), and is it still a place you would walk into?',
+    get at(){const A=jumpAnchor('veilwood');return {x:A.x,z:A.z,look:A.look};},hour:19.5,weather:'clear',demo:[{s:1.5},{s:8,keys:['KeyW']}]},
   'qarara-dusk':{lane:'look',name:'Qarara at dusk',q:'Do the church, the towers and the houses light up as the sun goes down?',
     at:{site:'c7_1_s1',dx:0,dz:0,look:[-40,0]},hour:18.5,weather:'clear',demo:[{s:1.5},{s:6,keys:['KeyW']}]},
   'gatelands-valley':{lane:'look',name:'A Gatelands valley',q:'Does the valley read as P10b’s green valley (OG-147): green land, clear sky, haze in the distance?',

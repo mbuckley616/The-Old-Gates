@@ -14128,7 +14128,144 @@ function aurenneOrrery(hAt, o = {}) {
     }
     return { land, build };
   })();
-  return { stream, hashKey, mergeByMaterial, dayGlow: DAYGLOW, gateSpill: GM_SPILL, places: { gatemouth: lesserGateMouth, gatemouthShape: gateMouthShape, gatemouthMats: gateMouthMats, abbey: gatelandsAbbey, towerhouse: gatelandsTowerHouse, towercellar: gatelandsTowerCellar, towerpit: gatelandsTowerPit, cairn: gatelandsCairn, cave: gatelandsCave, cavemouth: gatelandsCaveMouth, cove: smugglersCove, coveEscape, grotto: aurenneGrotto, mine: markMine, minehead: markMineHead, mill: gatelandsMill, lighthouse: gatelandsLighthouse, lighthouseLit, shipyard: gatelandsShipyard, shipyardShape, shipyardFoot: SY, mineheadShape: mineHeadShape, aqueduct: aurenneAqueduct, carriage: gatelandsCarriage, hunters: markHuntersCamp, charcoal: gatelandsCharcoalCamp, cellar: gatelandsCellar, erratic: gatelandsErratic, shepherd: gatelandsShepherdHut, peat: gatelandsPeatCamp, cabin: markHuntingCabin, logging: markLoggingCamp, unfinished: markUnfinishedCamp, merchants: gatelandsMerchantCamp, expedition: aurenneExpedition, falls: gatelandsFalls, watchtower: aurenneWatchtower, icemouth: markIceMouth, hollow: markHollowBelow, inlet: aurenneCove, whale: seaWhaleFall, arches: seaDrownedArches, village: seaSunkenVillage, quarter: seaSunkenQuarter }, wonders: { skyfall: markSkyfall, orrery: aurenneOrrery, lough: gatelandsLough, ring: weaverRingRuin, northlight: northlightAltarRuin, spires: drownedSpiresRuin, isles: gateIslesRuin, aqueducts: aqueductsRuin, aqueductsPlan, frostborn: frostbornRuin, frostbornLand, scarred: scarredGateRuin, stormwatch: stormwatchRuin, stormwatchLand, ridge: shatteredRidge, fens: wildbloomFens.build, fensLand: wildbloomFens.land, gatePiece, weaverDoor, carving: stoneCarving }, halls: { fixtures: hallFixtures }, props: { bench: joinerBench, butt: contestButt, butts: contestButts, ring: contestRing, bursar: bursarTable, saffron: caravanScale, stocks: parishStocks, trunk: felledTrunk, stump: treeStump, claycut: clayCut, coach: roadCoach, camp: campGear, fire: campFire, rack: workRack, clay: clayFitting, still: stillFitting, garden: houseGarden, leanto: yardLeanTo, crater: starCrater, skypine: skywoodPine, sigilstone: scriptStone, oysters: oysterBed }, ships: { SWATCHES: SHIP_SWATCHES, swatch: shipSwatch, black: shipBlack, BANNERS: SHIP_BANNERS, banner: shipBanner, ballista: shipBallista, fitBallista: shipFitBallista, sideGroups: shipSideGroups, sloop: glSloop, sloopBase, cutter: mkCutter, cutterBase, caravel: mkCaravel, caravelBase, cog: mkCog, cogBase, galleon: mkGalleon, galleonBase }, texturesMade: () => Object.keys(TEX).length, signsMade: () => Object.keys(SIGNS).filter(k => !PANEL_KEY.test(k)).length, panelsMade: () => Object.keys(SIGNS).filter(k => PANEL_KEY.test(k)).length,
+  // S3120 — the Veilwood (Michael's C on #2481: "as drawn, at dusk"; OG-099's tenth panel, a dark haunted wood with ruins; the concept
+  // artist's veilwood.js, 5 Dec 2026), for the world on one wood of the Gatelands (82's wonderVeilSite). The prototype's frame moved so the
+  // chapel's middle is the origin: its altar to +x, the track in from +z (the prototype's south-west), 250 m long, past the lone arch to the
+  // west door. The wood's live oaks are the world's own (the scatter, one in five standing dead within 230 m by 80's veilDeadAt), so the kit
+  // holds what the world has not: the roofless chapel in its dell, the arch, the ringed cross and the fallen stones, the ivy, the dead ring
+  // (every tree within 34 m dead and leaning away from the chapel, 6° at the edge to 20° beside it), the dead bracken in it and the live
+  // bracken, holly and logs along the track, the mist between the trunks (in the dell and through the wood), and C's wisps at head height and
+  // the cold light in the east window, shown from dusk to dawn (night(on)). The prototype's colours were laid through an sRGB output; the
+  // game's is linear, so the stone's, the bark's and the mist's colour here is the prototype's raised by 1/2.2 (E), as the ridge's are; the
+  // plants' vertex colours are taken as they are, as the fens' are (raised, the bracken read washed out at noon).
+  //   PKIT.wonders.veilwoodLand() -> { ring, pad, dip(lx, lz), track, trackD(lx, lz, max), inSight(lx, lz), view, arch, box }
+  //   PKIT.wonders.veilwood(hAt, o) -> { group, tris, draws, trees: { dead, ring }, mist, wisps, sol: [{ x, z, hx, hz, ry }], light: { x, y, z }, night(on), tick(t) }
+  const veilwoodRuin = (function () {
+    const RING = 34, PAD = 13, DIP = 4, E = v => Math.pow(Math.max(0, v), 1 / 2.2);
+    const TRACK = [[-70, 240], [-58, 200], [-40, 164], [-44, 126], [-34, 90], [-22, 56], [-28, 28], [-20, 6], [-7.5, 0]], ARCH = [-27, 34];
+    let PTS = null, GRID = null;
+    function pts() { if (PTS) return PTS; const P = TRACK, out = [];
+      for (let i = 0; i < P.length - 1; i++) { const [x0, z0] = P[i], [x1, z1] = P[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0))); const pm = P[Math.max(0, i - 1)], pn = P[Math.min(P.length - 1, i + 2)];
+        for (let k = 0; k < n; k++) { const t = k / n, cr = (a, b, c, d) => .5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t); out.push([cr(pm[0], x0, x1, pn[0]), cr(pm[1], z0, z1, pn[1])]); } }
+      out.push(P[P.length - 1]); PTS = out; GRID = new Map(); PTS.forEach(([x, z], i) => { const k = Math.floor(x / 10) + ',' + Math.floor(z / 10); (GRID.get(k) || GRID.set(k, []).get(k)).push(i); }); return PTS; }
+    // the track's distance from a point, up to max (at most 10 m; max past it reads as max)
+    function trackD(x, z, max = 10) { const P = pts(), gx = Math.floor(x / 10), gz = Math.floor(z / 10); let d = max;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const L = GRID.get((gx + a) + ',' + (gz + b)); if (!L) continue; for (const i of L) { const e = Math.hypot(P[i][0] - x, P[i][1] - z); if (e < d) d = e; } }
+      return d; }
+    // the dell: the ground sinks DIP m at the chapel's middle, easing to nothing at the ring's edge (the prototype's 32 m gaussian cut at 34)
+    function dip(x, z) { const d = Math.hypot(x, z); if (d >= RING) return 0; const t = 1 - d / RING; return DIP * t * t * (3 - 2 * t); }
+    // the prototype's view point on the track (44 points short of the door) and the clear line from it to the chapel
+    const VIEW = () => pts()[pts().length - 44];
+    const inSight = (x, z) => { const [ax, az] = VIEW(), t = Math.max(0, Math.min(1, ((x - ax) * (0 - ax) + (z - az) * (0 - az)) / (ax * ax + az * az))); return Math.hypot(x - ax - t * (0 - ax), z - az - t * (0 - az)) < 3.5 + 6 * t; };
+    function land() { pts(); return { ring: RING, pad: PAD, dip, track: PTS, trackD, inSight, view: VIEW(), arch: ARCH, box: { r: 260 } }; }
+    const colour = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'uv'].includes(k)) g.deleteAttribute(k); return g; };
+    // veilwood.js's plants, the same streams; the bracken seven fronds of 3 by 4 quads (the prototype's nine of 6 by 8 cost 7.8 M triangles,
+    // its 4 by 5 read the same at 2 m; nine of 4 by 5 here, 2,900 plants, were 1.04 M of the wood's 1.17 M)
+    function plantGeo(kind) { const parts = [], R = stream('veilwood:plant:' + kind);
+      if (kind === 'bracken') for (let s = 0; s < 7; s++) { const L = .7 + R() * .5, g = new THREE.PlaneGeometry(.5, L, 3, 4); g.translate(0, L / 2, 0); const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) { const t = p.getY(i) / L, xx = p.getX(i) / .25, w = t < .3 ? .04 : Math.sin(Math.PI * (t - .3) / .7) * .95 + .05, pin = Math.abs(Math.sin(xx * 3.2 + t * 18)) * .4 + .6;
+          const a = t * 1.9, r = L * .62; p.setX(i, xx * .25 * w * pin); p.setZ(i, r * (1 - Math.cos(a)) * .9); p.setY(i, r * Math.sin(a) * .95 - Math.abs(xx) * .04); }
+        g.rotateY(s / 7 * 6.28 + R() * .4); parts.push(colour(g.toNonIndexed(), [.3 + R() * .1, .42 + R() * .08, .14])); }
+      if (kind === 'holly') for (let s = 0; s < 6; s++) { const r = .45 + R() * .3, g = new THREE.IcosahedronGeometry(r, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + (R() - .5) * .25; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); }
+        g.translate((R() - .5) * .8, .5 + s * .2 + R() * .2, (R() - .5) * .8); parts.push(colour(g.toNonIndexed(), [.06, .13 + R() * .04, .07])); }
+      if (kind === 'ivy') for (let s = 0; s < 14; s++) { const g = new THREE.CircleGeometry(.06 + R() * .04, 5); g.translate((R() - .5) * .9, (R() - .5) * .9, .01 + R() * .03); parts.push(colour(g.toNonIndexed(), [.08, .17 + R() * .06, .07])); }
+      if (kind === 'log') { const g = new THREE.CylinderGeometry(.28, .34, 7, 9, 3); g.rotateZ(Math.PI / 2); g.translate(0, .22, 0); parts.push(colour(g.toNonIndexed(), [.24, .2, .15]));
+        for (let s = 0; s < 18; s++) { const m = new THREE.IcosahedronGeometry(.12 + R() * .1, 0); m.scale(1, .4, 1); m.translate((R() - .5) * 6.5, .46, (R() - .5) * .3); parts.push(colour(m.toNonIndexed(), [.18, .3, .1])); } }
+      const g = mergeGeometries(parts); g.computeVertexNormals(); return g; }
+    // a dead tree: a grey trunk 9 to 13 m and two orders of bare branches, crooked (veilwood.js's deadGeo)
+    function deadGeo(v) { const R = stream('veilwood:dead:' + v), parts = [];
+      const limb = (from, dir, len, r0, depth) => { const g = new THREE.CylinderGeometry(r0 * .55, r0, len, depth ? 4 : 6, 1);
+        g.translate(0, len / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); g.translate(from.x, from.y, from.z); parts.push(g.toNonIndexed());
+        if (depth < 2) { const n = depth ? 2 : 3 + Math.floor(R() * 3); for (let i = 0; i < n; i++) { const t = .45 + R() * .5, at = from.clone().addScaledVector(dir, len * t), a = R() * 6.28, d = dir.clone().multiplyScalar(.6).add(new THREE.Vector3(Math.cos(a), .3 + R() * .5, Math.sin(a))).normalize();
+          limb(at, d, len * (.35 + R() * .25), r0 * .45, depth + 1); } } };
+      const H = 9 + R() * 4; let at = new THREE.Vector3(0, -.4, 0), r = .42;
+      for (let s = 0; s < 3; s++) { const d = new THREE.Vector3((R() - .5) * .25, 1, (R() - .5) * .25).normalize(), L = H / 3; limb(at, d, L, r, s === 2 ? 0 : 1); at = at.clone().addScaledVector(d, L); r *= .72; }
+      const g = mergeGeometries(parts); g.computeVertexNormals(); return g; }
+    let _mistTex = null;
+    function mistTex() { if (_mistTex) return _mistTex; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return (_mistTex = new THREE.CanvasTexture(c)); }
+    // hAt(lx, lz): the world's drawn ground under a point of the kit's frame (the dell laid); the group stands at y 0
+    function build(hAt, o = {}) {
+      pts(); const group = new THREE.Group(); group.name = 'veilwood'; let tris = 0, draws = 0;
+      const add = (m, cast = true) => { m.castShadow = cast; m.receiveShadow = true; group.add(m); const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n * (m.count || 1); draws++; return m; };
+      const inRing = (x, z) => Math.hypot(x, z) < RING, PADY = hAt(0, 0);
+      // ── the ruin: a roofless chapel, the lone arch on the track, the ringed cross leaning by the door ──
+      const B = { stone: [], dressed: [] }, stoneM = mat('rock', { ns: 1.4, color: 0x8e968e, rough: .95 }), dressedM = mat('ashlar', { ns: .9, color: 0x9aa098 });
+      const rr = stream('veilwood:ruin'), ph = Array.from({ length: 6 }, () => rr() * 9), rag = u => .18 * Math.sin(u * 2.1 + ph[0]) + .1 * Math.sin(u * 5.3 + ph[1]) + .06 * Math.sin(u * 11.9 + ph[2]);
+      const Vv = (x, y) => new THREE.Vector2(x, y), put = (g, k = 'stone') => { g = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(g.attributes)) if (!['position', 'normal'].includes(a)) g.deleteAttribute(a); if (!g.attributes.normal) g.computeVertexNormals(); worldUV(g, .6); B[k].push(g); return g; };
+      const arch = (uc, w, sill, spring) => { const h = [Vv(uc - w / 2, sill), Vv(uc + w / 2, sill)]; for (let s = 0; s <= 14; s++) { const a = s / 14 * Math.PI; h.push(Vv(uc + Math.cos(a) * w / 2, spring + Math.sin(a) * w / 2)); } return new THREE.Path(h); };
+      const wall = (L, T, top, holes, x, z, ry, base = PADY) => { const p = [Vv(0, -.5), Vv(L, -.5)], n = Math.ceil(L / .3); for (let s = n; s >= 0; s--) { const u = L * s / n; p.push(Vv(u, top(u))); }
+        const sh = new THREE.Shape(p); sh.holes.push(...holes); const g = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false, curveSegments: 14 });
+        g.translate(0, 0, -T / 2); g.rotateY(ry); g.translate(x, base, z); return put(g); };
+      const T = .85, NW = 2.8, NL = 5.0, WH = 4.6, x0 = -NL - T / 2, x1 = NL + T / 2, zN = -NW - T / 2, zS = NW + T / 2, GL = zS - zN - 2 * T;
+      const gable = (u, L, peak) => Math.min(WH + (peak - WH) * (1 - Math.abs(u - L / 2) / (L / 2)), peak) + rag(u * 1.3);
+      wall(x1 - x0, T, u => WH + rag(u), [], x0, zN, 0);
+      wall(x1 - x0, T, u => (u > 4.2 && u < 8.0 ? 1.1 + rag(u) * .5 + Math.min(1, Math.min(u - 4.2, 8 - u)) * 1.2 : WH + rag(u + 3)), [], x0, zS, 0);
+      wall(GL, T, u => gable(u, GL, 7.2) - (u > 3.4 ? 1.4 : 0), [arch(GL / 2, 1.3, 0, 2.1)], x0 + T / 2, zN + T, -Math.PI / 2);
+      wall(GL, T, u => gable(u, GL, 7.8), [arch(GL / 2, .9, 2.0, 3.5)], x1 - T / 2, zN + T, -Math.PI / 2);
+      { const g = new THREE.BoxGeometry(1.4, 1, .8); g.translate(x1 - T - .9, PADY + .5, 0); put(g, 'dressed'); }
+      for (let i = 0; i < 46; i++) { const a = rr(), g = new THREE.DodecahedronGeometry(.18 + rr() * .22, 0); g.scale(1.3, .7, 1); g.rotateY(rr() * 6); g.translate(x0 + 4.4 + rr() * 3.8, PADY + .08 + rr() * .2 * a, zS + .4 + Math.pow(rr(), 1.6) * 3.4); put(g); }
+      let ai = 0; PTS.forEach((p, i) => { if (Math.hypot(p[0] - ARCH[0], p[1] - ARCH[1]) < Math.hypot(PTS[ai][0] - ARCH[0], PTS[ai][1] - ARCH[1])) ai = i; });
+      const AP = PTS[ai], ay = hAt(AP[0], AP[1]) - .1, atx = PTS[ai + 3][0] - PTS[ai - 3][0], atz = PTS[ai + 3][1] - PTS[ai - 3][1], ary = Math.atan2(atx, atz);
+      { const L = 4.2, g = wall(L, .9, u => (u > 2.9 ? 2.2 + rag(u) * .4 : 4.6 + rag(u)), [arch(L / 2, 2.2, 0, 2.6)], 0, 0, 0, 0); g.translate(-L / 2, 0, 0); g.rotateY(ary); g.translate(AP[0], ay, AP[1]); }
+      const CR = [x0 - 3.4, 3.6]; { const parts = [], b1 = new THREE.BoxGeometry(1.3, .35, 1.1); b1.translate(0, .17, 0); const b2 = new THREE.BoxGeometry(.8, .35, .6); b2.translate(0, .52, 0); const sh = new THREE.BoxGeometry(.34, 2.6, .24); sh.translate(0, 1.99, 0);
+        const arm = new THREE.BoxGeometry(1.3, .3, .22); arm.translate(0, 2.8, 0); const ring = new THREE.TorusGeometry(.42, .07, 6, 20); ring.translate(0, 2.8, 0); const head = new THREE.BoxGeometry(.3, .42, .22); head.translate(0, 3.45, 0);
+        parts.push(b1, b2, sh, arm, ring, head); const g = mergeGeometries(parts.map(p => p.index ? p.toNonIndexed() : p)); g.rotateY(.3); g.rotateZ(-.12); g.rotateX(.09); g.translate(CR[0], hAt(...CR) - .15, CR[1]); put(g, 'dressed'); }
+      for (const k of ['stone', 'dressed']) { const m = add(new THREE.Mesh(mergeGeometries(B[k]), k === 'stone' ? stoneM : dressedM)); m.userData.key = 'ruin:' + k; }
+      const plantMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide });
+      const inst = (geo, L, key, cast, tint) => { const im = new THREE.InstancedMesh(geo, plantMat, L.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s3 = new THREE.Vector3();
+        L.forEach(([x, y, z, s, ry, sz], i) => { q.setFromAxisAngle(up, ry); M.compose(v.set(x, y, z), q, s3.set(s, s, s * (sz || 1))); im.setMatrixAt(i, M); if (tint) im.setColorAt(i, tint); });
+        im.computeBoundingSphere(); im.userData.key = key; add(im, cast); return im; };
+      // ivy on the chapel's outer faces, patches by a noise
+      { const L = [], ri = stream('veilwood:ivy'), face = (n, f) => { for (let i = 0; i < n; i++) { const r = f(ri()); if (r) L.push(r); } };
+        face(200, u => { const x = x0 + u * (x1 - x0), y = PADY + ri() * WH * .95; return pfbm(x / 2.5, y / 2.5, 2) > -.05 ? [x, y, zN - T / 2, 1, Math.PI] : null; });
+        face(140, u => { const x = x0 + u * (x1 - x0), y = PADY + ri() * WH * .9; return (x < x0 + 4 || x > x0 + 8.2) && pfbm(x / 2.5 + 4, y / 2.5, 2) > 0 ? [x, y, zS + T / 2, 1, 0] : null; });
+        face(120, u => { const z = zN + u * (zS - zN), y = PADY + ri() * 5; return Math.abs(z) > .9 && pfbm(z / 2.5, y / 2.5 + 3, 2) > -.1 ? [x0 - .01, y, z, 1, -Math.PI / 2] : null; });
+        face(90, u => { const z = zN + u * (zS - zN), y = PADY + ri() * 5.5; return pfbm(z / 2.5 + 8, y / 2.5, 2) > .05 ? [x1 + .01, y, z, 1, Math.PI / 2] : null; });
+        inst(plantGeo('ivy'), L, 'ivy', false); }
+      // ── the dead ring: one tree a 6.5 m cell within 34 m (off the pad, the track and the line from the view), every one dead, leaning away ──
+      const rt = stream('veilwood:ring'), ring = [];
+      for (let gx = -6; gx <= 5; gx++) for (let gz = -6; gz <= 5; gz++) { const x = (gx + .15 + rt() * .7) * 6.5, z = (gz + .15 + rt() * .7) * 6.5, d = Math.hypot(x, z), s = (.95 + rt() * .55) * .95, ry = rt() * 6.3;
+        if (d >= RING || d < PAD + 2 || trackD(x, z, 4) < 4 || inSight(x, z)) continue; ring.push([x, hAt(x, z), z, s, ry, d]); }
+      { const gs = [0, 1, 2, 3].map(deadGeo), bark = new THREE.MeshStandardMaterial({ color: new THREE.Color(E(.16), E(.17), E(.17)), roughness: .95 }), by = [[], [], [], []];
+        ring.forEach((t, i) => by[i % 4].push(t)); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
+        by.forEach((L, k) => { if (!L.length) return; const im = new THREE.InstancedMesh(gs[k], bark, L.length);
+          L.forEach(([x, y, z, s, ry, d], i) => { q.setFromAxisAngle(up, ry); const lean = (6 + 14 * (1 - d / RING)) * Math.PI / 180; q2.setFromAxisAngle(ax.set(z / d, 0, -x / d), lean); q.premultiply(q2);
+            M.compose(v.set(x, y - .2, z), q, s3.set(s, s, s)); im.setMatrixAt(i, M); }); im.computeBoundingSphere(); im.userData.key = 'dead:' + k; add(im); }); }
+      // ── under the trees: dead bracken in the ring, live bracken, holly and logs along the track (the world's grass and scatter beyond) ──
+      const ru = stream('veilwood:under'), counts = {};
+      const scatter = (kind, n, ok, sc, near, tint, key) => { const L = [];
+        for (let i = 0; i < n * 20 && L.length < n; i++) { const p = PTS[Math.floor(ru() * PTS.length)], x = near ? p[0] + (ru() - .5) * near : (ru() - .5) * RING * 2, z = near ? p[1] + (ru() - .5) * near : (ru() - .5) * RING * 2;
+          if (!ok(x, z) || (kind === 'holly' && inSight(x, z)) || trackD(x, z, 2) < 1.8 || Math.hypot(x, z) < PAD + 1) continue; L.push([x, hAt(x, z) - .05, z, sc[0] + ru() * (sc[1] - sc[0]), ru() * 6.3, tint ? .7 : 1]); }
+        counts[key || kind] = L.length; if (L.length) inst(plantGeo(kind), L, key || kind, kind !== 'bracken', tint); };
+      scatter('bracken', 1600, (x, z) => !inRing(x, z) && pfbm(x / 18, z / 18 + 5, 3) > -.12, [.8, 1.3], 70);
+      scatter('bracken', 360, inRing, [.6, 1], 0, new THREE.Color(1.3, .78, .55), 'deadBracken');
+      scatter('holly', 160, (x, z) => !inRing(x, z), [.9, 1.5], 80);
+      scatter('log', 24, (x, z) => !inRing(x, z), [.8, 1.2], 90);
+      // ── the mist: still cards, small and faint, in the dell and between the trunks along the way (kept out of the nave) ──
+      let mist = 0; { const rm = stream('veilwood:mist'), gs = [];
+        const card = (x, z, s, h) => { if (Math.abs(x) < 8 && Math.abs(z) < 6) return; const g = new THREE.PlaneGeometry(s, s * .5); g.rotateX(-Math.PI / 2 + .02); g.translate(x, hAt(x, z) + h, z); gs.push(g.toNonIndexed()); };
+        for (let i = 0; i < 160; i++) { const a = rm() * 6.28, r = Math.sqrt(rm()) * (RING - 6); card(Math.cos(a) * r, Math.sin(a) * r, 7 + rm() * 10, .2 + rm() * 1.6); }
+        for (let i = 0; i < 300; i++) { const p = PTS[Math.floor(rm() * PTS.length)], x = p[0] + (rm() - .5) * 200, z = p[1] + (rm() - .5) * 200; card(x, z, 9 + rm() * 16, .3 + rm() * 3.2); }
+        mist = gs.length; const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ map: mistTex(), transparent: true, depthWrite: false, color: new THREE.Color(E(.5), E(.64), E(.64)), opacity: .24, fog: true }));
+        m.renderOrder = 3; m.userData.key = 'mist'; m.castShadow = false; group.add(m); draws++; tris += gs.length * 2; }
+      // ── C: wisps of pale light at head height, and the cold glow in the east window; shown from dusk to dawn ──
+      const night = new THREE.Group(); night.name = 'veilwood night'; group.add(night);
+      { const rw = stream('veilwood:wisps'), gs = []; for (let i = 0; i < 60; i++) { const a = rw() * 6.28, r = 6 + rw() * 70, x = Math.cos(a) * r - 20, z = Math.sin(a) * r + 20, g = new THREE.IcosahedronGeometry(.05 + rw() * .05, 1); g.translate(x, hAt(x, z) + 1.2 + rw() * 1.6, z); gs.push(g); }
+        const wm = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 3.2, 3.0), fog: false })); wm.userData.key = 'wisps'; night.add(wm); draws++; tris += gs.length * 80; }
+      { const g = new THREE.PlaneGeometry(.9, 1.5); g.rotateY(-Math.PI / 2); g.translate(x1 - T / 2 - .05, PADY + 2.75, 0); const glow = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.6, 2.4), side: THREE.DoubleSide, fog: false })); glow.userData.key = 'window'; night.add(glow); draws++; tris += 2; }
+      // the solids: the walls as boxes in the kit's frame (the west door and the fallen stretch of the south wall left to the walls'
+      // ends; a 1.1 m wall is still a wall), the arch's two piers, the cross's base and the altar
+      const sol = [{ x: 0, z: zN, hx: (x1 - x0) / 2, hz: T / 2, ry: 0 }, { x: 0, z: zS, hx: (x1 - x0) / 2, hz: T / 2, ry: 0 }, { x: x1 - T / 2, z: 0, hx: T / 2, hz: GL / 2, ry: 0 },
+        { x: x0 + T / 2, z: (zN - .65) / 2, hx: T / 2, hz: (-.65 - zN) / 2, ry: 0 }, { x: x0 + T / 2, z: (zS + .65) / 2, hx: T / 2, hz: (zS - .65) / 2, ry: 0 },
+        { x: x1 - T - .9, z: 0, hx: .7, hz: .4, ry: 0 }, { x: CR[0], z: CR[1], hx: .65, hz: .55, ry: .3 }];
+      for (const k of [-1, 1]) { const u = k * 1.6; sol.push({ x: AP[0] + Math.cos(ary) * u, z: AP[1] - Math.sin(ary) * u, hx: .5, hz: .45, ry: ary }); }
+      return { group, tris: Math.round(tris), draws, trees: { ring: ring.length, leanMax: 20 }, counts, mist, wisps: 60, sol, chapel: { x0, x1, zN, zS, wall: WH, gable: 7.8, pady: PADY },
+        light: { x: x1 - T - .4, y: PADY + 2.9, z: 0 }, door: { x: x0 - 1.6, z: .2 }, view: VIEW(), arch: { x: AP[0], z: AP[1], ry: ary },
+        night(on) { night.visible = !!on; }, tick() {} };
+    }
+    return { land, build };
+  })();
+  return { stream, hashKey, mergeByMaterial, dayGlow: DAYGLOW, gateSpill: GM_SPILL, places: { gatemouth: lesserGateMouth, gatemouthShape: gateMouthShape, gatemouthMats: gateMouthMats, abbey: gatelandsAbbey, towerhouse: gatelandsTowerHouse, towercellar: gatelandsTowerCellar, towerpit: gatelandsTowerPit, cairn: gatelandsCairn, cave: gatelandsCave, cavemouth: gatelandsCaveMouth, cove: smugglersCove, coveEscape, grotto: aurenneGrotto, mine: markMine, minehead: markMineHead, mill: gatelandsMill, lighthouse: gatelandsLighthouse, lighthouseLit, shipyard: gatelandsShipyard, shipyardShape, shipyardFoot: SY, mineheadShape: mineHeadShape, aqueduct: aurenneAqueduct, carriage: gatelandsCarriage, hunters: markHuntersCamp, charcoal: gatelandsCharcoalCamp, cellar: gatelandsCellar, erratic: gatelandsErratic, shepherd: gatelandsShepherdHut, peat: gatelandsPeatCamp, cabin: markHuntingCabin, logging: markLoggingCamp, unfinished: markUnfinishedCamp, merchants: gatelandsMerchantCamp, expedition: aurenneExpedition, falls: gatelandsFalls, watchtower: aurenneWatchtower, icemouth: markIceMouth, hollow: markHollowBelow, inlet: aurenneCove, whale: seaWhaleFall, arches: seaDrownedArches, village: seaSunkenVillage, quarter: seaSunkenQuarter }, wonders: { skyfall: markSkyfall, orrery: aurenneOrrery, lough: gatelandsLough, ring: weaverRingRuin, northlight: northlightAltarRuin, spires: drownedSpiresRuin, isles: gateIslesRuin, aqueducts: aqueductsRuin, aqueductsPlan, frostborn: frostbornRuin, frostbornLand, scarred: scarredGateRuin, stormwatch: stormwatchRuin, stormwatchLand, ridge: shatteredRidge, fens: wildbloomFens.build, fensLand: wildbloomFens.land, veilwood: veilwoodRuin.build, veilwoodLand: veilwoodRuin.land, gatePiece, weaverDoor, carving: stoneCarving }, halls: { fixtures: hallFixtures }, props: { bench: joinerBench, butt: contestButt, butts: contestButts, ring: contestRing, bursar: bursarTable, saffron: caravanScale, stocks: parishStocks, trunk: felledTrunk, stump: treeStump, claycut: clayCut, coach: roadCoach, camp: campGear, fire: campFire, rack: workRack, clay: clayFitting, still: stillFitting, garden: houseGarden, leanto: yardLeanTo, crater: starCrater, skypine: skywoodPine, sigilstone: scriptStone, oysters: oysterBed }, ships: { SWATCHES: SHIP_SWATCHES, swatch: shipSwatch, black: shipBlack, BANNERS: SHIP_BANNERS, banner: shipBanner, ballista: shipBallista, fitBallista: shipFitBallista, sideGroups: shipSideGroups, sloop: glSloop, sloopBase, cutter: mkCutter, cutterBase, caravel: mkCaravel, caravelBase, cog: mkCog, cogBase, galleon: mkGalleon, galleonBase }, texturesMade: () => Object.keys(TEX).length, signsMade: () => Object.keys(SIGNS).filter(k => !PANEL_KEY.test(k)).length, panelsMade: () => Object.keys(SIGNS).filter(k => PANEL_KEY.test(k)).length,
     mk: { hall: markHall, townhouse: markTownHouse, lot: markLot, alehall: markAlehall, smithy: markSmithy, apothecary: markApothecary, trader: markTrader, TRADER_TRADES, TOWN_TRADES, longhouse: markLonghouse, townroom: markTownRoom, cabin: markCabinRoom, mats: markMats, yard: markYard, ring: markRing },
     au: { house: aurenneHouse, lot: aurenneLot, smithy: aurenneSmithy, smithyStack: aurSmithyStack, apothecary: aurenneApothecary, courtyard: aurenneCourtyard, church: aurenneChurch, churchBox: aurenneChurchBox, light: aurenneLight, mole: aurenneMole, civic: aurenneCivic, academy: aurenneAcademy, academyBox: aurenneAcademyBox, library: aurenneLibrary, churchHall: aurenneChurchHall, courtyardHouse: aurenneCourtyardHouse, home: aurenneHome, homeOne: aurenneHomeOne, tavern: aurenneTavern, mats: aurMats, roomMats: homeMats, AUR, tunnel: aurenneTunnel },
     gl: { PLANS, FIN, PS, PAINTS, guildHall: guildHallRoom, forge: forgeRoom, apothecary: apothecaryRoom, TOWN: GL_TOWN, building, church, keep, market: marketHouse, marketRoom, farmstead, coachInn, coachInnPlan, coachRoom, townhouse: townhouseRoom, farmhouse: farmhouseRoom, byre: byreRoom, barn: barnRoom, row: shrineRow, ROW_GODS, inn: gatelandsInn, cottage: gatelandsCottage, churchLen: n => +((n === 2 ? 2 : 3) * 4.8 + 1.6 + 5.6 - .5 + 7.2 - .9 - .02).toFixed(2), lot: gatelandsLot, mats: glMats, BAYS, bayPlan, bayWidth, baysFor } };
