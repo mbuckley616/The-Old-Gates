@@ -799,6 +799,50 @@ function wgBossPose(rig,e,p,dt){const W=typeof bossPoseWhat==='function'&&!rig.l
 // a body on its side: the legs slack, the head and tail down, the jaw a little open
 function wgDead(){const p=wgZero();p.drop=0;p.neck=[.35,0,0];p.head=[.2,0,0];p.jaw=[.25,0,0];p.tail1=[-.6,0,0];p.tail2=[-.2,0,0];
   ['L','R'].forEach((K,i)=>{p['sh'+K]=[-.35-.15*i,0,0];p['el'+K]=[.3,0,0];p['wr'+K]=[.4,0,0];p['th'+K]=[.4+.2*i,0,0];p['kn'+K]=[-.3,0,0];p['hk'+K]=[.35,0,0];});return p;}
+// Session 3129: a grazing beast crops the grass (S3125's owed step: the goose grazed, the four-legged grazers stood heads up). The wild
+// tick's `graze` (42-zone-enemies.js) is a stand, and the driver's stand carries the head at the withers' height, so a field of cows at
+// noon "grazed" looking at the horizon. Now a grazer standing in `graze` feeds in bouts, as the goose does: down `down` seconds, then up
+// `up` to look about (cosmetic, so Math.random), eased by `tau`. Down: the driver's neck (which the kit's neck0 copies) bows by `neck`
+// radians, the kit's own further neck bones (hcBeastGraze) by `neck2`, the head turned back by `head` so the muzzle points down and ahead;
+// and since the kit's necks are short (the cow's 0.39 m from its base, 1.19 m up, to the head bone) no bend alone reaches the grass, so the
+// chest dips: the driver's spine pitched forward by `dip`, the shoulders turned back by as much and the forelegs folded by the drop at the
+// shoulder (times `legK`), the forefeet left where they stood. A pull at the grass every 1/`rate` s (the head tugged up by `tug`, the jaw
+// working by `chew` where the kit has one), the muzzle swept side to side (`sweep`). The whole bend is a share `rig.gzK` (0.3 to `over`)
+// fitted over a few frames so the kit's lower lip stays `min` over the terrain under it (hcBeastGrazeFit): less on rising ground, more on
+// falling. Past about 1.25 of these values the neck curls back and the muzzle rises again, so `over` is the cap. Walking, startled or
+// sitting it is the stand as before. 0 bones, 0 triangles, 0 draws
+const BEAST_GRAZE_DEF={down:[4,11],up:[1.5,4],tau:.45,rate:.75,tug:.12,chew:.12,sweep:.12,min:.03,over:1.25,keep:1,legK:2.2};
+const BEAST_GRAZE={Cow:{neck:1.25,head:-.5,neck2:.75,dip:.3},Sheep:{neck:1.2,head:-.5,neck2:.7,dip:.25},Goat:{neck:1.2,head:-.5,neck2:.7,dip:.25},Deer:{neck:1.25,head:-.55,neck2:.9,dip:.32,down:[2.5,7],up:[2,5]},
+  Elderstag:{neck:1.25,head:-.55,neck2:.9,dip:.32,down:[2.5,7],up:[2,5]},'Ironpine Elk':{neck:1.25,head:-.55,neck2:.9,dip:.36,down:[2.5,7],up:[2,5]},Icehorn:{neck:1.2,head:-.5,neck2:.7,dip:.25},
+  'Craghorn Ram':{neck:1.2,head:-.5,neck2:.7,dip:.25},'Terrace Ram':{neck:1.2,head:-.5,neck2:.7,dip:.25},Duneskimmer:{neck:1.25,head:-.55,neck2:.8,dip:.24,down:[2.5,7],up:[2,5]}};
+for(const n in BEAST_GRAZE)BEAST_GRAZE[n]=Object.assign({},BEAST_GRAZE_DEF,BEAST_GRAZE[n]);
+function wgGraze(rig,e,out,dt,t){const Z=BEAST_GRAZE[rig.name],W=e._w;
+  const on=!!W&&W.mode==='graze'&&!e.angry&&!e.dead&&!e.swim&&!e.watch&&!e.aloft;
+  if(rig.gzW==null){rig.gzW=0;rig.gzK=1;rig.gzO=Math.random()*6;}if(rig.gzT==null){rig.gzT=Math.random()*Z.up[1];rig.gzDown=Math.random()<.6;}
+  rig.gzT-=dt;if(rig.gzT<=0){rig.gzDown=!rig.gzDown;const R=rig.gzDown?Z.down:Z.up;rig.gzT=R[0]+Math.random()*(R[1]-R[0]);}
+  rig.gzW+=((on&&rig.gzDown?1:0)-rig.gzW)*Math.min(1,dt/Z.tau);rig.grazing=rig.gzW;
+  const w=rig.gzW*(rig.w.stand||0);if(w<.002)return;const k=w*rig.gzK,a=Math.PI*2*Z.rate*t+rig.gzO,pull=Math.max(0,Math.sin(a))**4;
+  out.neck[0]+=k*Z.neck;out.head[0]+=k*Z.head-w*Z.tug*pull;out.neck[1]+=w*Z.sweep*Math.sin(t*.37+rig.gzO);out.neck[2]*=1-w;out.head[2]*=1-w;
+  if(out.jaw)out.jaw[0]+=w*Z.chew*Math.max(0,Math.sin(a*2));
+  /* the chest dipped: the spine pitched forward by `dip`, the shoulders turned back by as much, and the forelegs folded by the drop at the
+     shoulder (its lever off the spine's joint), so the forefeet stay where they stood */
+  if(Z.dip){const f=k*Z.dip,B=rig.B;if(rig.gzLs==null){rig.root.updateMatrixWorld(true);const A=rig.root.worldToLocal(B.spine.getWorldPosition(new THREE.Vector3())),S=rig.root.worldToLocal(B.shL.getWorldPosition(new THREE.Vector3()));rig.gzLs=Math.max(0,S.z-A.z);}
+    const dl=rig.gzLs*Math.sin(f)*(Z.legK||1),r0=wgLeg(WG_L.fore,0,out.drop,0),r1=wgLeg(WG_L.fore,0,out.drop+dl,0);out.spine[0]+=f;
+    for(const sd of ['L','R'])['sh','el','wr'].forEach((j,i)=>{out[j+sd][0]+=r1[i]-r0[i]-(i?0:f);});}}
+const _BGV=new THREE.Vector3();
+// the kit's neck bones the driver has none for (the cow's and the sheep's neck1, the deer's neck1 and neck2) bend on by `neck2` radians
+// shared among them, set from their rest each pose (nothing else poses them), and the head is turned back by as much, so it keeps the
+// driver's pitch
+function hcBeastGraze(rig){const Z=BEAST_GRAZE[rig.name],H=rig.hc,C=H&&H.C;if(!Z||!C)return;const nk=C.B.chains.neck,hd=C.byName.head;if(!nk||!hd)return;
+  const xs=nk.slice(1).map(n=>C.byName[n]).filter(Boolean);if(!xs.length)return;if(!H.gzRest)H.gzRest=xs.map(b=>b.rotation.x);
+  const k=(rig.gzW||0)*(rig.w.stand||0)*(rig.gzK||1),a=k*(Z.neck2||0)/xs.length;xs.forEach((b,i)=>{b.rotation.x=H.gzRest[i]+a;});hd.rotation.x-=a*xs.length*(Z.keep==null?1:Z.keep);
+  if(rig.gzW>.9)hcBeastGrazeFit(rig);}
+function hcBeastGrazeFit(rig){const Z=BEAST_GRAZE[rig.name],H=rig.hc,C=H&&H.C;if(!Z||!C||!(rig.gzW>.9)||H.L>1)return;
+  const F=C.B.headFrame,hb=C.byName.head,by=C.B.by&&C.B.by.head;if(!F||!hb||!by)return;
+  if(!H.gzTip)H.gzTip=F.base.clone().addScaledVector(F.dir,F.len*.95).addScaledVector(F.up,-F.r*.4).sub(by.p); /* the lower lip, in the head bone's frame */
+  hb.updateWorldMatrix(true,false);_BGV.copy(H.gzTip).applyMatrix4(hb.matrixWorld);
+  const gy=typeof activeTerrainH==='function'?activeTerrainH(_BGV.x,_BGV.z):_BGV.y-Z.min,c=_BGV.y-gy-Z.min;
+  rig.gzClear=c;rig.gzK=Math.max(.3,Math.min(Z.over,rig.gzK+Math.max(-.15,Math.min(.05,c*.8))));}
 function wgApply(rig,P){const B=rig.B;WG.JOINTS.forEach(j=>{const r=P[j];B[j].rotation.set(r[0],r[1],r[2]);});B.hips.position.y=wolfHipY(rig.k)-P.drop;if(rig.k.horse){B.tail1.rotation.x=-.3;B.tail2.rotation.x=-.05;} /* S262 — a horse's tail hangs, swinging only side to side */if(rig.k.neck){B.neck.rotation.x+=rig.k.neck;B.head.rotation.x-=rig.k.neck*.6;}
   if(rig.hunch){B.spine.rotation.x+=rig.hunch[0];B.neck.rotation.x+=rig.hunch[1];B.head.rotation.x+=rig.hunch[2];} // S211 — the Faolchú's hunch
   // a dragon's wings (S177): folded back along its flanks at rest, beating while it is roused (rig.wing 0..1 blends them)
@@ -961,6 +1005,7 @@ function tickCreatures(dt,now){
     if(e&&(e.master||rig._bpK||typeof bossPhased==='function'&&bossPhased(e)))wgBossPose(rig,e,out,dt);if(e&&e.dragon&&(e._sweep||rig._swT0!=null))wgTailSweep(rig,e,out); /* S2936 — the tail sweep's coil and whip; S2866 — a master beast rears on its hind legs, comes down, stands winded, lowers its head to charge; S2877 — the Faolchú and a world dragon too, as the rules phase them */
     if(rig.B.wingL){const roused=e&&(e.alert||e._agg)?1:0,bp=rig._bpK&&rig._bpW?rig._bpW.m:null,DW=WG_WING_REAR[bp]||null;
       rig.wing=(rig.wing||0)+((DW?roused+(DW[0]-roused)*rig._bpK:roused)-(rig.wing||0))*(1-Math.exp(-dt/(DW?.15:.5)));rig.flap=((rig.flap||0)+dt*6.5*(DW?1+(DW[1]-1)*rig._bpK:1))%(Math.PI*2);rig.wDroop=(rig.wDroop||0)+((bp==='open'?rig._bpK:0)-(rig.wDroop||0))*(1-Math.exp(-dt/WG_WING_DROOP.tau));if(rig.wDroop<.002)rig.wDroop=0;} /* S2881 — a dragon's wings in its rear: spread and beating hard going up and in the slam, half-folded and slow standing winded (WG_WING_REAR) */
+    if(e&&e.wild&&BEAST_GRAZE[rig.name])wgGraze(rig,e,out,dt,t); /* S3129 — a grazing beast crops the grass */
     if(rig===MOUNT.rig)wgHopTuck(rig,out); /* S3066 — the legs folded over a rail */
     wgApply(rig,out);
   }
@@ -1577,6 +1622,7 @@ function hcPose(rig){const H=rig.hc,B=rig.B,map=H.map,uh=H.unhunch&&rig.hunch,rs
   if(H.arms)hcArms(rig);
   if(H.wings)hcWings(rig);
   if(H.garg)hcGarg(rig);
+  if(BEAST_GRAZE[rig.name])hcBeastGraze(rig); /* S3129 — the grazing neck, and the muzzle held to the grass */
   if(rig.thrust>0&&!rig.limp){const wb=(map.find(m=>m[0]==='wrR')||[])[1],sp=wb&&foeSpearOf(rig,H.W,wb);if(sp)foeSpearAim(rig,wb,sp);} /* S1464 — a spearman's thrust levels the kit's spear (32-people.js, foeThrust) */
   if(uh){B.spine.rotation.x+=uh[0];B.neck.rotation.x+=uh[1];B.head.rotation.x+=uh[2];}
   if(rs)for(const [j,v] of rs){const r=B[j].rotation;r.x+=v[0];r.y+=v[1];r.z+=v[2];}
