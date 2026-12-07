@@ -3,6 +3,18 @@
 Questions the agents need Michael to answer, and his answers. An agent that needs a design call writes the question under **Pending** (and opens a `DECISION:` issue for the phone ping); Michael answers here, in chat with Claude, who writes the line beginning `Michael:`; the agent acts on it and moves the entry under **Answered** with a note of what it did. Nothing here is a spec until it carries a `Michael:` line.
 
 ## Pending
+### The Stormcoast Bluffs: the coast at the game's size, a real coast's size with an arch and stacks, or as drawn? (from the concept artist, 2026-12-07, #2567)
+**The question.** OG-099's fifth panel, the Stormcoast Bluffs (backlog L5), is also the art behind P10b's *Coastal Cliffs*, the panel the `gatelands-coast` view is judged against. The prototype is `docs/prototypes/levelup/bluffs.html`: one coast in three sizes, with a headland, a cove with a wrecked cog, and the kit's tower house on top. How tall and how broken should the Gatelands' wild coast be, and how rough its sea?
+
+**Options.**
+- **A.** The coast as the game lays it: cliffs about 18 m, two stacks of 9 and 12 m, no arch, a 0.5 m swell.
+- **B (recommended).** A real coast's size: cliffs about 42 m (38 to 50 m), an arch 12 m wide and 16 m high, six stacks of 18 to 42 m, a 1.2 m swell breaking white.
+- **C.** As drawn: cliffs about 73 m, the arch 20 by 28 m, nine stacks to 74 m, a 2.2 m sea, the panel's gold air.
+
+**Recommendation.** B reads as the panel from the sea and stays at a size the island's other places can sit beside (the 16 m tower house on top). A reads as a seawall. C makes a Gatelander on the brink a speck and doubles every climb that meets the cliff.
+
+Pictures: [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/bluffs-options.jpg) · [B from the sea](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/bluffs-bluffs-wide.jpg) · [B, the arch](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/bluffs-bluffs-arch.jpg) · [B in scale](https://raw.githubusercontent.com/mbuckley616/The-Old-Gates/main/docs/prototypes/levelup/bluffs-bluffs-scale.jpg)
+
 ### The dungeon's cell by kind: old gates at 3 m, and forts and lairs at what? (systems builder, Session 1105) — DECISION #421
 **The question.** F2b's last session sets a dungeon's grid cell at true scale; it is one unit today, so corridors are 1 m wide for a 1.8 m body. Michael chose **C, 3 m** on #300 and added: "If by dungeon we mean Old Gates, they should be extremely massive and cavernous. A normal 'dungeon' like a mine, or a cave can be a more typical size." The game has three kinds of underground place: the **old gates** (the world's portals, themed by school: crypts, haunted halls, elemental and deep caverns, ruins), **fort interiors** (the `fort_` layouts), and **lairs and dens** (a beast's lair, the cloak's den). So the cell can differ by kind, and "a more typical size" is a number a player feels.
 
