@@ -245,11 +245,15 @@
   function coastCliff(x,z,h,f,isl){const c=coastCliffBase(x,z,h,f,isl);return f<.49?seaStackH(x,z,c):c;}
   function coastCliffBase(x,z,h,f,isl){
     const L=cliffSites(x,z);if(!L||!L.on)return h;
-    let k=sstep(.24,.36,fbm(x,z,900,SEED+90,2))*sstep(.6,1,isl);if(k<=0)return h;
-    const D=L.d;for(let q=0;q<D.length;q+=3){const dx=x-D[q],dz=z-D[q+1],R=D[q+2];if(dx*dx+dz*dz<R*R){k*=sstep(R-120,R,Math.hypot(dx,dz));if(k<=0)return h;}}
+    const kc=sstep(.24,.36,fbm(x,z,900,SEED+90,2))*sstep(.6,1,isl);if(kc<=0)return h;let kr=1;
+    const D=L.d;for(let q=0;q<D.length;q+=3){const dx=x-D[q],dz=z-D[q+1],R=D[q+2];if(dx*dx+dz*dz<R*R){kr*=sstep(R-120,R,Math.hypot(dx,dz));if(kr<=0)return h;}}
     const H=18+34*fbm(x,z,420,SEED+91,2),u=f>=.5?sstep(.66,.5,f):1,t=sstep(.5,.485,f);
-    const hc=(h+H*u)*(1-t)+Math.min(h,-3)*t;
-    return h+(hc-h)*k;}
+    /* S3135 — the rise and the drop weighed apart. Both were k, so where the coverage faded (fbm .24 to .36, hundreds of metres of coast) a
+       cliff of 10 to 20 m stood behind 15 to 30 m of strand a metre or two over the sea (gatelands-coast's near cliff; P10b's cliffs fall
+       straight into surf). The drop now takes full weight by a third of the coverage (kd), while the rise keeps k: where the cliffs thin, they
+       grow lower but still stand in the water; only the coast's gaps (fbm under about .26) and a site's clearance keep a strand. */
+    const k=kc*kr,kd=Math.min(1,kc*3)*kr;
+    return h+k*H*u*(1-t)+kd*t*(Math.min(h,-3)-h);}
   /* S2868 — sea stacks off the Gatelands' cliffs (P10b's *Coastal Cliffs*, OG-147: dark pillars standing in the sea below the brink; OG-099's
      "sea cliffs with arches and stacks"). One candidate a 140 m square of a grid, jittered inside its middle 60%, so a stack's reach (under
      27 m) never leaves its square and a height reads one square only. 60% of the squares hold one, and only where the point is within about
@@ -1341,11 +1345,12 @@
     /* S2882 — a cliff to the shore (the Gatelands' sea cliffs, OG-147's Coastal Cliffs): one far square spans the brink, so its triangle
        from a point on the top to one on the strand stood up to half the cliff's height over the near strand, a pale smooth dome at the cliff's
        foot. A far point 6 m or more over the least of its eight neighbours, where that least is the shore (under 7 m), goes 3 m under the least
-       ground within half a step of it and those neighbours; from afar the brink stands one step further in, still steep. */
+       ground within half a step of it and those neighbours; from afar the brink stands one step further in, still steep.S3135: 4 m, not 6, since the
+       cliff's foot now stands in the water where the coverage thins (coastCliffBase), and a far point 4 to 6 m up stood 0.2 m over the sea there. */
     {const st=SIZE/n,N=n+1,hs=new Float32Array(N*N),dn=[];for(let i=0;i<pa.count;i++)hs[i]=pa.getY(i)+3;
-      for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=j*N+i,h=hs[q];if(h<6||h>90)continue;let lo=h;
+      for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=j*N+i,h=hs[q];if(h<4||h>90)continue;let lo=h;
         for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>n||jj>n)continue;lo=Math.min(lo,hs[jj*N+ii]);}
-        if(lo>=7||h-lo<6)continue;const x=pa.getX(q)+cell.ox+SIZE/2,z=pa.getZ(q)+cell.oz+SIZE/2;
+        if(lo>=7||h-lo<4)continue;const x=pa.getX(q)+cell.ox+SIZE/2,z=pa.getZ(q)+cell.oz+SIZE/2;
         for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(a||b)lo=Math.min(lo,worldH(x+a*st/2,z+b*st/2));
         dn.push(q,lo-3);}
       for(let k=0;k<dn.length;k+=2)if(dn[k+1]<pa.getY(dn[k]))pa.setY(dn[k],dn[k+1]);}
