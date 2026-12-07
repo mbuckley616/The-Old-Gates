@@ -384,10 +384,12 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
       *none at play in a town burned … back the next frame it is well (2 → 2)*: the counts off by the clock's hours (S3009 again, probably).~~ — done, Session 3103 (S3009's: 11h after 19:30 is the next day, whose children are a roll of their own, 4 → 2 in Hearthwick; the suite reads that day's count; 8/8).
   *Killed at the 900 s cap on both tries, no check failed, and other runner faults (QA’s: the runner, 1.9–2.7× the table on these shards):* `aurhome` (12; 20 checks passed),
   `burglary` (12), `carraignight` (9), `constable` (9), `f4beasts` (17), `watch` (17), `gateguards` (29), `kitislands` (18), `placerooms` (5),
-  `rowebeats` (7). `wayfinding` (16, 1.38×): *every slip is gone after 6 s* read 1 left at the suite's 6.6 s wall-clock wait, both tries;
-  green here at s2400 (23 of 23), so a wait on the page's clock, QA's. `ragdoll` (18, a 2.27× runner): *a fall costs under 15 ms a step* read 28 and 34 ms, the runner's and QA's.
+  `rowebeats` (7). ~~`wayfinding` (16, 1.38×): *every slip is gone after 6 s* read 1 left at the suite's 6.6 s wall-clock wait, both tries;
+  green here at s2400 (23 of 23), so a wait on the page's clock, QA's.~~ — fixed, Session 3114 (the check counted every slip standing, so a line
+  the game wrote during the wait was read as one of the suite's; it follows the suite's four slips themselves, none faded at 5.5 s, all gone
+  within 30 s, and names any other; CI's reading reproduced with one game line, 23/23 three times) `ragdoll` (18, a 2.27× runner): *a fall costs under 15 ms a step* read 28 and 34 ms, the runner's and QA's.
   *FLAKY (red, green on the retry; QA's ledger):* `cellrace`, `intdooraim`, `keepercone`, `keeperwalk`, `lod` (the cap or the boot's 60 s
-  wait on a 1.8–2.3× runner), `kitfarm` (`TypeError … reading 'exitX'` on the first try), `guardsindoor` (*the stocks take you out of the room*
+  wait on a 1.8–2.3× runner), ~~`kitfarm` (`TypeError … reading 'exitX'` on the first try)~~ — fixed, Session 3116 (the suite waits for the farmhouse to be built again after its fast travel), `guardsindoor` (*the stocks take you out of the room*
   on the first try).
 - **The weekly run of 29 Nov: 23 suites red, 5 shards cut at 240 minutes** (QA, Session 2821; `check` run 46274186227 on main `f2eec8d`, s2139,
   14:41–18:42 UTC). The runners ran 0.9 to 1.8 times `tests/times.json` (shards 1, 2, 9 at 1.8), so shards 4, 7, 11, 16 and 18 were cancelled

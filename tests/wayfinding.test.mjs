@@ -39,12 +39,18 @@ const led = await page.evaluate(async () => { const r = e => { const b = e.getBo
   const S = () => [...document.querySelectorAll('#ledger .ldg')].filter(e => !e.classList.contains('gone'));
   out.lines = S().map(e => e.textContent); out.ops = S().map(e => +e.style.opacity); out.rule = S().at(-1).style.borderLeftColor;
   out.box = r(document.getElementById('ledger')); out.msg = document.getElementById('msg').textContent;
-  await new Promise(f => setTimeout(f, 6600)); out.after = S().length; return out; });
+  // S3114 — wait for what it waits for: the four slips are timers of LEDGER_MS (6 s) on the page, and a line the game writes meanwhile is a
+  // slip of its own (and may push the oldest of the four out, unfaded). So the four themselves: none faded by its timer at 5.5 s, all
+  // faded or pushed out within 30 s; whatever else stands is named.
+  const four = S(), t0 = performance.now(), faded = () => four.filter(e => e.classList.contains('gone') || !e.isConnected).length;
+  await new Promise(f => setTimeout(f, 5500)); out.early = four.filter(e => e.classList.contains('gone')).length; out.earlyAt = Math.round(performance.now() - t0);
+  while (faded() < 4 && performance.now() - t0 < 30000) await new Promise(f => setTimeout(f, 100));
+  out.after = 4 - faded(); out.goneAt = Math.round(performance.now() - t0); out.others = S().filter(e => !four.includes(e)).map(e => e.textContent); return out; });
 check('the band is at the bottom centre, over the controls line', Math.abs((led.band[0] + led.band[2]) / 2 - led.W / 2) <= 1 && led.band[3] === led.H - 28, led.band);
 check('six lines leave four slips, the repeated one renewed at the foot in its own colour, the older paler', JSON.stringify(led.lines) === JSON.stringify(['Line 2', 'Line 4', 'Line 5', 'Line 3'])
   && led.ops[3] === 1 && led.ops[0] < led.ops[3] && led.rule === 'rgb(158, 60, 60)' && led.msg === 'Line 3', led);
 check('the ledger stands above the vitals\' place, left, above the band', led.box[0] === 18 && led.box[3] === led.H - 134 && led.box[3] < led.band[1], { box: led.box, band: led.band });
-check('every slip is gone after 6 s', led.after === 0, led.after);
+check('every slip is gone after 6 s', led.early === 0 && led.after === 0, { early: led.early, earlyAt: led.earlyAt, after: led.after, goneAt: led.goneAt, others: led.others });
 // S2584 — the last of #198 A: the vitals plate at the bottom left, under the ledger and clear of the band; each bar's value beside its
 // maximum, the marks as a thin bar under the level; the weapon's roundel is the inventory button and the spell's the cast button
 const vp = await page.evaluate(() => { const [hud, ibtn, fbtn] = ['hud', 'ibtn', 'fbtn'].map(i => document.getElementById(i)); const r = e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)]; };

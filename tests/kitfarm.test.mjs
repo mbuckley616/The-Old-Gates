@@ -143,6 +143,10 @@ for (let k = 0; k < 120 && (MP.at = await page.evaluate(([x, z]) => Math.hypot(p
 check(`a lone farm is named before it is built (${MP.pre}), the built house's name (${MP.house})`, MP.pre === MP.built && MP.pre === MP.house, MP);
 check(`standing by it discovers it, and the map carries it in its cell (kind ${MP.entry && MP.entry.kind}, ${MP.entry && MP.entry.sub})${MP.search == null ? '' : ', the search finds it'}`, !MP.before && MP.after && MP.entry && MP.entry.kind === 'farm' && MP.entry.name === MP.built && MP.search !== false, MP);
 check(`fast travel puts you on the road's verge ${MP.lv} m out from its lot's origin, past the front at ${MP.z1} (${MP.lu} across), clear of its solids, facing it (${MP.faces})`, MP.went && MP.at < .5 && MP.clear && Math.abs(MP.lu) < .01 && MP.lv > MP.z1 && MP.faces > .9, MP);
+// S3114 — the fast travel above leaves for 900 m off first, so on a slow runner the farm's cell is let go and its house is not yet built
+// again when the arrival is read (the weekly run of 6 Dec: `h` undefined). Wait for the house itself, running the jobs as settle() does.
+for (let k = 0; k < 90 && !(await page.evaluate(id => { if (lid === 'overworld' && activeZoneId === 'world') tickCells(1);
+  const t0 = performance.now(); while (JOBS.length && performance.now() - t0 < 1500) runJobs(); return ZONES.world.houses.some(x => x.id === id); }, LF.id)); k++) await page.waitForTimeout(1000);
 await page.evaluate(id => { forceTime(12); const h = ZONES.world.houses.find(x => x.id === id); px = h.exitX; pz = h.exitZ; goToInterior(h); }, LF.id);
 for (let k = 0; k < 40 && !(await page.evaluate(() => isInterior())); k++) await page.waitForTimeout(250);
 const IN = await page.evaluate(() => ({ inside: isInterior(), id: currentHouse && currentHouse.id, room: !!(currentHouse && currentHouse._farmhouse), w: currentHouse && currentHouse._roomW, d: currentHouse && currentHouse._roomD }));
