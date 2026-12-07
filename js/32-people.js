@@ -1426,8 +1426,14 @@ function pwSit(t,o){const p=pwZero(),S=o.sit||{},br=Math.sin(t*1.3),c=S.c||0,lk=
 // 0.85 forward, the knees bent 1.15: at a rider's 1.24 the knee stands 0.35 m out from the spine at 1.32 m, the ankle 0.32 out at 1.0,
 // both clear of the barrel (0.22–0.26 m a side, measured on the kit's horse). The hands are low and forward at the reins over the withers,
 // the back upright and giving to the horse's stride. o.ride.hy (figure units) puts the hips on the saddle: set each frame by rideTick.
+/* S3142 — the seat's legs (the thigh, knee and ankle, the left; the right mirrored). S2289's opened the thighs so wide that the knees stood
+   25 cm off a Gatelands horse's barrel and the boots 20 cm off its sides, a rider astride a barrel twice the horse's width (seen front on,
+   riding's jump). Fitted on your body astride the kit's Gatelands horse: the knee's joint 7 cm off the hide beside it (the saddle's flap
+   and the leg between), the shin down the barrel 6 cm off it at its nearest, the foot under the seat with its toe level and a little out.
+   The fjord horse, the mule, the reindeer and the camel take the same seat, none with a leg inside its hide */
+const RIDE_LEG={th:[-.55,.64,.07],kn:[.87,0,0],an:[-.41,0,-.15]};
 function pwRide(t,o){const p=pwZero(),R=o.ride||{},br=Math.sin(t*1.3),bob=R.bob||0;
-  p.thL=[-.85,.7,.4];p.thR=[-.85,-.7,-.4];p.knL=[1.15,0,0];p.knR=[1.15,0,0];p.anL=[-.2,0,-.25];p.anR=[-.2,0,.25];
+  const L=RIDE_LEG;p.thL=L.th.slice();p.thR=[L.th[0],-L.th[1],-L.th[2]];p.knL=L.kn.slice();p.knR=L.kn.slice();p.anL=L.an.slice();p.anR=[L.an[0],-L.an[1],-L.an[2]];
   p.spine=[.06+.015*br-.25*bob,0,0];p.neck=[-.04+.2*bob,0,0];p.head=[0,0,0];
   // S2291: the hands together at the reins, a fist's breadth either side of the withers' line (the builder's palms ±0.11 m, 0.39 m before the hips,
   // 0.3 m over the seat); the upper arms turned in, where S2289's held them out at ±0.29, as a staff or a spear had them
