@@ -2968,7 +2968,7 @@ const HB_CLOAK_APRON=[.94,.8];
    half of the skirt stayed on the pelvis and the boot came out through it. That side now swings back with its leg and lifts over the boot.
    Only the middle bone's share moves its thigh weights to the pelvis now (S3110's pel, by hw·hm): a side keeps its own thigh's, or the
    leading knee comes out through the side it no longer follows */
-const HB_SKIRT_HEEL={heel:.8,low:.35,arc:.8,arcS:-.25,arcS2:.45,k:1.1,pel:1};
+const HB_SKIRT_HEEL={heel:.8,low:.35,arc:.8,arcS:-.25,arcS2:.45,k:1.1,pel:1,kS:1.1};
 function hbSkirtHeel(P){if(P.hem||P.skirtHeel)return P.skirtHeel||null;const sk=P.skeleton,by=P.byName;const skirt=[];P.root.traverse(o=>{if(o.isSkinnedMesh&&o.name==='skirt')skirt.push(o);});if(!skirt.length)return null;
   if(!by.root||!by['upperleg01.L']||!by['upperleg01.R']||!by['lowerleg01.L']||!by['lowerleg01.R']||!by['foot.L']||!by['foot.R']||!by['toe1-1.L'])return null;
   P.root.updateWorldMatrix(true,true);const inv=new THREE.Matrix4().copy(P.root.matrixWorld).invert(),at=n=>by[n].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
@@ -3006,7 +3006,10 @@ function hbHemAngle(P,hem,s){const rb=P.byName.root;rb.getWorldQuaternion(_hbhR)
 function hbHem(rig){const P=rig.hb.P,hem=P&&P.hem;if(!hem)return;P.byName.root.updateMatrixWorld(true);
   const aL=hbHemAngle(P,hem,'L')-hem.rest[0],aR=hbHemAngle(P,hem,'R')-hem.rest[1],a=Math.max(0,aL,aR)*(hem.skirt?HB_SKIRT_HEEL.k:HB_CLOAK_LEGS.k);hem.a=a;
   _hbhA.copy(hem.dn).multiplyScalar(Math.cos(a)).addScaledVector(hem.fw,-Math.sin(a));hem.bone.quaternion.setFromUnitVectors(hem.dn,_hbhA.normalize());
-  if(hem.side){for(let j=0;j<2;j++){const b=Math.min(HB_CLOAK_LEGS.capS,Math.max(0,j?aR:aL)*(hem.you?HB_CLOAK_LEGS.kSYou:HB_CLOAK_LEGS.kS));hem.aS[j]=b;
+  /* S3119 — a long skirt's side bones swing at kS (1.1, the middle's own gain) at a walk, rising to the cloak's kS (2) by the run's share of
+     the gait: at the cloak's gain the trailing side's hem rose over the middle's and opened a notch over the boot at the end of each stride */
+  const wr=rig.w||{},rs=Math.max(0,Math.min(1,(wr.run||0)/Math.max(.001,(wr.walk||0)+(wr.run||0)))),kSk=HB_SKIRT_HEEL.kS+(HB_CLOAK_LEGS.kS-HB_SKIRT_HEEL.kS)*rs;
+  if(hem.side){for(let j=0;j<2;j++){const b=Math.min(HB_CLOAK_LEGS.capS,Math.max(0,j?aR:aL)*(hem.you?HB_CLOAK_LEGS.kSYou:hem.skirt?kSk:HB_CLOAK_LEGS.kS));hem.aS[j]=b;
     _hbhA.copy(hem.dn).multiplyScalar(Math.cos(b)).addScaledVector(hem.fw,-Math.sin(b));hem.side[j].quaternion.setFromUnitVectors(hem.dn,_hbhA.normalize());}}
   if(!hem.front)return;const f=Math.max(0,-aL,-aR)*(hem.you?HB_CLOAK_LEGS.kFYou:HB_CLOAK_LEGS.kF);hem.aF=f;
   _hbhA.copy(hem.dn).multiplyScalar(Math.cos(f)).addScaledVector(hem.fw,Math.sin(f));hem.front.quaternion.setFromUnitVectors(hem.dn,_hbhA.normalize());}
