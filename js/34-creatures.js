@@ -812,7 +812,9 @@ function wgDead(){const p=wgZero();p.drop=0;p.neck=[.35,0,0];p.head=[.2,0,0];p.j
 // falling. Past about 1.25 of these values the neck curls back and the muzzle rises again, so `over` is the cap. Walking, startled or
 // sitting it is the stand as before. 0 bones, 0 triangles, 0 draws
 const BEAST_GRAZE_DEF={down:[4,11],up:[1.5,4],tau:.45,rate:.75,tug:.12,chew:.12,sweep:.12,min:.03,over:1.25,keep:1,legK:2.2};
-const BEAST_GRAZE={Cow:{neck:1.25,head:-.5,neck2:.75,dip:.3},Sheep:{neck:1.2,head:-.5,neck2:.7,dip:.25},Goat:{neck:1.2,head:-.5,neck2:.7,dip:.25},Deer:{neck:1.25,head:-.55,neck2:.8,dip:.24,down:[2.5,7],up:[2,5]}};
+const BEAST_GRAZE={Cow:{neck:1.25,head:-.5,neck2:.75,dip:.3},Sheep:{neck:1.2,head:-.5,neck2:.7,dip:.25},Goat:{neck:1.2,head:-.5,neck2:.7,dip:.25},Deer:{neck:1.25,head:-.55,neck2:.9,dip:.32,down:[2.5,7],up:[2,5]},
+  Elderstag:{neck:1.25,head:-.55,neck2:.9,dip:.32,down:[2.5,7],up:[2,5]},'Ironpine Elk':{neck:1.25,head:-.55,neck2:.9,dip:.36,down:[2.5,7],up:[2,5]},Icehorn:{neck:1.2,head:-.5,neck2:.7,dip:.25},
+  'Craghorn Ram':{neck:1.2,head:-.5,neck2:.7,dip:.25},'Terrace Ram':{neck:1.2,head:-.5,neck2:.7,dip:.25},Duneskimmer:{neck:1.25,head:-.55,neck2:.8,dip:.24,down:[2.5,7],up:[2,5]}};
 for(const n in BEAST_GRAZE)BEAST_GRAZE[n]=Object.assign({},BEAST_GRAZE_DEF,BEAST_GRAZE[n]);
 function wgGraze(rig,e,out,dt,t){const Z=BEAST_GRAZE[rig.name],W=e._w;
   const on=!!W&&W.mode==='graze'&&!e.angry&&!e.dead&&!e.swim&&!e.watch&&!e.aloft;
