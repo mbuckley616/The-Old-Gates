@@ -389,7 +389,7 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   the game wrote during the wait was read as one of the suite's; it follows the suite's four slips themselves, none faded at 5.5 s, all gone
   within 30 s, and names any other; CI's reading reproduced with one game line, 23/23 three times) `ragdoll` (18, a 2.27× runner): *a fall costs under 15 ms a step* read 28 and 34 ms, the runner's and QA's.
   *FLAKY (red, green on the retry; QA's ledger):* `cellrace`, `intdooraim`, `keepercone`, `keeperwalk`, `lod` (the cap or the boot's 60 s
-  wait on a 1.8–2.3× runner), `kitfarm` (`TypeError … reading 'exitX'` on the first try), `guardsindoor` (*the stocks take you out of the room*
+  wait on a 1.8–2.3× runner), ~~`kitfarm` (`TypeError … reading 'exitX'` on the first try)~~ — fixed, Session 3115 (the suite waits for the farmhouse to be built again after its fast travel), `guardsindoor` (*the stocks take you out of the room*
   on the first try).
 - **The weekly run of 29 Nov: 23 suites red, 5 shards cut at 240 minutes** (QA, Session 2821; `check` run 46274186227 on main `f2eec8d`, s2139,
   14:41–18:42 UTC). The runners ran 0.9 to 1.8 times `tests/times.json` (shards 1, 2, 9 at 1.8), so shards 4, 7, 11, 16 and 18 were cancelled
