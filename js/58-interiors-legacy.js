@@ -532,7 +532,7 @@ function exitInterior(){
     // "visually-Ashenmoor-but-gameplay-says-Hearthwick" desync on inn exit.
     const zb=(typeof ZONE_BUILDERS!=='undefined')?ZONE_BUILDERS[fromZone]:null;
     if(zb){
-      if(zb.builder&&!zb.sceneGet())zb.builder();scene=zb.sceneGet()||owSceneNow(); /* S3142 — the old zones are built when first visited */
+      if(zb.builder&&!zb.sceneGet())zb.builder();scene=zb.sceneGet()||owSceneNow(); /* S3144 — the old zones are built when first visited */
       ZE=(ZONES[fromZone]&&ZONES[fromZone].enemies)||[];
       ZB=[];
       showZoneName(zb.displayName||'—');
