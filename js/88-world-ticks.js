@@ -702,7 +702,7 @@ var WORLD={SIZE,deckSolid,nightFoes,doorSpot,innTopics,CARGO_GOODS,startTile,til
 // faced, from the site), hour, weather, level, kit ('heavy' is the resolver's reference player: kitTier(level)'s armour and a sword of that
 // tier), arch, setup(J) for anything else, demo [{s, keys, act}] (seconds of held keys, played with &demo for the clip). F8 starts it again.
 const JUMPS={
-  'camp-dunowen':{name:'Dunowen Camp, armed',q:'Does the camp wake as one pack, and does the Captain’s fall break it?',
+  'camp-dunowen':{name:'Dunowen Camp, armed',drawn:true,q:'Does the camp wake as one pack, and does the Captain’s fall break it?',
     at:{site:'c6_9_p2',dx:-45,dz:0,look:[0,0]},hour:15,weather:'clear',level:6,kit:'heavy',
     demo:[{s:1.5},{s:5,keys:['KeyW']},{s:4,keys:['KeyW'],act:'attack'}]},
   'dunmore-noon':{name:'Dunmore at noon',q:'Does the square read as a lived-in town at midday?',
@@ -816,7 +816,7 @@ Object.assign(JUMPS,{
       const m=typeof intNPCMesh!=='undefined'&&intNPCMesh,am=m&&m.userData.amble;if(am&&am.paused&&!m.userData.asleep){am.ry=Math.atan2(m.position.x-px,m.position.z-pz);m.rotation.y=am.ry;}},
     demo:[{s:2},{s:2,keys:['KeyS']},{s:2,keys:['KeyW']}]},
   // the same shop's door at 2h, locked for the night: six picks, and the lock opened in your hands on arrival (E at the door does the same)
-  'lockpick':{name:'A shop’s lock at night, Dunmore',q:'Is the window fair, and is losing a set pin on a snap too harsh?',
+  'lockpick':{name:'A shop’s lock at night, Dunmore',drawn:true,q:'Is the window fair, and is losing a set pin on a snap too harsh?',
     at:{site:'dunmore',dx:8,dz:37.2,look:[8,30]},hour:2,weather:'clear',level:3,wait(){return !!jumpHouse('dunmore',5);},
     setup(){jumpPicks(6);const h=jumpHouse('dunmore',5);if(h&&WORLD.doorLockNow(h)){px=h.doorX;pz=h.doorZ+.3;tryLockpick(WORLD.doorLockFor(h));}},
     demo:[{s:3}]},
@@ -949,6 +949,7 @@ function jumpTo(id){const J=JUMPS[id];if(!J)return false;
     PHP=maxHP;
     if(P.door){jumpGate(J,id,P);return;}
     if(J.room){jumpRoom(J,id);return;}
+    if(!J.drawn&&typeof sheathWeapon==='function')sheathWeapon(); /* S3134 — every jump starts with the weapon sheathed, as S3117's rooms do (the critic, 7 Dec: the great club dark across the Veilwood's first frame); H draws it. A gate's fights keep it drawn, and an entry with drawn does */
     JUMP.ready=true;JUMP.at=performance.now()-JUMP.t0;jumpBanner(J,id);
     if(/[?&]demo\b/.test(location.search)&&J.demo)setTimeout(()=>jumpDemo(J.demo),500);};
   setTimeout(arrive,500);

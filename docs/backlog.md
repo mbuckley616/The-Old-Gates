@@ -1057,6 +1057,8 @@ The blocky look is inherited, not chosen: ~790 `BoxGeometry` and ~520 cylinders/
   `fly`, `perch` false, 1.9 m from you at y 14.4 (your feet 14.2), drifting out to 7.9 m over the next 35 s and never perched. S3081 says it
   sits 2.38 m up a spruce 22 m ahead. A Bandit Captain and two Highwaymen sleep 48–54 m off the same spot at 23h.~~ — done, Session 3127 (two faults: the jump's own owl was built and perched but never put in the foes' list, so it never ticked; the owl you saw was the wood's, rolled by chunk 199,380 on the spot you arrive on. The wood's owls near you are taken for the day (`jumpOwlClear`), the jump's goes in the list, on the nearest tree 23–32 m ahead (`jumpOwlTree`), your eye raised to it, the weapon sheathed; it leaves the branch at 20 m; `jumpskit` checks it)
 
+- ~~**s2421 — the look's jumps arrive with the great club across the frame** (critic 7 Dec, the Veilwood at its jump: "the first frame's right third is also the great club, dark against the dark: S3117 sheathed the room jumps only"; for the systems builder, `jumpTo` in `js/88-world-ticks.js`).~~ — done, Session 3134 (every open-world jump arrives sheathed unless its entry says `drawn`: `camp-dunowen` and `lockpick`; the gate jumps are untouched; `jumpskit` checks each)
+
 - ~~**The keeps' far copy draws 2.2 times too pale** (look builder, Session 3126, found chasing the valley view's keep: the far boxes took the kit materials' bare colours, not colour times map; a beige block past 81 m).~~ — done, Session 3126 (`kitTone`, `js/38-kit.js`; `towerhouse` +1). Owed: the other kit far copies with painted maps (the abbey's first).
 
 ## J. Design proposals wanted (Michael, 27 Sep 2026)
