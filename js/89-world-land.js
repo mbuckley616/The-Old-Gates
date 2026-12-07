@@ -91,6 +91,10 @@ vec3 landCol(vec3 base){
   // and fluted in columns, streaked dark down the face from the brink and wet at the foot (P10b's Coastal Cliffs, OG-147). The joints
   // run along whichever horizontal axis the face turns to, blended by the normal, so a curved face has no seam.
   float seaC = cold * (1. - smoothstep(60., 80., vLW.y));
+  // S3131: a Gatelands sea cliff lower than the far ones (15 m on a 4 m grid) has vertex normals averaged to 50-60 degrees, under the
+  // rock's threshold, so its face drew as the vertex's flat blue-grey mark (the gatelands-coast view's pale near slope, P10b's Coastal
+  // Cliffs, OG-147). The mark itself says rock: a marked face of 35 degrees or more is the cliff's umber whatever its normal
+  rk = max(rk, seaC * (1. - landCold) * smoothstep(.16, .3, slope) * smoothstep(-1., 1., vLW.y));
   if (seaC * rk > .001) {
     vec2 wn = vLN.xz * vLN.xz + 1e-4; wn /= wn.x + wn.y;
     float bedY = vLW.y + (lfb(p / 46.) - .5) * 9.;
