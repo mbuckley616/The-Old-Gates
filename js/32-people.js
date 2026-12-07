@@ -1850,6 +1850,7 @@ function tickPeople(dt,now){
     {const o=pwOpts(rig),P=pwBlend(rig,mode,t,rig.phase,dt,o);pwApply(rig,P);if(rig.w.cower>.001)rig.B.gear.rotation.x+=PW_COWER.tip*rig.w.cower;if(rig.g.wraith)rig.wraithArm=P.shR[0];if(o.hoe&&rig.holds&&(!rig.hb||rig.hb.L>=2))pwHoeGear(rig);}
     if(rig.foe&&rig.g.wpn==='bow'&&rig.e)foeBowPose(rig,dt); /* S2853 — an archer's draw */
     else if(rig.foe&&rig.e&&(rig.e._gs||rig._gdK))foeGuardStance(rig,dt); /* S2854 — a defender's guard at its spot, and easing out of it */
+    if(rig.foe&&rig.e&&rig.g.wpn==='sword'&&!rig._gdK)foeSwordRest(rig,dt); /* S3121 — a sword carried lowered until its foe wakes */
     if(rig.foe&&rig.e&&(rig.e.master||rig._bpK))foeBossPose(rig,dt); /* S2866 — a master rears, slams, stands winded, and lowers its head to charge */
     if(rig.hb&&rig.hb.lean&&!rig.sleep&&!rig.limp)hbCloakLean(rig); // S2045 — under a long cloak the spine's lean is the pelvis's
     if((rig.B.cloak||rig.B.hairB)&&!rig.lod&&!rig.sleep)peopleSwing(rig,dt); // S267; a sleeper's hair and cloak lie still (S752)
@@ -3213,6 +3214,16 @@ function foeGuardStance(rig,dt){const e=rig.e,B=rig.B,G=FOE_GUARD;if(!e)return;c
   X(B.spine,G.lean);X(B.shR,G.shR[0]);Z(B.shR,G.shR[2]);X(B.elR,G.elR);X(B.wrR,0);
   B.hips.position.y+=a0-ank();
   B.gear.rotation.x=-(B.hips.rotation.x+B.spine.rotation.x+B.shR.rotation.x+B.elR.rotation.x+B.wrR.rotation.x)+G.tip*k;B.gear.rotation.z=-(B.hips.rotation.z+B.spine.rotation.z+B.shR.rotation.z+B.elR.rotation.z+B.wrR.rotation.z);}
+/* S3121 — a foe's sword carried lowered at rest. The driver's wrist keeps whatever the fist holds plumb (pwApply), so a camp's Bandit or
+   its Captain, asleep among the tents, stood with the blade straight up beside the head, its tip 0.6 m over the crown: the pose S2366 took
+   from the townsfolk (SWORD_REST in people.js). Until the foe wakes (e.alert), the gear bone is tipped `tip` rad forward off plumb, the
+   blade run forward and down from the fist at the thigh; it comes up to plumb in `tau` as the foe wakes, before any blow, tell or guard
+   (each of which is set only on a woken foe), or as it dies or cowers. A mace, an axe, a spear or a staff is carried upright as before. A look only */
+const FOE_SWORD_REST={tip:2.05,tau:.25};
+function foeSwordRest(rig,dt){const e=rig.e,R=FOE_SWORD_REST;
+  const on=!e.alert&&!e.dead&&!rig.limp&&!rig.sleep&&!e._cower&&!(e.telegraphT>0); /* a cowering survivor keeps PW_COWER's own tip */
+  const k0=rig._srK==null?(on?1:0):rig._srK;rig._srK=k0+((on?1:0)-k0)*(1-Math.exp(-Math.max(0,dt||0)/R.tau));
+  if(rig._srK>.999)rig._srK=1;else if(rig._srK<.002)rig._srK=0;if(rig._srK>0)rig.B.gear.rotation.x+=R.tip*rig._srK;}
 // Session 2866 — a lair master's poses for the phase machine and the charge (S2865, S2864; the systems builder's asks: "the rear has no pose
 // of its own", "no charging pose"). Through those the dungeon's tick returns before attackPose, so it stood in its idle with only the glow.
 // The rear (1.2 s, e._rearUntil on the play clock): it rises, the chest thrown up and back, the head up, both arms raised out wide with the
