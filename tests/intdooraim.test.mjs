@@ -7,13 +7,14 @@
 import { boot, check } from './lib/game.mjs';
 const g = await boot(); const { page } = g;
 await g.intoWorld();
-const out = [];
+const out = []; const inMs = [];
 for (const site of ['dunmore']) {
   await g.settle(site);
   const hs = await page.evaluate((site) => { const S = WORLD.settle.get(site); return S ? S.houses.filter(h => h.dlg && /inn|potion|weapon|armor|misc/.test(h.type)).slice(0, 4).map(h => h.id) : []; }, site);
   for (const id of hs) {
     await page.evaluate(([site, id]) => { const h = WORLD.settle.get(site).houses.find(x => x.id === id); window._bh = h; px = h.exitX; pz = h.exitZ; goToInterior(h); }, [site, id]);
-    await page.waitForFunction(() => currentHouse === window._bh, null, { timeout: 60000 }); await g.frames(2); await g.hide();
+    // doFade's 440 ms setTimeout, then the room's build: 60 s was passed on a slow runner on 6 Dec (S3147); bounded at 180 s, the time logged.
+    const _in0 = Date.now(); await page.waitForFunction(() => currentHouse === window._bh, null, { timeout: 180000 }); inMs.push(Date.now() - _in0); await g.frames(2); await g.hide();
     const n = await page.evaluate(() => (INT_DOORS || []).length);
     for (let di = 0; di < Math.min(n, 2); di++) for (const side of [1, -1]) {
       const r = await page.evaluate(async ([di, side]) => {
@@ -35,9 +36,10 @@ for (const site of ['dunmore']) {
         return { di, side, at: await stand(1.0, 'door'), wall: await stand(1.0, 'wall'), back: await stand(1.0, 'back'), far: await stand(1.8, 'door') }; }, [di, side]);
       if (r.at) out.push(Object.assign({ site, house: id }, r));
     }
-    await page.evaluate(() => exitInterior()); await page.waitForFunction(() => currentHouse == null, null, { timeout: 60000 }); await g.frames(2);
+    await page.evaluate(() => exitInterior()); await page.waitForFunction(() => currentHouse == null, null, { timeout: 180000 }); await g.frames(2);
   }
 }
+console.log('  in: ' + JSON.stringify({ ms: inMs }));
 for (const o of out) console.log(' ', JSON.stringify(o));
 const at = out.map(o => o.at), wall = out.map(o => o.wall).filter(Boolean), back = out.map(o => o.back).filter(Boolean), far = out.map(o => o.far).filter(Boolean);
 check(`door sides stood at (${at.length}) in ${new Set(out.map(o => o.house)).size} houses`, at.length >= 6, out.length);
