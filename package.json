@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node tests/run.mjs",
-    "check": "python3 scripts/parsecheck.py",
+    "check": "node tests/run.mjs --parse",
+    "start": "node tools/serve.mjs",
     "postinstall": "playwright install chromium || test -x /opt/pw-browsers/chromium"
   },
   "devDependencies": {

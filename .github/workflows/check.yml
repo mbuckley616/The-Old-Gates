@@ -1,23 +1,14 @@
 name: check
-# 29 Sep 2026: every agent push ran the suites twice (push and pull_request) and 29 runs sat queued.
-# Agent branches are tested through their PR only, and a new commit cancels its branch's older run.
-# 19 Oct 2026 (Michael's A on the pipeline): a pull request runs only the suites its change can reach (tests/lib/select.mjs),
-# a docs-only one none; main runs every suite after each merge, and a run on main is never cancelled by the next merge.
-# 20 Oct 2026 (Michael, in chat: basic tests, not bulletproof ones): a pull request runs the smoke set and the suites it adds
-# or edits (tests/lib/select.mjs), a docs-only one none. Main no longer runs every suite after each merge (709 runner-minutes
-# a merge, in 20 shards from the runner pool Airsoft shares); every suite runs on Sunday at 06:00 UTC, and whenever check is run by
-# hand (Actions, check, Run workflow, on any branch).
-# `gate` is the one check that says whether a pull request may merge: green when parse passed and the suites passed or
-# were not needed. The automerge workflow reads it.
+# The gate for a pull request. `gate` is the one check that says whether it may merge: green when every module parses and
+# the suites passed, or were not needed (a change to docs/ only). The automerge workflow reads it by that name.
+# 7 Dec 2026: the game was restarted from scratch (Michael: "How can we pivot to this instead?") and this replaces the old
+# game's check, whose history is under the tag legacy-final: 700 suites in up to 32 shards, a smoke set on each pull request
+# and every suite once a week. The new game's suites are few, so every pull request runs all of them in one job and there
+# is no weekly run. When they outgrow one job, shard them here; until then keep it one.
+# Agent branches are tested through their pull request only, and a new commit cancels its branch's older run.
 on:
   pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: '0 6 * * 0'
-# A concurrency group holds one running and ONE pending run: a third run queued in the group cancels the pending one,
-# whatever cancel-in-progress says. With every main run in one group, five of the six main runs after #459 were cancelled
-# while they waited (6871654, e343522, 82c7d46, ba34c3a, 6210ccf; Session 1171). So a pull request's runs share its branch's
-# group (a new commit cancels the old run), and every other run (the weekly run, a run by hand) is a group of its own.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('check-{0}', github.head_ref) || format('check-run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -26,8 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       mode: ${{ steps.p.outputs.mode }}
-      n: ${{ steps.p.outputs.n }}
-      shards: ${{ steps.p.outputs.shards }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -36,9 +25,9 @@ jobs:
       - id: p
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            node tests/lib/select.mjs --base=${{ github.event.pull_request.base.sha }} --github-output
+            node tests/run.mjs --plan --base=${{ github.event.pull_request.base.sha }} --github-output
           else
-            node tests/lib/select.mjs --full --github-output
+            node tests/run.mjs --plan --github-output
           fi
   parse:
     runs-on: ubuntu-latest
@@ -46,73 +35,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - run: python3 scripts/parsecheck.py
-      # Session 822 (F1): the new look's classic three.js 0.170 is what scripts/three_bundle.py makes from the pinned module
+      - run: node tests/run.mjs --parse
+      # vendor/three.r170.min.js is what scripts/three_bundle.py makes from the pinned module build; it is never edited by hand
       - run: python3 scripts/three_bundle.py --check
-      # Session 1225 (carried onto main by Session 1381): the people's builder and the creature kit are generated from
-      # docs/prototypes/levelup/people.js (with its sibling modules) and creatures.js. A PR that edits them is docs-only to the
-      # selection and runs no suite, so a stale vendor/people.builder.js reached main in three merges on 20 Oct (#507, #517,
-      # #525: f4people red on main from 169dcd6). Checked here, every PR: one that changes the source runs the script and commits
-      # the bundle with it.
-      - run: python3 scripts/people_bundle.py --check
-      - run: python3 scripts/creatures_bundle.py --check
-      # Session 368 (backlog K): the split script's anchors are patterns on main's code. This shows when a change moves
-      # one, so switch-over day finds no surprise; it never blocks a merge. Once index.html is split it reports so and passes.
-      - run: python3 scripts/split.py --check
-        continue-on-error: true
   headless:
-    # Session 254: the suites run in eight shares side by side. One job running all of them had outgrown its 30 minutes,
-    # and every run was cancelled before it could report.
-    # 30 Sep 2026 (the split session): 45, not 30. On a slow shared runner five of eight shards ran past 30 minutes
-    # twice in a row on auto/systems; the limit measured the runner, not the tests.
-    # 3 Oct 2026 (Session 454): 60, not 45. The suites now add up to 19,054 s on CI, about 40 minutes a shard before
-    # the install, so 45 left three minutes of slack; shard 2 was cancelled at 45:19 on 0af251a.
-    # 8 Oct 2026 (Session 652): twelve shares, not eight. 360 suites came to about 52 minutes a shard before the install;
-    # on auto/systems six of eight shards were cancelled at 60:00 on ab0ee3f, and main and auto/backlog failed at 55-56.
-    # 15 Oct 2026 (Session 915, card F2a): fourteen shares, not twelve. 455 suites came to about 50 minutes a shard on CI
-    # (598 minutes in all), and one suite's time moves by a third between runs (scaleratio: 567 s, then 357); shards 5 and 12
-    # were cut at 60:00 on 3748198 with nothing failed. Fourteen is about 43 minutes a shard.
-    # 18 Oct 2026 (Session 1138): sixteen shares, not fourteen. 502 suites on auto/systems came to 710 minutes on CI (run
-    # 39146959449, af62671), 51 a shard at fourteen, and its shard 14 was cut at 60:00 on its last suite with nothing failed
-    # (kittown took 346 s where 60 was counted). Sixteen is about 44 minutes a shard.
-    # 19 Oct 2026: as many shards as the selection needs at about 35 minutes each (tests/lib/select.mjs), up to twenty.
-    # 20 Oct 2026 (Session 1226, the new look the default): 90, not 60. A suite takes 1.49 times as long on the new look (296 suites
-    # timed on both), and the suites came to about 1,100 minutes on it, 55 a shard at twenty; on #443 at 2ff39f31 nine of twenty
-    # shards were cut at 60:00 and 35 suites never started. The retry budget moves with the limit (run.mjs, RETRY_BUDGET_MIN).
-    # 2 Nov 2026 (Session 1714): a full run (the weekly one, a run by hand) has 150, a pull request still 90. The weekly run of
-    # 1 Nov (41305372499) packed its 20 shards to 63 minutes by tests/times.json and they took 70 to 135: 11 were cut at 90:00
-    # and 23 suites never ran. The table is re-measured from that run (83 minutes a shard), and 150 leaves room for a retry
-    # and a slow runner. Twenty stays the most shards: more would only queue (GitHub Free runs twenty jobs at once).
-    # 16 Nov 2026 (Session 2304, backlog K): a full run has 240, not 150 (GitHub's job limit is 360). The weekly run of 15 Nov
-    # (43717030831) drew runners of two speeds: nine shards ran their suites at 0.60-0.88 of tests/times.json and finished in 73-92
-    # minutes, eleven at 1.17-1.67 and needed 120-167, and eight of those were cut at 150 with 21 suites never started. The table's
-    # mean is right; the spread is the machine's, so the limit, not the table, moves. A pull request keeps 90.
-    # 1 Dec 2026 (Session 2903): a full run packs up to 32 shards, not 20 (tests/lib/select.mjs, MAX_FULL_SHARDS). The weekly run
-    # of 29 Nov (46274186227) had 112 minutes of the table a shard, its runners ran 0.9-1.8 times it, and shards 4, 7, 11, 16 and 18
-    # were cut at 240. At 32 a shard is 70 minutes; the twelve past the twenty jobs GitHub runs at once queue for a runner. 240 stays.
     needs: plan
     if: needs.plan.outputs.mode != 'none'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ needs.plan.outputs.mode == 'full' && 240 || 90 }}
-    env:
-      RETRY_BUDGET_MIN: ${{ needs.plan.outputs.mode == 'full' && 230 || 80 }}
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm install
       - run: npx playwright install --with-deps chromium
-      - run: node tests/run.mjs --shard=${{ matrix.shard }}/${{ needs.plan.outputs.n }} ${{ needs.plan.outputs.mode == 'some' && format('--changed={0}', github.event.pull_request.base.sha) || '' }}
+      - run: node tests/run.mjs
   gate:
     needs: [plan, parse, headless]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "plan: ${{ needs.plan.result }} (${{ needs.plan.outputs.mode }}, ${{ needs.plan.outputs.n }} shards); parse: ${{ needs.parse.result }}; suites: ${{ needs.headless.result }}"
+          echo "plan: ${{ needs.plan.result }} (${{ needs.plan.outputs.mode }}); parse: ${{ needs.parse.result }}; suites: ${{ needs.headless.result }}"
           [ "${{ needs.plan.result }}" = success ] && [ "${{ needs.parse.result }}" = success ] && { [ "${{ needs.headless.result }}" = success ] || [ "${{ needs.headless.result }}" = skipped ]; }

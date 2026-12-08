@@ -28,6 +28,11 @@ Pictures: [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gate
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
 ## Answered
+### The fresh start: rebuild the game from scratch, and make the rebuild the game? (a local session, 2026-12-06 and 2026-12-07)
+**The question.** Michael asked on 6 Dec for a one-shot rebuild, free of the old stipulations ("I feel as though we are bogged down by what the game used to be, rather than what it could be"). The slice was built in `next/` (PR #2577). How to pivot to it was put to him in chat as four moves: **1** pause the old line's routines; **2** land `next/` on main beside the old game; **3** tag the old game, move the new one to the root, replace the test gate and rewrite `CLAUDE.md`; **4** a backlog for the new game and new prompts for the team.
+
+Michael: **"This is already MILES better. How can we pivot to this instead?"** (2026-12-07, in chat), then **"Yes, start"** to moves 1 and 2 and **"Go ahead with move 3"** (2026-12-07, in chat). *Session 3150:* done as `docs/devlog/3150.md` says. All ten routines are paused, the old game is the tag `legacy-final`, and the new one stands at the root. Still open and his: move 4, and whether the game grows as hand-built regions joined by gates or the generated continent returns.
+
 ### The valley view at a long lens, aimed at Dunmore's keep? (from the look builder, 2026-12-07, #2549)
 **The question.** The valley view (`gatelands-valley`, P10b's *Green Valley*, OG-147) is the one view the critic still reads as far with nothing on the way (sheet of 7 Dec). By your A on #2300, Dunmore's keep stands in its frame, 818 m off; at the game's 75° field it is a few pixels, and closer cameras do not help (the oak wood round its rise is as tall as the tower). The panel is painted at a long lens; the shot list takes every view at 75°. Should the valley view use a long lens?
 
