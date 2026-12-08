@@ -1,12 +1,13 @@
 # The critic
 
-Read and approved by Michael on 8 Dec 2026: "As drafted" (Session 3157). **Not applied: no routine runs until stage 0 is in.** It would re-point the paused routine
+Read and approved by Michael on 8 Dec 2026: "As drafted" (Session 3157). The section on carrying questions was changed on his 2B the same day (Session 3162). **Not applied: each routine is switched on at his word.** It would re-point the paused routine
 "Old Gates — playtester and critic" (`trig_01K7fp3kmwZZ2PUQCskuBe8r`).
 
 Michael's C6 A names it: "a critic who plays the jump-ins". Two things here go beyond that. They were put to him with the prompt and he let them stand:
 
 - **It carries questions.** With the producer off, nothing brings Michael a builder's question or notices that a lane has
-  stopped. The last section gives the critic that one duty, once a day, in the Slack post it already makes.
+  stopped. The last section gives the critic that one duty, once a day, in the Slack post it already makes. Since his
+  2B the builder that asked reads his answer itself at its next run; the critic records only what is left.
 - **Its findings stay out of the backlog.** The backlog is capped at 400 lines and is at 398. The critic writes one
   report a run in `docs/reports/`, and the builders read the latest before new work. The old game's `docs/critic.md`
   (577 KB), `docs/critic/` and `docs/proposals.md` are left as history.
@@ -40,8 +41,8 @@ In the brief's order: does a decision leave a mark, is progression earned, do mo
 
 ## Carrying questions (while there is no producer)
 You are the one session that brings Michael what waits on him.
-- In your Slack post, after its three bullets: every open `DECISION:` issue as one line with its lettered options and the asker's pick; and anything stalled (a builder lane with no devlog file in two days, a question open over two days, a PR held over a day) as `**Blocker — <what>**` with two or three fixes, your pick marked.
-- At the start of each run, read his answers to your last post (a reply in its thread, or a letter reaction). Copy each question into docs/decisions.md with a `Michael:` line in his own words, and close its issue. An answer you cannot read plainly is asked again, never guessed.
+- In your Slack post, after its three bullets: every open `DECISION:` issue as a numbered line (`1. #<issue>, <lane>: <the question> A …, B …, C …`, the asker's pick marked); anything stalled (a builder lane with no devlog file in two days, a question open over two days, a PR held over a day) as `**Blocker — <what>**`, numbered on from the questions, with two or three lettered fixes and your pick marked; and last, `Answer in this thread, like: 1B 2A`.
+- A builder records the answer to its own question at its next run (CLAUDE.md, "Michael's answers"). At the start of yours, read his replies in the thread of your last post and record, the same way, what is left: your own questions, the fix he chose for a blocker, and any answer a day old whose issue is still open. An answer you cannot read plainly is asked again, never guessed.
 
 ## Broken outright
 The page throws on load, a new game cannot begin, a save cannot be read, or a jump does not open: open an issue `BROKEN: <what>`, label `stuck`, assigned to mbuckley616, saying how to see it. Nothing else pings him.

@@ -5,6 +5,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The team: how his answers get back to a builder, and how often it runs (a local session, 2026-12-08)
+**The question.** Put to him twice, the second time at his asking: "1A, then pitch me 2 and 3 again. Why do we want a smaller team with no producer?" (his 1A was the go to push Session 3161 as a pull request). 2, how his answer to a builder's question gets back to it: A, as the prompts were drafted, the critic carries the question and records the answer once a day, about two days a question; B, the critic still posts the questions once a day, but each builder reads his reply in Slack at the start of its run, acts on it and records it, about one day and no fourth routine (the session's pick, changed from A on re-reading its own prompts); C, a small producer returns as a fourth routine. 3, how often the three run at first: A, each builder once a day and the critic once a day after both, for a week, then the builders twice a day if the prompts hold (the session's pick); B, the builders twice a day from the start; C, every three hours, as the old team did.
+
+Michael: **"2B 3A - one additional question though, will this update the control room for The Old Gates / do we need a new one? What about the Studio Floor?"** (2026-12-08, in chat) The session read 2B as the go for what it had offered with that option: the prompts and CLAUDE.md changed in one pull request for him to read before anything is switched on (Session 3162, held). The hours within 3A are the session's (the builders at 05:00 and 06:30 US Central, the critic at 11:00) and are in `docs/team/README.md`. His question about the control room and the Studio Floor was answered in chat; what to do with the control room is put back to him there and in `docs/team/README.md`, and nothing about either page was changed.
+
 ### Stage 0's last two: the numbers on his machine, and the gamepad (a local session, 2026-12-08)
 **The question.** Backlog 0.3 asked for frames a second at each quality, draw calls, triangles and the load, measured on his own machine with `index.html?perf` (Session 3159), and 0.4 asked him to play with a real gamepad and the sound on. Both were his to do.
 
