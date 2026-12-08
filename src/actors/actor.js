@@ -16,7 +16,7 @@ export class Actor {
     this.hpMax = this.hp = o.hp || 50; this.postMax = o.posture || 40; this.post = 0; this.postT = -9;
     this.power = o.power || 10; this.armor = o.armor || 0; this.poise = o.poise || 0;
     this.mode = 'move'; this.u = 0; this.mt = 0; this.grounded = true; this.airT = 0; this.dead = false; this.iframe = false; this.block = false; this.parryT = -9;
-    this.armed = false; this.act = null; this.swingN = 0; this.flash = 0; this.wet = 0; this.fallDir = 1; this.steep = false; this.scale = o.scale || 1;
+    this.armed = false; this.act = null; this.swingN = 0; this.flash = 0; this.wet = 0; this.fallDir = 1; this.steep = false; this.scale = o.scale || 1; this.sink = 0;
     this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 };
   }
   get fx() { return -Math.sin(this.yaw); }
@@ -37,6 +37,11 @@ export class Actor {
           if (z.ground(p.x, oz) - g0 <= lim) p.z = oz; else if (z.ground(ox, p.z) - g0 <= lim) p.x = ox; else { p.x = ox; p.z = oz; }
         }
       }
+      // and in the air a rise taller than a step is a wall: a body cannot fly into a cliff and be stood on top of it
+      if (!this.grounded && z === Zones.vale) {
+        const lim = p.y + 0.6;
+        if (z.ground(p.x, p.z) > lim) { if (z.ground(p.x, oz) <= lim) p.z = oz; else if (z.ground(ox, p.z) <= lim) p.x = ox; else { p.x = ox; p.z = oz; } }
+      }
     }
     z.resolve(p, this.radius, p.y, this.height);
     p.x = clamp(p.x, -1016, 1016); p.z = clamp(p.z, -1016, 1016);
@@ -47,7 +52,10 @@ export class Actor {
       this.vel.y = 0;
     }
     if (!this.grounded) {
-      this.airT += dt; this.vel.y -= 24 * dt; p.y += this.vel.y * dt;
+      this.airT += dt; this.vel.y -= 24 * dt;
+      // a glider's fall is braked to its sink, and held there (actors/player.js)
+      if (this.sink > 0 && this.vel.y < -this.sink) this.vel.y = Math.min(-this.sink, this.vel.y + 60 * dt);
+      p.y += this.vel.y * dt;
       if (p.y <= g && this.vel.y <= 0) { const sp = -this.vel.y; p.y = g; this.grounded = true; this.vel.y = 0; this.onLand(sp); }
     }
     this.wet = z === Zones.vale && p.y < 0 ? -p.y : 0;

@@ -14,12 +14,18 @@ const V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _c = new V3();
 export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic: 0x5a4128, armour: 0x5a4128, sleeve: 0x4f5b58, trousers: 0x2d2924, boots: 0x3a2718, bootTop: 0.44, leather: 0x3a2a1a, trim: 0x9a7a3a, bracer: 0x3a2a1a, pauldron: 0x46362a, glove: 0x3a2a1a, skirt: 'tunic' };
 
+// The glide, a prototype (Session 3156, Michael's 5A): metres a second forward and down, how fast it turns, magicka a
+// second, and the least magicka it will begin on. Spent, a glider falls like anyone (his 2B): a landing over 17 a
+// second hurts. No ordinary game has it yet: only a jump-in sets `S.c.glide`.
+export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, cost: 4.5, start: 3 };
+
 export class Player extends Actor {
   constructor(x, z) {
     super({ id: 'player', team: 'player', x, z, hp: 100, posture: 60, power: 12, armor: 0.08 });
     this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.flasks = 3; this.flaskMax = 3;
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0;
+    this.canGlide = false; this.gliding = false; this.glideOut = false;
     this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.shield = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
   }
@@ -90,7 +96,12 @@ export class Player extends Actor {
     if (ctl && I.pressed('walk')) this.walk = !this.walk;
     this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0;
     if (G.t - this.stamT > 0.75) this.stam = Math.min(this.stamMax, this.stam + (this.block ? 11 : 34) * this.regenK * dt);
-    this.mp = Math.min(this.mpMax, this.mp + (this.mpRegen || 1.2) * dt);
+    // the glide: in the air with jump held, once the leap has turned over. It ends on the ground, on letting go, or
+    // when the magicka is gone, and it will not begin again on a pool that has just run dry.
+    if (this.grounded || !(ctl && I.down('jump'))) this.glideOut = false;
+    this.gliding = this.canGlide && ctl && !this.grounded && this.mode === 'move' && I.down('jump') && !this.glideOut && this.wet < 0.1
+      && (this.gliding || (this.vel.y <= 0 && this.airT > 0.18 && this.mp > GLIDE.start));
+    if (!this.gliding) this.mp = Math.min(this.mpMax, this.mp + (this.mpRegen || 1.2) * dt);
     this.iframe = false;
     if (this.grounded) this.coyote = 0.1; else this.coyote -= dt;
     if (this.armed && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
@@ -103,9 +114,17 @@ export class Player extends Actor {
       let sp = (this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.wet > 0.45) sp *= 0.5;
       if (sprint && this.inCombat()) this.spend(9 * dt);
       const acc = this.grounded ? 13 : 2.5;
-      this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt);
-      if (tgt && !sprint) this.yaw = dampAngle(this.yaw, this.yawTo(tgt), 12, dt);
-      else if (has) this.yaw = dampAngle(this.yaw, wantYaw, sprint ? 9 : 13, dt);
+      if (this.gliding) {
+        // borne forward the way the body lies; the stick turns it, at a glider's rate and no faster. It runs on magicka
+        // as a sprint runs on stamina, and it never climbs (the fall is held in Actor.physics).
+        this.mp = Math.max(0, this.mp - GLIDE.cost * dt); if (this.mp <= 0) this.glideOut = true;
+        if (has) this.yaw += clamp(angDelta(this.yaw, wantYaw), -GLIDE.turn * dt, GLIDE.turn * dt);
+        this.vel.x = damp(this.vel.x, this.fx * GLIDE.speed, 2.4, dt); this.vel.z = damp(this.vel.z, this.fz * GLIDE.speed, 2.4, dt);
+      } else {
+        this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt);
+        if (tgt && !sprint) this.yaw = dampAngle(this.yaw, this.yawTo(tgt), 12, dt);
+        else if (has) this.yaw = dampAngle(this.yaw, wantYaw, sprint ? 9 : 13, dt);
+      }
       if (ctl) {
         if (I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6) { this.vel.y = 7.7; this.grounded = false; this.airT = 0; this.coyote = 0; this.spend(this.inCombat() ? 6 : 0); say('jump', this.pos); G.emit('jumped'); }
         else if (I.buffered('dodge', 0.2) && this.grounded) this.roll(has ? wantYaw : null);
@@ -155,18 +174,20 @@ export class Player extends Actor {
       this.vel.x = damp(this.vel.x, 0, 12, dt); this.vel.z = damp(this.vel.z, 0, 12, dt); this.block = false;
       if (this.faceTo) this.yaw = dampAngle(this.yaw, yawTo(this.pos.x, this.pos.z, this.faceTo.x, this.faceTo.z), 8, dt);
     }
-    this.sprinting = sprint;
+    /* spent, the air lets go and the whole weight comes back: a long fall kills a glider as it kills anyone (Michael's 2B,
+       8 Dec). Letting go to drop and holding again to be caught is how a careful one comes down with magicka in hand. */
+    this.sprinting = sprint; this.sink = this.gliding ? GLIDE.sink : 0;
     this.physics(dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
 
     const s = this.st, hop = this.mode === 'roll' && this.hop;
     s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = this.vel.y;
-    s.mode = this.dead ? 'dead' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : !this.grounded && this.airT > 0.09 ? 'air' : 'move';
+    s.mode = this.dead ? 'dead' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : !this.grounded && this.airT > 0.09 ? (this.gliding ? 'glide' : 'air') : 'move';
     s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null;
     this.anim.update(dt, s);
-    this.cape.floor = this.pos.y; this.cape.update(dt, G.t);
+    this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt); this.cape.update(dt, G.t);
   }
   drink() {
     if (this.flasks <= 0 || this.hp >= this.hpMax) { say('deny'); G.emit('note', this.flasks <= 0 ? 'The flask is empty.' : null); return; }
@@ -202,13 +223,15 @@ export class Cam {
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
     const side = 0.48 * Math.min(1, this.arm / 3), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     const zone = Zones[p.zone], ox = this.piv.x + rx * side, oz = this.piv.z + rz * side, oy = this.piv.y;
-    const free = Math.max(0.5, zone.ray(ox, oy, oz, dx, dy, dz, this.want + 0.35, 0.3) - 0.3);
-    this.arm = free < this.arm ? free : damp(this.arm, Math.min(free, this.want), 5, dt);
+    /* a glider is seen from further off, with more of the land in view */
+    const want = this.want + (p.gliding ? 2 : 0);
+    const free = Math.max(0.5, zone.ray(ox, oy, oz, dx, dy, dz, want + 0.35, 0.3) - 0.3);
+    this.arm = free < this.arm ? free : damp(this.arm, Math.min(free, want), 5, dt);
     this.pos.set(ox + dx * this.arm, oy + dy * this.arm, oz + dz * this.arm);
     const gy = zone.groundAt(this.pos.x, this.pos.z, this.pos.y + 2) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
     if (p.zone === 'vale' && this.pos.y < 0.2) this.pos.y = 0.2;
     this.at.set(ox - dx * 2, oy - dy * 2 + 0.1, oz - dz * 2);
-    let fov = 58 + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0);
+    let fov = 58 + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e);

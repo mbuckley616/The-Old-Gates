@@ -111,6 +111,8 @@ export function recalc(look) {
   p.speedK = perk('athletics', 50) ? 1.07 : 1;
   p.regenK = perk('athletics', 75) ? 1.2 : 1;
   p.flaskMax = 3 + (flag('flask4') ? 1 : 0);
+  /* the glide is a prototype: no ordinary game sets this, only a jump-in (game/jumps.js) */
+  p.canGlide = !!c.glide;
   if (look) {
     const wm = w ? w.mesh : null, s = !!sh;
     const spec = { ...p.base, ...(b && b.look || {}) };

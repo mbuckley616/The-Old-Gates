@@ -56,7 +56,8 @@ async function boot() {
   G.grass = new Grass(scene, 1);
   G.water = new Water(scene, G.sky);
   G.flora = new Flora(scene, 1);
-  for (const t of G.flora.trees) Zones.vale.circle(t.x, t.z, t.r);
+  /* a trunk stops a body as high as a tall pine stands, and no higher: a glider passes over it */
+  for (const t of G.flora.trees) Zones.vale.circle(t.x, t.z, t.r, -1e9, t.y + 18);
   for (const r of G.flora.rockList) Zones.vale.circle(r.x, r.z, r.r * 0.85, r.y - 2, r.top);
   G.built = buildVale(scene);
   G.hall = buildHall(scene);

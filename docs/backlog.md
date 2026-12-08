@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3155 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3156 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -180,15 +180,13 @@ learnt there is reused by every later region.
 ## 6. The backlog
 
 ### Stage 0 — Footing
-- ~~**0.1 Jump-ins.** `?jump=<id>` opens one of thirteen moments on a save of its own; `?jumps` lists them.~~ — done,
-  Session 3154. Every *Needs eyes* line carries one from here on, and a thing no jump reaches gets a jump of its own.
+- ~~**0.1 Jump-ins.** `?jump=<id>` opens one moment on a save of its own; `?jumps` lists them.~~ — done, Session 3154.
 - **0.2 The look's fixed views.** [places] Six views of the vale and two of the gate at High, written by a script to
   `docs/look/vale/`, set beside P10b (OG-147). One sheet after every change to the look; the whole frame is judged, not parts.
 - **0.3 The numbers on Michael's laptop.** [QA] (local) A readout behind `?perf`: frames a second at each quality, draw calls,
   triangles, load size and seconds. The results go in section 8, and a suite fails when a landing breaks one.
 - **0.4 A real gamepad, and the sound heard.** (local) Neither has been tried by a person.
-- ~~**0.5 A save that keeps.** [systems] A version number in both rows; a save from an older build loads, or says plainly
-  why not; a `saves` suite.~~ — done, Session 3155. A build that changes a row's shape adds a step to `save.js`.
+- ~~**0.5 A save that keeps.** [systems] A version in both rows; an older save loads, or says why not.~~ — done, Session 3155.
 - **0.6 The title says what the game is.** [interface] It still reads "A vertical slice". His 25 Nov note on the old one
   holds here: no stack of controls, nothing that says ten minutes.
 - **0.7 The team.** Michael's C6 A: no routine is switched on until 0.1 to 0.6 are in. Then three at most, each with a new
@@ -247,8 +245,13 @@ learnt there is reused by every later region.
 - **2.4 More words, and the forms.** [systems] A carving teaches a word, a teacher teaches a form, a spell is one form and one
   or two words. The ring's carving gives a word (Q2); Arcana gives way to the schools. A mage and a fighter both gain by
   it. (The old page's overcasting, health for a word you cannot afford, is dropped on his 7 Dec note.) Old pages: `magic.md`, `words-and-the-mouth.md`.
-- **2.5 A spell that moves you.** [systems] [places] One of the pillar, the ice floe, the updraft or the shadow step, and one
-  place in the vale it opens. Old page: `spells-as-keys.md`.
+- **2.5 The glide, and the words that move you.** [systems] [bodies] [places] His 8 Dec answers: the glide is two words
+  together, Gaoth (air) and Cloch (weight), each useful alone first; first got in the vale, weak, growing all game; it
+  never climbs on its own, and lift comes from an updraft or warm air; it runs on magicka as a sprint runs on stamina.
+  Spent, a glider falls whole and a long fall kills: let go to drop, hold again to be caught, and keep magicka in hand
+  for it ("great power but doesn't make you invulnerable").
+  A called keeper stands beside a companion for a short while (his 4A). **From here every cliff, wall and quest gate is
+  built knowing the glide exists.** A prototype flies at `?jump=glide` (Session 3156). Old page: `spells-as-keys.md`.
 - **2.6 Alchemy.** [systems] Herbs with three or four effects, learnt by tasting; a mortar; Mira's shelf. No thirst or hunger.
 - **2.7 Moving well.** [systems] [places] Mantling onto ledges, swimming An Dearg, falls that hurt and a roll that saves.
   Routes at the falls, the watchtower and the crypt hill that pay: a chest, a view, a short cut. Old page: `platforming.md`.
@@ -368,7 +371,7 @@ one thing in the game that cannot be undone, and the game adds no warning of its
 - **Magic** (C8 C, C11 A, C12 A). A way to play on its own, with a staff or a wand. Every staff is a carving you carry;
   the great ones are headed with stone from a great gate. "Staff should run on magicka alone, no charge." Enchantments
   hold a charge, fed inside a gate or by **embers**: warm when full, cold when spent. No cast draws on health: "a player
-  could kill themselves without realizing what they did."
+  could kill themselves without realizing what they did." Soft powers (8 Dec, "1C 2A 3A 4A 5A"): see 2.5.
 - **The gates and the ending** (W2 A, 1A, 5A, 7A; E1 A, E2 A, E3 C). Light's and water's great gates are Act I's own.
   Each great gate supplies one foundation. Six alike open the root, one place beneath all six; the act there ends the
   world, locks it safe, or is left undone: "Yes this feels good now!" Stage 8 has it whole.
