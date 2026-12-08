@@ -42,9 +42,11 @@ try {
   t.check('a new game sets the unread save aside, untouched', begun.started && begun.ok && after[2] === NEWER[0] && after[3] === NEWER[1], JSON.stringify(after.map((s) => (s || '').slice(0, 40))));
   t.check('a save carries the number of its shape in both rows', v.c >= 1 && v.w >= 1 && c1.v === v.c && w1.v === v.w && c1.name === 'Second', JSON.stringify({ v, c: c1.v, w: w1.v }));
 
-  // ---- a save from an older build: the slice's rows had no number, and may name things this build no longer knows
+  // ---- a save from an older build: the slice's rows had no number, held six skills (Evasion among them) and counted five
+  // gains to a level (before Session 3165), and may name things this build no longer knows
   const oc = { ...c1, name: 'First', gold: 77 }, ow = { ...w1, day: 3 };
   delete oc.v; delete ow.v;
+  oc.skills = { blade: [22, 3], guard: [17, 0], evasion: [31, 5.5], athletics: [16, 1], arcana: [12, 0], speech: [15, 0] }; oc.ups = 3; delete oc.marks; delete oc.majors; delete oc.minors;
   oc.inv = [...oc.inv, ['relic_of_a_gone_build', 1]]; oc.equip = { ...oc.equip, charm: 'relic_of_a_gone_build' }; oc.quests = { ...oc.quests, a_gone_quest: { s: 10, n: 0 } };
   const OLD = [JSON.stringify(oc), JSON.stringify(ow), null, null];
   await plant(OLD);
@@ -54,11 +56,15 @@ try {
     G.manual = true; G.testing = true; G.noDraw = true;
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     const c = G.S.c, p = G.player;
-    const out = { started: G.started, name: c.name, gold: c.gold, day: G.S.w.day, at: [Math.round(p.pos.x), Math.round(p.pos.z)], relic: c.inv.some((q) => q[0] === 'relic_of_a_gone_build'), charm: c.equip.charm, quest: 'a_gone_quest' in c.quests, sword: c.equip.weapon, errs: G.errs.slice() };
+    const out = { started: G.started, name: c.name, gold: c.gold, day: G.S.w.day, at: [Math.round(p.pos.x), Math.round(p.pos.z)], relic: c.inv.some((q) => q[0] === 'relic_of_a_gone_build'), charm: c.equip.charm, quest: 'a_gone_quest' in c.quests, sword: c.equip.weapon, errs: G.errs.slice(),
+      skills: JSON.parse(JSON.stringify(c.skills)), marks: c.marks, ups: 'ups' in c, majors: c.majors.length, minors: c.minors.length };
     G.Panels.open('journal'); G.run(4, 1 / 30); G.Panels.close(); G.run(4, 1 / 30); out.wrote = G.Save.write(); out.errs2 = G.errs.slice(); return out;
   });
   const lifted = (await stored()).slice(0, 2).map((s) => JSON.parse(s).v);
   t.check('a save from an older build is offered and taken up where it was left', old.cont && !old.said && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword', JSON.stringify(took));
+  const k = took.skills || {};
+  t.check('its six skills are carried into the book’s list, Evasion into Acrobatics', k.acrobatics && k.acrobatics[0] === 31 && k.acrobatics[1] === 5.5 && !('evasion' in k) && k.blade[0] === 22 && k.blade[1] === 3 && k.arcana[0] === 12
+    && ['blunt', 'bow', 'hand', 'armour'].every((id) => k[id] && k[id][0] === 10) && Object.keys(k).length === 10 && took.marks === 6 && !took.ups && took.majors === 5 && took.minors === 5, JSON.stringify({ skills: took.skills, marks: took.marks }));
   t.check('what this build no longer knows is left out, and the save is written in the new shape', !took.relic && took.charm === null && !took.quest && took.wrote && lifted[0] === v.c && lifted[1] === v.w && took.errs2.length === 0, JSON.stringify({ lifted, errs: took.errs2 }));
 
   // ---- a new game over a save that reads: that one is set aside too, and the title offers it again

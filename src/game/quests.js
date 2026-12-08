@@ -1,6 +1,6 @@
 // The story's part of the game: what is asked of you, what people say, what they sell, and what your choices change.
 import { G, say } from './ctx.js';
-import { S, flag, setFlag, give, take, count, earn, pay, note, gain, skill, perk, recalc, ITEMS } from './state.js';
+import { S, flag, setFlag, give, take, count, earn, pay, note, gain, skill, perk, weaponSkill, recalc, ITEMS } from './state.js';
 
 export const QUESTS = {
   out_of_dark: { name: 'Out of the Dark', stages: {
@@ -199,11 +199,14 @@ export function wireQuests() {
     if (q('moonwort') === 10 && count('moonwort') >= 6) setStage('moonwort', 20);
     if (q('strongbox') <= 10 && count('strongbox')) { if (!q('strongbox')) setStage('strongbox', 10); setStage('strongbox', 20); }
   });
-  G.on('hit', (att, tgt, dmg, def) => { if (att.team === 'player') gain(def.spell ? 'arcana' : 'blade', 1 + dmg / 30); });
+  /* a blow teaches the skill that swung it (the weapon's, or Hand-to-hand with none); a blow taken teaches Armour */
+  G.on('hit', (att, tgt, dmg, def) => { if (att.team === 'player') gain(def.spell ? 'arcana' : weaponSkill(), 1 + dmg / 30); else if (tgt.team === 'player' && S.c.equip.body) gain('armour', 1); });
   G.on('blocked', (tgt) => { if (tgt.team === 'player') gain('guard', 1.6); });
   G.on('parry', (tgt) => { if (tgt.team === 'player') { gain('guard', 5); tgt.answer = G.t; } });
-  G.on('dodged', (tgt) => { if (tgt.team === 'player' && !tgt.dodgeCredit) { tgt.dodgeCredit = true; gain('evasion', 4); if (perk('evasion', 75)) tgt.stam = Math.min(tgt.stamMax, tgt.stam + 12); G.emit('note', 'Slipped', 'skill'); } });
+  G.on('dodged', (tgt) => { if (tgt.team === 'player' && !tgt.dodgeCredit) { tgt.dodgeCredit = true; gain('acrobatics', 4); if (perk('acrobatics', 75)) tgt.stam = Math.min(tgt.stamMax, tgt.stam + 12); G.emit('note', 'Slipped', 'skill'); } });
   G.on('rolled', () => { G.player.dodgeCredit = false; });
-  G.on('jumped', () => gain('athletics', 0.35));
+  G.on('jumped', () => gain('acrobatics', 0.35));
+  /* every ten metres sprinted (actors/player.js) */
+  G.on('ran', () => gain('athletics', 0.2));
 }
 export { ITEMS };

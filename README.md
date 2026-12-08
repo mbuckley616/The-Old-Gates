@@ -44,7 +44,8 @@ A gamepad is read as well (not yet tried on a real one). Three quality levels si
 - **Side work**: Tom's wolves, Corwin's strongbox (give it back, or don't), Mira's moonwort, chests for those who look.
 - **Fighting**: light chains, held heavy blows, guard and a timed turn, rolls with a moment of safety, posture and ripostes,
   foes that show what is coming and take turns coming at you.
-- **Growing**: six skills raised by use, perks at 25/50/75/100, a level every five skill gains.
+- **Growing**: a book of ten skills raised by use, five major and five minor, with perks at 25/50/75/100. Ten gains among
+  them earn a level, which a rest takes.
 - **Saving**: two rows, the character and the world, written at rests, doors and now and then.
 
 ## How it is put together

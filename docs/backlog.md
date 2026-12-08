@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3161 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3165 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -17,7 +17,7 @@ lines; the old game was 46,000 lines and its people alone were a 13 MB download)
 
 - **In it:** Ashenmoor and fourteen people who talk, the farm, the bridge, the Greywood, the watchtower, the falls, the Crown's
   camp, the North Door and the nave behind it. A day and a night. Fighting with chains, held heavy blows, guard, a timed turn,
-  rolls, posture, ripostes and lock-on. Six skills raised by use with perks at 25/50/75/100. Two old words (a heal and a bolt).
+  rolls, posture, ripostes and lock-on. A book of ten skills raised by use, with perks at 25/50/75/100. Two old words (a heal and a bolt).
   Four shops. The main line Q0 to Q3 and three side jobs, with the choice at the ring. A parchment book (pack, character, dated
   journal, map). A two-row save. Sound made in code, music in six moods.
 - **Not in it, that the old game had:** a character you make; a bow; sneaking, theft and the law; locks; magic beyond two words;
@@ -195,10 +195,10 @@ learnt there is reused by every later region.
 ### Stage 1 — The vale: fighting and growing
 - **1.1 The character you make.** [interface] [bodies] One sheet: name, people, build, face, five major and five minor
   skills. The four peoples read apart at a glance. (The people's look itself is call C4.)
-- **1.2 The skills book.** [systems] The six skills become the book's list as far as the vale needs it: Blade, Blunt, Bow,
+- ~~**1.2 The skills book.** [systems] The six skills become the book's list as far as the vale needs it: Blade, Blunt, Bow,
   Guard, Hand-to-hand; Athletics, Acrobatics (which takes in today's Evasion), Armour; Speech. Ten ups among majors and
   minors make a level, taken at a rest (at a bed from 3.2), costing ten plus half the level. Harm is the weapon's times
-  0.6 to 1.4 by skill. Old page: `skills-and-perks.md`.
+  0.6 to 1.4 by skill. Old page: `skills-and-perks.md`.~~ — done, Session 3165 (Arcana stays until 2.4; its guesses: the devlog).
 - **1.3 A curve for a smaller world.** [systems] His complaint was that levelling was too slow (#2059: quests pay toward
   the level, cheaper first levels). Proposed, to be tuned by play: the vale ends near level 7 with a best skill near 40, and
   Act I ends with one near 75, so the double jump arrives before the story's middle.

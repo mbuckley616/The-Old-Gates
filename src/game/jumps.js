@@ -3,7 +3,7 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
-import { S, ITEMS, give, equip, setFlag, earn } from './state.js';
+import { S, ITEMS, give, equip, setFlag, earn, need, levelCost } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump } from './play.js';
 import { Save } from './save.js';
@@ -25,9 +25,9 @@ const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 const upTo = (q, s) => { for (const k of Object.keys(QUESTS[q].stages).map(Number).sort((a, b) => a - b)) if (k <= s) setStage(q, k); };
 const met = (...ids) => { for (const id of ids) S.c.met[id] = true; };
 const carry = (...ids) => { for (const id of ids) { give(id, 1, true); if (ITEMS[id].type !== 'potion') equip(id); } };
-const hand = (blade, guard, evasion, athletics, level, hp, stam) => {
-  const k = S.c.skills; k.blade = [blade, 0]; k.guard = [guard, 0]; k.evasion = [evasion, 0]; k.athletics = [athletics, 0];
-  S.c.level = level; S.c.bonus.hp = hp; S.c.bonus.stam = stam; S.c.ups = 0; S.c.pending = 0;
+const hand = (blade, guard, acrobatics, athletics, level, hp, stam) => {
+  const k = S.c.skills; k.blade = [blade, 0]; k.guard = [guard, 0]; k.acrobatics = [acrobatics, 0]; k.athletics = [athletics, 0];
+  S.c.level = level; S.c.bonus.hp = hp; S.c.bonus.stam = stam; S.c.marks = 0; S.c.pending = 0;
 };
 // has come down the hill and seen the village
 function arrived() { upTo('out_of_dark', 100); }
@@ -37,6 +37,9 @@ function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('str
 function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); give('draught', 1, true); earn(30, true); hand(26, 22, 22, 20, 4, 20, 10); }
 // the keeper is down and the ring is under the hand
 function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); earn(120, true); }
+
+// one rise short of a level, and one jump short of that rise; an axe in the pack, for the skill a sword does not teach
+function oneShort() { blooded(); give('wood_axe', 1, true); S.c.marks = levelCost(S.c.level) - 1; const a = S.c.skills.acrobatics; a[1] = need(a[0]) - 0.3; }
 
 // the glide, a prototype (Session 3156): a jump-in is the only way to have it, with the magicka named
 function glider(mp) { blooded(); S.c.glide = true; S.c.bonus.mp = mp - 40; }
@@ -65,6 +68,9 @@ export const JUMPS = {
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
   torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('tear'); } },
+  book: { name: 'The skills book', what: 'By the wayshrine, one rise short of a level. Jump once and Acrobatics rises; rest at the shrine and the level is taken. K opens the book: ten skills, five major and five minor.', hour: 9,
+    say: 'Jump once, then rest at the wayshrine. K opens the book.',
+    at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z), setup() { oneShort(); } },
   dusk: { name: 'The square at dusk', what: 'Ashenmoor by the well as the light goes.', hour: 18.2,
     at: facing(SITES.well.x + 9, SITES.well.z + 12, SITES.board.x, SITES.board.z), setup() { blooded(); } },
   night: { name: 'The square at night', what: 'Ashenmoor by the well, long after dark.', hour: 23.2,

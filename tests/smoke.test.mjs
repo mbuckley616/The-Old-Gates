@@ -12,6 +12,27 @@ try {
   const start = await page.evaluate(() => { G.noDraw = true; G.quick(); G.noDraw = false; const p = G.player; return { started: G.started, hp: p.hp, folk: G.folk.length, foes: G.foes.length, errs: G.errs }; });
   t.check('a new game starts', start.started && start.hp === 100 && start.folk === 14 && start.foes >= 20, JSON.stringify(start));
 
+  // the skills book (Session 3165): its list, harm by skill, and a level that ten rises earn and a rest takes
+  const book = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), c = G.S.c, p = G.player; G.noDraw = true;
+    const out = { ids: Object.keys(c.skills).sort().join(' '), majors: c.majors.length, minors: c.minors.length, cost: [1, 2, 3, 4].map(St.levelCost) };
+    const dmg = St.ITEMS[c.equip.weapon].dmg, was = c.skills.blade;
+    out.harm = [0, 50, 100].map((lv) => { c.skills.blade = [lv, 0]; St.recalc(); return +(p.power / dmg).toFixed(3); });
+    c.skills.blade = was; St.recalc();
+    // nine rises in a major are not a level; a rise in a skill that is neither major nor minor counts for nothing; the tenth earns it
+    const rise = (id) => { const s = c.skills[id]; St.gain(id, St.need(s[0]) - s[1] + 1e-6); };
+    for (let i = 0; i < 9; i++) rise('speech');
+    out.nine = { marks: c.marks, due: St.levelDue(), level: c.level };
+    c.minors.splice(c.minors.indexOf('bow'), 1); rise('bow'); out.other = c.marks; c.minors.push('bow');
+    rise('bow'); out.ten = { marks: c.marks, due: St.levelDue(), level: c.level, pending: c.pending };
+    G.emit('rest', 'crypt');
+    return out;
+  });
+  const rested = await page.evaluate(() => { G.run(90, 1 / 30); const c = G.S.c; G.noDraw = false; return { level: c.level, marks: c.marks, pending: c.pending, speech: c.skills.speech[0], bow: c.skills.bow[0] }; });
+  t.check('the book lists its skills, and harm is the weapon’s times 0.6 to 1.4 by skill', book.ids === 'acrobatics arcana armour athletics blade blunt bow guard hand speech' && book.majors === 5 && book.minors === 5 && book.harm.join() === '0.6,1,1.4', JSON.stringify(book));
+  t.check('ten rises among majors and minors earn a level, and a rest takes it', book.nine.marks === 9 && !book.nine.due && book.other === 9 && book.ten.marks === 10 && book.ten.due && book.ten.level === 1 && book.ten.pending === 0
+    && book.cost.join() === '10,11,11,12' && rested.level === 2 && rested.marks === 0 && rested.pending === 1, JSON.stringify({ book, rested }));
+
   const talk = await page.evaluate(async () => {
     const { Talk } = await import('/src/game/quests.js'); G.noDraw = true;
     const f = G.folk.find((x) => x.id === 'bram'); G.go(f.pos.x - Math.sin(f.yaw) * 1.7, f.pos.z - Math.cos(f.yaw) * 1.7); G.run(12, 1 / 30);

@@ -3,11 +3,11 @@
 import { G, say } from './ctx.js';
 
 export const ITEMS = {
-  rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rusty', dmg: 9, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
-  iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'sword', dmg: 12, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
-  steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'longsword', dmg: 15, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
-  wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', dmg: 11, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
-  warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', dmg: 19, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
+  rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rusty', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
+  iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'sword', skill: 'blade', dmg: 17, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
+  steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
+  wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', skill: 'blunt', dmg: 16, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
+  warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
   round_shield: { name: 'Limewood Shield', type: 'shield', block: 1, guard: 0.75, value: 45, desc: 'Board, hide and an iron boss. Behind it a blow is only a noise.' },
   travel_clothes: { name: 'Traveller’s Clothes', type: 'body', armor: 0.05, value: 10, look: {}, desc: 'What you woke in. Whoever dressed you expected a long road.' },
   leather_jerkin: { name: 'Boiled Leather Jerkin', type: 'body', armor: 0.14, value: 90, look: { armour: 0x4a3524, pauldron: 0x3a2a1c, bracer: 0x2e2116 }, desc: 'Stiff as a board until it has been rained on twice.' },
@@ -28,21 +28,37 @@ export const ITEMS = {
 };
 for (const k in ITEMS) ITEMS[k].id = k;
 
+// The skills book (Session 3165), as far as the vale needs it. A skill is raised by use. Five of them are a
+// character's majors and five its minors (S.c.majors, S.c.minors), and a rise in any of those is a mark toward the level.
+// Arcana is not of the book: it stays until the schools of magic take its place (backlog 2.4).
 export const SKILLS = {
-  blade: { name: 'Blade', desc: 'Raised by landing blows. Each level adds to the harm your weapon does.', perks: [[25, 'Follow-through', 'The third blow of a chain strikes a quarter harder.'], [50, 'Breaker', 'Heavy blows shake a foe’s footing half again as much.'], [75, 'The Opening', 'A blow into a staggered foe strikes half again as hard.'], [100, 'Unbroken', 'Light blows cost a third less breath.']] },
+  blade: { name: 'Blade', desc: 'Raised by landing blows with a sword. Each level adds to the harm a sword does in your hand.', perks: [[25, 'Follow-through', 'The third blow of a chain strikes a quarter harder.'], [50, 'Breaker', 'Heavy blows shake a foe’s footing half again as much.'], [75, 'The Opening', 'A blow into a staggered foe strikes half again as hard.'], [100, 'Unbroken', 'Light blows cost a third less breath.']] },
+  blunt: { name: 'Blunt', desc: 'Raised by landing blows with an axe or a mace. Each level adds to the harm it does in your hand.', perks: [] },
+  bow: { name: 'Bow', desc: 'Raised by arrows that find their mark.', perks: [] },
   guard: { name: 'Guard', desc: 'Raised by blocking and by turning blows aside.', perks: [[25, 'Braced', 'Blocking costs a quarter less stamina.'], [50, 'Quick Wrists', 'The moment in which a blow can be turned is longer.'], [75, 'Answer', 'After turning a blow, your next strike lands half again as hard.'], [100, 'The Wall', 'Nothing gets past a raised guard.']] },
-  evasion: { name: 'Evasion', desc: 'Raised by rolling through blows that would have landed.', perks: [[25, 'Light Feet', 'Rolling costs a quarter less stamina.'], [50, 'Slip', 'You are untouchable a little longer in a roll.'], [75, 'Second Wind', 'Slipping a blow gives back a little stamina.'], [100, 'Smoke', 'Rolling costs half.']] },
-  athletics: { name: 'Athletics', desc: 'Raised by running hard, jumping, and long roads.', perks: [[25, 'Deep Lungs', 'Fifteen more stamina.'], [50, 'Long Stride', 'You run a little faster.'], [75, 'Recover', 'Stamina returns a fifth faster.'], [100, 'Tireless', 'Thirty more stamina.']] },
+  hand: { name: 'Hand-to-hand', desc: 'Raised by landing blows with an empty hand. Each level adds to the harm a fist does.', perks: [] },
+  athletics: { name: 'Athletics', desc: 'Raised by running hard, and by long roads.', perks: [[25, 'Deep Lungs', 'Fifteen more stamina.'], [50, 'Long Stride', 'You run a little faster.'], [75, 'Recover', 'Stamina returns a fifth faster.'], [100, 'Tireless', 'Thirty more stamina.']] },
+  acrobatics: { name: 'Acrobatics', desc: 'Raised by jumping, and by rolling through blows that would have landed.', perks: [[25, 'Light Feet', 'Rolling costs a quarter less stamina.'], [50, 'Slip', 'You are untouchable a little longer in a roll.'], [75, 'Second Wind', 'Slipping a blow gives back a little stamina.'], [100, 'Smoke', 'Rolling costs half.']] },
+  armour: { name: 'Armour', desc: 'Raised by blows taken in what you wear.', perks: [] },
   arcana: { name: 'Arcana', desc: 'Raised by speaking the old words and having them answer.', perks: [[25, 'Thrift', 'The old words cost a fifth less.'], [50, 'Clear Voice', 'They answer a quarter more strongly.'], [75, 'Deep Well', 'Twenty more magicka.'], [100, 'Fluent', 'Magicka returns twice as fast.']] },
   speech: { name: 'Speech', desc: 'Raised by trading, and by talking people round.', perks: [[25, 'Fair Dealing', 'Prices are a tenth kinder.'], [50, 'Plain Talk', 'People believe you more readily.'], [75, 'Known Face', 'Prices are a fifth kinder.'], [100, 'Silver', 'Merchants pay what a thing is worth.']] },
 };
 for (const k in SKILLS) SKILLS[k].id = k;
 export const need = (lv) => 4 + lv * 0.8;
+// a level costs ten marks, and half the level more (Michael's B on #342); a mark is one rise in a major or a minor
+export const levelCost = (lv) => 10 + Math.floor(lv / 2);
+// harm is the weapon's, times 0.6 to 1.4 by the skill that swings it: a weapon's number is what it does at skill 50
+export const harmK = (lv) => 0.6 + 0.8 * Math.min(Math.max(lv, 0), 100) / 100;
+export const FIST = 6;
+// until the sheet of 1.1 lets a character choose: the five skills the slice began at 15 are the majors, the rest the minors
+const MAJORS = ['blade', 'guard', 'athletics', 'acrobatics', 'speech'], MINORS = ['blunt', 'bow', 'hand', 'armour', 'arcana'];
+const START = { major: 15, minor: 10 };
 
 const fresh = () => ({
   c: {
-    name: 'Wanderer', level: 1, ups: 0, pending: 0, bonus: { hp: 0, stam: 0, mp: 0 },
-    skills: { blade: [15, 0], guard: [15, 0], evasion: [15, 0], athletics: [15, 0], arcana: [10, 0], speech: [15, 0] },
+    name: 'Wanderer', level: 1, marks: 0, pending: 0, bonus: { hp: 0, stam: 0, mp: 0 },
+    majors: [...MAJORS], minors: [...MINORS],
+    skills: Object.fromEntries(Object.keys(SKILLS).map((k) => [k, [MAJORS.includes(k) ? START.major : START.minor, 0]])),
     gold: 12, inv: [['rusty_sword', 1], ['travel_clothes', 1], ['bread', 2]], equip: { weapon: 'rusty_sword', shield: null, body: 'travel_clothes', charm: null },
     spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {},
   },
@@ -54,6 +70,10 @@ export const flag = (k) => S.w.flags[k];
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
 export const skill = (k) => S.c.skills[k][0];
 export const perk = (k, at) => S.c.skills[k][0] >= at;
+// the skill the hand is using: the weapon's, or Hand-to-hand with none
+export const weaponSkill = () => { const w = ITEMS[S.c.equip.weapon]; return w ? w.skill || 'blade' : 'hand'; };
+export const counts = (k) => S.c.majors.includes(k) || S.c.minors.includes(k);
+export const levelDue = () => S.c.marks >= levelCost(S.c.level);
 
 // ---- carrying and wearing
 export const count = (id) => { const e = S.c.inv.find((q) => q[0] === id); return e ? e[1] : 0; };
@@ -100,14 +120,14 @@ export function recalc(look) {
   p.stamMax = 100 + c.bonus.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
   p.mpMax = 40 + c.bonus.mp + (perk('arcana', 75) ? 20 : 0);
   if (p.hpMax > hp0) p.hp += p.hpMax - hp0; p.hp = Math.min(p.hp, p.hpMax);
-  p.power = (w ? w.dmg : 4) * (1 + (skill('blade') - 15) * 0.009);
+  p.power = (w ? w.dmg : FIST) * harmK(skill(weaponSkill()));
   p.postK = (w && w.post || 1);
   p.armor = (b ? b.armor : 0) + (sh ? 0.03 : 0);
   p.blockRate = sh ? sh.block : perk('guard', 100) ? 1 : 0.8;
   p.guardCost = (sh ? sh.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
   p.parryBonus = perk('guard', 50) ? 0.06 : 0;
-  p.rollCost = 17 * (perk('evasion', 100) ? 0.5 : perk('evasion', 25) ? 0.75 : 1);
-  p.slip = perk('evasion', 50) ? 0.06 : 0;
+  p.rollCost = 17 * (perk('acrobatics', 100) ? 0.5 : perk('acrobatics', 25) ? 0.75 : 1);
+  p.slip = perk('acrobatics', 50) ? 0.06 : 0;
   p.speedK = perk('athletics', 50) ? 1.07 : 1;
   p.regenK = perk('athletics', 75) ? 1.2 : 1;
   p.flaskMax = 3 + (flag('flask4') ? 1 : 0);
@@ -128,10 +148,17 @@ export function gain(k, amt) {
     s[1] -= need(s[0]); s[0]++;
     G.emit('note', SKILLS[k].name + ' ' + s[0], 'skill'); say('skillup');
     const pk = SKILLS[k].perks.find((q) => q[0] === s[0]); if (pk) G.emit('banner', pk[1], SKILLS[k].name + ' ' + s[0] + ' — ' + pk[2]);
-    if (++S.c.ups >= 5) { S.c.ups = 0; S.c.level++; S.c.pending++; G.emit('banner', 'Level ' + S.c.level, 'Open your character sheet (K) to choose what grows.'); say('levelup'); }
+    if (counts(k)) { const was = levelDue(); S.c.marks++; if (!was && levelDue()) { G.emit('banner', 'You have grown', 'Rest, and the level is yours.'); say('levelup'); } }
     recalc();
   }
   G.emit('skills');
+}
+// a level that has been earned is taken at a rest (game/play.js), and each one owes a choice of what grows
+export function takeLevel() {
+  let n = 0;
+  while (levelDue()) { S.c.marks -= levelCost(S.c.level); S.c.level++; S.c.pending++; n++; }
+  if (n) { G.emit('banner', 'Level ' + S.c.level, 'Open your character sheet (K) to choose what grows.'); say('levelup'); G.emit('skills'); }
+  return n;
 }
 export function levelChoice(which) {
   if (S.c.pending <= 0) return;

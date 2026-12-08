@@ -3,7 +3,7 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, ITEMS, SKILLS, need, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain } from '../game/state.js';
+import { S, ITEMS, SKILLS, FIST, need, levelCost, levelDue, harmK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
@@ -98,7 +98,9 @@ function stats(id) {
   const it = ITEMS[id], out = [], q = S.c.equip || {};
   const other = (slot) => (q[slot] && q[slot] !== id ? ITEMS[q[slot]] : null), mine = (slot) => q[slot] === id;
   if (it.type === 'weapon') {
-    const o = other('weapon'); out.push(['Damage', it.dmg, mine('weapon') ? 0 : it.dmg - (o ? o.dmg : 4)]);
+    const o = other('weapon'), sk = it.skill || 'blade', lv = skill(sk); out.push(['Damage', it.dmg, mine('weapon') ? 0 : it.dmg - (o ? o.dmg : FIST)]);
+    /* the weapon's number is what it does at skill 50: this is what it does at yours */
+    out.push(['In your hand', Math.round(it.dmg * harmK(lv)) + ' (' + SKILLS[sk].name + ' ' + lv + ')']);
     if (it.post) out.push(['Weight of blow', '+' + Math.round((it.post - 1) * 100) + '%']);
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);
@@ -214,6 +216,8 @@ function charSpread() {
   const el = h('section', 'pn-spread'), L = h('div', 'pn-page pn-l'), R = h('div', 'pn-page pn-r'), skills = h('div', 'pn-scroll');
   const name = h('div', 'pn-name'), sub = h('div', 'pn-meta pn-c'), vitals = h('div', 'pn-vitals'), vit = {}, harm = h('span', 'pn-num'), arm = h('span', 'pn-num');
   const grow = h('div', 'pn-grow'), more = h('small'), word = h('div', 'pn-word'), sk = {};
+  /* the list is laid out as this character's book has it: the majors, the minors, and whatever is neither */
+  const heads = [h('div', 'pn-gh', 'Major skills'), h('div', 'pn-gh', 'Minor skills'), h('div', 'pn-gh', 'Other skills')]; let laid = null;
   const pick = (which) => { if (G.player && S.c.pending > 0) levelChoice(which); else say('deny'); };
 
   for (const [k, label] of [['hp', 'Health'], ['st', 'Stamina'], ['mp', 'Magicka']]) {
@@ -225,18 +229,24 @@ function charSpread() {
   for (const id in SKILLS) {
     const d = SKILLS[id], lv = h('span', 'pn-sklv pn-num'), bar = h('i'), xp = h('span', 'pn-skxp');
     const perks = d.perks.map(([lvl, nm, tx]) => { const row = h('div', 'pn-perk'), when = h('span', 'pn-when'); add(row, when, add(h('span'), h('b', null, nm), h('i', null, ' — ' + tx))); return { lvl, row, when }; });
-    add(skills, add(h('div', 'pn-skill'), add(h('div', 'pn-skhead'), h('span', 'pn-skname', d.name), xp, lv), add(h('div', 'pn-skbar'), bar), h('p', 'pn-skdesc', d.desc), ...perks.map((p) => p.row)));
-    sk[id] = { lv, bar, xp, perks };
+    const row = add(h('div', 'pn-skill'), add(h('div', 'pn-skhead'), h('span', 'pn-skname', d.name), xp, lv), add(h('div', 'pn-skbar'), bar), h('p', 'pn-skdesc', d.desc), ...perks.map((p) => p.row));
+    row.dataset.id = id; sk[id] = { row, lv, bar, xp, perks };
   }
   add(L, add(h('div', 'pn-scroll'), name, sub, orn('❦'), vitals, dv('Harm', harm), dv('Armour', arm), grow, word));
   add(R, add(h('div', 'pn-head'), h('span', 'pn-h', 'Skills'), h('span', 'pn-colh', 'raised by use')), rule(), skills);
   add(el, L, R);
+  function lay(c) {
+    const maj = (c.majors || []).filter((id) => sk[id]), min = (c.minors || []).filter((id) => sk[id] && !maj.includes(id)), rest = Object.keys(sk).filter((id) => !maj.includes(id) && !min.includes(id));
+    const sig = maj.join() + '|' + min.join(); if (sig === laid) return; laid = sig;
+    clear(skills); [maj, min, rest].forEach((ids, i) => { if (ids.length) add(skills, heads[i], ...ids.map((id) => sk[id].row)); });
+  }
 
   function draw() {
     const c = S.c, p = G.player;
     const set = (k, a, b) => { vit[k][0].style.width = b > 0 ? (sat(a / b) * 100).toFixed(1) + '%' : '0%'; vit[k][1].textContent = b > 0 ? Math.max(0, Math.ceil(a)) + ' / ' + Math.round(b) : '—'; };
     name.textContent = c.name || 'Wanderer';
-    sub.textContent = 'Level ' + c.level + ' · ' + (c.ups || 0) + ' of 5 gains toward the next';
+    sub.textContent = 'Level ' + c.level + ' · ' + (levelDue() ? 'the next is earned, and waits on a rest' : (c.marks || 0) + ' of ' + levelCost(c.level) + ' gains toward the next');
+    lay(c);
     set('hp', p ? p.hp : 0, p ? p.hpMax : 0); set('st', p ? p.stam : 0, p ? p.stamMax : 0); set('mp', p ? p.mp : 0, p ? p.mpMax : 0);
     harm.textContent = p ? String(Math.round(p.power)) : '—'; arm.textContent = p ? pct(p.armor || 0) : '—';
     grow.hidden = !(c.pending > 0); more.textContent = c.pending > 1 ? c.pending + ' choices are owed to you.' : '';
