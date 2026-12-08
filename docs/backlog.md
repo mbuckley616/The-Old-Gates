@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3154 (7 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3155 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -187,8 +187,8 @@ learnt there is reused by every later region.
 - **0.3 The numbers on Michael's laptop.** [QA] (local) A readout behind `?perf`: frames a second at each quality, draw calls,
   triangles, load size and seconds. The results go in section 8, and a suite fails when a landing breaks one.
 - **0.4 A real gamepad, and the sound heard.** (local) Neither has been tried by a person.
-- **0.5 A save that keeps.** [systems] A version number in both rows; a save from an older build loads, or says plainly why
-  not; a `saves` suite. Builds land on the live site every day, so this comes before anyone has a save to lose.
+- ~~**0.5 A save that keeps.** [systems] A version number in both rows; a save from an older build loads, or says plainly
+  why not; a `saves` suite.~~ — done, Session 3155. A build that changes a row's shape adds a step to `save.js`.
 - **0.6 The title says what the game is.** [interface] It still reads "A vertical slice". His 25 Nov note on the old one
   holds here: no stack of controls, nothing that says ten minutes.
 - **0.7 The team.** Michael's C6 A: no routine is switched on until 0.1 to 0.6 are in. Then three at most, each with a new

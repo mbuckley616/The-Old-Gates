@@ -126,6 +126,11 @@ z 0 to −262), in `G.zone`.
   heavy block inventory journal map character pause rest`.
 - **The save is two rows:** `S.c`, the character, and `S.w`, the world, written by `Save` to `localStorage` as `og2.save.c` and
   `og2.save.w`; the settings are `og2.settings`. (The old game's keys began `og.` and `og_`, and are left alone.)
+- **Each row carries the number of its shape, `v`** (Session 3155). A change to what a row holds (a key renamed, moved or
+  given a new meaning; an item or quest id renamed) adds a step to `STEPS` in `game/save.js`, which lifts an older row by one,
+  and a check to the `saves` suite. A step that has landed is never edited. A new key with a default in `fresh()` needs no
+  step: a save is merged over a fresh state. A save that cannot be read is never destroyed: the title says why, and a new
+  game sets whatever lay in the rows aside (`og2.save.kept.c` and `.w`, one pair), where the title offers it again.
 - Three quality levels sit in Settings, and the picture's resolution gives way on its own when frames run long.
 
 ## How a PR lands

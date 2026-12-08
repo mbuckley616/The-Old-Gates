@@ -323,7 +323,7 @@
 .pn-field:focus{border-bottom-color:#e8c880}
 .pn-field::selection{background:rgba(154,112,32,.55)}
 .pn-link.pn-begin{font-size:1.1em;font-style:normal}
-.pn-tlost{margin-top:1.4em;font:italic 1em var(--fell);color:#d9a58c;text-shadow:0 1px 3px #000;animation:pn-turn .3s both}
+.pn-tlost{margin-top:1.4em;max-width:36em;font:italic 1em/1.45 var(--fell);color:#d9a58c;text-shadow:0 1px 3px #000;animation:pn-turn .3s both}
 .pn-tfoot{position:absolute;left:0;right:0;bottom:3.2vh;font:italic .9em var(--fell);letter-spacing:.03em;color:rgba(205,187,146,.6);text-shadow:0 1px 2px #000}
 
 /* ───────── the list of jump-ins (index.html?jumps) ───────── */

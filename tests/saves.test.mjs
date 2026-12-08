@@ -1,0 +1,92 @@
+// A save keeps: both rows carry the number of their shape, a save from an older build is taken up, and a save this build
+// cannot read is explained on the title and set aside, never destroyed.
+import { open, suite } from './lib/kit.mjs';
+
+const t = suite('saves'), game = await open(), page = game.page;
+const ROWS = ['og2.save.c', 'og2.save.w', 'og2.save.kept.c', 'og2.save.kept.w'];
+const plant = (rows) => page.evaluate(([keys, r]) => { keys.forEach((k, i) => { if (r[i] === null || r[i] === undefined) localStorage.removeItem(k); else localStorage.setItem(k, r[i]); }); }, [ROWS, rows]);
+const stored = () => page.evaluate((keys) => keys.map((k) => localStorage.getItem(k)), ROWS);
+// the title as it stands over whatever lies in the rows
+const title = () => page.evaluate(() => {
+  G.Panels.open('title');
+  const lost = document.querySelector('.pn-title:not(.pn-jumps) .pn-tlost'), kept = document.querySelector('.pn-kept');
+  const cont = [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue');
+  return { said: lost.hidden ? '' : lost.textContent, cont: !cont.hidden, kept: kept.hidden ? '' : kept.textContent };
+});
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+try {
+  await game.title();
+  const v = await page.evaluate(() => G.Save.version);
+
+  // ---- saves this build cannot read: each is explained, none is offered, none is touched
+  const NEWER = ['{"v":99,"name":"From Tomorrow"}', '{"v":99,"day":4}', null, null];
+  await plant(NEWER); const newer = await title();
+  t.check('a save from a newer build is not offered, and the title says why', !newer.cont && /newer build/.test(newer.said) && /set aside/.test(newer.said) && same(await stored(), NEWER), JSON.stringify(newer));
+
+  const DAMAGED = ['{"name":"Half a wor', '{"day":2}', null, null];
+  await plant(DAMAGED); const damaged = await title();
+  const HALF = ['{"name":"Alone"}', null, null, null];
+  await plant(HALF); const half = await title();
+  t.check('a damaged save and half a save each say what they are', !damaged.cont && /damaged/.test(damaged.said) && !half.cont && /Half/.test(half.said) && same(await stored(), HALF), JSON.stringify([damaged.said, half.said]));
+
+  await plant([null, null, null, null]); const none = await title();
+  t.check('with no save the title says nothing and offers none', !none.cont && !none.said && !none.kept, JSON.stringify(none));
+
+  // ---- a new game over a save that could not be read sets it aside, byte for byte
+  await plant(NEWER);
+  const begun = await page.evaluate(() => { G.Panels.open('title'); G.noDraw = true; document.querySelector('.pn-field').value = 'Second'; G.quick(); const s = G.Land.PLACES.spawn; G.go(s.x + 5, s.z - 16, 0); G.run(10, 1 / 30); const ok = G.Save.write(); return { ok, started: G.started, name: G.S.c.name, at: [Math.round(G.player.pos.x), Math.round(G.player.pos.z)] }; });
+  const after = await stored(), c1 = JSON.parse(after[0] || '{}'), w1 = JSON.parse(after[1] || '{}');
+  t.check('a new game sets the unread save aside, untouched', begun.started && begun.ok && after[2] === NEWER[0] && after[3] === NEWER[1], JSON.stringify(after.map((s) => (s || '').slice(0, 40))));
+  t.check('a save carries the number of its shape in both rows', v.c >= 1 && v.w >= 1 && c1.v === v.c && w1.v === v.w && c1.name === 'Second', JSON.stringify({ v, c: c1.v, w: w1.v }));
+
+  // ---- a save from an older build: the slice's rows had no number, and may name things this build no longer knows
+  const oc = { ...c1, name: 'First', gold: 77 }, ow = { ...w1, day: 3 };
+  delete oc.v; delete ow.v;
+  oc.inv = [...oc.inv, ['relic_of_a_gone_build', 1]]; oc.equip = { ...oc.equip, charm: 'relic_of_a_gone_build' }; oc.quests = { ...oc.quests, a_gone_quest: { s: 10, n: 0 } };
+  const OLD = [JSON.stringify(oc), JSON.stringify(ow), null, null];
+  await plant(OLD);
+  await game.reload();
+  const old = await title();
+  const took = await page.evaluate(() => {
+    G.manual = true; G.testing = true; G.noDraw = true;
+    [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
+    const c = G.S.c, p = G.player;
+    const out = { started: G.started, name: c.name, gold: c.gold, day: G.S.w.day, at: [Math.round(p.pos.x), Math.round(p.pos.z)], relic: c.inv.some((q) => q[0] === 'relic_of_a_gone_build'), charm: c.equip.charm, quest: 'a_gone_quest' in c.quests, sword: c.equip.weapon, errs: G.errs.slice() };
+    G.Panels.open('journal'); G.run(4, 1 / 30); G.Panels.close(); G.run(4, 1 / 30); out.wrote = G.Save.write(); out.errs2 = G.errs.slice(); return out;
+  });
+  const lifted = (await stored()).slice(0, 2).map((s) => JSON.parse(s).v);
+  t.check('a save from an older build is offered and taken up where it was left', old.cont && !old.said && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword', JSON.stringify(took));
+  t.check('what this build no longer knows is left out, and the save is written in the new shape', !took.relic && took.charm === null && !took.quest && took.wrote && lifted[0] === v.c && lifted[1] === v.w && took.errs2.length === 0, JSON.stringify({ lifted, errs: took.errs2 }));
+
+  // ---- a new game over a save that reads: that one is set aside too, and the title offers it again
+  const FIRST = (await stored()).slice(0, 2);
+  const second = await page.evaluate(() => { G.emit('newGame', 'Second'); G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(120, 1 / 30); return { ok: G.Save.write(), name: G.S.c.name }; });
+  const two = await stored();
+  await game.reload();
+  const both = await title();
+  const back = await page.evaluate(() => { G.manual = true; G.testing = true; G.noDraw = true; document.querySelector('.pn-kept').click(); G.run(60, 1 / 30); return { started: G.started, name: G.S.c.name, gold: G.S.c.gold }; });
+  const swapped = await stored();
+  t.check('a new game sets a good save aside, and the title offers both', second.ok && second.name === 'Second' && same(two.slice(2), FIRST) && both.cont && /First, day 3/.test(both.kept), JSON.stringify(both));
+  t.check('the one set aside is taken up, and the other takes its place', back.started && back.name === 'First' && back.gold === 77 && same(swapped.slice(2), two.slice(0, 2)) && same(swapped.slice(0, 2), FIRST), JSON.stringify(back));
+
+  // ---- a save that reads and then breaks the build: the title comes back and says so, and the rows are as they were
+  const bad = { ...oc, inv: c1.inv, equip: c1.equip, quests: {}, skills: { blade: null } };
+  const BROKEN = [JSON.stringify(bad), JSON.stringify(ow), null, null];
+  await plant(BROKEN);
+  await game.reload();
+  await page.evaluate(() => { G.manual = true; G.testing = true; G.noDraw = true; [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(4, 1 / 30); });
+  await page.waitForTimeout(1700);
+  const broke = await page.evaluate(() => {
+    G.run(4, 1 / 30);
+    const lost = document.querySelector('.pn-title:not(.pn-jumps) .pn-tlost');
+    return { panel: G.Panels.current, started: G.started, said: lost.hidden ? '' : lost.textContent, errs: G.errs.slice() };
+  });
+  t.check('a save that breaks the build as it loads is said to, and is left where it was', broke.panel === 'title' && !broke.started && /stumbled/.test(broke.said) && broke.errs.length === 1 && /stood up/.test(broke.errs[0]) && same(await stored(), BROKEN), JSON.stringify(broke).slice(0, 300));
+  const anew = await page.evaluate(() => { G.errs.length = 0; G.quick(); return { started: G.started, hp: G.player.hp, errs: G.errs.slice() }; });
+  t.check('and a new game still begins after it', anew.started && anew.hp === 100 && anew.errs.length === 0 && same((await stored()).slice(2), BROKEN.slice(0, 2)), JSON.stringify(anew));
+} catch (e) {
+  t.fail(e);
+} finally {
+  await game.close();
+}
+t.done();
