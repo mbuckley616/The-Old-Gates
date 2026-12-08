@@ -17,7 +17,18 @@ function merge(into, from) { for (const k in from) { if (plain(from[k]) && plain
 // The newest shape is the number of steps. A row with no number is the slice's (before Session 3155): shape 0.
 const STEPS = {
   /* 0 to 1: the slice's rows carried no number, and their shape is this one */
-  c: [(c) => c],
+  c: [
+    (c) => c,
+    /* 1 to 2 (Session 3165): the six skills became the book's list. Evasion is Acrobatics, with what it had learnt; the
+       count toward the level was of five and is of ten or more, so what was banked is doubled. The skills the book adds,
+       and the majors and minors, are a new character's (fresh() in game/state.js). */
+    (c) => {
+      const k = c.skills;
+      if (plain(k) && 'evasion' in k) { if (!('acrobatics' in k)) k.acrobatics = k.evasion; delete k.evasion; }
+      if ('ups' in c) { if (!('marks' in c)) c.marks = Math.max(0, c.ups | 0) * 2; delete c.ups; }
+      return c;
+    },
+  ],
   w: [(w) => w],
 };
 const WHY = {

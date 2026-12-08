@@ -113,6 +113,8 @@ export class Player extends Actor {
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !this.inCombat());
       let sp = (this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.wet > 0.45) sp *= 0.5;
       if (sprint && this.inCombat()) this.spend(9 * dt);
+      /* running hard is what teaches Athletics: every ten metres of it is one use (game/quests.js) */
+      if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
       const acc = this.grounded ? 13 : 2.5;
       if (this.gliding) {
         // borne forward the way the body lies; the stick turns it, at a glider's rate and no faster. It runs on magicka

@@ -122,7 +122,7 @@ z 0 to −262), in `G.zone`.
 - `actors/` — `rig.js` and `anim.js` (people built and animated in code), `actor.js`, `player.js` (`Player`, `Cam`),
   `foes.js` (`Foe`, `spawnFoes`, `targetOf`), `folk.js`, `cape.js`.
 - `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`), `state.js` (`ITEMS`, `SKILLS`, the state
-  `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`), `quests.js` (`QUESTS`, `stage`,
+  `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`, `takeLevel`), `quests.js` (`QUESTS`, `stage`,
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
   `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `save.js`.
 - `ui/` — `hud.js`, `panels.js` (the parchment book, the shop, the title, the pause, the settings). `core/` — `input.js`,
@@ -262,6 +262,8 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - A Windows checkout with `core.autocrlf` holds CRLF in the working copy: `scripts/three_bundle.py --check` fails locally on the
   hash of its source and passes in CI.
 - A test's check label is usually a template literal: a backtick inside it ends the string. `--parse` reads the tests too.
+- Playwright's `page.screenshot` timed out (30 s) with the game's canvas showing on software GL. To picture a panel, hide the
+  canvas first (`G.renderer.domElement.style.visibility = 'hidden'`); to picture the world, read the canvas (`tools/look.mjs`).
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build
