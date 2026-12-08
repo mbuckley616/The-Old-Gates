@@ -27,11 +27,10 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   for its numbers or its file names. Build nothing only because one of them says so.
 - **The routines are paused** (all ten, 7 Dec 2026) and stay off until Michael approves new prompts for this game. Never switch
   one on with its old prompt. The Studio Floor's pace and Deep Work switches for The Old Gates would do exactly that.
-- **Answered, 7 Dec 2026** (`docs/backlog.md` section 7): about eight regions on three small islands; third person only; a
-  sea free to sail with a ship of your own for a home, lighter than the old one; companions come back; no routine until the
-  backlog's stage 0 is in, then three at most; a staff is a carving you carry, and it and any enchanted weapon hold a
-  charge fed inside a gate or by what a gate's creatures leave. **Open, and Michael's:** the people's look (by eye, later),
-  the name of those fragments, a companion's shape, firearms.
+- **Michael's calls on the plan** are in `docs/backlog.md` section 7, answered and open, and in `docs/decisions.md` in his
+  words. In short (7 Dec 2026): about eight regions on three small islands; third person only; a sea free to sail with a ship
+  of your own for a home; companions; magic as a way to play on its own, with a staff or a wand; enchantments that run down
+  and are fed by embers; nothing a player casts draws on health; no routine until the backlog's stage 0 is in.
 
 ## The files
 - `index.html` — the page: the canvas, the UI's root, the build tag, three.js as a classic script and `src/main.js` as a module.

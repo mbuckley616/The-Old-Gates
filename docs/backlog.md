@@ -200,7 +200,9 @@ learnt there is reused by every later region.
   word, a gathered one, a ward where the guard is, the same roll. A staff takes both hands and reaches further with held and
   laid forms; a wand takes one, is quicker and sends further, and leaves the other hand free. An implement changes a form,
   never a number (his B, 4 Nov). The bare-handed word stays, for fighters. Why it works (his C8 C): a staff is a carving
-  you carry, cut with the marks of the words you have received, and it takes the cost of speaking them. Old page:
+  you carry, cut with the marks of the words you have received. It runs on your magicka, as steel runs on stamina, and
+  magicka comes back when you stop casting. With none left the word does not answer; nothing a player casts ever draws on
+  health (Michael, 7 Dec: "a player could kill themselves without realizing what they did"). Old page:
   `magical-implements.md`.
 - **1.8 Foes that read.** [systems] Check the slice against his answers: one blow in four heavy, told by its length and a red
   glow on the weapon's edge; a perfect parry beats the blade aside and the riposte is with the sword; about six ordinary
@@ -214,12 +216,12 @@ learnt there is reused by every later region.
   distance). Each has its own moves and tell; none is a recolour. Old page: `foes-and-bosses.md`.
 - **1.12 Armour on the body.** [bodies] [systems] Head, chest, hands, legs and the cloak slot, each seen when worn. Light and
   heavy change the roll and the stamina it costs; a robe is light. The Armour skill.
-- **1.13 Charge, and what feeds it.** [systems] Michael, 7 Dec. A staff, a wand and any enchanted weapon hold a charge that use
-  runs down. It is refilled at a carving inside a gate, or anywhere with a fragment a gate's creatures usually leave (the
-  canon already has one: the Mark is a carved bone from a creature's seam). Spent, an enchantment does nothing. Proposed,
-  and his to change: a spent staff still casts, but you pay yourself, strength first and then health, so a mage is never
-  left empty-handed. Guard rails, since he dislikes chores: a full staff lasts a floor of a gate, the gate refills it for
-  nothing, and the fragments are common where the fighting is. Numbers by play. The fragment's name is call C11.
+- **1.13 Embers, and what they feed.** [systems] Michael, 7 Dec: "a stand-in for soul gems". An enchantment holds a charge
+  that use runs down: warm when it is full, cold when it is spent, and cold it does nothing (the steel still cuts). It is
+  fed at a carving inside a gate, or anywhere with an **ember**, which a gate's creatures usually leave (the canon already
+  has one: the Mark is a carved bone from a creature's seam). The Warden's Brand is the first such thing. A plain staff or
+  wand holds no charge (call C12). Guard rails, since he dislikes chores: a full charge lasts a floor of a gate, the gate
+  feeds it for nothing, and embers are common where the fighting is. Numbers by play.
 
 ### Stage 2 — The vale: other ways through
 - **2.1 Sneaking.** [systems] Crouch; sight, hearing and light; a blow from hiding. Crouched, cover close by hides you.
@@ -227,8 +229,8 @@ learnt there is reused by every later region.
   vale, the Crown's captain at the camp. Corwin's strongbox is its first case. Old page: `law-in-three-registers.md`.
 - **2.3 Locks.** [systems] [interface] The picking game, read from the clock and never the frame. Chests and doors by tier.
 - **2.4 More words, and the forms.** [systems] A carving teaches a word, a teacher teaches a form, a spell is one form and one
-  or two words. The ring's carving gives a word (Q2); Arcana gives way to the schools; speaking past your strength spends
-  health. A mage and a fighter both gain by it. Old pages: `magic.md`, `words-and-the-mouth.md`.
+  or two words. The ring's carving gives a word (Q2); Arcana gives way to the schools. A mage and a fighter both gain by
+  it. (The old page's overcasting, health for a word you cannot afford, is dropped on his 7 Dec note.) Old pages: `magic.md`, `words-and-the-mouth.md`.
 - **2.5 A spell that moves you.** [systems] [places] One of the pillar, the ice floe, the updraft or the shadow step, and one
   place in the vale it opens. Old page: `spells-as-keys.md`.
 - **2.6 Alchemy.** [systems] Herbs with three or four effects, learnt by tasting; a mortar; Mira's shelf. No thirst or hunger.
@@ -282,7 +284,7 @@ learnt there is reused by every later region.
 - **5.3 Guilds sized for one town.** [systems] [quests] A mages' house that teaches forms; one other, Michael's to name.
 - **5.4 A room and a chest in Ironhaven.** [systems] [places] Rented, and yours while you pay. The home that is truly yours
   is the ship (6.2).
-- **5.5 Smithing, and metals by place.** [systems] Four or five metals; the tier of a place sets what it yields. A fragment
+- **5.5 Smithing, and metals by place.** [systems] Four or five metals; the tier of a place sets what it yields. An ember
   set into plain steel gives it an effect that then needs feeding (a reading of his "equipped with gate fragments").
 - **5.6 Q4 to Q7.** [quests] [places] The Crypt of Embers, Lord Caldric's Commission and the Vault of the Tide, the Binding
   Stone, the Rubbing.
@@ -323,19 +325,21 @@ Michael, before any of it is built.
 - **C8 C, with a charge.** Every staff is a carving you carry; the great ones are headed with stone from a great gate. And
   "staves and wands that cast magic should have a 'charge' and need to be recharged", inside a gate or with fragments
   "usually dropped by gate creatures", as should "any enchanted weapons". Items 1.7 and 1.13.
+- **C11 A.** The fragments are **embers**; a charged thing is warm, a spent one cold.
+- **No cast draws on health.** "a player could kill themselves without realizing what they did."
 
 ### Open
 **C4. The people's look.** The old game ended on realistic bodies from MakeHuman (a 13 MB pack) after Michael turned down the
 toy kit: "totally the wrong direction". This game's people are built in code and weigh almost nothing. This is a call for the
 eye: once 0.1 and 0.2 are in, both stand side by side in the vale's light behind a link, with what each costs in load and frames.
 
-**C11. What the fragments are called** (for 1.13). Michael asked for a better name than gate fragments. Each of these is
-already in the canon's own words; the name goes into the canon by him or the quest writer.
-- **A (recommended). Embers.** The canon's word for the binding's power is warmth: a touched sigil is warm afterwards, the
-  Old Blood feel warm stones at a distance, a Mastery reading takes warmth and leaves the Cold. So a charged staff is warm, a
-  spent one is cold, and what a gate's creature leaves is an ember of the binding. The Crypt of Embers already carries it.
-- **B. Seam-bone.** The canon's phrase for the Mark, the carved bone left where the Faolchú's seam ran out of pattern.
-- **C. Knots.** The binding is woven (the Weaver, Varek's "loom"); each creature it makes is tied round a knot of it.
+**C12. Does a staff hold a charge at all?** Michael, 7 Dec: "Does it just make more sense for the staff to require magicka
+alone to use, and no enchantment charge? That could simplify things." The plan is written as A until he says.
+- **A (recommended). Magicka alone.** Each way to fight has one thing it runs on: steel on stamina, the bow on arrows, the
+  staff on magicka. A charge that falls back to magicka is two bars doing one job, and while it is full the magicka sits
+  idle. Embers keep the place soul gems have in the Elder Scrolls: they feed enchantments, on a blade or on a great staff.
+- **B. A charge first, magicka when it is spent.** A fresh staff casts for nothing and a spent one costs magicka. It gives
+  a mage a reason of their own to go into a gate, at the price of a second bar and of the only basic attack that runs down.
 
 **C9. A companion's shape** (for 4.8). Owed as a proposal before stage 4: how many there are and who, whether one can die,
 what one does in a fight and outside it, and what becomes of them when friends join your world.
