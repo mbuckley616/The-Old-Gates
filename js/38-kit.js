@@ -9638,8 +9638,10 @@ function aurenneOrrery(hAt, o = {}) {
       for (const e of [-1, 1]) { const j = new THREE.BoxGeometry(.28, spring - sill, Tk + .06); j.translate(e * (R + .14), (sill + spring) / 2, 0); put(j, 'dress', x, 0, z, 0, ry, 0, .5); } };
     const stone = (x, y, z, s, k = 'rubble') => put(abRoughen(new THREE.BoxGeometry(s * (1 + r() * .6), s * (.5 + r() * .3), s * (.7 + r() * .4), 2, 2, 2), r, s * .08, 2), k, x, y + s * .2, z, (r() - .5) * .5, r() * 3, (r() - .5) * .5);
     // the tower's walls: north and south the full 11 m, east and west between them; the south-east corner fallen to just over the vault
-    const HI = 16.0, FALL = 6.6, fallS = u => whole ? 0 : sm(5.2, 8.6, u) * (HI - .4 - FALL + rag(u * 2.7 + 5, 1.6)), fallE = u => whole ? 0 : sm(1.6, 4.4, u) * (HI - .8 - FALL + rag(u * 2.9 + 1, 1.6));
-    const winds = us => us.flatMap(u => [rectHole(u, .7, 7.0, 1.25), rectHole(u, .7, 10.2, 1.25), rectHole(u, .6, 13.3, 1.1)]);
+    /* S3148 (the gap: gatelands-valley against P10b's *Green Valley*, OG-147, whose keep stands tall over its valley; the critic, 7 Dec: "a whole,
+       squat block"): a town's keep (o.whole) rises 22 m to its parapet, five storeys over the vault where the ruin keeps the prototype's 16 */
+    const HI = whole ? 22.0 : 16.0, FALL = 6.6, fallS = u => whole ? 0 : sm(5.2, 8.6, u) * (HI - .4 - FALL + rag(u * 2.7 + 5, 1.6)), fallE = u => whole ? 0 : sm(1.6, 4.4, u) * (HI - .8 - FALL + rag(u * 2.9 + 1, 1.6));
+    const winds = us => us.flatMap(u => [rectHole(u, .7, 7.0, 1.25), rectHole(u, .7, 10.2, 1.25), rectHole(u, .6, 13.3, 1.1), ...(whole ? [rectHole(u, .6, 16.4, 1.1), rectHole(u, .6, 19.4, 1.0)] : [])]);
     const DX = 1.5, DW = 1.2, DSP = 2.0;
     wall(X1 - X0, T, u => (whole ? HI : HI - .4) + rag(u + 3) - fallS(u), [archHole(DX - X0, DW, 0, DSP), archHole(3.0, .22, 1.0, 1.9), ...winds([3.0, 7.6])], 'tower', X0, Z1 - T / 2, 0, [[DX - X0 - DW / 2, DX - X0 + DW / 2]]) /* the south wall and its door */;
     dressArch(DX, Z1 - T / 2, 0, DW, 0, DSP, T); bx('dress', DX - DW / 2, DX + DW / 2, -.2, FL, Z1 - T, Z1) /* the threshold */;
