@@ -14,6 +14,9 @@ const title = () => page.evaluate(() => {
   return { said: lost.hidden ? '' : lost.textContent, cont: !cont.hidden, kept: kept.hidden ? '' : kept.textContent };
 });
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+// The first reload leaves a page still drawing its first frames, and on a runner's software GL it has taken 21 to over 30 s
+// (the later ones 7 to 17). The kit's reload gives it Playwright's 30; this one gives it what the wait for the title has.
+const reload = async () => { await page.reload({ timeout: 120000 }); await game.title(); };
 try {
   await game.title();
   const v = await page.evaluate(() => G.Save.version);
@@ -45,7 +48,7 @@ try {
   oc.inv = [...oc.inv, ['relic_of_a_gone_build', 1]]; oc.equip = { ...oc.equip, charm: 'relic_of_a_gone_build' }; oc.quests = { ...oc.quests, a_gone_quest: { s: 10, n: 0 } };
   const OLD = [JSON.stringify(oc), JSON.stringify(ow), null, null];
   await plant(OLD);
-  await game.reload();
+  await reload();
   const old = await title();
   const took = await page.evaluate(() => {
     G.manual = true; G.testing = true; G.noDraw = true;
@@ -62,7 +65,7 @@ try {
   const FIRST = (await stored()).slice(0, 2);
   const second = await page.evaluate(() => { G.emit('newGame', 'Second'); G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(120, 1 / 30); return { ok: G.Save.write(), name: G.S.c.name }; });
   const two = await stored();
-  await game.reload();
+  await reload();
   const both = await title();
   const back = await page.evaluate(() => { G.manual = true; G.testing = true; G.noDraw = true; document.querySelector('.pn-kept').click(); G.run(60, 1 / 30); return { started: G.started, name: G.S.c.name, gold: G.S.c.gold }; });
   const swapped = await stored();
@@ -73,7 +76,7 @@ try {
   const bad = { ...oc, inv: c1.inv, equip: c1.equip, quests: {}, skills: { blade: null } };
   const BROKEN = [JSON.stringify(bad), JSON.stringify(ow), null, null];
   await plant(BROKEN);
-  await game.reload();
+  await reload();
   await page.evaluate(() => { G.manual = true; G.testing = true; G.noDraw = true; [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(4, 1 / 30); });
   await page.waitForTimeout(1700);
   const broke = await page.evaluate(() => {
