@@ -15,9 +15,9 @@ const _a = new V3(), _b = new V3(), _c = new V3();
 export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic: 0x5a4128, armour: 0x5a4128, sleeve: 0x4f5b58, trousers: 0x2d2924, boots: 0x3a2718, bootTop: 0.44, leather: 0x3a2a1a, trim: 0x9a7a3a, bracer: 0x3a2a1a, pauldron: 0x46362a, glove: 0x3a2a1a, skirt: 'tunic' };
 
 // The glide, a prototype (Session 3156, Michael's 5A): metres a second forward and down, how fast it turns, magicka a
-// second, the least magicka it will begin on, and how fast a glider falls once the magicka is spent (jump still held:
-// under the 17 a second at which a landing hurts). No ordinary game has it yet: only a jump-in sets `S.c.glide`.
-export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, cost: 4.5, start: 3, spent: 12 };
+// second, and the least magicka it will begin on. Spent, a glider falls like anyone (his 2B): a landing over 17 a
+// second hurts. No ordinary game has it yet: only a jump-in sets `S.c.glide`.
+export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, cost: 4.5, start: 3 };
 
 export class Player extends Actor {
   constructor(x, z) {
@@ -174,8 +174,9 @@ export class Player extends Actor {
       this.vel.x = damp(this.vel.x, 0, 12, dt); this.vel.z = damp(this.vel.z, 0, 12, dt); this.block = false;
       if (this.faceTo) this.yaw = dampAngle(this.yaw, yawTo(this.pos.x, this.pos.z, this.faceTo.x, this.faceTo.z), 8, dt);
     }
-    /* spent, the air lets go but the weight does not come back all at once: a hard landing, and no worse, while jump is held */
-    this.sprinting = sprint; this.sink = this.gliding ? GLIDE.sink : this.glideOut && !this.grounded ? GLIDE.spent : 0;
+    /* spent, the air lets go and the whole weight comes back: a long fall kills a glider as it kills anyone (Michael's 2B,
+       8 Dec). Letting go to drop and holding again to be caught is how a careful one comes down with magicka in hand. */
+    this.sprinting = sprint; this.sink = this.gliding ? GLIDE.sink : 0;
     this.physics(dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);

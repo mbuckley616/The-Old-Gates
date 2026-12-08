@@ -248,6 +248,8 @@ learnt there is reused by every later region.
 - **2.5 The glide, and the words that move you.** [systems] [bodies] [places] His 8 Dec answers: the glide is two words
   together, Gaoth (air) and Cloch (weight), each useful alone first; first got in the vale, weak, growing all game; it
   never climbs on its own, and lift comes from an updraft or warm air; it runs on magicka as a sprint runs on stamina.
+  Spent, a glider falls whole and a long fall kills: let go to drop, hold again to be caught, and keep magicka in hand
+  for it ("great power but doesn't make you invulnerable").
   A called keeper stands beside a companion for a short while (his 4A). **From here every cliff, wall and quest gate is
   built knowing the glide exists.** A prototype flies at `?jump=glide` (Session 3156). Old page: `spells-as-keys.md`.
 - **2.6 Alchemy.** [systems] Herbs with three or four effects, learnt by tasting; a mortar; Mira's shelf. No thirst or hunger.
@@ -384,8 +386,6 @@ eye: once 0.1 and 0.2 are in, both stand side by side in the vale's light behind
 
 **C9. Who the three companions are** (for 4.8). Owed as a proposal before stage 4: a person from each nation, what each
 does in a fight and outside it, and what becomes of them when friends join your world.
-
-**C16. A glider's magicka runs out.** The prototype lets you down hard and unhurt while jump is held; put to him (3156).
 
 **C10. Firearms, and guns on ships.** Not asked until the bow and the staff have been played (stage 1) and the fight at sea
 is drawn (7.4).

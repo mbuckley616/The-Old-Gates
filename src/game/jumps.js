@@ -40,7 +40,7 @@ function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:'
 
 // the glide, a prototype (Session 3156): a jump-in is the only way to have it, with the magicka named
 function glider(mp) { blooded(); S.c.glide = true; S.c.bonus.mp = mp - 40; }
-const GLIDE_SAY = 'Leap, and hold jump in the air. Your own save is not touched.';
+const GLIDE_SAY = 'Hold jump in the air to glide. Let go to drop, hold again to be caught. Spent, you fall.';
 
 export const JUMPS = {
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
@@ -71,7 +71,7 @@ export const JUMPS = {
     at: facing(SITES.well.x + 9, SITES.well.z + 12, SITES.board.x, SITES.board.z), setup() { blooded(); } },
   glide: { name: 'The glide', what: 'A prototype. The ledge by the falls, seventy metres up, with magicka for a long flight. Leap, and hold jump.', hour: 10.5, say: GLIDE_SAY,
     at: [-118, -448, Math.PI], setup() { glider(200); } },
-  'glide-new': { name: 'The glide, new', what: 'A prototype. The crypt hill, with a new character’s magicka: nine seconds in the air.', hour: 7.2, say: GLIDE_SAY,
+  'glide-new': { name: 'The glide, new', what: 'A prototype. The crypt hill, with a new character’s magicka: nine seconds of glide and a long way down. Let go to drop, and catch yourself before the ground.', hour: 7.2, say: GLIDE_SAY,
     at: [PLACES.spawn.x, PLACES.spawn.z - 8, 0], setup() { glider(40); } },
 };
 for (const k in JUMPS) JUMPS[k].id = k;

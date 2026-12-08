@@ -69,6 +69,20 @@ try {
   t.check('the glide bears a body forward on magicka, sinking slowly, and lets go when jump does', fly.mid.gliding && fly.mid.pose === 'glide' && Math.abs(fly.mid.vy + 1.5) < 0.2 && fly.mid.speed > 10
     && fly.mid.mp < 190 && fly.mid.far > 35 && fly.mid.rise < 1.5 && !fly.go.gliding && fly.go.vy < -4 && !fly.plain && fly.errs === 0, JSON.stringify(fly));
 
+  // his 2B (8 Dec): the glide is feathered, not leaned on. Let go and you drop, hold again and you are caught, and
+  // with the magicka gone nothing holds you up: the fall is whole, at a speed that hurts
+  const fall = await page.evaluate(() => {
+    const I = G.Input, p = G.player; G.jump('glide'); G.run(45, 1 / 30);
+    I.sim('forward', true); G.run(75, 1 / 60); I.sim('jump', true); G.run(90, 1 / 60);
+    I.sim('jump', false); G.run(45, 1 / 60); const drop = p.vel.y, kept = p.mp;
+    I.sim('jump', true); G.run(60, 1 / 60); const caught = { gliding: p.gliding, vy: p.vel.y, mp: p.mp };
+    p.mp = 1; G.run(90, 1 / 60); const dry = { gliding: p.gliding, vy: p.vel.y, mp: p.mp, grounded: p.grounded };
+    I.sim('jump', false); I.sim('forward', false); G.jump('crypt'); G.run(30, 1 / 30);
+    return { drop, kept, caught, dry };
+  });
+  t.check('a glider who lets go drops and is caught on holding again, and one whose magicka is spent falls whole', fall.drop < -15 && fall.caught.gliding && Math.abs(fall.caught.vy + 1.5) < 0.2
+    && fall.caught.mp > fall.kept - 6 && !fall.dry.gliding && !fall.dry.grounded && fall.dry.vy < -17, JSON.stringify(fall));
+
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
 
