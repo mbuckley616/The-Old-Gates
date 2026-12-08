@@ -28,7 +28,8 @@ function playwright() {
 
 export async function open({ width = 960, height = 600 } = {}) {
   const { chromium } = playwright();
-  const server = await serve(0), url = `http://localhost:${server.address().port}/`;
+  // by number, not by name: the server listens on 127.0.0.1 only, and a runner may resolve localhost to ::1 first
+  const server = await serve(0), url = `http://127.0.0.1:${server.address().port}/`;
   // software GL through ANGLE: the form the Linux runners' headless Chromium takes (the old game's harness ran every suite on it in CI)
   const launch = { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] };
   if (process.env.CHROME) launch.executablePath = process.env.CHROME;
