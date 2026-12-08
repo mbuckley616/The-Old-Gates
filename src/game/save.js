@@ -3,11 +3,13 @@
 import { G } from './ctx.js';
 import { S, newGame } from './state.js';
 
-const KC = 'og2.save.c', KW = 'og2.save.w';
+let KC = 'og2.save.c', KW = 'og2.save.w';
 const plain = (v) => v && typeof v === 'object' && !Array.isArray(v);
 function merge(into, from) { for (const k in from) { if (plain(from[k]) && plain(into[k])) merge(into[k], from[k]); else into[k] = from[k]; } }
 
 export const Save = {
+  // a jump-in keeps rows of its own (game/jumps.js): after this, nothing reads or writes the player's
+  rows(prefix) { KC = prefix + '.c'; KW = prefix + '.w'; },
   has() { try { return !!localStorage.getItem(KC) && !!localStorage.getItem(KW); } catch (e) { return false; } },
   write() {
     const p = G.player; if (!G.started || !p || p.dead) return false;

@@ -7,10 +7,11 @@ import { S, ITEMS, SKILLS, need, count, give, take, earn, pay, equip, useItem, p
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
+import { JUMPS } from '../game/jumps.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
-const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'death', 'ending'];
+const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'death', 'ending', 'jumps'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 }, MAPN = 640;
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false };
 const settings = { ...DEF };
@@ -707,6 +708,16 @@ BUILD.title = () => {
   };
 };
 
+// index.html?jumps: every jump-in as a link (game/jumps.js). Each opens the game at one moment, on a save of its own.
+BUILD.jumps = () => {
+  const el = h('div', 'pn-view pn-title pn-jumps'), list = h('nav', 'pn-jlist'), miss = h('p', 'pn-tlost'), here = location.pathname;
+  for (const id in JUMPS) { const a = h('a', 'pn-jump'); a.href = here + '?jump=' + id; add(list, add(a, h('span', 'pn-jname', JUMPS[id].name), h('span', 'pn-jwhat', JUMPS[id].what))); }
+  const home = h('a', 'pn-link', 'To the title'); home.href = here;
+  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'Jump-ins'), orn('✦'), h('p', 'pn-epi', 'Each opens the game at one moment, on a save of its own. Yours is not touched.'), miss, list, home),
+    h('p', 'pn-tfoot', buildTag()));
+  return { el, show(bad) { miss.hidden = !bad; miss.textContent = bad ? 'There is no jump-in called “' + bad + '”. These are the ones there are.' : ''; }, key: () => false };
+};
+
 BUILD.death = () => {
   const el = h('div', 'pn-view pn-death');
   add(el, h('h1', null, 'You are dead'), btn('pn-link pn-late', 'Return to your last rest', () => leave('respawn')));
@@ -745,7 +756,7 @@ function openPanel(name, arg) {
   const v = view(k);
   for (const o in V) V[o].el.hidden = o !== k;
   cur = name;
-  root.className = 'pn is-open' + (name === 'title' || (name === 'settings' && setRet === 'title') ? ' is-dark' : '') + (name === 'death' ? ' is-dead' : '');
+  root.className = 'pn is-open' + (name === 'title' || name === 'jumps' || (name === 'settings' && setRet === 'title') ? ' is-dark' : '') + (name === 'death' ? ' is-dead' : '');
   root.setAttribute('data-panel', name);
   v.show(isTab(name) ? name : arg);
   G.paused = true; Input.release();
@@ -753,7 +764,7 @@ function openPanel(name, arg) {
   if (prev !== name) G.emit('panel', name);
 }
 function closePanel() {
-  if (!root || !cur || cur === 'title' || cur === 'death') return;
+  if (!root || !cur || cur === 'title' || cur === 'death' || cur === 'jumps') return;
   if (cur === 'settings' && setRet === 'title') { openPanel('title'); return; }
   hideAll();
   G.paused = false; Input.capture(); say('ui_close'); G.emit('panel', null);

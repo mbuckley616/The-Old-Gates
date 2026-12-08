@@ -326,6 +326,19 @@
 .pn-tlost{margin-top:1.4em;font:italic 1em var(--fell);color:#d9a58c;text-shadow:0 1px 3px #000;animation:pn-turn .3s both}
 .pn-tfoot{position:absolute;left:0;right:0;bottom:3.2vh;font:italic .9em var(--fell);letter-spacing:.03em;color:rgba(205,187,146,.6);text-shadow:0 1px 2px #000}
 
+/* ───────── the list of jump-ins (index.html?jumps) ───────── */
+.pn-jumps{justify-content:flex-start;padding-top:6vh}
+.pn-jumps h1{font-size:clamp(30px,4.6vw,64px)}
+.pn-jumps .pn-orn{margin:.8em 0 .7em}
+.pn-jumps a{text-decoration:none}
+.pn-jlist{display:grid;grid-template-columns:repeat(2,minmax(0,24em));gap:.15em 2.4em;margin:1.2em 0 1em;max-height:54vh;overflow-y:auto;text-align:left;scrollbar-width:thin;scrollbar-color:rgba(216,180,106,.45) transparent}
+.pn-jump{display:block;padding:.34em .7em .4em;border-left:1px solid rgba(216,180,106,.28);transition:border-color .15s,background .15s}
+.pn-jump:hover,.pn-jump:focus-visible{border-left-color:#d8b46a;background:rgba(216,180,106,.08);outline:none}
+.pn-jname{display:block;font:1.16em/1.2 var(--display);letter-spacing:.04em;color:#e6d6ae;text-shadow:0 1px 3px #000}
+.pn-jump:hover .pn-jname{color:#f6e9c4}
+.pn-jwhat{display:block;font:italic .92em/1.3 var(--fell);color:#b9a77e;text-shadow:0 1px 2px #000}
+@media (max-width:720px){.pn-jlist{grid-template-columns:minmax(0,26em)}}
+
 /* ───────── the death ───────── */
 .pn-death{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4em;animation:none}
 .pn-death h1{font:clamp(34px,6vw,84px)/1 var(--display);letter-spacing:.32em;margin-right:-.32em;color:#9c2714;text-shadow:0 0 34px rgba(122,31,16,.6),0 2px 0 #000;animation:pn-dead 2.2s ease-out both}

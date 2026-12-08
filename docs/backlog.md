@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3153 (7 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3154 (7 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -180,9 +180,8 @@ learnt there is reused by every later region.
 ## 6. The backlog
 
 ### Stage 0 — Footing
-- **0.1 Jump-ins.** [QA] `?jump=<id>` skips the title and puts a fit character at a named place and moment; `?jumps` lists
-  them. First set: the crypt door at dawn, Bram's forge, the bridge and its outlaws, the falls, the North Door, the Warden, the
-  ring's choice, the vale after each choice, the square at dusk and at night. From then on every *Needs eyes* line carries one.
+- ~~**0.1 Jump-ins.** `?jump=<id>` opens one of thirteen moments on a save of its own; `?jumps` lists them.~~ — done,
+  Session 3154. Every *Needs eyes* line carries one from here on, and a thing no jump reaches gets a jump of its own.
 - **0.2 The look's fixed views.** [places] Six views of the vale and two of the gate at High, written by a script to
   `docs/look/vale/`, set beside P10b (OG-147). One sheet after every change to the look; the whole frame is judged, not parts.
 - **0.3 The numbers on Michael's laptop.** [QA] (local) A readout behind `?perf`: frames a second at each quality, draw calls,

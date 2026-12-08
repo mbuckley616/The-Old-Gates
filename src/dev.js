@@ -1,8 +1,11 @@
 // For looking at the game without playing it: a sheet of frames in one picture, and a way to hold an action down.
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
+import { JUMPS, runJump } from './game/jumps.js';
 
 G.manual = false;
+// one of the named moments, from the console: G.jump('warden'). G.jumps is their ids.
+G.jump = runJump; G.jumps = Object.keys(JUMPS);
 // run fn(i) for each of n cells, drawing the view into a grid after each
 G.sheet = (n, cols, fn, crop) => {
   let cv = document.getElementById('sheet');

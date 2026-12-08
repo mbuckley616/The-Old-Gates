@@ -18,7 +18,7 @@ import { clamp, damp } from '../core/util.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 const fade = { v: 1, to: 1, rate: 1, then: null };
 const timers = [], chests = [], herbs = [], spots = [], lights = [];
-let busy = false, hurt = 0, lastHour = 8, saveT = -1, saveNote = false, autoT = 60, mixT = 0, lightT = 0, askedDeath = false, cor = 0, placeT = 0;
+let busy = false, hurt = 0, lastHour = 8, saveT = -1, saveNote = false, autoT = 60, mixT = 0, lightT = 0, askedDeath = false, cor = 0, placeT = 0, again = null;
 const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
 const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [-140, -430, 40, 'The Falls']];
 
@@ -134,6 +134,7 @@ export function rest(where) {
 export function respawn() {
   if (busy) return; busy = true;
   fadeTo(1, 0.6, () => {
+    if (again) { again(); Input.capture(); return; }
     const p = G.player, r = REST[S.w.restAt] || REST.crypt;
     showZone('vale'); p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
@@ -170,6 +171,18 @@ export function continueGame() {
   apply(); fade.v = 1; fadeTo(0, 1.6); G.control = true; Input.capture();
   after(0.8, () => G.emit('banner', '', dateLine(S.w.day, S.w.hour)));
   return true;
+}
+// a jump-in (game/jumps.js): one moment set up whole, with no title before it and no opening lines. `setup` makes the
+// save; dying in a jump begins it again.
+export function startJump(j, setup) {
+  again = () => startJump(j, setup);
+  /* nothing owed by the telling before this one: its timers and its waiting banners go */
+  timers.length = 0; G.hud.bq.length = 0;
+  newGame(); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || 'vale';
+  apply();
+  const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);
+  fade.v = 1; fadeTo(0, 1.4); G.control = true; G.cinematic = false; Input.capture();
+  after(0.9, () => G.emit('banner', j.name, 'A jump-in. Your own save is not touched.'));
 }
 
 export const Play = {
