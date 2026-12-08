@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3160 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3161 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -183,15 +183,14 @@ learnt there is reused by every later region.
 - ~~**0.1 Jump-ins.** `?jump=<id>` opens one moment on a save of its own; `?jumps` lists them.~~ — done, Session 3154.
 - ~~**0.2 The look's fixed views.** [places] Six views of the vale and two of the gate at High, written by
   `tools/look.mjs` to `docs/look/vale/`, each beside its panel of P10b (OG-147).~~ — done, Session 3158. Run after every change to the look.
-- **0.3 The numbers on Michael's laptop.** [QA] (local) Built, Session 3159: `index.html?perf` measures frames a second at
-  each quality, draw calls, triangles, load size and seconds, and the `budget` suite fails a landing that breaks the
-  draw-call or the load budget. **Open: Michael runs it on his laptop and pastes the report;** it then goes in section 8.
-- **0.4 A real gamepad, and the sound heard.** (local) Neither has been tried by a person.
+- ~~**0.3 The numbers on Michael's laptop.** [QA] (local) `index.html?perf` measures them; the `budget` suite holds what a
+  count can (Session 3159).~~ — done, Session 3161: he ran it on his desktop ("we can use these"); section 8 has the result.
+- ~~**0.4 A real gamepad, and the sound heard.** (local)~~ — done, 8 Dec: "Gamepad feels solid, sound sounds really crisp".
 - ~~**0.5 A save that keeps.** [systems] A version in both rows; an older save loads, or says why not.~~ — done, Session 3155.
 - ~~**0.6 The title says what the game is.** [interface] It read "A vertical slice". His 25 Nov note on the old one held
   here: no stack of controls, nothing that says ten minutes.~~ — done, Session 3160: the name and the menu, no line under it.
-- **0.7 The team.** Michael's C6 A: no routine is switched on until 0.1 to 0.6 are in. Then three at most, each with a new
-  prompt he reads first: in `docs/team/`, approved 8 Dec ("As drafted", Session 3157), not applied. Until then local sessions work from this file.
+- **0.7 The team.** Michael's C6 A: no routine is switched on until 0.1 to 0.6 are in, and they are (Session 3161). Three at
+  most, each on a prompt he read first: in `docs/team/`, approved 8 Dec ("As drafted"), not applied. Next: its `README.md`.
 
 ### Stage 1 — The vale: fighting and growing
 - **1.1 The character you make.** [interface] [bodies] One sheet: name, people, build, face, five major and five minor
@@ -393,7 +392,8 @@ is drawn (7.4).
 
 ## 8. Budgets
 
-From the 2.0 scope, his: **45 frames a second or better at Middle quality on Michael's laptop** in the busiest view; **a first
-load under 40 MB** (today 1.5 MB); **under 1,000 draw calls** in that view (today about 250; the `budget` suite holds these
-two). Proposed with them: a region loads in under five seconds, and walking never hitches for longer than a frame. Frames a
-second have not been measured on his machine yet (item 0.3); until then, smooth rests on his own word after playing it.
+From the 2.0 scope, his: **45 frames a second or better at Middle quality** in the busiest view; **a first load under 40 MB**;
+**under 1,000 draw calls** in that view. **Measured 8 Dec 2026 on his desktop** (a GTX 1660 SUPER, 1920 × 911; "we can use
+these"): 60 a second in every view at every quality, the card busy 4 to 6 ms of a frame's 16.7; 262 draw calls at most;
+0.66 MB sent; 4.6 s to the first frame (`docs/devlog/3161.md`). The `budget` suite holds draw calls, the load and, proposed
+for what CI cannot time, **4 million triangles** (2.5 today). Also proposed: a region loads in under 5 s; no hitch outlasts a frame.

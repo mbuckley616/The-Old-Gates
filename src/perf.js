@@ -10,7 +10,8 @@ import { runJump } from './game/jumps.js';
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 const wanted = query.has('perf') ? (query.get('perf') === 'live' ? 'live' : 'run') : null;
 
-export const BUDGET = { fps: 45, quality: 1, draws: 1000, loadMB: 40 };
+// tris is the session's own ceiling (3161), for what CI cannot time: a count that most decides the frame rate
+export const BUDGET = { fps: 45, quality: 1, draws: 1000, tris: 4e6, loadMB: 40 };
 // the views measured, each a jump-in: the widest, the village by day and by lamplight, and the nave, where almost nothing
 // is drawn (what a frame costs before the land is in it)
 export const SPOTS = [
@@ -158,6 +159,8 @@ export function text(res) {
   }
   const most = [...rows].sort((a, b) => b.draws - a.draws)[0];
   L.push(`- Under ${n0(BUDGET.draws)} draw calls: ${most.draws} at most, in "${most.spot}". ${most.draws < BUDGET.draws ? 'Met.' : 'NOT MET.'}`);
+  const big = [...rows].sort((a, b) => b.tris - a.tris)[0];
+  L.push(`- Under ${n0(BUDGET.tris)} triangles (proposed): ${n0(big.tris)} at most, in "${big.spot}". ${big.tris < BUDGET.tris ? 'Met.' : 'NOT MET.'}`);
   L.push(`- A first load under ${BUDGET.loadMB} MB: ${mb(l.sent)}. ${l.sent < BUDGET.loadMB * 1e6 ? 'Met.' : 'NOT MET.'}`);
   if (res.timed) {
     L.push('');
