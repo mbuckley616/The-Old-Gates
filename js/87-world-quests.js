@@ -2683,8 +2683,13 @@ const giver=`${lord.title} ${lord.name}`;
   // cells its points cross, read from the cells' data (a bridge is a site of its cell once the cell's roads have been laid). Each is {id, u}, u
   // the road's own fraction (roadPoint's, by point index) at the bridge, and k, the half-length plus 4 m in u: the bank a coach draws up on.
   // Cached on the road while the number of bridges in those cells stays the same.
-  function roadBridges(rd){const pts=rd.pts;if(!pts||pts.length<2)return [];const cs=new Set();for(const p of pts){const [i,j]=cellOf(p.x,p.z);if(i>=0&&j>=0&&i<GRID&&j<GRID)cs.add(i+','+j);}
-    const bs=[];for(const k of cs){const [i,j]=k.split(',').map(Number);for(const t of getCell(i,j).sites)if(t.kind==='bridge'&&t.bridge)bs.push(t);}
+  // S3148 — the cells its points cross are kept on the road with the points they came from (they were walked again on every call, 367 calls and
+  // 38,000 cellOf a tick in Dunmore, each traveller's turn test asking), so only the bridges are counted each time
+  function roadBridgeCells(rd){const pts=rd.pts;if(rd._brCs&&rd._brPts===pts&&rd._brPn===pts.length)return rd._brCs;const cs=new Set();
+    for(const p of pts){const [i,j]=cellOf(p.x,p.z);if(i>=0&&j>=0&&i<GRID&&j<GRID)cs.add(i+','+j);}
+    rd._brPts=pts;rd._brPn=pts.length;return (rd._brCs=[...cs].map(k=>k.split(',').map(Number)));}
+  function roadBridges(rd){const pts=rd.pts;if(!pts||pts.length<2)return [];
+    const bs=[];for(const [i,j] of roadBridgeCells(rd)){for(const t of getCell(i,j).sites)if(t.kind==='bridge'&&t.bridge)bs.push(t);}
     if(rd._brN===bs.length&&rd._br)return rd._br;const L=Math.max(1,roadLen(rd)),out=[];
     for(const b of bs){let bi=-1,bd=225;for(let n=0;n<pts.length;n++){const d=(pts[n].x-b.x)**2+(pts[n].z-b.z)**2;if(d<bd){bd=d;bi=n;}}if(bi<0)continue;out.push({id:b.id,u:bi/(pts.length-1),k:(b.bridge.len/2+4)/L});}
     out.sort((p,q)=>p.u-q.u);rd._brN=bs.length;rd._br=out;return out;}
