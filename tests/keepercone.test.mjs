@@ -8,7 +8,7 @@ await g.intoWorld(); await g.settle('dunmore');
 await page.evaluate(() => { forceTime(13); const S = WORLD.settle.get('dunmore'); const h = S.houses.find(x => /misc/.test(x.type) && x.keeper) || S.houses.find(x => /weapon|armor|potion/.test(x.type) && x.keeper);
   window._h = h; window._S = S; worldState.crime = {}; px = h.doorX; pz = h.doorZ + .3; jumpY = 0; goToInterior(h); });
 // The way in is doFade's 440 ms setTimeout and then the room's build; on software GL one frame can hold the thread for seconds, and on
-// the weekly run of 6 Dec a 1.8-2.3x runner passed 60 s here (S3146). The wait is for the room, bounded at 180 s, and its time is logged.
+// the weekly run of 6 Dec a 1.8-2.3x runner passed 60 s here (S3147). The wait is for the room, bounded at 180 s, and its time is logged.
 const _in0 = Date.now();
 await page.waitForFunction(() => !!WORLD.intBox && typeof intNPCMesh !== 'undefined' && !!intNPCMesh, null, { timeout: 180000, polling: 250 });
 console.log('  in: ' + JSON.stringify({ ms: Date.now() - _in0 }));

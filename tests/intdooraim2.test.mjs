@@ -13,7 +13,7 @@ for (const site of ['vieux_marche']) {
   const hs = await page.evaluate((site) => { const S = WORLD.settle.get(site); return S ? S.houses.filter(h => h.dlg && /inn|potion|weapon|armor|misc/.test(h.type)).slice(0, 4).map(h => h.id) : []; }, site);
   for (const id of hs) {
     await page.evaluate(([site, id]) => { const h = WORLD.settle.get(site).houses.find(x => x.id === id); window._bh = h; px = h.exitX; pz = h.exitZ; goToInterior(h); }, [site, id]);
-    // doFade's 440 ms setTimeout, then the room's build: 60 s was passed on a slow runner on 6 Dec (intdooraim, S3146); bounded at 180 s, the time logged.
+    // doFade's 440 ms setTimeout, then the room's build: 60 s was passed on a slow runner on 6 Dec (intdooraim, S3147); bounded at 180 s, the time logged.
     const _in0 = Date.now(); await page.waitForFunction(() => currentHouse === window._bh, null, { timeout: 180000 }); inMs.push(Date.now() - _in0); await g.frames(2); await g.hide();
     const n = await page.evaluate(() => (INT_DOORS || []).length);
     for (let di = 0; di < Math.min(n, 2); di++) for (const side of [1, -1]) {
