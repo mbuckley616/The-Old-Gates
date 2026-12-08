@@ -29,8 +29,9 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   one on with its old prompt. The Studio Floor's pace and Deep Work switches for The Old Gates would do exactly that.
 - **Answered, 7 Dec 2026** (`docs/backlog.md` section 7): about eight regions on three small islands; third person only; a
   sea free to sail with a ship of your own for a home, lighter than the old one; companions come back; no routine until the
-  backlog's stage 0 is in, then three at most. **Open, and Michael's:** the people's look (by eye, later), why a staff or a
-  wand works in the world, a companion's shape, firearms.
+  backlog's stage 0 is in, then three at most; a staff is a carving you carry, and it and any enchanted weapon hold a
+  charge fed inside a gate or by what a gate's creatures leave. **Open, and Michael's:** the people's look (by eye, later),
+  the name of those fragments, a companion's shape, firearms.
 
 ## The files
 - `index.html` — the page: the canvas, the UI's root, the build tag, three.js as a classic script and `src/main.js` as a module.

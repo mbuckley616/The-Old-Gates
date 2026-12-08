@@ -101,6 +101,7 @@ journal, day and night, the canon's opening four quests, the co-op rules (`CLAUD
 | A character you make, four peoples that read apart | "We need the races to be way more distinct" (#2185) | 1 |
 | The bow, and weapons by family | scope §4; Hand-to-hand a skill of its own (#357) | 1 |
 | Magic you can live by, with a staff or a wand in hand | Michael, 7 Dec; an implement changes a form, never a number (4 Nov, #1111) | 1 |
+| Enchanted things that run down and are fed | Michael, 7 Dec: "a stand-in for soul gems", from what a gate's creatures leave | 1 |
 | Foes that read: one heavy in four, the tell on the weapon's edge, the deflect | #430, #1278, #1192; six blows to fall (#355) | 1 |
 | Ragdoll deaths, and a death of your own you feel | "every death different" (2 Oct); 25 Nov | 1 |
 | Enemies by place, not by your level; loot follows the place | a tier per region plus the floor (16 Oct); home ring (#2273); #394 | 1 |
@@ -198,7 +199,8 @@ learnt there is reused by every later region.
   add-on to combat with melee or ranged"). In hand, a staff or wand casts where a sword swings: a quick cast of the readied
   word, a gathered one, a ward where the guard is, the same roll. A staff takes both hands and reaches further with held and
   laid forms; a wand takes one, is quicker and sends further, and leaves the other hand free. An implement changes a form,
-  never a number (his B, 4 Nov). The bare-handed word stays, for fighters. Why it works in the world is call C8. Old page:
+  never a number (his B, 4 Nov). The bare-handed word stays, for fighters. Why it works (his C8 C): a staff is a carving
+  you carry, cut with the marks of the words you have received, and it takes the cost of speaking them. Old page:
   `magical-implements.md`.
 - **1.8 Foes that read.** [systems] Check the slice against his answers: one blow in four heavy, told by its length and a red
   glow on the weapon's edge; a perfect parry beats the blade aside and the riposte is with the sword; about six ordinary
@@ -212,6 +214,12 @@ learnt there is reused by every later region.
   distance). Each has its own moves and tell; none is a recolour. Old page: `foes-and-bosses.md`.
 - **1.12 Armour on the body.** [bodies] [systems] Head, chest, hands, legs and the cloak slot, each seen when worn. Light and
   heavy change the roll and the stamina it costs; a robe is light. The Armour skill.
+- **1.13 Charge, and what feeds it.** [systems] Michael, 7 Dec. A staff, a wand and any enchanted weapon hold a charge that use
+  runs down. It is refilled at a carving inside a gate, or anywhere with a fragment a gate's creatures usually leave (the
+  canon already has one: the Mark is a carved bone from a creature's seam). Spent, an enchantment does nothing. Proposed,
+  and his to change: a spent staff still casts, but you pay yourself, strength first and then health, so a mage is never
+  left empty-handed. Guard rails, since he dislikes chores: a full staff lasts a floor of a gate, the gate refills it for
+  nothing, and the fragments are common where the fighting is. Numbers by play. The fragment's name is call C11.
 
 ### Stage 2 — The vale: other ways through
 - **2.1 Sneaking.** [systems] Crouch; sight, hearing and light; a blow from hiding. Crouched, cover close by hides you.
@@ -274,7 +282,8 @@ learnt there is reused by every later region.
 - **5.3 Guilds sized for one town.** [systems] [quests] A mages' house that teaches forms; one other, Michael's to name.
 - **5.4 A room and a chest in Ironhaven.** [systems] [places] Rented, and yours while you pay. The home that is truly yours
   is the ship (6.2).
-- **5.5 Smithing, and metals by place.** [systems] Four or five metals; the tier of a place sets what it yields.
+- **5.5 Smithing, and metals by place.** [systems] Four or five metals; the tier of a place sets what it yields. A fragment
+  set into plain steel gives it an effect that then needs feeding (a reading of his "equipped with gate fragments").
 - **5.6 Q4 to Q7.** [quests] [places] The Crypt of Embers, Lord Caldric's Commission and the Vault of the Tide, the Binding
   Stone, the Rubbing.
 - **5.7 The Faolchú.** [bodies] [systems] The first great fight, in three phases.
@@ -298,7 +307,7 @@ made by hand. The reading is put to him as a drawn chart before anything is buil
 
 ### Stage 7 on — The islands and the great gates
 The Ashfeld and Varek; the Mark and Aurenne, two regions each and each its own country to look at; the six great gates and the
-two paths; friends in your world. Acts II and III are an outline in the canon and must be written, by the quest writer with
+two paths; the great staves, each headed with stone from its gate and changed by what you did there; friends in your world. Acts II and III are an outline in the canon and must be written, by the quest writer with
 Michael, before any of it is built.
 
 ## 7. Calls for Michael
@@ -311,24 +320,22 @@ Michael, before any of it is built.
 - **C5 A.** The brief's line on scale now reads as he approved. **C6 A.** No routines until stage 0 is in, then three at most
   (a places builder, a systems builder, a critic who plays the jump-ins), each with a new prompt he reads first.
 - **C7.** Companions come back. "The rest is kinda fluff." Firearms "could be cool", once ranged combat and magic are settled.
+- **C8 C, with a charge.** Every staff is a carving you carry; the great ones are headed with stone from a great gate. And
+  "staves and wands that cast magic should have a 'charge' and need to be recharged", inside a gate or with fragments
+  "usually dropped by gate creatures", as should "any enchanted weapons". Items 1.7 and 1.13.
 
 ### Open
 **C4. The people's look.** The old game ended on realistic bodies from MakeHuman (a 13 MB pack) after Michael turned down the
 toy kit: "totally the wrong direction". This game's people are built in code and weigh almost nothing. This is a call for the
 eye: once 0.1 and 0.2 are in, both stand side by side in the vale's light behind a link, with what each costs in load and frames.
 
-**C8. Why a staff or a wand works in the world** (for 1.7; asked 7 Dec). The canon gives three things to build on: a word
-lives in its carving and is received by touch; the Old Blood are born with the marks at their wrists; and speaking past your
-strength is paid in health. Whichever he picks is written into the canon by him or the quest writer, not by a session.
-- **A. A carving you carry.** A word has to pass through something that bears its mark. Stone bears it in the gates. Flesh
-  bears it in the Old Blood, and in anyone who speaks bare-handed, which is why it costs them. A staff or wand is wood or bone
-  cut with the marks of the words you have received: it speaks with you and takes the cost. Each new word is cut into your
-  staff at a rest. A wand has room for one or two marks and is quick; a staff holds them all.
-- **B. A splinter of a gate.** An implement works because its head is a piece of binding stone, still ringing with the
-  inscription it was broken from. They are found now because the gates are failing, and the Crown's mages issue them.
-- **C (recommended). A for every staff, B for the great ones.** Any staff is a carried carving. The rare ones are headed with
-  stone from a great gate, and what you did to that gate, tore it or sealed it, changes what the staff does: his two-paths
-  design reaching the mage's hand.
+**C11. What the fragments are called** (for 1.13). Michael asked for a better name than gate fragments. Each of these is
+already in the canon's own words; the name goes into the canon by him or the quest writer.
+- **A (recommended). Embers.** The canon's word for the binding's power is warmth: a touched sigil is warm afterwards, the
+  Old Blood feel warm stones at a distance, a Mastery reading takes warmth and leaves the Cold. So a charged staff is warm, a
+  spent one is cold, and what a gate's creature leaves is an ember of the binding. The Crypt of Embers already carries it.
+- **B. Seam-bone.** The canon's phrase for the Mark, the carved bone left where the Faolchú's seam ran out of pattern.
+- **C. Knots.** The binding is woven (the Weaver, Varek's "loom"); each creature it makes is tied round a knot of it.
 
 **C9. A companion's shape** (for 4.8). Owed as a proposal before stage 4: how many there are and who, whether one can die,
 what one does in a fight and outside it, and what becomes of them when friends join your world.
