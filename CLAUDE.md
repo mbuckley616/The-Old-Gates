@@ -58,6 +58,9 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - `node tests/run.mjs` runs every suite; `node tests/run.mjs smoke` runs one. A failed suite is run once more and called FLAKY
   if the retry passes; a FLAKY suite is still a bug. `--no-retry` turns that off. A worktree with no `node_modules` of its own
   borrows a neighbour's: start the runner from a folder that has Playwright installed.
+- `index.html?perf` measures this machine: four views at each quality, about a minute, then a report to copy. `?perf=live`
+  shows the same numbers as you play. `G.perf.count()` is the count without a clock that the `budget` suite checks against
+  section 8 of the backlog (`src/perf.js`, Session 3159). Frames a second mean nothing on software GL.
 - From the browser's console (`src/dev.js`): `G.quick()` starts a new game past the title with the loop in your hands,
   `G.jump('<id>')` opens a jump-in (`G.jumps` is their ids),
   `G.run(frames, dt)` steps it, `G.go(x, z, yaw)` puts the player somewhere, `G.hold(action, on)` and `G.tap(action)` press,
@@ -124,6 +127,7 @@ z 0 to −262), in `G.zone`.
   `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `save.js`.
 - `ui/` — `hud.js`, `panels.js` (the parchment book, the shop, the title, the pause, the settings). `core/` — `input.js`,
   `audio.js` (everything synthesised; there are no sound files), `util.js`. `fx/fx.js` — particles. `dev.js` — the helpers.
+  `perf.js` — the readout behind `?perf` and the budgets in code (`BUDGET`, `SPOTS`).
 - **Input is read as actions**, never keys: `forward back left right sprint walk jump dodge interact flask spell lock attack
   heavy block inventory journal map character pause rest`.
 - **The save is two rows:** `S.c`, the character, and `S.w`, the world, written by `Save` to `localStorage` as `og2.save.c` and
