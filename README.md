@@ -15,6 +15,9 @@ To open the game at one moment without playing up to it, add `?jumps` to the add
 the Warden, the vale after each choice, and so on), or `?jump=<id>` for one. A jump keeps a save of its own and never touches
 yours.
 
+To see how the game runs on your machine, add `?perf` to the address: it measures four views at each quality, takes about a
+minute and ends with a report to copy. `?perf=live` shows frames a second and the rest in a corner as you play.
+
 ## Play it
 
 | | |
@@ -66,6 +69,7 @@ A gamepad is read as well (not yet tried on a real one). Three quality levels si
     node tests/run.mjs               (every suite, headless)
 
 The `smoke` suite boots the game and walks its spine: new game, a talk, a fight, the door, a save taken up again. `jumps`
-opens every jump-in; `saves` proves an older save loads and that one this build cannot read is explained and kept.
+opens every jump-in; `saves` proves an older save loads and that one this build cannot read is explained and kept; `budget`
+counts the draw calls and the first load against the budgets.
 
 From the browser console, `G.quick()` skips to a new game, `G.go(x, z)` moves you, `G.bot('warden')` fights a foe for you.
