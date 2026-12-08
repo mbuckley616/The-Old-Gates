@@ -853,7 +853,14 @@ Object.assign(JUMPS,{
     at:{x:14089.4,z:23810.8,look:[-19.4,20.2]},hour:12,weather:'clear',level:3,
     setup(){const tx=14070,tz=23831,d=Math.hypot(tx-px,tz-pz),ey=worldH(px,pz)+(typeof _eyeHeightCur==='number'?_eyeHeightCur:1.6);pitch=Math.atan2(worldH(tx,tz)+.4-ey,d);
       if(typeof sheathWeapon==='function')sheathWeapon();},
-    demo:[{s:4},{s:6,keys:['KeyW']},{s:3}]}
+    demo:[{s:4},{s:6,keys:['KeyW']},{s:3}]},
+  // S3146 (bodies builder) — the wild grazers in `graze` (S3129's owed jump: the cows had `animals`, the deer none): on seed 1 the wood's
+  // edge chunk 222,389, 6 km east of Dunmore, rolls three Deer by day (S1707's table, `plains`). You stand 22 m south of the group's first
+  // spot, past the 20 m a deer sees you from, at 10h; no foe within 60 m. Walk at them and they bolt as one (WILD_HERD)
+  'deer-graze':{name:'Deer grazing at a wood’s edge',q:'Do the deer read as cropping the grass in turn, heads down and up, and is the chest’s dip too deep?',
+    at:{x:14257.4,z:24961.2,look:[0,-22]},hour:10,weather:'clear',level:3,
+    setup(){const tx=14257.4,tz=24939.2,d=Math.hypot(tx-px,tz-pz),ey=worldH(px,pz)+(typeof _eyeHeightCur==='number'?_eyeHeightCur:1.6);pitch=Math.atan2(worldH(tx,tz)+.6-ey,d);},
+    demo:[{s:6},{s:5,keys:['KeyW']},{s:3}]}
 });
 // S3127 — the owl's tree for `owl-perch` (the critic's 7 Dec play: it arrived flying at your head, never perched). owlPerchFind takes the tree
 // nearest the spot it is given within 30 m, and in this wood the nearest to a spot 22 m ahead stood 2 m from you, inside the 20 m it sees you
