@@ -700,8 +700,8 @@ BUILD.title = () => {
   const items = menu(cont, kept, fresh, sets);
   field.addEventListener('keydown', (e) => { if (isEnter(e)) { e.preventDefault(); begin(); } });
   add(row, h('span', null, 'By what name?'), field, btn('pn-link pn-begin', 'Begin', begin));
-  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'The Old Gates'), orn('✦'), h('p', 'pn-epi', 'There are doors in this country that men did not make.'), add(h('nav', 'pn-tmenu'), cont, kept, fresh, row, sets), lost),
-    h('p', 'pn-tfoot', 'A vertical slice — Ashenmoor and the North Door' + (buildTag() ? ' · ' + buildTag() : '')));
+  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'The Old Gates'), orn('✦'), add(h('nav', 'pn-tmenu'), cont, kept, fresh, row, sets), lost),
+    h('p', 'pn-tfoot', buildTag()));
   return {
     el,
     // a save that cannot be continued is never passed over in silence: the reason stands under the menu, and it is not lost
