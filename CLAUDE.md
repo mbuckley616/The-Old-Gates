@@ -15,8 +15,7 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   (`docs/quest_writing.md`), the concept art (`docs/art/`), the co-op rules (below), the two-row save, skills raised by use,
   and how work lands (the pipeline, the devlog, decisions).
 - **What did not:** opening by double-click (modules need a server; GitHub Pages is one), the one global scope and its
-  load-order rules, the two renderers, the generated continent and what stood on it (ships, crime, guilds, the war, the magic
-  line), and old saves.
+  load-order rules, the two renderers, the generated continent and what stood on it, and old saves.
 - **The good of the old game comes back, smaller** (Michael, 7 Dec 2026: "I want to make sure we don't lose the good of what
   we had before", and of the old world, "I think we could probably scale it down, and go quality over quantity").
   `docs/backlog.md` is the plan: what returns and at which stage (its section 4), the world as a handful of hand-built
@@ -28,8 +27,10 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   for its numbers or its file names. Build nothing only because one of them says so.
 - **The routines are paused** (all ten, 7 Dec 2026) and stay off until Michael approves new prompts for this game. Never switch
   one on with its old prompt. The Studio Floor's pace and Deep Work switches for The Old Gates would do exactly that.
-- **Open, and Michael's:** the calls in `docs/backlog.md` section 7 (the finished world's size, the view, the sea, the
-  people's look, the brief's line on scale, the team). Nothing before its stage 6 waits on the first three.
+- **Answered, 7 Dec 2026** (`docs/backlog.md` section 7): about eight regions on three small islands; third person only; a
+  sea free to sail with a ship of your own for a home, lighter than the old one; companions come back; no routine until the
+  backlog's stage 0 is in, then three at most. **Open, and Michael's:** the people's look (by eye, later), why a staff or a
+  wand works in the world, a companion's shape, firearms.
 
 ## The files
 - `index.html` — the page: the canvas, the UI's root, the build tag, three.js as a classic script and `src/main.js` as a module.
