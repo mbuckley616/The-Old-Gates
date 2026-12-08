@@ -21,6 +21,7 @@ import { HUD } from './ui/hud.js';
 import { Play, startNew, continueGame, fadeTo } from './game/play.js';
 import { Save } from './game/save.js';
 import { S } from './game/state.js';
+import { asked, JUMPS, runJump } from './game/jumps.js';
 import './dev.js';
 
 // shadows fade out toward the edge of the sun's box instead of ending on a line
@@ -112,7 +113,10 @@ async function boot() {
   const tp = new THREE.Vector3(36, Land.heightAt(36, 512) + 16, 512), ta = new THREE.Vector3(52, 46, -430);
   G.cam.frame(tp, ta, 46, 0.01); G.cam.cutK = 1;
   fadeTo(0, 2.4);
-  if (Panels) Panels.open('title'); else if (!continueGame()) startNew('Wanderer');
+  // the address may ask for one moment of the game, or for the list of them (game/jumps.js)
+  if (asked && JUMPS[asked]) runJump(asked);
+  else if (Panels) Panels.open(asked === null ? 'title' : 'jumps', asked || undefined);
+  else if (!continueGame()) startNew('Wanderer');
 
   const focus = new THREE.Vector3();
   let last = performance.now();

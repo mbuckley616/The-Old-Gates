@@ -59,6 +59,7 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   if the retry passes; a FLAKY suite is still a bug. `--no-retry` turns that off. A worktree with no `node_modules` of its own
   borrows a neighbour's: start the runner from a folder that has Playwright installed.
 - From the browser's console (`src/dev.js`): `G.quick()` starts a new game past the title with the loop in your hands,
+  `G.jump('<id>')` opens a jump-in (`G.jumps` is their ids),
   `G.run(frames, dt)` steps it, `G.go(x, z, yaw)` puts the player somewhere, `G.hold(action, on)` and `G.tap(action)` press,
   `G.bot('<foe id>', secs, skill)` fights a foe for you, `G.sheet(n, cols, fn)` lays frames out in one picture, `G.errs` is
   what was thrown since the page loaded.
@@ -93,9 +94,12 @@ its shot script went with it; fixed views of the vale and a script that renders 
 Michael tests from links, not by playing through: "It's just the tedium of grinding to get to certain areas in each game to even
 begin testing them. If I can immediately test them, this pain point vanishes." **Never ask Michael to play through, reach or
 find something. A request for his eyes carries a link.** A jump point is a named setup, `index.html?jump=<id>` on the build
-Pages serves, that puts a player in one moment within about twenty seconds, on save rows of its own that never touch the
-player's. This game does not have the mechanism yet (`G.quick()` and `G.go()` do it from the console): it is owed before the
-next thing that needs his eyes, and from then every *Needs eyes* names its jump (`jump: <id>`).
+Pages serves, that puts a player in one moment within about twenty seconds, on save rows of its own (`og2.jump.c` and
+`og2.jump.w`) that never touch the player's. They are in `src/game/jumps.js` (Session 3154): each has a name, a line saying
+what it shows, a place, an hour and a `setup()` that makes its save with the game's own named changes (quests walked stage
+by stage, things given and worn). `index.html?jumps` lists them as links, `G.jump('<id>')` runs one from the console, and
+dying in one begins it again. A session that builds something no jump reaches adds a jump for it, and every *Needs eyes*
+names its jump (`jump: <id>`). On the site a link is `https://mbuckley616.github.io/The-Old-Gates/?jump=<id>`.
 
 ## The layout — `src/`
 One unit is one metre. The vale is `SIZE` (2048 m) square about the origin; **north is −z** and water lies at y = 0. A body
@@ -115,7 +119,7 @@ z 0 to −262), in `G.zone`.
 - `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`), `state.js` (`ITEMS`, `SKILLS`, the state
   `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`), `quests.js` (`QUESTS`, `stage`,
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
-  `fadeTo`, `after`), `save.js`.
+  `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `save.js`.
 - `ui/` — `hud.js`, `panels.js` (the parchment book, the shop, the title, the pause, the settings). `core/` — `input.js`,
   `audio.js` (everything synthesised; there are no sound files), `util.js`. `fx/fx.js` — particles. `dev.js` — the helpers.
 - **Input is read as actions**, never keys: `forward back left right sprint walk jump dodge interact flask spell lock attack

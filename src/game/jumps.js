@@ -1,0 +1,86 @@
+// Jump-ins: named moments of the game, each set up whole, so a thing can be judged from a link without playing up to it.
+// index.html?jump=<id> opens one and index.html?jumps lists them. A jump is built with the game's own named changes (its
+// quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
+// touched. Dying in a jump begins it again (game/play.js).
+import { G } from './ctx.js';
+import { S, ITEMS, give, equip, setFlag, earn } from './state.js';
+import { QUESTS, setStage, chooseSigil } from './quests.js';
+import { startJump } from './play.js';
+import { Save } from './save.js';
+import { FOLK, SITES, HALL } from '../world/layout.js';
+import { PLACES } from '../world/land.js';
+
+// what the address asked for: a jump's id, '' for the list, or null for the game as it is
+const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+export const asked = query.has('jump') ? query.get('jump') || '' : query.has('jumps') ? '' : null;
+
+// ---- where to stand
+// before one of the folk, facing them
+const before = (id, d = 2.3) => { const f = FOLK[id]; return [f.x - Math.sin(f.yaw) * d, f.z - Math.cos(f.yaw) * d, f.yaw + Math.PI]; };
+// at (x, z), facing (tx, tz)
+const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+
+// ---- what has happened by then. A jump makes a save, as a new game does, so skill levels are written straight in;
+// everything else goes through the named changes.
+const upTo = (q, s) => { for (const k of Object.keys(QUESTS[q].stages).map(Number).sort((a, b) => a - b)) if (k <= s) setStage(q, k); };
+const met = (...ids) => { for (const id of ids) S.c.met[id] = true; };
+const carry = (...ids) => { for (const id of ids) { give(id, 1, true); if (ITEMS[id].type !== 'potion') equip(id); } };
+const hand = (blade, guard, evasion, athletics, level, hp, stam) => {
+  const k = S.c.skills; k.blade = [blade, 0]; k.guard = [guard, 0]; k.evasion = [evasion, 0]; k.athletics = [athletics, 0];
+  S.c.level = level; S.c.bonus.hp = hp; S.c.bonus.stam = stam; S.c.ups = 0; S.c.pending = 0;
+};
+// has come down the hill and seen the village
+function arrived() { upTo('out_of_dark', 100); }
+// has done Bram's five and carries his iron
+function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('strange_markings', 5); carry('iron_sword'); give('draught', 2, true); earn(30, true); hand(21, 18, 18, 18, 2, 10, 0); }
+// has heard Edna out and dressed for the keeper
+function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); give('draught', 1, true); earn(30, true); hand(26, 22, 22, 20, 4, 20, 10); }
+// the keeper is down and the ring is under the hand
+function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); earn(120, true); }
+
+export const JUMPS = {
+  crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
+    at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
+  forge: { name: 'Bram’s forge', what: 'Before the smith, who has work to offer. The first talk and the first shop.', hour: 9.5,
+    at: before('bram'), setup() { arrived(); } },
+  bridge: { name: 'The bridge over An Dearg', what: 'The road north, the river under it, and two wolves on the far bank.', hour: 11,
+    at: facing(SITES.bridge.x - 7, SITES.bridge.z + 23, SITES.bridge.x, SITES.bridge.z), setup() { blooded(); } },
+  greywood: { name: 'The Greywood', what: 'The old wolf and its pack at the den. Tom’s job, Grey Wheat.', hour: 15,
+    at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); } },
+  watchtower: { name: 'The old watchtower', what: 'Four outlaws and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
+    at: facing(SITES.ruin.x - 40, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z), setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
+  falls: { name: 'The falls', what: 'The water coming down the north wall. A view to judge the look by.', hour: 10.5,
+    at: facing(PLACES.falls.x + 24, PLACES.falls.z + 46, PLACES.falls.x, PLACES.falls.z), setup() { arrived(); } },
+  door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside.', hour: 13,
+    at: [SITES.gate.x, SITES.gate.z + 15, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); } },
+  warden: { name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
+    at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; } },
+  ring: { name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
+    at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },
+  sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,
+    at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
+  torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,
+    at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('tear'); } },
+  dusk: { name: 'The square at dusk', what: 'Ashenmoor by the well as the light goes.', hour: 18.2,
+    at: facing(SITES.well.x + 9, SITES.well.z + 12, SITES.board.x, SITES.board.z), setup() { blooded(); } },
+  night: { name: 'The square at night', what: 'Ashenmoor by the well, long after dark.', hour: 23.2,
+    at: facing(SITES.well.x + 9, SITES.well.z + 12, SITES.board.x, SITES.board.z), setup() { blooded(); } },
+};
+for (const k in JUMPS) JUMPS[k].id = k;
+
+// A jump is set up, not lived: its banners, notes and sounds are held back, the world does not answer the ring yet,
+// and nothing is saved until it stands.
+function quietly(fn) {
+  const emit = G.emit, sound = G.sound; G.sound = null;
+  G.emit = (n, a, b, c, d) => { if (n !== 'banner' && n !== 'note' && n !== 'save' && n !== 'sigil') emit.call(G, n, a, b, c, d); };
+  try { fn(); } finally { G.emit = emit; G.sound = sound; }
+}
+
+export function runJump(id) {
+  const j = JUMPS[id]; if (!j) return false;
+  // from here to the next page load this telling keeps rows of its own
+  Save.rows('og2.jump');
+  startJump(j, () => quietly(j.setup));
+  G.jumped = id;
+  return true;
+}

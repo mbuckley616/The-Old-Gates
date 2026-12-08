@@ -11,6 +11,10 @@ Play it at https://mbuckley616.github.io/The-Old-Gates/.
 
 then open http://localhost:8765/ in Chrome or Edge. (ES modules need a server; double-clicking `index.html` will not work.)
 
+To open the game at one moment without playing up to it, add `?jumps` to the address for a list of links (the crypt at dawn,
+the Warden, the vale after each choice, and so on), or `?jump=<id>` for one. A jump keeps a save of its own and never touches
+yours.
+
 ## Play it
 
 | | |
