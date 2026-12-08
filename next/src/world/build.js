@@ -1,0 +1,375 @@
+/* global THREE */
+// What stands in the vale: Ashenmoor's lime-and-thatch houses, the forge, the oratory and its round tower, field walls,
+// the bridge over An Dearg, the crypt on the hill, the ruined watchtower, the Crown's camp and the North Door itself.
+import * as Land from './land.js';
+import { Zones } from './collide.js';
+import { Mesher, SURF } from './kit.js';
+import { HOUSES, SITES } from './layout.js';
+import { rng } from '../core/util.js';
+import { lambert } from '../render/shared.js';
+
+const Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
+const C = { plaster: 0xd6cbb5, plaster2: 0xc9bc9e, plaster3: 0xe0d8c8, timber: 0x35271b, thatch: 0x8f7a4c, thatchEnd: 0x5f5030, stone: 0x8b867a, stoneD: 0x5d5b56, wood: 0x6a4a2e, woodD: 0x4a3320, door: 0x4b3420, slate: 0x4c4e55, crimson: 0x8c1d19, gilt: 0xb38d30, gate: 0x45434c, gateD: 0x33313a, iron: 0x2c2c30, hay: 0xc2a04a, canvas: 0xb9ab8c, dirt: 0x5a4a36 };
+const out = { smokes: [], fires: [], lamps: [], spots: [], herbs: [], chests: [] };
+const loc = (h, lx, lz) => [h.x + lx * Math.cos(h.yaw) + lz * Math.sin(h.yaw), h.z - lx * Math.sin(h.yaw) + lz * Math.cos(h.yaw)];
+
+function windowAt(M, x, y, z, side) {
+  M.ink(0x2a2218, SURF.window, 0);
+  if (side) M.box(x, y, z, 0.035, 0.4, 0.36, 0, 1); else M.box(x, y, z, 0.36, 0.4, 0.035, 0, 1);
+  M.ink(C.timber, SURF.wood);
+  if (side) { M.box(x, y + 0.44, z, 0.06, 0.05, 0.44).box(x, y - 0.44, z, 0.07, 0.05, 0.46).box(x, y, z - 0.4, 0.06, 0.44, 0.045).box(x, y, z + 0.4, 0.06, 0.44, 0.045).box(x, y, z, 0.045, 0.4, 0.025); }
+  else { M.box(x, y + 0.44, z, 0.44, 0.05, 0.06).box(x, y - 0.44, z, 0.46, 0.05, 0.07).box(x - 0.4, y, z, 0.045, 0.44, 0.06).box(x + 0.4, y, z, 0.045, 0.44, 0.06).box(x, y, z, 0.025, 0.4, 0.045); }
+}
+function barrel(M, x, z, s = 1) { const y = H(x, z); M.at(x, y, z).ink(C.wood, SURF.wood).drum(0, 0, 0, 0.34 * s, 0.38 * s, 0.45 * s, 9, false).drum(0, 0.45 * s, 0, 0.38 * s, 0.33 * s, 0.45 * s, 9, true); M.ink(C.iron).drum(0, 0.2 * s, 0, 0.385 * s, 0.39 * s, 0.05, 9, false).drum(0, 0.66 * s, 0, 0.385 * s, 0.375 * s, 0.05, 9, false); Z.circle(x, z, 0.4 * s, y - 1, y + 0.95 * s); }
+function crate(M, x, z, s = 0.42, yaw = 0, up = 0) { const y = H(x, z) + up; M.at(x, y, z, yaw).ink(C.wood, SURF.wood).box(0, s, 0, s, s, s); M.ink(C.woodD, SURF.wood).box(0, s * 2, 0, s * 1.03, 0.03, s * 1.03).box(0, s, s, s * 1.02, 0.05, 0.02).box(0, s, -s, s * 1.02, 0.05, 0.02); if (!up) Z.box(x, z, s, s, yaw, y - 1, y + s * 2); }
+function fence(M, ax, az, bx, bz) {
+  const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.9)), yaw = Math.atan2(-(bz - az), bx - ax);
+  for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, y = H(x, z); M.at(x, y, z, yaw).ink(C.woodD, SURF.wood).box(0, 0.5, 0, 0.055, 0.6, 0.055); if (i < n) { const x2 = ax + (bx - ax) * (i + 1) / n, z2 = az + (bz - az) * (i + 1) / n, y2 = H(x2, z2), l = L / n / 2, dy = (y2 - y) / 2; M.at((x + x2) / 2, y + dy, (z + z2) / 2, yaw).ink(C.wood, SURF.wood).box(0, 0.82, 0, l, 0.04, 0.03).box(0, 0.45, 0, l, 0.04, 0.03); } }
+  Z.wall(ax, az, bx, bz, 0.2, H((ax + bx) / 2, (az + bz) / 2) - 2, H((ax + bx) / 2, (az + bz) / 2) + 0.95);
+}
+function stoneWall(M, ax, az, bx, bz, R, hgt = 0.95) {
+  const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 3)), yaw = Math.atan2(-(bz - az), bx - ax);
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = H(x, z), hh = hgt * R.range(0.85, 1.1);
+    M.at(x, y, z, yaw).ink(R.chance(0.5) ? C.stone : 0x7d7a70, SURF.stone, 0.12).box(0, hh / 2 - 0.3, 0, L / n / 2 + 0.03, hh / 2 + 0.3, 0.27);
+    Z.box(x, z, L / n / 2, 0.3, yaw, y - 2, y + hh);
+  }
+}
+function lampPost(M, x, z) { const y = H(x, z); M.at(x, y, z).ink(C.woodD, SURF.wood).box(0, 1.4, 0, 0.06, 1.4, 0.06).box(0.25, 2.7, 0, 0.3, 0.04, 0.04); M.ink(C.iron).box(0.5, 2.44, 0, 0.1, 0.02, 0.1).box(0.5, 2.7, 0, 0.02, 0.04, 0.02); M.ink(0xffb060, SURF.ember, 0).box(0.5, 2.54, 0, 0.07, 0.09, 0.07, 0, 1); out.lamps.push({ x: x + 0.5, y: y + 2.54, z }); Z.circle(x, z, 0.12); }
+function bench(M, x, z, yaw) { const y = H(x, z); M.at(x, y, z, yaw).ink(C.wood, SURF.wood).box(0, 0.44, 0, 0.8, 0.035, 0.2).box(-0.65, 0.2, 0, 0.05, 0.22, 0.17).box(0.65, 0.2, 0, 0.05, 0.22, 0.17); Z.box(x, z, 0.8, 0.22, yaw, y - 1, y + 0.5); }
+function hay(M, x, z, yaw) { const y = H(x, z); M.at(x, y, z, yaw).ink(C.hay, SURF.thatch).log(0, 0.6, 0, 0.6, 0.55, 10); Z.circle(x, z, 0.65, y - 1, y + 1.2); }
+function banner(M, x, z, hgt, yaw, col = C.crimson) {
+  const y = H(x, z); M.at(x, y, z, yaw).ink(C.woodD, SURF.wood).drum(0, 0, 0, 0.07, 0.05, hgt, 6).box(0, hgt - 0.25, 0, 0.75, 0.035, 0.035);
+  const w = 0.62, t = hgt - 0.3, b = hgt - 0.3 - hgt * 0.42;
+  M.ink(col, SURF.cloth).cloth([-w, t, 0.02], [w, t, 0.02], [w, b, 0.02], [-w, b, 0.02], 1);
+  M.ink(C.gilt, SURF.cloth).cloth([-0.16, t - 0.2, 0.05], [0.16, t - 0.2, 0.05], [0.16, b + 0.3, 0.05], [-0.16, b + 0.3, 0.05], 1.02);
+  Z.circle(x, z, 0.12);
+}
+function tent(M, x, z, yaw, col, s = 1) { const y = H(x, z); M.at(x, y, z, yaw).ink(col, SURF.cloth, 0.1).roof(0, 0.02, 0, 2.1 * s, 1.5 * s, 1.9 * s, 0, 0x1a1512, 0.02); M.ink(C.woodD, SURF.wood).box(-2.1 * s, 1.0 * s, 0, 0.04, 1.0 * s, 0.04).box(2.1 * s, 1.0 * s, 0, 0.04, 1.0 * s, 0.04); Z.box(x, z, 2.0 * s, 1.3 * s, yaw, y - 1, y + 2); }
+function campfire(M, x, z) { const y = H(x, z); M.at(x, y, z); M.ink(C.stoneD, SURF.stone); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; M.box(Math.cos(a) * 0.62, 0.08, Math.sin(a) * 0.62, 0.14, 0.12, 0.11, a); } M.ink(0x2a1a10, SURF.wood).log(0, 0.16, 0, 0.07, 0.45, 6, 0.5).log(0, 0.2, 0, 0.07, 0.45, 6, 2.1).log(0, 0.24, 0, 0.06, 0.4, 6, 3.6); M.ink(0xff8030, SURF.ember, 0).box(0, 0.1, 0, 0.3, 0.06, 0.3, 0.4, 1); out.fires.push({ x, y: y + 0.25, z, r: 1 }); Z.circle(x, z, 0.6, y - 1, y + 0.5); }
+
+function house(M, h, R) {
+  const gy = H(h.x, h.z), w = h.w / 2, d = h.d / 2, two = h.kind === 'inn', barn = h.kind === 'barn', wallH = two ? 5.1 : barn ? 3.4 : 2.5, base = 0.42, top = base + wallH;
+  const rise = d * (barn ? 0.85 : 1.1);
+  M.at(h.x, gy, h.z, h.yaw);
+  M.ink(C.stone, SURF.stone, 0.1).box(0, base / 2 - 0.9, 0, w + 0.1, base / 2 + 0.9, d + 0.1);
+  M.ink(barn ? C.wood : R.pick([C.plaster, C.plaster2, C.plaster3]), barn ? SURF.wood : SURF.plaster, 0.04).box(0, base + wallH / 2, 0, w, wallH / 2, d, 0, 0.78, 1);
+  M.gable(-w, top, 0, d, rise, 0, -1).gable(w, top, 0, d, rise, 0, 1);
+  if (!barn) {
+    M.ink(C.timber, SURF.wood);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) M.box(sx * (w - 0.03), base + wallH / 2, sz * (d - 0.03), 0.1, wallH / 2, 0.1);
+    for (const sz of [-1, 1]) M.box(0, top - 0.1, sz * (d + 0.02), w, 0.1, 0.05);
+    if (two) { for (const sz of [-1, 1]) M.box(0, base + 2.55, sz * (d + 0.04), w + 0.06, 0.12, 0.07); for (const sx of [-1, 1]) M.box(sx * (w + 0.04), base + 2.55, 0, 0.07, 0.12, d + 0.06); for (let i = -2; i <= 2; i++) M.box(i * w * 0.42, base + 3.85, -d - 0.02, 0.07, 1.2, 0.05); }
+    for (const sx of [-1, 1]) { M.box(sx * (w + 0.02), top + rise * 0.5 - 0.1, 0, 0.05, rise * 0.5, 0.07); M.box(sx * (w + 0.02), top + 0.02, 0, 0.05, 0.08, d); }
+  }
+  // door and its step
+  const dx = two ? -w * 0.3 : barn ? 0 : R.range(-w * 0.25, w * 0.25), dw = barn ? 1.3 : 0.52, dh = barn ? 1.45 : 1.0;
+  M.ink(C.door, SURF.wood).box(dx, base + dh, -d - 0.04, dw, dh, 0.05, 0, 0.8);
+  M.ink(C.timber, SURF.wood).box(dx - dw - 0.08, base + dh + 0.04, -d - 0.05, 0.08, dh + 0.04, 0.08).box(dx + dw + 0.08, base + dh + 0.04, -d - 0.05, 0.08, dh + 0.04, 0.08).box(dx, base + dh * 2 + 0.12, -d - 0.05, dw + 0.2, 0.09, 0.09);
+  M.ink(C.iron).box(dx + dw * 0.7, base + dh, -d - 0.1, 0.03, 0.03, 0.02);
+  M.ink(C.stone, SURF.stone).box(dx, base * 0.5 - 0.2, -d - 0.45, dw + 0.3, base * 0.5 + 0.2, 0.4);
+  if (!barn) {
+    M.ink(0xffb060, SURF.ember, 0).box(dx + dw + 0.4, base + 1.85, -d - 0.16, 0.06, 0.08, 0.06, 0, 1); M.ink(C.iron).box(dx + dw + 0.4, base + 1.98, -d - 0.1, 0.02, 0.02, 0.1);
+    const wl = loc(h, dx + dw + 0.4, -d - 0.16); out.lamps.push({ x: wl[0], y: gy + base + 1.85, z: wl[1] });
+    for (const wx of [-1, 1]) { const x = wx * w * 0.62; if (Math.abs(x - dx) > dw + 0.7) windowAt(M, x, base + 1.4, -d - 0.02, 0); windowAt(M, wx * w * 0.5, base + 1.4, d + 0.02, 0); if (two) { windowAt(M, x, base + 3.9, -d - 0.02, 0); windowAt(M, wx * w * 0.5, base + 3.9, d + 0.02, 0); } }
+    if (two) windowAt(M, 0, base + 3.9, -d - 0.02, 0);
+    windowAt(M, -w - 0.02, base + (two ? 3.9 : 1.4), 0, 1);
+  }
+  // roof, ridge and chimney
+  const thatch = R.pick([C.thatch, 0x87703f, 0x9a8456]);
+  if (barn) M.ink(0x5a4630, SURF.wood, 0.12).roof(0, top - 0.1, 0, w + 0.5, d + 0.6, rise + 0.4, 0, 0x3a2c1e);
+  else { M.ink(thatch, SURF.thatch, 0.1).roof(0, top - 0.12, 0, w + 0.5, d + 0.62, rise + 0.45, 0, C.thatchEnd, 0.28); M.ink(C.thatchEnd, SURF.thatch).box(0, top + rise + 0.33, 0, w + 0.42, 0.1, 0.26); }
+  if (!barn) {
+    const cx = w - 0.55, ctop = top + rise + 1.0;
+    M.ink(C.stone, SURF.stone, 0.12).box(cx, (ctop + base) / 2, d * 0.15, 0.4, (ctop - base) / 2, 0.4).box(cx, ctop + 0.05, d * 0.15, 0.47, 0.08, 0.47);
+    const s = loc(h, cx, d * 0.15); out.smokes.push({ x: s[0], y: gy + ctop + 0.2, z: s[1], k: h.kind === 'forge' ? 2 : 1 });
+  }
+  Z.box(h.x, h.z, w + 0.15, d + 0.15, h.yaw);
+  // what each kind has about it
+  const P = (lx, lz) => loc(h, lx, lz);
+  if (h.kind === 'forge') {
+    M.at(h.x, gy, h.z, h.yaw).ink(C.woodD, SURF.wood);
+    for (const sx of [-1, 1]) { M.box(sx * (w - 0.3), 1.25, -d - 3.6, 0.1, 1.25, 0.1); const q = P(sx * (w - 0.3), -d - 3.6); Z.circle(q[0], q[1], 0.15); }
+    M.box(0, 2.5, -d - 3.6, w - 0.1, 0.09, 0.09);
+    M.ink(0x5a4630, SURF.wood, 0.12).quad([-w, 2.62, -d - 4.1], [w, 2.62, -d - 4.1], [w, 3.3, -d], [-w, 3.3, -d]).quad([w, 2.55, -d - 4.1], [-w, 2.55, -d - 4.1], [-w, 3.22, -d], [w, 3.22, -d], 0.6, 0.6, 0.6, 0.6);
+    M.ink(C.stoneD, SURF.stone).box(w - 1.6, 0.5, -d - 1.1, 1.0, 0.5, 0.75).box(w - 1.6, 1.9, -d - 0.5, 0.8, 1.4, 0.3);
+    M.ink(0xff7020, SURF.ember, 0).box(w - 1.6, 1.02, -d - 1.1, 0.7, 0.04, 0.5, 0, 1);
+    let q = P(w - 1.6, -d - 1.1); Z.box(q[0], q[1], 1.05, 0.8, h.yaw, gy - 1, gy + 1.1); out.fires.push({ x: q[0], y: gy + 1.2, z: q[1], r: 0.7, forge: true });
+    M.ink(C.wood, SURF.wood).box(-w + 1.2, 0.3, -d - 2.4, 0.9, 0.3, 0.32); M.ink(0x1a2a30).box(-w + 1.2, 0.56, -d - 2.4, 0.8, 0.02, 0.24);
+    q = P(-w + 1.2, -d - 2.4); Z.box(q[0], q[1], 0.9, 0.35, h.yaw, gy - 1, gy + 0.6);
+    q = P(-w + 0.5, -d - 0.6); barrel(M, q[0], q[1]); q = P(-w + 1.3, -d - 0.5); barrel(M, q[0], q[1], 0.85);
+    M.at(h.x, gy, h.z, h.yaw).ink(C.wood, SURF.wood).box(2.2, 1.0, -d - 0.12, 0.9, 0.04, 0.05).box(2.2, 1.5, -d - 0.12, 0.9, 0.04, 0.05); M.ink(0xa9adb3).box(1.7, 1.05, -d - 0.2, 0.025, 0.5, 0.012).box(2.1, 1.05, -d - 0.2, 0.025, 0.5, 0.012).box(2.6, 1.0, -d - 0.2, 0.03, 0.55, 0.012);
+  } else if (h.kind === 'inn') {
+    M.at(h.x, gy, h.z, h.yaw).ink(C.woodD, SURF.wood).box(dx - 1.6, base + 3.1, -d - 0.5, 0.04, 0.04, 0.5); M.ink(0x6a2a1c, SURF.wood).box(dx - 1.6, base + 2.6, -d - 0.85, 0.5, 0.36, 0.03); M.ink(C.gilt).box(dx - 1.6, base + 2.6, -d - 0.89, 0.2, 0.2, 0.01, 0.78);
+    let q = P(w * 0.45, -d - 1.2); bench(M, q[0], q[1], h.yaw); q = P(w * 0.82, -d - 0.6); barrel(M, q[0], q[1]); q = P(-w * 0.85, -d - 0.6); barrel(M, q[0], q[1], 0.9);
+  } else if (h.kind === 'shop') {
+    M.at(h.x, gy, h.z, h.yaw).ink(C.wood, SURF.wood).box(-w * 0.55, base + 0.95, -d - 0.3, 0.9, 0.04, 0.3).box(-w * 0.55 - 0.8, base + 0.45, -d - 0.5, 0.05, 0.5, 0.05).box(-w * 0.55 + 0.8, base + 0.45, -d - 0.5, 0.05, 0.5, 0.05);
+    M.ink(0x4a6a3a, SURF.cloth).cloth([-w * 0.55 - 1.0, base + 2.3, -d], [-w * 0.55 + 1.0, base + 2.3, -d], [-w * 0.55 + 1.0, base + 2.0, -d - 1.0], [-w * 0.55 - 1.0, base + 2.0, -d - 1.0], 0.25);
+    for (let i = 0; i < 5; i++) M.ink(R.pick([0x5a7a3a, 0x8a7a3a, 0x6a4a6a]), 0).box(-w * 0.55 - 0.7 + i * 0.35, base + 1.75, -d - 0.12, 0.07, 0.18, 0.05);
+    for (let i = 0; i < 4; i++) M.ink(R.pick([0x7a3a2a, 0x3a5a6a, 0x8a8a5a]), 0).box(-w * 0.55 - 0.6 + i * 0.4, base + 1.08, -d - 0.34, 0.07, 0.1, 0.07);
+  } else if (barn) { let q = P(-w - 1.2, -1); hay(M, q[0], q[1], h.yaw + 0.3); q = P(-w - 1.1, 1.3); hay(M, q[0], q[1], h.yaw + 1.2); q = P(w * 0.7, -d - 1); crate(M, q[0], q[1], 0.45, 0.3); }
+  if (h.garden || (h.kind === 'cottage' && R.chance(0.6))) {
+    const a = P(-w - 0.4, d + 0.4), b = P(-w - 0.4, d + 5), c = P(w + 0.4, d + 5), e = P(w + 0.4, d + 0.4);
+    fence(M, a[0], a[1], b[0], b[1]); fence(M, b[0], b[1], c[0], c[1]); fence(M, c[0], c[1], e[0], e[1]);
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const q = P(-w + 0.8 + i * (h.w - 1.6) / 5, d + 1.4 + r * 1.2), y = H(q[0], q[1]); M.at(q[0], y, q[1], R.range(0, 3)).ink(R.pick([0x4a6a2a, 0x5a7a34, 0x6a7a2a]), 0, 0.2).box(0, 0.16, 0, 0.16, 0.18, 0.16, 0, 0.6); }
+  }
+  if (h.kind === 'cottage' && R.chance(0.7)) { const q = P(w + 0.7, -d + 0.8); barrel(M, q[0], q[1], R.range(0.8, 1)); }
+  if (h.kind === 'cottage' && R.chance(0.5)) { const q = P(-w * 0.5, -d - 0.9); bench(M, q[0], q[1], h.yaw); }
+}
+
+function village(scene) {
+  const M = new Mesher(11), R = rng('ashenmoor');
+  for (const h of HOUSES) if (h.kind !== 'barn' && h.id !== 'farm') house(M, h, R);
+  // the well
+  let s = SITES.well, y = H(s.x, s.z);
+  M.at(s.x, y, s.z).ink(C.stone, SURF.stone, 0.12).drum(0, -0.5, 0, 1.15, 1.1, 1.35, 12, false); M.ink(0x15181c).drum(0, 0.78, 0, 0.82, 0.82, 0.02, 12, true); M.ink(C.stoneD, SURF.stone).drum(0, 0.8, 0, 1.18, 1.12, 0.08, 12, false);
+  M.ink(C.woodD, SURF.wood).box(-1.05, 1.5, 0, 0.08, 1.5, 0.08).box(1.05, 1.5, 0, 0.08, 1.5, 0.08).log(0, 2.3, 0, 0.07, 1.1, 6); M.ink(C.thatch, SURF.thatch).roof(0, 2.85, 0, 1.5, 0.9, 0.7, 0, C.thatchEnd);
+  M.ink(C.wood, SURF.wood).drum(0.2, 0.86, 0.3, 0.16, 0.19, 0.3, 8, false); Z.circle(s.x, s.z, 1.25);
+  out.spots.push({ id: 'well', x: s.x, z: s.z, r: 2.4, label: 'Drink from the well', act: 'well' });
+  // the notice board
+  s = SITES.board; y = H(s.x, s.z);
+  M.at(s.x, y, s.z, 0.5).ink(C.woodD, SURF.wood).box(-0.7, 1.0, 0, 0.06, 1.0, 0.06).box(0.7, 1.0, 0, 0.06, 1.0, 0.06); M.ink(C.wood, SURF.wood).box(0, 1.45, 0, 0.78, 0.5, 0.03); M.ink(C.thatchEnd, SURF.thatch).roof(0, 2.0, 0, 0.95, 0.25, 0.18);
+  for (const p of [[-0.4, 1.55, 0xe6dcc0], [0.1, 1.4, 0xd9cdaa], [0.42, 1.62, 0xe0d6b8]]) M.ink(p[2], 0, 0).box(p[0], p[1], -0.04, 0.16, 0.2, 0.005, R.range(-0.08, 0.08), 1);
+  Z.box(s.x, s.z, 0.8, 0.12, 0.5); out.spots.push({ id: 'board', x: s.x, z: s.z, r: 2.2, label: 'Read the notices', act: 'board' });
+  // Barnaby's stall
+  s = SITES.stall; y = H(s.x, s.z);
+  M.at(s.x, y, s.z, s.yaw).ink(C.woodD, SURF.wood); for (const sx of [-1, 1]) for (const sz of [-1, 1]) M.box(sx * 1.6, 1.15, sz * 0.9, 0.05, 1.15, 0.05);
+  M.ink(C.wood, SURF.wood).box(0, 0.9, -0.9, 1.7, 0.04, 0.35).box(0, 0.45, -1.2, 1.7, 0.45, 0.03);
+  M.ink(0x8a3a24, SURF.cloth).cloth([-1.8, 2.45, 1.0], [1.8, 2.45, 1.0], [1.8, 2.15, -1.5], [-1.8, 2.15, -1.5], 0.15);
+  for (let i = 0; i < 7; i++) M.ink(R.pick([0xb09050, 0x9a4a30, 0x6a7a44, 0xc8b48a, 0x5a4a3a]), 0, 0.15).box(-1.4 + i * 0.46, 1.02, -0.9, R.range(0.1, 0.17), R.range(0.07, 0.14), 0.14, R.range(0, 1));
+  Z.box(s.x, s.z, 1.75, 1.25, s.yaw, y - 1, y + 1.2); crate(M, s.x + 2.4, s.z - 0.2, 0.42, 0.3); crate(M, s.x + 2.5, s.z + 0.8, 0.36, 1.1); barrel(M, s.x - 2.4, s.z + 0.2);
+  // Sera's post
+  s = SITES.post; y = H(s.x, s.z);
+  M.at(s.x, y, s.z, 0.5).ink(C.woodD, SURF.wood); for (let i = -3; i <= 3; i++) M.drum(i * 0.36, 0, 1.4, 0.13, 0.05, 2.0 + (i & 1) * 0.2, 5, false);
+  Z.box(s.x + 0.67, s.z + 1.23, 1.4, 0.2, 0.5, y - 1, y + 2);
+  M.ink(C.iron).drum(-1.4, 0, -0.3, 0.06, 0.06, 0.9, 5, false).drum(-1.4, 0.9, -0.3, 0.2, 0.34, 0.25, 8, false); M.ink(0xff7a28, SURF.ember, 0).drum(-1.4, 1.12, -0.3, 0.3, 0.3, 0.02, 8, true);
+  { const q = [s.x - 1.4 * Math.cos(0.5) - 0.3 * Math.sin(0.5), s.z + 1.4 * Math.sin(0.5) - 0.3 * Math.cos(0.5)]; out.fires.push({ x: q[0], y: y + 1.3, z: q[1], r: 0.5 }); Z.circle(q[0], q[1], 0.3); }
+  banner(M, s.x + 2.6, s.z - 0.6, 5.2, 0.5);
+  // lamps, benches and clutter along the street
+  for (const p of [[-47.5, 163], [-36, 132], [-49, 200], [-27, 110], [-66, 152], [-98, 160], [-18, 172], [4, 184]]) lampPost(M, p[0], p[1]);
+  bench(M, -36.5, 162.5, 0.6); bench(M, -30.5, 169.5, -0.5); hay(M, -72, 198, 0.3); crate(M, -48, 172.4, 0.4, 0.2); barrel(M, -47.2, 173.6); crate(M, -22, 134.2, 0.42, 0.7); barrel(M, -8.5, 133.4);
+  // a cart by the green
+  y = H(-41, 172); M.at(-41, y, 172.2, 0.9).ink(C.wood, SURF.wood).box(0, 0.75, 0, 1.3, 0.06, 0.62).box(0, 0.98, 0.6, 1.3, 0.2, 0.03).box(0, 0.98, -0.6, 1.3, 0.2, 0.03).box(1.9, 0.62, 0.3, 0.75, 0.03, 0.03).box(1.9, 0.62, -0.3, 0.75, 0.03, 0.03);
+  M.ink(C.woodD, SURF.wood).log(0, 0.5, 0.72, 0.5, 0.04, 10, Math.PI / 2).log(0, 0.5, -0.72, 0.5, 0.04, 10, Math.PI / 2); Z.box(-41, 172.2, 1.4, 0.8, 0.9, y - 1, y + 1.2);
+  M.ink(C.hay, SURF.thatch).box(0, 0.98, 0, 1.1, 0.2, 0.5);
+  scene.add(M.mesh('village'));
+}
+
+function oratory(scene) {
+  const M = new Mesher(23), R = rng('oratory'), s = SITES.oratory, gy = H(s.x, s.z), w = 3.6, d = 6.2, wallH = 4.2, rise = 4.6;
+  M.at(s.x, gy, s.z, s.yaw).ink(C.stone, SURF.stone, 0.12).box(0, wallH / 2 - 0.6, 0, w, wallH / 2 + 0.6, d);
+  // the ridge runs front to back here: turn the roof a quarter
+  M.at(s.x, gy, s.z, s.yaw + Math.PI / 2).ink(C.stone, SURF.stone).gable(-d, wallH, 0, w, rise, 0, -1).gable(d, wallH, 0, w, rise, 0, 1);
+  M.ink(C.slate, SURF.stone, 0.14).roof(0, wallH - 0.05, 0, d + 0.3, w + 0.35, rise + 0.3, 0, 0x3a3c42);
+  M.ink(C.stone, SURF.stone).box(d - 0.2, wallH + rise + 0.8, 0, 0.25, 0.9, 0.7).box(d - 0.2, wallH + rise + 1.9, 0, 0.28, 0.22, 0.85); M.ink(0x8a7a40).drum(d - 0.2, wallH + rise + 0.9, 0, 0.2, 0.12, 0.3, 6, true);
+  M.at(s.x, gy, s.z, s.yaw).ink(C.door, SURF.wood).box(0, 1.25, -d - 0.03, 0.75, 1.25, 0.06, 0, 0.8); M.ink(C.stoneD, SURF.stone).box(-0.95, 1.3, -d - 0.1, 0.2, 1.4, 0.16).box(0.95, 1.3, -d - 0.1, 0.2, 1.4, 0.16).box(0, 2.85, -d - 0.1, 1.2, 0.22, 0.16);
+  M.ink(C.stone, SURF.stone).box(0, 0.06, -d - 0.8, 1.4, 0.1, 0.7);
+  for (const z of [-3, 0, 3]) for (const sx of [-1, 1]) { M.ink(0x2a2218, SURF.window, 0).box(sx * (w + 0.01), 2.3, z, 0.03, 0.7, 0.18, 0, 1); }
+  M.ink(0x2a2218, SURF.window, 0).box(0, 3.4, d + 0.01, 0.3, 0.9, 0.03, 0, 1);
+  Z.box(s.x, s.z, w + 0.15, d + 0.15, s.yaw);
+  // the round tower
+  const t = SITES.tower, ty = H(t.x, t.z);
+  M.at(t.x, ty, t.z).ink(0x8f8a7c, SURF.stone, 0.12).drum(0, -1, 0, 2.7, 2.15, 25, 14, false, 0.8); M.ink(C.slate, SURF.stone).drum(0, 24, 0, 2.5, 0, 4.4, 14, false, 0.9);
+  M.ink(0x1a1612).box(0, 3.6, -2.5, 0.45, 0.9, 0.2); for (const [a, yy] of [[0.7, 9], [2.6, 14], [4.4, 19], [0, 22.4], [1.57, 22.4], [3.14, 22.4], [4.71, 22.4]]) M.box(Math.cos(a) * 2.3, yy, Math.sin(a) * 2.3, 0.22, 0.5, 0.22, -a);
+  Z.circle(t.x, t.z, 2.75);
+  // the graveyard: crosses and a low wall
+  const cross = (x, z, sc, yaw) => { const y = H(x, z); M.at(x, y, z, yaw).ink(R.pick([C.stone, 0x7a776c, 0x96917f]), SURF.stone, 0.1).box(0, 0.15 * sc, 0, 0.3 * sc, 0.15 * sc, 0.22 * sc).box(0, 1.0 * sc, 0, 0.11 * sc, 0.9 * sc, 0.08 * sc).box(0, 1.45 * sc, 0, 0.36 * sc, 0.09 * sc, 0.075 * sc); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.39; M.box(Math.cos(a) * 0.24 * sc, 1.45 * sc + Math.sin(a) * 0.24 * sc, 0, 0.1 * sc, 0.035 * sc, 0.05 * sc, 0); } Z.circle(x, z, 0.3 * sc, y - 1, y + 2 * sc); };
+  cross(s.x - 7, s.z + 1.5, 1.7, 0.2);
+  for (let i = 0; i < 9; i++) { const x = s.x + 6 + (i % 3) * 2.6 + R.range(-0.4, 0.4), z = s.z - 3 + Math.floor(i / 3) * 3.2 + R.range(-0.4, 0.4), y = H(x, z); if (i % 4 === 0) cross(x, z, 0.8, R.range(-0.2, 0.2)); else { M.at(x, y, z, R.range(-0.25, 0.25)).ink(R.pick([C.stone, 0x7a776c]), SURF.stone, 0.12).box(0, 0.4, 0, 0.3, 0.5, 0.07); Z.circle(x, z, 0.3, y - 1, y + 0.9); } }
+  const gw = [[s.x - 12, s.z - 9], [s.x + 15, s.z - 9], [s.x + 15, s.z + 10], [s.x - 12, s.z + 10]];
+  for (let i = 0; i < 4; i++) { const a = gw[i], b = gw[(i + 1) % 4]; if (i === 0) { stoneWall(M, a[0], a[1], s.x - 2.2, a[1], R, 0.8); stoneWall(M, s.x + 2.2, a[1], b[0], b[1], R, 0.8); } else if (i === 3) { stoneWall(M, a[0], a[1], t.x + 2, a[1] - 4, R, 0.8); } else stoneWall(M, a[0], a[1], b[0], b[1], R, 0.8); }
+  scene.add(M.mesh('oratory'));
+}
+
+function farm(scene) {
+  const M = new Mesher(31), R = rng('farm');
+  for (const h of HOUSES) if (h.kind === 'barn' || h.id === 'farm') house(M, h, R);
+  for (const f of Land.FIELDS) {
+    const c = Math.cos(f.rot), s = Math.sin(f.rot), P = (lx, lz) => [f.x + lx * c + lz * s, f.z - lx * s + lz * c];
+    const k = [P(-f.hx, -f.hz), P(f.hx, -f.hz), P(f.hx, f.hz), P(-f.hx, f.hz)];
+    for (let i = 0; i < 4; i++) {
+      const a = k[i], b = k[(i + 1) % 4];
+      if (i === 0) { const m1 = [a[0] + (b[0] - a[0]) * 0.42, a[1] + (b[1] - a[1]) * 0.42], m2 = [a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5]; stoneWall(M, a[0], a[1], m1[0], m1[1], R); stoneWall(M, m2[0], m2[1], b[0], b[1], R); }
+      else stoneWall(M, a[0], a[1], b[0], b[1], R);
+    }
+    if (f.kind === 'wheat') for (let i = 0; i < 3; i++) { const q = P(R.range(-f.hx * 0.7, f.hx * 0.7), R.range(-f.hz * 0.7, f.hz * 0.7)); hay(M, q[0], q[1], R.range(0, 3)); }
+  }
+  // Corwin's wagon
+  const s = SITES.wagon, y = H(s.x, s.z);
+  M.at(s.x, y, s.z, s.yaw).ink(C.wood, SURF.wood).box(0, 0.95, 0, 1.7, 0.08, 0.85).box(0, 1.3, 0.82, 1.7, 0.3, 0.04).box(0, 1.3, -0.82, 1.7, 0.3, 0.04).box(-1.68, 1.3, 0, 0.04, 0.3, 0.85).box(2.6, 0.8, 0.35, 0.95, 0.04, 0.04).box(2.6, 0.8, -0.35, 0.95, 0.04, 0.04);
+  M.ink(C.woodD, SURF.wood); for (const sx of [-1.0, 1.0]) for (const sz of [-1, 1]) M.log(sx, 0.62, sz * 0.98, 0.62, 0.05, 12, Math.PI / 2);
+  M.ink(C.canvas, SURF.cloth, 0.08); const hoop = 7; for (let i = 0; i < hoop; i++) { const a0 = i / hoop * Math.PI, a1 = (i + 1) / hoop * Math.PI, p = (a) => [0.86 * Math.cos(a), 1.55 + 1.05 * Math.sin(a)]; const A = p(a0), B = p(a1); M.quad([-1.65, A[1], A[0]], [1.65, A[1], A[0]], [1.65, B[1], B[0]], [-1.65, B[1], B[0]]); }
+  Z.box(s.x, s.z, 1.85, 1.1, s.yaw, y - 1, y + 2.7);
+  const W = (lx, lz) => [s.x + lx * Math.cos(s.yaw) + lz * Math.sin(s.yaw), s.z - lx * Math.sin(s.yaw) + lz * Math.cos(s.yaw)];
+  let q = W(-0.5, 2.2); crate(M, q[0], q[1], 0.45, s.yaw + 0.2); q = W(0.5, 2.3); crate(M, q[0], q[1], 0.36, s.yaw - 0.4); q = W(-1.6, 2.0); barrel(M, q[0], q[1]); q = W(1.6, 2.6); lampPost(M, q[0], q[1]);
+  M.at(s.x, y, s.z, s.yaw).ink(0x7a5a2a, SURF.cloth).cloth([-1.6, 2.5, 0.9], [1.6, 2.5, 0.9], [1.6, 2.0, 2.9], [-1.6, 2.0, 2.9], 0.2); M.ink(C.woodD, SURF.wood).box(-1.55, 1.0, 2.9, 0.04, 1.0, 0.04).box(1.55, 1.0, 2.9, 0.04, 1.0, 0.04);
+  fence(M, 92, 252, 92, 262); fence(M, 92, 262, 104, 266);
+  scene.add(M.mesh('farm'));
+}
+
+function bridge(scene) {
+  const M = new Mesher(41), b = SITES.bridge, yaw = 0.311, hl = 19, hw = 2.9, c = Math.cos(yaw), s = Math.sin(yaw);
+  const P = (lx, lz) => [b.x + lx * c + lz * s, b.z - lx * s + lz * c];
+  const e0 = P(-hl, 0), e1 = P(hl, 0), y0 = H(e0[0], e0[1]) + 0.05, y1 = H(e1[0], e1[1]) + 0.05;
+  const top = (lx) => { const t = (lx + hl) / (2 * hl); return y0 + (y1 - y0) * t + Math.sin(Math.PI * t) * 1.5; };
+  const under = (lx) => { const span = 12, u = ((lx + hl + span * 100 + 1) % span) / span * 2 - 1; return Math.min(-0.9 + 4.2 * Math.sqrt(Math.max(1 - u * u, 0)), top(lx) - 0.55); };
+  M.at(b.x, 0, b.z, yaw); const n = 26;
+  for (let i = 0; i < n; i++) {
+    const a = -hl + (i / n) * 2 * hl, d = -hl + ((i + 1) / n) * 2 * hl, ta = top(a), td = top(d), ua = under(a), ud = under(d);
+    M.ink(i % 2 ? 0x8a8478 : 0x7f7a6e, SURF.stone, 0.1).quad([a, ta, hw], [d, td, hw], [d, td, -hw], [a, ta, -hw]);
+    M.ink(C.stone, SURF.stone, 0.1).quad([d, td, hw], [a, ta, hw], [a, ua, hw], [d, ud, hw], 1, 1, 0.7, 0.7).quad([a, ta, -hw], [d, td, -hw], [d, ud, -hw], [a, ua, -hw], 1, 1, 0.7, 0.7).quad([a, ua, hw], [a, ua, -hw], [d, ud, -hw], [d, ud, hw], 0.55, 0.55, 0.55, 0.55);
+    const m = (a + d) / 2, tm = (ta + td) / 2;
+    for (const sz of [-1, 1]) M.ink(C.stoneD, SURF.stone, 0.12).box(m, tm + 0.42, sz * (hw - 0.2), (d - a) / 2 + 0.02, 0.5, 0.22, Math.atan2(-(td - ta), d - a) * 0);
+  }
+  for (const px of [-6, 6]) M.ink(C.stoneD, SURF.stone).box(px + 0.0, -1.5, 0, 1.0, 2.6, hw + 0.5);
+  Z.floor(b.x, b.z, hl, hw, yaw, (lx) => top(lx));
+  for (const sz of [-1, 1]) { const a = P(-hl, sz * (hw - 0.2)), d = P(hl, sz * (hw - 0.2)); Z.wall(a[0], a[1], d[0], d[1], 0.5, -5, Math.max(y0, y1) + 2.6); }
+  scene.add(M.mesh('bridge'));
+}
+
+function crypt(scene) {
+  const M = new Mesher(51), R = rng('crypt'), s = SITES.crypt, gy = H(s.x, s.z - 5.5) - 0.1;
+  M.at(s.x, gy, s.z, 0).ink(0x7c786e, SURF.stone, 0.14).box(0, 1.4, 0, 3.6, 2.6, 4.6).box(0, 2.95, -4.9, 2.2, 0.35, 0.5);
+  M.ink(0x6a675f, SURF.stone, 0.14).roof(0, 3.2, 0, 4.9, 4.0, 1.5, Math.PI / 2, 0x58564f);
+  M.ink(0x050505, 0, 0).box(0, 1.25, -4.55, 0.95, 1.3, 0.2, 0, 1); M.ink(0x6f6b62, SURF.stone).box(-1.35, 1.3, -4.8, 0.4, 1.4, 0.4).box(1.35, 1.3, -4.8, 0.4, 1.4, 0.4);
+  M.ink(0xffa040, SURF.script, 0).quad([-0.9, 2.72, -5.42], [0.9, 2.72, -5.42], [0.9, 3.2, -5.42], [-0.9, 3.2, -5.42]);
+  for (let i = 0; i < 3; i++) M.ink(0x76726a, SURF.stone, 0.1).box(0, -0.12 - i * 0.2, -5.7 - i * 0.6, 1.8, 0.14, 0.4);
+  Z.box(s.x, s.z, 3.7, 4.7, 0);
+  for (let i = 0; i < 11; i++) {
+    const a = i / 11 * 6.283 + 0.25; if (Math.abs(angle(a, -Math.PI / 2)) < 0.42) continue;
+    const x = 5 + Math.cos(a) * 14, z = 550 + Math.sin(a) * 14, y = H(x, z), hh = R.range(2.2, 3.8);
+    M.at(x, y, z, R.range(0, 3)).ink(R.pick([0x77736a, 0x6b685f, 0x858074]), SURF.stone, 0.16).box(0, hh / 2 - 0.4, 0, R.range(0.45, 0.7), hh / 2 + 0.4, R.range(0.25, 0.4), R.range(-0.1, 0.1));
+    Z.circle(x, z, 0.6);
+  }
+  const sh = SITES.shrine, sy = H(sh.x, sh.z);
+  M.at(sh.x, sy, sh.z, 0.3).ink(0x7c786e, SURF.stone, 0.14).drum(0, -0.3, 0, 0.75, 0.6, 0.9, 8, true).box(0, 1.2, 0, 0.28, 0.62, 0.28).box(0, 2.1, 0, 0.42, 0.06, 0.42).drum(0, 2.15, 0, 0.45, 0, 0.5, 4, false);
+  M.ink(0xffb050, SURF.ember, 0).box(0, 1.95, 0, 0.14, 0.12, 0.14, 0, 1);
+  Z.circle(sh.x, sh.z, 0.8); out.lamps.push({ x: sh.x, y: sy + 1.95, z: sh.z, big: true });
+  out.spots.push({ id: 'shrine', x: sh.x, z: sh.z, r: 2.6, label: 'Rest at the wayshrine', act: 'rest', arg: 'crypt' });
+  scene.add(M.mesh('crypt'));
+}
+const angle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+function ruin(scene) {
+  const M = new Mesher(61), R = rng('ruin'), s = SITES.ruin, gy = H(s.x, s.z) - 0.2, r = 4.6;
+  M.at(s.x, gy, s.z, 0.3);
+  const walls = [[0, -r, r, 0.6, [10.5, 9, 11.5]], [r, 0, 0.6, r, [9, 6.5, 3.2]], [0, r, r, 0.6, [2.2, 0, 3.4]], [-r, 0, 0.6, r, [7.5, 8.6, 5]]];
+  for (const w of walls) for (let i = 0; i < 3; i++) {
+    const hh = w[4][i]; if (hh <= 0) continue; const along = w[2] > w[3], seg = (along ? w[2] : w[3]) * 2 / 3, o = -(along ? w[2] : w[3]) + seg * (i + 0.5);
+    const lx = w[0] + (along ? o : 0), lz = w[1] + (along ? 0 : o), hx = along ? seg / 2 : 0.6, hz = along ? 0.6 : seg / 2;
+    M.ink(R.pick([0x7d796e, 0x716d63, 0x868175]), SURF.stone, 0.14).box(lx, hh / 2 - 0.5, lz, hx, hh / 2 + 0.5, hz);
+    const wx = s.x + lx * Math.cos(0.3) + lz * Math.sin(0.3), wz = s.z - lx * Math.sin(0.3) + lz * Math.cos(0.3); Z.box(wx, wz, hx, hz, 0.3, gy - 2, gy + hh);
+  }
+  for (let i = 0; i < 16; i++) { const a = R.range(1.2, 3.2), d = R.range(4, 9), x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d + 2, y = H(x, z), k = R.range(0.3, 0.8); M.at(x, y, z, R.range(0, 3)).ink(R.pick([0x7d796e, 0x716d63]), SURF.stone, 0.15).box(0, k * 0.3, 0, k, k * 0.5, k * 0.7, R.range(0, 1)); if (k > 0.55) Z.circle(x, z, k * 0.8, y - 1, y + k * 0.8); }
+  tent(M, s.x - 9, s.z + 6, 0.5, 0x6a5a40, 0.9); tent(M, s.x + 8.5, s.z + 8, -0.7, 0x5c5240, 0.9); campfire(M, s.x - 0.5, s.z + 9.5);
+  crate(M, s.x - 6, s.z + 9, 0.42, 0.3); barrel(M, s.x - 5, s.z + 10.2); barrel(M, s.x + 5.4, s.z + 11, 0.9);
+  for (let i = 0; i < 12; i++) { const a = 0.55 + i * 0.19, x = s.x + Math.cos(a) * 16, z = s.z + Math.sin(a) * 16, y = H(x, z); if (i === 5 || i === 6) continue; M.at(x, y, z, R.range(0, 3)).ink(C.woodD, SURF.wood).drum(0, -0.3, 0, 0.14, 0.04, R.range(2, 2.5), 5, false); Z.circle(x, z, 0.2, y - 1, y + 2); }
+  banner(M, s.x + 2.2, s.z + 5.2, 4.2, 0.3, 0x3a3a34);
+  out.chests.push({ id: 'ruin', x: s.x - 1.2, z: s.z - 1.6, yaw: 0.3, loot: [['strongbox', 1]], gold: 34 });
+  scene.add(M.mesh('ruin'));
+}
+
+function camp(scene) {
+  const M = new Mesher(71), s = SITES.camp, gy = 6.2;
+  tent(M, s.x - 13, s.z + 3, 0.4, C.crimson); tent(M, s.x - 14, s.z - 6, -0.2, C.crimson); tent(M, s.x + 13, s.z - 5, 0.25, C.crimson, 1.15); tent(M, s.x + 14.5, s.z + 4.5, -0.5, C.crimson);
+  for (const t of [[-13, 3, 0.4], [-14, -6, -0.2], [13, -5, 0.25], [14.5, 4.5, -0.5]]) { M.at(s.x + t[0], H(s.x + t[0], s.z + t[1]), s.z + t[1], t[2]).ink(C.gilt, SURF.cloth).box(0, 1.93, 0, 2.15, 0.03, 0.05); }
+  campfire(M, s.x + 6, s.z + 2.2); out.spots.push({ id: 'campfire', x: s.x + 6, z: s.z + 2.2, r: 2.4, label: 'Rest by the fire', act: 'rest', arg: 'camp', need: 'camp_ok' });
+  bench(M, s.x + 8.2, s.z + 2.6, Math.PI / 2 + 0.2); bench(M, s.x + 5.6, s.z + 4.6, 0.1);
+  for (const sx of [-1, 1]) { banner(M, s.x + sx * 6.5, s.z + 16, 6.5, 0); banner(M, s.x + sx * 9.5, -428, 9, 0); }
+  crate(M, s.x - 7, s.z - 3, 0.45, 0.2); crate(M, s.x - 7.9, s.z - 2.2, 0.38, 0.9); crate(M, s.x - 7.2, s.z - 2.9, 0.3, 0.5, 0.9); barrel(M, s.x - 6, s.z - 4.2); barrel(M, s.x + 10.5, s.z + 7.5);
+  // a spear rack and a palisade either side of the road
+  let y = H(s.x - 5, s.z + 5); M.at(s.x - 5, y, s.z + 5.5, 0.3).ink(C.woodD, SURF.wood).box(-0.8, 0.7, 0, 0.05, 0.7, 0.05).box(0.8, 0.7, 0, 0.05, 0.7, 0.05).box(0, 1.3, 0, 0.9, 0.04, 0.04); for (let i = 0; i < 4; i++) { M.ink(C.wood, SURF.wood).box(-0.6 + i * 0.4, 1.1, 0.12, 0.02, 1.15, 0.02); M.ink(0xa9adb3).box(-0.6 + i * 0.4, 2.35, 0.12, 0.03, 0.14, 0.01); } Z.box(s.x - 5, s.z + 5.5, 0.9, 0.2, 0.3, y - 1, y + 2.4);
+  for (const sx of [-1, 1]) for (let i = 0; i < 10; i++) { const x = s.x + sx * (5 + i * 1.3), z = s.z + 21 + i * 0.5, yy = H(x, z); M.at(x, yy, z, i).ink(C.woodD, SURF.wood).drum(0, -0.3, 0, 0.16, 0.05, 2.5 + (i % 3) * 0.2, 5, false); if (i % 2 === 0) Z.circle(x, z, 0.75, yy - 1, yy + 2.4); }
+  scene.add(M.mesh('camp'));
+}
+
+function gate(scene) {
+  const M = new Mesher(81), gx = SITES.gate.x, gz = -436, gy = 6.2, TOP = 122;
+  M.at(0, 0, 0);
+  const as = [], Hs = [];
+  for (let i = 0; i < 5; i++) {
+    const a = 30 - i * 5.2, HH = 100 - i * 14, sp = HH - 1.732 * a, z1 = gz - i * 6, zc = z1 - 3, span = i === 0 ? 41 : 30 - (i - 1) * 5.2 + 0.4, dx = i === 0 ? 2.05 : 1.3;
+    as.push(a); Hs.push(sp);
+    const n = Math.ceil(span * 2 / dx), w = span * 2 / n;
+    for (let k = 0; k < n; k++) {
+      const x0 = -span + k * w, xm = Math.abs(x0 + w / 2); let yb = gy - 4;
+      if (xm < a) yb = gy + sp + Math.sqrt(Math.max(4 * a * a - (xm + a) ** 2, 0));
+      M.ink(k % 2 ? C.gate : 0x403e47, SURF.slab, 0.08).box(gx + x0 + w / 2, (yb + TOP) / 2, zc, w / 2, (TOP - yb) / 2, 3, 0, xm < a ? 0.55 : 0.5, 1);
+    }
+    for (const sx of [-1, 1]) {
+      Z.box(gx + sx * (a + span) / 2, zc, (span - a) / 2, 3, 0);
+      M.ink(0xffa040, SURF.script, 0).quad([gx + sx * (a + 1.1) - 0.3, gy + 1.5, z1 + 0.06], [gx + sx * (a + 1.1) + 0.3, gy + 1.5, z1 + 0.06], [gx + sx * (a + 1.1) + 0.3, gy + sp - 3, z1 + 0.06], [gx + sx * (a + 1.1) - 0.3, gy + sp - 3, z1 + 0.06]);
+    }
+  }
+  // the back wall, and the slit that is the door
+  const zb = gz - 30, a4 = as[4] + 0.4, n = 14, w = a4 * 2 / n;
+  for (let k = 0; k < n; k++) { const x0 = -a4 + k * w, xm = Math.abs(x0 + w / 2), yb = xm < 2.0 ? gy + 24 : gy - 4; M.ink(k % 2 ? C.gateD : 0x2e2c34, SURF.slab, 0.08).box(gx + x0 + w / 2, (yb + TOP) / 2, zb - 3, w / 2, (TOP - yb) / 2, 3, 0, 0.5, 1); }
+  M.ink(0x000000, 0, 0).box(gx, gy + 12, zb - 3.4, 2.1, 12.2, 2.5, 0, 1);
+  M.ink(0xffa040, SURF.script, 0).quad([gx - 0.8, gy + 25.5, zb + 0.07], [gx + 0.8, gy + 25.5, zb + 0.07], [gx + 0.8, gy + 43, zb + 0.07], [gx - 0.8, gy + 43, zb + 0.07]);
+  for (const sx of [-1, 1]) M.quad([gx + sx * 2.6 - 0.25, gy + 0.6, zb + 0.07], [gx + sx * 2.6 + 0.25, gy + 0.6, zb + 0.07], [gx + sx * 2.6 + 0.25, gy + 24, zb + 0.07], [gx + sx * 2.6 - 0.25, gy + 24, zb + 0.07]);
+  Z.box(gx, zb - 3, a4 + 1, 3.2, 0);
+  // the paved approach, in slabs the height of a man's knee
+  M.ink(0x4a4850, SURF.slab, 0.1).box(gx, gy - 0.45, gz - 7.25, 12, 0.5, 23.25, 0, 0.8).box(gx, gy - 0.6, gz + 20, 14, 0.5, 4.5, 0, 0.8);
+  Z.floor(gx, gz - 7.25, 12, 23.25, 0, gy + 0.05);
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const x = gx + sx * (7 + i * 0.2), z = gz - 4 - i * 9; M.ink(C.gateD, SURF.slab, 0.1).box(x, gy + 1.6, z, 0.7, 1.7, 0.7).drum(x, gy + 3.3, z, 0.5, 0.75, 0.5, 8, false); M.ink(0xff8a30, SURF.ember, 0).drum(x, gy + 3.78, z, 0.66, 0.66, 0.03, 8, true); out.fires.push({ x, y: gy + 4.0, z, r: 1.2, amber: true }); Z.box(x, z, 0.75, 0.75, 0); }
+  out.spots.push({ id: 'door', x: gx, z: zb + 2.4, r: 3.4, label: 'Enter the North Door', act: 'enter' });
+  scene.add(M.mesh('gate'));
+}
+
+function den(scene) {
+  const M = new Mesher(91), R = rng('den'), s = SITES.den, gy = H(s.x, s.z);
+  M.at(s.x, gy, s.z, 0.4).ink(0x6d6a62, SURF.stone, 0.18).box(-2.4, 1.2, 0, 1.0, 1.9, 1.6, 0.2).box(2.5, 1.0, 0.3, 1.1, 1.7, 1.5, -0.25).box(0, 2.9, 0.2, 3.6, 0.55, 1.9, 0.05);
+  M.ink(0x050505, 0, 0).box(0, 1.0, 0.9, 1.5, 1.3, 0.5, 0, 1);
+  Z.box(s.x, s.z, 3.6, 1.9, 0.4);
+  for (let i = 0; i < 9; i++) { const x = s.x + R.range(-6, 6), z = s.z - R.range(2.5, 8), y = H(x, z); M.at(x, y, z, R.range(0, 3)).ink(0xd8d0bc, 0, 0.1).box(0, 0.04, 0, R.range(0.15, 0.4), 0.035, 0.035).box(0.1, 0.05, 0.1, 0.05, 0.05, R.range(0.1, 0.25)); }
+  scene.add(M.mesh('den'));
+}
+
+// An Dearg comes off the north wall in two leaps: a ribbon of white water laid down the rock, and mist where it lands.
+function falls(scene) {
+  const x0 = Land.PLACES.falls.x, pos = [], uv = [], steep = [], idx = [];
+  let run = 0, py = null, n = 0;
+  for (let z = -483; z <= -420.5; z += 1.25, n++) {
+    const h = Math.min(H(x0, z), H(x0 - 1.5, z), H(x0 + 1.5, z)), sl = Math.min(Math.abs(H(x0, z - 1.2) - H(x0, z + 1.2)) / 2.4, 4);
+    const y = Math.max(h, 0) + 0.4 + sl * 0.55, w = z < -466 ? 2.6 : z < -441 ? 4.2 : 3.4 + (z + 441) * 0.16;
+    if (py !== null) run += Math.hypot(1.25, y - py); py = y;
+    pos.push(x0 - w, y - 0.25, z, x0, y + 0.1, z, x0 + w, y - 0.25, z); uv.push(0, run, 0.5, run, 1, run);
+    const st = Math.min(sl / 1.6, 1); steep.push(st, st, st);
+    if (n > 0) { const a = (n - 1) * 3, b = n * 3; idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('aSteep', new THREE.Float32BufferAttribute(steep, 1)); geo.setIndex(idx); geo.computeVertexNormals();
+  const mat = lambert({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }, {
+    key: 'falls',
+    vpars: 'attribute float aSteep; varying float vSteep; varying vec2 vFuv;',
+    vmain: 'vSteep = aSteep; vFuv = uv;',
+    fpars: 'uniform sampler2D noiseTex; varying float vSteep; varying vec2 vFuv;',
+    fcolor: `{ float t = uTime * (0.5 + vSteep * 1.1);
+      float a = texture2D(noiseTex, vec2(vFuv.x * 0.7, vFuv.y * 0.05 - t * 0.35)).r, b = texture2D(noiseTex, vec2(vFuv.x * 1.9 + 0.37, vFuv.y * 0.13 - t * 0.6)).g;
+      float foam = smoothstep(0.42, 0.9, a * 0.55 + b * 0.6 + vSteep * 0.34);
+      diffuseColor.rgb = mix(vec3(0.16, 0.34, 0.4), vec3(0.94, 0.97, 1.0), foam);
+      float edge = smoothstep(0.0, 0.2, vFuv.x) * smoothstep(1.0, 0.8, vFuv.x);
+      diffuseColor.a = edge * mix(0.6, 0.96, foam) * (0.75 + 0.25 * b); }`,
+  });
+  const m = new THREE.Mesh(geo, mat); m.name = 'falls'; m.castShadow = false; m.receiveShadow = false; m.renderOrder = 2; m.matrixAutoUpdate = false;
+  scene.add(m);
+  for (const q of [[0, -423.5, 3], [-2.4, -425, 2], [2.4, -425, 2], [0, -442.5, 2]]) out.smokes.push({ x: x0 + q[0], y: Math.max(H(x0 + q[0], q[1]), 0) + 0.6, z: q[1], k: q[2], mist: true });
+}
+
+export function buildVale(scene) {
+  const g = new THREE.Group(); g.name = 'vale-built';
+  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g);
+  scene.add(g); out.group = g;
+  // moonwort in the river meadows; a few chests for those who look
+  const R = rng('herbs');
+  for (let i = 0, n = 0; i < 400 && n < 14; i++) {
+    const p = Land.RIVER[Math.floor(R.range(0.18, 0.9) * Land.RIVER.length)], x = p.x + R.range(-26, 26), z = p.z + R.range(-26, 26), y = H(x, z);
+    if (y < 0.5 || y > 3.6 || Land.maskAt(x, z, 0) > 0.2 || Math.abs(x - 112) < 24 && Math.abs(z - 30) < 14) continue;
+    out.herbs.push({ id: 'mw' + n, x, z, y }); n++;
+  }
+  out.chests.push({ id: 'crypt', x: 10.5, z: 557.5, yaw: -0.6, loot: [['draught', 1]], gold: 8 });
+  out.chests.push({ id: 'falls', x: -128, z: -425.7, yaw: Math.PI, loot: [['wolf_charm', 1], ['draught', 2]], gold: 60 });
+  out.chests.push({ id: 'den', x: SITES.den.x + 4.5, z: SITES.den.z - 3, yaw: 2.2, loot: [['wolf_pelt', 2], ['tonic', 1]], gold: 15 });
+  return out;
+}

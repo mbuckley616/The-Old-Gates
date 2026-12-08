@@ -1,0 +1,98 @@
+/* global THREE */
+// Grass as instanced blades in a tile that wraps around the eye: no per-frame work on the CPU, one draw a layer.
+import { U, lambert, GRASS_TINT } from './shared.js';
+
+function bladeGeo(segs) {
+  const pos = [], idx = [];
+  for (let i = 0; i < segs; i++) { const y = i / segs, w = 0.5 * (1 - y * 0.7); pos.push(-w, y, 0, w, y, 0); }
+  pos.push(0, 1, 0);
+  for (let i = 0; i < segs - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  idx.push((segs - 1) * 2, (segs - 1) * 2 + 1, segs * 2);
+  return { pos: new Float32Array(pos), idx };
+}
+
+const VPARS = /* glsl */`
+attribute vec4 aCell;
+uniform sampler2D heightTex; uniform sampler2D normalTex; uniform sampler2D maskA; uniform sampler2D maskB; uniform sampler2D noiseTex;
+uniform vec2 uGCam; uniform float uGS; uniform float uGH; uniform float uGW; uniform float uGInner;
+varying vec3 vGCol; varying vec3 vGN; varying float vGT;
+${GRASS_TINT}
+`;
+const VNORMAL = /* glsl */`
+vec2 rel = mod(aCell.xy - uGCam, uGS) - 0.5 * uGS;
+vec2 wxz = uGCam + rel;
+float gh = texture2D(heightTex, landUV(wxz)).r;
+vec4 mA = texture2D(maskA, maskUV(wxz));
+vec4 mB = texture2D(maskB, maskUV(wxz));
+vec2 nq = texture2D(normalTex, landUV(wxz)).rg * 2.0 - 1.0;
+float ny = sqrt(max(1.0 - dot(nq, nq), 0.0));
+float n1 = texture2D(noiseTex, wxz * 0.0031).r;
+float n2 = texture2D(noiseTex, wxz * 0.017).g;
+float n3 = texture2D(noiseTex, wxz * 0.11).b;
+float dist = length(rel);
+float ok = smoothstep(0.5 * uGS, 0.34 * uGS, dist) * smoothstep(uGInner * 0.6, uGInner, dist + 0.001);
+ok *= smoothstep(0.5, 0.22, mA.r + mA.g * 1.4 + (aCell.w - 0.5) * 0.3);
+ok *= smoothstep(0.76, 0.88, ny) * smoothstep(0.35, 1.1, gh) * smoothstep(215.0, 150.0, gh);
+ok *= 1.0 - mB.r * 0.55 * step(0.35, aCell.z);
+float crop = mA.b;
+float hgt = uGH * (0.5 + 0.9 * aCell.z) * (0.7 + 0.6 * n2) * mix(1.0, 2.2, crop) * ok;
+float wid = uGW * (0.75 + 0.5 * aCell.w) * mix(1.0, 0.75, crop);
+float ang = aCell.z * 43.0 + aCell.w * 17.0;
+vec2 face = vec2(cos(ang), sin(ang));
+float t = position.y;
+float gust = texture2D(noiseTex, wxz * 0.011 - uTime * 0.03 * uWind.xy).r;
+float sway = ((gust - 0.4) * 1.5 + 0.1 * sin(uTime * 2.6 + aCell.z * 31.0)) * uWind.z;
+vec2 lean = uWind.xy * sway * 0.55 + vec2(-face.y, face.x) * (aCell.w - 0.5) * 0.7;
+vec2 toP = wxz - uPlayer.xz; float pd = length(toP);
+lean += toP / max(pd, 0.05) * smoothstep(1.0, 0.25, pd) * step(abs(gh - uPlayer.y), 1.6) * 1.1;
+float bend = t * t;
+vec3 gp = vec3(wxz.x, gh - 0.02, wxz.y);
+gp.xz += face * position.x * wid + lean * bend * hgt;
+gp.y += t * hgt * (1.0 - 0.3 * min(dot(lean, lean), 1.0) * bend);
+vec3 gN = normalize(vec3(nq.x, ny, nq.y) + vec3(lean.x, 0.0, lean.y) * 0.35 * t);
+objectNormal = gN; vGN = gN; vGT = t;
+vec3 gbase = grassTint(n1, n2) * (0.84 + 0.3 * n3);
+gbase = mix(gbase, vec3(0.045, 0.07, 0.03), mB.r * 0.5);
+vec3 gtip = gbase * vec3(1.3, 1.2, 0.95) + vec3(0.012, 0.012, 0.0);
+vec3 wheat = mix(vec3(0.4, 0.31, 0.09), vec3(0.8, 0.62, 0.21), t);
+vGCol = mix(mix(gbase * 0.6, gtip, t), wheat, crop);
+`;
+
+function layer(count, S, H, W, inner, segs, seed) {
+  const b = bladeGeo(segs);
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(b.pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b.pos.length), 3));
+  geo.setIndex(b.idx);
+  const cells = new Float32Array(count * 4);
+  let s = seed >>> 0;
+  const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  for (let i = 0; i < count; i++) { cells[i * 4] = rnd() * S; cells[i * 4 + 1] = rnd() * S; cells[i * 4 + 2] = rnd(); cells[i * 4 + 3] = rnd(); }
+  geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 4));
+  geo.instanceCount = count;
+  const u = { uGCam: { value: new THREE.Vector2() }, uGS: { value: S }, uGH: { value: H }, uGW: { value: W }, uGInner: { value: inner } };
+  const mat = lambert({ side: THREE.DoubleSide }, {
+    key: 'grass', uniforms: u, vpars: VPARS, vnormal: VNORMAL, vmain: 'transformed = gp;',
+    fpars: 'varying vec3 vGCol; varying vec3 vGN; varying float vGT;',
+    fcolor: 'diffuseColor.rgb = vGCol;',
+    fnormal: 'normal = normalize((viewMatrix * vec4(vGN, 0.0)).xyz);',
+    flight: `{ vec3 Vd = normalize(vWPos - cameraPosition); float tr = pow(max(dot(Vd, uSunDir), 0.0), 3.0); outgoingLight += vGCol * uSunColor * tr * 0.2 * vGT; }`,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+  mesh.userData.u = u;
+  return mesh;
+}
+
+export class Grass {
+  constructor(scene, quality = 1) {
+    this.group = new THREE.Group(); this.group.name = 'grass';
+    this.layers = [
+      layer(Math.round(150000 * quality), 46, 0.42, 0.07, 0, 3, 7),
+      layer(Math.round(80000 * quality), 170, 0.5, 0.2, 17, 2, 99),
+    ];
+    for (const l of this.layers) this.group.add(l);
+    scene.add(this.group);
+  }
+  update(cam) { for (const l of this.layers) l.userData.u.uGCam.value.set(cam.position.x, cam.position.z); }
+}

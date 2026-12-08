@@ -1,0 +1,261 @@
+/* global THREE */
+// The run of play: what you can reach and use, going in and out of the door, resting, dying and getting up again,
+// the old words, and beginning or taking up a game. Shared state changes here through named actions.
+import { G, say } from './ctx.js';
+import { Input } from '../core/input.js';
+import * as Land from '../world/land.js';
+import { U } from '../render/shared.js';
+import { Zones, setZone } from '../world/collide.js';
+import { Mesher, SURF } from '../world/kit.js';
+import { S, newGame, recalc, give, earn, flag, setFlag, perk, gain, dateLine } from './state.js';
+import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
+import { strike } from './combat.js';
+import { Save } from './save.js';
+import { spawnFoes } from '../actors/foes.js';
+import { HALL, SITES } from '../world/layout.js';
+import { clamp, damp } from '../core/util.js';
+
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
+const fade = { v: 1, to: 1, rate: 1, then: null };
+const timers = [], chests = [], herbs = [], spots = [], lights = [];
+let busy = false, hurt = 0, lastHour = 8, saveT = -1, saveNote = false, autoT = 60, mixT = 0, lightT = 0, askedDeath = false, cor = 0, placeT = 0;
+const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
+const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [-140, -430, 40, 'The Falls']];
+
+export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
+export const after = (sec, fn) => timers.push({ t: sec, fn });
+const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === G.zone && f.dist(p) < r); };
+
+// ---- things in the world you can open or gather
+function buildProps() {
+  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, loot: [['leather_jerkin', 1], ['draught', 1]], gold: 40 }];
+  for (const d of defs) {
+    const y = Zones[d.zone].groundAt(d.x, d.z, 1e9), g = new THREE.Group(); g.position.set(d.x, y, d.z); g.rotation.y = d.yaw;
+    let M = new Mesher(7); M.at(0, 0, 0).ink(0x5a3e24, SURF.wood).box(0, 0.2, 0, 0.5, 0.2, 0.3, 0, 0.8); M.ink(0x2c2c30).box(-0.32, 0.2, 0, 0.04, 0.21, 0.31).box(0.32, 0.2, 0, 0.04, 0.21, 0.31).box(0, 0.33, -0.31, 0.06, 0.06, 0.02);
+    g.add(M.mesh('chest'));
+    M = new Mesher(8); M.at(0, 0, 0).ink(0x6a4a2c, SURF.wood).box(0, 0.06, -0.3, 0.52, 0.06, 0.31, 0, 0.9); M.ink(0x2c2c30).box(-0.32, 0.06, -0.3, 0.04, 0.07, 0.32).box(0.32, 0.06, -0.3, 0.04, 0.07, 0.32); M.ink(0xb38d30).box(0, 0.03, -0.62, 0.05, 0.05, 0.015);
+    const lid = M.mesh('lid'); lid.matrixAutoUpdate = true; lid.position.set(0, 0.4, 0.3); g.add(lid);
+    G.scene.add(g); Zones[d.zone].box(d.x, d.z, 0.55, 0.36, d.yaw, y - 1, y + 0.6);
+    chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
+  }
+  for (const h of G.built.herbs) {
+    const M = new Mesher(9); M.at(h.x, h.y, h.z, h.x).ink(0x5a8054, 0, 0.1).box(0, 0.11, 0, 0.014, 0.12, 0.014);
+    for (let i = 0; i < 5; i++) { const a = i * 1.257; M.ink(0x7c9c74, 0, 0.12).box(Math.cos(a) * 0.09, 0.035 + i * 0.012, Math.sin(a) * 0.09, 0.085, 0.008, 0.045, -a); }
+    M.ink(0xdfe9ff, SURF.plain, 0).drum(0, 0.22, 0, 0.018, 0.06, 0.05, 6, true).drum(0, 0.27, 0, 0.06, 0.01, 0.035, 6, false);
+    const mesh = M.mesh('herb'); mesh.castShadow = false; G.scene.add(mesh); herbs.push({ def: h, mesh, taken: false });
+  }
+  for (const s of G.built.spots) spots.push({ ...s, zone: 'vale' });
+  for (const s of G.hall.spots) spots.push(s);
+}
+function syncProps() {
+  for (const c of chests) { c.open = !!S.w.taken['chest:' + c.def.id]; c.k = c.open ? 1 : 0; c.lid.rotation.x = c.k * 1.9; c.group.visible = c.zone === G.zone; }
+  for (const h of herbs) { const t = S.w.taken['herb:' + h.def.id]; h.taken = t !== undefined && S.w.day - t < 3; h.mesh.visible = !h.taken && G.zone === 'vale'; }
+}
+
+function scan() {
+  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || p.mode !== 'move' || !p.grounded || busy) return null;
+  let best = null, bd = 1e9; const fight = fighting();
+  const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; } };
+  if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
+  for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter')) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
+  for (const c of chests) if (!c.open && c.zone === G.zone) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: 'Open the chest' });
+  if (G.zone === 'vale') for (const h of herbs) if (!h.taken) test(h.def.x, h.def.z, 1.8, { type: 'herb', h, label: 'Gather moonwort' });
+  return best;
+}
+function use(it) {
+  const p = G.player;
+  if (it.type === 'talk') startTalk(it.npc.talkId, it.npc);
+  else if (it.type === 'chest') {
+    const c = it.c; c.open = true; S.w.taken['chest:' + c.def.id] = true; say('chest', p.pos);
+    after(0.4, () => { for (const [id, n] of c.def.loot || []) give(id, n); if (c.def.gold) earn(c.def.gold); G.emit('save'); });
+  } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give('moonwort'); }
+  else {
+    const s = it.s;
+    if (s.act === 'well') { p.hp = Math.min(p.hpMax, p.hp + 20); p.stam = p.stamMax; say('potion', p.pos); G.fx.heal(p); G.emit('note', 'The water is cold, and tastes of stone.'); }
+    else if (s.act === 'board') startTalk('board', null, _a.set(s.x, p.pos.y + 1.4, s.z).clone());
+    else if (s.act === 'rest') { if (s.need === 'camp_ok' && !S.c.met.captain) { G.emit('note', 'This is the Crown’s fire. Speak to the captain first.'); say('deny'); } else rest(s.arg); }
+    else if (s.act === 'enter') enterZone('gate');
+    else if (s.act === 'leave') enterZone('vale');
+    else if (s.act === 'sigil') { if (!S.w.dead.warden) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, _a.set(s.x, 0.5, s.z).clone()); }
+  }
+}
+
+// ---- talk
+export function startTalk(id, npc, at) {
+  const p = G.player, to = npc ? npc.pos : at;
+  p.mode = 'talk'; p.act = null; p.block = false; p.target = null; p.armed = false; p.faceTo = to; G.talking = true; G.prompt = null;
+  const dx = to.x - p.pos.x, dz = to.z - p.pos.z, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l, zn = Zones[G.zone];
+  const ty = npc ? npc.pos.y + 1.46 * npc.scale : to.y;
+  let side = 1; _a.set(p.pos.x - fx * 1.6 - fz * 1.15, p.pos.y + 1.66, p.pos.z - fz * 1.6 + fx * 1.15);
+  if (zn.blocked(_a.x, _a.y, _a.z, 0.3)) { side = -1; _a.set(p.pos.x - fx * 1.6 + fz * 1.15, p.pos.y + 1.66, p.pos.z - fz * 1.6 - fx * 1.15); }
+  G.cam.frame(_a, _b.set(to.x - fz * 0.25 * side, ty, to.z + fx * 0.25 * side), 38, 0.9);
+  G.cam.yaw = Math.atan2(-dx, -dz); G.cam.pitch = 0.12;
+  Input.release(); Talk.open(id, npc);
+}
+
+// ---- the door, and the two grounds either side of it
+function place(p, x, z, yaw) {
+  p.pos.set(x, Zones[p.zone].groundAt(x, z, 1e9), z); p.vel.set(0, 0, 0); p.yaw = yaw; p.anim.started = false; p.grounded = true; if (!p.dead) p.mode = 'move'; p.act = null; p.target = null;
+  G.cam.yaw = yaw; G.cam.pitch = 0.16; G.cam.init = false; G.cam.cut = null;
+}
+export function showZone(name) {
+  const vale = name === 'vale'; G.zone = name; setZone(name); G.player.zone = name;
+  G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = G.built.group.visible = vale; G.hall.group.visible = !vale;
+  G.sky.setInterior(vale ? null : G.hall.light);
+  syncProps();
+}
+export function enterZone(name) {
+  if (busy) return; busy = true; G.control = false; say('door', G.player.pos);
+  fadeTo(1, 0.6, () => {
+    const p = G.player; showZone(name);
+    if (name === 'gate') place(p, 0, -7, 0); else place(p, SITES.gate.x, -461.5, Math.PI);
+    G.hud.lastPlace = ''; G.hud.placeName(name === 'gate' ? 'The Nave' : 'The North Door');
+    if (name === 'gate' && !flag('been_inside')) { setFlag('been_inside'); after(1.2, () => G.emit('banner', 'The Dungeon of Shadows', 'Inside the North Door')); }
+    Save.write();
+    fadeTo(0, 0.9, () => { G.control = true; busy = false; });
+  });
+}
+
+// ---- rest, death, and getting up again
+export function rest(where) {
+  const p = G.player; if (busy || p.dead) return;
+  if (fighting(32)) { G.emit('note', 'Not with enemies near.'); say('deny'); return; }
+  busy = true; G.control = false;
+  fadeTo(1, 0.9, () => {
+    const h = G.sky.hour, add = where === 'inn' ? ((31 - h) % 24 || 24) : 6;
+    if (h + add >= 24) S.w.day++;
+    G.sky.hour = (h + add) % 24; S.w.hour = lastHour = G.sky.hour;
+    p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; S.w.restAt = where;
+    spawnFoes(); syncProps(); Save.write(); say('bell');
+    G.emit('banner', where === 'inn' ? 'A Night at the Hammer and Sheaf' : 'Rested', dateLine(S.w.day, S.w.hour));
+    fadeTo(0, 1.4, () => { G.control = true; busy = false; });
+  });
+}
+export function respawn() {
+  if (busy) return; busy = true;
+  fadeTo(1, 0.6, () => {
+    const p = G.player, r = REST[S.w.restAt] || REST.crypt;
+    showZone('vale'); p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
+    Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
+    fadeTo(0, 1.3, () => { G.control = true; busy = false; });
+  });
+}
+
+// ---- beginning, and taking up again
+function syncSpell() { const sp = SPELLS[S.c.spell]; G.player.spell = sp ? { ...sp, cost: sp.cost * (perk('arcana', 25) ? 0.8 : 1) } : null; G.player.mpRegen = perk('arcana', 100) ? 2.4 : 1.2; }
+function apply() {
+  const p = G.player;
+  p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = S.w.zone === 'gate' ? 'gate' : 'vale';
+  recalc(true);
+  p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;
+  syncSpell();
+  G.sky.hour = lastHour = S.w.hour; cor = S.w.corrupt / 3; U.uCorrupt.value = cor;
+  showZone(p.zone);
+  if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined) place(p, Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
+  spawnFoes(); syncProps();
+  G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.lastPlace = '';
+}
+export function startNew(name) {
+  newGame(); S.c.name = (name || '').trim() || 'Wanderer'; Save.clear(); apply();
+  fade.v = fade.to = 1; G.control = false; G.cinematic = true;
+  G.hud.showIntro(['You do not remember lying down.', 'Stone under your back. A sword laid on your chest, the way they lay a knight’s.', 'The door of the crypt stands open on morning.'], () => {
+    G.cinematic = false; G.control = true; fadeTo(0, 2.6); Input.capture();
+    after(1.2, () => G.emit('banner', 'The Old Gates', 'Ashenmoor Vale'));
+    after(6.5, () => setStage('out_of_dark', 10));
+    after(11, () => { G.hud.hintT = 24; });
+  });
+}
+export function continueGame() {
+  if (!Save.read()) return false;
+  apply(); fade.v = 1; fadeTo(0, 1.6); G.control = true; Input.capture();
+  after(0.8, () => G.emit('banner', '', dateLine(S.w.day, S.w.hour)));
+  return true;
+}
+
+export const Play = {
+  init() {
+    wireQuests(); buildProps();
+    const p = G.player;
+    // what practice has taught the hand
+    p.dmgMod = (tgt, def) => { let k = 1; if (def.name === 'light3' && perk('blade', 25)) k *= 1.25; if (tgt.mode === 'stagger' && perk('blade', 75)) k *= 1.5; if (p.answer && G.t - p.answer < 4 && perk('guard', 75)) { k *= 1.5; p.answer = 0; } return k; };
+    p.postMod = (def) => (def.big && perk('blade', 50) ? 1.5 : 1);
+    p.stamMod = (def) => (/^light/.test(def.name) && perk('blade', 100) ? 0.67 : 1);
+    for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffa050, 0, 22, 2); l.castShadow = false; G.scene.add(l); lights.push(l); }
+
+    G.on('talkClose', () => { G.talking = false; if (p.mode === 'talk') p.mode = 'move'; p.faceTo = null; G.cam.release(); if (!G.panelOpen && G.started && !p.dead) Input.capture(); });
+    G.on('panel', (name) => { G.panelOpen = !!name; if (!name) for (const a of ['attack', 'dodge', 'jump', 'heavy', 'interact', 'flask', 'spell']) Input.clear(a); });
+    // these arrive mid-sentence; let the speaker finish before the world answers
+    const later = (fn) => Promise.resolve().then(fn);
+    G.on('shop', (id) => later(() => { Talk.close(); G.Panels?.open('shop', id); }));
+    G.on('rest', (where) => later(() => { Talk.close(); rest(where); }));
+    G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
+    G.on('read', (it) => G.Panels?.open('book', it));
+    G.on('respawn', respawn);
+    G.on('newGame', (name) => startNew(name));
+    G.on('continue', () => continueGame());
+    G.on('save', (manual) => { saveT = manual ? 0.01 : 0.6; saveNote = saveNote || !!manual; });
+    G.on('playerHurt', () => { hurt = 1; });
+    G.on('playerDead', () => { S.c.deaths++; G.control = false; Talk.close(); });
+    G.on('sigil', () => { syncSpell(); spawnFoes(true); G.cam.shake(0.6); });
+    G.on('skills', syncSpell);
+    G.on('castFire', () => {
+      const sp = SPELLS[S.c.spell]; if (!sp) return; const k = perk('arcana', 50) ? 1.25 : 1;
+      if (sp.kind === 'heal') { p.hp = Math.min(p.hpMax, p.hp + sp.power * k); G.fx.heal(p); say('heal', p.pos); gain('arcana', 3); return; }
+      const from = p.anim.hand(-1, new V3()), t = p.target || p.assist(p.yaw, 24), dir = new V3();
+      if (t) t.centre(dir).sub(from).normalize(); else dir.set(p.fx, 0.01, p.fz).normalize();
+      G.fx.bolt(from, dir, 30, cor > 0.3 ? [1.5, 0.7, 2.8] : [2.8, 1.1, 0.25], (hit, pt) => {
+        say('spell_hit', pt); G.cam.shake(0.12);
+        if (hit) strike(p, hit, { name: 'caor', spell: true, dmg: sp.power * k / p.power, post: 1.6, stop: 0.07, unblockable: true }, { n: ++p.swingN, charge: 1 }, pt.clone());
+      });
+      gain('arcana', 1.5);
+    });
+  },
+  update(dt, real) {
+    const p = G.player, post = G.post.final.uniforms;
+    // the frame's fade, the red at its edge, the grey of death
+    if (fade.v !== fade.to) { const s = Math.sign(fade.to - fade.v); fade.v += s * fade.rate * real; if ((fade.to - fade.v) * s <= 0) { fade.v = fade.to; const f = fade.then; fade.then = null; if (f) f(); } }
+    post.uFade.value = fade.v;
+    hurt = Math.max(0, hurt - real * 1.6); post.uHurt.value = Math.max(hurt * 0.75, G.started && !p.dead && p.hp < p.hpMax * 0.3 ? 0.22 + Math.sin(G.t * 5) * 0.06 : 0);
+    post.uDeath.value = damp(post.uDeath.value, p.dead ? 1 : 0, p.dead ? 1.2 : 6, real);
+    post.uExposure.value = damp(post.uExposure.value, G.zone === 'gate' ? 1.22 : 1.0, 2, real);
+    if (!G.started) { G.prompt = null; mixT -= real; if (mixT <= 0 && G.sound && G.sound.ready) { mixT = 0.5; G.sound.music('title'); G.sound.ambience({ wind: 0.5, birds: 0.4, river: 0, night: 0, cave: 0, fire: 0 }); } return; }
+    for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
+    // the clock, and what your choice did to the light
+    const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h;
+    cor = damp(cor, S.w.corrupt / 3, 0.35, dt); U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
+    // reach
+    const it = scan(); G.prompt = it;
+    if (it && Input.pressed('interact')) use(it);
+    for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
+    if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);
+    placeT -= dt; if (placeT <= 0 && G.zone === 'vale') { placeT = 0.5; let n = ''; for (const q of PLACE_NAMES) if (Math.hypot(p.pos.x - q[0], p.pos.z - q[1]) < q[2]) { n = q[3]; break; } G.hud.placeName(n); }
+    // dying
+    if (p.dead && !askedDeath && p.deadT > 2.8) { askedDeath = true; if (G.Panels) G.Panels.open('death'); }
+    if (p.dead && askedDeath && !G.Panels && Input.pressed('interact')) respawn();
+    // saving: soon after something worth keeping, and now and then besides
+    if (saveT > 0) { saveT -= real; if (saveT <= 0) { const ok = Save.write(); if (saveNote) { G.emit('note', ok ? 'Saved' : 'The save could not be written'); saveNote = false; } } }
+    autoT -= real; if (autoT <= 0) { autoT = 75; if (!fighting(40) && !busy) Save.write(); }
+    // light from the nearest fires, once it is dark enough to matter
+    lightT -= real;
+    if (lightT <= 0) {
+      lightT = 0.2; const vale = G.zone === 'vale', k = vale ? U.uNight.value : 1; let n = 0;
+      if (!vale) { const l = lights[n++]; l.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z + 0.4); l.color.setRGB(0.8, 0.82, 1.0); l.intensity = 9; l.distance = 16; }
+      if (k > 0.03) {
+        const near = [];
+        for (const f of G.fx.fires) { if (f.zone !== G.zone) continue; const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }
+        near.sort((a, b) => a[0] - b[0]);
+        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + 0.5, f.z); if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * Math.max(f.r, 0.6) * k * (f.ring ? 1.6 : 1); l.distance = 24; }
+      }
+      for (; n < lights.length; n++) lights[n].intensity = 0;
+    }
+    // what you hear
+    mixT -= real;
+    if (mixT <= 0 && G.sound && G.sound.ready) {
+      mixT = 0.5; const vale = G.zone === 'vale', night = U.uNight.value;
+      G.sound.music(vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : G.boss ? 'boss' : 'gate');
+      let fire = 0; for (const f of G.fx.fires) if (f.zone === G.zone) fire = Math.max(fire, 1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9);
+      G.sound.ambience({ wind: vale ? 0.5 + cor * 0.3 : 0.08, birds: vale ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: vale ? night * 0.7 : 0, cave: vale ? 0 : 0.8, fire: clamp(fire, 0, 1) });
+    }
+  },
+  HALL,
+};

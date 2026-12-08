@@ -1,0 +1,325 @@
+/* global THREE */
+// Bodies built in code: a skeleton, and one skinned mesh made of ringed tubes with weights blended across the joints.
+// A figure faces -Z, its right hand is at +X, and it stands 1.8 tall before its root is scaled.
+import { lambert, RIM } from '../render/shared.js';
+
+export const HUMAN_BONES = [
+  ['hips', null, 0, 0.98, 0], ['spine', 'hips', 0, 1.1, 0], ['chest', 'spine', 0, 1.27, 0], ['neck', 'chest', 0, 1.5, 0], ['head', 'neck', 0, 1.58, 0],
+  ['armR', 'chest', 0.2, 1.435, 0], ['foreR', 'armR', 0.2, 1.155, 0], ['handR', 'foreR', 0.2, 0.895, 0],
+  ['armL', 'chest', -0.2, 1.435, 0], ['foreL', 'armL', -0.2, 1.155, 0], ['handL', 'foreL', -0.2, 0.895, 0],
+  ['thighR', 'hips', 0.095, 0.94, 0], ['shinR', 'thighR', 0.095, 0.51, 0], ['footR', 'shinR', 0.095, 0.085, 0], ['toeR', 'footR', 0.095, 0.03, -0.12],
+  ['thighL', 'hips', -0.095, 0.94, 0], ['shinL', 'thighL', -0.095, 0.51, 0], ['footL', 'shinL', -0.095, 0.085, 0], ['toeL', 'footL', -0.095, 0.03, -0.12],
+];
+
+const _c = new THREE.Color();
+export class Builder {
+  constructor(defs) {
+    this.idx = {}; defs.forEach((d, i) => (this.idx[d[0]] = i));
+    this.pos = []; this.col = []; this.si = []; this.sw = []; this.ind = [];
+  }
+  vert(x, y, z, col, w) {
+    if (this.xf) { const p = this.xf(x, y, z); x = p[0]; y = p[1]; z = p[2]; }
+    const n = this.pos.length / 3;
+    this.pos.push(x, y, z);
+    _c.set(col); this.col.push(_c.r, _c.g, _c.b);
+    const a = [0, 0, 0, 0], b = [0, 0, 0, 0];
+    let sum = 0;
+    for (let i = 0; i < w.length && i < 8; i += 2) { a[i / 2] = this.idx[w[i]]; b[i / 2] = w[i + 1]; sum += w[i + 1]; }
+    this.si.push(...a); this.sw.push(b[0] / sum, b[1] / sum, b[2] / sum, b[3] / sum);
+    return n;
+  }
+  // rings: [{p:[x,y,z], ru, rv, w:[bone,weight,...] | (cos,sin)=>[...], c:hex}], swept along their centres
+  tube(rings, o = {}) {
+    const u = o.u || [1, 0, 0], v = o.v || [0, 0, 1], seg = o.seg || 10, first = [];
+    const a = rings[0].p, b = rings[rings.length - 1].p;
+    const cx = u[1] * v[2] - u[2] * v[1], cy = u[2] * v[0] - u[0] * v[2], cz = u[0] * v[1] - u[1] * v[0];
+    const flip = cx * (b[0] - a[0]) + cy * (b[1] - a[1]) + cz * (b[2] - a[2]) < 0;
+    rings.forEach((r, ri) => {
+      first.push(this.pos.length / 3);
+      for (let k = 0; k < seg; k++) {
+        const th = (k / seg) * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
+        const rv = s < 0 && r.rvF !== undefined ? r.rvF : r.rv;
+        const w = typeof r.w === 'function' ? r.w(c, s) : r.w;
+        this.vert(r.p[0] + u[0] * c * r.ru + v[0] * s * rv, r.p[1] + u[1] * c * r.ru + v[1] * s * rv, r.p[2] + u[2] * c * r.ru + v[2] * s * rv, r.c, w);
+      }
+      if (ri > 0) {
+        const p0 = first[ri - 1], p1 = first[ri];
+        for (let k = 0; k < seg; k++) {
+          const k1 = (k + 1) % seg, A = p0 + k, B = p0 + k1, C = p1 + k, D = p1 + k1;
+          if (flip) this.ind.push(A, C, B, B, C, D); else this.ind.push(A, B, C, B, D, C);
+        }
+      }
+    });
+    const cap = (ri, rev) => {
+      const r = rings[ri], w = typeof r.w === 'function' ? r.w(0, 0) : r.w, c = this.vert(r.p[0], r.p[1], r.p[2], r.capC || r.c, w), p = first[ri];
+      for (let k = 0; k < seg; k++) { const k1 = (k + 1) % seg; if (rev) this.ind.push(c, p + k1, p + k); else this.ind.push(c, p + k, p + k1); }
+    };
+    if (o.cap !== false && o.cap !== 'end') cap(0, !flip);
+    if (o.cap !== false && o.cap !== 'start') cap(rings.length - 1, flip);
+    return this;
+  }
+  ellipsoid(c, r, col, w, o = {}) {
+    const ws = o.ws || 8, hs = o.hs || 6, base = this.pos.length / 3, keep = o.keep;
+    const pts = [];
+    for (let j = 0; j <= hs; j++) for (let i = 0; i < ws; i++) {
+      const ph = (j / hs) * Math.PI, th = (i / ws) * Math.PI * 2;
+      const x = c[0] + Math.sin(ph) * Math.cos(th) * r[0], y = c[1] + Math.cos(ph) * r[1], z = c[2] + Math.sin(ph) * Math.sin(th) * r[2];
+      pts.push([x, y, z]); this.vert(x, y, z, typeof col === 'function' ? col(x, y, z) : col, typeof w === 'function' ? w(x, y, z) : w);
+    }
+    for (let j = 0; j < hs; j++) for (let i = 0; i < ws; i++) {
+      const i1 = (i + 1) % ws, A = j * ws + i, B = j * ws + i1, C = (j + 1) * ws + i, D = (j + 1) * ws + i1;
+      if (keep) { const m = [(pts[A][0] + pts[D][0]) / 2, (pts[A][1] + pts[D][1]) / 2, (pts[A][2] + pts[D][2]) / 2]; if (!keep(m[0], m[1], m[2])) continue; }
+      this.ind.push(base + A, base + B, base + C, base + B, base + D, base + C);
+    }
+    return this;
+  }
+  box(c, h, col, w, yaw = 0) {
+    const cs = Math.cos(yaw), sn = Math.sin(yaw), base = this.pos.length / 3;
+    for (let k = 0; k < 8; k++) {
+      const x = (k & 1 ? 1 : -1) * h[0], y = (k & 2 ? 1 : -1) * h[1], z = (k & 4 ? 1 : -1) * h[2];
+      this.vert(c[0] + x * cs + z * sn, c[1] + y, c[2] - x * sn + z * cs, col, w);
+    }
+    const f = [0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5];
+    for (const i of f) this.ind.push(base + i);
+    return this;
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4));
+    g.setIndex(this.ind);
+    g.computeVertexNormals();
+    return g;
+  }
+}
+
+export function makeSkeleton(defs) {
+  const bones = {}, list = [], rest = {};
+  for (const [name, parent, x, y, z] of defs) {
+    const b = new THREE.Bone(); b.name = name;
+    rest[name] = new THREE.Vector3(x, y, z);
+    if (parent) { b.position.copy(rest[name]).sub(rest[parent]); bones[parent].add(b); } else b.position.copy(rest[name]);
+    bones[name] = b; list.push(b);
+  }
+  return { bones, list, rest, root: list[0] };
+}
+
+// one material per body, so each can flash when struck and glow when it should; they share one program
+export function bodyMaterial() {
+  const flash = { value: 0 }, tint = { value: new THREE.Color(1, 1, 1) }, glow = { value: new THREE.Color(0, 0, 0) };
+  const m = lambert({ vertexColors: true }, {
+    key: 'body', uniforms: { uFlash: flash, uTint: tint, uGlow: glow },
+    fpars: '#define RIM_K 0.28\nuniform float uFlash; uniform vec3 uTint; uniform vec3 uGlow;',
+    fcolor: 'diffuseColor.rgb *= uTint;',
+    flight: RIM + 'outgoingLight = mix(outgoingLight, vec3(1.6, 1.25, 0.9), uFlash) + uGlow;',
+  });
+  m.userData = { flash, tint, glow };
+  return m;
+}
+
+const mirror = (rings, from, to) => rings.map((r) => ({ ...r, p: [-r.p[0], r.p[1], r.p[2]], w: typeof r.w === 'function' ? r.w : r.w.map((x) => (typeof x === 'string' ? x.replace(from, to) : x)) }));
+
+// A person. spec: { skin, hair, hairStyle, tunic, trousers, boots, leather, bulk, shoulders, skirt:'tunic'|'long'|null, hood, beard, armour, eyes }
+export function buildHuman(spec = {}) {
+  const s = { skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec };
+  const B = new Builder(HUMAN_BONES), k = s.bulk, sh = s.shoulders, ax = 0.2 * sh;
+  const defs = HUMAN_BONES.map((d) => d.slice());
+  for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) d[2] *= sh;
+  const T = s.armour ? s.armour : s.tunic, sleeve = s.sleeve || s.tunic;
+
+  // torso and neck
+  B.tube([
+    { p: [0, 0.87, 0], ru: 0.13 * k, rv: 0.098 * k, w: ['hips', 1], c: s.trousers },
+    { p: [0, 0.93, 0], ru: 0.158 * k, rv: 0.112 * k, w: ['hips', 1], c: s.trousers },
+    { p: [0, 1.0, 0], ru: 0.156 * k, rv: 0.11 * k, w: ['hips', 1], c: T },
+    { p: [0, 1.07, 0], ru: 0.14 * k, rv: 0.1 * k, w: ['hips', 0.5, 'spine', 0.5], c: T },
+    { p: [0, 1.16, 0], ru: 0.146 * k, rv: 0.104 * k, w: ['spine', 1], c: T },
+    { p: [0, 1.26, 0], ru: 0.168 * k * sh, rv: 0.118 * k, w: ['spine', 0.4, 'chest', 0.6], c: T },
+    { p: [0, 1.36, 0], ru: 0.186 * k * sh, rv: 0.128 * k, w: ['chest', 1], c: T },
+    { p: [0, 1.43, 0], ru: 0.18 * k * sh, rv: 0.12 * k, w: ['chest', 1], c: T },
+    { p: [0, 1.478, 0], ru: 0.125 * sh, rv: 0.094, w: ['chest', 1], c: T },
+    { p: [0, 1.5, 0], ru: 0.07, rv: 0.066, w: ['chest', 0.6, 'neck', 0.4], c: T },
+    { p: [0, 1.508, 0], ru: 0.056, rv: 0.058, w: ['chest', 0.5, 'neck', 0.5], c: s.skin },
+    { p: [0, 1.57, -0.004], ru: 0.05, rv: 0.054, w: ['neck', 0.6, 'head', 0.4], c: s.skin },
+  ], { seg: 12 });
+
+  // head and face, a little larger than life
+  const H = ['head', 1], HS = s.headScale || 1.14;
+  B.xf = (x, y, z) => [x * HS, 1.548 + (y - 1.56) * HS, z * HS];
+  B.tube([
+    { p: [0, 1.548, -0.014], ru: 0.02, rv: 0.024, w: H, c: s.skin },
+    { p: [0, 1.565, -0.01], ru: 0.046, rv: 0.056, w: H, c: s.skin },
+    { p: [0, 1.6, -0.005], ru: 0.063, rv: 0.076, w: H, c: s.skin },
+    { p: [0, 1.645, 0], ru: 0.073, rv: 0.088, w: H, c: s.skin },
+    { p: [0, 1.69, 0.004], ru: 0.078, rv: 0.095, w: H, c: s.skin },
+    { p: [0, 1.74, 0.008], ru: 0.075, rv: 0.092, w: H, c: s.skin },
+    { p: [0, 1.782, 0.01], ru: 0.058, rv: 0.074, w: H, c: s.skin },
+    { p: [0, 1.805, 0.01], ru: 0.026, rv: 0.034, w: H, c: s.skin },
+  ], { seg: 12 });
+  if (!s.skull) {
+    B.ellipsoid([0, 1.648, -0.09], [0.013, 0.022, 0.017], s.skin, H, { ws: 6, hs: 4 });
+    for (const sx of [1, -1]) {
+      B.ellipsoid([0.031 * sx, 1.69, -0.083], [0.012, 0.009, 0.007], s.eyes, H, { ws: 6, hs: 4 });
+      B.box([0.031 * sx, 1.712, -0.087], [0.016, 0.0035, 0.005], s.hair, H, 0.12 * sx);
+      B.ellipsoid([0.078 * sx, 1.668, 0.006], [0.008, 0.022, 0.014], s.skin, H, { ws: 5, hs: 4 });
+    }
+    B.box([0, 1.61, -0.076], [0.017, 0.0028, 0.004], 0x7a4a3c, H);
+  }
+  const face = (x, y, z) => !(z < -0.028 && y < 1.742 - Math.abs(x) * 0.12);
+  if (s.hood) {
+    B.ellipsoid([0, 1.69, 0.016], [0.1, 0.13, 0.118], s.hood, (x, y) => (y < 1.6 ? ['chest', 0.6, 'head', 0.4] : H), { ws: 12, hs: 8, keep: (x, y, z) => !(z < -0.045 && y < 1.77 && y > 1.57) });
+    B.tube([
+      { p: [0, 1.6, 0.01], ru: 0.1, rv: 0.105, w: ['head', 0.5, 'chest', 0.5], c: s.hood },
+      { p: [0, 1.52, 0.01], ru: 0.17 * sh, rv: 0.125, w: ['chest', 1], c: s.hood },
+      { p: [0, 1.44, 0.005], ru: 0.215 * sh, rv: 0.142, w: ['chest', 1], c: s.hood },
+    ], { seg: 12, cap: false });
+  } else if (s.hairStyle !== 'bald') {
+    B.ellipsoid([0, 1.716, 0.014], [0.088, 0.104, 0.108], s.hair, H, { ws: 12, hs: 8, keep: face });
+    B.ellipsoid([0.012, 1.762, -0.058], [0.062, 0.03, 0.04], s.hair, H, { ws: 8, hs: 4 });
+    if (s.hairStyle === 'long' || s.hairStyle === 'tail') B.ellipsoid([0, 1.62, 0.05], [0.078, 0.11, 0.062], s.hair, ['head', 0.7, 'chest', 0.3], { ws: 10, hs: 6, keep: (x, y, z) => z > 0.0 });
+    if (s.hairStyle === 'tail') B.ellipsoid([0, 1.5, 0.085], [0.035, 0.12, 0.035], s.hair, ['chest', 0.6, 'head', 0.4], { ws: 6, hs: 5 });
+    if (s.hairStyle === 'bun') B.ellipsoid([0, 1.76, 0.085], [0.045, 0.045, 0.045], s.hair, H, { ws: 8, hs: 5 });
+  }
+  if (s.beard) B.ellipsoid([0, 1.585, -0.05], [0.058, 0.055, 0.05], s.beard, H, { ws: 8, hs: 5, keep: (x, y, z) => y < 1.625 });
+  B.xf = null;
+
+  // arms
+  const cuff = s.bracer || sleeve;
+  const armR = [
+    { p: [ax - 0.005, 1.475, 0], ru: 0.04 * k, rv: 0.045 * k, w: ['chest', 0.5, 'armR', 0.5], c: sleeve },
+    { p: [ax, 1.44, 0], ru: 0.062 * k, rv: 0.064 * k, w: ['armR', 0.8, 'chest', 0.2], c: sleeve },
+    { p: [ax, 1.34, 0], ru: 0.053 * k, rv: 0.055 * k, w: ['armR', 1], c: sleeve },
+    { p: [ax, 1.22, 0], ru: 0.046 * k, rv: 0.048 * k, w: ['armR', 1], c: sleeve },
+    { p: [ax, 1.155, 0.004], ru: 0.043 * k, rv: 0.045 * k, w: ['armR', 0.5, 'foreR', 0.5], c: sleeve },
+    { p: [ax, 1.09, 0], ru: 0.047 * k, rv: 0.049 * k, w: ['foreR', 1], c: cuff },
+    { p: [ax, 0.97, 0], ru: 0.037 * k, rv: 0.039 * k, w: ['foreR', 1], c: cuff },
+    { p: [ax, 0.925, 0], ru: 0.033 * k, rv: 0.034 * k, w: ['foreR', 0.6, 'handR', 0.4], c: cuff },
+    { p: [ax, 0.905, 0], ru: 0.027, rv: 0.031, w: ['foreR', 0.4, 'handR', 0.6], c: s.glove || s.skin },
+    { p: [ax, 0.86, -0.004], ru: 0.02, rv: 0.044, w: ['handR', 1], c: s.glove || s.skin },
+    { p: [ax, 0.8, -0.006], ru: 0.018, rv: 0.04, w: ['handR', 1], c: s.glove || s.skin },
+    { p: [ax, 0.762, -0.006], ru: 0.009, rv: 0.024, w: ['handR', 1], c: s.glove || s.skin },
+  ];
+  const AK = 1.2 * (s.limb || 1);
+  B.xf = (x, y, z) => [ax + (x - ax) * AK, y, z * AK]; B.tube(armR, { seg: 8 });
+  B.xf = (x, y, z) => [-ax + (x + ax) * AK, y, z * AK]; B.tube(mirror(armR, 'R', 'L'), { seg: 8 });
+  B.xf = null;
+  B.ellipsoid([ax - 0.012, 0.862, -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handR', 1], { ws: 5, hs: 4 });
+  B.ellipsoid([-ax + 0.012, 0.862, -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handL', 1], { ws: 5, hs: 4 });
+  if (s.pauldron) for (const sx of [1, -1]) B.ellipsoid([ax * sx + 0.002 * sx, 1.452, 0], [0.082 * k, 0.05, 0.086 * k], s.pauldron, [sx > 0 ? 'armR' : 'armL', 0.5, 'chest', 0.5], { ws: 8, hs: 5, keep: (x, y) => y > 1.42 });
+
+  // legs and boots
+  const lx = 0.095, bootTop = s.bootTop || 0.42;
+  const L = (y) => (y <= bootTop ? s.boots : s.trousers);
+  const legR = [
+    { p: [lx, 0.955, 0], ru: 0.086 * k, rv: 0.092 * k, w: ['hips', 0.5, 'thighR', 0.5], c: s.trousers },
+    { p: [lx, 0.86, 0], ru: 0.084 * k, rv: 0.09 * k, w: ['thighR', 0.85, 'hips', 0.15], c: s.trousers },
+    { p: [lx, 0.7, 0], ru: 0.07 * k, rv: 0.076 * k, w: ['thighR', 1], c: s.trousers },
+    { p: [lx, 0.56, 0], ru: 0.058 * k, rv: 0.063 * k, w: ['thighR', 0.75, 'shinR', 0.25], c: s.trousers },
+    { p: [lx, 0.51, -0.004], ru: 0.056 * k, rv: 0.06 * k, w: ['thighR', 0.5, 'shinR', 0.5], c: s.trousers },
+    { p: [lx, 0.45, 0.004], ru: 0.057 * k, rv: 0.063 * k, w: ['shinR', 0.85, 'thighR', 0.15], c: L(0.45) },
+    { p: [lx, bootTop, 0.006], ru: 0.062 * k, rv: 0.067 * k, w: ['shinR', 1], c: s.boots },
+    { p: [lx, 0.3, 0.004], ru: 0.05 * k, rv: 0.053 * k, w: ['shinR', 1], c: s.boots },
+    { p: [lx, 0.14, 0], ru: 0.041, rv: 0.044, w: ['shinR', 0.8, 'footR', 0.2], c: s.boots },
+    { p: [lx, 0.07, 0], ru: 0.04, rv: 0.046, w: ['shinR', 0.3, 'footR', 0.7], c: s.boots },
+  ];
+  const LK = 1.15 * (s.limb || 1);
+  B.xf = (x, y, z) => [lx + (x - lx) * LK, y, z * LK]; B.tube(legR, { seg: 8 });
+  B.xf = (x, y, z) => [-lx + (x + lx) * LK, y, z * LK]; B.tube(mirror(legR, 'R', 'L'), { seg: 8 });
+  B.xf = (x, y, z) => [x * 1.0 + Math.sign(x) * 0.004, y, z * 1.12];
+  const footR = [
+    { p: [lx, 0.05, 0.062], ru: 0.036, rv: 0.046, w: ['footR', 1], c: s.boots },
+    { p: [lx, 0.056, 0.012], ru: 0.045, rv: 0.056, w: ['footR', 1], c: s.boots },
+    { p: [lx, 0.046, -0.06], ru: 0.049, rv: 0.046, w: ['footR', 1], c: s.boots },
+    { p: [lx, 0.035, -0.125], ru: 0.051, rv: 0.035, w: ['footR', 0.5, 'toeR', 0.5], c: s.boots },
+    { p: [lx, 0.03, -0.175], ru: 0.043, rv: 0.029, w: ['toeR', 1], c: s.boots },
+    { p: [lx, 0.027, -0.2], ru: 0.022, rv: 0.017, w: ['toeR', 1], c: s.boots },
+  ];
+  B.tube(footR, { seg: 8, v: [0, 1, 0] }); B.tube(mirror(footR, 'R', 'L'), { seg: 8, v: [0, 1, 0] });
+  B.xf = null;
+
+  // what hangs from the belt
+  const side = (h, t) => (c) => (Math.abs(c) < 0.3 ? ['hips', h, 'thighR', t / 2, 'thighL', t / 2] : c > 0 ? ['hips', h, 'thighR', t] : ['hips', h, 'thighL', t]);
+  if (s.skirt === 'tunic') {
+    B.tube([
+      { p: [0, 1.08, 0], ru: 0.15 * k, rv: 0.108 * k, w: ['hips', 0.5, 'spine', 0.5], c: T },
+      { p: [0, 1.02, 0], ru: 0.168 * k, rv: 0.122 * k, w: ['hips', 1], c: T },
+      { p: [0, 0.9, 0], ru: 0.188 * k, rv: 0.14 * k, w: side(0.7, 0.3), c: T },
+      { p: [0, 0.74, 0], ru: 0.21 * k, rv: 0.158 * k, w: side(0.35, 0.65), c: T },
+      { p: [0, 0.725, 0], ru: 0.2 * k, rv: 0.15 * k, w: side(0.35, 0.65), c: s.trim, capC: 0x18130f },
+    ], { seg: 14, cap: 'end' });
+  } else if (s.skirt === 'long') {
+    const sideS = (c) => (Math.abs(c) < 0.3 ? ['shinR', 0.5, 'shinL', 0.5] : c > 0 ? ['shinR', 0.7, 'thighR', 0.3] : ['shinL', 0.7, 'thighL', 0.3]);
+    B.tube([
+      { p: [0, 1.08, 0], ru: 0.148 * k, rv: 0.106 * k, w: ['hips', 0.5, 'spine', 0.5], c: s.dress || T },
+      { p: [0, 1.0, 0], ru: 0.175 * k, rv: 0.128 * k, w: ['hips', 1], c: s.dress || T },
+      { p: [0, 0.8, 0], ru: 0.215 * k, rv: 0.17 * k, w: side(0.5, 0.5), c: s.dress || T },
+      { p: [0, 0.5, 0], ru: 0.25 * k, rv: 0.21 * k, w: side(0.1, 0.9), c: s.dress || T },
+      { p: [0, 0.17, 0], ru: 0.285 * k, rv: 0.25 * k, w: sideS, c: s.dress || T },
+      { p: [0, 0.15, 0], ru: 0.275 * k, rv: 0.24 * k, w: sideS, c: s.trim, capC: 0x18130f },
+    ], { seg: 14, cap: 'end' });
+  }
+  if (s.apron) B.box([0, 0.86, -0.125 * k], [0.1, 0.2, 0.012], s.apron, ['hips', 0.6, 'thighR', 0.2, 'thighL', 0.2]);
+  B.tube([
+    { p: [0, 1.062, 0], ru: 0.158 * k, rv: 0.116 * k, w: ['hips', 0.6, 'spine', 0.4], c: s.leather },
+    { p: [0, 1.012, 0], ru: 0.176 * k, rv: 0.13 * k, w: ['hips', 1], c: s.leather },
+  ], { seg: 14, cap: false });
+  B.box([0, 1.036, -0.126 * k], [0.026, 0.024, 0.008], s.trim, ['hips', 1]);
+
+  const geo = B.geometry();
+  const skel = makeSkeleton(defs);
+  const mesh = new THREE.SkinnedMesh(geo, bodyMaterial());
+  mesh.add(skel.root);
+  mesh.bind(new THREE.Skeleton(skel.list));
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6); mesh.frustumCulled = false;
+  const root = new THREE.Group(); root.add(mesh);
+  return { root, mesh, bones: skel.bones, list: skel.list, rest: skel.rest, defs, spec: s };
+}
+
+// Things held: built once per kind, cloned per holder. Each lies along -Z from the grip at its origin.
+const _held = {};
+const metal = () => lambert({ vertexColors: true }, { key: 'metal', fpars: '#define RIM_K 1.6', flight: RIM });
+export function heldItem(kind) {
+  if (!_held[kind]) _held[kind] = makeHeld(kind);
+  const m = _held[kind].clone(); m.userData = { ..._held[kind].userData }; return m;
+}
+function makeHeld(kind) {
+  const parts = [], col = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
+  const boxg = (w, h, d, x, y, z, hex) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return col(g, hex); };
+  let len = 0.9, mat = metal();
+  if (kind === 'sword' || kind === 'longsword' || kind === 'rusty') {
+    len = kind === 'longsword' ? 1.12 : 0.88;
+    const steel = kind === 'rusty' ? 0x6e5f52 : 0xc9ced6, g = new THREE.BufferGeometry();
+    // a blade with a ridge: a diamond section tapering to the point
+    const w = kind === 'longsword' ? 0.03 : 0.027, t = 0.007, z0 = -0.1, z1 = -len * 0.82, z2 = -len;
+    const P = [[0, w, z0], [t, 0, z0], [0, -w, z0], [-t, 0, z0], [0, w * 0.8, z1], [t * 0.8, 0, z1], [0, -w * 0.8, z1], [-t * 0.8, 0, z1], [0, 0, z2]];
+    const F = [0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 3, 6, 7, 3, 7, 0, 0, 7, 4, 4, 8, 5, 5, 8, 6, 6, 8, 7, 7, 8, 4];
+    const pos = []; for (const i of F) pos.push(...P[i]);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    parts.push(col(g, steel), boxg(0.024, 0.2, 0.03, 0, 0, -0.088, 0x8a6a30), boxg(0.028, 0.034, 0.15, 0, 0, -0.01, 0x3a2616), boxg(0.04, 0.04, 0.04, 0, 0, 0.075, 0x8a6a30));
+  } else if (kind === 'axe') {
+    len = 0.8;
+    parts.push(boxg(0.03, 0.035, 0.85, 0, 0, -0.34, 0x4a3320), boxg(0.02, 0.26, 0.16, 0, -0.1, -0.68, 0x8d9299), boxg(0.035, 0.06, 0.1, 0, 0.0, -0.68, 0x5a5f66));
+  } else if (kind === 'greatclub') {
+    len = 1.5;
+    parts.push(boxg(0.05, 0.05, 1.0, 0, 0, -0.4, 0x3a2e24), boxg(0.2, 0.2, 0.62, 0, 0, -1.2, 0x4d4a48), boxg(0.26, 0.07, 0.07, 0, 0, -1.3, 0xd09a3a));
+  } else if (kind === 'shield') {
+    len = 0;
+    const g = new THREE.CylinderGeometry(0.34, 0.34, 0.035, 14); g.rotateZ(Math.PI / 2); g.scale(1, 1.12, 1);
+    const b = new THREE.SphereGeometry(0.07, 8, 6); b.translate(0.03, 0, 0);
+    const rim = new THREE.TorusGeometry(0.34, 0.02, 5, 14); rim.rotateY(Math.PI / 2); rim.scale(1, 1.12, 1);
+    parts.push(col(g, 0x6a4a2c), col(b, 0x9a9da3), col(rim, 0x7d8087));
+  } else if (kind === 'torch') {
+    len = 0.5;
+    parts.push(boxg(0.03, 0.03, 0.5, 0, 0, -0.2, 0x4a3320), boxg(0.06, 0.06, 0.1, 0, 0, -0.48, 0x2a1a10));
+  }
+  const pos = [], colr = [];
+  for (const p of parts) { pos.push(...p.attributes.position.array); colr.push(...p.attributes.color.array); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); m.castShadow = true; m.userData.len = len; m.userData.kind = kind;
+  return m;
+}

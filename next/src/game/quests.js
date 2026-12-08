@@ -1,0 +1,209 @@
+// The story's part of the game: what is asked of you, what people say, what they sell, and what your choices change.
+import { G, say } from './ctx.js';
+import { S, flag, setFlag, give, take, count, earn, pay, note, gain, skill, perk, recalc, ITEMS } from './state.js';
+
+export const QUESTS = {
+  out_of_dark: { name: 'Out of the Dark', stages: {
+    10: { obj: 'Go down to the village in the vale', mark: 'village', log: 'I woke on a stone bier in a crypt on a hill, with a rusted sword laid on me like a knight’s and no memory of lying down. The door stood open on morning. There is a village below, and smoke, and somebody’s hammer going.' },
+    100: { log: 'Ashenmoor, they call it. Lime walls, thatch, a forge older than the rest. People looked at the hill I had come down and then looked at me.' } } },
+  first_blood: { name: 'First Blood', stages: {
+    10: { obj: 'Put down five of the uncleared inside the north door', mark: 'gate', count: 5, log: 'Bram the smith wants five of the dead that walk inside the north door — the Dungeon of Shadows, by the Crown’s name for it. He says he will know what he is talking to when I come back. The door is north over the bridge, under the cliff.' },
+    20: { obj: 'Return to Bram', mark: 'bram', log: 'Five. They do not bleed, and they do not stop for a scratch. Back to Bram.' },
+    100: { log: 'Bram counted nothing and believed me anyway. He put an iron sword in my hand — owed, he said, not given — and sent me to Edna, who has waited thirty years to tell somebody something.' } } },
+  strange_markings: { name: 'Strange Markings', stages: {
+    5: { obj: 'Speak with Edna, the healer', mark: 'edna', log: 'Bram says Edna will want to look at me.' },
+    10: { obj: 'Reach the ring of marks at the end of the nave', mark: 'sigil', log: 'Edna went into that door at twenty-two and found a ring of marks cut in the floor at the nave’s end: not letters, and certainly writing. She made a rubbing and said nothing for thirty years. She wants to know if the marks are still as she drew them. There is a keeper before them. There always was.' },
+    20: { obj: 'Decide what to do with the sigil', mark: 'sigil', log: 'The keeper is down. The ring is here, and it is not as Edna drew it. Strokes have been lengthened. A circle has been closed that was open. It is warm under the hand, and it knows the hand is there.' },
+    30: { obj: 'Return to Edna', mark: 'edna' },
+    100: {} } },
+  merchant_knows: { name: 'The Merchant Knows', stages: {
+    10: { obj: 'Bring Edna’s account to Corwin, by the east fields', mark: 'corwin', log: 'Edna has written it all down at last: four pages and the rubbing. It goes to Corwin, the merchant at the east edge. He is not what he sells himself as, she says.' },
+    20: { obj: 'Take the north road to Ironhaven', log: 'Corwin gave me a name to carry — Aldred — and a man to carry it to: Aldwyn, who keeps the Royal Herald’s rolls in Ironhaven. Don’t say it loudly, he said, and don’t say it in there. The road north is long.' } } },
+  grey_wheat: { name: 'Grey Wheat', stages: {
+    10: { obj: 'Kill the old wolf of the Greywood', mark: 'den', log: 'Tom has lost four ewes this month to wolves out of the Greywood, east of the river. There is an old one that leads them. He also says the wheat by the crypt is coming up grey, and that nobody wants to hear it.' },
+    20: { obj: 'Return to Tom', mark: 'tom', log: 'The old wolf is dead. It was thinner than it should have been. The whole pack was.' },
+    100: { log: 'Tom paid me, and looked at the pelt a long time. Thin, he said. Something is driving them down out of the high wood.' } } },
+  strongbox: { name: 'A Small Matter', stages: {
+    10: { obj: 'Recover Corwin’s strongbox from the old watchtower', mark: 'ruin', log: 'Corwin has lost a strongbox off the east road, and the lads carrying it. He thinks the men in the old watchtower have it. Unopened, he said. He was particular about that.' },
+    20: { obj: 'Bring the strongbox to Corwin', mark: 'corwin', log: 'I have Corwin’s box. It is heavy, and it does not rattle like coin.' },
+    100: {} } },
+  moonwort: { name: 'What It Is For', stages: {
+    10: { obj: 'Gather six moonwort for Mira', log: 'Mira wants six moonwort. It grows where the grass is long and the ground stays wet — the river meadows.' },
+    20: { obj: 'Bring the moonwort to Mira', mark: 'mira' },
+    100: { log: 'Mira showed me the steeping of it, and cut my flask a fourth measure.' } } },
+};
+export const stage = (q) => (S.c.quests[q] ? S.c.quests[q].s : 0);
+export function setStage(q, s) {
+  const d = QUESTS[q], cur = S.c.quests[q] || (S.c.quests[q] = { s: 0, n: 0 });
+  if (cur.s >= s) return; const was = cur.s; cur.s = s; cur.n = 0;
+  const st = d.stages[s] || {};
+  if (st.log) note(st.log, q);
+  if (s >= 100) { G.emit('banner', d.name, 'Completed'); say('quest'); gain('speech', 3); }
+  else if (!was) { G.emit('banner', d.name, 'Begun'); say('quest'); }
+  else { G.emit('note', 'Journal: ' + d.name, 'quest'); say('ui_page'); }
+  G.emit('quest', q, s); G.emit('save');
+}
+export const active = () => Object.keys(S.c.quests).filter((q) => S.c.quests[q].s > 0 && S.c.quests[q].s < 100 && QUESTS[q].stages[S.c.quests[q].s]);
+export const objective = (q) => { const st = QUESTS[q].stages[stage(q)]; if (!st) return ''; return st.obj + (st.count ? ` (${Math.min(S.c.quests[q].n, st.count)}/${st.count})` : ''); };
+
+export const SPELLS = {
+  slan: { name: 'Slán', gloss: 'whole', cost: 20, kind: 'heal', power: 45, desc: 'The old word for whole. Wounds close.' },
+  caor: { name: 'Caor', gloss: 'ember', cost: 13, kind: 'bolt', power: 34, desc: 'The old word for a thing that burns as it falls.' },
+};
+export const SHOPS = {
+  bram: ['steel_sword', 'wood_axe', 'iron_sword'], barnaby: ['round_shield', 'leather_jerkin', 'bread', 'apple'], mira: ['draught', 'tonic', 'ash_charm'], corwin: ['crown_mail', 'draught', 'tonic'],
+};
+
+// ---- what the choices do
+export function chooseSigil(how) {
+  const first = !S.w.sigil; S.w.sigil = how;
+  if (how === 'seal') {
+    S.w.corrupt = 0; S.c.spell = 'slan'; setFlag('sealed'); setFlag('torn', false);
+    note(first ? 'I set my hand to the ring and drew the long strokes short again, and opened the circle that had been closed — I do not know how I knew to. The warmth went out of the stone. Something, a long way off, stopped what it was doing and looked up. I came away with a word in my mouth I did not have before: slán.' : 'I went back and mended what I had opened. The word I took is gone and another has come in its place. The sky will take a day to forgive me, I think. I do not know about the other thing.', 'strange_markings');
+    G.emit('banner', 'The ring is mended', 'You have learned Slán (F)'); say('sigil_seal');
+  } else {
+    S.w.corrupt = 3; S.c.spell = 'caor'; setFlag('torn'); setFlag('sealed', false);
+    note('I set my hand to the ring and took what it held. It came up my arm like heat from a forge door, and the marks ran like wax behind it. The light outside will be different now; I knew that before I saw it. Something, a long way off, stopped what it was doing and looked up. I came away with a word in my mouth I did not have before: caor.', 'strange_markings');
+    G.emit('banner', 'The ring is opened', 'You have learned Caor (F)'); say('sigil_tear');
+  }
+  if (first) { S.c.bonus.mp += how === 'tear' ? 20 : 0; gain('arcana', 30); setStage('strange_markings', 30); }
+  recalc(); G.emit('sigil', how); G.emit('save');
+}
+
+// ---- talk. A node is [text, options, onEnter]; an option is [label, next, condition, effect]. Text and next may be functions.
+const q = stage;
+const bye = ['Farewell.', null];
+const shop = (id, label = 'Show me what you have.') => [label, null, null, () => G.emit('shop', id)];
+const healed = () => { const p = G.player; p.hp = p.hpMax; G.fx?.heal(p); say('heal'); };
+const T = {};
+T.bram = { root: () => (!S.c.met.bram ? 'first' : q('first_blood') === 0 ? 'offer' : q('first_blood') === 10 ? 'wait' : q('first_blood') === 20 ? 'done' : 'after'), nodes: {
+  first: ['You came down off the crypt hill. Nobody comes down off the crypt hill. They get carried up it.', [['Where is this?', 'where'], ['I woke up there. I don’t know how I came to it.', 'woke'], ['I’m looking for work.', 'offer']]],
+  where: ['Ashenmoor. Last hearth before An Bealach Mór and the north door. My grandfather lit the first forge here and the village grew round it like moss round a stone.', [['I woke in the crypt. I don’t know how.', 'woke'], ['I’m looking for work.', 'offer']]],
+  woke: ['Then you know less than I do, and I know little enough. Edna will want a look at you. But not before I’ve had one.', [['Meaning?', 'offer']]],
+  offer: ['The door in the north wall. The Crown calls it the Dungeon of Shadows and keeps a camp at its foot, and things walk out of it by night all the same. The uncleared, we call them. I’ve asked the council thirty years to take that door seriously.\n\nSo. Go in. Put five of them down. Come back, and I’ll know what I’m talking to.', [['Five. Done.', 'go', null, () => setStage('first_blood', 10)], ['Not yet.', null]]],
+  go: ['North over the bridge, then under the cliff. You can’t miss it. Nobody ever has.', [bye]],
+  wait: [() => `Five. I’ll know if it’s four. ${S.c.quests.first_blood.n ? 'You’re at ' + S.c.quests.first_blood.n + ', by the look of your sleeves.' : ''}`, [shop('bram', 'I need better steel.'), bye]],
+  done: ['Five. Hm. You don’t look it.\n\nHere. That’s my work, not my charity — it was owed the moment you walked back out. Now go and see Edna. She has waited thirty years to tell somebody something, and I think it’s you.', [['I’ll go to her.', null]], () => { give('iron_sword'); earn(50); setStage('first_blood', 100); setStage('strange_markings', 5); }],
+  after: [() => (flag('torn') ? 'The sky’s gone the colour of old iron since you came out of that door. I’m not a clever man. I can count to one.' : flag('sealed') ? 'Wheat’s standing straighter this morning. Don’t let it go to your head.' : 'Forge is hot. Say what you need.'), [shop('bram', 'I need better steel.'), ['There’s a name people don’t say here.', 'name', () => q('strange_markings') >= 10], ['What is An Bealach Mór?', 'road'], bye]],
+  name: ['There is. My father said it over this anvil, and his father. It isn’t mine to hand on to a stranger off the hill. Ask Corwin. He’s the kind who collects names.', [['Fair enough.', 'after']]],
+  road: ['The great road. North through the pass to Ironhaven. The Crown’s clerks write it “the Ballagh,” because they can’t be bothered with the rest. I can be bothered.', [['Thank you.', 'after']]],
+} };
+T.edna = { root: () => (q('strange_markings') === 0 ? 'early' : q('strange_markings') === 5 ? 'confess' : q('strange_markings') < 30 ? 'wait' : q('strange_markings') === 30 ? (flag('torn') ? 'backTorn' : 'backSealed') : 'after'), nodes: {
+  early: ['Bram sent you? No. Then he hasn’t finished with you, and I’ll not have his leavings. Come back when he has.\n\nYou’re favouring that side. Sit.', [['I’m hurt. Can you help?', 'heal'], bye]],
+  heal: ['Hold still. It’s moonwort and it stings; that’s how you know it’s working.', [['Thank you.', null]], healed],
+  confess: ['So you’re the one from the hill. Sit down. My knees are bad and I will not say this twice.\n\nThirty years ago I went into all three of the doors in this country, because I was young and nothing had ever hurt me. In the deep of the north one, at the end of the nave, there is a ring of marks cut in the floor. Not letters. I read four tongues and it was none of them, and it was certainly writing.\n\nI made a rubbing. I came home. I said nothing, for thirty years, because what would I have said?', [['Why now?', 'why']]],
+  why: ['Because the sheep won’t graze the north pasture, and the dead walk by night, and it is getting worse faster. And because I am too old to go and look.\n\nSo you will go and look. The end of the nave. Tell me whether the marks are still as I drew them. Take the rubbing — I know it by heart.', [['I’ll go.', null, null, () => { give('rubbing'); setStage('strange_markings', 10); }]]],
+  wait: ['The end of the nave. There is a keeper before the ring; there always was. I got past it by being twenty-two. You’ll have to manage some other way.', [['I’m hurt. Can you help?', 'heal'], bye]],
+  backSealed: ['You mended it.\n\nI stood in front of that ring at twenty-two and did not know it could be mended. I thought it was a thing you looked at. Thirty years.\n\nNo — don’t say anything kind. Take this, and this. And wait while I write.', [['It noticed me, Edna.', 'noticed']], () => { earn(80); give('draught', 2); give('ash_charm'); }],
+  backTorn: ['The marks are changed. Don’t tell me they aren’t; I can see the sky from here.\n\nYou took from it. I won’t say I wouldn’t have, at twenty-two. I will say I’m glad I didn’t know how.\n\nSit. Take what you’re owed. And wait while I write, because this goes further than me now.', [['It noticed me, Edna.', 'noticed']], () => { earn(80); give('draught', 2); }],
+  noticed: ['Something did. I felt it in my teeth from here.\n\nThere. Four pages, and the rubbing inside. This goes to Corwin, at the east edge by the fields. He is not what he sells himself as. He’ll know where it should go — and you’ll tell him exactly what you did in there, because he will know anyway.', [['I’ll take it to him.', null, null, () => { give('edna_account'); take('rubbing'); setStage('strange_markings', 100); setStage('merchant_knows', 10); }]]],
+  after: [() => (flag('torn') ? 'It can be put back, you know. I’d not have thought so before you. Think on it.' : 'Thirty years. I keep saying it. Go on — Corwin’s waiting, and I’ve a hip to rest.'), [['I’m hurt. Can you help?', 'heal'], bye]],
+} };
+T.corwin = { root: () => (!S.c.met.corwin ? 'first' : 'hub'), nodes: {
+  first: ['A customer who walks out of a crypt. I do get the interesting ones.\n\nCorwin. I buy, I sell, I mind my own business and a little of everyone else’s.', [['What do you sell?', 'hub'], bye]],
+  hub: [() => (flag('corwin_lied') ? 'Ah. The one who couldn’t find my box. Prices have gone up; it’s the season.' : 'What will it be?'), [
+    ['I’ve something from Edna.', 'account', () => q('merchant_knows') === 10 && count('edna_account')],
+    ['You said something about a small matter.', 'box', () => q('strongbox') === 0],
+    ['About your strongbox.', 'boxBack', () => q('strongbox') === 20 && count('strongbox')],
+    shop('corwin'), bye]],
+  box: ['A strongbox of mine went astray off the east road, along with the lads carrying it. There’s an old watchtower out that way, and men in it who have mistaken themselves for a toll.\n\nBring the box back unopened and I’ll be generous. I am rarely generous. Ask anyone.', [['I’ll find it.', null, null, () => setStage('strongbox', 10)], ['Not my trouble.', null]]],
+  boxBack: ['You have it. Do go on.', [['Here. Unopened.', 'boxGive'], ['What’s in it?', 'boxWhat'], ['[Lie] I couldn’t find it.', 'boxLie']]],
+  boxWhat: ['Papers. The dull kind that get people killed. Which is why I’d rather have them than not.', [['Here. Unopened.', 'boxGive'], ['[Lie] On second thought — I never found it.', 'boxLie']]],
+  boxGive: ['Unopened. How refreshing.\n\nThere’s your generosity, and a little more: I’ll remember it. I remember everything, but this I’ll remember kindly.', [bye], () => { take('strongbox'); earn(90); setFlag('corwin_trust'); gain('speech', 8); setStage('strongbox', 100); note('I gave Corwin his box, unopened. He paid well and said he would remember it kindly. I believe both halves of that.', 'strongbox'); }],
+  boxLie: ['No? Pity.\n\nIt’s a heavy thing to carry about for no reason. I’d know. Good day to you.', [bye], () => { setFlag('corwin_lied'); setStage('strongbox', 100); note('I told Corwin I never found his box. He looked at my pack, and then at me, and wished me good day. I have it still. It can be forced, I think.', 'strongbox'); }],
+  account: [() => 'Edna wrote it down. Thirty years late and four pages long; that’s Edna.\n\n' + (flag('torn') ? 'And you’ve been at the ring yourself — no, don’t; I can smell it on you like smoke. That will make you very interesting to one or two people, and I’d take care which of them finds you first.\n\n' : '') + 'There is a man in Ironhaven named Aldwyn who keeps the Royal Herald’s rolls, and several other things. He will want this. He will want you.', [['What am I walking into?', 'aldred']]],
+  aldred: ['You’ll want a name before you meet him, so here is one, and it’s the only thing I’ll give you free: Aldred.\n\nDon’t say it loudly. And don’t say it in there.', [['Who is Aldred?', 'who'], ['I’ll go north.', null, null, () => { setStage('merchant_knows', 20); G.emit('ending'); }]]],
+  who: ['A man who went through a door two hundred and fifty years ago, and by every account I trust, has not finished coming back. Ask Aldwyn. He’ll tell you the rest more carefully than I would.', [['I’ll go north.', null, null, () => { setStage('merchant_knows', 20); G.emit('ending'); }]]],
+} };
+T.mira = { root: () => 'hub', nodes: {
+  hub: [() => (!S.c.met.mira ? 'You’re the one from the hill. You’re favouring the left knee and you’ve not slept properly — no, don’t answer, it wasn’t a question.\n\nMira. Herbs, draughts, and what they’re for.' : 'What do you need?'), [
+    ['Can you teach me anything?', 'ask', () => q('moonwort') === 0], ['I have your moonwort.', 'give', () => q('moonwort') > 0 && q('moonwort') < 100 && count('moonwort') >= 6], shop('mira'),
+    ['What happened to the light?', 'light', () => flag('torn')], bye]],
+  ask: ['Bring me six moonwort. It grows where the grass is long and the ground stays wet — the river meadows, mostly. Pale, low, a leaf like a half moon. Then I’ll show you what it’s for.', [['I’ll look for it.', null, null, () => setStage('moonwort', count('moonwort') >= 6 ? 20 : 10)]]],
+  give: ['Six. And you pulled them with the root, which most don’t.\n\nWatch. Spirits, not water. Steep, don’t boil. There — and give me that flask; it’s cut mean. I’ll make it hold a fourth.', [['Thank you.', null]], () => { take('moonwort', 6); give('draught', 2); setFlag('flask4'); recalc(); G.player.flasks = G.player.flaskMax; setStage('moonwort', 100); }],
+  light: ['You tell me. I’m an apothecary; I notice things. The moonwort by the north pasture came up grey this morning, and you came out of the north door yesterday. I notice things.', [bye]],
+} };
+T.barnaby = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'Trade’s trade. Whatever else has changed, that hasn’t.' : 'Goods and sundries. If you can carry it and pay for it, it’s yours.'), [shop('barnaby'), ['Any news?', 'news'], bye]], news: ['News costs. But this is free: the Crown’s doubled the watch at the north door and halved what they pay for bread. Make of that what you like.', [bye]] } };
+T.oswin = { root: () => 'hub', nodes: {
+  hub: [() => (flag('torn') ? 'I heard it. I was at the altar and I heard it, like a page being torn out of a bound book.\n\nI am not angry with you. I am writing it down.' : flag('sealed') ? 'The marks are at peace this morning; I felt it before I was told. I have written your name in the day-book, if you will forgive the liberty.' : 'Peace on you, traveller. The oratory is open to any who come down off that hill. Few do.'), [
+    ['You keep a record of the north door.', 'record'], ['A blessing, Brother.', 'bless'], bye]],
+  record: ['Eleven years. Not as a mage — I’ve no gift for it — as a clerk. Someone ought to write down what a thing looked like before it changed.\n\nTake the eleventh volume. I have it by heart. And if you go north, tell whoever will listen: the binding is not being strained. It is being edited.', [['I’ll remember.', null]], () => { if (!count('book_oswin') && !S.c.read.book_oswin) give('book_oswin'); }],
+  bless: ['Go carefully, and come back the way you went. That is all any blessing has ever meant.', [bye], () => { const p = G.player; p.stam = p.stamMax; }],
+} };
+T.sera = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'Whatever you did in there, the night watch is paying for it. Three of them at the bridge before dawn. Move along.' : flag('sealed') ? 'Quiet night. First in a year. I don’t trust it, but I’ll take it.' : 'State your business. No — I heard. The crypt hill. I’ll be watching you until I’m sure, and I’m not quick to be sure.'), [['What are you watching for?', 'watch'], bye]], watch: ['The uncleared, by night. Wolves, by day, since something started driving them down out of the Greywood. And strangers. Keep to the road and we’ll not quarrel.', [bye]] } };
+T.nessa = { root: () => 'hub', nodes: { hub: ['The Hammer and Sheaf. A bed’s five, the stew’s in the price, and the fire’s free to look at.', [['A bed for the night. (5 gold)', 'bed', () => S.c.gold >= 5], ['A bed for the night. (5 gold)', 'poor', () => S.c.gold < 5], ['What do people say?', 'say'], bye]],
+  bed: ['Up the stair, on the left. Mind the third step.', [], () => { pay(5); G.emit('rest', 'inn'); }], poor: ['Five, I said. I’m not the oratory.', [bye]],
+  say: [() => (flag('torn') ? 'They say the sky’s wrong. They say it loudly, and then they look at the door and say it quietly.' : 'That Tom’s wheat is coming up grey by the old crypt. That the Crown’s man at the north door hasn’t slept since midsummer. That somebody walked down off the crypt hill — but you’d know about that.'), [bye]] } };
+T.tom = { root: () => (q('grey_wheat') === 0 ? 'ask' : q('grey_wheat') === 10 ? 'wait' : q('grey_wheat') === 20 ? 'done' : 'after'), nodes: {
+  ask: ['Four ewes this month. Four. Wolves, out of the Greywood, east over the river — there’s an old one leads them, grey as a stone wall. And the wheat by the crypt’s coming up grey as well, but nobody wants to hear about that.', [['I’ll deal with the wolf.', null, null, () => setStage('grey_wheat', 10)], ['Grey wheat?', 'wheat'], bye]],
+  wheat: ['Grey. In the ear. Mills fine and bakes like ash. I showed Barnaby and he asked what I wanted for it.', [['I’ll deal with the wolf.', null, null, () => setStage('grey_wheat', 10)], bye]],
+  wait: ['Over the bridge and north along the road. When the door fills the sky ahead of you, strike east into the trees, where the oaks go yellow. You’ll hear them before you see them.', [bye]],
+  done: ['That’s him. That’s the old one.\n\n…He’s thin. Look at him. They’re all thin. Something’s driving them down out of the high wood, and it isn’t hunger for mutton.\n\nHere. It’s what I have.', [['Keep well, Tom.', null]], () => { earn(40); give('wolf_charm'); setStage('grey_wheat', 100); }],
+  after: [() => (flag('torn') ? 'Wheat’s gone grey to the hedge now. All of it. I’m not blaming anybody. I’m just saying when.' : 'Quiet nights, since. I keep waking up anyway.'), [bye]] } };
+T.finn = { root: () => 'hub', nodes: { hub: [() => `${S.c.name.toUpperCase()}! Are you the one from the CRYPT? Did you see a ghost? Sera says there’s no ghosts, but Sera says there’s no everything.`, [['No ghosts. Just me.', 'me'], ['Seen anything strange yourself?', 'strange'], bye]],
+  me: ['That’s what a ghost would say.', [bye]],
+  strange: ['There’s a BOX behind the waterfall. Up past the north door, where the river comes off the cliff. I saw it shine. I’m not allowed up there. You’re allowed everywhere; you’ve got a SWORD.', [['Behind the waterfall. I’ll look.', null, null, () => setFlag('finn_tip')]]] } };
+T.captain = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'I’ve sent to Ironhaven. They’ll want a name. I gave them a description. Stay where I can see you.' : flag('sealed') ? 'My watch slept last night. All of them, at once, and nothing came out. I don’t know what you did. I’ve put it in the report as “weather.”' : 'The Crown holds this door. Nobody goes in but by my leave, and I don’t give it — Bram sent you? Then go in. It’s your funeral and his conscience.'), [['What’s inside?', 'inside'], ['May I rest at your fire?', 'fire'], bye]],
+  inside: ['A nave. Longer than any church you’ve stood in, and older than the word. The dead in it were our people once — the ones who went in and were never cleared out. Hence the name. And at the far end, a keeper. We don’t go that far.', [bye]],
+  fire: ['Sit. The Crown can spare a fire.', [], () => G.emit('rest', 'camp')] } };
+T.guard = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'Keep walking.' : 'Mind the door. It minds you.'), [bye]] } };
+T.sigil = { root: () => (S.w.sigil === 'seal' ? 'sealed' : S.w.sigil === 'tear' ? 'torn' : 'first'), nodes: {
+  first: ['A ring of marks, cut a hand deep in the floor and filled with slow amber light. Edna’s rubbing matches it — almost. Strokes have been lengthened since. A circle has been closed that was open.\n\nIt is warm. It knows your hand is there.\n\nYou find you know two things you could do.', [['Mend it. Draw the strokes back as Edna drew them.', null, null, () => chooseSigil('seal')], ['Take what it holds.', null, null, () => chooseSigil('tear')], ['Leave it, for now.', null]]],
+  sealed: ['The ring is as Edna drew it. The light in it is steady and asks nothing.', [['Leave it.', null]]],
+  torn: ['The marks have run like wax. What is left in the ring is thin, and yours.\n\nIt could be put back. It would cost you the word you took.', [['Mend it. Give the word back.', null, null, () => chooseSigil('seal')], ['Leave it.', null]]],
+} };
+T.board = { name: 'The Notice Board', title: 'Ashenmoor', root: () => 'hub', nodes: {
+  hub: ['Three notices, pinned one over another, and the oldest gone the colour of tea.', [['The Crown’s notice.', 'crown'], ['The one in a farmer’s hand.', 'tom'], ['The old one underneath.', 'old'], ['Step away.', null]]],
+  crown: ['BY ORDER. The door in the north wall is held by the Crown. Entry is by leave of the Warden of the camp and at the entrant’s own peril. Bread for the garrison will be bought at the posted rate.\n\nSomeone has written under “posted rate,” in charcoal: half.', [['Read the others.', 'hub'], ['Step away.', null]]],
+  tom: ['WOLVES. Four ewes since the new moon. Coin for the old grey one that leads them — ask for Tom, east farm, past the merchant’s wagon.\n\nAnd lower down, smaller: the wheat is coming up grey. Somebody look at it.', [['I’ll see to the wolf.', null, () => q('grey_wheat') === 0, () => setStage('grey_wheat', 10)], ['Read the others.', 'hub'], ['Step away.', null]]],
+  old: ['The ink has all but gone. A list of names, eleven of them, and at the foot: went in at the north door, the spring of the dry year. Not yet cleared.\n\nNobody has taken it down. Nobody has pinned anything over the names.', [['Read the others.', 'hub'], ['Step away.', null]]],
+} };
+T.sigil.name = 'The Ring of Marks';
+export const TALK = T;
+
+// the conversation in hand: the interface draws Talk.view and calls Talk.pick
+export const Talk = {
+  id: null, npc: null, view: null,
+  open(id, npc) {
+    const t = T[id] || T.guard; this.id = id; this.t = t; this.npc = npc || null;
+    this.go(t.root()); if (npc) S.c.met[id] = true;
+    G.emit('talkOpen', this);
+  },
+  go(nid) {
+    const n = this.t.nodes[nid]; if (!n) return this.close();
+    if (n[2]) n[2]();
+    const opts = (n[1] && n[1].length ? n[1] : [bye]).filter((o) => !o[2] || o[2]());
+    this.view = { name: this.npc ? this.npc.name : this.t.name || '', title: this.npc ? this.npc.title : this.t.title || '', text: typeof n[0] === 'function' ? n[0]() : n[0], options: opts.map((o) => o[0]) };
+    this.opts = opts; this.auto = !(n[1] && n[1].length);
+    G.emit('talk', this.view);
+  },
+  pick(i) {
+    const o = this.id && this.opts[i]; if (!o) return; say('ui_tick');
+    if (o[3]) o[3]();
+    const nx = typeof o[1] === 'function' ? o[1]() : o[1];
+    if (nx) this.go(nx); else this.close();
+  },
+  close() { if (!this.id) return; this.id = null; this.view = null; G.emit('talkClose'); },
+};
+
+// ---- what the world tells the quests
+export function wireQuests() {
+  G.on('death', (a, by) => {
+    if (a.team !== 'foe') return;
+    S.c.kills++;
+    if (a.kind === 'dead' && q('first_blood') === 10) { const c = S.c.quests.first_blood; c.n++; G.emit('quest'); if (c.n >= 5) setStage('first_blood', 20); else G.emit('note', `The uncleared: ${c.n} of 5`, 'quest'); }
+    if (a.id === 'alpha' && q('grey_wheat') <= 10) { if (!q('grey_wheat')) setStage('grey_wheat', 10); setStage('grey_wheat', 20); }
+    if (a.id === 'warden') { setFlag('warden_dead'); if (q('strange_markings') === 10) setStage('strange_markings', 20); }
+  });
+  G.on('inv', () => {
+    if (q('moonwort') === 10 && count('moonwort') >= 6) setStage('moonwort', 20);
+    if (q('strongbox') <= 10 && count('strongbox')) { if (!q('strongbox')) setStage('strongbox', 10); setStage('strongbox', 20); }
+  });
+  G.on('hit', (att, tgt, dmg, def) => { if (att.team === 'player') gain(def.spell ? 'arcana' : 'blade', 1 + dmg / 30); });
+  G.on('blocked', (tgt) => { if (tgt.team === 'player') gain('guard', 1.6); });
+  G.on('parry', (tgt) => { if (tgt.team === 'player') { gain('guard', 5); tgt.answer = G.t; } });
+  G.on('dodged', (tgt) => { if (tgt.team === 'player' && !tgt.dodgeCredit) { tgt.dodgeCredit = true; gain('evasion', 4); if (perk('evasion', 75)) tgt.stam = Math.min(tgt.stamMax, tgt.stam + 12); G.emit('note', 'Slipped', 'skill'); } });
+  G.on('rolled', () => { G.player.dodgeCredit = false; });
+  G.on('jumped', () => gain('athletics', 0.35));
+}
+export { ITEMS };

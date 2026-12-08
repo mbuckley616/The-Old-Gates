@@ -1,0 +1,181 @@
+/* global THREE */
+// What sits over the world while you play: the three bars, the compass, the small map, what is asked of you,
+// what you just gained, who you are talking to, and how hurt the thing in front of you is.
+import { G, say } from '../game/ctx.js';
+import * as Land from '../world/land.js';
+import { S, SKILLS } from '../game/state.js';
+import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
+import { MARKS } from '../world/layout.js';
+import { angDelta, clamp, damp } from '../core/util.js';
+
+const _v = new THREE.Vector3();
+const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
+const set = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; e.style[k] = v; } };
+const txt = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } };
+
+// the vale drawn small, as a clerk might ink it: paper, a wash for the woods, a line for the road and the river
+function drawMap(n = 512) {
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), img = g.createImageData(n, n), d = img.data, cell = Land.SIZE / n, mb = Land.maskB, MB = Land.MASKB_N;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) * cell - Land.HALF, z = (j + 0.5) * cell - Land.HALF, h = Land.heightAt(x, z), hx = Land.heightAt(x + cell, z), hz = Land.heightAt(x, z + cell);
+    const f = mb[(Math.min(MB - 1, Math.floor(j * MB / n)) * MB + Math.min(MB - 1, Math.floor(i * MB / n))) * 4] / 255;
+    const sl = clamp((h - hx + (h - hz) * 0.6) / cell * 0.6, -1, 1), road = Land.maskAt(x, z, 0), cob = Land.maskAt(x, z, 1);
+    let r = 214, gg = 196, b = 150;
+    const lift = clamp(h / 260, 0, 1); r -= lift * 46; gg -= lift * 50; b -= lift * 44;
+    r -= f * 50; gg -= f * 34; b -= f * 52;
+    const sh = 1 + sl * 0.5; r *= sh; gg *= sh; b *= sh;
+    if (h < 0.02) { r = 128; gg = 148; b = 150; } else if (h < 0.5) { r = 170; gg = 172; b = 150; }
+    const k = Math.max(road, cob * 0.7); r += (122 - r) * k; gg += (88 - gg) * k; b += (52 - b) * k;
+    const o = (j * n + i) * 4; d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+export const HUD = {
+  init(root) {
+    const h = this.root = el('div', 'hud', root); h.style.opacity = '0';
+    // vitals
+    const v = el('div', 'vitals', h);
+    this.bars = {};
+    for (const k of ['hp', 'st', 'mp']) { const b = el('div', 'bar ' + k, v); const ghost = el('i', 'ghost', b), fill = el('i', 'fill', b); this.bars[k] = { b, ghost, fill, g: 1 }; }
+    this.flasks = el('div', 'flasks', v); this.spell = el('div', 'spell', v);
+    this.lvl = el('div', 'lvl', v);
+    // compass
+    const c = this.compass = el('div', 'compass', h); this.cItems = [];
+    for (const [t, yaw, big] of [['N', 0, 1], ['NE', -Math.PI / 4, 0], ['E', -Math.PI / 2, 1], ['SE', -Math.PI * 0.75, 0], ['S', Math.PI, 1], ['SW', Math.PI * 0.75, 0], ['W', Math.PI / 2, 1], ['NW', Math.PI / 4, 0]]) this.cItems.push({ e: el('span', big ? 'card' : 'card small', c, t), yaw });
+    this.cMarks = []; for (let i = 0; i < 4; i++) this.cMarks.push(el('span', 'mark', c, '◆'));
+    this.place = el('div', 'place', h);
+    // small map and what is asked
+    const m = el('div', 'mini', h); this.mini = el('canvas', '', m); this.mini.width = this.mini.height = 168; this.mctx = this.mini.getContext('2d'); this.miniBox = m;
+    this.track = el('div', 'track', h);
+    this.notes = el('div', 'notes', h);
+    this.banner = el('div', 'banner', h); this.bTitle = el('div', 'b-title', this.banner); this.bSub = el('div', 'b-sub', this.banner); this.bq = []; this.bt = 0;
+    this.prompt = el('div', 'prompt', h); this.grab = el('div', 'grab', h, 'Click to take up the sword');
+    this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1;
+    this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b) }); }
+    this.ret = el('div', 'reticle', h);
+    this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
+    // talk
+    const t = this.talk = el('div', 'talk', root); this.tName = el('div', 't-name', t); this.tTitle = el('div', 't-title', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
+    this.intro = el('div', 'intro', root);
+    this.dead = el('div', 'deadmsg', root, '<div>You have fallen</div><span>The road remembers where you last rested.</span>');
+    this.map = drawMap();
+    G.mapCanvas = this.map;
+
+    G.on('note', (text, kind) => { if (text) this.note(text, kind); });
+    G.on('banner', (a, b) => { this.bq.push([a, b]); });
+    G.on('talk', (view) => this.showTalk(view));
+    G.on('talkClose', () => { this.talk.classList.remove('on'); });
+    G.on('nostam', () => { const b = this.bars.st.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
+    G.on('quest', () => (this.trackDirty = true)); G.on('inv', () => (this.trackDirty = true));
+    addEventListener('keydown', (e) => {
+      if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space' ? (this.nOpts === 1 ? 1 : -1) : 0; if (n > 0) { e.preventDefault(); this.pickAt = performance.now(); Talk.pick(n - 1); } else if (n < 0) this.typed = 1e9; return; }
+      if (e.code === 'KeyH' && G.started) { this.hintT = this.hintT > 0 ? 0 : 20; }
+    });
+    this.trackDirty = true; this.hintT = 0; this.pt = 0; this.typed = 0; this.full = ''; this.placeT = 0; this.lastPlace = '';
+  },
+  note(text, kind) {
+    const e = el('div', 'note ' + (kind || ''), this.notes, text); while (this.notes.children.length > 6) this.notes.firstChild.remove();
+    setTimeout(() => e.classList.add('out'), 4200); setTimeout(() => e.remove(), 5200);
+  },
+  showTalk(view) {
+    txt(this.tName, view.name); txt(this.tTitle, view.title || ''); this.full = view.text; this.typed = 0; this.tText.textContent = '';
+    this.tOpts.innerHTML = ''; this.nOpts = view.options.length;
+    view.options.forEach((o, i) => { const b = el('button', 't-opt', this.tOpts, `<i>${i + 1}</i>${o}`); b.onclick = () => Talk.pick(i); b.onmouseenter = () => say('ui_tick', null, 0.3); });
+    this.talk.classList.add('on'); this.tOpts.classList.remove('show');
+  },
+  // lines on black before the world: resolves when they have been read
+  showIntro(lines, done) {
+    const I = this.intro; I.innerHTML = ''; I.classList.add('on');
+    lines.forEach((l, i) => { const p = el('p', '', I, l); setTimeout(() => p.classList.add('in'), 500 + i * 1900); });
+    const k = el('small', '', I, 'press any key'); setTimeout(() => k.classList.add('in'), 600 + lines.length * 1900);
+    let ended = false;
+    const end = () => { if (ended) return; ended = true; removeEventListener('keydown', key); I.removeEventListener('click', end); I.classList.add('out'); setTimeout(() => { I.classList.remove('on', 'out'); I.innerHTML = ''; }, 1500); done(); };
+    const key = (e) => { if (performance.now() - t0 > 900) { e.preventDefault(); end(); } }, t0 = performance.now();
+    addEventListener('keydown', key); I.addEventListener('click', end);
+  },
+  placeName(name) { if (name === this.lastPlace) return; this.lastPlace = name; if (!name) return; txt(this.place, name); this.placeT = 4.5; },
+
+  update(dt) {
+    const p = G.player, cam = G.camera, on = G.started && !G.cinematic && !Talk.id;
+    set(this.root, 'opacity', on ? '1' : '0'); if (!G.started) return;
+    // ---- bars
+    const B = this.bars, vals = { hp: [p.hp, p.hpMax], st: [p.stam, p.stamMax], mp: [p.mp, p.mpMax] };
+    for (const k in B) {
+      const b = B[k], f = clamp(vals[k][0] / vals[k][1], 0, 1); b.g = f > b.g ? f : damp(b.g, f, 2.2, dt);
+      set(b.b, 'width', Math.round(110 + vals[k][1] * 1.5) + 'px'); set(b.fill, 'width', (f * 100).toFixed(1) + '%'); set(b.ghost, 'width', (b.g * 100).toFixed(1) + '%');
+    }
+    B.hp.b.classList.toggle('low', p.hp < p.hpMax * 0.3);
+    const fl = p.flasks + '/' + p.flaskMax; if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>R</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' : ''}"></i>`).join(''); }
+    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? 'F  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
+    txt(this.lvl, S.c.pending > 0 ? 'A level waits in your book (K)' : '');
+    // ---- compass
+    const cy = G.cam.yaw, W = 460, K = W / 2.2;
+    for (const it of this.cItems) { const x = -angDelta(cy, it.yaw) * K; set(it.e, 'transform', `translateX(${x.toFixed(1)}px)`); set(it.e, 'opacity', Math.abs(x) > W / 2 - 14 ? '0' : '1'); }
+    const marks = this.marks();
+    this.cMarks.forEach((e, i) => {
+      const m = marks[i]; if (!m) { set(e, 'opacity', '0'); return; }
+      const x = clamp(-angDelta(cy, Math.atan2(-(m.x - p.pos.x), -(m.z - p.pos.z))) * K, -W / 2 + 12, W / 2 - 12), d = Math.hypot(m.x - p.pos.x, m.z - p.pos.z);
+      set(e, 'transform', `translateX(${x.toFixed(1)}px)`); set(e, 'opacity', d < 4 ? '0' : '1'); e.classList.toggle('main', !!m.main);
+    });
+    if (this.placeT > 0) { this.placeT -= dt; set(this.place, 'opacity', String(clamp(Math.min(this.placeT, 4.5 - this.placeT) * 1.5, 0, 1))); } else set(this.place, 'opacity', '0');
+    // ---- small map
+    this.pt -= dt; if (this.pt <= 0) { this.pt = 0.1; this.drawMini(marks); }
+    if (this.trackDirty) { this.trackDirty = false; const a = active().slice(-3).reverse(); this.track.innerHTML = a.map((q) => `<div class="tq"><b>${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
+    // ---- banner
+    if (this.bt > 0) { this.bt -= dt; if (this.bt <= 0) this.banner.classList.remove('on'); }
+    else if (this.bq.length && this.bt <= -0.5 && !Talk.id && !G.panelOpen) { const [a, b] = this.bq.shift(); txt(this.bTitle, a || ''); txt(this.bSub, b || ''); this.banner.classList.toggle('minor', !a); this.banner.classList.add('on'); this.bt = a ? 3.6 : 2.8; }
+    else this.bt -= dt;
+    // ---- prompt
+    const pr = G.prompt && !Talk.id && !G.paused ? G.prompt.label : ''; if (this._pr !== pr) { this._pr = pr; this.prompt.innerHTML = pr ? '<b>E</b>' + pr : ''; this.prompt.classList.toggle('on', !!pr); }
+    // ---- talk: the words arrive as speech does
+    if (Talk.id && this.typed < this.full.length) { this.typed = Math.min(this.full.length, this.typed + dt * 90); this.tText.textContent = this.full.slice(0, Math.floor(this.typed)); if (this.typed >= this.full.length) this.tOpts.classList.add('show'); }
+    // ---- foes
+    const w = innerWidth, hgt = innerHeight; let n = 0;
+    const boss = G.boss && !G.boss.dead ? G.boss : null;
+    this.boss.classList.toggle('on', !!boss);
+    if (boss) { const f = clamp(boss.hp / boss.hpMax, 0, 1); this.bossG = f > this.bossG ? f : damp(this.bossG, f, 1.6, dt); txt(this.bossName, boss.name); set(this.bossFill, 'width', (f * 100).toFixed(1) + '%'); set(this.bossGhost, 'width', (this.bossG * 100).toFixed(1) + '%'); }
+    for (const o of G.foes) {
+      if (n >= this.foeBars.length) break;
+      if (o.dead || o.gone || o.boss || o.zone !== G.zone || (G.t - o.hpShown > 5 && p.target !== o)) continue;
+      o.headPos(_v); _v.y += 0.38 * o.scale; _v.project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1) continue;
+      const fb = this.foeBars[n++]; set(fb.b, 'opacity', '1'); set(fb.b, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`);
+      set(fb.f, 'width', (clamp(o.hp / o.hpMax, 0, 1) * 100).toFixed(0) + '%'); set(fb.p, 'width', (clamp(o.post / o.postMax, 0, 1) * 100).toFixed(0) + '%'); fb.b.classList.toggle('open', o.mode === 'stagger');
+    }
+    for (; n < this.foeBars.length; n++) set(this.foeBars[n].b, 'opacity', '0');
+    const t = p.target;
+    if (t && !t.dead) { t.centre(_v).project(cam); set(this.ret, 'opacity', _v.z < 1 ? '1' : '0'); set(this.ret, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`); } else set(this.ret, 'opacity', '0');
+    this.grab.classList.toggle('on', !G.Input.locked && !G.Input.usedPad && !G.paused && !G.testing && !p.dead);
+    if (this.hintT > 0) this.hintT -= dt; this.hint.classList.toggle('on', this.hintT > 0);
+    this.dead.classList.toggle('on', p.dead && p.deadT > 1.6 && !G.panelOpen);
+  },
+  // where the compass and the map should point: each active quest's mark, the newest first
+  marks() {
+    const out = [], a = active();
+    for (let i = a.length - 1; i >= 0 && out.length < 4; i--) {
+      const st = QUESTS[a[i]].stages[stage(a[i])], m = st && st.mark && MARKS[st.mark]; if (!m) continue;
+      const here = (m.zone || 'vale') === G.zone;
+      // from the vale, a mark inside the gate points at its door; from inside, a mark outside points at the way out
+      out.push(here ? { x: m.x, z: m.z, main: out.length === 0 } : G.zone === 'vale' ? { x: MARKS.gate.x, z: MARKS.gate.z - 26, main: out.length === 0 } : { x: 0, z: 0, main: out.length === 0 });
+    }
+    return out;
+  },
+  drawMini(marks) {
+    const g = this.mctx, n = 168, r = n / 2, p = G.player, span = 150;
+    this.miniBox.classList.toggle('inside', G.zone !== 'vale');
+    g.clearRect(0, 0, n, n); g.save(); g.beginPath(); g.arc(r, r, r - 2, 0, 7); g.clip();
+    const k = n / span, P = (x, z) => [r + (x - p.pos.x) * k, r + (z - p.pos.z) * k];
+    if (G.zone === 'vale') { const s = this.map.width / Land.SIZE; g.drawImage(this.map, (p.pos.x + Land.HALF - span / 2) * s, (p.pos.z + Land.HALF - span / 2) * s, span * s, span * s, 0, 0, n, n); }
+    else { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.fillStyle = '#b39a66'; const a = P(-13, -262), b = P(13, 0); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#5a4128'; g.lineWidth = 1.5; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#b06a1c'; g.beginPath(); g.moveTo(...P(0, -8)); g.lineTo(...P(0, -246)); g.stroke(); g.beginPath(); g.arc(...P(0, -252), 3.3 * k, 0, 7); g.stroke(); }
+    for (const f of G.folk) { if (f.zone !== G.zone) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#2e1c0c'; g.beginPath(); g.arc(q[0], q[1], 2, 0, 7); g.fill(); }
+    for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight') continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
+    for (const m of marks) {
+      let q = P(m.x, m.z); const dx = q[0] - r, dy = q[1] - r, d = Math.hypot(dx, dy), lim = r - 9; if (d > lim) q = [r + dx / d * lim, r + dy / d * lim];
+      g.fillStyle = m.main ? '#b8860b' : '#7a6a4a'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.beginPath(); g.moveTo(q[0], q[1] - 5); g.lineTo(q[0] + 4, q[1]); g.lineTo(q[0], q[1] + 5); g.lineTo(q[0] - 4, q[1]); g.closePath(); g.fill(); g.stroke();
+    }
+    g.translate(r, r); g.rotate(-p.yaw); g.fillStyle = '#7a1f10'; g.strokeStyle = '#f0e0b8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -7); g.lineTo(4.6, 5); g.lineTo(0, 2.4); g.lineTo(-4.6, 5); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  },
+  SKILLS,
+};

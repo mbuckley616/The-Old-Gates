@@ -1,0 +1,143 @@
+// What a save holds, and the rules that change it: what you carry and wear, what you have practised, what you chose.
+// The character's part and the world's part are kept apart (S.c and S.w), so a friend could one day bring theirs to your world.
+import { G, say } from './ctx.js';
+
+export const ITEMS = {
+  rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rusty', dmg: 9, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
+  iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'sword', dmg: 12, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
+  steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'longsword', dmg: 15, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
+  wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', dmg: 11, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
+  warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', dmg: 19, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
+  round_shield: { name: 'Limewood Shield', type: 'shield', block: 1, guard: 0.75, value: 45, desc: 'Board, hide and an iron boss. Behind it a blow is only a noise.' },
+  travel_clothes: { name: 'Traveller’s Clothes', type: 'body', armor: 0.05, value: 10, look: {}, desc: 'What you woke in. Whoever dressed you expected a long road.' },
+  leather_jerkin: { name: 'Boiled Leather Jerkin', type: 'body', armor: 0.14, value: 90, look: { armour: 0x4a3524, pauldron: 0x3a2a1c, bracer: 0x2e2116 }, desc: 'Stiff as a board until it has been rained on twice.' },
+  crown_mail: { name: 'Crown Mail', type: 'body', armor: 0.26, value: 320, look: { armour: 0x7d8288, sleeve: 0x6c7076, pauldron: 0x8d9299, bracer: 0x5d6168, trim: 0xb08c3a, metal: true }, desc: 'Riveted rings under a crimson surcoat band. The Crown does not lend these.' },
+  ash_charm: { name: 'Rowan Charm', type: 'charm', hp: 15, value: 40, desc: 'Edna ties these for children and for fools. She did not say which you were.' },
+  wolf_charm: { name: 'Wolf-tooth Cord', type: 'charm', stam: 15, value: 40, desc: 'The Greywood’s own teeth. You tire a little later with them at your throat.' },
+  draught: { name: 'Healing Draught', type: 'potion', heal: 45, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
+  tonic: { name: 'Stamina Tonic', type: 'potion', stam: 100, value: 14, desc: 'Bitter. For a minute, nothing is heavy.' },
+  bread: { name: 'Barley Loaf', type: 'food', heal: 14, value: 3, desc: 'Yesterday’s, by the feel.' },
+  apple: { name: 'Vale Apple', type: 'food', heal: 7, value: 1, desc: 'Sharp and small.' },
+  moonwort: { name: 'Moonwort', type: 'herb', value: 4, desc: 'Grows where the grass is long and the ground stays wet. Mira will want it.' },
+  wolf_pelt: { name: 'Wolf Pelt', type: 'misc', value: 9, desc: 'Grey, thick, and still smelling of the wood.' },
+  strongbox: { name: 'Corwin’s Strongbox', type: 'quest', value: 0, desc: 'Locked, heavy, and not yours. It does not rattle like coin.' },
+  rubbing: { name: 'Charcoal Rubbing', type: 'quest', value: 0, desc: 'Edna’s, thirty years old: a ring of marks that are not letters and are certainly writing.' },
+  edna_account: { name: 'Edna’s Account', type: 'quest', value: 0, desc: 'Four close-written pages and the rubbing folded inside, for a man named Aldwyn in Ironhaven.' },
+  book_stones: { name: 'A Shepherd’s Reckoning', type: 'book', value: 12, desc: 'A thin herd-book with notes in the margins.', text: 'Counted at the spring wash: fourscore and three. Counted at the fall: fourscore and one, and the two were not taken by wolf, for a wolf leaves something.\n\nMy father’s father said the door in the north wall was shut when the first forge was lit here, and that it is not a door men made. I have grazed under it forty years. The sheep will not lie down within a stone’s throw of it. Sheep are not clever. I have decided to be no cleverer than my sheep.' },
+  book_oswin: { name: 'Oratory Day-book, vol. XI', type: 'book', value: 0, desc: 'Brother Oswin’s record, in a small formal hand.', text: 'Eleventh year of the record. The marks inside the north door have not changed in my lifetime nor, by the old book, in the two lifetimes before. This spring they changed.\n\nI do not say they were broken. A broken thing is plain. These were altered — a stroke lengthened here, a ring closed there — as a clerk amends a deed. Someone is not straining at what binds that place. Someone is editing it.\n\nI have told Edna. Edna said, “I know,” which is the most frightening thing she has ever said to me.' },
+};
+for (const k in ITEMS) ITEMS[k].id = k;
+
+export const SKILLS = {
+  blade: { name: 'Blade', desc: 'Raised by landing blows. Each level adds to the harm your weapon does.', perks: [[25, 'Follow-through', 'The third blow of a chain strikes a quarter harder.'], [50, 'Breaker', 'Heavy blows shake a foe’s footing half again as much.'], [75, 'The Opening', 'A blow into a staggered foe strikes half again as hard.'], [100, 'Unbroken', 'Light blows cost a third less breath.']] },
+  guard: { name: 'Guard', desc: 'Raised by blocking and by turning blows aside.', perks: [[25, 'Braced', 'Blocking costs a quarter less stamina.'], [50, 'Quick Wrists', 'The moment in which a blow can be turned is longer.'], [75, 'Answer', 'After turning a blow, your next strike lands half again as hard.'], [100, 'The Wall', 'Nothing gets past a raised guard.']] },
+  evasion: { name: 'Evasion', desc: 'Raised by rolling through blows that would have landed.', perks: [[25, 'Light Feet', 'Rolling costs a quarter less stamina.'], [50, 'Slip', 'You are untouchable a little longer in a roll.'], [75, 'Second Wind', 'Slipping a blow gives back a little stamina.'], [100, 'Smoke', 'Rolling costs half.']] },
+  athletics: { name: 'Athletics', desc: 'Raised by running hard, jumping, and long roads.', perks: [[25, 'Deep Lungs', 'Fifteen more stamina.'], [50, 'Long Stride', 'You run a little faster.'], [75, 'Recover', 'Stamina returns a fifth faster.'], [100, 'Tireless', 'Thirty more stamina.']] },
+  arcana: { name: 'Arcana', desc: 'Raised by speaking the old words and having them answer.', perks: [[25, 'Thrift', 'The old words cost a fifth less.'], [50, 'Clear Voice', 'They answer a quarter more strongly.'], [75, 'Deep Well', 'Twenty more magicka.'], [100, 'Fluent', 'Magicka returns twice as fast.']] },
+  speech: { name: 'Speech', desc: 'Raised by trading, and by talking people round.', perks: [[25, 'Fair Dealing', 'Prices are a tenth kinder.'], [50, 'Plain Talk', 'People believe you more readily.'], [75, 'Known Face', 'Prices are a fifth kinder.'], [100, 'Silver', 'Merchants pay what a thing is worth.']] },
+};
+for (const k in SKILLS) SKILLS[k].id = k;
+export const need = (lv) => 4 + lv * 0.8;
+
+const fresh = () => ({
+  c: {
+    name: 'Wanderer', level: 1, ups: 0, pending: 0, bonus: { hp: 0, stam: 0, mp: 0 },
+    skills: { blade: [15, 0], guard: [15, 0], evasion: [15, 0], athletics: [15, 0], arcana: [10, 0], speech: [15, 0] },
+    gold: 12, inv: [['rusty_sword', 1], ['travel_clothes', 1], ['bread', 2]], equip: { weapon: 'rusty_sword', shield: null, body: 'travel_clothes', charm: null },
+    spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {},
+  },
+  w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null },
+});
+export const S = fresh();
+export function newGame() { const f = fresh(); S.c = f.c; S.w = f.w; }
+export const flag = (k) => S.w.flags[k];
+export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
+export const skill = (k) => S.c.skills[k][0];
+export const perk = (k, at) => S.c.skills[k][0] >= at;
+
+// ---- carrying and wearing
+export const count = (id) => { const e = S.c.inv.find((q) => q[0] === id); return e ? e[1] : 0; };
+export function give(id, n = 1, quiet) {
+  const e = S.c.inv.find((q) => q[0] === id); if (e) e[1] += n; else S.c.inv.push([id, n]);
+  if (!quiet) { G.emit('note', (n > 1 ? n + ' × ' : '') + ITEMS[id].name, 'gain'); say('pickup'); }
+  G.emit('inv');
+}
+export function take(id, n = 1) {
+  const i = S.c.inv.findIndex((q) => q[0] === id); if (i < 0 || S.c.inv[i][1] < n) return false;
+  S.c.inv[i][1] -= n; if (S.c.inv[i][1] <= 0) { S.c.inv.splice(i, 1); for (const s in S.c.equip) if (S.c.equip[s] === id) S.c.equip[s] = null; recalc(); }
+  G.emit('inv'); return true;
+}
+export function earn(n, quiet) { S.c.gold += n; if (!quiet && n > 0) { G.emit('note', n + ' gold', 'gain'); say('coin'); } G.emit('inv'); }
+export function pay(n) { if (S.c.gold < n) return false; S.c.gold -= n; say('coin'); G.emit('inv'); return true; }
+const SLOT = { weapon: 'weapon', shield: 'shield', body: 'body', charm: 'charm' };
+export function equip(id) {
+  const it = ITEMS[id], slot = SLOT[it.type]; if (!slot || !count(id)) return false;
+  S.c.equip[slot] = S.c.equip[slot] === id && slot !== 'weapon' ? null : id;
+  say('equip'); recalc(true); G.emit('inv'); return true;
+}
+export function useItem(id) {
+  const it = ITEMS[id], p = G.player; if (!count(id)) return false;
+  if (it.type === 'potion' || it.type === 'food') {
+    if (it.heal && p.hp >= p.hpMax && !it.stam) { G.emit('note', 'You are not hurt.'); say('deny'); return false; }
+    if (it.heal) p.hp = Math.min(p.hpMax, p.hp + it.heal);
+    if (it.stam) p.stam = Math.min(p.stamMax, p.stam + it.stam);
+    take(id, 1); say(it.type === 'potion' ? 'potion' : 'pickup'); G.fx?.heal(p); return true;
+  }
+  if (it.type === 'book') { S.c.read[id] = true; G.emit('read', it); return true; }
+  return equip(id);
+}
+export const price = (id, selling) => {
+  const v = ITEMS[id].value, k = perk('speech', 75) ? 0.2 : perk('speech', 25) ? 0.1 : 0;
+  return selling ? Math.max(1, Math.floor(v * (perk('speech', 100) ? 1 : 0.45 + k))) : Math.ceil(v * (1.25 - k));
+};
+
+// ---- what the body can do follows from what is worn and what has been practised
+export function recalc(look) {
+  const p = G.player, c = S.c; if (!p) return;
+  const w = ITEMS[c.equip.weapon], sh = ITEMS[c.equip.shield], b = ITEMS[c.equip.body], ch = ITEMS[c.equip.charm];
+  const hp0 = p.hpMax;
+  p.hpMax = 100 + c.bonus.hp + (ch && ch.hp || 0);
+  p.stamMax = 100 + c.bonus.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
+  p.mpMax = 40 + c.bonus.mp + (perk('arcana', 75) ? 20 : 0);
+  if (p.hpMax > hp0) p.hp += p.hpMax - hp0; p.hp = Math.min(p.hp, p.hpMax);
+  p.power = (w ? w.dmg : 4) * (1 + (skill('blade') - 15) * 0.009);
+  p.postK = (w && w.post || 1);
+  p.armor = (b ? b.armor : 0) + (sh ? 0.03 : 0);
+  p.blockRate = sh ? sh.block : perk('guard', 100) ? 1 : 0.8;
+  p.guardCost = (sh ? sh.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
+  p.parryBonus = perk('guard', 50) ? 0.06 : 0;
+  p.rollCost = 17 * (perk('evasion', 100) ? 0.5 : perk('evasion', 25) ? 0.75 : 1);
+  p.slip = perk('evasion', 50) ? 0.06 : 0;
+  p.speedK = perk('athletics', 50) ? 1.07 : 1;
+  p.regenK = perk('athletics', 75) ? 1.2 : 1;
+  p.flaskMax = 3 + (flag('flask4') ? 1 : 0);
+  if (look) {
+    const wm = w ? w.mesh : null, s = !!sh;
+    const spec = { ...p.base, ...(b && b.look || {}) };
+    p.weapon = wm; p.shield = s; p.glowBlade = !!(w && w.glow); p.rebuild(spec);
+  }
+}
+
+// ---- practice
+export function gain(k, amt) {
+  const s = S.c.skills[k]; if (!s || s[0] >= 100) return;
+  s[1] += amt;
+  while (s[1] >= need(s[0]) && s[0] < 100) {
+    s[1] -= need(s[0]); s[0]++;
+    G.emit('note', SKILLS[k].name + ' ' + s[0], 'skill'); say('skillup');
+    const pk = SKILLS[k].perks.find((q) => q[0] === s[0]); if (pk) G.emit('banner', pk[1], SKILLS[k].name + ' ' + s[0] + ' — ' + pk[2]);
+    if (++S.c.ups >= 5) { S.c.ups = 0; S.c.level++; S.c.pending++; G.emit('banner', 'Level ' + S.c.level, 'Open your character sheet (K) to choose what grows.'); say('levelup'); }
+    recalc();
+  }
+  G.emit('skills');
+}
+export function levelChoice(which) {
+  if (S.c.pending <= 0) return;
+  S.c.pending--; S.c.bonus[which] += which === 'mp' ? 8 : 10; recalc();
+  const p = G.player; p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; say('heal'); G.emit('skills');
+}
+
+// ---- the journal: dated, in the hand of whoever is keeping it
+export function note(text, quest) { S.c.journal.push({ day: S.w.day, hour: S.w.hour, text, quest: quest || null }); G.emit('journal'); }
+export const dayName = (d) => ['Luan', 'Máirt', 'Céadaoin', 'Déardaoin', 'Aoine', 'Satharn', 'Domhnach'][(d - 1) % 7];
+export const dateLine = (d, h) => `${dayName(d)}, day ${d} — ${h < 5 ? 'before dawn' : h < 11 ? 'morning' : h < 14 ? 'midday' : h < 18 ? 'afternoon' : h < 21 ? 'evening' : 'night'}`;

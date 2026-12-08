@@ -1,0 +1,169 @@
+/* global THREE */
+// Boot: build the vale and the hall, put the people and the foes in them, and run the frame.
+import * as Land from './world/land.js';
+import { U, buildSharedTextures } from './render/shared.js';
+import { Terrain } from './render/terrain.js';
+import { Sky } from './render/sky.js';
+import { Grass } from './render/grass.js';
+import { Water } from './render/water.js';
+import { Flora } from './render/flora.js';
+import { Post } from './render/post.js';
+import { G } from './game/ctx.js';
+import { Input } from './core/input.js';
+import { Zones } from './world/collide.js';
+import { Player, Cam } from './actors/player.js';
+import { sweep } from './game/combat.js';
+import { buildVale } from './world/build.js';
+import { buildHall } from './world/hall.js';
+import { FX } from './fx/fx.js';
+import { spawnFolk } from './actors/folk.js';
+import { HUD } from './ui/hud.js';
+import { Play, startNew, continueGame, fadeTo } from './game/play.js';
+import { Save } from './game/save.js';
+import { S } from './game/state.js';
+import './dev.js';
+
+// shadows fade out toward the edge of the sun's box instead of ending on a line
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+  'return mix( 1.0, shadow, shadowIntensity );',
+  'vec2 e_ = abs( shadowCoord.xy * 2.0 - 1.0 ); float fd_ = smoothstep( 0.78, 1.0, max( e_.x, e_.y ) ); return mix( 1.0, mix( shadow, 1.0, fd_ ), shadowIntensity );');
+
+function apart(a, b) {
+  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, min = (a.radius + b.radius) * 0.92, d2 = dx * dx + dz * dz;
+  if (d2 >= min * min || Math.abs(a.pos.y - b.pos.y) > 1.6) return;
+  const d = Math.sqrt(d2), k = min - d, nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, wb = a.mass / (a.mass + b.mass);
+  a.pos.x -= nx * k * (1 - wb); a.pos.z -= nz * k * (1 - wb); b.pos.x += nx * k * wb; b.pos.z += nz * k * wb;
+}
+
+const canvas = document.getElementById('view'), ui = document.getElementById('ui');
+window.G = G;
+
+async function boot() {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.info.autoReset = false;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 12000);
+  Object.assign(G, { renderer, scene, camera, Land, U, Input, Zones, S, Save });
+
+  G.landMs = Land.buildLand();
+  buildSharedTextures();
+  G.sky = new Sky(scene);
+  G.terrain = new Terrain(scene);
+  G.grass = new Grass(scene, 1);
+  G.water = new Water(scene, G.sky);
+  G.flora = new Flora(scene, 1);
+  for (const t of G.flora.trees) Zones.vale.circle(t.x, t.z, t.r);
+  for (const r of G.flora.rockList) Zones.vale.circle(r.x, r.z, r.r * 0.85, r.y - 2, r.top);
+  G.built = buildVale(scene);
+  G.hall = buildHall(scene);
+  G.post = new Post(renderer);
+  G.fx = new FX(scene, ui);
+  for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale';
+  G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires]; G.fx.lamps = G.built.lamps;
+
+  Input.init(canvas);
+  canvas.addEventListener('click', () => { if (G.started && !G.paused && !G.talking && !G.cinematic) Input.capture(); });
+  G.cam = new Cam(camera);
+  G.player = new Player(Land.PLACES.spawn.x, Land.PLACES.spawn.z);
+  G.actors.push(G.player);
+  spawnFolk();
+  HUD.init(ui); G.hud = HUD;
+  Play.init();
+  // what is underfoot, for the sound of a step
+  G.surfaceAt = (x, z) => {
+    if (G.zone !== 'vale') return 'step_stone';
+    if (Zones.vale.groundAt(x, z, G.player.pos.y) > Land.heightAt(x, z) + 0.1) return 'step_stone';
+    return Land.maskAt(x, z, 1) > 0.45 ? 'step_stone' : Land.maskAt(x, z, 0) > 0.3 ? 'step_dirt' : 'step_grass';
+  };
+
+  // how much is drawn: three levels, and under them a render scale that gives way when frames run long
+  const full = G.grass.layers.map((l) => l.geometry.instanceCount), cap = Math.min(window.devicePixelRatio || 1, 1.5);
+  let dyn = 1, slow = 0, quick = 0, hold = 0, lastUp = -99;
+  const resize = () => { renderer.setSize(window.innerWidth, window.innerHeight, false); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); G.post.resize(); };
+  G.setQuality = (q) => {
+    G.quality = q;
+    renderer.setPixelRatio(q === 0 ? Math.min(cap, 0.85) : q === 1 ? Math.min(cap, 1) : cap);
+    G.grass.layers.forEach((l, i) => { l.geometry.instanceCount = Math.round(full[i] * (q === 0 ? 0.3 : q === 1 ? 0.62 : 1)); });
+    G.flora.hiR = q === 0 ? 70 : q === 1 ? 110 : 150; G.flora.lastX = 1e9;
+    G.sky.sun.castShadow = true; G.sky.sun.shadow.radius = q === 0 ? 1.2 : 2.2;
+    G.post.samples = q === 0 ? 0 : q === 1 ? 2 : 4; G.post.scale = dyn; resize();
+  };
+  G.on('settings', (s) => {
+    Input.sens = s.sens || 1; Input.invertY = !!s.invertY;
+    if (G.sound) G.sound.setVolume({ master: s.master, music: s.music, sfx: s.sfx, ambience: s.sfx });
+    if (s.quality !== G.qSet) { G.qSet = s.quality; G.setQuality(s.quality); }
+    G.settings = s;
+  });
+  addEventListener('resize', resize);
+
+  let Panels = null;
+  try { Panels = (await import('./ui/panels.js')).Panels; Panels.init(ui); G.Panels = Panels; } catch (e) { console.error('panels', e); }
+  if (G.qSet === undefined) G.setQuality(2);
+  import('./core/audio.js').then((m) => {
+    G.sound = m.Sound;
+    const go = () => { m.Sound.init(); if (G.settings) m.Sound.setVolume({ master: G.settings.master, music: G.settings.music, sfx: G.settings.sfx, ambience: G.settings.sfx }); };
+    addEventListener('pointerdown', go, { once: true }); addEventListener('keydown', go, { once: true });
+  }).catch((e) => console.error('audio', e));
+
+  // the title: the vale from the crypt hill, the door on the far wall
+  const tp = new THREE.Vector3(36, Land.heightAt(36, 512) + 16, 512), ta = new THREE.Vector3(52, 46, -430);
+  G.cam.frame(tp, ta, 46, 0.01); G.cam.cutK = 1;
+  fadeTo(0, 2.4);
+  if (Panels) Panels.open('title'); else if (!continueGame()) startNew('Wanderer');
+
+  const focus = new THREE.Vector3();
+  let last = performance.now();
+  G.step = (real) => {
+    G.frame++;
+    Input.begin(G.t);
+    let dt = real;
+    if (G.hitstop > 0) { G.hitstop -= real; dt = real * 0.05; }
+    const run = G.started && !G.paused, live = run || !G.started;
+    if (!live) dt = 0;
+    G.dt = dt; G.t += dt; U.uTime.value = G.t;
+    const p = G.player;
+    if (run) {
+      for (const a of G.actors) a.update(dt);
+      for (const a of G.actors) if (a.act && a.hitting()) sweep(a, a.act);
+      // the living do not share ground: foes shoulder each other and you apart (a roll slips through)
+      const F = G.foes;
+      for (let i = 0; i < F.length; i++) {
+        const a = F[i]; if (a.dead || a.zone !== G.zone) continue;
+        for (let j = i + 1; j < F.length; j++) { const b = F[j]; if (!b.dead && b.zone === a.zone) apart(a, b); }
+        if (!p.dead && p.mode !== 'roll') apart(a, p);
+      }
+    } else if (!G.started && G.cam.cut) { G.cam.cut.pos.x = tp.x + Math.sin(G.t * 0.04) * 14; G.cam.cut.pos.y = tp.y + Math.sin(G.t * 0.027) * 3; }
+    G.cam.update(real, p);
+    Play.update(run ? dt : 0, real);
+    if (G.started) focus.copy(p.pos); else focus.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 40);
+    U.uPlayer.value.copy(p.pos);
+    G.sky.update(run ? dt : 0, focus);
+    if (G.zone === 'vale') { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
+    G.fx.update(dt, camera, p);
+    if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
+    HUD.update(real);
+    if (Panels) Panels.update(real);
+    renderer.info.reset();
+    if (!G.noDraw) G.post.render(scene, camera);
+    Input.end();
+  };
+  const loop = (now) => {
+    const dt = Math.min((now - last) / 1000, 0.05), raw = now - last; last = now;
+    G.ms = G.ms ? G.ms * 0.95 + raw * 0.05 : raw;
+    if (!G.manual) {
+      G.step(dt);
+      // the render scale: down when frames run long for a while, back up when there has been room for longer
+      if (document.hasFocus() && raw < 200) {
+        hold -= dt; slow = raw > 21.5 ? slow + dt : Math.max(0, slow - dt * 2); quick = raw < 17.4 ? quick + dt : 0;
+        if (slow > 2.5 && dyn > 0.6) { if (G.t - lastUp < 20) hold = 300; dyn = Math.max(0.6, dyn - 0.12); slow = 0; quick = 0; G.post.scale = dyn; G.post.resize(); }
+        else if (quick > 8 && dyn < 1 && hold <= 0) { dyn = Math.min(1, dyn + 0.12); quick = 0; lastUp = G.t; G.post.scale = dyn; G.post.resize(); }
+      }
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="position:fixed;inset:20px;color:#f88;white-space:pre-wrap;z-index:999">${e.stack}</pre>`); });

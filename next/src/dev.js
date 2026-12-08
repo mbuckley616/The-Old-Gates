@@ -1,0 +1,51 @@
+// For looking at the game without playing it: a sheet of frames in one picture, and a way to hold an action down.
+import { G } from './game/ctx.js';
+import { Input } from './core/input.js';
+
+G.manual = false;
+// run fn(i) for each of n cells, drawing the view into a grid after each
+G.sheet = (n, cols, fn, crop) => {
+  let cv = document.getElementById('sheet');
+  if (!cv) { cv = document.createElement('canvas'); cv.id = 'sheet'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:99;background:#000'; document.body.appendChild(cv); }
+  const src = G.renderer.domElement, rows = Math.ceil(n / cols);
+  cv.width = innerWidth * 1; cv.height = innerHeight * 1;
+  const c = cv.getContext('2d'), cw = cv.width / cols, ch = cv.height / rows;
+  c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height);
+  const k = crop || [0, 0, 1, 1];
+  for (let i = 0; i < n; i++) {
+    fn(i);
+    c.drawImage(src, k[0] * src.width, k[1] * src.height, k[2] * src.width, k[3] * src.height, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
+  }
+};
+G.unsheet = () => document.getElementById('sheet')?.remove();
+G.run = (frames, dt = 1 / 60) => { for (let i = 0; i < frames; i++) G.step(dt); };
+G.hold = (a, on = true) => Input.sim(a, on);
+G.tap = (a) => { Input.sim(a, true); G.step(1 / 60); Input.sim(a, false); };
+// what went wrong on this page load, short enough to read back
+G.errs = [];
+const logErr = (m) => { if (G.errs.length < 40) G.errs.push(String(m).slice(0, 400)); };
+addEventListener('error', (e) => logErr((e.message || 'error') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+addEventListener('unhandledrejection', (e) => logErr('rejected: ' + (e.reason && e.reason.stack || e.reason)));
+const cerr = console.error.bind(console);
+console.error = (...a) => { logErr(a.map((x) => (x && x.stack) || x).join(' ')); cerr(...a); };
+// put the player somewhere, facing somewhere
+G.go = (x, z, yaw) => { const p = G.player; p.pos.set(x, G.zone === 'vale' ? G.Land.heightAt(x, z) : 0, z); p.vel && p.vel.set(0, 0, 0); if (yaw !== undefined) { p.yaw = yaw; G.cam.yaw = yaw; } };
+// straight into a new game, past the title and the lines on black
+G.quick = (name = 'Wanderer') => { G.manual = true; G.testing = true; const b = document.querySelector('.pn-begin'); if (b && G.Panels && G.Panels.current === 'title') b.click(); else G.emit('newGame', name); G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(300, 1 / 30); return G.errs; };
+// a plain fighter for testing a foe: closes, strikes, rolls away from what it sees coming. Returns what happened.
+G.bot = (id, secs = 60, skill = 0.7) => {
+  const p = G.player, f = G.foes.find((x) => x.id === id), out = { hits: 0, rolls: 0, t: 0 }; if (!f) return 'no foe';
+  let hp0 = p.hp, cool = 0, seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  G.noDraw = true;
+  for (let i = 0; i < secs * 60 && !p.dead && !f.dead; i++) {
+    const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); G.cam.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z));
+    cool -= 1 / 60; let fwd = false, back = false;
+    const a = f.act, due = a && a.def.hit ? a.def.hit[0] / (a.rate || 1) - a.t : 9;
+    if (a && due < 0.16 && due > 0 && d < 5 && cool <= 0 && p.mode === 'move') { if (rnd() < skill) { back = true; Input.sim('back', true); G.tap('dodge'); out.rolls++; } cool = 0.5; }
+    else if (d > 2.0) fwd = true; else if (!a && p.mode === 'move' && !p.act && p.stam > 25) G.tap('attack');
+    Input.sim('forward', fwd); if (!back) Input.sim('back', false);
+    G.step(1 / 60); out.t = i / 60;
+  }
+  Input.sim('forward', false); Input.sim('back', false); G.noDraw = false;
+  return { ...out, t: +out.t.toFixed(1), pHp: Math.round(p.hp), lost: Math.round(hp0 - p.hp), foeHp: Math.round(f.hp), foeDead: f.dead, pDead: p.dead, flasks: p.flasks };
+};

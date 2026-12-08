@@ -1,0 +1,64 @@
+# The Old Gates — the fresh start
+
+A from-scratch rebuild of the game as one playable slice: Ashenmoor and its vale, the North Door, and what is inside it.
+Nothing here shares code with the old game in `js/`; it reads the same brief, canon and concept art and starts over.
+
+## Run it
+
+    node next/tools/serve.mjs
+
+then open http://localhost:8765/ in Chrome or Edge. (ES modules need a server; double-clicking `index.html` will not work.)
+
+## Play it
+
+| | |
+|---|---|
+| Move, run, jump, roll | `W A S D`, `Shift`, `Space`, `Q` |
+| Strike; hold for a heavy blow | left mouse |
+| Guard; tap as a blow lands to turn it | right mouse |
+| Lock on | `Tab` or middle mouse |
+| Flask, the old word (once you have one) | `R`, `F` |
+| Use, talk, open | `E` |
+| The book: pack, character, journal, map | `I`, `K`, `J`, `M` |
+| Pause and settings | `Esc` |
+
+A gamepad is read as well (not yet tried on a real one). Three quality levels sit in Settings, and the picture's resolution gives way on its own when frames run long.
+
+## What is in the slice
+
+- **The vale**, 2 km across: the Crypt of First Light on its hill, Ashenmoor (forge, inn, oratory, stalls, fourteen people who
+  talk), Tom's farm, the bridge over An Dearg, the Greywood and its wolves, the old watchtower and the outlaws in it, the
+  falls, the Crown's camp, and the North Door in the wall. A full day and night.
+- **The Dungeon of Shadows**: one long nave, the uncleared kneeling in it, the Warden before the ring of marks.
+- **The main line**, Q0 to Q3 from the canon: Out of the Dark, First Blood (Bram), Strange Markings (Edna), The Merchant
+  Knows (Corwin). At the ring you mend it or take what it holds, and the vale is not the same afterwards.
+- **Side work**: Tom's wolves, Corwin's strongbox (give it back, or don't), Mira's moonwort, chests for those who look.
+- **Fighting**: light chains, held heavy blows, guard and a timed turn, rolls with a moment of safety, posture and ripostes,
+  foes that show what is coming and take turns coming at you.
+- **Growing**: six skills raised by use, perks at 25/50/75/100, a level every five skill gains.
+- **Saving**: two rows, the character and the world, written at rests, doors and now and then.
+
+## How it is put together
+
+`index.html` loads three.js 0.170 (`vendor/`) as a classic script and `src/main.js` as a module. No build step.
+
+- `src/world/` — `land.js` (the heightfield, roads, river, masks), `layout.js` (where everything is), `build.js` (the
+  village, camp, gate, falls), `hall.js` (the nave), `kit.js` (the mesh builder and its surface shader), `collide.js`.
+- `src/render/` — terrain, grass, flora, water, sky, post (HDR, bloom, grade), and the shared material patch.
+- `src/actors/` — `rig.js` and `anim.js` (people, built and animated in code), `player.js`, `foes.js`, `folk.js`, `cape.js`.
+- `src/game/` — `combat.js`, `moves.js`, `state.js` (items, skills, the two save rows), `quests.js` (quests and every
+  line of talk), `play.js` (the flow: doors, rests, death, the interact scan), `save.js`.
+- `src/ui/` — `hud.js`, `panels.js` (the parchment book, shop, title, pause); styles in `ui.css` and `ui/`.
+- `src/core/` — input, audio (everything synthesised, no sound files), utilities.
+
+Rules kept from the old game because they keep co-op possible later: outcome rolls come from seeded streams keyed by place
+and id, shared state changes through named functions, a foe picks its target through `targetOf`, and no timing window is
+under 150 ms.
+
+## Checking it
+
+    node next/tools/smoke.mjs        (from the repository root, where Playwright is installed)
+
+boots the game headless and walks its spine: new game, a talk, a fight, the door, a save taken up again.
+
+From the browser console, `G.quick()` skips to a new game, `G.go(x, z)` moves you, `G.bot('warden')` fights a foe for you.
