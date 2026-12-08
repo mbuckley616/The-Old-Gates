@@ -38,8 +38,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - `src/` — the game (the layout, below). Every path in it is relative: Pages serves the game under `/The-Old-Gates/`.
 - `vendor/three.r170.min.js` — three.js 0.170 as one classic script (`window.THREE`), made by `scripts/three_bundle.py` from
   the pinned module build and never edited by hand; `--check` in CI proves the committed copy.
-- `tools/serve.mjs` — the static server. `tests/` — `run.mjs` (the runner), `lib/kit.mjs` (serves the game and opens headless
-  Chromium on it) and the suites, `<name>.test.mjs`.
+- `tools/` — `serve.mjs` (the static server) and `look.mjs` (draws the look's fixed views; *Judging the look*). `tests/` —
+  `run.mjs` (the runner), `lib/kit.mjs` (serves the game and opens headless Chromium on it) and the suites, `<name>.test.mjs`.
 - `scripts/` — `automerge.mjs` (the merge rule), `tag.py` (the build tag's tool; only the `stamp` workflow runs it),
   `cloud-setup.sh`, `three_bundle.py`.
 - `docs/devlog/NNNN.md` — one file per session, named by the session's number; this game starts at 3150. `docs/devlog.md` is
@@ -87,8 +87,10 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 The whole frame is judged against the art direction (P10b, OG-147 in `docs/art/`): land, sky, light, haze and the village
 together, at **High** quality, never one object against one image and never at software GL's boot quality. A session that
 changes what the world, the village, the sky, the light or the people look like shows before and after beside the panel it
-answers, and says in *Needs eyes* whether the view reads as its panel, is close or is far. The old game's eight fixed views and
-its shot script went with it; fixed views of the vale and a script that renders them are owed here (`G.sheet` is the start).
+answers, and says in *Needs eyes* whether the view reads as its panel, is close or is far. The vale's fixed views are
+`docs/look/vale/views.json` (Session 3158): six of the vale and two of the gate, each paired with the panel it answers.
+`node tools/look.mjs --before=origin/main` draws them at High into `docs/look/vale/`, one sheet a view and `contact.jpg`.
+Change a view only with a note in the devlog. The other folders of `docs/look/` are the old game's.
 
 ## Jump-ins (Michael, 5 Dec 2026)
 Michael tests from links, not by playing through: "It's just the tedium of grinding to get to certain areas in each game to even

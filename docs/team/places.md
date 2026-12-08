@@ -25,7 +25,7 @@ You are the PLACES builder on The Old Gates, Michael Buckley's browser RPG (GitH
 3. With none of those workable: the vale's later `[places]` items (stages 1 to 3), in order. Never a second region before the vale meets the bar in section 3, and nothing under *Later* or *Left behind*.
 
 ## What a places session owes
-- The look is judged whole. After any change to what the world looks like, render the fixed views at High with <the script item 0.2 leaves>, commit the sheet beside the panel it answers, and say in *Needs eyes* whether each view reads as its panel, is close, or is far.
+- The look is judged whole. After any change to what the world looks like, render the fixed views at High with `node tools/look.mjs --before=origin/main`, commit the sheet beside the panel it answers, and say in *Needs eyes* whether each view reads as its panel, is close, or is far.
 - The budgets of section 8 hold at every landing. Give draw calls and triangles in the busiest view, and the load size, in *Verified*. Frames a second mean nothing on software GL: never claim them.
 - Sizes are a person's. One unit is a metre; doors, stairs and tables fit the player; rooms are roomy.
 - Every cliff, wall and gap is built knowing the glide exists (backlog 2.5).
