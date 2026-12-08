@@ -1,0 +1,238 @@
+// The vale's ground truth: heights, river, roads, masks. Data only; rendering reads it.
+// One unit is one metre. North is -z, east is +x. The sea and the river sit at y = 0.
+import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
+
+export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
+
+export const PLACES = {
+  spawn: { x: 6, z: 540 },
+  crypt: { x: 4, z: 566 },
+  village: { x: -40, z: 150, r: 95, y: 7.2 },
+  bridge: { x: 112, z: 30 },
+  camp: { x: 60, z: -394, y: 6.2 },
+  gate: { x: 60, z: -436 },
+  tower: { x: 540, z: -130 },
+  falls: { x: -140, z: -430 },
+  lake: { x: 540, z: 370 },
+  farm: { x: 110, z: 250 },
+};
+
+export const RIVER = spline([[-140, -428], [-128, -380], [-96, -300], [-40, -210], [20, -130], [72, -55], [112, 30], [165, 125], [240, 215], [330, 290], [430, 340], [540, 370]], 4);
+export const ROADS = {
+  main: spline([[2, 552], [6, 500], [-12, 430], [-44, 340], [-52, 250], [-46, 196], [-40, 150], [-22, 104], [30, 62], [84, 38], [112, 30], [140, 20], [158, -40], [150, -120], [122, -210], [92, -300], [66, -356], [60, -400], [60, -438]], 3),
+  east: spline([[158, -40], [230, -52], [320, -40], [420, -70], [490, -108], [536, -128]], 3),
+  west: spline([[-40, 150], [-110, 158], [-200, 150], [-320, 128], [-460, 110], [-620, 70], [-800, 40], [-1000, 30]], 3),
+  farm: spline([[-40, 150], [10, 190], [70, 236], [150, 270], [250, 300], [318, 316]], 3),
+};
+// Tilled and walled fields: centre, half sizes, rotation, kind.
+export const FIELDS = [
+  { x: 74, z: 306, hx: 44, hz: 32, rot: 0.2, kind: 'wheat' },
+  { x: 168, z: 214, hx: 34, hz: 28, rot: -0.15, kind: 'wheat' },
+  { x: -150, z: 262, hx: 40, hz: 30, rot: 0.1, kind: 'pasture' },
+  { x: -18, z: 300, hx: 20, hz: 24, rot: 0.05, kind: 'wheat' },
+];
+
+const heights = new Float32Array(N * N);
+let riverDF = null, riverDT = null;
+const DFN = 513, DFS = SIZE / (DFN - 1);
+let maskData = null;                     // RGBA bytes of mask A at 1 m: R road, G cobble, B crop
+export const MASK_N = 2048;
+export let maskCanvas = null;
+export let maskB = null;                 // 512² RGBA: R forest shade, G flowers, B wet
+export const MASKB_N = 512;
+
+function buildRiverField() {
+  riverDF = new Float32Array(DFN * DFN); riverDT = new Float32Array(DFN * DFN);
+  let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+  for (const p of RIVER) { minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); minz = Math.min(minz, p.z); maxz = Math.max(maxz, p.z); }
+  for (let j = 0; j < DFN; j++) for (let i = 0; i < DFN; i++) {
+    const x = i * DFS - HALF, z = j * DFS - HALF;
+    const k = j * DFN + i;
+    if (x < minx - 90 || x > maxx + 90 || z < minz - 90 || z > maxz + 90) { riverDF[k] = 99; riverDT[k] = 0; continue; }
+    const [d, t] = distToPath(RIVER, x, z);
+    riverDF[k] = d; riverDT[k] = t;
+  }
+}
+function sampleGrid(arr, n, cell, x, z) {
+  const fx = clamp((x + HALF) / cell, 0, n - 1.001), fz = clamp((z + HALF) / cell, 0, n - 1.001);
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+  const k = j * n + i;
+  return (arr[k] * (1 - u) + arr[k + 1] * u) * (1 - v) + (arr[k + n] * (1 - u) + arr[k + n + 1] * u) * v;
+}
+export const riverDist = (x, z) => sampleGrid(riverDF, DFN, DFS, x, z);
+export const riverT = (x, z) => sampleGrid(riverDT, DFN, DFS, x, z);
+
+// The height of the land at any point, on or off the playable square. Analytic, so the far backdrop uses it too.
+export function rawHeight(x, z) {
+  let h = 11 + fbm(x * 0.0023, z * 0.0023, 4, 11) * 15 + fbm(x * 0.0063 + 50, z * 0.0063, 3, 31) * 11 + fbm(x * 0.014, z * 0.014, 3, 23) * 2.8 + fbm(x * 0.05, z * 0.05, 2, 29) * 0.6;
+  h = smax(h, 1.7, 4);
+
+  // the hill you wake on, and the knoll the watchtower keeps
+  h += gauss(Math.hypot(x - 2, (z - 570) * (z < 570 ? 1.0 : 0.6)), 125) * 80;
+  h += gauss(Math.hypot(x - 540, z + 130), 62) * 15;
+
+  // southern hills behind the start, and the western range with the road's pass through it
+  const sz = z + fbm(x * 0.004, 1.7, 2, 3) * 60;
+  const south = smooth(700, 1050, sz);
+  if (south > 0) h += south * (24 + ridged(x * 0.003 + 5, z * 0.003, 5, 44) * 190);
+  const wx = x + fbm(z * 0.004, 7.7, 2, 6) * 60;
+  const west = smooth(-640, -1000, wx) * (1 - 0.8 * gauss(z - 44, 80));
+  if (west > 0) h += west * (30 + ridged(x * 0.003 + 9, z * 0.003, 5, 42) * 260);
+
+  // the lake, and the sea it opens to in the south-east
+  const ld = Math.hypot(x - 540, (z - 370) * 1.15) + fbm(x * 0.01, z * 0.01, 2, 8) * 46;
+  h = lerp(h, 0.7, smooth(330, 250, ld) * 0.85);
+  h = lerp(h, -9, smooth(246, 150, ld));
+  const sea = smooth(640, 940, x) * smooth(-120, 160, z + fbm(x * 0.003, 2.2, 2, 12) * 90);
+  h = lerp(h, -22, sea);
+
+  // the river: a floodplain, then the channel
+  let wet = 0;
+  if (z > -440) {
+    const rd = riverDist(x, z);
+    if (rd < 80) {
+      const w = lerp(6, 11.5, riverT(x, z));
+      wet = smooth(w + 44, w + 5, rd);
+      h = lerp(h, Math.min(h, 1.25), wet * 0.92);
+      h = lerp(h, -2.6, smooth(w, w * 0.25, rd));
+    }
+    const pd = Math.hypot(x + 140, z + 414);
+    wet = Math.max(wet, smooth(44, 20, pd));
+    h = lerp(h, -3.4, smooth(30, 13, pd));
+  }
+
+  // pads: the village on its rise, the camp at the gate's foot
+  const vd = Math.hypot(x + 40, z - 150);
+  h = lerp(h, 7.2 + (h - 7.2) * 0.2, smooth(125, 58, vd));
+  const cd = Math.hypot((x - 60) * 0.8, z + 398);
+  const pad = Math.max(smooth(78, 40, cd), smooth(47, 41.5, Math.abs(x - 60)) * smooth(-520, -511, z) * smooth(-412, -428, z));
+  h = lerp(h, 6.2, pad);
+
+  // the northern wall: a cliff the gate is cut into, and the mountains behind it
+  const calm = smooth(70, 230, Math.abs(x - 60));
+  const nz = z + fbm(x * 0.0045, 3.3, 2, 5) * 46 * calm;
+  let mont = smooth(-440, -1010, nz);
+  h += smooth(-330, -420, nz) * 9 * (1 - pad) * (1 - wet);
+  if (nz < -415) {
+    // two tiers with a ledge between, ribbed into buttresses; one sheer face where the gate stands
+    const rib = fbm(x * 0.03, z * 0.004, 2, 71) * 10 * smooth(45, 130, Math.abs(x - 60));
+    const ledge = (24 + fbm(x * 0.008, 9.1, 2, 73) * 16) * calm;
+    let cliffA = smooth(-420, -436, nz + rib), cliffB = smooth(-436 - ledge, -452 - ledge, nz + rib * 1.7);
+    const notch = smooth(41, 38.5, Math.abs(x - 60)) * smooth(-482, -479, z);
+    const cleft = smooth(9, 5, Math.abs(x + 140)) * smooth(-470, -462, z) * 0.55;
+    const cut = 1 - Math.max(notch, cleft);
+    cliffA *= cut; cliffB *= cut; mont *= 1 - notch;
+    const hA = 52 + fbm(x * 0.011, 4.4, 2, 74) * 14 * calm, top = 112 + fbm(x * 0.02, z * 0.02, 3, 9) * 9;
+    h += cliffA * hA + cliffB * (top - hA) + mont * (40 + ridged(x * 0.0032, z * 0.0032, 5, 41) * 430);
+  }
+  return h;
+}
+
+function buildHeights() {
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) heights[j * N + i] = rawHeight(i * RES - HALF, j * RES - HALF);
+}
+
+export function heightAt(x, z) {
+  if (x < -HALF || x > HALF || z < -HALF || z > HALF) return rawHeight(x, z);
+  const fx = clamp((x + HALF) / RES, 0, N - 1.0001), fz = clamp((z + HALF) / RES, 0, N - 1.0001);
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * N + i;
+  // match the mesh's triangle split (diagonal from (i,j+1) to (i+1,j))
+  const a = heights[k], b = heights[k + 1], c = heights[k + N], d = heights[k + N + 1];
+  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+}
+export function normalAt(x, z, out) {
+  const e = 1.5;
+  const dx = heightAt(x + e, z) - heightAt(x - e, z), dz = heightAt(x, z + e) - heightAt(x, z - e);
+  const l = Math.hypot(dx, 2 * e, dz);
+  out.x = -dx / l; out.y = (2 * e) / l; out.z = -dz / l;
+  return out;
+}
+export function slopeAt(x, z) {
+  const e = 1.5;
+  const dx = heightAt(x + e, z) - heightAt(x - e, z), dz = heightAt(x, z + e) - heightAt(x, z - e);
+  return Math.hypot(dx, dz) / (2 * e);
+}
+export const heightGrid = () => heights;
+
+// Mask A, painted with a canvas at 1 m a pixel: R the dirt road, G cobbles and trodden pads, B crops.
+function buildMasks() {
+  const c = document.createElement('canvas'); c.width = c.height = MASK_N;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = '#000'; g.fillRect(0, 0, MASK_N, MASK_N);
+  const X = (x) => (x + HALF) * (MASK_N / SIZE), Z = (z) => (z + HALF) * (MASK_N / SIZE);
+  g.globalCompositeOperation = 'lighter';
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const stroke = (path, w, col, blur) => {
+    g.filter = blur ? `blur(${blur}px)` : 'none';
+    g.strokeStyle = col; g.lineWidth = w;
+    g.beginPath(); path.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.stroke();
+  };
+  // crops first (blue)
+  for (const f of FIELDS) {
+    if (f.kind !== 'wheat') continue;
+    g.save(); g.translate(X(f.x), Z(f.z)); g.rotate(f.rot); g.filter = 'blur(1.2px)';
+    g.fillStyle = '#0000ff'; g.fillRect(-f.hx + 2, -f.hz + 2, f.hx * 2 - 4, f.hz * 2 - 4); g.restore();
+  }
+  // roads (red): a soft shoulder and a worn core
+  for (const k in ROADS) { stroke(ROADS[k], k === 'main' ? 6.5 : 5, '#700000', 2.2); stroke(ROADS[k], k === 'main' ? 3.4 : 2.6, '#900000', 0.8); }
+  // cobbles and trodden ground (green)
+  const disc = (x, z, r, col, blur) => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); };
+  disc(-40, 150, 17, '#00ff00', 3);
+  stroke(ROADS.main.filter((p) => p.z > 84 && p.z < 214), 7, '#00c000', 2);
+  stroke(ROADS.west.filter((p) => p.x > -96), 6, '#00c000', 2);
+  stroke(ROADS.farm.filter((p) => p.x < 0), 6, '#00c000', 2);
+  disc(60, -396, 20, '#009000', 7);
+  disc(60, -428, 26, '#00d000', 5);
+  g.filter = 'blur(3px)'; g.fillStyle = '#00ff00'; g.fillRect(X(21), Z(-514), X(99) - X(21), Z(-430) - Z(-514));
+  disc(540, -130, 13, '#006000', 5);
+  g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+  maskCanvas = c;
+  maskData = g.getImageData(0, 0, MASK_N, MASK_N).data;
+}
+// [road, cobble, crop] in 0..1
+export function maskAt(x, z, ch) {
+  const i = clamp(Math.round(x + HALF), 0, MASK_N - 1), j = clamp(Math.round(z + HALF), 0, MASK_N - 1);
+  return maskData[(j * MASK_N + i) * 4 + ch] / 255;
+}
+
+// Where woods grow, 0..1. Trees are scattered from it, and the ground under them is shaded by it.
+export function forestAt(x, z) {
+  const h = heightAt(x, z);
+  if (h < 0.9 || h > 235) return 0;
+  let f = smooth(0.46, 0.66, fbm(x * 0.0058, z * 0.0058, 3, 77) * 0.5 + 0.5) * 0.85;
+  f = Math.max(f, gauss(Math.hypot(x - 230, (z + 230) * 0.9), 150) * 1.25);      // the Greywood
+  f = Math.max(f, gauss(Math.hypot(x + 300, z + 220), 130) * 1.1);                // the western wood
+  f = Math.max(f, gauss(Math.hypot(x + 190, z - 430), 90) * 0.9);
+  f = Math.max(f, smooth(120, 200, h) * 0.8);                                     // pines on the flanks
+  f *= 1 - smooth(150, 100, Math.hypot(x + 40, z - 150));                         // the village's clearing
+  f *= 1 - gauss(Math.hypot(x - 6, z - 520), 60);                                 // the hill you wake on stays open
+  f *= 1 - smooth(60, 34, Math.hypot(x - 60, z + 396));                           // the camp
+  f *= 1 - smooth(46, 30, Math.hypot(x - 540, z + 130));
+  for (const fd of FIELDS) {
+    const c = Math.cos(-fd.rot), s = Math.sin(-fd.rot), dx = x - fd.x, dz = z - fd.z;
+    const lx = dx * c - dz * s, lz = dx * s + dz * c;
+    f *= 1 - smooth(8, 0, Math.max(Math.abs(lx) - fd.hx, Math.abs(lz) - fd.hz));
+  }
+  return sat(f);
+}
+
+function buildMaskB() {
+  const n = MASKB_N, cell = SIZE / n;
+  maskB = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) * cell - HALF, z = (j + 0.5) * cell - HALF, k = (j * n + i) * 4;
+    const f = forestAt(x, z);
+    const h = heightAt(x, z);
+    const meadow = smooth(0.5, 0.75, fbm(x * 0.009 + 40, z * 0.009, 3, 91) * 0.5 + 0.5) * (1 - f) * smooth(1.5, 4, h) * smooth(140, 90, h);
+    maskB[k] = f * 255; maskB[k + 1] = meadow * 255; maskB[k + 2] = smooth(2.2, 0.4, h) * 255; maskB[k + 3] = 255;
+  }
+}
+
+export function buildLand() {
+  const t0 = performance.now();
+  buildRiverField();
+  buildHeights();
+  buildMasks();
+  buildMaskB();
+  return performance.now() - t0;
+}

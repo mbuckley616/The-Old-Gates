@@ -1,0 +1,71 @@
+// The moves. Each is a handful of keys: when, where the hand is, where the blade points, how the body turns and leans.
+// Keys: [t, hx,hy,hz, dx,dy,dz, twist, lean, crouch] for a figure 1.8 tall facing -z, sword hand at +x.
+const GUARD = [0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0];
+const end = (t) => [t, ...GUARD];
+
+const K = {
+  light1: [
+    [0.00, 0.42, 1.30, 0.10, 0.35, 0.85, 0.40, -0.35, 0.00, 0.02],
+    [0.12, 0.46, 1.60, 0.16, 0.30, 0.60, 0.74, -0.62, -0.04, 0.02],
+    [0.19, 0.36, 1.50, -0.36, -0.05, 0.55, -0.83, -0.10, 0.10, 0.05],
+    [0.25, 0.02, 1.18, -0.54, -0.62, -0.05, -0.78, 0.35, 0.18, 0.08],
+    [0.31, -0.26, 0.92, -0.30, -0.80, -0.45, -0.40, 0.64, 0.20, 0.09],
+    [0.44, -0.22, 0.92, -0.22, -0.70, -0.40, -0.30, 0.50, 0.14, 0.06], end(0.6)],
+  light2: [
+    [0.00, -0.24, 1.05, -0.20, -0.75, 0.20, 0.30, 0.60, 0.05, 0.04],
+    [0.11, -0.30, 1.27, -0.08, -0.80, 0.25, 0.55, 0.78, 0.02, 0.04],
+    [0.18, -0.12, 1.27, -0.50, -0.55, 0.08, -0.83, 0.30, 0.12, 0.06],
+    [0.23, 0.22, 1.25, -0.55, 0.25, 0.02, -0.97, -0.15, 0.15, 0.07],
+    [0.29, 0.52, 1.20, -0.22, 0.90, 0.00, -0.40, -0.62, 0.12, 0.06],
+    [0.42, 0.50, 1.16, -0.10, 0.85, 0.10, -0.10, -0.50, 0.06, 0.04], end(0.6)],
+  light3: [
+    [0.00, 0.40, 1.30, 0.00, 0.60, 0.60, 0.20, -0.30, 0.00, 0.02],
+    [0.17, 0.28, 1.86, 0.14, 0.10, 0.55, 0.83, -0.25, -0.14, 0.00],
+    [0.24, 0.26, 1.80, -0.28, 0.00, 0.80, -0.60, 0.00, 0.05, 0.04],
+    [0.29, 0.20, 1.38, -0.56, 0.00, 0.05, -1.00, 0.15, 0.28, 0.10],
+    [0.35, 0.14, 0.88, -0.44, 0.00, -0.62, -0.78, 0.22, 0.40, 0.16],
+    [0.52, 0.14, 0.86, -0.36, 0.00, -0.60, -0.70, 0.18, 0.30, 0.12], end(0.74)],
+  heavy: [
+    [0.00, 0.44, 1.20, 0.16, 0.70, 0.30, 0.64, -0.60, -0.02, 0.06],
+    [0.30, 0.46, 1.27, 0.30, 0.62, 0.22, 0.75, -0.98, -0.04, 0.11],
+    [0.38, 0.50, 1.22, -0.26, 0.80, 0.05, -0.60, -0.40, 0.10, 0.12],
+    [0.44, 0.12, 1.14, -0.56, -0.10, 0.00, -1.00, 0.20, 0.18, 0.13],
+    [0.50, -0.30, 1.08, -0.36, -0.90, -0.05, -0.42, 0.80, 0.20, 0.12],
+    [0.56, -0.36, 1.06, -0.06, -0.85, 0.00, 0.50, 1.05, 0.14, 0.10],
+    [0.76, -0.30, 1.02, -0.10, -0.80, 0.05, 0.30, 0.80, 0.08, 0.06], end(0.98)],
+  thrust: [
+    [0.00, 0.34, 1.14, 0.10, 0.00, 0.10, -1.00, -0.50, 0.10, 0.08],
+    [0.14, 0.36, 1.18, 0.22, -0.05, 0.05, -1.00, -0.78, 0.12, 0.10],
+    [0.21, 0.24, 1.22, -0.50, -0.05, 0.02, -1.00, 0.35, 0.30, 0.14],
+    [0.34, 0.22, 1.20, -0.54, -0.05, 0.00, -1.00, 0.40, 0.32, 0.14], end(0.66)],
+  drink: [[0, 0.32, 0.98, -0.16, 0.2, 0.2, -0.95, 0, -0.04, 0], [0.95, 0.32, 0.98, -0.16, 0.2, 0.2, -0.95, 0, -0.1, 0], end(1.1)],
+  cast: [[0, 0.3, 0.96, 0.0, 0.3, 0.1, -0.95, -0.35, 0.0, 0.04], [0.26, 0.3, 0.96, 0.05, 0.3, 0.1, -0.95, -0.5, 0.0, 0.05], [0.36, 0.3, 0.98, -0.16, 0.2, 0.2, -0.95, 0.35, 0.14, 0.06], end(0.62)],
+};
+// the same move with its wind-up held longer: what a foe does, so that it can be read
+function slow(keys, wind, extra, k = 1) { return keys.map((q) => { const c = q.slice(); c[0] = (q[0] <= wind ? q[0] * (wind + extra) / wind : q[0] + extra) * k; return c; }); }
+
+export const MOVES = {
+  light1: { keys: K.light1, dur: 0.6, hit: [0.17, 0.31], chain: 0.3, stam: 11, dmg: 1.0, post: 1.0, lunge: [0.1, 0.27, 0.9], next: 'light2', sfx: 'swing_light', stop: 0.055, heavyAt: 0.12 },
+  light2: { keys: K.light2, dur: 0.6, hit: [0.16, 0.29], chain: 0.29, stam: 11, dmg: 1.05, post: 1.0, lunge: [0.08, 0.25, 0.8], next: 'light3', sfx: 'swing_light', stop: 0.055, heavyAt: 0.11 },
+  light3: { keys: K.light3, dur: 0.74, hit: [0.25, 0.36], chain: 0.42, stam: 14, dmg: 1.45, post: 1.7, lunge: [0.14, 0.32, 1.1], next: 'light1', sfx: 'swing_heavy', stop: 0.085, heavyAt: 0.16 },
+  heavy: { keys: K.heavy, dur: 0.98, hit: [0.37, 0.55], chain: 0.62, stam: 24, dmg: 2.0, post: 2.6, lunge: [0.3, 0.5, 1.5], next: 'light1', sfx: 'swing_heavy', stop: 0.11, hold: 0.3, big: true },
+  thrust: { keys: K.thrust, dur: 0.66, hit: [0.18, 0.32], chain: 0.4, stam: 15, dmg: 1.5, post: 1.5, lunge: [0.1, 0.3, 2.6], next: 'light2', sfx: 'swing_light', stop: 0.08 },
+  riposte: { keys: slow(K.thrust, 0.14, 0.1), dur: 0.8, hit: [0.27, 0.42], chain: 0.6, stam: 0, dmg: 3.2, post: 0, lunge: [0.18, 0.38, 1.2], next: 'light1', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
+  drink: { keys: K.drink, dur: 1.1, left: [-0.04, 1.58, -0.2], noHit: true },
+  cast: { keys: K.cast, dur: 0.62, left: [-0.12, 1.42, -0.5], noHit: true, fire: 0.3 },
+
+  // foes: wind-ups you can read (0.45 s and more), and a rest after
+  f_slash: { keys: slow(K.light1, 0.12, 0.42), dur: 1.25, hit: [0.6, 0.73], dmg: 1.0, post: 1.0, lunge: [0.5, 0.7, 1.3], sfx: 'swing_light', stop: 0.05, tell: 0.54, range: 2.3 },
+  f_back: { keys: slow(K.light2, 0.11, 0.38), dur: 1.2, hit: [0.55, 0.68], dmg: 1.0, post: 1.0, lunge: [0.46, 0.64, 1.2], sfx: 'swing_light', stop: 0.05, tell: 0.49, range: 2.3 },
+  f_chop: { keys: slow(K.light3, 0.17, 0.5), dur: 1.6, hit: [0.75, 0.87], dmg: 1.5, post: 1.8, lunge: [0.66, 0.84, 1.5], sfx: 'swing_heavy', stop: 0.08, tell: 0.67, range: 2.5, big: true },
+  f_lunge: { keys: slow(K.thrust, 0.14, 0.5), dur: 1.5, hit: [0.68, 0.84], dmg: 1.3, post: 1.3, lunge: [0.6, 0.82, 3.6], sfx: 'swing_light', stop: 0.07, tell: 0.64, range: 4.6, minRange: 2.6 },
+  // the uncleared: slower still, and they do not stop for a scratch
+  d_chop: { keys: slow(K.light3, 0.17, 0.72), dur: 2.0, hit: [0.97, 1.1], dmg: 1.5, post: 2.0, lunge: [0.86, 1.06, 1.3], sfx: 'swing_heavy', stop: 0.08, tell: 0.89, range: 2.4, armor: true, big: true },
+  d_sweep: { keys: slow(K.heavy, 0.3, 0.5), dur: 2.0, hit: [0.87, 1.05], dmg: 1.2, post: 1.6, lunge: [0.8, 1.0, 1.4], sfx: 'swing_heavy', stop: 0.07, tell: 0.8, range: 2.6, armor: true },
+  // the Warden: two hands on a great club
+  w_sweep: { keys: slow(K.heavy, 0.3, 0.55, 1.1), dur: 2.3, hit: [1.0, 1.24], dmg: 1.0, post: 2.2, lunge: [0.9, 1.2, 2.2], sfx: 'swing_heavy', stop: 0.1, tell: 0.94, range: 5.2, two: true, armor: true, big: true },
+  w_back: { keys: slow(K.light2, 0.11, 0.5, 1.15), dur: 1.9, hit: [0.76, 0.96], dmg: 0.9, post: 2.0, lunge: [0.66, 0.9, 2.0], sfx: 'swing_heavy', stop: 0.1, tell: 0.7, range: 5.0, two: true, armor: true, big: true },
+  w_slam: { keys: slow(K.light3, 0.17, 0.85, 1.1), dur: 2.7, hit: [1.2, 1.36], dmg: 1.5, post: 3.2, lunge: [1.02, 1.3, 2.6], sfx: 'swing_heavy', stop: 0.14, tell: 1.12, range: 5.6, two: true, armor: true, big: true, quake: 5.2 },
+  w_charge: { keys: slow(K.thrust, 0.14, 0.9, 1.1), dur: 2.5, hit: [1.14, 1.5], dmg: 1.2, post: 2.4, lunge: [1.1, 1.5, 11], sfx: 'swing_heavy', stop: 0.12, tell: 1.14, range: 14, minRange: 6.5, two: true, armor: true, big: true },
+};
+for (const k in MOVES) MOVES[k].name = k;

@@ -1,0 +1,87 @@
+// What stops a body: circles and turned boxes with a height range, kept in a grid; and floors laid over the land.
+// A zone is a place with its own set (the vale; the hall inside the gate).
+import * as Land from './land.js';
+
+const CELL = 8;
+class Zone {
+  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = []; this.ground = ground; this.n = 0; }
+  _put(it, x0, z0, x1, z1) {
+    it.id = this.n++;
+    for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) {
+      const k = cx + ',' + cz; let a = this.grid.get(k); if (!a) this.grid.set(k, (a = [])); a.push(it);
+    }
+    return it;
+  }
+  circle(x, z, r, y0 = -1e9, y1 = 1e9) { return this._put({ t: 0, x, z, r, y0, y1 }, x - r, z - r, x + r, z + r); }
+  // a box turned by yaw about its centre; hx along its own x
+  box(x, z, hx, hz, yaw = 0, y0 = -1e9, y1 = 1e9) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), ex = Math.abs(c) * hx + Math.abs(s) * hz, ez = Math.abs(s) * hx + Math.abs(c) * hz;
+    return this._put({ t: 1, x, z, hx, hz, c, s, y0, y1 }, x - ex, z - ez, x + ex, z + ez);
+  }
+  // a wall from a to b
+  wall(ax, az, bx, bz, thick = 0.5, y0, y1) { const dx = bx - ax, dz = bz - az; return this.box((ax + bx) / 2, (az + bz) / 2, Math.hypot(dx, dz) / 2, thick / 2, Math.atan2(-dz, dx), y0, y1); }
+  // a floor: a turned box whose top is y (a number, or a function of its own x and z)
+  floor(x, z, hx, hz, yaw, y) { const c = Math.cos(yaw), s = Math.sin(yaw); const f = { x, z, hx, hz, c, s, y, r: Math.hypot(hx, hz) }; this.floors.push(f); return f; }
+  remove(it) { it.dead = true; }
+
+  groundAt(x, z, feet = 1e9) {
+    let g = this.ground(x, z);
+    for (const f of this.floors) {
+      const dx = x - f.x, dz = z - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
+      const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
+      if (Math.abs(lx) > f.hx || Math.abs(lz) > f.hz) continue;
+      const y = typeof f.y === 'function' ? f.y(lx, lz) : f.y;
+      if (y > g && y <= feet + 0.65) g = y;
+    }
+    return g;
+  }
+  // push a standing body of radius r out of whatever it overlaps; returns true if it touched anything
+  resolve(p, r, feet, height = 1.7) {
+    let hit = false;
+    const x0 = Math.floor((p.x - r - 0.01) / CELL), x1 = Math.floor((p.x + r + 0.01) / CELL), z0 = Math.floor((p.z - r - 0.01) / CELL), z1 = Math.floor((p.z + r + 0.01) / CELL);
+    for (let pass = 0; pass < 2; pass++) for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+      const a = this.grid.get(cx + ',' + cz); if (!a) continue;
+      for (const it of a) {
+        if (it.dead || it.y1 < feet + 0.35 || it.y0 > feet + height) continue;
+        if (it.t === 0) {
+          const dx = p.x - it.x, dz = p.z - it.z, rr = r + it.r, d2 = dx * dx + dz * dz;
+          if (d2 < rr * rr) { const d = Math.sqrt(d2) || 1e-4, k = (rr - d) / d; p.x += dx * k; p.z += dz * k; hit = true; }
+        } else {
+          const dx = p.x - it.x, dz = p.z - it.z, lx = dx * it.c - dz * it.s, lz = dx * it.s + dz * it.c;
+          const qx = Math.max(-it.hx, Math.min(it.hx, lx)), qz = Math.max(-it.hz, Math.min(it.hz, lz));
+          let ex = lx - qx, ez = lz - qz; const d2 = ex * ex + ez * ez;
+          if (d2 >= r * r) continue;
+          if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; ex *= k; ez *= k; }
+          else { const px = it.hx - Math.abs(lx), pz = it.hz - Math.abs(lz); if (px < pz) { ex = (px + r) * Math.sign(lx || 1); ez = 0; } else { ex = 0; ez = (pz + r) * Math.sign(lz || 1); } }
+          p.x += ex * it.c + ez * it.s; p.z += -ex * it.s + ez * it.c; hit = true;
+        }
+      }
+    }
+    return hit;
+  }
+  blocked(x, y, z, r = 0.12) {
+    if (y < this.groundAt(x, z, y + 0.2) - 0.02) return true;
+    const a = this.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!a) return false;
+    for (const it of a) {
+      if (it.dead || y < it.y0 || y > it.y1 || it.soft) continue;
+      const dx = x - it.x, dz = z - it.z;
+      if (it.t === 0) { if (dx * dx + dz * dz < (it.r + r) * (it.r + r)) return true; }
+      else { const lx = dx * it.c - dz * it.s, lz = dx * it.s + dz * it.c; if (Math.abs(lx) < it.hx + r && Math.abs(lz) < it.hz + r) return true; }
+    }
+    return false;
+  }
+  // how far along from o toward o+d*max is clear (for the camera's arm, and for sight)
+  ray(ox, oy, oz, dx, dy, dz, max, step = 0.3) {
+    for (let t = step; t <= max; t += step) if (this.blocked(ox + dx * t, oy + dy * t, oz + dz * t)) {
+      let lo = t - step, hi = t;
+      for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; if (this.blocked(ox + dx * m, oy + dy * m, oz + dz * m)) hi = m; else lo = m; }
+      return lo;
+    }
+    return max;
+  }
+  sight(ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz) || 1; return this.ray(ax, ay, az, dx / d, dy / d, dz / d, d, 0.6) >= d - 0.6; }
+}
+
+export const Zones = { vale: new Zone('vale', (x, z) => Land.heightAt(x, z)), gate: new Zone('gate', () => 0) };
+export const World = { zone: Zones.vale, name: 'vale' };
+export function setZone(name) { World.zone = Zones[name]; World.name = name; }

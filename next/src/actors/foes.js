@@ -1,0 +1,292 @@
+/* global THREE */
+// What fights you: wolves out of the Greywood, the men in the watchtower, the uncleared inside the north door, and
+// the keeper before the ring. One mind for all of them: notice, close, wait their turn, wind up where you can see it,
+// strike, and stand open a moment after.
+import { G, say } from '../game/ctx.js';
+import { Actor } from './actor.js';
+import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig.js';
+import { HumanAnim } from './anim.js';
+import { MOVES } from '../game/moves.js';
+import { blast } from '../game/combat.js';
+import { Zones } from '../world/collide.js';
+import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
+import { S, give, earn, flag } from '../game/state.js';
+import { SITES, HALL } from '../world/layout.js';
+
+const V3 = THREE.Vector3, _a = new V3();
+// who a foe goes for. Alone, that is you.
+export const targetOf = (e) => { const p = G.player; return p && !p.dead && p.zone === e.zone ? p : null; };
+const tokens = new Set();
+
+// ---- the wolf: a body along -z on four legs
+const WOLF_BONES = [
+  ['hips', null, 0, 0.62, 0.3], ['spine', 'hips', 0, 0.63, 0.02], ['chest', 'spine', 0, 0.62, -0.26], ['neck', 'chest', 0, 0.7, -0.46], ['head', 'neck', 0, 0.79, -0.62],
+  ['tail', 'hips', 0, 0.64, 0.44], ['tail2', 'tail', 0, 0.56, 0.64],
+  ['flU', 'chest', 0.11, 0.58, -0.3], ['flL', 'flU', 0.11, 0.31, -0.29], ['frU', 'chest', -0.11, 0.58, -0.3], ['frL', 'frU', -0.11, 0.31, -0.29],
+  ['hlU', 'hips', 0.11, 0.58, 0.3], ['hlL', 'hlU', 0.11, 0.31, 0.38], ['hrU', 'hips', -0.11, 0.58, 0.3], ['hrL', 'hrU', -0.11, 0.31, 0.38],
+];
+function buildWolf(o) {
+  const B = new Builder(WOLF_BONES), f = o.fur, d = o.dark, U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1];
+  B.tube([
+    { p: [0, 0.62, 0.47], ru: 0.07, rv: 0.08, w: ['hips', 1], c: d },
+    { p: [0, 0.63, 0.32], ru: 0.132, rv: 0.15, w: ['hips', 1], c: f },
+    { p: [0, 0.62, 0.02], ru: 0.136, rv: 0.152, w: ['spine', 1], c: f },
+    { p: [0, 0.6, -0.26], ru: 0.158, rv: 0.19, w: ['chest', 1], c: f },
+    { p: [0, 0.66, -0.42], ru: 0.125, rv: 0.15, w: ['chest', 0.6, 'neck', 0.4], c: d },
+    { p: [0, 0.74, -0.54], ru: 0.1, rv: 0.112, w: ['neck', 0.6, 'head', 0.4], c: d },
+    { p: [0, 0.8, -0.64], ru: 0.094, rv: 0.097, w: H, c: f },
+    { p: [0, 0.81, -0.73], ru: 0.086, rv: 0.08, w: H, c: f },
+    { p: [0, 0.775, -0.82], ru: 0.05, rv: 0.046, w: H, c: f },
+    { p: [0, 0.765, -0.96], ru: 0.036, rv: 0.032, w: H, c: d },
+  ], { u: U, v: V, seg: 10 });
+  for (const sx of [1, -1]) { B.box([0.056 * sx, 0.905, -0.655], [0.024, 0.055, 0.012], d, H, 0.3 * sx); B.box([0.05 * sx, 0.835, -0.765], [0.013, 0.011, 0.01], o.eye || 0xd8a030, H); }
+  B.box([0, 0.775, -0.975], [0.02, 0.016, 0.014], 0x0c0a0a, H);
+  B.tube([{ p: [0, 0.65, 0.44], ru: 0.045, rv: 0.05, w: ['hips', 0.5, 'tail', 0.5], c: d }, { p: [0, 0.6, 0.58], ru: 0.055, rv: 0.058, w: ['tail', 1], c: f }, { p: [0, 0.52, 0.74], ru: 0.045, rv: 0.046, w: ['tail2', 1], c: f }, { p: [0, 0.46, 0.87], ru: 0.014, rv: 0.014, w: ['tail2', 1], c: d }], { u: U, v: V, seg: 7 });
+  for (const sx of [1, -1]) {
+    const x = 0.11 * sx, fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL';
+    B.tube([{ p: [x, 0.64, -0.3], ru: 0.058, rv: 0.075, w: ['chest', 0.5, fu, 0.5], c: f }, { p: [x, 0.5, -0.3], ru: 0.048, rv: 0.058, w: [fu, 1], c: f }, { p: [x, 0.31, -0.29], ru: 0.034, rv: 0.038, w: [fu, 0.5, fl, 0.5], c: f }, { p: [x, 0.12, -0.29], ru: 0.027, rv: 0.03, w: [fl, 1], c: d }, { p: [x, 0.035, -0.31], ru: 0.036, rv: 0.046, w: [fl, 1], c: d }, { p: [x, 0, -0.31], ru: 0.02, rv: 0.03, w: [fl, 1], c: d }], { seg: 7 });
+    B.tube([{ p: [x, 0.64, 0.3], ru: 0.068, rv: 0.095, w: ['hips', 0.5, hu, 0.5], c: f }, { p: [x, 0.47, 0.3], ru: 0.058, rv: 0.078, w: [hu, 1], c: f }, { p: [x, 0.31, 0.38], ru: 0.034, rv: 0.04, w: [hu, 0.5, hl, 0.5], c: f }, { p: [x, 0.13, 0.37], ru: 0.027, rv: 0.03, w: [hl, 1], c: d }, { p: [x, 0.035, 0.34], ru: 0.036, rv: 0.046, w: [hl, 1], c: d }, { p: [x, 0, 0.34], ru: 0.02, rv: 0.03, w: [hl, 1], c: d }], { seg: 7 });
+  }
+  const skel = makeSkeleton(WOLF_BONES), mesh = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
+  mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+  const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
+  return { root, mesh, bones: skel.bones, list: skel.list };
+}
+class WolfAnim {
+  constructor(rig, scale) {
+    this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = scale; rig.root.scale.setScalar(scale);
+    this.phase = Math.random(); this.t = Math.random() * 9; this.pitch = 0; this.fl = 0; this.flv = 0; this.roll = 0; this.hy = 0; this.cr = 0; this.hp = 0; this.np = 0;
+    this.hipY = this.b.hips.position.y;
+  }
+  flinch(dx, dz, k = 1) { this.flv += 4 * k; }
+  head(out) { return out.setFromMatrixPosition(this.b.head.matrixWorld); }
+  update(dt, s) {
+    const b = this.b, sc = this.sc, zone = Zones[s.zone || 'vale']; this.t += dt;
+    const v = Math.hypot(s.vx, s.vz) / sc, run = sat((v - 2) / 3.5), dead = s.mode === 'dead';
+    if (!dead && v > 0.2) this.phase = (this.phase + dt * (1.25 + v * 0.36)) % 1;
+    const ph = this.phase * TAU, fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);
+    const yf = zone.groundAt(s.x + fx * 0.4 * sc, s.z + fz * 0.4 * sc, s.y + 1), yb = zone.groundAt(s.x - fx * 0.4 * sc, s.z - fz * 0.4 * sc, s.y + 1);
+    this.pitch = damp(this.pitch, clamp(Math.atan2(yf - yb, 0.8 * sc), -0.5, 0.5), 8, dt);
+    let crouch = 0, headP = 0, neckP = 0, tail = -0.45 + Math.sin(this.t * 1.7) * 0.08, roll = 0, snapK = 22;
+    const A = s.action;
+    if (dead) { roll = 1.5 * (s.fall || 1); tail = -0.9; }
+    else if (s.mode === 'stagger') { crouch = 0.2; headP = -0.7; neckP = -0.3; tail = -1.1; }
+    else if (A) {
+      const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.6, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), snap = smooth(d.hit[0] - 0.1, d.hit[0] + 0.02, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.3, t));
+      crouch = 0.17 * wind - 0.05 * snap; headP = -0.4 * wind + 0.55 * snap; neckP = -0.35 * wind + 0.4 * snap; tail = 0.25; snapK = 30;
+    } else if (s.alert) { headP = 0.1; neckP = -0.12; tail = 0.05; crouch = 0.03; }
+    else if (v < 0.2) { headP = Math.sin(this.t * 0.4) * 0.15 - 0.1; }
+    this.cr = damp(this.cr, crouch, snapK, dt); this.hp = damp(this.hp, headP, snapK, dt); this.np = damp(this.np, neckP, snapK, dt);
+    this.roll = damp(this.roll, roll, 7, dt);
+    this.flv += (-this.fl * 160 - this.flv * 16) * dt; this.fl += this.flv * dt;
+    const lie = Math.abs(this.roll) / 1.5;
+    this.root.position.set(s.x, s.y + lie * 0.13 * sc, s.z); this.root.rotation.set(this.pitch * (1 - lie), s.yaw, this.roll);
+    const bob = Math.sin(ph * 2) * (0.012 + 0.03 * run) * sat(v);
+    b.hips.position.y = this.hipY - this.cr + bob - this.fl * 0.05;
+    b.hips.rotation.x = Math.sin(ph) * 0.1 * run - this.fl * 0.2; b.spine.rotation.x = -Math.sin(ph) * 0.12 * run + this.cr * 0.5; b.chest.rotation.x = Math.sin(ph + 0.6) * 0.1 * run - this.cr * 0.8;
+    b.spine.rotation.y = Math.sin(ph) * 0.07 * sat(v) * (1 - run); b.chest.rotation.y = -Math.sin(ph) * 0.05 * sat(v) * (1 - run);
+    let ly = 0;
+    if (s.look && !dead) ly = clamp(angDelta(s.yaw, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -0.9, 0.9);
+    this.hy = damp(this.hy, ly, 6, dt);
+    b.neck.rotation.set(this.np + this.fl * 0.3, this.hy * 0.5, 0); b.head.rotation.set(this.hp - this.np * 0.6, this.hy * 0.5, 0);
+    b.tail.rotation.x = tail + Math.sin(ph) * 0.1 * sat(v); b.tail2.rotation.x = tail * 0.4; b.tail.rotation.y = Math.sin(this.t * 3.1) * 0.12 * (s.alert ? 0 : 1);
+    const amp = (0.42 + 0.4 * run) * sat(v / 0.7), legs = [['flU', 'flL', 0], ['frU', 'frL', Math.PI * (1 - run) + 0.45 * run], ['hlU', 'hlL', Math.PI], ['hrU', 'hrL', (Math.PI + 0.45) * run]];
+    for (const [u, l, off] of legs) {
+      const a = ph + off, hind = u[0] === 'h';
+      b[u].rotation.x = dead ? (hind ? -0.3 : 0.3) : Math.sin(a) * amp + (hind ? this.cr * 2.2 : -this.cr * 1.6) - b.hips.rotation.x * (hind ? 1 : 0);
+      b[l].rotation.x = dead ? 0.2 : -Math.max(0, Math.cos(a)) * amp * 1.5 * (hind ? 0.8 : 1) + (hind ? -this.cr * 3.4 : this.cr * 2.6);
+    }
+    this.root.updateMatrixWorld(true);
+  }
+}
+
+// ---- looks
+const BANDITS = [
+  { skin: 0xb98a66, hair: 0x2a1a12, tunic: 0x4a3a2a, armour: 0x54402c, sleeve: 0x5a5244, trousers: 0x2c2620, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x5a4a2a, pauldron: 0x3a2c1e, bracer: 0x2a1e14, hood: 0x3a342a, beard: 0x2a1a12 },
+  { skin: 0xc49a78, hair: 0x5a3a1a, hairStyle: 'short', tunic: 0x5a4a34, armour: 0x4a4436, sleeve: 0x3c3a34, trousers: 0x33291e, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x6a5a34, bracer: 0x2a1e14, beard: 0x5a3a1a },
+  { skin: 0xa87a58, hair: 0x14100c, hairStyle: 'bald', tunic: 0x3a3a34, armour: 0x3a3a34, sleeve: 0x4a4034, trousers: 0x26221c, boots: 0x1e1610, leather: 0x1e1610, trim: 0x4a4034, pauldron: 0x4a4a4a, bracer: 0x33332e, bulk: 1.1 },
+];
+const UNCLEARED = [
+  { skin: 0x8c9684, skull: true, hairStyle: 'bald', tunic: 0x2c2a30, armour: 0x38363e, sleeve: 0x2a282e, trousers: 0x24222a, boots: 0x1c1a1c, leather: 0x1c1a1c, trim: 0x7a5c24, pauldron: 0x4a4852, bracer: 0x34323a, glove: 0x76806e },
+  { skin: 0x7e8878, skull: true, hairStyle: 'bald', tunic: 0x34302c, armour: 0x34302c, sleeve: 0x2e2a28, trousers: 0x26221e, boots: 0x1c1a1c, leather: 0x1c1a1c, trim: 0x6a5020, hood: 0x26242a, glove: 0x6c7666 },
+  { skin: 0x949e8a, skull: true, hairStyle: 'bald', tunic: 0x3c1a18, armour: 0x4a4a52, sleeve: 0x3a3a42, trousers: 0x24222a, boots: 0x1c1a1c, leather: 0x1c1a1c, trim: 0x8a6a2a, pauldron: 0x5a5a62, bracer: 0x3a3a42, glove: 0x7a8472 },
+];
+const WARDEN = { skin: 0x34323a, skull: true, hairStyle: 'bald', tunic: 0x2a282e, armour: 0x3a3842, sleeve: 0x2e2c34, trousers: 0x222026, boots: 0x18161a, leather: 0x18161a, trim: 0xd09a3a, pauldron: 0x4c4a56, bracer: 0x3c3a44, glove: 0x2a282e, hood: 0x26242c, bulk: 1.28, shoulders: 1.22, limb: 1.08, headScale: 1.0 };
+
+const BITE = { name: 'bite', dur: 1.2, hit: [0.6, 0.74], dmg: 1.0, post: 1.0, lunge: [0.5, 0.72, 2.6], sfx: 'wolf_bark', stop: 0.05, tell: 0.5, range: 3.3, reach: 1.55, arc: 0.95 };
+const LEAP = { name: 'leap', dur: 1.6, hit: [0.8, 0.98], dmg: 1.4, post: 1.6, lunge: [0.72, 0.98, 5.4], sfx: 'wolf_bark', stop: 0.07, tell: 0.72, range: 6.6, minRange: 3.6, reach: 1.7, arc: 0.9, big: true };
+const QUAKE = { name: 'quake', dmg: 0.8, post: 1.6, big: true, ground: true, stop: 0.1, parry: false, unblockable: true };
+const KINDS = {
+  wolf: { hp: 30, power: 8, posture: 30, radius: 0.42, height: 0.95, mass: 0.7, walk: 1.5, run: 6.4, fight: 3.2, turn: 9, sight: 22, leash: 60, keep: 3.4, gap: [0.7, 1.7], moves: [BITE], gold: [0, 0], loot: [['wolf_pelt', 0.45]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'Wolf' },
+  alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
+  bandit: { hp: 52, power: 9, posture: 45, armor: 0.1, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 17, leash: 46, keep: 2.6, gap: [0.9, 2.0], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [4, 14], loot: [['bread', 0.3], ['draught', 0.12]], idle: 'wander', name: 'Outlaw' },
+  chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
+  dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
+  warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, loot: [['warden_brand', 1]], gold: [120, 120] },
+};
+
+export class Foe extends Actor {
+  constructor(o) {
+    const k = KINDS[o.kind];
+    super({ ...k, ...o, team: 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' ? 'bandit' : o.kind });
+    this.k = k; this.type = o.kind; this.name = k.name; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 };
+    this.sight = k.sight; this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
+    this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
+    this.ai = 'idle'; this.aiT = Math.random() * 3; this.cool = 0; this.strafe = Math.random() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false;
+    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield;
+    this.goal = null; this.goalT = Math.random() * 5; this.last = null; this.rate = 1; this.woke = false;
+    const R = rng('look:' + o.id);
+    if (this.kind === 'wolf') {
+      this.rig = buildWolf(o.kind === 'alpha' ? { fur: 0x4c4a48, dark: 0x2a2928, eye: 0xe8c040 } : R.pick([{ fur: 0x77746e, dark: 0x4a4844 }, { fur: 0x6a665e, dark: 0x3e3c38 }, { fur: 0x8a857a, dark: 0x55524c }]));
+      this.anim = new WolfAnim(this.rig, this.scale * R.range(0.95, 1.06));
+    } else {
+      const look = o.kind === 'warden' ? WARDEN : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
+      this.rig = buildHuman(look); this.anim = new HumanAnim(this.rig, { scale: this.scale });
+      const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.weapon || R.pick(['axe', 'sword', 'axe']);
+      this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null);
+      if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
+      if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002);
+    }
+    this.rig.root.visible = false; G.scene.add(this.rig.root);
+  }
+  distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
+  token() { if (tokens.has(this)) return true; if (tokens.size >= (this.boss ? 1 : 2)) return false; tokens.add(this); return true; }
+  release() { tokens.delete(this); }
+  aggro(quiet) {
+    if (this.ai === 'fight' || this.dead) return;
+    this.ai = 'fight'; this.cool = this.woke ? 0.4 : this.k.idle === 'kneel' ? 1.5 : 0.7; this.woke = true; this.aiT = 0;
+    if (this.k.voice) say(this.k.voice, this.pos, quiet ? 0.5 : 1);
+    if (this.boss) { G.boss = this; G.emit('boss', this); }
+    if (!quiet) for (const o of G.foes) if (o !== this && !o.dead && o.zone === this.zone && o.ai !== 'fight' && this.dist(o) < 15 && o.kind === this.kind) o.aggro(true);
+  }
+  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.hpShown = G.t; if (this.mode === 'hurt') this.release(); this.aggro(); if (this.k.cry) say(this.k.cry, this.pos, 0.7); }
+  onStagger(dur) { super.onStagger(dur); this.release(); this.riposted = false; this.hpShown = G.t; }
+  onParried(by) { super.onParried(by); this.release(); this.hpShown = G.t; this.cool = 0.6; }
+  onDie(from, kx, kz) {
+    this.release(); super.onDie(from, kx, kz); this.deadT = 0; if (G.boss === this) G.boss = null;
+    const R = rng('drop:' + this.id + ':' + S.w.day), k = this.k;
+    if (k.gold && k.gold[1]) earn(R.int(k.gold[0], k.gold[1]));
+    for (const [id, p] of k.loot || []) if (R.chance(p)) give(id);
+    if (this.unique) S.w.dead[this.id] = true;
+    say(this.kind === 'wolf' ? 'wolf_yelp' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death', this.pos);
+    if (this.boss) { G.emit('banner', 'The Keeper is Down', 'The way to the ring is open'); G.hitstop = 0.5; G.cam.shake(0.8); }
+  }
+  quake(def) {
+    const a = this.anim, hit = a.blade && a.blade(_a, _a) ? _a : _a.set(this.pos.x + this.fx * 3, this.pos.y, this.pos.z + this.fz * 3);
+    const y = Zones[this.zone].groundAt(hit.x, hit.z, this.pos.y + 1);
+    G.fx?.ring(hit.x, y, hit.z, def.quake, 0xffa050, 0.55); say('boss_slam', hit); G.cam.shake(0.55);
+    blast(this, hit.x, hit.z, def.quake, QUAKE);
+  }
+  pickMove(d, tg) {
+    const R = rng('ai:' + this.id + ':' + this.swingN), reach = d - tg.radius;
+    const c = this.moves.filter((m) => reach <= m.range * 0.94 && d >= (m.minRange || 0) && m !== this.last);
+    if (!c.length) { const any = this.moves.filter((m) => reach <= m.range * 0.94 && d >= (m.minRange || 0)); return any.length ? any[0] : null; }
+    return R.pick(c);
+  }
+  steer(tx, tz, sp, dt, face = true) {
+    const dx = tx - this.pos.x, dz = tz - this.pos.z, l = Math.hypot(dx, dz) || 1;
+    this.vel.x = damp(this.vel.x, dx / l * sp, 8, dt); this.vel.z = damp(this.vel.z, dz / l * sp, 8, dt);
+    if (face && l > 0.3) this.yaw = dampAngle(this.yaw, Math.atan2(-dx, -dz), this.turn, dt);
+    return l;
+  }
+  update(dt) {
+    const p = G.player, dp = this.dist(p), live = this.zone === G.zone && !this.gone && (dp < 120 || this.ai === 'fight');
+    this.rig.root.visible = live; if (!live) { if (this.ai === 'fight' && this.zone !== G.zone) this.reset(); return; }
+    if (this.dead) {
+      this.u += dt; this.deadT += dt; this.vel.x = damp(this.vel.x, 0, 5, dt); this.vel.z = damp(this.vel.z, 0, 5, dt); this.physics(dt); this.tickBody(dt);
+      if (this.deadT > 16) { this.sink += dt * 0.22; if (this.sink > 1.2) this.gone = true; }
+      this.pose(dt, null); return;
+    }
+    const tg = targetOf(this), d = tg ? this.dist(tg) : 1e9, k = this.k;
+    this.cool -= dt; this.aiT += dt; this.block = false;
+    if (this.mode === 'hurt' || this.mode === 'stagger') {
+      this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);
+      if (this.mt <= 0) { this.mode = 'move'; this.riposted = false; this.cool = Math.max(this.cool, 0.3); }
+    } else if (this.act) {
+      const a = this.act, df = a.def;
+      if (tg && a.t < df.hit[0] - 0.1) this.yaw = dampAngle(this.yaw, this.yawTo(tg), this.turn * (a.t < df.hit[0] - 0.32 ? 1 : 0.35), dt);
+      const alive = this.runMove(dt);
+      if (df.quake && !a.quaked && a.t >= df.hit[1]) { a.quaked = true; this.quake(df); }
+      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (this.rate > 1 ? 0.7 : 1); this.last = df; this.mode = 'move'; }
+    } else if (this.ai === 'idle') {
+      this.idle(dt);
+      if (tg && d < this.sight) {
+        this.seeT -= dt;
+        if (this.seeT <= 0) { this.seeT = 0.25; const cone = (this.fx * (tg.pos.x - this.pos.x) + this.fz * (tg.pos.z - this.pos.z)) / (d || 1); this.sees = (d < 5 || cone > 0.1 || k.idle !== 'wander' || tg.sprinting) && Zones[this.zone].sight(this.pos.x, this.pos.y + this.height * 0.8, this.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z); }
+        if (this.sees) this.aggro();
+      }
+    } else if (this.ai === 'return') {
+      const l = this.steer(this.home.x, this.home.z, k.walk * 1.7, dt); this.hp = Math.min(this.hpMax, this.hp + this.hpMax * 0.25 * dt);
+      if (l < 1.2) { this.ai = 'idle'; this.yaw = this.home.yaw; this.woke = false; }
+      else if (tg && d < this.sight * 0.55 && this.distHome() < this.leash * 0.5) this.aggro(true);
+    } else if (!tg || this.distHome() > this.leash || d > this.sight * 2.8) { this.ai = 'return'; this.release(); if (G.boss === this) G.boss = null; }
+    else {
+      const want = this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
+      this.yaw = dampAngle(this.yaw, want, this.turn, dt);
+      const mv = this.cool <= 0 && off < 0.55 && this.aiT > 0.3 ? this.pickMove(d, tg) : null;
+      if (mv && this.token()) {
+        const a = this.startMove(mv); a.rate = this.rate; this.vel.x *= 0.3; this.vel.z *= 0.3;
+        if (mv.lunge) { const room = d - tg.radius - this.radius - (mv.reach ? mv.reach * 0.45 : 0.75 * this.scale); a.lungeK = clamp(room / (mv.lunge[2] * this.scale), 0.12, 1); }
+      } else {
+        // close in; or, waiting a turn, hold off and circle
+        const wait = this.cool > 0 || (tokens.size >= (this.boss ? 1 : 2) && !tokens.has(this)), ring = (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
+        const f = d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = d > ring + 5 ? k.run : k.fight * (f < 0 ? 0.8 : 1);
+        this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + Math.random() * 2.5; this.strafe = -this.strafe; }
+        const sd = wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
+        let vx = (fx * f + fz * -sd) * sp, vz = (fz * f + fx * sd) * sp;
+        for (const o of G.foes) { if (o === this || o.dead || o.zone !== this.zone) continue; const ox = this.pos.x - o.pos.x, oz = this.pos.z - o.pos.z, od = Math.hypot(ox, oz), rr = this.radius + o.radius + 0.5; if (od < rr && od > 0.01) { vx += ox / od * (rr - od) * 5; vz += oz / od * (rr - od) * 5; } }
+        this.vel.x = damp(this.vel.x, vx, 7, dt); this.vel.z = damp(this.vel.z, vz, 7, dt);
+        this.block = this.shielded && wait && d < 5.5 && off < 0.6;
+      }
+      if (this.boss && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
+    }
+    this.physics(dt); this.tickBody(dt);
+    this.pose(dt, tg);
+  }
+  idle(dt) {
+    const k = this.k;
+    if (k.idle === 'wander') {
+      this.goalT -= dt;
+      if (this.goalT <= 0) { this.goalT = 3 + Math.random() * 7; const a = Math.random() * TAU, r = Math.random() * 6; this.goal = Math.random() < 0.6 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
+      if (this.goal && this.steer(this.goal.x, this.goal.z, k.walk, dt) < 0.6) this.goal = null;
+      if (!this.goal) { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); }
+    } else { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); this.yaw = dampAngle(this.yaw, this.home.yaw, 3, dt); }
+  }
+  pose(dt, tg) {
+    const s = this.st, fight = this.ai === 'fight';
+    s.x = this.pos.x; s.y = this.pos.y - this.sink; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = this.vel.y; s.zone = this.zone;
+    s.mode = this.dead ? 'dead' : this.mode === 'stagger' || (this.k.idle === 'kneel' && this.ai === 'idle' && !this.woke) ? 'stagger' : 'move';
+    s.u = this.u; s.armed = fight || this.boss || !!this.act; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null; s.alert = fight;
+    s.look = tg && fight ? tg.headPos(_a) : null;
+    this.anim.update(dt, s);
+  }
+  // back to where it started, whole
+  reset() { this.release(); this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
+}
+
+// ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
+function table() {
+  const d = SITES.den, r = SITES.ruin, T = [];
+  [[168, -34], [175, -25]].forEach((q, i) => T.push({ id: 'road:' + i, kind: 'wolf', x: q[0], z: q[1] }));
+  [[-7, -8], [6, -10], [-3, -15], [10, -5]].forEach((q, i) => T.push({ id: 'den:' + i, kind: 'wolf', x: d.x + q[0], z: d.z + q[1] }));
+  T.push({ id: 'alpha', kind: 'alpha', x: d.x + 1, z: d.z - 5, yaw: Math.PI });
+  [[-4, 11], [3, 12.5], [-7, 4], [9, 5]].forEach((q, i) => T.push({ id: 'ruin:' + i, kind: 'bandit', x: r.x + q[0], z: r.z + q[1], shield: i === 3, weapon: i === 3 ? 'sword' : undefined }));
+  T.push({ id: 'ruin:chief', kind: 'chief', x: r.x + 0.5, z: r.z + 2.5, yaw: Math.PI, weapon: 'sword' });
+  [[-3.5, -44], [4, -66], [-4.5, -92], [3.5, -95], [0, -122], [-5, -148], [5, -151], [-3, -174], [3.4, -180]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
+  T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });
+  // what the door lets out once the ring is opened
+  if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
+  return T;
+}
+// everyone back at their posts; or, with `add`, only those the world has newly let in
+export function spawnFoes(add) {
+  if (!add) {
+    for (const f of G.foes) { f.release(); f.dispose(); const i = G.actors.indexOf(f); if (i >= 0) G.actors.splice(i, 1); }
+    G.foes.length = 0; tokens.clear(); G.boss = null;
+  }
+  for (const o of table()) {
+    if (S.w.dead[o.id] || (add && G.foes.some((f) => f.id === o.id))) continue;
+    const f = new Foe(o); G.foes.push(f); G.actors.push(f);
+  }
+  if (G.player && !add) G.player.target = null;
+}

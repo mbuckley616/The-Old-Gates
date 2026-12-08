@@ -1,0 +1,186 @@
+/* global THREE */
+// What every world material shares: the uniforms, the fog, the patch that adds them to three's materials.
+import * as Land from '../world/land.js';
+
+export const U = {
+  uTime: { value: 0 },
+  uSunDir: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
+  uSunColor: { value: new THREE.Color(1, 0.95, 0.85) },
+  uSkyColor: { value: new THREE.Color(0.4, 0.6, 1) },
+  uFogColor: { value: new THREE.Color(0.6, 0.7, 0.85) },
+  uFogSun: { value: new THREE.Color(1, 0.85, 0.6) },
+  uFogDensity: { value: 0.0005 },
+  uFogHeight: { value: new THREE.Vector2(0, 0.012) },
+  uWind: { value: new THREE.Vector3(0.8, 0.6, 1) },
+  uCorrupt: { value: 0 }, uNight: { value: 0 },
+  uPlayer: { value: new THREE.Vector3() },
+  heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
+};
+
+export const HEAD = /* glsl */`
+uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer;
+vec2 landUV(vec2 xz){ return (xz + 1025.0) / 2050.0; }
+vec2 maskUV(vec2 xz){ return xz / 2048.0 + 0.5; }
+`;
+export const FOG = /* glsl */`
+uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight;
+vec3 applyFog(vec3 col, vec3 wpos){
+  vec3 d = wpos - cameraPosition; float dist = length(d); vec3 V = d / max(dist, 1e-4);
+  float b = uFogHeight.y;
+  float c = uFogDensity * exp(clamp(-(cameraPosition.y - uFogHeight.x) * b, -8.0, 8.0));
+  float t = b * d.y;
+  float f = abs(t) > 1e-3 ? (1.0 - exp(-t)) / t : 1.0;
+  float amt = 1.0 - exp(-c * dist * f);
+  amt = max(amt, 1.0 - exp(-dist * uFogDensity * 0.22));
+  float s = pow(max(dot(V, uSunDir), 0.0), 5.0);
+  return mix(col, mix(uFogColor, uFogSun, s * 0.7), clamp(amt, 0.0, 1.0));
+}
+`;
+// The grass's colour at a place, shared by the ground and the blades so they meet without a seam.
+export const GRASS_TINT = /* glsl */`
+vec3 grassTint(float n1, float n2){
+  vec3 g = mix(vec3(0.046,0.088,0.027), vec3(0.078,0.112,0.034), smoothstep(0.3, 0.72, n1));
+  g = mix(g, vec3(0.14,0.13,0.05), smoothstep(0.58, 0.86, n2) * 0.4);
+  float c = uCorrupt;
+  return mix(g, vec3(dot(g, vec3(0.3,0.5,0.2))) * vec3(0.8,0.78,0.9), c * 0.75);
+}
+`;
+const WPOS = /* glsl */`
+vec4 wp_ = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  wp_ = instanceMatrix * wp_;
+#endif
+vWPos = (modelMatrix * wp_).xyz;
+`;
+
+let keyN = 0;
+// Adds the shared uniforms, a world position and the fog to one of three's lit materials, with hooks for more.
+//   vpars/vnormal/vmain: vertex declarations; after the normal is begun; after `transformed` is begun
+//   fpars/fcolor/fnormal/flight/ffinal: fragment declarations; albedo; normal; after lighting (outgoingLight); last
+export function patch(mat, o = {}) {
+  const key = 'og' + (o.key || keyN++);
+  mat.customProgramCacheKey = () => key;
+  mat.onBeforeCompile = (sh) => {
+    for (const k in U) sh.uniforms[k] = U[k];
+    if (o.uniforms) Object.assign(sh.uniforms, o.uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + (o.vpars || ''))
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vnormal || ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vmain || ''))
+      .replace('#include <project_vertex>', WPOS + '#include <project_vertex>');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + FOG + (o.fpars || ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fcolor || ''))
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + (o.fnormal || ''))
+      .replace('#include <opaque_fragment>', (o.flight || '') + '\n#include <opaque_fragment>')
+      .replace('#include <fog_fragment>', (o.ffinal || '') + '\ngl_FragColor.rgb = applyFog(gl_FragColor.rgb, vWPos);');
+  };
+  return mat;
+}
+export const lambert = (opts, o) => patch(new THREE.MeshLambertMaterial(opts), o);
+
+// A rim of sky light on the edge facing away from the eye: lifts figures and props off the ground behind them.
+export const RIM = /* glsl */`
+{ vec3 Vr = normalize(vViewPosition); float rim_ = pow(1.0 - max(dot(normal, Vr), 0.0), 3.0);
+  float up_ = dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) * 0.5 + 0.5;
+  outgoingLight += uSkyColor * rim_ * RIM_K * (0.3 + 0.7 * up_); }
+`;
+
+function tileNoise(n, period, oct, seed) {
+  const out = new Float32Array(n * n);
+  const h = (x, y, p, s) => {
+    x = ((x % p) + p) % p; y = ((y % p) + p) % p;
+    let v = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1442695041);
+    v = Math.imul(v ^ (v >>> 13), 1274126177); v ^= v >>> 16;
+    return (v >>> 0) / 4294967296;
+  };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let s = 0, a = 0.5, f = 1, norm = 0;
+    for (let o = 0; o < oct; o++) {
+      const p = period * f, x = (i / n) * p, y = (j / n) * p;
+      const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+      const A = h(xi, yi, p, seed + o), B = h(xi + 1, yi, p, seed + o), C = h(xi, yi + 1, p, seed + o), D = h(xi + 1, yi + 1, p, seed + o);
+      s += a * (A + (B - A) * u + (C - A) * v + (A - B - C + D) * u * v); norm += a; a *= 0.5; f *= 2;
+    }
+    out[j * n + i] = s / norm;
+  }
+  // stretch to the full range
+  let lo = 1, hi = 0; for (const v of out) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  for (let i = 0; i < out.length; i++) out[i] = (out[i] - lo) / (hi - lo);
+  return out;
+}
+
+export function buildSharedTextures() {
+  const n = 256, data = new Uint8Array(n * n * 4);
+  const ch = [tileNoise(n, 4, 5, 1), tileNoise(n, 8, 4, 2), tileNoise(n, 16, 4, 3), tileNoise(n, 32, 3, 4)];
+  for (let i = 0; i < n * n; i++) for (let c = 0; c < 4; c++) data[i * 4 + c] = ch[c][i] * 255;
+  const noise = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.magFilter = THREE.LinearFilter; noise.minFilter = THREE.LinearMipmapLinearFilter;
+  noise.generateMipmaps = true; noise.needsUpdate = true;
+  U.noiseTex.value = noise;
+
+  const N = Land.N, H = Land.heightGrid();
+  const hd = new Uint16Array(N * N), nd = new Uint8Array(N * N * 2);
+  const toH = THREE.DataUtils.toHalfFloat;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i;
+    hd[k] = toH(H[k]);
+    const l = H[j * N + Math.max(i - 1, 0)], r = H[j * N + Math.min(i + 1, N - 1)];
+    const u = H[Math.max(j - 1, 0) * N + i], d = H[Math.min(j + 1, N - 1) * N + i];
+    const dx = (r - l) / (2 * Land.RES), dz = (d - u) / (2 * Land.RES), len = Math.hypot(dx, 1, dz);
+    nd[k * 2] = (-dx / len * 0.5 + 0.5) * 255; nd[k * 2 + 1] = (-dz / len * 0.5 + 0.5) * 255;
+  }
+  const ht = new THREE.DataTexture(hd, N, N, THREE.RedFormat, THREE.HalfFloatType);
+  ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true;
+  const nt = new THREE.DataTexture(nd, N, N, THREE.RGFormat);
+  nt.magFilter = nt.minFilter = THREE.LinearFilter; nt.needsUpdate = true;
+  U.heightTex.value = ht; U.normalTex.value = nt;
+
+  const ma = new THREE.CanvasTexture(Land.maskCanvas);
+  ma.flipY = false; ma.minFilter = THREE.LinearMipmapLinearFilter; ma.magFilter = THREE.LinearFilter; ma.generateMipmaps = true; ma.anisotropy = 4;
+  const mb = new THREE.DataTexture(Land.maskB, Land.MASKB_N, Land.MASKB_N, THREE.RGBAFormat);
+  mb.magFilter = mb.minFilter = THREE.LinearFilter; mb.needsUpdate = true;
+  U.maskA.value = ma; U.maskB.value = mb;
+}
+
+// Merge geometries that share attributes (position, normal, color[, uv]) into one. Small, so we need no addon.
+export function mergeGeos(list) {
+  const names = Object.keys(list[0].attributes);
+  let nv = 0, ni = 0;
+  for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const out = new THREE.BufferGeometry();
+  const arrays = {};
+  for (const nm of names) arrays[nm] = new Float32Array(nv * list[0].attributes[nm].itemSize);
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  let vo = 0, io = 0;
+  for (const g of list) {
+    const c = g.attributes.position.count;
+    for (const nm of names) {
+      const a = g.attributes[nm];
+      if (!a) continue;
+      arrays[nm].set(a.array.subarray(0, c * a.itemSize), vo * a.itemSize);
+    }
+    if (g.index) { for (let i = 0; i < g.index.count; i++) idx[io++] = g.index.array[i] + vo; }
+    else { for (let i = 0; i < c; i++) idx[io++] = i + vo; }
+    vo += c;
+  }
+  for (const nm of names) out.setAttribute(nm, new THREE.BufferAttribute(arrays[nm], list[0].attributes[nm].itemSize));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  return out;
+}
+// Give a geometry one flat colour (linear), optionally shaded darker toward its foot.
+export function paint(geo, hex, opt = {}) {
+  const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  const pos = geo.attributes.position;
+  let y0 = 1e9, y1 = -1e9;
+  if (opt.ao) for (let i = 0; i < n; i++) { const y = pos.getY(i); if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  for (let i = 0; i < n; i++) {
+    let k = 1;
+    if (opt.ao) k = 1 - opt.ao * (1 - (pos.getY(i) - y0) / Math.max(y1 - y0, 1e-3));
+    if (opt.jitter) k *= 1 - opt.jitter * Math.random();
+    a[i * 3] = c.r * k; a[i * 3 + 1] = c.g * k; a[i * 3 + 2] = c.b * k;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return geo;
+}

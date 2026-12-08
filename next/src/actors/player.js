@@ -1,0 +1,228 @@
+/* global THREE */
+// The player: movement relative to the camera, the sword's chain, the roll, the guard; and the camera that follows.
+import { G, say } from '../game/ctx.js';
+import { Input } from '../core/input.js';
+import { Actor, yawTo } from './actor.js';
+import { buildHuman, heldItem } from './rig.js';
+import { HumanAnim } from './anim.js';
+import { Cape } from './cape.js';
+import { MOVES } from '../game/moves.js';
+import { Zones } from '../world/collide.js';
+import { clamp, damp, dampAngle, angDelta, lerp, TAU } from '../core/util.js';
+
+const V3 = THREE.Vector3;
+const _a = new V3(), _b = new V3(), _c = new V3();
+export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic: 0x5a4128, armour: 0x5a4128, sleeve: 0x4f5b58, trousers: 0x2d2924, boots: 0x3a2718, bootTop: 0.44, leather: 0x3a2a1a, trim: 0x9a7a3a, bracer: 0x3a2a1a, pauldron: 0x46362a, glove: 0x3a2a1a, skirt: 'tunic' };
+
+export class Player extends Actor {
+  constructor(x, z) {
+    super({ id: 'player', team: 'player', x, z, hp: 100, posture: 60, power: 12, armor: 0.08 });
+    this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.flasks = 3; this.flaskMax = 3;
+    this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
+    this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0;
+    this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.shield = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
+    this.rebuild();
+  }
+  // the body is rebuilt when what it wears changes
+  rebuild(spec) {
+    if (spec) this.look = spec;
+    if (this.rig) this.dispose();
+    this.rig = buildHuman(this.look); this.anim = new HumanAnim(this.rig);
+    this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.shield ? heldItem('shield') : null);
+    this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { say(this.wet > 0.1 ? 'step_water' : this.surface(), p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.dust(p, 2); } };
+    G.scene.add(this.rig.root);
+    if (this.cape) { this.cape.mesh.parent?.remove(this.cape.mesh); this.cape.mesh.geometry.dispose(); }
+    this.cape = new Cape(this.rig, { color: this.look.cloak || 0x34485c, trim: this.look.cloakTrim || 0x2a3a4a }); G.scene.add(this.cape.mesh);
+  }
+  surface() { const f = G.surfaceAt; return f ? f(this.pos.x, this.pos.z) : 'step_grass'; }
+  inCombat() { return G.t - this.combatT < 6; }
+  spend(n) { this.stam = Math.max(0, this.stam - n); this.stamT = G.t; }
+  onLand(sp) { if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); } if (sp > 17 && !this.dead) { this.hp -= (sp - 17) * 6; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); } }
+
+  pickTarget() {
+    const cy = G.cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy); let best = null, bs = 1e9;
+    for (const o of G.foes) {
+      if (o.dead || o.zone !== this.zone) continue;
+      const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d > 26 || d < 0.01) continue;
+      const dot = (dx * fx + dz * fz) / d; if (dot < 0.2) continue;
+      const s = d * (1.6 - dot); if (s < bs) { bs = s; best = o; }
+    }
+    return best;
+  }
+  // the nearest foe roughly where a blow is aimed, to lean a free swing toward
+  assist(yaw, reach = 3.4) {
+    let best = null, bs = 1e9;
+    for (const o of G.foes) {
+      if (o.dead || o.zone !== this.zone) continue;
+      const d = this.dist(o); if (d > reach + o.radius) continue;
+      const da = Math.abs(angDelta(yaw, this.yawTo(o))); if (da > 1.05) continue;
+      const s = d + da * 2; if (s < bs) { bs = s; best = o; }
+    }
+    return best;
+  }
+  attack(name, wantYaw, has) {
+    const def = MOVES[name]; if (this.stam < 4 && def.stam) { G.emit('nostam'); return false; }
+    this.spend((def.stam || 0) * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
+    const a = this.startMove(def); this.mode = 'attack';
+    const t = this.target || this.assist(has ? wantYaw : this.yaw);
+    a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
+    if (t && def.lunge) { const room = this.dist(t) - t.radius - 1.05; a.lungeK = clamp(room / def.lunge[2], 0.08, 1); }
+    return true;
+  }
+  roll(yaw) {
+    if (this.stam < 4) { G.emit('nostam'); return; }
+    this.spend(this.rollCost); this.act = null; this.block = false; this.mode = 'roll'; this.u = 0;
+    this.hop = yaw === null; this.rollDur = this.hop ? 0.36 : 0.6; this.rollYaw = this.hop ? this.yaw : yaw;
+    if (!this.hop) this.yaw = yaw;
+    say('roll', this.pos); G.emit('rolled');
+  }
+  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.armed = true; this.combatT = G.t; G.emit('playerHurt'); say('hurt', this.pos); }
+  onDie(from, kx, kz) { super.onDie(from, kx, kz); this.deadT = 0; this.target = null; say('death', this.pos); G.emit('playerDead', from); }
+  revive(x, z, yaw = 0) { this.dead = false; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
+
+  update(dt) {
+    const I = Input, ctl = G.control && !this.dead && !G.paused, mv = this.mv, has = ctl && I.move(mv);
+    const cy = G.cam.yaw, sn = Math.sin(cy), cs = Math.cos(cy);
+    const wx = has ? -sn * mv[1] + cs * mv[0] : 0, wz = has ? -cs * mv[1] - sn * mv[0] : 0, wantYaw = has ? Math.atan2(-wx, -wz) : this.yaw;
+    if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > 34)) { const o = this.target.dead ? this.pickTarget() : null; this.target = o; }
+    const tgt = this.target;
+    if (ctl && I.pressed('lock')) { this.target = tgt ? null : this.pickTarget(); if (this.target) { this.armed = true; this.combatT = G.t; say('ui_tick'); } }
+    if (ctl && I.pressed('walk')) this.walk = !this.walk;
+    this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0;
+    if (G.t - this.stamT > 0.75) this.stam = Math.min(this.stamMax, this.stam + (this.block ? 11 : 34) * this.regenK * dt);
+    this.mp = Math.min(this.mpMax, this.mp + (this.mpRegen || 1.2) * dt);
+    this.iframe = false;
+    if (this.grounded) this.coyote = 0.1; else this.coyote -= dt;
+    if (this.armed && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
+    let sprint = false;
+
+    if (this.mode === 'move') {
+      this.block = ctl && I.down('block') && this.grounded;
+      if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
+      sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !this.inCombat());
+      let sp = (this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.wet > 0.45) sp *= 0.5;
+      if (sprint && this.inCombat()) this.spend(9 * dt);
+      const acc = this.grounded ? 13 : 2.5;
+      this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt);
+      if (tgt && !sprint) this.yaw = dampAngle(this.yaw, this.yawTo(tgt), 12, dt);
+      else if (has) this.yaw = dampAngle(this.yaw, wantYaw, sprint ? 9 : 13, dt);
+      if (ctl) {
+        if (I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6) { this.vel.y = 7.7; this.grounded = false; this.airT = 0; this.coyote = 0; this.spend(this.inCombat() ? 6 : 0); say('jump', this.pos); G.emit('jumped'); }
+        else if (I.buffered('dodge', 0.2) && this.grounded) this.roll(has ? wantYaw : null);
+        else if (I.buffered('heavy', 0.2) && this.grounded) this.attack('heavy', wantYaw, has);
+        else if (I.buffered('attack', 0.2)) {
+          const st = this.assist(has ? wantYaw : this.yaw, 2.6);
+          if (st && st.mode === 'stagger' && !st.riposted) { st.riposted = true; this.attack('riposte', this.yawTo(st), true); this.act.aim = st; }
+          else this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? 'thrust' : 'light1', wantYaw, has);
+        }
+        else if (I.pressed('flask') && this.grounded) this.drink();
+        else if (I.pressed('spell') && this.grounded) this.cast();
+      }
+    } else if (this.mode === 'attack') {
+      const a = this.act, d = a.def;
+      if (d.hold && !a.released) {
+        if (this.atkHeld > 0 && a.held < 0.85) { if (a.t >= d.hold) { a.t = d.hold; a.held += dt; a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } } }
+        else if (a.t >= d.hold) a.released = true;
+      }
+      if (d.heavyAt && a.t >= d.heavyAt && a.t < d.hit[0] && this.atkHeld > d.heavyAt + 0.03 && this.stam > 8 && this.grounded) { this.stam += d.stam; this.attack('heavy', wantYaw, has); this.act.t = 0.1; }
+      else {
+        if (a.t < (d.hit ? d.hit[0] : d.fire || 0)) { const ay = a.aim && !a.aim.dead ? this.yawTo(a.aim) : has && d.hit ? wantYaw : a.aimYaw; if (ay === +ay) this.yaw = dampAngle(this.yaw, ay, 15, dt); }
+        const alive = this.runMove(dt);
+        if (d.fire && !a.fired && a.t >= d.fire) { a.fired = true; G.emit('castFire', this); }
+        if (d === MOVES.drink) { this.vel.x = damp(this.vel.x, wx * 1.8, 10, dt); this.vel.z = damp(this.vel.z, wz * 1.8, 10, dt); if (a.t > 0.45 && a.t < 0.95) this.hp = Math.min(this.hpMax, this.hp + this.flaskHeal * dt / 0.5); }
+        if (alive && a.t >= (d.chain || 9) && ctl) {
+          if (I.buffered('attack', 0.4)) this.attack(d.next, wantYaw, has);
+          else if (I.buffered('heavy', 0.4)) this.attack('heavy', wantYaw, has);
+          else if (I.buffered('dodge', 0.3)) this.roll(has ? wantYaw : null);
+          else if (I.down('block')) { this.act = null; this.mode = 'move'; this.parryT = G.t; }
+          else if (has && a.t > d.chain + 0.14) { this.act = null; this.mode = 'move'; }
+        }
+        if (!this.act && this.mode === 'attack') this.mode = 'move';
+      }
+    } else if (this.mode === 'roll') {
+      this.u += dt / this.rollDur; const k = this.u;
+      const sp = this.hop ? -6.6 * (1 - k * 0.6) : 8.0 * (k < 0.62 ? 1 : 1 - (k - 0.62) / 0.38 * 0.72);
+      this.vel.x = -Math.sin(this.rollYaw) * sp; this.vel.z = -Math.cos(this.rollYaw) * sp;
+      this.iframe = this.hop ? k > 0.05 && k < 0.6 : k > 0.08 && k < 0.58 + this.slip / this.rollDur;
+      if (k >= 1) { this.mode = 'move'; this.u = 0; if (ctl && I.buffered('attack', 0.3)) this.attack('thrust', wantYaw, has); }
+    } else if (this.mode === 'hurt' || this.mode === 'stagger') {
+      this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);
+      if (this.mt <= 0) this.mode = 'move';
+      else if (this.mode === 'hurt' && this.mt < 0.12 && ctl && I.buffered('dodge', 0.25)) this.roll(has ? wantYaw : null);
+    } else if (this.mode === 'dead') {
+      this.u += dt; this.deadT += dt; this.vel.x = damp(this.vel.x, 0, 5, dt); this.vel.z = damp(this.vel.z, 0, 5, dt);
+    } else if (this.mode === 'talk') {
+      this.vel.x = damp(this.vel.x, 0, 12, dt); this.vel.z = damp(this.vel.z, 0, 12, dt); this.block = false;
+      if (this.faceTo) this.yaw = dampAngle(this.yaw, yawTo(this.pos.x, this.pos.z, this.faceTo.x, this.faceTo.z), 8, dt);
+    }
+    this.sprinting = sprint;
+    this.physics(dt);
+    this.tickBody(dt);
+    if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
+
+    const s = this.st, hop = this.mode === 'roll' && this.hop;
+    s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = this.vel.y;
+    s.mode = this.dead ? 'dead' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : !this.grounded && this.airT > 0.09 ? 'air' : 'move';
+    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null;
+    s.look = tgt ? tgt.headPos(_a) : this.lookAt || null;
+    this.anim.update(dt, s);
+    this.cape.floor = this.pos.y; this.cape.update(dt, G.t);
+  }
+  drink() {
+    if (this.flasks <= 0 || this.hp >= this.hpMax) { say('deny'); G.emit('note', this.flasks <= 0 ? 'The flask is empty.' : null); return; }
+    this.flasks--; this.flaskHeal = this.hpMax * 0.5; this.startMove(MOVES.drink); this.mode = 'attack'; say('potion', this.pos); G.fx?.heal(this);
+  }
+  cast() {
+    const sp = this.spell; if (!sp) return;
+    if (this.mp < sp.cost) { say('deny'); G.emit('note', 'Not enough magicka.'); return; }
+    this.mp -= sp.cost; this.armed = true; this.combatT = G.t; const a = this.startMove(MOVES.cast); this.mode = 'attack'; a.aim = this.target || this.assist(G.cam.yaw, 24); a.aimYaw = G.cam.yaw; say('spell_cast', this.pos);
+  }
+}
+
+// The camera: an arm behind the shoulder that the land and walls shorten, that leans to a locked foe, and shakes when struck.
+export class Cam {
+  constructor(camera) { this.c = camera; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.want = 4.2; this.arm = 4.2; this.piv = new V3(); this.trauma = 0; this.fov = 58; this.t = 0; this.cut = null; this.cutK = 0; this.pos = new V3(); this.at = new V3(); this.init = false; }
+  shake(k) { this.trauma = Math.min(1, this.trauma + k); }
+  snap(p) { this.init = false; this.yaw = p.yaw; }
+  update(dt, p) {
+    const I = Input; this.t += dt;
+    if (G.control && !G.paused) {
+      this.yaw -= I.lookX * 0.0024 * I.sens + I.padLook[0] * 2.6 * dt; this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
+      this.want = clamp(this.want + I.wheel * 0.5, 2.2, 8);
+    }
+    const t = p.target;
+    if (t && !this.cut) {
+      const d = p.dist(t), wy = yawTo(p.pos.x, p.pos.z, t.pos.x, t.pos.z);
+      this.yaw = dampAngle(this.yaw, wy, 5.5, dt); this.pitch = damp(this.pitch, clamp(0.3 - d * 0.012 + (p.pos.y - t.pos.y) * 0.03 - (t.height - 1.8) * 0.06, 0.02, 0.5), 3, dt);
+    }
+    this.pitch = clamp(this.pitch, -1.0, 1.3);
+    const hy = 1.5 * p.scale + (t ? 0.12 : 0);
+    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; }
+    this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
+    const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
+    const side = 0.48 * Math.min(1, this.arm / 3), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    const zone = Zones[p.zone], ox = this.piv.x + rx * side, oz = this.piv.z + rz * side, oy = this.piv.y;
+    const free = Math.max(0.5, zone.ray(ox, oy, oz, dx, dy, dz, this.want + 0.35, 0.3) - 0.3);
+    this.arm = free < this.arm ? free : damp(this.arm, Math.min(free, this.want), 5, dt);
+    this.pos.set(ox + dx * this.arm, oy + dy * this.arm, oz + dz * this.arm);
+    const gy = zone.groundAt(this.pos.x, this.pos.z, this.pos.y + 2) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
+    if (p.zone === 'vale' && this.pos.y < 0.2) this.pos.y = 0.2;
+    this.at.set(ox - dx * 2, oy - dy * 2 + 0.1, oz - dz * 2);
+    let fov = 58 + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0);
+    if (this.cut) {
+      this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
+      this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e);
+    } else if (this.cutK > 0) this.cutK = 0;
+    const c = this.c; c.position.copy(this.pos); c.lookAt(this.at);
+    if (this.trauma > 0) {
+      const k = this.trauma * this.trauma, n = (s) => Math.sin(this.t * s * 31.7 + s * 5.1) * Math.sin(this.t * s * 17.3 + s);
+      c.position.x += n(1.1) * 0.09 * k; c.position.y += n(1.7) * 0.09 * k; c.rotation.z += n(2.3) * 0.022 * k; c.rotation.x += n(2.9) * 0.012 * k;
+      this.trauma = Math.max(0, this.trauma - dt * 1.9);
+    }
+    this.fov = damp(this.fov, fov, 5, dt);
+    if (Math.abs(c.fov - this.fov) > 0.01) { c.fov = this.fov; c.updateProjectionMatrix(); }
+    c.updateMatrixWorld();
+  }
+  frame(pos, at, fov, ease) { this.cut = { pos: pos.clone(), at: at.clone(), fov, ease }; this.cutK = 0; }
+  release() { this.cut = null; this.init = true; }
+}

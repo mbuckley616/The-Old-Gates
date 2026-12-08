@@ -1,0 +1,105 @@
+/* global THREE */
+// Inside the North Door: a nave longer than any church, piers either side, a line of script in the floor that leads
+// to the keeper's ground and the ring of marks beyond it. It has its own ground (zone 'gate'): x across, z from the
+// door at 0 down to the end wall.
+import { Zones } from './collide.js';
+import { Mesher, SURF } from './kit.js';
+import { HALL } from './layout.js';
+
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
+
+export function buildHall(scene) {
+  const Z = Zones.gate, M = new Mesher(101), out = { fires: [], spots: [], smokes: [], lamps: [] };
+  const W = HALL.w / 2, L = HALL.len, PX = 8.6, BAY = 14, PH = 21, WH = 30, RIDGE = 40;
+  M.at(0, 0, 0);
+  // a face whose lit side looks toward the point p, whatever order its corners came in
+  const Q = (a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) => {
+    _n.subVectors(_a.fromArray(b), _b.fromArray(a)).cross(_a.fromArray(d).sub(_b));
+    if (_n.dot(_a.fromArray(p).sub(_b)) < 0) M.quad(a, d, c, b, ka, kd, kc, kb); else M.quad(a, b, c, d, ka, kb, kc, kd);
+  };
+  const mid = [0, 8, -L / 2];
+  const arena = (z) => z < -198 && z > -236;
+
+  for (let i = 0; i * BAY < L; i++) {
+    const z0 = -i * BAY, z1 = Math.max(-L, z0 - BAY), zm = (z0 + z1) / 2, here = [0, 8, zm];
+    M.ink(i % 2 ? 0x3d3b44 : 0x35333b, SURF.slab, 0.08);
+    Q([-W, 0, z1], [-W, 0, z0], [W, 0, z0], [W, 0, z1], [0, 5, zm]);
+    M.ink(i % 2 ? 0x34323a : 0x3a3840, SURF.slab, 0.1);
+    Q([-W, 0, z0], [-W, 0, z1], [-W, WH, z1], [-W, WH, z0], here, 0.9, 0.9, 0.3, 0.3);
+    Q([W, 0, z0], [W, 0, z1], [W, WH, z1], [W, WH, z0], here, 0.9, 0.9, 0.3, 0.3);
+    // the vault, and the flat of the aisles
+    M.ink(0x26242b, SURF.slab, 0.1);
+    Q([-PX, WH, z0], [0, RIDGE, z0], [0, RIDGE, z1], [-PX, WH, z1], here, 0.45, 0.2, 0.2, 0.45);
+    Q([PX, WH, z0], [0, RIDGE, z0], [0, RIDGE, z1], [PX, WH, z1], here, 0.45, 0.2, 0.2, 0.45);
+    Q([-W, PH + 2, z0], [-PX, PH + 2, z0], [-PX, PH + 2, z1], [-W, PH + 2, z1], here, 0.4, 0.4, 0.4, 0.4);
+    Q([W, PH + 2, z0], [PX, PH + 2, z0], [PX, PH + 2, z1], [W, PH + 2, z1], here, 0.4, 0.4, 0.4, 0.4);
+    // the wall above the piers
+    M.ink(0x302e36, SURF.slab, 0.1);
+    for (const sx of [-1, 1]) {
+      Q([sx * (PX - 0.9), PH, z0], [sx * (PX - 0.9), PH, z1], [sx * (PX - 0.9), WH, z1], [sx * (PX - 0.9), WH, z0], here, 0.6, 0.6, 0.3, 0.3);
+      Q([sx * (PX - 0.9), PH, z0], [sx * (PX + 0.9), PH, z0], [sx * (PX + 0.9), PH, z1], [sx * (PX - 0.9), PH, z1], [0, 0, zm], 0.4, 0.4, 0.4, 0.4);
+    }
+    // a rib across the vault at each bay
+    M.ink(0x3a3842, SURF.slab, 0.06);
+    for (const sx of [-1, 1]) { const dx = PX, dy = RIDGE - WH, len = Math.hypot(dx, dy) / 2; const r = Math.atan2(dy, dx) * -sx; M.m.makeRotationZ(r).setPosition(sx * PX / 2, (WH + RIDGE) / 2 - 0.35, z0); M.box(0, 0, 0, len, 0.3, 0.45, 0, 0.5); }
+    M.at(0, 0, 0);
+    if (i === 0 || arena(z0)) continue;
+    // piers, each with a band of script at a man's height, and a tomb in the aisle behind every second one
+    for (const sx of [-1, 1]) {
+      const x = sx * PX;
+      M.ink(0x45434c, SURF.slab, 0.08).box(x, PH / 2, z0, 1.1, PH / 2, 1.1, 0, 0.6).box(x, 0.35, z0, 1.45, 0.35, 1.45, 0, 0.8).box(x, PH - 0.4, z0, 1.5, 0.4, 1.5, 0, 0.8);
+      M.ink(0xffa040, SURF.script, 0).box(x, 2.25, z0, 1.13, 0.26, 1.13, 0, 1);
+      Z.box(x, z0, 1.45, 1.45, 0);
+      if (i % 2 === 0) {
+        const bx = sx * (PX - 2.4);
+        M.ink(0x2c2a30, SURF.slab, 0.1).drum(bx, 0, z0, 0.3, 0.2, 1.15, 6, false).drum(bx, 1.15, z0, 0.36, 0.56, 0.36, 8, false);
+        M.ink(0xff8a30, SURF.ember, 0).drum(bx, 1.5, z0, 0.5, 0.5, 0.02, 8, true);
+        out.fires.push({ x: bx, y: 1.7, z: z0, r: 0.9, amber: true, zone: 'gate' }); Z.circle(bx, z0, 0.55, -1, 1.6);
+      } else {
+        const tx = sx * 11.2;
+        M.ink(0x3c3a42, SURF.slab, 0.1).box(tx, 0.45, z0 - 7, 0.95, 0.45, 2.1, 0, 0.7).box(tx, 0.98, z0 - 7, 1.05, 0.08, 2.2, 0, 0.9);
+        M.ink(0xffa040, SURF.script, 0).box(tx - sx * 0.96, 0.5, z0 - 7, 0.01, 0.16, 1.6, 0, 1);
+        Z.box(tx, z0 - 7, 1.05, 2.2, 0, -1, 1.1);
+      }
+    }
+  }
+  // the line of script down the floor, from the door to the ring
+  M.ink(0xffa040, SURF.script, 0);
+  for (let z = -8; z > HALL.sigilZ + 6; z -= 12) Q([-0.3, 0.025, z - 12], [-0.3, 0.025, z], [0.3, 0.025, z], [0.3, 0.025, z - 12], [0, 5, z]);
+  // the door wall, and the slit of day in it
+  M.ink(0x2e2c34, SURF.slab, 0.1);
+  Q([-W, 0, 0], [-2, 0, 0], [-2, WH, 0], [-W, WH, 0], mid, 0.8, 0.8, 0.3, 0.3); Q([2, 0, 0], [W, 0, 0], [W, WH, 0], [2, WH, 0], mid, 0.8, 0.8, 0.3, 0.3);
+  Q([-2, 24, 0], [2, 24, 0], [2, WH, 0], [-2, WH, 0], mid, 0.5, 0.5, 0.3, 0.3); Q([-PX, WH, 0], [PX, WH, 0], [0, RIDGE, 0], [0, RIDGE, 0], mid, 0.3, 0.3, 0.2, 0.2);
+  M.ink(0x3a3020, SURF.window, 0); Q([-2, 0, 0.4], [2, 0, 0.4], [2, 24, 0.4], [-2, 24, 0.4], mid);
+  M.ink(0x2e2c34, SURF.slab, 0.1); Q([-2, 0, 0], [-2, 0, 0.4], [-2, 24, 0.4], [-2, 24, 0], [0, 8, 0.2], 0.7, 0.7, 0.4, 0.4); Q([2, 0, 0], [2, 0, 0.4], [2, 24, 0.4], [2, 24, 0], [0, 8, 0.2], 0.7, 0.7, 0.4, 0.4);
+  // the end wall: the same hand as the floor, a hundred times the size
+  Q([-W, 0, -L], [W, 0, -L], [W, WH, -L], [-W, WH, -L], mid, 0.8, 0.8, 0.3, 0.3); Q([-PX, WH, -L], [PX, WH, -L], [0, RIDGE, -L], [0, RIDGE, -L], mid, 0.3, 0.3, 0.2, 0.2);
+  M.ink(0xffa040, SURF.script, 0);
+  for (let k = 0; k < 5; k++) { const x0 = -6.5 + k * 2.8; Q([x0, 2.5, -L + 0.08], [x0 + 1.9, 2.5, -L + 0.08], [x0 + 1.9, 19 - Math.abs(k - 2) * 3.2, -L + 0.08], [x0, 19 - Math.abs(k - 2) * 3.2, -L + 0.08], mid); }
+  Z.box(-W - 0.5, -L / 2, 0.5, L / 2 + 2, 0); Z.box(W + 0.5, -L / 2, 0.5, L / 2 + 2, 0); Z.box(0, 0.5, W + 1, 0.5, 0); Z.box(0, -L - 0.5, W + 1, 0.5, 0);
+
+  // the keeper's ground: four great braziers and a worn ring in the floor
+  for (const sx of [-1, 1]) for (const z of [-200, -232]) {
+    const x = sx * 10.4;
+    M.ink(0x2c2a30, SURF.slab, 0.1).box(x, 0.9, z, 0.8, 0.9, 0.8, 0, 0.7).drum(x, 1.8, z, 0.6, 0.95, 0.6, 8, false);
+    M.ink(0xff8a30, SURF.ember, 0).drum(x, 2.38, z, 0.85, 0.85, 0.03, 8, true);
+    out.fires.push({ x, y: 2.6, z, r: 1.5, amber: true, zone: 'gate' }); Z.box(x, z, 0.85, 0.85, 0, -1, 2.4);
+  }
+  M.ink(0x4a4852, SURF.slab, 0.06).drum(0, 0, HALL.wardenZ, 9.2, 9.2, 0.03, 40, true); M.ink(0x35333b, SURF.slab, 0.06).drum(0, 0.005, HALL.wardenZ, 8.6, 8.6, 0.03, 40, true);
+  // the ring of marks on its low drum of stone
+  const sz = HALL.sigilZ;
+  M.ink(0x4a4852, SURF.slab, 0.08).drum(0, 0, sz, 4.9, 4.5, 0.4, 28, true, 0.7);
+  M.ink(0xffa040, SURF.script, 0).drum(0, 0.4, sz, 3.3, 3.3, 0.02, 28, true);
+  M.ink(0x35333b, SURF.slab, 0.06).drum(0, 0.41, sz, 2.5, 2.5, 0.02, 28, true);
+  M.ink(0xffa040, SURF.script, 0).drum(0, 0.42, sz, 0.8, 0.8, 0.02, 12, true);
+  Z.floor(0, sz, 4.4, 4.4, 0, 0.42);
+  out.fires.push({ x: 0, y: 0.6, z: sz, r: 0.01, amber: true, zone: 'gate', ring: true });
+  out.spots.push({ id: 'sigil', x: 0, z: sz, r: 4.9, label: 'Examine the ring of marks', act: 'sigil', zone: 'gate' });
+  out.spots.push({ id: 'exit', x: 0, z: -2.2, r: 3.6, label: 'Leave by the North Door', act: 'leave', zone: 'gate' });
+
+  const mesh = M.mesh('hall'); mesh.castShadow = false;
+  const g = new THREE.Group(); g.name = 'hall'; g.add(mesh); g.visible = false; scene.add(g);
+  out.group = g;
+  out.light = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, fogY: 0, key: [1.0, 0.62, 0.3], keyI: 1.05, dir: new THREE.Vector3(0.22, 0.9, 0.38).normalize(), rim: [0.2, 0.17, 0.24] };
+  return out;
+}

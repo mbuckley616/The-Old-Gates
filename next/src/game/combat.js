@@ -1,0 +1,97 @@
+/* global THREE */
+// One resolver for every blow, whoever swings it: does the blade reach, is it dodged, parried, blocked or taken,
+// and what follows. Rolls that decide an outcome come from a stream keyed by who struck whom and which swing.
+import { G, say } from './ctx.js';
+import { rng, clamp } from '../core/util.js';
+
+const V3 = THREE.Vector3;
+const _b = new V3(), _t = new V3(), _p = new V3(), _q = new V3();
+export const PARRY_WINDOW = 0.2;
+
+const targets = (att) => (att.team === 'player' ? G.foes : G.player ? [G.player] : []);
+
+// called each frame of a move's hit window, after the bodies are posed
+export function sweep(att, a) {
+  const d = a.def, list = targets(att);
+  if (d.reach || !att.anim || !att.anim.blade || !att.anim.blade(_b, _t)) {
+    // a bite, a fist, a body: an arc in front
+    const r = (d.reach || 1.6) * att.scale, cosA = Math.cos(d.arc || 1.0);
+    for (const o of list) {
+      if (o.dead || a.hit.has(o) || o.zone !== att.zone) continue;
+      const dx = o.pos.x - att.pos.x, dz = o.pos.z - att.pos.z, dist = Math.hypot(dx, dz);
+      if (dist > r + o.radius || Math.abs(o.pos.y - att.pos.y) > 2.2) continue;
+      if (dist > 0.3 && (dx * att.fx + dz * att.fz) / dist < cosA) continue;
+      a.hit.add(o); strike(att, o, d, a, _p.set(o.pos.x - dx * 0.3, o.pos.y + o.height * 0.6, o.pos.z - dz * 0.3));
+    }
+    return;
+  }
+  _t.sub(_b).multiplyScalar(att.team === 'player' ? 1.14 : 1.04).add(_b);
+  if (!a.has) { a.pb.copy(_b); a.pt.copy(_t); a.has = true; }
+  for (const o of list) {
+    if (o.dead || a.hit.has(o) || o.zone !== att.zone) continue;
+    const rr = o.radius + 0.2 + (d.fat || 0), y0 = o.pos.y - 0.25, y1 = o.pos.y + Math.max(o.height, 1.5) + 0.25;
+    let hit = false;
+    for (let s = 1; s <= 3 && !hit; s++) for (let k = 0; k <= 5; k++) {
+      const u = s / 3, w = k / 5;
+      _p.lerpVectors(a.pb, _b, u); _q.lerpVectors(a.pt, _t, u); _p.lerp(_q, w);
+      if (_p.y < y0 || _p.y > y1) continue;
+      const dx = _p.x - o.pos.x, dz = _p.z - o.pos.z;
+      if (dx * dx + dz * dz <= rr * rr) { hit = true; break; }
+    }
+    if (hit) { a.hit.add(o); strike(att, o, d, a, _p.clone()); }
+  }
+  a.pb.copy(_b); a.pt.copy(_t);
+}
+// a burst around a point (a slam's shock, a spell): everyone of the other side inside it and on the ground
+export function blast(att, x, z, r, def, a) {
+  for (const o of targets(att)) {
+    if (o.dead || o.zone !== att.zone) continue;
+    const dx = o.pos.x - x, dz = o.pos.z - z;
+    if (dx * dx + dz * dz > (r + o.radius) ** 2 || (def.ground && !o.grounded)) continue;
+    strike(att, o, def, a || { n: ++att.swingN, charge: 1 }, _p.set(o.pos.x, o.pos.y + 1, o.pos.z).clone(), x, z);
+  }
+}
+
+export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.z) {
+  if (tgt.dead) return 'none';
+  let kx = tgt.pos.x - fromX, kz = tgt.pos.z - fromZ; const kl = Math.hypot(kx, kz) || 1; kx /= kl; kz /= kl;
+  if (tgt.iframe) { G.emit('dodged', tgt, att, def); return 'dodge'; }
+  const R = rng('h:' + att.id + ':' + tgt.id + ':' + a.n);
+  const crit = !!def.crit || tgt.mode === 'stagger';
+  let dmg = att.power * def.dmg * (a.charge || 1) * R.range(0.93, 1.07) * (crit ? (def.crit ? 1 : 1.6) : 1);
+  if (att.dmgMod) dmg *= att.dmgMod(tgt, def, a);
+  const facing = tgt.fx * -kx + tgt.fz * -kz > 0.15;
+  if (tgt.block && facing && !def.unblockable && !crit) {
+    if (G.t - tgt.parryT <= PARRY_WINDOW + (tgt.parryBonus || 0) && def.parry !== false) {
+      G.fx?.spark(pt, 'parry', 22); say('parry', pt); G.hitstop = Math.max(G.hitstop, 0.1); G.cam?.shake(0.3);
+      att.onParried(tgt); G.emit('parry', tgt, att);
+      return 'parry';
+    }
+    const big = def.big ? 1.5 : 1;
+    if (tgt.team === 'player') {
+      tgt.stam -= dmg * 0.95 * big * (tgt.guardCost || 1); tgt.stamT = G.t;
+      const chip = dmg * (1 - (tgt.blockRate || 0.8)); if (chip > 0.5) { tgt.hp = Math.max(1, tgt.hp - chip); }
+      if (tgt.stam <= 0) { tgt.stam = 0; tgt.onStagger(1.15); }
+      else { tgt.vel.x += kx * 2.6 * big; tgt.vel.z += kz * 2.6 * big; tgt.anim.flinch(kx, kz, 0.6 * big); }
+    } else {
+      tgt.post += def.post * 13; tgt.postT = G.t;
+      if (tgt.post >= tgt.postMax) tgt.onStagger(2.2); else { tgt.vel.x += kx * 2; tgt.vel.z += kz * 2; tgt.anim.flinch(kx, kz, 0.6); }
+    }
+    G.fx?.spark(pt, 'block', 10); say('block', pt); G.hitstop = Math.max(G.hitstop, 0.045); G.cam?.shake(0.14 * big);
+    G.emit('blocked', tgt, att, dmg);
+    return 'block';
+  }
+  dmg *= 1 - clamp(tgt.armor, 0, 0.8);
+  dmg = Math.max(1, Math.round(dmg));
+  tgt.hp -= dmg; tgt.post += def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1); tgt.postT = G.t;
+  G.fx?.spark(pt, tgt.bloodless ? 'dust' : 'hit', def.big || crit ? 18 : 10, kx, kz);
+  G.fx?.number(pt, dmg, crit ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit');
+  say(crit ? 'crit' : tgt.metal ? 'hit_metal' : 'hit_flesh', pt);
+  G.hitstop = Math.max(G.hitstop, (def.stop || 0.05) * (crit ? 1.5 : 1));
+  G.cam?.shake(tgt.team === 'player' ? 0.45 : def.big || crit ? 0.3 : 0.16);
+  G.emit('hit', att, tgt, dmg, def);
+  if (tgt.hp <= 0) tgt.onDie(att, kx, kz);
+  else if (tgt.post >= tgt.postMax && tgt.mode !== 'stagger') { tgt.onHurt(att, def, kx, kz); tgt.onStagger(tgt.staggerDur || 2); }
+  else tgt.onHurt(att, def, kx, kz);
+  return 'hit';
+}

@@ -1,0 +1,109 @@
+/* global THREE */
+// The frame: the world drawn into an HDR target, then bloom, a filmic curve, the grade and a vignette.
+import { U } from './shared.js';
+
+const FS_VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const DOWN = /* glsl */`
+uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uThreshold; varying vec2 vUv;
+void main(){
+  vec3 c = texture2D(tSrc, vUv).rgb * 0.5;
+  c += texture2D(tSrc, vUv + uTexel * vec2(-1.0, -1.0)).rgb * 0.125;
+  c += texture2D(tSrc, vUv + uTexel * vec2( 1.0, -1.0)).rgb * 0.125;
+  c += texture2D(tSrc, vUv + uTexel * vec2(-1.0,  1.0)).rgb * 0.125;
+  c += texture2D(tSrc, vUv + uTexel * vec2( 1.0,  1.0)).rgb * 0.125;
+  if (uThreshold > 0.0) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(uThreshold * 0.6, uThreshold * 1.6, l); c = min(c, vec3(24.0)); }
+  gl_FragColor = vec4(c, 1.0);
+}`;
+const UP = /* glsl */`
+uniform sampler2D tSrc; uniform sampler2D tAdd; uniform vec2 uTexel; uniform float uMix; varying vec2 vUv;
+void main(){
+  vec3 c = texture2D(tSrc, vUv + uTexel * vec2(-1.0, 0.0)).rgb + texture2D(tSrc, vUv + uTexel * vec2(1.0, 0.0)).rgb
+         + texture2D(tSrc, vUv + uTexel * vec2(0.0, -1.0)).rgb + texture2D(tSrc, vUv + uTexel * vec2(0.0, 1.0)).rgb;
+  c = c * 0.125 + texture2D(tSrc, vUv).rgb * 0.5;
+  gl_FragColor = vec4(mix(texture2D(tAdd, vUv).rgb, c, uMix), 1.0);
+}`;
+const FINAL = /* glsl */`
+uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uExposure; uniform float uBloom; uniform float uCorrupt; uniform float uTime;
+uniform float uFade; uniform float uHurt; uniform float uDeath; uniform vec3 uTint; uniform float uSat; uniform float uVig;
+varying vec2 vUv;
+vec3 filmic(vec3 x){ // ACES, Narkowicz's fit
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+void main(){
+  vec3 c = texture2D(tScene, vUv).rgb;
+  c += texture2D(tBloom, vUv).rgb * uBloom;
+  c *= uExposure;
+  // a painter's grade before the curve: warm lights, cool shadows, a little more colour
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(vec3(l), c, uSat);
+  c *= mix(vec3(0.94, 0.98, 1.08), vec3(1.06, 1.01, 0.93), smoothstep(0.0, 0.9, l));
+  c *= uTint;
+  c = filmic(c);
+  // the world unpicked: colour drains, and what is left leans violet
+  float g = dot(c, vec3(0.3, 0.55, 0.15));
+  c = mix(c, vec3(g) * vec3(0.95, 0.88, 1.07), uCorrupt * 0.4);
+  c = mix(c, vec3(g * 0.55) * vec3(1.0, 0.9, 0.8), uDeath);
+  c = pow(c, vec3(1.0 / 2.2));
+  vec2 q = vUv - 0.5;
+  float v = dot(q, q);
+  c *= 1.0 - v * uVig;
+  c = mix(c, vec3(0.45, 0.02, 0.01), uHurt * smoothstep(0.08, 0.55, v));
+  c += (fract(sin(dot(gl_FragCoord.xy + uTime, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+  gl_FragColor = vec4(c * (1.0 - uFade), 1.0);
+}`;
+
+export class Post {
+  constructor(renderer) {
+    this.r = renderer;
+    this.scale = 1; this.samples = 4; this.levels = 5;
+    this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
+    this.quad.frustumCulled = false;
+    this.qscene = new THREE.Scene(); this.qscene.add(this.quad);
+    const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
+    this.down = mk(DOWN, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 0 } });
+    this.up = mk(UP, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() }, uMix: { value: 0.5 } });
+    this.final = mk(FINAL, {
+      tScene: { value: null }, tBloom: { value: null }, uExposure: { value: 1.0 }, uBloom: { value: 0.09 }, uCorrupt: U.uCorrupt, uTime: U.uTime,
+      uFade: { value: 0 }, uHurt: { value: 0 }, uDeath: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uSat: { value: 1.12 }, uVig: { value: 0.75 },
+    });
+    this.rt = null; this.mips = []; this.ups = [];
+    this.resize();
+  }
+  resize() {
+    const size = this.r.getDrawingBufferSize(new THREE.Vector2());
+    const w = Math.max(8, Math.round(size.x * this.scale)), h = Math.max(8, Math.round(size.y * this.scale));
+    if (this.rt && this.rt.width === w && this.rt.height === h && this.rt.samples === this.samples) return;
+    this.rt?.dispose(); this.mips.forEach((m) => m.dispose()); this.ups.forEach((m) => m.dispose());
+    const opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
+    this.rt = new THREE.WebGLRenderTarget(w, h, { ...opt, depthBuffer: true, samples: this.samples });
+    this.mips = []; this.ups = [];
+    let mw = w, mh = h;
+    for (let i = 0; i < this.levels; i++) {
+      mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1);
+      this.mips.push(new THREE.WebGLRenderTarget(mw, mh, opt));
+      if (i < this.levels - 1) this.ups.push(new THREE.WebGLRenderTarget(mw, mh, opt));
+    }
+  }
+  pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qscene, this.cam); }
+  render(scene, camera) {
+    const r = this.r;
+    r.setRenderTarget(this.rt);
+    r.render(scene, camera);
+    // bloom: bright pass down the chain, then back up
+    let src = this.rt;
+    for (let i = 0; i < this.levels; i++) {
+      const d = this.down.uniforms;
+      d.tSrc.value = src.texture; d.uTexel.value.set(1 / src.width, 1 / src.height); d.uThreshold.value = i === 0 ? 1.0 : 0;
+      this.pass(this.down, this.mips[i]); src = this.mips[i];
+    }
+    for (let i = this.levels - 2; i >= 0; i--) {
+      const u = this.up.uniforms;
+      u.tSrc.value = src.texture; u.tAdd.value = this.mips[i].texture; u.uTexel.value.set(1 / src.width, 1 / src.height); u.uMix.value = 0.55;
+      this.pass(this.up, this.ups[i]); src = this.ups[i];
+    }
+    const f = this.final.uniforms;
+    f.tScene.value = this.rt.texture; f.tBloom.value = src.texture;
+    this.pass(this.final, null);
+  }
+}

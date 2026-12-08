@@ -1,0 +1,952 @@
+// Every sound in the game, synthesised at run time with the WebAudio API: no samples, no fetch, no dependencies.
+//
+//   voice ──► bus (sfx | music | ambience) ──► master ──► compressor ──► speakers
+//      └────► the bus's send ──► one shared convolver (a generated 2.2 s hall) ──┘
+//
+// A voice is one sounding thing (a footfall, a harp note, a bird's call): a gain node, the sources that feed it and
+// the time it ends. At most MAX_VOICES sound at once; the one nearest its end is faded out to make room.
+// Sound effects are recipes over three primitives (tone, hiss, pluck). Ambience is six looped beds with random
+// events on top; music is six generative moods. Events and music are scheduled from update(dt) on the audio clock.
+
+const MAX_VOICES = 24;
+const LOOKAHEAD = 0.2;                                   // seconds of music scheduled ahead of the audio clock
+const MAX_DIST = 90;                                     // metres: a positioned sound further off is not played
+const TRIM = { sfx: 0.9, music: 0.85, ambience: 0.7 };   // a bus's gain when its volume setting is 1
+const BUS_KEYS = ['sfx', 'music', 'ambience'];
+const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'fire'];
+
+let ctx = null, master = null, reverb = null, NOISE = null, whistleWave = null, failed = false, warned = false;
+const bus = {}, cache = {}, voices = [], lastPlay = {};
+const vol = { master: 0.8, sfx: 0.9, music: 0.7, ambience: 0.8 };
+const ear = { x: 0, y: 0, z: 0, yaw: 0 };
+const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0 };
+let moodWant = 'none';
+
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const num = (x, d) => (Number.isFinite(x) ? x : d);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const irnd = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const j = () => rnd(0.93, 1.07);                         // filter jitter: no two calls quite alike
+const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
+const live = () => !!ctx && ctx.state === 'running';
+function safe(fn) {
+  try { return fn(); } catch (e) { if (!warned) { warned = true; console.warn('[audio]', e); } }
+  return undefined;
+}
+
+// ───────────────────────────── generated buffers ─────────────────────────────
+
+// White, pink or brown noise. The tail is folded over the head, so the loop has no seam.
+function noiseBuf(kind, secs) {
+  const sr = ctx.sampleRate, n = Math.floor(sr * secs), fade = Math.floor(sr * 0.05), raw = new Float32Array(n + fade);
+  let b0 = 0, b1 = 0, b2 = 0, last = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const w = Math.random() * 2 - 1;
+    if (kind === 'pink') {
+      b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913;
+      raw[i] = (b0 + b1 + b2 + w * 0.1848) * 0.22;
+    } else if (kind === 'brown') { last = (last + 0.02 * w) / 1.02; raw[i] = last * 3.5; } else raw[i] = w;
+  }
+  const buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  d.set(raw.subarray(0, n));
+  for (let i = 0; i < fade; i++) { const k = i / fade; d[i] = raw[i] * k + raw[n + i] * (1 - k); }
+  return buf;
+}
+
+// The hall: stereo noise under an exponential decay, through a low-pass that closes as it dies (highs go first).
+function impulse(secs) {
+  const sr = ctx.sampleRate, n = Math.floor(sr * secs), buf = ctx.createBuffer(2, n, sr);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const x = i / n;
+      lp += (0.5 * (1 - x) * (1 - x) + 0.06) * (Math.random() * 2 - 1 - lp);
+      d[i] = lp * Math.exp(-6.2 * x) * Math.min(1, i / 240);
+    }
+  }
+  return buf;
+}
+
+// A plucked string (Karplus–Strong), rendered once per pitch and kept. The delay line is a whole number of
+// samples, so the buffer is a hair off pitch and `rate` plays it back in tune.
+function pluckBuf(midi) {
+  const key = 'pluck' + midi;
+  if (cache[key]) return cache[key];
+  const sr = ctx.sampleRate, f = mtof(midi), P = Math.max(2, Math.round(sr / f + 0.5));
+  const secs = midi < 55 ? 2.6 : midi < 72 ? 2.1 : 1.6, n = Math.floor(sr * secs);
+  const buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0), line = new Float32Array(P);
+  const soft = clamp(0.15 + (midi - 36) / 80, 0.15, 0.8);              // a fingertip, not a plectrum: duller low down
+  let lp = 0, mean = 0, peak = 0;
+  for (let i = 0; i < P; i++) { lp += soft * (Math.random() * 2 - 1 - lp); line[i] = lp; mean += lp / P; }
+  for (let i = 0; i < P; i++) line[i] -= mean;
+  const damp = Math.exp(-6.2 / (f * secs));
+  for (let i = 0, k = 0; i < n; i++) {
+    const nx = k + 1 === P ? 0 : k + 1, y = line[k];
+    d[i] = y;
+    if (Math.abs(y) > peak) peak = Math.abs(y);
+    line[k] = damp * 0.5 * (y + line[nx]);
+    k = nx;
+  }
+  const fade = Math.floor(sr * 0.25), g = 0.9 / (peak || 1);
+  for (let i = 0; i < n; i++) d[i] *= g * (i > n - fade ? (n - i) / fade : 1);
+  return (cache[key] = { buf, rate: (f * (P - 0.5)) / sr });
+}
+
+// One cricket: a few short pulses of a high tone, then silence, looped.
+function cricketBuf(freq, pulses, gap, period) {
+  const sr = ctx.sampleRate, n = Math.floor(sr * period), len = Math.floor(sr * 0.014);
+  const buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  for (let k = 0; k < pulses; k++) {
+    const at = Math.floor(sr * k * gap);
+    for (let i = 0; i < len && at + i < n; i++) d[at + i] = Math.sin((2 * Math.PI * freq * i) / sr) * Math.sin((Math.PI * i) / len) ** 2 * 0.5;
+  }
+  return buf;
+}
+
+// A fire's crackle: sparse pops of noise, each with its own size and ring.
+function crackleBuf(secs) {
+  const sr = ctx.sampleRate, n = Math.floor(sr * secs), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  let e = 0, k = 0.99;
+  for (let i = 0; i < n - 2400; i++) {
+    if (Math.random() < 9 / sr) { e = Math.random() ** 3 * 0.9 + 0.05; k = 1 - 1 / (sr * rnd(0.0004, 0.006)); }
+    d[i] = (Math.random() * 2 - 1) * e;
+    e *= k;
+  }
+  return buf;
+}
+
+// ───────────────────────────── nodes and voices ─────────────────────────────
+
+function gainTo(value, dest) { const g = ctx.createGain(); g.gain.value = value; if (dest) g.connect(dest); return g; }
+function biq(type, f, q, dest) {
+  const b = ctx.createBiquadFilter();
+  b.type = type; b.frequency.value = f; b.Q.value = q;
+  if (dest) b.connect(dest);
+  return b;
+}
+function panTo(pan, dest) {
+  if (!ctx.createStereoPanner) return dest;
+  const p = ctx.createStereoPanner();
+  p.pan.value = clamp(pan, -1, 1); p.connect(dest);
+  return p;
+}
+
+function prune(now) {
+  for (let i = voices.length - 1; i >= 0; i--) {
+    if (voices[i].end >= now) continue;
+    for (const n of voices[i].tail) { try { n.disconnect(); } catch (e) { /* already gone */ } }
+    voices.splice(i, 1);
+  }
+}
+
+function kill(v, now) {
+  v.dead = true; v.end = now + 0.12;
+  v.out.gain.cancelScheduledValues(now); v.out.gain.setTargetAtTime(0, now, 0.02);
+  for (const s of v.srcs) { try { s.stop(now + 0.1); } catch (e) { /* never started */ } }
+}
+
+// Allocate a voice into `dest` ({ in, rev? }): a bus, a music mood or an ambience layer. `dur` is its whole life
+// from `t`, tail included. o: { vol, pan, rev } — rev is the share sent to the hall, where dest has a send.
+function voice(dest, t, dur, o = {}) {
+  const now = ctx.currentTime;
+  prune(now);
+  let count = 0, first = null;
+  for (const v of voices) if (!v.dead) { count++; if (!first || v.end < first.end) first = v; }
+  if (count >= MAX_VOICES) kill(first, now);
+  const out = gainTo(o.vol ?? 1, null), v = { out, end: t + dur + 0.1, srcs: [], tail: [out], dead: false };
+  const node = o.pan ? panTo(o.pan, dest.in) : dest.in;
+  out.connect(node);
+  if (node !== dest.in) v.tail.push(node);
+  if (o.rev > 0 && dest.rev) { const send = gainTo(o.rev, dest.rev); out.connect(send); v.tail.push(send); }
+  voices.push(v);
+  return v;
+}
+
+// ───────────────────────────── primitives ─────────────────────────────
+
+// An envelope from silence: up to `peak` in `a` seconds, then either a struck decay (gone by `dur`) or, for a
+// hump, a straight fall to nothing at `dur` (whooshes, swells).
+function shape(p, t, dur, peak, a, hump) {
+  a = Math.min(a, dur * 0.9);
+  p.setValueAtTime(0, t);
+  p.linearRampToValueAtTime(peak, t + a);
+  if (hump) p.linearRampToValueAtTime(0, t + dur);
+  else p.setTargetAtTime(0, t + a, Math.max(0.003, (dur - a) / 5));
+}
+// A held envelope: up in `a`, level, down over the last `r`.
+function swell(p, t, dur, peak, a, r) {
+  a = Math.min(a, dur * 0.45); r = Math.min(r, dur * 0.5);
+  p.setValueAtTime(0, t); p.linearRampToValueAtTime(peak, t + a);
+  p.setValueAtTime(peak, t + dur - r); p.linearRampToValueAtTime(0, t + dur);
+}
+
+// One oscillator. o: { type, f, to (glide target), det (cents), dur, vol, a, hump, dest }. Returns its gain node.
+function tone(v, t, o) {
+  const dur = o.dur ?? 0.3, osc = ctx.createOscillator(), g = gainTo(0, o.dest || v.out);
+  osc.type = o.type || 'sine';
+  osc.frequency.setValueAtTime(o.f, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  if (o.det) osc.detune.value = o.det;
+  shape(g.gain, t, dur, o.vol ?? 0.3, o.a ?? 0.004, o.hump);
+  osc.connect(g); osc.start(t); osc.stop(t + dur + 0.02);
+  v.srcs.push(osc);
+  return g;
+}
+
+// Filtered noise. o: { buf ('white'|'pink'|'brown'), ft (filter type), f, to, q, dur, vol, a, hump, dest }.
+function hiss(v, t, o) {
+  const dur = o.dur ?? 0.2, buf = NOISE[o.buf || 'white'], src = ctx.createBufferSource();
+  const g = gainTo(0, o.dest || v.out), f = biq(o.ft || 'bandpass', o.f, o.q ?? 1, g);
+  f.frequency.setValueAtTime(o.f, t);
+  if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  shape(g.gain, t, dur, o.vol ?? 0.3, o.a ?? 0.003, o.hump);
+  src.buffer = buf; src.loop = true; src.connect(f);
+  src.start(t, Math.random() * (buf.duration - 0.05)); src.stop(t + dur + 0.02);
+  v.srcs.push(src);
+  return g;
+}
+
+// A plucked string from the cache; `p` bends it (sound effects only).
+function pluck(v, t, midi, level, p = 1) {
+  const e = pluckBuf(midi), s = ctx.createBufferSource();
+  s.buffer = e.buf; s.playbackRate.value = e.rate * p;
+  s.connect(gainTo(level, v.out)); s.start(t);
+  v.srcs.push(s);
+}
+
+// Struck metal and bells: sine partials at `ratios` of f0, each later one quieter and shorter.
+function ring(v, t, f0, ratios, dur, level, dest) {
+  ratios.forEach((r, i) => tone(v, t, { f: f0 * r, dur: dur / (1 + i * 0.4), vol: level / (1 + i * 0.6), a: 0.003, dest }));
+}
+
+// A gain that flutters at `rate`: the roughness in a growl, a creak, a groan. Feed it; it feeds `dest`.
+function trem(v, t, dur, rate, depth, dest, type = 'sawtooth') {
+  const g = gainTo(1 - depth / 2, dest), l = ctx.createOscillator();
+  l.type = type; l.frequency.value = rate;
+  l.connect(gainTo(depth / 2, g.gain)); l.start(t); l.stop(t + dur + 0.05);
+  v.srcs.push(l);
+  return g;
+}
+const filt = (v, type, f, q) => biq(type, f, q, v.out);
+
+// A steady oscillator for held notes (pads, drones, brass); the caller shapes the node it feeds.
+function sus(v, t, dur, type, f, det, level, dest) {
+  const o = ctx.createOscillator();
+  o.type = type; o.frequency.value = f; o.detune.value = det;
+  o.connect(level === 1 ? dest : gainTo(level, dest)); o.start(t); o.stop(t + dur + 0.05);
+  v.srcs.push(o);
+}
+
+// A run of sine notes on one oscillator, [offset, f0, f1, dur] each, in order and not overlapping: birds, the owl, drips.
+function chirps(dest, t, notes, level, pan) {
+  const last = notes[notes.length - 1], total = last[0] + last[3];
+  const v = voice(dest, t, total + 0.05, { pan }), o = ctx.createOscillator(), g = gainTo(0, v.out);
+  for (const [at, f0, f1, d] of notes) {
+    o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + d);
+    g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(level, t + at + d * 0.3); g.gain.linearRampToValueAtTime(0, t + at + d);
+  }
+  o.connect(g); o.start(t); o.stop(t + total + 0.03);
+  v.srcs.push(o);
+}
+
+// ───────────────────────────── sound effects ─────────────────────────────
+// def(name, life in seconds, share sent to the hall, recipe(v, t, p), tuned). `p` is the pitch factor: the caller's,
+// times ±4% of chance, except for tuned cues (they are in the music's key and stay there).
+
+const SFX = Object.create(null);
+const def = (name, dur, rev, fn, tuned = false) => { SFX[name] = { dur, rev, fn, tuned }; };
+
+// combat
+def('swing_light', 0.2, 0.06, (v, t, p) => hiss(v, t, { f: 650 * p, to: 2600 * p, q: 1.2, dur: 0.18, a: 0.09, hump: 1, vol: 0.8 }));
+def('swing_heavy', 0.36, 0.08, (v, t, p) => {
+  hiss(v, t, { f: 280 * p, to: 1250 * p, q: 1.1, dur: 0.34, a: 0.18, hump: 1, vol: 0.9 });
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 160, to: 520, q: 0.5, dur: 0.3, a: 0.16, hump: 1, vol: 0.9 });
+});
+def('hit_flesh', 0.25, 0.08, (v, t, p) => {
+  tone(v, t, { f: 150 * p, to: 58, dur: 0.16, vol: 0.55 });
+  hiss(v, t, { ft: 'lowpass', f: 1900 * j(), to: 420, q: 0.6, dur: 0.07, vol: 0.7 });
+  hiss(v, t, { buf: 'pink', f: 820 * p, q: 1.1, dur: 0.05, vol: 0.8 });
+});
+def('hit_metal', 0.5, 0.18, (v, t, p) => {
+  ring(v, t, 1180 * p, [1, 1.48, 2.63, 3.91], 0.42, 0.16);
+  hiss(v, t, { ft: 'highpass', f: 3200, dur: 0.03, vol: 0.3 });
+  tone(v, t, { f: 210 * p, to: 120, dur: 0.06, vol: 0.3 });
+});
+def('block', 0.25, 0.08, (v, t, p) => {
+  tone(v, t, { f: 235 * p, to: 160, dur: 0.1, vol: 0.5 });
+  tone(v, t, { type: 'triangle', f: 540 * p, dur: 0.05, vol: 0.2 });
+  hiss(v, t, { f: 1500 * j(), q: 2, dur: 0.04, vol: 0.9 });
+  tone(v, t, { f: 1900 * p, dur: 0.07, vol: 0.05 });
+});
+def('parry', 0.9, 0.3, (v, t, p) => {
+  ring(v, t, 1760 * p, [1, 2.01, 2.74, 3.76], 0.7, 0.14);
+  hiss(v, t, { ft: 'highpass', f: 4000, dur: 0.025, vol: 0.35 });
+  tone(v, t, { f: 240, to: 110, dur: 0.06, vol: 0.35 });
+  tone(v, t + 0.03, { f: 2640 * p, to: 5280 * p, dur: 0.45, a: 0.12, hump: 1, vol: 0.05 });
+  tone(v, t + 0.06, { f: 3960 * p, to: 7040 * p, dur: 0.5, a: 0.2, hump: 1, vol: 0.03 });
+  hiss(v, t + 0.02, { f: 5000, to: 9500, q: 3, dur: 0.4, a: 0.15, hump: 1, vol: 0.25 });
+});
+def('stagger', 0.35, 0.1, (v, t, p) => {
+  tone(v, t, { f: 96 * p, to: 44, dur: 0.26, vol: 0.55 });
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 950 * j(), to: 200, q: 0.7, dur: 0.22, vol: 1.2 });
+  hiss(v, t + 0.015, { f: 430 * p, q: 3, dur: 0.1, vol: 0.9 });
+});
+def('crit', 0.6, 0.2, (v, t, p) => {
+  tone(v, t, { f: 170 * p, to: 52, dur: 0.2, vol: 0.55 });
+  tone(v, t, { f: 72, to: 36, dur: 0.34, vol: 0.5 });
+  hiss(v, t, { ft: 'lowpass', f: 3200, to: 600, q: 0.6, dur: 0.08, vol: 0.7 });
+  [2637, 3520, 4699].forEach((f, i) => tone(v, t + 0.03 + i * 0.035, { f: f * p, dur: 0.3, vol: 0.05 }));
+});
+def('roll', 0.4, 0.05, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 480 * p, to: 950 * p, q: 0.7, dur: 0.3, a: 0.1, hump: 1, vol: 1.1 });
+  hiss(v, t + 0.12, { buf: 'pink', ft: 'lowpass', f: 600 * j(), to: 250, q: 0.5, dur: 0.18, a: 0.03, vol: 0.9 });
+});
+def('hurt', 0.3, 0.08, (v, t, p) => {
+  const voiced = tone(v, t, { type: 'sawtooth', f: 138 * p, to: 104 * p, dur: 0.2, a: 0.02, vol: 0.9, dest: filt(v, 'bandpass', 690 * j(), 5) });
+  voiced.connect(filt(v, 'bandpass', 1120 * j(), 6));
+  hiss(v, t, { f: 1000 * p, q: 0.9, dur: 0.22, a: 0.03, hump: 1, vol: 0.25 });
+});
+def('death', 1.4, 0.4, (v, t, p) => {
+  tone(v, t, { type: 'sawtooth', f: 185 * p, to: 46, dur: 1.2, a: 0.04, vol: 0.3, dest: filt(v, 'lowpass', 520, 0.7) });
+  tone(v, t, { f: 92 * p, to: 30, dur: 1.2, a: 0.04, vol: 0.35 });
+  hiss(v, t, { f: 1300, to: 280, q: 0.8, dur: 1.3, a: 0.2, hump: 1, vol: 0.5 });
+});
+def('arrow', 0.3, 0.06, (v, t, p) => {
+  tone(v, t, { type: 'triangle', f: 190 * p, to: 130, dur: 0.09, vol: 0.3 });
+  hiss(v, t, { f: 1100 * p, to: 4200 * p, q: 2, dur: 0.24, a: 0.05, hump: 1, vol: 0.8 });
+  tone(v, t, { f: 900 * p, to: 2100 * p, dur: 0.2, a: 0.04, hump: 1, vol: 0.04 });
+});
+def('spell_cast', 0.6, 0.35, (v, t, p) => {
+  tone(v, t, { f: 330 * p, to: 990 * p, dur: 0.5, a: 0.3, hump: 1, vol: 0.16 });
+  tone(v, t, { type: 'triangle', f: 495 * p, to: 1485 * p, dur: 0.5, a: 0.34, hump: 1, vol: 0.07 });
+  hiss(v, t, { f: 800, to: 5200, q: 2.5, dur: 0.5, a: 0.32, hump: 1, vol: 0.6 });
+});
+def('spell_hit', 0.7, 0.35, (v, t, p) => {
+  hiss(v, t, { ft: 'lowpass', f: 2600, to: 300, q: 0.6, dur: 0.3, a: 0.012, vol: 0.7 });
+  tone(v, t, { f: 140 * p, to: 58, dur: 0.22, vol: 0.4 });
+  [2093, 2794, 3136, 4186].forEach((f, i) => tone(v, t + 0.02 + i * 0.03, { f: f * p * j(), dur: 0.5, vol: 0.04 }));
+});
+def('heal', 1.6, 0.45, (v, t, p) => [67, 71, 74, 79].forEach((n, i) => ring(v, t + i * 0.12, mtof(n) * p, [1, 2, 3.01], 1, 0.11)), true);
+
+// movement
+def('step_grass', 0.12, 0.03, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 1500 * p * j(), q: 0.6, dur: 0.09, a: 0.02, hump: 1, vol: 0.5 });
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 190, q: 0.5, dur: 0.06, vol: 0.5 });
+});
+def('step_dirt', 0.1, 0.03, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 700 * p * j(), to: 260, q: 0.6, dur: 0.07, vol: 0.8 });
+  hiss(v, t + 0.01, { f: 2300 * j(), q: 1, dur: 0.03, vol: 0.12 });
+});
+def('step_stone', 0.1, 0.1, (v, t, p) => {
+  hiss(v, t, { f: 1900 * p * j(), q: 1.5, dur: 0.045, vol: 0.4 });
+  hiss(v, t, { ft: 'highpass', f: 3600, dur: 0.012, vol: 0.12 });
+  tone(v, t, { f: 165 * p, to: 110, dur: 0.045, vol: 0.14 });
+});
+def('step_wood', 0.14, 0.06, (v, t, p) => {
+  tone(v, t, { f: 195 * p * j(), to: 128, dur: 0.08, vol: 0.22 });
+  hiss(v, t, { f: 820 * j(), q: 3, dur: 0.04, vol: 0.5 });
+});
+def('step_water', 0.25, 0.06, (v, t, p) => {
+  hiss(v, t, { f: 900 * p, to: 2400 * j(), q: 1.2, dur: 0.17, a: 0.03, hump: 1, vol: 0.45 });
+  tone(v, t + 0.02, { f: 620 * p * j(), to: 1250, dur: 0.05, vol: 0.06 });
+  tone(v, t + 0.08, { f: 840 * p * j(), to: 1500, dur: 0.05, vol: 0.04 });
+});
+def('jump', 0.22, 0.04, (v, t, p) => hiss(v, t, { buf: 'pink', f: 380 * p, to: 1150 * p, q: 0.8, dur: 0.17, a: 0.06, hump: 1, vol: 0.8 }));
+def('land', 0.22, 0.05, (v, t, p) => {
+  tone(v, t, { f: 122 * p, to: 54, dur: 0.15, vol: 0.4 });
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 950 * j(), to: 240, q: 0.6, dur: 0.11, vol: 1 });
+});
+
+// creatures
+def('wolf_growl', 0.7, 0.1, (v, t, p) => {
+  const am = trem(v, t, 0.65, 27 * j(), 0.8, filt(v, 'lowpass', 720, 1));
+  tone(v, t, { type: 'sawtooth', f: 76 * p, to: 66 * p, dur: 0.62, a: 0.12, hump: 1, vol: 0.5, dest: am });
+  hiss(v, t, { buf: 'pink', f: 520 * j(), q: 1.2, dur: 0.6, a: 0.15, hump: 1, vol: 1.2, dest: am });
+});
+def('wolf_bark', 0.25, 0.15, (v, t, p) => {
+  tone(v, t, { type: 'sawtooth', f: 205 * p, to: 112 * p, dur: 0.14, a: 0.012, vol: 0.9, dest: filt(v, 'bandpass', 780 * j(), 2.5) });
+  hiss(v, t, { f: 1150 * p, q: 1, dur: 0.09, a: 0.008, vol: 0.5 });
+  tone(v, t, { f: 150 * p, to: 80, dur: 0.1, vol: 0.25 });
+});
+def('wolf_yelp', 0.3, 0.15, (v, t, p) => {
+  tone(v, t, { type: 'sawtooth', f: 1080 * p, to: 500 * p, dur: 0.24, a: 0.02, vol: 0.5, dest: filt(v, 'bandpass', 1500 * j(), 2) });
+  tone(v, t, { f: 1080 * p, to: 500 * p, dur: 0.22, a: 0.02, vol: 0.12 });
+});
+def('undead_groan', 1.6, 0.5, (v, t, p) => {
+  const am = trem(v, t, 1.5, 8.5 * j(), 0.35, filt(v, 'bandpass', 370 * j(), 6), 'sine');
+  am.connect(filt(v, 'bandpass', 920 * j(), 8));
+  tone(v, t, { type: 'sawtooth', f: 84 * p, to: 67 * p, dur: 1.4, a: 0.4, hump: 1, vol: 1, dest: am });
+  hiss(v, t, { f: 600, to: 380, q: 2, dur: 1.5, a: 0.5, hump: 1, vol: 0.8 });
+});
+def('boss_roar', 2, 0.6, (v, t, p) => {
+  const am = trem(v, t, 1.9, 19 * j(), 0.7, filt(v, 'lowpass', 560, 1));
+  tone(v, t, { type: 'sawtooth', f: 64 * p, to: 44 * p, dur: 1.8, a: 0.25, hump: 1, vol: 0.5, dest: am });
+  tone(v, t, { type: 'sawtooth', f: 97 * p, to: 61 * p, dur: 1.7, a: 0.3, hump: 1, vol: 0.3, dest: am });
+  tone(v, t + 0.05, { type: 'sawtooth', f: 228 * p, to: 150 * p, dur: 1.3, a: 0.3, hump: 1, vol: 0.35, dest: filt(v, 'bandpass', 1100, 3) });
+  hiss(v, t, { buf: 'pink', f: 340, to: 900, q: 0.9, dur: 1.7, a: 0.35, hump: 1, vol: 1.3, dest: am });
+  tone(v, t, { f: 41, dur: 1.6, a: 0.3, hump: 1, vol: 0.4 });
+});
+def('boss_slam', 1.4, 0.5, (v, t, p) => {
+  tone(v, t, { f: 96 * p, to: 28, dur: 0.75, vol: 0.8 });
+  hiss(v, t, { ft: 'lowpass', f: 1600, to: 120, q: 0.6, dur: 0.5, vol: 1 });
+  hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 150, q: 0.5, dur: 1.2, a: 0.05, vol: 1.2 });
+  for (let i = 0; i < 6; i++) hiss(v, t + rnd(0.08, 0.8), { f: rnd(1100, 3600), q: 2.5, dur: rnd(0.03, 0.07), vol: rnd(0.2, 0.5) });
+});
+def('boss_step', 0.5, 0.35, (v, t, p) => {
+  tone(v, t, { f: 82 * p, to: 36, dur: 0.32, vol: 0.65 });
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 650 * j(), to: 150, q: 0.6, dur: 0.22, vol: 1.2 });
+  hiss(v, t + rnd(0.1, 0.25), { f: rnd(1200, 2600), q: 2.5, dur: 0.04, vol: 0.2 });
+});
+
+// world and UI
+const rustle = (v, t, n, span, f0, f1, level) => {
+  for (let i = 0; i < n; i++) {
+    const k = i / Math.max(1, n - 1);
+    hiss(v, t + k * span * rnd(0.85, 1.1), { f: (f0 + (f1 - f0) * k) * j(), q: 0.8, dur: rnd(0.03, 0.07), a: 0.012, hump: 1, vol: level * rnd(0.6, 1) });
+  }
+};
+def('pickup', 0.3, 0.12, (v, t, p) => {
+  tone(v, t, { type: 'triangle', f: 880 * p, dur: 0.16, vol: 0.14 });
+  tone(v, t + 0.055, { type: 'triangle', f: 1318 * p, dur: 0.22, vol: 0.12 });
+  hiss(v, t, { f: 2600, q: 1, dur: 0.05, a: 0.015, hump: 1, vol: 0.15 });
+});
+def('coin', 0.45, 0.15, (v, t, p) => { ring(v, t, 2640 * p, [1, 1.5, 2.33], 0.3, 0.07); ring(v, t + 0.07, 3140 * p, [1, 1.5, 2.33], 0.36, 0.06); });
+def('equip', 0.3, 0.06, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 900 * p, q: 0.8, dur: 0.13, a: 0.04, hump: 1, vol: 0.9 });
+  tone(v, t + 0.08, { f: 150, to: 100, dur: 0.07, vol: 0.25 });
+  ring(v, t + 0.08, 1720 * p, [1, 1.52], 0.12, 0.05);
+});
+def('potion', 0.6, 0.1, (v, t, p) => {
+  tone(v, t, { f: 520 * p, to: 190, dur: 0.035, vol: 0.2 });
+  [300, 380, 470].forEach((f, i) => tone(v, t + 0.09 + i * 0.085, { f: f * p * j(), to: f * 2 * p, dur: 0.075, a: 0.012, vol: 0.14 }));
+  ring(v, t + 0.36, 1568 * p, [1, 2], 0.25, 0.03);
+});
+def('ui_open', 0.3, 0.04, (v, t, p) => rustle(v, t, 5, 0.18, 1800 * p, 4200 * p, 0.3));
+def('ui_close', 0.25, 0.04, (v, t, p) => rustle(v, t, 4, 0.13, 3800 * p, 1700 * p, 0.26));
+def('ui_tick', 0.05, 0.02, (v, t, p) => { hiss(v, t, { f: 3200 * p, q: 3, dur: 0.018, vol: 0.4 }); tone(v, t, { f: 1400 * p, to: 1000, dur: 0.016, vol: 0.05 }); });
+def('ui_page', 0.35, 0.05, (v, t, p) => {
+  hiss(v, t, { f: 1500 * p, to: 4000 * p, q: 0.9, dur: 0.22, a: 0.09, hump: 1, vol: 0.3 });
+  rustle(v, t + 0.05, 3, 0.16, 2600, 3400, 0.2);
+});
+def('quest', 3, 0.45, (v, t, p) => [[62, 0], [69, 0.14], [76, 0.3]].forEach(([n, at]) => pluck(v, t + at, n, 0.4, p)), true);
+def('levelup', 3.5, 0.5, (v, t, p) => {
+  [[62, 0], [69, 0.12], [74, 0.24], [76, 0.36], [79, 0.48], [81, 0.68], [86, 0.68]].forEach(([n, at]) => pluck(v, t + at, n, 0.34, p));
+  ring(v, t + 0.68, mtof(74) * p, [1, 2, 3.01], 1.8, 0.07);
+  ring(v, t + 0.68, mtof(81) * p, [1, 2], 1.6, 0.05);
+  [50, 57].forEach((n) => tone(v, t, { type: 'triangle', f: mtof(n) * p, dur: 2.4, a: 0.7, hump: 1, vol: 0.1 }));
+}, true);
+def('skillup', 2.6, 0.4, (v, t, p) => { pluck(v, t, 69, 0.36, p); pluck(v, t + 0.15, 74, 0.4, p); ring(v, t + 0.15, mtof(86) * p, [1, 2], 0.8, 0.03); }, true);
+def('door', 0.6, 0.15, (v, t, p) => {
+  const am = trem(v, t, 0.32, 31 * j(), 0.9, filt(v, 'bandpass', 880 * j(), 5));
+  tone(v, t, { type: 'sawtooth', f: 92 * p, to: 138 * p, dur: 0.3, a: 0.1, hump: 1, vol: 0.5, dest: am });
+  tone(v, t + 0.32, { f: 128 * p, to: 76, dur: 0.14, vol: 0.4 });
+  hiss(v, t + 0.32, { buf: 'pink', ft: 'lowpass', f: 900, to: 300, q: 0.6, dur: 0.08, vol: 0.9 });
+});
+def('chest', 0.9, 0.2, (v, t, p) => {
+  hiss(v, t, { f: 2400 * j(), q: 3, dur: 0.02, vol: 0.5 });
+  const am = trem(v, t + 0.05, 0.28, 38 * j(), 0.9, filt(v, 'bandpass', 1150 * j(), 5));
+  tone(v, t + 0.05, { type: 'sawtooth', f: 120 * p, to: 185 * p, dur: 0.26, a: 0.1, hump: 1, vol: 0.45, dest: am });
+  tone(v, t + 0.3, { f: 140 * p, to: 90, dur: 0.1, vol: 0.3 });
+  ring(v, t + 0.34, 1175 * p, [1, 1.5, 2], 0.5, 0.04);
+});
+// The seal: a suspended fourth of bells that resolves to the major. The tear: the same weight, soured and falling.
+def('sigil_seal', 2.6, 0.6, (v, t, p) => {
+  [74, 79, 81].forEach((n, i) => ring(v, t + i * 0.05, mtof(n) * p, [1, 2, 3.01], 1.2, 0.07));
+  [74, 78, 81, 86].forEach((n, i) => ring(v, t + 0.5 + i * 0.04, mtof(n) * p, [1, 2, 3.01, 4.2], 2, 0.085));
+  tone(v, t, { f: mtof(50) * p, dur: 2.5, a: 0.5, hump: 1, vol: 0.12 });
+  hiss(v, t + 0.45, { f: 6000, to: 9000, q: 2, dur: 0.6, a: 0.1, hump: 1, vol: 0.08 });
+}, true);
+def('sigil_tear', 2.6, 0.6, (v, t, p) => {
+  const lp = filt(v, 'lowpass', 950, 2);
+  lp.frequency.setValueAtTime(950, t); lp.frequency.exponentialRampToValueAtTime(220, t + 2.3);
+  for (const [f, det] of [[220, -18], [220, 16], [311, -11], [311, 21]]) tone(v, t, { type: 'sawtooth', f: f * p, to: f * p * 0.47, det, dur: 2.4, a: 0.08, hump: 1, vol: 0.11, dest: lp });
+  ring(v, t, 233 * p, [1, 1.41, 2.09, 2.9], 1.6, 0.1);
+  tone(v, t, { type: 'sawtooth', f: 55 * p, to: 41 * p, dur: 2.4, a: 0.6, hump: 1, vol: 0.5, dest: trem(v, t, 2.5, 23 * j(), 0.8, filt(v, 'lowpass', 320, 1)) });
+  hiss(v, t, { f: 2200, to: 180, q: 1.5, dur: 2.2, a: 0.1, hump: 1, vol: 0.4 });
+}, true);
+def('gate_hum', 2.1, 0.5, (v, t, p) => {
+  [[36.71, 0.3], [73.42, 0.3], [110.6, 0.12], [77.8, 0.08]].forEach(([f, level]) => tone(v, t, { f: f * p, dur: 2, a: 1.1, hump: 1, vol: level }));
+  const lp = filt(v, 'lowpass', 160, 1.5);
+  lp.frequency.setValueAtTime(160, t); lp.frequency.linearRampToValueAtTime(420, t + 1.1); lp.frequency.linearRampToValueAtTime(150, t + 2);
+  tone(v, t, { type: 'sawtooth', f: 73.42 * p, det: 9, dur: 2, a: 1.1, hump: 1, vol: 0.25, dest: lp });
+}, true);
+def('bell', 4.2, 0.55, (v, t, p) => { ring(v, t, 293.66 * p, [1, 0.5, 2, 1.2, 1.5, 3, 4.2], 4, 0.2); hiss(v, t, { f: 2500, q: 1, dur: 0.04, vol: 0.3 }); }, true);
+def('anvil', 0.9, 0.3, (v, t, p) => {
+  ring(v, t, 2080 * p, [1, 1.34, 2.21, 2.93], 0.8, 0.09);
+  hiss(v, t, { ft: 'highpass', f: 4200, dur: 0.012, vol: 0.35 });
+  tone(v, t, { f: 310 * p, to: 180, dur: 0.05, vol: 0.3 });
+});
+def('deny', 0.25, 0.04, (v, t, p) => [0, 0.11].forEach((at) => {
+  tone(v, t + at, { f: 215 * p, to: 172 * p, dur: 0.07, vol: 0.25 });
+  hiss(v, t + at, { ft: 'lowpass', f: 700, q: 0.5, dur: 0.02, vol: 0.4 });
+}));
+
+// ───────────────────────────── ambience ─────────────────────────────
+// A layer is a gain (`in`) that follows the mix, a looped bed built when first wanted and torn down once it has
+// faded right out, and for some an event (a gust, a bird, an owl, a drip) rolled from update().
+
+function loopSrc(buf, dest, rate = 1) {
+  const s = ctx.createBufferSource();
+  s.buffer = buf; s.loop = true; s.playbackRate.value = rate;
+  s.connect(dest); s.start(0, Math.random() * buf.duration * 0.9);
+  return s;
+}
+function lfo(rate, depth, param) {
+  const o = ctx.createOscillator();
+  o.frequency.value = rate; o.connect(gainTo(depth, param)); o.start();
+  return o;
+}
+
+function buildWind(root, L) {
+  const gusts = gainTo(0.55, root), body = biq('bandpass', 420, 0.7, gusts), whis = biq('bandpass', 1400, 4, gainTo(0.1, gusts));
+  const src = loopSrc(NOISE.pink, body);
+  src.connect(whis);
+  L.gust = gusts.gain; L.tone = body.frequency; L.whis = whis.frequency;
+  return [src, lfo(0.09, 0.15, gusts.gain), lfo(0.23, 60, body.frequency)];
+}
+function buildRiver(root) {
+  const bed = biq('lowpass', 2800, 0.3, root), rush = loopSrc(NOISE.pink, gainTo(0.9, biq('highpass', 260, 0.3, bed)), 1.2);
+  const band = biq('bandpass', 900, 1.4, root), babble = gainTo(0.35, band);
+  return [rush, loopSrc(NOISE.white, babble, 0.8), lfo(0.21, 0.18, babble.gain), lfo(0.067, 260, band.frequency), lfo(0.13, 500, bed.frequency)];
+}
+function buildNight(root) {
+  if (!cache.crickets) cache.crickets = [cricketBuf(4300, 3, 0.022, 0.61), cricketBuf(4760, 2, 0.031, 0.97), cricketBuf(3900, 7, 0.048, 2.3)];
+  const out = cache.crickets.map((buf, i) => loopSrc(buf, panTo([-0.5, 0.45, 0.05][i], gainTo([0.3, 0.22, 0.16][i], root))));
+  out.push(loopSrc(NOISE.pink, gainTo(0.06, biq('lowpass', 500, 0.3, root))));
+  return out;
+}
+function buildCave(root) {
+  const hum = gainTo(0.35, root);
+  const out = [[36.71, 0.5], [73.6, 0.3], [110.3, 0.1]].map(([f, level]) => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gainTo(level, hum)); o.start(); return o; });
+  out.push(loopSrc(NOISE.brown, biq('lowpass', 160, 0.5, gainTo(0.8, root))), lfo(0.05, 0.12, hum.gain));
+  return out;
+}
+function buildFire(root) {
+  if (!cache.crackle) cache.crackle = crackleBuf(5.3);
+  const roar = gainTo(0.5, root);
+  return [loopSrc(cache.crackle, biq('bandpass', 2400, 0.5, gainTo(0.9, root))), loopSrc(NOISE.brown, biq('lowpass', 420, 0.4, roar)), lfo(0.37, 0.12, roar.gain), lfo(1.3, 0.06, roar.gain)];
+}
+
+// Each event plays at `t` and returns the seconds until the next.
+function gust(L, t) {
+  if (!L.srcs) return 1;
+  const s = Math.random(), tc = rnd(0.7, 1.8);
+  L.gust.setTargetAtTime(0.3 + 0.7 * s, t, tc); L.tone.setTargetAtTime(300 + 480 * s, t, tc); L.whis.setTargetAtTime(1000 + 1300 * s, t, tc);
+  return rnd(1.5, 5);
+}
+const BIRDS = [
+  // two notes see-sawing, like a tit
+  () => { const a = rnd(3800, 4400), b = a * 0.78, out = []; for (let i = 0, n = irnd(2, 4); i < n; i++) out.push([i * 0.3, a, a * 0.98, 0.1], [i * 0.3 + 0.14, b, b * 0.98, 0.11]); return out; },
+  // a quick run of scattered notes, like a warbler
+  () => { const out = []; for (let i = 0, at = 0, n = irnd(6, 12); i < n; i++) { const gap = rnd(0.07, 0.13), f = rnd(2600, 5200); out.push([at, f, f * rnd(0.8, 1.25), gap * rnd(0.5, 0.85)]); at += gap; } return out; },
+  // whistles that slur downward, each a little lower
+  () => { const f = rnd(2800, 3600); return Array.from({ length: irnd(2, 4) }, (_, i) => [i * 0.32, f * (1 - i * 0.06), f * 0.72 * (1 - i * 0.06), 0.2]); },
+  // a dry trill, like a wren
+  () => { const f = rnd(4600, 5600); return Array.from({ length: irnd(10, 18) }, (_, i) => [i * 0.045, f, f * 0.9, 0.03]); },
+];
+function birdCall(L, t) {
+  const cuckoo = Math.random() < 0.04;
+  chirps(L, t, cuckoo ? [[0, 660, 650, 0.22], [0.42, 523, 515, 0.3]] : pick(BIRDS)(), (cuckoo ? 0.07 : 0.11) * rnd(0.35, 1), rnd(-0.8, 0.8));
+  return rnd(0.7, 3.6) / (0.35 + L.cur);
+}
+function owl(L, t) {
+  const f = rnd(330, 390);
+  chirps(L, t, [[0, f, f * 0.93, 0.34], [0.72, f * 0.98, f * 0.92, 0.2], [0.98, f, f * 0.9, 0.5]], 0.16, rnd(-0.7, 0.7));
+  return rnd(14, 40);
+}
+function drip(L, t) {
+  const f = rnd(700, 1500), notes = [[0, f, f * 1.9, 0.05]];
+  if (Math.random() < 0.3) notes.push([rnd(0.09, 0.2), f * 1.2, f * 2.1, 0.04]);
+  chirps(L, t, notes, rnd(0.1, 0.25), rnd(-0.8, 0.8));
+  return rnd(0.7, 4.5);
+}
+
+// level: the layer's gain at mix 1. wet: its share of the hall. clock: seconds before its first event.
+const AMB = {
+  wind:  { level: 0.9,  wet: 0.05, build: buildWind, event: gust, clock: 1 },
+  birds: { level: 1,    wet: 0.3,  event: birdCall, clock: 1.5 },
+  river: { level: 0.5,  wet: 0.04, build: buildRiver },
+  night: { level: 0.5,  wet: 0.25, build: buildNight, event: owl, clock: 9 },
+  cave:  { level: 0.6,  wet: 0.8,  build: buildCave, event: drip, clock: 2 },
+  fire:  { level: 0.55, wet: 0.06, build: buildFire },
+};
+
+function applyAmbience() {
+  const now = ctx.currentTime;
+  for (const k of AMB_KEYS) {
+    const L = AMB[k], w = ambWant[k];
+    if (w > 0 && !L.srcs && L.build) { L.root = gainTo(1, L.in); L.srcs = L.build(L.root, L); }
+    if (w === L.sent || (Math.abs(w - L.sent) < 0.004 && w > 0 && w < 1)) continue;
+    L.in.gain.setTargetAtTime(w * L.level, now, 0.5);
+    L.sent = w;
+  }
+}
+
+function tickAmbience(dt, now) {
+  const k = 1 - Math.exp(-dt / 0.5);
+  for (const key of AMB_KEYS) {
+    const L = AMB[key], w = ambWant[key];
+    L.cur += (w - L.cur) * k;
+    if (L.srcs && w === 0 && L.cur < 0.003) {
+      for (const s of L.srcs) { try { s.stop(); } catch (e) { /* already stopped */ } }
+      L.root.disconnect(); L.srcs = L.root = null;
+    }
+    if (!L.event || L.cur < 0.03 || (L.clock -= dt) > 0) continue;
+    L.clock = L.event(L, now + 0.03);
+  }
+}
+
+// ───────────────────────────── music: instruments ─────────────────────────────
+// Each takes the mood it plays in (its gain is the cross-fade), a start time on the audio clock and a MIDI note.
+
+const DOR = [0, 2, 3, 5, 7, 9, 10], AEO = [0, 2, 3, 5, 7, 8, 10];
+// Scale degree → MIDI note: degree 0 is `root`, 7 the octave above, −1 the note below.
+const deg = (d, scale, root) => root + 12 * Math.floor(d / 7) + scale[((d % 7) + 7) % 7];
+const dor = (d, root = 62) => deg(d, DOR, root);
+
+function harp(m, t, midi, level, pan = 0) {
+  t += Math.random() * 0.012;
+  pluck(voice(m, t, 2.7, { pan }), t, midi, level * rnd(0.85, 1));
+}
+
+// Strings: two detuned saws a note, through a low-pass. Long with slow edges it is a pad; short, a bowed note.
+function pad(m, t, midis, dur, level, o = {}) {
+  const v = voice(m, t, dur), g = gainTo(0, v.out), lp = biq('lowpass', o.cut || 850, 0.6, g);
+  swell(g.gain, t, dur, level / Math.sqrt(midis.length * 2), o.a ?? dur * 0.4, o.r ?? dur * 0.45);
+  for (const n of midis) for (const det of [-7, 7]) sus(v, t, dur, 'sawtooth', mtof(n), det + rnd(-2, 2), 1, lp);
+}
+
+function drone(m, t, midi, dur, level) {
+  const v = voice(m, t, dur), f = mtof(midi), g = gainTo(0, v.out);
+  swell(g.gain, t, dur, level, dur * 0.3, dur * 0.4);
+  sus(v, t, dur, 'sine', f, 0, 1, g); sus(v, t, dur, 'sine', f * 2, 4, 0.35, g); sus(v, t, dur, 'sine', f * 3, -3, 0.12, g);
+  sus(v, t, dur, 'sawtooth', f, -5, 0.3, biq('lowpass', 260, 0.5, g));
+}
+
+// A tin whistle: a near-sine with a little breath, a cut from above (`cut`, a MIDI note) or a small scoop into
+// the note, and vibrato that arrives late, as a player's does.
+function whistle(m, t, midi, dur, level, cut = 0) {
+  const v = voice(m, t, dur + 0.2, { pan: 0.12 }), f = mtof(midi), o = ctx.createOscillator(), g = gainTo(0, v.out);
+  o.setPeriodicWave(whistleWave);
+  o.frequency.setValueAtTime(cut ? mtof(cut) : f * 0.975, t);
+  o.frequency.setTargetAtTime(f, t + (cut ? 0.05 : 0), 0.012);
+  swell(g.gain, t, dur + 0.08, level, 0.04, 0.09);
+  o.connect(g); o.start(t); o.stop(t + dur + 0.15);
+  v.srcs.push(o);
+  if (dur > 0.4) {
+    const l = ctx.createOscillator(), depth = gainTo(0, o.frequency);
+    l.frequency.value = rnd(4.8, 5.6);
+    depth.gain.setValueAtTime(0, t + 0.15); depth.gain.linearRampToValueAtTime(f * 0.006, t + 0.45);
+    l.connect(depth); l.start(t); l.stop(t + dur + 0.15);
+    v.srcs.push(l);
+  }
+  hiss(v, t, { f: f * 2, q: 1.5, dur: dur + 0.08, a: 0.03, hump: 1, vol: level * 1.4 });
+}
+
+// A bodhrán: the skin's falling thump and the tipper's tap. `pitch` above 1 is a light stroke near the rim.
+function drum(m, t, level, pitch = 1) {
+  const v = voice(m, t, 0.3);
+  tone(v, t, { f: 118 * pitch, to: 60 * pitch, dur: 0.2 / Math.sqrt(pitch), vol: level });
+  tone(v, t, { type: 'triangle', f: 196 * pitch, to: 120 * pitch, dur: 0.07, vol: level * 0.3 });
+  hiss(v, t, { ft: 'lowpass', f: 1500, to: 500, q: 0.5, dur: 0.035, vol: level * 0.8 });
+}
+
+// Brass, near enough: saws whose filter opens with the attack and settles.
+function brass(m, t, midi, dur, level) {
+  const v = voice(m, t, dur + 0.1), f = mtof(midi), g = gainTo(0, v.out), lp = biq('lowpass', 300, 1.4, g);
+  swell(g.gain, t, dur, level, 0.09, 0.3);
+  lp.frequency.setValueAtTime(280, t); lp.frequency.linearRampToValueAtTime(1500, t + 0.16); lp.frequency.setTargetAtTime(820, t + 0.16, 0.5);
+  sus(v, t, dur, 'sawtooth', f, -6, 0.5, lp); sus(v, t, dur, 'sawtooth', f, 6, 0.5, lp); sus(v, t, dur, 'sawtooth', f / 2, 0, 0.3, lp);
+}
+
+const GATE_BELL = [1, 2.76, 0.5, 5.4, 1.19];             // a bar's partials and a bell's, mixed: glassy, unsettled
+function bellTone(m, t, midi, dur, level, pan) { ring(voice(m, t, dur, { pan }), t, mtof(midi), GATE_BELL, dur, level); }
+function thump(m, t, level) {
+  const v = voice(m, t, 1.2);
+  tone(v, t, { f: 52, to: 33, dur: 1, a: 0.04, vol: level });
+  hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 180, q: 0.5, dur: 0.5, a: 0.03, vol: level * 2 });
+}
+
+// ───────────────────────────── music: moods ─────────────────────────────
+// A mood's tick(m, t, i) is called once per step, a little ahead of the clock: t is the step's time, i its index
+// since the mood began, m.s its scratch state. Chords are scale degrees from D3; tunes are degrees from D4 or D5.
+
+// title — D Dorian, slow fours. A pad on each bar, a harp arpeggio most bars, and now and then the whistle.
+const TITLE_CH = [0, 0, -1, -4, 0, 0, -3, -1];           // Dm Dm C G | Dm Dm Am C
+const TITLE_ARPS = [                                     // [step, scale steps above the chord's root, level]
+  [[0, 0, 0.3], [1, 7, 0.2], [2, 11, 0.22], [3, 14, 0.2], [5, 16, 0.18]],
+  [[0, 0, 0.3], [2, 9, 0.2], [3, 11, 0.2], [4, 14, 0.22], [6, 11, 0.16]],
+  [[0, 7, 0.24], [4, 11, 0.2]],
+  [[0, 16, 0.2], [1, 14, 0.2], [2, 11, 0.2], [4, 9, 0.2], [6, 7, 0.24]],
+  [[0, 0, 0.3], [4, 11, 0.2], [6, 14, 0.2], [7, 13, 0.16]],
+];
+const TITLE_TUNES = [                                    // [step, degree from D5, length in steps], two bars over Dm
+  [[0, 4, 3], [3, 5, 1], [4, 7, 4], [8, 6, 1], [9, 5, 1], [10, 4, 5]],
+  [[0, 0, 2], [2, 2, 1], [3, 3, 1], [4, 4, 4], [8, 3, 1], [9, 2, 1], [10, 1, 2], [12, 0, 4]],
+  [[0, 7, 3], [3, 6, 1], [4, 4, 2], [6, 3, 2], [8, 4, 6]],
+  [[2, 4, 2], [4, 7, 2], [6, 8, 1], [7, 7, 1], [8, 5, 3], [11, 4, 5]],
+];
+function tickTitle(m, t, i) {
+  const s = m.s, st = i % 8, bar = (i - st) / 8, r = TITLE_CH[bar % 8], n = (k) => deg(r + k, DOR, 50);
+  if (st === 0) {
+    pad(m, t, [n(0), n(4), n(9)], 5.6, 0.14);
+    if (bar % 2 === 0) drone(m, t, 38, 9, 0.07);
+    s.arp = Math.random() < 0.22 ? null : pick(TITLE_ARPS);
+    if (bar % 4 === 0 && bar > 0 && !s.tune && Math.random() < 0.55) s.tune = { at: i, notes: pick(TITLE_TUNES) };
+  }
+  if (s.arp) for (const [at, k, level] of s.arp) if (at === st) harp(m, t, n(k), level, (k - 9) / 18);
+  if (!s.tune) return;
+  const rel = i - s.tune.at;
+  for (const [at, d, len] of s.tune.notes) if (at === rel) whistle(m, t, dor(d, 74), len * m.step * 0.95, 0.08, len >= 3 && Math.random() < 0.4 ? dor(d + 1, 74) : 0);
+  if (rel >= 15) s.tune = null;
+}
+
+// vale — the open air. One short harp figure from a small set, then a long rest; the centre drifts between D
+// (Dorian) and G (Mixolydian: the same notes, the figure moved a fourth). Sometimes the whistle takes the figure.
+const VALE_FIGS = [                                      // [step, degree from D4]
+  [[0, 0], [1, 4], [2, 7], [4, 8], [6, 7], [9, 4]],
+  [[0, 7], [2, 6], [3, 4], [6, 3], [8, 4]],
+  [[0, 4], [2, 3], [3, 2], [4, 0], [8, -3]],
+  [[0, 0], [3, 2], [4, 4], [6, 7], [10, 6], [12, 4]],
+  [[0, 9], [1, 7], [2, 4], [4, 5], [5, 4], [8, 2], [10, 0]],
+  [[0, -3], [2, 0], [4, 1], [6, 2], [9, 1], [10, 0]],
+  [[0, 4], [4, 7], [8, 5], [12, 4]],
+  [[0, 0], [0, 4], [4, -1], [4, 3], [8, 0], [8, 4]],
+  [[0, 7], [1, 4], [2, 2], [3, 0], [6, 1], [8, 4]],
+];
+function tickVale(m, t, i) {
+  const s = m.s;
+  if (i === 0) { s.c = 0; s.wait = 3; s.pad = 0; }
+  if (i >= s.pad) {
+    const r = s.c ? -4 : 0;
+    if (Math.random() < 0.75) pad(m, t, [dor(r, 50), dor(r + 4, 50), dor(r + 8, 50)], 11, 0.11, { cut: 720 });
+    s.pad = i + irnd(20, 28);
+  }
+  if (!s.ph && --s.wait <= 0) {
+    if (Math.random() < 0.3) s.c = 1 - s.c;
+    let notes = pick(VALE_FIGS);
+    if (notes === s.last) notes = pick(VALE_FIGS);
+    s.last = notes;
+    const wh = Math.random() < 0.12, up = !wh && Math.random() < 0.2 ? 7 : 0;
+    s.ph = { notes, wh, at: i, shift: s.c ? (Math.random() < 0.5 ? 3 : -4) : up, len: notes[notes.length - 1][0] + 2 };
+    if (Math.random() < 0.5) harp(m, t, dor(s.c ? -4 : 0, 50), 0.3);
+  }
+  const ph = s.ph;
+  if (!ph) return;
+  const rel = i - ph.at;
+  ph.notes.forEach(([at, d], k) => {
+    if (at !== rel) return;
+    const midi = dor(d + ph.shift), len = (k + 1 < ph.notes.length ? ph.notes[k + 1][0] : at + 3) - at;
+    if (!ph.wh) harp(m, t, midi, rnd(0.24, 0.34), rnd(-0.35, 0.35));
+    else if (len > 0) whistle(m, t, midi + 12, len * m.step * 0.9, 0.06);
+  });
+  if (rel >= ph.len) { s.ph = null; s.wait = Math.random() < 0.15 ? irnd(30, 55) : irnd(7, 22); }
+}
+
+// village — a 6/8 lilt in G. The harp keeps the bar (bass, third, fifth); the whistle plays four bars of a tune
+// made as it goes — chord notes on the two beats, steps between — then rests a while.
+const VILLAGE_CH = [-4, -1, -4, -5, -4, -1, 0, -4];      // G C G F | G C Dm G
+const JIGS = [[0, 2, 3, 5], [0, 1, 2, 3, 5], [0, 3], [0, 2, 3, 4, 5], [0, 3, 4, 5], [0, 2, 3]];
+function tickVillage(m, t, i) {
+  const s = m.s, st = i % 6, bar = (i - st) / 6, r = VILLAGE_CH[bar % 8], n = (k) => deg(r + k, DOR, 50);
+  if (i === 0) { s.rest = 2; s.tune = 0; s.d = 4; }
+  if (st === 0) {
+    if (bar % 2 === 0) pad(m, t, [n(7), n(11)], m.step * 14, 0.08, { cut: 950 });
+    if (s.tune > 0) { if (--s.tune === 0) s.rest = irnd(3, 7); } else if (--s.rest <= 0) s.tune = 4;
+    s.rh = pick(JIGS);
+  }
+  if (st === 0) harp(m, t, n(0), 0.34, -0.2);
+  else if (st === 3) harp(m, t, n(11), 0.22, 0.2);
+  else if ((st === 2 || st === 5) && Math.random() < 0.75) harp(m, t, n(st === 2 ? 9 : 7), 0.16, 0.25);
+  if (s.tune <= 0 || !s.rh.includes(st) || (s.tune === 1 && st > 3)) return;
+  const strong = st % 3 === 0, last = s.tune === 1 && st === 3;
+  let d = s.d;
+  if (strong) {
+    const dir = d > 6 ? -1 : d < 2 ? 1 : Math.random() < 0.5 ? 1 : -1;
+    const tries = Math.random() < 0.5 ? [dir, -dir, 2 * dir, 0, -2 * dir] : [0, dir, -dir, 2 * dir, -2 * dir];
+    for (const off of tries) if ([0, 2, 4].includes((((s.d + off - r) % 7) + 7) % 7)) { d = s.d + off; break; }
+  } else d += pick([-1, 1, 1, -1, 2, -2]);
+  s.d = d = clamp(d, 0, 9);
+  const k = s.rh.indexOf(st), len = last ? 3 : (k + 1 < s.rh.length ? s.rh[k + 1] : 6) - st;
+  whistle(m, t, dor(d, 74), len * m.step * 0.9, 0.07, strong && Math.random() < 0.3 ? dor(d + 1, 74) : 0);
+}
+
+// combat and boss — 6/8 in D Aeolian. A bodhrán, low strings lilting on the chord, one slow upper voice leaning
+// on the flat sixth. The boss (m.heavy) doubles the strings an octave down, deepens the drum and adds the brass.
+const WAR_CH = [0, 0, 0, 0, -2, -2, -1, -1, 0, 0, 0, 0, -4, -4, -3, -3];   // Dm ×4 | B♭ B♭ C C | Dm ×4 | Gm Gm Am Am
+const WAR_DRUM = [[1, 0, 0.4, 0.75, 0, 0.4], [1, 0.3, 0.4, 0.75, 0.3, 0.5], [1, 0.4, 0.5, 0.8, 0.6, 0.9]];
+const WAR_OST = [[0, -1, 0, 2, -1, 0], [0, -1, 0, 4, -1, 2]];              // scale steps above the root; −1 rests
+const WAR_LINE = [4, 5, 7, 8, 9, 8, 7, 8];                                 // A B♭ D E F E D E, two bars each
+const BOSS_TUNE = [[0, 2], 0, [2, 1], [1, 1], [0, 2], 0, [1, 1], [-1, 1], [0, 2], 0, [4, 2], 0, [5, 2], 0, [4, 1], [1, 1]];   // [degree from D3, bars]
+function tickCombat(m, t, i) {
+  const s = m.s, hv = !!m.heavy, st = i % 6, bar = (i - st) / 6, r = WAR_CH[bar % 16], beat = st % 3 === 0;
+  const hit = WAR_DRUM[bar % 4 === 3 ? 2 : bar % 2][st] * (hv ? 0.42 : 0.32);
+  if (hit > 0) drum(m, t, hit, beat ? (hv ? 0.85 : 1) : 1.45);
+  if (hv && st === 0 && bar % 2 === 0) drum(m, t, 0.4, 0.5);
+  const k = WAR_OST[bar % 2][st];
+  if (k >= 0) {
+    const len = m.step * (beat ? 1.8 : 0.95), note = deg(r + k, AEO, 50);
+    pad(m, t, hv ? [note - 12, note] : [note], len, beat ? 0.16 : 0.11, { a: 0.02, r: len * 0.55, cut: hv ? 900 : 1150 });
+  }
+  if (st !== 0) return;
+  if (bar % 2 === 0) pad(m, t, [deg(WAR_LINE[(bar / 2) % 8], AEO, 62)], m.step * 12.6, 0.06, { a: 0.5, r: 0.9, cut: 1500 });
+  if (bar % 4 === 0) drone(m, t, hv ? 26 : 38, m.step * 26, hv ? 0.11 : 0.07);
+  if (!hv) return;
+  if (bar % 4 === 0) s.brass = bar >= 4 && Math.random() < 0.8;
+  const b = BOSS_TUNE[bar % 16];
+  if (s.brass && b) brass(m, t, deg(b[0], AEO, 50), b[1] * 6 * m.step * 0.92, 0.13);
+}
+
+// gate — the hall beyond a gate: a drone on D with E♭ rubbing against it, bells a tritone or a semitone apart,
+// a far-off thump, a thin cold cluster. No tune.
+const GATE_TONES = [62, 63, 68, 69, 73, 56];
+function tickGate(m, t, i) {
+  const s = m.s;
+  if (i === 0) { s.bell = 4; s.pulse = 6; s.air = 10; }
+  if (i % 11 === 0) drone(m, t, 26, 15, 0.12);
+  if (i % 23 === 9) drone(m, t, 39, 12, 0.03);
+  if (--s.bell <= 0) {
+    const n = pick(GATE_TONES);
+    bellTone(m, t + rnd(0, 0.6), n, 7, 0.07, rnd(-0.6, 0.6));
+    if (Math.random() < 0.4) bellTone(m, t + rnd(1.8, 3.2), n + pick([1, 6, -1, 13]), 6, 0.045, rnd(-0.6, 0.6));
+    s.bell = irnd(6, 14);
+  }
+  if (--s.pulse <= 0) {
+    thump(m, t, 0.3);
+    if (Math.random() < 0.5) thump(m, t + 0.6, 0.18);
+    s.pulse = irnd(5, 10);
+  }
+  if (--s.air <= 0) { pad(m, t, [74, 75], 9, 0.035, { cut: 1300 }); s.air = irnd(14, 26); }
+}
+
+// step: seconds per step. wet: the mood's share of the hall.
+const MOODS = {
+  title:   { step: 0.5,          wet: 0.45, tick: tickTitle },
+  vale:    { step: 60 / 72 / 2,  wet: 0.5,  tick: tickVale },
+  village: { step: 60 / 56 / 3,  wet: 0.32, tick: tickVillage },
+  combat:  { step: 60 / 132 / 3, wet: 0.2,  tick: tickCombat },
+  gate:    { step: 1,            wet: 0.75, tick: tickGate },
+  boss:    { step: 60 / 126 / 3, wet: 0.24, tick: tickCombat, heavy: true },
+};
+const MOOD_KEYS = Object.keys(MOODS);
+
+function setMood() {
+  const now = ctx.currentTime;
+  for (const k of MOOD_KEYS) {
+    const m = MOODS[k], on = k === moodWant;
+    if (on && !m.on) { m.i = 0; m.s = {}; m.next = now + 0.1; }
+    if (on !== m.on) m.in.gain.setTargetAtTime(on ? 1 : 0, now, 0.8);
+    m.on = on;
+  }
+}
+
+function tickMusic(now) {
+  for (const k of MOOD_KEYS) {
+    const m = MOODS[k];
+    if (!m.on) continue;
+    if (m.next < now - 0.05) m.next = now + 0.05;        // the frame loop slept: do not replay what was missed
+    for (let guard = 0; m.next < now + LOOKAHEAD && guard < 12; guard++) { m.tick(m, m.next, m.i++); m.next += m.step; }
+  }
+}
+
+// ───────────────────────────── the graph and the public face ─────────────────────────────
+
+function buildGraph() {
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -10; comp.knee.value = 10; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.22;
+  comp.connect(ctx.destination);
+  master = gainTo(vol.master, comp);
+  NOISE = { white: noiseBuf('white', 2), pink: noiseBuf('pink', 4), brown: noiseBuf('brown', 4) };
+  reverb = ctx.createConvolver();
+  reverb.buffer = impulse(2.2); reverb.connect(gainTo(1, master));        // the hall's return level: one number to tune
+  for (const k of BUS_KEYS) bus[k] = { in: gainTo(vol[k] * TRIM[k], master), rev: gainTo(vol[k] * TRIM[k], reverb) };
+  whistleWave = ctx.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.22, 0.08, 0.03]));
+  for (const k of MOOD_KEYS) { const m = MOODS[k]; m.on = false; m.in = gainTo(0, bus.music.in); m.in.connect(gainTo(m.wet, bus.music.rev)); }
+  for (const k of AMB_KEYS) { const L = AMB[k]; L.cur = 0; L.sent = 0; L.in = gainTo(0, bus.ambience.in); L.in.connect(gainTo(L.wet, bus.ambience.rev)); }
+}
+
+function applyVolume() {
+  const now = ctx.currentTime;
+  master.gain.setTargetAtTime(vol.master, now, 0.04);
+  for (const k of BUS_KEYS) { bus[k].in.gain.setTargetAtTime(vol[k] * TRIM[k], now, 0.04); bus[k].rev.gain.setTargetAtTime(vol[k] * TRIM[k], now, 0.04); }
+}
+
+export const Sound = {
+  // Call from a user gesture (a click, a key). Makes the context and the graph once; later calls only resume it.
+  init() {
+    if (failed) return false;
+    try {
+      if (!ctx) {
+        const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+        if (!AC) { failed = true; return false; }
+        ctx = new AC({ latencyHint: 'interactive' });
+        buildGraph(); applyAmbience(); setMood();
+      }
+      if (ctx.state !== 'running' && ctx.state !== 'closed') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {
+      failed = true; console.warn('[audio] no sound:', e);
+      try { if (ctx) ctx.close(); } catch (e2) { /* nothing to close */ }
+      ctx = null;
+    }
+    return live();
+  },
+  get ready() { return live(); },
+
+  // opts: { vol = 1, pitch = 1, at: { x, y, z } }. With `at`, the sound thins with distance and pans by where it
+  // lies from the listener; without, it plays flat (UI, the player's own sounds).
+  play(name, opts) {
+    safe(() => {
+      const s = SFX[name];
+      if (!s || !live()) return;
+      const o = opts || {}, now = ctx.currentTime;
+      if (now - (lastPlay[name] ?? -1) < 0.03) return;             // the same sound twice in a frame is one sound
+      let level = clamp(num(o.vol, 1), 0, 2), pan = 0, rev = s.rev;
+      if (o.at) {
+        const dx = num(o.at.x, ear.x) - ear.x, dy = num(o.at.y, ear.y) - ear.y, dz = num(o.at.z, ear.z) - ear.z;
+        const flat = Math.hypot(dx, dz), d = Math.hypot(flat, dy);
+        if (d > MAX_DIST) return;
+        level *= Math.max(0, 1 / (1 + (d / 12) ** 1.5) - 0.046) / 0.954;   // half at 12 m, nothing at MAX_DIST
+        pan = clamp((dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (flat + 2), -1, 1) * 0.9;
+        rev = Math.min(1, rev + d / 150);
+      }
+      if (level <= 0.001) return;
+      lastPlay[name] = now;
+      const p = clamp(num(o.pitch, 1), 0.25, 4) * (s.tuned ? 1 : rnd(0.96, 1.04));
+      const t = now + 0.004 + Math.random() * 0.008;
+      s.fn(voice(bus.sfx, t, s.dur, { vol: level * rnd(0.9, 1), pan, rev }), t, p);
+    });
+  },
+
+  // Where the player's ears are, and which way they face: forward is (−sin yaw, −cos yaw) in x, z.
+  listener(x, y, z, yaw) { ear.x = num(x, ear.x); ear.y = num(y, ear.y); ear.z = num(z, ear.z); ear.yaw = num(yaw, ear.yaw); },
+
+  // { wind, birds, river, night, cave, fire }, each 0..1; a missing key is 0. Cheap to call every frame.
+  ambience(mix) {
+    safe(() => { for (const k of AMB_KEYS) ambWant[k] = clamp(num(mix && mix[k], 0), 0, 1); if (ctx) applyAmbience(); });
+  },
+
+  // 'none' | 'title' | 'vale' | 'village' | 'combat' | 'gate' | 'boss'. Anything else is 'none'.
+  music(mood) {
+    const next = MOOD_KEYS.includes(mood) ? mood : 'none';
+    if (next === moodWant) return;
+    moodWant = next;
+    if (ctx) safe(setMood);
+  },
+
+  // { master, sfx, music, ambience }, each 0..1, any subset.
+  setVolume(v) {
+    for (const k of ['master', 'sfx', 'music', 'ambience']) if (v && Number.isFinite(v[k])) vol[k] = clamp(v[k], 0, 1);
+    if (ctx) safe(applyVolume);
+  },
+
+  // Every frame: schedules the music a little ahead, rolls the ambience's events, retires finished voices.
+  update(dt) {
+    safe(() => {
+      if (!live()) return;
+      const now = ctx.currentTime;
+      prune(now); tickAmbience(clamp(num(dt, 0.016), 0, 0.25), now); tickMusic(now);
+    });
+  },
+};

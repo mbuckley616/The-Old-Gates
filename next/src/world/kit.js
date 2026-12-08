@@ -1,0 +1,133 @@
+/* global THREE */
+// The kit that places are built from: flat-faced boxes, roofs, drums and cloth pushed into one mesh, each face
+// tagged with what it is made of so one material can give lime, stone, thatch and timber their own grain.
+import { lambert, U } from '../render/shared.js';
+
+export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window: 5, cloth: 6, script: 7, slab: 8, ember: 9 };
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3(), _col = new THREE.Color();
+
+export class Mesher {
+  constructor(seed = 1) { this.p = []; this.n = []; this.c = []; this.s = []; this.m = new THREE.Matrix4(); this.col = new THREE.Color(1, 1, 1); this.surf = 0; this.jit = 0.07; this.seed = seed >>> 0; this.sway = 0; }
+  rnd() { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }
+  at(x, y, z, yaw = 0) { this.m.makeRotationY(yaw).setPosition(x, y, z); return this; }
+  ink(hex, surf = 0, jit = 0.07) { this.col.set(hex); this.surf = surf; this.jit = jit; return this; }
+  _push(v, k, sway) { this.p.push(v.x, v.y, v.z); this.n.push(_n.x, _n.y, _n.z); this.c.push(_col.r * k, _col.g * k, _col.b * k); this.s.push(this.surf, sway); }
+  // corners in order round the face, seen from outside; ka..kd shade each corner; wa..wd how much each sways
+  quad(a, b, c, d, ka = 1, kb = 1, kc = 1, kd = 1, wa = 0, wb = 0, wc = 0, wd = 0) {
+    const A = _a.fromArray(a).applyMatrix4(this.m).clone(), B = _a.fromArray(b).applyMatrix4(this.m).clone(), C = _a.fromArray(c).applyMatrix4(this.m).clone(), D = _a.fromArray(d).applyMatrix4(this.m).clone();
+    _n.subVectors(B, A).cross(_b.subVectors(D, A)).normalize();
+    const j = 1 - this.jit * this.rnd(); _col.copy(this.col).multiplyScalar(j);
+    this._push(A, ka, wa); this._push(B, kb, wb); this._push(C, kc, wc); this._push(A, ka, wa); this._push(C, kc, wc); this._push(D, kd, wd);
+    return this;
+  }
+  tri(a, b, c, ka = 1, kb = 1, kc = 1) {
+    const A = _a.fromArray(a).applyMatrix4(this.m).clone(), B = _a.fromArray(b).applyMatrix4(this.m).clone(), C = _a.fromArray(c).applyMatrix4(this.m).clone();
+    _n.subVectors(B, A).cross(_b.subVectors(C, A)).normalize();
+    const j = 1 - this.jit * this.rnd(); _col.copy(this.col).multiplyScalar(j);
+    this._push(A, ka, 0); this._push(B, kb, 0); this._push(C, kc, 0); return this;
+  }
+  // a box by its centre and half-sizes, optionally turned about its own upright; foot darkens its lower corners
+  box(cx, cy, cz, hx, hy, hz, yaw = 0, foot = 0.86, skip = 0) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), P = (x, y, z) => [cx + x * c + z * s, cy + y, cz - x * s + z * c];
+    const v = [P(-hx, -hy, -hz), P(hx, -hy, -hz), P(hx, hy, -hz), P(-hx, hy, -hz), P(-hx, -hy, hz), P(hx, -hy, hz), P(hx, hy, hz), P(-hx, hy, hz)];
+    const f = foot;
+    this.quad(v[1], v[0], v[3], v[2], f, f, 1, 1); this.quad(v[4], v[5], v[6], v[7], f, f, 1, 1);
+    this.quad(v[0], v[4], v[7], v[3], f, f, 1, 1); this.quad(v[5], v[1], v[2], v[6], f, f, 1, 1);
+    if (!(skip & 1)) this.quad(v[3], v[7], v[6], v[2]);
+    if (!(skip & 2)) this.quad(v[0], v[1], v[5], v[4], f, f, f, f);
+    return this;
+  }
+  // a ridged roof over a rectangle: ridge along x, eaves at y0, ridge at y0+rise; ends coloured endHex if given
+  roof(cx, y0, cz, hx, hz, rise, yaw = 0, endHex, drop = 0.18) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), P = (x, y, z) => [cx + x * c + z * s, y0 + y, cz - x * s + z * c];
+    const a = P(-hx, 0, -hz), b = P(hx, 0, -hz), d = P(-hx, 0, hz), e = P(hx, 0, hz), r0 = P(-hx, rise, 0), r1 = P(hx, rise, 0);
+    this.quad(b, a, r0, r1, 0.9, 0.9, 1, 1); this.quad(d, e, r1, r0, 0.9, 0.9, 1, 1);
+    const a2 = P(-hx, -drop, -hz), b2 = P(hx, -drop, -hz), d2 = P(-hx, -drop, hz), e2 = P(hx, -drop, hz);
+    const keep = this.col.clone(); if (endHex !== undefined) this.col.set(endHex);
+    this.tri(a, d, r0, 0.8, 0.8, 1); this.tri(e, b, r1, 0.8, 0.8, 1);
+    this.quad(a2, b2, b, a, 0.7, 0.7, 0.7, 0.7); this.quad(e2, d2, d, e, 0.7, 0.7, 0.7, 0.7); this.quad(d2, e2, b2, a2, 0.6, 0.6, 0.6, 0.6);
+    this.col.copy(keep); return this;
+  }
+  // a wall's pointed top, to sit under a roof's end
+  gable(cx, y0, cz, hz, rise, yaw = 0, flip = 1) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), P = (x, y, z) => [cx + x * c + z * s, y0 + y, cz - x * s + z * c];
+    if (flip > 0) this.tri(P(0, 0, hz), P(0, 0, -hz), P(0, rise, 0)); else this.tri(P(0, 0, -hz), P(0, 0, hz), P(0, rise, 0));
+    return this;
+  }
+  // an upright drum or cone from y0 up h, radius r0 at the foot and r1 at the top
+  drum(cx, y0, cz, r0, r1, h, seg = 10, cap = true, foot = 0.85) {
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const A = [cx + c0 * r0, y0, cz + s0 * r0], B = [cx + c1 * r0, y0, cz + s1 * r0], C = [cx + c1 * r1, y0 + h, cz + s1 * r1], D = [cx + c0 * r1, y0 + h, cz + s0 * r1];
+      if (r1 > 0.001) this.quad(B, A, D, C, foot, foot, 1, 1); else this.tri(B, A, [cx, y0 + h, cz], foot, foot, 1);
+      if (cap && r1 > 0.001) this.tri(D, [cx, y0 + h, cz], C);
+    }
+    return this;
+  }
+  // a drum lying along x (a wheel, a log)
+  log(cx, cy, cz, r, hl, seg = 8, yaw = 0) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), P = (x, y, z) => [cx + x * c + z * s, cy + y, cz - x * s + z * c];
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2, y0 = Math.cos(a0) * r, z0 = Math.sin(a0) * r, y1 = Math.cos(a1) * r, z1 = Math.sin(a1) * r;
+      this.quad(P(-hl, y0, z0), P(hl, y0, z0), P(hl, y1, z1), P(-hl, y1, z1));
+      this.tri(P(hl, y0, z0), P(hl, 0, 0), P(hl, y1, z1)); this.tri(P(-hl, y1, z1), P(-hl, 0, 0), P(-hl, y0, z0));
+    }
+    return this;
+  }
+  // a sheet of cloth hung from its top edge; it sways more toward the foot
+  cloth(a, b, c, d, w = 1) { const k = this.surf; this.surf = SURF.cloth; this.quad(a, b, c, d, 1, 1, 0.9, 0.9, 0, 0, w, w); this.quad(b, a, d, c, 0.8, 0.8, 0.7, 0.7, 0, 0, w, w); this.surf = k; return this; }
+  mesh(name) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aSurf', new THREE.Float32BufferAttribute(this.s, 2));
+    g.computeBoundingSphere(); g.computeBoundingBox();
+    const m = new THREE.Mesh(g, kitMaterial()); m.name = name || 'kit'; m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
+    this.p = this.n = this.c = this.s = null; return m;
+  }
+}
+
+let mat = null;
+export function kitMaterial() {
+  if (mat) return mat;
+  mat = lambert({ vertexColors: true }, {
+    key: 'kit',
+    vpars: 'attribute vec2 aSurf; varying vec2 vSurf; varying vec3 vWN; uniform sampler2D noiseTex;',
+    vnormal: 'vSurf = aSurf; vWN = normal;',
+    vmain: `if (aSurf.y > 0.0) { float ph = uTime * 2.6 + position.x * 0.9 + position.z * 0.7 + position.y * 1.3; float g = texture2D(noiseTex, position.xz * 0.02 - uTime * 0.04 * uWind.xy).r;
+      transformed.xz += uWind.xy * (sin(ph) * 0.12 + (g - 0.3) * 0.5) * aSurf.y * uWind.z; transformed.y += cos(ph * 1.3) * 0.03 * aSurf.y; }`,
+    fpars: `varying vec2 vSurf; varying vec3 vWN; uniform float uNight; uniform sampler2D noiseTex; float kGlow; vec3 kEm;`,
+    fcolor: /* glsl */`{
+      vec3 nn = normalize(vWN); float id = vSurf.x; vec3 wp = vWPos;
+      vec2 uv = abs(nn.y) > 0.6 ? wp.xz : (abs(nn.x) > abs(nn.z) ? wp.zy : wp.xy);
+      float n1 = texture2D(noiseTex, uv * 0.045).r, n2 = texture2D(noiseTex, uv * 0.23).g, n3 = texture2D(noiseTex, uv * 1.1).b;
+      kGlow = 0.0; kEm = vec3(0.0);
+      if (id < 0.5) diffuseColor.rgb *= 0.9 + 0.2 * n2;
+      else if (id < 1.5) { diffuseColor.rgb *= 0.84 + 0.2 * n1 + 0.1 * n3; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.68, 0.6), smoothstep(0.55, 0.9, n2) * 0.5); }
+      else if (id < 2.5 || (id > 7.5 && id < 8.5)) {
+        float big = id > 7.5 ? 1.0 : 0.0; vec2 sz = mix(vec2(0.66, 0.31), vec2(2.6, 1.3), big);
+        if (abs(nn.y) > 0.6) sz = mix(vec2(0.9, 0.7), vec2(2.2, 2.2), big);
+        vec2 q = uv / sz; q.x += floor(q.y) * 0.5; vec2 f = fract(q), cell = floor(q);
+        float tone = texture2D(noiseTex, cell * 0.0731 + 0.37).a, w = mix(0.07, 0.035, big);
+        float mortar = smoothstep(0.0, w, f.x) * smoothstep(1.0, 1.0 - w, f.x) * smoothstep(0.0, w * 1.6, f.y) * smoothstep(1.0, 1.0 - w * 1.6, f.y);
+        diffuseColor.rgb *= (0.7 + 0.5 * tone) * mix(0.5, 1.0, mortar) * (0.88 + 0.24 * n3);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.8, 0.55), smoothstep(0.6, 0.85, n1) * 0.35 * (1.0 - big));
+      }
+      else if (id < 3.5) { float st = texture2D(noiseTex, vec2(uv.x * 0.7 + wp.z * 0.5, wp.y * 0.09)).r; float lay = fract(wp.y * 1.35 + n1 * 0.6);
+        diffuseColor.rgb *= (0.7 + 0.42 * st) * (0.86 + 0.16 * smoothstep(0.0, 0.3, lay)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.6, 0.45), smoothstep(0.62, 0.9, n1) * 0.4); }
+      else if (id < 4.5) { float gr = abs(nn.y) > 0.6 ? texture2D(noiseTex, vec2(uv.x * 0.2, uv.y * 2.2)).g : texture2D(noiseTex, vec2(uv.x * 2.2, uv.y * 0.16)).g; diffuseColor.rgb *= 0.72 + 0.45 * gr; }
+      else if (id < 5.5) { kGlow = 1.0; kEm = vec3(1.0, 0.56, 0.2) * (0.75 + 0.35 * n1) * smoothstep(0.0, 0.5, uNight) * 2.2; diffuseColor.rgb *= 0.5; }
+      else if (id < 6.5) diffuseColor.rgb *= 0.88 + 0.2 * n2;
+      else if (id < 7.5) {
+        vec2 g = uv * vec2(2.6, 2.6); vec2 gc = floor(g), gf = fract(g); float r = texture2D(noiseTex, gc * 0.137).r, r2 = texture2D(noiseTex, gc * 0.071 + 0.5).g;
+        float glyph = step(0.2, gf.x) * step(gf.x, 0.8) * step(0.12, gf.y) * step(gf.y, 0.88) * step(0.25, r);
+        glyph *= step(0.5, fract(r * 7.0 + gf.y * (1.0 + floor(r2 * 3.0)))) + step(abs(gf.x - 0.5), 0.07) * step(0.4, r2);
+        float pulse = 0.75 + 0.25 * sin(uTime * 1.3 + wp.y * 0.25 + wp.z * 0.1);
+        vec3 amber = mix(vec3(1.0, 0.5, 0.1), vec3(0.62, 0.3, 1.0), uCorrupt);
+        kEm = amber * (0.25 + min(glyph, 1.0) * 2.6) * pulse; diffuseColor.rgb *= 0.25;
+      }
+      else if (id > 8.5) { kEm = mix(vec3(1.0, 0.42, 0.08), vec3(0.6, 0.35, 1.0), uCorrupt) * (1.6 + 0.8 * sin(uTime * 9.0 + wp.x * 3.0) * n3); diffuseColor.rgb *= 0.3; }
+    }`,
+    flight: 'outgoingLight += kEm;',
+  });
+  return mat;
+}
