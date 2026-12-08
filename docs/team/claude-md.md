@@ -1,6 +1,6 @@
 # What CLAUDE.md would say once the team is on
 
-A draft for Michael (Session 3157, 8 Dec 2026). **Not applied.** CLAUDE.md still describes a team of ten that reports
+A draft for Michael (Session 3157, 8 Dec 2026). **Not applied, and not yet put to him line by line.** CLAUDE.md still describes a team of ten that reports
 through a producer. With three routines and no producer, these passages change. Each lands in one PR on his go, before
 any routine is switched on.
 

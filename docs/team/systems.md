@@ -1,6 +1,6 @@
 # The systems builder
 
-A draft for Michael (Session 3157, 8 Dec 2026). **Not applied: no routine runs.** It would re-point the paused routine
+Read and approved by Michael on 8 Dec 2026: "As drafted" (Session 3157). **Not applied: no routine runs until stage 0 is in.** It would re-point the paused routine
 "Old Gates — systems builder" (`trig_01PtpE4ZXcetn8YZeWLAfkUz`).
 
 It takes the backlog's `[systems]`, `[interface]` and `[QA]` items: the rules, the book and the HUD that show them, and

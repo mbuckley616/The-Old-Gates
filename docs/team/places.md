@@ -1,6 +1,6 @@
 # The places builder
 
-A draft for Michael (Session 3157, 8 Dec 2026). **Not applied: no routine runs.** It would re-point the paused routine
+Read and approved by Michael on 8 Dec 2026: "As drafted" (Session 3157). **Not applied: no routine runs until stage 0 is in.** It would re-point the paused routine
 "Old Gates — backlog sessions" (`trig_01565a9oNDMi1P9cmXdr16dB`), renamed "Old Gates — places builder".
 
 It takes the backlog's `[places]` and `[bodies]` items: with two builders, whoever makes a place also makes the people and

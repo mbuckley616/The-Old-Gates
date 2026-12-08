@@ -1,11 +1,12 @@
-# The team for this game: three prompts, drafted
+# The team for this game: three prompts, approved and not yet applied
 
 Session 3157, 8 Dec 2026. Backlog item 0.7, Michael's C6 A: "no routine until stage 0 is in, then three at most (places,
 systems, a critic who plays the jump-ins), each with a new prompt he reads first."
 
-**Nothing here is applied.** All ten of the old game's routines are off, and stay off. These are drafts for him to read.
+**Nothing here is applied.** All ten of the old game's routines are off, and stay off until stage 0 is in. Michael read
+the three prompts in chat on 8 Dec 2026 and answered: "As drafted" (`docs/decisions.md`).
 
-| Routine | Draft | Takes | Re-points |
+| Routine | Prompt | Takes | Re-points |
 |---|---|---|---|
 | Places builder | [places.md](places.md) | `[places]`, `[bodies]` | "Old Gates — backlog sessions" |
 | Systems builder | [systems.md](systems.md) | `[systems]`, `[interface]`, `[QA]`; `[quests]` from written text only | "Old Gates — systems builder" |
@@ -18,7 +19,7 @@ CLAUDE.md already holds what every routine shares ("A routine's run": the freeze
 PR, asking, stuck). A prompt holds only its role, its files, its order of work and what its sessions owe. Each is about
 600 words; the old game's ran to 4,000.
 
-## What the drafts decide, for Michael to change
+## What the prompts decide (put to him with them, and let stand)
 1. **Two builders cover six tags.** The backlog has `[bodies]`, `[interface]`, `[quests]` and `[QA]` as well as the two
    lanes he named. Bodies go with places (what you see); the interface and the suites go with systems (what shows the
    rules, and what proves them).
@@ -34,8 +35,6 @@ PR, asking, stuck). A prompt holds only its role, its files, its order of work a
 7. **A run is one session**, a second only if the first was small.
 
 ## Still open, and his
-- **How a builder's question reaches him.** As drafted: the critic's daily Slack post. Otherwise he asks a local chat
-  what is waiting, or the producer returns as a fourth routine.
 - **How often they run.** Proposed for the first week: each builder once a day, the critic once a day after both. Then
   twice a day for the builders if the prompts hold. The old game's builders ran every three hours.
 

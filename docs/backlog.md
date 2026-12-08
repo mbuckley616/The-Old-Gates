@@ -190,7 +190,7 @@ learnt there is reused by every later region.
 - **0.6 The title says what the game is.** [interface] It still reads "A vertical slice". His 25 Nov note on the old one
   holds here: no stack of controls, nothing that says ten minutes.
 - **0.7 The team.** Michael's C6 A: no routine is switched on until 0.1 to 0.6 are in. Then three at most, each with a new
-  prompt he reads first: drafted in `docs/team/` (Session 3157), not applied. Until then local sessions work from this file.
+  prompt he reads first: in `docs/team/`, approved 8 Dec ("As drafted", Session 3157), not applied. Until then local sessions work from this file.
 
 ### Stage 1 — The vale: fighting and growing
 - **1.1 The character you make.** [interface] [bodies] One sheet: name, people, build, face, five major and five minor

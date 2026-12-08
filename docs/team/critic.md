@@ -1,9 +1,9 @@
 # The critic
 
-A draft for Michael (Session 3157, 8 Dec 2026). **Not applied: no routine runs.** It would re-point the paused routine
+Read and approved by Michael on 8 Dec 2026: "As drafted" (Session 3157). **Not applied: no routine runs until stage 0 is in.** It would re-point the paused routine
 "Old Gates — playtester and critic" (`trig_01K7fp3kmwZZ2PUQCskuBe8r`).
 
-Michael's C6 A names it: "a critic who plays the jump-ins". Two things here go beyond that and are his to strike:
+Michael's C6 A names it: "a critic who plays the jump-ins". Two things here go beyond that. They were put to him with the prompt and he let them stand:
 
 - **It carries questions.** With the producer off, nothing brings Michael a builder's question or notices that a lane has
   stopped. The last section gives the critic that one duty, once a day, in the Slack post it already makes.
