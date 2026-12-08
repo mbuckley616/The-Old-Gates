@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3163 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3164 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 

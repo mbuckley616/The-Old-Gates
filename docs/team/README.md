@@ -39,10 +39,12 @@ PR, asking, stuck). A prompt holds only its role, its files, its order of work a
 ## How an answer gets back (his 2B, 8 Dec 2026)
 As first drafted the critic both asked and recorded, which made a question a two-day trip: asked one noon, recorded the
 next, built the morning after. Now:
-1. A builder opens a `DECISION:` issue, naming its lane, and takes another item.
+1. A builder opens a `DECISION:` issue, naming its lane, gives the question a card on the control room, and takes
+   another item.
 2. The critic's post at noon lists every open question, numbered, with its lettered options and the asker's pick.
-3. Michael answers in that post's thread: `1B 2A`, or in his own words.
-4. The builder that asked reads the thread at its next run, the following morning. It writes his `Michael:` line into
+3. Michael answers in that post's thread (`1B 2A`, or his own words), or by a tap on the question's card on the control
+   room. The later answer counts.
+4. The builder that asked reads both at its next run, the following morning. It writes his `Michael:` line into
    `docs/decisions.md`, puts the answer on the issue and closes it, and builds from it before new work.
 5. The critic records only what is left: its own questions, a blocker's fix, an answer a day old that nobody took.
 
@@ -60,12 +62,12 @@ reach him once, at about lunch, and an answer given that day is built from the n
 After a week, at his word and if the prompts have held, each builder gets a second run in the late afternoon (17:00 and
 18:30 proposed), which would build from an answer the day it is given. The old game's builders ran every three hours.
 
-## Still open, and his
-- **The control room** (his 1C, 8 Dec 2026: "i still want a control room absolutely"). A new and smaller one stands at
-  an address of its own since Session 3163 (`tools/control-room/`, with its `README.md`), filled in once by hand; the old
-  game's page is untouched. Two things are his, and both are on the page as questions: which address it keeps (the old
-  page's, the session's pick, or its own), and who fills it in (the critic once a day and each builder at the start and
-  end of its run, the session's pick; the critic alone; or only a local session). Until he says, no prompt mentions it.
+## The control room (his 1C, and his taps on it, 8 Dec 2026)
+"i still want a control room absolutely." A new and smaller one, built in Session 3163 (`tools/control-room/`, with its
+`README.md`). It keeps an address of its own, and the old game's page stays as it was on 7 Dec, a record (the session had
+picked the old address; he tapped the other). The critic fills it in once a day and each builder writes its part at the
+start and end of its run (CLAUDE.md, "The control room", since Session 3164). What is left of his about the team: to
+release pull request 2589, and each switch-on.
 
 ## Before anything is switched on
 1. ~~Stage 0 is in.~~ Done, Session 3161 (8 Dec): his numbers are in the backlog's section 8, and he has played with a
@@ -73,13 +75,13 @@ After a week, at his word and if the prompts have held, each builder gets a seco
 2. ~~The places prompt names the script 0.2 leaves.~~ Done, Session 3158: `node tools/look.mjs --before=origin/main`.
 3. ~~CLAUDE.md is changed as [claude-md.md](claude-md.md) shows.~~ Done, Session 3162, in a pull request held for him to
    read.
-4. The control room is written into the prompts and CLAUDE.md, once he has said who fills it in: what each run writes
-   there, and that it reads his taps as it reads his replies in Slack (the later of the two counts).
+4. ~~The control room is written into the prompts and CLAUDE.md.~~ Done, Session 3164: what each run writes there, and
+   that it reads his taps as it reads his replies in Slack (the later of the two counts).
 5. The Studio Floor learns the new team as the routines are switched on (his 2A, 8 Dec 2026). Its hourly sync reads the
    routines and the repository itself, so it already shows the old ten as off and counts this game's sessions as landed.
    Three things in it are still the old team's: the names and the list of routines; its pace and Deep Work switches for
    The Old Gates, which hold the every-three-hours schedules and would switch a routine on with its old prompt; and its
-   count of what waits on Michael, which it reads from the old control room. It should read the new one.
+   count of what waits on Michael, which it reads from the old control room. It is pointed at the new one.
 6. `saves` has gone red in CI on a slow reload (Session 3161's pull request, fixed in the suite there). A builder's
    pull request merges itself only on a green run, so the suites must be steady on the runner before a routine is on.
 7. A cloud run is checked first: that it can still post to Slack and write the control room's database.

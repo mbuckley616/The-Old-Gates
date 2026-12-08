@@ -5,8 +5,8 @@ plan by stage; the team. He asked for it on 8 Dec 2026 (his 1C: "i still want a 
 than the old game's.
 
 - `index.html` is the whole page. It is published as a private artifact of his, "Old Gates Control Room II":
-  https://claude.ai/artifact/6e72H54BQmfjWV8LP7gKrG (slug `2dabec8a-a695-4466-8a3e-efde2ab3a429`). The old game's page
-  (slug `22d62284-16bb-4463-9e58-66d6fd37ea0e`) is left as it was until he says which address this one keeps.
+  https://claude.ai/artifact/6e72H54BQmfjWV8LP7gKrG (slug `2dabec8a-a695-4466-8a3e-efde2ab3a429`). It keeps that address
+  (his tap, 8 Dec). The old game's page (slug `22d62284-16bb-4463-9e58-66d6fd37ea0e`) stays as it was on 7 Dec, a record.
 - An artifact may not fetch another host, so the page cannot read GitHub. Everything on it is a document in the artifact's
   database, written from outside. The page itself writes two things only: Michael's taps and his notes.
 - `sync.mjs` prints the documents the repository can answer by itself (the build, the jump-ins, the stages):
@@ -20,17 +20,22 @@ Only his moves, and what he needs to make them: a question with lettered answers
 choose for something stalled, a thing worth his eyes behind a link. A red suite, a budget, a lane's trouble is the team's and
 stays off (his rule of 3 Dec 2026). Plain words, no markup; a link is `https://` or it is not shown as one.
 
+## Who writes it (his tap, 8 Dec 2026)
+The critic once a day, and each builder at the start and end of its run. CLAUDE.md, "The control room", says what each
+reads and writes; a local session does both when he asks. No routine is on yet, and until one is nothing reads his taps but
+a local session.
+
 ## The documents
 | Path | Who writes it | What it holds |
 |---|---|---|
-| `meta/build`, `meta/jumps`, `stages/s<N>` | whoever fills the page in, from `sync.mjs`, each written whole | the build tag and site; the jump-ins; a stage with its items (`status` done, open, doing, yours) |
-| `meta/state` | the same | `by`, `synced_at`, and `carry`, one line shown under the title |
+| `meta/build`, `meta/jumps`, `stages/s<N>` | the critic, from `sync.mjs`, each written whole | the build tag and site; the jump-ins; a stage with its items (`status` done, open, doing, yours) |
+| `meta/state` | whoever wrote last | `by`, `synced_at`, and `carry`, one line shown under the title |
 | `meta/switchon` | a local session | `steps` (`status` done, yours, todo; `text`; `note`): what is left before the team is on. Deleted once it is |
 | `meta/report` | the critic | `title`, `lines`, `url`, `at`: its last report, in three lines |
-| `team/<lane>` | whoever fills it in | `order`, `role`, `takes`, `state` (on, off), `schedule`, `prompt`, `lastRun` (`at`, `did`, `next`, `pr`) |
-| `decisions/<id>` | the one that asks | `status` pending, `from` (places, systems, critic, local), `asked`, `title`, `question`, `options` (`key`, `label`, `note`, `recommended`), `links`, `kind: 'blocker'` for something stalled |
-| `merges/<id>` | the one that holds it | `status` ready, `kind` (hold, pipeline), `pr`, `title`, `why`, `url`, `links`, `asked` |
-| `looks/<id>` | the one that built it | `status` new, `from`, `session`, `at`, `title`, `what`, `url`, `open` (the link's words), `links` |
+| `team/<lane>` | each lane, its own `lastRun`; a local session the rest | `order`, `role`, `takes`, `state` (on, off), `schedule`, `prompt`, `lastRun` (`at`, `did`, `next`, `pr`) |
+| `decisions/<issue number>` | the lane that asks; the critic for one left without | `status` pending, `from` (places, systems, critic, local), `asked`, `title`, `question`, `options` (`key`, `label`, `note`, `recommended`), `links`, `kind: 'blocker'` for something stalled |
+| `merges/pr<number>` | the lane that holds it | `status` ready, `kind` (hold, pipeline), `pr`, `sha` (a pipeline one: the commit he approves), `title`, `why`, `url`, `links`, `asked` |
+| `looks/<session>-<name>` | the lane that built it; the critic, three at most | `status` new, `from`, `session`, `at`, `title`, `what`, `url`, `open` (the link's words), `links` |
 | `notes/<id>` | the page | `text`, `at`, `status` new, `from` |
 
 **What the page writes back.** A tap on a letter sets a decision to `status: 'answered'` with `answer: {key, note, at}`. *Release
@@ -40,8 +45,4 @@ it* sets a merge to `approved` with `answer: {note, at}`. *Looks right* and *Not
 **What a reader does.** Read the document first: a write needs its version. Never overwrite `answer` or `verdict`: they are his
 words. Once his answer is recorded where it belongs (`docs/decisions.md` for a decision, the pull request for a merge), set the
 document's `status` to `done` (a merge: `merged`), and it leaves the page. A note taken up is set to `taken` with `takenBy`.
-The statuses and the `decisions` and `merges` shapes are the old control room's, so what read that one reads this one.
-
-## Not settled (his)
-Which address it keeps, and who fills it in: both are on the page for him as questions. Until he answers, no routine's prompt
-mentions the page, only a local session writes it, and nothing reads his taps but a local session he asks to.
+The statuses and the `decisions` and `merges` shapes are the old control room's.

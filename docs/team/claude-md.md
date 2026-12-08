@@ -31,6 +31,7 @@ these passages changed. The table is the draft as it stood; what was written dif
 - **Blockers.** The stalls are the three the critic's prompt names (a lane silent two days, a PR held a day, a question
   open two). The old list's "a phase with nothing left" shows up as a silent lane, and "a routine failing" is not
   something the critic can see.
-- **The control room** is named as written by nobody (Cloud sessions). What becomes of it is his call.
+- **The control room** has a section of its own since Session 3164 (his 1C, and his taps on the page): who writes what,
+  that a tap answers a question as a reply in Slack does, and that the critic alone posts a pipeline approval he tapped.
 - **The Studio Floor's switches** for The Old Gates are named as still holding the old team's schedules (the fresh start).
 - **Roles** adds that anything he starts in chat is a local session's.
