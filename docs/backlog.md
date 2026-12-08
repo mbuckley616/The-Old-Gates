@@ -220,7 +220,7 @@ learnt there is reused by every later region.
   that use runs down: warm when it is full, cold when it is spent, and cold it does nothing (the steel still cuts). It is
   fed at a carving inside a gate, or anywhere with an **ember**, which a gate's creatures usually leave (the canon already
   has one: the Mark is a carved bone from a creature's seam). The Warden's Brand is the first such thing. A plain staff or
-  wand holds no charge (call C12). Guard rails, since he dislikes chores: a full charge lasts a floor of a gate, the gate
+  wand holds no charge (his C12 A). Guard rails, since he dislikes chores: a full charge lasts a floor of a gate, the gate
   feeds it for nothing, and embers are common where the fighting is. Numbers by play.
 
 ### Stage 2 — The vale: other ways through
@@ -327,19 +327,12 @@ Michael, before any of it is built.
   "usually dropped by gate creatures", as should "any enchanted weapons". Items 1.7 and 1.13.
 - **C11 A.** The fragments are **embers**; a charged thing is warm, a spent one cold.
 - **No cast draws on health.** "a player could kill themselves without realizing what they did."
+- **C12 A.** "Staff should run on magicka alone, no charge." The charge and the embers belong to enchantments.
 
 ### Open
 **C4. The people's look.** The old game ended on realistic bodies from MakeHuman (a 13 MB pack) after Michael turned down the
 toy kit: "totally the wrong direction". This game's people are built in code and weigh almost nothing. This is a call for the
 eye: once 0.1 and 0.2 are in, both stand side by side in the vale's light behind a link, with what each costs in load and frames.
-
-**C12. Does a staff hold a charge at all?** Michael, 7 Dec: "Does it just make more sense for the staff to require magicka
-alone to use, and no enchantment charge? That could simplify things." The plan is written as A until he says.
-- **A (recommended). Magicka alone.** Each way to fight has one thing it runs on: steel on stamina, the bow on arrows, the
-  staff on magicka. A charge that falls back to magicka is two bars doing one job, and while it is full the magicka sits
-  idle. Embers keep the place soul gems have in the Elder Scrolls: they feed enchantments, on a blade or on a great staff.
-- **B. A charge first, magicka when it is spent.** A fresh staff casts for nothing and a spent one costs magicka. It gives
-  a mage a reason of their own to go into a gate, at the price of a second bar and of the only basic attack that runs down.
 
 **C9. A companion's shape** (for 4.8). Owed as a proposal before stage 4: how many there are and who, whether one can die,
 what one does in a fight and outside it, and what becomes of them when friends join your world.
