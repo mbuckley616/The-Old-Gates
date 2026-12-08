@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3162 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3163 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -189,8 +189,8 @@ learnt there is reused by every later region.
 - ~~**0.5 A save that keeps.** [systems] A version in both rows; an older save loads, or says why not.~~ — done, Session 3155.
 - ~~**0.6 The title says what the game is.** [interface] It read "A vertical slice". His 25 Nov note on the old one held
   here: no stack of controls, nothing that says ten minutes.~~ — done, Session 3160: the name and the menu, no line under it.
-- **0.7 The team.** Michael's C6 A: no routine until 0.1 to 0.6 were in, and they are (Session 3161). Three at most, each on
-  a prompt he read first (`docs/team/`, approved 8 Dec); the rule book names them since Session 3162. None is on yet: its `README.md`.
+- **0.7 The team.** His C6 A: no routine until 0.1 to 0.6 were in, and they are (Session 3161). Three at most, on prompts he
+  read first (`docs/team/`); the rule book names them (3162); a new control room (3163, `tools/control-room/`). None is on yet.
 
 ### Stage 1 — The vale: fighting and growing
 - **1.1 The character you make.** [interface] [bodies] One sheet: name, people, build, face, five major and five minor

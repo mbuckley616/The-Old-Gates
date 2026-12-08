@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Old Gates Control Room II</title>
+<meta name="claude:search" content="The control room for The Old Gates, a browser RPG built by a small team of agents. It lists what waits on the game's designer: questions to answer by letter, held work to release, and things worth a look, each with a link into the game. It also carries the jump-in links, the plan by stage and the team's last runs. A dark, lamplit desk in brass and parchment; a studio dashboard or approvals board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one column, 760px at most, under a sticky bar of four tabs. "Your move" is a stack of cards that each end in a
+   button. Lamplit parchment and brass, as the first control room was. */
+:root{
+  color-scheme:light;
+  --bg:#f1ebdd; --panel:#fbf7ee; --panel2:#ebe3d0; --line:#cfc3a6;
+  --text:#2a2318; --muted:#6e6350; --accent:#8a6a1e; --accent-ink:#fbf7ee;
+  --ok:#4d7a2e; --wait:#8a6a1e; --bad:#a93e2a; --link:#2d5a8a;
+  --display:"Alegreya SC","Palatino Linotype",Georgia,serif;
+  --body:"Alegreya Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#15120e; --panel:#1f1a14; --panel2:#29221a; --line:#3b3226;
+  --text:#ece2cc; --muted:#a89a7e; --accent:#d4b46a; --accent-ink:#1a150e;
+  --ok:#8fb36a; --wait:#d4b46a; --bad:#d0654f; --link:#8fb0d6;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#15120e; --panel:#1f1a14; --panel2:#29221a; --line:#3b3226;
+  --text:#ece2cc; --muted:#a89a7e; --accent:#d4b46a; --accent-ink:#1a150e;
+  --ok:#8fb36a; --wait:#d4b46a; --bad:#d0654f; --link:#8fb0d6;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:64px}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.5;margin:0;padding:18px 16px 64px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+a{color:var(--link)}
+button,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+header{display:flex;flex-direction:column;gap:4px}
+.eyebrow{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,6vw,38px);line-height:1.05;margin:0;letter-spacing:.02em;text-transform:uppercase;text-wrap:balance}
+.sync{color:var(--muted);font-size:14px;margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:6px}
+.dot.live{background:var(--ok)} .dot.down{background:var(--bad)} .dot.slow{background:var(--wait)}
+
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:8px 16px;margin:0 -16px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;gap:8px;align-items:center;min-height:40px}
+.tab[aria-current="page"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.badge{font-family:var(--body);font-size:12px;font-weight:700;min-width:20px;text-align:center;padding:0 6px;border-radius:999px;background:var(--wait);color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.tab[aria-current="page"] .badge{background:var(--accent-ink);color:var(--accent)}
+
+#view{display:flex;flex-direction:column;gap:22px}
+section{display:flex;flex-direction:column;gap:10px}
+h2{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0;display:flex;gap:8px;align-items:baseline}
+h2 .n{color:var(--accent)}
+.lede{margin:0;color:var(--muted);font-size:15px;max-width:62ch}
+.empty{margin:0;padding:14px 16px;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.card.ask{border-left:4px solid var(--wait)}
+.card.stall{border-left:4px solid var(--bad)}
+.card h3{font-family:var(--display);font-weight:700;font-size:21px;line-height:1.15;margin:0;letter-spacing:.01em;text-wrap:balance}
+.card p{margin:0;max-width:65ch}
+.meta{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:13px;color:var(--muted)}
+.pill{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.wait{border-color:var(--wait);color:var(--wait)} .pill.ok{border-color:var(--ok);color:var(--ok)} .pill.bad{border-color:var(--bad);color:var(--bad)}
+.links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}
+
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;min-height:44px}
+.opt:hover{border-color:var(--accent)}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.key{flex:none;font-family:var(--mono);font-weight:700;font-size:14px;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line)}
+.opt[aria-pressed="true"] .key{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.optbody{display:flex;flex-direction:column;gap:2px;min-width:0}
+.optlabel{font-weight:500}
+.optnote{color:var(--muted);font-size:14px}
+.pick{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ok);margin-left:8px;white-space:nowrap}
+textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical;min-height:44px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.go{background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;min-height:44px}
+.go[disabled]{opacity:.45;cursor:default}
+.quiet{background:none;border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:44px}
+.quiet:hover{border-color:var(--accent)}
+.err{color:var(--bad);font-size:14px;margin:0}
+.sent{display:flex;flex-direction:column;gap:6px;padding:10px 14px;border:1px solid var(--line);border-radius:10px}
+.sent .what{font-weight:500}
+.sent .said{color:var(--muted);font-size:14px}
+
+.play{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.big{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:700;border-radius:10px;padding:12px 18px;min-height:48px}
+.jumps{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.jump{display:flex;flex-direction:column;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-decoration:none;color:var(--text);min-width:0}
+.jump:hover{border-color:var(--accent)}
+.jump b{font-family:var(--display);font-size:17px;font-weight:700;line-height:1.2}
+.jump span{color:var(--muted);font-size:14px}
+.jump code{font-family:var(--mono);font-size:11px;color:var(--accent)}
+
+details.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+details.stage>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:12px 14px;min-height:48px}
+details.stage>summary::-webkit-details-marker{display:none}
+.num{flex:none;font-family:var(--mono);font-weight:700;font-size:13px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--muted)}
+.stage.now .num{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stage.done .num{border-color:var(--ok);color:var(--ok)}
+.stitle{font-family:var(--display);font-weight:700;font-size:18px;line-height:1.2;flex:1;min-width:0}
+.sbody{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.sbody p{margin:0;color:var(--muted);font-size:15px;max-width:65ch}
+.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.items li{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.items .id{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.items .t{min-width:0}
+.items .t small{display:block;color:var(--muted);font-size:13px}
+.items li.done .t{color:var(--muted);text-decoration:line-through}
+.lanes{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;min-width:0}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:baseline}
+.steps .tick{font-family:var(--mono);font-weight:700;color:var(--muted)}
+.steps li.done .tick{color:var(--ok)} .steps li.yours .tick{color:var(--wait)}
+.steps li.done span.s{color:var(--muted)}
+.steps small{display:block;color:var(--muted);font-size:13px}
+@media (max-width:420px){.items li{grid-template-columns:38px 1fr}.items .pill{grid-column:2;justify-self:start}}
+@media (prefers-reduced-motion:no-preference){.opt,.jump,.quiet{transition:border-color .12s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow" id="eyebrow">The Old Gates</div>
+    <h1>Control Room</h1>
+    <p class="sync" id="sync"><span><span class="dot"></span>Connecting</span></p>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <main id="view"><p class="empty">Fetching what waits on you.</p></main>
+</div>
+<script>
+(() => {
+  'use strict';
+  // ---- small helpers. Everything read from the database is set as text, never as markup; a link is followed only to https.
+  const h = (tag, attrs, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat(3)) { if (kid === null || kid === undefined || kid === false || kid === '') continue; el.append(kid.nodeType ? kid : document.createTextNode(String(kid))); }
+    return el;
+  };
+  const safe = (u) => (typeof u === 'string' && u.slice(0, 8) === 'https://' ? u : null);
+  const link = (url, label) => (safe(url) ? h('a', { href: safe(url) }, label) : h('span', null, label));
+  const txt = (v) => (v === null || v === undefined ? '' : String(v));
+  const ago = (iso) => {
+    const t = Date.parse(iso); if (!t) return '';
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+    const hr = Math.round(m / 60); if (hr < 36) return hr + ' h ago';
+    return Math.round(hr / 24) + ' days ago';
+  };
+  const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+  const stamp = (iso) => (iso ? h('span', { title: when(iso) }, ago(iso)) : null);
+  const WHO = { places: 'the places builder', systems: 'the systems builder', critic: 'the critic', local: 'a local session' };
+  const who = (lane) => WHO[lane] || txt(lane) || 'the team';
+
+  // ---- what the page knows
+  const S = { conn: 'wait', why: '', meta: {}, decisions: [], merges: [], looks: [], notes: [], stages: [], team: [] };
+  const drafts = {}, busy = new Set(), fail = {};
+  let db = null, dirty = false;
+  const draft = (id) => drafts[id] || (drafts[id] = { key: '', note: '' });
+  const TABS = [['move', 'Your move'], ['play', 'Play'], ['plan', 'Plan'], ['team', 'Team']];
+  const tab = () => { const t = location.hash.replace('#', ''); return TABS.some((x) => x[0] === t) ? t : 'move'; };
+
+  // ---- writing: one write at a time a document, and only on a tap
+  async function write(id, fn, keep) {
+    if (!db || busy.has(id)) return;
+    busy.add(id); delete fail[id]; render(true);
+    try { await fn(); if (!keep) delete drafts[id]; }
+    catch (e) { fail[id] = e && e.code === 'invalid_argument' ? 'This view may read the desk but not write to it.' : 'Not saved. Try once more.'; }
+    busy.delete(id); render(true);
+  }
+  const now = () => new Date().toISOString();
+  const answer = (d) => { const dr = draft(d.id); return write(d.id, () => db.doc('decisions/' + d.id).update({ status: 'answered', answer: { key: dr.key, note: dr.note.trim(), at: now() } })); };
+  const release = (m) => { const dr = draft(m.id); return write(m.id, () => db.doc('merges/' + m.id).update({ status: 'approved', answer: { note: dr.note.trim(), at: now() } })); };
+  const judge = (l, ok) => { const dr = draft(l.id); return write(l.id, () => db.doc('looks/' + l.id).update({ status: 'seen', verdict: { ok, note: dr.note.trim(), at: now() } })); };
+  const takeBack = (kind, x) => write(x.id, () => db.doc(kind + '/' + x.id).update(kind === 'decisions' ? { status: 'pending', answer: null } : kind === 'merges' ? { status: 'ready', answer: null } : { status: 'new', verdict: null }));
+  const leaveNote = () => { const dr = draft('note'); const text = dr.note.trim(); if (!text) return; return write('note', () => db.collection('notes').doc('n' + Date.now().toString(36)).set({ text, at: now(), status: 'new', from: 'Michael' })); };
+
+  // ---- pieces
+  const note = (id, placeholder, onchange) => {
+    const dr = draft(id), ta = h('textarea', { id: 'note-' + id, rows: 2, placeholder, 'aria-label': placeholder });
+    ta.value = dr.note; ta.addEventListener('input', () => { dr.note = ta.value; if (onchange) onchange(); });
+    return ta;
+  };
+  const meta = (...parts) => h('div', { class: 'meta' }, parts.flat().filter(Boolean).map((p) => (p.nodeType ? p : h('span', null, p))));
+  const oops = (id) => (fail[id] ? h('p', { class: 'err', role: 'alert' }, fail[id]) : null);
+  const linksOf = (x) => { const ls = (x.links || []).filter((l) => l && safe(l.url)); return ls.length ? h('div', { class: 'links' }, ls.map((l) => link(l.url, txt(l.label) || 'Open'))) : null; };
+
+  function question(d) {
+    const dr = draft(d.id), stall = d.kind === 'blocker';
+    const send = h('button', { type: 'button', class: 'go', onclick: () => answer(d) });
+    const fresh = () => { send.textContent = busy.has(d.id) ? 'Sending' : dr.key ? 'Send ' + dr.key : 'Send my own words'; send.disabled = busy.has(d.id) || (!dr.key && !dr.note.trim()); };
+    const opts = (d.options || []).map((o) => h('button', { type: 'button', class: 'opt', 'aria-pressed': dr.key === o.key ? 'true' : 'false', onclick: () => { dr.key = dr.key === o.key ? '' : txt(o.key); render(true); } },
+      h('span', { class: 'key' }, txt(o.key)),
+      h('span', { class: 'optbody' }, h('span', { class: 'optlabel' }, txt(o.label), o.recommended ? h('span', { class: 'pick' }, 'their pick') : null), o.note ? h('span', { class: 'optnote' }, txt(o.note)) : null)));
+    fresh();
+    return h('article', { class: 'card ' + (stall ? 'stall' : 'ask') },
+      meta(h('span', { class: 'pill ' + (stall ? 'bad' : 'wait') }, stall ? 'Stalled' : 'Question'), 'from ' + who(d.from), stamp(d.asked)),
+      h('h3', null, txt(d.title)),
+      d.question ? h('p', null, txt(d.question)) : null,
+      linksOf(d),
+      h('div', { class: 'opts', role: 'group', 'aria-label': 'Answers' }, opts),
+      note(d.id, 'A note, or your own answer if no letter fits', fresh),
+      h('div', { class: 'row' }, send), oops(d.id));
+  }
+
+  function held(m) {
+    const pipe = m.kind === 'pipeline';
+    return h('article', { class: 'card ask' },
+      meta(h('span', { class: 'pill wait' }, pipe ? 'Needs your approval' : 'Held for you'), m.pr ? 'pull request ' + txt(m.pr) : null, stamp(m.asked)),
+      h('h3', null, txt(m.title)),
+      m.why ? h('p', null, txt(m.why)) : null,
+      h('div', { class: 'links' }, link(m.url, 'Read it on GitHub'), (m.links || []).filter((x) => x && safe(x.url)).map((x) => link(x.url, txt(x.label) || 'Open'))),
+      note(m.id, 'A note, if you want something changed first'),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'go', disabled: busy.has(m.id), onclick: () => release(m) }, pipe ? 'Approve it' : 'Release it')),
+      h('p', { class: 'optnote' }, 'Carried out by the next run of the team. To land it this minute, take the hold label off on GitHub.'),
+      oops(m.id));
+  }
+
+  function look(l) {
+    const dr = draft(l.id), off = busy.has(l.id);
+    const ask = () => { dr.open = true; render(true); const box = document.getElementById('note-' + l.id); if (box) box.focus(); };
+    return h('article', { class: 'card' },
+      meta(h('span', { class: 'pill' }, 'Worth a look'), 'from ' + who(l.from), l.session ? 'Session ' + txt(l.session) : null, stamp(l.at)),
+      h('h3', null, txt(l.title)),
+      l.what ? h('p', null, txt(l.what)) : null,
+      h('div', { class: 'links' }, link(l.url, txt(l.open) || 'Open it in the game'), (l.links || []).filter((x) => x && safe(x.url)).map((x) => link(x.url, txt(x.label) || 'Open'))),
+      dr.open ? note(l.id, 'What you saw') : null,
+      dr.open
+        ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'go', disabled: off, onclick: () => judge(l, false) }, 'Send: not right'), h('button', { type: 'button', class: 'quiet', onclick: () => { dr.open = false; render(true); } }, 'Back'))
+        : h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', disabled: off, onclick: () => judge(l, true) }, 'Looks right'), h('button', { type: 'button', class: 'quiet', disabled: off, onclick: ask }, 'Not right')),
+      oops(l.id));
+  }
+
+  function sent(kind, x) {
+    const a = x.answer || x.verdict || {};
+    const opt = kind === 'decisions' && a.key ? (x.options || []).find((o) => o.key === a.key) : null;
+    const said = kind === 'decisions' ? (a.key ? 'You answered ' + a.key + (opt ? ': ' + txt(opt.label) : '') : 'You answered in your own words')
+      : kind === 'merges' ? 'You released it' : a.ok ? 'You said it looks right' : 'You said it is not right';
+    return h('div', { class: 'sent' },
+      h('span', { class: 'what' }, txt(x.title)),
+      h('span', { class: 'said' }, said, a.note ? ' — “' + txt(a.note) + '”' : '', a.at ? ' · ' + ago(a.at) : ''),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', disabled: busy.has(x.id), onclick: () => takeBack(kind, x) }, 'Take it back')), oops(x.id));
+  }
+
+  // ---- the four views
+  function viewMove() {
+    const first = (x) => (x.kind === 'blocker' ? 0 : 1), by = (k) => (a, b) => txt(a[k]).localeCompare(txt(b[k]));
+    const qs = S.decisions.filter((d) => d.status === 'pending').sort((a, b) => first(a) - first(b) || by('asked')(a, b));
+    const hs = S.merges.filter((m) => m.status === 'ready').sort(by('asked')), ls = S.looks.filter((l) => l.status === 'new').sort((a, b) => by('at')(b, a));
+    const out = [...S.decisions.filter((d) => d.status === 'answered').map((d) => ['decisions', d]), ...S.merges.filter((m) => m.status === 'approved').map((m) => ['merges', m]), ...S.looks.filter((l) => l.status === 'seen').map((l) => ['looks', l])];
+    const dr = draft('note');
+    const leave = h('button', { type: 'button', class: 'go', onclick: leaveNote }, 'Leave it for the team');
+    const freshNote = () => { leave.disabled = busy.has('note') || !dr.note.trim(); }; freshNote();
+    const mine = S.notes.slice().sort((a, b) => txt(b.at).localeCompare(txt(a.at))).slice(0, 5);
+    return [
+      !qs.length && !hs.length ? h('p', { class: 'empty' }, S.conn === 'wait' ? 'Fetching what waits on you.' : 'Nothing waits on you. The team has what it needs.') : null,
+      qs.length ? h('section', null, h('h2', null, 'Questions', h('span', { class: 'n' }, qs.length)), qs.map(question)) : null,
+      hs.length ? h('section', null, h('h2', null, 'Held for you', h('span', { class: 'n' }, hs.length)), hs.map(held)) : null,
+      ls.length ? h('section', null, h('h2', null, 'Worth a look', h('span', { class: 'n' }, ls.length)), h('p', { class: 'lede' }, 'Each opens the game at the moment in question. A verdict is welcome and never owed.'), ls.map(look)) : null,
+      out.length ? h('section', null, h('h2', null, 'Sent, not yet picked up', h('span', { class: 'n' }, out.length)), h('p', { class: 'lede' }, 'Each is read by the one that asked at its next run. Until then you can take it back.'), out.map(([k, x]) => sent(k, x))) : null,
+      h('section', null, h('h2', null, 'A note for the team'),
+        h('div', { class: 'card' }, note('note', 'An idea, a thing you saw, a change of mind', freshNote), h('div', { class: 'row' }, leave), oops('note')),
+        mine.map((n) => h('div', { class: 'sent' }, h('span', { class: 'what' }, txt(n.text)), h('span', { class: 'said' }, ago(n.at), n.status === 'taken' ? ' · taken up by ' + who(n.takenBy) : ' · not yet read')))),
+    ];
+  }
+
+  function viewPlay() {
+    const b = S.meta.build || {}, base = safe(b.url), jumps = (S.meta.jumps && S.meta.jumps.list) || [];
+    return [
+      h('section', null, h('h2', null, 'The game'),
+        h('div', { class: 'play' }, base ? h('a', { class: 'big', href: base }, 'Play build ' + txt(b.tag)) : h('p', { class: 'empty' }, 'No build is recorded yet.'),
+          base ? h('a', { href: base + '?perf' }, 'Measure this machine') : null, base ? h('a', { href: base + '?jumps' }, 'The game’s own list of jump-ins') : null),
+        b.at ? h('p', { class: 'lede' }, 'Landed ', stamp(b.at), '. The title’s foot shows the same number: that is how to tell which build you are in.') : null),
+      h('section', null, h('h2', null, 'Jump in', h('span', { class: 'n' }, jumps.length || '')),
+        h('p', { class: 'lede' }, 'Each link sets up one moment in about twenty seconds, on a save of its own. Your own save is never touched.'),
+        jumps.length && base ? h('div', { class: 'jumps' }, jumps.map((j) => h('a', { class: 'jump', href: base + '?jump=' + encodeURIComponent(txt(j.id)) }, h('b', null, txt(j.name)), h('span', null, txt(j.what)), h('code', null, txt(j.id))))) : h('p', { class: 'empty' }, 'No jump-ins are listed yet.')),
+    ];
+  }
+
+  const STATE = { done: ['ok', 'Done'], doing: ['wait', 'Being built'], yours: ['wait', 'Waits on you'], open: ['', 'Open'], local: ['', 'A local session'] };
+  function viewPlan() {
+    const stages = S.stages.slice().sort((a, b) => (a.n || 0) - (b.n || 0));
+    if (!stages.length) return [h('p', { class: 'empty' }, S.conn === 'wait' ? 'Fetching the plan.' : 'The plan has not been written here yet.')];
+    return [h('section', null, h('h2', null, 'The stages'),
+      h('p', { class: 'lede' }, 'One region at a time. A stage is done when a player can do what its line says.'),
+      stages.map((s) => {
+        const items = s.items || [], done = items.filter((i) => i.status === 'done').length;
+        return h('details', { class: 'stage ' + txt(s.status), open: s.status === 'now' },
+          h('summary', null, h('span', { class: 'num' }, txt(s.n)), h('span', { class: 'stitle' }, txt(s.title)),
+            h('span', { class: 'pill ' + (s.status === 'done' ? 'ok' : s.status === 'now' ? 'wait' : '') }, s.status === 'done' ? 'Done' : s.status === 'now' ? (items.length ? done + ' of ' + items.length : 'Now') : 'Later')),
+          h('div', { class: 'sbody' }, h('dl', { class: 'kv' }, s.gains ? [h('dt', null, 'You gain'), h('dd', null, txt(s.gains))] : null, s.doneWhen ? [h('dt', null, 'Done when'), h('dd', null, txt(s.doneWhen))] : null),
+            items.length ? h('ul', { class: 'items' }, items.map((i) => { const st = STATE[i.status] || STATE.open; return h('li', { class: txt(i.status) },
+              h('span', { class: 'id' }, txt(i.id)), h('span', { class: 't' }, txt(i.title), (i.lanes || []).length ? h('span', { class: 'lanes' }, '  ' + i.lanes.join(' · ')) : null, i.note ? h('small', null, txt(i.note)) : null),
+              i.status === 'doing' || i.status === 'yours' || i.status === 'local' ? h('span', { class: 'pill ' + st[0] }, st[1]) : null); })) : null));
+      }))];
+  }
+
+  function viewTeam() {
+    const team = S.team.slice().sort((a, b) => (a.order || 0) - (b.order || 0)), sw = S.meta.switchon, rep = S.meta.report;
+    return [
+      h('section', null, h('h2', null, 'Three routines'),
+        team.length ? h('div', { class: 'who' }, team.map((t) => { const r = t.lastRun || {}; return h('article', { class: 'card' },
+          h('div', { class: 'meta' }, h('span', { class: 'pill ' + (t.state === 'on' ? 'ok' : '') }, t.state === 'on' ? 'Running' : 'Off')),
+          h('h3', null, txt(t.role)), t.takes ? h('p', null, txt(t.takes)) : null,
+          h('dl', { class: 'kv' }, h('dt', null, 'Runs'), h('dd', null, txt(t.schedule) || 'not set'),
+            h('dt', null, 'Last run'), h('dd', null, r.at ? [stamp(r.at), r.did ? ': ' + txt(r.did) : ''] : 'none yet'),
+            r.next ? [h('dt', null, 'Next'), h('dd', null, txt(r.next))] : null),
+          h('div', { class: 'links' }, link(t.prompt, 'Its prompt'), r.pr ? link(r.pr, 'Its last pull request') : null)); })) : h('p', { class: 'empty' }, 'No routine is recorded yet.')),
+      sw && (sw.steps || []).length ? h('section', null, h('h2', null, 'Before the team is switched on'),
+        h('ul', { class: 'steps' }, sw.steps.map((s) => h('li', { class: txt(s.status) }, h('span', { class: 'tick' }, s.status === 'done' ? '✓' : s.status === 'yours' ? '→' : '·'),
+          h('span', { class: 's' }, txt(s.text), s.status === 'yours' ? h('span', { class: 'pick', style: 'color:var(--wait)' }, 'yours') : null, s.note ? h('small', null, txt(s.note)) : null))))) : null,
+      h('section', null, h('h2', null, 'The critic’s last report'),
+        rep ? h('article', { class: 'card' }, h('h3', null, txt(rep.title)), (rep.lines || []).map((l) => h('p', null, txt(l))), h('div', { class: 'links' }, link(rep.url, 'Read the report'), stamp(rep.at))) : h('p', { class: 'empty' }, 'The critic has not run yet.')),
+    ];
+  }
+
+  // ---- drawing. A snapshot that lands while you are typing waits until you leave the box.
+  function render(force) {
+    const view = document.getElementById('view'), at = document.activeElement;
+    if (!force && at && at.tagName === 'TEXTAREA' && view.contains(at)) { dirty = true; return; }
+    dirty = false;
+    const keep = at && at.id && view.contains(at) ? at.id : '';
+    const b = S.meta.build || {}, st = S.meta.state || {}, t = tab();
+    document.getElementById('eyebrow').textContent = 'The Old Gates' + (b.tag ? ' · build ' + b.tag : '');
+    const label = { wait: 'Connecting', live: 'Live', slow: 'Slow to answer: what you see may be out of date', down: 'The desk cannot be reached from this view', off: 'Not connected: open this page on claude.ai' }[S.conn];
+    document.getElementById('sync').replaceChildren(h('span', null, h('span', { class: 'dot ' + S.conn }), label), st.synced_at ? h('span', null, 'Filled in ', stamp(st.synced_at), st.by ? ' by ' + txt(st.by) : '') : '', st.carry ? h('span', null, txt(st.carry)) : '');
+    const n = S.decisions.filter((d) => d.status === 'pending').length + S.merges.filter((m) => m.status === 'ready').length;
+    document.getElementById('tabs').replaceChildren(...TABS.map(([id, name]) => h('a', { class: 'tab', href: '#' + id, 'aria-current': id === t ? 'page' : null }, name, id === 'move' && n ? h('span', { class: 'badge' }, n) : null)));
+    view.replaceChildren(...[t === 'play' ? viewPlay() : t === 'plan' ? viewPlan() : t === 'team' ? viewTeam() : viewMove()].flat(3).filter(Boolean));
+    if (keep) { const el = document.getElementById(keep); if (el) el.focus(); }
+  }
+  addEventListener('hashchange', () => { render(true); scrollTo(0, 0); });
+  document.addEventListener('focusout', () => { if (dirty) setTimeout(() => render(), 0); });
+
+  // ---- the database: one listener a query, set up once
+  let slow = 0;
+  function listen() {
+    const live = (snap) => { if (!(snap.metadata && snap.metadata.fromCache) && S.conn !== 'down') { clearTimeout(slow); S.conn = 'live'; } };
+    const lost = (e) => { clearTimeout(slow); S.conn = 'down'; S.why = (e && e.code) || ''; render(); };
+    const rows = (snap) => snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+    const sub = (q, key) => q.onSnapshot((snap) => { S[key] = rows(snap); live(snap); render(); }, lost);
+    db.collection('meta').onSnapshot((snap) => { const m = {}; snap.docs.forEach((d) => { m[d.id] = d.data(); }); S.meta = m; live(snap); render(); }, lost);
+    sub(db.collection('decisions').where('status', 'in', ['pending', 'answered']), 'decisions');
+    sub(db.collection('merges').where('status', 'in', ['ready', 'approved']), 'merges');
+    sub(db.collection('looks').where('status', 'in', ['new', 'seen']), 'looks');
+    sub(db.collection('notes').where('status', 'in', ['new', 'taken']), 'notes');
+    sub(db.collection('stages'), 'stages');
+    sub(db.collection('team'), 'team');
+  }
+  async function start() {
+    render(true);
+    if (!window.claude || typeof window.claude.use !== 'function') { S.conn = 'off'; render(true); return; }
+    slow = setTimeout(() => { if (S.conn === 'wait') { S.conn = 'slow'; render(); } }, 10000);
+    try { db = await window.claude.use('db'); } catch (e) { db = null; }
+    if (!db) { clearTimeout(slow); S.conn = 'down'; render(true); return; }
+    listen();
+  }
+  // for a look at the layout away from claude.ai: CR.show({meta, decisions, …}) draws a state handed to it
+  window.CR = { show: (state) => { Object.assign(S, state, { conn: state.conn || 'off' }); render(true); } };
+  start();
+})();
+</script>
+</body>
+</html>

@@ -61,10 +61,11 @@ After a week, at his word and if the prompts have held, each builder gets a seco
 18:30 proposed), which would build from an answer the day it is given. The old game's builders ran every three hours.
 
 ## Still open, and his
-- **The control room.** Only the producer wrote it, and it stopped with the producer on 7 Dec 2026: it shows build
-  s2447 and one question from the old game. With this team the desk is the critic's post in Slack. A, retire it with a
-  note on the page saying where the desk is (the session's pick). B, keep it: the critic writes its questions and
-  blockers there as well as in Slack. C, a new and smaller one for this game.
+- **The control room** (his 1C, 8 Dec 2026: "i still want a control room absolutely"). A new and smaller one stands at
+  an address of its own since Session 3163 (`tools/control-room/`, with its `README.md`), filled in once by hand; the old
+  game's page is untouched. Two things are his, and both are on the page as questions: which address it keeps (the old
+  page's, the session's pick, or its own), and who fills it in (the critic once a day and each builder at the start and
+  end of its run, the session's pick; the critic alone; or only a local session). Until he says, no prompt mentions it.
 
 ## Before anything is switched on
 1. ~~Stage 0 is in.~~ Done, Session 3161 (8 Dec): his numbers are in the backlog's section 8, and he has played with a
@@ -72,12 +73,15 @@ After a week, at his word and if the prompts have held, each builder gets a seco
 2. ~~The places prompt names the script 0.2 leaves.~~ Done, Session 3158: `node tools/look.mjs --before=origin/main`.
 3. ~~CLAUDE.md is changed as [claude-md.md](claude-md.md) shows.~~ Done, Session 3162, in a pull request held for him to
    read.
-4. The Studio Floor learns the new team, on his go. Its hourly sync reads the routines and the repository itself, so it
-   already shows the old ten as off and counts this game's sessions as landed. Three things in it are still the old
-   team's: the names and the list of routines; its pace and Deep Work switches for The Old Gates, which hold the
-   every-three-hours schedules and would switch a routine on with its old prompt; and its count of what waits on
-   Michael, which it reads from the control room. It should count open `DECISION:` issues.
-5. `saves` has gone red in CI on a slow reload (Session 3161's pull request, fixed in the suite there). A builder's
+4. The control room is written into the prompts and CLAUDE.md, once he has said who fills it in: what each run writes
+   there, and that it reads his taps as it reads his replies in Slack (the later of the two counts).
+5. The Studio Floor learns the new team as the routines are switched on (his 2A, 8 Dec 2026). Its hourly sync reads the
+   routines and the repository itself, so it already shows the old ten as off and counts this game's sessions as landed.
+   Three things in it are still the old team's: the names and the list of routines; its pace and Deep Work switches for
+   The Old Gates, which hold the every-three-hours schedules and would switch a routine on with its old prompt; and its
+   count of what waits on Michael, which it reads from the old control room. It should read the new one.
+6. `saves` has gone red in CI on a slow reload (Session 3161's pull request, fixed in the suite there). A builder's
    pull request merges itself only on a green run, so the suites must be steady on the runner before a routine is on.
-6. On his go, each of the three routines gets its prompt, name and schedule and is switched on (`RemoteTrigger update`),
+7. A cloud run is checked first: that it can still post to Slack and write the control room's database.
+8. On his go, each of the three routines gets its prompt, name and schedule and is switched on (`RemoteTrigger update`),
    then read back to check. The other seven are not touched.

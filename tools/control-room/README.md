@@ -1,0 +1,47 @@
+# The control room
+
+Michael's desk for this game, on his phone: what waits on him, each thing with a button; the build and its jump-ins; the
+plan by stage; the team. He asked for it on 8 Dec 2026 (his 1C: "i still want a control room absolutely"), new and smaller
+than the old game's.
+
+- `index.html` is the whole page. It is published as a private artifact of his, "Old Gates Control Room II":
+  https://claude.ai/artifact/6e72H54BQmfjWV8LP7gKrG (slug `2dabec8a-a695-4466-8a3e-efde2ab3a429`). The old game's page
+  (slug `22d62284-16bb-4463-9e58-66d6fd37ea0e`) is left as it was until he says which address this one keeps.
+- An artifact may not fetch another host, so the page cannot read GitHub. Everything on it is a document in the artifact's
+  database, written from outside. The page itself writes two things only: Michael's taps and his notes.
+- `sync.mjs` prints the documents the repository can answer by itself (the build, the jump-ins, the stages):
+  `node tools/control-room/sync.mjs`, or `--ref origin/main` to read that commit and not the working copy.
+- To look at the page away from claude.ai: `node tools/serve.mjs`, open `/tools/control-room/index.html`, and hand it a
+  state in the console, `CR.show({meta:{…}, decisions:[…], …})`. Publishing is `publish_files` with the slug and the live
+  version; the declaration (`db`, `user`) carries over.
+
+## What goes on it
+Only his moves, and what he needs to make them: a question with lettered answers, a pull request held for him, a fix to
+choose for something stalled, a thing worth his eyes behind a link. A red suite, a budget, a lane's trouble is the team's and
+stays off (his rule of 3 Dec 2026). Plain words, no markup; a link is `https://` or it is not shown as one.
+
+## The documents
+| Path | Who writes it | What it holds |
+|---|---|---|
+| `meta/build`, `meta/jumps`, `stages/s<N>` | whoever fills the page in, from `sync.mjs`, each written whole | the build tag and site; the jump-ins; a stage with its items (`status` done, open, doing, yours) |
+| `meta/state` | the same | `by`, `synced_at`, and `carry`, one line shown under the title |
+| `meta/switchon` | a local session | `steps` (`status` done, yours, todo; `text`; `note`): what is left before the team is on. Deleted once it is |
+| `meta/report` | the critic | `title`, `lines`, `url`, `at`: its last report, in three lines |
+| `team/<lane>` | whoever fills it in | `order`, `role`, `takes`, `state` (on, off), `schedule`, `prompt`, `lastRun` (`at`, `did`, `next`, `pr`) |
+| `decisions/<id>` | the one that asks | `status` pending, `from` (places, systems, critic, local), `asked`, `title`, `question`, `options` (`key`, `label`, `note`, `recommended`), `links`, `kind: 'blocker'` for something stalled |
+| `merges/<id>` | the one that holds it | `status` ready, `kind` (hold, pipeline), `pr`, `title`, `why`, `url`, `links`, `asked` |
+| `looks/<id>` | the one that built it | `status` new, `from`, `session`, `at`, `title`, `what`, `url`, `open` (the link's words), `links` |
+| `notes/<id>` | the page | `text`, `at`, `status` new, `from` |
+
+**What the page writes back.** A tap on a letter sets a decision to `status: 'answered'` with `answer: {key, note, at}`. *Release
+it* sets a merge to `approved` with `answer: {note, at}`. *Looks right* and *Not right* set a look to `seen` with
+`verdict: {ok, note, at}`. *Take it back* undoes each until it is picked up. A note is a new document.
+
+**What a reader does.** Read the document first: a write needs its version. Never overwrite `answer` or `verdict`: they are his
+words. Once his answer is recorded where it belongs (`docs/decisions.md` for a decision, the pull request for a merge), set the
+document's `status` to `done` (a merge: `merged`), and it leaves the page. A note taken up is set to `taken` with `takenBy`.
+The statuses and the `decisions` and `merges` shapes are the old control room's, so what read that one reads this one.
+
+## Not settled (his)
+Which address it keeps, and who fills it in: both are on the page for him as questions. Until he answers, no routine's prompt
+mentions the page, only a local session writes it, and nothing reads his taps but a local session he asks to.

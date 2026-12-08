@@ -41,8 +41,9 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - `src/` — the game (the layout, below). Every path in it is relative: Pages serves the game under `/The-Old-Gates/`.
 - `vendor/three.r170.min.js` — three.js 0.170 as one classic script (`window.THREE`), made by `scripts/three_bundle.py` from
   the pinned module build and never edited by hand; `--check` in CI proves the committed copy.
-- `tools/` — `serve.mjs` (the static server) and `look.mjs` (draws the look's fixed views; *Judging the look*). `tests/` —
-  `run.mjs` (the runner), `lib/kit.mjs` (serves the game and opens headless Chromium on it) and the suites, `<name>.test.mjs`.
+- `tools/` — `serve.mjs` (the static server), `look.mjs` (draws the look's fixed views; *Judging the look*) and
+  `control-room/` (Michael's desk, a page published as an artifact; its `README.md`). `tests/` — `run.mjs` (the runner),
+  `lib/kit.mjs` (serves the game and opens headless Chromium on it) and the suites, `<name>.test.mjs`.
 - `scripts/` — `automerge.mjs` (the merge rule), `tag.py` (the build tag's tool; only the `stamp` workflow runs it),
   `cloud-setup.sh`, `three_bundle.py`.
 - `docs/devlog/NNNN.md` — one file per session, named by the session's number; this game starts at 3150. `docs/devlog.md` is
@@ -159,8 +160,8 @@ Sessions started from claude.ai/code or the Claude app run on a fresh checkout o
 session can only push its own branch, not `main`: commit there and open a PR. Only the critic brings Michael what waits on
 him, in its one Slack post a day; every other session, cloud or local, raises questions as a `DECISION:` issue and stays
 silent. A second notification for the same question is noise. A local session that Michael answers in chat writes his
-`Michael:` line into `docs/decisions.md` itself. No session writes to the control room: the producer kept it, and it stopped
-with the producer on 7 Dec 2026.
+`Michael:` line into `docs/decisions.md` itself. The control room is new and smaller since Session 3163 (his 1C, 8 Dec 2026;
+`tools/control-room/`) and holds only what waits on him. Until he says who fills it in, only a local session writes it.
 
 ## A routine's run (Michael, 19 Oct 2026: every scheduled routine reads this; its prompt holds only its role, files and order of work)
 - **Cheap checks first.** `git fetch origin`, then the checks below, then decide what the run can do; a run with nothing
