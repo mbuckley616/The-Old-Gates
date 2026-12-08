@@ -39,8 +39,8 @@ PR, asking, stuck). A prompt holds only its role, its files, its order of work a
   twice a day for the builders if the prompts hold. The old game's builders ran every three hours.
 
 ## Before anything is switched on
-1. Stage 0 is in: 0.3 (his run of `?perf` on his laptop) and 0.4 (a gamepad, the sound) are still open; 0.2 (the look's
-   fixed views) was done in Session 3158, the readout for 0.3 in Session 3159, and 0.6 (the title) in Session 3160.
+1. ~~Stage 0 is in.~~ Done, Session 3161 (8 Dec): his numbers are in the backlog's section 8, and he has played with a
+   gamepad and the sound on. 0.2 was Session 3158, the readout 3159, the title 3160.
 2. ~~The places prompt names the script 0.2 leaves.~~ Done, Session 3158: `node tools/look.mjs --before=origin/main`.
 3. CLAUDE.md is changed as [claude-md.md](claude-md.md) shows, on his go, in a PR of its own.
 4. On his go, each of the three routines gets its prompt, name and schedule and is switched on (`RemoteTrigger update`),
