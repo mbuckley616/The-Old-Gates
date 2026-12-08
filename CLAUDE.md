@@ -16,15 +16,20 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   and how work lands (the pipeline, the devlog, decisions).
 - **What did not:** opening by double-click (modules need a server; GitHub Pages is one), the one global scope and its
   load-order rules, the two renderers, the generated continent and what stood on it (ships, crime, guilds, the war, the magic
-  line), and old saves. None of it comes back unless Michael asks for it.
-- **The old game's documents are history, not specifications:** `docs/backlog.md`, `docs/design/` (the 2.0 scope, the visual
-  foundation, the build sheets), `docs/qa/`, `docs/look/`, `docs/prototypes/`, the devlog before 3150 and the code-specific
-  answers in `docs/decisions.md`. Read them for what Michael likes and what was tried: his answers about the look, the story
-  and the feel still show his taste. Build nothing only because one of them says so. A backlog for this game is not written
-  yet; until it is, work comes from Michael.
+  line), and old saves.
+- **The good of the old game comes back, smaller** (Michael, 7 Dec 2026: "I want to make sure we don't lose the good of what
+  we had before", and of the old world, "I think we could probably scale it down, and go quality over quantity").
+  `docs/backlog.md` is the plan: what returns and at which stage (its section 4), the world as a handful of hand-built
+  regions and the bar each must meet (section 3), the stages (section 5). His choices about how the game plays are designs
+  of record again where that file names them; what it lists as left behind stays out unless he says otherwise.
+- **The old game's documents are history, not specifications:** `docs/backlog-old-game.md`, `docs/design/` (the 2.0 scope, the
+  visual foundation, the build sheets), `docs/qa/`, `docs/look/`, `docs/prototypes/`, the devlog before 3150 and the
+  code-specific answers in `docs/decisions.md`. A design page is a starting point for its rule when the backlog cites it, never
+  for its numbers or its file names. Build nothing only because one of them says so.
 - **The routines are paused** (all ten, 7 Dec 2026) and stay off until Michael approves new prompts for this game. Never switch
   one on with its old prompt. The Studio Floor's pace and Deep Work switches for The Old Gates would do exactly that.
-- **Open, and Michael's:** whether the game grows as hand-built regions joined by gates or the generated continent returns.
+- **Open, and Michael's:** the calls in `docs/backlog.md` section 7 (the finished world's size, the view, the sea, the
+  people's look, the brief's line on scale, the team). Nothing before its stage 6 waits on the first three.
 
 ## The files
 - `index.html` — the page: the canvas, the UI's root, the build tag, three.js as a classic script and `src/main.js` as a module.
@@ -38,6 +43,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   `cloud-setup.sh`, `three_bundle.py`.
 - `docs/devlog/NNNN.md` — one file per session, named by the session's number; this game starts at 3150. `docs/devlog.md` is
   the archive up to Session 1145: never rewrite old entries, and add nothing to it.
+- `docs/backlog.md` — the plan and the open work, by stage; a finished item is struck through with its session
+  (`~~item~~ — done, Session N`). It stays under 400 lines. `docs/backlog-old-game.md` is the old game's: add nothing to it.
 - `docs/lore_canon.md`, `docs/quest_writing.md` — the author's text. Do not edit without being asked.
 - `docs/design_brief.md` — Michael's brief: what the game is and the three things it must feel like. Every proposal and every
   design call argues from it. `docs/decisions.md` — questions for Michael and his answers; nothing is a spec without a
@@ -56,8 +63,9 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   what was thrown since the page loaded.
 
 ## A session
-1. Read the last few files in `docs/devlog/` (3150 on) and `README.md` before touching code.
-2. One feature or bug per session. Ask before building anything whose design is open.
+1. Read the last few files in `docs/devlog/` (3150 on), `docs/backlog.md` and `README.md` before touching code.
+2. One feature or bug per session: the next open item of the backlog's current stage, unless Michael names another. Ask
+   before building anything whose design is open.
 3. Edit the module the feature lives in with targeted edits. The files have literal Unicode in strings (’ — · ❦); match it,
    don't assume `\u` escapes. Many lines hold several statements: a scripted replace that appends `// note` after code
    comments out the rest of the line and still parses. Mid-line, use `/* */`.
@@ -70,7 +78,7 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
    `G.run(frames, dt)`, not timeouts.
 6. Do not touch the build tag (`<span id="build">` in `index.html`, shown on the title and the pause). The `stamp` workflow
    raises it on main after each merge; it is how Michael confirms which build he is running, and it counts landings.
-7. Write the devlog entry as `docs/devlog/NNNN.md` (format below), commit. A question for Michael goes in that file under
+7. Write the devlog entry as `docs/devlog/NNNN.md` (format below), mark the backlog, commit. A question for Michael goes in that file under
    `### Decision` and in a `DECISION:` issue ("Asking", below).
 
 ## Judging the look (Michael, 25 Nov 2026)

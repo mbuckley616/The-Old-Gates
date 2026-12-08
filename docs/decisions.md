@@ -28,6 +28,11 @@ Pictures: [A / B / C](https://raw.githubusercontent.com/mbuckley616/The-Old-Gate
 Michael: **A, gates 3 m (6 m ceiling), forts and lairs 2.5 m.** (2026-10-18, on #421) *Systems builder, Session 1110:* not started; the build scales the dungeon whole across the look builder's files and this builder's (the entry's last paragraph), so it waits on the producer's call on a deep-work card or a FREEZE. Left here under Pending until it is built.
 
 ## Answered
+### The new game's direction: what comes back from the old one, and how big the world is (a local session, 2026-12-07)
+**The question.** With the fresh start on main, what to do first was put to Michael in chat: jump-in links, or a backlog for the new game.
+
+Michael: **"Build the backlog first. Let's make sure we have a clear plan and trajectory. This is great as a technical demo. Feels really smooth and looks awesome. I want to make sure we don't lose the good of what we had before though. I also think we maybe went a bit TOO big with the previous version. The world size was enormous. I think we could probably scale it down, and go quality over quantity."** (2026-12-07, in chat) *Session 3151:* `docs/backlog.md` is that plan (the old backlog is `docs/backlog-old-game.md`). It reads his choices about how the game plays as designs of record again, sizes the world as a handful of hand-built regions, and leaves seven calls open and his in its section 7: the finished world's size (C1), the view (C2), the sea (C3), the people's look (C4), the brief's line on scale (C5), the team (C6), and anything left behind that he wants back (C7).
+
 ### The fresh start: rebuild the game from scratch, and make the rebuild the game? (a local session, 2026-12-06 and 2026-12-07)
 **The question.** Michael asked on 6 Dec for a one-shot rebuild, free of the old stipulations ("I feel as though we are bogged down by what the game used to be, rather than what it could be"). The slice was built in `next/` (PR #2577). How to pivot to it was put to him in chat as four moves: **1** pause the old line's routines; **2** land `next/` on main beside the old game; **3** tag the old game, move the new one to the root, replace the test gate and rewrite `CLAUDE.md`; **4** a backlog for the new game and new prompts for the team.
 
