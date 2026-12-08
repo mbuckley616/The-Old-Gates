@@ -53,7 +53,7 @@ A gamepad is read as well (not yet tried on a real one). Three quality levels si
 - `src/ui/` — `hud.js`, `panels.js` (the parchment book, shop, title, pause); styles in `ui.css` and `ui/`.
 - `src/core/` — input, audio (everything synthesised, no sound files), utilities.
 
-`CLAUDE.md` is the rule book for working on it.
+`CLAUDE.md` is the rule book for working on it. `docs/backlog.md` is the plan: what the game is growing into, and in what order.
 
 ## Checking it
 

@@ -30,7 +30,7 @@ Out-of-the-box fantasy. A world that is depressing to play. A heavyweight downlo
 - **Death** costs a reload, nothing more.
 - **Story**: roughly 30% authored main quest; the rest factions, nations and other plotlines, in the Elder Scrolls' manner.
 - **Difficulty** is fixed: one tuned experience, the same for everyone in a shared world.
-- **Scale**: the whole world eventually. Build one continent deep first (Home, where the game starts); the others follow as expansions — but sailing already reaches them, so the far continents must stay coherent: fewer quests, not broken ones.
+- **Scale**: small and hand-built. A handful of regions, each dense enough to spend evenings in; a new one only when the last is finished. Quality over quantity.
 
 ## How to use this brief
 A proposal that serves the three feelings and respects the constraints (browser, laptop, hostable) is in scope. One that adds a system without a decision in it, or without progression, or that only a download could carry, is not. When two goods conflict, the order is: decisions with consequences, then progression, then combat and movement, then look.
