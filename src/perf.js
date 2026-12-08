@@ -1,0 +1,221 @@
+// The numbers on this machine (backlog 0.3).
+//   index.html?perf        measures: four views at each quality, a few seconds each, then a report to copy (about a minute)
+//   index.html?perf=live   a line in the corner as you play: frames a second, the longest frame, the page's and the
+//                          graphics card's milliseconds, draw calls, triangles, the quality. It goes with ?jump=<id>.
+// From the console: G.perf.run(), G.perf.live(), G.perf.count() (no clock: what a machine with no graphics card can check).
+// The budgets are section 8 of docs/backlog.md: change both together. tests/budget.test.mjs holds the ones a count can judge.
+import { G } from './game/ctx.js';
+import { runJump } from './game/jumps.js';
+
+const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+const wanted = query.has('perf') ? (query.get('perf') === 'live' ? 'live' : 'run') : null;
+
+export const BUDGET = { fps: 45, quality: 1, draws: 1000, loadMB: 40 };
+// the views measured, each a jump-in: the widest, the village by day and by lamplight, and the nave, where almost nothing
+// is drawn (what a frame costs before the land is in it)
+export const SPOTS = [
+  { jump: 'crypt', name: 'The vale from the crypt hill' },
+  { jump: 'forge', name: 'Ashenmoor by day' },
+  { jump: 'night', name: 'The square at night' },
+  { jump: 'ring', name: 'Inside the gate' },
+];
+// the settings sheet's own words
+const QUALITY = ['Low', 'Medium', 'High'];
+const MONO = 'ui-monospace,Consolas,Menlo,monospace';
+
+// ---- the clock on a frame: the page's own time in G.step, and the graphics card's where the browser will say
+let cpu = 0, card = null, cardSeq = 0, first = 0, slot = 0, wrapped = false, line = null;
+function wrap() {
+  if (wrapped) return; wrapped = true;
+  const gl = G.renderer.getContext(), step = G.step;
+  let ext = null, pending = null;
+  try { ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'); } catch (e) { ext = null; }
+  G.step = (dt) => {
+    // the card's time arrives a few frames after the frame it belongs to: one question at a time
+    if (pending && gl.getQueryParameter(pending, gl.QUERY_RESULT_AVAILABLE)) {
+      if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) { card = gl.getQueryParameter(pending, gl.QUERY_RESULT) / 1e6; cardSeq++; }
+      gl.deleteQuery(pending); pending = null;
+    }
+    const q = ext && !pending && !G.noDraw ? gl.createQuery() : null, t0 = performance.now();
+    if (q) gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+    try { step(dt); } finally { if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); pending = q; } cpu = performance.now() - t0; }
+  };
+}
+
+const drawnAt = () => [G.post.rt.width, G.post.rt.height];
+function cardName() {
+  const gl = G.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info');
+  return String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+}
+// what the page fetched: the bytes as sent and as unpacked, and when the first frame was drawn
+export function load() {
+  const es = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')];
+  let sent = 0, full = 0; for (const e of es) { sent += e.encodedBodySize || 0; full += e.decodedBodySize || 0; }
+  return { files: es.length, sent, full, first, slot, fetched: G.bootAt || 0, built: G.builtAt || 0, land: G.landMs || 0 };
+}
+const head = () => ({
+  build: (document.getElementById('build') || {}).textContent || 'no build tag', when: new Date().toString().slice(0, 21),
+  card: cardName(), win: [innerWidth, innerHeight, +(devicePixelRatio || 1).toFixed(2)], load: load(),
+});
+const setQ = (q) => G.setQuality(q);
+const ownQ = () => G.setQuality(G.qSet === undefined ? 2 : G.qSet);
+
+// ---- real frames for a while: what the browser's own frame clock saw
+const frames = (secs) => new Promise((done) => {
+  const iv = []; let t0 = 0, last = 0, draws = 0, tris = 0, cpuSum = 0, cardSum = 0, cardN = 0, seq = cardSeq, away = false;
+  const tick = (now) => {
+    if (last) {
+      const d = now - last; iv.push(d); cpuSum += cpu; if (d > 500 || document.hidden || G.paused) away = true;
+      const i = G.renderer.info.render; draws = Math.max(draws, i.calls); tris = Math.max(tris, i.triangles);
+      if (cardSeq !== seq) { seq = cardSeq; cardSum += card; cardN++; }
+    } else t0 = now;
+    last = now;
+    if (now - t0 < secs * 1000 || iv.length < 3) { requestAnimationFrame(tick); return; }
+    const sum = iv.reduce((a, b) => a + b, 0), slow = [...iv].sort((a, b) => b - a).slice(0, Math.max(1, Math.ceil(iv.length / 100)));
+    done({ fps: 1000 * iv.length / sum, low: 1000 * slow.length / slow.reduce((a, b) => a + b, 0), cpu: cpuSum / iv.length, card: cardN ? cardSum / cardN : null, draws, tris, away });
+  };
+  requestAnimationFrame(tick);
+});
+
+// ---- the measure: every view at every quality, at the full render scale, then the report
+async function run(opt = {}) {
+  const secs = opt.secs === undefined ? 4 : opt.secs, warm = opt.warm === undefined ? 1.2 : opt.warm, total = SPOTS.length * 3;
+  wrap(); live(false);
+  const testing = G.testing, manual = G.manual; G.testing = true; G.manual = false; G.holdScale(true);
+  // a curtain that takes the clicks, so the view is not turned while it is being measured
+  const veil = el('div', 'position:fixed;inset:0;z-index:200;pointer-events:auto;cursor:progress'), say = el('div', `position:absolute;left:50%;top:18px;transform:translateX(-50%);background:rgba(10,8,6,.8);border:1px solid #5b4a2e;color:#e9e2d0;padding:8px 14px;font:13px/1.5 ${MONO};text-align:center;white-space:pre`);
+  veil.appendChild(say); document.body.appendChild(veil);
+  const rows = [];
+  try {
+    for (const s of SPOTS) {
+      runJump(s.jump);
+      for (let q = 0; q < 3; q++) {
+        setQ(q);
+        say.textContent = `Measuring ${rows.length + 1} of ${total}: ${s.name}, ${QUALITY[q]}.\nLeave the mouse and the keys alone, and keep this window in front.`;
+        await frames(warm);
+        rows.push({ spot: s.name, q, at: drawnAt(), ...(await frames(secs)) });
+      }
+    }
+  } finally { G.holdScale(false); ownQ(); G.testing = testing; G.manual = manual; veil.remove(); }
+  const res = { ...head(), timed: true, rows };
+  Perf.last = res; if (!opt.quiet) report(text(res));
+  return res;
+}
+
+// ---- the count: no clock, one frame of each view at each quality and what the renderer says it drew
+function count() {
+  const manual = G.manual; G.manual = true; G.holdScale(true);
+  const rows = [];
+  try {
+    for (const s of SPOTS) {
+      runJump(s.jump);
+      for (let q = 0; q < 3; q++) {
+        setQ(q); G.noDraw = true; for (let k = 0; k < 20; k++) G.step(1 / 30);
+        G.noDraw = false; G.step(1 / 60);
+        const i = G.renderer.info.render;
+        rows.push({ spot: s.name, q, at: drawnAt(), draws: i.calls, tris: i.triangles });
+      }
+    }
+  } finally { G.noDraw = false; G.holdScale(false); ownQ(); G.manual = manual; }
+  const res = { ...head(), timed: false, rows };
+  Perf.last = res;
+  return res;
+}
+
+// ---- the report, as text to paste
+const n0 = (v) => Math.round(v).toLocaleString('en'), n1 = (v) => (v === null || v === undefined ? 'n/a' : v.toFixed(1));
+const mb = (b) => (b / 1e6).toFixed(b < 1e7 ? 2 : 1) + ' MB';
+export function text(res) {
+  const L = [], l = res.load, rows = res.rows, software = /swiftshader|llvmpipe|software|basic render/i.test(res.card);
+  L.push(`The Old Gates, ${res.build}: the numbers on this machine, ${res.when}`);
+  L.push(`Graphics: ${res.card}`);
+  L.push(`Window: ${res.win[0]} × ${res.win[1]}, pixel ratio ${res.win[2]}`);
+  const s = (ms) => (ms / 1000).toFixed(1) + ' s';
+  L.push(`Load: ${mb(l.sent)} sent in ${l.files} files (${mb(l.full)} unpacked).`);
+  L.push(`First frame ${s(l.first)} after the page was asked for: ${s(l.fetched)} fetching, ${s(l.built - l.fetched)} building the world (${s(l.land)} of it`);
+  L.push(`shaping the land), ${s(l.first - l.slot)} drawing the first frame (the graphics card compiling its shaders).`);
+  if (l.slot - l.built > 500) L.push(`The window waited ${s(l.slot - l.built)} before it drew anything, most likely because it was not in front: that is in the total.`);
+  if (software) L.push('This browser is drawing WITHOUT the graphics card, so the timings say nothing about the game.');
+  if (rows.some((r) => r.away)) L.push('The window was hidden, or the game paused, during the run: the timings are NOT GOOD. Run it again and leave it in front.');
+  L.push('');
+  const wide = Math.max(...rows.map((r) => r.spot.length), 4), cols = res.timed ? ['fps', 'low', 'card ms', 'page ms'] : [];
+  L.push(['view'.padEnd(wide), 'quality', 'drawn at'.padEnd(11), ...cols.map((c) => c.padStart(7)), 'draws'.padStart(6), 'triangles'.padStart(10)].join('  '));
+  for (const r of rows) {
+    const t = res.timed ? [n0(r.fps), n0(r.low), n1(r.card), n1(r.cpu)].map((c) => c.padStart(7)) : [];
+    L.push([r.spot.padEnd(wide), QUALITY[r.q].padEnd(7), (r.at[0] + ' × ' + r.at[1]).padEnd(11), ...t, String(r.draws).padStart(6), n0(r.tris).padStart(10)].join('  '));
+  }
+  L.push('');
+  L.push('Against the budgets (docs/backlog.md, section 8):');
+  if (res.timed) {
+    // the busiest view: the slowest at the budget's quality, and among views as slow as each other the one the card worked longest on
+    const mid = rows.filter((r) => r.q === BUDGET.quality), least = Math.min(...mid.map((r) => r.fps)), top = Math.max(...rows.map((r) => r.fps));
+    const at = mid.filter((r) => r.fps <= least * 1.03).sort((a, b) => ((b.card || 0) - (a.card || 0)) || (b.tris - a.tris))[0];
+    // a window held to fewer frames than the budget asks cannot say whether it is met: the card's time is the guide then
+    const held = at.fps < BUDGET.fps && rows.every((r) => r.fps > top * 0.9), room = (1000 / BUDGET.fps).toFixed(1);
+    L.push(`- ${BUDGET.fps} frames a second or better at ${QUALITY[BUDGET.quality]} in the busiest view: ${n0(at.fps)}, in "${at.spot}". ${at.fps >= BUDGET.fps ? 'Met.' : held ? 'CANNOT BE TOLD HERE.' : 'NOT MET.'}`);
+    if (held) L.push(`  (Every view ran at about ${n0(top)}, so this window is held to that. The card took ${n1(at.card)} ms of the ${room} ms that ${BUDGET.fps} a second allows.)`);
+    else L.push(`  (A browser draws no faster than the screen refreshes. The fastest here was ${n0(top)}, which is most likely the screen's own limit.)`);
+  }
+  const most = [...rows].sort((a, b) => b.draws - a.draws)[0];
+  L.push(`- Under ${n0(BUDGET.draws)} draw calls: ${most.draws} at most, in "${most.spot}". ${most.draws < BUDGET.draws ? 'Met.' : 'NOT MET.'}`);
+  L.push(`- A first load under ${BUDGET.loadMB} MB: ${mb(l.sent)}. ${l.sent < BUDGET.loadMB * 1e6 ? 'Met.' : 'NOT MET.'}`);
+  if (res.timed) {
+    L.push('');
+    L.push('fps: frames a second, averaged. low: the same over the slowest hundredth of the frames. card ms: the graphics');
+    L.push('card\'s time on a frame (n/a where the browser will not say). page ms: the game\'s own code on a frame. At 60 frames');
+    L.push('a second there are 16.7 ms to a frame. Each view is measured at the full render scale, with the game\'s own');
+    L.push('easing of it held off.');
+  }
+  return L.join('\n');
+}
+
+// ---- on the page
+function el(tag, css) { const e = document.createElement(tag); e.style.cssText = css; return e; }
+function report(txt) {
+  if (document.exitPointerLock) document.exitPointerLock();
+  const box = el('div', 'position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,.72);pointer-events:auto');
+  const sheet = el('div', `max-width:94vw;max-height:90vh;overflow:auto;background:#17130e;border:1px solid #5b4a2e;color:#e9e2d0;padding:18px 22px;font:13px/1.5 ${MONO}`);
+  const pre = el('pre', `margin:0 0 14px;white-space:pre;user-select:text;-webkit-user-select:text;font:inherit`); pre.textContent = txt;
+  const pick = () => { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  const btn = (label, fn) => { const b = el('button', `margin-right:10px;padding:6px 14px;background:#2a2218;border:1px solid #5b4a2e;color:#e9e2d0;font:13px ${MONO};cursor:pointer`); b.textContent = label; b.onclick = fn; return b; };
+  const copy = btn('Copy the numbers', () => {
+    pick();
+    const ok = () => { copy.textContent = 'Copied: paste them to Claude'; }, no = () => { copy.textContent = 'Selected: press Ctrl+C'; };
+    try { navigator.clipboard.writeText(txt).then(ok, no); } catch (e) { no(); }
+  });
+  sheet.append(pre, copy, btn('Measure again', () => location.reload()), btn('Close, and show them as I play', () => { box.remove(); live(); }));
+  box.appendChild(sheet); document.body.appendChild(box);
+}
+
+// the line in the corner: what the last half second was like
+function live(on = true) {
+  if (!on) { if (line) line.remove(); line = null; return; }
+  if (line) return;
+  wrap();
+  const me = line = el('div', `position:fixed;left:8px;bottom:8px;z-index:150;pointer-events:none;background:rgba(10,8,6,.7);color:#e9e2d0;padding:3px 9px;font:12px/1.4 ${MONO};white-space:pre`);
+  document.body.appendChild(me);
+  let t0 = 0, last = 0, n = 0, worst = 0, cpuSum = 0;
+  const tick = (now) => {
+    if (line !== me) return;
+    if (last) { n++; worst = Math.max(worst, now - last); cpuSum += cpu; } else t0 = now;
+    last = now;
+    if (now - t0 >= 500 && n) {
+      const i = G.renderer.info.render, at = drawnAt();
+      me.textContent = `${Math.round(1000 * n / (now - t0))} fps · longest frame ${Math.round(worst)} ms · page ${(cpuSum / n).toFixed(1)} ms` + (card === null ? '' : ` · card ${card.toFixed(1)} ms`)
+        + ` · ${i.calls} draws · ${(i.triangles / 1e6).toFixed(2)} M triangles · ${QUALITY[G.quality]} at ${at[0]} × ${at[1]}` + (G.post.scale < 1 ? `, eased to ${Math.round(G.post.scale * 100)}%` : '');
+      t0 = now; n = 0; worst = 0; cpuSum = 0;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// called once the frame loop is asked for (main.js): the first frame's time, and whatever the address wanted
+function init() {
+  // this runs after the loop's own first call in the same frame: the frame's start, and when its work was done
+  requestAnimationFrame((at) => { slot = at; first = performance.now(); });
+  if (wanted === 'live') live(); else if (wanted === 'run') run().catch((e) => console.error('perf', e));
+}
+
+export const Perf = { wanted, spots: SPOTS, budget: BUDGET, last: null, init, run, live, count, load, text };
+G.perf = Perf;

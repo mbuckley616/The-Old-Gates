@@ -23,6 +23,7 @@ import { Save } from './game/save.js';
 import { S } from './game/state.js';
 import { asked, JUMPS, runJump } from './game/jumps.js';
 import './dev.js';
+import { Perf } from './perf.js';
 
 // shadows fade out toward the edge of the sun's box instead of ending on a line
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
@@ -40,6 +41,7 @@ const canvas = document.getElementById('view'), ui = document.getElementById('ui
 window.G = G;
 
 async function boot() {
+  G.bootAt = performance.now();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -100,6 +102,8 @@ async function boot() {
     G.settings = s;
   });
   addEventListener('resize', resize);
+  // the readout (perf.js) measures at the full render scale: the easing below is held off, and the scale put back to 1
+  G.holdScale = (on) => { G.scaleHeld = on; if (on) { dyn = 1; slow = 0; quick = 0; hold = 0; G.post.scale = 1; G.post.resize(); } };
 
   let Panels = null;
   try { Panels = (await import('./ui/panels.js')).Panels; Panels.init(ui); G.Panels = Panels; } catch (e) { console.error('panels', e); }
@@ -114,8 +118,9 @@ async function boot() {
   const tp = new THREE.Vector3(36, Land.heightAt(36, 512) + 16, 512), ta = new THREE.Vector3(52, 46, -430);
   G.cam.frame(tp, ta, 46, 0.01); G.cam.cutK = 1;
   fadeTo(0, 2.4);
-  // the address may ask for one moment of the game, or for the list of them (game/jumps.js)
+  // the address may ask for one moment of the game, or for the list of them (game/jumps.js), or for the numbers (perf.js)
   if (asked && JUMPS[asked]) runJump(asked);
+  else if (Perf.wanted === 'run') runJump(Perf.spots[0].jump);
   else if (Panels) Panels.open(asked === null ? 'title' : 'jumps', asked || undefined);
   else if (!continueGame()) startNew('Wanderer');
 
@@ -161,7 +166,7 @@ async function boot() {
     if (!G.manual) {
       G.step(dt);
       // the render scale: down when frames run long for a while, back up when there has been room for longer
-      if (document.hasFocus() && raw < 200) {
+      if (document.hasFocus() && raw < 200 && !G.scaleHeld) {
         hold -= dt; slow = raw > 21.5 ? slow + dt : Math.max(0, slow - dt * 2); quick = raw < 17.4 ? quick + dt : 0;
         if (slow > 2.5 && dyn > 0.6) { if (G.t - lastUp < 20) hold = 300; dyn = Math.max(0.6, dyn - 0.12); slow = 0; quick = 0; G.post.scale = dyn; G.post.resize(); }
         else if (quick > 8 && dyn < 1 && hold <= 0) { dyn = Math.min(1, dyn + 0.12); quick = 0; lastUp = G.t; G.post.scale = dyn; G.post.resize(); }
@@ -169,6 +174,8 @@ async function boot() {
     }
     requestAnimationFrame(loop);
   };
+  G.builtAt = performance.now();
   requestAnimationFrame(loop);
+  Perf.init();
 }
 boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="position:fixed;inset:20px;color:#f88;white-space:pre-wrap;z-index:999">${e.stack}</pre>`); });
