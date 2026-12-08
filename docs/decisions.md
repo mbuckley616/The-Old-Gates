@@ -10,6 +10,8 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 Michael: **"1A 2A 3A 4A 5A 6A 7A (confused about 7 for the 'deepest carving') 8A 9B 10B 11A 12A 13A"** (2026-12-07, in chat) All thirteen as lettered. On 7 the session explained: "deepest carving" meant only the last carving on the lowest floor of the Vault of the Tide, reached at the end of Q5; the canon's trigger is the first reading of a word the way its makers spoke it, which the old game placed in the Mouth. *The session's reading, put to him:* the meeting follows that carving for every character, whatever their skill with words. On 9, three names were put for his pick: Aurentum, Dar Nasij, Menet-Aur. Owed: his pick of the name; who the three companions are (backlog 4.8); and the writing of 1, 5, 6, 7 and 8 into the canon, which is his or the quest writer's.
 
+Michael: **"I like Dar Nasij"** (2026-12-08, in chat) Aurenne's capital is Dar Nasij: Arabic in cast, "house of the weave", for the Church of the Weaver that sits there. The canon is not changed by a session; the name goes into it by his hand or the quest writer's.
+
 ### The Stormcoast Bluffs: the coast at the game's size, a real coast's size with an arch and stacks, or as drawn? (from the concept artist, 2026-12-07, #2567)
 **The question.** OG-099's fifth panel, the Stormcoast Bluffs (backlog L5), is also the art behind P10b's *Coastal Cliffs*, the panel the `gatelands-coast` view is judged against. The prototype is `docs/prototypes/levelup/bluffs.html`: one coast in three sizes, with a headland, a cove with a wrecked cog, and the kit's tower house on top. How tall and how broken should the Gatelands' wild coast be, and how rough its sea?
 

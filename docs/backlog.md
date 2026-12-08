@@ -74,7 +74,7 @@ cheap to draw, so it can be far wider than a land region, with the islands stand
    where the ship is got. Reached from Ironhaven by La Route Royale, which the commission opens (Q7's reward).
 5. **The Mark, on the strait:** Caer Slige, the League's city (his 8A), which shares its region with Port Blackhand.
 6. **The Mark, inland:** a middling city and a town or two.
-7. **Aurenne, on the coast:** the capital, which shares its region with its port.
+7. **Aurenne, on the coast:** Dar Nasij, the capital (his name for it, 8 Dec), which shares its region with its port.
 8. **Aurenne, inland:** an oasis town and a town or two more.
 
 Not among the eight: the canon's Windward Coast, Greywood and Hollowed Wastes. Dunmore's part in Act II passes to Coeur de
@@ -354,10 +354,10 @@ one thing in the game that cannot be undone, and the game adds no warning of its
 
 ## 7. Calls for Michael
 
-### Answered, 7 Dec 2026 (in chat; `docs/decisions.md` has each in his words, under these labels)
+### Answered, 7 and 8 Dec 2026 (in chat; `docs/decisions.md` has each in his words, under these labels)
 - **The world** (C1 A, W1, P1 A, P2, P3, 3A, 6A, 8A). Eight regions on three small islands: "I think we try 8". A major
-  city on each island, two middling ones and a few towns. Coeur de Vie is the home island's and Caer Slige the Mark's.
-  People are of two kinds. The Ashfeld is part of the vale. Dunmore is dropped.
+  city on each island, two middling ones and a few towns: Coeur de Vie at home, Caer Slige in the Mark, Dar Nasij in
+  Aurenne ("I like Dar Nasij"). People are of two kinds. The Ashfeld is part of the vale. Dunmore is dropped.
 - **The view and the sea** (C2 A; C3 C, "but maybe less intense"; 4A). Third person only. The sea free to sail; "having
   your own mobile base and storage system via a personally owned ship"; other ships and fights at sea to "preserve/
   reinvent". Stage 7 is the reading of it, and the capital is built before it.
@@ -386,8 +386,6 @@ does in a fight and outside it, and what becomes of them when friends join your 
 
 **C10. Firearms, and guns on ships.** Not asked until the bow and the staff have been played (stage 1) and the fight at sea
 is drawn (7.4).
-
-**C15. The name of Aurenne's capital.** Three were put to him for a pick (his 9B): Aurentum, Dar Nasij, Menet-Aur.
 
 ## 8. Budgets
 
