@@ -8,6 +8,7 @@ import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
 import { JUMPS } from '../game/jumps.js';
+import { Save } from '../game/save.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
@@ -70,7 +71,6 @@ const byName = (a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name);
 const paras = (t) => String(t || '').split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
 const isEnter = (e) => e.code === 'Enter' || e.code === 'NumpadEnter';
 const isTab = (n) => TABS.includes(n);
-const hasSave = () => { try { return localStorage.getItem('og2.save.c') != null; } catch (e) { return false; } };
 const worn = (id) => { const q = S.c.equip || {}; return q.weapon === id || q.shield === id || q.body === id || q.charm === id; };
 const isSlot = (t) => t === 'weapon' || t === 'shield' || t === 'body' || t === 'charm';
 const groupOf = (it) => (it.type === 'food' ? 'potion' : GROUPS.some((q) => q[0] === it.type) ? it.type : 'misc');
@@ -689,20 +689,29 @@ BUILD.settings = () => {
 function leave(ev, a) { hideAll(); G.emit('panel', null); leftAt = ev === 'respawn' ? 0 : performance.now(); G.emit(ev, a); }
 
 BUILD.title = () => {
-  const el = h('div', 'pn-view pn-title'), field = h('input', 'pn-field'), row = h('div', 'pn-newname'), lost = h('p', 'pn-tlost', 'That telling could not be read. Begin another.');
+  const el = h('div', 'pn-view pn-title'), field = h('input', 'pn-field'), row = h('div', 'pn-newname'), lost = h('p', 'pn-tlost');
   field.type = 'text'; field.maxLength = 18; field.value = 'Wanderer'; field.spellcheck = false; field.autocomplete = 'off'; field.setAttribute('aria-label', 'Your name');
   const begin = () => leave('newGame', field.value.replace(/\s+/g, ' ').trim().slice(0, 18) || 'Wanderer');
   const cont = btn('pn-link', 'Continue', () => leave('continue'));
+  // a new game sets the telling before it aside (game/save.js): taking that one up puts the one in use in its place
+  const kept = btn('pn-link pn-kept', '', () => { if (Save.swap()) leave('continue'); });
   const fresh = btn('pn-link', 'New Game', () => { row.hidden = !row.hidden; say('ui_tick'); if (!row.hidden) { field.focus(); field.select(); } });
   const sets = btn('pn-link', 'Settings', () => openPanel('settings'));
-  const items = menu(cont, fresh, sets);
+  const items = menu(cont, kept, fresh, sets);
   field.addEventListener('keydown', (e) => { if (isEnter(e)) { e.preventDefault(); begin(); } });
   add(row, h('span', null, 'By what name?'), field, btn('pn-link pn-begin', 'Begin', begin));
-  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'The Old Gates'), orn('✦'), h('p', 'pn-epi', 'There are doors in this country that men did not make.'), add(h('nav', 'pn-tmenu'), cont, fresh, row, sets), lost),
+  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'The Old Gates'), orn('✦'), h('p', 'pn-epi', 'There are doors in this country that men did not make.'), add(h('nav', 'pn-tmenu'), cont, kept, fresh, row, sets), lost),
     h('p', 'pn-tfoot', 'A vertical slice — Ashenmoor and the North Door' + (buildTag() ? ' · ' + buildTag() : '')));
   return {
     el,
-    show(why) { lost.hidden = why !== 'lost'; cont.hidden = !lost.hidden || !hasSave(); row.hidden = true; light(items, cont.hidden ? fresh : cont); },
+    // a save that cannot be continued is never passed over in silence: the reason stands under the menu, and it is not lost
+    show(why) {
+      const k = Save.look(), said = why === 'lost' ? Save.why || 'That telling could not be read.' : k.why;
+      lost.textContent = said + (!said || k.state === 'none' ? '' : k.aside ? ' Begin a new game and it is set aside, in place of the one set aside before.' : ' Begin a new game and it is set aside, not destroyed.');
+      lost.hidden = !said; cont.hidden = !!said || k.state !== 'ok';
+      kept.hidden = !k.aside; kept.textContent = 'Take up the one set aside (' + k.aside + ')';
+      row.hidden = true; light(items, cont.hidden ? fresh : cont);
+    },
     back() { row.hidden = true; },
     key: (e) => menuKey(e, items),
   };

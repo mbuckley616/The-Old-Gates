@@ -157,7 +157,8 @@ function apply() {
   G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.lastPlace = '';
 }
 export function startNew(name) {
-  newGame(); S.c.name = (name || '').trim() || 'Wanderer'; Save.clear(); apply();
+  /* the telling that was here is set aside, never destroyed: the title offers it again (game/save.js) */
+  newGame(); S.c.name = (name || '').trim() || 'Wanderer'; Save.setAside(); apply();
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
   G.hud.showIntro(['You do not remember lying down.', 'Stone under your back. A sword laid on your chest, the way they lay a knight’s.', 'The door of the crypt stands open on morning.'], () => {
     G.cinematic = false; G.control = true; fadeTo(0, 2.6); Input.capture();
@@ -168,7 +169,9 @@ export function startNew(name) {
 }
 export function continueGame() {
   if (!Save.read()) return false;
-  apply(); fade.v = 1; fadeTo(0, 1.6); G.control = true; Input.capture();
+  /* a save that reads can still be one this build cannot stand up: it is left in its rows, and the title says so */
+  try { apply(); } catch (e) { console.error('the save could not be stood up', e); Save.stumbled(); newGame(); G.started = false; return false; }
+  fade.v = 1; fadeTo(0, 1.6); G.control = true; Input.capture();
   after(0.8, () => G.emit('banner', '', dateLine(S.w.day, S.w.hour)));
   return true;
 }

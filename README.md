@@ -65,6 +65,7 @@ A gamepad is read as well (not yet tried on a real one). Three quality levels si
     node tests/run.mjs --parse       (every module parses; no browser)
     node tests/run.mjs               (every suite, headless)
 
-The `smoke` suite boots the game and walks its spine: new game, a talk, a fight, the door, a save taken up again.
+The `smoke` suite boots the game and walks its spine: new game, a talk, a fight, the door, a save taken up again. `jumps`
+opens every jump-in; `saves` proves an older save loads and that one this build cannot read is explained and kept.
 
 From the browser console, `G.quick()` skips to a new game, `G.go(x, z)` moves you, `G.bot('warden')` fights a foe for you.
