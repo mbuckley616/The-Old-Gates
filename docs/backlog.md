@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3157 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3158 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -181,8 +181,8 @@ learnt there is reused by every later region.
 
 ### Stage 0 — Footing
 - ~~**0.1 Jump-ins.** `?jump=<id>` opens one moment on a save of its own; `?jumps` lists them.~~ — done, Session 3154.
-- **0.2 The look's fixed views.** [places] Six views of the vale and two of the gate at High, written by a script to
-  `docs/look/vale/`, set beside P10b (OG-147). One sheet after every change to the look; the whole frame is judged, not parts.
+- ~~**0.2 The look's fixed views.** [places] Six views of the vale and two of the gate at High, written by
+  `tools/look.mjs` to `docs/look/vale/`, each beside its panel of P10b (OG-147).~~ — done, Session 3158. Run after every change to the look.
 - **0.3 The numbers on Michael's laptop.** [QA] (local) A readout behind `?perf`: frames a second at each quality, draw calls,
   triangles, load size and seconds. The results go in section 8, and a suite fails when a landing breaks one.
 - **0.4 A real gamepad, and the sound heard.** (local) Neither has been tried by a person.

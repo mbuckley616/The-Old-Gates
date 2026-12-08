@@ -1,0 +1,30 @@
+{
+  "about": "The vale's fixed views (Session 3158, backlog 0.2): six of the vale and two of the gate, each paired with the panel of the art direction (P10b, OG-147) it answers. tools/look.mjs draws them at High and lays each beside its panel, into this folder: one sheet a view, and contact.jpg with all of them. A view is a jump-in (the moment the world is set to, src/game/jumps.js), an hour, a camera and the point it looks at. cam and look are [x east, metres over the ground there, z south]; north is -z, and inside the gate the ground is the floor. fov is the lens in degrees (the game's own is 58). panel.box is [x, y, width, height] in the pixels of docs/art/_full/OG-147.jpg (1536 x 1024). The player stands unseen under the camera, since shadows, lamps and the near grass follow the player. Change a view only with a note in the devlog: the sheets are compared across sessions.",
+  "art": "docs/art/_full/OG-147.jpg",
+  "views": [
+    { "id": "vale", "title": "The vale from the crypt hill, 10h", "jump": "falls", "hour": 10,
+      "cam": [36, 16, 512], "look": [52, 46, -430], "fov": 46,
+      "panel": { "name": "Hope & Life", "box": [10, 109, 204, 146] } },
+    { "id": "village", "title": "Ashenmoor from the south road, midday", "jump": "falls", "hour": 12,
+      "cam": [-56, 2.2, 262], "look": [-40, 4, 150], "fov": 50,
+      "panel": { "name": "The Gatelands", "box": [892, 110, 205, 137] } },
+    { "id": "cottage", "title": "Edna's cottage from the lane, 10h", "jump": "falls", "hour": 10,
+      "cam": [-66, 1.7, 160], "look": [-82, 2.4, 141], "fov": 50,
+      "panel": { "name": "Gatelander: stone & thatch", "box": [10, 346, 134, 121] } },
+    { "id": "river", "title": "An Dearg and the north wall, 11h", "jump": "falls", "hour": 11,
+      "cam": [196, 9, 160], "look": [100, 6, 10], "fov": 46,
+      "panel": { "name": "Green Valley: farms, rivers, ruins", "box": [12, 730, 122, 81] } },
+    { "id": "golden", "title": "Ashenmoor at golden hour, 17h36", "jump": "falls", "hour": 17.6,
+      "cam": [10, 3, 150], "look": [-80, 7, 160], "fov": 55,
+      "panel": { "name": "Golden Hour: warm, hopeful", "box": [819, 730, 105, 81] } },
+    { "id": "night", "title": "The square at night, 23h12", "jump": "falls", "hour": 23.2,
+      "cam": [-24, 1.8, 178], "look": [-47.5, 3, 139], "fov": 55,
+      "panel": { "name": "Night: cool, mysterious", "box": [1171, 730, 112, 80] } },
+    { "id": "door", "title": "The North Door at dusk, 18h", "jump": "falls", "hour": 18,
+      "cam": [60, 2, -352], "look": [60, 24, -437], "fov": 62,
+      "panel": { "name": "Mystery & the Unknown", "box": [656, 109, 198, 147] } },
+    { "id": "nave", "title": "Inside the gate: the keeper's ground and the ring", "jump": "ring",
+      "cam": [0, 2, -186], "look": [0, 3, -252], "fov": 58,
+      "panel": { "name": "Gate Light: unnatural glow", "box": [1292, 730, 112, 81] } }
+  ]
+}
