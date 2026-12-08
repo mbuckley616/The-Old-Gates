@@ -57,6 +57,18 @@ try {
   t.check('the two vales after the ring differ as the choice does', ends.torn.spell === 'caor' && ends.torn.corrupt === 3 && ends.torn.walking === 4 && ends.torn.stage === 30
     && ends.sealed.spell === 'slan' && ends.sealed.corrupt === 0 && ends.sealed.walking === 0 && ends.sealed.brand === 'warden_brand', JSON.stringify(ends));
 
+  // the glide is a prototype that only a jump-in grants (Session 3156): it flies, it costs, and no ordinary game has it
+  const fly = await page.evaluate(() => {
+    const I = G.Input, p = G.player; G.jump('glide'); G.run(45, 1 / 30);
+    const y0 = p.pos.y, z0 = p.pos.z; I.sim('forward', true); G.run(75, 1 / 60); I.sim('jump', true); G.run(240, 1 / 60);
+    const mid = { gliding: p.gliding, pose: p.st.mode, vy: p.vel.y, speed: Math.hypot(p.vel.x, p.vel.z), mp: p.mp, far: p.pos.z - z0, rise: p.pos.y - y0 };
+    I.sim('jump', false); G.run(20, 1 / 60); const go = { gliding: p.gliding, vy: p.vel.y };
+    I.sim('forward', false); G.jump('crypt'); G.run(30, 1 / 30);
+    return { mid, go, plain: p.canGlide, errs: G.errs.length };
+  });
+  t.check('the glide bears a body forward on magicka, sinking slowly, and lets go when jump does', fly.mid.gliding && fly.mid.pose === 'glide' && Math.abs(fly.mid.vy + 1.5) < 0.2 && fly.mid.speed > 10
+    && fly.mid.mp < 190 && fly.mid.far > 35 && fly.mid.rise < 1.5 && !fly.go.gliding && fly.go.vy < -4 && !fly.plain && fly.errs === 0, JSON.stringify(fly));
+
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
 

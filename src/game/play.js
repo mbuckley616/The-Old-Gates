@@ -185,7 +185,7 @@ export function startJump(j, setup) {
   apply();
   const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);
   fade.v = 1; fadeTo(0, 1.4); G.control = true; G.cinematic = false; Input.capture();
-  after(0.9, () => G.emit('banner', j.name, 'A jump-in. Your own save is not touched.'));
+  after(0.9, () => G.emit('banner', j.name, j.say || 'A jump-in. Your own save is not touched.'));
 }
 
 export const Play = {

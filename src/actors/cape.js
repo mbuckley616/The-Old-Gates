@@ -21,14 +21,16 @@ export class Cape {
     this.mesh = new THREE.Mesh(g, lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.acc = 0;
+    // 0 hung, 1 spread: a glider holds the hem out in both hands, and the cloak is the wing (actors/player.js)
+    this.spread = 0;
   }
-  pin(i, out) { const u = (i / (W - 1)) * 2 - 1; return out.set(u * this.wide, 0.2 - 0.035 * u * u, 0.128 - 0.07 * u * u).applyMatrix4(this.rig.bones.chest.matrixWorld); }
+  pin(i, out) { const u = (i / (W - 1)) * 2 - 1; return out.set(u * this.wide * (1 + this.spread * 0.9), 0.2 - 0.035 * u * u, 0.128 - 0.07 * u * u).applyMatrix4(this.rig.bones.chest.matrixWorld); }
   reset() {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { this.pin(i, _p); const k = (j * W + i) * 3; this.p[k] = this.q[k] = _p.x; this.p[k + 1] = this.q[k + 1] = _p.y - j * this.len / (H - 1) * this.scale; this.p[k + 2] = this.q[k + 2] = _p.z; }
     this.ready = true;
   }
   update(dt, t) {
-    const p = this.p, q = this.q, sc = this.scale, b = this.rig.bones;
+    const p = this.p, q = this.q, sc = this.scale, b = this.rig.bones, sp = this.spread;
     this.pin(0, _p);
     if (!this.ready || Math.abs(p[0] - _p.x) + Math.abs(p[2] - _p.z) + Math.abs(p[1] - _p.y) > 3) this.reset();
     this.acc = Math.min(this.acc + dt, 0.05);
@@ -41,14 +43,18 @@ export class Cape {
         const a = k * 3, vx = (p[a] - q[a]) * 0.975, vy = (p[a + 1] - q[a + 1]) * 0.975, vz = (p[a + 2] - q[a + 2]) * 0.975;
         q[a] = p[a]; q[a + 1] = p[a + 1]; q[a + 2] = p[a + 2];
         const fl = Math.sin(t * 5 + k * 1.3) * 0.5;
-        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * h * h; p[a + 1] += vy - 13 * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * h * h;
+        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * h * h; p[a + 1] += vy - 13 * (1 - sp * 1.2) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * h * h;
       }
       for (let it = 0; it < 3; it++) {
         for (let i = 0; i < W; i++) { this.pin(i, _p); p[i * 3] = _p.x; p[i * 3 + 1] = _p.y; p[i * 3 + 2] = _p.z; }
         for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
           const k = j * W + i;
           if (j > 0) this.link(k - W, k, rv, j === 1);
-          if (i > 0 && j > 0) this.link(k - 1, k, rh * (1 + j * 0.035), false);
+          if (i > 0 && j > 0) this.link(k - 1, k, rh * (1 + j * (0.035 + sp * 0.42)), false);
+        }
+        if (sp > 0.02) for (let s = 0; s < 2; s++) {
+          _w.setFromMatrixPosition((s ? b.handR : b.handL).matrixWorld); const a = ((H - 1) * W + (s ? W - 1 : 0)) * 3;
+          p[a] += (_w.x - p[a]) * sp; p[a + 1] += (_w.y - p[a + 1]) * sp; p[a + 2] += (_w.z - p[a + 2]) * sp;
         }
         // off the body: the chest, the hips, the thighs
         for (let k = W; k < this.n; k++) {

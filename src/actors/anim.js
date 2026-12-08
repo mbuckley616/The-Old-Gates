@@ -131,7 +131,11 @@ export class HumanAnim {
       else { P.lw = 0.85; P.lh.set(-0.3, 1.12, -0.2); }
       if (A.left) { P.lw = 1; P.lh.fromArray(A.left); }
     }
-    if (mode === 'air') {
+    if (mode === 'glide') {
+      // lying on the air: the arms out to hold the cloak wide, the legs trailing, the head up to see the way
+      fw = 1; this.fspace = 1; this.f0.set(0.11, -0.84, 0.04); this.f1.set(-0.11, -0.8, -0.05);
+      P.rw = 0; P.lw = 0; P.ab = 1.36; P.aR = P.aL = 0.2; P.eR = P.eL = 0.14; P.lean = 0; P.crouch = 0; P.head = 0.9; P.twist = 0; snap = 9;
+    } else if (mode === 'air') {
       const up = clamp((s.vy || 0) / 6, -1, 1); fw = 1; this.fspace = 0;
       this.f0.set(0.1, 0.2 + up * 0.14, -0.2 - up * 0.06); this.f1.set(-0.1, 0.08 + up * 0.1, 0.14);
       P.ab = 0.45; P.lean += 0.08; P.eR = P.eL = 0.7; P.aR = -0.3; P.aL = 0.3; P.crouch = 0.04;
@@ -149,6 +153,10 @@ export class HumanAnim {
       const wob = Math.sin(this.t * 5) * 0.05;
       P.crouch = 0.4; P.lean = 0.5 + wob; P.head = -0.45; P.bend = wob; P.rw = 1; P.rh.set(0.3, 0.52, -0.3); P.rd.set(0.2, -0.55, -0.8); P.lw = 0.8; P.lh.set(-0.26, 0.42, -0.34); snap = 14;
     }
+
+    // the glide's lie is eased, so the body tips into it and stands out of it
+    this.gl = damp(this.gl || 0, mode === 'glide' ? 1 : 0, 6, dt);
+    if (this.gl > 0.001) { pitch -= 1.36 * this.gl; hipsY = lerp(hipsY, 0.62, this.gl); }
 
     // ---- ease toward it
     const kk = 1 - Math.exp(-snap * dt);
@@ -194,13 +202,15 @@ export class HumanAnim {
       }
     }
     // ---- hips and spine
-    const stride = -Math.sin(ph) * (0.1 + 0.07 * run) * sat(v / 1.5), bobA = Math.min(0.012 + 0.009 * v, 0.055) * sat(v / 0.8);
+    const stride = -Math.sin(ph) * (0.1 + 0.07 * run) * sat(v / 1.5) * (1 - this.gl), bobA = Math.min(0.012 + 0.009 * v, 0.055) * sat(v / 0.8);
     let hy = hipsY - C.crouch - bobA * Math.cos(TAU * 2 * (this.phase - duty / 2)) + breath * 0.3;
     if (mode === 'move' || mode === 'stagger') hy = Math.max(Math.min(hy, reach), hy - 0.17);
     this.hy = this.hy ? damp(this.hy, hy, mode === 'roll' ? 60 : 22, dt) : hy;
-    const bank = clamp(-this.yawRate * v * 0.014, -0.28, 0.28), lean = C.lean;
+    const gl = this.gl, bank = clamp(-this.yawRate * v * 0.014, -0.28, 0.28) * (1 - gl), lean = C.lean;
     b.hips.position.set(Math.sin(ph) * 0.018 * sat(v) - this.flx * 0.25, this.hy, -this.flz * 0.25 + lean * 0.12);
     b.hips.quaternion.setFromEuler(_E.set(-lean * 0.4 + pitch + this.flz * 0.5, stride + C.twist * 0.25, bank * 0.5 + Math.cos(ph) * 0.04 * sat(v) + this.flx * -0.4, 'YXZ'));
+    /* a glider banks about its own length, a wing dipping into the turn */
+    if (gl > 0.001) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), clamp(-this.yawRate * 0.38, -0.6, 0.6) * gl));
     b.spine.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.7 + breath, -stride * 0.8 + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6, 'YXZ'));
     b.chest.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.6 - breath, -stride * 0.8 + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5, 'YXZ'));
     // the head keeps level, and turns to what it is looking at
