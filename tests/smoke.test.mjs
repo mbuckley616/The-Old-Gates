@@ -78,17 +78,22 @@ try {
   const bow = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), p = G.player, f = G.foes.find((x) => x.id === 'road:0'), was = G.S.c.equip.weapon;
     const y = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); G.go(f.pos.x + Math.sin(y) * 12, f.pos.z + Math.cos(y) * 12, y);
-    St.give('hunting_bow', 1, true); St.give('arrow', 2, true); St.equip('hunting_bow'); G.run(4, 1 / 60); G.cam.yaw = p.yawTo(f);
+    St.give('hunting_bow', 1, true); St.give('arrow', 3, true); St.equip('hunting_bow'); G.run(4, 1 / 60); G.cam.yaw = p.yawTo(f);
+    /* pointed by hand at the sky, with the wolves looking elsewhere: a drawn arrow leaves on the line the camera is on, not above it (Session 3174) */
+    const V = THREE.Vector3, near = G.foes.filter((x) => x.id.startsWith('road:')), saw = near.map((x) => x.sight); for (const x of near) x.sight = 0;
+    G.cam.pitch = -0.45; G.hold('attack', true); G.run(70, 1 / 60); G.hold('attack', false); let m = 0; while (!Shots.flying.length && m++ < 60) G.run(1, 1 / 60);
+    const s = Shots.flying[0], line = G.cam.c.getWorldDirection(new V()), sent = { fast: s ? s.v.length() : 0, rise: s ? Math.asin(s.v.y / s.v.length()) - Math.asin(line.y) : 9 };
+    Shots.clear(); p.act = null; p.mode = 'move'; G.cam.pitch = 0.2; near.forEach((x, i) => { x.sight = saw[i]; }); G.run(20, 1 / 60);
     /* locked, so the shot is at this wolf and not at its neighbour, wherever the two have wandered */
     p.target = f;
-    const out = { row: p.hand.name, guard: p.blockRate, hp: f.hp }; let n = 0;
-    G.tap('attack'); out.move = p.act && p.act.def.name; while (f.hp === out.hp && n++ < 120) G.run(1, 1 / 60);
+    const out = { row: p.hand.name, guard: p.blockRate, hp: f.hp, ...sent }; let n = 0;
+    G.tap('attack'); out.move = p.act && p.act.def.name; while (f.hp === out.hp && n++ < 120) { G.run(1, 1 / 60); if (!out.snap && Shots.flying[0]) out.snap = Shots.flying[0].v.length(); }
     out.hurt = f.hp < out.hp; out.left = St.count('arrow'); out.inBody = f.arrows; out.learned = G.S.c.skills.bow[1] > 0 || G.S.c.skills.bow[0] > 5;
     St.take('arrow', out.left); p.act = null; p.mode = 'move'; G.run(20, 1 / 60); G.tap('attack'); out.none = !p.act;
     p.target = null; St.equip(was); Shots.clear(); p.act = null; p.mode = 'move'; out.back = p.hand.name; return out;
   });
-  t.check('an arrow loosed is a blow where it lands, and is spent', bow.row === 'bow' && bow.guard === 0.4 && bow.move === 'snap' && bow.hurt && bow.left === 1 && bow.inBody === 1
-    && bow.learned && bow.none && bow.back === 'steel', JSON.stringify(bow));
+  t.check('an arrow loosed is a blow where it lands, and is spent; pointed by hand it leaves on its line, a full draw far faster than a snap', bow.row === 'bow' && bow.guard === 0.4 && bow.move === 'snap' && bow.hurt && bow.left === 1 && bow.inBody === 1
+    && bow.learned && bow.none && bow.back === 'steel' && bow.fast > bow.snap * 1.6 && Math.abs(bow.rise) < 0.02, JSON.stringify(bow));
 
   // the staff (1.7): a dart is a blow where it lands and is paid in magicka, which comes back in seconds with a staff in
   // the hand; and a ward meets a blow for magicka and nothing else

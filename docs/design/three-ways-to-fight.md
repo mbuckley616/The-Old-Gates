@@ -62,7 +62,7 @@ Four things hold for all three, so that none of them is a lesser copy:
   mending can still fight. (Backlog 1.7 says the staff casts "the readied word"; this is a correction to it.)
 
 **Aiming, in third person** (his C2 A). Locked on, a shot or a cast flies at the foe's body, as the bolt does today. It
-takes time to arrive (an arrow at 45 metres a second, a dart at 30), so a wolf crossing at a run can be missed, and loosing
+takes time to arrive (an arrow at 40 metres a second snapped and 85 at a full draw since Session 3174, where this page had 45; a dart at 30), so a wolf crossing at a run can be missed, and loosing
 at the right moment is the archer's timing. Not locked, it flies where the camera looks: holding the act brings the camera
 in over the shoulder with a small mark at the centre. On a pad the mark leans a little toward a body near it, as a free
 swing leans toward the nearest foe today.

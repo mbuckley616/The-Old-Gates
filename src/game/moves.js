@@ -97,11 +97,12 @@ export const MOVES = {
   f_shoot: { keys: K.f_shoot, dur: 1.75, loose: 1.05, dmg: 1.0, post: 1.0, speed: 34, left: BOW_ARM, noHit: true, shot: true, stop: 0.05, tell: 0.75, range: 30, minRange: 5.5 },
   // the bow (1.6). Nothing is swept: an arrow leaves at `loose`, at `speed` metres a second, and is a blow of `dmg`
   // where it lands (game/shots.js). `snap` is half a draw, loosed at once. `draw` is held at `hold` for as long as the
-  // button is, at a walk, and gathers in half a second to 2.2 blows' harm and the page's 45 metres a second.
-  // `pointblank` goes into an opened foe.
-  snap: { keys: K.snap, dur: 0.54, loose: 0.24, chain: 0.34, stam: 9, dmg: 0.8, post: 0.7, speed: 34, next: 'snap', left: BOW_ARM, noHit: true, shot: true, heavyAt: 0.12 },
-  draw: { keys: K.draw, dur: 0.9, hold: 0.42, loose: 0.46, chain: 0.6, breath: 7, walk: 1.9, stam: 8, dmg: 1.0, post: 1.1, speed: 34, next: 'snap', left: BOW_ARM, noHit: true, shot: true, drawn: true },
-  pointblank: { keys: K.snap, dur: 0.6, loose: 0.24, chain: 0.4, stam: 0, dmg: 3.2, post: 0, speed: 34, next: 'snap', left: BOW_ARM, noHit: true, shot: true, crit: true, big: true },
+  // button is, at a walk, and gathers in half a second to 2.2 blows' harm and to `full` metres a second: nearly twice a
+  // snap's pace, so a drawn arrow flies flat where a snapped one has begun to fall (his note of 9 Dec; both numbers are
+  // first guesses, Session 3174). `pointblank` goes into an opened foe.
+  snap: { keys: K.snap, dur: 0.54, loose: 0.24, chain: 0.34, stam: 9, dmg: 0.8, post: 0.7, speed: 40, next: 'snap', left: BOW_ARM, noHit: true, shot: true, heavyAt: 0.12 },
+  draw: { keys: K.draw, dur: 0.9, hold: 0.42, loose: 0.46, chain: 0.6, breath: 7, walk: 1.9, stam: 8, dmg: 1.0, post: 1.1, speed: 40, full: 85, next: 'snap', left: BOW_ARM, noHit: true, shot: true, drawn: true },
+  pointblank: { keys: K.snap, dur: 0.6, loose: 0.24, chain: 0.4, stam: 0, dmg: 3.2, post: 0, speed: 40, next: 'snap', left: BOW_ARM, noHit: true, shot: true, crit: true, big: true },
 
   // foes: wind-ups you can read (0.45 s and more), and a rest after
   f_slash: { keys: slow(K.light1, 0.12, 0.42), dur: 1.25, hit: [0.6, 0.73], dmg: 1.0, post: 1.0, lunge: [0.5, 0.7, 1.3], sfx: 'swing_light', stop: 0.05, tell: 0.54, range: 2.3 },
