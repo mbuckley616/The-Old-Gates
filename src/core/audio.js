@@ -260,6 +260,7 @@ const def = (name, dur, rev, fn, tuned = false) => { SFX[name] = { dur, rev, fn,
 
 // combat
 def('swing_light', 0.2, 0.06, (v, t, p) => hiss(v, t, { f: 650 * p, to: 2600 * p, q: 1.2, dur: 0.18, a: 0.09, hump: 1, vol: 0.8 }));
+def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 520 * p, to: 330 * p, dur: 0.26, vol: 0.16 }); hiss(v, t, { buf: 'pink', f: 900 * p, q: 2, dur: 0.2, a: 0.03, hump: 1, vol: 0.3 }); });
 // the bow: the stave creaking as it bends, the string let go and the air after it, an arrow going into wood or earth
 def('bow_draw', 0.42, 0.04, (v, t, p) => { for (let i = 0; i < 5; i++) hiss(v, t + 0.05 + i * 0.06, { buf: 'pink', f: (260 + i * 45) * p, q: 5, dur: 0.045, a: 0.006, vol: 0.5 }); });
 def('bow_loose', 0.3, 0.08, (v, t, p) => { tone(v, t, { type: 'triangle', f: 210 * p, to: 120, dur: 0.11, vol: 0.2 }); hiss(v, t, { f: 1500 * p, to: 4200 * p, q: 1.4, dur: 0.16, a: 0.012, hump: 1, vol: 0.6 }); });

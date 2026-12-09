@@ -64,7 +64,8 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   if (tgt.block && facing && !def.unblockable && !crit) {
     if (G.t - tgt.parryT <= PARRY_WINDOW + (tgt.parryBonus || 0) && def.parry !== false) {
       G.fx?.spark(pt, 'parry', 22); say('parry', pt); G.hitstop = Math.max(G.hitstop, 0.1); G.cam?.shake(0.3);
-      att.onParried(tgt); G.emit('parry', tgt, att);
+      /* a blade turned leaves its owner open. An arrow turned leaves the archer where it stood, thirty metres off */
+      if (!def.shot) att.onParried(tgt); G.emit('parry', tgt, att);
       return 'parry';
     }
     const big = def.big ? 1.5 : 1;
