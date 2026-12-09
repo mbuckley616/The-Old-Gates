@@ -95,7 +95,7 @@ function menuKey(e, items) {
 }
 
 // what a weapon's family is in the hand, in a line (game/moves.js, HANDS)
-const FAMILY = { dagger: 'a dagger: quick, close, a poor guard', axe: 'an axe or a mace: slow, heavy, hard on a guard' };
+const FAMILY = { dagger: 'a dagger: quick, close, a poor guard', axe: 'an axe or a mace: slow, heavy, hard on a guard', great: 'a two-hander: slowest, longest, widest' };
 // what a thing does, as rows of [label, value, change against what is worn, unit of the change]
 function stats(id) {
   const it = ITEMS[id], out = [], q = S.c.equip || {};

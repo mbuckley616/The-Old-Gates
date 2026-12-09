@@ -321,6 +321,15 @@ function makeHeld(kind) {
     /* a haft and a flanged iron head */
     len = 0.74;
     parts.push(boxg(0.03, 0.03, 0.66, 0, 0, -0.26, 0x4a3320), boxg(0.1, 0.1, 0.14, 0, 0, -0.66, 0x5a5f66), boxg(0.17, 0.028, 0.1, 0, 0, -0.66, 0x8d9299), boxg(0.028, 0.17, 0.1, 0, 0, -0.66, 0x8d9299), boxg(0.04, 0.04, 0.04, 0, 0, 0.08, 0x5a5f66));
+  } else if (kind === 'greatsword') {
+    /* a man's height of blade on a grip for both hands: the right hand is under the cross, the left below it */
+    len = 1.5; const g = new THREE.BufferGeometry(), w = 0.036, t = 0.009, z0 = -0.11, z1 = -len * 0.86, z2 = -len;
+    const P = [[0, w, z0], [t, 0, z0], [0, -w, z0], [-t, 0, z0], [0, w * 0.8, z1], [t * 0.8, 0, z1], [0, -w * 0.8, z1], [-t * 0.8, 0, z1], [0, 0, z2]];
+    const F = [0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 3, 6, 7, 3, 7, 0, 0, 7, 4, 4, 8, 5, 5, 8, 6, 6, 8, 7, 7, 8, 4];
+    const pos = []; for (const i of F) pos.push(...P[i]);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    parts.push(col(g, 0xc9ced6), boxg(0.026, 0.36, 0.034, 0, 0, -0.095, 0x8a6a30), boxg(0.03, 0.036, 0.4, 0, 0, 0.12, 0x2a1c12), boxg(0.05, 0.05, 0.05, 0, 0, 0.34, 0x8a6a30));
+    extra = { great: true };
   } else if (kind === 'greatclub') {
     len = 1.5;
     parts.push(boxg(0.05, 0.05, 1.0, 0, 0, -0.4, 0x3a2e24), boxg(0.2, 0.2, 0.62, 0, 0, -1.2, 0x4d4a48), boxg(0.26, 0.07, 0.07, 0, 0, -1.3, 0xd09a3a));

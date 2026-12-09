@@ -142,6 +142,40 @@ const K = {
     [0.62, -0.36, 1.10, -0.36, -0.92, -0.04, -0.40, 0.90, 0.22, 0.13],
     [0.70, -0.40, 1.06, -0.02, -0.80, 0.00, 0.58, 1.12, 0.14, 0.10],
     [0.92, -0.32, 1.02, -0.08, -0.78, 0.05, 0.34, 0.84, 0.08, 0.06], end(1.14)],
+  // a two-hander (1.5, Session 3182): both hands on a long grip. A sweep from the right shoulder, the same back again, then
+  // over the crown and down; held, it is wound far round and let go through everything before you
+  mow: [
+    [0.00, 0.26, 1.02, -0.30, -0.10, 0.80, -0.60, 0.00, 0.00, 0.03],
+    [0.26, 0.50, 1.36, 0.26, 0.62, 0.50, 0.60, -0.95, -0.04, 0.08],
+    [0.36, 0.52, 1.30, -0.26, 0.86, 0.08, -0.50, -0.45, 0.08, 0.10],
+    [0.43, 0.14, 1.20, -0.60, -0.06, 0.00, -1.00, 0.20, 0.16, 0.12],
+    [0.50, -0.30, 1.12, -0.40, -0.90, -0.04, -0.44, 0.78, 0.18, 0.11],
+    [0.58, -0.40, 1.08, -0.08, -0.86, 0.00, 0.50, 1.02, 0.12, 0.09],
+    [0.76, -0.34, 1.04, -0.12, -0.80, 0.06, 0.34, 0.80, 0.06, 0.06], end(1.0)],
+  mowback: [
+    [0.00, -0.34, 1.04, -0.12, -0.80, 0.06, 0.34, 0.80, 0.06, 0.06],
+    [0.22, -0.42, 1.24, 0.16, -0.72, 0.30, 0.62, 1.05, 0.00, 0.08],
+    [0.32, -0.38, 1.22, -0.34, -0.86, 0.06, -0.50, 0.50, 0.10, 0.10],
+    [0.39, 0.06, 1.18, -0.62, 0.06, 0.00, -1.00, -0.10, 0.16, 0.12],
+    [0.46, 0.48, 1.12, -0.38, 0.90, -0.04, -0.42, -0.66, 0.16, 0.11],
+    [0.54, 0.54, 1.08, -0.04, 0.84, 0.00, 0.54, -0.90, 0.10, 0.09],
+    [0.72, 0.46, 1.04, -0.10, 0.78, 0.06, 0.36, -0.70, 0.06, 0.06], end(1.0)],
+  crown: [
+    [0.00, 0.46, 1.04, -0.10, 0.78, 0.06, 0.36, -0.70, 0.06, 0.06],
+    [0.30, 0.14, 1.82, 0.22, 0.00, 0.60, 0.80, -0.10, -0.14, 0.00],
+    [0.40, 0.12, 1.80, -0.18, 0.00, 0.96, -0.28, 0.00, 0.02, 0.04],
+    [0.47, 0.10, 1.24, -0.66, 0.00, -0.16, -0.99, 0.06, 0.28, 0.16],
+    [0.54, 0.08, 0.70, -0.54, 0.00, -0.70, -0.71, 0.08, 0.38, 0.24],
+    [0.74, 0.08, 0.74, -0.48, 0.00, -0.62, -0.74, 0.06, 0.26, 0.16], end(1.08)],
+  reap: [
+    [0.00, 0.26, 1.02, -0.30, -0.10, 0.80, -0.60, 0.00, 0.00, 0.03],
+    [0.36, 0.42, 1.34, 0.30, 0.46, 0.52, 0.72, -1.10, -0.04, 0.14],
+    [0.46, 0.42, 1.34, 0.30, 0.46, 0.52, 0.72, -1.14, -0.04, 0.15],
+    [0.55, 0.54, 1.18, -0.28, 0.88, 0.00, -0.48, -0.44, 0.12, 0.16],
+    [0.62, 0.10, 1.10, -0.64, -0.08, -0.02, -1.00, 0.30, 0.22, 0.16],
+    [0.69, -0.38, 1.04, -0.38, -0.92, -0.04, -0.38, 0.95, 0.24, 0.15],
+    [0.77, -0.46, 1.00, 0.04, -0.78, 0.00, 0.62, 1.25, 0.16, 0.12],
+    [1.00, -0.36, 1.00, -0.06, -0.76, 0.06, 0.38, 0.90, 0.08, 0.07], end(1.26)],
   flick: [
     [0.00, 0.30, 1.00, -0.24, -0.18, 0.50, -0.85, 0.00, 0.00, 0.02],
     [0.07, 0.30, 1.30, -0.16, -0.10, 0.95, 0.25, -0.18, -0.02, 0.02],
@@ -216,6 +250,15 @@ export const MOVES = {
   cleave: { keys: K.cleave, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'chop', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
   hew: { keys: slow(K.thrust, 0.14, 0.05), dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'hack', sfx: 'swing_heavy', stop: 0.09 },
   brain: { keys: slow(K.fell, 0.24, 0.02), dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'chop', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
+  /* the two-hander's: the slowest blows and the longest, each of them wide. The sword's equal by the second; what it
+     buys with the shield it gives up is reach, the breadth of the cut and what it does to a foe's footing. The left
+     hand is below the right on the grip (`grip` is how far along the blade from the right hand: behind it, here) */
+  mow: { keys: K.mow, dur: 1.0, hit: [0.38, 0.56], chain: 0.6, stam: 18, dmg: 1.75, post: 2.0, lunge: [0.28, 0.5, 1.0], next: 'mowback', sfx: 'swing_heavy', stop: 0.09, heavyAt: 0.2, two: true, grip: -0.2, light: true },
+  mowback: { keys: K.mowback, dur: 1.0, hit: [0.34, 0.52], chain: 0.58, stam: 18, dmg: 1.75, post: 2.0, lunge: [0.24, 0.46, 0.9], next: 'crown', sfx: 'swing_heavy', stop: 0.09, heavyAt: 0.18, two: true, grip: -0.2, light: true },
+  crown: { keys: K.crown, dur: 1.08, hit: [0.43, 0.57], chain: 0.7, stam: 24, dmg: 2.5, post: 3.2, lunge: [0.32, 0.5, 1.1], next: 'mow', sfx: 'swing_heavy', stop: 0.12, heavyAt: 0.24, two: true, grip: -0.2, light: true, third: true, big: true },
+  reap: { keys: K.reap, dur: 1.26, hit: [0.53, 0.75], chain: 0.86, stam: 34, dmg: 3.0, post: 4.2, lunge: [0.46, 0.68, 1.4], next: 'mow', sfx: 'swing_heavy', stop: 0.14, hold: 0.42, two: true, grip: -0.2, big: true },
+  drive: { keys: slow(K.thrust, 0.14, 0.08), dur: 0.82, hit: [0.26, 0.42], chain: 0.52, stam: 20, dmg: 2.0, post: 2.2, lunge: [0.18, 0.4, 2.8], next: 'mowback', sfx: 'swing_heavy', stop: 0.1, two: true, grip: -0.2 },
+  behead: { keys: slow(K.crown, 0.3, 0.02), dur: 1.1, hit: [0.45, 0.59], chain: 0.74, stam: 0, dmg: 3.2, post: 0, lunge: [0.34, 0.52, 1.2], next: 'mow', sfx: 'swing_heavy', stop: 0.2, two: true, grip: -0.2, crit: true, big: true },
   flick: { keys: K.flick, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick2', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick2: { keys: K.flick2, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick3', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick3: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.3, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick', noHit: true, shot: true, word: true, heavyAt: 0.12 },
@@ -262,6 +305,8 @@ export const HANDS = {
   /* the shortest blade asks you in: its step stops closer, its guard turns half a blow, and it is back in hand first */
   /* the weight at the far end: slower to come and worse to meet. A haft turns less of a blow than a blade's flat */
   axe: { quick: 'chop', held: 'cleave', moving: 'hew', answer: 'brain', guard: 0.7, near: 1.0 },
+  /* both hands, so nothing is held beside it: the shield is slung and the torch put away */
+  great: { quick: 'mow', held: 'reap', moving: 'drive', answer: 'behead', guard: 0.6, two: true, near: 1.45 },
   dagger: { quick: 'stab', held: 'pounce', moving: 'dash', answer: 'shiv', guard: 0.5, near: 0.62 },
   bow: { quick: 'snap', held: 'draw', moving: 'snap', answer: 'pointblank', guard: 0.4, two: true },
   /* `fuel`: what the acts and the guard are paid in. A ward stops the whole of a blow while there is magicka to pay */

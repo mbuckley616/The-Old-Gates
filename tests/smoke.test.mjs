@@ -171,12 +171,13 @@ try {
     const blow = () => { stand(1.9); const hp = f.hp; G.tap('attack'); const name = p.act && p.act.def.name; let n = 0; while (p.act && n++ < 90) G.run(1, 1 / 60); return { name, hurt: f.hp < hp, gap: +(p.dist(f) - f.radius).toFixed(2) }; };
     const held = () => { stand(2.2); G.hold('attack', true); G.run(24, 1 / 60); const name = p.act && p.act.def.name; G.hold('attack', false); return name; };
     const out = { steel: blow() }, row = (id) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); const h = p.hand, o = { row: h.name, two: !!h.two, guard: h.guard, len: p.anim.item.userData.len, chain: [MOVES[h.quick].next, MOVES[MOVES[h.quick].next].next].join(), blow: blow(), held: held() }; St.equip(was); St.take(id, 1); return o; };
-    out.dagger = row('iron_dagger'); out.axe = row('wood_axe'); out.mace = row('iron_mace').row;
+    out.dagger = row('iron_dagger'); out.axe = row('wood_axe'); out.mace = row('iron_mace').row; out.great = row('iron_greatsword');
     stand(12); f.update = turn; f.cool = Math.max(f.cool || 0, 0.3); near.forEach((x, i) => { x.sight = saw[i]; }); p.target = null; p.act = null; p.mode = 'move'; out.back = p.hand.name; return out;
   });
-  t.check('a weapon’s family is its row: the dagger’s cuts are its own and its step stops closer than a sword’s; an axe and a mace share a slower chain that is wound round when held', fam.steel.name === 'light1' && fam.steel.hurt && fam.dagger.row === 'dagger' && !fam.dagger.two && fam.dagger.guard === 0.5
+  t.check('a weapon’s family is its row: the dagger’s cuts are its own and its step stops closer than a sword’s; an axe and a mace share a slower chain that is wound round when held; a greatsword takes both hands and its step stops furthest off', fam.steel.name === 'light1' && fam.steel.hurt && fam.dagger.row === 'dagger' && !fam.dagger.two && fam.dagger.guard === 0.5
     && fam.dagger.len < 0.5 && fam.dagger.chain === 'slit,gut' && fam.dagger.blow.name === 'stab' && fam.dagger.blow.hurt && fam.dagger.blow.gap < fam.steel.gap - 0.15 && fam.dagger.held === 'pounce'
-    && fam.axe.row === 'axe' && fam.mace === 'axe' && !fam.axe.two && fam.axe.guard === 0.7 && fam.axe.chain === 'hack,fell' && fam.axe.blow.name === 'chop' && fam.axe.blow.hurt && fam.axe.held === 'cleave' && fam.back === 'steel', JSON.stringify(fam));
+    && fam.axe.row === 'axe' && fam.mace === 'axe' && !fam.axe.two && fam.axe.guard === 0.7 && fam.axe.chain === 'hack,fell' && fam.axe.blow.name === 'chop' && fam.axe.blow.hurt && fam.axe.held === 'cleave'
+    && fam.great.row === 'great' && fam.great.two && fam.great.len === 1.5 && fam.great.chain === 'mowback,crown' && fam.great.blow.name === 'mow' && fam.great.blow.hurt && fam.great.blow.gap > fam.steel.gap + 0.15 && fam.great.held === 'reap' && fam.back === 'steel', JSON.stringify(fam));
 
   // a foe's turns are its own (Session 3173): when it looks up, which way it circles, where it wanders, the breath its hands
   // follow. Spawned twice on one day it begins the same way twice, which is what lets tools/curve.mjs print the same table twice
