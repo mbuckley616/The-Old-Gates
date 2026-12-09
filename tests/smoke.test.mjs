@@ -90,10 +90,14 @@ try {
     G.tap('attack'); out.move = p.act && p.act.def.name; while (f.hp === out.hp && n++ < 120) { G.run(1, 1 / 60); if (!out.snap && Shots.flying[0]) out.snap = Shots.flying[0].v.length(); }
     out.hurt = f.hp < out.hp; out.left = St.count('arrow'); out.inBody = f.arrows; out.learned = G.S.c.skills.bow[1] > 0 || G.S.c.skills.bow[0] > 5;
     St.take('arrow', out.left); p.act = null; p.mode = 'move'; G.run(20, 1 / 60); G.tap('attack'); out.none = !p.act;
+    /* his note of 9 Dec (Session 3186): a tapped shot is made at a slow walk, never rooted. The least the feet go through one, a direction held */
+    for (const x of near) x.sight = 0; p.target = null; St.give('arrow', 1, true); G.hold('left', true); G.run(40, 1 / 60); G.tap('attack'); out.walked = p.act && p.act.def.name; let least = 9, k = 0;
+    while (p.act && p.act.def.name === 'snap' && k++ < 90) { if (p.act.t > 0.1) least = Math.min(least, Math.hypot(p.vel.x, p.vel.z)); G.run(1, 1 / 60); }
+    G.hold('left', false); out.pace = +least.toFixed(1); St.take('arrow', St.count('arrow')); near.forEach((x, i) => { x.sight = saw[i]; });
     p.target = null; St.equip(was); Shots.clear(); p.act = null; p.mode = 'move'; out.back = p.hand.name; return out;
   });
-  t.check('an arrow loosed is a blow where it lands, and is spent; pointed by hand it leaves on its line, a full draw far faster than a snap', bow.row === 'bow' && bow.guard === 0.4 && bow.move === 'snap' && bow.hurt && bow.left === 1 && bow.inBody === 1
-    && bow.learned && bow.none && bow.back === 'steel' && bow.fast > bow.snap * 1.6 && Math.abs(bow.rise) < 0.02, JSON.stringify(bow));
+  t.check('an arrow loosed is a blow where it lands, and is spent; pointed by hand it leaves on its line, a full draw far faster than a snap; a tapped shot is made at a walk', bow.row === 'bow' && bow.guard === 0.4 && bow.move === 'snap' && bow.hurt && bow.left === 1 && bow.inBody === 1
+    && bow.learned && bow.none && bow.back === 'steel' && bow.fast > bow.snap * 1.6 && Math.abs(bow.rise) < 0.02 && bow.walked === 'snap' && bow.pace > 1.5 && bow.pace < 3, JSON.stringify(bow));
 
   // the staff (1.7): a dart is a blow where it lands and is paid in magicka, which comes back in seconds with a staff in
   // the hand; and a ward meets a blow for magicka and nothing else
