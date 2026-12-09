@@ -95,6 +95,19 @@ try {
   });
   t.check('a glider banks for as long as left or right is held, the camera coming round with it, and flies straight on letting go', bank.gliding && bank.first > 0.8 && bank.second > 1.1
     && bank.cam < 0.1 && bank.carried > 0 && bank.carried < 0.4 && bank.after < 0.02, JSON.stringify(bank));
+  // his second note of 9 Dec (Session 3185): the mouse banks a glider as the keys do. The view pushed to one side is a
+  // turn held for as long as it is left there. It was caught up by the body in a quarter of a second, and the bank ended
+  const mouse = await page.evaluate(() => {
+    const I = G.Input, p = G.player, d = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)); G.jump('glide'); G.run(45, 1 / 30);
+    I.sim('forward', true); G.run(75, 1 / 60); I.sim('jump', true); G.run(60, 1 / 60);
+    let turned = 0, last = p.yaw; const step = (n, look) => { for (let i = 0; i < n; i++) { if (look) I.lookX = look; G.run(1, 1 / 60); turned += d(last, p.yaw); last = p.yaw; } };
+    step(6, -35); step(60); const first = turned; step(60); const second = turned - first, view = d(p.yaw, G.cam.yaw);
+    step(6, 35); step(45); const t0 = turned; step(45);
+    const out = { gliding: p.gliding, first, second, view, after: turned - t0, back: Math.abs(d(p.yaw, G.cam.yaw)) };
+    I.sim('jump', false); I.sim('forward', false); G.jump('crypt'); G.run(30, 1 / 30); return out;
+  });
+  t.check('a glider banks for as long as the view is held to one side with the mouse, and flies straight when it is brought back', mouse.gliding && mouse.first > 0.8 && mouse.second > 1.1
+    && Math.abs(mouse.view - 0.5) < 0.05 && Math.abs(mouse.after) < 0.02 && mouse.back < 0.05, JSON.stringify(mouse));
 
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
