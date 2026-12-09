@@ -5,6 +5,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The views beside their concept art: which pictures are lined up (a local session, 2026-12-09)
+**The question.** Session 3158 fixed eight views of the vale and the gate and laid each beside a panel of the art direction sheet (P10b, OG-147); the sheets were put to his eyes on the control room.
+
+Michael: **Not right.** "What we have built looks good, but the pictures you're lining up don't appear to match that closely to the images referenced. For example, we have a ton of concept art on the Gates themselves, and not one of those images was references in these views in conjunction with the 'North Door' image of the Gate we have in this slice of the game." (2026-12-09, 05:24 UTC, his note on the views' card) Asked by the session that keeps the control room, "Fix the four things you marked Not right, each merging itself when its checks pass?", he answered **"Yes, go"** (about 16:10 UTC, in chat with that session, which relayed it). Built in Session 3177: each view names the art it is judged against (`docs/look/vale/views.json`), the art of its own subject first and large: the North Door beside the Old Gate's key frame (OG-037), the nave beside the Gates' interior and their sigils (OG-145, OG-141), the vale beside the Gatelands' hero view (OG-014), and so on for all of them; a ninth view, `door-day`, shows the North Door at the key frame's own hour. Where each built view and its art differ is written out in `docs/devlog/3177.md`. *The session's reading:* the P10b panel stays on each sheet, last and small, since his rule of 25 Nov has the frame judged against the art direction; and nothing of the game's look is changed, since he says what is built looks good and asks about the pairing.
+
 ### The glide: a bank that holds, a body that moves, a cloak that stays behind (a local session, 2026-12-09)
 **The question.** The glide's prototype (Session 3156, the jump `glide`) was put to his eyes on the control room: hold jump in the air to be borne forward, sinking slowly, on magicka.
 

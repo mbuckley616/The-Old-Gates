@@ -1,10 +1,12 @@
-// The look's fixed views (backlog 0.2): the views of docs/look/vale/views.json drawn at High, each laid beside the panel of
-// the art direction (P10b, OG-147) it answers, so the whole frame is judged against the art and never one object against
-// one image. CLAUDE.md, "Judging the look", says when to run it.
+// The look's fixed views (backlog 0.2): the views of docs/look/vale/views.json drawn at High, each laid beside the concept
+// art it is to be judged against, so the whole frame is judged against the art and never one object against one image.
+// A view names its art (Session 3177): the art of its own subject first and large, then what else shows that subject, and
+// last its panel of the art direction (P10b, OG-147), which until then was all a view stood beside. CLAUDE.md, "Judging
+// the look", says when to run it.
 //
 //   node tools/look.mjs                        every view, this checkout, into docs/look/vale/
 //   node tools/look.mjs --views=river,night    some of them
-//   node tools/look.mjs --before=origin/main   that commit as well: before | this build | the art
+//   node tools/look.mjs --before=origin/main   that commit as well: before | this build | the art | more of the art
 //   node tools/look.mjs --out=tests/out/look   somewhere else (tests/out is not committed)
 //   node tools/look.mjs --quality=1            another level (0 low, 1 middle, 2 high, the default)
 //
@@ -76,24 +78,34 @@ async function shoot(page, base, label) {
   return shots;
 }
 
-// the sheets, in the page: [before |] this build | the panel, one a view
+// the sheets, in the page: [before |] this build | the view's first piece of art | the rest of its art, one sheet a view
 async function compose([list, builds, art]) {
   const img = (u) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
-  const A = await img(art), TW = 960, TH = 540, PAD = 8, HEAD = 30, sheets = {};
+  const A = {}, TW = 960, TH = 540, PAD = 8, HEAD = 30, sheets = {}; for (const k in art) A[k] = await img(art[k]);
   const head = (x, text, dx) => { x.fillStyle = '#e9e2d0'; x.font = '17px Georgia, serif'; x.fillText(text, dx + 4, 21); };
+  // one piece of art, whole, as large as its place takes it; a small one carries its name over it
+  const piece = (x, a, dx, dy, w, h, named) => {
+    x.fillStyle = '#000'; x.fillRect(dx, dy, w, h); const i = A[a.of], top = named ? 24 : 0; if (!i) return;
+    const [bx, by, bw, bh] = a.box, s = Math.min(w / bw, (h - top) / bh);
+    x.drawImage(i, bx, by, bw, bh, dx + (w - bw * s) / 2, dy + top + (h - top - bh * s) / 2, bw * s, bh * s);
+    if (named) { x.fillStyle = '#e9e2d0'; x.font = '14px Georgia, serif'; x.fillText(a.of + ' — ' + a.name, dx + 6, dy + 17, w - 12); }
+  };
   for (const v of list) {
-    const n = builds.length + 1, c = document.createElement('canvas'); c.width = n * TW + (n - 1) * PAD; c.height = TH + HEAD;
+    const rest = v.art.slice(1, 5), n = builds.length + 1 + (rest.length ? 1 : 0), c = document.createElement('canvas'); c.width = n * TW + (n - 1) * PAD; c.height = TH + HEAD;
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#1b1712'; x.fillRect(0, 0, c.width, c.height);
     for (let k = 0; k < builds.length; k++) {
       const dx = k * (TW + PAD), i = builds[k].shots[v.id] ? await img(builds[k].shots[v.id]) : null;
       if (i) x.drawImage(i, dx, HEAD, TW, TH); else { x.fillStyle = '#333'; x.fillRect(dx, HEAD, TW, TH); }
       head(x, v.title + ' — ' + builds[k].label, dx);
     }
-    // the panel whole, as large as the tile takes it: it is small on the sheet it comes from, and soft at this size
-    const [bx, by, bw, bh] = v.panel.box, s = Math.min(TW / bw, TH / bh), dx = builds.length * (TW + PAD);
-    x.fillStyle = '#000'; x.fillRect(dx, HEAD, TW, TH);
-    x.drawImage(A, bx, by, bw, bh, dx + (TW - bw * s) / 2, HEAD + (TH - bh * s) / 2, bw * s, bh * s);
-    head(x, 'P10b: ' + v.panel.name, dx);
+    // the art of the view's own subject, as large as a tile takes it; then the rest in one more tile, whole, halved or quartered
+    let dx = builds.length * (TW + PAD);
+    piece(x, v.art[0], dx, HEAD, TW, TH, false); head(x, v.art[0].of + ' — ' + v.art[0].name, dx);
+    if (rest.length) {
+      dx += TW + PAD; const cols = rest.length > 1 ? 2 : 1, rows = rest.length > 2 ? 2 : 1, w = (TW - (cols - 1) * PAD) / cols, h = (TH - (rows - 1) * PAD) / rows;
+      rest.forEach((a, k) => piece(x, a, dx + (k % cols) * (w + PAD), HEAD + Math.floor(k / cols) * (h + PAD), w, h, true));
+      head(x, rest.some((a) => a.of === 'OG-147') ? 'More of its art, and its panel of the art direction' : 'More of its art', dx);
+    }
     sheets[v.id] = c.toDataURL('image/jpeg', 0.86);
   }
   return sheets;
@@ -118,7 +130,8 @@ const write = (name, url) => fs.writeFileSync(path.join(out, name + '.jpg'), Buf
 try {
   game.page.on('pageerror', (e) => console.log('  page error: ' + String(e.message).slice(0, 200)));
   for (const b of builds) b.shots = await shoot(game.page, game.url + b.path, b.label);
-  const sheets = await game.page.evaluate(compose, [views, builds.map((b) => ({ label: b.label, shots: b.shots })), jpeg(path.join(root, LIST.art))]);
+  const art = {}; for (const v of views) for (const a of v.art) art[a.of] = art[a.of] || jpeg(path.join(root, 'docs', 'art', '_full', a.of + '.jpg'));
+  const sheets = await game.page.evaluate(compose, [views, builds.map((b) => ({ label: b.label, shots: b.shots })), art]);
   fs.mkdirSync(out, { recursive: true });
   for (const [k, u] of Object.entries(sheets)) write(k, u);
   // the contact sheet holds every view in the list's order: the ones just drawn, and the others as they last stood here

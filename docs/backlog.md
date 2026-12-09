@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3176 (9 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3177 (9 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -282,7 +282,7 @@ learnt there is reused by every later region.
 - **3.9 The vale's sound.** [systems] Each place its own bed of sound, music by place and hour. Old page:
   `what-a-place-sounds-like.md`.
 - **3.10 Weather and wildlife.** [places] [bodies] Rain and mist that wet the ground; deer, hares, birds, fish in the river.
-- **3.11 The look, signed.** [places] The fixed views of 0.2 against P10b until Michael says the vale is right.
+- **3.11 The look, signed.** [places] The fixed views of 0.2 against P10b until Michael says the vale is right. Since Session 3177 each stands beside the art of its own subject (his note of 9 Dec); that devlog lists where each differs.
 - **3.12 The vale, whole.** [QA] A suite walks the vale's spine three ways. The build is offered to Michael to play for an
   evening if he wants to; each thing that needs his eyes still reaches him as a link.
 

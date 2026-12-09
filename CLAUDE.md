@@ -101,7 +101,8 @@ The whole frame is judged against the art direction (P10b, OG-147 in `docs/art/`
 together, at **High** quality, never one object against one image and never at software GL's boot quality. A session that
 changes what the world, the village, the sky, the light or the people look like shows before and after beside the panel it
 answers, and says in *Needs eyes* whether the view reads as its panel, is close or is far. The vale's fixed views are
-`docs/look/vale/views.json` (Session 3158): six of the vale and two of the gate, each paired with the panel it answers.
+`docs/look/vale/views.json` (Session 3158): six of the vale and three of the gate, each beside the concept art of its own
+subject, that first and large, and its panel of P10b last (Session 3177: the North Door beside the Old Gate's key frame).
 `node tools/look.mjs --before=origin/main` draws them at High into `docs/look/vale/`, one sheet a view and `contact.jpg`.
 Change a view only with a note in the devlog. The other folders of `docs/look/` are the old game's.
 
