@@ -24,7 +24,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - **The old game's documents are history, not specifications:** `docs/backlog-old-game.md`, `docs/design/` (the 2.0 scope, the
   visual foundation, the build sheets), `docs/qa/`, `docs/look/`, `docs/prototypes/`, the devlog before 3150 and the
   code-specific answers in `docs/decisions.md`. A design page is a starting point for its rule when the backlog cites it, never
-  for its numbers or its file names. Build nothing only because one of them says so.
+  for its numbers or its file names. Build nothing only because one of them says so. One page in `docs/design/` is this
+  game's own: `three-ways-to-fight.md` (Session 3167), the grammar that backlog 1.5 to 1.7 are built from.
 - **The routines are paused** (all ten, 7 Dec 2026) and stay off until Michael approves new prompts for this game. Never switch
   one on with its old prompt. The Studio Floor's pace and Deep Work switches for The Old Gates would do exactly that.
 - **Michael's calls on the plan** are in `docs/backlog.md` section 7, answered and open, and in `docs/decisions.md` in his

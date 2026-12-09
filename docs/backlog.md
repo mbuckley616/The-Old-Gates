@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3166 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3167 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -202,9 +202,9 @@ learnt there is reused by every later region.
 - ~~**1.3 A curve for a smaller world.** [systems] His complaint was that levelling was too slow (#2059: quests pay toward
   the level, cheaper first levels). Proposed, to be tuned by play: the vale ends near level 7 with a best skill near 40, and
   Act I ends with one near 75, so the double jump arrives before the story's middle.~~ — done, Session 3166 (level 7, Blade 39; `?curve`).
-- **1.4 Three whole ways to fight.** [systems] One page before 1.5 to 1.7 are built, put to Michael: steel, the bow and the
+- ~~**1.4 Three whole ways to fight.** [systems] One page before 1.5 to 1.7 are built, put to Michael: steel, the bow and the
   staff share one grammar (a quick act, a held act, a guard, a roll), and each can carry a character alone. His 7 Dec note:
-  "we need to figure out adding ranged combat and magic in general".
+  "we need to figure out adding ranged combat and magic in general".~~ — done, Session 3167: `docs/design/three-ways-to-fight.md`; 1.5 to 1.7 wait on its three calls.
 - **1.5 Weapons by family.** [systems] [bodies] Sword, dagger, axe or mace, two-hander: each its own chain, heavy blow and
   reach. Shield or torch in the off hand. A sheath button; the off hand stays out (#399).
 - **1.6 The bow.** [systems] Aimed over the shoulder, a draw you hold, arrows you get back. Game in the Greywood; the
