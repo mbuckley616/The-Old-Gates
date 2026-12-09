@@ -179,10 +179,14 @@ first word is at the ring. A mage needs something to cast from the first minute.
    staff; then the wand and its off hand. *The staff in the hand is in, Session 3171 (jump: `mage`), and the wand, Session 3178 (jump: `wand`). The torch for
    its other hand is in, Session 3179 (jump: `torch`): held where a shield is, it lights what is near and guards nothing.*
 4. **1.5, weapons by family**: each a row of the same table. *The dagger is in, Session 3180 (jump: `dagger`): a family
-   differs in handling and not in harm by the second, as staff and wand do, and its row says how close its step stops (`near`). The axe and the mace share a row, Session 3181 (jump: `axe`): fewer
+   differs in handling, and its row says how close its step stops (`near`). **For steel a family differs in harm as
+   well** (his note on the dagger and his B on the two-hander, both 9 Dec; Session 3187): by the second, against a sword
+   of the same iron, a dagger does about a sixth less and a two-hander about a fifth more; the axe and the mace are
+   the sword's equal, and the blow that answers a turned one is the same in every hand. The staff and the wand keep
+   his B on #1111: alike in harm. The axe and the mace share a row, Session 3181 (jump: `axe`): fewer
    blows, each of them more, and harder on a foe's footing. The two-hander is in, Session 3182 (jump: `greatsword`):
    both hands, the slowest blows and the longest, nothing held beside it. Whether both hands should also do more harm
-   is put to Michael in that session's devlog. The sheath button is in, Session 3183 (`X`; jump: `torch`): the weapon
+   was put to Michael in that session's devlog, and he answered that they should, by a fifth. The sheath button is in, Session 3183 (`X`; jump: `torch`): the weapon
    away or out by hand, the other hand left alone. That is all of 1.5.*
 5. **The test.** `src/curve.js` gains an archer and a mage who play the route the fighter plays. Stage 1's "without
    borrowing from the others" becomes a table: three ways from the crypt to the keeper, ending within a level of each
