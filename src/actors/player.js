@@ -28,7 +28,7 @@ export class Player extends Actor {
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0;
-    this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
+    this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.ward = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
   }
   // the body is rebuilt when what it wears changes
@@ -111,11 +111,12 @@ export class Player extends Actor {
     this.gliding = this.canGlide && ctl && !this.grounded && this.mode === 'move' && I.down('jump') && !this.glideOut && this.wet < 0.1
       && (this.gliding || (this.vel.y <= 0 && this.airT > 0.18 && this.mp > GLIDE.start));
     if (!this.gliding) this.glideTurn = 0;
-    /* magicka is a mage's breath (three-ways-to-fight.md, his A): with a staff in the hand, a second after the last of
-       it was spent and with both feet down, it comes back at a fighting pace, and at a third of that behind a raised
-       ward, as breath does behind a guard. In any other hand, in the air, or sooner, it trickles as it always did */
+    /* magicka is a mage's breath (three-ways-to-fight.md, his A): with a staff or a wand in the hand, a second after the
+       last of it was spent and with both feet down, it comes back at a fighting pace, and at a third of that behind a
+       raised ward, as breath does behind a guard (behind a shield it is the breath that slows). In any other hand, in
+       the air, or sooner, it trickles as it always did */
     if (this.gliding || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
-    if (!this.gliding) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > 1 ? (this.block ? 16 / 3 : 16) : this.mpRegen || 1.2) * dt);
+    if (!this.gliding) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > 1 ? (this.block && this.ward ? 16 / 3 : 16) : this.mpRegen || 1.2) * dt);
     this.iframe = false;
     if (this.grounded) this.coyote = 0.1; else this.coyote -= dt;
     if (this.armed && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
@@ -123,7 +124,7 @@ export class Player extends Actor {
 
     if (this.mode === 'move') {
       /* a ward is paid in magicka, and with none the word does not answer: there is no guard */
-      this.block = ctl && I.down('block') && this.grounded && !(h.fuel === 'mp' && this.mp < 1);
+      this.block = ctl && I.down('block') && this.grounded && !(this.ward && this.mp < 1);
       if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !this.inCombat());
       let sp = (this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.wet > 0.45) sp *= 0.5;

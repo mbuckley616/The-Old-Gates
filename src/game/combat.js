@@ -69,7 +69,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
       return 'parry';
     }
     /* a ward is a guard paid in magicka: harm for harm what a block costs in breath, out of a smaller purse */
-    const big = def.big ? 1.5 : 1, ward = !!(tgt.hand && tgt.hand.fuel === 'mp');
+    const big = def.big ? 1.5 : 1, ward = !!tgt.ward;
     if (tgt.team === 'player') {
       const cost = dmg * 0.95 * big * (tgt.guardCost || 1); if (ward) { tgt.mp -= cost; tgt.mpT = G.t; } else { tgt.stam -= cost; tgt.stamT = G.t; }
       const chip = dmg * (1 - (tgt.blockRate || 0.8)); if (chip > 0.5) { tgt.hp = Math.max(1, tgt.hp - chip); }

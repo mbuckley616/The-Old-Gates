@@ -218,12 +218,13 @@ export const Play = {
     G.on('loose', (who, a) => {
       if (who !== p) return; const d = a.def, to = new V3(), k = clamp((a.charge - 1) / 1.2, 0, 1);
       if (d.word) {
-        /* a cast (1.7) is paid for as it leaves, and leaves the staff's head as the word cut there: straight, at a dart's pace */
-        const w = carved(), cost = p.castCost(d), head = new V3(); if (!w || p.mp < cost) { say('deny'); return; }
+        /* a cast (1.7) is paid for as it leaves, and leaves the staff's head or the wand's tip as the word cut there:
+           straight, at its own pace. A gathered one is a burst from a staff and one heavy bolt from a wand */
+        const w = carved(), cost = p.castCost(d), head = new V3(), heavy = !!d.burst || !!d.heavy; if (!w || p.mp < cost) { say('deny'); return; }
         p.mp -= cost; p.mpT = G.t; if (!p.anim.blade(_a, head)) p.anim.hand(1, head);
         if (!a.aim || a.aim.dead) aimPoint(to); else a.aim.centre(to);
-        Shots.loose(p, head, Shots.aim(head, to, d.speed, new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg, post: d.post, stop: d.burst ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: d.burst, color: w.color }, a.charge);
-        say(d.burst ? 'spell_cast' : 'dart', p.pos, d.burst ? 0.5 + k * 0.4 : 0.8); return;
+        Shots.loose(p, head, Shots.aim(head, to, d.speed, new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg, post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: d.burst, heavy: !!d.heavy, color: w.color }, a.charge);
+        say(heavy ? 'spell_cast' : 'dart', p.pos, heavy ? 0.5 + k * 0.4 : 0.8); return;
       }
       if (!take('arrow', 1)) return; const from = p.anim.hand(-1, new V3()), v = d.speed + ((d.full || d.speed) - d.speed) * k, vel = new V3();
       /* a shot you point leaves on the line you point it on, from the bow to what the mark is on, with nothing added: it
@@ -242,8 +243,8 @@ export const Play = {
       g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.scale(1, 1.12, 1);
       wardM = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); wardM.visible = false; G.scene.add(wardM);
     }
-    G.on('parry', (tgt) => { if (tgt === p && p.hand.fuel === 'mp') wardK = 1; });
-    G.on('blocked', (tgt) => { if (tgt === p && p.hand.fuel === 'mp') wardK = Math.max(wardK, 0.45); });
+    G.on('parry', (tgt) => { if (tgt === p && p.ward) wardK = 1; });
+    G.on('blocked', (tgt) => { if (tgt === p && p.ward) wardK = Math.max(wardK, 0.45); });
     for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffa050, 0, 22, 2); l.castShadow = false; G.scene.add(l); lights.push(l); }
 
     G.on('talkClose', () => { G.talking = false; if (p.mode === 'talk') p.mode = 'move'; p.faceTo = null; G.cam.release(); if (!G.panelOpen && G.started && !p.dead) Input.capture(); });
@@ -285,7 +286,7 @@ export const Play = {
     if (!G.started) { G.prompt = null; mixT -= real; if (mixT <= 0 && G.sound && G.sound.ready) { mixT = 0.5; G.sound.music('title'); G.sound.ambience({ wind: 0.5, birds: 0.4, river: 0, night: 0, cave: 0, fire: 0 }); } return; }
     Shots.update(dt);
     /* the staff: light gathers at its head while a cast is held, and the ward stands before the body while it is up */
-    const act = p.act, cw = carved(), up = !!cw && p.block && !p.dead; wardK = Math.max(0, wardK - dt * 3.5);
+    const act = p.act, cw = carved(), up = !!cw && p.ward && p.block && !p.dead; wardK = Math.max(0, wardK - dt * 3.5);
     if (cw && act && act.def.word && act.def.drawn && !act.fired && act.t >= act.def.hold - 0.06 && p.anim.blade(_a, _b)) G.fx.mote(_b, cw.color, clamp(act.held / 0.5, 0, 1));
     if (wardM) { wardM.visible = up || (!!cw && wardK > 0); if (wardM.visible) { wardM.position.set(p.pos.x + p.fx * 0.74, p.pos.y + 1.12, p.pos.z + p.fz * 0.74); wardM.rotation.y = p.yaw; wardM.scale.setScalar(1 + wardK * 0.35); wardM.material.opacity = (up ? 0.3 + 0.06 * Math.sin(G.t * 9) : 0) + wardK * 0.7; } }
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }

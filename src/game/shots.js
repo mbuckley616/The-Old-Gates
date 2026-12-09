@@ -2,7 +2,8 @@
 // Things that fly. An arrow leaves the bow, falls a little on its way, and is a blow where it lands: combat.js's strike
 // resolves it, so a shield, a roll and a turn answer an arrow as they answer a blade (docs/design/three-ways-to-fight.md).
 // One that misses stays where it stuck, to be had back by walking over it. A dart from a staff (1.7) is the same thing
-// made of light: it does not fall, leaves nothing behind, and one that was gathered bursts where it lands.
+// made of light: it does not fall, leaves nothing behind, and one that was gathered bursts where it lands. A wand's
+// gathered cast is one heavy bolt: no burst, and a harder landing.
 import { G, say } from './ctx.js';
 import { strike } from './combat.js';
 import { S, give } from './state.js';
@@ -20,7 +21,7 @@ const targets = (att) => (att.team === 'player' ? G.foes : G.player ? [G.player]
 const along = (m, v) => { _d.copy(v).normalize(); m.quaternion.setFromUnitVectors(_fwd, _d); };
 const drop = (s) => { if (s.m) s.m.parent?.remove(s.m); };
 // a dart that has met something is gone in a puff of its own light
-function spent(s) { G.fx?.burst(s.p, s.def.color, 14, 3, 0.08); say('dart_hit', s.p, 0.6); }
+function spent(s) { if (s.def.heavy) { G.fx?.burst(s.p, s.def.color, 30, 5, 0.12); say('spell_hit', s.p, 0.8); G.cam?.shake(0.12); } else { G.fx?.burst(s.p, s.def.color, 14, 3, 0.08); say('dart_hit', s.p, 0.6); } }
 // a gathered cast is a blow to everything of the other side within its width, from where it landed
 function burst(s) {
   const r = s.def.burst, a = { n: s.n, charge: s.charge };
@@ -69,7 +70,7 @@ export const Shots = {
         }
         if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { if (s.def.burst) burst(s); else if (s.def.dart) spent(s); else stick(s); done = true; }
       }
-      if (!done) { s.t += dt; if (s.m) { s.m.position.copy(s.p); along(s.m, s.v); } else G.fx?.wake(s.p, s.def.color, s.def.burst ? 1.7 : 1); if (s.t > LIFE) { drop(s); done = true; } }
+      if (!done) { s.t += dt; if (s.m) { s.m.position.copy(s.p); along(s.m, s.v); } else G.fx?.wake(s.p, s.def.color, s.def.burst || s.def.heavy ? 1.7 : 1); if (s.t > LIFE) { drop(s); done = true; } }
       if (done) flying.splice(i, 1);
     }
     const p = G.player;

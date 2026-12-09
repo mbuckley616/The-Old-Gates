@@ -5,6 +5,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The next two pieces of stage 1: the wand and its off hand, then weapons by family (a local session, 2026-12-09)
+**The question.** With the four things he marked *Not right* fixed and on main (Sessions 3174 to 3177), the design page's build order (`docs/design/three-ways-to-fight.md`) has two pieces left before its test: the wand and its off hand (the second half of backlog 1.7), then weapons by family (1.5). The session that keeps the control room asked him: "Build the wand and the weapon families next?"
+
+Michael: **"Yes, go"** (2026-12-09, about 18:00 UTC, in chat with that session, which relayed it; a go to build, each session committed locally and pushed on a separate word of his). Built in Session 3178: the wand (`HANDS.wand`, the `old_wand`, jump `wand`). *The session's readings, each a first guess:* "quicker" is a dart that leaves at 0.15 s where the staff's leaves at 0.2; "flies half as far again" is a dart at 45 metres a second where the staff's is 30, so half as far again in a dart's three seconds; the "single heavy bolt" is the staff's gathered harm and cost in one body with no burst; a wand with no shield beside it guards with a ward as the staff does, and with a shield the shield is the guard, paid in stamina; nothing in the vale sells a wand or a staff yet, as before (what is laid on you is 1.1's). His note of 9 Dec on the staff is kept for the wand: cast at a walk, three motions to a run of darts.
+
 ### The views beside their concept art: which pictures are lined up (a local session, 2026-12-09)
 **The question.** Session 3158 fixed eight views of the vale and the gate and laid each beside a panel of the art direction sheet (P10b, OG-147); the sheets were put to his eyes on the control room.
 

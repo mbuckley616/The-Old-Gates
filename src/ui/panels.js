@@ -5,6 +5,7 @@ import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { S, ITEMS, CARVED, SKILLS, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
+import { handOf } from '../game/moves.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
 import { JUMPS } from '../game/jumps.js';
@@ -102,6 +103,8 @@ function stats(id) {
     /* the weapon's number is what it does at skill 50: this is what it does at yours */
     out.push(['In your hand', Math.round(it.dmg * harmK(lv)) + ' (' + SKILLS[sk].name + ' ' + lv + ')']);
     if (it.word && CARVED[it.word]) out.push(['Cut with', CARVED[it.word].name + ', “' + CARVED[it.word].gloss + '”']);
+    /* what it leaves the other hand free for: a thing of both hands leaves a shield slung */
+    out.push(['Held in', handOf(it).two ? 'both hands' : 'one hand']);
     if (it.post) out.push(['Weight of blow', '+' + Math.round((it.post - 1) * 100) + '%']);
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);

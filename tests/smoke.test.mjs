@@ -119,6 +119,30 @@ try {
   t.check('a dart from the staff is a blow paid in magicka, and so is its ward; it is cast at a walk, and the next dart of a run is another motion', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid > 3.5 && staff.paid <= 5
     && staff.after2s > 15 && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel' && staff.second === 'dart2' && staff.walked > 1.5 && staff.walked < staff.ran - 1.5, JSON.stringify(staff));
 
+  // the wand (1.7, Session 3178): the staff's word from one hand. Its dart leaves sooner and flies faster than the staff's and
+  // does the same harm; held, it is one bolt and no burst; with no shield its guard is a ward, and with one the shield is the
+  // guard, paid in stamina with the magicka untouched
+  const wand = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { MOVES } = await import('/src/game/moves.js'), { Shots } = await import('/src/game/shots.js'), { strike } = await import('/src/game/combat.js'), p = G.player, f = G.foes.find((x) => x.id === 'road:1'), was = G.S.c.equip.weapon;
+    const near = G.foes.filter((x) => x.id.startsWith('road:')), saw = near.map((x) => x.sight); for (const x of near) x.sight = 0;
+    const y = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); G.go(f.pos.x + Math.sin(y) * 12, f.pos.z + Math.cos(y) * 12, y); f.hp = f.hpMax;
+    St.give('old_wand', 1, true); St.equip('old_wand'); G.run(20, 1 / 60); G.cam.yaw = p.yawTo(f); p.target = f; p.mp = p.mpMax;
+    const out = { row: p.hand.name, two: !!p.hand.two, ward: p.ward, hp: f.hp, staff: [MOVES.dart.loose, MOVES.dart.speed, MOVES.dart.dmg, MOVES.dart.mp, MOVES.gather.dmg, MOVES.gather.mp].join() }; let n = 0;
+    G.tap('attack'); out.move = p.act && p.act.def.name; out.like = [p.act.def.dmg, p.act.def.mp, MOVES.bolt.dmg, MOVES.bolt.mp].join(); while (!Shots.flying.length && n++ < 40) G.run(1, 1 / 60);
+    out.leaves = +p.act.t.toFixed(2); out.fast = Shots.flying[0] ? Math.round(Shots.flying[0].v.length()) : 0; n = 0; while (f.hp === out.hp && n++ < 120) G.run(1, 1 / 60);
+    out.hurt = f.hp < out.hp; out.paid = +(p.mpMax - p.mp).toFixed(1);
+    /* held and let go: one bolt in the air, and nothing that bursts */
+    Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; G.run(20, 1 / 60); G.hold('attack', true); G.run(60, 1 / 60); out.held = p.act && p.act.def.name; G.hold('attack', false);
+    n = 0; while (!Shots.flying.length && n++ < 40) G.run(1, 1 / 60); out.bolt = Shots.flying.length === 1 && Shots.flying[0].def.heavy && !Shots.flying[0].def.burst;
+    Shots.clear(); p.act = null; p.mode = 'move'; G.run(20, 1 / 60);
+    const guard = () => { p.mp = p.mpMax; p.stam = p.stamMax; p.hp = p.hpMax; p.yaw = p.yawTo(f); p.block = true; p.parryT = -9; const how = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n: 9100 + p.swingN++, charge: 1 }, p.centre(new THREE.Vector3())); p.block = false; return [how, p.mp < p.mpMax ? 'magicka' : '', p.stam < p.stamMax ? 'stamina' : ''].filter(Boolean).join(' '); };
+    out.alone = guard(); St.give('round_shield', 1, true); St.equip('round_shield'); out.shield = [p.shield, p.ward, p.blockRate].join(); out.beside = guard();
+    St.take('round_shield', 1); St.equip(was); near.forEach((x, i) => { x.sight = saw[i]; }); p.target = null; Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; p.stam = p.stamMax; p.hp = p.hpMax; out.back = p.hand.name + ' ' + p.ward; return out;
+  });
+  t.check('a wand casts the staff’s word from one hand: a quicker, faster dart of the same harm, one bolt when held, and a shield beside it is the guard', wand.row === 'wand' && !wand.two && wand.ward === true && wand.move === 'flick' && wand.hurt
+    && wand.staff === '0.2,30,0.8,5,1,14' && wand.like === '0.8,5,1,14' && wand.leaves < 0.19 && wand.fast === 45 && wand.paid > 3.5 && wand.paid <= 5 && wand.held === 'bolt' && wand.bolt
+    && wand.alone === 'block magicka' && wand.shield === 'true,false,1' && wand.beside === 'block stamina' && wand.back === 'steel false', JSON.stringify(wand));
+
   // a foe's turns are its own (Session 3173): when it looks up, which way it circles, where it wanders, the breath its hands
   // follow. Spawned twice on one day it begins the same way twice, which is what lets tools/curve.mjs print the same table twice
   const turns = await page.evaluate(async () => {

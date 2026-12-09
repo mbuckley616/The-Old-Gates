@@ -332,6 +332,12 @@ function makeHeld(kind) {
     parts.push(boxg(0.032, 0.034, 1.56, 0, 0, 0.17, 0x77705f), boxg(0.044, 0.044, 0.05, 0, 0, -0.6, 0x2a1c12), boxg(0.054, 0.058, 0.15, 0, 0, -0.68, 0x6a6354),
       boxg(0.058, 0.014, 0.085, 0, 0, -0.68, 0xf1e6b8), boxg(0.014, 0.062, 0.085, 0, 0, -0.68, 0xf1e6b8), boxg(0.04, 0.04, 0.05, 0, 0, 0.93, 0x4a4d52));
     extra = { staff: true };
+  } else if (kind === 'wand') {
+    // a forearm of the staff's ash: a bound grip at the origin, and near the tip the same cut mark
+    len = 0.37;
+    parts.push(boxg(0.024, 0.026, 0.13, 0, 0, -0.005, 0x2a1c12), boxg(0.017, 0.018, 0.29, 0, 0, -0.215, 0x77705f), boxg(0.03, 0.03, 0.02, 0, 0, 0.068, 0x4a4d52),
+      boxg(0.026, 0.007, 0.05, 0, 0, -0.3, 0xf1e6b8), boxg(0.007, 0.027, 0.05, 0, 0, -0.3, 0xf1e6b8));
+    extra = { wand: true };
   } else if (kind === 'arrow') {
     // the point at the origin and the shaft behind it along +Z, so an arrow is placed by where its head is
     len = 0.72;

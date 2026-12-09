@@ -10,6 +10,7 @@ export const ITEMS = {
   wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', skill: 'blunt', dmg: 16, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
   old_staff: { name: 'Old Staff', type: 'weapon', mesh: 'staff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, as tall as you are. One plain mark is cut near its head, by a hand that was not yours.' },
+  old_wand: { name: 'Old Wand', type: 'weapon', mesh: 'wand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, the length of your forearm. The staff’s plain mark is cut near its tip, by a hand that was not yours.' },
   hunting_bow: { name: 'Hunting Bow', type: 'weapon', mesh: 'bow', hand: 'bow', skill: 'bow', dmg: 15, value: 55, desc: 'Ash, waxed and plain. It was made for deer, and has no opinion on what else it is pointed at.' },
   arrow: { name: 'Arrow', type: 'ammo', value: 1, desc: 'An ash shaft, a goose feather, a leaf of iron. Most can be had back from where they land.' },
   arrows: { name: 'Sheaf of Arrows', type: 'misc', value: 9, opens: ['arrow', 10], desc: 'Ten, tied with twine.' },
@@ -141,6 +142,8 @@ export function recalc(look) {
   p.hand = handOf(w);
   /* a thing that takes both hands leaves the shield slung: it stops nothing, and the hand's own guard stands */
   const held = p.hand.two ? null : sh;
+  /* the guard is a ward, paid in magicka, when the hand casts and no shield is up beside it: a wand and a shield guard with breath */
+  p.ward = p.hand.fuel === 'mp' && !held;
   p.armor = (b ? b.armor * armourK(skill('armour')) : 0) + (held ? 0.03 : 0);
   p.blockRate = held ? held.block : perk('guard', 100) && !p.hand.two ? 1 : p.hand.guard;
   p.guardCost = (held ? held.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
