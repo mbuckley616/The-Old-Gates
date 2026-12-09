@@ -9,7 +9,7 @@ import { HumanAnim } from './anim.js';
 import { Cape } from './cape.js';
 import { MOVES, HANDS } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
-import { clamp, damp, dampAngle, angDelta, lerp, TAU } from '../core/util.js';
+import { clamp, damp, dampAngle, angDelta, lerp, TAU, rng } from '../core/util.js';
 
 const V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _c = new V3();
@@ -34,7 +34,7 @@ export class Player extends Actor {
   rebuild(spec) {
     if (spec) this.look = spec;
     if (this.rig) this.dispose();
-    this.rig = buildHuman(this.look); this.anim = new HumanAnim(this.rig);
+    this.rig = buildHuman(this.look); this.anim = new HumanAnim(this.rig, { r: rng('breath:you') });
     this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.shield ? heldItem('shield') : null);
     this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { say(this.wet > 0.1 ? 'step_water' : this.surface(), p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.dust(p, 2); } };
     G.scene.add(this.rig.root);

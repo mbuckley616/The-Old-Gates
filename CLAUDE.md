@@ -279,9 +279,13 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - A suite's check that sets `G.noDraw = false` when it ends turns drawing on for every check after it. The fights that
   follow are stepped by the thousand, each step is then a frame on software GL, and the suite's `reload` times out at
   30 s waiting for them (Session 3168: smoke, red twice before it was found). Leave `G.noDraw` as the check found it.
-- `node tools/curve.mjs` does not repeat: two runs of one build differ by a handful of blows, now and then by a death
-  and a level (foes circle and take turns on `Math.random`, and something on the real clock inside `G.step` draws on it
-  too, so seeding the page's chance is not enough; Session 3168). Judge a change to the curve on several runs.
+- `node tools/curve.mjs` prints the same table twice since Session 3173, and one unseeded roll in a fight ends that
+  silently. What keeps it: a foe's turns and a villager's walk come off streams of their own (`turns`); an animator that
+  can fight begins its breath from one too (the hands follow the breath and a blow follows the hands, so a phase offset
+  is not cosmetic there); and the run pins `G.t` as it begins (the clock runs under the title for as long as the machine
+  took to load, and a timer's rounding follows the clock's size). After changing what a foe or the fighter does, run it
+  twice with `--fights --raw` and `cmp` the two. One run is still one sample: judge a change to the curve on several
+  seeds (`--seed=N`), not one.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build

@@ -62,7 +62,10 @@ export class HumanAnim {
   constructor(rig, o = {}) {
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.scale = o.scale || 1;
     rig.root.scale.setScalar(this.scale);
-    this.phase = Math.random(); this.t = Math.random() * 20; this.feet = [mkFoot(1), mkFoot(-1)];
+    /* where its breath and its stride begin. The hands follow the breath and a blow follows the hands, so whoever can
+       fight is given a stream of its own (o.r) and the same fight goes the same way twice */
+    const r = o.r || Math.random;
+    this.phase = r(); this.t = r() * 20; this.feet = [mkFoot(1), mkFoot(-1)];
     this.cur = mkPose(); this.tgt = mkPose(); this.pitch = 0; this.hipsY = HIPY; this.fw = 0; this.f0 = new V3(); this.f1 = new V3(); this.fspace = 0;
     this.flx = 0; this.flz = 0; this.flvx = 0; this.flvz = 0; this.hy = 0; this.hp = 0; this.yawRate = 0; this.lastYaw = null; this.acc = 0; this.lastV = 0;
     this.item = null; this.shield = null; this.inHand = true; this.armed = 0; this.started = false; this.onStep = null;

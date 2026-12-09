@@ -102,9 +102,9 @@ function buildDeer(o) {
   return { root, mesh, bones: skel.bones, list: skel.list };
 }
 class WolfAnim {
-  constructor(rig, scale) {
+  constructor(rig, scale, r = Math.random) {
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = scale; rig.root.scale.setScalar(scale);
-    this.phase = Math.random(); this.t = Math.random() * 9; this.pitch = 0; this.fl = 0; this.flv = 0; this.roll = 0; this.hy = 0; this.cr = 0; this.hp = 0; this.np = 0;
+    this.phase = r(); this.t = r() * 9; this.pitch = 0; this.fl = 0; this.flv = 0; this.roll = 0; this.hy = 0; this.cr = 0; this.hp = 0; this.np = 0;
     this.hipY = this.b.hips.position.y;
   }
   flinch(dx, dz, k = 1) { this.flv += 4 * k; }
@@ -187,19 +187,22 @@ export class Foe extends Actor {
     this.k = k; this.type = o.kind; this.name = k.name; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 };
     this.sight = k.sight; this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
     this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
-    this.ai = 'idle'; this.aiT = Math.random() * 3; this.cool = 0; this.strafe = Math.random() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false;
+    /* its turns: when it first looks up, which way it circles and for how long, where it wanders. One stream a foe and a
+       day, so the same fight begun the same way goes the same way (the measuring run repeats, and a host could send it) */
+    const T = this.turns = rng('turn:' + o.id + ':' + S.w.day);
+    this.ai = 'idle'; this.aiT = T() * 3; this.cool = 0; this.strafe = T() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false;
     this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.arrows = 0;
-    this.goal = null; this.goalT = Math.random() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
+    this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     const R = rng('look:' + o.id);
     if (this.kind === 'wolf') {
       this.rig = buildWolf(o.kind === 'alpha' ? { fur: 0x4c4a48, dark: 0x2a2928, eye: 0xe8c040 } : R.pick([{ fur: 0x77746e, dark: 0x4a4844 }, { fur: 0x6a665e, dark: 0x3e3c38 }, { fur: 0x8a857a, dark: 0x55524c }]));
-      this.anim = new WolfAnim(this.rig, this.scale * R.range(0.95, 1.06));
+      this.anim = new WolfAnim(this.rig, this.scale * R.range(0.95, 1.06), T);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
-      this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)));
+      this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
     } else {
       const look = o.kind === 'warden' ? WARDEN : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
-      this.rig = buildHuman(look); this.anim = new HumanAnim(this.rig, { scale: this.scale });
+      this.rig = buildHuman(look); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T });
       const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
       this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null);
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
@@ -307,7 +310,7 @@ export class Foe extends Actor {
         const wait = this.cool > 0 || (tokens.size >= (this.boss ? 1 : 2) && !tokens.has(this)), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
         /* one who shoots holds its ground at range, closes only for a clear line, and gives ground to a blade */
         const f = rg ? (!this.clear || d > ring + 6 ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = d > ring + 5 ? k.run : k.fight * (f < 0 ? 0.8 : 1);
-        this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + Math.random() * 2.5; this.strafe = -this.strafe; }
+        this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + this.turns() * 2.5; this.strafe = -this.strafe; }
         const sd = wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
         let vx = (fx * f + fz * -sd) * sp, vz = (fz * f + fx * sd) * sp;
         for (const o of G.foes) { if (o === this || o.dead || o.zone !== this.zone) continue; const ox = this.pos.x - o.pos.x, oz = this.pos.z - o.pos.z, od = Math.hypot(ox, oz), rr = this.radius + o.radius + 0.5; if (od < rr && od > 0.01) { vx += ox / od * (rr - od) * 5; vz += oz / od * (rr - od) * 5; } }
@@ -326,7 +329,7 @@ export class Foe extends Actor {
     const k = this.k;
     if (k.idle === 'wander') {
       this.goalT -= dt;
-      if (this.goalT <= 0) { this.goalT = 3 + Math.random() * 7; const a = Math.random() * TAU, r = Math.random() * 6; this.goal = Math.random() < 0.6 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
+      if (this.goalT <= 0) { const T = this.turns; this.goalT = 3 + T() * 7; const a = T() * TAU, r = T() * 6; this.goal = T() < 0.6 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
       if (this.goal && this.steer(this.goal.x, this.goal.z, k.walk, dt) < 0.6) this.goal = null;
       if (!this.goal) { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); }
     } else { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); this.yaw = dampAngle(this.yaw, this.home.yaw, 3, dt); }
