@@ -574,10 +574,13 @@ function drip(L, t) {
 }
 
 // level: the layer's gain at mix 1. wet: its share of the hall. clock: seconds before its first event.
+// The wind and the river are beds, and sit under what tells you something: a blow, your own step, a wolf's voice.
+// They were 0.9 and 0.5, and on its bank the river was louder at the ear than a blow landing and 15 dB over your own
+// footsteps (his note of 9 Dec: "very loud compared to other effects"). First guesses, both
 const AMB = {
-  wind:  { level: 0.9,  wet: 0.05, build: buildWind, event: gust, clock: 1 },
+  wind:  { level: 0.22, wet: 0.05, build: buildWind, event: gust, clock: 1 },
   birds: { level: 1,    wet: 0.3,  event: birdCall, clock: 1.5 },
-  river: { level: 0.5,  wet: 0.04, build: buildRiver },
+  river: { level: 0.08, wet: 0.04, build: buildRiver },
   night: { level: 0.5,  wet: 0.25, build: buildNight, event: owl, clock: 9 },
   cave:  { level: 0.6,  wet: 0.8,  build: buildCave, event: drip, clock: 2 },
   fire:  { level: 0.55, wet: 0.06, build: buildFire },

@@ -5,6 +5,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The wind and the rushing water: brought down under the other sounds (a local session, 2026-12-09)
+**The question.** None was put to him: this is a note of his own, left in the control room's note box while he played.
+
+Michael: "Can we tweak the sound effects a bit, namely the wind/rushing water sound? It is very loud compared to other effects." (2026-12-09, 20:01 UTC, the control room's note box, note `nmxgk08c6`; read there by the session that built it) Built in Session 3190, as two numbers. Measured at the game's output, the river on its bank was louder than a blow landing and 16 dB over your own footstep on grass, and the wind was level with a wolf's bark eight metres off. The river is 16 dB down and the wind 12: on its bank the river is now level with a walking footstep and under everything else, and the wind is under the footstep. *The session's readings:* he gave no number, so both are first guesses; "rushing water" is the river's one sound, which is also all the falls have; it was not two sounds stacking, the river alone was the loudness; the hum under the ground is not touched, though by the meter it is now the loudest thing that plays without stopping (all of it below 160 Hz, which small speakers barely carry), and the birds, the night and the fire are as they were.
+
 ### Harm by family, for steel: the dagger less, the two-hander a fifth more (a local session, 2026-12-09)
 **The question.** Sessions 3180 to 3182 built the weapon families on one rule, carried from his answer on the staff and the wand (#1111): a family differs in handling and never in harm by the second. Each devlog named that as his to overrule, and Session 3182 asked it outright: "Should a two-hander do more harm than a one-handed weapon, for the shield it gives up?" **A**, equal by the second (the session's pick, and what was built). **B**, a premium in harm, about a fifth: the old game's Great Club (#2166) carried over. **C**, equal harm and a better guard.
 
