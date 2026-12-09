@@ -89,7 +89,7 @@ function use(it) {
 // ---- talk
 export function startTalk(id, npc, at) {
   const p = G.player, to = npc ? npc.pos : at;
-  p.mode = 'talk'; p.act = null; p.block = false; p.target = null; p.armed = false; p.faceTo = to; G.talking = true; G.prompt = null;
+  p.mode = 'talk'; p.act = null; p.block = false; p.target = null; p.armed = false; p.keepOut = false; p.faceTo = to; G.talking = true; G.prompt = null;
   const dx = to.x - p.pos.x, dz = to.z - p.pos.z, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l, zn = Zones[G.zone];
   const ty = npc ? npc.pos.y + 1.46 * npc.scale : to.y;
   let side = 1; _a.set(p.pos.x - fx * 1.6 - fz * 1.15, p.pos.y + 1.66, p.pos.z - fz * 1.6 + fx * 1.15);

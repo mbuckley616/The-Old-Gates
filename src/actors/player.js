@@ -28,7 +28,7 @@ export class Player extends Actor {
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0;
-    this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
+    this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
   }
   // the body is rebuilt when what it wears changes
@@ -83,6 +83,8 @@ export class Player extends Actor {
     if (t && def.lunge) { const room = this.dist(t) - t.radius - (this.hand.near || 1.05); a.lungeK = clamp(room / def.lunge[2], 0.08, 1); }
     return true;
   }
+  // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
+  sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
   castCost(def) { return (def.mp || 0) * (this.mpMod || 1); }
   // whether a move could begin now: what attack() refuses, asked without the refusal's cue
   canBegin(def) { return !(this.stam < 4 && def.stam) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
@@ -105,6 +107,10 @@ export class Player extends Actor {
     const tgt = this.target;
     if (ctl && I.pressed('lock')) { this.target = tgt ? null : this.pickTarget(); if (this.target) { this.armed = true; this.combatT = G.t; say('ui_tick'); } }
     if (ctl && I.pressed('walk')) this.walk = !this.walk;
+    /* the sheath button (his #399): the weapon is put away or drawn by hand. Drawn by hand it stays out until it is put
+       away by hand; drawn by a blow or a guard it goes back of itself when the fight is over, as before. What the off
+       hand holds is never put away by it */
+    if (ctl && I.pressed('sheath') && this.weapon && this.mode === 'move' && this.grounded && !I.down('block')) this.sheath(!this.armed);
     this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0;
     if (G.t - this.stamT > 0.75) this.stam = Math.min(this.stamMax, this.stam + (this.block ? 11 : 34) * this.regenK * dt);
     // the glide: in the air with jump held, once the leap has turned over. It ends on the ground, on letting go, or
@@ -121,7 +127,7 @@ export class Player extends Actor {
     if (!this.gliding) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > 1 ? (this.block && this.ward ? 16 / 3 : 16) : this.mpRegen || 1.2) * dt);
     this.iframe = false;
     if (this.grounded) this.coyote = 0.1; else this.coyote -= dt;
-    if (this.armed && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
+    if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
     let sprint = false;
 
     if (this.mode === 'move') {

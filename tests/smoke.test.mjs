@@ -183,6 +183,23 @@ try {
     && fam.axe.row === 'axe' && fam.mace === 'axe' && !fam.axe.two && fam.axe.guard === 0.7 && fam.axe.chain === 'hack,fell' && fam.axe.blow.name === 'chop' && fam.axe.blow.hurt && fam.axe.held === 'cleave'
     && fam.great.row === 'great' && fam.great.two && fam.great.len === 1.5 && fam.great.chain === 'mowback,crown' && fam.great.blow.name === 'mow' && fam.great.blow.hurt && fam.great.blow.gap > fam.steel.gap + 0.15 && fam.great.held === 'reap' && fam.back === 'steel', JSON.stringify(fam));
 
+  // the sheath button (his #399, Session 3183): drawn by hand the weapon stays out until it is put away by hand; a blow
+  // draws it as before, and then it goes back of itself when the fight is over
+  const sheath = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), p = G.player, out = {}, calm = () => { p.act = null; p.mode = 'move'; p.target = null; p.combatT = -99; G.run(5, 1 / 60); };
+    p.keepOut = false; calm(); out.rest = p.armed;
+    G.tap('sheath'); out.drawn = [p.armed, p.keepOut].join(); calm(); out.stays = p.armed;
+    G.tap('sheath'); out.away = [p.armed, p.keepOut].join();
+    G.tap('attack'); out.blow = p.armed; calm(); out.after = p.armed;
+    /* what the other hand holds is not put away with it: a torch stays in the hand, and alight */
+    const was = G.S.c.equip.shield, v = new THREE.Vector3(); St.give('torch', 1, true); St.equip('torch'); G.run(4, 1 / 60); const a = p.anim;
+    G.tap('sheath'); G.run(30, 1 / 60); G.tap('sheath'); G.run(40, 1 / 60);
+    out.off = [p.armed, p.off, a.flame(v), !!a.torch && a.torch.parent === a.b.handL, !!a.item && a.item.parent === a.b.hips].join();
+    St.take('torch', 1); if (was) St.equip(was); G.run(4, 1 / 60); return out;
+  });
+  t.check('the sheath button draws the weapon and keeps it out, and puts it away again; a blow draws it as before; a torch in the other hand stays out and alight', sheath.rest === false && sheath.drawn === 'true,true' && sheath.stays === true
+    && sheath.away === 'false,false' && sheath.blow === true && sheath.after === false && sheath.off === 'false,torch,true,true,true', JSON.stringify(sheath));
+
   // a foe's turns are its own (Session 3173): when it looks up, which way it circles, where it wanders, the breath its hands
   // follow. Spawned twice on one day it begins the same way twice, which is what lets tools/curve.mjs print the same table twice
   const turns = await page.evaluate(async () => {

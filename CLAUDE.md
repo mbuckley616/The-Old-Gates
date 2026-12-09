@@ -331,6 +331,8 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   took to load, and a timer's rounding follows the clock's size). After changing what a foe or the fighter does, run it
   twice with `--fights --raw` and `cmp` the two. One run is still one sample: judge a change to the curve on several
   seeds (`--seed=N`), not one.
+- Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
+  `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build
