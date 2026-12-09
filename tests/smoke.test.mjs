@@ -166,16 +166,17 @@ try {
     /* the wolf stands still for it: its turns are stopped, and given back after */
     const turn = f.update; f.update = () => {}; f.act = null; f.block = false;
     const y = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z));
-    const stand = (d) => { p.act = null; p.mode = 'move'; p.target = null; G.go(f.pos.x + Math.sin(y) * d, f.pos.z + Math.cos(y) * d, y); f.hp = f.hpMax; p.stam = p.stamMax; p.hp = p.hpMax; G.run(8, 1 / 60); p.target = f; };
+    const stand = (d) => { p.act = null; p.mode = 'move'; p.target = null; G.go(f.pos.x + Math.sin(y) * d, f.pos.z + Math.cos(y) * d, y); f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.stam = p.stamMax; p.hp = p.hpMax; G.run(8, 1 / 60); p.target = f; };
     /* one tap from 1.9 m: what the move is, whether it lands, and how far from the wolf's edge its step has left you */
     const blow = () => { stand(1.9); const hp = f.hp; G.tap('attack'); const name = p.act && p.act.def.name; let n = 0; while (p.act && n++ < 90) G.run(1, 1 / 60); return { name, hurt: f.hp < hp, gap: +(p.dist(f) - f.radius).toFixed(2) }; };
     const held = () => { stand(2.2); G.hold('attack', true); G.run(24, 1 / 60); const name = p.act && p.act.def.name; G.hold('attack', false); return name; };
     const out = { steel: blow() }, row = (id) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); const h = p.hand, o = { row: h.name, two: !!h.two, guard: h.guard, len: p.anim.item.userData.len, chain: [MOVES[h.quick].next, MOVES[MOVES[h.quick].next].next].join(), blow: blow(), held: held() }; St.equip(was); St.take(id, 1); return o; };
-    out.dagger = row('iron_dagger');
-    stand(12); f.update = turn; near.forEach((x, i) => { x.sight = saw[i]; }); p.target = null; p.act = null; p.mode = 'move'; out.back = p.hand.name; return out;
+    out.dagger = row('iron_dagger'); out.axe = row('wood_axe'); out.mace = row('iron_mace').row;
+    stand(12); f.update = turn; f.cool = Math.max(f.cool || 0, 0.3); near.forEach((x, i) => { x.sight = saw[i]; }); p.target = null; p.act = null; p.mode = 'move'; out.back = p.hand.name; return out;
   });
-  t.check('a weapon’s family is its row: the dagger’s cuts are its own, its held blow goes in behind the point, and its step stops closer than a sword’s', fam.steel.name === 'light1' && fam.steel.hurt && fam.dagger.row === 'dagger' && !fam.dagger.two && fam.dagger.guard === 0.5
-    && fam.dagger.len < 0.5 && fam.dagger.chain === 'slit,gut' && fam.dagger.blow.name === 'stab' && fam.dagger.blow.hurt && fam.dagger.blow.gap < fam.steel.gap - 0.15 && fam.dagger.held === 'pounce' && fam.back === 'steel', JSON.stringify(fam));
+  t.check('a weapon’s family is its row: the dagger’s cuts are its own and its step stops closer than a sword’s; an axe and a mace share a slower chain that is wound round when held', fam.steel.name === 'light1' && fam.steel.hurt && fam.dagger.row === 'dagger' && !fam.dagger.two && fam.dagger.guard === 0.5
+    && fam.dagger.len < 0.5 && fam.dagger.chain === 'slit,gut' && fam.dagger.blow.name === 'stab' && fam.dagger.blow.hurt && fam.dagger.blow.gap < fam.steel.gap - 0.15 && fam.dagger.held === 'pounce'
+    && fam.axe.row === 'axe' && fam.mace === 'axe' && !fam.axe.two && fam.axe.guard === 0.7 && fam.axe.chain === 'hack,fell' && fam.axe.blow.name === 'chop' && fam.axe.blow.hurt && fam.axe.held === 'cleave' && fam.back === 'steel', JSON.stringify(fam));
 
   // a foe's turns are its own (Session 3173): when it looks up, which way it circles, where it wanders, the breath its hands
   // follow. Spawned twice on one day it begins the same way twice, which is what lets tools/curve.mjs print the same table twice

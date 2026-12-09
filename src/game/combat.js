@@ -76,7 +76,8 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
       if (ward ? tgt.mp <= 0 : tgt.stam <= 0) { if (ward) tgt.mp = 0; else tgt.stam = 0; tgt.onStagger(1.15); }
       else { tgt.vel.x += kx * 2.6 * big; tgt.vel.z += kz * 2.6 * big; tgt.anim.flinch(kx, kz, 0.6 * big); }
     } else {
-      tgt.post += def.post * 13; tgt.postT = G.t;
+      /* a guard stops the harm of a blow and not its weight: what the weapon adds to that (a mace's 60%) is added here too */
+      tgt.post += def.post * 13 * (att.postK || 1); tgt.postT = G.t;
       if (tgt.post >= tgt.postMax) tgt.onStagger(2.2); else { tgt.vel.x += kx * 2; tgt.vel.z += kz * 2; tgt.anim.flinch(kx, kz, 0.6); }
     }
     G.fx?.spark(pt, 'block', 10); say(ward ? 'ward' : 'block', pt); G.hitstop = Math.max(G.hitstop, 0.045); G.cam?.shake(0.14 * big);
