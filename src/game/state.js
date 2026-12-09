@@ -45,8 +45,9 @@ export const SKILLS = {
 };
 for (const k in SKILLS) SKILLS[k].id = k;
 export const need = (lv) => 4 + lv * 0.8;
-// a level costs ten marks, and half the level more (Michael's B on #342); a mark is one rise in a major or a minor
-export const levelCost = (lv) => 10 + Math.floor(lv / 2);
+// a level costs ten marks, and half the level more (Michael's B on #342); the first five cost 5, 6, 7, 8 and 9 (his answer on
+// #2059). A mark is one rise in a major or a minor, and a quest finished pays some (mark(), below; what it pays: quests.js)
+export const levelCost = (lv) => (lv < 6 ? 4 + lv : 10 + Math.floor(lv / 2));
 // harm is the weapon's, times 0.6 to 1.4 by the skill that swings it: a weapon's number is what it does at skill 50
 export const harmK = (lv) => 0.6 + 0.8 * Math.min(Math.max(lv, 0), 100) / 100;
 export const FIST = 6;
@@ -141,6 +142,11 @@ export function recalc(look) {
 }
 
 // ---- practice
+// marks toward the level, and the word when they have earned it
+export function mark(n = 1) {
+  const was = levelDue(); S.c.marks += n;
+  if (!was && levelDue()) { G.emit('banner', 'You have grown', 'Rest, and the level is yours.'); say('levelup'); }
+}
 export function gain(k, amt) {
   const s = S.c.skills[k]; if (!s || s[0] >= 100) return;
   s[1] += amt;
@@ -148,7 +154,7 @@ export function gain(k, amt) {
     s[1] -= need(s[0]); s[0]++;
     G.emit('note', SKILLS[k].name + ' ' + s[0], 'skill'); say('skillup');
     const pk = SKILLS[k].perks.find((q) => q[0] === s[0]); if (pk) G.emit('banner', pk[1], SKILLS[k].name + ' ' + s[0] + ' — ' + pk[2]);
-    if (counts(k)) { const was = levelDue(); S.c.marks++; if (!was && levelDue()) { G.emit('banner', 'You have grown', 'Rest, and the level is yours.'); say('levelup'); } }
+    if (counts(k)) mark();
     recalc();
   }
   G.emit('skills');

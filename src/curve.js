@@ -1,0 +1,150 @@
+// The curve's run (backlog 1.3): a plain fighter plays the vale once through, every quest and every fight on its way, and
+// the character it has at each stop is told. The numbers of the curve (what a use pays, what a level costs, what a quest
+// pays: game/state.js and game/quests.js) are set against it and against Michael's own play.
+//   index.html?curve        watch it: the fights fought before you at the speed of play, the roads between them skipped, a
+//                           line for each stop (about seven minutes). ?curve=3 is three times the speed. &strikes=1,
+//                           &roll=0.6, &guard=0.1 and &sprint=0.3 change the fighter, as the tool's flags do.
+//   node tools/curve.mjs    measures it: the same steps with nothing drawn, and the whole table printed (ninety seconds)
+// The fights are the game's own, stepped at 1/60; the roads are counted, not walked (ten metres sprinted is one 'ran', as
+// the player's own step counts it). What the fighter cannot know is how a person plays: it never runs past a foe, it is
+// whole again before every fight, it gives up on a foe that has felled it four times, and it buys what the route tells it
+// to. It is a floor to tune from, and play is the judge. The run keeps save rows of its own (og2.curve), so the player's
+// save is never touched. This file is fetched only when one of the two asks for it (dev.js).
+import { G } from './game/ctx.js';
+import { S, SKILLS, need, levelCost, give, take, equip, gain, takeLevel, levelChoice } from './game/state.js';
+import { setStage, chooseSigil } from './game/quests.js';
+import { showZone } from './game/play.js';
+import { spawnFoes } from './actors/foes.js';
+import { Save } from './game/save.js';
+
+// the fighter: how many swings it puts into an opening (99: it never waits), how many blows in ten it means to roll through
+// and to meet with its guard (one in four of those a parry), the share of every road it sprints, and the speed it is
+// watched at (0: measured, nothing drawn)
+export const FIGHTER = { strikes: 2, roll: 0.45, guard: 0.3, sprint: 0.5, watch: 0 };
+
+// what is done between one rest and the next. A road is metres; a rest takes the level and brings the foes back, as it does.
+const NAVE = (a, b) => Array.from({ length: b - a }, (_, i) => ['fight', 'hall:' + (a + i)]);
+const ROAD_WOLVES = [['fight', 'road:0'], ['fight', 'road:1']];
+export const ROUTE = [
+  ['down to the village', [['road', 420], ['stage', 'out_of_dark', 100], ['trade', 2], ['stage', 'first_blood', 10]]],
+  ['Bram’s five', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ...NAVE(0, 5), ['zone', 'vale'], ['road', 660],
+    ['stage', 'first_blood', 100], ['wear', 'iron_sword'], ['stage', 'strange_markings', 5], ['trade', 3], ['rest']]],
+  ['the old wolf', [['stage', 'grey_wheat', 10], ['road', 490], ...[0, 1, 2, 3].map((i) => ['fight', 'den:' + i]), ['fight', 'alpha'], ['road', 490],
+    ['stage', 'grey_wheat', 100], ['wear', 'round_shield'], ['wear', 'leather_jerkin'], ['trade', 4], ['rest']]],
+  ['the watchtower', [['stage', 'strongbox', 10], ['road', 650], ...[0, 1, 2, 3].map((i) => ['fight', 'ruin:' + i]), ['fight', 'ruin:chief'], ['give', 'strongbox', 1],
+    ['road', 650], ['take', 'strongbox', 1], ['stage', 'strongbox', 100], ['trade', 3], ['rest']]],
+  ['Mira’s moonwort', [['stage', 'moonwort', 10], ['road', 300], ['give', 'moonwort', 6], ['take', 'moonwort', 6], ['stage', 'moonwort', 100],
+    ['stage', 'strange_markings', 10], ['trade', 4], ['rest']]],
+  ['the nave, to the keeper', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ...NAVE(0, 9)]],
+  ['the keeper', [['fight', 'warden'], ['sigil', 'seal'], ['zone', 'vale'], ['road', 660]]],
+  ['the vale’s end', [['stage', 'strange_markings', 100], ['stage', 'merchant_knows', 10], ['road', 200], ['stage', 'merchant_knows', 20], ['rest']]],
+];
+
+// a new character, and the run's hands on it: go(i) plays stop i of the route (-1: none) and tells the character as it then
+// stands, as a row of the table and as a line to read
+export function begin(o = {}) {
+  const opt = { ...FIGHTER, ...o };
+  Save.rows('og2.curve'); G.quick(); G.noDraw = true;
+  /* the HUD's small map is a canvas of its own, redrawn every tenth of a second of the game's time whether or not the
+     world is drawn. Minutes of play stepped in seconds queue thousands of those redraws on software GL, and the page
+     then waits on them for longer than the run. A measured run has nobody to read the map */
+  if (!opt.watch) G.hud.drawMini = () => {};
+  const c = S.c, p = G.player, t = { hits: 0, slips: 0, guards: 0, parries: 0, taken: 0, deaths: 0, secs: 0, lost: [], gone: [] }; let told = [];
+  G.on('hit', (att, tgt) => { if (att.team === 'player') t.hits++; else if (tgt.team === 'player') t.taken++; });
+  G.on('dodged', (tgt) => { if (tgt.team === 'player') t.slips++; });
+  G.on('blocked', (tgt) => { if (tgt.team === 'player') t.guards++; });
+  G.on('parry', (tgt) => { if (tgt.team === 'player') t.parries++; });
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // one step of the game. A measured run takes it at once and draws nothing; a watched one waits for the screen until the
+  // clock owes it a step, and draws the last step before it waits again
+  let owed = 0, seenAt = 0;
+  const step = async (dt = 1 / 60) => {
+    if (opt.watch) {
+      while (owed < 1) { const now = await new Promise((r) => requestAnimationFrame(r)); owed += seenAt ? Math.min(now - seenAt, 100) * 0.06 * opt.watch : 1; seenAt = now; }
+      owed -= dt * 60; G.noDraw = owed >= 1;
+    }
+    G.step(dt); G.noDraw = true;
+  };
+  const run = async (n, dt) => { for (let i = 0; i < n; i++) await step(dt); };
+  const press = async (a) => { G.hold(a, true); await step(); G.hold(a, false); };
+  // the fighter, after G.bot (dev.js): it closes and swings into an opening, and a blow it sees coming it means to roll
+  // through, meet with its guard or take. An opening is the start, and the moment after each of the foe's blows.
+  const duel = async (f, secs) => {
+    let seen = null, how = '', cool = 0, left = opt.strikes, idle = 0;
+    for (let i = 0; i < secs * 60 && !p.dead && !f.dead; i++) {
+      const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); G.cam.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z));
+      const a = f.act, due = a && a.def.hit ? a.def.hit[0] / (a.rate || 1) - a.t : 9; let fwd = false, side = false, block = false;
+      cool -= 1 / 60;
+      if (a !== seen) { if (!a) left = opt.strikes; seen = a; const r = rnd(); how = !a ? '' : r < opt.roll ? 'roll' : r < opt.roll + opt.guard * 0.75 ? 'guard' : r < opt.roll + opt.guard ? 'parry' : 'take'; }
+      /* a roll goes across the blow, not away from it: only a blow that reaches a rolling body is slipped. The game lets a
+         roll or a guard cut a swing short only once the swing may chain, so a fighter caught in its own swing takes the blow */
+      if (a && due > 0 && d < 5) {
+        if (how === 'roll' && due < 0.16 && cool <= 0) { side = true; G.hold('left', true); await press('dodge'); cool = 0.5; }
+        else if (how === 'guard' && due < 0.5) block = true;
+        else if (how === 'parry' && due < 0.12) block = true;
+      }
+      /* a foe that will not swing (staggered, or out of reach) is an opening too, after a second and a half of waiting */
+      idle = a || left > 0 ? 0 : idle + 1 / 60; if (idle > 1.5) { left = opt.strikes; idle = 0; }
+      if (!side && !block) { if (d > 2.0) fwd = true; else if (!a && left > 0 && p.mode === 'move' && !p.act && p.stam > 25) { await press('attack'); left--; } }
+      G.hold('forward', fwd); G.hold('block', block); if (!side) G.hold('left', false);
+      await step(); t.secs += 1 / 60;
+    }
+    G.hold('forward', false); G.hold('left', false); G.hold('block', false);
+  };
+  const whole = () => { p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; };
+  const DO = {
+    road: (m) => { for (let i = 0; i < Math.round(m * opt.sprint / 10); i++) G.emit('ran'); for (let i = 0; i < Math.round(m / 100); i++) G.emit('jumped'); t.secs += m * opt.sprint / 7.3 + m * (1 - opt.sprint) / 4.9; },
+    stage: (q, s) => setStage(q, s),
+    zone: async (name) => { if (G.zone !== name) { showZone(name); await run(20, 1 / 30); } },
+    wear: (id) => { give(id, 1, true); equip(id); },
+    give: (id, n) => give(id, n, true),
+    take: (id, n) => take(id, n),
+    trade: (n) => { for (let i = 0; i < n; i++) gain('speech', 0.5); },
+    sigil: (how) => chooseSigil(how),
+    rest: () => { whole(); spawnFoes(); takeLevel(); while (c.pending > 0) levelChoice('hp'); whole(); },
+    fight: async (id) => {
+      for (let tries = 0; tries < 4; tries++) {
+        const f = G.foes.find((x) => x.id === id); if (!f) { if (!t.gone.includes(id)) t.gone.push(id); return; } if (f.dead) return;
+        const s0 = t.secs; whole(); G.go(f.pos.x + 2.5, f.pos.z + 2.5, 0); G.cam.init = false; await run(6, 1 / 60); await duel(f, 120);
+        told.push(id + ' ' + Math.round(t.secs - s0) + 's ' + (p.dead ? 'the fighter fell' : f.dead ? 'won with ' + Math.round(p.hp) + ' of ' + p.hpMax : 'neither fell'));
+        if (p.dead) { t.deaths++; p.revive(p.pos.x, p.pos.z, 0); G.control = true; f.reset(); await run(20, 1 / 30); } else if (f.dead) { await run(40, 1 / 30); return; }
+      }
+      t.lost.push(id);
+    },
+  };
+  const ids = Object.keys(c.skills), lv = (k) => c.skills[k][0];
+  const tot = (k) => { let s = c.skills[k][1]; for (let l = 0; l < lv(k); l++) s += need(l); return s; };
+  const base = Object.fromEntries(ids.map((k) => [k, tot(k)]));
+  const best = () => { const k = ids.reduce((a, b) => (lv(b) > lv(a) ? b : a)); return SKILLS[k].name + ' ' + lv(k); };
+  const SHORT = { blade: 'Blade', blunt: 'Blunt', bow: 'Bow', guard: 'Guard', hand: 'Hand', athletics: 'Athl', acrobatics: 'Acro', armour: 'Arm', arcana: 'Arc', speech: 'Spch' };
+  const cells = (label, list) => label.padEnd(25) + list.map((s) => String(s).padStart(String(s).length > 6 ? 8 : 7)).join('');
+  const head = () => `the fighter swings ${opt.strikes > 20 ? 'without pause' : opt.strikes + ' to an opening'}, means to roll through ${opt.roll * 10} blows in ten and guard ${opt.guard * 10}; it sprints ${opt.sprint * 100}% of the road\n`
+    + cells('', ['level', 'marks', ...ids.map((k) => SHORT[k] || k), 'hits', 'slips', 'guards', 'parries', 'taken', 'deaths', 'mins']);
+  const go = async (i, show = {}) => {
+    const [label, steps] = i < 0 ? ['a new character', []] : ROUTE[i];
+    if (opt.watch && i >= 0) G.emit('banner', label, 'The fighter: level ' + c.level + ' · ' + best());
+    for (const [what, ...a] of steps) { await DO[what](...a); G.noDraw = true; }
+    const rows = [cells(label, [c.level, c.marks + '/' + levelCost(c.level), ...ids.map(lv), t.hits, t.slips, t.guards, t.parries, t.taken, t.deaths, Math.round(t.secs / 60)])];
+    if (show.fights) for (const f of told) rows.push('    ' + f);
+    if (show.raw) rows.push(cells('  practice', ['', '', ...ids.map((k) => +(tot(k) - base[k]).toFixed(1)), '', '', '', '', '', '', '']));
+    told = [];
+    return { table: rows.join('\n'), line: `${label}: level ${c.level}, ${c.marks} of ${levelCost(c.level)} toward the next · ${best()} · ${t.hits} blows landed, ${t.taken} taken, ${t.deaths} ${t.deaths === 1 ? 'fall' : 'falls'}` };
+  };
+  const end = () => (t.gone.length ? 'THE ROUTE NAMES FOES THE VALE NO LONGER HAS: ' + t.gone.join(' ') + ' (mend ROUTE in src/curve.js)\n' : '')
+    + (t.lost.length ? 'gave up on: ' + t.lost.join(' ') + ' (the route goes on as if it had fallen)\n' : '') + (G.errs.length ? G.errs.length + ' errors in the page: ' + G.errs.join(' | ').slice(0, 600) : '');
+  return { opt, go, head, end, stops: ROUTE.length };
+}
+
+// the run, watched: once the title is up it begins, and each stop's line is added to a slip in the corner
+export async function watch(o = {}) {
+  while (!(G.step && G.Panels && G.Panels.current === 'title')) await new Promise((r) => requestAnimationFrame(r));
+  const C = begin({ watch: 1, ...o }), slip = document.createElement('pre');
+  slip.style.cssText = 'position:fixed;left:14px;bottom:14px;margin:0;padding:10px 14px;max-width:62vw;white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace;color:#f3e9d2;background:rgba(20,14,8,.72);border-radius:6px;z-index:50;pointer-events:none';
+  document.body.appendChild(slip);
+  const lines = ['The curve’s run: a plain fighter plays the vale’s fights, at ' + C.opt.watch + '× the speed of play. The roads are skipped.'];
+  for (let i = -1; i < C.stops; i++) { slip.textContent = lines.join('\n'); lines.push((await C.go(i)).line); }
+  const last = C.end(); if (last) lines.push(last);
+  lines.push('The run is over. Your own save was not touched.'); slip.textContent = lines.join('\n');
+  /* the loop and the hands go back to whoever is watching */
+  G.noDraw = false; G.manual = false; G.testing = false;
+}

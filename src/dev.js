@@ -52,3 +52,13 @@ G.bot = (id, secs = 60, skill = 0.7) => {
   Input.sim('forward', false); Input.sim('back', false); G.noDraw = false;
   return { ...out, t: +out.t.toFixed(1), pHp: Math.round(p.hp), lost: Math.round(hp0 - p.hp), foeHp: Math.round(f.hp), foeDead: f.dead, pDead: p.dead, flasks: p.flasks };
 };
+
+// index.html?curve (?curve=3 for three times the speed): the fighter that measures the levelling curve plays the vale's fights
+// before you, a line for each stop (curve.js, backlog 1.3; `node tools/curve.mjs` is the same run with nothing drawn). It
+// keeps save rows of its own. &strikes=, &roll=, &guard= and &sprint= change the fighter. The file is fetched only when asked.
+const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+if (query.has('curve')) {
+  const o = { watch: Number(query.get('curve')) || 1 };
+  for (const k of ['strikes', 'roll', 'guard', 'sprint']) if (query.has(k)) o[k] = Number(query.get(k));
+  import('./curve.js').then((m) => m.watch(o)).catch((e) => console.error('curve', e));
+}
