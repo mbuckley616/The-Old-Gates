@@ -326,6 +326,12 @@ function makeHeld(kind) {
       const g = new THREE.BoxGeometry(0.026 * k, Math.hypot(y1 - y0, z1 - z0) + 0.004, 0.032 * k); g.rotateX(Math.atan2(z1 - z0, y1 - y0)); g.translate(0, (y0 + y1) / 2, (z0 + z1) / 2); parts.push(col(g, 0x8a6a42));
     }
     parts.push(boxg(0.032, 0.13, 0.038, 0, 0, 0, 0x2a1c12)); extra = { bow: true, tip: TIP, back: BACK };
+  } else if (kind === 'staff') {
+    // a pole along Z with the grip at the origin: the butt behind it (+Z), and before it the head with its one cut mark
+    len = 0.75;
+    parts.push(boxg(0.032, 0.034, 1.56, 0, 0, 0.17, 0x77705f), boxg(0.044, 0.044, 0.05, 0, 0, -0.6, 0x2a1c12), boxg(0.054, 0.058, 0.15, 0, 0, -0.68, 0x6a6354),
+      boxg(0.058, 0.014, 0.085, 0, 0, -0.68, 0xf1e6b8), boxg(0.014, 0.062, 0.085, 0, 0, -0.68, 0xf1e6b8), boxg(0.04, 0.04, 0.05, 0, 0, 0.93, 0x4a4d52));
+    extra = { staff: true };
   } else if (kind === 'arrow') {
     // the point at the origin and the shaft behind it along +Z, so an arrow is placed by where its head is
     len = 0.72;

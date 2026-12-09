@@ -68,17 +68,18 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
       if (!def.shot) att.onParried(tgt); G.emit('parry', tgt, att);
       return 'parry';
     }
-    const big = def.big ? 1.5 : 1;
+    /* a ward is a guard paid in magicka: harm for harm what a block costs in breath, out of a smaller purse */
+    const big = def.big ? 1.5 : 1, ward = !!(tgt.hand && tgt.hand.fuel === 'mp');
     if (tgt.team === 'player') {
-      tgt.stam -= dmg * 0.95 * big * (tgt.guardCost || 1); tgt.stamT = G.t;
+      const cost = dmg * 0.95 * big * (tgt.guardCost || 1); if (ward) { tgt.mp -= cost; tgt.mpT = G.t; } else { tgt.stam -= cost; tgt.stamT = G.t; }
       const chip = dmg * (1 - (tgt.blockRate || 0.8)); if (chip > 0.5) { tgt.hp = Math.max(1, tgt.hp - chip); }
-      if (tgt.stam <= 0) { tgt.stam = 0; tgt.onStagger(1.15); }
+      if (ward ? tgt.mp <= 0 : tgt.stam <= 0) { if (ward) tgt.mp = 0; else tgt.stam = 0; tgt.onStagger(1.15); }
       else { tgt.vel.x += kx * 2.6 * big; tgt.vel.z += kz * 2.6 * big; tgt.anim.flinch(kx, kz, 0.6 * big); }
     } else {
       tgt.post += def.post * 13; tgt.postT = G.t;
       if (tgt.post >= tgt.postMax) tgt.onStagger(2.2); else { tgt.vel.x += kx * 2; tgt.vel.z += kz * 2; tgt.anim.flinch(kx, kz, 0.6); }
     }
-    G.fx?.spark(pt, 'block', 10); say('block', pt); G.hitstop = Math.max(G.hitstop, 0.045); G.cam?.shake(0.14 * big);
+    G.fx?.spark(pt, 'block', 10); say(ward ? 'ward' : 'block', pt); G.hitstop = Math.max(G.hitstop, 0.045); G.cam?.shake(0.14 * big);
     G.emit('blocked', tgt, att, dmg);
     return 'block';
   }

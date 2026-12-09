@@ -3,7 +3,7 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, ITEMS, SKILLS, FIST, need, levelCost, levelDue, harmK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, FIST, need, levelCost, levelDue, harmK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
@@ -101,6 +101,7 @@ function stats(id) {
     const o = other('weapon'), sk = it.skill || 'blade', lv = skill(sk); out.push(['Damage', it.dmg, mine('weapon') ? 0 : it.dmg - (o ? o.dmg : FIST)]);
     /* the weapon's number is what it does at skill 50: this is what it does at yours */
     out.push(['In your hand', Math.round(it.dmg * harmK(lv)) + ' (' + SKILLS[sk].name + ' ' + lv + ')']);
+    if (it.word && CARVED[it.word]) out.push(['Cut with', CARVED[it.word].name + ', “' + CARVED[it.word].gloss + '”']);
     if (it.post) out.push(['Weight of blow', '+' + Math.round((it.post - 1) * 100) + '%']);
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);
