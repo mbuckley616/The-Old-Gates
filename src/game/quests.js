@@ -55,7 +55,7 @@ export const SPELLS = {
   caor: { name: 'Caor', gloss: 'ember', cost: 13, kind: 'bolt', power: 34, desc: 'The old word for a thing that burns as it falls.' },
 };
 export const SHOPS = {
-  bram: ['steel_sword', 'wood_axe', 'iron_sword', 'iron_dagger', 'hunting_bow', 'arrows'], barnaby: ['round_shield', 'torch', 'leather_jerkin', 'bread', 'apple'], mira: ['draught', 'tonic', 'ash_charm'], corwin: ['crown_mail', 'draught', 'tonic'],
+  bram: ['steel_sword', 'wood_axe', 'iron_mace', 'iron_sword', 'iron_dagger', 'hunting_bow', 'arrows'], barnaby: ['round_shield', 'torch', 'leather_jerkin', 'bread', 'apple'], mira: ['draught', 'tonic', 'ash_charm'], corwin: ['crown_mail', 'draught', 'tonic'],
 };
 
 // ---- what the choices do

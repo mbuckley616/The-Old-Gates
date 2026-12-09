@@ -179,7 +179,8 @@ first word is at the ring. A mage needs something to cast from the first minute.
    staff; then the wand and its off hand. *The staff in the hand is in, Session 3171 (jump: `mage`), and the wand, Session 3178 (jump: `wand`). The torch for
    its other hand is in, Session 3179 (jump: `torch`): held where a shield is, it lights what is near and guards nothing.*
 4. **1.5, weapons by family**: each a row of the same table. *The dagger is in, Session 3180 (jump: `dagger`): a family
-   differs in handling and not in harm by the second, as staff and wand do, and its row says how close its step stops (`near`).*
+   differs in handling and not in harm by the second, as staff and wand do, and its row says how close its step stops (`near`). The axe and the mace share a row, Session 3181 (jump: `axe`): fewer
+   blows, each of them more, and harder on a foe's footing.*
 5. **The test.** `src/curve.js` gains an archer and a mage who play the route the fighter plays. Stage 1's "without
    borrowing from the others" becomes a table: three ways from the crypt to the keeper, ending within a level of each
    other, none giving the keeper up. And each way gets a jump-in at the bridge, for his hands.

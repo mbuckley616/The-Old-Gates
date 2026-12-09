@@ -317,6 +317,10 @@ function makeHeld(kind) {
   } else if (kind === 'axe') {
     len = 0.8;
     parts.push(boxg(0.03, 0.035, 0.85, 0, 0, -0.34, 0x4a3320), boxg(0.02, 0.26, 0.16, 0, -0.1, -0.68, 0x8d9299), boxg(0.035, 0.06, 0.1, 0, 0.0, -0.68, 0x5a5f66));
+  } else if (kind === 'mace') {
+    /* a haft and a flanged iron head */
+    len = 0.74;
+    parts.push(boxg(0.03, 0.03, 0.66, 0, 0, -0.26, 0x4a3320), boxg(0.1, 0.1, 0.14, 0, 0, -0.66, 0x5a5f66), boxg(0.17, 0.028, 0.1, 0, 0, -0.66, 0x8d9299), boxg(0.028, 0.17, 0.1, 0, 0, -0.66, 0x8d9299), boxg(0.04, 0.04, 0.04, 0, 0, 0.08, 0x5a5f66));
   } else if (kind === 'greatclub') {
     len = 1.5;
     parts.push(boxg(0.05, 0.05, 1.0, 0, 0, -0.4, 0x3a2e24), boxg(0.2, 0.2, 0.62, 0, 0, -1.2, 0x4d4a48), boxg(0.26, 0.07, 0.07, 0, 0, -1.3, 0xd09a3a));

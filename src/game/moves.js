@@ -110,6 +110,38 @@ const K = {
     [0.24, 0.40, 1.12, 0.14, 0.05, 0.12, -0.99, -0.52, -0.04, 0.18],
     [0.33, 0.14, 1.28, -0.66, 0.00, 0.00, -1.00, 0.46, 0.24, 0.10],
     [0.44, 0.14, 1.27, -0.68, 0.00, -0.02, -1.00, 0.50, 0.24, 0.10], end(0.74)],
+  // an axe or a mace (1.5, Session 3181): the weight is at the far end, so every blow is raised first and comes down late.
+  // A chop from the right shoulder, a backhand across, then the whole arm over the head; held, it is wound round the body
+  chop: [
+    [0.00, 0.30, 1.00, -0.24, -0.18, 0.50, -0.85, 0.00, 0.00, 0.02],
+    [0.20, 0.44, 1.66, 0.22, 0.20, 0.70, 0.68, -0.60, -0.06, 0.02],
+    [0.28, 0.36, 1.62, -0.30, 0.00, 0.80, -0.60, -0.20, 0.08, 0.05],
+    [0.35, 0.10, 1.10, -0.60, -0.20, -0.35, -0.92, 0.32, 0.22, 0.10],
+    [0.42, -0.10, 0.80, -0.42, -0.35, -0.70, -0.62, 0.50, 0.26, 0.12],
+    [0.56, -0.08, 0.82, -0.36, -0.30, -0.62, -0.60, 0.42, 0.18, 0.08], end(0.76)],
+  hack: [
+    [0.00, -0.10, 0.80, -0.42, -0.35, -0.70, -0.62, 0.50, 0.26, 0.12],
+    [0.16, -0.34, 1.20, -0.08, -0.85, 0.30, 0.42, 0.78, 0.06, 0.06],
+    [0.26, -0.20, 1.24, -0.52, -0.62, 0.10, -0.78, 0.40, 0.10, 0.08],
+    [0.33, 0.20, 1.22, -0.62, 0.30, 0.02, -0.95, -0.10, 0.14, 0.09],
+    [0.40, 0.50, 1.16, -0.36, 0.85, -0.05, -0.50, -0.50, 0.12, 0.08],
+    [0.54, 0.48, 1.14, -0.28, 0.80, 0.00, -0.42, -0.42, 0.08, 0.06], end(0.76)],
+  fell: [
+    [0.00, 0.48, 1.14, -0.28, 0.80, 0.00, -0.42, -0.42, 0.08, 0.06],
+    [0.24, 0.30, 1.78, 0.24, 0.00, 0.62, 0.78, -0.30, -0.12, 0.00],
+    [0.33, 0.28, 1.74, -0.20, 0.00, 0.95, -0.30, -0.10, 0.04, 0.04],
+    [0.40, 0.22, 1.20, -0.66, 0.00, -0.20, -0.98, 0.18, 0.26, 0.14],
+    [0.47, 0.20, 0.74, -0.52, 0.00, -0.75, -0.66, 0.26, 0.34, 0.20],
+    [0.64, 0.20, 0.78, -0.46, 0.00, -0.66, -0.70, 0.20, 0.24, 0.14], end(0.9)],
+  cleave: [
+    [0.00, 0.30, 1.00, -0.24, -0.18, 0.50, -0.85, 0.00, 0.00, 0.02],
+    [0.30, 0.46, 1.32, 0.30, 0.55, 0.45, 0.70, -1.00, -0.04, 0.12],
+    [0.40, 0.46, 1.32, 0.30, 0.55, 0.45, 0.70, -1.04, -0.04, 0.13],
+    [0.48, 0.52, 1.24, -0.30, 0.85, 0.00, -0.52, -0.40, 0.12, 0.14],
+    [0.55, 0.10, 1.16, -0.62, -0.10, -0.02, -1.00, 0.30, 0.20, 0.14],
+    [0.62, -0.36, 1.10, -0.36, -0.92, -0.04, -0.40, 0.90, 0.22, 0.13],
+    [0.70, -0.40, 1.06, -0.02, -0.80, 0.00, 0.58, 1.12, 0.14, 0.10],
+    [0.92, -0.32, 1.02, -0.08, -0.78, 0.05, 0.34, 0.84, 0.08, 0.06], end(1.14)],
   flick: [
     [0.00, 0.30, 1.00, -0.24, -0.18, 0.50, -0.85, 0.00, 0.00, 0.02],
     [0.07, 0.30, 1.30, -0.16, -0.10, 0.95, 0.25, -0.18, -0.02, 0.02],
@@ -176,6 +208,14 @@ export const MOVES = {
   pounce: { keys: K.pounce, dur: 0.74, hit: [0.29, 0.42], chain: 0.5, stam: 16, dmg: 1.6, post: 1.4, lunge: [0.25, 0.4, 2.6], next: 'stab', sfx: 'swing_heavy', stop: 0.09, hold: 0.22, big: true },
   dash: { keys: slow(K.thrust, 0.14, 0, 0.85), dur: 0.56, hit: [0.16, 0.3], chain: 0.34, stam: 10, dmg: 1.1, post: 0.9, lunge: [0.08, 0.28, 3.0], next: 'slit', sfx: 'swing_light', stop: 0.06 },
   shiv: { keys: slow(K.thrust, 0.14, 0.06), dur: 0.72, hit: [0.22, 0.36], chain: 0.5, stam: 0, dmg: 3.2, post: 0, lunge: [0.14, 0.32, 1.4], next: 'stab', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
+  /* the axe's and the mace's: fewer blows, each of them more, and each harder on a foe's footing. The sword's equal by
+     the second. They carry no `light` or `third`: those are the Blade's perks, and this is Blunt's family */
+  chop: { keys: K.chop, dur: 0.76, hit: [0.3, 0.44], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.2, 0.38, 0.9], next: 'hack', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.16 },
+  hack: { keys: K.hack, dur: 0.76, hit: [0.27, 0.42], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.16, 0.34, 0.8], next: 'fell', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.14 },
+  fell: { keys: K.fell, dur: 0.9, hit: [0.36, 0.5], chain: 0.56, stam: 18, dmg: 2.05, post: 2.4, lunge: [0.26, 0.44, 1.0], next: 'chop', sfx: 'swing_heavy', stop: 0.1, heavyAt: 0.2, big: true },
+  cleave: { keys: K.cleave, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'chop', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
+  hew: { keys: slow(K.thrust, 0.14, 0.05), dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'hack', sfx: 'swing_heavy', stop: 0.09 },
+  brain: { keys: slow(K.fell, 0.24, 0.02), dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'chop', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
   flick: { keys: K.flick, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick2', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick2: { keys: K.flick2, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick3', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick3: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.3, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick', noHit: true, shot: true, word: true, heavyAt: 0.12 },
@@ -220,6 +260,8 @@ export const HANDS = {
   /* `near`: how close to a foe's edge a blow's step stops, which is the weapon's length in the hand. A sword's is 1.05 */
   steel: { quick: 'light1', held: 'heavy', moving: 'thrust', answer: 'riposte', guard: 0.8 },
   /* the shortest blade asks you in: its step stops closer, its guard turns half a blow, and it is back in hand first */
+  /* the weight at the far end: slower to come and worse to meet. A haft turns less of a blow than a blade's flat */
+  axe: { quick: 'chop', held: 'cleave', moving: 'hew', answer: 'brain', guard: 0.7, near: 1.0 },
   dagger: { quick: 'stab', held: 'pounce', moving: 'dash', answer: 'shiv', guard: 0.5, near: 0.62 },
   bow: { quick: 'snap', held: 'draw', moving: 'snap', answer: 'pointblank', guard: 0.4, two: true },
   /* `fuel`: what the acts and the guard are paid in. A ward stops the whole of a blow while there is magicka to pay */
