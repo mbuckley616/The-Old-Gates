@@ -69,3 +69,16 @@ export const MOVES = {
   w_charge: { keys: slow(K.thrust, 0.14, 0.9, 1.1), dur: 2.5, hit: [1.14, 1.5], dmg: 1.2, post: 2.4, lunge: [1.1, 1.5, 11], sfx: 'swing_heavy', stop: 0.12, tell: 1.14, range: 14, minRange: 6.5, two: true, armor: true, big: true },
 };
 for (const k in MOVES) MOVES[k].name = k;
+
+// What is in the hand decides what the buttons do (docs/design/three-ways-to-fight.md; Michael's A, 8 Dec 2026). A row
+// names the move each button begins: `quick` on a tap of attack, `held` on a hold of it or the heavy button, `moving`
+// out of a sprint or a roll, `answer` into an opened foe. `guard` is the share of a blow the thing itself stops when it
+// is raised with no shield. Steel's row is the game as built, and an empty hand fights by it too. The bow (1.6), the
+// staff and the wand (1.7) and each family of weapon (1.5) are further rows, which an item names in its `hand`. The
+// skill a blow raises stays with the weapon (`ITEMS[id].skill`): an axe and a sword share a row and raise different
+// skills. What a row's acts are paid in waits for the first row that is not paid in stamina (the staff, 1.7).
+export const HANDS = {
+  steel: { quick: 'light1', held: 'heavy', moving: 'thrust', answer: 'riposte', guard: 0.8 },
+};
+for (const k in HANDS) HANDS[k].name = k;
+export const handOf = (item) => HANDS[item && item.hand] || HANDS.steel;

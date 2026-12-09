@@ -50,6 +50,27 @@ try {
   });
   t.check('Bram talks and gives First Blood', talk.prompt === 'Talk to Bram' && talk.id === 'bram' && talk.quest && talk.quest.s === 10, JSON.stringify(talk));
 
+  // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
+  // stops the share of a blow its row says. Steel's row is the game as it was built. A second row, made here and taken
+  // away again, proves the row is what is read: on a tap, on the heavy button, out of a sprint and out of a roll.
+  const hand = await page.evaluate(async () => {
+    const M = await import('/src/game/moves.js'), St = await import('/src/game/state.js'), p = G.player, w = St.ITEMS[G.S.c.equip.weapon];
+    /* nothing is drawn here, and nothing after: the talk before this left the drawing off, and the fights that follow are
+       stepped by the thousand. Turned back on, every one of those steps is a frame the reload at the end waits for */
+    G.noDraw = true;
+    const still = () => { for (const k of ['forward', 'sprint']) G.hold(k, false); p.act = null; p.mode = 'move'; p.stam = p.stamMax; G.run(30, 1 / 60); };
+    const name = () => { const n = p.act && p.act.def.name; still(); return n; };
+    const tap = (btn) => { G.tap(btn); return name(); };
+    const sprint = () => { G.hold('forward'); G.hold('sprint'); G.run(50, 1 / 60); G.tap('attack'); return name(); };
+    const roll = () => { G.hold('forward'); G.tap('dodge'); G.run(26, 1 / 60); G.tap('attack'); G.run(12, 1 / 60); return name(); };
+    const all = () => { still(); G.cam.yaw += Math.PI; return [p.hand.name, tap('attack'), tap('heavy'), sprint(), roll(), p.blockRate].join(' '); };
+    const out = { steel: JSON.stringify(M.HANDS.steel), first: all() };
+    M.HANDS.other = { name: 'other', quick: 'light3', held: 'thrust', moving: 'light2', answer: 'heavy', guard: 0.4 }; w.hand = 'other'; St.recalc();
+    out.second = all(); delete w.hand; delete M.HANDS.other; St.recalc(); out.back = p.hand.name; return out;
+  });
+  t.check('the buttons do what the hand’s row says', hand.steel === '{"quick":"light1","held":"heavy","moving":"thrust","answer":"riposte","guard":0.8,"name":"steel"}'
+    && hand.first === 'steel light1 heavy thrust thrust 0.8' && hand.second === 'other light3 thrust light2 light2 0.4' && hand.back === 'steel', JSON.stringify(hand));
+
   const wolf = await page.evaluate(() => { const f = G.foes.find((x) => x.id === 'road:0'); G.go(f.pos.x + 3, f.pos.z + 3, 0); G.run(10, 1 / 60); return G.bot('road:0', 60); });
   t.check('a wolf can be fought and killed', wolf.foeDead && !wolf.pDead, JSON.stringify(wolf));
 

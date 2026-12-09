@@ -1,6 +1,7 @@
 // What a save holds, and the rules that change it: what you carry and wear, what you have practised, what you chose.
 // The character's part and the world's part are kept apart (S.c and S.w), so a friend could one day bring theirs to your world.
 import { G, say } from './ctx.js';
+import { handOf } from './moves.js';
 
 export const ITEMS = {
   rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rusty', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
@@ -123,8 +124,9 @@ export function recalc(look) {
   if (p.hpMax > hp0) p.hp += p.hpMax - hp0; p.hp = Math.min(p.hp, p.hpMax);
   p.power = (w ? w.dmg : FIST) * harmK(skill(weaponSkill()));
   p.postK = (w && w.post || 1);
+  p.hand = handOf(w);
   p.armor = (b ? b.armor : 0) + (sh ? 0.03 : 0);
-  p.blockRate = sh ? sh.block : perk('guard', 100) ? 1 : 0.8;
+  p.blockRate = sh ? sh.block : perk('guard', 100) ? 1 : p.hand.guard;
   p.guardCost = (sh ? sh.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
   p.parryBonus = perk('guard', 50) ? 0.06 : 0;
   p.rollCost = 17 * (perk('acrobatics', 100) ? 0.5 : perk('acrobatics', 25) ? 0.75 : 1);
