@@ -21,7 +21,7 @@ export const SITES = {
   wagon: { x: 41, z: 203, yaw: 2.2 }, post: { x: -9, z: 99 }, anvil: { x: -23.4, z: 127.6 },
   crypt: { x: 4, z: 566 }, shrine: { x: 14, z: 548 },
   camp: { x: 60, z: -392 }, gate: { x: 60, z: -437 }, door: { x: 60, z: -440 },
-  den: { x: 252, z: -244 }, ruin: { x: 540, z: -130 }, bridge: { x: 112, z: 30 },
+  den: { x: 252, z: -244 }, glade: { x: 175, z: -170 }, ruin: { x: 540, z: -130 }, bridge: { x: 112, z: 30 },
 };
 export const FOLK = {
   bram: { x: -22.2, z: 127.6, yaw: 1.2, name: 'Bram', title: 'Smith of Ashenmoor', gesture: 'hammer' },

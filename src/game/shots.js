@@ -50,7 +50,7 @@ export const Shots = {
           /* rolled through, it flies on; met by a guard or a turn, it falls spent at the feet; in the body, it stays there
              until the body falls */
           if (how === 'dodge') continue;
-          if (how === 'hit') { o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
+          if (how === 'hit') { if (o.team !== 'player') o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
           done = true; break;
         }
         if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { stick(s); done = true; }

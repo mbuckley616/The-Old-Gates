@@ -8,6 +8,7 @@ import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig
 import { HumanAnim } from './anim.js';
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
+import { Shots } from '../game/shots.js';
 import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, give, earn, flag } from '../game/state.js';
@@ -52,6 +53,54 @@ function buildWolf(o) {
   const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
   return { root, mesh, bones: skel.bones, list: skel.list };
 }
+// ---- the deer: the wolf's bones under a taller, lighter body, so the same gait carries it
+const DEER_BONES = [
+  ['hips', null, 0, 1.0, 0.36], ['spine', 'hips', 0, 1.01, 0.03], ['chest', 'spine', 0, 1.0, -0.3], ['neck', 'chest', 0, 1.1, -0.44], ['head', 'neck', 0, 1.46, -0.6],
+  ['tail', 'hips', 0, 1.04, 0.52], ['tail2', 'tail', 0, 0.98, 0.58],
+  ['flU', 'chest', 0.1, 0.92, -0.32], ['flL', 'flU', 0.1, 0.48, -0.31], ['frU', 'chest', -0.1, 0.92, -0.32], ['frL', 'frU', -0.1, 0.48, -0.31],
+  ['hlU', 'hips', 0.1, 0.94, 0.36], ['hlL', 'hlU', 0.1, 0.5, 0.45], ['hrU', 'hips', -0.1, 0.94, 0.36], ['hrL', 'hrU', -0.1, 0.5, 0.45],
+];
+function buildDeer(o) {
+  const B = new Builder(DEER_BONES), f = o.fur, d = o.dark, pale = 0xd9cfbd, hoof = 0x1c1512, horn = 0xcdbf9f, U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1];
+  B.tube([
+    { p: [0, 1.0, 0.54], ru: 0.07, rv: 0.1, w: ['hips', 1], c: pale },
+    { p: [0, 1.02, 0.38], ru: 0.15, rv: 0.185, w: ['hips', 1], c: f },
+    { p: [0, 1.0, 0.03], ru: 0.152, rv: 0.19, w: ['spine', 1], c: f },
+    { p: [0, 0.99, -0.3], ru: 0.158, rv: 0.2, w: ['chest', 1], c: f },
+    { p: [0, 1.03, -0.46], ru: 0.09, rv: 0.12, w: ['chest', 0.7, 'neck', 0.3], c: f },
+  ], { u: U, v: V, seg: 10 });
+  // the neck stands up out of the chest, so its rings lie across the neck and not across the body
+  B.tube([
+    { p: [0, 1.0, -0.4], ru: 0.1, rv: 0.12, w: ['chest', 0.6, 'neck', 0.4], c: f },
+    { p: [0, 1.2, -0.5], ru: 0.074, rv: 0.085, w: ['neck', 1], c: f },
+    { p: [0, 1.4, -0.58], ru: 0.062, rv: 0.07, w: ['neck', 0.5, 'head', 0.5], c: f },
+    { p: [0, 1.5, -0.6], ru: 0.058, rv: 0.06, w: H, c: f },
+  ], { u: U, v: [0, 0.41, 0.91], seg: 9 });
+  B.tube([
+    { p: [0, 1.5, -0.55], ru: 0.062, rv: 0.064, w: H, c: f },
+    { p: [0, 1.5, -0.68], ru: 0.07, rv: 0.07, w: H, c: f },
+    { p: [0, 1.47, -0.8], ru: 0.05, rv: 0.048, w: H, c: f },
+    { p: [0, 1.44, -0.9], ru: 0.034, rv: 0.032, w: H, c: d },
+    { p: [0, 1.435, -0.94], ru: 0.02, rv: 0.02, w: H, c: 0x16110f },
+  ], { u: U, v: V, seg: 8 });
+  /* a short tail hung straight down: the gait it shares with the wolf lifts a tail a little, and this one should only flick */
+  B.tube([{ p: [0, 1.05, 0.5], ru: 0.03, rv: 0.03, w: ['hips', 0.5, 'tail', 0.5], c: f }, { p: [0, 0.96, 0.53], ru: 0.03, rv: 0.026, w: ['tail', 1], c: pale }, { p: [0, 0.87, 0.52], ru: 0.01, rv: 0.01, w: ['tail2', 1], c: pale }], { seg: 6 });
+  for (const sx of [1, -1]) {
+    const x = 0.1 * sx, fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL';
+    B.box([0.088 * sx, 1.6, -0.59], [0.012, 0.055, 0.03], d, H, 0.4 * sx); B.box([0.06 * sx, 1.52, -0.74], [0.011, 0.012, 0.012], 0x100c0a, H);
+    B.tube([{ p: [x, 1.02, -0.32], ru: 0.06, rv: 0.085, w: ['chest', 0.5, fu, 0.5], c: f }, { p: [x, 0.84, -0.32], ru: 0.046, rv: 0.06, w: [fu, 1], c: f }, { p: [x, 0.48, -0.31], ru: 0.027, rv: 0.031, w: [fu, 0.5, fl, 0.5], c: f }, { p: [x, 0.14, -0.31], ru: 0.02, rv: 0.022, w: [fl, 1], c: d }, { p: [x, 0.04, -0.32], ru: 0.026, rv: 0.034, w: [fl, 1], c: hoof }, { p: [x, 0, -0.32], ru: 0.02, rv: 0.026, w: [fl, 1], c: hoof }], { seg: 7 });
+    B.tube([{ p: [x, 1.03, 0.36], ru: 0.07, rv: 0.11, w: ['hips', 0.5, hu, 0.5], c: f }, { p: [x, 0.8, 0.37], ru: 0.055, rv: 0.08, w: [hu, 1], c: f }, { p: [x, 0.5, 0.45], ru: 0.028, rv: 0.034, w: [hu, 0.5, hl, 0.5], c: f }, { p: [x, 0.16, 0.43], ru: 0.02, rv: 0.022, w: [hl, 1], c: d }, { p: [x, 0.04, 0.4], ru: 0.026, rv: 0.034, w: [hl, 1], c: hoof }, { p: [x, 0, 0.4], ru: 0.02, rv: 0.026, w: [hl, 1], c: hoof }], { seg: 7 });
+    if (o.antlers) {
+      B.tube([{ p: [0.04 * sx, 1.55, -0.6], ru: 0.015, rv: 0.015, w: H, c: horn }, { p: [0.11 * sx, 1.74, -0.56], ru: 0.012, rv: 0.012, w: H, c: horn }, { p: [0.17 * sx, 1.92, -0.6], ru: 0.005, rv: 0.005, w: H, c: horn }], { seg: 5 });
+      B.tube([{ p: [0.075 * sx, 1.64, -0.59], ru: 0.011, rv: 0.011, w: H, c: horn }, { p: [0.09 * sx, 1.7, -0.72], ru: 0.004, rv: 0.004, w: H, c: horn }], { u: U, v: V, seg: 5 });
+      B.tube([{ p: [0.11 * sx, 1.74, -0.56], ru: 0.01, rv: 0.01, w: H, c: horn }, { p: [0.1 * sx, 1.88, -0.47], ru: 0.004, rv: 0.004, w: H, c: horn }], { seg: 5 });
+    }
+  }
+  const skel = makeSkeleton(DEER_BONES), mesh = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
+  mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+  const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
+  return { root, mesh, bones: skel.bones, list: skel.list };
+}
 class WolfAnim {
   constructor(rig, scale) {
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = scale; rig.root.scale.setScalar(scale);
@@ -75,6 +124,7 @@ class WolfAnim {
       const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.6, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), snap = smooth(d.hit[0] - 0.1, d.hit[0] + 0.02, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.3, t));
       crouch = 0.17 * wind - 0.05 * snap; headP = -0.4 * wind + 0.55 * snap; neckP = -0.35 * wind + 0.4 * snap; tail = 0.25; snapK = 30;
     } else if (s.alert) { headP = 0.1; neckP = -0.12; tail = 0.05; crouch = 0.03; }
+    else if (s.graze) { neckP = -1.9; headP = -0.25; snapK = 3; }
     else if (v < 0.2) { headP = Math.sin(this.t * 0.4) * 0.15 - 0.1; }
     this.cr = damp(this.cr, crouch, snapK, dt); this.hp = damp(this.hp, headP, snapK, dt); this.np = damp(this.np, neckP, snapK, dt);
     this.roll = damp(this.roll, roll, 7, dt);
@@ -121,6 +171,11 @@ const KINDS = {
   alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
   bandit: { hp: 52, power: 9, posture: 45, armor: 0.1, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 17, leash: 46, keep: 2.6, gap: [0.9, 2.0], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [4, 14], loot: [['bread', 0.3], ['draught', 0.12]], idle: 'wander', name: 'Outlaw' },
   chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
+  // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. It has
+  // no answer up close, which is the way to kill it
+  archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3]], idle: 'wander', name: 'Outlaw Archer' },
+  // game: it does not fight. It runs from what it sees, and comes back when the wood is quiet
+  deer: { hp: 22, power: 0, posture: 30, radius: 0.42, height: 1.5, mass: 0.8, walk: 1.2, run: 8.4, fight: 0, turn: 8, sight: 20, leash: 90, keep: 0, gap: [9, 9], moves: [], prey: true, loot: [['venison', 1, 2], ['deer_hide', 0.7]], idle: 'wander', name: 'Deer' },
   dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
   warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, loot: [['warden_brand', 1]], gold: [120, 120] },
 };
@@ -128,21 +183,24 @@ const KINDS = {
 export class Foe extends Actor {
   constructor(o) {
     const k = KINDS[o.kind];
-    super({ ...k, ...o, team: 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' ? 'bandit' : o.kind });
+    super({ ...k, ...o, team: 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
     this.k = k; this.type = o.kind; this.name = k.name; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 };
     this.sight = k.sight; this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
     this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
     this.ai = 'idle'; this.aiT = Math.random() * 3; this.cool = 0; this.strafe = Math.random() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false;
     this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.arrows = 0;
-    this.goal = null; this.goalT = Math.random() * 5; this.last = null; this.rate = 1; this.woke = false;
+    this.goal = null; this.goalT = Math.random() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     const R = rng('look:' + o.id);
     if (this.kind === 'wolf') {
       this.rig = buildWolf(o.kind === 'alpha' ? { fur: 0x4c4a48, dark: 0x2a2928, eye: 0xe8c040 } : R.pick([{ fur: 0x77746e, dark: 0x4a4844 }, { fur: 0x6a665e, dark: 0x3e3c38 }, { fur: 0x8a857a, dark: 0x55524c }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.95, 1.06));
+    } else if (o.kind === 'deer') {
+      this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
+      this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)));
     } else {
       const look = o.kind === 'warden' ? WARDEN : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
       this.rig = buildHuman(look); this.anim = new HumanAnim(this.rig, { scale: this.scale });
-      const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.weapon || R.pick(['axe', 'sword', 'axe']);
+      const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
       this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null);
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
       if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002);
@@ -153,6 +211,8 @@ export class Foe extends Actor {
   token() { if (tokens.has(this)) return true; if (tokens.size >= (this.boss ? 1 : 2)) return false; tokens.add(this); return true; }
   release() { tokens.delete(this); }
   aggro(quiet) {
+    /* game does not turn on you: it bolts, and the rest of the herd with it */
+    if (this.k.prey) { if (this.dead || this.ai === 'flee') return; this.ai = 'flee'; this.aiT = 0; this.goal = null; if (!quiet) for (const o of G.foes) if (o !== this && o.type === this.type && o.zone === this.zone && this.dist(o) < 20) o.aggro(true); return; }
     if (this.ai === 'fight' || this.dead) return;
     this.ai = 'fight'; this.cool = this.woke ? 0.4 : this.k.idle === 'kneel' ? 1.5 : 0.7; this.woke = true; this.aiT = 0;
     if (this.k.voice) say(this.k.voice, this.pos, quiet ? 0.5 : 1);
@@ -164,11 +224,13 @@ export class Foe extends Actor {
   onParried(by) { super.onParried(by); this.release(); this.hpShown = G.t; this.cool = 0.6; }
   onDie(from, kx, kz) {
     this.release(); super.onDie(from, kx, kz); this.deadT = 0; if (G.boss === this) G.boss = null;
+    /* one of the herd dropping sends the rest off, as one of them hurt does */
+    if (this.k.prey) for (const o of G.foes) if (o !== this && o.type === this.type && o.zone === this.zone && this.dist(o) < 20) o.aggro(true);
     const R = rng('drop:' + this.id + ':' + S.w.day), k = this.k;
     if (k.gold && k.gold[1]) earn(R.int(k.gold[0], k.gold[1]));
-    for (const [id, p] of k.loot || []) if (R.chance(p)) give(id);
+    for (const [id, p, n] of k.loot || []) if (R.chance(p)) give(id, n || 1);
     if (this.unique) S.w.dead[this.id] = true;
-    say(this.kind === 'wolf' ? 'wolf_yelp' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death', this.pos);
+    say(this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death', this.pos);
     if (this.boss) { G.emit('banner', 'The Keeper is Down', 'The way to the ring is open'); G.hitstop = 0.5; G.cam.shake(0.8); }
   }
   quake(def) {
@@ -176,6 +238,11 @@ export class Foe extends Actor {
     const y = Zones[this.zone].groundAt(hit.x, hit.z, this.pos.y + 1);
     G.fx?.ring(hit.x, y, hit.z, def.quake, 0xffa050, 0.55); say('boss_slam', hit); G.cam.shake(0.55);
     blast(this, hit.x, hit.z, def.quake, QUAKE);
+  }
+  // an arrow at where its mark stands as the string is let go: one that keeps moving is missed, one that stands is not
+  shoot(tg, df) {
+    if (!tg) return; const from = this.anim.hand(-1, new V3()), to = tg.centre(new V3());
+    Shots.loose(this, from, Shots.aim(from, to, df.speed, new V3()), df, 1); say('bow_loose', this.pos, 0.8);
   }
   pickMove(d, tg) {
     const R = rng('ai:' + this.id + ':' + this.swingN), reach = d - tg.radius;
@@ -204,8 +271,10 @@ export class Foe extends Actor {
       if (this.mt <= 0) { this.mode = 'move'; this.riposted = false; this.cool = Math.max(this.cool, 0.3); }
     } else if (this.act) {
       const a = this.act, df = a.def;
-      if (tg && a.t < df.hit[0] - 0.1) this.yaw = dampAngle(this.yaw, this.yawTo(tg), this.turn * (a.t < df.hit[0] - 0.32 ? 1 : 0.35), dt);
+      const t0 = df.hit ? df.hit[0] : df.loose;
+      if (tg && a.t < t0 - 0.1) this.yaw = dampAngle(this.yaw, this.yawTo(tg), this.turn * (a.t < t0 - 0.32 ? 1 : 0.35), dt);
       const alive = this.runMove(dt);
+      if (df.loose && !a.fired && a.t >= df.loose) { a.fired = true; this.shoot(tg, df); }
       if (df.quake && !a.quaked && a.t >= df.hit[1]) { a.quaked = true; this.quake(df); }
       if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (this.rate > 1 ? 0.7 : 1); this.last = df; this.mode = 'move'; }
     } else if (this.ai === 'idle') {
@@ -215,6 +284,10 @@ export class Foe extends Actor {
         if (this.seeT <= 0) { this.seeT = 0.25; const cone = (this.fx * (tg.pos.x - this.pos.x) + this.fz * (tg.pos.z - this.pos.z)) / (d || 1); this.sees = (d < 5 || cone > 0.1 || k.idle !== 'wander' || tg.sprinting) && Zones[this.zone].sight(this.pos.x, this.pos.y + this.height * 0.8, this.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z); }
         if (this.sees) this.aggro();
       }
+    } else if (this.ai === 'flee') {
+      /* away from what frightened it, as fast as it goes, until it is well clear or has run a while; then it walks home */
+      if (!tg || d > 60 || this.aiT > 9) this.ai = 'return';
+      else this.steer(this.pos.x + (this.pos.x - tg.pos.x) / (d || 1) * 8, this.pos.z + (this.pos.z - tg.pos.z) / (d || 1) * 8, k.run, dt);
     } else if (this.ai === 'return') {
       const l = this.steer(this.home.x, this.home.z, k.walk * 1.7, dt); this.hp = Math.min(this.hpMax, this.hp + this.hpMax * 0.25 * dt);
       if (l < 1.2) { this.ai = 'idle'; this.yaw = this.home.yaw; this.woke = false; }
@@ -223,14 +296,17 @@ export class Foe extends Actor {
     else {
       const want = this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
       this.yaw = dampAngle(this.yaw, want, this.turn, dt);
-      const mv = this.cool <= 0 && off < 0.55 && this.aiT > 0.3 ? this.pickMove(d, tg) : null;
+      /* one who shoots looks, four times a second, whether there is a clear line to its mark */
+      const rg = k.ranged; if (rg) { this.seeT -= dt; if (this.seeT <= 0) { this.seeT = 0.25; this.clear = Zones[this.zone].sight(this.pos.x, this.pos.y + 1.45, this.pos.z, tg.pos.x, tg.pos.y + 1.2, tg.pos.z); } }
+      const mv = this.cool <= 0 && off < 0.55 && this.aiT > 0.3 && (!rg || this.clear) ? this.pickMove(d, tg) : null;
       if (mv && this.token()) {
-        const a = this.startMove(mv); a.rate = this.rate; this.vel.x *= 0.3; this.vel.z *= 0.3;
+        const a = this.startMove(mv); a.rate = this.rate; this.vel.x *= 0.3; this.vel.z *= 0.3; if (mv.shot) say('bow_draw', this.pos, 0.9);
         if (mv.lunge) { const room = d - tg.radius - this.radius - (mv.reach ? mv.reach * 0.45 : 0.75 * this.scale); a.lungeK = clamp(room / (mv.lunge[2] * this.scale), 0.12, 1); }
       } else {
         // close in; or, waiting a turn, hold off and circle
-        const wait = this.cool > 0 || (tokens.size >= (this.boss ? 1 : 2) && !tokens.has(this)), ring = (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
-        const f = d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = d > ring + 5 ? k.run : k.fight * (f < 0 ? 0.8 : 1);
+        const wait = this.cool > 0 || (tokens.size >= (this.boss ? 1 : 2) && !tokens.has(this)), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
+        /* one who shoots holds its ground at range, closes only for a clear line, and gives ground to a blade */
+        const f = rg ? (!this.clear || d > ring + 6 ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = d > ring + 5 ? k.run : k.fight * (f < 0 ? 0.8 : 1);
         this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + Math.random() * 2.5; this.strafe = -this.strafe; }
         const sd = wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
         let vx = (fx * f + fz * -sd) * sp, vz = (fz * f + fx * sd) * sp;
@@ -259,8 +335,11 @@ export class Foe extends Actor {
     const s = this.st, fight = this.ai === 'fight';
     s.x = this.pos.x; s.y = this.pos.y - this.sink; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = this.vel.y; s.zone = this.zone;
     s.mode = this.dead ? 'dead' : this.mode === 'stagger' || (this.k.idle === 'kneel' && this.ai === 'idle' && !this.woke) ? 'stagger' : 'move';
-    s.u = this.u; s.armed = fight || this.boss || !!this.act; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null; s.alert = fight;
+    s.u = this.u; s.armed = fight || this.boss || !!this.act; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null; s.alert = fight || this.ai === 'flee';
     s.look = tg && fight ? tg.headPos(_a) : null;
+    /* a shot is pointed up or down at its mark until it is loosed; game puts its head down when it stands easy */
+    s.aim = this.act && this.act.def.shot && !this.act.fired && tg ? Math.atan2(tg.pos.y + tg.height * 0.6 - this.pos.y - 1.43 * this.scale, Math.max(this.dist(tg), 0.5)) : null;
+    s.graze = !!this.k.prey && this.ai === 'idle' && !this.goal;
     this.anim.update(dt, s);
   }
   // back to where it started, whole
@@ -273,7 +352,9 @@ function table() {
   [[168, -34], [175, -25]].forEach((q, i) => T.push({ id: 'road:' + i, kind: 'wolf', x: q[0], z: q[1] }));
   [[-7, -8], [6, -10], [-3, -15], [10, -5]].forEach((q, i) => T.push({ id: 'den:' + i, kind: 'wolf', x: d.x + q[0], z: d.z + q[1] }));
   T.push({ id: 'alpha', kind: 'alpha', x: d.x + 1, z: d.z - 5, yaw: Math.PI });
-  [[-4, 11], [3, 12.5], [-7, 4], [9, 5]].forEach((q, i) => T.push({ id: 'ruin:' + i, kind: 'bandit', x: r.x + q[0], z: r.z + q[1], shield: i === 3, weapon: i === 3 ? 'sword' : undefined }));
+  /* the third of the four stands back with a bow (1.6) */
+  [[-4, 11], [3, 12.5], [-7, 4], [9, 5]].forEach((q, i) => T.push({ id: 'ruin:' + i, kind: i === 2 ? 'archer' : 'bandit', x: r.x + q[0], z: r.z + q[1], shield: i === 3, weapon: i === 3 ? 'sword' : undefined }));
+  [[0, 0], [5, -4], [-4, -6]].forEach((q, i) => T.push({ id: 'deer:' + i, kind: 'deer', x: SITES.glade.x + q[0], z: SITES.glade.z + q[1], antlers: !i }));
   T.push({ id: 'ruin:chief', kind: 'chief', x: r.x + 0.5, z: r.z + 2.5, yaw: Math.PI, weapon: 'sword' });
   [[-3.5, -44], [4, -66], [-4.5, -92], [3.5, -95], [0, -122], [-5, -148], [5, -151], [-3, -174], [3.4, -180]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
   T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });

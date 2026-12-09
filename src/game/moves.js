@@ -54,6 +54,11 @@ const K = {
     [0.40, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
     [0.48, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
     [0.58, 0.19, 1.49, 0.08, -0.1, 0.1, -1.0, -0.90, -0.03, 0.04], rest(0.9)],
+  f_shoot: [
+    [0.00, 0.10, 1.44, -0.44, -0.1, 0.0, -1.0, -0.60, 0.00, 0.02],
+    [0.75, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
+    [1.08, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
+    [1.20, 0.19, 1.49, 0.08, -0.1, 0.1, -1.0, -0.90, -0.03, 0.04], rest(1.7)],
 };
 // the same move with its wind-up held longer: what a foe does, so that it can be read
 function slow(keys, wind, extra, k = 1) { return keys.map((q) => { const c = q.slice(); c[0] = (q[0] <= wind ? q[0] * (wind + extra) / wind : q[0] + extra) * k; return c; }); }
@@ -67,6 +72,8 @@ export const MOVES = {
   riposte: { keys: slow(K.thrust, 0.14, 0.1), dur: 0.8, hit: [0.27, 0.42], chain: 0.6, stam: 0, dmg: 3.2, post: 0, lunge: [0.18, 0.38, 1.2], next: 'light1', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
   drink: { keys: K.drink, dur: 1.1, left: [-0.04, 1.58, -0.2], noHit: true },
   cast: { keys: K.cast, dur: 0.62, left: [-0.12, 1.42, -0.5], noHit: true, fire: 0.3 },
+  // a foe's shot: the same draw at half the pace, so the arm is seen coming back and the hold at the jaw is the tell
+  f_shoot: { keys: K.f_shoot, dur: 1.75, loose: 1.05, dmg: 1.0, post: 1.0, speed: 34, left: BOW_ARM, noHit: true, shot: true, stop: 0.05, tell: 0.75, range: 30, minRange: 5.5 },
   // the bow (1.6). Nothing is swept: an arrow leaves at `loose`, at `speed` metres a second, and is a blow of `dmg`
   // where it lands (game/shots.js). `snap` is half a draw, loosed at once. `draw` is held at `hold` for as long as the
   // button is, at a walk, and gathers in half a second to 2.2 blows' harm and the page's 45 metres a second.
