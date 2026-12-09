@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3171 (9 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3172 (9 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -229,7 +229,7 @@ learnt there is reused by every later region.
 - **1.11 Two more things to fight.** [bodies] [systems] One in the wood, one in the gate (an uncleared that keeps its
   distance). Each has its own moves and tell; none is a recolour. Old page: `foes-and-bosses.md`.
 - **1.12 Armour on the body.** [bodies] [systems] Head, chest, hands, legs and the cloak slot, each seen when worn. Light and
-  heavy change the roll and the stamina it costs; a robe is light. The Armour skill.
+  heavy change the roll and the stamina it costs; a robe is light. The Armour skill: what is worn already stops its rating times 0.75 to 1.25 by it (his B, 9 Dec; Session 3172), so a piece's rating is what it stops at Armour 50.
 - **1.13 Embers, and what they feed.** [systems] Michael, 7 Dec: "a stand-in for soul gems". An enchantment holds a charge
   that use runs down: warm when it is full, cold when it is spent, and cold it does nothing (the steel still cuts). It is
   fed at a carving inside a gate, or anywhere with an **ember**, which a gate's creatures usually leave (the canon already

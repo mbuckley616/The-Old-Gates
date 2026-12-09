@@ -3,7 +3,7 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, ITEMS, CARVED, SKILLS, FIST, need, levelCost, levelDue, harmK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
@@ -106,7 +106,9 @@ function stats(id) {
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);
   } else if (it.type === 'body') {
-    const o = other('body'); out.push(['Armour', pct(it.armor), mine('body') ? 0 : Math.round((it.armor - (o ? o.armor : 0)) * 100), '%']);
+    const o = other('body'), lv = skill('armour'), one = (v) => +(v * 100).toFixed(1) + '%'; out.push(['Armour', one(it.armor), mine('body') ? 0 : Math.round((it.armor - (o ? o.armor : 0)) * 100), '%']);
+    /* the piece's number is what it stops at Armour 50: this is what it stops on you */
+    out.push(['On you', one(it.armor * armourK(lv)) + ' (' + SKILLS.armour.name + ' ' + lv + ')']);
   } else if (it.type === 'charm') {
     const o = other('charm');
     for (const [k, label] of [['hp', 'Health'], ['stam', 'Stamina']]) { const a = it[k] || 0, b = o ? o[k] || 0 : 0; if (a || b) out.push([label, '+' + a, mine('charm') ? 0 : a - b]); }
