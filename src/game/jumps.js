@@ -67,7 +67,7 @@ export const JUMPS = {
     say: 'An arrow coming at you is stopped by a guard, turned by one raised as it lands, and missed by a roll.',
     at: facing(SITES.ruin.x - 40, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z), setup() { seasoned(); met('corwin'); upTo('strongbox', 10); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [32, 0]; } },
   hunt: { name: 'The glade in the Greywood', what: 'A stag and two hinds, grazing, and a bow to take one with. They run from what they see: come from behind, or shoot from far off.', hour: 8,
-    say: 'Deer run from what they see. Keep behind them and do not run, or loose from beyond twenty paces.',
+    say: 'Deer run from what they see. Keep behind them and do not run, or loose from beyond twenty paces. Over a long shot, hold the mark a little high.',
     at: facing(SITES.glade.x + 14, SITES.glade.z + 33, SITES.glade.x, SITES.glade.z), setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },
   falls: { name: 'The falls', what: 'The water coming down the north wall. A view to judge the look by.', hour: 10.5,
     at: facing(PLACES.falls.x + 24, PLACES.falls.z + 46, PLACES.falls.x, PLACES.falls.z), setup() { arrived(); } },

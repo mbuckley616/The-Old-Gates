@@ -225,10 +225,12 @@ export const Play = {
         Shots.loose(p, head, Shots.aim(head, to, d.speed, new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg, post: d.post, stop: d.burst ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: d.burst, color: w.color }, a.charge);
         say(d.burst ? 'spell_cast' : 'dart', p.pos, d.burst ? 0.5 + k * 0.4 : 0.8); return;
       }
-      if (!take('arrow', 1)) return; const from = p.anim.hand(-1, new V3());
-      /* at a foe locked or found, the middle of the body; with nothing to aim at, where the camera looks */
-      if (!a.aim || a.aim.dead) aimPoint(to); else a.aim.centre(to);
-      Shots.loose(p, from, Shots.aim(from, to, d.speed + 11 * k, new V3()), { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8 }, a.charge);
+      if (!take('arrow', 1)) return; const from = p.anim.hand(-1, new V3()), v = d.speed + ((d.full || d.speed) - d.speed) * k, vel = new V3();
+      /* a shot you point leaves on the line you point it on, from the bow to what the mark is on, with nothing added: it
+         falls as it flies, and over a long way the mark is held high. One the game points (at a foe locked, or a snap at the
+         nearest before you) is an archer's, at the middle of the body and allowing for the fall */
+      if (!a.aim || a.aim.dead) vel.copy(aimPoint(to)).sub(from).setLength(v); else Shots.aim(from, a.aim.centre(to), v, vel);
+      Shots.loose(p, from, vel, { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8 }, a.charge);
       say('bow_loose', p.pos, 0.6 + k * 0.4);
     });
     G.on('death', (o) => Shots.back(o));
