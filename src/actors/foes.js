@@ -167,8 +167,8 @@ const BITE = { name: 'bite', dur: 1.2, hit: [0.6, 0.74], dmg: 1.0, post: 1.0, lu
 const LEAP = { name: 'leap', dur: 1.6, hit: [0.8, 0.98], dmg: 1.4, post: 1.6, lunge: [0.72, 0.98, 5.4], sfx: 'wolf_bark', stop: 0.07, tell: 0.72, range: 6.6, minRange: 3.6, reach: 1.7, arc: 0.9, big: true };
 const QUAKE = { name: 'quake', dmg: 0.8, post: 1.6, big: true, ground: true, stop: 0.1, parry: false, unblockable: true };
 const KINDS = {
-  wolf: { hp: 30, power: 8, posture: 30, radius: 0.42, height: 0.95, mass: 0.7, walk: 1.5, run: 6.4, fight: 3.2, turn: 9, sight: 22, leash: 60, keep: 3.4, gap: [0.7, 1.7], moves: [BITE], gold: [0, 0], loot: [['wolf_pelt', 0.45]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'Wolf' },
-  alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
+  wolf: { hp: 30, power: 8, posture: 30, radius: 0.42, height: 0.95, nose: 0.97, mass: 0.7, walk: 1.5, run: 6.4, fight: 3.2, turn: 9, sight: 22, leash: 60, keep: 3.4, gap: [0.7, 1.7], moves: [BITE], gold: [0, 0], loot: [['wolf_pelt', 0.45]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'Wolf' },
+  alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, nose: 0.97, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
   bandit: { hp: 52, power: 9, posture: 45, armor: 0.1, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 17, leash: 46, keep: 2.6, gap: [0.9, 2.0], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [4, 14], loot: [['bread', 0.3], ['draught', 0.12]], idle: 'wander', name: 'Outlaw' },
   chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
   // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. It has
@@ -184,6 +184,8 @@ export class Foe extends Actor {
   constructor(o) {
     const k = KINDS[o.kind];
     super({ ...k, ...o, team: 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
+    /* how far its head stands out before its middle, in metres at its own scale: a blow through the head counts (combat.js, `sweep`) */
+    this.nose = k.nose || 0;
     this.k = k; this.type = o.kind; this.name = k.name; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 };
     this.sight = k.sight; this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
     this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
