@@ -198,7 +198,8 @@ export class HumanAnim {
       /* the head lags the fall, then lies over to one side */
       P.head = -D.w * 0.16 * air * D.dz + D.head * sat((D.t - D.landT) * 3); snap = D.landed ? 7 : 11;
       fw = 1; this.fspace = 1;
-      const kn = D.knee, rx = D.legs;
+      /* the knees go to the ground; as the body goes over them the legs straighten out behind it, and the feet stay down */
+      const kn = D.knee * (1 - smooth(0.35, 1.3, D.th)), rx = D.legs;
       this.f0.set(0.12 + rx[0], -0.86 + kn * 0.42 + rx[1], kn * 0.38 + rx[2]); this.f1.set(-0.12 + rx[3], -0.86 + kn * 0.4 + rx[4], kn * 0.36 + rx[5]);
     } else if (mode === 'stagger') {
       const wob = Math.sin(this.t * 5) * 0.05;
@@ -348,13 +349,14 @@ export class HumanAnim {
   _fall(dt, s) {
     const sc = this.scale, R = Math.random, rr = (a, b) => a + (b - a) * R();
     let D = this.D;
-    if (!D || this.lastMode !== 'dead') {
+    /* a new death: the mode has just turned, or the body was not drawn between one death and the next */
+    if (!D || this.lastMode !== 'dead' || (s.u >= 0 && s.u < D.t - 0.25)) {
       /* the way the blow pushed, in the body's own frame (+z is backward); a body that died with no push goes where it leans */
       const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw), vx = s.vx || 0, vz = s.vz || 0, push = Math.hypot(vx, vz);
       let lx = vx * cy - vz * sy, lz = vx * sy + vz * cy;
       if (push < 0.3) { lx = rr(-0.6, 0.6); lz = (s.fall || 1) * rr(0.4, 1); }
       let a = Math.atan2(lx, lz) + rr(-0.45, 0.45);
-      const fwd = Math.cos(a) < 0, buckle = R() < (fwd ? 0.7 : 0.3) ? rr(0.6, 1) : rr(0, 0.15);
+      const fwd = Math.cos(a) < 0, buckle = R() < (fwd ? 0.7 : 0.3) ? rr(0.85, 1) : rr(0, 0.15);
       /* a buckled body that was hit from the front still pitches forward over its knees, more often than not */
       if (buckle > 0.5 && !fwd && R() < 0.6) a += Math.PI;
       const dx = Math.sin(a), dz = Math.cos(a);
@@ -388,7 +390,7 @@ export class HumanAnim {
     }
     D.k = sat(D.th / D.ground); D.air = D.landed ? 0 : sat(D.k * 1.5) * (1 - sat((D.t - D.landT) * 4));
     /* the hips come down to the ground's height and a body's thickness above it, below the feet where it fell downhill */
-    D.hy = Math.max(-1, D.L * Math.cos(D.th) + 0.15 * D.k);
+    D.hy = Math.max(-1, D.L * Math.cos(D.th) + 0.17 * D.k);
     return D;
   }
   // The bow turns in the hand to what the hand is doing: upright and a little canted along the shot, across the body on
