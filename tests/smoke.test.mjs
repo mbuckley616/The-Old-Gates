@@ -114,10 +114,14 @@ try {
     p.mp = p.mpMax; p.stam = p.stamMax; p.hp = p.hpMax; p.yaw = p.yawTo(f); p.block = true; p.parryT = -9;
     out.ward = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n: 9001, charge: 1 }, p.centre(new THREE.Vector3()));
     out.wardPaid = p.mp < p.mpMax && p.hp === p.hpMax && p.stam === p.stamMax; p.block = false;
+    /* attack held with enough for a dart and too little for the gathered cast (his note of 9 Dec, Session 3184): the dart goes as a dart, its motion never set back, and the bar is shaken once */
+    let said = 0, set = 0, last = -1; const seen = []; G.on('nomp', () => { said++; }); p.target = null; p.act = null; p.mode = 'move'; G.cam.yaw = y + Math.PI; Shots.clear(); G.run(4, 1 / 60); p.mp = 8; p.mpT = G.t;
+    G.hold('attack', true); for (let i = 0; i < 40; i++) { G.run(1, 1 / 60); const a = p.act; if (a) { if (!seen.includes(a.def.name)) { seen.push(a.def.name); last = -1; } if (a.t < last) set++; last = a.t; } } G.hold('attack', false);
+    out.low = [seen.join('+'), set, said].join(); out.lowPaid = +(8 - p.mp).toFixed(1);
     p.target = null; St.equip(was); Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; p.hp = p.hpMax; out.back = p.hand.name; return out;
   });
-  t.check('a dart from the staff is a blow paid in magicka, and so is its ward; it is cast at a walk, and the next dart of a run is another motion', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid > 3.5 && staff.paid <= 5
-    && staff.after2s > 15 && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel' && staff.second === 'dart2' && staff.walked > 1.5 && staff.walked < staff.ran - 1.5, JSON.stringify(staff));
+  t.check('a dart from the staff is a blow paid in magicka, and so is its ward; it is cast at a walk, and the next dart of a run is another motion; held with too little for the gathered cast, the dart goes as a dart', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid > 3.5 && staff.paid <= 5
+    && staff.after2s > 15 && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel' && staff.second === 'dart2' && staff.walked > 1.5 && staff.walked < staff.ran - 1.5 && staff.low === 'dart,0,1' && staff.lowPaid > 3.5 && staff.lowPaid <= 5, JSON.stringify(staff));
 
   // the wand (1.7, Session 3178): the staff's word from one hand. Its dart leaves sooner and flies faster than the staff's and
   // does the same harm; held, it is one bolt and no burst; with no shield its guard is a ward, and with one the shield is the
