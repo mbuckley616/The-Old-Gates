@@ -83,6 +83,19 @@ try {
   t.check('a glider who lets go drops and is caught on holding again, and one whose magicka is spent falls whole', fall.drop < -15 && fall.caught.gliding && Math.abs(fall.caught.vy + 1.5) < 0.2
     && fall.caught.mp > fall.kept - 6 && !fall.dry.gliding && !fall.dry.grounded && fall.dry.vy < -17, JSON.stringify(fall));
 
+  // his note of 9 Dec: left and right bank a glider, and the turn is held for as long as the key is. It was a heading to
+  // turn to, so with forward held the body turned an eighth of the way round and then flew straight (Session 3176)
+  const bank = await page.evaluate(() => {
+    const I = G.Input, p = G.player, off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); G.jump('glide'); G.run(45, 1 / 30);
+    I.sim('forward', true); G.run(75, 1 / 60); I.sim('jump', true); G.run(60, 1 / 60);
+    const y0 = p.yaw; I.sim('right', true); G.run(60, 1 / 60); const y1 = p.yaw; G.run(60, 1 / 60); const y2 = p.yaw, cam = off(p.yaw, G.cam.yaw);
+    I.sim('right', false); G.run(60, 1 / 60); const y3 = p.yaw; G.run(30, 1 / 60);
+    const out = { gliding: p.gliding, first: y0 - y1, second: y1 - y2, cam, carried: y2 - y3, after: off(p.yaw, y3) };
+    I.sim('jump', false); I.sim('forward', false); G.jump('crypt'); G.run(30, 1 / 30); return out;
+  });
+  t.check('a glider banks for as long as left or right is held, the camera coming round with it, and flies straight on letting go', bank.gliding && bank.first > 0.8 && bank.second > 1.1
+    && bank.cam < 0.1 && bank.carried > 0 && bank.carried < 0.4 && bank.after < 0.02, JSON.stringify(bank));
+
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
 

@@ -3,7 +3,7 @@
 import { lambert, U } from '../render/shared.js';
 
 const V3 = THREE.Vector3;
-const _p = new V3(), _c = new V3(), _h = new V3(), _w = new V3();
+const _p = new V3(), _c = new V3(), _h = new V3(), _w = new V3(), _n = new V3(), _x = new V3();
 const W = 6, H = 8;
 export class Cape {
   constructor(rig, o = {}) {
@@ -37,6 +37,10 @@ export class Cape {
     const rv = this.len / (H - 1) * sc, rh = this.wide * 2 / (W - 1) * sc * 1.06;
     _c.setFromMatrixPosition(b.chest.matrixWorld); _h.setFromMatrixPosition(b.hips.matrixWorld);
     const wind = U.uWind.value;
+    // a glider's cloak lies over the back. Spread, nothing of it over the trunk may come before the plane of the back:
+    // the body pushes cloth out of itself by the nearest way, and for a hem stretched from hand to hand under a lying
+    // body that way was the front, so the cloak hung under the chest (his note of 9 Dec, Session 3176)
+    const e = b.chest.matrixWorld.elements; _n.set(e[8], e[9], e[10]).normalize(); _x.set(e[0], e[1], e[2]).normalize();
     while (this.acc >= 1 / 90) {
       const h = 1 / 90; this.acc -= h; const gust = (0.5 + 0.5 * Math.sin(t * 2.3 + p[0] * 0.7)) * wind.z;
       for (let k = W; k < this.n; k++) {
@@ -60,6 +64,11 @@ export class Cape {
         for (let k = W; k < this.n; k++) {
           const a = k * 3;
           this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, 0.2 * sc); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, 0.215 * sc); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, 0.2 * sc);
+          if (sp > 0.02) {
+            const dx = p[a] - _c.x, dy = p[a + 1] - _c.y, dz = p[a + 2] - _c.z, u = Math.min(1, Math.max(0, (Math.abs(dx * _x.x + dy * _x.y + dz * _x.z) / sc - 0.2) / 0.14));
+            const need = (0.12 * sc - (dx * _n.x + dy * _n.y + dz * _n.z)) * sp * (1 - u * u * (3 - 2 * u));
+            if (need > 0) { p[a] += _n.x * need; p[a + 1] += _n.y * need; p[a + 2] += _n.z * need; }
+          }
           const gy = this.floor; if (gy !== undefined && p[a + 1] < gy + 0.03) p[a + 1] = gy + 0.03;
         }
       }

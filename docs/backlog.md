@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3175 (9 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3176 (9 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -251,7 +251,7 @@ learnt there is reused by every later region.
   Spent, a glider falls whole and a long fall kills: let go to drop, hold again to be caught, and keep magicka in hand
   for it ("great power but doesn't make you invulnerable").
   A called keeper stands beside a companion for a short while (his 4A). **From here every cliff, wall and quest gate is
-  built knowing the glide exists.** A prototype flies at `?jump=glide` (Session 3156). Old page: `spells-as-keys.md`.
+  built knowing the glide exists.** A prototype flies at `?jump=glide` (Session 3156; left and right hold a banked turn, the limbs drift and the cloak lies over the back since Session 3176, his note of 9 Dec). Old page: `spells-as-keys.md`.
 - **2.6 Alchemy.** [systems] Herbs with three or four effects, learnt by tasting; a mortar; Mira's shelf. No thirst or hunger.
 - **2.7 Moving well.** [systems] [places] Mantling onto ledges, swimming An Dearg, falls that hurt and a roll that saves.
   Routes at the falls, the watchtower and the crypt hill that pay: a chest, a view, a short cut. Old page: `platforming.md`.

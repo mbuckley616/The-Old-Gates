@@ -150,9 +150,15 @@ export class HumanAnim {
       if (s.aim) { tilt(P.rh, s.aim, 1.44); tilt(P.lh, s.aim, 1.44); tilt(P.rd, s.aim, 0); }
     }
     if (mode === 'glide') {
-      // lying on the air: the arms out to hold the cloak wide, the legs trailing, the head up to see the way
-      fw = 1; this.fspace = 1; this.f0.set(0.11, -0.84, 0.04); this.f1.set(-0.11, -0.8, -0.05);
-      P.rw = 0; P.lw = 0; P.ab = 1.36; P.aR = P.aL = 0.2; P.eR = P.eL = 0.14; P.lean = 0; P.crouch = 0; P.head = 0.9; P.twist = 0; snap = 9;
+      // lying on the air: the arms out to hold the cloak wide, the legs trailing, the head up to see the way. Nothing
+      // of it is held dead still (his note of 9 Dec): the legs and the arms drift a little on the air, each at a slow
+      // pace of its own, and in a bank the inside knee is drawn up and the inside elbow bent
+      const T = this.t, a = clamp(-this.yawRate * 0.5, -0.75, 0.75), kr = Math.max(0, a) / 0.6, kl = Math.max(0, -a) / 0.6;
+      fw = 1; this.fspace = 1;
+      this.f0.set(0.11 + a * 0.07 + Math.sin(T * 1.1) * 0.014, -0.84 + kr * 0.09 + Math.sin(T * 0.9 + 0.7) * 0.02, 0.04 + Math.sin(T * 1.7) * 0.04 - kr * 0.05);
+      this.f1.set(-0.11 + a * 0.07 + Math.sin(T * 1.3 + 2) * 0.014, -0.8 + kl * 0.09 + Math.sin(T * 0.8 + 2.6) * 0.02, -0.05 - Math.sin(T * 1.7 + 0.5) * 0.04 - kl * 0.05);
+      P.rw = 0; P.lw = 0; P.ab = 1.36; P.aR = 0.2 + Math.sin(T * 1.3 + 1) * 0.07; P.aL = 0.2 + Math.sin(T * 1.1 + 3.4) * 0.07;
+      P.eR = 0.16 + Math.sin(T * 0.9 + 0.3) * 0.07 + kr * 0.22; P.eL = 0.16 + Math.sin(T * 1.0 + 2.2) * 0.07 + kl * 0.22; P.lean = 0; P.crouch = 0; P.head = 0.9; P.twist = 0; snap = 9;
     } else if (mode === 'air') {
       const up = clamp((s.vy || 0) / 6, -1, 1); fw = 1; this.fspace = 0;
       this.f0.set(0.1, 0.2 + up * 0.14, -0.2 - up * 0.06); this.f1.set(-0.1, 0.08 + up * 0.1, 0.14);
@@ -174,7 +180,7 @@ export class HumanAnim {
 
     // the glide's lie is eased, so the body tips into it and stands out of it
     this.gl = damp(this.gl || 0, mode === 'glide' ? 1 : 0, 6, dt);
-    if (this.gl > 0.001) { pitch -= 1.36 * this.gl; hipsY = lerp(hipsY, 0.62, this.gl); }
+    if (this.gl > 0.001) { pitch -= (1.36 + Math.sin(this.t * 0.9) * 0.03) * this.gl; hipsY = lerp(hipsY, 0.62 + Math.sin(this.t * 1.2 + 0.5) * 0.015, this.gl); }
 
     // ---- ease toward it
     const kk = 1 - Math.exp(-snap * dt);
@@ -227,16 +233,20 @@ export class HumanAnim {
     const gl = this.gl, bank = clamp(-this.yawRate * v * 0.014, -0.28, 0.28) * (1 - gl), lean = C.lean;
     b.hips.position.set(Math.sin(ph) * 0.018 * sat(v) - this.flx * 0.25, this.hy, -this.flz * 0.25 + lean * 0.12);
     b.hips.quaternion.setFromEuler(_E.set(-lean * 0.4 + pitch + this.flz * 0.5, stride + C.twist * 0.25, bank * 0.5 + Math.cos(ph) * 0.04 * sat(v) + this.flx * -0.4, 'YXZ'));
-    /* a glider banks about its own length, a wing dipping into the turn */
-    if (gl > 0.001) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), clamp(-this.yawRate * 0.38, -0.6, 0.6) * gl));
-    b.spine.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.7 + breath, -stride * 0.8 + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6, 'YXZ'));
-    b.chest.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.6 - breath, -stride * 0.8 + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5, 'YXZ'));
+    /* a glider banks about its own length, a wing dipping into the turn, and the trunk curves into it a little; level, it
+       rocks a hair from side to side */
+    const roll = gl > 0.001 ? (clamp(-this.yawRate * 0.5, -0.75, 0.75) + Math.sin(this.t * 0.7 + 1.3) * 0.03) * gl : 0;
+    if (gl > 0.001) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), roll));
+    b.spine.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.7 + breath, -stride * 0.8 + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6 - roll * 0.14, 'YXZ'));
+    b.chest.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.6 - breath, -stride * 0.8 + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5 - roll * 0.14, 'YXZ'));
     // the head keeps level, and turns to what it is looking at
     let ly = 0, lp = 0;
     if (s.look && mode !== 'dead') {
       b.head.getWorldPosition(_p); const dx = s.look.x - _p.x, dy = s.look.y - _p.y, dz = s.look.z - _p.z, dh = Math.hypot(dx, dz);
       ly = clamp(angDelta(s.yaw, Math.atan2(-dx, -dz)), -1.15, 1.15); lp = clamp(Math.atan2(dy, dh), -0.5, 0.5);
     }
+    /* a glider looks into its turn */
+    if (gl > 0.001) ly = clamp(ly + clamp(this.yawRate * 0.3, -0.45, 0.45) * gl, -1.15, 1.15);
     this.hyaw = damp(this.hyaw || 0, ly, 7, dt); this.hpitch = damp(this.hpitch || 0, lp, 7, dt);
     b.neck.quaternion.setFromEuler(_E.set(lean * 0.3 - C.curl * 0.7 + this.hpitch * 0.4 + C.head * 0.5, this.hyaw * 0.4 - C.twist * 0.4, 0, 'YXZ'));
     b.head.quaternion.setFromEuler(_E.set(lean * 0.3 - C.curl * 0.5 + this.hpitch * 0.6 + C.head * 0.5, this.hyaw * 0.6 - C.twist * 0.35, -bank * 0.4, 'YXZ'));
@@ -266,7 +276,9 @@ export class HumanAnim {
     _qr.setFromAxisAngle(_y.set(0, 1, 0), s.yaw);
     for (let i = 0; i < 2; i++) {
       const R = i === 0, arm = R ? b.armR : b.armL, fore = R ? b.foreR : b.foreL, hand = R ? b.handR : b.handL, w = R ? C.rw : C.lw, sd = R ? 1 : -1;
-      arm.quaternion.setFromEuler(_E.set(R ? C.aR : C.aL, 0, sd * C.ab, 'XYZ'));
+      /* gliding, the arm on the inside of a bank is swept back and the other a little forward, and each drifts */
+      const sweep = gl > 0.001 ? (R ? -roll * (roll > 0 ? 0.22 : 0.1) : roll * (roll < 0 ? 0.22 : 0.1)) + Math.sin(this.t * 1.9 + (R ? 0 : 2.4)) * 0.04 * gl : 0;
+      arm.quaternion.setFromEuler(_E.set(R ? C.aR : C.aL, 0, sd * (C.ab + sweep), 'XYZ'));
       fore.quaternion.setFromEuler(_E.set(R ? C.eR : C.eL, 0, 0, 'XYZ'));
       hand.quaternion.identity();
       if (w < 0.002) continue;
