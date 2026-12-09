@@ -118,7 +118,17 @@ class WolfAnim {
     this.pitch = damp(this.pitch, clamp(Math.atan2(yf - yb, 0.8 * sc), -0.5, 0.5), 8, dt);
     let crouch = 0, headP = 0, neckP = 0, tail = -0.45 + Math.sin(this.t * 1.7) * 0.08, roll = 0, snapK = 22;
     const A = s.action;
-    if (dead) { roll = 1.5 * (s.fall || 1); tail = -0.9; }
+    /* a beast's death (backlog 1.9): it goes over onto a side it was not told, gathering speed as it tips, strikes the
+       ground, and lies with its legs and its head where they fell; a few kicks, then still. The rolls are cosmetic */
+    if (dead && !this.D) { const R = Math.random, side = R() < 0.65 ? (s.fall || 1) : -(s.fall || 1); this.D = { side, to: side * (1.35 + R() * 0.3), r: this.roll, w: side * (0.4 + R() * 0.8), legs: [0, 1, 2, 3].map(() => [(R() - 0.5) * 1.1, R() * 0.9]), neck: -0.2 - R() * 0.7, head: (R() - 0.5) * 0.8, kick: 0.6 + R() * 0.8, t: 0 }; }
+    if (!dead) this.D = null;
+    const D = this.D;
+    if (dead) {
+      D.t += dt; tail = -0.9;
+      if (Math.abs(D.r) < Math.abs(D.to)) { D.w += D.side * 14 * Math.sin(Math.abs(D.r) + 0.2) * dt; D.r += D.w * dt; if (Math.abs(D.r) >= Math.abs(D.to)) { D.r = D.to; D.w = -D.w * 0.15; if (Math.abs(D.w) < 0.4) D.w = 0; } }
+      else if (D.w) { D.r += D.w * dt; D.w += D.side * 14 * dt; if (Math.abs(D.r) >= Math.abs(D.to)) { D.r = D.to; D.w = 0; } }
+      roll = D.r; neckP = D.neck; headP = D.head;
+    }
     else if (s.mode === 'stagger') { crouch = 0.2; headP = -0.7; neckP = -0.3; tail = -1.1; }
     else if (A) {
       const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.6, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), snap = smooth(d.hit[0] - 0.1, d.hit[0] + 0.02, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.3, t));
@@ -127,7 +137,7 @@ class WolfAnim {
     else if (s.graze) { neckP = -1.9; headP = -0.25; snapK = 3; }
     else if (v < 0.2) { headP = Math.sin(this.t * 0.4) * 0.15 - 0.1; }
     this.cr = damp(this.cr, crouch, snapK, dt); this.hp = damp(this.hp, headP, snapK, dt); this.np = damp(this.np, neckP, snapK, dt);
-    this.roll = damp(this.roll, roll, 7, dt);
+    this.roll = dead ? roll : damp(this.roll, roll, 7, dt);
     this.flv += (-this.fl * 160 - this.flv * 16) * dt; this.fl += this.flv * dt;
     const lie = Math.abs(this.roll) / 1.5;
     this.root.position.set(s.x, s.y + lie * 0.13 * sc, s.z); this.root.rotation.set(this.pitch * (1 - lie), s.yaw, this.roll);
@@ -143,8 +153,10 @@ class WolfAnim {
     const amp = (0.42 + 0.4 * run) * sat(v / 0.7), legs = [['flU', 'flL', 0], ['frU', 'frL', Math.PI * (1 - run) + 0.45 * run], ['hlU', 'hlL', Math.PI], ['hrU', 'hrL', (Math.PI + 0.45) * run]];
     for (const [u, l, off] of legs) {
       const a = ph + off, hind = u[0] === 'h';
-      b[u].rotation.x = dead ? (hind ? -0.3 : 0.3) : Math.sin(a) * amp + (hind ? this.cr * 2.2 : -this.cr * 1.6) - b.hips.rotation.x * (hind ? 1 : 0);
-      b[l].rotation.x = dead ? 0.2 : -Math.max(0, Math.cos(a)) * amp * 1.5 * (hind ? 0.8 : 1) + (hind ? -this.cr * 3.4 : this.cr * 2.6);
+      /* dead, each leg lies where it fell, and the last kicks die away over a second or two */
+      const g = dead ? D.legs[legs.findIndex((q) => q[0] === u)] : null, kick = dead ? Math.sin(D.t * 11 + off * 3) * Math.exp(-D.t * 1.6) * D.kick * sat(D.t * 2 - 0.8) : 0;
+      b[u].rotation.x = dead ? (hind ? -0.3 : 0.3) + g[0] + kick * 0.5 : Math.sin(a) * amp + (hind ? this.cr * 2.2 : -this.cr * 1.6) - b.hips.rotation.x * (hind ? 1 : 0);
+      b[l].rotation.x = dead ? 0.2 + g[1] * (hind ? -1 : 1) + kick * 0.3 : -Math.max(0, Math.cos(a)) * amp * 1.5 * (hind ? 0.8 : 1) + (hind ? -this.cr * 3.4 : this.cr * 2.6);
     }
     this.root.updateMatrixWorld(true);
   }
