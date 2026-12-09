@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3179 (9 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3180 (9 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -206,7 +206,7 @@ learnt there is reused by every later region.
   staff share one grammar (a quick act, a held act, a guard, a roll), and each can carry a character alone. His 7 Dec note:
   "we need to figure out adding ranged combat and magic in general".~~ — done, Session 3167: `docs/design/three-ways-to-fight.md`; his A on all three calls (8 Dec), so 1.5 to 1.7 are open.
 - **1.5 Weapons by family.** [systems] [bodies] Sword, dagger, axe or mace, two-hander: each its own chain, heavy blow and
-  reach. Shield or torch in the off hand (the torch is in, Session 3179, jump `torch`; Barnaby sells it). A sheath button; the off hand stays out (#399). The hand's table is in (`HANDS`, Session 3168); each family is a row of it (`three-ways-to-fight.md`).
+  reach. Shield or torch in the off hand (the torch is in, Session 3179, jump `torch`; Barnaby sells it). A sheath button; the off hand stays out (#399). The hand's table is in (`HANDS`, Session 3168); each family is a row of it (`three-ways-to-fight.md`). The dagger is in, Session 3180 (`HANDS.dagger`, jump `dagger`).
 - ~~**1.6 The bow.** [systems] Aimed over the shoulder, a draw you hold, arrows you get back. Game in the Greywood; the
   outlaws get an archer. Built from `three-ways-to-fight.md` (his A, 8 Dec: the same guard and turn as steel). Old page: `ranged-by-job.md`.~~ — done, Sessions 3169 and 3170 (jumps `archer`, `tower-bow`, `hunt`; its guesses: the devlogs); arrows fast and on the line pointed, Session 3174.
 - **1.7 The staff and the wand.** [systems] [bodies] Magic as a way to play on its own (Michael, 7 Dec: today it is "just an

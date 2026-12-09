@@ -306,6 +306,14 @@ function makeHeld(kind) {
     const pos = []; for (const i of F) pos.push(...P[i]);
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
     parts.push(col(g, steel), boxg(0.024, 0.2, 0.03, 0, 0, -0.088, 0x8a6a30), boxg(0.028, 0.034, 0.15, 0, 0, -0.01, 0x3a2616), boxg(0.04, 0.04, 0.04, 0, 0, 0.075, 0x8a6a30));
+  } else if (kind === 'dagger') {
+    /* half a sword: a broad short blade with a ridge, a stub of a guard */
+    len = 0.46; const g = new THREE.BufferGeometry(), w = 0.03, t = 0.007, z0 = -0.09, z1 = -len * 0.7, z2 = -len;
+    const P = [[0, w, z0], [t, 0, z0], [0, -w, z0], [-t, 0, z0], [0, w * 0.75, z1], [t * 0.8, 0, z1], [0, -w * 0.75, z1], [-t * 0.8, 0, z1], [0, 0, z2]];
+    const F = [0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 3, 6, 7, 3, 7, 0, 0, 7, 4, 4, 8, 5, 5, 8, 6, 6, 8, 7, 7, 8, 4];
+    const pos = []; for (const i of F) pos.push(...P[i]);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    parts.push(col(g, 0xc9ced6), boxg(0.022, 0.11, 0.026, 0, 0, -0.08, 0x8a6a30), boxg(0.026, 0.032, 0.13, 0, 0, -0.01, 0x2a1c12), boxg(0.034, 0.034, 0.03, 0, 0, 0.065, 0x8a6a30));
   } else if (kind === 'axe') {
     len = 0.8;
     parts.push(boxg(0.03, 0.035, 0.85, 0, 0, -0.34, 0x4a3320), boxg(0.02, 0.26, 0.16, 0, -0.1, -0.68, 0x8d9299), boxg(0.035, 0.06, 0.1, 0, 0.0, -0.68, 0x5a5f66));

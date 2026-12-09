@@ -85,6 +85,31 @@ const K = {
     [0.66, 0.24, 1.24, -0.28, -0.10, 0.52, -0.85, -0.40, 0.06, 0.05], srest(0.95)],
   // the wand: one hand, and all wrist. The tip is cocked back and flicked onto the mark; the second of a run comes
   // across from the left shoulder, and the third turns once over the head and comes down
+  // a dagger (1.5, Session 3180): short, so every cut is thrown from close and the arm is back at once. A stab from the
+  // ribs, a cut across from the left shoulder, then a low drive up and in
+  stab: [
+    [0.00, 0.30, 1.00, -0.24, -0.18, 0.50, -0.85, 0.00, 0.00, 0.02],
+    [0.07, 0.38, 1.16, 0.08, 0.00, 0.10, -1.00, -0.32, -0.02, 0.04],
+    [0.13, 0.20, 1.26, -0.50, 0.00, 0.04, -1.00, 0.34, 0.10, 0.06],
+    [0.20, 0.20, 1.25, -0.53, 0.00, 0.02, -1.00, 0.38, 0.12, 0.06], end(0.42)],
+  slit: [
+    [0.00, 0.20, 1.25, -0.53, 0.00, 0.02, -1.00, 0.38, 0.12, 0.06],
+    [0.07, -0.24, 1.38, -0.28, -0.80, 0.10, -0.60, 0.55, 0.06, 0.05],
+    [0.12, 0.04, 1.37, -0.58, -0.30, 0.05, -0.95, 0.12, 0.10, 0.06],
+    [0.18, 0.42, 1.32, -0.42, 0.75, 0.00, -0.66, -0.30, 0.08, 0.05],
+    [0.24, 0.44, 1.28, -0.30, 0.80, 0.00, -0.60, -0.34, 0.06, 0.04], end(0.42)],
+  gut: [
+    [0.00, 0.44, 1.28, -0.30, 0.80, 0.00, -0.60, -0.34, 0.06, 0.04],
+    [0.10, 0.38, 0.86, 0.05, 0.10, 0.30, -0.95, -0.45, 0.04, 0.14],
+    [0.18, 0.16, 1.16, -0.62, 0.00, 0.45, -0.89, 0.36, 0.18, 0.10],
+    [0.27, 0.16, 1.22, -0.64, 0.00, 0.50, -0.87, 0.40, 0.20, 0.08], end(0.54)],
+  /* its held blow: a coil, then in behind the point, the whole body after it */
+  pounce: [
+    [0.00, 0.30, 1.00, -0.24, -0.18, 0.50, -0.85, 0.00, 0.00, 0.02],
+    [0.14, 0.42, 1.10, 0.16, 0.10, 0.20, -0.97, -0.50, -0.06, 0.16],
+    [0.24, 0.40, 1.12, 0.14, 0.05, 0.12, -0.99, -0.52, -0.04, 0.18],
+    [0.33, 0.14, 1.28, -0.66, 0.00, 0.00, -1.00, 0.46, 0.24, 0.10],
+    [0.44, 0.14, 1.27, -0.68, 0.00, -0.02, -1.00, 0.50, 0.24, 0.10], end(0.74)],
   flick: [
     [0.00, 0.30, 1.00, -0.24, -0.18, 0.50, -0.85, 0.00, 0.00, 0.02],
     [0.07, 0.30, 1.30, -0.16, -0.10, 0.95, 0.25, -0.18, -0.02, 0.02],
@@ -119,9 +144,9 @@ const K = {
 function slow(keys, wind, extra, k = 1) { return keys.map((q) => { const c = q.slice(); c[0] = (q[0] <= wind ? q[0] * (wind + extra) / wind : q[0] + extra) * k; return c; }); }
 
 export const MOVES = {
-  light1: { keys: K.light1, dur: 0.6, hit: [0.17, 0.31], chain: 0.3, stam: 11, dmg: 1.0, post: 1.0, lunge: [0.1, 0.27, 0.9], next: 'light2', sfx: 'swing_light', stop: 0.055, heavyAt: 0.12 },
-  light2: { keys: K.light2, dur: 0.6, hit: [0.16, 0.29], chain: 0.29, stam: 11, dmg: 1.05, post: 1.0, lunge: [0.08, 0.25, 0.8], next: 'light3', sfx: 'swing_light', stop: 0.055, heavyAt: 0.11 },
-  light3: { keys: K.light3, dur: 0.74, hit: [0.25, 0.36], chain: 0.42, stam: 14, dmg: 1.45, post: 1.7, lunge: [0.14, 0.32, 1.1], next: 'light1', sfx: 'swing_heavy', stop: 0.085, heavyAt: 0.16 },
+  light1: { keys: K.light1, dur: 0.6, hit: [0.17, 0.31], chain: 0.3, stam: 11, dmg: 1.0, post: 1.0, lunge: [0.1, 0.27, 0.9], next: 'light2', sfx: 'swing_light', stop: 0.055, heavyAt: 0.12, light: true },
+  light2: { keys: K.light2, dur: 0.6, hit: [0.16, 0.29], chain: 0.29, stam: 11, dmg: 1.05, post: 1.0, lunge: [0.08, 0.25, 0.8], next: 'light3', sfx: 'swing_light', stop: 0.055, heavyAt: 0.11, light: true },
+  light3: { keys: K.light3, dur: 0.74, hit: [0.25, 0.36], chain: 0.42, stam: 14, dmg: 1.45, post: 1.7, lunge: [0.14, 0.32, 1.1], next: 'light1', sfx: 'swing_heavy', stop: 0.085, heavyAt: 0.16, light: true, third: true },
   heavy: { keys: K.heavy, dur: 0.98, hit: [0.37, 0.55], chain: 0.62, stam: 24, dmg: 2.0, post: 2.6, lunge: [0.3, 0.5, 1.5], next: 'light1', sfx: 'swing_heavy', stop: 0.11, hold: 0.3, big: true },
   thrust: { keys: K.thrust, dur: 0.66, hit: [0.18, 0.32], chain: 0.4, stam: 15, dmg: 1.5, post: 1.5, lunge: [0.1, 0.3, 2.6], next: 'light2', sfx: 'swing_light', stop: 0.08 },
   riposte: { keys: slow(K.thrust, 0.14, 0.1), dur: 0.8, hit: [0.27, 0.42], chain: 0.6, stam: 0, dmg: 3.2, post: 0, lunge: [0.18, 0.38, 1.2], next: 'light1', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
@@ -143,6 +168,14 @@ export const MOVES = {
   // three seconds half as far again; a run goes flick, flick2, flick3. Held, it is one heavy bolt (`heavy`): the staff's
   // gathered harm in one body, with no burst. Cast at the staff's walk. How much sooner and how fast are first guesses
   // (Session 3178)
+  /* the dagger's: quicker and lighter than the sword's by the blow, about its equal by the second, and close.
+     `light` and `third` are what the Blade's perks read (game/play.js): a light blow, and the last of a run of three */
+  stab: { keys: K.stab, dur: 0.42, hit: [0.1, 0.2], chain: 0.21, stam: 7, dmg: 0.75, post: 0.6, lunge: [0.05, 0.18, 0.9], next: 'slit', sfx: 'swing_light', stop: 0.04, heavyAt: 0.09, light: true },
+  slit: { keys: K.slit, dur: 0.42, hit: [0.09, 0.2], chain: 0.21, stam: 7, dmg: 0.75, post: 0.6, lunge: [0.05, 0.16, 0.8], next: 'gut', sfx: 'swing_light', stop: 0.04, heavyAt: 0.08, light: true },
+  gut: { keys: K.gut, dur: 0.54, hit: [0.15, 0.26], chain: 0.3, stam: 9, dmg: 1.1, post: 1.0, lunge: [0.1, 0.22, 1.1], next: 'stab', sfx: 'swing_light', stop: 0.06, heavyAt: 0.12, light: true, third: true },
+  pounce: { keys: K.pounce, dur: 0.74, hit: [0.29, 0.42], chain: 0.5, stam: 16, dmg: 1.6, post: 1.4, lunge: [0.25, 0.4, 2.6], next: 'stab', sfx: 'swing_heavy', stop: 0.09, hold: 0.22, big: true },
+  dash: { keys: slow(K.thrust, 0.14, 0, 0.85), dur: 0.56, hit: [0.16, 0.3], chain: 0.34, stam: 10, dmg: 1.1, post: 0.9, lunge: [0.08, 0.28, 3.0], next: 'slit', sfx: 'swing_light', stop: 0.06 },
+  shiv: { keys: slow(K.thrust, 0.14, 0.06), dur: 0.72, hit: [0.22, 0.36], chain: 0.5, stam: 0, dmg: 3.2, post: 0, lunge: [0.14, 0.32, 1.4], next: 'stab', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
   flick: { keys: K.flick, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick2', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick2: { keys: K.flick2, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick3', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick3: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.3, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick', noHit: true, shot: true, word: true, heavyAt: 0.12 },
@@ -184,7 +217,10 @@ for (const k in MOVES) MOVES[k].name = k;
 // skills. What a row's acts are paid in waits for the first row that is not paid in stamina (the staff, 1.7). `two`
 // says the thing takes both hands, so a shield worn with it is slung and does nothing.
 export const HANDS = {
+  /* `near`: how close to a foe's edge a blow's step stops, which is the weapon's length in the hand. A sword's is 1.05 */
   steel: { quick: 'light1', held: 'heavy', moving: 'thrust', answer: 'riposte', guard: 0.8 },
+  /* the shortest blade asks you in: its step stops closer, its guard turns half a blow, and it is back in hand first */
+  dagger: { quick: 'stab', held: 'pounce', moving: 'dash', answer: 'shiv', guard: 0.5, near: 0.62 },
   bow: { quick: 'snap', held: 'draw', moving: 'snap', answer: 'pointblank', guard: 0.4, two: true },
   /* `fuel`: what the acts and the guard are paid in. A ward stops the whole of a blow while there is magicka to pay */
   staff: { quick: 'dart', held: 'gather', moving: 'dart', answer: 'unbound', guard: 1, two: true, fuel: 'mp' },
