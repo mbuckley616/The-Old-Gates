@@ -14,9 +14,12 @@ export const ITEMS = {
   arrow: { name: 'Arrow', type: 'ammo', value: 1, desc: 'An ash shaft, a goose feather, a leaf of iron. Most can be had back from where they land.' },
   arrows: { name: 'Sheaf of Arrows', type: 'misc', value: 9, opens: ['arrow', 10], desc: 'Ten, tied with twine.' },
   round_shield: { name: 'Limewood Shield', type: 'shield', block: 1, guard: 0.75, value: 45, desc: 'Board, hide and an iron boss. Behind it a blow is only a noise.' },
-  travel_clothes: { name: 'Traveller’s Clothes', type: 'body', armor: 0.05, value: 10, look: {}, desc: 'What you woke in. Whoever dressed you expected a long road.' },
-  leather_jerkin: { name: 'Boiled Leather Jerkin', type: 'body', armor: 0.14, value: 90, look: { armour: 0x4a3524, pauldron: 0x3a2a1c, bracer: 0x2e2116 }, desc: 'Stiff as a board until it has been rained on twice.' },
-  crown_mail: { name: 'Crown Mail', type: 'body', armor: 0.26, value: 320, look: { armour: 0x7d8288, sleeve: 0x6c7076, pauldron: 0x8d9299, bracer: 0x5d6168, trim: 0xb08c3a, metal: true }, desc: 'Riveted rings under a crimson surcoat band. The Crown does not lend these.' },
+  // what is worn: `armor` is the share of a blow it stops at Armour 50. On you it is that times 0.75 to 1.25 by your
+  // Armour (armourK, below; Michael's B on Session 3165's second question), so at a new character's 10 these three
+  // stop the 5, 14 and 26 in a hundred they stopped before the skill counted
+  travel_clothes: { name: 'Traveller’s Clothes', type: 'body', armor: 0.0625, value: 10, look: {}, desc: 'What you woke in. Whoever dressed you expected a long road.' },
+  leather_jerkin: { name: 'Boiled Leather Jerkin', type: 'body', armor: 0.175, value: 90, look: { armour: 0x4a3524, pauldron: 0x3a2a1c, bracer: 0x2e2116 }, desc: 'Stiff as a board until it has been rained on twice.' },
+  crown_mail: { name: 'Crown Mail', type: 'body', armor: 0.325, value: 320, look: { armour: 0x7d8288, sleeve: 0x6c7076, pauldron: 0x8d9299, bracer: 0x5d6168, trim: 0xb08c3a, metal: true }, desc: 'Riveted rings under a crimson surcoat band. The Crown does not lend these.' },
   ash_charm: { name: 'Rowan Charm', type: 'charm', hp: 15, value: 40, desc: 'Edna ties these for children and for fools. She did not say which you were.' },
   wolf_charm: { name: 'Wolf-tooth Cord', type: 'charm', stam: 15, value: 40, desc: 'The Greywood’s own teeth. You tire a little later with them at your throat.' },
   draught: { name: 'Healing Draught', type: 'potion', heal: 45, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
@@ -46,7 +49,7 @@ export const SKILLS = {
   hand: { name: 'Hand-to-hand', desc: 'Raised by landing blows with an empty hand. Each level adds to the harm a fist does.', perks: [] },
   athletics: { name: 'Athletics', desc: 'Raised by running hard, and by long roads.', perks: [[25, 'Deep Lungs', 'Fifteen more stamina.'], [50, 'Long Stride', 'You run a little faster.'], [75, 'Recover', 'Stamina returns a fifth faster.'], [100, 'Tireless', 'Thirty more stamina.']] },
   acrobatics: { name: 'Acrobatics', desc: 'Raised by jumping, and by rolling through blows that would have landed.', perks: [[25, 'Light Feet', 'Rolling costs a quarter less stamina.'], [50, 'Slip', 'You are untouchable a little longer in a roll.'], [75, 'Second Wind', 'Slipping a blow gives back a little stamina.'], [100, 'Smoke', 'Rolling costs half.']] },
-  armour: { name: 'Armour', desc: 'Raised by blows taken in what you wear.', perks: [] },
+  armour: { name: 'Armour', desc: 'Raised by blows taken in what you wear. Each level adds to what it stops on you.', perks: [] },
   arcana: { name: 'Arcana', desc: 'Raised by speaking the old words and having them answer.', perks: [[25, 'Thrift', 'The old words cost a fifth less.'], [50, 'Clear Voice', 'They answer a quarter more strongly.'], [75, 'Deep Well', 'Twenty more magicka.'], [100, 'Fluent', 'Magicka returns twice as fast.']] },
   speech: { name: 'Speech', desc: 'Raised by trading, and by talking people round.', perks: [[25, 'Fair Dealing', 'Prices are a tenth kinder.'], [50, 'Plain Talk', 'People believe you more readily.'], [75, 'Known Face', 'Prices are a fifth kinder.'], [100, 'Silver', 'Merchants pay what a thing is worth.']] },
 };
@@ -60,6 +63,8 @@ export const levelCost = (lv) => (lv < 6 ? 4 + lv : 10 + Math.floor(lv / 2));
 // name: Solas, light, is the design page's stand-in, and nothing in the canon says it yet
 export const CARVED = { solas: { name: 'Solas', gloss: 'light', color: [2.7, 2.3, 1.3] } };
 export const harmK = (lv) => 0.6 + 0.8 * Math.min(Math.max(lv, 0), 100) / 100;
+// and what is worn stops its rating times this: three-quarters at Armour 0, a quarter over at 100
+export const armourK = (lv) => 0.75 + 0.5 * Math.min(Math.max(lv, 0), 100) / 100;
 export const FIST = 6;
 // until the sheet of 1.1 lets a character choose: the five skills the slice began at 15 are the majors, the rest the minors
 const MAJORS = ['blade', 'guard', 'athletics', 'acrobatics', 'speech'], MINORS = ['blunt', 'bow', 'hand', 'armour', 'arcana'];
@@ -136,7 +141,7 @@ export function recalc(look) {
   p.hand = handOf(w);
   /* a thing that takes both hands leaves the shield slung: it stops nothing, and the hand's own guard stands */
   const held = p.hand.two ? null : sh;
-  p.armor = (b ? b.armor : 0) + (held ? 0.03 : 0);
+  p.armor = (b ? b.armor * armourK(skill('armour')) : 0) + (held ? 0.03 : 0);
   p.blockRate = held ? held.block : perk('guard', 100) && !p.hand.two ? 1 : p.hand.guard;
   p.guardCost = (held ? held.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
   p.parryBonus = perk('guard', 50) ? 0.06 : 0;
