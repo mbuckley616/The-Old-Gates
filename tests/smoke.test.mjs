@@ -256,12 +256,44 @@ try {
     G.tap('attack'); out.blow = p.armed; calm(); out.after = p.armed;
     /* what the other hand holds is not put away with it: a torch stays in the hand, and alight */
     const was = G.S.c.equip.shield, v = new THREE.Vector3(); St.give('torch', 1, true); St.equip('torch'); G.run(4, 1 / 60); const a = p.anim;
-    G.tap('sheath'); G.run(30, 1 / 60); G.tap('sheath'); G.run(40, 1 / 60);
+    G.tap('sheath'); G.run(40, 1 / 60); G.tap('sheath'); G.run(60, 1 / 60);
     out.off = [p.armed, p.off, a.flame(v), !!a.torch && a.torch.parent === a.b.handL, !!a.item && a.item.parent === a.b.hips].join();
     St.take('torch', 1); if (was) St.equip(was); G.run(4, 1 / 60); return out;
   });
   t.check('the sheath button draws the weapon and keeps it out, and puts it away again; a blow draws it as before; a torch in the other hand stays out and alight', sheath.rest === false && sheath.drawn === 'true,true' && sheath.stays === true
     && sheath.away === 'false,false' && sheath.blow === true && sheath.after === false && sheath.off === 'false,torch,true,true,true', JSON.stringify(sheath));
+
+  // his note on the draw (9 Dec, Session 3191): the weapon is seen to come out and to go back, at the hip and across the
+  // back, with no jump from the one place to the other. far() is the farthest its grip moves in one frame, in the body's
+  // own space; it was the whole way from hip to hand, half a metre and more. And a blow does not wait for any of it
+  const drawn = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), p = G.player, out = { far: {}, blow: {} }, o = new THREE.Vector3(), l = new THREE.Vector3(), was = G.S.c.equip.weapon;
+    /* the wolves by the road see nothing while it is measured, as for the families above */
+    const near = G.foes.filter((x) => x.id.startsWith('road:')), saw = near.map((x) => x.sight); for (const x of near) x.sight = 0;
+    const calm = (on) => { G.hold('attack', false); p.act = null; p.mode = 'move'; p.target = null; p.combatT = -99; p.armed = on; p.keepOut = on; p.stam = p.stamMax; G.run(80, 1 / 60); };
+    let a = p.anim;
+    const at = () => { a.item.updateWorldMatrix(true, false); o.setFromMatrixPosition(a.item.matrixWorld); a.root.worldToLocal(o); };
+    const far = (frames, start) => { let m = 0; at(); l.copy(o); start(); for (let i = 0; i < frames; i++) { G.run(1, 1 / 60); at(); m = Math.max(m, o.distanceTo(l)); l.copy(o); } return +m.toFixed(3); };
+    const hand = () => a.item.parent === (a.item.userData.bow ? a.b.handL : a.b.handR);
+    for (const [name, id] of [['sword', was], ['dagger', 'iron_dagger'], ['great', 'iron_greatsword'], ['staff', 'old_staff'], ['bow', 'hunting_bow']]) {
+      if (G.S.c.equip.weapon !== id) { St.give(id, 1, true); St.equip(id); }
+      calm(false); a = p.anim; const away = !hand(), span = (at(), o.clone());
+      const d = far(80, () => p.sheath(true)), inHand = hand() && a.draw === 1; span.sub(o);
+      const s = far(100, () => p.sheath(false)), back = !hand() && a.draw === 0;
+      /* out for a fight and left alone, it goes back of itself by the same road */
+      calm(true); p.keepOut = false; const auto = far(100, () => {}), home = !hand() && !p.armed;
+      out.far[name] = [d, s, auto, +span.length().toFixed(2), away && inHand && back && home];
+      /* from the hip or the back, a blow: the weapon is in the fist before the blow can land */
+      if (name === 'staff' || name === 'bow') continue;
+      calm(false); G.tap('attack'); let n = 0; while (p.act && p.act.t < p.act.def.hit[0] && n++ < 60) G.run(1, 1 / 60);
+      out.blow[name] = [p.act ? p.act.def.name : null, a.grip, a.turn, hand()];
+    }
+    calm(false); if (G.S.c.equip.weapon !== was) St.equip(was); for (const id of ['iron_dagger', 'iron_greatsword', 'old_staff', 'hunting_bow']) St.take(id, 1);
+    near.forEach((x, i) => { x.sight = saw[i]; }); p.hp = p.hpMax; G.run(10, 1 / 60); return out;
+  });
+  t.check('a weapon is seen to come out and go back, at the hip and across the back, never jumping from the one to the other, and a blow does not wait for it',
+    Object.values(drawn.far).length === 5 && Object.values(drawn.far).every((v) => v[0] < 0.2 && v[1] < 0.2 && v[2] < 0.2 && v[3] > 0.3 && v[4])
+    && Object.values(drawn.blow).length === 3 && Object.values(drawn.blow).every((v) => v[0] && v[1] === 1 && v[2] === 1 && v[3]), JSON.stringify(drawn));
 
   // a foe's turns are its own (Session 3173): when it looks up, which way it circles, where it wanders, the breath its hands
   // follow. Spawned twice on one day it begins the same way twice, which is what lets tools/curve.mjs print the same table twice
