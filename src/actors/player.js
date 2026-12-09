@@ -86,6 +86,8 @@ export class Player extends Actor {
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
   castCost(def) { return (def.mp || 0) * (this.mpMod || 1); }
+  // whether a move could begin now: what attack() refuses, asked without the refusal's cue
+  canBegin(def) { return !(this.stam < 4 && def.stam) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
   roll(yaw) {
     if (this.stam < 4) { G.emit('nostam'); return; }
     this.spend(this.rollCost); this.act = null; this.block = false; this.mode = 'roll'; this.u = 0;
@@ -180,7 +182,12 @@ export class Player extends Actor {
         }
         else if (a.t >= d.hold) a.released = true;
       }
-      if (d.heavyAt && a.t >= d.heavyAt && a.t < (d.hit ? d.hit[0] : d.loose) && this.atkHeld > d.heavyAt + 0.03 && this.stam > 8 && this.grounded) { this.stam += d.stam; this.attack(h.held, wantYaw, has); this.act.t = 0.1; }
+      /* a tap that is held becomes the held blow, if the held blow can begin. With too little magicka for the gathered
+         cast the dart that was tapped goes as a dart, and the bar says why, once. (His note of 9 Dec: the cast was refused
+         and the dart set back to its start on every frame the button was down, the bar shaken each time) */
+      const turn = d.heavyAt && a.t >= d.heavyAt && a.t < (d.hit ? d.hit[0] : d.loose) && this.atkHeld > d.heavyAt + 0.03 && this.stam > 8 && this.grounded;
+      if (turn && !a.short && !this.canBegin(MOVES[h.held])) { a.short = true; G.emit(MOVES[h.held].word ? 'nomp' : 'nostam'); }
+      if (turn && !a.short) { this.stam += d.stam; this.attack(h.held, wantYaw, has); this.act.t = 0.1; }
       else {
         if (d.shot && !a.fired && !(a.aim && !a.aim.dead)) a.aimYaw = G.cam.yaw;
         if (a.t < (d.hit ? d.hit[0] : d.fire || d.loose || 0)) { const ay = a.aim && !a.aim.dead ? this.yawTo(a.aim) : has && d.hit ? wantYaw : a.aimYaw; if (ay === +ay) this.yaw = dampAngle(this.yaw, ay, 15, dt); }
