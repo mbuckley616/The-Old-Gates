@@ -108,13 +108,17 @@ try {
   // an arrow coming the other way (1.6): the outlaws' archer looses one into the open, then one into a guard
   const shot = await page.evaluate(async () => {
     const { Shots } = await import('/src/game/shots.js'), { MOVES } = await import('/src/game/moves.js'), p = G.player, ar = G.foes.find((f) => f.type === 'archer');
+    /* the outlaws stand where they are and see nothing while this runs. Left to its own turn the archer sidesteps, and
+       beside the tower's wall an arrow forced out of it meets the wall, which tests nothing (it would not shoot from
+       there in play). The arrow leaves from the height of a drawn bow, whatever its arms are doing */
+    const band = G.foes.filter((f) => f.id.startsWith('ruin:')), saw = band.map((f) => f.sight); for (const f of band) { f.sight = 0; f.goal = null; f.goalT = 99; }
     G.go(ar.pos.x - 12, ar.pos.z, 0); p.yaw = p.yawTo(ar); G.cam.yaw = p.yaw; p.hp = p.hpMax; G.run(2, 1 / 60);
-    const fly = () => { let n = 0; ar.shoot(p, MOVES.f_shoot); while (Shots.flying.length && n++ < 90) G.run(1, 1 / 60); };
+    const V = THREE.Vector3, fly = () => { let n = 0; const from = new V(ar.pos.x, ar.pos.y + 1.45, ar.pos.z), to = p.centre(new V()); Shots.clear(); Shots.loose(ar, from, Shots.aim(from, to, MOVES.f_shoot.speed, new V()), MOVES.f_shoot, 1); while (Shots.flying.length && n++ < 90) G.run(1, 1 / 60); };
     const out = { bow: !!ar.anim.item.userData.bow, hp: p.hp }; fly(); out.hurt = out.hp - p.hp; G.run(30, 1 / 60);
     G.hold('block'); G.run(8, 1 / 60); const hp = p.hp, st = p.stam; fly(); out.guarded = +(hp - p.hp).toFixed(1); out.paid = st - p.stam > 0; out.spent = Shots.stuck.length;
-    G.hold('block', false); Shots.clear(); p.hp = p.hpMax; p.stam = p.stamMax; return out;
+    G.hold('block', false); Shots.clear(); p.hp = p.hpMax; p.stam = p.stamMax; band.forEach((f, i) => { f.sight = saw[i]; f.goalT = 1; }); out.still = ar.ai === 'idle'; return out;
   });
-  t.check('an arrow coming at you hurts, and a guard held stops it', shot.bow && shot.hurt > 4 && shot.guarded < shot.hurt / 2 && shot.paid && shot.spent === 1, JSON.stringify(shot));
+  t.check('an arrow coming at you hurts, and a guard held stops it', shot.bow && shot.still && shot.hurt > 4 && shot.guarded < shot.hurt / 2 && shot.paid && shot.spent === 1, JSON.stringify(shot));
 
   const wolf = await page.evaluate(() => { const f = G.foes.find((x) => x.id === 'road:0'); G.go(f.pos.x + 3, f.pos.z + 3, 0); G.run(10, 1 / 60); return G.bot('road:0', 60); });
   t.check('a wolf can be fought and killed', wolf.foeDead && !wolf.pDead, JSON.stringify(wolf));
