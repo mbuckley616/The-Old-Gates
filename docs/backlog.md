@@ -189,8 +189,8 @@ learnt there is reused by every later region.
 - ~~**0.5 A save that keeps.** [systems] A version in both rows; an older save loads, or says why not.~~ — done, Session 3155.
 - ~~**0.6 The title says what the game is.** [interface] It read "A vertical slice". His 25 Nov note on the old one held
   here: no stack of controls, nothing that says ten minutes.~~ — done, Session 3160: the name and the menu, no line under it.
-- **0.7 The team.** Michael's C6 A: no routine is switched on until 0.1 to 0.6 are in, and they are (Session 3161). Three at
-  most, each on a prompt he read first: in `docs/team/`, approved 8 Dec ("As drafted"), not applied. Next: its `README.md`.
+- **0.7 The team.** His C6 A: no routine until 0.1 to 0.6 were in, and they are (Session 3161). Three at most, on prompts he
+  read first (`docs/team/`); the rule book names them (3162); a new control room (3163, `tools/control-room/`). None is on yet.
 
 ### Stage 1 — The vale: fighting and growing
 - **1.1 The character you make.** [interface] [bodies] One sheet: name, people, build, face, five major and five minor
