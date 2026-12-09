@@ -5,6 +5,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The glide: a bank that holds, a body that moves, a cloak that stays behind (a local session, 2026-12-09)
+**The question.** The glide's prototype (Session 3156, the jump `glide`) was put to his eyes on the control room: hold jump in the air to be borne forward, sinking slowly, on magicka.
+
+Michael: **Not right.** "It works fine mechanically, but it looks a bit stiff. I also expected to be able to bank with A and D a bit better - it holds the bank for a second, but then just angles the flight at like 45 degrees in that direction, rather than holding a bank turn. Cape also sometimes gets caught in front of the character mesh. If the legs / arms could very subtly sway, that would be ideal too - character looks too rigid and lifeless while flying." (2026-12-09, 05:22 UTC, his note on the glide's card) Asked by the session that keeps the control room, "Fix the four things you marked Not right, each merging itself when its checks pass?", he answered **"Yes, go"** (about 16:10 UTC, in chat with that session, which relayed it). Built in Session 3176: left and right bank the glider and the turn is held for as long as the key is, a full circle in five seconds, with the camera coming round with it; the legs, the arms and the trunk drift a little on the air and the body curves into a bank; the cloak lies over the back and can no longer come round the front of the body. *The session's reading:* a held bank turn needs the camera to come round with the body, or the glider would circle in front of a still view, so it does; the mouse still looks about freely, and forward alone still brings the glider round to where the camera looks. Nothing of the glide's speed, sink or cost has changed. The rate of turn and the sizes of the drift are first guesses.
+
 ### The staff: casting on the move, and more than one motion (a local session, 2026-12-09)
 **The question.** Session 3171 offered the staff for his eyes on the control room (the jump `mage`): a dart on a tap, a gathered burst on a hold, a ward for a guard, all paid in magicka. Every cast was made with the feet still, and every dart was the one motion.
 

@@ -17,8 +17,9 @@ export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic:
 
 // The glide, a prototype (Session 3156, Michael's 5A): metres a second forward and down, how fast it turns, magicka a
 // second, and the least magicka it will begin on. Spent, a glider falls like anyone (his 2B): a landing over 17 a
-// second hurts. No ordinary game has it yet: only a jump-in sets `S.c.glide`.
-export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, cost: 4.5, start: 3 };
+// second hurts. No ordinary game has it yet: only a jump-in sets `S.c.glide`. `bank` is the turn a held left or right
+// keeps, in radians a second (his note of 9 Dec, Session 3176; a first guess: a full circle in five seconds).
+export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3 };
 
 export class Player extends Actor {
   constructor(x, z) {
@@ -26,7 +27,7 @@ export class Player extends Actor {
     this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.mpT = -9; this.flasks = 3; this.flaskMax = 3;
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0;
-    this.canGlide = false; this.gliding = false; this.glideOut = false;
+    this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0;
     this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
   }
@@ -109,6 +110,7 @@ export class Player extends Actor {
     if (this.grounded || !(ctl && I.down('jump'))) this.glideOut = false;
     this.gliding = this.canGlide && ctl && !this.grounded && this.mode === 'move' && I.down('jump') && !this.glideOut && this.wet < 0.1
       && (this.gliding || (this.vel.y <= 0 && this.airT > 0.18 && this.mp > GLIDE.start));
+    if (!this.gliding) this.glideTurn = 0;
     /* magicka is a mage's breath (three-ways-to-fight.md, his A): with a staff in the hand, a second after the last of
        it was spent and with both feet down, it comes back at a fighting pace, and at a third of that behind a raised
        ward, as breath does behind a guard. In any other hand, in the air, or sooner, it trickles as it always did */
@@ -130,10 +132,15 @@ export class Player extends Actor {
       if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
       const acc = this.grounded ? 13 : 2.5;
       if (this.gliding) {
-        // borne forward the way the body lies; the stick turns it, at a glider's rate and no faster. It runs on magicka
-        // as a sprint runs on stamina, and it never climbs (the fall is held in Actor.physics).
+        // borne forward the way the body lies. It runs on magicka as a sprint runs on stamina, and it never climbs (the
+        // fall is held in Actor.physics). Left and right bank it: the stick's side is a rate of turn, eased in and out
+        // as a bank is and kept for as long as the stick is held, and the camera comes round with it (Cam.update). It
+        // was a heading to turn to, so a held key turned the body a quarter round and then flew straight. Forward or
+        // back alone still brings it round to where the stick points, at a glider's rate and no faster.
         this.mp = Math.max(0, this.mp - GLIDE.cost * dt); if (this.mp <= 0) this.glideOut = true;
-        if (has) this.yaw += clamp(angDelta(this.yaw, wantYaw), -GLIDE.turn * dt, GLIDE.turn * dt);
+        const side = has && Math.abs(mv[0]) > 0.2 ? clamp(mv[0] * 1.42, -1, 1) : 0;
+        this.glideTurn = damp(this.glideTurn, -side * GLIDE.bank, 5, dt); this.yaw += this.glideTurn * dt;
+        if (has && !side) this.yaw += clamp(angDelta(this.yaw, wantYaw), -GLIDE.turn * dt, GLIDE.turn * dt);
         this.vel.x = damp(this.vel.x, this.fx * GLIDE.speed, 2.4, dt); this.vel.z = damp(this.vel.z, this.fz * GLIDE.speed, 2.4, dt);
       } else {
         this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt);
@@ -245,6 +252,8 @@ export class Cam {
       this.yaw -= I.lookX * 0.0024 * I.sens + I.padLook[0] * 2.6 * dt; this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
       this.want = clamp(this.want + I.wheel * 0.5, 2.2, 8);
     }
+    /* a glider's held turn brings the camera round with it, so the way ahead stays in view */
+    if (p.gliding && p.glideTurn) this.yaw += p.glideTurn * dt;
     const t = p.target;
     if (t && !this.cut) {
       const d = p.dist(t), wy = yawTo(p.pos.x, p.pos.z, t.pos.x, t.pos.z);
