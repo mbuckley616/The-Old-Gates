@@ -51,7 +51,7 @@ Four things hold for all three, so that none of them is a lesser copy:
 - **The same clock.** The turn is the same fifth of a second whatever turns the blow. The roll is the same roll. A held act
   takes a little under a second and does two to three blows' harm; the answer does a little over three. Only the quick act
   differs: at range it does four-fifths of a blow, because it is made from where nothing can reach you.
-- **The same commitment.** A swing roots you, and so does a gathered cast. A drawn bow lets you walk, slowly. A bow is
+- **The same commitment.** A swing roots you. A drawn bow lets you walk, slowly, and so does a cast, quick or gathered (since Session 3175, on his note of 9 Dec that being anchored while casting feels odd; this page had a gathered cast root you). A bow is
   not drawn nor a cast gathered at a sprint, and nothing is held through a roll.
 - **One skill a button.** Attack raises what is in the hand. Guard raises Guard, whether a shield, a stave or a ward stopped
   the blow. The roll raises Acrobatics. So a mage and an archer have as much reason as a fighter to take Guard as a major,

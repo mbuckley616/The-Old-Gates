@@ -5,6 +5,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The staff: casting on the move, and more than one motion (a local session, 2026-12-09)
+**The question.** Session 3171 offered the staff for his eyes on the control room (the jump `mage`): a dart on a tap, a gathered burst on a hold, a ward for a guard, all paid in magicka. Every cast was made with the feet still, and every dart was the one motion.
+
+Michael: **Not right.** "Should be able to attack with the staff and move, just slower while casting. Being anchored to the ground while casting feels odd. Also, having more varied animations on the casting would be interesting, like with the sword. A bit more flourish with the casting in general, but not overkill." (2026-12-09, 15:59 UTC, his note on the staff's card) Asked by the session that keeps the control room, "Fix the four things you marked Not right, each merging itself when its checks pass?", he answered **"Yes, go"** (about 16:10 UTC, in chat with that session, which relayed it). Built in Session 3175: every cast is made at a walk, 2.2 metres a second for a dart and 1.9 gathering, where a run is 4.9; a run of darts goes through three motions (the head brought up, swept across, brought down from over the shoulder) as the sword's cuts do; the gathered cast is wound up as it is raised and the head kicks up after the burst. *The session's reading:* "slower while casting" is a walk for the whole of the cast, before it leaves and after, so the feet never stop; the three darts are one blow at one cost, since his note asks for motion and not for a new rule. Nothing a cast does or costs has changed. The two paces are first guesses.
+
 ### The bow: how an arrow of yours flies (a local session, 2026-12-09)
 **The question.** Session 3169 offered the bow for his eyes on the control room ("The bow in your hands", the jump `archer`), its feel the whole question and every number a first guess: tap for a snap shot, hold to draw and aim. Session 3173's card (foes that begin the same way on the same day, the jump `hunt`) drew a second note on the same thing.
 

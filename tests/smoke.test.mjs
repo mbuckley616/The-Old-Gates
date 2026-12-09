@@ -100,8 +100,14 @@ try {
   const staff = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), { strike } = await import('/src/game/combat.js'), p = G.player, f = G.foes.find((x) => x.id === 'road:0'), was = G.S.c.equip.weapon;
     const y = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); G.go(f.pos.x + Math.sin(y) * 12, f.pos.z + Math.cos(y) * 12, y);
-    St.give('old_staff', 1, true); St.equip('old_staff'); G.run(4, 1 / 60); G.cam.yaw = p.yawTo(f); p.target = f; p.mp = p.mpMax;
-    const out = { row: p.hand.name, guard: p.blockRate, hp: f.hp }; let n = 0;
+    St.give('old_staff', 1, true); St.equip('old_staff'); G.run(4, 1 / 60);
+    /* cast at a walk, the wolves looking elsewhere and the darts sent the other way: the feet keep going, slower, and the second dart of a run is another motion (Session 3175) */
+    const near = G.foes.filter((x) => x.id.startsWith('road:')), saw = near.map((x) => x.sight), pace = () => Math.hypot(p.vel.x, p.vel.z); for (const x of near) x.sight = 0;
+    G.cam.yaw = y + Math.PI; p.target = null; p.mp = p.mpMax; G.hold('left', true); G.run(30, 1 / 60); const ran = pace();
+    G.tap('attack'); G.run(13, 1 / 60); G.tap('attack'); G.run(8, 1 / 60); const second = p.act && p.act.def.name, walked = pace();
+    G.hold('left', false); Shots.clear(); p.act = null; p.mode = 'move'; near.forEach((x, i) => { x.sight = saw[i]; }); G.go(f.pos.x + Math.sin(y) * 12, f.pos.z + Math.cos(y) * 12, y); G.run(20, 1 / 60);
+    G.cam.yaw = p.yawTo(f); p.target = f; p.mp = p.mpMax;
+    const out = { row: p.hand.name, guard: p.blockRate, hp: f.hp, ran: +ran.toFixed(2), walked: +walked.toFixed(2), second }; let n = 0;
     G.tap('attack'); out.move = p.act && p.act.def.name; while (f.hp === out.hp && n++ < 120) G.run(1, 1 / 60);
     out.hurt = f.hp < out.hp; out.paid = +(p.mpMax - p.mp).toFixed(1);
     p.mp = 5; p.mpT = G.t; G.run(120, 1 / 60); out.after2s = +p.mp.toFixed(1);
@@ -110,8 +116,8 @@ try {
     out.wardPaid = p.mp < p.mpMax && p.hp === p.hpMax && p.stam === p.stamMax; p.block = false;
     p.target = null; St.equip(was); Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; p.hp = p.hpMax; out.back = p.hand.name; return out;
   });
-  t.check('a dart from the staff is a blow paid in magicka, and so is its ward', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid > 3.5 && staff.paid <= 5
-    && staff.after2s > 15 && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel', JSON.stringify(staff));
+  t.check('a dart from the staff is a blow paid in magicka, and so is its ward; it is cast at a walk, and the next dart of a run is another motion', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid > 3.5 && staff.paid <= 5
+    && staff.after2s > 15 && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel' && staff.second === 'dart2' && staff.walked > 1.5 && staff.walked < staff.ran - 1.5, JSON.stringify(staff));
 
   // a foe's turns are its own (Session 3173): when it looks up, which way it circles, where it wanders, the breath its hands
   // follow. Spawned twice on one day it begins the same way twice, which is what lets tools/curve.mjs print the same table twice

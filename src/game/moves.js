@@ -63,12 +63,26 @@ const K = {
     [0.11, 0.27, 1.16, -0.10, -0.06, 0.80, -0.55, -0.20, -0.02, 0.03],
     [0.20, 0.24, 1.20, -0.22, -0.12, 0.22, -0.97, -0.45, 0.06, 0.05],
     [0.32, 0.24, 1.20, -0.26, -0.12, 0.20, -0.97, -0.48, 0.07, 0.05], srest(0.52)],
+  // the second and third darts of a run, as the sword has three cuts: the head swept across from the left, then brought
+  // down from over the shoulder. Each ends with the head on its mark at the moment the dart leaves
+  dart2: [
+    [0.00, 0.24, 1.20, -0.24, -0.12, 0.22, -0.97, -0.45, 0.06, 0.05],
+    [0.10, 0.08, 1.24, -0.18, -0.80, 0.42, -0.42, 0.30, 0.02, 0.04],
+    [0.20, 0.27, 1.18, -0.30, 0.10, 0.18, -0.98, -0.32, 0.08, 0.05],
+    [0.32, 0.29, 1.16, -0.32, 0.14, 0.16, -0.98, -0.38, 0.09, 0.05], srest(0.52)],
+  dart3: [
+    [0.00, 0.29, 1.16, -0.32, 0.14, 0.16, -0.98, -0.38, 0.09, 0.05],
+    [0.13, 0.22, 1.52, -0.04, -0.05, 0.95, 0.30, -0.08, -0.10, 0.00],
+    [0.23, 0.22, 1.26, -0.36, -0.06, 0.08, -0.99, -0.36, 0.18, 0.09],
+    [0.37, 0.22, 1.20, -0.38, -0.06, 0.04, -0.99, -0.42, 0.20, 0.10], srest(0.6)],
+  // gathered, the head goes out and round as it is raised, and kicks up after the burst has left it
   gather: [
     [0.00, 0.30, 1.06, -0.20, 0.00, 1.00, -0.20, 0.00, 0.00, 0.02],
+    [0.18, 0.38, 1.12, -0.28, 0.50, 0.78, -0.36, -0.28, 0.02, 0.04],
     [0.38, 0.20, 1.25, -0.20, -0.25, 1.00, 0.10, -0.15, -0.05, 0.04],
     [0.44, 0.20, 1.25, -0.20, -0.25, 1.00, 0.10, -0.15, -0.05, 0.04],
-    [0.52, 0.24, 1.20, -0.24, -0.12, 0.22, -0.97, -0.45, 0.08, 0.06],
-    [0.66, 0.24, 1.20, -0.26, -0.12, 0.20, -0.97, -0.48, 0.09, 0.06], srest(0.95)],
+    [0.52, 0.24, 1.22, -0.34, -0.12, 0.20, -0.97, -0.45, 0.14, 0.07],
+    [0.66, 0.24, 1.24, -0.28, -0.10, 0.52, -0.85, -0.40, 0.06, 0.05], srest(0.95)],
   f_shoot: [
     [0.00, 0.10, 1.44, -0.44, -0.1, 0.0, -1.0, -0.60, 0.00, 0.02],
     [0.75, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
@@ -88,11 +102,16 @@ export const MOVES = {
   drink: { keys: K.drink, dur: 1.1, left: [-0.04, 1.58, -0.2], noHit: true },
   cast: { keys: K.cast, dur: 0.62, left: [-0.12, 1.42, -0.5], noHit: true, fire: 0.3 },
   // the staff (1.7). `word`: it casts what is cut in the staff, from the staff's head, and `mp` is what that costs as it
-  // leaves (game/play.js). A dart is the quick act; a gathered cast is held like a draw, but with the feet still, and
-  // bursts `burst` metres about where it lands; the answer is that burst with no gathering
-  dart: { keys: K.dart, dur: 0.52, loose: 0.2, chain: 0.32, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 30, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
-  gather: { keys: K.gather, dur: 0.95, hold: 0.42, loose: 0.52, chain: 0.68, stam: 0, mp: 14, dmg: 1.0, post: 1.3, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, drawn: true, big: true },
-  unbound: { keys: K.dart, dur: 0.6, loose: 0.2, chain: 0.4, stam: 0, mp: 0, dmg: 3.2, post: 0, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, crit: true, big: true },
+  // leaves (game/play.js). A dart is the quick act, and a run of them goes dart, dart2, dart3: three ways of bringing the
+  // head round, and one blow. A gathered cast is held like a draw and bursts `burst` metres about where it lands; the
+  // answer is that burst with no gathering. All of it is done at a walk, `walk` metres a second, before the cast leaves
+  // and after (his note of 9 Dec: "Being anchored to the ground while casting feels odd"; the page's rule is that you
+  // cannot cast and outrun, at about two; the two speeds are first guesses, Session 3175)
+  dart: { keys: K.dart, dur: 0.52, loose: 0.2, chain: 0.32, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 30, next: 'dart2', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
+  dart2: { keys: K.dart2, dur: 0.52, loose: 0.2, chain: 0.32, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 30, next: 'dart3', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
+  dart3: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.37, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 30, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.14 },
+  gather: { keys: K.gather, dur: 0.95, hold: 0.42, loose: 0.52, chain: 0.68, walk: 1.9, stam: 0, mp: 14, dmg: 1.0, post: 1.3, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, drawn: true, big: true },
+  unbound: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.4, walk: 2.2, stam: 0, mp: 0, dmg: 3.2, post: 0, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, crit: true, big: true },
   // a foe's shot: the same draw at half the pace, so the arm is seen coming back and the hold at the jaw is the tell
   f_shoot: { keys: K.f_shoot, dur: 1.75, loose: 1.05, dmg: 1.0, post: 1.0, speed: 34, left: BOW_ARM, noHit: true, shot: true, stop: 0.05, tell: 0.75, range: 30, minRange: 5.5 },
   // the bow (1.6). Nothing is swept: an arrow leaves at `loose`, at `speed` metres a second, and is a blow of `dmg`
