@@ -180,7 +180,7 @@ first word is at the ring. A mage needs something to cast from the first minute.
    its other hand is in, Session 3179 (jump: `torch`): held where a shield is, it lights what is near and guards nothing.*
 4. **1.5, weapons by family**: each a row of the same table. *The dagger is in, Session 3180 (jump: `dagger`): a family
    differs in handling, and its row says how close its step stops (`near`). **For steel a family differs in harm as
-   well** (his note on the dagger and his B on the two-hander, both 9 Dec; Session 3187): by the second, against a sword
+   well** (his note on the dagger and his B on the two-hander, both 9 Dec; Session 3188): by the second, against a sword
    of the same iron, a dagger does about a sixth less and a two-hander about a fifth more; the axe and the mace are
    the sword's equal, and the blow that answers a turned one is the same in every hand. The staff and the wand keep
    his B on #1111: alike in harm. The axe and the mace share a row, Session 3181 (jump: `axe`): fewer

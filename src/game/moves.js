@@ -235,7 +235,7 @@ export const MOVES = {
   // gathered harm in one body, with no burst. Cast at the staff's walk. How much sooner and how fast are first guesses
   // (Session 3178)
   /* the dagger's: quicker and lighter than the sword's by the blow, and close. By the second it does about a seventh
-     less than the sword (his note of 9 Dec, Session 3187: equal harm at that speed was too much; the size is a first
+     less than the sword (his note of 9 Dec, Session 3188: equal harm at that speed was too much; the size is a first
      guess). Its answer is the sword's: a turned blow is paid the same whatever turned it.
      `light` and `third` are what the Blade's perks read (game/play.js): a light blow, and the last of a run of three */
   stab: { keys: K.stab, dur: 0.42, hit: [0.1, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.18, 0.9], next: 'slit', sfx: 'swing_light', stop: 0.04, heavyAt: 0.09, light: true },
@@ -253,7 +253,7 @@ export const MOVES = {
   hew: { keys: slow(K.thrust, 0.14, 0.05), dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'hack', sfx: 'swing_heavy', stop: 0.09 },
   brain: { keys: slow(K.fell, 0.24, 0.02), dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'chop', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
   /* the two-hander's: the slowest blows and the longest, each of them wide. By the second it does about a fifth more
-     than the sword (his B of 9 Dec, Session 3187): with the shield it gives up it buys that, reach, the breadth of the
+     than the sword (his B of 9 Dec, Session 3188): with the shield it gives up it buys that, reach, the breadth of the
      cut and what it does to a foe's footing. Its answer is the sword's, as every family's is. The left
      hand is below the right on the grip (`grip` is how far along the blade from the right hand: behind it, here) */
   mow: { keys: K.mow, dur: 1.0, hit: [0.38, 0.56], chain: 0.6, stam: 18, dmg: 2.2, post: 2.0, lunge: [0.28, 0.5, 1.0], next: 'mowback', sfx: 'swing_heavy', stop: 0.09, heavyAt: 0.2, two: true, grip: -0.2, light: true },

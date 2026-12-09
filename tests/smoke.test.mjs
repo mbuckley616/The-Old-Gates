@@ -180,7 +180,7 @@ try {
     const held = () => { stand(2.2); G.hold('attack', true); G.run(24, 1 / 60); const name = p.act && p.act.def.name; G.hold('attack', false); return name; };
     const out = { steel: blow() }, row = (id) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); const h = p.hand, o = { row: h.name, two: !!h.two, guard: h.guard, len: p.anim.item.userData.len, chain: [MOVES[h.quick].next, MOVES[MOVES[h.quick].next].next].join(), blow: blow(), held: held() }; St.equip(was); St.take(id, 1); return o; };
     out.dagger = row('iron_dagger'); out.axe = row('wood_axe'); out.mace = row('iron_mace').row; out.great = row('iron_greatsword');
-    /* harm by the second (Session 3187): two runs of three taps, each pressed as soon as the last lets it begin, on a wolf that cannot fall or be staggered; from the first blow to the seventh */
+    /* harm by the second (Session 3188): two runs of three taps, each pressed as soon as the last lets it begin, on a wolf that cannot fall or be staggered; from the first blow to the seventh */
     const rate = (id) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); stand(1.9); const pm = f.postMax; f.postMax = 1e9; f.hp = 1e6; let hp = f.hp, t1 = 0, sum = 0, n = 0, fr = 0;
       for (; fr < 600 && n < 7; fr++) { const a = p.act; G.hold('attack', !a || (a.t >= a.def.chain + 0.012 && a.t < a.def.chain + 0.03)); p.stam = p.stamMax; G.run(1, 1 / 60); if (f.hp < hp) { n++; if (n === 1) t1 = fr; if (n < 7) sum += hp - f.hp; hp = f.hp; } }
       G.hold('attack', false); f.postMax = pm; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take(id, 1); return n < 7 ? 0 : +(sum / ((fr - t1) / 60)).toFixed(1); };
@@ -192,7 +192,7 @@ try {
     && fam.axe.row === 'axe' && fam.mace === 'axe' && !fam.axe.two && fam.axe.guard === 0.7 && fam.axe.chain === 'hack,fell' && fam.axe.blow.name === 'chop' && fam.axe.blow.hurt && fam.axe.held === 'cleave'
     && fam.great.row === 'great' && fam.great.two && fam.great.len === 1.5 && fam.great.chain === 'mowback,crown' && fam.great.blow.name === 'mow' && fam.great.blow.hurt && fam.great.blow.gap > fam.steel.gap + 0.15 && fam.great.held === 'reap' && fam.back === 'steel', JSON.stringify(fam));
 
-  // his note on the dagger and his B on the two-hander (9 Dec, Session 3187): steel's families differ in harm as well as in handling
+  // his note on the dagger and his B on the two-hander (9 Dec, Session 3188): steel's families differ in harm as well as in handling
   t.check('by the second a dagger does less than a sword of the same iron, and a two-hander about a fifth more', fam.rate.sword > 0 && fam.rate.dagger > fam.rate.sword * 0.75 && fam.rate.dagger < fam.rate.sword * 0.93
     && fam.rate.great > fam.rate.sword * 1.1 && fam.rate.great < fam.rate.sword * 1.3, JSON.stringify(fam.rate));
 
