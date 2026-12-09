@@ -175,8 +175,8 @@ export class Player extends Actor {
         if (d.loose && !a.fired && a.t >= d.loose) { a.fired = true; G.emit('loose', this, a); }
         /* a draw can be let down, into a roll or behind the stave, and the arrow stays in the quiver */
         if (d.drawn && !a.fired && ctl && alive) { if (I.buffered('dodge', 0.2)) this.roll(has ? wantYaw : null); else if (I.pressed('block')) { this.act = null; this.mode = 'move'; this.parryT = G.t; } }
-        /* a drawn bow is carried at a walk; a cast is gathered with the feet still */
-        if (d.walk && !a.fired && alive && this.act === a) { this.vel.x = damp(vx, wx * d.walk, 10, dt); this.vel.z = damp(vz, wz * d.walk, 10, dt); }
+        /* a drawn bow is carried at a walk until the arrow is gone; a cast is made at a walk from its first moment to its last */
+        if (d.walk && (d.word || !a.fired) && alive && this.act === a) { this.vel.x = damp(vx, wx * d.walk, 10, dt); this.vel.z = damp(vz, wz * d.walk, 10, dt); }
         if (d === MOVES.drink) { this.vel.x = damp(this.vel.x, wx * 1.8, 10, dt); this.vel.z = damp(this.vel.z, wz * 1.8, 10, dt); if (a.t > 0.45 && a.t < 0.95) this.hp = Math.min(this.hpMax, this.hp + this.flaskHeal * dt / 0.5); }
         if (alive && a.t >= (d.chain || 9) && ctl) {
           if (I.buffered('attack', 0.4)) this.attack(d.next, wantYaw, has);
