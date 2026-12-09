@@ -182,7 +182,8 @@ first word is at the ring. A mage needs something to cast from the first minute.
    differs in handling and not in harm by the second, as staff and wand do, and its row says how close its step stops (`near`). The axe and the mace share a row, Session 3181 (jump: `axe`): fewer
    blows, each of them more, and harder on a foe's footing. The two-hander is in, Session 3182 (jump: `greatsword`):
    both hands, the slowest blows and the longest, nothing held beside it. Whether both hands should also do more harm
-   is put to Michael in that session's devlog.*
+   is put to Michael in that session's devlog. The sheath button is in, Session 3183 (`X`; jump: `torch`): the weapon
+   away or out by hand, the other hand left alone. That is all of 1.5.*
 5. **The test.** `src/curve.js` gains an archer and a mage who play the route the fighter plays. Stage 1's "without
    borrowing from the others" becomes a table: three ways from the crypt to the keeper, ending within a level of each
    other, none giving the keeper up. And each way gets a jump-in at the bridge, for his hands.

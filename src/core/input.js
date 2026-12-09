@@ -3,7 +3,7 @@ const BIND = {
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight', 'Pad10'], jump: ['Space', 'Pad0'], dodge: ['KeyQ', 'AltLeft', 'Pad1'], interact: ['KeyE', 'Pad2'],
   flask: ['KeyR', 'Pad3'], spell: ['KeyF', 'Pad6'], lock: ['Tab', 'Mouse1', 'Pad11'], attack: ['Mouse0', 'Pad5'], heavy: ['Pad7'], block: ['Mouse2', 'Pad4'],
-  inventory: ['KeyI'], journal: ['KeyJ'], map: ['KeyM'], character: ['KeyK'], pause: ['Escape', 'Pad9'], walk: ['KeyC'], rest: ['KeyT'],
+  inventory: ['KeyI'], journal: ['KeyJ'], map: ['KeyM'], character: ['KeyK'], pause: ['Escape', 'Pad9'], walk: ['KeyC'], rest: ['KeyT'], sheath: ['KeyX', 'Pad13'],
 };
 const held = new Set(), pressedAt = {}, justDown = new Set(), justUp = new Set();
 const byCode = {};
