@@ -234,13 +234,15 @@ export const MOVES = {
   // three seconds half as far again; a run goes flick, flick2, flick3. Held, it is one heavy bolt (`heavy`): the staff's
   // gathered harm in one body, with no burst. Cast at the staff's walk. How much sooner and how fast are first guesses
   // (Session 3178)
-  /* the dagger's: quicker and lighter than the sword's by the blow, about its equal by the second, and close.
+  /* the dagger's: quicker and lighter than the sword's by the blow, and close. By the second it does about a seventh
+     less than the sword (his note of 9 Dec, Session 3188: equal harm at that speed was too much; the size is a first
+     guess). Its answer is the sword's: a turned blow is paid the same whatever turned it.
      `light` and `third` are what the Blade's perks read (game/play.js): a light blow, and the last of a run of three */
-  stab: { keys: K.stab, dur: 0.42, hit: [0.1, 0.2], chain: 0.21, stam: 7, dmg: 0.75, post: 0.6, lunge: [0.05, 0.18, 0.9], next: 'slit', sfx: 'swing_light', stop: 0.04, heavyAt: 0.09, light: true },
-  slit: { keys: K.slit, dur: 0.42, hit: [0.09, 0.2], chain: 0.21, stam: 7, dmg: 0.75, post: 0.6, lunge: [0.05, 0.16, 0.8], next: 'gut', sfx: 'swing_light', stop: 0.04, heavyAt: 0.08, light: true },
-  gut: { keys: K.gut, dur: 0.54, hit: [0.15, 0.26], chain: 0.3, stam: 9, dmg: 1.1, post: 1.0, lunge: [0.1, 0.22, 1.1], next: 'stab', sfx: 'swing_light', stop: 0.06, heavyAt: 0.12, light: true, third: true },
-  pounce: { keys: K.pounce, dur: 0.74, hit: [0.29, 0.42], chain: 0.5, stam: 16, dmg: 1.6, post: 1.4, lunge: [0.25, 0.4, 2.6], next: 'stab', sfx: 'swing_heavy', stop: 0.09, hold: 0.22, big: true },
-  dash: { keys: slow(K.thrust, 0.14, 0, 0.85), dur: 0.56, hit: [0.16, 0.3], chain: 0.34, stam: 10, dmg: 1.1, post: 0.9, lunge: [0.08, 0.28, 3.0], next: 'slit', sfx: 'swing_light', stop: 0.06 },
+  stab: { keys: K.stab, dur: 0.42, hit: [0.1, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.18, 0.9], next: 'slit', sfx: 'swing_light', stop: 0.04, heavyAt: 0.09, light: true },
+  slit: { keys: K.slit, dur: 0.42, hit: [0.09, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.16, 0.8], next: 'gut', sfx: 'swing_light', stop: 0.04, heavyAt: 0.08, light: true },
+  gut: { keys: K.gut, dur: 0.54, hit: [0.15, 0.26], chain: 0.3, stam: 9, dmg: 0.94, post: 1.0, lunge: [0.1, 0.22, 1.1], next: 'stab', sfx: 'swing_light', stop: 0.06, heavyAt: 0.12, light: true, third: true },
+  pounce: { keys: K.pounce, dur: 0.74, hit: [0.29, 0.42], chain: 0.5, stam: 16, dmg: 1.36, post: 1.4, lunge: [0.25, 0.4, 2.6], next: 'stab', sfx: 'swing_heavy', stop: 0.09, hold: 0.22, big: true },
+  dash: { keys: slow(K.thrust, 0.14, 0, 0.85), dur: 0.56, hit: [0.16, 0.3], chain: 0.34, stam: 10, dmg: 0.94, post: 0.9, lunge: [0.08, 0.28, 3.0], next: 'slit', sfx: 'swing_light', stop: 0.06 },
   shiv: { keys: slow(K.thrust, 0.14, 0.06), dur: 0.72, hit: [0.22, 0.36], chain: 0.5, stam: 0, dmg: 3.2, post: 0, lunge: [0.14, 0.32, 1.4], next: 'stab', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
   /* the axe's and the mace's: fewer blows, each of them more, and each harder on a foe's footing. The sword's equal by
      the second. They carry no `light` or `third`: those are the Blade's perks, and this is Blunt's family */
@@ -250,14 +252,15 @@ export const MOVES = {
   cleave: { keys: K.cleave, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'chop', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
   hew: { keys: slow(K.thrust, 0.14, 0.05), dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'hack', sfx: 'swing_heavy', stop: 0.09 },
   brain: { keys: slow(K.fell, 0.24, 0.02), dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'chop', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
-  /* the two-hander's: the slowest blows and the longest, each of them wide. The sword's equal by the second; what it
-     buys with the shield it gives up is reach, the breadth of the cut and what it does to a foe's footing. The left
+  /* the two-hander's: the slowest blows and the longest, each of them wide. By the second it does about a fifth more
+     than the sword (his B of 9 Dec, Session 3188): with the shield it gives up it buys that, reach, the breadth of the
+     cut and what it does to a foe's footing. Its answer is the sword's, as every family's is. The left
      hand is below the right on the grip (`grip` is how far along the blade from the right hand: behind it, here) */
-  mow: { keys: K.mow, dur: 1.0, hit: [0.38, 0.56], chain: 0.6, stam: 18, dmg: 1.75, post: 2.0, lunge: [0.28, 0.5, 1.0], next: 'mowback', sfx: 'swing_heavy', stop: 0.09, heavyAt: 0.2, two: true, grip: -0.2, light: true },
-  mowback: { keys: K.mowback, dur: 1.0, hit: [0.34, 0.52], chain: 0.58, stam: 18, dmg: 1.75, post: 2.0, lunge: [0.24, 0.46, 0.9], next: 'crown', sfx: 'swing_heavy', stop: 0.09, heavyAt: 0.18, two: true, grip: -0.2, light: true },
-  crown: { keys: K.crown, dur: 1.08, hit: [0.43, 0.57], chain: 0.7, stam: 24, dmg: 2.5, post: 3.2, lunge: [0.32, 0.5, 1.1], next: 'mow', sfx: 'swing_heavy', stop: 0.12, heavyAt: 0.24, two: true, grip: -0.2, light: true, third: true, big: true },
-  reap: { keys: K.reap, dur: 1.26, hit: [0.53, 0.75], chain: 0.86, stam: 34, dmg: 3.0, post: 4.2, lunge: [0.46, 0.68, 1.4], next: 'mow', sfx: 'swing_heavy', stop: 0.14, hold: 0.42, two: true, grip: -0.2, big: true },
-  drive: { keys: slow(K.thrust, 0.14, 0.08), dur: 0.82, hit: [0.26, 0.42], chain: 0.52, stam: 20, dmg: 2.0, post: 2.2, lunge: [0.18, 0.4, 2.8], next: 'mowback', sfx: 'swing_heavy', stop: 0.1, two: true, grip: -0.2 },
+  mow: { keys: K.mow, dur: 1.0, hit: [0.38, 0.56], chain: 0.6, stam: 18, dmg: 2.2, post: 2.0, lunge: [0.28, 0.5, 1.0], next: 'mowback', sfx: 'swing_heavy', stop: 0.09, heavyAt: 0.2, two: true, grip: -0.2, light: true },
+  mowback: { keys: K.mowback, dur: 1.0, hit: [0.34, 0.52], chain: 0.58, stam: 18, dmg: 2.2, post: 2.0, lunge: [0.24, 0.46, 0.9], next: 'crown', sfx: 'swing_heavy', stop: 0.09, heavyAt: 0.18, two: true, grip: -0.2, light: true },
+  crown: { keys: K.crown, dur: 1.08, hit: [0.43, 0.57], chain: 0.7, stam: 24, dmg: 3.1, post: 3.2, lunge: [0.32, 0.5, 1.1], next: 'mow', sfx: 'swing_heavy', stop: 0.12, heavyAt: 0.24, two: true, grip: -0.2, light: true, third: true, big: true },
+  reap: { keys: K.reap, dur: 1.26, hit: [0.53, 0.75], chain: 0.86, stam: 34, dmg: 3.75, post: 4.2, lunge: [0.46, 0.68, 1.4], next: 'mow', sfx: 'swing_heavy', stop: 0.14, hold: 0.42, two: true, grip: -0.2, big: true },
+  drive: { keys: slow(K.thrust, 0.14, 0.08), dur: 0.82, hit: [0.26, 0.42], chain: 0.52, stam: 20, dmg: 2.5, post: 2.2, lunge: [0.18, 0.4, 2.8], next: 'mowback', sfx: 'swing_heavy', stop: 0.1, two: true, grip: -0.2 },
   behead: { keys: slow(K.crown, 0.3, 0.02), dur: 1.1, hit: [0.45, 0.59], chain: 0.74, stam: 0, dmg: 3.2, post: 0, lunge: [0.34, 0.52, 1.2], next: 'mow', sfx: 'swing_heavy', stop: 0.2, two: true, grip: -0.2, crit: true, big: true },
   flick: { keys: K.flick, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick2', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick2: { keys: K.flick2, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick3', noHit: true, shot: true, word: true, heavyAt: 0.1 },
