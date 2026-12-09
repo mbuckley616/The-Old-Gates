@@ -281,6 +281,11 @@ export function buildHuman(spec = {}) {
 // Things held: built once per kind, cloned per holder. Each lies along -Z from the grip at its origin.
 const _held = {};
 const metal = () => lambert({ vertexColors: true }, { key: 'metal', fpars: '#define RIM_K 1.6', flight: RIM });
+// An arrow is wood, iron and feather, and takes almost none of the sky's light on its edges: with a blade's share a
+// thing this thin was all edge, and bright white from end to end (his note of 9 Dec, Session 3186). `ARROW` is the
+// one kind there is yet: the kinds and tiers to come are told apart by these four colours, the vanes' first.
+const dull = () => lambert({ vertexColors: true }, { key: 'dull', fpars: '#define RIM_K 0.2', flight: RIM });
+const ARROW = { shaft: 0x4a3422, head: 0x26282c, vane: 0x8a2620, bind: 0x191715 };
 const STRING = new THREE.LineBasicMaterial({ color: 0xd9d2bd });
 export function heldItem(kind) {
   if (!_held[kind]) _held[kind] = makeHeld(kind);
@@ -361,8 +366,12 @@ function makeHeld(kind) {
     extra = { wand: true };
   } else if (kind === 'arrow') {
     // the point at the origin and the shaft behind it along +Z, so an arrow is placed by where its head is
-    len = 0.72;
-    parts.push(boxg(0.011, 0.011, len - 0.04, 0, 0, len / 2 + 0.02, 0xb89a6a), boxg(0.02, 0.005, 0.055, 0, 0, 0.027, 0x8d9299), boxg(0.034, 0.003, 0.1, 0, 0, len - 0.07, 0xe6e0d0), boxg(0.003, 0.034, 0.1, 0, 0, len - 0.07, 0xe6e0d0));
+    // Dark, and each part its own colour: a walnut shaft, a black iron broadhead, red vanes bound on with dark thread
+    len = 0.72; mat = dull();
+    const A = ARROW, head = new THREE.ConeGeometry(0.02, 0.08, 4); head.rotateX(-Math.PI / 2); head.translate(0, 0, 0.04); head.scale(1, 0.3, 1);
+    parts.push(col(head, A.head), boxg(0.017, 0.017, 0.03, 0, 0, 0.085, A.bind), boxg(0.013, 0.013, len - 0.07, 0, 0, (len + 0.07) / 2, A.shaft),
+      boxg(0.042, 0.003, 0.11, 0, 0, len - 0.085, A.vane), boxg(0.003, 0.042, 0.11, 0, 0, len - 0.085, A.vane),
+      boxg(0.017, 0.017, 0.012, 0, 0, len - 0.15, A.bind), boxg(0.016, 0.016, 0.022, 0, 0, len - 0.011, A.bind));
   } else if (kind === 'torch') {
     len = 0.5;
     parts.push(boxg(0.03, 0.03, 0.5, 0, 0, -0.2, 0x4a3320), boxg(0.06, 0.06, 0.1, 0, 0, -0.48, 0x2a1a10), boxg(0.045, 0.045, 0.03, 0, 0, -0.41, 0x6a5a3c));
