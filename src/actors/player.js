@@ -28,7 +28,7 @@ export class Player extends Actor {
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0;
-    this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.ward = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
+    this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
   }
   // the body is rebuilt when what it wears changes
@@ -36,7 +36,7 @@ export class Player extends Actor {
     if (spec) this.look = spec;
     if (this.rig) this.dispose();
     this.rig = buildHuman(this.look); this.anim = new HumanAnim(this.rig, { r: rng('breath:you') });
-    this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.shield ? heldItem('shield') : null);
+    this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.off ? heldItem(this.off) : null);
     this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { say(this.wet > 0.1 ? 'step_water' : this.surface(), p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.dust(p, 2); } };
     G.scene.add(this.rig.root);
     if (this.cape) { this.cape.mesh.parent?.remove(this.cape.mesh); this.cape.mesh.geometry.dispose(); }

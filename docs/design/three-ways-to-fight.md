@@ -177,7 +177,7 @@ first word is at the ring. A mage needs something to cast from the first minute.
    `tower-bow`, `hunt`).*
 3. **1.7, the staff and the wand** (two systems, one bodies): the dart, the burst and the ward; magicka's return; the old
    staff; then the wand and its off hand. *The staff in the hand is in, Session 3171 (jump: `mage`), and the wand, Session 3178 (jump: `wand`). The torch for
-   its other hand comes with 1.5's off hand.*
+   its other hand is in, Session 3179 (jump: `torch`): held where a shield is, it lights what is near and guards nothing.*
 4. **1.5, weapons by family**: each a row of the same table.
 5. **The test.** `src/curve.js` gains an archer and a mage who play the route the fighter plays. Stage 1's "without
    borrowing from the others" becomes a table: three ways from the crypt to the keeper, ending within a level of each

@@ -344,7 +344,7 @@ function makeHeld(kind) {
     parts.push(boxg(0.011, 0.011, len - 0.04, 0, 0, len / 2 + 0.02, 0xb89a6a), boxg(0.02, 0.005, 0.055, 0, 0, 0.027, 0x8d9299), boxg(0.034, 0.003, 0.1, 0, 0, len - 0.07, 0xe6e0d0), boxg(0.003, 0.034, 0.1, 0, 0, len - 0.07, 0xe6e0d0));
   } else if (kind === 'torch') {
     len = 0.5;
-    parts.push(boxg(0.03, 0.03, 0.5, 0, 0, -0.2, 0x4a3320), boxg(0.06, 0.06, 0.1, 0, 0, -0.48, 0x2a1a10));
+    parts.push(boxg(0.03, 0.03, 0.5, 0, 0, -0.2, 0x4a3320), boxg(0.06, 0.06, 0.1, 0, 0, -0.48, 0x2a1a10), boxg(0.045, 0.045, 0.03, 0, 0, -0.41, 0x6a5a3c));
   }
   const pos = [], colr = [];
   for (const p of parts) { pos.push(...p.attributes.position.array); colr.push(...p.attributes.color.array); }

@@ -68,16 +68,22 @@ export class HumanAnim {
     this.phase = r(); this.t = r() * 20; this.feet = [mkFoot(1), mkFoot(-1)];
     this.cur = mkPose(); this.tgt = mkPose(); this.pitch = 0; this.hipsY = HIPY; this.fw = 0; this.f0 = new V3(); this.f1 = new V3(); this.fspace = 0;
     this.flx = 0; this.flz = 0; this.flvx = 0; this.flvz = 0; this.hy = 0; this.hp = 0; this.yawRate = 0; this.lastYaw = null; this.acc = 0; this.lastV = 0;
-    this.item = null; this.shield = null; this.inHand = true; this.armed = 0; this.started = false; this.onStep = null;
+    this.item = null; this.shield = null; this.torch = null; this.inHand = true; this.armed = 0; this.started = false; this.onStep = null;
     this.out = { twist: 0, lean: 0, crouch: 0 };
   }
-  hold(item, shield) {
+  // what the right hand holds, and what the left: a shield on the forearm, or a torch in the fist
+  hold(item, off) {
     if (this.item) this.item.parent?.remove(this.item);
     if (this.shield) this.shield.parent?.remove(this.shield);
-    this.item = item || null; this.shield = shield || null; this.inHand = null;
+    if (this.torch) this.torch.parent?.remove(this.torch);
+    const lit = !!(off && off.userData.kind === 'torch'), shield = lit ? null : off || null;
+    this.item = item || null; this.shield = shield; this.torch = lit ? off : null; this.inHand = null;
     if (item) this._place(true);
     if (shield) { this.b.foreL.add(shield); shield.position.set(-0.075, -0.13, 0); shield.rotation.set(0, 0, 0); }
+    if (lit) { this.b.handL.add(off); off.position.set(0, -0.075, -0.005); }
   }
+  // where a carried torch burns
+  flame(out) { if (!this.torch) return false; this.torch.updateWorldMatrix(true, false); out.set(0, 0, -0.5).applyMatrix4(this.torch.matrixWorld); return true; }
   _place(hand) {
     if (!this.item || this.inHand === hand) return; this.inHand = hand; const it = this.item;
     /* a bow is carried in the left hand, where _bow turns it to what the hand is doing, and slung across the back */
@@ -135,6 +141,9 @@ export class HumanAnim {
       else if (wand) { P.rw = 1; P.rh.set(0.15, 1.3, -0.4); P.rd.set(-0.12, 1, -0.14); P.lw = 0.9; P.lh.set(-0.15, 1.2, -0.42); P.twist = 0.06; }
       else { P.rw = 1; P.rh.set(0.1, 1.24, -0.42); P.rd.set(-0.72, 0.66, -0.2); P.lw = 0.9; P.lh.set(-0.2, 1.3, -0.36); P.twist = 0.12; }
     }
+    /* a torch is held up and out to the left whatever the other hand is doing, and never lowered */
+    const torch = !!this.torch;
+    if (torch) { P.lw = 0.95; P.lh.set(-0.34, 1.3 + Math.sin(ph * 2) * 0.012 * run, -0.3 + Math.sin(ph) * 0.03 * run); }
     if (s.gesture === 'hammer') { const k = (this.t * 0.9) % 1, up = k < 0.6 ? smooth(0, 0.6, k) : 1 - smooth(0.6, 0.72, k); P.rw = 1; P.rh.set(0.28, 0.98 + up * 0.55, -0.42 + up * 0.14); P.rd.set(0, 0.25 + up * 0.75, -0.95 + up * 0.5); P.lean = 0.16 - up * 0.08; P.lw = 0.9; P.lh.set(-0.16, 0.98, -0.42); P.head = -0.25; }
     else if (s.gesture === 'talk') { const k = Math.sin(this.t * 2.1) * 0.5 + 0.5, k2 = Math.sin(this.t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); P.twist = Math.sin(this.t * 0.7) * 0.06; }
     else if (s.gesture === 'pray') { P.rw = 1; P.lw = 1; P.rh.set(0.035, 1.28, -0.27); P.lh.set(-0.035, 1.28, -0.27); P.rd.set(0, 1, -0.2); P.head = -0.3; P.lean = 0.07; }
@@ -147,7 +156,9 @@ export class HumanAnim {
       else if (A.two) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, 0.16); P.lh.y -= 0.03; }
       else if (!this.shield) { P.lw = 0.6; P.lh.set(-0.34, 1.12, 0.02 + this.out.twist * 0.25); }
       else { P.lw = 0.85; P.lh.set(-0.3, 1.12, -0.2); }
-      if (A.left) { P.lw = 1; P.lh.fromArray(A.left); }
+      /* a hand that holds a torch keeps it: a flask is drunk and a word spoken with the torch still up */
+      if (A.left && !torch) { P.lw = 1; P.lh.fromArray(A.left); }
+      else if (torch && !A.two) { P.lw = 0.95; P.lh.set(-0.36, 1.3, -0.24 + this.out.twist * 0.08); }
       /* a shot is tilted whole about the shoulders to where it is pointed */
       if (s.aim) { tilt(P.rh, s.aim, 1.44); tilt(P.lh, s.aim, 1.44); tilt(P.rd, s.aim, 0); }
     }
@@ -303,6 +314,8 @@ export class HumanAnim {
     }
     b.armR.updateMatrixWorld(true); b.armL.updateMatrixWorld(true); b.thighR.updateMatrixWorld(true); b.thighL.updateMatrixWorld(true);
     if (bow && this.inHand) this._bow(dt, s);
+    /* the torch stands upright in the fist, leaning a little ahead, and goes over with the body when the body does */
+    if (torch) { _bd.set(0, 1, -0.16).normalize().applyQuaternion(_qh); _q.setFromUnitVectors(_z.set(0, 0, -1), _bd); b.handL.getWorldQuaternion(_qi); this.torch.quaternion.copy(_qi).invert().multiply(_q); }
   }
   // The bow turns in the hand to what the hand is doing: upright and a little canted along the shot, across the body on
   // guard, low and level when carried. The string follows the drawing hand until the arrow leaves it. Called at the end

@@ -143,6 +143,21 @@ try {
     && wand.staff === '0.2,30,0.8,5,1,14' && wand.like === '0.8,5,1,14' && wand.leaves < 0.19 && wand.fast === 45 && wand.paid > 3.5 && wand.paid <= 5 && wand.held === 'bolt' && wand.bolt
     && wand.alone === 'block magicka' && wand.shield === 'true,false,1' && wand.beside === 'block stamina' && wand.back === 'steel false', JSON.stringify(wand));
 
+  // the torch (the wand's off hand, Session 3179): it goes where a shield goes, burns as one of the world's fires at the hand,
+  // and guards nothing. A shield takes its place; both hands on a staff put it away
+  const torch = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), p = G.player, wasS = G.S.c.equip.shield, wasW = G.S.c.equip.weapon, fires = () => G.fx.fires.filter((f) => f.torch);
+    if (wasS) St.equip(wasS); G.run(3, 1 / 60); const bare = [p.blockRate, p.guardCost, +p.armor.toFixed(3)].join(), out = { bare: fires().length };
+    St.give('torch', 1, true); St.equip('torch'); G.run(6, 1 / 60); const f = fires()[0];
+    out.lit = fires().length; out.off = p.off; out.shield = p.shield; out.same = [p.blockRate, p.guardCost, +p.armor.toFixed(3)].join() === bare; out.slot = G.S.c.equip.shield;
+    out.near = !!f && Math.hypot(f.x - p.pos.x, f.z - p.pos.z) < 0.8 && f.y - p.pos.y > 1.2 && f.y - p.pos.y < 2.1 && f.zone === G.zone;
+    const hadStaff = St.count('old_staff'); if (!hadStaff) St.give('old_staff', 1, true); St.equip('old_staff'); G.run(3, 1 / 60); out.both = [p.off, fires().length].join(); St.equip(wasW); G.run(3, 1 / 60); out.again = fires().length;
+    St.give('round_shield', 1, true); St.equip('round_shield'); G.run(3, 1 / 60); out.swap = [G.S.c.equip.shield, p.off, p.shield, fires().length].join();
+    St.take('round_shield', 1); St.take('torch', 1); if (!hadStaff) St.take('old_staff', 1); if (wasS && G.S.c.equip.shield !== wasS) St.equip(wasS); G.run(3, 1 / 60); out.back = [G.S.c.equip.shield === wasS, fires().length].join(); return out;
+  });
+  t.check('a torch is held where a shield is: it burns at the hand, guards nothing, and gives way to a shield or to both hands', torch.bare === 0 && torch.lit === 1 && torch.off === 'torch' && torch.shield === false && torch.same && torch.slot === 'torch'
+    && torch.near && torch.both === ',0' && torch.again === 1 && torch.swap === 'round_shield,shield,true,0' && torch.back === 'true,0', JSON.stringify(torch));
+
   // a foe's turns are its own (Session 3173): when it looks up, which way it circles, where it wanders, the breath its hands
   // follow. Spawned twice on one day it begins the same way twice, which is what lets tools/curve.mjs print the same table twice
   const turns = await page.evaluate(async () => {
