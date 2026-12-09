@@ -180,7 +180,9 @@ first word is at the ring. A mage needs something to cast from the first minute.
    its other hand is in, Session 3179 (jump: `torch`): held where a shield is, it lights what is near and guards nothing.*
 4. **1.5, weapons by family**: each a row of the same table. *The dagger is in, Session 3180 (jump: `dagger`): a family
    differs in handling and not in harm by the second, as staff and wand do, and its row says how close its step stops (`near`). The axe and the mace share a row, Session 3181 (jump: `axe`): fewer
-   blows, each of them more, and harder on a foe's footing.*
+   blows, each of them more, and harder on a foe's footing. The two-hander is in, Session 3182 (jump: `greatsword`):
+   both hands, the slowest blows and the longest, nothing held beside it. Whether both hands should also do more harm
+   is put to Michael in that session's devlog.*
 5. **The test.** `src/curve.js` gains an archer and a mage who play the route the fighter plays. Stage 1's "without
    borrowing from the others" becomes a table: three ways from the crypt to the keeper, ending within a level of each
    other, none giving the keeper up. And each way gets a jump-in at the bridge, for his hands.
