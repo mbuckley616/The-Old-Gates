@@ -10,6 +10,7 @@ const _d = new V3(), _e = new V3(), _u = new V3(), _l = new V3(), _x = new V3(),
 const _p = new V3(), _s = new V3(), _t = new V3(), _hip = new V3(), _pole = new V3(), _face = new V3(), _fd = new V3(), _bd = new V3();
 const _qh = new QT(), _qc = new QT(), _qa = new QT(), _qb = new QT(), _qf = new QT(), _q = new QT(), _qr = new QT(), _qi = new QT(), _ID = new QT();
 const _m = new THREE.Matrix4(), _E = new THREE.Euler();
+const _cp = new V3(), _hp = new V3(), _hw = new V3(), _ha = new V3(), _hm = new V3(), _cq = new QT(), _hq = new QT();
 const ARM = 0.28, FORE = 0.26, THIGH = 0.43, SHIN = 0.425, ANKLE = 0.085, HIPY = 0.98;
 
 // a turn whose -Y lies along dir and whose -Z leans toward face
@@ -53,6 +54,15 @@ export function sampleMove(keys, t, hand, dir, o) {
 }
 
 const NUM = ['rw', 'lw', 'twist', 'lean', 'bend', 'crouch', 'curl', 'aR', 'aL', 'eR', 'eL', 'ab', 'spread', 'head'];
+/* A weapon comes out and goes back in the sight of whoever is watching (his note of 9 Dec: "less like the sword is
+   teleporting to the hand"). DRAW and SHEATH are how long that takes when nothing hurries it: the hand goes to the hilt
+   where the weapon rides (until REACH of the way), the weapon passes into the fist (over GRIP), and the rest is the
+   pull and the bringing round. QUICK is how long it takes when a guard, a knock or a leap cannot wait; a blow takes
+   it out inside its own wind-up. None of it is a rule of play: the weapon is drawn, for every rule, the moment it is
+   asked for, as it was. First guesses, all */
+const DRAW = 0.5, SHEATH = 0.7, QUICK = 0.12, REACH = 0.42, GRIP = [0.3, 0.44], TURN = [0.44, 0.9], SLUNG = [0.3, 0.84];
+// turns one unit direction toward another by `t` of the angle between them
+const veer = (out, a, b, t) => { _q.setFromUnitVectors(a, b); _qi.identity().slerp(_q, t); return out.copy(a).applyQuaternion(_qi); };
 // turns a point about the line across the body at height `h`, upward by `a`
 const tilt = (v, a, h) => { const y = v.y - h, z = v.z, c = Math.cos(a), sn = Math.sin(a); v.y = h + y * c - z * sn; v.z = y * sn + z * c; };
 const mkPose = () => ({ rh: new V3(0.3, 1, -0.2), rd: new V3(0, 0, -1), lh: new V3(-0.3, 1, -0.2), rw: 0, lw: 0, twist: 0, lean: 0, bend: 0, crouch: 0, curl: 0, aR: 0, aL: 0, eR: 0.2, eL: 0.2, ab: 0.06, spread: 0, head: 0 });
@@ -68,7 +78,11 @@ export class HumanAnim {
     this.phase = r(); this.t = r() * 20; this.feet = [mkFoot(1), mkFoot(-1)];
     this.cur = mkPose(); this.tgt = mkPose(); this.pitch = 0; this.hipsY = HIPY; this.fw = 0; this.f0 = new V3(); this.f1 = new V3(); this.fspace = 0;
     this.flx = 0; this.flz = 0; this.flvx = 0; this.flvz = 0; this.hy = 0; this.hp = 0; this.yawRate = 0; this.lastYaw = null; this.acc = 0; this.lastV = 0;
-    this.item = null; this.shield = null; this.torch = null; this.inHand = true; this.armed = 0; this.started = false; this.onStep = null;
+    this.item = null; this.shield = null; this.torch = null; this.inHand = true; this.started = false; this.onStep = null;
+    /* draw: how far out the weapon is, 0 where it rides and 1 in the hand. grip and turn: how far its place and its lie
+       have passed from where it rides to the fist. hilt, hdir, hout, goff: where its grip is as it rides, the way it
+       lies, which way it is drawn, and where the fist's middle is from the wrist, all in the body's own space */
+    this.draw = 0; this.grip = 0; this.turn = 0; this.fresh = true; this.hilt = new V3(-0.18, 1.03, 0.03); this.hdir = new V3(0, -1, 0); this.hout = new V3(); this.goff = new V3(); this.rel = new QT(); this.relOn = false;
     this.out = { twist: 0, lean: 0, crouch: 0 };
   }
   // what the right hand holds, and what the left: a shield on the forearm, or a torch in the fist
@@ -77,23 +91,90 @@ export class HumanAnim {
     if (this.shield) this.shield.parent?.remove(this.shield);
     if (this.torch) this.torch.parent?.remove(this.torch);
     const lit = !!(off && off.userData.kind === 'torch'), shield = lit ? null : off || null;
-    this.item = item || null; this.shield = shield; this.torch = lit ? off : null; this.inHand = null;
+    this.item = item || null; this.shield = shield; this.torch = lit ? off : null; this.inHand = null; this.fresh = true;
     if (item) this._place(true);
     if (shield) { this.b.foreL.add(shield); shield.position.set(-0.075, -0.13, 0); shield.rotation.set(0, 0, 0); }
     if (lit) { this.b.handL.add(off); off.position.set(0, -0.075, -0.005); }
   }
   // where a carried torch burns
   flame(out) { if (!this.torch) return false; this.torch.updateWorldMatrix(true, false); out.set(0, 0, -0.5).applyMatrix4(this.torch.matrixWorld); return true; }
+  // where a weapon rides when it is not in the hand: the bone, with its place and its lie on that bone left in _cp, _cq
+  _stow(it) {
+    const u = it.userData;
+    /* a bow is slung across the back */
+    if (u.bow) { _cp.set(0.03, 0.1, 0.135); _cq.setFromEuler(_E.set(0, 0, 0.6, 'XYZ')); return this.b.chest; }
+    /* a two-hander goes across the back too, its hilt over the right shoulder */
+    if (u.great) { _cp.set(0.2, 0.26, 0.16); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.5, -0.86, 0.06).normalize()); return this.b.chest; }
+    /* a staff is too long for the hip: it goes across the back, its head over the right shoulder */
+    if (u.staff) { _cp.set(0, -0.12, 0.16); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(0.55, 0.82, 0.1).normalize()); return this.b.chest; }
+    _cp.set(-0.18, 0.05, 0.03); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.12, -0.9, 0.42).normalize()); return this.b.hips;
+  }
+  /* a bow is carried in the left hand, where _bow turns it to what the hand is doing; all else in the right */
   _place(hand) {
     if (!this.item || this.inHand === hand) return; this.inHand = hand; const it = this.item;
-    /* a bow is carried in the left hand, where _bow turns it to what the hand is doing, and slung across the back */
-    if (it.userData.bow) { if (hand) { this.b.handL.add(it); it.position.set(0, -0.075, -0.005); this.bowQ = null; } else { this.b.chest.add(it); it.position.set(0.03, 0.1, 0.135); it.quaternion.setFromEuler(_E.set(0, 0, 0.6, 'XYZ')); } return; }
-    /* a staff is too long for the hip: it goes across the back, its head over the right shoulder */
-    /* a two-hander goes across the back too, its hilt over the right shoulder */
-    if (it.userData.great && !hand) { this.b.chest.add(it); it.position.set(0.2, 0.26, 0.16); it.quaternion.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.5, -0.86, 0.06).normalize()); return; }
-    if (it.userData.staff && !hand) { this.b.chest.add(it); it.position.set(0, -0.12, 0.16); it.quaternion.setFromUnitVectors(_x.set(0, 0, -1), _y.set(0.55, 0.82, 0.1).normalize()); return; }
-    if (hand) { this.b.handR.add(it); it.position.set(0, -0.075, -0.005); it.quaternion.identity(); }
-    else { this.b.hips.add(it); it.position.set(-0.18, 0.05, 0.03); it.quaternion.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.12, -0.9, 0.42).normalize()); }
+    if (hand) { (it.userData.bow ? this.b.handL : this.b.handR).add(it); it.position.set(0, -0.075, -0.005); it.quaternion.identity(); this.bowQ = null; }
+    else { this._stow(it).add(it); it.position.copy(_cp); it.quaternion.copy(_cq); }
+  }
+  // how far out the weapon is this frame. want: it is asked for. full: nothing hurries it. A: the move under way, if any.
+  // slow: how much longer than a sword it takes (a two-hander has farther to come, and a bow is lifted over the shoulder)
+  _draw(dt, want, full, A, bow, slow) {
+    const it = this.item; if (!it) { this.draw = this.grip = this.turn = 0; return; }
+    if (this.fresh) { this.fresh = false; this.draw = this.grip = this.turn = want ? 1 : 0; }
+    this.draw = clamp(this.draw + (want ? dt : -dt) / (full ? (want ? DRAW : SHEATH) * slow : QUICK), 0, 1);
+    /* its place passes to the fist as the hand closes on it. What is left of its lie, the roll it had where it rode, is
+       let go over the pull, so a blade is not spun where it hangs; a bow, which no hand turns, is turned over most of
+       the way. Hurried, both go straight over. Neither is ever moved faster than the quick way moves it, whatever is
+       asked in the middle of what */
+    const lim = dt / QUICK, T = bow ? SLUNG : TURN, g = full ? smooth(GRIP[0], GRIP[1], this.draw) : want ? 1 : 0, t = full ? smooth(T[0], T[1], this.draw) : want ? 1 : 0;
+    this.grip += clamp(g - this.grip, -lim, lim); this.turn += clamp(t - this.turn, -lim, lim);
+    /* a blow does not wait: the weapon is in the fist before the blow can land, well inside its wind-up */
+    if (A) { const d = A.def || A, at = d.hit ? d.hit[0] : d.loose ?? d.fire ?? 0.16, k = sat(A.t / Math.min(0.14, at * 0.85)); if (k > this.grip) this.grip = k; if (k > this.turn) this.turn = k; if (k >= 1) this.draw = 1; }
+    this._place(this.grip > 0);
+    if (this.inHand) { it.position.set(0, -0.075, -0.005); if (!bow) it.quaternion.identity(); }
+  }
+  /* after the arms are solved: where the weapon rides is found afresh for the hand to reach next frame, and while it is
+     passing between there and the fist it is set between the two, so nothing of it jumps */
+  _carry(bow) {
+    const it = this.item, root = this.root, hb = bow ? this.b.handL : this.b.handR, u = it.userData, sc = this.scale;
+    const bone = this._stow(it); bone.matrixWorld.decompose(_p, _q, _s); _cq.premultiply(_q); _cp.applyMatrix4(bone.matrixWorld);
+    /* where the hand takes hold of it: by its grip, but a slung bow by its stave where that stands over the left
+       shoulder, and the grip comes to the hand as the bow is lifted */
+    this.hilt.copy(_cp); if (u.bow) this.hilt.add(_x.set(0, 0.45 * sc, 0).applyQuaternion(_cq)); root.worldToLocal(this.hilt);
+    _bd.set(0, 0, -1).applyQuaternion(_cq); this.hdir.copy(_bd).applyQuaternion(_qi.copy(_qr).invert());
+    /* which way it is drawn: a blade along its own length, out of what holds it; a staff out round the side; a bow up
+       and over the shoulder, which keeps the arm clear of the one line its elbow cannot be solved along */
+    if (u.bow) this.hout.set(-0.16, 0.08, -0.45); else if (u.staff) this.hout.set(0.34, 0.04, 0.02);
+    else if (u.great) this.hout.copy(this.hdir).multiplyScalar(-0.4).add(_x.set(0.04, 0, -0.06));
+    else this.hout.copy(this.hdir).multiplyScalar(-0.3).add(_x.set(0.08, 0.02, -0.14));
+    _hw.setFromMatrixPosition(hb.matrixWorld); _hp.set(0, -0.075, -0.005).applyMatrix4(hb.matrixWorld);
+    this.goff.copy(_hp); root.worldToLocal(this.goff); root.worldToLocal(_hw); this.goff.sub(_hw);
+    if (!this.inHand || (this.grip >= 1 && this.turn >= 1)) { this.relOn = false; return; }
+    hb.matrixWorld.decompose(_p, _qi, _s); _hq.copy(_qi).multiply(it.quaternion);
+    if (!bow && this.turn < 1) {
+      /* how it would lie in a fist closed on it where it rides: the arm is solved to there, and the hand laid along the
+         blade as the hand is. What is left over is a roll about the blade, and that is what the pull lets go */
+      _hip.setFromMatrixPosition(this.b.armR.matrixWorld); _t.copy(this.hilt).sub(this.goff).applyMatrix4(root.matrixWorld);
+      _pole.set(0.45, -0.62, 0.62).applyQuaternion(_qr); _face.copy(_pole).negate();
+      ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb);
+      _y.copy(_l).addScaledVector(_bd, -_l.dot(_bd)); if (_y.lengthSq() < 0.03) _y.set(0, -1, 0).addScaledVector(_bd, _bd.y);
+      _y.normalize().negate(); _z.copy(_bd).negate(); _x.crossVectors(_y, _z);
+      _qf.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)).invert().multiply(_cq).slerp(_ID, this.turn);
+      _hq.multiply(_qf);
+    }
+    /* from where it rides to the fist: the short way round when it sets out, and after that the same way round as the
+       frame before even where the other has become the shorter, since a weapon that turned back on itself between
+       two frames would be seen to jump */
+    const k = bow ? this.turn : this.grip;
+    if (k >= 1) { this.relOn = false; _cq.copy(_hq); }
+    else {
+      _q.copy(_cq).invert().multiply(_hq);
+      if (this.relOn ? _q.dot(this.rel) < 0 : _q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w);
+      this.rel.copy(_q); this.relOn = true;
+      const sn = Math.hypot(_q.x, _q.y, _q.z);
+      if (sn > 1e-6) _cq.multiply(_qa.setFromAxisAngle(_x.set(_q.x / sn, _q.y / sn, _q.z / sn), 2 * Math.atan2(sn, _q.w) * k));
+    }
+    _cp.lerp(_hp, this.grip);
+    it.position.copy(_cp); hb.worldToLocal(it.position); it.quaternion.copy(_qi).invert().multiply(_cq);
   }
   // a knock: the body gives way from a blow coming along (dx,dz) in the world, then springs back
   flinch(dx, dz, k = 1) { const sy = Math.sin(this.root.rotation.y), cy = Math.cos(this.root.rotation.y); this.flvx += (dx * cy - dz * sy) * 7 * k; this.flvz += (dx * sy + dz * cy) * 7 * k; }
@@ -122,9 +203,12 @@ export class HumanAnim {
     const sw = (0.28 + 0.5 * run) * sat(v / 1.2);
     P.aR = Math.sin(ph) * sw; P.aL = -Math.sin(ph) * sw; P.eR = 0.32 + 1.05 * run + Math.max(0, Math.sin(ph)) * 0.3 * run; P.eL = 0.32 + 1.05 * run + Math.max(0, -Math.sin(ph)) * 0.3 * run;
     const breath = Math.sin(this.t * 1.6) * 0.012;
-    const armed = s.armed ? 1 : 0, bow = !!(this.item && this.item.userData.bow), staff = !!(this.item && this.item.userData.staff), wand = !!(this.item && this.item.userData.wand), great = !!(this.item && this.item.userData.great); this.armed = damp(this.armed, armed, 12, dt);
-    this._place(this.armed > 0.4 || !!s.action);
-    if (armed) {
+    const armed = s.armed ? 1 : 0, bow = !!(this.item && this.item.userData.bow), staff = !!(this.item && this.item.userData.staff), wand = !!(this.item && this.item.userData.wand), great = !!(this.item && this.item.userData.great);
+    /* nothing hurries a weapon out or away when its bearer is on their feet with no blow, guard or errand under way */
+    const full = mode === 'move' && !s.action && !s.block && !s.gesture;
+    this._draw(dt, !!(armed || s.action), full, s.action, bow, great ? 1.3 : bow ? 1.4 : 1);
+    const du = this.draw, passing = !!this.item && full && du > 0 && du < 1 && !(bow && this.torch);
+    if (armed || passing) {
       const bob = Math.sin(ph * 2) * 0.02 * run;
       P.rw = 1; P.rh.set(0.3 - 0.04 * run, 1.0 + bob + 0.05 * run, -0.24 + Math.sin(ph) * 0.1 * run); P.rd.set(-0.18, 0.5 - 0.25 * run, -0.85);
       P.aL *= 0.7;
@@ -135,6 +219,27 @@ export class HumanAnim {
       if (staff) { P.rh.set(0.3 - 0.03 * run, 1.06 + bob, -0.2 + Math.sin(ph) * 0.06 * run); P.rd.set(0, 1, -0.2 - 0.15 * run); }
       /* a two-hander is carried before the body in both hands, its point up and a little over the left shoulder */
       if (great) { P.rh.set(0.2 - 0.03 * run, 1.0 + bob, -0.3 + Math.sin(ph) * 0.05 * run); P.rd.set(-0.22, 0.86, -0.46 + 0.2 * run); P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, -0.2 / P.rd.length()); }
+    }
+    if (passing) {
+      /* the hand goes to the hilt where the weapon rides and takes it; then the weapon is drawn the way it lies and
+         brought round to where it is carried. Putting it away is the same road back */
+      const hnd = bow ? P.lh : P.rh, k = smooth(REACH, 1, du), w = smooth(0, 0.22, du), near = w * (1 - smooth(REACH, 0.8, du));
+      _ha.copy(this.hilt).sub(this.goff); _hm.copy(_ha).add(this.hout);
+      hnd.multiplyScalar(k * k).addScaledVector(_hm, 2 * k * (1 - k)).addScaledVector(_ha, (1 - k) * (1 - k));
+      /* the bow's hand is solved the whole way to where it is asked, or a turn of the elbow would shake it */
+      if (bow) P.lw = w;
+      else {
+        const kd = smooth(REACH + 0.05, 0.96, du); _bd.copy(P.rd).normalize();
+        /* a blade is not turned the short way round, which would lay it along the forearm, where the wrist has no way to
+           lie and turns over. One on the back comes over the shoulder point last, by way of straight behind; one at
+           the hip swings its point out to the left and up, and round to the front */
+        if (great) _fd.set(0, 0.2, 1).normalize(); else if (staff) _fd.copy(this.hdir).add(_bd).normalize(); else _fd.set(-0.8, 0.5, 0.2).normalize();
+        if (kd < 0.5) veer(P.rd, this.hdir, _fd, kd * 2); else veer(P.rd, _fd, _bd, kd * 2 - 1);
+        P.rw = w;
+        if (great) { P.lw = smooth(0.8, 1, du); P.lh.copy(P.rh).addScaledVector(P.rd, -0.2); P.twist -= 0.22 * near; P.lean -= 0.05 * near; }
+        else if (staff) P.twist -= 0.3 * near;
+        else { P.twist += 0.3 * near; if (this.shield) P.lw *= smooth(0, 0.5, du); }
+      }
     }
     if (s.block) {
       P.crouch += 0.07; P.lean += 0.06; snap = 24;
@@ -337,6 +442,7 @@ export class HumanAnim {
     }
     b.armR.updateMatrixWorld(true); b.armL.updateMatrixWorld(true); b.thighR.updateMatrixWorld(true); b.thighL.updateMatrixWorld(true);
     if (bow && this.inHand) this._bow(dt, s);
+    if (this.item) this._carry(bow);
     /* the torch stands upright in the fist, leaning a little ahead, and goes over with the body when the body does */
     if (torch) { _bd.set(0, 1, -0.16).normalize().applyQuaternion(_qh); _q.setFromUnitVectors(_z.set(0, 0, -1), _bd); b.handL.getWorldQuaternion(_qi); this.torch.quaternion.copy(_qi).invert().multiply(_q); }
 
