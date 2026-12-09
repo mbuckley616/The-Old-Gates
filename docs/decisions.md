@@ -5,6 +5,10 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The wind and the rushing water: brought down under the other sounds (a local session, 2026-12-09)
+**The question.** None was put to him: this is a note of his own, left in the control room's note box while he played.
+
+Michael: "Can we tweak the sound effects a bit, namely the wind/rushing water sound? It is very loud compared to other effects." (2026-12-09, 20:01 UTC, the control room's note box, note `nmxgk08c6`; read there by the session that built it) Built in Session 3190, as two numbers. Measured at the game's output, the river on its bank was louder than a blow landing and 16 dB over your own footstep on grass, and the wind was level with a wolf's bark eight metres off. The river is 16 dB down and the wind 12: on its bank the river is now level with a walking footstep and under everything else, and the wind is under the footstep. *The session's readings:* he gave no number, so both are first guesses; "rushing water" is the river's one sound, which is also all the falls have; it was not two sounds stacking, the river alone was the loudness; the hum under the ground is not touched, though by the meter it is now the loudest thing that plays without stopping (all of it below 160 Hz, which small speakers barely carry), and the birds, the night and the fire are as they were.
 ### The axe and the mace: blows that looked as if they landed, the held blow's step, and a swing for each (a local session, 2026-12-09)
 **The question.** Session 3181 built the axe and the mace as one family: one row of the hand's table, the same three blows and the same held blow for both, the mace told from the axe by its numbers alone. That devlog named "that axe and mace are one row and not two" as its own first guess, and the card (`looks/3181-axe`) put the family to him.
 
