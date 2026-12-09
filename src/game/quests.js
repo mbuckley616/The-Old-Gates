@@ -1,22 +1,22 @@
 // The story's part of the game: what is asked of you, what people say, what they sell, and what your choices change.
 import { G, say } from './ctx.js';
-import { S, flag, setFlag, give, take, count, earn, pay, note, gain, skill, perk, weaponSkill, recalc, ITEMS } from './state.js';
+import { S, flag, setFlag, give, take, count, earn, pay, note, gain, mark, skill, perk, weaponSkill, recalc, ITEMS } from './state.js';
 
 export const QUESTS = {
-  out_of_dark: { name: 'Out of the Dark', stages: {
+  out_of_dark: { name: 'Out of the Dark', story: true, stages: {
     10: { obj: 'Go down to the village in the vale', mark: 'village', log: 'I woke on a stone bier in a crypt on a hill, with a rusted sword laid on me like a knight’s and no memory of lying down. The door stood open on morning. There is a village below, and smoke, and somebody’s hammer going.' },
     100: { log: 'Ashenmoor, they call it. Lime walls, thatch, a forge older than the rest. People looked at the hill I had come down and then looked at me.' } } },
-  first_blood: { name: 'First Blood', stages: {
+  first_blood: { name: 'First Blood', story: true, stages: {
     10: { obj: 'Put down five of the uncleared inside the north door', mark: 'gate', count: 5, log: 'Bram the smith wants five of the dead that walk inside the north door — the Dungeon of Shadows, by the Crown’s name for it. He says he will know what he is talking to when I come back. The door is north over the bridge, under the cliff.' },
     20: { obj: 'Return to Bram', mark: 'bram', log: 'Five. They do not bleed, and they do not stop for a scratch. Back to Bram.' },
     100: { log: 'Bram counted nothing and believed me anyway. He put an iron sword in my hand — owed, he said, not given — and sent me to Edna, who has waited thirty years to tell somebody something.' } } },
-  strange_markings: { name: 'Strange Markings', stages: {
+  strange_markings: { name: 'Strange Markings', story: true, stages: {
     5: { obj: 'Speak with Edna, the healer', mark: 'edna', log: 'Bram says Edna will want to look at me.' },
     10: { obj: 'Reach the ring of marks at the end of the nave', mark: 'sigil', log: 'Edna went into that door at twenty-two and found a ring of marks cut in the floor at the nave’s end: not letters, and certainly writing. She made a rubbing and said nothing for thirty years. She wants to know if the marks are still as she drew them. There is a keeper before them. There always was.' },
     20: { obj: 'Decide what to do with the sigil', mark: 'sigil', log: 'The keeper is down. The ring is here, and it is not as Edna drew it. Strokes have been lengthened. A circle has been closed that was open. It is warm under the hand, and it knows the hand is there.' },
     30: { obj: 'Return to Edna', mark: 'edna' },
     100: {} } },
-  merchant_knows: { name: 'The Merchant Knows', stages: {
+  merchant_knows: { name: 'The Merchant Knows', story: true, stages: {
     10: { obj: 'Bring Edna’s account to Corwin, by the east fields', mark: 'corwin', log: 'Edna has written it all down at last: four pages and the rubbing. It goes to Corwin, the merchant at the east edge. He is not what he sells himself as, she says.' },
     20: { obj: 'Take the north road to Ironhaven', log: 'Corwin gave me a name to carry — Aldred — and a man to carry it to: Aldwyn, who keeps the Royal Herald’s rolls in Ironhaven. Don’t say it loudly, he said, and don’t say it in there. The road north is long.' } } },
   grey_wheat: { name: 'Grey Wheat', stages: {
@@ -32,13 +32,15 @@ export const QUESTS = {
     20: { obj: 'Bring the moonwort to Mira', mark: 'mira' },
     100: { log: 'Mira showed me the steeping of it, and cut my flask a fourth measure.' } } },
 };
+// what a finished quest pays toward the level (Michael's A on #2059): a step of the story three marks, any other quest two
+export const PAYS = { story: 3, other: 2 };
 export const stage = (q) => (S.c.quests[q] ? S.c.quests[q].s : 0);
 export function setStage(q, s) {
   const d = QUESTS[q], cur = S.c.quests[q] || (S.c.quests[q] = { s: 0, n: 0 });
   if (cur.s >= s) return; const was = cur.s; cur.s = s; cur.n = 0;
   const st = d.stages[s] || {};
   if (st.log) note(st.log, q);
-  if (s >= 100) { G.emit('banner', d.name, 'Completed'); say('quest'); gain('speech', 3); }
+  if (s >= 100) { const n = d.story ? PAYS.story : PAYS.other; G.emit('banner', d.name, 'Completed · ' + n + ' toward your level'); say('quest'); mark(n); gain('speech', 3); }
   else if (!was) { G.emit('banner', d.name, 'Begun'); say('quest'); }
   else { G.emit('note', 'Journal: ' + d.name, 'quest'); say('ui_page'); }
   G.emit('quest', q, s); G.emit('save');
@@ -200,7 +202,7 @@ export function wireQuests() {
     if (q('strongbox') <= 10 && count('strongbox')) { if (!q('strongbox')) setStage('strongbox', 10); setStage('strongbox', 20); }
   });
   /* a blow teaches the skill that swung it (the weapon's, or Hand-to-hand with none); a blow taken teaches Armour */
-  G.on('hit', (att, tgt, dmg, def) => { if (att.team === 'player') gain(def.spell ? 'arcana' : weaponSkill(), 1 + dmg / 30); else if (tgt.team === 'player' && S.c.equip.body) gain('armour', 1); });
+  G.on('hit', (att, tgt, dmg, def) => { if (att.team === 'player') gain(def.spell ? 'arcana' : weaponSkill(), 2.5 + dmg / 12); else if (tgt.team === 'player' && S.c.equip.body) gain('armour', 1); });
   G.on('blocked', (tgt) => { if (tgt.team === 'player') gain('guard', 1.6); });
   G.on('parry', (tgt) => { if (tgt.team === 'player') { gain('guard', 5); tgt.answer = G.t; } });
   G.on('dodged', (tgt) => { if (tgt.team === 'player' && !tgt.dodgeCredit) { tgt.dodgeCredit = true; gain('acrobatics', 4); if (perk('acrobatics', 75)) tgt.stam = Math.min(tgt.stamMax, tgt.stam + 12); G.emit('note', 'Slipped', 'skill'); } });

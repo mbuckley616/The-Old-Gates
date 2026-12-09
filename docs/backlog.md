@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3165 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3166 (8 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -199,9 +199,9 @@ learnt there is reused by every later region.
   Guard, Hand-to-hand; Athletics, Acrobatics (which takes in today's Evasion), Armour; Speech. Ten ups among majors and
   minors make a level, taken at a rest (at a bed from 3.2), costing ten plus half the level. Harm is the weapon's times
   0.6 to 1.4 by skill. Old page: `skills-and-perks.md`.~~ — done, Session 3165 (Arcana stays until 2.4; its guesses: the devlog).
-- **1.3 A curve for a smaller world.** [systems] His complaint was that levelling was too slow (#2059: quests pay toward
+- ~~**1.3 A curve for a smaller world.** [systems] His complaint was that levelling was too slow (#2059: quests pay toward
   the level, cheaper first levels). Proposed, to be tuned by play: the vale ends near level 7 with a best skill near 40, and
-  Act I ends with one near 75, so the double jump arrives before the story's middle.
+  Act I ends with one near 75, so the double jump arrives before the story's middle.~~ — done, Session 3166 (level 7, Blade 39; `?curve`).
 - **1.4 Three whole ways to fight.** [systems] One page before 1.5 to 1.7 are built, put to Michael: steel, the bow and the
   staff share one grammar (a quick act, a held act, a guard, a roll), and each can carry a character alone. His 7 Dec note:
   "we need to figure out adding ranged combat and magic in general".

@@ -21,7 +21,8 @@ const before = (id, d = 2.3) => { const f = FOLK[id]; return [f.x - Math.sin(f.y
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 
 // ---- what has happened by then. A jump makes a save, as a new game does, so skill levels are written straight in;
-// everything else goes through the named changes.
+// everything else goes through the named changes. The levels are the ones the curve gives a character by that point of
+// the vale (tools/curve.mjs prints them; Session 3166), a little raised in guard and roll for a hand that uses both.
 const upTo = (q, s) => { for (const k of Object.keys(QUESTS[q].stages).map(Number).sort((a, b) => a - b)) if (k <= s) setStage(q, k); };
 const met = (...ids) => { for (const id of ids) S.c.met[id] = true; };
 const carry = (...ids) => { for (const id of ids) { give(id, 1, true); if (ITEMS[id].type !== 'potion') equip(id); } };
@@ -32,9 +33,9 @@ const hand = (blade, guard, acrobatics, athletics, level, hp, stam) => {
 // has come down the hill and seen the village
 function arrived() { upTo('out_of_dark', 100); }
 // has done Bram's five and carries his iron
-function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('strange_markings', 5); carry('iron_sword'); give('draught', 2, true); earn(30, true); hand(21, 18, 18, 18, 2, 10, 0); }
+function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('strange_markings', 5); carry('iron_sword'); give('draught', 2, true); earn(30, true); hand(22, 16, 16, 16, 3, 10, 10); }
 // has heard Edna out and dressed for the keeper
-function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); give('draught', 1, true); earn(30, true); hand(26, 22, 22, 20, 4, 20, 10); }
+function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); give('draught', 1, true); earn(30, true); hand(32, 18, 18, 18, 5, 30, 10); }
 // the keeper is down and the ring is under the hand
 function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); earn(120, true); }
 
