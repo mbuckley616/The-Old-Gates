@@ -20,6 +20,8 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 // the word cut in the staff in the hand, if a staff is in it; the ward's disc, and how brightly it has just flared
 const carved = () => { const w = ITEMS[S.c.equip.weapon]; return w && w.word ? CARVED[w.word] : null; };
 let wardM = null, wardK = 0;
+// a torch in the off hand is one of the world's fires, carried: it burns, lights what is near and is heard, wherever the hand is
+const brand = { x: 0, y: 0, z: 0, r: 0.4, zone: 'vale', torch: true }; let brandL = null;
 const fade = { v: 1, to: 1, rate: 1, then: null };
 const timers = [], chests = [], herbs = [], spots = [], lights = [];
 let busy = false, hurt = 0, lastHour = 8, saveT = -1, saveNote = false, autoT = 60, mixT = 0, lightT = 0, askedDeath = false, cor = 0, placeT = 0, again = null;
@@ -289,6 +291,11 @@ export const Play = {
     const act = p.act, cw = carved(), up = !!cw && p.ward && p.block && !p.dead; wardK = Math.max(0, wardK - dt * 3.5);
     if (cw && act && act.def.word && act.def.drawn && !act.fired && act.t >= act.def.hold - 0.06 && p.anim.blade(_a, _b)) G.fx.mote(_b, cw.color, clamp(act.held / 0.5, 0, 1));
     if (wardM) { wardM.visible = up || (!!cw && wardK > 0); if (wardM.visible) { wardM.position.set(p.pos.x + p.fx * 0.74, p.pos.y + 1.12, p.pos.z + p.fz * 0.74); wardM.rotation.y = p.yaw; wardM.scale.setScalar(1 + wardK * 0.35); wardM.material.opacity = (up ? 0.3 + 0.06 * Math.sin(G.t * 9) : 0) + wardK * 0.7; } }
+    {
+      const fires = G.fx.fires, i = fires.indexOf(brand), lit = !p.dead && p.anim.flame(_a);
+      if (lit) { brand.x = _a.x; brand.y = _a.y; brand.z = _a.z; brand.zone = p.zone; if (i < 0) { fires.push(brand); lightT = 0; } if (brandL) brandL.position.set(_a.x, _a.y + 0.45, _a.z); }
+      else if (i >= 0) { fires.splice(i, 1); brandL = null; lightT = 0; }
+    }
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     // the clock, and what your choice did to the light
     const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h;
@@ -308,13 +315,13 @@ export const Play = {
     // light from the nearest fires, once it is dark enough to matter
     lightT -= real;
     if (lightT <= 0) {
-      lightT = 0.2; const vale = G.zone === 'vale', k = vale ? U.uNight.value : 1; let n = 0;
+      lightT = 0.2; const vale = G.zone === 'vale', k = vale ? U.uNight.value : 1; let n = 0; brandL = null;
       if (!vale) { const l = lights[n++]; l.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z + 0.4); l.color.setRGB(0.8, 0.82, 1.0); l.intensity = 9; l.distance = 16; }
       if (k > 0.03) {
         const near = [];
         for (const f of G.fx.fires) { if (f.zone !== G.zone) continue; const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }
         near.sort((a, b) => a[0] - b[0]);
-        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + 0.5, f.z); if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * Math.max(f.r, 0.6) * k * (f.ring ? 1.6 : 1); l.distance = 24; }
+        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f.torch) brandL = l; if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * Math.max(f.r, 0.6) * k * (f.ring ? 1.6 : 1); l.distance = 24; }
       }
       for (; n < lights.length; n++) lights[n].intensity = 0;
     }
@@ -323,7 +330,7 @@ export const Play = {
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', night = U.uNight.value;
       G.sound.music(vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : G.boss ? 'boss' : 'gate');
-      let fire = 0; for (const f of G.fx.fires) if (f.zone === G.zone) fire = Math.max(fire, 1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9);
+      let fire = 0; for (const f of G.fx.fires) if (f.zone === G.zone) fire = Math.max(fire, (1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9) * (f.torch ? 0.4 : 1));
       G.sound.ambience({ wind: vale ? 0.5 + cor * 0.3 : 0.08, birds: vale ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: vale ? night * 0.7 : 0, cave: vale ? 0 : 0.8, fire: clamp(fire, 0, 1) });
     }
   },

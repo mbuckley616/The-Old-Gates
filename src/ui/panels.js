@@ -18,9 +18,9 @@ const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 }, MAPN = 640;
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false };
 const settings = { ...DEF };
 
-const SLOTS = [['weapon', 'Weapon'], ['shield', 'Shield'], ['body', 'Armour'], ['charm', 'Charm']];
-const GROUPS = [['weapon', 'Weapons'], ['shield', 'Shields'], ['body', 'Armour'], ['charm', 'Charms'], ['potion', 'Potions & Food'], ['herb', 'Herbs'], ['book', 'Books'], ['quest', 'Quest'], ['misc', 'Other']];
-const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', body: 'Armour', charm: 'Charm', potion: 'Draught', food: 'Food', herb: 'Herb', book: 'Book', quest: 'Quest item', misc: 'Sundry' };
+const SLOTS = [['weapon', 'Weapon'], ['shield', 'Off hand'], ['body', 'Armour'], ['charm', 'Charm']];
+const GROUPS = [['weapon', 'Weapons'], ['shield', 'Shields & Torches'], ['body', 'Armour'], ['charm', 'Charms'], ['potion', 'Potions & Food'], ['herb', 'Herbs'], ['book', 'Books'], ['quest', 'Quest'], ['misc', 'Other']];
+const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', torch: 'Torch', body: 'Armour', charm: 'Charm', potion: 'Draught', food: 'Food', herb: 'Herb', book: 'Book', quest: 'Quest item', misc: 'Sundry' };
 const CONTROLS = [
   ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
@@ -73,8 +73,8 @@ const paras = (t) => String(t || '').split(/\n\s*\n/).map((s) => s.trim()).filte
 const isEnter = (e) => e.code === 'Enter' || e.code === 'NumpadEnter';
 const isTab = (n) => TABS.includes(n);
 const worn = (id) => { const q = S.c.equip || {}; return q.weapon === id || q.shield === id || q.body === id || q.charm === id; };
-const isSlot = (t) => t === 'weapon' || t === 'shield' || t === 'body' || t === 'charm';
-const groupOf = (it) => (it.type === 'food' ? 'potion' : it.type === 'ammo' ? 'weapon' : GROUPS.some((q) => q[0] === it.type) ? it.type : 'misc');
+const isSlot = (t) => t === 'weapon' || t === 'shield' || t === 'torch' || t === 'body' || t === 'charm';
+const groupOf = (it) => (it.type === 'food' ? 'potion' : it.type === 'ammo' ? 'weapon' : it.type === 'torch' ? 'shield' : GROUPS.some((q) => q[0] === it.type) ? it.type : 'misc');
 const nameCell = (name, note) => { const s = h('span', 'pn-nm', name); if (note) add(s, h('i', 'pn-qty', note)); return s; };
 const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 const rowOf = (box, id) => { for (const r of box.children) if (r.dataset && r.dataset.id === id) return r; return null; };
@@ -108,6 +108,8 @@ function stats(id) {
     if (it.post) out.push(['Weight of blow', '+' + Math.round((it.post - 1) * 100) + '%']);
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);
+  } else if (it.type === 'torch') {
+    out.push(['Gives', 'light, by night and under the ground'], ['Held in', 'the off hand, in place of a shield'], ['Guards', 'nothing']);
   } else if (it.type === 'body') {
     const o = other('body'), lv = skill('armour'), one = (v) => +(v * 100).toFixed(1) + '%'; out.push(['Armour', one(it.armor), mine('body') ? 0 : Math.round((it.armor - (o ? o.armor : 0)) * 100), '%']);
     /* the piece's number is what it stops at Armour 50: this is what it stops on you */

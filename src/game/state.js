@@ -14,6 +14,9 @@ export const ITEMS = {
   hunting_bow: { name: 'Hunting Bow', type: 'weapon', mesh: 'bow', hand: 'bow', skill: 'bow', dmg: 15, value: 55, desc: 'Ash, waxed and plain. It was made for deer, and has no opinion on what else it is pointed at.' },
   arrow: { name: 'Arrow', type: 'ammo', value: 1, desc: 'An ash shaft, a goose feather, a leaf of iron. Most can be had back from where they land.' },
   arrows: { name: 'Sheaf of Arrows', type: 'misc', value: 9, opens: ['arrow', 10], desc: 'Ten, tied with twine.' },
+  // the off hand holds a shield or a torch, never a second weapon (three-ways-to-fight.md; his #399: it stays in the hand).
+  // A torch guards nothing: with one, the guard is whatever the main hand's own is
+  torch: { name: 'Torch', type: 'torch', mesh: 'torch', value: 4, desc: 'A stave of ash, its head bound in rag and pitch. It burns for as long as you carry it.' },
   round_shield: { name: 'Limewood Shield', type: 'shield', block: 1, guard: 0.75, value: 45, desc: 'Board, hide and an iron boss. Behind it a blow is only a noise.' },
   // what is worn: `armor` is the share of a blow it stops at Armour 50. On you it is that times 0.75 to 1.25 by your
   // Armour (armourK, below; Michael's B on Session 3165's second question), so at a new character's 10 these three
@@ -101,12 +104,12 @@ export function give(id, n = 1, quiet) {
 }
 export function take(id, n = 1) {
   const i = S.c.inv.findIndex((q) => q[0] === id); if (i < 0 || S.c.inv[i][1] < n) return false;
-  S.c.inv[i][1] -= n; if (S.c.inv[i][1] <= 0) { S.c.inv.splice(i, 1); for (const s in S.c.equip) if (S.c.equip[s] === id) S.c.equip[s] = null; recalc(); }
+  S.c.inv[i][1] -= n; if (S.c.inv[i][1] <= 0) { S.c.inv.splice(i, 1); let worn = false; for (const s in S.c.equip) if (S.c.equip[s] === id) { S.c.equip[s] = null; worn = true; } recalc(worn); }
   G.emit('inv'); return true;
 }
 export function earn(n, quiet) { S.c.gold += n; if (!quiet && n > 0) { G.emit('note', n + ' gold', 'gain'); say('coin'); } G.emit('inv'); }
 export function pay(n) { if (S.c.gold < n) return false; S.c.gold -= n; say('coin'); G.emit('inv'); return true; }
-const SLOT = { weapon: 'weapon', shield: 'shield', body: 'body', charm: 'charm' };
+const SLOT = { weapon: 'weapon', shield: 'shield', torch: 'shield', body: 'body', charm: 'charm' };
 export function equip(id) {
   const it = ITEMS[id], slot = SLOT[it.type]; if (!slot || !count(id)) return false;
   S.c.equip[slot] = S.c.equip[slot] === id && slot !== 'weapon' ? null : id;
@@ -141,12 +144,12 @@ export function recalc(look) {
   p.postK = (w && w.post || 1);
   p.hand = handOf(w);
   /* a thing that takes both hands leaves the shield slung: it stops nothing, and the hand's own guard stands */
-  const held = p.hand.two ? null : sh;
+  const held = p.hand.two ? null : sh, shield = held && held.type === 'shield' ? held : null;
   /* the guard is a ward, paid in magicka, when the hand casts and no shield is up beside it: a wand and a shield guard with breath */
-  p.ward = p.hand.fuel === 'mp' && !held;
-  p.armor = (b ? b.armor * armourK(skill('armour')) : 0) + (held ? 0.03 : 0);
-  p.blockRate = held ? held.block : perk('guard', 100) && !p.hand.two ? 1 : p.hand.guard;
-  p.guardCost = (held ? held.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
+  p.ward = p.hand.fuel === 'mp' && !shield;
+  p.armor = (b ? b.armor * armourK(skill('armour')) : 0) + (shield ? 0.03 : 0);
+  p.blockRate = shield ? shield.block : perk('guard', 100) && !p.hand.two ? 1 : p.hand.guard;
+  p.guardCost = (shield ? shield.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
   p.parryBonus = perk('guard', 50) ? 0.06 : 0;
   p.rollCost = 17 * (perk('acrobatics', 100) ? 0.5 : perk('acrobatics', 25) ? 0.75 : 1);
   p.slip = perk('acrobatics', 50) ? 0.06 : 0;
@@ -156,9 +159,9 @@ export function recalc(look) {
   /* the glide is a prototype: no ordinary game sets this, only a jump-in (game/jumps.js) */
   p.canGlide = !!c.glide;
   if (look) {
-    const wm = w ? w.mesh : null, s = !!held;
+    const wm = w ? w.mesh : null, s = !!shield;
     const spec = { ...p.base, ...(b && b.look || {}) };
-    p.weapon = wm; p.shield = s; p.glowBlade = !!(w && w.glow); p.rebuild(spec);
+    p.weapon = wm; p.shield = s; p.off = held ? held.mesh || 'shield' : null; p.glowBlade = !!(w && w.glow); p.rebuild(spec);
   }
 }
 

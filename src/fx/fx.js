@@ -95,8 +95,10 @@ export class FX {
       for (const f of this.fires) {
         if (f.ring || f.zone !== G.zone || (f.x - cp.x) ** 2 + (f.z - cp.z) ** 2 > 90 * 90) continue;
         const c = f.amber ? [2.6, 1.2, 0.3] : f.cold ? [0.7, 1.3, 2.6] : [2.8, 1.1, 0.25];
-        G_.emit(f.x + rnd(0.18 * f.r), f.y, f.z + rnd(0.18 * f.r), rnd(0.15), 0.9 + Math.random() * 0.9, rnd(0.15), 0.35 + Math.random() * 0.3, 0.42 * f.r, c[0], c[1], c[2], 0.7, -0.6, 0.5, -0.5 * f.r);
-        if (Math.random() < 0.25) G_.emit(f.x + rnd(0.2), f.y + 0.2, f.z + rnd(0.2), rnd(0.5) + wind.x * 0.3, 1.2 + Math.random() * 1.5, rnd(0.5) + wind.y * 0.3, 1 + Math.random(), 0.045, c[0], c[1] * 0.8, c[2], 1, -0.3, 0.4);
+        /* a carried torch burns short: a hand of flame, and a spark now and then */
+        const up = f.torch ? 0.42 : 1;
+        G_.emit(f.x + rnd(0.18 * f.r), f.y, f.z + rnd(0.18 * f.r), rnd(0.15), (0.9 + Math.random() * 0.9) * up, rnd(0.15), 0.35 + Math.random() * 0.3, 0.42 * f.r, c[0], c[1], c[2], 0.7, -0.6, 0.5, -0.5 * f.r);
+        if (Math.random() < (f.torch ? 0.07 : 0.25)) G_.emit(f.x + rnd(0.2), f.y + 0.2, f.z + rnd(0.2), rnd(0.5) + wind.x * 0.3, 1.2 + Math.random() * 1.5, rnd(0.5) + wind.y * 0.3, 1 + Math.random(), 0.045, c[0], c[1] * 0.8, c[2], 1, -0.3, 0.4);
         if (f.forge && Math.random() < 0.1) for (let i = 0; i < 5; i++) G_.emit(f.x, f.y - 0.1, f.z, rnd(2.5), 1 + Math.random() * 2.5, rnd(2.5), 0.5, 0.05, 3, 1.6, 0.4, 1, 9, 0.5);
       }
       // what hangs in the air near you: pollen by day, fireflies by night, slow amber in the hall
