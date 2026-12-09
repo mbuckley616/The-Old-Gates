@@ -6,7 +6,7 @@ import { buildHuman, heldItem } from './rig.js';
 import { HumanAnim } from './anim.js';
 import { FOLK } from '../world/layout.js';
 import { Talk } from '../game/quests.js';
-import { damp, dampAngle, TAU } from '../core/util.js';
+import { damp, dampAngle, TAU, rng } from '../core/util.js';
 
 const _a = new THREE.Vector3();
 const CROWN = { skin: 0xc09674, hair: 0x2a1c14, tunic: 0x8c1d19, armour: 0x7d8288, sleeve: 0x6c7076, trousers: 0x2a2626, boots: 0x241a14, leather: 0x241a14, trim: 0xb38d30, pauldron: 0x8d9299, bracer: 0x5d6168, glove: 0x3a2a1a, hood: 0x70757c };
@@ -32,9 +32,11 @@ export class Folk extends Actor {
     super({ id, team: 'folk', name: f.name, x: f.x, z: f.z, yaw: f.yaw, hp: 999, scale: SCALE[id] || 1 });
     const key = f.plain ? 'guard' : id;
     this.title = f.title || ''; this.home = { x: f.x, z: f.z, yaw: f.yaw }; this.gesture = f.gesture || null; this.wander = f.wander || 0; this.talkId = key; this.plain = !!f.plain;
-    this.rig = buildHuman(LOOKS[key] || LOOKS.tom); this.anim = new HumanAnim(this.rig, { scale: this.scale });
+    /* where each walks is its own stream too: a villager can stand in a fight's way */
+    const T = this.turns = rng('walk:' + id);
+    this.rig = buildHuman(LOOKS[key] || LOOKS.tom); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T });
     if (ARMED[key]) this.anim.hold(heldItem(ARMED[key]), null);
-    this.goal = null; this.goalT = Math.random() * 4; this.turnT = 0; this.rig.root.visible = false; G.scene.add(this.rig.root);
+    this.goal = null; this.goalT = T() * 4; this.turnT = 0; this.rig.root.visible = false; G.scene.add(this.rig.root);
   }
   update(dt) {
     const p = G.player, d = this.dist(p), near = this.zone === G.zone && d < 130;
@@ -43,7 +45,7 @@ export class Folk extends Actor {
     if (talking) { this.yaw = dampAngle(this.yaw, this.yawTo(p), 6, dt); gesture = 'talk'; look = p.headPos(_a); this.goal = null; }
     else if (this.wander) {
       this.goalT -= dt;
-      if (this.goalT <= 0) { this.goalT = 2.5 + Math.random() * 5; const a = Math.random() * TAU, r = 2 + Math.random() * this.wander; this.goal = Math.random() < 0.75 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
+      if (this.goalT <= 0) { const T = this.turns; this.goalT = 2.5 + T() * 5; const a = T() * TAU, r = 2 + T() * this.wander; this.goal = T() < 0.75 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
       if (this.goal) { const dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z, l = Math.hypot(dx, dz); if (l < 0.5) this.goal = null; else { sp = 3.1; this.yaw = dampAngle(this.yaw, Math.atan2(-dx, -dz), 7, dt); } }
       if (d < 5) { look = p.headPos(_a); if (!this.goal) this.yaw = dampAngle(this.yaw, this.yawTo(p), 3, dt); }
     } else {

@@ -4,6 +4,9 @@
 //   index.html?curve        watch it: the fights fought before you at the speed of play, the roads between them skipped, a
 //                           line for each stop (about seven minutes). ?curve=3 is three times the speed. &strikes=1,
 //                           &roll=0.6, &guard=0.1 and &sprint=0.3 change the fighter, as the tool's flags do.
+// The run repeats (Session 3173): one build prints one table, and a change that must not alter play is proved by the same
+// table after it. It is still one fighter's one fight with each foe. &seed=2 (the tool's --seed=2) is another fighter of the
+// same habits, as repeatable: judge what a change to the curve does on a few of them.
 //   node tools/curve.mjs    measures it: the same steps with nothing drawn, and the whole table printed (ninety seconds)
 // The fights are the game's own, stepped at 1/60; the roads are counted, not walked (ten metres sprinted is one 'ran', as
 // the player's own step counts it). What the fighter cannot know is how a person plays: it never runs past a foe, it is
@@ -20,7 +23,7 @@ import { Save } from './game/save.js';
 // the fighter: how many swings it puts into an opening (99: it never waits), how many blows in ten it means to roll through
 // and to meet with its guard (one in four of those a parry), the share of every road it sprints, and the speed it is
 // watched at (0: measured, nothing drawn)
-export const FIGHTER = { strikes: 2, roll: 0.45, guard: 0.3, sprint: 0.5, watch: 0 };
+export const FIGHTER = { strikes: 2, roll: 0.45, guard: 0.3, sprint: 0.5, seed: 7, watch: 0 };
 
 // what is done between one rest and the next. A road is metres; a rest takes the level and brings the foes back, as it does.
 const NAVE = (a, b) => Array.from({ length: b - a }, (_, i) => ['fight', 'hall:' + (a + i)]);
@@ -44,6 +47,9 @@ export const ROUTE = [
 // stands, as a row of the table and as a line to read
 export function begin(o = {}) {
   const opt = { ...FIGHTER, ...o };
+  /* the run begins at the same instant of the game's clock every time. The title has been up for as long as this machine
+     took to load, the clock ran under it, and a timer's rounding follows the size of the clock */
+  G.t = 1000;
   Save.rows('og2.curve'); G.quick(); G.noDraw = true;
   /* the HUD's small map is a canvas of its own, redrawn every tenth of a second of the game's time whether or not the
      world is drawn. Minutes of play stepped in seconds queue thousands of those redraws on software GL, and the page
@@ -54,7 +60,7 @@ export function begin(o = {}) {
   G.on('dodged', (tgt) => { if (tgt.team === 'player') t.slips++; });
   G.on('blocked', (tgt) => { if (tgt.team === 'player') t.guards++; });
   G.on('parry', (tgt) => { if (tgt.team === 'player') t.parries++; });
-  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let seed = (Math.max(1, Math.floor(opt.seed) || 7) % 2147483647) || 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   // one step of the game. A measured run takes it at once and draws nothing; a watched one waits for the screen until the
   // clock owes it a step, and draws the last step before it waits again
   let owed = 0, seenAt = 0;
@@ -118,7 +124,7 @@ export function begin(o = {}) {
   const best = () => { const k = ids.reduce((a, b) => (lv(b) > lv(a) ? b : a)); return SKILLS[k].name + ' ' + lv(k); };
   const SHORT = { blade: 'Blade', blunt: 'Blunt', bow: 'Bow', guard: 'Guard', hand: 'Hand', athletics: 'Athl', acrobatics: 'Acro', armour: 'Arm', arcana: 'Arc', speech: 'Spch' };
   const cells = (label, list) => label.padEnd(25) + list.map((s) => String(s).padStart(String(s).length > 6 ? 8 : 7)).join('');
-  const head = () => `the fighter swings ${opt.strikes > 20 ? 'without pause' : opt.strikes + ' to an opening'}, means to roll through ${opt.roll * 10} blows in ten and guard ${opt.guard * 10}; it sprints ${opt.sprint * 100}% of the road\n`
+  const head = () => `the fighter swings ${opt.strikes > 20 ? 'without pause' : opt.strikes + ' to an opening'}, means to roll through ${opt.roll * 10} blows in ten and guard ${opt.guard * 10}; it sprints ${opt.sprint * 100}% of the road${opt.seed === 7 ? '' : ' (seed ' + opt.seed + ')'}\n`
     + cells('', ['level', 'marks', ...ids.map((k) => SHORT[k] || k), 'hits', 'slips', 'guards', 'parries', 'taken', 'deaths', 'mins']);
   const go = async (i, show = {}) => {
     const [label, steps] = i < 0 ? ['a new character', []] : ROUTE[i];

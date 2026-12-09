@@ -108,6 +108,15 @@ try {
   t.check('a dart from the staff is a blow paid in magicka, and so is its ward', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid > 3.5 && staff.paid <= 5
     && staff.after2s > 15 && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel', JSON.stringify(staff));
 
+  // a foe's turns are its own (Session 3173): when it looks up, which way it circles, where it wanders, the breath its hands
+  // follow. Spawned twice on one day it begins the same way twice, which is what lets tools/curve.mjs print the same table twice
+  const turns = await page.evaluate(async () => {
+    const { spawnFoes } = await import('/src/actors/foes.js');
+    const first = () => { spawnFoes(); return G.foes.map((f) => [f.id, f.aiT, f.strafe, f.goalT, f.anim.phase, f.anim.t].join()).join(';'); };
+    const a = first(), b = first(); return { n: G.foes.length, same: a === b, apart: new Set(G.foes.map((f) => f.goalT)).size };
+  });
+  t.check('a foe’s turns come off a stream of its own: spawned twice on one day, it begins alike', turns.n > 10 && turns.same && turns.apart === turns.n, JSON.stringify(turns));
+
   // an arrow coming the other way (1.6): the outlaws' archer looses one into the open, then one into a guard
   const shot = await page.evaluate(async () => {
     const { Shots } = await import('/src/game/shots.js'), { MOVES } = await import('/src/game/moves.js'), p = G.player, ar = G.foes.find((f) => f.type === 'archer');
