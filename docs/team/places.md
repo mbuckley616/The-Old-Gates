@@ -1,6 +1,6 @@
 # The places builder
 
-Read and approved by Michael on 8 Dec 2026: "As drafted" (Session 3157). Two sentences were added on his 2B the same day (Session 3162): where his answers come back. The control room was added on his tap (Session 3164). **Not applied: each routine is switched on at his word.** It would re-point the paused routine
+Read and approved by Michael on 8 Dec 2026: "As drafted" (Session 3157). Two sentences were added on his 2B the same day (Session 3162): where his answers come back. The control room was added on his tap (Session 3164). **Switched on at his word on 9 Dec 2026** ("Yes, switch them on", `docs/decisions.md`). It re-points the routine
 "Old Gates — backlog sessions" (`trig_01565a9oNDMi1P9cmXdr16dB`), renamed "Old Gates — places builder".
 
 It takes the backlog's `[places]` and `[bodies]` items: with two builders, whoever makes a place also makes the people and

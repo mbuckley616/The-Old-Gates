@@ -190,7 +190,7 @@ learnt there is reused by every later region.
 - ~~**0.6 The title says what the game is.** [interface] It read "A vertical slice". His 25 Nov note on the old one held
   here: no stack of controls, nothing that says ten minutes.~~ — done, Session 3160: the name and the menu, no line under it.
 - **0.7 The team.** His C6 A: no routine until 0.1 to 0.6 were in, and they are (Session 3161). Three at most, on prompts he
-  read first (`docs/team/`); the rule book names them (3162); a new control room (3163, `tools/control-room/`). None is on yet.
+  read first (`docs/team/`); the rule book names them (3162); a new control room (3163, `tools/control-room/`). Two are on since 9 Dec, at his word: the places builder (three runs a day) and the critic (one). The systems builder is off.
 
 ### Stage 1 — The vale: fighting and growing
 - **1.1 The character you make.** [interface] [bodies] One sheet: name, people, build, face, five major and five minor
