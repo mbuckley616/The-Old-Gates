@@ -82,9 +82,11 @@ export class Player extends Actor {
     /* a shot goes the camera's way: at the locked foe, or for a snap at the nearest before it. A drawn one with no lock
        is aimed by hand, at whatever the mark is on */
     if (def.shot) { a.aim = this.target || (def.drawn ? null : this.assist(G.cam.yaw, 30)); a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
-    if (t && def.lunge) { const room = this.dist(t) - t.radius - (this.hand.near || 1.05); a.lungeK = clamp(room / def.lunge[2], 0.08, 1); }
+    if (t && def.lunge) a.lungeK = this.stepK(t, def);
     return true;
   }
+  // how much of a blow's step is taken: as much as brings its bearer to the weapon's distance from the foe, and no nearer
+  stepK(t, def) { return clamp((this.dist(t) - t.radius - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
   castCost(def) { return (def.mp || 0) * (this.mpMod || 1); }
@@ -201,6 +203,14 @@ export class Player extends Actor {
       else {
         if (d.shot && !a.fired && !(a.aim && !a.aim.dead)) a.aimYaw = G.cam.yaw;
         if (a.t < (d.hit ? d.hit[0] : d.fire || d.loose || 0)) { const ay = a.aim && !a.aim.dead ? this.yawTo(a.aim) : has && d.hit ? wantYaw : a.aimYaw; if (ay === +ay) this.yaw = dampAngle(this.yaw, ay, 15, dt); }
+        /* the step is measured as it begins, and not when the blow did. A slow blow steps a quarter of a second after it
+           starts, and a held one whenever it is let go: measured at the start, it went to where the foe had been, so a
+           blow wound up beside a wolf that had since backed off did not step at all and fell short (his note of 9 Dec on
+           the axe and the mace: "the power attacks not lunging forward") */
+        if (d.lunge && !a.stepped && a.t + dt * a.rate >= d.lunge[0] && !(d.hold && !a.released)) {
+          a.stepped = true; const t = this.target || (a.aim && !a.aim.dead ? a.aim : this.assist(this.yaw));
+          if (t) { a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
+        }
         const vx = this.vel.x, vz = this.vel.z, alive = this.runMove(dt);
         if (d.fire && !a.fired && a.t >= d.fire) { a.fired = true; G.emit('castFire', this); }
         if (d.loose && !a.fired && a.t >= d.loose) { a.fired = true; G.emit('loose', this, a); }
