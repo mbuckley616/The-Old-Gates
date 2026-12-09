@@ -3,7 +3,7 @@
 // what you just gained, who you are talking to, and how hurt the thing in front of you is.
 import { G, say } from '../game/ctx.js';
 import * as Land from '../world/land.js';
-import { S, SKILLS, levelDue } from '../game/state.js';
+import { S, SKILLS, levelDue, count } from '../game/state.js';
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
 import { angDelta, clamp, damp } from '../core/util.js';
@@ -39,7 +39,7 @@ export const HUD = {
     const v = el('div', 'vitals', h);
     this.bars = {};
     for (const k of ['hp', 'st', 'mp']) { const b = el('div', 'bar ' + k, v); const ghost = el('i', 'ghost', b), fill = el('i', 'fill', b); this.bars[k] = { b, ghost, fill, g: 1 }; }
-    this.flasks = el('div', 'flasks', v); this.spell = el('div', 'spell', v);
+    this.flasks = el('div', 'flasks', v); this.arrows = el('div', 'arrows', v); this.spell = el('div', 'spell', v);
     this.lvl = el('div', 'lvl', v);
     // compass
     const c = this.compass = el('div', 'compass', h); this.cItems = [];
@@ -54,7 +54,7 @@ export const HUD = {
     this.prompt = el('div', 'prompt', h); this.grab = el('div', 'grab', h, 'Click to take up the sword');
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b) }); }
-    this.ret = el('div', 'reticle', h);
+    this.ret = el('div', 'reticle', h); this.dot = el('div', 'aimdot', h);
     this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
     // talk
     const t = this.talk = el('div', 'talk', root); this.tName = el('div', 't-name', t); this.tTitle = el('div', 't-title', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
@@ -108,6 +108,9 @@ export const HUD = {
     }
     B.hp.b.classList.toggle('low', p.hp < p.hpMax * 0.3);
     const fl = p.flasks + '/' + p.flaskMax; if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>R</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' : ''}"></i>`).join(''); }
+    /* with a bow in the hand, what is in the quiver; and the mark a held draw is aimed by, when no foe is locked */
+    const ar = p.hand && p.hand.name === 'bow' ? String(count('arrow')) : ''; if (this._ar !== ar) { this._ar = ar; this.arrows.innerHTML = ar ? '<i></i>' + ar + (ar === '1' ? ' arrow' : ' arrows') : ''; this.arrows.classList.toggle('none', ar === '0'); }
+    this.dot.classList.toggle('on', !!p.aiming && !p.target && !p.dead);
     const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? 'F  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
     txt(this.lvl, S.c.pending > 0 ? 'A level waits in your book (K)' : levelDue() ? 'You have grown: rest, and the level is yours' : '');
     // ---- compass

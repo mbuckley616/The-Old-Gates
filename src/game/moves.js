@@ -2,6 +2,9 @@
 // Keys: [t, hx,hy,hz, dx,dy,dz, twist, lean, crouch] for a figure 1.8 tall facing -z, sword hand at +x.
 const GUARD = [0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0];
 const end = (t) => [t, ...GUARD];
+// where the string hand comes down to when a shot is done, and where the bow arm holds the stave out
+const rest = (t) => [t, 0.24, 1.02, -0.12, 0, -0.3, -1, -0.2, 0, 0];
+const BOW_ARM = [0.09, 1.46, -0.64];
 
 const K = {
   light1: [
@@ -40,6 +43,17 @@ const K = {
     [0.34, 0.22, 1.20, -0.54, -0.05, 0.00, -1.00, 0.40, 0.32, 0.14], end(0.66)],
   drink: [[0, 0.32, 0.98, -0.16, 0.2, 0.2, -0.95, 0, -0.04, 0], [0.95, 0.32, 0.98, -0.16, 0.2, 0.2, -0.95, 0, -0.1, 0], end(1.1)],
   cast: [[0, 0.3, 0.96, 0.0, 0.3, 0.1, -0.95, -0.35, 0.0, 0.04], [0.26, 0.3, 0.96, 0.05, 0.3, 0.1, -0.95, -0.5, 0.0, 0.05], [0.36, 0.3, 0.98, -0.16, 0.2, 0.2, -0.95, 0.35, 0.14, 0.06], end(0.62)],
+  // the bow: the keys are the hand on the string. It starts at the stave, comes back to the jaw, and springs off
+  snap: [
+    [0.00, 0.10, 1.44, -0.44, -0.1, 0.0, -1.0, -0.60, 0.00, 0.02],
+    [0.20, 0.12, 1.48, -0.22, -0.1, 0.0, -1.0, -0.85, -0.01, 0.03],
+    [0.26, 0.12, 1.48, -0.22, -0.1, 0.0, -1.0, -0.85, -0.01, 0.03],
+    [0.34, 0.17, 1.47, -0.12, -0.1, 0.1, -1.0, -0.75, -0.01, 0.03], rest(0.54)],
+  draw: [
+    [0.00, 0.10, 1.44, -0.44, -0.1, 0.0, -1.0, -0.60, 0.00, 0.02],
+    [0.40, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
+    [0.48, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
+    [0.58, 0.19, 1.49, 0.08, -0.1, 0.1, -1.0, -0.90, -0.03, 0.04], rest(0.9)],
 };
 // the same move with its wind-up held longer: what a foe does, so that it can be read
 function slow(keys, wind, extra, k = 1) { return keys.map((q) => { const c = q.slice(); c[0] = (q[0] <= wind ? q[0] * (wind + extra) / wind : q[0] + extra) * k; return c; }); }
@@ -53,6 +67,13 @@ export const MOVES = {
   riposte: { keys: slow(K.thrust, 0.14, 0.1), dur: 0.8, hit: [0.27, 0.42], chain: 0.6, stam: 0, dmg: 3.2, post: 0, lunge: [0.18, 0.38, 1.2], next: 'light1', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
   drink: { keys: K.drink, dur: 1.1, left: [-0.04, 1.58, -0.2], noHit: true },
   cast: { keys: K.cast, dur: 0.62, left: [-0.12, 1.42, -0.5], noHit: true, fire: 0.3 },
+  // the bow (1.6). Nothing is swept: an arrow leaves at `loose`, at `speed` metres a second, and is a blow of `dmg`
+  // where it lands (game/shots.js). `snap` is half a draw, loosed at once. `draw` is held at `hold` for as long as the
+  // button is, at a walk, and gathers in half a second to 2.2 blows' harm and the page's 45 metres a second.
+  // `pointblank` goes into an opened foe.
+  snap: { keys: K.snap, dur: 0.54, loose: 0.24, chain: 0.34, stam: 9, dmg: 0.8, post: 0.7, speed: 34, next: 'snap', left: BOW_ARM, noHit: true, shot: true, heavyAt: 0.12 },
+  draw: { keys: K.draw, dur: 0.9, hold: 0.42, loose: 0.46, chain: 0.6, stam: 8, dmg: 1.0, post: 1.1, speed: 34, next: 'snap', left: BOW_ARM, noHit: true, shot: true, drawn: true },
+  pointblank: { keys: K.snap, dur: 0.6, loose: 0.24, chain: 0.4, stam: 0, dmg: 3.2, post: 0, speed: 34, next: 'snap', left: BOW_ARM, noHit: true, shot: true, crit: true, big: true },
 
   // foes: wind-ups you can read (0.45 s and more), and a rest after
   f_slash: { keys: slow(K.light1, 0.12, 0.42), dur: 1.25, hit: [0.6, 0.73], dmg: 1.0, post: 1.0, lunge: [0.5, 0.7, 1.3], sfx: 'swing_light', stop: 0.05, tell: 0.54, range: 2.3 },
@@ -69,3 +90,18 @@ export const MOVES = {
   w_charge: { keys: slow(K.thrust, 0.14, 0.9, 1.1), dur: 2.5, hit: [1.14, 1.5], dmg: 1.2, post: 2.4, lunge: [1.1, 1.5, 11], sfx: 'swing_heavy', stop: 0.12, tell: 1.14, range: 14, minRange: 6.5, two: true, armor: true, big: true },
 };
 for (const k in MOVES) MOVES[k].name = k;
+
+// What is in the hand decides what the buttons do (docs/design/three-ways-to-fight.md; Michael's A, 8 Dec 2026). A row
+// names the move each button begins: `quick` on a tap of attack, `held` on a hold of it or the heavy button, `moving`
+// out of a sprint or a roll, `answer` into an opened foe. `guard` is the share of a blow the thing itself stops when it
+// is raised with no shield. Steel's row is the game as built, and an empty hand fights by it too. The bow (1.6), the
+// staff and the wand (1.7) and each family of weapon (1.5) are further rows, which an item names in its `hand`. The
+// skill a blow raises stays with the weapon (`ITEMS[id].skill`): an axe and a sword share a row and raise different
+// skills. What a row's acts are paid in waits for the first row that is not paid in stamina (the staff, 1.7). `two`
+// says the thing takes both hands, so a shield worn with it is slung and does nothing.
+export const HANDS = {
+  steel: { quick: 'light1', held: 'heavy', moving: 'thrust', answer: 'riposte', guard: 0.8 },
+  bow: { quick: 'snap', held: 'draw', moving: 'snap', answer: 'pointblank', guard: 0.4, two: true },
+};
+for (const k in HANDS) HANDS[k].name = k;
+export const handOf = (item) => HANDS[item && item.hand] || HANDS.steel;

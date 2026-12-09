@@ -126,7 +126,7 @@ z 0 to −262), in `G.zone`.
   (the shared uniforms `U`, `lambert`, the material patch, `mergeGeos`).
 - `actors/` — `rig.js` and `anim.js` (people built and animated in code), `actor.js`, `player.js` (`Player`, `Cam`),
   `foes.js` (`Foe`, `spawnFoes`, `targetOf`), `folk.js`, `cape.js`.
-- `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`), `state.js` (`ITEMS`, `SKILLS`, the state
+- `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`, and `HANDS`: what each button begins, by what is in the hand), `shots.js` (`Shots`: arrows in flight, each a blow through `strike` where it lands, and the ones left stuck), `state.js` (`ITEMS`, `SKILLS`, the state
   `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`, `mark`, `takeLevel`), `quests.js` (`QUESTS`, `stage`,
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
   `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `save.js`.
@@ -276,6 +276,12 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   (`src/curve.js` does, for a measured run); a suite's sixty-second fight has never been long enough to show it.
 - Stopping a background run on Windows ends the shell and leaves its `node` and its headless Chromium working, and the next
   run crawls beside them. Find the `node` by its command line and end its tree (`taskkill /PID <id> /T /F`).
+- A suite's check that sets `G.noDraw = false` when it ends turns drawing on for every check after it. The fights that
+  follow are stepped by the thousand, each step is then a frame on software GL, and the suite's `reload` times out at
+  30 s waiting for them (Session 3168: smoke, red twice before it was found). Leave `G.noDraw` as the check found it.
+- `node tools/curve.mjs` does not repeat: two runs of one build differ by a handful of blows, now and then by a death
+  and a level (foes circle and take turns on `Math.random`, and something on the real clock inside `G.step` draws on it
+  too, so seeding the page's chance is not enough; Session 3168). Judge a change to the curve on several runs.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build

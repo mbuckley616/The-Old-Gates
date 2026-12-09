@@ -50,6 +50,43 @@ try {
   });
   t.check('Bram talks and gives First Blood', talk.prompt === 'Talk to Bram' && talk.id === 'bram' && talk.quest && talk.quest.s === 10, JSON.stringify(talk));
 
+  // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
+  // stops the share of a blow its row says. Steel's row is the game as it was built. A second row, made here and taken
+  // away again, proves the row is what is read: on a tap, on the heavy button, out of a sprint and out of a roll.
+  const hand = await page.evaluate(async () => {
+    const M = await import('/src/game/moves.js'), St = await import('/src/game/state.js'), p = G.player, w = St.ITEMS[G.S.c.equip.weapon];
+    /* nothing is drawn here, and nothing after: the talk before this left the drawing off, and the fights that follow are
+       stepped by the thousand. Turned back on, every one of those steps is a frame the reload at the end waits for */
+    G.noDraw = true;
+    const still = () => { for (const k of ['forward', 'sprint']) G.hold(k, false); p.act = null; p.mode = 'move'; p.stam = p.stamMax; G.run(30, 1 / 60); };
+    const name = () => { const n = p.act && p.act.def.name; still(); return n; };
+    const tap = (btn) => { G.tap(btn); return name(); };
+    const sprint = () => { G.hold('forward'); G.hold('sprint'); G.run(50, 1 / 60); G.tap('attack'); return name(); };
+    const roll = () => { G.hold('forward'); G.tap('dodge'); G.run(26, 1 / 60); G.tap('attack'); G.run(12, 1 / 60); return name(); };
+    const all = () => { still(); G.cam.yaw += Math.PI; return [p.hand.name, tap('attack'), tap('heavy'), sprint(), roll(), p.blockRate].join(' '); };
+    const out = { steel: JSON.stringify(M.HANDS.steel), first: all() };
+    M.HANDS.other = { name: 'other', quick: 'light3', held: 'thrust', moving: 'light2', answer: 'heavy', guard: 0.4 }; w.hand = 'other'; St.recalc();
+    out.second = all(); delete w.hand; delete M.HANDS.other; St.recalc(); out.back = p.hand.name; return out;
+  });
+  t.check('the buttons do what the hand’s row says', hand.steel === '{"quick":"light1","held":"heavy","moving":"thrust","answer":"riposte","guard":0.8,"name":"steel"}'
+    && hand.first === 'steel light1 heavy thrust thrust 0.8' && hand.second === 'other light3 thrust light2 light2 0.4' && hand.back === 'steel', JSON.stringify(hand));
+
+  // the bow (1.6): an arrow loosed is a blow where it lands and is spent, and with none the string is not drawn
+  const bow = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), p = G.player, f = G.foes.find((x) => x.id === 'road:0'), was = G.S.c.equip.weapon;
+    const y = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); G.go(f.pos.x + Math.sin(y) * 12, f.pos.z + Math.cos(y) * 12, y);
+    St.give('hunting_bow', 1, true); St.give('arrow', 2, true); St.equip('hunting_bow'); G.run(4, 1 / 60); G.cam.yaw = p.yawTo(f);
+    /* locked, so the shot is at this wolf and not at its neighbour, wherever the two have wandered */
+    p.target = f;
+    const out = { row: p.hand.name, guard: p.blockRate, hp: f.hp }; let n = 0;
+    G.tap('attack'); out.move = p.act && p.act.def.name; while (f.hp === out.hp && n++ < 120) G.run(1, 1 / 60);
+    out.hurt = f.hp < out.hp; out.left = St.count('arrow'); out.inBody = f.arrows; out.learned = G.S.c.skills.bow[1] > 0 || G.S.c.skills.bow[0] > 5;
+    St.take('arrow', out.left); p.act = null; p.mode = 'move'; G.run(20, 1 / 60); G.tap('attack'); out.none = !p.act;
+    p.target = null; St.equip(was); Shots.clear(); p.act = null; p.mode = 'move'; out.back = p.hand.name; return out;
+  });
+  t.check('an arrow loosed is a blow where it lands, and is spent', bow.row === 'bow' && bow.guard === 0.4 && bow.move === 'snap' && bow.hurt && bow.left === 1 && bow.inBody === 1
+    && bow.learned && bow.none && bow.back === 'steel', JSON.stringify(bow));
+
   const wolf = await page.evaluate(() => { const f = G.foes.find((x) => x.id === 'road:0'); G.go(f.pos.x + 3, f.pos.z + 3, 0); G.run(10, 1 / 60); return G.bot('road:0', 60); });
   t.check('a wolf can be fought and killed', wolf.foeDead && !wolf.pDead, JSON.stringify(wolf));
 

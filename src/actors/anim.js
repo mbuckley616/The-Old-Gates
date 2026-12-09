@@ -53,6 +53,8 @@ export function sampleMove(keys, t, hand, dir, o) {
 }
 
 const NUM = ['rw', 'lw', 'twist', 'lean', 'bend', 'crouch', 'curl', 'aR', 'aL', 'eR', 'eL', 'ab', 'spread', 'head'];
+// turns a point about the line across the body at height `h`, upward by `a`
+const tilt = (v, a, h) => { const y = v.y - h, z = v.z, c = Math.cos(a), sn = Math.sin(a); v.y = h + y * c - z * sn; v.z = y * sn + z * c; };
 const mkPose = () => ({ rh: new V3(0.3, 1, -0.2), rd: new V3(0, 0, -1), lh: new V3(-0.3, 1, -0.2), rw: 0, lw: 0, twist: 0, lean: 0, bend: 0, crouch: 0, curl: 0, aR: 0, aL: 0, eR: 0.2, eL: 0.2, ab: 0.06, spread: 0, head: 0 });
 const mkFoot = (side) => ({ side, pos: new V3(), from: new V3(), sw: -1, st: 0, yaw: 0, fromYaw: 0, pitch: 0, lift: 0 });
 
@@ -75,6 +77,8 @@ export class HumanAnim {
   }
   _place(hand) {
     if (!this.item || this.inHand === hand) return; this.inHand = hand; const it = this.item;
+    /* a bow is carried in the left hand, where _bow turns it to what the hand is doing, and slung across the back */
+    if (it.userData.bow) { if (hand) { this.b.handL.add(it); it.position.set(0, -0.075, -0.005); this.bowQ = null; } else { this.b.chest.add(it); it.position.set(0.03, 0.1, 0.135); it.quaternion.setFromEuler(_E.set(0, 0, 0.6, 'XYZ')); } return; }
     if (hand) { this.b.handR.add(it); it.position.set(0, -0.075, -0.005); it.quaternion.identity(); }
     else { this.b.hips.add(it); it.position.set(-0.18, 0.05, 0.03); it.quaternion.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.12, -0.9, 0.42).normalize()); }
   }
@@ -105,17 +109,20 @@ export class HumanAnim {
     const sw = (0.28 + 0.5 * run) * sat(v / 1.2);
     P.aR = Math.sin(ph) * sw; P.aL = -Math.sin(ph) * sw; P.eR = 0.32 + 1.05 * run + Math.max(0, Math.sin(ph)) * 0.3 * run; P.eL = 0.32 + 1.05 * run + Math.max(0, -Math.sin(ph)) * 0.3 * run;
     const breath = Math.sin(this.t * 1.6) * 0.012;
-    const armed = s.armed ? 1 : 0; this.armed = damp(this.armed, armed, 12, dt);
+    const armed = s.armed ? 1 : 0, bow = !!(this.item && this.item.userData.bow); this.armed = damp(this.armed, armed, 12, dt);
     this._place(this.armed > 0.4 || !!s.action);
     if (armed) {
       const bob = Math.sin(ph * 2) * 0.02 * run;
       P.rw = 1; P.rh.set(0.3 - 0.04 * run, 1.0 + bob + 0.05 * run, -0.24 + Math.sin(ph) * 0.1 * run); P.rd.set(-0.18, 0.5 - 0.25 * run, -0.85);
       P.aL *= 0.7;
       if (this.shield) { P.lw = 0.85; P.lh.set(-0.3, 1.08 + bob, -0.24 - Math.sin(ph) * 0.06 * run); }
+      /* a bow is carried low in the left hand, and the right swings free */
+      if (bow) { P.rw = 0; P.lw = 0.9; P.lh.set(-0.29, 0.99 + bob, -0.2 - Math.sin(ph) * 0.07 * run); }
     }
     if (s.block) {
       P.crouch += 0.07; P.lean += 0.06; snap = 24;
-      if (this.shield) { P.lw = 1; P.lh.set(0.02, 1.33, -0.42); P.rw = 1; P.rh.set(0.34, 1.02, -0.05); P.rd.set(0.1, 0.35, -0.93); P.twist = -0.25; }
+      if (bow) { P.lw = 1; P.lh.set(-0.05, 1.3, -0.44); P.rw = 1; P.rh.set(0.27, 1.4, -0.46); P.rd.set(0, 0.2, -1); P.twist = -0.2; }
+      else if (this.shield) { P.lw = 1; P.lh.set(0.02, 1.33, -0.42); P.rw = 1; P.rh.set(0.34, 1.02, -0.05); P.rd.set(0.1, 0.35, -0.93); P.twist = -0.25; }
       else { P.rw = 1; P.rh.set(0.1, 1.24, -0.42); P.rd.set(-0.72, 0.66, -0.2); P.lw = 0.9; P.lh.set(-0.2, 1.3, -0.36); P.twist = 0.12; }
     }
     if (s.gesture === 'hammer') { const k = (this.t * 0.9) % 1, up = k < 0.6 ? smooth(0, 0.6, k) : 1 - smooth(0.6, 0.72, k); P.rw = 1; P.rh.set(0.28, 0.98 + up * 0.55, -0.42 + up * 0.14); P.rd.set(0, 0.25 + up * 0.75, -0.95 + up * 0.5); P.lean = 0.16 - up * 0.08; P.lw = 0.9; P.lh.set(-0.16, 0.98, -0.42); P.head = -0.25; }
@@ -130,6 +137,8 @@ export class HumanAnim {
       else if (!this.shield) { P.lw = 0.6; P.lh.set(-0.34, 1.12, 0.02 + this.out.twist * 0.25); }
       else { P.lw = 0.85; P.lh.set(-0.3, 1.12, -0.2); }
       if (A.left) { P.lw = 1; P.lh.fromArray(A.left); }
+      /* a shot is tilted whole about the shoulders to where it is pointed */
+      if (s.aim) { tilt(P.rh, s.aim, 1.44); tilt(P.lh, s.aim, 1.44); tilt(P.rd, s.aim, 0); }
     }
     if (mode === 'glide') {
       // lying on the air: the arms out to hold the cloak wide, the legs trailing, the head up to see the way
@@ -270,5 +279,22 @@ export class HumanAnim {
       _q.copy(_qb).invert().multiply(_qf); hand.quaternion.slerp(_q, w);
     }
     b.armR.updateMatrixWorld(true); b.armL.updateMatrixWorld(true); b.thighR.updateMatrixWorld(true); b.thighL.updateMatrixWorld(true);
+    if (bow && this.inHand) this._bow(dt, s);
+  }
+  // The bow turns in the hand to what the hand is doing: upright and a little canted along the shot, across the body on
+  // guard, low and level when carried. The string follows the drawing hand until the arrow leaves it. Called at the end
+  // of update, while _qr is still the body's turn.
+  _bow(dt, s) {
+    const it = this.item, u = it.userData, A = s.action, shot = !!(A && A.def && A.def.shot), a = s.aim || 0;
+    /* in the body's space: _z is the bow's back, toward the archer, and _y the way its stave runs */
+    if (shot) { _z.set(0, -Math.sin(a), Math.cos(a)); _y.set(0.2, 1, 0); } else if (s.block) { _z.set(0.1, -0.3, 1); _y.set(1, 0.45, 0); } else { _z.set(0.55, 0.8, 0.1); _y.set(0, 0.28, -1); }
+    _z.normalize(); _x.crossVectors(_y, _z).normalize(); _y.crossVectors(_z, _x); _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+    if (!this.bowQ) this.bowQ = _q.clone(); else this.bowQ.slerp(_q, 1 - Math.exp(-(shot ? 22 : 10) * dt));
+    this.b.handL.getWorldQuaternion(_qi); it.quaternion.copy(_qi).invert().multiply(_qr).multiply(this.bowQ);
+    const on = shot && !A.fired; let pull = u.back;
+    if (on) { it.updateWorldMatrix(true, false); _p.set(0, -0.07, 0).applyMatrix4(this.b.handR.matrixWorld); it.worldToLocal(_p); pull = clamp(_p.z, u.back, 0.8); }
+    u.pull = on ? pull : damp(u.pull, u.back, 60, dt);
+    const g = u.string.geometry.attributes.position; g.setZ(1, u.pull); g.needsUpdate = true;
+    u.nocked.visible = on; if (on) u.nocked.position.set(0.016, 0.012, u.pull - u.nocked.userData.len);
   }
 }

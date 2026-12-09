@@ -1,12 +1,13 @@
 /* global THREE */
-// The player: movement relative to the camera, the sword's chain, the roll, the guard; and the camera that follows.
+// The player: movement relative to the camera, the acts of whatever is in the hand (game/moves.js, HANDS), the roll, the
+// guard; and the camera that follows.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Actor, yawTo } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { HumanAnim } from './anim.js';
 import { Cape } from './cape.js';
-import { MOVES } from '../game/moves.js';
+import { MOVES, HANDS } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, lerp, TAU } from '../core/util.js';
 
@@ -26,7 +27,7 @@ export class Player extends Actor {
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0;
     this.canGlide = false; this.gliding = false; this.glideOut = false;
-    this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.shield = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
+    this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
   }
   // the body is rebuilt when what it wears changes
@@ -68,10 +69,14 @@ export class Player extends Actor {
   }
   attack(name, wantYaw, has) {
     const def = MOVES[name]; if (this.stam < 4 && def.stam) { G.emit('nostam'); return false; }
+    if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
     this.spend((def.stam || 0) * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
     const a = this.startMove(def); this.mode = 'attack';
     const t = this.target || this.assist(has ? wantYaw : this.yaw);
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
+    /* a shot goes the camera's way: at the locked foe, or for a snap at the nearest before it. A drawn one with no lock
+       is aimed by hand, at whatever the mark is on */
+    if (def.shot) { a.aim = this.target || (def.drawn ? null : this.assist(G.cam.yaw, 30)); a.aimYaw = G.cam.yaw; if (def.drawn) say('bow_draw', this.pos, 0.7); }
     if (t && def.lunge) { const room = this.dist(t) - t.radius - 1.05; a.lungeK = clamp(room / def.lunge[2], 0.08, 1); }
     return true;
   }
@@ -87,7 +92,7 @@ export class Player extends Actor {
   revive(x, z, yaw = 0) { this.dead = false; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
-    const I = Input, ctl = G.control && !this.dead && !G.paused, mv = this.mv, has = ctl && I.move(mv);
+    const I = Input, ctl = G.control && !this.dead && !G.paused, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
     const cy = G.cam.yaw, sn = Math.sin(cy), cs = Math.cos(cy);
     const wx = has ? -sn * mv[1] + cs * mv[0] : 0, wz = has ? -cs * mv[1] - sn * mv[0] : 0, wantYaw = has ? Math.atan2(-wx, -wz) : this.yaw;
     if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > 34)) { const o = this.target.dead ? this.pickTarget() : null; this.target = o; }
@@ -130,11 +135,11 @@ export class Player extends Actor {
       if (ctl) {
         if (I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6) { this.vel.y = 7.7; this.grounded = false; this.airT = 0; this.coyote = 0; this.spend(this.inCombat() ? 6 : 0); say('jump', this.pos); G.emit('jumped'); }
         else if (I.buffered('dodge', 0.2) && this.grounded) this.roll(has ? wantYaw : null);
-        else if (I.buffered('heavy', 0.2) && this.grounded) this.attack('heavy', wantYaw, has);
+        else if (I.buffered('heavy', 0.2) && this.grounded) this.attack(h.held, wantYaw, has);
         else if (I.buffered('attack', 0.2)) {
           const st = this.assist(has ? wantYaw : this.yaw, 2.6);
-          if (st && st.mode === 'stagger' && !st.riposted) { st.riposted = true; this.attack('riposte', this.yawTo(st), true); this.act.aim = st; }
-          else this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? 'thrust' : 'light1', wantYaw, has);
+          if (st && st.mode === 'stagger' && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) this.act.aim = st; }
+          else this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? h.moving : h.quick, wantYaw, has);
         }
         else if (I.pressed('flask') && this.grounded) this.drink();
         else if (I.pressed('spell') && this.grounded) this.cast();
@@ -142,18 +147,32 @@ export class Player extends Actor {
     } else if (this.mode === 'attack') {
       const a = this.act, d = a.def;
       if (d.hold && !a.released) {
-        if (this.atkHeld > 0 && a.held < 0.85) { if (a.t >= d.hold) { a.t = d.hold; a.held += dt; a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } } }
+        /* a heavy blow is gathered for most of a second and then goes of itself; a drawn bow is held for as long as the
+           breath lasts, full after half a second */
+        if (this.atkHeld > 0 && (d.drawn ? this.stam > 0 : a.held < 0.85)) {
+          if (a.t >= d.hold) {
+            a.t = d.hold; a.held += dt;
+            if (d.drawn) { a.charge = 1 + Math.min(a.held / 0.5, 1) * 1.2; this.spend(7 * dt); if (a.held >= 0.5 && !a.glow) { a.glow = true; say('ui_tick'); } }
+            else { a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } }
+          }
+        }
         else if (a.t >= d.hold) a.released = true;
       }
-      if (d.heavyAt && a.t >= d.heavyAt && a.t < d.hit[0] && this.atkHeld > d.heavyAt + 0.03 && this.stam > 8 && this.grounded) { this.stam += d.stam; this.attack('heavy', wantYaw, has); this.act.t = 0.1; }
+      if (d.heavyAt && a.t >= d.heavyAt && a.t < (d.hit ? d.hit[0] : d.loose) && this.atkHeld > d.heavyAt + 0.03 && this.stam > 8 && this.grounded) { this.stam += d.stam; this.attack(h.held, wantYaw, has); this.act.t = 0.1; }
       else {
-        if (a.t < (d.hit ? d.hit[0] : d.fire || 0)) { const ay = a.aim && !a.aim.dead ? this.yawTo(a.aim) : has && d.hit ? wantYaw : a.aimYaw; if (ay === +ay) this.yaw = dampAngle(this.yaw, ay, 15, dt); }
-        const alive = this.runMove(dt);
+        if (d.shot && !a.fired && !(a.aim && !a.aim.dead)) a.aimYaw = G.cam.yaw;
+        if (a.t < (d.hit ? d.hit[0] : d.fire || d.loose || 0)) { const ay = a.aim && !a.aim.dead ? this.yawTo(a.aim) : has && d.hit ? wantYaw : a.aimYaw; if (ay === +ay) this.yaw = dampAngle(this.yaw, ay, 15, dt); }
+        const vx = this.vel.x, vz = this.vel.z, alive = this.runMove(dt);
         if (d.fire && !a.fired && a.t >= d.fire) { a.fired = true; G.emit('castFire', this); }
+        if (d.loose && !a.fired && a.t >= d.loose) { a.fired = true; G.emit('loose', this, a); }
+        /* a draw can be let down, into a roll or behind the stave, and the arrow stays in the quiver */
+        if (d.drawn && !a.fired && ctl && alive) { if (I.buffered('dodge', 0.2)) this.roll(has ? wantYaw : null); else if (I.pressed('block')) { this.act = null; this.mode = 'move'; this.parryT = G.t; } }
+        /* a drawn bow is carried at a walk */
+        if (d.drawn && !a.fired && alive && this.act === a) { this.vel.x = damp(vx, wx * 1.9, 10, dt); this.vel.z = damp(vz, wz * 1.9, 10, dt); }
         if (d === MOVES.drink) { this.vel.x = damp(this.vel.x, wx * 1.8, 10, dt); this.vel.z = damp(this.vel.z, wz * 1.8, 10, dt); if (a.t > 0.45 && a.t < 0.95) this.hp = Math.min(this.hpMax, this.hp + this.flaskHeal * dt / 0.5); }
         if (alive && a.t >= (d.chain || 9) && ctl) {
           if (I.buffered('attack', 0.4)) this.attack(d.next, wantYaw, has);
-          else if (I.buffered('heavy', 0.4)) this.attack('heavy', wantYaw, has);
+          else if (I.buffered('heavy', 0.4)) this.attack(h.held, wantYaw, has);
           else if (I.buffered('dodge', 0.3)) this.roll(has ? wantYaw : null);
           else if (I.down('block')) { this.act = null; this.mode = 'move'; this.parryT = G.t; }
           else if (has && a.t > d.chain + 0.14) { this.act = null; this.mode = 'move'; }
@@ -165,7 +184,7 @@ export class Player extends Actor {
       const sp = this.hop ? -6.6 * (1 - k * 0.6) : 8.0 * (k < 0.62 ? 1 : 1 - (k - 0.62) / 0.38 * 0.72);
       this.vel.x = -Math.sin(this.rollYaw) * sp; this.vel.z = -Math.cos(this.rollYaw) * sp;
       this.iframe = this.hop ? k > 0.05 && k < 0.6 : k > 0.08 && k < 0.58 + this.slip / this.rollDur;
-      if (k >= 1) { this.mode = 'move'; this.u = 0; if (ctl && I.buffered('attack', 0.3)) this.attack('thrust', wantYaw, has); }
+      if (k >= 1) { this.mode = 'move'; this.u = 0; if (ctl && I.buffered('attack', 0.3)) this.attack(h.moving, wantYaw, has); }
     } else if (this.mode === 'hurt' || this.mode === 'stagger') {
       this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);
       if (this.mt <= 0) this.mode = 'move';
@@ -179,6 +198,11 @@ export class Player extends Actor {
     /* spent, the air lets go and the whole weight comes back: a long fall kills a glider as it kills anyone (Michael's 2B,
        8 Dec). Letting go to drop and holding again to be caught is how a careful one comes down with magicka in hand. */
     this.sprinting = sprint; this.sink = this.gliding ? GLIDE.sink : 0;
+    /* what a bow in the hand is doing: `drawing` while an arrow is on the string (a shield comes up against it), `aiming`
+       while a full draw is held (the camera comes in over the shoulder), and how far up or down the shot is pointed */
+    const shot = this.mode === 'attack' && this.act && this.act.def.shot && !this.act.fired ? this.act : null, at = shot && shot.aim && !shot.aim.dead ? shot.aim : null;
+    this.drawing = !!shot; this.aiming = !!shot && !!shot.def.drawn;
+    this.aimPitch = !shot ? 0 : at ? Math.atan2(at.pos.y + at.height * 0.6 - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
     this.physics(dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
@@ -187,7 +211,7 @@ export class Player extends Actor {
     s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = this.vel.y;
     s.mode = this.dead ? 'dead' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : !this.grounded && this.airT > 0.09 ? (this.gliding ? 'glide' : 'air') : 'move';
     s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null;
-    s.look = tgt ? tgt.headPos(_a) : this.lookAt || null;
+    s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     this.anim.update(dt, s);
     this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt); this.cape.update(dt, G.t);
   }
@@ -223,17 +247,18 @@ export class Cam {
     if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; }
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
-    const side = 0.48 * Math.min(1, this.arm / 3), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    this.aimK = damp(this.aimK || 0, p.aiming ? 1 : 0, 7, dt);
+    const side = (0.48 + 0.16 * this.aimK) * Math.min(1, this.arm / 3 + this.aimK), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     const zone = Zones[p.zone], ox = this.piv.x + rx * side, oz = this.piv.z + rz * side, oy = this.piv.y;
     /* a glider is seen from further off, with more of the land in view */
-    const want = this.want + (p.gliding ? 2 : 0);
+    const want = (this.want + (p.gliding ? 2 : 0)) * (1 - 0.45 * this.aimK);
     const free = Math.max(0.5, zone.ray(ox, oy, oz, dx, dy, dz, want + 0.35, 0.3) - 0.3);
     this.arm = free < this.arm ? free : damp(this.arm, Math.min(free, want), 5, dt);
     this.pos.set(ox + dx * this.arm, oy + dy * this.arm, oz + dz * this.arm);
     const gy = zone.groundAt(this.pos.x, this.pos.z, this.pos.y + 2) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
     if (p.zone === 'vale' && this.pos.y < 0.2) this.pos.y = 0.2;
     this.at.set(ox - dx * 2, oy - dy * 2 + 0.1, oz - dz * 2);
-    let fov = 58 + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : 0);
+    let fov = 58 + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : 0) - 11 * this.aimK;
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e);

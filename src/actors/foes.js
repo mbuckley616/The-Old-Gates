@@ -133,7 +133,7 @@ export class Foe extends Actor {
     this.sight = k.sight; this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
     this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
     this.ai = 'idle'; this.aiT = Math.random() * 3; this.cool = 0; this.strafe = Math.random() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false;
-    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield;
+    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.arrows = 0;
     this.goal = null; this.goalT = Math.random() * 5; this.last = null; this.rate = 1; this.woke = false;
     const R = rng('look:' + o.id);
     if (this.kind === 'wolf') {
@@ -236,7 +236,10 @@ export class Foe extends Actor {
         let vx = (fx * f + fz * -sd) * sp, vz = (fz * f + fx * sd) * sp;
         for (const o of G.foes) { if (o === this || o.dead || o.zone !== this.zone) continue; const ox = this.pos.x - o.pos.x, oz = this.pos.z - o.pos.z, od = Math.hypot(ox, oz), rr = this.radius + o.radius + 0.5; if (od < rr && od > 0.01) { vx += ox / od * (rr - od) * 5; vz += oz / od * (rr - od) * 5; } }
         this.vel.x = damp(this.vel.x, vx, 7, dt); this.vel.z = damp(this.vel.z, vz, 7, dt);
-        this.block = this.shielded && wait && d < 5.5 && off < 0.6;
+        /* a shield is raised while waiting a turn up close, and all the way in against a drawn bow: it stays up most of a
+           second after the string is let go, which is longer than the arrow is in the air */
+        if (tg.drawing) this.wary = G.t;
+        this.block = this.shielded && off < 0.6 && ((wait && d < 5.5) || (G.t - this.wary < 0.8 && d < 34));
       }
       if (this.boss && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
     }
@@ -261,7 +264,7 @@ export class Foe extends Actor {
     this.anim.update(dt, s);
   }
   // back to where it started, whole
-  reset() { this.release(); this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
+  reset() { this.release(); this.arrows = 0; this.wary = -9; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.

@@ -7,9 +7,10 @@ import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
 import { Zones, setZone } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
-import { S, newGame, recalc, give, earn, flag, setFlag, perk, gain, takeLevel, dateLine } from './state.js';
+import { S, newGame, recalc, give, take, count, earn, flag, setFlag, perk, gain, takeLevel, dateLine } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
+import { Shots } from './shots.js';
 import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
 import { HALL, SITES } from '../world/layout.js';
@@ -99,7 +100,7 @@ function place(p, x, z, yaw) {
   G.cam.yaw = yaw; G.cam.pitch = 0.16; G.cam.init = false; G.cam.cut = null;
 }
 export function showZone(name) {
-  const vale = name === 'vale'; G.zone = name; setZone(name); G.player.zone = name;
+  const vale = name === 'vale'; G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
   G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = G.built.group.visible = vale; G.hall.group.visible = !vale;
   G.sky.setInterior(vale ? null : G.hall.light);
   syncProps();
@@ -145,9 +146,19 @@ export function respawn() {
 }
 
 // ---- beginning, and taking up again
+// the point the camera is looking at: the first body or wall along its line, past the archer, or seventy metres out
+function aimPoint(out) {
+  const c = G.cam.c, o = c.position, d = c.getWorldDirection(new V3()), zone = Zones[G.zone], p = G.player; let at = 70;
+  for (let t = Math.hypot(o.x - p.pos.x, o.z - p.pos.z) + 0.7; t < 70; t += 0.4) {
+    const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; let met = zone.blocked(x, y, z, 0.05);
+    for (const f of G.foes) { if (met) break; if (f.dead || f.zone !== G.zone) continue; const dx = f.pos.x - x, dz = f.pos.z - z; met = dx * dx + dz * dz < (f.radius + 0.2) ** 2 && y > f.pos.y - 0.1 && y < f.pos.y + f.height + 0.15; }
+    if (met) { at = t; break; }
+  }
+  return out.set(o.x + d.x * at, o.y + d.y * at, o.z + d.z * at);
+}
 function syncSpell() { const sp = SPELLS[S.c.spell]; G.player.spell = sp ? { ...sp, cost: sp.cost * (perk('arcana', 25) ? 0.8 : 1) } : null; G.player.mpRegen = perk('arcana', 100) ? 2.4 : 1.2; }
 function apply() {
-  const p = G.player;
+  const p = G.player; Shots.clear();
   p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = S.w.zone === 'gate' ? 'gate' : 'vale';
   recalc(true);
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;
@@ -198,6 +209,18 @@ export const Play = {
     p.dmgMod = (tgt, def) => { let k = 1; if (def.name === 'light3' && perk('blade', 25)) k *= 1.25; if (tgt.mode === 'stagger' && perk('blade', 75)) k *= 1.5; if (p.answer && G.t - p.answer < 4 && perk('guard', 75)) { k *= 1.5; p.answer = 0; } return k; };
     p.postMod = (def) => (def.big && perk('blade', 50) ? 1.5 : 1);
     p.stamMod = (def) => (/^light/.test(def.name) && perk('blade', 100) ? 0.67 : 1);
+    // the bow: what is in the quiver, an arrow loosed, and the arrows a body gives back when it falls (game/shots.js)
+    p.ammo = () => count('arrow');
+    G.on('noammo', () => { say('deny'); G.emit('note', 'No arrows.'); });
+    G.on('loose', (who, a) => {
+      if (who !== p || !take('arrow', 1)) return;
+      const d = a.def, from = p.anim.hand(-1, new V3()), to = new V3(), k = clamp((a.charge - 1) / 1.2, 0, 1);
+      /* at a foe locked or found, the middle of the body; with nothing to aim at, where the camera looks */
+      if (!a.aim || a.aim.dead) aimPoint(to); else a.aim.centre(to);
+      Shots.loose(p, from, Shots.aim(from, to, d.speed + 11 * k, new V3()), { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8 }, a.charge);
+      say('bow_loose', p.pos, 0.6 + k * 0.4);
+    });
+    G.on('death', (o) => Shots.back(o));
     for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffa050, 0, 22, 2); l.castShadow = false; G.scene.add(l); lights.push(l); }
 
     G.on('talkClose', () => { G.talking = false; if (p.mode === 'talk') p.mode = 'move'; p.faceTo = null; G.cam.release(); if (!G.panelOpen && G.started && !p.dead) Input.capture(); });
@@ -237,6 +260,7 @@ export const Play = {
     post.uDeath.value = damp(post.uDeath.value, p.dead ? 1 : 0, p.dead ? 1.2 : 6, real);
     post.uExposure.value = damp(post.uExposure.value, G.zone === 'gate' ? 1.22 : 1.0, 2, real);
     if (!G.started) { G.prompt = null; mixT -= real; if (mixT <= 0 && G.sound && G.sound.ready) { mixT = 0.5; G.sound.music('title'); G.sound.ambience({ wind: 0.5, birds: 0.4, river: 0, night: 0, cave: 0, fire: 0 }); } return; }
+    Shots.update(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     // the clock, and what your choice did to the light
     const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h;
