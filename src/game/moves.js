@@ -142,6 +142,49 @@ const K = {
     [0.62, -0.36, 1.10, -0.36, -0.92, -0.04, -0.40, 0.90, 0.22, 0.13],
     [0.70, -0.40, 1.06, -0.02, -0.80, 0.00, 0.58, 1.12, 0.14, 0.10],
     [0.92, -0.32, 1.02, -0.08, -0.78, 0.05, 0.34, 0.84, 0.08, 0.06], end(1.14)],
+  // a mace (Session 3189, his note of 9 Dec: "maces and axes should be swung differently"). An axe is raised and comes down;
+  // a mace goes round. A flat blow from the right at the ribs, a backhand that rises from the left hip to the shoulder,
+  // then the head dropped behind and brought up from under. Held, it is raised over the head and comes down to the
+  // ground. The times are the axe's, key for key, so the two are one weight and one pace
+  clout: [
+    [0.00, 0.30, 1.00, -0.24, -0.18, 0.50, -0.85, 0.00, 0.00, 0.02],
+    [0.20, 0.58, 1.12, 0.24, 0.72, 0.12, 0.68, -0.85, -0.02, 0.08],
+    [0.28, 0.62, 1.06, -0.14, 0.97, -0.05, -0.24, -0.45, 0.06, 0.10],
+    [0.35, 0.20, 1.00, -0.62, 0.05, -0.12, -0.99, 0.22, 0.18, 0.12],
+    [0.42, -0.34, 0.98, -0.38, -0.90, -0.12, -0.42, 0.74, 0.20, 0.12],
+    [0.56, -0.32, 0.98, -0.26, -0.84, -0.08, -0.30, 0.62, 0.12, 0.08], end(0.76)],
+  swat: [
+    [0.00, -0.34, 0.98, -0.38, -0.90, -0.12, -0.42, 0.74, 0.20, 0.12],
+    [0.16, -0.36, 0.86, -0.06, -0.80, -0.30, 0.50, 0.85, 0.08, 0.12],
+    [0.26, -0.22, 0.94, -0.50, -0.60, -0.22, -0.77, 0.42, 0.12, 0.12],
+    [0.33, 0.18, 1.16, -0.62, 0.28, 0.20, -0.94, -0.08, 0.12, 0.08],
+    [0.40, 0.50, 1.42, -0.34, 0.80, 0.42, -0.42, -0.50, 0.06, 0.04],
+    [0.54, 0.50, 1.46, -0.22, 0.74, 0.55, -0.30, -0.44, 0.04, 0.04], end(0.76)],
+  heave: [
+    [0.00, 0.50, 1.46, -0.22, 0.74, 0.55, -0.30, -0.44, 0.04, 0.04],
+    [0.14, 0.50, 1.40, 0.16, 0.40, 0.50, 0.77, -0.60, -0.04, 0.06],
+    [0.26, 0.42, 0.92, 0.24, 0.15, -0.70, 0.70, -0.66, 0.02, 0.14],
+    [0.34, 0.34, 0.78, -0.22, 0.00, -0.62, -0.78, -0.30, 0.16, 0.18],
+    [0.41, 0.22, 1.06, -0.62, 0.00, 0.10, -1.00, 0.16, 0.14, 0.12],
+    [0.48, 0.16, 1.52, -0.54, 0.00, 0.78, -0.63, 0.30, 0.00, 0.04],
+    [0.64, 0.18, 1.50, -0.42, 0.05, 0.84, -0.54, 0.24, 0.00, 0.03], end(0.9)],
+  smash: [
+    [0.00, 0.30, 1.00, -0.24, -0.18, 0.50, -0.85, 0.00, 0.00, 0.02],
+    [0.30, 0.30, 1.88, 0.24, 0.05, 0.45, 0.89, -0.24, -0.16, 0.02],
+    [0.40, 0.30, 1.90, 0.26, 0.05, 0.42, 0.91, -0.26, -0.18, 0.02],
+    [0.48, 0.28, 1.86, -0.24, 0.00, 0.90, -0.44, -0.06, 0.04, 0.06],
+    [0.55, 0.22, 1.36, -0.66, 0.00, 0.00, -1.00, 0.14, 0.28, 0.14],
+    [0.62, 0.18, 0.74, -0.58, 0.00, -0.72, -0.69, 0.22, 0.44, 0.26],
+    [0.70, 0.18, 0.62, -0.50, 0.00, -0.80, -0.60, 0.24, 0.48, 0.30],
+    [0.92, 0.20, 0.70, -0.42, 0.00, -0.74, -0.67, 0.18, 0.34, 0.20], end(1.14)],
+  /* on the run it comes over the top */
+  batter: [
+    [0.00, 0.34, 1.14, 0.10, 0.10, 0.60, 0.50, -0.30, 0.10, 0.08],
+    [0.15, 0.34, 1.74, 0.20, 0.06, 0.55, 0.83, -0.40, 0.04, 0.06],
+    [0.23, 0.30, 1.70, -0.26, 0.00, 0.88, -0.48, -0.10, 0.18, 0.08],
+    [0.30, 0.22, 1.18, -0.64, 0.00, -0.12, -0.99, 0.22, 0.34, 0.14],
+    [0.37, 0.16, 0.76, -0.50, 0.00, -0.74, -0.67, 0.32, 0.40, 0.20],
+    [0.50, 0.16, 0.80, -0.42, 0.00, -0.66, -0.75, 0.26, 0.30, 0.14], end(0.74)],
   // a two-hander (1.5, Session 3182): both hands on a long grip. A sweep from the right shoulder, the same back again, then
   // over the crown and down; held, it is wound far round and let go through everything before you
   mow: [
@@ -245,11 +288,18 @@ export const MOVES = {
   dash: { keys: slow(K.thrust, 0.14, 0, 0.85), dur: 0.56, hit: [0.16, 0.3], chain: 0.34, stam: 10, dmg: 0.94, post: 0.9, lunge: [0.08, 0.28, 3.0], next: 'slit', sfx: 'swing_light', stop: 0.06 },
   shiv: { keys: slow(K.thrust, 0.14, 0.06), dur: 0.72, hit: [0.22, 0.36], chain: 0.5, stam: 0, dmg: 3.2, post: 0, lunge: [0.14, 0.32, 1.4], next: 'stab', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
   /* the axe's and the mace's: fewer blows, each of them more, and each harder on a foe's footing. The sword's equal by
-     the second. They carry no `light` or `third`: those are the Blade's perks, and this is Blunt's family */
+     the second. They carry no `light` or `third`: those are the Blade's perks, and this is Blunt's family. The mace's
+     six below are the axe's six number for number, with motions of their own (Session 3189) */
   chop: { keys: K.chop, dur: 0.76, hit: [0.3, 0.44], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.2, 0.38, 0.9], next: 'hack', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.16 },
   hack: { keys: K.hack, dur: 0.76, hit: [0.27, 0.42], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.16, 0.34, 0.8], next: 'fell', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.14 },
   fell: { keys: K.fell, dur: 0.9, hit: [0.36, 0.5], chain: 0.56, stam: 18, dmg: 2.05, post: 2.4, lunge: [0.26, 0.44, 1.0], next: 'chop', sfx: 'swing_heavy', stop: 0.1, heavyAt: 0.2, big: true },
   cleave: { keys: K.cleave, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'chop', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
+  clout: { keys: K.clout, dur: 0.76, hit: [0.3, 0.44], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.2, 0.38, 0.9], next: 'swat', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.16 },
+  swat: { keys: K.swat, dur: 0.76, hit: [0.27, 0.42], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.16, 0.34, 0.8], next: 'heave', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.14 },
+  heave: { keys: K.heave, dur: 0.9, hit: [0.36, 0.5], chain: 0.56, stam: 18, dmg: 2.05, post: 2.4, lunge: [0.26, 0.44, 1.0], next: 'clout', sfx: 'swing_heavy', stop: 0.1, heavyAt: 0.2, big: true },
+  smash: { keys: K.smash, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'clout', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
+  batter: { keys: K.batter, dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'swat', sfx: 'swing_heavy', stop: 0.09 },
+  upend: { keys: slow(K.heave, 0.26, 0.02), dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'clout', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
   hew: { keys: slow(K.thrust, 0.14, 0.05), dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'hack', sfx: 'swing_heavy', stop: 0.09 },
   brain: { keys: slow(K.fell, 0.24, 0.02), dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'chop', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
   /* the two-hander's: the slowest blows and the longest, each of them wide. By the second it does about a fifth more
@@ -308,6 +358,8 @@ export const HANDS = {
   /* the shortest blade asks you in: its step stops closer, its guard turns half a blow, and it is back in hand first */
   /* the weight at the far end: slower to come and worse to meet. A haft turns less of a blow than a blade's flat */
   axe: { quick: 'chop', held: 'cleave', moving: 'hew', answer: 'brain', guard: 0.7, near: 1.0 },
+  /* the axe's weight, pace, guard and reach, swung its own way: round where the axe comes down, and down where the axe goes round */
+  mace: { quick: 'clout', held: 'smash', moving: 'batter', answer: 'upend', guard: 0.7, near: 1.0 },
   /* both hands, so nothing is held beside it: the shield is slung and the torch put away */
   great: { quick: 'mow', held: 'reap', moving: 'drive', answer: 'behead', guard: 0.6, two: true, near: 1.45 },
   dagger: { quick: 'stab', held: 'pounce', moving: 'dash', answer: 'shiv', guard: 0.5, near: 0.62 },

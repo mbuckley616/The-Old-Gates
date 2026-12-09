@@ -7,6 +7,8 @@ import { rng, clamp } from '../core/util.js';
 const V3 = THREE.Vector3;
 const _b = new V3(), _t = new V3(), _p = new V3(), _q = new V3();
 export const PARRY_WINDOW = 0.2;
+// how wide a beast's head and neck are counted, to either side of the line from its middle to its nose
+const NECK = 0.25;
 
 const targets = (att) => (att.team === 'player' ? G.foes : G.player ? [G.player] : []);
 
@@ -30,6 +32,10 @@ export function sweep(att, a) {
   for (const o of list) {
     if (o.dead || a.hit.has(o) || o.zone !== att.zone) continue;
     const rr = o.radius + 0.2 + (d.fat || 0), y0 = o.pos.y - 0.25, y1 = o.pos.y + Math.max(o.height, 1.5) + 0.25;
+    /* a beast is longer than it is wide. Its body is counted as a circle about its middle, and its head stands out a
+       third of a metre before that circle: a blow seen to pass through a wolf's head counted for nothing (his note of
+       9 Dec on the axe and the mace). So the head counts as well, at the height the head is, and no higher */
+    const nose = o.nose ? o.nose * o.scale + 0.05 - NECK : 0, yn = o.pos.y + o.height, ox = nose ? o.fx : 0, oz = nose ? o.fz : 0;
     let hit = false;
     for (let s = 1; s <= 3 && !hit; s++) for (let k = 0; k <= 5; k++) {
       const u = s / 3, w = k / 5;
@@ -37,6 +43,7 @@ export function sweep(att, a) {
       if (_p.y < y0 || _p.y > y1) continue;
       const dx = _p.x - o.pos.x, dz = _p.z - o.pos.z;
       if (dx * dx + dz * dz <= rr * rr) { hit = true; break; }
+      if (nose && _p.y <= yn) { const al = clamp(dx * ox + dz * oz, 0, nose), ex = dx - ox * al, ez = dz - oz * al; if (ex * ex + ez * ez <= NECK * NECK) { hit = true; break; } }
     }
     if (hit) { a.hit.add(o); strike(att, o, d, a, _p.clone()); }
   }

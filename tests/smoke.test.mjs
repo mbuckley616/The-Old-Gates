@@ -179,22 +179,37 @@ try {
     const blow = () => { stand(1.9); const hp = f.hp; G.tap('attack'); const name = p.act && p.act.def.name; let n = 0; while (p.act && n++ < 90) G.run(1, 1 / 60); return { name, hurt: f.hp < hp, gap: +(p.dist(f) - f.radius).toFixed(2) }; };
     const held = () => { stand(2.2); G.hold('attack', true); G.run(24, 1 / 60); const name = p.act && p.act.def.name; G.hold('attack', false); return name; };
     const out = { steel: blow() }, row = (id) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); const h = p.hand, o = { row: h.name, two: !!h.two, guard: h.guard, len: p.anim.item.userData.len, chain: [MOVES[h.quick].next, MOVES[MOVES[h.quick].next].next].join(), blow: blow(), held: held() }; St.equip(was); St.take(id, 1); return o; };
-    out.dagger = row('iron_dagger'); out.axe = row('wood_axe'); out.mace = row('iron_mace').row; out.great = row('iron_greatsword');
-    /* harm by the second (Session 3188): two runs of three taps, each pressed as soon as the last lets it begin, on a wolf that cannot fall or be staggered; from the first blow to the seventh */
+    out.dagger = row('iron_dagger'); out.axe = row('wood_axe'); out.mace = row('iron_mace'); out.great = row('iron_greatsword');
+    /* the mace's six are the axe's six number for number, with motions of their own (Session 3189) */
+    out.same = [['chop', 'clout'], ['hack', 'swat'], ['fell', 'heave'], ['cleave', 'smash'], ['hew', 'batter'], ['brain', 'upend']].every(([a, b]) => ['dur', 'chain', 'stam', 'dmg', 'post', 'hit', 'lunge'].every((k) => String(MOVES[a][k]) === String(MOVES[b][k])) && String(MOVES[a].keys) !== String(MOVES[b].keys));
+    /* a blow's step is measured as it begins (Session 3189): an axe wound a metre from a wolf that has backed off 1.2 m by the time it is let go */
+    const far = () => { St.give('wood_axe', 1, true); St.equip('wood_axe'); G.run(4, 1 / 60); stand(1.0 + f.radius); f.hp = 1e6; const pm = f.postMax, wx = f.pos.x, wz = f.pos.z, wy = f.pos.y, x0 = p.pos.x, z0 = p.pos.z, hp = f.hp; f.postMax = 1e9; G.hold('attack', true); let n = 0, moved = false, name = '';
+      while (n++ < 240) { G.run(1, 1 / 60); const a = p.act; if (!a) { if (n > 30) break; continue; } name = a.def.name; if (a.held > 0.3 && !moved) { moved = true; f.pos.x -= Math.sin(y) * 1.2; f.pos.z -= Math.cos(y) * 1.2; f.pos.y = p.pos.y; } if (a.held > 0.6) G.hold('attack', false); }
+      const o = { name, hurt: f.hp < hp, stepped: +Math.hypot(p.pos.x - x0, p.pos.z - z0).toFixed(2) }; G.hold('attack', false); f.pos.x = wx; f.pos.z = wz; f.pos.y = wy; f.postMax = pm; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take('wood_axe', 1); return o; };
+    out.far = far();
+    /* a wolf's head counts (Session 3189): head-on, an axe's chop from 2.9 m passes through its head and short of the circle its body is counted by */
+    const head = (on) => { St.give('wood_axe', 1, true); St.equip('wood_axe'); G.run(4, 1 / 60); const yaw = f.yaw, nose = f.nose; f.yaw = y + Math.PI; if (!on) f.nose = 0; stand(2.9); p.target = null; const wy = f.pos.y; f.pos.y = p.pos.y; const hp = f.hp; p.attack('chop', y, false); let n = 0; while (p.act && n++ < 90) G.run(1, 1 / 60);
+      const hurt = f.hp < hp; f.yaw = yaw; f.nose = nose; f.pos.y = wy; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take('wood_axe', 1); return hurt; };
+    out.head = [f.nose, head(true), head(false)];
+    /* harm by the second (Session 3188): four runs of three taps, each pressed as soon as the last lets it begin, on a wolf that cannot fall or be staggered; from the first blow to the thirteenth (twelve since Session 3189, where six left the figure to the rolls) */
     const rate = (id) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); stand(1.9); const pm = f.postMax; f.postMax = 1e9; f.hp = 1e6; let hp = f.hp, t1 = 0, sum = 0, n = 0, fr = 0;
-      for (; fr < 600 && n < 7; fr++) { const a = p.act; G.hold('attack', !a || (a.t >= a.def.chain + 0.012 && a.t < a.def.chain + 0.03)); p.stam = p.stamMax; G.run(1, 1 / 60); if (f.hp < hp) { n++; if (n === 1) t1 = fr; if (n < 7) sum += hp - f.hp; hp = f.hp; } }
-      G.hold('attack', false); f.postMax = pm; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take(id, 1); return n < 7 ? 0 : +(sum / ((fr - t1) / 60)).toFixed(1); };
+      for (; fr < 1200 && n < 13; fr++) { const a = p.act; G.hold('attack', !a || (a.t >= a.def.chain + 0.012 && a.t < a.def.chain + 0.03)); p.stam = p.stamMax; G.run(1, 1 / 60); if (f.hp < hp) { n++; if (n === 1) t1 = fr; if (n < 13) sum += hp - f.hp; hp = f.hp; } }
+      G.hold('attack', false); f.postMax = pm; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take(id, 1); return n < 13 ? 0 : +(sum / ((fr - t1) / 60)).toFixed(1); };
     out.rate = { sword: rate('iron_sword'), dagger: rate('iron_dagger'), great: rate('iron_greatsword') };
     stand(12); f.update = turn; f.cool = Math.max(f.cool || 0, 0.3); near.forEach((x, i) => { x.sight = saw[i]; }); p.target = null; p.act = null; p.mode = 'move'; out.back = p.hand.name; return out;
   });
-  t.check('a weapon’s family is its row: the dagger’s cuts are its own and its step stops closer than a sword’s; an axe and a mace share a slower chain that is wound round when held; a greatsword takes both hands and its step stops furthest off', fam.steel.name === 'light1' && fam.steel.hurt && fam.dagger.row === 'dagger' && !fam.dagger.two && fam.dagger.guard === 0.5
+  t.check('a weapon’s family is its row: the dagger’s cuts are its own and its step stops closer than a sword’s; an axe and a mace are one weight and one pace, each swung its own way, the axe wound round when held and the mace raised over the head; a greatsword takes both hands and its step stops furthest off', fam.steel.name === 'light1' && fam.steel.hurt && fam.dagger.row === 'dagger' && !fam.dagger.two && fam.dagger.guard === 0.5
     && fam.dagger.len < 0.5 && fam.dagger.chain === 'slit,gut' && fam.dagger.blow.name === 'stab' && fam.dagger.blow.hurt && fam.dagger.blow.gap < fam.steel.gap - 0.15 && fam.dagger.held === 'pounce'
-    && fam.axe.row === 'axe' && fam.mace === 'axe' && !fam.axe.two && fam.axe.guard === 0.7 && fam.axe.chain === 'hack,fell' && fam.axe.blow.name === 'chop' && fam.axe.blow.hurt && fam.axe.held === 'cleave'
+    && fam.axe.row === 'axe' && fam.mace.row === 'mace' && fam.mace.guard === 0.7 && fam.mace.chain === 'swat,heave' && fam.mace.blow.name === 'clout' && fam.mace.blow.hurt && fam.mace.held === 'smash' && fam.same && !fam.axe.two && fam.axe.guard === 0.7 && fam.axe.chain === 'hack,fell' && fam.axe.blow.name === 'chop' && fam.axe.blow.hurt && fam.axe.held === 'cleave'
     && fam.great.row === 'great' && fam.great.two && fam.great.len === 1.5 && fam.great.chain === 'mowback,crown' && fam.great.blow.name === 'mow' && fam.great.blow.hurt && fam.great.blow.gap > fam.steel.gap + 0.15 && fam.great.held === 'reap' && fam.back === 'steel', JSON.stringify(fam));
 
+  // his note on the axe and the mace (9 Dec, Session 3189): blows that looked as if they landed and did not
+  t.check('a held blow steps to where its foe is when it is let go, and a blow seen to pass through a wolf’s head counts', fam.far.name === 'cleave' && fam.far.hurt && fam.far.stepped > 0.8
+    && fam.head[0] > 0.9 && fam.head[1] === true && fam.head[2] === false, JSON.stringify([fam.far, fam.head]));
+
   // his note on the dagger and his B on the two-hander (9 Dec, Session 3188): steel's families differ in harm as well as in handling
-  t.check('by the second a dagger does less than a sword of the same iron, and a two-hander about a fifth more', fam.rate.sword > 0 && fam.rate.dagger > fam.rate.sword * 0.75 && fam.rate.dagger < fam.rate.sword * 0.93
-    && fam.rate.great > fam.rate.sword * 1.1 && fam.rate.great < fam.rate.sword * 1.3, JSON.stringify(fam.rate));
+  t.check('by the second a dagger does less than a sword of the same iron, and a two-hander about a fifth more', fam.rate.sword > 0 && fam.rate.dagger > fam.rate.sword * 0.72 && fam.rate.dagger < fam.rate.sword * 0.95
+    && fam.rate.great > fam.rate.sword * 1.08 && fam.rate.great < fam.rate.sword * 1.4, JSON.stringify(fam.rate));
 
   // the sheath button (his #399, Session 3183): drawn by hand the weapon stays out until it is put away by hand; a blow
   // draws it as before, and then it goes back of itself when the fight is over

@@ -183,8 +183,10 @@ first word is at the ring. A mage needs something to cast from the first minute.
    well** (his note on the dagger and his B on the two-hander, both 9 Dec; Session 3188): by the second, against a sword
    of the same iron, a dagger does about a sixth less and a two-hander about a fifth more; the axe and the mace are
    the sword's equal, and the blow that answers a turned one is the same in every hand. The staff and the wand keep
-   his B on #1111: alike in harm. The axe and the mace share a row, Session 3181 (jump: `axe`): fewer
-   blows, each of them more, and harder on a foe's footing. The two-hander is in, Session 3182 (jump: `greatsword`):
+   his B on #1111: alike in harm. The axe and the mace are one weight and one pace, Session 3181 (jump: `axe`): fewer
+   blows, each of them more, and harder on a foe's footing. Each is swung its own way since Session 3189 (his note of
+   9 Dec; jump: `tower-mace`): the mace has a row of its own, the axe's numbers with motions that go round where the
+   axe's come down. The two-hander is in, Session 3182 (jump: `greatsword`):
    both hands, the slowest blows and the longest, nothing held beside it. Whether both hands should also do more harm
    was put to Michael in that session's devlog, and he answered that they should, by a fifth. The sheath button is in, Session 3183 (`X`; jump: `torch`): the weapon
    away or out by hand, the other hand left alone. That is all of 1.5.*
