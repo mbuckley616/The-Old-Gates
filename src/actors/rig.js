@@ -281,14 +281,21 @@ export function buildHuman(spec = {}) {
 // Things held: built once per kind, cloned per holder. Each lies along -Z from the grip at its origin.
 const _held = {};
 const metal = () => lambert({ vertexColors: true }, { key: 'metal', fpars: '#define RIM_K 1.6', flight: RIM });
+const STRING = new THREE.LineBasicMaterial({ color: 0xd9d2bd });
 export function heldItem(kind) {
   if (!_held[kind]) _held[kind] = makeHeld(kind);
-  const m = _held[kind].clone(); m.userData = { ..._held[kind].userData }; return m;
+  const m = _held[kind].clone(); m.userData = { ..._held[kind].userData };
+  if (kind === 'bow') {
+    /* each bow has a string of its own, drawn by its own hand (anim.js), and an arrow that shows while one is on it */
+    const u = m.userData, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, u.tip, u.back, 0, 0, u.back, 0, -u.tip, u.back], 3));
+    u.string = new THREE.Line(g, STRING); u.string.frustumCulled = false; u.nocked = heldItem('arrow'); u.nocked.visible = false; u.pull = u.back; m.add(u.string, u.nocked);
+  }
+  return m;
 }
 function makeHeld(kind) {
   const parts = [], col = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
   const boxg = (w, h, d, x, y, z, hex) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return col(g, hex); };
-  let len = 0.9, mat = metal();
+  let len = 0.9, mat = metal(), extra = null;
   if (kind === 'sword' || kind === 'longsword' || kind === 'rusty') {
     len = kind === 'longsword' ? 1.12 : 0.88;
     const steel = kind === 'rusty' ? 0x6e5f52 : 0xc9ced6, g = new THREE.BufferGeometry();
@@ -311,6 +318,18 @@ function makeHeld(kind) {
     const b = new THREE.SphereGeometry(0.07, 8, 6); b.translate(0.03, 0, 0);
     const rim = new THREE.TorusGeometry(0.34, 0.02, 5, 14); rim.rotateY(Math.PI / 2); rim.scale(1, 1.12, 1);
     parts.push(col(g, 0x6a4a2c), col(b, 0x9a9da3), col(rim, 0x7d8087));
+  } else if (kind === 'bow') {
+    // a stave along Y with the grip at the origin, its tips bent back toward the archer (+Z); the arrow lies along -Z
+    len = 0; const N = 7, TIP = 0.64, BACK = 0.17, zAt = (y) => BACK * (y / TIP) ** 2;
+    for (let sg = -1; sg <= 1; sg += 2) for (let i = 0; i < N; i++) {
+      const y0 = (i / N) * TIP * sg, y1 = ((i + 1) / N) * TIP * sg, z0 = zAt(y0), z1 = zAt(y1), k = 1 - 0.5 * (i + 0.5) / N;
+      const g = new THREE.BoxGeometry(0.026 * k, Math.hypot(y1 - y0, z1 - z0) + 0.004, 0.032 * k); g.rotateX(Math.atan2(z1 - z0, y1 - y0)); g.translate(0, (y0 + y1) / 2, (z0 + z1) / 2); parts.push(col(g, 0x8a6a42));
+    }
+    parts.push(boxg(0.032, 0.13, 0.038, 0, 0, 0, 0x2a1c12)); extra = { bow: true, tip: TIP, back: BACK };
+  } else if (kind === 'arrow') {
+    // the point at the origin and the shaft behind it along +Z, so an arrow is placed by where its head is
+    len = 0.72;
+    parts.push(boxg(0.011, 0.011, len - 0.04, 0, 0, len / 2 + 0.02, 0xb89a6a), boxg(0.02, 0.005, 0.055, 0, 0, 0.027, 0x8d9299), boxg(0.034, 0.003, 0.1, 0, 0, len - 0.07, 0xe6e0d0), boxg(0.003, 0.034, 0.1, 0, 0, len - 0.07, 0xe6e0d0));
   } else if (kind === 'torch') {
     len = 0.5;
     parts.push(boxg(0.03, 0.03, 0.5, 0, 0, -0.2, 0x4a3320), boxg(0.06, 0.06, 0.1, 0, 0, -0.48, 0x2a1a10));
@@ -320,6 +339,6 @@ function makeHeld(kind) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, mat); m.castShadow = true; m.userData.len = len; m.userData.kind = kind;
+  const m = new THREE.Mesh(g, mat); m.castShadow = true; m.userData.len = len; m.userData.kind = kind; if (extra) Object.assign(m.userData, extra);
   return m;
 }

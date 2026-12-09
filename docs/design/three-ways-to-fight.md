@@ -168,7 +168,8 @@ first word is at the ring. A mage needs something to cast from the first minute.
    changed. *Done, Session 3168 (`HANDS` in `game/moves.js`), and proved by a check in the smoke suite: the curve's
    table cannot show it, since two runs of one build do not print the same table.*
 2. **1.6, the bow** (two systems sessions, one bodies): shots that fly and can be blocked, rolled through and turned; the
-   draw and the camera; arrows carried and got back; an outlaw archer.
+   draw and the camera; arrows carried and got back; an outlaw archer. *The bow in the hand is in, Session 3169 (jump:
+   `archer`); the archer and game are next.*
 3. **1.7, the staff and the wand** (two systems, one bodies): the dart, the burst and the ward; magicka's return; the old
    staff; then the wand and its off hand.
 4. **1.5, weapons by family**: each a row of the same table.

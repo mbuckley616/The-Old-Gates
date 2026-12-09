@@ -1,0 +1,76 @@
+/* global THREE */
+// Things that fly. An arrow leaves the bow, falls a little on its way, and is a blow where it lands: combat.js's strike
+// resolves it, so a shield, a roll and a turn answer an arrow as they answer a blade (docs/design/three-ways-to-fight.md).
+// One that misses stays where it stuck, to be had back by walking over it.
+import { G, say } from './ctx.js';
+import { strike } from './combat.js';
+import { S, give } from './state.js';
+import { rng } from '../core/util.js';
+import { Zones } from '../world/collide.js';
+import { heldItem } from '../actors/rig.js';
+
+const V3 = THREE.Vector3;
+// how fast a shot falls, how long one may fly, how long a spent one lies before it is lost, and how many may lie at once
+const FALL = 9, LIFE = 3, KEEP = 300, MOST = 40, REACH = 1.3;
+const flying = [], stuck = [];
+const _d = new V3(), _fwd = new V3(0, 0, -1);
+
+const targets = (att) => (att.team === 'player' ? G.foes : G.player ? [G.player] : []);
+const along = (m, v) => { _d.copy(v).normalize(); m.quaternion.setFromUnitVectors(_fwd, _d); };
+const drop = (s) => { s.m.parent?.remove(s.m); };
+function stick(s) {
+  /* drawn back a hand along its flight, so the head is in the thing it met and the shaft stands out of it */
+  _d.copy(s.v).normalize(); s.m.position.copy(s.p).addScaledVector(_d, -0.12); along(s.m, s.v);
+  stuck.push({ m: s.m, p: s.m.position, zone: s.zone, at: G.t }); say('arrow_stick', s.p, 0.7);
+  while (stuck.length > MOST) drop(stuck.shift());
+}
+
+export const Shots = {
+  flying, stuck, FALL,
+  // the velocity that carries a shot from `from` to `to` at about `speed`: straight there, lifted by what it will fall
+  aim(from, to, speed, out) { out.copy(to).sub(from); const t = Math.max(out.length() / speed, 0.02); out.multiplyScalar(1 / t); out.y += FALL * t * 0.5; return out; },
+  // `def` is the blow it will be (combat.js), and `charge` how far the draw had gathered
+  loose(att, from, vel, def, charge = 1) {
+    const m = heldItem('arrow'); m.position.copy(from); along(m, vel); G.scene.add(m);
+    flying.push({ m, p: from.clone(), v: vel.clone(), att, def, charge, zone: att.zone, t: 0, x: att.pos.x, z: att.pos.z, n: ++att.swingN });
+  },
+  update(dt) {
+    for (let i = flying.length - 1; i >= 0; i--) {
+      const s = flying[i], zone = Zones[s.zone]; let done = false;
+      if (s.zone !== G.zone) { drop(s); flying.splice(i, 1); continue; }
+      /* a quarter of a metre at a time: at 45 metres a second a whole step would pass through a wolf */
+      const n = Math.max(1, Math.ceil(s.v.length() * dt / 0.25)), h = dt / n;
+      for (let k = 0; k < n && !done; k++) {
+        s.v.y -= FALL * h; s.p.addScaledVector(s.v, h);
+        for (const o of targets(s.att)) {
+          if (o.dead || o.zone !== s.zone) continue;
+          const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
+          if (dx * dx + dz * dz > (o.radius + 0.12) ** 2 || s.p.y < o.pos.y - 0.1 || s.p.y > o.pos.y + o.height + 0.12) continue;
+          const how = strike(s.att, o, s.def, { n: s.n, charge: s.charge }, s.p.clone(), s.x, s.z);
+          /* rolled through, it flies on; met by a guard or a turn, it falls spent at the feet; in the body, it stays there
+             until the body falls */
+          if (how === 'dodge') continue;
+          if (how === 'hit') { o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
+          done = true; break;
+        }
+        if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { stick(s); done = true; }
+      }
+      if (!done) { s.t += dt; s.m.position.copy(s.p); along(s.m, s.v); if (s.t > LIFE) { drop(s); done = true; } }
+      if (done) flying.splice(i, 1);
+    }
+    const p = G.player;
+    for (let i = stuck.length - 1; i >= 0; i--) {
+      const s = stuck[i]; let gone = G.t - s.at > KEEP;
+      if (!gone && p && !p.dead && s.zone === p.zone && G.t - s.at > 0.4 && Math.abs(s.p.y - p.pos.y - 0.8) < 1.6 && (s.p.x - p.pos.x) ** 2 + (s.p.z - p.pos.z) ** 2 < REACH * REACH) { give('arrow', 1); gone = true; }
+      if (gone) { drop(s); stuck.splice(i, 1); }
+    }
+  },
+  // what a body gives back when it falls, however it fell: three in four of the arrows in it, by a roll of its own
+  back(o) {
+    if (!o.arrows || o.team === 'player') return; const R = rng('arrows:' + o.id + ':' + S.w.day + ':' + o.arrows); let n = 0;
+    for (let i = 0; i < o.arrows; i++) if (R.chance(0.75)) n++;
+    o.arrows = 0; if (n) give('arrow', n);
+  },
+  // a new game, a save taken up, a door gone through: nothing is left in the air or in the ground
+  clear() { for (const s of flying) drop(s); for (const s of stuck) drop(s); flying.length = 0; stuck.length = 0; },
+};

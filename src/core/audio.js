@@ -260,6 +260,10 @@ const def = (name, dur, rev, fn, tuned = false) => { SFX[name] = { dur, rev, fn,
 
 // combat
 def('swing_light', 0.2, 0.06, (v, t, p) => hiss(v, t, { f: 650 * p, to: 2600 * p, q: 1.2, dur: 0.18, a: 0.09, hump: 1, vol: 0.8 }));
+// the bow: the stave creaking as it bends, the string let go and the air after it, an arrow going into wood or earth
+def('bow_draw', 0.42, 0.04, (v, t, p) => { for (let i = 0; i < 5; i++) hiss(v, t + 0.05 + i * 0.06, { buf: 'pink', f: (260 + i * 45) * p, q: 5, dur: 0.045, a: 0.006, vol: 0.5 }); });
+def('bow_loose', 0.3, 0.08, (v, t, p) => { tone(v, t, { type: 'triangle', f: 210 * p, to: 120, dur: 0.11, vol: 0.2 }); hiss(v, t, { f: 1500 * p, to: 4200 * p, q: 1.4, dur: 0.16, a: 0.012, hump: 1, vol: 0.6 }); });
+def('arrow_stick', 0.16, 0.05, (v, t, p) => { tone(v, t, { f: 300 * p, to: 110, dur: 0.07, vol: 0.3 }); hiss(v, t, { buf: 'pink', f: 1100 * p, q: 1.2, dur: 0.035, a: 0.003, vol: 0.5 }); });
 def('swing_heavy', 0.36, 0.08, (v, t, p) => {
   hiss(v, t, { f: 280 * p, to: 1250 * p, q: 1.1, dur: 0.34, a: 0.18, hump: 1, vol: 0.9 });
   hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 160, to: 520, q: 0.5, dur: 0.3, a: 0.16, hump: 1, vol: 0.9 });

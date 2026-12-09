@@ -9,6 +9,9 @@ export const ITEMS = {
   steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
   wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', skill: 'blunt', dmg: 16, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
+  hunting_bow: { name: 'Hunting Bow', type: 'weapon', mesh: 'bow', hand: 'bow', skill: 'bow', dmg: 15, value: 55, desc: 'Ash, waxed and plain. It was made for deer, and has no opinion on what else it is pointed at.' },
+  arrow: { name: 'Arrow', type: 'ammo', value: 1, desc: 'An ash shaft, a goose feather, a leaf of iron. Most can be had back from where they land.' },
+  arrows: { name: 'Sheaf of Arrows', type: 'misc', value: 9, opens: ['arrow', 10], desc: 'Ten, tied with twine.' },
   round_shield: { name: 'Limewood Shield', type: 'shield', block: 1, guard: 0.75, value: 45, desc: 'Board, hide and an iron boss. Behind it a blow is only a noise.' },
   travel_clothes: { name: 'Traveller’s Clothes', type: 'body', armor: 0.05, value: 10, look: {}, desc: 'What you woke in. Whoever dressed you expected a long road.' },
   leather_jerkin: { name: 'Boiled Leather Jerkin', type: 'body', armor: 0.14, value: 90, look: { armour: 0x4a3524, pauldron: 0x3a2a1c, bracer: 0x2e2116 }, desc: 'Stiff as a board until it has been rained on twice.' },
@@ -125,9 +128,11 @@ export function recalc(look) {
   p.power = (w ? w.dmg : FIST) * harmK(skill(weaponSkill()));
   p.postK = (w && w.post || 1);
   p.hand = handOf(w);
-  p.armor = (b ? b.armor : 0) + (sh ? 0.03 : 0);
-  p.blockRate = sh ? sh.block : perk('guard', 100) ? 1 : p.hand.guard;
-  p.guardCost = (sh ? sh.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
+  /* a thing that takes both hands leaves the shield slung: it stops nothing, and the hand's own guard stands */
+  const held = p.hand.two ? null : sh;
+  p.armor = (b ? b.armor : 0) + (held ? 0.03 : 0);
+  p.blockRate = held ? held.block : perk('guard', 100) && !p.hand.two ? 1 : p.hand.guard;
+  p.guardCost = (held ? held.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
   p.parryBonus = perk('guard', 50) ? 0.06 : 0;
   p.rollCost = 17 * (perk('acrobatics', 100) ? 0.5 : perk('acrobatics', 25) ? 0.75 : 1);
   p.slip = perk('acrobatics', 50) ? 0.06 : 0;
@@ -137,7 +142,7 @@ export function recalc(look) {
   /* the glide is a prototype: no ordinary game sets this, only a jump-in (game/jumps.js) */
   p.canGlide = !!c.glide;
   if (look) {
-    const wm = w ? w.mesh : null, s = !!sh;
+    const wm = w ? w.mesh : null, s = !!held;
     const spec = { ...p.base, ...(b && b.look || {}) };
     p.weapon = wm; p.shield = s; p.glowBlade = !!(w && w.glow); p.rebuild(spec);
   }

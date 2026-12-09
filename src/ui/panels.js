@@ -19,7 +19,7 @@ const settings = { ...DEF };
 
 const SLOTS = [['weapon', 'Weapon'], ['shield', 'Shield'], ['body', 'Armour'], ['charm', 'Charm']];
 const GROUPS = [['weapon', 'Weapons'], ['shield', 'Shields'], ['body', 'Armour'], ['charm', 'Charms'], ['potion', 'Potions & Food'], ['herb', 'Herbs'], ['book', 'Books'], ['quest', 'Quest'], ['misc', 'Other']];
-const KIND = { weapon: 'Weapon', shield: 'Shield', body: 'Armour', charm: 'Charm', potion: 'Draught', food: 'Food', herb: 'Herb', book: 'Book', quest: 'Quest item', misc: 'Sundry' };
+const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', body: 'Armour', charm: 'Charm', potion: 'Draught', food: 'Food', herb: 'Herb', book: 'Book', quest: 'Quest item', misc: 'Sundry' };
 const CONTROLS = [
   ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
@@ -73,7 +73,7 @@ const isEnter = (e) => e.code === 'Enter' || e.code === 'NumpadEnter';
 const isTab = (n) => TABS.includes(n);
 const worn = (id) => { const q = S.c.equip || {}; return q.weapon === id || q.shield === id || q.body === id || q.charm === id; };
 const isSlot = (t) => t === 'weapon' || t === 'shield' || t === 'body' || t === 'charm';
-const groupOf = (it) => (it.type === 'food' ? 'potion' : GROUPS.some((q) => q[0] === it.type) ? it.type : 'misc');
+const groupOf = (it) => (it.type === 'food' ? 'potion' : it.type === 'ammo' ? 'weapon' : GROUPS.some((q) => q[0] === it.type) ? it.type : 'misc');
 const nameCell = (name, note) => { const s = h('span', 'pn-nm', name); if (note) add(s, h('i', 'pn-qty', note)); return s; };
 const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 const rowOf = (box, id) => { for (const r of box.children) if (r.dataset && r.dataset.id === id) return r; return null; };
@@ -535,7 +535,7 @@ BUILD.shop = () => {
   function deal() {
     if (!sel) return;
     if (side === 'buy') {
-      if (pay(cost(sel))) { give(sel, 1, true); gain('speech', 0.6); } else { say('deny'); again(purse, 'is-flash'); }
+      if (pay(cost(sel))) { const o = ITEMS[sel].opens; if (o) give(o[0], o[1], true); else give(sel, 1, true); gain('speech', 0.6); } else { say('deny'); again(purse, 'is-flash'); }
     } else {
       const p = price(sel, true);
       if (take(sel, 1)) { earn(p, true); say('coin'); gain('speech', 0.4); }
