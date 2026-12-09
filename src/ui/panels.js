@@ -94,6 +94,8 @@ function menuKey(e, items) {
   return false;
 }
 
+// what a weapon's family is in the hand, in a line (game/moves.js, HANDS)
+const FAMILY = { dagger: 'a dagger: quick, close, a poor guard' };
 // what a thing does, as rows of [label, value, change against what is worn, unit of the change]
 function stats(id) {
   const it = ITEMS[id], out = [], q = S.c.equip || {};
@@ -105,6 +107,7 @@ function stats(id) {
     if (it.word && CARVED[it.word]) out.push(['Cut with', CARVED[it.word].name + ', “' + CARVED[it.word].gloss + '”']);
     /* what it leaves the other hand free for: a thing of both hands leaves a shield slung */
     out.push(['Held in', handOf(it).two ? 'both hands' : 'one hand']);
+    if (FAMILY[handOf(it).name]) out.push(['Handles as', FAMILY[handOf(it).name]]);
     if (it.post) out.push(['Weight of blow', '+' + Math.round((it.post - 1) * 100) + '%']);
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);

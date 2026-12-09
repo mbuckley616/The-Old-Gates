@@ -7,6 +7,7 @@ export const ITEMS = {
   rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rusty', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
   iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'sword', skill: 'blade', dmg: 17, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
   steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
+  iron_dagger: { name: 'Iron Dagger', type: 'weapon', mesh: 'dagger', hand: 'dagger', skill: 'blade', dmg: 17, value: 40, desc: 'A hand and a half of Bram’s iron, ground on both edges. It asks you to stand closer than you would like.' },
   wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', skill: 'blunt', dmg: 16, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
   old_staff: { name: 'Old Staff', type: 'weapon', mesh: 'staff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, as tall as you are. One plain mark is cut near its head, by a hand that was not yours.' },

@@ -211,9 +211,9 @@ export const Play = {
     wireQuests(); buildProps();
     const p = G.player;
     // what practice has taught the hand
-    p.dmgMod = (tgt, def) => { let k = 1; if (def.name === 'light3' && perk('blade', 25)) k *= 1.25; if (tgt.mode === 'stagger' && perk('blade', 75)) k *= 1.5; if (p.answer && G.t - p.answer < 4 && perk('guard', 75)) { k *= 1.5; p.answer = 0; } if (def.word && perk('arcana', 50)) k *= 1.25; return k; };
+    p.dmgMod = (tgt, def) => { let k = 1; if (def.third && perk('blade', 25)) k *= 1.25; if (tgt.mode === 'stagger' && perk('blade', 75)) k *= 1.5; if (p.answer && G.t - p.answer < 4 && perk('guard', 75)) { k *= 1.5; p.answer = 0; } if (def.word && perk('arcana', 50)) k *= 1.25; return k; };
     p.postMod = (def) => (def.big && perk('blade', 50) ? 1.5 : 1);
-    p.stamMod = (def) => (/^light/.test(def.name) && perk('blade', 100) ? 0.67 : 1);
+    p.stamMod = (def) => (def.light && perk('blade', 100) ? 0.67 : 1);
     // the bow: what is in the quiver, an arrow loosed, and the arrows a body gives back when it falls (game/shots.js)
     p.ammo = () => count('arrow');
     G.on('noammo', () => { say('deny'); G.emit('note', 'No arrows.'); });

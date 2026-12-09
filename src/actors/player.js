@@ -80,7 +80,7 @@ export class Player extends Actor {
     /* a shot goes the camera's way: at the locked foe, or for a snap at the nearest before it. A drawn one with no lock
        is aimed by hand, at whatever the mark is on */
     if (def.shot) { a.aim = this.target || (def.drawn ? null : this.assist(G.cam.yaw, 30)); a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
-    if (t && def.lunge) { const room = this.dist(t) - t.radius - 1.05; a.lungeK = clamp(room / def.lunge[2], 0.08, 1); }
+    if (t && def.lunge) { const room = this.dist(t) - t.radius - (this.hand.near || 1.05); a.lungeK = clamp(room / def.lunge[2], 0.08, 1); }
     return true;
   }
   castCost(def) { return (def.mp || 0) * (this.mpMod || 1); }
