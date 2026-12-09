@@ -132,7 +132,7 @@ z 0 to −262), in `G.zone`.
   (the shared uniforms `U`, `lambert`, the material patch, `mergeGeos`).
 - `actors/` — `rig.js` and `anim.js` (people built and animated in code), `actor.js`, `player.js` (`Player`, `Cam`),
   `foes.js` (`Foe`, `KINDS`, `spawnFoes`, `targetOf`; a kind with `ranged` shoots, one with `prey` runs), `folk.js`, `cape.js`.
-- `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`, and `HANDS`: what each button begins, by what is in the hand), `shots.js` (`Shots`: arrows and a staff's darts in flight, each a blow through `strike` where it lands, and the arrows left stuck), `state.js` (`ITEMS`, `SKILLS`, the state
+- `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`, and `HANDS`: what each button begins, by what is in the hand), `shots.js` (`Shots`: arrows and a staff's or a wand's darts in flight, each a blow through `strike` where it lands, and the arrows left stuck), `state.js` (`ITEMS`, `SKILLS`, the state
   `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`, `mark`, `takeLevel`), `quests.js` (`QUESTS`, `stage`,
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
   `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `save.js`.

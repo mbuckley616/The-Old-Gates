@@ -1,6 +1,6 @@
 # The Old Gates — the plan and the backlog
 
-As of Session 3177 (9 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
+As of Session 3178 (9 Dec 2026). This is the plan for the game that began at Session 3150: where it stands, what it is growing
 into, what comes back from the old game, and the open work in the order it will be done. The old game's backlog is
 `docs/backlog-old-game.md`: history, and nothing is added to it.
 
@@ -215,7 +215,7 @@ learnt there is reused by every later region.
   laid forms; a wand takes one, is quicker and sends further, and leaves the other hand free. An implement changes a form,
   never a number (his B, 4 Nov). The bare-handed word stays, for fighters. Why it works (his C8 C): a staff is a carving
   you carry, cut with the marks of the words you have received. It runs on your magicka, as steel runs on stamina, and
-  magicka comes back when you stop casting, at a fighting pace with one in hand (his A, 8 Dec; `three-ways-to-fight.md`). The staff in the hand is in, Session 3171 (`HANDS.staff`, jump `mage`), cast at a walk with three motions to a run of darts since Session 3175 (his note of 9 Dec); the wand and its off hand are next. With none left the word does not answer; nothing a player casts ever draws on
+  magicka comes back when you stop casting, at a fighting pace with one in hand (his A, 8 Dec; `three-ways-to-fight.md`). The staff in the hand is in, Session 3171 (`HANDS.staff`, jump `mage`), cast at a walk with three motions to a run of darts since Session 3175 (his note of 9 Dec). The wand is in, Session 3178 (`HANDS.wand`, jump `wand`): one hand, a quicker and faster dart, one heavy bolt, and a shield beside it as the guard; its torch comes with 1.5. With none left the word does not answer; nothing a player casts ever draws on
   health (Michael, 7 Dec: "a player could kill themselves without realizing what they did"). Old page:
   `magical-implements.md`.
 - **1.8 Foes that read.** [systems] Check the slice against his answers: one blow in four heavy, told by its length and a red

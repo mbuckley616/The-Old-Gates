@@ -114,7 +114,7 @@ export class HumanAnim {
     const sw = (0.28 + 0.5 * run) * sat(v / 1.2);
     P.aR = Math.sin(ph) * sw; P.aL = -Math.sin(ph) * sw; P.eR = 0.32 + 1.05 * run + Math.max(0, Math.sin(ph)) * 0.3 * run; P.eL = 0.32 + 1.05 * run + Math.max(0, -Math.sin(ph)) * 0.3 * run;
     const breath = Math.sin(this.t * 1.6) * 0.012;
-    const armed = s.armed ? 1 : 0, bow = !!(this.item && this.item.userData.bow), staff = !!(this.item && this.item.userData.staff); this.armed = damp(this.armed, armed, 12, dt);
+    const armed = s.armed ? 1 : 0, bow = !!(this.item && this.item.userData.bow), staff = !!(this.item && this.item.userData.staff), wand = !!(this.item && this.item.userData.wand); this.armed = damp(this.armed, armed, 12, dt);
     this._place(this.armed > 0.4 || !!s.action);
     if (armed) {
       const bob = Math.sin(ph * 2) * 0.02 * run;
@@ -131,6 +131,8 @@ export class HumanAnim {
       if (bow) { P.lw = 1; P.lh.set(-0.05, 1.3, -0.44); P.rw = 1; P.rh.set(0.27, 1.4, -0.46); P.rd.set(0, 0.2, -1); P.twist = -0.2; }
       else if (staff) { P.rw = 1; P.rh.set(0.14, 1.04, -0.44); P.rd.set(-0.3, 1, 0.05); P.lw = 1; P.lh.set(0.054, 1.327, -0.426); P.twist = 0; }
       else if (this.shield) { P.lw = 1; P.lh.set(0.02, 1.33, -0.42); P.rw = 1; P.rh.set(0.34, 1.02, -0.05); P.rd.set(0.1, 0.35, -0.93); P.twist = -0.25; }
+      /* a wand with no shield beside it: upright before the face, the open hand behind the ward */
+      else if (wand) { P.rw = 1; P.rh.set(0.15, 1.3, -0.4); P.rd.set(-0.12, 1, -0.14); P.lw = 0.9; P.lh.set(-0.15, 1.2, -0.42); P.twist = 0.06; }
       else { P.rw = 1; P.rh.set(0.1, 1.24, -0.42); P.rd.set(-0.72, 0.66, -0.2); P.lw = 0.9; P.lh.set(-0.2, 1.3, -0.36); P.twist = 0.12; }
     }
     if (s.gesture === 'hammer') { const k = (this.t * 0.9) % 1, up = k < 0.6 ? smooth(0, 0.6, k) : 1 - smooth(0.6, 0.72, k); P.rw = 1; P.rh.set(0.28, 0.98 + up * 0.55, -0.42 + up * 0.14); P.rd.set(0, 0.25 + up * 0.75, -0.95 + up * 0.5); P.lean = 0.16 - up * 0.08; P.lw = 0.9; P.lh.set(-0.16, 0.98, -0.42); P.head = -0.25; }

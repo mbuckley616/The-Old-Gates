@@ -98,6 +98,11 @@ cast bursts two and a half metres wide, and its ward is its only guard. The wand
 half as far again, its gathered cast is a single heavy bolt, and the other hand holds a shield or a torch. A wand and a
 shield is a mage who guards with stamina and keeps magicka for harm.
 
+*As built, Session 3178, each number a first guess:* the wand's dart leaves at 0.15 of a second where the staff's leaves
+at 0.2, and flies at 45 metres a second where the staff's flies at 30, so in a dart's three seconds half as far again. A
+dart costs and does the same from either, and so does the gathered cast: from the wand it is one bolt, in one body. With
+no shield beside it the wand's guard is a ward, as the staff's is; with one, the shield is the guard.
+
 ## Why each can stand alone
 
 The vale's four hard cases, and what each way does about them.
@@ -171,7 +176,8 @@ first word is at the ring. A mage needs something to cast from the first minute.
    draw and the camera; arrows carried and got back; an outlaw archer. *Done, Sessions 3169 and 3170 (jumps: `archer`,
    `tower-bow`, `hunt`).*
 3. **1.7, the staff and the wand** (two systems, one bodies): the dart, the burst and the ward; magicka's return; the old
-   staff; then the wand and its off hand. *The staff in the hand is in, Session 3171 (jump: `mage`); the wand is next.*
+   staff; then the wand and its off hand. *The staff in the hand is in, Session 3171 (jump: `mage`), and the wand, Session 3178 (jump: `wand`). The torch for
+   its other hand comes with 1.5's off hand.*
 4. **1.5, weapons by family**: each a row of the same table.
 5. **The test.** `src/curve.js` gains an archer and a mage who play the route the fighter plays. Stage 1's "without
    borrowing from the others" becomes a table: three ways from the crypt to the keeper, ending within a level of each
