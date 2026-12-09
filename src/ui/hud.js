@@ -3,7 +3,7 @@
 // what you just gained, who you are talking to, and how hurt the thing in front of you is.
 import { G, say } from '../game/ctx.js';
 import * as Land from '../world/land.js';
-import { S, SKILLS } from '../game/state.js';
+import { S, SKILLS, levelDue } from '../game/state.js';
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
 import { angDelta, clamp, damp } from '../core/util.js';
@@ -109,7 +109,7 @@ export const HUD = {
     B.hp.b.classList.toggle('low', p.hp < p.hpMax * 0.3);
     const fl = p.flasks + '/' + p.flaskMax; if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>R</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' : ''}"></i>`).join(''); }
     const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? 'F  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
-    txt(this.lvl, S.c.pending > 0 ? 'A level waits in your book (K)' : '');
+    txt(this.lvl, S.c.pending > 0 ? 'A level waits in your book (K)' : levelDue() ? 'You have grown: rest, and the level is yours' : '');
     // ---- compass
     const cy = G.cam.yaw, W = 460, K = W / 2.2;
     for (const it of this.cItems) { const x = -angDelta(cy, it.yaw) * K; set(it.e, 'transform', `translateX(${x.toFixed(1)}px)`); set(it.e, 'opacity', Math.abs(x) > W / 2 - 14 ? '0' : '1'); }

@@ -12,6 +12,35 @@ try {
   const start = await page.evaluate(() => { G.noDraw = true; G.quick(); G.noDraw = false; const p = G.player; return { started: G.started, hp: p.hp, folk: G.folk.length, foes: G.foes.length, errs: G.errs }; });
   t.check('a new game starts', start.started && start.hp === 100 && start.folk === 14 && start.foes >= 20, JSON.stringify(start));
 
+  // the skills book (Session 3165): its list, harm by skill, and a level that rises earn and a rest takes; the curve
+  // (Session 3166): the first levels cost 5 to 9 marks, and a quest finished pays some
+  const book = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), c = G.S.c, p = G.player; G.noDraw = true;
+    const out = { ids: Object.keys(c.skills).sort().join(' '), majors: c.majors.length, minors: c.minors.length, cost: [1, 2, 3, 4, 5, 6, 7, 8].map(St.levelCost) };
+    const dmg = St.ITEMS[c.equip.weapon].dmg, was = c.skills.blade;
+    out.harm = [0, 50, 100].map((lv) => { c.skills.blade = [lv, 0]; St.recalc(); return +(p.power / dmg).toFixed(3); });
+    c.skills.blade = was; St.recalc();
+    // four rises in a major are not the first level; a rise in a skill that is neither major nor minor counts for nothing; the fifth earns it
+    const rise = (id) => { const s = c.skills[id]; St.gain(id, St.need(s[0]) - s[1] + 1e-6); };
+    for (let i = 0; i < 4; i++) rise('speech');
+    out.four = { marks: c.marks, due: St.levelDue(), level: c.level };
+    c.minors.splice(c.minors.indexOf('bow'), 1); rise('bow'); out.other = c.marks; c.minors.push('bow');
+    rise('bow'); out.five = { marks: c.marks, due: St.levelDue(), level: c.level, pending: c.pending };
+    G.emit('rest', 'crypt');
+    return out;
+  });
+  const rested = await page.evaluate(async () => {
+    const Q = await import('/src/game/quests.js'), c = G.S.c; G.run(90, 1 / 30);
+    const out = { level: c.level, marks: c.marks, pending: c.pending, speech: c.skills.speech[0], bow: c.skills.bow[0] };
+    // a quest of the vale's own pays two marks, and a step of the story three
+    Q.setStage('moonwort', 10); Q.setStage('moonwort', 100); out.side = c.marks; Q.setStage('out_of_dark', 100); out.story = c.marks;
+    G.noDraw = false; return out;
+  });
+  t.check('the book lists its skills, and harm is the weapon’s times 0.6 to 1.4 by skill', book.ids === 'acrobatics arcana armour athletics blade blunt bow guard hand speech' && book.majors === 5 && book.minors === 5 && book.harm.join() === '0.6,1,1.4', JSON.stringify(book));
+  t.check('rises among majors and minors earn a level, and a rest takes it', book.four.marks === 4 && !book.four.due && book.other === 4 && book.five.marks === 5 && book.five.due && book.five.level === 1 && book.five.pending === 0
+    && rested.level === 2 && rested.marks === 0 && rested.pending === 1, JSON.stringify({ book, rested }));
+  t.check('the first levels are cheap, and a quest finished pays toward the next', book.cost.join() === '5,6,7,8,9,13,13,14' && rested.side === 2 && rested.story === 5, JSON.stringify({ cost: book.cost, rested }));
+
   const talk = await page.evaluate(async () => {
     const { Talk } = await import('/src/game/quests.js'); G.noDraw = true;
     const f = G.folk.find((x) => x.id === 'bram'); G.go(f.pos.x - Math.sin(f.yaw) * 1.7, f.pos.z - Math.cos(f.yaw) * 1.7); G.run(12, 1 / 30);

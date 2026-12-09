@@ -65,7 +65,7 @@ function item(text) {
   const m = /^- (~~)?\*\*(\d+\.\d+) ([^*]+?)[.,]?\*\*(.*)$/.exec(text);
   const struck = !!m[1], rest = m[4];
   const lanes = [...rest.matchAll(/\[([a-zA-Z]+)\]/g)].map((x) => x[1].toLowerCase()).slice(0, 4);
-  const was = /~~ — done, ([^:.]+)/.exec(rest);
+  const was = /~~ — done, (Session \d+|[^:.(]+)/.exec(rest);
   const body = plain(rest.replace(/\[[a-zA-Z]+\]/g, '').replace(/\(local\)/g, ''));
   const first = (/^(.+?\.)(\s|$)/.exec(body) || [])[1] || '';
   const note = struck ? (was ? 'Done, ' + was[1].trim() : 'Done') : first.length > 12 && first.length <= 170 ? first.replace(/\.$/, '') : '';

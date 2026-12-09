@@ -18,6 +18,10 @@ yours.
 To see how the game runs on your machine, add `?perf` to the address: it measures four views at each quality, takes about a
 minute and ends with a report to copy. `?perf=live` shows frames a second and the rest in a corner as you play.
 
+To watch how fast a character grows, add `?curve`: a plain fighter plays the vale's fights before you, the roads between
+them skipped, with a line for each stop (about seven minutes; `?curve=3` is three times the speed). It keeps a save of its
+own. `node tools/curve.mjs` prints the same run as a table, with nothing drawn.
+
 ## Play it
 
 | | |
@@ -44,7 +48,8 @@ A gamepad is read as well (not yet tried on a real one). Three quality levels si
 - **Side work**: Tom's wolves, Corwin's strongbox (give it back, or don't), Mira's moonwort, chests for those who look.
 - **Fighting**: light chains, held heavy blows, guard and a timed turn, rolls with a moment of safety, posture and ripostes,
   foes that show what is coming and take turns coming at you.
-- **Growing**: six skills raised by use, perks at 25/50/75/100, a level every five skill gains.
+- **Growing**: a book of ten skills raised by use, five major and five minor, with perks at 25/50/75/100. Gains among
+  them and quests finished earn a level (five for the first, more for each after), which a rest takes.
 - **Saving**: two rows, the character and the world, written at rests, doors and now and then.
 
 ## How it is put together

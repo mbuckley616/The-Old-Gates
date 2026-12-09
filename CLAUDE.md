@@ -41,9 +41,12 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - `src/` — the game (the layout, below). Every path in it is relative: Pages serves the game under `/The-Old-Gates/`.
 - `vendor/three.r170.min.js` — three.js 0.170 as one classic script (`window.THREE`), made by `scripts/three_bundle.py` from
   the pinned module build and never edited by hand; `--check` in CI proves the committed copy.
-- `tools/` — `serve.mjs` (the static server), `look.mjs` (draws the look's fixed views; *Judging the look*) and
-  `control-room/` (Michael's desk, a page published as an artifact; its `README.md`). `tests/` — `run.mjs` (the runner),
-  `lib/kit.mjs` (serves the game and opens headless Chromium on it) and the suites, `<name>.test.mjs`.
+- `tools/` — `serve.mjs` (the static server), `look.mjs` (draws the look's fixed views; *Judging the look*), `curve.mjs`
+  (the fighter of `src/curve.js` plays the vale once through and the character it has at each stop is printed, about ninety
+  seconds; `index.html?curve` plays the same run before you, drawn: run it when a session changes the vale's fights, quests
+  or roads, or what a use, a quest or a level pays, and say in the devlog where the vale now ends; backlog 1.3 holds the
+  target) and `control-room/` (Michael's desk, a page published as an artifact; its `README.md`). `tests/` —
+  `run.mjs` (the runner), `lib/kit.mjs` (serves the game and opens headless Chromium on it) and the suites, `<name>.test.mjs`.
 - `scripts/` — `automerge.mjs` (the merge rule), `tag.py` (the build tag's tool; only the `stamp` workflow runs it),
   `cloud-setup.sh`, `three_bundle.py`.
 - `docs/devlog/NNNN.md` — one file per session, named by the session's number; this game starts at 3150. `docs/devlog.md` is
@@ -128,12 +131,13 @@ z 0 to −262), in `G.zone`.
 - `actors/` — `rig.js` and `anim.js` (people built and animated in code), `actor.js`, `player.js` (`Player`, `Cam`),
   `foes.js` (`Foe`, `spawnFoes`, `targetOf`), `folk.js`, `cape.js`.
 - `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`), `state.js` (`ITEMS`, `SKILLS`, the state
-  `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`), `quests.js` (`QUESTS`, `stage`,
+  `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`, `mark`, `takeLevel`), `quests.js` (`QUESTS`, `stage`,
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
   `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `save.js`.
 - `ui/` — `hud.js`, `panels.js` (the parchment book, the shop, the title, the pause, the settings). `core/` — `input.js`,
   `audio.js` (everything synthesised; there are no sound files), `util.js`. `fx/fx.js` — particles. `dev.js` — the helpers.
-  `perf.js` — the readout behind `?perf` and the budgets in code (`BUDGET`, `SPOTS`).
+  `perf.js` — the readout behind `?perf` and the budgets in code (`BUDGET`, `SPOTS`). `curve.js` — the run behind `?curve` and
+  `tools/curve.mjs` (`ROUTE`, `FIGHTER`, `begin`, `watch`): fetched only when asked for, on save rows of its own.
 - **Input is read as actions**, never keys: `forward back left right sprint walk jump dodge interact flask spell lock attack
   heavy block inventory journal map character pause rest`.
 - **The save is two rows:** `S.c`, the character, and `S.w`, the world, written by `Save` to `localStorage` as `og2.save.c` and
@@ -307,6 +311,14 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - A Windows checkout with `core.autocrlf` holds CRLF in the working copy: `scripts/three_bundle.py --check` fails locally on the
   hash of its source and passes in CI.
 - A test's check label is usually a template literal: a backtick inside it ends the string. `--parse` reads the tests too.
+- Playwright's `page.screenshot` timed out (30 s) with the game's canvas showing on software GL. To picture a panel, hide the
+  canvas first (`G.renderer.domElement.style.visibility = 'hidden'`); to picture the world, read the canvas (`tools/look.mjs`).
+- The HUD's small map is a canvas of its own, redrawn every tenth of a second of the game's time even with `G.noDraw` set. On
+  software GL, minutes of play stepped in seconds queue thousands of those redraws and the page then hangs on them (its GPU
+  process busy, its own idle) for longer than the run took. A script that steps a long way stubs `G.hud.drawMini` first
+  (`src/curve.js` does, for a measured run); a suite's sixty-second fight has never been long enough to show it.
+- Stopping a background run on Windows ends the shell and leaves its `node` and its headless Chromium working, and the next
+  run crawls beside them. Find the `node` by its command line and end its tree (`taskkill /PID <id> /T /F`).
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build
