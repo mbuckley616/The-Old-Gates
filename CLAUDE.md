@@ -25,7 +25,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   visual foundation, the build sheets), `docs/qa/`, `docs/look/`, `docs/prototypes/`, `docs/critic.md`, `docs/critic/`,
   `docs/proposals.md`, `docs/ops/prompts/`, the devlog before 3150 and the code-specific answers in `docs/decisions.md`.
   A design page is a starting point for its rule when the backlog cites it, never for its numbers or its file names. Build
-  nothing only because one of them says so.
+  nothing only because one of them says so. One page in `docs/design/` is this game's own: `three-ways-to-fight.md`
+  (Session 3167; his A on its three calls, 8 Dec), the grammar that backlog 1.5 to 1.7 are built from.
 - **The team is three routines** (his C6 A, 8 Dec 2026): a places builder, a systems builder and a critic, each on a prompt he
   read first. `docs/team/` holds the prompts and says whether each is switched on yet. The other seven of the old game stay
   off, and none is ever switched on with its old prompt. The Studio Floor's pace and Deep Work switches for The Old Gates
