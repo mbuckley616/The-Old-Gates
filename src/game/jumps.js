@@ -44,7 +44,7 @@ function oneShort() { blooded(); give('wood_axe', 1, true); S.c.marks = levelCos
 
 // the glide, a prototype (Session 3156): a jump-in is the only way to have it, with the magicka named
 function glider(mp) { blooded(); S.c.glide = true; S.c.bonus.mp = mp - 40; }
-const GLIDE_SAY = 'Hold jump in the air to glide, and hold left or right to bank into a turn. Let go of jump to drop, hold again to be caught. Spent, you fall.';
+const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 export const JUMPS = {
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
