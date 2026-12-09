@@ -23,7 +23,7 @@ export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, cost: 4.5, start: 3 };
 export class Player extends Actor {
   constructor(x, z) {
     super({ id: 'player', team: 'player', x, z, hp: 100, posture: 60, power: 12, armor: 0.08 });
-    this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.flasks = 3; this.flaskMax = 3;
+    this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.mpT = -9; this.flasks = 3; this.flaskMax = 3;
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0;
     this.canGlide = false; this.gliding = false; this.glideOut = false;
@@ -69,17 +69,20 @@ export class Player extends Actor {
   }
   attack(name, wantYaw, has) {
     const def = MOVES[name]; if (this.stam < 4 && def.stam) { G.emit('nostam'); return false; }
-    if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
-    this.spend((def.stam || 0) * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
+    /* a cast is paid for as it leaves the staff (game/play.js): with too little in the pool the word does not answer */
+    if (def.word) { if (this.mp < this.castCost(def)) { G.emit('nomp'); return false; } }
+    else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
+    if (def.stam) this.spend(def.stam * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
     const a = this.startMove(def); this.mode = 'attack';
     const t = this.target || this.assist(has ? wantYaw : this.yaw);
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
     /* a shot goes the camera's way: at the locked foe, or for a snap at the nearest before it. A drawn one with no lock
        is aimed by hand, at whatever the mark is on */
-    if (def.shot) { a.aim = this.target || (def.drawn ? null : this.assist(G.cam.yaw, 30)); a.aimYaw = G.cam.yaw; if (def.drawn) say('bow_draw', this.pos, 0.7); }
+    if (def.shot) { a.aim = this.target || (def.drawn ? null : this.assist(G.cam.yaw, 30)); a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
     if (t && def.lunge) { const room = this.dist(t) - t.radius - 1.05; a.lungeK = clamp(room / def.lunge[2], 0.08, 1); }
     return true;
   }
+  castCost(def) { return (def.mp || 0) * (this.mpMod || 1); }
   roll(yaw) {
     if (this.stam < 4) { G.emit('nostam'); return; }
     this.spend(this.rollCost); this.act = null; this.block = false; this.mode = 'roll'; this.u = 0;
@@ -106,14 +109,19 @@ export class Player extends Actor {
     if (this.grounded || !(ctl && I.down('jump'))) this.glideOut = false;
     this.gliding = this.canGlide && ctl && !this.grounded && this.mode === 'move' && I.down('jump') && !this.glideOut && this.wet < 0.1
       && (this.gliding || (this.vel.y <= 0 && this.airT > 0.18 && this.mp > GLIDE.start));
-    if (!this.gliding) this.mp = Math.min(this.mpMax, this.mp + (this.mpRegen || 1.2) * dt);
+    /* magicka is a mage's breath (three-ways-to-fight.md, his A): with a staff in the hand, a second after the last of
+       it was spent and with both feet down, it comes back at a fighting pace, and at a third of that behind a raised
+       ward, as breath does behind a guard. In any other hand, in the air, or sooner, it trickles as it always did */
+    if (this.gliding || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
+    if (!this.gliding) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > 1 ? (this.block ? 16 / 3 : 16) : this.mpRegen || 1.2) * dt);
     this.iframe = false;
     if (this.grounded) this.coyote = 0.1; else this.coyote -= dt;
     if (this.armed && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
     let sprint = false;
 
     if (this.mode === 'move') {
-      this.block = ctl && I.down('block') && this.grounded;
+      /* a ward is paid in magicka, and with none the word does not answer: there is no guard */
+      this.block = ctl && I.down('block') && this.grounded && !(h.fuel === 'mp' && this.mp < 1);
       if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !this.inCombat());
       let sp = (this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.wet > 0.45) sp *= 0.5;
@@ -149,10 +157,10 @@ export class Player extends Actor {
       if (d.hold && !a.released) {
         /* a heavy blow is gathered for most of a second and then goes of itself; a drawn bow is held for as long as the
            breath lasts, full after half a second */
-        if (this.atkHeld > 0 && (d.drawn ? this.stam > 0 : a.held < 0.85)) {
+        if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.stam > 0 : a.held < 0.85)) {
           if (a.t >= d.hold) {
             a.t = d.hold; a.held += dt;
-            if (d.drawn) { a.charge = 1 + Math.min(a.held / 0.5, 1) * 1.2; this.spend(7 * dt); if (a.held >= 0.5 && !a.glow) { a.glow = true; say('ui_tick'); } }
+            if (d.drawn) { a.charge = 1 + Math.min(a.held / 0.5, 1) * 1.2; if (d.breath) this.spend(d.breath * dt); if (a.held >= 0.5 && !a.glow) { a.glow = true; say('ui_tick'); } }
             else { a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } }
           }
         }
@@ -167,8 +175,8 @@ export class Player extends Actor {
         if (d.loose && !a.fired && a.t >= d.loose) { a.fired = true; G.emit('loose', this, a); }
         /* a draw can be let down, into a roll or behind the stave, and the arrow stays in the quiver */
         if (d.drawn && !a.fired && ctl && alive) { if (I.buffered('dodge', 0.2)) this.roll(has ? wantYaw : null); else if (I.pressed('block')) { this.act = null; this.mode = 'move'; this.parryT = G.t; } }
-        /* a drawn bow is carried at a walk */
-        if (d.drawn && !a.fired && alive && this.act === a) { this.vel.x = damp(vx, wx * 1.9, 10, dt); this.vel.z = damp(vz, wz * 1.9, 10, dt); }
+        /* a drawn bow is carried at a walk; a cast is gathered with the feet still */
+        if (d.walk && !a.fired && alive && this.act === a) { this.vel.x = damp(vx, wx * d.walk, 10, dt); this.vel.z = damp(vz, wz * d.walk, 10, dt); }
         if (d === MOVES.drink) { this.vel.x = damp(this.vel.x, wx * 1.8, 10, dt); this.vel.z = damp(this.vel.z, wz * 1.8, 10, dt); if (a.t > 0.45 && a.t < 0.95) this.hp = Math.min(this.hpMax, this.hp + this.flaskHeal * dt / 0.5); }
         if (alive && a.t >= (d.chain || 9) && ctl) {
           if (I.buffered('attack', 0.4)) this.attack(d.next, wantYaw, has);
@@ -222,7 +230,7 @@ export class Player extends Actor {
   cast() {
     const sp = this.spell; if (!sp) return;
     if (this.mp < sp.cost) { say('deny'); G.emit('note', 'Not enough magicka.'); return; }
-    this.mp -= sp.cost; this.armed = true; this.combatT = G.t; const a = this.startMove(MOVES.cast); this.mode = 'attack'; a.aim = this.target || this.assist(G.cam.yaw, 24); a.aimYaw = G.cam.yaw; say('spell_cast', this.pos);
+    this.mp -= sp.cost; this.mpT = G.t; this.armed = true; this.combatT = G.t; const a = this.startMove(MOVES.cast); this.mode = 'attack'; a.aim = this.target || this.assist(G.cam.yaw, 24); a.aimYaw = G.cam.yaw; say('spell_cast', this.pos);
   }
 }
 

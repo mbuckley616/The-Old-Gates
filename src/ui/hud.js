@@ -67,6 +67,7 @@ export const HUD = {
     G.on('banner', (a, b) => { this.bq.push([a, b]); });
     G.on('talk', (view) => this.showTalk(view));
     G.on('talkClose', () => { this.talk.classList.remove('on'); });
+    G.on('nomp', () => { const b = this.bars.mp.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
     G.on('nostam', () => { const b = this.bars.st.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
     G.on('quest', () => (this.trackDirty = true)); G.on('inv', () => (this.trackDirty = true));
     addEventListener('keydown', (e) => {

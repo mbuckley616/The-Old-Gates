@@ -79,6 +79,9 @@ export class FX {
   number(p, v, kind) { const n = this.nums[this.ni]; this.ni = (this.ni + 1) % this.nums.length; n.p.copy(p); n.p.y += 0.4; n.t = 0.9; n.vy = 1.5; n.e.textContent = v; n.e.className = 'num ' + kind; n.e.style.opacity = 1; n.off = rnd(14); }
   // a thrown word of power; onHit(target|null, position)
   bolt(from, dir, speed, color, hit) { this.bolts.push({ p: from.clone(), d: dir.clone(), sp: speed, c: color, hit, t: 0 }); }
+  // a dart in flight leaves its light behind it (game/shots.js), and a staff's head holds a mote of it while a cast gathers
+  wake(p, c, k = 1) { const g = this.glow; for (let i = 0; i < 2; i++) g.emit(p.x + rnd(0.04), p.y + rnd(0.04), p.z + rnd(0.04), rnd(0.3), rnd(0.3), rnd(0.3), 0.25, 0.14 * k, c[0], c[1], c[2], 1, 0, 1, -0.3); g.emit(p.x, p.y, p.z, 0, 0, 0, 0.05, 0.6 * k, c[0], c[1], c[2], 1); }
+  mote(p, c, k) { const g = this.glow; g.emit(p.x, p.y, p.z, 0, 0, 0, 0.06, 0.3 + 0.8 * k, c[0], c[1], c[2], 0.9); if (Math.random() < 0.6) { const x = rnd(0.35), y = rnd(0.35), z = rnd(0.35); g.emit(p.x + x, p.y + y, p.z + z, -x * 3, -y * 3, -z * 3, 0.3, 0.05, c[0], c[1], c[2], 1); } }
 
   update(dt, cam, p) {
     this.t += dt; const t = this.t, G_ = this.glow, S = this.soft, cp = cam.position;

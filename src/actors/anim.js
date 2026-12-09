@@ -79,6 +79,8 @@ export class HumanAnim {
     if (!this.item || this.inHand === hand) return; this.inHand = hand; const it = this.item;
     /* a bow is carried in the left hand, where _bow turns it to what the hand is doing, and slung across the back */
     if (it.userData.bow) { if (hand) { this.b.handL.add(it); it.position.set(0, -0.075, -0.005); this.bowQ = null; } else { this.b.chest.add(it); it.position.set(0.03, 0.1, 0.135); it.quaternion.setFromEuler(_E.set(0, 0, 0.6, 'XYZ')); } return; }
+    /* a staff is too long for the hip: it goes across the back, its head over the right shoulder */
+    if (it.userData.staff && !hand) { this.b.chest.add(it); it.position.set(0, -0.12, 0.16); it.quaternion.setFromUnitVectors(_x.set(0, 0, -1), _y.set(0.55, 0.82, 0.1).normalize()); return; }
     if (hand) { this.b.handR.add(it); it.position.set(0, -0.075, -0.005); it.quaternion.identity(); }
     else { this.b.hips.add(it); it.position.set(-0.18, 0.05, 0.03); it.quaternion.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.12, -0.9, 0.42).normalize()); }
   }
@@ -109,7 +111,7 @@ export class HumanAnim {
     const sw = (0.28 + 0.5 * run) * sat(v / 1.2);
     P.aR = Math.sin(ph) * sw; P.aL = -Math.sin(ph) * sw; P.eR = 0.32 + 1.05 * run + Math.max(0, Math.sin(ph)) * 0.3 * run; P.eL = 0.32 + 1.05 * run + Math.max(0, -Math.sin(ph)) * 0.3 * run;
     const breath = Math.sin(this.t * 1.6) * 0.012;
-    const armed = s.armed ? 1 : 0, bow = !!(this.item && this.item.userData.bow); this.armed = damp(this.armed, armed, 12, dt);
+    const armed = s.armed ? 1 : 0, bow = !!(this.item && this.item.userData.bow), staff = !!(this.item && this.item.userData.staff); this.armed = damp(this.armed, armed, 12, dt);
     this._place(this.armed > 0.4 || !!s.action);
     if (armed) {
       const bob = Math.sin(ph * 2) * 0.02 * run;
@@ -118,10 +120,13 @@ export class HumanAnim {
       if (this.shield) { P.lw = 0.85; P.lh.set(-0.3, 1.08 + bob, -0.24 - Math.sin(ph) * 0.06 * run); }
       /* a bow is carried low in the left hand, and the right swings free */
       if (bow) { P.rw = 0; P.lw = 0.9; P.lh.set(-0.29, 0.99 + bob, -0.2 - Math.sin(ph) * 0.07 * run); }
+      /* a staff is carried upright at the side */
+      if (staff) { P.rh.set(0.3 - 0.03 * run, 1.06 + bob, -0.2 + Math.sin(ph) * 0.06 * run); P.rd.set(0, 1, -0.2 - 0.15 * run); }
     }
     if (s.block) {
       P.crouch += 0.07; P.lean += 0.06; snap = 24;
       if (bow) { P.lw = 1; P.lh.set(-0.05, 1.3, -0.44); P.rw = 1; P.rh.set(0.27, 1.4, -0.46); P.rd.set(0, 0.2, -1); P.twist = -0.2; }
+      else if (staff) { P.rw = 1; P.rh.set(0.14, 1.04, -0.44); P.rd.set(-0.3, 1, 0.05); P.lw = 1; P.lh.set(0.054, 1.327, -0.426); P.twist = 0; }
       else if (this.shield) { P.lw = 1; P.lh.set(0.02, 1.33, -0.42); P.rw = 1; P.rh.set(0.34, 1.02, -0.05); P.rd.set(0.1, 0.35, -0.93); P.twist = -0.25; }
       else { P.rw = 1; P.rh.set(0.1, 1.24, -0.42); P.rd.set(-0.72, 0.66, -0.2); P.lw = 0.9; P.lh.set(-0.2, 1.3, -0.36); P.twist = 0.12; }
     }
@@ -133,7 +138,8 @@ export class HumanAnim {
     if (s.action) {
       const A = s.action;
       sampleMove(A.keys, A.t, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; P.lean += this.out.lean; P.crouch += this.out.crouch; snap = A.snap || 30;
-      if (A.two) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, 0.16); P.lh.y -= 0.03; }
+      if (A.two && A.def && A.def.grip) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, A.def.grip / P.rd.length()); }
+      else if (A.two) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, 0.16); P.lh.y -= 0.03; }
       else if (!this.shield) { P.lw = 0.6; P.lh.set(-0.34, 1.12, 0.02 + this.out.twist * 0.25); }
       else { P.lw = 0.85; P.lh.set(-0.3, 1.12, -0.2); }
       if (A.left) { P.lw = 1; P.lh.fromArray(A.left); }

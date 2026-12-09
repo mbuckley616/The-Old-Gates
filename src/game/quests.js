@@ -49,7 +49,9 @@ export const active = () => Object.keys(S.c.quests).filter((q) => S.c.quests[q].
 export const objective = (q) => { const st = QUESTS[q].stages[stage(q)]; if (!st) return ''; return st.obj + (st.count ? ` (${Math.min(S.c.quests[q].n, st.count)}/${st.count})` : ''); };
 
 export const SPELLS = {
-  slan: { name: 'Slán', gloss: 'whole', cost: 20, kind: 'heal', power: 45, desc: 'The old word for whole. Wounds close.' },
+  /* most of a pool (three-ways-to-fight.md): with a staff in the hand magicka is back in seconds, and a mending at 20
+     would close every wound between blows */
+  slan: { name: 'Slán', gloss: 'whole', cost: 30, kind: 'heal', power: 45, desc: 'The old word for whole. Wounds close.' },
   caor: { name: 'Caor', gloss: 'ember', cost: 13, kind: 'bolt', power: 34, desc: 'The old word for a thing that burns as it falls.' },
 };
 export const SHOPS = {

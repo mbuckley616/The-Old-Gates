@@ -87,6 +87,24 @@ try {
   t.check('an arrow loosed is a blow where it lands, and is spent', bow.row === 'bow' && bow.guard === 0.4 && bow.move === 'snap' && bow.hurt && bow.left === 1 && bow.inBody === 1
     && bow.learned && bow.none && bow.back === 'steel', JSON.stringify(bow));
 
+  // the staff (1.7): a dart is a blow where it lands and is paid in magicka, which comes back in seconds with a staff in
+  // the hand; and a ward meets a blow for magicka and nothing else
+  const staff = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), { strike } = await import('/src/game/combat.js'), p = G.player, f = G.foes.find((x) => x.id === 'road:0'), was = G.S.c.equip.weapon;
+    const y = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); G.go(f.pos.x + Math.sin(y) * 12, f.pos.z + Math.cos(y) * 12, y);
+    St.give('old_staff', 1, true); St.equip('old_staff'); G.run(4, 1 / 60); G.cam.yaw = p.yawTo(f); p.target = f; p.mp = p.mpMax;
+    const out = { row: p.hand.name, guard: p.blockRate, hp: f.hp }; let n = 0;
+    G.tap('attack'); out.move = p.act && p.act.def.name; while (f.hp === out.hp && n++ < 120) G.run(1, 1 / 60);
+    out.hurt = f.hp < out.hp; out.paid = +(p.mpMax - p.mp).toFixed(1);
+    p.mp = 5; p.mpT = G.t; G.run(120, 1 / 60); out.after2s = +p.mp.toFixed(1);
+    p.mp = p.mpMax; p.stam = p.stamMax; p.hp = p.hpMax; p.yaw = p.yawTo(f); p.block = true; p.parryT = -9;
+    out.ward = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n: 9001, charge: 1 }, p.centre(new THREE.Vector3()));
+    out.wardPaid = p.mp < p.mpMax && p.hp === p.hpMax && p.stam === p.stamMax; p.block = false;
+    p.target = null; St.equip(was); Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; p.hp = p.hpMax; out.back = p.hand.name; return out;
+  });
+  t.check('a dart from the staff is a blow paid in magicka, and so is its ward', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid > 3.5 && staff.paid <= 5
+    && staff.after2s > 15 && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel', JSON.stringify(staff));
+
   // an arrow coming the other way (1.6): the outlaws' archer looses one into the open, then one into a guard
   const shot = await page.evaluate(async () => {
     const { Shots } = await import('/src/game/shots.js'), { MOVES } = await import('/src/game/moves.js'), p = G.player, ar = G.foes.find((f) => f.type === 'archer');

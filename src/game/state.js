@@ -9,6 +9,7 @@ export const ITEMS = {
   steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
   wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', skill: 'blunt', dmg: 16, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
+  old_staff: { name: 'Old Staff', type: 'weapon', mesh: 'staff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, as tall as you are. One plain mark is cut near its head, by a hand that was not yours.' },
   hunting_bow: { name: 'Hunting Bow', type: 'weapon', mesh: 'bow', hand: 'bow', skill: 'bow', dmg: 15, value: 55, desc: 'Ash, waxed and plain. It was made for deer, and has no opinion on what else it is pointed at.' },
   arrow: { name: 'Arrow', type: 'ammo', value: 1, desc: 'An ash shaft, a goose feather, a leaf of iron. Most can be had back from where they land.' },
   arrows: { name: 'Sheaf of Arrows', type: 'misc', value: 9, opens: ['arrow', 10], desc: 'Ten, tied with twine.' },
@@ -55,6 +56,9 @@ export const need = (lv) => 4 + lv * 0.8;
 // #2059). A mark is one rise in a major or a minor, and a quest finished pays some (mark(), below; what it pays: quests.js)
 export const levelCost = (lv) => (lv < 6 ? 4 + lv : 10 + Math.floor(lv / 2));
 // harm is the weapon's, times 0.6 to 1.4 by the skill that swings it: a weapon's number is what it does at skill 50
+// what a staff casts is the word cut in it (three-ways-to-fight.md). Which word the old staff bears is the author's to
+// name: Solas, light, is the design page's stand-in, and nothing in the canon says it yet
+export const CARVED = { solas: { name: 'Solas', gloss: 'light', color: [2.7, 2.3, 1.3] } };
 export const harmK = (lv) => 0.6 + 0.8 * Math.min(Math.max(lv, 0), 100) / 100;
 export const FIST = 6;
 // until the sheet of 1.1 lets a character choose: the five skills the slice began at 15 are the majors, the rest the minors

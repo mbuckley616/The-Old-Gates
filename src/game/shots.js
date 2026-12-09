@@ -1,7 +1,8 @@
 /* global THREE */
 // Things that fly. An arrow leaves the bow, falls a little on its way, and is a blow where it lands: combat.js's strike
 // resolves it, so a shield, a roll and a turn answer an arrow as they answer a blade (docs/design/three-ways-to-fight.md).
-// One that misses stays where it stuck, to be had back by walking over it.
+// One that misses stays where it stuck, to be had back by walking over it. A dart from a staff (1.7) is the same thing
+// made of light: it does not fall, leaves nothing behind, and one that was gathered bursts where it lands.
 import { G, say } from './ctx.js';
 import { strike } from './combat.js';
 import { S, give } from './state.js';
@@ -17,7 +18,19 @@ const _d = new V3(), _fwd = new V3(0, 0, -1);
 
 const targets = (att) => (att.team === 'player' ? G.foes : G.player ? [G.player] : []);
 const along = (m, v) => { _d.copy(v).normalize(); m.quaternion.setFromUnitVectors(_fwd, _d); };
-const drop = (s) => { s.m.parent?.remove(s.m); };
+const drop = (s) => { if (s.m) s.m.parent?.remove(s.m); };
+// a dart that has met something is gone in a puff of its own light
+function spent(s) { G.fx?.burst(s.p, s.def.color, 14, 3, 0.08); say('dart_hit', s.p, 0.6); }
+// a gathered cast is a blow to everything of the other side within its width, from where it landed
+function burst(s) {
+  const r = s.def.burst, a = { n: s.n, charge: s.charge };
+  for (const o of targets(s.att)) {
+    if (o.dead || o.zone !== s.zone) continue; const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
+    if (dx * dx + dz * dz > (r + o.radius) ** 2 || s.p.y < o.pos.y - r || s.p.y > o.pos.y + o.height + r) continue;
+    strike(s.att, o, s.def, a, _d.set(o.pos.x, o.pos.y + o.height * 0.6, o.pos.z).clone(), s.p.x, s.p.z);
+  }
+  G.fx?.burst(s.p, s.def.color, 44, 7, 0.16); G.fx?.ring(s.p.x, Zones[s.zone].groundAt(s.p.x, s.p.z, s.p.y + 0.5), s.p.z, r + 0.4, 0xffe9a8, 0.35); say('spell_hit', s.p); G.cam?.shake(0.16);
+}
 function stick(s) {
   /* drawn back a hand along its flight, so the head is in the thing it met and the shaft stands out of it */
   _d.copy(s.v).normalize(); s.m.position.copy(s.p).addScaledVector(_d, -0.12); along(s.m, s.v);
@@ -28,11 +41,11 @@ function stick(s) {
 export const Shots = {
   flying, stuck, FALL,
   // the velocity that carries a shot from `from` to `to` at about `speed`: straight there, lifted by what it will fall
-  aim(from, to, speed, out) { out.copy(to).sub(from); const t = Math.max(out.length() / speed, 0.02); out.multiplyScalar(1 / t); out.y += FALL * t * 0.5; return out; },
+  aim(from, to, speed, out, fall = FALL) { out.copy(to).sub(from); const t = Math.max(out.length() / speed, 0.02); out.multiplyScalar(1 / t); out.y += fall * t * 0.5; return out; },
   // `def` is the blow it will be (combat.js), and `charge` how far the draw had gathered
   loose(att, from, vel, def, charge = 1) {
-    const m = heldItem('arrow'); m.position.copy(from); along(m, vel); G.scene.add(m);
-    flying.push({ m, p: from.clone(), v: vel.clone(), att, def, charge, zone: att.zone, t: 0, x: att.pos.x, z: att.pos.z, n: ++att.swingN });
+    let m = null; if (!def.dart) { m = heldItem('arrow'); m.position.copy(from); along(m, vel); G.scene.add(m); }
+    flying.push({ m, p: from.clone(), v: vel.clone(), att, def, charge, fall: def.dart ? 0 : FALL, zone: att.zone, t: 0, x: att.pos.x, z: att.pos.z, n: ++att.swingN });
   },
   update(dt) {
     for (let i = flying.length - 1; i >= 0; i--) {
@@ -41,21 +54,22 @@ export const Shots = {
       /* a quarter of a metre at a time: at 45 metres a second a whole step would pass through a wolf */
       const n = Math.max(1, Math.ceil(s.v.length() * dt / 0.25)), h = dt / n;
       for (let k = 0; k < n && !done; k++) {
-        s.v.y -= FALL * h; s.p.addScaledVector(s.v, h);
+        s.v.y -= s.fall * h; s.p.addScaledVector(s.v, h);
         for (const o of targets(s.att)) {
           if (o.dead || o.zone !== s.zone) continue;
           const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
           if (dx * dx + dz * dz > (o.radius + 0.12) ** 2 || s.p.y < o.pos.y - 0.1 || s.p.y > o.pos.y + o.height + 0.12) continue;
+          if (s.def.burst) { burst(s); done = true; break; }
           const how = strike(s.att, o, s.def, { n: s.n, charge: s.charge }, s.p.clone(), s.x, s.z);
           /* rolled through, it flies on; met by a guard or a turn, it falls spent at the feet; in the body, it stays there
              until the body falls */
           if (how === 'dodge') continue;
-          if (how === 'hit') { if (o.team !== 'player') o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
+          if (s.def.dart) spent(s); else if (how === 'hit') { if (o.team !== 'player') o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
           done = true; break;
         }
-        if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { stick(s); done = true; }
+        if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { if (s.def.burst) burst(s); else if (s.def.dart) spent(s); else stick(s); done = true; }
       }
-      if (!done) { s.t += dt; s.m.position.copy(s.p); along(s.m, s.v); if (s.t > LIFE) { drop(s); done = true; } }
+      if (!done) { s.t += dt; if (s.m) { s.m.position.copy(s.p); along(s.m, s.v); } else G.fx?.wake(s.p, s.def.color, s.def.burst ? 1.7 : 1); if (s.t > LIFE) { drop(s); done = true; } }
       if (done) flying.splice(i, 1);
     }
     const p = G.player;

@@ -4,6 +4,8 @@ const GUARD = [0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0];
 const end = (t) => [t, ...GUARD];
 // where the string hand comes down to when a shot is done, and where the bow arm holds the stave out
 const rest = (t) => [t, 0.24, 1.02, -0.12, 0, -0.3, -1, -0.2, 0, 0];
+// a staff carried: upright at the right side, its butt a hand above the ground
+const srest = (t) => [t, 0.3, 1.06, -0.2, 0, 1, -0.2, 0, 0, 0];
 const BOW_ARM = [0.09, 1.46, -0.64];
 
 const K = {
@@ -54,6 +56,19 @@ const K = {
     [0.40, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
     [0.48, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
     [0.58, 0.19, 1.49, 0.08, -0.1, 0.1, -1.0, -0.90, -0.03, 0.04], rest(0.9)],
+  // the staff: the head is put at the mark like a spear's point, the left hand before the right; a gathered cast is
+  // raised over the head first and brought down
+  dart: [
+    [0.00, 0.30, 1.06, -0.20, 0.00, 1.00, -0.20, 0.00, 0.00, 0.02],
+    [0.11, 0.27, 1.16, -0.10, -0.06, 0.80, -0.55, -0.20, -0.02, 0.03],
+    [0.20, 0.24, 1.20, -0.22, -0.12, 0.22, -0.97, -0.45, 0.06, 0.05],
+    [0.32, 0.24, 1.20, -0.26, -0.12, 0.20, -0.97, -0.48, 0.07, 0.05], srest(0.52)],
+  gather: [
+    [0.00, 0.30, 1.06, -0.20, 0.00, 1.00, -0.20, 0.00, 0.00, 0.02],
+    [0.38, 0.20, 1.25, -0.20, -0.25, 1.00, 0.10, -0.15, -0.05, 0.04],
+    [0.44, 0.20, 1.25, -0.20, -0.25, 1.00, 0.10, -0.15, -0.05, 0.04],
+    [0.52, 0.24, 1.20, -0.24, -0.12, 0.22, -0.97, -0.45, 0.08, 0.06],
+    [0.66, 0.24, 1.20, -0.26, -0.12, 0.20, -0.97, -0.48, 0.09, 0.06], srest(0.95)],
   f_shoot: [
     [0.00, 0.10, 1.44, -0.44, -0.1, 0.0, -1.0, -0.60, 0.00, 0.02],
     [0.75, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
@@ -72,6 +87,12 @@ export const MOVES = {
   riposte: { keys: slow(K.thrust, 0.14, 0.1), dur: 0.8, hit: [0.27, 0.42], chain: 0.6, stam: 0, dmg: 3.2, post: 0, lunge: [0.18, 0.38, 1.2], next: 'light1', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
   drink: { keys: K.drink, dur: 1.1, left: [-0.04, 1.58, -0.2], noHit: true },
   cast: { keys: K.cast, dur: 0.62, left: [-0.12, 1.42, -0.5], noHit: true, fire: 0.3 },
+  // the staff (1.7). `word`: it casts what is cut in the staff, from the staff's head, and `mp` is what that costs as it
+  // leaves (game/play.js). A dart is the quick act; a gathered cast is held like a draw, but with the feet still, and
+  // bursts `burst` metres about where it lands; the answer is that burst with no gathering
+  dart: { keys: K.dart, dur: 0.52, loose: 0.2, chain: 0.32, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 30, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
+  gather: { keys: K.gather, dur: 0.95, hold: 0.42, loose: 0.52, chain: 0.68, stam: 0, mp: 14, dmg: 1.0, post: 1.3, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, drawn: true, big: true },
+  unbound: { keys: K.dart, dur: 0.6, loose: 0.2, chain: 0.4, stam: 0, mp: 0, dmg: 3.2, post: 0, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, crit: true, big: true },
   // a foe's shot: the same draw at half the pace, so the arm is seen coming back and the hold at the jaw is the tell
   f_shoot: { keys: K.f_shoot, dur: 1.75, loose: 1.05, dmg: 1.0, post: 1.0, speed: 34, left: BOW_ARM, noHit: true, shot: true, stop: 0.05, tell: 0.75, range: 30, minRange: 5.5 },
   // the bow (1.6). Nothing is swept: an arrow leaves at `loose`, at `speed` metres a second, and is a blow of `dmg`
@@ -79,7 +100,7 @@ export const MOVES = {
   // button is, at a walk, and gathers in half a second to 2.2 blows' harm and the page's 45 metres a second.
   // `pointblank` goes into an opened foe.
   snap: { keys: K.snap, dur: 0.54, loose: 0.24, chain: 0.34, stam: 9, dmg: 0.8, post: 0.7, speed: 34, next: 'snap', left: BOW_ARM, noHit: true, shot: true, heavyAt: 0.12 },
-  draw: { keys: K.draw, dur: 0.9, hold: 0.42, loose: 0.46, chain: 0.6, stam: 8, dmg: 1.0, post: 1.1, speed: 34, next: 'snap', left: BOW_ARM, noHit: true, shot: true, drawn: true },
+  draw: { keys: K.draw, dur: 0.9, hold: 0.42, loose: 0.46, chain: 0.6, breath: 7, walk: 1.9, stam: 8, dmg: 1.0, post: 1.1, speed: 34, next: 'snap', left: BOW_ARM, noHit: true, shot: true, drawn: true },
   pointblank: { keys: K.snap, dur: 0.6, loose: 0.24, chain: 0.4, stam: 0, dmg: 3.2, post: 0, speed: 34, next: 'snap', left: BOW_ARM, noHit: true, shot: true, crit: true, big: true },
 
   // foes: wind-ups you can read (0.45 s and more), and a rest after
@@ -109,6 +130,8 @@ for (const k in MOVES) MOVES[k].name = k;
 export const HANDS = {
   steel: { quick: 'light1', held: 'heavy', moving: 'thrust', answer: 'riposte', guard: 0.8 },
   bow: { quick: 'snap', held: 'draw', moving: 'snap', answer: 'pointblank', guard: 0.4, two: true },
+  /* `fuel`: what the acts and the guard are paid in. A ward stops the whole of a blow while there is magicka to pay */
+  staff: { quick: 'dart', held: 'gather', moving: 'dart', answer: 'unbound', guard: 1, two: true, fuel: 'mp' },
 };
 for (const k in HANDS) HANDS[k].name = k;
 export const handOf = (item) => HANDS[item && item.hand] || HANDS.steel;
