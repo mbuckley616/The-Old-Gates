@@ -194,7 +194,7 @@ learnt there is reused by every later region.
 
 ### Stage 1 — The vale: fighting and growing
 - **1.1 The character you make.** [interface] [bodies] One sheet: name, people, build, face, five major and five minor
-  skills. The four peoples read apart at a glance. (The people's look itself is call C4.)
+  skills. The four peoples read apart at a glance. (The people's look itself is call C4.) What is laid on you is chosen here: a sword, a bow or an old staff (his A, 8 Dec).
 - ~~**1.2 The skills book.** [systems] The six skills become the book's list as far as the vale needs it: Blade, Blunt, Bow,
   Guard, Hand-to-hand; Athletics, Acrobatics (which takes in today's Evasion), Armour; Speech. Ten ups among majors and
   minors make a level, taken at a rest (at a bed from 3.2), costing ten plus half the level. Harm is the weapon's times
@@ -204,18 +204,18 @@ learnt there is reused by every later region.
   Act I ends with one near 75, so the double jump arrives before the story's middle.~~ — done, Session 3166 (level 7, Blade 39; `?curve`).
 - ~~**1.4 Three whole ways to fight.** [systems] One page before 1.5 to 1.7 are built, put to Michael: steel, the bow and the
   staff share one grammar (a quick act, a held act, a guard, a roll), and each can carry a character alone. His 7 Dec note:
-  "we need to figure out adding ranged combat and magic in general".~~ — done, Session 3167: `docs/design/three-ways-to-fight.md`; 1.5 to 1.7 wait on its three calls.
+  "we need to figure out adding ranged combat and magic in general".~~ — done, Session 3167: `docs/design/three-ways-to-fight.md`; his A on all three calls (8 Dec), so 1.5 to 1.7 are open.
 - **1.5 Weapons by family.** [systems] [bodies] Sword, dagger, axe or mace, two-hander: each its own chain, heavy blow and
-  reach. Shield or torch in the off hand. A sheath button; the off hand stays out (#399).
+  reach. Shield or torch in the off hand. A sheath button; the off hand stays out (#399). First the hand's table, then each family a row of it (`three-ways-to-fight.md`).
 - **1.6 The bow.** [systems] Aimed over the shoulder, a draw you hold, arrows you get back. Game in the Greywood; the
-  outlaws get an archer. Old page: `ranged-by-job.md`.
+  outlaws get an archer. Built from `three-ways-to-fight.md` (his A, 8 Dec: the same guard and turn as steel). Old page: `ranged-by-job.md`.
 - **1.7 The staff and the wand.** [systems] [bodies] Magic as a way to play on its own (Michael, 7 Dec: today it is "just an
-  add-on to combat with melee or ranged"). In hand, a staff or wand casts where a sword swings: a quick cast of the readied
-  word, a gathered one, a ward where the guard is, the same roll. A staff takes both hands and reaches further with held and
+  add-on to combat with melee or ranged"). In hand, a staff or wand casts where a sword swings: a quick cast of the word cut
+  in it, a gathered one, a ward where the guard is, the same roll. A staff takes both hands and reaches further with held and
   laid forms; a wand takes one, is quicker and sends further, and leaves the other hand free. An implement changes a form,
   never a number (his B, 4 Nov). The bare-handed word stays, for fighters. Why it works (his C8 C): a staff is a carving
   you carry, cut with the marks of the words you have received. It runs on your magicka, as steel runs on stamina, and
-  magicka comes back when you stop casting. With none left the word does not answer; nothing a player casts ever draws on
+  magicka comes back when you stop casting, at a fighting pace with one in hand (his A, 8 Dec; `three-ways-to-fight.md`). With none left the word does not answer; nothing a player casts ever draws on
   health (Michael, 7 Dec: "a player could kill themselves without realizing what they did"). Old page:
   `magical-implements.md`.
 - **1.8 Foes that read.** [systems] Check the slice against his answers: one blow in four heavy, told by its length and a red

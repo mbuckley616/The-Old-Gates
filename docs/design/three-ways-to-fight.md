@@ -1,7 +1,8 @@
 # Three whole ways to fight: steel, the bow, the staff
 
-*A local session, 8 Dec 2026 (Session 3167; backlog 1.4). A proposal, not a spec. It is the page that 1.5, 1.6 and 1.7 are
-built from, and nothing in it is built until `docs/decisions.md` carries a `Michael:` line under its three calls.*
+*A local session, 8 Dec 2026 (Session 3167; backlog 1.4). The page that 1.5, 1.6 and 1.7 are built from. It was put to
+Michael as a proposal with three calls, and he answered the same day: **"A for all 3 please!"** (`docs/decisions.md`).
+The grammar and the three A's below are settled. Every number is still a first guess, to be set by play.*
 
 ## The problem in Michael's words
 
@@ -125,6 +126,8 @@ Range should buy the first blow of a fight and never the fight. Three rules, for
    distance. A fighter then has to close under fire, which is what a shield is for, and an archer is answered in kind.
 
 ## Three calls for Michael
+
+**Answered, 8 Dec 2026: A, A and A.** The options are kept as they were put.
 
 **1. What magicka is to a mage.**
 - **A (my pick). A mage's breath.** As above: with a staff or wand in hand it returns at a fighting pace; otherwise it
