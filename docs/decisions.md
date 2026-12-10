@@ -5,6 +5,10 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The riposte off one parry: Not right, the motion wants more flair (his tap, 2026-12-10)
+**The card.** `looks/3199-parry` on the control room, put by the session that keeps it, for Session 3199 (one perfect parry opens the riposte at once, for 0.8 s).
+
+Michael: **Not right.** "Everything mechanically is great, I think the riposte animation should be a bit more distinct though / have a bit more flair. I think about a counter in assassin's creed, or even a parry - riposte in elden ring." (2026-12-10, 04:26:41 UTC, card `looks/3199-parry`) *The session's readings:* (1) The rule, the 0.8 s and the harm stand: "Everything mechanically is great." (2) The two games are how it should feel, not motions to copy: one committed move that could be nothing else, at a foe plainly beaten open. (3) Built in Session 3203: the sword's answer has a motion of its own; a foe whose blow is turned is seen to be open; the answer has a sound, a light on the blade and a lean of the view. Every number of it is a first guess. (4) He says "the riposte": the sword's motion was made, and the dagger's, the axe's, the mace's and the two-hander's are held until he has seen this one.
 ### The Warden's lunges never landed (his note); kinds of harm and the ragdolls pass (his taps, 2026-12-10)
 **The note.** On the control room's notes, passed on by the session that keeps it.
 
