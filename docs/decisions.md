@@ -5,6 +5,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The dagger's held blow from rest, four pieces passed, and a first blow from a sheathed weapon (his taps, 2026-12-10)
+**The question.** None beyond the cards themselves: every line below is his tap on the control room, with his note word for word where he wrote one, passed on by the session that keeps it.
+
+Michael, on harm by family: **Not right.** "Power/damage wise this feels right. One small note on the dagger, you cannot do a power attack / charged attack unless you do a light attack first. Im not sure if that was intentional or not." (2026-12-10, 00:43:37 UTC, card `looks/3188-harm`) The harm of the dagger and the two-hander stands as Session 3188 built it. The note was found to be a fault and not a rule: the stab lands at 0.10 s and a hold was told from a tap at 0.12, so a held button gave the stab and nothing more, at every frame length but sixty a second exactly. Mended in Session 3196: a quick blow waits on its button until a tap or a hold is told, for every weapon, and the dagger tells a hold at the sword's 0.15 s (a first guess). The other seven families were checked and were right.
+
+Michael: **Looks right**, no note (2026-12-10, 00:45:38 UTC, card `looks/3189-axe-mace`). The step, the wolf's head and the mace's swings stand as Session 3189 built them.
+
+Michael: **Looks right**, no note (2026-12-10, 00:46:09 UTC, card `looks/3190-wind-water`). Both numbers stand.
+
+Michael: **Looks right**, no note (2026-12-10, 00:46:57 UTC, card `looks/3192-pad-hold`). The card asked "Is the stutter gone, on the mouse and on the gamepad?"; he passed it with no word.
+
+Michael: **Looks right**, no note (2026-12-10, 00:37:51 UTC, card `looks/3193-hum`). `HUM` stands at 0.14. No word on the drips.
+
+Michael, on a first blow from a sheathed weapon: **A, "No, as built"**, no note (2026-12-10, 00:36:11 UTC, his tap on the card `decisions/sheathed-blow`, asked at 00:05 UTC). The card: "Should a first blow from a sheathed weapon cost anything?" "The builder of the draw and sheath kept it as it has always been: strike with the weapon away and the blow lands when it would have, the weapon snatched out inside the wind-up. It asks whether you want that. Nothing waits on this." **A**, "No, as built" (the pick). **B**, "Yes, a short draw first": "About a fifth of a second before the first blow. Carrying the weapon out would then mean something, but it changes every fight that begins with a weapon away, and the measuring run would be done again." Nothing to build. The reason printed under A on the card was the asking session's, not his.
+
+His note of the same night on the draw and the sheath (the two-hander's lie on the back) is recorded with its mend, the session after 3196.
 ### Foes that read: the plan's item 1.8 as the next work, each piece landing on green (a local session, 2026-12-10)
 **The question.** Asked in chat by the session that keeps his control room, at about 00:07 and 00:08 UTC on 10 Dec: "Start the builder on foes that read (plan item 1.8), each piece landing on green (my pick), or wait until you have judged the cards so your notes come first?" It had described 1.8 to him in the backlog's terms (one blow in four heavy, told by its length and a red glow on the weapon's edge; a perfect parry beats the blade aside; about six ordinary blows fell a foe at par; foes hold far enough off to be read; each foe yields to some kinds of harm and shrugs off others) and said: "It would also add the break in the music at your own death, the one thing still owed on deaths with weight."
 

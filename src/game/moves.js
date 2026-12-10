@@ -280,9 +280,12 @@ export const MOVES = {
   /* the dagger's: quicker and lighter than the sword's by the blow, and close. By the second it does about a seventh
      less than the sword (his note of 9 Dec, Session 3188: equal harm at that speed was too much; the size is a first
      guess). Its answer is the sword's: a turned blow is paid the same whatever turned it.
-     `light` and `third` are what the Blade's perks read (game/play.js): a light blow, and the last of a run of three */
-  stab: { keys: K.stab, dur: 0.42, hit: [0.1, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.18, 0.9], next: 'slit', sfx: 'swing_light', stop: 0.04, heavyAt: 0.09, light: true },
-  slit: { keys: K.slit, dur: 0.42, hit: [0.09, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.16, 0.8], next: 'gut', sfx: 'swing_light', stop: 0.04, heavyAt: 0.08, light: true },
+     `light` and `third` are what the Blade's perks read (game/play.js): a light blow, and the last of a run of three.
+     `told`: how long the button is down before it is a hold and not a tap, where that is not `heavyAt` + 0.03. These
+     two land sooner than any tap can be told from a hold, so they wait on the button (actors/player.js); the time is
+     the sword's, a first guess */
+  stab: { keys: K.stab, dur: 0.42, hit: [0.1, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.18, 0.9], next: 'slit', sfx: 'swing_light', stop: 0.04, heavyAt: 0.09, told: 0.15, light: true },
+  slit: { keys: K.slit, dur: 0.42, hit: [0.09, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.16, 0.8], next: 'gut', sfx: 'swing_light', stop: 0.04, heavyAt: 0.08, told: 0.15, light: true },
   gut: { keys: K.gut, dur: 0.54, hit: [0.15, 0.26], chain: 0.3, stam: 9, dmg: 0.94, post: 1.0, lunge: [0.1, 0.22, 1.1], next: 'stab', sfx: 'swing_light', stop: 0.06, heavyAt: 0.12, light: true, third: true },
   pounce: { keys: K.pounce, dur: 0.74, hit: [0.29, 0.42], chain: 0.5, stam: 16, dmg: 1.36, post: 1.4, lunge: [0.25, 0.4, 2.6], next: 'stab', sfx: 'swing_heavy', stop: 0.09, hold: 0.22, big: true },
   dash: { keys: slow(K.thrust, 0.14, 0, 0.85), dur: 0.56, hit: [0.16, 0.3], chain: 0.34, stam: 10, dmg: 0.94, post: 0.9, lunge: [0.08, 0.28, 3.0], next: 'slit', sfx: 'swing_light', stop: 0.06 },
