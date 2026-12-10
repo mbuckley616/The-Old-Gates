@@ -118,7 +118,7 @@ journal, day and night, the canon's opening four quests, the co-op rules (`CLAUD
 | The bow, and weapons by family | scope §4; Hand-to-hand a skill of its own (#357) | 1 |
 | Magic you can live by, with a staff or a wand in hand | Michael, 7 Dec; an implement changes a form, never a number (4 Nov, #1111) | 1 |
 | Enchanted things that run down and are fed | Michael, 7 Dec: "a stand-in for soul gems", from what a gate's creatures leave | 1 |
-| Foes that read: one heavy in four, the tell on the weapon's edge, the deflect | #430, #1278, #1192; six blows to fall (#355) | 1 |
+| Foes that read: one heavy in four, the tell on the weapon's edge, the deflect | #430, #1278, #1192; about twelve blows to fall, as built (his B of 10 Dec 2026, which overrules #355's six for this game) | 1 |
 | Ragdoll deaths, and a death of your own you feel | "every death different" (2 Oct); 25 Nov | 1 |
 | Enemies by place, not by your level; loot follows the place | a tier per region plus the floor (16 Oct); home ring (#2273); #394 | 1 |
 | A sheath button, a cloak slot | his own ideas (#399; 28 Sep, #148) | 1 |
@@ -219,9 +219,9 @@ learnt there is reused by every later region.
   health (Michael, 7 Dec: "a player could kill themselves without realizing what they did"). Old page:
   `magical-implements.md`.
 - **1.8 Foes that read.** [systems] Check the slice against his answers: one blow in four heavy, told by its length and a red
-  glow on the weapon's edge; a perfect parry beats the blade aside and the riposte is with the sword; about six ordinary
-  blows to fall at par. Foes hold far enough off to be read. Each foe yields to some harm and shrugs off other, as the canon
-  has it, so the weapon and the word you bring matter. The slice measured and the heavy blow in, Session 3194 (one in four by a roll, held a second, gold or red on the edge; jumps `bridge`, `watchtower`); whose six blows, what one parry opens and kinds of harm wait on his answers (its `### Decision`).
+  glow on the weapon's edge; a perfect parry beats the blade aside and the riposte is with the sword; about twelve ordinary
+  blows to fall, as built (his B of 10 Dec 2026, "I don’t want to change it": it overrules #355's six, so mend nothing toward six). Foes hold far enough off to be read. Each foe yields to some harm and shrugs off other, as the canon
+  has it, so the weapon and the word you bring matter. The slice measured and the heavy blow in, Session 3194 (one in four by a roll, held a second, gold or red on the edge; jumps `bridge`, `watchtower`); His answers of 10 Dec (`docs/decisions.md`): one perfect parry opens the riposte at once, built in Session 3199 (jump `watchtower`); four kinds of harm, only the Uncleared caring, to build.
 - **1.9 Deaths with weight.** [bodies] Foes fall as ragdolls, each fall different. The player's death is a fall and a break
   in the music. The falls are in, Session 3187 (people and beasts; jumps `watchtower`, `bridge`), and his verdict on them is *Not right* (10 Dec): "This works, but would it not be better to just ragdoll the bodies? The moment they are killed, they go fully limp. Maybe not true for all creatures, but most humanoids and beasts this would make sense to do, in my opinion." Owed to [bodies]: ragdolls. The break in the music is done, Session 3195 (it stops as you fall and comes back when you rise).
 - **1.10 Enemies by place.** [systems] A danger tier per region plus the floor underground; a home ring of tier 1 round
