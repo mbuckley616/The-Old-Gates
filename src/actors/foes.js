@@ -396,7 +396,7 @@ export class Foe extends Actor {
     s.look = tg && fight ? tg.headPos(_a) : null;
     /* a shot is pointed up or down at its mark until it is loosed; game puts its head down when it stands easy */
     s.aim = this.act && this.act.def.shot && !this.act.fired && tg ? Math.atan2(tg.pos.y + tg.height * 0.6 - this.pos.y - 1.43 * this.scale, Math.max(this.dist(tg), 0.5)) : null;
-    s.graze = !!this.k.prey && this.ai === 'idle' && !this.goal;
+    s.graze = !!this.k.prey && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT;
     this.anim.update(dt, s);
   }
   // back to where it started, whole

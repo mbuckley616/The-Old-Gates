@@ -175,7 +175,7 @@ export class Player extends Actor {
         else if (I.buffered('attack', 0.2)) {
           const st = this.assist(has ? wantYaw : this.yaw, 2.6);
           /* the answer: once at a foe whose footing is broken, and once at one whose blow has just been turned (actor.js, OPEN) */
-          if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { this.act.aim = st; st.openT = -9; } }
+          if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { const a = this.act; a.aim = st; st.openT = -9; /* marked for the eye and the ear: the foe stays open to the eye until it lands */ a.answer = true; st.reelT = Math.max(st.reelT, G.t + (a.def.hit ? a.def.hit[1] : a.def.loose || 0.3) + 0.12); say('riposte', this.pos); } }
           else this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? h.moving : h.quick, wantYaw, has);
         }
         else if (I.pressed('flask') && this.grounded) this.drink();
@@ -275,6 +275,8 @@ export class Player extends Actor {
     s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     this.anim.update(dt, s);
+    /* the answer's blade carries the parry's light to the wound */
+    if (this.act && this.act.answer && this.act.def.hit && this.act.t < this.act.def.hit[1]) G.fx?.streak(this, dt);
     this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.update(dt, G.t);
@@ -328,7 +330,8 @@ export class Cam {
     const gy = zone.groundAt(this.pos.x, this.pos.z, this.pos.y + 2) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
     if (p.zone === 'vale' && this.pos.y < 0.2) this.pos.y = 0.2;
     this.at.set(ox - dx * 2, oy - dy * 2 + 0.1, oz - dz * 2);
-    let fov = 58 + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : 0) - 11 * this.aimK;
+    /* the view leans in for the answer to a blow turned */
+    let fov = 58 + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : 0) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e);
