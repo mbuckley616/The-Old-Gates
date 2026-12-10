@@ -7,6 +7,13 @@ import { rng, clamp } from '../core/util.js';
 const V3 = THREE.Vector3;
 const _b = new V3(), _t = new V3(), _p = new V3(), _q = new V3();
 export const PARRY_WINDOW = 0.2;
+/* Kinds of harm (Michael's A of 10 Dec 2026, "Four kinds; only the Uncleared care"): an edge (swords, axes), a point
+   (daggers, arrows), weight (maces) and the word (what a staff or a wand casts). TAKES is how much of each a kind of foe
+   takes, by its row's name in actors/foes.js; a foe with no row here takes everything alike. Old mail and dry bone
+   care little for an edge or a point, and a good deal for weight and for the word. The two sizes are first guesses */
+export const TAKES = { dead: { edge: 0.5, point: 0.5, weight: 1.5, word: 1.5 } };
+/* a blow's kind is its weapon's (the hand's row), but for what has left the hand: the word, and an arrow */
+export const harmKind = (att, def) => (def.word ? 'word' : def.shot ? 'point' : (att.hand && att.hand.harm) || 'edge');
 // how wide a beast's head and neck are counted, to either side of the line from its middle to its nose
 const NECK = 0.25;
 
@@ -67,6 +74,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   const crit = !!def.crit || tgt.mode === 'stagger';
   let dmg = att.power * def.dmg * (a.charge || 1) * R.range(0.93, 1.07) * (crit ? (def.crit ? 1 : 1.6) : 1);
   if (att.dmgMod) dmg *= att.dmgMod(tgt, def, a);
+  const took = (TAKES[tgt.type] || 0)[harmKind(att, def)] || 1; dmg *= took;
   const facing = tgt.fx * -kx + tgt.fz * -kz > 0.15;
   if (tgt.block && facing && !def.unblockable && !crit) {
     if (G.t - tgt.parryT <= PARRY_WINDOW + (tgt.parryBonus || 0) && def.parry !== false) {
@@ -95,8 +103,9 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   dmg = Math.max(1, Math.round(dmg));
   tgt.hp -= dmg; tgt.post += def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1); tgt.postT = G.t;
   G.fx?.spark(pt, tgt.bloodless ? 'dust' : 'hit', def.big || crit ? 18 : 10, kx, kz);
-  G.fx?.number(pt, dmg, crit ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit');
-  say(crit ? 'crit' : tgt.metal ? 'hit_metal' : 'hit_flesh', pt);
+  /* a blow the foe cares little for is a small grey number and a knock with no ring in it; one it cares for is a pale gold one */
+  G.fx?.number(pt, dmg, (crit ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit') + (took < 1 ? ' dull' : took > 1 ? ' keen' : ''));
+  say(took < 1 ? 'hit_dull' : crit ? 'crit' : tgt.metal ? 'hit_metal' : 'hit_flesh', pt);
   G.hitstop = Math.max(G.hitstop, (def.stop || 0.05) * (crit ? 1.5 : 1));
   G.cam?.shake(tgt.team === 'player' ? 0.45 : def.big || crit ? 0.3 : 0.16);
   G.emit('hit', att, tgt, dmg, def);

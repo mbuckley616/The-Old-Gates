@@ -358,22 +358,23 @@ for (const k in MOVES) MOVES[k].name = k;
 // skills. What a row's acts are paid in waits for the first row that is not paid in stamina (the staff, 1.7). `two`
 // says the thing takes both hands, so a shield worn with it is slung and does nothing.
 export const HANDS = {
-  /* `near`: how close to a foe's edge a blow's step stops, which is the weapon's length in the hand. A sword's is 1.05 */
-  steel: { quick: 'light1', held: 'heavy', moving: 'thrust', answer: 'riposte', guard: 0.8 },
+  /* `near`: how close to a foe's edge a blow's step stops, which is the weapon's length in the hand. A sword's is 1.05.
+     `harm`: the kind of harm the weapon does, which some foes care about (game/combat.js, TAKES) */
+  steel: { quick: 'light1', held: 'heavy', moving: 'thrust', answer: 'riposte', guard: 0.8, harm: 'edge' },
   /* the shortest blade asks you in: its step stops closer, its guard turns half a blow, and it is back in hand first */
   /* the weight at the far end: slower to come and worse to meet. A haft turns less of a blow than a blade's flat */
-  axe: { quick: 'chop', held: 'cleave', moving: 'hew', answer: 'brain', guard: 0.7, near: 1.0 },
+  axe: { quick: 'chop', held: 'cleave', moving: 'hew', answer: 'brain', guard: 0.7, near: 1.0, harm: 'edge' },
   /* the axe's weight, pace, guard and reach, swung its own way: round where the axe comes down, and down where the axe goes round */
-  mace: { quick: 'clout', held: 'smash', moving: 'batter', answer: 'upend', guard: 0.7, near: 1.0 },
+  mace: { quick: 'clout', held: 'smash', moving: 'batter', answer: 'upend', guard: 0.7, near: 1.0, harm: 'weight' },
   /* both hands, so nothing is held beside it: the shield is slung and the torch put away */
-  great: { quick: 'mow', held: 'reap', moving: 'drive', answer: 'behead', guard: 0.6, two: true, near: 1.45 },
-  dagger: { quick: 'stab', held: 'pounce', moving: 'dash', answer: 'shiv', guard: 0.5, near: 0.62 },
-  bow: { quick: 'snap', held: 'draw', moving: 'snap', answer: 'pointblank', guard: 0.4, two: true },
+  great: { quick: 'mow', held: 'reap', moving: 'drive', answer: 'behead', guard: 0.6, two: true, near: 1.45, harm: 'edge' },
+  dagger: { quick: 'stab', held: 'pounce', moving: 'dash', answer: 'shiv', guard: 0.5, near: 0.62, harm: 'point' },
+  bow: { quick: 'snap', held: 'draw', moving: 'snap', answer: 'pointblank', guard: 0.4, two: true, harm: 'point' },
   /* `fuel`: what the acts and the guard are paid in. A ward stops the whole of a blow while there is magicka to pay */
-  staff: { quick: 'dart', held: 'gather', moving: 'dart', answer: 'unbound', guard: 1, two: true, fuel: 'mp' },
+  staff: { quick: 'dart', held: 'gather', moving: 'dart', answer: 'unbound', guard: 1, two: true, fuel: 'mp', harm: 'word' },
   /* one hand, so the other may hold a shield: the shield is then the guard, paid in breath, and the magicka is kept for
      harm. With no shield its guard is the ward, as the staff's is (state.js, `ward`) */
-  wand: { quick: 'flick', held: 'bolt', moving: 'flick', answer: 'loosed', guard: 1, fuel: 'mp' },
+  wand: { quick: 'flick', held: 'bolt', moving: 'flick', answer: 'loosed', guard: 1, fuel: 'mp', harm: 'word' },
 };
 for (const k in HANDS) HANDS[k].name = k;
 export const handOf = (item) => HANDS[item && item.hand] || HANDS.steel;

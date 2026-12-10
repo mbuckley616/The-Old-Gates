@@ -284,6 +284,12 @@ def('hit_metal', 0.5, 0.18, (v, t, p) => {
   hiss(v, t, { ft: 'highpass', f: 3200, dur: 0.03, vol: 0.3 });
   tone(v, t, { f: 210 * p, to: 120, dur: 0.06, vol: 0.3 });
 });
+/* a blow the foe cares little for (an edge on the Uncleared): the knock of it, and none of the ring */
+def('hit_dull', 0.2, 0.06, (v, t, p) => {
+  tone(v, t, { f: 118 * p, to: 66, dur: 0.1, vol: 0.5 });
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 640, to: 240, q: 0.7, dur: 0.09, vol: 0.85 });
+  tone(v, t, { type: 'triangle', f: 310 * p, dur: 0.03, vol: 0.12 });
+});
 def('block', 0.25, 0.08, (v, t, p) => {
   tone(v, t, { f: 235 * p, to: 160, dur: 0.1, vol: 0.5 });
   tone(v, t, { type: 'triangle', f: 540 * p, dur: 0.05, vol: 0.2 });
