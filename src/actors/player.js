@@ -76,7 +76,7 @@ export class Player extends Actor {
     if (def.word) { if (this.mp < this.castCost(def)) { G.emit('nomp'); return false; } }
     else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
     if (def.stam) this.spend(def.stam * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
-    const a = this.startMove(def); this.mode = 'attack';
+    const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0;
     const t = this.target || this.assist(has ? wantYaw : this.yaw);
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
     /* a shot goes the camera's way: at the locked foe, or for a snap at the nearest before it. A drawn one with no lock
@@ -197,7 +197,10 @@ export class Player extends Actor {
       /* a tap that is held becomes the held blow, if the held blow can begin. With too little magicka for the gathered
          cast the dart that was tapped goes as a dart, and the bar says why, once. (His note of 9 Dec: the cast was refused
          and the dart set back to its start on every frame the button was down, the bar shaken each time) */
-      const turn = d.heavyAt && a.t >= d.heavyAt && a.t < (d.hit ? d.hit[0] : d.loose) && this.atkHeld > d.heavyAt + 0.03 && this.stam > 8 && this.grounded;
+      /* `kept`: the button that threw this blow has not been let go since. `told`: it has been down too long for a tap.
+         `can`: there is the breath and the footing for the held blow */
+      const at = d.hit ? d.hit[0] : d.loose, told = this.atkHeld > (d.told || d.heavyAt + 0.03), can = this.stam > 8 && this.grounded; if (!(this.atkHeld > 0)) a.kept = false;
+      const turn = d.heavyAt && a.t >= d.heavyAt && a.t < at && told && can;
       if (turn && !a.short && !this.canBegin(MOVES[h.held])) { a.short = true; G.emit(MOVES[h.held].word ? 'nomp' : 'nostam'); }
       if (turn && !a.short) { this.stam += d.stam; this.attack(h.held, wantYaw, has); this.act.t = 0.1; }
       else {
@@ -211,7 +214,15 @@ export class Player extends Actor {
           a.stepped = true; const t = this.target || (a.aim && !a.aim.dead ? a.aim : this.assist(this.yaw));
           if (t) { a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
         }
-        const vx = this.vel.x, vz = this.vel.z, alive = this.runMove(dt);
+        const vx = this.vel.x, vz = this.vel.z, t0 = a.t, alive = this.runMove(dt);
+        /* a quick blow does not land while the button that threw it is still down and a held blow could follow: it
+           waits a hair short of landing until a tap or a hold is told, and no frame carries it past the moment it
+           turns. Let go, it lands at once; held, it becomes the held blow next frame. (His note of 10 Dec: with the
+           dagger a held button gave the stab and no more. The stab lands at 0.10 s and a hold was told at 0.12, so the
+           stab had always landed first, but for one frame's length in a thousand. Nothing is held up for the other
+           weapons, whose first blows land later than a hold is told; for them this only stops a long frame stepping
+           over the turn) */
+        if (d.heavyAt && a.kept && !a.short && alive && t0 < at && a.t >= at && can && this.canBegin(MOVES[h.held])) a.t = at - 0.001;
         if (d.fire && !a.fired && a.t >= d.fire) { a.fired = true; G.emit('castFire', this); }
         if (d.loose && !a.fired && a.t >= d.loose) { a.fired = true; G.emit('loose', this, a); }
         /* a draw can be let down, into a roll or behind the stave, and the arrow stays in the quiver */
