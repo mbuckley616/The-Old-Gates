@@ -1,10 +1,13 @@
-# The team for this game: three prompts, approved and not yet applied
+# The team for this game: three prompts, approved; two of the three switched on
 
 Session 3157, 8 Dec 2026. Backlog item 0.7, Michael's C6 A: "no routine until stage 0 is in, then three at most (places,
 systems, a critic who plays the jump-ins), each with a new prompt he reads first."
 
-**Nothing here is applied yet.** All ten of the old game's routines are off. Stage 0 is in (Session 3161), and each of
-the three is switched on at his word. Michael read the three prompts in chat on 8 Dec 2026 and answered: "As drafted".
+**Two of the three are on since 9 Dec 2026:** the places builder and the critic, at his word ("Yes, switch them on",
+`docs/decisions.md`). The systems builder is off and still holds its old prompt: a local session is working the
+fighting with him, and a second builder in the same files would collide. It is switched on at his word, after the
+block in [systems.md](systems.md) is put in. The other seven of the old game's routines are off and were not touched.
+Stage 0 is in (Session 3161). Michael read the three prompts in chat on 8 Dec 2026 and answered: "As drafted".
 The same day he chose how his answers get back to a builder (2B) and how often the team runs (3A), and Session 3162
 changed the prompts and CLAUDE.md to match (`docs/decisions.md`).
 
@@ -55,19 +58,23 @@ reach him once, at about lunch, and an answer given that day is built from the n
 
 | Routine | The first week (US Central) | Cron |
 |---|---|---|
-| Places builder | 05:00 | `CRON_TZ=America/Chicago 0 5 * * *` |
+| Places builder | 05:00, 13:00 and 21:00 (see below) | `CRON_TZ=America/Chicago 0 5,13,21 * * *` |
 | Systems builder | 06:30 | `CRON_TZ=America/Chicago 30 6 * * *` |
 | Critic | 11:00 | `CRON_TZ=America/Chicago 0 11 * * *` |
 
-After a week, at his word and if the prompts have held, each builder gets a second run in the late afternoon (17:00 and
-18:30 proposed), which would build from an answer the day it is given. The old game's builders ran every three hours.
+**The places builder runs three times a day since 9 Dec 2026** (his "Yes, three a day", after its first run landed
+clean; `docs/decisions.md`). That changes his 3A for the places builder only; the critic stays once a day at 11:00, and
+the systems builder's hour is as proposed for when it is switched on.
+
+After a week, at his word and if the prompts have held, the systems builder would get a second run in the late afternoon
+(18:30 proposed), which would build from an answer the day it is given. The old game's builders ran every three hours.
 
 ## The control room (his 1C, and his taps on it, 8 Dec 2026)
 "i still want a control room absolutely." A new and smaller one, built in Session 3163 (`tools/control-room/`, with its
 `README.md`). It keeps an address of its own, and the old game's page stays as it was on 7 Dec, a record (the session had
 picked the old address; he tapped the other). The critic fills it in once a day and each builder writes its part at the
-start and end of its run (CLAUDE.md, "The control room", since Session 3164). What is left of his about the team: to
-release pull request 2589, and each switch-on.
+start and end of its run (CLAUDE.md, "The control room", since Session 3164). Pull request 2589 is merged (9 Dec). What is left of his about the
+team: the systems builder's switch-on.
 
 ## Before anything is switched on
 1. ~~Stage 0 is in.~~ Done, Session 3161 (8 Dec): his numbers are in the backlog's section 8, and he has played with a
@@ -84,6 +91,13 @@ release pull request 2589, and each switch-on.
    count of what waits on Michael, which it reads from the old control room. It is pointed at the new one.
 6. `saves` has gone red in CI on a slow reload (Session 3161's pull request, fixed in the suite there). A builder's
    pull request merges itself only on a green run, so the suites must be steady on the runner before a routine is on.
-7. A cloud run is checked first: that it can still post to Slack and write the control room's database.
+7. ~~A cloud run is checked first: that it can still post to Slack and write the control room's database.~~ Done, 9 Dec
+   2026, 20:25 to 20:27 UTC, by the session that keeps his control room: the critic's routine, still off, was given a
+   one-off test prompt and run once. It read the control room's database, wrote a document there (since removed) and
+   posted in #old-gates. What it turned up: neither routine had the tool that writes the control room (`ArtifactData`);
+   both have it now.
 8. On his go, each of the three routines gets its prompt, name and schedule and is switched on (`RemoteTrigger update`),
-   then read back to check. The other seven are not touched.
+   then read back to check. The other seven are not touched. **Done for two, 9 Dec 2026** ("Yes, switch them on"): the
+   places builder (`trig_01565a9oNDMi1P9cmXdr16dB`, renamed "Old Gates — places builder") and the critic
+   (`trig_01K7fp3kmwZZ2PUQCskuBe8r`), each on the block in its file here. The places builder's first run was that
+   evening, at his "Run it now" (Session 3187). The systems builder waits for his word.
