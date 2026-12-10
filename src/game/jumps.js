@@ -32,8 +32,8 @@ const hand = (blade, guard, acrobatics, athletics, level, hp, stam) => {
 };
 // has come down the hill and seen the village
 function arrived() { upTo('out_of_dark', 100); }
-// has done Bram's five and carries his iron
-function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('strange_markings', 5); carry('iron_sword'); give('draught', 2, true); earn(30, true); hand(22, 16, 16, 16, 3, 10, 10); }
+// has done Bram's five and carries his iron, with the forge hammer he sent you in with still in the pack
+function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('strange_markings', 5); give('smith_hammer', 1, true); carry('iron_sword'); give('draught', 2, true); earn(30, true); hand(22, 16, 16, 16, 3, 10, 10); }
 // has heard Edna out and dressed for the keeper
 function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); give('draught', 1, true); earn(30, true); hand(32, 18, 18, 18, 5, 30, 10); }
 // the keeper is down and the ring is under the hand
@@ -49,7 +49,7 @@ const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn th
 export const JUMPS = {
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
-  forge: { name: 'Bram’s forge', what: 'Before the smith, who has work to offer. The first talk and the first shop.', hour: 9.5,
+  forge: { name: 'Bram’s forge', what: 'Before the smith, who has work to offer. The first talk and the first shop. Take the work (“Five. Done.”) and he puts his forge hammer in your pack, and says why.', hour: 9.5,
     at: before('bram'), setup() { arrived(); } },
   bridge: { name: 'The bridge over An Dearg', what: 'The road north, the river under it, and two wolves on the far bank.', hour: 11,
     at: facing(SITES.bridge.x - 7, SITES.bridge.z + 23, SITES.bridge.x, SITES.bridge.z), setup() { blooded(); } },
@@ -77,6 +77,9 @@ export const JUMPS = {
   'nave-mace': { name: 'The nave, with a mace', what: 'Inside the North Door with Bram’s iron mace in your hand, and his sword and an old staff in the pack. The Uncleared care what you hit them with: half from an edge or a point, half again as much from weight and the word. A blow they care little for is a small grey number and a dull knock; one they care for is pale gold.', zone: 'gate',
     say: 'The Uncleared care what you hit them with. The mace is in your hand; the sword and the staff are in your pack.',
     at: [0, -9, 0], setup() { blooded(); met('captain'); setFlag('been_inside'); give('old_staff', 1, true); carry('iron_mace', 'torch'); S.c.skills.blunt = [22, 0]; S.c.skills.arcana = [22, 0]; } },
+  'nave-hammer': { name: 'The nave, with Bram’s hammer', what: 'Inside the North Door as a new character stands when Bram has sent them: his forge hammer in your hand, the rusty sword in the pack, and his five still to put down. The Uncleared take half from the sword’s edge and half again as much from the hammer’s weight.', zone: 'gate',
+    say: 'Bram’s hammer is in your hand and the rusty sword is in your pack. The Uncleared care which you use.',
+    at: [0, -9, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); setFlag('been_inside'); carry('smith_hammer'); } },
   greywood: { name: 'The Greywood', what: 'The old wolf and its pack at the den. Tom’s job, Grey Wheat.', hour: 15,
     at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
@@ -92,8 +95,8 @@ export const JUMPS = {
     at: facing(SITES.glade.x + 14, SITES.glade.z + 33, SITES.glade.x, SITES.glade.z), setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },
   falls: { name: 'The falls', what: 'The water coming down the north wall. A view to judge the look by.', hour: 10.5,
     at: facing(PLACES.falls.x + 24, PLACES.falls.z + 46, PLACES.falls.x, PLACES.falls.z), setup() { arrived(); } },
-  door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside.', hour: 13,
-    at: [SITES.gate.x, SITES.gate.z + 15, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); } },
+  door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
+    at: [SITES.gate.x, SITES.gate.z + 15, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); give('smith_hammer', 1, true); } },
   warden: { name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
     at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; } },
   ring: { name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
