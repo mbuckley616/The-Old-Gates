@@ -59,7 +59,8 @@ export const HUD = {
     // talk
     const t = this.talk = el('div', 'talk', root); this.tName = el('div', 't-name', t); this.tTitle = el('div', 't-title', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
     this.intro = el('div', 'intro', root);
-    this.dead = el('div', 'deadmsg', root, '<div>You have fallen</div><span>The road remembers where you last rested.</span>');
+    /* nothing is written over the fall itself: the one death screen is the panel that follows it (ui/panels.js, 'death').
+       "You have fallen" stood here until Session 3204, and faded out under that panel as it came in (his verdict of 10 Dec) */
     this.map = drawMap();
     G.mapCanvas = this.map;
 
@@ -152,7 +153,6 @@ export const HUD = {
     if (t && !t.dead) { t.centre(_v).project(cam); set(this.ret, 'opacity', _v.z < 1 ? '1' : '0'); set(this.ret, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`); } else set(this.ret, 'opacity', '0');
     this.grab.classList.toggle('on', !G.Input.locked && !G.Input.usedPad && !G.paused && !G.testing && !p.dead);
     if (this.hintT > 0) this.hintT -= dt; this.hint.classList.toggle('on', this.hintT > 0);
-    this.dead.classList.toggle('on', p.dead && p.deadT > 1.6 && !G.panelOpen);
   },
   // where the compass and the map should point: each active quest's mark, the newest first
   marks() {
