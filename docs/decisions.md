@@ -5,6 +5,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### Foes that read: blows to fall, what one perfect parry opens, and kinds of harm (his taps, 2026-12-10)
+**The question.** Three cards on the control room, put by the session that keeps it, from the three questions under `### Decision` in `docs/devlog/3194.md`. Each line below is his tap, passed on by that session with the option as he read it.
+
+Michael, on how many unguarded blows should fell you: **B, "About twelve, as built."** "I like how the game plays today in this regard. I don’t want to change it." (2026-12-10, 02:02:24 UTC, card `decisions/blows-to-fall`) The options as he read them: A "Six, as you answered" (recommended: "A foe's blow in the vale about doubles: a wolf's bite goes from 8 to 17 of your 100. The roll, the parry and the guard keep you standing."), B "About twelve, as built" ("Nothing changes. Standing and trading goes on winning."), C "Eight" ("Between the two: a foe's blow rises by about half."). **This is his answer for this game, and it overrules #355's six for it.** Nothing is built, and no later session is to mend the foes' harm toward six. He chose against the pick of both sessions.
+
+Michael, on what one perfect parry opens: **B, "The riposte at once"**, no note (2026-12-10, 02:03:50 UTC, card `decisions/parry-opens`). The option as he read it: "One perfect parry opens the riposte for 0.8 seconds. It fells a wolf and leaves an outlaw a fifth of its health." (A was "As built: the second parry"; C "At once, off a heavy blow only".) Built in Session 3198.
+
+Michael, on kinds of harm in the vale: **A, "Four kinds; only the Uncleared care"**, no note (2026-12-10, 02:03:40 UTC, card `decisions/kinds-of-harm`). The option as he read it: "Edge, point, weight and the word. The Uncleared take half from an edge or a point and half again as much from weight and the word, so a mace or a staff is the answer to the gate. Shown by the number and a dull sound. Wolves and outlaws take everything alike." (B was "Every foe a row of its own"; C "Leave it until the road north".) To build, the session after 3198.
 ### The dagger's held blow from rest, four pieces passed, and a first blow from a sheathed weapon (his taps, 2026-12-10)
 **The question.** None beyond the cards themselves: every line below is his tap on the control room, with his note word for word where he wrote one, passed on by the session that keeps it.
 

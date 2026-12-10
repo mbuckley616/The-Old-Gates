@@ -233,6 +233,11 @@ try {
       for (; fr < 1200 && n < 13; fr++) { const a = p.act; G.hold('attack', !a || (a.t >= a.def.chain + 0.012 && a.t < a.def.chain + 0.03)); p.stam = p.stamMax; G.run(1, 1 / 60); if (f.hp < hp) { n++; if (n === 1) t1 = fr; if (n < 13) sum += hp - f.hp; hp = f.hp; } }
       G.hold('attack', false); f.postMax = pm; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take(id, 1); return n < 13 ? 0 : +(sum / ((fr - t1) / 60)).toFixed(1); };
     out.rate = { sword: rate('iron_sword'), dagger: rate('iron_dagger'), great: rate('iron_greatsword') };
+    /* one perfect parry opens the answer (his B of 10 Dec, "The riposte at once"): a tap so long after a blow is turned, and a second tap a tenth of a second on, the first blow thrown away */
+    const { strike } = await import('/src/game/combat.js'), { OPEN } = await import('/src/actors/actor.js');
+    const turned = (wait, n) => { stand(1.9); f.hp = 1e6; p.yaw = p.yawTo(f); p.block = true; p.parryT = G.t; const how = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n, charge: 1 }, p.centre(new THREE.Vector3())); p.block = false; G.hitstop = 0;
+      G.run(Math.round(wait * 60), 1 / 60); G.tap('attack'); const first = p.act && p.act.def.name; p.act = null; p.mode = 'move'; G.run(6, 1 / 60); G.tap('attack'); const again = p.act && p.act.def.name; p.act = null; p.mode = 'move'; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; return [how, first, again].join(' '); };
+    out.parry = { open: OPEN, soon: turned(0.1, 9300), late: turned(OPEN - 0.15, 9301), gone: turned(OPEN + 0.1, 9302) };
     stand(12); f.update = turn; f.cool = Math.max(f.cool || 0, 0.3); near.forEach((x, i) => { x.sight = saw[i]; }); p.target = null; p.act = null; p.mode = 'move'; out.back = p.hand.name; return out;
   });
   t.check('a weapon’s family is its row: the dagger’s cuts are its own and its step stops closer than a sword’s; an axe and a mace are one weight and one pace, each swung its own way, the axe wound round when held and the mace raised over the head; a greatsword takes both hands and its step stops furthest off; a button held from rest is the held blow for each, at any frame’s length', fam.steel.name === 'light1' && fam.steel.hurt && fam.dagger.row === 'dagger' && !fam.dagger.two && fam.dagger.guard === 0.5
@@ -243,6 +248,9 @@ try {
   // his note on the axe and the mace (9 Dec, Session 3189): blows that looked as if they landed and did not
   t.check('a held blow steps to where its foe is when it is let go, and a blow seen to pass through a wolf’s head counts', fam.far.name === 'cleave' && fam.far.hurt && fam.far.stepped > 0.8
     && fam.head[0] > 0.9 && fam.head[1] === true && fam.head[2] === false, JSON.stringify([fam.far, fam.head]));
+
+  // his B on what one perfect parry opens (10 Dec): the riposte at once. Until then it waited for the footing to break, a second parry
+  t.check('one perfect parry opens the answer: once, and for less than a second', fam.parry.open >= 0.15 && fam.parry.soon === 'parry riposte light1' && fam.parry.late === 'parry riposte light1' && fam.parry.gone === 'parry light1 light1', JSON.stringify(fam.parry));
 
   // his note on the dagger and his B on the two-hander (9 Dec, Session 3188): steel's families differ in harm as well as in handling
   t.check('by the second a dagger does less than a sword of the same iron, and a two-hander about a fifth more', fam.rate.sword > 0 && fam.rate.dagger > fam.rate.sword * 0.72 && fam.rate.dagger < fam.rate.sword * 0.95

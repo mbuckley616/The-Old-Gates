@@ -174,7 +174,8 @@ export class Player extends Actor {
         else if (I.buffered('heavy', 0.2) && this.grounded) this.attack(h.held, wantYaw, has);
         else if (I.buffered('attack', 0.2)) {
           const st = this.assist(has ? wantYaw : this.yaw, 2.6);
-          if (st && st.mode === 'stagger' && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) this.act.aim = st; }
+          /* the answer: once at a foe whose footing is broken, and once at one whose blow has just been turned (actor.js, OPEN) */
+          if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { this.act.aim = st; st.openT = -9; } }
           else this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? h.moving : h.quick, wantYaw, has);
         }
         else if (I.pressed('flask') && this.grounded) this.drink();
