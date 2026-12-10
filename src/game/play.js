@@ -262,7 +262,9 @@ export const Play = {
     G.on('continue', () => continueGame());
     G.on('save', (manual) => { saveT = manual ? 0.01 : 0.6; saveNote = saveNote || !!manual; });
     G.on('playerHurt', () => { hurt = 1; });
-    G.on('playerDead', () => { S.c.deaths++; G.control = false; Talk.close(); });
+    /* your own death is a fall and a break in the music (backlog 1.9): it stops where it is, and is not asked for
+       again until you rise (the mix below) */
+    G.on('playerDead', () => { S.c.deaths++; G.control = false; Talk.close(); if (G.sound) G.sound.music('none', true); });
     G.on('sigil', () => { syncSpell(); spawnFoes(true); G.cam.shake(0.6); });
     G.on('skills', syncSpell);
     G.on('castFire', () => {
@@ -329,7 +331,7 @@ export const Play = {
     mixT -= real;
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', night = U.uNight.value;
-      G.sound.music(vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : G.boss ? 'boss' : 'gate');
+      G.sound.music(p.dead ? 'none' : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : G.boss ? 'boss' : 'gate');
       let fire = 0; for (const f of G.fx.fires) if (f.zone === G.zone) fire = Math.max(fire, (1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9) * (f.torch ? 0.4 : 1));
       G.sound.ambience({ wind: vale ? 0.5 + cor * 0.3 : 0.08, birds: vale ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: vale ? night * 0.7 : 0, cave: vale ? 0 : 0.8, fire: clamp(fire, 0, 1) });
     }
