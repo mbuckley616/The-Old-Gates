@@ -18,6 +18,9 @@ export const ITEMS = {
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
   old_staff: { name: 'Old Staff', type: 'weapon', mesh: 'staff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, as tall as you are. One plain mark is cut near its head, by a hand that was not yours.' },
   old_wand: { name: 'Old Wand', type: 'weapon', mesh: 'wand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, the length of your forearm. The staff’s plain mark is cut near its tip, by a hand that was not yours.' },
+  /* what is laid on one who wakes with a bow (his "as picked" of 10 Dec): the hunting bow's stave gone dry, as the rusty
+     sword is to Bram's iron, so that his bow is something to buy. The 12 and the 6 are first guesses */
+  worn_bow: { name: 'Worn Bow', type: 'weapon', mesh: 'wornbow', hand: 'bow', skill: 'bow', dmg: 12, value: 6, desc: 'Ash, dry and grey, the wax long gone out of it. It bends, and grudges you every inch.' },
   hunting_bow: { name: 'Hunting Bow', type: 'weapon', mesh: 'bow', hand: 'bow', skill: 'bow', dmg: 15, value: 55, desc: 'Ash, waxed and plain. It was made for deer, and has no opinion on what else it is pointed at.' },
   arrow: { name: 'Arrow', type: 'ammo', value: 1, desc: 'An ash shaft, a goose feather, a leaf of iron. Most can be had back from where they land.' },
   arrows: { name: 'Sheaf of Arrows', type: 'misc', value: 9, opens: ['arrow', 10], desc: 'Ten, tied with twine.' },
@@ -77,22 +80,42 @@ export const harmK = (lv) => 0.6 + 0.8 * Math.min(Math.max(lv, 0), 100) / 100;
 // and what is worn stops its rating times this: three-quarters at Armour 0, a quarter over at 100
 export const armourK = (lv) => 0.75 + 0.5 * Math.min(Math.max(lv, 0), 100) / 100;
 export const FIST = 6;
-// until the sheet of 1.1 lets a character choose: the five skills the slice began at 15 are the majors, the rest the minors
-const MAJORS = ['blade', 'guard', 'athletics', 'acrobatics', 'speech'], MINORS = ['blunt', 'bow', 'hand', 'armour', 'arcana'];
-const START = { major: 15, minor: 10 };
+/* The character you make (backlog 1.1). What is laid on you is yours to choose (Michael's A of 8 Dec 2026): a sword, a
+   worn bow and a quiver of twenty, or an old staff; `skill` is the skill that thing is used by. Five skills are a character's
+   majors and the rest of the ten its minors. A major begins at 15 and a minor at 10, as the slice's did, and a major is
+   learned a quarter faster than a minor (LEARN, below). With no choice made a character is the slice's: the sword, and
+   MAJORS */
+export const LAID = {
+  sword: { name: 'A sword', inv: [['rusty_sword', 1]], weapon: 'rusty_sword', skill: 'blade' },
+  bow: { name: 'A bow and twenty arrows', inv: [['worn_bow', 1], ['arrow', 20]], weapon: 'worn_bow', skill: 'bow' },
+  staff: { name: 'An old staff', inv: [['old_staff', 1]], weapon: 'old_staff', skill: 'arcana' },
+};
+const MAJORS = ['blade', 'guard', 'athletics', 'acrobatics', 'speech'];
+export const START = { major: 15, minor: 10 };
+/* what parts a major from a minor after the first day (his "as picked" of 10 Dec on the sheet's first call, the card's C):
+   a major is learned a quarter faster, and it is made by slowing the minors, so a major is learned as fast as every skill
+   was before. Practice in a minor counts four fifths */
+export const LEARN = { minor: 0.8 };
+// the five majors the sheet opens with: the slice's, with the skill of what is laid on you in Blade's place
+export const majorsFor = (laid) => MAJORS.map((k) => (k === 'blade' && LAID[laid] ? LAID[laid].skill : k));
 
-const fresh = () => ({
-  c: {
-    name: 'Wanderer', level: 1, marks: 0, pending: 0, bonus: { hp: 0, stam: 0, mp: 0 },
-    majors: [...MAJORS], minors: [...MINORS],
-    skills: Object.fromEntries(Object.keys(SKILLS).map((k) => [k, [MAJORS.includes(k) ? START.major : START.minor, 0]])),
-    gold: 12, inv: [['rusty_sword', 1], ['travel_clothes', 1], ['bread', 2]], equip: { weapon: 'rusty_sword', shield: null, body: 'travel_clothes', charm: null },
-    spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {},
-  },
-  w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null },
-});
+const fresh = (make = {}) => {
+  const laid = LAID[make.laid] ? make.laid : 'sword', ids = Object.keys(SKILLS), m = make.majors;
+  const maj = Array.isArray(m) && m.length === 5 && new Set(m).size === 5 && m.every((k) => SKILLS[k]) ? [...m] : [...MAJORS], min = ids.filter((k) => !maj.includes(k));
+  return {
+    c: {
+      name: 'Wanderer', level: 1, marks: 0, pending: 0, bonus: { hp: 0, stam: 0, mp: 0 },
+      majors: maj, minors: min, laid,
+      skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
+      gold: 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ['bread', 2]], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', charm: null },
+      spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {},
+    },
+    w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null },
+  };
+};
 export const S = fresh();
-export function newGame() { const f = fresh(); S.c = f.c; S.w = f.w; }
+// `make` is what the sheet chose: { laid, majors }. With none, the slice's character
+export function newGame(make) { const f = fresh(make); S.c = f.c; S.w = f.w; }
 export const flag = (k) => S.w.flags[k];
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
 export const skill = (k) => S.c.skills[k][0];
@@ -180,7 +203,7 @@ export function mark(n = 1) {
 }
 export function gain(k, amt) {
   const s = S.c.skills[k]; if (!s || s[0] >= 100) return;
-  s[1] += amt;
+  s[1] += amt * (S.c.minors.includes(k) ? LEARN.minor : 1);
   while (s[1] >= need(s[0]) && s[0] < 100) {
     s[1] -= need(s[0]); s[0]++;
     G.emit('note', SKILLS[k].name + ' ' + s[0], 'skill'); say('skillup');

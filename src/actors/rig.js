@@ -339,7 +339,7 @@ const STRING = new THREE.LineBasicMaterial({ color: 0xd9d2bd });
 export function heldItem(kind) {
   if (!_held[kind]) _held[kind] = makeHeld(kind);
   const m = _held[kind].clone(); m.userData = { ..._held[kind].userData };
-  if (kind === 'bow') {
+  if (m.userData.bow) {
     /* each bow has a string of its own, drawn by its own hand (anim.js), and an arrow that shows while one is on it */
     const u = m.userData, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, u.tip, u.back, 0, 0, u.back, 0, -u.tip, u.back], 3));
     u.string = new THREE.Line(g, STRING); u.string.frustumCulled = false; u.nocked = heldItem('arrow'); u.nocked.visible = false; u.pull = u.back; m.add(u.string, u.nocked);
@@ -399,12 +399,13 @@ function makeHeld(kind) {
     const b = new THREE.SphereGeometry(0.07, 8, 6); b.translate(0.03, 0, 0);
     const rim = new THREE.TorusGeometry(0.34, 0.02, 5, 14); rim.rotateY(Math.PI / 2); rim.scale(1, 1.12, 1);
     parts.push(col(g, 0x6a4a2c), col(b, 0x9a9da3), col(rim, 0x7d8087));
-  } else if (kind === 'bow') {
-    // a stave along Y with the grip at the origin, its tips bent back toward the archer (+Z); the arrow lies along -Z
+  } else if (kind === 'bow' || kind === 'wornbow') {
+    // a stave along Y with the grip at the origin, its tips bent back toward the archer (+Z); the arrow lies along -Z.
+    // The worn bow is the same stave with the wax gone out of it: ash gone grey, as the old staff's is
     len = 0; const N = 7, TIP = 0.64, BACK = 0.17, zAt = (y) => BACK * (y / TIP) ** 2;
     for (let sg = -1; sg <= 1; sg += 2) for (let i = 0; i < N; i++) {
       const y0 = (i / N) * TIP * sg, y1 = ((i + 1) / N) * TIP * sg, z0 = zAt(y0), z1 = zAt(y1), k = 1 - 0.5 * (i + 0.5) / N;
-      const g = new THREE.BoxGeometry(0.026 * k, Math.hypot(y1 - y0, z1 - z0) + 0.004, 0.032 * k); g.rotateX(Math.atan2(z1 - z0, y1 - y0)); g.translate(0, (y0 + y1) / 2, (z0 + z1) / 2); parts.push(col(g, 0x8a6a42));
+      const g = new THREE.BoxGeometry(0.026 * k, Math.hypot(y1 - y0, z1 - z0) + 0.004, 0.032 * k); g.rotateX(Math.atan2(z1 - z0, y1 - y0)); g.translate(0, (y0 + y1) / 2, (z0 + z1) / 2); parts.push(col(g, kind === 'wornbow' ? 0x77705f : 0x8a6a42));
     }
     parts.push(boxg(0.032, 0.13, 0.038, 0, 0, 0, 0x2a1c12)); extra = { bow: true, tip: TIP, back: BACK };
   } else if (kind === 'staff') {

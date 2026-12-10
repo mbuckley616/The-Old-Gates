@@ -28,6 +28,9 @@ const STEPS = {
       if ('ups' in c) { if (!('marks' in c)) c.marks = Math.max(0, c.ups | 0) * 2; delete c.ups; }
       return c;
     },
+    /* 2 to 3 (the character you make, backlog 1.1): a character carries what was laid on it. Every one before this woke
+       with the sword */
+    (c) => { if (!c.laid) c.laid = 'sword'; return c; },
   ],
   w: [(w) => w],
 };

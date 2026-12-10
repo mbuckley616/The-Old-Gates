@@ -3,7 +3,7 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, ITEMS, CARVED, SKILLS, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { handOf } from '../game/moves.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
@@ -13,7 +13,7 @@ import { Save } from '../game/save.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
-const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'death', 'ending', 'jumps'];
+const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'jumps'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 }, MAPN = 640;
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false };
 const settings = { ...DEF };
@@ -710,18 +710,17 @@ BUILD.settings = () => {
 function leave(ev, a) { hideAll(); G.emit('panel', null); leftAt = ev === 'respawn' ? 0 : performance.now(); G.emit(ev, a); }
 
 BUILD.title = () => {
-  const el = h('div', 'pn-view pn-title'), field = h('input', 'pn-field'), row = h('div', 'pn-newname'), lost = h('p', 'pn-tlost');
-  field.type = 'text'; field.maxLength = 18; field.value = 'Wanderer'; field.spellcheck = false; field.autocomplete = 'off'; field.setAttribute('aria-label', 'Your name');
-  const begin = () => leave('newGame', field.value.replace(/\s+/g, ' ').trim().slice(0, 18) || 'Wanderer');
+  const el = h('div', 'pn-view pn-title'), lost = h('p', 'pn-tlost');
   const cont = btn('pn-link', 'Continue', () => leave('continue'));
   // a new game sets the telling before it aside (game/save.js): taking that one up puts the one in use in its place
   const kept = btn('pn-link pn-kept', '', () => { if (Save.swap()) leave('continue'); });
-  const fresh = btn('pn-link', 'New Game', () => { row.hidden = !row.hidden; say('ui_tick'); if (!row.hidden) { field.focus(); field.select(); } });
+  /* a new game is made on the sheet (BUILD.make, below). It is built with the title, so that its name and its Begin are
+     there from the first frame for whatever begins a game without opening it (G.quick in dev.js) */
+  const fresh = btn('pn-link', 'New Game', () => openPanel('make'));
+  view('make');
   const sets = btn('pn-link', 'Settings', () => openPanel('settings'));
   const items = menu(cont, kept, fresh, sets);
-  field.addEventListener('keydown', (e) => { if (isEnter(e)) { e.preventDefault(); begin(); } });
-  add(row, h('span', null, 'By what name?'), field, btn('pn-link pn-begin', 'Begin', begin));
-  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'The Old Gates'), orn('✦'), add(h('nav', 'pn-tmenu'), cont, kept, fresh, row, sets), lost),
+  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'The Old Gates'), orn('✦'), add(h('nav', 'pn-tmenu'), cont, kept, fresh, sets), lost),
     h('p', 'pn-tfoot', buildTag()));
   return {
     el,
@@ -731,9 +730,9 @@ BUILD.title = () => {
       lost.textContent = said + (!said || k.state === 'none' ? '' : k.aside ? ' Begin a new game and it is set aside, in place of the one set aside before.' : ' Begin a new game and it is set aside, not destroyed.');
       lost.hidden = !said; cont.hidden = !!said || k.state !== 'ok';
       kept.hidden = !k.aside; kept.textContent = 'Take up the one set aside (' + k.aside + ')';
-      row.hidden = true; light(items, cont.hidden ? fresh : cont);
+      light(items, cont.hidden ? fresh : cont);
     },
-    back() { row.hidden = true; },
+    back() {},
     key: (e) => menuKey(e, items),
   };
 };
@@ -746,6 +745,68 @@ BUILD.jumps = () => {
   add(el, add(h('div', 'pn-tbox'), h('h1', null, 'Jump-ins'), orn('✦'), h('p', 'pn-epi', 'Each opens the game at one moment, on a save of its own. Yours is not touched.'), miss, list, home),
     h('p', 'pn-tfoot', buildTag()));
   return { el, show(bad) { miss.hidden = !bad; miss.textContent = bad ? 'There is no jump-in called “' + bad + '”. These are the ones there are.' : ''; }, key: () => false };
+};
+
+/* The character you make (backlog 1.1): the sheet between New Game and the waking. A name, what is laid on you, and
+   which five of the ten skills are your majors. People, build and face have their place here and are not made yet.
+   Every word on it is a first guess */
+BUILD.make = () => {
+  const el = h('div', 'pn-view pn-title pn-make'), field = h('input', 'pn-field'), ids = Object.keys(SKILLS);
+  field.type = 'text'; field.maxLength = 18; field.value = 'Wanderer'; field.spellcheck = false; field.autocomplete = 'off'; field.setAttribute('aria-label', 'Your name');
+  /* the majors follow what is laid on you until a skill is chosen by hand */
+  let laid = 'sword', majors = majorsFor(laid), touched = false;
+  /* the light the arrows move, as on the title's menu: over one of the three things, one of the ten skills, Begin or
+     Back. Enter takes what is lit, and it begins on Begin, so Enter alone still begins. `from` is the column it came down from */
+  const COLS = { laid: Object.keys(LAID).map((k) => 'laid:' + k), skill: ids.map((k) => 'skill:' + k), foot: ['begin', 'back'] };
+  let lit = 'begin', from = 'skill';
+  const things = h('div', 'pn-mlaid'), list = h('div', 'pn-mskills'), tally = h('p', 'pn-mtally');
+  const short = () => { say('deny'); again(tally, 'is-short'); };
+  const begin = () => { if (majors.length !== 5) { short(); return; } leave('newGame', { name: field.value.replace(/\s+/g, ' ').trim().slice(0, 18) || 'Wanderer', laid, majors: ids.filter((k) => majors.includes(k)) }); };
+  const go = btn('pn-link pn-begin', 'Begin', begin), out = btn('pn-link', 'Back', () => openPanel('title'));
+  const choose = (k) => { laid = k; if (!touched) majors = majorsFor(k); lit = 'laid:' + k; say('ui_tick'); draw(); };
+  const toggle = (k) => { const on = majors.includes(k); lit = 'skill:' + k; if (!on && majors.length >= 5) { short(); draw(); return; } touched = true; majors = on ? majors.filter((q) => q !== k) : [...majors, k]; say('ui_tick'); draw(); };
+  const pick = (id) => { if (id === 'begin') begin(); else if (id === 'back') out.click(); else if (id.startsWith('laid:')) choose(id.slice(5)); else toggle(id.slice(6)); };
+  function draw() {
+    clear(things); clear(list);
+    for (const k in LAID) {
+      const b = btn('pn-jump' + (k === laid ? ' is-sel' : '') + (lit === 'laid:' + k ? ' is-on' : ''), null, () => choose(k)); b.dataset.id = k;
+      add(things, add(b, h('span', 'pn-jname', LAID[k].name), h('span', 'pn-jwhat', ITEMS[LAID[k].weapon].desc)));
+    }
+    for (const k of ids) {
+      const on = majors.includes(k), used = LAID[laid].skill === k;
+      const b = btn('pn-mskill' + (on ? ' is-major' : '') + (lit === 'skill:' + k ? ' is-on' : ''), null, () => toggle(k)); b.dataset.id = k;
+      add(list, add(b, h('span', 'pn-mname', SKILLS[k].name + (used ? ' ❦' : '')), h('span', 'pn-mkind', on ? 'major' : 'minor'), h('span', 'pn-mnum', String(on ? START.major : START.minor))));
+    }
+    go.classList.toggle('is-on', lit === 'begin'); out.classList.toggle('is-on', lit === 'back');
+    tally.textContent = majors.length === 5 ? 'Five chosen. ❦ is the skill of what is laid on you.' : majors.length + ' of five chosen. Choose ' + (5 - majors.length) + ' more.';
+  }
+  /* one step of the light. Down off the foot of a column is Begin; up off the head of one is the name */
+  const move = (code) => {
+    const col = lit.startsWith('laid:') ? 'laid' : lit.startsWith('skill:') ? 'skill' : 'foot', rows = COLS[col], i = rows.indexOf(lit), up = code === 'ArrowUp', dn = code === 'ArrowDown';
+    if (col === 'foot') { if (up) lit = COLS[from][COLS[from].length - 1]; else if (!dn) lit = lit === 'begin' ? 'back' : 'begin'; }
+    else if (dn) { if (i < rows.length - 1) lit = rows[i + 1]; else { from = col; lit = 'begin'; } }
+    else if (up) { if (i > 0) lit = rows[i - 1]; else { field.focus(); field.select(); } }
+    else if (col === 'laid' && code === 'ArrowRight') lit = COLS.skill[Math.min(i * 2, COLS.skill.length - 1)];
+    else if (col === 'skill' && code === 'ArrowLeft') lit = COLS.laid[Math.min(i >> 1, COLS.laid.length - 1)];
+    else return;
+    say('ui_tick'); draw();
+  };
+  field.addEventListener('keydown', (e) => { if (isEnter(e)) { e.preventDefault(); begin(); } else if (e.code === 'ArrowDown') { e.preventDefault(); field.blur(); lit = COLS.laid[0]; say('ui_tick'); draw(); } });
+  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'Who Lies Here'), orn('✦'),
+    add(h('div', 'pn-newname'), h('span', null, 'By what name?'), field),
+    add(h('div', 'pn-mcols'),
+      add(h('div', 'pn-mcol'), h('div', 'pn-gh', 'What is laid on you'), things,
+        h('div', 'pn-gh', 'People, build and face'), h('p', 'pn-mhelp', 'Not made yet. Their place on this sheet is here.')),
+      add(h('div', 'pn-mcol'), h('div', 'pn-gh', 'Your skills'),
+        h('p', 'pn-mhelp', 'Five are your majors: they begin at ' + START.major + ' and are learned a quarter faster. The rest are your minors and begin at ' + START.minor + '. A rise in any of them counts toward your level.'), list, tally)),
+    add(h('nav', 'pn-mfoot'), go, out)),
+    h('p', 'pn-tfoot', buildTag()));
+  draw();
+  return {
+    el,
+    show() { lit = 'begin'; from = 'skill'; draw(); },
+    key(e) { if (isEnter(e)) { if (!e.repeat) pick(lit); return true; } if (/^Arrow/.test(e.code)) { move(e.code); return true; } return false; },
+  };
 };
 
 BUILD.death = () => {
@@ -786,7 +847,7 @@ function openPanel(name, arg) {
   const v = view(k);
   for (const o in V) V[o].el.hidden = o !== k;
   cur = name;
-  root.className = 'pn is-open' + (name === 'title' || name === 'jumps' || (name === 'settings' && setRet === 'title') ? ' is-dark' : '') + (name === 'death' ? ' is-dead' : '');
+  root.className = 'pn is-open' + (name === 'title' || name === 'make' || name === 'jumps' || (name === 'settings' && setRet === 'title') ? ' is-dark' : '') + (name === 'death' ? ' is-dead' : '');
   root.setAttribute('data-panel', name);
   v.show(isTab(name) ? name : arg);
   G.paused = true; Input.release();
@@ -794,7 +855,7 @@ function openPanel(name, arg) {
   if (prev !== name) G.emit('panel', name);
 }
 function closePanel() {
-  if (!root || !cur || cur === 'title' || cur === 'death' || cur === 'jumps') return;
+  if (!root || !cur || cur === 'title' || cur === 'make' || cur === 'death' || cur === 'jumps') return;
   if (cur === 'settings' && setRet === 'title') { openPanel('title'); return; }
   hideAll();
   G.paused = false; Input.capture(); say('ui_close'); G.emit('panel', null);
@@ -805,6 +866,7 @@ function goBack() {
   if (cur === 'settings') { if (setRet) openPanel(setRet); else closePanel(); return; }
   if (cur === 'book') { if (bookRet) openPanel(bookRet); else closePanel(); return; }
   if (cur === 'title') { V.title.back(); return; }
+  if (cur === 'make') { openPanel('title'); return; }
   if (cur === 'pause' && V.pause.back()) return;
   closePanel();
 }
@@ -856,7 +918,7 @@ export const Panels = {
     if (leftAt) { if (G.started || cur) leftAt = 0; else if (performance.now() - leftAt > 1500) { leftAt = 0; openPanel('title', 'lost'); } }
     if (cur) {
       // a leaf lies open: the world waits and the mouse is free, whatever else was closed around it
-      if (!G.paused && cur !== 'title' && cur !== 'death') G.paused = true;
+      if (!G.paused && cur !== 'title' && cur !== 'make' && cur !== 'death') G.paused = true;
       if (Input.locked) Input.release();
     }
     const esc = Input.pressed('pause') && performance.now() - autoAt > 350;
