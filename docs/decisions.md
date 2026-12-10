@@ -5,6 +5,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The Warden's lunges never landed (his note); kinds of harm and the ragdolls pass (his taps, 2026-12-10)
+**The note.** On the control room's notes, passed on by the session that keeps it.
+
+Michael: "The warden of the north door cannot hit the player with any of its lunge attacks. The mace / maul / greathammer it carries is too high when it's being thrust, so it never makes contact." (2026-12-10, 04:22:12 UTC, a note on the control room) *The session's readings:* (1) A fault in play, mended in Session 3202 under his standing word on fixes from his notes, as that session gave it ("each merging itself when its checks pass"). (2) Measured before it was mended: at one standing still, the lunge and the backhand never landed, and had not since the rebuild's first commit; nothing of that night caused it. (3) He says the weapon is too high, and it was. The mend is the thrust's line (the Warden aims down at a man), not the test of what a blow meets. (4) The keeper's fight is harder for it; the numbers are in `docs/devlog/3202.md` and nothing was offset.
+
+Michael: **Looks right**, no note (2026-12-10, 04:22:31 UTC, card `looks/3200-kinds-of-harm`). The four kinds of harm, the grey and gold numbers and the dull sound stand as Session 3200 built them.
+
+Michael: **Looks right**, no note (2026-12-10, 04:23:58 UTC, card `looks/3198-ragdolls`, the places builder's). The ragdolls stand as Session 3198 built them; backlog 1.9 waits only on his verdict on the death music's card.
 ### Enemies by place: the plan's item 1.10 as the next work, each piece landing on green (a local session, 2026-12-10)
 **The question.** Asked in chat by the session that keeps his control room, at about 03:31 and 03:33 UTC on 10 Dec: "Start the builder on enemies by place (plan item 1.10: a danger tier per region and floor, loot following the tier, nothing growing with your level), each piece landing on green (my pick), or not yet?"
 
