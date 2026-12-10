@@ -31,11 +31,18 @@ try {
     && w.weapon === 'iron_sword' && w.shield === 'round_shield' && w.stage === 10 && w.journal >= 5 && w.full, JSON.stringify(w));
 
   const dead = await page.evaluate(() => {
-    const p = G.player, at = [p.pos.x, p.pos.z]; G.go(3, -120, 0); G.run(4, 1 / 30); p.hp = 1; p.onDie(null, 0, 0); G.run(30, 1 / 30);
-    const was = p.dead; G.emit('respawn'); G.run(90, 1 / 30);
-    return { was, dead: p.dead, back: Math.hypot(p.pos.x - at[0], p.pos.z - at[1]) < 3, hp: p.hp === p.hpMax, zone: G.zone };
+    /* and the music (backlog 1.9): asked for by place while you live, broken off at your death and not asked for while
+       you lie there, asked for again when you rise. No sound plays in a test, so what is asked of it is what is read */
+    const snd = G.sound, was0 = Object.getOwnPropertyDescriptor(snd, 'ready'), music = snd.music, asked = [];
+    Object.defineProperty(snd, 'ready', { get: () => true, configurable: true }); snd.music = function (m, cut) { asked.push(m + (cut ? '!' : '')); return music.call(snd, m, cut); };
+    const p = G.player, at = [p.pos.x, p.pos.z]; G.go(3, -120, 0); G.run(34, 1 / 30); const alive = asked[asked.length - 1]; asked.length = 0;
+    p.hp = 1; p.onDie(null, 0, 0); const broke = asked.join(); G.run(30, 1 / 30); const lying = [...new Set(asked)].join();
+    const was = p.dead; asked.length = 0; G.emit('respawn'); G.run(90, 1 / 30); const risen = asked[asked.length - 1];
+    snd.music = music; Object.defineProperty(snd, 'ready', was0);
+    return { was, dead: p.dead, back: Math.hypot(p.pos.x - at[0], p.pos.z - at[1]) < 3, hp: p.hp === p.hpMax, zone: G.zone, alive, broke, lying, risen };
   });
-  t.check('dying in a jump begins it again', dead.was && !dead.dead && dead.back && dead.hp && dead.zone === 'gate', JSON.stringify(dead));
+  t.check('dying in a jump begins it again; the music breaks off at the death and is taken up when you rise', dead.was && !dead.dead && dead.back && dead.hp && dead.zone === 'gate'
+    && /^(gate|boss)$/.test(dead.alive) && dead.broke === 'none!' && dead.lying === 'none!,none' && /^(gate|boss)$/.test(dead.risen), JSON.stringify(dead));
 
   const all = await page.evaluate(async () => {
     const { JUMPS } = await import('/src/game/jumps.js'), out = [];

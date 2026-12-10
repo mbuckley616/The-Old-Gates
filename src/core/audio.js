@@ -848,14 +848,16 @@ const MOODS = {
   gate:    { step: 1,            wet: 0.75, tick: tickGate },
   boss:    { step: 60 / 126 / 3, wet: 0.24, tick: tickCombat, heavy: true },
 };
-const MOOD_KEYS = Object.keys(MOODS);
+const MOOD_KEYS = Object.keys(MOODS), CUT = 0.03;
 
-function setMood() {
+// One mood gives way to the next over a couple of seconds. `cut` is a break: whatever is sounding, a mood on its way
+// out included, stops in a tenth of a second, and only what the hall already holds rings on (your own death, 1.9)
+function setMood(cut) {
   const now = ctx.currentTime;
   for (const k of MOOD_KEYS) {
     const m = MOODS[k], on = k === moodWant;
     if (on && !m.on) { m.i = 0; m.s = {}; m.next = now + 0.1; }
-    if (on !== m.on) m.in.gain.setTargetAtTime(on ? 1 : 0, now, 0.8);
+    if (on !== m.on || (cut && !on)) m.in.gain.setTargetAtTime(on ? 1 : 0, now, cut && !on ? CUT : 0.8);
     m.on = on;
   }
 }
@@ -945,12 +947,13 @@ export const Sound = {
     safe(() => { for (const k of AMB_KEYS) ambWant[k] = clamp(num(mix && mix[k], 0), 0, 1); if (ctx) applyAmbience(); });
   },
 
-  // 'none' | 'title' | 'vale' | 'village' | 'combat' | 'gate' | 'boss'. Anything else is 'none'.
-  music(mood) {
+  // 'none' | 'title' | 'vale' | 'village' | 'combat' | 'gate' | 'boss'. Anything else is 'none'. With `cut` what is
+  // playing breaks off where it is; without, it gives way
+  music(mood, cut) {
     const next = MOOD_KEYS.includes(mood) ? mood : 'none';
-    if (next === moodWant) return;
+    if (next === moodWant && !cut) return;
     moodWant = next;
-    if (ctx) safe(setMood);
+    if (ctx) safe(() => setMood(cut));
   },
 
   // { master, sfx, music, ambience }, each 0..1, any subset.
