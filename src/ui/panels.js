@@ -798,7 +798,7 @@ BUILD.make = () => {
       add(h('div', 'pn-mcol'), h('div', 'pn-gh', 'What is laid on you'), things,
         h('div', 'pn-gh', 'People, build and face'), h('p', 'pn-mhelp', 'Not made yet. Their place on this sheet is here.')),
       add(h('div', 'pn-mcol'), h('div', 'pn-gh', 'Your skills'),
-        h('p', 'pn-mhelp', 'Five are your majors and begin at ' + START.major + '. The rest are your minors and begin at ' + START.minor + '. A rise in any of them counts toward your level.'), list, tally)),
+        h('p', 'pn-mhelp', 'Five are your majors: they begin at ' + START.major + ' and are learned a quarter faster. The rest are your minors and begin at ' + START.minor + '. A rise in any of them counts toward your level.'), list, tally)),
     add(h('nav', 'pn-mfoot'), go, out)),
     h('p', 'pn-tfoot', buildTag()));
   draw();

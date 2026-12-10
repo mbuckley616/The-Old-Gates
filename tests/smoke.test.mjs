@@ -24,7 +24,10 @@ try {
     const arm = c.skills.armour; out.worn = [p.armor, ...[0, 100].map((lv) => { c.skills.armour = [lv, 0]; St.recalc(); return p.armor / St.ITEMS[c.equip.body].armor; })].map((v) => +v.toFixed(4)); out.armour = arm[0];
     c.skills.armour = arm; St.recalc();
     // four rises in a major are not the first level; a rise in a skill that is neither major nor minor counts for nothing; the fifth earns it
-    const rise = (id) => { const s = c.skills[id]; St.gain(id, St.need(s[0]) - s[1] + 1e-6); };
+    // the same practice fills all of a major's bar and four fifths of a minor's (his answer of 10 Dec on what a major is)
+    const bar = (id) => { const s = c.skills[id], was = s[1]; St.gain(id, 1); const d = s[1] - was; s[1] = was; return +d.toFixed(3); };
+    out.learn = [bar('guard'), bar('armour')];
+    const rise = (id) => { const s = c.skills[id]; St.gain(id, (St.need(s[0]) - s[1]) / (c.minors.includes(id) ? St.LEARN.minor : 1) + 1e-6); };
     for (let i = 0; i < 4; i++) rise('speech');
     out.four = { marks: c.marks, due: St.levelDue(), level: c.level };
     c.minors.splice(c.minors.indexOf('bow'), 1); rise('bow'); out.other = c.marks; c.minors.push('bow');
@@ -40,7 +43,7 @@ try {
     G.noDraw = false; return out;
   });
   t.check('the book lists its skills; harm is the weapon’s times 0.6 to 1.4 by skill, and what is worn stops its rating times 0.75 to 1.25', book.ids === 'acrobatics arcana armour athletics blade blunt bow guard hand speech' && book.majors === 5 && book.minors === 5 && book.harm.join() === '0.6,1,1.4' && book.armour === 10 && book.worn.join() === '0.05,0.75,1.25', JSON.stringify(book));
-  t.check('rises among majors and minors earn a level, and a rest takes it', book.four.marks === 4 && !book.four.due && book.other === 4 && book.five.marks === 5 && book.five.due && book.five.level === 1 && book.five.pending === 0
+  t.check('rises among majors and minors earn a level, and a rest takes it; a major is learned a quarter faster than a minor', book.learn.join() === '1,0.8' && book.four.marks === 4 && !book.four.due && book.other === 4 && book.five.marks === 5 && book.five.due && book.five.level === 1 && book.five.pending === 0
     && rested.level === 2 && rested.marks === 0 && rested.pending === 1, JSON.stringify({ book, rested }));
   t.check('the first levels are cheap, and a quest finished pays toward the next', book.cost.join() === '5,6,7,8,9,13,13,14' && rested.side === 2 && rested.story === 5, JSON.stringify({ cost: book.cost, rested }));
 

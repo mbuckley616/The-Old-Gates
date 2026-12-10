@@ -79,8 +79,9 @@ export const armourK = (lv) => 0.75 + 0.5 * Math.min(Math.max(lv, 0), 100) / 100
 export const FIST = 6;
 /* The character you make (backlog 1.1). What is laid on you is yours to choose (Michael's A of 8 Dec 2026): a sword, a
    bow and a quiver of twenty, or an old staff; `skill` is the skill that thing is used by. Five skills are a character's
-   majors and the rest of the ten its minors. A major begins at 15 and a minor at 10, as the slice's did, and that is all
-   that parts them yet. With no choice made a character is the slice's: the sword, and MAJORS */
+   majors and the rest of the ten its minors. A major begins at 15 and a minor at 10, as the slice's did, and a major is
+   learned a quarter faster than a minor (LEARN, below). With no choice made a character is the slice's: the sword, and
+   MAJORS */
 export const LAID = {
   sword: { name: 'A sword', inv: [['rusty_sword', 1]], weapon: 'rusty_sword', skill: 'blade' },
   bow: { name: 'A bow and twenty arrows', inv: [['hunting_bow', 1], ['arrow', 20]], weapon: 'hunting_bow', skill: 'bow' },
@@ -88,6 +89,10 @@ export const LAID = {
 };
 const MAJORS = ['blade', 'guard', 'athletics', 'acrobatics', 'speech'];
 export const START = { major: 15, minor: 10 };
+/* what parts a major from a minor after the first day (his "as picked" of 10 Dec on the sheet's first call, the card's C):
+   a major is learned a quarter faster, and it is made by slowing the minors, so a major is learned as fast as every skill
+   was before. Practice in a minor counts four fifths */
+export const LEARN = { minor: 0.8 };
 // the five majors the sheet opens with: the slice's, with the skill of what is laid on you in Blade's place
 export const majorsFor = (laid) => MAJORS.map((k) => (k === 'blade' && LAID[laid] ? LAID[laid].skill : k));
 
@@ -195,7 +200,7 @@ export function mark(n = 1) {
 }
 export function gain(k, amt) {
   const s = S.c.skills[k]; if (!s || s[0] >= 100) return;
-  s[1] += amt;
+  s[1] += amt * (S.c.minors.includes(k) ? LEARN.minor : 1);
   while (s[1] >= need(s[0]) && s[0] < 100) {
     s[1] -= need(s[0]); s[0]++;
     G.emit('note', SKILLS[k].name + ' ' + s[0], 'skill'); say('skillup');
