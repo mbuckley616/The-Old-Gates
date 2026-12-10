@@ -6,6 +6,7 @@ import { G, say } from '../game/ctx.js';
 import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig.js';
 import { HumanAnim } from './anim.js';
+import { Ragdoll } from './ragdoll.js';
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -107,29 +108,25 @@ class WolfAnim {
     this.phase = r(); this.t = r() * 9; this.pitch = 0; this.fl = 0; this.flv = 0; this.roll = 0; this.hy = 0; this.cr = 0; this.hp = 0; this.np = 0;
     this.hipY = this.b.hips.position.y;
   }
-  flinch(dx, dz, k = 1) { this.flv += 4 * k; }
+  flinch(dx, dz, k = 1) { if (this.rag) return this.rag.kick(dx, dz, k); this.flv += 4 * k; }
   head(out) { return out.setFromMatrixPosition(this.b.head.matrixWorld); }
   update(dt, s) {
     const b = this.b, sc = this.sc, zone = Zones[s.zone || 'vale']; this.t += dt;
-    const v = Math.hypot(s.vx, s.vz) / sc, run = sat((v - 2) / 3.5), dead = s.mode === 'dead';
-    if (!dead && v > 0.2) this.phase = (this.phase + dt * (1.25 + v * 0.36)) % 1;
+    /* dead, a beast is limp (backlog 1.9; actors/ragdoll.js): it goes over onto a flank and its legs lie where they fall */
+    if (s.mode === 'dead') {
+      if (!this.rag) this.rag = Ragdoll.beast(this.rig, s);
+      this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(0, s.yaw, 0); this.roll = 0;
+      this.rag.step(dt, s); return;
+    }
+    this.rag = null;
+    const v = Math.hypot(s.vx, s.vz) / sc, run = sat((v - 2) / 3.5);
+    if (v > 0.2) this.phase = (this.phase + dt * (1.25 + v * 0.36)) % 1;
     const ph = this.phase * TAU, fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);
     const yf = zone.groundAt(s.x + fx * 0.4 * sc, s.z + fz * 0.4 * sc, s.y + 1), yb = zone.groundAt(s.x - fx * 0.4 * sc, s.z - fz * 0.4 * sc, s.y + 1);
     this.pitch = damp(this.pitch, clamp(Math.atan2(yf - yb, 0.8 * sc), -0.5, 0.5), 8, dt);
     let crouch = 0, headP = 0, neckP = 0, tail = -0.45 + Math.sin(this.t * 1.7) * 0.08, roll = 0, snapK = 22;
     const A = s.action;
-    /* a beast's death (backlog 1.9): it goes over onto a side it was not told, gathering speed as it tips, strikes the
-       ground, and lies with its legs and its head where they fell; a few kicks, then still. The rolls are cosmetic */
-    if (dead && !this.D) { const R = Math.random, side = R() < 0.65 ? (s.fall || 1) : -(s.fall || 1); this.D = { side, to: side * (1.35 + R() * 0.3), r: this.roll, w: side * (0.4 + R() * 0.8), legs: [0, 1, 2, 3].map(() => [(R() - 0.5) * 1.1, R() * 0.9]), neck: -0.2 - R() * 0.7, head: (R() - 0.5) * 0.8, kick: 0.6 + R() * 0.8, t: 0 }; }
-    if (!dead) this.D = null;
-    const D = this.D;
-    if (dead) {
-      D.t += dt; tail = -0.9;
-      if (Math.abs(D.r) < Math.abs(D.to)) { D.w += D.side * 14 * Math.sin(Math.abs(D.r) + 0.2) * dt; D.r += D.w * dt; if (Math.abs(D.r) >= Math.abs(D.to)) { D.r = D.to; D.w = -D.w * 0.15; if (Math.abs(D.w) < 0.4) D.w = 0; } }
-      else if (D.w) { D.r += D.w * dt; D.w += D.side * 14 * dt; if (Math.abs(D.r) >= Math.abs(D.to)) { D.r = D.to; D.w = 0; } }
-      roll = D.r; neckP = D.neck; headP = D.head;
-    }
-    else if (s.mode === 'stagger') { crouch = 0.2; headP = -0.7; neckP = -0.3; tail = -1.1; }
+    if (s.mode === 'stagger') { crouch = 0.2; headP = -0.7; neckP = -0.3; tail = -1.1; }
     else if (A) {
       const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.6, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), snap = smooth(d.hit[0] - 0.1, d.hit[0] + 0.02, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.3, t));
       crouch = 0.17 * wind - 0.05 * snap; headP = -0.4 * wind + 0.55 * snap; neckP = -0.35 * wind + 0.4 * snap; tail = 0.25; snapK = 30;
@@ -137,7 +134,7 @@ class WolfAnim {
     else if (s.graze) { neckP = -1.9; headP = -0.25; snapK = 3; }
     else if (v < 0.2) { headP = Math.sin(this.t * 0.4) * 0.15 - 0.1; }
     this.cr = damp(this.cr, crouch, snapK, dt); this.hp = damp(this.hp, headP, snapK, dt); this.np = damp(this.np, neckP, snapK, dt);
-    this.roll = dead ? roll : damp(this.roll, roll, 7, dt);
+    this.roll = damp(this.roll, roll, 7, dt);
     this.flv += (-this.fl * 160 - this.flv * 16) * dt; this.fl += this.flv * dt;
     const lie = Math.abs(this.roll) / 1.5;
     this.root.position.set(s.x, s.y + lie * 0.13 * sc, s.z); this.root.rotation.set(this.pitch * (1 - lie), s.yaw, this.roll);
@@ -146,17 +143,15 @@ class WolfAnim {
     b.hips.rotation.x = Math.sin(ph) * 0.1 * run - this.fl * 0.2; b.spine.rotation.x = -Math.sin(ph) * 0.12 * run + this.cr * 0.5; b.chest.rotation.x = Math.sin(ph + 0.6) * 0.1 * run - this.cr * 0.8;
     b.spine.rotation.y = Math.sin(ph) * 0.07 * sat(v) * (1 - run); b.chest.rotation.y = -Math.sin(ph) * 0.05 * sat(v) * (1 - run);
     let ly = 0;
-    if (s.look && !dead) ly = clamp(angDelta(s.yaw, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -0.9, 0.9);
+    if (s.look) ly = clamp(angDelta(s.yaw, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -0.9, 0.9);
     this.hy = damp(this.hy, ly, 6, dt);
     b.neck.rotation.set(this.np + this.fl * 0.3, this.hy * 0.5, 0); b.head.rotation.set(this.hp - this.np * 0.6, this.hy * 0.5, 0);
     b.tail.rotation.x = tail + Math.sin(ph) * 0.1 * sat(v); b.tail2.rotation.x = tail * 0.4; b.tail.rotation.y = Math.sin(this.t * 3.1) * 0.12 * (s.alert ? 0 : 1);
     const amp = (0.42 + 0.4 * run) * sat(v / 0.7), legs = [['flU', 'flL', 0], ['frU', 'frL', Math.PI * (1 - run) + 0.45 * run], ['hlU', 'hlL', Math.PI], ['hrU', 'hrL', (Math.PI + 0.45) * run]];
     for (const [u, l, off] of legs) {
       const a = ph + off, hind = u[0] === 'h';
-      /* dead, each leg lies where it fell, and the last kicks die away over a second or two */
-      const g = dead ? D.legs[legs.findIndex((q) => q[0] === u)] : null, kick = dead ? Math.sin(D.t * 11 + off * 3) * Math.exp(-D.t * 1.6) * D.kick * sat(D.t * 2 - 0.8) : 0;
-      b[u].rotation.x = dead ? (hind ? -0.3 : 0.3) + g[0] + kick * 0.5 : Math.sin(a) * amp + (hind ? this.cr * 2.2 : -this.cr * 1.6) - b.hips.rotation.x * (hind ? 1 : 0);
-      b[l].rotation.x = dead ? 0.2 + g[1] * (hind ? -1 : 1) + kick * 0.3 : -Math.max(0, Math.cos(a)) * amp * 1.5 * (hind ? 0.8 : 1) + (hind ? -this.cr * 3.4 : this.cr * 2.6);
+      b[u].rotation.x = Math.sin(a) * amp + (hind ? this.cr * 2.2 : -this.cr * 1.6) - b.hips.rotation.x * (hind ? 1 : 0);
+      b[l].rotation.x = -Math.max(0, Math.cos(a)) * amp * 1.5 * (hind ? 0.8 : 1) + (hind ? -this.cr * 3.4 : this.cr * 2.6);
     }
     this.root.updateMatrixWorld(true);
   }
