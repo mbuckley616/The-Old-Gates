@@ -5,6 +5,10 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The draw and the sheath pass; the two-hander was not flat against the back (his tap, 2026-12-10)
+**The question.** None beyond the card itself: his verdict on the card for Session 3191, with his note, passed on by the session that keeps his control room.
+
+Michael: **Not right.** "All look good - just double check the sheath positioning for the two hander. The blade is not flat against the back, its at an angle and doesn't look right." (2026-12-10, 00:40:48 UTC, card `looks/3191-draw-sheath`) The motion and its lengths stand for every weapon. The two-hander's lie was the fault: it had been set from the blade's line alone, which left its flat 60 degrees off the back and the cross standing out behind. Mended in Session 3197: the flat is to the back and the cross along the shoulders, and the blade lies on the cloak and holds it down.
 ### Foes that read: the plan's item 1.8 as the next work, each piece landing on green (a local session, 2026-12-10)
 **The question.** Asked in chat by the session that keeps his control room, at about 00:07 and 00:08 UTC on 10 Dec: "Start the builder on foes that read (plan item 1.8), each piece landing on green (my pick), or wait until you have judged the cards so your notes come first?" It had described 1.8 to him in the backlog's terms (one blow in four heavy, told by its length and a red glow on the weapon's edge; a perfect parry beats the blade aside; about six ordinary blows fell a foe at par; foes hold far enough off to be read; each foe yields to some kinds of harm and shrugs off others) and said: "It would also add the break in the music at your own death, the one thing still owed on deaths with weight."
 

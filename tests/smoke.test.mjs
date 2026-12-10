@@ -278,6 +278,8 @@ try {
     for (const [name, id] of [['sword', was], ['dagger', 'iron_dagger'], ['great', 'iron_greatsword'], ['staff', 'old_staff'], ['bow', 'hunting_bow']]) {
       if (G.S.c.equip.weapon !== id) { St.give(id, 1, true); St.equip(id); }
       calm(false); a = p.anim; const away = !hand(), span = (at(), o.clone());
+      /* a two-hander lies with its flat to the back (his note of 10 Dec): how nearly the blade's flat faces out behind the chest, 1 when it does */
+      if (name === 'great') out.flat = +Math.abs(new THREE.Vector3(1, 0, 0).applyQuaternion(a.item.quaternion).z).toFixed(3);
       const d = far(80, () => p.sheath(true)), inHand = hand() && a.draw === 1; span.sub(o);
       const s = far(100, () => p.sheath(false)), back = !hand() && a.draw === 0;
       /* out for a fight and left alone, it goes back of itself by the same road */
@@ -291,8 +293,8 @@ try {
     calm(false); if (G.S.c.equip.weapon !== was) St.equip(was); for (const id of ['iron_dagger', 'iron_greatsword', 'old_staff', 'hunting_bow']) St.take(id, 1);
     near.forEach((x, i) => { x.sight = saw[i]; }); p.hp = p.hpMax; G.run(10, 1 / 60); return out;
   });
-  t.check('a weapon is seen to come out and go back, at the hip and across the back, never jumping from the one to the other, and a blow does not wait for it',
-    Object.values(drawn.far).length === 5 && Object.values(drawn.far).every((v) => v[0] < 0.2 && v[1] < 0.2 && v[2] < 0.2 && v[3] > 0.3 && v[4])
+  t.check('a weapon is seen to come out and go back, at the hip and across the back, never jumping from the one to the other, and a blow does not wait for it; a two-hander lies with its flat to the back',
+    drawn.flat > 0.98 && Object.values(drawn.far).length === 5 && Object.values(drawn.far).every((v) => v[0] < 0.2 && v[1] < 0.2 && v[2] < 0.2 && v[3] > 0.3 && v[4])
     && Object.values(drawn.blow).length === 3 && Object.values(drawn.blow).every((v) => v[0] && v[1] === 1 && v[2] === 1 && v[3]), JSON.stringify(drawn));
 
   // a foe's turns are its own (Session 3173): when it looks up, which way it circles, where it wanders, the breath its hands

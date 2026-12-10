@@ -3,7 +3,7 @@
 import { lambert, U } from '../render/shared.js';
 
 const V3 = THREE.Vector3;
-const _p = new V3(), _c = new V3(), _h = new V3(), _w = new V3(), _n = new V3(), _x = new V3();
+const _p = new V3(), _c = new V3(), _h = new V3(), _w = new V3(), _n = new V3(), _x = new V3(), _y = new V3();
 const W = 6, H = 8;
 export class Cape {
   constructor(rig, o = {}) {
@@ -23,6 +23,8 @@ export class Cape {
     this.acc = 0;
     // 0 hung, 1 spread: a glider holds the hem out in both hands, and the cloak is the wing (actors/player.js)
     this.spread = 0;
+    // what is slung over it, if anything: { at, dir } on the chest's axes (a two-hander across the back, actors/anim.js)
+    this.under = null;
   }
   pin(i, out) { const u = (i / (W - 1)) * 2 - 1; return out.set(u * this.wide * (1 + this.spread * 0.9), 0.2 - 0.035 * u * u, 0.128 - 0.07 * u * u).applyMatrix4(this.rig.bones.chest.matrixWorld); }
   reset() {
@@ -40,7 +42,11 @@ export class Cape {
     // a glider's cloak lies over the back. Spread, nothing of it over the trunk may come before the plane of the back:
     // the body pushes cloth out of itself by the nearest way, and for a hem stretched from hand to hand under a lying
     // body that way was the front, so the cloak hung under the chest (his note of 9 Dec, Session 3176)
-    const e = b.chest.matrixWorld.elements; _n.set(e[8], e[9], e[10]).normalize(); _x.set(e[0], e[1], e[2]).normalize();
+    const e = b.chest.matrixWorld.elements; _n.set(e[8], e[9], e[10]).normalize(); _x.set(e[0], e[1], e[2]).normalize(); _y.set(e[4], e[5], e[6]).normalize();
+    /* a blade slung across the back lies on the cloak and holds it down: the cloth for a hand's breadth either side of
+       the blade's line is kept under the blade, and eases free beyond that. (His note of 10 Dec on the two-hander: laid
+       flat, the blade was half sunk in a cloak that the body holds a hand's breadth off the back) */
+    const un = this.under, ux = un ? un.dir[0] : 0, uy = un ? un.dir[1] : 0, ul = Math.hypot(ux, uy) || 1;
     while (this.acc >= 1 / 90) {
       const h = 1 / 90; this.acc -= h; const gust = (0.5 + 0.5 * Math.sin(t * 2.3 + p[0] * 0.7)) * wind.z;
       for (let k = W; k < this.n; k++) {
@@ -62,12 +68,27 @@ export class Cape {
         }
         // off the body: the chest, the hips, the thighs
         for (let k = W; k < this.n; k++) {
-          const a = k * 3;
-          this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, 0.2 * sc); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, 0.215 * sc); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, 0.2 * sc);
+          const a = k * 3; let w = 0, lim = 0;
+          if (un) {
+            /* how nearly under the blade this point is (1 on its line, 0 a hand's breadth and more to the side), and
+               how far out from the chest it may then be: under the blade no farther than the blade's inner face,
+               easing to free at the side. The body's own push is drawn in by as much, or the two would fight and the
+               cloth be squeezed out sideways from between them */
+            const dx = p[a] - _c.x, dy = p[a + 1] - _c.y, dz = p[a + 2] - _c.z, lx = (dx * _x.x + dy * _x.y + dz * _x.z) / sc - un.at[0], ly = (dx * _y.x + dy * _y.y + dz * _y.z) / sc - un.at[1];
+            const along = (lx * ux + ly * uy) / ul, side = Math.abs(lx * uy - ly * ux) / ul;
+            if (along > -0.15 && along < 1.6) { w = 1 - Math.min(1, Math.max(0, (side - 0.09) / 0.09)); lim = un.at[2] + along * un.dir[2] / ul - 0.03 + (1 - w) * 0.08; }
+          }
+          const cut = 0.085 * w * sc;
+          this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, 0.2 * sc - cut); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, 0.215 * sc - cut); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, 0.2 * sc - cut);
           if (sp > 0.02) {
             const dx = p[a] - _c.x, dy = p[a + 1] - _c.y, dz = p[a + 2] - _c.z, u = Math.min(1, Math.max(0, (Math.abs(dx * _x.x + dy * _x.y + dz * _x.z) / sc - 0.2) / 0.14));
             const need = (0.12 * sc - (dx * _n.x + dy * _n.y + dz * _n.z)) * sp * (1 - u * u * (3 - 2 * u));
             if (need > 0) { p[a] += _n.x * need; p[a + 1] += _n.y * need; p[a + 2] += _n.z * need; }
+          }
+          if (w > 0) {
+            /* and no nearer the chest than the back itself, which the smaller push no longer answers for */
+            const d = (p[a] - _c.x) * _n.x + (p[a + 1] - _c.y) * _n.y + (p[a + 2] - _c.z) * _n.z, over = d - lim * sc, short = ((lim - (1 - w) * 0.08 - 0.014) * sc - d) * w, m = over > 0 ? -over : short > 0 ? short : 0;
+            if (m) { p[a] += _n.x * m; p[a + 1] += _n.y * m; p[a + 2] += _n.z * m; }
           }
           const gy = this.floor; if (gy !== undefined && p[a + 1] < gy + 0.03) p[a + 1] = gy + 0.03;
         }

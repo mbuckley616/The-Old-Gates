@@ -61,6 +61,16 @@ const NUM = ['rw', 'lw', 'twist', 'lean', 'bend', 'crouch', 'curl', 'aR', 'aL', 
    it out inside its own wind-up. None of it is a rule of play: the weapon is drawn, for every rule, the moment it is
    asked for, as it was. First guesses, all */
 const DRAW = 0.5, SHEATH = 0.7, QUICK = 0.12, REACH = 0.42, GRIP = [0.3, 0.44], TURN = [0.44, 0.9], SLUNG = [0.3, 0.84];
+/* How a two-hander lies on the back, on the chest's own axes (x to the right hand, y up, z out behind): the blade down
+   and across from the right shoulder, and the flat of it to the back, so the cross lies along the shoulders. (His note
+   of 10 Dec: "The blade is not flat against the back, its at an angle". The lie had been made from the blade's line
+   alone, which left the flat wherever the shortest turn put it: a third of the way round, the cross standing out
+   behind.) GREAT_BACK is where the grip rides and the way the point goes; a cloak is held under it (actors/cape.js) */
+export const GREAT_BACK = { at: [0.2, 0.26, 0.16], dir: [-0.5, -0.86, 0.045] };
+const GREAT_LIE = (() => {
+  const z = new V3(...GREAT_BACK.dir).normalize().negate(), out = new V3(0, 0, 1), x = out.addScaledVector(z, -out.dot(z)).normalize();
+  return new QT().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, new V3().crossVectors(z, x), z));
+})();
 // turns one unit direction toward another by `t` of the angle between them
 const veer = (out, a, b, t) => { _q.setFromUnitVectors(a, b); _qi.identity().slerp(_q, t); return out.copy(a).applyQuaternion(_qi); };
 // turns a point about the line across the body at height `h`, upward by `a`
@@ -103,8 +113,8 @@ export class HumanAnim {
     const u = it.userData;
     /* a bow is slung across the back */
     if (u.bow) { _cp.set(0.03, 0.1, 0.135); _cq.setFromEuler(_E.set(0, 0, 0.6, 'XYZ')); return this.b.chest; }
-    /* a two-hander goes across the back too, its hilt over the right shoulder */
-    if (u.great) { _cp.set(0.2, 0.26, 0.16); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.5, -0.86, 0.06).normalize()); return this.b.chest; }
+    /* a two-hander goes across the back too, its hilt over the right shoulder and its flat against the back */
+    if (u.great) { _cp.set(...GREAT_BACK.at); _cq.copy(GREAT_LIE); return this.b.chest; }
     /* a staff is too long for the hip: it goes across the back, its head over the right shoulder */
     if (u.staff) { _cp.set(0, -0.12, 0.16); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(0.55, 0.82, 0.1).normalize()); return this.b.chest; }
     _cp.set(-0.18, 0.05, 0.03); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.12, -0.9, 0.42).normalize()); return this.b.hips;
