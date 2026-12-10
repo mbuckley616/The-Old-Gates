@@ -527,10 +527,15 @@ function buildNight(root) {
   out.push(loopSrc(NOISE.pink, gainTo(0.06, biq('lowpass', 500, 0.3, root))));
   return out;
 }
+/* HUM: how much of the hum and the rumble under the ground reaches the mix. It was 1, and by the meter the loudest thing
+   in the game that plays without stopping: level with the dead's groan at eight metres and 17 dB over your own footstep
+   on stone. Now it is level with that footstep, as the river on its bank is with a footstep on grass (his "Yes, bring
+   it down", 9 Dec). A first guess; halfway back is 0.375. The drips do not pass through it and are as they were */
+const HUM = 0.14;
 function buildCave(root) {
-  const hum = gainTo(0.35, root);
+  const bed = gainTo(HUM, root), hum = gainTo(0.35, bed);
   const out = [[36.71, 0.5], [73.6, 0.3], [110.3, 0.1]].map(([f, level]) => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gainTo(level, hum)); o.start(); return o; });
-  out.push(loopSrc(NOISE.brown, biq('lowpass', 160, 0.5, gainTo(0.8, root))), lfo(0.05, 0.12, hum.gain));
+  out.push(loopSrc(NOISE.brown, biq('lowpass', 160, 0.5, gainTo(0.8, bed))), lfo(0.05, 0.12, hum.gain));
   return out;
 }
 function buildFire(root) {
