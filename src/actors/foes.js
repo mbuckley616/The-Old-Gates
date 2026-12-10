@@ -13,7 +13,7 @@ import { Shots } from '../game/shots.js';
 import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, give, earn, flag } from '../game/state.js';
-import { SITES, HALL } from '../world/layout.js';
+import { SITES, HALL, tierAt } from '../world/layout.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 // who a foe goes for. Alone, that is you.
@@ -206,7 +206,7 @@ export class Foe extends Actor {
     super({ ...k, ...o, team: 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
     /* how far its head stands out before its middle, in metres at its own scale: a blow through the head counts (combat.js, `sweep`) */
     this.nose = k.nose || 0;
-    this.k = k; this.type = o.kind; this.name = k.name; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 };
+    this.k = k; this.type = o.kind; this.name = k.name; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.tier = tierAt(o.zone || 'vale', o.x, o.z);
     this.sight = k.sight; this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
     this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
     /* its turns: when it first looks up, which way it circles and for how long, where it wanders. One stream a foe and a

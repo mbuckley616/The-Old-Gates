@@ -5,6 +5,10 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### Enemies by place: the plan's item 1.10 as the next work, each piece landing on green (a local session, 2026-12-10)
+**The question.** Asked in chat by the session that keeps his control room, at about 03:31 and 03:33 UTC on 10 Dec: "Start the builder on enemies by place (plan item 1.10: a danger tier per region and floor, loot following the tier, nothing growing with your level), each piece landing on green (my pick), or not yet?"
+
+Michael: "Yes, enemies by place" (2026-12-10, about 04:16 UTC, in chat; passed on by that session to the one that builds it). The scope, as that session gave it: backlog 1.10 as it reads on main, and nothing else of stage 1. *The session's readings:* (1) The tiers the plan names for the vale are his and were built as data in Session 3201 (the vale 1; the Greywood and the watchtower 2; inside the North Door 2, a floor below it 3). (2) What a tier does to a foe's numbers and to loot is not in his go. The answers he gave for the old game on this (a tier per region plus the floor, 16 Oct; the home ring, #2273; the tier sets the metal, #394) are not taken as a spec for this one: the vale was measured as it stands and the question is put to him with "as built" as an option (Session 3201's `### Decision`). Until he answers, nothing in play reads a tier.
 ### Foes that read: blows to fall, what one perfect parry opens, and kinds of harm (his taps, 2026-12-10)
 **The question.** Three cards on the control room, put by the session that keeps it, from the three questions under `### Decision` in `docs/devlog/3194.md`. Each line below is his tap, passed on by that session with the option as he read it.
 

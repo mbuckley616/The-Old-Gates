@@ -44,5 +44,16 @@ export const MARKS = {
   village: { x: -40, z: 150 }, gate: SITES.gate, den: SITES.den, ruin: SITES.ruin, sigil: { x: 0, z: -252, zone: 'gate' }, hall: { x: 0, z: -40, zone: 'gate' },
 };
 for (const k in FOLK) MARKS[k] = FOLK[k];
+/* How dangerous a place is, from 1 (the plan's item 1.10, Michael's of 7 Dec 2026): the vale is the home ring, 1; the
+   Greywood and the old watchtower are 2; inside the North Door is 2, and each floor below it one more. A foe and a
+   chest are of the tier where they stand, and nothing is of the character's level. The plan fixes the tiers; what a
+   tier does to a foe's numbers or to what a chest holds is not decided, so nothing in play reads it yet (Session
+   3201). The two rings are first guesses: the wood's is about its den and leaves the road north and the glade out */
+export const TIERS = { vale: 1, gate: 2, rings: [{ name: 'the Greywood', x: SITES.den.x, z: SITES.den.z, r: 90, tier: 2 }, { name: 'the Old Watchtower', x: SITES.ruin.x, z: SITES.ruin.z, r: 75, tier: 2 }] };
+export function tierAt(zone, x, z, floor = 0) {
+  let t = TIERS[zone] || 1;
+  if (zone === 'vale') for (const q of TIERS.rings) if (Math.hypot(x - q.x, z - q.z) < q.r) t = Math.max(t, q.tier);
+  return t + floor;
+}
 // the hall inside the gate has its own ground: x across (-13..13), z from 0 at the door down to -260
 export const HALL = { w: 26, len: 262, wardenZ: -214, sigilZ: -252, doorZ: -4 };
