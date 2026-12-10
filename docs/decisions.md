@@ -5,6 +5,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### Bram's hand-over: a forge hammer, to everyone, and why (his answer in chat, 2026-12-10)
+**The question.** His B on `decisions/bram-five` ("Bram hands you something heavy", below) left three things his to pass before anything was built: what Bram hands over, who gets it, and Bram's line. The session that keeps his control room put them as three cards, each with a marked pick (`decisions/bram-what`, `decisions/bram-who`, `decisions/bram-line`), and then asked him in chat: "Pass Bram's hand-over and the sheet's five calls as picked, or tap each on your control room?"
+
+Michael: "Yes, as picked" (2026-12-10, about 17:14 UTC, in chat; he tapped no card and wrote no note). *Read against each card's marked pick as the cards stood when he answered, by the session that keeps his control room, not his words:* (1) **What: A.** A smith's hammer, yours to keep: weight, harm 9 (a first guess), worth 8 gold, a small shape of its own, shown to him by a jump-in. (2) **Who: A.** Everyone, whatever they carry. (3) **The line: A**, as written: "Not with that, you won’t. Here. It’s a forge hammer and it’s never been anything else. But those things are old mail with nothing left inside to bleed, and an edge only skates on them. Break them." Said after "Five. Done." and before the directions he gives now, which stay. (4) The name and the line in the pack as the card gave them: Smith's Hammer; "A square iron head on a short ash haft, its face worn bright. It has moved hotter things than whatever you mean it for." *Not asked, so not built:* Bram's reward for one who carries a bow or a staff, which stays an iron sword and 50 gold. Built in Session 3206 (jumps `forge`, `nave-hammer`). The sheet's five calls, answered by the same words, are recorded with the sheet's own session.
+
 ### One death screen, not two (his verdict on the death music's card, 2026-12-10)
 **The card.** `looks/3195-death-music` on the control room, put by the session that keeps it, for Session 3195 (the music breaks off at your death).
 

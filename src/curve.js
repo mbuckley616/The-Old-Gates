@@ -29,8 +29,8 @@ export const FIGHTER = { strikes: 2, roll: 0.45, guard: 0.3, sprint: 0.5, seed: 
 const NAVE = (a, b) => Array.from({ length: b - a }, (_, i) => ['fight', 'hall:' + (a + i)]);
 const ROAD_WOLVES = [['fight', 'road:0'], ['fight', 'road:1']];
 export const ROUTE = [
-  ['down to the village', [['road', 420], ['stage', 'out_of_dark', 100], ['trade', 2], ['stage', 'first_blood', 10]]],
-  ['Bram’s five', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ...NAVE(0, 5), ['zone', 'vale'], ['road', 660],
+  ['down to the village', [['road', 420], ['stage', 'out_of_dark', 100], ['trade', 2], ['stage', 'first_blood', 10], ['give', 'smith_hammer', 1]]],
+  ['Bram’s five', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ['hold', 'smith_hammer'], ...NAVE(0, 5), ['zone', 'vale'], ['road', 660],
     ['stage', 'first_blood', 100], ['wear', 'iron_sword'], ['stage', 'strange_markings', 5], ['trade', 3], ['rest']]],
   ['the old wolf', [['stage', 'grey_wheat', 10], ['road', 490], ...[0, 1, 2, 3].map((i) => ['fight', 'den:' + i]), ['fight', 'alpha'], ['road', 490],
     ['stage', 'grey_wheat', 100], ['wear', 'round_shield'], ['wear', 'leather_jerkin'], ['trade', 4], ['rest']]],
@@ -38,8 +38,8 @@ export const ROUTE = [
     ['road', 650], ['take', 'strongbox', 1], ['stage', 'strongbox', 100], ['trade', 3], ['rest']]],
   ['Mira’s moonwort', [['stage', 'moonwort', 10], ['road', 300], ['give', 'moonwort', 6], ['take', 'moonwort', 6], ['stage', 'moonwort', 100],
     ['stage', 'strange_markings', 10], ['trade', 4], ['rest']]],
-  ['the nave, to the keeper', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ...NAVE(0, 9)]],
-  ['the keeper', [['fight', 'warden'], ['sigil', 'seal'], ['zone', 'vale'], ['road', 660]]],
+  ['the nave, to the keeper', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ['hold', 'smith_hammer'], ...NAVE(0, 9)]],
+  ['the keeper', [['hold', 'iron_sword'], ['fight', 'warden'], ['sigil', 'seal'], ['zone', 'vale'], ['road', 660]]],
   ['the vale’s end', [['stage', 'strange_markings', 100], ['stage', 'merchant_knows', 10], ['road', 200], ['stage', 'merchant_knows', 20], ['rest']]],
 ];
 
@@ -103,6 +103,8 @@ export function begin(o = {}) {
     stage: (q, s) => setStage(q, s),
     zone: async (name) => { if (G.zone !== name) { showZone(name); await run(20, 1 / 30); } },
     wear: (id) => { give(id, 1, true); equip(id); },
+    /* what Bram hands over is taken up at the North Door and put away for the keeper, who takes all harm alike */
+    hold: (id) => { if (c.equip.weapon !== id) equip(id); },
     give: (id, n) => give(id, n, true),
     take: (id, n) => take(id, n),
     trade: (n) => { for (let i = 0; i < n; i++) gain('speech', 0.5); },

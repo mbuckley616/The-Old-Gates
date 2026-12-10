@@ -10,6 +10,10 @@ export const ITEMS = {
   iron_dagger: { name: 'Iron Dagger', type: 'weapon', mesh: 'dagger', hand: 'dagger', skill: 'blade', dmg: 17, value: 40, desc: 'A hand and a half of Bram’s iron, ground on both edges. It asks you to stand closer than you would like.' },
   wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', hand: 'axe', skill: 'blunt', dmg: 16, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
   iron_mace: { name: 'Iron Mace', type: 'weapon', mesh: 'mace', hand: 'mace', skill: 'blunt', dmg: 15, post: 1.6, value: 60, desc: 'Four flanges on an ash haft. It does less than an edge to flesh and a good deal more to a raised shield.' },
+  /* what Bram puts in your hand when he sends you to the five (his B on Bram's five and his "as picked", 10 Dec): weight,
+     and the least of it. The mace on his shelf does two thirds more and shakes a raised guard harder. The 9 and the 1.3
+     are first guesses */
+  smith_hammer: { name: 'Smith’s Hammer', type: 'weapon', mesh: 'hammer', hand: 'mace', skill: 'blunt', dmg: 9, post: 1.3, value: 8, desc: 'A square iron head on a short ash haft, its face worn bright. It has moved hotter things than whatever you mean it for.' },
   iron_greatsword: { name: 'Iron Greatsword', type: 'weapon', mesh: 'greatsword', hand: 'great', skill: 'blade', dmg: 17, value: 110, desc: 'As long as its bearer is tall, and it wants both hands. Bram made it for a man who did not come back for it.' },
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
   old_staff: { name: 'Old Staff', type: 'weapon', mesh: 'staff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, as tall as you are. One plain mark is cut near its head, by a hand that was not yours.' },
