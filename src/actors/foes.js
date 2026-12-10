@@ -102,6 +102,51 @@ function buildDeer(o) {
   const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
   return { root, mesh, bones: skel.bones, list: skel.list };
 }
+// ---- the boar (backlog 1.11, drawn and put to Michael before it is placed): the wolf's bones again, so the same gait,
+// the same ragdoll and the same tell at the jaw carry it, under a body that is all forequarters. The shoulders stand
+// higher than the rump, the head is carried low and long, a crest of bristle runs from the poll to the loins, and two
+// tusks curl up out of the lower jaw. A big wild boar: 0.95 m at the shoulder, 1.6 m from snout to rump.
+const BOAR_BONES = [
+  ['hips', null, 0, 0.66, 0.4], ['spine', 'hips', 0, 0.72, 0.06], ['chest', 'spine', 0, 0.74, -0.28], ['neck', 'chest', 0, 0.66, -0.5], ['head', 'neck', 0, 0.58, -0.64],
+  ['tail', 'hips', 0, 0.74, 0.6], ['tail2', 'tail', 0, 0.62, 0.66],
+  ['flU', 'chest', 0.12, 0.6, -0.3], ['flL', 'flU', 0.12, 0.3, -0.29], ['frU', 'chest', -0.12, 0.6, -0.3], ['frL', 'frU', -0.12, 0.3, -0.29],
+  ['hlU', 'hips', 0.11, 0.6, 0.42], ['hlL', 'hlU', 0.11, 0.3, 0.48], ['hrU', 'hips', -0.11, 0.6, 0.42], ['hrL', 'hrU', -0.11, 0.3, 0.48],
+];
+export function buildBoar(o = {}) {
+  const f = o.fur || 0x3e342c, d = o.dark || 0x231d19, crest = o.crest || 0x171311, snout = 0x4e3a36, hoof = 0x141010, tusk = 0xd9cdb0;
+  const B = new Builder(BOAR_BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1];
+  B.tube([
+    { p: [0, 0.7, 0.64], ru: 0.07, rv: 0.08, w: ['hips', 1], c: d },
+    { p: [0, 0.68, 0.54], ru: 0.18, rv: 0.24, w: ['hips', 1], c: f },
+    { p: [0, 0.7, 0.34], ru: 0.215, rv: 0.29, w: ['hips', 1], c: f },
+    { p: [0, 0.71, 0.04], ru: 0.23, rv: 0.31, w: ['spine', 1], c: f },
+    { p: [0, 0.74, -0.24], ru: 0.235, rv: 0.33, rvF: 0.29, w: ['chest', 1], c: f },
+    { p: [0, 0.71, -0.44], ru: 0.2, rv: 0.26, w: ['chest', 0.6, 'neck', 0.4], c: d },
+    { p: [0, 0.64, -0.58], ru: 0.155, rv: 0.18, w: ['neck', 0.5, 'head', 0.5], c: d },
+    { p: [0, 0.6, -0.7], ru: 0.12, rv: 0.135, w: H, c: f },
+    { p: [0, 0.56, -0.82], ru: 0.085, rv: 0.09, w: H, c: f },
+    { p: [0, 0.51, -0.94], ru: 0.06, rv: 0.058, w: H, c: d },
+    { p: [0, 0.49, -1.02], ru: 0.052, rv: 0.048, w: H, c: snout, capC: 0x2a1e1c },
+  ], { u: U, v: V, seg: 12 });
+  /* the crest: a mane of bristle along the spine, tallest over the shoulders, swept back */
+  const mane = (z, y, h, w) => ({ p: [0, y, z], ru: 0.028, rv: h, w, c: crest });
+  B.tube([mane(-0.62, 0.79, 0.03, ['neck', 1]), mane(-0.5, 0.95, 0.06, ['chest', 0.5, 'neck', 0.5]), mane(-0.32, 1.06, 0.07, ['chest', 1]), mane(-0.14, 1.06, 0.065, ['chest', 0.5, 'spine', 0.5]), mane(0.06, 1.0, 0.055, ['spine', 1]), mane(0.28, 0.96, 0.045, ['hips', 1]), mane(0.48, 0.9, 0.02, ['hips', 1])], { u: U, v: V, seg: 8 });
+  for (const sx of [1, -1]) {
+    B.box([0.085 * sx, 0.73, -0.7], [0.022, 0.06, 0.04], d, H, 0.5 * sx);
+    B.box([0.075 * sx, 0.64, -0.8], [0.012, 0.01, 0.012], 0x0e0a08, H);
+    /* a tusk out of the lower jaw, curling up and back past the snout */
+    B.tube([{ p: [0.05 * sx, 0.47, -0.93], ru: 0.014, rv: 0.016, w: H, c: tusk }, { p: [0.085 * sx, 0.53, -0.97], ru: 0.011, rv: 0.012, w: H, c: tusk }, { p: [0.1 * sx, 0.6, -0.93], ru: 0.007, rv: 0.007, w: H, c: tusk }, { p: [0.095 * sx, 0.64, -0.88], ru: 0.002, rv: 0.002, w: H, c: tusk }], { seg: 6 });
+    const x = 0.12 * sx, fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL';
+    B.tube([{ p: [x, 0.74, -0.3], ru: 0.08, rv: 0.13, w: ['chest', 0.5, fu, 0.5], c: f }, { p: [x, 0.5, -0.3], ru: 0.07, rv: 0.095, w: [fu, 1], c: d }, { p: [x, 0.3, -0.29], ru: 0.038, rv: 0.042, w: [fu, 0.5, fl, 0.5], c: d }, { p: [x, 0.1, -0.3], ru: 0.03, rv: 0.032, w: [fl, 1], c: d }, { p: [x, 0.035, -0.32], ru: 0.034, rv: 0.04, w: [fl, 1], c: hoof }, { p: [x, 0, -0.32], ru: 0.026, rv: 0.032, w: [fl, 1], c: hoof }], { seg: 7 });
+    B.tube([{ p: [x, 0.72, 0.42], ru: 0.09, rv: 0.15, w: ['hips', 0.5, hu, 0.5], c: f }, { p: [x, 0.48, 0.43], ru: 0.08, rv: 0.11, w: [hu, 1], c: d }, { p: [x, 0.3, 0.48], ru: 0.036, rv: 0.042, w: [hu, 0.5, hl, 0.5], c: d }, { p: [x, 0.1, 0.45], ru: 0.03, rv: 0.032, w: [hl, 1], c: d }, { p: [x, 0.035, 0.43], ru: 0.034, rv: 0.04, w: [hl, 1], c: hoof }, { p: [x, 0, 0.43], ru: 0.026, rv: 0.032, w: [hl, 1], c: hoof }], { seg: 7 });
+  }
+  /* a thin tail with a tuft, hung down */
+  B.tube([{ p: [0, 0.75, 0.6], ru: 0.02, rv: 0.02, w: ['tail', 1], c: d }, { p: [0, 0.64, 0.65], ru: 0.014, rv: 0.014, w: ['tail2', 1], c: d }, { p: [0, 0.54, 0.66], ru: 0.028, rv: 0.028, w: ['tail2', 1], c: crest }, { p: [0, 0.5, 0.66], ru: 0.004, rv: 0.004, w: ['tail2', 1], c: crest }], { seg: 6 });
+  const skel = makeSkeleton(BOAR_BONES), mesh = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
+  mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+  const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
+  return { root, mesh, bones: skel.bones, list: skel.list };
+}
 class WolfAnim {
   constructor(rig, scale, r = Math.random) {
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = scale; rig.root.scale.setScalar(scale);

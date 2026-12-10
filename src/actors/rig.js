@@ -122,12 +122,16 @@ export function bodyMaterial() {
 const mirror = (rings, from, to) => rings.map((r) => ({ ...r, p: [-r.p[0], r.p[1], r.p[2]], w: typeof r.w === 'function' ? r.w : r.w.map((x) => (typeof x === 'string' ? x.replace(from, to) : x)) }));
 
 // A person. spec: { skin, hair, hairStyle, tunic, trousers, boots, leather, bulk, shoulders, skirt:'tunic'|'long'|null, hood, beard, armour, eyes }; and what is
-// worn over it (backlog 1.12): helm, helmC, helmTrim (see helm()), gauntlet, greaves, greavesTrim, each a colour
+// worn over it (backlog 1.12): helm, helmC, helmTrim (see helm()), gauntlet, greaves, greavesTrim, each a colour. For
+// what is no longer a person (backlog 1.11, drawn and put to Michael): hollow, a hood with nothing in it but two slits of
+// that colour (it needs hood); reach, the arms that much longer from the shoulder; claws, three bone claws on each hand;
+// tatters, a long skirt's hem torn into hanging strips of that colour
 export function buildHuman(spec = {}) {
   const s = { skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec };
   const B = new Builder(HUMAN_BONES), k = s.bulk, sh = s.shoulders, ax = 0.2 * sh;
   const defs = HUMAN_BONES.map((d) => d.slice());
-  for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) d[2] *= sh;
+  const RE = s.reach || 1, ry = (y) => (y < 1.435 ? 1.435 - (1.435 - y) * RE : y);
+  for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) { d[2] *= sh; d[3] = ry(d[3]); }
   const T = s.armour ? s.armour : s.tunic, sleeve = s.sleeve || s.tunic;
 
   // torso and neck
@@ -147,19 +151,19 @@ export function buildHuman(spec = {}) {
   ], { seg: 12 });
 
   // head and face, a little larger than life
-  const H = ['head', 1], HS = s.headScale || 1.14;
+  const H = ['head', 1], HS = s.headScale || 1.14, hollow = !!(s.hollow && s.hood), hd0 = hollow ? 0x070606 : s.skin;
   B.xf = (x, y, z) => [x * HS, 1.548 + (y - 1.56) * HS, z * HS];
   B.tube([
-    { p: [0, 1.548, -0.014], ru: 0.02, rv: 0.024, w: H, c: s.skin },
-    { p: [0, 1.565, -0.01], ru: 0.046, rv: 0.056, w: H, c: s.skin },
-    { p: [0, 1.6, -0.005], ru: 0.063, rv: 0.076, w: H, c: s.skin },
-    { p: [0, 1.645, 0], ru: 0.073, rv: 0.088, w: H, c: s.skin },
-    { p: [0, 1.69, 0.004], ru: 0.078, rv: 0.095, w: H, c: s.skin },
-    { p: [0, 1.74, 0.008], ru: 0.075, rv: 0.092, w: H, c: s.skin },
-    { p: [0, 1.782, 0.01], ru: 0.058, rv: 0.074, w: H, c: s.skin },
-    { p: [0, 1.805, 0.01], ru: 0.026, rv: 0.034, w: H, c: s.skin },
+    { p: [0, 1.548, -0.014], ru: 0.02, rv: 0.024, w: H, c: hd0 },
+    { p: [0, 1.565, -0.01], ru: 0.046, rv: 0.056, w: H, c: hd0 },
+    { p: [0, 1.6, -0.005], ru: 0.063, rv: 0.076, w: H, c: hd0 },
+    { p: [0, 1.645, 0], ru: 0.073, rv: 0.088, w: H, c: hd0 },
+    { p: [0, 1.69, 0.004], ru: 0.078, rv: 0.095, w: H, c: hd0 },
+    { p: [0, 1.74, 0.008], ru: 0.075, rv: 0.092, w: H, c: hd0 },
+    { p: [0, 1.782, 0.01], ru: 0.058, rv: 0.074, w: H, c: hd0 },
+    { p: [0, 1.805, 0.01], ru: 0.026, rv: 0.034, w: H, c: hd0 },
   ], { seg: 12 });
-  if (!s.skull) {
+  if (!s.skull && !hollow) {
     B.ellipsoid([0, 1.648, -0.09], [0.013, 0.022, 0.017], s.skin, H, { ws: 6, hs: 4 });
     for (const sx of [1, -1]) {
       B.ellipsoid([0.031 * sx, 1.69, -0.083], [0.012, 0.009, 0.007], s.eyes, H, { ws: 6, hs: 4 });
@@ -169,7 +173,15 @@ export function buildHuman(spec = {}) {
     B.box([0, 1.61, -0.076], [0.017, 0.0028, 0.004], 0x7a4a3c, H);
   }
   const face = (x, y, z) => !(z < -0.028 && y < 1.742 - Math.abs(x) * 0.12);
-  if (s.hood) {
+  if (hollow) {
+    /* deeper and drawn forward, so the dark inside sits back from its rim */
+    B.ellipsoid([0, 1.7, 0.0], [0.118, 0.155, 0.14], s.hood, (x, y) => (y < 1.6 ? ['chest', 0.6, 'head', 0.4] : H), { ws: 12, hs: 8, keep: (x, y, z) => !(z < -0.07 && y < 1.76 && y > 1.55) });
+    B.tube([
+      { p: [0, 1.6, 0.01], ru: 0.115, rv: 0.12, w: ['head', 0.5, 'chest', 0.5], c: s.hood },
+      { p: [0, 1.52, 0.01], ru: 0.18 * sh, rv: 0.135, w: ['chest', 1], c: s.hood },
+      { p: [0, 1.42, 0.005], ru: 0.225 * sh, rv: 0.15, w: ['chest', 1], c: s.hood },
+    ], { seg: 12, cap: false });
+  } else if (s.hood) {
     B.ellipsoid([0, 1.69, 0.016], [0.1, 0.13, 0.118], s.hood, (x, y) => (y < 1.6 ? ['chest', 0.6, 'head', 0.4] : H), { ws: 12, hs: 8, keep: (x, y, z) => !(z < -0.045 && y < 1.77 && y > 1.57) });
     B.tube([
       { p: [0, 1.6, 0.01], ru: 0.1, rv: 0.105, w: ['head', 0.5, 'chest', 0.5], c: s.hood },
@@ -205,7 +217,8 @@ export function buildHuman(spec = {}) {
     { p: [ax, 0.762, -0.006], ru: 0.009, rv: 0.024, w: ['handR', 1], c: s.glove || s.skin },
   ];
   const AK = 1.2 * (s.limb || 1);
-  B.xf = (x, y, z) => [ax + (x - ax) * AK, y, z * AK]; B.tube(armR, { seg: 8 });
+  const claws = (x0) => { if (s.claws) for (const dz of [-0.024, 0, 0.024]) B.tube([{ p: [x0, 0.77, dz - 0.004], ru: 0.008, rv: 0.008, w: [x0 > 0 ? 'handR' : 'handL', 1], c: s.claws }, { p: [x0, 0.71, dz - 0.022], ru: 0.006, rv: 0.006, w: [x0 > 0 ? 'handR' : 'handL', 1], c: s.claws }, { p: [x0, 0.665, dz - 0.05], ru: 0.0015, rv: 0.0015, w: [x0 > 0 ? 'handR' : 'handL', 1], c: s.claws }], { seg: 5 }); };
+  B.xf = (x, y, z) => [ax + (x - ax) * AK, ry(y), z * AK]; B.tube(armR, { seg: 8 }); claws(ax);
   /* a gauntlet's cuff flares over the wrist, a hand's width long */
   const cuffR = s.gauntlet && [
     { p: [ax, 1.0, 0], ru: 0.047 * k, rv: 0.049 * k, w: ['foreR', 1], c: s.gauntlet },
@@ -214,11 +227,11 @@ export function buildHuman(spec = {}) {
     { p: [ax, 0.918, 0], ru: 0.04 * k, rv: 0.042 * k, w: ['foreR', 0.5, 'handR', 0.5], c: s.gauntlet },
   ];
   if (cuffR) B.tube(cuffR, { seg: 8, cap: false });
-  B.xf = (x, y, z) => [-ax + (x + ax) * AK, y, z * AK]; B.tube(mirror(armR, 'R', 'L'), { seg: 8 });
+  B.xf = (x, y, z) => [-ax + (x + ax) * AK, ry(y), z * AK]; B.tube(mirror(armR, 'R', 'L'), { seg: 8 }); claws(-ax);
   if (cuffR) B.tube(mirror(cuffR, 'R', 'L'), { seg: 8, cap: false });
   B.xf = null;
-  B.ellipsoid([ax - 0.012, 0.862, -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handR', 1], { ws: 5, hs: 4 });
-  B.ellipsoid([-ax + 0.012, 0.862, -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handL', 1], { ws: 5, hs: 4 });
+  B.ellipsoid([ax - 0.012, ry(0.862), -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handR', 1], { ws: 5, hs: 4 });
+  B.ellipsoid([-ax + 0.012, ry(0.862), -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handL', 1], { ws: 5, hs: 4 });
   if (s.pauldron) for (const sx of [1, -1]) B.ellipsoid([ax * sx + 0.002 * sx, 1.452, 0], [0.082 * k, 0.05, 0.086 * k], s.pauldron, [sx > 0 ? 'armR' : 'armL', 0.5, 'chest', 0.5], { ws: 8, hs: 5, keep: (x, y) => y > 1.42 });
 
   // legs and boots
@@ -281,6 +294,11 @@ export function buildHuman(spec = {}) {
       { p: [0, 0.17, 0], ru: 0.285 * k, rv: 0.25 * k, w: sideS, c: s.dress || T },
       { p: [0, 0.15, 0], ru: 0.275 * k, rv: 0.24 * k, w: sideS, c: s.trim, capC: 0x18130f },
     ], { seg: 14, cap: 'end' });
+    /* a torn hem: strips of uneven length hung from it, each on the leg nearest it */
+    if (s.tatters) for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), len = 0.05 + ((i * 7) % 5) * 0.022;
+      B.box([c * 0.27 * k, 0.15 - len / 2, sn * 0.23 * k], [0.034, len / 2, 0.006], s.tatters, sideS(c), -a + Math.PI / 2);
+    }
   }
   if (s.apron) B.box([0, 0.86, -0.125 * k], [0.1, 0.2, 0.012], s.apron, ['hips', 0.6, 'thighR', 0.2, 'thighL', 0.2]);
   B.tube([
@@ -297,6 +315,13 @@ export function buildHuman(spec = {}) {
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6); mesh.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh);
+  /* the hollow hood's two slits, on the head's bone, in a colour of their own so the light of them blooms */
+  if (s.hollow && s.hood) {
+    const g = new THREE.BoxGeometry(0.024 * HS, 0.0055 * HS, 0.004), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(s.hollow).multiplyScalar(s.hollowK || 5), toneMapped: false });
+    const eyes = new THREE.Group(), hb = skel.bones.head, hr = skel.rest.head;
+    for (const sx of [1, -1]) { const e = new THREE.Mesh(g, m); e.position.set(0.03 * sx * HS, 1.548 + (1.688 - 1.56) * HS - hr.y, -0.09 * HS - hr.z); e.rotation.z = -0.22 * sx; eyes.add(e); }
+    hb.add(eyes);
+  }
   return { root, mesh, bones: skel.bones, list: skel.list, rest: skel.rest, defs, spec: s };
 }
 
