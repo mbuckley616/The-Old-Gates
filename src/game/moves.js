@@ -250,6 +250,11 @@ const K = {
     [1.20, 0.19, 1.49, 0.08, -0.1, 0.1, -1.0, -0.90, -0.03, 0.04], rest(1.7)],
 };
 // the same move with its wind-up held longer: what a foe does, so that it can be read
+/* A blow from a body far taller than its mark is aimed down at it. The keys are a man's, and a man's thrust is at the
+   height of a man's chest: from the Warden, 3 m tall, that is a thrust over your head, which was seen to pass over and
+   counted for nothing (his note of 10 Dec 2026). From `from` seconds on the hand comes `drop` lower, the weapon's line
+   is tipped `tip` further down, and the body leans and sinks into it; the last key, the return to guard, is left */
+function stoop(keys, from, drop, tip, lean = 0, crouch = 0) { return keys.map((q, i) => { if (q[0] < from || i === keys.length - 1) return q; const c = q.slice(); c[2] -= drop; c[5] -= tip; c[8] += lean; c[9] += crouch; return c; }); }
 function slow(keys, wind, extra, k = 1) { return keys.map((q) => { const c = q.slice(); c[0] = (q[0] <= wind ? q[0] * (wind + extra) / wind : q[0] + extra) * k; return c; }); }
 
 export const MOVES = {
@@ -343,9 +348,9 @@ export const MOVES = {
   d_sweep: { keys: slow(K.heavy, 0.3, 0.5), dur: 2.0, hit: [0.87, 1.05], dmg: 1.2, post: 1.6, lunge: [0.8, 1.0, 1.4], sfx: 'swing_heavy', stop: 0.07, tell: 0.8, range: 2.6, armor: true },
   // the Warden: two hands on a great club
   w_sweep: { keys: slow(K.heavy, 0.3, 0.55, 1.1), dur: 2.3, hit: [1.0, 1.24], dmg: 1.0, post: 2.2, lunge: [0.9, 1.2, 2.2], sfx: 'swing_heavy', stop: 0.1, tell: 0.94, range: 5.2, two: true, armor: true, big: true },
-  w_back: { keys: slow(K.light2, 0.11, 0.5, 1.15), dur: 1.9, hit: [0.76, 0.96], dmg: 0.9, post: 2.0, lunge: [0.66, 0.9, 2.0], sfx: 'swing_heavy', stop: 0.1, tell: 0.7, range: 5.0, two: true, armor: true, big: true },
+  w_back: { keys: slow(stoop(K.light2, 0.17, 0.3, 0.3, 0.1, 0.06), 0.11, 0.5, 1.15), dur: 1.9, hit: [0.76, 0.96], dmg: 0.9, post: 2.0, lunge: [0.66, 0.9, 2.0], sfx: 'swing_heavy', stop: 0.1, tell: 0.7, range: 5.0, two: true, armor: true, big: true },
   w_slam: { keys: slow(K.light3, 0.17, 0.85, 1.1), dur: 2.7, hit: [1.2, 1.36], dmg: 1.5, post: 3.2, lunge: [1.02, 1.3, 2.6], sfx: 'swing_heavy', stop: 0.14, tell: 1.12, range: 5.6, two: true, armor: true, big: true, heavy: true, quake: 5.2 },
-  w_charge: { keys: slow(K.thrust, 0.14, 0.9, 1.1), dur: 2.5, hit: [1.14, 1.5], dmg: 1.2, post: 2.4, lunge: [1.1, 1.5, 11], sfx: 'swing_heavy', stop: 0.12, tell: 1.14, range: 14, minRange: 6.5, two: true, armor: true, big: true },
+  w_charge: { keys: slow(stoop(K.thrust, 0.2, 0.32, 0.36, 0.12, 0.08), 0.14, 0.9, 1.1), dur: 2.5, hit: [1.14, 1.5], dmg: 1.2, post: 2.4, lunge: [1.1, 1.5, 11], sfx: 'swing_heavy', stop: 0.12, tell: 1.14, range: 14, minRange: 6.5, two: true, armor: true, big: true },
 };
 for (const k in MOVES) MOVES[k].name = k;
 
