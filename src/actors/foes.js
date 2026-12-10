@@ -273,6 +273,17 @@ export class Foe extends Actor {
     if (!tg) return; const from = this.anim.hand(-1, new V3()), to = tg.centre(new V3());
     Shots.loose(this, from, Shots.aim(from, to, df.speed, new V3()), df, 1); say('bow_loose', this.pos, 0.8);
   }
+  /* begin a blow at a mark d away: its pace, how long a heavy one is held, how far its step in carries. The one way a
+     foe begins a blow, so that a check throws one exactly as the foe would (Session 3202) */
+  begin(mv, tg, d) {
+    const a = this.startMove(mv); a.rate = this.rate; this.vel.x *= 0.3; this.vel.z *= 0.3; if (mv.shot) say('bow_draw', this.pos, 0.9);
+    /* a heavy blow is told by its length: the wind-up creeps through its last tenth of a second, before the step
+       in, for as long as makes it up, and never less than a quarter second over the blow's own */
+    this.lastHeavy = !!mv.heavy;
+    if (mv.heavy) { const th = Math.min(mv.lunge ? mv.lunge[0] : mv.hit[0], mv.hit[0]) - 0.02, ta = Math.max(0, th - 0.12), more = Math.max(0.25, this.heavyTell - mv.tell); a.hold = [ta, th, (th - ta) / (th - ta + more)]; }
+    if (mv.lunge) { const room = d - tg.radius - this.radius - (mv.reach ? mv.reach * 0.45 : 0.75 * this.scale); a.lungeK = clamp(room / (mv.lunge[2] * this.scale), 0.12, 1); }
+    return a;
+  }
   pickMove(d, tg) {
     const R = rng('ai:' + this.id + ':' + this.swingN), reach = d - tg.radius;
     /* heavy or not is a roll on the foe and the blow's count, never two running: the same fight goes the same way */
@@ -351,14 +362,8 @@ export class Foe extends Actor {
       /* one who shoots looks, four times a second, whether there is a clear line to its mark */
       const rg = k.ranged; if (rg) { this.seeT -= dt; if (this.seeT <= 0) { this.seeT = 0.25; this.clear = Zones[this.zone].sight(this.pos.x, this.pos.y + 1.45, this.pos.z, tg.pos.x, tg.pos.y + 1.2, tg.pos.z); } }
       const mv = this.cool <= 0 && off < 0.55 && this.aiT > 0.3 && (!rg || this.clear) ? this.pickMove(d, tg) : null;
-      if (mv && this.token()) {
-        const a = this.startMove(mv); a.rate = this.rate; this.vel.x *= 0.3; this.vel.z *= 0.3; if (mv.shot) say('bow_draw', this.pos, 0.9);
-        /* a heavy blow is told by its length: the wind-up creeps through its last tenth of a second, before the step
-           in, for as long as makes it up, and never less than a quarter second over the blow's own */
-        this.lastHeavy = !!mv.heavy;
-        if (mv.heavy) { const th = Math.min(mv.lunge ? mv.lunge[0] : mv.hit[0], mv.hit[0]) - 0.02, ta = Math.max(0, th - 0.12), more = Math.max(0.25, this.heavyTell - mv.tell); a.hold = [ta, th, (th - ta) / (th - ta + more)]; }
-        if (mv.lunge) { const room = d - tg.radius - this.radius - (mv.reach ? mv.reach * 0.45 : 0.75 * this.scale); a.lungeK = clamp(room / (mv.lunge[2] * this.scale), 0.12, 1); }
-      } else {
+      if (mv && this.token()) this.begin(mv, tg, d);
+      else {
         // close in; or, waiting a turn, hold off and circle
         const wait = this.cool > 0 || (tokens.size >= (this.boss ? 1 : 2) && !tokens.has(this)), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
         /* one who shoots holds its ground at range, closes only for a clear line, and gives ground to a blade */

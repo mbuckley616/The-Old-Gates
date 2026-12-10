@@ -56,6 +56,30 @@ try {
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
 
+  /* a named foe's blows land (his note of 10 Dec 2026: the Warden's lunge and its backhand passed over your head, and
+     had since the game began). Each blow of the vale's three named foes is begun as the foe begins it, from the near
+     and from the far of its reach, at one standing still before it. Its weapon must meet the body: the slam's quake is
+     left out */
+  const lands = await page.evaluate(() => {
+    const miss = []; let thrown = 0;
+    for (const [jump, id] of [['warden', 'warden'], ['watchtower', 'ruin:chief'], ['greywood', 'alpha']]) {
+      G.jump(jump); G.run(10, 1 / 30);
+      const p = G.player, f = G.foes.find((x) => x.id === id), hx = f.pos.x, hz = f.pos.z;
+      for (const x of G.foes) if (x !== f) { x.sight = 0; x.update = () => {}; x.pos.x += 80; }
+      f.quake = () => {}; f.aggro(); G.run(60, 1 / 60);
+      for (const mv of f.moves) for (const k of [0.2, 0.8]) {
+        const lo = Math.max(0.6, (mv.minRange || 0) - f.radius - p.radius + 0.3), hi = Math.max(lo + 0.5, mv.range * 0.94 - f.radius - 0.2), d = lo + (hi - lo) * k + f.radius + p.radius;
+        f.act = null; f.mode = 'move'; f.release(); f.pos.x = hx; f.pos.z = hz; f.vel.set(0, 0, 0); f.yaw = 0; f.cool = 99;
+        p.act = null; p.mode = 'move'; G.go(hx + f.fx * d, hz + f.fz * d, 0); p.yaw = p.yawTo(f); G.run(4, 1 / 60); f.yaw = f.yawTo(p); f.pos.x = hx; f.pos.z = hz; p.hp = p.hpMax;
+        const a = f.begin(mv, p, f.dist(p)); let n = 0;
+        while (f.act === a && n++ < 400) { if (p.mode !== 'move') { p.mode = 'move'; p.act = null; } p.vel.x = 0; p.vel.z = 0; G.run(1, 1 / 60); }
+        thrown++; if (p.hp >= p.hpMax) miss.push(f.name + ' ' + mv.name + ' from ' + (d - f.radius - p.radius).toFixed(1) + ' m');
+      }
+    }
+    return { thrown, miss };
+  });
+  t.check('every blow of the Warden, the Toll-keeper and the Old Wolf, begun at one standing still in its reach, lands', lands.thrown >= 18 && lands.miss.length === 0, JSON.stringify(lands));
+
   const ends = await page.evaluate(() => {
     const read = () => ({ spell: G.S.c.spell, corrupt: G.S.w.corrupt, walking: G.foes.filter((f) => f.id.startsWith('torn:')).length, stage: G.S.c.quests.strange_markings.s, brand: G.S.c.equip.weapon });
     G.jump('torn'); G.run(10, 1 / 30); const torn = read(); G.jump('sealed'); G.run(10, 1 / 30); const sealed = read();
