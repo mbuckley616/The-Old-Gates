@@ -241,7 +241,7 @@ try {
       G.hold('attack', false); f.postMax = pm; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take(id, 1); return n < 13 ? 0 : +(sum / ((fr - t1) / 60)).toFixed(1); };
     out.rate = { sword: rate('iron_sword'), dagger: rate('iron_dagger'), great: rate('iron_greatsword') };
     /* one perfect parry opens the answer (his B of 10 Dec, "The riposte at once"): a tap so long after a blow is turned, and a second tap a tenth of a second on, the first blow thrown away */
-    const { strike } = await import('/src/game/combat.js'), { OPEN } = await import('/src/actors/actor.js');
+    const { OPEN } = await import('/src/actors/actor.js');
     const turned = (wait, n) => { stand(1.9); f.hp = 1e6; p.yaw = p.yawTo(f); p.block = true; p.parryT = G.t; const how = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n, charge: 1 }, p.centre(new THREE.Vector3())); p.block = false; G.hitstop = 0;
       G.run(Math.round(wait * 60), 1 / 60); G.tap('attack'); const first = p.act && p.act.def.name; p.act = null; p.mode = 'move'; G.run(6, 1 / 60); G.tap('attack'); const again = p.act && p.act.def.name; p.act = null; p.mode = 'move'; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; return [how, first, again].join(' '); };
     out.parry = { open: OPEN, soon: turned(0.1, 9300), late: turned(OPEN - 0.15, 9301), gone: turned(OPEN + 0.1, 9302) };
