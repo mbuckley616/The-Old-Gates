@@ -73,22 +73,37 @@ export const harmK = (lv) => 0.6 + 0.8 * Math.min(Math.max(lv, 0), 100) / 100;
 // and what is worn stops its rating times this: three-quarters at Armour 0, a quarter over at 100
 export const armourK = (lv) => 0.75 + 0.5 * Math.min(Math.max(lv, 0), 100) / 100;
 export const FIST = 6;
-// until the sheet of 1.1 lets a character choose: the five skills the slice began at 15 are the majors, the rest the minors
-const MAJORS = ['blade', 'guard', 'athletics', 'acrobatics', 'speech'], MINORS = ['blunt', 'bow', 'hand', 'armour', 'arcana'];
-const START = { major: 15, minor: 10 };
+/* The character you make (backlog 1.1). What is laid on you is yours to choose (Michael's A of 8 Dec 2026): a sword, a
+   bow and a quiver of twenty, or an old staff; `skill` is the skill that thing is used by. Five skills are a character's
+   majors and the rest of the ten its minors. A major begins at 15 and a minor at 10, as the slice's did, and that is all
+   that parts them yet. With no choice made a character is the slice's: the sword, and MAJORS */
+export const LAID = {
+  sword: { name: 'A sword', inv: [['rusty_sword', 1]], weapon: 'rusty_sword', skill: 'blade' },
+  bow: { name: 'A bow and twenty arrows', inv: [['hunting_bow', 1], ['arrow', 20]], weapon: 'hunting_bow', skill: 'bow' },
+  staff: { name: 'An old staff', inv: [['old_staff', 1]], weapon: 'old_staff', skill: 'arcana' },
+};
+const MAJORS = ['blade', 'guard', 'athletics', 'acrobatics', 'speech'];
+export const START = { major: 15, minor: 10 };
+// the five majors the sheet opens with: the slice's, with the skill of what is laid on you in Blade's place
+export const majorsFor = (laid) => MAJORS.map((k) => (k === 'blade' && LAID[laid] ? LAID[laid].skill : k));
 
-const fresh = () => ({
-  c: {
-    name: 'Wanderer', level: 1, marks: 0, pending: 0, bonus: { hp: 0, stam: 0, mp: 0 },
-    majors: [...MAJORS], minors: [...MINORS],
-    skills: Object.fromEntries(Object.keys(SKILLS).map((k) => [k, [MAJORS.includes(k) ? START.major : START.minor, 0]])),
-    gold: 12, inv: [['rusty_sword', 1], ['travel_clothes', 1], ['bread', 2]], equip: { weapon: 'rusty_sword', shield: null, body: 'travel_clothes', charm: null },
-    spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {},
-  },
-  w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null },
-});
+const fresh = (make = {}) => {
+  const laid = LAID[make.laid] ? make.laid : 'sword', ids = Object.keys(SKILLS), m = make.majors;
+  const maj = Array.isArray(m) && m.length === 5 && new Set(m).size === 5 && m.every((k) => SKILLS[k]) ? [...m] : [...MAJORS], min = ids.filter((k) => !maj.includes(k));
+  return {
+    c: {
+      name: 'Wanderer', level: 1, marks: 0, pending: 0, bonus: { hp: 0, stam: 0, mp: 0 },
+      majors: maj, minors: min, laid,
+      skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
+      gold: 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ['bread', 2]], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', charm: null },
+      spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {},
+    },
+    w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null },
+  };
+};
 export const S = fresh();
-export function newGame() { const f = fresh(); S.c = f.c; S.w = f.w; }
+// `make` is what the sheet chose: { laid, majors }. With none, the slice's character
+export function newGame(make) { const f = fresh(make); S.c = f.c; S.w = f.w; }
 export const flag = (k) => S.w.flags[k];
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
 export const skill = (k) => S.c.skills[k][0];

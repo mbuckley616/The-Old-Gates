@@ -174,11 +174,20 @@ function apply() {
   spawnFoes(); syncProps();
   G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.lastPlace = '';
 }
-export function startNew(name) {
+/* the opening's second line, by what was laid on you. The sword's is the slice's; the bow's and the staff's are first
+   guesses, and Michael's to pass */
+const WAKE = {
+  sword: 'Stone under your back. A sword laid on your chest, the way they lay a knight’s.',
+  bow: 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.',
+  staff: 'Stone under your back. A staff laid in your hands, the way they lay a pilgrim’s.',
+};
+// `make` is what the sheet chose, { name, laid, majors }, or a name alone (the slice's character by that name)
+export function startNew(make) {
+  const m = typeof make === 'string' ? { name: make } : make || {};
   /* the telling that was here is set aside, never destroyed: the title offers it again (game/save.js) */
-  newGame(); S.c.name = (name || '').trim() || 'Wanderer'; Save.setAside(); apply();
+  newGame(m); S.c.name = (m.name || '').trim() || 'Wanderer'; Save.setAside(); apply();
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
-  G.hud.showIntro(['You do not remember lying down.', 'Stone under your back. A sword laid on your chest, the way they lay a knight’s.', 'The door of the crypt stands open on morning.'], () => {
+  G.hud.showIntro(['You do not remember lying down.', WAKE[S.c.laid] || WAKE.sword, 'The door of the crypt stands open on morning.'], () => {
     G.cinematic = false; G.control = true; fadeTo(0, 2.6); Input.capture();
     after(1.2, () => G.emit('banner', 'The Old Gates', 'Ashenmoor Vale'));
     after(6.5, () => setStage('out_of_dark', 10));
@@ -258,7 +267,7 @@ export const Play = {
     G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
     G.on('read', (it) => G.Panels?.open('book', it));
     G.on('respawn', respawn);
-    G.on('newGame', (name) => startNew(name));
+    G.on('newGame', (make) => startNew(make));
     G.on('continue', () => continueGame());
     G.on('save', (manual) => { saveT = manual ? 0.01 : 0.6; saveNote = saveNote || !!manual; });
     G.on('playerHurt', () => { hurt = 1; });

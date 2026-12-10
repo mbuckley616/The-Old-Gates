@@ -57,11 +57,11 @@ try {
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     const c = G.S.c, p = G.player;
     const out = { started: G.started, name: c.name, gold: c.gold, day: G.S.w.day, at: [Math.round(p.pos.x), Math.round(p.pos.z)], relic: c.inv.some((q) => q[0] === 'relic_of_a_gone_build'), charm: c.equip.charm, quest: 'a_gone_quest' in c.quests, sword: c.equip.weapon, errs: G.errs.slice(),
-      skills: JSON.parse(JSON.stringify(c.skills)), marks: c.marks, ups: 'ups' in c, majors: c.majors.length, minors: c.minors.length };
+      skills: JSON.parse(JSON.stringify(c.skills)), marks: c.marks, ups: 'ups' in c, majors: c.majors.length, minors: c.minors.length, laid: c.laid };
     G.Panels.open('journal'); G.run(4, 1 / 30); G.Panels.close(); G.run(4, 1 / 30); out.wrote = G.Save.write(); out.errs2 = G.errs.slice(); return out;
   });
   const lifted = (await stored()).slice(0, 2).map((s) => JSON.parse(s).v);
-  t.check('a save from an older build is offered and taken up where it was left', old.cont && !old.said && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword', JSON.stringify(took));
+  t.check('a save from an older build is offered and taken up where it was left', old.cont && !old.said && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword' && took.laid === 'sword', JSON.stringify(took));
   const k = took.skills || {};
   t.check('its six skills are carried into the book’s list, Evasion into Acrobatics', k.acrobatics && k.acrobatics[0] === 31 && k.acrobatics[1] === 5.5 && !('evasion' in k) && k.blade[0] === 22 && k.blade[1] === 3 && k.arcana[0] === 12
     && ['blunt', 'bow', 'hand', 'armour'].every((id) => k[id] && k[id][0] === 10) && Object.keys(k).length === 10 && took.marks === 6 && !took.ups && took.majors === 5 && took.minors === 5, JSON.stringify({ skills: took.skills, marks: took.marks }));
@@ -93,6 +93,26 @@ try {
   t.check('a save that breaks the build as it loads is said to, and is left where it was', broke.panel === 'title' && !broke.started && /stumbled/.test(broke.said) && broke.errs.length === 1 && /stood up/.test(broke.errs[0]) && same(await stored(), BROKEN), JSON.stringify(broke).slice(0, 300));
   const anew = await page.evaluate(() => { G.errs.length = 0; G.quick(); return { started: G.started, hp: G.player.hp, errs: G.errs.slice() }; });
   t.check('and a new game still begins after it', anew.started && anew.hp === 100 && anew.errs.length === 0 && same((await stored()).slice(2), BROKEN.slice(0, 2)), JSON.stringify(anew));
+
+  // ---- the character you make (backlog 1.1): what the sheet chose is what wakes, and what comes back from a save
+  const who = () => { const c = G.S.c; return { name: c.name, laid: c.laid, majors: c.majors.join(), minors: c.minors.join(), weapon: c.equip.weapon, arcana: c.skills.arcana[0], speech: c.skills.speech[0], staff: c.inv.some((q) => q[0] === 'old_staff'), sword: c.inv.some((q) => q[0] === 'rusty_sword') }; };
+  const made = await page.evaluate((who) => {
+    G.Panels.open('title'); [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'New Game').click(); const sheet = G.Panels.current;
+    document.querySelector('.pn-mlaid [data-id="staff"]').click();
+    for (const k of ['speech', 'armour']) document.querySelector('.pn-mskills [data-id="' + k + '"]').click();
+    document.querySelector('.pn-field').value = 'Made'; document.querySelector('.pn-make .pn-begin').click();
+    G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(120, 1 / 30);
+    return { sheet, started: G.started, wrote: G.Save.write(), errs: G.errs.slice(), ...new Function('return (' + who + ')()')() };
+  }, String(who));
+  await reload(); await title();
+  const again = await page.evaluate((who) => {
+    G.manual = true; G.testing = true; G.noDraw = true;
+    [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
+    return { started: G.started, ...new Function('return (' + who + ')()')() };
+  }, String(who));
+  t.check('a character made on the sheet wakes with what was chosen, and comes back from a save as it was made', made.sheet === 'make' && made.started && made.wrote && made.errs.length === 0 && made.name === 'Made' && made.laid === 'staff' && made.weapon === 'old_staff' && made.staff && !made.sword
+    && made.majors === 'guard,athletics,acrobatics,armour,arcana' && made.minors === 'blade,blunt,bow,hand,speech' && made.arcana === 15 && made.speech === 10
+    && again.started && ['name', 'laid', 'majors', 'minors', 'weapon', 'arcana', 'speech', 'staff', 'sword'].every((k) => again[k] === made[k]), JSON.stringify({ made, again }));
 } catch (e) {
   t.fail(e);
 } finally {

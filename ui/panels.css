@@ -326,6 +326,31 @@
 .pn-tlost{margin-top:1.4em;max-width:36em;font:italic 1em/1.45 var(--fell);color:#d9a58c;text-shadow:0 1px 3px #000;animation:pn-turn .3s both}
 .pn-tfoot{position:absolute;left:0;right:0;bottom:3.2vh;font:italic .9em var(--fell);letter-spacing:.03em;color:rgba(205,187,146,.6);text-shadow:0 1px 2px #000}
 
+/* ───────── the character you make (backlog 1.1): in the title's manner, two columns under the name ───────── */
+.pn-make{justify-content:flex-start;padding-top:5vh}
+.pn-make h1{font-size:clamp(28px,4.2vw,58px)}
+.pn-make .pn-orn{margin:.7em 0 .5em}
+.pn-make .pn-newname{font-size:clamp(15px,1.4vw,20px);margin:.1em 0 1em;animation:none}
+.pn-mcols{display:grid;grid-template-columns:minmax(0,25em) minmax(0,21em);gap:0 3.2em;text-align:left;font-size:clamp(13px,1.15vw,17px)}
+.pn-make .pn-gh{color:#b9a77e;margin-left:0;text-shadow:0 1px 2px #000}
+.pn-make .pn-gh::after{background:linear-gradient(90deg,rgba(216,180,106,.5),transparent)}
+.pn-mlaid,.pn-mskills{display:flex;flex-direction:column;gap:.12em}
+.pn-make .pn-jump{width:100%;text-align:left}
+.pn-make .pn-jump.is-sel{border-left:2px solid #d8b46a;background:rgba(216,180,106,.13)}
+.pn-make .pn-jump.is-sel .pn-jname{color:#f6e9c4}
+.pn-mskill{display:grid;grid-template-columns:1fr 4em 2em;align-items:baseline;width:100%;padding:.2em .7em .24em;border-left:1px solid rgba(216,180,106,.2);color:#a8966f;transition:background .15s,color .15s}
+:where(.pn) button.pn-mskill{text-align:left}
+.pn-mskill:hover{background:rgba(216,180,106,.08)}
+.pn-mname{font:1.12em/1.2 var(--display);letter-spacing:.04em;text-shadow:0 1px 3px #000}
+.pn-mkind{font:italic .92em var(--fell)}
+.pn-mnum{text-align:right;font:1em var(--display)}
+.pn-mskill.is-major{color:#f2e4bd;border-left:2px solid #d8b46a;background:rgba(216,180,106,.1)}
+.pn-mhelp,.pn-mtally{font:italic .92em/1.35 var(--fell);color:#b9a77e;text-shadow:0 1px 2px #000;margin:.1em 0 .55em}
+.pn-mtally{margin-top:.6em}
+.pn-mtally.is-short{animation:pn-short .5s}
+@keyframes pn-short{0%,100%{color:#b9a77e}35%{color:#f0a488}}
+.pn-mfoot{display:flex;justify-content:center;gap:1.6em;margin-top:1.2em;font-size:clamp(16px,1.5vw,22px)}
+
 /* ───────── the list of jump-ins (index.html?jumps) ───────── */
 .pn-jumps{justify-content:flex-start;padding-top:6vh}
 .pn-jumps h1{font-size:clamp(30px,4.6vw,64px)}
