@@ -5,6 +5,10 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The hum under the ground: brought down under what tells you something (a local session, 2026-12-09)
+**The question.** Asked in chat by the session that keeps his control room, at about 22:22 UTC, after giving him Session 3190's table and its two findings (that the hum under the ground measured -21 to -24, the loudest background sound left and louder than a blow landing, and that he had not named it so it was not touched; and that one slider covers effects and beds together): "Bring the hum under the ground down too (my pick, by the same reasoning as the river), or leave it?"
+
+Michael: "Yes, bring it down" (2026-12-09, about 22:22 UTC, in chat; passed on by that session to the one that built it). Built in Session 3193, as one number (`HUM` in `core/audio.js`, 0.14). The hum and the rumble under the ground were level with the dead's groan at eight metres and 17 dB over your own footstep on stone. They are 17 dB down: level with that footstep, 16 dB under the groan and 18 under a blow landing. The drips are as they were, and can now be heard: the hum had been covering them. *The session's readings:* he gave no number, so it is a first guess, set by the rule the river was set by (a bed is level with your own footstep and under everything else); halfway back is 0.375. The slider is not part of this: he was told of it and did not ask for it.
 ### The gamepad fault: a key or a button lets go only of what it pressed (a local session, 2026-12-09)
 **The question.** Asked in chat by the session that keeps his control room, at about 20:46 UTC and again at 20:56, after telling him what a local session had found (once a gamepad has been touched, anything held on the mouse or the keyboard is let go a frame later; that it was on no list he had approved): "Land the gamepad fix when it is built, merging itself on green (my pick), or show it to you first?"
 
