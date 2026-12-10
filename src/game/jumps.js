@@ -3,7 +3,7 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
-import { S, ITEMS, give, equip, setFlag, earn, need, levelCost } from './state.js';
+import { S, ITEMS, give, equip, setFlag, earn, need, levelCost, majorsFor } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump } from './play.js';
 import { Save } from './save.js';
@@ -49,6 +49,11 @@ const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn th
 export const JUMPS = {
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
+  /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */
+  'crypt-bow': { name: 'The crypt door, a bow laid on you', what: 'A new character as the sheet makes one with the bow: the worn bow in the hand, twenty arrows, and Bow among the majors in Blade’s place. Bram’s hunting bow is the better one, and is his to sell.', hour: 6.4,
+    make: { laid: 'bow', majors: majorsFor('bow') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
+  'crypt-staff': { name: 'The crypt door, a staff laid on you', what: 'A new character as the sheet makes one with the old staff: the staff in the hand, its word Solas, and Arcana among the majors in Blade’s place.', hour: 6.4,
+    make: { laid: 'staff', majors: majorsFor('staff') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
   forge: { name: 'Bram’s forge', what: 'Before the smith, who has work to offer. The first talk and the first shop. Take the work (“Five. Done.”) and he puts his forge hammer in your pack, and says why.', hour: 9.5,
     at: before('bram'), setup() { arrived(); } },
   bridge: { name: 'The bridge over An Dearg', what: 'The road north, the river under it, and two wolves on the far bank.', hour: 11,

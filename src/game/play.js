@@ -208,7 +208,7 @@ export function startJump(j, setup) {
   again = () => startJump(j, setup);
   /* nothing owed by the telling before this one: its timers and its waiting banners go */
   timers.length = 0; G.hud.bq.length = 0;
-  newGame(); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || 'vale';
+  newGame(j.make); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || 'vale';
   apply();
   const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);
   fade.v = 1; fadeTo(0, 1.4); G.control = true; G.cinematic = false; Input.capture();

@@ -96,13 +96,16 @@ try {
 
   // ---- the character you make (backlog 1.1): what the sheet chose is what wakes, and what comes back from a save
   const who = () => { const c = G.S.c; return { name: c.name, laid: c.laid, majors: c.majors.join(), minors: c.minors.join(), weapon: c.equip.weapon, arcana: c.skills.arcana[0], speech: c.skills.speech[0], staff: c.inv.some((q) => q[0] === 'old_staff'), sword: c.inv.some((q) => q[0] === 'rusty_sword') }; };
-  const made = await page.evaluate((who) => {
+  const made = await page.evaluate(async (who) => {
+    /* what the bow's choice lays on you, read from a character made so and then left: the sheet makes the staff's below */
+    const St = await import('/src/game/state.js'); St.newGame({ laid: 'bow', majors: St.majorsFor('bow') });
+    const b = G.S.c, bow = { weapon: b.equip.weapon, arrows: St.count('arrow'), harm: St.ITEMS[b.equip.weapon].dmg, less: St.ITEMS[b.equip.weapon].dmg < St.ITEMS.hunting_bow.dmg, major: b.majors.includes('bow') && !b.majors.includes('blade') };
     G.Panels.open('title'); [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'New Game').click(); const sheet = G.Panels.current;
     document.querySelector('.pn-mlaid [data-id="staff"]').click();
     for (const k of ['speech', 'armour']) document.querySelector('.pn-mskills [data-id="' + k + '"]').click();
     document.querySelector('.pn-field').value = 'Made'; document.querySelector('.pn-make .pn-begin').click();
     G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(120, 1 / 30);
-    return { sheet, started: G.started, wrote: G.Save.write(), errs: G.errs.slice(), ...new Function('return (' + who + ')()')() };
+    return { sheet, bow, started: G.started, wrote: G.Save.write(), errs: G.errs.slice(), ...new Function('return (' + who + ')()')() };
   }, String(who));
   await reload(); await title();
   const again = await page.evaluate((who) => {
@@ -110,7 +113,8 @@ try {
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     return { started: G.started, ...new Function('return (' + who + ')()')() };
   }, String(who));
-  t.check('a character made on the sheet wakes with what was chosen, and comes back from a save as it was made', made.sheet === 'make' && made.started && made.wrote && made.errs.length === 0 && made.name === 'Made' && made.laid === 'staff' && made.weapon === 'old_staff' && made.staff && !made.sword
+  t.check('a character made on the sheet wakes with what was chosen, and comes back from a save as it was made; the bow laid on you is the worn one, weaker than Bram’s, with twenty arrows',
+    made.bow.weapon === 'worn_bow' && made.bow.arrows === 20 && made.bow.less && made.bow.major && made.sheet === 'make' && made.started && made.wrote && made.errs.length === 0 && made.name === 'Made' && made.laid === 'staff' && made.weapon === 'old_staff' && made.staff && !made.sword
     && made.majors === 'guard,athletics,acrobatics,armour,arcana' && made.minors === 'blade,blunt,bow,hand,speech' && made.arcana === 15 && made.speech === 10
     && again.started && ['name', 'laid', 'majors', 'minors', 'weapon', 'arcana', 'speech', 'staff', 'sword'].every((k) => again[k] === made[k]), JSON.stringify({ made, again }));
 } catch (e) {

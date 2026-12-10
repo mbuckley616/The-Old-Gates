@@ -5,6 +5,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### Six calls passed: the worn bow's words, how the sheet lands, the pack's row, the gamepad in panels (his answer in chat, 2026-12-10)
+**The question.** The session that keeps his control room listed six calls with its picks and asked him in chat: "Pass all six as picked, or tap each on your control room?" The six, exactly as put to him: 1. "The worn bow's name: Worn Bow." 2. "Its line in the pack: "Ash, dry and grey, the wax long gone out of it. It bends, and grudges you every inch."" 3. "Its words on the sheet: "A bow and twenty arrows", as it stands." 4. "How the character's pieces land: on green, as the rest have." 5. "The pack: a row for a weapon's kind of harm, landing on green, its words to you first." 6. "The gamepad in panels: yes, as a piece of its own after the sheet."
+
+Michael: "Yes, as picked" (2026-12-10, about 17:44 UTC, in chat; he tapped no card and wrote no note). *The readings of the session that keeps his control room, not his words:* (1 to 3) the worn bow is built under those words, its numbers first guesses since his card gave them and he wrote no note: harm 12, worth 6 gold, the hunting bow's shape gone grey (Session 3207). (4) The sheet lands on green. (5) A row for the kind of harm on every weapon, and the mace's missing "Handles as" line, land on green as a piece of foes that read once he has passed their words. (6) The panels are to answer the gamepad, "Every panel moved about by the stick or the pad and taken with a button, as the arrows and Enter do now", as a piece of its own that follows the sheet; how it lands was not in the question.
+
 ### The character you make: the sheet's five calls (his answer in chat, 2026-12-10)
 **The questions.** The five under `### Decision` in the sheet's devlog (`docs/devlog/3207.md`; the session was first numbered 3205 on its branch), put as five cards by the session that keeps his control room (`decisions/sheet-major`, `sheet-bow`, `sheet-word`, `sheet-change`, `sheet-words`), each with a marked pick. That session then asked him in chat: "Pass Bram's hand-over and the sheet's five calls as picked, or tap each on your control room?"
 

@@ -194,7 +194,7 @@ learnt there is reused by every later region.
 
 ### Stage 1 — The vale: fighting and growing
 - **1.1 The character you make.** [interface] [bodies] One sheet: name, people, build, face, five major and five minor
-  skills. The four peoples read apart at a glance. (The people's look itself is call C4.) What is laid on you is chosen here: a sword, a bow or an old staff (his A, 8 Dec). The half that changes play (name, the three things, five majors; a major learned a quarter faster, his "Yes, as picked" of 10 Dec on its five calls), Session 3207: committed, not landed (how it lands is not answered). Owed: the worn bow that comes with the bow, once he has passed its name and lines.
+  skills. The four peoples read apart at a glance. (The people's look itself is call C4.) What is laid on you is chosen here: a sword, a bow or an old staff (his A, 8 Dec). The half that changes play (name, the three things, five majors; a major learned a quarter faster, his "Yes, as picked" of 10 Dec on its five calls), and the worn bow that comes with the bow, Session 3207 (jumps `crypt-bow`, `crypt-staff`; the sheet itself is the title's New Game). Owed: people, build and face.
 - ~~**1.2 The skills book.** [systems] The six skills become the book's list as far as the vale needs it: Blade, Blunt, Bow,
   Guard, Hand-to-hand; Athletics, Acrobatics (which takes in today's Evasion), Armour; Speech. Ten ups among majors and
   minors make a level, taken at a rest (at a bed from 3.2), costing ten plus half the level. Harm is the weapon's times

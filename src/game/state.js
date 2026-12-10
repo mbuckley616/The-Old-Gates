@@ -18,6 +18,9 @@ export const ITEMS = {
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
   old_staff: { name: 'Old Staff', type: 'weapon', mesh: 'staff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, as tall as you are. One plain mark is cut near its head, by a hand that was not yours.' },
   old_wand: { name: 'Old Wand', type: 'weapon', mesh: 'wand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, the length of your forearm. The staff’s plain mark is cut near its tip, by a hand that was not yours.' },
+  /* what is laid on one who wakes with a bow (his "as picked" of 10 Dec): the hunting bow's stave gone dry, as the rusty
+     sword is to Bram's iron, so that his bow is something to buy. The 12 and the 6 are first guesses */
+  worn_bow: { name: 'Worn Bow', type: 'weapon', mesh: 'wornbow', hand: 'bow', skill: 'bow', dmg: 12, value: 6, desc: 'Ash, dry and grey, the wax long gone out of it. It bends, and grudges you every inch.' },
   hunting_bow: { name: 'Hunting Bow', type: 'weapon', mesh: 'bow', hand: 'bow', skill: 'bow', dmg: 15, value: 55, desc: 'Ash, waxed and plain. It was made for deer, and has no opinion on what else it is pointed at.' },
   arrow: { name: 'Arrow', type: 'ammo', value: 1, desc: 'An ash shaft, a goose feather, a leaf of iron. Most can be had back from where they land.' },
   arrows: { name: 'Sheaf of Arrows', type: 'misc', value: 9, opens: ['arrow', 10], desc: 'Ten, tied with twine.' },
@@ -78,13 +81,13 @@ export const harmK = (lv) => 0.6 + 0.8 * Math.min(Math.max(lv, 0), 100) / 100;
 export const armourK = (lv) => 0.75 + 0.5 * Math.min(Math.max(lv, 0), 100) / 100;
 export const FIST = 6;
 /* The character you make (backlog 1.1). What is laid on you is yours to choose (Michael's A of 8 Dec 2026): a sword, a
-   bow and a quiver of twenty, or an old staff; `skill` is the skill that thing is used by. Five skills are a character's
+   worn bow and a quiver of twenty, or an old staff; `skill` is the skill that thing is used by. Five skills are a character's
    majors and the rest of the ten its minors. A major begins at 15 and a minor at 10, as the slice's did, and a major is
    learned a quarter faster than a minor (LEARN, below). With no choice made a character is the slice's: the sword, and
    MAJORS */
 export const LAID = {
   sword: { name: 'A sword', inv: [['rusty_sword', 1]], weapon: 'rusty_sword', skill: 'blade' },
-  bow: { name: 'A bow and twenty arrows', inv: [['hunting_bow', 1], ['arrow', 20]], weapon: 'hunting_bow', skill: 'bow' },
+  bow: { name: 'A bow and twenty arrows', inv: [['worn_bow', 1], ['arrow', 20]], weapon: 'worn_bow', skill: 'bow' },
   staff: { name: 'An old staff', inv: [['old_staff', 1]], weapon: 'old_staff', skill: 'arcana' },
 };
 const MAJORS = ['blade', 'guard', 'athletics', 'acrobatics', 'speech'];
