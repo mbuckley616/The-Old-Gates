@@ -185,7 +185,7 @@ learnt there is reused by every later region.
   `tools/look.mjs` to `docs/look/vale/`, each beside its panel of P10b (OG-147).~~ — done, Session 3158. Run after every change to the look.
 - ~~**0.3 The numbers on Michael's laptop.** [QA] (local) `index.html?perf` measures them; the `budget` suite holds what a
   count can (Session 3159).~~ — done, Session 3161: he ran it on his desktop ("we can use these"); section 8 has the result.
-- ~~**0.4 A real gamepad, and the sound heard.** (local)~~ — done, 8 Dec: "Gamepad feels solid, sound sounds really crisp".
+- ~~**0.4 A real gamepad, and the sound heard.** (local)~~ — done, 8 Dec: "Gamepad feels solid, sound sounds really crisp". The panels and talk answer the pad since Session 3208 (his "as picked" of 10 Dec; committed, not landed: how it lands is not answered).
 - ~~**0.5 A save that keeps.** [systems] A version in both rows; an older save loads, or says why not.~~ — done, Session 3155.
 - ~~**0.6 The title says what the game is.** [interface] It read "A vertical slice". His 25 Nov note on the old one held
   here: no stack of controls, nothing that says ten minutes.~~ — done, Session 3160: the name and the menu, no line under it.

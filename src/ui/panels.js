@@ -683,26 +683,40 @@ function applySettings(keep) {
   Input.sens = settings.sens; G.emit('settings', settings);
 }
 BUILD.settings = () => {
-  const el = sheet('pn-settings'), grid = h('div', 'pn-set'), sync = [];
-  const all = () => { for (const f of sync) f(); };
+  const el = sheet('pn-settings'), grid = h('div', 'pn-set'), sync = [], rows = [], out = btn('pn-btn', 'Back', goBack);
+  /* the row the arrows or the pad have lit: Up and Down move it, Left and Right change what it holds, and past the last
+     row is Back, where the light begins and where Enter has always gone. No light shows until one of them has moved it */
+  let lit = 0, shown = false;
+  const all = () => { for (const f of sync) f(); rows.forEach((r, i) => r.name.classList.toggle('is-on', shown && i === lit)); out.classList.toggle('pn-hot', shown && lit === rows.length); };
+  const row = (label, step, take) => { const name = h('label', null, label); rows.push({ name, step, take }); return name; };
   const qb = ['Low', 'Medium', 'High'].map((t, i) => btn(null, t, () => { settings.quality = i; applySettings(true); say('ui_tick'); all(); }));
-  add(grid, h('label', null, 'Quality'), add(h('div', 'pn-seg'), ...qb));
+  add(grid, row('Quality', (d) => { const q = Math.min(2, Math.max(0, settings.quality + d)); if (q !== settings.quality) { settings.quality = q; applySettings(true); say('ui_tick'); } }), add(h('div', 'pn-seg'), ...qb));
   sync.push(() => qb.forEach((b, i) => b.classList.toggle('is-on', settings.quality === i)));
   const range = (label, key, lo, hi, fmt) => {
     const r = h('input', 'pn-range'), v = h('span', 'pn-setv');
     r.type = 'range'; r.min = String(lo); r.max = String(hi); r.step = '0.05';
     r.addEventListener('input', () => { const x = parseFloat(r.value); settings[key] = Math.min(hi, Math.max(lo, isFinite(x) ? x : DEF[key])); v.textContent = fmt(settings[key]); applySettings(true); });
-    add(grid, h('label', null, label), r, v);
+    add(grid, row(label, (d) => { settings[key] = Math.min(hi, Math.max(lo, Math.round((settings[key] + d * 0.05) * 100) / 100)); applySettings(true); }), r, v);
     sync.push(() => { r.value = String(settings[key]); v.textContent = fmt(settings[key]); });
   };
   range('Mouse sensitivity', 'sens', 0.3, 2.5, (x) => x.toFixed(2) + '×');
-  const ck = h('input', 'pn-check'); ck.type = 'checkbox';
+  const ck = h('input', 'pn-check'), turn = () => { settings.invertY = !settings.invertY; applySettings(true); say('ui_tick'); }; ck.type = 'checkbox';
   ck.addEventListener('change', () => { settings.invertY = !!ck.checked; applySettings(true); say('ui_tick'); });
-  add(grid, h('label', null, 'Invert Y'), add(h('div', 'pn-seg'), ck));
+  add(grid, row('Invert Y', turn, turn), add(h('div', 'pn-seg'), ck));
   sync.push(() => { ck.checked = settings.invertY; });
   range('Master volume', 'master', 0, 1, pct); range('Music', 'music', 0, 1, pct); range('Effects', 'sfx', 0, 1, pct);
-  add(el, h('div', 'pn-h pn-c', 'Settings'), orn('✦'), grid, add(h('div', 'pn-sheetfoot'), btn('pn-btn', 'Back', goBack)));
-  return { el, show: all, key(e) { if (isEnter(e) && !e.repeat) { goBack(); return true; } return false; } };
+  add(el, h('div', 'pn-h pn-c', 'Settings'), orn('✦'), grid, add(h('div', 'pn-sheetfoot'), out));
+  return {
+    el,
+    show() { lit = rows.length; shown = false; all(); },
+    key(e) {
+      const r = rows[lit], up = e.code === 'ArrowUp', dn = e.code === 'ArrowDown';
+      if (isEnter(e)) { if (!e.repeat) { if (r) { if (r.take) { r.take(); all(); } } else goBack(); } return true; }
+      if (up || dn) { const to = Math.min(rows.length, Math.max(0, lit + (dn ? 1 : -1))); if (to !== lit || !shown) { lit = to; shown = true; say('ui_tick'); all(); } return true; }
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { if (r && shown) { r.step(e.code === 'ArrowRight' ? 1 : -1); all(); } return true; }
+      return false;
+    },
+  };
 };
 
 // ---------------------------------------------------------------- the title, the death, the ending
@@ -884,6 +898,29 @@ function onKey(e) {
   const v = V[leafOf(cur)];
   if (v && v.key && v.key(e)) e.preventDefault();
 }
+/* The pad in a panel (his "as picked" of 10 Dec: "Every panel moved about by the stick or the pad and taken with a
+   button, as the arrows and Enter do now"). Its cross or its left stick is the arrows, A is Enter and B is Esc, and each
+   goes to the open leaf by the way a key does, so a leaf that answers the keys answers the pad and nothing is written
+   twice. A lean that is held steps again after `first` and then every `next`, as a held key does (first guesses). A
+   lean already held when a leaf opens waits to be let go, so the stick that was walking you does not move the light */
+const PAD = { first: 0.4, next: 0.12 };
+let padDir = '', padT = 0, padWait = false;
+const padLean = () => (Input.navY > 0 ? 'ArrowDown' : Input.navY < 0 ? 'ArrowUp' : Input.navX > 0 ? 'ArrowRight' : Input.navX < 0 ? 'ArrowLeft' : '');
+function padKey(code, repeat) {
+  if (!cur) return;
+  const a = document.activeElement, v = V[leafOf(cur)];
+  /* the keys are in a field (the sheet's name): the step goes to the field, which knows how it is left. Any other thing
+     that holds them (a slider the mouse took) lets them go */
+  if (a && a.tagName === 'INPUT' && root.contains(a)) { if (a.type === 'text') { a.dispatchEvent(new KeyboardEvent('keydown', { code, cancelable: true })); return; } a.blur(); }
+  if (v && v.key) v.key({ code, repeat, preventDefault() {} });
+}
+function padStep(dt) {
+  const d = padLean();
+  if (padWait) { padWait = d !== ''; padDir = ''; }
+  else if (d !== padDir) { padDir = d; padT = PAD.first; if (d) padKey(d, false); }
+  else if (d && (padT -= dt) <= 0) { padT = PAD.next; padKey(d, true); }
+  if (Input.navTake) padKey('Enter', false);
+}
 // nothing opens by key before the game has begun, while someone is speaking, during the opening lines, or over a body
 const mayOpen = () => G.started && !G.talking && !G.cinematic && !(G.player && G.player.dead);
 // the mouse was let go from outside: Esc under pointer lock never reaches the page as a key, and nor does a change of window
@@ -921,14 +958,16 @@ export const Panels = {
       if (!G.paused && cur !== 'title' && cur !== 'make' && cur !== 'death') G.paused = true;
       if (Input.locked) Input.release();
     }
-    const esc = Input.pressed('pause') && performance.now() - autoAt > 350;
+    const esc = Input.pressed('pause') && performance.now() - autoAt > 350, open = !!cur;
+    if (cur) padStep(dt); else padWait = padLean() !== '';
     if (cur) {
-      if (esc) goBack();
+      if (esc || Input.navBack) goBack();
       else if (G.started && isTab(cur)) { for (const t of TABS) if (Input.pressed(t)) { if (t === cur) closePanel(); else openPanel(t); break; } }
       if (cur === 'map') V.book.tick();
     } else if (mayOpen()) {
       if (esc) openPanel('pause');
       else for (const t of TABS) if (Input.pressed(t)) { openPanel(t); break; }
     }
+    if (open || cur) Input.eatPad();
   },
 };

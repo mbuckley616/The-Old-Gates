@@ -59,6 +59,41 @@ try {
   t.check('Bram talks and gives First Blood, and with it his forge hammer and why: one in the pack, its harm is weight, and what you held is still in your hand',
     talk.prompt === 'Talk to Bram' && talk.id === 'bram' && talk.quest && talk.quest.s === 10 && talk.hammer === 1 && talk.harm === 'weight' && talk.held === 'rusty_sword' && talk.why, JSON.stringify(talk));
 
+  // ---- the pad in talk and in the panels (his "as picked" of 10 Dec): its cross is the arrows, A is Enter, B is Esc
+  const padp = await page.evaluate(async () => {
+    const { Talk } = await import('/src/game/quests.js'), p = G.player, I = G.Input, H = G.hud, S = G.Panels.settings, out = {};
+    const fake = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    const tap = (i, n = 1) => { for (let k = 0; k < n; k++) { fake.buttons[i].pressed = true; fake.buttons[i].value = 1; G.run(2, 1 / 60); fake.buttons[i].pressed = false; fake.buttons[i].value = 0; G.run(2, 1 / 60); } };
+    const A = 0, B = 1, X = 2, SEL = 8, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15, lit = () => (document.querySelector('.pn-pause .pn-link.is-on') || {}).textContent;
+    /* the most the player rose over the half second after something was taken with A: a jump is 7.7 */
+    const rose = () => { let top = 0; for (let i = 0; i < 30; i++) { G.run(1, 1 / 60); top = Math.max(top, p.vel.y); } return top; };
+    navigator.getGamepads = () => [fake]; G.run(2, 1 / 60);
+    /* beside Bram: X speaks and is not also a press on his first line; A ends the writing-out; the cross lights his last
+       answer, the farewell, and A takes it */
+    tap(X); G.run(6, 1 / 30); out.spoke = Talk.id; out.writing = H.typed < H.full.length; const n = H.nOpts;
+    tap(A); out.written = H.tText.textContent === H.full && H.full.length > 20 && H.tOpts.classList.contains('show') && Talk.id === 'bram'; out.first = H.lit; tap(UP); out.last = H.lit === n - 1 && H.tOpts.children[n - 1].classList.contains('is-on');
+    tap(A); out.left = Talk.id === null; out.afterTalk = rose();
+    /* and E on the keys while his words are still arriving leaves them all there, with their answers, and not half said */
+    G.tap('interact'); G.run(4, 1 / 60); const half = H.tText.textContent.length < H.full.length;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', bubbles: true })); G.run(4, 1 / 60);
+    out.keys = half && Talk.id === 'bram' && H.tText.textContent === H.full && H.tOpts.classList.contains('show'); Talk.close(); G.run(20, 1 / 30);
+    /* Start is the pause; down and A open the settings; up lights a row and left changes it; a lean that is held steps again */
+    tap(START); out.pause = G.Panels.current + ':' + lit(); tap(DOWN); out.down = lit(); tap(A); out.settings = G.Panels.current;
+    const fx = S.sfx; tap(UP); out.row = (document.querySelector('.pn-set label.is-on') || {}).textContent; tap(LEFT, 2); out.less = +(fx - S.sfx).toFixed(2);
+    fake.axes[0] = 1; G.run(1, 1 / 60); const one = S.sfx; G.run(20, 1 / 60); const still = S.sfx; G.run(40, 1 / 60); fake.axes[0] = 0; G.run(2, 1 / 60); out.held = [+(one - (fx - 0.1)).toFixed(2), still === one, S.sfx > one].join();
+    for (let k = 0; k < 30 && Math.abs(S.sfx - fx) > 0.001; k++) tap(S.sfx > fx ? LEFT : RIGHT); out.restored = Math.abs(S.sfx - fx) < 0.001;
+    /* B is one step out, and out of the last the world wakes with no jump and no roll */
+    tap(B); out.back = G.Panels.current; tap(B); out.shut = G.Panels.current === null && !G.paused; out.afterB = rose() + ':' + p.mode;
+    tap(START); tap(A); out.resumed = G.Panels.current === null; out.afterA = rose();
+    /* the pack by its own button, and its leaves by left and right */
+    tap(SEL); out.pack = G.Panels.current; tap(RIGHT); out.leaf = G.Panels.current; tap(LEFT); out.leafBack = G.Panels.current; tap(B); out.closed = G.Panels.current === null;
+    delete navigator.getGamepads; G.run(3, 1 / 60); I.usedPad = false; out.errs = G.errs.slice(); return out;
+  });
+  t.check('a gamepad speaks, and moves every panel as the arrows and Enter do: X speaks, A or E brings all his words at once, the cross lights an answer and A takes it; Start, the cross, A and B walk the pause and the settings; a held lean repeats; the pack has a button; nothing taken in a panel is also a jump',
+    padp.spoke === 'bram' && padp.writing && padp.written && padp.first === 0 && padp.last && padp.left && padp.afterTalk < 1 && padp.keys
+    && padp.pause === 'pause:Resume' && padp.down === 'Settings' && padp.settings === 'settings' && padp.row === 'Effects' && padp.less === 0.1 && padp.held === '0.05,true,true' && padp.restored
+    && padp.back === 'pause' && padp.shut && padp.afterB === '0:move' && padp.resumed && padp.afterA < 1 && padp.pack === 'inventory' && padp.leaf === 'character' && padp.leafBack === 'inventory' && padp.closed && padp.errs.length === 0, JSON.stringify(padp));
+
   // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
   // stops the share of a blow its row says. Steel's row is the game as it was built. A second row, made here and taken
   // away again, proves the row is what is read: on a tap, on the heavy button, out of a sprint and out of a roll.
