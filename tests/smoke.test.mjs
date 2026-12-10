@@ -48,10 +48,13 @@ try {
     const { Talk } = await import('/src/game/quests.js'); G.noDraw = true;
     const f = G.folk.find((x) => x.id === 'bram'); G.go(f.pos.x - Math.sin(f.yaw) * 1.7, f.pos.z - Math.cos(f.yaw) * 1.7); G.run(12, 1 / 30);
     const prompt = G.prompt && G.prompt.label; G.tap('interact'); G.run(6, 1 / 30);
-    const id = Talk.id, n = Talk.opts.length; Talk.pick(2); G.run(4, 1 / 30); Talk.pick(0); G.run(4, 1 / 30); Talk.close(); G.run(20, 1 / 30);
-    return { prompt, id, n, quest: G.S.c.quests.first_blood };
+    const St = await import('/src/game/state.js'), { handOf } = await import('/src/game/moves.js');
+    const id = Talk.id, n = Talk.opts.length; Talk.pick(2); G.run(4, 1 / 30); Talk.pick(0); G.run(4, 1 / 30); const said = Talk.view.text; Talk.close(); G.run(20, 1 / 30);
+    /* what he hands over with the errand (10 Dec): one forge hammer in the pack, weight, and what is in the hand left there */
+    return { prompt, id, n, quest: G.S.c.quests.first_blood, hammer: St.count('smith_hammer'), harm: handOf(St.ITEMS.smith_hammer).harm, held: G.S.c.equip.weapon, why: /forge hammer/.test(said) && /North over the bridge/.test(said) };
   });
-  t.check('Bram talks and gives First Blood', talk.prompt === 'Talk to Bram' && talk.id === 'bram' && talk.quest && talk.quest.s === 10, JSON.stringify(talk));
+  t.check('Bram talks and gives First Blood, and with it his forge hammer and why: one in the pack, its harm is weight, and what you held is still in your hand',
+    talk.prompt === 'Talk to Bram' && talk.id === 'bram' && talk.quest && talk.quest.s === 10 && talk.hammer === 1 && talk.harm === 'weight' && talk.held === 'rusty_sword' && talk.why, JSON.stringify(talk));
 
   // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
   // stops the share of a blow its row says. Steel's row is the game as it was built. A second row, made here and taken

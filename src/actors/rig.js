@@ -375,6 +375,12 @@ function makeHeld(kind) {
     /* a haft and a flanged iron head */
     len = 0.74;
     parts.push(boxg(0.03, 0.03, 0.66, 0, 0, -0.26, 0x4a3320), boxg(0.1, 0.1, 0.14, 0, 0, -0.66, 0x5a5f66), boxg(0.17, 0.028, 0.1, 0, 0, -0.66, 0x8d9299), boxg(0.028, 0.17, 0.1, 0, 0, -0.66, 0x8d9299), boxg(0.04, 0.04, 0.04, 0, 0, 0.08, 0x5a5f66));
+  } else if (kind === 'hammer') {
+    /* a forge hammer: a short haft through a square head. The head lies across the hand (along X), since a mace's blows
+       go round and not down: one end is the face, worn bright, and the other the peen, a blunt wedge across the haft */
+    len = 0.6; const zc = -0.52, F = -1;
+    parts.push(boxg(0.028, 0.032, 0.67, 0, 0, -0.245, 0x5c4630), boxg(0.034, 0.038, 0.05, 0, 0, 0.085, 0x3e2e1e),
+      boxg(0.15, 0.082, 0.086, 0.015 * F, 0, zc, 0x4a4e55), boxg(0.018, 0.074, 0.078, 0.097 * F, 0, zc, 0xc9ced6), boxg(0.055, 0.078, 0.04, -0.085 * F, 0, zc, 0x4a4e55));
   } else if (kind === 'greatsword') {
     /* a man's height of blade on a grip for both hands: the right hand is under the cross, the left below it */
     len = 1.5; const g = new THREE.BufferGeometry(), w = 0.036, t = 0.009, z0 = -0.11, z1 = -len * 0.86, z2 = -len;
