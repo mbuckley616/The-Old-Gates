@@ -13,7 +13,7 @@ import { strike } from './combat.js';
 import { Shots } from './shots.js';
 import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
-import { HALL, SITES } from '../world/layout.js';
+import { HALL, SITES, tierAt } from '../world/layout.js';
 import { clamp, damp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -36,7 +36,7 @@ const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.
 function buildProps() {
   const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, loot: [['leather_jerkin', 1], ['draught', 1]], gold: 40 }];
   for (const d of defs) {
-    const y = Zones[d.zone].groundAt(d.x, d.z, 1e9), g = new THREE.Group(); g.position.set(d.x, y, d.z); g.rotation.y = d.yaw;
+    d.tier = tierAt(d.zone, d.x, d.z); const y = Zones[d.zone].groundAt(d.x, d.z, 1e9), g = new THREE.Group(); g.position.set(d.x, y, d.z); g.rotation.y = d.yaw;
     let M = new Mesher(7); M.at(0, 0, 0).ink(0x5a3e24, SURF.wood).box(0, 0.2, 0, 0.5, 0.2, 0.3, 0, 0.8); M.ink(0x2c2c30).box(-0.32, 0.2, 0, 0.04, 0.21, 0.31).box(0.32, 0.2, 0, 0.04, 0.21, 0.31).box(0, 0.33, -0.31, 0.06, 0.06, 0.02);
     g.add(M.mesh('chest'));
     M = new Mesher(8); M.at(0, 0, 0).ink(0x6a4a2c, SURF.wood).box(0, 0.06, -0.3, 0.52, 0.06, 0.31, 0, 0.9); M.ink(0x2c2c30).box(-0.32, 0.06, -0.3, 0.04, 0.07, 0.32).box(0.32, 0.06, -0.3, 0.04, 0.07, 0.32); M.ink(0xb38d30).box(0, 0.03, -0.62, 0.05, 0.05, 0.015);

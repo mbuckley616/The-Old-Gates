@@ -225,7 +225,7 @@ learnt there is reused by every later region.
 - **1.9 Deaths with weight.** [bodies] Foes fall as ragdolls, each fall different. The player's death is a fall and a break
   in the music. The falls are in, Session 3187 (people and beasts; jumps `watchtower`, `bridge`), and his verdict on them is *Not right* (10 Dec): "This works, but would it not be better to just ragdoll the bodies? The moment they are killed, they go fully limp. Maybe not true for all creatures, but most humanoids and beasts this would make sense to do, in my opinion." Ragdolls: done, Session 3198 (people, wolves and deer go limp at the death; jumps `watchtower`, `bridge`, `hunt`), waiting on his eyes. The break in the music is done, Session 3195 (it stops as you fall and comes back when you rise).
 - **1.10 Enemies by place.** [systems] A danger tier per region plus the floor underground; a home ring of tier 1 round
-  Ashenmoor; the Greywood and the tower 2; the gate 2, then 3 below. Loot follows the tier. Nothing grows with your level.
+  Ashenmoor; the Greywood and the tower 2; the gate 2, then 3 below. Loot follows the tier. Nothing grows with your level. Measured, Session 3201: nothing reads your level (a check holds it), and every foe and chest carries its place's tier (`tierAt`); what a tier does in the vale waits on his answer (its `### Decision`).
 - **1.11 Two more things to fight.** [bodies] [systems] One in the wood, one in the gate (an uncleared that keeps its
   distance). Each has its own moves and tell; none is a recolour. Old page: `foes-and-bosses.md`.
 - **1.12 Armour on the body.** [bodies] [systems] Head, chest, hands, legs and the cloak slot, each seen when worn. Light and
