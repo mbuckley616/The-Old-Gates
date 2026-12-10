@@ -328,18 +328,20 @@ export const MOVES = {
   draw: { keys: K.draw, dur: 0.9, hold: 0.42, loose: 0.46, chain: 0.6, breath: 7, walk: 1.9, stam: 8, dmg: 1.0, post: 1.1, speed: 40, full: 85, next: 'snap', left: BOW_ARM, noHit: true, shot: true, drawn: true },
   pointblank: { keys: K.snap, dur: 0.6, loose: 0.24, chain: 0.4, walk: 2.2, stam: 0, dmg: 3.2, post: 0, speed: 40, next: 'snap', left: BOW_ARM, noHit: true, shot: true, crit: true, big: true },
 
-  // foes: wind-ups you can read (0.45 s and more), and a rest after
+  // foes: wind-ups you can read (0.45 s and more), and a rest after. `heavy` marks the blow a kind keeps for the one
+  // in four that is heavy (backlog 1.8; actors/foes.js, `pickMove`); `tell` is its wind-up, by which that one is held.
+  // A blow that closes a distance (the lunge, the Warden's charge) is of either weight, as any other is
   f_slash: { keys: slow(K.light1, 0.12, 0.42), dur: 1.25, hit: [0.6, 0.73], dmg: 1.0, post: 1.0, lunge: [0.5, 0.7, 1.3], sfx: 'swing_light', stop: 0.05, tell: 0.54, range: 2.3 },
   f_back: { keys: slow(K.light2, 0.11, 0.38), dur: 1.2, hit: [0.55, 0.68], dmg: 1.0, post: 1.0, lunge: [0.46, 0.64, 1.2], sfx: 'swing_light', stop: 0.05, tell: 0.49, range: 2.3 },
-  f_chop: { keys: slow(K.light3, 0.17, 0.5), dur: 1.6, hit: [0.75, 0.87], dmg: 1.5, post: 1.8, lunge: [0.66, 0.84, 1.5], sfx: 'swing_heavy', stop: 0.08, tell: 0.67, range: 2.5, big: true },
+  f_chop: { keys: slow(K.light3, 0.17, 0.5), dur: 1.6, hit: [0.75, 0.87], dmg: 1.5, post: 1.8, lunge: [0.66, 0.84, 1.5], sfx: 'swing_heavy', stop: 0.08, tell: 0.67, range: 2.5, big: true, heavy: true },
   f_lunge: { keys: slow(K.thrust, 0.14, 0.5), dur: 1.5, hit: [0.68, 0.84], dmg: 1.3, post: 1.3, lunge: [0.6, 0.82, 3.6], sfx: 'swing_light', stop: 0.07, tell: 0.64, range: 4.6, minRange: 2.6 },
   // the uncleared: slower still, and they do not stop for a scratch
-  d_chop: { keys: slow(K.light3, 0.17, 0.72), dur: 2.0, hit: [0.97, 1.1], dmg: 1.5, post: 2.0, lunge: [0.86, 1.06, 1.3], sfx: 'swing_heavy', stop: 0.08, tell: 0.89, range: 2.4, armor: true, big: true },
+  d_chop: { keys: slow(K.light3, 0.17, 0.72), dur: 2.0, hit: [0.97, 1.1], dmg: 1.5, post: 2.0, lunge: [0.86, 1.06, 1.3], sfx: 'swing_heavy', stop: 0.08, tell: 0.89, range: 2.4, armor: true, big: true, heavy: true },
   d_sweep: { keys: slow(K.heavy, 0.3, 0.5), dur: 2.0, hit: [0.87, 1.05], dmg: 1.2, post: 1.6, lunge: [0.8, 1.0, 1.4], sfx: 'swing_heavy', stop: 0.07, tell: 0.8, range: 2.6, armor: true },
   // the Warden: two hands on a great club
   w_sweep: { keys: slow(K.heavy, 0.3, 0.55, 1.1), dur: 2.3, hit: [1.0, 1.24], dmg: 1.0, post: 2.2, lunge: [0.9, 1.2, 2.2], sfx: 'swing_heavy', stop: 0.1, tell: 0.94, range: 5.2, two: true, armor: true, big: true },
   w_back: { keys: slow(K.light2, 0.11, 0.5, 1.15), dur: 1.9, hit: [0.76, 0.96], dmg: 0.9, post: 2.0, lunge: [0.66, 0.9, 2.0], sfx: 'swing_heavy', stop: 0.1, tell: 0.7, range: 5.0, two: true, armor: true, big: true },
-  w_slam: { keys: slow(K.light3, 0.17, 0.85, 1.1), dur: 2.7, hit: [1.2, 1.36], dmg: 1.5, post: 3.2, lunge: [1.02, 1.3, 2.6], sfx: 'swing_heavy', stop: 0.14, tell: 1.12, range: 5.6, two: true, armor: true, big: true, quake: 5.2 },
+  w_slam: { keys: slow(K.light3, 0.17, 0.85, 1.1), dur: 2.7, hit: [1.2, 1.36], dmg: 1.5, post: 3.2, lunge: [1.02, 1.3, 2.6], sfx: 'swing_heavy', stop: 0.14, tell: 1.12, range: 5.6, two: true, armor: true, big: true, heavy: true, quake: 5.2 },
   w_charge: { keys: slow(K.thrust, 0.14, 0.9, 1.1), dur: 2.5, hit: [1.14, 1.5], dmg: 1.2, post: 2.4, lunge: [1.1, 1.5, 11], sfx: 'swing_heavy', stop: 0.12, tell: 1.14, range: 14, minRange: 6.5, two: true, armor: true, big: true },
 };
 for (const k in MOVES) MOVES[k].name = k;

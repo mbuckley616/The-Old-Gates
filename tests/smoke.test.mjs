@@ -304,6 +304,29 @@ try {
   });
   t.check('a foe’s turns come off a stream of its own: spawned twice on one day, it begins alike', turns.n > 10 && turns.same && turns.apart === turns.n, JSON.stringify(turns));
 
+  // foes that read (1.8; his A on #430, his B on #1278): one blow in four is heavy by a roll on the foe and the blow's
+  // count, never two running. A heavy one is held a second and told red on the weapon's edge; an ordinary one gold. A
+  // kind with no heavy blow of its own (a wolf) holds its ordinary one deeper
+  const heavy = await page.evaluate(async () => {
+    const { MOVES } = await import('/src/game/moves.js'), p = G.player, f = G.foes.find((x) => x.id === 'ruin:0'), w = G.foes.find((x) => x.id === 'road:0'), out = {};
+    const band = G.foes.filter((x) => x.id.startsWith('ruin:') && x !== f), saw = band.map((x) => x.sight); for (const x of band) { x.sight = 0; x.goal = null; x.goalT = 99; }
+    /* the roll alone, 400 blows of it at arm's length: the share, any two running, and which blows they are */
+    const roll = (e) => { const n0 = e.swingN, names = new Set(); let h = 0, twice = 0, last = false;
+      for (let n = 1; n <= 400; n++) { e.swingN = n; e.lastHeavy = last; e.last = null; const m = e.pickMove(1.6, p), hv = !!m.heavy; if (hv) { h++; if (last) twice++; } names.add(m.name + (hv ? '!' : '') + (m.of ? '+' : '')); last = hv; }
+      e.swingN = n0; e.lastHeavy = false; e.last = null; return { share: h / 400, twice, names: [...names].sort().join() }; };
+    out.outlaw = roll(f); out.wolf = roll(w);
+    /* then one of each, begun and let land: how long from its start to the hit, and the colour it is told in */
+    const cloud = G.fx.glow, seen = []; cloud.emit = function (x, y, z, vx, vy, vz, life, size, r, g) { if (life === 0.1) seen.push(r > g * 3 ? 'red' : 'gold'); return Object.getPrototypeOf(cloud).emit.apply(cloud, arguments); };
+    const blow = (m) => { f.reset(); G.go(f.pos.x, f.pos.z + 1.6, 0); p.hp = p.hpMax; G.run(4, 1 / 60); f.aggro(); f.cool = 0; f.pickMove = () => m; seen.length = 0; let t = 0, n = 0;
+      while (n++ < 300) { G.run(1, 1 / 60); const a = f.act; if (a) { t += 1 / 60; if (a.t >= a.def.hit[0]) break; } }
+      delete f.pickMove; G.run(20, 1 / 60); p.hp = p.hpMax; p.stam = p.stamMax; if (p.mode !== 'move') { p.mode = 'move'; p.mt = 0; } return { secs: +t.toFixed(2), told: [...new Set(seen)].join(), motes: seen.length }; };
+    out.plain = blow(MOVES.f_slash); out.held = blow(MOVES.f_chop);
+    delete cloud.emit; f.reset(); band.forEach((x, i) => { x.sight = saw[i]; x.goalT = 1; }); return out;
+  });
+  t.check('one of a foe’s blows in four is heavy and never two running; a heavy one is held about a second and told red on the edge, an ordinary one gold; a wolf holds its bite',
+    heavy.outlaw.share > 0.14 && heavy.outlaw.share < 0.26 && heavy.outlaw.twice === 0 && heavy.outlaw.names === 'f_back,f_chop!,f_slash' && heavy.wolf.share > 0.14 && heavy.wolf.share < 0.26 && heavy.wolf.twice === 0 && heavy.wolf.names === 'bite,bite!+'
+    && heavy.plain.secs < 0.7 && heavy.plain.told === 'gold' && heavy.held.secs > 0.95 && heavy.held.secs < 1.25 && heavy.held.told === 'red' && heavy.plain.motes > 10 && heavy.held.motes > 10, JSON.stringify(heavy));
+
   // an arrow coming the other way (1.6): the outlaws' archer looses one into the open, then one into a guard
   const shot = await page.evaluate(async () => {
     const { Shots } = await import('/src/game/shots.js'), { MOVES } = await import('/src/game/moves.js'), p = G.player, ar = G.foes.find((f) => f.type === 'archer');
