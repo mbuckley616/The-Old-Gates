@@ -37,11 +37,13 @@ try {
     Object.defineProperty(snd, 'ready', { get: () => true, configurable: true }); snd.music = function (m, cut) { asked.push(m + (cut ? '!' : '')); return music.call(snd, m, cut); };
     const p = G.player, at = [p.pos.x, p.pos.z]; G.go(3, -120, 0); G.run(34, 1 / 30); const alive = asked[asked.length - 1]; asked.length = 0;
     p.hp = 1; p.onDie(null, 0, 0); const broke = asked.join(); G.run(30, 1 / 30); const lying = [...new Set(asked)].join();
-    const was = p.dead; asked.length = 0; G.emit('respawn'); G.run(90, 1 / 30); const risen = asked[asked.length - 1];
+    /* one death screen (his verdict of 10 Dec): nothing is written over the fall, and the panel comes 2.8 s after it */
+    const early = G.Panels.current, words = !!document.querySelector('.deadmsg'); G.run(60, 1 / 30); const screen = G.Panels.current;
+    const was = p.dead; asked.length = 0; document.querySelector('.pn-death .pn-link').click(); G.run(90, 1 / 30); const risen = asked[asked.length - 1];
     snd.music = music; Object.defineProperty(snd, 'ready', was0);
-    return { was, dead: p.dead, back: Math.hypot(p.pos.x - at[0], p.pos.z - at[1]) < 3, hp: p.hp === p.hpMax, zone: G.zone, alive, broke, lying, risen };
+    return { was, dead: p.dead, back: Math.hypot(p.pos.x - at[0], p.pos.z - at[1]) < 3, hp: p.hp === p.hpMax, zone: G.zone, alive, broke, lying, risen, early, words, screen, after: G.Panels.current };
   });
-  t.check('dying in a jump begins it again; the music breaks off at the death and is taken up when you rise', dead.was && !dead.dead && dead.back && dead.hp && dead.zone === 'gate'
+  t.check('dying in a jump begins it again; the music breaks off at the death and is taken up when you rise; one death screen, which comes after the fall and whose button brings you back', dead.was && !dead.dead && dead.back && dead.hp && dead.zone === 'gate' && !dead.early && !dead.words && dead.screen === 'death' && !dead.after
     && /^(gate|boss)$/.test(dead.alive) && dead.broke === 'none!' && dead.lying === 'none!,none' && /^(gate|boss)$/.test(dead.risen), JSON.stringify(dead));
 
   const all = await page.evaluate(async () => {

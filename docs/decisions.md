@@ -5,6 +5,34 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### One death screen, not two (his verdict on the death music's card, 2026-12-10)
+**The card.** `looks/3195-death-music` on the control room, put by the session that keeps it, for Session 3195 (the music breaks off at your death).
+
+Michael: **Not right.** "This is solid, but i feel like we have 2 death screens on top of each other. I think the one that appears second is fine. The first one feels unnecessary." (2026-12-10, 04:30:06 UTC, card `looks/3195-death-music`) *The session's readings:* (1) The music's break stands: "This is solid." (2) Measured at the watchtower before anything was touched: the first is "You have fallen" with "The road remembers where you last rested." under it, written over the play screen from 1.6 s after the death; the second is the panel "You are dead" with its button "Return to your last rest", from 2.8 s. For about a second and a half the first faded out under the second as it came in. It was plain which was which. (3) The first is taken out, Session 3204. It did nothing but show. Both had been there since the rebuild's first commit; nothing of that night added one. Its second line goes with it.
+
+### Three cards pass: the two-hander on the back, the dagger's hold, the heavy blow (his taps, 2026-12-10)
+Michael: **Looks right**, no note (2026-12-10, 04:27:32 UTC, card `looks/3197-greatsword-back`). The two-hander lies with its flat to the back as Session 3197 built it.
+
+Michael: **Looks right**, no note (2026-12-10, 04:28:48 UTC, card `looks/3196-dagger-held`). The dagger's hold stands as Session 3196 built it.
+
+Michael: **Looks right**, no note (2026-12-10, 04:31:20 UTC, card `looks/3194-heavy-blow`). The card asked whether one heavy blow in five is right or it should be a true one in four. *The reading of the session that keeps his control room, not his words:* he passed it with no note, so one in five stays, as built; that session has told him it read it so. `HEAVY` is not touched.
+
+### Foes that read: Bram's five, and what harms the Warden (his taps, 2026-12-10)
+**The questions.** The two under `### Decision` in `docs/devlog/3200.md`, put as cards by the session that keeps his control room. Bram's five was put with that session's numbers from Session 3200: twelve blows of the rusty sword to fell one of the Uncleared where it was six; 90 seconds over the five where it took 56; 22 of 100 health left at the worst.
+
+Michael, on Bram's five: **B, "Bram hands you something heavy"**, no note (2026-12-10, 04:32:33 UTC, card `decisions/bram-five`). The option as he read it: "With the errand he puts a smith's hammer, or a mace on loan, in your hand and says why. The rule is taught the moment it starts to matter. His line comes to you before it goes in." *The session's readings:* nothing of it is built until he has passed what Bram hands over, whether it is kept, and Bram's line; that question goes to him first.
+
+Michael, on what harms the Warden: **A, "As built: alike"**, no note (2026-12-10, 04:32:47 UTC, card `decisions/warden-harm`). Nothing to build: the Warden takes every kind of harm alike.
+
+### Enemies by place: what a tier does in the vale (his answer, 2026-12-10)
+**The question.** The one under `### Decision` in `docs/devlog/3201.md`, asked in chat by the session that keeps his control room at about 04:29 UTC: "What should a place's tier do in the vale? A (my pick): nothing more. A place is made harder by what is put there, and the plan's next foe for the wood does that. Nothing changes for a new character. It is asked again at the road north. B: a tier makes the same kind stronger. The Greywood's four wolves get half again the health (45) and a third more bite (about 9), and a body's coins rise with the tier."
+
+Michael: "A, nothing more" (2026-12-10, in chat a few minutes after; and **A** tapped on the card `decisions/tier-does` at 04:33:01 UTC, no note). *The session's readings:* (1) The tiers stay written down and unread in the vale: a wolf is the same wolf on the road and in the Greywood. (2) It is asked again at the road north. (3) Backlog 1.10 is not struck: nothing grows with your level and every place has its tier, but loot follows the tier only by hand and nothing lies below the gate for tier 3.
+
+### The character you make: the plan's item 1.1 as the work after the four pieces (a local session, 2026-12-10)
+**The question.** Asked in chat by the session that keeps his control room, at about 04:36 UTC: "When the four pieces are done, does the builder go on to the character you make (my pick), or stop after the four?" Above it that session had written: "The builder would take the half that changes play (a name, five major and five minor skills, and whether a sword, a bow or an old staff is laid on you) and leave face, build and the peoples' look to the places builder."
+
+Michael: "Yes, the character" (2026-12-10, before about 04:45 UTC, in chat; passed on by that session to the one that builds it). The four pieces are the Warden's lunges, the riposte's motion, the one death screen and Bram's hand-over. *That session's readings:* (1) The scope is that half and no more: people, build and face are not this builder's, and the look of the peoples is still an open call. (2) His yes is to the build only: "each piece landing on green" was left out of the question, so until he says how it lands a piece of 1.1 is committed and not pushed.
 ### The riposte off one parry: Not right, the motion wants more flair (his tap, 2026-12-10)
 **The card.** `looks/3199-parry` on the control room, put by the session that keeps it, for Session 3199 (one perfect parry opens the riposte at once, for 0.8 s).
 

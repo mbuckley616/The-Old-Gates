@@ -82,9 +82,5 @@
 .intro p{font:italic 25px var(--fell);color:#e0d2ac;opacity:0;transform:translateY(6px);transition:opacity 1.6s,transform 1.6s}
 .intro small{margin-top:26px;font:15px var(--display);letter-spacing:.2em;color:#8a7a58;opacity:0;transition:opacity 1.2s}
 .intro .in{opacity:1;transform:none}
-.deadmsg{position:absolute;left:0;right:0;top:36%;text-align:center;opacity:0;transition:opacity 1.6s;pointer-events:none}
-.deadmsg.on{opacity:1}
-.deadmsg div{font:60px var(--display);letter-spacing:.16em;color:#b8281a;text-shadow:0 0 24px rgba(120,10,0,.8),0 2px 4px #000}
-.deadmsg span{font:italic 19px var(--fell);color:#d8c8a0}
 .grab{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:4px 14px 5px;font:italic 17px var(--fell);color:#f4ead0;background:rgba(12,9,6,.55);border:1px solid rgba(160,122,56,.5);border-radius:3px;opacity:0;transition:opacity .3s;white-space:nowrap;pointer-events:none}
 .grab.on{opacity:.9}
