@@ -4,6 +4,7 @@
 // of where the hand is and where the blade points.
 import { clamp, lerp, damp, smooth, angDelta, TAU, sat } from '../core/util.js';
 import { World } from '../world/collide.js';
+import { Ragdoll } from './ragdoll.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const _d = new V3(), _e = new V3(), _u = new V3(), _l = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _mid = new V3();
@@ -187,7 +188,7 @@ export class HumanAnim {
     it.position.copy(_cp); hb.worldToLocal(it.position); it.quaternion.copy(_qi).invert().multiply(_cq);
   }
   // a knock: the body gives way from a blow coming along (dx,dz) in the world, then springs back
-  flinch(dx, dz, k = 1) { const sy = Math.sin(this.root.rotation.y), cy = Math.cos(this.root.rotation.y); this.flvx += (dx * cy - dz * sy) * 7 * k; this.flvz += (dx * sy + dz * cy) * 7 * k; }
+  flinch(dx, dz, k = 1) { if (this.rag) return this.rag.kick(dx, dz, k); const sy = Math.sin(this.root.rotation.y), cy = Math.cos(this.root.rotation.y); this.flvx += (dx * cy - dz * sy) * 7 * k; this.flvz += (dx * sy + dz * cy) * 7 * k; }
   blade(base, tip) { if (!this.item) return false; this.item.updateWorldMatrix(true, false); base.set(0, 0, -0.14).applyMatrix4(this.item.matrixWorld); tip.set(0, 0, -(this.item.userData.len || 0.8)).applyMatrix4(this.item.matrixWorld); return true; }
   hand(side, out) { return out.setFromMatrixPosition((side > 0 ? this.b.handR : this.b.handL).matrixWorld); }
   head(out) { return out.setFromMatrixPosition(this.b.head.matrixWorld); }
@@ -196,6 +197,14 @@ export class HumanAnim {
   update(dt, s) {
     const b = this.b, sc = this.scale, root = this.root, P = this.tgt, C = this.cur, zone = World.zone;
     this.t += dt;
+    /* dead, the body is limp (backlog 1.9; actors/ragdoll.js): read where the joints are as it dies, before the root
+       moves, and from then on the ragdoll lays the bones. A body dead again with no frame between is a new death */
+    if (s.mode === 'dead') {
+      if (!this.rag || this.lastMode !== 'dead' || (s.u >= 0 && s.u < this.rag.u + this.rag.t - 0.25)) this.rag = Ragdoll.human(this.rig, s);
+      root.position.set(s.x, s.y, s.z); root.rotation.y = s.yaw;
+      this.rag.step(dt, s); this.lastMode = 'dead'; return;
+    }
+    this.rag = null;
     root.position.set(s.x, s.y, s.z); root.rotation.y = s.yaw;
     const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw);
     const v = Math.hypot(s.vx, s.vz) / sc, vf = (-s.vx * sy - s.vz * cy) / sc, vs = (s.vx * cy - s.vz * sy) / sc;
@@ -302,20 +311,6 @@ export class HumanAnim {
       pitch = -TAU * smooth(0.0, 0.9, u); hipsY = lerp(HIPY, 0.52, Math.pow(Math.sin(Math.PI * Math.min(u * 1.08, 1)), 0.8));
       P.curl = 0.5 * k; P.rw *= 1 - k; P.lw *= 1 - k; P.aR = P.aL = 0.9 * k; P.eR = P.eL = 1.9 * k + 0.2; P.lean = 0; P.crouch = 0; snap = 30;
       fw = k; this.fspace = 1; this.f0.set(0.11, -0.4, -0.3); this.f1.set(-0.11, -0.37, -0.24);
-    } else if (mode === 'dead') {
-      /* a fall of its own (backlog 1.9): _fall keeps it, and here the limbs are given what it asks */
-      const D = this._fall(dt, s), k = D.k, air = D.air;
-      pitch = 0; hipsY = D.hy;
-      P.rw = 0; P.lw = 0; P.lean = 0; P.crouch = 0; P.twist = D.twist * k; P.curl = D.curl * (1 - k * 0.6) - D.w * 0.05 * air;
-      /* falling, the arms come up and out to catch the fall; down, they lie where they were flung */
-      P.ab = lerp(0.15, D.ab, sat(k * 1.4)) + air * 0.35; P.aR = lerp(-0.1, D.aR, k) - air * 0.5; P.aL = lerp(-0.1, D.aL, k) - air * 0.4;
-      P.eR = lerp(0.3, D.eR, k); P.eL = lerp(0.3, D.eL, k);
-      /* the head lags the fall, then lies over to one side */
-      P.head = -D.w * 0.16 * air * D.dz + D.head * sat((D.t - D.landT) * 3); snap = D.landed ? 7 : 11;
-      fw = 1; this.fspace = 1;
-      /* the knees go to the ground; as the body goes over them the legs straighten out behind it, and the feet stay down */
-      const kn = D.knee * (1 - smooth(0.35, 1.3, D.th)), rx = D.legs;
-      this.f0.set(0.12 + rx[0], -0.86 + kn * 0.42 + rx[1], kn * 0.38 + rx[2]); this.f1.set(-0.12 + rx[3], -0.86 + kn * 0.4 + rx[4], kn * 0.36 + rx[5]);
     } else if (mode === 'stagger') {
       const wob = Math.sin(this.t * 5) * 0.05;
       P.crouch = 0.4; P.lean = 0.5 + wob; P.head = -0.45; P.bend = wob; P.rw = 1; P.rh.set(0.3, 0.52, -0.3); P.rd.set(0.2, -0.55, -0.8); P.lw = 0.8; P.lh.set(-0.26, 0.42, -0.34); snap = 14;
@@ -380,14 +375,6 @@ export class HumanAnim {
        rocks a hair from side to side */
     const roll = gl > 0.001 ? (clamp(-this.yawRate * 0.5, -0.75, 0.75) + Math.sin(this.t * 0.7 + 1.3) * 0.03) * gl : 0;
     if (gl > 0.001) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), roll));
-    /* a falling body turns about where it went over: the feet, or the knees if it buckled. The hips are carried out along
-       the fall, tipped over it, turned about the way down, and once down roll a little onto a side */
-    if (mode === 'dead' && this.D) {
-      const D = this.D, sn = Math.sin(D.th), cs = Math.cos(D.th);
-      b.hips.position.x += D.dx * D.L * sn; b.hips.position.z += D.dz * D.L * sn;
-      _q.setFromAxisAngle(_y.set(D.dz, 0, -D.dx), D.th); _qi.setFromAxisAngle(_x.set(0, 1, 0), D.spin * sat(D.th / 1.2));
-      b.hips.quaternion.premultiply(_q).premultiply(_qi).multiply(_qa.setFromAxisAngle(_z.set(0, 1, 0), D.roll));
-    }
     b.spine.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.7 + breath, -stride * 0.8 + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6 - roll * 0.14, 'YXZ'));
     b.chest.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.6 - breath, -stride * 0.8 + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5 - roll * 0.14, 'YXZ'));
     // the head keeps level, and turns to what it is looking at
@@ -457,57 +444,6 @@ export class HumanAnim {
     if (torch) { _bd.set(0, 1, -0.16).normalize().applyQuaternion(_qh); _q.setFromUnitVectors(_z.set(0, 0, -1), _bd); b.handL.getWorldQuaternion(_qi); this.torch.quaternion.copy(_qi).invert().multiply(_q); }
 
     this.lastMode = mode;
-  }
-  // A death is a fall of its own (backlog 1.9). The body goes over like a stick standing on its feet, pushed by the blow
-  // that killed it: slowly at first, then fast, as a toppled thing does. Some buckle at the knees first and go over from
-  // there. It strikes the ground, rebounds a little and settles, lying along the slope where it fell; the arms are flung
-  // and lie where they land, and no two falls are the same. Nothing here is an outcome: the rolls are cosmetic.
-  _fall(dt, s) {
-    const sc = this.scale, R = Math.random, rr = (a, b) => a + (b - a) * R();
-    let D = this.D;
-    /* a new death: the mode has just turned, or the body was not drawn between one death and the next */
-    if (!D || this.lastMode !== 'dead' || (s.u >= 0 && s.u < D.t - 0.25)) {
-      /* the way the blow pushed, in the body's own frame (+z is backward); a body that died with no push goes where it leans */
-      const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw), vx = s.vx || 0, vz = s.vz || 0, push = Math.hypot(vx, vz);
-      let lx = vx * cy - vz * sy, lz = vx * sy + vz * cy;
-      if (push < 0.3) { lx = rr(-0.6, 0.6); lz = (s.fall || 1) * rr(0.4, 1); }
-      let a = Math.atan2(lx, lz) + rr(-0.45, 0.45);
-      const fwd = Math.cos(a) < 0, buckle = R() < (fwd ? 0.7 : 0.3) ? rr(0.85, 1) : rr(0, 0.15);
-      /* a buckled body that was hit from the front still pitches forward over its knees, more often than not */
-      if (buckle > 0.5 && !fwd && R() < 0.6) a += Math.PI;
-      const dx = Math.sin(a), dz = Math.cos(a);
-      /* where the head will come down: the ground there tips the body to lie along the slope */
-      const wx = dx * cy + dz * sy, wz = -dx * sy + dz * cy, reach = 1.45 * sc, zone = World.zone;
-      const gy = zone && zone.groundAt ? zone.groundAt(s.x + wx * reach, s.z + wz * reach, s.y + 1.5) - s.y : 0;
-      const side = R() < 0.5 ? -1 : 1;
-      D = this.D = {
-        t: 0, th: 0.03, w: rr(0.35, 0.9) + Math.min(push, 4) * 0.12, dx, dz, buckle, knee: 0, L: HIPY, hy: HIPY - 0.04,
-        ground: clamp(Math.PI / 2 - Math.atan2(isFinite(gy) ? gy : 0, reach), 1.15, 1.95), landed: false, landT: 9, air: 0, k: 0,
-        spin: rr(-0.8, 0.8), roll: 0, rollTo: side * rr(0.15, 0.7), twist: rr(-0.4, 0.4), curl: buckle > 0.5 ? 0.35 : rr(-0.1, 0.15),
-        ab: rr(0.5, 1.35), aR: rr(-1.6, 0.4), aL: rr(-1.6, 0.4), eR: rr(0.1, 1.4), eL: rr(0.1, 1.4), head: side * rr(0.1, 0.5) + rr(-0.2, 0.3),
-        legs: [rr(-0.02, 0.14), rr(0, 0.1), rr(-0.08, 0.18), rr(-0.14, 0.02), rr(0, 0.1), rr(-0.08, 0.18)],
-        hold: buckle > 0.5 ? rr(0.18, 0.4) : rr(0, 0.12),
-      };
-    }
-    D.t += dt;
-    /* the knees go first, if they go; the hips drop with them, and the body turns over the knees from there */
-    if (D.buckle > 0.5) D.knee = smooth(0, D.hold + 0.12, D.t) * D.buckle;
-    D.L = HIPY * (1 - 0.5 * D.knee);
-    if (!D.landed) {
-      if (D.t > D.hold * 0.6) { D.w += (9.8 / Math.max(D.L, 0.45)) * Math.sin(D.th) * dt; D.th += D.w * dt; }
-      if (D.th >= D.ground) {
-        D.th = D.ground;
-        /* a body does not bounce much: a little, once, and then it is down */
-        if (D.w > 1.6 && D.landT > 8) { D.landT = D.t; D.w = -D.w * 0.16; const C = this.cur; C.ab += 0.3; C.head -= D.dz * 0.5; C.eR += 0.4; C.eL += 0.3; } else { D.landed = true; D.w = 0; if (D.landT > 8) D.landT = D.t; }
-      }
-    }
-    if (D.landT < 8) {
-      const u = D.t - D.landT; D.roll = D.rollTo * smooth(0, 0.6, u);
-    }
-    D.k = sat(D.th / D.ground); D.air = D.landed ? 0 : sat(D.k * 1.5) * (1 - sat((D.t - D.landT) * 4));
-    /* the hips come down to the ground's height and a body's thickness above it, below the feet where it fell downhill */
-    D.hy = Math.max(-1, D.L * Math.cos(D.th) + 0.17 * D.k);
-    return D;
   }
   // The bow turns in the hand to what the hand is doing: upright and a little canted along the shot, across the body on
   // guard, low and level when carried. The string follows the drawing hand until the arrow leaves it. Called at the end
