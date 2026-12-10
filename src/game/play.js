@@ -174,8 +174,8 @@ function apply() {
   spawnFoes(); syncProps();
   G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.lastPlace = '';
 }
-/* the opening's second line, by what was laid on you. The sword's is the slice's; the bow's and the staff's are first
-   guesses, and Michael's to pass */
+/* the opening's second line, by what was laid on you. The sword's is the slice's; the bow's and the staff's he passed
+   as written on 10 Dec */
 const WAKE = {
   sword: 'Stone under your back. A sword laid on your chest, the way they lay a knight’s.',
   bow: 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.',
