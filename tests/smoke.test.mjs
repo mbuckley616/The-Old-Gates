@@ -71,7 +71,7 @@ try {
     M.HANDS.other = { name: 'other', quick: 'light3', held: 'thrust', moving: 'light2', answer: 'heavy', guard: 0.4 }; w.hand = 'other'; St.recalc();
     out.second = all(); delete w.hand; delete M.HANDS.other; St.recalc(); out.back = p.hand.name; return out;
   });
-  t.check('the buttons do what the hand’s row says', hand.steel === '{"quick":"light1","held":"heavy","moving":"thrust","answer":"riposte","guard":0.8,"name":"steel"}'
+  t.check('the buttons do what the hand’s row says', hand.steel === '{"quick":"light1","held":"heavy","moving":"thrust","answer":"riposte","guard":0.8,"harm":"edge","name":"steel"}'
     && hand.first === 'steel light1 heavy thrust thrust 0.8' && hand.second === 'other light3 thrust light2 light2 0.4' && hand.back === 'steel', JSON.stringify(hand));
 
   // the bow (1.6): an arrow loosed is a blow where it lands and is spent, and with none the string is not drawn
@@ -228,6 +228,13 @@ try {
     const head = (on) => { St.give('wood_axe', 1, true); St.equip('wood_axe'); G.run(4, 1 / 60); const yaw = f.yaw, nose = f.nose; f.yaw = y + Math.PI; if (!on) f.nose = 0; stand(2.9); p.target = null; const wy = f.pos.y; f.pos.y = p.pos.y; const hp = f.hp; p.attack('chop', y, false); let n = 0; while (p.act && n++ < 90) G.run(1, 1 / 60);
       const hurt = f.hp < hp; f.yaw = yaw; f.nose = nose; f.pos.y = wy; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take('wood_axe', 1); return hurt; };
     out.head = [f.nose, head(true), head(false)];
+    /* kinds of harm (his A of 10 Dec): one blow and one roll, as each weapon's kind in turn, on one of the Uncleared and on the wolf */
+    const { strike, harmKind } = await import('/src/game/combat.js'), dead = G.foes.find((x) => x.type === 'dead'), pw = p.power;
+    /* each blow is practice, and practice is power: the power is held where it stood, so that only the kind differs */
+    const harm = (tgt, row) => { p.hand = HANDS[row]; p.power = pw; const hp = tgt.hp = 1e6; strike(p, tgt, row === 'staff' ? { name: 'test', dmg: 3, post: 0, shot: true, word: true } : row === 'bow' ? { name: 'test', dmg: 3, post: 0, shot: true } : { name: 'test', dmg: 3, post: 0 }, { n: 9400, charge: 1 }, tgt.centre(new THREE.Vector3())); tgt.mode = 'move'; return hp - tgt.hp; };
+    out.kinds = { dead: dead ? ['steel', 'axe', 'great', 'dagger', 'bow', 'mace', 'staff'].map((r) => harm(dead, r)) : [], wolf: ['steel', 'dagger', 'mace', 'staff'].map((r) => harm(f, r)),
+      names: [harmKind({ hand: HANDS.steel }, MOVES.light1), harmKind({ hand: HANDS.mace }, MOVES.clout), harmKind({ hand: HANDS.dagger }, MOVES.stab), harmKind({ hand: HANDS.bow }, MOVES.snap), harmKind({ hand: HANDS.staff }, MOVES.dart)].join() };
+    St.recalc(); if (dead) dead.reset(); f.hp = f.hpMax; f.post = 0; f.mode = 'move';
     /* harm by the second (Session 3188): four runs of three taps, each pressed as soon as the last lets it begin, on a wolf that cannot fall or be staggered; from the first blow to the thirteenth (twelve since Session 3189, where six left the figure to the rolls) */
     const rate = (id) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); stand(1.9); const pm = f.postMax; f.postMax = 1e9; f.hp = 1e6; let hp = f.hp, t1 = 0, sum = 0, n = 0, fr = 0;
       for (; fr < 1200 && n < 13; fr++) { const a = p.act; G.hold('attack', !a || (a.t >= a.def.chain + 0.012 && a.t < a.def.chain + 0.03)); p.stam = p.stamMax; G.run(1, 1 / 60); if (f.hp < hp) { n++; if (n === 1) t1 = fr; if (n < 13) sum += hp - f.hp; hp = f.hp; } }
@@ -247,6 +254,11 @@ try {
   // his note on the dagger and his B on the two-hander (9 Dec, Session 3188): steel's families differ in harm as well as in handling
   t.check('by the second a dagger does less than a sword of the same iron, and a two-hander about a fifth more', fam.rate.sword > 0 && fam.rate.dagger > fam.rate.sword * 0.72 && fam.rate.dagger < fam.rate.sword * 0.95
     && fam.rate.great > fam.rate.sword * 1.08 && fam.rate.great < fam.rate.sword * 1.4, JSON.stringify(fam.rate));
+
+  // his A on kinds of harm (10 Dec): four kinds, and only the Uncleared care
+  const kd = fam.kinds.dead, kw = fam.kinds.wolf;
+  t.check('the Uncleared take half from an edge or a point and half again as much from weight and the word; a wolf takes all alike', fam.kinds.names === 'edge,weight,point,point,word' && kd.length === 7 && kd.slice(0, 5).every((v) => v === kd[0]) && kd[5] === kd[6]
+    && kd[5] / kd[0] > 2.7 && kd[5] / kd[0] < 3.3 && kw[0] > 0 && kw.every((v) => v === kw[0]) && kd[0] / kw[0] > 0.38 && kd[0] / kw[0] < 0.52, JSON.stringify(fam.kinds));
 
   // the sheath button (his #399, Session 3183): drawn by hand the weapon stays out until it is put away by hand; a blow
   // draws it as before, and then it goes back of itself when the fight is over

@@ -65,7 +65,7 @@
 
 .nums{position:absolute;inset:0;overflow:hidden}
 .num{position:absolute;left:0;top:0;font:600 21px var(--body);color:#f6eed8;text-shadow:0 0 3px #000,0 1px 2px #000;opacity:0;will-change:transform}
-.num.crit{font-size:29px;color:#ffd24a}.num.hurt{color:#ff6a50}
+.num.crit{font-size:29px;color:#ffd24a}.num.hurt{color:#ff6a50}.num.dull{font-size:17px;color:#a8a396}.num.crit.dull{font-size:22px}.num.keen{font-size:24px;color:#fff1b8}.num.crit.keen{font-size:32px;color:#ffd24a}
 
 .talk{position:absolute;left:50%;bottom:5%;width:min(760px,84vw);transform:translateX(-50%) translateY(14px);padding:20px 30px 18px;color:var(--ink);background:radial-gradient(ellipse at 30% 0,var(--paper-hi),var(--paper) 55%,var(--paper-lo));border:1px solid var(--paper-edge);box-shadow:0 0 0 3px rgba(20,12,4,.85),0 0 0 4px var(--bronze),0 14px 44px rgba(0,0,0,.7),inset 0 0 60px rgba(122,78,30,.28);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .talk.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
