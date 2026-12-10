@@ -13,6 +13,10 @@ Michael, on how many unguarded blows should fell you: **B, "About twelve, as bui
 Michael, on what one perfect parry opens: **B, "The riposte at once"**, no note (2026-12-10, 02:03:50 UTC, card `decisions/parry-opens`). The option as he read it: "One perfect parry opens the riposte for 0.8 seconds. It fells a wolf and leaves an outlaw a fifth of its health." (A was "As built: the second parry"; C "At once, off a heavy blow only".) Built in Session 3198.
 
 Michael, on kinds of harm in the vale: **A, "Four kinds; only the Uncleared care"**, no note (2026-12-10, 02:03:40 UTC, card `decisions/kinds-of-harm`). The option as he read it: "Edge, point, weight and the word. The Uncleared take half from an edge or a point and half again as much from weight and the word, so a mace or a staff is the answer to the gate. Shown by the number and a dull sound. Wolves and outlaws take everything alike." (B was "Every foe a row of its own"; C "Leave it until the road north".) To build, the session after 3198.
+### The draw and the sheath pass; the two-hander was not flat against the back (his tap, 2026-12-10)
+**The question.** None beyond the card itself: his verdict on the card for Session 3191, with his note, passed on by the session that keeps his control room.
+
+Michael: **Not right.** "All look good - just double check the sheath positioning for the two hander. The blade is not flat against the back, its at an angle and doesn't look right." (2026-12-10, 00:40:48 UTC, card `looks/3191-draw-sheath`) The motion and its lengths stand for every weapon. The two-hander's lie was the fault: it had been set from the blade's line alone, which left its flat 60 degrees off the back and the cross standing out behind. Mended in Session 3197: the flat is to the back and the cross along the shoulders, and the blade lies on the cloak and holds it down.
 ### The dagger's held blow from rest, four pieces passed, and a first blow from a sheathed weapon (his taps, 2026-12-10)
 **The question.** None beyond the cards themselves: every line below is his tap on the control room, with his note word for word where he wrote one, passed on by the session that keeps it.
 
