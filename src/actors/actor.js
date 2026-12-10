@@ -7,6 +7,10 @@ import { clamp, damp } from '../core/util.js';
 const V3 = THREE.Vector3;
 const _p = new V3();
 export const yawTo = (ax, az, bx, bz) => Math.atan2(-(bx - ax), -(bz - az));
+/* How long a blow turned by a perfect parry leaves its owner open to the answer (Michael's B of 10 Dec 2026, "The
+   riposte at once"; the length is the old rule's, which his answer on the deflect quoted). Until then the answer
+   waited for the footing to break, which took a second parry */
+export const OPEN = 0.8;
 
 export class Actor {
   constructor(o) {
@@ -15,7 +19,7 @@ export class Actor {
     this.vel = new V3(); this.yaw = o.yaw || 0; this.radius = o.radius || 0.36; this.height = o.height || 1.8; this.mass = o.mass || 1;
     this.hpMax = this.hp = o.hp || 50; this.postMax = o.posture || 40; this.post = 0; this.postT = -9;
     this.power = o.power || 10; this.armor = o.armor || 0; this.poise = o.poise || 0;
-    this.mode = 'move'; this.u = 0; this.mt = 0; this.grounded = true; this.airT = 0; this.dead = false; this.iframe = false; this.block = false; this.parryT = -9;
+    this.mode = 'move'; this.u = 0; this.mt = 0; this.grounded = true; this.airT = 0; this.dead = false; this.iframe = false; this.block = false; this.parryT = -9; this.openT = -9;
     this.armed = false; this.act = null; this.swingN = 0; this.flash = 0; this.wet = 0; this.fallDir = 1; this.steep = false; this.scale = o.scale || 1; this.sink = 0;
     this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 };
   }
@@ -93,7 +97,7 @@ export class Actor {
   }
   onStagger(dur = 2) { this.act = null; this.block = false; this.mode = 'stagger'; this.mt = dur; this.post = 0; this.flash = 1; say('stagger', this.pos); G.emit('stagger', this); }
   onParried(by) {
-    this.act = null; this.post += this.postMax * 0.6; this.postT = G.t;
+    this.act = null; this.post += this.postMax * 0.6; this.postT = G.t; this.openT = G.t + OPEN; this.riposted = false;
     if (this.post >= this.postMax) this.onStagger(2.4);
     else { this.mode = 'hurt'; this.mt = 0.95; if (this.anim && this.anim.flinch) this.anim.flinch(-this.fx, -this.fz, 2); this.vel.x = -this.fx * 3 / this.mass; this.vel.z = -this.fz * 3 / this.mass; }
   }
