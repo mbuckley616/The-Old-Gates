@@ -5,6 +5,10 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The draw and the sheath pass; the two-hander was not flat against the back (his tap, 2026-12-10)
+**The question.** None beyond the card itself: his verdict on the card for Session 3191, with his note, passed on by the session that keeps his control room.
+
+Michael: **Not right.** "All look good - just double check the sheath positioning for the two hander. The blade is not flat against the back, its at an angle and doesn't look right." (2026-12-10, 00:40:48 UTC, card `looks/3191-draw-sheath`) The motion and its lengths stand for every weapon. The two-hander's lie was the fault: it had been set from the blade's line alone, which left its flat 60 degrees off the back and the cross standing out behind. Mended in Session 3197: the flat is to the back and the cross along the shoulders, and the blade lies on the cloak and holds it down.
 ### The dagger's held blow from rest, four pieces passed, and a first blow from a sheathed weapon (his taps, 2026-12-10)
 **The question.** None beyond the cards themselves: every line below is his tap on the control room, with his note word for word where he wrote one, passed on by the session that keeps it.
 

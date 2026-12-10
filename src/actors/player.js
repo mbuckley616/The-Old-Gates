@@ -5,7 +5,7 @@ import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Actor, yawTo } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
-import { HumanAnim } from './anim.js';
+import { HumanAnim, GREAT_BACK } from './anim.js';
 import { Cape } from './cape.js';
 import { MOVES, HANDS } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
@@ -274,7 +274,9 @@ export class Player extends Actor {
     s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     this.anim.update(dt, s);
-    this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt); this.cape.update(dt, G.t);
+    this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
+    /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
+    const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.update(dt, G.t);
   }
   drink() {
     if (this.flasks <= 0 || this.hp >= this.hpMax) { say('deny'); G.emit('note', this.flasks <= 0 ? 'The flask is empty.' : null); return; }
