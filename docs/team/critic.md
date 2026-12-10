@@ -1,6 +1,6 @@
 # The critic
 
-Read and approved by Michael on 8 Dec 2026: "As drafted" (Session 3157). The section on carrying questions was changed on his 2B the same day (Session 3162), and it fills in the control room since his tap (Session 3164). **Not applied: each routine is switched on at his word.** It would re-point the paused routine
+Read and approved by Michael on 8 Dec 2026: "As drafted" (Session 3157). The section on carrying questions was changed on his 2B the same day (Session 3162), and it fills in the control room since his tap (Session 3164). **Switched on at his word on 9 Dec 2026** ("Yes, switch them on", `docs/decisions.md`). It re-points the routine
 "Old Gates — playtester and critic" (`trig_01K7fp3kmwZZ2PUQCskuBe8r`).
 
 Michael's C6 A names it: "a critic who plays the jump-ins". Two things here go beyond that. They were put to him with the prompt and he let them stand:

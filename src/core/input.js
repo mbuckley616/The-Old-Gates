@@ -6,6 +6,13 @@ const BIND = {
   inventory: ['KeyI'], journal: ['KeyJ'], map: ['KeyM'], character: ['KeyK'], pause: ['Escape', 'Pad9'], walk: ['KeyC'], rest: ['KeyT'], sheath: ['KeyX', 'Pad13'],
 };
 const held = new Set(), pressedAt = {}, justDown = new Set(), justUp = new Set();
+/* Which keys and buttons are down, each by its own name. An action is held for as long as any one of its own is down,
+   and a key or a button lets go only of what it pressed. (A pad that is awake reads every button on every frame, and a
+   button read as up used to let go of the action whoever was holding it: with a pad awake and untouched, a held mouse
+   button was a tap, so no gathered cast, no drawn bow and no guard, and Shift and Space held nothing. Found on his
+   staff's second note, 9 Dec.) LET: a trigger that is down stays down until it is nearly all the way out, so one
+   resting at the edge of where the browser calls it pressed is one press and not a run of them. A first guess */
+const codes = new Set(), LET = 0.09;
 const byCode = {};
 for (const a in BIND) for (const c of BIND[a]) (byCode[c] = byCode[c] || []).push(a);
 let canvas = null, now = 0;
@@ -16,8 +23,12 @@ export const Input = {
     canvas = cv;
     const set = (code, down, e) => {
       const acts = byCode[code]; if (!acts) return false;
+      /* one that has not changed does nothing: it neither presses again nor lets go of what another is holding */
+      if (down === codes.has(code)) return true;
+      if (down) codes.add(code); else codes.delete(code);
       for (const a of acts) {
-        if (down) { if (!held.has(a)) { justDown.add(a); pressedAt[a] = now; } held.add(a); } else if (held.has(a)) { held.delete(a); justUp.add(a); }
+        if (down) { if (!held.has(a)) { justDown.add(a); pressedAt[a] = now; } held.add(a); }
+        else if (held.has(a) && !BIND[a].some((c) => codes.has(c))) { held.delete(a); justUp.add(a); }
       }
       return true;
     };
@@ -28,13 +39,13 @@ export const Input = {
       if (set(e.code, true) && (e.code === 'Tab' || e.code === 'Space' || e.code === 'AltLeft' || e.code.startsWith('Arrow'))) e.preventDefault();
     });
     addEventListener('keyup', (e) => set(e.code, false));
-    addEventListener('blur', () => { for (const a of [...held]) { held.delete(a); justUp.add(a); } });
+    addEventListener('blur', () => { codes.clear(); for (const a of [...held]) { held.delete(a); justUp.add(a); } });
     cv.addEventListener('mousedown', (e) => { if (this.locked) { set('Mouse' + e.button, true); e.preventDefault(); } });
     addEventListener('mouseup', (e) => set('Mouse' + e.button, false));
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (this.locked) { this.lookX += e.movementX; this.lookY += e.movementY; } });
     addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === cv; if (!this.locked) for (const a of ['attack', 'block', 'lock']) if (held.has(a)) { held.delete(a); justUp.add(a); } this.onLock?.(this.locked); });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === cv; if (!this.locked) for (const c of ['Mouse0', 'Mouse1', 'Mouse2']) set(c, false); this.onLock?.(this.locked); });
   },
   capture() { if (canvas && !this.locked) { const p = canvas.requestPointerLock?.(); if (p && p.catch) p.catch(() => {}); } },
   release() { if (document.pointerLockElement) document.exitPointerLock(); },
@@ -59,8 +70,12 @@ export const Input = {
     if (pad) {
       const dz = (v) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
       this.padMove[0] = dz(pad.axes[0]); this.padMove[1] = dz(pad.axes[1]); this.padLook[0] = dz(pad.axes[2]); this.padLook[1] = dz(pad.axes[3]);
-      for (let i = 0; i < pad.buttons.length; i++) { const d = pad.buttons[i].pressed || pad.buttons[i].value > 0.5; if (d) this.usedPad = true; if (byCode['Pad' + i]) this._set('Pad' + i, d); }
-    } else { this.padMove[0] = this.padMove[1] = this.padLook[0] = this.padLook[1] = 0; }
+      for (let i = 0; i < pad.buttons.length; i++) { const b = pad.buttons[i], c = 'Pad' + i, d = b.pressed || b.value > (codes.has(c) ? LET : 0.5); if (d) this.usedPad = true; if (byCode[c]) this._set(c, d); }
+    } else {
+      this.padMove[0] = this.padMove[1] = this.padLook[0] = this.padLook[1] = 0;
+      /* a pad that has gone lets go of what it was holding */
+      for (const c of codes) if (c.startsWith('Pad')) this._set(c, false);
+    }
   },
   end() { justDown.clear(); justUp.clear(); this.lookX = 0; this.lookY = 0; this.wheel = 0; },
 };

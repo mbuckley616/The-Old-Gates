@@ -151,6 +151,41 @@ try {
     && wand.staff === '0.2,30,0.8,5,1,14' && wand.like === '0.8,5,1,14' && wand.leaves < 0.19 && wand.fast === 45 && wand.paid > 3.5 && wand.paid <= 5 && wand.held === 'bolt' && wand.bolt
     && wand.alone === 'block magicka' && wand.shield === 'true,false,1' && wand.beside === 'block stamina' && wand.back === 'steel false', JSON.stringify(wand));
 
+  // a gamepad that is awake (his staff's second note, 9 Dec): each key and button lets go only of what it pressed. A pad
+  // reads every button on every frame, and one read as up used to let go of the action whoever held it, so with a pad
+  // awake and untouched a held mouse button was a tap and Shift, the guard and Space held nothing
+  const pad = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), p = G.player, I = G.Input, cv = document.querySelector('canvas'), was = G.S.c.equip.weapon, out = {};
+    const near = G.foes.filter((x) => x.id.startsWith('road:')), saw = near.map((x) => x.sight), f = near[0]; for (const x of near) x.sight = 0;
+    const mouse = (b, d) => (d ? cv : window).dispatchEvent(new MouseEvent(d ? 'mousedown' : 'mouseup', { button: b, bubbles: true }));
+    const key = (code, d) => window.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code, bubbles: true }));
+    const fake = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    /* a browser calls a trigger pressed from about an eighth of its travel */
+    const btn = (i, v) => { fake.buttons[i].value = v; fake.buttons[i].pressed = v > 30 / 255; };
+    const lock = I.locked; let said = 0; G.on('nomp', () => { said++; }); I.locked = true; navigator.getGamepads = () => [fake];
+    St.give('old_staff', 1, true); St.equip('old_staff'); p.target = null; G.cam.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)) + Math.PI; G.run(4, 1 / 60);
+    /* something held for a little over a second: the moves it began, how often the bar was shaken, how long the game took it to be held */
+    const hold = (mp, press, lets, each) => {
+      p.act = null; p.mode = 'move'; Shots.clear(); G.run(24, 1 / 60); p.mp = mp; p.mpT = G.t; p.stam = p.stamMax; said = 0; const seen = []; let top = 0;
+      press(); for (let i = 0; i < 70; i++) { if (each) each(i); G.run(1, 1 / 60); if (p.act && seen[seen.length - 1] !== p.act) seen.push(p.act); top = Math.max(top, p.atkHeld); }
+      lets(); G.run(50, 1 / 60); return [seen.map((a) => a.def.name).join('+') || '-', said, top > 1].join();
+    };
+    out.mouse = hold(p.mpMax, () => mouse(0, true), () => mouse(0, false)); out.mouseLow = hold(8, () => mouse(0, true), () => mouse(0, false));
+    out.rb = hold(8, () => btn(5, 1), () => btn(5, 0)); out.rt = hold(8, () => btn(7, 1), () => btn(7, 0));
+    out.waver = hold(p.mpMax, () => {}, () => btn(7, 0), (i) => btn(7, i % 4 < 2 ? 0.14 : 0.1));
+    p.act = null; p.mode = 'move'; Shots.clear(); p.mp = p.mpMax; G.run(20, 1 / 60);
+    key('ShiftLeft', true); mouse(2, true); G.run(4, 1 / 60); out.holds = [I.down('sprint'), I.down('block'), p.block].join(); key('ShiftLeft', false); mouse(2, false); G.run(10, 1 / 60);
+    key('Space', true); G.run(3, 1 / 60); out.jump = I.down('jump'); key('Space', false); G.run(80, 1 / 60);
+    /* the pad holds RB: a mouse button pressed and let go beside it does not let the pad's hold go. And a pad that goes lets go */
+    btn(5, 1); G.run(3, 1 / 60); mouse(0, true); mouse(0, false); out.beside = I.down('attack'); btn(5, 0); G.run(2, 1 / 60); out.letGo = !I.down('attack');
+    btn(10, 1); G.run(2, 1 / 60); out.had = I.down('sprint'); navigator.getGamepads = () => []; G.run(2, 1 / 60); out.gone = !I.down('sprint');
+    delete navigator.getGamepads; I.locked = lock; I.usedPad = false; St.equip(was); near.forEach((x, i) => { x.sight = saw[i]; });
+    p.target = null; Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; p.stam = p.stamMax; p.hp = p.hpMax; G.run(20, 1 / 60); out.back = p.hand.name; return out;
+  });
+  t.check('with a gamepad awake a hold on the mouse or the keyboard is still a hold (the gathered cast, the sprint, the guard, the jump); a hold on the pad is one; a trigger wavering at its edge is one press; a pad that goes lets go',
+    pad.mouse === 'dart+gather,0,true' && pad.mouseLow === 'dart,1,true' && pad.rb === 'dart,1,true' && pad.rt === '-,1,true' && pad.waver === 'gather,0,true' && pad.holds === 'true,true,true' && pad.jump === true
+    && pad.beside === true && pad.letGo === true && pad.had === true && pad.gone === true && pad.back === 'steel', JSON.stringify(pad));
+
   // the torch (the wand's off hand, Session 3179): it goes where a shield goes, burns as one of the world's fires at the hand,
   // and guards nothing. A shield takes its place; both hands on a staff put it away
   const torch = await page.evaluate(async () => {
