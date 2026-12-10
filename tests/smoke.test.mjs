@@ -328,6 +328,18 @@ try {
   });
   t.check('a foe’s turns come off a stream of its own: spawned twice on one day, it begins alike', turns.n > 10 && turns.same && turns.apart === turns.n, JSON.stringify(turns));
 
+  // enemies by place (the plan's 1.10, Session 3201): a foe is of the tier where it stands, and nothing of it is of your level
+  const place = await page.evaluate(async () => {
+    const { spawnFoes } = await import('/src/actors/foes.js'), { tierAt } = await import('/src/world/layout.js'), St = await import('/src/game/state.js'), c = G.S.c;
+    const all = () => { spawnFoes(); return G.foes.map((f) => [f.id, f.tier, f.hpMax, f.power, f.armor || 0, f.postMax, f.sight, f.moves.map((m) => m.name + m.dmg).join()].join()).join(';'); };
+    const was = JSON.stringify([c.level, c.skills]), mine = all(); c.level = 20; for (const k in c.skills) c.skills[k] = [80, 0]; St.recalc(); const grown = all();
+    const back = JSON.parse(was); c.level = back[0]; for (const k in c.skills) c.skills[k] = back[1][k]; St.recalc(); spawnFoes();
+    const tiers = {}; for (const f of G.foes) { const k = f.id.split(':')[0]; tiers[k] = tiers[k] === undefined || tiers[k] === f.tier ? f.tier : 'mixed'; }
+    return { same: mine === grown, n: G.foes.length, tiers, below: tierAt('gate', 0, -100, 1), road: tierAt('vale', 130, -250), town: tierAt('vale', -40, 150) };
+  });
+  t.check('a foe is of the place it stands in and not of your level: the road’s wolves are tier 1, the Greywood’s, the watchtower’s and the North Door’s tier 2, a floor below the door 3; every foe is the same for a new character and for one of level 20 with every skill at 80',
+    place.same && place.n > 20 && place.tiers.road === 1 && place.tiers.deer === 1 && place.tiers.den === 2 && place.tiers.alpha === 2 && place.tiers.ruin === 2 && place.tiers.hall === 2 && place.tiers.warden === 2 && place.below === 3 && place.road === 1 && place.town === 1, JSON.stringify(place));
+
   // foes that read (1.8; his A on #430, his B on #1278): one blow in four is heavy by a roll on the foe and the blow's
   // count, never two running. A heavy one is held a second and told red on the weapon's edge; an ordinary one gold. A
   // kind with no heavy blow of its own (a wolf) holds its ordinary one deeper
