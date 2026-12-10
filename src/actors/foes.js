@@ -160,13 +160,13 @@ class WolfAnim {
 // ---- looks
 const BANDITS = [
   { skin: 0xb98a66, hair: 0x2a1a12, tunic: 0x4a3a2a, armour: 0x54402c, sleeve: 0x5a5244, trousers: 0x2c2620, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x5a4a2a, pauldron: 0x3a2c1e, bracer: 0x2a1e14, hood: 0x3a342a, beard: 0x2a1a12 },
-  { skin: 0xc49a78, hair: 0x5a3a1a, hairStyle: 'short', tunic: 0x5a4a34, armour: 0x4a4436, sleeve: 0x3c3a34, trousers: 0x33291e, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x6a5a34, bracer: 0x2a1e14, beard: 0x5a3a1a },
-  { skin: 0xa87a58, hair: 0x14100c, hairStyle: 'bald', tunic: 0x3a3a34, armour: 0x3a3a34, sleeve: 0x4a4034, trousers: 0x26221c, boots: 0x1e1610, leather: 0x1e1610, trim: 0x4a4034, pauldron: 0x4a4a4a, bracer: 0x33332e, bulk: 1.1 },
+  { skin: 0xc49a78, hair: 0x5a3a1a, hairStyle: 'short', tunic: 0x5a4a34, armour: 0x4a4436, sleeve: 0x3c3a34, trousers: 0x33291e, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x6a5a34, bracer: 0x2a1e14, beard: 0x5a3a1a, helm: 'cap', helmC: 0x4a3420, helmTrim: 0x2e2116 },
+  { skin: 0xa87a58, hair: 0x14100c, hairStyle: 'bald', tunic: 0x3a3a34, armour: 0x3a3a34, sleeve: 0x4a4034, trousers: 0x26221c, boots: 0x1e1610, leather: 0x1e1610, trim: 0x4a4034, pauldron: 0x4a4a4a, bracer: 0x33332e, bulk: 1.1, greaves: 0x3a2c1e },
 ];
 const UNCLEARED = [
-  { skin: 0x8c9684, skull: true, hairStyle: 'bald', tunic: 0x2c2a30, armour: 0x38363e, sleeve: 0x2a282e, trousers: 0x24222a, boots: 0x1c1a1c, leather: 0x1c1a1c, trim: 0x7a5c24, pauldron: 0x4a4852, bracer: 0x34323a, glove: 0x76806e },
+  { skin: 0x8c9684, skull: true, hairStyle: 'bald', tunic: 0x2c2a30, armour: 0x38363e, sleeve: 0x2a282e, trousers: 0x24222a, boots: 0x1c1a1c, leather: 0x1c1a1c, trim: 0x7a5c24, pauldron: 0x4a4852, bracer: 0x34323a, glove: 0x76806e, helm: 'nasal', helmC: 0x4e4238, helmTrim: 0x5e3e22 },
   { skin: 0x7e8878, skull: true, hairStyle: 'bald', tunic: 0x34302c, armour: 0x34302c, sleeve: 0x2e2a28, trousers: 0x26221e, boots: 0x1c1a1c, leather: 0x1c1a1c, trim: 0x6a5020, hood: 0x26242a, glove: 0x6c7666 },
-  { skin: 0x949e8a, skull: true, hairStyle: 'bald', tunic: 0x3c1a18, armour: 0x4a4a52, sleeve: 0x3a3a42, trousers: 0x24222a, boots: 0x1c1a1c, leather: 0x1c1a1c, trim: 0x8a6a2a, pauldron: 0x5a5a62, bracer: 0x3a3a42, glove: 0x7a8472 },
+  { skin: 0x949e8a, skull: true, hairStyle: 'bald', tunic: 0x3c1a18, armour: 0x4a4a52, sleeve: 0x3a3a42, trousers: 0x24222a, boots: 0x1c1a1c, leather: 0x1c1a1c, trim: 0x8a6a2a, pauldron: 0x5a5a62, bracer: 0x3a3a42, glove: 0x7a8472, gauntlet: 0x46464e, greaves: 0x4a4a52 },
 ];
 const WARDEN = { skin: 0x34323a, skull: true, hairStyle: 'bald', tunic: 0x2a282e, armour: 0x3a3842, sleeve: 0x2e2c34, trousers: 0x222026, boots: 0x18161a, leather: 0x18161a, trim: 0xd09a3a, pauldron: 0x4c4a56, bracer: 0x3c3a44, glove: 0x2a282e, hood: 0x26242c, bulk: 1.28, shoulders: 1.22, limb: 1.08, headScale: 1.0 };
 

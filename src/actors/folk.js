@@ -9,7 +9,7 @@ import { Talk } from '../game/quests.js';
 import { damp, dampAngle, TAU, rng } from '../core/util.js';
 
 const _a = new THREE.Vector3();
-const CROWN = { skin: 0xc09674, hair: 0x2a1c14, tunic: 0x8c1d19, armour: 0x7d8288, sleeve: 0x6c7076, trousers: 0x2a2626, boots: 0x241a14, leather: 0x241a14, trim: 0xb38d30, pauldron: 0x8d9299, bracer: 0x5d6168, glove: 0x3a2a1a, hood: 0x70757c };
+const CROWN = { skin: 0xc09674, hair: 0x2a1c14, tunic: 0x8c1d19, armour: 0x7d8288, sleeve: 0x6c7076, trousers: 0x2a2626, boots: 0x241a14, leather: 0x241a14, trim: 0xb38d30, pauldron: 0x8d9299, bracer: 0x5d6168, glove: 0x3a2a1a, hood: 0x70757c, helm: 'nasal', helmC: 0x868b92, helmTrim: 0xb38d30, gauntlet: 0x6a6e75, greaves: 0x7a7f86, greavesTrim: 0x8d9299 };
 const LOOKS = {
   bram: { skin: 0xb88660, hair: 0x6a6a68, hairStyle: 'short', beard: 0x6e6e6a, tunic: 0x6a4630, sleeve: 0x8a7a64, trousers: 0x2e2a26, boots: 0x2a1c12, leather: 0x241810, apron: 0x33261a, bracer: 0x3a2a1a, bulk: 1.18, shoulders: 1.12, skirt: 'tunic' },
   edna: { skin: 0xc9a488, hair: 0xcfcfc8, hairStyle: 'bun', tunic: 0x4a5a50, dress: 0x4a5a50, sleeve: 0x8a8a78, trousers: 0x2a2a26, boots: 0x2a1c12, leather: 0x4a3a2a, trim: 0x33403a, skirt: 'long', bulk: 0.92, shoulders: 0.92 },
@@ -21,7 +21,7 @@ const LOOKS = {
   corwin: { skin: 0xb48a68, hair: 0x18140f, hairStyle: 'long', beard: 0x18140f, tunic: 0x3c2a5c, sleeve: 0x2a2030, trousers: 0x201c22, boots: 0x1c1410, leather: 0x1c1410, trim: 0xc49a3a, bracer: 0x1c1410, glove: 0x1c1410, bulk: 0.96, skirt: 'tunic' },
   tom: { skin: 0xb98660, hair: 0x8a6a3a, hairStyle: 'short', beard: 0x8a6a3a, tunic: 0x6c6c44, sleeve: 0xb0a484, trousers: 0x4a3c2a, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x55552f, bulk: 1.06, skirt: 'tunic' },
   finn: { skin: 0xd2a684, hair: 0xa8642a, hairStyle: 'short', tunic: 0x5a7a8a, sleeve: 0xc8bea4, trousers: 0x4a3c2a, boots: 0x3a2818, leather: 0x3a2a1a, trim: 0x44606c, headScale: 1.34, bulk: 0.9, skirt: 'tunic' },
-  captain: { ...CROWN, hood: undefined, hair: 0x3a3a38, hairStyle: 'short', beard: 0x3a3a38, bulk: 1.08, shoulders: 1.06 },
+  captain: { ...CROWN, hood: undefined, helm: undefined, hair: 0x3a3a38, hairStyle: 'short', beard: 0x3a3a38, bulk: 1.08, shoulders: 1.06 },
   guard: CROWN,
 };
 const SCALE = { finn: 0.66, edna: 0.93, mira: 0.95, nessa: 0.96, bram: 1.03, captain: 1.02 };
