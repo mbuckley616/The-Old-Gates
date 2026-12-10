@@ -121,7 +121,8 @@ export function bodyMaterial() {
 
 const mirror = (rings, from, to) => rings.map((r) => ({ ...r, p: [-r.p[0], r.p[1], r.p[2]], w: typeof r.w === 'function' ? r.w : r.w.map((x) => (typeof x === 'string' ? x.replace(from, to) : x)) }));
 
-// A person. spec: { skin, hair, hairStyle, tunic, trousers, boots, leather, bulk, shoulders, skirt:'tunic'|'long'|null, hood, beard, armour, eyes }
+// A person. spec: { skin, hair, hairStyle, tunic, trousers, boots, leather, bulk, shoulders, skirt:'tunic'|'long'|null, hood, beard, armour, eyes }; and what is
+// worn over it (backlog 1.12): helm, helmC, helmTrim (see helm()), gauntlet, greaves, greavesTrim, each a colour
 export function buildHuman(spec = {}) {
   const s = { skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec };
   const B = new Builder(HUMAN_BONES), k = s.bulk, sh = s.shoulders, ax = 0.2 * sh;
@@ -176,13 +177,15 @@ export function buildHuman(spec = {}) {
       { p: [0, 1.44, 0.005], ru: 0.215 * sh, rv: 0.142, w: ['chest', 1], c: s.hood },
     ], { seg: 12, cap: false });
   } else if (s.hairStyle !== 'bald') {
-    B.ellipsoid([0, 1.716, 0.014], [0.088, 0.104, 0.108], s.hair, H, { ws: 12, hs: 8, keep: face });
-    B.ellipsoid([0.012, 1.762, -0.058], [0.062, 0.03, 0.04], s.hair, H, { ws: 8, hs: 4 });
+    /* under a helm only what hangs below it is drawn: the crown and the fringe would come through it */
+    if (!s.helm) B.ellipsoid([0, 1.716, 0.014], [0.088, 0.104, 0.108], s.hair, H, { ws: 12, hs: 8, keep: face });
+    if (!s.helm) B.ellipsoid([0.012, 1.762, -0.058], [0.062, 0.03, 0.04], s.hair, H, { ws: 8, hs: 4 });
     if (s.hairStyle === 'long' || s.hairStyle === 'tail') B.ellipsoid([0, 1.62, 0.05], [0.078, 0.11, 0.062], s.hair, ['head', 0.7, 'chest', 0.3], { ws: 10, hs: 6, keep: (x, y, z) => z > 0.0 });
     if (s.hairStyle === 'tail') B.ellipsoid([0, 1.5, 0.085], [0.035, 0.12, 0.035], s.hair, ['chest', 0.6, 'head', 0.4], { ws: 6, hs: 5 });
     if (s.hairStyle === 'bun') B.ellipsoid([0, 1.76, 0.085], [0.045, 0.045, 0.045], s.hair, H, { ws: 8, hs: 5 });
   }
   if (s.beard) B.ellipsoid([0, 1.585, -0.05], [0.058, 0.055, 0.05], s.beard, H, { ws: 8, hs: 5, keep: (x, y, z) => y < 1.625 });
+  if (s.helm) helm(B, s, H);
   B.xf = null;
 
   // arms
@@ -203,7 +206,16 @@ export function buildHuman(spec = {}) {
   ];
   const AK = 1.2 * (s.limb || 1);
   B.xf = (x, y, z) => [ax + (x - ax) * AK, y, z * AK]; B.tube(armR, { seg: 8 });
+  /* a gauntlet's cuff flares over the wrist, a hand's width long */
+  const cuffR = s.gauntlet && [
+    { p: [ax, 1.0, 0], ru: 0.047 * k, rv: 0.049 * k, w: ['foreR', 1], c: s.gauntlet },
+    { p: [ax, 0.95, 0], ru: 0.054 * k, rv: 0.056 * k, w: ['foreR', 0.8, 'handR', 0.2], c: s.gauntlet },
+    { p: [ax, 0.925, 0], ru: 0.057 * k, rv: 0.059 * k, w: ['foreR', 0.6, 'handR', 0.4], c: s.gauntlet },
+    { p: [ax, 0.918, 0], ru: 0.04 * k, rv: 0.042 * k, w: ['foreR', 0.5, 'handR', 0.5], c: s.gauntlet },
+  ];
+  if (cuffR) B.tube(cuffR, { seg: 8, cap: false });
   B.xf = (x, y, z) => [-ax + (x + ax) * AK, y, z * AK]; B.tube(mirror(armR, 'R', 'L'), { seg: 8 });
+  if (cuffR) B.tube(mirror(cuffR, 'R', 'L'), { seg: 8, cap: false });
   B.xf = null;
   B.ellipsoid([ax - 0.012, 0.862, -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handR', 1], { ws: 5, hs: 4 });
   B.ellipsoid([-ax + 0.012, 0.862, -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handL', 1], { ws: 5, hs: 4 });
@@ -225,8 +237,18 @@ export function buildHuman(spec = {}) {
     { p: [lx, 0.07, 0], ru: 0.04, rv: 0.046, w: ['shinR', 0.3, 'footR', 0.7], c: s.boots },
   ];
   const LK = 1.15 * (s.limb || 1);
+  /* greaves: a plate from the instep to under the knee, and a cop over the knee itself */
+  const grR = s.greaves && [
+    { p: [lx, 0.17, -0.004], ru: 0.047, rv: 0.05, w: ['shinR', 0.85, 'footR', 0.15], c: s.greaves },
+    { p: [lx, 0.3, -0.002], ru: 0.057 * k, rv: 0.06 * k, w: ['shinR', 1], c: s.greaves },
+    { p: [lx, 0.42, 0.002], ru: 0.068 * k, rv: 0.072 * k, w: ['shinR', 1], c: s.greaves },
+    { p: [lx, 0.485, 0.002], ru: 0.066 * k, rv: 0.07 * k, w: ['shinR', 0.85, 'thighR', 0.15], c: s.greaves },
+  ];
+  const knee = (x, side) => B.ellipsoid([x, 0.525, -0.034 * k], [0.064 * k, 0.058, 0.05 * k], s.greavesTrim || s.greaves, ['thigh' + side, 0.5, 'shin' + side, 0.5], { ws: 8, hs: 5 });
   B.xf = (x, y, z) => [lx + (x - lx) * LK, y, z * LK]; B.tube(legR, { seg: 8 });
+  if (grR) { B.tube(grR, { seg: 8, cap: false }); knee(lx, 'R'); }
   B.xf = (x, y, z) => [-lx + (x + lx) * LK, y, z * LK]; B.tube(mirror(legR, 'R', 'L'), { seg: 8 });
+  if (grR) { B.tube(mirror(grR, 'R', 'L'), { seg: 8, cap: false }); knee(-lx, 'L'); }
   B.xf = (x, y, z) => [x * 1.0 + Math.sign(x) * 0.004, y, z * 1.12];
   const footR = [
     { p: [lx, 0.05, 0.062], ru: 0.036, rv: 0.046, w: ['footR', 1], c: s.boots },
@@ -276,6 +298,33 @@ export function buildHuman(spec = {}) {
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6); mesh.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh);
   return { root, mesh, bones: skel.bones, list: skel.list, rest: skel.rest, defs, spec: s };
+}
+
+// What is worn on the head (backlog 1.12), in the head's own space, over the hood when there is one. spec.helm names the
+// kind: 'cap', a boiled-leather cap to the brow; 'nasal', an iron cone with a brow band and a bar down the nose (the
+// Crown's, Norman in its look as the Crown is in its names); 'kettle', an iron dome with a brim all round. helmC is its
+// colour and helmTrim its band's.
+function helm(B, s, H) {
+  const c = s.helmC || 0x5a4028, t = s.helmTrim || c, z0 = 0.012, hd = s.hood ? 1.06 : 1;
+  const ring = (y, ru, rv, col, w = H) => ({ p: [0, y, z0], ru: ru * hd, rv: rv * hd, w, c: col });
+  if (s.helm === 'cap') {
+    /* to the brow in front and down over the nape behind, the face left open */
+    B.ellipsoid([0, 1.718, z0], [0.096 * hd, 0.112 * hd, 0.118 * hd], c, H, { ws: 12, hs: 8, keep: (x, y, z) => y > 1.712 - Math.max(0, z) * 0.6 && !(z < -0.02 && y < 1.728) });
+    B.tube([ring(1.722, 0.097, 0.117, t), ring(1.708, 0.099, 0.12, t), ring(1.7, 0.096, 0.117, t)], { seg: 12, cap: false });
+    return;
+  }
+  // an iron shell: a cone for the nasal helm, a dome for the kettle hat
+  const cone = s.helm === 'nasal';
+  B.tube([
+    ring(1.698, 0.104, 0.122, c),
+    ring(1.75, 0.104, 0.122, c),
+    ring(1.8, cone ? 0.084 : 0.094, cone ? 0.1 : 0.11, c),
+    ring(1.84, cone ? 0.05 : 0.07, cone ? 0.06 : 0.082, c),
+    ring(cone ? 1.875 : 1.862, cone ? 0.008 : 0.03, cone ? 0.01 : 0.036, c),
+  ], { seg: 14 });
+  B.tube([ring(1.722, 0.108, 0.126, t), ring(1.704, 0.11, 0.128, t), ring(1.692, 0.107, 0.125, t)], { seg: 14, cap: false });
+  if (cone) B.box([0, 1.668, z0 - 0.122 * hd - 0.004], [0.009, 0.04, 0.006], c, H);
+  else B.ellipsoid([0, 1.716, z0], [0.17 * hd, 0.012, 0.185 * hd], c, H, { ws: 16, hs: 4 });
 }
 
 // Things held: built once per kind, cloned per holder. Each lies along -Z from the grip at its origin.
