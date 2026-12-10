@@ -14,7 +14,7 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
 import { S, give, earn, flag } from '../game/state.js';
 import { SITES, HALL } from '../world/layout.js';
 
-const V3 = THREE.Vector3, _a = new V3();
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 // who a foe goes for. Alone, that is you.
 export const targetOf = (e) => { const p = G.player; return p && !p.dead && p.zone === e.zone ? p : null; };
 const tokens = new Set();
@@ -178,6 +178,19 @@ const WARDEN = { skin: 0x34323a, skull: true, hairStyle: 'bald', tunic: 0x2a282e
 const BITE = { name: 'bite', dur: 1.2, hit: [0.6, 0.74], dmg: 1.0, post: 1.0, lunge: [0.5, 0.72, 2.6], sfx: 'wolf_bark', stop: 0.05, tell: 0.5, range: 3.3, reach: 1.55, arc: 0.95 };
 const LEAP = { name: 'leap', dur: 1.6, hit: [0.8, 0.98], dmg: 1.4, post: 1.6, lunge: [0.72, 0.98, 5.4], sfx: 'wolf_bark', stop: 0.07, tell: 0.72, range: 6.6, minRange: 3.6, reach: 1.7, arc: 0.9, big: true };
 const QUAKE = { name: 'quake', dmg: 0.8, post: 1.6, big: true, ground: true, stop: 0.1, parry: false, unblockable: true };
+/* One blow in four is heavy (backlog 1.8; Michael's A on #430). A kind's heavy blow is the move marked `heavy`; where
+   it has none in reach, the blow that is in reach is held deeper and lands as an outlaw's chop does beside its cut:
+   one and a half blows' harm and 1.8 of the weight, or 15% over its own where that is more. First guesses, both */
+const HEAVY = 0.25, held = new Map();
+const heavyOf = (m) => { if (!held.has(m)) held.set(m, { ...m, of: m, heavy: true, big: true, dmg: Math.max(1.5, m.dmg * 1.15), post: Math.max(1.8, m.post * 1.15) }); return held.get(m); };
+/* seconds until a blow's hit begins, the stretch a heavy one is held through counted at its own pace */
+const toHit = (a, rate) => { const h = a.hold; let s = a.def.hit[0] - a.t; if (h && a.t < h[1]) s += (h[1] - Math.max(a.t, h[0])) * (1 / h[2] - 1); return s / rate; };
+/* A blow is told in the last 0.15 s before it comes: gold on the weapon's edge, red for a heavy one (his B on #1278;
+   a beast's is at its jaw, his B of 14 Nov). Where each weapon's edge is, in its own space: the grip at the origin
+   and the blade along -Z (actors/rig.js, `makeHeld`); the last number is how big its motes are */
+const TELL = 0.15, GOLD = [2.6, 1.75, 0.45], RED = [2.9, 0.13, 0.06];
+const BLADE = [[0, 0.027, -0.12, 0, 0, -0.88, 0.075], [0, -0.027, -0.12, 0, 0, -0.88, 0.075]];
+const EDGES = { sword: BLADE, rusty: BLADE, axe: [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]], greatclub: [[0.1, 0.1, -0.9, 0.1, 0.1, -1.5, 0.16], [-0.1, -0.1, -0.9, -0.1, -0.1, -1.5, 0.16]] };
 const KINDS = {
   wolf: { hp: 30, power: 8, posture: 30, radius: 0.42, height: 0.95, nose: 0.97, mass: 0.7, walk: 1.5, run: 6.4, fight: 3.2, turn: 9, sight: 22, leash: 60, keep: 3.4, gap: [0.7, 1.7], moves: [BITE], gold: [0, 0], loot: [['wolf_pelt', 0.45]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'Wolf' },
   alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, nose: 0.97, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
@@ -207,6 +220,10 @@ export class Foe extends Actor {
     this.ai = 'idle'; this.aiT = T() * 3; this.cool = 0; this.strafe = T() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false;
     this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
+    /* a heavy blow's wind-up is a second, or the longest of the kind's ordinary blows at close quarters and 0.35 s
+       more. One who shoots has none */
+    this.heavies = !k.ranged && !k.prey; this.lastHeavy = false; this.stuck = 0; this.asked = -9; this.tellN = 0; this.edge = null;
+    this.heavyTell = Math.max(1, Math.max(0, ...this.moves.filter((m) => !m.heavy && !m.minRange).map((m) => m.tell || 0)) + 0.35);
     const R = rng('look:' + o.id);
     if (this.kind === 'wolf') {
       this.rig = buildWolf(o.kind === 'alpha' ? { fur: 0x4c4a48, dark: 0x2a2928, eye: 0xe8c040 } : R.pick([{ fur: 0x77746e, dark: 0x4a4844 }, { fur: 0x6a665e, dark: 0x3e3c38 }, { fur: 0x8a857a, dark: 0x55524c }]));
@@ -218,7 +235,7 @@ export class Foe extends Actor {
       const look = o.kind === 'warden' ? WARDEN : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
       this.rig = buildHuman(look); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T });
       const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
-      this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null);
+      this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null); this.edge = EDGES[w] || null;
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
       if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002);
     }
@@ -263,9 +280,31 @@ export class Foe extends Actor {
   }
   pickMove(d, tg) {
     const R = rng('ai:' + this.id + ':' + this.swingN), reach = d - tg.radius;
-    const c = this.moves.filter((m) => reach <= m.range * 0.94 && d >= (m.minRange || 0) && m !== this.last);
-    if (!c.length) { const any = this.moves.filter((m) => reach <= m.range * 0.94 && d >= (m.minRange || 0)); return any.length ? any[0] : null; }
-    return R.pick(c);
+    /* heavy or not is a roll on the foe and the blow's count, never two running: the same fight goes the same way */
+    const heavy = this.heavies && !this.lastHeavy && rng('heavy:' + this.id + ':' + this.swingN).chance(HEAVY);
+    const near = this.moves.filter((m) => reach <= m.range * 0.94 && d >= (m.minRange || 0)), own = near.filter((m) => !!m.heavy === heavy);
+    /* a heavy roll with no heavy blow in reach holds an ordinary one deeper. An ordinary roll with only a heavy one
+       in reach strikes nothing, and the foe closes; if it has stood so, asking every frame, for most of a second it
+       strikes with what it has */
+    if (G.t - this.asked > 0.2) this.stuck = 0; this.asked = G.t;
+    if (near.length && !own.length && !heavy) { if (!this.stuck) this.stuck = G.t; } else this.stuck = 0;
+    const from = own.length ? own : heavy || (this.stuck && G.t - this.stuck > 0.7) ? near : own;
+    if (!from.length) return null;
+    const c = from.filter((m) => m !== this.last), m = c.length ? R.pick(c) : from[0];
+    this.stuck = 0;
+    return heavy && !m.heavy ? heavyOf(m) : m;
+  }
+  /* the blow in hand told: motes along the weapon's edge, or at a beast's jaw. Cosmetic, so by the frame */
+  tell(a, dt) {
+    const c = a.def.heavy ? RED : GOLD, glow = G.fx.glow, it = this.anim.item;
+    this.tellN += dt * 150; const n = Math.floor(this.tellN); this.tellN -= n;
+    if (it && this.edge) {
+      it.updateWorldMatrix(true, false);
+      for (const e of this.edge) for (let i = 0; i < n; i++) { const u = Math.random(); _a.set(e[0] + (e[3] - e[0]) * u, e[1] + (e[4] - e[1]) * u, e[2] + (e[5] - e[2]) * u).applyMatrix4(it.matrixWorld); glow.emit(_a.x, _a.y, _a.z, 0, 0, 0, 0.1, e[6] * this.scale, c[0], c[1], c[2], 1); }
+    } else if (this.anim.head) {
+      const h = this.anim.head(_b), sc = this.scale;
+      for (let i = 0; i < n; i++) { const u = 0.08 + Math.random() * 0.26; glow.emit(h.x + this.fx * u * sc, h.y - (0.02 + u * 0.22) * sc, h.z + this.fz * u * sc, 0, 0, 0, 0.1, 0.13 * sc, c[0], c[1], c[2], 1); }
+    }
   }
   steer(tx, tz, sp, dt, face = true) {
     const dx = tx - this.pos.x, dz = tz - this.pos.z, l = Math.hypot(dx, dz) || 1;
@@ -290,10 +329,11 @@ export class Foe extends Actor {
       const a = this.act, df = a.def;
       const t0 = df.hit ? df.hit[0] : df.loose;
       if (tg && a.t < t0 - 0.1) this.yaw = dampAngle(this.yaw, this.yawTo(tg), this.turn * (a.t < t0 - 0.32 ? 1 : 0.35), dt);
+      if (a.hold) a.rate = this.rate * (a.t >= a.hold[0] && a.t < a.hold[1] ? a.hold[2] : 1);
       const alive = this.runMove(dt);
       if (df.loose && !a.fired && a.t >= df.loose) { a.fired = true; this.shoot(tg, df); }
       if (df.quake && !a.quaked && a.t >= df.hit[1]) { a.quaked = true; this.quake(df); }
-      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (this.rate > 1 ? 0.7 : 1); this.last = df; this.mode = 'move'; }
+      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (this.rate > 1 ? 0.7 : 1); this.last = df.of || df; this.mode = 'move'; }
     } else if (this.ai === 'idle') {
       this.idle(dt);
       if (tg && d < this.sight) {
@@ -318,6 +358,10 @@ export class Foe extends Actor {
       const mv = this.cool <= 0 && off < 0.55 && this.aiT > 0.3 && (!rg || this.clear) ? this.pickMove(d, tg) : null;
       if (mv && this.token()) {
         const a = this.startMove(mv); a.rate = this.rate; this.vel.x *= 0.3; this.vel.z *= 0.3; if (mv.shot) say('bow_draw', this.pos, 0.9);
+        /* a heavy blow is told by its length: the wind-up creeps through its last tenth of a second, before the step
+           in, for as long as makes it up, and never less than a quarter second over the blow's own */
+        this.lastHeavy = !!mv.heavy;
+        if (mv.heavy) { const th = Math.min(mv.lunge ? mv.lunge[0] : mv.hit[0], mv.hit[0]) - 0.02, ta = Math.max(0, th - 0.12), more = Math.max(0.25, this.heavyTell - mv.tell); a.hold = [ta, th, (th - ta) / (th - ta + more)]; }
         if (mv.lunge) { const room = d - tg.radius - this.radius - (mv.reach ? mv.reach * 0.45 : 0.75 * this.scale); a.lungeK = clamp(room / (mv.lunge[2] * this.scale), 0.12, 1); }
       } else {
         // close in; or, waiting a turn, hold off and circle
@@ -338,6 +382,7 @@ export class Foe extends Actor {
     }
     this.physics(dt); this.tickBody(dt);
     this.pose(dt, tg);
+    const act = this.act; if (act && act.def.hit && G.fx) { const s = toHit(act, this.rate); if (s <= TELL && s > -0.04) this.tell(act, dt); }
   }
   idle(dt) {
     const k = this.k;
@@ -360,7 +405,7 @@ export class Foe extends Actor {
     this.anim.update(dt, s);
   }
   // back to where it started, whole
-  reset() { this.release(); this.arrows = 0; this.wary = -9; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
+  reset() { this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.

@@ -221,7 +221,7 @@ learnt there is reused by every later region.
 - **1.8 Foes that read.** [systems] Check the slice against his answers: one blow in four heavy, told by its length and a red
   glow on the weapon's edge; a perfect parry beats the blade aside and the riposte is with the sword; about six ordinary
   blows to fall at par. Foes hold far enough off to be read. Each foe yields to some harm and shrugs off other, as the canon
-  has it, so the weapon and the word you bring matter.
+  has it, so the weapon and the word you bring matter. The slice measured and the heavy blow in, Session 3194 (one in four by a roll, held a second, gold or red on the edge; jumps `bridge`, `watchtower`); whose six blows, what one parry opens and kinds of harm wait on his answers (its `### Decision`).
 - **1.9 Deaths with weight.** [bodies] Foes fall as ragdolls, each fall different. The player's death is a fall and a break
   in the music. The falls are in, Session 3187 (people and beasts; jumps `watchtower`, `bridge`). Owed to [systems]: the break in the music.
 - **1.10 Enemies by place.** [systems] A danger tier per region plus the floor underground; a home ring of tier 1 round
