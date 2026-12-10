@@ -243,7 +243,7 @@ try {
     /* one perfect parry opens the answer (his B of 10 Dec, "The riposte at once"): a tap so long after a blow is turned, and a second tap a tenth of a second on, the first blow thrown away */
     const { OPEN } = await import('/src/actors/actor.js');
     const turned = (wait, n) => { stand(1.9); f.hp = 1e6; p.yaw = p.yawTo(f); p.block = true; p.parryT = G.t; const how = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n, charge: 1 }, p.centre(new THREE.Vector3())); p.block = false; G.hitstop = 0;
-      G.run(Math.round(wait * 60), 1 / 60); G.tap('attack'); const first = p.act && p.act.def.name; p.act = null; p.mode = 'move'; G.run(6, 1 / 60); G.tap('attack'); const again = p.act && p.act.def.name; p.act = null; p.mode = 'move'; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; return [how, first, again].join(' '); };
+      G.run(Math.round(wait * 60), 1 / 60); const seen = G.t < f.reelT ? 'open' : 'shut'; G.tap('attack'); const first = p.act && p.act.def.name; p.act = null; p.mode = 'move'; G.run(6, 1 / 60); G.tap('attack'); const again = p.act && p.act.def.name; p.act = null; p.mode = 'move'; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; return [how, first, again, seen].join(' '); };
     out.parry = { open: OPEN, soon: turned(0.1, 9300), late: turned(OPEN - 0.15, 9301), gone: turned(OPEN + 0.1, 9302) };
     stand(12); f.update = turn; f.cool = Math.max(f.cool || 0, 0.3); near.forEach((x, i) => { x.sight = saw[i]; }); p.target = null; p.act = null; p.mode = 'move'; out.back = p.hand.name; return out;
   });
@@ -257,7 +257,7 @@ try {
     && fam.head[0] > 0.9 && fam.head[1] === true && fam.head[2] === false, JSON.stringify([fam.far, fam.head]));
 
   // his B on what one perfect parry opens (10 Dec): the riposte at once. Until then it waited for the footing to break, a second parry
-  t.check('one perfect parry opens the answer: once, and for less than a second', fam.parry.open >= 0.15 && fam.parry.soon === 'parry riposte light1' && fam.parry.late === 'parry riposte light1' && fam.parry.gone === 'parry light1 light1', JSON.stringify(fam.parry));
+  t.check('one perfect parry opens the answer: once, and for less than a second, and the foe is seen to be open for as long', fam.parry.open >= 0.15 && fam.parry.soon === 'parry riposte light1 open' && fam.parry.late === 'parry riposte light1 open' && fam.parry.gone === 'parry light1 light1 shut', JSON.stringify(fam.parry));
 
   // his note on the dagger and his B on the two-hander (9 Dec, Session 3188): steel's families differ in harm as well as in handling
   t.check('by the second a dagger does less than a sword of the same iron, and a two-hander about a fifth more', fam.rate.sword > 0 && fam.rate.dagger > fam.rate.sword * 0.72 && fam.rate.dagger < fam.rate.sword * 0.95

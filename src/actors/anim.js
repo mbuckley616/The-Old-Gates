@@ -292,6 +292,9 @@ export class HumanAnim {
       /* a shot is tilted whole about the shoulders to where it is pointed */
       if (s.aim) { tilt(P.rh, s.aim, 1.44); tilt(P.lh, s.aim, 1.44); tilt(P.rd, s.aim, 0); }
     }
+    /* its blow turned: for as long as the answer may be taken the weapon is thrown up and wide of the body, the other
+       arm out for its balance, and it is rocked back with its chest bared (Session 3203). The look only */
+    else if (s.open && mode === 'move') { P.rw = 1; P.rh.set(0.68, 1.4, 0.14); P.rd.set(0.55, 0.75, 0.35); P.lw = 0.85; P.lh.set(-0.52, 0.98, 0.04); P.twist = -0.4; P.lean -= 0.22; P.crouch += 0.1; snap = 20; }
     if (mode === 'glide') {
       // lying on the air: the arms out to hold the cloak wide, the legs trailing, the head up to see the way. Nothing
       // of it is held dead still (his note of 9 Dec): the legs and the arms drift a little on the air, each at a slow

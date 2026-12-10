@@ -304,6 +304,12 @@ def('parry', 0.9, 0.3, (v, t, p) => {
   tone(v, t + 0.06, { f: 3960 * p, to: 7040 * p, dur: 0.5, a: 0.2, hump: 1, vol: 0.03 });
   hiss(v, t + 0.02, { f: 5000, to: 9500, q: 3, dur: 0.4, a: 0.15, hump: 1, vol: 0.25 });
 });
+/* the answer leaving: the turned blade rung and carried up, so the ear knows it from a swing (Session 3203) */
+def('riposte', 0.5, 0.18, (v, t, p) => {
+  ring(v, t, 1320 * p, [1, 1.5, 2.01], 0.3, 0.06);
+  tone(v, t, { type: 'triangle', f: 660 * p, to: 1980 * p, dur: 0.24, a: 0.04, hump: 1, vol: 0.07 });
+  hiss(v, t, { f: 1400 * p, to: 6200 * p, q: 2.2, dur: 0.26, a: 0.06, hump: 1, vol: 0.5 });
+});
 def('stagger', 0.35, 0.1, (v, t, p) => {
   tone(v, t, { f: 96 * p, to: 44, dur: 0.26, vol: 0.55 });
   hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 950 * j(), to: 200, q: 0.7, dur: 0.22, vol: 1.2 });

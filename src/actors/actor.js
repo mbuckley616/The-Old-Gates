@@ -19,7 +19,7 @@ export class Actor {
     this.vel = new V3(); this.yaw = o.yaw || 0; this.radius = o.radius || 0.36; this.height = o.height || 1.8; this.mass = o.mass || 1;
     this.hpMax = this.hp = o.hp || 50; this.postMax = o.posture || 40; this.post = 0; this.postT = -9;
     this.power = o.power || 10; this.armor = o.armor || 0; this.poise = o.poise || 0;
-    this.mode = 'move'; this.u = 0; this.mt = 0; this.grounded = true; this.airT = 0; this.dead = false; this.iframe = false; this.block = false; this.parryT = -9; this.openT = -9;
+    this.mode = 'move'; this.u = 0; this.mt = 0; this.grounded = true; this.airT = 0; this.dead = false; this.iframe = false; this.block = false; this.parryT = -9; this.openT = -9; this.reelT = -9;
     this.armed = false; this.act = null; this.swingN = 0; this.flash = 0; this.wet = 0; this.fallDir = 1; this.steep = false; this.scale = o.scale || 1; this.sink = 0;
     this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 };
   }
@@ -98,6 +98,9 @@ export class Actor {
   onStagger(dur = 2) { this.act = null; this.block = false; this.mode = 'stagger'; this.mt = dur; this.post = 0; this.flash = 1; say('stagger', this.pos); G.emit('stagger', this); }
   onParried(by) {
     this.act = null; this.post += this.postMax * 0.6; this.postT = G.t; this.openT = G.t + OPEN; this.riposted = false;
+    /* and it is seen to be open: knocked back from the one who turned it, and (a body with hands, actors/anim.js) its
+       weapon thrown wide for as long as the answer may be taken. `reelT` is the look of it only; `openT` is the rule */
+    this.reelT = G.t + OPEN; if (by && this.anim && this.anim.flinch) { const dx = this.pos.x - by.pos.x, dz = this.pos.z - by.pos.z, l = Math.hypot(dx, dz) || 1; this.anim.flinch(dx / l, dz / l, 0.9); }
     if (this.post >= this.postMax) this.onStagger(2.4);
     else { this.mode = 'hurt'; this.mt = 0.95; if (this.anim && this.anim.flinch) this.anim.flinch(-this.fx, -this.fz, 2); this.vel.x = -this.fx * 3 / this.mass; this.vel.z = -this.fz * 3 / this.mass; }
   }

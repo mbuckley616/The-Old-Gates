@@ -69,6 +69,8 @@ export class FX {
   }
   dust(p, n = 4) { for (let i = 0; i < n; i++) this.soft.emit(p.x + rnd(0.2), p.y + 0.06, p.z + rnd(0.2), rnd(0.8), 0.3 + Math.random() * 0.5, rnd(0.8), 0.6 + Math.random() * 0.5, 0.16, 0.6, 0.55, 0.45, 0.4, 0.2, 1.5, 0.9); }
   heal(a) { for (let i = 0; i < 26; i++) { const an = Math.random() * 6.283, r = 0.3 + Math.random() * 0.4; this.glow.emit(a.pos.x + Math.cos(an) * r, a.pos.y + Math.random() * 0.6, a.pos.z + Math.sin(an) * r, 0, 0.9 + Math.random() * 1.2, 0, 0.8 + Math.random() * 0.6, 0.07, 0.9, 2.2, 0.9, 1, 0, 0.6); } }
+  /* the blade of an answer leaves its light where it has been. Cosmetic, so by the frame */
+  streak(a, dt) { if (!a.anim.blade(_a, _b)) return; const n = Math.max(1, Math.round(dt * 420)); for (let i = 0; i < n; i++) { _v.lerpVectors(_a, _b, 0.12 + Math.random() * 0.88); this.glow.emit(_v.x, _v.y, _v.z, 0, 0, 0, 0.17, 0.055, 3.2, 2.6, 1.4, 1); } }
   charge(a) { if (a.anim.blade(_a, _b)) for (let i = 0; i < 10; i++) { _v.lerpVectors(_a, _b, Math.random()); this.glow.emit(_v.x, _v.y, _v.z, rnd(0.6), rnd(0.6), rnd(0.6), 0.4, 0.08, 2.4, 1.8, 0.8, 1, 0, 2); } }
   burst(p, c, n = 24, sp = 4, size = 0.1) { for (let i = 0; i < n; i++) { _v.set(rnd(), rnd(), rnd()).normalize().multiplyScalar(sp * (0.4 + Math.random() * 0.6)); this.glow.emit(p.x, p.y, p.z, _v.x, _v.y, _v.z, 0.4 + Math.random() * 0.5, size, c[0], c[1], c[2], 1, 3, 2.5); } this.glow.emit(p.x, p.y, p.z, 0, 0, 0, 0.18, 2.2, c[0], c[1], c[2], 0.7); }
   ring(x, y, z, r, c = 0xffb060, dur = 0.5) {
