@@ -326,7 +326,9 @@ export const MOVES = {
   light3: { keys: K.light3, dur: 0.74, hit: [0.25, 0.36], chain: 0.42, stam: 14, dmg: 1.45, post: 1.7, lunge: [0.14, 0.32, 1.1], next: 'light1', sfx: 'swing_heavy', stop: 0.085, heavyAt: 0.16, light: true, third: true },
   heavy: { keys: K.heavy, dur: 0.98, hit: [0.37, 0.55], chain: 0.62, stam: 24, dmg: 2.0, post: 2.6, lunge: [0.3, 0.5, 1.5], next: 'light1', sfx: 'swing_heavy', stop: 0.11, hold: 0.3, big: true },
   thrust: { keys: K.thrust, dur: 0.66, hit: [0.18, 0.32], chain: 0.4, stam: 15, dmg: 1.5, post: 1.5, lunge: [0.1, 0.3, 2.6], next: 'light2', sfx: 'swing_light', stop: 0.08 },
-  riposte: { keys: K.riposte, left: [-0.46, 1.14, 0.2], dur: 0.8, hit: [0.27, 0.42], chain: 0.6, stam: 0, dmg: 3.2, post: 0, lunge: [0.18, 0.38, 1.2], next: 'light1', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
+  /* `low` is the same answer aimed down, for a foe that stands no higher than your chest (actors/player.js, LOW): the
+     sword's passed over a wolf's head as the others did (his "Yes, on green" of 11 Dec 2026). Against a man it is `keys` */
+  riposte: { keys: K.riposte, low: stoop(K.riposte, 0.26, 0.26, 0.22, 0.06, 0.06), left: [-0.46, 1.14, 0.2], dur: 0.8, hit: [0.27, 0.42], chain: 0.6, stam: 0, dmg: 3.2, post: 0, lunge: [0.18, 0.38, 1.2], next: 'light1', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
   drink: { keys: K.drink, dur: 1.1, left: [-0.04, 1.58, -0.2], noHit: true },
   cast: { keys: K.cast, dur: 0.62, left: [-0.12, 1.42, -0.5], noHit: true, fire: 0.3 },
   // the staff (1.7). `word`: it casts what is cut in the staff, from the staff's head, and `mp` is what that costs as it
