@@ -57,11 +57,11 @@ try {
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     const c = G.S.c, p = G.player;
     const out = { started: G.started, name: c.name, gold: c.gold, day: G.S.w.day, at: [Math.round(p.pos.x), Math.round(p.pos.z)], relic: c.inv.some((q) => q[0] === 'relic_of_a_gone_build'), charm: c.equip.charm, quest: 'a_gone_quest' in c.quests, sword: c.equip.weapon, errs: G.errs.slice(),
-      skills: JSON.parse(JSON.stringify(c.skills)), marks: c.marks, ups: 'ups' in c, majors: c.majors.length, minors: c.minors.length, laid: c.laid };
+      skills: JSON.parse(JSON.stringify(c.skills)), marks: c.marks, ups: 'ups' in c, majors: c.majors.length, minors: c.minors.length, laid: c.laid, grab: G.hud.grab.textContent };
     G.Panels.open('journal'); G.run(4, 1 / 30); G.Panels.close(); G.run(4, 1 / 30); out.wrote = G.Save.write(); out.errs2 = G.errs.slice(); return out;
   });
   const lifted = (await stored()).slice(0, 2).map((s) => JSON.parse(s).v);
-  t.check('a save from an older build is offered and taken up where it was left', old.cont && !old.said && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword' && took.laid === 'sword', JSON.stringify(took));
+  t.check('a save from an older build is offered and taken up where it was left', old.cont && !old.said && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword' && took.laid === 'sword' && took.grab === 'Click to take up the sword', JSON.stringify(took));
   const k = took.skills || {};
   t.check('its six skills are carried into the book’s list, Evasion into Acrobatics', k.acrobatics && k.acrobatics[0] === 31 && k.acrobatics[1] === 5.5 && !('evasion' in k) && k.blade[0] === 22 && k.blade[1] === 3 && k.arcana[0] === 12
     && ['blunt', 'bow', 'hand', 'armour'].every((id) => k[id] && k[id][0] === 10) && Object.keys(k).length === 10 && took.marks === 6 && !took.ups && took.majors === 5 && took.minors === 5, JSON.stringify({ skills: took.skills, marks: took.marks }));
@@ -95,11 +95,11 @@ try {
   t.check('and a new game still begins after it', anew.started && anew.hp === 100 && anew.errs.length === 0 && same((await stored()).slice(2), BROKEN.slice(0, 2)), JSON.stringify(anew));
 
   // ---- the character you make (backlog 1.1): what the sheet chose is what wakes, and what comes back from a save
-  const who = () => { const c = G.S.c; return { name: c.name, laid: c.laid, majors: c.majors.join(), minors: c.minors.join(), weapon: c.equip.weapon, arcana: c.skills.arcana[0], speech: c.skills.speech[0], staff: c.inv.some((q) => q[0] === 'old_staff'), sword: c.inv.some((q) => q[0] === 'rusty_sword') }; };
+  const who = () => { const c = G.S.c; return { name: c.name, laid: c.laid, majors: c.majors.join(), minors: c.minors.join(), weapon: c.equip.weapon, arcana: c.skills.arcana[0], speech: c.skills.speech[0], staff: c.inv.some((q) => q[0] === 'old_staff'), sword: c.inv.some((q) => q[0] === 'rusty_sword'), grab: G.hud.grab.textContent }; };
   const made = await page.evaluate(async (who) => {
     /* what the bow's choice lays on you, read from a character made so and then left: the sheet makes the staff's below */
     const St = await import('/src/game/state.js'); St.newGame({ laid: 'bow', majors: St.majorsFor('bow') });
-    const b = G.S.c, bow = { weapon: b.equip.weapon, arrows: St.count('arrow'), harm: St.ITEMS[b.equip.weapon].dmg, less: St.ITEMS[b.equip.weapon].dmg < St.ITEMS.hunting_bow.dmg, major: b.majors.includes('bow') && !b.majors.includes('blade') };
+    const b = G.S.c, bow = { weapon: b.equip.weapon, arrows: St.count('arrow'), harm: St.ITEMS[b.equip.weapon].dmg, less: St.ITEMS[b.equip.weapon].dmg < St.ITEMS.hunting_bow.dmg, major: b.majors.includes('bow') && !b.majors.includes('blade') }; G.run(2, 1 / 30); bow.grab = G.hud.grab.textContent;
     G.Panels.open('title'); [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'New Game').click(); const sheet = G.Panels.current;
     document.querySelector('.pn-mlaid [data-id="staff"]').click();
     for (const k of ['speech', 'armour']) document.querySelector('.pn-mskills [data-id="' + k + '"]').click();
@@ -113,10 +113,10 @@ try {
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     return { started: G.started, ...new Function('return (' + who + ')()')() };
   }, String(who));
-  t.check('a character made on the sheet wakes with what was chosen, and comes back from a save as it was made; the bow laid on you is the worn one, weaker than Bram’s, with twenty arrows',
-    made.bow.weapon === 'worn_bow' && made.bow.arrows === 20 && made.bow.less && made.bow.major && made.sheet === 'make' && made.started && made.wrote && made.errs.length === 0 && made.name === 'Made' && made.laid === 'staff' && made.weapon === 'old_staff' && made.staff && !made.sword
+  t.check('a character made on the sheet wakes with what was chosen, and comes back from a save as it was made; the bow laid on you is the worn one, weaker than Bram’s, with twenty arrows; the words that take the mouse name what was laid on you',
+    made.bow.weapon === 'worn_bow' && made.bow.arrows === 20 && made.bow.less && made.bow.major && made.bow.grab === 'Click to take up the bow' && made.grab === 'Click to take up the staff' && made.sheet === 'make' && made.started && made.wrote && made.errs.length === 0 && made.name === 'Made' && made.laid === 'staff' && made.weapon === 'old_staff' && made.staff && !made.sword
     && made.majors === 'guard,athletics,acrobatics,armour,arcana' && made.minors === 'blade,blunt,bow,hand,speech' && made.arcana === 15 && made.speech === 10
-    && again.started && ['name', 'laid', 'majors', 'minors', 'weapon', 'arcana', 'speech', 'staff', 'sword'].every((k) => again[k] === made[k]), JSON.stringify({ made, again }));
+    && again.started && ['name', 'laid', 'majors', 'minors', 'weapon', 'arcana', 'speech', 'staff', 'sword', 'grab'].every((k) => again[k] === made[k]), JSON.stringify({ made, again }));
 } catch (e) {
   t.fail(e);
 } finally {

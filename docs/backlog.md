@@ -194,7 +194,7 @@ learnt there is reused by every later region.
 
 ### Stage 1 — The vale: fighting and growing
 - **1.1 The character you make.** [interface] [bodies] One sheet: name, people, build, face, five major and five minor
-  skills. The four peoples read apart at a glance. (The people's look itself is call C4.) What is laid on you is chosen here: a sword, a bow or an old staff (his A, 8 Dec). The half that changes play (name, the three things, five majors; a major learned a quarter faster, his "Yes, as picked" of 10 Dec on its five calls), and the worn bow that comes with the bow, Session 3207 (jumps `crypt-bow`, `crypt-staff`; the sheet itself is the title's New Game). Owed: people, build and face.
+  skills. The four peoples read apart at a glance. (The people's look itself is call C4.) What is laid on you is chosen here: a sword, a bow or an old staff (his A, 8 Dec). The half that changes play (name, the three things, five majors; a major learned a quarter faster, his "Yes, as picked" of 10 Dec on its five calls), and the worn bow that comes with the bow, Session 3207 (jumps `crypt-bow`, `crypt-staff`; the sheet itself is the title's New Game). The words that take the mouse name what was laid on you (his A of 11 Dec), Session 3213. Owed: people, build and face.
 - ~~**1.2 The skills book.** [systems] The six skills become the book's list as far as the vale needs it: Blade, Blunt, Bow,
   Guard, Hand-to-hand; Athletics, Acrobatics (which takes in today's Evasion), Armour; Speech. Ten ups among majors and
   minors make a level, taken at a rest (at a bed from 3.2), costing ten plus half the level. Harm is the weapon's times
@@ -278,7 +278,7 @@ learnt there is reused by every later region.
 - **3.7 The journal as the whole book.** [interface] The dated lines are here. Add the calendar the world keeps (months,
   market days, feasts) and the index by person and place. Old page: `journal-and-calendar.md`.
 - **3.8 The interface, for immersion.** [interface] The HUD in Oblivion's places; a ledger above the vitals and no combat
-  chatter; the save register with a picture of each save; the pause leaf with the challenge setting; books as open spreads.
+  chatter; the save register with a picture of each save; the pause leaf with the challenge setting; books as open spreads. The pack names a weapon's kind of harm (1.8; his A of 11 Dec) and the shop's card wraps what a thing does, Session 3213.
 - **3.9 The vale's sound.** [systems] Each place its own bed of sound, music by place and hour. Old page:
   `what-a-place-sounds-like.md`.
 - **3.10 Weather and wildlife.** [places] [bodies] Rain and mist that wet the ground; deer, hares, birds, fish in the river.

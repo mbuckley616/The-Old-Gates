@@ -129,7 +129,12 @@
 .pn-tell{font:italic .92em/1.3 var(--fell);color:var(--rubric);min-height:1.3em;opacity:0}
 .pn-tell.is-go,.pn-said.is-go{animation:pn-tell 2.8s ease-out both}
 @keyframes pn-tell{0%{opacity:0}10%{opacity:1}75%{opacity:1}100%{opacity:0}}
-.pn-detail+.pn-h2{margin-top:.7em}
+/* a weapon has up to seven rows since the pack says its kind of harm, and with a line of its own two lines long the
+   button under them was half hidden by what is worn: the rows of what is chosen sit a little closer (Session 3213) */
+.pn-detail .pn-desc{margin-bottom:.55em}
+.pn-detail .pn-stats{margin-bottom:.55em}
+.pn-detail .pn-dv{padding:.14em .1em}
+.pn-detail+.pn-h2{margin-top:.5em}
 .pn-worn{flex:none;margin-bottom:.55em}
 .pn-slot{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:.6em;align-items:baseline;padding:.2em .1em;border-bottom:1px dotted var(--pn-hair);cursor:pointer}
 .pn-slot b{font:.86em/1 var(--display);font-weight:400;letter-spacing:.08em;color:var(--ink-faint)}
@@ -252,10 +257,13 @@
 .pn-who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pn-who .pn-meta{font-size:1em}
 .pn-shop .pn-h2{margin-top:0}
-.pn-card{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:.15em 1em;height:6.4em;margin-top:.55em;padding-top:.5em;border-top:1px solid rgba(90,65,40,.4);overflow:hidden}
-.pn-cardhead{grid-column:1/3;display:flex;align-items:baseline;gap:.8em;min-width:0}
-.pn-cardhead b{flex:none;font:1.12em/1.15 var(--display);font-weight:400;letter-spacing:.02em;color:var(--rubric)}
-.pn-cardhead .pn-meta{min-width:0;font-size:.85em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* what a thing does is written under its name and wraps: on one line beside the name it was cut off with an ellipsis,
+   468 px of words in 286 at 960 by 600 (the critic, 10 and 11 Dec 2026). The card is as tall as its longest case, three
+   lines of it and three of the thing's own line, so that it does not move as the choice does */
+.pn-card{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:.2em 1em;height:9.2em;margin-top:.55em;padding-top:.5em;border-top:1px solid rgba(90,65,40,.4);overflow:hidden}
+.pn-cardhead{grid-column:1/3;min-width:0}
+.pn-cardhead b{display:block;font:1.12em/1.15 var(--display);font-weight:400;letter-spacing:.02em;color:var(--rubric)}
+.pn-cardhead .pn-meta{display:block;min-width:0;margin-top:.12em;font-size:.85em;line-height:1.3;text-wrap:pretty}
 .pn-card .pn-desc{margin:0;font-size:.95em;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .pn-card .pn-btn{align-self:end;margin-bottom:.15em;white-space:nowrap}
 .pn-card.is-idle .pn-desc{color:var(--ink-faint)}
