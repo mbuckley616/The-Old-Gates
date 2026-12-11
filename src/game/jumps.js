@@ -105,7 +105,7 @@ export const JUMPS = {
     say: 'Deer run from what they see. Keep behind them and do not run, or loose from beyond twenty paces. Over a long shot, hold the mark a little high.',
     at: facing(SITES.glade.x + 14, SITES.glade.z + 33, SITES.glade.x, SITES.glade.z), setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },
   'edna-room': { name: 'Edna’s cottage', what: 'Inside the healer’s house, the first room in the vale you can walk into: her hearth, her bed, her shelves of jars and the herbs drying overhead. Walk out of the door and back to see it swing.', hour: 11,
-    at: inside('edna', -2.4, -1.7, 2.5, 1.2), setup() { arrived(); } },
+    at: inside('edna', -0.8, -1.6, 3.4, -0.4), setup() { arrived(); } },
   falls: { name: 'The falls', what: 'The water coming down the north wall. A view to judge the look by.', hour: 10.5,
     at: facing(PLACES.falls.x + 24, PLACES.falls.z + 46, PLACES.falls.x, PLACES.falls.z), setup() { arrived(); } },
   door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
