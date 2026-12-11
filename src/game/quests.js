@@ -3,7 +3,7 @@ import { G, say } from './ctx.js';
 import { S, flag, setFlag, give, take, count, earn, pay, note, gain, mark, skill, perk, weaponSkill, recalc, ITEMS } from './state.js';
 
 /* what the first line of the journal says was laid on you (backlog 1.1). The sword's is the slice's; the bow's and the
-   staff's are first guesses, and Michael's to pass */
+   staff's he passed as written on 10 Dec */
 const WOKE = { sword: 'a rusted sword laid on me like a knight’s', bow: 'a bow and its arrows laid by me like a hunter’s', staff: 'an old staff laid in my hands like a pilgrim’s' };
 export const QUESTS = {
   out_of_dark: { name: 'Out of the Dark', story: true, stages: {

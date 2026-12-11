@@ -278,6 +278,7 @@
 .pn-settings{width:min(29em,94vw)}
 .pn-set{display:grid;grid-template-columns:auto minmax(0,1fr) 3.3em;gap:.75em 1em;align-items:center;margin:.3em 0 .4em}
 .pn-set label{font:1em/1.1 var(--display);letter-spacing:.04em;color:var(--ink-soft);white-space:nowrap}
+.pn-set label.is-on{color:var(--rubric)}
 .pn-seg{grid-column:2/4;display:flex;align-items:center;gap:1.3em}
 .pn-seg button{font:1.04em/1.2 var(--display);letter-spacing:.03em;color:var(--ink-faint);padding:.05em 0 .1em;border-bottom:2px solid transparent;transition:color .12s}
 .pn-seg button:hover{color:var(--ink)}
