@@ -56,6 +56,56 @@ const K = {
     [0.46, 0.14, 1.22, -0.66, -0.04, -0.20, -1.00, 0.62, 0.46, 0.25],
     [0.58, 0.50, 1.12, -0.12, 0.72, -0.30, -0.55, -0.28, 0.12, 0.12],
     [0.66, 0.56, 1.06, -0.04, 0.80, -0.36, -0.40, -0.34, 0.06, 0.08], end(0.8)],
+  /* The other four hands' answers, each a motion of its own in the sword's manner (owed from the same verdict, and built
+     once he had passed the sword's, 11 Dec): one committed move that could be nothing else, that no ordinary blow of the
+     weapon begins or ends as, and that lands when the slowed blow it replaces did. Each was an ordinary blow, slowed.
+     The dagger's: dropped low to the hip and coiled, then up under the ribs with the body rising behind it, held in and
+     lifting, and torn out to the side */
+  shiv: [
+    [0.00, 0.30, 1.05, -0.20, -0.10, 0.60, -0.80, -0.10, 0.00, 0.04],
+    [0.08, 0.38, 0.80, 0.10, 0.00, 0.30, -0.95, -0.62, 0.10, 0.26],
+    [0.17, 0.36, 0.74, 0.16, 0.00, 0.42, -0.91, -0.76, 0.14, 0.30],
+    [0.24, 0.16, 1.02, -0.48, 0.00, 0.60, -0.80, 0.28, 0.32, 0.18],
+    [0.29, 0.10, 1.28, -0.62, 0.00, 0.72, -0.69, 0.52, 0.36, 0.08],
+    [0.44, 0.10, 1.36, -0.62, 0.00, 0.78, -0.63, 0.56, 0.32, 0.02],
+    [0.54, 0.50, 1.12, -0.18, 0.80, -0.20, -0.56, -0.26, 0.10, 0.10],
+    [0.62, 0.54, 1.04, -0.08, 0.84, -0.30, -0.44, -0.32, 0.06, 0.08], end(0.72)],
+  /* The axe's: the head let fall behind and wheeled up over the shoulder in one full turn, brought down through the
+     collar with the body dropping under it, held where it has bitten, and wrenched back out */
+  brain: [
+    [0.00, 0.34, 1.10, -0.16, 0.10, 0.70, -0.70, -0.10, 0.00, 0.04],
+    [0.12, 0.54, 0.82, 0.26, 0.25, -0.70, 0.66, -0.60, 0.06, 0.12],
+    [0.24, 0.46, 1.70, 0.34, 0.10, 0.55, 0.83, -0.80, -0.12, 0.04],
+    [0.34, 0.30, 1.92, -0.06, 0.00, 0.94, -0.34, -0.30, -0.04, 0.02],
+    [0.41, 0.18, 1.34, -0.64, 0.00, -0.24, -0.97, 0.20, 0.30, 0.16],
+    [0.47, 0.14, 0.98, -0.62, 0.00, -0.55, -0.83, 0.30, 0.44, 0.24],
+    [0.60, 0.14, 0.95, -0.60, 0.00, -0.58, -0.81, 0.32, 0.46, 0.26],
+    [0.72, 0.42, 1.30, -0.06, 0.40, 0.70, 0.59, -0.40, -0.06, 0.08],
+    [0.82, 0.44, 1.36, 0.00, 0.45, 0.76, 0.47, -0.46, -0.08, 0.06], end(0.92)],
+  /* The mace's: carried up and once round over the head, then flat through the temple from the right, and on round
+     with the whole body until it is over the left shoulder */
+  upend: [
+    [0.00, 0.34, 1.10, -0.16, 0.10, 0.70, -0.70, -0.10, 0.00, 0.04],
+    [0.10, 0.30, 1.78, -0.10, -0.60, 0.50, -0.62, 0.20, -0.04, 0.02],
+    [0.20, 0.20, 1.92, 0.10, -0.30, 0.30, 0.90, -0.20, -0.08, 0.02],
+    [0.29, 0.50, 1.78, 0.26, 0.80, 0.20, 0.57, -0.90, -0.06, 0.06],
+    [0.355, 0.62, 1.60, -0.16, 0.97, 0.00, -0.24, -0.50, 0.08, 0.08],
+    [0.415, 0.18, 1.52, -0.64, 0.05, -0.04, -1.00, 0.24, 0.22, 0.10],
+    [0.485, -0.38, 1.44, -0.38, -0.92, -0.06, -0.38, 0.90, 0.24, 0.10],
+    [0.565, -0.46, 1.36, 0.02, -0.80, -0.10, 0.59, 1.20, 0.16, 0.10],
+    [0.76, -0.36, 1.20, -0.06, -0.78, 0.00, 0.40, 0.86, 0.08, 0.06], end(0.92)],
+  /* The two-hander's: the point dropped low behind the left hip and the body wound after it, then up and across
+     through the neck from under, and carried on to stand high over the right shoulder. No blow of it rises but this */
+  behead: [
+    [0.00, 0.26, 1.06, -0.26, -0.10, 0.80, -0.60, 0.00, 0.00, 0.03],
+    [0.14, -0.20, 1.00, -0.04, -0.60, -0.30, 0.20, 0.50, 0.04, 0.10],
+    [0.28, -0.36, 0.84, 0.22, -0.50, -0.62, 0.60, 1.05, 0.06, 0.20],
+    [0.37, -0.34, 0.86, 0.20, -0.52, -0.60, 0.61, 1.10, 0.06, 0.22],
+    [0.44, -0.20, 1.00, -0.44, -0.70, -0.30, -0.65, 0.50, 0.16, 0.18],
+    [0.49, 0.10, 1.28, -0.64, 0.05, 0.16, -0.99, -0.05, 0.22, 0.10],
+    [0.55, 0.44, 1.62, -0.38, 0.78, 0.50, -0.38, -0.60, 0.10, 0.02],
+    [0.63, 0.50, 1.86, 0.02, 0.60, 0.74, 0.30, -0.95, -0.06, 0.00],
+    [0.84, 0.46, 1.80, 0.00, 0.55, 0.78, 0.30, -0.80, -0.04, 0.02], end(1.1)],
   drink: [[0, 0.32, 0.98, -0.16, 0.2, 0.2, -0.95, 0, -0.04, 0], [0.95, 0.32, 0.98, -0.16, 0.2, 0.2, -0.95, 0, -0.1, 0], end(1.1)],
   cast: [[0, 0.3, 0.96, 0.0, 0.3, 0.1, -0.95, -0.35, 0.0, 0.04], [0.26, 0.3, 0.96, 0.05, 0.3, 0.1, -0.95, -0.5, 0.0, 0.05], [0.36, 0.3, 0.98, -0.16, 0.2, 0.2, -0.95, 0.35, 0.14, 0.06], end(0.62)],
   // the bow: the keys are the hand on the string. It starts at the stave, comes back to the jaw, and springs off
@@ -307,7 +357,7 @@ export const MOVES = {
   gut: { keys: K.gut, dur: 0.54, hit: [0.15, 0.26], chain: 0.3, stam: 9, dmg: 0.94, post: 1.0, lunge: [0.1, 0.22, 1.1], next: 'stab', sfx: 'swing_light', stop: 0.06, heavyAt: 0.12, light: true, third: true },
   pounce: { keys: K.pounce, dur: 0.74, hit: [0.29, 0.42], chain: 0.5, stam: 16, dmg: 1.36, post: 1.4, lunge: [0.25, 0.4, 2.6], next: 'stab', sfx: 'swing_heavy', stop: 0.09, hold: 0.22, big: true },
   dash: { keys: slow(K.thrust, 0.14, 0, 0.85), dur: 0.56, hit: [0.16, 0.3], chain: 0.34, stam: 10, dmg: 0.94, post: 0.9, lunge: [0.08, 0.28, 3.0], next: 'slit', sfx: 'swing_light', stop: 0.06 },
-  shiv: { keys: slow(K.thrust, 0.14, 0.06), dur: 0.72, hit: [0.22, 0.36], chain: 0.5, stam: 0, dmg: 3.2, post: 0, lunge: [0.14, 0.32, 1.4], next: 'stab', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
+  shiv: { keys: K.shiv, low: stoop(K.shiv, 0.2, 0.46, 0.5, 0.1, 0.06), left: [-0.16, 1.36, -0.54], dur: 0.72, hit: [0.22, 0.36], chain: 0.5, stam: 0, dmg: 3.2, post: 0, lunge: [0.14, 0.32, 1.4], next: 'stab', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
   /* the axe's and the mace's: fewer blows, each of them more, and each harder on a foe's footing. The sword's equal by
      the second. They carry no `light` or `third`: those are the Blade's perks, and this is Blunt's family. The mace's
      six below are the axe's six number for number, with motions of their own (Session 3189) */
@@ -320,9 +370,9 @@ export const MOVES = {
   heave: { keys: K.heave, dur: 0.9, hit: [0.36, 0.5], chain: 0.56, stam: 18, dmg: 2.05, post: 2.4, lunge: [0.26, 0.44, 1.0], next: 'clout', sfx: 'swing_heavy', stop: 0.1, heavyAt: 0.2, big: true },
   smash: { keys: K.smash, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'clout', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
   batter: { keys: K.batter, dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'swat', sfx: 'swing_heavy', stop: 0.09 },
-  upend: { keys: slow(K.heave, 0.26, 0.02), dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'clout', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
+  upend: { keys: K.upend, low: stoop(K.upend, 0.33, 0.66, 0.16, 0.16, 0.12), left: [-0.14, 1.22, -0.30], dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'clout', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
   hew: { keys: slow(K.thrust, 0.14, 0.05), dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'hack', sfx: 'swing_heavy', stop: 0.09 },
-  brain: { keys: slow(K.fell, 0.24, 0.02), dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'chop', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
+  brain: { keys: K.brain, left: [-0.30, 0.84, -0.40], dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'chop', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
   /* the two-hander's: the slowest blows and the longest, each of them wide. By the second it does about a fifth more
      than the sword (his B of 9 Dec, Session 3188): with the shield it gives up it buys that, reach, the breadth of the
      cut and what it does to a foe's footing. Its answer is the sword's, as every family's is. The left
@@ -332,7 +382,7 @@ export const MOVES = {
   crown: { keys: K.crown, dur: 1.08, hit: [0.43, 0.57], chain: 0.7, stam: 24, dmg: 3.1, post: 3.2, lunge: [0.32, 0.5, 1.1], next: 'mow', sfx: 'swing_heavy', stop: 0.12, heavyAt: 0.24, two: true, grip: -0.2, light: true, third: true, big: true },
   reap: { keys: K.reap, dur: 1.26, hit: [0.53, 0.75], chain: 0.86, stam: 34, dmg: 3.75, post: 4.2, lunge: [0.46, 0.68, 1.4], next: 'mow', sfx: 'swing_heavy', stop: 0.14, hold: 0.42, two: true, grip: -0.2, big: true },
   drive: { keys: slow(K.thrust, 0.14, 0.08), dur: 0.82, hit: [0.26, 0.42], chain: 0.52, stam: 20, dmg: 2.5, post: 2.2, lunge: [0.18, 0.4, 2.8], next: 'mowback', sfx: 'swing_heavy', stop: 0.1, two: true, grip: -0.2 },
-  behead: { keys: slow(K.crown, 0.3, 0.02), dur: 1.1, hit: [0.45, 0.59], chain: 0.74, stam: 0, dmg: 3.2, post: 0, lunge: [0.34, 0.52, 1.2], next: 'mow', sfx: 'swing_heavy', stop: 0.2, two: true, grip: -0.2, crit: true, big: true },
+  behead: { keys: K.behead, low: stoop(K.behead, 0.42, 0.42, 0.2, 0.1, 0.06), dur: 1.1, hit: [0.45, 0.59], chain: 0.74, stam: 0, dmg: 3.2, post: 0, lunge: [0.34, 0.52, 1.2], next: 'mow', sfx: 'swing_heavy', stop: 0.2, two: true, grip: -0.2, crit: true, big: true },
   flick: { keys: K.flick, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick2', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick2: { keys: K.flick2, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick3', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick3: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.3, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick', noHit: true, shot: true, word: true, heavyAt: 0.12 },

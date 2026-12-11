@@ -5,6 +5,21 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### Everything open on 11 Dec: the gamepad lands on green, three calls passed, five cards pass (his answer in chat and his taps, 2026-12-11)
+**The questions.** As the session that keeps his control room put them to him and passed them on. His chat answer is word for word. Each tap is the card's own option and its note, the card's words and not his; he wrote no note on any. Times are UTC.
+
+Michael: "Yes, on green" (2026-12-11, in chat), to that session's question: "Does the gamepad in panels land on green as the rest have (my pick), or do you want to see it first?" It landed as Session 3211 (pull request 2639).
+
+Michael: **A**, "Yes, on green as the rest have" (2026-12-11, 17:30:45, the card "Does the gamepad in panels land on green?").
+
+Michael: **A**, "The local builder, after the gamepad in panels, landing on green" (2026-12-11, 17:30:58, the card "Who builds the half of armour that lets you wear it?"). The option's note: "Head, hands and legs first, since those pieces exist; chest and cloak as the places builder makes them. The items' names and lines come to you before they are built. Each piece gets a card." *So nothing of it is built until he has passed the items' names and lines; they were sent to the session that keeps his control room on 11 Dec.*
+
+Michael: **A**, "The same line, naming what is laid on you" (2026-12-11, 17:31:15, the card "The game's first words to an archer or a mage"). The option's note: ""Click to take up the bow" and "Click to take up the staff". The sword's stays as it is."
+
+Michael: **A**, "All four as picked" (2026-12-11, 17:31:26, the card "The pack's row for a weapon's kind of harm: its words"). The option's note: ""Harms by"; "an edge", "a point", "weight", "the word"; the kind alone; the axe's line shown for the mace and the hammer too."
+
+Michael: **Looks right**, no note, on five cards (2026-12-11): 17:35:43, the sheet and the Worn Bow (Session 3207); 17:39:57, Bram's hammer (Session 3206); 17:42:11, one death screen (Session 3204); 17:42:50, the riposte's own motion and the turned foe standing open (Session 3203); 17:43:38, the Warden's lunge and backhand (Session 3202). Each stands as built. *The reading of the session that keeps his control room, not his words:* Bram's hammer stays as built, handed into the pack. *Built from the riposte's pass:* the other four weapons' answers, each a motion of its own in the sword's manner, owed from his note of 10 Dec on the parry (Session 3212).
+
 ### Six calls passed: the worn bow's words, how the sheet lands, the pack's row, the gamepad in panels (his answer in chat, 2026-12-10)
 **The question.** The session that keeps his control room listed six calls with its picks and asked him in chat: "Pass all six as picked, or tap each on your control room?" The six, exactly as put to him: 1. "The worn bow's name: Worn Bow." 2. "Its line in the pack: "Ash, dry and grey, the wax long gone out of it. It bends, and grudges you every inch."" 3. "Its words on the sheet: "A bow and twenty arrows", as it stands." 4. "How the character's pieces land: on green, as the rest have." 5. "The pack: a row for a weapon's kind of harm, landing on green, its words to you first." 6. "The gamepad in panels: yes, as a piece of its own after the sheet."
 
