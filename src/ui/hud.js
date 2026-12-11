@@ -101,7 +101,7 @@ export const HUD = {
   },
   /* E, or the pad's A, while the words are still arriving: they are all there at once, and the answers with them. (It
      used to stop the writing-out where it stood: a line left half said and its answers left faint. Found and mended in
-     Session 3208, for the keys as well as the pad) */
+     Session 3211, for the keys as well as the pad) */
   endWriting() { this.typed = this.full.length; this.tText.textContent = this.full; this.tOpts.classList.add('show'); },
   /* The pad where someone is speaking, and over the opening lines. A or X is what E is: it ends the writing-out, or takes
      the one answer. With more answers than one the pad's cross or its stick moves a light among them and A takes the lit
