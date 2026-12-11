@@ -33,7 +33,18 @@ export const ITEMS = {
   // stop the 5, 14 and 26 in a hundred they stopped before the skill counted
   travel_clothes: { name: 'Traveller’s Clothes', type: 'body', armor: 0.0625, value: 10, look: {}, desc: 'What you woke in. Whoever dressed you expected a long road.' },
   leather_jerkin: { name: 'Boiled Leather Jerkin', type: 'body', armor: 0.175, value: 90, look: { armour: 0x4a3524, pauldron: 0x3a2a1c, bracer: 0x2e2116 }, desc: 'Stiff as a board until it has been rained on twice.' },
-  crown_mail: { name: 'Crown Mail', type: 'body', armor: 0.325, value: 320, look: { armour: 0x7d8288, sleeve: 0x6c7076, pauldron: 0x8d9299, bracer: 0x5d6168, trim: 0xb08c3a, metal: true }, desc: 'Riveted rings under a crimson surcoat band. The Crown does not lend these.' },
+  crown_mail: { name: 'Crown Mail', type: 'body', heavy: true, armor: 0.325, value: 320, look: { armour: 0x7d8288, sleeve: 0x6c7076, pauldron: 0x8d9299, bracer: 0x5d6168, trim: 0xb08c3a, metal: true }, desc: 'Riveted rings under a crimson surcoat band. The Crown does not lend these.' },
+  // worn on the head, the hands and the legs (backlog 1.12; the names, the lines and where each is sold are his A of
+  // 11 Dec 2026, "All seven as picked"). Each piece's `look` is laid over the body's (actors/rig.js: helm, gauntlet,
+  // greaves). `heavy` is iron, and the mail: each heavy piece worn adds a tenth to what a roll costs, and the roll
+  // itself is no shorter and no slower (his A of the same day). What each stops and is worth are first guesses
+  leather_cap: { name: 'Boiled Leather Cap', type: 'head', armor: 0.03, value: 30, look: { helm: 'cap', helmC: 0x4a3420, helmTrim: 0x2e2116 }, desc: 'Boiled, and shaped on a block that was not your head. It turns rain, branches and the flat of a blade.' },
+  kettle_hat: { name: 'Kettle Hat', type: 'head', heavy: true, armor: 0.06, value: 110, look: { helm: 'kettle', helmC: 0x5d6168, helmTrim: 0x4a4e55 }, desc: 'An iron bowl with a brim, as a pot has. Bram says the brim is for whatever comes down.' },
+  crown_helm: { name: 'Crown Helm', type: 'head', heavy: true, armor: 0.07, value: 160, look: { helm: 'nasal', helmC: 0x62676e, helmTrim: 0xb08a2e }, desc: 'An iron cone, a gilt band, a bar down the nose. The bar is the first thing you stop seeing.' },
+  hide_gauntlets: { name: 'Hide Gauntlets', type: 'hands', armor: 0.02, value: 25, look: { gauntlet: 0x4e3b28 }, desc: 'Thick hide and a long cuff. A hedger’s, before they were anyone’s armour.' },
+  iron_gauntlets: { name: 'Iron Gauntlets', type: 'hands', heavy: true, armor: 0.05, value: 95, look: { gauntlet: 0x42464c }, desc: 'A cuff to the forearm and a plate for every finger. You will not thread a needle in them.' },
+  leather_greaves: { name: 'Boiled Leather Greaves', type: 'legs', armor: 0.03, value: 35, look: { greaves: 0x3a2c1e }, desc: 'Shin and knee in boiled hide. The outlaws at the watchtower wear the same, and for the same reason.' },
+  iron_greaves: { name: 'Iron Greaves', type: 'legs', heavy: true, armor: 0.06, value: 120, look: { greaves: 0x50545a, greavesTrim: 0x666b72 }, desc: 'A plate from instep to knee and a cop over it. You will hear yourself coming.' },
   ash_charm: { name: 'Rowan Charm', type: 'charm', hp: 15, value: 40, desc: 'Edna ties these for children and for fools. She did not say which you were.' },
   wolf_charm: { name: 'Wolf-tooth Cord', type: 'charm', stam: 15, value: 40, desc: 'The Greywood’s own teeth. You tire a little later with them at your throat.' },
   draught: { name: 'Healing Draught', type: 'potion', heal: 45, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
@@ -107,7 +118,7 @@ const fresh = (make = {}) => {
       name: 'Wanderer', level: 1, marks: 0, pending: 0, bonus: { hp: 0, stam: 0, mp: 0 },
       majors: maj, minors: min, laid,
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
-      gold: 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ['bread', 2]], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', charm: null },
+      gold: 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ['bread', 2]], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
       spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {},
     },
     w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null },
@@ -139,7 +150,12 @@ export function take(id, n = 1) {
 }
 export function earn(n, quiet) { S.c.gold += n; if (!quiet && n > 0) { G.emit('note', n + ' gold', 'gain'); say('coin'); } G.emit('inv'); }
 export function pay(n) { if (S.c.gold < n) return false; S.c.gold -= n; say('coin'); G.emit('inv'); return true; }
-const SLOT = { weapon: 'weapon', shield: 'shield', torch: 'shield', body: 'body', charm: 'charm' };
+const SLOT = { weapon: 'weapon', shield: 'shield', torch: 'shield', body: 'body', head: 'head', hands: 'hands', legs: 'legs', charm: 'charm' };
+// the places armour is worn. A save from before there were four has the body's alone, and nothing on the rest
+export const WORN = ['body', 'head', 'hands', 'legs'];
+export const wearing = () => WORN.map((s) => ITEMS[S.c.equip[s]]).filter(Boolean);
+/* a roll costs a tenth more for each heavy piece worn: mail and three of iron, four tenths */
+export const HEAVY = 0.1;
 export function equip(id) {
   const it = ITEMS[id], slot = SLOT[it.type]; if (!slot || !count(id)) return false;
   S.c.equip[slot] = S.c.equip[slot] === id && slot !== 'weapon' ? null : id;
@@ -164,7 +180,7 @@ export const price = (id, selling) => {
 // ---- what the body can do follows from what is worn and what has been practised
 export function recalc(look) {
   const p = G.player, c = S.c; if (!p) return;
-  const w = ITEMS[c.equip.weapon], sh = ITEMS[c.equip.shield], b = ITEMS[c.equip.body], ch = ITEMS[c.equip.charm];
+  const w = ITEMS[c.equip.weapon], sh = ITEMS[c.equip.shield], on = wearing(), ch = ITEMS[c.equip.charm];
   const hp0 = p.hpMax;
   p.hpMax = 100 + c.bonus.hp + (ch && ch.hp || 0);
   p.stamMax = 100 + c.bonus.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
@@ -177,11 +193,11 @@ export function recalc(look) {
   const held = p.hand.two ? null : sh, shield = held && held.type === 'shield' ? held : null;
   /* the guard is a ward, paid in magicka, when the hand casts and no shield is up beside it: a wand and a shield guard with breath */
   p.ward = p.hand.fuel === 'mp' && !shield;
-  p.armor = (b ? b.armor * armourK(skill('armour')) : 0) + (shield ? 0.03 : 0);
+  p.armor = on.reduce((a, it) => a + (it.armor || 0), 0) * armourK(skill('armour')) + (shield ? 0.03 : 0);
   p.blockRate = shield ? shield.block : perk('guard', 100) && !p.hand.two ? 1 : p.hand.guard;
   p.guardCost = (shield ? shield.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
   p.parryBonus = perk('guard', 50) ? 0.06 : 0;
-  p.rollCost = 17 * (perk('acrobatics', 100) ? 0.5 : perk('acrobatics', 25) ? 0.75 : 1);
+  p.rollCost = 17 * (perk('acrobatics', 100) ? 0.5 : perk('acrobatics', 25) ? 0.75 : 1) * (1 + HEAVY * on.filter((it) => it.heavy).length);
   p.slip = perk('acrobatics', 50) ? 0.06 : 0;
   p.speedK = perk('athletics', 50) ? 1.07 : 1;
   p.regenK = perk('athletics', 75) ? 1.2 : 1;
@@ -190,7 +206,8 @@ export function recalc(look) {
   p.canGlide = !!c.glide;
   if (look) {
     const wm = w ? w.mesh : null, s = !!shield;
-    const spec = { ...p.base, ...(b && b.look || {}) };
+    /* the body's look first, then what is worn on head, hands and legs over it */
+    const spec = Object.assign({ ...p.base }, ...on.map((it) => it.look || {}));
     p.weapon = wm; p.shield = s; p.off = held ? held.mesh || 'shield' : null; p.glowBlade = !!(w && w.glow); p.rebuild(spec);
   }
 }
