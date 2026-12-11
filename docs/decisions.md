@@ -5,6 +5,35 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The sword's riposte is brought low at a wolf too (his answer in chat and his tap, 2026-12-11)
+**The question.** Session 3212 gave the other four weapons' answers to a parry a low form at a wolf and found, and left, that the sword's riposte passes over a wolf as they had: he had passed the riposte on 11 Dec as it looks against men. The session that keeps his control room put it to him in chat, "Do you want the sword's riposte brought down at a wolf too, landing on green, or left as you passed it?", and as the card `decisions/riposte-low`, "The sword's riposte passes over a wolf: bring it down too?", whose question said: "Nothing changes against men, and no number moves."
+
+Michael: "Yes, on green" (2026-12-11, in chat).
+
+Michael: **A**, "Yes, brought low at a wolf, landing on green" (2026-12-11, 18:57:17 UTC, card `decisions/riposte-low`; no note). The option's note, that session's words and not his: "The same riposte, aimed down at anything under 1.4 metres. It goes in with the builder's next piece." *Built, Session 3214:* the riposte has a low form by the same rule as the other four; against anything 1.4 m or taller it is the motion he passed, and no number of it moved.
+
+### Armour you can wear: seven pieces, their names and lines, and what heavy costs (his taps, 2026-12-11)
+**The questions.** His A of 17:30:58 UTC (below) gave the wearing half of armour to the local builder, "The items' names and lines come to you before they are built." They were sent that day, and the session that keeps his control room asked him in chat: "Pass the armour's names, lines and rule as picked, or tap each on your control room?" Then two cards, each giving the builder's picks first, exactly as sent.
+
+Michael: "I'll tap each" (2026-12-11, in chat).
+
+Michael: **A**, "Heavy costs stamina; the roll itself stays" (2026-12-11, 18:06:38 UTC, card `decisions/armour-weight`, "Armour you can wear: what light and heavy do"; no note). The option's note, the card's words and not his: "Each heavy piece worn adds a tenth to what a roll costs: mail and three iron pieces, four tenths more. The roll is no shorter and no slower. The builder's first guess." The options he did not take: B, "Heavy also shortens the roll" (as the plan's line reads), and C, "Neither: as it plays today".
+
+Michael: **A**, "All seven as picked" (2026-12-11, 18:06:50 UTC, card `decisions/armour-words`, "Armour you can wear: seven pieces, their names and lines"; no note). The option's note: "Boiled Leather Cap, Kettle Hat, Crown Helm, Iron Gauntlets, Boiled Leather Greaves, Iron Greaves and Hide Gauntlets, each with its first line, sold where named." The seven as the card gave them, each the builder's first line:
+- **Boiled Leather Cap** (Barnaby): "Boiled, and shaped on a block that was not your head. It turns rain, branches and the flat of a blade."
+- **Kettle Hat** (Bram): "An iron bowl with a brim, as a pot has. Bram says the brim is for whatever comes down."
+- **Crown Helm** (Corwin): "An iron cone, a gilt band, a bar down the nose. The bar is the first thing you stop seeing."
+- **Iron Gauntlets** (Bram): "A cuff to the forearm and a plate for every finger. You will not thread a needle in them."
+- **Boiled Leather Greaves** (Barnaby): "Shin and knee in boiled hide. The outlaws at the watchtower wear the same, and for the same reason."
+- **Iron Greaves** (Bram): "A plate from instep to knee and a cop over it. You will hear yourself coming."
+- **Hide Gauntlets** (Barnaby): "Thick hide and a long cuff. A hedger’s, before they were anyone’s armour."
+
+The same card said: "The pack's Worn list gains three places, labelled Head, Hands and Legs." It gave the builder's numbers as first guesses (what each stops at Armour 50, and its worth: the cap 3 in a hundred and 30 gold; the Kettle Hat 6 and 110; the Crown Helm 7 and 160; the Iron Gauntlets 5 and 95; the leather greaves 3 and 35; the Iron Greaves 6 and 120; the Hide Gauntlets 2 and 25) and said: "Mail with all iron would stop about 50, which is large: the builder measures the vale with it before calling it built." *The reading of the session that keeps his control room, not his words:* he wrote no note against the numbers, so they stand as first guesses and the measuring is owed.
+
+Michael: **Looks right**, no note (2026-12-11, 18:06:55 UTC), on the gamepad in the panels (Session 3211). It had been live as build s2510 for eleven minutes.
+
+*For the record, the cards of the entry below:* `decisions/pad-landing`, `decisions/armour-wear-next`, `decisions/prompt-take-up`, `decisions/pack-row-words`.
+
 ### Everything open on 11 Dec: the gamepad lands on green, three calls passed, five cards pass (his answer in chat and his taps, 2026-12-11)
 **The questions.** As the session that keeps his control room put them to him and passed them on. His chat answer is word for word. Each tap is the card's own option and its note, the card's words and not his; he wrote no note on any. Times are UTC.
 
