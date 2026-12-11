@@ -3,15 +3,21 @@
 // tagged with what it is made of so one material can give lime, stone, thatch and timber their own grain.
 import { lambert, U } from '../render/shared.js';
 
-export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window: 5, cloth: 6, script: 7, slab: 8, ember: 9 };
+export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window: 5, cloth: 6, script: 7, slab: 8, ember: 9, pane: 10 };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3(), _col = new THREE.Color();
 
 export class Mesher {
-  constructor(seed = 1) { this.p = []; this.n = []; this.c = []; this.s = []; this.m = new THREE.Matrix4(); this.col = new THREE.Color(1, 1, 1); this.surf = 0; this.jit = 0.07; this.seed = seed >>> 0; this.sway = 0; }
+  constructor(seed = 1) { this.lit = null; this.p = []; this.n = []; this.c = []; this.s = []; this.m = new THREE.Matrix4(); this.col = new THREE.Color(1, 1, 1); this.surf = 0; this.jit = 0.07; this.seed = seed >>> 0; this.sway = 0; }
   rnd() { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }
   at(x, y, z, yaw = 0) { this.m.makeRotationY(yaw).setPosition(x, y, z); return this; }
   ink(hex, surf = 0, jit = 0.07) { this.col.set(hex); this.surf = surf; this.jit = jit; return this; }
-  _push(v, k, sway) { this.p.push(v.x, v.y, v.z); this.n.push(_n.x, _n.y, _n.z); this.c.push(_col.r * k, _col.g * k, _col.b * k); this.s.push(this.surf, sway); }
+  /* `lit`, while set, marks what is drawn as indoors: a room's own light (its hearth, its lamps) is laid on it in the
+     shader at any hour, falling off from `lit` (a point, with its reach `r` and what is left at the far wall, `base`) */
+  _push(v, k, sway) {
+    let s = this.surf; const L = this.lit;
+    if (L) { k *= L.base + (1 - L.base) * Math.exp(-Math.hypot(v.x - L.x, v.y - L.y, v.z - L.z) / L.r); s += 16; }
+    this.p.push(v.x, v.y, v.z); this.n.push(_n.x, _n.y, _n.z); this.c.push(_col.r * k, _col.g * k, _col.b * k); this.s.push(s, sway);
+  }
   // corners in order round the face, seen from outside; ka..kd shade each corner; wa..wd how much each sways
   quad(a, b, c, d, ka = 1, kb = 1, kc = 1, kd = 1, wa = 0, wb = 0, wc = 0, wd = 0) {
     const A = _a.fromArray(a).applyMatrix4(this.m).clone(), B = _a.fromArray(b).applyMatrix4(this.m).clone(), C = _a.fromArray(c).applyMatrix4(this.m).clone(), D = _a.fromArray(d).applyMatrix4(this.m).clone();
@@ -38,14 +44,17 @@ export class Mesher {
     return this;
   }
   // a ridged roof over a rectangle: ridge along x, eaves at y0, ridge at y0+rise; ends coloured endHex if given
-  roof(cx, y0, cz, hx, hz, rise, yaw = 0, endHex, drop = 0.18) {
+  // `hole` [hx, hz], when given, leaves the underside open inside that rectangle, for a roof over a room
+  roof(cx, y0, cz, hx, hz, rise, yaw = 0, endHex, drop = 0.18, hole = null) {
     const c = Math.cos(yaw), s = Math.sin(yaw), P = (x, y, z) => [cx + x * c + z * s, y0 + y, cz - x * s + z * c];
     const a = P(-hx, 0, -hz), b = P(hx, 0, -hz), d = P(-hx, 0, hz), e = P(hx, 0, hz), r0 = P(-hx, rise, 0), r1 = P(hx, rise, 0);
     this.quad(b, a, r0, r1, 0.9, 0.9, 1, 1); this.quad(d, e, r1, r0, 0.9, 0.9, 1, 1);
     const a2 = P(-hx, -drop, -hz), b2 = P(hx, -drop, -hz), d2 = P(-hx, -drop, hz), e2 = P(hx, -drop, hz);
     const keep = this.col.clone(); if (endHex !== undefined) this.col.set(endHex);
     this.tri(a, d, r0, 0.8, 0.8, 1); this.tri(e, b, r1, 0.8, 0.8, 1);
-    this.quad(a2, b2, b, a, 0.7, 0.7, 0.7, 0.7); this.quad(e2, d2, d, e, 0.7, 0.7, 0.7, 0.7); this.quad(d2, e2, b2, a2, 0.6, 0.6, 0.6, 0.6);
+    this.quad(a2, b2, b, a, 0.7, 0.7, 0.7, 0.7); this.quad(e2, d2, d, e, 0.7, 0.7, 0.7, 0.7); if (!hole) this.quad(d2, e2, b2, a2, 0.6, 0.6, 0.6, 0.6);
+    else { const [ix, iz] = hole, U = (x0, x1, z0, z1) => this.quad(P(x0, -drop, z1), P(x1, -drop, z1), P(x1, -drop, z0), P(x0, -drop, z0), 0.6, 0.6, 0.6, 0.6);
+      U(-hx, hx, -hz, -iz); U(-hx, hx, iz, hz); U(-hx, -ix, -iz, iz); U(ix, hx, -iz, iz); }
     this.col.copy(keep); return this;
   }
   // a wall's pointed top, to sit under a roof's end
@@ -97,7 +106,7 @@ export function kitMaterial() {
       transformed.xz += uWind.xy * (sin(ph) * 0.12 + (g - 0.3) * 0.5) * aSurf.y * uWind.z; transformed.y += cos(ph * 1.3) * 0.03 * aSurf.y; }`,
     fpars: `varying vec2 vSurf; varying vec3 vWN; uniform float uNight; uniform sampler2D noiseTex; float kGlow; vec3 kEm;`,
     fcolor: /* glsl */`{
-      vec3 nn = normalize(vWN); float id = vSurf.x; vec3 wp = vWPos;
+      vec3 nn = normalize(vWN); float id = vSurf.x; vec3 wp = vWPos; float inner = step(15.5, id); id -= inner * 16.0;
       vec2 uv = abs(nn.y) > 0.6 ? wp.xz : (abs(nn.x) > abs(nn.z) ? wp.zy : wp.xy);
       float n1 = texture2D(noiseTex, uv * 0.045).r, n2 = texture2D(noiseTex, uv * 0.23).g, n3 = texture2D(noiseTex, uv * 1.1).b;
       kGlow = 0.0; kEm = vec3(0.0);
@@ -125,7 +134,9 @@ export function kitMaterial() {
         vec3 amber = mix(vec3(1.0, 0.5, 0.1), vec3(0.62, 0.3, 1.0), uCorrupt);
         kEm = amber * (0.25 + min(glyph, 1.0) * 2.6) * pulse; diffuseColor.rgb *= 0.25;
       }
+      else if (id > 9.5) { kEm = mix(vec3(0.78, 0.86, 1.0) * 1.1, vec3(0.05, 0.07, 0.14), uNight); diffuseColor.rgb *= 0.2; }
       else if (id > 8.5) { kEm = mix(vec3(1.0, 0.42, 0.08), vec3(0.6, 0.35, 1.0), uCorrupt) * (1.6 + 0.8 * sin(uTime * 9.0 + wp.x * 3.0) * n3); diffuseColor.rgb *= 0.3; }
+      kEm += diffuseColor.rgb * vec3(1.0, 0.6, 0.32) * 0.5 * inner;
     }`,
     flight: 'outgoingLight += kEm;',
   });

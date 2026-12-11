@@ -7,7 +7,7 @@ import { S, ITEMS, give, equip, setFlag, earn, need, levelCost, majorsFor } from
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump } from './play.js';
 import { Save } from './save.js';
-import { FOLK, SITES, HALL } from '../world/layout.js';
+import { FOLK, SITES, HALL, HOUSES } from '../world/layout.js';
 import { PLACES } from '../world/land.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -19,6 +19,8 @@ export const asked = query.has('jump') ? query.get('jump') || '' : query.has('ju
 const before = (id, d = 2.3) => { const f = FOLK[id]; return [f.x - Math.sin(f.yaw) * d, f.z - Math.cos(f.yaw) * d, f.yaw + Math.PI]; };
 // at (x, z), facing (tx, tz)
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+// inside a house, at (lx, lz) in its own frame (x along it, -z out of its door), facing (tx, tz) in the same
+const inside = (id, lx, lz, tx, tz) => { const h = HOUSES.find((q) => q.id === id), c = Math.cos(h.yaw), s = Math.sin(h.yaw), W = (x, z) => [h.x + x * c + z * s, h.z - x * s + z * c]; return facing(...W(lx, lz), ...W(tx, tz)); };
 
 // ---- what has happened by then. A jump makes a save, as a new game does, so skill levels are written straight in;
 // everything else goes through the named changes. The levels are the ones the curve gives a character by that point of
@@ -98,6 +100,8 @@ export const JUMPS = {
   hunt: { name: 'The glade in the Greywood', what: 'A stag and two hinds, grazing, and a bow to take one with. They run from what they see: come from behind, or shoot from far off.', hour: 8,
     say: 'Deer run from what they see. Keep behind them and do not run, or loose from beyond twenty paces. Over a long shot, hold the mark a little high.',
     at: facing(SITES.glade.x + 14, SITES.glade.z + 33, SITES.glade.x, SITES.glade.z), setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },
+  'edna-room': { name: 'Edna’s cottage', what: 'Inside the healer’s house, the first room in the vale you can walk into: her hearth, her bed, her shelves of jars and the herbs drying overhead. Walk out of the door and back to see it swing.', hour: 11,
+    at: inside('edna', -2.4, -1.7, 2.5, 1.2), setup() { arrived(); } },
   falls: { name: 'The falls', what: 'The water coming down the north wall. A view to judge the look by.', hour: 10.5,
     at: facing(PLACES.falls.x + 24, PLACES.falls.z + 46, PLACES.falls.x, PLACES.falls.z), setup() { arrived(); } },
   door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,

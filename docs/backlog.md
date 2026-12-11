@@ -264,7 +264,7 @@ learnt there is reused by every later region.
 
 ### Stage 3 — The vale: a place that lives
 - **3.1 Doors that open.** [places] The forge, the inn, the oratory, Edna's, two houses, a cellar: rooms in place with no
-  loading screen if the budgets hold. Doors, stairs and tables at the player's size.
+  loading screen if the budgets hold. Doors, stairs and tables at the player's size. The first is in, Session 3210: Edna's cottage, hollow, furnished after OG-115, lit from within at any hour, its door swinging in as you come near (`room: true` in `HOUSES`; jump `edna-room`). Owed: the forge, the inn, the oratory, two houses, a cellar.
 - **3.2 A bed and an inn.** [systems] Rent a room, sleep to pass the night, take levels at a bed, a chest that keeps things.
 - **3.3 The folk's day.** [bodies] [systems] Work, meals, the inn at dusk, home and bed; shops that shut; a market day in the
   square. A nod in passing; no chat bubbles (18 Oct). A handful of townsfolk are tried here first (his P2): a day, a bed,

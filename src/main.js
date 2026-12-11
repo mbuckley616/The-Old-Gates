@@ -13,7 +13,7 @@ import { Input } from './core/input.js';
 import { Zones } from './world/collide.js';
 import { Player, Cam } from './actors/player.js';
 import { sweep } from './game/combat.js';
-import { buildVale } from './world/build.js';
+import { buildVale, tickDoors } from './world/build.js';
 import { buildHall } from './world/hall.js';
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
@@ -152,6 +152,7 @@ async function boot() {
     U.uPlayer.value.copy(p.pos);
     G.sky.update(run ? dt : 0, focus);
     if (G.zone === 'vale') { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
+    tickDoors(dt, p);
     G.fx.update(dt, camera, p);
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);
