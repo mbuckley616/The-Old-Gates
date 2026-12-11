@@ -5,6 +5,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### Two more things to fight: the boar placed, the hollow one drawn again (his tap on #2634, 2026-12-11)
+**The question.** DECISION #2634 (Session 3208; `decisions/2634` on the control room): backlog 1.11's two new foes, each a new kind of body, drawn and pictured before either was placed. The card's options: **A** "Both as drawn"; **B** "The boar, but not the hollow one" ("Say in the note what the gate should have instead"); **C** "The hollow one, but not the boar"; **D** "Neither: draw again". Option A carried the names "Boar" and "The Hollow"; B named none.
+
+Michael: **B**, "The boar, but not the hollow one" (2026-12-11, 17:33:25 UTC, a tap), with the note: "The boar is fine - the wraith could be a lot better. it needs flowing cloth material, and the face needs to be more than just 2 slits of light. It should also float a few feet off of the ground instead of stand."
+
+*Built from it:* the boar placed, two in the Greywood, with the jump `boar` (Session 3215); the gate's foe that keeps its distance drawn again from his note (flowing cloth, a face that is more than two slits, floating a few feet up) and put to him again before it is placed. *Not answered:* the names (the issue's third call). "Boar" is shown as a stand-in, plain as "Wolf" is, until he says otherwise.
 ### The sword's riposte is brought low at a wolf too (his answer in chat and his tap, 2026-12-11)
 **The question.** Session 3212 gave the other four weapons' answers to a parry a low form at a wolf and found, and left, that the sword's riposte passes over a wolf as they had: he had passed the riposte on 11 Dec as it looks against men. The session that keeps his control room put it to him in chat, "Do you want the sword's riposte brought down at a wolf too, landing on green, or left as you passed it?", and as the card `decisions/riposte-low`, "The sword's riposte passes over a wolf: bring it down too?", whose question said: "Nothing changes against men, and no number moves."
 
