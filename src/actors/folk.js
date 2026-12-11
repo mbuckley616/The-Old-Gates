@@ -9,7 +9,7 @@ import { Talk } from '../game/quests.js';
 import { damp, dampAngle, TAU, rng } from '../core/util.js';
 
 const _a = new THREE.Vector3();
-const CROWN = { skin: 0xc09674, hair: 0x2a1c14, tunic: 0x8c1d19, armour: 0x7d8288, sleeve: 0x6c7076, trousers: 0x2a2626, boots: 0x241a14, leather: 0x241a14, trim: 0xb38d30, pauldron: 0x8d9299, bracer: 0x5d6168, glove: 0x3a2a1a, hood: 0x70757c, helm: 'nasal', helmC: 0x868b92, helmTrim: 0xb38d30, gauntlet: 0x6a6e75, greaves: 0x7a7f86, greavesTrim: 0x8d9299 };
+const CROWN = { skin: 0xc09674, hair: 0x2a1c14, tunic: 0x8c1d19, surcoat: 0x7a1a16, mantle: 0x6e1713, armour: 0x42464c, sleeve: 0x3e4248, trousers: 0x2a2626, boots: 0x241a14, leather: 0x2a1c12, trim: 0xb08a2e, pauldron: 0x5a5e65, bracer: 0x3e3a34, glove: 0x3a2a1a, hood: 0x44484e, helm: 'nasal', helmC: 0x62676e, helmTrim: 0xb08a2e, gauntlet: 0x42464c, greaves: 0x50545a, greavesTrim: 0x666b72 };
 const LOOKS = {
   bram: { skin: 0xb88660, hair: 0x6a6a68, hairStyle: 'short', beard: 0x6e6e6a, tunic: 0x6a4630, sleeve: 0x8a7a64, trousers: 0x2e2a26, boots: 0x2a1c12, leather: 0x241810, apron: 0x33261a, bracer: 0x3a2a1a, bulk: 1.18, shoulders: 1.12, skirt: 'tunic' },
   edna: { skin: 0xc9a488, hair: 0xcfcfc8, hairStyle: 'bun', tunic: 0x4a5a50, dress: 0x4a5a50, sleeve: 0x8a8a78, trousers: 0x2a2a26, boots: 0x2a1c12, leather: 0x4a3a2a, trim: 0x33403a, skirt: 'long', bulk: 0.92, shoulders: 0.92 },
