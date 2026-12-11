@@ -3,7 +3,7 @@ const BIND = {
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight', 'Pad10'], jump: ['Space', 'Pad0'], dodge: ['KeyQ', 'AltLeft', 'Pad1'], interact: ['KeyE', 'Pad2'],
   flask: ['KeyR', 'Pad3'], spell: ['KeyF', 'Pad6'], lock: ['Tab', 'Mouse1', 'Pad11'], attack: ['Mouse0', 'Pad5'], heavy: ['Pad7'], block: ['Mouse2', 'Pad4'],
-  inventory: ['KeyI'], journal: ['KeyJ'], map: ['KeyM'], character: ['KeyK'], pause: ['Escape', 'Pad9'], walk: ['KeyC'], rest: ['KeyT'], sheath: ['KeyX', 'Pad13'],
+  inventory: ['KeyI', 'Pad8'], journal: ['KeyJ'], map: ['KeyM'], character: ['KeyK'], pause: ['Escape', 'Pad9'], walk: ['KeyC'], rest: ['KeyT'], sheath: ['KeyX', 'Pad13'],
 };
 const held = new Set(), pressedAt = {}, justDown = new Set(), justUp = new Set();
 /* Which keys and buttons are down, each by its own name. An action is held for as long as any one of its own is down,
@@ -13,12 +13,17 @@ const held = new Set(), pressedAt = {}, justDown = new Set(), justUp = new Set()
    staff's second note, 9 Dec.) LET: a trigger that is down stays down until it is nearly all the way out, so one
    resting at the edge of where the browser calls it pressed is one press and not a run of them. A first guess */
 const codes = new Set(), LET = 0.09;
+/* The pad in a panel (ui/panels.js) and in talk (ui/hud.js): `navX` and `navY` are where its cross or its left stick
+   leans (a stick past LEAN), and `navTake`, `navBack` and `navUse` are true on the frame A, B or X went down. What is
+   made of them, and how a held lean repeats, is the panel's. LEAN is a first guess */
+const LEAN = 0.55;
 const byCode = {};
 for (const a in BIND) for (const c of BIND[a]) (byCode[c] = byCode[c] || []).push(a);
 let canvas = null, now = 0;
 
 export const Input = {
   lookX: 0, lookY: 0, wheel: 0, locked: false, enabled: true, padLook: [0, 0], padMove: [0, 0], sens: 1, usedPad: false,
+  navX: 0, navY: 0, navTake: false, navBack: false, navUse: false, _nav: [false, false, false],
   init(cv) {
     canvas = cv;
     const set = (code, down, e) => {
@@ -55,6 +60,8 @@ export const Input = {
   // true once if the action was pressed within the last `win` seconds
   buffered(a, win = 0.16) { if (pressedAt[a] !== undefined && now - pressedAt[a] <= win) { pressedAt[a] = undefined; return true; } return false; },
   clear(a) { pressedAt[a] = undefined; },
+  /* a panel took what the pad pressed: none of it is also a jump, a roll or a weapon put away when the world wakes */
+  eatPad() { for (const c of codes) if (c.startsWith('Pad')) for (const a of byCode[c]) { justDown.delete(a); pressedAt[a] = undefined; } },
   heldFor: (a) => (held.has(a) && pressedAt[a] !== undefined ? now - pressedAt[a] : 0),
   move(out) {
     let x = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0), y = (held.has('forward') ? 1 : 0) - (held.has('back') ? 1 : 0);
@@ -71,8 +78,12 @@ export const Input = {
       const dz = (v) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
       this.padMove[0] = dz(pad.axes[0]); this.padMove[1] = dz(pad.axes[1]); this.padLook[0] = dz(pad.axes[2]); this.padLook[1] = dz(pad.axes[3]);
       for (let i = 0; i < pad.buttons.length; i++) { const b = pad.buttons[i], c = 'Pad' + i, d = b.pressed || b.value > (codes.has(c) ? LET : 0.5); if (d) this.usedPad = true; if (byCode[c]) this._set(c, d); }
+      const on = (i) => { const b = pad.buttons[i]; return !!b && (b.pressed || b.value > 0.5); }, was = this._nav, is = [on(0), on(1), on(2)];
+      this.navX = (on(15) || pad.axes[0] > LEAN ? 1 : 0) - (on(14) || pad.axes[0] < -LEAN ? 1 : 0); this.navY = (on(13) || pad.axes[1] > LEAN ? 1 : 0) - (on(12) || pad.axes[1] < -LEAN ? 1 : 0);
+      this.navTake = is[0] && !was[0]; this.navBack = is[1] && !was[1]; this.navUse = is[2] && !was[2]; this._nav = is;
     } else {
       this.padMove[0] = this.padMove[1] = this.padLook[0] = this.padLook[1] = 0;
+      this.navX = this.navY = 0; this.navTake = this.navBack = this.navUse = false; this._nav = [false, false, false];
       /* a pad that has gone lets go of what it was holding */
       for (const c of codes) if (c.startsWith('Pad')) this._set(c, false);
     }

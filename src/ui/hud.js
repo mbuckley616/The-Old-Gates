@@ -72,7 +72,7 @@ export const HUD = {
     G.on('nostam', () => { const b = this.bars.st.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
     G.on('quest', () => (this.trackDirty = true)); G.on('inv', () => (this.trackDirty = true));
     addEventListener('keydown', (e) => {
-      if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space' ? (this.nOpts === 1 ? 1 : -1) : 0; if (n > 0) { e.preventDefault(); this.pickAt = performance.now(); Talk.pick(n - 1); } else if (n < 0) this.typed = 1e9; return; }
+      if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space' ? (this.nOpts === 1 ? 1 : -1) : 0; if (n > 0) { e.preventDefault(); this.pickAt = performance.now(); Talk.pick(n - 1); } else if (n < 0) this.endWriting(); return; }
       if (e.code === 'KeyH' && G.started) { this.hintT = this.hintT > 0 ? 0 : 20; }
     });
     this.trackDirty = true; this.hintT = 0; this.pt = 0; this.typed = 0; this.full = ''; this.placeT = 0; this.lastPlace = '';
@@ -83,8 +83,8 @@ export const HUD = {
   },
   showTalk(view) {
     txt(this.tName, view.name); txt(this.tTitle, view.title || ''); this.full = view.text; this.typed = 0; this.tText.textContent = '';
-    this.tOpts.innerHTML = ''; this.nOpts = view.options.length;
-    view.options.forEach((o, i) => { const b = el('button', 't-opt', this.tOpts, `<i>${i + 1}</i>${o}`); b.onclick = () => Talk.pick(i); b.onmouseenter = () => say('ui_tick', null, 0.3); });
+    this.tOpts.innerHTML = ''; this.nOpts = view.options.length; this.lit = G.Input.usedPad && this.nOpts > 1 ? 0 : -1; this.shownAt = G.frame;
+    view.options.forEach((o, i) => { const b = el('button', 't-opt', this.tOpts, `<i>${i + 1}</i>${o}`); b.onclick = () => Talk.pick(i); b.onmouseenter = () => say('ui_tick', null, 0.3); b.classList.toggle('is-on', i === this.lit); });
     this.talk.classList.add('on'); this.tOpts.classList.remove('show');
   },
   // lines on black before the world: resolves when they have been read
@@ -93,14 +93,38 @@ export const HUD = {
     lines.forEach((l, i) => { const p = el('p', '', I, l); setTimeout(() => p.classList.add('in'), 500 + i * 1900); });
     const k = el('small', '', I, 'press any key'); setTimeout(() => k.classList.add('in'), 600 + lines.length * 1900);
     let ended = false;
-    const end = () => { if (ended) return; ended = true; removeEventListener('keydown', key); I.removeEventListener('click', end); I.classList.add('out'); setTimeout(() => { I.classList.remove('on', 'out'); I.innerHTML = ''; }, 1500); done(); };
+    const end = () => { if (ended) return; ended = true; this.introPad = null; removeEventListener('keydown', key); I.removeEventListener('click', end); I.classList.add('out'); setTimeout(() => { I.classList.remove('on', 'out'); I.innerHTML = ''; }, 1500); done(); };
     const key = (e) => { if (performance.now() - t0 > 900) { e.preventDefault(); end(); } }, t0 = performance.now();
     addEventListener('keydown', key); I.addEventListener('click', end);
+    /* and a pad's A or X is any key (update) */
+    this.introPad = () => { if (performance.now() - t0 > 900) end(); };
+  },
+  /* E, or the pad's A, while the words are still arriving: they are all there at once, and the answers with them. (It
+     used to stop the writing-out where it stood: a line left half said and its answers left faint. Found and mended in
+     Session 3211, for the keys as well as the pad) */
+  endWriting() { this.typed = this.full.length; this.tText.textContent = this.full; this.tOpts.classList.add('show'); },
+  /* The pad where someone is speaking, and over the opening lines. A or X is what E is: it ends the writing-out, or takes
+     the one answer. With more answers than one the pad's cross or its stick moves a light among them and A takes the lit
+     one; the light shows only to one who has used a pad. (The keys are as they were: a number takes an answer) */
+  padTalk() {
+    /* the press that began the talk, or took the answer before this one, is not also a press on what it brought */
+    const I = G.Input, n = this.nOpts, d = I.navY, took = (I.navTake || I.navUse) && G.frame !== this.shownAt;
+    if (this.introPad) { if (took) { this.introPad(); I.eatPad(); } return; }
+    if (!Talk.id || !this.talk.classList.contains('on')) { this.navWas = d; return; }
+    const lightTo = (i) => { this.lit = i; [...this.tOpts.children].forEach((b, j) => b.classList.toggle('is-on', j === i)); say('ui_tick', null, 0.3); };
+    if (d !== this.navWas) { this.navWas = d; if (d && n > 1) lightTo(this.lit < 0 ? (d > 0 ? 0 : n - 1) : (this.lit + d + n) % n); }
+    if (!took) return;
+    I.eatPad();
+    if (n === 1) { this.pickAt = performance.now(); Talk.pick(0); }
+    else if (this.typed < this.full.length) this.endWriting();
+    else if (this.lit < 0) lightTo(0);
+    else { this.pickAt = performance.now(); Talk.pick(this.lit); }
   },
   placeName(name) { if (name === this.lastPlace) return; this.lastPlace = name; if (!name) return; txt(this.place, name); this.placeT = 4.5; },
 
   update(dt) {
     const p = G.player, cam = G.camera, on = G.started && !G.cinematic && !Talk.id;
+    this.padTalk();
     set(this.root, 'opacity', on ? '1' : '0'); if (!G.started) return;
     // ---- bars
     const B = this.bars, vals = { hp: [p.hp, p.hpMax], st: [p.stam, p.stamMax], mp: [p.mp, p.mpMax] };
