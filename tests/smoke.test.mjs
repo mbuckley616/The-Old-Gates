@@ -110,6 +110,41 @@ try {
   t.check('the pack says what kind of harm a weapon does, a mace and the hammer handle as the axe’s line says, the button under a weapon’s rows is not hidden, and nothing of what a thing does is cut off in the shop’s card',
     told.harm === 'an edge, a point (a dagger), an edge (an axe or a mace), weight (an axe or a mace), weight (an axe or a mace), the word' && told.under === 'none' && told.cut === 'none' && told.shut && told.errs.length === 0, JSON.stringify(told));
 
+  // armour worn on the head, the hands and the legs (backlog 1.12; his two As of 11 Dec 2026: the seven pieces as picked, and
+  // "Heavy costs stamina; the roll itself stays"). What each stops is a first guess: the sums here are those guesses
+  const wear = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { SHOPS } = await import('/src/game/quests.js'), p = G.player, c = G.S.c, out = {};
+    const iron = ['crown_mail', 'crown_helm', 'iron_gauntlets', 'iron_greaves'], hide = ['leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves'], seven = ['leather_cap', 'kettle_hat', 'crown_helm', 'hide_gauntlets', 'iron_gauntlets', 'leather_greaves', 'iron_greaves'];
+    const was = { equip: { ...c.equip }, armour: c.skills.armour.slice(), x: p.pos.x, z: p.pos.z, yaw: p.yaw }, lent = [...new Set([...iron, ...hide, ...seven])].filter((id) => !St.count(id)); for (const id of lent) St.give(id, 1, true);
+    c.skills.armour = [50, 0]; c.equip.shield = null; for (const s of St.WORN) c.equip[s] = null; St.recalc(true);
+    /* one roll from the same spot: what it costs, how far it goes and how long it takes */
+    const roll = (yaw = free) => { G.go(was.x, was.z, yaw); p.stam = p.stamMax; G.run(2, 1 / 60); const x = p.pos.x, z = p.pos.z, s0 = p.stam; p.roll(yaw); const cost = s0 - p.stam; let n = 0; while (p.mode === 'roll' && n < 90) { G.run(1, 1 / 60); n++; } return [+cost.toFixed(1), +Math.hypot(p.pos.x - x, p.pos.z - z).toFixed(2), n]; };
+    /* whichever way is clear of the forge */
+    let free = was.yaw; free = [Math.PI, Math.PI / 2, -Math.PI / 2, 0].map((d) => was.yaw + d).find((y) => roll(y)[1] > 3.5);
+    const stops = () => +(p.armor * 100).toFixed(1), bare = roll();
+    out.bare = stops() + ' in a hundred, a roll ' + bare[0];
+    for (const id of hide) St.equip(id); const light = roll(); out.hide = stops() + ', a roll ' + light[0] + ', ' + ['helm', 'gauntlet', 'greaves'].map((k) => (p.look[k] ? k : 'no ' + k)).join(' ');
+    for (const id of iron) St.equip(id); const heavy = roll(); out.iron = stops() + ', a roll ' + heavy[0] + ', ' + p.look.helm;
+    out.same = bare[1] > 3.5 && light[1] === bare[1] && heavy[1] === bare[1] && light[2] === bare[2] && heavy[2] === bare[2]; out.far = [bare, light, heavy].map((r) => r[1] + ' m in ' + r[2]).join(', ');
+    /* the mail and two pieces taken off again: the helm alone is one tenth, and what is taken off is off the body */
+    St.equip('crown_mail'); St.equip('iron_gauntlets'); St.equip('iron_greaves'); out.helm = +(p.rollCost / bare[0]).toFixed(2) + ' ' + stops() + ' ' + [p.look.helm, p.look.gauntlet, p.look.greaves].map((v) => (v ? 'on' : 'off')).join(' ');
+    /* the pack: seven places, none cut, and a heavy piece says what it costs */
+    G.Panels.open('inventory'); G.run(2, 1 / 60);
+    out.places = [...document.querySelectorAll('.pn-worn .pn-slot b')].map((e) => e.textContent).join(', ');
+    out.cut = [...document.querySelectorAll('.pn-worn .pn-slot span')].filter((v) => v.scrollWidth > v.clientWidth + 1).map((v) => v.textContent).join() || 'none';
+    const row = (id) => [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === id).pop(), rows = () => [...document.querySelectorAll('.pn-stats .pn-dv')].filter((e) => e.offsetParent).map((e) => e.children[0].textContent + ' ' + e.children[1].textContent).join('; ');
+    row('crown_helm').click(); G.run(2, 1 / 60); out.heavy = rows() + ' / ' + [...document.querySelectorAll('.pn-acts button')].filter((e) => e.offsetParent).map((e) => e.textContent).join();
+    row('leather_cap').click(); G.run(2, 1 / 60); out.light = rows();
+    G.Panels.close(); G.run(2, 1 / 60);
+    out.sold = ['barnaby', 'bram', 'corwin'].map((k) => SHOPS[k].filter((id) => seven.includes(id)).join(' ')).join(' / '); out.words = seven.every((id) => St.ITEMS[id].desc && St.ITEMS[id].look && St.ITEMS[id].armor > 0);
+    for (const s in was.equip) c.equip[s] = was.equip[s]; for (const s of St.WORN) if (!(s in was.equip)) c.equip[s] = null; for (const id of lent) St.take(id, 1); c.skills.armour = was.armour; St.recalc(true); G.go(was.x, was.z, was.yaw); p.stam = p.stamMax; G.run(2, 1 / 60);
+    out.back = JSON.stringify(c.equip) === JSON.stringify({ ...c.equip, ...was.equip }); out.errs = G.errs.slice(); return out;
+  });
+  t.check('armour is worn in four places and what the pieces stop is added; the mail and each piece of iron add a tenth to what a roll costs and the roll goes as far and as fast; each piece is on the body and comes off it; the pack’s Worn list has seven places with no name cut, and a heavy piece says what it costs; the three who sell them do',
+    wear.bare === '0 in a hundred, a roll 17' && wear.hide === '25.5, a roll 17, helm gauntlet greaves' && wear.iron === '50.5, a roll 23.8, nasal' && wear.same && wear.helm === '1.1 7 on off off'
+    && wear.places === 'Weapon, Head, Off hand, Armour, Charm, Hands, Legs' && wear.cut === 'none' && wear.heavy === 'Armour 7%; On you 7% (Armour 50); Rolling costs +10% stamina; Worth 160 gold / Unequip' && wear.light === 'Armour 3%(−4%); On you 3% (Armour 50); Worth 30 gold'
+    && wear.sold === 'leather_cap hide_gauntlets leather_greaves / kettle_hat iron_gauntlets iron_greaves / crown_helm' && wear.words && wear.back && wear.errs.length === 0, JSON.stringify(wear));
+
   // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
   // stops the share of a blow its row says. Steel's row is the game as it was built. A second row, made here and taken
   // away again, proves the row is what is read: on a tap, on the heavy button, out of a sprint and out of a roll.

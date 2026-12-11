@@ -1,6 +1,6 @@
 // The story's part of the game: what is asked of you, what people say, what they sell, and what your choices change.
 import { G, say } from './ctx.js';
-import { S, flag, setFlag, give, take, count, earn, pay, note, gain, mark, skill, perk, weaponSkill, recalc, ITEMS } from './state.js';
+import { S, flag, setFlag, give, take, count, earn, pay, note, gain, mark, skill, perk, weaponSkill, recalc, wearing, ITEMS } from './state.js';
 
 /* what the first line of the journal says was laid on you (backlog 1.1). The sword's is the slice's; the bow's and the
    staff's he passed as written on 10 Dec */
@@ -58,7 +58,8 @@ export const SPELLS = {
   caor: { name: 'Caor', gloss: 'ember', cost: 13, kind: 'bolt', power: 34, desc: 'The old word for a thing that burns as it falls.' },
 };
 export const SHOPS = {
-  bram: ['steel_sword', 'iron_greatsword', 'wood_axe', 'iron_mace', 'iron_sword', 'iron_dagger', 'hunting_bow', 'arrows'], barnaby: ['round_shield', 'torch', 'leather_jerkin', 'bread', 'apple'], mira: ['draught', 'tonic', 'ash_charm'], corwin: ['crown_mail', 'draught', 'tonic'],
+  bram: ['steel_sword', 'iron_greatsword', 'wood_axe', 'iron_mace', 'iron_sword', 'iron_dagger', 'hunting_bow', 'arrows', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'],
+  barnaby: ['round_shield', 'torch', 'leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'bread', 'apple'], mira: ['draught', 'tonic', 'ash_charm'], corwin: ['crown_mail', 'crown_helm', 'draught', 'tonic'],
 };
 
 // ---- what the choices do
@@ -208,7 +209,7 @@ export function wireQuests() {
     if (q('strongbox') <= 10 && count('strongbox')) { if (!q('strongbox')) setStage('strongbox', 10); setStage('strongbox', 20); }
   });
   /* a blow teaches the skill that swung it (the weapon's, or Hand-to-hand with none); a blow taken teaches Armour */
-  G.on('hit', (att, tgt, dmg, def) => { if (att.team === 'player') gain(def.spell ? 'arcana' : def.skill || weaponSkill(), 2.5 + dmg / 12); else if (tgt.team === 'player' && S.c.equip.body) gain('armour', 1); });
+  G.on('hit', (att, tgt, dmg, def) => { if (att.team === 'player') gain(def.spell ? 'arcana' : def.skill || weaponSkill(), 2.5 + dmg / 12); else if (tgt.team === 'player' && wearing().length) gain('armour', 1); });
   G.on('blocked', (tgt) => { if (tgt.team === 'player') gain('guard', 1.6); });
   G.on('parry', (tgt) => { if (tgt.team === 'player') { gain('guard', 5); tgt.answer = G.t; } });
   G.on('dodged', (tgt) => { if (tgt.team === 'player' && !tgt.dodgeCredit) { tgt.dodgeCredit = true; gain('acrobatics', 4); if (perk('acrobatics', 75)) tgt.stam = Math.min(tgt.stamMax, tgt.stam + 12); G.emit('note', 'Slipped', 'skill'); } });

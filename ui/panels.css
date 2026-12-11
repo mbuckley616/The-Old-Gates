@@ -135,8 +135,11 @@
 .pn-detail .pn-stats{margin-bottom:.55em}
 .pn-detail .pn-dv{padding:.14em .1em}
 .pn-detail+.pn-h2{margin-top:.5em}
-.pn-worn{flex:none;margin-bottom:.55em}
-.pn-slot{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:.6em;align-items:baseline;padding:.2em .1em;border-bottom:1px dotted var(--pn-hair);cursor:pointer}
+/* seven places in the height of four (Session 3215): what is held and hung on the left, what is worn on the right */
+.pn-worn{flex:none;margin-bottom:.55em;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);column-gap:.8em}
+.pn-slot{display:grid;grid-template-columns:4.1em minmax(0,1fr);gap:.4em;align-items:baseline;padding:.2em .1em;border-bottom:1px dotted var(--pn-hair);cursor:pointer}
+.pn-slot:nth-child(even){grid-template-columns:3.4em minmax(0,1fr)}
+.pn-slot.is-gap{border-bottom-color:transparent;cursor:default}
 .pn-slot b{font:.86em/1 var(--display);font-weight:400;letter-spacing:.08em;color:var(--ink-faint)}
 .pn-slot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .12s}
 .pn-slot:hover span{color:var(--rubric)}

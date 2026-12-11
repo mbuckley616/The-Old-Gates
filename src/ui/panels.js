@@ -3,7 +3,7 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain, WORN, HEAVY } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { handOf } from '../game/moves.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
@@ -18,9 +18,11 @@ const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 }, MAPN = 640;
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false };
 const settings = { ...DEF };
 
-const SLOTS = [['weapon', 'Weapon'], ['shield', 'Off hand'], ['body', 'Armour'], ['charm', 'Charm']];
+/* what is held and hung down the left of the Worn list, what is worn down the right (his A of 11 Dec 2026: "The pack's
+   Worn list gains three places, labelled Head, Hands and Legs") */
+const SLOTS = [['weapon', 'Weapon'], ['head', 'Head'], ['shield', 'Off hand'], ['body', 'Armour'], ['charm', 'Charm'], ['hands', 'Hands'], [null], ['legs', 'Legs']];
 const GROUPS = [['weapon', 'Weapons'], ['shield', 'Shields & Torches'], ['body', 'Armour'], ['charm', 'Charms'], ['potion', 'Potions & Food'], ['herb', 'Herbs'], ['book', 'Books'], ['quest', 'Quest'], ['misc', 'Other']];
-const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', torch: 'Torch', body: 'Armour', charm: 'Charm', potion: 'Draught', food: 'Food', herb: 'Herb', book: 'Book', quest: 'Quest item', misc: 'Sundry' };
+const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', torch: 'Torch', body: 'Armour', head: 'Armour', hands: 'Armour', legs: 'Armour', charm: 'Charm', potion: 'Draught', food: 'Food', herb: 'Herb', book: 'Book', quest: 'Quest item', misc: 'Sundry' };
 const CONTROLS = [
   ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
@@ -72,9 +74,9 @@ const byName = (a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name);
 const paras = (t) => String(t || '').split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
 const isEnter = (e) => e.code === 'Enter' || e.code === 'NumpadEnter';
 const isTab = (n) => TABS.includes(n);
-const worn = (id) => { const q = S.c.equip || {}; return q.weapon === id || q.shield === id || q.body === id || q.charm === id; };
-const isSlot = (t) => t === 'weapon' || t === 'shield' || t === 'torch' || t === 'body' || t === 'charm';
-const groupOf = (it) => (it.type === 'food' ? 'potion' : it.type === 'ammo' ? 'weapon' : it.type === 'torch' ? 'shield' : GROUPS.some((q) => q[0] === it.type) ? it.type : 'misc');
+const worn = (id) => Object.values(S.c.equip || {}).includes(id);
+const isSlot = (t) => t === 'weapon' || t === 'shield' || t === 'torch' || t === 'charm' || WORN.includes(t);
+const groupOf = (it) => (it.type === 'food' ? 'potion' : it.type === 'ammo' ? 'weapon' : it.type === 'torch' ? 'shield' : WORN.includes(it.type) ? 'body' : GROUPS.some((q) => q[0] === it.type) ? it.type : 'misc');
 const nameCell = (name, note) => { const s = h('span', 'pn-nm', name); if (note) add(s, h('i', 'pn-qty', note)); return s; };
 const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 const rowOf = (box, id) => { for (const r of box.children) if (r.dataset && r.dataset.id === id) return r; return null; };
@@ -119,10 +121,13 @@ function stats(id) {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);
   } else if (it.type === 'torch') {
     out.push(['Gives', 'light, by night and under the ground'], ['Held in', 'the off hand, in place of a shield'], ['Guards', 'nothing']);
-  } else if (it.type === 'body') {
-    const o = other('body'), lv = skill('armour'), one = (v) => +(v * 100).toFixed(1) + '%'; out.push(['Armour', one(it.armor), mine('body') ? 0 : Math.round((it.armor - (o ? o.armor : 0)) * 100), '%']);
+  } else if (WORN.includes(it.type)) {
+    /* against what is worn in the same place: a helm against the helm on your head, and not against the mail */
+    const o = other(it.type), lv = skill('armour'), one = (v) => +(v * 100).toFixed(1) + '%'; out.push(['Armour', one(it.armor), mine(it.type) ? 0 : Math.round((it.armor - (o ? o.armor : 0)) * 100), '%']);
     /* the piece's number is what it stops at Armour 50: this is what it stops on you */
     out.push(['On you', one(it.armor * armourK(lv)) + ' (' + SKILLS.armour.name + ' ' + lv + ')']);
+    /* a heavy piece says what it costs, as a shield says what it saves (a first guess at the words) */
+    if (it.heavy) out.push(['Rolling costs', '+' + Math.round(HEAVY * 100) + '% stamina']);
   } else if (it.type === 'charm') {
     const o = other('charm');
     for (const [k, label] of [['hp', 'Health'], ['stam', 'Stamina']]) { const a = it[k] || 0, b = o ? o[k] || 0 : 0; if (a || b) out.push([label, '+' + a, mine('charm') ? 0 : a - b]); }
@@ -200,13 +205,14 @@ function invSpread() {
     if (!order.includes(sel)) sel = order.length ? order[Math.min(at, order.length - 1)] : null;
     at = Math.max(0, order.indexOf(sel));
     mark(list, sel); detail();
-    for (const [slot] of SLOTS) { const id = S.c.equip[slot], [row, v] = slots[slot], it = id && ITEMS[id]; row.classList.toggle('is-none', !it); v.textContent = it ? it.name : 'nothing'; }
+    for (const [slot] of SLOTS) { if (!slot) continue; const id = S.c.equip[slot], [row, v] = slots[slot], it = id && ITEMS[id]; row.classList.toggle('is-none', !it); v.textContent = it ? it.name : 'nothing'; }
     gold.textContent = S.c.gold + ' gold';
   }
 
   list.addEventListener('click', (e) => { const r = e.target.closest('.pn-row'); if (r) choose(r.dataset.id, true); });
   list.addEventListener('dblclick', (e) => { const r = e.target.closest('.pn-row'); if (r) { choose(r.dataset.id); primary(); } });
   for (const [slot, label] of SLOTS) {
+    if (!slot) { add(wornEl, h('div', 'pn-slot is-gap')); continue; }
     const row = h('div', 'pn-slot'), v = h('span');
     row.addEventListener('click', () => { const id = S.c.equip[slot]; if (id) { choose(id, true); intoView(list, id); } });
     add(wornEl, add(row, h('b', null, label), v)); slots[slot] = [row, v];
