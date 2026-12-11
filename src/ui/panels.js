@@ -94,8 +94,13 @@ function menuKey(e, items) {
   return false;
 }
 
-// what a weapon's family is in the hand, in a line (game/moves.js, HANDS)
+// what a weapon's family is in the hand, in a line (game/moves.js, HANDS). The axe's line was written for both and is
+// shown for a mace, and so for Bram's hammer (his A of 11 Dec 2026)
 const FAMILY = { dagger: 'a dagger: quick, close, a poor guard', axe: 'an axe or a mace: slow, heavy, hard on a guard', great: 'a two-hander: slowest, longest, widest' };
+FAMILY.mace = FAMILY.axe;
+// the kind of harm a weapon does (game/combat.js, harmKind), as the pack names it: the kind alone, and not what any
+// foe makes of it (his A of 11 Dec 2026, the words as he passed them)
+const HARM = { edge: 'an edge', point: 'a point', weight: 'weight', word: 'the word' };
 // what a thing does, as rows of [label, value, change against what is worn, unit of the change]
 function stats(id) {
   const it = ITEMS[id], out = [], q = S.c.equip || {};
@@ -105,6 +110,7 @@ function stats(id) {
     /* the weapon's number is what it does at skill 50: this is what it does at yours */
     out.push(['In your hand', Math.round(it.dmg * harmK(lv)) + ' (' + SKILLS[sk].name + ' ' + lv + ')']);
     if (it.word && CARVED[it.word]) out.push(['Cut with', CARVED[it.word].name + ', “' + CARVED[it.word].gloss + '”']);
+    out.push(['Harms by', HARM[handOf(it).harm || 'edge']]);
     /* what it leaves the other hand free for: a thing of both hands leaves a shield slung */
     out.push(['Held in', handOf(it).two ? 'both hands' : 'one hand']);
     if (FAMILY[handOf(it).name]) out.push(['Handles as', FAMILY[handOf(it).name]]);

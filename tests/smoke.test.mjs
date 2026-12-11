@@ -94,6 +94,22 @@ try {
     && padp.pause === 'pause:Resume' && padp.down === 'Settings' && padp.settings === 'settings' && padp.row === 'Effects' && padp.less === 0.1 && padp.held === '0.05,true,true' && padp.restored
     && padp.back === 'pause' && padp.shut && padp.afterB === '0:move' && padp.resumed && padp.afterA < 1 && padp.pack === 'inventory' && padp.leaf === 'character' && padp.leafBack === 'inventory' && padp.closed && padp.errs.length === 0, JSON.stringify(padp));
 
+  // the pack's row for a weapon's kind of harm and the mace's line (his A of 11 Dec 2026), and the shop's card, where the line of what a thing does was cut off at this size (the critic, 10 and 11 Dec)
+  const told = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { SHOPS } = await import('/src/game/quests.js'), out = {};
+    const rows = (id) => [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.textContent.includes(St.ITEMS[id].name));
+    const ids = ['iron_sword', 'iron_dagger', 'wood_axe', 'iron_mace', 'smith_hammer', 'old_staff'], lent = ids.filter((id) => !St.count(id)); for (const id of lent) St.give(id, 1, true);
+    G.Panels.open('inventory'); G.run(2, 1 / 60);
+    const under = []; out.harm = ids.map((id) => { rows(id).pop().click(); G.run(2, 1 / 60); const acts = [...document.querySelectorAll('.pn-acts')].find((e) => e.offsetParent); if (acts.getBoundingClientRect().bottom > acts.closest('.pn-detail').getBoundingClientRect().bottom + 1) under.push(id); const r = Object.fromEntries([...document.querySelectorAll('.pn-stats .pn-dv')].filter((e) => e.offsetParent).map((e) => [e.children[0].textContent, e.children[1].textContent])); return r['Harms by'] + (r['Handles as'] ? ' (' + r['Handles as'].split(':')[0] + ')' : ''); }).join(', ');
+    out.under = under.join() || 'none'; G.Panels.close(); G.run(2, 1 / 60); for (const id of lent) St.take(id, 1);
+    G.Panels.open('shop', 'bram'); G.run(2, 1 / 60);
+    out.cut = SHOPS.bram.filter((id) => { const r = rows(id)[0]; if (!r) return true; r.click(); G.run(2, 1 / 60); const c = document.querySelector('.pn-card:not(.is-idle)'), m = c && c.querySelector('.pn-meta'), d = c && c.querySelector('.pn-desc');
+      return !m || m.scrollWidth > m.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || d.scrollHeight > d.clientHeight + 1; }).join() || 'none';
+    G.Panels.close(); G.run(2, 1 / 60); out.shut = !G.Panels.current; out.errs = G.errs.slice(); return out;
+  });
+  t.check('the pack says what kind of harm a weapon does, a mace and the hammer handle as the axe’s line says, the button under a weapon’s rows is not hidden, and nothing of what a thing does is cut off in the shop’s card',
+    told.harm === 'an edge, a point (a dagger), an edge (an axe or a mace), weight (an axe or a mace), weight (an axe or a mace), the word' && told.under === 'none' && told.cut === 'none' && told.shut && told.errs.length === 0, JSON.stringify(told));
+
   // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
   // stops the share of a blow its row says. Steel's row is the game as it was built. A second row, made here and taken
   // away again, proves the row is what is read: on a tap, on the heavy button, out of a sprint and out of a roll.
