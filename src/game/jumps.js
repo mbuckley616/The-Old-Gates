@@ -89,6 +89,8 @@ export const JUMPS = {
     at: [0, -9, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); setFlag('been_inside'); carry('smith_hammer'); } },
   greywood: { name: 'The Greywood', what: 'The old wolf and its pack at the den. Tom’s job, Grey Wheat.', hour: 15,
     at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); } },
+  boar: { name: 'Boars in the Greywood', what: 'Two boars rooting among the trees between the glade and the den, about twenty metres ahead. Until they are given a charge of their own they fight as wolves do.', hour: 14,
+    at: facing(SITES.den.x - 43, SITES.den.z - 12, SITES.den.x - 66, SITES.den.z - 18), setup() { blooded(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: facing(SITES.ruin.x - 40, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z), setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   'tower-bow': { name: 'The watchtower, with a bow', what: 'The same five, and you with a hunting bow and twenty arrows. The one with the shield stops an arrow from the front; the archer shoots back.', hour: 16.5,

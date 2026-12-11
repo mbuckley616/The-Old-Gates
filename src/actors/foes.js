@@ -239,6 +239,11 @@ const KINDS = {
   // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. It has
   // no answer up close, which is the way to kill it
   archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3]], idle: 'wander', name: 'Outlaw Archer' },
+  /* the Greywood's boar (backlog 1.11; Michael's B on #2634, 11 Dec: "The boar is fine"). Its body is the places
+     builder's; until the systems builder gives it the charge and the tusk's hook, it fights with the wolf's bite and
+     growls with the wolf's voice, and its numbers are a heavier wolf's: stand-ins, all of them. It roots while it is
+     left alone */
+  boar: { hp: 44, power: 9, posture: 42, radius: 0.5, height: 1.07, nose: 1.0, mass: 1.4, walk: 1.2, run: 6.0, fight: 3.0, turn: 7, sight: 18, leash: 55, keep: 3.3, gap: [0.8, 1.8], moves: [BITE], gold: [0, 0], loot: [], idle: 'wander', roots: true, voice: 'wolf_growl', dies: 'wolf_growl', name: 'Boar' },
   // game: it does not fight. It runs from what it sees, and comes back when the wood is quiet
   deer: { hp: 22, power: 0, posture: 30, radius: 0.42, height: 1.5, mass: 0.8, walk: 1.2, run: 8.4, fight: 0, turn: 8, sight: 20, leash: 90, keep: 0, gap: [9, 9], moves: [], prey: true, loot: [['venison', 1, 2], ['deer_hide', 0.7]], idle: 'wander', name: 'Deer' },
   dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
@@ -268,6 +273,9 @@ export class Foe extends Actor {
     if (this.kind === 'wolf') {
       this.rig = buildWolf(o.kind === 'alpha' ? { fur: 0x4c4a48, dark: 0x2a2928, eye: 0xe8c040 } : R.pick([{ fur: 0x77746e, dark: 0x4a4844 }, { fur: 0x6a665e, dark: 0x3e3c38 }, { fur: 0x8a857a, dark: 0x55524c }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.95, 1.06), T);
+    } else if (o.kind === 'boar') {
+      this.rig = buildBoar(R.pick([{}, { fur: 0x4a3a2c, dark: 0x2a2018 }, { fur: 0x463e36, dark: 0x27211c, crest: 0x1c1612 }]));
+      this.anim = new WolfAnim(this.rig, this.scale * R.range(0.92, 1.04), T);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
@@ -304,7 +312,7 @@ export class Foe extends Actor {
     if (k.gold && k.gold[1]) earn(R.int(k.gold[0], k.gold[1]));
     for (const [id, p, n] of k.loot || []) if (R.chance(p)) give(id, n || 1);
     if (this.unique) S.w.dead[this.id] = true;
-    say(this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death', this.pos);
+    say(k.dies || (this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death'), this.pos);
     if (this.boss) { G.emit('banner', 'The Keeper is Down', 'The way to the ring is open'); G.hitstop = 0.5; G.cam.shake(0.8); }
   }
   quake(def) {
@@ -446,7 +454,7 @@ export class Foe extends Actor {
     s.look = tg && fight ? tg.headPos(_a) : null;
     /* a shot is pointed up or down at its mark until it is loosed; game puts its head down when it stands easy */
     s.aim = this.act && this.act.def.shot && !this.act.fired && tg ? Math.atan2(tg.pos.y + tg.height * 0.6 - this.pos.y - 1.43 * this.scale, Math.max(this.dist(tg), 0.5)) : null;
-    s.graze = !!this.k.prey && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT;
+    s.graze = !!(this.k.prey || this.k.roots) && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT;
     this.anim.update(dt, s);
   }
   // back to where it started, whole
@@ -462,6 +470,8 @@ function table() {
   /* the third of the four stands back with a bow (1.6) */
   [[-4, 11], [3, 12.5], [-7, 4], [9, 5]].forEach((q, i) => T.push({ id: 'ruin:' + i, kind: i === 2 ? 'archer' : 'bandit', x: r.x + q[0], z: r.z + q[1], shield: i === 3, weapon: i === 3 ? 'sword' : undefined }));
   [[0, 0], [5, -4], [-4, -6]].forEach((q, i) => T.push({ id: 'deer:' + i, kind: 'deer', x: SITES.glade.x + q[0], z: SITES.glade.z + q[1], antlers: !i }));
+  /* two boars rooting among the trees between the glade and the den, inside the wood's ring (1.11) */
+  [[-66, -16, 0.6], [-61, -24, 2.4]].forEach((q, i) => T.push({ id: 'boar:' + i, kind: 'boar', x: d.x + q[0], z: d.z + q[1], yaw: q[2] }));
   T.push({ id: 'ruin:chief', kind: 'chief', x: r.x + 0.5, z: r.z + 2.5, yaw: Math.PI, weapon: 'sword' });
   [[-3.5, -44], [4, -66], [-4.5, -92], [3.5, -95], [0, -122], [-5, -148], [5, -151], [-3, -174], [3.4, -180]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
   T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });

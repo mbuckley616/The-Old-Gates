@@ -5,6 +5,13 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### Two more things to fight: the boar placed, the hollow one drawn again (his tap on #2634, 2026-12-11)
+**The question.** DECISION #2634 (Session 3208; `decisions/2634` on the control room): backlog 1.11's two new foes, each a new kind of body, drawn and pictured before either was placed. The card's options: **A** "Both as drawn"; **B** "The boar, but not the hollow one" ("Say in the note what the gate should have instead"); **C** "The hollow one, but not the boar"; **D** "Neither: draw again". Option A carried the names "Boar" and "The Hollow"; B named none.
+
+Michael: **B**, "The boar, but not the hollow one" (2026-12-11, 17:33:25 UTC, a tap), with the note: "The boar is fine - the wraith could be a lot better. it needs flowing cloth material, and the face needs to be more than just 2 slits of light. It should also float a few feet off of the ground instead of stand."
+
+*Built from it:* the boar placed, two in the Greywood, with the jump `boar` (Session 3214); the gate's foe that keeps its distance drawn again from his note (flowing cloth, a face that is more than two slits, floating a few feet up) and put to him again before it is placed. *Not answered:* the names (the issue's third call). "Boar" is shown as a stand-in, plain as "Wolf" is, until he says otherwise.
+
 ### Everything open on 11 Dec: the gamepad lands on green, three calls passed, five cards pass (his answer in chat and his taps, 2026-12-11)
 **The questions.** As the session that keeps his control room put them to him and passed them on. His chat answer is word for word. Each tap is the card's own option and its note, the card's words and not his; he wrote no note on any. Times are UTC.
 
