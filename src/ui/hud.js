@@ -8,6 +8,10 @@ import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.j
 import { MARKS } from '../world/layout.js';
 import { angDelta, clamp, damp } from '../core/util.js';
 
+/* the words over the play screen until the mouse is taken: the game's first to you. They name what was laid on you when
+   you were made (state.js, LAID), whatever is in your hand since (his A of 11 Dec 2026; the sword's stays as it was) */
+const GRAB = { sword: 'Click to take up the sword', bow: 'Click to take up the bow', staff: 'Click to take up the staff' };
+
 const _v = new THREE.Vector3();
 const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
 const set = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; e.style[k] = v; } };
@@ -51,7 +55,7 @@ export const HUD = {
     this.track = el('div', 'track', h);
     this.notes = el('div', 'notes', h);
     this.banner = el('div', 'banner', h); this.bTitle = el('div', 'b-title', this.banner); this.bSub = el('div', 'b-sub', this.banner); this.bq = []; this.bt = 0;
-    this.prompt = el('div', 'prompt', h); this.grab = el('div', 'grab', h, 'Click to take up the sword');
+    this.prompt = el('div', 'prompt', h); this.grab = el('div', 'grab', h, GRAB.sword);
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b) }); }
     this.ret = el('div', 'reticle', h); this.dot = el('div', 'aimdot', h);
@@ -175,6 +179,7 @@ export const HUD = {
     for (; n < this.foeBars.length; n++) set(this.foeBars[n].b, 'opacity', '0');
     const t = p.target;
     if (t && !t.dead) { t.centre(_v).project(cam); set(this.ret, 'opacity', _v.z < 1 ? '1' : '0'); set(this.ret, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`); } else set(this.ret, 'opacity', '0');
+    const grab = GRAB[S.c && S.c.laid] || GRAB.sword; if (grab !== this.grabbed) this.grab.textContent = this.grabbed = grab;
     this.grab.classList.toggle('on', !G.Input.locked && !G.Input.usedPad && !G.paused && !G.testing && !p.dead);
     if (this.hintT > 0) this.hintT -= dt; this.hint.classList.toggle('on', this.hintT > 0);
   },

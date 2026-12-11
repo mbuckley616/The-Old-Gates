@@ -94,6 +94,22 @@ try {
     && padp.pause === 'pause:Resume' && padp.down === 'Settings' && padp.settings === 'settings' && padp.row === 'Effects' && padp.less === 0.1 && padp.held === '0.05,true,true' && padp.restored
     && padp.back === 'pause' && padp.shut && padp.afterB === '0:move' && padp.resumed && padp.afterA < 1 && padp.pack === 'inventory' && padp.leaf === 'character' && padp.leafBack === 'inventory' && padp.closed && padp.errs.length === 0, JSON.stringify(padp));
 
+  // the pack's row for a weapon's kind of harm and the mace's line (his A of 11 Dec 2026), and the shop's card, where the line of what a thing does was cut off at this size (the critic, 10 and 11 Dec)
+  const told = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { SHOPS } = await import('/src/game/quests.js'), out = {};
+    const rows = (id) => [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.textContent.includes(St.ITEMS[id].name));
+    const ids = ['iron_sword', 'iron_dagger', 'wood_axe', 'iron_mace', 'smith_hammer', 'old_staff'], lent = ids.filter((id) => !St.count(id)); for (const id of lent) St.give(id, 1, true);
+    G.Panels.open('inventory'); G.run(2, 1 / 60);
+    const under = []; out.harm = ids.map((id) => { rows(id).pop().click(); G.run(2, 1 / 60); const acts = [...document.querySelectorAll('.pn-acts')].find((e) => e.offsetParent); if (acts.getBoundingClientRect().bottom > acts.closest('.pn-detail').getBoundingClientRect().bottom + 1) under.push(id); const r = Object.fromEntries([...document.querySelectorAll('.pn-stats .pn-dv')].filter((e) => e.offsetParent).map((e) => [e.children[0].textContent, e.children[1].textContent])); return r['Harms by'] + (r['Handles as'] ? ' (' + r['Handles as'].split(':')[0] + ')' : ''); }).join(', ');
+    out.under = under.join() || 'none'; G.Panels.close(); G.run(2, 1 / 60); for (const id of lent) St.take(id, 1);
+    G.Panels.open('shop', 'bram'); G.run(2, 1 / 60);
+    out.cut = SHOPS.bram.filter((id) => { const r = rows(id)[0]; if (!r) return true; r.click(); G.run(2, 1 / 60); const c = document.querySelector('.pn-card:not(.is-idle)'), m = c && c.querySelector('.pn-meta'), d = c && c.querySelector('.pn-desc');
+      return !m || m.scrollWidth > m.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || d.scrollHeight > d.clientHeight + 1; }).join() || 'none';
+    G.Panels.close(); G.run(2, 1 / 60); out.shut = !G.Panels.current; out.errs = G.errs.slice(); return out;
+  });
+  t.check('the pack says what kind of harm a weapon does, a mace and the hammer handle as the axe’s line says, the button under a weapon’s rows is not hidden, and nothing of what a thing does is cut off in the shop’s card',
+    told.harm === 'an edge, a point (a dagger), an edge (an axe or a mace), weight (an axe or a mace), weight (an axe or a mace), the word' && told.under === 'none' && told.cut === 'none' && told.shut && told.errs.length === 0, JSON.stringify(told));
+
   // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
   // stops the share of a blow its row says. Steel's row is the game as it was built. A second row, made here and taken
   // away again, proves the row is what is read: on a tap, on the heavy button, out of a sprint and out of a roll.
@@ -286,12 +302,12 @@ try {
     const turned = (wait, n) => { stand(1.9); f.hp = 1e6; p.yaw = p.yawTo(f); p.block = true; p.parryT = G.t; const how = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n, charge: 1 }, p.centre(new THREE.Vector3())); p.block = false; G.hitstop = 0;
       G.run(Math.round(wait * 60), 1 / 60); const seen = G.t < f.reelT ? 'open' : 'shut'; G.tap('attack'); const first = p.act && p.act.def.name; p.act = null; p.mode = 'move'; G.run(6, 1 / 60); G.tap('attack'); const again = p.act && p.act.def.name; p.act = null; p.mode = 'move'; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; return [how, first, again, seen].join(' '); };
     out.parry = { open: OPEN, soon: turned(0.1, 9300), late: turned(OPEN - 0.15, 9301), gone: turned(OPEN + 0.1, 9302) };
-    /* every hand's answer is a motion of its own (his verdict of 10 Dec on the sword's; the other four were owed from it): it is no other blow of the game with its times changed, and it lands on the foe it opened. The foe here is a wolf, so the three that would pass over its back are made low */
+    /* every hand's answer is a motion of its own (his verdict of 10 Dec on the sword's; the other four were owed from it): it is no other blow of the game with its times changed, and it lands on the foe it opened. The foe here is a wolf, so the four that would pass over its back are made low: the sword's too (his "Yes, on green" of 11 Dec) */
     const shape = (k) => String(MOVES[k].keys.map((q) => q.slice(1)));
     out.own = ['riposte', 'shiv', 'brain', 'upend', 'behead'].filter((a) => Object.keys(MOVES).some((k) => k !== a && shape(k) === shape(a))).join() || 'all';
     const answer = (id, n) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); stand(1.9); f.hp = 1e6; const hp = f.hp; p.yaw = p.yawTo(f); p.block = true; p.parryT = G.t; strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n, charge: 1 }, p.centre(new THREE.Vector3())); p.block = false; G.hitstop = 0; G.run(6, 1 / 60);
       G.tap('attack'); const name = p.act && p.act.def.name + (p.act.keys !== p.act.def.keys ? ' low' : ''); for (let i = 0; i < 80; i++) { G.hitstop = 0; G.run(1, 1 / 60); } const hurt = f.hp < hp; p.act = null; p.mode = 'move'; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; St.equip(was); St.take(id, 1); return name + (hurt ? ' lands' : ' misses'); };
-    out.answers = [answer('iron_dagger', 9310), answer('wood_axe', 9311), answer('iron_mace', 9312), answer('iron_greatsword', 9313)].join(', ');
+    out.answers = [answer('iron_sword', 9314), answer('iron_dagger', 9310), answer('wood_axe', 9311), answer('iron_mace', 9312), answer('iron_greatsword', 9313)].join(', ');
     stand(12); f.update = turn; f.cool = Math.max(f.cool || 0, 0.3); near.forEach((x, i) => { x.sight = saw[i]; }); p.target = null; p.act = null; p.mode = 'move'; out.back = p.hand.name; return out;
   });
   t.check('a weapon’s family is its row: the dagger’s cuts are its own and its step stops closer than a sword’s; an axe and a mace are one weight and one pace, each swung its own way, the axe wound round when held and the mace raised over the head; a greatsword takes both hands and its step stops furthest off; a button held from rest is the held blow for each, at any frame’s length', fam.steel.name === 'light1' && fam.steel.hurt && fam.dagger.row === 'dagger' && !fam.dagger.two && fam.dagger.guard === 0.5
@@ -299,7 +315,7 @@ try {
     && fam.axe.row === 'axe' && fam.mace.row === 'mace' && fam.mace.guard === 0.7 && fam.mace.chain === 'swat,heave' && fam.mace.blow.name === 'clout' && fam.mace.blow.hurt && fam.mace.held === 'smash' && fam.same && !fam.axe.two && fam.axe.guard === 0.7 && fam.axe.chain === 'hack,fell' && fam.axe.blow.name === 'chop' && fam.axe.blow.hurt && fam.axe.held === 'cleave'
     && fam.great.row === 'great' && fam.great.two && fam.great.len === 1.5 && fam.great.chain === 'mowback,crown' && fam.great.blow.name === 'mow' && fam.great.blow.hurt && fam.great.blow.gap > fam.steel.gap + 0.15 && fam.great.held === 'reap' && fam.back === 'steel', JSON.stringify(fam));
 
-  t.check('every hand’s answer to a turned blow is a motion of its own, no other blow with its times changed, and lands on the foe it opened, made low at a wolf', fam.own === 'all' && fam.answers === 'shiv low lands, brain lands, upend low lands, behead low lands', JSON.stringify([fam.own, fam.answers]));
+  t.check('every hand’s answer to a turned blow is a motion of its own, no other blow with its times changed, and lands on the foe it opened, made low at a wolf', fam.own === 'all' && fam.answers === 'riposte low lands, shiv low lands, brain lands, upend low lands, behead low lands', JSON.stringify([fam.own, fam.answers]));
 
   // his note on the axe and the mace (9 Dec, Session 3189): blows that looked as if they landed and did not
   t.check('a held blow steps to where its foe is when it is let go, and a blow seen to pass through a wolf’s head counts', fam.far.name === 'cleave' && fam.far.hurt && fam.far.stepped > 0.8
