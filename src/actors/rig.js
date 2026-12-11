@@ -122,7 +122,9 @@ export function bodyMaterial() {
 const mirror = (rings, from, to) => rings.map((r) => ({ ...r, p: [-r.p[0], r.p[1], r.p[2]], w: typeof r.w === 'function' ? r.w : r.w.map((x) => (typeof x === 'string' ? x.replace(from, to) : x)) }));
 
 // A person. spec: { skin, hair, hairStyle, tunic, trousers, boots, leather, bulk, shoulders, skirt:'tunic'|'long'|null, hood, beard, armour, eyes }; and what is
-// worn over it (backlog 1.12): helm, helmC, helmTrim (see helm()), gauntlet, greaves, greavesTrim, each a colour. For
+// worn over it (backlog 1.12): helm, helmC, helmTrim (see helm()), gauntlet, greaves, greavesTrim, each a colour; surcoat,
+// a sleeveless coat of that colour over the armour from the collar to the knee, hemmed in trim, with the armour's hem
+// showing under it; mantle, a short cape of that colour over the shoulders, edged in trim (the Crown's, OG-048). For
 // what is no longer a person (backlog 1.11, drawn and put to Michael): hollow, a hood with nothing in it but two slits of
 // that colour (it needs hood); reach, the arms that much longer from the shoulder; claws, three bone claws on each hand;
 // tatters, a long skirt's hem torn into hanging strips of that colour
@@ -132,7 +134,7 @@ export function buildHuman(spec = {}) {
   const defs = HUMAN_BONES.map((d) => d.slice());
   const RE = s.reach || 1, ry = (y) => (y < 1.435 ? 1.435 - (1.435 - y) * RE : y);
   for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) { d[2] *= sh; d[3] = ry(d[3]); }
-  const T = s.armour ? s.armour : s.tunic, sleeve = s.sleeve || s.tunic;
+  const A = s.armour ? s.armour : s.tunic, T = s.surcoat || A, sleeve = s.sleeve || s.tunic;
 
   // torso and neck
   B.tube([
@@ -144,8 +146,8 @@ export function buildHuman(spec = {}) {
     { p: [0, 1.26, 0], ru: 0.168 * k * sh, rv: 0.118 * k, w: ['spine', 0.4, 'chest', 0.6], c: T },
     { p: [0, 1.36, 0], ru: 0.186 * k * sh, rv: 0.128 * k, w: ['chest', 1], c: T },
     { p: [0, 1.43, 0], ru: 0.18 * k * sh, rv: 0.12 * k, w: ['chest', 1], c: T },
-    { p: [0, 1.478, 0], ru: 0.125 * sh, rv: 0.094, w: ['chest', 1], c: T },
-    { p: [0, 1.5, 0], ru: 0.07, rv: 0.066, w: ['chest', 0.6, 'neck', 0.4], c: T },
+    { p: [0, 1.478, 0], ru: 0.125 * sh, rv: 0.094, w: ['chest', 1], c: A },
+    { p: [0, 1.5, 0], ru: 0.07, rv: 0.066, w: ['chest', 0.6, 'neck', 0.4], c: A },
     { p: [0, 1.508, 0], ru: 0.056, rv: 0.058, w: ['chest', 0.5, 'neck', 0.5], c: s.skin },
     { p: [0, 1.57, -0.004], ru: 0.05, rv: 0.054, w: ['neck', 0.6, 'head', 0.4], c: s.skin },
   ], { seg: 12 });
@@ -232,7 +234,7 @@ export function buildHuman(spec = {}) {
   B.xf = null;
   B.ellipsoid([ax - 0.012, ry(0.862), -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handR', 1], { ws: 5, hs: 4 });
   B.ellipsoid([-ax + 0.012, ry(0.862), -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handL', 1], { ws: 5, hs: 4 });
-  if (s.pauldron) for (const sx of [1, -1]) B.ellipsoid([ax * sx + 0.002 * sx, 1.452, 0], [0.082 * k, 0.05, 0.086 * k], s.pauldron, [sx > 0 ? 'armR' : 'armL', 0.5, 'chest', 0.5], { ws: 8, hs: 5, keep: (x, y) => y > 1.42 });
+  if (s.pauldron && !s.mantle) for (const sx of [1, -1]) B.ellipsoid([ax * sx + 0.002 * sx, 1.452, 0], [0.082 * k, 0.05, 0.086 * k], s.pauldron, [sx > 0 ? 'armR' : 'armL', 0.5, 'chest', 0.5], { ws: 8, hs: 5, keep: (x, y) => y > 1.42 });
 
   // legs and boots
   const lx = 0.095, bootTop = s.bootTop || 0.42;
@@ -276,6 +278,12 @@ export function buildHuman(spec = {}) {
 
   // what hangs from the belt
   const side = (h, t) => (c) => (Math.abs(c) < 0.3 ? ['hips', h, 'thighR', t / 2, 'thighL', t / 2] : c > 0 ? ['hips', h, 'thighR', t] : ['hips', h, 'thighL', t]);
+  if (s.skirt === 'tunic' && s.surcoat && s.armour) B.tube([
+    /* the mail's own hem, a hand longer than the coat over it */
+    { p: [0, 0.9, 0], ru: 0.182 * k, rv: 0.134 * k, w: side(0.7, 0.3), c: A },
+    { p: [0, 0.74, 0], ru: 0.198 * k, rv: 0.15 * k, w: side(0.35, 0.65), c: A },
+    { p: [0, 0.66, 0], ru: 0.2 * k, rv: 0.152 * k, w: side(0.3, 0.7), c: A, capC: 0x18130f },
+  ], { seg: 14, cap: 'end' });
   if (s.skirt === 'tunic') {
     B.tube([
       { p: [0, 1.08, 0], ru: 0.15 * k, rv: 0.108 * k, w: ['hips', 0.5, 'spine', 0.5], c: T },
@@ -299,6 +307,26 @@ export function buildHuman(spec = {}) {
       const a = (i / 18) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), len = 0.05 + ((i * 7) % 5) * 0.022;
       B.box([c * 0.27 * k, 0.15 - len / 2, sn * 0.23 * k], [0.034, len / 2, 0.006], s.tatters, sideS(c), -a + Math.PI / 2);
     }
+  }
+  if (s.mantle) {
+    /* a short cape over the shoulders, open at the throat, edged in trim. It is built level and then let fall: under the
+       shoulder line it hangs further the further back it is (to the shoulder blades behind, the top of the arm at the
+       sides, short over the breast), drawn in to lie on the back */
+    const mw = (c) => (c > 0.7 ? ['chest', 0.75, 'armR', 0.25] : c < -0.7 ? ['chest', 0.75, 'armL', 0.25] : ['chest', 1]);
+    B.xf = (x, y, z) => {
+      const drop = Math.max(0, 1.455 - y), zn = Math.max(-1, Math.min(1, z / (0.17 * k))), f = Math.max(0.3, 1 + 2.2 * zn), t = Math.max(0, zn);
+      return [x * (1 - 0.06 * t * (drop > 0)), 1.455 - drop * f + (y - Math.min(y, 1.455)), z * (1 - 0.2 * t * Math.min(1, drop / 0.05))];
+    };
+    B.tube([
+      { p: [0, 1.515, 0.006], ru: 0.082, rv: 0.078, w: ['chest', 0.6, 'neck', 0.4], c: s.mantle },
+      { p: [0, 1.49, 0.006], ru: 0.17 * sh * k, rv: 0.13 * k, w: mw, c: s.mantle },
+      { p: [0, 1.452, 0.008], ru: 0.25 * sh * k, rv: 0.158 * k, w: mw, c: s.mantle },
+      { p: [0, 1.4, 0.01], ru: 0.264 * sh * k, rv: 0.168 * k, w: mw, c: s.mantle },
+      { p: [0, 1.376, 0.01], ru: 0.266 * sh * k, rv: 0.17 * k, w: mw, c: s.mantle },
+      { p: [0, 1.374, 0.01], ru: 0.266 * sh * k, rv: 0.17 * k, w: mw, c: s.trim },
+      { p: [0, 1.362, 0.01], ru: 0.262 * sh * k, rv: 0.168 * k, w: mw, c: s.trim },
+    ], { seg: 16, cap: false });
+    B.xf = null;
   }
   if (s.apron) B.box([0, 0.86, -0.125 * k], [0.1, 0.2, 0.012], s.apron, ['hips', 0.6, 'thighR', 0.2, 'thighL', 0.2]);
   B.tube([
