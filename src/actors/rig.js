@@ -1,7 +1,7 @@
 /* global THREE */
 // Bodies built in code: a skeleton, and one skinned mesh made of ringed tubes with weights blended across the joints.
 // A figure faces -Z, its right hand is at +X, and it stands 1.8 tall before its root is scaled.
-import { lambert, RIM } from '../render/shared.js';
+import { lambert, RIM, mergeGeos } from '../render/shared.js';
 
 export const HUMAN_BONES = [
   ['hips', null, 0, 0.98, 0], ['spine', 'hips', 0, 1.1, 0], ['chest', 'spine', 0, 1.27, 0], ['neck', 'chest', 0, 1.5, 0], ['head', 'neck', 0, 1.58, 0],
@@ -127,7 +127,11 @@ const mirror = (rings, from, to) => rings.map((r) => ({ ...r, p: [-r.p[0], r.p[1
 // showing under it; mantle, a short cape of that colour over the shoulders, edged in trim (the Crown's, OG-048). For
 // what is no longer a person (backlog 1.11, drawn and put to Michael): hollow, a hood with nothing in it but two slits of
 // that colour (it needs hood); reach, the arms that much longer from the shoulder; claws, three bone claws on each hand;
-// tatters, a long skirt's hem torn into hanging strips of that colour
+// tatters, a long skirt's hem torn into hanging strips of that colour. Drawn again from his note of 11 Dec ("flowing cloth
+// material, and the face needs to be more than just 2 slits of light. It should also float a few feet off of the
+// ground"): float, nothing below the waist (no legs, feet, belt or skirt: the cloth of a Shroud, cape.js, hangs there);
+// gaunt, a face of that colour deep in the hollow hood, long and fleshless, sunk sockets with a point of the hollow's
+// light far back in each (in place of the two slits) and the jaw hung open
 export function buildHuman(spec = {}) {
   const s = { skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec };
   const B = new Builder(HUMAN_BONES), k = s.bulk, sh = s.shoulders, ax = 0.2 * sh;
@@ -198,6 +202,16 @@ export function buildHuman(spec = {}) {
     if (s.hairStyle === 'tail') B.ellipsoid([0, 1.5, 0.085], [0.035, 0.12, 0.035], s.hair, ['chest', 0.6, 'head', 0.4], { ws: 6, hs: 5 });
     if (s.hairStyle === 'bun') B.ellipsoid([0, 1.76, 0.085], [0.045, 0.045, 0.045], s.hair, H, { ws: 8, hs: 5 });
   }
+  if (hollow && s.gaunt) {
+    /* the face: long, the cheeks fallen in under the bone, sat back in the hood's dark. Only its front half is made */
+    const g = s.gaunt, sunk = new THREE.Color(g).multiplyScalar(0.45).getHex(), pit = 0x050404, fr = (x, y, z) => z < -0.01;
+    B.ellipsoid([0, 1.652, -0.03], [0.052, 0.108, 0.064], g, H, { ws: 12, hs: 9, keep: fr });
+    for (const sx of [1, -1]) {
+      B.ellipsoid([0.023 * sx, 1.688, -0.08], [0.019, 0.016, 0.012], pit, H, { ws: 8, hs: 5 });
+      B.ellipsoid([0.036 * sx, 1.615, -0.072], [0.012, 0.036, 0.012], sunk, H, { ws: 6, hs: 5 });
+    }
+    B.ellipsoid([0, 1.578, -0.08], [0.012, 0.03, 0.012], pit, H, { ws: 8, hs: 6 });
+  }
   if (s.beard) B.ellipsoid([0, 1.585, -0.05], [0.058, 0.055, 0.05], s.beard, H, { ws: 8, hs: 5, keep: (x, y, z) => y < 1.625 });
   if (s.helm) helm(B, s, H);
   B.xf = null;
@@ -237,6 +251,7 @@ export function buildHuman(spec = {}) {
   if (s.pauldron && !s.mantle) for (const sx of [1, -1]) B.ellipsoid([ax * sx + 0.002 * sx, 1.452, 0], [0.082 * k, 0.05, 0.086 * k], s.pauldron, [sx > 0 ? 'armR' : 'armL', 0.5, 'chest', 0.5], { ws: 8, hs: 5, keep: (x, y) => y > 1.42 });
 
   // legs and boots
+  if (!s.float) {
   const lx = 0.095, bootTop = s.bootTop || 0.42;
   const L = (y) => (y <= bootTop ? s.boots : s.trousers);
   const legR = [
@@ -334,6 +349,7 @@ export function buildHuman(spec = {}) {
     { p: [0, 1.012, 0], ru: 0.176 * k, rv: 0.13 * k, w: ['hips', 1], c: s.leather },
   ], { seg: 14, cap: false });
   B.box([0, 1.036, -0.126 * k], [0.026, 0.024, 0.008], s.trim, ['hips', 1]);
+  }
 
   const geo = B.geometry();
   const skel = makeSkeleton(defs);
@@ -344,7 +360,12 @@ export function buildHuman(spec = {}) {
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6); mesh.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh);
   /* the hollow hood's two slits, on the head's bone, in a colour of their own so the light of them blooms */
-  if (s.hollow && s.hood) {
+  if (s.hollow && s.hood && s.gaunt) {
+    /* a point of light far back in each socket: one mesh, so placed it is one draw */
+    const pts = [1, -1].map((sx) => new THREE.SphereGeometry(0.0055 * HS, 6, 4).translate(0.024 * sx * HS, 1.548 + (1.686 - 1.56) * HS - skel.rest.head.y, -0.091 * HS - skel.rest.head.z));
+    const eyes = new THREE.Mesh(mergeGeos(pts), new THREE.MeshBasicMaterial({ color: new THREE.Color(s.hollow).multiplyScalar(s.hollowK || 5), toneMapped: false }));
+    skel.bones.head.add(eyes);
+  } else if (s.hollow && s.hood) {
     const g = new THREE.BoxGeometry(0.024 * HS, 0.0055 * HS, 0.004), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(s.hollow).multiplyScalar(s.hollowK || 5), toneMapped: false });
     const eyes = new THREE.Group(), hb = skel.bones.head, hr = skel.rest.head;
     for (const sx of [1, -1]) { const e = new THREE.Mesh(g, m); e.position.set(0.03 * sx * HS, 1.548 + (1.688 - 1.56) * HS - hr.y, -0.09 * HS - hr.z); e.rotation.z = -0.22 * sx; eyes.add(e); }

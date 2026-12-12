@@ -5,6 +5,15 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### Three of the places builder's cards pass: armour on the body, the Crown in crimson, Edna's room (his taps, 2026-12-11)
+Michael: **Looks right**, no note (2026-12-11, 17:41:17 UTC, card `looks/3205-armour`). The helms, gauntlets and greaves as Session 3205 drew them.
+
+Michael: **Looks right**, no note (2026-12-11, 17:34:15 UTC, card `looks/3209-crown`). The Crown's guards in a crimson surcoat and mantle edged in gold, Session 3209.
+
+Michael: **Looks right**, no note (2026-12-11, 17:33:48 UTC, card `looks/3210-edna-room`). Edna's cottage, the first room you can walk into, Session 3210. (Its jump's first frame was moved further into the room after this, Session 3216.)
+
+*Recorded by the places builder, Session 3218; the three cards set done.*
+
 ### Two more things to fight: the boar placed, the hollow one drawn again (his tap on #2634, 2026-12-11)
 **The question.** DECISION #2634 (Session 3208; `decisions/2634` on the control room): backlog 1.11's two new foes, each a new kind of body, drawn and pictured before either was placed. The card's options: **A** "Both as drawn"; **B** "The boar, but not the hollow one" ("Say in the note what the gate should have instead"); **C** "The hollow one, but not the boar"; **D** "Neither: draw again". Option A carried the names "Boar" and "The Hollow"; B named none.
 
