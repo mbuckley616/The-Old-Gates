@@ -9,7 +9,30 @@ const FPARS = /* glsl */`
 uniform sampler2D normalTex; uniform sampler2D maskA; uniform sampler2D maskB; uniform sampler2D noiseTex;
 varying vec3 vWN;
 ${GRASS_TINT}
-vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB){
+// The face of a cliff (Session 3219): courses of rock about 3.4 m deep, each with a shelf on top that faces up and catches
+// moss, an overhang under it in shadow, and joints between its blocks. The shelves and overhangs tilt the normal, so the
+// sun finds ledges on a face the 2 m heightfield cannot hold; near only, since at a kilometre a course is four pixels.
+struct Face { float shelf; float under; float joint; float near; };
+Face cliffFace(vec3 P, inout vec3 N){
+  Face F; float steep = smoothstep(0.4, 0.58, 1.0 - N.y);
+  float d = length(P - cameraPosition);
+  F.near = steep * smoothstep(620.0, 180.0, d);
+  float b = P.y / 3.4 + texture2D(noiseTex, P.xz * 0.011).r * 3.6 + texture2D(noiseTex, P.xz * 0.047).b * 0.7
+    + texture2D(noiseTex, vec2((P.x + P.z) * 0.0041, 0.37)).g * 3.0;
+  float f = fract(b), course = floor(b);
+  vec3 o = normalize(vec3(N.x, 0.0, N.z) + vec3(1e-4, 0.0, 0.0));
+  float t = dot(P.xz, vec2(-o.z, o.x));
+  // a course runs for some metres along the face and then fades into the rock: ledges come and go
+  float run = smoothstep(0.38, 0.62, texture2D(noiseTex, vec2(t * 0.019, course * 0.211)).r);
+  F.shelf = smoothstep(0.76, 0.9, f) * steep * run;
+  F.under = smoothstep(0.16, 0.0, f) * steep * run;
+  float jf = fract(t / (3.0 + 3.5 * texture2D(noiseTex, vec2(course * 0.137, 0.71)).r) + texture2D(noiseTex, vec2(course * 0.173, 0.29)).g);
+  F.joint = smoothstep(0.42, 0.49, abs(jf - 0.5)) * steep * (1.0 - F.shelf) * (0.4 + 0.6 * run);
+  vec3 up = vec3(0.0, 1.0, 0.0);
+  N = normalize(N + F.near * (up * (1.5 * F.shelf - 0.8 * F.under + 0.5 * (f - 0.5) * run) + o * (0.35 * F.shelf - 2.0 * F.joint * (jf - 0.5))));
+  return F;
+}
+vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   float n1 = texture2D(noiseTex, P.xz * 0.0031).r;
   float n2 = texture2D(noiseTex, P.xz * 0.017).g;
   float n3 = texture2D(noiseTex, P.xz * 0.11).b;
@@ -19,9 +42,17 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB){
   float slope = 1.0 - N.y;
   vec3 earth = mix(vec3(0.20, 0.145, 0.085), vec3(0.28, 0.22, 0.13), n2);
   float strata = texture2D(noiseTex, vec2(P.y * 0.021 + n2 * 0.22, (P.x + P.z) * 0.0016)).r;
-  vec3 rock = mix(vec3(0.12, 0.098, 0.08), vec3(0.33, 0.27, 0.2), strata);
+  vec3 rock = mix(vec3(0.11, 0.105, 0.09), vec3(0.29, 0.275, 0.24), strata);
   rock *= 0.66 + 0.68 * texture2D(noiseTex, vec2((P.x + P.z) * 0.021, P.y * 0.0027)).g;
-  rock = mix(rock, vec3(0.22, 0.17, 0.115), n1 * 0.5) * (0.74 + 0.5 * n4);
+  rock = mix(rock, vec3(0.24, 0.2, 0.15), n1 * 0.45) * (0.74 + 0.5 * n4);
+  // the face's courses: overhangs and joints dark, the shelves and the wet streaks under them green with moss
+  float fade = smoothstep(1100.0, 400.0, length(P - cameraPosition));
+  float streak = texture2D(noiseTex, vec2((P.x + P.z) * 0.047, P.y * 0.0045)).b;
+  float mossy = smoothstep(0.35, 0.65, n1 * 0.6 + n2 * 0.6);
+  float moss = clamp(F.shelf * smoothstep(0.2, 0.5, n3) + smoothstep(0.55, 0.75, streak) * (1.0 - F.under) * mossy, 0.0, 1.0);
+  moss = mix((0.2 + 0.35 * mossy) * smoothstep(0.4, 0.6, 1.0 - N.y), moss, fade);
+  rock *= mix(1.0 - 0.22 * smoothstep(0.4, 0.6, 1.0 - N.y), (1.0 - 0.5 * F.under) * (1.0 - 0.45 * F.joint), fade);
+  rock = mix(rock, mix(vec3(0.07, 0.1, 0.035), vec3(0.17, 0.22, 0.07), n4) * (0.8 + 0.4 * n3), moss);
   float rockAmt = smoothstep(0.22, 0.4, slope + (n3 - 0.5) * 0.14);
   float earthAmt = smoothstep(0.11, 0.22, slope + (n3 - 0.5) * 0.1) * (1.0 - rockAmt);
   vec3 c = mix(g, earth, earthAmt);
@@ -52,7 +83,11 @@ const FCOLOR = /* glsl */`
   vec3 nrmW = vec3(nq.x, sqrt(max(1.0 - dot(nq, nq), 0.0)), nq.y);
   vec4 mA = texture2D(maskA, maskUV(vWPos.xz)); vec4 mB = texture2D(maskB, maskUV(vWPos.xz));
 #endif
-  diffuseColor.rgb = terrainAlbedo(vWPos, nrmW, mA, mB);
+  vec3 nGeo = nrmW; Face F; F.shelf = 0.0; F.under = 0.0; F.joint = 0.0; F.near = 0.0;
+#ifndef FAR
+  F = cliffFace(vWPos, nrmW);
+#endif
+  diffuseColor.rgb = terrainAlbedo(vWPos, nGeo, mA, mB, F);
 `;
 const FNORMAL = /* glsl */`normal = normalize((viewMatrix * vec4(nrmW, 0.0)).xyz);`;
 

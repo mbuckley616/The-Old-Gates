@@ -116,7 +116,8 @@ export function rawHeight(x, z) {
   h += smooth(-330, -420, nz) * 9 * (1 - pad) * (1 - wet);
   if (nz < -415) {
     // two tiers with a ledge between, ribbed into buttresses; one sheer face where the gate stands
-    const rib = fbm(x * 0.03, z * 0.004, 2, 71) * 10 * smooth(45, 130, Math.abs(x - 60));
+    // buttresses every twenty metres or so, standing out of the face (Session 3219), but not within a hundred metres of the falls, where the glide flies
+    const rib = (fbm(x * 0.03, z * 0.004, 2, 71) * 10 + (ridged(x * 0.045, 1.7, 2, 83) - 0.5) * 9 * smooth(60, 110, Math.abs(x + 140))) * smooth(45, 130, Math.abs(x - 60));
     const ledge = (24 + fbm(x * 0.008, 9.1, 2, 73) * 16) * calm;
     let cliffA = smooth(-420, -436, nz + rib), cliffB = smooth(-436 - ledge, -452 - ledge, nz + rib * 1.7);
     const notch = smooth(41, 38.5, Math.abs(x - 60)) * smooth(-482, -479, z);
