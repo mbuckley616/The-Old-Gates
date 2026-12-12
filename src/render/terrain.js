@@ -9,27 +9,68 @@ const FPARS = /* glsl */`
 uniform sampler2D normalTex; uniform sampler2D maskA; uniform sampler2D maskB; uniform sampler2D noiseTex;
 varying vec3 vWN;
 ${GRASS_TINT}
-// The face of a cliff (Session 3219): courses of rock about 3.4 m deep, each with a shelf on top that faces up and catches
+// The face of a cliff (Session 3219; Session 3220): courses of rock, each with a shelf on top that faces up and catches
 // moss, an overhang under it in shadow, and joints between its blocks. The shelves and overhangs tilt the normal, so the
 // sun finds ledges on a face the 2 m heightfield cannot hold; near only, since at a kilometre a course is four pixels.
-struct Face { float shelf; float under; float joint; float near; };
+// Everything small is read on the face itself (along it and up it), never on x and z: sampled on the ground's plane, a
+// vertical face draws noise as fine vertical stripes, and that and the even scallops read as a contour map (the critic, 12 Dec).
+struct Face { float shelf; float under; float joint; float near; float steep; float tone; float fine; float moss; };
+vec4 faceTex(vec3 P, float s, float wz, vec2 off){
+  return mix(texture2D(noiseTex, vec2(P.x, P.y) * s + off), texture2D(noiseTex, vec2(P.z, P.y) * s + off), wz);
+}
+// the joints of one course, read along one horizontal axis; c is the course
+float joints(float t, float c, out float blk){
+  float w = 2.6 + 4.2 * texture2D(noiseTex, vec2(c * 0.137, 0.71)).r;
+  float u = t / w + texture2D(noiseTex, vec2(c * 0.173, 0.29)).g * 3.0;
+  blk = floor(u);
+  return smoothstep(0.43, 0.49, abs(fract(u) - 0.5));
+}
 Face cliffFace(vec3 P, inout vec3 N){
-  Face F; float steep = smoothstep(0.4, 0.58, 1.0 - N.y);
+  Face F; float steep = smoothstep(0.4, 0.58, 1.0 - N.y); F.steep = steep;
   float d = length(P - cameraPosition);
   F.near = steep * smoothstep(620.0, 180.0, d);
-  float b = P.y / 3.4 + texture2D(noiseTex, P.xz * 0.011).r * 3.6 + texture2D(noiseTex, P.xz * 0.047).b * 0.7
-    + texture2D(noiseTex, vec2((P.x + P.z) * 0.0041, 0.37)).g * 3.0;
-  float f = fract(b), course = floor(b);
   vec3 o = normalize(vec3(N.x, 0.0, N.z) + vec3(1e-4, 0.0, 0.0));
-  float t = dot(P.xz, vec2(-o.z, o.x));
+  // a face that looks east or west is read along z, one that looks north or south along x
+  float wz = smoothstep(0.3, 0.7, abs(o.x));
+  // the courses wander, and their depth changes from one stretch of the wall to the next (2.6 to 4.6 m)
+  float deep = 2.6 + 2.0 * texture2D(noiseTex, P.xz * 0.0023 + 0.41).g;
+  float b = P.y / deep + texture2D(noiseTex, P.xz * 0.011).r * 3.6 + texture2D(noiseTex, P.xz * 0.047).b * 0.55
+    + texture2D(noiseTex, vec2((P.x + P.z) * 0.0041, 0.37)).g * 3.0;
+  // and they are not evenly spaced: a slow wave on the count makes some courses thin and some twice as deep
+  b += 0.22 * sin(b * 2.327) + 0.06 * sin(b * 5.71 + 1.3);
+  float f = fract(b), course = floor(b);
+  float ta = P.x * sign(o.z + 1e-4), tb = -P.z * sign(o.x + 1e-4);
+  vec4 nA = faceTex(P, 0.019, wz, vec2(0.0, course * 0.211 - P.y * 0.019));
   // a course runs for some metres along the face and then fades into the rock: ledges come and go
-  float run = smoothstep(0.38, 0.62, texture2D(noiseTex, vec2(t * 0.019, course * 0.211)).r);
-  F.shelf = smoothstep(0.76, 0.9, f) * steep * run;
-  F.under = smoothstep(0.16, 0.0, f) * steep * run;
-  float jf = fract(t / (3.0 + 3.5 * texture2D(noiseTex, vec2(course * 0.137, 0.71)).r) + texture2D(noiseTex, vec2(course * 0.173, 0.29)).g);
-  F.joint = smoothstep(0.42, 0.49, abs(jf - 0.5)) * steep * (1.0 - F.shelf) * (0.4 + 0.6 * run);
+  float run = smoothstep(0.4, 0.64, nA.r);
+  // each course has its own shelf and its own overhang, and the overhang is broken: a deep shadow for a few metres, then
+  // a shallow one, then none
+  float h1 = texture2D(noiseTex, vec2(course * 0.291, 0.13)).b, h2 = texture2D(noiseTex, vec2(course * 0.117, 0.83)).a;
+  float sw = 0.1 + 0.22 * h1, uw = 0.06 + 0.16 * h2;
+  vec4 nB = faceTex(P, 0.07, wz, vec2(course * 0.37, -P.y * 0.07));
+  float brk = smoothstep(0.3, 0.7, nB.g) * (0.45 + 0.55 * nB.r);
+  F.shelf = smoothstep(1.0 - sw, 1.0 - sw * 0.35, f) * steep * run;
+  F.under = smoothstep(uw, 0.0, f) * steep * run * brk;
+  float bA, bB;
+  float jA = joints(ta, course, bA), jB = joints(tb, course, bB);
+  float jn = mix(jA, jB, wz), blk = mix(bA, bB, step(0.5, wz));
+  // a long crack now and then runs down through several courses
+  float crack = smoothstep(0.47, 0.5, abs(fract(mix(ta, tb, step(0.5, wz)) / 11.0 + faceTex(P, 0.006, wz, vec2(0.5)).g * 2.0) - 0.5))
+    * smoothstep(0.55, 0.7, faceTex(P, 0.03, wz, vec2(0.2, 0.6)).b);
+  // not every joint shows: some blocks are fused, and a joint is as deep as its course is
+  float open = smoothstep(0.22, 0.45, texture2D(noiseTex, vec2(course * 0.193 + blk * 0.117, 0.61)).b);
+  F.joint = max(jn * open * (0.3 + 0.7 * run), crack * 0.8) * steep * (1.0 - F.shelf);
+  // each block its own shade of grey, and fine grain read on the face
+  F.tone = texture2D(noiseTex, vec2(course * 0.137 + blk * 0.0731, blk * 0.0419 + 0.5)).a;
+  F.fine = faceTex(P, 0.12, wz, vec2(0.0)).a * 0.6 + faceTex(P, 0.031, wz, vec2(0.3)).b * 0.4;
+  // moss: in clumps on the shelves, a little hanging over the lip, and in patches where water seeps; never in stripes
+  vec4 nC = faceTex(P, 0.045, wz, vec2(0.7, 0.1));
+  float lip = smoothstep(1.0 - sw - 0.08 - 0.22 * nC.g, 1.0 - sw, f) * run;
+  float seep = smoothstep(0.62, 0.78, faceTex(P, 0.011, wz, vec2(0.13, 0.57)).g * 0.7 + nC.b * 0.5);
+  F.moss = clamp((F.shelf * smoothstep(0.32, 0.55, nC.r) + lip * 0.7 * smoothstep(0.5, 0.7, nC.r)) + seep * (1.0 - F.under) * 0.7, 0.0, 1.0) * steep;
   vec3 up = vec3(0.0, 1.0, 0.0);
-  N = normalize(N + F.near * (up * (1.5 * F.shelf - 0.8 * F.under + 0.5 * (f - 0.5) * run) + o * (0.35 * F.shelf - 2.0 * F.joint * (jf - 0.5))));
+  float jt = mix(fract(ta), fract(tb), wz) - 0.5;
+  N = normalize(N + F.near * (up * (1.5 * F.shelf - 0.7 * F.under + 0.4 * (f - 0.5) * run) + o * (0.35 * F.shelf + 0.25 * (F.tone - 0.5) - 1.0 * F.joint * sign(jt))));
   return F;
 }
 vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
@@ -44,15 +85,16 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   float strata = texture2D(noiseTex, vec2(P.y * 0.021 + n2 * 0.22, (P.x + P.z) * 0.0016)).r;
   vec3 rock = mix(vec3(0.11, 0.105, 0.09), vec3(0.29, 0.275, 0.24), strata);
   rock *= 0.66 + 0.68 * texture2D(noiseTex, vec2((P.x + P.z) * 0.021, P.y * 0.0027)).g;
-  rock = mix(rock, vec3(0.24, 0.2, 0.15), n1 * 0.45) * (0.74 + 0.5 * n4);
-  // the face's courses: overhangs and joints dark, the shelves and the wet streaks under them green with moss
+  // on a face the grain is the face's own (n4 on x and z draws stripes there), and each block has its shade
+  float grain = mix(n4, F.fine, F.steep);
+  rock = mix(rock, vec3(0.24, 0.2, 0.15), n1 * 0.45) * (0.74 + 0.5 * grain);
   float fade = smoothstep(1100.0, 400.0, length(P - cameraPosition));
-  float streak = texture2D(noiseTex, vec2((P.x + P.z) * 0.047, P.y * 0.0045)).b;
+  rock *= mix(1.0, 0.64 + 0.7 * F.tone, F.steep * fade);
+  // the face's courses: overhangs and joints dark, the shelves green with moss
   float mossy = smoothstep(0.35, 0.65, n1 * 0.6 + n2 * 0.6);
-  float moss = clamp(F.shelf * smoothstep(0.2, 0.5, n3) + smoothstep(0.55, 0.75, streak) * (1.0 - F.under) * mossy, 0.0, 1.0);
-  moss = mix((0.2 + 0.35 * mossy) * smoothstep(0.4, 0.6, 1.0 - N.y), moss, fade);
-  rock *= mix(1.0 - 0.22 * smoothstep(0.4, 0.6, 1.0 - N.y), (1.0 - 0.5 * F.under) * (1.0 - 0.45 * F.joint), fade);
-  rock = mix(rock, mix(vec3(0.07, 0.1, 0.035), vec3(0.17, 0.22, 0.07), n4) * (0.8 + 0.4 * n3), moss);
+  float moss = mix((0.2 + 0.35 * mossy) * smoothstep(0.4, 0.6, 1.0 - N.y), F.moss * (0.55 + 0.45 * mossy), fade);
+  rock *= mix(1.0 - 0.22 * smoothstep(0.4, 0.6, 1.0 - N.y), (1.0 - 0.62 * F.under) * (1.0 - 0.42 * F.joint), fade);
+  rock = mix(rock, mix(vec3(0.07, 0.1, 0.035), vec3(0.17, 0.22, 0.07), grain) * (0.8 + 0.4 * F.fine), moss);
   float rockAmt = smoothstep(0.22, 0.4, slope + (n3 - 0.5) * 0.14);
   float earthAmt = smoothstep(0.11, 0.22, slope + (n3 - 0.5) * 0.1) * (1.0 - rockAmt);
   vec3 c = mix(g, earth, earthAmt);
@@ -83,7 +125,7 @@ const FCOLOR = /* glsl */`
   vec3 nrmW = vec3(nq.x, sqrt(max(1.0 - dot(nq, nq), 0.0)), nq.y);
   vec4 mA = texture2D(maskA, maskUV(vWPos.xz)); vec4 mB = texture2D(maskB, maskUV(vWPos.xz));
 #endif
-  vec3 nGeo = nrmW; Face F; F.shelf = 0.0; F.under = 0.0; F.joint = 0.0; F.near = 0.0;
+  vec3 nGeo = nrmW; Face F; F.shelf = 0.0; F.under = 0.0; F.joint = 0.0; F.near = 0.0; F.steep = 0.0; F.tone = 0.5; F.fine = 0.5; F.moss = 0.0;
 #ifndef FAR
   F = cliffFace(vWPos, nrmW);
 #endif
