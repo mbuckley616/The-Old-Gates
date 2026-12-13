@@ -462,36 +462,68 @@ function den(scene) {
   scene.add(M.mesh('den'));
 }
 
-// An Dearg comes off the north wall in two leaps: a ribbon of white water laid down the rock, and mist where it lands.
+// An Dearg comes off the north wall in two leaps (Session 3221, after OG-099's Riverlands): a thin sheet laid down the rock and
+// four strands over it, each its own width, wandering and breaking as it falls; foam where each leap lands, and spray.
+// One mesh: a strand is a ribbon of three columns, and the two pools of foam are discs draped on the water and the ledge.
+// aSteep carries the strand (its whole part over four: 0 the sheet, 1 to 4 the strands, 9 the foam) and the slope beside it.
 function falls(scene) {
-  const x0 = Land.PLACES.falls.x, pos = [], uv = [], steep = [], idx = [];
-  let run = 0, py = null, n = 0;
-  for (let z = -483; z <= -420.5; z += 1.25, n++) {
-    const h = Math.min(H(x0, z), H(x0 - 1.5, z), H(x0 + 1.5, z)), sl = Math.min(Math.abs(H(x0, z - 1.2) - H(x0, z + 1.2)) / 2.4, 4);
-    const y = Math.max(h, 0) + 0.4 + sl * 0.55, w = z < -466 ? 2.6 : z < -441 ? 4.2 : 3.4 + (z + 441) * 0.16;
-    if (py !== null) run += Math.hypot(1.25, y - py); py = y;
-    pos.push(x0 - w, y - 0.25, z, x0, y + 0.1, z, x0 + w, y - 0.25, z); uv.push(0, run, 0.5, run, 1, run);
-    const st = Math.min(sl / 1.6, 1); steep.push(st, st, st);
-    if (n > 0) { const a = (n - 1) * 3, b = n * 3; idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2); }
+  const x0 = Land.PLACES.falls.x, R = rng('falls'), pos = [], uv = [], steep = [], kick = [], idx = [];
+  const width = (z) => z < -466 ? 2.4 + (z + 483) * 0.13 : z < -441 ? 4.2 : 3.4 + (z + 441) * 0.17;
+  for (let k = 0; k < 6; k++) {
+    const sheet = k === 0, off = sheet ? 0 : (k - 3) / 2 + R.range(-0.1, 0.1), hw = sheet ? 1.0 : R.range(0.2, 0.32), ph = R.range(0, 6.28), lift = sheet ? 0 : R.range(0.15, 0.55), v0 = R.range(0, 400);
+    let run = 0, py = null, n = 0, psl = 0;
+    for (let z = -483; z <= -420.5; z += 1, n++) {
+      const w = width(z), cx = x0 + off * w * 0.55 + (sheet ? 0 : Math.sin(z * 0.11 + ph) * 0.45 + Math.sin(z * 0.37 + ph * 3) * 0.2), half = hw * w * (sheet ? 1 : 0.7 + 0.45 * Math.sin(z * 0.17 + ph * 2) ** 2);
+      const h = Math.max(H(cx - half, z), H(cx, z), H(cx + half, z)), sl = Math.min(Math.abs(H(cx, z - 1.2) - H(cx, z + 1.2)) / 2.4, 4);
+      const y = Math.max(h, 0) + 0.35 + lift + sl * (sheet ? 0.5 : 0.75);
+      if (py !== null) run += Math.hypot(1, y - py); py = y;
+      pos.push(cx - half, y, z, cx, y + 0.05, z, cx + half, y, z); uv.push(k, run + v0, k + 0.5, run + v0, k + 1, run + v0);
+      const st = Math.min(sl / 1.6, 1) * 0.999 + k * 4, kc = n ? Math.min(Math.abs(sl - psl) * 0.9, 1) : 0; psl = sl; steep.push(st, st, st); kick.push(kc, kc, kc);
+      if (n > 0) { const b0 = pos.length / 3 - 3, a = b0 - 3, b = b0; idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2); }
+    }
   }
+  // the foam: a disc draped on what it lies on, wider out from the fall than across it
+  const foam = (cx, cz, rx, rz, up) => {
+    const c = pos.length / 3, RINGS = 6, SEG = 24; pos.push(cx, Math.max(H(cx, cz), 0) + up, cz); uv.push(0, 0); steep.push(36); kick.push(0);
+    for (let i = 1; i <= RINGS; i++) for (let j = 0; j <= SEG; j++) {
+      const a = j / SEG * Math.PI * 2, r = i / RINGS, x = cx + Math.sin(a) * rx * r, z = cz + Math.cos(a) * rz * r * (Math.cos(a) > 0 ? 1 : 0.55);
+      pos.push(x, Math.max(H(x, z), 0) + up, z); uv.push(j / SEG * 3, r); steep.push(36); kick.push(0);
+      if (j > 0) { const p = c + 1 + (i - 1) * (SEG + 1) + j; if (i === 1) idx.push(c, p - 1, p); else { const q = p - (SEG + 1); idx.push(q - 1, p - 1, p, q - 1, p, q); } }
+    }
+  };
+  foam(x0, -419.5, 8.5, 9, 0.06); foam(x0, -457.5, 4.2, 4.5, 0.12);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setAttribute('aSteep', new THREE.Float32BufferAttribute(steep, 1)); geo.setIndex(idx); geo.computeVertexNormals();
+  geo.setAttribute('aSteep', new THREE.Float32BufferAttribute(steep, 1)); geo.setAttribute('aKick', new THREE.Float32BufferAttribute(kick, 1)); geo.setIndex(idx); geo.computeVertexNormals();
   const mat = lambert({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }, {
     key: 'falls',
-    vpars: 'attribute float aSteep; varying float vSteep; varying vec2 vFuv;',
-    vmain: 'vSteep = aSteep; vFuv = uv;',
-    fpars: 'uniform sampler2D noiseTex; varying float vSteep; varying vec2 vFuv;',
-    fcolor: `{ float t = uTime * (0.5 + vSteep * 1.1);
-      float a = texture2D(noiseTex, vec2(vFuv.x * 0.7, vFuv.y * 0.05 - t * 0.35)).r, b = texture2D(noiseTex, vec2(vFuv.x * 1.9 + 0.37, vFuv.y * 0.13 - t * 0.6)).g;
-      float foam = smoothstep(0.42, 0.9, a * 0.55 + b * 0.6 + vSteep * 0.34);
-      diffuseColor.rgb = mix(vec3(0.16, 0.34, 0.4), vec3(0.94, 0.97, 1.0), foam);
-      float edge = smoothstep(0.0, 0.2, vFuv.x) * smoothstep(1.0, 0.8, vFuv.x);
-      diffuseColor.a = edge * mix(0.6, 0.96, foam) * (0.75 + 0.25 * b); }`,
+    vpars: 'attribute float aSteep; attribute float aKick; varying float vSteep; varying float vKick; varying vec2 vFuv;',
+    vmain: 'vSteep = aSteep; vKick = aKick; vFuv = uv;',
+    fpars: 'uniform sampler2D noiseTex; varying float vSteep; varying float vKick; varying vec2 vFuv;',
+    fcolor: `{ float kk = floor(vSteep * 0.25 + 0.01), st = clamp(vSteep - kk * 4.0, 0.0, 1.0), t = uTime;
+      if (kk > 8.5) {
+        float r = vFuv.y, a = texture2D(noiseTex, vec2(vFuv.x * 0.7, r * 0.55 - t * 0.22)).g, b = texture2D(noiseTex, vec2(vFuv.x * 2.1 + 0.3, r * 1.4 - t * 0.5)).b;
+        float f = smoothstep(0.28, 0.75, a * 0.55 + b * 0.5 + (1.0 - r) * 0.5);
+        diffuseColor.rgb = mix(vec3(0.42, 0.6, 0.62), vec3(0.95, 0.97, 1.0), f);
+        diffuseColor.a = smoothstep(1.0, 0.4, r) * mix(0.1, 0.92, f);
+      } else {
+        float sheet = 1.0 - step(0.5, kk), sd = kk * 0.137, sp = 0.45 + st * 1.2, u = vFuv.x - kk;
+        // streaks drawn long down the fall and moving at its speed, about 3 m/s where it runs and 10 where it drops
+        float a = texture2D(noiseTex, vec2(u * 0.9 + sd, vFuv.y * 0.01 - t * sp * 0.065)).r;
+        float b = texture2D(noiseTex, vec2(u * 2.3 + sd * 3.0, vFuv.y * 0.025 - t * sp * 0.16)).g;
+        float c = texture2D(noiseTex, vec2(u * 5.0 + sd * 5.0, vFuv.y * 0.05 - t * sp * 0.33)).b;
+        float foam = smoothstep(0.3, 0.8, a * 0.4 + b * 0.4 + c * 0.3 - 0.02 + st * 0.18 + vKick * 0.5 - sheet * 0.15);
+        diffuseColor.rgb = mix(vec3(0.16, 0.33, 0.37), vec3(0.94, 0.97, 1.0), foam) * (0.8 + 0.2 * c);
+        float rag = 0.3 + 0.35 * b, edge = smoothstep(0.0, rag, u) * smoothstep(1.0, 1.0 - rag, u); edge *= edge;
+        float brk = mix(smoothstep(0.15, 0.4, texture2D(noiseTex, vec2(sd * 2.0 + 0.11, vFuv.y * 0.008 - t * 0.03)).a), 1.0, sheet);
+        diffuseColor.a = edge * brk * mix(mix(0.3, 0.22, sheet), mix(0.92, 0.72, sheet), foam);
+      } }`,
   });
   const m = new THREE.Mesh(geo, mat); m.name = 'falls'; m.castShadow = false; m.receiveShadow = false; m.renderOrder = 2; m.matrixAutoUpdate = false;
   scene.add(m);
-  for (const q of [[0, -423.5, 3], [-2.4, -425, 2], [2.4, -425, 2], [0, -442.5, 2]]) out.smokes.push({ x: x0 + q[0], y: Math.max(H(x0 + q[0], q[1]), 0) + 0.6, z: q[1], k: q[2], mist: true });
+  // spray: thick where each leap lands, and a little off the face part way down the high one
+  for (const q of [[0, -422, 3, 2.2], [-3, -423.5, 2, 1.7], [3, -423.5, 2, 1.7], [0, -418, 1.5, 2.4], [0, -459.5, 2, 1.5], [0, -470, 1, 1.1]])
+    out.smokes.push({ x: x0 + q[0], y: Math.max(H(x0 + q[0], q[1]), 0) + 0.6, z: q[1], k: q[2], s: q[3], mist: true });
 }
 
 export function buildVale(scene) {

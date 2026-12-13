@@ -93,7 +93,7 @@ export class FX {
     this.acc += dt; let ticks = 0; while (this.acc > 1 / 30 && ticks < 2) { this.acc -= 1 / 30; ticks++; }
     const vale = G.zone === 'vale', wind = U.uWind.value, night = U.uNight.value;
     for (let k = 0; k < ticks; k++) {
-      for (const s of this.smokes) { if (s.zone !== G.zone || (s.x - cp.x) ** 2 + (s.z - cp.z) ** 2 > 150 * 150 || Math.random() > 0.3 * s.k) continue; if (s.mist) { S.emit(s.x + rnd(2.2), s.y + Math.random() * 1.5, s.z + rnd(1.2), rnd(0.5), 0.35 + Math.random() * 0.5, 0.5 + rnd(0.4), 2.6 + Math.random() * 1.6, 0.7, 0.62, 0.66, 0.7, 0.07, -0.01, 0.3, 0.8); continue; } S.emit(s.x + rnd(0.1), s.y, s.z + rnd(0.1), wind.x * 0.5 + rnd(0.1), 0.7 + Math.random() * 0.4, wind.y * 0.5 + rnd(0.1), 4 + Math.random() * 2.5, 0.5, 0.5, 0.5, 0.5, 0.26 * s.k, -0.02, 0.2, 0.55); }
+      for (const s of this.smokes) { if (s.zone !== G.zone || (s.x - cp.x) ** 2 + (s.z - cp.z) ** 2 > 150 * 150 || Math.random() > 0.3 * s.k) continue; if (s.mist) { const m = s.s || 1; S.emit(s.x + rnd(2.2 * m), s.y + Math.random() * 1.5 * m, s.z + rnd(1.2 * m), rnd(0.5 * m), 0.35 + Math.random() * 0.5 * m, 0.5 + rnd(0.4 * m), 2.6 + Math.random() * 1.6, 0.7 * m, 0.62, 0.66, 0.7, 0.07, -0.01, 0.3, 0.8 * m); continue; } S.emit(s.x + rnd(0.1), s.y, s.z + rnd(0.1), wind.x * 0.5 + rnd(0.1), 0.7 + Math.random() * 0.4, wind.y * 0.5 + rnd(0.1), 4 + Math.random() * 2.5, 0.5, 0.5, 0.5, 0.5, 0.26 * s.k, -0.02, 0.2, 0.55); }
       for (const f of this.fires) {
         if (f.ring || f.zone !== G.zone || (f.x - cp.x) ** 2 + (f.z - cp.z) ** 2 > 90 * 90) continue;
         const c = f.amber ? [2.6, 1.2, 0.3] : f.cold ? [0.7, 1.3, 2.6] : [2.8, 1.1, 0.25];

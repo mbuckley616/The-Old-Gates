@@ -282,7 +282,7 @@ learnt there is reused by every later region.
 - **3.9 The vale's sound.** [systems] Each place its own bed of sound, music by place and hour. Old page:
   `what-a-place-sounds-like.md`.
 - **3.10 Weather and wildlife.** [places] [bodies] Rain and mist that wet the ground; deer, hares, birds, fish in the river.
-- **3.11 The look, signed.** [places] The fixed views of 0.2 against P10b until Michael says the vale is right. Since Session 3177 each stands beside the art of its own subject (his note of 9 Dec); that devlog lists where each differs. The north wall's rock: courses, ledges and buttresses, Session 3219, and read on the face, in blocks with moss in clumps, Session 3220 (the critic's "contour map"; jump `falls`).
+- **3.11 The look, signed.** [places] The fixed views of 0.2 against P10b until Michael says the vale is right. Since Session 3177 each stands beside the art of its own subject (his note of 9 Dec); that devlog lists where each differs. The north wall's rock: courses, ledges and buttresses, Session 3219, and read on the face, in blocks with moss in clumps, Session 3220 (the critic's "contour map"; jump `falls`). The falls broken as they come down (strands over a thin sheet, streaks that fall, foam and spray where each leap lands), Session 3221 (jump `falls`).
 - **3.12 The vale, whole.** [QA] A suite walks the vale's spine three ways. The build is offered to Michael to play for an
   evening if he wants to; each thing that needs his eyes still reaches him as a link.
 
