@@ -3,7 +3,7 @@
 const E = -Math.PI / 2, W = Math.PI / 2, S = Math.PI, N = 0;
 
 export const HOUSES = [
-  { id: 'forge', kind: 'forge', x: -15, z: 126, yaw: W, w: 9.5, d: 7 },
+  { id: 'forge', kind: 'forge', x: -15, z: 126, yaw: W, w: 9.5, d: 7, room: true },
   { id: 'inn', kind: 'inn', x: -61, z: 177, yaw: E, w: 13, d: 8.5 },
   { id: 'edna', kind: 'cottage', x: -80, z: 141, yaw: S, w: 8, d: 6.4, garden: true, room: true },
   { id: 'mira', kind: 'shop', x: -29, z: 187, yaw: W, w: 8.4, d: 6.6 },
