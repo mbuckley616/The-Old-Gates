@@ -20,6 +20,10 @@ const before = (id, d = 2.3) => { const f = FOLK[id]; return [f.x - Math.sin(f.y
 // at (x, z), facing (tx, tz)
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 // inside a house, at (lx, lz) in its own frame (x along it, -z out of its door), facing (tx, tz) in the same
+// the bridge's fights: over it, on the road north, 25 m short of its two wolves (road:0 and road:1) and off their line, so
+// that both stand in the first frame either side of you, just beyond what they see (Session 3223: the bridge's own end
+// was 105 m from them, and no wolf was in view)
+const WOLVES = facing(SITES.bridge.x + 38, SITES.bridge.z - 46, SITES.bridge.x + 64, SITES.bridge.z - 64);
 const inside = (id, lx, lz, tx, tz) => { const h = HOUSES.find((q) => q.id === id), c = Math.cos(h.yaw), s = Math.sin(h.yaw), W = (x, z) => [h.x + x * c + z * s, h.z - x * s + z * c]; return facing(...W(lx, lz), ...W(tx, tz)); };
 
 // ---- what has happened by then. A jump makes a save, as a new game does, so skill levels are written straight in;
@@ -58,26 +62,26 @@ export const JUMPS = {
     make: { laid: 'staff', majors: majorsFor('staff') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
   forge: { name: 'Bram’s forge', what: 'Before the smith, who has work to offer. The first talk and the first shop. Take the work (“Five. Done.”) and he puts his forge hammer in your pack, and says why.', hour: 9.5,
     at: before('bram'), setup() { arrived(); } },
-  bridge: { name: 'The bridge over An Dearg', what: 'The road north, the river under it, and two wolves on the far bank.', hour: 11,
-    at: facing(SITES.bridge.x - 7, SITES.bridge.z + 23, SITES.bridge.x, SITES.bridge.z), setup() { blooded(); } },
+  bridge: { name: 'The bridge over An Dearg', what: 'Over the bridge on the road north, and two wolves on the road ahead.', hour: 11,
+    at: WOLVES, setup() { blooded(); } },
   archer: { name: 'The bridge, with a bow', what: 'The same bank and the same two wolves, with a hunting bow and twenty arrows in place of the sword. Tap to snap a shot at the nearest, hold to draw and aim.', hour: 11,
     say: 'Tap attack to snap a shot, hold it to draw and aim. Walk over an arrow to take it back.',
-    at: facing(SITES.bridge.x - 7, SITES.bridge.z + 23, SITES.bridge.x, SITES.bridge.z), setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },
+    at: WOLVES, setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },
   mage: { name: 'The bridge, with a staff', what: 'The same bank and the same two wolves, with an old staff in place of the sword. Tap for a dart of its light, and again for the next; hold to gather a burst; the guard is a ward. You walk as you cast. All of it is paid in magicka, which comes back in seconds.', hour: 11,
     say: 'Tap attack for a dart, hold it to gather a burst, and keep walking as you cast. The guard is a ward, paid in magicka.',
-    at: facing(SITES.bridge.x - 7, SITES.bridge.z + 23, SITES.bridge.x, SITES.bridge.z), setup() { blooded(); carry('old_staff'); S.c.skills.arcana = [22, 0]; } },
+    at: WOLVES, setup() { blooded(); carry('old_staff'); S.c.skills.arcana = [22, 0]; } },
   wand: { name: 'The bridge, with a wand and a shield', what: 'The same bank and the same two wolves, with an old wand in the right hand and the limewood shield on the left. Its dart is quicker than the staff’s; held, it is one heavy bolt. The shield guards, paid in stamina, and the magicka is kept for harm. Take the shield off in the pack and the guard is a ward again.', hour: 11,
     say: 'Tap attack for a dart, hold it for one heavy bolt. The shield is your guard, paid in stamina.',
-    at: facing(SITES.bridge.x - 7, SITES.bridge.z + 23, SITES.bridge.x, SITES.bridge.z), setup() { blooded(); carry('old_wand', 'round_shield'); S.c.skills.arcana = [22, 0]; } },
+    at: WOLVES, setup() { blooded(); carry('old_wand', 'round_shield'); S.c.skills.arcana = [22, 0]; } },
   dagger: { name: 'The bridge, with a dagger', what: 'The same bank and the same two wolves, with Bram’s iron dagger in place of the sword. Quicker and closer: three cuts to a run, and a held blow that goes in behind the point.', hour: 11,
     say: 'A dagger is quick and short. Tap for its three cuts; hold for the pounce.',
-    at: facing(SITES.bridge.x - 7, SITES.bridge.z + 23, SITES.bridge.x, SITES.bridge.z), setup() { blooded(); carry('iron_dagger'); } },
+    at: WOLVES, setup() { blooded(); carry('iron_dagger'); } },
   axe: { name: 'The bridge, with an axe', what: 'The same bank and the same two wolves, with the woodcutter’s axe in place of the sword and Bram’s iron mace in the pack. Fewer blows, each of them more, and harder on a foe’s footing. The mace is the axe’s weight and pace with swings of its own.', hour: 11,
     say: 'An axe is slow and heavy. Tap for its three blows; hold to wind it round. The mace is in your pack, and is swung its own way.',
-    at: facing(SITES.bridge.x - 7, SITES.bridge.z + 23, SITES.bridge.x, SITES.bridge.z), setup() { blooded(); give('iron_mace', 1, true); carry('wood_axe'); S.c.skills.blunt = [22, 0]; } },
+    at: WOLVES, setup() { blooded(); give('iron_mace', 1, true); carry('wood_axe'); S.c.skills.blunt = [22, 0]; } },
   greatsword: { name: 'The bridge, with a greatsword', what: 'The same bank and the same two wolves, with Bram’s iron greatsword in both hands. The slowest blows and the longest, each of them wide; no shield beside it.', hour: 11,
     say: 'A greatsword takes both hands. Tap for its three wide blows; hold to wind it far round.',
-    at: facing(SITES.bridge.x - 7, SITES.bridge.z + 23, SITES.bridge.x, SITES.bridge.z), setup() { blooded(); carry('iron_greatsword'); } },
+    at: WOLVES, setup() { blooded(); carry('iron_greatsword'); } },
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
     say: 'The torch is in your off hand, where a shield would be. It gives light, and guards nothing.',
     at: [0, -9, 0], setup() { blooded(); met('captain'); setFlag('been_inside'); carry('torch'); } },
@@ -110,7 +114,7 @@ export const JUMPS = {
   'edna-room': { name: 'Edna’s cottage', what: 'Inside the healer’s house, the first room in the vale you can walk into: her hearth, her bed, her shelves of jars and the herbs drying overhead. Walk out of the door and back to see it swing.', hour: 11,
     at: inside('edna', -0.8, -1.6, 3.4, -0.4), setup() { arrived(); } },
   'forge-room': { name: 'Inside Bram’s forge', what: 'The smith’s room behind the forge: his arms on the rack and shields over it, the bench and its tools, an anvil, armour on stands, his cot by the hearth. Walk out of the door and back to see it swing.', hour: 11,
-    at: inside('forge', 0.6, -2.3, -1.4, 3.0), setup() { arrived(); met('bram'); } },
+    at: inside('forge', 2.4, -0.4, -3.6, 1.2), setup() { arrived(); met('bram'); } },
   falls: { name: 'The falls', what: 'The water coming down the north wall. A view to judge the look by.', hour: 10.5,
     at: facing(PLACES.falls.x + 24, PLACES.falls.z + 46, PLACES.falls.x, PLACES.falls.z), setup() { arrived(); } },
   door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
