@@ -15,7 +15,11 @@ export class Mesher {
      shader at any hour, falling off from `lit` (a point, with its reach `r` and what is left at the far wall, `base`) */
   _push(v, k, sway) {
     let s = this.surf; const L = this.lit;
-    if (L) { k *= L.base + (1 - L.base) * Math.exp(-Math.hypot(v.x - L.x, v.y - L.y, v.z - L.z) / L.r); s += 16; }
+    if (L) {
+      const f = (q) => q.base + (1 - q.base) * Math.exp(-Math.hypot(v.x - q.x, v.y - q.y, v.z - q.z) / q.r);
+      let m = f(L); if (L.also) for (const q of L.also) m = Math.max(m, f(q)); /* a room lit in pools: the brightest of its lights */
+      k *= m; s += 16;
+    }
     this.p.push(v.x, v.y, v.z); this.n.push(_n.x, _n.y, _n.z); this.c.push(_col.r * k, _col.g * k, _col.b * k); this.s.push(s, sway);
   }
   // corners in order round the face, seen from outside; ka..kd shade each corner; wa..wd how much each sways
