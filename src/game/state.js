@@ -55,6 +55,10 @@ export const ITEMS = {
   venison: { name: 'Venison', type: 'food', heal: 22, value: 5, desc: 'A haunch, cut in the wood and wrapped in dock leaves.' },
   deer_hide: { name: 'Deer Hide', type: 'misc', value: 12, desc: 'Soft, and worth more than a wolf’s to anyone who makes gloves.' },
   wolf_pelt: { name: 'Wolf Pelt', type: 'misc', value: 9, desc: 'Grey, thick, and still smelling of the wood.' },
+  /* what a boar leaves (backlog 1.11; the two names, their lines, the 26, the 6 and the 15 are his A of 14 Dec 2026,
+     "Meat every time, a tusk one time in two"; no hide) */
+  boar_meat: { name: 'Boar Meat', type: 'food', heal: 26, value: 6, desc: 'Dark, and more fat on it than a deer carries. It wants a long fire.' },
+  boar_tusk: { name: 'Boar Tusk', type: 'misc', value: 15, desc: 'Yellow, curved, and as long as your hand. It kept its own edge.' },
   strongbox: { name: 'Corwin’s Strongbox', type: 'quest', value: 0, desc: 'Locked, heavy, and not yours. It does not rattle like coin.' },
   rubbing: { name: 'Charcoal Rubbing', type: 'quest', value: 0, desc: 'Edna’s, thirty years old: a ring of marks that are not letters and are certainly writing.' },
   edna_account: { name: 'Edna’s Account', type: 'quest', value: 0, desc: 'Four close-written pages and the rubbing folded inside, for a man named Aldwyn in Ironhaven.' },
