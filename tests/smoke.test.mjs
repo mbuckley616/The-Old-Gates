@@ -521,6 +521,20 @@ try {
     boar.picks === 'hook,none,charge' && boar.voice === 'boar_grunt,boar_grunt,boar_squeal,boar_grunt,boar_squeal' && boar.stood.harm > 4 && boar.stood.past > 1.5 && boar.stood.bend < 0.02 && boar.stood.top > 8
     && boar.aside.harm === 0 && boar.aside.past > 1.5 && boar.aside.bend < 0.02 && boar.hook.harm > 2 && boar.hook.harm < boar.stood.harm && boar.hook.past < 0, JSON.stringify(boar));
 
+  // what a boar leaves (his A of 14 Dec 2026): its meat every time and a tusk one time in two, by the seeded roll of its
+  // place and the day. One boar is killed on forty days running, by the game's own death
+  const left = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), f = G.foes.find((x) => x.id === 'boar:1'), c = G.S.c, day = G.S.w.day, kills = c.kills, n = 40;
+    const was = [St.count('boar_meat'), St.count('boar_tusk')], days = [];
+    for (let d = 0; d < n; d++) { G.S.w.day = 200 + d; const t = St.count('boar_tusk'); f.dead = false; f.hp = 1; f.onDie(G.player, 0, 0); days.push(St.count('boar_tusk') - t); }
+    const out = { meat: St.count('boar_meat') - was[0], tusk: St.count('boar_tusk') - was[1], most: Math.max(...days), n, heal: St.ITEMS.boar_meat.heal, worth: [St.ITEMS.boar_meat.value, St.ITEMS.boar_tusk.value].join(), kinds: [St.ITEMS.boar_meat.type, St.ITEMS.boar_tusk.type].join() };
+    G.S.w.day = 200; f.dead = false; f.hp = 1; const t2 = St.count('boar_tusk'); f.onDie(G.player, 0, 0); out.same = St.count('boar_tusk') - t2 === days[0];
+    St.take('boar_meat', St.count('boar_meat') - was[0]); St.take('boar_tusk', St.count('boar_tusk') - was[1]);
+    G.S.w.day = day; c.kills = kills; f.dead = false; f.reset(); G.run(10, 1 / 60); out.up = !f.dead && f.hp === f.hpMax; return out;
+  });
+  t.check('a boar leaves its meat every time and a tusk about one time in two, the same on the same day; the meat is food and the tusk a sundry',
+    left.meat === left.n && left.tusk > left.n * 0.3 && left.tusk < left.n * 0.7 && left.most === 1 && left.same && left.heal === 26 && left.worth === '6,15' && left.kinds === 'food,misc' && left.up, JSON.stringify(left));
+
   // an arrow coming the other way (1.6): the outlaws' archer looses one into the open, then one into a guard
   const shot = await page.evaluate(async () => {
     const { Shots } = await import('/src/game/shots.js'), { MOVES } = await import('/src/game/moves.js'), p = G.player, ar = G.foes.find((f) => f.type === 'archer');

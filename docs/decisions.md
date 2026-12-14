@@ -5,6 +5,21 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### What a boar leaves is its meat and, one time in two, a tusk; the preview is both; the boar's fight looks right (his taps, 2026-12-14 UTC)
+**The questions.** Two cards on the control room, put to him after Session 3225 (the boar's own fight), and that piece waiting for his eyes. What the boar might leave was sent to him before anything was built: three things, each with two lines, and how often. The preview came from his own note on the armour ("We need to think about improving the menus to show a preview of the items when selecting them. Whether at the shops or in your inventory.", below). In chat first he said:
+
+Michael: "I'll tap each"
+
+Michael: **A**, "Meat every time, a tusk one time in two" (2026-12-14, 22:56:12 UTC, a tap, no note; card `decisions/boar-drops`). The option's note: "One Boar Meat always, and a Boar Tusk half the time, each with its first line. The hardest plain beast in the wood always pays something, and the tusk is the prize. No hide." The card's words for the two: Boar Tusk, a sundry worth 15, "Yellow, curved, and as long as your hand. It kept its own edge."; Boar Meat, food that restores 26 health, worth 6, "Dark, and more fat on it than a deer carries. It wants a long fire." The card said: "It lands on green with the rest of the boar's fight." The other options: **B** meat and a hide, **C** a tusk alone, **D** change some.
+
+Michael: **C**, "Both" (2026-12-14, 22:56:05 UTC, a tap, no note; card `decisions/item-preview`). The option's note: "You wearing it in the pack, where you dress; the thing alone on the shop's card, where you choose. The most work." The card said: "Whichever you pick is built by the local builder as a first guess, lands on green and gets a card. It comes after the boar's own fight unless your note says first." What he read under A, as the keeper passed it on (the gap is the keeper's): "Your own character is drawn on the page, turning slowly, with the chosen thing on or in the hand before you buy or wear it. ... A thing with no shape (food, a draught, a book) shows you as you are." Under B: "The chosen thing drawn by itself, turning. Weapons, shields and the torch at once; each armour piece would have to be drawn off the body first; a thing with no shape shows nothing." The other options: **A** you wearing or holding it, **B** the thing alone, **D** not yet.
+
+Michael: **Looks right**, no note (2026-12-14, 22:57:16 UTC, card `looks/3225-boar-fight`). The boar's own fight, Session 3225. The card asked "Does the charge read in time, and is the pair too much?" and told him that nobody had heard the two sounds and that it does not break off a close fight to charge again. So the fight stands as built.
+
+**How they are read (the keeper's reading, not his words).** What the boar leaves first, then the preview in pieces, each landing on green with a card: the pack first (you wearing or holding the chosen thing), then the shop's card (the thing alone) for the fifteen things that are held. The ten worn pieces alone on the shop's card are reported on before they are built. Where the preview stands on each page is a first guess. A new word on a page (a label, a button, a caption) is sent to him first.
+
+*Built from it:* Session 3229, what the boar leaves: `boar_meat` and `boar_tusk` (`game/state.js`), and the boar's `loot` (`actors/foes.js`). No hide. *Not built yet:* the preview.
+
 ### The gate's foe is drawn a third time, closer to the art; five of the places builder's cards (his taps, 2026-12-14 UTC)
 **The question.** DECISION #2645 (Session 3218; `decisions/2645` on the control room): the gate's foe, drawn again from his note of 11 Dec (flowing cloth, a face, floating). The card's options: **A** "As drawn, named The Hollow" (picked); **B** "As drawn, another name"; **C** "Closer to the art: draw again", its note "Many more and longer strands, paler, the arms lost in them."; **D** "Something else".
 
