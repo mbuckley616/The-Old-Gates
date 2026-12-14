@@ -5,6 +5,31 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The boar's own fight is next; the heavy row and iron's half stand as built; four verdicts, one with a note (his taps, 2026-12-14 UTC)
+**The questions.** Three cards on the control room, put to him after Session 3217 (armour worn on the head, hands and legs), and four pieces waiting for his eyes. Asked in chat first, "Pass all three as picked, or tap each on your control room?":
+
+Michael: "I'll tap each"
+
+Michael: **A**, "As built" (2026-12-14, 05:00:58 UTC, a tap, no note; card `decisions/armour-heavy-row`, "The row that says a piece is heavy: its words"). The option's note: "\"Rolling costs\", and \"+10% stamina\", on heavy pieces only." The other options, as the control room's keeper gave them to this session: B, a row "Weight" reading heavy or light; C, other words of his; D, no row. So the row stands as Session 3217 landed it.
+
+Michael: **A**, "As built" (2026-12-14, 05:01:07 UTC, a tap, no note; card `decisions/armour-iron-half`, "Mail and all iron stop about half of every blow: as built, or less?"). The option's note, the keeper's words: "The vale cannot pay for it, so it is what the next place is fought in. Asked again there if it proves too much."
+
+Michael: **A**, "The boar's own fight" (2026-12-14, 05:01:11 UTC, a tap, no note; card `decisions/next-after-armour`, "What does the local builder take next?"). The option's note: "The plan's 1.11: a charge with the head down in a straight line, beaten by a side roll, a tusk hook in place of the bite, its own grunt and squeal, its numbers, and what it drops. What it drops comes to you first." The card's question said: "Whichever you pick lands on green, each piece with a card, and any new name or line comes to you first."
+
+Michael: **Looks right**, no note (2026-12-14, 05:54:00 UTC). The four weapons' answers, Session 3212.
+
+Michael: **Looks right**, no note (2026-12-14, 05:53:02 UTC). The prompt, the pack's "Harms by" row and the shop's line, Session 3213.
+
+Michael: **Looks right**, no note (2026-12-14, 05:52:10 UTC). The sword's riposte at a wolf, Session 3214.
+
+Michael: **Not right** (2026-12-14, 05:52:06 UTC), on armour you can wear, Session 3217, with the note: "Armor itself looks great. We need to think about improving the menus to show a preview of the items when selecting them. Whether at the shops or in your inventory."
+
+**How it is read (the keeper's reading, not his words).** The armour is passed as built: the two columns, Bram's scrolling list, the colours and the jump's hint all stand. The preview is a new wish and its design is open ("We need to think about"): it is put to him as a question (what it shows, and whether it comes before or after the boar) and nothing of it is built.
+
+**What was built from it.** Session 3225: the boar's charge and tusk hook, its grunt and squeal and its numbers, all first guesses. What it drops was sent to him first (three things, each with two lines, and three ways of how often) and is not built: the boar leaves nothing until his answer.
+
+*Recorded by the systems builder (the local session), Session 3225.*
+
 ### Three of the places builder's cards pass: armour on the body, the Crown in crimson, Edna's room (his taps, 2026-12-11)
 Michael: **Looks right**, no note (2026-12-11, 17:41:17 UTC, card `looks/3205-armour`). The helms, gauntlets and greaves as Session 3205 drew them.
 

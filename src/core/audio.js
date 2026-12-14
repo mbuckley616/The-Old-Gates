@@ -396,6 +396,20 @@ def('wolf_yelp', 0.3, 0.15, (v, t, p) => {
   tone(v, t, { type: 'sawtooth', f: 1080 * p, to: 500 * p, dur: 0.24, a: 0.02, vol: 0.5, dest: filt(v, 'bandpass', 1500 * j(), 2) });
   tone(v, t, { f: 1080 * p, to: 500 * p, dur: 0.22, a: 0.02, vol: 0.12 });
 });
+// the boar (backlog 1.11): a grunt from the chest, two short pushes of it; and a squeal that climbs, breaks and falls
+def('boar_grunt', 0.42, 0.1, (v, t, p) => {
+  const am = trem(v, t, 0.4, 34 * j(), 0.7, filt(v, 'lowpass', 520, 1.4));
+  for (const [at, f, vol] of [[0, 92, 0.8], [0.17, 80, 0.6]]) {
+    tone(v, t + at, { type: 'sawtooth', f: f * p, to: f * 0.72 * p, dur: 0.14, a: 0.015, vol, dest: am });
+    hiss(v, t + at, { buf: 'pink', f: 340 * j(), q: 1.4, dur: 0.13, a: 0.012, vol: 0.9, dest: am });
+  }
+});
+def('boar_squeal', 0.7, 0.18, (v, t, p) => {
+  const am = trem(v, t, 0.64, 41 * j(), 0.45, filt(v, 'bandpass', 1750 * j(), 1.6));
+  tone(v, t, { type: 'sawtooth', f: 620 * p, to: 1320 * p, dur: 0.2, a: 0.02, vol: 0.5, dest: am });
+  tone(v, t + 0.19, { type: 'sawtooth', f: 1320 * p, to: 880 * p, dur: 0.42, a: 0.01, vol: 0.5, dest: am });
+  hiss(v, t, { f: 2400 * j(), q: 1.2, dur: 0.56, a: 0.03, hump: 1, vol: 0.35, dest: am });
+});
 def('undead_groan', 1.6, 0.5, (v, t, p) => {
   const am = trem(v, t, 1.5, 8.5 * j(), 0.35, filt(v, 'bandpass', 370 * j(), 6), 'sine');
   am.connect(filt(v, 'bandpass', 920 * j(), 8));
@@ -925,6 +939,8 @@ export const Sound = {
     return live();
   },
   get ready() { return live(); },
+  /* whether a sound of this name is made here: a name nothing answers to plays as silence, and nobody hears a silence */
+  has(name) { return !!SFX[name]; },
 
   // opts: { vol = 1, pitch = 1, at: { x, y, z } }. With `at`, the sound thins with distance and pans by where it
   // lies from the listener; without, it plays flat (UI, the player's own sounds).
