@@ -145,6 +145,34 @@ try {
     && wear.places === 'Weapon, Head, Off hand, Armour, Charm, Hands, Legs' && wear.cut === 'none' && wear.heavy === 'Armour 7%; On you 7% (Armour 50); Rolling costs +10% stamina; Worth 160 gold / Unequip' && wear.light === 'Armour 3%(−4%); On you 3% (Armour 50); Worth 30 gold'
     && wear.sold === 'leather_cap hide_gauntlets leather_greaves / kettle_hat iron_gauntlets iron_greaves / crown_helm' && wear.words && wear.back && wear.errs.length === 0, JSON.stringify(wear));
 
+  // the pack's figure (his C of 14 Dec 2026 on showing a thing before it is worn, "Both"; ui/figure.js): you, on the page, in
+  // what you wear and with the chosen thing on you or in your hand though it is not worn. Choosing changes nothing you
+  // wear; it is drawn by the one renderer onto the page; the body is let go when the pack is shut
+  const fig = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), c = G.S.c, p = G.player, out = {}, ids = ['apple', 'crown_mail', 'kettle_hat', 'iron_sword', 'iron_greatsword', 'round_shield', 'torch'], lent = ids.filter((id) => !St.count(id)); for (const id of lent) St.give(id, 1, true);
+    const was = { ...c.equip }, noDraw = G.noDraw, mail = St.ITEMS.crown_mail.look.armour, mine = () => (St.ITEMS[c.equip.weapon] || {}).mesh || null;
+    const row = (id) => [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === id).pop();
+    const see = (id) => { row(id).click(); G.run(3, 1 / 60); const f = G.Panels.figure; return [f.held === mine() ? 'yours' : f.held || 'none', f.off || 'none', f.armed ? 'out' : 'away', f.look.armour === mail ? 'mail' : 'plain', f.look.helm || 'bare'].join(' '); };
+    c.equip.shield = null; c.equip.body = 'travel_clothes'; c.equip.head = null; St.recalc(true);
+    G.Panels.open('inventory'); G.run(3, 1 / 60); const worn = JSON.stringify(c.equip);
+    out.apple = see('apple'); out.asYouAre = JSON.stringify(G.Panels.figure.look) === JSON.stringify(p.look);
+    out.mail = see('crown_mail'); out.hat = see('kettle_hat'); out.sword = see('iron_sword'); out.great = see('iron_greatsword'); out.shield = see('round_shield'); out.torch = see('torch');
+    out.untouched = JSON.stringify(c.equip) === worn;
+    /* with both hands full a shield is still shown, and the weapon left out so that it can be */
+    St.equip('iron_greatsword'); G.run(3, 1 / 60); out.bothHands = see('round_shield');
+    /* drawn: some of the page's picture is the figure and the rest is left clear for the paper */
+    G.noDraw = false; const n0 = G.Panels.figure.drawn; G.run(1, 1 / 60); G.noDraw = noDraw;
+    for (let i = 0; i < 600 && G.Panels.figure.drawn === n0; i++) await new Promise((r) => setTimeout(r, 50));
+    const cv = document.querySelector('.pn-figure canvas'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let ink = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) ink++;
+    out.drawn = G.Panels.figure.drawn - n0; out.ink = +(ink / (d.length / 4)).toFixed(3); out.on = G.Panels.figure.on;
+    G.Panels.close(); G.run(2, 1 / 60); out.off = G.Panels.figure.on;
+    for (const k in c.equip) c.equip[k] = was[k] === undefined ? null : was[k]; for (const id of lent) St.take(id, 1); St.recalc(true); G.run(2, 1 / 60);
+    out.errs = G.errs.slice(); return out;
+  });
+  t.check('the pack shows you in the chosen thing before it is worn: mail and a helm on you, a weapon out in your hand, a shield or a torch in the other, a thing with no shape as you are; choosing wears nothing; it is drawn on the page; the body goes when the pack shuts',
+    fig.apple === 'yours none away plain bare' && fig.asYouAre && fig.mail === 'yours none away mail bare' && fig.hat === 'yours none away plain kettle' && fig.sword === 'sword none out plain bare' && fig.great === 'greatsword none out plain bare'
+    && fig.shield === 'yours shield away plain bare' && fig.torch === 'yours torch away plain bare' && fig.untouched && fig.bothHands === 'none shield away plain bare' && fig.drawn === 1 && fig.ink > 0.03 && fig.ink < 0.6 && fig.on && !fig.off && fig.errs.length === 0, JSON.stringify(fig));
+
   // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
   // stops the share of a blow its row says. Steel's row is the game as it was built. A second row, made here and taken
   // away again, proves the row is what is read: on a tap, on the heavy button, out of a sprint and out of a roll.
