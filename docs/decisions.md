@@ -5,6 +5,27 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The gate's foe is drawn a third time, closer to the art; five of the places builder's cards (his taps, 2026-12-14 UTC)
+**The question.** DECISION #2645 (Session 3218; `decisions/2645` on the control room): the gate's foe, drawn again from his note of 11 Dec (flowing cloth, a face, floating). The card's options: **A** "As drawn, named The Hollow" (picked); **B** "As drawn, another name"; **C** "Closer to the art: draw again", its note "Many more and longer strands, paler, the arms lost in them."; **D** "Something else".
+
+Michael: **C**, "Closer to the art: draw again" (2026-12-14, 05:01:28 UTC, a tap, no note).
+
+*Built from it:* Session 3226 draws it a third time from the option's note and puts it to him again; nothing is placed until he answers. *Not answered:* its name (C names none).
+
+Michael: **Looks right**, no note (2026-12-14, 05:49:20 UTC, card `looks/3214-boar`). The boar in the Greywood, Session 3215.
+
+Michael: **Looks right**, no note (2026-12-14, 05:48:00 UTC, card `looks/3221-falls`). The falls broken into strands, Session 3221.
+
+Michael: **Not right** (2026-12-14, 05:48:46 UTC, card `looks/3220-north-wall`, the north wall in blocks, Session 3220), with the note: "The North Door doesn't match concept art. Too Black/Dark. Needs to look like it was carved out of stone, with glowing script / 'code' etched into it"
+
+Michael: **Not right** (2026-12-14, 05:47:03 UTC, card `looks/3222-forge-room`, inside Bram's forge, Session 3222), with the note: "Pretty close, could use a bit more fine tuning."
+
+Michael: **Not right** (2026-12-14, 05:46:38 UTC, card `looks/3224-inn-room`, inside the Hammer and Sheaf, Session 3224), with the note: "Missing a lot of detail relative to the inn art. Also, sound effects should be different indoors. Have the crickets from outside still going."
+
+**How they are read (the places builder's reading, not his words).** The wall's note is about the North Door, not the rock: the Door is to be made carved stone, lighter, with glowing script cut into it, and it is this lane's next piece. The forge wants tuning he has not named; it waits behind the inn, whose note is plainer: more of the art's detail (the great hearth and its blaze, a fuller room). The sound indoors is the systems builder's (`core/audio.js`): the night's crickets should not be heard in a room. All of it is written on the backlog's lines (3.1, 3.11).
+
+*Recorded by the places builder, Session 3226; the issue closed and the six cards set done.*
+
 ### The boar's own fight is next; the heavy row and iron's half stand as built; four verdicts, one with a note (his taps, 2026-12-14 UTC)
 **The questions.** Three cards on the control room, put to him after Session 3217 (armour worn on the head, hands and legs), and four pieces waiting for his eyes. Asked in chat first, "Pass all three as picked, or tap each on your control room?":
 
