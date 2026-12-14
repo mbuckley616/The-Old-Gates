@@ -278,7 +278,7 @@ learnt there is reused by every later region.
 - **3.7 The journal as the whole book.** [interface] The dated lines are here. Add the calendar the world keeps (months,
   market days, feasts) and the index by person and place. Old page: `journal-and-calendar.md`.
 - **3.8 The interface, for immersion.** [interface] The HUD in Oblivion's places; a ledger above the vitals and no combat
-  chatter; the save register with a picture of each save; the pause leaf with the challenge setting; books as open spreads. The pack names a weapon's kind of harm (1.8; his A of 11 Dec) and the shop's card wraps what a thing does, Session 3213.
+  chatter; the save register with a picture of each save; the pause leaf with the challenge setting; books as open spreads. The pack names a weapon's kind of harm (1.8; his A of 11 Dec) and the shop's card wraps what a thing does, Session 3213. A thing is shown before it is worn or bought (his C of 14 Dec, "Both"): you in it on the pack's page, Session 3230 (`ui/figure.js`; `dressed` in `game/state.js`). **Owed to the systems builder:** the thing alone on the shop's card.
 - **3.9 The vale's sound.** [systems] Each place its own bed of sound, music by place and hour. Old page:
   `what-a-place-sounds-like.md`.
 - **3.10 Weather and wildlife.** [places] [bodies] Rain and mist that wet the ground; deer, hares, birds, fish in the river.

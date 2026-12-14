@@ -154,6 +154,15 @@ const SLOT = { weapon: 'weapon', shield: 'shield', torch: 'shield', body: 'body'
 // the places armour is worn. A save from before there were four has the body's alone, and nothing on the rest
 export const WORN = ['body', 'head', 'hands', 'legs'];
 export const wearing = () => WORN.map((s) => ITEMS[S.c.equip[s]]).filter(Boolean);
+/* where a thing goes on you (a torch in the shield's place), and what a body looks like in a set of things (`equip`, as
+   S.c.equip is): the look of what is worn laid over `base`, what the right hand holds, and what the left. recalc
+   dresses you by it, and the pack's figure shows you by it in a thing you have only chosen (ui/figure.js) */
+export const slotOf = (it) => SLOT[it.type] || null;
+export function dressed(equip, base) {
+  const w = ITEMS[equip.weapon], sh = ITEMS[equip.shield], held = handOf(w).two ? null : sh;
+  const spec = Object.assign({ ...base }, ...WORN.map((s) => ITEMS[equip[s]]).filter(Boolean).map((it) => it.look || {}));
+  return { spec, weapon: w ? w.mesh : null, off: held ? held.mesh || 'shield' : null };
+}
 /* a roll costs a tenth more for each heavy piece worn: mail and three of iron, four tenths */
 export const HEAVY = 0.1;
 export function equip(id) {
@@ -205,10 +214,9 @@ export function recalc(look) {
   /* the glide is a prototype: no ordinary game sets this, only a jump-in (game/jumps.js) */
   p.canGlide = !!c.glide;
   if (look) {
-    const wm = w ? w.mesh : null, s = !!shield;
-    /* the body's look first, then what is worn on head, hands and legs over it */
-    const spec = Object.assign({ ...p.base }, ...on.map((it) => it.look || {}));
-    p.weapon = wm; p.shield = s; p.off = held ? held.mesh || 'shield' : null; p.glowBlade = !!(w && w.glow); p.rebuild(spec);
+    /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
+    const d = dressed(c.equip, p.base);
+    p.weapon = d.weapon; p.shield = !!shield; p.off = d.off; p.glowBlade = !!(w && w.glow); p.rebuild(d.spec);
   }
 }
 

@@ -135,6 +135,20 @@
 .pn-detail .pn-stats{margin-bottom:.55em}
 .pn-detail .pn-dv{padding:.14em .1em}
 .pn-detail+.pn-h2{margin-top:.5em}
+/* what the chosen thing does, and beside it you in it (src/ui/figure.js) with what is done with it underneath. The
+   figure takes what height the page has left, and its picture runs a little past its column on both sides. The rows
+   are a line longer beside a figure where a value is long (Handles as), and the two fullest pages, the mace's and the
+   hammer's, had nine pixels to spare: so the button stands under the figure and not under the rows */
+.pn-detail{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.pn-detail>*{flex:none}
+.pn-with{flex:1 1 9.5em;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 10em;grid-template-rows:minmax(0,1fr) auto;gap:0 1em}
+.pn-what{grid-row:1/3;min-width:0;min-height:0;display:flex;flex-direction:column}
+.pn-what .pn-dv>span:first-child{white-space:nowrap}
+.pn-what .pn-dv>.pn-num{text-align:right}
+.pn-what .pn-tell{flex:none;margin:0}
+.pn-figure{position:relative;min-width:0;min-height:0;pointer-events:none}
+.pn-figure canvas{position:absolute;left:-.9em;top:0;width:calc(100% + 2.6em);height:100%}
+.pn-with .pn-acts{justify-content:center;margin:.25em 0 .1em}
 /* seven places in the height of four (Session 3215): what is held and hung on the left, what is worn on the right */
 .pn-worn{flex:none;margin-bottom:.55em;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);column-gap:.8em}
 .pn-slot{display:grid;grid-template-columns:4.1em minmax(0,1fr);gap:.4em;align-items:baseline;padding:.2em .1em;border-bottom:1px dotted var(--pn-hair);cursor:pointer}

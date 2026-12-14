@@ -3,13 +3,14 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain, WORN, HEAVY } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain, WORN, HEAVY, slotOf, dressed } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { handOf } from '../game/moves.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
 import { JUMPS } from '../game/jumps.js';
 import { Save } from '../game/save.js';
+import { makeFigure } from './figure.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
@@ -149,8 +150,18 @@ const statLine = (id) => stats(id).filter((s) => s[0] !== 'Worth').map(([l, v, d
 function invSpread() {
   const el = h('section', 'pn-spread'), L = h('div', 'pn-page pn-l'), R = h('div', 'pn-page pn-r'), list = h('div', 'pn-scroll pn-list');
   const dName = h('div', 'pn-h'), dType = h('div', 'pn-meta'), dDesc = h('p', 'pn-desc'), dStats = h('div', 'pn-stats'), dActs = h('div', 'pn-acts'), dTell = h('p', 'pn-tell');
-  const wornEl = h('div', 'pn-worn'), slots = {}, gold = h('span', 'pn-num');
+  const wornEl = h('div', 'pn-worn'), slots = {}, gold = h('span', 'pn-num'), figure = makeFigure();
   let order = [], sel = null, at = 0, acts = [];
+
+  /* you, in what you wear and with the chosen thing on you or in your hand, though it is not yet worn (his C of
+     14 Dec 2026; ui/figure.js). A thing with no shape of its own shows you as you are. A chosen weapon is out and in
+     the hand; with anything else chosen yours rides where it rides. A thing for the off hand is shown there even when
+     what you hold takes both hands, and the weapon is left out of the figure so that it can be */
+  function dress() {
+    const p = G.player, it = ITEMS[sel], slot = it ? slotOf(it) : null, q = { ...S.c.equip }; if (!p) return;
+    if (slot && slot !== 'charm') { q[slot] = sel; if (slot === 'shield' && handOf(ITEMS[q.weapon]).two) q.weapon = null; }
+    figure.show(dressed(q, p.base), slot === 'weapon');
+  }
 
   const tell = (m) => { dTell.textContent = m; again(dTell, 'is-go'); };
   function consume(id) {
@@ -173,7 +184,7 @@ function invSpread() {
   }
   function detail() {
     const it = ITEMS[sel];
-    clear(dStats); clear(dActs); acts = [];
+    clear(dStats); clear(dActs); acts = []; dress();
     if (!it) { dName.textContent = 'Nothing chosen'; dType.textContent = ''; dDesc.textContent = 'Your pack is empty.'; return; }
     const n = count(sel);
     dName.textContent = it.name;
@@ -218,11 +229,12 @@ function invSpread() {
     add(wornEl, add(row, h('b', null, label), v)); slots[slot] = [row, v];
   }
   add(L, add(h('div', 'pn-head'), h('span', 'pn-h', 'The Pack'), h('span', 'pn-colh', 'worth')), rule(), list, h('p', 'pn-foot', 'Enter, or a second click, uses, wears or reads what is chosen.'));
-  add(R, add(h('div', 'pn-scroll pn-detail'), dName, dType, rule(), dDesc, dStats, dActs, dTell), h('div', 'pn-h2', 'Worn'), wornEl,
+  add(R, add(h('div', 'pn-detail'), dName, dType, rule(), dDesc, add(h('div', 'pn-with'), add(h('div', 'pn-what'), add(h('div', 'pn-scroll'), dStats), dTell), figure.el, dActs)), h('div', 'pn-h2', 'Worn'), wornEl,
     add(h('div', 'pn-purse'), h('b', null, 'Purse'), add(h('span', 'pn-gold'), ico('coin'), gold)));
   add(el, L, R);
   return {
-    el, draw,
+    el, draw, figure,
+    tick(dt) { figure.tick(dt); },
     key(e) {
       if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
         if (order.length) { choose(order[Math.min(order.length - 1, Math.max(0, order.indexOf(sel) + (e.code === 'ArrowDown' ? 1 : -1)))], true); intoView(list, sel); }
@@ -539,7 +551,9 @@ BUILD.book = () => {
     el,
     show(t) { for (const k of TABS) { spreads[k].el.hidden = k !== t; tabEl[k].classList.toggle('is-on', k === t); } el.dataset.tab = t; spreads[t].draw(); },
     draw() { if (spreads[cur]) spreads[cur].draw(); },
-    tick() { spreads.map.tick(); },
+    tick(dt) { const s = spreads[cur]; if (s && s.tick) s.tick(dt); },
+    /* the pack's figure, and letting its body go when the pack is not the open page */
+    figure: spreads.inventory.figure,
     key(e) {
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { const t = TABS[TABS.indexOf(cur) + (e.code === 'ArrowRight' ? 1 : -1)]; if (t) openPanel(t); return true; }
       const s = spreads[cur]; return !!(s && s.key && s.key(e));
@@ -944,6 +958,7 @@ function onLock() {
 export const Panels = {
   settings,
   get current() { return cur; },
+  get figure() { return V.book ? V.book.figure.state : null; },
   init(el) {
     if (root) return;
     root = h('div', 'pn'); root.id = 'panels'; root.innerHTML = DEFS;
@@ -975,11 +990,12 @@ export const Panels = {
     if (cur) {
       if (esc || Input.navBack) goBack();
       else if (G.started && isTab(cur)) { for (const t of TABS) if (Input.pressed(t)) { if (t === cur) closePanel(); else openPanel(t); break; } }
-      if (cur === 'map') V.book.tick();
+      if (cur === 'map' || cur === 'inventory') V.book.tick(dt);
     } else if (mayOpen()) {
       if (esc) openPanel('pause');
       else for (const t of TABS) if (Input.pressed(t)) { openPanel(t); break; }
     }
+    if (cur !== 'inventory' && V.book) V.book.figure.rest();
     if (open || cur) Input.eatPad();
   },
 };
