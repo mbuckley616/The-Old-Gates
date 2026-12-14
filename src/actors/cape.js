@@ -105,41 +105,66 @@ export class Cape {
 }
 
 /* A shroud (backlog 1.11; his note of 11 Dec on the gate's foe: "it needs flowing cloth material ... It should also float
-   a few feet off of the ground"). Sheets of the cloak's kind of cloth, each hung from points on the body's bones, all in
-   one mesh: a ring all round the waist where legs would be, a long fall from the shoulders behind, and a streamer under
-   each forearm. Below a sheet's `tear` row the strips part (no links across them) and each ends at its own length, so
-   the hem is rags. It weighs a third of a cloak and is never still: a slow swell runs up through it, as through
-   something hung in water. o.color is the cloth at the top, o.hem what it fades to at the ends. */
+   a few feet off of the ground"; and his C on #2645, 14 Dec, "Closer to the art: draw again": many more and longer
+   strands, paler, the arms lost in them). Strands of the cloak's kind of cloth, each hung from a point on the body's
+   bones, all in one mesh: a skirt of them all round the waist where legs would be, flaring as it falls; a ring over the shoulders;
+   a long fall from the shoulders behind and another down the breast; a fringe from the back of the hood; and a row hung under
+   each arm from the shoulder to the wrist, so the arms are lost in them. Each strand is two columns of points a few
+   centimetres apart, tapering to a thread at its end, and each ends at its own length from a fixed list, so the same
+   rags hang every time. It weighs a third of a cloak and is never still: a slow swell runs up through it, as through
+   something hung in water, and it streams behind as it drifts. o.color is the cloth at the root, o.hem what it fades
+   to at the ends, o.glow a faint light of its own (the art's wraith is pale light more than cloth). */
 export class Shroud {
   constructor(rig, o = {}) {
     this.rig = rig; this.scale = rig.root.scale.x; this.sheets = []; this.ready = false; this.acc = 0; this.floor = undefined;
-    const rest = rig.rest, ring = (n, y, rx, rz) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return { b: 'hips', at: [Math.sin(a) * rx, y, -Math.cos(a) * rz] }; });
-    const SHEETS = [
-      { pins: ring(16, 1.0, 0.2, 0.16), loop: true, H: 10, len: 0.95, tear: 5 },
-      { pins: [-0.24, -0.16, -0.08, 0, 0.08, 0.16, 0.24].map((x) => ({ b: 'chest', at: [x, 1.47 - 0.6 * x * x, 0.13 - 0.4 * x * x] })), H: 14, len: 1.75, tear: 6, wide: 0.06 },
-      ...['R', 'L'].map((sd) => ({ pins: [0.06, -0.04, -0.14, -0.24].map((dy) => ({ b: 'fore' + sd, at: [(sd === 'R' ? 1 : -1) * 0.2, rest['fore' + sd].y + dy, 0.04] })), H: 8, len: 0.85, tear: 2 })),
-    ];
-    const top = new THREE.Color(o.color || 0xb8b6ae), hem = new THREE.Color(o.hem || 0x3a3a3c), _c2 = new THREE.Color();
-    let n = 0; const idx = [], cols = [];
-    for (const d of SHEETS) {
-      const W = d.pins.length, sh = { ...d, W, o: n, pins: d.pins.map((p) => ({ b: rig.bones[p.b], at: new V3(p.at[0] - rest[p.b].x, p.at[1] - rest[p.b].y, p.at[2] - rest[p.b].z) })) };
-      /* each strip's own length below the tear, by its column, from a fixed list: a seeded look, the same every time */
-      sh.ends = Array.from({ length: W }, (_, i) => d.H - 1 - ((i * 5 + 3) % 4));
-      for (let j = 0; j < d.H; j++) for (let i = 0; i < W; i++) { _c2.copy(top).lerp(hem, Math.pow(j / (d.H - 1), 1.4)); const shd = 0.85 + 0.15 * ((i * 7) % 3) / 2; cols.push(_c2.r * shd, _c2.g * shd, _c2.b * shd); }
-      const cw = d.loop ? W : W - 1;
-      for (let j = 0; j < d.H - 1; j++) for (let i = 0; i < cw; i++) {
-        const i2 = (i + 1) % W;
-        /* below the tear a quad is drawn only within a strip (two columns wide) and only above the strip's end */
-        if (j >= d.tear && (i % 2 === 1 || j >= Math.min(sh.ends[i], sh.ends[i2]))) continue;
-        const k = n + j * W + i, k2 = n + j * W + i2; idx.push(k, k + W, k2, k2, k + W, k2 + W);
+    const rest = rig.rest;
+    /* a strand's root: a point on a bone (in the body's rest space) and the way across it, so its two columns lie side by side */
+    const root = (b, x, y, z, tx, tz) => ({ b, at: [x, y, z], t: [tx, tz] });
+    const ring = (b, n, y, rx, rz, a0 = 0, a1 = Math.PI * 2) => Array.from({ length: n }, (_, i) => { const a = a0 + ((i + 0.5) / n) * (a1 - a0); return root(b, Math.sin(a) * rx, y, -Math.cos(a) * rz, Math.cos(a), Math.sin(a)); });
+    const row = (b, n, x0, x1, y, z, bow = 0) => Array.from({ length: n }, (_, i) => { const x = x0 + (x1 - x0) * (n > 1 ? i / (n - 1) : 0.5); return root(b, x, y - bow * x * x, z, 1, 0); });
+    const arm = (sd) => {
+      const sx = sd === 'R' ? 1 : -1, a = rest['arm' + sd], f = rest['fore' + sd], hd = rest['hand' + sd], out = [];
+      for (let i = 0; i < 12; i++) {
+        const u = i / 11, upper = u < 0.5, y = upper ? a.y - 0.04 + (f.y - a.y + 0.04) * (u * 2) : f.y + (hd.y + 0.03 - f.y) * ((u - 0.5) * 2);
+        out.push(root(upper ? 'arm' + sd : 'fore' + sd, a.x + sx * (0.03 + 0.02 * (i % 2)), y, i % 2 ? 0.035 : -0.03, 0, 1));
       }
-      this.sheets.push(sh); n += W * d.H;
+      return out;
+    };
+    const SHEETS = [
+      { roots: ring('hips', 34, 1.02, 0.21, 0.17), H: 13, len: 1.6, w: 0.036, flare: 2.4 },
+      { roots: ring('chest', 20, 1.45, 0.25, 0.17), H: 12, len: 1.3, w: 0.04, flare: 0.9 },
+      { roots: row('chest', 12, -0.22, 0.22, 1.49, 0.12, 0.6), H: 14, len: 2.1, w: 0.04, flare: 0.6 },
+      { roots: row('chest', 9, -0.15, 0.15, 1.38, -0.13, 0.9), H: 13, len: 1.75, w: 0.038, flare: 0.5 },
+      { roots: ring('head', 12, rest.head.y + 0.07, 0.12, 0.12, Math.PI * 0.38, Math.PI * 1.62), H: 11, len: 1.4, w: 0.035, flare: 0.4 },
+      { roots: arm('R'), H: 9, len: 1.2, w: 0.04 },
+      { roots: arm('L'), H: 9, len: 1.2, w: 0.04 },
+    ];
+    const top = new THREE.Color(o.color || 0xd6d6d2), hem = new THREE.Color(o.hem || 0x8c9098), _c2 = new THREE.Color();
+    let n = 0, m0 = 0; const idx = [], cols = [];
+    for (const d of SHEETS) {
+      const pins = [], W = d.roots.length * 2;
+      for (const r of d.roots) for (const sgn of [-1, 1]) {
+        const b = r.b, at = [r.at[0] + r.t[0] * sgn * d.w / 2, r.at[1], r.at[2] + r.t[1] * sgn * d.w / 2];
+        pins.push({ b: rig.bones[b], at: new V3(at[0] - rest[b].x, at[1] - rest[b].y, at[2] - rest[b].z), out: new V3(r.at[0], 0, r.at[2]).normalize() });
+      }
+      const sh = { ...d, W, o: n, m0, pins };
+      /* each strand's own length, from a fixed list: a seeded look, the same every time. The longest runs the whole
+         length, the shortest a little over half */
+      const span = Math.max(1, Math.floor((d.H - 1) * 0.45));
+      sh.ends = d.roots.map((_, m) => d.H - 1 - (((m + m0) * 7 + 3) % span));
+      for (let j = 0; j < d.H; j++) for (let i = 0; i < W; i++) {
+        const m = i >> 1, f = Math.min(1, j / sh.ends[m]); _c2.copy(top).lerp(hem, Math.pow(f, 1.3));
+        const shd = 0.86 + 0.14 * (((m + m0) * 5) % 4) / 3; cols.push(_c2.r * shd, _c2.g * shd, _c2.b * shd);
+      }
+      /* a quad only within a strand (between its two columns) and only above its end */
+      for (let i = 0; i < W; i += 2) for (let j = 0; j < sh.ends[i >> 1]; j++) { const k = n + j * W + i; idx.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); }
+      this.sheets.push(sh); n += W * d.H; m0 += d.roots.length;
     }
     this.n = n; this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 3);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx);
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    this.mesh = new THREE.Mesh(g, lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
+    this.mesh = new THREE.Mesh(g, lambert({ vertexColors: true, side: THREE.DoubleSide, emissive: new THREE.Color(o.glow || 0x000000) }, { key: 'cape' }));
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
   }
   pin(s, i, out) { const p = s.pins[i]; return out.copy(p.at).applyMatrix4(p.b.matrixWorld); }
@@ -159,23 +184,25 @@ export class Shroud {
     while (this.acc >= 1 / 90) {
       const h = 1 / 90; this.acc -= h;
       for (const s of this.sheets) for (let j = 1; j < s.H; j++) for (let i = 0; i < s.W; i++) {
-        const k = s.o + j * s.W + i, a = k * 3, f = j / (s.H - 1);
+        const k = s.o + j * s.W + i, a = k * 3, m = s.m0 + (i >> 1), f = j / (s.H - 1);
         const vx = (p[a] - q[a]) * 0.985, vy = (p[a + 1] - q[a + 1]) * 0.985, vz = (p[a + 2] - q[a + 2]) * 0.985;
         q[a] = p[a]; q[a + 1] = p[a + 1]; q[a + 2] = p[a + 2];
-        /* the swell: a slow wave up the cloth, out from the body and round it, strongest at the ends */
-        const ph = t * 1.7 - j * 0.55 + i * 1.1 + s.o * 0.3, sw = Math.sin(ph) * 2.4 * f, tw = Math.cos(ph * 0.8 + 1.3) * 1.6 * f;
+        /* the swell: a slow wave up each strand, out from the body and round it, strongest at the ends. A strand's
+           two columns share it, so the strand sways and does not twist */
+        const ph = t * 1.7 - j * 0.55 + m * 2.3, sw = Math.sin(ph) * 2.4 * f, tw = Math.cos(ph * 0.8 + 1.3) * 1.9 * f;
+        /* flaring out from the body's middle as it falls, as the art's tendrils spread over the floor */
+        let fx = 0, fz = 0; if (s.flare) { const dx = p[a] - _h.x, dz = p[a + 2] - _h.z, dl = Math.hypot(dx, dz) || 1; fx = dx / dl * s.flare * f; fz = dz / dl * s.flare * f; }
         /* and it streams behind, as if the thing were always drifting forward through water (the body's back is +z) */
-        p[a] += vx + (_n.x * (sw + 2.2 * f) + _x.x * tw) * h * h; p[a + 1] += vy + (-4.2 + Math.sin(ph * 0.6) * 1.2 * f) * h * h; p[a + 2] += vz + (_n.z * (sw + 2.2 * f) + _x.z * tw) * h * h;
+        p[a] += vx + (_n.x * (sw + 1.4 * f) + _x.x * tw + fx) * h * h; p[a + 1] += vy + (-4.2 + Math.sin(ph * 0.6) * 1.2 * f) * h * h; p[a + 2] += vz + (_n.z * (sw + 1.4 * f) + _x.z * tw + fz) * h * h;
       }
       for (let it = 0; it < 3; it++) {
         for (const s of this.sheets) {
-          const rv = s.len / (s.H - 1) * sc;
+          const rv = s.len / (s.H - 1) * sc, rw = s.w * sc;
           for (let i = 0; i < s.W; i++) { this.pin(s, i, _p); const a = (s.o + i) * 3; p[a] = _p.x; p[a + 1] = _p.y; p[a + 2] = _p.z; }
           for (let j = 1; j < s.H; j++) for (let i = 0; i < s.W; i++) {
             const k = s.o + j * s.W + i; this.link(k - s.W, k, rv, j === 1);
-            /* across: the width it hangs at, a little wider as it falls; below the tear only within a strip */
-            const i2 = i + 1 < s.W ? i + 1 : s.loop ? 0 : -1;
-            if (i2 >= 0 && (j < s.tear || i % 2 === 0)) { this.pin(s, i, _p); this.pin(s, i2, _w); this.link(k, s.o + j * s.W + i2, _p.distanceTo(_w) * (1 + j * (s.wide || 0.03)), false); }
+            /* across a strand: its width, narrowing to a thread at the end */
+            if (!(i & 1)) this.link(k, k + 1, rw * (1 - 0.9 * j / (s.H - 1)), false);
           }
         }
         // off the body: the chest and the hips (there are no legs)
