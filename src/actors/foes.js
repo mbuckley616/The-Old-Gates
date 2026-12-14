@@ -150,7 +150,7 @@ export function buildBoar(o = {}) {
 class WolfAnim {
   constructor(rig, scale, r = Math.random) {
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = scale; rig.root.scale.setScalar(scale);
-    this.phase = r(); this.t = r() * 9; this.pitch = 0; this.fl = 0; this.flv = 0; this.roll = 0; this.hy = 0; this.cr = 0; this.hp = 0; this.np = 0;
+    this.phase = r(); this.t = r() * 9; this.pitch = 0; this.fl = 0; this.flv = 0; this.roll = 0; this.hy = 0; this.cr = 0; this.hp = 0; this.np = 0; this.sw = 0;
     this.hipY = this.b.hips.position.y;
   }
   flinch(dx, dz, k = 1) { if (this.rag) return this.rag.kick(dx, dz, k); this.flv += 4 * k; }
@@ -169,16 +169,25 @@ class WolfAnim {
     const ph = this.phase * TAU, fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);
     const yf = zone.groundAt(s.x + fx * 0.4 * sc, s.z + fz * 0.4 * sc, s.y + 1), yb = zone.groundAt(s.x - fx * 0.4 * sc, s.z - fz * 0.4 * sc, s.y + 1);
     this.pitch = damp(this.pitch, clamp(Math.atan2(yf - yb, 0.8 * sc), -0.5, 0.5), 8, dt);
-    let crouch = 0, headP = 0, neckP = 0, tail = -0.45 + Math.sin(this.t * 1.7) * 0.08, roll = 0, snapK = 22;
+    let crouch = 0, headP = 0, neckP = 0, tail = -0.45 + Math.sin(this.t * 1.7) * 0.08, roll = 0, snapK = 22, swing = 0;
     const A = s.action;
     if (s.mode === 'stagger') { crouch = 0.2; headP = -0.7; neckP = -0.3; tail = -1.1; }
-    else if (A) {
+    else if (A && A.def.pose === 'charge') {
+      /* the boar's run: the head goes down and the haunches gather before it, the head stays down through it with
+         the tusks leading, and after it the beast stands blowing with its head still low */
+      const d = A.def, t = A.t, down = smooth(0.05, d.lunge[0] * 0.7, t) * (1 - smooth(d.lunge[1] + 0.25, d.lunge[1] + 0.85, t)), go = smooth(d.lunge[0] - 0.06, d.lunge[0] + 0.06, t) * (1 - smooth(d.lunge[1] - 0.04, d.lunge[1] + 0.1, t)), blown = smooth(d.lunge[1], d.lunge[1] + 0.2, t) * (1 - smooth(d.dur - 0.3, d.dur, t));
+      crouch = 0.16 * down * (1 - go) + 0.04 * go + Math.sin(this.t * 12) * 0.02 * blown; neckP = -0.85 * down; headP = -0.28 * down + 0.3 * go; tail = 0.55; snapK = 14;
+    } else if (A && A.def.pose === 'hook') {
+      /* the tusks' hook: the head drops and cocks to one side, then is thrown up and across */
+      const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.7, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), rip = smooth(d.hit[0] - 0.1, d.hit[0] + 0.03, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.32, t));
+      crouch = 0.12 * wind - 0.04 * rip; neckP = -0.7 * wind + 0.3 * rip; headP = -0.2 * wind + 0.75 * rip; swing = -0.55 * wind + 0.6 * rip; tail = 0.4; snapK = 30;
+    } else if (A) {
       const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.6, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), snap = smooth(d.hit[0] - 0.1, d.hit[0] + 0.02, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.3, t));
       crouch = 0.17 * wind - 0.05 * snap; headP = -0.4 * wind + 0.55 * snap; neckP = -0.35 * wind + 0.4 * snap; tail = 0.25; snapK = 30;
     } else if (s.alert) { headP = 0.1; neckP = -0.12; tail = 0.05; crouch = 0.03; }
     else if (s.graze) { neckP = -1.9; headP = -0.25; snapK = 3; }
     else if (v < 0.2) { headP = Math.sin(this.t * 0.4) * 0.15 - 0.1; }
-    this.cr = damp(this.cr, crouch, snapK, dt); this.hp = damp(this.hp, headP, snapK, dt); this.np = damp(this.np, neckP, snapK, dt);
+    this.cr = damp(this.cr, crouch, snapK, dt); this.hp = damp(this.hp, headP, snapK, dt); this.np = damp(this.np, neckP, snapK, dt); this.sw = damp(this.sw, swing, snapK, dt);
     this.roll = damp(this.roll, roll, 7, dt);
     this.flv += (-this.fl * 160 - this.flv * 16) * dt; this.fl += this.flv * dt;
     const lie = Math.abs(this.roll) / 1.5;
@@ -190,7 +199,7 @@ class WolfAnim {
     let ly = 0;
     if (s.look) ly = clamp(angDelta(s.yaw, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -0.9, 0.9);
     this.hy = damp(this.hy, ly, 6, dt);
-    b.neck.rotation.set(this.np + this.fl * 0.3, this.hy * 0.5, 0); b.head.rotation.set(this.hp - this.np * 0.6, this.hy * 0.5, 0);
+    b.neck.rotation.set(this.np + this.fl * 0.3, this.hy * 0.5 + this.sw * 0.6, 0); b.head.rotation.set(this.hp - this.np * 0.6, this.hy * 0.5 + this.sw * 0.4, this.sw * 0.5);
     b.tail.rotation.x = tail + Math.sin(ph) * 0.1 * sat(v); b.tail2.rotation.x = tail * 0.4; b.tail.rotation.y = Math.sin(this.t * 3.1) * 0.12 * (s.alert ? 0 : 1);
     const amp = (0.42 + 0.4 * run) * sat(v / 0.7), legs = [['flU', 'flL', 0], ['frU', 'frL', Math.PI * (1 - run) + 0.45 * run], ['hlU', 'hlL', Math.PI], ['hrU', 'hrL', (Math.PI + 0.45) * run]];
     for (const [u, l, off] of legs) {
@@ -217,6 +226,14 @@ const WARDEN = { skin: 0x34323a, skull: true, hairStyle: 'bald', tunic: 0x2a282e
 
 const BITE = { name: 'bite', dur: 1.2, hit: [0.6, 0.74], dmg: 1.0, post: 1.0, lunge: [0.5, 0.72, 2.6], sfx: 'wolf_bark', stop: 0.05, tell: 0.5, range: 3.3, reach: 1.55, arc: 0.95 };
 const LEAP = { name: 'leap', dur: 1.6, hit: [0.8, 0.98], dmg: 1.4, post: 1.6, lunge: [0.72, 0.98, 5.4], sfx: 'wolf_bark', stop: 0.07, tell: 0.72, range: 6.6, minRange: 3.6, reach: 1.7, arc: 0.9, big: true };
+/* the boar's own (backlog 1.11; his A of 14 Dec 2026). Close in, its tusks hook up and across where a wolf bites: a short
+   reach, and more weight than harm. From further off it puts its head down and runs: the line is set before the run
+   and is not changed, it runs on until it is `past` its mark by that many metres or has covered the run's whole
+   length, and it ends winded for a second. So a roll or a step to the side is out of it, and a step or a roll
+   back is not (only a sprint from the moment its head goes down outruns it); a guard holds it at a price, and
+   nothing turns it (`parry`). Every number here is a first guess */
+const HOOK = { name: 'hook', pose: 'hook', dur: 1.15, hit: [0.52, 0.66], dmg: 1.0, post: 1.5, lunge: [0.44, 0.64, 1.7], sfx: 'boar_grunt', stop: 0.06, tell: 0.46, range: 2.6, reach: 1.4, arc: 1.05 };
+const CHARGE = { name: 'charge', pose: 'charge', dur: 3.1, hit: [0.9, 2.1], dmg: 1.5, post: 2.2, lunge: [0.9, 2.1, 12.6], past: 2.4, sfx: 'boar_squeal', stop: 0.1, tell: 0.9, range: 10, minRange: 4.5, reach: 1.15, arc: 0.6, big: true, parry: false };
 const QUAKE = { name: 'quake', dmg: 0.8, post: 1.6, big: true, ground: true, stop: 0.1, parry: false, unblockable: true };
 /* One blow in four is heavy (backlog 1.8; Michael's A on #430). A kind's heavy blow is the move marked `heavy`; where
    it has none in reach, the blow that is in reach is held deeper and lands as an outlaw's chop does beside its cut:
@@ -240,10 +257,11 @@ const KINDS = {
   // no answer up close, which is the way to kill it
   archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3]], idle: 'wander', name: 'Outlaw Archer' },
   /* the Greywood's boar (backlog 1.11; Michael's B on #2634, 11 Dec: "The boar is fine"). Its body is the places
-     builder's; until the systems builder gives it the charge and the tusk's hook, it fights with the wolf's bite and
-     growls with the wolf's voice, and its numbers are a heavier wolf's: stand-ins, all of them. It roots while it is
-     left alone */
-  boar: { hp: 44, power: 9, posture: 42, radius: 0.5, height: 1.07, nose: 1.0, mass: 1.4, walk: 1.2, run: 6.0, fight: 3.0, turn: 7, sight: 18, leash: 55, keep: 3.3, gap: [0.8, 1.8], moves: [BITE], gold: [0, 0], loot: [], idle: 'wander', roots: true, voice: 'wolf_growl', dies: 'wolf_growl', name: 'Boar' },
+     builder's, and its name a stand-in of theirs. Its fight is its own since Session 3225: the hook and the charge
+     above, a grunt and a squeal (core/audio.js), and numbers between a wolf's and the Old Wolf's: more to cut
+     through than a wolf and a harder blow, slower to turn, and it stands further off (`keep`) so that it has the
+     room to run. It leaves nothing yet: what it drops is his to pass first. It roots while it is left alone */
+  boar: { hp: 56, power: 10, posture: 55, radius: 0.5, height: 1.07, nose: 1.0, mass: 1.4, walk: 1.2, run: 6.0, fight: 2.6, turn: 5, sight: 18, leash: 55, keep: 4.6, gap: [1.0, 2.0], moves: [HOOK, CHARGE], gold: [0, 0], loot: [], idle: 'wander', roots: true, voice: 'boar_grunt', cry: 'boar_grunt', dies: 'boar_squeal', name: 'Boar' },
   // game: it does not fight. It runs from what it sees, and comes back when the wood is quiet
   deer: { hp: 22, power: 0, posture: 30, radius: 0.42, height: 1.5, mass: 0.8, walk: 1.2, run: 8.4, fight: 0, turn: 8, sight: 20, leash: 90, keep: 0, gap: [9, 9], moves: [], prey: true, loot: [['venison', 1, 2], ['deer_hide', 0.7]], idle: 'wander', name: 'Deer' },
   dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
@@ -335,6 +353,8 @@ export class Foe extends Actor {
     this.lastHeavy = !!mv.heavy;
     if (mv.heavy) { const th = Math.min(mv.lunge ? mv.lunge[0] : mv.hit[0], mv.hit[0]) - 0.02, ta = Math.max(0, th - 0.12), more = Math.max(0.25, this.heavyTell - mv.tell); a.hold = [ta, th, (th - ta) / (th - ta + more)]; }
     if (mv.lunge) { const room = d - tg.radius - this.radius - (mv.reach ? mv.reach * 0.45 : 0.75 * this.scale); a.lungeK = clamp(room / (mv.lunge[2] * this.scale), 0.12, 1); }
+    /* a run that goes through its mark and `past` it is made at the run's own pace, however near the mark stood */
+    if (mv.past) a.lungeK = 1;
     return a;
   }
   pickMove(d, tg) {
@@ -389,6 +409,14 @@ export class Foe extends Actor {
       const t0 = df.hit ? df.hit[0] : df.loose;
       if (tg && a.t < t0 - 0.1) this.yaw = dampAngle(this.yaw, this.yawTo(tg), this.turn * (a.t < t0 - 0.32 ? 1 : 0.35), dt);
       if (a.hold) a.rate = this.rate * (a.t >= a.hold[0] && a.t < a.hold[1] ? a.hold[2] : 1);
+      /* a run that goes `past` its mark: it is over that many metres beyond the mark, wherever the mark has gone since
+         the line was set, and the rest of the run's stretch is skipped. A mark that keeps ahead of it is run after
+         for the whole stretch */
+      if (df.past && a.t >= df.lunge[0] && a.t < df.lunge[1]) {
+        a.ran = (a.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt;
+        if (a.gone === undefined && tg && (tg.pos.x - this.pos.x) * this.fx + (tg.pos.z - this.pos.z) * this.fz < 0) a.gone = a.ran;
+        if (a.gone !== undefined && a.ran - a.gone >= df.past) a.t = df.lunge[1];
+      }
       const alive = this.runMove(dt);
       if (df.loose && !a.fired && a.t >= df.loose) { a.fired = true; this.shoot(tg, df); }
       if (df.quake && !a.quaked && a.t >= df.hit[1]) { a.quaked = true; this.quake(df); }

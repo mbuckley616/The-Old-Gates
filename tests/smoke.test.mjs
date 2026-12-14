@@ -463,6 +463,36 @@ try {
     heavy.outlaw.share > 0.14 && heavy.outlaw.share < 0.26 && heavy.outlaw.twice === 0 && heavy.outlaw.names === 'f_back,f_chop!,f_slash' && heavy.wolf.share > 0.14 && heavy.wolf.share < 0.26 && heavy.wolf.twice === 0 && heavy.wolf.names === 'bite,bite!+'
     && heavy.plain.secs < 0.7 && heavy.plain.told === 'gold' && heavy.held.secs > 0.95 && heavy.held.secs < 1.25 && heavy.held.told === 'red' && heavy.plain.motes > 10 && heavy.held.motes > 10, JSON.stringify(heavy));
 
+  // the boar's own fight (1.11; his A of 14 Dec 2026): close in its tusks hook, and from a way off it puts its head down and
+  // runs. The run's line is set before it goes and is not changed: it hurts one who stands in it, passes one who rolls
+  // aside, and ends beyond where its mark stood. Between the two it only closes
+  const boar = await page.evaluate(async () => {
+    const { Sound } = await import('/src/core/audio.js'), p = G.player, f = G.foes.find((x) => x.id === 'boar:0'), mate = G.foes.find((x) => x.id === 'boar:1'), out = {};
+    const saw = mate.sight; mate.sight = 0; mate.goal = null; mate.goalT = 99;
+    const pick = (d) => { f.swingN = 1; f.lastHeavy = true; f.last = null; const m = f.pickMove(d, p); return m ? m.name : 'none'; };
+    out.picks = [pick(2), pick(3.6), pick(7)].join(); f.lastHeavy = false;
+    out.voice = [f.k.voice, f.k.cry, f.k.dies, ...f.moves.map((m) => m.sfx)].map((n) => n + (Sound.has(n) ? '' : '?')).join();
+    /* each blow thrown as the boar throws it, on open ground: the run from six metres, the hook from two */
+    const X = f.home.x + 7.5, Z = f.home.z, C = f.moves.find((m) => m.name === 'charge'), H = f.moves.find((m) => m.name === 'hook');
+    const blow = (mv, from, aside) => {
+      f.reset(); f.ai = 'fight'; f.cool = 9; p.hp = p.hpMax; p.stam = p.stamMax; G.go(X + from, Z, 0); G.run(2, 1 / 60);
+      f.pos.set(X, G.Land.heightAt(X, Z), Z); f.yaw = f.yawTo(p); p.yaw = p.yawTo(f); G.cam.yaw = p.yaw;
+      const hp = p.hp, px = p.pos.x, a = f.begin(mv, p, f.dist(p)); let n = 0, yaw = null, bend = 0, top = 0, rolled = false;
+      while (f.act === a && n++ < 400) {
+        if (aside && !rolled && a.t >= mv.lunge[0]) { rolled = true; G.hold('left', true); G.tap('dodge'); }
+        G.run(1, 1 / 60);
+        if (a.t >= mv.lunge[0] && a.t < mv.lunge[1]) { if (yaw === null) yaw = f.yaw; bend = Math.max(bend, Math.abs(f.yaw - yaw)); top = Math.max(top, Math.hypot(f.vel.x, f.vel.z)); }
+      }
+      G.hold('left', false); G.run(20, 1 / 60);
+      return { harm: +(hp - p.hp).toFixed(1), past: +(f.pos.x - px).toFixed(1), bend: +bend.toFixed(3), top: +top.toFixed(1) };
+    };
+    out.stood = blow(C, 6, false); out.aside = blow(C, 6, true); out.hook = blow(H, 2, false);
+    f.reset(); mate.sight = saw; mate.goalT = 1; p.hp = p.hpMax; p.stam = p.stamMax; if (p.mode !== 'move') { p.mode = 'move'; p.mt = 0; } return out;
+  });
+  t.check('a boar hooks close in and from a way off runs a straight line: the run hurts one who stands in it, passes one who rolls aside, and ends past where its mark stood; it has a grunt and a squeal of its own',
+    boar.picks === 'hook,none,charge' && boar.voice === 'boar_grunt,boar_grunt,boar_squeal,boar_grunt,boar_squeal' && boar.stood.harm > 4 && boar.stood.past > 1.5 && boar.stood.bend < 0.02 && boar.stood.top > 8
+    && boar.aside.harm === 0 && boar.aside.past > 1.5 && boar.aside.bend < 0.02 && boar.hook.harm > 2 && boar.hook.harm < boar.stood.harm && boar.hook.past < 0, JSON.stringify(boar));
+
   // an arrow coming the other way (1.6): the outlaws' archer looses one into the open, then one into a guard
   const shot = await page.evaluate(async () => {
     const { Shots } = await import('/src/game/shots.js'), { MOVES } = await import('/src/game/moves.js'), p = G.player, ar = G.foes.find((f) => f.type === 'archer');
