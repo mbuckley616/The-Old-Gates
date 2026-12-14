@@ -498,8 +498,10 @@ function table() {
   /* the third of the four stands back with a bow (1.6) */
   [[-4, 11], [3, 12.5], [-7, 4], [9, 5]].forEach((q, i) => T.push({ id: 'ruin:' + i, kind: i === 2 ? 'archer' : 'bandit', x: r.x + q[0], z: r.z + q[1], shield: i === 3, weapon: i === 3 ? 'sword' : undefined }));
   [[0, 0], [5, -4], [-4, -6]].forEach((q, i) => T.push({ id: 'deer:' + i, kind: 'deer', x: SITES.glade.x + q[0], z: SITES.glade.z + q[1], antlers: !i }));
-  /* two boars rooting among the trees between the glade and the den, inside the wood's ring (1.11) */
-  [[-66, -16, 0.6], [-61, -24, 2.4]].forEach((q, i) => T.push({ id: 'boar:' + i, kind: 'boar', x: d.x + q[0], z: d.z + q[1], yaw: q[2] }));
+  /* two boars rooting between the glade and the den, inside the wood's ring (1.11), in the most open ground of that part
+     of the wood: no trunk, bush or rock within 2.6 m of the line from 28 m east-north-east to either (Session 3227; they
+     stood among the oaks 23 m south-east of here, and the jump to them opened on a trunk with one boar behind it) */
+  [[-79.7, 1, 1.2], [-76.2, -5, 0.9]].forEach((q, i) => T.push({ id: 'boar:' + i, kind: 'boar', x: d.x + q[0], z: d.z + q[1], yaw: q[2] }));
   T.push({ id: 'ruin:chief', kind: 'chief', x: r.x + 0.5, z: r.z + 2.5, yaw: Math.PI, weapon: 'sword' });
   [[-3.5, -44], [4, -66], [-4.5, -92], [3.5, -95], [0, -122], [-5, -148], [5, -151], [-3, -174], [3.4, -180]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
   T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });

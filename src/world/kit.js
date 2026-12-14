@@ -3,7 +3,7 @@
 // tagged with what it is made of so one material can give lime, stone, thatch and timber their own grain.
 import { lambert, U } from '../render/shared.js';
 
-export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window: 5, cloth: 6, script: 7, slab: 8, ember: 9, pane: 10 };
+export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window: 5, cloth: 6, script: 7, slab: 8, ember: 9, pane: 10, carved: 11, etched: 12, gilt: 13 };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3(), _col = new THREE.Color();
 
 export class Mesher {
@@ -138,6 +138,27 @@ export function kitMaterial() {
         vec3 amber = mix(vec3(1.0, 0.5, 0.1), vec3(0.62, 0.3, 1.0), uCorrupt);
         kEm = amber * (0.25 + min(glyph, 1.0) * 2.6) * pulse; diffuseColor.rgb *= 0.25;
       }
+      else if (id > 10.5 && id < 11.5) {
+        /* the North Door's carved stone (Session 3228): great courses, rain streaks down the face, moss on what faces up
+           and in clumps under the joints */
+        vec2 sz = abs(nn.y) > 0.6 ? vec2(2.2, 2.2) : vec2(2.4, 1.15);
+        vec2 q = uv / sz; q.x += floor(q.y) * 0.37; vec2 f = fract(q), cell = floor(q);
+        float tone = texture2D(noiseTex, cell * 0.0731 + 0.37).a, w = 0.03;
+        float mortar = smoothstep(0.0, w, f.x) * smoothstep(1.0, 1.0 - w, f.x) * smoothstep(0.0, w * 2.0, f.y) * smoothstep(1.0, 1.0 - w * 2.0, f.y);
+        float streak = texture2D(noiseTex, vec2(uv.x * 0.35, uv.y * 0.02)).r;
+        diffuseColor.rgb *= (0.8 + 0.34 * tone) * mix(0.42, 1.0, mortar) * (0.9 + 0.2 * n3) * (0.8 + 0.32 * streak);
+        float moss = max(smoothstep(0.3, 0.8, nn.y) * smoothstep(0.3, 0.55, n2), smoothstep(0.6, 0.84, n1 + 0.16 * f.y) * smoothstep(0.32, 0.6, n2));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.16, 0.045) * (0.75 + 0.5 * n3), moss * 0.8);
+      }
+      else if (id > 11.5 && id < 12.5) {
+        /* script cut into the stone: the channel is darker than the stone round it, and only the strokes glow */
+        vec2 g = uv * vec2(2.8, 2.8); vec2 gc = floor(g), gf = fract(g); float r = texture2D(noiseTex, gc * 0.137).r, r2 = texture2D(noiseTex, gc * 0.071 + 0.5).g;
+        float glyph = step(0.22, gf.x) * step(gf.x, 0.78) * step(0.14, gf.y) * step(gf.y, 0.86) * step(0.22, r);
+        glyph = min(glyph * (step(0.55, fract(r * 7.0 + gf.y * (1.0 + floor(r2 * 3.0)))) + step(abs(gf.x - 0.5), 0.07) * step(0.4, r2)), 1.0);
+        float pulse = 0.8 + 0.2 * sin(uTime * 1.1 + wp.y * 0.2 + wp.x * 0.07);
+        kEm = mix(vec3(1.0, 0.52, 0.12), vec3(0.62, 0.3, 1.0), uCorrupt) * glyph * 1.5 * pulse; diffuseColor.rgb *= mix(0.6, 0.2, glyph);
+      }
+      else if (id > 12.5) { kEm = mix(vec3(1.0, 0.55, 0.14), vec3(0.62, 0.3, 1.0), uCorrupt) * 1.1 * (0.85 + 0.15 * sin(uTime * 1.1 + wp.y * 0.2)); diffuseColor.rgb *= 0.3; }
       else if (id > 9.5) { kEm = mix(vec3(0.78, 0.86, 1.0) * 1.1, vec3(0.05, 0.07, 0.14), uNight); diffuseColor.rgb *= 0.2; }
       else if (id > 8.5) { kEm = mix(vec3(1.0, 0.42, 0.08), vec3(0.6, 0.35, 1.0), uCorrupt) * (1.6 + 0.8 * sin(uTime * 9.0 + wp.x * 3.0) * n3); diffuseColor.rgb *= 0.3; }
       kEm += diffuseColor.rgb * vec3(1.0, 0.6, 0.32) * 0.5 * inner;
