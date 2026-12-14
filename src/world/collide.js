@@ -21,7 +21,10 @@ class Zone {
   // a wall from a to b
   wall(ax, az, bx, bz, thick = 0.5, y0, y1) { const dx = bx - ax, dz = bz - az; return this.box((ax + bx) / 2, (az + bz) / 2, Math.hypot(dx, dz) / 2, thick / 2, Math.atan2(-dz, dx), y0, y1); }
   // a floor: a turned box whose top is y (a number, or a function of its own x and z)
-  floor(x, z, hx, hz, yaw, y) { const c = Math.cos(yaw), s = Math.sin(yaw); const f = { x, z, hx, hz, c, s, y, r: Math.hypot(hx, hz) }; this.floors.push(f); return f; }
+  // `high` marks an upper storey. It holds only what stands on it, from a tenth of a metre under it to 0.6 m over it (a foot is set from half a metre up): a body
+  // placed with no height of its own (a jump, a load, a spawn) is put on the floor below, and the camera, which asks for the
+  // ground two metres over its own head, is not lifted through the ceiling of the room beneath
+  floor(x, z, hx, hz, yaw, y, high = false) { const c = Math.cos(yaw), s = Math.sin(yaw); const f = { x, z, hx, hz, c, s, y, r: Math.hypot(hx, hz), high }; this.floors.push(f); return f; }
   remove(it) { it.dead = true; }
 
   groundAt(x, z, feet = 1e9) {
@@ -31,6 +34,7 @@ class Zone {
       const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
       if (Math.abs(lx) > f.hx || Math.abs(lz) > f.hz) continue;
       const y = typeof f.y === 'function' ? f.y(lx, lz) : f.y;
+      if (f.high && (feet < y - 0.1 || feet > y + 0.6)) continue;
       if (y > g && y <= feet + 0.65) g = y;
     }
     return g;
@@ -42,7 +46,7 @@ class Zone {
     for (let pass = 0; pass < 2; pass++) for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
       const a = this.grid.get(cx + ',' + cz); if (!a) continue;
       for (const it of a) {
-        if (it.dead || it.y1 < feet + 0.35 || it.y0 > feet + height) continue;
+        if (it.dead || it.cam || it.y1 < feet + 0.35 || it.y0 > feet + height) continue; /* `cam`: stops the camera's arm and sight, not a body */
         if (it.t === 0) {
           const dx = p.x - it.x, dz = p.z - it.z, rr = r + it.r, d2 = dx * dx + dz * dz;
           if (d2 < rr * rr) { const d = Math.sqrt(d2) || 1e-4, k = (rr - d) / d; p.x += dx * k; p.z += dz * k; hit = true; }
