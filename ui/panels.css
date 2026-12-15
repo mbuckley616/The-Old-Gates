@@ -48,6 +48,11 @@
 .pn-ico{display:inline-flex;flex:none;width:1.15em;height:1.15em}
 .pn-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .pn-scroll{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;margin-right:-1em;padding-right:1em;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(90,65,40,.5) transparent}
+/* a list of rows with more above or below than is seen: a small mark at that edge, which stays there as the rows pass under it
+   (src/ui/panels.js, folds). No word: a mark only */
+.pn-list.is-below{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16' viewBox='0 0 40 16'%3E%3Cellipse cx='20' cy='9' rx='18' ry='7' fill='%23e6d2a2' fill-opacity='.9'/%3E%3Cpath d='M13 5.5l7 6 7-6' fill='none' stroke='%237d2418' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center bottom/2.6em 1.05em}
+.pn-list.is-above{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16' viewBox='0 0 40 16'%3E%3Cellipse cx='20' cy='7' rx='18' ry='7' fill='%23e6d2a2' fill-opacity='.9'/%3E%3Cpath d='M13 10.5l7-6 7 6' fill='none' stroke='%237d2418' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center top/2.6em 1.05em}
+.pn-list.is-above.is-below{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16' viewBox='0 0 40 16'%3E%3Cellipse cx='20' cy='7' rx='18' ry='7' fill='%23e6d2a2' fill-opacity='.9'/%3E%3Cpath d='M13 10.5l7-6 7 6' fill='none' stroke='%237d2418' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center top/2.6em 1.05em,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16' viewBox='0 0 40 16'%3E%3Cellipse cx='20' cy='9' rx='18' ry='7' fill='%23e6d2a2' fill-opacity='.9'/%3E%3Cpath d='M13 5.5l7 6 7-6' fill='none' stroke='%237d2418' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center bottom/2.6em 1.05em}
 .pn-scroll::-webkit-scrollbar{width:7px}
 .pn-scroll::-webkit-scrollbar-track{background:transparent}
 .pn-scroll::-webkit-scrollbar-thumb{background:rgba(90,65,40,.45);border-radius:4px}
