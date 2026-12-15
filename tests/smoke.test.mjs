@@ -209,12 +209,16 @@ try {
     out.jerkin = see(0, 'leather_jerkin'); out.cuffs = see(0, 'hide_gauntlets'); out.greaves = see(0, 'leather_greaves');
     const { wornPiece, buildHuman } = await import('/src/actors/rig.js'), tris = (g) => g.index.count / 3, body = tris(buildHuman(G.player.base).mesh.geometry);
     out.none = Object.keys(St.ITEMS).filter((id) => St.WORN.includes(St.ITEMS[id].type)).filter((id) => { const m = wornPiece({ ...G.player.base, ...St.ITEMS[id].look }, St.ITEMS[id].type), n = m ? tris(m.geometry) : 0; if (m) m.geometry.dispose(); return !(n > 20 && n < body); }).join() || 'none';
+    /* a gauntlet covers the hand and greaves the foot (his A of 15 Dec 2026 and his note on it): the pair alone reaches
+       down past the cuff to the fingers, and the greaves alone reach the ground */
+    const low = (id) => { const m = wornPiece({ ...G.player.base, ...St.ITEMS[id].look }, St.ITEMS[id].type); m.geometry.computeBoundingBox(); const y = m.geometry.boundingBox.min.y; m.geometry.dispose(); return +y.toFixed(2); };
+    out.hand = low('iron_gauntlets'); out.foot = low('leather_greaves');
     G.Panels.close(); G.run(2, 1 / 60); out.off = G.Panels.thing.on;
     if (lent) St.take('old_staff', 1); out.same = St.S.c.gold === gold && JSON.stringify(St.S.c.inv) === inv; out.errs = G.errs.slice(); return out;
   });
-  t.check('the shop’s card shows the chosen thing by itself: a sword and a bow lying along the card, a shield upright, the torch, and a thing of yours on your own page; a hat, a jerkin, gauntlets and greaves stand as they are worn, and every worn thing has such a piece; arrows and a loaf show nothing; no card is cut; it is drawn on the page; nothing is bought or sold by it; it goes when the shop shuts; his list, longer than its page, is marked at the foot and then at the head',
+  t.check('the shop’s card shows the chosen thing by itself: a sword and a bow lying along the card, a shield upright, the torch, and a thing of yours on your own page; a hat, a jerkin, gauntlets and greaves stand as they are worn, the gauntlets with the hand in them and the greaves with the foot, and every worn thing has such a piece; arrows and a loaf show nothing; no card is cut; it is drawn on the page; nothing is bought or sold by it; it goes when the shop shuts; his list, longer than its page, is marked at the foot and then at the head',
     alone.fold === 'below,above,below' && alone.sword === 'sword leans left' && alone.bow === 'bow leans left' && alone.arrows === 'none off nowhere' && alone.hat === 'head upright left' && alone.mine === 'staff leans right' && alone.shield === 'shield upright left' && alone.torch === 'torch leans left' && alone.bread === 'none off nowhere' &&
-    alone.jerkin === 'body upright left' && alone.cuffs === 'hands upright left' && alone.greaves === 'legs upright left' && alone.none === 'none' &&
+    alone.jerkin === 'body upright left' && alone.cuffs === 'hands upright left' && alone.greaves === 'legs upright left' && alone.none === 'none' && alone.hand < 0.82 && alone.foot < 0.06 &&
     alone.drawn === 1 && alone.ink > 0.01 && alone.ink < 0.6 && alone.cut === 'none' && !alone.off && alone.same && alone.errs.length === 0, JSON.stringify(alone));
 
   // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
