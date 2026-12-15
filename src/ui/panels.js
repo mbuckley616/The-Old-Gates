@@ -11,6 +11,7 @@ import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
 import { JUMPS } from '../game/jumps.js';
 import { Save } from '../game/save.js';
 import { makeFigure, makeThing } from './figure.js';
+import { TAKES } from '../game/combat.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
@@ -104,12 +105,19 @@ FAMILY.mace = FAMILY.axe;
 // the kind of harm a weapon does (game/combat.js, harmKind), as the pack names it: the kind alone, and not what any
 // foe makes of it (his A of 11 Dec 2026, the words as he passed them)
 const HARM = { edge: 'an edge', point: 'a point', weight: 'weight', word: 'the word' };
+/* whether two kinds of harm come to the same against every kind of foe (combat.js, TAKES): an edge and a point do, as
+   weight and the word do; an edge and weight do not, for the dead take half of the one and half as much again of the other */
+const harmAlike = (a, b) => Object.values(TAKES).every((t) => (t[a] ?? 1) === (t[b] ?? 1));
 // what a thing does, as rows of [label, value, change against what is worn, unit of the change]
 function stats(id) {
   const it = ITEMS[id], out = [], q = S.c.equip || {};
   const other = (slot) => (q[slot] && q[slot] !== id ? ITEMS[q[slot]] : null), mine = (slot) => q[slot] === id;
   if (it.type === 'weapon') {
-    const o = other('weapon'), sk = it.skill || 'blade', lv = skill(sk); out.push(['Damage', it.dmg, mine('weapon') ? 0 : it.dmg - (o ? o.dmg : FIST)]);
+    /* It is measured against the weapon in your hand only where the two harm alike. A hammer's 9 beside a sword's 13 is
+       less against the living and more against the dead, and "(−4)" in red said only the first, against the very thing
+       Bram lends it for (seen and left in Session 3206). Where they do not harm alike the number stands by itself */
+    const o = other('weapon'), sk = it.skill || 'blade', lv = skill(sk), alike = !o || harmAlike(handOf(it).harm || 'edge', handOf(o).harm || 'edge');
+    out.push(['Damage', it.dmg, mine('weapon') || !alike ? 0 : it.dmg - (o ? o.dmg : FIST)]);
     /* the weapon's number is what it does at skill 50: this is what it does at yours */
     out.push(['In your hand', Math.round(it.dmg * harmK(lv)) + ' (' + SKILLS[sk].name + ' ' + lv + ')']);
     if (it.word && CARVED[it.word]) out.push(['Cut with', CARVED[it.word].name + ', “' + CARVED[it.word].gloss + '”']);
