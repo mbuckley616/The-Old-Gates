@@ -729,6 +729,23 @@ try {
     wraith.picks === 'claws,none,wr_ember,none' && wraith.voice === 'wraith_wail,wraith_sigh,ember_gather,ember_throw' && wraith.stood.flew && wraith.stood.lit && wraith.stood.harm > 4 && wraith.stood.left === 0
     && wraith.ran.flew && wraith.ran.harm === 0 && wraith.guarded.harm < wraith.stood.harm / 2 && wraith.guarded.paid && wraith.near >= 7.5 && wraith.near < 10 && wraith.far <= 12.6 && wraith.far > 7 && wraith.back, JSON.stringify(wraith));
 
+  // a foe that cannot come at its mark (1.8; the list he passed on 14 Dec 2026). The keeper, coming from its ground at
+  // one who stands in the east aisle, wedges on a brazier and a pier fourteen metres short: it gives the fight up and
+  // goes home whole, a shot from that place does not draw it back, and it comes again when its mark steps out
+  const balk = await page.evaluate(async () => {
+    const p = G.player, f = G.foes.find((x) => x.id === 'warden'), out = {}, at = [p.pos.x, p.pos.z], hp = p.hp; const drew = G.noDraw; G.noDraw = true;
+    const rest = G.foes.filter((x) => x !== f && !x.dead), saw = rest.map((x) => x.sight); for (const x of rest) x.sight = 0;
+    G.go(12.5, -185, 0); G.run(2, 1 / 60); f.aggro(); let n = 0;
+    while (!f.off && n++ < 20 * 60) G.run(1, 1 / 60);
+    out.off = f.off && f.ai === 'return'; out.secs = Math.round(n / 60); out.bar = !G.boss; out.gap = Math.round(f.dist(p));
+    f.hp -= 100; f.onHurt(p, { shot: true }, 0, 0); G.run(120, 1 / 60); out.shot = f.ai + ' ' + (f.hp >= f.hpMax);
+    G.run(8 * 60, 1 / 60); out.home = f.ai === 'return' && f.distHome() < 1.3;
+    G.go(0, -186, 0); G.run(10, 1 / 60); out.again = f.ai; out.unhurt = p.hp >= hp;
+    f.reset(); rest.forEach((x, i) => { x.sight = saw[i]; }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; return out;
+  });
+  t.check('a foe that cannot come at its mark gives the fight up: the keeper, wedged, goes home whole; a shot from that place does not draw it back; it comes again when its mark steps out',
+    balk.off && balk.secs >= 8 && balk.secs <= 16 && balk.bar && balk.gap >= 12 && balk.shot === 'return true' && balk.home && balk.again === 'fight' && balk.unhurt, JSON.stringify(balk));
+
   // embers, and what they feed (1.13; his "All as picked" of 15 Dec 2026). Plain blows by the resolver itself, forty of
   // each at Blade 50: warm, the Brand does its 27 and the 6 over the longsword's 21 are the word's, of which the dead take
   // half as much again where they take half of an edge (and their mail a tenth of both); cold, it is the longsword

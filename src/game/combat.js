@@ -58,12 +58,14 @@ export function sweep(att, a) {
 }
 // a burst around a point (a slam's shock, a spell): everyone of the other side inside it and on the ground
 export function blast(att, x, z, r, def, a) {
+  let n = 0;
   for (const o of targets(att)) {
     if (o.dead || o.zone !== att.zone) continue;
     const dx = o.pos.x - x, dz = o.pos.z - z;
     if (dx * dx + dz * dz > (r + o.radius) ** 2 || (def.ground && !o.grounded)) continue;
-    strike(att, o, def, a || { n: ++att.swingN, charge: 1 }, _p.set(o.pos.x, o.pos.y + 1, o.pos.z).clone(), x, z);
+    strike(att, o, def, a || { n: ++att.swingN, charge: 1 }, _p.set(o.pos.x, o.pos.y + 1, o.pos.z).clone(), x, z); n++;
   }
+  return n;
 }
 
 export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.z) {
