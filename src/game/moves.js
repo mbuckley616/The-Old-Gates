@@ -311,6 +311,15 @@ const K = {
     [0.75, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
     [1.08, 0.12, 1.50, -0.02, -0.1, 0.0, -1.0, -1.00, -0.03, 0.04],
     [1.20, 0.19, 1.49, 0.08, -0.1, 0.1, -1.0, -0.90, -0.03, 0.04], rest(1.7)],
+  /* the Wraith's throw (1.11): the hand comes out before it, palm up, and the ember kindles there; it is drawn up and
+     back beside the hood, held a breath, and flung with the whole long arm. The ember leaves at one second */
+  hurl: [
+    [0.00, 0.34, 1.00, -0.20, 0.00, -0.60, -0.80, 0.00, 0.00, 0.00],
+    [0.36, 0.40, 1.14, -0.36, 0.00, 0.90, -0.40, -0.15, 0.04, 0.00],
+    [0.80, 0.46, 1.72, 0.22, 0.20, 0.90, 0.40, -0.85, -0.12, 0.00],
+    [0.94, 0.44, 1.76, 0.26, 0.20, 0.85, 0.50, -0.95, -0.14, 0.00],
+    [1.03, 0.20, 1.50, -0.62, -0.05, 0.10, -1.00, 0.45, 0.22, 0.04],
+    [1.22, 0.10, 1.10, -0.50, -0.05, -0.50, -0.85, 0.55, 0.26, 0.05], end(1.7)],
 };
 // the same move with its wind-up held longer: what a foe does, so that it can be read
 /* A blow from a body far taller than its mark is aimed down at it. The keys are a man's, and a man's thrust is at the
@@ -411,6 +420,15 @@ export const MOVES = {
   // the uncleared: slower still, and they do not stop for a scratch
   d_chop: { keys: slow(K.light3, 0.17, 0.72), dur: 2.0, hit: [0.97, 1.1], dmg: 1.5, post: 2.0, lunge: [0.86, 1.06, 1.3], sfx: 'swing_heavy', stop: 0.08, tell: 0.89, range: 2.4, armor: true, big: true, heavy: true },
   d_sweep: { keys: slow(K.heavy, 0.3, 0.5), dur: 2.0, hit: [0.87, 1.05], dmg: 1.2, post: 1.6, lunge: [0.8, 1.0, 1.4], sfx: 'swing_heavy', stop: 0.07, tell: 0.8, range: 2.6, armor: true },
+  /* the Wraith (1.11; the list he passed on 14 Dec 2026: "it keeps its distance and throws the ember"). Its throw is a
+     shot made of light that falls a little on its way (`fall`), is aimed part of the way ahead of a mark that is
+     moving (`lead`), and bursts `burst` metres about where it lands: so one who stands, or only walks, is caught by it,
+     and one who runs, rolls or raises a guard is not. It is not thrown at a mark inside `minRange`. Its claws are for
+     one who has closed with it: a rake across and a claw brought down, quicker than the Uncleared's blows and lighter,
+     and a blow stops them (no `armor`); the wait after one is `gapK` of the wait after a throw. Every number a first guess */
+  wr_ember: { keys: K.hurl, dur: 1.7, loose: 1.0, dmg: 1.0, post: 1.0, speed: 15, fall: 4, lead: 0.5, burst: 0.9, color: [2.8, 0.85, 0.15], ember: true, dart: true, noHit: true, shot: true, wind: 'ember_gather', sfx: 'ember_throw', stop: 0.05, tell: 0.94, range: 14.5, minRange: 4 },
+  wr_rake: { keys: slow(K.light1, 0.12, 0.6), dur: 1.4, hit: [0.78, 0.92], dmg: 0.9, post: 1.0, lunge: [0.68, 0.9, 1.2], sfx: 'swing_light', stop: 0.05, tell: 0.72, range: 2.4, reach: 1.9, arc: 1.0, gapK: 0.6 },
+  wr_claw: { keys: slow(K.light3, 0.17, 0.62), dur: 1.8, hit: [0.87, 1.0], dmg: 1.2, post: 1.4, lunge: [0.76, 0.96, 1.2], sfx: 'swing_heavy', stop: 0.07, tell: 0.79, range: 2.4, reach: 1.9, arc: 0.9, gapK: 0.6 },
   // the Warden: two hands on a great club
   w_sweep: { keys: slow(K.heavy, 0.3, 0.55, 1.1), dur: 2.3, hit: [1.0, 1.24], dmg: 1.0, post: 2.2, lunge: [0.9, 1.2, 2.2], sfx: 'swing_heavy', stop: 0.1, tell: 0.94, range: 5.2, two: true, armor: true, big: true },
   w_back: { keys: slow(stoop(K.light2, 0.17, 0.3, 0.3, 0.1, 0.06), 0.11, 0.5, 1.15), dur: 1.9, hit: [0.76, 0.96], dmg: 0.9, post: 2.0, lunge: [0.66, 0.9, 2.0], sfx: 'swing_heavy', stop: 0.1, tell: 0.7, range: 5.0, two: true, armor: true, big: true },

@@ -436,6 +436,28 @@ def('undead_groan', 1.6, 0.5, (v, t, p) => {
   tone(v, t, { type: 'sawtooth', f: 84 * p, to: 67 * p, dur: 1.4, a: 0.4, hump: 1, vol: 1, dest: am });
   hiss(v, t, { f: 600, to: 380, q: 2, dur: 1.5, a: 0.5, hump: 1, vol: 0.8 });
 });
+/* the gate's Wraith (1.11): a thin wail that climbs as it turns on you, and a long breath going out of it as it falls;
+   an ember kindling in its hand (the throw's tell, heard), and the throw */
+def('wraith_wail', 1.5, 0.6, (v, t, p) => {
+  const am = trem(v, t, 1.4, 6.5 * j(), 0.3, filt(v, 'bandpass', 1250 * j(), 5), 'sine');
+  tone(v, t, { type: 'sawtooth', f: 392 * p, to: 622 * p, dur: 1.3, a: 0.45, hump: 1, vol: 0.5, dest: am });
+  tone(v, t + 0.05, { type: 'sawtooth', f: 398 * p, to: 610 * p, dur: 1.25, a: 0.5, hump: 1, vol: 0.35, dest: am });
+  hiss(v, t, { f: 2600, to: 4200, q: 3, dur: 1.3, a: 0.5, hump: 1, vol: 0.35 });
+});
+def('wraith_sigh', 1.8, 0.6, (v, t, p) => {
+  const am = trem(v, t, 1.7, 5 * j(), 0.25, filt(v, 'bandpass', 900 * j(), 4), 'sine');
+  tone(v, t, { type: 'sawtooth', f: 520 * p, to: 180 * p, dur: 1.6, a: 0.12, hump: 1, vol: 0.5, dest: am });
+  hiss(v, t, { f: 3200, to: 700, q: 2, dur: 1.7, a: 0.1, hump: 1, vol: 0.6 });
+});
+def('ember_gather', 1.0, 0.2, (v, t, p) => {
+  for (let i = 0; i < 9; i++) hiss(v, t + 0.08 + i * 0.1 * j(), { ft: 'highpass', f: 2600 + i * 260, dur: 0.02, vol: 0.14 + i * 0.03 });
+  tone(v, t, { f: 110 * p, to: 220 * p, dur: 0.95, a: 0.6, hump: 1, vol: 0.14 });
+  hiss(v, t, { buf: 'pink', f: 500, to: 1800, q: 2, dur: 0.95, a: 0.7, hump: 1, vol: 0.4 });
+});
+def('ember_throw', 0.4, 0.15, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 500 * p, to: 2200 * p, q: 1.2, dur: 0.3, a: 0.05, hump: 1, vol: 0.9 });
+  tone(v, t, { f: 180 * p, to: 90, dur: 0.2, vol: 0.2 });
+});
 def('boss_roar', 2, 0.6, (v, t, p) => {
   const am = trem(v, t, 1.9, 19 * j(), 0.7, filt(v, 'lowpass', 560, 1));
   tone(v, t, { type: 'sawtooth', f: 64 * p, to: 44 * p, dur: 1.8, a: 0.25, hump: 1, vol: 0.5, dest: am });
