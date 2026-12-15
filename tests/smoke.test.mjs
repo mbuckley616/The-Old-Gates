@@ -174,8 +174,9 @@ try {
     && fig.shield === 'yours shield away plain bare' && fig.torch === 'yours torch away plain bare' && fig.untouched && fig.bothHands === 'none shield away plain bare' && fig.drawn === 1 && fig.ink > 0.03 && fig.ink < 0.6 && fig.on && !fig.off && fig.errs.length === 0, JSON.stringify(fig));
 
   // the thing alone on the shop's card (his C of 14 Dec 2026, the shop's half; ui/figure.js, makeThing): what the hand would
-  // hold, by itself, on the card of whichever page it was chosen on. A thing with no shape shows nothing. It is a picture:
-  // nothing is bought, sold or taken up by it.
+  // hold, by itself, on the card of whichever page it was chosen on; and what is worn, taken off a body of yours that
+  // wears it (rig.js, wornPiece), standing as it is worn. A thing with no shape shows nothing. It is a picture: nothing
+  // is bought, sold or taken up by it.
   const alone = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'), { SHOPS } = await import('/src/game/quests.js'), out = {}, noDraw = G.noDraw;
     const gold = St.S.c.gold, inv = JSON.stringify(St.S.c.inv), lent = !St.count('old_staff'); if (lent) St.give('old_staff', 1, true);
@@ -193,11 +194,15 @@ try {
       return m.scrollWidth > m.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || d.scrollHeight > d.clientHeight + 1; }).join() || 'none';
     G.Panels.close(); G.run(2, 1 / 60); G.Panels.open('shop', 'barnaby'); G.run(2, 1 / 60);
     out.shield = see(0, 'round_shield'); out.torch = see(0, 'torch'); out.bread = see(0, 'bread');
+    out.jerkin = see(0, 'leather_jerkin'); out.cuffs = see(0, 'hide_gauntlets'); out.greaves = see(0, 'leather_greaves');
+    const { wornPiece, buildHuman } = await import('/src/actors/rig.js'), tris = (g) => g.index.count / 3, body = tris(buildHuman(G.player.base).mesh.geometry);
+    out.none = Object.keys(St.ITEMS).filter((id) => St.WORN.includes(St.ITEMS[id].type)).filter((id) => { const m = wornPiece({ ...G.player.base, ...St.ITEMS[id].look }, St.ITEMS[id].type), n = m ? tris(m.geometry) : 0; if (m) m.geometry.dispose(); return !(n > 20 && n < body); }).join() || 'none';
     G.Panels.close(); G.run(2, 1 / 60); out.off = G.Panels.thing.on;
     if (lent) St.take('old_staff', 1); out.same = St.S.c.gold === gold && JSON.stringify(St.S.c.inv) === inv; out.errs = G.errs.slice(); return out;
   });
-  t.check('the shop’s card shows the chosen thing by itself: a sword and a bow lying along the card, a shield upright, the torch, and a thing of yours on your own page; arrows, a hat and a loaf show nothing; no card is cut; it is drawn on the page; nothing is bought or sold by it; it goes when the shop shuts',
-    alone.sword === 'sword leans left' && alone.bow === 'bow leans left' && alone.arrows === 'none off nowhere' && alone.hat === 'none off nowhere' && alone.mine === 'staff leans right' && alone.shield === 'shield upright left' && alone.torch === 'torch leans left' && alone.bread === 'none off nowhere' &&
+  t.check('the shop’s card shows the chosen thing by itself: a sword and a bow lying along the card, a shield upright, the torch, and a thing of yours on your own page; a hat, a jerkin, gauntlets and greaves stand as they are worn, and every worn thing has such a piece; arrows and a loaf show nothing; no card is cut; it is drawn on the page; nothing is bought or sold by it; it goes when the shop shuts',
+    alone.sword === 'sword leans left' && alone.bow === 'bow leans left' && alone.arrows === 'none off nowhere' && alone.hat === 'head upright left' && alone.mine === 'staff leans right' && alone.shield === 'shield upright left' && alone.torch === 'torch leans left' && alone.bread === 'none off nowhere' &&
+    alone.jerkin === 'body upright left' && alone.cuffs === 'hands upright left' && alone.greaves === 'legs upright left' && alone.none === 'none' &&
     alone.drawn === 1 && alone.ink > 0.01 && alone.ink < 0.6 && alone.cut === 'none' && !alone.off && alone.same && alone.errs.length === 0, JSON.stringify(alone));
 
   // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
