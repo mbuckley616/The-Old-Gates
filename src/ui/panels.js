@@ -31,6 +31,14 @@ const CONTROLS = [
   ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to a foe'], ['X', 'put your weapon away, or draw it'],
   ['E', 'speak, take, use'], ['R', 'drink from the flask'], ['F', 'speak the word of power'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
 ];
+/* The same list for a pad: shown from the press of a pad's button until a key or the mouse is pressed (Input.pad). One
+   list that follows what was last used, and the rows are his (his A of 15 Dec 2026). The letters are an Xbox pad's */
+const PAD_CONTROLS = [
+  ['Left stick', 'move'], ['Right stick', 'look'], ['Press the left stick', 'sprint'], ['A', 'jump'], ['B', 'roll (backstep when standing)'],
+  ['RB', 'strike (three in a chain)'], ['Hold RB, or RT', 'heavy blow (hold longer for more)'],
+  ['LB', 'guard; raise it just as a blow lands to turn it aside'], ['Press the right stick', 'lock on to a foe'], ['Down on the cross', 'put your weapon away, or draw it'],
+  ['X', 'speak, take, use'], ['Y', 'drink from the flask'], ['LT', 'speak the word of power'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],
+];
 // name, x, z, how it sits by its point, and the turn of a name that follows a road or a river
 const LABELS = [
   ['Ashenmoor', -40, 150, 'lb-town lb-nw'], ['The North Door', 60, -436, 'lb-n'], ['The Greywood', 240, -230, 'lb-wood'], ['The Old Watchtower', 540, -130, 'lb-e'],
@@ -697,8 +705,10 @@ BUILD.read = () => {
 // ---------------------------------------------------------------- the pause, and the controls behind it
 BUILD.pause = () => {
   const el = sheet('pn-pause'), said = h('p', 'pn-said'), ctl = h('div', 'pn-ctl'), dl = h('dl', 'pn-controls');
-  let inSub = false, quitting = false;
-  const sub = (on) => { inSub = on; main.hidden = on; said.hidden = on; ctl.hidden = !on; el.classList.toggle('is-wide', on); };
+  let inSub = false, quitting = false, listed = null;
+  /* the rows are written again only when what was last used has changed */
+  const list = () => { if (listed === Input.pad) return; listed = Input.pad; el.classList.toggle('is-pad', listed); dl.textContent = ''; for (const [k, v] of listed ? PAD_CONTROLS : CONTROLS) add(dl, h('dt', null, k), h('dd', null, v)); };
+  const sub = (on) => { inSub = on; if (on) list(); main.hidden = on; said.hidden = on; ctl.hidden = !on; el.classList.toggle('is-wide', on); };
   const items = menu(
     btn('pn-link', 'Resume', closePanel),
     btn('pn-link', 'Settings', () => openPanel('settings')),
@@ -707,7 +717,7 @@ BUILD.pause = () => {
     btn('pn-link', 'Quit to title', () => { if (quitting) return; quitting = true; G.emit('save', true); said.textContent = 'Saved.'; again(said, 'is-go'); setTimeout(() => location.reload(), 250); }),
   );
   const main = add(h('div', 'pn-menu'), ...items);
-  for (const [k, v] of CONTROLS) add(dl, h('dt', null, k), h('dd', null, v));
+  list();
   add(ctl, h('div', 'pn-h2 pn-c', 'Controls'), dl, add(h('div', 'pn-sheetfoot'), btn('pn-btn', 'Back', () => { sub(false); say('ui_tick'); })));
   add(el, h('div', 'pn-title1', 'The Old Gates'), orn('❦'), main, said, ctl, h('p', 'pn-build', buildTag()));
   return {
@@ -715,6 +725,7 @@ BUILD.pause = () => {
     show() { sub(false); said.textContent = ''; said.classList.remove('is-go'); light(items, items[0]); },
     back() { if (!inSub) return false; sub(false); say('ui_tick'); return true; },
     key(e) { if (!inSub) return menuKey(e, items); if (isEnter(e) && !e.repeat) { sub(false); say('ui_tick'); return true; } return false; },
+    tick() { if (inSub) list(); },
   };
 };
 
@@ -1017,6 +1028,7 @@ export const Panels = {
       else if (G.started && isTab(cur)) { for (const t of TABS) if (Input.pressed(t)) { if (t === cur) closePanel(); else openPanel(t); break; } }
       if (cur === 'map' || cur === 'inventory') V.book.tick(dt);
       if (cur === 'shop') V.shop.tick(dt);
+      if (cur === 'pause') V.pause.tick(dt);
     } else if (mayOpen()) {
       if (esc) openPanel('pause');
       else for (const t of TABS) if (Input.pressed(t)) { openPanel(t); break; }
