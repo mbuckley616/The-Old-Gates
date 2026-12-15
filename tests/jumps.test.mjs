@@ -96,6 +96,40 @@ try {
   t.check('in the inn the sound is told a room, its door shut deep in it and open in the doorway, and outside it the open air; a step is on stone on its flags and on timber on its landing',
     heard.deep === '1 shut, stone' && heard.door === '1 open, stone' && /^0 shut, \w+, no room$/.test(heard.road) && heard.landing === '1 shut, wood' && heard.up > 2.5 && heard.errs === 0, JSON.stringify(heard));
 
+  /* a place's own sound (Session 3245): what the game asks of the falls', the camp's and the gate's beds from where you
+     stand, read off the mix it sends; and Bram's hammer, counted off what it asks the sound to play: a ring at each
+     blow from ten metres, none while he has stopped to look at you. No sound plays in a test */
+  const places = await page.evaluate(async () => {
+    const L = await import('/src/world/layout.js'), snd = G.sound, was = Object.getOwnPropertyDescriptor(snd, 'ready'), keep = { ambience: snd.ambience, play: snd.play, music: snd.music, indoors: snd.indoors }, out = {}; let mix = {}, rings = 0;
+    Object.defineProperty(snd, 'ready', { get: () => true, configurable: true }); snd.ambience = (m) => { mix = m; }; snd.play = (n) => { if (n === 'anvil') rings++; }; snd.music = () => {}; snd.indoors = () => {};
+    G.jump('forge'); G.run(30, 1 / 60); const p = G.player, b = G.folk.find((f) => f.gesture === 'hammer');
+    const at = (x, z) => { G.go(x, z, 0); p.vel.set(0, 0, 0); G.run(90, 1 / 60); return ['falls', 'camp', 'gate'].map((k) => mix[k].toFixed(2)).join(' '); };
+    const count = (d) => { G.go(b.pos.x - d, b.pos.z, 0); p.vel.set(0, 0, 0); G.run(30, 1 / 60); rings = 0; G.run(600, 1 / 60); return rings; };
+    out.ten = count(10); out.three = count(3);
+    out.village = at(-40, 150); out.falls = at(-128, -420); out.camp = at(L.SITES.camp.x, L.SITES.camp.z); out.road = at(60, L.SITES.gate.z + 100); out.door = at(60, L.SITES.gate.z + 1);
+    Object.assign(snd, keep); Object.defineProperty(snd, 'ready', was); out.errs = G.errs.length;
+    return out;
+  });
+  const num = (s) => s.split(' ').map(Number), [fF, , fG] = num(places.falls), [cF, cC, cG] = num(places.camp), [, rC, rG] = num(places.road), [, , dG] = num(places.door);
+  t.check('each place has its own sound: none of them in the village; the falls at their foot and no gate there; the camp’s canvas in the camp, with the gate’s hum under it; the hum alone a hundred metres down the road, and whole at the door; Bram’s anvil rings at each blow from ten metres and not while he looks at you',
+    places.village === '0.00 0.00 0.00' && fF > 0.75 && fG === 0 && cF === 0 && cC === 1 && cG > 0.6 && cG < 0.85 && rC === 0 && rG > 0.3 && rG < 0.45 && dG > 0.95 && places.ten >= 8 && places.ten <= 10 && places.three === 0 && places.errs === 0, JSON.stringify(places));
+
+  /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
+     hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
+     over twelve thousand steps, with room to spare: by night the vale has no whistle, no B natural (the sixth is
+     flattened) and a harp well down; at dawn the whistle has far more of it than at noon. The village late has no
+     tune and goes slower; in the evening it has more tune than by day. */
+  const hours = await page.evaluate(() => {
+    const N = 12000, pc = (n) => ((n % 12) + 12) % 12, mean = (a) => a.reduce((s, r) => s + r[1], 0) / Math.max(a.length, 1), out = {};
+    const vale = (h, night) => { const V = G.sound.audition('vale', N, h, night), harp = V.filter((r) => r[0] === 'harp' && r[1] > 52); return { whistle: V.filter((r) => r[0] === 'whistle').length, harp: +mean(harp).toFixed(1), bNat: V.filter((r) => pc(r[1]) === 11).length, n: V.length }; };
+    const village = (h) => { const V = G.sound.audition('village', N, h, h > 18 || h < 6 ? 1 : 0); return { whistle: V.filter((r) => r[0] === 'whistle').length, slow: +(V.filter((r) => r[3] > 1).length / Math.max(V.length, 1)).toFixed(2), n: V.length }; };
+    out.noon = vale(12, 0); out.night = vale(3, 1); out.dawn = vale(6.5, 0); out.day = village(12); out.eve = village(19.5); out.late = village(23); out.errs = G.errs.length;
+    return out;
+  });
+  t.check('the music goes by the hour: by night the vale’s has no whistle, no B natural and its harp well down, and at dawn the whistle has far more of it than at noon; the village late has no tune and goes slower, and in the evening has more tune than by day',
+    hours.noon.whistle > 50 && hours.noon.bNat > 50 && hours.night.whistle === 0 && hours.night.bNat === 0 && hours.night.n > 200 && hours.night.harp < hours.noon.harp - 5 && hours.dawn.whistle > hours.noon.whistle * 1.8 &&
+    hours.day.whistle > 200 && hours.day.slow === 0 && hours.late.whistle === 0 && hours.late.slow === 1 && hours.late.n > 200 && hours.eve.whistle > hours.day.whistle * 1.2 && hours.errs === 0, JSON.stringify(hours));
+
   /* a named foe's blows land (his note of 10 Dec 2026: the Warden's lunge and its backhand passed over your head, and
      had since the game began). Each blow of the vale's three named foes is begun as the foe begins it, from the near
      and from the far of its reach, at one standing still before it. Its weapon must meet the body: the slam's quake is

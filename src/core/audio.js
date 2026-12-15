@@ -7,7 +7,7 @@
 //
 // A voice is one sounding thing (a footfall, a harp note, a bird's call): a gain node, the sources that feed it and
 // the time it ends. At most MAX_VOICES sound at once; the one nearest its end is faded out to make room.
-// Sound effects are recipes over three primitives (tone, hiss, pluck). Ambience is six looped beds with random
+// Sound effects are recipes over three primitives (tone, hiss, pluck). Ambience is nine looped beds with random
 // events on top; music is six generative moods. Events and music are scheduled from update(dt) on the audio clock.
 
 const MAX_VOICES = 24;
@@ -15,21 +15,36 @@ const LOOKAHEAD = 0.2;                                   // seconds of music sch
 const MAX_DIST = 90;                                     // metres: a positioned sound further off is not played
 const TRIM = { sfx: 0.9, music: 0.85, ambience: 0.7 };   // a bus's gain when its volume setting is 1
 const BUS_KEYS = ['sfx', 'music', 'ambience'];
-const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'fire'];
+const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'fire', 'falls', 'camp', 'gate'];
 
 let ctx = null, master = null, reverb = null, NOISE = null, whistleWave = null, failed = false, warned = false;
 const bus = {}, cache = {}, voices = [], lastPlay = {};
 const vol = { master: 0.8, sfx: 0.9, music: 0.7, ambience: 0.8 };
 const ear = { x: 0, y: 0, z: 0, yaw: 0 };
-const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0 };
+const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0, falls: 0, camp: 0, gate: 0 };
 let moodWant = 'none';
+/* The hour, for the music (Session 3246; the list he passed on 15 Dec: "then music by the hour"): how much of each
+   part of the day there is in it, 0 to 1. `night` is the sky's own, as the crickets and the birds have it, so the
+   three agree. `dawn` is first light until the day is up. `eve` is the inn's hours in the village and `late` its
+   sleeping ones. The open air's music reads night and dawn, the village's eve and late (tickVale, tickVillage).
+   The hours themselves are first guesses */
+const HOUR = { h: 12, night: 0, dawn: 0, eve: 0, late: 0 };
+function setHour(h, night) {
+  const up = (a, b) => clamp((h - a) / (b - a), 0, 1);
+  HOUR.h = h; HOUR.night = clamp(night, 0, 1);
+  HOUR.dawn = up(4.75, 5.75) * (1 - up(7.5, 9));
+  HOUR.eve = up(16.5, 17.5) * (1 - up(21.5, 22.5));
+  HOUR.late = h >= 12 ? up(21.5, 22.5) : 1 - up(4.5, 5.5);
+}
+// a check's ear: while set, the four instruments of the title, the vale and the village tell it their notes and sound nothing (Sound.audition)
+let tap = null;
 /* A room (Session 3237; his note of 14 Dec on the inn: "sound effects should be different indoors"). What belongs to
    the open air (OUTSIDE) reaches you through the wall: `level` of it, and little above `tone` Hz, so that the crickets
    and the birds stay outside while the wind's body, the river and an owl come through. The room's door swings in when
    you are near it, and while it stands open more comes in by the doorway, the crickets with it. And the room answers
    what sounds in it: `wet` of every effect, in an echo `secs` long. Every number here is a first guess */
 const ROOM = { shut: { level: 0.3, tone: 700 }, open: { level: 0.65, tone: 3600 }, wet: 3.5, secs: 0.5 };
-const OUTSIDE = ['wind', 'birds', 'river', 'night'];
+const OUTSIDE = ['wind', 'birds', 'river', 'night', 'falls', 'camp', 'gate'];
 const place = { room: 0, open: 0, sent: '' };
 let walls = null, thru = null, outSend = null, roomIn = null;
 function applyPlace() {
@@ -315,6 +330,12 @@ def('block', 0.25, 0.08, (v, t, p) => {
   tone(v, t, { type: 'triangle', f: 540 * p, dur: 0.05, vol: 0.2 });
   hiss(v, t, { f: 1500 * j(), q: 2, dur: 0.04, vol: 0.9 });
   tone(v, t, { f: 1900 * p, dur: 0.07, vol: 0.05 });
+});
+/* Bram's hammer on the iron (Session 3245): the blow's knock, and the anvil ringing after it */
+def('anvil', 0.8, 0.22, (v, t, p) => {
+  ring(v, t, 2350 * p, [1, 1.47, 2.09, 2.83], 0.55, 0.16);
+  tone(v, t, { f: 330 * p, to: 170, dur: 0.05, vol: 0.4 });
+  hiss(v, t, { f: 2100 * j(), q: 1.4, dur: 0.03, vol: 0.6 });
 });
 def('parry', 0.9, 0.3, (v, t, p) => {
   ring(v, t, 1760 * p, [1, 2.01, 2.74, 3.76], 0.7, 0.14);
@@ -611,8 +632,38 @@ function buildFire(root) {
   const roar = gainTo(0.5, root);
   return [loopSrc(cache.crackle, biq('bandpass', 2400, 0.5, gainTo(0.9, root))), loopSrc(NOISE.brown, biq('lowpass', 420, 0.4, roar)), lfo(0.37, 0.12, roar.gain), lfo(1.3, 0.06, roar.gain)];
 }
+/* A place's own sound (Session 3245; the list he passed on 15 Dec: "each place its own, the falls, the forge at work,
+   the Crown's camp, the gate heard over the hill"). Three more beds, each asked by how far you stand from its place
+   (game/play.js). The forge's is no bed: it is Bram's hammer, an effect at each blow he strikes (`anvil`).
+   The falls: the weight of the water under the hiss of its spray, each swelling slowly and not together. */
+function buildFalls(root) {
+  const low = biq('lowpass', 420, 0.4, gainTo(0.9, root)), spray = biq('bandpass', 2600, 0.5, gainTo(0.3, root)), mid = biq('bandpass', 900, 0.6, gainTo(0.5, root));
+  return [loopSrc(NOISE.brown, low), loopSrc(NOISE.white, spray, 0.9), loopSrc(NOISE.pink, mid, 1.1), lfo(0.11, 70, low.frequency), lfo(0.17, 400, spray.frequency), lfo(0.07, 0.08, root.gain)];
+}
+/* The Crown's camp: its canvas and its banners in the wind, a flutter that comes and goes, and now and then a tent's
+   wall snapping taut or a guy rope taking the strain (`slap`). */
+function buildCamp(root) {
+  const flut = gainTo(0.5, root), cloth = biq('bandpass', 520, 0.8, flut);
+  return [loopSrc(NOISE.pink, cloth, 0.8), lfo(7.3, 0.2, flut.gain), lfo(11.9, 0.11, flut.gain), lfo(0.13, 0.18, flut.gain), lfo(0.31, 120, cloth.frequency)];
+}
+/* The gate, from outside: the hum under the ground coming up through the hill. The hall's own notes (buildCave), the
+   lowest left out since no small speaker carries it, each doubled a little off itself so that it throbs, slowly. */
+function buildGate(root) {
+  const hum = gainTo(0.5, root), out = [];
+  for (const [f, level] of [[73.6, 0.5], [74.5, 0.4], [110.3, 0.3], [111.5, 0.22], [147.2, 0.07], [220.6, 0.035]]) { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gainTo(level, hum)); o.start(); out.push(o); }
+  out.push(loopSrc(NOISE.brown, biq('lowpass', 140, 0.5, gainTo(0.5, root))), lfo(0.05, 0.1, hum.gain));
+  return out;
+}
 
 // Each event plays at `t` and returns the seconds until the next.
+function slap(L, t) {
+  const pan = rnd(-0.8, 0.8);
+  if (Math.random() < 0.3) { const f = rnd(190, 260); chirps(L, t, [[0, f, f * 1.12, 0.16], [0.2, f * 1.1, f * 0.94, 0.22]], rnd(0.05, 0.09), pan); return rnd(4, 11); }
+  const v = voice(L, t, 0.4, { pan });
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 1500 * j(), to: 420, dur: 0.09, vol: rnd(0.35, 0.7), a: 0.002 });
+  hiss(v, t + 0.05, { buf: 'pink', f: 600 * j(), q: 0.7, dur: 0.28, vol: 0.14, a: 0.04, hump: 1 });
+  return rnd(2, 8);
+}
 function gust(L, t) {
   if (!L.srcs) return 1;
   const s = Math.random(), tc = rnd(0.7, 1.8);
@@ -657,6 +708,12 @@ const AMB = {
   night: { level: 0.5,  wet: 0.25, build: buildNight, event: owl, clock: 9 },
   cave:  { level: 0.6,  wet: 0.8,  build: buildCave, event: drip, clock: 2 },
   fire:  { level: 0.55, wet: 0.06, build: buildFire },
+  /* first guesses, all three, set by the meter: the falls at their foot 6 dB over the river on its bank and under a
+     blow landing; the camp's canvas level with the river; the gate at its door level with the hum inside it, so that
+     going in is no step down */
+  falls: { level: 0.17, wet: 0.2,  build: buildFalls },
+  camp:  { level: 0.2,  wet: 0.05, build: buildCamp, event: slap, clock: 2 },
+  gate:  { level: 0.055, wet: 0.5, build: buildGate },
 };
 
 function applyAmbience() {
@@ -693,18 +750,21 @@ const deg = (d, scale, root) => root + 12 * Math.floor(d / 7) + scale[((d % 7) +
 const dor = (d, root = 62) => deg(d, DOR, root);
 
 function harp(m, t, midi, level, pan = 0) {
+  if (tap) { tap('harp', midi); return; }
   t += Math.random() * 0.012;
   pluck(voice(m, t, 2.7, { pan }), t, midi, level * rnd(0.85, 1));
 }
 
 // Strings: two detuned saws a note, through a low-pass. Long with slow edges it is a pad; short, a bowed note.
 function pad(m, t, midis, dur, level, o = {}) {
+  if (tap) { for (const n of midis) tap('pad', n); return; }
   const v = voice(m, t, dur), g = gainTo(0, v.out), lp = biq('lowpass', o.cut || 850, 0.6, g);
   swell(g.gain, t, dur, level / Math.sqrt(midis.length * 2), o.a ?? dur * 0.4, o.r ?? dur * 0.45);
   for (const n of midis) for (const det of [-7, 7]) sus(v, t, dur, 'sawtooth', mtof(n), det + rnd(-2, 2), 1, lp);
 }
 
 function drone(m, t, midi, dur, level) {
+  if (tap) { tap('drone', midi); return; }
   const v = voice(m, t, dur), f = mtof(midi), g = gainTo(0, v.out);
   swell(g.gain, t, dur, level, dur * 0.3, dur * 0.4);
   sus(v, t, dur, 'sine', f, 0, 1, g); sus(v, t, dur, 'sine', f * 2, 4, 0.35, g); sus(v, t, dur, 'sine', f * 3, -3, 0.12, g);
@@ -714,6 +774,7 @@ function drone(m, t, midi, dur, level) {
 // A tin whistle: a near-sine with a little breath, a cut from above (`cut`, a MIDI note) or a small scoop into
 // the note, and vibrato that arrives late, as a player's does.
 function whistle(m, t, midi, dur, level, cut = 0) {
+  if (tap) { tap('whistle', midi); return; }
   const v = voice(m, t, dur + 0.2, { pan: 0.12 }), f = mtof(midi), o = ctx.createOscillator(), g = gainTo(0, v.out);
   o.setPeriodicWave(whistleWave);
   o.frequency.setValueAtTime(cut ? mtof(cut) : f * 0.975, t);
@@ -791,6 +852,11 @@ function tickTitle(m, t, i) {
 
 // vale — the open air. One short harp figure from a small set, then a long rest; the centre drifts between D
 // (Dorian) and G (Mixolydian: the same notes, the figure moved a fourth). Sometimes the whistle takes the figure.
+// By the hour (HOUR): at night a figure is `dark`, an octave down with the sixth flattened (D Aeolian, and G minor
+// when the centre is G), the harp alone, and the rest after it longer by NIGHT_REST; the strings under it are darker
+// too. At dawn the whistle takes the figure far more often, and the harp plays it an octave up nearly half the time.
+// Between, each figure is one or the other by the share of night or dawn in the hour, so dusk is the two mixed.
+const NIGHT_REST = 1.7;
 const VALE_FIGS = [                                      // [step, degree from D4]
   [[0, 0], [1, 4], [2, 7], [4, 8], [6, 7], [9, 4]],
   [[0, 7], [2, 6], [3, 4], [6, 3], [8, 4]],
@@ -806,8 +872,8 @@ function tickVale(m, t, i) {
   const s = m.s;
   if (i === 0) { s.c = 0; s.wait = 3; s.pad = 0; }
   if (i >= s.pad) {
-    const r = s.c ? -4 : 0;
-    if (Math.random() < 0.75) pad(m, t, [dor(r, 50), dor(r + 4, 50), dor(r + 8, 50)], 11, 0.11, { cut: 720 });
+    const r = s.c ? -4 : 0, dark = Math.random() < HOUR.night, n = (k) => deg(r + k, dark ? AEO : DOR, 50);
+    if (Math.random() < (dark ? 0.9 : 0.75)) pad(m, t, [n(0), n(4), n(8)], 11, 0.11, { cut: dark ? 520 : 720 });
     s.pad = i + irnd(20, 28);
   }
   if (!s.ph && --s.wait <= 0) {
@@ -815,37 +881,45 @@ function tickVale(m, t, i) {
     let notes = pick(VALE_FIGS);
     if (notes === s.last) notes = pick(VALE_FIGS);
     s.last = notes;
-    const wh = Math.random() < 0.12, up = !wh && Math.random() < 0.2 ? 7 : 0;
-    s.ph = { notes, wh, at: i, shift: s.c ? (Math.random() < 0.5 ? 3 : -4) : up, len: notes[notes.length - 1][0] + 2 };
-    if (Math.random() < 0.5) harp(m, t, dor(s.c ? -4 : 0, 50), 0.3);
+    const dawn = Math.random() < HOUR.dawn, dark = !dawn && Math.random() < HOUR.night;
+    const wh = !dark && Math.random() < (dawn ? 0.4 : 0.12), up = !wh && !dark && Math.random() < (dawn ? 0.45 : 0.2) ? 7 : 0;
+    s.ph = { notes, wh, dark, at: i, shift: dark ? (s.c ? -4 : -7) : s.c ? (Math.random() < 0.5 ? 3 : -4) : up, len: notes[notes.length - 1][0] + 2 };
+    if (Math.random() < 0.5) harp(m, t, deg(s.c ? -4 : 0, dark ? AEO : DOR, 50), 0.3);
   }
   const ph = s.ph;
   if (!ph) return;
   const rel = i - ph.at;
   ph.notes.forEach(([at, d], k) => {
     if (at !== rel) return;
-    const midi = dor(d + ph.shift), len = (k + 1 < ph.notes.length ? ph.notes[k + 1][0] : at + 3) - at;
+    const midi = deg(d + ph.shift, ph.dark ? AEO : DOR, 62), len = (k + 1 < ph.notes.length ? ph.notes[k + 1][0] : at + 3) - at;
     if (!ph.wh) harp(m, t, midi, rnd(0.24, 0.34), rnd(-0.35, 0.35));
     else if (len > 0) whistle(m, t, midi + 12, len * m.step * 0.9, 0.06);
   });
-  if (rel >= ph.len) { s.ph = null; s.wait = Math.random() < 0.15 ? irnd(30, 55) : irnd(7, 22); }
+  if (rel >= ph.len) { s.ph = null; s.wait = Math.round((Math.random() < 0.15 ? irnd(30, 55) : irnd(7, 22)) * (ph.dark ? NIGHT_REST : 1)); }
 }
 
 // village — a 6/8 lilt in G. The harp keeps the bar (bass, third, fifth); the whistle plays four bars of a tune
 // made as it goes — chord notes on the two beats, steps between — then rests a while.
+// By the hour (HOUR): in the evening, the inn's hours, the tune rests less and the harp fills every bar. Late, the
+// village sleeps: eight bars at a time are `late`, slower by LATE_SLOW, the harp on the bar alone and half the time
+// its answer, the strings darker, and no tune at all.
+const LATE_SLOW = 1.3;
 const VILLAGE_CH = [-4, -1, -4, -5, -4, -1, 0, -4];      // G C G F | G C Dm G
 const JIGS = [[0, 2, 3, 5], [0, 1, 2, 3, 5], [0, 3], [0, 2, 3, 4, 5], [0, 3, 4, 5], [0, 2, 3]];
 function tickVillage(m, t, i) {
   const s = m.s, st = i % 6, bar = (i - st) / 6, r = VILLAGE_CH[bar % 8], n = (k) => deg(r + k, DOR, 50);
   if (i === 0) { s.rest = 2; s.tune = 0; s.d = 4; }
+  if (st === 0 && bar % 8 === 0) { s.late = Math.random() < HOUR.late; m.k = s.late ? LATE_SLOW : 1; if (s.late) s.tune = 0; }
+  const late = s.late, step = m.step * (m.k || 1);
   if (st === 0) {
-    if (bar % 2 === 0) pad(m, t, [n(7), n(11)], m.step * 14, 0.08, { cut: 950 });
-    if (s.tune > 0) { if (--s.tune === 0) s.rest = irnd(3, 7); } else if (--s.rest <= 0) s.tune = 4;
+    if (bar % 2 === 0) pad(m, t, [n(7), n(11)], step * 14, 0.08, { cut: late ? 700 : 950 });
+    if (late) s.rest = 2;
+    else if (s.tune > 0) { if (--s.tune === 0) s.rest = Math.random() < HOUR.eve ? irnd(1, 3) : irnd(3, 7); } else if (--s.rest <= 0) s.tune = 4;
     s.rh = pick(JIGS);
   }
-  if (st === 0) harp(m, t, n(0), 0.34, -0.2);
-  else if (st === 3) harp(m, t, n(11), 0.22, 0.2);
-  else if ((st === 2 || st === 5) && Math.random() < 0.75) harp(m, t, n(st === 2 ? 9 : 7), 0.16, 0.25);
+  if (st === 0) harp(m, t, n(0), late ? 0.26 : 0.34, -0.2);
+  else if (st === 3) { if (!late || Math.random() < 0.5) harp(m, t, n(11), late ? 0.15 : 0.22, 0.2); }
+  else if (!late && (st === 2 || st === 5) && Math.random() < (Math.random() < HOUR.eve ? 1 : 0.75)) harp(m, t, n(st === 2 ? 9 : 7), 0.16, 0.25);
   if (s.tune <= 0 || !s.rh.includes(st) || (s.tune === 1 && st > 3)) return;
   const strong = st % 3 === 0, last = s.tune === 1 && st === 3;
   let d = s.d;
@@ -856,7 +930,7 @@ function tickVillage(m, t, i) {
   } else d += pick([-1, 1, 1, -1, 2, -2]);
   s.d = d = clamp(d, 0, 9);
   const k = s.rh.indexOf(st), len = last ? 3 : (k + 1 < s.rh.length ? s.rh[k + 1] : 6) - st;
-  whistle(m, t, dor(d, 74), len * m.step * 0.9, 0.07, strong && Math.random() < 0.3 ? dor(d + 1, 74) : 0);
+  whistle(m, t, dor(d, 74), len * step * 0.9, 0.07, strong && Math.random() < 0.3 ? dor(d + 1, 74) : 0);
 }
 
 // combat and boss — 6/8 in D Aeolian. A bodhrán, low strings lilting on the chord, one slow upper voice leaning
@@ -924,7 +998,7 @@ function setMood(cut) {
   const now = ctx.currentTime;
   for (const k of MOOD_KEYS) {
     const m = MOODS[k], on = k === moodWant;
-    if (on && !m.on) { m.i = 0; m.s = {}; m.next = now + 0.1; }
+    if (on && !m.on) { m.i = 0; m.s = {}; m.k = 1; m.next = now + 0.1; }
     if (on !== m.on || (cut && !on)) m.in.gain.setTargetAtTime(on ? 1 : 0, now, cut && !on ? CUT : 0.8);
     m.on = on;
   }
@@ -935,7 +1009,7 @@ function tickMusic(now) {
     const m = MOODS[k];
     if (!m.on) continue;
     if (m.next < now - 0.05) m.next = now + 0.05;        // the frame loop slept: do not replay what was missed
-    for (let guard = 0; m.next < now + LOOKAHEAD && guard < 12; guard++) { m.tick(m, m.next, m.i++); m.next += m.step; }
+    for (let guard = 0; m.next < now + LOOKAHEAD && guard < 12; guard++) { m.tick(m, m.next, m.i++); m.next += m.step * (m.k || 1); }
   }
 }
 
@@ -1013,10 +1087,23 @@ export const Sound = {
     });
   },
 
+  /* The hour of the day, 0 to 24, and how much of night the sky has in it: the music's (HOUR, above). */
+  hour(h, night) { safe(() => setHour(((num(h, 12) % 24) + 24) % 24, num(night, 0))); },
+  /* A check's ear, since no sound plays in a test: what the title, the vale or the village would play over `steps`
+     steps at that hour, as [instrument, MIDI note, step, how slow] rows, with nothing sounded and the hour put back. */
+  audition(mood, steps, h, night) {
+    const M = MOODS[mood], out = [], was = { ...HOUR };
+    if (!M || !['title', 'vale', 'village'].includes(mood)) return out;
+    const m = { ...M, s: {}, k: 1 }; let at = 0;
+    setHour(h, night); tap = (what, midi) => out.push([what, midi, at, m.k]);
+    try { for (at = 0; at < steps; at++) M.tick(m, at * M.step, at); } finally { tap = null; Object.assign(HOUR, was); }
+    return out;
+  },
+
   // Where the player's ears are, and which way they face: forward is (−sin yaw, −cos yaw) in x, z.
   listener(x, y, z, yaw) { ear.x = num(x, ear.x); ear.y = num(y, ear.y); ear.z = num(z, ear.z); ear.yaw = num(yaw, ear.yaw); },
 
-  // { wind, birds, river, night, cave, fire }, each 0..1; a missing key is 0. Cheap to call every frame.
+  // { wind, birds, river, night, cave, fire, falls, camp, gate }, each 0..1; a missing key is 0. Cheap to call every frame.
   ambience(mix) {
     safe(() => { for (const k of AMB_KEYS) ambWant[k] = clamp(num(mix && mix[k], 0), 0, 1); if (ctx) applyAmbience(); });
   },
