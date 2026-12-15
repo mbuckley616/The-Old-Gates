@@ -283,6 +283,9 @@ export class HumanAnim {
     else if (s.gesture === 'pray') { P.rw = 1; P.lw = 1; P.rh.set(0.035, 1.28, -0.27); P.lh.set(-0.035, 1.28, -0.27); P.rd.set(0, 1, -0.2); P.head = -0.3; P.lean = 0.07; }
     else if (s.gesture === 'arms') { P.rw = 1; P.lw = 1; P.rh.set(-0.1, 1.2, -0.2); P.lh.set(0.1, 1.17, -0.21); P.rd.set(-1, 0.1, 0); }
     else if (s.gesture === 'warm') { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); P.lean = 0.1; }
+    /* a ledge being taken (actors/player.js, MANTLE): both hands on its edge, `s.reach` over the feet, while the body comes
+       up to them. A plain stand-in: the pull itself is owed to the places builder */
+    else if (s.gesture === 'mantle') { const y = clamp(s.reach || 0, 0.55, 1.95); P.rw = 1; P.lw = 1; P.rh.set(0.2, y, -0.4); P.lh.set(-0.2, y, -0.4); P.rd.set(0, 0.3, -0.95); P.lean = 0.12; P.head = 0.15; }
     if (s.action) {
       const A = s.action;
       sampleMove(A.keys, A.t, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; P.lean += this.out.lean; P.crouch += this.out.crouch; snap = A.snap || 30;

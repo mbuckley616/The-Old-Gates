@@ -9,7 +9,7 @@ import { HumanAnim, GREAT_BACK } from './anim.js';
 import { Cape } from './cape.js';
 import { MOVES, HANDS } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
-import { clamp, damp, dampAngle, angDelta, lerp, TAU, rng } from '../core/util.js';
+import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
 
 const V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _c = new V3();
@@ -23,6 +23,24 @@ const LOW = 1.4;
    two hooks below on each thing of the body's: its shadow still falls, and a sword of the same make in another's hand
    (they share one material) is drawn as ever */
 const CLOSE = [1.0, 1.2], AIM_NEAR = 0.15, SHOWN = 0.3;
+/* A fall, and the roll that saves it (Session 3248; the plan's 2.7, "falls that hurt and a roll that saves"). Landing
+   faster than FALL_FREE m/s, a drop of six metres, costs FALL_HURT of health for each metre a second over it: that
+   much was built. The roll: ask for it as you come down, the dodge pressed in the last ROLL_SAVE seconds before your
+   feet touch, and you land into a roll, the way you are going, with ROLL_TAKES m/s of the fall not counted. So a drop
+   of up to thirteen metres costs nothing rolled, a higher one less, and one from high enough still kills. One asking
+   a fall: pressed too soon it is spent, so hammering the button from the top saves nothing. It is a roll like any
+   other: it costs the roll's stamina, and with none to give there is no roll and no saving. The window is twice the
+   150 ms the co-op rules ask for, and it is measured on the game's clock, not in frames. First guesses, all four */
+const FALL_FREE = 17, FALL_HURT = 6, ROLL_SAVE = 0.3, ROLL_TAKES = 8;
+/* Mantling (Session 3249; the plan's 2.7, "mantling onto ledges"). In the air and pressed toward a ledge, you take its
+   edge and go up onto it. A ledge is ground, the land's or a floor's, that stands over what is under you by more than
+   could be walked up (`step` a metre, the land's own limit) and by no more than `reach` over your feet, with room to
+   stand on it, about level a little further in, and nothing between at the height your arms go. The pull takes
+   `secs`, the feet rising to the top and then the body going `probe` onto it, and costs `stam` of stamina: with less
+   you do not go up. Falling faster than `fast` m/s no edge is caught. A jump lifts the feet 1.2 m and stood you on
+   anything up to 1.8 m; with this a ledge of up to two and a half metres is climbed from the ground. You are not
+   untouchable in it, and a blow that lands breaks it. First guesses, all of them */
+const MANTLE = { reach: 1.4, step: 1.35, probe: 0.7, secs: 0.5, stam: 8, fast: 12 };
 let _held = null, _colour = true, _depth = true;
 function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
 function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
@@ -41,7 +59,7 @@ export class Player extends Actor {
     super({ id: 'player', team: 'player', x, z, hp: 100, posture: 60, power: 12, armor: 0.08 });
     this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.mpT = -9; this.flasks = 3; this.flaskMax = 3;
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
-    this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0;
+    this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -67,7 +85,28 @@ export class Player extends Actor {
   surface() { const f = G.surfaceAt; return f ? f(this.pos.x, this.pos.z) : 'step_grass'; }
   inCombat() { return G.t - this.combatT < 6; }
   spend(n) { this.stam = Math.max(0, this.stam - n); this.stamT = G.t; }
-  onLand(sp) { if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); } if (sp > 17 && !this.dead) { this.hp -= (sp - 17) * 6; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); } }
+  /* the ledge ahead that way, if there is one to take (MANTLE): where you would stand on it */
+  ledge(yaw) {
+    const z = Zones[this.zone], p = this.pos, dx = -Math.sin(yaw), dz = -Math.cos(yaw), M = MANTLE;
+    const topAt = (d) => { const x = p.x + dx * d, zz = p.z + dz * d; let g = -1e9; for (let k = 0.3; k <= M.reach + 0.11; k += 0.2) g = Math.max(g, z.groundAt(x, zz, p.y + k)); return g; };
+    const top = topAt(M.probe), rise = top - p.y;
+    if (rise <= M.step * M.probe || rise > M.reach || Math.abs(topAt(M.probe + 0.4) - top) > 0.5) return null;
+    for (const h of [0.4, 1.0, 1.6]) for (const d of [0, 0.5, 1]) if (z.blocked(p.x + dx * M.probe * d, top + h, p.z + dz * M.probe * d)) return null;
+    return { x: p.x + dx * M.probe, y: top, z: p.z + dz * M.probe };
+  }
+  mantle(L, yaw) {
+    this.spend(MANTLE.stam); this.mode = 'mantle'; this.u = 0; this.act = null; this.block = false; this.gliding = false; this.yaw = yaw; this.vel.set(0, 0, 0);
+    this.man = { x0: this.pos.x, y0: this.pos.y, z0: this.pos.z, x: L.x, y: L.y, z: L.z };
+    say('jump', this.pos, 0.6); G.emit('mantled');
+  }
+  onLand(sp) {
+    if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
+    /* the roll asked for on the way down (ROLL_SAVE): it is begun here, the way you are moving, or the way you face if you fell straight */
+    const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
+    if (asked && this.mode === 'move' && !this.dead && G.control) { const v = Math.hypot(this.vel.x, this.vel.z); this.roll(v > 1 ? Math.atan2(-this.vel.x, -this.vel.z) : this.yaw); rolled = this.mode === 'roll'; }
+    const hard = sp - (rolled ? ROLL_TAKES : 0);
+    if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
+  }
 
   pickTarget() {
     const cy = G.cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy); let best = null, bs = 1e9;
@@ -155,6 +194,9 @@ export class Player extends Actor {
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
     let sprint = false;
 
+    if (this.grounded) this.rollAsk = -1;
+    /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
+    if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && this.stam >= MANTLE.stam && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
     if (this.mode === 'move') {
       /* a ward is paid in magicka, and with none the word does not answer: there is no guard */
       this.block = ctl && I.down('block') && this.grounded && !(this.ward && this.mp < 1);
@@ -190,7 +232,9 @@ export class Player extends Actor {
       }
       if (ctl) {
         if (I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6) { this.vel.y = 7.7; this.grounded = false; this.airT = 0; this.coyote = 0; this.spend(this.inCombat() ? 6 : 0); say('jump', this.pos); G.emit('jumped'); }
-        else if (I.buffered('dodge', 0.2) && this.grounded) this.roll(has ? wantYaw : null);
+        /* in the air the dodge is the asking for a roll on landing, and only the first of a fall counts (onLand, ROLL_SAVE) */
+        else if (!this.grounded && I.pressed('dodge')) { I.clear('dodge'); if (this.rollAsk < 0) this.rollAsk = this.airT; }
+        else if (this.grounded && I.buffered('dodge', 0.2)) this.roll(has ? wantYaw : null);
         else if (I.buffered('heavy', 0.2) && this.grounded) this.attack(h.held, wantYaw, has);
         else if (I.buffered('attack', 0.2)) {
           const st = this.assist(has ? wantYaw : this.yaw, 2.6);
@@ -271,6 +315,11 @@ export class Player extends Actor {
       this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);
       if (this.mt <= 0) this.mode = 'move';
       else if (this.mode === 'hurt' && this.mt < 0.12 && ctl && I.buffered('dodge', 0.25)) this.roll(has ? wantYaw : null);
+    } else if (this.mode === 'mantle') {
+      /* up, then on: the feet come up to the top over the first seven tenths, and the body goes onto it over the last half */
+      const m = this.man; this.u += dt / MANTLE.secs; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
+      this.pos.set(lerp(m.x0, m.x, on), lerp(m.y0, m.y, up), lerp(m.z0, m.z, on)); this.vel.set(0, 0, 0);
+      if (k >= 1) { this.mode = 'move'; this.u = 0; this.grounded = true; this.airT = 0; this.rollAsk = -1; say(this.surface(), this.pos, 0.5); }
     } else if (this.mode === 'dead') {
       this.u += dt; this.deadT += dt; this.vel.x = damp(this.vel.x, 0, 5, dt); this.vel.z = damp(this.vel.z, 0, 5, dt);
     } else if (this.mode === 'talk') {
@@ -285,14 +334,16 @@ export class Player extends Actor {
     const shot = this.mode === 'attack' && this.act && this.act.def.shot && !this.act.fired ? this.act : null, at = shot && shot.aim && !shot.aim.dead ? shot.aim : null;
     this.drawing = !!shot; this.aiming = !!shot && !!shot.def.drawn;
     this.aimPitch = !shot ? 0 : at ? Math.atan2(at.pos.y + at.height * 0.6 - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
-    this.physics(dt);
+    /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
+    if (this.mode !== 'mantle') this.physics(dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
 
     const s = this.st, hop = this.mode === 'roll' && this.hop;
     s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = this.vel.y;
-    s.mode = this.dead ? 'dead' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : !this.grounded && this.airT > 0.09 ? (this.gliding ? 'glide' : 'air') : 'move';
-    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null;
+    s.mode = this.dead ? 'dead' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding ? 'glide' : 'air') : 'move';
+    const man = this.mode === 'mantle';
+    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     this.anim.update(dt, s);
     /* the answer's blade carries the parry's light to the wound */

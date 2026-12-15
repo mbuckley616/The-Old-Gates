@@ -597,6 +597,61 @@ try {
   const wolf = await page.evaluate(() => { const f = G.foes.find((x) => x.id === 'road:0'); G.go(f.pos.x + 3, f.pos.z + 3, 0); G.run(10, 1 / 60); return G.bot('road:0', 60); });
   t.check('a wolf can be fought and killed', wolf.foeDead && !wolf.pDead, JSON.stringify(wolf));
 
+  /* a fall hurts, and a roll saves it (Session 3248; actors/player.js, FALL_FREE and ROLL_SAVE). Dropped onto open
+     ground: five metres costs nothing and ten costs health; the dodge pressed a fifth of a second before the feet
+     touch lands you in a roll and costs none; pressed half a second before it is spent, and a second press after it
+     is spent too; with no stamina there is no roll and no saving; from forty metres the roll saves a part and not
+     the whole. Health is held high for the drops, so nobody dies of the check */
+  const fall = await page.evaluate(() => {
+    G.noDraw = true; const p = G.player, dt = 1 / 60, out = {}; G.go(-40, 60, 0); G.run(30, dt); const x0 = p.pos.x, z0 = p.pos.z, g0 = p.pos.y;
+    const drop = (h, presses, stam) => {
+      p.hp = 100000; p.mode = 'move'; p.act = null; p.pos.set(x0, g0 + h, z0); p.vel.set(0, 0, 0); p.grounded = false; p.airT = 0; p.rollAsk = -1;
+      const T = Math.sqrt(2 * h / 24); let t = 0, landed = -1, rolled = false;
+      for (let i = 0; i < 400 && (landed < 0 || t < landed + 0.2); i++) {
+        if (stam !== undefined) { p.stam = stam; p.stamT = G.t; } else if (landed < 0) p.stam = p.stamMax;
+        for (const back of presses) { const at = T - back; if (at >= t - 1e-9 && at < t + dt - 1e-9) G.tap('dodge'); }
+        G.run(1, dt); t += dt; if (landed < 0 && p.grounded) landed = t; if (p.mode === 'roll') rolled = true;
+      }
+      G.run(60, dt); return Math.round(100000 - p.hp) + (rolled ? ' rolled' : '');
+    };
+    out.low = drop(5, []); out.flat = drop(10, []); out.timed = drop(10, [0.2]); out.soon = drop(10, [0.5]); out.twice = drop(10, [0.6, 0.15]); out.tired = drop(10, [0.2], 0); out.high = drop(40, []); out.highRolled = drop(40, [0.2]);
+    p.hp = p.hpMax; p.stam = p.stamMax; out.dead = p.dead; out.errs = G.errs.length; return out;
+  });
+  t.check('a fall of ten metres hurts and one of five does not; a roll asked for as you come down takes it whole, asked too soon it is spent, and asked again it is still spent; with no stamina there is no roll; from forty metres the roll saves a part',
+    fall.low === '0' && parseInt(fall.flat) >= 25 && parseInt(fall.flat) <= 35 && fall.timed === '0 rolled' && fall.soon === fall.flat && fall.twice === fall.flat && fall.tired === fall.flat &&
+    parseInt(fall.high) > 150 && / rolled$/.test(fall.highRolled) && parseInt(fall.highRolled) > 100 && parseInt(fall.highRolled) < parseInt(fall.high) - 40 && !fall.dead && fall.errs === 0, JSON.stringify(fall));
+
+  /* mantling (Session 3249; actors/player.js, MANTLE). The vale has no ledge of the right height yet, so the check
+     lays its own: a level platform four metres up, and on it a ledge of each height in turn, jumped at with forward
+     held. One and a half metres is jumped onto as before; 2.2 m is taken by its edge, in half a second, for 8 of
+     stamina; 2.8 m is out of reach; a wall between, or no stamina, and there is no going up. All of it is taken
+     away again after. Then the one real ledge the vale has: the stump of the old watchtower's south wall, two metres
+     over the grass, whose top is ground (world/build.js, `ruin`): walked at it is a wall, jumped at it is taken */
+  const ledge = await page.evaluate(async () => {
+    const { Zones } = await import('/src/world/collide.js'), Z = Zones.vale, p = G.player, dt = 1 / 60, out = {}; let n = 0; G.on('mantled', () => n++);
+    G.noDraw = true; G.go(-40, 60, 0); G.run(20, dt); const x0 = p.pos.x, z0 = p.pos.z, g0 = p.pos.y + 4, base = Z.floor(x0, z0, 8, 8, 0, g0);
+    const jumpAt = (H, o = {}) => {
+      const f = Z.floor(x0, z0 - 4.2, 3, 3, 0, g0 + H), wall = o.wall ? Z.box(x0, z0 - 1.25, 3, 0.1, 0, g0, g0 + 6) : null;
+      G.go(x0, z0, 0); p.pos.y = g0; p.grounded = true; p.mode = 'move'; p.vel.set(0, 0, 0); p.stam = o.stam ?? p.stamMax; p.stamT = o.stam !== undefined ? G.t + 99 : -9; G.run(20, dt); n = 0;
+      const stam = p.stam; let frames = 0; G.hold('forward', true); G.run(4, dt); G.tap('jump'); G.run(3, dt);
+      for (let i = 0; i < 120 && !p.grounded; i++) { G.run(1, dt); if (p.mode === 'mantle') frames++; }
+      G.hold('forward', false); G.run(6, dt);
+      const r = (Math.abs(p.pos.y - g0 - H) < 0.06 ? 'up' : 'down') + ' ' + n + ' ' + frames + ' ' + Math.round(stam - p.stam);
+      Z.floors.splice(Z.floors.indexOf(f), 1); if (wall) Z.remove(wall); return r;
+    };
+    out.low = jumpAt(1.5); out.mid = jumpAt(2.2); out.high = jumpAt(2.8); out.wall = jumpAt(2.2, { wall: true }); out.tired = jumpAt(2.2, { stam: 3 });
+    Z.floors.splice(Z.floors.indexOf(base), 1); G.go(x0, z0, 0); p.stam = p.stamMax; p.stamT = -9; G.run(30, dt); out.back = p.grounded && Math.abs(p.pos.y - (g0 - 4)) < 0.3;
+    const { SITES } = await import('/src/world/layout.js'), s = SITES.ruin, c = Math.cos(0.3), sn = Math.sin(0.3), W = (lx, lz) => [s.x + lx * c + lz * sn, s.z - lx * sn + lz * c];
+    const stump = (jump) => {
+      const q = W(-3.07, 6); G.go(q[0], q[1], 0.3); p.hp = p.hpMax; p.stam = p.stamMax; p.mode = 'move'; p.vel.set(0, 0, 0); G.run(20, dt); const y0 = p.pos.y, top = Z.groundAt(...W(-3.07, 4.6), y0 + 3); n = 0;
+      G.hold('forward', true); G.run(4, dt); if (jump) G.tap('jump'); for (let i = 0; i < 80; i++) { G.run(1, dt); if (p.mode === 'mantle') G.hold('forward', false); } G.hold('forward', false); G.run(10, dt);
+      return (top - y0 > 1.9 && top - y0 < 2.3 ? 'two metres' : (top - y0).toFixed(2)) + ' ' + n + ' ' + (Math.abs(p.pos.y - top) < 0.06 ? 'up' : 'down');
+    };
+    out.walked = stump(false); out.stump = stump(true); out.errs = G.errs.length; return out;
+  });
+  t.check('a ledge is taken by its edge: one and a half metres is jumped onto as before, 2.2 m is mantled in half a second for 8 of stamina, 2.8 m is out of reach, and a wall between or no stamina stops it; the stump of the old watchtower’s wall is a wall walked at and is taken when jumped at',
+    ledge.low === 'up 0 0 0' && ledge.mid === 'up 1 30 8' && ledge.high === 'down 0 0 0' && ledge.wall === 'down 0 0 0' && /^down 0 0 /.test(ledge.tired) && ledge.back && ledge.walked === 'two metres 0 down' && ledge.stump === 'two metres 1 up' && ledge.errs === 0, JSON.stringify(ledge));
+
   // the last swing has to finish before the door's prompt shows: the scan waits for the player to be moving again
   const hall = await page.evaluate(() => {
     G.noDraw = true; const p = G.player; p.hp = p.hpMax;

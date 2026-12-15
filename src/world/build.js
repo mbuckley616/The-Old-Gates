@@ -1012,6 +1012,10 @@ function ruin(scene) {
     const lx = w[0] + (along ? o : 0), lz = w[1] + (along ? 0 : o), hx = along ? seg / 2 : 0.6, hz = along ? 0.6 : seg / 2;
     M.ink(R.pick([0x7d796e, 0x716d63, 0x868175]), SURF.stone, 0.14).box(lx, hh / 2 - 0.5, lz, hx, hh / 2 + 0.5, hz);
     const wx = s.x + lx * Math.cos(0.3) + lz * Math.sin(0.3), wz = s.z - lx * Math.sin(0.3) + lz * Math.cos(0.3); Z.box(wx, wz, hx, hz, 0.3, gy - 2, gy + hh);
+    /* a wall's top is ground (Session 3249, the plan's 2.7): the systems builder's plain stand-in for a route here. The
+       south wall's stump, two metres up, is taken by its edge (actors/player.js, MANTLE), and the breach beside it is
+       leapt to the wall beyond. The places builder's to make a route of */
+    Z.floor(wx, wz, hx, hz, 0.3, gy + hh);
   }
   for (let i = 0; i < 16; i++) { const a = R.range(1.2, 3.2), d = R.range(4, 9), x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d + 2, y = H(x, z), k = R.range(0.3, 0.8); M.at(x, y, z, R.range(0, 3)).ink(R.pick([0x7d796e, 0x716d63]), SURF.stone, 0.15).box(0, k * 0.3, 0, k, k * 0.5, k * 0.7, R.range(0, 1)); if (k > 0.55) Z.circle(x, z, k * 0.8, y - 1, y + k * 0.8); }
   tent(M, s.x - 9, s.z + 6, 0.5, 0x6a5a40, 0.9); tent(M, s.x + 8.5, s.z + 8, -0.7, 0x5c5240, 0.9); campfire(M, s.x - 0.5, s.z + 9.5);
