@@ -23,7 +23,7 @@ const LOW = 1.4;
    two hooks below on each thing of the body's: its shadow still falls, and a sword of the same make in another's hand
    (they share one material) is drawn as ever */
 const CLOSE = [1.0, 1.2], AIM_NEAR = 0.15, SHOWN = 0.3;
-/* A fall, and the roll that saves it (Session 3247; the plan's 2.7, "falls that hurt and a roll that saves"). Landing
+/* A fall, and the roll that saves it (Session 3248; the plan's 2.7, "falls that hurt and a roll that saves"). Landing
    faster than FALL_FREE m/s, a drop of six metres, costs FALL_HURT of health for each metre a second over it: that
    much was built. The roll: ask for it as you come down, the dodge pressed in the last ROLL_SAVE seconds before your
    feet touch, and you land into a roll, the way you are going, with ROLL_TAKES m/s of the fall not counted. So a drop

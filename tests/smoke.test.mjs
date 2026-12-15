@@ -597,7 +597,7 @@ try {
   const wolf = await page.evaluate(() => { const f = G.foes.find((x) => x.id === 'road:0'); G.go(f.pos.x + 3, f.pos.z + 3, 0); G.run(10, 1 / 60); return G.bot('road:0', 60); });
   t.check('a wolf can be fought and killed', wolf.foeDead && !wolf.pDead, JSON.stringify(wolf));
 
-  /* a fall hurts, and a roll saves it (Session 3247; actors/player.js, FALL_FREE and ROLL_SAVE). Dropped onto open
+  /* a fall hurts, and a roll saves it (Session 3248; actors/player.js, FALL_FREE and ROLL_SAVE). Dropped onto open
      ground: five metres costs nothing and ten costs health; the dodge pressed a fifth of a second before the feet
      touch lands you in a roll and costs none; pressed half a second before it is spent, and a second press after it
      is spent too; with no stamina there is no roll and no saving; from forty metres the roll saves a part and not

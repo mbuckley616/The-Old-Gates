@@ -216,7 +216,7 @@ function forgeRoom(M, c) {
   // the smith's forge (OG-043's smithy has its fire in the room): a hearth of brick waist-high, its firepot of coals under
   // a hood of brick that narrows into the chimney, the hood's iron lip hung with tongs, hammers and a poker; the great
   // bellows beside it on their frame, worked by a pole on a post
-  const fx = ix - 1.3, fz = 0.75, fy = F + 0.8, hy = F + 1.55, cx0 = ix - 0.8, chz = 0.4;
+  const fx = ix - 1.3, fz = 0.75, fy = F + 0.8, hy = F + 1.85, cx0 = ix - 0.8, chz = 0.4; /* the hood's lip at 1.85 m, over the eye: at 1.55 a body walked up to the fire saw only the hood's brick (critic, 15 Dec) */
   const inForge = (z, y) => Math.abs(z - hz) < fz + 0.02 && (y < fy + 0.05 || y > hy - 0.05);
   // the end wall behind it, brick in courses on dark mortar
   M.ink(soot, SURF.stone, 0.05).quad([ix - 0.005, F, iz], [ix - 0.005, F, -iz], [ix - 0.005, top, -iz], [ix - 0.005, top, iz]);
@@ -523,8 +523,10 @@ function innRoom(M, c) {
   for (let i = 0; i < 5; i++) { const x = tx - th + 0.35 + i * 0.7, s = i % 2 ? 1 : -1; M.ink(0x7a7266, SURF.plain, 0.06).drum(x, F + 0.79, tz + s * 0.22, 0.12, 0.13, 0.015, 10); M.ink(0x6a4a2a, SURF.plain, 0.08).drum(x, F + 0.8, tz + s * 0.22, 0.08, 0.1, 0.05, 9, false); M.ink(0x7a4a24, SURF.plain, 0.1).drum(x, F + 0.84, tz + s * 0.22, 0.08, 0.08, 0.005, 9); mug(x + 0.18, F + 0.79, tz + s * 0.12); }
   M.ink(0xb08850, SURF.plain, 0.1).log(tx - 0.3, F + 0.84, tz - 0.02, 0.07, 0.14, 8, 0.4).log(tx + 0.75, F + 0.84, tz + 0.03, 0.065, 0.12, 8, -0.3);
   M.ink(0x8a6a4a, SURF.plain, 0.08).drum(tx + 0.2, F + 0.79, tz, 0.07, 0.045, 0.2, 9); candle(tx - 0.9, F + 0.79, tz + 0.02); candle(tx + 1.2, F + 0.79, tz - 0.04);
-  // over it, a cartwheel of candles on three chains (OG-108's iron rings of light) in place of a lantern
-  { const wy = U - 0.95, wr = 0.62;
+  // over it, a cartwheel of candles on three short chains (OG-108's iron rings of light) in place of a lantern; hung high,
+  // 2.2 m up, clear of the spine beam and above the camera's own height (2.16 m at its longest arm), so that turning in the
+  // room never puts it across the frame (the critic's report of 15 Dec: at 1.75 m the camera passed through it)
+  { const wy = U - 0.5, wr = 0.5, tz = -0.72;
     M.ink(oak, SURF.wood, 0.06); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = (i + 1) / 12 * 6.283, mx = (Math.cos(a) + Math.cos(b)) / 2 * wr, mz = (Math.sin(a) + Math.sin(b)) / 2 * wr; M.box(tx + mx, wy, tz + mz, 0.035, 0.035, wr * 0.27, -(a + b) / 2 + Math.PI / 2 + Math.PI / 2); }
     for (let i = 0; i < 3; i++) M.box(tx, wy, tz, wr, 0.02, 0.02, i * 1.047);
     M.drum(tx, wy - 0.06, tz, 0.07, 0.07, 0.12, 8);
@@ -551,8 +553,10 @@ function innRoom(M, c) {
     q = Q(0, 0.22); M.box(q[0], F + 1.27, q[1], 0.26, 0.04, 0.03, yaw);
     q = Q(0, 0.02); M.ink(0x7a3328, SURF.cloth, 0.08).box(q[0], F + 0.5, q[1], 0.22, 0.025, 0.2, yaw); q = Q(0, 0); B(q[0], q[1], 0.28, 0.28, -1, F + 1.3); };
   chair(4.3, hz - 1.15, -2.1); chair(4.3, hz + 1.2, -1.0);
-  // hops dried on the bine, looped along the spine beam
-  for (let x = -2.9; x < 4.9; x += 0.13) { const sag = 0.18 * (1 - ((x - 1.0) / 3.9) ** 2), y = U - 0.47 - sag; M.ink(R.pick([0x8a8a4a, 0x9a9050, 0x7a7a3e, 0xa89a5a]), SURF.thatch, 0.2).drum(x, y - 0.05, R.range(-0.09, 0.09), R.range(0.035, 0.055), 0.015, R.range(0.06, 0.11), 5, false); if (R.chance(0.5)) M.ink(0x5a6a3a, SURF.thatch, 0.2).box(x, y + 0.02, R.range(-0.08, 0.08), 0.045, 0.006, 0.03, R.range(0, 3)); }
+  // hops dried on the bine, looped along the wall plates in swags, kept to the walls and above 2.2 m: on the spine beam they
+  // hung at the camera's height down the middle of the room and filled the frame when you turned (critic, 15 Dec)
+  const hops = (a, b, z, s) => { for (let x = a; x < b; x += 0.13) { const t2 = ((x - a) / 1.3) % 1, y = U - 0.4 - 0.12 * Math.sin(t2 * Math.PI), zz = z + s * R.range(0.06, 0.14); M.ink(R.pick([0x8a8a4a, 0x9a9050, 0x7a7a3e, 0xa89a5a]), SURF.thatch, 0.2).drum(x, y - 0.05, zz, R.range(0.035, 0.05), 0.015, R.range(0.06, 0.1), 5, false); if (R.chance(0.5)) M.ink(0x5a6a3a, SURF.thatch, 0.2).box(x, y + 0.02, zz, 0.045, 0.006, 0.03, R.range(0, 3)); } };
+  hops(-ix + 0.6, dL - 0.2, -iz + 0.16, 1); hops(dR + 0.2, ix - 1.9, -iz + 0.16, 1); hops(-ix + 0.6, x0 - 0.3, iz - 0.16, -1);
   // the windows leaded in diamonds (OG-108's leaded panes)
   const lead = (x, z, s) => { const y0 = F + 1.0, y1 = F + 1.8, h2 = 0.36, st = 0.16, pts = [];
     for (let k = -6; k <= 6; k++) for (const dir of [1, -1]) { const p = []; for (const t2 of [-h2, h2]) { const y = (y0 + y1) / 2 + dir * t2 + k * st; if (y >= y0 && y <= y1) p.push([t2, y]); } for (const y of [y0, y1]) { const t2 = dir * (y - (y0 + y1) / 2 - k * st); if (Math.abs(t2) <= h2) p.push([t2, y]); } if (p.length >= 2) pts.push([p[0], p[1]]); }
