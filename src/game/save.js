@@ -31,6 +31,9 @@ const STEPS = {
     /* 2 to 3 (the character you make, backlog 1.1): a character carries what was laid on it. Every one before this woke
        with the sword */
     (c) => { if (!c.laid) c.laid = 'sword'; return c; },
+    /* 3 to 4 (embers, backlog 1.13): a character carries how many blows each warm thing has left. One with no number
+       has not been used and is full, so a Brand carried before this is warm */
+    (c) => { if (!plain(c.warm)) c.warm = {}; return c; },
   ],
   w: [(w) => w],
 };

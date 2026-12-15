@@ -3,7 +3,7 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf, dmgOf, blowsLeft, warmth, fedBy } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { handOf } from '../game/moves.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
@@ -131,9 +131,12 @@ function stats(id) {
        less against the living and more against the dead, and "(−4)" in red said only the first, against the very thing
        Bram lends it for (seen and left in Session 3206). Where they do not harm alike the number stands by itself */
     const o = other('weapon'), sk = it.skill || 'blade', lv = skill(sk), alike = !o || harmAlike(handOf(it).harm || 'edge', handOf(o).harm || 'edge');
-    out.push(['Damage', it.dmg, mine('weapon') || !alike ? 0 : it.dmg - (o ? o.dmg : FIST)]);
+    /* a thing that holds a charge does less when it is cold (state.js, embers): its number is what it does as it is now */
+    const dmg = dmgOf(id);
+    out.push(['Damage', dmg, mine('weapon') || !alike ? 0 : dmg - (o ? dmgOf(q.weapon) : FIST)]);
     /* the weapon's number is what it does at skill 50: this is what it does at yours */
-    out.push(['In your hand', Math.round(it.dmg * harmK(lv)) + ' (' + SKILLS[sk].name + ' ' + lv + ')']);
+    out.push(['In your hand', Math.round(dmg * harmK(lv)) + ' (' + SKILLS[sk].name + ' ' + lv + ')']);
+    if (it.charge) out.push([it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold']);
     if (it.word && CARVED[it.word]) out.push(['Cut with', CARVED[it.word].name + ', “' + CARVED[it.word].gloss + '”']);
     out.push(['Harms by', HARM[handOf(it).harm || 'edge']]);
     /* what it leaves the other hand free for: a thing of both hands leaves a shield slung */
@@ -203,6 +206,8 @@ function invSpread() {
     if (isSlot(it.type)) { const on = S.c.equip[slotOf(it)] === id; out.push(on && it.type === 'weapon' ? ['In hand', null] : [on ? 'Unequip' : 'Equip', () => equip(id)]); }
     else if (it.type === 'potion' || it.type === 'food') out.push([it.type === 'potion' ? 'Drink' : 'Eat', () => consume(id)]);
     else if (it.type === 'book') out.push(['Read', () => { (S.c.read || (S.c.read = {}))[id] = true; openPanel('book', it); }]);
+    /* an ember names what it would feed, and the button is dead while that thing is full; with nothing to feed there is none */
+    else if (it.feeds) { const t = fedBy(); if (t) out.push([ITEMS[t].charge.feed, warmth(t) < 1 ? () => useItem(id) : null]); }
     if (id === 'strongbox' && flag('corwin_lied')) out.push(['Force the lock', force]);
     return out;
   }

@@ -74,7 +74,10 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   const crit = !!def.crit || tgt.mode === 'stagger';
   let dmg = att.power * def.dmg * (a.charge || 1) * R.range(0.93, 1.07) * (crit ? (def.crit ? 1 : 1.6) : 1);
   if (att.dmgMod) dmg *= att.dmgMod(tgt, def, a);
-  const took = (TAKES[tgt.type] || 0)[harmKind(att, def)] || 1; dmg *= took;
+  /* a warm blade's harm is partly the word's (att.wordPart; game/state.js, embers), and each part is taken as its own
+     kind is. What is cast, shot or spoken is not the blade's, and is as it was */
+  const T = TAKES[tgt.type] || 0, part = def.word || def.shot || def.spell ? 0 : att.wordPart || 0;
+  const took = (T[harmKind(att, def)] || 1) * (1 - part) + (T.word || 1) * part; dmg *= took;
   const facing = tgt.fx * -kx + tgt.fz * -kz > 0.15;
   if (tgt.block && facing && !def.unblockable && !crit) {
     if (G.t - tgt.parryT <= PARRY_WINDOW + (tgt.parryBonus || 0) && def.parry !== false) {

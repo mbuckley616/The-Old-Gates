@@ -7,7 +7,7 @@ import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
 import { Zones, setZone } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
-import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, flag, setFlag, perk, gain, takeLevel, dateLine } from './state.js';
+import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
 import { Shots } from './shots.js';
@@ -126,6 +126,8 @@ export function enterZone(name) {
     const p = G.player; showZone(name);
     if (name === 'gate') place(p, 0, -7, 0); else place(p, SITES.gate.x, -461.5, Math.PI);
     G.hud.lastPlace = ''; G.hud.placeName(name === 'gate' ? 'The Nave' : 'The North Door');
+    /* a gate feeds what holds a charge, for nothing: by your coming in through its door (his A of 15 Dec 2026) */
+    if (name === 'gate') rekindle();
     if (name === 'gate' && !flag('been_inside')) { setFlag('been_inside'); after(1.2, () => G.emit('banner', 'The Dungeon of Shadows', 'Inside the North Door')); }
     Save.write();
     fadeTo(0, 0.9, () => { G.control = true; busy = false; });
@@ -266,6 +268,8 @@ export const Play = {
     }
     G.on('parry', (tgt) => { if (tgt === p && p.ward) wardK = 1; });
     G.on('blocked', (tgt) => { if (tgt === p && p.ward) wardK = Math.max(wardK, 0.45); });
+    /* each blow of a warm blade that lands runs it down by one; what is cast, shot or spoken is not the blade's */
+    G.on('hit', (att, tgt, dmg, def) => { if (att === p && !def.word && !def.shot && !def.spell) cool(S.c.equip.weapon); });
     for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffa050, 0, 22, 2); l.castShadow = false; G.scene.add(l); lights.push(l); }
 
     G.on('talkClose', () => { G.talking = false; if (p.mode === 'talk') p.mode = 'move'; p.faceTo = null; G.cam.release(); if (!G.panelOpen && G.started && !p.dead) Input.capture(); });

@@ -271,7 +271,7 @@ const KINDS = {
   boar: { hp: 56, power: 10, posture: 55, radius: 0.5, height: 1.07, nose: 1.0, mass: 1.4, walk: 1.2, run: 6.0, fight: 2.6, turn: 5, sight: 18, leash: 55, keep: 4.6, gap: [1.0, 2.0], moves: [HOOK, CHARGE], gold: [0, 0], loot: [['boar_meat', 1], ['boar_tusk', 0.5]], idle: 'wander', roots: true, voice: 'boar_grunt', cry: 'boar_grunt', dies: 'boar_squeal', name: 'Boar' },
   // game: it does not fight. It runs from what it sees, and comes back when the wood is quiet
   deer: { hp: 22, power: 0, posture: 30, radius: 0.42, height: 1.5, mass: 0.8, walk: 1.2, run: 8.4, fight: 0, turn: 8, sight: 20, leash: 90, keep: 0, gap: [9, 9], moves: [], prey: true, loot: [['venison', 1, 2], ['deer_hide', 0.7]], idle: 'wander', name: 'Deer' },
-  dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
+  dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1], ['ember', 0.667]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
   /* the gate's Wraith: its body is the places builder's (WRAITH above, `float`, `height` to the top of its hood). Its
      fight is its own since Session 3242 (the list he passed on 14 Dec 2026: "it keeps its distance and throws the
      ember"; #2634's offer: 8 to 12 m off, claws only when cornered). It holds between `shy` and `far` metres of its
@@ -281,8 +281,8 @@ const KINDS = {
      it is frailer than the Uncleared and a blow stops its own. It takes every kind of harm alike, as it did. A wail
      and a sigh of its own (core/audio.js). What it leaves is the stand-in's still: embers as things are not his yet.
      Every number a first guess */
-  wraith: { hp: 48, power: 11, posture: 40, armor: 0, height: 2.5, float: 0.9, walk: 1.2, run: 3.4, fight: 2.6, turn: 5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.5, 2.4], moves: ['wr_ember', 'wr_rake', 'wr_claw'], ranged: { ring: 10, far: 12, shy: 8, back: 1 }, tellAt: 'hand', gold: [0, 6], loot: [['draught', 0.1]], idle: 'stand', voice: 'wraith_wail', dies: 'wraith_sigh', bloodless: true, name: 'Wraith' },
-  warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, loot: [['warden_brand', 1]], gold: [120, 120] },
+  wraith: { hp: 48, power: 11, posture: 40, armor: 0, height: 2.5, float: 0.9, walk: 1.2, run: 3.4, fight: 2.6, turn: 5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.5, 2.4], moves: ['wr_ember', 'wr_rake', 'wr_claw'], ranged: { ring: 10, far: 12, shy: 8, back: 1 }, tellAt: 'hand', gold: [0, 6], loot: [['draught', 0.1], ['ember', 0.667]], idle: 'stand', voice: 'wraith_wail', dies: 'wraith_sigh', bloodless: true, name: 'Wraith' },
+  warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, loot: [['warden_brand', 1], ['ember', 1, 3]], gold: [120, 120] },
 };
 
 export class Foe extends Actor {
