@@ -23,6 +23,15 @@ const LOW = 1.4;
    two hooks below on each thing of the body's: its shadow still falls, and a sword of the same make in another's hand
    (they share one material) is drawn as ever */
 const CLOSE = [1.0, 1.2], AIM_NEAR = 0.15, SHOWN = 0.3;
+/* A fall, and the roll that saves it (Session 3247; the plan's 2.7, "falls that hurt and a roll that saves"). Landing
+   faster than FALL_FREE m/s, a drop of six metres, costs FALL_HURT of health for each metre a second over it: that
+   much was built. The roll: ask for it as you come down, the dodge pressed in the last ROLL_SAVE seconds before your
+   feet touch, and you land into a roll, the way you are going, with ROLL_TAKES m/s of the fall not counted. So a drop
+   of up to thirteen metres costs nothing rolled, a higher one less, and one from high enough still kills. One asking
+   a fall: pressed too soon it is spent, so hammering the button from the top saves nothing. It is a roll like any
+   other: it costs the roll's stamina, and with none to give there is no roll and no saving. The window is twice the
+   150 ms the co-op rules ask for, and it is measured on the game's clock, not in frames. First guesses, all four */
+const FALL_FREE = 17, FALL_HURT = 6, ROLL_SAVE = 0.3, ROLL_TAKES = 8;
 let _held = null, _colour = true, _depth = true;
 function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
 function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
@@ -41,7 +50,7 @@ export class Player extends Actor {
     super({ id: 'player', team: 'player', x, z, hp: 100, posture: 60, power: 12, armor: 0.08 });
     this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.mpT = -9; this.flasks = 3; this.flaskMax = 3;
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
-    this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0;
+    this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -67,7 +76,14 @@ export class Player extends Actor {
   surface() { const f = G.surfaceAt; return f ? f(this.pos.x, this.pos.z) : 'step_grass'; }
   inCombat() { return G.t - this.combatT < 6; }
   spend(n) { this.stam = Math.max(0, this.stam - n); this.stamT = G.t; }
-  onLand(sp) { if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); } if (sp > 17 && !this.dead) { this.hp -= (sp - 17) * 6; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); } }
+  onLand(sp) {
+    if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
+    /* the roll asked for on the way down (ROLL_SAVE): it is begun here, the way you are moving, or the way you face if you fell straight */
+    const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
+    if (asked && this.mode === 'move' && !this.dead && G.control) { const v = Math.hypot(this.vel.x, this.vel.z); this.roll(v > 1 ? Math.atan2(-this.vel.x, -this.vel.z) : this.yaw); rolled = this.mode === 'roll'; }
+    const hard = sp - (rolled ? ROLL_TAKES : 0);
+    if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
+  }
 
   pickTarget() {
     const cy = G.cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy); let best = null, bs = 1e9;
@@ -190,7 +206,9 @@ export class Player extends Actor {
       }
       if (ctl) {
         if (I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6) { this.vel.y = 7.7; this.grounded = false; this.airT = 0; this.coyote = 0; this.spend(this.inCombat() ? 6 : 0); say('jump', this.pos); G.emit('jumped'); }
-        else if (I.buffered('dodge', 0.2) && this.grounded) this.roll(has ? wantYaw : null);
+        /* in the air the dodge is the asking for a roll on landing, and only the first of a fall counts (onLand, ROLL_SAVE) */
+        else if (!this.grounded && I.pressed('dodge')) { I.clear('dodge'); if (this.rollAsk < 0) this.rollAsk = this.airT; }
+        else if (this.grounded && I.buffered('dodge', 0.2)) this.roll(has ? wantYaw : null);
         else if (I.buffered('heavy', 0.2) && this.grounded) this.attack(h.held, wantYaw, has);
         else if (I.buffered('attack', 0.2)) {
           const st = this.assist(has ? wantYaw : this.yaw, 2.6);

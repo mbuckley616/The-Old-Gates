@@ -597,6 +597,30 @@ try {
   const wolf = await page.evaluate(() => { const f = G.foes.find((x) => x.id === 'road:0'); G.go(f.pos.x + 3, f.pos.z + 3, 0); G.run(10, 1 / 60); return G.bot('road:0', 60); });
   t.check('a wolf can be fought and killed', wolf.foeDead && !wolf.pDead, JSON.stringify(wolf));
 
+  /* a fall hurts, and a roll saves it (Session 3247; actors/player.js, FALL_FREE and ROLL_SAVE). Dropped onto open
+     ground: five metres costs nothing and ten costs health; the dodge pressed a fifth of a second before the feet
+     touch lands you in a roll and costs none; pressed half a second before it is spent, and a second press after it
+     is spent too; with no stamina there is no roll and no saving; from forty metres the roll saves a part and not
+     the whole. Health is held high for the drops, so nobody dies of the check */
+  const fall = await page.evaluate(() => {
+    G.noDraw = true; const p = G.player, dt = 1 / 60, out = {}; G.go(-40, 60, 0); G.run(30, dt); const x0 = p.pos.x, z0 = p.pos.z, g0 = p.pos.y;
+    const drop = (h, presses, stam) => {
+      p.hp = 100000; p.mode = 'move'; p.act = null; p.pos.set(x0, g0 + h, z0); p.vel.set(0, 0, 0); p.grounded = false; p.airT = 0; p.rollAsk = -1;
+      const T = Math.sqrt(2 * h / 24); let t = 0, landed = -1, rolled = false;
+      for (let i = 0; i < 400 && (landed < 0 || t < landed + 0.2); i++) {
+        if (stam !== undefined) { p.stam = stam; p.stamT = G.t; } else if (landed < 0) p.stam = p.stamMax;
+        for (const back of presses) { const at = T - back; if (at >= t - 1e-9 && at < t + dt - 1e-9) G.tap('dodge'); }
+        G.run(1, dt); t += dt; if (landed < 0 && p.grounded) landed = t; if (p.mode === 'roll') rolled = true;
+      }
+      G.run(60, dt); return Math.round(100000 - p.hp) + (rolled ? ' rolled' : '');
+    };
+    out.low = drop(5, []); out.flat = drop(10, []); out.timed = drop(10, [0.2]); out.soon = drop(10, [0.5]); out.twice = drop(10, [0.6, 0.15]); out.tired = drop(10, [0.2], 0); out.high = drop(40, []); out.highRolled = drop(40, [0.2]);
+    p.hp = p.hpMax; p.stam = p.stamMax; out.dead = p.dead; out.errs = G.errs.length; return out;
+  });
+  t.check('a fall of ten metres hurts and one of five does not; a roll asked for as you come down takes it whole, asked too soon it is spent, and asked again it is still spent; with no stamina there is no roll; from forty metres the roll saves a part',
+    fall.low === '0' && parseInt(fall.flat) >= 25 && parseInt(fall.flat) <= 35 && fall.timed === '0 rolled' && fall.soon === fall.flat && fall.twice === fall.flat && fall.tired === fall.flat &&
+    parseInt(fall.high) > 150 && / rolled$/.test(fall.highRolled) && parseInt(fall.highRolled) > 100 && parseInt(fall.highRolled) < parseInt(fall.high) - 40 && !fall.dead && fall.errs === 0, JSON.stringify(fall));
+
   // the last swing has to finish before the door's prompt shows: the scan waits for the player to be moving again
   const hall = await page.evaluate(() => {
     G.noDraw = true; const p = G.player; p.hp = p.hpMax;

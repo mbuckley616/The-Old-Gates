@@ -254,7 +254,7 @@ learnt there is reused by every later region.
   built knowing the glide exists.** A prototype flies at `?jump=glide` (Session 3156; left and right hold a banked turn, the limbs drift and the cloak lies over the back since Session 3176, his note of 9 Dec). Old page: `spells-as-keys.md`.
 - **2.6 Alchemy.** [systems] Herbs with three or four effects, learnt by tasting; a mortar; Mira's shelf. No thirst or hunger.
 - **2.7 Moving well.** [systems] [places] Mantling onto ledges, swimming An Dearg, falls that hurt and a roll that saves.
-  Routes at the falls, the watchtower and the crypt hill that pay: a chest, a view, a short cut. Old page: `platforming.md`.
+  Routes at the falls, the watchtower and the crypt hill that pay: a chest, a view, a short cut. Old page: `platforming.md`. The roll that saves a fall is in, Session 3247 (asked for in the last 0.3 s, it takes 8 m/s off the landing; jump asked for). Mantling and swimming are next.
 - **2.8 The double jump and the air dash.** [systems] Perks of Acrobatics at 75 and 100, speed in the air capped at 4.7 m/s.
   One place in the vale stands visibly out of reach until each.
 - **2.9 Speech that changes things.** [systems] [quests] Persuading and haggling, and what people know of you. Each of the
