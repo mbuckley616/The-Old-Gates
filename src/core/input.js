@@ -17,12 +17,16 @@ const codes = new Set(), LET = 0.09;
    leans (a stick past LEAN), and `navTake`, `navBack` and `navUse` are true on the frame A, B or X went down. What is
    made of them, and how a held lean repeats, is the panel's. LEAN is a first guess */
 const LEAN = 0.55;
+/* `pad` is true from the press of any button of a pad until a key or a mouse button is pressed: which of the two was
+   used last. What a page says of the controls follows it (ui/panels.js, the pause's list; ui/hud.js, the two lines that
+   name a key): his A of 15 Dec 2026, "one list that follows what you last used". `usedPad` is the older word, true
+   once a pad has ever been pressed, and is left as it was */
 const byCode = {};
 for (const a in BIND) for (const c of BIND[a]) (byCode[c] = byCode[c] || []).push(a);
 let canvas = null, now = 0;
 
 export const Input = {
-  lookX: 0, lookY: 0, wheel: 0, locked: false, enabled: true, padLook: [0, 0], padMove: [0, 0], sens: 1, usedPad: false,
+  lookX: 0, lookY: 0, wheel: 0, locked: false, enabled: true, padLook: [0, 0], padMove: [0, 0], sens: 1, usedPad: false, pad: false, _btn: [],
   navX: 0, navY: 0, navTake: false, navBack: false, navUse: false, _nav: [false, false, false],
   init(cv) {
     canvas = cv;
@@ -40,12 +44,14 @@ export const Input = {
     this._set = set;
     addEventListener('keydown', (e) => {
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      this.pad = false;
       if (e.repeat) { if (byCode[e.code]) e.preventDefault(); return; }
       if (set(e.code, true) && (e.code === 'Tab' || e.code === 'Space' || e.code === 'AltLeft' || e.code.startsWith('Arrow'))) e.preventDefault();
     });
     addEventListener('keyup', (e) => set(e.code, false));
     addEventListener('blur', () => { codes.clear(); for (const a of [...held]) { held.delete(a); justUp.add(a); } });
     cv.addEventListener('mousedown', (e) => { if (this.locked) { set('Mouse' + e.button, true); e.preventDefault(); } });
+    addEventListener('mousedown', () => { this.pad = false; });
     addEventListener('mouseup', (e) => set('Mouse' + e.button, false));
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (this.locked) { this.lookX += e.movementX; this.lookY += e.movementY; } });
@@ -77,7 +83,7 @@ export const Input = {
     if (pad) {
       const dz = (v) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
       this.padMove[0] = dz(pad.axes[0]); this.padMove[1] = dz(pad.axes[1]); this.padLook[0] = dz(pad.axes[2]); this.padLook[1] = dz(pad.axes[3]);
-      for (let i = 0; i < pad.buttons.length; i++) { const b = pad.buttons[i], c = 'Pad' + i, d = b.pressed || b.value > (codes.has(c) ? LET : 0.5); if (d) this.usedPad = true; if (byCode[c]) this._set(c, d); }
+      for (let i = 0; i < pad.buttons.length; i++) { const b = pad.buttons[i], c = 'Pad' + i, d = b.pressed || b.value > (codes.has(c) ? LET : 0.5); if (d) this.usedPad = true; if (d && !this._btn[i]) this.pad = true; this._btn[i] = d; if (byCode[c]) this._set(c, d); }
       const on = (i) => { const b = pad.buttons[i]; return !!b && (b.pressed || b.value > 0.5); }, was = this._nav, is = [on(0), on(1), on(2)];
       this.navX = (on(15) || pad.axes[0] > LEAN ? 1 : 0) - (on(14) || pad.axes[0] < -LEAN ? 1 : 0); this.navY = (on(13) || pad.axes[1] > LEAN ? 1 : 0) - (on(12) || pad.axes[1] < -LEAN ? 1 : 0);
       this.navTake = is[0] && !was[0]; this.navBack = is[1] && !was[1]; this.navUse = is[2] && !was[2]; this._nav = is;

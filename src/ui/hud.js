@@ -142,7 +142,7 @@ export const HUD = {
     const ar = p.hand && p.hand.name === 'bow' ? String(count('arrow')) : ''; if (this._ar !== ar) { this._ar = ar; this.arrows.innerHTML = ar ? '<i></i>' + ar + (ar === '1' ? ' arrow' : ' arrows') : ''; this.arrows.classList.toggle('none', ar === '0'); }
     this.dot.classList.toggle('on', !!p.aiming && !p.target && !p.dead);
     const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? 'F  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
-    txt(this.lvl, S.c.pending > 0 ? 'A level waits in your book (K)' : levelDue() ? 'You have grown: rest, and the level is yours' : '');
+    txt(this.lvl, S.c.pending > 0 ? 'A level waits in your book (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'You have grown: rest, and the level is yours' : '');
     // ---- compass
     const cy = G.cam.yaw, W = 460, K = W / 2.2;
     for (const it of this.cItems) { const x = -angDelta(cy, it.yaw) * K; set(it.e, 'transform', `translateX(${x.toFixed(1)}px)`); set(it.e, 'opacity', Math.abs(x) > W / 2 - 14 ? '0' : '1'); }
@@ -161,7 +161,7 @@ export const HUD = {
     else if (this.bq.length && this.bt <= -0.5 && !Talk.id && !G.panelOpen) { const [a, b] = this.bq.shift(); txt(this.bTitle, a || ''); txt(this.bSub, b || ''); this.banner.classList.toggle('minor', !a); this.banner.classList.add('on'); this.bt = a ? 3.6 : 2.8; }
     else this.bt -= dt;
     // ---- prompt
-    const pr = G.prompt && !Talk.id && !G.paused ? G.prompt.label : ''; if (this._pr !== pr) { this._pr = pr; this.prompt.innerHTML = pr ? '<b>E</b>' + pr : ''; this.prompt.classList.toggle('on', !!pr); }
+    const use = G.Input.pad ? 'X' : 'E', pr = G.prompt && !Talk.id && !G.paused ? G.prompt.label : ''; if (this._pr !== use + pr) { this._pr = use + pr; this.prompt.innerHTML = pr ? '<b>' + use + '</b>' + pr : ''; this.prompt.classList.toggle('on', !!pr); }
     // ---- talk: the words arrive as speech does
     if (Talk.id && this.typed < this.full.length) { this.typed = Math.min(this.full.length, this.typed + dt * 90); this.tText.textContent = this.full.slice(0, Math.floor(this.typed)); if (this.typed >= this.full.length) this.tOpts.classList.add('show'); }
     // ---- foes
