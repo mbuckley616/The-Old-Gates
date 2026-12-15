@@ -43,7 +43,7 @@ function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('str
 // has heard Edna out and dressed for the keeper
 function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); give('draught', 1, true); earn(30, true); hand(32, 18, 18, 18, 5, 30, 10); }
 // the keeper is down and the ring is under the hand
-function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); earn(120, true); }
+function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); earn(120, true); }
 
 // one rise short of a level, and one jump short of that rise; an axe in the pack, for the skill a sword does not teach
 function oneShort() { blooded(); give('wood_axe', 1, true); S.c.marks = levelCost(S.c.level) - 1; const a = S.c.skills.acrobatics; a[1] = need(a[0]) - 0.3; }
@@ -91,6 +91,10 @@ export const JUMPS = {
   'nave-hammer': { name: 'The nave, with Bram’s hammer', what: 'Inside the North Door as a new character stands when Bram has sent them: his forge hammer in your hand, the rusty sword in the pack, and his five still to put down. The Uncleared take half from the sword’s edge and half again as much from the hammer’s weight.', zone: 'gate',
     say: 'Bram’s hammer is in your hand and the rusty sword is in your pack. The Uncleared care which you use.',
     at: [0, -9, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); setFlag('been_inside'); carry('smith_hammer'); } },
+  /* the gate's two Wraiths (1.11, Session 3238): the four Uncleared nearest the door already put down, so the first
+     frame is the nearer Wraith 16.5 m ahead and right of you, the other 45 m off beyond it, both past the 12.5 m they see */
+  wraith: { name: 'Wraiths in the nave', what: 'Inside the North Door, the first four Uncleared put down. Two Wraiths hang a metre over the floor ahead, the nearer about fifteen metres off: strands of pale cloth with a face deep in the hood. For now they fight as the Uncleared do, with their claws; their own fight is to come.', zone: 'gate',
+    at: facing(-1.5, -92, 0.5, -108), setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 4; i++) S.w.dead['hall:' + i] = true; } },
   greywood: { name: 'The Greywood', what: 'The old wolf and its pack at the den. Tom’s job, Grey Wheat.', hour: 15,
     at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); } },
   boar: { name: 'Boars in the Greywood', what: 'Two boars rooting among the trees between the glade and the den, about twenty-five metres ahead in open ground. From a way off a boar puts its head down and runs in a straight line, and stands winded after: go to the side. Close in, its tusks hook up and across.', hour: 14,
@@ -122,7 +126,7 @@ export const JUMPS = {
   door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
     at: [SITES.gate.x, SITES.gate.z + 15, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); give('smith_hammer', 1, true); } },
   warden: { name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
-    at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; } },
+    at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   ring: { name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
     at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },
   sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,

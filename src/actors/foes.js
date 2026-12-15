@@ -7,6 +7,7 @@ import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig.js';
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
+import { Shroud } from './cape.js';
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -222,6 +223,11 @@ const UNCLEARED = [
   { skin: 0x7e8878, skull: true, hairStyle: 'bald', tunic: 0x34302c, armour: 0x34302c, sleeve: 0x2e2a28, trousers: 0x26221e, boots: 0x1c1a1c, leather: 0x1c1a1c, trim: 0x6a5020, hood: 0x26242a, glove: 0x6c7666 },
   { skin: 0x949e8a, skull: true, hairStyle: 'bald', tunic: 0x3c1a18, armour: 0x4a4a52, sleeve: 0x3a3a42, trousers: 0x24222a, boots: 0x1c1a1c, leather: 0x1c1a1c, trim: 0x8a6a2a, pauldron: 0x5a5a62, bracer: 0x3a3a42, glove: 0x7a8472, gauntlet: 0x46464e, greaves: 0x4a4a52 },
 ];
+/* the gate's Wraith (backlog 1.11; drawn three times and passed as drawn, his A on #2656, 14 Dec, and named by him
+   "Wraith"): no legs, a pale hood with a gaunt face deep in it and a point of ember far back in each socket, arms 1.3
+   times long with bone claws, and a Shroud of some hundred pale strands over all of it (actors/cape.js). It hangs
+   `float` metres up. Every colour a first guess, after the drawing of Session 3226 */
+const WRAITH = { skin: 0x9a9c98, skull: true, hairStyle: 'bald', hood: 0xcfcfcb, hollow: 0xff9a34, gaunt: 0xb4b2aa, float: true, reach: 1.3, claws: 0xd6cfb8, tunic: 0xbcbcb9, armour: 0xbcbcb9, sleeve: 0xb2b2b0, bracer: 0xb2b2b0, glove: 0x8e908c, trim: 0x9c9c9a, trousers: 0xbcbcb9, boots: 0xbcbcb9, leather: 0xa4a4a2 };
 const WARDEN = { skin: 0x34323a, skull: true, hairStyle: 'bald', tunic: 0x2a282e, armour: 0x3a3842, sleeve: 0x2e2c34, trousers: 0x222026, boots: 0x18161a, leather: 0x18161a, trim: 0xd09a3a, pauldron: 0x4c4a56, bracer: 0x3c3a44, glove: 0x2a282e, hood: 0x26242c, bulk: 1.28, shoulders: 1.22, limb: 1.08, headScale: 1.0 };
 
 const BITE = { name: 'bite', dur: 1.2, hit: [0.6, 0.74], dmg: 1.0, post: 1.0, lunge: [0.5, 0.72, 2.6], sfx: 'wolf_bark', stop: 0.05, tell: 0.5, range: 3.3, reach: 1.55, arc: 0.95 };
@@ -266,6 +272,10 @@ const KINDS = {
   // game: it does not fight. It runs from what it sees, and comes back when the wood is quiet
   deer: { hp: 22, power: 0, posture: 30, radius: 0.42, height: 1.5, mass: 0.8, walk: 1.2, run: 8.4, fight: 0, turn: 8, sight: 20, leash: 90, keep: 0, gap: [9, 9], moves: [], prey: true, loot: [['venison', 1, 2], ['deer_hide', 0.7]], idle: 'wander', name: 'Deer' },
   dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
+  /* the gate's Wraith: its body is the places builder's (WRAITH above, `float`, `height` to the top of its hood). What it
+     does is a stand-in, the Uncleared's numbers with its claws for the rusty sword, until its own fight is built: keeps 8
+     to 12 m off and throws the ember, claws only when cornered (1.11's systems half) */
+  wraith: { hp: 62, power: 11, posture: 55, armor: 0.1, height: 2.5, float: 0.9, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1]], idle: 'stand', voice: 'undead_groan', bloodless: true, name: 'Wraith' },
   warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, loot: [['warden_brand', 1]], gold: [120, 120] },
 };
 
@@ -299,15 +309,17 @@ export class Foe extends Actor {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
     } else {
-      const look = o.kind === 'warden' ? WARDEN : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
-      this.rig = buildHuman(look); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T });
+      const look = o.kind === 'warden' ? WARDEN : o.kind === 'wraith' ? WRAITH : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
+      this.rig = buildHuman(look); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
       const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
-      this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null); this.edge = EDGES[w] || null;
+      if (o.kind !== 'wraith') { this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null); this.edge = EDGES[w] || null; }
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
       if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002);
     }
-    this.rig.root.visible = false; G.scene.add(this.rig.root);
+    if (o.kind === 'wraith') this.shroud = new Shroud(this.rig, { glow: 0x0b0c0f });
+    this.rig.root.visible = false; G.scene.add(this.rig.root); if (this.shroud) { this.shroud.mesh.visible = false; G.scene.add(this.shroud.mesh); }
   }
+  dispose() { super.dispose(); if (this.shroud) { this.shroud.mesh.parent?.remove(this.shroud.mesh); this.shroud.mesh.geometry.dispose(); } }
   distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
   token() { if (tokens.has(this)) return true; if (tokens.size >= (this.boss ? 1 : 2)) return false; tokens.add(this); return true; }
   release() { tokens.delete(this); }
@@ -394,7 +406,7 @@ export class Foe extends Actor {
   }
   update(dt) {
     const p = G.player, dp = this.dist(p), live = this.zone === G.zone && !this.gone && (dp < 120 || this.ai === 'fight');
-    this.rig.root.visible = live; if (!live) { if (this.ai === 'fight' && this.zone !== G.zone) this.reset(); return; }
+    this.rig.root.visible = live; if (this.shroud) this.shroud.mesh.visible = live; if (!live) { if (this.ai === 'fight' && this.zone !== G.zone) this.reset(); return; }
     if (this.dead) {
       this.u += dt; this.deadT += dt; this.vel.x = damp(this.vel.x, 0, 5, dt); this.vel.z = damp(this.vel.z, 0, 5, dt); this.physics(dt); this.tickBody(dt);
       if (this.deadT > 16) { this.sink += dt * 0.22; if (this.sink > 1.2) this.gone = true; }
@@ -485,6 +497,8 @@ export class Foe extends Actor {
     s.aim = this.act && this.act.def.shot && !this.act.fired && tg ? Math.atan2(tg.pos.y + tg.height * 0.6 - this.pos.y - 1.43 * this.scale, Math.max(this.dist(tg), 0.5)) : null;
     s.graze = !!(this.k.prey || this.k.roots) && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT;
     this.anim.update(dt, s);
+    /* its strands follow the bones as they now lie, and rest on the floor under it once it has fallen */
+    if (this.shroud) { this.shroud.floor = this.pos.y; this.shroud.update(dt, G.t); }
   }
   // back to where it started, whole
   reset() { this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
@@ -505,6 +519,8 @@ function table() {
   [[-79.7, 1, 1.2], [-76.2, -5, 0.9]].forEach((q, i) => T.push({ id: 'boar:' + i, kind: 'boar', x: d.x + q[0], z: d.z + q[1], yaw: q[2] }));
   T.push({ id: 'ruin:chief', kind: 'chief', x: r.x + 0.5, z: r.z + 2.5, yaw: Math.PI, weapon: 'sword' });
   [[-3.5, -44], [4, -66], [-4.5, -92], [3.5, -95], [0, -122], [-5, -148], [5, -151], [-3, -174], [3.4, -180]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
+  /* two Wraiths in the nave's middle, off the line down it and apart from the Uncleared round them (1.11) */
+  [[2.6, -108, 0.3], [-3.2, -137, -0.3]].forEach((q, i) => T.push({ id: 'wraith:' + i, kind: 'wraith', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + q[2] }));
   T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
