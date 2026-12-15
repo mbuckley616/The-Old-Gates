@@ -15,6 +15,17 @@ const V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _c = new V3();
 // a foe shorter than this is answered low (a wolf is 0.95 and the Old Wolf 1.25; a man is 1.8). A first guess
 const LOW = 1.4;
+/* The body is not drawn while the camera's arm is shorter than CLOSE[0], and is drawn again once it is longer than
+   CLOSE[1]. On the inn's landing, or with your back to any wall, the arm comes in to half a metre and the back of your
+   own head was the whole picture (the critic, 14 Dec 2026). At 1.3 m the room reads round you; at 1.1 m you are a third
+   of it. Aiming, both are AIM_NEAR less: the body stands to one side then, and that view at its nearest has an arm of
+   1.21 m, so no view that is chosen loses the body. First guesses, all. Only what the eye's pass writes is held back, by the
+   two hooks below on each thing of the body's: its shadow still falls, and a sword of the same make in another's hand
+   (they share one material) is drawn as ever */
+const CLOSE = [1.0, 1.2], AIM_NEAR = 0.15;
+let _held = null, _colour = true, _depth = true;
+function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
+function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
 export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic: 0x5a4128, armour: 0x5a4128, sleeve: 0x4f5b58, trousers: 0x2d2924, boots: 0x3a2718, bootTop: 0.44, leather: 0x3a2a1a, trim: 0x9a7a3a, bracer: 0x3a2a1a, pauldron: 0x46362a, glove: 0x3a2a1a, skirt: 'tunic' };
 
 // The glide, a prototype (Session 3156, Michael's 5A): metres a second forward and down, how fast it turns, magicka a
@@ -45,6 +56,13 @@ export class Player extends Actor {
     G.scene.add(this.rig.root);
     if (this.cape) { this.cape.mesh.parent?.remove(this.cape.mesh); this.cape.mesh.geometry.dispose(); }
     this.cape = new Cape(this.rig, { color: this.look.cloak || 0x34485c, trim: this.look.cloakTrim || 0x2a3a4a }); G.scene.add(this.cape.mesh);
+  }
+  /* drawn or not (CLOSE, above). Asked on every frame it is held back, so what is taken into the hand or put on
+     meanwhile is held back with the rest */
+  unseen(on) {
+    this.hidden = on;
+    const f = (o) => { if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite)) return; if (on) { o.onBeforeRender = holdBack; o.onAfterRender = giveBack; } else { delete o.onBeforeRender; delete o.onAfterRender; } };
+    this.rig.root.traverse(f); if (this.cape) f(this.cape.mesh);
   }
   surface() { const f = G.surfaceAt; return f ? f(this.pos.x, this.pos.z) : 'step_grass'; }
   inCombat() { return G.t - this.combatT < 6; }
@@ -329,7 +347,12 @@ export class Cam {
     const free = Math.max(0.5, zone.ray(ox, oy, oz, dx, dy, dz, want + 0.35, 0.3) - 0.3);
     this.arm = free < this.arm ? free : damp(this.arm, Math.min(free, want), 5, dt);
     this.pos.set(ox + dx * this.arm, oy + dy * this.arm, oz + dz * this.arm);
-    const gy = zone.groundAt(this.pos.x, this.pos.z, this.pos.y + 2) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
+    /* too near to draw the body (CLOSE); a view that is being shown from elsewhere (`cut`) always has it */
+    const close = !this.cut && this.arm < CLOSE[this.close ? 1 : 0] - AIM_NEAR * this.aimK; if (close || this.close) p.unseen(close); this.close = close;
+    /* kept over the ground: the ground at your head's height or its own, whichever is higher. It was asked from two metres
+       over the camera, and a floor over your head was ground to it: low under the inn's landing and looking up, it rose
+       through the boards and stood upstairs (owed since Session 3224) */
+    const gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
     if (p.zone === 'vale' && this.pos.y < 0.2) this.pos.y = 0.2;
     this.at.set(ox - dx * 2, oy - dy * 2 + 0.1, oz - dz * 2);
     /* the view leans in for the answer to a blow turned */
