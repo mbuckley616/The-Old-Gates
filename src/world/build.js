@@ -68,9 +68,9 @@ function room(M, h, o) {
   zF(-w, w, F, top, d, 1, 0.78); xF(-d, d, F, top, -w, -1, 0.78); xF(-d, d, F, top, w, 1, 0.78);
   // the lining, seen from within, and the reveal of the doorway through the wall's thickness
   const hearth = { x: ix - 0.36, y: F + 0.5, z: d * 0.15 }, hw = P(hearth.x, hearth.z);
-  const LIT = { x: hw[0], y: gy + hearth.y + 0.4, z: hw[1], r: h.kind === 'forge' ? 4.2 : inn ? 3.4 : 3.0, base: h.kind === 'forge' ? 0.4 : inn ? 0.24 : 0.35 }; M.lit = LIT;
+  const LIT = { x: hw[0], y: gy + hearth.y + 0.4, z: hw[1], r: h.kind === 'forge' ? 4.2 : inn ? 4.4 : 3.0, base: h.kind === 'forge' ? 0.4 : inn ? 0.24 : 0.35 }; M.lit = LIT;
   // the inn is lit in pools (OG-108's Gatelander inn): its hearth, a lantern over the bar, one over the long table, one on the landing
-  if (inn) LIT.also = [[-3.9, 0.6, U - 0.8, 3.0], [1.95, -0.6, U - 0.8, 3.2], [4.4, 3.0, U + 1.6, 2.6]].map(([x, z, y, r]) => { const q = P(x, z); return { x: q[0], y: gy + y, z: q[1], r, base: 0.24 }; });
+  if (inn) LIT.also = [[-3.9, 0.6, U - 0.8, 3.0], [1.95, -0.6, U - 0.8, 3.2], [4.4, 3.0, U + 1.6, 2.6], [0.9, -3.75, U - 0.85, 1.7], [-5.2, -3.75, U - 0.85, 1.7], [-1.6, 3.75, U - 0.85, 1.7], [4.6, 3.75, U - 0.85, 1.7]].map(([x, z, y, r]) => { const q = P(x, z); return { x: q[0], y: gy + y, z: q[1], r, base: 0.24 }; });
   M.ink(0xd9cfb9, SURF.plaster, 0.05);
   if (inn) { // in pieces of a metre or so, so that its pools of light fall on the walls too
     const ys = [F, F + 1.2, U, top], cut = (a, b) => { const n = Math.max(1, Math.round((b - a) / 1.0)), o = []; for (let i = 0; i < n; i++) o.push([a + (b - a) * i / n, a + (b - a) * (i + 1) / n]); return o; };
@@ -116,6 +116,7 @@ function room(M, h, o) {
   const B = (lx, lz, ax, az, y0, y1) => { const q = P(lx, lz); Z.box(q[0], q[1], ax, az, h.yaw, gy + y0, gy + y1); };
   // the hearth at the chimney's end: jambs, a mantel beam, a hood up into the roof, a pot over the fire
   const hx = hearth.x, hz = hearth.z;
+  if (!inn) { /* the inn's is its great hearth, in `innRoom` */
   M.ink(C.stone, SURF.stone, 0.12).box(hx, F + 0.55, hz - 0.66, 0.36, 0.55, 0.15).box(hx, F + 0.55, hz + 0.66, 0.36, 0.55, 0.15);
   M.ink(0x6f6a5f, SURF.stone, 0.12).box(hx + 0.08, F + 1.95, hz, 0.3, 0.72, 0.62).box(hx - 0.4, F + 0.025, hz, 0.42, 0.025, 0.95);
   M.ink(0x1b1714, 0, 0.05).box(ix - 0.04, F + 0.55, hz, 0.04, 0.55, 0.52).box(hx, F + 1.12, hz, 0.36, 0.02, 0.52);
@@ -125,6 +126,7 @@ function room(M, h, o) {
   for (const [k, v] of [[0.1, 0x8a6a3a], [0.32, 0x6a7a8a], [-0.25, 0x9a8a6a], [-0.45, 0x5a6a4a]]) M.ink(v, SURF.plain, 0.1).drum(hx - 0.12, F + 1.24, hz + k, 0.05, 0.04, 0.12 + Math.abs(k) * 0.1, 7);
   M.lit = null; M.ink(0xff7020, SURF.ember, 0).box(hx, F + 0.06, hz, 0.24, 0.05, 0.3, 0.3, 1); M.lit = LIT;
   out.fires.push({ x: hw[0], y: gy + F + 0.15, z: hw[1], r: 0.55 });
+  }
   if (h.kind === 'forge') forgeRoom(M, { h, gy, F, ix, iz, top, dL, dR, hx: hearth.x, hz: hearth.z, lit: LIT, B, R });
   else if (inn) innRoom(M, { h, gy, F, U, ix, iz, top, iR, dx, dL, dR, hx: hearth.x, hz: hearth.z, lit: LIT, B, R, P, zF, xF });
   else {
@@ -306,7 +308,7 @@ function forgeRoom(M, c) {
 // small table by the door and a round one by the fire with a settle, and the stair up to a landing where three doors stand
 // shut (the rooms are 3.2's: "up the stair, on the left"). In the room's own frame; `c.B` adds what stops a body.
 function innRoom(M, c) {
-  const { h, gy, F, U, ix, iz, top, iR, dL, dR, hx, hz, B, R, P, zF } = c, dark = 0x3a3a3e, oak = 0x3e2c1c, board = 0x4e3826, pew = 0x8a8478;
+  const { h, gy, F, U, ix, iz, top, iR, dL, dR, hx, hz, B, R, P, zF, xF } = c, dark = 0x3a3a3e, oak = 0x3e2c1c, board = 0x4e3826, pew = 0x8a8478;
   const glow = (x, y, z, a, b, d) => { M.lit = null; M.ink(0xffb060, SURF.ember, 0).box(x, y, z, a, b, d, 0, 1); M.lit = c.lit; };
   const up = (x0, x1, z0, z1, y) => M.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]);
   const down = (x0, x1, z0, z1, y) => M.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]);
@@ -325,12 +327,6 @@ function innRoom(M, c) {
   M.box(-0.4, (F + U - 0.46) / 2, 0, 0.11, (U - 0.46 - F) / 2, 0.11).box(-0.4, F + 0.04, 0, 0.17, 0.04, 0.17);
   for (const s of [-1, 1]) M.box(-0.4 + s * 0.32, U - 0.62, 0, 0.32, 0.04, 0.05, -s * 0.75);
   B(-0.4, 0, 0.13, 0.13, -1, U);
-  // posts on the walls under the plates, and boards to 1.1 m all round (none where the door is, none at the hearth)
-  for (const x of [-5.3, -0.4, 5.3]) M.box(x, (F + U) / 2, -iz + 0.07, 0.09, (U - F) / 2, 0.07);
-  for (const x of [-5.3, -1.6, 4.6]) M.box(x, (F + U) / 2, iz - 0.07, 0.09, (U - F) / 2, 0.07);
-  const wain = (a, b, fixed, alongX, s) => { const k = Math.max(1, Math.round((b - a) / 0.5)); for (let i = 0; i < k; i++) { const m = a + (b - a) * (i + 0.5) / k, hw = (b - a) / k / 2 - 0.004; M.ink(R.pick([board, 0x553d29, 0x4a3524]), SURF.wood, 0.06); if (alongX) M.box(m, F + 0.55, fixed + s * 0.02, hw, 0.55, 0.02); else M.box(fixed + s * 0.02, F + 0.55, m, 0.02, 0.55, hw); } M.ink(oak, SURF.wood, 0.05); if (alongX) M.box((a + b) / 2, F + 1.12, fixed + s * 0.035, (b - a) / 2, 0.03, 0.035); else M.box(fixed + s * 0.035, F + 1.12, (a + b) / 2, 0.035, 0.03, (b - a) / 2); };
-  wain(-ix, dL, -iz, true, 1); wain(dR, ix, -iz, true, 1); wain(-ix, x0, iz, true, -1); wain(x0, ix, iz, true, -1);
-  wain(-iz, iz, -ix, false, 1); wain(-iz, hz - 0.9, ix, false, -1); wain(hz + 0.9, iz, ix, false, -1);
   // a lantern hung on a chain
   const lantern = (x, z, yT, y) => {
     M.ink(dark).box(x, (yT + y + 0.14) / 2, z, 0.006, (yT - y - 0.14) / 2, 0.006).box(x, y + 0.13, z, 0.07, 0.015, 0.07).box(x, y - 0.13, z, 0.075, 0.015, 0.075);
@@ -341,6 +337,54 @@ function innRoom(M, c) {
   const mug = (x, y, z) => { M.ink(R.pick([0x7a5a3a, 0x6a6e74, 0x8a6a4a]), SURF.plain, 0.08).drum(x, y, z, 0.045, 0.05, 0.11, 8, false); };
   const stool = (x, z) => { M.ink(C.wood, SURF.wood).drum(x, F + 0.42, z, 0.19, 0.19, 0.05, 8); M.ink(C.woodD, SURF.wood); for (let i = 0; i < 3; i++) { const a = i * 2.09; M.box(x + Math.cos(a) * 0.12, F + 0.21, z + Math.sin(a) * 0.12, 0.025, 0.21, 0.025); } B(x, z, 0.2, 0.2, -1, F + 0.47); };
   const table = (x, z, hx2, hz2) => { M.ink(C.wood, SURF.wood).box(x, F + 0.74, z, hx2, 0.035, hz2); for (const sx of [-1, 1]) for (const sz of [-1, 1]) M.box(x + sx * (hx2 - 0.08), F + 0.36, z + sz * (hz2 - 0.08), 0.04, 0.36, 0.04); B(x, z, hx2 + 0.02, hz2 + 0.02, -1, F + 0.8); };
+  // posts on the walls under the plates, and boards to 1.1 m all round (none where the door is, none at the hearth)
+  for (const x of [-5.3, -0.4, 5.3]) M.box(x, (F + U) / 2, -iz + 0.07, 0.09, (U - F) / 2, 0.07);
+  for (const x of [-5.3, -1.6, 4.6]) M.box(x, (F + U) / 2, iz - 0.07, 0.09, (U - F) / 2, 0.07);
+  const wain = (a, b, fixed, alongX, s) => { const k = Math.max(1, Math.round((b - a) / 0.5)); for (let i = 0; i < k; i++) { const m = a + (b - a) * (i + 0.5) / k, hw = (b - a) / k / 2 - 0.004; M.ink(R.pick([board, 0x553d29, 0x4a3524]), SURF.wood, 0.06); if (alongX) M.box(m, F + 0.55, fixed + s * 0.02, hw, 0.55, 0.02); else M.box(fixed + s * 0.02, F + 0.55, m, 0.02, 0.55, hw); } M.ink(oak, SURF.wood, 0.05); if (alongX) M.box((a + b) / 2, F + 1.12, fixed + s * 0.035, (b - a) / 2, 0.03, 0.035); else M.box(fixed + s * 0.035, F + 1.12, (a + b) / 2, 0.035, 0.03, (b - a) / 2); };
+  wain(-ix, dL, -iz, true, 1); wain(dR, ix, -iz, true, 1); wain(-ix, x0, iz, true, -1); wain(x0, ix, iz, true, -1);
+  wain(-iz, iz, -ix, false, 1);
+  // the hearth's end wall, all of it stone in courses (OG-108: the Gatelander inn is stone and timber about its fire)
+  const ST = [0x8a7f6c, 0x7c7262, 0x968a74, 0x6f6658, 0x857a66, 0x9a8f7a];
+  M.ink(0x1e1a16, SURF.stone, 0.05); xF(-iz, iz, F, U, ix - 0.005, -1, 0.7);
+  for (let y = F, row = 0; y < U - 0.05; row++) {
+    const ch = Math.min(U - y, R.range(0.24, 0.36));
+    for (let z = -iz + (row % 2 ? R.range(0.1, 0.35) : 0); z < iz - 0.02;) { const L = Math.min(iz - z, R.range(0.32, 0.62)); if (L > 0.06) { M.ink(R.pick(ST), SURF.stone, 0.1).box(ix - 0.03, y + ch / 2, z + L / 2, 0.03, ch / 2 - 0.012, L / 2 - 0.012, 0, 0.92); } z += L; }
+    y += ch;
+  }
+  // the great hearth (OG-108), out from that wall: two jambs of dressed stone, a flat arch of voussoirs with its keystone,
+  // an oak mantel on corbels, the breast in courses up to the joists, a raised hearthstone, the firebox black with soot;
+  // in it andirons, a fire of five logs on a bed of embers with its flames, a crane and a pot; on the mantel plates and a
+  // jug between two candles, a stag's antlers over it; pans on the breast, the poker and the bellows by the jamb
+  {
+    const fx = ix - 0.73, oz = 0.95, jz = 1.55, oy = F + 1.35, my = F + 1.8;
+    const course = (x0, x1, z0, z1, y0, y1, k = 0.3) => { for (let y = y0, r = 0; y < y1 - 0.02; r++) { const ch = Math.min(y1 - y, R.range(k * 0.8, k * 1.2)); for (let z = z0 + (r % 2 ? R.range(0.05, 0.2) : 0) * (z1 - z0 > 0.8 ? 1 : 0); z < z1 - 0.01;) { const L = Math.min(z1 - z, R.range(0.3, 0.55)); M.ink(R.pick(ST), SURF.stone, 0.1).box((x0 + x1) / 2, y + ch / 2, z + L / 2, (x1 - x0) / 2, ch / 2 - 0.01, L / 2 - 0.01, 0, 0.9); z += L; } y += ch; } };
+    M.ink(0x15110e, 0, 0.04).box(ix - 0.06, (F + oy) / 2, hz, 0.04, (oy - F) / 2, oz).box((fx + ix) / 2, oy - 0.02, hz, (ix - fx) / 2, 0.02, oz);
+    for (const s of [-1, 1]) { M.ink(0x1d1814, 0, 0.04).box((fx + ix) / 2, (F + oy) / 2, hz + s * (oz - 0.01), (ix - fx) / 2 - 0.02, (oy - F) / 2, 0.01); course(fx, ix, s < 0 ? hz - jz : hz + oz, s < 0 ? hz - oz : hz + jz, F, oy, 0.28); }
+    for (let i = 0; i < 7; i++) { const z0 = hz - oz - 0.05 + i * (2 * oz + 0.1) / 7, z1 = z0 + (2 * oz + 0.1) / 7, k = i === 3; M.ink(k ? 0x9e927c : R.pick(ST), SURF.stone, 0.08).box(fx + (k ? -0.03 : 0) + 0.3, oy + 0.21 + (k ? 0.02 : 0), (z0 + z1) / 2, 0.33, 0.2 + (k ? 0.03 : 0), (z1 - z0) / 2 - 0.012, 0, 0.92); }
+    course(fx, ix, hz - jz, hz - oz - 0.05, oy, my - 0.1, 0.22); course(fx, ix, hz + oz + 0.05, hz + jz, oy, my - 0.1, 0.22);
+    M.ink(oak, SURF.wood, 0.06).box(fx - 0.06, my, hz, 0.17, 0.09, jz + 0.15);
+    for (const s of [-1, 1]) M.ink(R.pick(ST), SURF.stone, 0.08).box(fx - 0.08, my - 0.19, hz + s * (jz - 0.1), 0.12, 0.1, 0.1);
+    course(fx + 0.08, ix, hz - jz + 0.12, hz + jz - 0.12, my + 0.09, U - 0.14, 0.3);
+    M.ink(0x6a6458, SURF.stone, 0.1).box(fx - 0.35, F + 0.03, hz, 0.4, 0.03, jz - 0.1); M.ink(0x5a5448, SURF.stone, 0.12).box((fx + ix) / 2, F + 0.07, hz, (ix - fx) / 2, 0.06, oz - 0.02);
+    // the fire: andirons, logs, embers and flames
+    for (const s of [-1, 1]) M.ink(0x1e1e22, 0, 0.05).box(fx + 0.15, F + 0.2, hz + s * 0.5, 0.025, 0.07, 0.025).box(fx + 0.35, F + 0.15, hz + s * 0.5, 0.24, 0.018, 0.018).drum(fx + 0.12, F + 0.27, hz + s * 0.5, 0.035, 0.035, 0.06, 6);
+    M.ink(0x2a1a10, SURF.wood); for (const [y, z, r, yaw] of [[0.2, -0.15, 0.08, Math.PI / 2], [0.2, 0.18, 0.075, Math.PI / 2], [0.3, 0.02, 0.07, Math.PI / 2 + 0.15], [0.17, 0.42, 0.06, 0.6], [0.17, -0.45, 0.06, -0.5]]) M.log(fx + 0.4, F + y, hz + z, r, 0.42, 7, yaw);
+    M.lit = null; M.ink(0xff5a18, SURF.ember, 0).box(fx + 0.4, F + 0.14, hz, 0.24, 0.03, 0.55, 0, 1); M.lit = c.lit;
+    M.lit = null; for (let i = 0; i < 7; i++) { const z = hz - 0.45 + i * 0.15 + R.range(-0.04, 0.04), k = 1 - Math.abs(i - 3) / 5, x = fx + 0.42 + R.range(-0.08, 0.08), hh = R.range(0.3, 0.55) * k;
+      M.ink(0xff5214, SURF.ember, 0).drum(x, F + 0.22, z, R.range(0.07, 0.1), 0, hh, 6, false); M.ink(0xffa040, SURF.ember, 0).drum(x - 0.03, F + 0.22, z, 0.045, 0, hh * 0.6, 5, false); } M.lit = c.lit;
+    M.ink(0x1e1e22, 0, 0.05).box(fx + 0.1, F + 1.0, hz - oz + 0.05, 0.02, 0.3, 0.02).box(fx + 0.35, F + 1.22, hz - oz + 0.3, 0.012, 0.012, 0.3, 0).box(fx + 0.35, F + 0.98, hz - 0.3, 0.006, 0.24, 0.006);
+    M.ink(0x26262a, 0, 0.06).drum(fx + 0.35, F + 0.55, hz - 0.3, 0.15, 0.2, 0.24, 10).drum(fx + 0.35, F + 0.79, hz - 0.3, 0.16, 0.16, 0.02, 10);
+    // on the mantel; over it, antlers; pans and tools
+    for (let i = 0; i < 5; i++) { const z = hz - 1.15 + i * 0.32; if (i === 2) continue; M.ink(R.pick([0x9a9a98, 0xb0aaa0, 0x8a6a4a]), SURF.plain, 0.06).log(fx - 0.08, my + 0.21, z, 0.12, 0.012, 12, 0).box(fx - 0.1, my + 0.1, z, 0.01, 0.01, 0.1); }
+    M.ink(0x8a6a4a, SURF.plain, 0.08).drum(fx - 0.05, my + 0.09, hz, 0.09, 0.06, 0.26, 9); candle(fx - 0.06, my + 0.09, hz - 1.45); candle(fx - 0.06, my + 0.09, hz + 1.45);
+    M.ink(0x5a4632, SURF.wood, 0.06).log(fx + 0.06, F + 2.28, hz, 0.15, 0.03, 10, 0);
+    for (const s of [-1, 1]) { M.ink(0xcbbd9e, SURF.plain, 0.1); let x = fx + 0.05, y = F + 2.3, z = hz + s * 0.08; for (let i = 0; i < 5; i++) { const nz = z + s * 0.11, ny = y + 0.07; M.box(x - 0.01, (y + ny) / 2, (z + nz) / 2, 0.015, 0.05, 0.065, 0); if (i === 1 || i === 3) M.box(x - 0.02, ny + 0.06, nz - s * 0.02, 0.012, 0.07, 0.012); z = nz; y = ny; } }
+    for (const [z, r] of [[hz - jz + 0.25, 0.12], [hz + jz - 0.25, 0.1], [hz + jz - 0.5, 0.08]]) { M.ink(0x1e1e22).box(fx - 0.02, F + 1.6 + r, z, 0.02, 0.01, 0.01); M.ink(0xb06a3a, SURF.plain, 0.08).log(fx - 0.03, F + 1.45 - r * 0.5, z, r, 0.015, 12, 0).box(fx - 0.03, F + 1.5 + r * 0.6, z, 0.012, 0.12, 0.012); }
+    M.ink(0x1e1e22).box(fx - 0.12, F + 0.42, hz - jz - 0.05, 0.012, 0.42, 0.012, 0).box(fx - 0.2, F + 0.4, hz - jz - 0.05, 0.012, 0.4, 0.012);
+    M.ink(0x5a3e26, SURF.cloth, 0.08).box(fx - 0.15, F + 0.6, hz + jz + 0.12, 0.03, 0.18, 0.11).ink(oak, SURF.wood).box(fx - 0.15, F + 0.32, hz + jz + 0.12, 0.012, 0.1, 0.012);
+    B((fx + ix) / 2 - 0.1, hz, (ix - fx) / 2 + 0.1, jz, -1, U);
+    const fp = P(fx + 0.4, hz); out.fires.push({ x: fp[0], y: gy + F + 0.3, z: fp[1], r: 1.1 });
+  }
   // the bar across the far end: a counter, the casks on their cradle behind it, shelves of jugs and bottles, tankards hung
   const bx = -4.0, bz0 = -1.4, bz1 = 3.0, bc = (bz0 + bz1) / 2, bh = (bz1 - bz0) / 2;
   M.ink(oak, SURF.wood, 0.06).box(bx, F + 0.5, bc, 0.25, 0.5, bh);
@@ -378,7 +422,41 @@ function innRoom(M, c) {
   for (let i = 0; i < 5; i++) { const x = tx - th + 0.35 + i * 0.7, s = i % 2 ? 1 : -1; M.ink(0x7a7266, SURF.plain, 0.06).drum(x, F + 0.79, tz + s * 0.22, 0.12, 0.13, 0.015, 10); M.ink(0x6a4a2a, SURF.plain, 0.08).drum(x, F + 0.8, tz + s * 0.22, 0.08, 0.1, 0.05, 9, false); M.ink(0x7a4a24, SURF.plain, 0.1).drum(x, F + 0.84, tz + s * 0.22, 0.08, 0.08, 0.005, 9); mug(x + 0.18, F + 0.79, tz + s * 0.12); }
   M.ink(0xb08850, SURF.plain, 0.1).log(tx - 0.3, F + 0.84, tz - 0.02, 0.07, 0.14, 8, 0.4).log(tx + 0.75, F + 0.84, tz + 0.03, 0.065, 0.12, 8, -0.3);
   M.ink(0x8a6a4a, SURF.plain, 0.08).drum(tx + 0.2, F + 0.79, tz, 0.07, 0.045, 0.2, 9); candle(tx - 0.9, F + 0.79, tz + 0.02); candle(tx + 1.2, F + 0.79, tz - 0.04);
-  lantern(tx, tz, U - 0.2, U - 0.8);
+  // over it, a cartwheel of candles on three chains (OG-108's iron rings of light) in place of a lantern
+  { const wy = U - 0.95, wr = 0.62;
+    M.ink(oak, SURF.wood, 0.06); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = (i + 1) / 12 * 6.283, mx = (Math.cos(a) + Math.cos(b)) / 2 * wr, mz = (Math.sin(a) + Math.sin(b)) / 2 * wr; M.box(tx + mx, wy, tz + mz, 0.035, 0.035, wr * 0.27, -(a + b) / 2 + Math.PI / 2 + Math.PI / 2); }
+    for (let i = 0; i < 3; i++) M.box(tx, wy, tz, wr, 0.02, 0.02, i * 1.047);
+    M.drum(tx, wy - 0.06, tz, 0.07, 0.07, 0.12, 8);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, x = tx + Math.cos(a) * wr * 0.95, z = tz + Math.sin(a) * wr * 0.95; M.ink(dark).quad([x, wy, z], [x + 0.01, wy, z], [tx + 0.01, U - 0.3, tz], [tx, U - 0.3, tz]).quad([x + 0.01, wy, z], [x, wy, z], [tx, U - 0.3, tz], [tx + 0.01, U - 0.3, tz]); }
+    M.ink(dark).box(tx, U - 0.26, tz, 0.012, 0.05, 0.012);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.2; candle(tx + Math.cos(a) * wr, wy + 0.035, tz + Math.sin(a) * wr); } }
+  // candles in iron sconces on the walls, each its own small pool
+  const sconce = (x, z, s) => { M.ink(dark).box(x, F + 1.7, z + s * 0.03, 0.04, 0.09, 0.012).box(x, F + 1.66, z + s * 0.12, 0.01, 0.01, 0.09).drum(x, F + 1.64, z + s * 0.2, 0.05, 0.06, 0.03, 8); candle(x, F + 1.67, z + s * 0.2); };
+  sconce(0.9, -iz, 1); sconce(-5.2, -iz, 1); sconce(-1.6, iz, -1); sconce(4.6, iz, -1);
+  // a dresser against the front wall: a cupboard below, a rack of plates stood on its rails above, jugs and a crock
+  { const dx0 = 1.9, dz = -iz + 0.24, dwh = 0.8;
+    M.ink(oak, SURF.wood, 0.06).box(dx0, F + 0.45, dz, dwh, 0.45, 0.24).box(dx0, F + 0.93, dz - 0.02, dwh + 0.04, 0.03, 0.27);
+    M.ink(0x4a3424, SURF.wood, 0.05).box(dx0 - 0.4, F + 0.45, dz + 0.245, 0.36, 0.36, 0.01).box(dx0 + 0.4, F + 0.45, dz + 0.245, 0.36, 0.36, 0.01); M.ink(dark).box(dx0 - 0.08, F + 0.5, dz + 0.26, 0.015, 0.04, 0.01).box(dx0 + 0.08, F + 0.5, dz + 0.26, 0.015, 0.04, 0.01);
+    M.ink(oak, SURF.wood, 0.06).box(dx0 - dwh, F + 1.5, dz - 0.12, 0.03, 0.55, 0.12).box(dx0 + dwh, F + 1.5, dz - 0.12, 0.03, 0.55, 0.12).box(dx0, F + 2.07, dz - 0.1, dwh + 0.06, 0.04, 0.14).box(dx0, F + 1.5, -iz + 0.015, dwh, 0.55, 0.012);
+    for (const y of [1.3, 1.72]) { M.ink(oak, SURF.wood).box(dx0, F + y, dz - 0.12, dwh, 0.018, 0.12).box(dx0, F + y + 0.05, dz - 0.04, dwh, 0.012, 0.01);
+      for (let x = dx0 - dwh + 0.13; x < dx0 + dwh - 0.1; x += 0.235) M.ink(R.pick([0xd8d0bc, 0x9a9a98, 0x3a5a7a, 0xc8b898, 0x8a5a3a]), SURF.plain, 0.06).log(x, F + y + 0.13, dz - 0.1, 0.11, 0.008, 12, Math.PI / 2 + 0.0); }
+    for (const [x, col] of [[dx0 - 0.55, 0x8a6a4a], [dx0 - 0.1, 0x6a7a8a], [dx0 + 0.35, 0x9a8a6a], [dx0 + 0.62, 0x5a3a2a]]) M.ink(col, SURF.plain, 0.1).drum(x, F + 0.96, dz + 0.02, 0.07, 0.05, R.range(0.14, 0.24), 8);
+    B(dx0, dz, dwh + 0.05, 0.26, -1, F + 2.1); }
+  // two high-backed chairs drawn up to the fire, each with a cushion
+  const chair = (x, z, yaw) => { M.ink(oak, SURF.wood, 0.06); const c2 = Math.cos(yaw), s2 = Math.sin(yaw), Q = (a, b) => [x + a * c2 + b * s2, z - a * s2 + b * c2];
+    let q = Q(0, 0); M.box(q[0], F + 0.45, q[1], 0.26, 0.03, 0.25, yaw); for (const [a, b] of [[-0.22, -0.21], [0.22, -0.21]]) { q = Q(a, b); M.box(q[0], F + 0.22, q[1], 0.025, 0.22, 0.025, yaw); }
+    for (const a of [-0.22, 0.22]) { q = Q(a, 0.22); M.box(q[0], F + 0.62, q[1], 0.03, 0.62, 0.03, yaw); q = Q(a, 0); M.box(q[0], F + 0.68, q[1], 0.025, 0.025, 0.22, yaw).box(Q(a, -0.21)[0], F + 0.57, Q(a, -0.21)[1], 0.022, 0.11, 0.022, yaw); }
+    for (const y of [0.75, 0.95, 1.15]) { q = Q(0, 0.22); M.box(q[0], F + y, q[1], 0.22, 0.035, 0.015, yaw); }
+    q = Q(0, 0.22); M.box(q[0], F + 1.27, q[1], 0.26, 0.04, 0.03, yaw);
+    q = Q(0, 0.02); M.ink(0x7a3328, SURF.cloth, 0.08).box(q[0], F + 0.5, q[1], 0.22, 0.025, 0.2, yaw); q = Q(0, 0); B(q[0], q[1], 0.28, 0.28, -1, F + 1.3); };
+  chair(4.3, hz - 1.15, -2.1); chair(4.3, hz + 1.2, -1.0);
+  // hops dried on the bine, looped along the spine beam
+  for (let x = -2.9; x < 4.9; x += 0.13) { const sag = 0.18 * (1 - ((x - 1.0) / 3.9) ** 2), y = U - 0.47 - sag; M.ink(R.pick([0x8a8a4a, 0x9a9050, 0x7a7a3e, 0xa89a5a]), SURF.thatch, 0.2).drum(x, y - 0.05, R.range(-0.09, 0.09), R.range(0.035, 0.055), 0.015, R.range(0.06, 0.11), 5, false); if (R.chance(0.5)) M.ink(0x5a6a3a, SURF.thatch, 0.2).box(x, y + 0.02, R.range(-0.08, 0.08), 0.045, 0.006, 0.03, R.range(0, 3)); }
+  // the windows leaded in diamonds (OG-108's leaded panes)
+  const lead = (x, z, s) => { const y0 = F + 1.0, y1 = F + 1.8, h2 = 0.36, st = 0.16, pts = [];
+    for (let k = -6; k <= 6; k++) for (const dir of [1, -1]) { const p = []; for (const t2 of [-h2, h2]) { const y = (y0 + y1) / 2 + dir * t2 + k * st; if (y >= y0 && y <= y1) p.push([t2, y]); } for (const y of [y0, y1]) { const t2 = dir * (y - (y0 + y1) / 2 - k * st); if (Math.abs(t2) <= h2) p.push([t2, y]); } if (p.length >= 2) pts.push([p[0], p[1]]); }
+    M.ink(0x2a2a2c, 0, 0.03); for (const [[a, ya], [b, yb]] of pts) { const za = z + s * 0.02; M.quad([x + a, ya - 0.008, za], [x + b, yb - 0.008, za], [x + b, yb + 0.008, za], [x + a, ya + 0.008, za]).quad([x + b, yb - 0.008, za], [x + a, ya - 0.008, za], [x + a, ya + 0.008, za], [x + b, yb + 0.008, za]); } };
+  lead(4.03, -iz, 1); lead(-4.03, -iz, 1); lead(3.25, iz, -1); lead(-3.25, iz, -1);
   // the small table by the door, four stools
   table(-1.6, 1.9, 0.5, 0.5); for (const [a, b] of [[-0.78, 0], [0.78, 0], [0, -0.78], [0, 0.78]]) stool(-1.6 + a, 1.9 + b);
   mug(-1.75, F + 0.775, 1.8); mug(-1.4, F + 0.775, 2.05); candle(-1.55, F + 0.775, 1.6);
@@ -392,9 +470,9 @@ function innRoom(M, c) {
   for (const e of [-1, 1]) M.box(sx + e * 0.85, F + 0.5, sz, 0.035, 0.5, 0.25);
   M.ink(0x7a3328, SURF.cloth, 0.06).box(sx - 0.3, F + 0.5, sz - 0.02, 0.3, 0.03, 0.18);
   B(sx, sz, 0.9, 0.28, -1, F + 1.3);
-  M.ink(0x6a5034, SURF.cloth, 0.12).box(hx - 1.3, F + 0.018, hz, 0.55, 0.01, 0.8, 0.15); M.ink(0x7a6040, SURF.cloth, 0.1).box(hx - 1.3, F + 0.024, hz, 0.4, 0.01, 0.62, 0.15);
-  M.ink(0x4a3424, SURF.wood, 0.12); for (let i = 0; i < 9; i++) M.log(ix - 0.3 + (i % 3 - 1) * 0.15, F + 0.08 + Math.floor(i / 3) * 0.13, hz - 1.35, 0.065, 0.36, 6, Math.PI / 2);
-  B(ix - 0.3, hz - 1.35, 0.25, 0.38, -1, F + 0.5);
+  M.ink(0x6a5034, SURF.cloth, 0.12).box(hx - 1.95, F + 0.018, hz, 0.55, 0.01, 0.8, 0.15); M.ink(0x7a6040, SURF.cloth, 0.1).box(hx - 1.95, F + 0.024, hz, 0.4, 0.01, 0.62, 0.15);
+  M.ink(0x4a3424, SURF.wood, 0.12); for (let i = 0; i < 9; i++) M.log(ix - 0.3 + (i % 3 - 1) * 0.15, F + 0.08 + Math.floor(i / 3) * 0.13, hz - 2.25, 0.065, 0.36, 6, Math.PI / 2);
+  B(ix - 0.3, hz - 2.25, 0.25, 0.38, -1, F + 0.5);
   // by the door: pegs with two cloaks and a hat, and a barrel
   M.ink(oak, SURF.wood).box(-3.05, F + 1.7, -iz + 0.05, 0.4, 0.04, 0.03);
   for (const [x, col] of [[-3.3, 0x3a4a32], [-2.85, 0x5a3e2a]]) { M.ink(dark).box(x, F + 1.72, -iz + 0.1, 0.01, 0.01, 0.05); M.ink(col, SURF.cloth, 0.06).cloth([x - 0.2, F + 1.7, -iz + 0.12], [x + 0.2, F + 1.7, -iz + 0.12], [x + 0.26, F + 0.6, -iz + 0.2], [x - 0.26, F + 0.6, -iz + 0.2], 0.1); }
