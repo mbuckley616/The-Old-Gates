@@ -1,14 +1,16 @@
 /* global THREE */
 // The people of the vale: each at their work, each with a face of their own, each turning to look when you come near.
-import { G } from '../game/ctx.js';
+import { G, say, WALL } from '../game/ctx.js';
 import { Actor, yawTo } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { HumanAnim } from './anim.js';
-import { FOLK } from '../world/layout.js';
+import { FOLK, roomAt } from '../world/layout.js';
 import { Talk } from '../game/quests.js';
 import { damp, dampAngle, TAU, rng } from '../core/util.js';
 
 const _a = new THREE.Vector3();
+// where in a swing of the smith's hammer it lands (the pose's `up` falls from 0.6 to 0.72: anim.js)
+const STRIKE = 0.72;
 const CROWN = { skin: 0xc09674, hair: 0x2a1c14, tunic: 0x8c1d19, surcoat: 0x7a1a16, mantle: 0x6e1713, armour: 0x42464c, sleeve: 0x3e4248, trousers: 0x2a2626, boots: 0x241a14, leather: 0x2a1c12, trim: 0xb08a2e, pauldron: 0x5a5e65, bracer: 0x3e3a34, glove: 0x3a2a1a, hood: 0x44484e, helm: 'nasal', helmC: 0x62676e, helmTrim: 0xb08a2e, gauntlet: 0x42464c, greaves: 0x50545a, greavesTrim: 0x666b72 };
 const LOOKS = {
   bram: { skin: 0xb88660, hair: 0x6a6a68, hairStyle: 'short', beard: 0x6e6e6a, tunic: 0x6a4630, sleeve: 0x8a7a64, trousers: 0x2e2a26, boots: 0x2a1c12, leather: 0x241810, apron: 0x33261a, bracer: 0x3a2a1a, bulk: 1.18, shoulders: 1.12, skirt: 'tunic' },
@@ -60,6 +62,12 @@ export class Folk extends Actor {
     const s = this.st;
     s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = false; s.block = false; s.action = null; s.gesture = gesture; s.look = look;
     this.anim.update(dt, s);
+    /* the forge at work (Session 3245): the anvil rings as the hammer lands, at STRIKE of each swing (anim.js draws the
+       swing off the same clock), and is not heard while he has stopped to look at you. Through a wall, WALL of it */
+    if (gesture === 'hammer') {
+      const k = (this.anim.t * 0.9) % 1, was = this.swing ?? k; this.swing = k;
+      if (k >= was ? was < STRIKE && k >= STRIKE : was < STRIKE || k >= STRIKE) { if (this.room === undefined) this.room = roomAt(this.pos.x, this.pos.z)?.id ?? null; say('anvil', this.pos, this.room === (G.here ?? null) ? 1 : WALL); }
+    } else this.swing = undefined;
   }
 }
 export function spawnFolk() {

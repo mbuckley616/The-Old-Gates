@@ -1,7 +1,7 @@
 /* global THREE */
 // The run of play: what you can reach and use, going in and out of the door, resting, dying and getting up again,
 // the old words, and beginning or taking up a game. Shared state changes here through named actions.
-import { G, say } from './ctx.js';
+import { G, say, WALL } from './ctx.js';
 import { Input } from '../core/input.js';
 import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
@@ -25,7 +25,16 @@ const brand = { x: 0, y: 0, z: 0, r: 0.4, zone: 'vale', torch: true }; let brand
 const fade = { v: 1, to: 1, rate: 1, then: null };
 const timers = [], chests = [], herbs = [], spots = [], lights = [];
 let busy = false, hurt = 0, lastHour = 8, saveT = -1, saveNote = false, autoT = 60, mixT = 0, lightT = 0, askedDeath = false, cor = 0, placeT = 0, again = null;
-const WALL = 0.35;
+/* how far off a place's own sound is heard, in metres (Session 3245): the falls from their foot, the camp's canvas
+   from the camp's edge (it is CAMP_R across), the gate's hum from the door, which is over the hill from the road.
+   First guesses, all of them */
+const HEARD = { falls: 180, camp: 40, gate: 160 }, CAMP_R = 14;
+/* what is asked of each place's bed from where you stand: the falls thin fast and carry far, the camp is level
+   across itself and gone soon after, the gate's hum grows evenly all the way to the door */
+export function placesHeard(x, z) {
+  const off = (q) => Math.hypot(x - q.x, z - q.z), near = (d, reach) => clamp(1 - d / reach, 0, 1);
+  return { falls: near(off(Land.PLACES.falls), HEARD.falls) ** 2, camp: near(Math.max(0, off(SITES.camp) - CAMP_R), HEARD.camp), gate: near(off(SITES.gate), HEARD.gate) };
+}
 const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
 const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [-140, -430, 40, 'The Falls']];
 
@@ -341,6 +350,7 @@ export const Play = {
        sound's own module does the rest. A fire the other side of a wall, a hearth heard from the road or the forge's
        fire from Bram's room, is heard at WALL of itself, a first guess */
     const here = G.zone === 'vale' ? roomAt(p.pos.x, p.pos.z) : null;
+    G.here = here ? here.id : null;
     if (G.sound && G.sound.ready) G.sound.indoors(here ? 1 : 0, here ? (G.built.doors.find((o) => o.id === here.id)?.open ?? 0) : 0);
     mixT -= real;
     if (mixT <= 0 && G.sound && G.sound.ready) {
@@ -351,7 +361,7 @@ export const Play = {
         if (f.room === undefined) f.room = f.torch || f.zone !== 'vale' ? null : roomAt(f.x, f.z);
         fire = Math.max(fire, (1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9) * (f.torch ? 0.4 : f.room === here ? 1 : WALL));
       }
-      G.sound.ambience({ wind: vale ? 0.5 + cor * 0.3 : 0.08, birds: vale ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: vale ? night * 0.7 : 0, cave: vale ? 0 : 0.8, fire: clamp(fire, 0, 1) });
+      G.sound.ambience({ wind: vale ? 0.5 + cor * 0.3 : 0.08, birds: vale ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: vale ? night * 0.7 : 0, cave: vale ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(vale ? placesHeard(p.pos.x, p.pos.z) : null) });
     }
   },
   HALL,

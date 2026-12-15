@@ -8,4 +8,7 @@ export const G = {
   on(name, fn) { (subs[name] = subs[name] || []).push(fn); },
   emit(name, a, b, c, d) { const l = subs[name]; if (l) for (const f of l) f(a, b, c, d); },
 };
+/* what a wall leaves of a sound made the other side of it: a hearth heard from the road, Bram's hammer from the inn
+   (Session 3237; a first guess). `G.here` is the id of the room you stand in, or null (game/play.js) */
+export const WALL = 0.35;
 export const say = (name, at, vol) => { if (G.sound) G.sound.play(name, at ? { at, vol } : { vol }); };
