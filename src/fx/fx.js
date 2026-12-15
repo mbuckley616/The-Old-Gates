@@ -2,6 +2,7 @@
 // Everything brief: sparks, dust, smoke, embers, the blade's trail, the numbers a blow throws, motes in the air.
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
+import { warmScript } from '../actors/rig.js';
 
 const N = 2600, V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _v = new V3();
@@ -87,6 +88,10 @@ export class FX {
 
   update(dt, cam, p) {
     this.t += dt; const t = this.t, G_ = this.glow, S = this.soft, cp = cam.position;
+    /* a warm blade in the hand (the Warden's Brand, backlog 1.13): its script lit by how warm it is, and now and then a
+       spark off it while it is out and warm */
+    const it = p && p.glowBlade && p.anim && p.anim.item;
+    if (it) { const k = p.warmth || 0; warmScript(it, k, t); if (k > 0 && p.anim.draw > 0.5 && Math.random() < dt * 2.5 * k && p.anim.blade(_a, _b)) { _v.lerpVectors(_a, _b, 0.1 + Math.random() * 0.7); G_.emit(_v.x, _v.y, _v.z, rnd(0.15), 0.3 + Math.random() * 0.4, rnd(0.15), 0.5 + Math.random() * 0.5, 0.03, 2.6, 1.3, 0.3, 1, -0.2, 0.6); } }
     const sc = G.renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
     G_.u.uScale.value = sc; S.u.uScale.value = sc;
     const sun = U.uSunColor.value, sky = U.uSkyColor.value; S.u.uLit.value.setRGB(0.25 * sun.r + sky.r * 1.2 + 0.03, 0.25 * sun.g + sky.g * 1.2 + 0.03, 0.25 * sun.b + sky.b * 1.2 + 0.03);

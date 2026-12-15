@@ -486,6 +486,54 @@ export function heldItem(kind) {
   }
   return m;
 }
+/* The script along the Warden's Brand (backlog 1.13, the bodies' half): "the script along the blade is the same hand as
+   the script on the gate". A band of glyphs cut into each of the four flats of a longsword's blade, from a hand above
+   the cross to where the point begins to narrow, between two lines, as the Door's rings carry theirs. The strokes are
+   their own mesh, a child of the held blade, so that its light is the holder's alone: `warmScript` lights it by how warm
+   the blade is, 0 to 1, the Door's gold at full and a dark cut in the steel when cold. Built once, cloned per blade. */
+let _scriptGeo = null;
+function scriptGeo() {
+  if (_scriptGeo) return _scriptGeo;
+  const len = 1.12, W = 0.03, T = 0.007, z0 = -0.1, z1 = -len * 0.82, pos = [];
+  /* a point on a flat: a is how far from the ridge toward the edge (0 to 1), z along the blade; lifted off the steel a hair */
+  const P = (sx, sy, a, z) => { const k = 1 - 0.2 * (z0 - z) / (z0 - z1), w = W * k, t = T * k, n = Math.hypot(w, t);
+    return [sx * (t * (1 - a) + 0.0006 * w / n), sy * (a * w + 0.0006 * t / n), z]; };
+  let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const q = (a0, a1, za, zb) => { const A = P(sx, sy, a0, za), B = P(sx, sy, a1, za), C = P(sx, sy, a1, zb), D = P(sx, sy, a0, zb); pos.push(...A, ...B, ...C, ...A, ...C, ...D); };
+    const A0 = 0.2, A1 = 0.74, za = -0.15, zb = -0.86, bar = 0.07;
+    /* the two lines the band runs between */
+    q(A0, A0 + bar, za, zb); q(A1 - bar, A1, za, zb);
+    /* the glyphs: a cell to each, of an upright, a bar across, a tick or a hook, with now and then a gap between words */
+    const lo = A0 + bar * 2, hi = A1 - bar * 2, s = 0.0024;
+    for (let z = za - 0.008; z > zb + 0.02;) {
+      if (r() < 0.12) { z -= 0.012; continue; }
+      const cw = 0.014 + r() * 0.01, m = r();
+      q(lo, hi, z, z - s);
+      if (m < 0.45) q(lo + (hi - lo) * 0.45, lo + (hi - lo) * 0.55, z, z - cw);
+      else if (m < 0.7) q(r() < 0.5 ? lo : hi - (hi - lo) * 0.12, r() < 0.5 ? lo + (hi - lo) * 0.12 : hi, z, z - cw);
+      if (r() < 0.6) q(lo, lo + (hi - lo) * (0.3 + r() * 0.7), z - cw + s, z - cw);
+      if (r() < 0.3) q(hi - (hi - lo) * 0.4, hi, z - cw * 0.5, z - cw * 0.5 - s);
+      z -= cw + 0.006;
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  return (_scriptGeo = g);
+}
+// the cut channel's own colour: a stone darker than the steel, warmed a little when lit
+const CUT = new THREE.Color(0x1c1814), CUT_WARM = new THREE.Color(0x5a3a1c);
+/* the script on a held blade, made the first time it is asked for: a blade is made again whenever what is worn changes */
+export function scriptOn(item) {
+  const u = item.userData; if (u.script) return u.script;
+  const m = new THREE.Mesh(scriptGeo(), lambert({ color: CUT.clone(), emissive: 0x000000, side: THREE.DoubleSide }, { key: 'script' }));
+  m.frustumCulled = false; item.add(m); return (u.script = m);
+}
+/* k: how warm, 0 to 1. t: the clock, for a slow breath in the light like the Door's. Warm, the strokes are the Door's
+   gold, as bright at full as its script; they fade with the charge, and are only a dark cut once it is spent */
+export function warmScript(item, k, t) {
+  const m = scriptOn(item), e = k > 0 ? 1.5 * (0.25 + 0.75 * k) * (0.85 + 0.15 * Math.sin(t * 1.1)) : 0;
+  m.material.emissive.setRGB(1.0 * e, 0.52 * e, 0.12 * e); m.material.color.copy(CUT).lerp(CUT_WARM, k > 0 ? 0.3 + 0.7 * k : 0);
+}
 function makeHeld(kind) {
   const parts = [], col = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
   const boxg = (w, h, d, x, y, z, hex) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return col(g, hex); };
