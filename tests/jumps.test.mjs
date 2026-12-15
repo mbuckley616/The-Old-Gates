@@ -58,6 +58,23 @@ try {
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
 
+  /* the camera with a wall at your back (Session 3235): in the inn, a step from the front wall and looking down the room,
+     its arm is short and the body is held back from the picture; out on the floor it is drawn again. What holds it back
+     gives every material back after the frame, so nothing of another's goes unseen with it. And low under the landing,
+     looking up, the camera stays under the boards (it stood upstairs, 2.95 m over the floor, until this session) */
+  const near = await page.evaluate(async () => {
+    const L = await import('/src/world/layout.js'), h = L.HOUSES.find((q) => q.id === 'inn'), c = Math.cos(h.yaw), s = Math.sin(h.yaw), W = (x, z) => [h.x + x * c + z * s, h.z - x * s + z * c];
+    G.jump('inn-room'); G.run(30, 1 / 60); const p = G.player, y = p.pos.y, noDraw = G.noDraw, out = {};
+    const stand = (lx, lz, yaw, pitch = 0.2) => { const w = W(lx, lz); p.pos.set(w[0], y, w[1]); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = yaw + h.yaw; G.cam.init = false; for (let i = 0; i < 90; i++) { G.cam.pitch = pitch; G.run(1, 1 / 60); } return G.cam.arm.toFixed(1) + (p.hidden ? ' held back' : ' drawn'); };
+    const whole = () => { let n = 0, bad = 0; p.rig.root.traverse((o) => { if (o.isMesh || o.isLine) { n++; if (!o.material.colorWrite || !o.material.depthWrite) bad++; } }); return n > 1 && bad === 0; };
+    out.wall = stand(-0.9, -3.4, Math.PI); G.noDraw = false; G.run(1, 1 / 60); G.noDraw = noDraw; out.whole = whole();
+    stand(-3, 3.0, -Math.PI / 2, -0.3); out.under = +(G.cam.pos.y - y).toFixed(1);
+    out.floor = stand(-0.9, -1.5, Math.PI / 2); out.errs = G.errs.length;
+    return out;
+  });
+  t.check('with a wall at your back the camera comes in and your body is held back from the picture, and out on the floor it is drawn again; under the inn’s landing the camera stays under it',
+    /^0\.[5-9] held back$/.test(near.wall) && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.errs === 0, JSON.stringify(near));
+
   /* a named foe's blows land (his note of 10 Dec 2026: the Warden's lunge and its backhand passed over your head, and
      had since the game began). Each blow of the vale's three named foes is begun as the foe begins it, from the near
      and from the far of its reach, at one standing still before it. Its weapon must meet the body: the slam's quake is
