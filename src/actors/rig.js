@@ -16,11 +16,13 @@ export class Builder {
   constructor(defs) {
     this.idx = {}; defs.forEach((d, i) => (this.idx[d[0]] = i));
     this.pos = []; this.col = []; this.si = []; this.sw = []; this.ind = [];
+    /* what each corner was made as part of (see piece, below): bookkeeping beside the shape, which it does not touch */
+    this.tag = null; this.tags = [];
   }
   vert(x, y, z, col, w) {
     if (this.xf) { const p = this.xf(x, y, z); x = p[0]; y = p[1]; z = p[2]; }
     const n = this.pos.length / 3;
-    this.pos.push(x, y, z);
+    this.pos.push(x, y, z); this.tags.push(this.tag);
     _c.set(col); this.col.push(_c.r, _c.g, _c.b);
     const a = [0, 0, 0, 0], b = [0, 0, 0, 0];
     let sum = 0;
@@ -28,14 +30,15 @@ export class Builder {
     this.si.push(...a); this.sw.push(b[0] / sum, b[1] / sum, b[2] / sum, b[3] / sum);
     return n;
   }
-  // rings: [{p:[x,y,z], ru, rv, w:[bone,weight,...] | (cos,sin)=>[...], c:hex}], swept along their centres
+  // rings: [{p:[x,y,z], ru, rv, w:[bone,weight,...] | (cos,sin)=>[...], c:hex}], swept along their centres. o.t, if given,
+  // says what each ring is part of by its place in the list (a sleeve's rings are the coat's and its hand's are not)
   tube(rings, o = {}) {
-    const u = o.u || [1, 0, 0], v = o.v || [0, 0, 1], seg = o.seg || 10, first = [];
+    const u = o.u || [1, 0, 0], v = o.v || [0, 0, 1], seg = o.seg || 10, first = [], was = this.tag, tagOf = (ri) => (o.t ? o.t(ri) : was);
     const a = rings[0].p, b = rings[rings.length - 1].p;
     const cx = u[1] * v[2] - u[2] * v[1], cy = u[2] * v[0] - u[0] * v[2], cz = u[0] * v[1] - u[1] * v[0];
     const flip = cx * (b[0] - a[0]) + cy * (b[1] - a[1]) + cz * (b[2] - a[2]) < 0;
     rings.forEach((r, ri) => {
-      first.push(this.pos.length / 3);
+      first.push(this.pos.length / 3); this.tag = tagOf(ri);
       for (let k = 0; k < seg; k++) {
         const th = (k / seg) * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
         const rv = s < 0 && r.rvF !== undefined ? r.rvF : r.rv;
@@ -51,11 +54,13 @@ export class Builder {
       }
     });
     const cap = (ri, rev) => {
+      this.tag = tagOf(ri);
       const r = rings[ri], w = typeof r.w === 'function' ? r.w(0, 0) : r.w, c = this.vert(r.p[0], r.p[1], r.p[2], r.capC || r.c, w), p = first[ri];
       for (let k = 0; k < seg; k++) { const k1 = (k + 1) % seg; if (rev) this.ind.push(c, p + k1, p + k); else this.ind.push(c, p + k, p + k1); }
     };
     if (o.cap !== false && o.cap !== 'end') cap(0, !flip);
     if (o.cap !== false && o.cap !== 'start') cap(rings.length - 1, flip);
+    this.tag = was;
     return this;
   }
   ellipsoid(c, r, col, w, o = {}) {
@@ -91,6 +96,24 @@ export class Builder {
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4));
     g.setIndex(this.ind);
     g.computeVertexNormals();
+    return g;
+  }
+  // The triangles whose three corners were all made under one tag, as a shape of their own, standing as it was built and
+  // with no bones: a thing that is worn, off the body (wornPiece, below). Nothing, if no triangle has the tag.
+  piece(tag, move) {
+    const at = new Map(), pos = [], col = [], ind = [];
+    for (let i = 0; i < this.ind.length; i += 3) {
+      const tri = [this.ind[i], this.ind[i + 1], this.ind[i + 2]];
+      if (tri.some((v) => this.tags[v] !== tag)) continue;
+      for (const v of tri) {
+        if (!at.has(v)) { at.set(v, pos.length / 3); const q = [this.pos[v * 3], this.pos[v * 3 + 1], this.pos[v * 3 + 2]]; pos.push(...(move ? move(q) : q)); col.push(this.col[v * 3], this.col[v * 3 + 1], this.col[v * 3 + 2]); }
+        ind.push(at.get(v));
+      }
+    }
+    if (!ind.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(ind); g.computeVertexNormals();
     return g;
   }
 }
@@ -132,7 +155,10 @@ const mirror = (rings, from, to) => rings.map((r) => ({ ...r, p: [-r.p[0], r.p[1
 // ground"): float, nothing below the waist (no legs, feet, belt or skirt: the cloth of a Shroud, cape.js, hangs there);
 // gaunt, a face of that colour deep in the hollow hood, long and fleshless, sunk sockets with a point of the hollow's
 // light far back in each (in place of the two slits) and the jaw hung open
-export function buildHuman(spec = {}) {
+// What is worn is marked as it is made, each by its slot's name in game/state.js: 'body', the coat from the collar to the hem
+// with its sleeves, pauldrons and mantle; 'head', the helm; 'hands', the gauntlets' cuffs; 'legs', the greaves and their
+// cops. The marks change nothing of the body: they are what wornPiece (below) takes a piece off it by.
+function humanShape(spec = {}) {
   const s = { skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec };
   const B = new Builder(HUMAN_BONES), k = s.bulk, sh = s.shoulders, ax = 0.2 * sh;
   const defs = HUMAN_BONES.map((d) => d.slice());
@@ -154,7 +180,7 @@ export function buildHuman(spec = {}) {
     { p: [0, 1.5, 0], ru: 0.07, rv: 0.066, w: ['chest', 0.6, 'neck', 0.4], c: A },
     { p: [0, 1.508, 0], ru: 0.056, rv: 0.058, w: ['chest', 0.5, 'neck', 0.5], c: s.skin },
     { p: [0, 1.57, -0.004], ru: 0.05, rv: 0.054, w: ['neck', 0.6, 'head', 0.4], c: s.skin },
-  ], { seg: 12 });
+  ], { seg: 12, t: (i) => (i >= 2 && i <= 9 ? 'body' : null) });
 
   // head and face, a little larger than life
   const H = ['head', 1], HS = s.headScale || 1.14, hollow = !!(s.hollow && s.hood), hd0 = hollow ? 0x070606 : s.skin;
@@ -213,7 +239,7 @@ export function buildHuman(spec = {}) {
     B.ellipsoid([0, 1.578, -0.08], [0.012, 0.03, 0.012], pit, H, { ws: 8, hs: 6 });
   }
   if (s.beard) B.ellipsoid([0, 1.585, -0.05], [0.058, 0.055, 0.05], s.beard, H, { ws: 8, hs: 5, keep: (x, y, z) => y < 1.625 });
-  if (s.helm) helm(B, s, H);
+  if (s.helm) { B.tag = 'head'; helm(B, s, H); B.tag = null; }
   B.xf = null;
 
   // arms
@@ -234,7 +260,9 @@ export function buildHuman(spec = {}) {
   ];
   const AK = 1.2 * (s.limb || 1);
   const claws = (x0) => { if (s.claws) for (const dz of [-0.024, 0, 0.024]) B.tube([{ p: [x0, 0.77, dz - 0.004], ru: 0.008, rv: 0.008, w: [x0 > 0 ? 'handR' : 'handL', 1], c: s.claws }, { p: [x0, 0.71, dz - 0.022], ru: 0.006, rv: 0.006, w: [x0 > 0 ? 'handR' : 'handL', 1], c: s.claws }, { p: [x0, 0.665, dz - 0.05], ru: 0.0015, rv: 0.0015, w: [x0 > 0 ? 'handR' : 'handL', 1], c: s.claws }], { seg: 5 }); };
-  B.xf = (x, y, z) => [ax + (x - ax) * AK, ry(y), z * AK]; B.tube(armR, { seg: 8 }); claws(ax);
+  /* the sleeve to the wrist is the coat's; the hand is nobody's */
+  const armT = (i) => (i < 8 ? 'body' : null);
+  B.xf = (x, y, z) => [ax + (x - ax) * AK, ry(y), z * AK]; B.tube(armR, { seg: 8, t: armT }); claws(ax);
   /* a gauntlet's cuff flares over the wrist, a hand's width long */
   const cuffR = s.gauntlet && [
     { p: [ax, 1.0, 0], ru: 0.047 * k, rv: 0.049 * k, w: ['foreR', 1], c: s.gauntlet },
@@ -242,13 +270,19 @@ export function buildHuman(spec = {}) {
     { p: [ax, 0.925, 0], ru: 0.057 * k, rv: 0.059 * k, w: ['foreR', 0.6, 'handR', 0.4], c: s.gauntlet },
     { p: [ax, 0.918, 0], ru: 0.04 * k, rv: 0.042 * k, w: ['foreR', 0.5, 'handR', 0.5], c: s.gauntlet },
   ];
+  B.tag = 'hands';
   if (cuffR) B.tube(cuffR, { seg: 8, cap: false });
-  B.xf = (x, y, z) => [-ax + (x + ax) * AK, ry(y), z * AK]; B.tube(mirror(armR, 'R', 'L'), { seg: 8 }); claws(-ax);
+  B.tag = null;
+  B.xf = (x, y, z) => [-ax + (x + ax) * AK, ry(y), z * AK]; B.tube(mirror(armR, 'R', 'L'), { seg: 8, t: armT }); claws(-ax);
+  B.tag = 'hands';
   if (cuffR) B.tube(mirror(cuffR, 'R', 'L'), { seg: 8, cap: false });
+  B.tag = null;
   B.xf = null;
   B.ellipsoid([ax - 0.012, ry(0.862), -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handR', 1], { ws: 5, hs: 4 });
   B.ellipsoid([-ax + 0.012, ry(0.862), -0.046], [0.013, 0.03, 0.013], s.glove || s.skin, ['handL', 1], { ws: 5, hs: 4 });
+  B.tag = 'body';
   if (s.pauldron && !s.mantle) for (const sx of [1, -1]) B.ellipsoid([ax * sx + 0.002 * sx, 1.452, 0], [0.082 * k, 0.05, 0.086 * k], s.pauldron, [sx > 0 ? 'armR' : 'armL', 0.5, 'chest', 0.5], { ws: 8, hs: 5, keep: (x, y) => y > 1.42 });
+  B.tag = null;
 
   // legs and boots
   if (!s.float) {
@@ -276,9 +310,13 @@ export function buildHuman(spec = {}) {
   ];
   const knee = (x, side) => B.ellipsoid([x, 0.525, -0.034 * k], [0.064 * k, 0.058, 0.05 * k], s.greavesTrim || s.greaves, ['thigh' + side, 0.5, 'shin' + side, 0.5], { ws: 8, hs: 5 });
   B.xf = (x, y, z) => [lx + (x - lx) * LK, y, z * LK]; B.tube(legR, { seg: 8 });
+  B.tag = 'legs';
   if (grR) { B.tube(grR, { seg: 8, cap: false }); knee(lx, 'R'); }
+  B.tag = null;
   B.xf = (x, y, z) => [-lx + (x + lx) * LK, y, z * LK]; B.tube(mirror(legR, 'R', 'L'), { seg: 8 });
+  B.tag = 'legs';
   if (grR) { B.tube(mirror(grR, 'R', 'L'), { seg: 8, cap: false }); knee(-lx, 'L'); }
+  B.tag = null;
   B.xf = (x, y, z) => [x * 1.0 + Math.sign(x) * 0.004, y, z * 1.12];
   const footR = [
     { p: [lx, 0.05, 0.062], ru: 0.036, rv: 0.046, w: ['footR', 1], c: s.boots },
@@ -293,6 +331,7 @@ export function buildHuman(spec = {}) {
 
   // what hangs from the belt
   const side = (h, t) => (c) => (Math.abs(c) < 0.3 ? ['hips', h, 'thighR', t / 2, 'thighL', t / 2] : c > 0 ? ['hips', h, 'thighR', t] : ['hips', h, 'thighL', t]);
+  B.tag = 'body';
   if (s.skirt === 'tunic' && s.surcoat && s.armour) B.tube([
     /* the mail's own hem, a hand longer than the coat over it */
     { p: [0, 0.9, 0], ru: 0.182 * k, rv: 0.134 * k, w: side(0.7, 0.3), c: A },
@@ -343,6 +382,7 @@ export function buildHuman(spec = {}) {
     ], { seg: 16, cap: false });
     B.xf = null;
   }
+  B.tag = null;
   if (s.apron) B.box([0, 0.86, -0.125 * k], [0.1, 0.2, 0.012], s.apron, ['hips', 0.6, 'thighR', 0.2, 'thighL', 0.2]);
   B.tube([
     { p: [0, 1.062, 0], ru: 0.158 * k, rv: 0.116 * k, w: ['hips', 0.6, 'spine', 0.4], c: s.leather },
@@ -350,7 +390,11 @@ export function buildHuman(spec = {}) {
   ], { seg: 14, cap: false });
   B.box([0, 1.036, -0.126 * k], [0.026, 0.024, 0.008], s.trim, ['hips', 1]);
   }
+  return { B, s, defs, HS, ax };
+}
 
+export function buildHuman(spec = {}) {
+  const { B, s, defs, HS } = humanShape(spec);
   const geo = B.geometry();
   const skel = makeSkeleton(defs);
   const mesh = new THREE.SkinnedMesh(geo, bodyMaterial());
@@ -372,6 +416,20 @@ export function buildHuman(spec = {}) {
     hb.add(eyes);
   }
   return { root, mesh, bones: skel.bones, list: skel.list, rest: skel.rest, defs, spec: s };
+}
+
+// A thing that is worn, off the body (the shop's card; Michael's C of 14 Dec 2026, "the thing alone on the shop's card"):
+// the body is made as it would be in that look and only what was marked as the slot's is kept, standing as it stands on
+// you. Both of its faces are drawn, for it is hollow now and seen into. A pair of gauntlets is brought together, as a
+// pair is laid down; on the arms they hang a body's breadth apart. Nothing, if the look puts nothing in that slot.
+let _pieceMat = null;
+export function wornPiece(spec, slot) {
+  const { B, ax } = humanShape(spec), near = 0.09;
+  const g = B.piece(slot, slot === 'hands' ? (q) => [q[0] - Math.sign(q[0]) * (ax - near), q[1], q[2]] : null);
+  if (!g) return null;
+  if (!_pieceMat) { _pieceMat = bodyMaterial(); _pieceMat.side = THREE.DoubleSide; }
+  const m = new THREE.Mesh(g, _pieceMat); m.userData.kind = slot;
+  return m;
 }
 
 // What is worn on the head (backlog 1.12), in the head's own space, over the hood when there is one. spec.helm names the

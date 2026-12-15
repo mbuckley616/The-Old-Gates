@@ -3,7 +3,7 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { handOf } from '../game/moves.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
@@ -584,10 +584,11 @@ BUILD.shop = () => {
     return c;
   }
   /* the chosen thing by itself, turning (his C of 14 Dec 2026, the shop's half; ui/figure.js): one of them, on whichever
-     card holds the chosen thing, above its button. A thing the hand does not hold has no shape and the card is as it was */
+     card holds the chosen thing, above its button. What the hand holds is its own shape; what is worn is taken off a body
+     of yours that wears it. Anything else has no shape and its card is as it was */
   const det = { buy: card(), sell: card() }, thing = makeThing();
   function detail() {
-    const shape = shapeOf(ITEMS[sel]);
+    const shape = shapeOf(ITEMS[sel]) || pieceOf(ITEMS[sel], G.player && G.player.base);
     if (!shape) thing.el.remove();
     thing.show(shape);
     for (const sd of ['buy', 'sell']) {
