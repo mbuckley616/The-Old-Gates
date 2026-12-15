@@ -41,6 +41,13 @@ const FALL_FREE = 17, FALL_HURT = 6, ROLL_SAVE = 0.3, ROLL_TAKES = 8;
    anything up to 1.8 m; with this a ledge of up to two and a half metres is climbed from the ground. You are not
    untouchable in it, and a blow that lands breaks it. First guesses, all of them */
 const MANTLE = { reach: 1.4, step: 1.35, probe: 0.7, secs: 0.5, stam: 8, fast: 12 };
+/* Swimming (Session 3250; the plan's 2.7, "swimming An Dearg"). Water deeper than the chest bears a body up at the chest
+   (Actor.physics), and until now it was walked through there at half pace, as if on a floor. Afloat (the feet `deep`
+   under) you swim: `speed` m/s, or `fast` with the sprint held, which costs `stam` of stamina a second in a fight or
+   out of one and is not to be had with none. Afloat there is no roll. Still, or busy with a blow or a guard, you
+   tread water upright, and fight there as before. Water `soft` deep or more breaks a fall altogether: no hurt, and
+   no roll to ask for. Swum hard, it teaches Athletics as running hard does. First guesses, all of them */
+const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 0.95 };
 let _held = null, _colour = true, _depth = true;
 function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
 function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
@@ -100,6 +107,8 @@ export class Player extends Actor {
     say('jump', this.pos, 0.6); G.emit('mantled');
   }
   onLand(sp) {
+    /* into deep water (SWIM.soft): a splash, and nothing else */
+    if (this.pos.y < -1 && Zones[this.zone] === Zones.vale && Zones.vale.ground(this.pos.x, this.pos.z) < -SWIM.soft) { this.rollAsk = -1; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
     if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
     /* the roll asked for on the way down (ROLL_SAVE): it is begun here, the way you are moving, or the way you face if you fell straight */
     const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
@@ -197,13 +206,15 @@ export class Player extends Actor {
     if (this.grounded) this.rollAsk = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
     if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && this.stam >= MANTLE.stam && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
+    const afloat = this.wet > SWIM.deep; this.afloat = afloat;
     if (this.mode === 'move') {
       /* a ward is paid in magicka, and with none the word does not answer: there is no guard */
       this.block = ctl && I.down('block') && this.grounded && !(this.ward && this.mp < 1);
       if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
-      sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !this.inCombat());
-      let sp = (this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.wet > 0.45) sp *= 0.5;
-      if (sprint && this.inCombat()) this.spend(9 * dt);
+      sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !(afloat || this.inCombat()));
+      let sp = (this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK;
+      if (afloat) sp = (this.block ? 1.05 : sprint ? SWIM.fast : SWIM.speed) * this.speedK; else if (this.wet > 0.45) sp *= 0.5;
+      if (sprint && (afloat || this.inCombat())) this.spend((afloat ? SWIM.stam : 9) * dt);
       /* running hard is what teaches Athletics: every ten metres of it is one use (game/quests.js) */
       if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
       const acc = this.grounded ? 13 : 2.5;
@@ -234,7 +245,7 @@ export class Player extends Actor {
         if (I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6) { this.vel.y = 7.7; this.grounded = false; this.airT = 0; this.coyote = 0; this.spend(this.inCombat() ? 6 : 0); say('jump', this.pos); G.emit('jumped'); }
         /* in the air the dodge is the asking for a roll on landing, and only the first of a fall counts (onLand, ROLL_SAVE) */
         else if (!this.grounded && I.pressed('dodge')) { I.clear('dodge'); if (this.rollAsk < 0) this.rollAsk = this.airT; }
-        else if (this.grounded && I.buffered('dodge', 0.2)) this.roll(has ? wantYaw : null);
+        else if (this.grounded && !afloat && I.buffered('dodge', 0.2)) this.roll(has ? wantYaw : null);
         else if (I.buffered('heavy', 0.2) && this.grounded) this.attack(h.held, wantYaw, has);
         else if (I.buffered('attack', 0.2)) {
           const st = this.assist(has ? wantYaw : this.yaw, 2.6);
@@ -343,6 +354,9 @@ export class Player extends Actor {
     s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = this.vel.y;
     s.mode = this.dead ? 'dead' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding ? 'glide' : 'air') : 'move';
     const man = this.mode === 'mantle';
+    /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
+    const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;
+    if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
     s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     this.anim.update(dt, s);

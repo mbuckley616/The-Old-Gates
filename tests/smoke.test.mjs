@@ -652,6 +652,26 @@ try {
   t.check('a ledge is taken by its edge: one and a half metres is jumped onto as before, 2.2 m is mantled in half a second for 8 of stamina, 2.8 m is out of reach, and a wall between or no stamina stops it; the stump of the old watchtower’s wall is a wall walked at and is taken when jumped at',
     ledge.low === 'up 0 0 0' && ledge.mid === 'up 1 30 8' && ledge.high === 'down 0 0 0' && ledge.wall === 'down 0 0 0' && /^down 0 0 /.test(ledge.tired) && ledge.back && ledge.walked === 'two metres 0 down' && ledge.stump === 'two metres 1 up' && ledge.errs === 0, JSON.stringify(ledge));
 
+  /* swimming (Session 3250; actors/player.js, SWIM). In An Dearg's deep channel, north of the bridge: afloat you swim
+     at 2.6 m/s, and at 3.8 with the sprint held for 6 of stamina a second; there is no roll afloat; a fall of ten
+     metres into the deep water costs nothing, and the same fall into the shallows beside it, or onto the bridge's
+     deck over the water, costs what it costs on ground */
+  const swim = await page.evaluate(async () => {
+    const { Zones } = await import('/src/world/collide.js'), Land = await import('/src/world/land.js'), Z = Zones.vale, p = G.player, dt = 1 / 60, out = {}, R = Land.RIVER;
+    G.noDraw = true; let i0 = 0; for (let i = 0; i < R.length; i++) if (Math.hypot(R[i].x - 53, R[i].z + 85) < Math.hypot(R[i0].x - 53, R[i0].z + 85)) i0 = i;
+    const a = R[i0], b = R[i0 + 6], along = Math.atan2(-(b.x - a.x), -(b.z - a.z)), nx = -(b.z - a.z), nz = b.x - a.x, nl = Math.hypot(nx, nz);
+    const fresh = () => { p.hp = p.hpMax; p.stam = p.stamMax; p.stamT = -9; p.mode = 'move'; p.act = null; p.vel.set(0, 0, 0); };
+    const pace = (fast) => { G.go(a.x, a.z, along); fresh(); G.cam.yaw = along; G.run(20, dt); G.hold('forward', true); if (fast) G.hold('sprint', true); G.run(30, dt); const x = p.pos.x, z = p.pos.z, st = p.stam; let lie = 0; for (let k = 0; k < 60; k++) { G.run(1, dt); if (p.st.mode === 'swim') lie++; } const r = Math.hypot(p.pos.x - x, p.pos.z - z).toFixed(1) + ' ' + Math.round(st - p.stam) + ' ' + lie + ' ' + p.afloat; G.hold('forward', false); G.hold('sprint', false); return r; };
+    out.swim = pace(false); out.fast = pace(true);
+    G.go(a.x, a.z, along); fresh(); G.run(20, dt); G.hold('forward', true); G.run(20, dt); G.tap('dodge'); let rolled = false; for (let k = 0; k < 30; k++) { G.run(1, dt); if (p.mode === 'roll') rolled = true; } G.hold('forward', false); out.roll = rolled;
+    const drop = (x, z, y) => { G.go(x, z, 0); fresh(); G.run(10, dt); p.pos.y = y + 10; p.grounded = false; p.vel.set(0, 0, 0); p.airT = 0; const hp = p.hp; for (let k = 0; k < 400 && !p.grounded; k++) G.run(1, dt); G.run(5, dt); return Math.round(hp - p.hp); };
+    out.deep = drop(a.x, a.z, -1.25);
+    let sh = null; for (let s = 0; s < 12 && !sh; s += 0.1) { const x = a.x + nx / nl * s, z = a.z + nz / nl * s, h = Z.ground(x, z); if (h > -1.9 && h < -1.4) sh = [x, z]; } out.shallows = sh ? drop(sh[0], sh[1], -1.25) : -1;
+    const deck = Z.groundAt(112, 30, 50); out.deckUp = deck > 1; out.deck = drop(112, 30, deck); fresh(); out.errs = G.errs.length; return out;
+  });
+  t.check('afloat in An Dearg you swim at 2.6 m/s, and at 3.8 for 6 of stamina a second; there is no roll afloat; ten metres into deep water costs nothing, and into the shallows or onto the bridge’s deck it costs as ground does',
+    swim.swim === '2.6 0 60 true' && swim.fast === '3.8 6 60 true' && swim.roll === false && swim.deep === 0 && swim.shallows >= 25 && swim.shallows <= 35 && swim.deckUp && swim.deck >= 25 && swim.deck <= 35 && swim.errs === 0, JSON.stringify(swim));
+
   // the last swing has to finish before the door's prompt shows: the scan waits for the player to be moving again
   const hall = await page.evaluate(() => {
     G.noDraw = true; const p = G.player; p.hp = p.hpMax;
