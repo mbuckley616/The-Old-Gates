@@ -96,6 +96,24 @@ try {
   t.check('in the inn the sound is told a room, its door shut deep in it and open in the doorway, and outside it the open air; a step is on stone on its flags and on timber on its landing',
     heard.deep === '1 shut, stone' && heard.door === '1 open, stone' && /^0 shut, \w+, no room$/.test(heard.road) && heard.landing === '1 shut, wood' && heard.up > 2.5 && heard.errs === 0, JSON.stringify(heard));
 
+  /* a place's own sound (Session 3245): what the game asks of the falls', the camp's and the gate's beds from where you
+     stand, read off the mix it sends; and Bram's hammer, counted off what it asks the sound to play: a ring at each
+     blow from ten metres, none while he has stopped to look at you. No sound plays in a test */
+  const places = await page.evaluate(async () => {
+    const L = await import('/src/world/layout.js'), snd = G.sound, was = Object.getOwnPropertyDescriptor(snd, 'ready'), keep = { ambience: snd.ambience, play: snd.play, music: snd.music, indoors: snd.indoors }, out = {}; let mix = {}, rings = 0;
+    Object.defineProperty(snd, 'ready', { get: () => true, configurable: true }); snd.ambience = (m) => { mix = m; }; snd.play = (n) => { if (n === 'anvil') rings++; }; snd.music = () => {}; snd.indoors = () => {};
+    G.jump('forge'); G.run(30, 1 / 60); const p = G.player, b = G.folk.find((f) => f.gesture === 'hammer');
+    const at = (x, z) => { G.go(x, z, 0); p.vel.set(0, 0, 0); G.run(90, 1 / 60); return ['falls', 'camp', 'gate'].map((k) => mix[k].toFixed(2)).join(' '); };
+    const count = (d) => { G.go(b.pos.x - d, b.pos.z, 0); p.vel.set(0, 0, 0); G.run(30, 1 / 60); rings = 0; G.run(600, 1 / 60); return rings; };
+    out.ten = count(10); out.three = count(3);
+    out.village = at(-40, 150); out.falls = at(-128, -420); out.camp = at(L.SITES.camp.x, L.SITES.camp.z); out.road = at(60, L.SITES.gate.z + 100); out.door = at(60, L.SITES.gate.z + 1);
+    Object.assign(snd, keep); Object.defineProperty(snd, 'ready', was); out.errs = G.errs.length;
+    return out;
+  });
+  const num = (s) => s.split(' ').map(Number), [fF, , fG] = num(places.falls), [cF, cC, cG] = num(places.camp), [, rC, rG] = num(places.road), [, , dG] = num(places.door);
+  t.check('each place has its own sound: none of them in the village; the falls at their foot and no gate there; the camp’s canvas in the camp, with the gate’s hum under it; the hum alone a hundred metres down the road, and whole at the door; Bram’s anvil rings at each blow from ten metres and not while he looks at you',
+    places.village === '0.00 0.00 0.00' && fF > 0.75 && fG === 0 && cF === 0 && cC === 1 && cG > 0.6 && cG < 0.85 && rC === 0 && rG > 0.3 && rG < 0.45 && dG > 0.95 && places.ten >= 8 && places.ten <= 10 && places.three === 0 && places.errs === 0, JSON.stringify(places));
+
   /* a named foe's blows land (his note of 10 Dec 2026: the Warden's lunge and its backhand passed over your head, and
      had since the game began). Each blow of the vale's three named foes is begun as the foe begins it, from the near
      and from the far of its reach, at one standing still before it. Its weapon must meet the body: the slam's quake is

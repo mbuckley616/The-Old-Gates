@@ -7,7 +7,7 @@
 //
 // A voice is one sounding thing (a footfall, a harp note, a bird's call): a gain node, the sources that feed it and
 // the time it ends. At most MAX_VOICES sound at once; the one nearest its end is faded out to make room.
-// Sound effects are recipes over three primitives (tone, hiss, pluck). Ambience is six looped beds with random
+// Sound effects are recipes over three primitives (tone, hiss, pluck). Ambience is nine looped beds with random
 // events on top; music is six generative moods. Events and music are scheduled from update(dt) on the audio clock.
 
 const MAX_VOICES = 24;
@@ -15,13 +15,13 @@ const LOOKAHEAD = 0.2;                                   // seconds of music sch
 const MAX_DIST = 90;                                     // metres: a positioned sound further off is not played
 const TRIM = { sfx: 0.9, music: 0.85, ambience: 0.7 };   // a bus's gain when its volume setting is 1
 const BUS_KEYS = ['sfx', 'music', 'ambience'];
-const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'fire'];
+const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'fire', 'falls', 'camp', 'gate'];
 
 let ctx = null, master = null, reverb = null, NOISE = null, whistleWave = null, failed = false, warned = false;
 const bus = {}, cache = {}, voices = [], lastPlay = {};
 const vol = { master: 0.8, sfx: 0.9, music: 0.7, ambience: 0.8 };
 const ear = { x: 0, y: 0, z: 0, yaw: 0 };
-const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0 };
+const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0, falls: 0, camp: 0, gate: 0 };
 let moodWant = 'none';
 /* A room (Session 3237; his note of 14 Dec on the inn: "sound effects should be different indoors"). What belongs to
    the open air (OUTSIDE) reaches you through the wall: `level` of it, and little above `tone` Hz, so that the crickets
@@ -29,7 +29,7 @@ let moodWant = 'none';
    you are near it, and while it stands open more comes in by the doorway, the crickets with it. And the room answers
    what sounds in it: `wet` of every effect, in an echo `secs` long. Every number here is a first guess */
 const ROOM = { shut: { level: 0.3, tone: 700 }, open: { level: 0.65, tone: 3600 }, wet: 3.5, secs: 0.5 };
-const OUTSIDE = ['wind', 'birds', 'river', 'night'];
+const OUTSIDE = ['wind', 'birds', 'river', 'night', 'falls', 'camp', 'gate'];
 const place = { room: 0, open: 0, sent: '' };
 let walls = null, thru = null, outSend = null, roomIn = null;
 function applyPlace() {
@@ -315,6 +315,12 @@ def('block', 0.25, 0.08, (v, t, p) => {
   tone(v, t, { type: 'triangle', f: 540 * p, dur: 0.05, vol: 0.2 });
   hiss(v, t, { f: 1500 * j(), q: 2, dur: 0.04, vol: 0.9 });
   tone(v, t, { f: 1900 * p, dur: 0.07, vol: 0.05 });
+});
+/* Bram's hammer on the iron (Session 3245): the blow's knock, and the anvil ringing after it */
+def('anvil', 0.8, 0.22, (v, t, p) => {
+  ring(v, t, 2350 * p, [1, 1.47, 2.09, 2.83], 0.55, 0.16);
+  tone(v, t, { f: 330 * p, to: 170, dur: 0.05, vol: 0.4 });
+  hiss(v, t, { f: 2100 * j(), q: 1.4, dur: 0.03, vol: 0.6 });
 });
 def('parry', 0.9, 0.3, (v, t, p) => {
   ring(v, t, 1760 * p, [1, 2.01, 2.74, 3.76], 0.7, 0.14);
@@ -611,8 +617,38 @@ function buildFire(root) {
   const roar = gainTo(0.5, root);
   return [loopSrc(cache.crackle, biq('bandpass', 2400, 0.5, gainTo(0.9, root))), loopSrc(NOISE.brown, biq('lowpass', 420, 0.4, roar)), lfo(0.37, 0.12, roar.gain), lfo(1.3, 0.06, roar.gain)];
 }
+/* A place's own sound (Session 3245; the list he passed on 15 Dec: "each place its own, the falls, the forge at work,
+   the Crown's camp, the gate heard over the hill"). Three more beds, each asked by how far you stand from its place
+   (game/play.js). The forge's is no bed: it is Bram's hammer, an effect at each blow he strikes (`anvil`).
+   The falls: the weight of the water under the hiss of its spray, each swelling slowly and not together. */
+function buildFalls(root) {
+  const low = biq('lowpass', 420, 0.4, gainTo(0.9, root)), spray = biq('bandpass', 2600, 0.5, gainTo(0.3, root)), mid = biq('bandpass', 900, 0.6, gainTo(0.5, root));
+  return [loopSrc(NOISE.brown, low), loopSrc(NOISE.white, spray, 0.9), loopSrc(NOISE.pink, mid, 1.1), lfo(0.11, 70, low.frequency), lfo(0.17, 400, spray.frequency), lfo(0.07, 0.08, root.gain)];
+}
+/* The Crown's camp: its canvas and its banners in the wind, a flutter that comes and goes, and now and then a tent's
+   wall snapping taut or a guy rope taking the strain (`slap`). */
+function buildCamp(root) {
+  const flut = gainTo(0.5, root), cloth = biq('bandpass', 520, 0.8, flut);
+  return [loopSrc(NOISE.pink, cloth, 0.8), lfo(7.3, 0.2, flut.gain), lfo(11.9, 0.11, flut.gain), lfo(0.13, 0.18, flut.gain), lfo(0.31, 120, cloth.frequency)];
+}
+/* The gate, from outside: the hum under the ground coming up through the hill. The hall's own notes (buildCave), the
+   lowest left out since no small speaker carries it, each doubled a little off itself so that it throbs, slowly. */
+function buildGate(root) {
+  const hum = gainTo(0.5, root), out = [];
+  for (const [f, level] of [[73.6, 0.5], [74.5, 0.4], [110.3, 0.3], [111.5, 0.22], [147.2, 0.07], [220.6, 0.035]]) { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gainTo(level, hum)); o.start(); out.push(o); }
+  out.push(loopSrc(NOISE.brown, biq('lowpass', 140, 0.5, gainTo(0.5, root))), lfo(0.05, 0.1, hum.gain));
+  return out;
+}
 
 // Each event plays at `t` and returns the seconds until the next.
+function slap(L, t) {
+  const pan = rnd(-0.8, 0.8);
+  if (Math.random() < 0.3) { const f = rnd(190, 260); chirps(L, t, [[0, f, f * 1.12, 0.16], [0.2, f * 1.1, f * 0.94, 0.22]], rnd(0.05, 0.09), pan); return rnd(4, 11); }
+  const v = voice(L, t, 0.4, { pan });
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 1500 * j(), to: 420, dur: 0.09, vol: rnd(0.35, 0.7), a: 0.002 });
+  hiss(v, t + 0.05, { buf: 'pink', f: 600 * j(), q: 0.7, dur: 0.28, vol: 0.14, a: 0.04, hump: 1 });
+  return rnd(2, 8);
+}
 function gust(L, t) {
   if (!L.srcs) return 1;
   const s = Math.random(), tc = rnd(0.7, 1.8);
@@ -657,6 +693,12 @@ const AMB = {
   night: { level: 0.5,  wet: 0.25, build: buildNight, event: owl, clock: 9 },
   cave:  { level: 0.6,  wet: 0.8,  build: buildCave, event: drip, clock: 2 },
   fire:  { level: 0.55, wet: 0.06, build: buildFire },
+  /* first guesses, all three, set by the meter: the falls at their foot 6 dB over the river on its bank and under a
+     blow landing; the camp's canvas level with the river; the gate at its door level with the hum inside it, so that
+     going in is no step down */
+  falls: { level: 0.17, wet: 0.2,  build: buildFalls },
+  camp:  { level: 0.2,  wet: 0.05, build: buildCamp, event: slap, clock: 2 },
+  gate:  { level: 0.055, wet: 0.5, build: buildGate },
 };
 
 function applyAmbience() {
@@ -1016,7 +1058,7 @@ export const Sound = {
   // Where the player's ears are, and which way they face: forward is (−sin yaw, −cos yaw) in x, z.
   listener(x, y, z, yaw) { ear.x = num(x, ear.x); ear.y = num(y, ear.y); ear.z = num(z, ear.z); ear.yaw = num(yaw, ear.yaw); },
 
-  // { wind, birds, river, night, cave, fire }, each 0..1; a missing key is 0. Cheap to call every frame.
+  // { wind, birds, river, night, cave, fire, falls, camp, gate }, each 0..1; a missing key is 0. Cheap to call every frame.
   ambience(mix) {
     safe(() => { for (const k of AMB_KEYS) ambWant[k] = clamp(num(mix && mix[k], 0), 0, 1); if (ctx) applyAmbience(); });
   },
