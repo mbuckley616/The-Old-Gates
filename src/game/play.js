@@ -192,6 +192,9 @@ const WAKE = {
   sword: 'Stone under your back. A sword laid on your chest, the way they lay a knight’s.',
   bow: 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.',
   staff: 'Stone under your back. A staff laid in your hands, the way they lay a pilgrim’s.',
+  /* the wand's is his to write and he has not yet: until then one who wakes with a wand is told the other two lines,
+     and not that a sword was laid on them */
+  wand: null,
 };
 // `make` is what the sheet chose, { name, laid, majors }, or a name alone (the slice's character by that name)
 export function startNew(make) {
@@ -199,7 +202,7 @@ export function startNew(make) {
   /* the telling that was here is set aside, never destroyed: the title offers it again (game/save.js) */
   newGame(m); S.c.name = (m.name || '').trim() || 'Wanderer'; Save.setAside(); apply();
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
-  G.hud.showIntro(['You do not remember lying down.', WAKE[S.c.laid] || WAKE.sword, 'The door of the crypt stands open on morning.'], () => {
+  G.hud.showIntro(['You do not remember lying down.', S.c.laid in WAKE ? WAKE[S.c.laid] : WAKE.sword, 'The door of the crypt stands open on morning.'].filter(Boolean), () => {
     G.cinematic = false; G.control = true; fadeTo(0, 2.6); Input.capture();
     after(1.2, () => G.emit('banner', 'The Old Gates', 'Ashenmoor Vale'));
     after(6.5, () => setStage('out_of_dark', 10));
