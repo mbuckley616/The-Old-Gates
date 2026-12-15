@@ -16,6 +16,16 @@ export const HOUSES = [
   { id: 'farm', kind: 'cottage', x: 101, z: 243, yaw: W, w: 9.5, d: 6.6 },
   { id: 'barn', kind: 'barn', x: 124, z: 262, yaw: W, w: 11, d: 8 },
 ];
+/* The house whose room holds a point, or null. A house with a room is hollow, so anywhere within its walls is its
+   doorway or its room (Session 3237: what you hear in one) */
+export function roomAt(x, z) {
+  for (const h of HOUSES) {
+    if (!h.room) continue;
+    const dx = x - h.x, dz = z - h.z, c = Math.cos(h.yaw), s = Math.sin(h.yaw);
+    if (Math.abs(dx * c - dz * s) < h.w / 2 && Math.abs(dx * s + dz * c) < h.d / 2) return h;
+  }
+  return null;
+}
 export const SITES = {
   well: { x: -33, z: 166 }, board: { x: -47.5, z: 139 }, stall: { x: -55, z: 144, yaw: S }, oratory: { x: -104, z: 184, yaw: N }, tower: { x: -117, z: 176 },
   wagon: { x: 41, z: 203, yaw: 2.2 }, post: { x: -9, z: 99 }, anvil: { x: -23.4, z: 127.6 },

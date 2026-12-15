@@ -2,6 +2,8 @@
 //
 //   voice ──► bus (sfx | music | ambience) ──► master ──► compressor ──► speakers
 //      └────► the bus's send ──► one shared convolver (a generated 2.2 s hall) ──┘
+// In a room (ROOM, below) the beds of the open air pass a wall on their way to the ambience bus, and the effects
+// bus feeds a second, short convolver besides: the room's own answer.
 //
 // A voice is one sounding thing (a footfall, a harp note, a bird's call): a gain node, the sources that feed it and
 // the time it ends. At most MAX_VOICES sound at once; the one nearest its end is faded out to make room.
@@ -21,6 +23,24 @@ const vol = { master: 0.8, sfx: 0.9, music: 0.7, ambience: 0.8 };
 const ear = { x: 0, y: 0, z: 0, yaw: 0 };
 const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0 };
 let moodWant = 'none';
+/* A room (Session 3237; his note of 14 Dec on the inn: "sound effects should be different indoors"). What belongs to
+   the open air (OUTSIDE) reaches you through the wall: `level` of it, and little above `tone` Hz, so that the crickets
+   and the birds stay outside while the wind's body, the river and an owl come through. The room's door swings in when
+   you are near it, and while it stands open more comes in by the doorway, the crickets with it. And the room answers
+   what sounds in it: `wet` of every effect, in an echo `secs` long. Every number here is a first guess */
+const ROOM = { shut: { level: 0.3, tone: 700 }, open: { level: 0.65, tone: 3600 }, wet: 3.5, secs: 0.5 };
+const OUTSIDE = ['wind', 'birds', 'river', 'night'];
+const place = { room: 0, open: 0, sent: '' };
+let walls = null, thru = null, outSend = null, roomIn = null;
+function applyPlace() {
+  const k = place.room, o = place.open, key = k.toFixed(2) + ' ' + o.toFixed(2);
+  if (key === place.sent) return;
+  place.sent = key;
+  const now = ctx.currentTime, level = ROOM.shut.level + (ROOM.open.level - ROOM.shut.level) * o, tone = ROOM.shut.tone * (ROOM.open.tone / ROOM.shut.tone) ** o;
+  walls.frequency.setTargetAtTime(k > 0 ? tone : 20000, now, 0.25);
+  thru.gain.setTargetAtTime(k > 0 ? level : 1, now, 0.25); outSend.gain.setTargetAtTime(k > 0 ? level * 0.5 : 1, now, 0.25);
+  roomIn.gain.setTargetAtTime(k * ROOM.wet, now, 0.25);
+}
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const num = (x, d) => (Number.isFinite(x) ? x : d);
@@ -910,7 +930,11 @@ function buildGraph() {
   for (const k of BUS_KEYS) bus[k] = { in: gainTo(vol[k] * TRIM[k], master), rev: gainTo(vol[k] * TRIM[k], reverb) };
   whistleWave = ctx.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.22, 0.08, 0.03]));
   for (const k of MOOD_KEYS) { const m = MOODS[k]; m.on = false; m.in = gainTo(0, bus.music.in); m.in.connect(gainTo(m.wet, bus.music.rev)); }
-  for (const k of AMB_KEYS) { const L = AMB[k]; L.cur = 0; L.sent = 0; L.in = gainTo(0, bus.ambience.in); L.in.connect(gainTo(L.wet, bus.ambience.rev)); }
+  // the wall the open air's beds pass in a room, and the room's own echo of every effect (ROOM)
+  thru = gainTo(1, bus.ambience.in); walls = biq('lowpass', 20000, 0.5, thru); outSend = gainTo(1, bus.ambience.rev);
+  const answer = ctx.createConvolver(); answer.buffer = impulse(ROOM.secs); answer.connect(gainTo(1, master)); roomIn = gainTo(0, answer); bus.sfx.in.connect(roomIn);
+  for (const k of AMB_KEYS) { const L = AMB[k], out = OUTSIDE.includes(k); L.cur = 0; L.sent = 0; L.in = gainTo(0, out ? walls : bus.ambience.in); L.in.connect(gainTo(L.wet, out ? outSend : bus.ambience.rev)); }
+  place.sent = '';
 }
 
 function applyVolume() {
@@ -928,7 +952,7 @@ export const Sound = {
         const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
         if (!AC) { failed = true; return false; }
         ctx = new AC({ latencyHint: 'interactive' });
-        buildGraph(); applyAmbience(); setMood();
+        buildGraph(); applyAmbience(); applyPlace(); setMood();
       }
       if (ctx.state !== 'running' && ctx.state !== 'closed') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
     } catch (e) {
@@ -973,6 +997,12 @@ export const Sound = {
   // { wind, birds, river, night, cave, fire }, each 0..1; a missing key is 0. Cheap to call every frame.
   ambience(mix) {
     safe(() => { for (const k of AMB_KEYS) ambWant[k] = clamp(num(mix && mix[k], 0), 0, 1); if (ctx) applyAmbience(); });
+  },
+
+  // Whether the listener stands in a room (0 or 1), and how far its door stands open (0 shut to 1). Cheap to call
+  // every frame.
+  indoors(room, open) {
+    safe(() => { place.room = clamp(num(room, 0), 0, 1); place.open = clamp(num(open, 0), 0, 1); if (ctx) applyPlace(); });
   },
 
   // 'none' | 'title' | 'vale' | 'village' | 'combat' | 'gate' | 'boss'. Anything else is 'none'. With `cut` what is

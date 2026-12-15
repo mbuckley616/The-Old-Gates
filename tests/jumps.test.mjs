@@ -75,6 +75,22 @@ try {
   t.check('with a wall at your back the camera comes in and your body is held back from the picture, and out on the floor it is drawn again; under the inn’s landing the camera stays under it',
     /^0\.[5-9] held back$/.test(near.wall) && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.errs === 0, JSON.stringify(near));
 
+  /* a room's own sound (Session 3237; his note of 14 Dec: "sound effects should be different indoors"). Deep in the inn
+     the sound is told a room with its door shut, in the doorway a room with its door open, and a step outside it the
+     open air. A step on the flags is on stone and on the landing on timber. No sound plays in a test, so what is asked
+     of it is what is read */
+  const heard = await page.evaluate(async () => {
+    const L = await import('/src/world/layout.js'), h = L.HOUSES.find((q) => q.id === 'inn'), c = Math.cos(h.yaw), s = Math.sin(h.yaw), W = (x, z) => [h.x + x * c + z * s, h.z - x * s + z * c];
+    G.jump('inn-room'); G.run(30, 1 / 60); const p = G.player, y = p.pos.y, snd = G.sound, was = Object.getOwnPropertyDescriptor(snd, 'ready'), indoors = snd.indoors, out = {}; let last = [];
+    Object.defineProperty(snd, 'ready', { get: () => true, configurable: true }); snd.indoors = (room, open) => { last = [room, open < 0.05 ? 'shut' : open > 0.95 ? 'open' : 'ajar']; };
+    const at = (lx, lz, up = 0) => { const w = W(lx, lz); p.pos.set(w[0], y + up, w[1]); p.vel.set(0, 0, 0); G.run(150, 1 / 60); return last.join(' ') + ', ' + G.surfaceAt(p.pos.x, p.pos.z).slice(5) + (L.roomAt(p.pos.x, p.pos.z) ? '' : ', no room'); };
+    out.deep = at(2.5, 1.5); out.door = at(-1.95, -3.9); out.road = at(-1.95, -6.5); out.landing = at(-3, 3.0, 2.7); out.up = +(p.pos.y - y).toFixed(1);
+    snd.indoors = indoors; Object.defineProperty(snd, 'ready', was); out.errs = G.errs.length;
+    return out;
+  });
+  t.check('in the inn the sound is told a room, its door shut deep in it and open in the doorway, and outside it the open air; a step is on stone on its flags and on timber on its landing',
+    heard.deep === '1 shut, stone' && heard.door === '1 open, stone' && /^0 shut, \w+, no room$/.test(heard.road) && heard.landing === '1 shut, wood' && heard.up > 2.5 && heard.errs === 0, JSON.stringify(heard));
+
   /* a named foe's blows land (his note of 10 Dec 2026: the Warden's lunge and its backhand passed over your head, and
      had since the game began). Each blow of the vale's three named foes is begun as the foe begins it, from the near
      and from the far of its reach, at one standing still before it. Its weapon must meet the body: the slam's quake is
