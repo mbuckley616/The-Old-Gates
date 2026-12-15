@@ -121,6 +121,8 @@ export const JUMPS = {
     at: inside('forge', 2.4, -0.4, -3.6, 1.2), setup() { arrived(); met('bram'); } },
   'inn-room': { name: 'Inside the Hammer and Sheaf', what: 'Nessa’s inn at dusk: the bar and its casks, the long table under its lantern, the fire, and the stair up to a landing where the rooms are. Walk out of the door and back to see it swing.', hour: 19,
     at: inside('inn', -0.9, -1.5, 5.9, 0.6), setup() { arrived(); } },
+  'oratory-room': { name: 'Inside the oratory', what: 'Brother Oswin’s oratory by day: the pews either side of the aisle, the six old shrines in their niches down the walls and the Guest’s empty one by the altar, the coloured glass over the altar. Walk out of the door and back to see it swing.', hour: 10.5,
+    at: facing(SITES.oratory.x - 0.3, SITES.oratory.z - 1.6, SITES.oratory.x, SITES.oratory.z + 4.8), setup() { arrived(); } },
   falls: { name: 'The falls', what: 'The water coming down the north wall. A view to judge the look by.', hour: 10.5,
     at: facing(PLACES.falls.x + 24, PLACES.falls.z + 46, PLACES.falls.x, PLACES.falls.z), setup() { arrived(); } },
   door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,

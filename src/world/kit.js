@@ -159,7 +159,9 @@ export function kitMaterial() {
         kEm = mix(vec3(1.0, 0.52, 0.12), vec3(0.62, 0.3, 1.0), uCorrupt) * glyph * 1.5 * pulse; diffuseColor.rgb *= mix(0.6, 0.2, glyph);
       }
       else if (id > 12.5) { kEm = mix(vec3(1.0, 0.55, 0.14), vec3(0.62, 0.3, 1.0), uCorrupt) * 1.1 * (0.85 + 0.15 * sin(uTime * 1.1 + wp.y * 0.2)); diffuseColor.rgb *= 0.3; }
-      else if (id > 9.5) { kEm = mix(vec3(0.78, 0.86, 1.0) * 1.1, vec3(0.05, 0.07, 0.14), uNight); diffuseColor.rgb *= 0.2; }
+      else if (id > 9.5) { /* a pane takes the hue of its ink, never its shade: white is the plain glass, a colour stained (Session 3241) */
+        vec3 tint = diffuseColor.rgb / max(max(diffuseColor.r, diffuseColor.g), max(diffuseColor.b, 0.001));
+        kEm = mix(vec3(0.78, 0.86, 1.0) * 1.1, vec3(0.05, 0.07, 0.14), uNight) * tint; diffuseColor.rgb *= 0.2; }
       else if (id > 8.5) { kEm = mix(vec3(1.0, 0.42, 0.08), vec3(0.6, 0.35, 1.0), uCorrupt) * (1.6 + 0.8 * sin(uTime * 9.0 + wp.x * 3.0) * n3); diffuseColor.rgb *= 0.3; }
       kEm += diffuseColor.rgb * vec3(1.0, 0.6, 0.32) * 0.5 * inner;
     }`,

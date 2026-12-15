@@ -82,7 +82,7 @@ async function boot() {
     if (G.zone !== 'vale') return 'step_stone';
     /* in a room, anything above its flags is timber: the inn's stair and its landing. The flags lie 0.42 m over the
        ground the house stands on, and the first tread 0.19 over them (Session 3237) */
-    const h = roomAt(x, z); if (h && Zones.vale.groundAt(x, z, G.player.pos.y) > Land.heightAt(h.x, h.z) + 0.5) return 'step_wood';
+    const h = roomAt(x, z); if (h && h.kind !== 'oratory' && Zones.vale.groundAt(x, z, G.player.pos.y) > Land.heightAt(h.x, h.z) + 0.5) return 'step_wood';
     if (Zones.vale.groundAt(x, z, G.player.pos.y) > Land.heightAt(x, z) + 0.1) return 'step_stone';
     return Land.maskAt(x, z, 1) > 0.45 ? 'step_stone' : Land.maskAt(x, z, 0) > 0.3 ? 'step_dirt' : 'step_grass';
   };
