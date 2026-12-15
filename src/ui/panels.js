@@ -83,6 +83,12 @@ const nameCell = (name, note) => { const s = h('span', 'pn-nm', name); if (note)
 const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 const rowOf = (box, id) => { for (const r of box.children) if (r.dataset && r.dataset.id === id) return r; return null; };
 const mark = (box, id) => { for (const r of box.children) if (r.dataset && r.dataset.id) r.classList.toggle('is-sel', r.dataset.id === id); };
+/* A list that holds more than is seen carries a small mark at that edge, so that rows past the fold are known to be there: three
+   of Bram's pieces lay below the foot of his list with nothing to say so (the critic, 15 Dec 2026). Asked each frame a
+   leaf lies open, of every list of rows on it (the shop's two and the pack's), since a list changes with what is bought, sold, worn and scrolled */
+function folds(root) {
+  for (const el of root.querySelectorAll('.pn-list')) { const h = el.clientHeight; if (!h) continue; const top = el.scrollTop; el.classList.toggle('is-below', el.scrollHeight - top - h > 3); el.classList.toggle('is-above', top > 3); }
+}
 const intoView = (box, id) => { const r = rowOf(box, id); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' }); };
 const place = (el, x, z) => { el.style.left = ((x + HALF) / SIZE * 100).toFixed(2) + '%'; el.style.top = ((z + HALF) / SIZE * 100).toFixed(2) + '%'; };
 
@@ -1005,7 +1011,7 @@ export const Panels = {
       if (Input.locked) Input.release();
     }
     const esc = Input.pressed('pause') && performance.now() - autoAt > 350, open = !!cur;
-    if (cur) padStep(dt); else padWait = padLean() !== '';
+    if (cur) { padStep(dt); folds(root); } else padWait = padLean() !== '';
     if (cur) {
       if (esc || Input.navBack) goBack();
       else if (G.started && isTab(cur)) { for (const t of TABS) if (Input.pressed(t)) { if (t === cur) closePanel(); else openPanel(t); break; } }

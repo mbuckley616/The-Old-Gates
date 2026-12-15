@@ -193,6 +193,9 @@ try {
     const see = (sd, id) => { row(sd, id).click(); G.run(2, 1 / 60); const f = G.Panels.thing, c = document.querySelector('.pn-card:not(.is-idle)'), th = document.querySelector('.pn-shop .pn-thing');
       return [f.kind || 'none', f.on ? (f.leans ? 'leans' : 'upright') : 'off', th && th.offsetParent ? (c.contains(th) ? (c.closest('.pn-l') ? 'left' : 'right') : 'astray') : 'nowhere'].join(' '); };
     G.Panels.open('shop', 'bram'); G.run(2, 1 / 60);
+    /* his list is longer than its page: it is marked at the foot while more lies below, and at the head once it is scrolled */
+    const L0 = document.querySelectorAll('.pn-shop .pn-list')[0], fold = () => ['above', 'below'].filter((k) => L0.classList.contains('is-' + k)).join('+') || 'whole';
+    out.fold = fold(); L0.scrollTop = 1e4; G.run(2, 1 / 60); out.fold += ',' + fold(); L0.scrollTop = 0; G.run(2, 1 / 60); out.fold += ',' + fold(); out.rows = L0.querySelectorAll('.pn-row').length;
     out.sword = see(0, 'iron_sword'); out.bow = see(0, 'hunting_bow'); out.arrows = see(0, 'arrows'); out.hat = see(0, 'kettle_hat'); out.mine = see(1, 'old_staff');
     G.noDraw = false; const n0 = G.Panels.thing.drawn; G.run(1, 1 / 60); G.noDraw = noDraw;
     for (let i = 0; i < 600 && G.Panels.thing.drawn === n0; i++) await new Promise((r) => setTimeout(r, 50));
@@ -209,8 +212,8 @@ try {
     G.Panels.close(); G.run(2, 1 / 60); out.off = G.Panels.thing.on;
     if (lent) St.take('old_staff', 1); out.same = St.S.c.gold === gold && JSON.stringify(St.S.c.inv) === inv; out.errs = G.errs.slice(); return out;
   });
-  t.check('the shop’s card shows the chosen thing by itself: a sword and a bow lying along the card, a shield upright, the torch, and a thing of yours on your own page; a hat, a jerkin, gauntlets and greaves stand as they are worn, and every worn thing has such a piece; arrows and a loaf show nothing; no card is cut; it is drawn on the page; nothing is bought or sold by it; it goes when the shop shuts',
-    alone.sword === 'sword leans left' && alone.bow === 'bow leans left' && alone.arrows === 'none off nowhere' && alone.hat === 'head upright left' && alone.mine === 'staff leans right' && alone.shield === 'shield upright left' && alone.torch === 'torch leans left' && alone.bread === 'none off nowhere' &&
+  t.check('the shop’s card shows the chosen thing by itself: a sword and a bow lying along the card, a shield upright, the torch, and a thing of yours on your own page; a hat, a jerkin, gauntlets and greaves stand as they are worn, and every worn thing has such a piece; arrows and a loaf show nothing; no card is cut; it is drawn on the page; nothing is bought or sold by it; it goes when the shop shuts; his list, longer than its page, is marked at the foot and then at the head',
+    alone.fold === 'below,above,below' && alone.sword === 'sword leans left' && alone.bow === 'bow leans left' && alone.arrows === 'none off nowhere' && alone.hat === 'head upright left' && alone.mine === 'staff leans right' && alone.shield === 'shield upright left' && alone.torch === 'torch leans left' && alone.bread === 'none off nowhere' &&
     alone.jerkin === 'body upright left' && alone.cuffs === 'hands upright left' && alone.greaves === 'legs upright left' && alone.none === 'none' &&
     alone.drawn === 1 && alone.ink > 0.01 && alone.ink < 0.6 && alone.cut === 'none' && !alone.off && alone.same && alone.errs.length === 0, JSON.stringify(alone));
 
