@@ -176,7 +176,9 @@ function invSpread() {
   }
   function actionsFor(id) {
     const it = ITEMS[id], out = [];
-    if (isSlot(it.type)) { const on = S.c.equip[it.type] === id; out.push(on && it.type === 'weapon' ? ['In hand', null] : [on ? 'Unequip' : 'Equip', () => equip(id)]); }
+    /* whether it is on is asked of the place it is worn in, which for a torch is the shield's (state.js, SLOT): asked of its
+       own kind, a torch in the hand was never on, and its button said Equip and put it away */
+    if (isSlot(it.type)) { const on = S.c.equip[slotOf(it)] === id; out.push(on && it.type === 'weapon' ? ['In hand', null] : [on ? 'Unequip' : 'Equip', () => equip(id)]); }
     else if (it.type === 'potion' || it.type === 'food') out.push([it.type === 'potion' ? 'Drink' : 'Eat', () => consume(id)]);
     else if (it.type === 'book') out.push(['Read', () => { (S.c.read || (S.c.read = {}))[id] = true; openPanel('book', it); }]);
     if (id === 'strongbox' && flag('corwin_lied')) out.push(['Force the lock', force]);
