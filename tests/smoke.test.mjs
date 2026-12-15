@@ -99,23 +99,25 @@ try {
     const St = await import('/src/game/state.js'), { SHOPS } = await import('/src/game/quests.js'), out = {};
     const rows = (id) => [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.textContent.includes(St.ITEMS[id].name));
     const ids = ['iron_sword', 'iron_dagger', 'wood_axe', 'iron_mace', 'smith_hammer', 'old_staff'], lent = ids.filter((id) => !St.count(id)); for (const id of lent) St.give(id, 1, true);
-    const hadTorch = St.count('torch'), offWas = St.S.c.equip.shield; if (!hadTorch) St.give('torch', 1, true); St.S.c.equip.shield = null; St.recalc(true);
+    const hadTorch = St.count('torch'), offWas = St.S.c.equip.shield; if (!hadTorch) St.give('torch', 1, true); St.S.c.equip.shield = null;
+    /* a rusty sword in the hand, for the numbers the others are measured against (Session 3234) */
+    const hadRusty = St.count('rusty_sword'), wasW = St.S.c.equip.weapon, dmg = []; if (!hadRusty) St.give('rusty_sword', 1, true); St.S.c.equip.weapon = 'rusty_sword'; St.recalc(true);
     G.Panels.open('inventory'); G.run(2, 1 / 60);
-    const under = []; out.harm = ids.map((id) => { rows(id).pop().click(); G.run(2, 1 / 60); const acts = [...document.querySelectorAll('.pn-acts')].find((e) => e.offsetParent); if (acts.getBoundingClientRect().bottom > acts.closest('.pn-detail').getBoundingClientRect().bottom + 1) under.push(id); const r = Object.fromEntries([...document.querySelectorAll('.pn-stats .pn-dv')].filter((e) => e.offsetParent).map((e) => [e.children[0].textContent, e.children[1].textContent])); return r['Harms by'] + (r['Handles as'] ? ' (' + r['Handles as'].split(':')[0] + ')' : ''); }).join(', ');
+    const under = []; out.harm = ids.map((id) => { rows(id).pop().click(); G.run(2, 1 / 60); const acts = [...document.querySelectorAll('.pn-acts')].find((e) => e.offsetParent); if (acts.getBoundingClientRect().bottom > acts.closest('.pn-detail').getBoundingClientRect().bottom + 1) under.push(id); const r = Object.fromEntries([...document.querySelectorAll('.pn-stats .pn-dv')].filter((e) => e.offsetParent).map((e) => [e.children[0].textContent, e.children[1].textContent])); dmg.push(r['Damage'].replace(/\s+/g, '')); return r['Harms by'] + (r['Handles as'] ? ' (' + r['Handles as'].split(':')[0] + ')' : ''); }).join(', ');
     out.under = under.join() || 'none';
     /* a torch is worn in the shield's place: in the hand its button offers to put it away (Session 3233) */
     const btn = () => [...document.querySelectorAll('.pn-acts .pn-btn')].find((e) => e.offsetParent), press = async () => { btn().click(); await new Promise((r) => setTimeout(r, 0)); G.run(2, 1 / 60); return btn().textContent.trim() + (St.S.c.equip.shield === 'torch' ? ' (held)' : ' (away)'); };
     /* the page draws itself again a moment after a thing changes (panels.js, poke), so each press is waited on */
     rows('torch').pop().click(); G.run(2, 1 / 60); out.torch = btn().textContent.trim() + ', ' + await press() + ', ' + await press();
-    St.S.c.equip.shield = offWas; if (!hadTorch) St.take('torch', 1); St.recalc(true);
+    out.dmg = dmg.join(', '); St.S.c.equip.shield = offWas; St.S.c.equip.weapon = wasW; if (!hadTorch) St.take('torch', 1); if (!hadRusty) St.take('rusty_sword', 1); St.recalc(true);
     G.Panels.close(); G.run(2, 1 / 60); for (const id of lent) St.take(id, 1);
     G.Panels.open('shop', 'bram'); G.run(2, 1 / 60);
     out.cut = SHOPS.bram.filter((id) => { const r = rows(id)[0]; if (!r) return true; r.click(); G.run(2, 1 / 60); const c = document.querySelector('.pn-card:not(.is-idle)'), m = c && c.querySelector('.pn-meta'), d = c && c.querySelector('.pn-desc');
       return !m || m.scrollWidth > m.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || d.scrollHeight > d.clientHeight + 1; }).join() || 'none';
     G.Panels.close(); G.run(2, 1 / 60); out.shut = !G.Panels.current; out.errs = G.errs.slice(); return out;
   });
-  t.check('the pack says what kind of harm a weapon does, a mace and the hammer handle as the axe’s line says, the button under a weapon’s rows is not hidden, a torch in the hand offers to be put away, and nothing of what a thing does is cut off in the shop’s card',
-    told.harm === 'an edge, a point (a dagger), an edge (an axe or a mace), weight (an axe or a mace), weight (an axe or a mace), the word' && told.under === 'none' && told.torch === 'Equip, Unequip (held), Equip (away)' && told.cut === 'none' && told.shut && told.errs.length === 0, JSON.stringify(told));
+  t.check('the pack says what kind of harm a weapon does, a mace and the hammer handle as the axe’s line says, the button under a weapon’s rows is not hidden, a weapon is measured against the one in the hand only where the two harm alike, a torch in the hand offers to be put away, and nothing of what a thing does is cut off in the shop’s card',
+    told.harm === 'an edge, a point (a dagger), an edge (an axe or a mace), weight (an axe or a mace), weight (an axe or a mace), the word' && told.under === 'none' && told.dmg === '17(+4), 17(+4), 16(+3), 15, 9, 15' && told.torch === 'Equip, Unequip (held), Equip (away)' && told.cut === 'none' && told.shut && told.errs.length === 0, JSON.stringify(told));
 
   // armour worn on the head, the hands and the legs (backlog 1.12; his two As of 11 Dec 2026: the seven pieces as picked, and
   // "Heavy costs stamina; the roll itself stays"). What each stops is a first guess: the sums here are those guesses
