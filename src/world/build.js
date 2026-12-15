@@ -60,7 +60,7 @@ function room(M, h, o) {
   // the faces of a wall, upright: across x at z (s, the way it faces, -1 or 1), or across z at x
   const zF = (x0, x1, y0, y1, z, s, f = 0.8) => s < 0 ? M.quad([x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z], f, f, 1, 1) : M.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], f, f, 1, 1);
   const xF = (z0, z1, y0, y1, x, s, f = 0.8) => s < 0 ? M.quad([x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0], f, f, 1, 1) : M.quad([x, y0, z1], [x, y0, z0], [x, y1, z0], [x, y1, z1], f, f, 1, 1);
-  const dL = dx - dw, dR = dx + dw, dT = F + dh * 2, inn = h.kind === 'inn', U = F + 2.7;
+  const dL = dx - dw, dR = dx + dw, dT = F + dh * 2, inn = h.kind === 'inn', forge = h.kind === 'forge', U = F + 2.7;
   home();
   // the shell, seen from outside: the door's side round its opening, and the other three whole
   M.ink(o.plaster, SURF.plaster, 0.04);
@@ -70,10 +70,13 @@ function room(M, h, o) {
   const hearth = { x: ix - 0.36, y: F + 0.5, z: d * 0.15 }, hw = P(hearth.x, hearth.z);
   const LIT = { x: hw[0], y: gy + hearth.y + 0.4, z: hw[1], r: h.kind === 'forge' ? 4.2 : inn ? 4.4 : 3.0, base: h.kind === 'forge' ? 0.4 : inn ? 0.24 : 0.35 }; M.lit = LIT;
   // the inn is lit in pools (OG-108's Gatelander inn): its hearth, a lantern over the bar, one over the long table, one on the landing
+  // the forge is lit by its fire in the room (OG-043's smithy), and in pools by two lanterns and the candles on the bench and the table
+  if (forge) { const q = P(ix - 0.72, hearth.z); Object.assign(LIT, { x: q[0], y: gy + F + 1.0, z: q[1], r: 3.6, base: 0.2 });
+    LIT.also = [[-1.9, -1.0, top - 0.74, 2.4], [1.5, 1.4, top - 0.74, 2.4], [-ix + 0.63, -0.7, F + 1.07, 1.3], [-ix + 0.63, 0.8, F + 1.07, 1.3], [1.12, 1.2, F + 0.9, 1.2]].map(([x, z, y, r]) => { const q2 = P(x, z); return { x: q2[0], y: gy + y, z: q2[1], r, base: 0.2 }; }); }
   if (inn) LIT.also = [[-3.9, 0.6, U - 0.8, 3.0], [1.95, -0.6, U - 0.8, 3.2], [4.4, 3.0, U + 1.6, 2.6], [0.9, -3.75, U - 0.85, 1.7], [-5.2, -3.75, U - 0.85, 1.7], [-1.6, 3.75, U - 0.85, 1.7], [4.6, 3.75, U - 0.85, 1.7]].map(([x, z, y, r]) => { const q = P(x, z); return { x: q[0], y: gy + y, z: q[1], r, base: 0.24 }; });
-  M.ink(0xd9cfb9, SURF.plaster, 0.05);
-  if (inn) { // in pieces of a metre or so, so that its pools of light fall on the walls too
-    const ys = [F, F + 1.2, U, top], cut = (a, b) => { const n = Math.max(1, Math.round((b - a) / 1.0)), o = []; for (let i = 0; i < n; i++) o.push([a + (b - a) * i / n, a + (b - a) * (i + 1) / n]); return o; };
+  M.ink(forge ? 0x8a7c66 : 0xd9cfb9, SURF.plaster, 0.05); /* the forge's is darkened by its smoke */
+  if (inn || forge) { // in pieces of a metre or so, so that its pools of light fall on the walls too
+    const ys = inn ? [F, F + 1.2, U, top] : [F, F + 0.9, F + 1.8, top], cut = (a, b) => { const n = Math.max(1, Math.round((b - a) / 1.0)), o = []; for (let i = 0; i < n; i++) o.push([a + (b - a) * i / n, a + (b - a) * (i + 1) / n]); return o; };
     const zS = (x0, x1, y0, y1, z, s) => { for (const [a, b] of cut(x0, x1)) for (let j = 0; j < 3; j++) { const p0 = Math.max(y0, ys[j]), p1 = Math.min(y1, ys[j + 1]); if (p1 > p0) zF(a, b, p0, p1, z, s); } };
     const xS = (z0, z1, y0, y1, x, s) => { for (const [a, b] of cut(z0, z1)) for (let j = 0; j < 3; j++) { const p0 = Math.max(y0, ys[j]), p1 = Math.min(y1, ys[j + 1]); if (p1 > p0) xF(a, b, p0, p1, x, s); } };
     zS(-ix, dL, F, top, -iz, 1); zS(dR, ix, F, top, -iz, 1); zF(dL, dR, dT, top, -iz, 1, 1);
@@ -87,7 +90,7 @@ function room(M, h, o) {
   M.ink(C.timber, SURF.wood, 0.05);
   xF(-d, -iz, F, dT, dL, 1, 1); xF(-d, -iz, F, dT, dR, -1, 1); M.quad([dL, dT, -d], [dR, dT, -d], [dR, dT, -iz], [dL, dT, -iz]);
   // the floor: flags, worn darker toward the walls
-  if (!inn) M.ink(0x7a7366, SURF.stone, 0.1).quad([-ix, F + 0.01, iz], [ix, F + 0.01, iz], [ix, F + 0.01, -iz], [-ix, F + 0.01, -iz], 0.8, 0.8, 0.8, 0.8);
+  if (!inn && !forge) M.ink(0x7a7366, SURF.stone, 0.1).quad([-ix, F + 0.01, iz], [ix, F + 0.01, iz], [ix, F + 0.01, -iz], [-ix, F + 0.01, -iz], 0.8, 0.8, 0.8, 0.8);
   M.ink(0x6e6457, SURF.stone, 0.1).quad([dL, F + 0.01, -iz], [dR, F + 0.01, -iz], [dR, F + 0.01, -d], [dL, F + 0.01, -d]);
   // the underside of the thatch, its rafters, the ridge and two tie beams
   M.ink(0x6a5a3a, SURF.thatch, 0.1);
@@ -116,7 +119,7 @@ function room(M, h, o) {
   const B = (lx, lz, ax, az, y0, y1) => { const q = P(lx, lz); Z.box(q[0], q[1], ax, az, h.yaw, gy + y0, gy + y1); };
   // the hearth at the chimney's end: jambs, a mantel beam, a hood up into the roof, a pot over the fire
   const hx = hearth.x, hz = hearth.z;
-  if (!inn) { /* the inn's is its great hearth, in `innRoom` */
+  if (!inn && !forge) { /* the inn's is its great hearth, in `innRoom`; the forge's is a smith's, in `forgeRoom` */
   M.ink(C.stone, SURF.stone, 0.12).box(hx, F + 0.55, hz - 0.66, 0.36, 0.55, 0.15).box(hx, F + 0.55, hz + 0.66, 0.36, 0.55, 0.15);
   M.ink(0x6f6a5f, SURF.stone, 0.12).box(hx + 0.08, F + 1.95, hz, 0.3, 0.72, 0.62).box(hx - 0.4, F + 0.025, hz, 0.42, 0.025, 0.95);
   M.ink(0x1b1714, 0, 0.05).box(ix - 0.04, F + 0.55, hz, 0.04, 0.55, 0.52).box(hx, F + 1.12, hz, 0.36, 0.02, 0.52);
@@ -127,7 +130,7 @@ function room(M, h, o) {
   M.lit = null; M.ink(0xff7020, SURF.ember, 0).box(hx, F + 0.06, hz, 0.24, 0.05, 0.3, 0.3, 1); M.lit = LIT;
   out.fires.push({ x: hw[0], y: gy + F + 0.15, z: hw[1], r: 0.55 });
   }
-  if (h.kind === 'forge') forgeRoom(M, { h, gy, F, ix, iz, top, dL, dR, hx: hearth.x, hz: hearth.z, lit: LIT, B, R });
+  if (forge) forgeRoom(M, { h, gy, F, ix, iz, top, iR, dx, dw, dL, dR, hx: hearth.x, hz: hearth.z, lit: LIT, B, R, P });
   else if (inn) innRoom(M, { h, gy, F, U, ix, iz, top, iR, dx, dL, dR, hx: hearth.x, hz: hearth.z, lit: LIT, B, R, P, zF, xF });
   else {
   // a rug before it
@@ -198,6 +201,104 @@ function room(M, h, o) {
 function forgeRoom(M, c) {
   const { F, ix, iz, top, hx, B, R } = c, steel = 0xa9adb3, dark = 0x3a3a3e, grip = 0x3a2a1a;
   const glow = (x, y, z, hx2, hy, hz) => { M.lit = null; M.ink(0xffb060, SURF.ember, 0).box(x, y, z, hx2, hy, hz, 0, 1); M.lit = c.lit; };
+  const { hz, dx, dw, iR, P } = c, oak = 0x3e2c1c, soot = 0x1a1614;
+  const BR = [0x6e3e2c, 0x623628, 0x7a4a34, 0x5a3226, 0x744632, 0x664032, 0x5a4036];
+  // a square timber from a to b (for the braces)
+  const beam = (a, b, r) => {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d), u0 = Math.abs(d[1]) / L > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const cr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], nrm = (p) => { const l = Math.hypot(...p); return p.map((v) => v / l * r); };
+    const u = nrm(cr(d, u0)), v = nrm(cr(d, u)), k = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([s, t]) => [u[0] * s + v[0] * t, u[1] * s + v[1] * t, u[2] * s + v[2] * t]);
+    for (let i = 0; i < 4; i++) { const p = k[i], q = k[(i + 1) % 4]; M.quad([a[0] + p[0], a[1] + p[1], a[2] + p[2]], [a[0] + q[0], a[1] + q[1], a[2] + q[2]], [b[0] + q[0], b[1] + q[1], b[2] + q[2]], [b[0] + p[0], b[1] + p[1], b[2] + p[2]]); }
+  };
+  // the floor: flags in rows, each its own grey-brown, dark with the smithy's grime
+  const FL = [0x5e574c, 0x6a6256, 0x554e44, 0x625a4e, 0x4e483f];
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) { const x0 = -ix + i * 2 * ix / 12, x1 = x0 + 2 * ix / 12, z0 = -iz + j * 2 * iz / 8, z1 = z0 + 2 * iz / 8; M.ink(R.pick(FL), SURF.stone, 0.08).quad([x0, F + 0.01, z1], [x1, F + 0.01, z1], [x1, F + 0.01, z0], [x0, F + 0.01, z0]); }
+  // the smith's forge (OG-043's smithy has its fire in the room): a hearth of brick waist-high, its firepot of coals under
+  // a hood of brick that narrows into the chimney, the hood's iron lip hung with tongs, hammers and a poker; the great
+  // bellows beside it on their frame, worked by a pole on a post
+  const fx = ix - 1.3, fz = 0.75, fy = F + 0.8, hy = F + 1.55, cx0 = ix - 0.8, chz = 0.4;
+  const inForge = (z, y) => Math.abs(z - hz) < fz + 0.02 && (y < fy + 0.05 || y > hy - 0.05);
+  // the end wall behind it, brick in courses on dark mortar
+  M.ink(soot, SURF.stone, 0.05).quad([ix - 0.005, F, iz], [ix - 0.005, F, -iz], [ix - 0.005, top, -iz], [ix - 0.005, top, iz]);
+  for (let y = F, row = 0; y < top - 0.03; row++) {
+    const ch = Math.min(top - y, 0.085);
+    for (let z = -iz + (row % 2 ? 0.12 : 0); z < iz - 0.02;) { const L = Math.min(iz - z, 0.24); if (L > 0.05 && !inForge(z + L / 2, y + ch / 2)) M.ink(R.pick(BR), SURF.stone, 0.12).box(ix - 0.025, y + ch / 2, z + L / 2, 0.025, ch / 2 - 0.008, L / 2 - 0.01, 0, 0.92); z += L; }
+    y += ch;
+  }
+  // the hearth: a dark core faced with brick, a stone kerb round its top, the coals in the firepot
+  M.ink(soot, SURF.stone, 0.05).box((fx + ix) / 2, (F + fy) / 2, hz, (ix - fx) / 2 - 0.02, (fy - F) / 2, fz - 0.02);
+  for (let y = F, row = 0; y < fy - 0.02; row++) {
+    const ch = 0.08;
+    for (let z = hz - fz + (row % 2 ? 0.12 : 0); z < hz + fz - 0.02;) { const L = Math.min(hz + fz - z, 0.24); M.ink(R.pick(BR), SURF.stone, 0.12).box(fx + 0.02, y + ch / 2, z + L / 2, 0.025, ch / 2 - 0.008, L / 2 - 0.01, 0, 0.9); z += L; }
+    for (const s of [-1, 1]) for (let x = fx + (row % 2 ? 0 : 0.12); x < ix - 0.03;) { const L = Math.min(ix - x, 0.24); M.ink(R.pick(BR), SURF.stone, 0.12).box(x + L / 2, y + ch / 2, hz + s * (fz - 0.02), L / 2 - 0.01, ch / 2 - 0.008, 0.025, 0, 0.9); x += L; }
+    y += ch;
+  }
+  M.ink(0x6a6458, SURF.stone, 0.1).box(fx + 0.03, fy + 0.03, hz, 0.1, 0.03, fz + 0.03).box(ix - 0.08, fy + 0.03, hz, 0.08, 0.03, fz + 0.03);
+  for (const s of [-1, 1]) M.box((fx + ix) / 2, fy + 0.03, hz + s * (fz - 0.07), (ix - fx) / 2, 0.03, 0.1);
+  M.ink(0x141210, SURF.stone, 0.3).box((fx + ix) / 2, fy + 0.02, hz, (ix - fx) / 2 - 0.12, 0.02, fz - 0.16);
+  for (let i = 0; i < 26; i++) { const a = R.range(0, 6.283), r = R.range(0.12, 0.5); M.ink(R.pick([0x161412, 0x221e1a, 0x2a2420]), SURF.stone, 0.3).box(fx + 0.6 + Math.cos(a) * r * 0.9, fy + 0.05 + R.range(0, 0.03), hz + Math.sin(a) * r, R.range(0.03, 0.06), 0.025, R.range(0.03, 0.06), a); }
+  M.lit = null;
+  M.ink(0xff5a18, SURF.ember, 0).box(fx + 0.6, fy + 0.05, hz, 0.2, 0.03, 0.24, 0.3, 1);
+  for (let i = 0; i < 9; i++) M.ink(R.pick([0xff7a28, 0xffa040, 0xff5214]), SURF.ember, 0).box(fx + 0.6 + R.range(-0.14, 0.14), fy + 0.08, hz + R.range(-0.18, 0.18), R.range(0.025, 0.05), 0.02, R.range(0.025, 0.05), R.range(0, 3), 1);
+  for (let i = 0; i < 4; i++) { const x = fx + 0.6 + R.range(-0.08, 0.08), z = hz + R.range(-0.12, 0.12), hh = R.range(0.12, 0.24); M.ink(0xff6a1c, SURF.ember, 0).drum(x, fy + 0.08, z, R.range(0.05, 0.07), 0, hh, 5, false); M.ink(0xffb050, SURF.ember, 0).drum(x, fy + 0.08, z, 0.03, 0, hh * 0.6, 5, false); }
+  M.lit = c.lit;
+  M.ink(0x7a3a1c, SURF.plain, 0.1).box(fx + 0.5, fy + 0.09, hz + 0.05, 0.16, 0.006, 0.012, 0.4); /* a bar in the fire, its end red */
+  M.ink(0x2a2a2e).box(fx + 0.1, fy + 0.1, hz + 0.24, 0.26, 0.006, 0.012, 0.4);
+  // the hood: an iron lip, then brick in courses, narrowing to the chimney; black beneath with soot
+  M.ink(0x2a2a2e, 0, 0.05).box(fx - 0.04, hy + 0.04, hz, 0.04, 0.05, fz + 0.06).box((fx + ix) / 2, hy + 0.04, hz - fz - 0.04, (ix - fx) / 2, 0.05, 0.04).box((fx + ix) / 2, hy + 0.04, hz + fz + 0.04, (ix - fx) / 2, 0.05, 0.04);
+  M.ink(soot, 0, 0.04).box((fx + ix) / 2, hy - 0.005, hz, (ix - fx) / 2, 0.006, fz);
+  for (let y = hy + 0.09, row = 0; y < top - 0.02; row++) {
+    const ch = Math.min(top - y, 0.085), k = (y - hy) / (top - hy), x0 = fx + (cx0 - fx) * k, hw = fz + (chz - fz) * k;
+    M.ink(soot, SURF.stone, 0.05).box((x0 + ix) / 2 + 0.02, y + ch / 2, hz, (ix - x0) / 2 - 0.02, ch / 2, hw - 0.02);
+    for (let z = hz - hw + (row % 2 ? 0.12 : 0); z < hz + hw - 0.02;) { const L = Math.min(hz + hw - z, 0.24); M.ink(R.pick(BR), SURF.stone, 0.12).box(x0 + 0.02, y + ch / 2, z + L / 2, 0.025, ch / 2 - 0.008, L / 2 - 0.01, 0, 0.9); z += L; }
+    for (const s of [-1, 1]) for (let x = x0 + (row % 2 ? 0 : 0.12); x < ix - 0.03;) { const L = Math.min(ix - x, 0.24); M.ink(R.pick(BR), SURF.stone, 0.12).box(x + L / 2, y + ch / 2, hz + s * (hw - 0.02), L / 2 - 0.01, ch / 2 - 0.008, 0.025, 0, 0.9); x += L; }
+    y += ch;
+  }
+  // the lip's rail and what hangs on it: tongs, hammers, a poker, a fuller
+  M.ink(0x2a2a2e).box(fx - 0.11, hy - 0.04, hz, 0.012, 0.012, fz - 0.05); for (const s of [-1, 1]) M.box(fx - 0.07, hy - 0.04, hz + s * (fz - 0.05), 0.04, 0.008, 0.008);
+  for (let i = 0; i < 7; i++) {
+    const z = hz - fz + 0.17 + i * (2 * fz - 0.34) / 6, k = i % 3, L = R.range(0.28, 0.4), x = fx - 0.11, y = hy - 0.06;
+    M.ink(0x2a2a2e).box(x, y - 0.02, z, 0.008, 0.02, 0.008);
+    if (k === 0) M.box(x, y - 0.04 - L, z - 0.015, 0.008, L, 0.008, 0.08).box(x, y - 0.04 - L, z + 0.015, 0.008, L, 0.008, -0.08).box(x, y - 0.06 - L * 2, z, 0.012, 0.03, 0.025);
+    else if (k === 1) M.ink(grip, SURF.wood).box(x, y - 0.04 - L * 0.8, z, 0.012, L * 0.8, 0.012).ink(dark).box(x, y - 0.06 - L * 1.6, z, 0.03, 0.03, 0.06);
+    else M.box(x, y - 0.04 - L * 1.1, z, 0.007, L * 1.1, 0.007).box(x, y - 0.03, z, 0.008, 0.02, 0.035);
+  }
+  B((fx + ix) / 2, hz, (ix - fx) / 2 + 0.05, fz + 0.05, -1, top);
+  { const q = P(fx + 0.6, hz); out.fires.push({ x: q[0], y: c.gy + fy + 0.12, z: q[1], r: 0.6, forge: true }); }
+  // the bellows on their frame by the hearth's side, the nozzle into it; the pole on its post works them
+  {
+    const bx = ix - 0.72, bz = hz + fz + 0.75, by = F + 0.56;
+    M.ink(C.woodD, SURF.wood, 0.06); for (const sx of [-1, 1]) for (const sz of [-1, 1]) M.box(bx + sx * 0.3, (F + by) / 2, bz + sz * 0.45, 0.035, (by - F) / 2, 0.035);
+    for (const sz of [-1, 1]) M.box(bx, by - 0.03, bz + sz * 0.45, 0.33, 0.03, 0.035);
+    for (const [y, t2] of [[by + 0.02, 0.025], [by + 0.3, 0.025]]) M.ink(oak, SURF.wood, 0.06).box(bx, y, bz + 0.12, 0.36, t2, 0.42).box(bx, y, bz - 0.4, 0.22, t2, 0.14);
+    M.ink(0x4a3020, SURF.cloth, 0.1).box(bx, by + 0.16, bz + 0.1, 0.33, 0.12, 0.4).box(bx, by + 0.16, bz - 0.38, 0.19, 0.12, 0.13);
+    M.ink(0x3a2418, SURF.cloth, 0.08); for (const y of [0.1, 0.16, 0.22]) M.box(bx, by + y, bz + 0.1, 0.345, 0.008, 0.41);
+    M.ink(0x2a2a2e).log(bx, by + 0.12, bz - 0.62, 0.04, 0.12, 7, Math.PI / 2).box(bx, by + 0.31, bz + 0.12, 0.3, 0.006, 0.012);
+    const px = ix - 0.15, pz = bz + 0.2, ty = F + 1.78, hx2 = fx - 0.55;
+    M.ink(C.woodD, SURF.wood, 0.06).box(px, (F + ty) / 2, pz, 0.06, (ty - F) / 2, 0.06); beam([px + 0.05, ty + 0.04, pz], [hx2, ty - 0.12, pz], 0.035);
+    M.ink(0x2a2a2e); M.box(bx, (ty + by + 0.33) / 2, pz, 0.006, (ty - by - 0.33) / 2 - 0.02, 0.006); M.box(hx2 + 0.02, ty - 0.3, pz, 0.006, 0.16, 0.006); M.ink(grip, SURF.wood).box(hx2 + 0.02, ty - 0.48, pz, 0.12, 0.018, 0.018);
+    B(bx, bz, 0.38, 0.55, -1, F + 0.95); B(px, pz, 0.08, 0.08, -1, ty);
+  }
+  // timber framing on the plaster: posts with braces up to the wall plate (OG-043's smithy is a frame of dark timber)
+  {
+    const pt = (x, z, s, alongX) => {
+      M.ink(oak, SURF.wood, 0.06);
+      if (alongX) { M.box(x, (F + top) / 2, z + s * 0.06, 0.08, (top - F) / 2, 0.06); for (const e of [-1, 1]) beam([x + e * 0.06, F + 1.9, z + s * 0.05], [x + e * 0.5, top - 0.1, z + s * 0.05], 0.035); }
+      else { M.box(x + s * 0.06, (F + top) / 2, z, 0.06, (top - F) / 2, 0.08); for (const e of [-1, 1]) beam([x + s * 0.05, F + 1.9, z + e * 0.06], [x + s * 0.05, top - 0.1, z + e * 0.5], 0.035); }
+    };
+    const fw = [-1, 1] /* the front windows stand at ±0.62 of the half-length, where the door is not */.map((s) => s * (ix + 0.22) * 0.62).filter((x) => Math.abs(x - dx) > dw + 0.7);
+    for (const x of [-3.6, -2.2, -0.9, 0.9, 2.2, 3.9]) if (Math.abs(x - dx) > dw + 0.4 && fw.every((q) => Math.abs(x - q) > 0.95)) pt(x, -iz, 1, true);
+    pt(-3.5, iz, -1, true);
+    for (const z of [-1.8, 1.8]) pt(-ix, z, 1, false);
+  }
+  // horseshoes on a board over the cot, a board of hammers and tongs on the back wall, chains and hooks from the ties
+  M.ink(oak, SURF.wood).box(3.05, F + 2.12, -iz + 0.03, 0.85, 0.05, 0.02);
+  for (let i = 0; i < 8; i++) { const x = 2.35 + i * 0.2, y = F + 1.98; M.ink(0x2a2a2e).box(x, y + 0.1, -iz + 0.07, 0.006, 0.03, 0.006); M.ink(R.pick([0x3a3a3e, 0x4a4648, 0x2e2c2c]), SURF.plain, 0.1).box(x - 0.05, y, -iz + 0.07, 0.012, 0.06, 0.01).box(x + 0.05, y, -iz + 0.07, 0.012, 0.06, 0.01).box(x, y - 0.06, -iz + 0.07, 0.055, 0.012, 0.01); }
+  M.ink(C.wood, SURF.wood).box(3.2, F + 1.55, iz - 0.03, 0.38, 0.38, 0.02);
+  for (let i = 0; i < 5; i++) { const x = 2.92 + i * 0.14, L = R.range(0.12, 0.2); M.ink(0x2a2a2e).box(x, F + 1.86, iz - 0.06, 0.01, 0.01, 0.02); if (i % 2) M.ink(grip, SURF.wood).box(x, F + 1.84 - L, iz - 0.07, 0.012, L, 0.012).ink(dark).box(x, F + 1.82 - L * 2, iz - 0.07, 0.04, 0.025, 0.025); else M.ink(dark).box(x - 0.012, F + 1.84 - L * 1.2, iz - 0.07, 0.006, L * 1.2, 0.006).box(x + 0.012, F + 1.84 - L * 1.2, iz - 0.07, 0.006, L * 1.2, 0.006); }
+  for (const [x, z, L] of [[-1.9, 2.3, 0.5], [-1.9, -2.4, 0.35], [1.5, -2.0, 0.45]]) { M.ink(dark); for (let i = 0; i < Math.round(L / 0.05); i++) M.box(x, top - 0.15 - i * 0.05, z, i % 2 ? 0.004 : 0.014, 0.022, i % 2 ? 0.014 : 0.004); M.box(x, top - 0.2 - L, z, 0.05, 0.006, 0.006).box(x + 0.045, top - 0.17 - L, z, 0.006, 0.03, 0.006); }
+  // candles in iron holders on the bench
+  for (const z of [-0.7, 0.8]) { M.ink(dark).drum(-ix + 0.63, F + 0.905, z, 0.05, 0.05, 0.012, 7).box(-ix + 0.63, F + 0.94, z, 0.006, 0.03, 0.006); M.ink(0xe8dcc0, SURF.plain).drum(-ix + 0.63, F + 0.96, z, 0.022, 0.022, 0.09, 6); glow(-ix + 0.63, F + 1.075, z, 0.012, 0.025, 0.012); }
   // the rack on the back wall: swords stood point down in the foot rail, then axes, a mace and a spear; shields above
   const rz = iz - 0.2;
   M.ink(C.woodD, SURF.wood, 0.06);
