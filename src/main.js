@@ -15,6 +15,7 @@ import { Player, Cam } from './actors/player.js';
 import { sweep } from './game/combat.js';
 import { buildVale, tickDoors } from './world/build.js';
 import { buildHall } from './world/hall.js';
+import { roomAt } from './world/layout.js';
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { HUD } from './ui/hud.js';
@@ -79,6 +80,9 @@ async function boot() {
   // what is underfoot, for the sound of a step
   G.surfaceAt = (x, z) => {
     if (G.zone !== 'vale') return 'step_stone';
+    /* in a room, anything above its flags is timber: the inn's stair and its landing. The flags lie 0.42 m over the
+       ground the house stands on, and the first tread 0.19 over them (Session 3237) */
+    const h = roomAt(x, z); if (h && Zones.vale.groundAt(x, z, G.player.pos.y) > Land.heightAt(h.x, h.z) + 0.5) return 'step_wood';
     if (Zones.vale.groundAt(x, z, G.player.pos.y) > Land.heightAt(x, z) + 0.1) return 'step_stone';
     return Land.maskAt(x, z, 1) > 0.45 ? 'step_stone' : Land.maskAt(x, z, 0) > 0.3 ? 'step_dirt' : 'step_grass';
   };

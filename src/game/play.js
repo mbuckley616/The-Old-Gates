@@ -13,7 +13,7 @@ import { strike } from './combat.js';
 import { Shots } from './shots.js';
 import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
-import { HALL, SITES, tierAt } from '../world/layout.js';
+import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { clamp, damp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -25,6 +25,7 @@ const brand = { x: 0, y: 0, z: 0, r: 0.4, zone: 'vale', torch: true }; let brand
 const fade = { v: 1, to: 1, rate: 1, then: null };
 const timers = [], chests = [], herbs = [], spots = [], lights = [];
 let busy = false, hurt = 0, lastHour = 8, saveT = -1, saveNote = false, autoT = 60, mixT = 0, lightT = 0, askedDeath = false, cor = 0, placeT = 0, again = null;
+const WALL = 0.35;
 const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
 const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [-140, -430, 40, 'The Falls']];
 
@@ -336,12 +337,20 @@ export const Play = {
       }
       for (; n < lights.length; n++) lights[n].intensity = 0;
     }
-    // what you hear
+    /* what you hear. A room first (Session 3237): whether you stand in one, and how far its door stands open; the
+       sound's own module does the rest. A fire the other side of a wall, a hearth heard from the road or the forge's
+       fire from Bram's room, is heard at WALL of itself, a first guess */
+    const here = G.zone === 'vale' ? roomAt(p.pos.x, p.pos.z) : null;
+    if (G.sound && G.sound.ready) G.sound.indoors(here ? 1 : 0, here ? (G.built.doors.find((o) => o.id === here.id)?.open ?? 0) : 0);
     mixT -= real;
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', night = U.uNight.value;
       G.sound.music(p.dead ? 'none' : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : G.boss ? 'boss' : 'gate');
-      let fire = 0; for (const f of G.fx.fires) if (f.zone === G.zone) fire = Math.max(fire, (1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9) * (f.torch ? 0.4 : 1));
+      let fire = 0;
+      for (const f of G.fx.fires) if (f.zone === G.zone) {
+        if (f.room === undefined) f.room = f.torch || f.zone !== 'vale' ? null : roomAt(f.x, f.z);
+        fire = Math.max(fire, (1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9) * (f.torch ? 0.4 : f.room === here ? 1 : WALL));
+      }
       G.sound.ambience({ wind: vale ? 0.5 + cor * 0.3 : 0.08, birds: vale ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: vale ? night * 0.7 : 0, cave: vale ? 0 : 0.8, fire: clamp(fire, 0, 1) });
     }
   },
