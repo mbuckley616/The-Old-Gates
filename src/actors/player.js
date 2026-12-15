@@ -22,7 +22,7 @@ const LOW = 1.4;
    1.21 m, so no view that is chosen loses the body. First guesses, all. Only what the eye's pass writes is held back, by the
    two hooks below on each thing of the body's: its shadow still falls, and a sword of the same make in another's hand
    (they share one material) is drawn as ever */
-const CLOSE = [1.0, 1.2], AIM_NEAR = 0.15;
+const CLOSE = [1.0, 1.2], AIM_NEAR = 0.15, SHOWN = 0.3;
 let _held = null, _colour = true, _depth = true;
 function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
 function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
@@ -340,15 +340,26 @@ export class Cam {
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
     this.aimK = damp(this.aimK || 0, p.aiming ? 1 : 0, 7, dt);
-    const side = (0.48 + 0.16 * this.aimK) * Math.min(1, this.arm / 3 + this.aimK), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
-    const zone = Zones[p.zone], ox = this.piv.x + rx * side, oz = this.piv.z + rz * side, oy = this.piv.y;
+    /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
+    const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
     const want = (this.want + (p.gliding ? 2 : 0)) * (1 - 0.45 * this.aimK);
-    const free = Math.max(0.5, zone.ray(ox, oy, oz, dx, dy, dz, want + 0.35, 0.3) - 0.3);
-    this.arm = free < this.arm ? free : damp(this.arm, Math.min(free, want), 5, dt);
+    const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
+    /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
+       stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which
+       cleared it, which lengthened it, twice a second (the critic, 15 Dec 2026, by the inn's fire). Where the whole step
+       is not clear half of it is tried, so the arm comes to rest just short of what stops it */
+    const free = freeAt(this.arm);
+    if (free < this.arm) this.arm = free;
+    else { let next = damp(this.arm, Math.min(free, want), 5, dt); if (next - this.arm > 0.004 && freeAt(next) < next) { next = (this.arm + next) / 2; if (freeAt(next) < next) next = this.arm; } this.arm = next; }
+    const side = sideOf(this.arm), ox = this.piv.x + rx * side, oz = this.piv.z + rz * side;
     this.pos.set(ox + dx * this.arm, oy + dy * this.arm, oz + dz * this.arm);
     /* too near to draw the body (CLOSE); a view that is being shown from elsewhere (`cut`) always has it */
-    const close = !this.cut && this.arm < CLOSE[this.close ? 1 : 0] - AIM_NEAR * this.aimK; if (close || this.close) p.unseen(close); this.close = close;
+    /* once hidden it is not drawn again until the arm has stayed long for SHOWN seconds, so an arm that wavers at the
+       edge, for whatever reason, cannot make the body blink */
+    let close = !this.cut && this.arm < CLOSE[this.close ? 1 : 0] - AIM_NEAR * this.aimK;
+    if (this.close && !close && !this.cut) { this.shownT = (this.shownT || 0) + dt; if (this.shownT < SHOWN) close = true; } else this.shownT = 0;
+    if (close || this.close) p.unseen(close); this.close = close;
     /* kept over the ground: the ground at your head's height or its own, whichever is higher. It was asked from two metres
        over the camera, and a floor over your head was ground to it: low under the inn's landing and looking up, it rose
        through the boards and stood upstairs (owed since Session 3224) */
