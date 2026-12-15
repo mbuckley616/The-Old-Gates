@@ -4,10 +4,12 @@ import { S, flag, setFlag, give, take, count, earn, pay, note, gain, mark, skill
 
 /* what the first line of the journal says was laid on you (backlog 1.1). The sword's is the slice's; the bow's and the
    staff's he passed as written on 10 Dec */
-const WOKE = { sword: 'a rusted sword laid on me like a knight’s', bow: 'a bow and its arrows laid by me like a hunter’s', staff: 'an old staff laid in my hands like a pilgrim’s' };
+/* the wand's is his to write and he has not yet: until then the journal of one who woke with a wand leaves the thing out */
+const WOKE = { sword: 'a rusted sword laid on me like a knight’s', bow: 'a bow and its arrows laid by me like a hunter’s', staff: 'an old staff laid in my hands like a pilgrim’s', wand: '' };
+const woke = () => { const w = S.c.laid in WOKE ? WOKE[S.c.laid] : WOKE.sword; return w ? w + ' and ' : ''; };
 export const QUESTS = {
   out_of_dark: { name: 'Out of the Dark', story: true, stages: {
-    10: { obj: 'Go down to the village in the vale', mark: 'village', log: () => 'I woke on a stone bier in a crypt on a hill, with ' + (WOKE[S.c.laid] || WOKE.sword) + ' and no memory of lying down. The door stood open on morning. There is a village below, and smoke, and somebody’s hammer going.' },
+    10: { obj: 'Go down to the village in the vale', mark: 'village', log: () => 'I woke on a stone bier in a crypt on a hill, with ' + woke() + 'no memory of lying down. The door stood open on morning. There is a village below, and smoke, and somebody’s hammer going.' },
     100: { log: 'Ashenmoor, they call it. Lime walls, thatch, a forge older than the rest. People looked at the hill I had come down and then looked at me.' } } },
   first_blood: { name: 'First Blood', story: true, stages: {
     10: { obj: 'Put down five of the uncleared inside the north door', mark: 'gate', count: 5, log: 'Bram the smith wants five of the dead that walk inside the north door — the Dungeon of Shadows, by the Crown’s name for it. He says he will know what he is talking to when I come back. The door is north over the bridge, under the cliff.' },

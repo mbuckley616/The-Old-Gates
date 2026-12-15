@@ -107,6 +107,9 @@ export const LAID = {
   sword: { name: 'A sword', inv: [['rusty_sword', 1]], weapon: 'rusty_sword', skill: 'blade' },
   bow: { name: 'A bow and twenty arrows', inv: [['worn_bow', 1], ['arrow', 20]], weapon: 'worn_bow', skill: 'bow' },
   staff: { name: 'An old staff', inv: [['old_staff', 1]], weapon: 'old_staff', skill: 'arcana' },
+  /* a fourth (his A of 15 Dec 2026, "A fourth thing laid on you"): the Old Wand, which no ordinary game held before.
+     The row's name is his */
+  wand: { name: 'A wand', inv: [['old_wand', 1]], weapon: 'old_wand', skill: 'arcana' },
 };
 const MAJORS = ['blade', 'guard', 'athletics', 'acrobatics', 'speech'];
 export const START = { major: 15, minor: 10 };

@@ -10,7 +10,7 @@ import { angDelta, clamp, damp } from '../core/util.js';
 
 /* the words over the play screen until the mouse is taken: the game's first to you. They name what was laid on you when
    you were made (state.js, LAID), whatever is in your hand since (his A of 11 Dec 2026; the sword's stays as it was) */
-const GRAB = { sword: 'Click to take up the sword', bow: 'Click to take up the bow', staff: 'Click to take up the staff' };
+const GRAB = { sword: 'Click to take up the sword', bow: 'Click to take up the bow', staff: 'Click to take up the staff', wand: 'Click to take up the wand' };
 
 const _v = new THREE.Vector3();
 const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
