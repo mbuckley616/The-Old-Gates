@@ -607,6 +607,38 @@ try {
   });
   t.check('the North Door opens on the nave, and the dead count', hall.zone === 'gate' && hall.dead && hall.n === 1, JSON.stringify(hall));
 
+  // the Wraith's own fight (1.11; the list he passed on 14 Dec 2026): it keeps its distance and throws the ember, and its
+  // claws are for one who has closed with it. One Wraith is stood on the open floor inside the door, the rest of the
+  // nave seeing nothing: what it picks by the gap, one ember at one who stands, one who runs aside and one behind a
+  // guard, and the gap it makes for itself from too near and from too far
+  const wraith = await page.evaluate(async () => {
+    const { Sound } = await import('/src/core/audio.js'), { Shots } = await import('/src/game/shots.js');
+    const p = G.player, f = G.foes.find((x) => x.id === 'wraith:0'), out = {}, home = f.home, at = [p.pos.x, p.pos.z], X = 0, Z = -32; const drew = G.noDraw; G.noDraw = true;
+    const rest = G.foes.filter((x) => x !== f && !x.dead), saw = rest.map((x) => x.sight); for (const x of rest) x.sight = 0;
+    f.home = { x: X, z: Z, yaw: 0 };
+    const pick = (d) => { f.swingN = 1; f.last = null; const m = f.pickMove(d, p); return m ? m.name.replace(/wr_(rake|claw)/, 'claws') : 'none'; };
+    out.picks = [pick(2), pick(3.4), pick(10), pick(16)].join();
+    const E = f.moves.find((m) => m.ember);
+    out.voice = [f.k.voice, f.k.dies, E.wind, E.sfx].map((n) => n + (Sound.has(n) ? '' : '?')).join();
+    const set = (d) => { Shots.clear(); f.reset(); f.ai = 'fight'; f.woke = true; f.cool = 9; p.hp = p.hpMax; p.stam = p.stamMax; G.go(X, Z + d, 0); p.yaw = p.yawTo(f); G.cam.yaw = p.yaw; f.yaw = f.yawTo(p); G.run(2, 1 / 60); };
+    const thrown = (how) => {
+      set(9); if (how === 'guard') { G.hold('block', true); G.run(10, 1 / 60); }
+      const hp = p.hp, st = p.stam, a = f.begin(E, p, f.dist(p)); let n = 0, lit = false, flew = false;
+      if (how === 'run') G.hold('left', true);
+      while ((f.act === a || Shots.flying.length) && n++ < 400) { G.run(1, 1 / 60); if (Shots.flying.length) { flew = true; lit = lit || !!Shots.flying[0].def.dart; } }
+      G.hold('left', false); G.hold('block', false); G.run(20, 1 / 60);
+      return { harm: +(hp - p.hp).toFixed(1), paid: st - p.stam > 0, flew, lit, left: Shots.stuck.length };
+    };
+    out.stood = thrown('stand'); out.ran = thrown('run'); out.guarded = thrown('guard');
+    const gap = (d, secs, most) => { set(d); let m = f.dist(p); for (let i = 0; i < secs * 60; i++) { f.cool = 9; G.run(1, 1 / 60); m = most ? Math.max(m, f.dist(p)) : Math.min(m, f.dist(p)); } return +m.toFixed(1); };
+    out.near = gap(5, 4, true); out.far = gap(16, 5, false);
+    f.home = home; f.reset(); Shots.clear(); rest.forEach((x, i) => { x.sight = saw[i]; }); p.hp = p.hpMax; p.stam = p.stamMax; if (p.mode !== 'move') { p.mode = 'move'; p.mt = 0; }
+    G.go(at[0], at[1], 0); G.run(10, 1 / 60); out.back = f.ai === 'idle' && f.distHome() < 0.5; G.noDraw = drew; return out;
+  });
+  t.check('a Wraith throws an ember from a way off and claws only one who has closed with it: the ember hurts one who stands, misses one who runs aside, and a guard stops it; from too near it gives ground and from too far it comes on; it has a wail and a sigh of its own',
+    wraith.picks === 'claws,none,wr_ember,none' && wraith.voice === 'wraith_wail,wraith_sigh,ember_gather,ember_throw' && wraith.stood.flew && wraith.stood.lit && wraith.stood.harm > 4 && wraith.stood.left === 0
+    && wraith.ran.flew && wraith.ran.harm === 0 && wraith.guarded.harm < wraith.stood.harm / 2 && wraith.guarded.paid && wraith.near >= 7.5 && wraith.near < 10 && wraith.far <= 12.6 && wraith.far > 7 && wraith.back, JSON.stringify(wraith));
+
   await page.evaluate(() => { G.Save.write(); });
   await game.reload();
   const cont = await page.evaluate(() => {

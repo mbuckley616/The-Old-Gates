@@ -5,6 +5,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The local builder takes the whole next list (his words in chat, 2026-12-15 UTC)
+**The question.** Asked in chat by the session that keeps his control room: "Should the builder take the whole next list (my pick), only the five that need no word from you, wait for your other six answers, or a list of your own?" The card `decisions/next-list`, option **A**, reads: "The whole list. The five that need no word from you, in that order, then sneaking, a bed and an inn, and locks, each opening with its questions."
+
+Michael: "Yes, the whole list" (2026-12-15, about 17:30 UTC, in chat; passed on by that session to the local builder, which records it here).
+
+**The five, as the card has them:** (1) the rest of the vale's sound: each place its own, the falls, the forge at work, the Crown's camp, the gate heard over the hill, then music by the hour; (2) moving well: a roll that saves a fall, mantling onto a ledge, swimming An Dearg; (3) a foe that cannot reach you draws off or uses its longest reach; (4) the outlaws' chief's guard, which a mage's darts never wear down; (5) the dead hurrying at one who shoots them from far off, then the three ways measured again. Then sneaking, a bed and an inn, and locks, each opening with its questions.
+
+**How it is worked (the keeper's reading, not his words).** By the rule he passed on 14 December (below): the builder never stops for an answer, each piece lands on green with a card, and a name, a line or any new word on a page is his first. The Wraith's fight, which is on the list of 14 December and waited for the two to be placed, goes ahead of the five; that order is the keeper's reading. His six other answers (embers, where a wand is come by, the pad's Controls list, Bram's reward, the gauntlet's hand, the drop streaks) were not in when this was written, and those pieces wait.
+
+*Done from it:* the Wraith's fight, Session 3242. The opening questions for sneaking, a bed and an inn, and locks were sent to the keeper for his desk on 15 Dec, before any of the three is built.
+
 ### The gate's foe is placed as drawn; the North Door in carved stone looks right (his taps, 2026-12-14 UTC)
 **The question.** DECISION #2656 (Session 3226; card `decisions/2656`): the gate's foe, drawn a third time from his C on #2645. The card's options: **A** "As drawn now", its note "Two of them in the nave, with a jump-in. How it fights is the systems builder's." (picked); **B** "Closer still: draw again", its note "Strands that fork and curl like roots, and the hood gone for a skull in long pale hair."; **C** "Something else", its note "Say what in the note." Its name was left to the note.
 

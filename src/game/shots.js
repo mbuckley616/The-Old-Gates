@@ -3,7 +3,8 @@
 // resolves it, so a shield, a roll and a turn answer an arrow as they answer a blade (docs/design/three-ways-to-fight.md).
 // One that misses stays where it stuck, to be had back by walking over it. A dart from a staff (1.7) is the same thing
 // made of light: it does not fall, leaves nothing behind, and one that was gathered bursts where it lands. A wand's
-// gathered cast is one heavy bolt: no burst, and a harder landing.
+// gathered cast is one heavy bolt: no burst, and a harder landing. A Wraith's ember (1.11) is a dart that falls a
+// little (`fall` on the blow) and bursts.
 import { G, say } from './ctx.js';
 import { strike } from './combat.js';
 import { S, give } from './state.js';
@@ -46,7 +47,7 @@ export const Shots = {
   // `def` is the blow it will be (combat.js), and `charge` how far the draw had gathered
   loose(att, from, vel, def, charge = 1) {
     let m = null; if (!def.dart) { m = heldItem('arrow'); m.position.copy(from); along(m, vel); G.scene.add(m); }
-    flying.push({ m, p: from.clone(), v: vel.clone(), att, def, charge, fall: def.dart ? 0 : FALL, zone: att.zone, t: 0, x: att.pos.x, z: att.pos.z, n: ++att.swingN });
+    flying.push({ m, p: from.clone(), v: vel.clone(), att, def, charge, fall: def.fall ?? (def.dart ? 0 : FALL), zone: att.zone, t: 0, x: att.pos.x, z: att.pos.z, n: ++att.swingN });
   },
   update(dt) {
     for (let i = flying.length - 1; i >= 0; i--) {

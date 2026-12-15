@@ -272,10 +272,16 @@ const KINDS = {
   // game: it does not fight. It runs from what it sees, and comes back when the wood is quiet
   deer: { hp: 22, power: 0, posture: 30, radius: 0.42, height: 1.5, mass: 0.8, walk: 1.2, run: 8.4, fight: 0, turn: 8, sight: 20, leash: 90, keep: 0, gap: [9, 9], moves: [], prey: true, loot: [['venison', 1, 2], ['deer_hide', 0.7]], idle: 'wander', name: 'Deer' },
   dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
-  /* the gate's Wraith: its body is the places builder's (WRAITH above, `float`, `height` to the top of its hood). What it
-     does is a stand-in, the Uncleared's numbers with its claws for the rusty sword, until its own fight is built: keeps 8
-     to 12 m off and throws the ember, claws only when cornered (1.11's systems half) */
-  wraith: { hp: 62, power: 11, posture: 55, armor: 0.1, height: 2.5, float: 0.9, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1]], idle: 'stand', voice: 'undead_groan', bloodless: true, name: 'Wraith' },
+  /* the gate's Wraith: its body is the places builder's (WRAITH above, `float`, `height` to the top of its hood). Its
+     fight is its own since Session 3242 (the list he passed on 14 Dec 2026: "it keeps its distance and throws the
+     ember"; #2634's offer: 8 to 12 m off, claws only when cornered). It holds between `shy` and `far` metres of its
+     mark: it comes on from beyond `far` or for a clear line, and gives ground inside `shy` at its whole pace
+     (`back`), which is more than your walk and less than your run. From there it throws (game/moves.js, `wr_ember`),
+     a throw every three or four seconds. Its claws are for one who has run it down or pinned it against the stone:
+     it is frailer than the Uncleared and a blow stops its own. It takes every kind of harm alike, as it did. A wail
+     and a sigh of its own (core/audio.js). What it leaves is the stand-in's still: embers as things are not his yet.
+     Every number a first guess */
+  wraith: { hp: 48, power: 11, posture: 40, armor: 0, height: 2.5, float: 0.9, walk: 1.2, run: 3.4, fight: 2.6, turn: 5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.5, 2.4], moves: ['wr_ember', 'wr_rake', 'wr_claw'], ranged: { ring: 10, far: 12, shy: 8, back: 1 }, tellAt: 'hand', gold: [0, 6], loot: [['draught', 0.1]], idle: 'stand', voice: 'wraith_wail', dies: 'wraith_sigh', bloodless: true, name: 'Wraith' },
   warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, loot: [['warden_brand', 1]], gold: [120, 120] },
 };
 
@@ -353,14 +359,16 @@ export class Foe extends Actor {
     blast(this, hit.x, hit.z, def.quake, QUAKE);
   }
   // an arrow at where its mark stands as the string is let go: one that keeps moving is missed, one that stands is not
+  /* an ember leaves the hand that threw it, and is aimed `lead` of the way to where a mark that keeps its pace will be */
   shoot(tg, df) {
-    if (!tg) return; const from = this.anim.hand(-1, new V3()), to = tg.centre(new V3());
-    Shots.loose(this, from, Shots.aim(from, to, df.speed, new V3()), df, 1); say('bow_loose', this.pos, 0.8);
+    if (!tg) return; const from = this.anim.hand(df.ember ? 1 : -1, new V3()), to = tg.centre(new V3());
+    if (df.lead) { const t = from.distanceTo(to) / df.speed * df.lead; to.x += tg.vel.x * t; to.z += tg.vel.z * t; }
+    Shots.loose(this, from, Shots.aim(from, to, df.speed, new V3(), df.fall ?? Shots.FALL), df, 1); say(df.ember ? df.sfx : 'bow_loose', this.pos, 0.8);
   }
   /* begin a blow at a mark d away: its pace, how long a heavy one is held, how far its step in carries. The one way a
      foe begins a blow, so that a check throws one exactly as the foe would (Session 3202) */
   begin(mv, tg, d) {
-    const a = this.startMove(mv); a.rate = this.rate; this.vel.x *= 0.3; this.vel.z *= 0.3; if (mv.shot) say('bow_draw', this.pos, 0.9);
+    const a = this.startMove(mv); a.rate = this.rate; this.vel.x *= 0.3; this.vel.z *= 0.3; if (mv.shot) say(mv.wind || 'bow_draw', this.pos, 0.9);
     /* a heavy blow is told by its length: the wind-up creeps through its last tenth of a second, before the step
        in, for as long as makes it up, and never less than a quarter second over the blow's own */
     this.lastHeavy = !!mv.heavy;
@@ -393,6 +401,9 @@ export class Foe extends Actor {
     if (it && this.edge) {
       it.updateWorldMatrix(true, false);
       for (const e of this.edge) for (let i = 0; i < n; i++) { const u = Math.random(); _a.set(e[0] + (e[3] - e[0]) * u, e[1] + (e[4] - e[1]) * u, e[2] + (e[5] - e[2]) * u).applyMatrix4(it.matrixWorld); glow.emit(_a.x, _a.y, _a.z, 0, 0, 0, 0.1, e[6] * this.scale, c[0], c[1], c[2], 1); }
+    } else if (this.k.tellAt === 'hand') {
+      const h = this.anim.hand(1, _b);
+      for (let i = 0; i < n; i++) glow.emit(h.x + (Math.random() - 0.5) * 0.2, h.y + (Math.random() - 0.5) * 0.2, h.z + (Math.random() - 0.5) * 0.2, 0, 0, 0, 0.1, 0.12, c[0], c[1], c[2], 1);
     } else if (this.anim.head) {
       const h = this.anim.head(_b), sc = this.scale;
       for (let i = 0; i < n; i++) { const u = 0.08 + Math.random() * 0.26; glow.emit(h.x + this.fx * u * sc, h.y - (0.02 + u * 0.22) * sc, h.z + this.fz * u * sc, 0, 0, 0, 0.1, 0.13 * sc, c[0], c[1], c[2], 1); }
@@ -433,7 +444,7 @@ export class Foe extends Actor {
       const alive = this.runMove(dt);
       if (df.loose && !a.fired && a.t >= df.loose) { a.fired = true; this.shoot(tg, df); }
       if (df.quake && !a.quaked && a.t >= df.hit[1]) { a.quaked = true; this.quake(df); }
-      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (this.rate > 1 ? 0.7 : 1); this.last = df.of || df; this.mode = 'move'; }
+      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (df.gapK || 1) * (this.rate > 1 ? 0.7 : 1); this.last = df.of || df; this.mode = 'move'; }
     } else if (this.ai === 'idle') {
       this.idle(dt);
       if (tg && d < this.sight) {
@@ -461,7 +472,7 @@ export class Foe extends Actor {
         // close in; or, waiting a turn, hold off and circle
         const wait = this.cool > 0 || (tokens.size >= (this.boss ? 1 : 2) && !tokens.has(this)), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
         /* one who shoots holds its ground at range, closes only for a clear line, and gives ground to a blade */
-        const f = rg ? (!this.clear || d > ring + 6 ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = d > ring + 5 ? k.run : k.fight * (f < 0 ? 0.8 : 1);
+        const f = rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1);
         this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + this.turns() * 2.5; this.strafe = -this.strafe; }
         const sd = wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
         let vx = (fx * f + fz * -sd) * sp, vz = (fz * f + fx * sd) * sp;
@@ -477,6 +488,8 @@ export class Foe extends Actor {
     this.physics(dt); this.tickBody(dt);
     this.pose(dt, tg);
     const act = this.act; if (act && act.def.hit && G.fx) { const s = toHit(act, this.rate); if (s <= TELL && s > -0.04) this.tell(act, dt); }
+    /* an ember is seen to kindle in the hand through the whole of the throw's wind-up: that, and its sound, are its tell */
+    if (act && act.def.ember && !act.fired && G.fx) G.fx.mote(this.anim.hand(1, _a), act.def.color, 0.15 + 0.5 * clamp(act.t / act.def.loose, 0, 1));
   }
   idle(dt) {
     const k = this.k;
@@ -494,7 +507,7 @@ export class Foe extends Actor {
     s.u = this.u; s.armed = fight || this.boss || !!this.act; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null; s.alert = fight || this.ai === 'flee';
     s.look = tg && fight ? tg.headPos(_a) : null;
     /* a shot is pointed up or down at its mark until it is loosed; game puts its head down when it stands easy */
-    s.aim = this.act && this.act.def.shot && !this.act.fired && tg ? Math.atan2(tg.pos.y + tg.height * 0.6 - this.pos.y - 1.43 * this.scale, Math.max(this.dist(tg), 0.5)) : null;
+    s.aim = this.act && this.act.def.shot && !this.act.fired && tg ? Math.atan2(tg.pos.y + tg.height * 0.6 - this.pos.y - (this.k.float || 0) - 1.43 * this.scale, Math.max(this.dist(tg), 0.5)) : null;
     s.graze = !!(this.k.prey || this.k.roots) && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT;
     this.anim.update(dt, s);
     /* its strands follow the bones as they now lie, and rest on the floor under it once it has fallen */
