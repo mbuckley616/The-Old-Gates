@@ -163,8 +163,11 @@ export const wearing = () => WORN.map((s) => ITEMS[S.c.equip[s]]).filter(Boolean
    dresses you by it, and the pack's figure shows you by it in a thing you have only chosen (ui/figure.js) */
 export const slotOf = (it) => SLOT[it.type] || null;
 // the shape a thing has in the hand (actors/rig.js, heldItem), for a page that shows it alone: a weapon's, a shield's, the
-// torch's. Anything else has none of its own yet (what is worn is part of the body it is worn on)
+// torch's. What is worn has none of its own: it is part of the body it is worn on, and is taken off one for the page
+// (pieceOf; rig.js, wornPiece). Anything else has none
 export const shapeOf = (it) => !it ? null : it.type === 'weapon' || it.type === 'torch' ? it.mesh || null : it.type === 'shield' ? it.mesh || 'shield' : null;
+// a worn thing by itself: its slot, and the look of a body (base) that wears it and nothing else of the kind
+export const pieceOf = (it, base) => (it && base && WORN.includes(it.type) ? { slot: it.type, spec: { ...base, ...(it.look || {}) } } : null);
 export function dressed(equip, base) {
   const w = ITEMS[equip.weapon], sh = ITEMS[equip.shield], held = handOf(w).two ? null : sh;
   const spec = Object.assign({ ...base }, ...WORN.map((s) => ITEMS[equip[s]]).filter(Boolean).map((it) => it.look || {}));

@@ -17,7 +17,7 @@
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { World } from '../world/collide.js';
-import { buildHuman, heldItem } from '../actors/rig.js';
+import { buildHuman, heldItem, wornPiece } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';
 import { Cape } from '../actors/cape.js';
 import { damp } from '../core/util.js';
@@ -28,6 +28,8 @@ const TURN = 0.5, FOV = 24, EDGE = 0.1, BODY = 0.2, MOST = 2;
 // the thing alone: once round in seven seconds; the most a long thing leans from upright; how many times longer than it is
 // broad a thing must be to lean; the room left round it, as a part of it
 const SPIN = 0.9, LEAN = 1.1, LONG = 1.6, ROOM = 1.05;
+// how far above a worn piece the eye stands, as an angle
+const ABOVE = 0.2;
 const TONE = /* glsl */`
 uniform sampler2D tSrc; varying vec2 vUv;
 vec3 filmic(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
@@ -177,49 +179,56 @@ export function makeFigure() {
 // measure with its broad side to the eye, and drawn as large as its place on the card lets it be: a long thing leans by
 // whatever makes it largest there, which on a card broader than it is tall lays it along the slant, and it turns about
 // its own length. So a dagger and a greatsword are as long as each other on the card: each is shown, not measured.
-// A thing the hand does not hold has no shape yet and shows nothing.
+// A thing that is worn is taken off a body made in its look (rig.js, wornPiece) and stands as it stands on you, seen
+// from a little above, so that a coat or a helm is seen to be hollow. Anything else has no shape and shows nothing.
 export function makeThing() {
   const S0 = stage('pn-thing'), lean = new THREE.Group(), spin = new THREE.Group(), c = new THREE.Vector3();
   S0.scene.add(lean); lean.add(spin);
-  let want = null, has = null, mesh = null, ang = 0, half = 0, girth = 0, long = false;
+  let want = null, key = null, has = null, mesh = null, ang = 0, half = 0, girth = 0, long = false, above = 0, worn = false;
   function drop() {
-    if (!mesh) return;
-    /* the shape and its stuff are every such thing's, and stay; a bow's string is its own */
-    spin.remove(mesh); if (mesh.userData.string) mesh.userData.string.geometry.dispose();
+    if (!mesh) { has = null; return; }
+    /* a held thing's shape and its stuff are every such thing's, and stay; a bow's string is its own, and so is the
+       shape of a worn piece, which was cut for this card */
+    spin.remove(mesh); if (mesh.userData.string) mesh.userData.string.geometry.dispose(); if (worn) mesh.geometry.dispose();
     mesh = null; has = null; S0.wipe();
   }
   function build() {
-    drop(); mesh = heldItem(want); has = want;
+    drop(); worn = typeof want !== 'string'; mesh = worn ? wornPiece(want.spec, want.slot) : heldItem(want); has = key;
+    if (!mesh) return;
     const g = mesh.geometry; if (!g.boundingBox) g.computeBoundingBox();
     const sz = g.boundingBox.getSize(_v); let X = sz.x, Y = sz.y, Z = sz.z;
-    /* its length stood upright: a blade's point, a mace's head and a torch's are at -Z (rig.js), so that end goes up */
-    if (sz.z >= sz.x && sz.z >= sz.y) { mesh.rotation.set(Math.PI / 2, 0, 0); Y = sz.z; Z = sz.y; } else if (sz.x > sz.y) { mesh.rotation.set(0, 0, Math.PI / 2); X = sz.y; Y = sz.x; }
+    /* a held thing's length stood upright: a blade's point, a mace's head and a torch's are at -Z (rig.js), so that end
+       goes up. A worn piece stands as it is worn */
+    if (worn) mesh.rotation.set(0, 0, 0); else if (sz.z >= sz.x && sz.z >= sz.y) { mesh.rotation.set(Math.PI / 2, 0, 0); Y = sz.z; Z = sz.y; } else if (sz.x > sz.y) { mesh.rotation.set(0, 0, Math.PI / 2); X = sz.y; Y = sz.x; }
     mesh.position.copy(g.boundingBox.getCenter(c)).applyEuler(mesh.rotation).negate(); spin.add(mesh);
-    half = Y / 2; girth = Math.hypot(X, Z) / 2; long = Y > LONG * Math.max(X, Z);
-    /* seen first a little past its broad side, which for a shield is its face */
-    ang = (X < Z ? -Math.PI / 2 : 0) - 0.55;
+    half = Y / 2; girth = Math.hypot(X, Z) / 2; long = !worn && Y > LONG * Math.max(X, Z); above = worn ? ABOVE : 0;
+    /* seen first a little past its broad side, which for a shield is its face; a worn piece a little past its front (a
+       body faces -Z) */
+    ang = (worn ? Math.PI : X < Z ? -Math.PI / 2 : 0) - 0.55;
   }
   return {
     el: S0.el,
-    // the kind of held thing to show (rig.js), or nothing
-    show(kind) { want = kind || null; if (!want) drop(); },
+    // what to show: the kind of a held thing (rig.js), or { slot, spec } for a worn one (state.js, pieceOf), or nothing
+    show(what) { want = what || null; key = !want ? null : typeof want === 'string' ? want : want.slot + JSON.stringify(want.spec); if (!want) drop(); },
     tick(dt) {
       if (!want || !G.renderer) return;
-      if (has !== want) build();
+      if (has !== key) build();
+      if (!mesh) return;
       ang += dt * SPIN; spin.rotation.y = ang;
       if (G.noDraw || S0.busy || !S0.size()) return;
       /* how large it can be at each lean: as it turns it fills a round bar of its length and girth, and the bar must lie
          inside the picture, whose half height is the measure here and whose half breadth is then its shape */
       const cam = S0.cam, th = Math.tan(FOV * Math.PI / 360); let a = 0, most = 0;
       for (let q = 0; q <= (long ? LEAN : 0) + 1e-6; q += 0.05) {
-        const k = Math.min(cam.aspect / (half * Math.sin(q) + girth * Math.cos(q)), 1 / (half * Math.cos(q) + girth * Math.sin(q)));
+        const k = Math.min(cam.aspect / (half * Math.sin(q) + girth * Math.cos(q)), 1 / (half * Math.cos(q + above) + girth * Math.sin(q + above)));
         if (k > most) { most = k; a = q; }
       }
-      lean.rotation.z = -a; cam.position.set(0, 0, ROOM / (most * th) + girth); cam.lookAt(0, 0, 0);
+      const far = ROOM / (most * th) + girth;
+      lean.rotation.z = -a; cam.position.set(0, far * Math.sin(above), far * Math.cos(above)); cam.lookAt(0, 0, 0);
       S0.draw();
     },
-    rest() { drop(); want = null; },
+    rest() { drop(); want = null; key = null; },
     /* what it shows, for a check to read: whether a thing is there, which, whether it is one that leans, how many times drawn */
-    get state() { return { on: !!mesh, kind: has, leans: !!mesh && long, drawn: S0.frames, size: S0.px }; },
+    get state() { return { on: !!mesh, kind: !mesh ? null : worn ? want.slot : want, worn: !!mesh && worn, leans: !!mesh && long, drawn: S0.frames, size: S0.px }; },
   };
 }
