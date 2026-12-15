@@ -5,6 +5,40 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### Nine answers and seven verdicts on his control room (his taps, 2026-12-15, 17:36 to 17:48 UTC)
+**How they came.** Read from the page by the session that keeps his control room and passed on in full to the local builder, which records them here in Session 3250. Each is the option he tapped, with the label and the note the card had, and his own note where he wrote one. The keeper's message was sent at 18:15 UTC and reached the builder at about 20:05 UTC: its turn was stopped then at his word (the keeper asked "Should I stop the builder session's current turn so it reads your nine answers now, or leave it to read them when it next stops by itself?" and he answered "Yes, stop it"). The entry below says his six other answers "were not in when this was written". They had been tapped between 17:36 and 17:39 UTC, a few minutes before that commit, and had not reached the builder.
+
+Michael: **A**, "Mend it" (17:36:41 UTC, the drop streaks, card `decisions/drop-streaks`, no note). The option's note: "Each day's roll stands on its own. The local builder takes it as a small piece between the bigger ones."
+
+Michael: **A**, "Cover the hand" (17:37:33, the gauntlet's hand, card `decisions/gauntlet-hand`). The option's note: "The hand under a gauntlet is drawn in the gauntlet's colour, on you and on the card. A small change. It changes how you look in gauntlets." His own note: "Yes, same for Boots as well with feet."
+
+Michael: **A**, "As built" (17:38:06, Bram's reward, card `decisions/bram-reward`, no note). The option's note: "The sword and 50 gold to everyone, the line as it is." This was not the pick. Nothing is built from it, and his line stays as it is.
+
+Michael: **A**, "One list that follows what you last used" (17:38:16, the pad's Controls list, card `decisions/pad-controls`, no note). The option's note: "The keys as now until a pad's button is pressed, then the pad's rows as written above. Nothing changes for a keyboard's player. The two prompts follow too." So the fifteen rows as the card had them, and "X" and "(View)" in the two prompts.
+
+Michael: **A**, "All as picked" (17:38:29, embers, card `decisions/embers`, no note). The option's note:
+> The word's harm when warm; fed by coming in through the Door; "Ember" with the first line; "The script · warm" and "cold"; "Feed the Brand"; "The Brand has gone cold."
+
+The first line on the card was: "What one of them leaves when it comes apart. Warm, as a stone taken from the hearth is warm."
+
+Michael: **A**, "A fourth thing laid on you" (17:39:02, where a wand is come by, card `decisions/wand-source`, no note). The option's note:
+> On the bier beside the sword, the bow and the staff. It needs two things of yours: the sheet's row, "A wand", and the first words, "Click to take up the wand", after the three you passed on 11 December.
+
+Michael: **B**, "At a bed only" (17:48:11, where a level is taken, the keeper's `level-at-bed`, no note). The option's note: "As the plan says. The shrine and the fire still pass the night and heal; a level waits until you sleep in a bed. The inn becomes somewhere you go back to."
+
+Michael: **B**, "Skyrim's: find the angle" (17:48:31, the lock's game, the keeper's `lock-game`, no note). The option's note: "Turn the pick to find the angle by feel, then turn the lock; a wrong angle wears the pick until it snaps. No timing at all, and it sits well on a pad's stick." This was not the builder's pick or the keeper's. He wrote nothing on the two things that rode on it.
+
+Michael: **A**, "An eye at the foot of the crosshair" (17:48:36, the sign for sneaking, the keeper's `sneak-sign`, no note). The option's note: "As Oblivion and Skyrim have it: shut while nothing knows of you, half open while something is looking for you, open when you are seen. One small mark, and no word on the page." The card said to say so in the note if he wanted "Crouch", and he wrote none: the Controls row is "Sneak".
+
+**Seven verdicts, each *Looks right* with no note** (the local builder's cards): 3237 a room's own sound (17:43:02 UTC); 3235 the camera indoors (17:43:08); 3234 the hammer's damage row (17:45:02); 3232 armour alone on the shop's card (17:45:55); 3231 the shop's card (17:45:58); 3230 the pack's preview (17:46:51); 3229 what the boar leaves (17:46:56). So every first guess on those cards stands as built: the meat's 26, the figure and its button, a chosen weapon out in the hand, the slant and the taller card, the coat with nothing in it, the bare number, the body going at once and not as a fade, and crickets gone with the door shut. The keeper reports that he passed the places builder's four with no note as well (the Wraiths in the nave, the inn's great hearth, the forge's fire indoors, the oratory); those are that lane's to record.
+
+**The keeper's readings, not his words.**
+- "Yes, same for Boots as well with feet.": no thing in the game is called Boots. Read as: the foot under what is worn on the legs is covered as the hand is under a gauntlet. If that can be done from the greaves' own shape and colour, with no new thing and no new word, it is built with the hand and the card says how he was read. If it needs a new thing to wear, or a word, it is a question for him first.
+- The lock: the thing you buy is "Lockpick", the card's stated pick, and the book gets no skill for locks until he names one, as the card said. The keeper is putting this reading to him in chat; both are unsettled until he confirms, and any other new word for the lock's panel comes to him first.
+- Order: what is left of the list of 14 December, now answered (embers, the wand as a fourth thing laid on you, the pad's Controls list), with the two small ones (the hand and the foot, the streaks) between the bigger ones; Bram's reward needs nothing; then the five of the next list, then sneaking, a bed and an inn, and locks. Each lands on green with a card.
+
+*Done from them:* nothing when this was written. Session 3250 (swimming An Dearg, from the next list) was in flight when they arrived and was finished first; the answered pieces follow it.
+
 ### The local builder takes the whole next list (his words in chat, 2026-12-15 UTC)
 **The question.** Asked in chat by the session that keeps his control room: "Should the builder take the whole next list (my pick), only the five that need no word from you, wait for your other six answers, or a list of your own?" The card `decisions/next-list`, option **A**, reads: "The whole list. The five that need no word from you, in that order, then sneaking, a bed and an inn, and locks, each opening with its questions."
 
