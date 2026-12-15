@@ -18,13 +18,10 @@ export const HOUSES = [
 ];
 /* The house whose room holds a point, or null. A house with a room is hollow, so anywhere within its walls is its
    doorway or its room (Session 3237: what you hear in one) */
+const within = (h, x, z) => { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.yaw), s = Math.sin(h.yaw); return Math.abs(dx * c - dz * s) < h.w / 2 && Math.abs(dx * s + dz * c) < h.d / 2; };
 export function roomAt(x, z) {
-  for (const h of HOUSES) {
-    if (!h.room) continue;
-    const dx = x - h.x, dz = z - h.z, c = Math.cos(h.yaw), s = Math.sin(h.yaw);
-    if (Math.abs(dx * c - dz * s) < h.w / 2 && Math.abs(dx * s + dz * c) < h.d / 2) return h;
-  }
-  return null;
+  for (const h of HOUSES) if (h.room && within(h, x, z)) return h;
+  return within(ORATORY, x, z) ? ORATORY : null;
 }
 export const SITES = {
   well: { x: -33, z: 166 }, board: { x: -47.5, z: 139 }, stall: { x: -55, z: 144, yaw: S }, oratory: { x: -104, z: 184, yaw: N }, tower: { x: -117, z: 176 },
@@ -33,6 +30,8 @@ export const SITES = {
   camp: { x: 60, z: -392 }, gate: { x: 60, z: -437 }, door: { x: 60, z: -440 },
   den: { x: 252, z: -244 }, glade: { x: 175, z: -170 }, ruin: { x: 540, z: -130 }, bridge: { x: 112, z: 30 },
 };
+/* the oratory is a room too (Session 3241), though it is no house: its walls, as `buildVale` draws them round SITES.oratory */
+export const ORATORY = { id: 'oratory', kind: 'oratory', x: SITES.oratory.x, z: SITES.oratory.z, yaw: SITES.oratory.yaw, w: 7.2, d: 12.4, room: true };
 export const FOLK = {
   bram: { x: -22.2, z: 127.6, yaw: 1.2, name: 'Bram', title: 'Smith of Ashenmoor', gesture: 'hammer' },
   edna: { x: -80, z: 146.4, yaw: S, name: 'Edna', title: 'Healer' },

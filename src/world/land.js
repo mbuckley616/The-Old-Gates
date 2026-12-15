@@ -1,7 +1,7 @@
 // The vale's ground truth: heights, river, roads, masks. Data only; rendering reads it.
 // One unit is one metre. North is -z, east is +x. The sea and the river sit at y = 0.
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
-import { HOUSES } from './layout.js';
+import { HOUSES, ORATORY } from './layout.js';
 
 export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
 
@@ -189,7 +189,7 @@ function buildMasks() {
   disc(540, -130, 13, '#006000', 5);
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
   g.filter = 'none'; g.fillStyle = '#00ff00';
-  for (const h of HOUSES) if (h.room) { g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(-h.yaw); g.fillRect(-(h.w / 2 - 0.3), -(h.d / 2 - 0.3), h.w - 0.6, h.d - 0.6); g.restore(); }
+  for (const h of [...HOUSES, ORATORY]) if (h.room) { g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(-h.yaw); g.fillRect(-(h.w / 2 - 0.3), -(h.d / 2 - 0.3), h.w - 0.6, h.d - 0.6); g.restore(); }
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   maskCanvas = c;
   maskData = g.getImageData(0, 0, MASK_N, MASK_N).data;

@@ -741,18 +741,181 @@ function village(scene) {
   scene.add(M.mesh('village'));
 }
 
+/* The oratory you can go into (backlog 3.1; Session 3241): Brother Oswin's, after OG-043's Gatelands temple and OG-113's
+   village oratory. Stone walls 0.45 m thick and open to its timbers under the slate. Down the long walls the six old
+   shrines stand in niches, whitewashed and ribboned as the Gatelands keep them, each with its figure, its candle and its
+   offerings; beside the altar is the seventh, the Guest's, its figure chiselled away. Pews either side of an aisle face a
+   step up to the altar, under lancets of coloured glass, a woven hanging and a ring cross. A ring of candles hangs from
+   the ridge, and a stand of candles and the font are by the door. Lit in pools by its candles, at any hour.
+   In its own frame: x across, -z out of its door (north, toward Oswin). */
 function oratory(scene) {
   const M = new Mesher(23), R = rng('oratory'), s = SITES.oratory, gy = H(s.x, s.z), w = 3.6, d = 6.2, wallH = 4.2, rise = 4.6;
-  M.at(s.x, gy, s.z, s.yaw).ink(C.stone, SURF.stone, 0.12).box(0, wallH / 2 - 0.6, 0, w, wallH / 2 + 0.6, d);
-  // the ridge runs front to back here: turn the roof a quarter
+  const Q = rng('oratory:room'), T = 0.45, ix = w - T, iz = d - T, F = 0.4, Fc = F + 0.18, zc = 3.0, dw = 0.75, dT = F + 2.5, yR = wallH + rise - 0.12;
+  const h = { x: s.x, z: s.z, yaw: s.yaw }, P = (lx, lz) => loc(h, lx, lz), home = () => M.at(s.x, gy, s.z, s.yaw);
+  const B = (lx, lz, ax, az, y0, y1) => { const q = P(lx, lz); Z.box(q[0], q[1], ax, az, s.yaw, gy + y0, gy + y1); };
+  const frame = (lx, lz, a) => { const q = P(lx, lz); M.at(q[0], gy, q[1], s.yaw + a); }; /* a thing's own frame on a wall, its -z into the room */
+  const zF = (x0, x1, y0, y1, z, sg, f = 0.8) => sg < 0 ? M.quad([x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z], f, f, 1, 1) : M.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], f, f, 1, 1);
+  const xF = (z0, z1, y0, y1, x, sg, f = 0.8) => sg < 0 ? M.quad([x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0], f, f, 1, 1) : M.quad([x, y0, z1], [x, y0, z0], [x, y1, z0], [x, y1, z1], f, f, 1, 1);
+  // a beam of square section from a to b, any way it runs
+  const bar = (a, b, hw, hh) => {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...u); u[0] /= L; u[1] /= L; u[2] /= L;
+    let sv = Math.abs(u[1]) > 0.95 ? [1, 0, 0] : [-u[2], 0, u[0]]; const sl = Math.hypot(...sv); sv = sv.map((v) => v / sl);
+    const vv = [sv[1] * u[2] - sv[2] * u[1], sv[2] * u[0] - sv[0] * u[2], sv[0] * u[1] - sv[1] * u[0]];
+    const c = (p, i, j) => [p[0] + sv[0] * hw * i + vv[0] * hh * j, p[1] + sv[1] * hw * i + vv[1] * hh * j, p[2] + sv[2] * hw * i + vv[2] * hh * j];
+    M.quad(c(a, 1, -1), c(b, 1, -1), c(b, 1, 1), c(a, 1, 1)).quad(c(a, 1, 1), c(b, 1, 1), c(b, -1, 1), c(a, -1, 1));
+    M.quad(c(a, -1, 1), c(b, -1, 1), c(b, -1, -1), c(a, -1, -1)).quad(c(a, -1, -1), c(b, -1, -1), c(b, 1, -1), c(a, 1, -1));
+  };
+  const cut = (a, b, k = 1.0) => { const n = Math.max(1, Math.round((b - a) / k)), o = []; for (let i = 0; i < n; i++) o.push([a + (b - a) * i / n, a + (b - a) * (i + 1) / n]); return o; };
+  const ys = [F, F + 1.3, F + 2.6, wallH];
+  const zS = (x0, x1, y0, y1, z, sg) => { for (const [a, b] of cut(x0, x1)) for (let j = 0; j < 3; j++) { const p0 = Math.max(y0, ys[j]), p1 = Math.min(y1, ys[j + 1]); if (p1 > p0) zF(a, b, p0, p1, z, sg); } };
+  const xS = (z0, z1, y0, y1, x, sg) => { for (const [a, b] of cut(z0, z1)) for (let j = 0; j < 3; j++) { const p0 = Math.max(y0, ys[j]), p1 = Math.min(y1, ys[j + 1]); if (p1 > p0) xF(a, b, p0, p1, x, sg); } };
+
+  // the shell, seen from outside: a plinth, the door's wall round its opening, the other three whole
+  home().ink(C.stone, SURF.stone, 0.12).box(0, F / 2 - 0.67, 0, w + 0.04, 0.65 + F / 2, d + 0.04, 0, 0.78, 1); /* its floor is laid level over the slope, 0.4 m up */
+  zF(-w, -dw, F, wallH, -d, -1, 0.78); zF(dw, w, F, wallH, -d, -1, 0.78); zF(-dw, dw, dT, wallH, -d, -1, 1);
+  zF(-w, w, F, wallH, d, 1, 0.78); xF(-d, d, F, wallH, -w, -1, 0.78); xF(-d, d, F, wallH, w, 1, 0.78);
+  // the reveal of the doorway through the wall's thickness, and its threshold
+  M.ink(C.stoneD, SURF.stone, 0.1); xF(-d, -iz, F, dT, -dw, 1, 1); xF(-d, -iz, F, dT, dw, -1, 1); M.quad([-dw, dT, -d], [dw, dT, -d], [dw, dT, -iz], [-dw, dT, -iz]);
+  M.ink(0x6e6457, SURF.stone, 0.1).quad([-dw, F + 0.01, -iz], [dw, F + 0.01, -iz], [dw, F + 0.01, -d], [-dw, F + 0.01, -d]);
+  // the ridge runs front to back here: turn the roof a quarter; its underside is left open over the room
   M.at(s.x, gy, s.z, s.yaw + Math.PI / 2).ink(C.stone, SURF.stone).gable(-d, wallH, 0, w, rise, 0, -1).gable(d, wallH, 0, w, rise, 0, 1);
-  M.ink(C.slate, SURF.stone, 0.14).roof(0, wallH - 0.05, 0, d + 0.3, w + 0.35, rise + 0.3, 0, 0x3a3c42);
+  M.ink(C.slate, SURF.stone, 0.14).roof(0, wallH - 0.05, 0, d + 0.3, w + 0.35, rise + 0.3, 0, 0x3a3c42, 0.18, [iz, ix]);
   M.ink(C.stone, SURF.stone).box(d - 0.2, wallH + rise + 0.8, 0, 0.25, 0.9, 0.7).box(d - 0.2, wallH + rise + 1.9, 0, 0.28, 0.22, 0.85); M.ink(0x8a7a40).drum(d - 0.2, wallH + rise + 0.9, 0, 0.2, 0.12, 0.3, 6, true);
-  M.at(s.x, gy, s.z, s.yaw).ink(C.door, SURF.wood).box(0, 1.25, -d - 0.03, 0.75, 1.25, 0.06, 0, 0.8); M.ink(C.stoneD, SURF.stone).box(-0.95, 1.3, -d - 0.1, 0.2, 1.4, 0.16).box(0.95, 1.3, -d - 0.1, 0.2, 1.4, 0.16).box(0, 2.85, -d - 0.1, 1.2, 0.22, 0.16);
-  M.ink(C.stone, SURF.stone).box(0, 0.06, -d - 0.8, 1.4, 0.1, 0.7);
+  M.at(s.x, gy, s.z, s.yaw); M.ink(C.stoneD, SURF.stone).box(-0.95, (dT + 0.1) / 2 - 0.1, -d - 0.1, 0.2, (dT + 0.1) / 2 + 0.1, 0.16).box(0.95, (dT + 0.1) / 2 - 0.1, -d - 0.1, 0.2, (dT + 0.1) / 2 + 0.1, 0.16).box(0, dT + 0.23, -d - 0.1, 1.2, 0.22, 0.16);
+  M.ink(C.stone, SURF.stone).box(0, F / 2 - 0.2, -d - 0.32, 1.3, F / 2 + 0.2, 0.32).box(0, F / 4 - 0.2, -d - 0.95, 1.4, F / 4 + 0.2, 0.32);
   for (const z of [-3, 0, 3]) for (const sx of [-1, 1]) { M.ink(0x2a2218, SURF.window, 0).box(sx * (w + 0.01), 2.3, z, 0.03, 0.7, 0.18, 0, 1); }
   M.ink(0x2a2218, SURF.window, 0).box(0, 3.4, d + 0.01, 0.3, 0.9, 0.03, 0, 1);
-  Z.box(s.x, s.z, w + 0.15, d + 0.15, s.yaw);
+
+  // within: lit in pools. The altar's candles first; the ring over the nave, each shrine's candle, the stand by the door
+  const NICHES = [[-1, -4.5], [-1, -1.5], [-1, 1.5], [1, -4.5], [1, -1.5], [1, 1.5]], rz = -1.0, ry = F + 3.0;
+  const at = (x, z, y, r, base = 0.16) => { const q = P(x, z); return { x: q[0], y: gy + y, z: q[1], r, base }; };
+  const LIT = at(0, 4.7, Fc + 1.45, 3.2);
+  LIT.also = [at(0, rz, ry, 3.0), ...NICHES.map(([sx, z]) => at(sx * (ix - 0.25), z, F + 1.15, 1.1)), at(2.15, iz - 0.3, F + 1.1, 1.0), at(2.2, -4.95, F + 1.1, 1.4), at(-1.45, 3.55, Fc + 1.3, 1.0)];
+  home(); M.lit = LIT;
+  const dark = 0x2e2e32, oak = 0x45311f, glow = (x, y, z, a, b, c) => { const k = M.lit; M.lit = null; M.ink(0xffb060, SURF.ember, 0).box(x, y, z, a, b, c, 0, 1); M.lit = k; };
+  const candle = (x, y, z, hgt = 0.1, r = 0.025) => { M.ink(0xe8dcc0, SURF.plain).drum(x, y, z, r, r, hgt, 6); glow(x, y + hgt + 0.025, z, 0.012, 0.025, 0.012); };
+  // the lining: dressed stone, cut so the pools fall on it; the gables within; the boards under the slates
+  M.ink(0x9c9486, SURF.stone, 0.06);
+  zS(-ix, -dw, F, wallH, -iz, 1); zS(dw, ix, F, wallH, -iz, 1); zF(-dw, dw, dT, wallH, -iz, 1, 1);
+  zS(-ix, ix, F, wallH, iz, -1); xS(-iz, iz, F, wallH, -ix, 1); xS(-iz, iz, F, wallH, ix, -1);
+  M.tri([-ix, wallH, -iz], [ix, wallH, -iz], [0, yR, -iz]).tri([ix, wallH, iz], [-ix, wallH, iz], [0, yR, iz]);
+  for (const [a, b] of cut(-iz, iz)) { M.ink(Q.pick([0x4a3a2a, 0x433426, 0x50402e]), SURF.wood, 0.06); M.quad([ix, wallH, a], [ix, wallH, b], [0, yR, b], [0, yR, a], 0.7, 0.7, 1, 1).quad([-ix, wallH, a], [0, yR, a], [0, yR, b], [-ix, wallH, b], 0.7, 1, 1, 0.7); }
+  // the timbers: four trusses on posts and stone corbels, arch-braced to a collar; purlins and the ridge
+  M.ink(oak, SURF.wood, 0.06);
+  const at_x = (y) => ix * (1 - (y - wallH) / (yR - wallH)), yC = wallH + 2.3, xC = at_x(yC);
+  for (const z of [-4.5, -1.5, 1.5, 4.5]) for (const sx of [-1, 1]) {
+    const px = sx * (ix - 0.12);
+    bar([px, F + 2.42, z], [px, wallH + 0.05, z], 0.09, 0.09); bar([px, wallH, z], [sx * 0.08, yR - 0.1, z], 0.08, 0.1);
+    bar([px, wallH - 0.55, z], [sx * (ix - 0.62), wallH + 0.85, z], 0.07, 0.07); bar([sx * (ix - 0.62), wallH + 0.85, z], [sx * (xC - 0.1), yC - 0.08, z], 0.07, 0.07);
+    if (sx > 0) bar([-xC, yC, z], [xC, yC, z], 0.08, 0.1);
+    M.ink(0x8f887a, SURF.stone, 0.06).box(px, F + 2.33, z, 0.15, 0.09, 0.15); M.ink(oak, SURF.wood, 0.06);
+  }
+  for (const sx of [-1, 1]) { const y = wallH + 1.5; bar([sx * at_x(y) * 0.97, y, -iz], [sx * at_x(y) * 0.97, y, iz], 0.07, 0.09); bar([sx * (ix - 0.05), wallH - 0.05, -iz], [sx * (ix - 0.05), wallH - 0.05, iz], 0.08, 0.08); }
+  bar([0, yR - 0.14, -iz], [0, yR - 0.14, iz], 0.08, 0.1);
+  // the floor: flags in rows, the step up to the altar, a rush runner down the aisle
+  const FL = [0x6e665a, 0x7a7264, 0x645c50, 0x716a5c, 0x5e574c], up = (x0, x1, z0, z1, y) => M.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 12; j++) { M.ink(Q.pick(FL), SURF.stone, 0.08); up(-ix + i * 2 * ix / 8, -ix + (i + 1) * 2 * ix / 8, -iz + j * (zc + iz) / 12, -iz + (j + 1) * (zc + iz) / 12, F + 0.012); }
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { M.ink(Q.pick([0x8a8274, 0x7e776a, 0x938b7c]), SURF.stone, 0.08); up(-ix + i * 2 * ix / 6, -ix + (i + 1) * 2 * ix / 6, zc + j * (iz - zc) / 3, zc + (j + 1) * (iz - zc) / 3, Fc); }
+  M.ink(0x7e776a, SURF.stone, 0.08); zF(-ix, ix, F, Fc, zc, -1, 0.7);
+  M.ink(0x8a7a50, SURF.thatch, 0.1).box(0, F + 0.02, (-iz + 0.4 + zc - 0.15) / 2, 0.36, 0.012, (zc - 0.15 + iz - 0.4) / 2); M.ink(0x6a5a38, SURF.thatch).box(0, F + 0.025, (-iz + 0.4 + zc - 0.15) / 2, 0.3, 0.01, (zc - 0.15 + iz - 0.4) / 2 - 0.05);
+  // lancets of coloured glass: lead between the panes, a stone splay round them, a pointed head
+  const GLASS = [0xc8d8f0, 0xc8d8f0, 0xb8cce8, 0xe8e0c8, 0xe8e0c8, 0x3a5aa8, 0x3a5aa8, 0xb83a2a, 0xd8a838, 0x5a9a5a];
+  const lancet = (hw, y0, y1, yP) => { /* in a wall's frame: the glass at z = -0.012 */
+    const k = M.lit; M.lit = null; const nr = Math.max(3, Math.round((y1 - y0) / 0.15)), nc = Math.max(2, Math.round(hw * 2 / 0.12));
+    for (let i = 0; i < nc; i++) for (let j = 0; j < nr; j++) { M.ink(Q.pick(GLASS), SURF.pane, 0); const a = -hw + i * 2 * hw / nc, b = a + 2 * hw / nc, c0 = y0 + j * (y1 - y0) / nr; M.quad([b, c0, -0.012], [a, c0, -0.012], [a, c0 + (y1 - y0) / nr, -0.012], [b, c0 + (y1 - y0) / nr, -0.012]); }
+    M.ink(0xe8d8a8, SURF.pane, 0).tri([hw, y1, -0.012], [-hw, y1, -0.012], [0, yP, -0.012]); M.lit = k;
+    M.ink(dark, SURF.plain, 0.05); for (let i = 1; i < nc; i++) M.box(-hw + i * 2 * hw / nc, (y0 + y1) / 2, -0.02, 0.011, (y1 - y0) / 2, 0.008);
+    for (let j = 1; j <= nr; j++) M.box(0, y0 + j * (y1 - y0) / nr, -0.02, hw, 0.011, 0.008);
+    M.ink(0xa69e8e, SURF.stone, 0.06).box(-hw - 0.07, (y0 + y1) / 2, -0.05, 0.07, (y1 - y0) / 2 + 0.05, 0.05).box(hw + 0.07, (y0 + y1) / 2, -0.05, 0.07, (y1 - y0) / 2 + 0.05, 0.05).box(0, y0 - 0.05, -0.08, hw + 0.14, 0.05, 0.08);
+    bar([-hw - 0.12, y1, -0.05], [0, yP + 0.08, -0.05], 0.05, 0.06); bar([hw + 0.12, y1, -0.05], [0, yP + 0.08, -0.05], 0.05, 0.06);
+  };
+  for (const z of [-3, 0, 3]) for (const sx of [-1, 1]) { frame(sx * ix, z, sx * Math.PI / 2); lancet(0.18, F + 1.55, F + 2.75, F + 3.05); }
+  frame(0, iz, 0); lancet(0.42, F + 2.45, F + 3.85, F + 4.3); for (const sx of [-1, 1]) { frame(sx * 0.98, iz, 0); lancet(0.2, F + 2.55, F + 3.5, F + 3.75); }
+  // a niche of the old shrines (OG-113): its blue back, a whitewashed surround with a pointed hood, a ledge on a corbel;
+  // the figure on it with its sign, a candle, flowers and ribbons. `god`: which of the six, or -1 for the Guest's, empty
+  const RIB = [0xb83a2a, 0x3a5aa8, 0xd8b848, 0x4a8a4a, 0xe8e0d0];
+  const niche = (god) => {
+    M.ink(0x2e3f68, SURF.plaster, 0.05).box(0, F + 1.6, -0.015, 0.3, 0.62, 0.015);
+    M.ink(0xe6dfcf, SURF.plaster, 0.05).box(-0.36, F + 1.55, -0.06, 0.06, 0.66, 0.06).box(0.36, F + 1.55, -0.06, 0.06, 0.66, 0.06);
+    bar([-0.44, F + 2.18, -0.06], [0.03, F + 2.52, -0.06], 0.06, 0.06); bar([0.44, F + 2.18, -0.06], [-0.03, F + 2.52, -0.06], 0.06, 0.06);
+    M.box(0, F + 0.93, -0.14, 0.42, 0.035, 0.14).box(0, F + 0.8, -0.07, 0.2, 0.1, 0.07);
+    const fy = F + 0.965, fz = -0.12, stoneF = 0xbab2a2;
+    if (god < 0) { M.ink(0x8a8478, SURF.stone, 0.15).box(0, fy + 0.07, fz, 0.1, 0.07, 0.07).box(0.02, fy + 0.17, fz, 0.07, 0.04, 0.05); /* chiselled to the stump */ }
+    else if (god === 2) { /* Na Beithígh: a wolf, sitting */ M.ink(0x9a9284, SURF.stone, 0.08).box(0, fy + 0.14, fz + 0.02, 0.08, 0.14, 0.1).box(0, fy + 0.04, fz - 0.06, 0.09, 0.04, 0.1).box(0, fy + 0.34, fz - 0.05, 0.06, 0.07, 0.08).box(0, fy + 0.31, fz - 0.15, 0.035, 0.03, 0.05).box(-0.035, fy + 0.43, fz - 0.03, 0.015, 0.03, 0.015).box(0.035, fy + 0.43, fz - 0.03, 0.015, 0.03, 0.015); }
+    else {
+      M.ink(stoneF, SURF.stone, 0.06).drum(0, fy, fz, 0.14, 0.085, 0.62, 9).drum(0, fy + 0.6, fz, 0.06, 0.06, 0.12, 8).drum(0, fy + 0.62, fz, 0.09, 0.0, 0.2, 8);
+      // its sign in its hands: a hull, a sundial, a gate, a lamp, a shuttle
+      M.ink([0x7a5a3a, 0xc8b07a, 0x8a8478, 0, 0x8a6a3a, 0x7a5a3a][god], SURF.plain, 0.05);
+      if (god === 0) M.box(0, fy + 0.42, fz - 0.12, 0.1, 0.03, 0.035);
+      else if (god === 1) M.drum(0, fy + 0.4, fz - 0.12, 0.07, 0.07, 0.015, 10).box(0, fy + 0.44, fz - 0.12, 0.005, 0.03, 0.03);
+      else if (god === 3) M.box(-0.05, fy + 0.42, fz - 0.12, 0.015, 0.06, 0.015).box(0.05, fy + 0.42, fz - 0.12, 0.015, 0.06, 0.015).box(0, fy + 0.485, fz - 0.12, 0.07, 0.015, 0.015);
+      else if (god === 4) { M.ink(0xb08a40, SURF.plain).drum(0, fy + 0.38, fz - 0.13, 0.04, 0.025, 0.04, 8); glow(0, fy + 0.44, fz - 0.13, 0.01, 0.02, 0.01); }
+      else M.box(0, fy + 0.42, fz - 0.12, 0.11, 0.015, 0.025);
+    }
+    candle(0.27, fy, -0.2, 0.12); if (god < 0) candle(-0.24, fy, -0.2, 0.07);
+    if (god >= 0) {
+      for (let i = 0; i < 3; i++) M.ink(Q.pick([0xd84a5a, 0xe8d050, 0xf0f0e0, 0x8a5ac8]), SURF.plain, 0.1).box(-0.3 + i * 0.07, fy + 0.04, -0.22 + (i % 2) * 0.05, 0.035, 0.03, 0.035);
+      for (let i = 0; i < 3; i++) { const x = -0.3 + i * 0.25 + Q.range(-0.04, 0.04), L = Q.range(0.25, 0.45); M.ink(Q.pick(RIB), SURF.cloth, 0.05).cloth([x - 0.022, F + 0.9, -0.285], [x + 0.022, F + 0.9, -0.285], [x + 0.022, F + 0.9 - L, -0.29], [x - 0.022, F + 0.9 - L, -0.29], 0.15); }
+    }
+  };
+  NICHES.forEach(([sx, z], i) => { frame(sx * ix, z, sx * Math.PI / 2); niche(i); });
+  frame(2.15, iz, 0); niche(-1);
+  home();
+  for (const [sx, z] of NICHES) B(sx * (ix - 0.14), z, 0.15, 0.42, F + 0.7, F + 2.6);
+  B(2.15, iz - 0.14, 0.42, 0.15, F + 0.7, F + 2.6);
+  // the altar, a step up: a stone block, a cloth and a green frontal, two tall candles and a ring cross between them
+  const az = 4.95;
+  M.ink(0x8f887a, SURF.stone, 0.08).box(0, Fc + 0.48, az, 0.95, 0.48, 0.4); M.ink(0x7d776b, SURF.stone, 0.06).box(0, Fc + 0.99, az, 1.04, 0.04, 0.47);
+  M.ink(0xe6e0d0, SURF.cloth, 0.04).box(0, Fc + 1.035, az, 1.0, 0.008, 0.46).box(0, Fc + 0.86, az - 0.465, 1.0, 0.18, 0.006);
+  M.ink(0x3e5a36, SURF.cloth, 0.05).box(0, Fc + 0.66, az - 0.415, 0.62, 0.3, 0.006); M.ink(0xb38d30, SURF.plain, 0.05).box(0, Fc + 0.37, az - 0.418, 0.62, 0.025, 0.006).box(0, Fc + 0.62, az - 0.42, 0.025, 0.22, 0.006);
+  for (const sx of [-1, 1]) { const x = sx * 0.78; M.ink(0xb08a40, SURF.plain, 0.05).drum(x, Fc + 1.04, az, 0.08, 0.05, 0.03, 8).drum(x, Fc + 1.07, az, 0.02, 0.018, 0.32, 6).drum(x, Fc + 1.39, az, 0.06, 0.05, 0.025, 8); candle(x, Fc + 1.415, az, 0.26, 0.03); }
+  { const cy = Fc + 1.04, k = 0xb38d30; M.ink(k, SURF.plain, 0.05).box(0, cy + 0.05, az + 0.1, 0.13, 0.05, 0.08).box(0, cy + 0.42, az + 0.1, 0.03, 0.36, 0.025).box(0, cy + 0.6, az + 0.1, 0.17, 0.03, 0.025);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; M.box(Math.cos(a) * 0.12, cy + 0.6 + Math.sin(a) * 0.12, az + 0.1, 0.04, 0.012, 0.02, 0, 0.9); M.box(Math.cos(a) * 0.12, cy + 0.6 + Math.sin(a) * 0.12, az + 0.1, 0.012, 0.04, 0.02); } }
+  B(0, az, 1.06, 0.49, -1, Fc + 1.1);
+  // behind it, a woven hanging under the glass: the Weaver's, in bands
+  { const z = iz - 0.025, y0 = Fc + 1.05, y1 = F + 2.3, BANDS = [0x6a2a24, 0xc8a050, 0x6a2a24, 0x34507a, 0x6a2a24, 0xc8a050, 0x6a2a24, 0x34507a, 0x6a2a24];
+    BANDS.forEach((c, i) => { const a = y0 + (y1 - y0) * i / BANDS.length, b = y0 + (y1 - y0) * (i + 1) / BANDS.length; M.ink(c, SURF.cloth, 0.05); zF(-0.95, 0.95, a, b, z, -1, 1); });
+    M.ink(oak, SURF.wood).box(0, y1 + 0.03, z - 0.03, 1.05, 0.03, 0.03); }
+  // Oswin's lectern on the step, his day-book open on it; on the far wall a shelf of the old ones (vol. I to X), a candle
+  { const lx = -1.45, lz = 3.55; M.ink(oak, SURF.wood, 0.06).box(lx, Fc + 0.03, lz, 0.22, 0.03, 0.2).box(lx, Fc + 0.55, lz, 0.05, 0.52, 0.05);
+    M.quad([lx - 0.3, Fc + 1.0, lz + 0.2], [lx + 0.3, Fc + 1.0, lz + 0.2], [lx + 0.3, Fc + 1.18, lz - 0.08], [lx - 0.3, Fc + 1.18, lz - 0.08]).quad([lx + 0.3, Fc + 0.97, lz + 0.2], [lx - 0.3, Fc + 0.97, lz + 0.2], [lx - 0.3, Fc + 1.15, lz - 0.08], [lx + 0.3, Fc + 1.15, lz - 0.08]);
+    M.ink(0xe4dac0, SURF.plain, 0.04).quad([lx - 0.25, Fc + 1.02, lz + 0.15], [lx, Fc + 1.03, lz + 0.15], [lx, Fc + 1.2, lz - 0.05], [lx - 0.25, Fc + 1.19, lz - 0.05]).quad([lx, Fc + 1.03, lz + 0.15], [lx + 0.25, Fc + 1.02, lz + 0.15], [lx + 0.25, Fc + 1.19, lz - 0.05], [lx, Fc + 1.2, lz - 0.05]);
+    candle(lx + 0.4, Fc, lz - 0.15, 0.9, 0.035); M.ink(dark).drum(lx + 0.4, Fc, lz - 0.15, 0.1, 0.06, 0.04, 8);
+    B(lx, lz, 0.3, 0.25, -1, Fc + 1.2);
+    const sx0 = -2.75, sx1 = -1.25, sz = iz - 0.15; M.ink(oak, SURF.wood, 0.06); for (const y of [F + 1.1, F + 1.55]) M.box((sx0 + sx1) / 2, Fc + y - F, sz, (sx1 - sx0) / 2, 0.02, 0.14);
+    for (const y of [F + 1.12, F + 1.57]) for (let x = sx0 + 0.06; x < sx1 - 0.08;) { const bw = Q.range(0.035, 0.06), bh = Q.range(0.18, 0.26); M.ink(Q.pick([0x5a2a20, 0x3a3020, 0x4a3a28, 0x2a3a4a, 0x6a4a2a]), SURF.plain, 0.08).box(x + bw, Fc + y - F + bh / 2, sz + Q.range(-0.02, 0.02), bw, bh / 2, 0.11); x += bw * 2 + 0.008; }
+    B((sx0 + sx1) / 2, sz, (sx1 - sx0) / 2, 0.16, -1, Fc + 1.8); }
+  // the pews, either side of the aisle, facing the altar
+  for (let r = 0; r < 7; r++) for (const sx of [-1, 1]) {
+    const z = -3.9 + r * 0.95, x0 = 0.65, x1 = ix - 0.33, cx = sx * (x0 + x1) / 2, hl = (x1 - x0) / 2;
+    M.ink(Q.pick([0x4a3424, 0x503826, 0x463120]), SURF.wood, 0.06).box(cx, F + 0.44, z, hl, 0.03, 0.19).box(cx, F + 0.72, z - 0.2, hl, 0.25, 0.025).box(cx, F + 0.26, z - 0.08, hl - 0.04, 0.015, 0.02);
+    M.ink(0x3e2a1a, SURF.wood, 0.06).box(cx - hl, F + 0.49, z - 0.04, 0.03, 0.49, 0.23).box(cx + hl, F + 0.49, z - 0.04, 0.03, 0.49, 0.23);
+    B(cx, z - 0.04, hl + 0.03, 0.25, -1, F + 1.0);
+  }
+  // by the door: the font, and a stand of candles for the dead
+  { const fx = -2.2, fz = -4.95; M.ink(0x948c7e, SURF.stone, 0.08).drum(fx, F, fz, 0.2, 0.15, 0.62, 8).drum(fx, F + 0.62, fz, 0.2, 0.36, 0.24, 10); M.ink(0x1e2a34, SURF.plain, 0.02).drum(fx, F + 0.84, fz, 0.32, 0.32, 0.005, 10); Z.circle(...P(fx, fz), 0.38, gy - 1, gy + F + 0.9); }
+  { const vx = 2.2, vz = -4.95; M.ink(dark, SURF.plain, 0.05).drum(vx, F, vz, 0.22, 0.04, 0.05, 8).box(vx, F + 0.45, vz, 0.025, 0.42, 0.025);
+    for (const [y, r, n] of [[F + 0.85, 0.32, 9], [F + 1.0, 0.2, 6], [F + 1.13, 0.08, 1]]) { M.ink(dark, SURF.plain, 0.05).drum(vx, y - 0.02, vz, r, r, 0.02, 10); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + y; if (Q.chance(0.8)) candle(vx + Math.cos(a) * r * 0.82, y, vz + Math.sin(a) * r * 0.82, Q.range(0.04, 0.1), 0.018); } }
+    Z.circle(...P(vx, vz), 0.34, gy - 1, gy + F + 1.2); }
+  // a ring of candles hung from the ridge over the nave
+  { const wr = 0.7; M.ink(dark, SURF.plain, 0.05); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, b = (i + 1) / 14 * 6.283; bar([Math.cos(a) * wr, ry, rz + Math.sin(a) * wr], [Math.cos(b) * wr, ry, rz + Math.sin(b) * wr], 0.02, 0.02); }
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; bar([Math.cos(a) * wr, ry, rz + Math.sin(a) * wr], [0, ry + 0.9, rz], 0.006, 0.006); }
+    bar([0, ry + 0.9, rz], [0, yR - 0.2, rz], 0.008, 0.008);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.2; candle(Math.cos(a) * wr, ry + 0.02, rz + Math.sin(a) * wr, 0.1); } }
+  M.lit = null;
+  // what stops a body: the walls either side of the door and over it, the other three, a cap so the camera stays under
+  // the wall's top; the floor and the step up to the altar
+  B((-w - dw) / 2, -d + T / 2, (w - dw) / 2, T / 2, -1, wallH); B((w + dw) / 2, -d + T / 2, (w - dw) / 2, T / 2, -1, wallH); B(0, -d + T / 2, dw, T / 2, dT, wallH);
+  B(0, d - T / 2, w, T / 2, -1, wallH); B(-w + T / 2, 0, T / 2, d, -1, wallH); B(w - T / 2, 0, T / 2, d, -1, wallH);
+  { const q = P(0, 0); Z.box(q[0], q[1], w + 0.4, d + 0.35, s.yaw, gy + wallH + 0.05, 1e9).cam = true; }
+  { const q = P(0, -0.25); Z.floor(q[0], q[1], w, d + 0.25, s.yaw, gy + F); const c2 = P(0, (zc + iz) / 2); Z.floor(c2[0], c2[1], ix, (iz - zc) / 2, s.yaw, gy + Fc); }
+  // the door, on a hinge of its own at the wall's inner face: swung in when you are near it
+  { const D = new Mesher(37), lw = dw * 2 - 0.04, lh = dT - F - 0.03;
+    D.ink(C.door, SURF.wood, 0.1); for (let i = 0; i < 5; i++) D.box(0.02 + lw * (i + 0.5) / 5, lh / 2, 0, lw / 10 - 0.006, lh / 2, 0.03, 0, 0.85);
+    D.ink(C.iron).box(lw / 2, 0.4, 0.045, lw / 2 - 0.04, 0.05, 0.012).box(lw / 2, lh - 0.4, 0.045, lw / 2 - 0.04, 0.05, 0.012).box(lw / 2, lh / 2, -0.045, lw / 2 - 0.04, 0.05, 0.012).box(lw * 0.86, lh * 0.5, 0.06, 0.05, 0.05, 0.015);
+    const leaf = D.mesh('door:oratory'), hinge = P(-dw + 0.02, -iz - 0.05), mid = P(0, -d + T / 2);
+    leaf.position.set(hinge[0], gy + F + 0.01, hinge[1]); leaf.rotation.y = s.yaw; leaf.matrixAutoUpdate = true; leaf.userData.k = 0;
+    out.doors.push({ id: 'oratory', mesh: leaf, yaw: s.yaw, x: mid[0], z: mid[1], open: 0 }); scene.add(leaf); }
   // the round tower
   const t = SITES.tower, ty = H(t.x, t.z);
   M.at(t.x, ty, t.z).ink(0x8f8a7c, SURF.stone, 0.12).drum(0, -1, 0, 2.7, 2.15, 25, 14, false, 0.8); M.ink(C.slate, SURF.stone).drum(0, 24, 0, 2.5, 0, 4.4, 14, false, 0.9);
