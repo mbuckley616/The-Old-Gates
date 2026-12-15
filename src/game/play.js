@@ -355,6 +355,7 @@ export const Play = {
     mixT -= real;
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', night = U.uNight.value;
+      G.sound.hour(G.sky ? G.sky.hour : S.w.hour, night);
       G.sound.music(p.dead ? 'none' : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : G.boss ? 'boss' : 'gate');
       let fire = 0;
       for (const f of G.fx.fires) if (f.zone === G.zone) {
