@@ -11,6 +11,8 @@
 //   node tools/curve.mjs --sprint=0.3    the share of every road it sprints (default 0.5)
 //   node tools/curve.mjs --seed=2        another fighter of the same habits. One build and one seed print one table, every
 //                                        time; a change to the curve is judged on a few seeds (default 7)
+//   node tools/curve.mjs --way=bow       an archer in the fighter's place, or --way=staff a mage: the same route and foes,
+//                                        each with what was laid on it (src/curve.js, WAYS; Session 3236)
 //   node tools/curve.mjs --raw           each skill's practice as well, in the units gain() is given
 //   node tools/curve.mjs --fights        each fight as well: the foe, the seconds it took, and who fell
 //
@@ -20,6 +22,7 @@ import { open } from '../tests/lib/kit.mjs';
 
 const opt = {};
 for (const k of ['strikes', 'roll', 'guard', 'sprint', 'seed']) { const a = process.argv.find((s) => s.startsWith('--' + k + '=')); if (a) opt[k] = Number(a.slice(k.length + 3)); }
+{ const a = process.argv.find((s) => s.startsWith('--way=')); if (a) opt.way = a.slice(6); }
 const show = { raw: process.argv.includes('--raw'), fights: process.argv.includes('--fights') };
 
 const game = await open(), page = game.page;

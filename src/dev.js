@@ -60,5 +60,6 @@ const query = new URLSearchParams(typeof location === 'undefined' ? '' : locatio
 if (query.has('curve')) {
   const o = { watch: Number(query.get('curve')) || 1 };
   for (const k of ['strikes', 'roll', 'guard', 'sprint', 'seed']) if (query.has(k)) o[k] = Number(query.get(k));
+  if (query.has('way')) o.way = query.get('way');
   import('./curve.js').then((m) => m.watch(o)).catch((e) => console.error('curve', e));
 }
