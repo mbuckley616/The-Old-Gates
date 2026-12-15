@@ -10,6 +10,9 @@
 // and its pixels laid on a canvas of the page. The pixels are asked for and taken when the card has them (three's
 // readRenderTargetPixelsAsync), a frame or two later, so that no frame waits on the card for them; the next picture is
 // not begun until the last has come. Nothing is drawn while no page shows it, and the body is let go.
+//
+// The shop's half is here too (makeThing, at the foot): the chosen thing by itself, turning, on the shop's card. It is the
+// thing the hand holds (rig.js, heldItem), on the same stage under the same two lights.
 // Every number here is a first guess.
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
@@ -22,6 +25,9 @@ import { damp } from '../core/util.js';
 // once round in a little over twelve seconds; the eye's lens; the room left round the figure; how thick a limb is round
 // its joint; the most of the card's pixels drawn to one of the page's
 const TURN = 0.5, FOV = 24, EDGE = 0.1, BODY = 0.2, MOST = 2;
+// the thing alone: once round in seven seconds; the most a long thing leans from upright; how many times longer than it is
+// broad a thing must be to lean; the room left round it, as a part of it
+const SPIN = 0.9, LEAN = 1.1, LONG = 1.6, ROOM = 1.05;
 const TONE = /* glsl */`
 uniform sampler2D tSrc; varying vec2 vUv;
 vec3 filmic(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
@@ -35,24 +41,59 @@ void main(){
   gl_FragColor = vec4(c, s.a);
 }`;
 const _v = new THREE.Vector3(), _b = new THREE.Box3(), _col = new THREE.Color(), PTS = new Float32Array(256);
+const SKY = new THREE.Color(0.5, 0.6, 0.78);
+let QUAD = null;
 
-export function makeFigure() {
+// A stage: a scene of its own with an eye and its two lights, a canvas of the page, and the drawing of the one to the
+// other. The figure and the thing alone each stand on one.
+function stage(cls) {
   const el = document.createElement('div'), cv = document.createElement('canvas'), ctx = cv.getContext('2d');
-  el.className = 'pn-figure'; cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv);
+  el.className = cls; cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.3, 40);
   /* the light goes round with the eye, so the figure turns under it as a thing held up and turned does */
   const key = new THREE.DirectionalLight(0xfff1dc, 2.9), fill = new THREE.DirectionalLight(0x9fb4d8, 0.75), hemi = new THREE.HemisphereLight(0xdfe6f2, 0x54483a, 1.15);
   key.position.set(-2.2, 2.6, 3); fill.position.set(3, 0.6, -2.5); cam.add(key, key.target, fill, fill.target); scene.add(cam, hemi);
+  if (!QUAD) {
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: TONE, uniforms: { tSrc: { value: null } }, depthTest: false, depthWrite: false }));
+    quad.frustumCulled = false; QUAD = { quad, scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }; QUAD.scene.add(quad);
+  }
+  let rt = null, out = null, buf = null, img = null, busy = false, frames = 0;
+  function size() {
+    const k = Math.min(window.devicePixelRatio || 1, MOST), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k);
+    if (w < 8 || h < 8) return false;
+    if (rt && rt.width === w && rt.height === h) return true;
+    rt?.dispose(); out?.dispose();
+    rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, samples: 4 });
+    out = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+    buf = new Uint8Array(w * h * 4); img = new ImageData(new Uint8ClampedArray(buf.buffer), w, h); cv.width = w; cv.height = h;
+    cam.aspect = w / h; cam.updateProjectionMatrix(); return true;
+  }
+  function draw() {
+    const r = G.renderer, was = r.getRenderTarget(), alpha = r.getClearAlpha(), sky = U.uSkyColor.value, fog = U.uFogDensity.value;
+    r.getClearColor(_col);
+    /* the sky's edge light and the mist are the world's and change with its hour: the page has its own, and none */
+    U.uSkyColor.value = SKY; U.uFogDensity.value = 0;
+    r.setClearColor(0x000000, 0); r.setRenderTarget(rt); r.render(scene, cam);
+    QUAD.quad.material.uniforms.tSrc.value = rt.texture; r.setRenderTarget(out); r.render(QUAD.scene, QUAD.cam);
+    busy = true; const im = img;
+    r.readRenderTargetPixelsAsync(out, 0, 0, out.width, out.height, buf).then(() => { busy = false; if (im === img) { ctx.putImageData(im, 0, 0); frames++; } }, () => { busy = false; });
+    U.uSkyColor.value = sky; U.uFogDensity.value = fog; r.setClearColor(_col, alpha); r.setRenderTarget(was);
+  }
+  /* nothing is on the page between one thing and the next */
+  function wipe() { ctx.clearRect(0, 0, cv.width, cv.height); }
+  return { el, scene, cam, size, draw, wipe, get busy() { return busy; }, get frames() { return frames; }, get px() { return rt ? [rt.width, rt.height] : null; } };
+}
+
+export function makeFigure() {
+  const S0 = stage('pn-figure'), { el, scene, cam } = S0;
   /* a shadow painted under the feet, so it stands on the page and does not hang in it */
   const sg = new THREE.CircleGeometry(0.62, 28), sn = sg.attributes.position.count, sc = new Float32Array(sn * 4);
   for (let i = 0; i < sn; i++) sc[i * 4 + 3] = i === 0 ? 0.42 : 0;
   sg.setAttribute('color', new THREE.BufferAttribute(sc, 4)); sg.rotateX(-Math.PI / 2);
   const shade = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); scene.add(shade);
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: TONE, uniforms: { tSrc: { value: null } }, depthTest: false, depthWrite: false }));
-  quad.frustumCulled = false; const qscene = new THREE.Scene(), qcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); qscene.add(quad);
-  const SKY = new THREE.Color(0.5, 0.6, 0.78), st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, fall: 0, gesture: null, look: null, aim: null };
-  let want = null, bodyKey = '', handKey = '', hasBody = '', hasHand = '', rig = null, anim = null, cape = null, rt = null, out = null, buf = null, img = null;
-  let ang = 0.5, t = 0, dist = 0, mid = 0, cx = 0, cz = 0, rad = 0, frames = 0, busy = false;
+  const st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, fall: 0, gesture: null, look: null, aim: null };
+  let want = null, bodyKey = '', handKey = '', hasBody = '', hasHand = '', rig = null, anim = null, cape = null;
+  let ang = 0.5, t = 0, dist = 0, mid = 0, cx = 0, cz = 0, rad = 0;
 
   function drop() {
     if (!rig) return;
@@ -79,16 +120,6 @@ export function makeFigure() {
     if (Math.hypot(p.pos.x - st.x, p.pos.z - st.z) < 0.5 && st.zone === World.name) return;
     st.x = p.pos.x; st.z = p.pos.z; st.y = World.zone.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.5); st.yaw = 0; st.zone = World.name;
     anim.started = false; dist = 0;
-  }
-  function size() {
-    const k = Math.min(window.devicePixelRatio || 1, MOST), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k);
-    if (w < 8 || h < 8) return false;
-    if (rt && rt.width === w && rt.height === h) return true;
-    rt?.dispose(); out?.dispose();
-    rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, samples: 4 });
-    out = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
-    buf = new Uint8Array(w * h * 4); img = new ImageData(new Uint8ClampedArray(buf.buffer), w, h); cv.width = w; cv.height = h;
-    cam.aspect = w / h; cam.updateProjectionMatrix(); return true;
   }
   /* The eye goes round the middle of the whole of it, body and what is held, and stands off far enough to hold it all at
      any point of the turn: the middle is that of the smallest circle on the ground that its joints and its things stand
@@ -119,17 +150,6 @@ export function makeFigure() {
     cam.position.set(X + Math.sin(ang) * dist, mid + dist * 0.07, Z + Math.cos(ang) * dist); cam.lookAt(X, mid, Z);
     shade.position.set(st.x, st.y + 0.012, st.z);
   }
-  function draw() {
-    const r = G.renderer, was = r.getRenderTarget(), alpha = r.getClearAlpha(), sky = U.uSkyColor.value, fog = U.uFogDensity.value;
-    r.getClearColor(_col);
-    /* the sky's edge light and the mist are the world's and change with its hour: the page has its own, and none */
-    U.uSkyColor.value = SKY; U.uFogDensity.value = 0;
-    r.setClearColor(0x000000, 0); r.setRenderTarget(rt); r.render(scene, cam);
-    quad.material.uniforms.tSrc.value = rt.texture; r.setRenderTarget(out); r.render(qscene, qcam);
-    busy = true; const im = img;
-    r.readRenderTargetPixelsAsync(out, 0, 0, out.width, out.height, buf).then(() => { busy = false; if (im === img) { ctx.putImageData(im, 0, 0); frames++; } }, () => { busy = false; });
-    U.uSkyColor.value = sky; U.uFogDensity.value = fog; r.setClearColor(_col, alpha); r.setRenderTarget(was);
-  }
 
   return {
     el,
@@ -140,15 +160,66 @@ export function makeFigure() {
       if (hasBody !== bodyKey || hasHand !== handKey) build();
       stand(); t += dt; ang += dt * TURN;
       anim.update(dt, st); cape.floor = st.y; cape.update(dt, t);
-      if (G.noDraw || busy || !size()) return;
-      frame(dt); draw();
+      if (G.noDraw || S0.busy || !S0.size()) return;
+      frame(dt); S0.draw();
     },
     // no page shows it: the body is let go, and built again when one does
     rest() { drop(); want = null; bodyKey = handKey = ''; },
     /* what it shows, for a check to read: whether a body stands, what is in its hands, what it wears, how many times it has been drawn */
     get state() {
       const offM = anim ? anim.shield || anim.torch : null;
-      return { on: !!rig, armed: st.armed, held: anim && anim.item ? anim.item.userData.kind : null, off: offM ? offM.userData.kind || 'shield' : null, look: want ? want.spec : null, drawn: frames, size: rt ? [rt.width, rt.height] : null, round: +rad.toFixed(2), away: +dist.toFixed(2) };
+      return { on: !!rig, armed: st.armed, held: anim && anim.item ? anim.item.userData.kind : null, off: offM ? offM.userData.kind || 'shield' : null, look: want ? want.spec : null, drawn: S0.frames, size: S0.px, round: +rad.toFixed(2), away: +dist.toFixed(2) };
     },
+  };
+}
+
+// The thing alone (his C, the shop's half): what the hand would hold, by itself, turning. It is stood on its longest
+// measure with its broad side to the eye, and drawn as large as its place on the card lets it be: a long thing leans by
+// whatever makes it largest there, which on a card broader than it is tall lays it along the slant, and it turns about
+// its own length. So a dagger and a greatsword are as long as each other on the card: each is shown, not measured.
+// A thing the hand does not hold has no shape yet and shows nothing.
+export function makeThing() {
+  const S0 = stage('pn-thing'), lean = new THREE.Group(), spin = new THREE.Group(), c = new THREE.Vector3();
+  S0.scene.add(lean); lean.add(spin);
+  let want = null, has = null, mesh = null, ang = 0, half = 0, girth = 0, long = false;
+  function drop() {
+    if (!mesh) return;
+    /* the shape and its stuff are every such thing's, and stay; a bow's string is its own */
+    spin.remove(mesh); if (mesh.userData.string) mesh.userData.string.geometry.dispose();
+    mesh = null; has = null; S0.wipe();
+  }
+  function build() {
+    drop(); mesh = heldItem(want); has = want;
+    const g = mesh.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    const sz = g.boundingBox.getSize(_v); let X = sz.x, Y = sz.y, Z = sz.z;
+    /* its length stood upright: a blade's point, a mace's head and a torch's are at -Z (rig.js), so that end goes up */
+    if (sz.z >= sz.x && sz.z >= sz.y) { mesh.rotation.set(Math.PI / 2, 0, 0); Y = sz.z; Z = sz.y; } else if (sz.x > sz.y) { mesh.rotation.set(0, 0, Math.PI / 2); X = sz.y; Y = sz.x; }
+    mesh.position.copy(g.boundingBox.getCenter(c)).applyEuler(mesh.rotation).negate(); spin.add(mesh);
+    half = Y / 2; girth = Math.hypot(X, Z) / 2; long = Y > LONG * Math.max(X, Z);
+    /* seen first a little past its broad side, which for a shield is its face */
+    ang = (X < Z ? -Math.PI / 2 : 0) - 0.55;
+  }
+  return {
+    el: S0.el,
+    // the kind of held thing to show (rig.js), or nothing
+    show(kind) { want = kind || null; if (!want) drop(); },
+    tick(dt) {
+      if (!want || !G.renderer) return;
+      if (has !== want) build();
+      ang += dt * SPIN; spin.rotation.y = ang;
+      if (G.noDraw || S0.busy || !S0.size()) return;
+      /* how large it can be at each lean: as it turns it fills a round bar of its length and girth, and the bar must lie
+         inside the picture, whose half height is the measure here and whose half breadth is then its shape */
+      const cam = S0.cam, th = Math.tan(FOV * Math.PI / 360); let a = 0, most = 0;
+      for (let q = 0; q <= (long ? LEAN : 0) + 1e-6; q += 0.05) {
+        const k = Math.min(cam.aspect / (half * Math.sin(q) + girth * Math.cos(q)), 1 / (half * Math.cos(q) + girth * Math.sin(q)));
+        if (k > most) { most = k; a = q; }
+      }
+      lean.rotation.z = -a; cam.position.set(0, 0, ROOM / (most * th) + girth); cam.lookAt(0, 0, 0);
+      S0.draw();
+    },
+    rest() { drop(); want = null; },
+    /* what it shows, for a check to read: whether a thing is there, which, whether it is one that leans, how many times drawn */
+    get state() { return { on: !!mesh, kind: has, leans: !!mesh && long, drawn: S0.frames, size: S0.px }; },
   };
 }

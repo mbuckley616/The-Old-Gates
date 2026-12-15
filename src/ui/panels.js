@@ -3,14 +3,14 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain, WORN, HEAVY, slotOf, dressed } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, price, flag, levelChoice, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { handOf } from '../game/moves.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
 import { JUMPS } from '../game/jumps.js';
 import { Save } from '../game/save.js';
-import { makeFigure } from './figure.js';
+import { makeFigure, makeThing } from './figure.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
@@ -583,11 +583,17 @@ BUILD.shop = () => {
     add(c.el, add(h('div', 'pn-cardhead'), c.name, c.stat), c.desc, c.act);
     return c;
   }
-  const det = { buy: card(), sell: card() };
+  /* the chosen thing by itself, turning (his C of 14 Dec 2026, the shop's half; ui/figure.js): one of them, on whichever
+     card holds the chosen thing, above its button. A thing the hand does not hold has no shape and the card is as it was */
+  const det = { buy: card(), sell: card() }, thing = makeThing();
   function detail() {
+    const shape = shapeOf(ITEMS[sel]);
+    if (!shape) thing.el.remove();
+    thing.show(shape);
     for (const sd of ['buy', 'sell']) {
       const c = det[sd], it = sd === side ? ITEMS[sel] : null;
-      c.el.classList.toggle('is-idle', !it); c.act.hidden = !it;
+      c.el.classList.toggle('is-idle', !it); c.act.hidden = !it; c.el.classList.toggle('has-thing', !!(it && shape));
+      if (it && shape) c.el.insertBefore(thing.el, c.act);
       if (!it) { c.name.textContent = ''; c.stat.textContent = ''; c.desc.textContent = sd === 'buy' ? 'Choose a thing to see what it is.' : 'Choose something of yours to see what it will fetch.'; continue; }
       const p = sd === 'buy' ? cost(sel) : price(sel, true);
       c.name.textContent = it.name; c.stat.textContent = statLine(sel); c.desc.textContent = it.desc || '';
@@ -631,7 +637,8 @@ BUILD.shop = () => {
     add(h('div', 'pn-purse'), add(h('span', 'pn-pursel'), h('b', null, 'Purse'), purse), btn('pn-btn', 'Leave', closePanel)));
   add(el, h('div', 'pn-cover'), h('div', 'pn-paper'), h('div', 'pn-gutter'), add(h('section', 'pn-spread'), L, R), seal);
   return {
-    el, draw,
+    el, draw, thing,
+    tick(dt) { thing.tick(dt); },
     show(arg) { id = arg; side = 'buy'; sel = null; at = 0; draw(); box.buy.scrollTop = 0; box.sell.scrollTop = 0; },
     key(e) {
       const here = lists[side];
@@ -959,6 +966,7 @@ export const Panels = {
   settings,
   get current() { return cur; },
   get figure() { return V.book ? V.book.figure.state : null; },
+  get thing() { return V.shop ? V.shop.thing.state : null; },
   init(el) {
     if (root) return;
     root = h('div', 'pn'); root.id = 'panels'; root.innerHTML = DEFS;
@@ -991,11 +999,13 @@ export const Panels = {
       if (esc || Input.navBack) goBack();
       else if (G.started && isTab(cur)) { for (const t of TABS) if (Input.pressed(t)) { if (t === cur) closePanel(); else openPanel(t); break; } }
       if (cur === 'map' || cur === 'inventory') V.book.tick(dt);
+      if (cur === 'shop') V.shop.tick(dt);
     } else if (mayOpen()) {
       if (esc) openPanel('pause');
       else for (const t of TABS) if (Input.pressed(t)) { openPanel(t); break; }
     }
     if (cur !== 'inventory' && V.book) V.book.figure.rest();
+    if (cur !== 'shop' && V.shop) V.shop.thing.rest();
     if (open || cur) Input.eatPad();
   },
 };

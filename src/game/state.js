@@ -162,6 +162,9 @@ export const wearing = () => WORN.map((s) => ITEMS[S.c.equip[s]]).filter(Boolean
    S.c.equip is): the look of what is worn laid over `base`, what the right hand holds, and what the left. recalc
    dresses you by it, and the pack's figure shows you by it in a thing you have only chosen (ui/figure.js) */
 export const slotOf = (it) => SLOT[it.type] || null;
+// the shape a thing has in the hand (actors/rig.js, heldItem), for a page that shows it alone: a weapon's, a shield's, the
+// torch's. Anything else has none of its own yet (what is worn is part of the body it is worn on)
+export const shapeOf = (it) => !it ? null : it.type === 'weapon' || it.type === 'torch' ? it.mesh || null : it.type === 'shield' ? it.mesh || 'shield' : null;
 export function dressed(equip, base) {
   const w = ITEMS[equip.weapon], sh = ITEMS[equip.shield], held = handOf(w).two ? null : sh;
   const spec = Object.assign({ ...base }, ...WORN.map((s) => ITEMS[equip[s]]).filter(Boolean).map((it) => it.look || {}));
