@@ -173,6 +173,33 @@ try {
     fig.apple === 'yours none away plain bare' && fig.asYouAre && fig.mail === 'yours none away mail bare' && fig.hat === 'yours none away plain kettle' && fig.sword === 'sword none out plain bare' && fig.great === 'greatsword none out plain bare'
     && fig.shield === 'yours shield away plain bare' && fig.torch === 'yours torch away plain bare' && fig.untouched && fig.bothHands === 'none shield away plain bare' && fig.drawn === 1 && fig.ink > 0.03 && fig.ink < 0.6 && fig.on && !fig.off && fig.errs.length === 0, JSON.stringify(fig));
 
+  // the thing alone on the shop's card (his C of 14 Dec 2026, the shop's half; ui/figure.js, makeThing): what the hand would
+  // hold, by itself, on the card of whichever page it was chosen on. A thing with no shape shows nothing. It is a picture:
+  // nothing is bought, sold or taken up by it.
+  const alone = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { SHOPS } = await import('/src/game/quests.js'), out = {}, noDraw = G.noDraw;
+    const gold = St.S.c.gold, inv = JSON.stringify(St.S.c.inv), lent = !St.count('old_staff'); if (lent) St.give('old_staff', 1, true);
+    const row = (sd, id) => [...document.querySelectorAll('.pn-shop .pn-list')[sd].querySelectorAll('.pn-row')].find((e) => e.dataset.id === id);
+    const see = (sd, id) => { row(sd, id).click(); G.run(2, 1 / 60); const f = G.Panels.thing, c = document.querySelector('.pn-card:not(.is-idle)'), th = document.querySelector('.pn-shop .pn-thing');
+      return [f.kind || 'none', f.on ? (f.leans ? 'leans' : 'upright') : 'off', th && th.offsetParent ? (c.contains(th) ? (c.closest('.pn-l') ? 'left' : 'right') : 'astray') : 'nowhere'].join(' '); };
+    G.Panels.open('shop', 'bram'); G.run(2, 1 / 60);
+    out.sword = see(0, 'iron_sword'); out.bow = see(0, 'hunting_bow'); out.arrows = see(0, 'arrows'); out.hat = see(0, 'kettle_hat'); out.mine = see(1, 'old_staff');
+    G.noDraw = false; const n0 = G.Panels.thing.drawn; G.run(1, 1 / 60); G.noDraw = noDraw;
+    for (let i = 0; i < 600 && G.Panels.thing.drawn === n0; i++) await new Promise((r) => setTimeout(r, 50));
+    const cv = document.querySelector('.pn-thing canvas'), px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let ink = 0;
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 200) ink++;
+    out.drawn = G.Panels.thing.drawn - n0; out.ink = +(ink / (px.length / 4)).toFixed(3);
+    out.cut = SHOPS.bram.filter((id) => { row(0, id).click(); G.run(2, 1 / 60); const c = document.querySelector('.pn-card:not(.is-idle)'), m = c.querySelector('.pn-meta'), d = c.querySelector('.pn-desc');
+      return m.scrollWidth > m.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || d.scrollHeight > d.clientHeight + 1; }).join() || 'none';
+    G.Panels.close(); G.run(2, 1 / 60); G.Panels.open('shop', 'barnaby'); G.run(2, 1 / 60);
+    out.shield = see(0, 'round_shield'); out.torch = see(0, 'torch'); out.bread = see(0, 'bread');
+    G.Panels.close(); G.run(2, 1 / 60); out.off = G.Panels.thing.on;
+    if (lent) St.take('old_staff', 1); out.same = St.S.c.gold === gold && JSON.stringify(St.S.c.inv) === inv; out.errs = G.errs.slice(); return out;
+  });
+  t.check('the shop’s card shows the chosen thing by itself: a sword and a bow lying along the card, a shield upright, the torch, and a thing of yours on your own page; arrows, a hat and a loaf show nothing; no card is cut; it is drawn on the page; nothing is bought or sold by it; it goes when the shop shuts',
+    alone.sword === 'sword leans left' && alone.bow === 'bow leans left' && alone.arrows === 'none off nowhere' && alone.hat === 'none off nowhere' && alone.mine === 'staff leans right' && alone.shield === 'shield upright left' && alone.torch === 'torch leans left' && alone.bread === 'none off nowhere' &&
+    alone.drawn === 1 && alone.ink > 0.01 && alone.ink < 0.6 && alone.cut === 'none' && !alone.off && alone.same && alone.errs.length === 0, JSON.stringify(alone));
+
   // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
   // stops the share of a blow its row says. Steel's row is the game as it was built. A second row, made here and taken
   // away again, proves the row is what is read: on a tap, on the heavy button, out of a sprint and out of a roll.

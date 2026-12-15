@@ -58,12 +58,13 @@ reach him once, at about lunch, and an answer given that day is built from the n
 
 | Routine | The first week (US Central) | Cron |
 |---|---|---|
-| Places builder | 05:00, 13:00 and 21:00 (see below) | `CRON_TZ=America/Chicago 0 5,13,21 * * *` |
+| Places builder | 01:00, 05:00, 09:00, 13:00, 17:00 and 21:00 (see below) | `CRON_TZ=America/Chicago 0 1,5,9,13,17,21 * * *` |
 | Systems builder | 06:30 | `CRON_TZ=America/Chicago 30 6 * * *` |
 | Critic | 11:00 | `CRON_TZ=America/Chicago 0 11 * * *` |
 
-**The places builder runs three times a day since 9 Dec 2026** (his "Yes, three a day", after its first run landed
-clean; `docs/decisions.md`). That changes his 3A for the places builder only; the critic stays once a day at 11:00, and
+**The places builder runs six times a day since 14 Dec 2026**, every four hours (his "Yes, both", when he asked for
+more speed; `docs/decisions.md`). It ran three times a day from 9 Dec (his "Yes, three a day", after its first run landed
+clean). That changes his 3A for the places builder only; the critic stays once a day at 11:00, and
 the systems builder's hour is as proposed for when it is switched on.
 
 After a week, at his word and if the prompts have held, the systems builder would get a second run in the late afternoon

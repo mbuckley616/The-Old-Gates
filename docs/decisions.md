@@ -5,6 +5,38 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The local builder works a standing queue and never stops for an answer; the places builder runs six times a day (his words in chat, 2026-12-14 UTC)
+**The question.** His own, in chat, at about 23:04 UTC. The keeper gave him three ways to move faster and asked which.
+
+Michael: "Can we run the builders more often / can we increase our rate of production here? I feel like we could be moving much faster."
+
+The keeper asked: "Do you want both the queue and six places runs a day, the queue only, or all three?"
+
+Michael: "Yes, both"
+
+**What he passed, as he read it** (the keeper's words to him, with its list as it stood):
+
+> A standing queue for the local builder (my pick). You pass an ordered list once, and it never stops. When a piece needs a name or a line from you, it sends the question and takes the next piece. Each piece still lands on green with a card. The list I would give it:
+> - what the boar leaves, then the preview (already yours);
+> - the Wraith's fight: it keeps its distance and throws the ember, as the plan says;
+> - the small things seen and left: the pad's rest button and Controls list, the torch offering "Equip", the hammer showing "Damage 9 (−4)", the camera on the inn's landing, Bram's reward for an archer or a mage;
+> - then the plan's 1.13 (embers) and 1.7 (the staff and the wand), each opening with its questions to you.
+
+And: "The places builder at six runs a day instead of three."
+
+**Not taken.** The third way, switching on the cloud systems builder. The fighting and the interface stay the local builder's alone.
+
+**How it is worked (the keeper's reading, not his words).** One piece, one branch, one commit, one report; the next piece begins at once. A new name, a line of talk, a label or any word on a page is still his first: it is sent with a pick and two or three options, goes on his desk as a card, and is not built meanwhile. Sizes, numbers and where a thing stands are first guesses, built and named as such. Bram's reward for an archer or a mage is a question before it is a build. 1.13 and 1.7 open with the questions that are truly open and build what is already fixed.
+
+*Done from it:* the places builder's schedule is every four hours since 14 Dec (`CRON_TZ=America/Chicago 0 1,5,9,13,17,21 * * *`, changed by the keeper); `docs/team/README.md` and the backlog's 0.7 say so since Session 3231.
+
+### The gate's foe is called Wraith (his word in chat, 2026-12-14 UTC)
+**The question.** The places builder's card `decisions/2656` ("The gate's foe, drawn a third time from your C") asked for its name in the note: "The Hollow is my pick, or Wraith, or your own". He tapped **A**, "As drawn now", at 22:56:26 UTC with no note, so the name was still open, and the keeper put it to him in chat at about 22:59 UTC: "What is the gate's foe called: The Hollow, Wraith, or a name of your own?" The keeper's pick was The Hollow.
+
+Michael: "Wraith"
+
+*Not built from it here:* nothing is renamed in the code or the docs by this entry (the rig's `hollow` flags are not its name). The places builder records its own tap on 2656 and places the two in the nave. How it fights is the local builder's, on the standing queue above.
+
 ### What a boar leaves is its meat and, one time in two, a tusk; the preview is both; the boar's fight looks right (his taps, 2026-12-14 UTC)
 **The questions.** Two cards on the control room, put to him after Session 3225 (the boar's own fight), and that piece waiting for his eyes. What the boar might leave was sent to him before anything was built: three things, each with two lines, and how often. The preview came from his own note on the armour ("We need to think about improving the menus to show a preview of the items when selecting them. Whether at the shops or in your inventory.", below). In chat first he said:
 
