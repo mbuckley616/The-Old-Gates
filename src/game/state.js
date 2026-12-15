@@ -15,7 +15,9 @@ export const ITEMS = {
      are first guesses */
   smith_hammer: { name: 'Smith’s Hammer', type: 'weapon', mesh: 'hammer', hand: 'mace', skill: 'blunt', dmg: 9, post: 1.3, value: 8, desc: 'A square iron head on a short ash haft, its face worn bright. It has moved hotter things than whatever you mean it for.' },
   iron_greatsword: { name: 'Iron Greatsword', type: 'weapon', mesh: 'greatsword', hand: 'great', skill: 'blade', dmg: 17, value: 110, desc: 'As long as its bearer is tall, and it wants both hands. Bram made it for a man who did not come back for it.' },
-  warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
+  /* the first thing that holds a charge (backlog 1.13, and "embers", below): warm, it does its 27 and the 6 over the
+     Steel Longsword's 21 are the word's harm; cold, it is that longsword. The words are his (15 Dec 2026) */
+  warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, charge: { cold: 21, full: 60, row: 'The script', feed: 'Feed the Brand', spent: 'The Brand has gone cold.' }, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
   old_staff: { name: 'Old Staff', type: 'weapon', mesh: 'staff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, as tall as you are. One plain mark is cut near its head, by a hand that was not yours.' },
   old_wand: { name: 'Old Wand', type: 'weapon', mesh: 'wand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, the length of your forearm. The staff’s plain mark is cut near its tip, by a hand that was not yours.' },
   /* what is laid on one who wakes with a bow (his "as picked" of 10 Dec): the hunting bow's stave gone dry, as the rusty
@@ -54,6 +56,7 @@ export const ITEMS = {
   moonwort: { name: 'Moonwort', type: 'herb', value: 4, desc: 'Grows where the grass is long and the ground stays wet. Mira will want it.' },
   venison: { name: 'Venison', type: 'food', heal: 22, value: 5, desc: 'A haunch, cut in the wood and wrapped in dock leaves.' },
   deer_hide: { name: 'Deer Hide', type: 'misc', value: 12, desc: 'Soft, and worth more than a wolf’s to anyone who makes gloves.' },
+  ember: { name: 'Ember', type: 'misc', value: 6, feeds: 1 / 3, desc: 'What one of them leaves when it comes apart. Warm, as a stone taken from the hearth is warm.' },
   wolf_pelt: { name: 'Wolf Pelt', type: 'misc', value: 9, desc: 'Grey, thick, and still smelling of the wood.' },
   /* what a boar leaves (backlog 1.11; the two names, their lines, the 26, the 6 and the 15 are his A of 14 Dec 2026,
      "Meat every time, a tusk one time in two"; no hide) */
@@ -123,7 +126,7 @@ const fresh = (make = {}) => {
       majors: maj, minors: min, laid,
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ['bread', 2]], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
-      spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {},
+      spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
     },
     w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null },
   };
@@ -156,6 +159,35 @@ export function earn(n, quiet) { S.c.gold += n; if (!quiet && n > 0) { G.emit('n
 export function pay(n) { if (S.c.gold < n) return false; S.c.gold -= n; say('coin'); G.emit('inv'); return true; }
 const SLOT = { weapon: 'weapon', shield: 'shield', torch: 'shield', body: 'body', head: 'head', hands: 'hands', legs: 'legs', charm: 'charm' };
 // the places armour is worn. A save from before there were four has the body's alone, and nothing on the rest
+// ---- embers, and what they feed (backlog 1.13; his "All as picked" of 15 Dec 2026)
+/* A thing with a `charge` row is warm until the blows it lands have run it down, and then it is cold. `S.c.warm[id]` is
+   the blows it has left, kept with the character; a thing with no number there has not been used and is full. Warm, it
+   does its `dmg`, and what that is over `charge.cold` is the word's harm (game/combat.js, strike); cold, it does
+   `charge.cold` and all of it is its hand's kind. Coming in through the North Door makes it full again, for nothing and
+   with nothing said (rekindle; game/play.js), and an ember gives back a third. Each change is one of the named acts
+   below. The 60 blows, the third, an ember's worth and the drops' chances (actors/foes.js) are first guesses */
+const fullOf = (id) => (ITEMS[id] && ITEMS[id].charge ? ITEMS[id].charge.full : 0);
+export const blowsLeft = (id) => { const f = fullOf(id), v = S.c.warm ? S.c.warm[id] : undefined; return !f ? 0 : typeof v === 'number' ? Math.min(Math.max(v, 0), f) : f; };
+export const warmth = (id) => (fullOf(id) ? blowsLeft(id) / fullOf(id) : 0);
+// what a weapon does as it is now, and the part of that which is the word's
+export const dmgOf = (id) => { const it = ITEMS[id]; return !it ? FIST : it.charge && blowsLeft(id) <= 0 ? it.charge.cold : it.dmg; };
+export const wordPart = (id) => { const it = ITEMS[id]; return it && it.charge && blowsLeft(id) > 0 ? (it.dmg - it.charge.cold) / it.dmg : 0; };
+// a blow of it landed
+export function cool(id, n = 1) {
+  const was = blowsLeft(id); if (was <= 0) return false;
+  (S.c.warm || (S.c.warm = {}))[id] = Math.max(0, was - n); recalc();
+  if (was - n <= 0) { G.emit('note', ITEMS[id].charge.spent); G.emit('inv'); }
+  return true;
+}
+// it is fed by so many blows, or to the full when no number is given; false if it holds no charge or is full already
+export function feed(id, n) {
+  const f = fullOf(id), was = blowsLeft(id); if (!f || was >= f) return false;
+  (S.c.warm || (S.c.warm = {}))[id] = Math.min(f, was + (n === undefined ? f : n)); recalc(); G.emit('inv'); return true;
+}
+export function rekindle() { for (const [id] of [...S.c.inv]) feed(id); }
+// what an ember would feed: the thing in the hand if it holds a charge, or else the first such thing carried
+export const fedBy = () => { const w = S.c.equip.weapon; return fullOf(w) ? w : (S.c.inv.find((q) => fullOf(q[0])) || [null])[0]; };
+
 export const WORN = ['body', 'head', 'hands', 'legs'];
 export const wearing = () => WORN.map((s) => ITEMS[S.c.equip[s]]).filter(Boolean);
 /* where a thing goes on you (a torch in the shield's place), and what a body looks like in a set of things (`equip`, as
@@ -189,6 +221,8 @@ export function useItem(id) {
     take(id, 1); say(it.type === 'potion' ? 'potion' : 'pickup'); G.fx?.heal(p); return true;
   }
   if (it.type === 'book') { S.c.read[id] = true; G.emit('read', it); return true; }
+  /* an ember feeds what holds a charge; with nothing to feed, or that thing full, it stays in the pack */
+  if (it.feeds) { const t = fedBy(); if (!t || !feed(t, Math.round(fullOf(t) * it.feeds))) { say('deny'); return false; } take(id, 1); say('pickup'); return true; }
   return equip(id);
 }
 export const price = (id, selling) => {
@@ -205,7 +239,9 @@ export function recalc(look) {
   p.stamMax = 100 + c.bonus.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
   p.mpMax = 40 + c.bonus.mp + (perk('arcana', 75) ? 20 : 0);
   if (p.hpMax > hp0) p.hp += p.hpMax - hp0; p.hp = Math.min(p.hp, p.hpMax);
-  p.power = (w ? w.dmg : FIST) * harmK(skill(weaponSkill()));
+  p.power = (w ? dmgOf(c.equip.weapon) : FIST) * harmK(skill(weaponSkill()));
+  /* a warm thing in the hand: how much of its harm is the word's, and how warm it is, 0 to 1 (for whoever draws it) */
+  p.wordPart = w ? wordPart(c.equip.weapon) : 0; p.warmth = w ? warmth(c.equip.weapon) : 0;
   p.postK = (w && w.post || 1);
   p.hand = handOf(w);
   /* a thing that takes both hands leaves the shield slung: it stops nothing, and the hand's own guard stands */

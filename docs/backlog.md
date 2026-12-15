@@ -235,7 +235,7 @@ learnt there is reused by every later region.
   fed at a carving inside a gate, or anywhere with an **ember**, which a gate's creatures usually leave (the canon already
   has one: the Mark is a carved bone from a creature's seam). The Warden's Brand is the first such thing. A plain staff or
   wand holds no charge (his C12 A). Guard rails, since he dislikes chores: a full charge lasts a floor of a gate, the gate
-  feeds it for nothing, and embers are common where the fighting is. Numbers by play.
+  feeds it for nothing, and embers are common where the fighting is. Numbers by play. The systems' half is in, Session 3253 (his "All as picked" of 15 Dec): the Brand is warm for 60 blows that land (27, of which 6 are the word's) and then cold (21); the North Door fills it; an Ember gives back a third; the dead and the Wraiths leave one two times in three, the Warden three; a clearing leaves about ten, which may be too many. Owed [bodies]: the script's glow on the blade, bright by `player.warmth` (0 to 1) and dark when cold; nothing draws one today.
 
 ### Stage 2 — The vale: other ways through
 - **2.1 Sneaking.** [systems] Crouch; sight, hearing and light; a blow from hiding. Crouched, cover close by hides you.

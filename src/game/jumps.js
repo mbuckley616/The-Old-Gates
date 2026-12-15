@@ -43,7 +43,7 @@ function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('str
 // has heard Edna out and dressed for the keeper
 function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); give('draught', 1, true); earn(30, true); hand(32, 18, 18, 18, 5, 30, 10); }
 // the keeper is down and the ring is under the hand
-function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); earn(120, true); }
+function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); give('ember', 3, true); earn(120, true); }
 
 // one rise short of a level, and one jump short of that rise; an axe in the pack, for the skill a sword does not teach
 function oneShort() { blooded(); give('wood_axe', 1, true); S.c.marks = levelCost(S.c.level) - 1; const a = S.c.skills.acrobatics; a[1] = need(a[0]) - 0.3; }

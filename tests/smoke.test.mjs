@@ -688,12 +688,14 @@ try {
   // the last swing has to finish before the door's prompt shows: the scan waits for the player to be moving again
   const hall = await page.evaluate(() => {
     G.noDraw = true; const p = G.player; p.hp = p.hpMax;
+    /* a Brand gone cold is carried in, in the pack: coming in through the door is what feeds it (backlog 1.13) */
+    G.S.c.inv.push(['warden_brand', 1]); G.S.c.warm.warden_brand = 0;
     G.run(60, 1 / 30); G.go(60, -462, 0); G.run(30, 1 / 30); const prompt = G.prompt && G.prompt.label; G.tap('interact'); G.run(120, 1 / 30);
-    const zone = G.zone, f = G.foes.find((x) => x.id === 'hall:0'); G.go(f.pos.x, f.pos.z + 6, 0); G.run(60, 1 / 60);
+    const zone = G.zone, f = G.foes.find((x) => x.id === 'hall:0'), warm = G.S.c.warm.warden_brand; G.go(f.pos.x, f.pos.z + 6, 0); G.run(60, 1 / 60);
     const r = G.bot('hall:0', 60, 0.8);
-    return { prompt, zone, dead: r.foeDead, n: G.S.c.quests.first_blood.n };
+    return { prompt, zone, dead: r.foeDead, n: G.S.c.quests.first_blood.n, warm };
   });
-  t.check('the North Door opens on the nave, and the dead count', hall.zone === 'gate' && hall.dead && hall.n === 1, JSON.stringify(hall));
+  t.check('the North Door opens on the nave, and the dead count; a Brand gone cold is warm again for coming in through it', hall.zone === 'gate' && hall.dead && hall.n === 1 && hall.warm === 60, JSON.stringify(hall));
 
   // the Wraith's own fight (1.11; the list he passed on 14 Dec 2026): it keeps its distance and throws the ember, and its
   // claws are for one who has closed with it. One Wraith is stood on the open floor inside the door, the rest of the
@@ -727,15 +729,45 @@ try {
     wraith.picks === 'claws,none,wr_ember,none' && wraith.voice === 'wraith_wail,wraith_sigh,ember_gather,ember_throw' && wraith.stood.flew && wraith.stood.lit && wraith.stood.harm > 4 && wraith.stood.left === 0
     && wraith.ran.flew && wraith.ran.harm === 0 && wraith.guarded.harm < wraith.stood.harm / 2 && wraith.guarded.paid && wraith.near >= 7.5 && wraith.near < 10 && wraith.far <= 12.6 && wraith.far > 7 && wraith.back, JSON.stringify(wraith));
 
+  // embers, and what they feed (1.13; his "All as picked" of 15 Dec 2026). Plain blows by the resolver itself, forty of
+  // each at Blade 50: warm, the Brand does its 27 and the 6 over the longsword's 21 are the word's, of which the dead take
+  // half as much again where they take half of an edge (and their mail a tenth of both); cold, it is the longsword
+  const embers = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), C = await import('/src/game/combat.js');
+    const p = G.player, c = St.S.c, B = 'warden_brand', out = {}, keep = JSON.stringify({ skills: c.skills, marks: c.marks, pending: c.pending, level: c.level }), wore = c.equip.weapon, had = St.count('ember');
+    const dead = G.foes.find((x) => x.type === 'dead' && !x.dead), wolf = G.foes.find((x) => x.type === 'wolf' && !x.dead), notes = []; let hear = true; G.on('note', (t) => { if (hear) notes.push(t); });
+    St.equip(B);
+    const hit = (f, d) => { c.skills.blade = [50, 0]; St.recalc(); f.hp = 1e6; f.iframe = false; f.block = false; C.strike(p, f, { name: 'plain', dmg: 1, post: 0, ...d }, { n: ++p.swingN, charge: 1 }, f.pos.clone()); return 1e6 - f.hp; };
+    const mean = (f, left) => { let s = 0; for (let i = 0; i < 40; i++) { c.warm[B] = left; s += hit(f); } return +(s / 40).toFixed(1); };
+    out.harm = [mean(dead, 60), mean(dead, 0), mean(wolf, 60), mean(wolf, 0)];
+    /* a blow that lands runs it down by one; what is cast, shot or spoken does not; the last one is said, once */
+    c.warm[B] = 2; hit(wolf, { spell: true }); hit(wolf, { shot: true }); hit(wolf, { shot: true, word: true }); out.cast = St.blowsLeft(B);
+    hit(wolf); out.one = St.blowsLeft(B) + ' ' + Math.round(p.power); hit(wolf); hit(wolf); out.spent = St.blowsLeft(B) + ' ' + Math.round(p.power) + ' ' + notes.filter((x) => x === 'The Brand has gone cold.').length;
+    /* the pack says which it is, and an ember names what it feeds */
+    const row = (id) => { G.Panels.open('inventory'); G.run(4, 1 / 60); const r = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === id).pop(); if (r) r.click(); G.run(4, 1 / 60); const b = [...document.querySelectorAll('.pn-acts button')].filter((e) => e.offsetParent)[0]; const s = [...document.querySelectorAll('.pn-stats > *')].filter((e) => e.offsetParent).map((e) => e.children[0].textContent + ' ' + e.children[1].textContent).join(', ') + ' / ' + (b ? b.textContent + (b.disabled ? ' (dead)' : '') : 'no button'); G.Panels.close(); G.run(2, 1 / 60); return s; };
+    St.give('ember', 2, true); out.cold = row(B).split(', ').slice(0, 3).join(', '); out.ember = row('ember').split(' / ')[1];
+    /* an ember gives back a third and is spent; a full Brand takes none; with no such thing carried it does nothing */
+    out.fed = St.useItem('ember') + ' ' + St.blowsLeft(B) + ' ' + (St.count('ember') - had); c.warm[B] = 60; out.full = St.useItem('ember') + ' ' + (St.count('ember') - had) + ' ' + row('ember').split(' / ')[1];
+    c.inv.splice(c.inv.findIndex((q) => q[0] === B), 1); c.equip.weapon = wore; out.none = St.useItem('ember') + ' ' + row('ember').split(' / ')[1]; c.inv.push([B, 1]);
+    /* as it was, but for the Brand in the pack with thirteen blows left: the save below must bring that back */
+    hear = false; St.take('ember', St.count('ember') - had); Object.assign(c, JSON.parse(keep)); c.warm[B] = 13; St.recalc(true);
+    for (const f of [dead, wolf]) { f.hp = f.hpMax; f.post = 0; f.reset(); } p.hp = p.hpMax; G.run(10, 1 / 60);
+    out.back = c.equip.weapon === wore && St.count('ember') === had; out.errs = G.errs.length; return out;
+  });
+  t.check('the Warden’s Brand is warm for sixty blows that land and then cold: warm, 27 of which 6 are the word’s, so the dead take 17.6 of it and a wolf 27; cold, the longsword’s 21, 9.5 and 21; a cast or a shot runs nothing down; its going cold is said once; the pack says which it is; an ember gives back a third and is spent, and a full Brand, or none, takes no ember',
+    Math.abs(embers.harm[0] - 17.55) < 0.6 && Math.abs(embers.harm[1] - 9.45) < 0.4 && Math.abs(embers.harm[2] - 27) < 0.8 && Math.abs(embers.harm[3] - 21) < 0.7
+    && embers.cast === 2 && embers.one === '1 27' && embers.spent === '0 21 1' && embers.cold === 'Damage 21, In your hand 21 (Blade 50), The script cold' && embers.ember === 'Feed the Brand'
+    && embers.fed === 'true 20 1' && embers.full === 'false 1 Feed the Brand (dead)' && embers.none === 'false no button' && embers.back && embers.errs === 0, JSON.stringify(embers));
+
   await page.evaluate(() => { G.Save.write(); });
   await game.reload();
   const cont = await page.evaluate(() => {
     G.manual = true; G.testing = true; G.noDraw = true;
     const b = [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue'); if (!b || b.hidden) return { button: false };
     b.click(); G.run(90, 1 / 30);
-    return { button: true, started: G.started, zone: G.zone, n: G.S.c.quests.first_blood && G.S.c.quests.first_blood.n, errs: G.errs };
+    return { button: true, started: G.started, zone: G.zone, n: G.S.c.quests.first_blood && G.S.c.quests.first_blood.n, warm: G.S.c.warm && G.S.c.warm.warden_brand, errs: G.errs };
   });
-  t.check('a save is taken up again where it was left', cont.button && cont.started && cont.zone === 'gate' && cont.n === 1, JSON.stringify(cont));
+  t.check('a save is taken up again where it was left, and a Brand has the blows it had left', cont.button && cont.started && cont.zone === 'gate' && cont.n === 1 && cont.warm === 13, JSON.stringify(cont));
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));
