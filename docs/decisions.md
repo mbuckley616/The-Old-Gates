@@ -5,6 +5,15 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The gate's foe is placed as drawn; the North Door in carved stone looks right (his taps, 2026-12-14 UTC)
+**The question.** DECISION #2656 (Session 3226; card `decisions/2656`): the gate's foe, drawn a third time from his C on #2645. The card's options: **A** "As drawn now", its note "Two of them in the nave, with a jump-in. How it fights is the systems builder's." (picked); **B** "Closer still: draw again", its note "Strands that fork and curl like roots, and the hood gone for a skull in long pale hair."; **C** "Something else", its note "Say what in the note." Its name was left to the note.
+
+Michael: **A**, "As drawn now" (2026-12-14, 22:56:26 UTC, a tap, no note). Its name he gave in chat a few minutes later, "Wraith" (recorded below by the local session).
+
+Michael: **Looks right**, no note (2026-12-14, 22:56:55 UTC, card `looks/3228-north-door`). The North Door made pale carved stone with glowing script, Session 3228. It stands as built.
+
+*Built from them:* Session 3238 places two Wraiths in the nave (`wraith:0`, `wraith:1`; kind `wraith` in `actors/foes.js`), each floating 0.9 m up in its animator, with jump `wraith`. How a Wraith fights is a stand-in (the Uncleared's numbers, with its claws) until the systems half of 1.11 is built. #2656 is closed with a comment; both cards are set done.
+
 ### The local builder works a standing queue and never stops for an answer; the places builder runs six times a day (his words in chat, 2026-12-14 UTC)
 **The question.** His own, in chat, at about 23:04 UTC. The keeper gave him three ways to move faster and asked which.
 

@@ -95,6 +95,10 @@ export class HumanAnim {
        lies, which way it is drawn, and where the fist's middle is from the wrist, all in the body's own space */
     this.draw = 0; this.grip = 0; this.turn = 0; this.fresh = true; this.hilt = new V3(-0.18, 1.03, 0.03); this.hdir = new V3(0, -1, 0); this.hout = new V3(); this.goff = new V3(); this.rel = new QT(); this.relOn = false;
     this.out = { twist: 0, lean: 0, crouch: 0 };
+    /* float: a body that hangs that many metres over the ground it stands on and does not walk it (the gate's Wraith,
+       backlog 1.11): the whole of it is raised, it rises and falls a little with its breath, and its hips are not held
+       to what its legs could reach (it has none drawn) */
+    this.float = o.float || 0;
   }
   // what the right hand holds, and what the left: a shield on the forearm, or a torch in the fist
   hold(item, off) {
@@ -205,7 +209,7 @@ export class HumanAnim {
       this.rag.step(dt, s); this.lastMode = 'dead'; return;
     }
     this.rag = null;
-    root.position.set(s.x, s.y, s.z); root.rotation.y = s.yaw;
+    root.position.set(s.x, s.y + (this.float ? (this.float + Math.sin(this.t * 1.3) * 0.03) * sc : 0), s.z); root.rotation.y = s.yaw;
     const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw);
     const v = Math.hypot(s.vx, s.vz) / sc, vf = (-s.vx * sy - s.vz * cy) / sc, vs = (s.vx * cy - s.vz * sy) / sc;
     if (this.lastYaw === null) this.lastYaw = s.yaw;
@@ -369,7 +373,7 @@ export class HumanAnim {
     // ---- hips and spine
     const stride = -Math.sin(ph) * (0.1 + 0.07 * run) * sat(v / 1.5) * (1 - this.gl), bobA = Math.min(0.012 + 0.009 * v, 0.055) * sat(v / 0.8);
     let hy = hipsY - C.crouch - bobA * Math.cos(TAU * 2 * (this.phase - duty / 2)) + breath * 0.3;
-    if (mode === 'move' || mode === 'stagger') hy = Math.max(Math.min(hy, reach), hy - 0.17);
+    if ((mode === 'move' || mode === 'stagger') && !this.float) hy = Math.max(Math.min(hy, reach), hy - 0.17);
     this.hy = this.hy ? damp(this.hy, hy, mode === 'roll' ? 60 : 22, dt) : hy;
     const gl = this.gl, bank = clamp(-this.yawRate * v * 0.014, -0.28, 0.28) * (1 - gl), lean = C.lean;
     b.hips.position.set(Math.sin(ph) * 0.018 * sat(v) - this.flx * 0.25, this.hy, -this.flz * 0.25 + lean * 0.12);
