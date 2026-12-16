@@ -98,16 +98,21 @@ export const HUD = {
     this.talk.classList.add('on'); this.tOpts.classList.remove('show');
   },
   // lines on black before the world: resolves when they have been read
-  showIntro(lines, done) {
+  /* `hold`: the lines go by themselves that many seconds after the last has arrived, and nothing asks for a key (his
+     "keep the one line" of 16 Dec 2026: one line, which fades in and out as you open your eyes). A key, a click or the
+     pad's A still sends them on early. Counted in `update`, on the frame's own clock, not by a timer */
+  showIntro(lines, done, hold = 0) {
     const I = this.intro; I.innerHTML = ''; I.classList.add('on');
     lines.forEach((l, i) => { const p = el('p', '', I, l); setTimeout(() => p.classList.add('in'), 500 + i * 1900); });
-    const k = el('small', '', I, 'press any key'); setTimeout(() => k.classList.add('in'), 600 + lines.length * 1900);
+    if (!hold) { const k = el('small', '', I, 'press any key'); setTimeout(() => k.classList.add('in'), 600 + lines.length * 1900); }
     let ended = false;
-    const end = () => { if (ended) return; ended = true; this.introPad = null; removeEventListener('keydown', key); I.removeEventListener('click', end); I.classList.add('out'); setTimeout(() => { I.classList.remove('on', 'out'); I.innerHTML = ''; }, 1500); done(); };
+    this.introT = hold ? 0.5 + (lines.length - 1) * 1.9 + 1.6 + hold : 0;
+    const end = () => { if (ended) return; ended = true; this.introPad = null; this.introT = 0; this.introEnd = null; removeEventListener('keydown', key); I.removeEventListener('click', end); I.classList.add('out'); setTimeout(() => { I.classList.remove('on', 'out'); I.innerHTML = ''; }, 1500); done(); };
     const key = (e) => { if (performance.now() - t0 > 900) { e.preventDefault(); end(); } }, t0 = performance.now();
     addEventListener('keydown', key); I.addEventListener('click', end);
     /* and a pad's A or X is any key (update) */
     this.introPad = () => { if (performance.now() - t0 > 900) end(); };
+    this.introEnd = end;
   },
   /* E, or the pad's A, while the words are still arriving: they are all there at once, and the answers with them. (It
      used to stop the writing-out where it stood: a line left half said and its answers left faint. Found and mended in
@@ -135,6 +140,7 @@ export const HUD = {
   update(dt) {
     const p = G.player, cam = G.camera, on = G.started && !G.cinematic && !G.opening && !Talk.id;
     this.padTalk();
+    if (this.introT > 0 && !G.paused) { this.introT -= dt; if (this.introT <= 0 && this.introEnd) this.introEnd(); }
     set(this.root, 'opacity', on ? '1' : '0'); if (!G.started) return;
     // ---- bars
     const B = this.bars, vals = { hp: [p.hp, p.hpMax], st: [p.stam, p.stamMax], mp: [p.mp, p.mpMax] };

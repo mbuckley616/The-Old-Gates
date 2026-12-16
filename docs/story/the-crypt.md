@@ -1,6 +1,7 @@
 # The crypt: where you wake, and where the game teaches you
 
-**A plan for Michael to approve. Nothing here is built.** He chose the small dungeon on 16 Dec 2026: "Let's do the
+**Approved by Michael, 16 Dec 2026: "Build the crypt as written, keep the one line."** What is built of it so far is
+at the foot of this page. He chose the small dungeon the same day: "Let's do the
 small dungeon, write the room-by-room plan. And propose something to do with the text." It follows
 [the opening](the-opening.md): you step off the glass, and this is where you wake.
 
@@ -90,6 +91,9 @@ The other ways, for comparison: **cut all three** (cleanest, but loses the knigh
 A third indoor area beside the valley and the dungeon, built by hand: about five or six sessions. Roughly two for the
 rooms and their light, two for the teaching, the weak dead and dying inside, one to join New Game to the glass to the
 crypt, one for what a playtest finds. Each room gets its own jump link.
+
+## What is built
+- The text: one line, by weapon, which fades by itself (Session 3274).
 
 ## Still open, and not part of this
 - Where the five favoured skills are chosen once New Game starts on the glass. Today's character sheet holds them.

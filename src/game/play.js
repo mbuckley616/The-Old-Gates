@@ -197,6 +197,8 @@ const WAKE = {
   /* the wand's: "The healer's" (his answer of 15 Dec 2026, out of four put to him) */
   wand: 'Stone under your back. A wand laid along your arm, the way they lay a healer’s.',
 };
+/* how long the line stands once it has arrived, in seconds: a first guess */
+const WAKE_HOLD = 4;
 // `make` is what the sheet chose, { name, laid, majors }, or a name alone (the slice's character by that name)
 export function startNew(make) {
   const m = typeof make === 'string' ? { name: make } : make || {};
@@ -204,12 +206,16 @@ export function startNew(make) {
   /* (from a jump-in, the opening's, there is nothing of the player's in the rows to set aside: they are the jump's own) */
   timers.length = 0; newGame(m); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.setAside(); apply();
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
-  G.hud.showIntro(['You do not remember lying down.', S.c.laid in WAKE ? WAKE[S.c.laid] : WAKE.sword, 'The door of the crypt stands open on morning.'].filter(Boolean), () => {
+  /* one line, the one that is by what was laid on you, and it goes by itself (his "keep the one line" of 16 Dec 2026,
+     on docs/story/the-crypt.md). There were three and a key to press: "You do not remember lying down." before it, which
+     the fall from the glass now says, and "The door of the crypt stands open on morning." after it, which stops being
+     true once the door is yours to open */
+  G.hud.showIntro([S.c.laid in WAKE ? WAKE[S.c.laid] : WAKE.sword], () => {
     G.cinematic = false; G.control = true; fadeTo(0, 2.6); Input.capture();
     after(1.2, () => G.emit('banner', 'The Old Gates', 'Ashenmoor Vale'));
     after(6.5, () => setStage('out_of_dark', 10));
     after(11, () => { G.hud.hintT = 24; });
-  });
+  }, WAKE_HOLD);
 }
 export function continueGame() {
   if (!Save.read()) return false;

@@ -229,11 +229,14 @@ try {
     p.pos.set(GLASS.x, p.pos.y, GLASS.z - GLASS.r - 0.8); G.run(90, 1 / 30);
     const c = G.S.c;
     out.woke = [!!G.opening, c.name, c.laid, c.want, c.equip.weapon, c.majors.includes('bow'), (c.inv.find((q) => q[0] === 'arrow') || [])[1], Math.hypot(p.pos.x - 6, p.pos.z - 540) < 30, p.grounded, !p.dead, G.sky.dome.visible, G.Zones.vale.floors.length === floors, document.querySelector('.intro').classList.contains('on')].join();
-    document.querySelector('.intro').click(); G.run(30, 1 / 30);
+    /* one line, the bow's, with nothing asking for a key; and it goes by itself (4 s after it has arrived) */
+    const I = document.querySelector('.intro'); out.line = [...I.querySelectorAll('p')].map((x) => x.textContent).join('|') + (I.querySelector('small') ? ' key' : '');
+    G.run(100, 1 / 30); out.held = G.control; G.run(120, 1 / 30); out.gone = G.control && G.hud.root.style.opacity === '1';
     return out;
   });
-  t.check('the opening: the glass and its rim hold you, a thing is taken, a name and a want are written, and stepping off is a new game by the crypt made of them',
-    op.glass === 'glass,true,true,,0,false' && op.rim && op.took === 'picked worn_bow' && op.asked === 'name want go' && op.woke === 'false,Maren,bow,breakfast,worn_bow,true,20,true,true,true,true,true,true', JSON.stringify(op));
+  t.check('the opening: the glass and its rim hold you, a thing is taken, a name and a want are written, and stepping off is a new game by the crypt made of them, which begins on one line that goes by itself',
+    op.glass === 'glass,true,true,,0,false' && op.rim && op.took === 'picked worn_bow' && op.asked === 'name want go' && op.woke === 'false,Maren,bow,breakfast,worn_bow,true,20,true,true,true,true,true,true'
+    && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.gone === true, JSON.stringify(op));
 
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
