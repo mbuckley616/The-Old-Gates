@@ -16,7 +16,7 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
 import { S, give, earn, flag } from '../game/state.js';
 import { SITES, HALL, tierAt } from '../world/layout.js';
 
-const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3();
 // who a foe goes for. Alone, that is you.
 export const targetOf = (e) => { const p = G.player; return p && !p.dead && p.zone === e.zone ? p : null; };
 const tokens = new Set();
@@ -245,6 +245,19 @@ const QUAKE = { name: 'quake', dmg: 0.8, post: 1.6, big: true, ground: true, sto
    it has none in reach, the blow that is in reach is held deeper and lands as an outlaw's chop does beside its cut:
    one and a half blows' harm and 1.8 of the weight, or 15% over its own where that is more. First guesses, both */
 const HEAVY = 0.25, held = new Map();
+/* A foe that cannot come at its mark (Session 3255; the keeper wedged on a brazier while an archer stood in the aisle).
+   Its way is shut when something solid stands between it and its mark, so that a body of its width cannot go straight
+   there: a blow that misses on open floor is only a miss, and counts for nothing here. Its longest reach first: once
+   a blow of its has touched nothing with its way shut and the mark has not moved, or it has tried `soon` seconds to
+   come nearer with something solid before it, it throws a blow that reaches from where it stands, if it has one (the
+   keeper's slam: its wave through the floor starts `blade` metres before its feet at a man's size). It is balked
+   after `clock` seconds of trying to come nearer with something solid before it and not `room` metres made, or after
+   `blows` blows running that touched nothing, its way shut at each, while the mark stood within `stood` metres of one
+   place. Balked, it draws off: home, mending `mend` of
+   itself a second, which is four times what one drawn past its leash mends (an outlaw walking home under arrows was
+   shot down in the back). It is not drawn again while its mark stands within `left` metres of where it stood, nor
+   before it is whole; a blow by hand brings it round at once. First guesses, every one */
+const BALK = { clock: 6, soon: 2, blows: 3, room: 1, stood: 1.5, left: 3, blade: 1.64, mend: 1 };
 const heavyOf = (m) => { if (!held.has(m)) held.set(m, { ...m, of: m, heavy: true, big: true, dmg: Math.max(1.5, m.dmg * 1.15), post: Math.max(1.8, m.post * 1.15) }); return held.get(m); };
 /* seconds until a blow's hit begins, the stretch a heavy one is held through counted at its own pace */
 const toHit = (a, rate) => { const h = a.hold; let s = a.def.hit[0] - a.t; if (h && a.t < h[1]) s += (h[1] - Math.max(a.t, h[0])) * (1 / h[2] - 1); return s / rate; };
@@ -297,7 +310,7 @@ export class Foe extends Actor {
     /* its turns: when it first looks up, which way it circles and for how long, where it wanders. One stream a foe and a
        day, so the same fight begun the same way goes the same way (the measuring run repeats, and a host could send it) */
     const T = this.turns = rng('turn:' + o.id + ':' + S.w.day);
-    this.ai = 'idle'; this.aiT = T() * 3; this.cool = 0; this.strafe = T() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false;
+    this.ai = 'idle'; this.aiT = T() * 3; this.cool = 0; this.strafe = T() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false; this.balk = 0; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; this.lost = null; this.off = false;
     this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     /* a heavy blow's wind-up is a second, or the longest of the kind's ordinary blows at close quarters and 0.35 s
@@ -329,16 +342,20 @@ export class Foe extends Actor {
   distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
   token() { if (tokens.has(this)) return true; if (tokens.size >= (this.boss ? 1 : 2)) return false; tokens.add(this); return true; }
   release() { tokens.delete(this); }
-  aggro(quiet) {
+  aggro(quiet, hand) {
     /* game does not turn on you: it bolts, and the rest of the herd with it */
     if (this.k.prey) { if (this.dead || this.ai === 'flee') return; this.ai = 'flee'; this.aiT = 0; this.goal = null; if (!quiet) for (const o of G.foes) if (o !== this && o.type === this.type && o.zone === this.zone && this.dist(o) < 20) o.aggro(true); return; }
     if (this.ai === 'fight' || this.dead) return;
+    /* one that has drawn off is not drawn back by a mark still standing where it could not be come at, nor before it
+       is whole: an arrow from that place is not answered. A blow by hand is (`hand`) */
+    if (this.off && !hand && (this.shy(targetOf(this)) || this.hp < this.hpMax)) return;
+    this.off = false; this.lost = null; this.unbalk();
     this.ai = 'fight'; this.cool = this.woke ? 0.4 : this.k.idle === 'kneel' ? 1.5 : 0.7; this.woke = true; this.aiT = 0;
     if (this.k.voice) say(this.k.voice, this.pos, quiet ? 0.5 : 1);
     if (this.boss) { G.boss = this; G.emit('boss', this); }
     if (!quiet) for (const o of G.foes) if (o !== this && !o.dead && o.zone === this.zone && o.ai !== 'fight' && this.dist(o) < 15 && o.kind === this.kind) o.aggro(true);
   }
-  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.hpShown = G.t; if (this.mode === 'hurt') this.release(); this.aggro(); if (this.k.cry) say(this.k.cry, this.pos, 0.7); }
+  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.hpShown = G.t; if (this.mode === 'hurt') this.release(); this.aggro(false, !(def.shot || def.spell || def.word)); if (this.k.cry) say(this.k.cry, this.pos, 0.7); }
   onStagger(dur) { super.onStagger(dur); this.release(); this.riposted = false; this.hpShown = G.t; }
   onParried(by) { super.onParried(by); this.release(); this.hpShown = G.t; this.cool = 0.6; }
   onDie(from, kx, kz) {
@@ -356,7 +373,7 @@ export class Foe extends Actor {
     const a = this.anim, hit = a.blade && a.blade(_a, _a) ? _a : _a.set(this.pos.x + this.fx * 3, this.pos.y, this.pos.z + this.fz * 3);
     const y = Zones[this.zone].groundAt(hit.x, hit.z, this.pos.y + 1);
     G.fx?.ring(hit.x, y, hit.z, def.quake, 0xffa050, 0.55); say('boss_slam', hit); G.cam.shake(0.55);
-    blast(this, hit.x, hit.z, def.quake, QUAKE);
+    const n = blast(this, hit.x, hit.z, def.quake, QUAKE); if (this.act) this.act.waved = n > 0;
   }
   // an arrow at where its mark stands as the string is let go: one that keeps moving is missed, one that stands is not
   /* an ember leaves the hand that threw it, and is aimed `lead` of the way to where a mark that keeps its pace will be */
@@ -379,6 +396,10 @@ export class Foe extends Actor {
     return a;
   }
   pickMove(d, tg) {
+    /* its longest reach: its last blow touched nothing with its way shut, the mark stands where it stood and the way
+       is shut still; or it has pressed on something solid a while. And it has a blow that reaches from where it stands */
+    const st = this.stood;
+    if (this.balk > BALK.soon || (this.whiffs && st && Math.hypot(tg.pos.x - st.x, tg.pos.z - st.z) < BALK.stood && this.shut(tg))) { const far = this.reaching(d, tg); if (far) return far; }
     const R = rng('ai:' + this.id + ':' + this.swingN), reach = d - tg.radius;
     /* heavy or not is a roll on the foe and the blow's count, never two running: the same fight goes the same way */
     const heavy = this.heavies && !this.lastHeavy && rng('heavy:' + this.id + ':' + this.swingN).chance(HEAVY);
@@ -444,7 +465,7 @@ export class Foe extends Actor {
       const alive = this.runMove(dt);
       if (df.loose && !a.fired && a.t >= df.loose) { a.fired = true; this.shoot(tg, df); }
       if (df.quake && !a.quaked && a.t >= df.hit[1]) { a.quaked = true; this.quake(df); }
-      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (df.gapK || 1) * (this.rate > 1 ? 0.7 : 1); this.last = df.of || df; this.mode = 'move'; }
+      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (df.gapK || 1) * (this.rate > 1 ? 0.7 : 1); this.last = df.of || df; this.mode = 'move'; this.swung(a, tg); }
     } else if (this.ai === 'idle') {
       this.idle(dt);
       if (tg && d < this.sight) {
@@ -457,17 +478,27 @@ export class Foe extends Actor {
       if (!tg || d > 60 || this.aiT > 9) this.ai = 'return';
       else this.steer(this.pos.x + (this.pos.x - tg.pos.x) / (d || 1) * 8, this.pos.z + (this.pos.z - tg.pos.z) / (d || 1) * 8, k.run, dt);
     } else if (this.ai === 'return') {
-      const l = this.steer(this.home.x, this.home.z, k.walk * 1.7, dt); this.hp = Math.min(this.hpMax, this.hp + this.hpMax * 0.25 * dt);
-      if (l < 1.2) { this.ai = 'idle'; this.yaw = this.home.yaw; this.woke = false; }
-      else if (tg && d < this.sight * 0.55 && this.distHome() < this.leash * 0.5) this.aggro(true);
+      /* one that drew off stands at home, turned to its mark and mending, for as long as the mark keeps the place it
+         could not be come at; and it neither settles nor comes again before it is whole. Once the mark has left that
+         place it comes again from wherever it is, as one still in the fight would */
+      const shy = this.shy(tg), whole = !this.off || this.hp >= this.hpMax; let l = this.distHome();
+      if (l >= 1.2 || !shy) l = this.steer(this.home.x, this.home.z, k.walk * 1.7, dt);
+      else { this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt); this.yaw = dampAngle(this.yaw, this.yawTo(tg), this.turn, dt); }
+      this.hp = Math.min(this.hpMax, this.hp + this.hpMax * (this.off ? BALK.mend : 0.25) * dt);
+      if (this.off && !shy && whole && tg && d < this.sight * 2.8) this.aggro(true);
+      else if (l < 1.2) { if (!shy && whole) { this.ai = 'idle'; this.off = false; this.yaw = this.home.yaw; this.woke = false; } }
+      else if (tg && !shy && whole && d < this.sight * 0.55 && this.distHome() < this.leash * 0.5) this.aggro(true);
     } else if (!tg || this.distHome() > this.leash || d > this.sight * 2.8) { this.ai = 'return'; this.release(); if (G.boss === this) G.boss = null; }
     else {
       const want = this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
       this.yaw = dampAngle(this.yaw, want, this.turn, dt);
       /* one who shoots looks, four times a second, whether there is a clear line to its mark */
       const rg = k.ranged; if (rg) { this.seeT -= dt; if (this.seeT <= 0) { this.seeT = 0.25; this.clear = Zones[this.zone].sight(this.pos.x, this.pos.y + 1.45, this.pos.z, tg.pos.x, tg.pos.y + 1.2, tg.pos.z); } }
-      const mv = this.cool <= 0 && off < 0.55 && this.aiT > 0.3 && (!rg || this.clear) ? this.pickMove(d, tg) : null;
-      if (mv && this.token()) this.begin(mv, tg, d);
+      /* it cannot come at its mark, and nothing it has reaches: it draws off */
+      if (this.balked) this.drawOff(tg);
+      const mv = !this.balked && this.ai === 'fight' && this.cool <= 0 && off < 0.55 && this.aiT > 0.3 && (!rg || this.clear) ? this.pickMove(d, tg) : null;
+      if (this.ai !== 'fight') { this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt); }
+      else if (mv && this.token()) this.begin(mv, tg, d);
       else {
         // close in; or, waiting a turn, hold off and circle
         const wait = this.cool > 0 || (tokens.size >= (this.boss ? 1 : 2) && !tokens.has(this)), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
@@ -475,6 +506,13 @@ export class Foe extends Actor {
         const f = rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1);
         this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + this.turns() * 2.5; this.strafe = -this.strafe; }
         const sd = wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
+        /* the clock of a way shut: it runs while it tries to come nearer, something solid stands half a metre on toward
+           its mark, and it has not made a metre from where the clock began. A comrade in the way does not count */
+        if (f > 0) {
+          const o = this.pin;
+          if (!o || Math.hypot(this.pos.x - o.x, this.pos.z - o.z) > BALK.room) { this.pin = { x: this.pos.x, z: this.pos.z }; this.balk = 0; }
+          else if (Zones[this.zone].resolve(_a.set(this.pos.x + fx * 0.5, this.pos.y, this.pos.z + fz * 0.5), this.radius * 0.9, this.pos.y, this.height)) { this.balk += dt; if (this.balk >= BALK.clock) this.balked = true; }
+        }
         let vx = (fx * f + fz * -sd) * sp, vz = (fz * f + fx * sd) * sp;
         for (const o of G.foes) { if (o === this || o.dead || o.zone !== this.zone) continue; const ox = this.pos.x - o.pos.x, oz = this.pos.z - o.pos.z, od = Math.hypot(ox, oz), rr = this.radius + o.radius + 0.5; if (od < rr && od > 0.01) { vx += ox / od * (rr - od) * 5; vz += oz / od * (rr - od) * 5; } }
         this.vel.x = damp(this.vel.x, vx, 7, dt); this.vel.z = damp(this.vel.z, vz, 7, dt);
@@ -514,7 +552,34 @@ export class Foe extends Actor {
     if (this.shroud) { this.shroud.floor = this.pos.y; this.shroud.update(dt, G.t); }
   }
   // back to where it started, whole
-  reset() { this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
+  /* a blow that touched its mark, or whose wave through the floor struck it, shows the mark can be come at, and every
+     clock running on that mark starts again: a crowd under a wall that lands one blow in four seconds is still a
+     fight. One that touched nothing, with something solid between it and the mark, while the mark stood where it
+     stood at the last such blow is counted. A shot is neither, and nor is a miss on open floor */
+  swung(a, tg) {
+    if (a.hit.size || a.waved) { for (const o of G.foes) if (o.ai === 'fight' && o.zone === this.zone && (o === this || targetOf(o) === tg)) o.unbalk(); return; }
+    if (a.def.shot || !tg || !this.shut(tg)) return;
+    const s = this.stood;
+    if (s && Math.hypot(tg.pos.x - s.x, tg.pos.z - s.z) < BALK.stood) this.whiffs++; else { this.stood = { x: tg.pos.x, z: tg.pos.z }; this.whiffs = 1; }
+    if (this.whiffs >= BALK.blows) this.balked = true;
+  }
+  unbalk() { this.balk = 0; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; }
+  /* something solid stands between it and its mark: a body of its width cannot go straight there */
+  shut(tg) {
+    const Z = Zones[this.zone], dx = tg.pos.x - this.pos.x, dz = tg.pos.z - this.pos.z, d = Math.hypot(dx, dz), to = d - tg.radius;
+    for (let at = 0.5; at < to; at += 0.5) if (Z.resolve(_s.set(this.pos.x + dx / d * at, this.pos.y, this.pos.z + dz / d * at), this.radius * 0.9, this.pos.y, this.height)) return true;
+    return false;
+  }
+  /* its longest reach from where it stands: a blow whose wave through the floor covers the gap with its step stopped */
+  reaching(d, tg) { return this.moves.find((m) => m.quake && d - tg.radius <= BALK.blade * this.scale + m.quake * 0.9) || null; }
+  /* it gives the fight up and goes home, remembering where its mark stood */
+  drawOff(tg) { this.lost = { x: tg.pos.x, y: tg.pos.y, z: tg.pos.z }; this.off = true; this.unbalk(); this.ai = 'return'; this.release(); if (G.boss === this) G.boss = null; }
+  shy(tg) {
+    const o = this.lost; if (!o) return false;
+    if (tg && Math.hypot(tg.pos.x - o.x, tg.pos.z - o.z) < BALK.left && Math.abs(tg.pos.y - o.y) < 1.5) return true;
+    this.lost = null; return false;
+  }
+  reset() { this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
