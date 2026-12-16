@@ -241,7 +241,7 @@ learnt there is reused by every later region.
 - **2.1 Sneaking.** [systems] Crouch; sight, hearing and light; a blow from hiding. Crouched, cover close by hides you. *Built: the crouch (Ctrl), what a foe sees and hears of one crouched, and the eye under the crosshair, Session 3259; a blow from hiding (three times by hand, twice shot), Session 3260. Owed: the skill, when he has named it.*
 - **2.2 Things that are owned.** [systems] Taking, witnesses, a fine or a chase; a guard follows you indoors. One law in the
   vale, the Crown's captain at the camp. Corwin's strongbox is its first case. Old page: `law-in-three-registers.md`.
-- **2.3 Locks.** [systems] [interface] The picking game, read from the clock and never the frame. Chests and doors by tier.
+- **2.3 Locks.** [systems] [interface] The picking game, read from the clock and never the frame. Chests and doors by tier. *Built: the lock's own game (find the angle; four tiers; no word on its page), Session 3261, reached by `&lock=1` to `4` on any jump-in. Owed: a thing to lock and its prompt, the thing you buy, what an opened lock remembers.*
 - **2.4 More words, and the forms.** [systems] A carving teaches a word, a teacher teaches a form, a spell is one form and one
   or two words. The ring's carving gives a word (Q2); Arcana gives way to the schools. A mage and a fighter both gain by
   it. (The old page's overcasting, health for a word you cannot afford, is dropped on his 7 Dec note.) Old pages: `magic.md`, `words-and-the-mouth.md`.

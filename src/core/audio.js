@@ -525,6 +525,10 @@ def('potion', 0.6, 0.1, (v, t, p) => {
 def('ui_open', 0.3, 0.04, (v, t, p) => rustle(v, t, 5, 0.18, 1800 * p, 4200 * p, 0.3));
 def('ui_close', 0.25, 0.04, (v, t, p) => rustle(v, t, 4, 0.13, 3800 * p, 1700 * p, 0.26));
 def('ui_tick', 0.05, 0.02, (v, t, p) => { hiss(v, t, { f: 3200 * p, q: 3, dur: 0.018, vol: 0.4 }); tone(v, t, { f: 1400 * p, to: 1000, dur: 0.016, vol: 0.05 }); });
+/* the lock's own game (ui/lock.js): the lock meeting its stop, a pick breaking, the bolt going back */
+def('lock_bind', 0.06, 0.02, (v, t, p) => { hiss(v, t, { f: 1900 * p, q: 4, dur: 0.02, vol: 0.45 }); tone(v, t, { f: 520 * p, to: 380, dur: 0.03, vol: 0.1 }); });
+def('lock_snap', 0.25, 0.05, (v, t, p) => { hiss(v, t, { ft: 'highpass', f: 3800, dur: 0.016, vol: 0.5 }); ring(v, t, 2900 * p, [1, 1.47, 2.6], 0.22, 0.06); tone(v, t + 0.01, { f: 900 * p, to: 300, dur: 0.05, vol: 0.16 }); });
+def('lock_open', 0.5, 0.1, (v, t, p) => { tone(v, t, { f: 180 * p, to: 110, dur: 0.09, vol: 0.36 }); hiss(v, t, { buf: 'pink', f: 700 * p, q: 0.8, dur: 0.08, a: 0.01, hump: 1, vol: 0.7 }); ring(v, t + 0.09, 1320 * p, [1, 1.5], 0.3, 0.05); });
 def('ui_page', 0.35, 0.05, (v, t, p) => {
   hiss(v, t, { f: 1500 * p, to: 4000 * p, q: 0.9, dur: 0.22, a: 0.09, hump: 1, vol: 0.3 });
   rustle(v, t + 0.05, 3, 0.16, 2600, 3400, 0.2);

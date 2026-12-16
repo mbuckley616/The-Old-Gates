@@ -21,6 +21,8 @@ G.sheet = (n, cols, fn, crop) => {
   }
 };
 G.unsheet = () => document.getElementById('sheet')?.remove();
+// the lock's own game, until something in the vale is locked: G.pick(tier, picks, id) resolves with what came of it
+G.pick = (tier = 1, picks = 5, id = 'dev:0') => new Promise((res) => { const out = { snapped: 0 }; G.Panels.open('lock', { id, tier, picks, snap() { out.snapped++; }, done(opened, broke) { res({ opened, broke, snapped: out.snapped }); } }); });
 G.run = (frames, dt = 1 / 60) => { for (let i = 0; i < frames; i++) G.step(dt); };
 G.hold = (a, on = true) => Input.sim(a, on);
 G.tap = (a) => { Input.sim(a, true); G.step(1 / 60); Input.sim(a, false); };
@@ -62,4 +64,15 @@ if (query.has('curve')) {
   for (const k of ['strikes', 'roll', 'guard', 'sprint', 'seed']) if (query.has(k)) o[k] = Number(query.get(k));
   if (query.has('way')) o.way = query.get('way');
   import('./curve.js').then((m) => m.watch(o)).catch((e) => console.error('curve', e));
+}
+// index.html?jump=bridge&lock=3: the lock's own game (ui/lock.js) laid over wherever the link puts you, at that tier (1
+// to 4) with nine picks, until something in the vale is locked. When one ends another comes, a new lock each time; put
+// down with Esc, it stays down.
+if (query.has('lock')) {
+  const tier = Number(query.get('lock')) || 1; let n = 0;
+  const next = () => { const w = setInterval(() => {
+    if (!G.started || !G.Panels || G.Panels.current || G.talking || G.cinematic || (G.player && G.player.dead)) return;
+    clearInterval(w); G.pick(tier, 9, 'link:' + n++).then((r) => { if (r.opened || r.broke >= 9) next(); });
+  }, 500); };
+  next();
 }

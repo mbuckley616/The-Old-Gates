@@ -12,10 +12,11 @@ import { JUMPS } from '../game/jumps.js';
 import { Save } from '../game/save.js';
 import { makeFigure, makeThing } from './figure.js';
 import { TAKES } from '../game/combat.js';
+import { lockLeaf } from './lock.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
-const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'jumps'];
+const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'jumps', 'lock'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 }, MAPN = 640;
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false };
 const settings = { ...DEF };
@@ -912,6 +913,9 @@ BUILD.ending = () => {
   };
 };
 
+/* the lock's own game (ui/lock.js): opened with { id, tier, picks, snap(), done(opened, broke) } */
+BUILD.lock = () => lockLeaf(h, closePanel);
+
 // ---------------------------------------------------------------- opening and closing
 const leafOf = (name) => (isTab(name) ? 'book' : name === 'book' ? 'read' : name);
 function view(k) { if (!V[k]) { V[k] = BUILD[k](); V[k].el.hidden = true; floor.appendChild(V[k].el); } return V[k]; }
@@ -925,6 +929,7 @@ function openPanel(name, arg) {
   if (name === 'settings' && prev !== 'settings') setRet = prev === 'pause' || prev === 'title' ? prev : null;
   if (name === 'death') deathAt = performance.now();
   const v = view(k);
+  if (prev === 'lock' && name !== 'lock' && V.lock) V.lock.leave();
   for (const o in V) V[o].el.hidden = o !== k;
   cur = name;
   root.className = 'pn is-open' + (name === 'title' || name === 'make' || name === 'jumps' || (name === 'settings' && setRet === 'title') ? ' is-dark' : '') + (name === 'death' ? ' is-dead' : '');
@@ -937,8 +942,9 @@ function openPanel(name, arg) {
 function closePanel() {
   if (!root || !cur || cur === 'title' || cur === 'make' || cur === 'death' || cur === 'jumps') return;
   if (cur === 'settings' && setRet === 'title') { openPanel('title'); return; }
-  hideAll();
+  const was = cur; hideAll();
   G.paused = false; Input.capture(); say('ui_close'); G.emit('panel', null);
+  if (was === 'lock' && V.lock) V.lock.leave();
 }
 // Esc, and every Back and Close: one step out of wherever this is
 function goBack() {
@@ -1000,6 +1006,7 @@ export const Panels = {
   get current() { return cur; },
   get figure() { return V.book ? V.book.figure.state : null; },
   get thing() { return V.shop ? V.shop.thing.state : null; },
+  get lock() { return V.lock ? V.lock.state : null; },
   init(el) {
     if (root) return;
     root = h('div', 'pn'); root.id = 'panels'; root.innerHTML = DEFS;
@@ -1034,6 +1041,7 @@ export const Panels = {
       if (cur === 'map' || cur === 'inventory') V.book.tick(dt);
       if (cur === 'shop') V.shop.tick(dt);
       if (cur === 'pause') V.pause.tick(dt);
+      if (cur === 'lock') V.lock.tick(dt);
     } else if (mayOpen()) {
       if (esc) openPanel('pause');
       else for (const t of TABS) if (Input.pressed(t)) { openPanel(t); break; }
