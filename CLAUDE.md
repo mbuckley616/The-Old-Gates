@@ -121,14 +121,14 @@ names its jump (`jump: <id>`). On the site a link is `https://mbuckley616.github
 
 ## The layout — `src/`
 One unit is one metre. The vale is `SIZE` (2048 m) square about the origin; **north is −z** and water lies at y = 0. A body
-faces `(−sin yaw, −cos yaw)`, and so does the camera. There are two zones, `'vale'` and `'gate'` (the nave: x −13 to 13,
-z 0 to −262), in `G.zone`.
+faces `(−sin yaw, −cos yaw)`, and so does the camera. There are three zones in `G.zone`: `'vale'`, `'gate'` (the nave: x −13 to 13,
+z 0 to −262) and `'crypt'` (inside the Crypt of First Light: the slab at the origin, the door 77 m north and 6 m up).
 - **`G`** (`game/ctx.js`) is what every module may reach: the scene, the camera, the player, `G.foes`, `G.folk`, the zone, the
   clock, and a bus (`G.on(name, fn)`, `G.emit(name, …)`). It is on `window` for the console and the tests. Everything else is
   an import.
 - `world/` — `land.js` (the heightfield, `PLACES`, roads, the river, the masks; `heightAt`), `layout.js` (where everything is:
   `HOUSES`, `SITES`, `FOLK`, `MARKS`, `HALL`), `build.js` (`buildVale`: the village, the camp, the gate, the falls),
-  `hall.js` (`buildHall`, the nave), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
+  `hall.js` (`buildHall`, the nave), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
   `setZone`, what is solid).
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade) and `shared.js`
   (the shared uniforms `U`, `lambert`, the material patch, `mergeGeos`).
@@ -137,7 +137,7 @@ z 0 to −262), in `G.zone`.
 - `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`, and `HANDS`: what each button begins, by what is in the hand), `shots.js` (`Shots`: arrows and a staff's or a wand's darts in flight, each a blow through `strike` where it lands, and the arrows left stuck), `state.js` (`ITEMS`, `SKILLS`, the state
   `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`, `mark`, `takeLevel`), `quests.js` (`QUESTS`, `stage`,
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
-  `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `opening.js` (`Opening`, `GLASS`: the glass floor in the void a new game may begin on, behind the jump `opening`; `G.opening` is set while it hangs, and nobody is saved there; Session 3272), `save.js`.
+  `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `tutor.js` (`Tutor`: the crypt's one hint at a time at the foot of the screen, and nowhere else; Session 3276), `opening.js` (`Opening`, `GLASS`: the glass floor in the void a new game may begin on, behind the jump `opening`; `G.opening` is set while it hangs, and nobody is saved there; Session 3272), `save.js`.
 - `ui/` — `hud.js`, `panels.js` (the parchment book, the shop, the title, the pause, the settings). `core/` — `input.js`,
   `audio.js` (everything synthesised; there are no sound files), `util.js`. `fx/fx.js` — particles. `dev.js` — the helpers.
   `perf.js` — the readout behind `?perf` and the budgets in code (`BUDGET`, `SPOTS`). `curve.js` — the run behind `?curve` and

@@ -47,6 +47,9 @@
 
 .prompt{position:absolute;left:50%;bottom:17%;transform:translateX(-50%) translateY(6px);padding:5px 16px 6px 10px;font:19px var(--fell);color:#f4ead0;background:rgba(12,9,6,.7);border:1px solid rgba(160,122,56,.7);border-radius:3px;opacity:0;transition:opacity .18s,transform .18s;white-space:nowrap}
 .prompt.on{opacity:1;transform:translateX(-50%)}
+.tutor{position:absolute;left:50%;bottom:8%;transform:translateX(-50%) translateY(6px);padding:5px 16px 6px 10px;font:19px var(--fell);color:#f4ead0;background:rgba(12,9,6,.7);border:1px solid rgba(160,122,56,.7);border-radius:3px;opacity:0;transition:opacity .3s,transform .3s;white-space:nowrap}
+.tutor.on{opacity:1;transform:translateX(-50%)}
+.tutor b{display:inline-block;margin-right:8px;padding:0 6px;font:14px var(--display);color:#e8c880;border:1px solid rgba(160,122,56,.7);border-radius:2px}
 .hint{position:absolute;right:26px;bottom:24px;max-width:560px;text-align:right;font:15px/1.5 var(--body);color:#e4d8ba;opacity:0;transition:opacity 1s}
 .hint.on{opacity:.92}.hint b{color:var(--bronze-hi);font-weight:500}
 

@@ -3,13 +3,14 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
-import { S, ITEMS, give, equip, setFlag, earn, need, levelCost, majorsFor } from './state.js';
+import { S, ITEMS, give, take, pay, count, equip, setFlag, earn, need, levelCost, majorsFor } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
-import { startJump } from './play.js';
+import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES } from '../world/layout.js';
 import { PLACES } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
+import { CRYPT } from '../world/crypt.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -55,11 +56,22 @@ function oneShort() { blooded(); give('wood_axe', 1, true); S.c.marks = levelCos
 function glider(mp) { blooded(); S.c.glide = true; S.c.bonus.mp = mp - 40; }
 const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
+/* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
+   character begins with on the hill are in the crypt's chest instead (world/crypt.js) */
+const bare = () => { take('bread', count('bread')); pay(S.c.gold); };
 export const JUMPS = {
   /* the opening (docs/story/the-opening.md, Session 3272): a scene of its own, which `open` begins once the jump has stood
      a new character up. Stepping off the glass, or skipping it, is a new game by the crypt on the jump's own rows */
   opening: { name: 'The opening', what: 'How a new game may begin: a floor of clear glass in a black void, the valley far below, four things to take one of, and a voice that asks your name and what you want. Step off the edge to wake by the crypt.', hour: GLASS.hour,
     at: [GLASS.x, GLASS.z + 1.5, 0], setup() {}, open() { Opening.begin(); } },
+  /* inside the crypt (docs/story/the-crypt.md; the rooms, Session 3275): one jump a room, each at its southern end and
+     facing the way up. Nothing lives in them yet, and nothing is taught */
+  'crypt-slab': { name: 'Waking in the crypt', what: 'Room 1 of the crypt: your eyes open on the vault, and you stand beside the slab you woke on. Five more slabs round the wall, one open with a pair of boots by it.', zone: 'crypt',
+    at: CRYPT.wake, setup() { bare(); }, open() { wakeInCrypt(); } },
+  'crypt-stair': { name: 'The crypt’s broken stair', what: 'Room 2 of the crypt: a stair with a gap to jump and a ledge to climb. A fall is a metre onto rubble, and the rubble is the way back up.', zone: 'crypt', at: CRYPT.stair, setup() { bare(); } },
+  'crypt-offering': { name: 'The crypt’s offering room', what: 'Room 3 of the crypt: on a stone table a chest of what was left for the dead (a leather cap, two loaves, a few coins), and by the other wall a small box with a torch in it. A line at the foot of the screen asks you to put the cap on.', zone: 'crypt', at: CRYPT.offering, setup() { bare(); } },
+  'crypt-hall': { name: 'The crypt’s long hall', what: 'Room 4 of the crypt: the one room made for a fight, with a low wall across it, and an unlit side passage on the right with something at its end. Nothing walks in it yet.', zone: 'crypt', at: CRYPT.hall, setup() { bare(); } },
+  'crypt-door': { name: 'The crypt’s door', what: 'Room 5 of the crypt: the last stair, and the door with the day round its edges. Push it, and you are on the hill.', zone: 'crypt', at: CRYPT.last, setup() { bare(); } },
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */

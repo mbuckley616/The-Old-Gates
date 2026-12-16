@@ -15,6 +15,7 @@ import { Player, Cam } from './actors/player.js';
 import { sweep } from './game/combat.js';
 import { buildVale, tickDoors } from './world/build.js';
 import { buildHall } from './world/hall.js';
+import { buildCrypt } from './world/crypt.js';
 import { roomAt } from './world/layout.js';
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
@@ -64,10 +65,11 @@ async function boot() {
   for (const r of G.flora.rockList) Zones.vale.circle(r.x, r.z, r.r * 0.85, r.y - 2, r.top);
   G.built = buildVale(scene);
   G.hall = buildHall(scene);
+  G.crypt = buildCrypt(scene);
   G.post = new Post(renderer);
   G.fx = new FX(scene, ui);
   for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale';
-  G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires]; G.fx.lamps = G.built.lamps;
+  G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps;
 
   Input.init(canvas);
   canvas.addEventListener('click', () => { if (G.started && !G.paused && !G.talking && !G.cinematic) Input.capture(); });

@@ -94,6 +94,18 @@ crypt, one for what a playtest finds. Each room gets its own jump link.
 
 ## What is built
 - The text: one line, by weapon, which fades by itself (Session 3274).
+- The five rooms and their light (Session 3275). You wake beside the slab with your weapon in your hands, climb the
+  broken stair (one jump, one ledge), cross the offering room and the long hall, and push the door open onto the hill.
+  Links: `?jump=crypt-slab`, `crypt-stair`, `crypt-offering`, `crypt-hall`, `crypt-door`.
+- What is in the rooms, and the hints outside the fight (Session 3276). The chest on the offering table holds the
+  leather cap, two loaves and 12 coins; the small box by the other wall holds the torch; the box at the end of the
+  unlit side passage holds a healing draught and 12 coins. One who wakes here starts with no loaves and no coins:
+  the chest is where they come from.
+- The hints so far, each gone once you have done it. **These words are drafts, yours to change:**
+  *Look around* · *Walk* · *Hold to run* · *Jump the gap* · *Jump at the ledge to climb it* ·
+  *Open your pack and put the cap on* · *It is dark ahead. A torch goes in your other hand*.
+- Not yet: the three dead and the hints of the fight; New Game leading here. Until that last one, a new game still
+  wakes on the hill outside.
 
 ## Still open, and not part of this
 - Where the five favoured skills are chosen once New Game starts on the glass. Today's character sheet holds them.
