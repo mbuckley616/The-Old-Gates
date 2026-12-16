@@ -115,7 +115,9 @@ const BOAR_BONES = [
   ['hlU', 'hips', 0.11, 0.6, 0.42], ['hlL', 'hlU', 0.11, 0.3, 0.48], ['hrU', 'hips', -0.11, 0.6, 0.42], ['hrL', 'hrU', -0.11, 0.3, 0.48],
 ];
 export function buildBoar(o = {}) {
-  const f = o.fur || 0x3e342c, d = o.dark || 0x231d19, crest = o.crest || 0x171311, snout = 0x4e3a36, hoof = 0x141010, tusk = 0xd9cdb0;
+  /* a warm grizzled brown, the legs and the neck darker and the crest near black: the first coat (0x3e342c) was a dark
+     shape on dark grass at twenty metres (the critic, 15 Dec; Session 3266) */
+  const f = o.fur || 0x5e4a39, d = o.dark || 0x3a2d23, crest = o.crest || 0x171311, snout = 0x6a4f45, hoof = 0x141010, tusk = 0xd9cdb0;
   const B = new Builder(BOAR_BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1];
   B.tube([
     { p: [0, 0.7, 0.64], ru: 0.07, rv: 0.08, w: ['hips', 1], c: d },
@@ -661,8 +663,10 @@ function table() {
   [[0, 0], [5, -4], [-4, -6]].forEach((q, i) => T.push({ id: 'deer:' + i, kind: 'deer', x: SITES.glade.x + q[0], z: SITES.glade.z + q[1], antlers: !i }));
   /* two boars rooting between the glade and the den, inside the wood's ring (1.11), in the most open ground of that part
      of the wood: no trunk, bush or rock within 2.6 m of the line from 28 m east-north-east to either (Session 3227; they
-     stood among the oaks 23 m south-east of here, and the jump to them opened on a trunk with one boar behind it) */
-  [[-79.7, 1, 1.2], [-76.2, -5, 0.9]].forEach((q, i) => T.push({ id: 'boar:' + i, kind: 'boar', x: d.x + q[0], z: d.z + q[1], yaw: q[2] }));
+     stood among the oaks 23 m south-east of here, and the jump to them opened on a trunk with one boar behind it). Each
+     stands broadside to the way in from the east, so the first look at them is their length, the crest and the tusks
+     (Session 3266), not a rump */
+  [[-79.7, 1, 2.6], [-76.2, -5, -0.55]].forEach((q, i) => T.push({ id: 'boar:' + i, kind: 'boar', x: d.x + q[0], z: d.z + q[1], yaw: q[2] }));
   T.push({ id: 'ruin:chief', kind: 'chief', x: r.x + 0.5, z: r.z + 2.5, yaw: Math.PI, weapon: 'sword' });
   [[-3.5, -44], [4, -66], [-4.5, -92], [3.5, -95], [0, -122], [-5, -148], [5, -151], [-3, -174], [3.4, -180]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
   /* two Wraiths in the nave's middle, off the line down it and apart from the Uncleared round them (1.11) */
