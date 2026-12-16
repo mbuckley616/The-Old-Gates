@@ -4,9 +4,11 @@ From the writers' room's first session, 16 Dec 2026 ([minutes](sessions/001-minu
 new: it is what Michael has already decided and what the game already holds, cut to a page.
 
 ## The story in one sentence
-**Waiting on Michael.** The room's pick of three:
 > An old man has listed the dead for two hundred years; the village that trusted you is his newest line, and you are
 > the one name he can't place.
+
+Approved by Michael, 16 Dec 2026 ("I am aligned with the room's choices"). So the next thing written for the vale is
+its people remembering what you did.
 
 ## What is fixed
 - **You.** You wake in a crypt with no memory and walk down to a village. A capable stranger, for hire. No prophecy,
@@ -42,6 +44,9 @@ first four story quests up to "go north", three side jobs.
 7. The Guest: a seventh god with no shrine. In the story bible, not in the plan.
 8. The vale: other ways through its quests, and villagers who remember what you did.
 9. **What you want.** Found by the room's newcomer: nothing yet says why you take the job.
+
+**The opening** is drafted and waits on Michael (session 2, [minutes](sessions/002-minutes.md)): you stand on glass in
+the dark while an old man you cannot see asks your name and what you want. It would answer hole 9 by asking you.
 
 ## What is gone
 The huge generated world and its hundreds of places. The Windward Coast, the Greywood region, the Hollowed Wastes and

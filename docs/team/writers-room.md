@@ -3,7 +3,7 @@
 Session 3265, 16 Dec 2026. **A proposal. Nothing here is switched on, and no rule has changed.**
 
 **Since then.** He approved the five, names and pasts (Session 3269, then "I approve all of the names & backgrounds").
-Session 1 was run by hand on 16 Dec (Session 3270): `docs/story/`. No routine is scheduled, and the rule on who
+Sessions 1 and 2 were run by hand on 16 Dec (Sessions 3270 and 3271): `docs/story/`. No routine is scheduled, and the rule on who
 writes lines is unchanged until he answers choice 2.
 
 Michael, 16 Dec 2026: "I feel like the writing is massively holding us back / makes me anxious about what comes after
