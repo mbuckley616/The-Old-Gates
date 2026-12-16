@@ -228,7 +228,7 @@ try {
     G.run(140, 1 / 30); out.asked += ' ' + O.stage; key('Digit4'); G.run(70, 1 / 30); out.asked += ' ' + O.stage;
     p.pos.set(GLASS.x, p.pos.y, GLASS.z - GLASS.r - 0.8); G.run(90, 1 / 30);
     const c = G.S.c;
-    /* (stepping off is waking inside the crypt, Session 3278: with what was laid on you, no loaf and no coin) */
+    /* (stepping off is waking inside the crypt, Session 3279: with what was laid on you, no loaf and no coin) */
     out.woke = [!!G.opening, c.name, c.laid, c.want, c.equip.weapon, c.majors.includes('bow'), (c.inv.find((q) => q[0] === 'arrow') || [])[1], G.zone + ' ' + c.gold + ' ' + c.inv.some((q) => q[0] === 'bread'), p.grounded, !p.dead, G.sky.dome.visible, G.Zones.vale.floors.length === floors, document.querySelector('.intro').classList.contains('on')].join();
     /* one line, the bow's, with nothing asking for a key; and it goes by itself (4 s after it has arrived) */
     const I = document.querySelector('.intro'); out.line = [...I.querySelectorAll('p')].map((x) => x.textContent).join('|') + (I.querySelector('small') ? ' key' : '');
@@ -276,7 +276,7 @@ try {
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; the chest, the box and the hidden box give what they hold',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24', JSON.stringify([cr.lines, cr.things]));
 
-  /* the fight (Session 3277): the first of the dead is beyond the low wall and walks round it; when it is down, and
+  /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
   const fi = await page.evaluate(() => {
     G.jump('crypt-hall'); G.run(30, 1 / 30); const p = G.player, f = G.foes.find((x) => x.id === 'crypt:0'), T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), out = {};

@@ -104,7 +104,7 @@ crypt, one for what a playtest finds. Each room gets its own jump link.
 - The hints so far, each gone once you have done it. **These words are drafts, yours to change:**
   *Look around* · *Walk* · *Hold to run* · *Jump the gap* · *Jump at the ledge to climb it* ·
   *Open your pack and put the cap on* · *It is dark ahead. A torch goes in your other hand*.
-- The fight (Session 3277). One of the dead kneels beyond the low wall in the long hall, gets up when you come in
+- The fight (Session 3278). One of the dead kneels beyond the low wall in the long hall, gets up when you come in
   and walks round the wall's broken end to you. When it is down, two more come down the far stair together. Each has
   half the health and does half the damage of the dungeon's, and once down stays down, so dying sends you back to
   the slab with what you cleared still cleared. With a bow, three shots land before the first one reaches you.
@@ -112,12 +112,12 @@ crypt, one for what a playtest finds. Each room gets its own jump link.
 - The fight's hints, also drafts: *Lock on* · *Strike* (bow: *Draw, and let go to shoot*; staff: *Gather, and let
   go to cast*; wand: *Cast*) · *Guard* · *Roll clear* (when the two come) · *Drink from your flask* (the first time
   your health has dropped by a third).
-- The glass leads here (Session 3278). Step off the glass and you wake on the slab with only what was laid on you.
+- The glass leads here (Session 3279). Step off the glass and you wake on the slab with only what was laid on you.
   Die inside and you wake by the slab again, with the dead you put down still down. Hold Tab on the glass and you
   skip both, and stand on the hill with the cap, the loaves and the coins. One link plays all of it: `?jump=opening`.
 - **Not yet: the title's New Game.** It still opens the character sheet and wakes you on the hill. Whether New Game
   becomes the glass is his call, because the sheet is where the five favoured skills are chosen and the glass has
-  no place for them yet (asked 16 Dec, in Session 3278's devlog).
+  no place for them yet (asked 16 Dec, in Session 3279's devlog).
 - Also not yet: the journal's first entry still says the door stood open; a body that lies and gets up; the map
   inside the crypt.
 

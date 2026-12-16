@@ -392,7 +392,7 @@ function forgeRoom(M, c) {
   M.ink(steel, SURF.plain).box(tx + 0.25, F + 0.785, tz - 0.08, 0.38, 0.006, 0.024, 0.15); M.ink(dark).box(tx + 0.25 - Math.cos(0.15) * 0.4, F + 0.79, tz - 0.08 + Math.sin(0.15) * 0.4, 0.015, 0.012, 0.09, 0.15);
   B(tx, tz, 0.72, 0.44, -1, F + 0.8);
   // the coal bin by the hearth
-  const kx = hx - 0.2, kz = -1.1;
+  const kx = hx - 0.2, kz = hz - 1.12; /* against the hearth's side, so that no body stands in a slot between them facing the end wall's bare brick (critic, 16 Dec) */
   M.ink(C.woodD, SURF.wood).box(kx, F + 0.24, kz - 0.3, 0.3, 0.24, 0.025).box(kx, F + 0.24, kz + 0.3, 0.3, 0.24, 0.025).box(kx - 0.3, F + 0.24, kz, 0.025, 0.24, 0.3).box(kx + 0.3, F + 0.24, kz, 0.025, 0.24, 0.3);
   M.ink(0x161412, SURF.stone, 0.3); for (let i = 0; i < 10; i++) M.box(kx + R.range(-0.22, 0.22), F + 0.4 + R.range(0, 0.06), kz + R.range(-0.22, 0.22), R.range(0.05, 0.09), 0.04, R.range(0.05, 0.09), R.range(0, 3));
   M.box(kx, F + 0.22, kz, 0.28, 0.2, 0.28);
