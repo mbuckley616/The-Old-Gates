@@ -23,7 +23,7 @@ export const CRYPT = {
   /* where each room begins for one coming up through it, facing north: the jump-ins stand there */
   stair: [0, -6.5, 0], offering: [0, -28, 0], hall: [0, -43.5, 0], last: [0, -64, 0],
   wallZ: -52, gapX: 2.2,                        // the low wall across the hall, and where it stops short of the east side
-  chest: { x: 3.2, z: -33, yaw: -Math.PI / 2 }, box: { x: -3.3, z: -31.5, yaw: Math.PI / 2 }, niche: { x: 8.6, z: -57.3 },
+  chest: { x: 3.4, z: -33, yaw: Math.PI / 2 }, box: { x: -3.5, z: -31.6, yaw: -Math.PI / 2 }, niche: { x: 9.1, z: -57.3, yaw: Math.PI / 2 },   // a chest's front is its -z: these look into the room
 };
 const ramp = (z, z0, y0, z1, y1) => y0 + (y1 - y0) * (z0 - z) / (z0 - z1), sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function cryptGround(x, z) {
@@ -79,7 +79,8 @@ export function buildCrypt(scene) {
     if (_n.dot(_a.fromArray(p).sub(_b)) < 0) M.quad(a, d, c, b, ka, kd, kc, kb); else M.quad(a, b, c, d, ka, kb, kc, kd);
   };
   /* the stone goes from a cold near-black at the slab to a warm grey at the door */
-  const stone = (z, k = 1) => { const t = cryptRise(z), c = new THREE.Color(0x2b2a2e).lerp(new THREE.Color(0x6a655a), t).multiplyScalar(k); return c.getHex(); };
+  let dim = 1;                                  // under 1 for a stretch built darker than its place in the climb
+  const stone = (z, k = 1) => { const t = cryptRise(z), c = new THREE.Color(0x2b2a2e).lerp(new THREE.Color(0x6a655a), t).multiplyScalar(k * dim); return c.getHex(); };
   const FLOOR = (x0, x1, zS, zN, yS, yN = yS) => { M.ink(stone((zS + zN) / 2, 0.95), SURF.slab, 0.08); Q([x0, yS, zS], [x1, yS, zS], [x1, yN, zN], [x0, yN, zN], [(x0 + x1) / 2, yS + 5, (zS + zN) / 2], 0.9, 0.9, 0.9, 0.9); };
   const CEIL = (x0, x1, zS, zN, y) => { M.ink(stone((zS + zN) / 2, 0.6), SURF.slab, 0.1); Q([x0, y, zS], [x1, y, zS], [x1, y, zN], [x0, y, zN], [(x0 + x1) / 2, y - 5, (zS + zN) / 2], 0.35, 0.35, 0.35, 0.35); };
   // a wall along z at x, and one along x at z, each lit toward the room's middle `p` and darker toward its head
@@ -151,11 +152,13 @@ export function buildCrypt(scene) {
     FLOOR(-w, w, -29, -37, y); CEIL(-w, w, -29, -37, y + h); WZ(-w, -29, -37, y, y + h, p); WZ(w, -29, -37, y, y + h, p);
     DOORWALL(-29, -w, w, y, y + h, p); DOORWALL(-37, -w, w, y, y + h, p);
     /* a low stone table against the east wall for what was left here, and two lights by it */
-    M.ink(stone(-33, 1.3), SURF.stone, 0.1).box(3.45, y + 0.12, -33, 0.5, 0.12, 1.5, 0, 0.8);
+    M.ink(stone(-33, 1.3), SURF.stone, 0.1).box(3.45, y + 0.12, -33, 0.5, 0.12, 1.5, 0, 0.8); Z.box(3.45, -33, 0.5, 1.5, 0, -1, y + 0.3);
+    /* what was left: on the table a chest of gifts, and by the west wall a smaller box with a torch in it (play.js builds them) */
+    out.chests.push({ id: 'crypt-gifts', ...CRYPT.chest, up: 0.24, loot: [['leather_cap', 1], ['bread', 2]], gold: 12 }, { id: 'crypt-box', small: true, ...CRYPT.box, loot: [['torch', 1]] });
     for (const z of [-31.1, -34.9]) { M.ink(stone(-33, 1.2), SURF.stone, 0.1).drum(3.3, y, z, 0.16, 0.12, 0.95, 6, true); M.ink(0xff8a30, SURF.ember, 0).drum(3.3, y + 0.95, z, 0.13, 0.13, 0.02, 6, true); out.fires.push({ x: 3.3, y: y + 1.05, z, r: 0.45, amber: true, zone: 'crypt' }); Z.circle(3.3, z, 0.2, -1, y + 1.2); }
     for (const z of [-30.6, -35.4]) NICHE(-w, y + 0.9, z, -1);
   }
-  PASSAGE(1.1, -37, -42, 3, 3.6);
+  dim = 0.4; PASSAGE(1.1, -37, -42, 3, 3.6); dim = 1;   // the one stretch dark enough to want the torch
 
   // ---- [4] the long hall
   {
@@ -169,7 +172,8 @@ export function buildCrypt(scene) {
     // two braziers on the near side, and niches down both walls
     for (const sx of [-1, 1]) { const x = sx * 3.6, z = -45.5; M.ink(0x2c2a30, SURF.slab, 0.1).drum(x, y, z, 0.26, 0.18, 0.95, 6, false).drum(x, y + 0.95, z, 0.3, 0.46, 0.3, 8, false); M.ink(0xff8a30, SURF.ember, 0).drum(x, y + 1.24, z, 0.4, 0.4, 0.02, 8, true); out.fires.push({ x, y: y + 1.4, z, r: 0.8, amber: true, zone: 'crypt' }); Z.circle(x, z, 0.5, -1, y + 1.5); }
     for (const z of [-48.5, -55, -61.5]) { NICHE(-w, y + 0.8, z, -1); if (z !== -55) NICHE(w, y + 0.8, z + 0.6, 1); }
-    // the side passage, unlit, and the niche at its end
+    // the side passage, unlit, and at its end a box nothing points at
+    out.chests.push({ id: 'crypt-niche', small: true, ...CRYPT.niche, loot: [['draught', 1]], gold: 12 });
     { const z0 = -56.6, z1 = -58, x1 = 9.6, q = [7, y + 1, -57.3]; M.ink(stone(-57, 0.7), SURF.slab, 0.08); Q([w, y, z0], [x1, y, z0], [x1, y, z1], [w, y, z1], [7, y + 5, -57.3], 0.7, 0.7, 0.7, 0.7);
       WX(z0, w, x1, y, y + 2.2, q); WX(z1, w, x1, y, y + 2.2, q); WZ(x1, z0, z1, y, y + 2.2, q); M.ink(stone(-57, 0.5), SURF.slab, 0.1); Q([w, y + 2.2, z0], [x1, y + 2.2, z0], [x1, y + 2.2, z1], [w, y + 2.2, z1], [7, y, -57.3], 0.3, 0.3, 0.3, 0.3); }
   }

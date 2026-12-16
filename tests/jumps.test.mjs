@@ -240,7 +240,7 @@ try {
 
   /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
      one jump at the gap and one at the ledge; nobody stands in its rock; and the door is pushed open onto the hill */
-  const cr = await page.evaluate(() => {
+  const cr = await page.evaluate(async () => {
     G.jump('crypt-slab'); G.run(200, 1 / 30); const p = G.player, out = { woke: [G.zone, G.control, !G.cinematic, p.grounded].join() };
     G.jump('crypt-stair'); G.run(60, 1 / 30); G.cam.yaw = 0; p.yaw = 0; G.hold('forward', true); let rock = 0;
     for (let i = 0; i < 1500 && p.pos.z > -75.6; i++) {
@@ -252,10 +252,19 @@ try {
     out.door = [Math.round(p.pos.y), p.pos.z < -75, G.prompt && G.prompt.label, rock, p.hp === p.hpMax].join();
     G.tap('interact'); G.run(220, 1 / 30);
     out.hill = [G.zone, Math.round(p.pos.x), Math.round(p.pos.z), G.control, !!G.S.w.flags.crypt_left, G.sky.dome.visible, G.crypt.group.visible].join();
+    /* what is in it (Session 3276): the chest's gifts, the box's torch and the box nothing points at; and the one line at
+       the foot of the screen, which is there when a thing is wanted and gone when it is done */
+    const { equip } = await import('/src/game/state.js'), T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), has = () => G.S.c.inv.filter((q) => /cap|bread|torch|draught/.test(q[0])).map((q) => q.join('')).join() + ' ' + G.S.c.gold;
+    const open = (x, y, z) => { p.pos.set(x, y, z); G.run(70, 1 / 30); const l = G.prompt && G.prompt.label; G.tap('interact'); G.run(40, 1 / 30); return l; };
+    G.jump('crypt-slab'); G.run(200, 1 / 30); out.lines = [T()]; for (let i = 0; i < 20; i++) { G.cam.yaw += 0.08; G.run(1, 1 / 30); } out.lines.push(T());
+    G.jump('crypt-offering'); G.run(40, 1 / 30); out.things = [has(), open(2.3, 3, -33), has(), T()];
+    equip('leather_cap'); G.run(4, 1 / 30); out.things.push(T(), open(-2.4, 3, -31.6), open(7.6, 3.6, -57.3), has());
     return out;
   });
   t.check('the crypt: you wake by the slab with the game in your hands, its rooms are walked from the stair to the door, and the door opens onto the hill',
     cr.woke === 'crypt,true,true,true' && cr.door === '6,true,Push the door open,0,true' && cr.hill === 'vale,6,540,true,true,true,false', JSON.stringify(cr));
+  t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; the chest, the box and the hidden box give what they hold',
+    cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24', JSON.stringify([cr.lines, cr.things]));
 
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));

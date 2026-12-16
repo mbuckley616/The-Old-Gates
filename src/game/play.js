@@ -15,6 +15,7 @@ import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
 import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
+import { Tutor } from './tutor.js';
 import { clamp, damp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -47,14 +48,14 @@ const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.
 
 // ---- things in the world you can open or gather
 function buildProps() {
-  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, loot: [['leather_jerkin', 1], ['draught', 1]], gold: 40 }];
+  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, loot: [['leather_jerkin', 1], ['draught', 1]], gold: 40 }];
   for (const d of defs) {
-    d.tier = tierAt(d.zone, d.x, d.z); const y = Zones[d.zone].groundAt(d.x, d.z, 1e9), g = new THREE.Group(); g.position.set(d.x, y, d.z); g.rotation.y = d.yaw;
+    d.tier = tierAt(d.zone, d.x, d.z); const y = Zones[d.zone].groundAt(d.x, d.z, 1e9) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `up`: it stands on something; `small`: a box, not a chest */
     let M = new Mesher(7); M.at(0, 0, 0).ink(0x5a3e24, SURF.wood).box(0, 0.2, 0, 0.5, 0.2, 0.3, 0, 0.8); M.ink(0x2c2c30).box(-0.32, 0.2, 0, 0.04, 0.21, 0.31).box(0.32, 0.2, 0, 0.04, 0.21, 0.31).box(0, 0.33, -0.31, 0.06, 0.06, 0.02);
     g.add(M.mesh('chest'));
     M = new Mesher(8); M.at(0, 0, 0).ink(0x6a4a2c, SURF.wood).box(0, 0.06, -0.3, 0.52, 0.06, 0.31, 0, 0.9); M.ink(0x2c2c30).box(-0.32, 0.06, -0.3, 0.04, 0.07, 0.32).box(0.32, 0.06, -0.3, 0.04, 0.07, 0.32); M.ink(0xb38d30).box(0, 0.03, -0.62, 0.05, 0.05, 0.015);
     const lid = M.mesh('lid'); lid.matrixAutoUpdate = true; lid.position.set(0, 0.4, 0.3); g.add(lid);
-    G.scene.add(g); Zones[d.zone].box(d.x, d.z, 0.55, 0.36, d.yaw, y - 1, y + 0.6);
+    G.scene.add(g); Zones[d.zone].box(d.x, d.z, 0.55 * sc, 0.36 * sc, d.yaw, y - 1, y + 0.6 * sc);
     chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
   }
   for (const h of G.built.herbs) {
@@ -78,7 +79,7 @@ function scan() {
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; } };
   if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
   for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter')) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
-  for (const c of chests) if (!c.open && c.zone === G.zone) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: 'Open the chest' });
+  for (const c of chests) if (!c.open && c.zone === G.zone) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: c.def.small ? 'Open the box' : 'Open the chest' });
   if (G.zone === 'vale') for (const h of herbs) if (!h.taken) test(h.def.x, h.def.z, 1.8, { type: 'herb', h, label: 'Gather moonwort' });
   return best;
 }
@@ -235,6 +236,7 @@ const WAKE = {
 const WAKE_HOLD = 4;
 // `make` is what the sheet chose, { name, laid, majors }, or a name alone (the slice's character by that name)
 export function startNew(make) {
+  Tutor.reset();
   const m = typeof make === 'string' ? { name: make } : make || {};
   /* the telling that was here is set aside, never destroyed: the title offers it again (game/save.js) */
   /* (from a jump-in, the opening's, there is nothing of the player's in the rows to set aside: they are the jump's own) */
@@ -262,6 +264,7 @@ export function continueGame() {
 // a jump-in (game/jumps.js): one moment set up whole, with no title before it and no opening lines. `setup` makes the
 // save; dying in a jump begins it again.
 export function startJump(j, setup) {
+  Tutor.reset();
   again = () => startJump(j, setup);
   /* nothing owed by the telling before this one: its timers and its waiting banners go */
   timers.length = 0; G.hud.bq.length = 0;
@@ -360,7 +363,7 @@ export const Play = {
     /* the crypt runs from dark to light: its own light is dimmest at the slab and fullest at the door (CRYPT_LIGHT, first guesses) */
     if (G.zone === 'crypt') { const k = cryptRise(p.pos.z), L = G.crypt.light; L.ambI = CRYPT_LIGHT.amb[0] + (CRYPT_LIGHT.amb[1] - CRYPT_LIGHT.amb[0]) * k; L.keyI = CRYPT_LIGHT.key[0] + (CRYPT_LIGHT.key[1] - CRYPT_LIGHT.key[0]) * k; }
     if (!G.started) { G.prompt = null; mixT -= real; if (mixT <= 0 && G.sound && G.sound.ready) { mixT = 0.5; G.sound.music('title'); G.sound.ambience({ wind: 0.5, birds: 0.4, river: 0, night: 0, cave: 0, fire: 0 }); } return; }
-    Shots.update(dt);
+    Shots.update(dt); Tutor.update(dt);
     /* the staff: light gathers at its head while a cast is held, and the ward stands before the body while it is up */
     const act = p.act, cw = carved(), up = !!cw && p.ward && p.block && !p.dead; wardK = Math.max(0, wardK - dt * 3.5);
     if (cw && act && act.def.word && act.def.drawn && !act.fired && act.t >= act.def.hold - 0.06 && p.anim.blade(_a, _b)) G.fx.mote(_b, cw.color, clamp(act.held / 0.5, 0, 1));
