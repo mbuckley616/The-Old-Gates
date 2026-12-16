@@ -4,9 +4,11 @@ From the writers' room's first session, 16 Dec 2026 ([minutes](sessions/001-minu
 new: it is what Michael has already decided and what the game already holds, cut to a page.
 
 ## The story in one sentence
-**Waiting on Michael.** The room's pick of three:
 > An old man has listed the dead for two hundred years; the village that trusted you is his newest line, and you are
 > the one name he can't place.
+
+Approved by Michael, 16 Dec 2026 ("I am aligned with the room's choices"). So the next thing written for the vale is
+its people remembering what you did.
 
 ## What is fixed
 - **You.** You wake in a crypt with no memory and walk down to a village. A capable stranger, for hire. No prophecy,

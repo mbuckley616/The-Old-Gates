@@ -5,6 +5,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The story's sentence, and a new opening asked for (2026-12-16, in chat)
+**The question.** After the writers' room's first session (Session 3270): which of three sentences is the story? A,
+the room's pick: "An old man has listed the dead for two hundred years; the village that trusted you is his newest
+line, and you are the one name he can't place." B, the list and what the gates are. C, the village first, with the
+choice named.
+
+Michael: "I am aligned with the room's choices. However, One thing I want to add and have the room work on is a better intro. We should have somewhat of a cinematic, where maybe Varek speaks to us, and helps establish the world in a cryptic and intriguing way. Akin to Morrowind's intro with Azura, and maybe some flavors of Kingdom Hearts 1 when you are in that void space on top of the stained glass platforms. Attaching some reference images from both."
+
+*Read as:* **A**, the room's pick. He sent seven pictures with it: Morrowind's red storm under drifting script and
+its gold card of text; Kingdom Hearts' glass floors in a void, the figure sinking toward a glass dome, the stair of
+coloured panes, the pedestal with the sword. They are other games' pictures and are described in the session's board,
+not kept in the repo. *Done from it:* Session 3271. The sentence is marked approved in `docs/story/story-so-far.md`,
+and the room's second session took the opening as its question. *Not read into it:* the two things the room would
+also retire (the old "revelation, not combat" note; the Act II outline as a plan). He was not shown those in chat,
+and they wait to be asked.
+
 ### The writers' room: the names approved, and the first session run (2026-12-16, in chat)
 **How it came.** Typed to the cloud session that proposed the room, after it showed him the five. Recorded by that
 session, 3270.
