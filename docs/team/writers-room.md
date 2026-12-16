@@ -2,6 +2,10 @@
 
 Session 3265, 16 Dec 2026. **A proposal. Nothing here is switched on, and no rule has changed.**
 
+**Since then.** He approved the five, names and pasts (Session 3269, then "I approve all of the names & backgrounds").
+Session 1 was run by hand on 16 Dec (Session 3270): `docs/story/`. No routine is scheduled, and the rule on who
+writes lines is unchanged until he answers choice 2.
+
 Michael, 16 Dec 2026: "I feel like the writing is massively holding us back / makes me anxious about what comes after
 this first zone, and generally I feel like without a clear plan we're going to just end up devolving into chaos. Can
 you propose a plan to create a writer's room that has like 3-5 distinct agents with specific personalities, and have
@@ -133,12 +137,13 @@ personalities. Then it becomes a scheduled routine, three sessions a week to sta
 
 **Cost.** A session is five agents for three rounds. As a guess, about what one builder run costs.
 
-## Three choices for Michael (one answered, two open)
+## Three choices for Michael (two answered, one open)
 1. ~~**The five.** A: as drafted (the pick). B: change the cast; say who.~~ Answered, 16 Dec 2026: "I like that
    setup", with a name and a background for each. Done above (Session 3269).
 2. **What he approves.** A: the big things: the one-page story, the ten beats, each main character with five sample
    lines of their voice, each region's sheet. Lines written inside an approved sheet do not come to him one at a
    time; he corrects any he dislikes when he plays (the pick). B: every name and line, as now. A changes today's
    rule that nobody writes a line but him, and it would take most of the wording cards off his desk.
-3. **Starting.** A: run session 1, "the story so far on one page", by hand now (the pick). B: schedule it straight
-   away. C: not yet.
+3. ~~**Starting.** A: run session 1, "the story so far on one page", by hand now (the pick). B: schedule it straight
+   away. C: not yet.~~ Answered, 16 Dec 2026: "let's start the session here now so I can see the arguments!" Run
+   that evening: `docs/story/sessions/001-minutes.md`.

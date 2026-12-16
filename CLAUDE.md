@@ -59,7 +59,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   design call argues from it. `docs/decisions.md` — questions for Michael and his answers; nothing is a spec without a
   `Michael:` line.
 - `docs/team/` — the three routines' prompts as he approved them, and how the team runs; `writers-room.md` there is a
-  proposal for a writers' room (Session 3265), with nothing switched on. `docs/reports/` — the critic's
+  proposal for a writers' room (Session 3265), with nothing scheduled; what its sessions make is in `docs/story/`
+  (Session 3270), and none of that is the story until he approves it. `docs/reports/` — the critic's
   reports, one file a run; a builder reads the latest before new work.
 - `next/index.html` — a redirect to the front page, for the link the slice was first played from.
 

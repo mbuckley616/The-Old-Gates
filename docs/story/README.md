@@ -1,0 +1,8 @@
+# The story plan
+
+What the writers' room makes (`docs/team/writers-room.md`). **Nothing here is the story until Michael approves it.**
+The story bible is still `docs/lore_canon.md` and the written lines are still `docs/quest_writing.md`: both are his,
+and text moves into them only at his word.
+
+- [story-so-far.md](story-so-far.md): what is fixed, what is open and what is gone, on one page.
+- `sessions/`: one board and one set of minutes a session, the argument kept whole.
