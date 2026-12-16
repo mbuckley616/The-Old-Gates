@@ -22,7 +22,9 @@ export const CRYPT = {
   door: { x: 0, z: -76.2, y: 6 },
   /* where each room begins for one coming up through it, facing north: the jump-ins stand there */
   stair: [0, -6.5, 0], offering: [0, -28, 0], hall: [0, -43.5, 0], last: [0, -64, 0],
-  wallZ: -52, gapX: 2.2,                        // the low wall across the hall, and where it stops short of the east side
+  wallZ: -52, gapX: 2.2,                        // the low wall across the hall (0.8 m: a shot at a man's middle clears it), and where it stops short of the east side
+  /* the three dead (actors/foes.js): one kneeling beyond the low wall, and two who come down the last stair when it has fallen */
+  dead: [[-1.5, -57.5], [-0.7, -67.2], [0.7, -68.6]],
   chest: { x: 3.4, z: -33, yaw: Math.PI / 2 }, box: { x: -3.5, z: -31.6, yaw: -Math.PI / 2 }, niche: { x: 9.1, z: -57.3, yaw: Math.PI / 2 },   // a chest's front is its -z: these look into the room
 };
 const ramp = (z, z0, y0, z1, y1) => y0 + (y1 - y0) * (z0 - z) / (z0 - z1), sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -45,7 +47,7 @@ export function cryptGround(x, z) {
   if (z > -37) return ax <= 4 ? 3 : ROCK;
   if (z > -42) return ax <= 1.1 ? ramp(z, -37, 3, -42, 3.6) : ROCK;
   if (z > -66) {
-    if (ax <= 4.5) return z < CRYPT.wallZ + 0.4 && z > CRYPT.wallZ - 0.4 && x < CRYPT.gapX ? 4.7 : 3.6;
+    if (ax <= 4.5) return z < CRYPT.wallZ + 0.4 && z > CRYPT.wallZ - 0.4 && x < CRYPT.gapX ? 4.4 : 3.6;
     return x > 4.5 && x <= 9.6 && z <= -56.6 && z >= -58 ? 3.6 : ROCK;
   }
   if (z > -74) return ax <= 1.6 ? ramp(z, -66, 3.6, -74, 6) : ROCK;
@@ -64,6 +66,16 @@ export function cryptRoof(x, z) {
   if (z > -74) return ramp(z, -66, 6.5, -74, 9.2);
   return 9.2;
 }
+/* The one thing in the crypt that must be walked round: the low wall across the long hall. For one on one side of it
+   making for something on the other, the way is the wall's broken east end: first to stand before the gap, then through
+   it. A foe asks its zone for this (collide.js, `via`; actors/foes.js); null where the way is straight */
+const _via = { x: 0, z: 0 };
+export function cryptVia(a, b) {
+  const W = CRYPT.wallZ, sa = a.z - W, sb = b.z - W;
+  if (a.z > -42 || a.z < -66 || Math.abs(a.x) > 4.5 || sa * sb >= 0) return null;
+  const side = Math.sign(sa), through = a.x > CRYPT.gapX + 0.5 && Math.abs(sa) < 1.4;
+  _via.x = CRYPT.gapX + 1.15; _via.z = W + (through ? -side * 1.5 : side * 1.0); return _via;
+}
 /* how far up out of the dark you are, 0 on the slab to 1 at the door: the light follows it (play.js) */
 export const cryptRise = (z) => Math.min(1, Math.max(0, -z / 77));
 
@@ -71,7 +83,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3
 
 export function buildCrypt(scene) {
   const Z = Zones.crypt, M = new Mesher(131), out = { fires: [], spots: [], chests: [] };
-  Z.ground = cryptGround; Z.roof = cryptRoof; Z.land = true; Z.solid = ROCK;
+  Z.ground = cryptGround; Z.roof = cryptRoof; Z.via = cryptVia; Z.land = true; Z.solid = ROCK;
   M.at(0, 0, 0);
   // a face whose lit side looks toward the point p, whatever order its corners came in (as the hall's)
   const Q = (a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) => {
@@ -116,7 +128,8 @@ export function buildCrypt(scene) {
       M.ink(stone(0), SURF.stone, 0.12);
       if (i === 0) { const L = P(a0, 0), R = P(a1, 0); Q(L, [-1.1, 0, L[2]], [-1.1, h, L[2]], P(a0, h), mid, 0.85, 0.85, 0.3, 0.3); Q([1.1, 0, R[2]], R, P(a1, h), [1.1, h, R[2]], mid, 0.85, 0.85, 0.3, 0.3); Q([-1.1, 3, L[2]], [1.1, 3, L[2]], [1.1, h, L[2]], [-1.1, h, L[2]], mid, 0.6, 0.6, 0.3, 0.3); }
       else Q(P(a0, 0), P(a1, 0), P(a1, h), P(a0, h), mid, 0.85, 0.85, 0.3, 0.3);
-      M.ink(stone(0, 0.6), SURF.slab, 0.1); M.tri(P(a0, h), P(a1, h), [0, h + 1.3, 0], 0.3, 0.3, 0.16);
+      /* the vault is the first thing seen, lying on the slab: lit enough to be read as stone coming out of the dark */
+      M.ink(stone(0, 1.5), SURF.slab, 0.1); M.tri(P(a0, h), P(a1, h), [0, h + 1.3, 0], 0.55, 0.55, 0.8);
     }
     /* yours in the middle, its lid off and lying broken beside it; five more round the wall, one of them open */
     M.ink(stone(0, 1.6), SURF.stone, 0.1).box(0, 0.32, 0, 0.52, 0.32, 1.12, 0, 0.75); M.ink(stone(0, 1.8), SURF.slab, 0.08).box(0, 0.655, 0, 0.5, 0.015, 1.08, 0, 1);
@@ -167,7 +180,7 @@ export function buildCrypt(scene) {
     WZ(w, -42, -56.6, y, y + h, p); WZ(w, -58, -66, y, y + h, p); WZ(w, -56.6, -58, y + 2.2, y + h, p);
     DOORWALL(-42, -w, w, y, y + h, p); DOORWALL(-66, -w, w, y, y + h, p, 1.6, 2.9);
     // the low wall across it, broken down at the east end
-    M.ink(stone(W, 1.25), SURF.stone, 0.14).box((gx - w) / 2, y + 0.55, W, (gx + w) / 2, 0.55, 0.4, 0, 0.75);
+    M.ink(stone(W, 1.25), SURF.stone, 0.14).box((gx - w) / 2, y + 0.4, W, (gx + w) / 2, 0.4, 0.4, 0, 0.75);
     for (let i = 0; i < 5; i++) M.ink(stone(W, 1 + M.rnd() * 0.4), SURF.stone, 0.14).box(gx + 0.3 + M.rnd() * 1.6, y + 0.12, W + M.rnd() * 1.4 - 0.7, 0.2 + M.rnd() * 0.2, 0.12, 0.2 + M.rnd() * 0.15, M.rnd() * 3, 0.7);
     // two braziers on the near side, and niches down both walls
     for (const sx of [-1, 1]) { const x = sx * 3.6, z = -45.5; M.ink(0x2c2a30, SURF.slab, 0.1).drum(x, y, z, 0.26, 0.18, 0.95, 6, false).drum(x, y + 0.95, z, 0.3, 0.46, 0.3, 8, false); M.ink(0xff8a30, SURF.ember, 0).drum(x, y + 1.24, z, 0.4, 0.4, 0.02, 8, true); out.fires.push({ x, y: y + 1.4, z, r: 0.8, amber: true, zone: 'crypt' }); Z.circle(x, z, 0.5, -1, y + 1.5); }

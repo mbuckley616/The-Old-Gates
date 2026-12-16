@@ -4,11 +4,21 @@
 // The words are drafts, and his to change. A line is `when` it may be shown, the `key` and `pad` it names, what it
 // `say`s, and what makes it `done`; the first line in the list that may be shown and is not done is the one shown.
 import { G } from './ctx.js';
-import { S, count } from './state.js';
+import { S, ITEMS, count } from './state.js';
 import { Input } from '../core/input.js';
 
-const seen = { turned: 0, walked: 0, ran: 0, yaw: 0, x: 0, z: 0 }, done = new Set();
+const seen = { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0, yaw: 0, x: 0, z: 0 }, done = new Set();
+/* the fight (the long hall): who is coming, and what the left button is called with this in the hand */
+const coming = () => G.foes.filter((f) => !f.dead && f.zone === 'crypt' && f.ai === 'fight'), hand = () => (ITEMS[S.c.equip.weapon] || {}).hand || 'steel';
+const STRIKE = { steel: ['Left click', 'RB', 'Strike'], bow: ['Hold left click', 'Hold RB', 'Draw, and let go to shoot'], staff: ['Hold left click', 'Hold RB', 'Gather, and let go to cast'], wand: ['Left click', 'RB', 'Cast'] };
+const strike = (i) => (STRIKE[hand()] || STRIKE.steel)[i];
 const LINES = [
+  /* the fight's, first: they outrank where you stand. The flask is shown the first time your health has dropped */
+  { id: 'flask', key: 'R', pad: 'Y', say: 'Drink from your flask', when: (p) => p.hp < p.hpMax * 0.7 && p.flasks > 0, done: (p) => p.flasks < p.flaskMax },
+  { id: 'lock', key: 'Tab', pad: 'R3', say: 'Lock on', when: () => coming().length > 0, done: (p) => !!p.target },
+  { id: 'strike', key: () => strike(0), pad: () => strike(1), say: () => strike(2), when: () => coming().length > 0, done: () => seen.hits > 0 },
+  { id: 'guard', key: 'Right click', pad: 'LB', say: 'Guard', when: (p) => coming().some((f) => f.dist(p) < 5), done: () => seen.guarded > 0.25 },
+  { id: 'roll', key: 'Q', pad: 'B', say: 'Roll clear', when: () => coming().length > 1, done: () => seen.rolled > 0 },
   { id: 'look', key: 'Mouse', pad: 'RS', say: 'Look around', when: (p) => p.pos.z > -5, done: () => seen.turned > 1.2 },
   { id: 'walk', key: 'W A S D', pad: 'LS', say: 'Walk', when: (p) => p.pos.z > -5, done: () => seen.walked > 3 },
   { id: 'run', key: 'Shift', pad: 'L3', say: 'Hold to run', when: (p) => p.pos.z < -5.5 && p.pos.z > -11.6, done: () => seen.ran > 0.6 },
@@ -21,16 +31,19 @@ const LINES = [
 export const Tutor = {
   line: null,
   /* a new waking: every line may be shown again (a new game, a jump); dying does not call this */
-  reset() { done.clear(); Object.assign(seen, { turned: 0, walked: 0, ran: 0 }); this.line = null; },
+  init() { G.on('hit', (att, tgt) => { if (att === G.player && tgt.team === 'foe') seen.hits++; }); },
+  reset() { done.clear(); Object.assign(seen, { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0 }); this.line = null; },
   update(dt) {
     const p = G.player, on = G.zone === 'crypt' && G.control && !G.cinematic && !p.dead;
     if (!on) { if (this.line) { this.line = null; G.hud.teach(''); } seen.yaw = G.cam.yaw; seen.x = p.pos.x; seen.z = p.pos.z; return; }
     let dy = G.cam.yaw - seen.yaw; dy = Math.abs(Math.atan2(Math.sin(dy), Math.cos(dy))); if (dy < 1) seen.turned += dy;
     const d = Math.hypot(p.pos.x - seen.x, p.pos.z - seen.z); if (d < 1) { seen.walked += d; if (p.sprinting) seen.ran += dt; }
     seen.yaw = G.cam.yaw; seen.x = p.pos.x; seen.z = p.pos.z;
+    if (p.block) seen.guarded += dt; if (p.mode === 'roll') seen.rolled += dt;
     let show = null;
     for (const l of LINES) { if (done.has(l.id)) continue; if (l.done(p)) { done.add(l.id); continue; } if (!show && l.when(p)) show = l; }
     this.line = show ? show.id : null;
-    G.hud.teach(show ? '<b>' + (Input.pad ? show.pad : show.key) + '</b>' + show.say : '');
+    const v = (x) => (typeof x === 'function' ? x() : x);
+    G.hud.teach(show ? '<b>' + v(Input.pad ? show.pad : show.key) + '</b>' + v(show.say) : '');
   },
 };

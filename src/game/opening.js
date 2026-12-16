@@ -133,7 +133,8 @@ function wanted(i) {
 }
 /* off the glass, or past it: the one who was asked becomes a new game's character, as the sheet's would */
 function finish() {
-  const make = { name: st.name || 'Wanderer', laid: st.laid || 'sword', majors: majorsFor(st.laid || 'sword'), want: st.want };
+  /* stepping off is waking on the slab; skipping skips the crypt too, and wakes on the hill with what its chest holds */
+  const make = { name: st.name || 'Wanderer', laid: st.laid || 'sword', majors: majorsFor(st.laid || 'sword'), want: st.want, wake: st.skipped ? 'past' : 'crypt' };
   Opening.stop(); startNew(make);
 }
 
@@ -143,7 +144,7 @@ export const Opening = {
   /* called with a new character already stood up in the vale (a jump's `open`, game/jumps.js) */
   begin() {
     const p = G.player, b = build(), u = page(), y = Math.round(Math.max(Land.heightAt(-40, 150), 0)) + GLASS.up;
-    Object.assign(st, { on: true, stage: 'dark', t: 0, laid: null, name: '', want: '', lit: 0, skip: 0, near: null, y, hint: '' });
+    Object.assign(st, { on: true, stage: 'dark', t: 0, laid: null, name: '', want: '', lit: 0, skip: 0, skipped: false, near: null, y, hint: '' });
     G.opening = Opening;
     /* empty hands: what a fresh character was given is taken back until one of the four is chosen */
     for (const [id, n] of LAID[S.c.laid].inv) take(id, n);
@@ -221,7 +222,7 @@ export const Opening = {
     /* and it can be skipped: hold the key, and you wake with whatever you had answered by then */
     if (!falling && st.stage !== 'name') {
       st.skip = Input.down('lock') && !G.paused ? st.skip + real : 0;
-      if (st.skip >= 0.9) { st.skip = 0; this.hint(''); speak(''); u.ask.classList.remove('name', 'want'); G.control = false; go('fall'); fadeTo(1, 0.7, finish); }
+      if (st.skip >= 0.9) { st.skip = 0; st.skipped = true; this.hint(''); speak(''); u.ask.classList.remove('name', 'want'); G.control = false; go('fall'); fadeTo(1, 0.7, finish); }
     } else st.skip = 0;
     const sk = (Input.pad ? 'R3' : 'Tab'); if (u.skipKey !== sk) { u.skipKey = sk; u.skip.lastChild.innerHTML = 'Hold ' + key(sk) + ' to skip'; }
     u.skip.classList.toggle('on', st.stage !== 'dark' && !falling && st.stage !== 'name'); u.skip.firstChild.style.transform = 'scaleX(' + clamp(st.skip / 0.9, 0, 1) + ')';

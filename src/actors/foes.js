@@ -15,6 +15,7 @@ import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, give, earn, flag } from '../game/state.js';
 import { SITES, HALL, tierAt } from '../world/layout.js';
+import { CRYPT } from '../world/crypt.js';
 import { U } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3();
@@ -348,7 +349,7 @@ export class Foe extends Actor {
        day, so the same fight begun the same way goes the same way (the measuring run repeats, and a host could send it) */
     const T = this.turns = rng('turn:' + o.id + ':' + S.w.day);
     this.ai = 'idle'; this.aiT = T() * 3; this.cool = 0; this.strafe = T() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false; this.balk = 0; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; this.lost = null; this.off = false;
-    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
+    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!(k.unique || o.unique); this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     /* a heavy blow's wind-up is a second, or the longest of the kind's ordinary blows at close quarters and 0.35 s
        more. One who shoots has none */
@@ -541,22 +542,24 @@ export class Foe extends Actor {
       else if (tg && !shy && whole && d < this.sight * 0.55 && this.distHome() < this.leash * 0.5 && (!tg.sneak || this.spots(tg, d))) this.aggro(true);
     } else if (!tg || this.distHome() > this.leash || d > this.sight * 2.8) { this.ai = 'return'; this.release(); if (G.boss === this) G.boss = null; }
     else {
-      const want = this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
+      /* where something it cannot cross lies between them, its zone names the way round, and it walks that, striking nothing, until the way is straight */
+      const via = Zones[this.zone].via ? Zones[this.zone].via(this.pos, tg.pos) : null;
+      const want = via ? Math.atan2(this.pos.x - via.x, this.pos.z - via.z) : this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
       this.yaw = dampAngle(this.yaw, want, this.turn, dt);
       /* one who shoots looks, four times a second, whether there is a clear line to its mark */
       const rg = k.ranged; if (rg) { this.seeT -= dt; if (this.seeT <= 0) { this.seeT = 0.25; this.clear = Zones[this.zone].sight(this.pos.x, this.pos.y + 1.45, this.pos.z, tg.pos.x, tg.pos.y + 1.2, tg.pos.z); } }
       /* it cannot come at its mark, and nothing it has reaches: it draws off */
       if (this.balked) this.drawOff(tg);
-      const mv = !this.balked && this.ai === 'fight' && this.cool <= 0 && off < 0.55 && this.aiT > 0.3 && (!rg || this.clear) ? this.pickMove(d, tg) : null;
+      const mv = !via && !this.balked && this.ai === 'fight' && this.cool <= 0 && off < 0.55 && this.aiT > 0.3 && (!rg || this.clear) ? this.pickMove(d, tg) : null;
       if (this.ai !== 'fight') { this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt); }
       else if (mv && this.token()) this.begin(mv, tg, d);
       else {
         // close in; or, waiting a turn, hold off and circle
         const wait = this.cool > 0 || (tokens.size >= (this.boss ? 1 : 2) && !tokens.has(this)), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
         /* one who shoots holds its ground at range, closes only for a clear line, and gives ground to a blade */
-        const f = rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = f > 0 && k.hurry && G.t - this.hurryT < HURRY.secs ? k.hurry : d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1);
+        const f = via ? 1 : rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = via ? k.fight : f > 0 && k.hurry && G.t - this.hurryT < HURRY.secs ? k.hurry : d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1);
         this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + this.turns() * 2.5; this.strafe = -this.strafe; }
-        const sd = wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
+        const sd = !via && wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
         /* the clock of a way shut: it runs while it tries to come nearer, something solid stands half a metre on toward
            its mark, and it has not made a metre from where the clock began. A comrade in the way does not count */
         if (f > 0) {
@@ -672,6 +675,10 @@ function table() {
   /* two Wraiths in the nave's middle, off the line down it and apart from the Uncleared round them (1.11) */
   [[2.6, -108, 0.3], [-3.2, -137, -0.3]].forEach((q, i) => T.push({ id: 'wraith:' + i, kind: 'wraith', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + q[2] }));
   T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });
+  /* the crypt's three (docs/story/the-crypt.md): half the health and half the harm of the nave's, and each down for good
+     (`unique`), so that one who dies there wakes to the rooms they cleared. The first kneels beyond the low wall; the
+     other two are let in when it has fallen, and come down the last stair together (game/play.js) */
+  CRYPT.dead.forEach((q, i) => { if (!i || S.w.dead['crypt:0']) T.push({ id: 'crypt:' + i, kind: 'dead', zone: 'crypt', x: q[0], z: q[1], yaw: Math.PI, hp: 31, power: 5.5, unique: true }); });
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
   return T;

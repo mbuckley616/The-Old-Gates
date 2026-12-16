@@ -130,7 +130,7 @@ export function showZone(name) {
    lay, come down to the way out, and then the room is yours, standing beside the slab with what was laid on you in
    your hands. (The body is not yet seen lying, nor getting up: that is owed, to the bodies.) WAKING is how long each
    takes, a first guess */
-const WAKING = { up: 2.6, down: 2.4 };
+const WAKING = { up: 2.6, down: 2.4 }, CRYPT_NEXT = 2.5;
 export function wakeInCrypt() {
   const p = G.player, s = CRYPT.slab, w = CRYPT.wake;
   if (G.zone !== 'crypt') showZone('crypt');
@@ -240,13 +240,16 @@ export function startNew(make) {
   const m = typeof make === 'string' ? { name: make } : make || {};
   /* the telling that was here is set aside, never destroyed: the title offers it again (game/save.js) */
   /* (from a jump-in, the opening's, there is nothing of the player's in the rows to set aside: they are the jump's own) */
-  timers.length = 0; newGame(m); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.setAside(); apply();
+  /* (and a new game begun from a jump is its own telling: dying in it is the game's dying, not the jump begun again) */
+  timers.length = 0; again = null; newGame(m); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.setAside(); apply();
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
   /* one line, the one that is by what was laid on you, and it goes by itself (his "keep the one line" of 16 Dec 2026,
      on docs/story/the-crypt.md). There were three and a key to press: "You do not remember lying down." before it, which
      the fall from the glass now says, and "The door of the crypt stands open on morning." after it, which stops being
      true once the door is yours to open */
   G.hud.showIntro([S.c.laid in WAKE ? WAKE[S.c.laid] : WAKE.sword], () => {
+    /* one who wakes inside the crypt opens their eyes on its vault; the hill, the game's name and the first quest are at its door (leaveCrypt) */
+    if (G.zone === 'crypt') { wakeInCrypt(); return; }
     G.cinematic = false; G.control = true; fadeTo(0, 2.6); Input.capture();
     after(1.2, () => G.emit('banner', 'The Old Gates', 'Ashenmoor Vale'));
     after(6.5, () => setStage('out_of_dark', 10));
@@ -268,7 +271,7 @@ export function startJump(j, setup) {
   again = () => startJump(j, setup);
   /* nothing owed by the telling before this one: its timers and its waiting banners go */
   timers.length = 0; G.hud.bq.length = 0;
-  newGame(j.make); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || 'vale';
+  newGame(j.make); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || S.w.zone || 'vale';
   apply();
   const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);
   fade.v = 1; fadeTo(0, 1.4); G.control = true; G.cinematic = false; Input.capture();
@@ -308,6 +311,9 @@ export const Play = {
       say('bow_loose', p.pos, 0.6 + k * 0.4);
     });
     G.on('death', (o) => Shots.back(o));
+    /* the crypt's first has fallen: the other two are let in, and come down the last stair already looking for you (CRYPT_NEXT, a first guess) */
+    G.on('death', (o) => { if (o.id === 'crypt:0') after(CRYPT_NEXT, () => { if (G.zone !== 'crypt' || p.dead) return; spawnFoes(true); for (const f of G.foes) if (f.id === 'crypt:1' || f.id === 'crypt:2') f.aggro(true); }); });
+    Tutor.init();
     // the ward: a disc of the staff's light before the body while the guard is held, which flares when it turns a blow
     {
       /* faint at its middle and bright at its rim, so what is behind it can still be seen coming */

@@ -46,7 +46,8 @@ ten to six in the morning. Pictures: [on the glass](opening/1-on-the-glass.jpg),
 - Holding Tab skips it.
 
 ## What comes next
-You wake in the crypt, and climb out of it: [the crypt](the-crypt.md), a plan he asked for on 16 Dec, not yet approved.
+You wake in the crypt, and climb out of it: [the crypt](the-crypt.md), approved 16 Dec and built (Sessions 3275 to
+3279). Stepping off the glass wakes you on its slab; holding Tab on the glass skips the crypt too.
 
 ## What is still open
 - Where the five favoured skills are chosen, and the four peoples when they are built. Today's form holds the first.
