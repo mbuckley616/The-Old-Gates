@@ -791,6 +791,25 @@ try {
     && sneak.before.eye === 'eye on s0 > eye on s1 > eye on s2' && sneak.crouched && sneak.up
     && !sneak.hidden.knew && sneak.plain.knew && sneak.plain.harm > 0 && sneak.hidden.harm >= sneak.plain.harm * 2 && sneak.hidden.harm <= sneak.plain.harm * 4.5, JSON.stringify(sneak));
 
+  // the lock's own game (2.3; his "Skyrim's: find the angle" of 15 Dec 2026; ui/lock.js), reached by the dev call until a
+  // thing in the vale is locked: laid at its angle and turned it opens and no pick is spent; forced far off it a pick
+  // snaps, and the last one gone ends it; put down, it says so; the world wakes each time; and the same seconds of
+  // forcing wear a pick the same in one long step as in many short ones
+  const lockg = await page.evaluate(async () => {
+    const P = G.Panels, L = await import('/src/ui/lock.js'), St = await import('/src/game/state.js'), out = {}, drew = G.noDraw, errs = G.errs.length; G.noDraw = true;
+    const lay = (to) => { const st = P.lock; let n = 0; while (Math.abs(st.a - to) > 0.7 && n++ < 400) { const d = to > st.a ? 'right' : 'left'; G.hold(d, true); G.run(1, 1 / 60); G.hold(d, false); } };
+    const play = async (picks, off, secs) => { let res = null; G.pick(2, picks, 'smoke:lock').then((x) => { res = x; }); G.run(2, 1 / 60); const st = P.lock; lay(st.s > 0 ? st.s - off : st.s + off); G.hold('interact', true); G.run(Math.round(secs * 60), 1 / 60); G.hold('interact', false); G.run(40, 1 / 60); await 0; return res; };
+    out.opened = await play(2, 0, 1); out.after = [P.current, G.paused];
+    out.forced = await play(1, 50, 2); out.gone = [P.current, G.paused];
+    { let res = null; G.pick(2, 2, 'smoke:lock').then((x) => { res = x; }); G.run(2, 1 / 60); out.same = P.lock.s === L.sweetOf('smoke:lock', St.S.w.day); P.close(); G.run(2, 1 / 60); await 0; out.put = res; }
+    const a = L.newLock('x', 2, 1, 1), b = L.newLock('x', 2, 1, 1); a.a = b.a = a.s > 0 ? a.s - 50 : a.s + 50; for (let i = 0; i < 60; i++) L.stepLock(a, 1 / 60, null, true); for (let i = 0; i < 4; i++) L.stepLock(b, 0.25, null, true);
+    out.steps = [+a.wear.toFixed(3), +b.wear.toFixed(3)]; out.errs = G.errs.length - errs; G.noDraw = drew; return out;
+  });
+  t.check('the lock’s own game: at its angle it opens and spends no pick, forced far off a pick snaps and the last one ends it, put down it says so, and a long step wears as many short ones do',
+    !!lockg.opened && lockg.opened.opened && lockg.opened.broke === 0 && lockg.after[0] === null && !lockg.after[1]
+    && !!lockg.forced && !lockg.forced.opened && lockg.forced.broke === 1 && lockg.gone[0] === null && !lockg.gone[1]
+    && lockg.same && !!lockg.put && !lockg.put.opened && lockg.put.broke === 0 && Math.abs(lockg.steps[0] - lockg.steps[1]) < 0.002 && lockg.steps[0] > 0.5 && lockg.errs === 0, JSON.stringify(lockg));
+
   // embers, and what they feed (1.13; his "All as picked" of 15 Dec 2026). Plain blows by the resolver itself, forty of
   // each at Blade 50: warm, the Brand does its 27 and the 6 over the longsword's 21 are the word's, of which the dead take
   // half as much again where they take half of an edge (and their mail a tenth of both); cold, it is the longsword

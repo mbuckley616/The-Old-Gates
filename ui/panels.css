@@ -416,3 +416,18 @@
 .pn-death .pn-link::after{background:#d8b46a}
 .pn-link.pn-late{animation:pn-late .9s 1.2s both}
 @keyframes pn-late{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+
+/* the lock's own game (2.3; src/ui/lock.js): the whole view is its ground, so the pick follows the mouse anywhere. No word on it */
+.pn-lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:crosshair;-webkit-user-select:none;user-select:none}
+.pn-lock svg{width:min(52vh,80vw);height:auto;overflow:visible;filter:drop-shadow(0 12px 28px rgba(0,0,0,.65))}
+.lk-plate{fill:#2a2520;stroke:#8a7448;stroke-width:3}
+.lk-studs circle{fill:#b89a5a;stroke:#3a2f1a;stroke-width:1.5}
+.lk-arc{fill:none;stroke:rgba(216,180,106,.25);stroke-width:1.5;stroke-dasharray:2 7}
+.lk-ring{fill:#17130f;stroke:#a88c52;stroke-width:6}
+.lk-drum{fill:#4a4036;stroke:#8a7448;stroke-width:2}
+.lk-way{fill:#0b0907}
+.lk-bar{fill:#8f8a80;stroke:#2a2520;stroke-width:1}
+.lk-shaft{fill:#c8c8c4;stroke:#1a1612;stroke-width:.6}
+.lk-grip{fill:#5a4630;stroke:#2a2014;stroke-width:1}
+.lk-mark{fill:#c8c8c4}
+.lk-left{fill:#d8b46a;font:600 22px var(--display)}
