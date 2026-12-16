@@ -1,0 +1,96 @@
+# The crypt: where you wake, and where the game teaches you
+
+**A plan for Michael to approve. Nothing here is built.** He chose the small dungeon on 16 Dec 2026: "Let's do the
+small dungeon, write the room-by-room plan. And propose something to do with the text." It follows
+[the opening](the-opening.md): you step off the glass, and this is where you wake.
+
+## The idea in three lines
+- Stepping off the glass is not a landing. You wake on a stone slab at the bottom of the crypt.
+- You climb out. Five small rooms, about five minutes, each teaching one thing by making you do it.
+- The last thing you do is push the door open on the same valley you saw from above.
+
+It is the Crypt of First Light, so it runs from dark to light: you start at the deepest, darkest point and every room
+is a little higher and a little brighter. Concept art for the look: OG-121, "Burial crypts and tombs".
+
+## The rooms
+```
+   NORTH (the door, morning, the valley)
+        [5] The door
+         |
+        [4] The long hall ──── the dark side niche (a secret)
+         |
+        [3] The offering room
+         |
+        [2] The broken stair
+         |
+        [1] The slab            SOUTH (deepest, darkest)
+```
+
+**1. The slab.** *Teaches: looking and walking.*
+You open your eyes lying on a stone slab, with the weapon you chose on the glass lying on you. You get up holding it.
+A small round room, almost dark, one way out. Five other slabs line the wall. Four have their lids on. One is open and
+empty, with a pair of boots standing neatly beside it. (The voice said: "The last one wanted his boots.") Nothing
+explains it.
+
+**2. The broken stair.** *Teaches: running, jumping, climbing.*
+A stair going up, half fallen in. One gap to jump, one waist-high block to climb over. You cannot fail it: a fall
+drops you a metre onto rubble and you try again. The dead lie in niches along the wall and do not move.
+
+**3. The offering room.** *Teaches: opening things, the inventory, wearing something, healing.*
+A chest that people once left gifts in. Inside: a leather cap, two loaves, a few coins. The game asks you to open
+your inventory and put the cap on. A second, smaller box holds a torch, and the next passage is dark enough to want it.
+
+**4. The long hall.** *Teaches: fighting, your way.*
+The only real room. One of the dead climbs out of a niche at the far end, slow and weak (half the health and half the
+damage of the ones in the dungeon).
+- **Sword:** it walks to you. Lock on, hit, block, roll.
+- **Bow, staff, wand:** it starts behind a low broken wall and has to walk round, so your first three shots are free.
+Then two more come together, so that you get hit, and the game shows you the healing flask the first time your health
+drops. Three enemies in the whole crypt.
+*A secret:* a narrow side passage off this hall, unlit and easy to walk past, ends in a niche with a healing potion
+and twelve coins. Nothing points at it. It is there to say that looking around pays.
+
+**5. The door.** *Teaches: nothing. It is the reward.*
+A short stair up to a heavy stone door with daylight round its edges. You hold the button and push. White light, then
+you are standing on the hill with the valley below you, the village smoking, and the game's name on screen.
+
+## How it teaches
+- **One short line at a time**, at the bottom of the screen, the first time you need a button. It goes when you have
+  done the thing. It names the key or the pad button, whichever you are using.
+- **Only in the crypt.** You chose "no button hints" for the game's interface, and that stands everywhere else.
+- **Dying** wakes you on the slab again, with the rooms you cleared still cleared.
+- **Skipping.** Holding Tab on the glass skips the glass and the crypt both: you start on the hill with what the chest
+  holds. For a second character.
+
+## What happens to the three lines of text
+Today, after the fall, three lines sit on a black screen until you press a key:
+1. "You do not remember lying down."
+2. "Stone under your back. A sword laid on your chest, the way they lay a knight's." (one of four, by weapon)
+3. "The door of the crypt stands open on morning."
+
+**Proposal: keep one, cut two, and lose the key press.**
+- **Keep line 2.** It is the best of the three, it is the bridge from falling to lying down, and your four versions of
+  it (knight, hunter, pilgrim, healer) survive. It fades in on black by itself, holds four seconds, and fades out as
+  you open your eyes on the slab. No "press any key".
+- **Cut line 1.** The fall now says it, and your journal's first entry already has "no memory of lying down".
+- **Cut line 3.** It stops being true: the door is shut, and opening it is the end of the crypt.
+- One sentence of the journal's first entry changes to match, since it says "The door stood open on morning". A draft:
+  "I climbed out of it into morning."
+
+The other ways, for comparison: **cut all three** (cleanest, but loses the knight's line); or **keep all three**
+(nothing lost, but two of them now repeat or contradict what you just played).
+
+## Calls inside this plan that are yours
+- **The boots.** A small joke that pays off the voice's line. It also hints that others woke here before you, which
+  your story notes hold as a possible late reveal. Cut it if that is too early.
+- **Who the three dead are.** Planned as the crypt's own old burials, nameless. Not earlier arrivals like you.
+- **The torch.** One more thing to learn in room 3. Easy to drop.
+
+## What it costs
+A third indoor area beside the valley and the dungeon, built by hand: about five or six sessions. Roughly two for the
+rooms and their light, two for the teaching, the weak dead and dying inside, one to join New Game to the glass to the
+crypt, one for what a playtest finds. Each room gets its own jump link.
+
+## Still open, and not part of this
+- Where the five favoured skills are chosen once New Game starts on the glass. Today's character sheet holds them.
+- The voice's lines on the glass, which are still drafts.
