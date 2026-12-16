@@ -45,6 +45,9 @@ ten to six in the morning. Pictures: [on the glass](opening/1-on-the-glass.jpg),
 - The three lines on black ("You do not remember lying down…") still follow the fall.
 - Holding Tab skips it.
 
+## What comes next
+You wake in the crypt, and climb out of it: [the crypt](the-crypt.md), a plan he asked for on 16 Dec, not yet approved.
+
 ## What is still open
 - Where the five favoured skills are chosen, and the four peoples when they are built. Today's form holds the first.
 - When and how he says your answer back (his first meeting is not designed).

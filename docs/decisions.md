@@ -5,6 +5,19 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+
+### A tutorial in the crypt (2026-12-16, in chat)
+He had played the opening (`?jump=opening`) and asked whether stepping off the glass is a landing or a waking, and
+whether the crypt should hold a tutorial as the old game's did. Answered: a waking (the canon has the player wake in
+the crypt), and three sizes offered: A, a small hand-built dungeon; B, one room; C, as it is with the text trimmed.
+
+Michael, of the opening: "This is pretty great."
+Michael: "Let's do the small dungeon, write the room-by-room plan. And propose something to do with the text. Cut
+entirely, rewrite, or other."
+
+*Read as:* **A**, with the plan to come before anything is built. *Done from it:* Session 3273,
+`docs/story/the-crypt.md`: five rooms, and a proposal for the three lines on black (keep the second, cut the first and
+third, no key press). *Waiting on him:* the plan, and the text.
 ### The opening: what is under the glass (2026-12-16, in chat)
 **The question.** After the writers' room's second session (Session 3271), where all three finals had the player stand
 on glass in the dark while an old man writes beneath it: what is under the glass? A, the old man at his desk, seen from
