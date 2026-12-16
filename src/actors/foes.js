@@ -258,6 +258,13 @@ const HEAVY = 0.25, held = new Map();
    shot down in the back). It is not drawn again while its mark stands within `left` metres of where it stood, nor
    before it is whole; a blow by hand brings it round at once. First guesses, every one */
 const BALK = { clock: 6, soon: 2, blows: 3, room: 1, stood: 1.5, left: 3, blade: 1.64, mend: 1 };
+/* One shot at from far off hurries (Session 3258; the plan's 1.8). A foe whose kind has a `hurry` pace, and whose mark
+   has had a shot on the string more than `far` metres from it, closes at that pace for `secs` seconds after the last
+   such draw, all the way into the reach of its blows: one who backs away shooting has it at that reach in six seconds
+   where it followed seven metres behind (its blows still fall short of a body that keeps backing), and one who stops
+   shooting is come at as before. Only the dead have the pace yet (3.6, where they run at 2.7 and fight at 1.5; a body
+   that shoots walks backward at 2.2). First guesses */
+const HURRY = { far: 6, secs: 3 };
 const heavyOf = (m) => { if (!held.has(m)) held.set(m, { ...m, of: m, heavy: true, big: true, dmg: Math.max(1.5, m.dmg * 1.15), post: Math.max(1.8, m.post * 1.15) }); return held.get(m); };
 /* seconds until a blow's hit begins, the stretch a heavy one is held through counted at its own pace */
 const toHit = (a, rate) => { const h = a.hold; let s = a.def.hit[0] - a.t; if (h && a.t < h[1]) s += (h[1] - Math.max(a.t, h[0])) * (1 / h[2] - 1); return s / rate; };
@@ -284,7 +291,7 @@ const KINDS = {
   boar: { hp: 56, power: 10, posture: 55, radius: 0.5, height: 1.07, nose: 1.0, mass: 1.4, walk: 1.2, run: 6.0, fight: 2.6, turn: 5, sight: 18, leash: 55, keep: 4.6, gap: [1.0, 2.0], moves: [HOOK, CHARGE], gold: [0, 0], loot: [['boar_meat', 1], ['boar_tusk', 0.5]], idle: 'wander', roots: true, voice: 'boar_grunt', cry: 'boar_grunt', dies: 'boar_squeal', name: 'Boar' },
   // game: it does not fight. It runs from what it sees, and comes back when the wood is quiet
   deer: { hp: 22, power: 0, posture: 30, radius: 0.42, height: 1.5, mass: 0.8, walk: 1.2, run: 8.4, fight: 0, turn: 8, sight: 20, leash: 90, keep: 0, gap: [9, 9], moves: [], prey: true, loot: [['venison', 1, 2], ['deer_hide', 0.7]], idle: 'wander', name: 'Deer' },
-  dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1], ['ember', 0.667]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
+  dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, hurry: 3.6, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1], ['ember', 0.667]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
   /* the gate's Wraith: its body is the places builder's (WRAITH above, `float`, `height` to the top of its hood). Its
      fight is its own since Session 3242 (the list he passed on 14 Dec 2026: "it keeps its distance and throws the
      ember"; #2634's offer: 8 to 12 m off, claws only when cornered). It holds between `shy` and `far` metres of its
@@ -311,7 +318,7 @@ export class Foe extends Actor {
        day, so the same fight begun the same way goes the same way (the measuring run repeats, and a host could send it) */
     const T = this.turns = rng('turn:' + o.id + ':' + S.w.day);
     this.ai = 'idle'; this.aiT = T() * 3; this.cool = 0; this.strafe = T() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false; this.balk = 0; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; this.lost = null; this.off = false;
-    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.arrows = 0;
+    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     /* a heavy blow's wind-up is a second, or the longest of the kind's ordinary blows at close quarters and 0.35 s
        more. One who shoots has none */
@@ -503,7 +510,7 @@ export class Foe extends Actor {
         // close in; or, waiting a turn, hold off and circle
         const wait = this.cool > 0 || (tokens.size >= (this.boss ? 1 : 2) && !tokens.has(this)), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
         /* one who shoots holds its ground at range, closes only for a clear line, and gives ground to a blade */
-        const f = rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1);
+        const f = rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = f > 0 && k.hurry && G.t - this.hurryT < HURRY.secs ? k.hurry : d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1);
         this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + this.turns() * 2.5; this.strafe = -this.strafe; }
         const sd = wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
         /* the clock of a way shut: it runs while it tries to come nearer, something solid stands half a metre on toward
@@ -518,7 +525,7 @@ export class Foe extends Actor {
         this.vel.x = damp(this.vel.x, vx, 7, dt); this.vel.z = damp(this.vel.z, vz, 7, dt);
         /* a shield is raised while waiting a turn up close, and all the way in against a drawn bow: it stays up most of a
            second after the string is let go, which is longer than the arrow is in the air */
-        if (tg.drawing) this.wary = G.t;
+        if (tg.drawing) { this.wary = G.t; if (d > HURRY.far) this.hurryT = G.t; }
         this.block = this.shielded && off < 0.6 && ((wait && d < 5.5) || (G.t - this.wary < 0.8 && d < 34));
       }
       if (this.boss && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
@@ -579,7 +586,7 @@ export class Foe extends Actor {
     if (tg && Math.hypot(tg.pos.x - o.x, tg.pos.z - o.z) < BALK.left && Math.abs(tg.pos.y - o.y) < 1.5) return true;
     this.lost = null; return false;
   }
-  reset() { this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
+  reset() { this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.

@@ -746,6 +746,23 @@ try {
   t.check('a foe that cannot come at its mark gives the fight up: the keeper, wedged, goes home whole; a shot from that place does not draw it back; it comes again when its mark steps out',
     balk.off && balk.secs >= 8 && balk.secs <= 16 && balk.bar && balk.gap >= 12 && balk.shot === 'return true' && balk.home && balk.again === 'fight' && balk.unhurt, JSON.stringify(balk));
 
+  // the dead hurry at one who has drawn on them from far off (1.8; the fifth of the five he passed on 15 Dec 2026): at a
+  // mark twelve metres off with a shot on the string one of them comes at its hurrying pace; at one with none, at its run
+  const hurry = await page.evaluate(async () => {
+    const p = G.player, f = G.foes.find((x) => x.k.hurry && !x.dead && x.zone === G.zone), out = {}, at = [p.pos.x, p.pos.z]; const drew = G.noDraw; G.noDraw = true;
+    if (!f) return { none: true };
+    const rest = G.foes.filter((x) => x !== f && !x.dead), saw = rest.map((x) => x.sight); for (const x of rest) x.sight = 0;
+    const pace = (draw) => {
+      f.reset(); G.go(f.pos.x, f.pos.z - 12, 0); G.run(2, 1 / 60); p.update = (dt) => { Object.getPrototypeOf(p).update.call(p, dt); p.drawing = draw; }; f.aggro(); let top = 0;
+      for (let i = 0; i < 120; i++) { G.run(1, 1 / 60); if (i >= 30) top = Math.max(top, Math.hypot(f.vel.x, f.vel.z)); }
+      delete p.update; return +top.toFixed(2);
+    };
+    out.drawn = pace(true); out.plain = pace(false); out.run = f.k.run; out.hurry = f.k.hurry;
+    f.reset(); rest.forEach((x, i) => { x.sight = saw[i]; }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; return out;
+  });
+  t.check('the dead hurry at one who has drawn on them from far off, and come at their run at one who has not',
+    !hurry.none && hurry.drawn > hurry.run + 0.5 && hurry.drawn <= hurry.hurry + 0.05 && hurry.plain <= hurry.run + 0.05, JSON.stringify(hurry));
+
   // embers, and what they feed (1.13; his "All as picked" of 15 Dec 2026). Plain blows by the resolver itself, forty of
   // each at Blade 50: warm, the Brand does its 27 and the 6 over the longsword's 21 are the word's, of which the dead take
   // half as much again where they take half of an edge (and their mail a tenth of both); cold, it is the longsword
