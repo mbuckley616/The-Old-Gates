@@ -5,6 +5,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The writers' room: he likes the five, and wants them named (2026-12-16, in chat)
+**How it came.** Typed to the cloud session that proposed the room (3265), after its three choices. Recorded by that
+session, 3269.
+
+Michael: "For the writing team - I like that setup, but can you give each one a name (like John, Derek, etc) and a brief personality / background that helps shape their preferences and styles?"
+
+*Read as:* A on the first choice (the five as drafted), with a name and a past for each. *Done from it:* Session 3269,
+`docs/team/writers-room.md`: Ruth (the chair), Edmund (the lore), Rosa (the people), Derek (the quests) and Nina (the
+newcomer). The names and pasts are the session's, his to change. *Still open:* what he approves (choice 2) and how
+the room starts (choice 3). Nothing is switched on.
+
 ### His note on how he is written to, and his ask for a writers' room (2026-12-16, in chat)
 **How it came.** Typed to a cloud session from his phone, with a picture of the control room showing the card
 `looks/3256-out-of-reach`. Recorded by that session, 3265.
