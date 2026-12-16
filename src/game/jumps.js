@@ -140,7 +140,7 @@ export const JUMPS = {
   'edna-room': { name: 'Edna’s cottage', what: 'Inside the healer’s house, the first room in the vale you can walk into: her hearth, her bed, her shelves of jars and the herbs drying overhead. Walk out of the door and back to see it swing.', hour: 11,
     at: inside('edna', -0.8, -1.6, 3.4, -0.4), setup() { arrived(); } },
   'forge-room': { name: 'Inside Bram’s forge', what: 'The smith’s room behind the forge: his arms on the rack and shields over it, the bench and its tools, an anvil, armour on stands, his cot by the hearth. Walk out of the door and back to see it swing.', hour: 11,
-    at: inside('forge', 2.4, -0.4, -3.6, 1.2), setup() { arrived(); met('bram'); } },
+    at: inside('forge', 1.7, 0.5, -3.6, 0.5), setup() { arrived(); met('bram'); } },
   'inn-room': { name: 'Inside the Hammer and Sheaf', what: 'Nessa’s inn at dusk: the bar and its casks, the long table under its lantern, the fire, and the stair up to a landing where the rooms are. Walk out of the door and back to see it swing.', hour: 19,
     at: inside('inn', -0.9, -1.5, 5.9, 0.6), setup() { arrived(); } },
   'inn-chamber': { name: 'The room upstairs at the Hammer and Sheaf', what: 'At the foot of Nessa’s stair at night. Up the stair, on the left: the room you rent, with its bed and the chest at its foot. Its door swings in as you come to it.', hour: 21.5,
