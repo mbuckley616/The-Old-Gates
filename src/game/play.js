@@ -266,6 +266,17 @@ export function continueGame() {
 }
 // a jump-in (game/jumps.js): one moment set up whole, with no title before it and no opening lines. `setup` makes the
 // save; dying in a jump begins it again.
+/* A scene that comes before a telling (the glass: game/opening.js, his A of 16 Dec 2026 on how New Game begins). A
+   fresh character is stood at `at` at `hour`, and `open` takes over. Nothing is saved while it lasts and nothing in
+   the player's rows is touched: what the scene makes it hands to `startNew`, which is where the telling before this
+   one is set aside */
+export function startScene(at, hour, open) {
+  Tutor.reset(); again = null; timers.length = 0; G.hud.bq.length = 0;
+  newGame(); S.w.hour = hour; apply();
+  const p = G.player; p.revive(at[0], at[1], at[2] || 0); place(p, at[0], at[1], at[2] || 0);
+  fade.v = 1; fadeTo(0, 1.4); G.control = true; G.cinematic = false; Input.capture();
+  open();
+}
 export function startJump(j, setup) {
   Tutor.reset();
   again = () => startJump(j, setup);

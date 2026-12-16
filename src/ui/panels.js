@@ -795,9 +795,10 @@ BUILD.title = () => {
   const cont = btn('pn-link', 'Continue', () => leave('continue'));
   // a new game sets the telling before it aside (game/save.js): taking that one up puts the one in use in its place
   const kept = btn('pn-link pn-kept', '', () => { if (Save.swap()) leave('continue'); });
-  /* a new game is made on the sheet (BUILD.make, below). It is built with the title, so that its name and its Begin are
-     there from the first frame for whatever begins a game without opening it (G.quick in dev.js) */
-  const fresh = btn('pn-link', 'New Game', () => openPanel('make'));
+  /* a new game begins on the glass (game/opening.js; his A of 16 Dec 2026: "straight to the glass", the sheet retired).
+     The sheet (BUILD.make, below) is no longer led to from here. It is still built with the title, so that its Begin is
+     there for whatever begins a game on the hill without the glass (G.quick in dev.js, and the suites through it) */
+  const fresh = btn('pn-link', 'New Game', () => leave('glass'));
   view('make');
   const sets = btn('pn-link', 'Settings', () => openPanel('settings'));
   const items = menu(cont, kept, fresh, sets);

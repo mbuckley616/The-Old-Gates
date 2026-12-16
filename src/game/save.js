@@ -90,7 +90,8 @@ export const Save = {
   look() { const r = look(false), k = look(true); return { state: r.state, why: WHY[r.state] || '', aside: whose(k) }; },
   has() { return look(false).state === 'ok'; },
   write() {
-    const p = G.player; if (!G.started || !p || p.dead) return false;
+    /* (nobody is saved on the glass: the one standing there is not yet anyone, and the rows may hold a telling of the player's; game/opening.js) */
+    const p = G.player; if (!G.started || !p || p.dead || G.opening) return false;
     S.c.hp = p.hp; S.c.flasks = p.flasks; S.c.mp = p.mp; S.c.v = Save.version.c;
     S.w.zone = G.zone; S.w.x = p.pos.x; S.w.z = p.pos.z; S.w.yaw = p.yaw; S.w.hour = G.sky.hour; S.w.v = Save.version.w;
     try { put(key('c'), JSON.stringify(S.c)); put(key('w'), JSON.stringify(S.w)); return true; } catch (e) { return false; }

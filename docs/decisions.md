@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### How New Game begins (2026-12-16, in chat)
+Put to him with the crypt built (Session 3279): A, New Game goes straight to the glass, the five favoured skills
+follow the weapon picked up there, and the sheet is retired; B, the sheet first and then the crypt, the glass behind
+its link; C, the glass, with the voice asking one more thing, what you are good at. A was the recommendation.
+
+**Michael:** "A - only thing I am now wondering about is if we should have the ability to customize the look of our
+character."
+
+Done from it: Session 3280 (the title's New Game begins on the glass). His wondering is not an instruction: it was
+answered in chat with a proposal, and nothing of a character's look is built until he says.
+
 ### The crypt plan, and the three lines (2026-12-16, in chat)
 Put to him with `docs/story/the-crypt.md`: build the five rooms as written, or change them; and the three lines on
 black, A keep the second alone with no key press, B cut all three, C keep all three.

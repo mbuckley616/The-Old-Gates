@@ -15,7 +15,7 @@ import { S, LAID, majorsFor, give, take, equip } from './state.js';
 import { Zones } from '../world/collide.js';
 import { Input } from '../core/input.js';
 import { heldItem } from '../actors/rig.js';
-import { fadeTo, startNew } from './play.js';
+import { fadeTo, startNew, startScene } from './play.js';
 import * as Land from '../world/land.js';
 import { lerp, clamp } from '../core/util.js';
 
@@ -141,6 +141,8 @@ function finish() {
 export const Opening = {
   get stage() { return st.on ? st.stage : ''; },
   get made() { return { name: st.name, laid: st.laid, want: st.want }; },
+  /* the title's New Game (main.js, on 'glass'): a new character stood up over the valley, and the glass hung under them */
+  start() { startScene([GLASS.x, GLASS.z + 1.5, 0], GLASS.hour, () => this.begin()); },
   /* called with a new character already stood up in the vale (a jump's `open`, game/jumps.js) */
   begin() {
     const p = G.player, b = build(), u = page(), y = Math.round(Math.max(Land.heightAt(-40, 150), 0)) + GLASS.up;
