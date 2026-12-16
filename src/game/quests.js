@@ -5,7 +5,7 @@ import { S, flag, setFlag, give, take, count, earn, pay, note, gain, mark, skill
 /* what the first line of the journal says was laid on you (backlog 1.1). The sword's is the slice's; the bow's and the
    staff's he passed as written on 10 Dec */
 /* the wand's is his to write and he has not yet: until then the journal of one who woke with a wand leaves the thing out */
-const WOKE = { sword: 'a rusted sword laid on me like a knight’s', bow: 'a bow and its arrows laid by me like a hunter’s', staff: 'an old staff laid in my hands like a pilgrim’s', wand: '' };
+const WOKE = { sword: 'a rusted sword laid on me like a knight’s', bow: 'a bow and its arrows laid by me like a hunter’s', staff: 'an old staff laid in my hands like a pilgrim’s', wand: 'a wand laid along my arm like a healer’s' };
 const woke = () => { const w = S.c.laid in WOKE ? WOKE[S.c.laid] : WOKE.sword; return w ? w + ' and ' : ''; };
 export const QUESTS = {
   out_of_dark: { name: 'Out of the Dark', story: true, stages: {

@@ -143,12 +143,12 @@ export const HUD = {
       set(b.b, 'width', Math.round(110 + vals[k][1] * 1.5) + 'px'); set(b.fill, 'width', (f * 100).toFixed(1) + '%'); set(b.ghost, 'width', (b.g * 100).toFixed(1) + '%');
     }
     B.hp.b.classList.toggle('low', p.hp < p.hpMax * 0.3);
-    const fl = p.flasks + '/' + p.flaskMax; if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>R</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' : ''}"></i>`).join(''); }
+    const fk = G.Input.pad ? 'Y' : 'R', fl = fk + p.flasks + '/' + p.flaskMax; if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>' + fk + '</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' : ''}"></i>`).join(''); }
     /* with a bow in the hand, what is in the quiver; and the mark a held draw is aimed by, when no foe is locked */
     const ar = p.hand && p.hand.name === 'bow' ? String(count('arrow')) : ''; if (this._ar !== ar) { this._ar = ar; this.arrows.innerHTML = ar ? '<i></i>' + ar + (ar === '1' ? ' arrow' : ' arrows') : ''; this.arrows.classList.toggle('none', ar === '0'); }
     this.dot.classList.toggle('on', !!p.aiming && !p.target && !p.dead);
     { const on = !!p.sneak && !p.dead, w = on ? watched(p) : 0; if (this._eye !== (on ? w : -1)) { this._eye = on ? w : -1; this.eye.className = 'eye' + (on ? ' on s' + w : ''); } }
-    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? 'F  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
+    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
     txt(this.lvl, S.c.pending > 0 ? 'A level waits in your book (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'You have grown: rest, and the level is yours' : '');
     // ---- compass
     const cy = G.cam.yaw, W = 460, K = W / 2.2;

@@ -192,9 +192,8 @@ const WAKE = {
   sword: 'Stone under your back. A sword laid on your chest, the way they lay a knight’s.',
   bow: 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.',
   staff: 'Stone under your back. A staff laid in your hands, the way they lay a pilgrim’s.',
-  /* the wand's is his to write and he has not yet: until then one who wakes with a wand is told the other two lines,
-     and not that a sword was laid on them */
-  wand: null,
+  /* the wand's: "The healer's" (his answer of 15 Dec 2026, out of four put to him) */
+  wand: 'Stone under your back. A wand laid along your arm, the way they lay a healer’s.',
 };
 // `make` is what the sheet chose, { name, laid, majors }, or a name alone (the slice's character by that name)
 export function startNew(make) {

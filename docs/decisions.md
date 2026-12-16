@@ -5,6 +5,29 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### Eight more answers, three by tap and five in chat (2026-12-15, 20:18 to 22:40 UTC)
+**How they came.** Read from his control room or asked in chat by the session that keeps it, and passed on to the local builder with his words. The keeper read the three taps at 21:02 UTC, forty-four minutes after he made them. All eight reached the local builder in one batch on 16 Dec, after Session 3261 was reported: they had waited behind its work. They are recorded here in Session 3262.
+
+Michael: **A**, "As built: the music plays through" (20:18:19 UTC, the music's rest, card `decisions/music-rests`, no note). The option's note: "The pick until you have heard both together. Leave this card until you have listened, if you like." Nothing is built from it.
+
+Michael: **A**, "All as picked" (20:18:28, the roll that saves a fall, card `decisions/roll-fall`, no note). The option's note: "8 metres a second off, as built; no rise in Acrobatics; the jump-in "A drop to roll from" with its line." The card gave the place as "a ledge on the north wall by the falls, eighteen metres up with a nine-metre drop", and the line as "A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up." The card also told him the answer on Acrobatics covers going up onto a ledge.
+
+Michael: **A**, "All as picked" (20:18:32, going up onto a ledge, card `decisions/mantle`, no note). The option's note: "It costs 8 of stamina; anyone catches an edge after a short fall; the jump-in "The watchtower's broken wall" with its line." The card gave the place as "the grass south of the old watchtower, facing the stump, the outlaws gone", and the line as "The low end of the south wall, two metres up. Run at it, jump, and keep pressing on. From its top, leap the breach to the wall beyond."
+
+Michael: "Everyone, as built" (about 20:31 UTC, in chat). The keeper had asked: "Should covered hands and feet hold for everyone who wears them, as built (my pick), or for your character alone?" Nothing is built from it: the Crown's guards, the two outlaws and the two Uncleared keep their iron hands and feet. Whether the look is right, and whether "Boots" meant a new thing, he has not said.
+
+Michael: "Yes, Y and LT" (about 20:40 UTC, in chat). The keeper had asked: "Should the flask's mark and the word of power's line show "Y" and "LT" after a pad's button, as I read it, or keep the keys' letters?" The other key names on a page (the opening's hint, the book's tabs and foot, the shop's foot) are not covered: any words for them are his first.
+
+Michael: "The healer's" (about 21:03 UTC, in chat). The keeper had asked: "Which lines for one who wakes with a wand?", with the staff's line beside it and four choices: the scholar's (the builder's pick), the healer's, none as built, or words of his own. The two lines: the opening's second, "Stone under your back. A wand laid along your arm, the way they lay a healer’s."; the journal's first entry, "a wand laid along my arm like a healer’s".
+
+Michael: "Yes, as written" (about 21:05 UTC, in chat). The keeper had asked: "Should a character who woke with a wand get that jump-in (my pick), or none?", with the name "The crypt door, a wand laid on you" and the line "A new character as the sheet makes one with the wand: the old wand in the hand, its word Solas, and Arcana among the majors in Blade's place."
+
+Michael: "Rarer: one in three" (asked in chat at about 21:09 UTC; his answer reached the keeper at about 22:40). The keeper had asked: "How many embers should the dead leave: one in three (my pick), two in three as built, or two in three with each ember giving a sixth?" An ember still gives back a third. The jump-in "The Brand, nearly cold" is not answered by it.
+
+**The keeper's reading, not his words.** The Wraiths were set at two in three as a first guess, equal to the Uncleared, and are read as following them to one in three; the Warden's three stay ("the Warden three" is his).
+
+*Done from them:* Session 3262: the three jump-ins, each with his name and line (`drop`, `tower-wall`, `crypt-wand`); the wand's two lines in the stand-ins' place; "Y" and "LT" after a pad's button. The drop stands where the card had it, and the entry says plainly what that place is: a steep face with no level ground to stand on, not a ledge; the watchtower's north wall top is put to him as another place. Embers at one in three is the next session's, measured on its own.
+
 ### Nine answers and seven verdicts on his control room (his taps, 2026-12-15, 17:36 to 17:48 UTC)
 **How they came.** Read from the page by the session that keeps his control room and passed on in full to the local builder, which records them here in Session 3250. Each is the option he tapped, with the label and the note the card had, and his own note where he wrote one. The keeper's message was sent at 18:15 UTC and reached the builder at about 20:05 UTC: its turn was stopped then at his word (the keeper asked "Should I stop the builder session's current turn so it reads your nine answers now, or leave it to read them when it next stops by itself?" and he answered "Yes, stop it"). The entry below says his six other answers "were not in when this was written". They had been tapped between 17:36 and 17:39 UTC, a few minutes before that commit, and had not reached the builder.
 

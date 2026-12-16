@@ -246,7 +246,7 @@ const QUAKE = { name: 'quake', dmg: 0.8, post: 1.6, big: true, ground: true, sto
    it has none in reach, the blow that is in reach is held deeper and lands as an outlaw's chop does beside its cut:
    one and a half blows' harm and 1.8 of the weight, or 15% over its own where that is more. First guesses, both */
 const HEAVY = 0.25, held = new Map();
-/* A foe that cannot come at its mark (Session 3255; the keeper wedged on a brazier while an archer stood in the aisle).
+/* A foe that cannot come at its mark (Session 3256; the keeper wedged on a brazier while an archer stood in the aisle).
    Its way is shut when something solid stands between it and its mark, so that a body of its width cannot go straight
    there: a blow that misses on open floor is only a miss, and counts for nothing here. Its longest reach first: once
    a blow of its has touched nothing with its way shut and the mark has not moved, or it has tried `soon` seconds to
