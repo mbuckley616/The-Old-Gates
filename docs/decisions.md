@@ -6,6 +6,20 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The crypt plan, and the three lines (2026-12-16, in chat)
+Put to him with `docs/story/the-crypt.md`: build the five rooms as written, or change them; and the three lines on
+black, A keep the second alone with no key press, B cut all three, C keep all three.
+
+Michael: "Build the crypt as written, keep the one line, but make sure the line considers the chosen weapon. Also,
+should the weapon already be equipped? Or should it be placed somewhere in the first room? If so, does the line need
+to be changed to account for that?"
+
+*Read as:* the plan is approved as written, and **A** for the text. The line already goes by the weapon: it has four
+versions, his own (10 and 15 Dec). *His question, answered in chat:* in your hands as you get up, which is what the
+plan says and what all four lines describe (on your chest, at your side, in your hands, along your arm); placed
+elsewhere in the room, all four would need rewriting. Built that way; his to turn over. *Done from it:* the line,
+Session 3274; the crypt, from Session 3275.
+
 ### A tutorial in the crypt (2026-12-16, in chat)
 He had played the opening (`?jump=opening`) and asked whether stepping off the glass is a landing or a waking, and
 whether the crypt should hold a tutorial as the old game's did. Answered: a waking (the canon has the player wake in
