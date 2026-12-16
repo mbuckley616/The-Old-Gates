@@ -36,6 +36,15 @@ Your answer is kept, so that he can say it back to you when you first meet him.
   for 250 years." No other game's figures, windows or words.
 - It can be skipped.
 
+## What is built (Session 3272)
+A first version, at `?jump=opening`. New Game does not lead to it yet. The glass hangs 110 m over the village green at
+ten to six in the morning. Pictures: [on the glass](opening/1-on-the-glass.jpg), [looking down](opening/2-looking-down.jpg),
+[looking up](opening/3-looking-up.jpg), [at the edge](opening/4-at-the-edge.jpg), [the third question](opening/5-what-do-you-want.png).
+- The name is asked with a fourth line, from the room's drafts: "What name shall I put?"
+- The five favoured skills are the defaults for the thing you took.
+- The three lines on black ("You do not remember lying down…") still follow the fall.
+- Holding Tab skips it.
+
 ## What is still open
 - Where the five favoured skills are chosen, and the four peoples when they are built. Today's form holds the first.
 - When and how he says your answer back (his first meeting is not designed).

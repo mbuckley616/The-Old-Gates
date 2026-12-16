@@ -14,7 +14,7 @@ far below, the old man heard and never seen, and a step off the edge to wake. An
 Michael: "I like C. Everything above / around the glass 'not below' should be a black void."
 
 *Read as:* **C**, and a rule for the picture: black everywhere but down. *Not answered:* whether the glass is coloured;
-it stays clear, as the room drew it, until he says. *Done from it:* Session 3272, `docs/story/the-opening.md`, the
+it stays clear, as the room drew it, until he says. *Done from it:* Session 3272, a first version to walk at `?jump=opening` (New Game unchanged), `docs/story/the-opening.md`, the
 design of record, and backlog 1.1.
 
 ### The story's sentence, and a new opening asked for (2026-12-16, in chat)

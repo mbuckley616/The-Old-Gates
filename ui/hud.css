@@ -87,3 +87,25 @@
 .intro .in{opacity:1;transform:none}
 .grab{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:4px 14px 5px;font:italic 17px var(--fell);color:#f4ead0;background:rgba(12,9,6,.55);border:1px solid rgba(160,122,56,.5);border-radius:3px;opacity:0;transition:opacity .3s;white-space:nowrap;pointer-events:none}
 .grab.on{opacity:.9}
+
+/* the opening (src/game/opening.js): a voice with no speaker, a name to write, four answers; over the frame and under the panels */
+.opening{position:absolute;inset:0;display:none;pointer-events:none;font-family:var(--fell);text-shadow:0 1px 3px #000,0 0 14px rgba(0,0,0,.9);transition:opacity .4s}
+.opening.on{display:block}.opening.held{opacity:0}
+.op-col{position:absolute;left:50%;bottom:7%;width:min(820px,86vw);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
+.op-say{margin:0;text-align:center;font:italic 27px/1.35 var(--fell);color:#e6d9b6;opacity:0;transition:opacity .5s;min-height:1.35em}
+.op-say.on{opacity:1}
+.op-ask{display:flex;flex-direction:column;align-items:center}
+.op-field{display:none;width:11em;padding:.1em .3em .12em;text-align:center;font:italic 26px var(--fell);color:#f2e4bd;background:none;border:0;border-bottom:1px solid rgba(216,180,106,.7);border-radius:0;outline:none;caret-color:#d8b46a;pointer-events:auto;-webkit-user-select:text;user-select:text}
+.op-field::placeholder{color:rgba(216,196,150,.35)}
+.op-ask.name .op-field{display:block}
+.op-wants{display:none;flex-direction:column;gap:3px;opacity:0;transition:opacity .4s}
+.op-ask.want .op-wants{display:flex}.op-wants.show{opacity:1}
+.op-want{padding:3px 18px 4px 8px;text-align:left;font:21px var(--fell);color:#cfc09a;background:none;border:1px solid transparent;border-radius:3px;cursor:pointer;pointer-events:auto;text-shadow:inherit}
+.op-want b{display:inline-block;width:1.5em;font:15px var(--display);color:#8a7a58}
+.op-want.lit{color:#f4ead0;background:rgba(12,9,6,.55);border-color:rgba(160,122,56,.7)}
+.op-hint{padding:5px 16px 6px 10px;font:19px var(--fell);color:#f4ead0;background:rgba(12,9,6,.7);border:1px solid rgba(160,122,56,.7);border-radius:3px;opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;white-space:nowrap}
+.op-hint.on{opacity:1;transform:none}
+.op-hint b,.op-skip b{display:inline-block;margin-right:8px;padding:0 6px;font:14px var(--display);color:#e8c880;border:1px solid rgba(160,122,56,.7);border-radius:2px}
+.op-skip{position:absolute;right:22px;bottom:18px;font:14px var(--fell);color:#8a7a58;opacity:0;transition:opacity .6s}
+.op-skip.on{opacity:.85}.op-skip b{margin:0 5px}
+.op-skip i{position:absolute;left:0;right:0;bottom:-4px;height:2px;background:#d8b46a;transform:scaleX(0);transform-origin:left}

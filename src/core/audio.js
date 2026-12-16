@@ -547,6 +547,16 @@ def('door', 0.6, 0.15, (v, t, p) => {
   tone(v, t + 0.32, { f: 128 * p, to: 76, dur: 0.14, vol: 0.4 });
   hiss(v, t + 0.32, { buf: 'pink', ft: 'lowpass', f: 900, to: 300, q: 0.6, dur: 0.08, vol: 0.9 });
 });
+// a pen on a page (the opening, game/opening.js): a word written, in short strokes with the lift between them
+def('pen', 1.9, 0.12, (v, t, p) => {
+  let at = t;
+  for (let i = 0; i < 9; i++) {
+    const d = 0.05 + Math.random() * 0.11;
+    hiss(v, at, { f: (3000 + Math.random() * 1600) * p, to: (2500 + Math.random() * 2400) * p, q: 2.4, dur: d, a: 0.014, hump: 1, vol: 0.2 });
+    hiss(v, at, { buf: 'pink', ft: 'lowpass', f: 700, q: 0.7, dur: d, a: 0.014, hump: 1, vol: 0.1 });
+    at += d + (i % 3 === 2 ? 0.17 : 0.04);
+  }
+});
 def('chest', 0.9, 0.2, (v, t, p) => {
   hiss(v, t, { f: 2400 * j(), q: 3, dur: 0.02, vol: 0.5 });
   const am = trem(v, t + 0.05, 0.28, 38 * j(), 0.9, filt(v, 'bandpass', 1150 * j(), 5));

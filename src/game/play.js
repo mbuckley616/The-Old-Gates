@@ -69,7 +69,7 @@ function syncProps() {
 }
 
 function scan() {
-  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || p.mode !== 'move' || !p.grounded || busy) return null;
+  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || p.mode !== 'move' || !p.grounded || busy || G.opening) return null;
   let best = null, bd = 1e9; const fight = fighting();
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; } };
   if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
@@ -176,6 +176,8 @@ function aimPoint(out) {
 function syncSpell() { const sp = SPELLS[S.c.spell]; G.player.spell = sp ? { ...sp, cost: sp.cost * (perk('arcana', 25) ? 0.8 : 1) } : null; G.player.mpRegen = perk('arcana', 100) ? 2.4 : 1.2; G.player.mpMod = perk('arcana', 25) ? 0.8 : 1; }
 function apply() {
   const p = G.player; Shots.clear();
+  /* a telling that begins while the glass still hangs (game/opening.js) takes it down first */
+  if (G.opening) G.opening.stop();
   p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = S.w.zone === 'gate' ? 'gate' : 'vale';
   recalc(true);
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;
@@ -199,7 +201,8 @@ const WAKE = {
 export function startNew(make) {
   const m = typeof make === 'string' ? { name: make } : make || {};
   /* the telling that was here is set aside, never destroyed: the title offers it again (game/save.js) */
-  newGame(m); S.c.name = (m.name || '').trim() || 'Wanderer'; Save.setAside(); apply();
+  /* (from a jump-in, the opening's, there is nothing of the player's in the rows to set aside: they are the jump's own) */
+  timers.length = 0; newGame(m); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.setAside(); apply();
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
   G.hud.showIntro(['You do not remember lying down.', S.c.laid in WAKE ? WAKE[S.c.laid] : WAKE.sword, 'The door of the crypt stands open on morning.'].filter(Boolean), () => {
     G.cinematic = false; G.control = true; fadeTo(0, 2.6); Input.capture();
@@ -227,6 +230,8 @@ export function startJump(j, setup) {
   const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);
   fade.v = 1; fadeTo(0, 1.4); G.control = true; G.cinematic = false; Input.capture();
   after(0.9, () => G.emit('banner', j.name, j.say || 'A jump-in. Your own save is not touched.'));
+  /* a jump that is a scene of its own (the opening) takes over from here */
+  if (j.open) j.open();
 }
 
 export const Play = {
@@ -337,8 +342,9 @@ export const Play = {
     if (p.dead && !askedDeath && p.deadT > 2.8) { askedDeath = true; if (G.Panels) G.Panels.open('death'); }
     if (p.dead && askedDeath && !G.Panels && Input.pressed('interact')) respawn();
     // saving: soon after something worth keeping, and now and then besides
+    if (G.opening) saveT = 0; /* nobody is saved on the glass: the one who stands there is not yet anyone */
     if (saveT > 0) { saveT -= real; if (saveT <= 0) { const ok = Save.write(); if (saveNote) { G.emit('note', ok ? 'Saved' : 'The save could not be written'); saveNote = false; } } }
-    autoT -= real; if (autoT <= 0) { autoT = 75; if (!fighting(40) && !busy) Save.write(); }
+    autoT -= real; if (autoT <= 0) { autoT = 75; if (!fighting(40) && !busy && !G.opening) Save.write(); }
     // light from the nearest fires, once it is dark enough to matter
     lightT -= real;
     if (lightT <= 0) {
@@ -362,13 +368,14 @@ export const Play = {
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', night = U.uNight.value;
       G.sound.hour(G.sky ? G.sky.hour : S.w.hour, night);
-      G.sound.music(p.dead ? 'none' : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : G.boss ? 'boss' : 'gate');
+      G.sound.music(p.dead || G.opening ? 'none' : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : G.boss ? 'boss' : 'gate');
       let fire = 0;
       for (const f of G.fx.fires) if (f.zone === G.zone) {
         if (f.room === undefined) f.room = f.torch || f.zone !== 'vale' ? null : roomAt(f.x, f.z);
         fire = Math.max(fire, (1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9) * (f.torch ? 0.4 : f.room === here ? 1 : WALL));
       }
-      G.sound.ambience({ wind: vale ? 0.5 + cor * 0.3 : 0.08, birds: vale ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: vale ? night * 0.7 : 0, cave: vale ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(vale ? placesHeard(p.pos.x, p.pos.z) : null) });
+      if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
+      else G.sound.ambience({ wind: vale ? 0.5 + cor * 0.3 : 0.08, birds: vale ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: vale ? night * 0.7 : 0, cave: vale ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(vale ? placesHeard(p.pos.x, p.pos.z) : null) });
     }
   },
   HALL,

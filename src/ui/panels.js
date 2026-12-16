@@ -1044,7 +1044,7 @@ export const Panels = {
       if (cur === 'lock') V.lock.tick(dt);
     } else if (mayOpen()) {
       if (esc) openPanel('pause');
-      else for (const t of TABS) if (Input.pressed(t)) { openPanel(t); break; }
+      else if (!G.opening) for (const t of TABS) if (Input.pressed(t)) { openPanel(t); break; }   /* no book on the glass: there is nothing in it yet */
     }
     if (cur !== 'inventory' && V.book) V.book.figure.rest();
     if (cur !== 'shop' && V.shop) V.shop.thing.rest();
