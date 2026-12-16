@@ -102,6 +102,8 @@ try {
     const b = G.S.c, bow = { weapon: b.equip.weapon, arrows: St.count('arrow'), harm: St.ITEMS[b.equip.weapon].dmg, less: St.ITEMS[b.equip.weapon].dmg < St.ITEMS.hunting_bow.dmg, major: b.majors.includes('bow') && !b.majors.includes('blade') }; G.run(2, 1 / 30); bow.grab = G.hud.grab.textContent;
     /* and the wand's, the fourth thing (his A of 15 Dec 2026): the Old Wand, Arcana in Blade's place, and its own first words */
     St.newGame({ laid: 'wand', majors: St.majorsFor('wand') }); const w = G.S.c, wand = { weapon: w.equip.weapon, has: St.count('old_wand'), major: w.majors.includes('arcana') && !w.majors.includes('blade') }; G.run(2, 1 / 30); wand.grab = G.hud.grab.textContent;
+    /* and what its waker writes first ("The healer's", his answer of 15 Dec 2026) */
+    wand.woke = (await import('/src/game/quests.js')).QUESTS.out_of_dark.stages[10].log().includes('with a wand laid along my arm like a healer’s and no memory');
     G.Panels.open('title'); [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'New Game').click(); const sheet = G.Panels.current;
     wand.rows = [...document.querySelectorAll('.pn-mlaid .pn-jname')].map((e) => e.textContent).join('|');
     document.querySelector('.pn-mlaid [data-id="staff"]').click();
@@ -119,7 +121,7 @@ try {
     return { started: G.started, ...new Function('return (' + who + ')()')() };
   }, String(who));
   t.check('a character made on the sheet wakes with what was chosen, and comes back from a save as it was made, a helm and greaves put on still worn and still counted; the bow laid on you is the worn one, weaker than Bram’s, with twenty arrows; a wand is the fourth thing on the sheet and lays the Old Wand on you; the words that take the mouse name what was laid on you',
-    made.wand.weapon === 'old_wand' && made.wand.has === 1 && made.wand.major && made.wand.grab === 'Click to take up the wand' && made.wand.rows === 'A sword|A bow and twenty arrows|An old staff|A wand'
+    made.wand.weapon === 'old_wand' && made.wand.has === 1 && made.wand.major && made.wand.grab === 'Click to take up the wand' && made.wand.woke && made.wand.rows === 'A sword|A bow and twenty arrows|An old staff|A wand'
     && made.bow.weapon === 'worn_bow' && made.bow.arrows === 20 && made.bow.less && made.bow.major && made.bow.grab === 'Click to take up the bow' && made.grab === 'Click to take up the staff' && made.sheet === 'make' && made.started && made.wrote && made.errs.length === 0 && made.name === 'Made' && made.laid === 'staff' && made.weapon === 'old_staff' && made.staff && !made.sword
     && made.majors === 'guard,athletics,acrobatics,armour,arcana' && made.minors === 'blade,blunt,bow,hand,speech' && made.arcana === 15 && made.speech === 10
     && made.head === 'kettle_hat' && made.legs === 'leather_greaves' && made.hands === null && made.helm === 'kettle' && made.greaves && made.roll === 18.7

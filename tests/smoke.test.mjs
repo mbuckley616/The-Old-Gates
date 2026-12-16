@@ -88,20 +88,22 @@ try {
     /* the pack by its own button, and its leaves by left and right */
     tap(SEL); out.pack = G.Panels.current; tap(RIGHT); out.leaf = G.Panels.current; tap(LEFT); out.leafBack = G.Panels.current; tap(B); out.closed = G.Panels.current === null;
     /* what a page says of the controls follows what was last used (his A of 15 Dec 2026): the pause's list is the pad's
-       sixteen rows (fifteen before Sneak had one, Session 3259) after a pad's button and the keys' after a key or the mouse, and so are the two lines that name a key */
-    const St = await import('/src/game/state.js'), was = St.S.c.pending;
+       sixteen rows (fifteen before Sneak had one, Session 3259) after a pad's button and the keys' after a key or the mouse, and so are the two lines that name a key,
+       and the flask's mark and the word of power's line (his "Yes, Y and LT" of 15 Dec 2026) */
+    const St = await import('/src/game/state.js'), was = St.S.c.pending, word = St.S.c.spell; St.S.c.spell = 'slan';
+    const marks = () => H.flasks.innerHTML.slice(0, 8) + ' ' + H.spell.textContent.split(' ')[0];
     const ctl = () => { G.Panels.open('pause'); G.run(2, 1 / 60); [...document.querySelectorAll('.pn-pause .pn-link')].find((e) => e.textContent === 'Controls').click(); G.run(2, 1 / 60); const d = [...document.querySelectorAll('.pn-controls dt')].map((e) => e.textContent); G.Panels.close(); G.run(6, 1 / 60); return I.pad + ' ' + d.length + ' ' + d[0] + ' ' + d[d.length - 1]; };
-    St.S.c.pending = 1; tap(UP); out.byPad = ctl(); out.padSays = H.prompt.innerHTML.slice(0, 8) + ' ' + H.lvl.textContent.slice(-6);
+    St.S.c.pending = 1; tap(UP); out.byPad = ctl(); out.padSays = H.prompt.innerHTML.slice(0, 8) + ' ' + H.lvl.textContent.slice(-6); out.padMarks = marks();
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyZ' })); G.run(4, 1 / 60);
-    out.byKey = ctl(); out.keySays = H.prompt.innerHTML.slice(0, 8) + ' ' + H.lvl.textContent.slice(-3);
+    out.byKey = ctl(); out.keySays = H.prompt.innerHTML.slice(0, 8) + ' ' + H.lvl.textContent.slice(-3); out.keyMarks = marks(); St.S.c.spell = word;
     tap(UP); const again = I.pad; window.dispatchEvent(new MouseEvent('mousedown')); out.byMouse = again && !I.pad; St.S.c.pending = was;
     delete navigator.getGamepads; G.run(3, 1 / 60); I.usedPad = false; I.pad = false; out.errs = G.errs.slice(); return out;
   });
-  t.check('a gamepad speaks, and moves every panel as the arrows and Enter do: X speaks, A or E brings all his words at once, the cross lights an answer and A takes it; Start, the cross, A and B walk the pause and the settings; a held lean repeats; the pack has a button; nothing taken in a panel is also a jump; the pause’s list of controls and the two lines that name a key are the pad’s after a pad’s button and the keys’ again after a key or the mouse',
+  t.check('a gamepad speaks, and moves every panel as the arrows and Enter do: X speaks, A or E brings all his words at once, the cross lights an answer and A takes it; Start, the cross, A and B walk the pause and the settings; a held lean repeats; the pack has a button; nothing taken in a panel is also a jump; the pause’s list of controls, the two lines that name a key, the flask’s mark and the word of power’s line are the pad’s after a pad’s button and the keys’ again after a key or the mouse',
     padp.spoke === 'bram' && padp.writing && padp.written && padp.first === 0 && padp.last && padp.left && padp.afterTalk < 1 && padp.keys
     && padp.pause === 'pause:Resume' && padp.down === 'Settings' && padp.settings === 'settings' && padp.row === 'Effects' && padp.less === 0.1 && padp.held === '0.05,true,true' && padp.restored
     && padp.back === 'pause' && padp.shut && padp.afterB === '0:move' && padp.resumed && padp.afterA < 1 && padp.pack === 'inventory' && padp.leaf === 'character' && padp.leafBack === 'inventory' && padp.closed
-    && padp.byPad === 'true 16 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 16 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
+    && padp.byPad === 'true 16 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 16 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.padMarks === '<b>Y</b> LT' && padp.keyMarks === '<b>R</b> F' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
 
   // the pack's row for a weapon's kind of harm and the mace's line (his A of 11 Dec 2026), and the shop's card, where the line of what a thing does was cut off at this size (the critic, 10 and 11 Dec)
   const told = await page.evaluate(async () => {

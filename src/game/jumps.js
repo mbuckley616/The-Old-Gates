@@ -19,6 +19,8 @@ export const asked = query.has('jump') ? query.get('jump') || '' : query.has('ju
 const before = (id, d = 2.3) => { const f = FOLK[id]; return [f.x - Math.sin(f.yaw) * d, f.z - Math.cos(f.yaw) * d, f.yaw + Math.PI]; };
 // at (x, z), facing (tx, tz)
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+// in the old watchtower's own frame (it stands turned 0.3; +z is out of its south wall)
+const inRuin = (lx, lz) => [SITES.ruin.x + lx * Math.cos(0.3) + lz * Math.sin(0.3), SITES.ruin.z - lx * Math.sin(0.3) + lz * Math.cos(0.3)];
 // inside a house, at (lx, lz) in its own frame (x along it, -z out of its door), facing (tx, tz) in the same
 // the bridge's fights: over it, on the road north, 25 m short of its two wolves (road:0 and road:1) and off their line, so
 // that both stand in the first frame either side of you, just beyond what they see (Session 3223: the bridge's own end
@@ -60,6 +62,9 @@ export const JUMPS = {
     make: { laid: 'bow', majors: majorsFor('bow') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
   'crypt-staff': { name: 'The crypt door, a staff laid on you', what: 'A new character as the sheet makes one with the old staff: the staff in the hand, its word Solas, and Arcana among the majors in Blade’s place.', hour: 6.4,
     make: { laid: 'staff', majors: majorsFor('staff') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
+  /* the wand's (his "Yes, as written" of 15 Dec 2026): the name and the line are his */
+  'crypt-wand': { name: 'The crypt door, a wand laid on you', what: 'A new character as the sheet makes one with the wand: the old wand in the hand, its word Solas, and Arcana among the majors in Blade’s place.', hour: 6.4,
+    make: { laid: 'wand', majors: majorsFor('wand') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
   forge: { name: 'Bram’s forge', what: 'Before the smith, who has work to offer. The first talk and the first shop. Take the work (“Five. Done.”) and he puts his forge hammer in your pack, and says why.', hour: 9.5,
     at: before('bram'), setup() { arrived(); } },
   bridge: { name: 'The bridge over An Dearg', what: 'Over the bridge on the road north, and two wolves on the road ahead.', hour: 11,
@@ -112,6 +117,14 @@ export const JUMPS = {
   'tower-iron': { name: 'The watchtower, in mail and iron', what: 'The same five, and you in Crown Mail, a Crown Helm, Iron Gauntlets and Iron Greaves. The boiled leather jerkin, cap and greaves and the Hide Gauntlets are in the pack, to wear in their place.', hour: 16.5,
     say: 'The mail and each piece of iron add a tenth to what a roll costs, and the roll goes as far. Leather adds nothing, and stops less.',
     at: facing(SITES.ruin.x - 40, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z), setup() { seasoned(); met('corwin'); upTo('strongbox', 10); for (const id of ['leather_cap', 'hide_gauntlets', 'leather_greaves']) give(id, 1, true); carry('crown_mail', 'crown_helm', 'iron_gauntlets', 'iron_greaves'); } },
+  /* moving well, two places to try it (his two "All as picked" of 15 Dec 2026; each name and line is his). The wall: on the
+     grass south of the watchtower's south wall, six metres from its low end and square to it, the five outlaws gone.
+     The drop: on the north wall by the falls, eighteen metres up; the face before you falls about ten metres to the
+     grass. Where you stand and the hour are first guesses */
+  'tower-wall': { name: 'The watchtower’s broken wall', what: 'The low end of the south wall, two metres up. Run at it, jump, and keep pressing on. From its top, leap the breach to the wall beyond.', hour: 16.5,
+    at: facing(...inRuin(-3.07, 11), ...inRuin(-3.07, 4.6)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
+  drop: { name: 'A drop to roll from', what: 'A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up.', hour: 11,
+    at: [-112, -427, Math.PI], setup() { blooded(); } },
   hunt: { name: 'The glade in the Greywood', what: 'A stag and two hinds, grazing, and a bow to take one with. They run from what they see: come from behind, or shoot from far off.', hour: 8,
     say: 'Deer run from what they see. Keep behind them and do not run, or loose from beyond twenty paces. Over a long shot, hold the mark a little high.',
     at: facing(SITES.glade.x + 14, SITES.glade.z + 33, SITES.glade.x, SITES.glade.z), setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },
