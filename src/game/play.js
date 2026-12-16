@@ -130,7 +130,7 @@ export function showZone(name) {
    lay, come down to the way out, and then the room is yours, standing beside the slab with what was laid on you in
    your hands. (The body is not yet seen lying, nor getting up: that is owed, to the bodies.) WAKING is how long each
    takes, a first guess */
-const WAKING = { up: 2.6, down: 2.4 };
+const WAKING = { up: 2.6, down: 2.4 }, CRYPT_NEXT = 2.5;
 export function wakeInCrypt() {
   const p = G.player, s = CRYPT.slab, w = CRYPT.wake;
   if (G.zone !== 'crypt') showZone('crypt');
@@ -308,6 +308,9 @@ export const Play = {
       say('bow_loose', p.pos, 0.6 + k * 0.4);
     });
     G.on('death', (o) => Shots.back(o));
+    /* the crypt's first has fallen: the other two are let in, and come down the last stair already looking for you (CRYPT_NEXT, a first guess) */
+    G.on('death', (o) => { if (o.id === 'crypt:0') after(CRYPT_NEXT, () => { if (G.zone !== 'crypt' || p.dead) return; spawnFoes(true); for (const f of G.foes) if (f.id === 'crypt:1' || f.id === 'crypt:2') f.aggro(true); }); });
+    Tutor.init();
     // the ward: a disc of the staff's light before the body while the guard is held, which flares when it turns a blow
     {
       /* faint at its middle and bright at its rim, so what is behind it can still be seen coming */

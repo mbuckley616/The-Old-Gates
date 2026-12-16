@@ -90,7 +90,8 @@ class Zone {
 /* `land`: the zone's ground is a surface with slopes and faces in it, and a body is held to the land's rules on it: a rise
    too steep to walk is a wall, and one in the air is stopped by ground over its feet (actors/actor.js). `solid`: ground
    at or over this height is rock, and nobody may stand in it (the crypt, whose walls are its ground: world/crypt.js,
-   which gives the zone its ground when it is built). `roof`: a ceiling's height at a place, which stops the camera's arm */
+   which gives the zone its ground when it is built). `roof`: a ceiling's height at a place, which stops the camera's arm. `via(a, b)`: where one at a must make for first to come at b, where something
+   it cannot cross lies between them (a foe closing on its mark asks) */
 export const Zones = { vale: new Zone('vale', (x, z) => Land.heightAt(x, z)), gate: new Zone('gate', () => 0), crypt: new Zone('crypt', () => 0) };
 Zones.vale.land = true;
 export const World = { zone: Zones.vale, name: 'vale' };
