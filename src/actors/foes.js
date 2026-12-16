@@ -612,6 +612,8 @@ export class Foe extends Actor {
     if (s && Math.hypot(tg.pos.x - s.x, tg.pos.z - s.z) < BALK.stood) this.whiffs++; else { this.stood = { x: tg.pos.x, z: tg.pos.z }; this.whiffs = 1; }
     if (this.whiffs >= BALK.blows) this.balked = true;
   }
+  /* does it know of this body: is it fighting it, or running from it (game/combat.js asks, for a blow from hiding) */
+  knows(a) { return (this.ai === 'fight' || this.ai === 'flee') && targetOf(this) === a; }
   /* is a crouched mark in this one's sight: near enough for the light it stands in, before it, and its chest in a clear line */
   spots(tg, d, cone = (this.fx * (tg.pos.x - this.pos.x) + this.fz * (tg.pos.z - this.pos.z)) / (d || 1)) {
     return d < this.sight * SNEAK.sight * (SNEAK.dark + (1 - SNEAK.dark) * lightAt(tg)) && cone > SNEAK.cone

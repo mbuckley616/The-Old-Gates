@@ -68,20 +68,24 @@ export function blast(att, x, z, r, def, a) {
   return n;
 }
 
+/* A blow from hiding (the plan's 2.1): struck by one who is crouched, at a foe that does not yet know of them, it
+   does `hand` times its harm, or `shot` times when it is shot, cast or spoken, and a raised guard does not stop it.
+   It is shown and heard as a blow into a staggered foe is, with no word. First guesses, both numbers */
+export const HIDDEN = { hand: 3, shot: 2 };
 export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.z) {
   if (tgt.dead) return 'none';
   let kx = tgt.pos.x - fromX, kz = tgt.pos.z - fromZ; const kl = Math.hypot(kx, kz) || 1; kx /= kl; kz /= kl;
   if (tgt.iframe) { G.emit('dodged', tgt, att, def); return 'dodge'; }
   const R = rng('h:' + att.id + ':' + tgt.id + ':' + a.n);
-  const crit = !!def.crit || tgt.mode === 'stagger';
-  let dmg = att.power * def.dmg * (a.charge || 1) * R.range(0.93, 1.07) * (crit ? (def.crit ? 1 : 1.6) : 1);
+  const crit = !!def.crit || tgt.mode === 'stagger', hid = !!att.sneak && !!tgt.knows && !tgt.knows(att), keen = crit || hid;
+  let dmg = att.power * def.dmg * (a.charge || 1) * R.range(0.93, 1.07) * (crit ? (def.crit ? 1 : 1.6) : 1) * (hid ? (def.shot || def.spell || def.word ? HIDDEN.shot : HIDDEN.hand) : 1);
   if (att.dmgMod) dmg *= att.dmgMod(tgt, def, a);
   /* a warm blade's harm is partly the word's (att.wordPart; game/state.js, embers), and each part is taken as its own
      kind is. What is cast, shot or spoken is not the blade's, and is as it was */
   const T = TAKES[tgt.type] || 0, part = def.word || def.shot || def.spell ? 0 : att.wordPart || 0;
   const took = (T[harmKind(att, def)] || 1) * (1 - part) + (T.word || 1) * part; dmg *= took;
   const facing = tgt.fx * -kx + tgt.fz * -kz > 0.15;
-  if (tgt.block && facing && !def.unblockable && !crit) {
+  if (tgt.block && facing && !def.unblockable && !keen) {
     if (G.t - tgt.parryT <= PARRY_WINDOW + (tgt.parryBonus || 0) && def.parry !== false) {
       G.fx?.spark(pt, 'parry', 22); say('parry', pt); G.hitstop = Math.max(G.hitstop, 0.1); G.cam?.shake(0.3);
       /* a blade turned leaves its owner open. An arrow turned leaves the archer where it stood, thirty metres off */
@@ -107,12 +111,12 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   dmg *= 1 - clamp(tgt.armor, 0, 0.8);
   dmg = Math.max(1, Math.round(dmg));
   tgt.hp -= dmg; tgt.post += def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1); tgt.postT = G.t;
-  G.fx?.spark(pt, tgt.bloodless ? 'dust' : 'hit', def.big || crit ? 18 : 10, kx, kz);
+  G.fx?.spark(pt, tgt.bloodless ? 'dust' : 'hit', def.big || keen ? 18 : 10, kx, kz);
   /* a blow the foe cares little for is a small grey number and a knock with no ring in it; one it cares for is a pale gold one */
-  G.fx?.number(pt, dmg, (crit ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit') + (took < 1 ? ' dull' : took > 1 ? ' keen' : ''));
-  say(took < 1 ? 'hit_dull' : crit ? 'crit' : tgt.metal ? 'hit_metal' : 'hit_flesh', pt);
-  G.hitstop = Math.max(G.hitstop, (def.stop || 0.05) * (crit ? 1.5 : 1));
-  G.cam?.shake(tgt.team === 'player' ? 0.45 : def.big || crit ? 0.3 : 0.16);
+  G.fx?.number(pt, dmg, (keen ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit') + (took < 1 ? ' dull' : took > 1 ? ' keen' : ''));
+  say(took < 1 ? 'hit_dull' : keen ? 'crit' : tgt.metal ? 'hit_metal' : 'hit_flesh', pt);
+  G.hitstop = Math.max(G.hitstop, (def.stop || 0.05) * (keen ? 1.5 : 1));
+  G.cam?.shake(tgt.team === 'player' ? 0.45 : def.big || keen ? 0.3 : 0.16);
   G.emit('hit', att, tgt, dmg, def);
   if (tgt.hp <= 0) tgt.onDie(att, kx, kz);
   else if (tgt.post >= tgt.postMax && tgt.mode !== 'stagger') { tgt.onHurt(att, def, kx, kz); tgt.onStagger(tgt.staggerDur || 2); }
