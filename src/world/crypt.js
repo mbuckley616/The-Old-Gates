@@ -128,7 +128,8 @@ export function buildCrypt(scene) {
       M.ink(stone(0), SURF.stone, 0.12);
       if (i === 0) { const L = P(a0, 0), R = P(a1, 0); Q(L, [-1.1, 0, L[2]], [-1.1, h, L[2]], P(a0, h), mid, 0.85, 0.85, 0.3, 0.3); Q([1.1, 0, R[2]], R, P(a1, h), [1.1, h, R[2]], mid, 0.85, 0.85, 0.3, 0.3); Q([-1.1, 3, L[2]], [1.1, 3, L[2]], [1.1, h, L[2]], [-1.1, h, L[2]], mid, 0.6, 0.6, 0.3, 0.3); }
       else Q(P(a0, 0), P(a1, 0), P(a1, h), P(a0, h), mid, 0.85, 0.85, 0.3, 0.3);
-      M.ink(stone(0, 0.6), SURF.slab, 0.1); M.tri(P(a0, h), P(a1, h), [0, h + 1.3, 0], 0.3, 0.3, 0.16);
+      /* the vault is the first thing seen, lying on the slab: lit enough to be read as stone coming out of the dark */
+      M.ink(stone(0, 1.5), SURF.slab, 0.1); M.tri(P(a0, h), P(a1, h), [0, h + 1.3, 0], 0.55, 0.55, 0.8);
     }
     /* yours in the middle, its lid off and lying broken beside it; five more round the wall, one of them open */
     M.ink(stone(0, 1.6), SURF.stone, 0.1).box(0, 0.32, 0, 0.52, 0.32, 1.12, 0, 0.75); M.ink(stone(0, 1.8), SURF.slab, 0.08).box(0, 0.655, 0, 0.5, 0.015, 1.08, 0, 1);
