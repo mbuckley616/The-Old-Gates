@@ -125,6 +125,10 @@ export const JUMPS = {
     at: facing(...inRuin(-3.07, 11), ...inRuin(-3.07, 4.6)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
   drop: { name: 'A drop to roll from', what: 'A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up.', hour: 11,
     at: [-112, -427, Math.PI], setup() { blooded(); } },
+  /* the water (Session 3267): on the east bank of An Dearg's deep channel north of the bridge, 2.4 m over the water,
+     facing across it. A jump in is a splash, and the stroke and its spray are seen from the bank's side */
+  swim: { name: 'An Dearg, to swim', what: 'The bank over the deep channel north of the bridge. Run and jump in, and swim: with the sprint held, harder.', hour: 12,
+    at: facing(61.2, -90.3, 52.9, -84.8), setup() { blooded(); } },
   hunt: { name: 'The glade in the Greywood', what: 'A stag and two hinds, grazing, and a bow to take one with. They run from what they see: come from behind, or shoot from far off.', hour: 8,
     say: 'Deer run from what they see. Keep behind them and do not run, or loose from beyond twenty paces. Over a long shot, hold the mark a little high.',
     at: facing(SITES.glade.x + 14, SITES.glade.z + 33, SITES.glade.x, SITES.glade.z), setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },

@@ -76,6 +76,13 @@ const GREAT_LIE = (() => {
 const veer = (out, a, b, t) => { _q.setFromUnitVectors(a, b); _qi.identity().slerp(_q, t); return out.copy(a).applyQuaternion(_qi); };
 // turns a point about the line across the body at height `h`, upward by `a`
 const tilt = (v, a, h) => { const y = v.y - h, z = v.z, c = Math.cos(a), sn = Math.sin(a); v.y = h + y * c - z * sn; v.z = y * sn + z * c; };
+/* The breaststroke (HumanAnim, mode 'swim'), once round from 0 to 1, laid out as if stood with the arms overhead: the
+   right hand's way as a move's keys (where it is, where a held blade points), the left the same across; and the right
+   foot's, on the hips' own axes (y down the legs, z out behind, which is up when lying on the water) */
+const SWIM_ARM = [[0, 0.1, 1.9, -0.34, 0, 1, -0.4], [0.18, 0.44, 1.84, -0.34, 0.4, 1, -0.4], [0.34, 0.24, 1.5, -0.46, 0.3, 0.6, -0.8],
+  [0.44, 0.06, 1.6, -0.42, 0, 1, -0.6], [0.58, 0.08, 1.88, -0.36, 0, 1, -0.4], [1, 0.1, 1.9, -0.34, 0, 1, -0.4]];
+const SWIM_LEG = [[0, 0.09, -0.87, 0.04, 0, 0, -1], [0.38, 0.09, -0.86, 0.05, 0, 0, -1], [0.5, 0.2, -0.52, 0.3, 0, 0, -1], [0.6, 0.34, -0.76, 0.1, 0, 0, -1],
+  [0.7, 0.07, -0.88, 0.02, 0, 0, -1], [1, 0.09, -0.87, 0.04, 0, 0, -1]];
 const mkPose = () => ({ rh: new V3(0.3, 1, -0.2), rd: new V3(0, 0, -1), lh: new V3(-0.3, 1, -0.2), rw: 0, lw: 0, twist: 0, lean: 0, bend: 0, crouch: 0, curl: 0, aR: 0, aL: 0, eR: 0.2, eL: 0.2, ab: 0.06, spread: 0, head: 0 });
 const mkFoot = (side) => ({ side, pos: new V3(), from: new V3(), sw: -1, st: 0, yaw: 0, fromYaw: 0, pitch: 0, lift: 0 });
 
@@ -286,9 +293,6 @@ export class HumanAnim {
     else if (s.gesture === 'pray') { P.rw = 1; P.lw = 1; P.rh.set(0.035, 1.28, -0.27); P.lh.set(-0.035, 1.28, -0.27); P.rd.set(0, 1, -0.2); P.head = -0.3; P.lean = 0.07; }
     else if (s.gesture === 'arms') { P.rw = 1; P.lw = 1; P.rh.set(-0.1, 1.2, -0.2); P.lh.set(0.1, 1.17, -0.21); P.rd.set(-1, 0.1, 0); }
     else if (s.gesture === 'warm') { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); P.lean = 0.1; }
-    /* a ledge being taken (actors/player.js, MANTLE): both hands on its edge, `s.reach` over the feet, while the body comes
-       up to them. A plain stand-in: the pull itself is owed to the places builder */
-    else if (s.gesture === 'mantle') { const y = clamp(s.reach || 0, 0.55, 1.95); P.rw = 1; P.lw = 1; P.rh.set(0.2, y, -0.4); P.lh.set(-0.2, y, -0.4); P.rd.set(0, 0.3, -0.95); P.lean = 0.12; P.head = 0.15; }
     if (s.action) {
       const A = s.action;
       sampleMove(A.keys, A.t, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; P.lean += this.out.lean; P.crouch += this.out.crouch; snap = A.snap || 30;
@@ -316,12 +320,46 @@ export class HumanAnim {
       P.rw = 0; P.lw = 0; P.ab = 1.36; P.aR = 0.2 + Math.sin(T * 1.3 + 1) * 0.07; P.aL = 0.2 + Math.sin(T * 1.1 + 3.4) * 0.07;
       P.eR = 0.16 + Math.sin(T * 0.9 + 0.3) * 0.07 + kr * 0.22; P.eL = 0.16 + Math.sin(T * 1.0 + 2.2) * 0.07 + kl * 0.22; P.lean = 0; P.crouch = 0; P.head = 0.9; P.twist = 0; snap = 9;
     } else if (mode === 'swim') {
-      /* afloat and under way (actors/player.js, SWIM): laid forward on the water, the arms drawn through it together
-         and the legs beating behind. A plain stand-in: the stroke itself is owed to the places builder */
-      const T = this.t * (4.2 + v * 0.9), k = Math.sin(T) * 0.5 + 0.5;
+      /* afloat and under way (actors/player.js, SWIM): the breaststroke, once round every SWIM.stroke (0.95 s, and 1.4
+         times as often with the sprint held, as the stroke is heard). The hands, together ahead, part and sweep out, come
+         in under the chin and shoot forward again; as they come in, the head and shoulders rise out of the water for a
+         breath. Then the heels are drawn up, kicked out and round and brought together, and the body glides long. The
+         stroke is laid out as if stood upright with the arms overhead, and turned down with the body onto the water.
+         `this.sph` is how far round it is, for the splash (fx/fx.js) */
+      if (this.lastMode !== 'swim') this.sph = 0;
+      this.sph = (this.sph + dt / 0.95 * (v > 3.2 ? 1.4 : 1)) % 1;
+      const c = this.sph, lift = Math.sin(Math.PI * smooth(0.04, 0.56, c));
+      this.swLift = lift; this.swPitch = -(1.18 - 0.32 * lift); hipsY = 1.1 + 0.08 * lift;
+      sampleMove(SWIM_ARM, c, P.rh, P.rd, this.out); P.lh.copy(P.rh); P.lh.x = -P.lh.x;
+      const hy = hipsY, a = this.swPitch * (this.sw || 0);
+      for (const h of [P.rh, P.lh]) { h.y += hy - HIPY; tilt(h, a, hy); }
+      tilt(P.rd, a, 0); P.rw = 1; P.lw = 1;
       fw = 1; this.fspace = 1;
-      this.f0.set(0.11, -0.84, 0.03 + Math.sin(T * 2) * 0.09); this.f1.set(-0.11, -0.82, -0.03 - Math.sin(T * 2) * 0.09);
-      P.rw = 0; P.lw = 0; P.ab = 0.25 + (1 - k) * 0.75; P.aR = P.aL = 0.5 + k * 1.9; P.eR = P.eL = 0.25 + (1 - k) * 0.7; P.lean = 0; P.crouch = 0; P.head = 0.8; P.twist = 0; snap = 10;
+      sampleMove(SWIM_LEG, c, this.f0, _fd, this.out); this.f1.copy(this.f0); this.f1.x = -this.f1.x;
+      P.lean = 0; P.crouch = 0; P.head = 0.75 + 0.25 * lift; P.twist = 0; snap = 14;
+    } else if (mode === 'air' && s.gesture === 'mantle') {
+      /* a ledge being taken (actors/player.js, MANTLE): `s.u` of the way through, its top `s.reach` over the feet. The
+         hands are on the edge and stay there in the world while the body goes up past them: first hung from them with
+         the arms long, then the pull, the elbows bending back and the chest coming over the edge, the right knee drawn
+         up; then the press, the hands under the shoulders pushing down, the back over them and the right foot set on
+         the top; and the last of it stood up off them, the hands let go */
+      const u = clamp(s.u || 0, 0, 1), y = clamp(s.reach || 0, -0.2, 1.95), on = smooth(0.5, 1, u);
+      const pull = smooth(0.05, 0.45, u), press = smooth(0.4, 0.75, u), up = smooth(0.78, 1, u), hold = 1 - smooth(0.82, 0.98, u);
+      /* where the edge is, found once as the ledge is taken: the first ground at the top's height going forward */
+      if (this.lastGesture !== 'mantle' || !this.edge) {
+        const top = s.y + (s.reach || 0); let d = 0.75;
+        for (let k = 0.15; k <= 0.75; k += 0.05) if (zone.groundAt(s.x - sy * k, s.z - cy * k, top + 0.15) > top - 0.12) { d = k; break; }
+        this.edge = { x: s.x - sy * d, z: s.z - cy * d };
+      }
+      /* how far ahead of the body the edge is now, the body having gone on toward it */
+      const hz = -Math.max(-0.1, (this.edge.x - s.x) * -sy + (this.edge.z - s.z) * -cy) - 0.04, hx = 0.22 + 0.06 * pull - 0.04 * press;
+      P.rw = hold; P.lw = hold; P.rh.set(hx, Math.max(y, 0.62), hz); P.lh.set(-hx, Math.max(y, 0.62), hz); P.rd.set(0, 0.3, -0.95);
+      P.lean = 0.1 + 0.4 * pull * (1 - press) + 0.85 * press * (1 - up); P.crouch = 0.12 * press * (1 - up); P.head = 0.35 * (1 - pull) - 0.1 * press * (1 - up); P.twist = 0; snap = 22;
+      fw = 1 - up; this.fspace = 0;
+      /* the feet hang, the right one coming up to the top as the knee is drawn over it; the left trails */
+      const ry = lerp(0.04, Math.max(y, 0.1), smooth(0.25, 0.7, u));
+      this.f0.set(0.12, ry, lerp(0.06, -0.32, smooth(0.25, 0.7, u)));
+      this.f1.set(-0.1, lerp(0.0, Math.max(y - 0.1, 0.02), smooth(0.55, 0.95, u)), lerp(0.12, 0.05, u));
     } else if (mode === 'air') {
       const up = clamp((s.vy || 0) / 6, -1, 1); fw = 1; this.fspace = 0;
       this.f0.set(0.1, 0.2 + up * 0.14, -0.2 - up * 0.06); this.f1.set(-0.1, 0.08 + up * 0.1, 0.14);
@@ -341,7 +379,7 @@ export class HumanAnim {
     if (this.gl > 0.001) { pitch -= (1.36 + Math.sin(this.t * 0.9) * 0.03) * this.gl; hipsY = lerp(hipsY, 0.62 + Math.sin(this.t * 1.2 + 0.5) * 0.015, this.gl); }
     // and a swimmer's: laid out along the top of the water, the head clear of it
     this.sw = damp(this.sw || 0, mode === 'swim' ? 1 : 0, 5, dt);
-    if (this.sw > 0.001) { pitch -= 1.2 * this.sw; hipsY = lerp(hipsY, 1.02 + Math.sin(this.t * 2.1) * 0.02, this.sw); }
+    if (this.sw > 0.001) { pitch += (this.swPitch || -1.18) * this.sw; hipsY = lerp(hipsY, (mode === 'swim' ? hipsY : 1.1) + Math.sin(this.t * 2.1) * 0.015, this.sw); }
 
     // ---- ease toward it
     const kk = 1 - Math.exp(-snap * dt);
@@ -466,7 +504,7 @@ export class HumanAnim {
     /* the torch stands upright in the fist, leaning a little ahead, and goes over with the body when the body does */
     if (torch) { _bd.set(0, 1, -0.16).normalize().applyQuaternion(_qh); _q.setFromUnitVectors(_z.set(0, 0, -1), _bd); b.handL.getWorldQuaternion(_qi); this.torch.quaternion.copy(_qi).invert().multiply(_q); }
 
-    this.lastMode = mode;
+    this.lastMode = mode; this.lastGesture = s.gesture;
   }
   // The bow turns in the hand to what the hand is doing: upright and a little canted along the shot, across the body on
   // guard, low and level when carried. The string follows the drawing hand until the arrow leaves it. Called at the end
