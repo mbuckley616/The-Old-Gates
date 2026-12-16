@@ -108,6 +108,16 @@ export class FX {
     a.head(_a);
     /* the wash: low white water at the chin, left behind as the body goes on */
     if (Math.random() < dt * (10 + 10 * (a.swLift || 0))) { const sx = (Math.random() - 0.5) * 0.5; S.emit(_a.x + fx * 0.25 - fz * sx, 0.04, _a.z + fz * 0.25 + fx * sx, fx * sp * 0.3 + rnd(0.15), 0.05, fz * sp * 0.3 + rnd(0.15), 0.9 + Math.random() * 0.6, 0.09, W[0], W[1], W[2], 0.35, 0, 1.5, 0.14); }
+    /* the crawl (anim.crawl, with the sprint held): each hand goes in ahead with a splash and comes out at the hip
+       dripping, half a turn apart, and the feet beat the top of the water white all the while */
+    if (a.crawl) {
+      for (const [sd, at] of [[1, 0], [-1, 0.5]]) {
+        if (past(at)) { a.hand(sd, _b); for (let i = 0; i < 7; i++) S.emit(_b.x + rnd(0.1), 0.05, _b.z + rnd(0.1), fx * 0.5 + rnd(0.6), 0.8 + Math.random() * 1.4, fz * 0.5 + rnd(0.6), 0.45 + Math.random() * 0.3, 0.035 + Math.random() * 0.03, W[0], W[1], W[2], 0.8, 9.8, 0.6, 0.03); this.ripple(_b.x, _b.z, 0.5, 8); }
+        if (past((at + 0.55) % 1)) { a.hand(sd, _b); for (let i = 0; i < 4; i++) S.emit(_b.x + rnd(0.05), Math.max(_b.y, 0.05), _b.z + rnd(0.05), rnd(0.3), 0.3 + Math.random() * 0.5, rnd(0.3), 0.4 + Math.random() * 0.3, 0.03, W[0], W[1], W[2], 0.7, 9.8, 0.5, 0.02); }
+      }
+      if (Math.random() < dt * 30) { const ft = Math.random() < 0.5 ? a.b.footR : a.b.footL; _b.setFromMatrixPosition(ft.matrixWorld); if (_b.y > -0.3) S.emit(_b.x + rnd(0.12), 0.05, _b.z + rnd(0.12), -fx * 0.4 + rnd(0.4), 0.6 + Math.random() * 1.2, -fz * 0.4 + rnd(0.4), 0.45 + Math.random() * 0.35, 0.04 + Math.random() * 0.04, W[0], W[1], W[2], 0.75, 9.8, 0.8, 0.05); }
+      return;
+    }
     if (past(0.3)) this.ripple(_a.x, _a.z, 0.9, 14);
     /* the hands coming in, and shooting forward */
     if (past(0.38) || past(0.5)) for (const sd of [1, -1]) { a.hand(sd, _b); for (let i = 0; i < 5; i++) S.emit(_b.x + rnd(0.08), 0.06, _b.z + rnd(0.08), fx * 0.8 + rnd(0.5), 0.9 + Math.random() * 1.2, fz * 0.8 + rnd(0.5), 0.45 + Math.random() * 0.3, 0.035 + Math.random() * 0.03, W[0], W[1], W[2], 0.8, 9.8, 0.6, 0.03); }

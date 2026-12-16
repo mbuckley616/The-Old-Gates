@@ -33,6 +33,10 @@ export class Cape {
   }
   update(dt, t) {
     const p = this.p, q = this.q, sc = this.scale, b = this.rig.bones, sp = this.spread;
+    /* a swimmer's cloak (rig.swim, 0 to 1, from actors/anim.js) floats: it is borne up to the top of the water (y 0), the
+       water slows it, and it is kept behind the back as a glider's is. It had hung down through the lying body and come
+       out in front of it (his note of 16 Dec: "cape almost always seems to drape in front of the player") */
+    const sw = this.rig.swim || 0, back = Math.max(sp, sw), keep = 0.975 - 0.045 * sw;
     this.pin(0, _p);
     if (!this.ready || Math.abs(p[0] - _p.x) + Math.abs(p[2] - _p.z) + Math.abs(p[1] - _p.y) > 3) this.reset();
     this.acc = Math.min(this.acc + dt, 0.05);
@@ -50,10 +54,10 @@ export class Cape {
     while (this.acc >= 1 / 90) {
       const h = 1 / 90; this.acc -= h; const gust = (0.5 + 0.5 * Math.sin(t * 2.3 + p[0] * 0.7)) * wind.z;
       for (let k = W; k < this.n; k++) {
-        const a = k * 3, vx = (p[a] - q[a]) * 0.975, vy = (p[a + 1] - q[a + 1]) * 0.975, vz = (p[a + 2] - q[a + 2]) * 0.975;
+        const a = k * 3, vx = (p[a] - q[a]) * keep, vy = (p[a + 1] - q[a + 1]) * keep, vz = (p[a + 2] - q[a + 2]) * keep;
         q[a] = p[a]; q[a + 1] = p[a + 1]; q[a + 2] = p[a + 2];
         const fl = Math.sin(t * 5 + k * 1.3) * 0.5;
-        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * h * h; p[a + 1] += vy - 13 * (1 - sp * 1.2) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * h * h;
+        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * h * h; p[a + 1] += vy + (-13 * (1 - sp * 1.2) * (1 - sw) + sw * (p[a + 1] < 0.02 ? 16 : -9)) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * h * h;
       }
       for (let it = 0; it < 3; it++) {
         for (let i = 0; i < W; i++) { this.pin(i, _p); p[i * 3] = _p.x; p[i * 3 + 1] = _p.y; p[i * 3 + 2] = _p.z; }
@@ -80,9 +84,9 @@ export class Cape {
           }
           const cut = 0.085 * w * sc;
           this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, 0.2 * sc - cut); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, 0.215 * sc - cut); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, 0.2 * sc - cut);
-          if (sp > 0.02) {
+          if (back > 0.02) {
             const dx = p[a] - _c.x, dy = p[a + 1] - _c.y, dz = p[a + 2] - _c.z, u = Math.min(1, Math.max(0, (Math.abs(dx * _x.x + dy * _x.y + dz * _x.z) / sc - 0.2) / 0.14));
-            const need = (0.12 * sc - (dx * _n.x + dy * _n.y + dz * _n.z)) * sp * (1 - u * u * (3 - 2 * u));
+            const need = (0.12 * sc - (dx * _n.x + dy * _n.y + dz * _n.z)) * back * (1 - u * u * (3 - 2 * u));
             if (need > 0) { p[a] += _n.x * need; p[a + 1] += _n.y * need; p[a + 2] += _n.z * need; }
           }
           if (w > 0) {
