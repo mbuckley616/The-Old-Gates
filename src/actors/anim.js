@@ -12,6 +12,9 @@ const _p = new V3(), _s = new V3(), _t = new V3(), _hip = new V3(), _pole = new 
 const _qh = new QT(), _qc = new QT(), _qa = new QT(), _qb = new QT(), _qf = new QT(), _q = new QT(), _qr = new QT(), _qi = new QT(), _ID = new QT();
 const _m = new THREE.Matrix4(), _E = new THREE.Euler();
 const _cp = new V3(), _hp = new V3(), _hw = new V3(), _ha = new V3(), _hm = new V3(), _cq = new QT(), _hq = new QT();
+/* where the shoulders stand, the pair's middle in the body's own space, when it stands at ease: a crouch carries the hands
+   down and forward by as far as the shoulders have gone from here (Session 3268) */
+const SHOULDER_Y = 1.417, SHOULDER_Z = -0.006;
 const ARM = 0.28, FORE = 0.26, THIGH = 0.43, SHIN = 0.425, ANKLE = 0.085, HIPY = 0.98;
 
 // a turn whose -Y lies along dir and whose -Z leans toward face
@@ -102,6 +105,9 @@ export class HumanAnim {
        lies, which way it is drawn, and where the fist's middle is from the wrist, all in the body's own space */
     this.draw = 0; this.grip = 0; this.turn = 0; this.fresh = true; this.hilt = new V3(-0.18, 1.03, 0.03); this.hdir = new V3(0, -1, 0); this.hout = new V3(); this.goff = new V3(); this.rel = new QT(); this.relOn = false;
     this.out = { twist: 0, lean: 0, crouch: 0 };
+    /* sk: how far into a sneak's crouch the hands have gone, 0 to 1; shd, how far the shoulders stand from where they stand
+       at ease, which is how far the hands are carried with them */
+    this.sk = 0; this.shd = new V3();
     /* float: a body that hangs that many metres over the ground it stands on and does not walk it (the gate's Wraith,
        backlog 1.11): the whole of it is raised, it rises and falls a little with its breath, and its hips are not held
        to what its legs could reach (it has none drawn) */
@@ -129,7 +135,9 @@ export class HumanAnim {
     if (u.great) { _cp.set(...GREAT_BACK.at); _cq.copy(GREAT_LIE); return this.b.chest; }
     /* a staff is too long for the hip: it goes across the back, its head over the right shoulder */
     if (u.staff) { _cp.set(0, -0.12, 0.16); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(0.55, 0.82, 0.1).normalize()); return this.b.chest; }
-    _cp.set(-0.18, 0.05, 0.03); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.12, -0.9, 0.42).normalize()); return this.b.hips;
+    /* at the hip, hanging down and back; crouched, the thigh pushes the hilt down and the point swings back off the ground */
+    const k = this.sk;
+    _cp.set(-0.18, 0.05, 0.03); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.12, -0.9 + 0.5 * k, 0.42 + 0.48 * k).normalize()); return this.b.hips;
   }
   /* a bow is carried in the left hand, where _bow turns it to what the hand is doing; all else in the right */
   _place(hand) {
@@ -158,7 +166,10 @@ export class HumanAnim {
      passing between there and the fist it is set between the two, so nothing of it jumps */
   _carry(bow) {
     const it = this.item, root = this.root, hb = bow ? this.b.handL : this.b.handR, u = it.userData, sc = this.scale;
-    const bone = this._stow(it); bone.matrixWorld.decompose(_p, _q, _s); _cq.premultiply(_q); _cp.applyMatrix4(bone.matrixWorld);
+    const bone = this._stow(it);
+    /* where it rides can move with the body (a crouch swings a hip blade back): kept up to date while it rides there */
+    if (!this.inHand) { it.position.copy(_cp); it.quaternion.copy(_cq); }
+    bone.matrixWorld.decompose(_p, _q, _s); _cq.premultiply(_q); _cp.applyMatrix4(bone.matrixWorld);
     /* where the hand takes hold of it: by its grip, but a slung bow by its stave where that stands over the left
        shoulder, and the grip comes to the hand as the bow is lifted */
     this.hilt.copy(_cp); if (u.bow) this.hilt.add(_x.set(0, 0.45 * sc, 0).applyQuaternion(_cq)); root.worldToLocal(this.hilt);
@@ -232,7 +243,13 @@ export class HumanAnim {
     P.crouch = 0.015 + 0.013 * v;
     /* sneaking: the hips come down a third of a metre and the back goes over them; the head stays level of itself. A
        blow by hand is struck rising out of it; a shot is made from it, the back a little straighter for the draw */
-    if (s.sneak && !(s.action && !s.action.def.shot)) { P.crouch += 0.33; P.lean += s.action ? 0.3 : 0.6; }
+    const low = !!s.sneak && !(s.action && !s.action.def.shot);
+    if (low) { P.crouch += 0.33; P.lean += s.action ? 0.3 : 0.6; }
+    /* what the hands hold goes down with the shoulders, so the arms keep the shape they have standing: a blade low before
+       the knees, a bow at the hip, a guard before a lowered face, a shot drawn from the crouch (his "weapons are held
+       awkwardly while sneaking", 16 Dec 2026). Every place a hand is asked for below is still a standing body's; the
+       shoulders' fall is added where the arms are solved */
+    this.sk = damp(this.sk, low ? 1 : 0, 10, dt);
     const sw = (0.28 + 0.5 * run) * sat(v / 1.2);
     P.aR = Math.sin(ph) * sw; P.aL = -Math.sin(ph) * sw; P.eR = 0.32 + 1.05 * run + Math.max(0, Math.sin(ph)) * 0.3 * run; P.eL = 0.32 + 1.05 * run + Math.max(0, -Math.sin(ph)) * 0.3 * run;
     const breath = Math.sin(this.t * 1.6) * 0.012;
@@ -250,6 +267,13 @@ export class HumanAnim {
       if (bow) { P.rw = 0; P.lw = 0.9; P.lh.set(-0.29, 0.99 + bob, -0.2 - Math.sin(ph) * 0.07 * run); }
       /* a staff is carried upright at the side */
       if (staff) { P.rh.set(0.3 - 0.03 * run, 1.06 + bob, -0.2 + Math.sin(ph) * 0.06 * run); P.rd.set(0, 1, -0.2 - 0.15 * run); }
+      /* crouched, a staff would go into the ground at the side: it is held a little higher and slanted ahead, its foot
+         trailing; a blade's point comes down to the level of the eyes it is kept from */
+      if (this.sk > 0.001) {
+        const k = this.sk;
+        if (staff) { P.rh.y += 0.2 * k; P.rh.z -= 0.06 * k; P.rd.lerp(_fd.set(0.05, 0.62, -0.78), k); }
+        else if (!bow && !great) P.rd.lerp(_fd.set(-0.16, 0.2, -0.96), k * 0.7);
+      }
       /* a two-hander is carried before the body in both hands, its point up and a little over the left shoulder */
       if (great) { P.rh.set(0.2 - 0.03 * run, 1.0 + bob, -0.3 + Math.sin(ph) * 0.05 * run); P.rd.set(-0.22, 0.86, -0.46 + 0.2 * run); P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, -0.2 / P.rd.length()); }
     }
@@ -257,7 +281,7 @@ export class HumanAnim {
       /* the hand goes to the hilt where the weapon rides and takes it; then the weapon is drawn the way it lies and
          brought round to where it is carried. Putting it away is the same road back */
       const hnd = bow ? P.lh : P.rh, k = smooth(REACH, 1, du), w = smooth(0, 0.22, du), near = w * (1 - smooth(REACH, 0.8, du));
-      _ha.copy(this.hilt).sub(this.goff); _hm.copy(_ha).add(this.hout);
+      _ha.copy(this.hilt).sub(this.goff).addScaledVector(this.shd, -this.sk); _hm.copy(_ha).add(this.hout);
       hnd.multiplyScalar(k * k).addScaledVector(_hm, 2 * k * (1 - k)).addScaledVector(_ha, (1 - k) * (1 - k));
       /* the bow's hand is solved the whole way to where it is asked, or a turn of the elbow would shake it */
       if (bow) P.lw = w;
@@ -450,6 +474,8 @@ export class HumanAnim {
     b.neck.quaternion.setFromEuler(_E.set(lean * 0.3 - C.curl * 0.7 + this.hpitch * 0.4 + C.head * 0.5, this.hyaw * 0.4 - C.twist * 0.4, 0, 'YXZ'));
     b.head.quaternion.setFromEuler(_E.set(lean * 0.3 - C.curl * 0.5 + this.hpitch * 0.6 + C.head * 0.5, this.hyaw * 0.6 - C.twist * 0.35, -bank * 0.4, 'YXZ'));
     root.updateMatrixWorld(true);
+    _p.setFromMatrixPosition(b.armR.matrixWorld).add(_t.setFromMatrixPosition(b.armL.matrixWorld)).multiplyScalar(0.5); root.worldToLocal(_p);
+    this.shd.set(0, _p.y - SHOULDER_Y, _p.z - SHOULDER_Z);
     b.hips.matrixWorld.decompose(_p, _qh, _s); b.chest.matrixWorld.decompose(_p, _qc, _s);
 
     // ---- legs
@@ -482,7 +508,7 @@ export class HumanAnim {
       hand.quaternion.identity();
       if (w < 0.002) continue;
       _hip.setFromMatrixPosition(arm.matrixWorld);
-      _t.copy(R ? C.rh : C.lh).applyMatrix4(root.matrixWorld);
+      _t.copy(R ? C.rh : C.lh); if (this.sk > 0.001) _t.addScaledVector(this.shd, this.sk); _t.applyMatrix4(root.matrixWorld);
       _pole.set(0.45 * sd, -0.62, 0.62).applyQuaternion(_qr); _face.copy(_pole).negate();
       ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb);
       _fd.copy(_l);
