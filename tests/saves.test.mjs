@@ -104,7 +104,8 @@ try {
     St.newGame({ laid: 'wand', majors: St.majorsFor('wand') }); const w = G.S.c, wand = { weapon: w.equip.weapon, has: St.count('old_wand'), major: w.majors.includes('arcana') && !w.majors.includes('blade') }; G.run(2, 1 / 30); wand.grab = G.hud.grab.textContent;
     /* and what its waker writes first ("The healer's", his answer of 15 Dec 2026) */
     wand.woke = (await import('/src/game/quests.js')).QUESTS.out_of_dark.stages[10].log().includes('with a wand laid along my arm like a healer’s and no memory');
-    G.Panels.open('title'); [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'New Game').click(); const sheet = G.Panels.current;
+    /* (the sheet is no longer what New Game opens, his A of 16 Dec 2026: it is opened here by name, and the title's own way is the check below) */
+    G.Panels.open('make'); const sheet = G.Panels.current;
     wand.rows = [...document.querySelectorAll('.pn-mlaid .pn-jname')].map((e) => e.textContent).join('|');
     document.querySelector('.pn-mlaid [data-id="staff"]').click();
     for (const k of ['speech', 'armour']) document.querySelector('.pn-mskills [data-id="' + k + '"]').click();
@@ -126,6 +127,20 @@ try {
     && made.majors === 'guard,athletics,acrobatics,armour,arcana' && made.minors === 'blade,blunt,bow,hand,speech' && made.arcana === 15 && made.speech === 10
     && made.head === 'kettle_hat' && made.legs === 'leather_greaves' && made.hands === null && made.helm === 'kettle' && made.greaves && made.roll === 18.7
     && again.started && ['name', 'laid', 'majors', 'minors', 'weapon', 'arcana', 'speech', 'staff', 'sword', 'grab', 'head', 'legs', 'hands', 'stops', 'roll', 'helm', 'greaves'].every((k) => again[k] === made[k]), JSON.stringify({ made, again }));
+
+  /* New Game is the glass (Session 3280; his A of 16 Dec 2026). The telling in the rows is not touched while the glass
+     hangs, and is set aside, not destroyed, when the one made there wakes: on the hill, for one who skipped */
+  await reload(); await title();
+  const glass = await page.evaluate(() => {
+    G.manual = true; G.testing = true; G.noDraw = true; const rows = () => [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')].join('#'), was = rows(), p = G.player;
+    [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'New Game').click(); G.run(120, 1 / 30);
+    const out = { on: [G.Panels.current, G.started, !!G.opening, G.opening && G.opening.stage, p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z) > 60, G.S.c.equip.weapon].join(), wrote: G.Save.write(), kept: rows() === was };
+    G.hold('lock', true); G.run(60, 1 / 30); G.hold('lock', false); G.run(240, 1 / 30);
+    out.woke = [!!G.opening, G.zone, G.control, G.S.c.name, G.S.c.equip.weapon, G.Save.write(), rows() !== was, localStorage.getItem('og2.save.kept.c') === was.split('#')[0]].join(); out.errs = G.errs.length;
+    return out;
+  });
+  t.check('New Game begins on the glass with nothing in the hand, and the telling in the rows is untouched while it hangs; skipped, the one made there wakes on the hill and the old telling is set aside',
+    glass.on === ',true,true,glass,true,' && !glass.wrote && glass.kept && glass.woke === 'false,vale,true,Wanderer,rusty_sword,true,true,true' && glass.errs === 0, JSON.stringify(glass));
 } catch (e) {
   t.fail(e);
 } finally {

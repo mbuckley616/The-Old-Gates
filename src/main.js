@@ -24,6 +24,7 @@ import { Play, startNew, continueGame, fadeTo } from './game/play.js';
 import { Save } from './game/save.js';
 import { S } from './game/state.js';
 import { asked, JUMPS, runJump } from './game/jumps.js';
+import { Opening } from './game/opening.js';
 import './dev.js';
 import { Perf } from './perf.js';
 
@@ -79,6 +80,8 @@ async function boot() {
   spawnFolk();
   HUD.init(ui); G.hud = HUD;
   Play.init();
+  /* New Game is the glass (his A, 16 Dec 2026): a name, a thing taken up and a want, then the crypt */
+  G.on('glass', () => Opening.start());
   // what is underfoot, for the sound of a step
   G.surfaceAt = (x, z) => {
     if (G.zone !== 'vale') return 'step_stone';

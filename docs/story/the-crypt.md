@@ -115,9 +115,8 @@ crypt, one for what a playtest finds. Each room gets its own jump link.
 - The glass leads here (Session 3279). Step off the glass and you wake on the slab with only what was laid on you.
   Die inside and you wake by the slab again, with the dead you put down still down. Hold Tab on the glass and you
   skip both, and stand on the hill with the cap, the loaves and the coins. One link plays all of it: `?jump=opening`.
-- **Not yet: the title's New Game.** It still opens the character sheet and wakes you on the hill. Whether New Game
-  becomes the glass is his call, because the sheet is where the five favoured skills are chosen and the glass has
-  no place for them yet (asked 16 Dec, in Session 3279's devlog).
+- **The title's New Game is the glass** (Session 3280; his A of 16 Dec: "straight to the glass"). Your five favoured
+  skills follow the thing you take up. The old character sheet is no longer reached from the title.
 - Also not yet: the journal's first entry still says the door stood open; a body that lies and gets up; the map
   inside the crypt.
 
