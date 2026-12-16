@@ -56,6 +56,9 @@
 .foebar.open{box-shadow:0 0 0 1px #f0d070,0 0 10px #f0c040}
 .reticle{position:absolute;left:0;top:0;width:26px;height:26px;border:1.5px solid rgba(244,232,200,.9);border-radius:50%;box-shadow:0 0 6px rgba(0,0,0,.8),inset 0 0 4px rgba(0,0,0,.6);opacity:0}
 .aimdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-5px 0 0 -5px;border:2px solid rgba(244,232,200,.95);border-radius:50%;box-shadow:0 0 5px rgba(0,0,0,.9),inset 0 0 2px rgba(0,0,0,.7);opacity:0;transition:opacity .12s}.aimdot.on{opacity:1}
+.eye{position:absolute;left:50%;top:50%;width:34px;height:20px;margin:26px 0 0 -17px;opacity:0;transition:opacity .25s;filter:drop-shadow(0 0 3px rgba(0,0,0,.95))}.eye.on{opacity:.92}
+.eye svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:rgba(244,232,200,.95);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.eye g{display:none}.eye.s0 .e0,.eye.s1 .e1,.eye.s2 .e2{display:inline}.eye circle{fill:rgba(244,232,200,.95);stroke:none}
 .reticle:after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#f4e8c8;border-radius:50%}
 .boss{position:absolute;left:50%;bottom:9%;width:min(680px,62vw);transform:translateX(-50%);opacity:0;transition:opacity .8s}
 .boss.on{opacity:1}

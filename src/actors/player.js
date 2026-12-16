@@ -59,6 +59,11 @@ export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic:
 // keeps, in radians a second (his note of 9 Dec, Session 3176; a first guess: a full circle in five seconds). The mouse
 // banks it too (his second note of 9 Dec, Session 3185): `aim` is how far the view is turned off the glider's line for
 // a full bank, in radians, and `dead` the part of that about the middle that is flying straight.
+/* Sneaking (the plan's 2.1; his "An eye at the foot of the crosshair" of 15 Dec 2026). A press of the key crouches and a
+   second stands, as the old game had it; a sprint stands you up, and so does deep water. Crouched you go at `pace`
+   metres a second, and the camera's pivot comes down `cam` with the head. What a foe makes of one who is crouched is
+   in actors/foes.js (SNEAK there). First guesses */
+export const CROUCH = { pace: 1.9, cam: 0.34 };
 export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12 };
 
 export class Player extends Actor {
@@ -66,7 +71,7 @@ export class Player extends Actor {
     super({ id: 'player', team: 'player', x, z, hp: 100, posture: 60, power: 12, armor: 0.08 });
     this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.mpT = -9; this.flasks = 3; this.flaskMax = 3;
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
-    this.target = null; this.combatT = -99; this.walk = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
+    this.target = null; this.combatT = -99; this.walk = false; this.sneak = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -179,6 +184,8 @@ export class Player extends Actor {
     const tgt = this.target;
     if (ctl && I.pressed('lock')) { this.target = tgt ? null : this.pickTarget(); if (this.target) { this.armed = true; this.combatT = G.t; say('ui_tick'); } }
     if (ctl && I.pressed('walk')) this.walk = !this.walk;
+    if (ctl && I.pressed('sneak') && this.mode === 'move' && this.grounded && this.wet <= SWIM.deep) this.sneak = !this.sneak;
+    if (this.sneak && (this.dead || this.wet > SWIM.deep || this.gliding)) this.sneak = false;
     /* the sheath button (his #399): the weapon is put away or drawn by hand. Drawn by hand it stays out until it is put
        away by hand; drawn by a blow or a guard it goes back of itself when the fight is over, as before. What the off
        hand holds is never put away by it */
@@ -212,7 +219,8 @@ export class Player extends Actor {
       this.block = ctl && I.down('block') && this.grounded && !(this.ward && this.mp < 1);
       if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !(afloat || this.inCombat()));
-      let sp = (this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK;
+      if (sprint) this.sneak = false;
+      let sp = (this.sneak ? CROUCH.pace : this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK;
       if (afloat) sp = (this.block ? 1.05 : sprint ? SWIM.fast : SWIM.speed) * this.speedK; else if (this.wet > 0.45) sp *= 0.5;
       if (sprint && (afloat || this.inCombat())) this.spend((afloat ? SWIM.stam : 9) * dt);
       /* running hard is what teaches Athletics: every ten metres of it is one use (game/quests.js) */
@@ -357,7 +365,7 @@ export class Player extends Actor {
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
     const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;
     if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
-    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0;
+    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0; s.sneak = this.sneak && this.mode !== 'mantle';
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     this.anim.update(dt, s);
     /* the answer's blade carries the parry's light to the wound */
@@ -400,7 +408,7 @@ export class Cam {
       this.yaw = dampAngle(this.yaw, wy, 5.5, dt); this.pitch = damp(this.pitch, clamp(0.3 - d * 0.012 + (p.pos.y - t.pos.y) * 0.03 - (t.height - 1.8) * 0.06, 0.02, 0.5), 3, dt);
     }
     this.pitch = clamp(this.pitch, -1.0, 1.3);
-    const hy = 1.5 * p.scale + (t ? 0.12 : 0);
+    const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0);
     if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; }
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;

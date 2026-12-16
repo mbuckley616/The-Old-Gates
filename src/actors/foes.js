@@ -15,6 +15,7 @@ import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, give, earn, flag } from '../game/state.js';
 import { SITES, HALL, tierAt } from '../world/layout.js';
+import { U } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3();
 // who a foe goes for. Alone, that is you.
@@ -265,6 +266,33 @@ const BALK = { clock: 6, soon: 2, blows: 3, room: 1, stood: 1.5, left: 3, blade:
    shooting is come at as before. Only the dead have the pace yet (3.6, where they run at 2.7 and fight at 1.5; a body
    that shoots walks backward at 2.2). First guesses */
 const HURRY = { far: 6, secs: 3 };
+/* What a foe that knows nothing yet makes of one who is crouched (the plan's 2.1: "Crouch; sight, hearing and light; a
+   blow from hiding. Crouched, cover close by hides you"). One who stands is noticed exactly as before; none of this
+   touches them.
+   Sight: a crouched body is seen `sight` times as far as a standing one, and in the dark `dark` times that (`light`:
+   daylight, or a fire within `fire` metres, a torch in the hand among them); only by a foe turned toward it (`cone`,
+   the cosine: every kind, the ones that stand watch too); and only by a clear line to its chest, `body` metres up,
+   which is what makes a thing of counter height close by hide it (his A on #420 for the old game, carried by the plan).
+   Hearing: a crouched step is heard `hear` metres off (the old game's metre: inside a blade's reach, so one can be
+   come up on from behind) and a crouched body that keeps still `still`, through anything; a roll is heard at `roll`.
+   Being seen or heard is not yet being known: it fills the foe's `notice`, in `quick` seconds when seen close by and
+   `slow` at the end of its sight, in `heard` seconds when only heard, and unseen and unheard it empties in `lose`.
+   From `look` of it the foe turns to where it last had the mark, from `seek` it walks there, and full, it knows:
+   the fight, as if it had seen one who stood. The eye on the page (ui/hud.js) is shut while no foe's notice is over
+   `stir`, half open while one's is, and open when one fights. First guesses, all of them */
+export const SNEAK = { sight: 0.5, dark: 0.6, fire: 9, cone: 0.1, body: 0.8, hear: 1, still: 0.8, roll: 5, quick: 0.5, slow: 2, heard: 0.8, lose: 3, look: 0.25, seek: 0.55, stir: 0.04 };
+/* what the eye on the page shows of a body: 0 nothing knows of it, 1 something is looking for it, 2 it is seen */
+export function watched(a) {
+  let w = 0;
+  for (const o of G.foes) { if (o.dead || o.gone || o.zone !== a.zone || targetOf(o) !== a) continue; if (o.ai === 'fight' || o.ai === 'flee') return 2; if (o.notice > SNEAK.stir) w = 1; }
+  return w;
+}
+/* how well lit a body is, 0 to 1: the day's light in the vale (none under the gate), or the nearest fire's */
+export function lightAt(a) {
+  let l = a.zone === 'vale' ? 1 - U.uNight.value : 0;
+  if (l < 1 && G.fx) for (const f of G.fx.fires) if (f.zone === a.zone) l = Math.max(l, 1 - Math.hypot(f.x - a.pos.x, f.z - a.pos.z) / SNEAK.fire);
+  return clamp(l, 0, 1);
+}
 const heavyOf = (m) => { if (!held.has(m)) held.set(m, { ...m, of: m, heavy: true, big: true, dmg: Math.max(1.5, m.dmg * 1.15), post: Math.max(1.8, m.post * 1.15) }); return held.get(m); };
 /* seconds until a blow's hit begins, the stretch a heavy one is held through counted at its own pace */
 const toHit = (a, rate) => { const h = a.hold; let s = a.def.hit[0] - a.t; if (h && a.t < h[1]) s += (h[1] - Math.max(a.t, h[0])) * (1 / h[2] - 1); return s / rate; };
@@ -318,7 +346,7 @@ export class Foe extends Actor {
        day, so the same fight begun the same way goes the same way (the measuring run repeats, and a host could send it) */
     const T = this.turns = rng('turn:' + o.id + ':' + S.w.day);
     this.ai = 'idle'; this.aiT = T() * 3; this.cool = 0; this.strafe = T() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false; this.balk = 0; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; this.lost = null; this.off = false;
-    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.arrows = 0;
+    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!k.unique; this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     /* a heavy blow's wind-up is a second, or the longest of the kind's ordinary blows at close quarters and 0.35 s
        more. One who shoots has none */
@@ -350,6 +378,7 @@ export class Foe extends Actor {
   token() { if (tokens.has(this)) return true; if (tokens.size >= (this.boss ? 1 : 2)) return false; tokens.add(this); return true; }
   release() { tokens.delete(this); }
   aggro(quiet, hand) {
+    this.notice = 0; this.heardAt = null;
     /* game does not turn on you: it bolts, and the rest of the herd with it */
     if (this.k.prey) { if (this.dead || this.ai === 'flee') return; this.ai = 'flee'; this.aiT = 0; this.goal = null; if (!quiet) for (const o of G.foes) if (o !== this && o.type === this.type && o.zone === this.zone && this.dist(o) < 20) o.aggro(true); return; }
     if (this.ai === 'fight' || this.dead) return;
@@ -474,12 +503,25 @@ export class Foe extends Actor {
       if (df.quake && !a.quaked && a.t >= df.hit[1]) { a.quaked = true; this.quake(df); }
       if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (df.gapK || 1) * (this.rate > 1 ? 0.7 : 1); this.last = df.of || df; this.mode = 'move'; this.swung(a, tg); }
     } else if (this.ai === 'idle') {
-      this.idle(dt);
-      if (tg && d < this.sight) {
+      const hid = !!(tg && tg.sneak);
+      if (this.notice >= SNEAK.look && this.heardAt) this.peer(dt); else this.idle(dt);
+      if (tg && d < this.sight && !hid) {
+        /* one who stands: as it always was, to the letter (the glimpse and its clock are this branch's alone) */
         this.seeT -= dt;
         if (this.seeT <= 0) { this.seeT = 0.25; const cone = (this.fx * (tg.pos.x - this.pos.x) + this.fz * (tg.pos.z - this.pos.z)) / (d || 1); this.sees = (d < 5 || cone > 0.1 || k.idle !== 'wander' || tg.sprinting) && Zones[this.zone].sight(this.pos.x, this.pos.y + this.height * 0.8, this.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z); }
-        if (this.sees) this.aggro();
-      }
+        if (this.sees) this.aggro(); else this.forget(dt);
+      } else if (tg && d < this.sight) {
+        /* one who is crouched: a glimpse of its own, and a standing body's old glimpse is let go */
+        this.sees = false; this.spyT -= dt;
+        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still); }
+        if (this.spied || this.hears) {
+          const byEye = this.spied ? 1 / (SNEAK.quick + (SNEAK.slow - SNEAK.quick) * sat(d / (this.sight * SNEAK.sight))) : 0;
+          this.notice += dt * Math.max(byEye, this.hears ? 1 / SNEAK.heard : 0);
+          this.heardAt = this.heardAt || { x: 0, z: 0 }; this.heardAt.x = tg.pos.x; this.heardAt.z = tg.pos.z;
+          if (this.notice >= SNEAK.look) this.woke = true;
+          if (this.notice >= 1) this.aggro();
+        } else this.forget(dt);
+      } else this.forget(dt);
     } else if (this.ai === 'flee') {
       /* away from what frightened it, as fast as it goes, until it is well clear or has run a while; then it walks home */
       if (!tg || d > 60 || this.aiT > 9) this.ai = 'return';
@@ -494,7 +536,7 @@ export class Foe extends Actor {
       this.hp = Math.min(this.hpMax, this.hp + this.hpMax * (this.off ? BALK.mend : 0.25) * dt);
       if (this.off && !shy && whole && tg && d < this.sight * 2.8) this.aggro(true);
       else if (l < 1.2) { if (!shy && whole) { this.ai = 'idle'; this.off = false; this.yaw = this.home.yaw; this.woke = false; } }
-      else if (tg && !shy && whole && d < this.sight * 0.55 && this.distHome() < this.leash * 0.5) this.aggro(true);
+      else if (tg && !shy && whole && d < this.sight * 0.55 && this.distHome() < this.leash * 0.5 && (!tg.sneak || this.spots(tg, d))) this.aggro(true);
     } else if (!tg || this.distHome() > this.leash || d > this.sight * 2.8) { this.ai = 'return'; this.release(); if (G.boss === this) G.boss = null; }
     else {
       const want = this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
@@ -570,6 +612,23 @@ export class Foe extends Actor {
     if (s && Math.hypot(tg.pos.x - s.x, tg.pos.z - s.z) < BALK.stood) this.whiffs++; else { this.stood = { x: tg.pos.x, z: tg.pos.z }; this.whiffs = 1; }
     if (this.whiffs >= BALK.blows) this.balked = true;
   }
+  /* is a crouched mark in this one's sight: near enough for the light it stands in, before it, and its chest in a clear line */
+  spots(tg, d, cone = (this.fx * (tg.pos.x - this.pos.x) + this.fz * (tg.pos.z - this.pos.z)) / (d || 1)) {
+    return d < this.sight * SNEAK.sight * (SNEAK.dark + (1 - SNEAK.dark) * lightAt(tg)) && cone > SNEAK.cone
+      && Zones[this.zone].sight(this.pos.x, this.pos.y + this.height * 0.8, this.pos.z, tg.pos.x, tg.pos.y + SNEAK.body, tg.pos.z);
+  }
+  /* one that has half noticed something: it turns to where it last had it, and with more of it walks there. With
+     nothing more to go on it forgets, and goes home as one that had drawn off does */
+  peer(dt) {
+    const o = this.heardAt, dx = o.x - this.pos.x, dz = o.z - this.pos.z, l = Math.hypot(dx, dz);
+    if (this.notice >= SNEAK.seek && l > 1.2 && this.distHome() < this.leash * 0.5) this.steer(o.x, o.z, this.k.walk, dt);
+    else { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); if (l > 0.3) this.yaw = dampAngle(this.yaw, Math.atan2(-dx, -dz), this.turn, dt); }
+  }
+  forget(dt) {
+    if (this.notice <= 0) return;
+    this.notice = Math.max(0, this.notice - dt / SNEAK.lose);
+    if (this.notice <= 0) { this.heardAt = null; if (this.ai === 'idle' && this.distHome() > 1.2) this.ai = 'return'; else if (this.ai === 'idle') this.woke = false; }
+  }
   unbalk() { this.balk = 0; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; }
   /* something solid stands between it and its mark: a body of its width cannot go straight there */
   shut(tg) {
@@ -586,7 +645,7 @@ export class Foe extends Actor {
     if (tg && Math.hypot(tg.pos.x - o.x, tg.pos.z - o.z) < BALK.left && Math.abs(tg.pos.y - o.y) < 1.5) return true;
     this.lost = null; return false;
   }
-  reset() { this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
+  reset() { this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.

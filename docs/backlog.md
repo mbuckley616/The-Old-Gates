@@ -238,7 +238,7 @@ learnt there is reused by every later region.
   feeds it for nothing, and embers are common where the fighting is. Numbers by play. The systems' half is in, Session 3253 (his "All as picked" of 15 Dec): the Brand is warm for 60 blows that land (27, of which 6 are the word's) and then cold (21); the North Door fills it; an Ember gives back a third; the dead and the Wraiths leave one two times in three, the Warden three; a clearing leaves about ten, which may be too many. ~~Owed [bodies]: the script's glow on the blade, bright by `player.warmth` (0 to 1) and dark when cold~~ — done, Session 3255 (the Door's gold script cut along the blade's four flats; dark when cold; jump `torn`).
 
 ### Stage 2 — The vale: other ways through
-- **2.1 Sneaking.** [systems] Crouch; sight, hearing and light; a blow from hiding. Crouched, cover close by hides you.
+- **2.1 Sneaking.** [systems] Crouch; sight, hearing and light; a blow from hiding. Crouched, cover close by hides you. *The crouch (Ctrl), what a foe sees and hears of one crouched, and the eye under the crosshair: Session 3259. Owed: the blow from hiding; the skill, when he has named it.*
 - **2.2 Things that are owned.** [systems] Taking, witnesses, a fine or a chase; a guard follows you indoors. One law in the
   vale, the Crown's captain at the camp. Corwin's strongbox is its first case. Old page: `law-in-three-registers.md`.
 - **2.3 Locks.** [systems] [interface] The picking game, read from the clock and never the frame. Chests and doors by tier.
