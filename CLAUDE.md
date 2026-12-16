@@ -58,7 +58,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - `docs/design_brief.md` — Michael's brief: what the game is and the three things it must feel like. Every proposal and every
   design call argues from it. `docs/decisions.md` — questions for Michael and his answers; nothing is a spec without a
   `Michael:` line.
-- `docs/team/` — the three routines' prompts as he approved them, and how the team runs. `docs/reports/` — the critic's
+- `docs/team/` — the three routines' prompts as he approved them, and how the team runs; `writers-room.md` there is a
+  proposal for a writers' room (Session 3265), with nothing switched on. `docs/reports/` — the critic's
   reports, one file a run; a builder reads the latest before new work.
 - `next/index.html` — a redirect to the front page, for the link the slice was first played from.
 
@@ -239,7 +240,8 @@ Every session, cloud or local, that has the tools:
 - **At the end of the run**, post ONE message in the standard shape — a heading line `**<Role>** — <sessions or what>`,
   then three bullets, one line each: `• *Did:* …` (with session numbers), `• *Next:* …`, `• *Need:* …` (a decision,
   a merge, a fix from another agent, or "nothing"). In your role's voice, and in plain prose: reasons, numbers, no filler,
-  no paragraphs, no emoji in the body. Never more than one post per run; a run that did nothing posts nothing.
+  no paragraphs, no emoji in the body. What is asked of Michael there is one short sentence in everyday words
+  ("Writing for Michael", below). Never more than one post per run; a run that did nothing posts nothing.
 - **Questions** are posted by the critic alone, numbered in its one post a day, each with its lettered options, and
   Michael answers in that post's thread or on the control room. No other session posts a question to the channel or pings Michael; a
   `DECISION:` issue remains the way to raise one ("Asking", above), and "Michael's answers" says who records his reply.
@@ -275,6 +277,24 @@ to make them; a red suite or a lane's trouble stays off it. Who writes it (his t
 Never overwrite his `answer` or `verdict`. Read a document before writing it, and write only what changed. A run that
 cannot reach the database says so in its Slack post and carries on: the page is a view, and the issue, the thread and
 `docs/decisions.md` remain the record.
+
+## Writing for Michael (his note, 16 Dec 2026)
+"Posts and requests for review in the control tower are incredibly difficult to parse through / get to the root of. It
+is a ton of word vomit that I often have trouble making sense of. Make these way more concise and pointed, and use more
+common language. Using terminology that's heavily in-game specific doesn't often make sense when I'm coming in fresh
+after working my job all day." This holds for everything he is meant to read: a card, a `DECISION:` issue, the critic's
+questions, a line of a Slack post that names him, a pull request held for him, a question in chat.
+- **Say what changed for the player first**, in two or three sentences and under 50 words. Then how to try it, in at
+  most three short steps. Then the one question. A card's fields and limits: `tools/control-room/README.md`.
+- **One card, one decision.** Names or lines that he passes together may share a card, as a list.
+- **Everyday game words:** enemy (not foe), damage (not harm), boss, health bar, inventory, dungeon, undead, block,
+  roll, charge, on screen, approved (not passed). A name of the game's gets a few words the first time: "the Warden
+  (the dungeon boss)", "the nave (the dungeon's first hall)".
+- **Leave out** how it was built or measured, the session's history and its corrections, who asked whom and when, what
+  was not changed, and a build number for something already live. What he may want in order to answer goes under
+  *More detail* (`more`), in under 60 words. Everything else is the devlog's.
+- **Numbers** only where he would feel one or must judge it, and rounded.
+- This is about writing to him. The devlog, the backlog and the words in the game keep their own manner.
 
 ## Devlog entry format
 One file, `docs/devlog/NNNN.md` (the session's number, four digits), holding:
