@@ -24,7 +24,7 @@ void main(){
 }`;
 const FINAL = /* glsl */`
 uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uExposure; uniform float uBloom; uniform float uCorrupt; uniform float uTime;
-uniform float uFade; uniform float uHurt; uniform float uDeath; uniform vec3 uTint; uniform float uSat; uniform float uVig;
+uniform float uFade; uniform vec3 uFadeTo; uniform float uHurt; uniform float uDeath; uniform vec3 uTint; uniform float uSat; uniform float uVig;
 varying vec2 vUv;
 vec3 filmic(vec3 x){ // ACES, Narkowicz's fit
   return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
@@ -49,7 +49,7 @@ void main(){
   c *= 1.0 - v * uVig;
   c = mix(c, vec3(0.45, 0.02, 0.01), uHurt * smoothstep(0.08, 0.55, v));
   c += (fract(sin(dot(gl_FragCoord.xy + uTime, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
-  gl_FragColor = vec4(c * (1.0 - uFade), 1.0);
+  gl_FragColor = vec4(mix(c, uFadeTo, uFade), 1.0);
 }`;
 
 export class Post {
@@ -65,7 +65,7 @@ export class Post {
     this.up = mk(UP, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() }, uMix: { value: 0.5 } });
     this.final = mk(FINAL, {
       tScene: { value: null }, tBloom: { value: null }, uExposure: { value: 1.0 }, uBloom: { value: 0.09 }, uCorrupt: U.uCorrupt, uTime: U.uTime,
-      uFade: { value: 0 }, uHurt: { value: 0 }, uDeath: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uSat: { value: 1.12 }, uVig: { value: 0.75 },
+      uFade: { value: 0 }, uFadeTo: { value: new THREE.Color(0, 0, 0) }, uHurt: { value: 0 }, uDeath: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uSat: { value: 1.12 }, uVig: { value: 0.75 },
     });
     this.rt = null; this.mips = []; this.ups = [];
     this.resize();

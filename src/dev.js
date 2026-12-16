@@ -34,7 +34,7 @@ addEventListener('unhandledrejection', (e) => logErr('rejected: ' + (e.reason &&
 const cerr = console.error.bind(console);
 console.error = (...a) => { logErr(a.map((x) => (x && x.stack) || x).join(' ')); cerr(...a); };
 // put the player somewhere, facing somewhere
-G.go = (x, z, yaw) => { const p = G.player; p.pos.set(x, G.zone === 'vale' ? G.Land.heightAt(x, z) : 0, z); p.vel && p.vel.set(0, 0, 0); if (yaw !== undefined) { p.yaw = yaw; G.cam.yaw = yaw; } };
+G.go = (x, z, yaw) => { const p = G.player; p.pos.set(x, G.zone === 'vale' ? G.Land.heightAt(x, z) : G.Zones[G.zone].groundAt(x, z, 1e9), z); p.vel && p.vel.set(0, 0, 0); if (yaw !== undefined) { p.yaw = yaw; G.cam.yaw = yaw; } };
 // straight into a new game, past the title and the lines on black
 G.quick = (name = 'Wanderer') => { G.manual = true; G.testing = true; const b = document.querySelector('.pn-begin'); if (b && G.Panels && G.Panels.current === 'title') b.click(); else G.emit('newGame', name); G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(300, 1 / 30); return G.errs; };
 // a plain fighter for testing a foe: closes, strikes, rolls away from what it sees coming. Returns what happened.

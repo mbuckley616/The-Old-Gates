@@ -5,11 +5,12 @@
 import { G } from './ctx.js';
 import { S, ITEMS, give, equip, setFlag, earn, need, levelCost, majorsFor } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
-import { startJump } from './play.js';
+import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES } from '../world/layout.js';
 import { PLACES } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
+import { CRYPT } from '../world/crypt.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -60,6 +61,14 @@ export const JUMPS = {
      a new character up. Stepping off the glass, or skipping it, is a new game by the crypt on the jump's own rows */
   opening: { name: 'The opening', what: 'How a new game may begin: a floor of clear glass in a black void, the valley far below, four things to take one of, and a voice that asks your name and what you want. Step off the edge to wake by the crypt.', hour: GLASS.hour,
     at: [GLASS.x, GLASS.z + 1.5, 0], setup() {}, open() { Opening.begin(); } },
+  /* inside the crypt (docs/story/the-crypt.md; the rooms, Session 3275): one jump a room, each at its southern end and
+     facing the way up. Nothing lives in them yet, and nothing is taught */
+  'crypt-slab': { name: 'Waking in the crypt', what: 'Room 1 of the crypt: your eyes open on the vault, and you stand beside the slab you woke on. Five more slabs round the wall, one open with a pair of boots by it.', zone: 'crypt',
+    at: CRYPT.wake, setup() {}, open() { wakeInCrypt(); } },
+  'crypt-stair': { name: 'The crypt’s broken stair', what: 'Room 2 of the crypt: a stair with a gap to jump and a ledge to climb. A fall is a metre onto rubble, and the rubble is the way back up.', zone: 'crypt', at: CRYPT.stair, setup() {} },
+  'crypt-offering': { name: 'The crypt’s offering room', what: 'Room 3 of the crypt: a stone table and two lights. The chest and the box are not in it yet.', zone: 'crypt', at: CRYPT.offering, setup() {} },
+  'crypt-hall': { name: 'The crypt’s long hall', what: 'Room 4 of the crypt: the one room made for a fight, with a low wall across it and an unlit side passage. Nothing walks in it yet.', zone: 'crypt', at: CRYPT.hall, setup() {} },
+  'crypt-door': { name: 'The crypt’s door', what: 'Room 5 of the crypt: the last stair, and the door with the day round its edges. Push it, and you are on the hill.', zone: 'crypt', at: CRYPT.last, setup() {} },
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */

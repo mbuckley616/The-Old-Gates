@@ -35,20 +35,23 @@ export class Actor {
     if (d > 1e-6) {
       p.x += mx; p.z += mz;
       // the land may be too steep to climb: slide along it
-      if (this.grounded && z === Zones.vale) {
+      if (this.grounded && z.land) {
         const g0 = z.ground(ox, oz), lim = 1.35 * d + 0.01;
         if (z.ground(p.x, p.z) - g0 > lim) {
           if (z.ground(p.x, oz) - g0 <= lim) p.z = oz; else if (z.ground(ox, p.z) - g0 <= lim) p.x = ox; else { p.x = ox; p.z = oz; }
         }
       }
       // and in the air a rise taller than a step is a wall: a body cannot fly into a cliff and be stood on top of it
-      if (!this.grounded && z === Zones.vale) {
+      if (!this.grounded && z.land) {
         const lim = p.y + 0.6;
         if (z.ground(p.x, p.z) > lim) { if (z.ground(p.x, oz) <= lim) p.z = oz; else if (z.ground(ox, p.z) <= lim) p.x = ox; else { p.x = ox; p.z = oz; } }
       }
     }
     z.resolve(p, this.radius, p.y, this.height);
     p.x = clamp(p.x, -1016, 1016); p.z = clamp(p.z, -1016, 1016);
+    /* in a place cut out of rock (the crypt) a body shoved into a wall, by another body or a blow, is put back where it
+       last stood clear: its ground there would be the rock's top, forty metres up */
+    if (z.solid !== undefined) { if (z.ground(p.x, p.z) >= z.solid) { if (this.clearAt && this.clearAt.zone === z) { p.x = this.clearAt.x; p.z = this.clearAt.z; } } else { const c = this.clearAt || (this.clearAt = {}); c.x = p.x; c.z = p.z; c.zone = z; } }
     // deep water bears a body up at the chest: nobody sinks, and nobody falls through it
     let g = z.groundAt(p.x, p.z, p.y); if (z === Zones.vale && g < -1.25) g = -1.25;
     if (this.grounded) {
