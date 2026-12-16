@@ -168,7 +168,9 @@ const SLOT = { weapon: 'weapon', shield: 'shield', torch: 'shield', body: 'body'
    does its `dmg`, and what that is over `charge.cold` is the word's harm (game/combat.js, strike); cold, it does
    `charge.cold` and all of it is its hand's kind. Coming in through the North Door makes it full again, for nothing and
    with nothing said (rekindle; game/play.js), and an ember gives back a third. Each change is one of the named acts
-   below. The 60 blows, the third, an ember's worth and the drops' chances (actors/foes.js) are first guesses */
+   below. The 60 blows, the third and an ember's worth are first guesses. What leaves one (actors/foes.js): the
+   Uncleared one time in three (his "Rarer: one in three" of 15 Dec 2026; two in three before), the Wraiths the same by
+   the keeper's reading of it, the Warden three */
 const fullOf = (id) => (ITEMS[id] && ITEMS[id].charge ? ITEMS[id].charge.full : 0);
 export const blowsLeft = (id) => { const f = fullOf(id), v = S.c.warm ? S.c.warm[id] : undefined; return !f ? 0 : typeof v === 'number' ? Math.min(Math.max(v, 0), f) : f; };
 export const warmth = (id) => (fullOf(id) ? blowsLeft(id) / fullOf(id) : 0);
