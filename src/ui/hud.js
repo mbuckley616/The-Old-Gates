@@ -57,6 +57,7 @@ export const HUD = {
     this.notes = el('div', 'notes', h);
     this.banner = el('div', 'banner', h); this.bTitle = el('div', 'b-title', this.banner); this.bSub = el('div', 'b-sub', this.banner); this.bq = []; this.bt = 0;
     this.prompt = el('div', 'prompt', h); this.grab = el('div', 'grab', h, GRAB.sword);
+    this.tutor = el('div', 'tutor', h); this._teach = '';   /* the crypt's one line at a time (game/tutor.js) */
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b) }); }
     this.ret = el('div', 'reticle', h); this.dot = el('div', 'aimdot', h);
@@ -101,6 +102,7 @@ export const HUD = {
   /* `hold`: the lines go by themselves that many seconds after the last has arrived, and nothing asks for a key (his
      "keep the one line" of 16 Dec 2026: one line, which fades in and out as you open your eyes). A key, a click or the
      pad's A still sends them on early. Counted in `update`, on the frame's own clock, not by a timer */
+  teach(html) { if (html === this._teach) return; this._teach = html; this.tutor.classList.toggle('on', !!html); if (html) this.tutor.innerHTML = html; },
   showIntro(lines, done, hold = 0) {
     const I = this.intro; I.innerHTML = ''; I.classList.add('on');
     lines.forEach((l, i) => { const p = el('p', '', I, l); setTimeout(() => p.classList.add('in'), 500 + i * 1900); });
