@@ -88,7 +88,7 @@ try {
     /* the pack by its own button, and its leaves by left and right */
     tap(SEL); out.pack = G.Panels.current; tap(RIGHT); out.leaf = G.Panels.current; tap(LEFT); out.leafBack = G.Panels.current; tap(B); out.closed = G.Panels.current === null;
     /* what a page says of the controls follows what was last used (his A of 15 Dec 2026): the pause's list is the pad's
-       fifteen rows after a pad's button and the keys' after a key or the mouse, and so are the two lines that name a key */
+       sixteen rows (fifteen before Sneak had one, Session 3259) after a pad's button and the keys' after a key or the mouse, and so are the two lines that name a key */
     const St = await import('/src/game/state.js'), was = St.S.c.pending;
     const ctl = () => { G.Panels.open('pause'); G.run(2, 1 / 60); [...document.querySelectorAll('.pn-pause .pn-link')].find((e) => e.textContent === 'Controls').click(); G.run(2, 1 / 60); const d = [...document.querySelectorAll('.pn-controls dt')].map((e) => e.textContent); G.Panels.close(); G.run(6, 1 / 60); return I.pad + ' ' + d.length + ' ' + d[0] + ' ' + d[d.length - 1]; };
     St.S.c.pending = 1; tap(UP); out.byPad = ctl(); out.padSays = H.prompt.innerHTML.slice(0, 8) + ' ' + H.lvl.textContent.slice(-6);
@@ -101,7 +101,7 @@ try {
     padp.spoke === 'bram' && padp.writing && padp.written && padp.first === 0 && padp.last && padp.left && padp.afterTalk < 1 && padp.keys
     && padp.pause === 'pause:Resume' && padp.down === 'Settings' && padp.settings === 'settings' && padp.row === 'Effects' && padp.less === 0.1 && padp.held === '0.05,true,true' && padp.restored
     && padp.back === 'pause' && padp.shut && padp.afterB === '0:move' && padp.resumed && padp.afterA < 1 && padp.pack === 'inventory' && padp.leaf === 'character' && padp.leafBack === 'inventory' && padp.closed
-    && padp.byPad === 'true 15 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 15 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
+    && padp.byPad === 'true 16 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 16 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
 
   // the pack's row for a weapon's kind of harm and the mace's line (his A of 11 Dec 2026), and the shop's card, where the line of what a thing does was cut off at this size (the critic, 10 and 11 Dec)
   const told = await page.evaluate(async () => {
@@ -762,6 +762,27 @@ try {
   });
   t.check('the dead hurry at one who has drawn on them from far off, and come at their run at one who has not',
     !hurry.none && hurry.drawn > hurry.run + 0.5 && hurry.drawn <= hurry.hurry + 0.05 && hurry.plain <= hurry.run + 0.05, JSON.stringify(hurry));
+
+  // sneaking (2.1; his "An eye at the foot of the crosshair" of 15 Dec 2026): one of the dead knows a body standing four
+  // metres behind it at once, as it always did, and does not know one crouched and still there; crouched before it and
+  // near, it is known in a second or two, and the eye goes from shut through half open to open
+  const sneak = await page.evaluate(async () => {
+    const p = G.player, f = G.foes.find((x) => x.k.hurry && !x.dead && x.zone === G.zone), out = {}, at = [p.pos.x, p.pos.z]; const drew = G.noDraw; G.noDraw = true;
+    if (!f) return { none: true };
+    const rest = G.foes.filter((x) => x !== f && !x.dead), saw = rest.map((x) => x.sight); for (const x of rest) x.sight = 0;
+    const eye = () => document.querySelector('.eye').className, known = () => f.ai === 'fight';
+    const stand = (ahead, crouch, secs) => {
+      f.reset(); f.sight = 0; G.go(f.pos.x + f.fx * ahead, f.pos.z + f.fz * ahead, f.yaw); if (p.sneak !== crouch) G.tap('sneak'); G.run(2, 1 / 60); f.reset(); f.sight = f.k.sight;
+      const seen = []; let t = -1; for (let i = 0; i < secs * 60 && t < 0; i++) { G.run(1, 1 / 60); const e = eye(); if (seen[seen.length - 1] !== e) seen.push(e); if (known()) t = +(i / 60).toFixed(1); }
+      return { t, eye: seen.join(' > ') };
+    };
+    out.was = p.sneak; out.stood = stand(-4, false, 2); out.behind = stand(-4, true, 4); out.before = stand(2.5, true, 4); out.crouched = p.sneak;
+    if (p.sneak) G.tap('sneak'); out.up = !p.sneak && eye() === 'eye';
+    f.reset(); rest.forEach((x, i) => { x.sight = saw[i]; }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; return out;
+  });
+  t.check('sneaking: a foe does not know one crouched and still behind it, knows one crouched before it in a second or two, and the eye under the crosshair says which',
+    !sneak.none && !sneak.was && sneak.stood.t >= 0 && sneak.stood.t <= 0.5 && sneak.behind.t < 0 && sneak.behind.eye === 'eye on s0' && sneak.before.t > 0.4 && sneak.before.t <= 2.5
+    && sneak.before.eye === 'eye on s0 > eye on s1 > eye on s2' && sneak.crouched && sneak.up, JSON.stringify(sneak));
 
   // embers, and what they feed (1.13; his "All as picked" of 15 Dec 2026). Plain blows by the resolver itself, forty of
   // each at Blade 50: warm, the Brand does its 27 and the 6 over the longsword's 21 are the word's, of which the dead take

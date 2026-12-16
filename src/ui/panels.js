@@ -26,7 +26,7 @@ const SLOTS = [['weapon', 'Weapon'], ['head', 'Head'], ['shield', 'Off hand'], [
 const GROUPS = [['weapon', 'Weapons'], ['shield', 'Shields & Torches'], ['body', 'Armour'], ['charm', 'Charms'], ['potion', 'Potions & Food'], ['herb', 'Herbs'], ['book', 'Books'], ['quest', 'Quest'], ['misc', 'Other']];
 const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', torch: 'Torch', body: 'Armour', head: 'Armour', hands: 'Armour', legs: 'Armour', charm: 'Charm', potion: 'Draught', food: 'Food', herb: 'Herb', book: 'Book', quest: 'Quest item', misc: 'Sundry' };
 const CONTROLS = [
-  ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
+  ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Ctrl', 'sneak'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
   ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to a foe'], ['X', 'put your weapon away, or draw it'],
   ['E', 'speak, take, use'], ['R', 'drink from the flask'], ['F', 'speak the word of power'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
@@ -34,7 +34,7 @@ const CONTROLS = [
 /* The same list for a pad: shown from the press of a pad's button until a key or the mouse is pressed (Input.pad). One
    list that follows what was last used, and the rows are his (his A of 15 Dec 2026). The letters are an Xbox pad's */
 const PAD_CONTROLS = [
-  ['Left stick', 'move'], ['Right stick', 'look'], ['Press the left stick', 'sprint'], ['A', 'jump'], ['B', 'roll (backstep when standing)'],
+  ['Left stick', 'move'], ['Right stick', 'look'], ['Press the left stick', 'sprint'], ['Up on the cross', 'sneak'], ['A', 'jump'], ['B', 'roll (backstep when standing)'],
   ['RB', 'strike (three in a chain)'], ['Hold RB, or RT', 'heavy blow (hold longer for more)'],
   ['LB', 'guard; raise it just as a blow lands to turn it aside'], ['Press the right stick', 'lock on to a foe'], ['Down on the cross', 'put your weapon away, or draw it'],
   ['X', 'speak, take, use'], ['Y', 'drink from the flask'], ['LT', 'speak the word of power'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],

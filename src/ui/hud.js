@@ -7,6 +7,7 @@ import { S, SKILLS, levelDue, count } from '../game/state.js';
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
 import { angDelta, clamp, damp } from '../core/util.js';
+import { watched } from '../actors/foes.js';
 
 /* the words over the play screen until the mouse is taken: the game's first to you. They name what was laid on you when
    you were made (state.js, LAID), whatever is in your hand since (his A of 11 Dec 2026; the sword's stays as it was) */
@@ -59,6 +60,11 @@ export const HUD = {
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b) }); }
     this.ret = el('div', 'reticle', h); this.dot = el('div', 'aimdot', h);
+    /* the sign for sneaking (his A of 15 Dec 2026): an eye at the foot of the crosshair, shown while you are crouched.
+       Shut while nothing knows of you, half open while something is looking for you, open when you are seen */
+    this.eye = el('div', 'eye', h, '<svg viewBox="0 0 34 20"><g class="e0"><path d="M3 8 Q17 17 31 8"/><path d="M9 13.2 L7.6 16 M17 14.6 L17 17.6 M25 13.2 L26.4 16"/></g>'
+      + '<g class="e1"><path d="M2 10 Q17 4.5 32 10 Q17 16.5 2 10 Z"/><circle cx="17" cy="10.4" r="2.5"/></g>'
+      + '<g class="e2"><path d="M2 10 Q17 -2.5 32 10 Q17 22.5 2 10 Z"/><circle cx="17" cy="10" r="4.2"/></g></svg>');
     this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
     // talk
     const t = this.talk = el('div', 'talk', root); this.tName = el('div', 't-name', t); this.tTitle = el('div', 't-title', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
@@ -141,6 +147,7 @@ export const HUD = {
     /* with a bow in the hand, what is in the quiver; and the mark a held draw is aimed by, when no foe is locked */
     const ar = p.hand && p.hand.name === 'bow' ? String(count('arrow')) : ''; if (this._ar !== ar) { this._ar = ar; this.arrows.innerHTML = ar ? '<i></i>' + ar + (ar === '1' ? ' arrow' : ' arrows') : ''; this.arrows.classList.toggle('none', ar === '0'); }
     this.dot.classList.toggle('on', !!p.aiming && !p.target && !p.dead);
+    { const on = !!p.sneak && !p.dead, w = on ? watched(p) : 0; if (this._eye !== (on ? w : -1)) { this._eye = on ? w : -1; this.eye.className = 'eye' + (on ? ' on s' + w : ''); } }
     const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? 'F  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
     txt(this.lvl, S.c.pending > 0 ? 'A level waits in your book (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'You have grown: rest, and the level is yours' : '');
     // ---- compass

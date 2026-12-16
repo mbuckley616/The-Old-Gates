@@ -223,6 +223,9 @@ export class HumanAnim {
     P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06;
     P.lean = (0.02 + 0.034 * v) * (vf >= -0.2 ? 1 : -0.5) + clamp(this.acc * 0.012, -0.12, 0.2);
     P.crouch = 0.015 + 0.013 * v;
+    /* sneaking: the hips come down a third of a metre and the back goes over them; the head stays level of itself. A
+       blow by hand is struck rising out of it; a shot is made from it, the back a little straighter for the draw */
+    if (s.sneak && !(s.action && !s.action.def.shot)) { P.crouch += 0.33; P.lean += s.action ? 0.3 : 0.6; }
     const sw = (0.28 + 0.5 * run) * sat(v / 1.2);
     P.aR = Math.sin(ph) * sw; P.aL = -Math.sin(ph) * sw; P.eR = 0.32 + 1.05 * run + Math.max(0, Math.sin(ph)) * 0.3 * run; P.eL = 0.32 + 1.05 * run + Math.max(0, -Math.sin(ph)) * 0.3 * run;
     const breath = Math.sin(this.t * 1.6) * 0.012;
