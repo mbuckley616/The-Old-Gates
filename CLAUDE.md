@@ -137,7 +137,7 @@ z 0 to −262), in `G.zone`.
 - `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`, and `HANDS`: what each button begins, by what is in the hand), `shots.js` (`Shots`: arrows and a staff's or a wand's darts in flight, each a blow through `strike` where it lands, and the arrows left stuck), `state.js` (`ITEMS`, `SKILLS`, the state
   `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`, `mark`, `takeLevel`), `quests.js` (`QUESTS`, `stage`,
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
-  `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `save.js`.
+  `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `opening.js` (`Opening`, `GLASS`: the glass floor in the void a new game may begin on, behind the jump `opening`; `G.opening` is set while it hangs, and nobody is saved there; Session 3272), `save.js`.
 - `ui/` — `hud.js`, `panels.js` (the parchment book, the shop, the title, the pause, the settings). `core/` — `input.js`,
   `audio.js` (everything synthesised; there are no sound files), `util.js`. `fx/fx.js` — particles. `dev.js` — the helpers.
   `perf.js` — the readout behind `?perf` and the budgets in code (`BUDGET`, `SPOTS`). `curve.js` — the run behind `?curve` and
@@ -352,6 +352,9 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   took to load, and a timer's rounding follows the clock's size). After changing what a foe or the fighter does, run it
   twice with `--fights --raw` and `cmp` the two. One run is still one sample: judge a change to the curve on several
   seeds (`--seed=N`), not one.
+- A script of your own that steps the game with drawing on (`G.quick()`, `G.run`) queues every frame to software GL and
+  returns at once. Three hundred frames took the browser to 4.5 GB, the kernel killed the page, and the next call hung
+  for minutes (Session 3272). Set `G.noDraw = true` first, as the suites do, and draw one frame when you want a picture.
 - Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
   `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
 

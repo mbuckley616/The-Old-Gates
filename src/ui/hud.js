@@ -133,7 +133,7 @@ export const HUD = {
   placeName(name) { if (name === this.lastPlace) return; this.lastPlace = name; if (!name) return; txt(this.place, name); this.placeT = 4.5; },
 
   update(dt) {
-    const p = G.player, cam = G.camera, on = G.started && !G.cinematic && !Talk.id;
+    const p = G.player, cam = G.camera, on = G.started && !G.cinematic && !G.opening && !Talk.id;
     this.padTalk();
     set(this.root, 'opacity', on ? '1' : '0'); if (!G.started) return;
     // ---- bars

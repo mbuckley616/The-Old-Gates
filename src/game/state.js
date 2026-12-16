@@ -127,6 +127,9 @@ const fresh = (make = {}) => {
     c: {
       name: 'Wanderer', level: 1, marks: 0, pending: 0, bonus: { hp: 0, stam: 0, mp: 0 },
       majors: maj, minors: min, laid,
+      /* what you told the voice you wanted, on the glass (game/opening.js; docs/story/the-opening.md): one of WANTS' ids,
+         or '' for one who was never asked. Kept so that he can say it back; nothing reads it yet */
+      want: typeof make.want === 'string' ? make.want : '',
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ['bread', 2]], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
       spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},

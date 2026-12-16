@@ -214,6 +214,27 @@ try {
   t.check('a glider banks for as long as the view is held to one side with the mouse, and flies straight when it is brought back', mouse.gliding && mouse.first > 0.8 && mouse.second > 1.1
     && Math.abs(mouse.view - 0.5) < 0.05 && Math.abs(mouse.after) < 0.02 && mouse.back < 0.05, JSON.stringify(mouse));
 
+  /* the opening (Session 3272; docs/story/the-opening.md): the glass holds you and its rim does until you have been asked;
+     one of the four things is taken, a name written and a want chosen; stepping off is a new game by the crypt made of
+     those three, with the glass taken down behind it */
+  const op = await page.evaluate(async () => {
+    const { GLASS } = await import('/src/game/opening.js'), O = G.Opening, p = G.player, out = {}, key = (code, to = window) => to.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+    const floors = G.Zones.vale.floors.length;
+    G.jump('opening'); G.run(120, 1 / 30);
+    out.glass = [O.stage, p.grounded, p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z) > 60, G.S.c.equip.weapon, G.hud.root.style.opacity, G.sky.dome.visible].join();
+    p.pos.x += 30; G.run(4, 1 / 30); out.rim = Math.hypot(p.pos.x - GLASS.x, p.pos.z - GLASS.z) < GLASS.r && p.grounded;
+    p.pos.set(GLASS.x - 0.85, p.pos.y, GLASS.z - 3.6 + 1); G.run(10, 1 / 30); G.tap('interact'); G.run(4, 1 / 30); out.took = O.stage + ' ' + G.S.c.equip.weapon;
+    G.run(70, 1 / 30); const f = document.querySelector('.op-field'); out.asked = O.stage; f.value = ' Maren '; key('Enter', f);
+    G.run(140, 1 / 30); out.asked += ' ' + O.stage; key('Digit4'); G.run(70, 1 / 30); out.asked += ' ' + O.stage;
+    p.pos.set(GLASS.x, p.pos.y, GLASS.z - GLASS.r - 0.8); G.run(90, 1 / 30);
+    const c = G.S.c;
+    out.woke = [!!G.opening, c.name, c.laid, c.want, c.equip.weapon, c.majors.includes('bow'), (c.inv.find((q) => q[0] === 'arrow') || [])[1], Math.hypot(p.pos.x - 6, p.pos.z - 540) < 30, p.grounded, !p.dead, G.sky.dome.visible, G.Zones.vale.floors.length === floors, document.querySelector('.intro').classList.contains('on')].join();
+    document.querySelector('.intro').click(); G.run(30, 1 / 30);
+    return out;
+  });
+  t.check('the opening: the glass and its rim hold you, a thing is taken, a name and a want are written, and stepping off is a new game by the crypt made of them',
+    op.glass === 'glass,true,true,,0,false' && op.rim && op.took === 'picked worn_bow' && op.asked === 'name want go' && op.woke === 'false,Maren,bow,breakfast,worn_bow,true,20,true,true,true,true,true,true', JSON.stringify(op));
+
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
 

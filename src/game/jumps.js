@@ -9,6 +9,7 @@ import { startJump } from './play.js';
 import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES } from '../world/layout.js';
 import { PLACES } from '../world/land.js';
+import { Opening, GLASS } from './opening.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -55,6 +56,10 @@ function glider(mp) { blooded(); S.c.glide = true; S.c.bonus.mp = mp - 40; }
 const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 export const JUMPS = {
+  /* the opening (docs/story/the-opening.md, Session 3272): a scene of its own, which `open` begins once the jump has stood
+     a new character up. Stepping off the glass, or skipping it, is a new game by the crypt on the jump's own rows */
+  opening: { name: 'The opening', what: 'How a new game may begin: a floor of clear glass in a black void, the valley far below, four things to take one of, and a voice that asks your name and what you want. Step off the edge to wake by the crypt.', hour: GLASS.hour,
+    at: [GLASS.x, GLASS.z + 1.5, 0], setup() {}, open() { Opening.begin(); } },
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */
