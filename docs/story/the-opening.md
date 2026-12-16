@@ -1,0 +1,43 @@
+# The opening: "The Wrong Side of Glass"
+
+The design of record for how a new game begins. From the writers' room's second session
+([minutes](sessions/002-minutes.md)), as Michael chose it on 16 Dec 2026: "I like C. Everything above / around the
+glass 'not below' should be a black void."
+
+## What happens (about ninety seconds; you can walk within six)
+1. **Black.** A pen scratches.
+2. **Glass.** You are standing on a round floor of clear glass. Above you and all around you is a black void: no sky,
+   no horizon, nothing. The only thing to see is *down*, through the glass: the valley before dawn, far below, with
+   the village in it.
+3. **Four things** lie on the glass: a sword, a bow, a staff, a wand. You take one.
+4. **An old man asks.** He is heard and never seen: his words are text, from under the glass. What was laid on you,
+   your name, and what you want. He writes each answer down.
+5. **"There is a village below."** Then you walk to the edge and step off.
+6. **You wake** beside the crypt, in the morning, as the game begins today.
+
+## Who is speaking
+Varek, unnamed. He asks this of everyone who wakes on that hill, so he has not yet noticed *you*: the story bible has
+that happen later, at the ring of marks. Dry, tired, a little funny. He asks; he does not explain.
+
+## His lines (drafts from the room; Michael's to change)
+- "Another one. Good morning. What did they lay on you?"
+- "And what do you want? The last one wanted his boots."
+- "There is a village below. They are kind. I have all their names."
+
+What you may answer to the second (a first guess): to go home; to pay a debt; to know who put me here; breakfast.
+Your answer is kept, so that he can say it back to you when you first meet him.
+
+## The rules of the picture
+- **Black everywhere but down.** Nothing is drawn above the glass or beyond its rim. (His word.)
+- **Clear glass,** not coloured, with a ring of the old marks glowing faintly at its rim so the floor can be seen.
+  Whether the glass itself should carry colour or a picture of our own was asked and is not answered.
+- **He is never seen.** The story needs his face later.
+- **Ours, not theirs.** The glass is the bible's own: "the binding is glass and he has stood on the wrong side of it
+  for 250 years." No other game's figures, windows or words.
+- It can be skipped.
+
+## What is still open
+- Where the five favoured skills are chosen, and the four peoples when they are built. Today's form holds the first.
+- When and how he says your answer back (his first meeting is not designed).
+- What he says to a second character. The newcomer asked, and the ending gives a reason he might greet one differently.
+- The risk the room named: the whole valley has never been drawn from high above.

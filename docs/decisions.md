@@ -5,6 +5,18 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The opening: what is under the glass (2026-12-16, in chat)
+**The question.** After the writers' room's second session (Session 3271), where all three finals had the player stand
+on glass in the dark while an old man writes beneath it: what is under the glass? A, the old man at his desk, seen from
+above. B, only his handwriting, with six coloured lights at the rim. C, the chair's pick: the valley and its village
+far below, the old man heard and never seen, and a step off the edge to wake. And: should the glass itself be coloured?
+
+Michael: "I like C. Everything above / around the glass 'not below' should be a black void."
+
+*Read as:* **C**, and a rule for the picture: black everywhere but down. *Not answered:* whether the glass is coloured;
+it stays clear, as the room drew it, until he says. *Done from it:* Session 3272, `docs/story/the-opening.md`, the
+design of record, and backlog 1.1.
+
 ### The story's sentence, and a new opening asked for (2026-12-16, in chat)
 **The question.** After the writers' room's first session (Session 3270): which of three sentences is the story? A,
 the room's pick: "An old man has listed the dead for two hundred years; the village that trusted you is his newest
