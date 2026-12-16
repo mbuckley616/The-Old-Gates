@@ -20,7 +20,8 @@ changed the prompts and CLAUDE.md to match (`docs/decisions.md`).
 [claude-md.md](claude-md.md) lists what CLAUDE.md had to say for these to work, and what Session 3162 wrote in its place.
 
 **Proposed, not on:** a writers' room of five, [writers-room.md](writers-room.md) (Session 3265, at his ask of 16 Dec
-2026). Nothing of it runs and no rule has changed until he answers its three choices.
+2026). He liked the five, who have names and pasts since Session 3269: Ruth, Edmund, Rosa, Derek and Nina. Nothing of it
+runs and no rule has changed until he answers the two choices left: what he approves, and how it starts.
 
 ## How they are made
 CLAUDE.md already holds what every routine shares ("A routine's run": the freeze, overlap, numbering, one branch and one
