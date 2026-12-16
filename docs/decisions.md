@@ -5,6 +5,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### The writers' room: the names approved, and the first session run (2026-12-16, in chat)
+**How it came.** Typed to the cloud session that proposed the room, after it showed him the five. Recorded by that
+session, 3270.
+
+Michael: "I approve all of the names & backgrounds, let's start the session here now so I can see the arguments!"
+
+*Read as:* the five are approved as written (Session 3269), and A on the third choice: session 1 by hand. *Done from
+it:* Session 3270. The room argued "what is the story so far, in one sentence?" and cut it to three; the minutes and
+the one-page story are in `docs/story/`. *Asked of him in chat:* which of the three sentences leads. *Still open:*
+what he approves (choice 2). Nothing is scheduled.
+
 ### The writers' room: he likes the five, and wants them named (2026-12-16, in chat)
 **How it came.** Typed to the cloud session that proposed the room (3265), after its three choices. Recorded by that
 session, 3269.
