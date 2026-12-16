@@ -122,6 +122,10 @@ export const majorsFor = (laid) => MAJORS.map((k) => (k === 'blade' && LAID[laid
 
 const fresh = (make = {}) => {
   const laid = LAID[make.laid] ? make.laid : 'sword', ids = Object.keys(SKILLS), m = make.majors;
+  /* `wake`: where this one comes to. 'crypt' is on the slab inside it, with what was laid on them and nothing else: the
+     loaves and the coins are in the crypt's chest (world/crypt.js). 'past' skipped the glass and the crypt both, and
+     stands on the hill with what the chest holds. With neither, on the hill as the slice began (docs/story/the-crypt.md) */
+  const under = make.wake === 'crypt', past = make.wake === 'past';
   const maj = Array.isArray(m) && m.length === 5 && new Set(m).size === 5 && m.every((k) => SKILLS[k]) ? [...m] : [...MAJORS], min = ids.filter((k) => !maj.includes(k));
   return {
     c: {
@@ -131,10 +135,10 @@ const fresh = (make = {}) => {
          or '' for one who was never asked. Kept so that he can say it back; nothing reads it yet */
       want: typeof make.want === 'string' ? make.want : '',
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
-      gold: 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ['bread', 2]], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
+      gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
       spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
     },
-    w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null },
+    w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null },
   };
 };
 export const S = fresh();

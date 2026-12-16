@@ -228,15 +228,23 @@ try {
     G.run(140, 1 / 30); out.asked += ' ' + O.stage; key('Digit4'); G.run(70, 1 / 30); out.asked += ' ' + O.stage;
     p.pos.set(GLASS.x, p.pos.y, GLASS.z - GLASS.r - 0.8); G.run(90, 1 / 30);
     const c = G.S.c;
-    out.woke = [!!G.opening, c.name, c.laid, c.want, c.equip.weapon, c.majors.includes('bow'), (c.inv.find((q) => q[0] === 'arrow') || [])[1], Math.hypot(p.pos.x - 6, p.pos.z - 540) < 30, p.grounded, !p.dead, G.sky.dome.visible, G.Zones.vale.floors.length === floors, document.querySelector('.intro').classList.contains('on')].join();
+    /* (stepping off is waking inside the crypt, Session 3278: with what was laid on you, no loaf and no coin) */
+    out.woke = [!!G.opening, c.name, c.laid, c.want, c.equip.weapon, c.majors.includes('bow'), (c.inv.find((q) => q[0] === 'arrow') || [])[1], G.zone + ' ' + c.gold + ' ' + c.inv.some((q) => q[0] === 'bread'), p.grounded, !p.dead, G.sky.dome.visible, G.Zones.vale.floors.length === floors, document.querySelector('.intro').classList.contains('on')].join();
     /* one line, the bow's, with nothing asking for a key; and it goes by itself (4 s after it has arrived) */
     const I = document.querySelector('.intro'); out.line = [...I.querySelectorAll('p')].map((x) => x.textContent).join('|') + (I.querySelector('small') ? ' key' : '');
-    G.run(100, 1 / 30); out.held = G.control; G.run(120, 1 / 30); out.gone = G.control && G.hud.root.style.opacity === '1';
+    G.run(100, 1 / 30); out.held = G.control; G.run(120, 1 / 30); out.eyes = [G.control, G.cinematic].join(); G.run(190, 1 / 30); out.gone = G.control && G.hud.root.style.opacity === '1';
+    /* dying in the game the glass began is the game's dying: you wake by the slab, and the glass does not come again */
+    p.pos.set(0, 3, -33); p.hp = 1; p.onDie(null, 0, 0); G.run(150, 1 / 30); const b = document.querySelector('.pn-death .pn-link'); if (b) b.click(); G.run(120, 1 / 30);
+    out.died = [G.zone, !!G.opening, p.dead, Math.hypot(p.pos.x - 1.15, p.pos.z - 0.2) < 1].join();
+    /* and held, the key skips the glass and the crypt both: the hill, with what the chest holds */
+    G.jump('opening'); G.run(120, 1 / 30); G.hold('lock', true); G.run(60, 1 / 30); G.hold('lock', false); G.run(60, 1 / 30); const k = G.S.c;
+    out.skipped = [G.zone, Math.hypot(p.pos.x - 6, p.pos.z - 540) < 30, k.gold, k.inv.filter((q) => /bread|cap/.test(q[0])).map((q) => q.join('')).join('+'), document.querySelector('.intro').classList.contains('on')].join();
     return out;
   });
-  t.check('the opening: the glass and its rim hold you, a thing is taken, a name and a want are written, and stepping off is a new game by the crypt made of them, which begins on one line that goes by itself',
-    op.glass === 'glass,true,true,,0,false' && op.rim && op.took === 'picked worn_bow' && op.asked === 'name want go' && op.woke === 'false,Maren,bow,breakfast,worn_bow,true,20,true,true,true,true,true,true'
-    && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.gone === true, JSON.stringify(op));
+  t.check('the opening: the glass and its rim hold you, a thing is taken, a name and a want are written, and stepping off is a new game made of them that wakes inside the crypt on one line that goes by itself; dying there wakes you by the slab; and skipping the glass skips the crypt',
+    op.glass === 'glass,true,true,,0,false' && op.rim && op.took === 'picked worn_bow' && op.asked === 'name want go' && op.woke === 'false,Maren,bow,breakfast,worn_bow,true,20,crypt 0 false,true,true,false,true,true'
+    && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.eyes === 'false,true' && op.gone === true
+    && op.died === 'crypt,false,false,true' && op.skipped === 'vale,true,12,bread2+leather_cap1,true', JSON.stringify(op));
 
   /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
      one jump at the gap and one at the ledge; nobody stands in its rock; and the door is pushed open onto the hill */

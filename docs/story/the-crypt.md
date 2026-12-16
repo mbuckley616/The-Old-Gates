@@ -112,7 +112,14 @@ crypt, one for what a playtest finds. Each room gets its own jump link.
 - The fight's hints, also drafts: *Lock on* · *Strike* (bow: *Draw, and let go to shoot*; staff: *Gather, and let
   go to cast*; wand: *Cast*) · *Guard* · *Roll clear* (when the two come) · *Drink from your flask* (the first time
   your health has dropped by a third).
-- Not yet: New Game leading here. Until then, a new game still wakes on the hill outside.
+- The glass leads here (Session 3278). Step off the glass and you wake on the slab with only what was laid on you.
+  Die inside and you wake by the slab again, with the dead you put down still down. Hold Tab on the glass and you
+  skip both, and stand on the hill with the cap, the loaves and the coins. One link plays all of it: `?jump=opening`.
+- **Not yet: the title's New Game.** It still opens the character sheet and wakes you on the hill. Whether New Game
+  becomes the glass is his call, because the sheet is where the five favoured skills are chosen and the glass has
+  no place for them yet (asked 16 Dec, in Session 3278's devlog).
+- Also not yet: the journal's first entry still says the door stood open; a body that lies and gets up; the map
+  inside the crypt.
 
 ## Still open, and not part of this
 - Where the five favoured skills are chosen once New Game starts on the glass. Today's character sheet holds them.
