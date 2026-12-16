@@ -765,24 +765,31 @@ try {
 
   // sneaking (2.1; his "An eye at the foot of the crosshair" of 15 Dec 2026): one of the dead knows a body standing four
   // metres behind it at once, as it always did, and does not know one crouched and still there; crouched before it and
-  // near, it is known in a second or two, and the eye goes from shut through half open to open
+  // near, it is known in a second or two, and the eye goes from shut through half open to open. A blow by hand from
+  // hiding does three times the harm of the same blow at one that knows (HIDDEN, game/combat.js; Session 3260)
   const sneak = await page.evaluate(async () => {
     const p = G.player, f = G.foes.find((x) => x.k.hurry && !x.dead && x.zone === G.zone), out = {}, at = [p.pos.x, p.pos.z]; const drew = G.noDraw; G.noDraw = true;
     if (!f) return { none: true };
-    const rest = G.foes.filter((x) => x !== f && !x.dead), saw = rest.map((x) => x.sight); for (const x of rest) x.sight = 0;
+    const rest = G.foes.filter((x) => x !== f && !x.dead), saw = rest.map((x) => x.sight), calm = rest.map((x) => x.ai === 'idle'); for (const x of rest) x.sight = 0;
     const eye = () => document.querySelector('.eye').className, known = () => f.ai === 'fight';
     const stand = (ahead, crouch, secs) => {
       f.reset(); f.sight = 0; G.go(f.pos.x + f.fx * ahead, f.pos.z + f.fz * ahead, f.yaw); if (p.sneak !== crouch) G.tap('sneak'); G.run(2, 1 / 60); f.reset(); f.sight = f.k.sight;
       const seen = []; let t = -1; for (let i = 0; i < secs * 60 && t < 0; i++) { G.run(1, 1 / 60); const e = eye(); if (seen[seen.length - 1] !== e) seen.push(e); if (known()) t = +(i / 60).toFixed(1); }
       return { t, eye: seen.join(' > ') };
     };
+    const blow = (crouch) => {
+      f.reset(); f.sight = 0; G.go(f.pos.x - f.fx * 1.5, f.pos.z - f.fz * 1.5, f.yaw); if (p.sneak !== crouch) G.tap('sneak'); if (!p.armed) G.tap('sheath'); G.run(30, 1 / 60);
+      f.reset(); f.sight = f.k.sight; G.go(f.pos.x - f.fx * 1.5, f.pos.z - f.fz * 1.5, f.yaw); G.run(crouch ? 2 : 18, 1 / 60); const knew = known(), hp = f.hp; G.tap('attack'); G.run(90, 1 / 60); return { knew, harm: hp - f.hp };
+    };
     out.was = p.sneak; out.stood = stand(-4, false, 2); out.behind = stand(-4, true, 4); out.before = stand(2.5, true, 4); out.crouched = p.sneak;
+    out.hidden = blow(true); out.plain = blow(false);
     if (p.sneak) G.tap('sneak'); out.up = !p.sneak && eye() === 'eye';
-    f.reset(); rest.forEach((x, i) => { x.sight = saw[i]; }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; return out;
+    f.reset(); rest.forEach((x, i) => { x.sight = saw[i]; if (calm[i] && x.ai !== 'idle') x.reset(); }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; return out;
   });
-  t.check('sneaking: a foe does not know one crouched and still behind it, knows one crouched before it in a second or two, and the eye under the crosshair says which',
+  t.check('sneaking: a foe does not know one crouched and still behind it, knows one crouched before it in a second or two, the eye under the crosshair says which, and a blow from hiding does three times the harm',
     !sneak.none && !sneak.was && sneak.stood.t >= 0 && sneak.stood.t <= 0.5 && sneak.behind.t < 0 && sneak.behind.eye === 'eye on s0' && sneak.before.t > 0.4 && sneak.before.t <= 2.5
-    && sneak.before.eye === 'eye on s0 > eye on s1 > eye on s2' && sneak.crouched && sneak.up, JSON.stringify(sneak));
+    && sneak.before.eye === 'eye on s0 > eye on s1 > eye on s2' && sneak.crouched && sneak.up
+    && !sneak.hidden.knew && sneak.plain.knew && sneak.plain.harm > 0 && sneak.hidden.harm >= sneak.plain.harm * 2 && sneak.hidden.harm <= sneak.plain.harm * 4.5, JSON.stringify(sneak));
 
   // embers, and what they feed (1.13; his "All as picked" of 15 Dec 2026). Plain blows by the resolver itself, forty of
   // each at Blade 50: warm, the Brand does its 27 and the 6 over the longsword's 21 are the word's, of which the dead take
