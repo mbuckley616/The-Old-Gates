@@ -45,6 +45,9 @@ first four story quests up to "go north", three side jobs.
 8. The vale: other ways through its quests, and villagers who remember what you did.
 9. **What you want.** Found by the room's newcomer: nothing yet says why you take the job.
 
+**The opening** is drafted and waits on Michael (session 2, [minutes](sessions/002-minutes.md)): you stand on glass in
+the dark while an old man you cannot see asks your name and what you want. It would answer hole 9 by asking you.
+
 ## What is gone
 The huge generated world and its hundreds of places. The Windward Coast, the Greywood region, the Hollowed Wastes and
 Dunmore as places to walk. Faction ranks that lock each other out. The 38-spell list. About 9,700 lines of side

@@ -5,4 +5,5 @@ The story bible is still `docs/lore_canon.md` and the written lines are still `d
 and text moves into them only at his word.
 
 - [story-so-far.md](story-so-far.md): what is fixed, what is open and what is gone, on one page.
-- `sessions/`: one board and one set of minutes a session, the argument kept whole.
+- `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
+  Session 2: the opening.
