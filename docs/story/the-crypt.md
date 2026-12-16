@@ -94,6 +94,11 @@ crypt, one for what a playtest finds. Each room gets its own jump link.
 
 ## What is built
 - The text: one line, by weapon, which fades by itself (Session 3274).
+- The five rooms and their light (Session 3275). You wake beside the slab with your weapon in your hands, climb the
+  broken stair (one jump, one ledge), cross the offering room and the long hall, and push the door open onto the hill.
+  Links: `?jump=crypt-slab`, `crypt-stair`, `crypt-offering`, `crypt-hall`, `crypt-door`.
+- Not yet: anything in the chest, the box or the side niche; the hints; the three dead; New Game leading here. Until
+  that last one, a new game still wakes on the hill outside.
 
 ## Still open, and not part of this
 - Where the five favoured skills are chosen once New Game starts on the glass. Today's character sheet holds them.

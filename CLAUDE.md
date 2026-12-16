@@ -121,14 +121,14 @@ names its jump (`jump: <id>`). On the site a link is `https://mbuckley616.github
 
 ## The layout — `src/`
 One unit is one metre. The vale is `SIZE` (2048 m) square about the origin; **north is −z** and water lies at y = 0. A body
-faces `(−sin yaw, −cos yaw)`, and so does the camera. There are two zones, `'vale'` and `'gate'` (the nave: x −13 to 13,
-z 0 to −262), in `G.zone`.
+faces `(−sin yaw, −cos yaw)`, and so does the camera. There are three zones in `G.zone`: `'vale'`, `'gate'` (the nave: x −13 to 13,
+z 0 to −262) and `'crypt'` (inside the Crypt of First Light: the slab at the origin, the door 77 m north and 6 m up).
 - **`G`** (`game/ctx.js`) is what every module may reach: the scene, the camera, the player, `G.foes`, `G.folk`, the zone, the
   clock, and a bus (`G.on(name, fn)`, `G.emit(name, …)`). It is on `window` for the console and the tests. Everything else is
   an import.
 - `world/` — `land.js` (the heightfield, `PLACES`, roads, the river, the masks; `heightAt`), `layout.js` (where everything is:
   `HOUSES`, `SITES`, `FOLK`, `MARKS`, `HALL`), `build.js` (`buildVale`: the village, the camp, the gate, the falls),
-  `hall.js` (`buildHall`, the nave), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
+  `hall.js` (`buildHall`, the nave), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
   `setZone`, what is solid).
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade) and `shared.js`
   (the shared uniforms `U`, `lambert`, the material patch, `mergeGeos`).

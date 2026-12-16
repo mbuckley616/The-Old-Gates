@@ -238,6 +238,25 @@ try {
     op.glass === 'glass,true,true,,0,false' && op.rim && op.took === 'picked worn_bow' && op.asked === 'name want go' && op.woke === 'false,Maren,bow,breakfast,worn_bow,true,20,true,true,true,true,true,true'
     && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.gone === true, JSON.stringify(op));
 
+  /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
+     one jump at the gap and one at the ledge; nobody stands in its rock; and the door is pushed open onto the hill */
+  const cr = await page.evaluate(() => {
+    G.jump('crypt-slab'); G.run(200, 1 / 30); const p = G.player, out = { woke: [G.zone, G.control, !G.cinematic, p.grounded].join() };
+    G.jump('crypt-stair'); G.run(60, 1 / 30); G.cam.yaw = 0; p.yaw = 0; G.hold('forward', true); let rock = 0;
+    for (let i = 0; i < 1500 && p.pos.z > -75.6; i++) {
+      G.cam.yaw = p.pos.z < -50 && p.pos.z > -53.5 ? Math.atan2(p.pos.x - 3.4, 2) : Math.atan2(p.pos.x, 3);   /* down the middle, and round the low wall by its east end */
+      if (p.grounded && ((p.pos.z < -13.0 && p.pos.z > -13.4) || (p.pos.z < -18.2 && p.pos.z > -18.7 && p.pos.y < 1.5))) G.tap('jump');
+      G.run(1, 1 / 30); if (G.Zones.crypt.groundAt(p.pos.x, p.pos.z, 1e9) > 30) rock++;
+    }
+    G.hold('forward', false); G.run(70, 1 / 30);
+    out.door = [Math.round(p.pos.y), p.pos.z < -75, G.prompt && G.prompt.label, rock, p.hp === p.hpMax].join();
+    G.tap('interact'); G.run(220, 1 / 30);
+    out.hill = [G.zone, Math.round(p.pos.x), Math.round(p.pos.z), G.control, !!G.S.w.flags.crypt_left, G.sky.dome.visible, G.crypt.group.visible].join();
+    return out;
+  });
+  t.check('the crypt: you wake by the slab with the game in your hands, its rooms are walked from the stair to the door, and the door opens onto the hill',
+    cr.woke === 'crypt,true,true,true' && cr.door === '6,true,Push the door open,0,true' && cr.hill === 'vale,6,540,true,true,true,false', JSON.stringify(cr));
+
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
 

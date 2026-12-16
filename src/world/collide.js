@@ -65,6 +65,7 @@ class Zone {
   }
   blocked(x, y, z, r = 0.12) {
     if (y < this.groundAt(x, z, y + 0.2) - 0.02) return true;
+    if (this.roof && y > this.roof(x, z) - 0.15) return true;
     const a = this.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!a) return false;
     for (const it of a) {
       if (it.dead || y < it.y0 || y > it.y1 || it.soft) continue;
@@ -86,6 +87,11 @@ class Zone {
   sight(ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz) || 1; return this.ray(ax, ay, az, dx / d, dy / d, dz / d, d, 0.6) >= d - 0.6; }
 }
 
-export const Zones = { vale: new Zone('vale', (x, z) => Land.heightAt(x, z)), gate: new Zone('gate', () => 0) };
+/* `land`: the zone's ground is a surface with slopes and faces in it, and a body is held to the land's rules on it: a rise
+   too steep to walk is a wall, and one in the air is stopped by ground over its feet (actors/actor.js). `solid`: ground
+   at or over this height is rock, and nobody may stand in it (the crypt, whose walls are its ground: world/crypt.js,
+   which gives the zone its ground when it is built). `roof`: a ceiling's height at a place, which stops the camera's arm */
+export const Zones = { vale: new Zone('vale', (x, z) => Land.heightAt(x, z)), gate: new Zone('gate', () => 0), crypt: new Zone('crypt', () => 0) };
+Zones.vale.land = true;
 export const World = { zone: Zones.vale, name: 'vale' };
 export function setZone(name) { World.zone = Zones[name]; World.name = name; }
