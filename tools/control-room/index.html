@@ -71,6 +71,14 @@ h2 .n{color:var(--accent)}
 .pill{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .pill.wait{border-color:var(--wait);color:var(--wait)} .pill.ok{border-color:var(--ok);color:var(--ok)} .pill.bad{border-color:var(--bad);color:var(--bad)}
 .links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}
+.try{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:2px;max-width:65ch}
+.asks{font-weight:700}
+details.more{border-top:1px solid var(--line);padding-top:6px}
+details.more>summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:32px;display:flex;align-items:center}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";font-family:var(--mono);margin-right:8px}
+details.more[open]>summary::before{content:"−"}
+.card details.more p{color:var(--muted);font-size:15px;margin:0 0 8px}
 
 .opts{display:flex;flex-direction:column;gap:6px}
 .opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;min-height:44px}
@@ -205,6 +213,27 @@ details.stage>summary::-webkit-details-marker{display:none}
   const oops = (id) => (fail[id] ? h('p', { class: 'err', role: 'alert' }, fail[id]) : null);
   const linksOf = (x) => { const ls = (x.links || []).filter((l) => l && safe(l.url)); return ls.length ? h('div', { class: 'links' }, ls.map((l) => link(l.url, txt(l.label) || 'Open'))) : null; };
 
+  // A card is short by design: a lead, steps to try, one question. Detail is folded under "More detail",
+  // and a lead that runs long is cut at a sentence and its tail folded with it, so no card is a wall of text.
+  const opened = new Set(), LEAD = 300;
+  const paras = (v) => (Array.isArray(v) ? v : txt(v).split('\n')).map((x) => txt(x).trim()).filter(Boolean);
+  const lead = (v) => {
+    const t = txt(v).trim(); if (t.length <= LEAD) return [t, ''];
+    const head = t.slice(0, LEAD), stop = Math.max(head.lastIndexOf('. '), head.lastIndexOf('? '), head.lastIndexOf('! '));
+    const at = stop > 80 ? stop + 1 : head.lastIndexOf(' ');
+    return [t.slice(0, at).trim(), t.slice(at).trim()];
+  };
+  function body(x, text) {
+    const [top, tail] = lead(text), extra = [...(tail ? [tail] : []), ...paras(x.more)], steps = paras(x.try);
+    return [
+      top ? h('p', null, top) : null,
+      steps.length ? h('ol', { class: 'try' }, steps.map((t) => h('li', null, t))) : null,
+      x.ask ? h('p', { class: 'asks' }, txt(x.ask)) : null,
+      extra.length ? h('details', { class: 'more', open: opened.has(x.id), ontoggle: (e) => { if (e.target.open) opened.add(x.id); else opened.delete(x.id); } },
+        h('summary', null, 'More detail'), extra.map((t) => h('p', null, t))) : null,
+    ];
+  }
+
   function question(d) {
     const dr = draft(d.id), stall = d.kind === 'blocker';
     const send = h('button', { type: 'button', class: 'go', onclick: () => answer(d) });
@@ -216,7 +245,7 @@ details.stage>summary::-webkit-details-marker{display:none}
     return h('article', { class: 'card ' + (stall ? 'stall' : 'ask') },
       meta(h('span', { class: 'pill ' + (stall ? 'bad' : 'wait') }, stall ? 'Stalled' : 'Question'), 'from ' + who(d.from), stamp(d.asked)),
       h('h3', null, txt(d.title)),
-      d.question ? h('p', null, txt(d.question)) : null,
+      body(d, d.question),
       linksOf(d),
       h('div', { class: 'opts', role: 'group', 'aria-label': 'Answers' }, opts),
       note(d.id, 'A note, or your own answer if no letter fits', fresh),
@@ -228,7 +257,7 @@ details.stage>summary::-webkit-details-marker{display:none}
     return h('article', { class: 'card ask' },
       meta(h('span', { class: 'pill wait' }, pipe ? 'Needs your approval' : 'Held for you'), m.pr ? 'pull request ' + txt(m.pr) : null, stamp(m.asked)),
       h('h3', null, txt(m.title)),
-      m.why ? h('p', null, txt(m.why)) : null,
+      body(m, m.why),
       h('div', { class: 'links' }, link(m.url, 'Read it on GitHub'), (m.links || []).filter((x) => x && safe(x.url)).map((x) => link(x.url, txt(x.label) || 'Open'))),
       note(m.id, 'A note, if you want something changed first'),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'go', disabled: busy.has(m.id), onclick: () => release(m) }, pipe ? 'Approve it' : 'Release it')),
@@ -242,7 +271,7 @@ details.stage>summary::-webkit-details-marker{display:none}
     return h('article', { class: 'card' },
       meta(h('span', { class: 'pill' }, 'Worth a look'), 'from ' + who(l.from), l.session ? 'Session ' + txt(l.session) : null, stamp(l.at)),
       h('h3', null, txt(l.title)),
-      l.what ? h('p', null, txt(l.what)) : null,
+      body(l, l.what),
       h('div', { class: 'links' }, link(l.url, txt(l.open) || 'Open it in the game'), (l.links || []).filter((x) => x && safe(x.url)).map((x) => link(x.url, txt(x.label) || 'Open'))),
       dr.open ? note(l.id, 'What you saw') : null,
       dr.open

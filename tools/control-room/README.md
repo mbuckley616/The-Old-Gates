@@ -20,6 +20,34 @@ Only his moves, and what he needs to make them: a question with lettered answers
 choose for something stalled, a thing worth his eyes behind a link. A red suite, a budget, a lane's trouble is the team's and
 stays off (his rule of 3 Dec 2026). Plain words, no markup; a link is `https://` or it is not shown as one.
 
+## How to write a card (his note, 16 Dec 2026)
+"It is a ton of word vomit that I often have trouble making sense of. Make these way more concise and pointed, and use
+more common language." He reads a card on his phone after a day's work, with none of the
+session's context. CLAUDE.md, "Writing for Michael", is the rule; this is its shape on a card.
+
+| Field | What goes in it | Limit |
+|---|---|---|
+| `title` | What changed, as he would say it | 8 words |
+| `what` (a look), `question` (a decision), `why` (a held PR) | What is different for the player, or the one thing to decide | 50 words |
+| `try` | A list: what to do at the link | 3 steps, 12 words each |
+| `ask` | The one question you want answered | 1 or 2 short sentences |
+| `more` | A list of short paragraphs, folded under *More detail*: numbers he may want, a known rough edge | 60 words in all |
+| an option's `label`, `note` | The choice, then what it means | 6 words, 15 words |
+
+The page shows `what`, the steps and the question, and folds `more`. It also folds whatever runs past about 300 characters
+of `what`, so a long card is hidden, not read. A card as it was written until now, and as it should be:
+
+> **A foe that cannot reach you draws off, or uses its longest reach.** The third of the five on the list you passed on 15
+> December: "a foe that cannot reach you draws off or uses its longest reach". Before, the keeper roused at one standing in
+> the nave's east aisle walked straight at them and stuck between a brazier and a pier, 14 to 20 metres short. (… 420 words more)
+
+> **Enemies that cannot reach you now give up.** You could stand where the dungeon boss could not get to you and shoot it
+> dead for free. Now an enemy stuck for 6 seconds walks home and heals to full. It comes back when you move. Shooting from
+> the safe spot will not pull it back; hitting it up close will. **Does a boss that walks off and fully heals feel fair?**
+
+Leave out: how it was built or measured, the session's own history and corrections, who asked whom and when, what was
+not changed, and a build number for something already live. That is the devlog's. One card asks one thing.
+
 ## Who writes it (his tap, 8 Dec 2026)
 The critic once a day, and each builder at the start and end of its run. CLAUDE.md, "The control room", says what each
 reads and writes; a local session does both when he asks. No routine is on yet, and until one is nothing reads his taps but
@@ -33,9 +61,9 @@ a local session.
 | `meta/switchon` | a local session | `steps` (`status` done, yours, todo; `text`; `note`): what is left before the team is on. Deleted once it is |
 | `meta/report` | the critic | `title`, `lines`, `url`, `at`: its last report, in three lines |
 | `team/<lane>` | each lane, its own `lastRun`; a local session the rest | `order`, `role`, `takes`, `state` (on, off), `schedule`, `prompt`, `lastRun` (`at`, `did`, `next`, `pr`) |
-| `decisions/<issue number>` | the lane that asks; the critic for one left without | `status` pending, `from` (places, systems, critic, local), `asked`, `title`, `question`, `options` (`key`, `label`, `note`, `recommended`), `links`, `kind: 'blocker'` for something stalled |
-| `merges/pr<number>` | the lane that holds it | `status` ready, `kind` (hold, pipeline), `pr`, `sha` (a pipeline one: the commit he approves), `title`, `why`, `url`, `links`, `asked` |
-| `looks/<session>-<name>` | the lane that built it; the critic, three at most | `status` new, `from`, `session`, `at`, `title`, `what`, `url`, `open` (the link's words), `links` |
+| `decisions/<issue number>` | the lane that asks; the critic for one left without | `status` pending, `from` (places, systems, critic, local), `asked`, `title`, `question`, `more`, `options` (`key`, `label`, `note`, `recommended`), `links`, `kind: 'blocker'` for something stalled |
+| `merges/pr<number>` | the lane that holds it | `status` ready, `kind` (hold, pipeline), `pr`, `sha` (a pipeline one: the commit he approves), `title`, `why`, `more`, `url`, `links`, `asked` |
+| `looks/<session>-<name>` | the lane that built it; the critic, three at most | `status` new, `from`, `session`, `at`, `title`, `what`, `try`, `ask`, `more`, `url`, `open` (the link's words), `links` |
 | `notes/<id>` | the page | `text`, `at`, `status` new, `from` |
 
 **What the page writes back.** A tap on a letter sets a decision to `status: 'answered'` with `answer: {key, note, at}`. *Release

@@ -5,6 +5,16 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Pending
 
 ## Answered
+### His note on how he is written to, and his ask for a writers' room (2026-12-16, in chat)
+**How it came.** Typed to a cloud session from his phone, with a picture of the control room showing the card
+`looks/3256-out-of-reach`. Recorded by that session, 3265.
+
+Michael: "posts and requests for review in the control tower are incredibly difficult to parse through / get to the root of. It is a ton of word vomit that I often have trouble making sense of. Make these way more concise and pointed, and use more common language. Using terminology that's heavily in-game specific doesn't often make sense when I'm coming in fresh after working my job all day."
+
+Michael: "I feel like the writing is massively holding us back / makes me anxious about what comes after this first zone, and generally I feel like without a clear plan we're going to just end up devolving into chaos. Can you propose a plan to create a writer's room that has like 3-5 distinct agents with specific personalities, and have them pitch and debate ideas together for the game's story and characters? We can lean on the concept art a lot for this if we need inspiration."
+
+*Done from them:* Session 3265. The first is a rule now: CLAUDE.md, "Writing for Michael", and "How to write a card" in `tools/control-room/README.md`. The control room's page shows a card as a short lead, up to three steps and one question, and folds the rest; the fourteen cards then waiting on him were rewritten that way. The limits (50 words, three steps, one question) are the session's reading of "way more concise", not his numbers. The second is a proposal, `docs/team/writers-room.md`, with three choices put to him in chat. Nothing of the room is switched on, and the rule that nobody writes a line but him stands until he answers.
+
 ### Eight more answers, three by tap and five in chat (2026-12-15, 20:18 to 22:40 UTC)
 **How they came.** Read from his control room or asked in chat by the session that keeps it, and passed on to the local builder with his words. The keeper read the three taps at 21:02 UTC, forty-four minutes after he made them. All eight reached the local builder in one batch on 16 Dec, after Session 3261 was reported: they had waited behind its work. They are recorded here in Session 3262.
 
