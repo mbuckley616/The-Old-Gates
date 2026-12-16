@@ -86,12 +86,43 @@ export class FX {
   wake(p, c, k = 1) { const g = this.glow; for (let i = 0; i < 2; i++) g.emit(p.x + rnd(0.04), p.y + rnd(0.04), p.z + rnd(0.04), rnd(0.3), rnd(0.3), rnd(0.3), 0.25, 0.14 * k, c[0], c[1], c[2], 1, 0, 1, -0.3); g.emit(p.x, p.y, p.z, 0, 0, 0, 0.05, 0.6 * k, c[0], c[1], c[2], 1); }
   mote(p, c, k) { const g = this.glow; g.emit(p.x, p.y, p.z, 0, 0, 0, 0.06, 0.3 + 0.8 * k, c[0], c[1], c[2], 0.9); if (Math.random() < 0.6) { const x = rnd(0.35), y = rnd(0.35), z = rnd(0.35); g.emit(p.x + x, p.y + y, p.z + z, -x * 3, -y * 3, -z * 3, 0.3, 0.05, c[0], c[1], c[2], 1); } }
 
+  /* the player and the water (backlog 2.7): a splash where a body comes down into it, as hard as it came; and swimming,
+     a wash at the chin and the shoulders, a ring spreading from where the head breaks the water, spray off the hands as
+     they come in under the chin and shoot forward, and white water off the heels as they kick. The water's top is y 0.
+     Only the look: `anim.sph` is how far round the stroke is (actors/anim.js) */
+  water(dt, p) {
+    const S = this.soft, vale = G.zone === 'vale', y = p.pos.y, was = this.wasY === undefined ? y : this.wasY, fall = (was - y) / dt;
+    this.wasY = y;
+    if (!vale || p.dead) return;
+    const W = [0.82, 0.88, 0.9];
+    if (was > 0.02 && y <= 0.02 && fall > 2 && fall < 40 && G.Land.heightAt(p.pos.x, p.pos.z) < -0.4) {
+      const k = Math.min(fall / 10, 1.6), n = Math.round(40 + 60 * k);
+      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random() * 0.5, up = (2 + Math.random() * 5) * (0.5 + k * 0.6); S.emit(p.pos.x + Math.cos(a) * r, 0.05, p.pos.z + Math.sin(a) * r, Math.cos(a) * (0.6 + Math.random() * 1.6), up, Math.sin(a) * (0.6 + Math.random() * 1.6), 0.6 + Math.random() * 0.7, 0.04 + Math.random() * 0.05, W[0], W[1], W[2], 0.85, 9.8, 0.4, 0.05); }
+      this.ripple(p.pos.x, p.pos.z, 1.2 + k, 26);
+    }
+    const a = p.anim;
+    if (!p.swimming) { this.sph = -1; if (p.afloat && Math.random() < dt * 0.7) this.ripple(p.pos.x, p.pos.z, 0.6, 12); return; }
+    const c = a.sph || 0, prev = this.sph < 0 ? c : this.sph, past = (t) => prev < t && c >= t || (prev > c && (t > prev || t <= c));
+    this.sph = c;
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), sp = Math.hypot(p.vel.x, p.vel.z);
+    a.head(_a);
+    /* the wash: low white water at the chin, left behind as the body goes on */
+    if (Math.random() < dt * (10 + 10 * (a.swLift || 0))) { const sx = (Math.random() - 0.5) * 0.5; S.emit(_a.x + fx * 0.25 - fz * sx, 0.04, _a.z + fz * 0.25 + fx * sx, fx * sp * 0.3 + rnd(0.15), 0.05, fz * sp * 0.3 + rnd(0.15), 0.9 + Math.random() * 0.6, 0.09, W[0], W[1], W[2], 0.35, 0, 1.5, 0.14); }
+    if (past(0.3)) this.ripple(_a.x, _a.z, 0.9, 14);
+    /* the hands coming in, and shooting forward */
+    if (past(0.38) || past(0.5)) for (const sd of [1, -1]) { a.hand(sd, _b); for (let i = 0; i < 5; i++) S.emit(_b.x + rnd(0.08), 0.06, _b.z + rnd(0.08), fx * 0.8 + rnd(0.5), 0.9 + Math.random() * 1.2, fz * 0.8 + rnd(0.5), 0.45 + Math.random() * 0.3, 0.035 + Math.random() * 0.03, W[0], W[1], W[2], 0.8, 9.8, 0.6, 0.03); }
+    /* the kick: white water a body's length behind */
+    if (past(0.58)) for (let i = 0; i < 10; i++) { const r = rnd(0.3); S.emit(p.pos.x - fx * 1.2 - fz * r, 0.04, p.pos.z - fz * 1.2 + fx * r, -fx * 0.6 + rnd(0.3), 0.3 + Math.random() * 0.6, -fz * 0.6 + rnd(0.3), 0.7 + Math.random() * 0.5, 0.07, W[0], W[1], W[2], 0.5, 4, 1.2, 0.2); }
+  }
+  /* a ring of white spreading on the water from x, z out to about r metres */
+  ripple(x, z, r, n) { for (let i = 0; i < n; i++) { const a = (i / n + Math.random() * 0.03) * 6.283, v = r * 1.6; this.soft.emit(x + Math.cos(a) * 0.15, 0.03, z + Math.sin(a) * 0.15, Math.cos(a) * v, 0, Math.sin(a) * v, 0.9, 0.06, 0.82, 0.88, 0.9, 0.45, 0, 1.6, 0.1); } }
   update(dt, cam, p) {
     this.t += dt; const t = this.t, G_ = this.glow, S = this.soft, cp = cam.position;
     /* a warm blade in the hand (the Warden's Brand, backlog 1.13): its script lit by how warm it is, and now and then a
        spark off it while it is out and warm */
     const it = p && p.glowBlade && p.anim && p.anim.item;
     if (it) { const k = p.warmth || 0; warmScript(it, k, t); if (k > 0 && p.anim.draw > 0.5 && Math.random() < dt * 2.5 * k && p.anim.blade(_a, _b)) { _v.lerpVectors(_a, _b, 0.1 + Math.random() * 0.7); G_.emit(_v.x, _v.y, _v.z, rnd(0.15), 0.3 + Math.random() * 0.4, rnd(0.15), 0.5 + Math.random() * 0.5, 0.03, 2.6, 1.3, 0.3, 1, -0.2, 0.6); } }
+    if (p && p.anim && dt > 0) this.water(dt, p);
     const sc = G.renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
     G_.u.uScale.value = sc; S.u.uScale.value = sc;
     const sun = U.uSunColor.value, sky = U.uSkyColor.value; S.u.uLit.value.setRGB(0.25 * sun.r + sky.r * 1.2 + 0.03, 0.25 * sun.g + sky.g * 1.2 + 0.03, 0.25 * sun.b + sky.b * 1.2 + 0.03);
