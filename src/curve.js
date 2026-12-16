@@ -34,18 +34,22 @@ export const FIGHTER = { strikes: 2, roll: 0.45, guard: 0.3, sprint: 0.5, seed: 
    use to either; the archer has his Hunting Bow in its place (the reward's coin and the sword sold come to its price),
    and nothing in the vale betters the mage's staff. In a fight it stands `off` metres away where there is room and a
    clear line, takes the lock as a player with a bow does, looses the held shot while the foe is further than `near` and
-   the quick one inside it, and gives ground inside `near`. Inside `close` it meets a blow as the fighter does (the same
-   rolls and guards in ten) and puts `strikes` quick shots into the opening after it. The archer's quiver is made up to
-   `arrows` before each fight. Every distance is a first guess at how such a one is played */
+   the quick one inside it, and gives ground inside `near`, as far as `room` metres from where it stood: no player walks
+   backward the length of a field, and one that did led the outlaws' chief 45 m to the end of his leash, where he mends
+   as fast as he is struck (Session 3258). Inside `close` it meets a blow as the fighter does (the same rolls and guards
+   in ten) and puts `strikes` quick shots into the opening after it. The archer's quiver is made up to `arrows` before
+   each fight. Every distance is a first guess at how such a one is played */
 const WAYS = {
   sword: { who: 'fighter' },
-  bow: { who: 'archer', laid: 'bow', better: 'hunting_bow', off: 12, near: 7, close: 5, arrows: 30 },
-  staff: { who: 'mage', laid: 'staff', off: 12, near: 7, close: 5 },
+  bow: { who: 'archer', laid: 'bow', better: 'hunting_bow', off: 12, near: 7, close: 5, room: 15, arrows: 30 },
+  staff: { who: 'mage', laid: 'staff', off: 12, near: 7, close: 5, room: 15 },
 };
 // how long a held shot is held: the bow's draw and the staff's gathering are both full by then
 const FULL = 1.0;
 
 // what is done between one rest and the next. A road is metres; a rest takes the level and brings the foes back, as it does.
+// The nave to the keeper is fought in the order it is walked, its two Wraiths with it (Session 3258); Bram's five are five
+// of the dead still, though a player meets the first Wraith before the fifth of them
 const NAVE = (a, b) => Array.from({ length: b - a }, (_, i) => ['fight', 'hall:' + (a + i)]);
 const ROAD_WOLVES = [['fight', 'road:0'], ['fight', 'road:1']];
 export const ROUTE = [
@@ -58,7 +62,7 @@ export const ROUTE = [
     ['road', 650], ['take', 'strongbox', 1], ['stage', 'strongbox', 100], ['trade', 3], ['rest']]],
   ['Mira’s moonwort', [['stage', 'moonwort', 10], ['road', 300], ['give', 'moonwort', 6], ['take', 'moonwort', 6], ['stage', 'moonwort', 100],
     ['stage', 'strange_markings', 10], ['trade', 4], ['rest']]],
-  ['the nave, to the keeper', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ['hold', 'smith_hammer'], ...NAVE(0, 9)]],
+  ['the nave, to the keeper', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ['hold', 'smith_hammer'], ...NAVE(0, 4), ['fight', 'wraith:0'], ...NAVE(4, 5), ['fight', 'wraith:1'], ...NAVE(5, 9)]],
   ['the keeper', [['hold', 'iron_sword'], ['fight', 'warden'], ['sigil', 'seal'], ['zone', 'vale'], ['road', 660]]],
   ['the vale’s end', [['stage', 'strange_markings', 100], ['stage', 'merchant_knows', 10], ['road', 200], ['stage', 'merchant_knows', 20], ['rest']]],
 ];
@@ -130,7 +134,7 @@ export function begin(o = {}) {
     G.go(f.pos.x + 2.5, f.pos.z + 2.5, 0);
   };
   const range = async (f, secs) => {
-    let seen = null, how = '', cool = 0, left = opt.strikes, idle = 0, drawn = 0, last = null; shots = 0; dry = false; from = Math.round(Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z));
+    let seen = null, how = '', cool = 0, left = opt.strikes, idle = 0, drawn = 0, last = null; const x0 = p.pos.x, z0 = p.pos.z; shots = 0; dry = false; from = Math.round(Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z));
     const hand = handOf(ITEMS[c.equip.weapon]), quick = MOVES[hand.quick], held = MOVES[hand.held];
     for (let i = 0; i < secs * 60 && !p.dead && !f.dead; i++) {
       const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); G.cam.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); p.target = f;
@@ -149,8 +153,9 @@ export function begin(o = {}) {
         if (d > way.near && p.canBegin(held)) { G.hold('heavy', true); drawn = 1 / 60; }
         else if ((!inside || (!a && left > 0)) && p.canBegin(quick)) { await press('attack'); if (inside) left--; }
       }
-      /* it gives ground inside `near`, and follows one that draws away past its own stand-off (a foe with a bow of its own) */
-      G.hold('back', !side && !block && d < way.near); G.hold('forward', !side && !block && drawn === 0 && d > way.off + 2); G.hold('block', block); if (!side) G.hold('left', false);
+      /* it gives ground inside `near` while it has room left, and follows one that draws away past its own stand-off (a foe
+         with a bow of its own) */
+      G.hold('back', !side && !block && d < way.near && Math.hypot(p.pos.x - x0, p.pos.z - z0) < way.room); G.hold('forward', !side && !block && drawn === 0 && d > way.off + 2); G.hold('block', block); if (!side) G.hold('left', false);
       await step(); t.secs += 1 / 60;
       if (p.act && p.act !== last && p.act.def.shot) shots++; last = p.act;
       /* an empty quiver ends the try: the next begins with it made up again, and the foe as it was left */
@@ -193,7 +198,7 @@ export function begin(o = {}) {
   const best = () => { const k = ids.reduce((a, b) => (lv(b) > lv(a) ? b : a)); return SKILLS[k].name + ' ' + lv(k); };
   const SHORT = { blade: 'Blade', blunt: 'Blunt', bow: 'Bow', guard: 'Guard', hand: 'Hand', athletics: 'Athl', acrobatics: 'Acro', armour: 'Arm', arcana: 'Arc', speech: 'Spch' };
   const cells = (label, list) => label.padEnd(25) + list.map((s) => String(s).padStart(String(s).length > 6 ? 8 : 7)).join('');
-  const head = () => (way.laid ? `the ${way.who} stands off ${way.off} m, looses the held shot beyond ${way.near} m and the quick one inside it, giving ground; inside ${way.close} m it puts ${opt.strikes} into an opening, and means to roll through ${opt.roll * 10} blows in ten and guard ${opt.guard * 10}; it sprints ${opt.sprint * 100}% of the road${opt.seed === 7 ? '' : ' (seed ' + opt.seed + ')'}\n`
+  const head = () => (way.laid ? `the ${way.who} stands off ${way.off} m, looses the held shot beyond ${way.near} m and the quick one inside it, giving ground as far as ${way.room} m; inside ${way.close} m it puts ${opt.strikes} into an opening, and means to roll through ${opt.roll * 10} blows in ten and guard ${opt.guard * 10}; it sprints ${opt.sprint * 100}% of the road${opt.seed === 7 ? '' : ' (seed ' + opt.seed + ')'}\n`
     : `the fighter swings ${opt.strikes > 20 ? 'without pause' : opt.strikes + ' to an opening'}, means to roll through ${opt.roll * 10} blows in ten and guard ${opt.guard * 10}; it sprints ${opt.sprint * 100}% of the road${opt.seed === 7 ? '' : ' (seed ' + opt.seed + ')'}\n`)
     + cells('', ['level', 'marks', ...ids.map((k) => SHORT[k] || k), 'hits', 'slips', 'guards', 'parries', 'taken', 'deaths', 'mins']);
   const go = async (i, show = {}) => {
