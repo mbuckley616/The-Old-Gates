@@ -9,6 +9,11 @@
 // the time it ends. At most MAX_VOICES sound at once; the one nearest its end is faded out to make room.
 // Sound effects are recipes over three primitives (tone, hiss, pluck). Ambience is nine looped beds with random
 // events on top; music is six generative moods. Events and music are scheduled from update(dt) on the audio clock.
+// A seventh mood is not made as it goes: the glass's is a written piece, on a piano (piano.js) from its rows
+// (scores.js), in a longer room of its own (GLASS, below).
+
+import { strike, vault, warm, record, recorded } from './piano.js';
+import { SCORES } from './scores.js';
 
 const MAX_VOICES = 24;
 const LOOKAHEAD = 0.2;                                   // seconds of music scheduled ahead of the audio clock
@@ -995,8 +1000,34 @@ function tickGate(m, t, i) {
   if (--s.air <= 0) { pad(m, t, [74, 75], 9, 0.035, { cut: 1300 }); s.air = irnd(14, 26); }
 }
 
+/* The glass (game/opening.js; Michael, 16 Dec 2026: "very atmospheric Piano notes with a lot of echo/reverb. Something
+   slow, deliberate, somber, haunting"; Session 3284). Not made as it goes, as every other mood is: a piece that someone
+   wrote, played from its rows (core/scores.js) on the piano (core/piano.js), in a room of its own that is three times
+   the hall's length (GLASS.hall, built with the graph). A step is a quarter of a beat. A note is held to the end of its
+   bar at least, which is the pedal; a hand does not land a chord all at once, so the notes of one are `roll` seconds
+   apart; the piece is played through, `rest` beats of nothing follow, and it begins again.
+   The piano is the recorded one (`recorded`; piano.js, RECORDED) once its files have come, and the made one until then.
+   Every level here is a first guess that nobody has heard in the game. */
+const GLASS = { piece: 'gym2', rest: 9, level: 0.9, wet: 0.9, echo: [0.75, 0.28, 0.22], floor: 140, roll: 0.013, recorded: true };
+function tickGlass(m, t, i) {
+  const P = SCORES[GLASS.piece], beat = 60 / P.bpm, s = m.s;
+  if (!s.rows) { s.rows = P.notes; s.at = 0; s.lap = 0; }
+  const span = (P.beats + GLASS.rest) * 4, at = i % span, b0 = at / 4, b1 = (at + 1) / 4;
+  if (at === 0) s.at = 0;
+  for (; s.at < s.rows.length && s.rows[s.at][0] < b1; s.at++) {
+    const [b, midi, d, v] = s.rows[s.at]; if (b < b0) continue;
+    if (tap) { tap('piano', midi); continue; }
+    s.nth = b === s.last ? s.nth + 1 : 0; s.last = b;
+    if (s.bar !== (s.bar = Math.floor(b / P.bar + 1e-6))) s.real = GLASS.recorded && recorded(ctx);   /* the piano changes, if it must, on a bar line */
+    const toBar = (Math.floor(b / P.bar + 1e-6) + 1) * P.bar - b, hold = Math.max(d, toBar) * beat + 0.15, when = t + (b - b0) * beat + s.nth * GLASS.roll + Math.random() * 0.01;
+    const vc = voice(m, when, hold + 1.4, { vol: GLASS.level }), r = strike(ctx, vc.out, when, midi, v * rnd(0.93, 1.07), hold, s.real);
+    vc.srcs.push(...r.srcs);
+  }
+}
+
 // step: seconds per step. wet: the mood's share of the hall.
 const MOODS = {
+  glass:   { step: 60 / SCORES[GLASS.piece].bpm / 4, wet: 0, tick: tickGlass },
   title:   { step: 0.5,          wet: 0.45, tick: tickTitle },
   vale:    { step: 60 / 72 / 2,  wet: 0.5,  tick: tickVale },
   village: { step: 60 / 56 / 3,  wet: 0.32, tick: tickVillage },
@@ -1040,6 +1071,15 @@ function buildGraph() {
   for (const k of BUS_KEYS) bus[k] = { in: gainTo(vol[k] * TRIM[k], master), rev: gainTo(vol[k] * TRIM[k], reverb) };
   whistleWave = ctx.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.22, 0.08, 0.03]));
   for (const k of MOOD_KEYS) { const m = MOODS[k]; m.on = false; m.in = gainTo(0, bus.music.in); m.in.connect(gainTo(m.wet, bus.music.rev)); }
+  /* the glass's own room (GLASS): what the piano sends goes in above `floor` Hz, once clean and once as an echo that
+     answers itself, and what the room gives back is music like the rest, under the music's volume */
+  {
+    const room = ctx.createConvolver(), back = gainTo(GLASS.wet, bus.music.in), door = biq('highpass', GLASS.floor, 0.5, room), [beats, again, level] = GLASS.echo;
+    room.buffer = vault(ctx); room.connect(back); warm(ctx, SCORES[GLASS.piece].notes); if (GLASS.recorded) record(ctx);
+    const echo = ctx.createDelay(2), fb = gainTo(again, echo), eg = gainTo(level, room); echo.delayTime.value = beats * 60 / SCORES[GLASS.piece].bpm;
+    door.connect(echo); echo.connect(fb); echo.connect(eg); eg.connect(bus.music.in);
+    MOODS.glass.in.connect(door);
+  }
   // the wall the open air's beds pass in a room, and the room's own echo of every effect (ROOM)
   thru = gainTo(1, bus.ambience.in); walls = biq('lowpass', 20000, 0.5, thru); outSend = gainTo(1, bus.ambience.rev);
   const answer = ctx.createConvolver(); answer.buffer = impulse(ROOM.secs); answer.connect(gainTo(1, master)); roomIn = gainTo(0, answer); bus.sfx.in.connect(roomIn);
@@ -1073,6 +1113,8 @@ export const Sound = {
     return live();
   },
   get ready() { return live(); },
+  /* how many voices are sounding now, for a check that has no ears */
+  get sounding() { return voices.filter((v) => !v.dead && ctx && v.end >= ctx.currentTime).length; },
   /* whether a sound of this name is made here: a name nothing answers to plays as silence, and nobody hears a silence */
   has(name) { return !!SFX[name]; },
 
@@ -1107,7 +1149,7 @@ export const Sound = {
      steps at that hour, as [instrument, MIDI note, step, how slow] rows, with nothing sounded and the hour put back. */
   audition(mood, steps, h, night) {
     const M = MOODS[mood], out = [], was = { ...HOUR };
-    if (!M || !['title', 'vale', 'village'].includes(mood)) return out;
+    if (!M || !['title', 'vale', 'village', 'glass'].includes(mood)) return out;
     const m = { ...M, s: {}, k: 1 }; let at = 0;
     setHour(h, night); tap = (what, midi) => out.push([what, midi, at, m.k]);
     try { for (at = 0; at < steps; at++) M.tick(m, at * M.step, at); } finally { tap = null; Object.assign(HOUR, was); }
@@ -1128,7 +1170,7 @@ export const Sound = {
     safe(() => { place.room = clamp(num(room, 0), 0, 1); place.open = clamp(num(open, 0), 0, 1); if (ctx) applyPlace(); });
   },
 
-  // 'none' | 'title' | 'vale' | 'village' | 'combat' | 'gate' | 'boss'. Anything else is 'none'. With `cut` what is
+  // 'none' | 'title' | 'vale' | 'village' | 'combat' | 'gate' | 'boss' | 'glass'. Anything else is 'none'. With `cut` what is
   // playing breaks off where it is; without, it gives way
   music(mood, cut) {
     const next = MOOD_KEYS.includes(mood) ? mood : 'none';

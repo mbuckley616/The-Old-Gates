@@ -57,6 +57,16 @@ Pictures: [the look](opening/6-the-look.jpg), [the build](opening/7-the-build.jp
 - There is no face to choose yet, and no people: the four peoples (call C4) would be a sixth row.
 - Nothing in the game changes a look afterwards.
 
+## The music (Session 3284; his request of 16 Dec 2026)
+"Very atmospheric Piano notes with a lot of echo/reverb. Something slow, deliberate, somber, haunting." A piano plays
+Erik Satie's Gymnopédie No. 2 (1888, "slow and sad"; public domain) for as long as you are on the glass, in a long
+room with one soft echo, then rests ten seconds and begins again. He chose the piece from six he heard ("Number 2 is
+the one I like best") and its speed from four ("I like B": 52 beats a minute, a tenth under the first clips).
+- The piano is a recorded one, the game's only sound files (about 1 MB; `sounds/piano/`, with the credit the
+  recording asks for). He heard it beside one made in code and found it "a bit better". The made one still plays
+  while the files load, and if they never come.
+- How loud it is in the game, and how much echo, are first settings: he has heard clips, not the game.
+
 ## What comes next
 You wake in the crypt, and climb out of it: [the crypt](the-crypt.md), approved 16 Dec and built (Sessions 3275 to
 3279). Stepping off the glass wakes you on its slab; holding Tab on the glass skips the crypt too.
