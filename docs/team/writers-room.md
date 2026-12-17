@@ -1,6 +1,12 @@
-# A writers' room: the proposal
+# The writers' room: the five, how a session goes, and what it makes
 
-Session 3265, 16 Dec 2026. **A proposal. Nothing here is switched on, and no rule has changed.**
+**A standing part of the team since 17 Dec 2026** (his words: "I'd like to cement the writers room we established
+earlier, and incorporate that into the control room"; Session 3286). Its prompt, its lane and what is still his to
+answer are in [writers.md](writers.md); its place on the control room is the *Story* tab. It is not scheduled: a
+session is run when he asks for one.
+
+What follows is the proposal as he read it (Session 3265, 16 Dec 2026), kept as written. Where it says "proposal",
+"nothing is switched on" or "by hand first", read it as the history of how the room came to be.
 
 **Since then.** He approved the five, names and pasts (Session 3269, then "I approve all of the names & backgrounds").
 Sessions 1 and 2 were run by hand on 16 Dec (Sessions 3270 and 3271): `docs/story/`. No routine is scheduled, and the rule on who

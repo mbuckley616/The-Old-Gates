@@ -58,8 +58,9 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - `docs/design_brief.md` — Michael's brief: what the game is and the three things it must feel like. Every proposal and every
   design call argues from it. `docs/decisions.md` — questions for Michael and his answers; nothing is a spec without a
   `Michael:` line.
-- `docs/team/` — the three routines' prompts as he approved them, and how the team runs; `writers-room.md` there is a
-  proposal for a writers' room (Session 3265), with nothing scheduled; what its sessions make is in `docs/story/`
+- `docs/team/` — the three routines' prompts as he approved them, and how the team runs; `writers.md` and
+  `writers-room.md` there are the writers' room, a standing fourth lane since 17 Dec 2026 (Session 3286; run when he
+  asks, not scheduled); what its sessions make is in `docs/story/`
   (Session 3270), and none of that is the story until he approves it. `docs/reports/` — the critic's
   reports, one file a run; a builder reads the latest before new work.
 - `next/index.html` — a redirect to the front page, for the link the slice was first played from.
@@ -273,6 +274,9 @@ to make them; a red suite or a lane's trouble stays off it. Who writes it (his t
   answers" says, and takes up a note that names no lane. A pull request that changes the pipeline is approved by his tap
   on its card: the critic alone then posts `Approved by Michael: <sha>`, with the commit the card named, and never the
   lane that opened it.
+- **The writers' room, each session,** writes its one card (`decisions/writers-<n>`, `from: 'writers'`), the *Story*
+  tab's document (`meta/story`: what the room has made and where each thing stands) and `team/writers.lastRun`, and
+  reads his answer to its last card first.
 - **A local session** reads and writes it when Michael asks.
 
 Never overwrite his `answer` or `verdict`. Read a document before writing it, and write only what changed. A run that
@@ -379,5 +383,8 @@ Nothing is networked and nothing is built for a second player. These rules keep 
   builder makes the land, buildings, light and bodies (`places`; the backlog's `[places]` and `[bodies]`). The systems builder
   makes the rules, the interface and the suites (`systems`; `[systems]`, `[interface]`, `[QA]`, and `[quests]` only from text
   already written). The critic plays the jump-ins, reports and carries questions (`critic`).
+- The writers' room is a fourth lane (`writers`; his word, 17 Dec 2026): five writers who take one question about the story
+  a session and bring him one choice (`docs/team/writers.md`). It writes `docs/story/` only, and nothing there is the story
+  until he approves it. It runs when he asks; it is not scheduled.
 - A new line of talk is Michael's, or a local session's with him. Work that crosses both lanes (regions in the code, backlog
   4.1) is a local session's, and so is anything he starts in chat.
