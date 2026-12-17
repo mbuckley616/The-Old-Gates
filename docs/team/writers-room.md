@@ -2,15 +2,15 @@
 
 **A standing part of the team since 17 Dec 2026** (his words: "I'd like to cement the writers room we established
 earlier, and incorporate that into the control room"; Session 3286). Its prompt, its lane and what is still his to
-answer are in [writers.md](writers.md); its place on the control room is the *Story* tab. It is not scheduled: a
-session is run when he asks for one.
+answer are in [writers.md](writers.md); its place on the control room is the *Story* tab. It meets three times a week
+(his B, 17 Dec 2026), and when he asks.
 
 What follows is the proposal as he read it (Session 3265, 16 Dec 2026), kept as written. Where it says "proposal",
 "nothing is switched on" or "by hand first", read it as the history of how the room came to be.
 
 **Since then.** He approved the five, names and pasts (Session 3269, then "I approve all of the names & backgrounds").
-Sessions 1 and 2 were run by hand on 16 Dec (Sessions 3270 and 3271): `docs/story/`. No routine is scheduled, and the rule on who
-writes lines is unchanged until he answers choice 2.
+Sessions 1 and 2 were run by hand on 16 Dec (Sessions 3270 and 3271): `docs/story/`. Session 3, the ten beats, was run by hand on 17 Dec (Session 3287) and he approved its shape that day. Since 17 Dec the room is a routine,
+three sessions a week (his B), and choice 2 below is answered: A.
 
 Michael, 16 Dec 2026: "I feel like the writing is massively holding us back / makes me anxious about what comes after
 this first zone, and generally I feel like without a clear plan we're going to just end up devolving into chaos. Can
@@ -143,10 +143,10 @@ personalities. Then it becomes a scheduled routine, three sessions a week to sta
 
 **Cost.** A session is five agents for three rounds. As a guess, about what one builder run costs.
 
-## Three choices for Michael (two answered, one open)
+## Three choices for Michael (all answered)
 1. ~~**The five.** A: as drafted (the pick). B: change the cast; say who.~~ Answered, 16 Dec 2026: "I like that
    setup", with a name and a background for each. Done above (Session 3269).
-2. **What he approves.** A: the big things: the one-page story, the ten beats, each main character with five sample
+2. *Answered, 17 Dec 2026: A, "Only the big things" (a tap on the control room).* **What he approves.** A: the big things: the one-page story, the ten beats, each main character with five sample
    lines of their voice, each region's sheet. Lines written inside an approved sheet do not come to him one at a
    time; he corrects any he dislikes when he plays (the pick). B: every name and line, as now. A changes today's
    rule that nobody writes a line but him, and it would take most of the wording cards off his desk.
