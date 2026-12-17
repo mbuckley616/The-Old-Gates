@@ -6,6 +6,16 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Where a character's look is chosen (2026-12-16, in chat)
+His wondering of the same day ("if we should have the ability to customize the look of our character") was answered
+with a proposal and three choices: A, on the glass, live on your own body (skin, hair, hair colour, beard, build), as
+the first thing there, before the voice asks anything, changed with left and right while the camera faces you; B, a
+plain screen before the glass; C, not yet, wait for the four peoples. A was the recommendation.
+
+**Michael:** "A"
+
+Done from it: Session 3282. The four peoples are still call C4 and are not built; they would be a sixth row.
+
 ### How New Game begins (2026-12-16, in chat)
 Put to him with the crypt built (Session 3279): A, New Game goes straight to the glass, the five favoured skills
 follow the weapon picked up there, and the sheet is retired; B, the sheet first and then the crypt, the glass behind
@@ -15,7 +25,7 @@ its link; C, the glass, with the voice asking one more thing, what you are good 
 character."
 
 Done from it: Session 3280 (the title's New Game begins on the glass). His wondering is not an instruction: it was
-answered in chat with a proposal, and nothing of a character's look is built until he says.
+answered in chat with a proposal, and nothing of a character's look is built until he says. (He said: the entry above.)
 
 ### The crypt plan, and the three lines (2026-12-16, in chat)
 Put to him with `docs/story/the-crypt.md`: build the five rooms as written, or change them; and the three lines on

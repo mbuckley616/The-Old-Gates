@@ -238,7 +238,8 @@ function humanShape(spec = {}) {
     }
     B.ellipsoid([0, 1.578, -0.08], [0.012, 0.03, 0.012], pit, H, { ws: 8, hs: 6 });
   }
-  if (s.beard) B.ellipsoid([0, 1.585, -0.05], [0.058, 0.055, 0.05], s.beard, H, { ws: 8, hs: 5, keep: (x, y, z) => y < 1.625 });
+  /* (beardFull: the same beard grown down to the collar; a player's choice, game/state.js LOOKS) */
+  if (s.beard) B.ellipsoid(s.beardFull ? [0, 1.565, -0.046] : [0, 1.585, -0.05], s.beardFull ? [0.063, 0.085, 0.056] : [0.058, 0.055, 0.05], s.beard, H, { ws: 8, hs: s.beardFull ? 7 : 5, keep: (x, y, z) => y < 1.625 });
   if (s.helm) { B.tag = 'head'; helm(B, s, H); B.tag = null; }
   B.xf = null;
 

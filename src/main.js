@@ -73,7 +73,8 @@ async function boot() {
   G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps;
 
   Input.init(canvas);
-  canvas.addEventListener('click', () => { if (G.started && !G.paused && !G.talking && !G.cinematic) Input.capture(); });
+  /* (G.mouseFree: something on screen is being clicked with the game going on under it; the look on the glass, game/opening.js) */
+  canvas.addEventListener('click', () => { if (G.started && !G.paused && !G.talking && !G.cinematic && !G.mouseFree) Input.capture(); });
   G.cam = new Cam(camera);
   G.player = new Player(Land.PLACES.spawn.x, Land.PLACES.spawn.z);
   G.actors.push(G.player);

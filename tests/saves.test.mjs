@@ -140,7 +140,7 @@ try {
     return out;
   });
   t.check('New Game begins on the glass with nothing in the hand, and the telling in the rows is untouched while it hangs; skipped, the one made there wakes on the hill and the old telling is set aside',
-    glass.on === ',true,true,glass,true,' && !glass.wrote && glass.kept && glass.woke === 'false,vale,true,Wanderer,rusty_sword,true,true,true' && glass.errs === 0, JSON.stringify(glass));
+    glass.on === ',true,true,look,true,' && !glass.wrote && glass.kept && glass.woke === 'false,vale,true,Wanderer,rusty_sword,true,true,true' && glass.errs === 0, JSON.stringify(glass));
 } catch (e) {
   t.fail(e);
 } finally {

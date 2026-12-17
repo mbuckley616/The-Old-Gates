@@ -944,7 +944,7 @@ function closePanel() {
   if (!root || !cur || cur === 'title' || cur === 'make' || cur === 'death' || cur === 'jumps') return;
   if (cur === 'settings' && setRet === 'title') { openPanel('title'); return; }
   const was = cur; hideAll();
-  G.paused = false; Input.capture(); say('ui_close'); G.emit('panel', null);
+  G.paused = false; if (!G.mouseFree) Input.capture(); say('ui_close'); G.emit('panel', null);
   if (was === 'lock' && V.lock) V.lock.leave();
 }
 // Esc, and every Back and Close: one step out of wherever this is
@@ -998,7 +998,7 @@ function padStep(dt) {
 const mayOpen = () => G.started && !G.talking && !G.cinematic && !(G.player && G.player.dead);
 // the mouse was let go from outside: Esc under pointer lock never reaches the page as a key, and nor does a change of window
 function onLock() {
-  if (document.pointerLockElement || cur || G.paused || G.testing || !mayOpen()) return;
+  if (document.pointerLockElement || cur || G.paused || G.testing || G.mouseFree || !mayOpen()) return;
   autoAt = performance.now(); openPanel('pause');
 }
 

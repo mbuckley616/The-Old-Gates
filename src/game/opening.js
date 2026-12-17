@@ -4,26 +4,36 @@
 // take one. A voice asks what was laid on you, your name and what you want, and writes each down. Then you walk to
 // the edge and step off, and wake by the crypt as a new game does.
 //
-// A first version (Session 3272), reached by the jump `opening` alone: New Game still opens the sheet. The one who
-// stands on the glass is nobody yet: a character with empty hands, never saved. What was chosen is handed to
-// `startNew` as the sheet hands it, with `want` beside it (state.js).
+// What the title's New Game begins on (his A of 16 Dec 2026; Session 3280), and the jump `opening`. The one who stands on
+// the glass is nobody yet: a character with empty hands, never saved. What was chosen is handed to `startNew` as the
+// sheet handed it, with `want` and `look` beside it (state.js).
+//
+// The look comes first (his A of 16 Dec 2026 on where a look is chosen; Session 3282): before the voice has noticed
+// you, you are shown yourself from the front and choose a skin, a hair and its colour, a beard and a build (LOOKS in
+// state.js), each change made on your own body at once. Done, the view comes round behind you and he speaks.
 //
 // The void is two black surfaces, not a sky gone dark: a ring of black level with the glass, from its rim outward, and a
 // black bowl over it. What is seen through the glass is the vale itself, drawn as it always is.
 import { G, say } from './ctx.js';
-import { S, LAID, majorsFor, give, take, equip } from './state.js';
+import { S, LAID, LOOKS, majorsFor, give, take, equip, setLook } from './state.js';
 import { Zones } from '../world/collide.js';
 import { Input } from '../core/input.js';
 import { heldItem } from '../actors/rig.js';
 import { fadeTo, startNew, startScene } from './play.js';
 import * as Land from '../world/land.js';
-import { lerp, clamp } from '../core/util.js';
+import { lerp, clamp, damp } from '../core/util.js';
 
 /* Where the glass hangs: south of Ashenmoor and UP metres over its green, so that the village lies ahead of your feet
    as you look down and north. R is its radius. HOUR is before dawn, with the windows still lit. All first guesses,
    chosen from pictures of the vale from above (Session 3272) */
 export const GLASS = { x: -40, z: 250, up: 110, r: 11, hour: 5.8 };
 const R = GLASS.r, VOID = 90, LAMP = [6, 3, 2.1];
+/* the view while a look is chosen, from before you: how long the camera's arm is, how high it looks from, and how far the
+   picture is drawn in (degrees off the view's 58) for everything but the build. And the view behind you that the glass
+   has had since Session 3272, with how long the camera takes to come round to it. First guesses */
+/* (`lamp`: a second light for as long as the look is chosen, before you and nearer white, so that a skin and a hair are
+   seen as what they are: how high, how far north of you, its colour. It goes out as the view comes round) */
+const FACE = { arm: 2.5, pitch: 0.05, narrow: 26, lamp: [2.3, 3.1, [0.6, 0.53, 0.45]] }, BEHIND = { arm: 4.2, pitch: 0.42, secs: 2.2 };
 
 /* his lines: drafts from the writers' room (docs/story/sessions/002-minutes.md), Michael's to change */
 const SAYS = {
@@ -38,7 +48,7 @@ export const WANTS = [['home', 'To go home.'], ['debt', 'To pay a debt.'], ['who
 const THINGS = [['sword', 'rusty', 'the sword', 0], ['bow', 'wornbow', 'the bow', 1], ['staff', 'staff', 'the staff', 0], ['wand', 'wand', 'the wand', 0]];
 
 let built = null, ui = null;
-const st = { on: false, stage: '', t: 0, laid: null, name: '', want: '', lit: 0, full: '', typed: 0, skip: 0, navWas: 0, near: null, floor: null, fire: null, y: 0, hint: '' };
+const st = { on: false, stage: '', t: 0, row: 0, turn: 0, from: 0, drag: false, laid: null, name: '', want: '', lit: 0, full: '', typed: 0, skip: 0, navWas: 0, near: null, floor: null, fire: null, face: null, y: 0, hint: '' };
 
 // ---- what is drawn
 function marks() {
@@ -102,8 +112,35 @@ function page() {
   const list = el('div', 'op-wants', ask);
   const opts = WANTS.map(([, label], i) => { const b = el('button', 'op-want', list); b.innerHTML = '<b>' + (i + 1) + '</b>'; b.appendChild(document.createTextNode(label)); b.addEventListener('click', () => { if (st.stage === 'want') wanted(i); }); b.addEventListener('mouseenter', () => { st.lit = i; }); return b; });
   el('i', '', skip); el('span', '', skip);
+  /* the look (his A of 16 Dec 2026): a row for each thing that can be chosen, beside the body it is chosen on. A colour is
+     shown as itself, and anything else by its word between two arrows. All of it can be clicked */
+  const look = el('div', 'op-look', root), rows = LOOKS.map(([k, label, list], r) => {
+    const row = el('div', 'op-row', look), pick = (i) => { if (st.stage === 'look' && !G.paused) { st.row = r; Opening.choose(k, list[i][0]); } }, step = (d) => { if (st.stage === 'look' && !G.paused) { st.row = r; Opening.step(d); } };
+    el('span', 'op-key', row, label);
+    const val = el('div', 'op-val', row), colours = !list[0][1], prev = el('button', 'op-arrow', val, '‹');
+    const dots = colours ? list.map(([, , o], i) => { const b = el('button', 'op-dot', val); b.style.background = '#' + (o.skin || o.hair).toString(16).padStart(6, '0'); b.addEventListener('click', () => pick(i)); return b; }) : null;
+    const word = colours ? null : el('span', 'op-word', val), next = el('button', 'op-arrow', val, '›');
+    prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1)); row.addEventListener('mouseenter', () => { if (st.stage === 'look') st.row = r; });
+    return { row, dots, word, k, list };
+  });
+  const done = el('button', 'op-done', look); done.addEventListener('click', () => { if (st.stage === 'look' && !G.paused) looked(); });
+  const turnTip = el('div', 'op-turn', look);
+  /* held and drawn across the picture, the mouse turns the view round you */
+  addEventListener('mousedown', (e) => { st.drag = st.on && st.stage === 'look' && !G.paused && e.button === 0 && !look.contains(e.target); });
+  addEventListener('mouseup', () => { st.drag = false; });
+  addEventListener('mousemove', (e) => { if (st.drag && st.stage === 'look') st.turn -= e.movementX * 0.008; });
   field.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (st.stage === 'name') named(field.value); } else if (e.code === 'Tab') e.preventDefault(); });
   addEventListener('keydown', (e) => {
+    if (st.on && st.stage === 'look' && !G.paused) {
+      const c = e.code, n = LOOKS.length;
+      if (c === 'ArrowUp' || c === 'KeyW') st.row = (st.row + n - 1) % n;
+      else if (c === 'ArrowDown' || c === 'KeyS') st.row = (st.row + 1) % n;
+      else if (c === 'ArrowLeft' || c === 'KeyA') Opening.step(-1);
+      else if (c === 'ArrowRight' || c === 'KeyD') Opening.step(1);
+      else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyE') looked();
+      else return;
+      e.preventDefault(); return;
+    }
     if (!st.on || st.stage !== 'want' || G.paused || st.typed < st.full.length) return;
     const n = /^(Digit|Numpad)([1-4])$/.exec(e.code);
     if (n) wanted(Number(n[2]) - 1);
@@ -111,12 +148,18 @@ function page() {
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') st.lit = (st.lit + 1) % WANTS.length;
     else if (e.code === 'Enter' || e.code === 'KeyE' || e.code === 'Space') wanted(st.lit);
   });
-  return (ui = { root, says, ask, hint, skip, field, list, opts });
+  return (ui = { root, says, ask, hint, skip, field, list, opts, look, rows, done, turnTip });
 }
 const speak = (line) => { st.full = line || ''; st.typed = 0; page().says.textContent = ''; page().says.classList.toggle('on', !!line); };
 const writes = () => say('pen');
 const go = (stage) => { st.stage = stage; st.t = 0; };
 
+/* the look is chosen: the view comes round behind you again, and only then does he notice you */
+function looked() {
+  if (st.stage !== 'look') return;
+  const c = G.cam; st.from = [Math.atan2(Math.sin(c.yaw), Math.cos(c.yaw)), c.pitch, c.want, c.narrow || 0]; st.drag = false;
+  page().look.classList.remove('on'); G.mouseFree = false; writes(); go('turned');
+}
 function picked(th) {
   st.laid = th.laid; for (const o of built.things) o.m.visible = o.at.visible = false;
   /* it is in your hands at once: given and worn by the game's own changes, on a character that is never kept */
@@ -134,19 +177,24 @@ function wanted(i) {
 /* off the glass, or past it: the one who was asked becomes a new game's character, as the sheet's would */
 function finish() {
   /* stepping off is waking on the slab; skipping skips the crypt too, and wakes on the hill with what its chest holds */
-  const make = { name: st.name || 'Wanderer', laid: st.laid || 'sword', majors: majorsFor(st.laid || 'sword'), want: st.want, wake: st.skipped ? 'past' : 'crypt' };
+  const make = { name: st.name || 'Wanderer', laid: st.laid || 'sword', majors: majorsFor(st.laid || 'sword'), want: st.want, look: { ...S.c.look }, wake: st.skipped ? 'past' : 'crypt' };
   Opening.stop(); startNew(make);
 }
 
 export const Opening = {
   get stage() { return st.on ? st.stage : ''; },
-  get made() { return { name: st.name, laid: st.laid, want: st.want }; },
+  get made() { return { name: st.name, laid: st.laid, want: st.want, look: { ...S.c.look } }; },
+  /* a row of the look set to one of its ids, or stepped along from where it is (the row that is lit); and the look done.
+     What the page's keys, its arrows and a pad all come to, and a check */
+  choose(key, id) { if (st.stage !== 'look' || !setLook(key, id)) return false; say('ui_tick'); return true; },
+  step(d) { const [k, , list] = LOOKS[st.row], i = list.findIndex((q) => q[0] === S.c.look[k]); return this.choose(k, list[(i + d + list.length) % list.length][0]); },
+  looked() { looked(); },
   /* the title's New Game (main.js, on 'glass'): a new character stood up over the valley, and the glass hung under them */
   start() { startScene([GLASS.x, GLASS.z + 1.5, 0], GLASS.hour, () => this.begin()); },
   /* called with a new character already stood up in the vale (a jump's `open`, game/jumps.js) */
   begin() {
     const p = G.player, b = build(), u = page(), y = Math.round(Math.max(Land.heightAt(-40, 150), 0)) + GLASS.up;
-    Object.assign(st, { on: true, stage: 'dark', t: 0, laid: null, name: '', want: '', lit: 0, skip: 0, skipped: false, near: null, y, hint: '' });
+    Object.assign(st, { on: true, stage: 'dark', t: 0, row: 0, turn: 0, drag: false, navXWas: 0, laid: null, name: '', want: '', lit: 0, skip: 0, skipped: false, near: null, y, hint: '' });
     G.opening = Opening;
     /* empty hands: what a fresh character was given is taken back until one of the four is chosen */
     for (const [id, n] of LAID[S.c.laid].inv) take(id, n);
@@ -157,20 +205,22 @@ export const Opening = {
     /* (LAMP: how high, how far south of the middle, how bright. `r` is not a size here: a ring has no flame. It hangs
        overhead, where nothing is drawn, and a little behind where you first stand, so that a back is lit as well as a face) */
     st.fire = { x: GLASS.x, y: y + LAMP[0], z: GLASS.z + LAMP[1], r: LAMP[2], amber: true, zone: 'vale', ring: true }; G.fx.fires.push(st.fire);
+    st.face = { x: GLASS.x, y: y + FACE.lamp[0], z: GLASS.z + 1.5 - FACE.lamp[1], r: 0.6, color: [...FACE.lamp[2]], zone: 'vale', ring: true }; G.fx.fires.push(st.face);
     G.sky.dome.visible = false; G.sky.hour = GLASS.hour;
     p.pos.set(GLASS.x, y, GLASS.z + 1.5); p.vel.set(0, 0, 0); p.yaw = 0; p.grounded = true; p.mode = 'move'; p.act = null; p.anim.started = false;
-    G.cam.yaw = 0; G.cam.pitch = 0.42; G.cam.init = false; G.cam.cut = null;
+    /* the first thing seen is yourself, from before you (FACE): the view comes round behind you when the look is chosen */
+    G.cam.yaw = Math.PI; G.cam.pitch = FACE.pitch; G.cam.want = FACE.arm; G.cam.narrow = FACE.narrow; G.cam.init = false; G.cam.cut = null;
     G.control = false; fadeTo(1, 0.01); G.prompt = null;
-    u.root.classList.add('on'); u.ask.classList.remove('name', 'want'); u.field.value = ''; speak(''); this.hint('');
+    u.root.classList.add('on'); u.look.classList.remove('on'); u.ask.classList.remove('name', 'want'); u.field.value = ''; speak(''); this.hint('');
   },
   /* the glass comes down. Safe to call twice, and with a new telling already begun */
   stop() {
     if (!st.on) return; st.on = false; G.opening = null;
     if (built) built.g.visible = false;
     const F = Zones.vale.floors, i = F.indexOf(st.floor); if (i >= 0) F.splice(i, 1); st.floor = null;
-    const f = G.fx.fires.indexOf(st.fire); if (f >= 0) G.fx.fires.splice(f, 1); st.fire = null;
-    G.sky.dome.visible = true;
-    if (ui) { ui.root.classList.remove('on'); ui.ask.classList.remove('name', 'want'); if (document.activeElement === ui.field) ui.field.blur(); }
+    for (const k of ['fire', 'face']) { const f = G.fx.fires.indexOf(st[k]); if (f >= 0) G.fx.fires.splice(f, 1); st[k] = null; }
+    G.sky.dome.visible = true; G.mouseFree = false; G.cam.narrow = 0; G.cam.want = BEHIND.arm;
+    if (ui) { ui.root.classList.remove('on'); ui.look.classList.remove('on'); ui.ask.classList.remove('name', 'want'); if (document.activeElement === ui.field) ui.field.blur(); }
   },
   hint(text) { if (text === st.hint && ui) return; st.hint = text; const h = page().hint; h.classList.toggle('on', !!text); if (text) h.innerHTML = text; },
 
@@ -192,9 +242,32 @@ export const Opening = {
 
     if (st.stage === 'dark') {
       if (st.t >= 0.5 && st.t - dt < 0.5) writes();
-      if (st.t >= 2.6) { fadeTo(0, 3.2); G.control = true; Input.capture(); go('glass'); }
+      if (st.t >= 2.6) { fadeTo(0, 3.2); u.look.classList.add('on'); G.mouseFree = true; Input.release(); go('look'); }
+    } else if (st.stage === 'look') {
+      /* a pad's cross or stick walks the rows and changes one, its right stick turns the view, and A is done with it */
+      const ly = Math.abs(Input.navY) > 0.5 ? Math.sign(Input.navY) : 0, lx = Math.abs(Input.navX) > 0.5 ? Math.sign(Input.navX) : 0, n = LOOKS.length;
+      if (!G.paused) {
+        if (ly !== st.navWas) { st.navWas = ly; if (ly) st.row = (st.row + (ly > 0 ? 1 : n - 1)) % n; }
+        if (lx !== st.navXWas) { st.navXWas = lx; if (lx) this.step(lx); }
+        st.turn -= Input.padLook[0] * 2.6 * real;
+      }
+      /* the body is seen whole while its build is chosen, and from the chest up for the rest */
+      const c = G.cam, whole = LOOKS[st.row][0] === 'build';
+      c.yaw = damp(c.yaw, Math.PI + st.turn, 9, real); c.pitch = FACE.pitch; c.want = FACE.arm; c.narrow = damp(c.narrow || 0, whole ? 0 : FACE.narrow, 5, real);
+      u.rows.forEach((o, r) => {
+        const i = o.list.findIndex((q) => q[0] === S.c.look[o.k]); o.row.classList.toggle('lit', r === st.row);
+        if (o.dots) o.dots.forEach((b, j) => b.classList.toggle('on', j === i)); else if (o.word.textContent !== o.list[i][1]) o.word.textContent = o.list[i][1];
+      });
+      const dk = Input.pad ? 'A' : 'Enter', tip = Input.pad ? 'Right stick to turn' : 'Hold the mouse and drag to turn';
+      if (u.doneKey !== dk) { u.doneKey = dk; u.done.innerHTML = key(dk) + 'Done'; u.turnTip.textContent = tip; }
+      if (!G.paused && Input.navTake) looked();
+    } else if (st.stage === 'turned') {
+      const c = G.cam, e = clamp(st.t / BEHIND.secs, 0, 1), k = e * e * (3 - 2 * e), [y0, p0, w0, n0] = st.from;
+      c.yaw = lerp(y0, 0, k); c.pitch = lerp(p0, BEHIND.pitch, k); c.want = lerp(w0, BEHIND.arm, k); c.narrow = lerp(n0, 0, k);
+      if (st.face) st.face.color = FACE.lamp[2].map((v) => v * (1 - k));
+      if (e >= 1) { c.yaw = 0; c.narrow = 0; const f = G.fx.fires.indexOf(st.face); if (f >= 0) G.fx.fires.splice(f, 1); st.face = null; G.control = true; Input.capture(); go('glass'); }
     } else if (st.stage === 'glass') {
-      if (st.t >= 2.4 && !st.full) speak(SAYS.laid);
+      if (st.t >= 1.2 && !st.full) speak(SAYS.laid);
       let near = null, nd = 1.5;
       if (p.grounded && p.mode === 'move' && !G.paused) for (const o of b.things) { const q = Math.hypot(dx - o.x, dz - o.z); if (q < nd) { nd = q; near = o; } }
       this.hint(near ? key(Input.pad ? 'X' : 'E') + 'Take ' + near.word : '');
@@ -224,7 +297,7 @@ export const Opening = {
     /* and it can be skipped: hold the key, and you wake with whatever you had answered by then */
     if (!falling && st.stage !== 'name') {
       st.skip = Input.down('lock') && !G.paused ? st.skip + real : 0;
-      if (st.skip >= 0.9) { st.skip = 0; st.skipped = true; this.hint(''); speak(''); u.ask.classList.remove('name', 'want'); G.control = false; go('fall'); fadeTo(1, 0.7, finish); }
+      if (st.skip >= 0.9) { st.skip = 0; st.skipped = true; this.hint(''); speak(''); u.ask.classList.remove('name', 'want'); u.look.classList.remove('on'); G.mouseFree = false; G.control = false; go('fall'); fadeTo(1, 0.7, finish); }
     } else st.skip = 0;
     const sk = (Input.pad ? 'R3' : 'Tab'); if (u.skipKey !== sk) { u.skipKey = sk; u.skip.lastChild.innerHTML = 'Hold ' + key(sk) + ' to skip'; }
     u.skip.classList.toggle('on', st.stage !== 'dark' && !falling && st.stage !== 'name'); u.skip.firstChild.style.transform = 'scaleX(' + clamp(st.skip / 0.9, 0, 1) + ')';
