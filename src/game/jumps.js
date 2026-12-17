@@ -166,7 +166,7 @@ export const JUMPS = {
     at: [-112, -427, Math.PI], setup() { blooded(); } },
   /* the track at the falls (Session 3289; world/land.js `TRACK`, world/build.js `rockfall`): its foot, on the grass east of
      the lower fall facing west up its first leg; and the ledge it leads to, by the high fall's pool, facing south over the vale */
-  'falls-track': { name: 'The track at the falls', what: 'The foot of a track cut across the cliff beside the falls. Up it, and back along the turn: where rock has come down across it, jump and keep pressing on, twice. At the top, the ledge between the two falls.', hour: 10.5,
+  'falls-track': { name: 'The track at the falls', what: 'The foot of a track cut across the cliff beside the falls. Up it, and back along the turn: where rock has come down across it, jump and keep pressing on, twice. At the top it turns back west along the ledge between the two falls, past cairns, to the pool.', hour: 10.5,
     at: facing(-22, -422, -40, -425), setup() { blooded(); } },
   'falls-ledge': { name: 'The ledge between the falls', what: 'Seventy-seven metres up the north wall, by the pool the high fall comes down into, where the track at the falls comes out. A chest; the whole vale below.', hour: 10.5,
     at: facing(-122, -450, -112, -400), setup() { blooded(); } },
