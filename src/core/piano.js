@@ -1,75 +1,131 @@
 // A piano, made as every sound here is: no samples. Michael, 16 Dec 2026, of the glass (game/opening.js): "very
 // atmospheric Piano notes with a lot of echo/reverb. Something slow, deliberate, somber, haunting." (Session 3283.)
 //
-// It is a soft one, felt on the hammers and the lid down: what is wanted is a note that blooms and hangs, not one that
-// rings. A note is two strings a few cents apart (so that it moves as it dies), a tone that is bright as the hammer
-// lands and closes in the first half second, and a loudness that falls fast and then slowly, slower the lower the note.
-// Nothing here knows the game's graph: every function takes the context it is to be made in, so that a page with no
-// game in it can render the same piano to a file (which is how a piece is listened to before it is chosen).
+// The second one. Of the first he said (17 Dec): "a bit less tinny? There isn't much 'body' to them ... It very clearly
+// sounds like a fake piano / synth. The harp and music we have in the actual game sounds closer to real instruments."
+// The first was one fixed wave under a filter that closed, which is what a synth is. The harp is a string that is
+// worked out sample by sample and kept (audio.js, pluckBuf), and this is now made the same way: a note is worked out
+// once, as the sum of its string's partials, and kept as a buffer.
 //
-// Every number is a first guess, set by measuring what was rendered and never by ear: no one has heard it but him.
+// What makes it a piano and not an organ, each measured on recorded notes of a real one before it was set here:
+//   - a note is mostly its first two partials, and through the middle of the keyboard the second is as strong as
+//     the first. The third and above lie twenty decibels under them, not eight;
+//   - the partials are not whole multiples: a stiff string's run sharp, more so the higher the note (`stiff`);
+//   - every partial dies at a rate of its own, fast at first (the `prompt` sound: eight decibels a second in the
+//     bass, over twenty at middle C and thirty above it) and then slowly (the `after` sound, ten decibels down in
+//     the bass and thirty at the top), and the two are a fraction of a hertz apart, so that a note moves as it
+//     dies. This is most of it: a note that holds its level is an organ's, and the first of these held;
+//   - the case gives nothing back under seventy hertz: the lowest notes are heard by their second and third partials;
+//   - the hammer lands an eighth of the way along the string, which thins every eighth partial;
+//   - under it all is the knock of the case (`knock`): the same few low thuds whatever the note.
+// The recordings were measured for those numbers and nothing of them is kept.
+//
+// Nothing here knows the game's graph. `note` is arithmetic alone, and `strike` and `vault` take the context they are
+// to be made in, so that a page with no game in it can render the same piano to a file: that is how a piece is
+// listened to before it is chosen. Nobody has heard it but him.
 
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const db = (d) => 10 ** (d / 20);
 
 export const PIANO = {
-  attack: 0.007,            // seconds for the hammer to land
-  bloom: 0.22,              // how fast the first loudness falls to `body` of itself (a time constant, seconds)
-  body: 0.42,
-  ring: [5.2, 1.1],         // the long fall's time constant at the bottom of the keyboard (A0) and at the top (C8)
-  damp: 0.22,               // the damper's, once the key is let go
-  cents: [0.7, 2.4],        // how far apart the two strings are, bottom and top
-  bright: [10, 6.5],       // the tone's opening, as a multiple of the note's own pitch, at a loud strike: bottom, top
-  close: 0.38,              // how fast that closes to `dark` times the pitch
-  dark: [4.6, 3.2],
-  thud: 0.05,               // the hammer's own knock, beside the note
-  width: 0.5,               // how far the keyboard is spread from left to right
+  rate: 32000,              // the buffers' own samples a second: nothing in a note lies over 7 kHz
+  top: 7000,                // no partial over this (Hz)
+  order: [10, 3],           // decibels a partial loses for each doubling of its number, and how many more of them for each octave the note lies over middle C
+  tilt: [2500, 8],          // and 8 more for each doubling of its pitch over 2500 Hz
+  two: [6, 4, 40, 70, 8],   // through the middle of the keyboard the second partial is as strong as the first: dB more for it, dB less for those over it, between which notes, and over how many that sets in
+  low: [72, 12],            // the case gives almost nothing back under this (Hz), and how sharply that sets in
+  comb: 0.35,               // how much of a partial is left where the hammer's place thins it most
+  prompt: [22, 0.5, 0.12, 34], // the first fall, dB a second at middle C; how it grows with pitch, and with a partial's number; and its most
+  after: [-22, 6, -32, -8], // the second sound: its level in dB at middle C, how much lower for each octave up, and its least and most
+  slow: [2.5, 0.2, 0.15],   // its fall, dB a second at middle C, and the same two
+  beat: [0.25, 0.9],        // how far apart the two are, in Hz, least and most
+  twin: [0.3, 0.12],        // the second string of a pair: its share, and how far off it is at most (Hz)
+  knock: 0.07,              // the case's knock, beside the note
+  secs: [9, 4.5],           // a buffer's length at the bottom of the keyboard and at the top
+  damp: [0.2, 0.09],        // the damper's time constant once the key is let go, bottom and top
+  soft: [900, 16, 0.75],    // a softer strike is duller: over 900 Hz, 16 dB less for a whole step of `vel` under 0.75
+  width: 0.45,              // how far the keyboard is spread from left to right
+  peak: [0.6, 0.34],        // how loud a note's buffer is at its loudest, bottom of the keyboard and top
+  level: 0.9,
 };
+/* the case: [Hz, share, seconds to die away by e], the same for every note */
+const CASE = [[58, 1, 0.13], [92, 0.9, 0.12], [121, 0.85, 0.1], [163, 0.75, 0.09], [198, 0.7, 0.08], [247, 0.6, 0.07], [305, 0.5, 0.06], [372, 0.45, 0.05],
+  [451, 0.38, 0.045], [548, 0.3, 0.04], [663, 0.25, 0.035], [810, 0.2, 0.03], [1010, 0.15, 0.025], [1320, 0.1, 0.02], [1700, 0.07, 0.018], [2300, 0.04, 0.015]];
 
-/* the strings' shapes, three by register, kept on the context they were made for. A low string has many partials and
-   a high one few; each falls off faster than a saw's, which is the felt */
-const waves = new WeakMap();
-function waveOf(ctx, midi) {
-  let W = waves.get(ctx);
-  if (!W) {
-    const make = (n, p, even) => { const re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let i = 1; i <= n; i++) im[i] = (i % 2 ? 1 : even) / i ** p; return ctx.createPeriodicWave(re, im); };
-    W = [make(26, 1.08, 0.8), make(16, 1.28, 0.75), make(8, 1.6, 0.65)]; waves.set(ctx, W);
-  }
-  return W[midi < 50 ? 0 : midi < 74 ? 1 : 2];
+/* how sharp a stiff string's partials run: measured at 2e-4 an octave under middle C, 3.5e-4 at it, 6e-4 at the A over
+   it and 2.5e-3 two octaves up */
+const stiff = (midi) => { const o = (midi - 60) / 12; return Math.max(1.5e-4, o < 0.75 ? 3.5e-4 * 2 ** o : 6e-4 * 2 ** (1.6 * (o - 0.75))); };
+
+/* one dying sine added into `out`: a point turned round a circle and drawn in a little each sample, which costs two
+   multiplies where a sine costs a hundred. It stops once nothing of it is left to hear */
+function ring(out, sr, amp, hz, phase, fall, from = 0) {
+  const w = 2 * Math.PI * hz / sr, r = 10 ** (-fall / 20 / sr), c = Math.cos(w) * r, s = Math.sin(w) * r, n = out.length;
+  let x = Math.sin(phase) * amp, y = Math.cos(phase) * amp, a = amp;
+  for (let i = from; i < n && a > 2e-5; i++) { out[i] += x; const nx = x * c + y * s; y = y * c - x * s; x = nx; a *= r; }
 }
-const knocks = new WeakMap();
-function knockOf(ctx) {
-  let b = knocks.get(ctx);
-  if (!b) { const n = Math.floor(ctx.sampleRate * 0.06); b = ctx.createBuffer(1, n, ctx.sampleRate); const d = b.getChannelData(0); let s = 7; for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647 * 2 - 1) * (1 - i / n) ** 2; } knocks.set(ctx, b); }
+
+/* A note, struck firmly (a softer one is made of it in `strike`), as its samples at `sr` a second. Seeded by the note,
+   so that a note is the same every time it is made */
+export function note(midi, sr = PIANO.rate) {
+  const P = PIANO, f0 = mtof(midi), k = clamp((midi - 21) / 87, 0, 1), B = stiff(midi), n = Math.floor(sr * lerp(P.secs[0], P.secs[1], k)), out = new Float32Array(n);
+  let seed = 1000 + midi * 7919; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const up = Math.log2(f0 / 261.63), E = (f) => -P.tilt[1] * Math.log2(Math.max(f, P.tilt[0]) / P.tilt[0]);
+  const lowcut = (f) => { const x = (f / P.low[0]) ** P.low[1]; return x / (1 + x); }, order = P.order[0] + P.order[1] * Math.max(0, up);
+  const mid = clamp((midi - P.two[2]) / P.two[4], 0, 1) * clamp((P.two[3] - midi) / P.two[4], 0, 1);
+  const first = Math.min(P.prompt[3], P.prompt[0] * 2 ** (up * P.prompt[1])), second = P.slow[0] * 2 ** (up * P.slow[1]), under = db(clamp(P.after[0] - P.after[1] * up, P.after[2], P.after[3]));
+  let sum = 0;
+  for (let i = 1; i <= 64; i++) {
+    const f = i * f0 * Math.sqrt((1 + B * i * i) / (1 + B)); if (f > Math.min(P.top, sr * 0.45)) break;
+    const a = db(-order * Math.log2(i) + E(f) - E(f0) + (i === 2 ? P.two[0] : i > 2 ? -P.two[1] : 0) * mid) * (P.comb + (1 - P.comb) * Math.abs(Math.sin(i * Math.PI / 8))) / (P.comb + (1 - P.comb) * Math.sin(Math.PI / 8)) * lowcut(f);
+    if (a < 8e-4) continue;
+    const fall = first * (1 + P.prompt[2] * (i - 1)), off = lerp(P.beat[0], P.beat[1], rnd()) * (rnd() < 0.5 ? -1 : 1);
+    ring(out, sr, a * (1 - P.twin[0]), f, 0, fall);
+    ring(out, sr, a * P.twin[0], f + (rnd() - 0.5) * 2 * P.twin[1], 0, fall * 1.07);
+    ring(out, sr, a * under, f + off, rnd() * 6.283, second * (1 + P.slow[2] * (i - 1)), Math.floor(sr * 0.004));
+    sum += a;
+  }
+  /* the case's knock, as loud as the note's strongest partials together make it */
+  for (const [hz, share, tau] of CASE) ring(out, sr, P.knock * share * sum, hz, rnd() * 6.283, 8.686 / tau, Math.floor(sr * 0.0005));
+  /* the hammer is felt: it takes three thousandths of a second to land. And the buffer's end is brought down to nothing */
+  const land = Math.floor(sr * 0.003), tail = Math.floor(sr * 0.5);
+  for (let i = 0; i < land; i++) out[i] *= (i / land) ** 2;
+  for (let i = 0; i < tail; i++) out[n - 1 - i] *= i / tail;
+  /* every note as loud at its loudest as its place on the keyboard says: the bass a little over the top */
+  let peak = 0; for (let i = 0; i < n; i++) { const a = Math.abs(out[i]); if (a > peak) peak = a; }
+  const g = lerp(P.peak[0], P.peak[1], k) / (peak || 1); for (let i = 0; i < n; i++) out[i] *= g;
+  return out;
+}
+
+/* a note's buffer on a context, made once and kept; `warm` makes those a piece will want a few at a time, so that none
+   has to be made in the frame it is first struck in */
+const kept = new WeakMap();
+function bufferOf(ctx, midi) {
+  let K = kept.get(ctx); if (!K) kept.set(ctx, K = new Map());
+  let b = K.get(midi);
+  if (!b) { const d = note(midi); b = ctx.createBuffer(1, d.length, PIANO.rate); b.getChannelData(0).set(d); K.set(midi, b); }
   return b;
+}
+export function warm(ctx, rows, each = 1) {
+  const want = [...new Set(rows.map((r) => r[1]))]; let i = 0;
+  const some = () => { for (let j = 0; j < each && i < want.length; j++) bufferOf(ctx, want[i++]); if (i < want.length) setTimeout(some, 30); };
+  some();
 }
 
 /* One note into `dest`: struck at `t`, `vel` hard (0 to 1), the key held for `hold` seconds. Returns what was started,
    for whoever must be able to stop it, and when it has wholly gone */
 export function strike(ctx, dest, t, midi, vel, hold) {
-  const P = PIANO, f = mtof(midi), k = clamp((midi - 21) / 87, 0, 1), v = clamp(vel, 0.02, 1);
-  /* a soft strike is duller as well as quieter, and the top of the keyboard is quieter than its middle */
-  const peak = v ** 1.5 * lerp(0.5, 0.26, k), ring = lerp(P.ring[0], P.ring[1], k), off = t + Math.max(hold, 0.12), end = off + P.damp * 6;
-  const env = ctx.createGain(), tone = ctx.createBiquadFilter(), srcs = [];
-  env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(peak, t + P.attack);
-  env.gain.setTargetAtTime(peak * P.body, t + P.attack, P.bloom); env.gain.setTargetAtTime(0, t + P.attack + P.bloom * 2.5, ring);
-  env.gain.setTargetAtTime(0, off, P.damp);
-  tone.type = 'lowpass'; tone.Q.value = 0.4;
-  const open = Math.min(f * lerp(P.bright[0], P.bright[1], k) * (0.45 + 0.55 * v), 11000), shut = Math.min(f * lerp(P.dark[0], P.dark[1], k), 7000);
-  tone.frequency.setValueAtTime(open, t); tone.frequency.setTargetAtTime(shut, t + P.attack, P.close);
-  const cents = lerp(P.cents[0], P.cents[1], k), wave = waveOf(ctx, midi);
-  for (const d of [-cents, cents]) { const o = ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value = f; o.detune.value = d; o.connect(tone); o.start(t); o.stop(end); srcs.push(o); }
-  tone.connect(env);
-  if (P.thud > 0) {
-    const n = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain();
-    n.buffer = knockOf(ctx); nf.type = 'bandpass'; nf.frequency.value = clamp(f * 3, 300, 2600); nf.Q.value = 0.8; ng.gain.value = P.thud * v * v;
-    n.connect(nf); nf.connect(ng); ng.connect(env); n.start(t); srcs.push(n);
-  }
+  const P = PIANO, k = clamp((midi - 21) / 87, 0, 1), v = clamp(vel, 0.02, 1), damp = lerp(P.damp[0], P.damp[1], k), off = t + Math.max(hold, 0.12), end = off + damp * 7;
+  const src = ctx.createBufferSource(), tone = ctx.createBiquadFilter(), env = ctx.createGain();
+  src.buffer = bufferOf(ctx, midi);
+  tone.type = 'highshelf'; tone.frequency.value = P.soft[0]; tone.gain.value = clamp(-P.soft[1] * (P.soft[2] - v), -18, 4);
+  env.gain.setValueAtTime(v ** 1.4 * P.level, t); env.gain.setTargetAtTime(0, off, damp);
+  src.connect(tone); tone.connect(env); src.start(t); src.stop(end);
   let out = env;
   if (P.width > 0 && ctx.createStereoPanner) { const pan = ctx.createStereoPanner(); pan.pan.value = clamp((midi - 62) / 40, -1, 1) * P.width; env.connect(pan); out = pan; }
   out.connect(dest);
-  return { srcs, end, tail: out === env ? [env, tone] : [env, tone, out] };
+  return { srcs: [src], end };
 }
 
 /* The room it is heard in: a long one. Stereo noise under a fall that is fast at first and then very slow, the top
@@ -88,13 +144,4 @@ export function vault(ctx, secs = 6.5, gap = 0.035, seed = 11) {
     }
   }
   return buf;
-}
-
-/* A piece is rows of [beat it begins on, MIDI note, beats it is written to last, how hard, 0 to 1], in order of
-   beginning (core/scores.js). What is to be struck from beat `a` up to but not at beat `b`, as [row, ...]; a pedal
-   holds every note at least `pedal` beats */
-export function due(piece, a, b) {
-  const out = [];
-  for (const r of piece.notes) { if (r[0] >= b) break; if (r[0] >= a) out.push(r); }
-  return out;
 }

@@ -12,7 +12,7 @@
 // A seventh mood is not made as it goes: the glass's is a written piece, on a piano (piano.js) from its rows
 // (scores.js), in a longer room of its own (GLASS, below).
 
-import { strike, vault } from './piano.js';
+import { strike, vault, warm } from './piano.js';
 import { SCORES } from './scores.js';
 
 const MAX_VOICES = 24;
@@ -1004,9 +1004,10 @@ function tickGate(m, t, i) {
    slow, deliberate, somber, haunting"; Session 3283). Not made as it goes, as every other mood is: a piece that someone
    wrote, played from its rows (core/scores.js) on the piano (core/piano.js), in a room of its own that is three times
    the hall's length (GLASS.hall, built with the graph). A step is a quarter of a beat. A note is held to the end of its
-   bar at least, which is the pedal; the piece is played through, `rest` beats of nothing follow, and it begins again.
+   bar at least, which is the pedal; a hand does not land a chord all at once, so the notes of one are `roll` seconds
+   apart; the piece is played through, `rest` beats of nothing follow, and it begins again.
    Every level here is a first guess that nobody has heard in the game. */
-const GLASS = { piece: 'gym3', rest: 9, level: 0.9, wet: 0.9, echo: [0.75, 0.28, 0.22], floor: 140 };
+const GLASS = { piece: 'gym3', rest: 9, level: 0.9, wet: 0.9, echo: [0.75, 0.28, 0.22], floor: 140, roll: 0.013 };
 function tickGlass(m, t, i) {
   const P = SCORES[GLASS.piece], beat = 60 / P.bpm, s = m.s;
   if (!s.rows) { s.rows = P.notes; s.at = 0; s.lap = 0; }
@@ -1015,7 +1016,8 @@ function tickGlass(m, t, i) {
   for (; s.at < s.rows.length && s.rows[s.at][0] < b1; s.at++) {
     const [b, midi, d, v] = s.rows[s.at]; if (b < b0) continue;
     if (tap) { tap('piano', midi); continue; }
-    const toBar = (Math.floor(b / P.bar + 1e-6) + 1) * P.bar - b, hold = Math.max(d, toBar) * beat + 0.15, when = t + (b - b0) * beat + Math.random() * 0.012;
+    s.nth = b === s.last ? s.nth + 1 : 0; s.last = b;
+    const toBar = (Math.floor(b / P.bar + 1e-6) + 1) * P.bar - b, hold = Math.max(d, toBar) * beat + 0.15, when = t + (b - b0) * beat + s.nth * GLASS.roll + Math.random() * 0.01;
     const vc = voice(m, when, hold + 1.4, { vol: GLASS.level }), r = strike(ctx, vc.out, when, midi, v * rnd(0.93, 1.07), hold);
     vc.srcs.push(...r.srcs);
   }
@@ -1071,7 +1073,7 @@ function buildGraph() {
      answers itself, and what the room gives back is music like the rest, under the music's volume */
   {
     const room = ctx.createConvolver(), back = gainTo(GLASS.wet, bus.music.in), door = biq('highpass', GLASS.floor, 0.5, room), [beats, again, level] = GLASS.echo;
-    room.buffer = vault(ctx); room.connect(back);
+    room.buffer = vault(ctx); room.connect(back); warm(ctx, SCORES[GLASS.piece].notes);
     const echo = ctx.createDelay(2), fb = gainTo(again, echo), eg = gainTo(level, room); echo.delayTime.value = beats * 60 / SCORES[GLASS.piece].bpm;
     door.connect(echo); echo.connect(fb); echo.connect(eg); eg.connect(bus.music.in);
     MOODS.glass.in.connect(door);
