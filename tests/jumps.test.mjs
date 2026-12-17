@@ -20,7 +20,9 @@ try {
   t.check('an unknown jump shows the list and says so', !lost.started && /nowhere/.test(lost.said), JSON.stringify(lost));
 
   await page.goto(game.url + '?jump=warden');
-  await page.waitForFunction(() => window.G && G.step && G.started, null, { timeout: 120000 });
+  /* (and until the sound has arrived: main.js asks for it without waiting, and since the glass's piano, Session 3284, it comes later
+     than the game does. A check that read it at once was flaky: the critic, 17 Dec 2026) */
+  await page.waitForFunction(() => window.G && G.step && G.started && G.sound, null, { timeout: 120000 });
   const w = await page.evaluate(() => {
     G.manual = true; G.testing = true; G.noDraw = true; G.run(60, 1 / 30);
     const p = G.player, f = G.foes.find((x) => x.id === 'warden');
