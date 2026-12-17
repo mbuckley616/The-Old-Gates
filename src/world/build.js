@@ -1099,8 +1099,51 @@ function ruin(scene) {
   crate(M, s.x - 6, s.z + 9, 0.42, 0.3); barrel(M, s.x - 5, s.z + 10.2); barrel(M, s.x + 5.4, s.z + 11, 0.9);
   for (let i = 0; i < 12; i++) { const a = 0.55 + i * 0.19, x = s.x + Math.cos(a) * 16, z = s.z + Math.sin(a) * 16, y = H(x, z); if (i === 5 || i === 6) continue; M.at(x, y, z, R.range(0, 3)).ink(C.woodD, SURF.wood).drum(0, -0.3, 0, 0.14, 0.04, R.range(2, 2.5), 5, false); Z.circle(x, z, 0.2, y - 1, y + 2); }
   banner(M, s.x + 2.2, s.z + 5.2, 4.2, 0.3, 0x3a3a34);
+  lookout(M, s, gy);
   out.chests.push({ id: 'ruin', x: s.x - 1.2, z: s.z - 1.6, yaw: 0.3, loot: [['strongbox', 1]], gold: 34 });
   scene.add(M.mesh('ruin'));
+}
+
+/* The outlaws' lookout (Session 3288; the plan's 2.7, "routes at the watchtower that pay"). From the south wall's top, which
+   the stump and the leap over the breach reach (Session 3249), a climb goes on up inside the tower: two stages of rough
+   timber on posts, each a jump and a pull above the last (1.5 m up, a metre across), to a loft of planks laid across the
+   north-east corner on beams in the walls, and from it the north wall's tops: 9 m, and the tallest piece, 11.5 m, with the
+   outlaws' pennant on it, seen from the road. The loft and the tops are a view over the east of the vale, a launch for
+   the glide, and a ledge to fall from (a fall from the top hurts; the roll saves some of it). In the tower's own frame
+   (turned 0.3, as its walls): x east, z south, heights over `gy`. First guesses, all of them */
+export const LOOKOUT = { stages: [[2.6, 2.4, 0.75, 0.6, 4.9], [2.4, 0.2, 0.75, 0.6, 6.4]], loft: [2.3, -2.7, 1.7, 1.3, 7.9], top: [3.07, -4.6, 11.5] };
+function lookout(M, s, gy) {
+  const R = rng('lookout'), c = Math.cos(0.3), sn = Math.sin(0.3), W = (lx, lz) => [s.x + lx * c + lz * sn, s.z - lx * sn + lz * c];
+  const post = (lx, lz, top) => { M.ink(C.woodD, SURF.wood, 0.1).box(lx, (top - 0.6) / 2, lz, 0.1, (top + 0.6) / 2, 0.1, R.range(-0.2, 0.2)); const [x, z] = W(lx, lz); Z.circle(x, z, 0.12, gy - 1, gy + top - 0.12); };
+  const deck = (lx, lz, hx, hz, top, posts) => {
+    M.at(s.x, gy, s.z, 0.3);
+    /* bearers along x under the planks, the planks across them along z, a little uneven in length and shade */
+    for (const o of [-hz * 0.7, hz * 0.7]) M.ink(C.woodD, SURF.wood, 0.1).box(lx, top - 0.2, lz + o, hx + 0.08, 0.08, 0.09);
+    const n = Math.round(hx * 2 / 0.3);
+    for (let i = 0; i < n; i++) { const w = hx * 2 / n, px = lx - hx + w * (i + 0.5); M.ink(R.pick([C.wood, 0x5e4229, 0x735236]), SURF.wood, 0.12).box(px, top - 0.05, lz + R.range(-0.04, 0.04), w / 2 - 0.012, 0.05, hz + R.range(-0.05, 0.03)); }
+    if (posts) for (const [a, b] of posts) post(lx + a * (hx - 0.12), lz + b * (hz - 0.12), top - 0.1);
+    const [x, z] = W(lx, lz); Z.floor(x, z, hx, hz, 0.3, gy + top); Z.box(x, z, hx, hz, 0.3, gy + top - 0.28, gy + top);
+  };
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+  for (const [lx, lz, hx, hz, top] of LOOKOUT.stages) {
+    deck(lx, lz, hx, hz, top, corners);
+    /* a rail between the posts at about half height, on the two sides, so a stage reads as built and not stacked */
+    M.ink(C.woodD, SURF.wood, 0.1).box(lx, top * 0.45, lz - hz + 0.12, hx, 0.05, 0.05).box(lx, top * 0.45, lz + hz - 0.12, hx, 0.05, 0.05);
+  }
+  /* the loft: its beams run into the east wall and rest on one post at its open corner */
+  const [lx, lz, hx, hz, top] = LOOKOUT.loft;
+  deck(lx, lz, hx, hz, top, [[-1, 1]]);
+  M.ink(C.woodD, SURF.wood, 0.1).box(lx + 0.3, top - 0.34, lz - hz * 0.7, hx + 0.3, 0.1, 0.11).box(lx + 0.3, top - 0.34, lz + hz * 0.7, hx + 0.3, 0.1, 0.11);
+  /* on it, what a lookout keeps: a cask, a crate, a coil of rope, a blanket; in the corners, out of the way up */
+  const on = (ax, az) => [lx + ax, lz + az];
+  { const [a, b] = on(1.25, -0.9); M.ink(C.wood, SURF.wood).drum(a, top, b, 0.28, 0.3, 0.7, 9, true); M.ink(C.iron).drum(a, top + 0.15, b, 0.305, 0.305, 0.04, 9, false).drum(a, top + 0.55, b, 0.3, 0.3, 0.04, 9, false); const [x, z] = W(a, b); Z.circle(x, z, 0.32, gy + top - 0.5, gy + top + 0.75); }
+  { const [a, b] = on(1.2, 0.75); M.ink(C.wood, SURF.wood).box(a, top + 0.3, b, 0.3, 0.3, 0.3, 0.2); M.ink(C.woodD, SURF.wood).box(a, top + 0.61, b, 0.31, 0.02, 0.31, 0.2); const [x, z] = W(a, b); Z.box(x, z, 0.3, 0.3, 0.5, gy + top - 0.5, gy + top + 0.62); }
+  { const [a, b] = on(-1.1, -0.85); M.ink(0x8a7a58, SURF.cloth).drum(a, top, b, 0.26, 0.22, 0.09, 10, true).drum(a, top + 0.09, b, 0.22, 0.2, 0.07, 10, true); }
+  { const [a, b] = on(0.2, -1.0); M.ink(0x6b5f4a, SURF.cloth).box(a, top + 0.04, b, 0.55, 0.04, 0.3, 0.1); }
+  /* the pennant on the tallest piece of wall: grey cloth on a pole lashed to its outer face, out of the way of the top */
+  const [px, pz, py] = LOOKOUT.top, qx = px + 0.9, qz = pz - 0.7;
+  M.ink(C.woodD, SURF.wood).drum(qx, py - 1.6, qz, 0.06, 0.045, 4.2, 6); M.ink(0x8a7a58, SURF.cloth).box(qx, py - 0.9, qz + 0.04, 0.08, 0.06, 0.08).box(qx, py - 0.2, qz + 0.04, 0.08, 0.06, 0.08);
+  M.ink(0x3a3a34, SURF.cloth).cloth([qx, py + 2.5, qz - 0.02], [qx - 1.2, py + 2.32, qz - 0.02], [qx - 1.05, py + 1.95, qz - 0.02], [qx, py + 1.8, qz - 0.02], 1);
 }
 
 function camp(scene) {
