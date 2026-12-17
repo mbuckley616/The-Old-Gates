@@ -109,6 +109,8 @@ crypt, one for what a playtest finds. Each room gets its own jump link.
   half the health and does half the damage of the dungeon's, and once down stays down, so dying sends you back to
   the slab with what you cleared still cleared. With a bow, three shots land before the first one reaches you.
   Links: `?jump=crypt-hall`, `?jump=crypt-hall-bow`.
+- One hint more since Session 3294, a draft: *Walk to what fell out to pick it up*, after the chest is opened. What
+  a chest holds is thrown onto the floor now and is yours when you walk to it.
 - The fight's hints, also drafts: *Lock on* · *Strike* (bow: *Draw, and let go to shoot*; staff: *Gather, and let
   go to cast*; wand: *Cast*) · *Guard* · *Roll clear* (when the two come) · *Drink from your flask* (the first time
   your health has dropped by a third).

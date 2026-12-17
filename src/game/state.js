@@ -162,7 +162,7 @@ const fresh = (make = {}) => {
       gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
       spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
     },
-    w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null },
+    w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null, drops: [] },
   };
 };
 export const S = fresh();
@@ -189,6 +189,14 @@ export function take(id, n = 1) {
   S.c.inv[i][1] -= n; if (S.c.inv[i][1] <= 0) { S.c.inv.splice(i, 1); let worn = false; for (const s in S.c.equip) if (S.c.equip[s] === id) { S.c.equip[s] = null; worn = true; } recalc(worn); }
   G.emit('inv'); return true;
 }
+/* How prized a thing is, 0 to 3: common, fine, rare, prized (Michael, 17 Dec 2026: what lies on the ground and the
+   chest that held it should show "type and rarity"; Session 3294). By what it is worth unless it says otherwise (`rare`
+   on its row), and anything a quest wants is prized. The lines between them (20, 80, 200) are first guesses */
+export const RARITY = ['common', 'fine', 'rare', 'prized'];
+export const rarity = (id) => { const it = ITEMS[id]; return !it ? 0 : it.rare !== undefined ? it.rare : it.type === 'quest' ? 3 : it.value >= 200 ? 3 : it.value >= 80 ? 2 : it.value >= 20 ? 1 : 0; };
+/* what lies on the ground is the world's (game/drops.js): a row put down, and a row taken up by its key */
+export function drop(d) { S.w.drops.push(d); }
+export function lift(k) { const i = S.w.drops.findIndex((q) => q.k === k); return i < 0 ? null : S.w.drops.splice(i, 1)[0]; }
 export function earn(n, quiet) { S.c.gold += n; if (!quiet && n > 0) { G.emit('note', n + ' gold', 'gain'); say('coin'); } G.emit('inv'); }
 export function pay(n) { if (S.c.gold < n) return false; S.c.gold -= n; say('coin'); G.emit('inv'); return true; }
 const SLOT = { weapon: 'weapon', shield: 'shield', torch: 'shield', body: 'body', head: 'head', hands: 'hands', legs: 'legs', charm: 'charm' };

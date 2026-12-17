@@ -12,6 +12,8 @@ const seen = { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0, yaw
 const coming = () => G.foes.filter((f) => !f.dead && f.zone === 'crypt' && f.ai === 'fight'), hand = () => (ITEMS[S.c.equip.weapon] || {}).hand || 'steel';
 const STRIKE = { steel: ['Left click', 'RB', 'Strike'], bow: ['Hold left click', 'Hold RB', 'Draw, and let go to shoot'], staff: ['Hold left click', 'Hold RB', 'Gather, and let go to cast'], wand: ['Left click', 'RB', 'Cast'] };
 const strike = (i) => (STRIKE[hand()] || STRIKE.steel)[i];
+/* whether anything lies on the crypt's floor waiting to be picked up */
+const lying = () => (S.w.drops || []).some((d) => d.zone === 'crypt');
 const LINES = [
   /* the fight's, first: they outrank where you stand. The flask is shown the first time your health has dropped */
   { id: 'flask', key: 'R', pad: 'Y', say: 'Drink from your flask', when: (p) => p.hp < p.hpMax * 0.7 && p.flasks > 0, done: (p) => p.flasks < p.flaskMax },
@@ -24,6 +26,8 @@ const LINES = [
   { id: 'run', key: 'Shift', pad: 'L3', say: 'Hold to run', when: (p) => p.pos.z < -5.5 && p.pos.z > -11.6, done: () => seen.ran > 0.6 },
   { id: 'jump', key: 'Space', pad: 'A', say: 'Jump the gap', when: (p) => p.pos.z < -11.6 && p.pos.z > -16.1, done: (p) => p.pos.z < -16.1 && p.pos.y > 1.1 && p.grounded },
   { id: 'climb', key: 'Space', pad: 'A', say: 'Jump at the ledge to climb it', when: (p) => p.pos.z < -16.1 && p.pos.z > -19.1 && p.pos.y > 1.1, done: (p) => p.pos.z < -19 && p.pos.y > 2.1 && p.grounded },
+  /* what a chest held lies where it fell until you go to it (game/drops.js; Session 3294). A draft, as all of these are */
+  { id: 'gather', key: 'W A S D', pad: 'LS', say: 'Walk to what fell out to pick it up', when: () => lying(), done: () => { if (lying()) seen.fell = 1; return !!seen.fell && !lying(); } },
   { id: 'cap', key: 'I', pad: 'View', say: 'Open your pack and put the cap on', when: () => count('leather_cap') > 0 && !S.c.equip.head, done: () => !!S.c.equip.head },
   { id: 'torch', key: 'I', pad: 'View', say: 'It is dark ahead. A torch goes in your other hand', when: (p) => count('torch') > 0 && S.c.equip.shield !== 'torch' && p.pos.z < -35.5 && p.pos.z > -42, done: (p) => S.c.equip.shield === 'torch' || p.pos.z < -43 },
 ];
@@ -32,7 +36,7 @@ export const Tutor = {
   line: null,
   /* a new waking: every line may be shown again (a new game, a jump); dying does not call this */
   init() { G.on('hit', (att, tgt) => { if (att === G.player && tgt.team === 'foe') seen.hits++; }); },
-  reset() { done.clear(); Object.assign(seen, { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0 }); this.line = null; },
+  reset() { done.clear(); Object.assign(seen, { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0, fell: 0 }); this.line = null; },
   update(dt) {
     const p = G.player, on = G.zone === 'crypt' && G.control && !G.cinematic && !p.dead;
     if (!on) { if (this.line) { this.line = null; G.hud.teach(''); } seen.yaw = G.cam.yaw; seen.x = p.pos.x; seen.z = p.pos.z; return; }

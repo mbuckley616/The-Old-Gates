@@ -13,7 +13,7 @@ import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
 import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
-import { S, give, earn, flag } from '../game/state.js';
+import { S, flag } from '../game/state.js';
 import { SITES, HALL, tierAt } from '../world/layout.js';
 import { CRYPT } from '../world/crypt.js';
 import { U } from '../render/shared.js';
@@ -402,8 +402,11 @@ export class Foe extends Actor {
     /* one of the herd dropping sends the rest off, as one of them hurt does */
     if (this.k.prey) for (const o of G.foes) if (o !== this && o.type === this.type && o.zone === this.zone && this.dist(o) < 20) o.aggro(true);
     const R = rng('drop:' + this.id + ':' + S.w.day), k = this.k;
-    if (k.gold && k.gold[1]) earn(R.int(k.gold[0], k.gold[1]));
-    for (const [id, p, n] of k.loot || []) if (R.chance(p)) give(id, n || 1);
+    /* what it carried falls round it and lies there (game/drops.js; his note of 17 Dec 2026): the same rolls as ever, off
+       the same stream, but nothing goes to your pack until you walk to it */
+    const gold = k.gold && k.gold[1] ? R.int(k.gold[0], k.gold[1]) : 0, loot = [];
+    for (const [id, p, n] of k.loot || []) if (R.chance(p)) loot.push([id, n || 1]);
+    if (gold || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold, loot, wait: 0.25 });
     if (this.unique) S.w.dead[this.id] = true;
     say(k.dies || (this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death'), this.pos);
     if (this.boss) { G.emit('banner', 'The Keeper is Down', 'The way to the ring is open'); G.hitstop = 0.5; G.cam.shake(0.8); }

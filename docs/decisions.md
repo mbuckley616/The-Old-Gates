@@ -6,6 +6,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Loot that drops, and chests that show what they are (2026-12-17, in chat)
+**Michael:** "One thing I am noticing and would like to address sooner rather than later - chests and loot. I wonder
+if we could have items actually 'drop' on the ground and have different meshes to represent their type and rarity,
+like in Kingdom Hearts. Having items immediately snap to your inventory is not my preference here. They should pop
+out when a chest opens / an enemy is killed, and you should have to walk over (or at least near) them to collect
+them. Also, for the chests - they are pretty barebones, which is fine, but they don't show any sort of cavity when
+opened. Also, I believe we only have one style of chest so far, so nothing denotes rarity or quality of contents
+inside."
+
+Done from it: Session 3294 (what a chest holds or an enemy carried is thrown onto the ground, each thing with a
+shape for what it is and a light for how prized it is, and is picked up by walking near it; jump `loot`) and Session
+3295 (chests are hollow, and of four kinds by the best thing in them). The sessions' guesses, his to change: four
+steps of rarity by what a thing is worth, with anything a quest wants in the top one; pale, green, blue and gold
+for them; things come to you from 1.6 m; an enemy's drop lies two days. The game he named was taken as the idea
+only: every shape and colour here was made for this one.
+
 ### Waking in the crypt, through your own eyes (2026-12-17, in chat)
 **Michael:** "On the opening after jumping off the ledge, the camera faces the ceiling, from the perspective of the
 player lying on the stone slab. But the player is already visibly standing, and does not move. That doesn't make

@@ -292,16 +292,26 @@ try {
     /* what is in it (Session 3276): the chest's gifts, the box's torch and the box nothing points at; and the one line at
        the foot of the screen, which is there when a thing is wanted and gone when it is done */
     const { equip } = await import('/src/game/state.js'), T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), has = () => G.S.c.inv.filter((q) => /cap|bread|torch|draught/.test(q[0])).map((q) => q.join('')).join() + ' ' + G.S.c.gold;
-    const open = (x, y, z) => { p.pos.set(x, y, z); G.run(70, 1 / 30); const l = G.prompt && G.prompt.label; G.tap('interact'); G.run(40, 1 / 30); return l; };
+    const open = (x, y, z) => { p.pos.set(x, y, z); G.run(70, 1 / 30); const l = G.prompt && G.prompt.label; G.tap('interact'); G.run(12, 1 / 30); return l; };
     G.jump('crypt-slab'); G.run(340, 1 / 30); out.lines = [T()]; for (let i = 0; i < 20; i++) { G.cam.yaw += 0.08; G.run(1, 1 / 30); } out.lines.push(T());
-    G.jump('crypt-offering'); G.run(40, 1 / 30); out.things = [has(), open(2.3, 3, -33), has(), T()];
-    equip('leather_cap'); G.run(4, 1 / 30); out.things.push(T(), open(-2.4, 3, -31.6), open(7.6, 3.6, -57.3), has());
+    /* what a chest holds is thrown out and lies there (Session 3294; his note of 17 Dec 2026): none of it is yours until you
+       walk to it, the line at the foot of the screen says so, it is the world's meanwhile (the ground is made again
+       from the world's row, as a load makes it), and near it, it comes to you. `walk` goes to each thing lying in turn */
+    const lies = () => G.S.w.drops.map((d) => d.id + d.n).join(), walk = () => { for (const d of [...G.S.w.drops]) { p.pos.set(d.x, d.y, d.z); G.run(50, 1 / 30); } G.run(20, 1 / 30); };
+    G.jump('crypt-offering'); G.run(40, 1 / 30); out.things = [has(), open(2.3, 3, -33)];
+    p.pos.set(-2.4, 3, -31.6); G.run(70, 1 / 30); out.fell = [lies(), has(), T(), G.Drops.live.length].join(' | '); G.Drops.sync(); out.fell += ' | ' + G.Drops.live.length + ' ' + G.Drops.live.every((e) => e.d.zone === 'crypt');
+    walk(); out.things.push(has(), T());
+    equip('leather_cap'); G.run(4, 1 / 30); out.things.push(T(), open(-2.4, 3, -31.6)); walk(); out.things.push(open(7.6, 3.6, -57.3)); walk(); out.things.push(has());
+    /* and each chest is the kind its best thing makes it (Session 3295), hollow under a lid that lifts */
+    out.kinds = G.chests.map((c) => c.def.id + ':' + c.def.kind).sort().join();
     return out;
   });
   t.check('the crypt: you wake on the slab through your own eyes and stand by it with the game in your hands, its rooms are walked from the stair to the door, and the door opens onto the hill',
     cr.woke === 'crypt,true,true,true false,true,true,true false,false' && cr.door === '6,true,Push the door open,0,true' && cr.hill === 'vale,6,540,true,true,true,false', JSON.stringify(cr));
-  t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; the chest, the box and the hidden box give what they hold',
-    cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24', JSON.stringify([cr.lines, cr.things]));
+  t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
+    cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
+    && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
+    && cr.kinds === 'crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,ledge:bound,nave:gilt,ruin:reliquary,tor:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */

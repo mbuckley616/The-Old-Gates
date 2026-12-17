@@ -1,0 +1,233 @@
+// What falls and lies (Michael, 17 Dec 2026: "I wonder if we could have items actually 'drop' on the ground and have
+// different meshes to represent their type and rarity ... Having items immediately snap to your inventory is not my
+// preference here. They should pop out when a chest opens / an enemy is killed, and you should have to walk over (or at
+// least near) them to collect them"; Session 3294). Nothing a chest holds or a body carried goes to your pack by
+// itself any more. It is thrown out onto the ground (`Drops.spill`), lies there turning, and is yours when you come
+// near: within PULL it comes to you, and at REACH it is taken, by the game's own `give` and `earn`.
+//
+// What lies is the world's, and is kept with it: a row of `S.w.drops` each, written the moment it is thrown (so a chest
+// opened and a game left at once loses nothing) by the named changes `drop` and `lift` (state.js). A row is
+// { k, id, n, x, y, z, zone, day }: `k` is of place and index (`chest:<id>:<i>`, `foe:<id>:<day>:<i>`), `id` an item's or
+// 'gold', and x, y, z where it came to rest, which a seeded stream of its key chose. How it gets there (the arc, the
+// hop, the turning, the coming to you) is drawn and no more.
+//
+// What it looks like is by what it is (SHAPES: a thing for the hand is itself, a thing to wear is itself off a body,
+// and the rest are small things of their own: a coin, a flask, a loaf, a pouch ...), and how prized it is by its light
+// (TIER, by `rarity` in state.js): a ring on the ground under it in that colour, and over the two best a beam.
+import { G, say } from './ctx.js';
+import { S, ITEMS, give, earn, drop, lift, rarity, shapeOf, pieceOf } from './state.js';
+import { Zones } from '../world/collide.js';
+import { heldItem, wornPiece } from '../actors/rig.js';
+import { Mesher, SURF } from '../world/kit.js';
+import { rng } from '../core/util.js';
+
+/* `wait`: how long after it is thrown a thing shows (a chest's lid is opening), and `stagger` between one and the next.
+   `fly` seconds in the air, over an arc of `arc` metres, then one hop (`hop`: seconds, metres). From a chest it lands
+   `far` metres out, in a fan of `fan` radians either side of the chest's front; from a body, `ring` metres from it, any
+   way. It hangs `hover` over the ground, bobbing `bob`, turning `turn` radians a second. `rest` seconds after it lands
+   it can be had: within `pull` metres it comes to you, from `speed[0]` to `speed[1]` metres a second, and within `reach`
+   it is taken. `coins`: what one coin of each size is worth, and `most` the most coins one purse is thrown as. `keep`:
+   the most things left lying in a world, and `days` how long what a body dropped lies (what a chest held lies for
+   good). `seen`: how far off one is drawn. First guesses, all of them. */
+export const DROP = { wait: 0.3, stagger: 0.07, fly: 0.62, arc: [0.9, 1.4], hop: [0.24, 0.16], far: [1.5, 2.8], fan: 1.3, ring: [0.7, 1.7], hover: 0.3, bob: 0.05, turn: 1.5,
+  rest: 0.7, pull: 1.6, reach: 0.6, speed: [2.5, 11], coins: [20, 5, 1], most: 8, keep: 60, days: 2, seen: 70 };
+/* the light of each rarity: its colour as it goes into bloom (kept low: ten times this is a flat blob), how strong the
+   ring is, and how tall a beam stands over it. Coins have their own, and no rarity */
+export const TIER = [
+  { name: 'common', c: [0.62, 0.58, 0.5], ring: 0.5, beam: 0 },
+  { name: 'fine', c: [0.2, 0.85, 0.34], ring: 0.9, beam: 0 },
+  { name: 'rare', c: [0.22, 0.5, 1.3], ring: 1, beam: 1.5 },
+  { name: 'prized', c: [1.3, 0.78, 0.18], ring: 1, beam: 2.4 },
+];
+const COIN = { c: [0.9, 0.62, 0.16], ring: 0.45, beam: 0 };
+const BLADES = ['rusty', 'sword', 'longsword', 'dagger', 'greatsword'];
+
+// ---- what each looks like
+const protos = {}, V3 = THREE.Vector3, _box = new THREE.Box3(), _v = new V3(), _c = new V3();
+const flip = new THREE.Matrix4().makeRotationX(Math.PI), edge = [new THREE.Matrix4().makeRotationX(Math.PI / 2), new THREE.Matrix4().makeRotationX(-Math.PI / 2)];
+/* the small things, each made once about its own middle and copied after (a copy shares its shape and its stuff) */
+const SHAPES = {
+  /* a coin stood on its edge, so that turning it shows its face and then its rim: three sizes */
+  coin(M, r = 0.085, t = 0.014) { for (const m of edge) { M.m.copy(m); M.ink(0xd9a534, SURF.gilt, 0.03).drum(0, 0, 0, r, r, t, 14, true); M.ink(0xf0c452, SURF.gilt, 0.02).drum(0, t, 0, r * 0.62, r * 0.5, t * 0.6, 10, true); } },
+  coin5(M) { SHAPES.coin(M, 0.12, 0.018); },
+  coin20(M) { SHAPES.coin(M, 0.16, 0.024); for (const m of edge) { M.m.copy(m); M.ink(0xa02a22, SURF.plain, 0.02).drum(0, 0.036, 0, 0.036, 0.014, 0.016, 6, true); } },
+  /* a stoppered flask: red for a draught, green for a tonic */
+  flask(M, hex = 0xa8302a) {
+    M.ink(hex, SURF.plain, 0.04).drum(0, -0.13, 0, 0.07, 0.09, 0.03, 8, false).drum(0, -0.1, 0, 0.09, 0.09, 0.09, 8, false).drum(0, -0.01, 0, 0.09, 0.035, 0.06, 8, false);
+    M.ink(0x9fb0a8, SURF.plain, 0.03).drum(0, 0.05, 0, 0.035, 0.035, 0.06, 8, false).drum(0, 0.11, 0, 0.046, 0.046, 0.012, 8, true);
+    M.ink(0x8a6a44, SURF.wood, 0.05).drum(0, 0.12, 0, 0.03, 0.034, 0.035, 6, true);
+    M.m.copy(flip); M.ink(hex, SURF.plain, 0.04).drum(0, 0.13, 0, 0.07, 0.07, 0.001, 8, true);
+  },
+  tonic(M) { SHAPES.flask(M, 0x3f8f4a); },
+  /* a round loaf, scored */
+  loaf(M) { M.ink(0xb27a3a, SURF.plain, 0.08).drum(0, -0.06, 0, 0.11, 0.15, 0.05, 9, false).drum(0, -0.01, 0, 0.15, 0.1, 0.06, 9, true); M.ink(0xe2c48a, SURF.plain, 0.04).box(0, 0.052, 0, 0.09, 0.004, 0.012, 0.5).box(0, 0.052, 0, 0.09, 0.004, 0.012, -0.6); M.m.copy(flip); M.ink(0x8f5f2c, SURF.plain, 0.06).drum(0, 0.06, 0, 0.11, 0.11, 0.001, 9, true); },
+  /* a cut of meat on its bone */
+  haunch(M) { M.ink(0x8f3a30, SURF.plain, 0.08).log(0.02, 0, 0, 0.075, 0.1, 8); M.ink(0x6f2a24, SURF.plain, 0.06).log(0.13, 0, 0, 0.05, 0.02, 8); M.ink(0xe9e2cf, SURF.plain, 0.03).log(-0.14, 0, 0, 0.02, 0.07, 6).log(-0.21, 0, 0, 0.034, 0.014, 6); },
+  /* food tied in a cloth */
+  bundle(M) { M.ink(0xcbbd98, SURF.plain, 0.06).drum(0, -0.09, 0, 0.09, 0.12, 0.07, 8, false).drum(0, -0.02, 0, 0.12, 0.05, 0.08, 8, false); M.ink(0xb9a981, SURF.plain, 0.05).drum(0, 0.06, 0, 0.03, 0.085, 0.06, 6, true); M.ink(0x6a4a2c, SURF.plain, 0.04).drum(0, 0.045, 0, 0.052, 0.052, 0.02, 6, false); M.m.copy(flip); M.ink(0xb9a981, SURF.plain, 0.05).drum(0, 0.09, 0, 0.09, 0.09, 0.001, 8, true); },
+  /* a leather pouch, drawn shut */
+  pouch(M) { M.ink(0x7a5836, SURF.plain, 0.07).drum(0, -0.1, 0, 0.08, 0.115, 0.08, 8, false).drum(0, -0.02, 0, 0.115, 0.05, 0.08, 8, false); M.ink(0x2e2118, SURF.plain, 0.03).drum(0, 0.058, 0, 0.055, 0.055, 0.018, 6, false); M.ink(0x8a6642, SURF.plain, 0.06).drum(0, 0.074, 0, 0.045, 0.08, 0.04, 6, true); M.m.copy(flip); M.ink(0x5f4429, SURF.plain, 0.05).drum(0, 0.1, 0, 0.08, 0.08, 0.001, 8, true); },
+  /* a hide rolled and tied */
+  hide(M) { M.ink(0x6f6a62, SURF.plain, 0.09).log(0, 0, 0, 0.075, 0.17, 9); M.ink(0xb9ad98, SURF.plain, 0.05).log(0, 0, 0, 0.05, 0.176, 8); M.ink(0x3a2a1a, SURF.plain, 0.03).log(-0.08, 0, 0, 0.08, 0.012, 9).log(0.08, 0, 0, 0.08, 0.012, 9); },
+  /* a tusk */
+  tusk(M) { M.ink(0xe6dcc2, SURF.plain, 0.04).drum(0, -0.12, 0, 0.045, 0.03, 0.12, 6, false).drum(0.012, 0, 0, 0.03, 0, 0.14, 6, false); M.m.copy(flip); M.ink(0x8a7a5a, SURF.plain, 0.04).drum(0, 0.12, 0, 0.045, 0.045, 0.001, 6, true); },
+  /* an ember: a shard that burns */
+  ember(M) { M.ink(0xff7a28, SURF.ember, 0).drum(0, 0, 0, 0.065, 0, 0.13, 5, false); M.m.copy(flip); M.drum(0, 0, 0, 0.065, 0, 0.09, 5, false); },
+  /* a sprig of moonwort */
+  herb(M) { M.ink(0x5a8054, SURF.plain, 0.1).box(0, 0, 0, 0.012, 0.15, 0.012); for (let i = 0; i < 5; i++) { const a = i * 1.257; M.ink(0x7c9c74, SURF.plain, 0.12).box(Math.cos(a) * 0.08, -0.1 + i * 0.03, Math.sin(a) * 0.08, 0.075, 0.007, 0.04, -a); } M.ink(0xdfe9ff, SURF.plain, 0).drum(0, 0.13, 0, 0.018, 0.06, 0.05, 6, true); },
+  /* a book, shut */
+  book(M) { M.ink(0x5a2b28, SURF.plain, 0.05).box(0, 0.032, 0, 0.115, 0.008, 0.155).box(0, -0.032, 0, 0.115, 0.008, 0.155).box(-0.11, 0, 0, 0.008, 0.03, 0.155); M.ink(0xe4d9bb, SURF.plain, 0.04).box(0.004, 0, 0, 0.1, 0.024, 0.145); M.ink(0xc9a040, SURF.gilt, 0.02).box(0, 0.041, 0, 0.05, 0.002, 0.07); },
+  /* a charm on its cord */
+  charm(M) { for (const m of edge) { M.m.copy(m); M.ink(0x8f6a3a, SURF.gilt, 0.04).drum(0, 0, 0, 0.075, 0.075, 0.012, 10, true); M.ink(0x4a9a8a, SURF.plain, 0.03).drum(0, 0.012, 0, 0.03, 0.018, 0.012, 6, true); } M.m.identity(); M.ink(0x8f6a3a, SURF.gilt, 0.04).box(0, 0.095, 0, 0.022, 0.022, 0.008); M.ink(0x3a2a1a, SURF.plain, 0.03).box(0, 0.16, 0, 0.006, 0.05, 0.006); },
+  /* a paper rolled and sealed: something a quest wants */
+  scroll(M) { M.ink(0xe6dcc0, SURF.plain, 0.04).log(0, 0, 0, 0.045, 0.15, 8); M.ink(0x6a4a2c, SURF.wood, 0.05).log(-0.165, 0, 0, 0.055, 0.018, 8).log(0.165, 0, 0, 0.055, 0.018, 8); M.ink(0xa02a22, SURF.plain, 0.03).box(0, 0, 0.046, 0.03, 0.03, 0.008); },
+  /* a strongbox: a small iron-bound box of its own */
+  casket(M) { M.ink(0x4a3524, SURF.wood, 0.06).box(0, -0.02, 0, 0.15, 0.08, 0.1); M.ink(0x56402b, SURF.wood, 0.06).box(0, 0.075, 0, 0.155, 0.018, 0.105); M.ink(0x2c2c30, SURF.plain, 0.04).box(-0.09, 0, 0, 0.018, 0.1, 0.108).box(0.09, 0, 0, 0.018, 0.1, 0.108); M.ink(0xb38d30, SURF.gilt, 0.02).box(0, 0.02, -0.104, 0.025, 0.03, 0.008); },
+};
+/* which of them an item is, when it is not a thing for the hand or to wear */
+const BY_ID = { draught: 'flask', tonic: 'tonic', bread: 'loaf', venison: 'haunch', boar_meat: 'haunch', wolf_pelt: 'hide', deer_hide: 'hide', boar_tusk: 'tusk', ember: 'ember', strongbox: 'casket' };
+const BY_TYPE = { potion: 'flask', food: 'bundle', herb: 'herb', book: 'book', charm: 'charm', quest: 'scroll', misc: 'pouch', ammo: 'pouch' };
+function small(kind) {
+  if (!protos[kind]) { const M = new Mesher(31); M.at(0, 0, 0); SHAPES[kind](M); const m = M.mesh('drop-' + kind); m.castShadow = false; m.receiveShadow = false; protos[kind] = m; }
+  return protos[kind].clone();
+}
+/* a thing's own shape, about its own middle and no bigger than `fit` metres: [what is drawn, half its height, whether its shape is its own to throw away] */
+function fitted(m, fit) {
+  const hold = new THREE.Group(); m.updateMatrixWorld(true); _box.setFromObject(m); _box.getSize(_v); _box.getCenter(_c);
+  const s = Math.min(1, fit / Math.max(_v.x, _v.y, _v.z, 0.01)); m.matrixAutoUpdate = true; m.position.sub(_c); hold.add(m); hold.scale.setScalar(s);
+  return [hold, _v.y * s / 2];
+}
+function shape(d) {
+  if (d.id === 'gold') return [small(d.n >= DROP.coins[0] ? 'coin20' : d.n >= DROP.coins[1] ? 'coin5' : 'coin'), d.n >= DROP.coins[0] ? 0.16 : d.n >= DROP.coins[1] ? 0.12 : 0.085, false];
+  const it = ITEMS[d.id], held = shapeOf(it), piece = !held && G.player ? pieceOf(it, G.player.base) : null;
+  if (d.id === 'arrow') { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = heldItem('arrow'); a.rotation.set(Math.PI / 2, 0, (i - 1) * 0.16); a.position.x = (i - 1) * 0.05; g.add(a); } return [...fitted(g, 0.8), false]; }
+  if (held) { const m = heldItem(held); m.rotation.x = BLADES.includes(held) ? -Math.PI / 2 : Math.PI / 2; m.rotation.z = 0.16; return [...fitted(m, 1.05), false]; }
+  if (piece) { const m = wornPiece(piece.spec, piece.slot); if (m) return [...fitted(m, 0.55), true]; }
+  const kind = BY_ID[d.id] || BY_TYPE[it && it.type] || 'pouch';
+  return [small(kind), kind === 'flask' || kind === 'tonic' || kind === 'herb' ? 0.15 : 0.1, false];
+}
+/* the lights: one ring's shape and one beam's for all of them, and stuff by colour */
+let ringG = null, beamG = null, beamT = null; const mats = {};
+function light(c, k, tex) {
+  const key = c.join() + k + (tex ? 'b' : ''); if (mats[key]) return mats[key];
+  return (mats[key] = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(c[0] * k, c[1] * k, c[2] * k), map: tex || null, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+}
+function lights(g, tier) {
+  if (!ringG) {
+    ringG = new THREE.RingGeometry(0.19, 0.245, 30); ringG.rotateX(-Math.PI / 2);
+    const cv = document.createElement('canvas'); cv.width = 32; cv.height = 128; const x = cv.getContext('2d'), up = x.createLinearGradient(0, 128, 0, 0); up.addColorStop(0, 'rgba(255,255,255,.9)'); up.addColorStop(0.35, 'rgba(255,255,255,.35)'); up.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = up; x.fillRect(0, 0, 32, 128); x.globalCompositeOperation = 'destination-in'; const across = x.createLinearGradient(0, 0, 32, 0); across.addColorStop(0, 'rgba(0,0,0,0)'); across.addColorStop(0.5, 'rgba(0,0,0,1)'); across.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = across; x.fillRect(0, 0, 32, 128);
+    beamT = new THREE.CanvasTexture(cv); beamG = new THREE.PlaneGeometry(0.3, 1); beamG.translate(0, 0.5, 0);
+  }
+  const ring = new THREE.Mesh(ringG, light(tier.c, tier.ring)); ring.renderOrder = 4; g.add(ring);
+  let beam = null;
+  if (tier.beam) { beam = new THREE.Group(); for (const a of [0, Math.PI / 2]) { const q = new THREE.Mesh(beamG, light(tier.c, 0.55, beamT)); q.rotation.y = a; q.scale.y = tier.beam; q.renderOrder = 4; beam.add(q); } g.add(beam); }
+  return [ring, beam];
+}
+
+// ---- the things themselves
+const live = []; let goldSum = 0, goldT = 0;
+const tierOf = (d) => (d.id === 'gold' ? COIN : TIER[rarity(d.id)] || TIER[0]);
+function make(d, from, wait) {
+  const g = new THREE.Group(), spin = new THREE.Group(), tier = tierOf(d), [m, half, own] = shape(d), [ring, beam] = lights(g, tier);
+  spin.add(m); g.add(spin); g.position.set(d.x, d.y, d.z); G.scene.add(g);
+  const e = { d, g, spin, m, own, ring, beam, tier, half, from: from || null, t: from ? -wait : DROP.fly + DROP.hop[0] + DROP.rest, pull: 0, arc: 1, x: d.x, y: d.y, z: d.z, ph: (d.x * 7.3 + d.z * 3.1) % 6.283 };
+  place(e, 0); g.visible = false; live.push(e); return e;
+}
+function unmake(e) { G.scene.remove(e.g); if (e.own) e.m.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); }
+/* where it is drawn at this moment of its life: waiting, in the air, hopping, or hanging where it lies */
+function place(e, dt) {
+  const d = e.d, T = DROP.fly, H = DROP.hop, top = d.y + DROP.hover + e.half;
+  let x = e.x, z = e.z, y = top, k = 1;
+  if (e.from && e.t < T) {
+    const u = Math.max(0, e.t) / T; x = e.from.x + (d.x - e.from.x) * u; z = e.from.z + (d.z - e.from.z) * u; y = e.from.y + (top - e.from.y) * u + e.arc * 4 * u * (1 - u); k = Math.min(1, 0.35 + u * 1.3); e.spin.rotation.y += dt * 11; e.spin.rotation.x = (1 - u) * 1.4;
+  } else if (e.from && e.t < T + H[0]) { const u = (e.t - T) / H[0]; y = top + H[1] * 4 * u * (1 - u); e.spin.rotation.x = 0; e.spin.rotation.y += dt * 5; }
+  else { y = top + Math.sin(G.t * 2.1 + e.ph) * DROP.bob * (1 - e.pull); e.spin.rotation.x = 0; e.spin.rotation.y += dt * DROP.turn * (1 + 5 * e.pull); if (e.pull) y = e.y; }
+  e.spin.position.set(x - d.x, y - d.y, z - d.z); e.spin.scale.setScalar(k * (1 - 0.45 * e.pull));
+  /* its light stays on the ground where it will lie, and comes up as it lands */
+  const lit = e.from ? Math.min(1, Math.max(0, (e.t - T * 0.6) / (T * 0.5))) : 1, s = (1 + Math.sin(G.t * 3 + e.ph) * 0.08) * lit * (1 - e.pull);
+  e.ring.position.y = 0.04; e.ring.scale.setScalar(Math.max(0.001, s)); if (e.beam) { e.beam.position.y = 0.04; e.beam.scale.set(lit * (1 - e.pull), Math.max(0.001, lit * (1 - e.pull)), lit * (1 - e.pull)); }
+}
+/* gold is thrown as coins: as few as make it up, and never more than `most` (the smallest are put together until it is) */
+function coins(n) {
+  const out = []; for (const v of DROP.coins) while (n >= v) { out.push(v); n -= v; }
+  while (out.length > DROP.most) { const a = out.pop(); out[out.length - 1] += a; }
+  return out;
+}
+
+export const Drops = {
+  live,
+  /* what a chest held or a body carried, thrown out from (x, y, z): `o.loot` as [[id, n]], `o.gold` a sum, `o.yaw` the
+     way a chest faces (without one it goes every way), `o.up` how far over the ground it starts, `o.wait` seconds
+     before the first shows. Every one of them is the world's from this moment */
+  spill(key, x, y, z, zone, o = {}) {
+    const things = [...(o.loot || []).filter((q) => ITEMS[q[0]] && q[1] > 0).map(([id, n]) => [id, n]), ...coins(o.gold || 0).map((v) => ['gold', v])];
+    if (!things.length) return [];
+    while (S.w.drops.some((q) => q.k === key + ':0')) key += '+';
+    const R = rng('spill:' + key), zn = Zones[zone], chest = o.yaw !== undefined, out = [];
+    things.forEach(([id, n], i) => {
+      /* a chest throws them forward in a fan, each to its own part of it; a body lets them fall round it */
+      const a = chest ? o.yaw + ((i + 0.5) / things.length * 2 - 1) * DROP.fan + R.range(-0.12, 0.12) : R.range(0, Math.PI * 2);
+      let far = chest ? R.range(DROP.far[0], DROP.far[1]) : R.range(DROP.ring[0], DROP.ring[1]), rx = x, rz = z, ry = y;
+      for (let tries = 0; tries < 5; tries++, far *= 0.62) {
+        const tx = x - Math.sin(a) * far, tz = z - Math.cos(a) * far, ty = zn.groundAt(tx, tz, y + 1.2);
+        /* not into a wall, not off an edge, not up onto something */
+        if (zn.blocked(tx, ty + 0.5, tz, 0.22) || Math.abs(ty - y) > 1.3) continue;
+        rx = tx; rz = tz; ry = ty; break;
+      }
+      if (zone === 'vale' && ry < 0) ry = 0;                    // on the water, not under it
+      const d = { k: key + ':' + i, id, n, x: +rx.toFixed(2), y: +ry.toFixed(2), z: +rz.toFixed(2), zone, day: S.w.day };
+      drop(d);
+      const e = make(d, new V3(x, y + (o.up === undefined ? 0.6 : o.up), z), (o.wait || 0) + i * DROP.stagger); e.arc = R.range(DROP.arc[0], DROP.arc[1]); out.push(e);
+    });
+    /* a world holds only so much on its ground: past `keep`, the oldest of what bodies dropped goes first */
+    for (let over = S.w.drops.length - DROP.keep; over > 0; over--) { const old = S.w.drops.find((q) => q.k.startsWith('foe:')); if (!old) break; this.forget(old.k); }
+    return out;
+  },
+  forget(k) { lift(k); const i = live.findIndex((e) => e.d.k === k); if (i >= 0) { unmake(live[i]); live.splice(i, 1); } },
+  /* the ground as the world's row has it: on a load, a new game, a change of zone or a rest. What a body dropped
+     more than `days` ago is gone */
+  sync() {
+    for (const e of live) unmake(e); live.length = 0; goldSum = 0; goldT = 0;
+    if (!S.w.drops) return;
+    for (const d of [...S.w.drops]) { if (d.k.startsWith('foe:') && S.w.day - d.day >= DROP.days) { lift(d.k); continue; } if (ITEMS[d.id] || d.id === 'gold') make(d); else lift(d.k); }
+  },
+  /* taken: into the pack or the purse by the game's own changes, with its light let go as sparks */
+  take(e) {
+    const d = lift(e.d.k), i = live.indexOf(e); if (i >= 0) live.splice(i, 1); unmake(e); if (!d) return;
+    _v.set(e.x, e.y, e.z); G.fx.burst(_v, e.tier.c, 10, 1.6, 0.05);
+    if (d.id === 'gold') { earn(d.n, true); say('coin', _v); goldSum += d.n; goldT = 0.4; } else give(d.id, d.n);
+    G.emit('save');
+  },
+  /* everything lying within `r` metres of you taken at once: for a check, and for a run that measures something else */
+  gather(r = 1e9) { const p = G.player; for (const e of [...live]) if (e.d.zone === G.zone && Math.hypot(e.d.x - p.pos.x, e.d.z - p.pos.z) <= r) this.take(e); if (goldSum) { G.emit('note', goldSum + ' gold', 'gain'); goldSum = 0; goldT = 0; } },
+  update(dt) {
+    const p = G.player, can = G.started && p && !p.dead && !G.opening;
+    /* coins taken close together are told as one sum */
+    if (goldT > 0 && (goldT -= dt) <= 0 && goldSum) { G.emit('note', goldSum + ' gold', 'gain'); goldSum = 0; }
+    for (let i = live.length - 1; i >= 0; i--) {
+      const e = live[i], d = e.d;
+      if (d.zone !== G.zone) { e.g.visible = false; continue; }
+      const far = p ? Math.hypot(d.x - p.pos.x, d.z - p.pos.z) : 0;
+      if (far > DROP.seen && !e.from) { e.g.visible = false; continue; }
+      const was = e.t; e.t += dt; e.g.visible = e.t >= 0;
+      if (was < 0 && e.t >= 0) say('swing_light', e.g.position, 0.25);
+      if (was < DROP.fly && e.t >= DROP.fly && e.from) say(d.id === 'gold' ? 'coin' : 'step_stone', e.g.position, 0.3);
+      /* landed and settled, it comes to one who is near, and is theirs when it reaches them */
+      if (can && e.t >= DROP.fly + DROP.hop[0] + DROP.rest) {
+        const py = p.pos.y + 0.9;
+        if (!e.pull) { if (far < DROP.pull && Math.abs(d.y - p.pos.y) < 2.2) { e.pull = 0.001; e.y = d.y + DROP.hover + e.half; } }
+        if (e.pull) {
+          e.pull = Math.min(1, e.pull + dt * 2.6);
+          const dx = p.pos.x - e.x, dy = py - e.y, dz = p.pos.z - e.z, l = Math.hypot(dx, dy, dz) || 1e-4, step = Math.min(l, (DROP.speed[0] + (DROP.speed[1] - DROP.speed[0]) * e.pull) * dt);
+          e.x += dx / l * step; e.y += dy / l * step; e.z += dz / l * step;
+          if (l - step < DROP.reach) { this.take(e); continue; }
+        }
+      }
+      place(e, dt);
+    }
+  },
+};
+/* a body that falls lets go of what it carried (actors/foes.js says so on the bus, and knows nothing of this) */
+G.on('spill', (key, o) => Drops.spill(key, o.x, o.y, o.z, o.zone, o));   /* the bus carries four things: where and what go as one */
+G.Drops = Drops;

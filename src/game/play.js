@@ -7,7 +7,7 @@ import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
 import { Zones, setZone } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
-import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle } from './state.js';
+import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
 import { Shots } from './shots.js';
@@ -16,6 +16,8 @@ import { spawnFoes } from '../actors/foes.js';
 import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
 import { Tutor } from './tutor.js';
+import { Drops, TIER } from './drops.js';
+import { KINDS, buildChest } from '../world/chests.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -47,17 +49,20 @@ export const after = (sec, fn) => timers.push({ t: sec, fn });
 const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === G.zone && f.dist(p) < r); };
 
 // ---- things in the world you can open or gather
+/* A chest shows what it is worth before it is opened (his note of 17 Dec 2026; Session 3295): the best thing in it
+   says which of the four it is, and a heavy purse alone makes it a bound one (`fat`) or a gilt one (`rich`). First guesses */
+const PURSE = { fat: 40, rich: 120 };
+export const chestKind = (d) => KINDS[Math.max(0, d.gold >= PURSE.rich ? 2 : d.gold >= PURSE.fat ? 1 : 0, ...(d.loot || []).map(([id]) => rarity(id)))];
 function buildProps() {
   const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, loot: [['leather_jerkin', 1], ['draught', 1]], gold: 40 }];
   for (const d of defs) {
     d.tier = tierAt(d.zone, d.x, d.z); const y = Zones[d.zone].groundAt(d.x, d.z, 1e9) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `up`: it stands on something; `small`: a box, not a chest */
-    let M = new Mesher(7); M.at(0, 0, 0).ink(0x5a3e24, SURF.wood).box(0, 0.2, 0, 0.5, 0.2, 0.3, 0, 0.8); M.ink(0x2c2c30).box(-0.32, 0.2, 0, 0.04, 0.21, 0.31).box(0.32, 0.2, 0, 0.04, 0.21, 0.31).box(0, 0.33, -0.31, 0.06, 0.06, 0.02);
-    g.add(M.mesh('chest'));
-    M = new Mesher(8); M.at(0, 0, 0).ink(0x6a4a2c, SURF.wood).box(0, 0.06, -0.3, 0.52, 0.06, 0.31, 0, 0.9); M.ink(0x2c2c30).box(-0.32, 0.06, -0.3, 0.04, 0.07, 0.32).box(0.32, 0.06, -0.3, 0.04, 0.07, 0.32); M.ink(0xb38d30).box(0, 0.03, -0.62, 0.05, 0.05, 0.015);
-    const lid = M.mesh('lid'); lid.matrixAutoUpdate = true; lid.position.set(0, 0.4, 0.3); g.add(lid);
+    /* which of the four chests it is (world/chests.js): by the best of what it holds, or as its place says (`kind`) */
+    d.kind = d.kind || chestKind(d); const [body, lid] = buildChest(d.kind); g.add(body, lid);
     G.scene.add(g); Zones[d.zone].box(d.x, d.z, 0.55 * sc, 0.36 * sc, d.yaw, y - 1, y + 0.6 * sc);
     chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
   }
+  G.chests = chests;                                    // for the console and a check
   for (const h of G.built.herbs) {
     const M = new Mesher(9); M.at(h.x, h.y, h.z, h.x).ink(0x5a8054, 0, 0.1).box(0, 0.11, 0, 0.014, 0.12, 0.014);
     for (let i = 0; i < 5; i++) { const a = i * 1.257; M.ink(0x7c9c74, 0, 0.12).box(Math.cos(a) * 0.09, 0.035 + i * 0.012, Math.sin(a) * 0.09, 0.085, 0.008, 0.045, -a); }
@@ -71,6 +76,7 @@ function buildProps() {
 function syncProps() {
   for (const c of chests) { c.open = !!S.w.taken['chest:' + c.def.id]; c.k = c.open ? 1 : 0; c.lid.rotation.x = c.k * 1.9; c.group.visible = c.zone === G.zone; }
   for (const h of herbs) { const t = S.w.taken['herb:' + h.def.id]; h.taken = t !== undefined && S.w.day - t < 3; h.mesh.visible = !h.taken && G.zone === 'vale'; }
+  Drops.sync();
 }
 
 function scan() {
@@ -88,7 +94,11 @@ function use(it) {
   if (it.type === 'talk') startTalk(it.npc.talkId, it.npc);
   else if (it.type === 'chest') {
     const c = it.c; c.open = true; S.w.taken['chest:' + c.def.id] = true; say('chest', p.pos);
-    after(0.4, () => { for (const [id, n] of c.def.loot || []) give(id, n); if (c.def.gold) earn(c.def.gold); G.emit('save'); });
+    /* and its own light comes out of it as the lid lifts */
+    G.fx.burst(_a.set(c.def.x, c.group.position.y + 0.4 * (c.def.small ? 0.66 : 1), c.def.z), TIER[KINDS.indexOf(c.def.kind)].c, 14 + 8 * KINDS.indexOf(c.def.kind), 2.2, 0.06);
+    /* what it holds is thrown out before it as the lid comes up, and lies there to be walked to (game/drops.js) */
+    const sc = c.def.small ? 0.66 : 1, y = c.group.position.y;
+    Drops.spill('chest:' + c.def.id, c.def.x, y, c.def.z, c.zone, { loot: c.def.loot, gold: c.def.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
   } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give('moonwort'); }
   else {
     const s = it.s;
@@ -414,6 +424,7 @@ export const Play = {
     if (fade.v !== fade.to) { const s = Math.sign(fade.to - fade.v); fade.v += s * fade.rate * real; if ((fade.to - fade.v) * s <= 0) { fade.v = fade.to; const f = fade.then; fade.then = null; if (f) f(); } }
     post.uFade.value = fade.v;
     if (waking) rise(dt);
+    Drops.update(dt);
     hurt = Math.max(0, hurt - real * 1.6); post.uHurt.value = Math.max(hurt * 0.75, G.started && !p.dead && p.hp < p.hpMax * 0.3 ? 0.22 + Math.sin(G.t * 5) * 0.06 : 0);
     post.uDeath.value = damp(post.uDeath.value, p.dead ? 1 : 0, p.dead ? 1.2 : 6, real);
     post.uExposure.value = damp(post.uExposure.value, G.zone === 'vale' ? 1.0 : 1.22, 2, real);
