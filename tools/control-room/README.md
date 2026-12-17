@@ -1,7 +1,7 @@
 # The control room
 
 Michael's desk for this game, on his phone: what waits on him, each thing with a button; the build and its jump-ins; the
-plan by stage; the team. He asked for it on 8 Dec 2026 (his 1C: "i still want a control room absolutely"), new and smaller
+plan by stage; the story plan and the writers' room; the team. He asked for it on 8 Dec 2026 (his 1C: "i still want a control room absolutely"), new and smaller
 than the old game's.
 
 - `index.html` is the whole page. It is published as a private artifact of his, "Old Gates Control Room II":
@@ -49,7 +49,8 @@ Leave out: how it was built or measured, the session's own history and correctio
 not changed, and a build number for something already live. That is the devlog's. One card asks one thing.
 
 ## Who writes it (his tap, 8 Dec 2026)
-The critic once a day, and each builder at the start and end of its run. CLAUDE.md, "The control room", says what each
+The critic once a day, each builder at the start and end of its run, and the writers' room each session (its one
+question, the *Story* tab and its own row under *Team*; his word of 17 Dec 2026). CLAUDE.md, "The control room", says what each
 reads and writes; a local session does both when he asks. No routine is on yet, and until one is nothing reads his taps but
 a local session.
 
@@ -60,8 +61,9 @@ a local session.
 | `meta/state` | whoever wrote last | `by`, `synced_at`, and `carry`, one line shown under the title |
 | `meta/switchon` | a local session | `steps` (`status` done, yours, todo; `text`; `note`): what is left before the team is on. Deleted once it is |
 | `meta/report` | the critic | `title`, `lines`, `url`, `at`: its last report, in three lines |
-| `team/<lane>` | each lane, its own `lastRun`; a local session the rest | `order`, `role`, `takes`, `state` (on, off), `schedule`, `prompt`, `lastRun` (`at`, `did`, `next`, `pr`) |
-| `decisions/<issue number>` | the lane that asks; the critic for one left without | `status` pending, `from` (places, systems, critic, local), `asked`, `title`, `question`, `more`, `options` (`key`, `label`, `note`, `recommended`), `links`, `kind: 'blocker'` for something stalled |
+| `meta/story` | the writers' room, each session, written whole | the *Story* tab (Session 3286): `sentence`, `sentenceNote`; `made` (`title`, `status` approved, built, yours, draft, next, later; `note`, `url`); `next`, `nextNote`; `room` (`name`, `seat`, `line`), `about`; `sessions` (`n`, `title`, `at`, `came`, `url`) |
+| `team/<lane>` | each lane, its own `lastRun`; a local session the rest | `order`, `role`, `takes`, `state` (on, off, asked: it runs when he asks), `schedule`, `prompt`, `lastRun` (`at`, `did`, `next`, `pr`) |
+| `decisions/<issue number>` (the writers' room: `decisions/writers-<n>`) | the lane that asks; the critic for one left without | `status` pending, `from` (places, systems, critic, writers, local), `asked`, `title`, `question`, `more`, `options` (`key`, `label`, `note`, `recommended`), `links`, `kind: 'blocker'` for something stalled |
 | `merges/pr<number>` | the lane that holds it | `status` ready, `kind` (hold, pipeline), `pr`, `sha` (a pipeline one: the commit he approves), `title`, `why`, `more`, `url`, `links`, `asked` |
 | `looks/<session>-<name>` | the lane that built it; the critic, three at most | `status` new, `from`, `session`, `at`, `title`, `what`, `try`, `ask`, `more`, `url`, `open` (the link's words), `links` |
 | `notes/<id>` | the page | `text`, `at`, `status` new, `from` |

@@ -4,7 +4,29 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Pending
 
+### The writers' room: what comes to him (asked 2026-12-16; on the control room since 2026-12-17)
+The one choice left of the room's proposal (`docs/team/writers-room.md`, choice 2). Card `writers-approves`.
+- **A.** The big things: the one-page story, the ten beats, each main character with five sample lines, each
+  region's sheet. Lines inside an approved sheet do not come one at a time; he corrects any he dislikes when he
+  plays. *Recommended.* It changes the rule that nobody writes a line but him.
+- **B.** Every name and line, as now.
+
+### The writers' room: when it meets (2026-12-17)
+Its prompt is written (`docs/team/writers.md`) and he has not read it; nothing is scheduled. Card `writers-schedule`.
+- **A.** When he asks, as now. *Recommended until he has read the prompt and seen one more session.*
+- **B.** Three sessions a week, as the proposal said, on the prompt as written.
+- **C.** Once a week.
+
 ## Answered
+
+### The writers' room, made a standing part of the team (2026-12-17, in chat)
+**Michael:** "Beyond that, I'd like to cement the writers room we established earlier, and incorporate that into the
+control room if we have not already done so."
+
+Done from it: Session 3286. The room is a fourth lane, `writers`, with a prompt (`docs/team/writers.md`), and the
+control room has a *Story* tab, a row for the room under *Team* and its questions under *Your move*. The session's
+reading, not his words: "cement" makes the room standing; it does not switch a schedule on, because no routine runs
+on a prompt he has not read. The two questions above are what is left.
 
 ### The weapons on the glass, raised and spread (2026-12-17, in chat)
 **Michael:** "I'd ask that we also raise the weapons onto marble pedestals of some sort in the glass intro, and

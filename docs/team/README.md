@@ -19,10 +19,18 @@ changed the prompts and CLAUDE.md to match (`docs/decisions.md`).
 
 [claude-md.md](claude-md.md) lists what CLAUDE.md had to say for these to work, and what Session 3162 wrote in its place.
 
-**Proposed, not on:** a writers' room of five, [writers-room.md](writers-room.md) (Session 3265, at his ask of 16 Dec
-2026). He liked the five, who have names and pasts since Session 3269: Ruth, Edmund, Rosa, Derek and Nina. Nothing of it
-is scheduled, and the rule on who writes lines is unchanged until he answers the choice left: what he approves. Its
-first session was run by hand at his word (Session 3270); what it made is in `docs/story/`.
+**A fourth lane since 17 Dec 2026: the writers' room** (his words: "I'd like to cement the writers room we established
+earlier, and incorporate that into the control room"; Session 3286). Five writers with names and pasts, Ruth, Edmund,
+Rosa, Derek and Nina, who take one question about the story a session and bring him one choice.
+
+| Lane | Prompt | Takes | Runs |
+|---|---|---|---|
+| Writers' room | [writers.md](writers.md); the five and the method in [writers-room.md](writers-room.md) | the story plan in `docs/story/`: one question a session, one card to him | when he asks; not scheduled, and no routine is switched on until he has read its prompt |
+
+It writes `docs/story/` and nothing else of the game. Nothing it makes is the story until he approves it, and the rule
+on who writes a line of talk is unchanged until he answers what he approves. Its first two sessions were run by hand
+on 16 Dec (Sessions 3270 and 3271). On the control room it has the *Story* tab, a row under *Team* and one card a
+session.
 
 ## How they are made
 CLAUDE.md already holds what every routine shares ("A routine's run": the freeze, overlap, numbering, one branch and one
