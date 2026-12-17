@@ -57,6 +57,14 @@ Pictures: [the look](opening/6-the-look.jpg), [the build](opening/7-the-build.jp
 - There is no face to choose yet, and no people: the four peoples (call C4) would be a sixth row.
 - Nothing in the game changes a look afterwards.
 
+## The stands (Session 3285; his note of 17 Dec 2026)
+"Raise the weapons onto marble pedestals of some sort in the glass intro, and separate them a bit more." The four
+no longer lie on the glass. Each hangs upright a hand over a waist-high stand of white marble, turning slowly: the
+sword point down, the bow, the staff and the wand. The stands are on an arc before where you first stand, 2.4 m
+apart where the things lay 1.7 m apart, each with the gold ring round its foot, and a pale light of their own. A
+stand is solid: you walk round it. When one thing is taken the other three go, and the four stands stay, empty.
+Pictures: [the stands](opening/8-the-stands.jpg), [near one](opening/9-a-stand-near.jpg).
+
 ## The music (Session 3284; his request of 16 Dec 2026)
 "Very atmospheric Piano notes with a lot of echo/reverb. Something slow, deliberate, somber, haunting." A piano plays
 Erik Satie's Gymnopédie No. 2 (1888, "slow and sad"; public domain) for as long as you are on the glass, in a long

@@ -6,6 +6,13 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The weapons on the glass, raised and spread (2026-12-17, in chat)
+**Michael:** "I'd ask that we also raise the weapons onto marble pedestals of some sort in the glass intro, and
+separate them a bit more."
+
+Done from it: Session 3285. Four stands of white marble on an arc, 2.4 m apart (the things lay 1.7 m apart); each
+thing hangs upright over its own. That they hang and turn, and are not laid on the marble, is the session's guess.
+
 ### Which piano plays on the glass (2026-12-17, in chat)
 He heard Gymnopédie No. 2 on two pianos: one made in code, and recorded notes of a real piano through the same echo.
 
