@@ -6,6 +6,43 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Fifteen answers tapped on the control room (2026-12-16, 04:42 to 04:43 UTC), recorded by the critic
+**How they came.** Fifteen of the local builder's cards, each tapped with its letter and no note. Nobody had written
+them here by 17 Dec, 17:00 UTC (36 hours): the local lane runs only when he starts it. Recorded by the critic's run of
+17 Dec under "Michael's answers" (an answer a day old). The cards are set `done`; nothing is built from them yet.
+
+Michael: **A**, "Yes, with that name and line" (a jump-in to see the keeper give the fight up, card `decisions/aisle-jump`). The option's note: "The Warden, from the aisle", with a bow, the keeper roused.
+
+Michael: **A**, "All as picked" (a level at a bed only, card `decisions/bed-level`). The option's note: "You have grown: sleep in a bed, and the level is yours"; "the next is earned, and waits on a bed"; pay Nessa and the night passes, and at the bed itself with "Sleep" once the room is built.
+
+Michael: **A**, "In the inn, by Nessa" (the skills book's jump-in, card `decisions/book-jump-line`). The option's note: "In the Hammer and Sheaf, one rise short of a level. Jump once and Acrobatics rises; take a bed from Nessa and the level is yours. K opens the book: ten skills, five major and five minor."
+
+Michael: **B**, "The top of the watchtower's north wall" (where "A drop to roll from" stands, card `decisions/drop-place`). The option's note: A level stone top, 9.1 metres sheer over grass, the outlaws gone. Your name and line as they stand.
+
+Michael: **A**, "Yes, with that name and line" (a jump-in to see the Brand go cold, card `decisions/embers-scarce`). The option's note: "The Brand, nearly cold", outside the North Door with the ring opened.
+
+Michael: **A**, "Lower it to 1.7" (should a held shot be worth less, card `decisions/held-shot`). The option's note: The full draw and the gathered cast alike. One session, then measured again; lands on green with a card.
+
+Michael: **A**, "As built" (can you hide again from a foe that knows you, card `decisions/hide-again`). The option's note: Once it knows you, only distance loses it.
+
+Michael: **A**, "All as picked" (the chest at the inn, card `decisions/inn-chest`). The option's note: "Open the chest"; "The chest"; "In the chest" and "In your pack"; yours for good after one paid night.
+
+Michael: **A**, "Yes, after the five" (should a foe find its way round what stands before it, card `decisions/lead-round`). The option's note: One session of the local builder's. It lands on green with a card.
+
+Michael: **A**, "It draws off, whole" (a foe shot at the end of its leash, card `decisions/leash-end`). The option's note: Home, whole within about a second, and not turned by a shot from that place. The same as a foe that cannot reach you.
+
+Michael: **A**, "All as picked" (locks: the words, and what is locked first, card `decisions/lock-words`). The option's note: "Lockpick"; "Pick the lock"; no line of help; no skill for locks.
+
+Michael: **A**, "Yes, with that name and line" (a jump-in to see the dead hurry, card `decisions/nave-bow-jump`). The option's note: "The nave, with a bow", the nearest of the Uncleared roused.
+
+Michael: **A**, "An eleventh skill, "Sneak"" (is Sneak a skill in the book, card `decisions/sneak-skill`). The option's note: With that line; no perks yet. Lines that count the skills come to you first.
+
+Michael: **A**, "Every foe that fights by hand" (who hurries at one who shoots from beyond their blows, card `decisions/who-hurries`). The option's note: The chief and his band with the dead.
+
+Michael: **A**, "As built: one in three for both" (embers: the true count, and the Wraiths, card `decisions/wraith-embers`). The option's note: The Uncleared and the Wraiths alike. A clearing leaves 6.5.
+
+*Owed from them:* to the local builder, every one that changes the game. The drop's new place may be the `tower-top`
+jump of Session 3288, which stands there already.
 ### The whole story in ten beats: is this its shape? (asked 2026-12-17 by the writers' room, session 3; answered that day on the control room)
 Acts II and III cut to fit eight regions (`docs/story/the-ten-beats.md`; the argument, `docs/story/sessions/003-minutes.md`).
 A, out and home: you sail out with Bram's hammer, able only to break; Aurenne's Prior hands you the means to lock;
