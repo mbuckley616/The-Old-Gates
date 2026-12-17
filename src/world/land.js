@@ -236,6 +236,8 @@ function buildMasks() {
   disc(540, -130, 13, '#006000', 5);
   // the track at the falls, worn (no rock is strewn on it, render/flora.js)
   stroke(TRACK.pts.map(([x, z]) => ({ x, z })), 2.6, '#600000', 1.2);
+  // the tor on the crypt hill (world/build.js, `TOR`): no tree or strewn rock grows through it, and the ground round it is a little worn
+  disc(-10, 603, 13, '#300000', 4);
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
   g.filter = 'none'; g.fillStyle = '#00ff00';
   for (const h of [...HOUSES, ORATORY]) if (h.room) { g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(-h.yaw); g.fillRect(-(h.w / 2 - 0.3), -(h.d / 2 - 0.3), h.w - 0.6, h.d - 0.6); g.restore(); }

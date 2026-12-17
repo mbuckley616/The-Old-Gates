@@ -153,6 +153,12 @@ export const JUMPS = {
     at: facing(-22, -422, -40, -425), setup() { blooded(); } },
   'falls-ledge': { name: 'The ledge between the falls', what: 'Seventy-seven metres up the north wall, by the pool the high fall comes down into, where the track at the falls comes out. A chest; the whole vale below.', hour: 10.5,
     at: facing(-122, -450, -112, -400), setup() { blooded(); } },
+  /* the tor on the crypt hill (Session 3290; world/build.js `TOR`): its foot on the side that faces the crypt, facing its
+     first stack; and its top, facing north over the vale to the gate */
+  'crypt-tor': { name: 'The tor on the crypt hill', what: 'Behind the crypt, the hill’s rock comes through the grass in a tor of stacked slabs. Climb it round to the right, a jump and a pull at each slab, to the top: a chest, and the whole vale over the trees.', hour: 9,
+    at: facing(-12.85, 595.2, -11.51, 598.87), setup() { upTo('out_of_dark', 10); } },
+  'tor-top': { name: 'The top of the tor', what: 'Ten metres over the crown of the crypt hill, on the tor behind the crypt. The vale to the gate one way, the southern hills the other. Step off, and roll as you land.', hour: 9,
+    at: facing(-10.92, 601.63, 60, -436), setup() { upTo('out_of_dark', 10); } },
   /* the water (Session 3267): on the east bank of An Dearg's deep channel north of the bridge, 2.4 m over the water,
      facing across it. A jump in is a splash, and the stroke and its spray are seen from the bank's side */
   swim: { name: 'An Dearg, to swim', what: 'The bank over the deep channel north of the bridge. Run and jump in, and swim: with the sprint held, harder.', hour: 12,
