@@ -1335,9 +1335,75 @@ function rockfall(scene) {
   out.chests.push({ id: 'ledge', ...ROCKFALL.ledge, loot: [['tonic', 2], ['draught', 1]], gold: 45 });
 }
 
+/* The tor on the crypt hill (Session 3290; the plan's 2.7, "routes at the crypt hill that pay"). The hill's crown is
+   broad grass ringed by trees, and from it you saw the trees. South of the crypt, on the crown, the hill's granite comes
+   through: a tor of weathered slabs stacked like pillows, a core and five lesser stacks round it on its north, east and
+   south. Each stack is 1.7 m over the last (a jump and a pull, the pull of 3249), so the way up winds round it clockwise
+   from the side that faces the crypt; the core's top, 9.8 m over the grass, looks over the crown's trees to the whole
+   vale and the gate, and down the far side to the southern hills. A chest lies in the hollow of its top, more than
+   2.1 m from anywhere lower that a body can stand, so it is offered only up there. Each stack's top is a floor and its
+   sides are solid; boulders fallen off it lie round its foot. `at` is the tor's centre and `yaw` its turn; each stack is
+   [x, z (local: + east, + south), half width, half depth, top over `at`'s ground]. First guesses, all of them */
+export const TOR = {
+  at: { x: -10, z: 603 }, yaw: 0.35,
+  stacks: [[0, -4.4, 1.8, 1.5, 1.7], [3.3, -3.1, 1.6, 1.6, 3.4], [4.2, 0.2, 1.5, 1.8, 5.1], [3.2, 3.4, 1.7, 1.5, 6.8], [-0.2, 4.5, 1.8, 1.5, 8.4]],
+  core: [-0.4, 0, 3.1, 3.3, 9.8],
+};
+function tor(scene) {
+  const { at, yaw } = TOR, gy = H(at.x, at.z), c = Math.cos(yaw), sn = Math.sin(yaw), R = rng('tor'), M = new Mesher(97);
+  const W = (lx, lz) => [at.x + lx * c + lz * sn, at.z - lx * sn + lz * c];
+  const greys = [0x8e887a, 0x979081, 0x857f71, 0x9d9686, 0x7f7a6d];   /* granite, warmer than the north wall's grey */
+  const foot = (lx, lz, hx, hz) => { let m = 1e9; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const [x, z] = W(lx + a * hx, lz + b * hz); m = Math.min(m, H(x, z)); } return m - gy - 0.6; };
+  /* one weathered block between b and y: a body with its edges taken off, a thinner slab inset over and under it, so
+     each joint reads as a groove and each block as a pillow */
+  const block = (lx, lz, w, d, b, y, tw, col) => {
+    const e = Math.min(0.16, (y - b) * 0.2);
+    M.ink(col, SURF.plaster, 0.2).box(lx, (y + b) / 2, lz, w, (y - b) / 2 - e, d, tw);
+    M.ink(col, SURF.plaster, 0.2).box(lx, y - e / 2, lz, w - e, e / 2, d - e, tw).box(lx, b + e / 2, lz, w - e, e / 2, d - e, tw);
+  };
+  /* one stack: blocks from its foot to its top, the top one 0.7 to 1 m thick and exactly the floor, those under it thicker,
+     each a little proud or tucked and turned, the lowest spreading a little into the hill */
+  const stack = ([lx, lz, hx, hz, top], last) => {
+    const f = foot(lx, lz, hx, hz); let y = top; M.at(at.x, gy, at.z, yaw);
+    for (let k = 0; y > f; k++) {
+      const t = k === 0 ? R.range(0.7, 1.0) : R.range(0.8, 1.7), b = y - t < f + 0.5 ? f : y - t, down = top - b;
+      const g = k === 0 ? 0 : R.range(-0.25, 0.08) + Math.min(last ? 0.45 : 0.18, down * (last ? 0.07 : 0.03)), ox = k === 0 ? 0 : R.range(-0.25, 0.25), oz = k === 0 ? 0 : R.range(-0.25, 0.25);
+      const w = hx + g, d = hz + g * R.range(0.7, 1.2), tw = k === 0 ? 0 : R.range(-0.14, 0.14);
+      /* under the top, a wide block is split by a joint that runs down the stone, each half its own height and lean */
+      if (k > 0 && Math.max(w, d) > 1.3) {
+        const a = R.range(0.35, 0.65), along = w > d, L = along ? w : d, c0 = -L + a * L, c1 = L - (1 - a) * L, h0 = R.range(-0.12, 0.04), h1 = R.range(-0.12, 0.04);
+        const P = (o) => along ? [lx + ox + o, lz + oz] : [lx + ox, lz + oz + o];
+        { const [x0, z0] = P(c0 - 0.03); block(x0, z0, along ? a * L - 0.03 : w, along ? d : a * L - 0.03, b, y + h0, tw + R.range(-0.05, 0.05), R.pick(greys)); }
+        { const [x1, z1] = P(c1 + 0.03); block(x1, z1, along ? (1 - a) * L - 0.03 : w + R.range(-0.1, 0.05), along ? d + R.range(-0.1, 0.05) : (1 - a) * L - 0.03, b, y + h1, tw + R.range(-0.05, 0.05), R.pick(greys)); }
+      } else block(lx + ox, lz + oz, w, d, b, y, tw, R.pick(greys));
+      y = b;
+    }
+    /* moss and lichen on the top, kept off the edges you pull over */
+    for (let i = 0; i < 2 + (last ? 3 : 0); i++) M.ink(R.pick([0x6f7d4a, 0x7c8a52, 0xa3a274]), SURF.plaster, 0.2).box(lx + R.range(-hx, hx) * 0.55, top + 0.012, lz + R.range(-hz, hz) * 0.55, R.range(0.2, 0.5), 0.015, R.range(0.15, 0.4), R.range(-0.5, 0.5));
+    const [x, z] = W(lx, lz); Z.floor(x, z, hx, hz, yaw, gy + top); Z.box(x, z, hx, hz, yaw, gy + f - 1, gy + top);
+    /* the core spreads toward its foot, and what it spreads is solid too */
+    if (last) Z.box(x, z, hx + 0.35, hz + 0.35, yaw, gy + f - 1, gy + top - 3);
+  };
+  for (const s of TOR.stacks) stack(s, false);
+  stack(TOR.core, true);
+  /* the clitter: blocks that have come off it, lying about its foot on its west and south, where no stack stands */
+  for (let i = 0; i < 11; i++) {
+    const a = R.range(1.9, 4.5), r = R.range(4.4, 7.5), lx = Math.cos(a) * r, lz = Math.sin(a) * r, [x, z] = W(lx, lz), s = R.range(0.3, 0.75), y = H(x, z);
+    M.at(x, y, z, R.range(0, 6.28)); block(0, 0, s * R.range(1, 1.5), s, -0.2, s * 1.1, R.range(-0.2, 0.2), R.pick(greys));
+    if (s > 0.55) Z.circle(x, z, s, y - 1, y + s * 1.1);
+  }
+  /* on the top: a little cairn of stones at the west edge, out of the way of the last pull, and the chest in the hollow at its middle */
+  const [cl, cz, , , ct] = TOR.core; M.at(at.x, gy, at.z, yaw);
+  for (let i = 0, y = ct; i < 6; i++) { const r = 0.3 - i * 0.04, h = R.range(0.05, 0.08); M.ink(R.pick(greys), SURF.plaster, 0.18).box(cl - 1.8 + R.range(-0.06, 0.06), y + h, cz - 0.9 + R.range(-0.06, 0.06), r * R.range(0.8, 1.1), h, r * R.range(0.6, 0.85), R.range(0, 3)); y += h * 2 - 0.01; }
+  { const [x, z] = W(cl - 1.8, cz - 0.9); Z.circle(x, z, 0.4, gy + ct - 0.5, gy + ct + 1.2); }
+  scene.add(M.mesh('tor'));
+  const [x, z] = W(cl + 0.3, cz - 0.2);
+  out.chests.push({ id: 'tor', x, z, yaw: yaw + Math.PI, loot: [['tonic', 1], ['draught', 1]], gold: 30 });
+}
+
 export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
-  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g);
+  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g); tor(g);
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');
