@@ -385,12 +385,15 @@ export class HumanAnim {
       P.lean = 0; P.crouch = 0; P.head = cr ? 0.62 : 0.75 + 0.25 * lift; P.twist = 0; snap = cr ? 18 : 14;
     } else if (mode === 'air' && s.gesture === 'mantle') {
       /* a ledge being taken (actors/player.js, MANTLE): `s.u` of the way through, its top `s.reach` over the feet. The
-         hands are on the edge and stay there in the world while the body goes up past them: first hung from them with
-         the arms long, then the pull, the elbows bending back and the chest coming over the edge, the right knee drawn
-         up; then the press, the hands under the shoulders pushing down, the back over them and the right foot set on
-         the top; and the last of it stood up off them, the hands let go */
-      const u = clamp(s.u || 0, 0, 1), y = clamp(s.reach || 0, -0.2, 1.95), on = smooth(0.5, 1, u);
-      const pull = smooth(0.05, 0.45, u), press = smooth(0.4, 0.75, u), up = smooth(0.78, 1, u), hold = 1 - smooth(0.82, 0.98, u);
+         hands are on the edge and stay there in the world while the body goes up past them. Caught with the chest at
+         the edge, the arms bent; then the press: the arms straighten under the shoulders, the whole body tips forward
+         over the hands with the hips sinking toward the top, and the right knee comes up to the chest and sets that
+         foot on the top past the edge; then the weight goes onto it, the left leg is brought up after, and the body
+         stands up off the hands as they let go (Session 3283: until then it rose upright with the legs hanging, and
+         read as floating up) */
+      const u = clamp(s.u || 0, 0, 1), y = clamp(s.reach || 0, -0.2, 1.95);
+      const pull = smooth(0.05, 0.4, u), press = smooth(0.3, 0.6, u), up = smooth(0.8, 1, u), hold = 1 - smooth(0.82, 0.98, u);
+      const tip = smooth(0.08, 0.45, u) * (1 - smooth(0.62, 0.97, u));
       /* where the edge is, found once as the ledge is taken: the first ground at the top's height going forward */
       if (this.lastGesture !== 'mantle' || !this.edge) {
         const top = s.y + (s.reach || 0); let d = 0.75;
@@ -398,14 +401,16 @@ export class HumanAnim {
         this.edge = { x: s.x - sy * d, z: s.z - cy * d };
       }
       /* how far ahead of the body the edge is now, the body having gone on toward it */
-      const hz = -Math.max(-0.1, (this.edge.x - s.x) * -sy + (this.edge.z - s.z) * -cy) - 0.04, hx = 0.22 + 0.06 * pull - 0.04 * press;
-      P.rw = hold; P.lw = hold; P.rh.set(hx, Math.max(y, 0.62), hz); P.lh.set(-hx, Math.max(y, 0.62), hz); P.rd.set(0, 0.3, -0.95);
-      P.lean = 0.1 + 0.4 * pull * (1 - press) + 0.85 * press * (1 - up); P.crouch = 0.12 * press * (1 - up); P.head = 0.35 * (1 - pull) - 0.1 * press * (1 - up); P.twist = 0; snap = 22;
+      const ez = -Math.max(-0.1, (this.edge.x - s.x) * -sy + (this.edge.z - s.z) * -cy), hz = ez - 0.06 - 0.06 * press, hx = 0.21 + 0.03 * pull - 0.05 * press;
+      P.rw = hold; P.lw = hold; P.rh.set(hx, Math.max(y, 0.5), hz); P.lh.set(-hx, Math.max(y, 0.5), hz); P.rd.set(0, 0.3, -0.95);
+      pitch = -0.82 * tip; hipsY = HIPY - 0.26 * tip;
+      P.lean = 0.12 + 0.3 * tip; P.crouch = 0.08 * press * (1 - up); P.head = 0.25 * (1 - pull) + 0.55 * tip; P.twist = 0.12 * tip; snap = 24;
       fw = 1 - up; this.fspace = 0;
-      /* the feet hang, the right one coming up to the top as the knee is drawn over it; the left trails */
-      const ry = lerp(0.04, Math.max(y, 0.1), smooth(0.25, 0.7, u));
-      this.f0.set(0.12, ry, lerp(0.06, -0.32, smooth(0.25, 0.7, u)));
-      this.f1.set(-0.1, lerp(0.0, Math.max(y - 0.1, 0.02), smooth(0.55, 0.95, u)), lerp(0.12, 0.05, u));
+      /* the right foot: drawn up along the face of the wall, then over the lip and set on the top past the edge, where it
+         stays as the body comes over it. The left hangs against the wall, a little bent, and comes up last */
+      const knee = smooth(0.18, 0.5, u), over = smooth(0.38, 0.58, u), late = smooth(0.62, 0.92, u);
+      this.f0.set(0.12, lerp(-0.12, Math.max(y, 0) + 0.02, knee), lerp(ez + 0.12, Math.min(ez - 0.18, -0.12), over));
+      this.f1.set(-0.11, lerp(-0.16 + 0.1 * press, Math.max(y, 0) + 0.02, late), lerp(Math.max(ez + 0.1, 0.12), Math.min(ez - 0.1, 0.02), late));
     } else if (mode === 'air') {
       const up = clamp((s.vy || 0) / 6, -1, 1); fw = 1; this.fspace = 0;
       this.f0.set(0.1, 0.2 + up * 0.14, -0.2 - up * 0.06); this.f1.set(-0.1, 0.08 + up * 0.1, 0.14);
