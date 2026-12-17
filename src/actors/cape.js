@@ -29,17 +29,30 @@ export class Cape {
   pin(i, out) { const u = (i / (W - 1)) * 2 - 1; return out.set(u * this.wide * (1 + this.spread * 0.9), 0.2 - 0.035 * u * u, 0.128 - 0.07 * u * u).applyMatrix4(this.rig.bones.chest.matrixWorld); }
   reset() {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { this.pin(i, _p); const k = (j * W + i) * 3; this.p[k] = this.q[k] = _p.x; this.p[k + 1] = this.q[k + 1] = _p.y - j * this.len / (H - 1) * this.scale; this.p[k + 2] = this.q[k + 2] = _p.z; }
-    this.ready = true;
+    this.ready = true; this.pinned = false;
   }
   update(dt, t) {
     const p = this.p, q = this.q, sc = this.scale, b = this.rig.bones, sp = this.spread;
     /* a swimmer's cloak (rig.swim, 0 to 1, from actors/anim.js) floats: it is borne up to the top of the water (y 0), the
        water slows it, and it is kept behind the back as a glider's is. It had hung down through the lying body and come
-       out in front of it (his note of 16 Dec: "cape almost always seems to drape in front of the player") */
+       out in front of it (his note of 16 Dec: "cape almost always seems to drape in front of the player"). It was borne up
+       with all its force under the top of the water and pulled down with all its weight over it, so a point lying at the
+       top was thrown from one to the other each step and the cloth shivered (his note of 17 Dec, "a pulsing/stuttering
+       ... around the cape while swimming in freestyle"): now the lift eases off as a point nears the top, as a float's does; and
+       the rows by the shoulders are borne up less, or with the shoulders under water they were lifted past their own pins
+       and stood up behind the head in a fold */
     const sw = this.rig.swim || 0, back = Math.max(sp, sw), keep = 0.975 - 0.045 * sw;
     this.pin(0, _p);
     if (!this.ready || Math.abs(p[0] - _p.x) + Math.abs(p[2] - _p.z) + Math.abs(p[1] - _p.y) > 3) this.reset();
-    this.acc = Math.min(this.acc + dt, 0.05);
+    /* the cloth steps evenly through each frame: as many steps as 90 a second asks for, each an equal share of it, the
+       pins carried from where the shoulders were a frame ago to where they are now. It stepped 90 times a second against
+       frames that come 60, so a frame held one step or two by turns, each with the pins at the frame's end, and the cloth
+       went on in a beat of short frame, long frame: 4 cm at a hem moving with a swimmer, and it showed as a stutter (his
+       note of 17 Dec on the crawl, "a pulsing/stuttering ... around the cape") */
+    const span = Math.min(Math.max(dt, 0), 0.05), steps = span > 0 ? Math.min(5, Math.ceil(span * 90 - 1e-6)) : 0;
+    const pc = this.pc || (this.pc = new Float32Array(W * 3)), pp = this.pp || (this.pp = new Float32Array(W * 3));
+    for (let i = 0; i < W; i++) { this.pin(i, _p); pc[i * 3] = _p.x; pc[i * 3 + 1] = _p.y; pc[i * 3 + 2] = _p.z; }
+    if (!this.pinned) { pp.set(pc); this.pinned = true; }
     const rv = this.len / (H - 1) * sc, rh = this.wide * 2 / (W - 1) * sc * 1.06;
     _c.setFromMatrixPosition(b.chest.matrixWorld); _h.setFromMatrixPosition(b.hips.matrixWorld);
     const wind = U.uWind.value;
@@ -51,16 +64,18 @@ export class Cape {
        the blade's line is kept under the blade, and eases free beyond that. (His note of 10 Dec on the two-hander: laid
        flat, the blade was half sunk in a cloak that the body holds a hand's breadth off the back) */
     const un = this.under, ux = un ? un.dir[0] : 0, uy = un ? un.dir[1] : 0, ul = Math.hypot(ux, uy) || 1;
-    while (this.acc >= 1 / 90) {
-      const h = 1 / 90; this.acc -= h; const gust = (0.5 + 0.5 * Math.sin(t * 2.3 + p[0] * 0.7)) * wind.z;
+    for (let st = 0; st < steps; st++) {
+      /* a step's length may differ from the last frame's: what the cloth carries on from its last step is scaled to it,
+         and the water's and the air's slowing is by the time, not by the step */
+      const h = span / steps, f = (st + 1) / steps, rk = h / (this.hPrev || h), kp = Math.pow(keep, h * 90) * rk; this.hPrev = h; const gust = (0.5 + 0.5 * Math.sin(t * 2.3 + p[0] * 0.7)) * wind.z;
       for (let k = W; k < this.n; k++) {
-        const a = k * 3, vx = (p[a] - q[a]) * keep, vy = (p[a + 1] - q[a + 1]) * keep, vz = (p[a + 2] - q[a + 2]) * keep;
+        const a = k * 3, vx = (p[a] - q[a]) * kp, vy = (p[a + 1] - q[a + 1]) * kp, vz = (p[a + 2] - q[a + 2]) * kp;
         q[a] = p[a]; q[a + 1] = p[a + 1]; q[a + 2] = p[a + 2];
         const fl = Math.sin(t * 5 + k * 1.3) * 0.5;
-        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * h * h; p[a + 1] += vy + (-13 * (1 - sp * 1.2) * (1 - sw) + sw * (p[a + 1] < 0.02 ? 16 : -9)) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * h * h;
+        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * h * h; p[a + 1] += vy + (-13 * (1 - sp * 1.2) * (1 - sw) + sw * Math.min(16 * Math.min(1, k / (W * H * 0.45)), Math.max(-9, (0.02 - p[a + 1]) * 320))) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * h * h;
       }
       for (let it = 0; it < 3; it++) {
-        for (let i = 0; i < W; i++) { this.pin(i, _p); p[i * 3] = _p.x; p[i * 3 + 1] = _p.y; p[i * 3 + 2] = _p.z; }
+        for (let i = 0; i < W * 3; i++) p[i] = pp[i] + (pc[i] - pp[i]) * f;
         for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
           const k = j * W + i;
           if (j > 0) this.link(k - W, k, rv, j === 1);
@@ -98,6 +113,7 @@ export class Cape {
         }
       }
     }
+    pp.set(pc);
     const g = this.mesh.geometry; g.attributes.position.needsUpdate = true; g.computeVertexNormals();
   }
   link(a, b, rest, firm) {
