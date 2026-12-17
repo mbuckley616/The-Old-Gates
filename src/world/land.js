@@ -142,8 +142,14 @@ export function rawHeight(x, z) {
    First guesses, all of them */
 export const TRACK = {
   w: 2.4, box: [-112, -14, -456, -412],
-  pts: [[-26, -423, 15.5], [-86, -431, 38], [-88, -436.5, 38], [-36, -441.5, 67.5]],
+  pts: [[-26, -423, 15.5], [-86, -431, 38], [-88, -436.5, 38], [-36, -441.5, 67.5], [-49, -448, 70.6]],
   step: { leg: 2, at: 15, len: 4, rise: 3.2 },
+  /* Session 3296 (his verdict on 3289: "the path continues forward uphill, but then dead ends"). The second leg came out
+     facing east into the bank, with the tier behind you. Now its last leg turns back west onto the tier (no bank over it:
+     the tier is its own way on), and `on` is the worn line west along the tier to the chest by the pool, cairns beside it
+     (world/build.js, `rockfall`) */
+  open: [1, 3],
+  on: [[-49, -448], [-64, -449], [-82, -449.5], [-100, -450], [-116, -451.5], [-124, -452.5]],
 };
 /* the track's height at `s` metres along leg i (from its first point) */
 export function trackY(i, s) {
@@ -161,10 +167,10 @@ export function trackAt(i, x, z) {
 }
 function trackCut(h, x, z) {
   const W = TRACK.w, n = TRACK.pts.length - 1;
-  /* the bank first: over the track the face is a wall (the turn, leg 1, has none: the spur is its wall). Under it the
+  /* the bank first: over the track the face is a wall (the turn, leg 1, has none: the spur is its wall; nor the last, onto the tier). Under it the
      face falls away by itself */
   for (let i = 0; i < n; i++) {
-    if (i === 1) continue;
+    if (TRACK.open.includes(i)) continue;
     const t = trackAt(i, x, z); if (!t.beside || t.d <= W || t.d > W + 9) continue;
     h = lerp(h, Math.max(h, trackY(i, t.s) + 2.5 * (t.d - W)), smooth(W + 9, W + 6, t.d));
   }
@@ -235,7 +241,9 @@ function buildMasks() {
   g.filter = 'blur(3px)'; g.fillStyle = '#00ff00'; g.fillRect(X(21), Z(-514), X(99) - X(21), Z(-430) - Z(-514));
   disc(540, -130, 13, '#006000', 5);
   // the track at the falls, worn (no rock is strewn on it, render/flora.js)
-  stroke(TRACK.pts.map(([x, z]) => ({ x, z })), 2.6, '#600000', 1.2);
+  // and on from its top along the tier to the pool, a trodden core down both so the grass gives way (Session 3296)
+  const way = [...TRACK.pts, ...TRACK.on.slice(1)].map(([x, z]) => ({ x, z }));
+  stroke(way, 2.6, '#600000', 1.2); stroke(way, 1.3, '#8c0000', 0.8);
   // the tor on the crypt hill (world/build.js, `TOR`): no tree or strewn rock grows through it, and the ground round it is a little worn
   disc(-10, 603, 13, '#300000', 4);
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
