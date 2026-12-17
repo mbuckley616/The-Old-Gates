@@ -16,7 +16,7 @@ import { spawnFoes } from '../actors/foes.js';
 import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
 import { Tutor } from './tutor.js';
-import { clamp, damp } from '../core/util.js';
+import { clamp, damp, lerp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 // the word cut in the staff in the hand, if a staff is in it; the ward's disc, and how brightly it has just flared
@@ -126,20 +126,57 @@ export function showZone(name) {
   G.sky.setInterior(vale ? null : name === 'crypt' ? G.crypt.light : G.hall.light);
   syncProps();
 }
-/* Waking on the slab (docs/story/the-crypt.md, room 1): the eyes open looking up at the vault from where the head
-   lay, come down to the way out, and then the room is yours, standing beside the slab with what was laid on you in
-   your hands. (The body is not yet seen lying, nor getting up: that is owed, to the bodies.) WAKING is how long each
-   takes, a first guess */
-const WAKING = { up: 2.6, down: 2.4 }, CRYPT_NEXT = 2.5;
+/* Waking on the slab (docs/story/the-crypt.md, room 1), through your own eyes (Michael, 17 Dec 2026: "the camera faces
+   the ceiling, from the perspective of the player lying on the stone slab. But the player is already visibly standing,
+   and does not move. That doesn't make sense. We need to embody the player's POV, and demonstrate them rising from the
+   tomb/coffin"; Session 3293). The view is your head's from the first frame to the last: on your back with the vault
+   over you, your eyes opening, shutting and opening; your head turned to one side and the other; sat up, with the way
+   out before your feet; your legs over the side and the floor coming up; stood beside the slab. Only then does the
+   view draw back out of your head to its place behind you, and your body is drawn from that moment and not before.
+   (A body seen lying and getting up from outside is still owed, to the bodies: nothing in the rig lies down but the dead.)
+   RISE is the head's path: [seconds, where the eyes are, what they look at, how wide the picture], each measured from
+   the slab's middle with north as -z, eased from one to the next. WAKING is the blink (the dark lifts to `peek` in
+   `open` seconds, shuts in `shut`, and lifts for good in `clear`) and how long the view takes to draw back (`out`).
+   All first guesses */
+const WAKING = { open: 0.9, peek: 0.3, shut: 0.35, clear: 1.5, out: 1.3 }, CRYPT_NEXT = 2.5;
+const RISE = [
+  [0.0, [0, 0.82, 0.78], [0, 5.2, 0.45], 62],          // on your back: the vault
+  [2.9, [0, 0.82, 0.78], [0, 5.2, 0.45], 62],
+  [3.9, [0, 0.83, 0.78], [-2.6, 3.4, 0.1], 62],        // the head turned to one side,
+  [5.0, [0, 0.83, 0.78], [2.4, 3.8, -0.1], 62],        // and to the other
+  [5.4, [0, 0.84, 0.76], [1.2, 4.6, -0.4], 62],
+  [6.9, [0, 1.4, 0.16], [0.2, 1.6, -6], 60],           // sat up: the way out, past your feet
+  [7.5, [0, 1.4, 0.16], [0.8, 1.35, -6], 60],
+  [8.3, [0.64, 1.2, 0.2], [1.5, 0.15, -1.3], 60],      // legs over the side: the floor
+  [9.3, [1.15, 1.62, 0.2], [1.15, 1.52, -6], 58],      // stood
+  [9.6, [1.15, 1.62, 0.2], [1.15, 1.52, -6], 58],
+];
+let waking = null;
+/* a rising cut short by a new telling: the body is drawn again */
+const unwake = () => { if (waking) { waking = null; G.player.unseen(false); } };
 export function wakeInCrypt() {
-  const p = G.player, s = CRYPT.slab, w = CRYPT.wake;
+  const p = G.player, w = CRYPT.wake;
   if (G.zone !== 'crypt') showZone('crypt');
-  place(p, w[0], w[1], w[2]); G.control = false; G.cinematic = true;
-  const eye = _a.set(s.x, 0.95, s.z + 0.7).clone();
-  G.cam.frame(eye, _b.set(s.x, 5.2, s.z - 0.6), 62, 0.01); G.cam.cutK = 1;
-  fade.v = 1; fadeTo(0, WAKING.up);
-  after(WAKING.up, () => { if (G.zone !== 'crypt') return; G.cam.frame(eye, _b.set(s.x, 1.3, s.z - 6), 58, WAKING.down); });
-  after(WAKING.up + WAKING.down + 0.3, () => { if (G.zone !== 'crypt') return; G.cam.yaw = 0; G.cam.pitch = 0.16; G.cam.release(); G.cinematic = false; G.control = true; Input.capture(); });
+  place(p, w[0], w[1], w[2]); G.control = false; G.cinematic = true; p.unseen(true);
+  waking = { t: 0, said: 0 }; rise(0);
+  /* the eyes open, shut and open */
+  fade.v = 1; fadeTo(WAKING.peek, WAKING.open, () => fadeTo(0.94, WAKING.shut, () => fadeTo(0, WAKING.clear)));
+}
+/* the head's view at this moment of the rising, given to the camera whole (a view shown from elsewhere, held at its end) */
+function rise(dt) {
+  const w = waking, p = G.player, s = CRYPT.slab, end = RISE[RISE.length - 1][0];
+  if (G.zone !== 'crypt' || p.dead) { waking = null; p.unseen(false); G.cam.release(); G.cinematic = false; return; }
+  w.t += dt; let i = 0; while (i < RISE.length - 2 && w.t >= RISE[i + 1][0]) i++;
+  const A = RISE[i], B = RISE[i + 1], k = clamp((w.t - A[0]) / (B[0] - A[0]), 0, 1), e = k * k * (3 - 2 * k), breath = Math.sin(w.t * 1.7) * 0.006;
+  _a.set(s.x + lerp(A[1][0], B[1][0], e), lerp(A[1][1], B[1][1], e) + breath, s.z + lerp(A[1][2], B[1][2], e));
+  _b.set(s.x + lerp(A[2][0], B[2][0], e), lerp(A[2][1], B[2][1], e), s.z + lerp(A[2][2], B[2][2], e));
+  G.cam.frame(_a, _b, lerp(A[3], B[3], e), 0.01); G.cam.cutK = 1; G.cam.yaw = 0; G.cam.pitch = 0.16;
+  p.unseen(true);
+  /* what is heard of it: cloth on stone as you sit up, and your feet finding the floor */
+  if (w.said < 1 && w.t >= 5.6) { w.said = 1; say('roll', p.pos, 0.25); }
+  if (w.said < 2 && w.t >= 8.5) { w.said = 2; say('step_stone', p.pos, 0.6); }
+  if (w.said < 3 && w.t >= 8.8) { w.said = 3; say('step_stone', p.pos, 0.5); }
+  if (w.t >= end) { waking = null; p.unseen(false); G.cam.release(WAKING.out); G.cinematic = false; G.control = true; Input.capture(); }
 }
 /* Out of the crypt (its door's spot, `out`): the day comes in white, and you stand on the hill where a new game has
    always begun, with the morning it has always begun on. There is no way back in: the crypt on the hill is a block */
@@ -241,7 +278,7 @@ export function startNew(make) {
   /* the telling that was here is set aside, never destroyed: the title offers it again (game/save.js) */
   /* (from a jump-in, the opening's, there is nothing of the player's in the rows to set aside: they are the jump's own) */
   /* (and a new game begun from a jump is its own telling: dying in it is the game's dying, not the jump begun again) */
-  timers.length = 0; again = null; newGame(m); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.setAside(); apply();
+  timers.length = 0; again = null; unwake(); newGame(m); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.setAside(); apply();
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
   /* one line, the one that is by what was laid on you, and it goes by itself (his "keep the one line" of 16 Dec 2026,
      on docs/story/the-crypt.md). There were three and a key to press: "You do not remember lying down." before it, which
@@ -281,7 +318,9 @@ export function startJump(j, setup) {
   Tutor.reset();
   again = () => startJump(j, setup);
   /* nothing owed by the telling before this one: its timers and its waiting banners go */
-  timers.length = 0; G.hud.bq.length = 0;
+  /* (nor its opening line, if that still stood: left up, its end woke you in the crypt a second time, part way through
+     the jump that had just woken you there; Session 3293) */
+  timers.length = 0; G.hud.bq.length = 0; if (G.hud.introDrop) G.hud.introDrop(); unwake();
   newGame(j.make); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || S.w.zone || 'vale';
   apply();
   const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);
@@ -374,6 +413,7 @@ export const Play = {
     // the frame's fade, the red at its edge, the grey of death
     if (fade.v !== fade.to) { const s = Math.sign(fade.to - fade.v); fade.v += s * fade.rate * real; if ((fade.to - fade.v) * s <= 0) { fade.v = fade.to; const f = fade.then; fade.then = null; if (f) f(); } }
     post.uFade.value = fade.v;
+    if (waking) rise(dt);
     hurt = Math.max(0, hurt - real * 1.6); post.uHurt.value = Math.max(hurt * 0.75, G.started && !p.dead && p.hp < p.hpMax * 0.3 ? 0.22 + Math.sin(G.t * 5) * 0.06 : 0);
     post.uDeath.value = damp(post.uDeath.value, p.dead ? 1 : 0, p.dead ? 1.2 : 6, real);
     post.uExposure.value = damp(post.uExposure.value, G.zone === 'vale' ? 1.0 : 1.22, 2, real);

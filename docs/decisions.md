@@ -6,6 +6,16 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Waking in the crypt, through your own eyes (2026-12-17, in chat)
+**Michael:** "On the opening after jumping off the ledge, the camera faces the ceiling, from the perspective of the
+player lying on the stone slab. But the player is already visibly standing, and does not move. That doesn't make
+sense. We need to embody the player's POV, and demonstrate them rising from the tomb/coffin."
+
+Done from it: Session 3293. The whole rising is seen from your head (eyes open on the vault, a look to each side,
+sitting up, legs over the side, standing), and your body is drawn only as the view draws back out of it at the end.
+The session's reading: "demonstrate them rising" is met by the view itself rising. A body seen from outside lying
+down and getting up is not built; nothing in the game's bodies lies down but the dead, and that is still owed.
+
 ### The whole story in ten beats: is this its shape? (asked 2026-12-17 by the writers' room, session 3; answered that day on the control room)
 Acts II and III cut to fit eight regions (`docs/story/the-ten-beats.md`; the argument, `docs/story/sessions/003-minutes.md`).
 A, out and home: you sail out with Bram's hammer, able only to break; Aurenne's Prior hands you the means to lock;
