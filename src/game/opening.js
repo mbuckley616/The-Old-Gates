@@ -1,8 +1,8 @@
 // The opening, "The Wrong Side of Glass" (docs/story/the-opening.md; Michael's C of 16 Dec 2026: "Everything above /
 // around the glass 'not below' should be a black void"). You stand on a round floor of clear glass hung over the vale
-// before dawn. Above it and all round it is black; the only thing to see is down. Four things lie on the glass and you
-// take one. A voice asks what was laid on you, your name and what you want, and writes each down. Then you walk to
-// the edge and step off, and wake by the crypt as a new game does.
+// before dawn. Above it and all round it is black; the only thing to see is down. Four things stand on the glass, each
+// over a stand of marble, and you take one. A voice asks what was laid on you, your name and what you want, and writes
+// each down. Then you walk to the edge and step off, and wake by the crypt as a new game does.
 //
 // What the title's New Game begins on (his A of 16 Dec 2026; Session 3280), and the jump `opening`. The one who stands on
 // the glass is nobody yet: a character with empty hands, never saved. What was chosen is handed to `startNew` as the
@@ -19,6 +19,7 @@ import { S, LAID, LOOKS, majorsFor, give, take, equip, setLook } from './state.j
 import { Zones } from '../world/collide.js';
 import { Input } from '../core/input.js';
 import { heldItem } from '../actors/rig.js';
+import { Mesher, SURF } from '../world/kit.js';
 import { fadeTo, startNew, startScene } from './play.js';
 import * as Land from '../world/land.js';
 import { lerp, clamp, damp } from '../core/util.js';
@@ -44,11 +45,20 @@ const SAYS = {
 };
 /* what you may answer to the third: a first guess, and the id is what is kept (S.c.want) */
 export const WANTS = [['home', 'To go home.'], ['debt', 'To pay a debt.'], ['who', 'To know who put me here.'], ['breakfast', 'Breakfast.']];
-/* the four things, as they lie from west to east: [what is laid, the mesh, the word for it, how it is turned to lie flat] */
-const THINGS = [['sword', 'rusty', 'the sword', 0], ['bow', 'wornbow', 'the bow', 1], ['staff', 'staff', 'the staff', 0], ['wand', 'wand', 'the wand', 0]];
+/* the four things, from west to east: [what is laid, the mesh, the word for it, how it is turned to stand: a quarter
+   turn that puts its point down (-1) or up (1), or as it is made (0)] */
+const THINGS = [['sword', 'rusty', 'the sword', -1], ['bow', 'wornbow', 'the bow', 0], ['staff', 'staff', 'the staff', 1], ['wand', 'wand', 'the wand', 1]];
+/* What each is raised on (Michael, 17 Dec 2026: "raise the weapons onto marble pedestals of some sort in the glass
+   intro, and separate them a bit more"; Session 3285): a stand of pale marble, on an arc about where you first stand,
+   so that each faces you. `arc` is the arc's radius and `step` the angle from one to the next (2.4 m apart; they lay
+   1.7 m apart in a row); `h` a stand's height and `r` how near its middle a body may come; the thing hangs `gap` over
+   its top, drawn `big` times its size so that a thin thing is seen against the black, and comes round once in `turn`
+   seconds. `lamp` is a light of their own, nearer white than the marks' gold, so that marble is seen as marble: how
+   high, how far north of the middle, how bright, its colour. All first guesses. */
+const STAND = { arc: 5.4, step: 0.45, h: 0.92, r: 0.4, gap: 0.12, turn: 18, big: 1.3, stone: 0xe9ecf2, lamp: [3.1, -1.9, 0.9, [0.8, 0.86, 1.0]] };
 
 let built = null, ui = null;
-const st = { on: false, stage: '', t: 0, row: 0, turn: 0, from: 0, drag: false, laid: null, name: '', want: '', lit: 0, full: '', typed: 0, skip: 0, navWas: 0, near: null, floor: null, fire: null, face: null, y: 0, hint: '' };
+const st = { on: false, stage: '', t: 0, row: 0, turn: 0, from: 0, drag: false, laid: null, name: '', want: '', lit: 0, full: '', typed: 0, skip: 0, navWas: 0, near: null, floor: null, fire: null, face: null, shine: null, y: 0, hint: '' };
 
 // ---- what is drawn
 function marks() {
@@ -89,14 +99,24 @@ function build() {
   { const c = cv.getContext('2d'), gr = c.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.62)'); gr.addColorStop(0.55, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); }
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, fog: false }));
   shade.rotation.x = -Math.PI / 2; shade.position.y = 0.02; shade.renderOrder = 6; g.add(shade);
-  // the four things, laid in a row north of where you stand
-  const things = THINGS.map(([laid, mesh, word, flat], i) => {
-    const m = heldItem(mesh), x = (i - 1.5) * 1.7, z = -3.6;
-    m.position.set(x, 0.035, z + (laid === 'staff' ? 0.9 : laid === 'sword' ? 0.4 : laid === 'wand' ? 0.2 : 0)); if (flat) m.rotation.z = Math.PI / 2;
-    /* and a small ring of the marks' own gold round each, so that four thin things on glass are found at a glance */
-    const at = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.645, 48), script.material); at.rotation.x = -Math.PI / 2; at.position.set(x, 0.012, z);
-    g.add(m, at); return { laid, word, m, at, x, z };
+  // the four things, each over a stand of its own, on an arc north of where you first stand (STAND)
+  const M = new Mesher(41), H = STAND.h;
+  const things = THINGS.map(([laid, mesh, word, up], i) => {
+    const a = (i - 1.5) * STAND.step, x = Math.sin(a) * STAND.arc, z = 1.5 - Math.cos(a) * STAND.arc;
+    /* the stand: a foot of two steps, a shaft that narrows, a neck that opens and a table, turned to face you */
+    M.ink(STAND.stone, SURF.slab, 0.035);
+    M.box(x, 0.05, z, 0.36, 0.05, 0.36, -a, 0.8).box(x, 0.13, z, 0.29, 0.03, 0.29, -a, 0.9);
+    M.drum(x, 0.16, z, 0.195, 0.165, H - 0.33, 14, false, 0.82).drum(x, H - 0.17, z, 0.165, 0.25, 0.08, 14, false, 0.9);
+    M.box(x, H - 0.045, z, 0.31, 0.045, 0.31, -a, 0.92);
+    /* the thing, stood on end over the table and brought to the middle of it, in a holder that turns */
+    const m = heldItem(mesh), hold = new THREE.Group(); m.rotation.x = up * Math.PI / 2; m.scale.setScalar(STAND.big); m.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(m); m.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+    hold.add(m); hold.position.set(x, H + STAND.gap, z); hold.rotation.y = -a;
+    /* and a small ring of the marks' own gold round each foot, so that four are found at a glance */
+    const at = new THREE.Mesh(new THREE.RingGeometry(0.66, 0.685, 48), script.material); at.rotation.x = -Math.PI / 2; at.position.set(x, 0.012, z);
+    g.add(hold, at); return { laid, word, m: hold, at, x, z };
   });
+  const stands = M.mesh('stands'); stands.castShadow = false; stands.frustumCulled = false; g.add(stands);
   g.visible = false; G.scene.add(g);
   return (built = { g, things, script, shade });
 }
@@ -183,6 +203,8 @@ function finish() {
 
 export const Opening = {
   get stage() { return st.on ? st.stage : ''; },
+  /* where one of the four stands, in the world, as [x, z]: for a check that walks to it */
+  where(laid) { const o = build().things.find((t) => t.laid === laid); return o ? [GLASS.x + o.x, GLASS.z + o.z] : null; },
   get made() { return { name: st.name, laid: st.laid, want: st.want, look: { ...S.c.look } }; },
   /* a row of the look set to one of its ids, or stepped along from where it is (the row that is lit); and the look done.
      What the page's keys, its arrows and a pad all come to, and a check */
@@ -205,6 +227,7 @@ export const Opening = {
     /* (LAMP: how high, how far south of the middle, how bright. `r` is not a size here: a ring has no flame. It hangs
        overhead, where nothing is drawn, and a little behind where you first stand, so that a back is lit as well as a face) */
     st.fire = { x: GLASS.x, y: y + LAMP[0], z: GLASS.z + LAMP[1], r: LAMP[2], amber: true, zone: 'vale', ring: true }; G.fx.fires.push(st.fire);
+    st.shine = { x: GLASS.x, y: y + STAND.lamp[0], z: GLASS.z + STAND.lamp[1], r: STAND.lamp[2], color: STAND.lamp[3], zone: 'vale', ring: true }; G.fx.fires.push(st.shine);
     st.face = { x: GLASS.x, y: y + FACE.lamp[0], z: GLASS.z + 1.5 - FACE.lamp[1], r: 0.6, color: [...FACE.lamp[2]], zone: 'vale', ring: true }; G.fx.fires.push(st.face);
     G.sky.dome.visible = false; G.sky.hour = GLASS.hour;
     p.pos.set(GLASS.x, y, GLASS.z + 1.5); p.vel.set(0, 0, 0); p.yaw = 0; p.grounded = true; p.mode = 'move'; p.act = null; p.anim.started = false;
@@ -218,7 +241,7 @@ export const Opening = {
     if (!st.on) return; st.on = false; G.opening = null;
     if (built) built.g.visible = false;
     const F = Zones.vale.floors, i = F.indexOf(st.floor); if (i >= 0) F.splice(i, 1); st.floor = null;
-    for (const k of ['fire', 'face']) { const f = G.fx.fires.indexOf(st[k]); if (f >= 0) G.fx.fires.splice(f, 1); st[k] = null; }
+    for (const k of ['fire', 'face', 'shine']) { const f = G.fx.fires.indexOf(st[k]); if (f >= 0) G.fx.fires.splice(f, 1); st[k] = null; }
     G.sky.dome.visible = true; G.mouseFree = false; G.cam.narrow = 0; G.cam.want = BEHIND.arm;
     if (ui) { ui.root.classList.remove('on'); ui.look.classList.remove('on'); ui.ask.classList.remove('name', 'want'); if (document.activeElement === ui.field) ui.field.blur(); }
   },
@@ -231,9 +254,13 @@ export const Opening = {
     /* the words arrive as speech does */
     if (st.typed < st.full.length && !G.paused) { st.typed = Math.min(st.full.length, st.typed + real * 34); u.says.textContent = st.full.slice(0, Math.floor(st.typed)); }
     const said = st.typed >= st.full.length;
-    const dx = p.pos.x - cx, dz = p.pos.z - cz, d = Math.hypot(dx, dz), falling = st.stage === 'fall';
+    let dx = p.pos.x - cx, dz = p.pos.z - cz; const d = Math.hypot(dx, dz), falling = st.stage === 'fall';
     /* until he has finished with you there is no stepping off: the rim holds */
     if (st.stage !== 'go' && !falling && d > R - 0.5) { p.pos.x = cx + dx / d * (R - 0.5); p.pos.z = cz + dz / d * (R - 0.5); }
+    /* the stands are stone: a body goes round one. And what hangs over each comes slowly round */
+    if (!falling) for (const o of b.things) { const ex = p.pos.x - cx - o.x, ez = p.pos.z - cz - o.z, q = Math.hypot(ex, ez), keep = STAND.r + p.radius; if (q < keep && q > 1e-4) { p.pos.x = cx + o.x + ex / q * keep; p.pos.z = cz + o.z + ez / q * keep; } }
+    dx = p.pos.x - cx; dz = p.pos.z - cz;
+    for (const o of b.things) if (o.m.visible) o.m.rotation.y += dt * Math.PI * 2 / STAND.turn;
     /* and the eye stays over the glass: from under it the vale would stand round you where there is nothing */
     if (!falling && G.camera.position.y < y + 0.3) G.camera.position.y = y + 0.3;
     b.shade.position.x = dx; b.shade.position.z = dz; b.shade.visible = p.grounded && !falling;
