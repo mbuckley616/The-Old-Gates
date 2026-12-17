@@ -1303,9 +1303,41 @@ function falls(scene) {
     out.smokes.push({ x: x0 + q[0], y: Math.max(H(x0 + q[0], q[1]), 0) + 0.6, z: q[1], k: q[2], s: q[3], mist: true });
 }
 
+/* The rockfall across the track at the falls (Session 3289; the track is `Land.TRACK`). Where the face has come down on
+   the second leg, two blocks lie jammed across it, each 1.6 m over the last and two metres deep: a jump and a pull, twice,
+   and the track goes on from the top of the second. Each block is a few stones drawn as one, its top level and ground
+   (a floor), its sides solid; loose stones lie before it. The ledge it leads to keeps a chest, by the high fall's pool */
+export const ROCKFALL = { w: 3.2, deep: 2, rise: 1.6, ledge: { x: -126.5, z: -452.5, yaw: -Math.PI / 2 } };
+function rockfall(scene) {
+  const T = Land.TRACK, st = T.step, [a, b] = [T.pts[st.leg], T.pts[st.leg + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, yaw = Math.atan2(-uz, ux), y0 = Land.trackY(st.leg, st.at), R = rng('rockfall');
+  const M = new Mesher(89), P = (s, d) => [a[0] + ux * s + uz * d, a[1] + uz * s - ux * d];   /* d: metres across, + to the face (north) */
+  const greys = [0x9d998e, 0x8f8b80, 0xa6a196, 0x86827a];   /* the wall's own rock, not dressed stone: no courses */
+  for (let k = 0; k < 2; k++) {
+    const s = st.at + ROCKFALL.deep * (k + 0.5), top = y0 + ROCKFALL.rise * (k + 1), [x, z] = P(s, 0), foot = Land.trackY(st.leg, s - ROCKFALL.deep / 2) - 0.6;
+    /* three stones side by side across the track, their tops within a hand of the block's, their faces a little proud */
+    M.at(x, 0, z, yaw);
+    for (let j = 0; j < 3; j++) {
+      const c = (j - 1) * ROCKFALL.w * 2 / 3, hw = ROCKFALL.w / 3 + R.range(0.05, 0.25), hd = ROCKFALL.deep / 2 + R.range(0.02, 0.18), lift = j === 1 ? 0 : R.range(-0.12, 0.02);
+      M.ink(R.pick(greys), SURF.plaster, 0.16).box(R.range(-0.1, 0.1), (top + lift + foot) / 2, -c, hd, (top + lift - foot) / 2, hw, R.range(-0.25, 0.25));
+      /* a lesser stone wedged against its face, and moss on its top */
+      M.ink(R.pick(greys), SURF.plaster, 0.16).box(-hd - R.range(0.05, 0.25), foot + (top - foot) * R.range(0.3, 0.55), -c + R.range(-0.4, 0.4), R.range(0.25, 0.4), (top - foot) * R.range(0.2, 0.3), R.range(0.3, 0.55), R.range(-0.5, 0.5));
+      M.ink(0x6f7d4a, SURF.plaster, 0.2).box(R.range(-0.3, 0.3), top + lift + 0.015, -c + R.range(-0.3, 0.3), hd * R.range(0.3, 0.6), 0.02, hw * R.range(0.3, 0.6), R.range(-0.4, 0.4));
+    }
+    Z.floor(x, z, ROCKFALL.deep / 2, ROCKFALL.w, yaw, top); Z.box(x, z, ROCKFALL.deep / 2, ROCKFALL.w, yaw, foot - 1, top);
+  }
+  /* loose stones on the track before it and under its outer edge, kicked down off the pile */
+  for (let i = 0; i < 9; i++) {
+    const s = st.at - R.range(0.4, 3.5), d = R.range(-2.6, 2.2), [x, z] = P(s, d), r = R.range(0.12, 0.3), y = Land.trackY(st.leg, s);
+    M.at(x, y, z, R.range(0, 6.28)).ink(R.pick(greys), SURF.plaster, 0.16).box(0, r * 0.5, 0, r * 1.2, r * 0.7, r);
+  }
+  scene.add(M.mesh('rockfall'));
+  out.chests.push({ id: 'ledge', ...ROCKFALL.ledge, loot: [['tonic', 2], ['draught', 1]], gold: 45 });
+}
+
 export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
-  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g);
+  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g);
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');
