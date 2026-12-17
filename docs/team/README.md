@@ -25,10 +25,11 @@ Rosa, Derek and Nina, who take one question about the story a session and bring 
 
 | Lane | Prompt | Takes | Runs |
 |---|---|---|---|
-| Writers' room | [writers.md](writers.md); the five and the method in [writers-room.md](writers-room.md) | the story plan in `docs/story/`: one question a session, one card to him | when he asks; not scheduled, and no routine is switched on until he has read its prompt |
+| Writers' room | [writers.md](writers.md); the five and the method in [writers-room.md](writers-room.md) | the story plan in `docs/story/`: one question a session, one card to him | Monday, Wednesday and Friday, 1:40 pm his time (his B, 17 Dec 2026), and when he asks |
 
-It writes `docs/story/` and nothing else of the game. Nothing it makes is the story until he approves it, and the rule
-on who writes a line of talk is unchanged until he answers what he approves. Its first two sessions were run by hand
+It writes `docs/story/` and nothing else of the game. Nothing it makes is the story until he approves it. Only the big
+things come to him (his A, 17 Dec 2026: the story, the cast, each region's page); lines inside a page he has approved
+he fixes when he plays. Its first two sessions were run by hand
 on 16 Dec (Sessions 3270 and 3271). On the control room it has the *Story* tab, a row under *Team* and one card a
 session.
 
@@ -41,8 +42,9 @@ PR, asking, stuck). A prompt holds only its role, its files, its order of work a
 1. **Two builders cover six tags.** The backlog has `[bodies]`, `[interface]`, `[quests]` and `[QA]` as well as the two
    lanes he named. Bodies go with places (what you see); the interface and the suites go with systems (what shows the
    rules, and what proves them).
-2. **Nobody writes a new line of talk.** A `[quests]` item is built only from words already in `docs/quest_writing.md`.
-   The rest waits for him, or for a local session with him.
+2. **Nobody writes a new line of talk outside a page he has approved.** A `[quests]` item is built only from words
+   already in `docs/quest_writing.md`, or from a page of `docs/story/` he has approved (his A, 17 Dec 2026). The rest
+   waits for him, or for a local session with him.
 3. **The places builder may work ahead inside the vale.** Stage 1 is mostly systems work. When nothing of stage 1 is
    open for it, it takes the vale's later `[places]` items (stages 2 and 3). It never starts a second region.
 4. **Rules are asked; numbers are guessed.** A builder asks before it adds or changes what happens. How much (a cost, a

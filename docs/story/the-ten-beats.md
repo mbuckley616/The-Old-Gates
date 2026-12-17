@@ -1,7 +1,8 @@
 # The whole story in ten beats
 
-**Proposed by the writers' room, session 3 (17 Dec 2026). Not approved: nothing here is the story until Michael says
-so.** The argument is in [the minutes](sessions/003-minutes.md). All three writers ended the night on this shape, and
+**Approved as the story's shape: his A, "Out and home", on the control room, 17 Dec 2026** (proposed by the writers'
+room that morning, session 3). The shape is his; the three things below under "Needs Michael's leave" are still open,
+and each waits on him. The argument is in [the minutes](sessions/003-minutes.md). All three writers ended the night on this shape, and
 the room's newcomer could tell it back.
 
 ## In one sentence

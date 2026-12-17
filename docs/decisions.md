@@ -4,34 +4,52 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Pending
 
-### The whole story in ten beats: is this its shape? (2026-12-17; writers' room, session 3)
-Acts II and III cut to fit eight regions (`docs/story/the-ten-beats.md`; the argument, `docs/story/sessions/003-minutes.md`).
-Card `writers-3`.
-- **A.** Out and home: you sail out with Bram's hammer, able only to break; Aurenne's Prior hands you the means to
-  lock; you come home past every gate you decided, to the last one in the vale. *The room's pick: all three writers
-  ended on it.*
-- **B.** Three paymasters: each nation hires you to settle the gates its way, and it ends in a war on the strait
-  where you pick a side.
-- **C.** The same hand: a mystery, Varek's handwriting followed through three islands' old records.
-
-Three things in A need his leave whatever he picks, and are listed on the page: whether Bram's hammer is lost and won
-back (the bible has you keep it); who the Prior is (Rosa's version adds to Edna's secret); and how the vale's first
-choice at the ring sits beside the last.
-
-### The writers' room: what comes to him (asked 2026-12-16; on the control room since 2026-12-17)
-The one choice left of the room's proposal (`docs/team/writers-room.md`, choice 2). Card `writers-approves`.
-- **A.** The big things: the one-page story, the ten beats, each main character with five sample lines, each
-  region's sheet. Lines inside an approved sheet do not come one at a time; he corrects any he dislikes when he
-  plays. *Recommended.* It changes the rule that nobody writes a line but him.
-- **B.** Every name and line, as now.
-
-### The writers' room: when it meets (2026-12-17)
-Its prompt is written (`docs/team/writers.md`) and he has not read it; nothing is scheduled. Card `writers-schedule`.
-- **A.** When he asks, as now. *Recommended until he has read the prompt and seen one more session.*
-- **B.** Three sessions a week, as the proposal said, on the prompt as written.
-- **C.** Once a week.
-
 ## Answered
+
+### The whole story in ten beats: is this its shape? (asked 2026-12-17 by the writers' room, session 3; answered that day on the control room)
+Acts II and III cut to fit eight regions (`docs/story/the-ten-beats.md`; the argument, `docs/story/sessions/003-minutes.md`).
+A, out and home: you sail out with Bram's hammer, able only to break; Aurenne's Prior hands you the means to lock;
+you come home past every gate you decided, to the last one in the vale. B, three paymasters. C, the same hand.
+
+**Michael:** A, "Out and home" (a tap on the card `writers-3`; no note).
+
+Done from it: Session 3291 marks the page as the story's shape. Still his, and not answered by this: whether Bram's
+hammer is lost and won back (the bible has you keep it), who the Prior is, and how the vale's first choice at the
+ring sits beside the last. Each is listed on the page and goes to him on its own.
+
+### The writers' room: what comes to him (asked 2026-12-16; answered 2026-12-17 on the control room)
+A: the big things (the story, the ten beats, each main character with five sample lines, each region's page); lines
+inside an approved page do not come one at a time. B: every name and line, as before.
+
+**Michael:** A, "Only the big things": "The story, the cast, each region's page. Lines inside those you fix when you
+play." (a tap on the card `writers-approves`; no note).
+
+Done from it: Session 3291. The rule on who writes a line now says so (CLAUDE.md *Roles*, `docs/team/README.md`,
+`docs/team/writers.md`). The session's reading: a line outside an approved page is still a draft and still his, and
+`docs/quest_writing.md` and `docs/lore_canon.md` are still his text, moved into only at his word.
+
+### The writers' room: when it meets (asked and answered 2026-12-17, on the control room)
+A: when he asks. B: three sessions a week, on the prompt as written (the card linked it). C: once a week.
+
+**Michael:** B, "Three times a week": "As its plan proposed. Up to three questions a week for you." (a tap on the
+card `writers-schedule`; no note).
+
+Done from it: a routine, "Old Gates — writers' room", Monday, Wednesday and Friday at 1:40 pm his time, a fresh
+session each time on the prompt of `docs/team/writers.md` word for word; first run 18 Dec. It has no Slack connector
+yet (the session that made it could not hand one on): he adds it on the routine's page, and until then a session of
+the room cannot read or post in the channel. Recorded in Session 3291.
+
+### The piano on the glass, heard (2026-12-17, on the control room)
+**Michael:** "Looks right" (a tap on the card `3284-piano`; no note).
+
+### The weapons on their pedestals, seen (2026-12-17, on the control room)
+**Michael:** "This looks great, but I'd like it if we changed two things:
+1. Give you the option to inspect each weapon, with a brief description of what each one does / what it means / how
+it defines you as a player (without literally telling you), before confirming it as your choice.
+2. The other weapons should fade / shimmer away after you've made your choice instead of just blinking out of
+existence" (his note with *Not right* on the card `3285-pedestals`).
+
+To be built from it in the session after 3291; that session says here what it did.
 
 ### The writers' room, made a standing part of the team (2026-12-17, in chat)
 **Michael:** "Beyond that, I'd like to cement the writers room we established earlier, and incorporate that into the
