@@ -139,8 +139,12 @@ export const JUMPS = {
      grass south of the watchtower's south wall, six metres from its low end and square to it, the five outlaws gone.
      The drop: on the north wall by the falls, eighteen metres up; the face before you falls about ten metres to the
      grass. Where you stand and the hour are first guesses */
-  'tower-wall': { name: 'The watchtower’s broken wall', what: 'The low end of the south wall, two metres up. Run at it, jump, and keep pressing on. From its top, leap the breach to the wall beyond.', hour: 16.5,
+  'tower-wall': { name: 'The watchtower’s broken wall', what: 'The low end of the south wall, two metres up. Run at it, jump, and keep pressing on. From its top, leap the breach to the wall beyond, and from there climb the outlaws’ timber stages inside to the top.', hour: 16.5,
     at: facing(...inRuin(-3.07, 11), ...inRuin(-3.07, 4.6)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
+  /* the top of the outlaws' lookout (Session 3288, world/build.js `lookout`): the tallest piece of the north wall, 11.5 m
+     up, facing west over the vale. The climb to it begins at `tower-wall` */
+  'tower-top': { name: 'The top of the watchtower', what: 'The tallest piece of the old watchtower’s wall, eleven metres up, where the outlaws kept watch. Look out over the vale; then step off, and roll as you land.', hour: 16.5,
+    at: facing(...inRuin(3.0, -4.6), ...inRuin(-7, -2.1)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
   drop: { name: 'A drop to roll from', what: 'A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up.', hour: 11,
     at: [-112, -427, Math.PI], setup() { blooded(); } },
   /* the water (Session 3267): on the east bank of An Dearg's deep channel north of the bridge, 2.4 m over the water,
