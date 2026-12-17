@@ -1,5 +1,6 @@
-// A piano, made as every sound here is: no samples. Michael, 16 Dec 2026, of the glass (game/opening.js): "very
-// atmospheric Piano notes with a lot of echo/reverb. Something slow, deliberate, somber, haunting." (Session 3283.)
+// A piano, made as every sound here is: no samples (and, since he heard both, a recorded one before it: RECORDED,
+// below, which plays whenever its files have come). Michael, 16 Dec 2026, of the glass (game/opening.js): "very
+// atmospheric Piano notes with a lot of echo/reverb. Something slow, deliberate, somber, haunting." (Session 3284.)
 //
 // The second one. Of the first he said (17 Dec): "a bit less tinny? There isn't much 'body' to them ... It very clearly
 // sounds like a fake piano / synth. The harp and music we have in the actual game sounds closer to real instruments."
@@ -113,19 +114,52 @@ export function warm(ctx, rows, each = 1) {
   some();
 }
 
-/* One note into `dest`: struck at `t`, `vel` hard (0 to 1), the key held for `hold` seconds. Returns what was started,
-   for whoever must be able to stop it, and when it has wholly gone */
-export function strike(ctx, dest, t, midi, vel, hold) {
-  const P = PIANO, k = clamp((midi - 21) / 87, 0, 1), v = clamp(vel, 0.02, 1), damp = lerp(P.damp[0], P.damp[1], k), off = t + Math.max(hold, 0.12), end = off + damp * 7;
-  const src = ctx.createBufferSource(), tone = ctx.createBiquadFilter(), env = ctx.createGain();
-  src.buffer = bufferOf(ctx, midi);
-  tone.type = 'highshelf'; tone.frequency.value = P.soft[0]; tone.gain.value = clamp(-P.soft[1] * (P.soft[2] - v), -18, 4);
-  env.gain.setValueAtTime(v ** 1.4 * P.level, t); env.gain.setTargetAtTime(0, off, damp);
-  src.connect(tone); tone.connect(env); src.start(t); src.stop(end);
+/* One note into `dest`: struck at `t`, `vel` hard (0 to 1), the key held for `hold` seconds. With `real`, a recorded
+   note where there is one to play (RECORDED, below). Returns what was started, for whoever must be able to stop it,
+   and when it has wholly gone */
+export function strike(ctx, dest, t, midi, vel, hold, real = false) {
+  const P = PIANO, k = clamp((midi - 21) / 87, 0, 1), v = clamp(vel, 0.02, 1), off = t + Math.max(hold, 0.12), R = real ? take(ctx, midi) : null;
+  const damp = R ? RECORDED.damp : lerp(P.damp[0], P.damp[1], k), end = off + (R ? RECORDED.tail : damp * 7);
+  const src = ctx.createBufferSource(), env = ctx.createGain();
+  if (R) { src.buffer = R.buf; src.playbackRate.value = R.rate; env.gain.setValueAtTime(v ** 1.2 * RECORDED.gain * P.level, t); src.connect(env); }
+  else {
+    const tone = ctx.createBiquadFilter(); src.buffer = bufferOf(ctx, midi);
+    tone.type = 'highshelf'; tone.frequency.value = P.soft[0]; tone.gain.value = clamp(-P.soft[1] * (P.soft[2] - v), -18, 4);
+    env.gain.setValueAtTime(v ** 1.4 * P.level, t); src.connect(tone); tone.connect(env);
+  }
+  env.gain.setTargetAtTime(0, off, damp); src.start(t); src.stop(end);
   let out = env;
   if (P.width > 0 && ctx.createStereoPanner) { const pan = ctx.createStereoPanner(); pan.pan.value = clamp((midi - 62) / 40, -1, 1) * P.width; env.connect(pan); out = pan; }
   out.connect(dest);
   return { srcs: [src], end };
+}
+
+/* The recorded piano. He heard the piece on the piano above and on recorded notes of a real one, and of the second:
+   "It sounds a bit better" (Michael, 17 Dec 2026). These are the game's only sound files (sounds/piano/, with whose
+   they are and on what terms: CREDITS.md there): one soft strike of every third key, and a key between two is the
+   nearer one played a little faster or slower. They are asked for once, when the sound is first made, and until every
+   one has come, or if one never does, the piano above plays: a note here is never silence. `near` is how far a note
+   may lie from a recorded one and still be played from it. */
+export const RECORDED = {
+  from: '../../sounds/piano/', near: 2, gain: 1.15, damp: 0.16, tail: 1.2,
+  notes: { 33: 'A1', 36: 'C2', 39: 'Ds2', 42: 'Fs2', 54: 'Fs3', 57: 'A3', 60: 'C4', 63: 'Ds4', 66: 'Fs4', 69: 'A4', 72: 'C5', 75: 'Ds5', 78: 'Fs5', 81: 'A5', 84: 'C6' },
+};
+const takes = new WeakMap();
+export function record(ctx) {
+  let T = takes.get(ctx); if (T) return T;
+  takes.set(ctx, T = { ready: false, failed: false, bufs: new Map() });
+  Promise.all(Object.entries(RECORDED.notes).map(async ([m, name]) => {
+    const r = await fetch(new URL(RECORDED.from + name + '.mp3', import.meta.url)); if (!r.ok) throw new Error(name + ' ' + r.status);
+    T.bufs.set(+m, await ctx.decodeAudioData(await r.arrayBuffer()));
+  })).then(() => { T.ready = true; }, () => { T.failed = true; });
+  return T;
+}
+/* whether a note struck now would be a recorded one */
+export const recorded = (ctx) => !!takes.get(ctx)?.ready;
+function take(ctx, midi) {
+  const T = takes.get(ctx); if (!T || !T.ready) return null;
+  let near = null; for (const m of T.bufs.keys()) if (near === null || Math.abs(m - midi) < Math.abs(near - midi)) near = m;
+  return near !== null && Math.abs(near - midi) <= RECORDED.near ? { buf: T.bufs.get(near), rate: 2 ** ((midi - near) / 12) } : null;
 }
 
 /* The room it is heard in: a long one. Stereo noise under a fall that is fast at first and then very slow, the top

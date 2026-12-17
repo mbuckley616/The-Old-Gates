@@ -63,7 +63,9 @@ A gamepad is read as well (not yet tried on a real one). Three quality levels si
 - `src/game/` — `combat.js`, `moves.js`, `state.js` (items, skills, the two save rows), `quests.js` (quests and every
   line of talk), `play.js` (the flow: doors, rests, death, the interact scan), `save.js`.
 - `src/ui/` — `hud.js`, `panels.js` (the parchment book, shop, title, pause); styles in `ui.css` and `ui/`.
-- `src/core/` — input, audio (everything synthesised, no sound files), utilities.
+- `src/core/` — input, audio (everything synthesised but one piano), utilities.
+- `sounds/piano/` — the game's only sound files: the piano on the glass. Notes of the Salamander Grand Piano by
+  Alexander Holm, CC BY 3.0 (`sounds/piano/CREDITS.md`). It plays Erik Satie's Gymnopédie No. 2 (public domain).
 
 `CLAUDE.md` is the rule book for working on it. `docs/backlog.md` is the plan: what the game is growing into, and in what order.
 

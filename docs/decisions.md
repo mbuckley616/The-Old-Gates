@@ -6,6 +6,49 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Which piano plays on the glass (2026-12-17, in chat)
+He heard Gymnopédie No. 2 on two pianos: one made in code, and recorded notes of a real piano through the same echo.
+
+**Michael:** "What's the disadvantage of using recorded? It sounds a bit better but feel like there's gotta be a
+drawback. Is it just more data to store rather than render real time?"
+
+He was told: yes, mostly that (the game's first sound files, about 1 MB), plus a credit line owed for the recording.
+
+**Michael:** "Once this is done, consider all of that approved."
+
+The session's reading, not his words: the recorded piano, with its files and its credit, is approved. So it plays,
+with the made piano behind it for when the files are late or missing. If he meant only the piece and its speed, one
+word in `GLASS` (`recorded: false`, `src/core/audio.js`) puts the made piano back.
+
+Done from it: Session 3284. The credit is in `sounds/piano/CREDITS.md` and the README; none is shown in the game yet.
+
+### Music on the glass, the piece and its speed (2026-12-16 and 17, in chat)
+**Michael:** "I'm gonna add a request for this intro area on the pane of glass. I'd love for there to be very
+atmospheric Piano notes with a lot of echo/reverb. Something slow, deliberate, somber, haunting. If there is old
+classical piano music that is public domain (but ideally more obscure), that could be cool to use - especially if the
+tone/accompanying story of that music matches the tone of the game here."
+
+**Michael:** "For more direction - something like Clair de Lune or Gymnopedie no 1" and "Maybe present me a few
+options to choose from as well."
+
+Six were offered as clips, numbered: Satie's Gymnopédies No. 3, No. 2 and No. 1, his Gnossienne No. 3, Chopin's
+Prelude in E minor and Debussy's Clair de lune.
+
+**Michael:** "Can we try these again but have the pianos sound a bit less tinny? There isn't much 'body' to them if
+that makes sense. It very clearly sounds like a fake piano / synth. The harp and music we have in the actual game
+sounds closer to real instruments."
+
+The piano was made again, and the same six offered on it and on a recorded piano.
+
+**Michael:** "Number 2 is the one I like best. Can you recreate it at different tempos though? I think it might sound
+best a bit more slowed down."
+
+Four speeds were offered, lettered: A, 58 beats a minute (as first heard); B, 52; C, 46; D, 40.
+
+**Michael:** "I like B."
+
+Done from it: Session 3284. Gymnopédie No. 2 at 52 beats a minute plays on the glass. Which piano: the entry above.
+
 ### Where a character's look is chosen (2026-12-16, in chat)
 His wondering of the same day ("if we should have the ability to customize the look of our character") was answered
 with a proposal and three choices: A, on the glass, live on your own body (skin, hair, hair colour, beard, build), as
