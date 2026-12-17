@@ -4,16 +4,20 @@
 earlier, and incorporate that into the control room" (`docs/decisions.md`; Session 3286). The five, how a session
 goes and what the room makes, in order, are in [writers-room.md](writers-room.md), which he approved on 16 Dec.
 
-**Not scheduled.** A session is run when he asks for one, by a session that plays the chair with this prompt. He has
-not read this prompt, and no routine is switched on with a prompt he has not read: a schedule waits on his answer
-(the card "The writers' room: when does it meet?").
+**Scheduled three times a week** (his B on the card "The writers' room: when does it meet?", 17 Dec 2026, which
+linked this prompt): Monday, Wednesday and Friday at 1:40 pm, his time (America/Chicago), a fresh session each time,
+on the prompt below word for word. The routine is "Old Gates — writers' room" (`trig_01MKx3g21RYWxk4ajR4jSqvA`;
+first run 18 Dec 2026). It was created without the Slack connector, which the session that made it could not hand
+on: until he adds Slack on the routine's page, a session cannot read the room or post there, and says so on its
+card. He may still ask for a session by hand at any time.
 
 What it changes in the team's rules:
 - **A fourth lane, `writers`.** It writes `docs/story/` and nothing else of the game.
 - **It has a place on the control room**: the *Story* tab (`meta/story`), its row under *Team* (`team/writers`), and
   one card a session under *Your move*.
-- **Who writes a line of talk is unchanged.** The room drafts and he approves, until he answers what he approves
-  (the card "The writers' room: what comes to you?").
+- **Only the big things come to him** (his A on the card "The writers' room: what comes to you?", 17 Dec 2026):
+  the story, the cast, each region's page. Lines written inside a page he has approved do not come to him one at a
+  time; he fixes any he dislikes when he plays. A line outside an approved page is still a draft, and still his.
 
 ## The prompt
 
