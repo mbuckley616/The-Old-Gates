@@ -129,13 +129,13 @@ z 0 to −262) and `'crypt'` (inside the Crypt of First Light: the slab at the o
   an import.
 - `world/` — `land.js` (the heightfield, `PLACES`, roads, the river, the masks; `heightAt`), `layout.js` (where everything is:
   `HOUSES`, `SITES`, `FOLK`, `MARKS`, `HALL`), `build.js` (`buildVale`: the village, the camp, the gate, the falls),
-  `hall.js` (`buildHall`, the nave), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
+  `hall.js` (`buildHall`, the nave), `chests.js` (`buildChest`, `KINDS`: the four chests, hollow under a lid that lifts, each the kind the best thing in it makes it; Session 3295), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
   `setZone`, what is solid).
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade) and `shared.js`
   (the shared uniforms `U`, `lambert`, the material patch, `mergeGeos`).
 - `actors/` — `rig.js` and `anim.js` (people built and animated in code), `actor.js`, `player.js` (`Player`, `Cam`),
   `foes.js` (`Foe`, `KINDS`, `spawnFoes`, `targetOf`; a kind with `ranged` shoots, one with `prey` runs), `folk.js`, `cape.js`.
-- `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`, and `HANDS`: what each button begins, by what is in the hand), `shots.js` (`Shots`: arrows and a staff's or a wand's darts in flight, each a blow through `strike` where it lands, and the arrows left stuck), `state.js` (`ITEMS`, `SKILLS`, the state
+- `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`, and `HANDS`: what each button begins, by what is in the hand), `drops.js` (`Drops`, `DROP`, `TIER`: what a chest held or an enemy carried is thrown onto the ground and is yours when you walk near it, never put straight in your pack; each thing lying is a row of `S.w.drops`, its shape by what it is and its light by `rarity`; his note of 17 Dec 2026; Session 3294), `shots.js` (`Shots`: arrows and a staff's or a wand's darts in flight, each a blow through `strike` where it lands, and the arrows left stuck), `state.js` (`ITEMS`, `SKILLS`, the state
   `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`, `mark`, `takeLevel`), `quests.js` (`QUESTS`, `stage`,
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
   `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `tutor.js` (`Tutor`: the crypt's one hint at a time at the foot of the screen, and nowhere else; Session 3276), `opening.js` (`Opening`, `GLASS`: the glass floor in the void that the title's New Game begins on (his A, 16 Dec 2026; Session 3280), and the jump `opening`; `G.opening` is set while it hangs, and nobody is saved there; Session 3272. Stepping off it is a new game that wakes inside the crypt, `wake: 'crypt'` in what `newGame` is handed; Session 3279. The first thing on it is the look, chosen on your own body: `LOOKS` and `setLook` in `state.js`, kept in `S.c.look`; his A, 16 Dec 2026; Session 3282), `save.js`.
@@ -359,6 +359,11 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - A script of your own that steps the game with drawing on (`G.quick()`, `G.run`) queues every frame to software GL and
   returns at once. Three hundred frames took the browser to 4.5 GB, the kernel killed the page, and the next call hung
   for minutes (Session 3272). Set `G.noDraw = true` first, as the suites do, and draw one frame when you want a picture.
+- The bus carries four things after the name (`emit(name, a, b, c, d)`, `game/ctx.js`): a fifth is dropped without a
+  word. Send more as one object (Session 3294: an enemy's loot never reached the ground).
+- Opening a chest or killing something gives you nothing yet: what it held lies on the ground (`S.w.drops`) until the
+  player is within `DROP.pull` of it, about two seconds after it is thrown. A check walks to each thing lying, or
+  calls `G.Drops.gather()` (Session 3294).
 - Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
   `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
 

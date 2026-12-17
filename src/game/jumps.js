@@ -3,12 +3,12 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
-import { S, ITEMS, give, equip, setFlag, earn, need, levelCost, majorsFor } from './state.js';
+import { S, ITEMS, give, equip, setFlag, earn, need, levelCost, majorsFor, drop } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES } from '../world/layout.js';
-import { PLACES } from '../world/land.js';
+import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
 
@@ -59,6 +59,15 @@ const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn th
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
    character begins with on the hill are in the crypt's chest instead (`wake` in game/state.js) */
 const UNDER = { wake: 'crypt' };
+/* what the jump `loot` lays out, a row for each step from plain to prized (Session 3294): one of every shape a thing
+   on the ground has. Nothing a quest wants is among them: holding one would move its quest */
+const LOOT_ROWS = [
+  [['gold', 1], ['gold', 5], ['gold', 20], ['bread', 2], ['venison', 1], ['draught', 1], ['tonic', 1], ['moonwort', 1]],
+  [['wolf_pelt', 1], ['boar_tusk', 1], ['ember', 1], ['arrow', 5], ['rusty_sword', 1], ['torch', 1], ['book_stones', 1], ['apple', 1]],
+  [['leather_cap', 1], ['old_staff', 1], ['hunting_bow', 1], ['iron_sword', 1], ['round_shield', 1], ['ash_charm', 1], ['hide_gauntlets', 1], ['leather_greaves', 1]],
+  [['leather_jerkin', 1], ['steel_sword', 1], ['kettle_hat', 1], ['iron_greatsword', 1], ['iron_gauntlets', 1], ['crown_helm', 1]],
+  [['crown_mail', 1], ['warden_brand', 1]],
+];
 export const JUMPS = {
   /* the opening (docs/story/the-opening.md, Session 3272): a scene of its own, which `open` begins once the jump has stood
      a new character up. Stepping off the glass, or skipping it, is a new game by the crypt on the jump's own rows */
@@ -75,6 +84,14 @@ export const JUMPS = {
   'crypt-door': { name: 'The crypt’s door', what: 'Room 5 of the crypt: the last stair, and the door with the day round its edges. Push it, and you are on the hill.', zone: 'crypt', at: CRYPT.last, make: UNDER, setup() { for (let i = 0; i < 3; i++) S.w.dead['crypt:' + i] = true; } },
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
+  /* what lies on the ground (Session 3294; his note of 17 Dec 2026): every shape a thing has there, by how prized it is,
+     to be seen at once and walked into. The chest by the crypt's door is behind you, to open */
+  loot: { name: 'Loot on the ground', what: 'Five rows of things lying on the hill by the crypt, one of every kind: coins, food and flasks nearest, then hides and plain gear, then fine, rare and prized gear furthest. Walk into them to pick them up. The chest by the crypt door, behind you, can be opened.', hour: 10,
+    say: 'Walk near a thing to pick it up. The further the row, the more prized: green, then blue, then gold.',
+    at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() {
+      upTo('out_of_dark', 10);
+      LOOT_ROWS.forEach((row, r) => row.forEach(([id, n], i) => { const x = PLACES.spawn.x + (i - (row.length - 1) / 2) * 2.3, z = PLACES.spawn.z - 6 - r * 3.2; drop({ k: 'jump:' + r + ':' + i, id, n, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
+    } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */
   'crypt-bow': { name: 'The crypt door, a bow laid on you', what: 'A new character as the sheet makes one with the bow: the worn bow in the hand, twenty arrows, and Bow among the majors in Blade’s place. Bram’s hunting bow is the better one, and is his to sell.', hour: 6.4,
     make: { laid: 'bow', majors: majorsFor('bow') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
