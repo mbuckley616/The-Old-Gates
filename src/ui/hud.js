@@ -115,6 +115,8 @@ export const HUD = {
     /* and a pad's A or X is any key (update) */
     this.introPad = () => { if (performance.now() - t0 > 900) end(); };
     this.introEnd = end;
+    /* and it can be taken down unanswered: what it was to begin is not begun (a jump opened while it stood; Session 3293) */
+    this.introDrop = () => { if (ended) return; ended = true; this.introPad = null; this.introT = 0; this.introEnd = this.introDrop = null; removeEventListener('keydown', key); I.removeEventListener('click', end); I.classList.remove('on', 'out'); I.innerHTML = ''; };
   },
   /* E, or the pad's A, while the words are still arriving: they are all there at once, and the answers with them. (It
      used to stop the writing-out where it stood: a line left half said and its answers left faint. Found and mended in

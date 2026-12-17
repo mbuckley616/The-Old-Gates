@@ -109,6 +109,12 @@
 .op-hint{padding:5px 16px 6px 10px;font:19px var(--fell);color:#f4ead0;background:rgba(12,9,6,.7);border:1px solid rgba(160,122,56,.7);border-radius:3px;opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;white-space:nowrap}
 .op-hint.on{opacity:1;transform:none}
 .op-hint b,.op-skip b{display:inline-block;margin-right:8px;padding:0 6px;font:14px var(--display);color:#e8c880;border:1px solid rgba(160,122,56,.7);border-radius:2px}
+/* one of the four looked at before it is taken (Session 3292): its name, what it does, what it says of you, to the right of it */
+.op-card{position:absolute;right:max(7vw,28px);top:44%;transform:translateY(-50%) translateX(10px);width:min(430px,40vw);padding:16px 22px 18px;background:rgba(12,9,6,.62);border:1px solid rgba(160,122,56,.6);border-radius:3px;opacity:0;transition:opacity .35s,transform .35s}
+.op-card.on{opacity:1;transform:translateY(-50%)}
+.op-card h3{margin:0 0 8px;font:22px var(--display);letter-spacing:.1em;text-transform:uppercase;color:#e8c880}
+.op-card p{margin:0;font:21px/1.4 var(--fell);color:#f4ead0}
+.op-card .op-means{margin-top:10px;font-style:italic;color:#cfc09a}
 /* the look, chosen beside your own body (Session 3282): a row for each thing, to the right of where you stand */
 .op-look{position:absolute;right:max(5vw,28px);top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:6px;width:min(440px,46vw);pointer-events:auto}
 .op-look.on{display:flex}

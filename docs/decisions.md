@@ -6,6 +6,16 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Waking in the crypt, through your own eyes (2026-12-17, in chat)
+**Michael:** "On the opening after jumping off the ledge, the camera faces the ceiling, from the perspective of the
+player lying on the stone slab. But the player is already visibly standing, and does not move. That doesn't make
+sense. We need to embody the player's POV, and demonstrate them rising from the tomb/coffin."
+
+Done from it: Session 3293. The whole rising is seen from your head (eyes open on the vault, a look to each side,
+sitting up, legs over the side, standing), and your body is drawn only as the view draws back out of it at the end.
+The session's reading: "demonstrate them rising" is met by the view itself rising. A body seen from outside lying
+down and getting up is not built; nothing in the game's bodies lies down but the dead, and that is still owed.
+
 ### Fifteen answers tapped on the control room (2026-12-16, 04:42 to 04:43 UTC), recorded by the critic
 **How they came.** Fifteen of the local builder's cards, each tapped with its letter and no note. Nobody had written
 them here by 17 Dec, 17:00 UTC (36 hours): the local lane runs only when he starts it. Recorded by the critic's run of
@@ -86,7 +96,9 @@ it defines you as a player (without literally telling you), before confirming it
 2. The other weapons should fade / shimmer away after you've made your choice instead of just blinking out of
 existence" (his note with *Not right* on the card `3285-pedestals`).
 
-To be built from it in the session after 3291; that session says here what it did.
+Done from it: Session 3292. The key by a stand now looks at the thing (its name, what it does, a line on what taking
+it says of you), and from there it is taken or left; the three not taken rise, thin and give off gold, one after
+another. The twelve lines beside the four are drafts of the session's, his to change (`docs/story/the-opening.md`).
 
 ### The writers' room, made a standing part of the team (2026-12-17, in chat)
 **Michael:** "Beyond that, I'd like to cement the writers room we established earlier, and incorporate that into the

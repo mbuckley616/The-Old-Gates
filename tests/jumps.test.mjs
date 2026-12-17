@@ -20,7 +20,9 @@ try {
   t.check('an unknown jump shows the list and says so', !lost.started && /nowhere/.test(lost.said), JSON.stringify(lost));
 
   await page.goto(game.url + '?jump=warden');
-  await page.waitForFunction(() => window.G && G.step && G.started, null, { timeout: 120000 });
+  /* (and until the sound has arrived: main.js asks for it without waiting, and since the glass's piano, Session 3284, it comes later
+     than the game does. A check that read it at once was flaky: the critic, 17 Dec 2026) */
+  await page.waitForFunction(() => window.G && G.step && G.started && G.sound, null, { timeout: 120000 });
   const w = await page.evaluate(() => {
     G.manual = true; G.testing = true; G.noDraw = true; G.run(60, 1 / 30);
     const p = G.player, f = G.foes.find((x) => x.id === 'warden');
@@ -241,16 +243,21 @@ try {
     out.glass = [O.stage, p.grounded, p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z) > 60, G.S.c.equip.weapon, G.hud.root.style.opacity, G.sky.dome.visible].join();
     p.pos.x += 30; G.run(4, 1 / 30); out.rim = Math.hypot(p.pos.x - GLASS.x, p.pos.z - GLASS.z) < GLASS.r && p.grounded;
     /* the bow hangs over a stand of marble (Session 3285), which is stone: put on it, a body is moved off it, and is still near enough to take what it holds */
-    const [bx, bz] = O.where('bow'); p.pos.set(bx + 0.05, p.pos.y, bz + 0.1); G.run(10, 1 / 30); out.stand = +Math.hypot(p.pos.x - bx, p.pos.z - bz).toFixed(2); G.tap('interact'); G.run(4, 1 / 30); out.took = O.stage + ' ' + G.S.c.equip.weapon;
+    const [bx, bz] = O.where('bow'); p.pos.set(bx + 0.05, p.pos.y, bz + 0.1); G.run(10, 1 / 30); out.stand = +Math.hypot(p.pos.x - bx, p.pos.z - bz).toFixed(2);
+    /* it is looked at before it is taken (Session 3292; his note of 17 Dec 2026): the key brings its words up beside it with your feet held and your
+       body not drawn, the one beside it can be looked at from there, it can be left, and taken it is in your hand; the other three thin and are gone */
+    const card = document.querySelector('.op-card'), seen = () => [O.stage, G.control, !!p.hidden, card.classList.contains('on'), card.querySelector('h3').textContent, G.S.c.equip.weapon].join();
+    G.tap('interact'); G.run(12, 1 / 30); out.seen = seen(); G.tap('right'); G.run(12, 1 / 30); out.seen += ' ' + seen(); G.tap('dodge'); G.run(4, 1 / 30); out.seen += ' ' + seen() + ' ' + (p.mode === 'move');
+    p.pos.set(bx + 0.05, p.pos.y, bz + 0.1); G.run(6, 1 / 30); G.tap('interact'); G.run(12, 1 / 30); G.tap('interact'); G.run(4, 1 / 30); out.took = O.stage + ' ' + G.S.c.equip.weapon + ' ' + O.hung + ' ' + !!p.hidden;
     G.run(70, 1 / 30); const f = document.querySelector('.op-field'); out.asked = O.stage; f.value = ' Maren '; key('Enter', f);
-    G.run(140, 1 / 30); out.asked += ' ' + O.stage; key('Digit4'); G.run(70, 1 / 30); out.asked += ' ' + O.stage;
+    G.run(140, 1 / 30); out.asked += ' ' + O.stage; out.took += ' [' + O.hung + ']'; key('Digit4'); G.run(70, 1 / 30); out.asked += ' ' + O.stage;
     p.pos.set(GLASS.x, p.pos.y, GLASS.z - GLASS.r - 0.8); G.run(90, 1 / 30);
     const c = G.S.c;
     /* (stepping off is waking inside the crypt, Session 3279: with what was laid on you, no loaf and no coin) */
     out.woke = [!!G.opening, c.name, c.laid, c.want + ' ' + Object.values(c.look).join('/') + ' ' + spec(), c.equip.weapon, c.majors.includes('bow'), (c.inv.find((q) => q[0] === 'arrow') || [])[1], G.zone + ' ' + c.gold + ' ' + c.inv.some((q) => q[0] === 'bread'), p.grounded, !p.dead, G.sky.dome.visible, G.Zones.vale.floors.length === floors, document.querySelector('.intro').classList.contains('on')].join();
     /* one line, the bow's, with nothing asking for a key; and it goes by itself (4 s after it has arrived) */
     const I = document.querySelector('.intro'); out.line = [...I.querySelectorAll('p')].map((x) => x.textContent).join('|') + (I.querySelector('small') ? ' key' : '');
-    G.run(100, 1 / 30); out.held = G.control; G.run(120, 1 / 30); out.eyes = [G.control, G.cinematic].join(); G.run(190, 1 / 30); out.gone = G.control && G.hud.root.style.opacity === '1';
+    G.run(100, 1 / 30); out.held = G.control; G.run(120, 1 / 30); out.eyes = [G.control, G.cinematic].join(); G.run(340, 1 / 30); out.gone = G.control && G.hud.root.style.opacity === '1' && !p.hidden;
     /* dying in the game the glass began is the game's dying: you wake by the slab, and the glass does not come again */
     p.pos.set(0, 3, -33); p.hp = 1; p.onDie(null, 0, 0); G.run(150, 1 / 30); const b = document.querySelector('.pn-death .pn-link'); if (b) b.click(); G.run(120, 1 / 30);
     out.died = [G.zone, !!G.opening, p.dead, Math.hypot(p.pos.x - 1.15, p.pos.z - 0.2) < 1].join();
@@ -259,16 +266,17 @@ try {
     out.skipped = [G.zone + ' ' + k.look.hair + ' ' + k.look.skin + ' ' + p.look.hairStyle + ' ' + !!G.mouseFree, Math.hypot(p.pos.x - 6, p.pos.z - 540) < 30, k.gold, k.inv.filter((q) => /bread|cap/.test(q[0])).map((q) => q.join('')).join('+'), document.querySelector('.intro').classList.contains('on')].join();
     return out;
   });
-  t.check('the opening: a look is chosen on your own body and kept, the glass and its rim hold you, a thing is taken from its stand, which a body cannot stand in, a name and a want are written, and stepping off is a new game made of them that wakes inside the crypt on one line that goes by itself; dying there wakes you by the slab; and skipping the glass skips the crypt',
+  t.check('the opening: a look is chosen on your own body and kept, the glass and its rim hold you, a thing is looked at over its stand, which a body cannot stand in, and left or taken, the rest thinning away, a name and a want are written, and stepping off is a new game made of them that wakes inside the crypt on one line that goes by itself; dying there wakes you by the slab; and skipping the glass skips the crypt',
     op.look === 'look,false,true,true,true false false {"skin":"tan","hair":"tail","tint":"grey","beard":"full","build":"broad"} 13081206,short,2759700,,, 11566938,tail,8749952,8749952,true,1.12 turned 0,0,false,false,2'
-    && op.glass === 'glass,true,true,,0,false' && op.rim && op.stand === 0.76 && op.took === 'picked worn_bow' && op.asked === 'name want go' && op.woke === 'false,Maren,bow,breakfast tan/tail/grey/full/broad 11566938,tail,8749952,8749952,true,1.12,worn_bow,true,20,crypt 0 false,true,true,false,true,true'
+    && op.glass === 'glass,true,true,,0,false' && op.rim && op.stand === 0.76 && op.seen === 'inspect,false,true,true,The bow, inspect,false,true,true,The staff, glass,true,false,false,The staff, true' && op.took === 'picked worn_bow sword,staff,wand false []' && op.asked === 'name want go' && op.woke === 'false,Maren,bow,breakfast tan/tail/grey/full/broad 11566938,tail,8749952,8749952,true,1.12,worn_bow,true,20,crypt 0 false,true,true,false,true,true'
     && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.eyes === 'false,true' && op.gone === true
     && op.died === 'crypt,false,false,true' && op.skipped === 'vale bald fair bald false,true,12,bread2+leather_cap1,true', JSON.stringify(op));
 
   /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
      one jump at the gap and one at the ledge; nobody stands in its rock; and the door is pushed open onto the hill */
   const cr = await page.evaluate(async () => {
-    G.jump('crypt-slab'); G.run(200, 1 / 30); const p = G.player, out = { woke: [G.zone, G.control, !G.cinematic, p.grounded].join() };
+    /* you rise through your own eyes (Session 3293): the view is your head's and your body is not drawn until you stand, and then it is given back */
+    G.jump('crypt-slab'); G.run(150, 1 / 30); const p = G.player, rising = [G.control, !!p.hidden, !!G.cam.cut, G.camera.position.y < 1.2].join(); G.run(190, 1 / 30); const out = { woke: [G.zone, G.control, !G.cinematic, p.grounded].join() + ' ' + rising + ' ' + [!!p.hidden, !!G.cam.cut].join() };
     /* the walk is of the rooms: the three dead are down for it (their fight is the check after the next) */
     const { spawnFoes } = await import('/src/actors/foes.js');
     G.jump('crypt-stair'); for (let i = 0; i < 3; i++) G.S.w.dead['crypt:' + i] = true; spawnFoes(); G.run(60, 1 / 30); G.cam.yaw = 0; p.yaw = 0; G.hold('forward', true); let rock = 0;
@@ -285,13 +293,13 @@ try {
        the foot of the screen, which is there when a thing is wanted and gone when it is done */
     const { equip } = await import('/src/game/state.js'), T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), has = () => G.S.c.inv.filter((q) => /cap|bread|torch|draught/.test(q[0])).map((q) => q.join('')).join() + ' ' + G.S.c.gold;
     const open = (x, y, z) => { p.pos.set(x, y, z); G.run(70, 1 / 30); const l = G.prompt && G.prompt.label; G.tap('interact'); G.run(40, 1 / 30); return l; };
-    G.jump('crypt-slab'); G.run(200, 1 / 30); out.lines = [T()]; for (let i = 0; i < 20; i++) { G.cam.yaw += 0.08; G.run(1, 1 / 30); } out.lines.push(T());
+    G.jump('crypt-slab'); G.run(340, 1 / 30); out.lines = [T()]; for (let i = 0; i < 20; i++) { G.cam.yaw += 0.08; G.run(1, 1 / 30); } out.lines.push(T());
     G.jump('crypt-offering'); G.run(40, 1 / 30); out.things = [has(), open(2.3, 3, -33), has(), T()];
     equip('leather_cap'); G.run(4, 1 / 30); out.things.push(T(), open(-2.4, 3, -31.6), open(7.6, 3.6, -57.3), has());
     return out;
   });
-  t.check('the crypt: you wake by the slab with the game in your hands, its rooms are walked from the stair to the door, and the door opens onto the hill',
-    cr.woke === 'crypt,true,true,true' && cr.door === '6,true,Push the door open,0,true' && cr.hill === 'vale,6,540,true,true,true,false', JSON.stringify(cr));
+  t.check('the crypt: you wake on the slab through your own eyes and stand by it with the game in your hands, its rooms are walked from the stair to the door, and the door opens onto the hill',
+    cr.woke === 'crypt,true,true,true false,true,true,true false,false' && cr.door === '6,true,Push the door open,0,true' && cr.hill === 'vale,6,540,true,true,true,false', JSON.stringify(cr));
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; the chest, the box and the hidden box give what they hold',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24', JSON.stringify([cr.lines, cr.things]));
 

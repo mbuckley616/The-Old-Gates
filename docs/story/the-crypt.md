@@ -117,8 +117,16 @@ crypt, one for what a playtest finds. Each room gets its own jump link.
   skip both, and stand on the hill with the cap, the loaves and the coins. One link plays all of it: `?jump=opening`.
 - **The title's New Game is the glass** (Session 3280; his A of 16 Dec: "straight to the glass"). Your five favoured
   skills follow the thing you take up. The old character sheet is no longer reached from the title.
-- Also not yet: the journal's first entry still says the door stood open; a body that lies and gets up; the map
-  inside the crypt.
+- **You rise through your own eyes** (Session 3293; his note of 17 Dec 2026: "the camera faces the ceiling, from the
+  perspective of the player lying on the stone slab. But the player is already visibly standing, and does not move.
+  That doesn't make sense. We need to embody the player's POV, and demonstrate them rising from the tomb/coffin").
+  About ten seconds, all of it seen from your head: your eyes open, shut and open on the vault; you look to one
+  side and the other; you sit up, with the way out past your feet; your legs go over the side and the floor comes
+  up; you stand. Then the view draws back out of your head to its usual place behind you. Your body is not drawn
+  until that last moment, so it is never seen standing while you lie. Six moments of it, as drawn (the room is as
+  dark as it was): [the rising](crypt/0-rising.jpg).
+- Also not yet: the journal's first entry still says the door stood open; a body seen from outside lying and
+  getting up (the rising above is through your eyes only); the map inside the crypt.
 
 ## Still open, and not part of this
 - Where the five favoured skills are chosen once New Game starts on the glass. Today's character sheet holds them.
