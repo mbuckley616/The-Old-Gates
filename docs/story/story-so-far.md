@@ -35,7 +35,8 @@ The vale: the crypt, the village and eleven named people, the old dungeon and it
 first four story quests up to "go north", three side jobs.
 
 ## What is open
-1. Act II: an outline only, and drawn for a far bigger world.
+1. Act II: an outline only, and drawn for a far bigger world. The room's proposal for Acts II and III is
+   [the-ten-beats.md](the-ten-beats.md) (session 3); not approved.
 2. Act III, beyond the ending above.
 3. Who the three companions are.
 4. Everyone north of the vale: the Deepwood road, Ironhaven, the capital.
