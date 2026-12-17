@@ -120,6 +120,28 @@ export const LEARN = { minor: 0.8 };
 // the five majors the sheet opens with: the slice's, with the skill of what is laid on you in Blade's place
 export const majorsFor = (laid) => MAJORS.map((k) => (k === 'blade' && LAID[laid] ? LAID[laid].skill : k));
 
+/* What a body looks like under what it wears (his A of 16 Dec 2026: chosen on the glass, live on your own body;
+   game/opening.js; Session 3282). A row is [the key it is saved under in S.c.look, the word shown for it, its choices];
+   a choice is [its id, the word shown for it (a colour has none: it is shown as itself), what it lays on the body's
+   spec (actors/rig.js)]. The ids are what is saved: add to a row, and never rename in one. PLAIN is what every
+   character had before there was a choice, so a save from then looks as it did. The words are labels, and first guesses */
+export const LOOKS = [
+  ['skin', 'Skin', [['pale', '', { skin: 0xe0b796 }], ['fair', '', { skin: 0xc79a76 }], ['tan', '', { skin: 0xb07f5a }], ['olive', '', { skin: 0x966845 }], ['brown', '', { skin: 0x71472e }], ['dark', '', { skin: 0x4c3021 }]]],
+  ['hair', 'Hair', [['short', 'Short', { hairStyle: 'short' }], ['long', 'Long', { hairStyle: 'long' }], ['tail', 'Tied back', { hairStyle: 'tail' }], ['bun', 'Knotted up', { hairStyle: 'bun' }], ['bald', 'Shaved', { hairStyle: 'bald' }]]],
+  ['tint', 'Hair colour', [['black', '', { hair: 0x15110f }], ['dark', '', { hair: 0x2a1c14 }], ['brown', '', { hair: 0x4d311d }], ['auburn', '', { hair: 0x6e351b }], ['red', '', { hair: 0x8f4420 }], ['straw', '', { hair: 0x8f7848 }], ['grey', '', { hair: 0x858380 }], ['white', '', { hair: 0xd4d0c8 }]]],
+  ['beard', 'Beard', [['none', 'None', {}], ['short', 'Short', { beard: 1 }], ['full', 'Full', { beard: 1, beardFull: true }]]],
+  ['build', 'Build', [['slight', 'Slight', { bulk: 0.9, shoulders: 0.94 }], ['middling', 'Middling', {}], ['broad', 'Broad', { bulk: 1.12, shoulders: 1.07 }]]],
+];
+export const PLAIN = { skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', build: 'middling' };
+// a look with every row answered: what was asked for where that is one of the row's ids, and the plain one where it is not
+export const lookOf = (look) => Object.fromEntries(LOOKS.map(([k, , list]) => [k, look && list.some((q) => q[0] === look[k]) ? look[k] : PLAIN[k]]));
+/* what a look lays on a body's spec, under what is worn (recalc, below). A beard is the hair's colour */
+export function bodyOf(look) {
+  const L = lookOf(look), o = Object.assign({}, ...LOOKS.map(([k, , list]) => list.find((q) => q[0] === L[k])[2]));
+  if (o.beard) o.beard = o.hair;
+  return o;
+}
+
 const fresh = (make = {}) => {
   const laid = LAID[make.laid] ? make.laid : 'sword', ids = Object.keys(SKILLS), m = make.majors;
   /* `wake`: where this one comes to. 'crypt' is on the slab inside it, with what was laid on them and nothing else: the
@@ -134,6 +156,8 @@ const fresh = (make = {}) => {
       /* what you told the voice you wanted, on the glass (game/opening.js; docs/story/the-opening.md): one of WANTS' ids,
          or '' for one who was never asked. Kept so that he can say it back; nothing reads it yet */
       want: typeof make.want === 'string' ? make.want : '',
+      /* how the body looks under what it wears (LOOKS, above): a row's key to the id chosen in it */
+      look: lookOf(make.look),
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
       spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
@@ -242,6 +266,12 @@ export const price = (id, selling) => {
   return selling ? Math.max(1, Math.floor(v * (perk('speech', 100) ? 1 : 0.45 + k))) : Math.ceil(v * (1.25 - k));
 };
 
+/* the look is changed by name, as everything saved is: one row of it, to one of that row's ids */
+export function setLook(key, id) {
+  const next = lookOf({ ...S.c.look, [key]: id }); if (next[key] !== id || (S.c.look && S.c.look[key] === id)) return false;
+  S.c.look = next; recalc(true); return true;
+}
+
 // ---- what the body can do follows from what is worn and what has been practised
 export function recalc(look) {
   const p = G.player, c = S.c; if (!p) return;
@@ -273,6 +303,7 @@ export function recalc(look) {
   p.canGlide = !!c.glide;
   if (look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
+    p.base = { ...p.plain, ...bodyOf(c.look) };
     const d = dressed(c.equip, p.base);
     p.weapon = d.weapon; p.shield = !!shield; p.off = d.off; p.glowBlade = !!(w && w.glow); p.rebuild(d.spec);
   }

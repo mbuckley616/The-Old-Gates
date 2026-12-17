@@ -109,6 +109,23 @@
 .op-hint{padding:5px 16px 6px 10px;font:19px var(--fell);color:#f4ead0;background:rgba(12,9,6,.7);border:1px solid rgba(160,122,56,.7);border-radius:3px;opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;white-space:nowrap}
 .op-hint.on{opacity:1;transform:none}
 .op-hint b,.op-skip b{display:inline-block;margin-right:8px;padding:0 6px;font:14px var(--display);color:#e8c880;border:1px solid rgba(160,122,56,.7);border-radius:2px}
+/* the look, chosen beside your own body (Session 3282): a row for each thing, to the right of where you stand */
+.op-look{position:absolute;right:max(5vw,28px);top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:6px;width:min(440px,46vw);pointer-events:auto}
+.op-look.on{display:flex}
+.op-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:7px 10px 8px 14px;border:1px solid transparent;border-radius:3px}
+.op-row.lit{background:rgba(12,9,6,.6);border-color:rgba(160,122,56,.7)}
+.op-key{font:15px var(--display);letter-spacing:.08em;text-transform:uppercase;color:#a8946a;white-space:nowrap}
+.op-row.lit .op-key{color:#e8c880}
+.op-val{display:flex;align-items:center;gap:7px}
+.op-word{min-width:6.2em;text-align:center;font:22px var(--fell);color:#f4ead0}
+.op-arrow{width:26px;height:30px;padding:0 0 4px;font:26px/1 var(--fell);color:#8a7a58;background:none;border:0;cursor:pointer;text-shadow:inherit}
+.op-row.lit .op-arrow,.op-arrow:hover{color:#f4ead0}
+.op-dot{width:21px;height:21px;padding:0;border-radius:50%;border:1px solid rgba(0,0,0,.6);box-shadow:0 0 0 1px rgba(216,196,150,.22);cursor:pointer}
+.op-dot.on{box-shadow:0 0 0 2px #0c0906,0 0 0 4px #e8c880}
+.op-done{align-self:flex-end;margin-top:12px;padding:5px 16px 6px 10px;font:19px var(--fell);color:#f4ead0;background:rgba(12,9,6,.7);border:1px solid rgba(160,122,56,.7);border-radius:3px;cursor:pointer;text-shadow:inherit}
+.op-done:hover{border-color:#e8c880}
+.op-done b{display:inline-block;margin-right:8px;padding:0 6px;font:14px var(--display);color:#e8c880;border:1px solid rgba(160,122,56,.7);border-radius:2px}
+.op-turn{order:-1;align-self:flex-end;margin-bottom:6px;font:14px var(--fell);color:#8a7a58}
 .op-skip{position:absolute;right:22px;bottom:18px;font:14px var(--fell);color:#8a7a58;opacity:0;transition:opacity .6s}
 .op-skip.on{opacity:.85}.op-skip b{margin:0 5px}
 .op-skip i{position:absolute;left:0;right:0;bottom:-4px;height:2px;background:#d8b46a;transform:scaleX(0);transform-origin:left}

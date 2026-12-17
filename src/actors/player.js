@@ -73,7 +73,7 @@ export class Player extends Actor {
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.sneak = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
-    this.look = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
+    this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
   }
   // the body is rebuilt when what it wears changes
@@ -440,7 +440,8 @@ export class Cam {
     if (p.zone === 'vale' && this.pos.y < 0.2) this.pos.y = 0.2;
     this.at.set(ox - dx * 2, oy - dy * 2 + 0.1, oz - dz * 2);
     /* the view leans in for the answer to a blow turned */
-    let fov = 58 + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : 0) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0);
+    /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
+    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : 0) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e);

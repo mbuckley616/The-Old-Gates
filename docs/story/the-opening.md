@@ -6,6 +6,8 @@ glass 'not below' should be a black void."
 
 ## What happens (about ninety seconds; you can walk within six)
 1. **Black.** A pen scratches.
+   Then **yourself**, lit, seen from the front, with the void behind you: you choose how you look (skin, hair, its
+   colour, beard, build) and the view comes round behind you. (His A of 16 Dec; Session 3282. Nobody speaks yet.)
 2. **Glass.** You are standing on a round floor of clear glass. Above you and all around you is a black void: no sky,
    no horizon, nothing. The only thing to see is *down*, through the glass: the valley before dawn, far below, with
    the village in it.
@@ -44,6 +46,16 @@ ten to six in the morning. Pictures: [on the glass](opening/1-on-the-glass.jpg),
 - The five favoured skills are the defaults for the thing you took.
 - The three lines on black ("You do not remember lying down…") still follow the fall.
 - Holding Tab skips it.
+
+## The look (Session 3282; his A of 16 Dec 2026)
+The first thing on the glass, before the voice notices you. Five rows beside your own body: skin (six), hair (short,
+long, tied back, knotted up, shaved), hair colour (eight), beard (none, short, full), build (slight, middling, broad).
+Left and right change a row, up and down walk the rows, or click; drag the mouse (or the right stick) to turn the view;
+Enter (or A) is done. The build is shown whole, the rest from the chest up. Skipping keeps what was chosen so far.
+Pictures: [the look](opening/6-the-look.jpg), [the build](opening/7-the-build.jpg).
+- The row names and the words in them are labels and first guesses, his to change.
+- There is no face to choose yet, and no people: the four peoples (call C4) would be a sixth row.
+- Nothing in the game changes a look afterwards.
 
 ## What comes next
 You wake in the crypt, and climb out of it: [the crypt](the-crypt.md), approved 16 Dec and built (Sessions 3275 to

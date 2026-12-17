@@ -62,7 +62,7 @@ const UNDER = { wake: 'crypt' };
 export const JUMPS = {
   /* the opening (docs/story/the-opening.md, Session 3272): a scene of its own, which `open` begins once the jump has stood
      a new character up. Stepping off the glass, or skipping it, is a new game by the crypt on the jump's own rows */
-  opening: { name: 'The opening', what: 'How a new game may begin: a floor of clear glass in a black void, the valley far below, four things to take one of, and a voice that asks your name and what you want. Step off the edge and you wake on a slab inside the crypt, to climb out of it: five small rooms, a chest, three of the dead, a door. Hold Tab on the glass to skip both and stand on the hill.', hour: GLASS.hour,
+  opening: { name: 'The opening', what: 'How a new game begins: a floor of clear glass in a black void, the valley far below. First you choose how you look, on your own body. Then four things to take one of, and a voice that asks your name and what you want. Step off the edge and you wake on a slab inside the crypt, to climb out of it: five small rooms, a chest, three of the dead, a door. Hold Tab on the glass to skip both and stand on the hill.', hour: GLASS.hour,
     at: [GLASS.x, GLASS.z + 1.5, 0], setup() {}, open() { Opening.begin(); } },
   /* inside the crypt (docs/story/the-crypt.md; the rooms, Session 3275): one jump a room, each at its southern end and
      facing the way up. Nothing lives in them yet, and nothing is taught */
