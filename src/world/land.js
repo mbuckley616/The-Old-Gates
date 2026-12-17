@@ -127,7 +127,54 @@ export function rawHeight(x, z) {
     const hA = 52 + fbm(x * 0.011, 4.4, 2, 74) * 14 * calm, top = 112 + fbm(x * 0.02, z * 0.02, 3, 9) * 9;
     h += cliffA * hA + cliffB * (top - hA) + mont * (40 + ridged(x * 0.0032, z * 0.0032, 5, 41) * 430);
   }
+  if (x > TRACK.box[0] && x < TRACK.box[1] && z > TRACK.box[2] && z < TRACK.box[3]) h = trackCut(h, x, z);
   return h;
+}
+
+/* The track at the falls (Session 3289; the plan's 2.7, "routes at the falls that pay"). The north wall's first tier, the
+   ledge between An Dearg's two leaps, 70 to 77 m up, was reached by nothing but the glide. A track is cut across the face
+   east of the lower fall: from the grass at its foot it climbs west to a turn under the spur beside the fall, then back
+   east to the tier, and along the tier west you come to the ledge by the high fall's pool. Half way up the second leg
+   the face has come down across it (world/build.js, `rockfall`): two pulls up a jumble of fallen blocks, where the
+   track goes on 3.2 m higher. Each leg: points [x, z, y]; `step` is that rise, at `at` metres along the second leg and
+   `len` long. The track is `w` either side of its line, the face over it a wall rising at least 2.5 m a metre, which the
+   land's own rule makes a wall (actors/actor.js, a rise too steep to walk), and under it the face as it falls.
+   First guesses, all of them */
+export const TRACK = {
+  w: 2.4, box: [-112, -14, -456, -412],
+  pts: [[-26, -423, 15.5], [-86, -431, 38], [-88, -436.5, 38], [-36, -441.5, 67.5]],
+  step: { leg: 2, at: 15, len: 4, rise: 3.2 },
+};
+/* the track's height at `s` metres along leg i (from its first point) */
+export function trackY(i, s) {
+  const [a, b] = [TRACK.pts[i], TRACK.pts[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), st = TRACK.step;
+  if (i !== st.leg) return lerp(a[2], b[2], clamp(s / L, 0, 1));
+  const g = (b[2] - a[2] - st.rise) / (L - st.len), run = Math.min(s, st.at) + Math.max(0, s - st.at - st.len);
+  return a[2] + g * clamp(run, 0, L - st.len) + st.rise * smooth(st.at, st.at + st.len, s);
+}
+/* where a point lies to leg i: metres along it, metres across it (+ toward the face, north), and whether it is beside it */
+export function trackAt(i, x, z) {
+  const [a, b] = [TRACK.pts[i], TRACK.pts[i + 1]], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+  let nx = uz, nz = -ux; if (nz > 0) { nx = -nx; nz = -nz; }
+  const px = x - a[0], pz = z - a[1], s = px * ux + pz * uz;
+  return { s, d: px * nx + pz * nz, L, beside: s >= 0 && s <= L };
+}
+function trackCut(h, x, z) {
+  const W = TRACK.w, n = TRACK.pts.length - 1;
+  /* the bank first: over the track the face is a wall (the turn, leg 1, has none: the spur is its wall). Under it the
+     face falls away by itself */
+  for (let i = 0; i < n; i++) {
+    if (i === 1) continue;
+    const t = trackAt(i, x, z); if (!t.beside || t.d <= W || t.d > W + 9) continue;
+    h = lerp(h, Math.max(h, trackY(i, t.s) + 2.5 * (t.d - W)), smooth(W + 9, W + 6, t.d));
+  }
+  /* then the track itself, the nearest leg's, level across and smoothed into the banks over a metre */
+  let best = null;
+  for (let i = 0; i < n; i++) {
+    const t = trackAt(i, x, z), s = clamp(t.s, 0, t.L), e = t.beside ? Math.abs(t.d) : Math.hypot(t.s - s, t.d);
+    if (!best || e < best.e) best = { e, y: trackY(i, s) };
+  }
+  return best.e < W + 1.2 ? lerp(h, best.y, smooth(W + 1.2, W, best.e)) : h;
 }
 
 function buildHeights() {
@@ -187,6 +234,8 @@ function buildMasks() {
   disc(60, -428, 26, '#00d000', 5);
   g.filter = 'blur(3px)'; g.fillStyle = '#00ff00'; g.fillRect(X(21), Z(-514), X(99) - X(21), Z(-430) - Z(-514));
   disc(540, -130, 13, '#006000', 5);
+  // the track at the falls, worn (no rock is strewn on it, render/flora.js)
+  stroke(TRACK.pts.map(([x, z]) => ({ x, z })), 2.6, '#600000', 1.2);
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
   g.filter = 'none'; g.fillStyle = '#00ff00';
   for (const h of [...HOUSES, ORATORY]) if (h.room) { g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(-h.yaw); g.fillRect(-(h.w / 2 - 0.3), -(h.d / 2 - 0.3), h.w - 0.6, h.d - 0.6); g.restore(); }

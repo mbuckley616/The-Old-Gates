@@ -147,6 +147,12 @@ export const JUMPS = {
     at: facing(...inRuin(3.0, -4.6), ...inRuin(-7, -2.1)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
   drop: { name: 'A drop to roll from', what: 'A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up.', hour: 11,
     at: [-112, -427, Math.PI], setup() { blooded(); } },
+  /* the track at the falls (Session 3289; world/land.js `TRACK`, world/build.js `rockfall`): its foot, on the grass east of
+     the lower fall facing west up its first leg; and the ledge it leads to, by the high fall's pool, facing south over the vale */
+  'falls-track': { name: 'The track at the falls', what: 'The foot of a track cut across the cliff beside the falls. Up it, and back along the turn: where rock has come down across it, jump and keep pressing on, twice. At the top, the ledge between the two falls.', hour: 10.5,
+    at: facing(-22, -422, -40, -425), setup() { blooded(); } },
+  'falls-ledge': { name: 'The ledge between the falls', what: 'Seventy-seven metres up the north wall, by the pool the high fall comes down into, where the track at the falls comes out. A chest; the whole vale below.', hour: 10.5,
+    at: facing(-122, -450, -112, -400), setup() { blooded(); } },
   /* the water (Session 3267): on the east bank of An Dearg's deep channel north of the bridge, 2.4 m over the water,
      facing across it. A jump in is a splash, and the stroke and its spray are seen from the bank's side */
   swim: { name: 'An Dearg, to swim', what: 'The bank over the deep channel north of the bridge. Run and jump in, and swim: with the sprint held, harder.', hour: 12,
