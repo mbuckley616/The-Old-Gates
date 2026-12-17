@@ -119,16 +119,21 @@ try {
      over twelve thousand steps, with room to spare: by night the vale has no whistle, no B natural (the sixth is
      flattened) and a harp well down; at dawn the whistle has far more of it than at noon. The village late has no
      tune and goes slower; in the evening it has more tune than by day. */
-  const hours = await page.evaluate(() => {
+  const hours = await page.evaluate(async () => {
     const N = 12000, pc = (n) => ((n % 12) + 12) % 12, mean = (a) => a.reduce((s, r) => s + r[1], 0) / Math.max(a.length, 1), out = {};
     const vale = (h, night) => { const V = G.sound.audition('vale', N, h, night), harp = V.filter((r) => r[0] === 'harp' && r[1] > 52); return { whistle: V.filter((r) => r[0] === 'whistle').length, harp: +mean(harp).toFixed(1), bNat: V.filter((r) => pc(r[1]) === 11).length, n: V.length }; };
     const village = (h) => { const V = G.sound.audition('village', N, h, h > 18 || h < 6 ? 1 : 0); return { whistle: V.filter((r) => r[0] === 'whistle').length, slow: +(V.filter((r) => r[3] > 1).length / Math.max(V.length, 1)).toFixed(2), n: V.length }; };
-    out.noon = vale(12, 0); out.night = vale(3, 1); out.dawn = vale(6.5, 0); out.day = village(12); out.eve = village(19.5); out.late = village(23); out.errs = G.errs.length;
+    out.noon = vale(12, 0); out.night = vale(3, 1); out.dawn = vale(6.5, 0); out.day = village(12); out.eve = village(19.5); out.late = village(23);
+    /* and the glass's is a piece someone wrote, played from its rows (Session 3283): the same notes every time, in
+       order, the whole of it, and then again from its first */
+    const { SCORES } = await import('/src/core/scores.js'), P = SCORES.gym3, lap = (P.beats + 9) * 4, A = G.sound.audition('glass', lap + 8, 6, 1), B = G.sound.audition('glass', lap + 8, 12, 0);
+    out.glass = [A.slice(0, 4).map((r) => r.slice(0, 2).join('')).join(), A.filter((r) => r[2] < lap).length === P.notes.length, A.filter((r) => r[2] < lap).every((r, i) => r[1] === P.notes[i][1]), A.find((r) => r[2] >= lap)[1], JSON.stringify(A) === JSON.stringify(B)].join(' ');
+    out.errs = G.errs.length;
     return out;
   });
-  t.check('the music goes by the hour: by night the vale’s has no whistle, no B natural and its harp well down, and at dawn the whistle has far more of it than at noon; the village late has no tune and goes slower, and in the evening has more tune than by day',
+  t.check('the music goes by the hour, and the glass’s is a written piece played whole and then again: by night the vale’s has no whistle, no B natural and its harp well down, and at dawn the whistle has far more of it than at noon; the village late has no tune and goes slower, and in the evening has more tune than by day',
     hours.noon.whistle > 50 && hours.noon.bNat > 50 && hours.night.whistle === 0 && hours.night.bNat === 0 && hours.night.n > 200 && hours.night.harp < hours.noon.harp - 5 && hours.dawn.whistle > hours.noon.whistle * 1.8 &&
-    hours.day.whistle > 200 && hours.day.slow === 0 && hours.late.whistle === 0 && hours.late.slow === 1 && hours.late.n > 200 && hours.eve.whistle > hours.day.whistle * 1.2 && hours.errs === 0, JSON.stringify(hours));
+    hours.day.whistle > 200 && hours.day.slow === 0 && hours.late.whistle === 0 && hours.late.slow === 1 && hours.late.n > 200 && hours.eve.whistle > hours.day.whistle * 1.2 && hours.glass === 'piano45,piano60,piano64,piano69 true true 45 true' && hours.errs === 0, JSON.stringify(hours));
 
   /* a named foe's blows land (his note of 10 Dec 2026: the Warden's lunge and its backhand passed over your head, and
      had since the game began). Each blow of the vale's three named foes is begun as the foe begins it, from the near
