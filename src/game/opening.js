@@ -56,9 +56,27 @@ const THINGS = [['sword', 'rusty', 'the sword', -1], ['bow', 'wornbow', 'the bow
    seconds. `lamp` is a light of their own, nearer white than the marks' gold, so that marble is seen as marble: how
    high, how far north of the middle, how bright, its colour. All first guesses. */
 const STAND = { arc: 5.4, step: 0.45, h: 0.92, r: 0.4, gap: 0.12, turn: 18, big: 1.3, stone: 0xe9ecf2, lamp: [3.1, -1.9, 0.9, [0.8, 0.86, 1.0]] };
+/* Looked at before it is taken, and the rest going as they should (Michael, 17 Dec 2026, on the stands: "Give you the
+   option to inspect each weapon, with a brief description of what each one does / what it means / how it defines you
+   as a player (without literally telling you), before confirming it as your choice", and "The other weapons should
+   fade / shimmer away after you've made your choice instead of just blinking out of existence"; Session 3292).
+   LOOKAT is the near view of one: where you are stood before it (`back`, metres from its stand), how narrow the
+   picture is and how long the view takes to come in and to go back, how far it is put to the left of the middle
+   (`aside`, of the view's distance) so that its words have the right, and how fast it turns while looked at. FADE is
+   how the three not chosen go: one after another (`gap` seconds apart), each over `secs`, rising `rise` metres as it
+   thins, with `motes` sparks a second off it. All first guesses. */
+const LOOKAT = { back: 1.15, fov: 36, secs: 0.75, out: 0.9, aside: 0.26, turn: 9 }, FADE = { gap: 0.28, secs: 1.7, rise: 0.55, motes: 46 };
+/* What is read beside each: its name, what it does in the hand, and what taking it says of you. DRAFTS, the session's
+   own (no line of these is Michael's yet); his to change. What each does is as docs/design/three-ways-to-fight.md has it */
+const READ = {
+  sword: ['The sword', 'Close work. You strike, you block, and a blow met at the right moment is turned aside.', 'Pitted iron, heavier than it looks. Whoever takes this means to stand where the danger is, and look at it.'],
+  bow: ['The bow', 'Far work. You draw, you hold, you loose, and you count your arrows.', 'Dry ash and a string that has been mended. Whoever takes this would sooner choose the moment than meet it.'],
+  staff: ['The staff', 'Old words, thrown. It takes both hands: gathered, a word bursts wide, and a ward is your only guard.', 'Grey ash as tall as you are. Whoever takes this trusts what they know over what they can lift.'],
+  wand: ['The wand', 'The same words, quicker and further, from one hand. The other is free for a shield or a torch.', 'Grey ash the length of your forearm. Whoever takes this keeps a hand back for whatever comes next.'],
+};
 
 let built = null, ui = null;
-const st = { on: false, stage: '', t: 0, row: 0, turn: 0, from: 0, drag: false, laid: null, name: '', want: '', lit: 0, full: '', typed: 0, skip: 0, navWas: 0, near: null, floor: null, fire: null, face: null, shine: null, y: 0, hint: '' };
+const st = { on: false, stage: '', t: 0, row: 0, turn: 0, from: 0, drag: false, laid: null, name: '', want: '', lit: 0, full: '', typed: 0, skip: 0, navWas: 0, near: null, seen: null, floor: null, fire: null, face: null, shine: null, y: 0, hint: '' };
 
 // ---- what is drawn
 function marks() {
@@ -114,7 +132,7 @@ function build() {
     hold.add(m); hold.position.set(x, H + STAND.gap, z); hold.rotation.y = -a;
     /* and a small ring of the marks' own gold round each foot, so that four are found at a glance */
     const at = new THREE.Mesh(new THREE.RingGeometry(0.66, 0.685, 48), script.material); at.rotation.x = -Math.PI / 2; at.position.set(x, 0.012, z);
-    g.add(hold, at); return { laid, word, m: hold, at, x, z };
+    g.add(hold, at); return { laid, word, m: hold, at, x, z, a, h: box.max.y - box.min.y, fade: -1, wait: 0, mats: null };
   });
   const stands = M.mesh('stands'); stands.castShadow = false; stands.frustumCulled = false; g.add(stands);
   g.visible = false; G.scene.add(g);
@@ -132,6 +150,8 @@ function page() {
   const list = el('div', 'op-wants', ask);
   const opts = WANTS.map(([, label], i) => { const b = el('button', 'op-want', list); b.innerHTML = '<b>' + (i + 1) + '</b>'; b.appendChild(document.createTextNode(label)); b.addEventListener('click', () => { if (st.stage === 'want') wanted(i); }); b.addEventListener('mouseenter', () => { st.lit = i; }); return b; });
   el('i', '', skip); el('span', '', skip);
+  /* what is read beside a thing while it is looked at (READ): its name, what it does, what it says of you */
+  const card = el('div', 'op-card', root), cardName = el('h3', '', card), cardDoes = el('p', 'op-does', card), cardMeans = el('p', 'op-means', card);
   /* the look (his A of 16 Dec 2026): a row for each thing that can be chosen, beside the body it is chosen on. A colour is
      shown as itself, and anything else by its word between two arrows. All of it can be clicked */
   const look = el('div', 'op-look', root), rows = LOOKS.map(([k, label, list], r) => {
@@ -168,7 +188,7 @@ function page() {
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') st.lit = (st.lit + 1) % WANTS.length;
     else if (e.code === 'Enter' || e.code === 'KeyE' || e.code === 'Space') wanted(st.lit);
   });
-  return (ui = { root, says, ask, hint, skip, field, list, opts, look, rows, done, turnTip });
+  return (ui = { root, says, ask, hint, skip, field, list, opts, look, rows, done, turnTip, card, cardName, cardDoes, cardMeans });
 }
 const speak = (line) => { st.full = line || ''; st.typed = 0; page().says.textContent = ''; page().says.classList.toggle('on', !!line); };
 const writes = () => say('pen');
@@ -180,8 +200,28 @@ function looked() {
   const c = G.cam; st.from = [Math.atan2(Math.sin(c.yaw), Math.cos(c.yaw)), c.pitch, c.want, c.narrow || 0]; st.drag = false;
   page().look.classList.remove('on'); G.mouseFree = false; writes(); go('turned');
 }
+/* One of the four looked at, before it is taken: you are stood before its stand and not drawn, the view comes in to
+   the thing itself, and what it is stands written beside it. From there it is taken, or left, or the next one is
+   looked at */
+const _eye = new THREE.Vector3(), _at = new THREE.Vector3();
+function inspect(th) {
+  const p = G.player, fresh = st.stage !== 'inspect', y = st.y, sa = Math.sin(th.a), ca = Math.cos(th.a), sx = GLASS.x + th.x, sz = GLASS.z + th.z;
+  /* far enough off that the whole of it and the top of its stand are in the picture, however tall it is */
+  const mid = y + STAND.h + STAND.gap + th.h * 0.5, far = (th.h + 0.5) / (2 * Math.tan(LOOKAT.fov * Math.PI / 360)) * 1.08, off = far * LOOKAT.aside;
+  st.seen = th; p.pos.set(sx - sa * LOOKAT.back, y, sz + ca * LOOKAT.back); p.vel.set(0, 0, 0); p.yaw = -th.a; G.control = false;
+  G.cam.frame(_eye.set(sx - sa * far + ca * off, mid + 0.12, sz + ca * far + sa * off), _at.set(sx + ca * off, mid, sz + sa * off), LOOKAT.fov, fresh ? LOOKAT.secs : 0.45);
+  G.cam.yaw = -th.a; G.cam.pitch = BEHIND.pitch;
+  const u = page(), [name, does, means] = READ[th.laid]; u.cardName.textContent = name; u.cardDoes.textContent = does; u.cardMeans.textContent = means; u.card.classList.add('on');
+  say('ui_tick'); if (fresh) go('inspect'); else st.t = 0.2;
+}
+/* the near view let go: the body is drawn again and the view goes back behind it */
+function unlook() { if (!st.seen) return; st.seen = null; if (ui) ui.card.classList.remove('on'); G.player.unseen(false); if (G.cam.cut) G.cam.release(LOOKAT.out); }
 function picked(th) {
-  st.laid = th.laid; for (const o of built.things) o.m.visible = o.at.visible = false;
+  unlook(); G.control = true;
+  /* the one taken is in your hand, and its stand is left bare; the others go one after another (FADE) */
+  st.laid = th.laid; th.m.visible = false; let n = 0;
+  for (const o of built.things) if (o !== th) { o.fade = 0; o.wait = n++ * FADE.gap; }
+  say('heal', null, 0.35);
   /* it is in your hands at once: given and worn by the game's own changes, on a character that is never kept */
   const id = LAID[th.laid].weapon; give(id, 1, true); equip(id);
   speak(''); go('picked');
@@ -201,11 +241,31 @@ function finish() {
   Opening.stop(); startNew(make);
 }
 
+/* a thing as it first hangs: seen, whole, and its own stuff on it again if it had begun to go */
+function whole(o) {
+  o.m.visible = o.at.visible = true; o.fade = -1; o.wait = 0; o.m.position.y = STAND.h + STAND.gap; o.at.scale.setScalar(1);
+  if (o.mats) { for (const [mesh, mat, thin] of o.mats) { mesh.material = mat; thin.dispose(); } o.mats = null; }
+}
+/* and as it goes (FADE): its stuff is changed for a copy that can thin (the game's held things share theirs), it rises
+   and thins and turns faster, the ring at its foot closes, and gold comes off it. Cosmetic, so its rolls are the page's own */
+function thin(o, dt) {
+  if (o.wait > 0) { o.wait -= dt; return; }
+  if (!o.mats) { o.mats = []; o.m.traverse((q) => { if (!q.material) return; const c = q.material.clone(); c.onBeforeCompile = q.material.onBeforeCompile; c.customProgramCacheKey = q.material.customProgramCacheKey; c.transparent = true; c.depthWrite = false; o.mats.push([q, q.material, c]); q.material = c; }); }
+  o.fade = Math.min(1, o.fade + dt / FADE.secs); const k = o.fade, e = k * k * (3 - 2 * k);
+  for (const [, mat, c] of o.mats) c.opacity = (mat.opacity === undefined ? 1 : mat.opacity) * (1 - e);
+  o.m.position.y = STAND.h + STAND.gap + FADE.rise * e; o.m.rotation.y += dt * 5 * e; o.at.scale.setScalar(Math.max(0.001, 1 - e));
+  const n = FADE.motes * Math.sin(Math.PI * k) * dt, x = GLASS.x + o.x, z = GLASS.z + o.z, y0 = st.y + o.m.position.y;
+  for (let i = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); i > 0; i--) G.fx.glow.emit(x + (Math.random() - 0.5) * 0.3, y0 + Math.random() * o.h, z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.25, 0.25 + Math.random() * 0.5, (Math.random() - 0.5) * 0.25, 0.7 + Math.random() * 0.6, 0.045, 2.6, 1.9, 0.8, 1, 0, 0.8);
+  if (k >= 1) o.m.visible = o.at.visible = false;
+}
+
 export const Opening = {
   get stage() { return st.on ? st.stage : ''; },
   /* where one of the four stands, in the world, as [x, z]: for a check that walks to it */
   where(laid) { const o = build().things.find((t) => t.laid === laid); return o ? [GLASS.x + o.x, GLASS.z + o.z] : null; },
   get made() { return { name: st.name, laid: st.laid, want: st.want, look: { ...S.c.look } }; },
+  /* which of the four still hang over their stands, for a check */
+  get hung() { return built ? built.things.filter((o) => o.m.visible).map((o) => o.laid).join() : ''; },
   /* a row of the look set to one of its ids, or stepped along from where it is (the row that is lit); and the look done.
      What the page's keys, its arrows and a pad all come to, and a check */
   choose(key, id) { if (st.stage !== 'look' || !setLook(key, id)) return false; say('ui_tick'); return true; },
@@ -220,7 +280,7 @@ export const Opening = {
     G.opening = Opening;
     /* empty hands: what a fresh character was given is taken back until one of the four is chosen */
     for (const [id, n] of LAID[S.c.laid].inv) take(id, n);
-    b.g.position.set(GLASS.x, y, GLASS.z); b.g.visible = true; for (const o of b.things) o.m.visible = o.at.visible = true;
+    b.g.position.set(GLASS.x, y, GLASS.z); b.g.visible = true; for (const o of b.things) whole(o);
     /* a floor only inside the rim, and only for one who stands on it (a `high` floor: the land's own checks pass under it) */
     st.floor = Zones.vale.floor(GLASS.x, GLASS.z, R, R, 0, (lx, lz) => (lx * lx + lz * lz <= R * R ? y : -1e9), true);
     /* the marks give the light, as the ring in the hall does: one of the game's own lamps, asked for as a fire */
@@ -239,6 +299,7 @@ export const Opening = {
   /* the glass comes down. Safe to call twice, and with a new telling already begun */
   stop() {
     if (!st.on) return; st.on = false; G.opening = null;
+    if (st.seen) { st.seen = null; G.player.unseen(false); G.cam.cut = null; } if (ui) ui.card.classList.remove('on');
     if (built) built.g.visible = false;
     const F = Zones.vale.floors, i = F.indexOf(st.floor); if (i >= 0) F.splice(i, 1); st.floor = null;
     for (const k of ['fire', 'face', 'shine']) { const f = G.fx.fires.indexOf(st[k]); if (f >= 0) G.fx.fires.splice(f, 1); st[k] = null; }
@@ -260,10 +321,10 @@ export const Opening = {
     /* the stands are stone: a body goes round one. And what hangs over each comes slowly round */
     if (!falling) for (const o of b.things) { const ex = p.pos.x - cx - o.x, ez = p.pos.z - cz - o.z, q = Math.hypot(ex, ez), keep = STAND.r + p.radius; if (q < keep && q > 1e-4) { p.pos.x = cx + o.x + ex / q * keep; p.pos.z = cz + o.z + ez / q * keep; } }
     dx = p.pos.x - cx; dz = p.pos.z - cz;
-    for (const o of b.things) if (o.m.visible) o.m.rotation.y += dt * Math.PI * 2 / STAND.turn;
+    for (const o of b.things) if (o.m.visible) { o.m.rotation.y += dt * Math.PI * 2 / (o === st.seen ? LOOKAT.turn : STAND.turn); if (o.fade >= 0) thin(o, dt); }
     /* and the eye stays over the glass: from under it the vale would stand round you where there is nothing */
     if (!falling && G.camera.position.y < y + 0.3) G.camera.position.y = y + 0.3;
-    b.shade.position.x = dx; b.shade.position.z = dz; b.shade.visible = p.grounded && !falling;
+    b.shade.position.x = dx; b.shade.position.z = dz; b.shade.visible = p.grounded && !falling && !st.seen;
     /* the marks breathe, as the Door's do */
     b.script.material.color.setRGB(1.5, 0.72, 0.2).multiplyScalar(0.8 + 0.2 * Math.sin(G.t * 1.1));
 
@@ -295,10 +356,22 @@ export const Opening = {
       if (e >= 1) { c.yaw = 0; c.narrow = 0; const f = G.fx.fires.indexOf(st.face); if (f >= 0) G.fx.fires.splice(f, 1); st.face = null; G.control = true; Input.capture(); go('glass'); }
     } else if (st.stage === 'glass') {
       if (st.t >= 1.2 && !st.full) speak(SAYS.laid);
+      /* your feet are yours again a frame after a thing is left, and the key that left it is forgotten (unlook's caller), so that it is not also a roll */
+      if (!G.control) G.control = true;
       let near = null, nd = 1.5;
       if (p.grounded && p.mode === 'move' && !G.paused) for (const o of b.things) { const q = Math.hypot(dx - o.x, dz - o.z); if (q < nd) { nd = q; near = o; } }
-      this.hint(near ? key(Input.pad ? 'X' : 'E') + 'Take ' + near.word : '');
-      if (near && Input.pressed('interact')) { this.hint(''); picked(near); }
+      this.hint(near ? key(Input.pad ? 'X' : 'E') + 'Look at ' + near.word : '');
+      if (near && Input.pressed('interact')) inspect(near);
+    } else if (st.stage === 'inspect') {
+      /* looked at: it is taken, or left where it hangs, or the one beside it is looked at instead */
+      const th = st.seen, i = b.things.indexOf(th), lean = Math.abs(Input.navX) > 0.5 ? Math.sign(Input.navX) : 0, pad = Input.pad;
+      p.unseen(true);
+      this.hint(key(pad ? 'X' : 'E') + 'Take ' + th.word + ' &nbsp; ' + key(pad ? 'B' : 'Q') + 'Leave it &nbsp; ' + key(pad ? '◂ ▸' : 'A D') + 'The others');
+      const side = (Input.pressed('right') ? 1 : 0) - (Input.pressed('left') ? 1 : 0) || (lean !== st.navXWas ? lean : 0); st.navXWas = lean;
+      if (G.paused || st.t < 0.25) { /* a key still down from the step before is not an answer */ }
+      else if (Input.pressed('interact')) { this.hint(''); picked(th); }
+      else if (Input.pressed('dodge') || Input.pressed('back') || Input.navBack) { this.hint(''); unlook(); Input.clear('dodge'); say('ui_tick'); go('glass'); st.t = 2; }
+      else if (side && b.things[i + side]) inspect(b.things[i + side]);
     } else if (st.stage === 'picked') {
       if (st.t >= 0.5 && st.t - dt < 0.5) writes();
       if (st.t >= 2.1) { speak(SAYS.name); G.control = false; u.ask.classList.add('name'); u.field.value = ''; go('name'); }
@@ -324,7 +397,7 @@ export const Opening = {
     /* and it can be skipped: hold the key, and you wake with whatever you had answered by then */
     if (!falling && st.stage !== 'name') {
       st.skip = Input.down('lock') && !G.paused ? st.skip + real : 0;
-      if (st.skip >= 0.9) { st.skip = 0; st.skipped = true; this.hint(''); speak(''); u.ask.classList.remove('name', 'want'); u.look.classList.remove('on'); G.mouseFree = false; G.control = false; go('fall'); fadeTo(1, 0.7, finish); }
+      if (st.skip >= 0.9) { st.skip = 0; st.skipped = true; this.hint(''); speak(''); u.ask.classList.remove('name', 'want'); u.look.classList.remove('on'); u.card.classList.remove('on'); G.mouseFree = false; G.control = false; go('fall'); fadeTo(1, 0.7, finish); }
     } else st.skip = 0;
     const sk = (Input.pad ? 'R3' : 'Tab'); if (u.skipKey !== sk) { u.skipKey = sk; u.skip.lastChild.innerHTML = 'Hold ' + key(sk) + ' to skip'; }
     u.skip.classList.toggle('on', st.stage !== 'dark' && !falling && st.stage !== 'name'); u.skip.firstChild.style.transform = 'scaleX(' + clamp(st.skip / 0.9, 0, 1) + ')';

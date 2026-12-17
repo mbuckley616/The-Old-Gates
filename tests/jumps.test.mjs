@@ -241,9 +241,14 @@ try {
     out.glass = [O.stage, p.grounded, p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z) > 60, G.S.c.equip.weapon, G.hud.root.style.opacity, G.sky.dome.visible].join();
     p.pos.x += 30; G.run(4, 1 / 30); out.rim = Math.hypot(p.pos.x - GLASS.x, p.pos.z - GLASS.z) < GLASS.r && p.grounded;
     /* the bow hangs over a stand of marble (Session 3285), which is stone: put on it, a body is moved off it, and is still near enough to take what it holds */
-    const [bx, bz] = O.where('bow'); p.pos.set(bx + 0.05, p.pos.y, bz + 0.1); G.run(10, 1 / 30); out.stand = +Math.hypot(p.pos.x - bx, p.pos.z - bz).toFixed(2); G.tap('interact'); G.run(4, 1 / 30); out.took = O.stage + ' ' + G.S.c.equip.weapon;
+    const [bx, bz] = O.where('bow'); p.pos.set(bx + 0.05, p.pos.y, bz + 0.1); G.run(10, 1 / 30); out.stand = +Math.hypot(p.pos.x - bx, p.pos.z - bz).toFixed(2);
+    /* it is looked at before it is taken (Session 3292; his note of 17 Dec 2026): the key brings its words up beside it with your feet held and your
+       body not drawn, the one beside it can be looked at from there, it can be left, and taken it is in your hand; the other three thin and are gone */
+    const card = document.querySelector('.op-card'), seen = () => [O.stage, G.control, !!p.hidden, card.classList.contains('on'), card.querySelector('h3').textContent, G.S.c.equip.weapon].join();
+    G.tap('interact'); G.run(12, 1 / 30); out.seen = seen(); G.tap('right'); G.run(12, 1 / 30); out.seen += ' ' + seen(); G.tap('dodge'); G.run(4, 1 / 30); out.seen += ' ' + seen() + ' ' + (p.mode === 'move');
+    p.pos.set(bx + 0.05, p.pos.y, bz + 0.1); G.run(6, 1 / 30); G.tap('interact'); G.run(12, 1 / 30); G.tap('interact'); G.run(4, 1 / 30); out.took = O.stage + ' ' + G.S.c.equip.weapon + ' ' + O.hung + ' ' + !!p.hidden;
     G.run(70, 1 / 30); const f = document.querySelector('.op-field'); out.asked = O.stage; f.value = ' Maren '; key('Enter', f);
-    G.run(140, 1 / 30); out.asked += ' ' + O.stage; key('Digit4'); G.run(70, 1 / 30); out.asked += ' ' + O.stage;
+    G.run(140, 1 / 30); out.asked += ' ' + O.stage; out.took += ' [' + O.hung + ']'; key('Digit4'); G.run(70, 1 / 30); out.asked += ' ' + O.stage;
     p.pos.set(GLASS.x, p.pos.y, GLASS.z - GLASS.r - 0.8); G.run(90, 1 / 30);
     const c = G.S.c;
     /* (stepping off is waking inside the crypt, Session 3279: with what was laid on you, no loaf and no coin) */
@@ -259,9 +264,9 @@ try {
     out.skipped = [G.zone + ' ' + k.look.hair + ' ' + k.look.skin + ' ' + p.look.hairStyle + ' ' + !!G.mouseFree, Math.hypot(p.pos.x - 6, p.pos.z - 540) < 30, k.gold, k.inv.filter((q) => /bread|cap/.test(q[0])).map((q) => q.join('')).join('+'), document.querySelector('.intro').classList.contains('on')].join();
     return out;
   });
-  t.check('the opening: a look is chosen on your own body and kept, the glass and its rim hold you, a thing is taken from its stand, which a body cannot stand in, a name and a want are written, and stepping off is a new game made of them that wakes inside the crypt on one line that goes by itself; dying there wakes you by the slab; and skipping the glass skips the crypt',
+  t.check('the opening: a look is chosen on your own body and kept, the glass and its rim hold you, a thing is looked at over its stand, which a body cannot stand in, and left or taken, the rest thinning away, a name and a want are written, and stepping off is a new game made of them that wakes inside the crypt on one line that goes by itself; dying there wakes you by the slab; and skipping the glass skips the crypt',
     op.look === 'look,false,true,true,true false false {"skin":"tan","hair":"tail","tint":"grey","beard":"full","build":"broad"} 13081206,short,2759700,,, 11566938,tail,8749952,8749952,true,1.12 turned 0,0,false,false,2'
-    && op.glass === 'glass,true,true,,0,false' && op.rim && op.stand === 0.76 && op.took === 'picked worn_bow' && op.asked === 'name want go' && op.woke === 'false,Maren,bow,breakfast tan/tail/grey/full/broad 11566938,tail,8749952,8749952,true,1.12,worn_bow,true,20,crypt 0 false,true,true,false,true,true'
+    && op.glass === 'glass,true,true,,0,false' && op.rim && op.stand === 0.76 && op.seen === 'inspect,false,true,true,The bow, inspect,false,true,true,The staff, glass,true,false,false,The staff, true' && op.took === 'picked worn_bow sword,staff,wand false []' && op.asked === 'name want go' && op.woke === 'false,Maren,bow,breakfast tan/tail/grey/full/broad 11566938,tail,8749952,8749952,true,1.12,worn_bow,true,20,crypt 0 false,true,true,false,true,true'
     && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.eyes === 'false,true' && op.gone === true
     && op.died === 'crypt,false,false,true' && op.skipped === 'vale bald fair bald false,true,12,bread2+leather_cap1,true', JSON.stringify(op));
 

@@ -409,7 +409,7 @@ export class Cam {
     }
     this.pitch = clamp(this.pitch, -1.0, 1.3);
     const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0);
-    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; }
+    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; }
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
     this.aimK = damp(this.aimK || 0, p.aiming ? 1 : 0, 7, dt);
@@ -444,8 +444,12 @@ export class Cam {
     let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : 0) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
-      this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e);
-    } else if (this.cutK > 0) this.cutK = 0;
+      this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e); this.out = null;
+    } else {
+      if (this.cutK > 0) this.cutK = 0;
+      /* a view let go over some seconds (`release(secs)`) comes back to its place behind you, and is not cut to it */
+      if (this.out) { const o = this.out; o.k = Math.min(1, o.k + dt / o.secs); const e = o.k * o.k * (3 - 2 * o.k); this.pos.lerpVectors(o.pos, this.pos, e); this.at.lerpVectors(o.at, this.at, e); fov = lerp(o.fov, fov, e); this.fov = fov; if (o.k >= 1) this.out = null; }
+    }
     const c = this.c; c.position.copy(this.pos); c.lookAt(this.at);
     if (this.trauma > 0) {
       const k = this.trauma * this.trauma, n = (s) => Math.sin(this.t * s * 31.7 + s * 5.1) * Math.sin(this.t * s * 17.3 + s);
@@ -457,5 +461,6 @@ export class Cam {
     c.updateMatrixWorld();
   }
   frame(pos, at, fov, ease) { this.cut = { pos: pos.clone(), at: at.clone(), fov, ease }; this.cutK = 0; }
-  release() { this.cut = null; this.init = true; }
+  /* the view given back: at once, or over `secs` from where it was being shown from (Session 3292) */
+  release(secs) { this.out = secs && this.cut ? { pos: this.pos.clone(), at: this.at.clone(), fov: this.c.fov, k: 0, secs } : null; this.cut = null; this.init = true; }
 }

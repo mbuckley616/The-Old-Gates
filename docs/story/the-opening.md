@@ -65,6 +65,25 @@ apart where the things lay 1.7 m apart, each with the gold ring round its foot, 
 stand is solid: you walk round it. When one thing is taken the other three go, and the four stands stay, empty.
 Pictures: [the stands](opening/8-the-stands.jpg), [near one](opening/9-a-stand-near.jpg).
 
+## Looked at before it is taken (Session 3292; his note of 17 Dec 2026)
+"Give you the option to inspect each weapon, with a brief description of what each one does / what it means / how it
+defines you as a player (without literally telling you), before confirming it as your choice", and "the other weapons
+should fade / shimmer away after you've made your choice instead of just blinking out of existence."
+- The key by a stand no longer takes the thing: it looks at it. The view comes in close, you are not drawn, and three
+  things stand beside it: its name, what it does in your hand, and a line on what taking it says of you. From there
+  one key takes it, one leaves it, and left and right look at the one beside it.
+- Taken, it is in your hand. The other three go one after another: each rises a little, thins and gives off gold.
+- **The words are drafts, the session's own, and his to change:**
+
+| | What it does | What it says of you |
+|---|---|---|
+| The sword | Close work. You strike, you block, and a blow met at the right moment is turned aside. | Pitted iron, heavier than it looks. Whoever takes this means to stand where the danger is, and look at it. |
+| The bow | Far work. You draw, you hold, you loose, and you count your arrows. | Dry ash and a string that has been mended. Whoever takes this would sooner choose the moment than meet it. |
+| The staff | Old words, thrown. It takes both hands: gathered, a word bursts wide, and a ward is your only guard. | Grey ash as tall as you are. Whoever takes this trusts what they know over what they can lift. |
+| The wand | The same words, quicker and further, from one hand. The other is free for a shield or a torch. | Grey ash the length of your forearm. Whoever takes this keeps a hand back for whatever comes next. |
+
+Pictures: [the sword looked at](opening/10-looked-at.jpg), [the rest going](opening/11-the-rest-go.jpg).
+
 ## The music (Session 3284; his request of 16 Dec 2026)
 "Very atmospheric Piano notes with a lot of echo/reverb. Something slow, deliberate, somber, haunting." A piano plays
 Erik Satie's Gymnopédie No. 2 (1888, "slow and sad"; public domain) for as long as you are on the glass, in a long

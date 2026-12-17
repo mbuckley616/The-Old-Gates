@@ -49,7 +49,9 @@ it defines you as a player (without literally telling you), before confirming it
 2. The other weapons should fade / shimmer away after you've made your choice instead of just blinking out of
 existence" (his note with *Not right* on the card `3285-pedestals`).
 
-To be built from it in the session after 3291; that session says here what it did.
+Done from it: Session 3292. The key by a stand now looks at the thing (its name, what it does, a line on what taking
+it says of you), and from there it is taken or left; the three not taken rise, thin and give off gold, one after
+another. The twelve lines beside the four are drafts of the session's, his to change (`docs/story/the-opening.md`).
 
 ### The writers' room, made a standing part of the team (2026-12-17, in chat)
 **Michael:** "Beyond that, I'd like to cement the writers room we established earlier, and incorporate that into the
