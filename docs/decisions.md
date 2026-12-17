@@ -4,6 +4,20 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Pending
 
+### The whole story in ten beats: is this its shape? (2026-12-17; writers' room, session 3)
+Acts II and III cut to fit eight regions (`docs/story/the-ten-beats.md`; the argument, `docs/story/sessions/003-minutes.md`).
+Card `writers-3`.
+- **A.** Out and home: you sail out with Bram's hammer, able only to break; Aurenne's Prior hands you the means to
+  lock; you come home past every gate you decided, to the last one in the vale. *The room's pick: all three writers
+  ended on it.*
+- **B.** Three paymasters: each nation hires you to settle the gates its way, and it ends in a war on the strait
+  where you pick a side.
+- **C.** The same hand: a mystery, Varek's handwriting followed through three islands' old records.
+
+Three things in A need his leave whatever he picks, and are listed on the page: whether Bram's hammer is lost and won
+back (the bible has you keep it); who the Prior is (Rosa's version adds to Edna's secret); and how the vale's first
+choice at the ring sits beside the last.
+
 ### The writers' room: what comes to him (asked 2026-12-16; on the control room since 2026-12-17)
 The one choice left of the room's proposal (`docs/team/writers-room.md`, choice 2). Card `writers-approves`.
 - **A.** The big things: the one-page story, the ten beats, each main character with five sample lines, each
