@@ -98,7 +98,7 @@ const CRAWL_ARM = [[0, 0.14, 1.92, -0.12, 0, 1, -0.3], [0.12, 0.16, 1.84, -0.38,
    swung over wide and high, 0.4 m out to the side and 0.4 m over the water, on elbows bent down toward the bottom as a
    man standing bends them. Now the hand comes over close by the body, a hand's height above the water, under an elbow
    that is carried high and out (`this.pole`, below); and the pull under the chest is made with that elbow high too) */
-const _ld = new V3();
+const _ld = new V3(), _lc = new V3();
 const mkPose = () => ({ rh: new V3(0.3, 1, -0.2), rd: new V3(0, 0, -1), lh: new V3(-0.3, 1, -0.2), rw: 0, lw: 0, twist: 0, lean: 0, bend: 0, crouch: 0, curl: 0, aR: 0, aL: 0, eR: 0.2, eL: 0.2, ab: 0.06, spread: 0, head: 0 });
 const mkFoot = (side) => ({ side, pos: new V3(), from: new V3(), sw: -1, st: 0, yaw: 0, fromYaw: 0, pitch: 0, lift: 0 });
 
@@ -121,6 +121,11 @@ export class HumanAnim {
     /* sk: how far into a sneak's crouch the hands have gone, 0 to 1; shd, how far the shoulders stand from where they stand
        at ease, which is how far the hands are carried with them */
     this.sk = 0; this.shd = new V3();
+    /* cm: where the chest stands and how it is turned, in the body's own space, as the last frame left it: a hand that is
+       asked for beside the chest (the off hand in a blow) is carried with it into a lunge, a crouch or a turn of the
+       shoulders. loff: seconds for which the off hand is still eased slowly, as a free arm follows a blow and does not
+       snap to it. shk: how far a shield has come up on guard, 0 to 1 */
+    this.cm = null; this.loff = 0; this.shk = 0;
     /* float: a body that hangs that many metres over the ground it stands on and does not walk it (the gate's Wraith,
        backlog 1.11): the whole of it is raised, it rises and falls a little with its breath, and its hips are not held
        to what its legs could reach (it has none drawn) */
@@ -241,6 +246,7 @@ export class HumanAnim {
     }
     this.rag = null;
     root.position.set(s.x, s.y + (this.float ? (this.float + Math.sin(this.t * 1.3) * 0.03) * sc : 0), s.z); root.rotation.y = s.yaw;
+    if (!this.cm) { root.updateMatrixWorld(true); this.cm = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(b.chest.matrixWorld); }
     const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw);
     const v = Math.hypot(s.vx, s.vz) / sc, vf = (-s.vx * sy - s.vz * cy) / sc, vs = (s.vx * cy - s.vz * sy) / sc;
     if (this.lastYaw === null) this.lastYaw = s.yaw;
@@ -317,7 +323,7 @@ export class HumanAnim {
       else if (staff) { P.rw = 1; P.rh.set(0.14, 1.04, -0.44); P.rd.set(-0.3, 1, 0.05); P.lw = 1; P.lh.set(0.054, 1.327, -0.426); P.twist = 0; }
       /* a two-hander is laid across before the face, both hands under it */
       else if (great) { P.rw = 1; P.rh.set(0.3, 1.22, -0.42); P.rd.set(-0.92, 0.38, -0.08); P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, -0.2 / P.rd.length()); P.twist = 0.1; }
-      else if (this.shield) { P.lw = 1; P.lh.set(0.02, 1.33, -0.42); P.rw = 1; P.rh.set(0.34, 1.02, -0.05); P.rd.set(0.1, 0.35, -0.93); P.twist = -0.25; }
+      else if (this.shield) { P.lw = 1; P.lh.set(-0.05, 1.17, -0.38); P.rw = 1; P.rh.set(0.34, 1.02, -0.05); P.rd.set(0.1, 0.35, -0.93); P.twist = -0.25; }
       /* a wand with no shield beside it: upright before the face, the open hand behind the ward */
       else if (wand) { P.rw = 1; P.rh.set(0.15, 1.3, -0.4); P.rd.set(-0.12, 1, -0.14); P.lw = 0.9; P.lh.set(-0.15, 1.2, -0.42); P.twist = 0.06; }
       else { P.rw = 1; P.rh.set(0.1, 1.24, -0.42); P.rd.set(-0.72, 0.66, -0.2); P.lw = 0.9; P.lh.set(-0.2, 1.3, -0.36); P.twist = 0.12; }
@@ -335,11 +341,21 @@ export class HumanAnim {
       sampleMove(A.keys, A.t, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; P.lean += this.out.lean; P.crouch += this.out.crouch; snap = A.snap || 30;
       if (A.two && A.def && A.def.grip) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, A.def.grip / P.rd.length()); }
       else if (A.two) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, 0.16); P.lh.y -= 0.03; }
-      else if (!this.shield) { P.lw = 0.6; P.lh.set(-0.34, 1.12, 0.02 + this.out.twist * 0.25); }
-      else { P.lw = 0.85; P.lh.set(-0.3, 1.12, -0.2); }
+      else {
+        /* the off hand in a one-handed blow (his note of 18 Dec 2026: it "twitches and jolts in random directions").
+           It was asked for at one place over the ground, so it stayed up there while the body went down into a lunge,
+           and four parts in ten of it were still the walking arm, which a lunge's speed swings hard. Now it is asked
+           for beside the chest, whole, and goes where the chest goes; and it answers the weapon: back as the weapon
+           hand goes forward, out as that hand crosses the body, up a little as it is raised. A shield is kept before
+           the left side and does not swing */
+        const dx = P.rh.x - 0.3, dy = P.rh.y - 1.0, dz = P.rh.z + 0.24;
+        if (this.shield) _lc.set(-0.1, -0.33, -0.22);
+        else _lc.set(-0.12 + clamp(0.3 * dx, -0.16, 0.04), -0.4 + clamp(0.16 * dy, -0.04, 0.12), -0.06 + clamp(-0.4 * dz, -0.14, 0.26));
+        P.lw = 1; P.lh.copy(b.armL.position).add(_lc).applyMatrix4(this.cm).addScaledVector(this.shd, -this.sk); this.loff = 0.3;
+      }
       /* a hand that holds a torch keeps it: a flask is drunk and a word spoken with the torch still up */
-      if (A.left && !torch) { P.lw = 1; P.lh.fromArray(A.left); }
-      else if (torch && !A.two) { P.lw = 0.95; P.lh.set(-0.36, 1.3, -0.24 + this.out.twist * 0.08); }
+      if (A.left && !torch) { P.lw = 1; P.lh.fromArray(A.left); this.loff = 0; }
+      else if (torch && !A.two) { P.lw = 0.95; P.lh.set(-0.36, 1.3, -0.24 + this.out.twist * 0.08); this.loff = 0; }
       /* a shot is tilted whole about the shoulders to where it is pointed */
       if (s.aim) { tilt(P.rh, s.aim, 1.44); tilt(P.lh, s.aim, 1.44); tilt(P.rd, s.aim, 0); }
     }
@@ -439,10 +455,15 @@ export class HumanAnim {
     if (this.sw > 0.001) { pitch += (this.swPitch || -1.18) * this.sw; hipsY = lerp(hipsY, (mode === 'swim' ? hipsY : 1.1) + Math.sin(this.t * 2.1) * 0.015, this.sw); }
 
     // ---- ease toward it
-    const kk = 1 - Math.exp(-snap * dt);
+    const kk = 1 - Math.exp(-snap * dt), lw0 = C.lw;
     for (const n of NUM) C[n] += (P[n] - C[n]) * kk;
     const kh = 1 - Math.exp(-(s.action && s.action.swing ? 70 : snap * 1.3) * dt);
-    C.rh.lerp(P.rh, kh); C.rd.lerp(P.rd, kh); C.lh.lerp(P.lh, kk);
+    /* the off hand in a blow, and for a moment after it, follows more slowly than the rest of the body: it trails the
+       blow. And a hand that was not being placed at all starts from where it is asked for, not from wherever it was last
+       asked for, which might be anywhere */
+    const kl = this.loff > 0 ? 1 - Math.exp(-13 * dt) : kk; this.loff = Math.max(0, this.loff - dt);
+    if (kl !== kk) C.lw = lw0 + (P.lw - lw0) * kl;
+    C.rh.lerp(P.rh, kh); C.rd.lerp(P.rd, kh); if (lw0 < 0.03) C.lh.copy(P.lh); else C.lh.lerp(P.lh, kl);
     this.fw = damp(this.fw, fw, mode === 'move' ? 14 : 30, dt);
     // the knock's spring
     this.flvx += (-this.flx * 190 - this.flvx * 17) * dt; this.flvz += (-this.flz * 190 - this.flvz * 17) * dt; this.flx += this.flvx * dt; this.flz += this.flvz * dt;
@@ -512,6 +533,7 @@ export class HumanAnim {
     root.updateMatrixWorld(true);
     _p.setFromMatrixPosition(b.armR.matrixWorld).add(_t.setFromMatrixPosition(b.armL.matrixWorld)).multiplyScalar(0.5); root.worldToLocal(_p);
     this.shd.set(0, _p.y - SHOULDER_Y, _p.z - SHOULDER_Z);
+    this.cm.copy(root.matrixWorld).invert().multiply(b.chest.matrixWorld);
     b.hips.matrixWorld.decompose(_p, _qh, _s); b.chest.matrixWorld.decompose(_p, _qc, _s);
 
     // ---- legs
@@ -570,7 +592,26 @@ export class HumanAnim {
     /* the torch stands upright in the fist, leaning a little ahead, and goes over with the body when the body does */
     if (torch) { _bd.set(0, 1, -0.16).normalize().applyQuaternion(_qh); _q.setFromUnitVectors(_z.set(0, 0, -1), _bd); b.handL.getWorldQuaternion(_qi); this.torch.quaternion.copy(_qi).invert().multiply(_q); }
 
+    if (this.shield) this._shield(dt, s);
+
     this.lastMode = mode; this.lastGesture = s.gesture;
+  }
+  // A shield shows its face where it is told to, whatever the forearm behind it is doing (his note of 18 Dec 2026: it
+  // "doesn't rotate forward to face the attacker, it just awkwardly slides in front"). It was fixed to the forearm, so
+  // its face went wherever the forearm's roll took it: half forward on guard standing still, and turned inside out on
+  // guard while stepping. Now its face is chosen: out to the left while the arm hangs, forward and left while it is
+  // carried ready, and straight ahead on guard, turning from the one to the next as the arm comes up. It is held by a
+  // grip behind its boss, before the fist. Carried, it turns with the chest; on guard it faces the way the body faces. Called at
+  // the end of update, while _qc is the chest's turn and _qr the body's.
+  _shield(dt, s) {
+    const sh = this.shield, k = this.shk = damp(this.shk, s.block ? 1 : 0, 14, dt);
+    _z.set(-1, 0, -0.1).lerp(_x.set(-0.6, 0.05, -0.8), sat(this.cur.lw)).lerp(_x.set(0.05, 0.12, -1), k).normalize();
+    /* its own +X is its face, the side the boss stands proud of, and its own Y stands up */
+    _x.copy(_z); _y.set(0, 1, 0).addScaledVector(_x, -_x.y).normalize(); _z.crossVectors(_x, _y);
+    _qf.copy(_qc).slerp(_qr, k).multiply(_q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)));
+    this.b.foreL.getWorldQuaternion(_qi).invert(); sh.quaternion.copy(_qi).multiply(_qf);
+    /* held by a grip behind the boss: its middle is before the fist, far enough off that the fist does not come through */
+    sh.position.set(0, -0.3, 0).addScaledVector(_p.set(1, 0, 0).applyQuaternion(sh.quaternion), 0.09);
   }
   // The bow turns in the hand to what the hand is doing: upright and a little canted along the shot, across the body on
   // guard, low and level when carried. The string follows the drawing hand until the arrow leaves it. Called at the end
