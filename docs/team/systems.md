@@ -4,9 +4,17 @@ Read and approved by Michael on 8 Dec 2026: "As drafted" (Session 3157). Two sen
 "Old Gates — systems builder" (`trig_01PtpE4ZXcetn8YZeWLAfkUz`).
 
 **Brought up to date on 17 Dec 2026 (Session 3297), at his word ("Yes please", to "Want me to update the systems
-builder's prompt and show it to you to read?"), and not yet read by him in this form.** Five things changed, listed
-under the prompt. It would run once a day, at 3:20 am his time: after the places builder's 1 am run and well before
-the critic's at 11, which plays what it built.
+builder's prompt and show it to you to read?").** Five things changed, listed under the prompt, and the five new
+sentences were put to him word for word. Asked "Shall I switch the systems builder on with this prompt, once a day
+at 3:20 am?", he said: "Yes" (`docs/decisions.md`).
+
+**Where it stands (Session 3299).** The prompt below is in a new routine, "Old Gates — systems builder (17 Dec
+prompt)" (`trig_01DfRipXLtJC2E7G76DPfAkW`), daily at 3:20 am his time: after the places builder's 1 am run and well
+before the critic's at 11, which plays what it built. **It is paused until he adds two things on its page, which
+only he can:** the repository, with leave to push, and the Slack connector. A test run on 18 Dec showed why: a
+routine made from a chat session starts with nothing checked out, may not push or open a pull request, and has no
+Slack; it can read the control room. The old routine named above could not be edited from a session; it stays
+paused on the old game's prompt and is never switched on.
 
 It takes the backlog's `[systems]`, `[interface]` and `[QA]` items: the rules, the book and the HUD that show them, and
 the suites. It builds a `[quests]` item only from words that are already in `docs/quest_writing.md` or in a page of

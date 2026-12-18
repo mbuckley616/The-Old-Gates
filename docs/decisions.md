@@ -6,6 +6,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The systems builder: switched on, once a day (2026-12-17, in chat)
+**The question.** His own: "Does it make sense to turn on the systems builder?" The session answered yes, once a day
+and only on work he has already decided, and offered to bring its prompt up to date for him to read. **Michael:**
+"Yes please". The prompt was changed in five places (Session 3297, `docs/team/systems.md`) and the five new
+sentences were put to him word for word, with the schedule, and the question: "Shall I switch the systems builder on
+with this prompt, once a day at 3:20 am?"
+
+**Michael:** "Yes"
+
+*Done from it (Session 3299):* a new routine holds the prompt, "Old Gates — systems builder (17 Dec prompt)"
+(`trig_01DfRipXLtJC2E7G76DPfAkW`), daily at 3:20 am his time. **It is paused, waiting on him:** a routine made from
+a chat session starts with no repository it may push to and no Slack, and only he can add them, on the routine's
+page. The old routine (`trig_01PtpE4ZXcetn8YZeWLAfkUz`) cannot be edited from a session; it stays paused on the old
+game's prompt and is never switched on. The writers' room's routine was made the same way and needs the same two
+things before its first run.
+
 ### Loot that drops, and chests that show what they are (2026-12-17, in chat)
 **Michael:** "One thing I am noticing and would like to address sooner rather than later - chests and loot. I wonder
 if we could have items actually 'drop' on the ground and have different meshes to represent their type and rarity,
