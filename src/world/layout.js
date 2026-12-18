@@ -66,3 +66,35 @@ export function tierAt(zone, x, z, floor = 0) {
 }
 // the hall inside the gate has its own ground: x across (-13..13), z from 0 at the door down to -260
 export const HALL = { w: 26, len: 262, wardenZ: -214, sigilZ: -252, doorZ: -4 };
+/* The tors: the granite of the vale's rises come through the grass in stacks of weathered slabs, each a climb of a jump
+   and a pull a stack, wound round a core whose top holds a chest. The first is the crypt hill's (Session 3290). His word
+   on it (17 Dec 2026): "Actually looks great, just adding commentary that i'd love more stuff like this to be dotted
+   around the landscape". So four more stand on rises of the vale floor, away from the roads, the river and the houses,
+   found by their height over the ground 45 m round (Session 3302). Each is the first one's shape: `skip` leaves out its
+   lowest stacks and sinks the rest by a stack's height each (so a lesser tor is the top of the greater, and the same
+   climb), `mirror` winds it the other way, and `yaw` turns it. On a slope the tops are measured from the ground at the
+   first stack's foot (`foot`), not the centre's, so the first pull is a pull; each yaw is the one, of those tried, that
+   leaves every later stack farthest over the ground beneath it, so none is taken from the grass. [x, z (local: + east, + south), half width, half depth,
+   top over the centre's ground]. Where they stand, how tall and what their chests hold are first guesses */
+export const TOR_SHAPE = {
+  stacks: [[0, -4.4, 1.8, 1.5, 1.7], [3.3, -3.1, 1.6, 1.6, 3.4], [4.2, 0.2, 1.5, 1.8, 5.1], [3.2, 3.4, 1.7, 1.5, 6.8], [-0.2, 4.5, 1.8, 1.5, 8.4]],
+  core: [-0.4, 0, 3.1, 3.3, 9.8], step: 1.7,
+};
+export const TORS = [
+  { id: 'tor', x: -10, z: 603, yaw: 0.35, skip: 0, seed: 97, loot: [['tonic', 1], ['draught', 1]], gold: 30 },
+  { id: 'tor-knoll', x: 88, z: 104, yaw: 6.2, skip: 2, mirror: true, foot: true, seed: 211, loot: [['draught', 1]], gold: 18 },
+  { id: 'tor-rise', x: 8, z: -64, yaw: 1.6, skip: 1, foot: true, seed: 307, loot: [['tonic', 1], ['arrows', 1]], gold: 24 },
+  { id: 'tor-east', x: 344, z: 0, yaw: 2.4, skip: 1, foot: true, seed: 401, loot: [['draught', 1]], gold: 20 },
+  { id: 'tor-river', x: -128, z: -272, yaw: 1.8, skip: 2, mirror: true, foot: true, seed: 503, loot: [['tonic', 1]], gold: 15 },
+];
+/* a tor's stacks and core in its own frame, with `skip` and `mirror` taken; a point of that frame in the world; and the
+   foot of its first stack, outside it, with the stack's middle to face */
+export function torParts(t) {
+  const k = t.skip || 0, m = t.mirror ? -1 : 1, d = k * TOR_SHAPE.step, f = ([x, z, hx, hz, top]) => [x * m, z, hx, hz, +(top - d).toFixed(2)];
+  return { stacks: TOR_SHAPE.stacks.slice(k).map(f), core: f(TOR_SHAPE.core), m };
+}
+export function torWorld(t, lx, lz) { const c = Math.cos(t.yaw), s = Math.sin(t.yaw); return [t.x + lx * c + lz * s, t.z - lx * s + lz * c]; }
+export function torFoot(t) {
+  const [lx, lz, hx, hz] = torParts(t).stacks[0], n = Math.hypot(lx, lz), r = Math.max(hx, hz) + 2.2;
+  return { at: torWorld(t, lx + (lx / n) * r, lz + (lz / n) * r), face: torWorld(t, lx, lz) };
+}

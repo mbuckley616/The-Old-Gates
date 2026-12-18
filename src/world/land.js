@@ -1,7 +1,7 @@
 // The vale's ground truth: heights, river, roads, masks. Data only; rendering reads it.
 // One unit is one metre. North is -z, east is +x. The sea and the river sit at y = 0.
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
-import { HOUSES, ORATORY } from './layout.js';
+import { HOUSES, ORATORY, TORS } from './layout.js';
 
 export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
 
@@ -245,7 +245,7 @@ function buildMasks() {
   const way = [...TRACK.pts, ...TRACK.on.slice(1)].map(([x, z]) => ({ x, z }));
   stroke(way, 2.6, '#600000', 1.2); stroke(way, 1.3, '#8c0000', 0.8);
   // the tor on the crypt hill (world/build.js, `TOR`): no tree or strewn rock grows through it, and the ground round it is a little worn
-  disc(-10, 603, 13, '#300000', 4);
+  for (const t of TORS) disc(t.x, t.z, 13 - (t.skip || 0), '#300000', 4);   /* and the four dotted about the vale since Session 3302 */
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
   g.filter = 'none'; g.fillStyle = '#00ff00';
   for (const h of [...HOUSES, ORATORY]) if (h.room) { g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(-h.yaw); g.fillRect(-(h.w / 2 - 0.3), -(h.d / 2 - 0.3), h.w - 0.6, h.d - 0.6); g.restore(); }
