@@ -453,9 +453,11 @@ function helm(B, s, H) {
        nape in a tab, which from behind (where the camera is) read as a nasal worn backwards (his note, 17 Dec 2026) */
     B.ellipsoid([0, 1.718, z0], [0.096 * hd, 0.112 * hd, 0.118 * hd], c, H, { ws: 12, hs: 8, keep: (x, y, z) => y > 1.704 && !(z < -0.02 && y < 1.728) });
     B.tube([ring(1.722, 0.097, 0.117, t), ring(1.708, 0.099, 0.12, t), ring(1.7, 0.096, 0.117, t)], { seg: 12, cap: false });
+    /* the tongue is short, a brow-guard to the bridge of the nose and no further: to the nose's tip (6 cm) it read too
+       long for the cap it hangs from (his note on 3301's card, 18 Dec 2026; Session 3309) */
     const zn = z0 - 0.117 * hd - 0.005;
-    B.box([0, 1.69, zn], [0.014, 0.016, 0.006], c, H); B.box([0, 1.66, zn - 0.002], [0.011, 0.018, 0.006], c, H);
-    B.box([0, 1.643, zn - 0.003], [0.012, 0.003, 0.0065], t, H);
+    B.box([0, 1.689, zn], [0.011, 0.013, 0.0045], c, H); B.box([0, 1.673, zn - 0.0015], [0.008, 0.006, 0.0045], c, H);
+    B.box([0, 1.668, zn - 0.002], [0.0085, 0.0025, 0.005], t, H);
     return;
   }
   // an iron shell: a cone for the nasal helm, a dome for the kettle hat
