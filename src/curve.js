@@ -74,7 +74,9 @@ export function begin(o = {}) {
   /* the run begins at the same instant of the game's clock every time. The title has been up for as long as this machine
      took to load, the clock ran under it, and a timer's rounding follows the size of the clock */
   G.t = 1000;
-  Save.rows('og2.curve'); G.quick(); G.noDraw = true;
+  /* a measured run draws nothing from its first step: the three hundred frames `G.quick()` steps were drawn until
+     Session 3307, software GL queued every one, and the page was killed for want of memory two runs in three */
+  Save.rows('og2.curve'); if (!opt.watch) G.noDraw = true; G.quick(); G.noDraw = true;
   /* an archer or a mage: the game begun again with that laid on the bier, and the sheet's own majors for it */
   if (way.laid) { G.emit('newGame', { name: 'Wanderer', laid: way.laid, majors: majorsFor(way.laid) }); G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(300, 1 / 30); G.noDraw = true; }
   /* the HUD's small map is a canvas of its own, redrawn every tenth of a second of the game's time whether or not the

@@ -6,6 +6,15 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Three things offered for his eyes: the closer look at a weapon, waking in the tomb, loot on the ground (2026-12-17, local; cards `looks/3292-inspect`, `looks/3293-wake`, `looks/3294-loot`)
+**The question.** Each card asked whether what a session built is right: the weapon brought up close on the glass
+before it is taken, and the others fading (Session 3292); the waking seen through your own eyes (Session 3293); loot
+thrown onto the ground with a shape and a light of its own, and the four hollow chests (Sessions 3294 and 3295).
+**Michael:** *Looks right*, tapped on each of the three cards, 17 Dec 2026, with no note. His message of 18 Dec:
+"Updated all cards."
+Left open by it, since a tap passes what is seen and not what a card listed under *More detail*: the twelve lines by
+the pedestals are still drafts, and so are the rarity colours, how near a thing must be and how long it lies.
+
 ### Blocker: game rules with no one to build them (2026-12-17, the critic; card `decisions/critic-1217-rules`)
 **The question.** Only a local session builds game rules while the systems builder is off. Waiting: his 15 taps of
 16 Dec, a chest offered only within reach up and down, cliffs that cannot be climbed by hammering jump, and his note
