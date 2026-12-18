@@ -6,6 +6,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Seven things of the places builder's offered for his eyes (2026-12-17 and 18, places; cards `looks/3296-falls-way-on`, `looks/3300-loft-chest`, `looks/3301-cap`, `looks/3302-tors`, `looks/3303-houses`, `looks/3304-inn-cellar`, `looks/3305-first-light`)
+**The question.** Each card asked whether what a session built is right: the way on from the falls track (3296), the
+loft's chest (3300), the leather cap turned round (3301), four more tors (3302), two houses (3303), the inn's cellar
+(3304) and the light in the room you wake in (3305).
+**Michael** (taps, 18 Dec 2026, 21:17 to 21:22 UTC): *Looks right* on the tors, the houses, the cellar and the first
+light. *Not right* on three, with notes:
+- the falls track: "Still somewhat off - it's accessible now but it just looks so jagged / artificial. The whole
+  cliffside does not feel organic. I used to use the Editor in Age of Mythology and paint landscapes / create cliffs,
+  and this looks like I used the cliff/elevation eraser tool, and just flattened the mountain straight down. The
+  incline path, and the edges of the cliffs are way too square/clearly artificial."
+- the loft's chest: "Chest at top should swap with chest on bottom - reward player for climbing up there"
+- the cap: "Still looks kinda goofy - now the nasal strip feels too long in proportion to the rest"
+
+*Done from it:* the chests swapped, Session 3308; the strap halved, Session 3309. The cliff is the places builder's
+next.
+
 ### Three things offered for his eyes: the closer look at a weapon, waking in the tomb, loot on the ground (2026-12-17, local; cards `looks/3292-inspect`, `looks/3293-wake`, `looks/3294-loot`)
 **The question.** Each card asked whether what a session built is right: the weapon brought up close on the glass
 before it is taken, and the others fading (Session 3292); the waking seen through your own eyes (Session 3293); loot

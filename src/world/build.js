@@ -1345,7 +1345,8 @@ function ruin(scene) {
   for (let i = 0; i < 12; i++) { const a = 0.55 + i * 0.19, x = s.x + Math.cos(a) * 16, z = s.z + Math.sin(a) * 16, y = H(x, z); if (i === 5 || i === 6) continue; M.at(x, y, z, R.range(0, 3)).ink(C.woodD, SURF.wood).drum(0, -0.3, 0, 0.14, 0.04, R.range(2, 2.5), 5, false); Z.circle(x, z, 0.2, y - 1, y + 2); }
   banner(M, s.x + 2.2, s.z + 5.2, 4.2, 0.3, 0x3a3a34);
   lookout(M, s, gy);
-  out.chests.push({ id: 'ruin', x: s.x - 1.2, z: s.z - 1.6, yaw: 0.3, loot: [['strongbox', 1]], gold: 34 });
+  /* the lookout's chest on the tower's floor; the outlaws' own, with Corwin's box in it, is up on their loft (lookout, below) */
+  out.chests.push({ id: 'loft', x: s.x - 1.2, z: s.z - 1.6, yaw: 0.3, loot: [['arrows', 1], ['tonic', 1], ['draught', 1]], gold: 55 });
   scene.add(M.mesh('ruin'));
 }
 
@@ -1404,8 +1405,11 @@ function lookout(M, s, gy) {
     const [x, z] = W((x0 + x1) / 2, (z0 + z1) / 2); Z.box(x, z, (x1 - x0) / 2 + 0.05, (z1 - z0) / 2 + 0.05, 0.3, gy - 1, gy + h + 0.08); Z.floor(x, z, (x1 - x0) / 2, (z1 - z0) / 2, 0.3, gy + h + 0.08);
   }
   /* and the outlaws' own chest, against the north wall in the loft's middle, its front to the climb (his note on 3288's
-     card, 17 Dec 2026: "there should be a chest up there!"). It stands on the loft's floor: `groundAt` finds that first */
-  { const [a, b] = on(0.15, -0.75), [x, z] = W(a, b); out.chests.push({ id: 'loft', x, z, yaw: 0.3 + Math.PI, loot: [['arrows', 1], ['tonic', 1], ['draught', 1]], gold: 55 }); }
+     card, 17 Dec 2026: "there should be a chest up there!"). It stands on the loft's floor: `groundAt` finds that first.
+     It is the strongbox's chest, the best of the tower's two, and the plain one is on the floor below: his note on 3300's
+     card, 18 Dec 2026, "Chest at top should swap with chest on bottom - reward player for climbing up there" (Session
+     3308). Each id keeps what it holds, so a save that opened either is still right */
+  { const [a, b] = on(0.15, -0.75), [x, z] = W(a, b); out.chests.push({ id: 'ruin', x, z, yaw: 0.3 + Math.PI, loot: [['strongbox', 1]], gold: 34 }); }
   /* the pennant on the tallest piece of wall: grey cloth on a pole lashed to its outer face, out of the way of the top */
   const [px, pz, py] = LOOKOUT.top, qx = px + 0.9, qz = pz - 0.7;
   M.ink(C.woodD, SURF.wood).drum(qx, py - 1.6, qz, 0.06, 0.045, 4.2, 6); M.ink(0x8a7a58, SURF.cloth).box(qx, py - 0.9, qz + 0.04, 0.08, 0.06, 0.08).box(qx, py - 0.2, qz + 0.04, 0.08, 0.06, 0.08);
