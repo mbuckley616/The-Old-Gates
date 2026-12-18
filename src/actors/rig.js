@@ -449,9 +449,13 @@ function helm(B, s, H) {
   const c = s.helmC || 0x5a4028, t = s.helmTrim || c, z0 = 0.012, hd = s.hood ? 1.06 : 1;
   const ring = (y, ru, rv, col, w = H) => ({ p: [0, y, z0], ru: ru * hd, rv: rv * hd, w, c: col });
   if (s.helm === 'cap') {
-    /* to the brow in front and down over the nape behind, the face left open */
-    B.ellipsoid([0, 1.718, z0], [0.096 * hd, 0.112 * hd, 0.118 * hd], c, H, { ws: 12, hs: 8, keep: (x, y, z) => y > 1.712 - Math.max(0, z) * 0.6 && !(z < -0.02 && y < 1.728) });
+    /* to the brow all round, its rim level, and a tongue of the same leather down over the nose. It came down over the
+       nape in a tab, which from behind (where the camera is) read as a nasal worn backwards (his note, 17 Dec 2026) */
+    B.ellipsoid([0, 1.718, z0], [0.096 * hd, 0.112 * hd, 0.118 * hd], c, H, { ws: 12, hs: 8, keep: (x, y, z) => y > 1.704 && !(z < -0.02 && y < 1.728) });
     B.tube([ring(1.722, 0.097, 0.117, t), ring(1.708, 0.099, 0.12, t), ring(1.7, 0.096, 0.117, t)], { seg: 12, cap: false });
+    const zn = z0 - 0.117 * hd - 0.005;
+    B.box([0, 1.69, zn], [0.014, 0.016, 0.006], c, H); B.box([0, 1.66, zn - 0.002], [0.011, 0.018, 0.006], c, H);
+    B.box([0, 1.643, zn - 0.003], [0.012, 0.003, 0.0065], t, H);
     return;
   }
   // an iron shell: a cone for the nasal helm, a dome for the kettle hat

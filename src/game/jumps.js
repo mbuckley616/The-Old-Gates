@@ -7,7 +7,7 @@ import { S, ITEMS, give, equip, setFlag, earn, need, levelCost, majorsFor, drop 
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
-import { FOLK, SITES, HALL, HOUSES } from '../world/layout.js';
+import { FOLK, SITES, HALL, HOUSES, TORS, torFoot } from '../world/layout.js';
 import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
@@ -20,6 +20,12 @@ export const asked = query.has('jump') ? query.get('jump') || '' : query.has('ju
 // before one of the folk, facing them
 const before = (id, d = 2.3) => { const f = FOLK[id]; return [f.x - Math.sin(f.yaw) * d, f.z - Math.cos(f.yaw) * d, f.yaw + Math.PI]; };
 // at (x, z), facing (tx, tz)
+const TOR_JUMPS = {
+  'tor-knoll': ['The tor on the knoll', 'A knoll between the village and An Dearg, south of the bridge: a tor of stacked slabs, three to climb round to its top, a chest, and the village and the bridge below.'],
+  'tor-rise': ['The tor west of the river', 'A rise in the open ground west of An Dearg, north of the bridge: a tor of stacked slabs, four to climb round to its top, a chest, and the vale both ways.'],
+  'tor-east': ['The tor off the east road', 'A rise just south of the east road, out past the bridge: a tor of stacked slabs, four to climb round to its top, a chest, and the river and the Greywood beyond.'],
+  'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
+};
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 // in the old watchtower's own frame (it stands turned 0.3; +z is out of its south wall)
 const inRuin = (lx, lz) => [SITES.ruin.x + lx * Math.cos(0.3) + lz * Math.sin(0.3), SITES.ruin.z - lx * Math.sin(0.3) + lz * Math.cos(0.3)];
@@ -179,6 +185,8 @@ export const JUMPS = {
     at: facing(-12.85, 595.2, -11.51, 598.87), setup() { upTo('out_of_dark', 10); } },
   'tor-top': { name: 'The top of the tor', what: 'Ten metres over the crown of the crypt hill, on the tor behind the crypt. The vale to the gate one way, the southern hills the other. Step off, and roll as you land.', hour: 9,
     at: facing(-10.92, 601.63, 60, -436), setup() { upTo('out_of_dark', 10); } },
+  /* the four tors dotted about the vale (Session 3302; world/layout.js `TORS`): each at the foot of its first stack, facing it */
+  ...Object.fromEntries(TORS.slice(1).map((t) => { const f = torFoot(t), [name, what] = TOR_JUMPS[t.id]; return [t.id, { name, what, hour: 10, at: facing(f.at[0], f.at[1], f.face[0], f.face[1]), setup() { blooded(); } }]; })),
   /* the water (Session 3267): on the east bank of An Dearg's deep channel north of the bridge, 2.4 m over the water,
      facing across it. A jump in is a splash, and the stroke and its spray are seen from the bank's side */
   swim: { name: 'An Dearg, to swim', what: 'The bank over the deep channel north of the bridge. Run and jump in, and swim: with the sprint held, harder.', hour: 12,
