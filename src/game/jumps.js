@@ -206,6 +206,8 @@ export const JUMPS = {
     at: inside('inn', -0.9, -1.5, 5.9, 0.6), setup() { arrived(); } },
   'inn-chamber': { name: 'The room upstairs at the Hammer and Sheaf', what: 'At the foot of Nessa’s stair at night. Up the stair, on the left: the room you rent, with its bed and the chest at its foot. Its door swings in as you come to it.', hour: 21.5,
     at: inside('inn', -1.4, 3.55, 2.7, 3.55), setup() { arrived(); } },
+  'inn-cellar': { name: 'The cellar under the Hammer and Sheaf', what: 'At the head of the cellar stair inside Nessa’s door, at dusk. Down the stair: her casks along the back wall, the rack of bottles, the cheeses and hams, the barrels and sacks.', hour: 19,
+    at: inside('inn', -2.0, -3.5, -6.0, -3.5), setup() { arrived(); } },
   'oratory-room': { name: 'Inside the oratory', what: 'Brother Oswin’s oratory by day: the pews either side of the aisle, the six old shrines in their niches down the walls and the Guest’s empty one by the altar, the coloured glass over the altar. Walk out of the door and back to see it swing.', hour: 10.5,
     at: facing(SITES.oratory.x - 0.3, SITES.oratory.z - 1.6, SITES.oratory.x, SITES.oratory.z + 4.8), setup() { arrived(); } },
   falls: { name: 'The falls', what: 'The water coming down the north wall. A view to judge the look by.', hour: 10.5,

@@ -116,7 +116,13 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   return c;
 }
 `;
+// where the land is not drawn, so that a room below it shows (Land.HOLES: the cellar under the inn; Session 3304)
+const HOLE = Land.HOLES.map((h) => { const f = (v) => v.toFixed(4), c = Math.cos(h.yaw), s = Math.sin(h.yaw);
+  return `{ vec2 q = vWPos.xz - vec2(${f(h.x)}, ${f(h.z)}); if (abs(q.x * ${f(c)} - q.y * ${f(s)}) < ${f(h.hx)} && abs(q.x * ${f(s)} + q.y * ${f(c)}) < ${f(h.hz)}) discard; }`; }).join('\n');
 const FCOLOR = /* glsl */`
+#ifndef FAR
+${HOLE}
+#endif
 #ifdef FAR
   vec3 nrmW = normalize(vWN); vec4 mA = vec4(0.0);
   vec4 mB = vec4(smoothstep(0.45, 0.62, texture2D(noiseTex, vWPos.xz * 0.0009).g) * smoothstep(230.0, 150.0, vWPos.y) * smoothstep(1.0, 6.0, vWPos.y), 0.0, 0.0, 0.0);

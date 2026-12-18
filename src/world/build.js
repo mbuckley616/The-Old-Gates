@@ -4,7 +4,7 @@
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
-import { HOUSES, SITES, TORS, torParts, torWorld, torFoot } from './layout.js';
+import { HOUSES, SITES, TORS, CELLAR, torParts, torWorld, torFoot } from './layout.js';
 import { rng } from '../core/util.js';
 import { lambert } from '../render/shared.js';
 
@@ -184,7 +184,10 @@ function room(M, h, o) {
   B(0, d - t / 2, w, t / 2, -1, top); B(-w + t / 2, 0, t / 2, d, -1, top); B(w - t / 2, 0, t / 2, d, -1, top);
   { const q = P(0, 0); Z.box(q[0], q[1], w + 0.5, d + 0.62, h.yaw, gy + top + 0.05, 1e9).cam = true; } /* the camera's, not a body's: a jump on the inn's landing reaches it */
   B(hx - 0.05, hz, 0.42, 0.82, -1, top);
-  const fc = P(0, -0.43); Z.floor(fc[0], fc[1], w, d + 0.43, h.yaw, gy + F);
+  if (h.id === CELLAR.house) { /* the floor round the cellar's well (Session 3304): before the well, and beside it to the door */
+    const W = CELLAR.well, a = P(0, (W.z1 + d) / 2), b = P((W.x1 + w) / 2, (-d - 0.86 + W.z1) / 2);
+    Z.floor(a[0], a[1], w, (d - W.z1) / 2, h.yaw, gy + F); Z.floor(b[0], b[1], (w - W.x1) / 2, (W.z1 + d + 0.86) / 2, h.yaw, gy + F);
+  } else { const fc = P(0, -0.43); Z.floor(fc[0], fc[1], w, d + 0.43, h.yaw, gy + F); }
   // the door, on a hinge of its own: swung in when you are near it, shut behind you when you are not
   home();
   const D = new Mesher(31), lw = dw * 2 - 0.04, lh = dh * 2 - 0.03;
@@ -522,19 +525,141 @@ function forgeRoom(M, c) {
     glow(x, top - 0.74, z, 0.035, 0.07, 0.035);
   }
 }
+/* The cellar under the Hammer and Sheaf (backlog 3.1; Session 3304), after OG-108's inn: down a steep stair in the floor by
+   the door, a stone room 5.6 by 8 m and 3.2 m below the bar room's floor, under its west half, on oak joists and a girder on
+   one post. Nessa's stock: four great casks on a cradle along the back wall, a rack of bottles, a shelf of cheeses with hams
+   and onions hung over it, crocks on a shelf by the stair, barrels, sacks and a crate, and an upturned barrel with a
+   candle and a tally slate on it. Lit by two lanterns on the walls and the candle, darker than the room above. The land is
+   not drawn over it (Land.HOLES), its ground is a pit (world/collide.js), and its walls and the stair hold a body */
+function cellar(M, c) {
+  const { h, gy, F, R, P, xF, zF, B } = c, { x0, x1, z0, z1 } = CELLAR, WL = CELLAR.well, Fc = F - CELLAR.deep, oak = 0x3e2c1c, dark = 0x3a3a3e;
+  const W = (lx, ly, lz) => { const q = P(lx, lz); return { x: q[0], y: gy + ly, z: q[1] }; };
+  const CL = { ...W(x0 + 0.26, Fc + 2.05, -2.3), r: 3.1, base: 0.16, also: [{ ...W(x1 - 0.26, Fc + 2.05, 0.62), r: 3.1, base: 0.16 }, { ...W(-2.3, Fc + 0.98, -0.85), r: 1.6, base: 0.16 }, { ...W(-3.9, Fc + 1.6, 2.2), r: 1.8, base: 0.16 }] };
+  const was = M.lit; M.lit = CL;
+  const glow = (x, y, z, a, b, d) => { M.lit = null; M.ink(0xffb060, SURF.ember, 0).box(x, y, z, a, b, d, 0, 1); M.lit = CL; };
+  const up = (a, b, p, q, y) => M.quad([a, y, q], [b, y, q], [b, y, p], [a, y, p]);
+  const down = (a, b, p, q, y) => M.quad([a, y, p], [b, y, p], [b, y, q], [a, y, q]);
+  // its ground, and the walls that hold a body in it
+  { const m = P((x0 + x1) / 2, (z0 + z1) / 2); Z.pit(m[0], m[1], (x1 - x0) / 2, (z1 - z0) / 2, h.yaw, gy + Fc); }
+  const T = 0.3, mz = (z0 + z1) / 2, mx = (x0 + x1) / 2;
+  B(x0 - T / 2, mz, T / 2, (z1 - z0) / 2 + T, Fc - 1, F); B(x1 + T / 2, mz, T / 2, (z1 - z0) / 2 + T, Fc - 1, F);
+  B(mx, z0 - T / 2, (x1 - x0) / 2 + T, T / 2, Fc - 1, F); B(mx, z1 + T / 2, (x1 - x0) / 2 + T, T / 2, Fc - 1, F);
+  // the walls: rubble in rough courses on a black backing
+  M.ink(0x16130f, SURF.stone, 0.04); xF(z0, z1, Fc, F, x0 + 0.005, 1, 0.7); xF(z0, z1, Fc, F, x1 - 0.005, -1, 0.7); zF(x0, x1, Fc, F, z0 + 0.005, 1, 0.7); zF(x0, x1, Fc, F, z1 - 0.005, -1, 0.7);
+  const ST = [0x6a6152, 0x5e5649, 0x736a5a, 0x575046, 0x655c4e, 0x7a705e];
+  const course = (a0, a1, fixed, alongX, s) => { for (let y = Fc, row = 0; y < F - 0.03; row++) { const ch = Math.min(F - y, R.range(0.2, 0.34)); let first = row % 2 === 1;
+    for (let a = a0; a < a1 - 0.03;) { const L = Math.min(a1 - a, first ? R.range(0.12, 0.28) : R.range(0.3, 0.6)), m = a + L / 2, dp = R.range(0.02, 0.05); first = false;
+      if (L > 0.06) { M.ink(R.pick(ST), SURF.stone, 0.12); if (alongX) M.box(m, y + ch / 2, fixed + s * dp, L / 2 - 0.015, ch / 2 - 0.015, dp, 0, 0.9); else M.box(fixed + s * dp, y + ch / 2, m, dp, ch / 2 - 0.015, L / 2 - 0.015, 0, 0.9); }
+      a += L; } y += ch; } };
+  course(z0, z1, x0, false, 1); course(z0, z1, x1, false, -1); course(x0, x1, z0, true, 1); course(x0, x1, z1, true, -1);
+  // the floor: dark flags, damp toward the walls
+  const FLc = [0x4e483f, 0x585146, 0x4a443b, 0x534c41, 0x5c5548];
+  M.ink(0x1e1a16, SURF.stone, 0.04); up(x0, x1, z0, z1, Fc);
+  for (let a = x0; a < x1 - 0.05; a += 0.62) for (let p = z0; p < z1 - 0.05; p += 0.67) { const b = Math.min(x1, a + 0.62), q = Math.min(z1, p + 0.67), k = Math.min(a - x0, x1 - b, p - z0, z1 - q) < 0.3 ? 0.8 : 1; M.ink(R.pick(FLc), SURF.stone, 0.1); M.quad([a + 0.012, Fc + 0.01, q - 0.012], [b - 0.012, Fc + 0.01, q - 0.012], [b - 0.012, Fc + 0.01, p + 0.012], [a + 0.012, Fc + 0.01, p + 0.012], k, k, k, k); }
+  // the ceiling: the bar room's boards from beneath (none over the well), the joists, a trimmer along the well, a girder on its post
+  for (let i = 0; z0 + i * 0.2 < z1 - 0.01; i++) { const p = z0 + i * 0.2, q = Math.min(z1, p + 0.2); M.ink(R.pick([0x3e2c1e, 0x463222, 0x3a2a1c]), SURF.wood, 0.06); down(i < 5 ? WL.x1 : x0, x1, p, q, F - 0.02); }
+  M.ink(oak, SURF.wood, 0.06);
+  for (let x = x0 + 0.3; x < x1 - 0.1; x += 0.6) { const a = x < WL.x1 ? WL.z1 + 0.12 : z0; M.box(x, F - 0.1, (a + z1) / 2, 0.06, 0.08, (z1 - a) / 2); }
+  M.box((x0 + WL.x1) / 2, F - 0.11, WL.z1 + 0.06, (WL.x1 - x0) / 2, 0.11, 0.06).box(mx, F - 0.3, 0.4, (x1 - x0) / 2, 0.12, 0.12);
+  M.box(-3.5, (Fc + F - 0.42) / 2, 0.4, 0.12, (F - 0.42 - Fc) / 2, 0.12).box(-3.5, F - 0.45, 0.4, 0.16, 0.04, 0.3).box(-3.5, Fc + 0.04, 0.4, 0.18, 0.04, 0.18);
+  B(-3.5, 0.4, 0.14, 0.14, Fc - 1, F);
+  // the stair: twelve steep treads down along the front wall from the well's head by the door, boarded underneath, open at
+  // its foot; a rail round the well above, and one down the stair's open side
+  const n = 13, rise = CELLAR.deep / n, tread = (WL.x1 - WL.x0) / (n - 1), zc = (z0 + WL.z1) / 2, hz2 = (WL.z1 - z0) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    const a = WL.x1 - (i + 1) * tread, yT = F - (i + 1) * rise;
+    M.ink(R.pick([0x5a4430, 0x553d29]), SURF.wood, 0.05).box(a + tread / 2, yT - 0.03, zc, tread / 2 + 0.01, 0.03, hz2 - 0.02);
+    M.ink(0x4e3826, SURF.wood, 0.05).box(a + tread - 0.012, yT + rise / 2 - 0.03, zc, 0.012, rise / 2 - 0.03, hz2 - 0.03);
+    B(a + tread / 2, zc, tread / 2, hz2, Fc - 1, yT - 0.4);
+    if (yT > Fc + 0.8) B(a + tread / 2, WL.z1, tread / 2, 0.05, yT + 0.1, Math.min(yT + 1.0, F + 1.0));
+  }
+  M.ink(0x4e3826, SURF.wood, 0.06);
+  const sY = (x) => Fc + rise - 0.06 + (x - WL.x0) / (WL.x1 - WL.x0) * (F - Fc - rise);
+  for (let i = 0; i < 6; i++) { const a = WL.x0 + (WL.x1 - WL.x0) * i / 6, b = WL.x0 + (WL.x1 - WL.x0) * (i + 1) / 6; M.quad([a, Fc, WL.z1], [b, Fc, WL.z1], [b, sY(b), WL.z1], [a, sY(a), WL.z1], 0.85, 0.85, 1, 1); }
+  { const m = P((WL.x0 + WL.x1) / 2, zc), Lh = (WL.x1 - WL.x0) / 2; Z.floor(m[0], m[1], Lh, hz2, h.yaw, (lx) => gy + F - rise * Math.min(n - 1, Math.max(1, Math.floor((Lh - lx) / tread) + 1))); }
+  M.ink(oak, SURF.wood, 0.05).box(WL.x1 - 0.04, F - 0.11, zc, 0.04, 0.11, hz2);
+  M.box((x0 + WL.x1) / 2, F + 0.95, WL.z1, (WL.x1 - x0) / 2, 0.035, 0.035);
+  for (let x = x0 + 0.16; x < WL.x1 - 0.05; x += 0.165) M.box(x, F + 0.47, WL.z1, 0.016, 0.47, 0.016);
+  M.box(WL.x1 - 0.04, (Fc + F + 1.0) / 2, WL.z1, 0.05, (F + 1.0 - Fc) / 2, 0.05).drum(WL.x1 - 0.04, F + 1.0, WL.z1, 0.06, 0.03, 0.06, 6);
+  B(WL.x1 - 0.04, WL.z1, 0.06, 0.06, Fc - 1, F + 1.05); B((x0 + WL.x1) / 2, WL.z1, (WL.x1 - x0) / 2, 0.05, F + 0.05, F + 1.0);
+  { const xb = WL.x0 + 3 * tread, ya = sY(WL.x1 - 0.1) + 0.9, yb = sY(xb) + 0.9, z = WL.z1 + 0.03, xa = WL.x1 - 0.1;
+    M.quad([xb, yb + 0.03, z - 0.03], [xa, ya + 0.03, z - 0.03], [xa, ya + 0.03, z + 0.03], [xb, yb + 0.03, z + 0.03]).quad([xa, ya - 0.03, z + 0.03], [xb, yb - 0.03, z + 0.03], [xb, yb + 0.03, z + 0.03], [xa, ya + 0.03, z + 0.03]).quad([xb, yb - 0.03, z - 0.03], [xa, ya - 0.03, z - 0.03], [xa, ya + 0.03, z - 0.03], [xb, yb + 0.03, z - 0.03]);
+    M.box(xb, (Fc + yb + 0.04) / 2, z, 0.04, (yb + 0.04 - Fc) / 2, 0.04); B(xb, z, 0.05, 0.05, Fc - 1, yb);
+    for (let x = xb + 0.4; x < xa - 0.2; x += 0.4) { const y = sY(x); M.box(x, (y + y + 0.9) / 2, z, 0.016, 0.45, 0.016); } }
+  // a lantern on an iron bracket, out from a wall that runs along z (s: the way out from it)
+  const lamp = (xw, z, s) => { const x = xw + s * 0.26, y = Fc + 2.05;
+    M.ink(dark).box(xw + s * 0.13, Fc + 2.38, z, 0.13, 0.015, 0.015).box(xw + s * 0.02, Fc + 2.3, z, 0.02, 0.1, 0.04).box(x, (Fc + 2.38 + y + 0.14) / 2, z, 0.006, (Fc + 2.38 - y - 0.14) / 2, 0.006);
+    M.box(x, y + 0.13, z, 0.07, 0.015, 0.07).box(x, y - 0.13, z, 0.075, 0.015, 0.075); for (const a of [-1, 1]) for (const b of [-1, 1]) M.box(x + a * 0.065, y, z + b * 0.065, 0.008, 0.12, 0.008);
+    glow(x, y, z, 0.035, 0.07, 0.035); };
+  lamp(x0, -2.3, 1); lamp(x1, 0.62, -1);
+  // four great casks on a cradle along the back wall, their heads to the room, each with its tap; a bucket under one
+  M.ink(oak, SURF.wood, 0.06).box(-3.9, Fc + 0.08, 3.0, 2.2, 0.08, 0.07).box(-3.9, Fc + 0.08, 3.75, 2.2, 0.08, 0.07);
+  for (const x of [-5.55, -4.45, -3.35, -2.25]) {
+    M.ink(C.wood, SURF.wood).log(x, Fc + 0.6, 3.38, 0.45, 0.55, 14, Math.PI / 2);
+    M.ink(C.iron); for (const k of [-0.47, -0.22, 0.22, 0.47]) M.log(x, Fc + 0.6, 3.38 + k, 0.462, 0.025, 14, Math.PI / 2);
+    { M.ink(0x6a4a2c, SURF.wood, 0.08); const zh = 2.825, yc = Fc + 0.6; for (let k = 0; k < 14; k++) { const a0 = k / 14 * 6.283, a1 = (k + 1) / 14 * 6.283; M.tri([x, yc, zh], [x + Math.cos(a1) * 0.44, yc + Math.sin(a1) * 0.44, zh], [x + Math.cos(a0) * 0.44, yc + Math.sin(a0) * 0.44, zh]); }
+      M.ink(0x4a3420, SURF.wood); for (const dx of [-0.15, 0.15]) M.box(x + dx, yc, zh - 0.006, 0.012, 0.4, 0.004); } /* the head, toward the room: its staves' end, and two battens */
+    M.ink(0x2e2418, SURF.wood).drum(x, Fc + 0.66, 2.81, 0.08, 0.08, 0.02, 8); M.ink(0x8a6a3a, SURF.plain).box(x, Fc + 0.36, 2.8, 0.02, 0.02, 0.06).box(x, Fc + 0.32, 2.75, 0.015, 0.04, 0.015);
+  }
+  M.ink(0x8a6a4a, SURF.plain, 0.08).drum(-3.9, Fc + 1.08, 3.4, 0.07, 0.08, 0.02, 8); M.ink(0xe8dcc0, SURF.plain).drum(-3.9, Fc + 1.1, 3.4, 0.025, 0.025, 0.12, 6); glow(-3.9, Fc + 1.245, 3.4, 0.012, 0.025, 0.012);
+  M.ink(0x4a3a28, SURF.wood).drum(-4.45, Fc, 2.55, 0.16, 0.18, 0.24, 9, false); M.ink(C.iron).drum(-4.45, Fc + 0.18, 2.55, 0.185, 0.185, 0.025, 9, false);
+  B(-3.9, 3.38, 2.15, 0.62, Fc - 1, Fc + 1.08); B(-4.45, 2.55, 0.2, 0.2, Fc - 1, Fc + 0.25);
+  // the rack of bottles on the east wall, lying in rows
+  { const rx = -0.92, ra = -2.7, rb = 0.3;
+    M.ink(oak, SURF.wood, 0.06); for (const z of [ra, (ra + rb) / 2, rb]) M.box(rx, Fc + 1.0, z, 0.2, 1.0, 0.03);
+    for (const y of [0.3, 0.75, 1.2, 1.65]) { M.ink(oak, SURF.wood, 0.06).box(rx, Fc + y, (ra + rb) / 2, 0.2, 0.015, (rb - ra) / 2);
+      for (let z = ra + 0.08; z < rb - 0.06; z += 0.1) { if (Math.abs(z - (ra + rb) / 2) < 0.06 || R.chance(0.12)) continue; M.ink(R.pick([0x1e3a24, 0x2a3a1a, 0x3a2414, 0x1a2a30, 0x4a3a1e]), SURF.plain, 0.08).log(rx - 0.02, Fc + y + 0.055, z, 0.04, 0.13, 6, 0); M.ink(0x2a2a22, SURF.plain).log(rx - 0.19, Fc + y + 0.055, z, 0.016, 0.05, 5, 0); } }
+    B(rx, (ra + rb) / 2, 0.22, (rb - ra) / 2 + 0.04, Fc - 1, Fc + 2.0); }
+  // on the east wall by the casks, a shelf of cheeses, and over it hams, a string of onions and sausages on pegs
+  { const sx = -0.98, za = 0.95, zb = 2.6;
+    M.ink(oak, SURF.wood, 0.06); for (const y of [0.5, 1.0]) M.box(sx, Fc + y, (za + zb) / 2, 0.26, 0.02, (zb - za) / 2); for (const z of [za, zb]) M.box(sx, Fc + 0.55, z, 0.25, 0.55, 0.025);
+    for (const y of [0.52, 1.02]) for (let z = za + 0.22; z < zb - 0.15; z += R.range(0.38, 0.46)) { M.ink(R.pick([0xd8b860, 0xc8a850, 0xe0c878, 0xb89040]), SURF.plain, 0.08).drum(sx + R.range(-0.04, 0.04), Fc + y, z, 0.17, 0.17, R.range(0.09, 0.13), 12); }
+    B(sx, (za + zb) / 2, 0.28, (zb - za) / 2 + 0.03, Fc - 1, Fc + 1.15);
+    M.ink(oak, SURF.wood).box(-0.76, Fc + 2.55, (za + zb) / 2, 0.06, 0.04, (zb - za) / 2);
+    for (const [z, k] of [[1.05, 0], [1.6, 2], [2.15, 0], [2.5, 1]]) { M.ink(0x8a7a5a, 0).box(-0.8, Fc + 2.42, z, 0.005, 0.12, 0.005);
+      if (k === 0) M.ink(0x6e4630, SURF.plain, 0.1).drum(-0.84, Fc + 1.82, z, 0.16, 0.07, 0.48, 9);
+      else if (k === 1) { M.ink(0xb08a5a, SURF.thatch, 0.15); for (let i = 0; i < 7; i++) M.drum(-0.84 + R.range(-0.03, 0.03), Fc + 2.28 - i * 0.075, z + R.range(-0.05, 0.05), 0.045, 0.02, 0.07, 6); }
+      else if (k === 2) M.ink(0x6a3020, SURF.plain, 0.1).log(-0.84, Fc + 2.0, z, 0.035, 0.3, 6, 0).log(-0.84, Fc + 2.0, z + 0.1, 0.035, 0.28, 6, 0); }
+    }
+  // crocks and jars on a shelf by the stair's head, under the floor
+  { const za = -3.8, xa = -2.9, xb = -1.2;
+    M.ink(oak, SURF.wood, 0.06); for (const y of [0.4, 0.9, 1.4]) M.box((xa + xb) / 2, Fc + y, za, (xb - xa) / 2, 0.02, 0.2); for (const x of [xa, xb]) M.box(x, Fc + 0.75, za, 0.025, 0.75, 0.2);
+    for (const y of [0.42, 0.92, 1.42]) for (let x = xa + 0.1; x < xb - 0.1;) { const r = R.range(0.07, 0.13), hgt = R.range(0.14, 0.3); M.ink(R.pick([0x8a6a4a, 0x6a5a40, 0xa08a5a, 0x7a4a2a, 0x5a5a50]), SURF.plain, 0.1).drum(x + r, Fc + y, za + R.range(-0.04, 0.04), r, r * R.range(0.6, 0.9), hgt, 8); x += r * 2 + R.range(0.03, 0.1); }
+    B((xa + xb) / 2, za, (xb - xa) / 2 + 0.03, 0.22, Fc - 1, Fc + 1.6); }
+  // on the west wall: barrels, sacks of meal, a crate and a bin of apples
+  const barrel = (x, z, k = 1) => { M.ink(C.wood, SURF.wood).drum(x, Fc, z, 0.3 * k, 0.33 * k, 0.42 * k, 10, false).drum(x, Fc + 0.42 * k, z, 0.33 * k, 0.3 * k, 0.42 * k, 10); M.ink(C.iron).drum(x, Fc + 0.2 * k, z, 0.315 * k, 0.32 * k, 0.04, 10, false).drum(x, Fc + 0.64 * k, z, 0.32 * k, 0.315 * k, 0.04, 10, false); B(x, z, 0.34 * k, 0.34 * k, Fc - 1, Fc + 0.86 * k); };
+  barrel(x0 + 0.42, -1.15); barrel(x0 + 0.42, -0.42); barrel(x0 + 1.12, -0.8, 0.85);
+  M.ink(0xb0a078, SURF.cloth, 0.1).drum(x0 + 0.38, Fc, 0.45, 0.24, 0.15, 0.62, 9).drum(x0 + 0.38, Fc, 1.0, 0.23, 0.14, 0.58, 9).drum(x0 + 0.9, Fc, 0.72, 0.22, 0.14, 0.55, 9);
+  B(x0 + 0.6, 0.72, 0.55, 0.55, Fc - 1, Fc + 0.62);
+  M.ink(C.wood, SURF.wood).box(x0 + 0.45, Fc + 0.3, 1.82, 0.32, 0.3, 0.32).box(x0 + 0.45, Fc + 0.62, 1.82, 0.34, 0.02, 0.34); M.ink(C.woodD, SURF.wood).box(x0 + 0.45, Fc + 0.3, 1.82 - 0.325, 0.32, 0.04, 0.008);
+  M.ink(C.wood, SURF.wood).box(x0 + 1.25, Fc + 0.22, 2.15, 0.36, 0.22, 0.3, 0, 0.86, 1); M.ink(0x7a2a1c, SURF.plain, 0.12); for (let i = 0; i < 22; i++) M.drum(x0 + 1.25 + R.range(-0.3, 0.3), Fc + 0.36 + R.range(0, 0.06), 2.15 + R.range(-0.24, 0.24), 0.05, 0.05, 0.07, 6);
+  B(x0 + 0.85, 1.98, 0.8, 0.4, Fc - 1, Fc + 0.66);
+  // in the middle, an upturned barrel for a table: a candle, a tally slate and chalk, a jug and a tankard
+  { const tx = -2.3, tz = -0.85; M.ink(C.wood, SURF.wood).drum(tx, Fc, tz, 0.3, 0.33, 0.42, 10, false).drum(tx, Fc + 0.42, tz, 0.33, 0.3, 0.4, 10); M.ink(C.iron).drum(tx, Fc + 0.2, tz, 0.315, 0.32, 0.04, 10, false);
+    M.ink(0x2a2a2e, SURF.plain, 0.05).box(tx - 0.1, Fc + 0.83, tz + 0.08, 0.14, 0.01, 0.1, 0.3); M.ink(0xe8e4d8, SURF.plain).box(tx - 0.05, Fc + 0.845, tz + 0.12, 0.03, 0.006, 0.006, 0.8);
+    M.ink(0x8a6a4a, SURF.plain, 0.08).drum(tx + 0.14, Fc + 0.82, tz - 0.12, 0.07, 0.05, 0.2, 9); M.ink(0x6a6e74, SURF.plain, 0.08).drum(tx - 0.16, Fc + 0.82, tz - 0.14, 0.045, 0.05, 0.11, 8, false);
+    M.ink(0xe8dcc0, SURF.plain).drum(tx, Fc + 0.82, tz + 0.05, 0.025, 0.025, 0.1, 6); glow(tx, Fc + 0.945, tz + 0.05, 0.012, 0.025, 0.012);
+    B(tx, tz, 0.34, 0.34, Fc - 1, Fc + 0.86); }
+  M.lit = was;
+}
 // the common room of the Hammer and Sheaf (Nessa's inn), after OG-108's Gatelander inn: a low ceiling on dark joists, boards
 // to the height of a hand on the walls, a bar at the far end with its casks and shelves, a long table under a lantern, a
 // small table by the door and a round one by the fire with a settle, and the stair up to a landing where three doors stand
 // shut (the rooms are 3.2's: "up the stair, on the left"). In the room's own frame; `c.B` adds what stops a body.
 function innRoom(M, c) {
-  const { h, gy, F, U, ix, iz, top, iR, dL, dR, hx, hz, B, R, P, zF, xF } = c, dark = 0x3a3a3e, oak = 0x3e2c1c, board = 0x4e3826, pew = 0x8a8478;
+  const { h, gy, F, U, ix, iz, top, iR, dL, dR, hx, hz, R, P, zF, xF } = c, dark = 0x3a3a3e, oak = 0x3e2c1c, board = 0x4e3826, pew = 0x8a8478;
+  /* what stands on the floor stops a body from the floor up, not from under the land: the cellar is below (Session 3304) */
+  const B = (lx, lz, ax, az, y0, y1) => c.B(lx, lz, ax, az, Math.max(y0, F - 0.25), y1);
   const glow = (x, y, z, a, b, d) => { M.lit = null; M.ink(0xffb060, SURF.ember, 0).box(x, y, z, a, b, d, 0, 1); M.lit = c.lit; };
   const up = (x0, x1, z0, z1, y) => M.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]);
   const down = (x0, x1, z0, z1, y) => M.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]);
   const strips = (x0, x1, z0, z1, y, f, k = 1.0) => { const n = Math.max(1, Math.round((x1 - x0) / k)); for (let i = 0; i < n; i++) { M.ink(R.pick([board, 0x553d29, 0x4a3524]), SURF.wood, 0.08); f(x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n, z0, z1, y); } };
   // the floor: flags in rows, each its own grey-brown
   const FL = [0x6e665a, 0x7a7264, 0x645c50, 0x716a5c, 0x5e574c], nx = 16, nz = 10;
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { M.ink(R.pick(FL), SURF.stone, 0.08); up(-ix + i * 2 * ix / nx, -ix + (i + 1) * 2 * ix / nx, -iz + j * 2 * iz / nz, -iz + (j + 1) * 2 * iz / nz, F + 0.01); }
+  /* (none over the cellar's well: a flag it cuts is laid in the pieces left of it) */
+  const WL = CELLAR.well, flag = (a, b, p, q) => { if (b <= a || q <= p) return; if (a >= WL.x1 || p >= WL.z1) { up(a, b, p, q, F + 0.01); return; } flag(WL.x1, b, p, Math.min(q, WL.z1)); flag(a, b, WL.z1, q); };
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { M.ink(R.pick(FL), SURF.stone, 0.08); flag(-ix + i * 2 * ix / nx, -ix + (i + 1) * 2 * ix / nx, -iz + j * 2 * iz / nz, -iz + (j + 1) * 2 * iz / nz); }
+  cellar(M, c);
   // the stair's well: along the back wall from x0 to x1, a body's width out from it
   const x0 = -0.6, x1 = 2.7, wz = iz - 0.95, n = 14, rise = (U - F) / n, tread = (x1 - x0) / n, zc = (wz + iz) / 2;
   // the upper floor: its boards seen from below and above, the well left open; joists across, a spine beam and its post
@@ -697,9 +822,10 @@ function innRoom(M, c) {
   M.ink(0x4a3424, SURF.wood, 0.12); for (let i = 0; i < 9; i++) M.log(ix - 0.3 + (i % 3 - 1) * 0.15, F + 0.08 + Math.floor(i / 3) * 0.13, hz - 2.25, 0.065, 0.36, 6, Math.PI / 2);
   B(ix - 0.3, hz - 2.25, 0.25, 0.38, -1, F + 0.5);
   // by the door: pegs with two cloaks and a hat, and a barrel
-  M.ink(oak, SURF.wood).box(-3.05, F + 1.7, -iz + 0.05, 0.4, 0.04, 0.03);
-  for (const [x, col] of [[-3.3, 0x3a4a32], [-2.85, 0x5a3e2a]]) { M.ink(dark).box(x, F + 1.72, -iz + 0.1, 0.01, 0.01, 0.05); M.ink(col, SURF.cloth, 0.06).cloth([x - 0.2, F + 1.7, -iz + 0.12], [x + 0.2, F + 1.7, -iz + 0.12], [x + 0.26, F + 0.6, -iz + 0.2], [x - 0.26, F + 0.6, -iz + 0.2], 0.1); }
-  M.ink(0x4a3a28, SURF.cloth).drum(-2.7, F + 1.6, -iz + 0.14, 0.16, 0.08, 0.1, 9);
+  /* (on the end wall behind the bar since Session 3304: the cellar's stair runs along the front wall where they hung) */
+  M.ink(oak, SURF.wood).box(-ix + 0.05, F + 1.7, -2.3, 0.03, 0.04, 0.4);
+  for (const [z, col] of [[-2.55, 0x3a4a32], [-2.1, 0x5a3e2a]]) { M.ink(dark).box(-ix + 0.1, F + 1.72, z, 0.05, 0.01, 0.01); M.ink(col, SURF.cloth, 0.06).cloth([-ix + 0.12, F + 1.7, z + 0.2], [-ix + 0.12, F + 1.7, z - 0.2], [-ix + 0.2, F + 0.6, z - 0.26], [-ix + 0.2, F + 0.6, z + 0.26], 0.1); }
+  M.ink(0x4a3a28, SURF.cloth).drum(-ix + 0.14, F + 1.6, -1.95, 0.16, 0.08, 0.1, 9);
   M.ink(C.wood, SURF.wood).drum(-0.85, F, -iz + 0.45, 0.3, 0.33, 0.42, 9, false).drum(-0.85, F + 0.42, -iz + 0.45, 0.33, 0.3, 0.42, 9); M.ink(C.iron).drum(-0.85, F + 0.2, -iz + 0.45, 0.315, 0.32, 0.04, 9, false).drum(-0.85, F + 0.64, -iz + 0.45, 0.32, 0.315, 0.04, 9, false);
   B(-0.85, -iz + 0.45, 0.34, 0.34, -1, F + 0.86);
   // the stair: treads and risers up the back wall, boarded underneath with a cupboard door, a rail on its open side
@@ -770,17 +896,17 @@ function innRoom(M, c) {
     M.ink(0xe2dac6, SURF.cloth, 0.04).box(bx, by + 0.19, bz - 0.15, bw - 0.05, 0.015, bl - 0.2).box(bx, by + 0.25, -iz + 0.32, bw - 0.12, 0.07, 0.16);
     M.ink(0x7e2e22, SURF.cloth, 0.06).box(bx, by + 0.215, bz + 0.18, bw - 0.02, 0.025, bl - 0.32); M.ink(0x7e2e22, SURF.cloth, 0.06).box(bx - bw + 0.02, by + 0.08, bz + 0.18, 0.012, 0.14, bl - 0.32).box(bx + bw - 0.02, by + 0.08, bz + 0.18, 0.012, 0.14, bl - 0.32);
     M.ink(0xc09a4a, SURF.cloth).box(bx, by + 0.242, bz + 0.62, bw - 0.01, 0.004, 0.05).box(bx, by + 0.242, bz - 0.2, bw - 0.01, 0.004, 0.05);
-    B(bx, bz, bw + 0.06, bl + 0.02, -1, U + 0.65);
+    B(bx, bz, bw + 0.06, bl + 0.02, U - 0.25, U + 0.65);
     // the chest at its foot: planks, a lid, three iron bands over it, a hasp and a ring at each end
     const cx = bx, cz = bz + bl + 0.42, cw = 0.46, cd = 0.27, ch = 0.25;
     M.ink(0x5a3e26, SURF.wood, 0.08).box(cx, U + ch, cz, cw, ch, cd); M.ink(0x4e3520, SURF.wood, 0.06).box(cx, U + 2 * ch + 0.03, cz, cw + 0.02, 0.03, cd + 0.02);
     for (let i = 0; i < 3; i++) M.ink(R.pick([0x5e4128, 0x553a22, 0x634529]), SURF.wood, 0.05).box(cx, U + 0.08 + i * 0.17, cz + cd + 0.002, cw - 0.01, 0.075, 0.004); /* its front in three planks */
     M.ink(0x2a2a2e, 0, 0.04); for (const k of [-0.32, 0, 0.32]) M.box(cx + k, U + ch + 0.03, cz, 0.025, ch + 0.035, cd + 0.012).box(cx + k, U + 2 * ch + 0.065, cz, 0.025, 0.006, cd + 0.03);
     M.box(cx, U + 2 * ch - 0.06, cz + cd + 0.02, 0.04, 0.08, 0.01).drum(cx, U + 2 * ch - 0.17, cz + cd + 0.035, 0.035, 0.035, 0.02, 8); M.ink(0x2a2a2e).log(cx - cw - 0.02, U + 0.36, cz, 0.05, 0.008, 8, Math.PI / 2).log(cx + cw + 0.02, U + 0.36, cz, 0.05, 0.008, 8, Math.PI / 2);
-    B(cx, cz, cw + 0.03, cd + 0.03, -1, U + 0.6);
+    B(cx, cz, cw + 0.03, cd + 0.03, U - 0.25, U + 0.6);
     // a stool by the bed's head with a candle on it; a rug beside the bed
     M.ink(C.wood, SURF.wood).drum(-4.55, U + 0.42, -3.72, 0.17, 0.17, 0.05, 8); M.ink(C.woodD, SURF.wood); for (let i = 0; i < 3; i++) { const a = i * 2.09; M.box(-4.55 + Math.cos(a) * 0.1, U + 0.21, -3.72 + Math.sin(a) * 0.1, 0.022, 0.21, 0.022); }
-    M.ink(0x8a6a4a, SURF.plain, 0.08).drum(-4.55, U + 0.47, -3.72, 0.06, 0.07, 0.015, 8); candle(-4.55, U + 0.485, -3.72); B(-4.55, -3.72, 0.18, 0.18, -1, U + 0.6);
+    M.ink(0x8a6a4a, SURF.plain, 0.08).drum(-4.55, U + 0.47, -3.72, 0.06, 0.07, 0.015, 8); candle(-4.55, U + 0.485, -3.72); B(-4.55, -3.72, 0.18, 0.18, U - 0.25, U + 0.6);
     M.ink(0x3e4e62, SURF.cloth, 0.08).box(-4.1, U + 0.012, -2.5, 0.5, 0.008, 0.85); M.ink(0xb89a5a, SURF.cloth, 0.06).box(-4.1, U + 0.018, -2.5, 0.38, 0.006, 0.72); M.ink(0x3e4e62, SURF.cloth, 0.08).box(-4.1, U + 0.022, -2.5, 0.3, 0.006, 0.63);
     // the washstand against the partition: a basin, the ewer in it, a towel on its rail
     const wx = ex - 0.28, wz2 = -3.3;
@@ -789,15 +915,15 @@ function innRoom(M, c) {
     M.ink(0xcdc6b4, SURF.plain, 0.05).drum(wx + 0.02, U + 0.81, wz2 + 0.22, 0.07, 0.05, 0.2, 9).drum(wx + 0.02, U + 1.01, wz2 + 0.22, 0.05, 0.06, 0.05, 9);
     M.ink(0xe6dfcc, SURF.cloth, 0.04).box(wx - 0.245, U + 0.62, wz2 - 0.05, 0.012, 0.16, 0.2); M.ink(oak, SURF.wood).box(wx - 0.24, U + 0.74, wz2 - 0.05, 0.015, 0.015, 0.26);
     M.ink(0x6a6458, SURF.plain, 0.05).box(ex - 0.012, U + 1.35, wz2, 0.008, 0.2, 0.15); M.ink(0x9aa4a8, SURF.pane, 0).box(ex - 0.022, U + 1.35, wz2, 0.004, 0.17, 0.12);
-    B(wx, wz2, 0.26, 0.38, -1, U + 1.05);
+    B(wx, wz2, 0.26, 0.38, U - 0.25, U + 1.05);
     // the table under the end window, a candle and a book on it; a chair at it, its back to the room
     const tx = -ix + 0.36, tz = 0.05;
     M.ink(oak, SURF.wood, 0.06).box(tx, U + 0.74, tz, 0.3, 0.03, 0.52); for (const sz of [-1, 1]) for (const sx of [-1, 1]) M.box(tx + sx * 0.24, U + 0.36, tz + sz * 0.46, 0.025, 0.36, 0.025);
     candle(tx + 0.1, U + 0.77, tz + 0.3); M.ink(0x5a2e22, SURF.cloth, 0.06).box(tx + 0.05, U + 0.79, tz - 0.15, 0.1, 0.02, 0.14, 0.2); M.ink(0xe2dac6, SURF.plain).box(tx + 0.05, U + 0.795, tz - 0.15, 0.09, 0.012, 0.13, 0.2);
-    B(tx, tz, 0.32, 0.54, -1, U + 0.8);
+    B(tx, tz, 0.32, 0.54, U - 0.25, U + 0.8);
     { const qx = tx + 0.72, qz = tz - 0.1; M.ink(oak, SURF.wood, 0.06).box(qx, U + 0.45, qz, 0.22, 0.03, 0.21); for (const [a, b] of [[-0.18, -0.17], [-0.18, 0.17]]) M.box(qx + a, U + 0.22, qz + b, 0.022, 0.22, 0.022);
       for (const b of [-0.17, 0.17]) M.box(qx + 0.19, U + 0.55, qz + b, 0.025, 0.55, 0.025); for (const y of [0.8, 1.0]) M.box(qx + 0.19, U + y, qz, 0.015, 0.04, 0.17); M.box(qx + 0.19, U + 1.1, qz, 0.025, 0.03, 0.2);
-      B(qx, qz, 0.24, 0.23, -1, U + 1.1); }
+      B(qx, qz, 0.24, 0.23, U - 0.25, U + 1.1); }
     // pegs by the door, a cloak left on one
     M.ink(oak, SURF.wood).box(-5.6, U + 1.65, iw - 0.04, 0.45, 0.035, 0.025); for (const x of [-5.95, -5.6, -5.25]) M.ink(dark).box(x, U + 1.67, iw - 0.08, 0.01, 0.01, 0.04);
     M.ink(0x4a4e3a, SURF.cloth, 0.06).cloth([-5.43, U + 1.66, iw - 0.1], [-5.77, U + 1.66, iw - 0.1], [-5.85, U + 0.7, iw - 0.18], [-5.35, U + 0.7, iw - 0.18], 0.1);
@@ -830,7 +956,7 @@ function house(M, h, R) {
   const gy = H(h.x, h.z), w = h.w / 2, d = h.d / 2, two = h.kind === 'inn', barn = h.kind === 'barn', wallH = two ? 5.1 : barn ? 3.4 : 2.5, base = 0.42, top = base + wallH;
   const rise = d * (barn ? 0.85 : 1.1);
   M.at(h.x, gy, h.z, h.yaw);
-  M.ink(C.stone, SURF.stone, 0.1).box(0, base / 2 - 0.9, 0, w + 0.1, base / 2 + 0.9, d + 0.1);
+  M.ink(C.stone, SURF.stone, 0.1).box(0, base / 2 - 0.9, 0, w + 0.1, base / 2 + 0.9, d + 0.1, 0, 0.86, h.id === CELLAR.house ? 3 : 0); /* over a cellar, its sides only: the room's floor is its top */
   const wallC = barn ? C.wood : R.pick([C.plaster, C.plaster2, C.plaster3]); M.ink(wallC, barn ? SURF.wood : SURF.plaster, 0.04);
   if (!h.room) M.box(0, base + wallH / 2, 0, w, wallH / 2, d, 0, 0.78, 1);
   M.gable(-w, top, 0, d, rise, 0, -1).gable(w, top, 0, d, rise, 0, 1);
