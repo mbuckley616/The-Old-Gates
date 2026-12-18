@@ -1,12 +1,13 @@
-# The team for this game: three prompts, approved; two of the three switched on
+# The team for this game: three prompts, approved; two switched on, the third waiting on its page
 
 Session 3157, 8 Dec 2026. Backlog item 0.7, Michael's C6 A: "no routine until stage 0 is in, then three at most (places,
 systems, a critic who plays the jump-ins), each with a new prompt he reads first."
 
 **Two of the three are on since 9 Dec 2026:** the places builder and the critic, at his word ("Yes, switch them on",
-`docs/decisions.md`). The systems builder is off and still holds its old prompt: a local session is working the
-fighting with him, and a second builder in the same files would collide. It is switched on at his word, after the
-block in [systems.md](systems.md) is put in. The other seven of the old game's routines are off and were not touched.
+`docs/decisions.md`). The systems builder was held off while a local session worked the
+fighting with him. On 17 Dec 2026 he said yes to switching it on, once a day, on a prompt brought up to date
+([systems.md](systems.md)). Its new routine is made and paused: it runs once he has added the repository and Slack
+on its page (Session 3299). The old routine keeps its old prompt and stays off. The other seven of the old game's routines are off and were not touched.
 Stage 0 is in (Session 3161). Michael read the three prompts in chat on 8 Dec 2026 and answered: "As drafted".
 The same day he chose how his answers get back to a builder (2B) and how often the team runs (3A), and Session 3162
 changed the prompts and CLAUDE.md to match (`docs/decisions.md`).
@@ -14,7 +15,7 @@ changed the prompts and CLAUDE.md to match (`docs/decisions.md`).
 | Routine | Prompt | Takes | Re-points |
 |---|---|---|---|
 | Places builder | [places.md](places.md) | `[places]`, `[bodies]` | "Old Gates — backlog sessions" |
-| Systems builder | [systems.md](systems.md) | `[systems]`, `[interface]`, `[QA]`; `[quests]` from written text only | "Old Gates — systems builder" |
+| Systems builder | [systems.md](systems.md) | `[systems]`, `[interface]`, `[QA]`; `[quests]` from written text only | a new routine, "Old Gates — systems builder (17 Dec prompt)" |
 | Critic | [critic.md](critic.md) | plays the jump-ins, reports, carries questions | "Old Gates — playtester and critic" |
 
 [claude-md.md](claude-md.md) lists what CLAUDE.md had to say for these to work, and what Session 3162 wrote in its place.
@@ -26,6 +27,9 @@ Rosa, Derek and Nina, who take one question about the story a session and bring 
 | Lane | Prompt | Takes | Runs |
 |---|---|---|---|
 | Writers' room | [writers.md](writers.md); the five and the method in [writers-room.md](writers-room.md) | the story plan in `docs/story/`: one question a session, one card to him | Monday, Wednesday and Friday, 1:40 pm his time (his B, 17 Dec 2026), and when he asks |
+
+Its routine (`trig_01MKx3g21RYWxk4ajR4jSqvA`) was made from a chat session, and so starts with no repository it
+may push to and no Slack until he adds both on its page (found on 18 Dec, Session 3299).
 
 It writes `docs/story/` and nothing else of the game. Nothing it makes is the story until he approves it. Only the big
 things come to him (his A, 17 Dec 2026: the story, the cast, each region's page); lines inside a page he has approved
