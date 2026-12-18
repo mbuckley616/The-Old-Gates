@@ -2,6 +2,7 @@
 // Trees, bushes and boulders. Near ones are leaf cards with rounded normals (a painter's canopy); far ones are a few
 // low blobs. Each kind is two or three instanced draws, refilled when the eye has moved.
 import * as Land from '../world/land.js';
+import { HOUSES, ORATORY } from '../world/layout.js';
 import { U, lambert, mergeGeos, paint } from './shared.js';
 import { rng, hash2, TAU, lerp, sat, fbm } from '../core/util.js';
 
@@ -268,6 +269,8 @@ export class Flora {
   }
   scatter(shapes) {
     const out = [], cell = 8, half = 1000;
+    // no tree stands within 5 m of a house you can go into: its crown came through the roof into the room (the farmhouse's, Session 3303)
+    const rooms = [...HOUSES, ORATORY].filter((h) => h.room), underRoof = (x, z) => rooms.some((h) => { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.yaw), s = Math.sin(h.yaw); return Math.abs(dx * c - dz * s) < h.w / 2 + 5 && Math.abs(dx * s + dz * c) < h.d / 2 + 5; });
     const place = (x, z, sp, h) => {
       const r = rng(`tree:${Math.round(x)}:${Math.round(z)}`);
       const v = Math.floor(r() * shapes[sp].length);
@@ -297,6 +300,7 @@ export class Flora {
         else sp = k < 0.7 ? 'oak' : k < 0.87 ? 'birch' : 'pine';
       } else if (roll > 0.992 && vd > 96 && sl < 0.35 && h < 120) sp = hash2(ix, iz, 5) < 0.7 ? 'oak' : 'birch';
       else if (roll > 0.955 - f * 0.1 && roll < 0.99 && vd > 60 && h < 150) sp = 'bush';
+      if (sp && sp !== 'bush' && underRoof(x, z)) sp = null;
       if (sp) place(x, z, sp, h);
     }
     return out;
