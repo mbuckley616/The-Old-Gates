@@ -81,6 +81,57 @@ export const cryptRise = (z) => Math.min(1, Math.max(0, -z / 77));
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
 
+/* The first light (the critic's report of 18 Dec 2026: the room you wake in read as black for its first ten seconds).
+   A crack in the vault over your slab, and the day falling through it in one thin shaft onto the slab and you: the room
+   stays "almost dark" (docs/story/the-crypt.md), but the first thing your eyes open on is light, and the slab, the vault
+   round the crack and the room's middle are read by it. One mesh, added in light over what is drawn (no lamp of the
+   game's: a lamp is heard as a fire). `h` is the height of the room's wall, where the vault begins. */
+export const FIRST_LIGHT = { top: [0.45, -0.35], foot: [0.05, 0.0], slab: 0.672, shaft: [0.17, 0.46], day: [0.62, 0.7, 0.86] };
+function firstLight(h) {
+  const L = FIRST_LIGHT, pos = [], col = [], D = L.day;
+  const vault = (x, z) => h + 1.3 - 1.3 * Math.hypot(x, z) / 5.2 - 0.03;   // just under the vault's stone, near its crown
+  const soft = [], nrm = [];
+  let sf = 0, axis = null;                      // sf 1: a face of the shaft, fading as it turns edge-on to you
+  const vert = (p, k) => { pos.push(p[0], p[1], p[2]); col.push(D[0] * k, D[1] * k, D[2] * k); soft.push(sf);
+    if (axis) { const [ax, ay, az, bx, by, bz] = axis, dx = bx - ax, dy = by - ay, dz = bz - az, t = ((p[0] - ax) * dx + (p[1] - ay) * dy + (p[2] - az) * dz) / (dx * dx + dy * dy + dz * dz);
+      nrm.push(p[0] - ax - dx * t, p[1] - ay - dy * t, p[2] - az - dz * t); } else nrm.push(0, 1, 0); };
+  const tri = (a, ka, b, kb, c, kc) => { vert(a, ka); vert(b, kb); vert(c, kc); };
+  const [tx, tz] = L.top, [fx, fz] = L.foot, ty = vault(tx, tz) - 0.02, n = 14;
+  /* the crack: a jagged split in the stone, bright enough to bloom a little */
+  const crack = [[-0.05, 0.05], [0.18, -0.12], [0.3, -0.3], [0.52, -0.38], [0.66, -0.6], [0.78, -0.66]];
+  for (let i = 0; i < crack.length - 1; i++) {
+    const [ax, az] = crack[i], [bx, bz] = crack[i + 1], w = i === 2 || i === 3 ? 0.045 : 0.022, dx = bz - az, dz = -(bx - ax), l = Math.hypot(dx, dz) || 1;
+    const a0 = [ax + dx / l * w, vault(ax, az), az + dz / l * w], a1 = [ax - dx / l * w, vault(ax, az), az - dz / l * w];
+    const b0 = [bx + dx / l * w, vault(bx, bz), bz + dz / l * w], b1 = [bx - dx / l * w, vault(bx, bz), bz - dz / l * w];
+    tri(a0, 4, b0, 4, b1, 4); tri(a0, 4, b1, 4, a1, 4);
+  }
+  /* a disc of faint light that lies on a surface: `y(x, z)` its height, brightest at the middle and nothing at the rim */
+  const pool = (cx, cz, rx, rz, k, y) => { for (let i = 0; i < 24; i++) { const a0 = i / 24 * Math.PI * 2, a1 = (i + 1) / 24 * Math.PI * 2;
+    const r0 = [cx + Math.cos(a0) * rx, 0, cz + Math.sin(a0) * rz], r1 = [cx + Math.cos(a1) * rx, 0, cz + Math.sin(a1) * rz]; r0[1] = y(r0[0], r0[2]); r1[1] = y(r1[0], r1[2]);
+    tri([cx, y(cx, cz), cz], k, r0, 0, r1, 0); } };
+  pool(0.36, -0.36, 1.3, 1.3, 0.16, (x, z) => vault(x, z) - 0.01);        // the stone round the crack catches it
+  pool(fx, fz, 0.44, 0.62, 0.22, () => L.slab);                           // where it falls: across the slab, and you on it
+  /* the shaft: two cones one inside the other, each fading as its side turns edge-on to you, so it is brightest down its
+     middle and has no hard edge */
+  sf = 1; axis = [tx, ty, tz, fx, L.slab, fz];
+  for (const [k, s] of [[0.05, 1], [0.06, 0.55]]) for (let i = 0; i < n; i++) {
+    const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, rt = L.shaft[0] * s, rb = L.shaft[1] * s;
+    const t0 = [tx + Math.cos(a0) * rt, ty, tz + Math.sin(a0) * rt], t1 = [tx + Math.cos(a1) * rt, ty, tz + Math.sin(a1) * rt];
+    const f0 = [fx + Math.cos(a0) * rb, L.slab, fz + Math.sin(a0) * rb], f1 = [fx + Math.cos(a1) * rb, L.slab, fz + Math.sin(a1) * rb];
+    tri(t0, k * 1.6, f0, k * 0.6, f1, k * 0.6); tri(t0, k * 1.6, f1, k * 0.6, t1, k * 1.6);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); geo.setAttribute('soft', new THREE.Float32BufferAttribute(soft, 1));
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexColors: true,
+    vertexShader: `attribute float soft; varying vec3 vC; varying float vS; varying vec3 vN; varying vec3 vV;
+      void main() { vC = color; vS = soft; vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `varying vec3 vC; varying float vS; varying vec3 vN; varying vec3 vV;
+      void main() { float f = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vC * mix(1.0, f * f * f, vS), 1.0); }` });
+  const m = new THREE.Mesh(geo, mat); m.name = 'first-light'; m.castShadow = m.receiveShadow = false; m.renderOrder = 2; return m;
+}
+
 export function buildCrypt(scene) {
   const Z = Zones.crypt, M = new Mesher(131), out = { fires: [], spots: [], chests: [] };
   Z.ground = cryptGround; Z.roof = cryptRoof; Z.via = cryptVia; Z.land = true; Z.solid = ROCK;
@@ -91,7 +142,7 @@ export function buildCrypt(scene) {
     if (_n.dot(_a.fromArray(p).sub(_b)) < 0) M.quad(a, d, c, b, ka, kd, kc, kb); else M.quad(a, b, c, d, ka, kb, kc, kd);
   };
   /* the stone goes from a cold near-black at the slab to a warm grey at the door */
-  let dim = 1;                                  // under 1 for a stretch built darker than its place in the climb
+  let dim = 1, beam = null;                     // under 1 for a stretch built darker than its place in the climb
   const stone = (z, k = 1) => { const t = cryptRise(z), c = new THREE.Color(0x2b2a2e).lerp(new THREE.Color(0x6a655a), t).multiplyScalar(k * dim); return c.getHex(); };
   const FLOOR = (x0, x1, zS, zN, yS, yN = yS) => { M.ink(stone((zS + zN) / 2, 0.95), SURF.slab, 0.08); Q([x0, yS, zS], [x1, yS, zS], [x1, yN, zN], [x0, yN, zN], [(x0 + x1) / 2, yS + 5, (zS + zN) / 2], 0.9, 0.9, 0.9, 0.9); };
   const CEIL = (x0, x1, zS, zN, y) => { M.ink(stone((zS + zN) / 2, 0.6), SURF.slab, 0.1); Q([x0, y, zS], [x1, y, zS], [x1, y, zN], [x0, y, zN], [(x0 + x1) / 2, y - 5, (zS + zN) / 2], 0.35, 0.35, 0.35, 0.35); };
@@ -119,7 +170,9 @@ export function buildCrypt(scene) {
     M.at(0, 0, 0); Z.box(x, z, lid ? 0.58 : 0.9, 1.18, yaw, -1, 1.0);
   };
 
-  // ---- [1] the slab: a round room, eight walls, the way out north
+  // ---- [1] the slab: a round room, eight walls, the way out north. Its stone a little lighter than its depth gives it
+  // (`dim`), so that what the first light falls past is there to be read (the critic's report of 18 Dec 2026)
+  dim = 1.3;
   {
     const r = 5, n = 8, h = 4.2, mid = [0, 1.6, 0];
     M.ink(stone(0, 0.95), SURF.slab, 0.08).drum(0, -0.02, 0, r + 0.2, r + 0.2, 0.02, n * 2, true);
@@ -139,7 +192,9 @@ export function buildCrypt(scene) {
     /* by the open one, a pair of boots, stood neatly ("The last one wanted his boots") */
     const bx = Math.sin(1.6) * 3.7 - 0.2, bz = -Math.cos(1.6) * 3.7 - 1.55;
     for (const d of [-0.13, 0.13]) M.ink(0x2a1f16, SURF.cloth, 0.06).box(bx + d, 0.05, bz - 0.05, 0.055, 0.05, 0.14, 0.12, 0.9).box(bx + d, 0.2, bz + 0.04, 0.055, 0.17, 0.065, 0.12, 0.9);
+    beam = firstLight(h);
   }
+  dim = 1;
   PASSAGE(1.1, -4.9, -8, 0, 0);
 
   // ---- [2] the broken stair: one well, 18 m long and 3 m of climb
@@ -209,7 +264,7 @@ export function buildCrypt(scene) {
   }
 
   const mesh = M.mesh('crypt'); mesh.castShadow = false;
-  const g = new THREE.Group(); g.name = 'crypt'; g.add(mesh); g.visible = false; scene.add(g);
+  const g = new THREE.Group(); g.name = 'crypt'; g.add(mesh); g.add(beam); g.visible = false; scene.add(g);
   out.group = g;
   /* the light of a place with no window: dim, cold, and brighter as you climb (`ambI` and `fogD` are moved by play.js) */
   out.light = { amb: [0.34, 0.36, 0.46], ambI: 0.5, gnd: [0.09, 0.07, 0.06], fog: [0.012, 0.011, 0.014], fogD: 0.016, fogY: 0, key: [1.0, 0.7, 0.42], keyI: 0.5, dir: new THREE.Vector3(0.1, 0.9, -0.42).normalize(), rim: [0.16, 0.15, 0.2] };
