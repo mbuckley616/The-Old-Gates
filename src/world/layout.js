@@ -16,6 +16,10 @@ export const HOUSES = [
   { id: 'farm', kind: 'cottage', x: 101, z: 243, yaw: W, w: 9.5, d: 6.6, room: true, fit: 'farm' },
   { id: 'barn', kind: 'barn', x: 124, z: 262, yaw: W, w: 11, d: 8 },
 ];
+/* The cellar under the Hammer and Sheaf (backlog 3.1; Session 3304), in the inn's own frame (x along it, toward the
+   hearth; z across it, toward the back wall; y from the land at its middle): its room under the west half of the bar room,
+   `deep` below the bar room's floor, and the well of its stair along the front wall by the door, going down to the west */
+export const CELLAR = { house: 'inn', x0: -6.28, x1: -0.7, z0: -4.03, z1: 4.03, deep: 3.2, well: { x0: -6.28, x1: -3.0, z1: -3.03 } };
 /* The house whose room holds a point, or null. A house with a room is hollow, so anywhere within its walls is its
    doorway or its room (Session 3237: what you hear in one) */
 const within = (h, x, z) => { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.yaw), s = Math.sin(h.yaw); return Math.abs(dx * c - dz * s) < h.w / 2 && Math.abs(dx * s + dz * c) < h.d / 2; };

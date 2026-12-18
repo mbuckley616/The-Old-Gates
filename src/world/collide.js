@@ -4,7 +4,7 @@ import * as Land from './land.js';
 
 const CELL = 8;
 class Zone {
-  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = []; this.ground = ground; this.n = 0; }
+  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = []; this.pits = []; this.ground = ground; this.n = 0; }
   _put(it, x0, z0, x1, z1) {
     it.id = this.n++;
     for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) {
@@ -25,10 +25,14 @@ class Zone {
   // placed with no height of its own (a jump, a load, a spawn) is put on the floor below, and the camera, which asks for the
   // ground two metres over its own head, is not lifted through the ceiling of the room beneath
   floor(x, z, hx, hz, yaw, y, high = false) { const c = Math.cos(yaw), s = Math.sin(yaw); const f = { x, z, hx, hz, c, s, y, r: Math.hypot(hx, hz), high }; this.floors.push(f); return f; }
+  // a pit: a turned box in which the land lies at y, lower than the land drawn over it (the cellar under the inn: Session
+  // 3304). Floors are still laid over it; a body in it is held by walls of its own
+  pit(x, z, hx, hz, yaw, y) { const p = { x, z, hx, hz, c: Math.cos(yaw), s: Math.sin(yaw), y, r: Math.hypot(hx, hz) }; this.pits.push(p); return p; }
   remove(it) { it.dead = true; }
 
   groundAt(x, z, feet = 1e9) {
     let g = this.ground(x, z);
+    for (const p of this.pits) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
     for (const f of this.floors) {
       const dx = x - f.x, dz = z - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
       const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
