@@ -10,11 +10,11 @@ at 3:20 am?", he said: "Yes" (`docs/decisions.md`).
 
 **Where it stands (Session 3299).** The prompt below is in a new routine, "Old Gates — systems builder (17 Dec
 prompt)" (`trig_01DfRipXLtJC2E7G76DPfAkW`), daily at 3:20 am his time: after the places builder's 1 am run and well
-before the critic's at 11, which plays what it built. **It is paused until he adds two things on its page, which
-only he can:** the repository, with leave to push, and the Slack connector. A test run on 18 Dec showed why: a
+before the critic's at 11, which plays what it built. **Switched on, 18 Dec 2026 (Session 3306):** he added the repository and Slack on its page, a second test run
+passed on every count, and its first run is 19 Dec at 3:20 am. As first made it was paused until he added two
+things on its page, which only he can: the repository, with leave to push, and the Slack connector. A test run on 18 Dec showed why: a
 routine made from a chat session starts with nothing checked out, may not push or open a pull request, and has no
-Slack; it can read the control room. The old routine named above could not be edited from a session; it stays
-paused on the old game's prompt and is never switched on.
+Slack; it can read the control room. The old routine named above could not be edited from a session; he deleted it on 18 Dec.
 
 It takes the backlog's `[systems]`, `[interface]` and `[QA]` items: the rules, the book and the HUD that show them, and
 the suites. It builds a `[quests]` item only from words that are already in `docs/quest_writing.md` or in a page of

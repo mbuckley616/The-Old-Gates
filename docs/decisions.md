@@ -35,6 +35,12 @@ page. The old routine (`trig_01PtpE4ZXcetn8YZeWLAfkUz`) cannot be edited from a 
 game's prompt and is never switched on. The writers' room's routine was made the same way and needs the same two
 things before its first run.
 
+*Then (18 Dec, Session 3306):* on the card for it he tapped **B**, "Find another way", with the note "Do this for
+me"; a session cannot, and he did it himself. **Michael:** "Did steps 1 thru 3 - can you confirm all is as it
+should be?" He added the repository and Slack to both routines and deleted the old one. A test run of the systems
+builder then passed (repository checked out, may push, GitHub's API, Slack, the control room) and it was switched
+on: first run 19 Dec, 3:20 am his time.
+
 ### Loot that drops, and chests that show what they are (2026-12-17, in chat)
 **Michael:** "One thing I am noticing and would like to address sooner rather than later - chests and loot. I wonder
 if we could have items actually 'drop' on the ground and have different meshes to represent their type and rarity,

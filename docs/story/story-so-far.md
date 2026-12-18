@@ -38,7 +38,8 @@ first four story quests up to "go north", three side jobs.
 1. Act II: an outline only, and drawn for a far bigger world. The room's proposal for Acts II and III is
    [the-ten-beats.md](the-ten-beats.md) (session 3); its shape approved, 17 Dec 2026 (his A, "Out and home").
 2. Act III, beyond the ending above.
-3. Who the three companions are.
+3. Who the three companions are. The room's three casts are in [sessions/004-minutes.md](sessions/004-minutes.md)
+   (session 4, 18 Dec 2026); its pick is "Three who are owed". With him; nothing is chosen.
 4. Everyone north of the vale: the Deepwood road, Ironhaven, the capital.
 5. What a great gate gives you, and the two objects that break and lock them.
 6. How and when you first meet Varek.

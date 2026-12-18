@@ -1,4 +1,4 @@
-# The team for this game: three prompts, approved; two switched on, the third waiting on its page
+# The team for this game: three prompts, approved; all three switched on
 
 Session 3157, 8 Dec 2026. Backlog item 0.7, Michael's C6 A: "no routine until stage 0 is in, then three at most (places,
 systems, a critic who plays the jump-ins), each with a new prompt he reads first."
@@ -6,8 +6,8 @@ systems, a critic who plays the jump-ins), each with a new prompt he reads first
 **Two of the three are on since 9 Dec 2026:** the places builder and the critic, at his word ("Yes, switch them on",
 `docs/decisions.md`). The systems builder was held off while a local session worked the
 fighting with him. On 17 Dec 2026 he said yes to switching it on, once a day, on a prompt brought up to date
-([systems.md](systems.md)). Its new routine is made and paused: it runs once he has added the repository and Slack
-on its page (Session 3299). The old routine keeps its old prompt and stays off. The other seven of the old game's routines are off and were not touched.
+([systems.md](systems.md)). Its new routine was made paused (Session 3299) and is **on since 18 Dec 2026**, daily at
+3:20 am his time, once he had added the repository and Slack on its page (Session 3306). He deleted the old one. The other seven of the old game's routines are off and were not touched.
 Stage 0 is in (Session 3161). Michael read the three prompts in chat on 8 Dec 2026 and answered: "As drafted".
 The same day he chose how his answers get back to a builder (2B) and how often the team runs (3A), and Session 3162
 changed the prompts and CLAUDE.md to match (`docs/decisions.md`).
@@ -29,7 +29,8 @@ Rosa, Derek and Nina, who take one question about the story a session and bring 
 | Writers' room | [writers.md](writers.md); the five and the method in [writers-room.md](writers-room.md) | the story plan in `docs/story/`: one question a session, one card to him | Monday, Wednesday and Friday, 1:40 pm his time (his B, 17 Dec 2026), and when he asks |
 
 Its routine (`trig_01MKx3g21RYWxk4ajR4jSqvA`) was made from a chat session, and so starts with no repository it
-may push to and no Slack until he adds both on its page (found on 18 Dec, Session 3299).
+may push to and no Slack until he adds both on its page (found on 18 Dec, Session 3299). He added both that day,
+an hour after its first run; what that run made was saved to the repository by hand (Session 3306).
 
 It writes `docs/story/` and nothing else of the game. Nothing it makes is the story until he approves it. Only the big
 things come to him (his A, 17 Dec 2026: the story, the cast, each region's page); lines inside a page he has approved
