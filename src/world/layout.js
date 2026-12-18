@@ -10,10 +10,10 @@ export const HOUSES = [
   { id: 'c1', kind: 'cottage', x: -41, z: 105, yaw: E, w: 7.6, d: 6 },
   { id: 'c2', kind: 'cottage', x: -106, z: 141, yaw: S, w: 8.6, d: 6.2 },
   { id: 'c3', kind: 'cottage', x: -63, z: 215, yaw: E, w: 7.4, d: 6 },
-  { id: 'c4', kind: 'cottage', x: -27, z: 223, yaw: W, w: 8, d: 6.2 },
+  { id: 'c4', kind: 'cottage', x: -27, z: 223, yaw: W, w: 8, d: 6.2, room: true, fit: 'home' },
   { id: 'c5', kind: 'cottage', x: 1, z: 165, yaw: S, w: 7.2, d: 5.8 },
   { id: 'c6', kind: 'cottage', x: -141, z: 173, yaw: N, w: 8, d: 6 },
-  { id: 'farm', kind: 'cottage', x: 101, z: 243, yaw: W, w: 9.5, d: 6.6 },
+  { id: 'farm', kind: 'cottage', x: 101, z: 243, yaw: W, w: 9.5, d: 6.6, room: true, fit: 'farm' },
   { id: 'barn', kind: 'barn', x: 124, z: 262, yaw: W, w: 11, d: 8 },
 ];
 /* The house whose room holds a point, or null. A house with a room is hollow, so anywhere within its walls is its
