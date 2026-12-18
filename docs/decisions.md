@@ -6,6 +6,19 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Blocker: game rules with no one to build them (2026-12-17, the critic; card `decisions/critic-1217-rules`)
+**The question.** Only a local session builds game rules while the systems builder is off. Waiting: his 15 taps of
+16 Dec, a chest offered only within reach up and down, cliffs that cannot be climbed by hammering jump, and his note
+that the wand is too strong. A, a local session for them (the critic's pick); B, turn on the systems builder, its
+prompt first brought up to date; C, leave them.
+
+**Michael** (a tap, 17 Dec 2026, 17:21 UTC): A, "Start a local session for them": "Let's look to start the systems
+builder soon if this will be a blocker going forward."
+
+*Since:* Sessions 3297 and 3299 brought the systems builder's prompt up to date and made its routine, which waits on
+him for the repository and Slack. Nothing on the list was built by 18 Dec; the critic's report of that day raises it
+again.
+
 ### The systems builder: switched on, once a day (2026-12-17, in chat)
 **The question.** His own: "Does it make sense to turn on the systems builder?" The session answered yes, once a day
 and only on work he has already decided, and offered to bring its prompt up to date for him to read. **Michael:**
