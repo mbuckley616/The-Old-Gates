@@ -1139,7 +1139,28 @@ function lookout(M, s, gy) {
   { const [a, b] = on(1.25, -0.9); M.ink(C.wood, SURF.wood).drum(a, top, b, 0.28, 0.3, 0.7, 9, true); M.ink(C.iron).drum(a, top + 0.15, b, 0.305, 0.305, 0.04, 9, false).drum(a, top + 0.55, b, 0.3, 0.3, 0.04, 9, false); const [x, z] = W(a, b); Z.circle(x, z, 0.32, gy + top - 0.5, gy + top + 0.75); }
   { const [a, b] = on(1.2, 0.75); M.ink(C.wood, SURF.wood).box(a, top + 0.3, b, 0.3, 0.3, 0.3, 0.2); M.ink(C.woodD, SURF.wood).box(a, top + 0.61, b, 0.31, 0.02, 0.31, 0.2); const [x, z] = W(a, b); Z.box(x, z, 0.3, 0.3, 0.5, gy + top - 0.5, gy + top + 0.62); }
   { const [a, b] = on(-1.1, -0.85); M.ink(0x8a7a58, SURF.cloth).drum(a, top, b, 0.26, 0.22, 0.09, 10, true).drum(a, top + 0.09, b, 0.22, 0.2, 0.07, 10, true); }
-  { const [a, b] = on(0.2, -1.0); M.ink(0x6b5f4a, SURF.cloth).box(a, top + 0.04, b, 0.55, 0.04, 0.3, 0.1); }
+  { const [a, b] = on(-1.0, 0.5); M.ink(0x6b5f4a, SURF.cloth).box(a, top + 0.04, b, 0.55, 0.04, 0.3, 0.5); }
+  /* the outlaws' store under their loft (Session 3300): its corner boarded in from the floor to a plank roof at 3.4 m, a
+     door barred on its south face, so the loft's chest (below) is offered only to one who has climbed to it, never to one
+     walking the tower's floor beneath (the scan that offers a chest reads across the ground, not up). Too tall to pull
+     onto from the floor. In the tower's frame, x 0.5 to 4 and z -4 to -1.4: the loft's own corner, its post at the join */
+  { const x0 = 0.5, x1 = 4.0, z0 = -4.0, z1 = -1.4, h = 3.4;
+    const board = (bx, bz, hx, hz) => M.ink(R.pick([C.woodD, 0x4e3824, 0x5a4029]), SURF.wood, 0.12).box(bx, (h - 0.5) / 2, bz, hx, (h + 0.5) / 2, hz, R.range(-0.01, 0.01));
+    for (let z = z0 + 0.12; z < z1; z += 0.24) board(x0, z, 0.04, 0.115);
+    for (let x = x0 + 0.12; x < x1; x += 0.24) if (Math.abs(x - 2.4) > 0.55) board(x, z1, 0.115, 0.04);
+    /* the door: boards on a Z of battens, an iron bar across in two hasps */
+    M.ink(C.wood, SURF.wood, 0.12); for (let i = 0; i < 4; i++) M.box(2.04 + i * 0.24, 0.95, z1 + 0.01, 0.115, 1.0, 0.035);
+    M.ink(C.woodD, SURF.wood, 0.1).box(2.4, 0.45, z1 + 0.06, 0.5, 0.06, 0.03).box(2.4, 1.6, z1 + 0.06, 0.5, 0.06, 0.03);
+    M.ink(C.woodD, SURF.wood, 0.1).box(2.4, 2.7, z1, 0.6, 0.72, 0.04).box(1.86, 0.97, z1, 0.05, 1.02, 0.06).box(2.94, 0.97, z1, 0.05, 1.02, 0.06);
+    M.ink(C.iron).box(2.4, 1.1, z1 + 0.11, 0.66, 0.04, 0.025).box(1.85, 1.1, z1 + 0.08, 0.03, 0.08, 0.05).box(2.95, 1.1, z1 + 0.08, 0.03, 0.08, 0.05);
+    /* the corner post, a top plate round the two open sides, and the roof's planks laid east and west over them */
+    M.ink(C.woodD, SURF.wood, 0.1).box(x0, (h - 0.5) / 2, z1, 0.09, (h + 0.5) / 2, 0.09).box(x0, h - 0.08, (z0 + z1) / 2, 0.07, 0.08, (z1 - z0) / 2).box((x0 + x1) / 2, h - 0.08, z1, (x1 - x0) / 2, 0.08, 0.07);
+    for (let z = z0 + 0.15; z < z1 + 0.1; z += 0.3) M.ink(R.pick([C.wood, 0x5e4229, 0x735236]), SURF.wood, 0.12).box((x0 + x1) / 2 - 0.1, h + 0.04, z, (x1 - x0) / 2 + 0.1 + R.range(-0.04, 0.04), 0.04, 0.14);
+    const [x, z] = W((x0 + x1) / 2, (z0 + z1) / 2); Z.box(x, z, (x1 - x0) / 2 + 0.05, (z1 - z0) / 2 + 0.05, 0.3, gy - 1, gy + h + 0.08); Z.floor(x, z, (x1 - x0) / 2, (z1 - z0) / 2, 0.3, gy + h + 0.08);
+  }
+  /* and the outlaws' own chest, against the north wall in the loft's middle, its front to the climb (his note on 3288's
+     card, 17 Dec 2026: "there should be a chest up there!"). It stands on the loft's floor: `groundAt` finds that first */
+  { const [a, b] = on(0.15, -0.75), [x, z] = W(a, b); out.chests.push({ id: 'loft', x, z, yaw: 0.3 + Math.PI, loot: [['arrows', 1], ['tonic', 1], ['draught', 1]], gold: 55 }); }
   /* the pennant on the tallest piece of wall: grey cloth on a pole lashed to its outer face, out of the way of the top */
   const [px, pz, py] = LOOKOUT.top, qx = px + 0.9, qz = pz - 0.7;
   M.ink(C.woodD, SURF.wood).drum(qx, py - 1.6, qz, 0.06, 0.045, 4.2, 6); M.ink(0x8a7a58, SURF.cloth).box(qx, py - 0.9, qz + 0.04, 0.08, 0.06, 0.08).box(qx, py - 0.2, qz + 0.04, 0.08, 0.06, 0.08);

@@ -162,6 +162,9 @@ export const JUMPS = {
      up, facing west over the vale. The climb to it begins at `tower-wall` */
   'tower-top': { name: 'The top of the watchtower', what: 'The tallest piece of the old watchtower’s wall, eleven metres up, where the outlaws kept watch. Look out over the vale; then step off, and roll as you land.', hour: 16.5,
     at: facing(...inRuin(3.0, -4.6), ...inRuin(-7, -2.1)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
+  /* the outlaws' loft inside it (Session 3300): on its planks where the last stage's pull comes up, facing its chest */
+  'tower-loft': { name: 'The outlaws’ loft', what: 'The plank loft eight metres up inside the old watchtower, where the outlaws kept their stores, and their chest. Open it; then on up to the wall’s top, or back down.', hour: 16.5,
+    at: facing(...inRuin(2.2, -1.85), ...inRuin(2.45, -3.45)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
   drop: { name: 'A drop to roll from', what: 'A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up.', hour: 11,
     at: [-112, -427, Math.PI], setup() { blooded(); } },
   /* the track at the falls (Session 3289; world/land.js `TRACK`, world/build.js `rockfall`): its foot, on the grass east of
