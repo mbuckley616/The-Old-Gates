@@ -12,6 +12,27 @@ export const yawTo = (ax, az, bx, bz) => Math.atan2(-(bx - ax), -(bz - az));
    waited for the footing to break, which took a second parry */
 export const OPEN = 0.8;
 
+/* The land's rule for a body (Zones, `land`). WALK: the steepest rise walked up, a metre in a metre. A face steeper than
+   that, about the feet (`pace`) and over a longer `reach`, is slid down: `SLIDE.acc` m/s² to `SLIDE.max` m/s, on top of whatever the legs do. A first
+   guess, both. Only where the land is one unbroken surface (the vale): in the crypt a wall is a step in the ground. */
+export const WALK = 1.35, SLIDE = { acc: 14, max: 7, pace: 0.5, reach: 1.25 };
+function landAt(z, x, zz, feet) {
+  let g = z.ground(x, zz);
+  if (g <= feet + 0.6) return g;
+  for (const p of z.pits) { const dx = x - p.x, dz = zz - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
+  return g;
+}
+const FALL = { x: 0, z: 0 };
+export function steepAt(z, x, zz, feet) {
+  const h = SLIDE.pace, c = z.ground(x, zz);
+  if (feet !== undefined && Math.abs(feet - c) > 0.3) return null; /* on a floor, a stair or a pit's bottom: not on the land */
+  const gx = (z.ground(x + h, zz) - z.ground(x - h, zz)) / (2 * h), gz = (z.ground(x, zz + h) - z.ground(x, zz - h)) / (2 * h), m = Math.hypot(gx, gz);
+  if (m <= WALK) return null;
+  /* and over a longer reach too: a bank a jump clears is no face, and nor is the lip of a ledge with a wall over it */
+  const w = SLIDE.reach; if (Math.hypot(z.ground(x + w, zz) - z.ground(x - w, zz), z.ground(x, zz + w) - z.ground(x, zz - w)) / (2 * w) <= WALK) return null;
+  FALL.x = -gx / m; FALL.z = -gz / m; return FALL;
+}
+
 export class Actor {
   constructor(o) {
     this.id = o.id; this.kind = o.kind || 'human'; this.team = o.team || 'folk'; this.name = o.name || ''; this.zone = o.zone || 'vale';
@@ -31,23 +52,31 @@ export class Actor {
 
   physics(dt) {
     const z = Zones[this.zone], p = this.pos, ox = p.x, oz = p.z;
-    const mx = this.vel.x * dt, mz = this.vel.z * dt, d = Math.hypot(mx, mz);
+    /* a face too steep to walk up is not stood on either: a body on one slides down it, and has no footing to jump from
+       (actors/player.js), so a cliff is a wall however often it is jumped at (Session 3312) */
+    const fall = this.steep && this.grounded ? this.downhill : null; /* found as the last step ended, so the frame a body lands on a face it already has no footing */
+    this.slip = fall ? Math.min(SLIDE.max, (this.slip || 0) + SLIDE.acc * dt) : 0;
+    const mx = this.vel.x * dt + (fall ? fall.x * this.slip * dt : 0), mz = this.vel.z * dt + (fall ? fall.z * this.slip * dt : 0), d = Math.hypot(mx, mz);
     if (d > 1e-6) {
       p.x += mx; p.z += mz;
       // the land may be too steep to climb: slide along it
       if (this.grounded && z.land) {
-        const g0 = z.ground(ox, oz), lim = 1.35 * d + 0.01;
+        const g0 = z.ground(ox, oz), lim = WALK * d + 0.01;
         if (z.ground(p.x, p.z) - g0 > lim) {
           if (z.ground(p.x, oz) - g0 <= lim) p.z = oz; else if (z.ground(ox, p.z) - g0 <= lim) p.x = ox; else { p.x = ox; p.z = oz; }
         }
       }
       // and in the air a rise taller than a step is a wall: a body cannot fly into a cliff and be stood on top of it
       if (!this.grounded && z.land) {
-        const lim = p.y + 0.6;
-        if (z.ground(p.x, p.z) > lim) { if (z.ground(p.x, oz) <= lim) p.z = oz; else if (z.ground(ox, p.z) <= lim) p.x = ox; else { p.x = ox; p.z = oz; } }
+        const lim = p.y + 0.6; /* the land as it lies about the feet: in a pit (a cellar) that is the pit's floor, not the grass drawn overhead */
+        if (landAt(z, p.x, p.z, p.y) > lim) { if (landAt(z, p.x, oz, p.y) <= lim) p.z = oz; else if (landAt(z, ox, p.z, p.y) <= lim) p.x = ox; else { p.x = ox; p.z = oz; } }
       }
     }
+    /* what stands on the land (a cask, a boulder) never shoves a body into the rock: one who has come down inside it, off a
+       jump, is let walk out of it instead (the cellar's casks stand against its walls) */
+    const bx = p.x, bz = p.z;
     z.resolve(p, this.radius, p.y, this.height);
+    if (z.land && (p.x !== bx || p.z !== bz) && landAt(z, p.x, p.z, p.y) > p.y + 0.6) { if (landAt(z, bx, bz, p.y) > p.y + 0.6) { p.x = ox; p.z = oz; } else { p.x = bx; p.z = bz; } }
     p.x = clamp(p.x, -1016, 1016); p.z = clamp(p.z, -1016, 1016);
     /* in a place cut out of rock (the crypt) a body shoved into a wall, by another body or a blow, is put back where it
        last stood clear: its ground there would be the rock's top, forty metres up */
@@ -67,6 +96,8 @@ export class Actor {
     }
     this.wet = z === Zones.vale && p.y < 0 ? -p.y : 0;
     if (this.wet > 1.25) { p.y = -1.25; this.wet = 1.25; }
+    const f = this.grounded && z.land && z.solid === undefined && p.y > 0.05 ? steepAt(z, p.x, p.z, p.y) : null;
+    this.steep = !!f; if (f) { const dn = this.downhill || (this.downhill = { x: 0, z: 0 }); dn.x = f.x; dn.z = f.z; }
   }
   onLand() {}
 

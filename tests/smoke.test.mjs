@@ -668,6 +668,21 @@ try {
   t.check('a ledge is taken by its edge: one and a half metres is jumped onto as before, 2.2 m is mantled in half a second for 8 of stamina, 2.8 m is out of reach, and a wall between or no stamina stops it; the stump of the old watchtower’s wall is a wall walked at and is taken when jumped at',
     ledge.low === 'up 0 0 0' && ledge.mid === 'up 1 30 8' && ledge.high === 'down 0 0 0' && ledge.wall === 'down 0 0 0' && /^down 0 0 /.test(ledge.tired) && ledge.back && ledge.walked === 'two metres 0 down' && ledge.stump === 'two metres 1 up' && ledge.errs === 0, JSON.stringify(ledge));
 
+  /* a cliff is a wall (Session 3312; actors/actor.js, SLIDE). Under the north wall, away from every route: forward held and
+     jump hammered for ten seconds gains no more than a jump or two (it was 38 m in twenty); one set down on the face
+     slides off it, with no footing to jump from; and the track cut across the same wall is still walked */
+  const cliff = await page.evaluate(async () => {
+    const Land = await import('/src/world/land.js'), p = G.player, dt = 1 / 60, out = {}; G.noDraw = true;
+    G.go(-10, -418, 0); p.hp = p.hpMax; p.stam = p.stamMax; p.mode = 'move'; G.run(10, dt); const y0 = p.pos.y; let top = y0; G.hold('forward', true);
+    for (let i = 0; i < 600; i++) { if (i % 30 === 0) G.tap('jump'); G.run(1, dt); top = Math.max(top, p.pos.y); } G.hold('forward', false); out.gain = +(top - y0).toFixed(1);
+    G.go(-10, -428, 0); G.run(2, dt); const f0 = p.pos.y; out.steep = p.steep; let n = 0; G.on('jumped', () => n++); G.tap('jump'); G.run(40, dt); out.jumps = n; out.slid = +(f0 - p.pos.y).toFixed(1);
+    const tl = Land.trackLine(); G.go(tl[0].x, tl[0].z, 0); p.hp = p.hpMax; p.stam = p.stamMax; G.run(10, dt); let i = 1, st = 0; G.hold('forward', true);
+    for (let f = 0; f < 3600 && i < tl.length; f++) { const q = tl[i], dx = q.x - p.pos.x, dz = q.z - p.pos.z; if (Math.hypot(dx, dz) < 1.6) { i++; st = 0; continue; } p.yaw = G.cam.yaw = Math.atan2(-dx, -dz); if (++st > 90 && st % 40 === 0) G.tap('jump'); G.run(1, dt); }
+    G.hold('forward', false); out.track = i === tl.length; out.hp = p.hp === p.hpMax; out.errs = G.errs.length; return out;
+  });
+  t.check('a cliff is a wall: jump hammered at the north wall for ten seconds gains under five metres, one set on the face slides off it and is given no jump, and the track at the falls is still walked to its top unhurt',
+    cliff.gain < 5 && cliff.steep === true && cliff.jumps === 0 && cliff.slid > 3 && cliff.track && cliff.hp && cliff.errs === 0, JSON.stringify(cliff));
+
   /* swimming (Session 3250; actors/player.js, SWIM). In An Dearg's deep channel, north of the bridge: afloat you swim
      at 2.6 m/s, and at 3.8 with the sprint held for 6 of stamina a second; there is no roll afloat; a fall of ten
      metres into the deep water costs nothing, and the same fall into the shallows beside it, or onto the bridge's

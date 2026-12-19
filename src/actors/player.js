@@ -206,7 +206,7 @@ export class Player extends Actor {
     if (this.gliding || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
     if (!this.gliding) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > 1 ? (this.block && this.ward ? 16 / 3 : 16) : this.mpRegen || 1.2) * dt);
     this.iframe = false;
-    if (this.grounded) this.coyote = 0.1; else this.coyote -= dt;
+    if (this.grounded && !this.steep) this.coyote = 0.1; else this.coyote -= dt; /* no footing on a face too steep to walk: actors/actor.js */
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
     let sprint = false;
 
