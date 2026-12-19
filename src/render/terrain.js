@@ -107,10 +107,14 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   c = mix(c, vec3(0.5, 0.42, 0.28) * (0.75 + 0.35 * n4), shore * (1.0 - rockAmt));
   c *= mix(1.0, 0.5, smoothstep(0.3, -0.7, P.y));
   vec3 dirt = mix(vec3(0.27, 0.20, 0.12), vec3(0.37, 0.295, 0.19), n3) * (0.82 + 0.34 * n4);
-  c = mix(c, dirt, smoothstep(0.22, 0.62, mA.r + (n3 - 0.5) * 0.35));
+  /* a road or a track is worn into ground you can walk on, never down a face: the masks are laid from above, so a bank
+     standing over the falls track took its dirt down the whole of its height (Session 3316, his note on 3310: "the path
+     texture is painted over them"). Past the steepest a path is walked (the land's rule, 1.35 m a metre) it gives way to the rock */
+  float worn = smoothstep(0.5, 0.3, slope + (n3 - 0.5) * 0.08);
+  c = mix(c, dirt, smoothstep(0.22, 0.62, mA.r + (n3 - 0.5) * 0.35) * worn);
   float cob = texture2D(noiseTex, P.xz * 0.93).g;
   vec3 stone = mix(vec3(0.23, 0.215, 0.2), vec3(0.4, 0.385, 0.35), smoothstep(0.3, 0.7, cob)) * (0.85 + 0.3 * n4);
-  c = mix(c, mix(dirt, stone, 0.75), smoothstep(0.3, 0.62, mA.g + (n3 - 0.5) * 0.25));
+  c = mix(c, mix(dirt, stone, 0.75), smoothstep(0.3, 0.62, mA.g + (n3 - 0.5) * 0.25) * worn);
   vec3 crop = mix(vec3(0.5, 0.39, 0.13), vec3(0.62, 0.5, 0.19), n3);
   c = mix(c, crop * 0.8, mA.b * 0.9);
   return c;
