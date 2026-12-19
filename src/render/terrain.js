@@ -136,14 +136,35 @@ ${HOLE}
   F = cliffFace(vWPos, nrmW);
 #endif
   diffuseColor.rgb = terrainAlbedo(vWPos, nGeo, mA, mB, F);
+  // wet (render/weather.js): the ground darkens in the rain, bare earth and road the most, and stays dark while it dries;
+  // on the level parts of the roads and the yards water stands in the ruts (pud), a sheet that takes the sky
+  float pud = 0.0;
+  if (uWet > 0.0) {
+    float bare = clamp(mA.r + mA.g, 0.0, 1.0);
+    diffuseColor.rgb *= 1.0 - uWet * (0.26 + 0.22 * bare);
+    float pn = texture2D(noiseTex, vWPos.xz * 0.11).g * 0.7 + texture2D(noiseTex, vWPos.xz * 0.43).r * 0.3;
+    pud = smoothstep(0.68, 0.8, pn + bare * 0.12 - (1.0 - uWet) * 0.25) * smoothstep(0.35, 0.65, bare) * smoothstep(0.985, 0.996, nGeo.y);
+    diffuseColor.rgb *= 1.0 - pud * 0.6;
+  }
 `;
 const FNORMAL = /* glsl */`normal = normalize((viewMatrix * vec4(nrmW, 0.0)).xyz);`;
+// standing water: the sky's light off it, the more the lower the eye looks across it, and rain ringing it
+const FLIGHT = /* glsl */`
+if (pud > 0.0) {
+  vec3 Vp = normalize(cameraPosition - vWPos);
+  float fr = 0.04 + 0.96 * pow(1.0 - max(Vp.y, 0.0), 5.0);
+  vec2 cell = floor(vWPos.xz * 2.5), fc = fract(vWPos.xz * 2.5) - 0.5;
+  float ph = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+  float rr = fract(uTime * 1.3 + ph), ring = smoothstep(0.05, 0.0, abs(length(fc) - rr * 0.45)) * (1.0 - rr) * uRain;
+  outgoingLight = mix(outgoingLight, uSkyColor * 0.95 + uSunColor * 0.03, clamp(pud * (fr * 0.6 + 0.1) + ring * pud * 0.5, 0.0, 1.0) * 0.6);
+}
+`;
 
 function material(far) {
   const m = lambert({ side: THREE.DoubleSide }, {
     key: far ? 'terrainFar' : 'terrain',
     vpars: 'varying vec3 vWN;', vnormal: 'vWN = normal;',
-    fpars: FPARS, fcolor: FCOLOR, fnormal: FNORMAL,
+    fpars: FPARS, fcolor: FCOLOR, fnormal: FNORMAL, flight: FLIGHT,
   });
   if (far) m.defines = { FAR: 1 };
   return m;

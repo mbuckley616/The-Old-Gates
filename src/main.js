@@ -8,6 +8,7 @@ import { Grass } from './render/grass.js';
 import { Water } from './render/water.js';
 import { Flora } from './render/flora.js';
 import { Post } from './render/post.js';
+import { Weather } from './render/weather.js';
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
 import { Zones } from './world/collide.js';
@@ -68,6 +69,7 @@ async function boot() {
   G.hall = buildHall(scene);
   G.crypt = buildCrypt(scene);
   G.post = new Post(renderer);
+  G.weather = new Weather(scene); G.weather.post = G.post;
   G.fx = new FX(scene, ui);
   for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale';
   G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps;
@@ -162,6 +164,7 @@ async function boot() {
     if (G.started) focus.copy(p.pos); else focus.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 40);
     U.uPlayer.value.copy(p.pos);
     G.sky.update(run ? dt : 0, focus);
+    G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, G.zone === 'vale' && !G.sky.interior && !G.opening, !!roomAt(camera.position.x, camera.position.z));
     if (G.zone === 'vale') { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     tickDoors(dt, p);
     G.fx.update(dt, camera, p);

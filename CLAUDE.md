@@ -131,8 +131,10 @@ z 0 to −262) and `'crypt'` (inside the Crypt of First Light: the slab at the o
   `HOUSES`, `SITES`, `FOLK`, `MARKS`, `HALL`), `build.js` (`buildVale`: the village, the camp, the gate, the falls),
   `hall.js` (`buildHall`, the nave), `chests.js` (`buildChest`, `KINDS`: the four chests, hollow under a lid that lifts, each the kind the best thing in it makes it; Session 3295), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
   `setZone`, what is solid).
-- `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade) and `shared.js`
-  (the shared uniforms `U`, `lambert`, the material patch, `mergeGeos`).
+- `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
+  (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
+  each frame; `weatherAt`, `findDay`; Session 3311) and `shared.js` (the shared uniforms `U`, `lambert`, the material
+  patch, `mergeGeos`).
 - `actors/` — `rig.js` and `anim.js` (people built and animated in code), `actor.js`, `player.js` (`Player`, `Cam`),
   `foes.js` (`Foe`, `KINDS`, `spawnFoes`, `targetOf`; a kind with `ranged` shoots, one with `prey` runs), `folk.js`, `cape.js`.
 - `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`, and `HANDS`: what each button begins, by what is in the hand), `drops.js` (`Drops`, `DROP`, `TIER`: what a chest held or an enemy carried is thrown onto the ground and is yours when you walk near it, never put straight in your pack; each thing lying is a row of `S.w.drops`, its shape by what it is and its light by `rarity`; his note of 17 Dec 2026; Session 3294), `shots.js` (`Shots`: arrows and a staff's or a wand's darts in flight, each a blow through `strike` where it lands, and the arrows left stuck), `state.js` (`ITEMS`, `SKILLS`, the state
