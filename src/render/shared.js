@@ -10,20 +10,20 @@ export const U = {
   uFogColor: { value: new THREE.Color(0.6, 0.7, 0.85) },
   uFogSun: { value: new THREE.Color(1, 0.85, 0.6) },
   uFogDensity: { value: 0.0005 },
-  uFogHeight: { value: new THREE.Vector2(0, 0.012) },
+  uFogHeight: { value: new THREE.Vector2(0, 0.012) }, uFogFlat: { value: 0.22 },
   uWind: { value: new THREE.Vector3(0.8, 0.6, 1) },
-  uCorrupt: { value: 0 }, uNight: { value: 0 },
+  uCorrupt: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uPlayer: { value: new THREE.Vector3() },
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
 };
 
 export const HEAD = /* glsl */`
-uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer;
+uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform float uWet; uniform float uRain; uniform float uCloud;
 vec2 landUV(vec2 xz){ return (xz + 1025.0) / 2050.0; }
 vec2 maskUV(vec2 xz){ return xz / 2048.0 + 0.5; }
 `;
 export const FOG = /* glsl */`
-uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight;
+uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight; uniform float uFogFlat;
 vec3 applyFog(vec3 col, vec3 wpos){
   vec3 d = wpos - cameraPosition; float dist = length(d); vec3 V = d / max(dist, 1e-4);
   float b = uFogHeight.y;
@@ -31,7 +31,8 @@ vec3 applyFog(vec3 col, vec3 wpos){
   float t = b * d.y;
   float f = abs(t) > 1e-3 ? (1.0 - exp(-t)) / t : 1.0;
   float amt = 1.0 - exp(-c * dist * f);
-  amt = max(amt, 1.0 - exp(-dist * uFogDensity * 0.22));
+  // a floor of haze that does not thin with height: less of it in mist, which lies low (render/weather.js)
+  amt = max(amt, 1.0 - exp(-dist * uFogDensity * uFogFlat));
   float s = pow(max(dot(V, uSunDir), 0.0), 5.0);
   return mix(col, mix(uFogColor, uFogSun, s * 0.7), clamp(amt, 0.0, 1.0));
 }
@@ -42,6 +43,7 @@ vec3 grassTint(float n1, float n2){
   vec3 g = mix(vec3(0.046,0.088,0.027), vec3(0.078,0.112,0.034), smoothstep(0.3, 0.72, n1));
   g = mix(g, vec3(0.14,0.13,0.05), smoothstep(0.58, 0.86, n2) * 0.4);
   float c = uCorrupt;
+  g *= 1.0 - 0.22 * uWet;
   return mix(g, vec3(dot(g, vec3(0.3,0.5,0.2))) * vec3(0.8,0.78,0.9), c * 0.75);
 }
 `;
