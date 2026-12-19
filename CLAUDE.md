@@ -366,6 +366,9 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - Opening a chest or killing something gives you nothing yet: what it held lies on the ground (`S.w.drops`) until the
   player is within `DROP.pull` of it, about two seconds after it is thrown. A check walks to each thing lying, or
   calls `G.Drops.gather()` (Session 3294).
+- In the vale, land steeper than `WALK` (1.35 m a metre, `actors/actor.js`) is a face: a body set on one slides off
+  and is given no jump (Session 3312). A jump-in, a spawn or a check that stands someone on a slope must pick ground
+  `steepAt` calls level, or a floor; `p.steep` says so once a step has run. The `drop` jump-in stood on one.
 - Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
   `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
 

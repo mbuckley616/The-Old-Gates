@@ -104,6 +104,7 @@ Michael: **A**, "All as picked" (a level at a bed only, card `decisions/bed-leve
 Michael: **A**, "In the inn, by Nessa" (the skills book's jump-in, card `decisions/book-jump-line`). The option's note: "In the Hammer and Sheaf, one rise short of a level. Jump once and Acrobatics rises; take a bed from Nessa and the level is yours. K opens the book: ten skills, five major and five minor."
 
 Michael: **B**, "The top of the watchtower's north wall" (where "A drop to roll from" stands, card `decisions/drop-place`). The option's note: A level stone top, 9.1 metres sheer over grass, the outlaws gone. Your name and line as they stand.
+*Done from it:* the jump-in `drop` stands there since Session 3312 (the systems builder): 9.1 m, 23 of 110 lost, nothing with the roll.
 
 Michael: **A**, "Yes, with that name and line" (a jump-in to see the Brand go cold, card `decisions/embers-scarce`). The option's note: "The Brand, nearly cold", outside the North Door with the ring opened.
 

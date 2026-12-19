@@ -161,8 +161,8 @@ export const JUMPS = {
     at: facing(SITES.ruin.x - 40, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z), setup() { seasoned(); met('corwin'); upTo('strongbox', 10); for (const id of ['leather_cap', 'hide_gauntlets', 'leather_greaves']) give(id, 1, true); carry('crown_mail', 'crown_helm', 'iron_gauntlets', 'iron_greaves'); } },
   /* moving well, two places to try it (his two "All as picked" of 15 Dec 2026; each name and line is his). The wall: on the
      grass south of the watchtower's south wall, six metres from its low end and square to it, the five outlaws gone.
-     The drop: on the north wall by the falls, eighteen metres up; the face before you falls about ten metres to the
-     grass. Where you stand and the hour are first guesses */
+     The drop: first on the north wall by the falls; since Session 3312 on the watchtower's north wall (below). The hour
+     is a first guess */
   'tower-wall': { name: 'The watchtower’s broken wall', what: 'The low end of the south wall, two metres up. Run at it, jump, and keep pressing on. From its top, leap the breach to the wall beyond, and from there climb the outlaws’ timber stages inside to the top.', hour: 16.5,
     at: facing(...inRuin(-3.07, 11), ...inRuin(-3.07, 4.6)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
   /* the top of the outlaws' lookout (Session 3288, world/build.js `lookout`): the tallest piece of the north wall, 11.5 m
@@ -173,7 +173,9 @@ export const JUMPS = {
   'tower-loft': { name: 'The outlaws’ loft', what: 'The plank loft eight metres up inside the old watchtower, where the outlaws kept their stores, and their chest. Open it; then on up to the wall’s top, or back down.', hour: 16.5,
     at: facing(...inRuin(2.2, -1.85), ...inRuin(2.45, -3.45)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
   drop: { name: 'A drop to roll from', what: 'A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up.', hour: 11,
-    at: [-112, -427, Math.PI], setup() { blooded(); } },
+    /* his B, 16 Dec 2026 (card `drop-place`): the top of the watchtower's north wall, its west piece, facing out over the
+       grass, the outlaws gone. It stood on a bank by the falls, which is a face and is slid off (Session 3312) */
+    at: facing(...inRuin(-3.07, -4.6), ...inRuin(-3.07, -14)), setup() { blooded(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
   /* the track at the falls (Session 3289; world/land.js `TRACK`, world/build.js `rockfall`): its foot, on the grass east of
      the lower fall facing west up its first leg; and the ledge it leads to, by the high fall's pool, facing south over the vale */
   'falls-track': { name: 'The track at the falls', what: 'The foot of a track cut across the cliff beside the falls. Up it, and back along the turn: where rock has come down across it, jump and keep pressing on, twice. At the top it turns back west along the ledge between the two falls, past cairns, to the pool.', hour: 10.5,
