@@ -9,6 +9,7 @@ import { Water } from './render/water.js';
 import { Flora } from './render/flora.js';
 import { Post } from './render/post.js';
 import { Weather } from './render/weather.js';
+import { Life } from './render/life.js';
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
 import { Zones } from './world/collide.js';
@@ -70,6 +71,7 @@ async function boot() {
   G.crypt = buildCrypt(scene);
   G.post = new Post(renderer);
   G.weather = new Weather(scene); G.weather.post = G.post;
+  G.life = new Life(scene);
   G.fx = new FX(scene, ui);
   for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale';
   G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps;
@@ -166,6 +168,7 @@ async function boot() {
     G.sky.update(run ? dt : 0, focus);
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, G.zone === 'vale' && !G.sky.interior && !G.opening, !!roomAt(camera.position.x, camera.position.z));
     if (G.zone === 'vale') { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
+    G.life.update(dt, camera, G.started ? p : null, G.zone === 'vale' && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p);
     G.fx.update(dt, camera, p);
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
