@@ -1578,6 +1578,21 @@ function falls(scene) {
    and the track goes on from the top of the second. Each block is a few stones drawn as one, its top level and ground
    (a floor), its sides solid; loose stones lie before it. The ledge it leads to keeps a chest, by the high fall's pool */
 export const ROCKFALL = { w: 3.2, deep: 2, rise: 1.6, ledge: { x: -126.5, z: -452.5, yaw: -Math.PI / 2 }, cairns: [[-55, -445.2], [-86, -446.6], [-113, -448.2]] };
+/* a boulder (Session 3310): a twice-cut icosahedron stretched to half sizes hx, hy, hz about (cx, cy, cz) in the mesher's
+   frame and turned by yaw, each corner pushed in or out by a few waves of its own so the stone is broken, not round;
+   cut level at `top` (a floor stood on) if one is given; darker toward its foot */
+const ICO = (() => { const g = new THREE.IcosahedronGeometry(1, 1), a = g.attributes.position.array, v = []; for (let i = 0; i < a.length; i += 3) v.push([a[i], a[i + 1], a[i + 2]]); g.dispose(); return v; })();
+function boulder(M, R, cx, cy, cz, hx, hy, hz, yaw, top, col) {
+  const p = [R.range(0, 6.28), R.range(0, 6.28), R.range(0, 6.28)], c = Math.cos(yaw), sn = Math.sin(yaw);
+  const P = ([x, y, z]) => {
+    const k = 1 + 0.16 * Math.sin(x * 3.1 + p[0]) * Math.sin(y * 2.7 + p[1]) + 0.12 * Math.sin(z * 3.7 + p[2] + x * 1.3) + 0.06 * Math.sin((x + y + z) * 6.1 + p[0]);
+    const lx = x * hx * k, lz = z * hz * k; let ly = cy + y * hy * k; if (top !== null && ly > top) ly = top;
+    return [cx + lx * c + lz * sn, ly, cz - lx * sn + lz * c];
+  };
+  const sh = (y) => 0.8 + 0.2 * (y + 1) / 2;
+  M.ink(col, SURF.plaster, 0.14);
+  for (let i = 0; i < ICO.length; i += 3) M.tri(P(ICO[i]), P(ICO[i + 1]), P(ICO[i + 2]), sh(ICO[i][1]), sh(ICO[i + 1][1]), sh(ICO[i + 2][1]));
+}
 function rockfall(scene) {
   const T = Land.TRACK, st = T.step, [a, b] = [T.pts[st.leg], T.pts[st.leg + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, yaw = Math.atan2(-uz, ux), y0 = Land.trackY(st.leg, st.at), R = rng('rockfall');
@@ -1585,21 +1600,39 @@ function rockfall(scene) {
   const greys = [0x9d998e, 0x8f8b80, 0xa6a196, 0x86827a];   /* the wall's own rock, not dressed stone: no courses */
   for (let k = 0; k < 2; k++) {
     const s = st.at + ROCKFALL.deep * (k + 0.5), top = y0 + ROCKFALL.rise * (k + 1), [x, z] = P(s, 0), foot = Land.trackY(st.leg, s - ROCKFALL.deep / 2) - 0.6;
-    /* three stones side by side across the track, their tops within a hand of the block's, their faces a little proud */
+    /* three stones side by side across the track, their tops within a hand of the block's, their faces a little proud.
+       Since Session 3310 each is a boulder, broken and rounded, its top cut level where you stand (they were boxes) */
     M.at(x, 0, z, yaw);
     for (let j = 0; j < 3; j++) {
-      const c = (j - 1) * ROCKFALL.w * 2 / 3, hw = ROCKFALL.w / 3 + R.range(0.05, 0.25), hd = ROCKFALL.deep / 2 + R.range(0.02, 0.18), lift = j === 1 ? 0 : R.range(-0.12, 0.02);
-      M.ink(R.pick(greys), SURF.plaster, 0.16).box(R.range(-0.1, 0.1), (top + lift + foot) / 2, -c, hd, (top + lift - foot) / 2, hw, R.range(-0.25, 0.25));
+      const c = (j - 1) * ROCKFALL.w * 2 / 3, hw = ROCKFALL.w / 3 + R.range(0.15, 0.35), hd = ROCKFALL.deep / 2 + R.range(0.12, 0.3), lift = j === 1 ? 0 : R.range(-0.12, 0.02), t = top + lift;
+      boulder(M, R, R.range(-0.1, 0.1), (t + foot) / 2, -c, hd * 1.12, (t - foot) / 2 * 1.3, hw * 1.12, R.range(-0.25, 0.25), t, R.pick(greys));
       /* a lesser stone wedged against its face, and moss on its top */
-      M.ink(R.pick(greys), SURF.plaster, 0.16).box(-hd - R.range(0.05, 0.25), foot + (top - foot) * R.range(0.3, 0.55), -c + R.range(-0.4, 0.4), R.range(0.25, 0.4), (top - foot) * R.range(0.2, 0.3), R.range(0.3, 0.55), R.range(-0.5, 0.5));
-      M.ink(0x6f7d4a, SURF.plaster, 0.2).box(R.range(-0.3, 0.3), top + lift + 0.015, -c + R.range(-0.3, 0.3), hd * R.range(0.3, 0.6), 0.02, hw * R.range(0.3, 0.6), R.range(-0.4, 0.4));
+      const sh = (top - foot) * R.range(0.22, 0.32);
+      boulder(M, R, -hd - R.range(0.1, 0.3), foot + (top - foot) * R.range(0.25, 0.45), -c + R.range(-0.4, 0.4), R.range(0.3, 0.45), sh, R.range(0.35, 0.6), R.range(-0.5, 0.5), null, R.pick(greys));
+      M.ink(0x6f7d4a, SURF.plaster, 0.2).box(R.range(-0.3, 0.3), t + 0.015, -c + R.range(-0.3, 0.3), hd * R.range(0.3, 0.5), 0.02, hw * R.range(0.3, 0.5), R.range(-0.4, 0.4));
     }
     Z.floor(x, z, ROCKFALL.deep / 2, ROCKFALL.w, yaw, top); Z.box(x, z, ROCKFALL.deep / 2, ROCKFALL.w, yaw, foot - 1, top);
   }
   /* loose stones on the track before it and under its outer edge, kicked down off the pile */
   for (let i = 0; i < 9; i++) {
     const s = st.at - R.range(0.4, 3.5), d = R.range(-2.6, 2.2), [x, z] = P(s, d), r = R.range(0.12, 0.3), y = Land.trackY(st.leg, s);
-    M.at(x, y, z, R.range(0, 6.28)).ink(R.pick(greys), SURF.plaster, 0.16).box(0, r * 0.5, 0, r * 1.2, r * 0.7, r);
+    M.at(x, y, z, R.range(0, 6.28)); boulder(M, R, 0, r * 0.35, 0, r * 1.2, r * 0.7, r, 0, null, R.pick(greys));
+  }
+  /* scree (Session 3310): stones come off the face and lie half sunk where the bank meets the track, and a few at the
+     outer lip, so neither edge is a ruled line. Drawn only: none is in the way of the track's middle */
+  for (let i = 0; i < T.pts.length - 1; i++) {
+    if (T.open.includes(i)) continue;
+    const [a, b] = [T.pts[i], T.pts[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+    let nx = uz, nz = -ux; if (nz > 0) { nx = -nx; nz = -nz; }
+    for (let k = 0, n = Math.round(L * 0.9); k < n; k++) {
+      const s = R.range(1, L - 1);
+      if (i === st.leg && s > st.at - 1.5 && s < st.at + st.len + 0.5) continue;
+      const w = Land.trackWide(i, s, L), m = Land.trackBend(i, s, L), outer = R.chance(0.25), d = m + (outer ? -(w + R.range(-0.2, 0.3)) : w + R.range(-0.1, 0.35));
+      /* seated on the lowest ground under it, so it never hangs off the slope */
+      const x = a[0] + ux * s + nx * d, z = a[1] + uz * s + nz * d, r = outer ? R.range(0.12, 0.3) : R.range(0.15, 0.5);
+      const y = Math.min(Land.heightAt(x, z), Land.heightAt(x + r, z), Land.heightAt(x - r, z), Land.heightAt(x, z + r), Land.heightAt(x, z - r)) - 0.05;
+      M.at(x, y, z, R.range(0, 6.28)); boulder(M, R, 0, r * 0.25, 0, r * R.range(1, 1.5), r * 0.75, r, 0, null, R.pick(greys));
+    }
   }
   /* cairns (Session 3296): at the track's top, where it turns back west, and along the tier to the pool, so that the way
      on is seen from the end of the climb. Each is flat stones of the wall's grey piled smaller to the top, about 1.3 m */
