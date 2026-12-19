@@ -52,6 +52,31 @@ export const FOLK = {
   guard2: { x: 68, z: -418, yaw: S, name: 'Crown Guard', title: '', gesture: 'arms', plain: true },
   guard3: { x: 66.5, z: -389.5, yaw: -1.9, name: 'Crown Guard', title: '', gesture: 'warm', plain: true },
 };
+/* The townsfolk (backlog 3.3, his P2 of 7 Dec 2026: "a day, a bed, and lines shared by trade"), a handful tried here
+   first (Session 3314). They have no names and no lines yet: they are the village going about its day. Each sleeps in
+   a house of `HOUSES`, and its `day` is a list of [hour, where, gesture]: at that hour it leaves for there by the roads
+   (`actors/folk.js`), and does that once it is there. Where is a house's id (in at its door), 'inn' (the bar room), or
+   one of `WORK`. `look` is drawn from the person's own stream, with these over it. Every hour and place a first guess */
+export const WORK = {
+  /* in a walled field (land.js `FIELDS`, by its index), at a place of its own frame: in by the gap in its north wall */
+  south: { field: 0, at: [-6, -22], yaw: 2.9, via: [{ x: 62, z: 255 }] }, southb: { field: 0, at: [6, -17], yaw: -2.6, via: [{ x: 62, z: 255 }] }, west: { field: 3, at: [3, -15], yaw: 2.8 },
+  well: { x: -34.2, z: 164.5, yaw: -2.48 },                                           /* washing at the well */
+  stall: { x: -51.6, z: 145.6, yaw: 2.1 },                                           /* by Barnaby's stall, carrying for him */
+  square: { x: -38.6, z: 158.2, yaw: 2.4 },                                          /* the square, by the well */
+  pew: { x: -104.4, z: 185.2, yaw: S, room: 'oratory' },                             /* the oratory's aisle */
+  /* the inn's bar room, and the way to each from its door round the tables */
+  bar: { x: -58.8, z: 178.5, yaw: W, room: 'inn', via: [{ x: -58.8, z: 175.75 }] },
+  hearth: { x: -63, z: 180, yaw: S, room: 'inn', via: [{ x: -58.8, z: 175.75 }, { x: -61.5, z: 175.75 }, { x: -62, z: 176.75 }] },
+  nook: { x: -60.5, z: 175.25, yaw: S, room: 'inn' },
+};
+export const TOWN = [
+  { home: 'c5', look: { tunic: 0x6a5a3a, hairStyle: 'short' }, tool: 'hoe', day: [[5.6, 'south', 'hoe'], [17.6, 'bar', 'talk'], [21.6, 'c5']] },
+  { home: 'c3', look: { tunic: 0x5a4a32, hairStyle: 'short', beard: true }, tool: 'hoe', day: [[5.4, 'west', 'hoe'], [18.0, 'hearth', 'warm'], [22.2, 'c3']] },
+  { home: 'c3', look: { dress: true, apron: 0xc8bea4, skirt: 'long', hairStyle: 'bun' }, day: [[6.8, 'well', 'scrub'], [11.8, 'c3'], [13.2, 'well', 'scrub'], [16.8, 'c3'], [19.2, 'nook', 'talk'], [22.0, 'c3']] },
+  { home: 'c6', look: { tunic: 0x4a5a6a, hairStyle: 'short' }, day: [[7.4, 'stall', 'arms'], [12.4, 'bar', 'talk'], [13.6, 'stall', 'arms'], [18.4, 'nook', 'talk'], [23.0, 'c6']] },
+  { home: 'c1', look: { tunic: 0x5c564a, hair: 0xbcbcb4, hairStyle: 'short', beard: true }, old: true, day: [[8.0, 'pew', 'pray'], [10.0, 'square', 'arms'], [12.2, 'c1'], [15.0, 'square', 'arms'], [18.6, 'hearth', 'warm'], [21.0, 'c1']] },
+  { home: 'c2', look: { tunic: 0x6a3a30, hairStyle: 'tail' }, tool: 'hoe', day: [[5.8, 'southb', 'hoe'], [17.8, 'nook', 'talk'], [22.4, 'c2']] },
+];
 // where a quest's mark points: someone, or somewhere
 export const MARKS = {
   village: { x: -40, z: 150 }, gate: SITES.gate, den: SITES.den, ruin: SITES.ruin, sigil: { x: 0, z: -252, zone: 'gate' }, hall: { x: 0, z: -40, zone: 'gate' },

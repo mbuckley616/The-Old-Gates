@@ -576,6 +576,12 @@ function makeHeld(kind) {
     len = 0.6; const zc = -0.52, F = -1;
     parts.push(boxg(0.028, 0.032, 0.67, 0, 0, -0.245, 0x5c4630), boxg(0.034, 0.038, 0.05, 0, 0, 0.085, 0x3e2e1e),
       boxg(0.15, 0.082, 0.086, 0.015 * F, 0, zc, 0x4a4e55), boxg(0.018, 0.074, 0.078, 0.097 * F, 0, zc, 0xc9ced6), boxg(0.055, 0.078, 0.04, -0.085 * F, 0, zc, 0x4a4e55));
+  } else if (kind === 'hoe') {
+    /* a field hand's hoe (backlog 3.3; Session 3314): a long ash haft and a flat iron blade set across its end, hanging
+       below it; carried slung on the back like a great blade, worked with both hands */
+    len = 1.45;
+    parts.push(boxg(0.032, 0.032, 1.5, 0, 0, -0.55, 0x7a5c3a), boxg(0.05, 0.05, 0.08, 0, -0.02, -1.27, 0x3a3a3c), boxg(0.17, 0.2, 0.018, 0, -0.12, -1.27, 0x5a5e64), boxg(0.17, 0.02, 0.022, 0, -0.22, -1.27, 0x9a9ea4));
+    extra = { great: true };
   } else if (kind === 'greatsword') {
     /* a man's height of blade on a grip for both hands: the right hand is under the cross, the left below it */
     len = 1.5; const g = new THREE.BufferGeometry(), w = 0.036, t = 0.009, z0 = -0.11, z1 = -len * 0.86, z2 = -len;
