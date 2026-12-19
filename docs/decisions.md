@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Blocker: the systems builder still switched off (2026-12-18, the critic; card `decisions/critic-1218-rules`)
+**The question.** The cliff climbed by hammering jump, the cellar's jump and his 15 answers of 16 Dec had no one to
+build them; the systems builder's routine was ready but paused, and only he could add the repository and Slack to it.
+A, he adds them himself, about two minutes (the critic's pick); B, a local session builds the rules; C, leave them.
+**Michael** (a tap, 18 Dec 2026, 21:16 UTC): **A**, "I'll add them now", with no note.
+*Done from it:* he added both; Session 3306 confirmed the routine and switched it on, and its first run was Session
+3312 (19 Dec), which took the cliff, the cellar's jump and the `drop` jump-in. Recorded by the critic, 19 Dec.
+
 ### Seven things of the places builder's offered for his eyes (2026-12-17 and 18, places; cards `looks/3296-falls-way-on`, `looks/3300-loft-chest`, `looks/3301-cap`, `looks/3302-tors`, `looks/3303-houses`, `looks/3304-inn-cellar`, `looks/3305-first-light`)
 **The question.** Each card asked whether what a session built is right: the way on from the falls track (3296), the
 loft's chest (3300), the leather cap turned round (3301), four more tors (3302), two houses (3303), the inn's cellar
