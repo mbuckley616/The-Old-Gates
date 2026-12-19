@@ -119,13 +119,24 @@ export function rawHeight(x, z) {
     // buttresses every twenty metres or so, standing out of the face (Session 3219), but not within a hundred metres of the falls, where the glide flies
     const rib = (fbm(x * 0.03, z * 0.004, 2, 71) * 10 + (ridged(x * 0.045, 1.7, 2, 83) - 0.5) * 9 * smooth(60, 110, Math.abs(x + 140))) * smooth(45, 130, Math.abs(x - 60));
     const ledge = (24 + fbm(x * 0.008, 9.1, 2, 73) * 16) * calm;
-    let cliffA = smooth(-420, -436, nz + rib), cliffB = smooth(-436 - ledge, -452 - ledge, nz + rib * 1.7);
+    /* Session 3310 (his note on 3296: "looks like I used the cliff/elevation eraser tool, and just flattened the mountain
+       straight down ... the edges of the cliffs are way too square"). Away from the gate's sheer face and the falls' own
+       cleft: the line of each tier's edge wanders at the scale of a few metres as well as tens (`wob`), a fifth of each
+       tier's height comes as a wider, gentler apron, so the lip rounds over and the foot spreads (`soft`), and the face
+       between is lumped, more at its middle than at its lip or foot (`lump`). The tops of the tiers stay where they were */
+    const wild = calm * smooth(8, 30, Math.abs(x + 140));
+    const wob = (fbm(x * 0.045, z * 0.045, 3, 77) * 7 + fbm(x * 0.13, z * 0.13, 2, 79) * 2) * wild;
+    const sa = (a, b, v, foot) => lerp(smooth(a, b, v), smooth(a + foot, b - 9, v), 0.22 * wild);
+    /* the upper tier's foot stays where it stood and its edge wanders only back into the wall: the ledge between them is the way to the pool */
+    let cliffA = sa(-420, -436, nz + rib + wob, 7), cliffB = sa(-436 - ledge, -452 - ledge, nz + rib * 1.7 + Math.max(wob * 1.3, -0.5), 0);
+    const lump = fbm(x * 0.07, z * 0.07, 3, 78) * wild;
     const notch = smooth(41, 38.5, Math.abs(x - 60)) * smooth(-482, -479, z);
     const cleft = smooth(9, 5, Math.abs(x + 140)) * smooth(-470, -462, z) * 0.55;
     const cut = 1 - Math.max(notch, cleft);
     cliffA *= cut; cliffB *= cut; mont *= 1 - notch;
     const hA = 52 + fbm(x * 0.011, 4.4, 2, 74) * 14 * calm, top = 112 + fbm(x * 0.02, z * 0.02, 3, 9) * 9;
     h += cliffA * hA + cliffB * (top - hA) + mont * (40 + ridged(x * 0.0032, z * 0.0032, 5, 41) * 430);
+    h += lump * (cliffA * (1 - cliffA) * 4 * 5 + cliffB * (1 - cliffB) * 4 * 6);
   }
   if (x > TRACK.box[0] && x < TRACK.box[1] && z > TRACK.box[2] && z < TRACK.box[3]) h = trackCut(h, x, z);
   return h;
@@ -158,29 +169,60 @@ export function trackY(i, s) {
   const g = (b[2] - a[2] - st.rise) / (L - st.len), run = Math.min(s, st.at) + Math.max(0, s - st.at - st.len);
   return a[2] + g * clamp(run, 0, L - st.len) + st.rise * smooth(st.at, st.at + st.len, s);
 }
-/* where a point lies to leg i: metres along it, metres across it (+ toward the face, north), and whether it is beside it */
+/* Session 3310: a leg is not a ruled line. Its middle wanders up to 1.4 m either side of the straight (`bend`), its
+   half width breathes between about 1.9 and 2.9 m (`wide`), and both are nothing at the legs' ends, where they meet, and
+   across the rockfall, whose blocks are laid on the straight (world/build.js) */
+function calmAt(i, s, L) {
+  let k = smooth(0, 7, s) * smooth(L, L - 7, s); const st = TRACK.step;
+  if (i === st.leg) k *= 1 - smooth(st.at - 7, st.at - 3, s) * smooth(st.at + st.len + 6, st.at + st.len + 2, s);
+  return k;
+}
+export const trackBend = (i, s, L) => fbm(s * 0.07, i * 5.3, 2, 91) * 2.2 * calmAt(i, s, L);
+export const trackWide = (i, s, L) => TRACK.w + fbm(s * 0.11, i * 3.1, 2, 93) * 0.9 * calmAt(i, s, L);
+/* where a point lies to leg i: metres along it, metres across it (+ toward the face, north) from its wandering middle, and whether it is beside it */
 export function trackAt(i, x, z) {
   const [a, b] = [TRACK.pts[i], TRACK.pts[i + 1]], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
   let nx = uz, nz = -ux; if (nz > 0) { nx = -nx; nz = -nz; }
-  const px = x - a[0], pz = z - a[1], s = px * ux + pz * uz;
-  return { s, d: px * nx + pz * nz, L, beside: s >= 0 && s <= L };
+  const px = x - a[0], pz = z - a[1], s = px * ux + pz * uz, sc = clamp(s, 0, L);
+  const d0 = px * nx + pz * nz;   /* across from the straight: which leg is nearest is judged on this, as before the bend */
+  return { s, d: d0 - trackBend(i, sc, L), d0, L, w: trackWide(i, sc, L), beside: s >= 0 && s <= L };
+}
+/* the track's wandering middle, a point every two metres */
+export function trackLine() {
+  const out = [];
+  for (let i = 0; i < TRACK.pts.length - 1; i++) {
+    const [a, b] = [TRACK.pts[i], TRACK.pts[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+    let nx = uz, nz = -ux; if (nz > 0) { nx = -nx; nz = -nz; }
+    for (let s = 0; s < L; s += 2) { const m = trackBend(i, s, L); out.push({ x: a[0] + ux * s + nx * m, z: a[1] + uz * s + nz * m }); }
+  }
+  const e = TRACK.pts[TRACK.pts.length - 1]; out.push({ x: e[0], z: e[1] });
+  return out;
 }
 function trackCut(h, x, z) {
-  const W = TRACK.w, n = TRACK.pts.length - 1;
+  const n = TRACK.pts.length - 1;
   /* the bank first: over the track the face is a wall (the turn, leg 1, has none: the spur is its wall; nor the last, onto the tier). Under it the
-     face falls away by itself */
+     face falls away by itself. Its rise is never less than 2.2 m a metre, which the land's rule makes a wall; it steepens and
+     eases along the track, and is lumped, so it reads as the face it was cut from (Session 3310) */
   for (let i = 0; i < n; i++) {
     if (TRACK.open.includes(i)) continue;
-    const t = trackAt(i, x, z); if (!t.beside || t.d <= W || t.d > W + 9) continue;
-    h = lerp(h, Math.max(h, trackY(i, t.s) + 2.5 * (t.d - W)), smooth(W + 9, W + 6, t.d));
+    const t = trackAt(i, x, z), W = t.w; if (!t.beside || t.d <= W || t.d > W + 9) continue;
+    const u = t.d - W, rise = (2.8 + fbm(t.s * 0.09, i * 2.7, 2, 95) * 0.6) * u + fbm(x * 0.3, z * 0.3, 2, 96) * 0.9 * smooth(0.5, 2.5, u);
+    h = lerp(h, Math.max(h, trackY(i, t.s) + rise), smooth(W + 9, W + 6, t.d));
   }
-  /* then the track itself, the nearest leg's, level across and smoothed into the banks over a metre */
+  /* then the track itself, the nearest leg's, a little high at the face's foot and low at its outer edge, smoothed into
+     the bank over a metre; and beyond its outer edge the lip rounds over before the face drops (Session 3310: the edge
+     was a ruled line, cut square) */
   let best = null;
   for (let i = 0; i < n; i++) {
-    const t = trackAt(i, x, z), s = clamp(t.s, 0, t.L), e = t.beside ? Math.abs(t.d) : Math.hypot(t.s - s, t.d);
-    if (!best || e < best.e) best = { e, y: trackY(i, s) };
+    const t = trackAt(i, x, z), s = clamp(t.s, 0, t.L), e0 = t.beside ? Math.abs(t.d0) : Math.hypot(t.s - s, t.d0);
+    if (!best || e0 < best.e0) best = { e0, e: t.beside ? Math.abs(t.d) : Math.hypot(t.s - s, t.d), y: trackY(i, s), d: t.d, w: t.w, out: t.d < 0 };
   }
-  return best.e < W + 1.2 ? lerp(h, best.y, smooth(W + 1.2, W, best.e)) : h;
+  const { e, y, w: W } = best, tilt = clamp(best.d, -W, W) * 0.06;
+  if (best.out) {
+    const u = Math.max(0, e - W), lip = y + tilt - 0.35 * u - 0.5 * u * u + fbm(x * 0.4, z * 0.4, 2, 97) * 0.25 * smooth(0, 1, u);
+    if (u < 4.5) h = lerp(h, Math.max(h, lip), smooth(4.5, 3, u));
+  }
+  return e < W + 1.2 ? lerp(h, y + tilt, smooth(W + 1.2, W, e)) : h;
 }
 
 function buildHeights() {
@@ -246,7 +288,7 @@ function buildMasks() {
   disc(540, -130, 13, '#006000', 5);
   // the track at the falls, worn (no rock is strewn on it, render/flora.js)
   // and on from its top along the tier to the pool, a trodden core down both so the grass gives way (Session 3296)
-  const way = [...TRACK.pts, ...TRACK.on.slice(1)].map(([x, z]) => ({ x, z }));
+  const way = [...trackLine(), ...TRACK.on.slice(1).map(([x, z]) => ({ x, z }))];   /* along the track's wandering middle (Session 3310) */
   stroke(way, 2.6, '#600000', 1.2); stroke(way, 1.3, '#8c0000', 0.8);
   // the tor on the crypt hill (world/build.js, `TOR`): no tree or strewn rock grows through it, and the ground round it is a little worn
   for (const t of TORS) disc(t.x, t.z, 13 - (t.skip || 0), '#300000', 4);   /* and the four dotted about the vale since Session 3302 */
