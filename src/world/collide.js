@@ -59,13 +59,47 @@ class Zone {
           const qx = Math.max(-it.hx, Math.min(it.hx, lx)), qz = Math.max(-it.hz, Math.min(it.hz, lz));
           let ex = lx - qx, ez = lz - qz; const d2 = ex * ex + ez * ez;
           if (d2 >= r * r) continue;
-          if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; ex *= k; ez *= k; }
-          else { const px = it.hx - Math.abs(lx), pz = it.hz - Math.abs(lz); if (px < pz) { ex = (px + r) * Math.sign(lx || 1); ez = 0; } else { ex = 0; ez = (pz + r) * Math.sign(lz || 1); } }
+          /* a thing whose underside is over the knees is overhead (the bar room's ceiling, a bed upstairs, a stage of the
+             watchtower). Wholly under one, a body has come up into it from below: it is a roof, not a wall, and is not got out
+             of sideways. At its edge it holds the head off as before, unless that would put the body into a wall: at the
+             cellar stair's head a jump was shoved 1.1 m out through the inn's front wall, and beside the upstairs furniture
+             through its side walls (Session 3315) */
+          const over = it.y0 > feet + 0.6;
+          if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; ex *= k; ez *= k; if (over && !this.clear(p.x, p.z, p.x + ex * it.c + ez * it.s, p.z - ex * it.s + ez * it.c, feet, height, it)) continue; }
+          else if (over) continue;
+          else {
+            /* wholly inside it: out by its nearest side. Inside a thing lower than the body (come down onto a table off a
+               jump), by the nearest side that does not put the body into a wall: the nearest alone put a jump onto a settle
+               by the inn's wall out through the wall (Session 3315) */
+            const outs = [[it.hx - lx + r, 0], [-(it.hx + lx + r), 0], [0, it.hz - lz + r], [0, -(it.hz + lz + r)]].sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]));
+            const pick = (it.y1 < feet + height && outs.find(([ax, az]) => this.clear(p.x, p.z, p.x + ax * it.c + az * it.s, p.z - ax * it.s + az * it.c, feet, height, it))) || outs[0];
+            ex = pick[0]; ez = pick[1];
+          }
           p.x += ex * it.c + ez * it.s; p.z += -ex * it.s + ez * it.c; hit = true;
         }
       }
     }
     return hit;
+  }
+  // whether the middle of a standing body moved from x0, z0 to x1, z1 keeps clear of every wall (what stands from under
+  // its knees to over its head) by `r` all the way: a body that only grazes one is put right by the wall itself, and one
+  // whose middle goes into it, or past it, is through it
+  clear(x0, z0, x1, z1, feet, height, skip, r = 0.12) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.08));
+    for (let i = 1; i <= n; i++) if (!this.clearAt(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, feet, height, skip, r)) return false;
+    return true;
+  }
+  clearAt(x, z, feet, height, skip, r) {
+    for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++) for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++) {
+      const a = this.grid.get(cx + ',' + cz); if (!a) continue;
+      for (const it of a) {
+        if (it === skip || it.dead || it.cam || it.y1 < feet + height || it.y0 > feet + 0.6) continue;
+        const dx = x - it.x, dz = z - it.z;
+        if (it.t === 0) { if (dx * dx + dz * dz < (it.r + r) * (it.r + r)) return false; }
+        else { const lx = dx * it.c - dz * it.s, lz = dx * it.s + dz * it.c, qx = lx - Math.max(-it.hx, Math.min(it.hx, lx)), qz = lz - Math.max(-it.hz, Math.min(it.hz, lz)); if (qx * qx + qz * qz < r * r) return false; }
+      }
+    }
+    return true;
   }
   blocked(x, y, z, r = 0.12) {
     if (y < this.groundAt(x, z, y + 0.2) - 0.02) return true;
