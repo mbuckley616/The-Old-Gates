@@ -10,7 +10,7 @@ import { lambert } from '../render/shared.js';
 
 const Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
 const C = { plaster: 0xd6cbb5, plaster2: 0xc9bc9e, plaster3: 0xe0d8c8, timber: 0x35271b, thatch: 0x8f7a4c, thatchEnd: 0x5f5030, stone: 0x8b867a, stoneD: 0x5d5b56, wood: 0x6a4a2e, woodD: 0x4a3320, door: 0x4b3420, slate: 0x4c4e55, crimson: 0x8c1d19, gilt: 0xb38d30, gate: 0x45434c, gateD: 0x33313a, iron: 0x2c2c30, hay: 0xc2a04a, canvas: 0xb9ab8c, dirt: 0x5a4a36 };
-const out = { smokes: [], fires: [], lamps: [], spots: [], herbs: [], chests: [], doors: [], chamber: null };
+const out = { smokes: [], fires: [], lamps: [], spots: [], herbs: [], chests: [], doors: [], chamber: null, fronts: {} };
 const loc = (h, lx, lz) => [h.x + lx * Math.cos(h.yaw) + lz * Math.sin(h.yaw), h.z - lx * Math.sin(h.yaw) + lz * Math.cos(h.yaw)];
 
 function windowAt(M, x, y, z, side) {
@@ -946,7 +946,8 @@ function innRoom(M, c) {
 // each frame: a door swings in, easing over about half a second, while you are within reach of it, and shuts slower
 export function tickDoors(dt, p) {
   for (const o of out.doors) {
-    const want = p.zone === 'vale' && Math.hypot(p.pos.x - o.x, p.pos.z - o.z) < 2.6 && (o.y == null || Math.abs(p.pos.y - o.y) < 1.6) ? 1 : 0; /* `y`: a door upstairs answers only the storey it is on */
+    let want = p.zone === 'vale' && Math.hypot(p.pos.x - o.x, p.pos.z - o.z) < 2.6 && (o.y == null || Math.abs(p.pos.y - o.y) < 1.6) ? 1 : 0;
+    if (o.pass > 0) { o.pass -= dt; want = 1; } /* held open a moment by one of the townsfolk going through (actors/folk.js) */ /* `y`: a door upstairs answers only the storey it is on */
     o.open += (want - o.open) * Math.min(1, dt * (want ? 5 : 2.4));
     o.mesh.rotation.y = o.yaw - (o.dir || 1) * 1.45 * o.open;
   }
@@ -969,6 +970,7 @@ function house(M, h, R) {
   }
   // door and its step
   const dx = two ? -w * 0.3 : barn ? 0 : R.range(-w * 0.25, w * 0.25), dw = barn ? 1.3 : 0.52, dh = barn ? 1.45 : 1.0;
+  out.fronts[h.id] = { out: loc(h, dx, -d - 1.6), at: loc(h, dx, h.room ? -d + 0.1 : -d - 0.45), in: loc(h, dx, -d + 1.2), yaw: h.yaw }; /* where the townsfolk go in and out (actors/folk.js) */
   if (h.room) room(M, h, { gy, w, d, base, top, rise, dx, dw, dh, plaster: wallC }); else M.ink(C.door, SURF.wood).box(dx, base + dh, -d - 0.04, dw, dh, 0.05, 0, 0.8);
   M.ink(C.timber, SURF.wood).box(dx - dw - 0.08, base + dh + 0.04, -d - 0.05, 0.08, dh + 0.04, 0.08).box(dx + dw + 0.08, base + dh + 0.04, -d - 0.05, 0.08, dh + 0.04, 0.08).box(dx, base + dh * 2 + 0.12, -d - 0.05, dw + 0.2, 0.09, 0.09);
   if (!h.room) M.ink(C.iron).box(dx + dw * 0.7, base + dh, -d - 0.1, 0.03, 0.03, 0.02);
@@ -1240,7 +1242,7 @@ function oratory(scene) {
     D.ink(C.iron).box(lw / 2, 0.4, 0.045, lw / 2 - 0.04, 0.05, 0.012).box(lw / 2, lh - 0.4, 0.045, lw / 2 - 0.04, 0.05, 0.012).box(lw / 2, lh / 2, -0.045, lw / 2 - 0.04, 0.05, 0.012).box(lw * 0.86, lh * 0.5, 0.06, 0.05, 0.05, 0.015);
     const leaf = D.mesh('door:oratory'), hinge = P(-dw + 0.02, -iz - 0.05), mid = P(0, -d + T / 2);
     leaf.position.set(hinge[0], gy + F + 0.01, hinge[1]); leaf.rotation.y = s.yaw; leaf.matrixAutoUpdate = true; leaf.userData.k = 0;
-    out.doors.push({ id: 'oratory', mesh: leaf, yaw: s.yaw, x: mid[0], z: mid[1], open: 0 }); scene.add(leaf); }
+    out.doors.push({ id: 'oratory', mesh: leaf, yaw: s.yaw, x: mid[0], z: mid[1], open: 0 }); scene.add(leaf); out.fronts.oratory = { out: P(0, -d - 1.6), at: P(0, -d + T / 2), in: P(0, -d + 1.4), yaw: s.yaw }; }
   // the round tower
   const t = SITES.tower, ty = H(t.x, t.z);
   M.at(t.x, ty, t.z).ink(0x8f8a7c, SURF.stone, 0.12).drum(0, -1, 0, 2.7, 2.15, 25, 14, false, 0.8); M.ink(C.slate, SURF.stone).drum(0, 24, 0, 2.5, 0, 4.4, 14, false, 0.9);
