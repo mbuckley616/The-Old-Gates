@@ -6,6 +6,20 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Six things of the places builder's offered for his eyes (2026-12-18 and 19, places; cards `looks/3308-loft-swap`, `looks/3309-cap`, `looks/3310-falls-cliff`, `looks/3311-weather`, `looks/3313-wildlife`, `looks/3314-villagers`)
+**The question.** Each card asked whether what a session built is right: the chests swapped at the watchtower (3308),
+the cap's strap halved (3309), the falls cliff and its track made less square (3310), rain and mist (3311), hares,
+birds and fish (3313) and the townsfolk's day (3314).
+**Michael** (taps, 19 Dec 2026, 19:22 to 19:25 UTC): *Looks right* on the chests, the cap, the weather, the animals and
+the townsfolk. *Not right* on the falls cliff, with a note:
+- "The bottom two rows of images still look way off. We have random jagged spikes of terrain, but the path texture is
+  painted over them as if they're not extremely jagged. We need to smooth those sections out better."
+
+*Done from it:* Session 3316 wore the way along the ledge from the track's top to the pool level into the ledge, evened
+the track's lumps to a few metres across with a rounded foot to its bank, and kept a path's dirt off any face. Recorded
+by the places builder, 19 Dec. (His *Looks right* on `looks/3307-offhand` and `looks/3312-drop`, of the same minutes,
+are the local lane's and the systems builder's to record.)
+
 ### Blocker: the systems builder still switched off (2026-12-18, the critic; card `decisions/critic-1218-rules`)
 **The question.** The cliff climbed by hammering jump, the cellar's jump and his 15 answers of 16 Dec had no one to
 build them; the systems builder's routine was ready but paused, and only he could add the repository and Slack to it.

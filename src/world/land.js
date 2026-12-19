@@ -139,7 +139,45 @@ export function rawHeight(x, z) {
     h += lump * (cliffA * (1 - cliffA) * 4 * 5 + cliffB * (1 - cliffB) * 4 * 6);
   }
   if (x > TRACK.box[0] && x < TRACK.box[1] && z > TRACK.box[2] && z < TRACK.box[3]) h = trackCut(h, x, z);
+  if (x > -134 && x < -40 && z > -462 && z < -438 && !walking) h = walkCut(h, x, z);
   return h;
+}
+
+/* The worn way along the tier from the track's top to the pool (`TRACK.on`; Session 3316, his note on 3310: "the bottom two
+   rows of images still look way off. We have random jagged spikes of terrain, but the path texture is painted over them as
+   if they're not extremely jagged"). The way was only painted on the land: where the upper tier's foot wanders out
+   towards the lower tier's lip the ledge between them is a hogback, and the way ran up and over its points. Now it is
+   worn into the ledge: its height along it is the land's own, evened over some metres, it is level across for `w` either
+   side, and it meets the land beside it over `fil` metres, a fillet up to the face or a rounded edge down to the lip.
+   Its first point is the track's last, at the track's height */
+const WALK = { w: 1.7, fil: 2.6, even: 7 };
+let walking = false, walkLine = null;
+function walkProfile() {
+  walking = true;
+  const P = TRACK.on, line = [], top = TRACK.pts[TRACK.pts.length - 1][2];
+  let t = 0;
+  for (let i = 0; i < P.length - 1; i++) {
+    const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az);
+    for (let s = 0; s < L; s += 1) line.push({ x: ax + (bx - ax) * s / L, z: az + (bz - az) * s / L, t: t + s });
+    t += L;
+  }
+  const [ex, ez] = P[P.length - 1]; line.push({ x: ex, z: ez, t });
+  const raw = line.map((q) => rawHeight(q.x, q.z));
+  /* evened: a running mean over `even` metres either side, which takes the hogback's points out and keeps the ledge's rise */
+  line.forEach((q, k) => { let a = 0, n = 0; for (let j = Math.max(0, k - WALK.even); j <= Math.min(raw.length - 1, k + WALK.even); j++) { a += raw[j]; n++; } q.y = a / n; });
+  /* from the track's top it eases over its first eight metres from the track's height to the ledge's own */
+  line.forEach((q) => { q.y = lerp(top, q.y, smooth(0, 8, q.t)); });
+  walking = false;
+  return line;
+}
+function walkCut(h, x, z) {
+  if (!walkLine) walkLine = walkProfile();
+  const [e, t] = distToPath(walkLine, x, z);
+  if (e > WALK.w + WALK.fil) return h;
+  const k = Math.min(walkLine.length - 2, Math.max(0, Math.floor(t))), y = lerp(walkLine[k].y, walkLine[k + 1].y, clamp(t - k, 0, 1));
+  /* fading out over the last metres of each end, where it meets the track and the pool's edge */
+  const end = smooth(0, 3, t) * smooth(walkLine[walkLine.length - 1].t, walkLine[walkLine.length - 1].t - 3, t);
+  return lerp(h, y, smooth(WALK.w + WALK.fil, WALK.w, e) * end);
 }
 
 /* The track at the falls (Session 3289; the plan's 2.7, "routes at the falls that pay"). The north wall's first tier, the
@@ -206,7 +244,7 @@ function trackCut(h, x, z) {
   for (let i = 0; i < n; i++) {
     if (TRACK.open.includes(i)) continue;
     const t = trackAt(i, x, z), W = t.w; if (!t.beside || t.d <= W || t.d > W + 9) continue;
-    const u = t.d - W, rise = (2.8 + fbm(t.s * 0.09, i * 2.7, 2, 95) * 0.6) * u + fbm(x * 0.3, z * 0.3, 2, 96) * 0.9 * smooth(0.5, 2.5, u);
+    const u = t.d - W, rise = (2.8 + fbm(t.s * 0.09, i * 2.7, 2, 95) * 0.6) * u + fbm(x * 0.11, z * 0.11, 2, 96) * 1.1 * smooth(0.5, 3.5, u);
     h = lerp(h, Math.max(h, trackY(i, t.s) + rise), smooth(W + 9, W + 6, t.d));
   }
   /* then the track itself, the nearest leg's, a little high at the face's foot and low at its outer edge, smoothed into
@@ -219,10 +257,14 @@ function trackCut(h, x, z) {
   }
   const { e, y, w: W } = best, tilt = clamp(best.d, -W, W) * 0.06;
   if (best.out) {
-    const u = Math.max(0, e - W), lip = y + tilt - 0.35 * u - 0.5 * u * u + fbm(x * 0.4, z * 0.4, 2, 97) * 0.25 * smooth(0, 1, u);
+    const u = Math.max(0, e - W), lip = y + tilt - 0.35 * u - 0.5 * u * u + fbm(x * 0.15, z * 0.15, 2, 97) * 0.25 * smooth(0, 1, u);
     if (u < 4.5) h = lerp(h, Math.max(h, lip), smooth(4.5, 3, u));
   }
-  return e < W + 1.2 ? lerp(h, y + tilt, smooth(W + 1.2, W, e)) : h;
+  /* Session 3316 (his note on 3310: "random jagged spikes of terrain ... we need to smooth those sections out better"). The
+     land is drawn on a grid of two metres: a lump finer than that, or a bank whose foot turned up within a metre of the
+     track's edge, came out as teeth along the track. The lumps of the bank and the lip are a few metres across now, and
+     the track meets what stands over it in a rounded foot two metres wide, a grid's cell, falling from the bank's own rise */
+  return e < W + 2 ? lerp(h, y + tilt, smooth(W + 2, W, e)) : h;
 }
 
 function buildHeights() {
