@@ -133,7 +133,8 @@ z 0 to −262) and `'crypt'` (inside the Crypt of First Light: the slab at the o
   `setZone`, what is solid).
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
-  each frame; `weatherAt`, `findDay`; Session 3311) and `shared.js` (the shared uniforms `U`, `lambert`, the material
+  each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
+  hunted or saved; `LIFE`, `WARRENS`, `FLOCKS`; Session 3313) and `shared.js` (the shared uniforms `U`, `lambert`, the material
   patch, `mergeGeos`).
 - `actors/` — `rig.js` and `anim.js` (people built and animated in code), `actor.js`, `player.js` (`Player`, `Cam`),
   `foes.js` (`Foe`, `KINDS`, `spawnFoes`, `targetOf`; a kind with `ranged` shoots, one with `prey` runs), `folk.js`, `cape.js`.

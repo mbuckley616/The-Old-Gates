@@ -219,6 +219,8 @@ export const JUMPS = {
      these open on the first day after it that has the weather asked for at the jump's hour */
   rain: { name: 'Rain in the village', what: 'A wet afternoon by the well in the square: rain falling, the ground dark, water standing on the road, rings on the river. It passes in an hour or two of the day.', hour: 15,
     at: facing(-30, 175, -40, 150), setup() { arrived(); S.w.day = findDay('rain', 15); } },
+  hares: { name: 'Hares by the river', what: 'A meadow on the bank of An Dearg below the bridge, on a fine morning: hares sitting in the grass ahead, rooks wheeling over, fish in the river to the right. Walk at the hares and they bolt; crouch and you can creep closer.', hour: 8.5,
+    at: facing(188, 99, 204, 106), setup() { arrived(); } },
   mist: { name: 'Mist at dawn', what: 'Early morning by the bridge over An Dearg, on a day the mist lies in the vale: the hills stand up out of it. It burns off by mid-morning.', hour: 6.4,
     at: facing(104, 54, 118, 10), setup() { arrived(); S.w.day = findDay('mist', 6.4); } },
   door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
