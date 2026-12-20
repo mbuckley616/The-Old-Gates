@@ -422,6 +422,10 @@ def('step_water', 0.25, 0.06, (v, t, p) => {
   tone(v, t + 0.08, { f: 840 * p * j(), to: 1500, dur: 0.05, vol: 0.04 });
 });
 def('jump', 0.22, 0.04, (v, t, p) => hiss(v, t, { buf: 'pink', f: 380 * p, to: 1150 * p, q: 0.8, dur: 0.17, a: 0.06, hump: 1, vol: 0.8 }));
+/* a great leap let go: air torn upward, and a thread of the charge's own hum going up with it. A charge that has
+   filled: one soft bell on D and its fifth, in the music's key (his note of 20 Dec 2026) */
+def('leap', 0.75, 0.3, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 280 * p, to: 2300 * p, q: 0.7, dur: 0.6, vol: 0.34, a: 0.05, hump: 1 }); tone(v, t, { f: 196 * p, to: 784 * p, dur: 0.5, a: 0.04, hump: 1, vol: 0.07 }); });
+def('charged', 1.3, 0.5, (v, t) => { ring(v, t, 587.33, [1, 1.5, 2.005], 1.1, 0.055); hiss(v, t, { ft: 'highpass', f: 5200, dur: 0.25, vol: 0.02, a: 0.03, hump: 1 }); }, true);
 def('land', 0.22, 0.05, (v, t, p) => {
   tone(v, t, { f: 122 * p, to: 54, dur: 0.15, vol: 0.4 });
   hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 950 * j(), to: 240, q: 0.6, dur: 0.11, vol: 1 });
@@ -760,6 +764,71 @@ function tickAmbience(dt, now) {
   }
 }
 
+// ───────────────────────────── held sounds ─────────────────────────────
+// A sound that lasts for as long as the player keeps something up: a great leap being gathered, and the air going by
+// under the glide (his note of 20 Dec 2026: "some sort of soft 'charging' or 'charged' sound effect to indicate you are
+// charging up energy", and "a really soft sound to accompany the glide"). Each is a small graph on the effects' bus,
+// built when it is first asked for and taken down when it has been silent a moment. `Sound.hold(name, level, k)` is
+// called every frame that it should sound: a frame that does not ask is the end of it (HELD_FOR), so a pause, a death
+// or a fade never leaves one ringing. `k`, 0 to 1, is how full the charge is, or how fast the air goes by.
+const HELD_FOR = 0.3;
+const CHARGE = { lo: 110, hi: 392, air: [900, 3600], beat: [4, 9] };   // the hum's pitch empty and full; its breath; its flutter
+const HELD = {
+  charge: { level: 0.095, wet: 0.4, fade: 0.07, build: buildCharge, tone: toneCharge },
+  glide:  { level: 0.09, wet: 0.08, fade: 0.3, build: buildGlide, tone: toneGlide },
+};
+const HELD_KEYS = Object.keys(HELD);
+for (const k of HELD_KEYS) Object.assign(HELD[k], { want: 0, k: 0, cur: 0, sent: 0, sentK: -1, asked: -9, srcs: null, root: null, in: null });
+
+/* a hum of two sines a hair apart, so it beats, with an octave over it and a breath of air above: all of it rises as the
+   charge fills, and the beating quickens with it */
+function buildCharge(root, L) {
+  const hum = gainTo(0.5, root), air = biq('bandpass', CHARGE.air[0], 1.1, gainTo(0.5, root)), out = [];
+  L.osc = [];
+  for (const [mul, level, type] of [[1, 0.5, 'sine'], [1.007, 0.42, 'sine'], [2.004, 0.1, 'triangle'], [3.01, 0.03, 'sine']]) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = CHARGE.lo * mul; o.connect(gainTo(level, hum)); o.start(); L.osc.push([o, mul]); out.push(o);
+  }
+  const flutter = lfo(CHARGE.beat[0], 0.1, hum.gain);
+  L.flutter = flutter.frequency; L.air = air.frequency; L.airQ = air.Q;
+  out.push(loopSrc(NOISE.pink, air), flutter);
+  return out;
+}
+function toneCharge(L, k, now) {
+  const f = CHARGE.lo * (CHARGE.hi / CHARGE.lo) ** k;
+  for (const [o, mul] of L.osc) o.frequency.setTargetAtTime(f * mul, now, 0.06);
+  L.air.setTargetAtTime(CHARGE.air[0] * (CHARGE.air[1] / CHARGE.air[0]) ** k, now, 0.06);
+  L.flutter.setTargetAtTime(CHARGE.beat[0] + (CHARGE.beat[1] - CHARGE.beat[0]) * k, now, 0.1);
+}
+/* air going by: one band of pink noise that the speed opens, a thread of hiss over it, and a slow unevenness, as a
+   cloak has in the wind */
+function buildGlide(root, L) {
+  const body = biq('bandpass', 420, 0.6, root), src = loopSrc(NOISE.pink, body, 0.9);
+  src.connect(biq('highpass', 2600, 0.4, gainTo(0.07, root)));
+  L.body = body.frequency;
+  return [src, lfo(0.37, 0.14, root.gain), lfo(0.19, 60, body.frequency)];
+}
+function toneGlide(L, k, now) { L.body.setTargetAtTime(380 + 520 * k, now, 0.25); }
+
+function applyHeld(L, now) {
+  const w = L.want;
+  if (w > 0 && !L.srcs) { L.root = gainTo(1, L.in); L.srcs = L.build(L.root, L); L.sentK = -1; }
+  if (!L.srcs) return;
+  if (w !== L.sent && (Math.abs(w - L.sent) > 0.01 || w === 0 || w === 1)) { L.in.gain.setTargetAtTime(w * L.level, now, L.fade); L.sent = w; }
+  if (w > 0 && Math.abs(L.k - L.sentK) > 0.008) { L.tone(L, L.k, now); L.sentK = L.k; }
+}
+function tickHeld(dt, now) {
+  for (const key of HELD_KEYS) {
+    const L = HELD[key];
+    if (L.want > 0 && now - L.asked > HELD_FOR) L.want = 0;
+    applyHeld(L, now);
+    L.cur += (L.want - L.cur) * (1 - Math.exp(-dt / Math.max(0.03, L.fade)));
+    if (L.srcs && L.want === 0 && L.cur < 0.003) {
+      for (const s of L.srcs) { try { s.stop(); } catch (e) { /* already stopped */ } }
+      L.root.disconnect(); L.srcs = L.root = null; L.sent = 0;
+    }
+  }
+}
+
 // ───────────────────────────── music: instruments ─────────────────────────────
 // Each takes the mood it plays in (its gain is the cross-fade), a start time on the audio clock and a MIDI note.
 
@@ -1084,6 +1153,7 @@ function buildGraph() {
   thru = gainTo(1, bus.ambience.in); walls = biq('lowpass', 20000, 0.5, thru); outSend = gainTo(1, bus.ambience.rev);
   const answer = ctx.createConvolver(); answer.buffer = impulse(ROOM.secs); answer.connect(gainTo(1, master)); roomIn = gainTo(0, answer); bus.sfx.in.connect(roomIn);
   for (const k of AMB_KEYS) { const L = AMB[k], out = OUTSIDE.includes(k); L.cur = 0; L.sent = 0; L.in = gainTo(0, out ? walls : bus.ambience.in); L.in.connect(gainTo(L.wet, out ? outSend : bus.ambience.rev)); }
+  for (const k of HELD_KEYS) { const L = HELD[k]; L.in = gainTo(0, bus.sfx.in); L.in.connect(gainTo(L.wet, bus.sfx.rev)); L.srcs = L.root = null; L.sent = 0; L.cur = 0; }
   place.sent = '';
 }
 
@@ -1164,6 +1234,16 @@ export const Sound = {
     safe(() => { for (const k of AMB_KEYS) ambWant[k] = clamp(num(mix && mix[k], 0), 0, 1); if (ctx) applyAmbience(); });
   },
 
+  // A held sound ('charge', 'glide'; HELD): how loud, 0 to 1, and how full or how fast, 0 to 1. Call it every frame
+  // that it should sound; it ends by itself when the calls do. Cheap to call every frame.
+  hold(name, level, k) {
+    const L = HELD[name]; if (!L) return;
+    L.want = clamp(num(level, 0), 0, 1); L.k = clamp(num(k, 0), 0, 1);
+    safe(() => { if (live()) { L.asked = ctx.currentTime; applyHeld(L, L.asked); } });
+  },
+  /* what a held sound was last asked for, for a check that has no ears: [how loud, how full] */
+  holding(name) { const L = HELD[name]; return L ? [L.want, L.k] : null; },
+
   // Whether the listener stands in a room (0 or 1), and how far its door stands open (0 shut to 1). Cheap to call
   // every frame.
   indoors(room, open) {
@@ -1190,7 +1270,7 @@ export const Sound = {
     safe(() => {
       if (!live()) return;
       const now = ctx.currentTime;
-      prune(now); tickAmbience(clamp(num(dt, 0.016), 0, 0.25), now); tickMusic(now);
+      prune(now); tickAmbience(clamp(num(dt, 0.016), 0, 0.25), now); tickHeld(clamp(num(dt, 0.016), 0, 0.25), now); tickMusic(now);
     });
   },
 };
