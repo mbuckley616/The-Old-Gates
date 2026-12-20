@@ -85,7 +85,7 @@ export class Player extends Actor {
     this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.mpT = -9; this.flasks = 3; this.flaskMax = 3;
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.sneak = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
-    this.canLeap = null; this.charge = -1; this.chargeT = 0; this.leaping = false; this.leapK = 0;
+    this.canLeap = null; this.charge = -1; this.chargeT = 0; this.leaping = false; this.leapK = 0; this.rang = false;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -145,7 +145,7 @@ export class Player extends Actor {
       if (has && Math.hypot(this.vel.x, this.vel.z) < L.throw * k) { this.vel.x = wx * L.throw * k; this.vel.z = wz * L.throw * k; }
       G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 1 + 2.5 * k, 0x6fb0ff, 0.5); G.cam.shake(0.25 * k);
     } else this.spend(this.inCombat() ? 6 : 0);
-    say('jump', this.pos); G.emit('jumped'); return true;
+    say('jump', this.pos); if (spent > 0) G.sound?.play('leap', { vol: 0.35 + 0.65 * k, pitch: 1.15 - 0.3 * k }); G.emit('jumped'); return true;
   }
   onLand(sp) {
     /* a great leap ends where it comes down, and one that is 'soft' takes no harm from its own fall (LEAP) */
@@ -415,6 +415,15 @@ export class Player extends Actor {
     /* a stand-in for the enchanted feet (his words, 20 Dec 2026): a light at each from the leap to the landing where the
        leap's fall does no harm, and under the feet of anyone gathering one. How it looks is the places builder's */
     if (G.fx && !G.noDraw && (this.charge > 0 || (this.leaping && this.canLeap === 'soft'))) { const k = this.leaping ? 1 : 0.3 + 0.7 * this.charge / LEAP.most; for (const f of ['footL', 'footR']) G.fx.wake(_a.setFromMatrixPosition(this.anim.b[f].matrixWorld), LEAP.light, k); }
+    /* what is heard with them (his note of 20 Dec 2026; HELD in core/audio.js): a soft hum under a charge, rising as it
+       fills, and one soft bell when it can take no more; and the air going by, under the glide and in a great leap */
+    if (G.sound) {
+      const c = this.charge > 0, full = c && (this.charge >= LEAP.most - 0.01 || this.mp <= 0);
+      G.sound.hold('charge', c ? (full ? 0.75 : 1) : 0, c ? this.charge / LEAP.most : 0);
+      if (full && !this.rang) G.sound.play('charged'); this.rang = full;
+      const sp = Math.hypot(this.vel.x, this.vel.y, this.vel.z), fly = this.leaping && !this.grounded && !this.gliding;
+      G.sound.hold('glide', this.gliding ? 0.55 + 0.45 * clamp(sp / 16, 0, 1) : fly ? 0.9 * clamp(sp / 45, 0, 1) : 0, clamp(sp / (fly ? 45 : 16), 0, 1));
+    }
     this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.update(dt, G.t);

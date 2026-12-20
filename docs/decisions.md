@@ -12,18 +12,23 @@ troll lair and the Standing Stones off the road; La Porte Grise on to Ironhaven.
 it uses the vale's west road as it is, and every name is the canon's). B: yes, with changes. C: redraw it (for
 example north of the vale, over the wall).
 
-### The big jump: a safe landing, or land high or glide? (#2759, systems, 2026-12-20)
-The great jump is a prototype at two jump-ins (Session 3325). `?jump=leap`: a leap's own fall never hurts, the feet
-lit until the landing. `?jump=leap-bare`: the fall kills; land higher than you left, or glide. A: the safe landing
-(recommended: the magicka is already the price, and a leap that kills on open ground is of use only beside a cliff
-until the glide is owned). B: no safety. C: no safety at first, the safe landing earned later.
-
 ### Do the double jump and the air dash stay, now there is a big jump? (#2760, systems, 2026-12-20)
 They were Acrobatics' rewards at 75 and 100 (backlog 2.8). His word: "Fair question. I don't know. Open to feedback."
 A: drop both (recommended: the leap goes higher and further than either and is steered in the air; Acrobatics gets
 two other rewards, brought to him as a short list). B: keep the air dash only, at 100. C: keep both as planned.
 
 ## Answered
+
+### The big jump: a safe landing, or land high or glide? (#2759, systems, 2026-12-20)
+**The question.** The great jump is a prototype at two jump-ins (Session 3325). `?jump=leap`: a leap's own fall never
+hurts, the feet lit until the landing. `?jump=leap-bare`: the fall kills; land higher than you left, or glide. A: the
+safe landing (the systems builder's pick). B: no safety. C: no safety at first, the safe landing earned later.
+**Michael:** "I like the safe landing with the glowing feet better. Ideally we add some sort of soft 'charging' or
+'charged' sound effect to indicate you are charging up energy. Related, but there should be a really soft sound to
+accompany the glide animation as well." (In chat with a local session, 20 Dec 2026, after playing both.) That is A.
+Done from it, Session 3327 (local): a soft hum under the charge that rises as it fills, one soft bell when it is
+full, a rush of air as the leap is let go, and a soft sound of air under the glide and in a leap's flight. Left to
+the systems builder: `S.c.leap` need only ever be `'soft'`, and the jump-in `leap-bare` can go.
 
 ### Six looks of the places builder's: jumps indoors, hoes, puddles, hares, the falls face, the wolves' den (2026-12-20, places; cards `looks/3315-indoor-jumps`, `3317-hoes`, `3317-puddles`, `3318-hares`, `3320-falls-face`, `3321-den`)
 **The question.** Do you stay inside wherever you jump (3315)? Do the hoes by the inn door look right, and the
