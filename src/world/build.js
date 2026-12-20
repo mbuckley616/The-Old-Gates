@@ -1587,12 +1587,14 @@ function den(scene) {
     M.at(x, y, z, R.range(0, 3.14)).ink(R.pick(pale), SURF.plaster, 0.2).box(0, e * 0.4, 0, e * R.range(1, 1.8), e, e * R.range(0.8, 1.4), R.range(-0.3, 0.3), 0.8);
   }
   M.at(0, 0, 0, 0);
-  // the floor: a skin of earth on the land, darker the deeper
-  const FL = [0x4a3e30, 0x524435, 0x453a2d, 0x56493a];
-  for (let i = 0; i < n - 1; i++) {
-    const p = L[i], q = L[i + 1], ki = day(p.s), kj = day(q.s), m = 6;
+  /* the floor: a skin of earth on the land, darker the deeper; out under the walls' lumpy foot and on under the back, which
+     closes beyond the last ring (Session 3322: the land showed there, first as grass and then, the grass gone, as a pale
+     strip of daylit dirt) */
+  const FL = [0x4a3e30, 0x524435, 0x453a2d, 0x56493a], Lf = [...L, { ...L[n - 1], x: L[n - 1].x + L[n - 1].tx * 1.6, z: L[n - 1].z + L[n - 1].tz * 1.6, s: END + 1.6 }];
+  for (let i = 0; i < n; i++) {
+    const p = Lf[i], q = Lf[i + 1], ki = day(p.s), kj = day(q.s), m = 6;
     for (let u = 0; u < m; u++) {
-      const P = (o, t) => { const X = o.w * 1.02 * (t * 2 - 1), x = o.x - o.tz * X, z = o.z + o.tx * X; return [x, H(x, z) + 0.04, z]; };
+      const P = (o, t) => { const X = o.w * 1.2 * (t * 2 - 1), x = o.x - o.tz * X, z = o.z + o.tx * X; return [x, H(x, z) + 0.04, z]; };
       const a = P(p, u / m), b = P(p, (u + 1) / m), c = P(q, (u + 1) / m), d = P(q, u / m);
       M.ink(R.pick(FL), SURF.plain, 0.12); face(a, b, c, d, [a[0], a[1] + 5, a[2]], true, [ki, ki, kj, kj]);
     }
@@ -1604,9 +1606,17 @@ function den(scene) {
     for (const sd of [-1, 1]) { const off = sd * (wi + wo) / 2; Z.box(mx - tz * off, mz + tx * off, (wo - wi) / 2, len, yaw); }
     Z.box(mx, mz, wi, len, yaw, fy + hh * 0.9, fy + 30);
     /* and for the camera alone, which rides over the shoulder: the rock nearer in, from a body's chest up, and the roof
-       lower, so that it never looks out through the cave's skin from inside it */
-    for (const sd of [-1, 1]) { const ci = Math.min(p.w, q.w) * 0.6, off = sd * (ci + wo) / 2; Z.box(mx - tz * off, mz + tx * off, (wo - ci) / 2, len, yaw, fy + 1.2, fy + 30).cam = true; }
-    Z.box(mx, mz, wi, len, yaw, fy + hh * 0.8, fy + 30).cam = true;
+       lower, so that it never looks out through the cave's skin from inside it. None of it may hold the head of one standing
+       anywhere on the floor, or the arm, which grows only from a clear shoulder, stays at its shortest for good (Session
+       3322: walked straight in, the camera came to half a metre at the chest and never let out). So it comes in two:
+       beside the head, a band that begins just outside where a body's middle can go (its wall less its radius); and from
+       above any head on that side of the floor, which slopes, the band nearer in. The roof likewise clears every head */
+    const gr = (X) => H(mx - tz * X, mz + tx * X), hi = (a, b) => { let m = -1e9; for (let k = 0; k <= 4; k++) m = Math.max(m, gr(a + (b - a) * k / 4)); return m; };
+    for (const sd of [-1, 1]) {
+      const lo = wi - 0.15, off = sd * (lo + wo) / 2; Z.box(mx - tz * off, mz + tx * off, (wo - lo) / 2, len, yaw, gr(sd * lo) + 1.2, fy + 30).cam = true;
+      const ci = Math.min(p.w, q.w) * 0.6, o2 = sd * (ci + lo) / 2; Z.box(mx - tz * o2, mz + tx * o2, (lo - ci) / 2, len, yaw, hi(sd * ci, sd * lo) + 2.0, fy + 30).cam = true;
+    }
+    Z.box(mx, mz, wi, len, yaw, Math.max(fy + hh * 0.8, hi(-wi, wi) + 2.0), fy + 30).cam = true;
   }
   { const q = L[n - 1]; Z.box(q.x + q.tx * 1.2, q.z + q.tz * 1.2, q.w + 0.5, 0.8, Math.atan2(q.tx, q.tz)); }
   // the pack's bed of bracken and moss at the back, bones in the mouth and out before it, stone dripping from the roof

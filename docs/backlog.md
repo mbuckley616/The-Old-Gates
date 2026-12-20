@@ -274,7 +274,7 @@ learnt there is reused by every later region.
   come back to. The Dungeon of Shadows grows from one nave into somewhere vast: the nave, a
   descent, a second floor with the carving, a way that needs moving well, something hidden. Dark and strange, for short
   stints, as the brief has it. Old pages: `gate-interiors.md`, `what-a-gate-keeps-build.md`.
-- ~~**3.6 One small place underground.** [places] The wolves' den or the tower's cellar, at an ordinary cave's size.~~ — done, Session 3321: the wolves' den, a cave in a turf-topped hump of limestone behind where the Greywood's pack lies (after OG-121's limestone caves): a passage 8 m in to a chamber about 10 m across and 4 m high, the pack's bed, bones, the den's chest at the back (`DEN` in `world/layout.js`; jump `den`).
+- ~~**3.6 One small place underground.** [places] The wolves' den or the tower's cellar, at an ordinary cave's size.~~ — done, Session 3321: the wolves' den, a cave in a turf-topped hump of limestone behind where the Greywood's pack lies (after OG-121's limestone caves): a passage 8 m in to a chamber about 10 m across and 4 m high, the pack's bed, bones, the den's chest at the back (`DEN` in `world/layout.js`; jump `den`). Walked in with forward held, the camera no longer stops at half a metre by the chest, and no grass grows through its floor: Session 3322.
 - **3.7 The journal as the whole book.** [interface] The dated lines are here. Add the calendar the world keeps (months,
   market days, feasts) and the index by person and place. Old page: `journal-and-calendar.md`.
 - **3.8 The interface, for immersion.** [interface] The HUD in Oblivion's places; a ledger above the vitals and no combat

@@ -336,9 +336,12 @@ function buildMasks() {
   for (const t of TORS) disc(t.x, t.z, 13 - (t.skip || 0), '#300000', 4);   /* and the four dotted about the vale since Session 3302 */
   /* the wolves' den (Session 3321): no tree or strewn rock through its hump, bare earth on its floor and trodden out from
      its mouth to where the pack lies */
-  { const L = denLine(), side = (k, e) => [...L.map((q) => ({ x: q.x - q.tz * (q.w * k + e), z: q.z + q.tx * (q.w * k + e) })), ...L.slice().reverse().map((q) => ({ x: q.x + q.tz * (q.w * k + e), z: q.z - q.tx * (q.w * k + e) }))];
+  { const L0 = denLine(), Q = L0[L0.length - 1], L = [...L0, { ...Q, x: Q.x + Q.tx * 2.5, z: Q.z + Q.tz * 2.5 }], side = (k, e) => [...L.map((q) => ({ x: q.x - q.tz * (q.w * k + e), z: q.z + q.tx * (q.w * k + e) })), ...L.slice().reverse().map((q) => ({ x: q.x + q.tz * (q.w * k + e), z: q.z - q.tx * (q.w * k + e) }))];
     const fill = (pts, col, blur) => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.closePath(); g.fill(); };
-    fill(side(1, DEN.thick + 4), '#300000', 3); fill(side(1, 0.9), '#900000', 1);
+    /* the floor, out past the walls' foot and on past the last ring to under the back, which closes 1.3 m beyond it: to the
+       walls' foot only, softened, and stopping at the last ring, it let grass grow up the chamber's right-hand foot and
+       across its back (Session 3322) */
+    fill(side(1, DEN.thick + 4), '#300000', 3); fill(side(1, 1.8), '#900000', 0.6);
     stroke([L[0], { x: SITES.den.x + 1, z: SITES.den.z - 12 }, { x: SITES.den.x, z: SITES.den.z - 3 }], 4, '#500000', 2.5); }
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
   g.filter = 'none'; g.fillStyle = '#00ff00';
