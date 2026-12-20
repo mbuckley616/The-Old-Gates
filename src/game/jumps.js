@@ -219,8 +219,8 @@ export const JUMPS = {
      these open on the first day after it that has the weather asked for at the jump's hour */
   rain: { name: 'Rain in the village', what: 'A wet afternoon by the well in the square: rain falling, the ground dark, water standing on the road, rings on the river. It passes in an hour or two of the day.', hour: 15,
     at: facing(-30, 175, -40, 150), setup() { arrived(); S.w.day = findDay('rain', 15); } },
-  hares: { name: 'Hares by the river', what: 'A meadow on the bank of An Dearg below the bridge, on a fine morning: hares sitting in the grass ahead, rooks wheeling over, fish in the river to the right. Walk at the hares and they bolt; crouch and you can creep closer.', hour: 8.5,
-    at: facing(188, 99, 204, 106), setup() { arrived(); } },
+  hares: { name: 'Hares by the river', what: 'The top of the bank over An Dearg below the bridge, on a fine morning: hares on the short grass they crop ahead, rooks wheeling over, fish in the river behind you. Walk at the hares and they bolt; crouch and you can creep closer.', hour: 8.5,
+    at: facing(200, 93.5, 215, 91), setup() { arrived(); } },
   townsfolk: { name: 'The village at work', what: 'Mid-morning in the square: a woman washing at the well, a carrier by Barnaby’s stall, and the old man coming up from the oratory to stand in the square. Out on the farm road, field hands hoe the walled wheat south of the farm. Nobody has lines yet; walk close and they look up.', hour: 9.6,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); } },
   'inn-evening': { name: 'The inn of an evening', what: 'The Hammer and Sheaf at half past eight: the field hands, the carrier and the washerwoman in from their day, at the bar, by the fire and at the tables. Stay and they go home to bed one by one, the last before eleven.', hour: 20.5,
