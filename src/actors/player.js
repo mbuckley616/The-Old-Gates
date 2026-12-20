@@ -64,6 +64,19 @@ export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic:
    metres a second, and the camera's pivot comes down `cam` with the head. What a foe makes of one who is crouched is
    in actors/foes.js (SNEAK there). First guesses */
 export const CROUCH = { pace: 1.9, cam: 0.34 };
+/* The great jump, a prototype (Session 3325; his words of 20 Dec 2026: "the ability to jump 200-300 feet in the air. It
+   should require magic, and the magic used in charging the jump would influence the height"). Jump is held to gather it
+   and let go to leap. A press let go inside `tap` seconds is the jump everyone has. Held longer, magicka is drawn at
+   `rate` a second, up to `most` of it, and each point is `rise` metres of height: 80 m from a full charge, a second
+   and three fifths of holding. A charge may be held full for as long as you like; what has been drawn is lost if a
+   blow lands, the ground is left or another move is begun. With a direction held the leap is thrown that way, at up
+   to `throw` m/s by how full it was, and in the air of a leap you steer: toward `air` m/s the way the stick points,
+   gathered at `steer` a second. Nothing of it grows with a level: only the pool it draws on does. How it is come down
+   from is not chosen (his answer of 20 Dec): `S.c.leap` is 'soft', a leap whose own fall does no harm, the feet lit
+   from the leap to the landing, or 'bare', a fall like any other, to be landed high or glided. No ordinary game sets
+   it: only a jump-in. First guesses, all */
+export const LEAP = { tap: 0.16, rate: 50, most: 80, rise: 1, throw: 12, air: 16, steer: 1.8, light: [0.5, 1.1, 2.6] };
+const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's pull (Actor.physics has the same 24) */
 export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12 };
 
 export class Player extends Actor {
@@ -72,6 +85,7 @@ export class Player extends Actor {
     this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.mpT = -9; this.flasks = 3; this.flaskMax = 3;
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.sneak = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
+    this.canLeap = null; this.charge = -1; this.chargeT = 0; this.leaping = false; this.leapK = 0;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -107,11 +121,35 @@ export class Player extends Actor {
     return { x: p.x + dx * M.probe, y: top, z: p.z + dz * M.probe };
   }
   mantle(L, yaw) {
-    this.spend(MANTLE.stam); this.mode = 'mantle'; this.u = 0; this.act = null; this.block = false; this.gliding = false; this.yaw = yaw; this.vel.set(0, 0, 0);
+    this.spend(MANTLE.stam); this.mode = 'mantle'; this.u = 0; this.act = null; this.block = false; this.gliding = false; this.leaping = false; this.yaw = yaw; this.vel.set(0, 0, 0);
     this.man = { x0: this.pos.x, y0: this.pos.y, z0: this.pos.z, x: L.x, y: L.y, z: L.z };
     say('jump', this.pos, 0.6); G.emit('mantled');
   }
+  /* the great jump's button (LEAP). True in the frame a press is taken or a leap made, so that nothing else is begun in it */
+  leapStep(dt, wx, wz, has) {
+    const I = Input, L = LEAP;
+    if (this.charge < 0) {
+      if (!(I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6)) return false;
+      this.charge = 0; this.chargeT = 0;
+      if (I.down('jump')) return true;
+    }
+    if (I.down('jump')) {
+      this.chargeT += dt;
+      if (this.chargeT > L.tap) { const d = Math.min(L.rate * dt, L.most - this.charge, this.mp); if (d > 0) { this.mp -= d; this.charge += d; this.mpT = G.t; } }
+      return false;
+    }
+    const spent = this.charge, k = spent / L.most; this.charge = -1;
+    this.vel.y = Math.sqrt(JUMP * JUMP + 2 * GRAV * spent * L.rise); this.grounded = false; this.airT = 0; this.coyote = 0;
+    if (spent > 0) {
+      this.leaping = true; this.leapK = k;
+      if (has && Math.hypot(this.vel.x, this.vel.z) < L.throw * k) { this.vel.x = wx * L.throw * k; this.vel.z = wz * L.throw * k; }
+      G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 1 + 2.5 * k, 0x6fb0ff, 0.5); G.cam.shake(0.25 * k);
+    } else this.spend(this.inCombat() ? 6 : 0);
+    say('jump', this.pos); G.emit('jumped'); return true;
+  }
   onLand(sp) {
+    /* a great leap ends where it comes down, and one that is 'soft' takes no harm from its own fall (LEAP) */
+    const soft = this.leaping && this.canLeap === 'soft'; this.leaping = false;
     /* into deep water (SWIM.soft): a splash, and nothing else */
     if (this.pos.y < -1 && Zones[this.zone] === Zones.vale && Zones.vale.ground(this.pos.x, this.pos.z) < -SWIM.soft) { this.rollAsk = -1; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
     if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
@@ -119,7 +157,8 @@ export class Player extends Actor {
     const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
     if (asked && this.mode === 'move' && !this.dead && G.control) { const v = Math.hypot(this.vel.x, this.vel.z); this.roll(v > 1 ? Math.atan2(-this.vel.x, -this.vel.z) : this.yaw); rolled = this.mode === 'roll'; }
     const hard = sp - (rolled ? ROLL_TAKES : 0);
-    if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
+    if (soft) { if (sp > FALL_FREE) { G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 2.2, 0x6fb0ff, 0.5); G.cam.shake(0.3); } }
+    else if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
   }
 
   pickTarget() {
@@ -204,13 +243,15 @@ export class Player extends Actor {
        raised ward, as breath does behind a guard (behind a shield it is the breath that slows). In any other hand, in
        the air, or sooner, it trickles as it always did */
     if (this.gliding || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
-    if (!this.gliding) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > 1 ? (this.block && this.ward ? 16 / 3 : 16) : this.mpRegen || 1.2) * dt);
+    if (!this.gliding && this.charge < 0) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > 1 ? (this.block && this.ward ? 16 / 3 : 16) : this.mpRegen || 1.2) * dt);
     this.iframe = false;
     if (this.grounded && !this.steep) this.coyote = 0.1; else this.coyote -= dt; /* no footing on a face too steep to walk: actors/actor.js */
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
     let sprint = false;
 
-    if (this.grounded) this.rollAsk = -1;
+    if (this.grounded) { this.rollAsk = -1; this.leaping = false; }
+    /* a charge is lost with the footing, to a blow, or to another move begun (LEAP) */
+    if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet >= 0.6)) this.charge = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
     if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && this.stam >= MANTLE.stam && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
     const afloat = this.wet > SWIM.deep; this.afloat = afloat;
@@ -225,7 +266,7 @@ export class Player extends Actor {
       if (sprint && (afloat || this.inCombat())) this.spend((afloat ? SWIM.stam : 9) * dt);
       /* running hard is what teaches Athletics: every ten metres of it is one use (game/quests.js) */
       if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
-      const acc = this.grounded ? 13 : 2.5;
+      const fly = this.leaping && !this.grounded, acc = this.grounded ? 13 : fly ? LEAP.steer : 2.5; if (fly) sp = LEAP.air; /* a leap is steered in the air */
       if (this.gliding) {
         // borne forward the way the body lies. It runs on magicka as a sprint runs on stamina, and it never climbs (the
         // fall is held in Actor.physics). Left and right bank it: the stick's side is a rate of turn, eased in and out
@@ -250,7 +291,8 @@ export class Player extends Actor {
         else if (has) this.yaw = dampAngle(this.yaw, wantYaw, sprint ? 9 : 13, dt);
       }
       if (ctl) {
-        if (I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6) { this.vel.y = 7.7; this.grounded = false; this.airT = 0; this.coyote = 0; this.spend(this.inCombat() ? 6 : 0); say('jump', this.pos); G.emit('jumped'); }
+        if (this.canLeap && this.leapStep(dt, wx, wz, has)) { /* taken */ }
+        else if (!this.canLeap && I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6) { this.vel.y = JUMP; this.grounded = false; this.airT = 0; this.coyote = 0; this.spend(this.inCombat() ? 6 : 0); say('jump', this.pos); G.emit('jumped'); }
         /* in the air the dodge is the asking for a roll on landing, and only the first of a fall counts (onLand, ROLL_SAVE) */
         else if (!this.grounded && I.pressed('dodge')) { I.clear('dodge'); if (this.rollAsk < 0) this.rollAsk = this.airT; }
         else if (this.grounded && !afloat && I.buffered('dodge', 0.2)) this.roll(has ? wantYaw : null);
@@ -365,11 +407,14 @@ export class Player extends Actor {
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
     const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;
     if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
-    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0; s.sneak = this.sneak && this.mode !== 'mantle';
+    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0; s.sneak = (this.sneak || this.charge > 0) && this.mode !== 'mantle'; /* gathering a leap, the body goes down as a sneak's does: a stand-in */
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     this.anim.update(dt, s);
     /* the answer's blade carries the parry's light to the wound */
     if (this.act && this.act.answer && this.act.def.hit && this.act.t < this.act.def.hit[1]) G.fx?.streak(this, dt);
+    /* a stand-in for the enchanted feet (his words, 20 Dec 2026): a light at each from the leap to the landing where the
+       leap's fall does no harm, and under the feet of anyone gathering one. How it looks is the places builder's */
+    if (G.fx && !G.noDraw && (this.charge > 0 || (this.leaping && this.canLeap === 'soft'))) { const k = this.leaping ? 1 : 0.3 + 0.7 * this.charge / LEAP.most; for (const f of ['footL', 'footR']) G.fx.wake(_a.setFromMatrixPosition(this.anim.b[f].matrixWorld), LEAP.light, k); }
     this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.update(dt, G.t);
@@ -416,7 +461,7 @@ export class Cam {
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
-    const want = (this.want + (p.gliding ? 2 : 0)) * (1 - 0.45 * this.aimK);
+    const want = (this.want + (p.gliding ? 2 : p.leaping ? 2.5 * p.leapK : 0)) * (1 - 0.45 * this.aimK);
     const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
     /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which
@@ -441,7 +486,7 @@ export class Cam {
     this.at.set(ox - dx * 2, oy - dy * 2 + 0.1, oz - dz * 2);
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
-    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : 0) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0);
+    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : 0) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e); this.out = null;

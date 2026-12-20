@@ -4,7 +4,24 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Pending
 
+### The big jump: a safe landing, or land high or glide? (#2759, systems, 2026-12-20)
+The great jump is a prototype at two jump-ins (Session 3325). `?jump=leap`: a leap's own fall never hurts, the feet
+lit until the landing. `?jump=leap-bare`: the fall kills; land higher than you left, or glide. A: the safe landing
+(recommended: the magicka is already the price, and a leap that kills on open ground is of use only beside a cliff
+until the glide is owned). B: no safety. C: no safety at first, the safe landing earned later.
+
+### Do the double jump and the air dash stay, now there is a big jump? (#2760, systems, 2026-12-20)
+They were Acrobatics' rewards at 75 and 100 (backlog 2.8). His word: "Fair question. I don't know. Open to feedback."
+A: drop both (recommended: the leap goes higher and further than either and is steered in the air; Acrobatics gets
+two other rewards, brought to him as a short list). B: keep the air dash only, at 100. C: keep both as planned.
+
 ## Answered
+
+### The cliff that is a wall, the charge's bar and the four-stud lock (2026-12-20, systems; cards `looks/3312-cliff`, `looks/3319-charge`, `looks/3319-lock`)
+**The question.** Does a cliff stop you however often you jump at it (Session 3312)? Can the sword's charge be seen
+easily (Session 3319)? Is the hardest lock hard enough now (Session 3319)?
+**Michael:** *Looks right* on all three, tapped on the cards, 20 Dec 2026 (19:39 to 19:40 UTC), with no note.
+Each stands as built. Recorded by the systems builder, Session 3325.
 
 ### The great jump: do the two Acrobatics perks stay, and how do you come down? (2026-12-20, local, in chat)
 **The question.** Two things the systems builder was to ask with its prototype of the great jump (backlog 2.8):
