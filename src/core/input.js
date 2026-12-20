@@ -61,7 +61,12 @@ export const Input = {
     addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === cv; if (!this.locked) for (const c of ['Mouse0', 'Mouse1', 'Mouse2']) set(c, false); this.onLock?.(this.locked); });
   },
-  capture() { if (canvas && !this.locked) { const p = canvas.requestPointerLock?.(); if (p && p.catch) p.catch(() => {}); } },
+  /* A browser that a script drives (`navigator.webdriver`: the suites, tools/curve.mjs, tools/look.mjs) has no hand on a
+     mouse and is never given the pointer. Headless Chromium does grant the lock, when the asking falls within five
+     seconds of the script's own call (that call counts as a gesture), and from then on its browser process sends the
+     page mouse moves without end: a page kept busy stepping the game queues every one, a million in seven seconds, and
+     both processes grow by gigabytes until one is killed (Session 3323) */
+  capture() { if (canvas && !this.locked && !navigator.webdriver) { const p = canvas.requestPointerLock?.(); if (p && p.catch) p.catch(() => {}); } },
   release() { if (document.pointerLockElement) document.exitPointerLock(); },
   down: (a) => held.has(a),
   pressed: (a) => justDown.has(a),
