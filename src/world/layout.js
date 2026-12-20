@@ -95,6 +95,25 @@ export function tierAt(zone, x, z, floor = 0) {
 }
 // the hall inside the gate has its own ground: x across (-13..13), z from 0 at the door down to -260
 export const HALL = { w: 26, len: 262, wardenZ: -214, sigilZ: -252, doorZ: -4 };
+/* The wolves' den (backlog 3.6; Session 3321): a cave in a hump of limestone behind where the Greywood's pack lies, after
+   OG-121's limestone caves of the Gatelands. A passage some 2 m high and 3 m wide runs 8 m in from its mouth and opens
+   into a chamber about 10 m across and 4 m under the rock, where the pack sleeps. Its middle line, from the mouth inward:
+   [x, z off the den's site, half width at the floor, height over the floor]. The rock is built in world/build.js (`den`),
+   its floor is the land's, and the ground over it is kept bare in the masks (world/land.js). Sizes are first guesses */
+export const DEN = { rings: [[1.0, -21, 1.8, 2.7], [1.3, -23, 1.55, 2.55], [1.8, -25, 1.5, 2.5], [2.0, -27, 1.65, 2.6], [1.6, -29, 2.9, 3.1],
+  [0.8, -31, 4.2, 3.7], [0.2, -33.5, 4.9, 4.1], [0.0, -36, 4.6, 3.9], [0.3, -38, 3.4, 3.1], [0.8, -39.6, 1.9, 2.3]], thick: 2.6 };
+/* the den's middle line in the world, every half metre: x, z, the way in (tx, tz), half width, height, distance from the mouth */
+export function denLine() {
+  const R = DEN.rings, P = (i) => R[Math.max(0, Math.min(R.length - 1, i))], o = [];
+  for (let i = 0; i < R.length - 1; i++) {
+    const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2), n = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.5));
+    for (let k = 0; k < n; k++) { const t = k / n, f = (j) => 0.5 * (2 * b[j] + (-a[j] + c[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (-a[j] + 3 * b[j] - 3 * c[j] + d[j]) * t * t * t);
+      o.push({ x: SITES.den.x + f(0), z: SITES.den.z + f(1), w: b[2] + (c[2] - b[2]) * t, h: b[3] + (c[3] - b[3]) * t }); }
+  }
+  const L = R[R.length - 1]; o.push({ x: SITES.den.x + L[0], z: SITES.den.z + L[1], w: L[2], h: L[3] });
+  let s = 0; o.forEach((q, i) => { const a = o[Math.max(0, i - 1)], b = o[Math.min(o.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; q.tx = (b.x - a.x) / l; q.tz = (b.z - a.z) / l; if (i) s += Math.hypot(q.x - o[i - 1].x, q.z - o[i - 1].z); q.s = s; });
+  return o;
+}
 /* The tors: the granite of the vale's rises come through the grass in stacks of weathered slabs, each a climb of a jump
    and a pull a stack, wound round a core whose top holds a chest. The first is the crypt hill's (Session 3290). His word
    on it (17 Dec 2026): "Actually looks great, just adding commentary that i'd love more stuff like this to be dotted

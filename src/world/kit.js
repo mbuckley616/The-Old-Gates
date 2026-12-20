@@ -30,6 +30,15 @@ export class Mesher {
     this._push(A, ka, wa); this._push(B, kb, wb); this._push(C, kc, wc); this._push(A, ka, wa); this._push(C, kc, wc); this._push(D, kd, wd);
     return this;
   }
+  /* a face whose corners each have their own colour ([r, g, b] in 0..1), so a colour can run across faces smoothly (the
+     turf on the wolves' den: Session 3321) */
+  quadRGB(a, b, c, d, ca, cb, cc, cdd) {
+    const V = [a, b, c, d].map((q) => _a.fromArray(q).applyMatrix4(this.m).clone());
+    _n.subVectors(V[1], V[0]).cross(_b.subVectors(V[3], V[0])).normalize();
+    const C = [ca, cb, cc, cdd];
+    for (const i of [0, 1, 2, 0, 2, 3]) { _col.setRGB(C[i][0], C[i][1], C[i][2]); this._push(V[i], 1, 0); }
+    return this;
+  }
   tri(a, b, c, ka = 1, kb = 1, kc = 1) {
     const A = _a.fromArray(a).applyMatrix4(this.m).clone(), B = _a.fromArray(b).applyMatrix4(this.m).clone(), C = _a.fromArray(c).applyMatrix4(this.m).clone();
     _n.subVectors(B, A).cross(_b.subVectors(C, A)).normalize();

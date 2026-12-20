@@ -4,8 +4,8 @@
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
-import { HOUSES, SITES, TORS, CELLAR, torParts, torWorld, torFoot } from './layout.js';
-import { rng } from '../core/util.js';
+import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot } from './layout.js';
+import { rng, fbm } from '../core/util.js';
 import { lambert } from '../render/shared.js';
 
 const Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
@@ -1502,13 +1502,127 @@ function gate(scene) {
   scene.add(M.mesh('gate'));
 }
 
+/* The wolves' den (backlog 3.6; Session 3321), after OG-121's limestone caves: a hump of pale rock in the Greywood behind
+   where the pack lies, a dark mouth in its south face, a passage and a chamber with a low back (`DEN` in world/layout.js).
+   Both skins are swept along the den's middle line: the cave's own, facing in, and the hump's, facing out, joined at the
+   mouth by the face round it. The floor is the land's, bare earth in the masks, with a skin of earth laid on it that darkens
+   as the daylight from the mouth gives out, as the walls do. Bones in the mouth and before it, the pack's bed of bracken
+   at the back and a few drips of stone from the chamber's roof; the den's chest at the back of the chamber */
 function den(scene) {
-  const M = new Mesher(91), R = rng('den'), s = SITES.den, gy = H(s.x, s.z);
-  M.at(s.x, gy, s.z, 0.4).ink(0x6d6a62, SURF.stone, 0.18).box(-2.4, 1.2, 0, 1.0, 1.9, 1.6, 0.2).box(2.5, 1.0, 0.3, 1.1, 1.7, 1.5, -0.25).box(0, 2.9, 0.2, 3.6, 0.55, 1.9, 0.05);
-  M.ink(0x050505, 0, 0).box(0, 1.0, 0.9, 1.5, 1.3, 0.5, 0, 1);
-  Z.box(s.x, s.z, 3.6, 1.9, 0.4);
-  for (let i = 0; i < 9; i++) { const x = s.x + R.range(-6, 6), z = s.z - R.range(2.5, 8), y = H(x, z); M.at(x, y, z, R.range(0, 3)).ink(0xd8d0bc, 0, 0.1).box(0, 0.04, 0, R.range(0.15, 0.4), 0.035, 0.035).box(0.1, 0.05, 0.1, 0.05, 0.05, R.range(0.1, 0.25)); }
+  const M = new Mesher(91), R = rng('den'), L = denLine(), n = L.length, END = L[n - 1].s, A = 18;
+  const nz = (x, y, z, f, sd) => fbm(x * f + y * 0.37 * f, z * f - y * 0.41 * f, 3, sd);
+  /* how much of the day reaches a point so far in: full at the mouth, a fifth in the chamber */
+  const day = (s) => 0.27 + 0.73 * Math.exp(-s / 3.6);
+  /* the stone's tone, smooth across faces: a corner's own, from the noise where it stands */
+  const tone = (p) => 0.86 + 0.2 * nz(p[0], p[1], p[2], 0.25, 31) + 0.08 * nz(p[0], p[1], p[2], 1.3, 37);
+  /* a point of a ring: j of A round the arch from the right foot (0) to the left (A); `out` the hump's skin */
+  const at = (q, j, out) => {
+    const th = (j / A) * Math.PI, c = Math.cos(th), sn = Math.sin(th), fy = H(q.x, q.z);
+    const w = out ? q.w + DEN.thick + 1.4 * nz(q.x, 0, q.z, 0.08, 7) : q.w, h = out ? q.h + 1.5 + 1.4 * Math.max(0, nz(q.x, 3, q.z, 0.1, 9)) : q.h;
+    let X = w * Math.sign(c) * Math.pow(Math.abs(c), out ? 0.7 : 0.42), Y = h * sn;
+    /* outside, the limestone lies in beds about a metre thick, each leaning out a little toward its top and stepping back
+       at the next, as such rock weathers; and lumps over that */
+    const r = Math.max(1.5, Math.hypot(X, Y)), bed = out ? (((fy + Y) / 1.05 + 0.35 * nz(q.x, 0, q.z, 0.2, 5)) % 1 + 1) % 1 : 0;
+    const off = out ? 0.9 * nz(q.x + X * 0.3, Y, q.z, 0.3, 11) + 0.4 * nz(q.x, Y, q.z, 0.9, 13) + 0.42 * (bed - 0.5) * Math.min(1, Y / 1.2) : (q.s < 1.5 ? 0.36 : 0.26) * nz(q.x + X * 0.2, Y, q.z, 0.7, 17);
+    X *= 1 + off / r; Y *= 1 + off / r;
+    /* the face round the mouth leans back as it rises */
+    const lean = out && q.s < 2 ? (2 - q.s) * 0.9 * Math.max(0, Y / h) : 0;
+    const x = q.x - q.tz * X + q.tx * lean, z = q.z + q.tx * X + q.tz * lean;
+    const y = (j === 0 || j === A) ? H(x, z) - (out ? 1.2 : 0.35) : fy + Y;
+    return [x, y, z, sn];
+  };
+  /* a face of four corners turned to look toward (or away from) a point */
+  const face = (a, b, c, d, ref, toward, k = [1, 1, 1, 1]) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nzz = ux * vy - uy * vx, mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, mz = (a[2] + c[2]) / 2;
+    const dot = nx * (ref[0] - mx) + ny * (ref[1] - my) + nzz * (ref[2] - mz);
+    if ((dot > 0) === toward) M.quad(a, b, c, d, k[0], k[1], k[2], k[3]); else M.quad(a, d, c, b, k[0], k[3], k[2], k[1]);
+  };
+  const IN = L.map((q) => { const o = []; for (let j = 0; j <= A; j++) o.push(at(q, j, false)); return o; });
+  const OUT = L.map((q) => { const o = []; for (let j = 0; j <= A; j++) o.push(at(q, j, true)); return o; });
+  const mid = (q, f = 0.45) => [q.x, H(q.x, q.z) + q.h * f, q.z];
+  const damp = [0x8a8376, 0x857e70, 0x736d61, 0x8b8476], pale = [0x8e887a, 0x979081, 0x857f71, 0x9d9686, 0x7f7a6d], moss = [0x737a52, 0x6b744a, 0x7d8358], turf = [0x435b26, 0x4c6429];
+  // the cave's skin, facing in, darker the deeper it goes
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < A; j++) {
+    const a = IN[i][j], b = IN[i + 1][j], c = IN[i + 1][j + 1], d = IN[i][j + 1], ki = day(L[i].s), kj = day(L[i + 1].s), low = (jj) => (jj === 0 || jj === A ? 0.7 : 1);
+    M.ink(damp[0], SURF.plaster, 0.04); face(a, b, c, d, mid(L[i]), true, [ki * low(j) * tone(a), kj * low(j) * tone(b), kj * low(j + 1) * tone(c), ki * low(j + 1) * tone(d)]);
+  }
+  // its back, closed round a point a little beyond the last ring
+  { const q = L[n - 1], k = day(q.s), back = [q.x + q.tx * 1.3, H(q.x, q.z) + q.h * 0.42, q.z + q.tz * 1.3];
+    for (let j = 0; j < A; j++) { M.ink(damp[0], SURF.plaster, 0.04); const a = IN[n - 1][j], b = IN[n - 1][j + 1]; face(a, b, back, back, mid(q), true, [k * tone(a), k * tone(b), k * 0.8, k * 0.8]); }
+    face(IN[n - 1][A], IN[n - 1][0], back, back, mid(q), true, [k * 0.7, k * 0.7, k * 0.8, k * 0.8]); }
+  // the hump's skin, facing out: turf over its top where it lies flat enough to hold soil, moss at the turf's edge, and
+  // bare rock on the flanks and the face, each corner its own colour so that they run into each other
+  const RGB = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, ROCK = RGB(pale[0]), MOSS = RGB(moss[0]), TURF = RGB(turf[0]);
+  const skin = (p) => {
+    const t = Math.min(1, Math.max(0, (p[3] - 0.8 + 0.12 * nz(p[0], p[1], p[2], 0.2, 23)) / 0.1)), m = Math.min(1, Math.max(0, (p[3] - 0.66 + 0.1 * nz(p[0], p[1], p[2], 0.5, 41)) / 0.12));
+    const k = tone(p), c = ROCK.map((v, i) => v + (MOSS[i] - v) * m * 0.8);
+    return c.map((v, i) => (v + (TURF[i] - v) * t) * (k + (1 - k) * t * 0.5));
+  };
+  const faceRGB = (a, b, c, d, ref) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nzz = ux * vy - uy * vx, mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, mz = (a[2] + c[2]) / 2;
+    M.surf = SURF.plaster;
+    if (nx * (ref[0] - mx) + ny * (ref[1] - my) + nzz * (ref[2] - mz) < 0) M.quadRGB(a, b, c, d, skin(a), skin(b), skin(c), skin(d)); else M.quadRGB(a, d, c, b, skin(a), skin(d), skin(c), skin(b));
+  };
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < A; j++) faceRGB(OUT[i][j], OUT[i + 1][j], OUT[i + 1][j + 1], OUT[i][j + 1], mid(L[i], 0.2));
+  // the hump's far end, rounded down to the ground
+  { const q = L[n - 1], back = [q.x + q.tx * (DEN.thick + 3.5), H(q.x + q.tx * (DEN.thick + 3.5), q.z + q.tz * (DEN.thick + 3.5)) + 0.4, q.z + q.tz * (DEN.thick + 3.5)];
+    back.push(0.3); for (let j = 0; j < A; j++) faceRGB(OUT[n - 1][j], OUT[n - 1][j + 1], back, back, mid(q, 0.2)); faceRGB(OUT[n - 1][A], OUT[n - 1][0], back, back, mid(q, 0.2)); }
+  // the face round the mouth, in three bands from the cave's rim to the hump's, each a little proud or tucked
+  { const q = L[0], ref = [q.x - q.tx * 6, H(q.x, q.z) + 1, q.z - q.tz * 6], B = 3;
+    const ring = (u) => IN[0].map((a, j) => { const b = OUT[0][j], m = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], d = u > 0 && u < 1 ? 0.45 * nz(m[0], m[1], m[2], 0.8, 29) : 0; return [m[0] - q.tx * d, m[1], m[2] - q.tz * d]; });
+    const rings = []; for (let b = 0; b <= B; b++) rings.push(ring(b / B));
+    for (let b = 0; b < B; b++) for (let j = 0; j < A; j++) { M.ink(pale[0], SURF.plaster, 0.04); const v = [rings[b][j], rings[b][j + 1], rings[b + 1][j + 1], rings[b + 1][j]], e = b ? 1 : 0.75; face(v[0], v[1], v[2], v[3], ref, true, [e * tone(v[0]), e * tone(v[1]), tone(v[2]), tone(v[3])]); } }
+  /* blocks fallen from the beds, about the hump's foot and by the mouth, and scree */
+  for (let i = 0; i < 14; i++) {
+    const q = L[Math.floor(R.range(0, n - 1))], sd = R.chance(0.5) ? 1 : -1, X = sd * (q.w + DEN.thick + R.range(0.6, 2.6)), x = q.x - q.tz * X, z = q.z + q.tx * X, y = H(x, z);
+    const w = R.range(0.5, 1.2), d = R.range(0.4, 0.9), hh = R.range(0.22, 0.5);
+    M.at(x, y, z, R.range(0, 3.14)).ink(R.pick(pale), SURF.plaster, 0.15).box(0, hh - 0.3, 0, w, hh, d, 0, 0.8).box(R.range(-0.15, 0.15), hh * 2 - 0.3 + 0.06, R.range(-0.15, 0.15), w * 0.82, 0.07, d * 0.82, 0, 1);
+    if (R.chance(0.5)) M.ink(R.pick(moss), SURF.plaster, 0.15).box(R.range(-0.2, 0.2), hh * 2 - 0.3 + 0.14, R.range(-0.2, 0.2), w * 0.5, 0.012, d * 0.5);
+    Z.circle(x, z, Math.min(w, d) * 0.9 + 0.1, -1e9, y + hh * 2 - 0.2);
+  }
+  for (let i = 0; i < 70; i++) {
+    const q = L[Math.floor(R.range(0, n - 1))], sd = R.chance(0.5) ? 1 : -1, X = sd * (q.w + DEN.thick + R.range(0.2, 3.5)), x = q.x - q.tz * X, z = q.z + q.tx * X, y = H(x, z), e = R.range(0.06, 0.22);
+    M.at(x, y, z, R.range(0, 3.14)).ink(R.pick(pale), SURF.plaster, 0.2).box(0, e * 0.4, 0, e * R.range(1, 1.8), e, e * R.range(0.8, 1.4), R.range(-0.3, 0.3), 0.8);
+  }
+  M.at(0, 0, 0, 0);
+  // the floor: a skin of earth on the land, darker the deeper
+  const FL = [0x4a3e30, 0x524435, 0x453a2d, 0x56493a];
+  for (let i = 0; i < n - 1; i++) {
+    const p = L[i], q = L[i + 1], ki = day(p.s), kj = day(q.s), m = 6;
+    for (let u = 0; u < m; u++) {
+      const P = (o, t) => { const X = o.w * 1.02 * (t * 2 - 1), x = o.x - o.tz * X, z = o.z + o.tx * X; return [x, H(x, z) + 0.04, z]; };
+      const a = P(p, u / m), b = P(p, (u + 1) / m), c = P(q, (u + 1) / m), d = P(q, u / m);
+      M.ink(R.pick(FL), SURF.plain, 0.12); face(a, b, c, d, [a[0], a[1] + 5, a[2]], true, [ki, ki, kj, kj]);
+    }
+  }
+  // what stops a body: the rock either side, from the cave's wall at head height out to the hump's skin; the roof; the back
+  for (let i = 0; i < n - 1; i += 2) {
+    const p = L[i], q = L[Math.min(n - 1, i + 2)], mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, l = Math.hypot(q.x - p.x, q.z - p.z) || 1, tx = (q.x - p.x) / l, tz = (q.z - p.z) / l, len = l / 2 + 0.15, yaw = Math.atan2(tx, tz);
+    const wi = Math.min(p.w, q.w) * 0.84, wo = Math.max(p.w, q.w) + DEN.thick + 0.4, fy = H(mx, mz), hh = Math.min(p.h, q.h);
+    for (const sd of [-1, 1]) { const off = sd * (wi + wo) / 2; Z.box(mx - tz * off, mz + tx * off, (wo - wi) / 2, len, yaw); }
+    Z.box(mx, mz, wi, len, yaw, fy + hh * 0.9, fy + 30);
+    /* and for the camera alone, which rides over the shoulder: the rock nearer in, from a body's chest up, and the roof
+       lower, so that it never looks out through the cave's skin from inside it */
+    for (const sd of [-1, 1]) { const ci = Math.min(p.w, q.w) * 0.6, off = sd * (ci + wo) / 2; Z.box(mx - tz * off, mz + tx * off, (wo - ci) / 2, len, yaw, fy + 1.2, fy + 30).cam = true; }
+    Z.box(mx, mz, wi, len, yaw, fy + hh * 0.8, fy + 30).cam = true;
+  }
+  { const q = L[n - 1]; Z.box(q.x + q.tx * 1.2, q.z + q.tz * 1.2, q.w + 0.5, 0.8, Math.atan2(q.tx, q.tz)); }
+  // the pack's bed of bracken and moss at the back, bones in the mouth and out before it, stone dripping from the roof
+  const ch = L.find((q) => q.s > END - 6);
+  { for (let i = 0; i < 120; i++) { const r = Math.sqrt(R()) * 2.3, a = R.range(0, 6.283), x = ch.x + Math.cos(a) * r * 1.25, z = ch.z + Math.sin(a) * r * 0.85, y = H(x, z) + 0.05 + (2.3 - r) * 0.06 + R.range(0, 0.06);
+      M.at(x, y, z, R.range(0, 3.14)).ink(R.pick([0x5e4a2a, 0x6e5630, 0x4e4024, 0x58542c]), SURF.thatch, 0.25).box(0, 0, 0, R.range(0.25, 0.5), 0.018, R.range(0.025, 0.06), R.range(-0.4, 0.4), 0.8); } }
+  for (let i = 0; i < 26; i++) {
+    const q = i < 16 ? L[Math.floor(R.range(0, n - 1))] : { x: SITES.den.x + R.range(-4, 6), z: SITES.den.z + R.range(-19, -10), w: 1, s: 0 }, X = R.range(-0.8, 0.8) * q.w, x = q.x - (q.tz || 0) * X, z = q.z + (q.tx || 0) * X, y = H(x, z) + 0.05, k = day(q.s);
+    M.at(x, y, z, R.range(0, 3)).ink(0xd8d0bc, 0, 0.1).box(0, 0.04, 0, R.range(0.15, 0.4), 0.035, 0.035, 0, k).box(0.1, 0.05, 0.1, 0.05, 0.05, R.range(0.1, 0.25), 0, k);
+  }
+  { const sk = L.find((q) => q.s > 4), x = sk.x + 0.5, z = sk.z, y = H(x, z); M.at(x, y, z, 0.6).ink(0xcfc6b0, 0, 0.08).box(0, 0.12, 0, 0.11, 0.1, 0.16, 0, 0.6).box(0, 0.07, -0.19, 0.06, 0.05, 0.09, 0, 0.6).box(0.12, 0.06, 0.18, 0.025, 0.06, 0.12, 0.3).box(-0.12, 0.06, 0.18, 0.025, 0.06, 0.12, -0.3); }
+  M.at(0, 0, 0, 0);
+  for (let i = 0; i < 9; i++) { const q = L[Math.floor(R.range(n * 0.45, n - 2))], X = R.range(-0.6, 0.6) * q.w, x = q.x - q.tz * X, z = q.z + q.tx * X, top = H(q.x, q.z) + q.h * Math.sqrt(1 - Math.pow(Math.abs(X / q.w), 2.4)) * 0.96, l = R.range(0.25, 0.8);
+    M.ink(R.pick(damp), SURF.plaster, 0.1).drum(x, top - l, z, 0.01, R.range(0.07, 0.16), l + 0.15, 6, false, day(q.s) * 0.8); }
   scene.add(M.mesh('den'));
+  const q = L[n - 3]; out.chests.push({ id: 'den', x: q.x + q.tz * 1.6, z: q.z - q.tx * 1.6, yaw: Math.atan2(q.tx, q.tz) + Math.PI, loot: [['wolf_pelt', 2], ['tonic', 1]], gold: 15 });
 }
 
 // An Dearg comes off the north wall in two leaps (Session 3221, after OG-099's Riverlands): a thin sheet laid down the rock and
@@ -1730,6 +1844,5 @@ export function buildVale(scene) {
   }
   out.chests.push({ id: 'crypt', x: 10.5, z: 557.5, yaw: -0.6, loot: [['draught', 1]], gold: 8 });
   out.chests.push({ id: 'falls', x: -128, z: -425.7, yaw: Math.PI, loot: [['wolf_charm', 1], ['draught', 2]], gold: 60 });
-  out.chests.push({ id: 'den', x: SITES.den.x + 4.5, z: SITES.den.z - 3, yaw: 2.2, loot: [['wolf_pelt', 2], ['tonic', 1]], gold: 15 });
   return out;
 }
