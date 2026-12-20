@@ -332,8 +332,9 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - The handlers of `'shop'`, `'rest'` and `'ending'` run a microtask later (`later` in `game/play.js`), so the talk that raised
   them closes first: in a test they have not run until the `page.evaluate` that raised them returns.
 - After a fight allow about 60 frames before reading `G.prompt`: the interact scan waits for the player to be moving again.
-- Losing pointer lock opens the pause. A test sets `G.testing` (`G.quick()` does), or the pause opens under it. Headless
-  Chromium and the app's browser pane never grant pointer lock, so mouse look is only ever checked by hand.
+- Losing pointer lock opens the pause. A test sets `G.testing` (`G.quick()` does), or the pause opens under it. A browser
+  that a script drives never asks for the pointer (below), and the app's browser pane never grants it, so mouse look is
+  only ever checked by hand.
 - A hidden browser tab freezes CSS transitions: a screenshot of one shows stale UI.
 - A dropped animation frame must never change an outcome: read the clock, not the frame count.
 - Pages builds with Jekyll, which skips files and folders whose names begin with `_` or `.`; and it serves the game under
@@ -362,6 +363,14 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - A script of your own that steps the game with drawing on (`G.quick()`, `G.run`) queues every frame to software GL and
   returns at once. Three hundred frames took the browser to 4.5 GB, the kernel killed the page, and the next call hung
   for minutes (Session 3272). Set `G.noDraw = true` first, as the suites do, and draw one frame when you want a picture.
+- Headless Chromium does grant pointer lock, when it is asked within five seconds of a script's own call (Playwright's
+  `page.evaluate` counts as a gesture; asked later it is refused, so it came and went with the machine's speed). Once
+  it holds the lock its browser process sends the page mouse moves without end, and a page kept busy stepping the game
+  queues every one: a million in seven seconds, the browser and the page at 9 to 12 GB over the fighter's run, *Target
+  crashed* one run in two, and the JS heap at 40 MB throughout (Session 3323). `Input.capture` (`core/input.js`) asks
+  for nothing where `navigator.webdriver` is set; never ask for the lock any other way. When a browser's memory climbs
+  and the page's heap does not, ask it what it holds before counting calls: `Tracing.requestMemoryDump` over CDP, with
+  the `disabled-by-default-memory-infra` category, names the kind of object and how many.
 - The bus carries four things after the name (`emit(name, a, b, c, d)`, `game/ctx.js`): a fifth is dropped without a
   word. Send more as one object (Session 3294: an enemy's loot never reached the ground).
 - Opening a chest or killing something gives you nothing yet: what it held lies on the ground (`S.w.drops`) until the
