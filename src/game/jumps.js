@@ -3,7 +3,7 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
-import { S, ITEMS, give, equip, setFlag, earn, need, levelCost, majorsFor, drop } from './state.js';
+import { S, ITEMS, give, equip, setFlag, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
@@ -237,6 +237,11 @@ export const JUMPS = {
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
   torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('tear'); } },
+  /* the charge's bar, where it can be seen to move (Session 3319): the Brand with eight blows left of its sixty, the dead
+     on the road to spend them on, and three embers to feed it with */
+  brand: { name: 'The Brand, nearly cold', what: 'Outside the North Door after opening the ring, the Warden’s Brand in your hand with eight blows left in it of sixty and three embers in the pack. The small bar under the flasks is its charge; I opens the pack, where its page has the same bar and the count.', hour: 12,
+    say: 'The small bar under the flasks is the Brand’s charge. I opens the pack.',
+    at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('tear'); cool('warden_brand', 52); } },
   book: { name: 'The skills book', what: 'By the wayshrine, one rise short of a level. Jump once and Acrobatics rises; rest at the shrine and the level is taken. K opens the book: ten skills, five major and five minor.', hour: 9,
     say: 'Jump once, then rest at the wayshrine. K opens the book.',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z), setup() { oneShort(); } },

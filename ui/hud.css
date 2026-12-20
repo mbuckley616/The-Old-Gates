@@ -18,6 +18,12 @@
 .flasks i.full{background:linear-gradient(#f0b060,#b0481c)}
 .arrows{display:flex;align-items:center;gap:6px;margin-top:4px;font:13px var(--fell);color:#d8c9a0}.arrows:empty{display:none}.arrows.none{color:#d08a70}
 .arrows i{width:16px;height:2px;background:#d8c9a0;box-shadow:0 1px 2px #000;position:relative}.arrows i:after{content:'';position:absolute;right:-2px;top:-2.5px;border-left:6px solid #d8c9a0;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent}
+.warm{display:none;align-items:center;gap:8px;margin-top:6px;padding-left:3px}.warm.on{display:flex}
+.warm b{width:7px;height:7px;transform:rotate(45deg);background:linear-gradient(135deg,#ffd27a,#e06a1c);box-shadow:0 0 6px #f08020,0 0 0 1px #000}
+.warm u{position:relative;display:block;width:104px;height:5px;background:linear-gradient(#0e0b08,#1a1510);border:1px solid #000;box-shadow:0 0 0 1px var(--bronze-lo),0 1px 4px rgba(0,0,0,.6);text-decoration:none}
+.warm u i{position:absolute;left:0;top:0;bottom:0;display:block;background:linear-gradient(#ffd27a,#e06a1c 60%,#8a3410);transition:width .25s}
+.warm.low b{animation:pulse .9s infinite}
+.warm.cold b{background:#5a544c;box-shadow:0 0 0 1px #000}
 .spell{font:italic 14px var(--fell);color:#cfe0f0;margin-top:1px}.spell.dim{opacity:.45}
 .lvl{font:italic 14px var(--fell);color:var(--bronze-hi);margin-top:2px}
 

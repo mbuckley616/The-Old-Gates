@@ -844,18 +844,20 @@ try {
     hit(wolf); out.one = St.blowsLeft(B) + ' ' + Math.round(p.power); hit(wolf); hit(wolf); out.spent = St.blowsLeft(B) + ' ' + Math.round(p.power) + ' ' + notes.filter((x) => x === 'The Brand has gone cold.').length;
     /* the pack says which it is, and an ember names what it feeds */
     const row = (id) => { G.Panels.open('inventory'); G.run(4, 1 / 60); const r = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === id).pop(); if (r) r.click(); G.run(4, 1 / 60); const b = [...document.querySelectorAll('.pn-acts button')].filter((e) => e.offsetParent)[0]; const s = [...document.querySelectorAll('.pn-stats > *')].filter((e) => e.offsetParent).map((e) => e.children[0].textContent + ' ' + e.children[1].textContent).join(', ') + ' / ' + (b ? b.textContent + (b.disabled ? ' (dead)' : '') : 'no button'); G.Panels.close(); G.run(2, 1 / 60); return s; };
+    /* and how much is left shows: a bar under the flasks while it is in the hand, and a bar and the count on its page */
+    const bar = () => { G.run(3, 1 / 60); const w = document.querySelector('.hud .warm'); return w.className + ' ' + w.querySelector('i').style.width; }; out.hud = bar();
     St.give('ember', 2, true); out.cold = row(B).split(', ').slice(0, 3).join(', '); out.ember = row('ember').split(' / ')[1];
     /* an ember gives back a third and is spent; a full Brand takes none; with no such thing carried it does nothing */
-    out.fed = St.useItem('ember') + ' ' + St.blowsLeft(B) + ' ' + (St.count('ember') - had); c.warm[B] = 60; out.full = St.useItem('ember') + ' ' + (St.count('ember') - had) + ' ' + row('ember').split(' / ')[1];
-    c.inv.splice(c.inv.findIndex((q) => q[0] === B), 1); c.equip.weapon = wore; out.none = St.useItem('ember') + ' ' + row('ember').split(' / ')[1]; c.inv.push([B, 1]);
+    out.fed = St.useItem('ember') + ' ' + St.blowsLeft(B) + ' ' + (St.count('ember') - had); out.hud += ', ' + bar(); c.warm[B] = 60; out.full = St.useItem('ember') + ' ' + (St.count('ember') - had) + ' ' + row('ember').split(' / ')[1];
+    c.inv.splice(c.inv.findIndex((q) => q[0] === B), 1); c.equip.weapon = wore; out.hud += ', ' + bar(); out.none = St.useItem('ember') + ' ' + row('ember').split(' / ')[1]; c.inv.push([B, 1]);
     /* as it was, but for the Brand in the pack with thirteen blows left: the save below must bring that back */
     hear = false; St.take('ember', St.count('ember') - had); Object.assign(c, JSON.parse(keep)); c.warm[B] = 13; St.recalc(true);
     for (const f of [dead, wolf]) { f.hp = f.hpMax; f.post = 0; f.reset(); } p.hp = p.hpMax; G.run(10, 1 / 60);
     out.back = c.equip.weapon === wore && St.count('ember') === had; out.errs = G.errs.length; return out;
   });
-  t.check('the Warden’s Brand is warm for sixty blows that land and then cold: warm, 27 of which 6 are the word’s, so the dead take 17.6 of it and a wolf 27; cold, the longsword’s 21, 9.5 and 21; a cast or a shot runs nothing down; its going cold is said once; the pack says which it is; an ember gives back a third and is spent, and a full Brand, or none, takes no ember',
+  t.check('the Warden’s Brand is warm for sixty blows that land and then cold: warm, 27 of which 6 are the word’s, so the dead take 17.6 of it and a wolf 27; cold, the longsword’s 21, 9.5 and 21; a cast or a shot runs nothing down; its going cold is said once; the pack says which it is and how much is left, and a bar on the screen shows it while it is in the hand; an ember gives back a third and is spent, and a full Brand, or none, takes no ember',
     Math.abs(embers.harm[0] - 17.55) < 0.6 && Math.abs(embers.harm[1] - 9.45) < 0.4 && Math.abs(embers.harm[2] - 27) < 0.8 && Math.abs(embers.harm[3] - 21) < 0.7
-    && embers.cast === 2 && embers.one === '1 27' && embers.spent === '0 21 1' && embers.cold === 'Damage 21, In your hand 21 (Blade 50), The script cold' && embers.ember === 'Feed the Brand'
+    && embers.cast === 2 && embers.one === '1 27' && embers.spent === '0 21 1' && embers.cold === 'Damage 21, In your hand 21 (Blade 50), The script cold0 / 60' && embers.hud === 'warm on cold 0%, warm on 33.3%, warm 0%' && embers.ember === 'Feed the Brand'
     && embers.fed === 'true 20 1' && embers.full === 'false 1 Feed the Brand (dead)' && embers.none === 'false no button' && embers.back && embers.errs === 0, JSON.stringify(embers));
 
   await page.evaluate(() => { G.Save.write(); });

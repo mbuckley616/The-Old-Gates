@@ -6,6 +6,16 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Three verdicts of his taken up by the systems builder: the fall test, the charge that cannot be seen, the four-stud lock (2026-12-16 and 19; cards `looks/3312-drop`, `looks/3253-embers`, `looks/3261-lock-game`)
+**The question.** Each card asked whether what a session built is right: the fall test moved to the watchtower's wall
+(3312), the Warden's Brand running out of charge (3253) and the lock's own game (3261).
+
+Michael, on the fall test: **Looks right**, no note (2026-12-19, 19:23:17 UTC, a tap). It stands where Session 3312 put it.
+
+Michael, on the Brand's charge: **Not right.** "There is no way to tell how much charge is left, even in the inventory menu. Not ideal." (2026-12-16, 19:43:17 UTC) His "All as picked" of 15 Dec had the page say only "warm" or "cold", with no number and no mark; this note is later and replaces that. Built in Session 3319: a small bar under the flasks while a thing that holds a charge is in the hand, and on its page in the pack the same bar with the blows left of the whole ("25 / 60"). *The session's reading:* no new word is put on either; whether the count is wanted beside the bar is asked on the card (jump `brand`).
+
+Michael, on the lock: **Not right.** "Works fine, but it's not that hard to do the 4 stud lock. Window could be smaller / harder." (2026-12-16, 05:01:22 UTC) Built in Session 3319: the four-stud lock turns within 2.5 degrees either side of its angle, where it was 4. The other three are as they were. A first guess (any jump-in with `&lock=4`).
+
 ### Six things of the places builder's offered for his eyes (2026-12-18 and 19, places; cards `looks/3308-loft-swap`, `looks/3309-cap`, `looks/3310-falls-cliff`, `looks/3311-weather`, `looks/3313-wildlife`, `looks/3314-villagers`)
 **The question.** Each card asked whether what a session built is right: the chests swapped at the watchtower (3308),
 the cap's strap halved (3309), the falls cliff and its track made less square (3310), rain and mist (3311), hares,
