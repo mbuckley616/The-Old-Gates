@@ -4,6 +4,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Pending
 
+### Build the next area (the Deepwood road) from this map? (#2762, places, 2026-12-20)
+The region after the vale is drawn (Session 3326; `docs/regions/deepwood-road.md` and its map): west of the vale
+through the pass on its west road; Hearthwick and farmland in the south; a 90 m scarp; Droichead's bridge over An
+Dearg, Greywatch (the fort) and Thorngate; the Deepwood to the north, with the lesser gate under the Greenmeadow, a
+troll lair and the Standing Stones off the road; La Porte Grise on to Ironhaven. A: yes, as drawn (recommended:
+it uses the vale's west road as it is, and every name is the canon's). B: yes, with changes. C: redraw it (for
+example north of the vale, over the wall).
+
 ### The big jump: a safe landing, or land high or glide? (#2759, systems, 2026-12-20)
 The great jump is a prototype at two jump-ins (Session 3325). `?jump=leap`: a leap's own fall never hurts, the feet
 lit until the landing. `?jump=leap-bare`: the fall kills; land higher than you left, or glide. A: the safe landing
@@ -16,6 +24,13 @@ A: drop both (recommended: the leap goes higher and further than either and is s
 two other rewards, brought to him as a short list). B: keep the air dash only, at 100. C: keep both as planned.
 
 ## Answered
+
+### Six looks of the places builder's: jumps indoors, hoes, puddles, hares, the falls face, the wolves' den (2026-12-20, places; cards `looks/3315-indoor-jumps`, `3317-hoes`, `3317-puddles`, `3318-hares`, `3320-falls-face`, `3321-den`)
+**The question.** Do you stay inside wherever you jump (3315)? Do the hoes by the inn door look right, and the
+puddles like water (3317)? Can you spot the hares (3318)? Does the cliff over the falls path look like rock (3320)?
+Does the den feel like a cave, of the right size and darkness (3321)?
+**Michael:** *Looks right* on all six, tapped on the cards, 20 Dec 2026 (19:38 to 19:40 UTC), with no note.
+Each stands as built. Recorded by the places builder, Session 3326.
 
 ### The cliff that is a wall, the charge's bar and the four-stud lock (2026-12-20, systems; cards `looks/3312-cliff`, `looks/3319-charge`, `looks/3319-lock`)
 **The question.** Does a cliff stop you however often you jump at it (Session 3312)? Can the sword's charge be seen
