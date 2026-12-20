@@ -1,7 +1,7 @@
 // The vale's ground truth: heights, river, roads, masks. Data only; rendering reads it.
 // One unit is one metre. North is -z, east is +x. The sea and the river sit at y = 0.
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
-import { HOUSES, ORATORY, TORS, CELLAR } from './layout.js';
+import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN } from './layout.js';
 
 export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
 
@@ -334,6 +334,12 @@ function buildMasks() {
   stroke(way, 2.6, '#600000', 1.2); stroke(way, 1.3, '#8c0000', 0.8);
   // the tor on the crypt hill (world/build.js, `TOR`): no tree or strewn rock grows through it, and the ground round it is a little worn
   for (const t of TORS) disc(t.x, t.z, 13 - (t.skip || 0), '#300000', 4);   /* and the four dotted about the vale since Session 3302 */
+  /* the wolves' den (Session 3321): no tree or strewn rock through its hump, bare earth on its floor and trodden out from
+     its mouth to where the pack lies */
+  { const L = denLine(), side = (k, e) => [...L.map((q) => ({ x: q.x - q.tz * (q.w * k + e), z: q.z + q.tx * (q.w * k + e) })), ...L.slice().reverse().map((q) => ({ x: q.x + q.tz * (q.w * k + e), z: q.z - q.tx * (q.w * k + e) }))];
+    const fill = (pts, col, blur) => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.closePath(); g.fill(); };
+    fill(side(1, DEN.thick + 4), '#300000', 3); fill(side(1, 0.9), '#900000', 1);
+    stroke([L[0], { x: SITES.den.x + 1, z: SITES.den.z - 12 }, { x: SITES.den.x, z: SITES.den.z - 3 }], 4, '#500000', 2.5); }
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
   g.filter = 'none'; g.fillStyle = '#00ff00';
   for (const h of [...HOUSES, ORATORY]) if (h.room) { g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(-h.yaw); g.fillRect(-(h.w / 2 - 0.3), -(h.d / 2 - 0.3), h.w - 0.6, h.d - 0.6); g.restore(); }
