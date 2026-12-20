@@ -39,7 +39,7 @@ const DFN = 513, DFS = SIZE / (DFN - 1);
 let maskData = null;                     // RGBA bytes of mask A at 1 m: R road, G cobble, B crop
 export const MASK_N = 2048;
 export let maskCanvas = null;
-export let maskB = null;                 // 512² RGBA: R forest shade, G flowers, B wet
+export let maskB = null;                 // 512² RGBA: R forest shade, G flowers, B wet, A 1 less what hares graze (render/life.js)
 export const MASKB_N = 512;
 
 function buildRiverField() {

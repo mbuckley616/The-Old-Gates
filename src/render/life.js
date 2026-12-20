@@ -15,8 +15,8 @@ import { U, HEAD, FOG, lambert, mergeGeos, paint } from './shared.js';
 import { rng, lerp, smooth } from '../core/util.js';
 
 /* the numbers, each a first guess. A hare bolts at `fright` m from you (`creep` crouched), bounds `flee` m a hop
-   until it is `safe` m off, and is moved only within `near` m of the eye. */
-export const LIFE = { hares: 30, fright: 12, creep: 5.5, flee: 2.1, safe: 36, near: 240, fish: 48, leap: 7 };
+   until it is `safe` m off, and is moved only within `near` m of the eye. The grass is cropped `lawn` m round each one's home. */
+export const LIFE = { lawn: 9, hares: 30, fright: 12, creep: 5.5, flee: 2.1, safe: 36, near: 240, fish: 48, leap: 7 };
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 
@@ -27,7 +27,7 @@ function blob(rx, ry, rz, x, y, z, hex, ws = 8, hs = 6, rot = 0) {
   return paint(g, hex);
 }
 function hareGeo() {
-  const coat = 0x5e4b37, dark = 0x2a221a;
+  const coat = 0x8a6840, dark = 0x2a221a;   // a brown hare's tawny, lighter than the grass it sits in (Session 3318; 0x5e4b37 was a dark speck)
   const ear = (s) => {
     const g = new THREE.CylinderGeometry(0.008, 0.02, 0.15, 5), t = new THREE.ConeGeometry(0.009, 0.03, 5);
     g.deleteAttribute('uv'); t.deleteAttribute('uv'); paint(g, coat); paint(t, dark); t.translate(0, 0.085, 0);
@@ -110,7 +110,7 @@ void main(){
   gl_FragColor = vec4(applyFog(col, vW), 1.0);
 }`;
 // a few hares are always where a jump can show them: the meadow on An Dearg's north bank below the bridge (`hares`)
-export const WARRENS = [{ x: 204, z: 106, n: 4 }];
+export const WARRENS = [{ x: 214, z: 89, n: 4 }];   // on the level top of the bank, in view of the jump (Session 3318; on its far brow before)
 // the flocks: where, how high, how wide, how many, what kind (each a first guess)
 const FLOCKS = [
   { x: -40, z: 150, y: 38, r: 34, n: 11, kind: 0 },     // rooks over Ashenmoor
@@ -128,11 +128,15 @@ export class Life {
     const R = rng('life:3313');
     // -- hares
     this.hares = [];
-    const add = (x, z, k) => this.hares.push({ x, z, y: Land.heightAt(x, z), yaw: R.range(0, 6.283), home: { x, z }, mode: 'sit', t: R.range(0, 6), hop: null, left: 0, pitch: 0, size: R.range(1.12, 1.32), R: rng('life:hare:' + k) });
+    const add = (x, z, k) => this.hares.push({ x, z, y: Land.heightAt(x, z), yaw: R.range(0, 6.283), home: { x, z }, mode: 'sit', t: R.range(0, 6), hop: null, left: 0, pitch: 0, size: R.range(1.2, 1.4), R: rng('life:hare:' + k) });
     for (const w of WARRENS) for (let j = 0; j < w.n; j++) { const x = w.x + R.range(-5, 5), z = w.z + R.range(-5, 5); if (open(x, z)) add(x, z, this.hares.length); }
-    for (let k = this.hares.length, tries = 0; k < LIFE.hares && tries < 6000; tries++) {
+    // every other group within sight of a road, where a walker will meet it (Session 3318)
+    const roads = Object.values(Land.ROADS), byRoad = (x, z) => { let d = 1e9; for (const r of roads) for (const q of r) d = Math.min(d, Math.hypot(x - q.x, z - q.z)); return d; };
+    for (let k = this.hares.length, g = 0, tries = 0; k < LIFE.hares && tries < 6000; tries++) {
       const x = R.range(-620, 620), z = R.range(-360, 600);
       if (!open(x, z)) continue;
+      if (g % 2 === 0) { const d = byRoad(x, z); if (d < 16 || d > 40) continue; }
+      g++;
       // in twos and threes, about one spot of open ground
       const n = Math.min(LIFE.hares - k, R.int(1, 3));
       for (let j = 0; j < n; j++) {
@@ -141,6 +145,7 @@ export class Life {
         add(hx, hz, k); k++;
       }
     }
+    this.graze();
     this.hareMesh = new THREE.InstancedMesh(hareGeo(), lambert({ vertexColors: true }, { key: 'hare' }), this.hares.length);
     this.hareMesh.castShadow = true; this.hareMesh.frustumCulled = false; this.hareMesh.name = 'hares';
     this.hares.forEach((h, i) => { this.hareMesh.setColorAt(i, _c.setScalar(R.range(0.82, 1.1))); this.pose(h, i); });
@@ -189,6 +194,22 @@ export class Life {
     scene.add(this.birds);
   }
 
+  // hares crop the grass short round where they live: mask B's alpha, which the grass reads (render/grass.js)
+  graze() {
+    const M = Land.maskB, n = Land.MASKB_N, cell = Land.SIZE / n, r = LIFE.lawn;
+    if (!M) return;
+    for (const h of this.hares) {
+      const i0 = Math.floor((h.home.x - r + Land.HALF) / cell), i1 = Math.ceil((h.home.x + r + Land.HALF) / cell);
+      const j0 = Math.floor((h.home.z - r + Land.HALF) / cell), j1 = Math.ceil((h.home.z + r + Land.HALF) / cell);
+      for (let j = Math.max(0, j0); j <= Math.min(n - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(n - 1, i1); i++) {
+        const x = (i + 0.5) * cell - Land.HALF, z = (j + 0.5) * cell - Land.HALF, d = Math.hypot(x - h.home.x, z - h.home.z);
+        const k = (j * n + i) * 4 + 3, a = 255 * (1 - 0.9 * smooth(r, r * 0.45, d));
+        M[k] = Math.min(M[k], a);
+      }
+    }
+    if (U.maskB.value) U.maskB.value.needsUpdate = true;
+  }
+
   // where a hare is drawn, from its place, its hop and its pitch
   pose(h, i) {
     let y = h.y, pitch = h.pitch;
@@ -196,6 +217,7 @@ export class Life {
       const s = h.hop.s, up = h.mode === 'flee' ? 0.38 : 0.13;
       y += Math.sin(Math.PI * s) * up; pitch = Math.cos(Math.PI * s) * (h.mode === 'flee' ? 0.4 : 0.22);
     }
+    if (!h.hop && pitch > 0) y -= Math.sin(pitch) * 0.14 * h.size;      // sat up, the forefeet stay on the ground and the haunches settle
     _e.set(pitch, h.yaw, 0); _q.setFromEuler(_e); _p.set(h.x, y, h.z); _s.setScalar(h.size);
     this.hareMesh.setMatrixAt(i, _m.compose(_p, _q, _s));
   }
@@ -247,7 +269,7 @@ export class Life {
           }
         }
       }
-      if (h.mode === 'sit' && pd < fright * 2.2 && !h.hop) h.pitch = 0.2;      // sat up, ears high, watching you
+      if (h.mode === 'sit' && pd < fright * 2.2 && !h.hop) h.pitch = 0.5;      // sat right up, ears high, watching you (0.2 before Session 3318)
       this.pose(h, i);
     }
     this.hareMesh.instanceMatrix.needsUpdate = true;

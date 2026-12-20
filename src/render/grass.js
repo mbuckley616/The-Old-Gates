@@ -35,7 +35,8 @@ ok *= smoothstep(0.5, 0.22, mA.r + mA.g * 1.4 + (aCell.w - 0.5) * 0.3);
 ok *= smoothstep(0.76, 0.88, ny) * smoothstep(0.35, 1.1, gh) * smoothstep(215.0, 150.0, gh);
 ok *= 1.0 - mB.r * 0.55 * step(0.35, aCell.z);
 float crop = mA.b;
-float hgt = uGH * (0.5 + 0.9 * aCell.z) * (0.7 + 0.6 * n2) * mix(1.0, 2.2, crop) * ok;
+float hgt = uGH * (0.5 + 0.9 * aCell.z) * (0.7 + 0.6 * n2) * mix(1.0, 2.2, crop) * ok
+  * mix(1.0, 0.32, 1.0 - mB.a);   // cropped short where hares graze (mask B's alpha, written by render/life.js; Session 3318)
 float wid = uGW * (0.75 + 0.5 * aCell.w) * mix(1.0, 0.75, crop);
 float ang = aCell.z * 43.0 + aCell.w * 17.0;
 vec2 face = vec2(cos(ang), sin(ang));
