@@ -100,7 +100,7 @@ function porch(where) {
   const F = G.built.fronts;
   if (F[where]) { const f = F[where], rm = HOUSES.find((h) => h.id === where)?.room; return { way: [XZ(f.out), XZ(f.at)], hide: !rm, yaw: f.yaw + Math.PI }; }
   let w = WORK[where]; if (!w) return null;
-  if (w.room) { const f = F[w.room]; return { way: [XZ(f.out), XZ(f.at), XZ(f.in), ...(w.via || []), w], yaw: w.yaw }; }
+  if (w.room) { const f = F[w.room]; return { way: [XZ(f.out), XZ(f.at), XZ(f.in), ...(w.via || []), w], yaw: w.yaw, room: w.room, door: XZ(f.at) }; }
   if (w.field !== undefined) {
     /* the gap in a field's north wall is 0.42 to 0.5 of the way along it (world/build.js): out before it, in past it */
     const q = FIELDS[w.field], c = Math.cos(q.rot), sn = Math.sin(q.rot), L = (lx, lz) => ({ x: q.x + lx * c + lz * sn, z: q.z - lx * sn + lz * c }), gx = -q.hx * 0.08;
@@ -116,7 +116,9 @@ function route(from, to) {
   pts.push(...b);
   const way = [pts[0]]; for (const q of pts) { const l = way[way.length - 1]; if (Math.hypot(q.x - l.x, q.z - l.z) > 0.3) way.push(q); }
   const len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z));
-  return { way, len, total: len[len.length - 1], hide: B.hide, from: A.hide, yaw: B.yaw };
+  /* how far along the way its door is passed, into a room at the end or out of one at the start */
+  const past = (d) => { let k = 0, bd = 1e9; way.forEach((q, j) => { const e = Math.hypot(q.x - d.x, q.z - d.z); if (e < bd) { bd = e; k = j; } }); return len[k]; };
+  return { way, len, total: len[len.length - 1], hide: B.hide, from: A.hide, yaw: B.yaw, room: B.room || A.room || null, inAt: B.door ? past(B.door) : null, outAt: A.door ? past(A.door) : null };
 }
 const TOWN_SKIN = [0xc9966f, 0xb88660, 0xd0a482, 0xa8784f, 0xc49470], TOWN_HAIR = [0x2a1c14, 0x5a3a1e, 0x8a5a2a, 0x3a2a1a, 0x9a7a4a];
 const TOWN_CLOTH = [0x8a7a64, 0xb0a484, 0xc8bea4, 0x7a6a54], TOWN_LEGS = [0x3a3026, 0x2e2a26, 0x4a3c2a];
@@ -134,6 +136,9 @@ export class Townsfolk extends Actor {
     this.o = o; this.old = !!o.old; this.title = ''; this.turns = rng('walk:town:' + i);
     this.rig = buildHuman(townLook(i, o)); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: this.turns });
     if (o.tool) this.anim.hold(heldItem(o.tool), null);
+    /* a tool is not carried indoors: it is left leaning on the wall by the door, each hand's a little along from the last
+       (the critic's note of 19 Dec: two field hands wore their hoes in the inn all evening; Session 3317) */
+    this.slot = TOWN.slice(0, i).filter((t) => t.tool).length; this.leant = null;
     /* each leg of the day: [leaves at, the way]. The first leaves from where the last left for */
     const D = o.day; this.legs = D.map((d, k) => ({ at: d[0], to: d[1], gesture: d[2] || null, r: route(D[(k + D.length - 1) % D.length][1], d[1]) }));
     this.inside = false; this.rig.root.visible = false; G.scene.add(this.rig.root);
@@ -142,18 +147,20 @@ export class Townsfolk extends Actor {
   place(hour) {
     const L = this.legs; let k = L.length - 1; for (let j = 0; j < L.length; j++) if (L[j].at <= hour) k = j;
     const g = L[k], secs = ((hour - g.at + 24) % 24) * 100, m = secs * (this.old ? PACE_OLD : PACE), r = g.r;
-    if (m >= r.total) { const q = r.way[r.way.length - 1]; return { x: q.x, z: q.z, yaw: r.yaw, there: true, hide: r.hide, gesture: g.gesture, leg: g }; }
+    const indoors = (r.inAt !== null && m >= r.inAt) || (r.outAt !== null && m < r.outAt);
+    if (m >= r.total) { const q = r.way[r.way.length - 1]; return { x: q.x, z: q.z, yaw: r.yaw, there: true, hide: r.hide, gesture: g.gesture, leg: g, indoors }; }
     let i = 1; while (i < r.len.length - 1 && r.len[i] < m) i++;
     const a = r.way[i - 1], b = r.way[i], t = (m - r.len[i - 1]) / Math.max(1e-6, r.len[i] - r.len[i - 1]);
     /* the first metre from a door with no room behind it is still indoors */
-    return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw: Math.atan2(-(b.x - a.x), -(b.z - a.z)), there: false, hide: r.from && m < 0.6, leg: g };
+    return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw: Math.atan2(-(b.x - a.x), -(b.z - a.z)), there: false, hide: r.from && m < 0.6, leg: g, indoors };
   }
   update(dt) {
     const p = G.player, q = this.place(G.sky.hour), pos = this.pos;
     const was = { x: pos.x, z: pos.z }; pos.x = q.x; pos.z = q.z;
     const moved = Math.hypot(pos.x - was.x, pos.z - was.z), jumped = moved > 3;
     const d = this.dist(p), near = this.zone === G.zone && !q.hide && d < 130;
-    this.rig.root.visible = near; this.inside = q.hide; if (!near) { this.yaw = q.yaw; return; }
+    this.rig.root.visible = near; this.inside = q.hide; this.leave(q.indoors ? q.leg.r.room : null);
+    if (!near) { this.yaw = q.yaw; return; }
     const z = Zones.vale; pos.y = z.groundAt(pos.x, pos.z, heightAt(pos.x, pos.z) + 1.2);
     let look = null, gesture = q.there ? q.gesture : null, vx = 0, vz = 0;
     /* the walk's speed is the way's (a step of the clock larger than a stride is a jump, not a run) */
@@ -171,6 +178,23 @@ export class Townsfolk extends Actor {
     this.anim.update(dt, s);
   }
 }
+/* a tool set down outside a room's door while its owner is in: stood on its handle's end, its blade up against the wall */
+Townsfolk.prototype.leave = function (room) {
+  const it = this.anim.item; if (!it) return;
+  it.visible = !room;
+  if (!room) { if (this.leant) this.leant.visible = false; return; }
+  if (!this.leant) { this.leant = heldItem(this.o.tool); this.leant.visible = false; G.scene.add(this.leant); }
+  const f = G.built.fronts[room], L = this.leant;
+  if (L.userData.room !== room) {
+    const ux = f.out[0] - f.at[0], uz = f.out[1] - f.at[1], ul = Math.hypot(ux, uz) || 1, ox = ux / ul, oz = uz / ul, sx = -oz, sz = ox;
+    /* the wall's face is 0.1 m out from the door's sill; the haft's foot 0.42 m out from it, its top on the wall at 1.4 m */
+    const side = 1.05 + 0.34 * this.slot, wx = f.at[0] + ox * 0.1 + sx * side, wz = f.at[1] + oz * 0.1 + sz * side;
+    const fx = wx + ox * 0.42, fz = wz + oz * 0.42, fy = Zones.vale.groundAt(fx, fz, heightAt(fx, fz) + 1.2), top = new THREE.Vector3(wx + ox * 0.04, fy + 1.4, wz + oz * 0.04);
+    const foot = new THREE.Vector3(fx, fy, fz), dir = top.clone().sub(foot).normalize();
+    L.position.copy(foot).addScaledVector(dir, 0.2); L.up.set(-ox, 0, -oz); L.lookAt(L.position.clone().sub(dir)); L.userData.room = room;
+  }
+  L.visible = G.zone === 'vale' && Math.hypot(L.position.x - G.player.pos.x, L.position.z - G.player.pos.z) < 130;
+};
 export function spawnFolk() {
   for (const id in FOLK) { const f = new Folk(id, FOLK[id]); G.folk.push(f); G.actors.push(f); }
   /* the townsfolk are not among `G.folk`: they have no lines yet, so nobody offers to talk to them */

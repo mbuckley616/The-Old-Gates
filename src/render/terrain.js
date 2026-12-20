@@ -147,8 +147,12 @@ ${HOLE}
     float bare = clamp(mA.r + mA.g, 0.0, 1.0);
     diffuseColor.rgb *= 1.0 - uWet * (0.26 + 0.22 * bare);
     float pn = texture2D(noiseTex, vWPos.xz * 0.11).g * 0.7 + texture2D(noiseTex, vWPos.xz * 0.43).r * 0.3;
-    pud = smoothstep(0.68, 0.8, pn + bare * 0.12 - (1.0 - uWet) * 0.25) * smoothstep(0.35, 0.65, bare) * smoothstep(0.985, 0.996, nGeo.y);
-    diffuseColor.rgb *= 1.0 - pud * 0.6;
+    /* the water's edge is soft and the ground about it darker, soaked; the water itself darker still, nearly black where you
+       look down into it (Session 3317: pale blots with hard edges, lit brighter than the road at every angle, read as snow) */
+    float pw = pn + bare * 0.12 - (1.0 - uWet) * 0.25, pflat = smoothstep(0.35, 0.65, bare) * smoothstep(0.985, 0.996, nGeo.y);
+    pud = smoothstep(0.7, 0.86, pw) * pflat;
+    diffuseColor.rgb *= 1.0 - smoothstep(0.6, 0.74, pw) * pflat * uWet * 0.3;
+    diffuseColor.rgb *= 1.0 - pud * 0.72;
   }
 `;
 const FNORMAL = /* glsl */`normal = normalize((viewMatrix * vec4(nrmW, 0.0)).xyz);`;
@@ -156,11 +160,15 @@ const FNORMAL = /* glsl */`normal = normalize((viewMatrix * vec4(nrmW, 0.0)).xyz
 const FLIGHT = /* glsl */`
 if (pud > 0.0) {
   vec3 Vp = normalize(cameraPosition - vWPos);
-  float fr = 0.04 + 0.96 * pow(1.0 - max(Vp.y, 0.0), 5.0);
+  /* water's own Fresnel, with no floor: looked down into, a puddle shows its dark bottom; only at a low glance does it take
+     the light of the sky low over the land (the haze's colour, darker than the sky overhead), broken by the rain on it */
+  float fr = 0.02 + 0.98 * pow(1.0 - max(Vp.y, 0.0), 5.0);
   vec2 cell = floor(vWPos.xz * 2.5), fc = fract(vWPos.xz * 2.5) - 0.5;
   float ph = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
   float rr = fract(uTime * 1.3 + ph), ring = smoothstep(0.05, 0.0, abs(length(fc) - rr * 0.45)) * (1.0 - rr) * uRain;
-  outgoingLight = mix(outgoingLight, uSkyColor * 0.95 + uSunColor * 0.03, clamp(pud * (fr * 0.6 + 0.1) + ring * pud * 0.5, 0.0, 1.0) * 0.6);
+  float brk = 0.75 + 0.25 * texture2D(noiseTex, vWPos.xz * 0.9 + vec2(0.0, uTime * 0.05)).r;
+  vec3 refl = mix(uFogColor, uSkyColor, 0.3) * 0.62 * brk + uSunColor * 0.02;
+  outgoingLight = mix(outgoingLight, refl, clamp(pud * fr * 0.55 + ring * pud * 0.25, 0.0, 1.0));
 }
 `;
 
