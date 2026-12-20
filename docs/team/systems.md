@@ -8,6 +8,9 @@ builder's prompt and show it to you to read?").** Five things changed, listed un
 sentences were put to him word for word. Asked "Shall I switch the systems builder on with this prompt, once a day
 at 3:20 am?", he said: "Yes" (`docs/decisions.md`).
 
+**Three times a day since 20 Dec 2026 (Session 3324):** 3:20 am, 12:20 pm and 8:20 pm his time, at his word
+("Yes to all 3!!", `docs/decisions.md`). The prompt is unchanged.
+
 **Where it stands (Session 3299).** The prompt below is in a new routine, "Old Gates — systems builder (17 Dec
 prompt)" (`trig_01DfRipXLtJC2E7G76DPfAkW`), daily at 3:20 am his time: after the places builder's 1 am run and well
 before the critic's at 11, which plays what it built. **Switched on, 18 Dec 2026 (Session 3306):** he added the repository and Slack on its page, a second test run

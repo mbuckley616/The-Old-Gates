@@ -6,6 +6,33 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The glide and the great jump are magic: where they come from, and what they should feel like (2026-12-20, local, in chat)
+**The question.** Asked how the glide and big jumps fit the game, he was told the plan of record: the glide as two
+words of magic first got in the vale (backlog 2.5), and a double jump and an air dash as perks of Acrobatics at 75
+and 100 (2.8).
+**Michael:** "Glide and Superjump I envisioned as magical abilities, not necessarily just perks from Acrobatics. Could
+you pose this as a question to the writing team maybe? Should they be tied to the gates? I'm not sure exactly how it
+would mesh with the magic system, but I really want them. For the superjump - it's not just a double-jump. It would
+be the ability to jump 200-300 feet in the air. It should require magic, and the magic used in charging the jump
+would influence the height of the jump. Mechanics and gameplay wise, I would want it to feel like the Spiderman 2
+(Xbox / PS2 / Gamecube version) game's charged jump ability." And, added at once: "those abilities should make you
+feel god-like, and bring you to feeling closer to Varek in terms of power as you progress."
+What that settles: the great jump is magic, charged by holding, and the magic spent in the charge sets its height,
+to 60 to 90 m at its greatest (his 200 to 300 feet); both powers grow through the game, toward what Varek can do.
+What it leaves open, and with whom: where each is got and whether the gates give them, to the writers' room, as its
+next question (`docs/team/writers-room.md`); whether the double jump and the air dash stay as Acrobatics' perks beside
+the great jump, what it costs, and how you come down from 90 m, to the systems builder to try and ask (backlog 2.8).
+That game is named for how a charged jump feels in the hand, and nothing else of it is taken.
+
+### More movement: the systems builder three times a day, the Deepwood road drawn, the glide to the writers (2026-12-20, local, in chat)
+**The question.** He asked whether anything was being worked on: "I don't feel like ive seen a lot of movement the
+last few days." Sixteen sessions had landed in two days, most of them small touches to the vale. Three things were
+offered for more: run the systems builder three times a day; have the Deepwood road's map drawn for him to react
+to, nothing built until he approves it; ask the writers' room where and how the glide is learnt.
+**Michael:** "Yes to all 3!!"
+Done from it, Session 3324: the systems builder's routine runs at 3:20 am, 12:20 pm and 8:20 pm his time; backlog
+4.2 is the places builder's to take now, ahead of stage 4, as a drawing only; the writers' next question is set.
+
 ### The off hand in a sword blow, and the shield turning to face (2026-12-18, local; card `looks/3307-offhand`)
 **The question.** Do the off hand and the shield look right now? (Session 3307: the empty hand kept low by the hip
 through a blow, and a shield whose face turns toward the enemy as it is raised.)
