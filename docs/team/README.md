@@ -87,6 +87,10 @@ more speed; `docs/decisions.md`). It ran three times a day from 9 Dec (his "Yes,
 clean). That changes his 3A for the places builder only; the critic stays once a day at 11:00, and
 the systems builder's hour is as proposed for when it is switched on.
 
+**The systems builder runs three times a day since 20 Dec 2026**, at 3:20 am, 12:20 pm and 8:20 pm his time (his
+"Yes to all 3!!", when he said he had not seen much movement; `docs/decisions.md`, Session 3324). What follows was the
+plan before that.
+
 After a week, at his word and if the prompts have held, the systems builder would get a second run in the late afternoon
 (18:30 proposed), which would build from an answer the day it is given. The old game's builders ran every three hours.
 
