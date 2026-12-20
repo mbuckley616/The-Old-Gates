@@ -61,6 +61,10 @@ function oneShort() { blooded(); give('wood_axe', 1, true); S.c.marks = levelCos
 
 // the glide, a prototype (Session 3156): a jump-in is the only way to have it, with the magicka named
 function glider(mp) { blooded(); S.c.glide = true; S.c.bonus.mp = mp - 40; }
+// the great jump, a prototype (Session 3325): had only from a jump-in, as the glide is. `how` is how it is come down
+// from, 'soft' or 'bare' (LEAP, actors/player.js); the foot of the falls, with the ledge 58 m overhead and the pool beside
+function leaper(how, mp, glide) { blooded(); S.c.leap = how; S.c.bonus.mp = mp - 40; if (glide) S.c.glide = true; }
+const LEAP_AT = [-80, -392, 0];
 const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
@@ -255,6 +259,12 @@ export const JUMPS = {
     at: [-118, -448, Math.PI], setup() { glider(200); } },
   'glide-new': { name: 'The glide, new', what: 'A prototype. The crypt hill, with a new character’s magicka: nine seconds of glide and a long way down. Let go to drop, and catch yourself before the ground.', hour: 7.2, say: GLIDE_SAY,
     at: [PLACES.spawn.x, PLACES.spawn.z - 8, 0], setup() { glider(40); } },
+  leap: { name: 'The great jump, a safe landing', what: 'A prototype. The foot of the falls, a ledge 58 m overhead. Hold jump to gather the leap, let go to fly; the longer the hold, the more magicka and the higher, to 80 m. Steer in the air. Your feet are lit until you land, and this jump’s own fall does not hurt.', hour: 10.5,
+    say: 'Hold jump to gather a leap, let go to fly, and steer in the air. A tap is the plain jump. This leap’s own fall does not hurt.',
+    at: LEAP_AT, setup() { leaper('soft', 160); } },
+  'leap-bare': { name: 'The great jump, no safety', what: 'A prototype. The same place and the same jump, but the fall hurts as any fall does: land on the ledge above, or hold jump in the air to glide down. Magicka pays for both.', hour: 10.5,
+    say: 'Hold jump to gather a leap, let go to fly. The fall will kill: land high, or hold jump in the air to glide.',
+    at: LEAP_AT, setup() { leaper('bare', 240, true); } },
 };
 for (const k in JUMPS) JUMPS[k].id = k;
 

@@ -309,6 +309,8 @@ export function recalc(look) {
   p.flaskMax = 3 + (flag('flask4') ? 1 : 0);
   /* the glide is a prototype: no ordinary game sets this, only a jump-in (game/jumps.js) */
   p.canGlide = !!c.glide;
+  /* and so is the great jump: 'soft' or 'bare', by how it is come down from (LEAP, actors/player.js) */
+  p.canLeap = c.leap || null;
   if (look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
     p.base = { ...p.plain, ...bodyOf(c.look) };
