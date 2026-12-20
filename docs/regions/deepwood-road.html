@@ -1,0 +1,194 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="../../ui.css">
+<style>
+html,body{margin:0;background:#e0c994}
+svg{display:block}
+text{font-family:'IM Fell English',serif;fill:#2e1c0c}
+.sc{font-family:'IM Fell English SC',serif}
+.it{font-style:italic}
+</style>
+<body>
+<svg id="m" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+/* The Deepwood road, drawn (Session 3326). Region coordinates in metres: 2048 m square about the origin, north is -z, as the vale's. */
+const W = 1700, H = 1500, M = 70, S = 1180 / 2048;            // map 1180 px square at left; the legend to the right
+const px = (x) => M + (x + 1024) * S, py = (z) => M + 60 + (z + 1024) * S;
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const svg = document.getElementById('m'); svg.setAttribute('width', W); svg.setAttribute('height', H);
+let out = '';
+const add = (s) => (out += s);
+const P = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + px(p[0]).toFixed(1) + ' ' + py(p[1]).toFixed(1)).join(' ');
+/* a smooth line through points (Catmull-Rom to Bezier) */
+const C = (pts) => { let d = `M${px(pts[0][0])} ${py(pts[0][1])}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+  const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+  d += ` C${px(c1[0])} ${py(c1[1])} ${px(c2[0])} ${py(c2[1])} ${px(p2[0])} ${py(p2[1])}`; } return d; };
+const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+const dSeg = (x, z, pts) => { let b = 1e9; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); b = Math.min(b, Math.hypot(x - ax - t * dx, z - az - t * dz)); } return b; };
+
+/* ---- the land ---- */
+const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
+const BROOK = [[250, 30], [262, 120], [300, 230], [310, 330], [290, 420], [330, 560], [300, 760], [340, 1024]];
+const ROAD = [[1024, 360], [880, 372], [720, 392], [560, 402], [420, 392], [300, 380], [214, 320], [170, 230], [150, 150], [110, 92], [190, 52], [90, 10], [40, -60], [10, -140], [-30, -200], [-90, -260], [-140, -340], [-170, -430], [-150, -520], [-60, -600], [80, -680], [240, -760], [400, -850], [540, -930], [620, -970], [680, -1024]];
+const GREY_PATH = [[-120, -320], [-210, -322], [-290, -330]];
+const MEADOW_PATH = [[220, 330], [330, 250], [420, 180]];
+const LAIR_PATH = [[-130, -470], [-330, -500], [-520, -540], [-690, -560]];
+/* the scarp: the step up from the farmland to the wood, about 90 m */
+const SCARP = [[-1024, 90], [-820, 60], [-600, 80], [-380, 40], [-160, 60], [40, 40], [250, 30], [470, 10], [700, -30], [880, -60], [1024, -80]];
+const WOOD = [[-1024, -1024], [1024, -1024], [1024, -520], [820, -500], [600, -470], [300, -420], [100, -330], [-60, -290], [-250, -260], [-480, -240], [-700, -330], [-880, -340], [-1024, -310]];
+const OPENWOOD = [[-1024, -300], [-700, -320], [-480, -230], [-250, -250], [-60, -280], [100, -320], [300, -410], [600, -460], [1024, -510], [1024, -80], [880, -60], [700, -30], [470, 10], [250, 30], [40, 40], [-160, 60], [-380, 40], [-600, 80], [-820, 60], [-1024, 90]];
+const WESTMTN = [[-1024, -1024], [-860, -1024], [-820, -700], [-860, -420], [-900, -200], [-880, 200], [-900, 600], [-860, 1024], [-1024, 1024]];
+const VALEHILLS = [[880, 1024], [900, 700], [860, 470], [900, 420], [1024, 420], [1024, 300], [900, 300], [860, 160], [880, -60], [860, -300], [880, -520], [960, -1024], [1024, -1024], [1024, 1024]];
+const MEADOW = [[340, 120], [480, 90], [560, 150], [540, 250], [420, 270], [330, 210]];
+const FIELDS = [[[330, 430], [470, 440], [460, 520], [320, 500]], [[160, 420], [260, 440], [250, 540], [140, 520]], [[420, 300], [560, 320], [540, 380], [410, 360]], [[360, 560], [500, 580], [470, 680], [340, 650]], [[120, 560], [240, 580], [230, 680], [100, 660]], [[600, 450], [740, 460], [730, 560], [590, 540]]];
+
+/* parchment */
+add(`<defs><radialGradient id="pg" cx="45%" cy="45%" r="75%"><stop offset="0" stop-color="#efe0b8"/><stop offset=".7" stop-color="#e2c992"/><stop offset="1" stop-color="#c49e60"/></radialGradient>
+<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="7" stroke="#6b5232" stroke-width="1" opacity=".35"/></pattern>
+<pattern id="crop" width="6" height="6" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="6" y2="3" stroke="#8a7a3a" stroke-width="1.2" opacity=".55"/></pattern></defs>`);
+add(`<rect width="${W}" height="${H}" fill="url(#pg)"/>`);
+const x0 = px(-1024), y0 = py(-1024), sz = 2048 * S;
+add(`<rect x="${x0}" y="${y0}" width="${sz}" height="${sz}" fill="#e6d3a3" stroke="#5a4128" stroke-width="3"/>`);
+add(`<clipPath id="cl"><rect x="${x0}" y="${y0}" width="${sz}" height="${sz}"/></clipPath><g clip-path="url(#cl)">`);
+/* tones: farmland pale gold, open wood a little greener, the deep wood darker */
+add(`<path d="${P(OPENWOOD)}Z" fill="#d7cf9c"/>`);
+add(`<path d="${P(WOOD)}Z" fill="#bfc08a"/>`);
+add(`<path d="${P(VALEHILLS)}Z" fill="#cdb98a"/>`);
+for (const f of FIELDS) add(`<path d="${P(f)}Z" fill="url(#crop)" stroke="#8a7050" stroke-width="1.2" stroke-dasharray="2 2"/>`);
+add(`<path d="${P(MEADOW)}Z" fill="#cfd59a" stroke="#6f7a3a" stroke-width="1.5" stroke-dasharray="4 3"/>`);
+/* mountains: little ridged peaks with shading on the east side */
+const peak = (x, z, s) => { const X = px(x), Y = py(z), w = s * 0.9, h = s; add(`<path d="M${X - w} ${Y} L${X} ${Y - h} L${X + w} ${Y} Z" fill="#e8d8ac" stroke="#4e3a22" stroke-width="1.3"/><path d="M${X} ${Y - h} L${X + w} ${Y} L${X + w * 0.15} ${Y} Z" fill="#8a7050" opacity=".55"/>`); };
+const pk = []; for (let i = 0; i < 2600; i++) { const x = -1024 + rnd() * 2048, z = -1024 + rnd() * 2048; if (inPoly(x, z, WESTMTN)) pk.push([x, z, 13 + rnd() * 9]); else if (inPoly(x, z, VALEHILLS) && dSeg(x, z, ROAD) > 50) pk.push([x, z, 9 + rnd() * 7]); }
+/* the scarp as hachures down its face */
+const scarpLine = () => { for (let i = 0; i < SCARP.length - 1; i++) { const [ax, az] = SCARP[i], [bx, bz] = SCARP[i + 1]; const L = Math.hypot(bx - ax, bz - az), n = Math.floor(L / 14);
+  for (let k = 0; k < n; k++) { const t = k / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (dSeg(x, z, ROAD) < 40) continue; const l = 22 + rnd() * 16; add(`<line x1="${px(x)}" y1="${py(z)}" x2="${px(x)}" y2="${py(z + l)}" stroke="#5a4128" stroke-width="1.3" opacity=".7"/>`); } }
+  add(`<path d="${C(SCARP)}" fill="none" stroke="#4e3a22" stroke-width="2.2"/>`); };
+scarpLine();
+/* trees: round-topped in the farm copses and open wood, pointed and close in the deep wood */
+const trees = [];
+for (let i = 0; i < 9000; i++) { const x = -1024 + rnd() * 2048, z = -1024 + rnd() * 2048;
+  if (inPoly(x, z, WESTMTN) || inPoly(x, z, VALEHILLS) || inPoly(x, z, MEADOW)) continue;
+  if (dSeg(x, z, ROAD) < 26 || dSeg(x, z, DEARG) < 30 || dSeg(x, z, GREY_PATH) < 14 || dSeg(x, z, LAIR_PATH) < 14 || dSeg(x, z, MEADOW_PATH) < 12) continue;
+  if (Math.hypot(x - 300, z - 390) < 120 || Math.hypot(x + 40, z + 200) < 70 || Math.hypot(x + 165, z + 430) < 60 || Math.hypot(x + 300, z + 330) < 60 || Math.hypot(x + 520, z + 720) < 50 || Math.hypot(x - 450, z - 180) < 50) continue;
+  let kind = null;
+  if (inPoly(x, z, WOOD)) { if (rnd() < 0.92) kind = 'pine'; }
+  else if (inPoly(x, z, OPENWOOD)) { if (rnd() < 0.42) kind = 'oak'; }
+  else { const copse = Math.sin(x * 0.013) * Math.cos(z * 0.011 + 1.3) > 0.55; if (copse ? rnd() < 0.5 : rnd() < 0.03) kind = 'oak'; }
+  if (FIELDS.some((f) => inPoly(x, z, f))) kind = null;
+  if (kind) trees.push([x, z, kind]); }
+for (const p of [...pk.map((q) => [q[0], q[1], 'pk', q[2]]), ...trees].sort((a, b) => a[1] - b[1])) {
+  if (p[2] === 'pk') { peak(p[0], p[1], p[3]); continue; }
+  const X = px(p[0]), Y = py(p[1]);
+  if (p[2] === 'pine') add(`<path d="M${X - 4.2} ${Y} L${X} ${Y - 11} L${X + 4.2} ${Y} Z" fill="#6f7a44" stroke="#3c3a1c" stroke-width=".8"/>`);
+  else add(`<circle cx="${X}" cy="${Y - 4}" r="4.6" fill="#9aa25a" stroke="#4a4a22" stroke-width=".8"/><line x1="${X}" y1="${Y}" x2="${X}" y2="${Y + 2.5}" stroke="#4a4a22"/>`); }
+/* water */
+add(`<path d="${C(DEARG)}" fill="none" stroke="#e6d3a3" stroke-width="15"/><path d="${C(DEARG)}" fill="none" stroke="#5b7f96" stroke-width="8"/>`);
+add(`<path d="${C(BROOK)}" fill="none" stroke="#6c8fa4" stroke-width="3"/>`);
+/* roads and paths */
+add(`<path d="${C(ROAD)}" fill="none" stroke="#e9d9ad" stroke-width="9"/><path d="${C(ROAD)}" fill="none" stroke="#7a1f10" stroke-width="3.6"/>`);
+for (const pth of [GREY_PATH, MEADOW_PATH, LAIR_PATH]) add(`<path d="${C(pth)}" fill="none" stroke="#7a1f10" stroke-width="2" stroke-dasharray="5 4"/>`);
+add(`</g>`);
+
+/* ---- the places ---- */
+const dot = (x, z, n) => { const X = px(x), Y = py(z); add(`<circle cx="${X}" cy="${Y}" r="15" fill="#f3e6c2" stroke="#7a1f10" stroke-width="2.4"/><text x="${X}" y="${Y + 6}" text-anchor="middle" class="sc" font-size="18" style="fill:#7a1f10">${n}</text>`); };
+const label = (x, z, t, sub, dx = 22, dy = 0, anchor = 'start', size = 24) => { const X = px(x) + dx, Y = py(z) + dy;
+  add(`<text x="${X}" y="${Y + 6}" text-anchor="${anchor}" font-size="${size}" stroke="#efe2bc" stroke-width="5" paint-order="stroke">${t}</text>`);
+  if (sub) add(`<text x="${X}" y="${Y + 26}" text-anchor="${anchor}" font-size="15" class="it" stroke="#efe2bc" stroke-width="4" paint-order="stroke" style="fill:#5a4128">${sub}</text>`); };
+/* a few houses about Hearthwick and Droichead */
+const house = (x, z, r = 0) => { const X = px(x), Y = py(z); add(`<g transform="translate(${X} ${Y}) rotate(${r})"><rect x="-5" y="-3.5" width="10" height="7" fill="#b9714a" stroke="#3a2412" stroke-width="1"/></g>`); };
+for (const [x, z, r] of [[270, 360, 10], [300, 352, 0], [330, 368, -8], [262, 400, 20], [318, 410, 5], [350, 396, -15], [290, 430, 12], [240, 372, 30], [345, 340, 0], [310, 385, 0]]) house(x, z, r);
+for (const [x, z, r] of [[-60, -215, 15], [-20, -180, -10], [-75, -180, 5]]) house(x, z, r);
+/* the bridge */
+add(`<rect x="${px(-30) - 9}" y="${py(-200) - 4}" width="18" height="8" fill="#a09070" stroke="#2e1c0c" transform="rotate(-40 ${px(-30)} ${py(-200)})"/>`);
+/* Thorngate: a short wall across the road with a gate */
+{ const X = px(-170), Y = py(-430); add(`<path d="M${X - 34} ${Y + 6} L${X - 6} ${Y} M${X + 6} ${Y} L${X + 34} ${Y - 6}" stroke="#2e1c0c" stroke-width="5"/><rect x="${X - 9}" y="${Y - 9}" width="18" height="16" fill="#a09070" stroke="#2e1c0c" stroke-width="1.5"/>`); }
+/* Greywatch: a broken tower in a ring wall */
+{ const X = px(-310), Y = py(-332); add(`<circle cx="${X}" cy="${Y}" r="17" fill="none" stroke="#2e1c0c" stroke-width="3" stroke-dasharray="14 6"/><rect x="${X - 6}" y="${Y - 14}" width="12" height="18" fill="#a09070" stroke="#2e1c0c" stroke-width="1.5"/>`); }
+/* the lesser gate: rings of an arch */
+{ const X = px(460), Y = py(165); for (const r of [16, 11, 6]) add(`<path d="M${X - r} ${Y + 6} A${r} ${r} 0 0 1 ${X + r} ${Y + 6}" fill="none" stroke="#9a7020" stroke-width="2.4"/>`); }
+/* the stones */
+{ const X = px(-520), Y = py(-720); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(`<rect x="${X + Math.cos(a) * 15 - 2.5}" y="${Y + Math.sin(a) * 15 - 6}" width="5" height="10" fill="#8a8070" stroke="#2e1c0c" stroke-width=".8"/>`); } add(`<rect x="${X - 3}" y="${Y - 8}" width="6" height="13" fill="#6a6050" stroke="#2e1c0c"/>`); }
+/* the lair: a cave mouth */
+{ const X = px(-700), Y = py(-560); add(`<path d="M${X - 16} ${Y + 8} Q${X} ${Y - 22} ${X + 16} ${Y + 8} Z" fill="#2e1c0c"/>`); }
+/* the waterfall on the scarp */
+{ const X = px(250), Y = py(30); add(`<path d="M${X - 3} ${Y - 6} L${X + 3} ${Y - 6} L${X + 4} ${Y + 24} L${X - 4} ${Y + 24}Z" fill="#a9c4d2" stroke="#4e6e84"/>`); }
+/* La Porte Grise */
+{ const X = px(620), Y = py(-970); add(`<path d="M${X - 34} ${Y - 4} L${X + 34} ${Y + 8}" stroke="#2e1c0c" stroke-width="5"/><rect x="${X - 10}" y="${Y - 10}" width="20" height="18" fill="#9a9a98" stroke="#2e1c0c" stroke-width="1.5"/>`); }
+/* the join with the vale */
+{ const X = px(1024), Y = py(360); add(`<path d="M${X - 2} ${Y - 26} L${X - 2} ${Y + 26}" stroke="#7a1f10" stroke-width="4" stroke-dasharray="6 4"/>`); }
+
+const NUM = [
+  [1024, 360, '1', 'From the vale', 'the west road, over the pass', -24, -40, 'end'],
+  [300, 380, '2', 'Hearthwick', 'the village, and the best inn on the road', 26, 40],
+  [455, 180, '3', 'The Greenmeadow', 'and the lesser gate beneath it', 24, -6],
+  [250, 30, '4', 'The scarp falls', 'a ledge behind them, climbed or glided to', 24, -12],
+  [-30, -200, '5', 'Droichead', 'the old bridge over An Dearg', 22, 22],
+  [-310, -332, '6', 'Greywatch', 'the fort: a ruined watchtower, outlaws', -26, -30, 'end'],
+  [-170, -430, '7', 'Thorngate', 'the post where the wood begins', 24, 4],
+  [-520, -720, '8', 'The Standing Stones', 'off every path, in the deep wood', 0, 50, 'middle'],
+  [-700, -560, '9', 'The lair', 'where the trolls went', 0, 46, 'middle'],
+  [620, -970, '10', 'La Porte Grise', 'on to Ironhaven', -26, 40, 'end'],
+];
+for (const [x, z, n, t, sub, dx, dy, an] of NUM) { label(x, z, t, sub, dx, dy, an || 'start'); }
+for (const [x, z, n] of NUM) dot(x + (n === '1' ? -26 : 0), z + (n === '1' ? 0 : 0) - 0, n);
+/* region words */
+const big = (x, z, t, size, rot = 0, sp = 6) => add(`<text x="${px(x)}" y="${py(z)}" text-anchor="middle" class="sc" font-size="${size}" letter-spacing="${sp}" transform="rotate(${rot} ${px(x)} ${py(z)})" style="fill:#4e3a22;opacity:.75" stroke="#e6d3a3" stroke-width="4" paint-order="stroke">${t}</text>`);
+big(-330, -880, 'THE DEEPWOOD', 44, -3, 12);
+big(-640, 380, 'the farmland', 28, 0, 6);
+big(-955, -60, 'the western mountains', 22, -90, 4);
+big(955, 700, 'the vale’s western hills', 20, -90, 3);
+big(-800, -255, 'An Dearg', 22, 4, 3);
+big(380, 880, 'a brook', 18, -84, 2);
+
+/* title, frame furniture */
+add(`<text x="${M}" y="${M + 18}" class="sc" font-size="42" style="fill:#2e1c0c">The Deepwood Road</text>`);
+add(`<text x="${M + 420}" y="${M + 18}" class="it" font-size="21" style="fill:#5a4128">the second region, drawn for Michael before anything is built · 2 km square, north up</text>`);
+/* scale bar */
+{ const X = px(-1024), Y = py(1024) + 40, L = 500 * S; add(`<rect x="${X}" y="${Y}" width="${L}" height="8" fill="#2e1c0c"/><rect x="${X + L}" y="${Y}" width="${L}" height="8" fill="#efe0b8" stroke="#2e1c0c"/>`);
+  add(`<text x="${X}" y="${Y + 30}" font-size="16">0</text><text x="${X + L}" y="${Y + 30}" font-size="16" text-anchor="middle">500 m</text><text x="${X + 2 * L}" y="${Y + 30}" font-size="16" text-anchor="middle">1 km</text>`);
+  add(`<text x="${X + 2 * L + 50}" y="${Y + 12}" font-size="16" class="it" style="fill:#5a4128">the road from the vale to La Porte Grise is about 3 km: ten minutes at a run, seven sprinting</text>`); }
+/* north arrow */
+{ const X = px(-930), Y = py(-930); add(`<circle cx="${X}" cy="${Y}" r="34" fill="#efe0b8" stroke="#2e1c0c" stroke-width="2"/><path d="M${X} ${Y - 28} L${X + 9} ${Y + 8} L${X} ${Y} L${X - 9} ${Y + 8}Z" fill="#7a1f10"/><text x="${X}" y="${Y + 26}" text-anchor="middle" class="sc" font-size="15">N</text>`); }
+
+/* ---- the legend, at the right ---- */
+const LX = px(1024) + 44; let LY = py(-1024) - 40;
+add(`<text x="${LX}" y="${LY + 20}" class="sc" font-size="26">Where it lies</text>`); LY += 26 + 120;
+/* the inset: the vale (its own hillshade, from the game), the Deepwood west of it, Ironhaven and the Reach to the north-east */
+const IS = 120;
+add(`<rect x="${LX}" y="${LY}" width="${IS}" height="${IS}" fill="#bfc08a" stroke="#7a1f10" stroke-width="3"/><text x="${LX + IS / 2}" y="${LY + IS / 2 + 6}" text-anchor="middle" font-size="16" class="sc">Deepwood</text>`);
+add(`<image href="vale-small.png" x="${LX + IS}" y="${LY}" width="${IS}" height="${IS}"/><rect x="${LX + IS}" y="${LY}" width="${IS}" height="${IS}" fill="none" stroke="#2e1c0c" stroke-width="1.5"/><text x="${LX + IS * 1.5}" y="${LY + IS - 8}" text-anchor="middle" font-size="15" class="sc" stroke="#efe2bc" stroke-width="3" paint-order="stroke">the vale</text>`);
+add(`<rect x="${LX + IS * 0.55}" y="${LY - IS * 0.0 - IS}" width="${IS}" height="${IS}" fill="none" stroke="#5a4128" stroke-width="1.5" stroke-dasharray="5 4" transform="translate(0 0)"/>`);
+add(`<text x="${LX + IS * 1.05}" y="${LY - IS + 46}" text-anchor="middle" font-size="14" class="it" style="fill:#5a4128">Ironhaven</text><text x="${LX + IS * 1.05}" y="${LY - IS + 64}" text-anchor="middle" font-size="14" class="it" style="fill:#5a4128">and the Reach</text><text x="${LX + IS * 1.05}" y="${LY - IS + 82}" text-anchor="middle" font-size="12" class="it" style="fill:#8a7050">(not drawn yet)</text>`);
+LY += IS + 34;
+const para = (t, size = 16, gap = 21, w = 52) => { const words = t.split(' '); let line = ''; for (const wd of words) { if ((line + ' ' + wd).length > w) { add(`<text x="${LX}" y="${LY}" font-size="${size}">${line}</text>`); LY += gap; line = wd; } else line = line ? line + ' ' + wd : wd; } if (line) { add(`<text x="${LX}" y="${LY}" font-size="${size}">${line}</text>`); LY += gap; } };
+para('The vale’s west road leaves over the pass in its western hills. The Deepwood lies west of the vale, and An Dearg, the river that falls into the vale at the north wall, runs across its upper half.');
+LY += 22;
+add(`<text x="${LX}" y="${LY}" class="sc" font-size="26">The places</text>`); LY += 32;
+const ITEMS = [
+  ['1', 'The pass from the vale', 'the way in; the vale’s north wall still in sight behind you'],
+  ['2', 'Hearthwick', 'the town of the region: inn, smith, stable (the horse), 6–8 rooms to walk into'],
+  ['3', 'The Greenmeadow', 'a clearing where herbs grow too large; the lesser gate is under it'],
+  ['4', 'The scarp falls', 'a ledge only a good climb, the glide or the jump reaches'],
+  ['5', 'Droichead', 'a bridge too well made for its village; a ferryman who sells what he hears'],
+  ['6', 'Greywatch', 'the fort: a broken tower in a ring wall, outlaws in its yard'],
+  ['7', 'Thorngate', 'a walled post, thinly kept, the thorn grown over its gate'],
+  ['8', 'The Standing Stones', 'older than the wood; no path goes there'],
+  ['9', 'The lair', 'a cave in the mountains’ foot, where the trolls went'],
+  ['10', 'La Porte Grise', 'the Crown’s post, and the road on to Ironhaven'],
+];
+for (const [n, t, s] of ITEMS) { add(`<circle cx="${LX + 13}" cy="${LY - 6}" r="13" fill="#f3e6c2" stroke="#7a1f10" stroke-width="2"/><text x="${LX + 13}" y="${LY - 1}" text-anchor="middle" class="sc" font-size="14" style="fill:#7a1f10">${n}</text>`);
+  add(`<text x="${LX + 36}" y="${LY}" font-size="19">${t}</text>`); LY += 20; const X0 = LX; const save = LY;
+  const words = s.split(' '); let line = ''; for (const wd of words) { if ((line + ' ' + wd).length > 50) { add(`<text x="${LX + 36}" y="${LY}" font-size="15" class="it" style="fill:#5a4128">${line}</text>`); LY += 18; line = wd; } else line = line ? line + ' ' + wd : wd; } add(`<text x="${LX + 36}" y="${LY}" font-size="15" class="it" style="fill:#5a4128">${line}</text>`); LY += 28; }
+LY += 4;
+add(`<text x="${LX}" y="${LY}" class="sc" font-size="22">The key</text>`); LY += 26;
+const key = (svgs, t) => { add(`<g transform="translate(${LX} ${LY})">${svgs}</g><text x="${LX + 52}" y="${LY + 5}" font-size="16">${t}</text>`); LY += 26; };
+key(`<line x1="0" y1="0" x2="40" y2="0" stroke="#7a1f10" stroke-width="3.6"/>`, 'the road');
+key(`<line x1="0" y1="0" x2="40" y2="0" stroke="#7a1f10" stroke-width="2" stroke-dasharray="5 4"/>`, 'a path');
+key(`<line x1="0" y1="-8" x2="40" y2="-8" stroke="#4e3a22" stroke-width="2.2"/><line x1="8" y1="-8" x2="8" y2="6" stroke="#5a4128"/><line x1="20" y1="-8" x2="20" y2="6" stroke="#5a4128"/><line x1="32" y1="-8" x2="32" y2="6" stroke="#5a4128"/>`, 'the scarp, about 90 m up to the wood');
+key(`<path d="M8 4 L14 -10 L20 4Z M26 4 L32 -10 L38 4Z" fill="#6f7a44" stroke="#3c3a1c"/>`, 'the deep wood');
+key(`<circle cx="12" cy="-3" r="5" fill="#9aa25a" stroke="#4a4a22"/><circle cx="30" cy="-3" r="5" fill="#9aa25a" stroke="#4a4a22"/>`, 'open wood and copses');
+key(`<rect x="2" y="-10" width="36" height="14" fill="url(#crop)" stroke="#8a7050" stroke-dasharray="2 2"/>`, 'fields');
+
+svg.innerHTML = out;
+window.done = true;
+</script>
+</body>
