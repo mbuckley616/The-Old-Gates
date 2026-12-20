@@ -3,7 +3,7 @@
 // what you just gained, who you are talking to, and how hurt the thing in front of you is.
 import { G, say } from '../game/ctx.js';
 import * as Land from '../world/land.js';
-import { S, SKILLS, levelDue, count } from '../game/state.js';
+import { S, ITEMS, SKILLS, levelDue, count } from '../game/state.js';
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
 import { angDelta, clamp, damp } from '../core/util.js';
@@ -44,7 +44,11 @@ export const HUD = {
     const v = el('div', 'vitals', h);
     this.bars = {};
     for (const k of ['hp', 'st', 'mp']) { const b = el('div', 'bar ' + k, v); const ghost = el('i', 'ghost', b), fill = el('i', 'fill', b); this.bars[k] = { b, ghost, fill, g: 1 }; }
-    this.flasks = el('div', 'flasks', v); this.arrows = el('div', 'arrows', v); this.spell = el('div', 'spell', v);
+    this.flasks = el('div', 'flasks', v); this.arrows = el('div', 'arrows', v);
+    /* the charge of what is in the hand, where it holds one: a small bar the ember's colour under the flasks, with no word
+       on it, there only while such a thing is held (his note of 16 Dec 2026; Session 3319) */
+    this.warm = el('div', 'warm', v, '<b></b><u><i></i></u>'); this.warmFill = this.warm.querySelector('i');
+    this.spell = el('div', 'spell', v);
     this.lvl = el('div', 'lvl', v);
     // compass
     const c = this.compass = el('div', 'compass', h); this.cItems = [];
@@ -156,6 +160,8 @@ export const HUD = {
     const fk = G.Input.pad ? 'Y' : 'R', fl = fk + p.flasks + '/' + p.flaskMax; if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>' + fk + '</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' : ''}"></i>`).join(''); }
     /* with a bow in the hand, what is in the quiver; and the mark a held draw is aimed by, when no foe is locked */
     const ar = p.hand && p.hand.name === 'bow' ? String(count('arrow')) : ''; if (this._ar !== ar) { this._ar = ar; this.arrows.innerHTML = ar ? '<i></i>' + ar + (ar === '1' ? ' arrow' : ' arrows') : ''; this.arrows.classList.toggle('none', ar === '0'); }
+    { const w = S.c.equip && S.c.equip.weapon, has = !!(w && ITEMS[w] && ITEMS[w].charge), k = has ? Math.round(clamp(p.warmth || 0, 0, 1) * 1000) : -1;
+      if (this._wm !== k) { this._wm = k; this.warm.className = 'warm' + (has ? ' on' : '') + (k === 0 ? ' cold' : k > 0 && k <= 200 ? ' low' : ''); this.warmFill.style.width = Math.max(k, 0) / 10 + '%'; } }
     this.dot.classList.toggle('on', !!p.aiming && !p.target && !p.dead);
     { const on = !!p.sneak && !p.dead, w = on ? watched(p) : 0; if (this._eye !== (on ? w : -1)) { this._eye = on ? w : -1; this.eye.className = 'eye' + (on ? ' on s' + w : ''); } }
     const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));

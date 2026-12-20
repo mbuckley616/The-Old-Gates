@@ -22,8 +22,10 @@ import { S } from '../game/state.js';
 /* zone: half the width in degrees of the angle a lock of each tier turns at (tier 1 the plainest; there is no tier 0).
    give: the degrees beyond that over which its turn falls away. least: the least it turns, however far off.
    turn, back: how fast the lock turns under the hand and springs back, in degrees a second. wear: the seconds of
-   forcing one pick bears. pick: how fast the keys or a pad's cross move the pick, in degrees a second */
-export const LOCK = { zone: [0, 13, 9, 6, 4], give: 60, least: 0.05, turn: 200, back: 420, wear: 1.2, pick: 75, stall: 0.25 };
+   forcing one pick bears. pick: how fast the keys or a pad's cross move the pick, in degrees a second.
+   The four-stud lock's was 4 until Session 3319: "it's not that hard to do the 4 stud lock. Window could be smaller /
+   harder" (his note of 16 Dec 2026 on Session 3261's card). 2.5 is the next guess */
+export const LOCK = { zone: [0, 13, 9, 6, 2.5], give: 60, least: 0.05, turn: 200, back: 420, wear: 1.2, pick: 75, stall: 0.25 };
 export const sweetOf = (id, day) => rng('lock:' + id + ':' + day).range(-80, 80);
 /* how much of its quarter a lock of this tier turns with its own angle at `s` and the pick at `a` */
 export const gives = (tier, s, a) => { const off = Math.max(0, Math.abs(a - s) - LOCK.zone[tier]); return off <= 0 ? 1 : clamp(1 - off / LOCK.give, LOCK.least, 0.97); };

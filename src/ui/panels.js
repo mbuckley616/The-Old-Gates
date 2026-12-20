@@ -137,7 +137,9 @@ function stats(id) {
     out.push(['Damage', dmg, mine('weapon') || !alike ? 0 : dmg - (o ? dmgOf(q.weapon) : FIST)]);
     /* the weapon's number is what it does at skill 50: this is what it does at yours */
     out.push(['In your hand', Math.round(dmg * harmK(lv)) + ' (' + SKILLS[sk].name + ' ' + lv + ')']);
-    if (it.charge) out.push([it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold']);
+    /* and how much of the charge is left, as a bar and as blows of the whole: "There is no way to tell how much charge is
+       left, even in the inventory menu" (his note of 16 Dec 2026 on Session 3253's card; Session 3319) */
+    if (it.charge) out.push([it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold', 0, '', { left: blowsLeft(id), full: it.charge.full }]);
     if (it.word && CARVED[it.word]) out.push(['Cut with', CARVED[it.word].name + ', “' + CARVED[it.word].gloss + '”']);
     out.push(['Harms by', HARM[handOf(it).harm || 'edge']]);
     /* what it leaves the other hand free for: a thing of both hands leaves a shield slung */
@@ -165,8 +167,9 @@ function stats(id) {
   if (it.value) out.push(['Worth', it.value + ' gold']);
   return out;
 }
-function statRow([label, val, d, unit]) {
+function statRow([label, val, d, unit, m]) {
   const v = h('span', 'pn-num', String(val));
+  if (m) { const fill = h('i'); fill.style.width = (100 * m.left / m.full).toFixed(1) + '%'; add(v, add(h('span', 'pn-meter' + (m.left > 0 ? '' : ' is-cold')), fill), h('span', 'pn-left', m.left + ' / ' + m.full)); }
   if (d) add(v, h('em', d > 0 ? 'pn-up' : 'pn-down', '(' + sgn(d, unit) + ')'));
   return dv(label, v);
 }
