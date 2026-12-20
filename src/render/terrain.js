@@ -25,8 +25,8 @@ float joints(float t, float c, out float blk){
   blk = floor(u);
   return smoothstep(0.43, 0.49, abs(fract(u) - 0.5));
 }
-Face cliffFace(vec3 P, inout vec3 N){
-  Face F; float steep = smoothstep(0.4, 0.58, 1.0 - N.y); F.steep = steep;
+Face cliffFace(vec3 P, inout vec3 N, float sl){
+  Face F; float steep = smoothstep(0.4, 0.58, sl); F.steep = steep;
   float d = length(P - cameraPosition);
   F.near = steep * smoothstep(620.0, 180.0, d);
   vec3 o = normalize(vec3(N.x, 0.0, N.z) + vec3(1e-4, 0.0, 0.0));
@@ -130,14 +130,26 @@ ${HOLE}
 #ifdef FAR
   vec3 nrmW = normalize(vWN); vec4 mA = vec4(0.0);
   vec4 mB = vec4(smoothstep(0.45, 0.62, texture2D(noiseTex, vWPos.xz * 0.0009).g) * smoothstep(230.0, 150.0, vWPos.y) * smoothstep(1.0, 6.0, vWPos.y), 0.0, 0.0, 0.0);
+  vec3 nKind = nrmW;
 #else
   vec2 nq = texture2D(normalTex, landUV(vWPos.xz)).rg * 2.0 - 1.0;
   vec3 nrmW = vec3(nq.x, sqrt(max(1.0 - dot(nq, nq), 0.0)), nq.y);
   vec4 mA = texture2D(maskA, maskUV(vWPos.xz)); vec4 mB = texture2D(maskB, maskUV(vWPos.xz));
+  /* a wall that stands up inside one cell of the 2 m grid (the falls track's bank, the upper tier's foot over the track's
+     top) has its normal read between a flat point and a steep one, so across the cell it goes from level to sheer, and each
+     band of the ground (grass, bare earth, a path's dirt, rock) drew as a stripe up the whole face: one pale, smooth, smeared
+     face (Session 3316's note, his of 18 Dec: "the whole cliffside does not feel organic"). Where the surface itself is far
+     steeper than the normal read says, it is the surface's slope that counts, near, where the grid is full */
+  vec3 nFlat = normalize(cross(dFdx(vWPos), dFdy(vWPos))); nFlat *= sign(nFlat.y + 1e-5);
+  float sheer = smoothstep(0.45, 0.62, 1.0 - nFlat.y) * smoothstep(0.08, 0.28, nrmW.y - nFlat.y) * smoothstep(230.0, 150.0, length(vWPos - cameraPosition));
+  /* what the ground is (rock, earth, grass, a path) goes by the surface; the light leans only part way to it, or each
+     triangle of the grid would show as a hard facet */
+  vec3 nKind = normalize(mix(nrmW, nFlat, sheer));
+  nrmW = normalize(mix(nrmW, nFlat, sheer * 0.5));
 #endif
-  vec3 nGeo = nrmW; Face F; F.shelf = 0.0; F.under = 0.0; F.joint = 0.0; F.near = 0.0; F.steep = 0.0; F.tone = 0.5; F.fine = 0.5; F.moss = 0.0;
+  vec3 nGeo = nKind; Face F; F.shelf = 0.0; F.under = 0.0; F.joint = 0.0; F.near = 0.0; F.steep = 0.0; F.tone = 0.5; F.fine = 0.5; F.moss = 0.0;
 #ifndef FAR
-  F = cliffFace(vWPos, nrmW);
+  F = cliffFace(vWPos, nrmW, 1.0 - nKind.y);
 #endif
   diffuseColor.rgb = terrainAlbedo(vWPos, nGeo, mA, mB, F);
   // wet (render/weather.js): the ground darkens in the rain, bare earth and road the most, and stays dark while it dries;
