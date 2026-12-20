@@ -6,6 +6,19 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The great jump: do the two Acrobatics perks stay, and how do you come down? (2026-12-20, local, in chat)
+**The question.** Two things the systems builder was to ask with its prototype of the great jump (backlog 2.8):
+whether the double jump and the air dash stay as rewards of Acrobatics beside it, and how a player survives coming
+down from 60 to 90 m.
+**Michael:** "1. Fair question. I don't know. Open to feedback. 2. You don't - you either land at a higher elevation
+& therefore do not take fall damage, or you glide from your jump height. Alternatively, maybe you have no fall
+damage through your superjump - your feet can appear 'enchanted' while in the air until you land, highlighting
+this." And: "Run the systems builder now so I can try the jump."
+What that settles: nothing protects you by default. What it leaves open, his to choose by feel: (a) no protection,
+so you land higher or glide down; (b) a great jump's own fall does no damage, the feet seen to be enchanted from
+the leap until the landing. The prototype is built both ways, a jump-in each. The first question stays open: he
+asks for a recommendation, which the systems builder gives with the prototype.
+
 ### The glide and the great jump are magic: where they come from, and what they should feel like (2026-12-20, local, in chat)
 **The question.** Asked how the glide and big jumps fit the game, he was told the plan of record: the glide as two
 words of magic first got in the vale (backlog 2.5), and a double jump and an air dash as perks of Acrobatics at 75
