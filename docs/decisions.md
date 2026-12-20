@@ -6,6 +6,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The off hand in a sword blow, and the shield turning to face (2026-12-18, local; card `looks/3307-offhand`)
+**The question.** Do the off hand and the shield look right now? (Session 3307: the empty hand kept low by the hip
+through a blow, and a shield whose face turns toward the enemy as it is raised.)
+**Michael:** *Looks right*, tapped on the card, 19 Dec 2026, with no note.
+
 ### Three verdicts of his taken up by the systems builder: the fall test, the charge that cannot be seen, the four-stud lock (2026-12-16 and 19; cards `looks/3312-drop`, `looks/3253-embers`, `looks/3261-lock-game`)
 **The question.** Each card asked whether what a session built is right: the fall test moved to the watchtower's wall
 (3312), the Warden's Brand running out of charge (3253) and the lock's own game (3261).
