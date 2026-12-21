@@ -6,6 +6,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### One sentence more in the writers' prompt (local, 2026-12-21, in chat)
+**Michael:** "Yes, add that sentence to the writers' prompt."
+The sentence, offered to him after his note on the card below: "Say what the player does and when, in order; keep
+character and lore details on the page, not the card." Added to *What reaches Michael* in `docs/team/writers.md` and
+to the routine itself, which holds the same words; nothing else of the prompt changed.
+
 ### The writers' card on the glide and the great jump was too much to read (local, 2026-12-21, in chat)
 **Michael:** "Can you simplify the pitch for unlocking the glide and superjump for that card in the control room?
 There's way too much to read and I'm not clear on what the proposal actually is."
