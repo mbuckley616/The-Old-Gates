@@ -104,7 +104,7 @@ export function raise(id) {
 export function loadRegion(id) {
   const def = REGIONS[id]; if (!def || G.region === id) return 0;
   const t0 = performance.now();
-  G.region = id; Land.use(def); landTextures(); G.terrain.rebuild(); G.flora.grow(); root(id); raise(id);
+  G.region = id; Land.use(def); landTextures(); G.terrain.rebuild(); G.flora.grow(); G.water.region(def); root(id); raise(id);
   G.emit('region', id);
   return (G.regionMs = performance.now() - t0);
 }

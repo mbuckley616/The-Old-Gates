@@ -91,6 +91,10 @@ export const riverDist = (x, z) => sampleGrid(riverDF, DFN, DFS, x, z);
 /* the same of a region's own river, whichever is loaded: for a definition's `raw` */
 export const riverOf = (def, x, z) => sampleGrid((def.field || riverField(def)).df, DFN, DFS, x, z);
 export const riverT = (x, z) => sampleGrid(riverDT, DFN, DFS, x, z);
+export const riverTOf = (def, x, z) => sampleGrid((def.field || riverField(def)).dt, DFN, DFS, x, z);
+/* where water lies at a place of the loaded region: the sea's level, or a river's that runs at a height (a definition's
+   `water`; the Deepwood's An Dearg, Session 3340). For the rules of wading and swimming to ask, as `p.y < 0` asks today */
+export const waterAt = (x, z) => (R.water ? Math.max(WATER, R.water(x, z)) : WATER);
 
 // The height of the land at any point, on or off the playable square. Analytic, so the far backdrop uses it too.
 export function rawHeight(x, z) { return R.raw(x, z); }
