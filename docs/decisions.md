@@ -6,6 +6,29 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Speeding things up: the room every day, a meeting on Hearthwick now, his small calls in one list (local, 2026-12-21, in chat)
+**The question.** He asked what else would speed development. What was found: the builders are not the slow part;
+the writing and his own small open calls are. Hearthwick cannot get people or quests until the writers' room writes
+its page, and the room met three times a week. "Want me to change the writers' room to meet every day, run a
+meeting here now on Hearthwick, and send you the list of small calls?"
+**Michael:** "Yes to all three"
+Done from it, 21 Dec 2026: the routine "Old Gates — writers' room" runs every day at 1:40 pm, his time (it was
+Monday, Wednesday and Friday: his B of 17 Dec, which this replaces); session 5 was run by hand that afternoon on
+the Deepwood road and Hearthwick (`docs/story/sessions/005-minutes.md`; card `decisions/writers-5`); the list was
+sent in chat. Two things offered and not taken up: a fourth builder for creatures and people, and more runs a day
+for the systems builder.
+
+### Your three companions: who are they? (writers, 2026-12-18; card `decisions/writers-4`)
+The writers pitched six sets of three companions, one from each country. All three writers ended on the same set,
+and the newcomer could describe them back. A: three who are owed, an unpaid soldier, your village's priest and a
+clerk hunting her brother's ship; each miscounts you (recommended). B: three who list the dead, a grave-copier, a
+soldier with dead men's tags and a burial clerk. C: three old hands for hire, a healer, a monster hunter and a
+map-maker.
+**Michael:** A, *Three who are owed*, tapped on the control room, 18 Dec 2026 (21:17 UTC), with no note.
+Recorded, 21 Dec 2026 (writers' room, session 5): `docs/story/the-companions.md` is the cast. Every name and line
+on it is still a draft, and two things on it still need his leave, each on its own: that one of them can die on the
+night two towns fail, and that Brother Oswin becomes a main character. This also answers C9 of the backlog.
+
 ### The wind at the map's edge: his eyes (local, 2026-12-21; card `looks/3335-edge`)
 **The question.** "Does it feel like a wind, or like a wall you cannot see?" (jump `edge`), with the line on screen,
 "The wind turns you back.", offered as a draft.

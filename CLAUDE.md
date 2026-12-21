@@ -59,8 +59,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   design call argues from it. `docs/decisions.md` — questions for Michael and his answers; nothing is a spec without a
   `Michael:` line.
 - `docs/team/` — the three routines' prompts as he approved them, and how the team runs; `writers.md` and
-  `writers-room.md` there are the writers' room, a standing fourth lane since 17 Dec 2026 (Session 3286; three sessions
-  a week and when he asks: his B, 17 Dec); what its sessions make is in `docs/story/`
+  `writers-room.md` there are the writers' room, a standing fourth lane since 17 Dec 2026 (Session 3286; a session
+  every day and when he asks: his word of 21 Dec); what its sessions make is in `docs/story/`
   (Session 3270), and none of that is the story until he approves it. `docs/reports/` — the critic's
   reports, one file a run; a builder reads the latest before new work.
 - `next/index.html` — a redirect to the front page, for the link the slice was first played from.
@@ -437,7 +437,7 @@ Nothing is networked and nothing is built for a second player. These rules keep 
   already written). The critic plays the jump-ins, reports and carries questions (`critic`).
 - The writers' room is a fourth lane (`writers`; his word, 17 Dec 2026): five writers who take one question about the story
   a session and bring him one choice (`docs/team/writers.md`). It writes `docs/story/` only, and nothing there is the story
-  until he approves it. It meets three times a week (his B, 17 Dec 2026), and when he asks.
+  until he approves it. It meets every day (his word, 21 Dec 2026; three times a week before that), and when he asks.
 - A new line of talk is Michael's, or a local session's with him, or one written inside a page of `docs/story/` he has
   approved, which he fixes when he plays (his A, 17 Dec 2026: only the big things come to him). Work that crosses both
   lanes (regions in the code, backlog 4.1) is a local session's, and so is anything he starts in chat.

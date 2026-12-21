@@ -26,7 +26,7 @@ Rosa, Derek and Nina, who take one question about the story a session and bring 
 
 | Lane | Prompt | Takes | Runs |
 |---|---|---|---|
-| Writers' room | [writers.md](writers.md); the five and the method in [writers-room.md](writers-room.md) | the story plan in `docs/story/`: one question a session, one card to him | Monday, Wednesday and Friday, 1:40 pm his time (his B, 17 Dec 2026), and when he asks |
+| Writers' room | [writers.md](writers.md); the five and the method in [writers-room.md](writers-room.md) | the story plan in `docs/story/`: one question a session, one card to him | every day, 1:40 pm his time (his word, 21 Dec 2026; Monday, Wednesday and Friday before that), and when he asks |
 
 Its routine (`trig_01MKx3g21RYWxk4ajR4jSqvA`) was made from a chat session, and so starts with no repository it
 may push to and no Slack until he adds both on its page (found on 18 Dec, Session 3299). He added both that day,
