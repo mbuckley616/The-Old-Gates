@@ -5,19 +5,30 @@ day; his own question of 20 Dec). The argument is in [the minutes](sessions/006-
 answer, and the room's newcomer could tell it back. Every name and line of talk is a draft. How the two powers play
 is his already and is not touched here (`docs/backlog.md` 2.5 and 2.8).
 
+**Changed by him the same evening, 21 Dec 2026, and his words stand over anything below that disagrees:** "Sprint
+should be first power. Big jump second. Glide should be third, and obtained similarly from a stone, but doesn't
+work / cannot be unlocked without the other two being learned first. It would be cool if there was a large stone
+tower ruin that was in the Vale, and requires a big climbing / parkour effort to get to the top, with the Glide
+stone being placed at the very top. The immediate reward for unlocking it is the ability to glide from that massive
+height and enjoy the view, but it runs the risk of an excited player not realizing they will plummet downwards
+after their magic is emptied (I see this as a good thing / potential punishment for players not paying attention /
+reminder that this magic doesn't make them invulnerable)." So: three stones, in the order sprint, great jump,
+glide. The table's three rows are his new answer; *Who is there*, the footprints and where the first two stones
+stand were written for two stones in the other order and are the room's to fit again (*Still open*).
+
 ## In one sentence
-> A gate lights you, and two old stones teach you: the ring in the vale's dungeon leaves its light in your feet,
-> and after that a carving at the ruined watchtower gives the great jump and one on the waterfall ledge gives the
-> glide.
+> A gate lights you, and three old stones teach you: the ring in the vale's dungeon leaves its light in your feet,
+> and after that one carving gives the magic sprint, a second the great jump, and a third, at the top of a tall
+> ruined tower, the glide to one who has both.
 
 ## The answer
 | | |
 |---|---|
 | **Do the gates give them?** | The gate makes you able; the stones teach you how. Put a hand to the ring at the end of the vale's dungeon, lock it or break it, and its light stays in you. That is the light at your feet. |
 | **Before that** | Both stones are cold to you, as to everyone. You meet the first one doing nothing, with somebody watching, so you know what you are coming back for. |
-| **The great jump** | The weight word (Cloch), carved on a fallen stone at the ruined watchtower. Weak at first. |
-| **The magic sprint** | The air word (Gaoth) alone, on the waterfall ledge that only the jump reaches. *His answer, 21 Dec 2026: "Yes, the air word alone gives the sprint."* |
-| **The glide** | The two words together. |
+| **First: the magic sprint** | The air word (Gaoth) alone. *His answers, 21 Dec 2026: "Yes, the air word alone gives the sprint", and "Sprint should be first power."* Where its stone stands is open: it was the waterfall ledge, which only the jump reached. |
+| **Second: the great jump** | The weight word (Cloch). Weak at first. Its stone was at the ruined watchtower; whether it stays there is open. |
+| **Third: the glide** | A stone of its own at the very top of a tall ruined stone tower in the vale, a long climb. It answers only one who has learnt the other two. The first glide is from that height, and whoever flies until the magicka is gone falls: his words, above. |
 | **Why you, and no villager** | "Nobody chose you; nobody else went in." |
 | **Beside the rest of magic** | Two words learnt from carvings, like any other. You touch and understand nothing. No teacher. |
 | **Who is there** | Pell, nine, who has touched the stone every morning for a year and wants to fly. Her goat is on the ledge. She asks you for nothing. Draft: "She got up there without magic. She's just spiteful." |
@@ -31,11 +42,13 @@ sprint, paid in magicka; a prototype at `?jump=sprint`, Session 3352, which he p
 really great!"), and the two together are the glide. Two words, three powers. There is no third word that moves you.
 
 ## Still open
-- **The sprint and the glide arrive at one stone.** The air word is learnt after the weight word, so the ledge that
-  gives the sprint gives the glide in the same moment. Whether that is one moment or two is not answered: his answer
-  of 21 Dec was that the air word alone gives the sprint, and no more. (It began as his question on approving this
-  page: "Isn't there supposed to be a third word? What should that be? Maybe like magical sprinting for super
-  speed?")
+- **Where the first two stones stand, now that the sprint is first.** The waterfall ledge cannot be the first
+  stone's place if only the jump reaches it.
+- **What is carved on the third stone.** By his answer of 8 Dec the glide is the two words together, and there is
+  no third word that moves you; he has said only that it is got "similarly from a stone".
+- **The tall tower.** A new ruin, or the old watchtower grown: his to say. The great jump goes 80 m up, so either
+  the tower is taller or its climb is built so that a leap alone does not top it.
+- **Pell and her goat, and the footprints,** written for the old order and the old places.
 - **Switching a power off.** His thought on the sprint, 21 Dec: "Perhaps we have a magic / magic abilities page,
   and you can toggle them on and off." For the magic work, not for this page.
 - **What breaking or locking a gate does to the two powers.** Three wordings in the minutes. The newcomer found
