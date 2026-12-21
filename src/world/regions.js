@@ -47,6 +47,24 @@ export function landing(w, x, z) {
   const a = REGIONS[G.region].origin, b = REGIONS[w.to].origin, lim = Land.HALF - WAY.near - 2;
   return [Math.max(-lim, Math.min(lim, x + a[0] - b[0])), Math.max(-lim, Math.min(lim, z + a[1] - b[1]))];
 }
+/* An edge that is no way turns you back (his A, 21 Dec 2026: "the gentle push"; Session 3335). Within `EDGE.wide` of
+   a region's edge a wind blows in off it, nothing at first and `EDGE.blow` metres a second by `EDGE.hard`, which is
+   more than anything a player has goes at (a sprint 7.5, the glide 11.5, the great jump's steering 16): a walker is
+   stood still about 40 m short of the edge, a glider about 30. Where a way opens (its stretch and `EDGE.lee` either
+   side) there is none. `edgeWind` fills `out` with the wind's x and z and gives how hard it blows, 0 to 1. The clamp
+   8 m inside the square (actors/actor.js) is still there behind it. First guesses, all four */
+export const EDGE = { wide: 70, hard: 14, blow: 20, lee: 40 };
+export function edgeWind(x, z, out) {
+  const def = REGIONS[G.region], H = Land.HALF; let k = 0; out.x = 0; out.z = 0;
+  for (const e of ['w', 'e', 'n', 's']) {
+    const sd = e === 'w' || e === 'e', d = H - (e === 'w' ? -x : e === 'e' ? x : e === 'n' ? -z : z); if (d >= EDGE.wide) continue;
+    let s = smooth(EDGE.wide, EDGE.hard, d); const a = sd ? z : x;
+    for (const w of def.ways || []) if (w.edge === e) s *= smooth(w.half, w.half + EDGE.lee, Math.abs(a - w.at));
+    const v = s * s * EDGE.blow; if (sd) out.x += e === 'w' ? v : -v; else out.z += e === 'n' ? v : -v;
+    k = Math.max(k, s);
+  }
+  return k;
+}
 /* The neighbour shows in the distance (Session 3333). Beyond the loaded region's square the land that is drawn (the far
    backdrop, render/terrain.js) is its neighbours' own, where their squares lie, and the region's own height carried on
    everywhere else, the one fading into the other over `FAR.band` outside a neighbour's square. Where two regions

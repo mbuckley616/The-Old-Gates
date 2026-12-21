@@ -13,6 +13,14 @@ the roll that saves a fall is much easier to time.
 
 ## Answered
 
+### What happens at the map's edge where no road leaves? (local, 2026-12-21, in chat)
+**The question.** With the great jump a player can reach the valley's outer edge where there is no way out, and
+there they met an invisible wall. A: a gentle push back, like a strong wind, with a short line on screen
+(recommended). B: fade out and set you back a few steps inside. C: leave the invisible wall for now.
+**Michael:** "To answer the question from before, lets do A - the gentle push"
+Built, Session 3335 (`edgeWind`, `world/regions.js`; jump `edge`). The line on screen, "The wind turns you back.",
+is a draft and his to word.
+
 ### The second area and the walk into it: his eyes (local, 2026-12-21, his note on the control room's card)
 **The question.** The card of Sessions 3331 and 3332, with two links: the second area as bare land (`?jump=deepwood`)
 and the valley's west road to walk there from (`?jump=pass`). "Does the land match your map, and does the crossing
