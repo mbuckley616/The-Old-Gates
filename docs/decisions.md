@@ -6,6 +6,15 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The writers' card on the glide and the great jump was too much to read (local, 2026-12-21, in chat)
+**Michael:** "Can you simplify the pitch for unlocking the glide and superjump for that card in the control room?
+There's way too much to read and I'm not clear on what the proposal actually is."
+The card `decisions/writers-6` was written again by a local session, the same three choices in plain steps: A, after
+the vale's dungeon, a stone for each power (the room's pick); B, the two stones from the first hour, no dungeon; C,
+after the dungeon, both at once and no stones. The child, the footprints and the words' names were taken off the card
+and stay on the page (`docs/story/the-glide-and-the-great-jump.md`). His answer is still to come. What the card
+taught: say what the player does and when, in order, and leave the story's dressing to the page.
+
 ### Is fighting beside someone good enough to keep companions? (local, 2026-12-21; the card `looks/3346-companion`)
 **Michael:** *Looks right* (a tap on the card, 21 Dec 2026, 18:56 UTC; no note). The card asked: "Does fighting beside
 someone feel good enough to keep companions?"
