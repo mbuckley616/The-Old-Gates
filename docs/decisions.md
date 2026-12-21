@@ -13,6 +13,21 @@ the roll that saves a fall is much easier to time.
 
 ## Answered
 
+### The crossing into the second area (2026-12-21, local; card `looks/3333-crossing`)
+**The question.** "Does crossing feel like walking on, or like arriving somewhere else?" (jump `pass`).
+**Michael:** *Not right*, tapped on the card, 21 Dec 2026 (05:59 UTC): "It's a pretty ugly transition right now. We
+need to make this look more like a 'pass' where it clearly feels like a transition area. It doesn't seem like it would
+trigger a loading screen at all."
+Taken by the places builder, Session 3337: the road now climbs into a narrow defile between rock walls to a crest at
+the crossing, with two standing stones either side of the road there, and the fade comes as you pass between them
+(`world/pass.js`; jump `pass`). A new card asks him again.
+
+### The big jump's body (2026-12-21, places; card `looks/3330-leap-body`)
+**The question.** Does the big jump look powerful now (the crouch while charging, the light drawn in, the arms in
+flight, the hard landing)?
+**Michael:** *Looks right*, tapped on the card, 21 Dec 2026 (04:43 UTC), with no note. It stands as built. Recorded
+by the places builder, Session 3337.
+
 ### What happens at the map's edge where no road leaves? (local, 2026-12-21, in chat)
 **The question.** With the great jump a player can reach the valley's outer edge where there is no way out, and
 there they met an invisible wall. A: a gentle push back, like a strong wind, with a short line on screen

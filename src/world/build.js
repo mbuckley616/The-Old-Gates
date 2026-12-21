@@ -7,6 +7,7 @@ import { Mesher, SURF } from './kit.js';
 import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot } from './layout.js';
 import { rng, fbm } from '../core/util.js';
 import { lambert } from '../render/shared.js';
+import { stones as passStones } from './pass.js';
 
 const Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
 const C = { plaster: 0xd6cbb5, plaster2: 0xc9bc9e, plaster3: 0xe0d8c8, timber: 0x35271b, thatch: 0x8f7a4c, thatchEnd: 0x5f5030, stone: 0x8b867a, stoneD: 0x5d5b56, wood: 0x6a4a2e, woodD: 0x4a3320, door: 0x4b3420, slate: 0x4c4e55, crimson: 0x8c1d19, gilt: 0xb38d30, gate: 0x45434c, gateD: 0x33313a, iron: 0x2c2c30, hay: 0xc2a04a, canvas: 0xb9ab8c, dirt: 0x5a4a36 };
@@ -1841,9 +1842,14 @@ function tor(scene, T) {
   out.chests.push({ id: T.id, x, z, yaw: yaw + Math.PI, loot: T.loot.map((q) => [...q]), gold: T.gold });
 }
 
+/* the two stones at the crest of the west road's pass, either side of the road where it leaves the vale; the Deepwood
+   road makes the same two on its side (world/pass.js; Session 3337) */
+function pass(g) {
+  const M = new Mesher(3337); passStones(M, rng('pass-stones'), H, Z, [0, 0]); g.add(M.mesh('vale:pass-stones'));
+}
 export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
-  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g); for (const t of TORS) tor(g, t);
+  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g); for (const t of TORS) tor(g, t); pass(g);
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');

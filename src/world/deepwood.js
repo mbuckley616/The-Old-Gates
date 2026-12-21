@@ -6,9 +6,10 @@
    built here, nobody lives here, the road is painted over the scarp and not yet cut into it, and An Dearg has a valley
    and no water (water lies at y = 0, and this river runs at 120 m: a river at a height is owed). Every number is a
    first guess. Points are the map's own, [x, z], north -z; the square is the vale's size */
-import { lerp, smooth, gauss, fbm, ridged, spline } from '../core/util.js';
+import { lerp, smooth, gauss, fbm, ridged, spline, rng } from '../core/util.js';
 import { heightAt, riverOf, VALE, HALF } from './land.js';
 import { Mesher, SURF } from './kit.js';
+import * as Pass from './pass.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
 const BROOK = [[250, 30], [262, 120], [300, 230], [310, 330], [290, 420], [330, 560], [300, 760], [340, 1024]];
@@ -56,6 +57,8 @@ function raw(x, z, far) {
   const south = smooth(840, 1100, z + fbm(x * 0.004, 1.9, 2, 235) * 50);
   if (south > 0) h += south * (14 + ridged(x * 0.003, z * 0.003 + 4, 4, 237) * 70);
   h += smooth(-1000, -2200, z) * (40 + ridged(x * 0.0026, z * 0.0026, 4, 239) * 160);
+  // the pass out of the vale, on this side's own ground too, so that the two agree across the strip (world/pass.js; Session 3337)
+  h = Pass.cut(h, x + ORIGIN[0], z + ORIGIN[1]);
   return join > 0 ? lerp(h, VALE.raw(x + ORIGIN[0], z + ORIGIN[1]), join) : h;
 }
 
@@ -72,6 +75,7 @@ function forest(x, z) {
   f *= 1 - smooth(190, 110, Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z));   // where Hearthwick will stand
   f *= 1 - smooth(110, 70, Math.hypot(x - PLACES.meadow.x, z - PLACES.meadow.z));           // the Greenmeadow
   f *= 1 - smooth(60, 30, Math.hypot(x - PLACES.droichead.x, z - PLACES.droichead.z));
+  f *= 1 - Pass.bare(x + ORIGIN[0], z + ORIGIN[1]);
   f = Math.min(1, Math.max(0, f));
   return join > 0 ? lerp(f, VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h), join) : f;
 }
@@ -87,6 +91,8 @@ function build(g, zone) {
   M.at(STONE.x, y, STONE.z, STONE.yaw);
   M.ink(0x8d8a80, SURF.stone, 0.1).box(0, 0.12, 0, 0.42, 0.12, 0.42).box(0, 0.86, 0, 0.26, 0.62, 0.2);
   M.ink(0x9a978c, SURF.stone, 0.08).box(0, 1.53, 0, 0.3, 0.06, 0.24).box(0, 1.63, 0, 0.2, 0.05, 0.16);
+  // the two stones at the pass's crest, as the vale has them (world/pass.js; Session 3337)
+  Pass.stones(M, rng('pass-stones'), heightAt, zone, ORIGIN);
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
   return { chests: [{ id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 }] };
@@ -99,5 +105,5 @@ export const DEEPWOOD = {
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { stroke }) { stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8); },
   // the scarp's face is wooded, steep as it is
-  flora: { town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
+  flora: { scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };
