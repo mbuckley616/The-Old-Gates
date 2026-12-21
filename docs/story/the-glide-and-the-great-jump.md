@@ -1,7 +1,7 @@
 # The glide and the great jump: where they come from
 
-**A proposal. Not the story until Michael approves it** (the writers' room, session 6, 21 Dec 2026; his own
-question of 20 Dec). The argument is in [the minutes](sessions/006-minutes.md). All three writers ended on this
+**Approved: his A, 21 Dec 2026** ("Go with after the dungeon, two stones."; the writers' room, session 6, the same
+day; his own question of 20 Dec). The argument is in [the minutes](sessions/006-minutes.md). All three writers ended on this
 answer, and the room's newcomer could tell it back. Every name and line of talk is a draft. How the two powers play
 is his already and is not touched here (`docs/backlog.md` 2.5 and 2.8).
 
@@ -27,6 +27,12 @@ is his already and is not touched here (`docs/backlog.md` 2.5 and 2.8).
 What this adds is that a gate has to light you before either answers.
 
 ## Still open
+- **A third word, or a third power** (his question on approving this, 21 Dec 2026: "Isn't there supposed to be a
+  third word? What should that be? Maybe like magical sprinting for super speed?"). No third word that moves you is
+  written anywhere: there are six words in all, one to a great gate, and two of them are these. What is missing is in
+  his own answer of 8 Dec, "each useful alone first": on this page the weight word alone is the great jump, and the
+  air word alone does nothing until the two glide. A local session's offer to him, not yet answered: the air word
+  alone is the run he describes, so two words give three powers. Not the story until he says so.
 - **What breaking or locking a gate does to the two powers.** Three wordings in the minutes. The newcomer found
   only one a real choice: break a gate and you fly further on your own, but the winds that lifted you in that region
   die; lock it and the land still carries you. It belongs to the session on what a great gate gives you.
@@ -36,10 +42,11 @@ What this adds is that a gate has to light you before either answers.
   longer needs to.
 - Pell's name: the ten beats carry a ship's boy called Pell as a draft. One will change.
 
-## Needs Michael's leave, each on its own
+## What needed his leave
 - **Neither power can be had before the vale's dungeon is finished.** Every high place in the valley becomes
-  something you come back for.
+  something you come back for. *Given: it is the choice he made ("after the dungeon").*
 - **The ruined watchtower is where the jump is learnt.** Today it is held by outlaws, with a climb and a chest.
+  *It was in the question he answered; he did not speak of it, and where a stone stands is his to move when he plays.*
 
 ## What it costs
 One child and about six lines; a goat; two carvings; the footprints and a landing print; Varek's walk down the air

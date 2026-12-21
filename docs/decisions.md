@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Where the glide and the great jump come from (writers, session 6, 2026-12-21; answered in chat)
+The card `decisions/writers-6`, as a local session had written it again that afternoon: A, after the vale's dungeon, a
+stone for each power (the room's pick); B, the two stones from the first hour; C, after the dungeon, both at once.
+**Michael:** "Go with after the dungeon, two stones." (in chat, 21 Dec 2026; that is A.) Before it he asked: "So the
+gates teach power, the stones teach meaning / allow you to channel the power?", and was told yes: the gate makes you
+able, each stone teaches the word that shapes it, and the glide is the two words together.
+`docs/story/the-glide-and-the-great-jump.md` is approved; its names and lines are drafts. The card is done.
+**And a question of his, open:** "Isn't there supposed to be a third word? What should that be? Maybe like magical
+sprinting for super speed?" Nothing is built from it until he has answered what the local session put back to him
+(the page, *Still open*).
+
 ### One sentence more in the writers' prompt (local, 2026-12-21, in chat)
 **Michael:** "Yes, add that sentence to the writers' prompt."
 The sentence, offered to him after his note on the card below: "Say what the player does and when, in order; keep
