@@ -73,7 +73,7 @@ should fade / shimmer away after you've made your choice instead of just blinkin
   things stand beside it: its name, what it does in your hand, and a line on what taking it says of you. From there
   one key takes it, one leaves it, and left and right look at the one beside it.
 - Taken, it is in your hand. The other three go one after another: each rises a little, thins and gives off gold.
-- **The words are drafts, the session's own, and his to change:**
+- **The words, the session's own, approved by him on 21 Dec 2026 ("All OK"):**
 
 | | What it does | What it says of you |
 |---|---|---|

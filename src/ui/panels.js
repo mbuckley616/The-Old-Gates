@@ -797,6 +797,15 @@ BUILD.settings = () => {
 // the game takes over from here: the leaf goes, and neither the pause nor the mouse is touched
 function leave(ev, a) { hideAll(); G.emit('panel', null); leftAt = ev === 'respawn' ? 0 : performance.now(); G.emit(ev, a); }
 
+/* What the game owes a name for (Michael, 21 Dec 2026: "Fine with A, especially if it's technically required"; it
+   is: the piano's licence asks that its maker be named where the work is used). Read from the title; Session 3344 */
+const CREDITS = { name: 'Credits', text: [
+  'The piano heard on the glass is the Salamander Grand Piano, a Yamaha C5 recorded by Alexander Holm, used under the Creative Commons Attribution 3.0 Unported licence (creativecommons.org/licenses/by/3.0). Its notes are as he recorded them; a note between two of them is the nearer one played a little faster or slower.',
+  'The piece is Erik Satie’s Gymnopédie No. 2 (1888), from the Mutopia Project’s edition, which is in the public domain. Every other sound in the game is made as it is played.',
+  'The letters are EB Garamond, by Georg Duffner and Octavio Pardo, and IM Fell English, the Fell types as cut again by Igino Marini, both under the SIL Open Font Licence.',
+  'The world is drawn with three.js (the three.js authors, MIT licence).',
+].join('\n\n') };
+
 BUILD.title = () => {
   const el = h('div', 'pn-view pn-title'), lost = h('p', 'pn-tlost');
   const cont = btn('pn-link', 'Continue', () => leave('continue'));
@@ -808,8 +817,9 @@ BUILD.title = () => {
   const fresh = btn('pn-link', 'New Game', () => leave('glass'));
   view('make');
   const sets = btn('pn-link', 'Settings', () => openPanel('settings'));
-  const items = menu(cont, kept, fresh, sets);
-  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'The Old Gates'), orn('✦'), add(h('nav', 'pn-tmenu'), cont, kept, fresh, sets), lost),
+  const creds = btn('pn-link', 'Credits', () => openPanel('book', CREDITS));
+  const items = menu(cont, kept, fresh, sets, creds);
+  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'The Old Gates'), orn('✦'), add(h('nav', 'pn-tmenu'), cont, kept, fresh, sets, creds), lost),
     h('p', 'pn-tfoot', buildTag()));
   return {
     el,
@@ -933,14 +943,14 @@ function openPanel(name, arg) {
   if (!root || !(isTab(name) || LEAVES.includes(name))) return;
   if (name === 'book' && !(arg && arg.text)) return;
   const prev = cur, k = leafOf(name);
-  if (name === 'book') bookRet = isTab(prev) ? prev : prev === 'book' ? bookRet : null;
+  if (name === 'book') bookRet = isTab(prev) || prev === 'title' ? prev : prev === 'book' ? bookRet : null;
   if (name === 'settings' && prev !== 'settings') setRet = prev === 'pause' || prev === 'title' ? prev : null;
   if (name === 'death') deathAt = performance.now();
   const v = view(k);
   if (prev === 'lock' && name !== 'lock' && V.lock) V.lock.leave();
   for (const o in V) V[o].el.hidden = o !== k;
   cur = name;
-  root.className = 'pn is-open' + (name === 'title' || name === 'make' || name === 'jumps' || (name === 'settings' && setRet === 'title') ? ' is-dark' : '') + (name === 'death' ? ' is-dead' : '');
+  root.className = 'pn is-open' + (name === 'title' || name === 'make' || name === 'jumps' || (name === 'settings' && setRet === 'title') || (name === 'book' && bookRet === 'title') ? ' is-dark' : '') + (name === 'death' ? ' is-dead' : '');
   root.setAttribute('data-panel', name);
   v.show(isTab(name) ? name : arg);
   G.paused = true; Input.release();
@@ -950,6 +960,7 @@ function openPanel(name, arg) {
 function closePanel() {
   if (!root || !cur || cur === 'title' || cur === 'make' || cur === 'death' || cur === 'jumps') return;
   if (cur === 'settings' && setRet === 'title') { openPanel('title'); return; }
+  if (cur === 'book' && bookRet === 'title') { openPanel('title'); return; }
   const was = cur; hideAll();
   G.paused = false; if (!G.mouseFree) Input.capture(); say('ui_close'); G.emit('panel', null);
   if (was === 'lock' && V.lock) V.lock.leave();

@@ -102,7 +102,7 @@ export const JUMPS = {
   /* what lies on the ground (Session 3294; his note of 17 Dec 2026): every shape a thing has there, by how prized it is,
      to be seen at once and walked into. The chest by the crypt's door is behind you, to open */
   loot: { name: 'Loot on the ground', what: 'Five rows of things lying on the hill by the crypt, one of every kind: coins, food and flasks nearest, then hides and plain gear, then fine, rare and prized gear furthest. Walk into them to pick them up. The chest by the crypt door, behind you, can be opened.', hour: 10,
-    say: 'Walk near a thing to pick it up. The further the row, the more prized: green, then blue, then gold.',
+    say: 'Walk near a thing to pick it up. The further the row, the more prized: green, then blue, then violet.',
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() {
       upTo('out_of_dark', 10);
       LOOT_ROWS.forEach((row, r) => row.forEach(([id, n], i) => { const x = PLACES.spawn.x + (i - (row.length - 1) / 2) * 2.3, z = PLACES.spawn.z - 6 - r * 3.2; drop({ k: 'jump:' + r + ':' + i, id, n, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));

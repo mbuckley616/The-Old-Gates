@@ -35,9 +35,16 @@ cut his notch and say "That's four I've pulled you out of", and nobody but Varek
 - **When a friend joins your world,** only the host's companion walks; a guest's stays aboard the guest's own ship.
 
 ## Needs Michael's leave, each on its own
-- **A companion can die on the worst night.** It adds a death to a beat he has already approved (beat 8).
-- **Brother Oswin becomes a main character.** The story bible has him walk to Ironhaven after the burn, and no
-  further.
+- **A companion can die on the worst night.** It adds a death to a beat he has already approved (beat 8). *Asked,
+  21 Dec 2026: "Unsure. Also don't know how companions will feel in combat yet, which makes me uncertain about
+  companions in general." Left open until he has fought beside one. Nothing leans on it meanwhile.*
+- ~~**Brother Oswin becomes a main character.**~~ *Answered, 21 Dec 2026: "Fine with this".* The story bible has
+  him walk to Ironhaven after the burn, and no further.
+
+## His worry, in his words (21 Dec 2026)
+"Adding glide and superjump makes me wonder how they would logically / canonically be able to keep up with you. I
+don't know if we even need to worry about that though and we can just teleport / reappear them as needed." Not a
+decision. It is the first thing a companion built for the game has to answer (backlog 4.8).
 
 ## Not settled
 - **Does Oswin strike?** Edmund and Derek: never; he goes first and stands you up. Rosa: a staff, badly, and he

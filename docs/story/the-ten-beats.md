@@ -42,10 +42,11 @@ The room's one rule, Derek's, taken by all three: **nothing in the middle happen
 by where you stood. The ship empties by what you broke. Every gate town has lines for broken, locked and left.
 
 ## Needs Michael's leave, each on its own
-- **Bram's hammer.** The room had it seized as evidence and sold to the pirate. The story bible has you take it from
+- ~~**Bram's hammer.**~~ *Answered, 21 Dec 2026: his A. You carry it from the fire, as the table has it.* The room had it seized as evidence and sold to the pirate. The story bible has you take it from
   Bram's body at the burn and carry it. The table above keeps the bible: you carry the hammer, and the pirate carries
   what makes it able to break a great gate. If the hammer should be lost and won back, that changes the end of Act I.
-- **Who the Prior is.** Rosa: she went down the vale's gate with Edna at twenty, and the lock is Edna's own darning
+- **Who the Prior is.** *He leans to the church relic (Edmund's), 21 Dec 2026: "I lean towards B but don't have a
+  lot to go on here". Not chosen: the room brings it back when it casts the Prior.* Rosa: she went down the vale's gate with Edna at twenty, and the lock is Edna's own darning
   shuttle, kept since. That adds to Edna's secret. Edmund: the lock is a relic the church has carried in procession
   for two hundred years, for a saint in no calendar. Derek: either, so long as it comes with a bill.
 - **The ring in the vale.** The game already lets you break or lock the vale's ring in beat 2, with no tool. The
