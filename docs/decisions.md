@@ -4,14 +4,23 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Pending
 
+## Answered
+
 ### What should Acrobatics give at 75 and 100? (#2766, systems, 2026-12-21)
 With the double jump and the air dash dropped (his A on #2760), the skill's top two rewards are open. Today both are
 about the roll: at 75 a slipped blow gives stamina back, at 100 a roll costs half. A: keep those two (recommended:
 both reward rolling well, and nothing new is needed). B: make them about moving: at 75 falls hurt from a third
 higher, at 100 a ledge is climbed for no stamina and twice as fast. C: one of each: stamina back at 75, and at 100
 the roll that saves a fall is much easier to time.
+**Michael:** A, *Keep the two it has*, tapped on the control room, 21 Dec 2026 (03:06 UTC), with no note.
+Recorded, Session 3338 (the systems builder). Nothing is built: Acrobatics at 75 gives stamina back for a slipped
+blow and at 100 a roll costs half, as they did.
 
-## Answered
+### The wand and the staff toned down; outlaws that rush a shooter; the watchtower's fight (2026-12-21, systems; cards `looks/3329-wand`, `looks/3329-outlaws`, `looks/3328-watchtower`)
+**The questions.** Does the wand feel fair now, or still too strong (jump `wand`)? Do the outlaws close on you at the
+right speed (jump `tower-bow`)? Is four seconds enough time to look before they come (jump `watchtower`)?
+**Michael:** *Looks right* on all three, tapped on the cards, 21 Dec 2026 (03:09 to 03:12 UTC), with no note. Each
+stands as built (Sessions 3328 and 3329). Recorded by the systems builder, Session 3338.
 
 ### The crossing into the second area (2026-12-21, local; card `looks/3333-crossing`)
 **The question.** "Does crossing feel like walking on, or like arriving somewhere else?" (jump `pass`).
