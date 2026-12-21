@@ -15,9 +15,10 @@ import { SURF } from './kit.js';
 /* the road's line through it, in the vale's measure: west to east, z at x */
 const LINE = [[-1300, 62], [-1128, 42], [-1030, 33], [-1000, 30], [-900, 35], [-800, 40]];
 /* `crest`: where the floor is highest, just inside the vale's edge and over the crossing; `east`, `west`: where the
-   defile opens out, and how high the floor is there; `floor`: the half-width of its level floor; `wall`: how far the
+   defile opens out, and how high the floor is there (`down`: where the floor has come down to it on the west; the
+   defile goes on west of that, opening, since Session 3353); `floor`: the half-width of its level floor; `wall`: how far the
    walls take to rise; `back`: how far from the road their tops begin to fall away into the land behind */
-export const PASS = { crest: -1003, top: 64, east: [-930, -860, 41], west: [-1090, -1180, 45], floor: 8.5, wall: 15, back: [46, 120] };
+export const PASS = { crest: -1003, top: 64, east: [-930, -860, 41], west: [-1150, -1320, 45], down: -1180, floor: 8.5, wall: 15, back: [46, 120] };
 const zAt = (x) => {
   if (x <= LINE[0][0]) return LINE[0][1];
   for (let i = 1; i < LINE.length; i++) if (x <= LINE[i][0]) { const a = LINE[i - 1], b = LINE[i]; return lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0])); }
@@ -28,31 +29,56 @@ const depth = (x) => smooth(PASS.east[1], PASS.east[0], x) * smooth(PASS.west[1]
 /* the floor's height along it: up from either mouth to the crest, rounded over the top */
 function floorAt(x) {
   if (x > PASS.crest) return lerp(PASS.top, PASS.east[2], smooth(PASS.crest, PASS.east[1], x));
-  return lerp(PASS.top, PASS.west[2], smooth(PASS.crest, PASS.west[1], x));
+  return lerp(PASS.top, PASS.west[2], smooth(PASS.crest, PASS.down, x));
+}
+/* The far side opens out (Session 3353). His *Not right* on the pass (21 Dec 2026): "beyond the trigger zone that
+   prompts travelling to the next zone, it looks like shit ... complete the path beyond the trigger zone so it looks more
+   immersive." West of the crest the walls stood at full height to within 90 m of the farmland and stopped there: two
+   bald knobs of rock on a flat field, the road coming out of a slot between them. Now from `OPEN.from` west the
+   defile widens into a valley, its walls lowering and leaning back into grassed shoulders that run down into the
+   farmland over `OPEN.to`; and the shoulders spread wider than the walls did, so the knobs sit in a range of foothills.
+   `open(x)` is how far that has gone, 0 at the crest's side (where nothing is changed, so the vale's own land is the
+   same to the bit) to 1 at the valley's foot. Every number is a first guess */
+export const OPEN = { from: -1030, to: -1250, floor: 30, rise: 190, low: 0.7, back: 2.4 };
+const open = (x) => { const t = Math.min(1, Math.max(0, (OPEN.from - x) / (OPEN.from - OPEN.to))); return t * (2 - t); };
+/* the defile's measure at x: the floor's half-width, how far its walls take to rise, how high they are as a part of the
+   crest's, where their tops begin and end falling away into the land behind */
+function form(x) {
+  const o = open(x), w = PASS.floor + fbm(x * 0.02, 7.3, 2, 343) * 2.5 + OPEN.floor * o;
+  return { o, w, rise: PASS.wall + OPEN.rise * o, tall: 1 - OPEN.low * o, back0: PASS.back[0] * (1 + OPEN.back * o) + OPEN.floor * o, back1: PASS.back[1] * (1 + OPEN.back * o) + OPEN.floor * o };
 }
 /* the land at (x, z), in the vale's measure, given what it would be without the pass */
 export function cut(h, x, z) {
-  if (x < -1200 || x > -840 || z < -140 || z > 200) return h;
+  if (x < -1340 || x > -840) return h;
+  const F = form(x), zc = zAt(x);
+  // the old box, and wider where the far side opens (out of it the land is its own, as the shoulders have come down)
+  if (F.o > 0 ? Math.abs(z - zc) > F.back1 + 20 : x < -1200 || z < -140 || z > 200) return h;
   const k = depth(x); if (k <= 0) return h;
-  const zc = zAt(x), d = Math.abs(z - zc + fbm(x * 0.03, 3.1, 2, 341) * 2.2);
-  const w = PASS.floor + fbm(x * 0.02, 7.3, 2, 343) * 2.5;
-  // the walls: a rise over `wall` metres, rough and in buttresses, to a height that wanders along the pass
-  const up = smooth(w, w + PASS.wall, d + fbm(x * 0.05, z * 0.05, 2, 345) * 3);
-  const tall = 34 + ridged(x * 0.011, z * 0.006 + 2, 3, 347) * 34 + (z < zc ? 10 : 0);   // the north wall the higher
-  const back = smooth(PASS.back[1], PASS.back[0], d);
-  const base = lerp(h, floorAt(x), k);
+  const d = Math.abs(z - zc + fbm(x * 0.03, 3.1, 2, 341) * 2.2), w = F.w;
+  // the walls: a rise over `rise` metres, rough and in buttresses, to a height that wanders along the pass
+  const up = smooth(w, w + F.rise, d + fbm(x * 0.05, z * 0.05, 2, 345) * 3 * (1 + F.o * 3));
+  const tall = (34 + ridged(x * 0.011, z * 0.006 + 2, 3, 347) * 34 + (z < zc ? 10 : 0)) * F.tall;   // the north wall the higher
+  const back = smooth(F.back1, F.back0, d);
+  // on the far side the floor's level is not carried out across the land behind the shoulders
+  const base = lerp(h, floorAt(x), k * lerp(1, back, F.o));
   const wall = base + tall * k * up * back * (0.92 + fbm(x * 0.09, z * 0.09, 2, 349) * 0.16);
   return Math.max(lerp(h, floorAt(x), k * (1 - up)), wall);
 }
 /* rock strewn at the walls' feet, added to the chance of a rock (render/flora.js, `scree`); and none up the faces, where a
-   boulder on a slope three times steeper than a stair stood off the rock like a blot */
+   boulder on a slope three times steeper than a stair stood off the rock like a blot. Where the far side opens there is
+   more of it, and out onto the floor: what has come down the walls on the way out */
 export const scree = (x, z) => {
-  if (x < -1200 || x > -840) return 0;
-  const k = depth(x), d = Math.abs(z - zAt(x)), f = PASS.floor;
-  return k * (smooth(f - 1, f + 2, d) * smooth(f + 9, f + 4, d) * 0.5 - smooth(f + 5, f + 9, d) * smooth(PASS.back[0] + 30, PASS.back[0], d));
+  if (x < -1340 || x > -840) return 0;
+  const F = form(x), k = depth(x), d = Math.abs(z - zAt(x)), f = F.w, r = F.rise;
+  const foot = smooth(f - 1 - F.o * 8, f + 2, d) * smooth(f + 9 + r * 0.3, f + 4 + r * 0.15, d) * (0.5 + F.o * 0.4);
+  return k * (foot - smooth(f + 5 + r * 0.3, f + 9 + r * 0.5, d) * smooth(F.back0 + 30, F.back0, d) * (1 - F.o * 0.7));
 };
-/* no tree on the floor or the walls */
-export const bare = (x, z) => (x < -1200 || x > -840 ? 0 : depth(x) * smooth(PASS.back[0] + 20, PASS.back[0] - 10, Math.abs(z - zAt(x))));
+/* no tree on the floor or the walls; on the far side's shoulders they come back */
+export const bare = (x, z) => {
+  if (x < -1340 || x > -840) return 0;
+  const F = form(x), d = Math.abs(z - zAt(x)), edge = lerp(PASS.back[0], F.w + F.rise * 0.6, F.o);
+  return depth(x) * smooth(edge + 20, edge - 10, d);
+};
 
 /* The two stones at the crest, either side of the road: rough-dressed pillars of the walls' grey, about 4.5 m, leaning
    a little, each with a cairn at its foot. Made into the mesher `M` in the vale's measure, shifted by `o` into the

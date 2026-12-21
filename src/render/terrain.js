@@ -2,13 +2,17 @@
 // The ground: 128 m chunks at four levels of detail, shaded from world position, and a far backdrop to the horizon.
 import * as Land from '../world/land.js';
 import { U, lambert, GRASS_TINT } from './shared.js';
-import { farHeight } from '../world/regions.js';
+import { farHeight, REGIONS } from '../world/regions.js';
+import { smooth } from '../core/util.js';
 
 const CH = 128, CN = Land.SIZE / CH, STEPS = [1, 2, 4, 8], RANGES = [230, 520, 1150];
 
 const FPARS = /* glsl */`
 uniform sampler2D normalTex; uniform sampler2D maskA; uniform sampler2D maskB; uniform sampler2D noiseTex;
 varying vec3 vWN;
+#ifdef WIN
+varying float vWorn;
+#endif
 ${GRASS_TINT}
 // The face of a cliff (Session 3219; Session 3220): courses of rock, each with a shelf on top that faces up and catches
 // moss, an overhang under it in shadow, and joints between its blocks. The shelves and overhangs tilt the normal, so the
@@ -130,6 +134,9 @@ ${HOLE}
 #endif
 #ifdef FAR
   vec3 nrmW = normalize(vWN); vec4 mA = vec4(0.0);
+#ifdef WIN
+  mA.r = vWorn;
+#endif
   vec4 mB = vec4(smoothstep(0.45, 0.62, texture2D(noiseTex, vWPos.xz * 0.0009).g) * smoothstep(230.0, 150.0, vWPos.y - uHigh) * smoothstep(1.0, 6.0, vWPos.y), 0.0, 0.0, 0.0);
   vec3 nKind = nrmW;
 #else
@@ -149,7 +156,7 @@ ${HOLE}
   nrmW = normalize(mix(nrmW, nFlat, sheer * 0.5));
 #endif
   vec3 nGeo = nKind; Face F; F.shelf = 0.0; F.under = 0.0; F.joint = 0.0; F.near = 0.0; F.steep = 0.0; F.tone = 0.5; F.fine = 0.5; F.moss = 0.0;
-#ifndef FAR
+#if !defined(FAR) || defined(WIN)
   F = cliffFace(vWPos, nrmW, 1.0 - nKind.y);
 #endif
   diffuseColor.rgb = terrainAlbedo(vWPos, nGeo, mA, mB, F);
@@ -186,14 +193,14 @@ if (pud > 0.0) {
 `;
 
 /* the near ground's holes are written into its shader, so a region with holes of its own has a program of its own */
-function material(far, def) {
+function material(far, def, win) {
   const cut = far ? '' : holes(def.holes);
   const m = lambert({ side: THREE.DoubleSide }, {
-    key: far ? 'terrainFar' : cut ? 'terrain:' + def.id : 'terrain',
-    vpars: 'varying vec3 vWN;', vnormal: 'vWN = normal;',
+    key: win ? 'terrainWin' : far ? 'terrainFar' : cut ? 'terrain:' + def.id : 'terrain',
+    vpars: 'varying vec3 vWN;\n#ifdef WIN\nattribute float worn; varying float vWorn;\n#endif', vnormal: 'vWN = normal;\n#ifdef WIN\nvWorn = worn;\n#endif',
     fpars: FPARS, fcolor: fcolor(cut), fnormal: FNORMAL, flight: FLIGHT,
   });
-  if (far) m.defines = { FAR: 1 };
+  if (far) m.defines = win ? { FAR: 1, WIN: 1 } : { FAR: 1 };
   return m;
 }
 
@@ -245,7 +252,73 @@ function chunkGeo(cx, cz, lod) {
   return g;
 }
 
-function farGeo() {
+/* The way's window (Session 3353). His *Not right* on the pass (21 Dec 2026): "beyond the trigger zone that prompts
+   travelling to the next zone, it looks like shit ... complete the path beyond the trigger zone so it looks more
+   immersive." Beyond the loaded region's square the land is the backdrop, a grid whose cells are a hundred metres
+   across there, drawn with no road and no rock: from the stones at the pass's crest, twelve metres short of the
+   crossing, the road stopped at your feet and past it lay one smooth yellow slope, the defile's walls gone. So beyond
+   each way the neighbour's own land is drawn near (`winGeo`): `WIN.along` either side of the way and `WIN.out` out from
+   the edge, a few metres a step near the edge and wider further out, with its roads worn in (`worn`, which the shader
+   reads as the near ground reads its road mask) and its faces drawn as the near ground's are. The backdrop is sunk
+   under all of it but its rim (`underWindow`), and the window's rim goes down under the backdrop, so the one gives way
+   to the other out where the haze is. No grass and no trees on it yet. It is shown only within `WIN.near` of the way,
+   with the backdrop sunk under it then and whole otherwise: from the village it drew the pass's walls in a gap of the
+   golden hour's skyline, which is composed (its fixed view). First guesses, all of them */
+const WIN = { along: 380, out: 900, da: 5, n: 120, rim: 150, sink: 150, drop: 8, near: 450 };
+const outOf = (w, x, z) => (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z) - Land.HALF;
+const alongOf = (w, x, z) => (w.edge === 'w' || w.edge === 'e' ? z : x) - w.at;
+function underWindow(x, z) {
+  for (const w of Land.region().ways || []) {
+    const s = outOf(w, x, z), a = Math.abs(alongOf(w, x, z));
+    // and inside the square too, where the backdrop is otherwise let down to it slowly: its first cell out from the edge
+    // stood up through the window there as one green slope
+    if (s > -WIN.sink && s < WIN.out - WIN.sink && a < WIN.along - WIN.sink) return true;
+  }
+  return false;
+}
+/* the neighbour's roads, as segments in the loaded region's measure */
+function roadsOf(w) {
+  const R = Land.region(), N = REGIONS[w.to], segs = [];
+  if (!N || !N.roads) return segs;
+  const dx = N.origin[0] - R.origin[0], dz = N.origin[1] - R.origin[1];
+  for (const k in N.roads) { const P = N.roads[k]; for (let i = 1; i < P.length; i++) segs.push([P[i - 1].x + dx, P[i - 1].z + dz, P[i].x + dx, P[i].z + dz]); }
+  return segs;
+}
+function segDist(x, z, s) {
+  const ex = s[2] - s[0], ez = s[3] - s[1], l = ex * ex + ez * ez || 1;
+  const t = Math.max(0, Math.min(1, ((x - s[0]) * ex + (z - s[1]) * ez) / l));
+  return Math.hypot(x - s[0] - ex * t, z - s[1] - ez * t);
+}
+function winGeo(w) {
+  const na = Math.round((WIN.along * 2) / WIN.da), no = WIN.n, wa = na + 1, wo = no + 1;
+  const pos = new Float32Array(wa * wo * 3), worn = new Float32Array(wa * wo), idx = [];
+  const sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1, side = w.edge === 'w' || w.edge === 'e';
+  // the roads near enough to matter, for the worn ground
+  const segs = roadsOf(w).filter((g) => { const mx = (g[0] + g[2]) / 2, mz = (g[1] + g[3]) / 2; const s = outOf(w, mx, mz), a = Math.abs(alongOf(w, mx, mz)); return s > -20 && s < WIN.out + 20 && a < WIN.along + 20; });
+  for (let j = 0; j < wo; j++) {
+    const s = WIN.out * Math.pow(j / no, 1.6);
+    for (let i = 0; i < wa; i++) {
+      const a = -WIN.along + i * WIN.da, k = j * wa + i;
+      const x = side ? sd * (Land.HALF + s) : w.at + a, z = side ? w.at + a : sd * (Land.HALF + s);
+      // its rim goes down under the backdrop
+      const rim = Math.max(smooth(WIN.out - WIN.rim, WIN.out, s), smooth(WIN.along - WIN.rim, WIN.along, Math.abs(a)));
+      pos[k * 3] = x; pos[k * 3 + 1] = farHeight(x, z) - rim * WIN.drop; pos[k * 3 + 2] = z;
+      let d = 1e9; for (const g of segs) d = Math.min(d, segDist(x, z, g));
+      worn[k] = Math.max(0.44 * smooth(4.4, 2.1, d), 0.56 * smooth(2.1, 1.3, d));
+    }
+  }
+  for (let j = 0; j < no; j++) for (let i = 0; i < na; i++) { const a = j * wa + i, b = a + 1, c = a + wa, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('worn', new THREE.BufferAttribute(worn, 1));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  // the grid runs along the edge one way or the other by which edge it is, so its winding does too: the ground faces up
+  const nr = g.attributes.normal.array; if (nr[1] < 0) for (let i = 0; i < nr.length; i++) nr[i] = -nr[i];
+  return g;
+}
+
+function farGeo(win) {
   const n = 110, span = 15000, w = n + 1, pos = new Float32Array(w * w * 3), idx = [];
   const inner = Land.HALF;
   for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
@@ -255,7 +328,8 @@ function farGeo() {
     const k = (j * w + i) * 3;
     const edge = Math.max(Math.abs(x), Math.abs(z));
     let y = edge < inner ? Land.rawHeight(x, z) : farHeight(x, z);   /* beyond the square, the neighbours' land where they lie (world/regions.js) */
-    if (edge < inner) y -= 320 * Math.min(1, (inner - edge) / 80);
+    if (win && underWindow(x, z)) y -= 320;
+    else if (edge < inner) y -= 320 * Math.min(1, (inner - edge) / 80);
     pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
   }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * w + i, b = a + 1, c = a + w, d = c + 1; idx.push(a, c, b, b, c, d); }
@@ -277,9 +351,11 @@ export class Terrain {
       this.group.add(mesh);
       this.chunks.push({ cx, cz, mesh, geos: [null, null, null, mesh.geometry], lod: 3, x: (cx + 0.5) * CH - Land.HALF, z: (cz + 0.5) * CH - Land.HALF });
     }
-    this.far = new THREE.Mesh(farGeo(), material(true));
+    this.farGeos = [farGeo(false), null]; this.far = new THREE.Mesh(this.farGeos[0], material(true));
     this.far.matrixAutoUpdate = false; this.far.frustumCulled = false;
     this.group.add(this.far);
+    this.winMat = material(true, null, true); this.wins = [];
+    this.windows();
     scene.add(this.group);
     this.lastX = 1e9; this.lastZ = 1e9;
   }
@@ -291,11 +367,31 @@ export class Terrain {
       for (const g of c.geos) if (g) g.dispose();
       c.geos = [null, null, null, chunkGeo(c.cx, c.cz, 3)]; c.lod = 3; c.mesh.geometry = c.geos[3]; c.mesh.material = this.mat;
     }
-    this.far.geometry.dispose(); this.far.geometry = farGeo();
+    for (const g of this.farGeos) if (g) g.dispose();
+    this.farGeos = [farGeo(false), null]; this.far.geometry = this.farGeos[0];
+    this.windows();
     this.lastX = 1e9; this.lastZ = 1e9;
+  }
+  /* the loaded region's windows onto its neighbours, made again from its ways (`winGeo`) */
+  windows() {
+    for (const m of this.wins) { this.group.remove(m); m.geometry.dispose(); }
+    this.wins = (Land.region().ways || []).filter((w) => REGIONS[w.to]).map((w) => {
+      const m = new THREE.Mesh(winGeo(w), this.winMat); m.name = 'window:' + w.id; m.visible = false;
+      const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1;
+      m.userData.at = side ? [sd * Land.HALF, w.at] : [w.at, sd * Land.HALF];
+      m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); return m;
+    });
+    if (this.wins.length) this.farGeos[1] = farGeo(true);
+  }
+  /* a window shows only near its way, and the backdrop is sunk under it only while it shows */
+  showWindows(x, z) {
+    let any = false;
+    for (const m of this.wins) { const a = m.userData.at; m.visible = Math.hypot(x - a[0], z - a[1]) < WIN.near; any = any || m.visible; }
+    const g = this.farGeos[any ? 1 : 0]; if (g && this.far.geometry !== g) this.far.geometry = g;
   }
   update(cam) {
     const x = cam.position.x, z = cam.position.z;
+    this.showWindows(x, z);
     if (Math.abs(x - this.lastX) + Math.abs(z - this.lastZ) < 6) return;
     this.lastX = x; this.lastZ = z;
     let built = 0, pending = false;
