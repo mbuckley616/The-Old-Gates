@@ -329,7 +329,7 @@ try {
     walk(); out.things.push(has(), T());
     equip('leather_cap'); G.run(4, 1 / 30); out.things.push(T(), open(-2.4, 3, -31.6)); walk(); out.things.push(open(7.6, 3.6, -57.3)); walk(); out.things.push(has());
     /* and each chest is the kind its best thing makes it (Session 3295), hollow under a lid that lifts */
-    out.kinds = G.chests.map((c) => c.def.id + ':' + c.def.kind).sort().join();
+    out.kinds = G.chests.filter((c) => ['vale', 'gate', 'crypt'].includes(c.zone)).map((c) => c.def.id + ':' + c.def.kind).sort().join();   /* the vale's and its rooms': another region's are made when it is first loaded, which this page may have done */
     return out;
   });
   t.check('the crypt: you wake on the slab through your own eyes and stand by it with the game in your hands, its rooms are walked from the stair to the door, and the door opens onto the hill',

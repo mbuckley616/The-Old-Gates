@@ -268,7 +268,7 @@ export const JUMPS = {
     at: LEAP_AT, setup() { leaper(160); } },
   /* the second region, as bare land (backlog 4.1; Session 3331): on its road just inside the pass from the vale, facing
      west down it, with the great jump and the glide to see the land by */
-  deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing is built and nobody lives here yet. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
+  deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing of the place is built and nobody lives here yet: a waystone, a chest and two wolves down the road are stand-ins. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
     say: 'The second area, as bare land. Hold jump to leap, hold it in the air to glide.',
     at: [800, 382, Math.PI / 2], setup() { leaper(200); S.c.glide = true; } },
   /* the way between two regions, walked (Session 3332): on the vale's west road, forty metres short of its edge */

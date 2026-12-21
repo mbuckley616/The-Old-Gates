@@ -12,6 +12,7 @@ import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
 import { Zones } from '../world/collide.js';
+import { REGIONS } from '../world/regions.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, flag } from '../game/state.js';
 import { SITES, HALL, tierAt } from '../world/layout.js';
@@ -665,6 +666,9 @@ export class Foe extends Actor {
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
 function table() {
   const d = SITES.den, r = SITES.ruin, T = [];
+  /* only the loaded region's are made (Session 3334): a body's ground is the loaded land's, and one made for another
+     region would stand at that land's height. Any region but the vale names its own in its definition (`foes`) */
+  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: G.region }); return T; }
   [[168, -34], [175, -25]].forEach((q, i) => T.push({ id: 'road:' + i, kind: 'wolf', x: q[0], z: q[1] }));
   [[-7, -8], [6, -10], [-3, -15], [10, -5]].forEach((q, i) => T.push({ id: 'den:' + i, kind: 'wolf', x: d.x + q[0], z: d.z + q[1] }));
   T.push({ id: 'alpha', kind: 'alpha', x: d.x + 1, z: d.z - 5, yaw: Math.PI });

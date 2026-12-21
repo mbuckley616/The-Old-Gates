@@ -65,7 +65,7 @@ async function boot() {
   G.water = new Water(scene, G.sky);
   G.flora = new Flora(scene, 1);
   root('vale');   /* the vale's trees and rocks, solid (world/regions.js) */
-  G.built = buildVale(scene);
+  G.built = G.builtOf.vale = buildVale(scene);   /* a region's own is made when it is first loaded (world/regions.js, `raise`) */
   G.hall = buildHall(scene);
   G.crypt = buildCrypt(scene);
   G.post = new Post(renderer);

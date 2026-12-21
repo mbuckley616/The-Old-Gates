@@ -1,9 +1,11 @@
+/* global THREE */
 /* The regions, and loading one (backlog 4.1; Session 3331). The world is a handful of regions, each 2 km square with
    the origin at its own middle, and one is loaded at a time: its land baked into the land's grids (world/land.js,
    `use`), the ground, the grass, the trees and the rocks drawn from them again, and what is solid in it kept in a zone
    of its own, named as the region is. `G.region` is the one that is loaded; `G.zone` is where you are, a region's
-   outdoors (its id) or one of its rooms. What a region holds besides its land (its buildings, people, enemies and
-   wildlife) is the vale's alone so far: they are the vale's zone's, and are not drawn or stepped anywhere else. */
+   outdoors (its id) or one of its rooms. What a region holds besides its land: what is built in it, its chests and
+   its enemies are its own (`raise`, below; Session 3334); people, wildlife, place names and the map are the vale's
+   alone so far, and are not drawn or stepped anywhere else. */
 import { G } from '../game/ctx.js';
 import * as Land from './land.js';
 import { Zones, landZone } from './collide.js';
@@ -66,12 +68,25 @@ export function farHeight(x, z) {
   }
   return h;
 }
+/* What is built in a region (Session 3334). A definition may have `build(g, zone)`: it makes what stands there into
+   the group `g`, makes it solid in `zone` (the region's own), and returns what the game must know of it, each list
+   optional: `chests` and `spots` (game/play.js takes them on 'built'), `fires`, `lamps` and `smokes` (fx/fx.js). It is
+   called once, the first time the region is loaded, with the region's land under it; after that it is kept, and
+   hidden while you are anywhere else (`showZone`). The vale's is `buildVale`, made at the start (main.js).
+   A definition's `foes` are its enemies' rows, as the vale's table has them (actors/foes.js, `table`) */
+export function raise(id) {
+  const def = REGIONS[id]; if (G.builtOf[id] || !def.build) return;
+  const g = new THREE.Group(); g.name = id + '-built';
+  const out = def.build(g, Zones[id]) || {}; out.group = g; G.scene.add(g);
+  for (const k of ['smokes', 'fires', 'lamps']) for (const f of out[k] || []) { f.zone = id; G.fx[k].push(f); }
+  G.builtOf[id] = out; G.emit('built', id, out);
+}
 /* Load a region in place of the one that is loaded: a second or two with nothing drawn, so behind a fade
    (game/play.js, `showZone`). Anyone with something of a region's own to put right listens for 'region' */
 export function loadRegion(id) {
   const def = REGIONS[id]; if (!def || G.region === id) return 0;
   const t0 = performance.now();
-  G.region = id; Land.use(def); landTextures(); G.terrain.rebuild(); G.flora.grow(); root(id);
+  G.region = id; Land.use(def); landTextures(); G.terrain.rebuild(); G.flora.grow(); root(id); raise(id);
   G.emit('region', id);
   return (G.regionMs = performance.now() - t0);
 }

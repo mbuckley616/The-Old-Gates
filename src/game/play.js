@@ -56,16 +56,21 @@ const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.
    says which of the four it is, and a heavy purse alone makes it a bound one (`fat`) or a gilt one (`rich`). First guesses */
 const PURSE = { fat: 40, rich: 120 };
 export const chestKind = (d) => KINDS[Math.max(0, d.gold >= PURSE.rich ? 2 : d.gold >= PURSE.fat ? 1 : 0, ...(d.loot || []).map(([id]) => rarity(id)))];
+function addChest(d) {
+  d.tier = tierAt(d.zone, d.x, d.z); const y = Zones[d.zone].groundAt(d.x, d.z, 1e9) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `up`: it stands on something; `small`: a box, not a chest */
+  /* which of the four chests it is (world/chests.js): by the best of what it holds, or as its place says (`kind`) */
+  d.kind = d.kind || chestKind(d); const [body, lid] = buildChest(d.kind); g.add(body, lid);
+  G.scene.add(g); Zones[d.zone].box(d.x, d.z, 0.55 * sc, 0.36 * sc, d.yaw, y - 1, y + 0.6 * sc);
+  chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
+}
 function buildProps() {
   const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, loot: [['leather_jerkin', 1], ['draught', 1]], gold: 40 }];
-  for (const d of defs) {
-    d.tier = tierAt(d.zone, d.x, d.z); const y = Zones[d.zone].groundAt(d.x, d.z, 1e9) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `up`: it stands on something; `small`: a box, not a chest */
-    /* which of the four chests it is (world/chests.js): by the best of what it holds, or as its place says (`kind`) */
-    d.kind = d.kind || chestKind(d); const [body, lid] = buildChest(d.kind); g.add(body, lid);
-    G.scene.add(g); Zones[d.zone].box(d.x, d.z, 0.55 * sc, 0.36 * sc, d.yaw, y - 1, y + 0.6 * sc);
-    chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
-  }
+  for (const d of defs) addChest(d);
   G.chests = chests;                                    // for the console and a check
+  /* and what a region that is loaded later has (world/regions.js, `raise`): its chests stand on its own land, so they
+     are made then and not here (Session 3334) */
+  const take = (id, out) => { for (const c of out.chests || []) addChest({ ...c, zone: id }); for (const s of out.spots || []) spots.push({ ...s, zone: id }); };
+  G.on('built', take); for (const id in G.builtOf) if (id !== 'vale') take(id, G.builtOf[id]);
   for (const h of G.built.herbs) {
     const M = new Mesher(9); M.at(h.x, h.y, h.z, h.x).ink(0x5a8054, 0, 0.1).box(0, 0.11, 0, 0.014, 0.12, 0.014);
     for (let i = 0; i < 5; i++) { const a = i * 1.257; M.ink(0x7c9c74, 0, 0.12).box(Math.cos(a) * 0.09, 0.035 + i * 0.012, Math.sin(a) * 0.09, 0.085, 0.008, 0.045, -a); }
@@ -135,11 +140,11 @@ function place(p, x, z, yaw) {
 }
 /* A zone is a region's outdoors or one of its rooms. Showing one loads its region first if another is loaded
    (world/regions.js: a second or two, so this is called with the screen dark). The land, the grass, the trees and the
-   water are drawn in any region's outdoors; what is built is the vale's (Session 3331) */
+   water are drawn in any region's outdoors; what is built is each region's own, shown in its outdoors (Session 3334) */
 export function showZone(name) {
   loadRegion(regionOf(name));
   const out = isOpen(name); G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
-  G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; G.built.group.visible = name === 'vale'; G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt';
+  G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; for (const id in G.builtOf) G.builtOf[id].group.visible = name === id; G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt';
   G.sky.setInterior(out ? null : name === 'crypt' ? G.crypt.light : G.hall.light);
   syncProps();
 }

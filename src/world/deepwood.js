@@ -8,6 +8,7 @@
    first guess. Points are the map's own, [x, z], north -z; the square is the vale's size */
 import { lerp, smooth, gauss, fbm, ridged, spline } from '../core/util.js';
 import { heightAt, riverOf, VALE, HALF } from './land.js';
+import { Mesher, SURF } from './kit.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
 const BROOK = [[250, 30], [262, 120], [300, 230], [310, 330], [290, 420], [330, 560], [300, 760], [340, 1024]];
@@ -76,10 +77,25 @@ function forest(x, z) {
 }
 
 const ROADS = { main: spline(ROAD, 3) };
+/* What stands here (Session 3334): nothing of the place itself, which is the places builder's to make from the map.
+   One waystone and a chest beside the road where the farmland begins, and two wolves down the road from them, are
+   here to show that a region's own buildings, chests and enemies are made, kept and saved (world/regions.js, `raise`;
+   actors/foes.js, `table`). Stand-ins, to be taken out when the first real thing is built */
+const STONE = { x: 786, z: 376.4, yaw: 0.25 };
+function build(g, zone) {
+  const y = heightAt(STONE.x, STONE.z) - 0.1, M = new Mesher(3334);
+  M.at(STONE.x, y, STONE.z, STONE.yaw);
+  M.ink(0x8d8a80, SURF.stone, 0.1).box(0, 0.12, 0, 0.42, 0.12, 0.42).box(0, 0.86, 0, 0.26, 0.62, 0.2);
+  M.ink(0x9a978c, SURF.stone, 0.08).box(0, 1.53, 0, 0.3, 0.06, 0.24).box(0, 1.63, 0, 0.2, 0.05, 0.16);
+  g.add(M.mesh('deepwood:waystone'));
+  zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
+  return { chests: [{ id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 }] };
+}
+const FOES = [{ id: 'dw-road:0', kind: 'wolf', x: 636, z: 388 }, { id: 'dw-road:1', kind: 'wolf', x: 644, z: 383 }];
 export const DEEPWOOD = {
   /* the pass (Session 3332): out of the east edge onto the vale's west road */
   origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 }],
-  id: 'deepwood', name: 'The Deepwood Road', raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
+  id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { stroke }) { stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8); },
   // the scarp's face is wooded, steep as it is
