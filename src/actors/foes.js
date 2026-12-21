@@ -15,11 +15,11 @@ import { Zones } from '../world/collide.js';
 import { REGIONS } from '../world/regions.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, flag } from '../game/state.js';
-import { SITES, HALL, tierAt } from '../world/layout.js';
+import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
 import { CRYPT } from '../world/crypt.js';
 import { U } from '../render/shared.js';
 
-const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3();
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {};
 // who a foe goes for. Alone, that is you.
 export const targetOf = (e) => { const p = G.player; return p && !p.dead && p.zone === e.zone ? p : null; };
 const tokens = new Set();
@@ -341,6 +341,26 @@ const KINDS = {
   warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, loot: [['warden_brand', 1], ['ember', 1, 3]], gold: [120, 120] },
 };
 
+/* What the one that leads a roaming pack carries besides its kind's own, by the tier of the place it roams (backlog
+   1.10's open half, "loot follows the tier"; 1.14). First guesses, all of them. One of the outlaws' has a purse and
+   what is in `loot`, each a chance and a count. A beast has nothing a tier could put in a purse: the leader gives up
+   everything its kind can (every chance in its own list is taken as sure), and one more of the first for each tier
+   over the first. Rolled off the foe's own stream after its kind's rolls, so nobody else's change */
+export const SPOILS = {
+  1: { gold: [10, 18], loot: [['draught', 0.5]] },
+  2: { gold: [20, 36], loot: [['draught', 1], ['arrow', 1, 6]] },
+  3: { gold: [34, 56], loot: [['draught', 1], ['draught', 0.6], ['arrow', 1, 8]] },
+};
+function spoils(f, R, loot) {
+  const k = f.k, tier = Math.min(3, f.tier);
+  if (!(k.gold && k.gold[1])) {
+    for (const [id, , n] of k.loot || []) if (!loot.some((q) => q[0] === id)) loot.push([id, n || 1]);
+    if (tier > 1 && k.loot && k.loot[0]) loot.push([k.loot[0][0], tier - 1]);
+    return 0;
+  }
+  const sp = SPOILS[tier]; for (const [id, p, n] of sp.loot) if (R.chance(p)) loot.push([id, n || 1]);
+  return R.int(sp.gold[0], sp.gold[1]);
+}
 export class Foe extends Actor {
   constructor(o) {
     const k = KINDS[o.kind];
@@ -356,6 +376,8 @@ export class Foe extends Actor {
     this.ai = 'idle'; this.aiT = T() * 3; this.cool = 0; this.strafe = T() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false; this.balk = 0; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; this.lost = null; this.off = false;
     this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!(k.unique || o.unique); this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
+    /* one of a pack that roams (world/layout.js, `PACKS`): its home is its place in the pack, wherever the hour has the pack */
+    this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.pace = 0;
     /* a heavy blow's wind-up is a second, or the longest of the kind's ordinary blows at close quarters and 0.35 s
        more. One who shoots has none */
     this.heavies = !k.ranged && !k.prey; this.lastHeavy = false; this.stuck = 0; this.asked = -9; this.tellN = 0; this.edge = null;
@@ -380,7 +402,10 @@ export class Foe extends Actor {
     }
     if (o.kind === 'wraith') this.shroud = new Shroud(this.rig, { glow: 0x0b0c0f });
     this.rig.root.visible = false; G.scene.add(this.rig.root); if (this.shroud) { this.shroud.mesh.visible = false; G.scene.add(this.shroud.mesh); }
+    if (this.route) { this.roam(); this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; }
   }
+  /* a roaming pack's home moves with the hour, the same for everyone who asks and with nothing saved */
+  roam() { const q = roamAt(this.route, G.sky ? G.sky.hour : S.w.hour || 0, this.phase, _roam, G.sky ? G.sky.dayLength : 2400); this.home.x = q.x + this.slot[0]; this.home.z = q.z + this.slot[1]; this.home.yaw = q.yaw; this.pace = q.pace; }
   dispose() { super.dispose(); if (this.shroud) { this.shroud.mesh.parent?.remove(this.shroud.mesh); this.shroud.mesh.geometry.dispose(); } }
   distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
   token() { if (tokens.has(this)) return true; if (tokens.size >= (this.boss ? 1 : 2)) return false; tokens.add(this); return true; }
@@ -411,7 +436,8 @@ export class Foe extends Actor {
        the same stream, but nothing goes to your pack until you walk to it */
     const gold = k.gold && k.gold[1] ? R.int(k.gold[0], k.gold[1]) : 0, loot = [];
     for (const [id, p, n] of k.loot || []) if (R.chance(p)) loot.push([id, n || 1]);
-    if (gold || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold, loot, wait: 0.25 });
+    const more = this.lead ? spoils(this, R, loot) : 0;
+    if (gold + more || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold: gold + more, loot, wait: 0.25 });
     if (this.unique) S.w.dead[this.id] = true;
     say(k.dies || (this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death'), this.pos);
     if (this.boss) { G.emit('banner', 'The Keeper is Down', 'The way to the ring is open'); G.hitstop = 0.5; G.cam.shake(0.8); }
@@ -484,7 +510,11 @@ export class Foe extends Actor {
     return l;
   }
   update(dt) {
-    const p = G.player, dp = this.dist(p), live = this.zone === G.zone && !this.gone && (dp < 120 || this.ai === 'fight');
+    const p = G.player;
+    /* a pack that roams goes its round whether or not anyone is near: one out of everyone's sight, and in no fight, is
+       simply put where the hour has it, whole again, so that it is met where it would have walked to */
+    if (this.route && !this.dead) { this.roam(); if (this.ai !== 'fight' && (this.zone !== G.zone || this.dist(p) >= 120)) { if (this.ai !== 'idle' || this.hp < this.hpMax) this.reset(); else { this.pos.x = this.home.x; this.pos.z = this.home.z; this.pos.y = Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9); this.yaw = this.home.yaw; } } }
+    const dp = this.dist(p), live = this.zone === G.zone && !this.gone && (dp < 120 || this.ai === 'fight');
     this.rig.root.visible = live; if (this.shroud) this.shroud.mesh.visible = live; if (!live) { if (this.ai === 'fight' && this.zone !== G.zone) this.reset(); return; }
     if (this.dead) {
       this.u += dt; this.deadT += dt; this.vel.x = damp(this.vel.x, 0, 5, dt); this.vel.z = damp(this.vel.z, 0, 5, dt); this.physics(dt); this.tickBody(dt);
@@ -593,6 +623,13 @@ export class Foe extends Actor {
   }
   idle(dt) {
     const k = this.k;
+    /* on the move with its pack: at the pack's pace in its own place, and quicker when it has fallen behind. At rest it
+       does as its kind does about a home that stands still */
+    if (this.route && (this.pace || this.distHome() > 7)) {
+      const l = this.distHome();
+      if (l > 0.8) this.steer(this.home.x, this.home.z, l > 4 ? k.walk * 1.3 : Math.max(this.pace, 0.5), dt); else { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); }
+      this.goal = null; return;
+    }
     if (k.idle === 'wander') {
       this.goalT -= dt;
       if (this.goalT <= 0) { const T = this.turns; this.goalT = 3 + T() * 7; const a = T() * TAU, r = T() * 6; this.goal = T() < 0.6 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
@@ -668,7 +705,8 @@ function table() {
   const d = SITES.den, r = SITES.ruin, T = [];
   /* only the loaded region's are made (Session 3334): a body's ground is the loaded land's, and one made for another
      region would stand at that land's height. Any region but the vale names its own in its definition (`foes`) */
-  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: G.region }); return T; }
+  /* a region's roaming packs come last, here and in the vale, so that those who were here before them keep their order */
+  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: G.region }); T.push(...packRows(G.region)); return T; }
   [[168, -34], [175, -25]].forEach((q, i) => T.push({ id: 'road:' + i, kind: 'wolf', x: q[0], z: q[1] }));
   [[-7, -8], [6, -10], [-3, -15], [10, -5]].forEach((q, i) => T.push({ id: 'den:' + i, kind: 'wolf', x: d.x + q[0], z: d.z + q[1] }));
   T.push({ id: 'alpha', kind: 'alpha', x: d.x + 1, z: d.z - 5, yaw: Math.PI });
@@ -692,6 +730,7 @@ function table() {
   CRYPT.dead.forEach((q, i) => { if (!i || S.w.dead['crypt:0']) T.push({ id: 'crypt:' + i, kind: 'dead', zone: 'crypt', x: q[0], z: q[1], yaw: Math.PI, hp: 31, power: 5.5, unique: true }); });
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
+  T.push(...packRows('vale'));
   return T;
 }
 // everyone back at their posts; or, with `add`, only those the world has newly let in

@@ -178,11 +178,13 @@ try {
     const I = G.Input, p = G.player; G.jump('glide'); G.run(45, 1 / 30);
     const y0 = p.pos.y, z0 = p.pos.z; I.sim('forward', true); G.run(75, 1 / 60); I.sim('jump', true); G.run(240, 1 / 60);
     const mid = { gliding: p.gliding, pose: p.st.mode, vy: p.vel.y, speed: Math.hypot(p.vel.x, p.vel.z), mp: p.mp, far: p.pos.z - z0, rise: p.pos.y - y0 };
+    /* with the sprint held: quicker, for more magicka, sinking no faster (his note of 21 Dec 2026; Session 3348) */
+    I.sim('sprint', true); G.run(120, 1 / 60); const m0 = p.mp; G.run(60, 1 / 60); const quick = { gliding: p.gliding, speed: Math.hypot(p.vel.x, p.vel.z), burn: m0 - p.mp, vy: p.vel.y }; I.sim('sprint', false);
     I.sim('jump', false); G.run(20, 1 / 60); const go = { gliding: p.gliding, vy: p.vel.y };
     I.sim('forward', false); G.jump('crypt'); G.run(30, 1 / 30);
-    return { mid, go, plain: p.canGlide, errs: G.errs.length };
+    return { mid, quick, go, plain: p.canGlide, errs: G.errs.length };
   });
-  t.check('the glide bears a body forward on magicka, sinking slowly, and lets go when jump does', fly.mid.gliding && fly.mid.pose === 'glide' && Math.abs(fly.mid.vy + 1.5) < 0.2 && fly.mid.speed > 10
+  t.check('the glide bears a body forward on magicka, sinking slowly, goes quicker for more of it with the sprint held, and lets go when jump does', fly.quick.gliding && fly.quick.speed > 17.5 && fly.quick.speed < 19 && Math.abs(fly.quick.burn - 11.25) < 0.4 && Math.abs(fly.quick.vy + 1.5) < 0.2 && fly.mid.gliding && fly.mid.pose === 'glide' && Math.abs(fly.mid.vy + 1.5) < 0.2 && fly.mid.speed > 10
     && fly.mid.mp < 190 && fly.mid.far > 35 && fly.mid.rise < 1.5 && !fly.go.gliding && fly.go.vy < -4 && !fly.plain && fly.errs === 0, JSON.stringify(fly));
 
   // his 2B (8 Dec): the glide is feathered, not leaned on. Let go and you drop, hold again and you are caught, and
@@ -355,6 +357,24 @@ try {
   });
   t.check('the crypt’s fight: one of the dead, at half health and half harm, walks round the low wall to you; when it is down the other two come',
     fi.first === '1,31,5.5,true' && fi.round === 'true,false,true,TabLock on,true' && fi.next === 'true,true,2', JSON.stringify(fi));
+
+  /* the packs that roam (backlog 1.14; Session 3347): where the hour has them, in sight of one who comes near and moved on
+     when nobody is; and the one that leads gives up all its kind can */
+  const roam = await page.evaluate(async () => {
+    const { roamAt, PACKS, ROAM } = await import('/src/world/layout.js'), { S } = await import('/src/game/state.js'), was = G.noDraw, p = G.player;
+    G.jump('pack'); G.run(45, 1 / 30);
+    const mine = G.foes.filter((f) => f.id.startsWith('pack:westmeadow:')), lead = mine[0], all = G.foes.filter((f) => f.route);
+    const out = { packs: PACKS.vale.length, bodies: all.length, wet: all.filter((f) => f.pos.y < 0.3).length, near: mine.map((f) => Math.round(f.dist(p))), idle: mine.every((f) => f.ai === 'idle'), every: 24 % ROAM.every };
+    /* two hours on, from far off: put where the hour has them, with no walking */
+    const at = [p.pos.x, p.pos.z]; G.go(at[0] + 300, at[1]); G.sky.hour += 2; G.run(3, 1 / 30);
+    const q = roamAt(lead.route, G.sky.hour, lead.phase); out.moved = +Math.hypot(lead.pos.x - q.x, lead.pos.z - q.z).toFixed(1); out.far = Math.round(Math.hypot(q.x - (at[0] - 30), q.z - at[1]));
+    /* and met there: stood by it, it is fought and falls, and its pelt lies where it fell (a wolf's is a chance; a leader's is sure) */
+    G.go(lead.pos.x + 12, lead.pos.z); G.run(20, 1 / 30); const bot = G.bot(lead.id, 60, 0.8); G.noDraw = was; G.run(30, 1 / 30);
+    out.dead = lead.dead; out.pelt = S.w.drops.some((d) => d.k.startsWith('foe:' + lead.id + ':') && d.id === 'wolf_pelt'); out.bot = bot; out.errs = G.errs.length;
+    return out;
+  });
+  t.check('the packs that roam: nineteen in the vale on dry ground, the west meadow’s wolves thirty metres off at rest in their jump, where the hour has them two hours on with nobody near, and the leader’s pelt on the ground when it falls',
+    roam.packs === 19 && roam.bodies === 48 && roam.wet === 0 && roam.every === 0 && roam.near.every((d) => d >= 27 && d <= 34) && roam.idle && roam.moved < 1 && roam.far > 40 && roam.dead && roam.pelt && roam.errs === 0, JSON.stringify(roam));
 
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
