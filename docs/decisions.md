@@ -6,6 +6,25 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Something for the powers to do: the builders' rule, and the room's next question (local, 2026-12-21, in chat)
+**Michael:** "We also should think about other traversal opportunities / gameplay elements that these abilities can
+unlock that we can weave into the game. Do we have floating ships in the sky? Magical slabs of stone ruins that are
+floating & can be jumped on? Large chasms that can be cleared in a superjump or a glide?"
+He was told the game has none of the three today, and offered two things: a rule for the builders (every area has
+at least one spot that each power alone reaches, with a reward: chasms and broken bridges, rising air, stretches
+only the sprint makes), and the things that hang in the air as the writers' room's next question, since they change
+what the world is.
+**Michael:** "Yes, do both. Don't frame the sky ships to them as critical, just moreso that I'm after adding some
+flavor of verticality and wanting the player to have something to do with their powers.
+
+Honestly, even adding a large body of water like a lake that you'd otherwise have to swim across would be neat, as
+the jump/glide would a cool way to work around that / save time on traversal.
+
+Honestly, just having 1-2 rivers that are substantially wider and clearly bisect a region so that swimming becomes
+more common, but is comparatively a lot slower would be a great incentive."
+The rule, with his lake and his wider rivers, is on backlog 1.14 and in a region's bar (section 3). The question is
+in `docs/team/writers-room.md`, in his words. The room's prompt is unchanged.
+
 ### The order of the three powers, and a tall tower for the glide (local, 2026-12-21, in chat)
 Asked: since the air word's stone came second, the sprint and the glide would be had in one moment; together, or
 separately?
