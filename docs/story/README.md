@@ -13,6 +13,9 @@ and text moves into them only at his word.
   are owed", 18 Dec 2026);** every name and line is a draft, and two things on it still need his leave.
 - [the-deepwood-road.md](the-deepwood-road.md): the second region's people, its decision and its side jobs. **Approved
   (his A, "The stable is full", 21 Dec 2026);** names and lines are drafts, and two things on it need his leave.
+- [the-glide-and-the-great-jump.md](the-glide-and-the-great-jump.md): where the two powers come from, and whether
+  the gates give them. **A proposal (session 6, 21 Dec 2026); with him.**
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
   Session 2: the opening. Session 3: the ten beats. Session 4: the three companions (18 Dec 2026; his A, recorded
-  21 Dec). Session 5: the Deepwood road and Hearthwick (21 Dec 2026; his A that day).
+  21 Dec). Session 5: the Deepwood road and Hearthwick (21 Dec 2026; his A that day). Session 6: where the glide and the great jump come from (21 Dec 2026;
+  with him).
