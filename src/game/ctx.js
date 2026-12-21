@@ -2,7 +2,7 @@
 const subs = {};
 export const G = {
   t: 0, dt: 0, frame: 0, scene: null, camera: null, cam: null, player: null,
-  actors: [], foes: [], folk: [], zone: 'vale', region: 'vale',
+  actors: [], foes: [], folk: [], zone: 'vale', region: 'vale', builtOf: {},
   hitstop: 0, paused: false, control: true, started: false,
   fx: null, sound: null, ui: null, quality: 1,
   on(name, fn) { (subs[name] = subs[name] || []).push(fn); },
