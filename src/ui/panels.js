@@ -798,11 +798,12 @@ BUILD.settings = () => {
 function leave(ev, a) { hideAll(); G.emit('panel', null); leftAt = ev === 'respawn' ? 0 : performance.now(); G.emit(ev, a); }
 
 /* What the game owes a name for (Michael, 21 Dec 2026: "Fine with A, especially if it's technically required"; it
-   is: the piano's licence asks that its maker be named where the work is used). Read from the title; Session 3344 */
+   is: the piano's licence asks that its maker be named where the work is used). Read from the title; Session 3344.
+   The typefaces’ own licence texts and copyright lines are beside the files (fonts/README.md; Session 3345) */
 const CREDITS = { name: 'Credits', text: [
   'The piano heard on the glass is the Salamander Grand Piano, a Yamaha C5 recorded by Alexander Holm, used under the Creative Commons Attribution 3.0 Unported licence (creativecommons.org/licenses/by/3.0). Its notes are as he recorded them; a note between two of them is the nearer one played a little faster or slower.',
   'The piece is Erik Satie’s Gymnopédie No. 2 (1888), from the Mutopia Project’s edition, which is in the public domain. Every other sound in the game is made as it is played.',
-  'The letters are EB Garamond, by Georg Duffner and Octavio Pardo, and IM Fell English, the Fell types as cut again by Igino Marini, both under the SIL Open Font Licence.',
+  'The letters are EB Garamond, by the EB Garamond Project Authors (Georg Duffner and Octavio Pardo), and IM Fell English, the Fell types as cut again by Igino Marini, both under the SIL Open Font Licence, version 1.1.',
   'The world is drawn with three.js (the three.js authors, MIT licence).',
 ].join('\n\n') };
 

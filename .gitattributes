@@ -4,3 +4,8 @@
 # producer's merges of origin/main); GitHub's own mergeability check does not read it.
 docs/devlog.md merge=union
 docs/decisions.md merge=union
+
+# Session 3345 (21 Dec 2026): the typefaces' licence texts are kept as upstream has them to the byte, and IM Fell's has
+# Windows line ends. `-text` keeps every checkout, a Windows one with `core.autocrlf` included, from converting either.
+fonts/OFL-*.txt -text
+docs/prototypes/ui/fonts/OFL-*.txt -text
