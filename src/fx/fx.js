@@ -3,9 +3,12 @@
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { warmScript } from '../actors/rig.js';
+import { World } from '../world/collide.js';
 
 const N = 2600, V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _v = new V3();
+/* the enchanted feet's light (`feet`): the great jump's blue, given as HDR, so bloom takes it (a tenth over one, never ten) */
+const FEET = [0.5, 1.1, 2.6];
 const VERT = `attribute vec4 aCol; attribute float aSize; varying vec4 vCol; uniform float uScale;
 void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(aSize * uScale / max(-mv.z, 0.1), 220.0); vCol = aCol; }`;
 const FRAG = (add) => `varying vec4 vCol; uniform vec3 uLit;
@@ -84,6 +87,39 @@ export class FX {
   bolt(from, dir, speed, color, hit) { this.bolts.push({ p: from.clone(), d: dir.clone(), sp: speed, c: color, hit, t: 0 }); }
   // a dart in flight leaves its light behind it (game/shots.js), and a staff's head holds a mote of it while a cast gathers
   wake(p, c, k = 1) { const g = this.glow; for (let i = 0; i < 2; i++) g.emit(p.x + rnd(0.04), p.y + rnd(0.04), p.z + rnd(0.04), rnd(0.3), rnd(0.3), rnd(0.3), 0.25, 0.14 * k, c[0], c[1], c[2], 1, 0, 1, -0.3); g.emit(p.x, p.y, p.z, 0, 0, 0, 0.05, 0.6 * k, c[0], c[1], c[2], 1); }
+  /* the enchanted feet (his A on #2759, 20 Dec 2026; LEAP in actors/player.js). `k` is how full a charge being gathered
+     is, or nothing; `fly` is a great leap under way. Gathering, light is drawn in off the ground from a ring a metre
+     and more about you that closes on the feet, faster and thicker as the charge fills, and the feet kindle with it.
+     In the leap each foot lays an unbroken trail from where it was the frame before, so it does not break into beads at
+     forty metres a second; and where the leap comes down, the light runs out over the ground. Kept on the body (`a.fxf`) */
+  feet(a, k, fly, dt) {
+    const g = this.glow, C = FEET, f = a.fxf || (a.fxf = { was: false, p: [new V3(), new V3()], has: false });
+    if (!k && !fly) { if (f.was) { f.was = false; this.spill(a.pos); } f.has = false; return; }
+    const b = a.anim.b;
+    for (let i = 0; i < 2; i++) {
+      _a.setFromMatrixPosition(b[i ? 'footL' : 'footR'].matrixWorld); _a.y -= 0.03;
+      g.emit(_a.x, _a.y, _a.z, 0, 0, 0, 0.05, fly ? 0.7 : 0.2 + 0.5 * k, C[0], C[1], C[2], 1);
+      if (fly && f.has) {
+        const from = f.p[i], d = from.distanceTo(_a), n = Math.min(40, Math.ceil(d / 0.1));
+        for (let j = 0; j < n; j++) { _v.lerpVectors(from, _a, (j + Math.random()) / n); g.emit(_v.x + rnd(0.03), _v.y + rnd(0.03), _v.z + rnd(0.03), rnd(0.15), rnd(0.15), rnd(0.15), 0.45 + Math.random() * 0.25, 0.1, C[0] * 0.8, C[1] * 0.8, C[2] * 0.8, 1, 0, 1.5, -0.1); }
+      }
+      f.p[i].copy(_a);
+    }
+    f.has = true;
+    if (fly) { f.was = true; return; }
+    f.was = false;
+    /* drawn in off the ground: each mote set on the ring and sent at the feet, to arrive as it dies */
+    let n = (14 + 60 * k) * dt; const p = a.pos;
+    while (n > 0) {
+      if (n < 1 && Math.random() > n) break; n -= 1;
+      const an = Math.random() * 6.283, r = 0.9 + Math.random() * 0.6, life = 0.35 + 0.25 * (1 - k), x = Math.cos(an) * r, z = Math.sin(an) * r;
+      const gy = World.zone.groundAt(p.x + x, p.z + z, p.y + 0.6), y = (gy > p.y - 1 && gy < p.y + 1 ? gy : p.y) + 0.04;
+      g.emit(p.x + x, y, p.z + z, -x / life, (p.y + 0.1 - y) / life + 0.4, -z / life, life, 0.05 + 0.05 * k, C[0], C[1], C[2], 1, 0, 0, -0.05);
+    }
+    if (k > 0.99 && Math.random() < 0.5) this.mote(_v.set(p.x, p.y + 0.05, p.z), C, 0.4);
+  }
+  /* a great leap come down: its light runs out across the ground and is gone */
+  spill(p) { const C = FEET; for (let i = 0; i < 36; i++) { const an = i / 36 * 6.283 + rnd(0.08), sp = 3 + Math.random() * 2.5; this.glow.emit(p.x, p.y + 0.06, p.z, Math.cos(an) * sp, 0.2 + Math.random() * 0.4, Math.sin(an) * sp, 0.45 + Math.random() * 0.3, 0.08, C[0], C[1], C[2], 1, 0.5, 3); } }
   mote(p, c, k) { const g = this.glow; g.emit(p.x, p.y, p.z, 0, 0, 0, 0.06, 0.3 + 0.8 * k, c[0], c[1], c[2], 0.9); if (Math.random() < 0.6) { const x = rnd(0.35), y = rnd(0.35), z = rnd(0.35); g.emit(p.x + x, p.y + y, p.z + z, -x * 3, -y * 3, -z * 3, 0.3, 0.05, c[0], c[1], c[2], 1); } }
 
   /* the player and the water (backlog 2.7): a splash where a body comes down into it, as hard as it came; and swimming,

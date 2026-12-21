@@ -407,14 +407,15 @@ export class Player extends Actor {
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
     const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;
     if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
-    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0; s.sneak = (this.sneak || this.charge > 0) && this.mode !== 'mantle'; /* gathering a leap, the body goes down as a sneak's does: a stand-in */
+    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0; s.sneak = this.sneak && this.mode !== 'mantle';
+    /* the great jump's body (LEAP; how it looks is actors/anim.js's): how full a charge being gathered is, and how great a leap under way */
+    s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded ? Math.max(this.leapK, 0.05) : 0;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     this.anim.update(dt, s);
     /* the answer's blade carries the parry's light to the wound */
     if (this.act && this.act.answer && this.act.def.hit && this.act.t < this.act.def.hit[1]) G.fx?.streak(this, dt);
-    /* a stand-in for the enchanted feet (his words, 20 Dec 2026): a light at each from the leap to the landing where the
-       leap's fall does no harm, and under the feet of anyone gathering one. How it looks is the places builder's */
-    if (G.fx && !G.noDraw && (this.charge > 0 || this.leaping)) { const k = this.leaping ? 1 : 0.3 + 0.7 * this.charge / LEAP.most; for (const f of ['footL', 'footR']) G.fx.wake(_a.setFromMatrixPosition(this.anim.b[f].matrixWorld), LEAP.light, k); }
+    /* the enchanted feet (his A on #2759, 20 Dec 2026): how they look is fx/fx.js's `feet` */
+    if (G.fx && !G.noDraw) G.fx.feet(this, this.charge > 0 ? 0.3 + 0.7 * this.charge / LEAP.most : 0, this.leaping && !this.grounded, dt);
     /* what is heard with them (his note of 20 Dec 2026; HELD in core/audio.js): a soft hum under a charge, rising as it
        fills, and one soft bell when it can take no more; and the air going by, under the glide and in a great leap */
     if (G.sound) {
