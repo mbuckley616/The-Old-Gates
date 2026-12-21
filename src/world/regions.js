@@ -4,7 +4,8 @@
    `use`), the ground, the grass, the trees and the rocks drawn from them again, and what is solid in it kept in a zone
    of its own, named as the region is. `G.region` is the one that is loaded; `G.zone` is where you are, a region's
    outdoors (its id) or one of its rooms. What a region holds besides its land: what is built in it, its chests and
-   its enemies are its own (`raise`, below; Session 3334); people, wildlife, place names and the map are the vale's
+   its enemies are its own (`raise`, below; Session 3334), and so are its danger tier and the names of its places
+   (`tier` and `names` in its definition; Session 3342); people, wildlife and the map are the vale's
    alone so far, and are not drawn or stepped anywhere else. */
 import { G } from '../game/ctx.js';
 import * as Land from './land.js';
@@ -12,11 +13,14 @@ import { Zones, landZone } from './collide.js';
 import { landTextures } from '../render/shared.js';
 import { DEEPWOOD } from './deepwood.js';
 import { smooth } from '../core/util.js';
+import { TIERS } from './layout.js';
 
 export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD };
 /* the zones that are rooms, and the region each is entered from */
 const ROOMS = { gate: 'vale', crypt: 'vale' };
 for (const id in REGIONS) landZone(id);
+/* a region's danger tier, for a foe or a chest that stands in it (world/layout.js, `tierAt`): its definition's `tier` */
+for (const id in REGIONS) if (REGIONS[id].tier && !TIERS[id]) TIERS[id] = REGIONS[id].tier;
 export const regionOf = (zone) => (REGIONS[zone] ? zone : ROOMS[zone] || 'vale');
 
 /* a trunk stops a body as high as a tall pine stands, and no higher: a glider passes over it. A region's trees and rocks

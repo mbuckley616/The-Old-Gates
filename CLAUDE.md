@@ -135,8 +135,9 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   `=== 'vale'`, for weather, night, swimming or the ground's sound; ask `=== 'vale'` only for what is the vale's own.
   What is built in a region, its chests and its enemies are its own (Session 3334): a definition's `build(g, zone)` is
   called the first time the region is loaded and what it made is kept in `G.builtOf[id]`, shown only there, and its
-  `foes` are the rows `spawnFoes` makes while it is the one loaded (the vale's table is made only in the vale). People,
-  wildlife, place names and the map are still the vale's alone, and are hidden anywhere else. The way between two
+  `foes` are the rows `spawnFoes` makes while it is the one loaded (the vale's table is made only in the vale). Its
+  danger tier and the names of its places are its definition's `tier` and `names` (Session 3342). People, wildlife and
+  the map are still the vale's alone, and are hidden anywhere else. The way between two
   regions is walked (Session 3332): a definition's `ways` are stretches of its edge that open on a neighbour, and
   `travel(way)` (`game/play.js`) takes one who reaches the edge there through a fade into the neighbour. A region has an
   `origin` in the world (the vale's is [0, 0]); two that join overlap by a 40 m strip in which their land is the same
