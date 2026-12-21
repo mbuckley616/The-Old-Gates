@@ -402,6 +402,9 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - A body is held 8 m inside a region's square (`clamp(p.x, -1016, 1016)`, `actors/actor.js`): it never reaches the edge
   at 1024. A way out of a region is taken 12 m inside it (`WAY.near`, `world/regions.js`); a trigger set nearer the edge
   than 8 m is never reached (Session 3332: the walk west stopped dead at −1016 with its speed unchanged).
+- Pages tells a browser to keep the site's files for ten minutes. A link to a jump-in that a session has just added
+  shows *no jump called …* to anyone who had the game open in the ten minutes before its build went live: hand Michael
+  a new jump-in's link ten minutes after the deployment reports success, not at it (Session 3333: `pass`).
 - Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
   `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
 
