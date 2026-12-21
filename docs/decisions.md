@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The magic sprint stays; switching it off is for later (local, 2026-12-21, on the control room and in chat)
+The card `looks/3352-magic-sprint` (jump `sprint`) asked whether it feels like super speed.
+**Michael:** "It actually feels really great! I just wonder if this becomes something you can't turn 'off', would it
+be annoying? Maybe we can worry about it later when we get more in depth with magic. Perhaps we have a magic / magic
+abilities page, and you can toggle them on and off." (the card, 22:23 UTC; tapped *Not right* to leave the note.)
+And in chat: "magic sprinting is awesome, but had a thought/question on if it should be always on once unlocked, or
+if we should have a way to toggle it."
+The sprint is kept as Session 3352 built it. Nothing is built for switching it off yet: by his word that waits for
+the magic work, where a page of magic abilities, each switched on or off, is his first thought. Still open: whether
+the air word alone is what gives it. The card is done.
+
 ### A link to try the magic sprint by (local, 2026-12-21, in chat)
 He had asked whether there should be a third word, "Maybe like magical sprinting for super speed?", and was offered
 this: no third word, but the air word alone is the run (the weight word alone is the great jump, the two together
