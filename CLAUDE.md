@@ -121,13 +121,23 @@ dying in one begins it again. A session that builds something no jump reaches ad
 names its jump (`jump: <id>`). On the site a link is `https://mbuckley616.github.io/The-Old-Gates/?jump=<id>`.
 
 ## The layout — `src/`
-One unit is one metre. The vale is `SIZE` (2048 m) square about the origin; **north is −z** and water lies at y = 0. A body
-faces `(−sin yaw, −cos yaw)`, and so does the camera. There are three zones in `G.zone`: `'vale'`, `'gate'` (the nave: x −13 to 13,
-z 0 to −262) and `'crypt'` (inside the Crypt of First Light: the slab at the origin, the door 77 m north and 6 m up).
+One unit is one metre. A region is `SIZE` (2048 m) square about its own origin; **north is −z** and water lies at y = 0. A body
+faces `(−sin yaw, −cos yaw)`, and so does the camera. `G.zone` is where you are: a region's outdoors, named as the region is
+(`'vale'`, `'deepwood'`), or a room: `'gate'` (the nave: x −13 to 13, z 0 to −262) and `'crypt'` (inside the Crypt of First
+Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
+- **One region is loaded at a time** (backlog 4.1; Session 3331). A region's land is a definition (`VALE` in `world/land.js`,
+  `DEEPWOOD` in `world/deepwood.js`: its `raw` height, river, roads, `forest`, `paint`, `high`, `flora` rules), listed in
+  `world/regions.js`. `loadRegion(id)` bakes it into the land's grids in place, and the ground, the trees and the rocks are
+  made from them again; `G.region` is the one loaded, and `showZone(name)` (`game/play.js`) loads a zone's region before it
+  shows it, a second or two, so behind a fade. `Land.heightAt`, `maskAt`, `forestAt` and `riverDist` answer for the loaded
+  region; `Land.PLACES`, `ROADS`, `RIVER` and `TRACK` are the vale's whatever is loaded, and `Land.region()` is the
+  definition that is. A zone under the sky has `open` set (`isOpen(G.zone)`, `world/collide.js`): ask that, not
+  `=== 'vale'`, for weather, night, swimming or the ground's sound; ask `=== 'vale'` only for what is the vale's own.
+  Everything built, everyone living and every enemy is still the vale's, and is hidden anywhere else.
 - **`G`** (`game/ctx.js`) is what every module may reach: the scene, the camera, the player, `G.foes`, `G.folk`, the zone, the
   clock, and a bus (`G.on(name, fn)`, `G.emit(name, …)`). It is on `window` for the console and the tests. Everything else is
   an import.
-- `world/` — `land.js` (the heightfield, `PLACES`, roads, the river, the masks; `heightAt`), `layout.js` (where everything is:
+- `world/` — `land.js` (the loaded region's heightfield and masks, `heightAt`, `use`; and the vale's own `PLACES`, roads and river), `regions.js` (`REGIONS`, `loadRegion`, `regionOf`), `deepwood.js` (the second region, as land only), `layout.js` (where everything is:
   `HOUSES`, `SITES`, `FOLK`, `MARKS`, `HALL`), `build.js` (`buildVale`: the village, the camp, the gate, the falls),
   `hall.js` (`buildHall`, the nave), `chests.js` (`buildChest`, `KINDS`: the four chests, hollow under a lid that lifts, each the kind the best thing in it makes it; Session 3295), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
   `setZone`, what is solid).
@@ -379,6 +389,10 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - In the vale, land steeper than `WALK` (1.35 m a metre, `actors/actor.js`) is a face: a body set on one slides off
   and is given no jump (Session 3312). A jump-in, a spawn or a check that stands someone on a slope must pick ground
   `steepAt` calls level, or a floor; `p.steep` says so once a step has run. The `drop` jump-in stood on one.
+- A change to `world/land.js` must leave the vale's land the same to the bit unless the vale is what is being changed: the
+  `saves` suite's last check hashes its heights, masks, trees and solids before and after another region is loaded. A
+  region's `raw` may be asked while another is loaded (a neighbour's backdrop), so it reads its own river through
+  `riverOf(def, x, z)`, never `riverDist` (Session 3331).
 - Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
   `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
 

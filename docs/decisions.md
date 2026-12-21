@@ -13,6 +13,16 @@ the roll that saves a fall is much easier to time.
 
 ## Answered
 
+### Start the groundwork for a second area now? (local, 2026-12-21, in chat)
+**The question.** After his yes on the Deepwood road's map: the game could hold only one area, so nothing of the
+second can be built until it can hold more (backlog 4.1, regions in the code). It is a chat session's work, since it
+reworks files both builders use; the builders are paused on those files while it is in progress; it is tried on an
+empty second area first, and takes several sessions. "Want me to start that groundwork now?"
+**Michael:** "Yes, start the groundwork now"
+Done from it, Session 3331 (the first of them): the land takes a region, one is loaded at a time, the save knows
+which, and the jump-in `deepwood` stands in the empty second one. Walking between the two and the neighbour seen in
+the distance are the next sessions (`docs/devlog/3331.md`).
+
 ### Build the next area (the Deepwood road) from this map? (#2762, places, 2026-12-20)
 The region after the vale is drawn (Session 3326; `docs/regions/deepwood-road.md` and its map): west of the vale
 through the pass on its west road; Hearthwick and farmland in the south; a 90 m scarp; Droichead's bridge over An
