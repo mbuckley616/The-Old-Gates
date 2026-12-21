@@ -21,6 +21,7 @@
    world/regions.js */
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
 import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN } from './layout.js';
+import * as Pass from './pass.js';
 
 export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
 
@@ -169,6 +170,8 @@ function valeRaw(x, z) {
   }
   if (x > TRACK.box[0] && x < TRACK.box[1] && z > TRACK.box[2] && z < TRACK.box[3]) h = trackCut(h, x, z);
   if (x > -134 && x < -40 && z > -462 && z < -438 && !walking) h = walkCut(h, x, z);
+  // the west road's pass out of the vale: a defile between rock walls to a crest at the edge (world/pass.js; Session 3337)
+  h = Pass.cut(h, x, z);
   return h;
 }
 
@@ -407,6 +410,7 @@ function valeForest(x, z, h = heightAt(x, z)) {
   f *= 1 - gauss(Math.hypot(x - 6, z - 520), 60);                                 // the hill you wake on stays open
   f *= 1 - smooth(60, 34, Math.hypot(x - 60, z + 396));                           // the camp
   f *= 1 - smooth(46, 30, Math.hypot(x - 540, z + 130));
+  f *= 1 - Pass.bare(x, z);                                                       // the pass's floor and walls
   for (const fd of FIELDS) {
     const c = Math.cos(-fd.rot), s = Math.sin(-fd.rot), dx = x - fd.x, dz = z - fd.z;
     const lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -439,7 +443,7 @@ export const VALE = {
     autumn: (x, z) => (Math.hypot(x - 230, z + 230) < 300 ? 0.5 : 0.16),   // the Greywood turns
     pines: (x, z) => z < -350,                                              // under the north wall
     town: VILLAGE,                                                          // metres from the village's middle
-    scree: (x, z) => (z < -380 && z > -430 ? 0.3 : 0),                      // rock strewn at the wall's foot
+    scree: (x, z) => (z < -380 && z > -430 ? 0.3 : 0) + Pass.scree(x, z),    // rock strewn at the wall's foot, and in the pass
     swept: (x, z) => VILLAGE(x, z) < 80,                                    // and none in the village
   },
 };
