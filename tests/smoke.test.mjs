@@ -2,6 +2,8 @@
 import { open, suite } from './lib/kit.mjs';
 
 const t = suite('smoke'), game = await open(), page = game.page;
+/* a slow runner takes over Playwright's 30 s to load the game again (Session 3336: jumps' `goto` and smoke's `reload`, red on two runs in a day and green on the re-run) */
+page.setDefaultNavigationTimeout(120000);
 try {
   await game.title();
   t.check('boots to the title', true);
