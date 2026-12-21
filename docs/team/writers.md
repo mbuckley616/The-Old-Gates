@@ -6,7 +6,7 @@ goes and what the room makes, in order, are in [writers-room.md](writers-room.md
 
 **Scheduled every day** (his word in chat, 21 Dec 2026: "Yes to all three", when the writing was found to be
 what the builders wait on; `docs/decisions.md`): 1:40 pm, his time (America/Chicago), a fresh session each time,
-on the prompt below word for word. Before that it met on Monday, Wednesday and Friday (his B on the card "The
+on the prompt below word for word. One sentence was added to it at his word on 21 Dec 2026 ("Yes, add that sentence to the writers' prompt", after the card on the glide and the great jump was too much to read): "Say what the player does and when, in order; keep character and lore details on the page, not the card." The routine holds the same text since then. Before that it met on Monday, Wednesday and Friday (his B on the card "The
 writers' room: when does it meet?", 17 Dec 2026, which linked this prompt). The routine is "Old Gates — writers' room" (`trig_01MKx3g21RYWxk4ajR4jSqvA`;
 first run 18 Dec 2026). It was created without the Slack connector, which the session that made it could not hand
 on: until he adds Slack on the routine's page, a session cannot read the room or post there, and says so on its
@@ -44,7 +44,7 @@ One a session: the next thing not yet made in "What the room makes, in order", u
 5. **The minutes** (docs/story/sessions/NNN-minutes.md): the pitches, the argument and the cut, whole.
 
 ## What reaches Michael
-One card a session, never more: `decisions/writers-<n>`, `from: 'writers'`, written as "Writing for Michael" and tools/control-room/README.md say. The question in under 50 words; two or three options, each a label and a note of 15 words, the pick marked; a link to a picture for each where there is one; the strongest objection under `more`; a link to the minutes. Then `meta/story` (what the room has made and where each thing stands, and this session in its list) and `team/writers.lastRun`. And one Slack post in the standard shape.
+One card a session, never more: `decisions/writers-<n>`, `from: 'writers'`, written as "Writing for Michael" and tools/control-room/README.md say. The question in under 50 words; two or three options, each a label and a note of 15 words, the pick marked; a link to a picture for each where there is one; the strongest objection under `more`; a link to the minutes. Say what the player does and when, in order; keep character and lore details on the page, not the card. Then `meta/story` (what the room has made and where each thing stands, and this session in its list) and `team/writers.lastRun`. And one Slack post in the standard shape.
 
 ## What the room may not do
 - Nothing is the story until he approves it. The room proposes.
