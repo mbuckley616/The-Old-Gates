@@ -6,6 +6,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A faster glide with the sprint held (systems, 2026-12-21; his note on the control room)
+**Michael:** "You should be able to hold sprint while gliding to fly faster, at a higher mana burn rate" (a note on
+the control room, 21 Dec 2026, 16:11 UTC).
+Built, Session 3348: with the sprint held the glide is 1.6 times as fast for 2.5 times the magicka (18.4 m/s for
+11.25 a second, against 11.5 for 4.5), sinking no faster. Both numbers are first guesses of the session's; jump `glide`.
+
 ### More to do in the open land (local, 2026-12-21, in chat)
 **Michael:** "Also, can we spend some calories on adding more encounters / enemies into the overworld? It's pretty
 and serene but there's basically nothing to do in all of this open space. No reward for exploring. We just need more

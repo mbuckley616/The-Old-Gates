@@ -95,6 +95,57 @@ export function tierAt(zone, x, z, floor = 0) {
   if (zone === 'vale') for (const q of TIERS.rings) if (Math.hypot(x - q.x, z - q.z) < q.r) t = Math.max(t, q.tier);
   return t + floor;
 }
+/* Packs that roam the open land (backlog 1.14; Session 3347): by region, each a few of one kind (`kind` and `n`) or a
+   mixed band (`who`), walking a round of `route` points and resting at each. Where a pack is, is read off the hour
+   (`roamAt`), so nothing of it is saved and everyone who asks gets the same answer; a round takes `ROAM.every` hours,
+   which divides the day, so midnight is no jump. Every point and every leg between two was found level, dry, clear
+   of trunks and rocks, 55 m or more from a road (but for the two bands that walk one) and well away from the village,
+   the crypt and every fight that was there before: a new one wants the same check. The first of a pack leads it, and
+   carries what the place's tier gives (`SPOILS`, actors/foes.js). A foe's id is `pack:<id>:<index>` */
+export const ROAM = { every: 4, walk: 0.65, ring: 2.6 };
+export const PACKS = {
+  vale: [
+    { id: 'westmeadow', kind: 'wolf', n: 3, route: [[-280, 23], [-340, -12], [-280, -47]] },
+    { id: 'southwest', kind: 'wolf', n: 3, route: [[-381, 454], [-448, 472], [-430, 405]] },
+    { id: 'northwest', kind: 'wolf', n: 3, route: [[-512, -272], [-579, -290], [-530, -339]] },
+    { id: 'farwood', kind: 'wolf', n: 3, route: [[771, -242], [704, -224], [722, -291]] },
+    { id: 'eastshore', kind: 'wolf', n: 2, route: [[743, 128], [673, 128], [708, 68]] },
+    { id: 'farsouth', kind: 'wolf', n: 2, route: [[-640, 671], [-700, 636], [-640, 601]] },
+    { id: 'southhill', kind: 'wolf', n: 2, route: [[-56, 784], [-123, 766], [-74, 717]] },
+    { id: 'lakewood', kind: 'boar', n: 2, route: [[430, 699], [381, 650], [448, 632]] },
+    { id: 'riverwood', kind: 'boar', n: 2, route: [[-314, -261], [-363, -310], [-296, -328]] },
+    { id: 'westwood', kind: 'boar', n: 2, route: [[-232, -73], [-292, -108], [-232, -143]] },
+    { id: 'southwood', kind: 'deer', n: 3, route: [[-218, 603], [-267, 554], [-200, 536]] },
+    { id: 'lakeside', kind: 'deer', n: 3, route: [[335, 488], [265, 488], [300, 428]] },
+    { id: 'westreach', kind: 'deer', n: 2, route: [[-620, -132], [-680, -97], [-680, -167]] },
+    { id: 'northwood', kind: 'deer', n: 3, route: [[575, -328], [505, -328], [540, -388]] },
+    { id: 'poachers', who: ['bandit', 'bandit', 'archer'], route: [[436, -372], [376, -337], [376, -407]] },
+    { id: 'passwood', who: ['bandit', 'archer'], route: [[-756, 268], [-791, 208], [-721, 208]] },
+    { id: 'towersouth', who: ['bandit', 'bandit'], route: [[507, 118], [440, 136], [458, 69]] },
+    /* and two bands that walk a road, there and back: the east road short of the watchtower, the west road toward the pass */
+    { id: 'eastroad', who: ['bandit', 'archer', 'bandit'], route: [[290, -42], [399, -62]] },
+    { id: 'westroad', who: ['bandit', 'archer', 'bandit'], route: [[-429, 115], [-571, 82]] },
+  ],
+};
+/* where a pack's middle is at `hour` of the day: on the leg from one point of its round to the next for the first
+   `ROAM.walk` of that leg's share of the round, and resting at the far point for what is left. `pace` is how fast it
+   is walking, in metres a second of play (`dayLength`, a day's seconds), and 0 at rest */
+export function roamAt(route, hour, phase = 0, out = {}, dayLength = 2400) {
+  const n = route.length, legT = ROAM.every / n, t = (((hour + phase) % ROAM.every) + ROAM.every) % ROAM.every, i = Math.min(n - 1, Math.floor(t / legT));
+  const a = route[i], b = route[(i + 1) % n], u = Math.min(1, (t - i * legT) / (legT * ROAM.walk));
+  out.x = a[0] + (b[0] - a[0]) * u; out.z = a[1] + (b[1] - a[1]) * u; out.yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]));
+  out.pace = u < 1 ? Math.hypot(b[0] - a[0], b[1] - a[1]) / (legT * ROAM.walk * dayLength / 24) : 0;
+  return out;
+}
+/* a pack as the rows its foes are made from: each stands `ROAM.ring` about the pack's middle, the first at its head */
+export function packRows(region) {
+  const T = [];
+  (PACKS[region] || []).forEach((p, pi) => {
+    const who = p.who || Array.from({ length: p.n }, () => p.kind), phase = (pi * 0.37) % ROAM.every;
+    who.forEach((kind, i) => { const a = i * 2.4 + pi, r = i ? ROAM.ring : 0; T.push({ id: 'pack:' + p.id + ':' + i, kind, zone: region, x: p.route[0][0] + Math.cos(a) * r, z: p.route[0][1] + Math.sin(a) * r, route: p.route, phase, slot: [Math.cos(a) * r, Math.sin(a) * r], lead: !i, antlers: kind === 'deer' && !i }); });
+  });
+  return T;
+}
 // the hall inside the gate has its own ground: x across (-13..13), z from 0 at the door down to -260
 export const HALL = { w: 26, len: 262, wardenZ: -214, sigilZ: -252, doorZ: -4 };
 /* The wolves' den (backlog 3.6; Session 3321): a cave in a hump of limestone behind where the Greywood's pack lies, after

@@ -77,7 +77,10 @@ export const CROUCH = { pace: 1.9, cam: 0.34 };
    only a jump-in. First guesses, all */
 export const LEAP = { tap: 0.16, rate: 50, most: 80, rise: 1, throw: 12, air: 16, steer: 1.8, light: [0.5, 1.1, 2.6] };
 const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's pull (Actor.physics has the same 24) */
-export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12 };
+/* With the sprint held it goes `fast` times as quick for `burn` times the magicka (his note of 21 Dec 2026: "hold sprint
+   while gliding to fly faster, at a higher mana burn rate"; Session 3348): further in a second and less far on a pool,
+   and it sinks no faster. First guesses, both */
+export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, burn: 2.5 };
 
 export class Player extends Actor {
   constructor(x, z) {
@@ -278,13 +281,14 @@ export class Player extends Actor {
         // it is off the middle, forward does not bring the body round to the view: that was what ended a bank made
         // with the mouse after a moment (his second note of 9 Dec). About the middle the stick forgets what little it
         // holds, so the middle is always where the view is.
-        this.mp = Math.max(0, this.mp - GLIDE.cost * dt); if (this.mp <= 0) this.glideOut = true;
+        const quick = I.down('sprint'), gsp = GLIDE.speed * (quick ? GLIDE.fast : 1);
+        this.mp = Math.max(0, this.mp - GLIDE.cost * (quick ? GLIDE.burn : 1) * dt); if (this.mp <= 0) this.glideOut = true;
         const side = has && Math.abs(mv[0]) > 0.2 ? clamp(mv[0] * 1.42, -1, 1) : 0;
         const off = Math.abs(this.glideAim) - GLIDE.dead, aim = off > 0 ? Math.sign(this.glideAim) * off / (1 - GLIDE.dead) : 0;
         if (!aim) this.glideAim = damp(this.glideAim, 0, 3, dt);
         this.glideTurn = damp(this.glideTurn, clamp(aim - side, -1, 1) * GLIDE.bank, 5, dt); this.yaw += this.glideTurn * dt;
         if (has && !side && !aim) this.yaw += clamp(angDelta(this.yaw, wantYaw), -GLIDE.turn * dt, GLIDE.turn * dt);
-        this.vel.x = damp(this.vel.x, this.fx * GLIDE.speed, 2.4, dt); this.vel.z = damp(this.vel.z, this.fz * GLIDE.speed, 2.4, dt);
+        this.vel.x = damp(this.vel.x, this.fx * gsp, 2.4, dt); this.vel.z = damp(this.vel.z, this.fz * gsp, 2.4, dt);
       } else {
         this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt);
         if (tgt && !sprint) this.yaw = dampAngle(this.yaw, this.yawTo(tgt), 12, dt);

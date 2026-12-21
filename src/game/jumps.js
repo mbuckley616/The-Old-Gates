@@ -7,7 +7,7 @@ import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, major
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
-import { FOLK, SITES, HALL, HOUSES, TORS, torFoot } from '../world/layout.js';
+import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt } from '../world/layout.js';
 import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
@@ -39,6 +39,14 @@ const TOWER_AT = facing(SITES.ruin.x - 22, SITES.ruin.z + 6, SITES.ruin.x, SITES
 // that both stand in the first frame either side of you, just beyond what they see (Session 3223: the bridge's own end
 // was 105 m from them, and no wolf was in view)
 const WOLVES = facing(SITES.bridge.x + 38, SITES.bridge.z - 46, SITES.bridge.x + 64, SITES.bridge.z - 64);
+// before a roaming pack (world/layout.js, `PACKS`) as it stands at `hour`: `d` metres from its middle and facing it, on
+// the leg of its round it has just walked or, with `ahead`, the one it is on or takes next. Both are ground found clear for it
+const beforePack = (id, hour, d, ahead) => {
+  const i = PACKS.vale.findIndex((q) => q.id === id), R = PACKS.vale[i].route, n = R.length, ph = (i * 0.37) % ROAM.every, q = roamAt(R, hour, ph);
+  const leg = Math.min(n - 1, Math.floor(((((hour + ph) % ROAM.every) + ROAM.every) % ROAM.every) / (ROAM.every / n))), far = (b) => Math.hypot(b[0] - q.x, b[1] - q.z);
+  const prev = R[leg], next = R[(leg + 1) % n], b = ahead ? (far(next) > 1 ? next : R[(leg + 2) % n]) : far(prev) > 1 ? prev : next, m = far(b) || 1;
+  return facing(q.x + (b[0] - q.x) / m * d, q.z + (b[1] - q.z) / m * d, q.x, q.z);
+};
 const inside = (id, lx, lz, tx, tz) => { const h = HOUSES.find((q) => q.id === id), c = Math.cos(h.yaw), s = Math.sin(h.yaw), W = (x, z) => [h.x + x * c + z * s, h.z - x * s + z * c]; return facing(...W(lx, lz), ...W(tx, tz)); };
 
 // ---- what has happened by then. A jump makes a save, as a new game does, so skill levels are written straight in;
@@ -69,7 +77,7 @@ function glider(mp) { blooded(); S.c.glide = true; S.c.bonus.mp = mp - 40; }
 // foot of the falls, with the ledge 58 m overhead and the pool beside
 function leaper(mp) { blooded(); S.c.leap = true; S.c.bonus.mp = mp - 40; }
 const LEAP_AT = [-80, -392, 0];
-const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Let go of jump to drop, hold again to be caught. Spent, you fall.';
+const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to fly faster, for more magicka. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
    character begins with on the hill are in the crypt's chest instead (`wake` in game/state.js) */
@@ -161,6 +169,10 @@ export const JUMPS = {
     at: facing(SITES.den.x + 1.5, SITES.den.z - 13, SITES.den.x + 1, SITES.den.z - 30), setup() { blooded(); for (const id of ['den:0', 'den:1', 'den:2', 'den:3', 'alpha']) S.w.dead[id] = true; } },
   boar: { name: 'Boars in the Greywood', what: 'Two boars rooting among the trees between the glade and the den, about twenty metres ahead in open ground. From a way off a boar puts its head down and runs in a straight line, and stands winded after: go to the side. Close in, its tusks hook up and across.', hour: 14,
     at: facing(SITES.den.x - 61.1, SITES.den.z + 7.75, SITES.den.x - 78, SITES.den.z - 2), setup() { blooded(); } },
+  pack: { name: 'Wolves on the west meadow', what: 'Three wolves in the open land west of the river, well off any road, thirty metres ahead and at rest. In half a minute they walk on. Nineteen such packs and bands roam the vale now, each on a round of its own: wolves, boars, deer and outlaws. The one that leads a pack carries the most.', hour: 12.9,
+    at: beforePack('westmeadow', 12.9, 30), setup() { blooded(); } },
+  band: { name: 'Outlaws on the east road', what: 'Three outlaws, one with a bow, walking the east road toward you from the watchtower’s side, about forty metres off: they will have seen you in a quarter of a minute. They walk it there and back all day. The first of them carries the band’s purse.', hour: 16.1,
+    at: beforePack('eastroad', 16.1, 40, true), setup() { seasoned(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   'tower-bow': { name: 'The watchtower, with a bow', what: 'The same five, and you with a hunting bow and twenty arrows. The one with the shield stops an arrow from the front; the archer shoots back.', hour: 16.5,
