@@ -229,6 +229,21 @@ try {
   t.check('a leap is steered in the air, its own fall does no harm, and no ordinary game has it', leap.full.far > 40 && leap.full.up > 40 && leap.full.hurt === 0 && leap.half.hurt === 0
     && leap.gone && leap.plain === false && leap.errs === 0, JSON.stringify(leap));
 
+  // the magic sprint, a prototype that only a jump-in grants (Session 3352; SWIFT in actors/player.js): held, the sprint
+  // becomes a run at 18 m/s for 8 magicka a second, a pool run dry leaves a sprint, and an ordinary game has neither
+  const swift = await page.evaluate(() => {
+    const p = G.player, sp = () => Math.hypot(p.vel.x, p.vel.z);
+    G.jump('sprint'); G.run(45, 1 / 30); const level = !p.steep && p.grounded, can = p.canSwift;
+    G.hold('forward'); G.hold('sprint'); G.run(150, 1 / 60); const m = p.mp; G.run(60, 1 / 60); const full = { speed: sp(), burn: m - p.mp };
+    p.mp = 4; G.run(120, 1 / 60); const dry = { speed: sp(), swift: p.swift };
+    G.hold('forward', false); G.hold('sprint', false);
+    G.jump('pass'); G.run(45, 1 / 30); const q = G.player, m2 = q.mp; G.hold('forward'); G.hold('sprint'); G.run(90, 1 / 60); const plain = { can: q.canSwift, speed: Math.hypot(q.vel.x, q.vel.z), spent: m2 - q.mp };
+    G.hold('forward', false); G.hold('sprint', false);
+    return { level, can, full, dry, plain, errs: G.errs.length };
+  });
+  t.check('the magic sprint runs at 18 m/s on magicka, is a sprint again when the pool is dry, and no ordinary game has it', swift.level && swift.can && Math.abs(swift.full.speed - 18) < 0.5 && Math.abs(swift.full.burn - 8) < 0.3
+    && Math.abs(swift.dry.speed - 7.3) < 0.3 && swift.dry.swift === 0 && swift.plain.can === false && Math.abs(swift.plain.speed - 7.3) < 0.3 && swift.plain.spent <= 0 && swift.errs === 0, JSON.stringify(swift));
+
   // a jump-in to a fight stands you where the fight comes (Session 3328; the critic, 19 and 20 Dec: at the watchtower
   // nobody came in a minute): all five in the first frame, and one of them roused within five seconds of standing still
   const tower = await page.evaluate(() => {

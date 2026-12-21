@@ -91,23 +91,25 @@ export class FX {
      is, or nothing; `fly` is a great leap under way. Gathering, light is drawn in off the ground from a ring a metre
      and more about you that closes on the feet, faster and thicker as the charge fills, and the feet kindle with it.
      In the leap each foot lays an unbroken trail from where it was the frame before, so it does not break into beads at
-     forty metres a second; and where the leap comes down, the light runs out over the ground. Kept on the body (`a.fxf`) */
-  feet(a, k, fly, dt) {
+     forty metres a second; and where the leap comes down, the light runs out over the ground. Kept on the body (`a.fxf`).
+     `run` is how much of the wind's run is under the feet (SWIFT, actors/player.js; Session 3352): the same trail
+     along the ground, as bright as the run is fast, and nothing spilt where it ends */
+  feet(a, k, fly, dt, run = 0) {
     const g = this.glow, C = FEET, f = a.fxf || (a.fxf = { was: false, p: [new V3(), new V3()], has: false });
-    if (!k && !fly) { if (f.was) { f.was = false; this.spill(a.pos); } f.has = false; return; }
+    if (!k && !fly && !run) { if (f.was) { f.was = false; this.spill(a.pos); } f.has = false; return; }
     const b = a.anim.b;
     for (let i = 0; i < 2; i++) {
       _a.setFromMatrixPosition(b[i ? 'footL' : 'footR'].matrixWorld); _a.y -= 0.03;
-      g.emit(_a.x, _a.y, _a.z, 0, 0, 0, 0.05, fly ? 0.7 : 0.2 + 0.5 * k, C[0], C[1], C[2], 1);
-      if (fly && f.has) {
-        const from = f.p[i], d = from.distanceTo(_a), n = Math.min(40, Math.ceil(d / 0.1));
-        for (let j = 0; j < n; j++) { _v.lerpVectors(from, _a, (j + Math.random()) / n); g.emit(_v.x + rnd(0.03), _v.y + rnd(0.03), _v.z + rnd(0.03), rnd(0.15), rnd(0.15), rnd(0.15), 0.45 + Math.random() * 0.25, 0.1, C[0] * 0.8, C[1] * 0.8, C[2] * 0.8, 1, 0, 1.5, -0.1); }
+      g.emit(_a.x, _a.y, _a.z, 0, 0, 0, 0.05, fly ? 0.7 : Math.max(k ? 0.2 + 0.5 * k : 0, 0.5 * run), C[0], C[1], C[2], 1);
+      if ((fly || run > 0.15) && f.has) {
+        const from = f.p[i], d = from.distanceTo(_a), n = Math.min(40, Math.ceil(d / (fly ? 0.1 : 0.05))), tk = fly ? 0.8 : 0.8 * run;
+        for (let j = 0; j < n; j++) { _v.lerpVectors(from, _a, (j + Math.random()) / n); g.emit(_v.x + rnd(0.03), _v.y + rnd(0.03), _v.z + rnd(0.03), rnd(0.15), rnd(0.15), rnd(0.15), 0.45 + Math.random() * 0.25, 0.1, C[0] * tk, C[1] * tk, C[2] * tk, 1, 0, 1.5, -0.1); }
       }
       f.p[i].copy(_a);
     }
     f.has = true;
     if (fly) { f.was = true; return; }
-    f.was = false;
+    f.was = false; if (!k) return;
     /* drawn in off the ground: each mote set on the ring and sent at the feet, to arrive as it dies */
     let n = (14 + 60 * k) * dt; const p = a.pos;
     while (n > 0) {

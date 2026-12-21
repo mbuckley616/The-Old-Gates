@@ -510,7 +510,9 @@ export class HumanAnim {
     this.flvx += (-this.flx * 190 - this.flvx * 17) * dt; this.flvz += (-this.flz * 190 - this.flvz * 17) * dt; this.flx += this.flvx * dt; this.flz += this.flvz * dt;
 
     // ---- feet
-    const T = clamp(0.92 - 0.047 * v, 0.5, 0.95), duty = clamp(0.66 - 0.085 * v, 0.24, 0.6), moving = v > 0.3 && mode !== 'dead', gait = this.fw < 0.99;
+    /* in the wind's run (`s.swift`; SWIFT, actors/player.js) the stride is quicker and the foot is down for less of it:
+       at eighteen metres a second a sprint's stride left each foot a metre ahead of the body and a metre behind */
+    const wr = s.swift || 0, T = clamp(0.92 - 0.047 * v, 0.5, 0.95) * (1 - 0.36 * wr), duty = clamp(0.66 - 0.085 * v, 0.24, 0.6) * (1 - 0.33 * wr), moving = v > 0.3 && mode !== 'dead', gait = this.fw < 0.99;
     if (moving && mode === 'move') this.phase = (this.phase + dt / T) % 1;
     let reach = 1e9;
     if (gait) for (let i = 0; i < 2; i++) {
