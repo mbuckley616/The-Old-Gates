@@ -155,6 +155,8 @@ try {
     const p = G.player, out = { vale: eval(LAND) };
     const walk = (to, x, z, yaw) => { G.go(x, z, yaw); G.hold('forward', true); let n = 0, y = 0; while (G.region !== to && n++ < 600) { y = p.pos.y; G.run(1, 1 / 30); } const step = Math.abs(p.pos.y - y) < 0.6; G.run(75, 1 / 30); G.hold('forward', false); return [G.region, G.zone, Math.round(p.pos.x / 50), Math.round(p.pos.z / 50), G.control, p.grounded, step].join(); };
     out.west = walk('deepwood', -1000, 31, Math.PI / 2); out.east = walk('vale', 1000, 361, -Math.PI / 2); out.again = walk('deepwood', -1000, 31, Math.PI / 2);
+    /* its places have their own names and its enemies its own tier (Session 3342) */
+    G.go(-30, -200, 0); G.run(40, 1 / 30); out.named = [G.hud.lastPlace, G.foes.map((f) => f.tier).join('')].join();
     /* an edge that is no way: the wind off it holds a walker short of it (Session 3335) */
     G.go(600, 934, Math.PI); G.hold('forward', true); G.run(300, 1 / 30); G.hold('forward', false); out.edge = [p.pos.z > 960, p.pos.z < 990, !!p.blow].join();
     G.go(700, 393, 1); G.run(30, 1 / 30);
@@ -171,8 +173,8 @@ try {
     out.woke = [p.dead, G.region, G.zone, G.built.group.visible, p.grounded, G.builtOf.deepwood.group.visible, G.foes.length > 10 && !G.foes.some((f) => f.zone === 'deepwood')].join(); out.vale = eval(LAND); out.errs = G.errs.length;
     return out;
   }, LAND);
-  t.check('the way between two regions is walked, out by the pass and back, and the ground is as high on the far side of it as on the near; the second region has its own enemies and chest and none of the vale’s; at an edge with no way out the wind holds a walker short of it; a save made there is taken up there with them; one who dies there wakes in the vale; and the vale loaded again is the land it was, to the bit',
-    away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,2,true' && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
+  t.check('the way between two regions is walked, out by the pass and back, and the ground is as high on the far side of it as on the near; the second region has its own enemies and chest and none of the vale’s; a place of its own is named and its enemies are of its own tier; at an edge with no way out the wind holds a walker short of it; a save made there is taken up there with them; one who dies there wakes in the vale; and the vale loaded again is the land it was, to the bit',
+    away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,2,true' && away.named === 'An Dearg,22' && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
     && home.cont === 'true,deepwood,deepwood,700,393,true,false,2:2' && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
 } catch (e) {
   t.fail(e);

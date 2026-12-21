@@ -330,6 +330,9 @@ const FOES = [{ id: 'dw-road:0', kind: 'wolf', x: 636, z: 388 }, { id: 'dw-road:
 export const DEEPWOOD = {
   /* the pass (Session 3332): out of the east edge onto the vale's west road */
   origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 }],
+  /* the plan's tiers (backlog 4.4): 2 on the road and the farmland, 3 in the close wood north of An Dearg. And the names
+     of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
+  tier: (x, z) => (along(WOOD, x) - z > 0 ? 3 : 2), names: [[PLACES.droichead.x, PLACES.droichead.z, 40, 'An Dearg']],
   id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { stroke, disc }) {

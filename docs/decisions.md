@@ -6,6 +6,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The wind at the map's edge: his eyes (local, 2026-12-21; card `looks/3335-edge`)
+**The question.** "Does it feel like a wind, or like a wall you cannot see?" (jump `edge`), with the line on screen,
+"The wind turns you back.", offered as a draft.
+**Michael:** *Looks right*, tapped on the card, 21 Dec 2026 (16:11 UTC), with no note. It stands as built (Session
+3335), the line with it until he words it otherwise. Recorded, Session 3342.
+
 ### What should Acrobatics give at 75 and 100? (#2766, systems, 2026-12-21)
 With the double jump and the air dash dropped (his A on #2760), the skill's top two rewards are open. Today both are
 about the roll: at 75 a slipped blow gives stamina back, at 100 a roll costs half. A: keep those two (recommended:

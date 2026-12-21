@@ -88,8 +88,10 @@ for (const k in FOLK) MARKS[k] = FOLK[k];
    tier does to a foe's numbers or to what a chest holds is not decided, so nothing in play reads it yet (Session
    3201). The two rings are first guesses: the wood's is about its den and leaves the road north and the glade out */
 export const TIERS = { vale: 1, gate: 2, rings: [{ name: 'the Greywood', x: SITES.den.x, z: SITES.den.z, r: 90, tier: 2 }, { name: 'the Old Watchtower', x: SITES.ruin.x, z: SITES.ruin.z, r: 75, tier: 2 }] };
+/* (a region other than the vale gives its own: a number, or a function of where, put here by world/regions.js from its
+   definition's `tier`; Session 3342) */
 export function tierAt(zone, x, z, floor = 0) {
-  let t = TIERS[zone] || 1;
+  let t = TIERS[zone] || 1; if (typeof t === 'function') t = t(x, z);
   if (zone === 'vale') for (const q of TIERS.rings) if (Math.hypot(x - q.x, z - q.z) < q.r) t = Math.max(t, q.tier);
   return t + floor;
 }
