@@ -6,6 +6,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The order of the three powers, and a tall tower for the glide (local, 2026-12-21, in chat)
+Asked: since the air word's stone came second, the sprint and the glide would be had in one moment; together, or
+separately?
+**Michael:** "Sprint should be first power. Big jump second. Glide should be third, and obtained similarly from a
+stone, but doesn't work / cannot be unlocked without the other two being learned first.
+
+It would be cool if there was a large stone tower ruin that was in the Vale, and requires a big climbing / parkour
+effort to get to the top, with the Glide stone being placed at the very top. The immediate reward for unlocking it
+is the ability to glide from that massive height and enjoy the view, but it runs the risk of an excited player not
+realizing they will plummet downwards after their magic is emptied (I see this as a good thing / potential
+punishment for players not paying attention / reminder that this magic doesn't make them invulnerable)."
+This changes the page he approved that afternoon (two stones, the jump first at the watchtower, the air word on
+the waterfall ledge): `docs/story/the-glide-and-the-great-jump.md` carries his words at its head. Open, and not to
+be guessed: whether the tower is a new ruin or the old watchtower grown; where the first two stones stand; what is
+carved on the third.
+
 ### The air word alone gives the magic sprint (local, 2026-12-21, in chat)
 Asked: should the air word on its own be what gives the sprint, so that the weight word is the great jump, the air
 word the magic sprint and the two together the glide?
