@@ -147,7 +147,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   clock, and a bus (`G.on(name, fn)`, `G.emit(name, …)`). It is on `window` for the console and the tests. Everything else is
   an import.
 - `world/` — `land.js` (the loaded region's heightfield and masks, `heightAt`, `use`; and the vale's own `PLACES`, roads and river), `regions.js` (`REGIONS`, `loadRegion`, `regionOf`), `deepwood.js` (the second region, as land only), `layout.js` (where everything is:
-  `HOUSES`, `SITES`, `FOLK`, `MARKS`, `HALL`), `build.js` (`buildVale`: the village, the camp, the gate, the falls),
+  `HOUSES`, `SITES`, `FOLK`, `MARKS`, `HALL`; and `PACKS`, the packs that roam, whose place is read off the hour by `roamAt`: a check that moves the clock moves them; Session 3347), `build.js` (`buildVale`: the village, the camp, the gate, the falls),
   `hall.js` (`buildHall`, the nave), `chests.js` (`buildChest`, `KINDS`: the four chests, hollow under a lid that lifts, each the kind the best thing in it makes it; Session 3295), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
   `setZone`, what is solid).
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
