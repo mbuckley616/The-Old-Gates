@@ -10,6 +10,7 @@ import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
+import { HELD } from './moves.js';
 import { Shots } from './shots.js';
 import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
@@ -352,7 +353,7 @@ export const Play = {
     p.ammo = () => count('arrow');
     G.on('noammo', () => { say('deny'); G.emit('note', 'No arrows.'); });
     G.on('loose', (who, a) => {
-      if (who !== p) return; const d = a.def, to = new V3(), k = clamp((a.charge - 1) / 1.2, 0, 1);
+      if (who !== p) return; const d = a.def, to = new V3(), k = clamp((a.charge - 1) / (HELD - 1), 0, 1);
       if (d.word) {
         /* a cast (1.7) is paid for as it leaves, and leaves the staff's head or the wand's tip as the word cut there:
            straight, at its own pace. A gathered one is a burst from a staff and one heavy bolt from a wand */

@@ -278,7 +278,7 @@ try {
   t.check('an arrow loosed is a blow where it lands, and is spent; pointed by hand it leaves on its line, a full draw far faster than a snap; a tapped shot is made at a walk', bow.row === 'bow' && bow.guard === 0.4 && bow.move === 'snap' && bow.hurt && bow.left === 1 && bow.inBody === 1
     && bow.learned && bow.none && bow.back === 'steel' && bow.fast > bow.snap * 1.6 && Math.abs(bow.rise) < 0.02 && bow.walked === 'snap' && bow.pace > 1.5 && bow.pace < 3, JSON.stringify(bow));
 
-  // the staff (1.7): a dart is a blow where it lands and is paid in magicka, which comes back in seconds with a staff in
+  // the staff (1.7): a dart is a blow where it lands and is paid in magicka (7 since Session 3329; it was 5), which comes back in seconds with a staff in
   // the hand; and a ward meets a blow for magicka and nothing else
   const staff = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), { strike } = await import('/src/game/combat.js'), p = G.player, f = G.foes.find((x) => x.id === 'road:0'), was = G.S.c.equip.weapon;
@@ -303,8 +303,8 @@ try {
     out.low = [seen.join('+'), set, said].join(); out.lowPaid = +(8 - p.mp).toFixed(1);
     p.target = null; St.equip(was); Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; p.hp = p.hpMax; out.back = p.hand.name; return out;
   });
-  t.check('a dart from the staff is a blow paid in magicka, and so is its ward; it is cast at a walk, and the next dart of a run is another motion; held with too little for the gathered cast, the dart goes as a dart', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid > 3.5 && staff.paid <= 5
-    && staff.after2s > 15 && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel' && staff.second === 'dart2' && staff.walked > 1.5 && staff.walked < staff.ran - 1.5 && staff.low === 'dart,0,1' && staff.lowPaid > 3.5 && staff.lowPaid <= 5, JSON.stringify(staff));
+  t.check('a dart from the staff is a blow paid in magicka, and so is its ward; it is cast at a walk, and the next dart of a run is another motion; held with too little for the gathered cast, the dart goes as a dart', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid > 5 && staff.paid <= 7
+    && staff.after2s > 15 && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel' && staff.second === 'dart2' && staff.walked > 1.5 && staff.walked < staff.ran - 1.5 && staff.low === 'dart,0,1' && staff.lowPaid > 5 && staff.lowPaid <= 7, JSON.stringify(staff));
 
   // the wand (1.7, Session 3178): the staff's word from one hand. Its dart leaves sooner and flies faster than the staff's and
   // does the same harm; held, it is one bolt and no burst; with no shield its guard is a ward, and with one the shield is the
@@ -327,7 +327,7 @@ try {
     St.take('round_shield', 1); St.equip(was); near.forEach((x, i) => { x.sight = saw[i]; }); p.target = null; Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; p.stam = p.stamMax; p.hp = p.hpMax; out.back = p.hand.name + ' ' + p.ward; return out;
   });
   t.check('a wand casts the staff’s word from one hand: a quicker, faster dart of the same harm, one bolt when held, and a shield beside it is the guard', wand.row === 'wand' && !wand.two && wand.ward === true && wand.move === 'flick' && wand.hurt
-    && wand.staff === '0.2,30,0.8,5,1,14' && wand.like === '0.8,5,1,14' && wand.leaves < 0.19 && wand.fast === 45 && wand.paid > 3.5 && wand.paid <= 5 && wand.held === 'bolt' && wand.bolt
+    && wand.staff === '0.2,30,0.8,7,1,14' && wand.like === '0.8,7,1,14' && wand.leaves < 0.19 && wand.fast === 45 && wand.paid > 5 && wand.paid <= 7 && wand.held === 'bolt' && wand.bolt
     && wand.alone === 'block magicka' && wand.shield === 'true,false,1' && wand.beside === 'block stamina' && wand.back === 'steel false', JSON.stringify(wand));
 
   // a gamepad that is awake (his staff's second note, 9 Dec): each key and button lets go only of what it pressed. A pad

@@ -31,6 +31,10 @@ const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 // in the old watchtower's own frame (it stands turned 0.3; +z is out of its south wall)
 const inRuin = (lx, lz) => [SITES.ruin.x + lx * Math.cos(0.3) + lz * Math.sin(0.3), SITES.ruin.z - lx * Math.sin(0.3) + lz * Math.cos(0.3)];
 // inside a house, at (lx, lz) in its own frame (x along it, -z out of its door), facing (tx, tz) in the same
+// the watchtower's fights: west of the ruin, 22 m out and 15 m from the nearest of its five, who are all in the first
+// frame and have seen you within about three seconds (Session 3328: it was 40 m out, 33 m from the nearest, and nobody
+// came in a minute: the critic, 19 and 20 Dec)
+const TOWER_AT = facing(SITES.ruin.x - 22, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z);
 // the bridge's fights: over it, on the road north, 25 m short of its two wolves (road:0 and road:1) and off their line, so
 // that both stand in the first frame either side of you, just beyond what they see (Session 3223: the bridge's own end
 // was 105 m from them, and no wolf was in view)
@@ -61,9 +65,9 @@ function oneShort() { blooded(); give('wood_axe', 1, true); S.c.marks = levelCos
 
 // the glide, a prototype (Session 3156): a jump-in is the only way to have it, with the magicka named
 function glider(mp) { blooded(); S.c.glide = true; S.c.bonus.mp = mp - 40; }
-// the great jump, a prototype (Session 3325): had only from a jump-in, as the glide is. `how` is how it is come down
-// from, 'soft' or 'bare' (LEAP, actors/player.js); the foot of the falls, with the ledge 58 m overhead and the pool beside
-function leaper(how, mp, glide) { blooded(); S.c.leap = how; S.c.bonus.mp = mp - 40; if (glide) S.c.glide = true; }
+// the great jump, a prototype (Session 3325): had only from a jump-in, as the glide is (LEAP, actors/player.js); the
+// foot of the falls, with the ledge 58 m overhead and the pool beside
+function leaper(mp) { blooded(); S.c.leap = true; S.c.bonus.mp = mp - 40; }
 const LEAP_AT = [-80, -392, 0];
 const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
@@ -153,18 +157,18 @@ export const JUMPS = {
   boar: { name: 'Boars in the Greywood', what: 'Two boars rooting among the trees between the glade and the den, about twenty metres ahead in open ground. From a way off a boar puts its head down and runs in a straight line, and stands winded after: go to the side. Close in, its tusks hook up and across.', hour: 14,
     at: facing(SITES.den.x - 61.1, SITES.den.z + 7.75, SITES.den.x - 78, SITES.den.z - 2), setup() { blooded(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
-    at: facing(SITES.ruin.x - 40, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z), setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
+    at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   'tower-bow': { name: 'The watchtower, with a bow', what: 'The same five, and you with a hunting bow and twenty arrows. The one with the shield stops an arrow from the front; the archer shoots back.', hour: 16.5,
     say: 'An arrow coming at you is stopped by a guard, turned by one raised as it lands, and missed by a roll.',
-    at: facing(SITES.ruin.x - 40, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z), setup() { seasoned(); met('corwin'); upTo('strongbox', 10); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [32, 0]; } },
+    at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [32, 0]; } },
   'tower-mace': { name: 'The watchtower, with a mace', what: 'The same five, and you with Bram’s iron mace, the woodcutter’s axe in the pack. The one with the shield stops a blow from the front; a mace shakes his footing until he opens.', hour: 16.5,
     say: 'A mace goes round where an axe comes down; hold to raise it over your head. A guard stops the harm of a blow and not its weight: keep striking a raised shield and its bearer staggers.',
-    at: facing(SITES.ruin.x - 40, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z), setup() { seasoned(); met('corwin'); upTo('strongbox', 10); give('wood_axe', 1, true); carry('iron_mace'); S.c.skills.blunt = [32, 0]; } },
+    at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); give('wood_axe', 1, true); carry('iron_mace'); S.c.skills.blunt = [32, 0]; } },
   'tower-answers': { name: 'The watchtower, with four weapons', what: 'The same five, and you with Bram’s iron dagger; the woodcutter’s axe, his iron mace and his iron greatsword are in the pack. Turn a blow as it lands and strike at once: each of the four answers in a way of its own.', hour: 16.5,
-    at: facing(SITES.ruin.x - 40, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z), setup() { seasoned(); met('corwin'); upTo('strongbox', 10); give('wood_axe', 1, true); give('iron_mace', 1, true); give('iron_greatsword', 1, true); carry('iron_dagger'); S.c.skills.blunt = [32, 0]; } },
+    at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); give('wood_axe', 1, true); give('iron_mace', 1, true); give('iron_greatsword', 1, true); carry('iron_dagger'); S.c.skills.blunt = [32, 0]; } },
   'tower-iron': { name: 'The watchtower, in mail and iron', what: 'The same five, and you in Crown Mail, a Crown Helm, Iron Gauntlets and Iron Greaves. The boiled leather jerkin, cap and greaves and the Hide Gauntlets are in the pack, to wear in their place.', hour: 16.5,
     say: 'The mail and each piece of iron add a tenth to what a roll costs, and the roll goes as far. Leather adds nothing, and stops less.',
-    at: facing(SITES.ruin.x - 40, SITES.ruin.z + 6, SITES.ruin.x, SITES.ruin.z), setup() { seasoned(); met('corwin'); upTo('strongbox', 10); for (const id of ['leather_cap', 'hide_gauntlets', 'leather_greaves']) give(id, 1, true); carry('crown_mail', 'crown_helm', 'iron_gauntlets', 'iron_greaves'); } },
+    at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); for (const id of ['leather_cap', 'hide_gauntlets', 'leather_greaves']) give(id, 1, true); carry('crown_mail', 'crown_helm', 'iron_gauntlets', 'iron_greaves'); } },
   /* moving well, two places to try it (his two "All as picked" of 15 Dec 2026; each name and line is his). The wall: on the
      grass south of the watchtower's south wall, six metres from its low end and square to it, the five outlaws gone.
      The drop: first on the north wall by the falls; since Session 3312 on the watchtower's north wall (below). The hour
@@ -259,12 +263,9 @@ export const JUMPS = {
     at: [-118, -448, Math.PI], setup() { glider(200); } },
   'glide-new': { name: 'The glide, new', what: 'A prototype. The crypt hill, with a new character’s magicka: nine seconds of glide and a long way down. Let go to drop, and catch yourself before the ground.', hour: 7.2, say: GLIDE_SAY,
     at: [PLACES.spawn.x, PLACES.spawn.z - 8, 0], setup() { glider(40); } },
-  leap: { name: 'The great jump, a safe landing', what: 'A prototype. The foot of the falls, a ledge 58 m overhead. Hold jump to gather the leap, let go to fly; the longer the hold, the more magicka and the higher, to 80 m. Steer in the air. Your feet are lit until you land, and this jump’s own fall does not hurt.', hour: 10.5,
+  leap: { name: 'The great jump', what: 'A prototype. The foot of the falls, a ledge 58 m overhead. Hold jump to gather the leap, let go to fly; the longer the hold, the more magicka and the higher, to 80 m. Steer in the air. Your feet are lit until you land, and this jump’s own fall does not hurt.', hour: 10.5,
     say: 'Hold jump to gather a leap, let go to fly, and steer in the air. A tap is the plain jump. This leap’s own fall does not hurt.',
-    at: LEAP_AT, setup() { leaper('soft', 160); } },
-  'leap-bare': { name: 'The great jump, no safety', what: 'A prototype. The same place and the same jump, but the fall hurts as any fall does: land on the ledge above, or hold jump in the air to glide down. Magicka pays for both.', hour: 10.5,
-    say: 'Hold jump to gather a leap, let go to fly. The fall will kill: land high, or hold jump in the air to glide.',
-    at: LEAP_AT, setup() { leaper('bare', 240, true); } },
+    at: LEAP_AT, setup() { leaper(160); } },
 };
 for (const k in JUMPS) JUMPS[k].id = k;
 

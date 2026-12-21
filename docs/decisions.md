@@ -12,12 +12,37 @@ troll lair and the Standing Stones off the road; La Porte Grise on to Ironhaven.
 it uses the vale's west road as it is, and every name is the canon's). B: yes, with changes. C: redraw it (for
 example north of the vale, over the wall).
 
-### Do the double jump and the air dash stay, now there is a big jump? (#2760, systems, 2026-12-20)
-They were Acrobatics' rewards at 75 and 100 (backlog 2.8). His word: "Fair question. I don't know. Open to feedback."
-A: drop both (recommended: the leap goes higher and further than either and is steered in the air; Acrobatics gets
-two other rewards, brought to him as a short list). B: keep the air dash only, at 100. C: keep both as planned.
+### What should Acrobatics give at 75 and 100? (#2766, systems, 2026-12-21)
+With the double jump and the air dash dropped (his A on #2760), the skill's top two rewards are open. Today both are
+about the roll: at 75 a slipped blow gives stamina back, at 100 a roll costs half. A: keep those two (recommended:
+both reward rolling well, and nothing new is needed). B: make them about moving: at 75 falls hurt from a third
+higher, at 100 a ledge is climbed for no stamina and twice as fast. C: one of each: stamina back at 75, and at 100
+the roll that saves a fall is much easier to time.
 
 ## Answered
+
+### The wand too strong (2026-12-16, his note on the card `looks/3254-wand-laid`)
+**The question.** Does starting with a wand feel right? (Session 3254: a fourth thing laid on a new character.)
+**Michael:** *Not right*: "Everything looks fine, but the wand feels way too powerful. It's very fast and has high
+damage. Magic recovers quickly enough to where there isn't really any deterrent to using it. We need to balance this
+somehow. Staff may have a similar issue."
+Done from it, Session 3329 (the systems builder), for the staff and the wand alike: a dart costs 7 magicka where it
+cost 5, so a pool of 40 is five darts and not eight; magicka comes back at 20 a second where it came at 16, after
+the same second; the wand's next flick may begin an eighth sooner than the staff's next dart, where it was a
+quarter. With it, two answers of his of 16 Dec that had not been built (below, cards `held-shot` and
+`who-hurries`): a held shot is worth 1.7 quick ones, was 2.2, the bow's with the staff's; and an outlaw and the
+Toll-keeper run at one who shoots them from beyond six metres, as the dead do. All first guesses but the 1.7.
+
+### Do the double jump and the air dash stay, now there is a big jump? (#2760, systems, 2026-12-20)
+**The question.** They were Acrobatics' rewards at 75 and 100 (backlog 2.8). His word when the great jump was asked
+for: "Fair question. I don't know. Open to feedback." A: drop both (the systems builder's pick: the leap goes higher
+and further than either and is steered in the air). B: keep the air dash only, at 100. C: keep both as planned.
+**Michael:** A, *Drop both*, tapped on the control room, 21 Dec 2026 (00:05 UTC), with no note.
+Done from it, Session 3328: the double jump and the air dash are out of the plan (backlog 2.8 and its row in
+section 4). Acrobatics keeps the four rewards it has in the game today (a cheaper roll at 25, a longer slip at 50,
+stamina back for a slipped blow at 75, a roll at half cost at 100); whether its top two should be about moving
+instead is asked of him as #2766. With his A on #2759 the unprotected fall is gone too: the jump-in `leap-bare`
+and the rule behind it are taken out, and `leap` is the great jump's one jump-in.
 
 ### The sounds for the charge and the glide (2026-12-21, local; card `looks/3327-sounds`)
 **The question.** Do the charge and glide sounds feel right? (Session 3327: a soft hum that rises as the great jump
@@ -229,6 +254,7 @@ Michael: **B**, "The top of the watchtower's north wall" (where "A drop to roll 
 Michael: **A**, "Yes, with that name and line" (a jump-in to see the Brand go cold, card `decisions/embers-scarce`). The option's note: "The Brand, nearly cold", outside the North Door with the ring opened.
 
 Michael: **A**, "Lower it to 1.7" (should a held shot be worth less, card `decisions/held-shot`). The option's note: The full draw and the gathered cast alike. One session, then measured again; lands on green with a card.
+*Done from it:* Session 3329 (the systems builder).
 
 Michael: **A**, "As built" (can you hide again from a foe that knows you, card `decisions/hide-again`). The option's note: Once it knows you, only distance loses it.
 
@@ -245,6 +271,7 @@ Michael: **A**, "Yes, with that name and line" (a jump-in to see the dead hurry,
 Michael: **A**, "An eleventh skill, "Sneak"" (is Sneak a skill in the book, card `decisions/sneak-skill`). The option's note: With that line; no perks yet. Lines that count the skills come to you first.
 
 Michael: **A**, "Every foe that fights by hand" (who hurries at one who shoots from beyond their blows, card `decisions/who-hurries`). The option's note: The chief and his band with the dead.
+*Done from it:* Session 3329 (the systems builder).
 
 Michael: **A**, "As built: one in three for both" (embers: the true count, and the Wraiths, card `decisions/wraith-embers`). The option's note: The Uncleared and the Wraiths alike. A clearing leaves 6.5.
 

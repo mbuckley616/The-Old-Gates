@@ -346,16 +346,18 @@ export const MOVES = {
   // answer is that burst with no gathering. All of it is done at a walk, `walk` metres a second, before the cast leaves
   // and after (his note of 9 Dec: "Being anchored to the ground while casting feels odd"; the page's rule is that you
   // cannot cast and outrun, at about two; the two speeds are first guesses, Session 3175)
-  dart: { keys: K.dart, dur: 0.52, loose: 0.2, chain: 0.32, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 30, next: 'dart2', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
-  dart2: { keys: K.dart2, dur: 0.52, loose: 0.2, chain: 0.32, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 30, next: 'dart3', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
-  dart3: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.37, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 30, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.14 },
+  dart: { keys: K.dart, dur: 0.52, loose: 0.2, chain: 0.32, walk: 2.2, stam: 0, mp: 7, dmg: 0.8, post: 0.7, speed: 30, next: 'dart2', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
+  dart2: { keys: K.dart2, dur: 0.52, loose: 0.2, chain: 0.32, walk: 2.2, stam: 0, mp: 7, dmg: 0.8, post: 0.7, speed: 30, next: 'dart3', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
+  dart3: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.37, walk: 2.2, stam: 0, mp: 7, dmg: 0.8, post: 0.7, speed: 30, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.14 },
   gather: { keys: K.gather, dur: 0.95, hold: 0.42, loose: 0.52, chain: 0.68, walk: 1.9, stam: 0, mp: 14, dmg: 1.0, post: 1.3, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, drawn: true, big: true },
   unbound: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.4, walk: 2.2, stam: 0, mp: 0, dmg: 3.2, post: 0, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, crit: true, big: true },
   // the wand (1.7): the staff's word from one hand, and what differs is the handling, never the harm (his B on #1111):
   // a dart costs and does what the staff's does. It leaves a quarter sooner and flies half as fast again, so in a dart's
   // three seconds half as far again; a run goes flick, flick2, flick3. Held, it is one heavy bolt (`heavy`): the staff's
   // gathered harm in one body, with no burst. Cast at the staff's walk. How much sooner and how fast are first guesses
-  // (Session 3178)
+  // (Session 3178). His note of 16 Dec 2026 ("the wand feels way too powerful. It's very fast and has high damage"): the
+  // next flick may begin an eighth sooner than the staff's next dart, where it was a quarter (`chain` 0.28 and 0.33; it was
+  // 0.25 and 0.3). It still leaves the hand as soon as it did, so the look of one flick is as it was (Session 3329)
   /* the dagger's: quicker and lighter than the sword's by the blow, and close. By the second it does about a seventh
      less than the sword (his note of 9 Dec, Session 3188: equal harm at that speed was too much; the size is a first
      guess). Its answer is the sword's: a turned blow is paid the same whatever turned it.
@@ -394,9 +396,9 @@ export const MOVES = {
   reap: { keys: K.reap, dur: 1.26, hit: [0.53, 0.75], chain: 0.86, stam: 34, dmg: 3.75, post: 4.2, lunge: [0.46, 0.68, 1.4], next: 'mow', sfx: 'swing_heavy', stop: 0.14, hold: 0.42, two: true, grip: -0.2, big: true },
   drive: { keys: slow(K.thrust, 0.14, 0.08), dur: 0.82, hit: [0.26, 0.42], chain: 0.52, stam: 20, dmg: 2.5, post: 2.2, lunge: [0.18, 0.4, 2.8], next: 'mowback', sfx: 'swing_heavy', stop: 0.1, two: true, grip: -0.2 },
   behead: { keys: K.behead, low: stoop(K.behead, 0.42, 0.42, 0.2, 0.1, 0.06), dur: 1.1, hit: [0.45, 0.59], chain: 0.74, stam: 0, dmg: 3.2, post: 0, lunge: [0.34, 0.52, 1.2], next: 'mow', sfx: 'swing_heavy', stop: 0.2, two: true, grip: -0.2, crit: true, big: true },
-  flick: { keys: K.flick, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick2', noHit: true, shot: true, word: true, heavyAt: 0.1 },
-  flick2: { keys: K.flick2, dur: 0.44, loose: 0.15, chain: 0.25, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick3', noHit: true, shot: true, word: true, heavyAt: 0.1 },
-  flick3: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.3, walk: 2.2, stam: 0, mp: 5, dmg: 0.8, post: 0.7, speed: 45, next: 'flick', noHit: true, shot: true, word: true, heavyAt: 0.12 },
+  flick: { keys: K.flick, dur: 0.44, loose: 0.15, chain: 0.28, walk: 2.2, stam: 0, mp: 7, dmg: 0.8, post: 0.7, speed: 45, next: 'flick2', noHit: true, shot: true, word: true, heavyAt: 0.1 },
+  flick2: { keys: K.flick2, dur: 0.44, loose: 0.15, chain: 0.28, walk: 2.2, stam: 0, mp: 7, dmg: 0.8, post: 0.7, speed: 45, next: 'flick3', noHit: true, shot: true, word: true, heavyAt: 0.1 },
+  flick3: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.33, walk: 2.2, stam: 0, mp: 7, dmg: 0.8, post: 0.7, speed: 45, next: 'flick', noHit: true, shot: true, word: true, heavyAt: 0.12 },
   bolt: { keys: K.bolt, dur: 0.88, hold: 0.36, loose: 0.44, chain: 0.6, walk: 1.9, stam: 0, mp: 14, dmg: 1.0, post: 1.3, speed: 45, heavy: true, next: 'flick', noHit: true, shot: true, word: true, drawn: true, big: true },
   loosed: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.32, walk: 2.2, stam: 0, mp: 0, dmg: 3.2, post: 0, speed: 45, heavy: true, next: 'flick', noHit: true, shot: true, word: true, crit: true, big: true },
   // a foe's shot: the same draw at half the pace, so the arm is seen coming back and the hold at the jaw is the tell
@@ -445,6 +447,17 @@ for (const k in MOVES) MOVES[k].name = k;
 // skill a blow raises stays with the weapon (`ITEMS[id].skill`): an axe and a sword share a row and raise different
 // skills. What a row's acts are paid in waits for the first row that is not paid in stamina (the staff, 1.7). `two`
 // says the thing takes both hands, so a shield worn with it is slung and does nothing.
+/* A mage's breath: with a staff or a wand in the hand magicka comes back `rate` a second, once `wait` seconds have gone
+   by with none spent. It was 16 a second (three-ways-to-fight.md), and a dart cost 5: eight to a pool of 40, all of
+   them gone in a second and a half of a wand's flicks. His note of 16 Dec 2026 ("the wand feels way too powerful.
+   It's very fast and has high damage. Magic recovers quickly enough to where there isn't really any deterrent to
+   using it"): a dart costs 7, so a pool is five, and what is spent comes back at 20, so that a dart is had back in
+   1.35 s where it was 1.31. It is the burst that is cut and not the long fight: with the wait at 1.5 s or 2 the
+   measuring mage never brought the keeper down in four tries, on two seeds (Session 3329). First guesses.
+   HELD: what a held shot is worth beside a quick one, the bow's full draw and the staff's or the wand's gathered cast
+   alike. It was 2.2; his A of 16 Dec 2026 (card `held-shot`) is 1.7 */
+export const BREATH = { wait: 1, rate: 20 };
+export const HELD = 1.7;
 export const HANDS = {
   /* `near`: how close to a foe's edge a blow's step stops, which is the weapon's length in the hand. A sword's is 1.05.
      `harm`: the kind of harm the weapon does, which some foes care about (game/combat.js, TAKES) */
