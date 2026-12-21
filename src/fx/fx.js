@@ -127,7 +127,7 @@ export class FX {
      they come in under the chin and shoot forward, and white water off the heels as they kick. The water's top is y 0.
      Only the look: `anim.sph` is how far round the stroke is (actors/anim.js) */
   water(dt, p) {
-    const S = this.soft, vale = G.zone === 'vale', y = p.pos.y, was = this.wasY === undefined ? y : this.wasY, fall = (was - y) / dt;
+    const S = this.soft, vale = !!G.Zones[G.zone].open, y = p.pos.y, was = this.wasY === undefined ? y : this.wasY, fall = (was - y) / dt;
     this.wasY = y;
     if (!vale || p.dead) return;
     const W = [0.82, 0.88, 0.9];
@@ -173,7 +173,7 @@ export class FX {
     G_.u.uScale.value = sc; S.u.uScale.value = sc;
     const sun = U.uSunColor.value, sky = U.uSkyColor.value; S.u.uLit.value.setRGB(0.25 * sun.r + sky.r * 1.2 + 0.03, 0.25 * sun.g + sky.g * 1.2 + 0.03, 0.25 * sun.b + sky.b * 1.2 + 0.03);
     this.acc += dt; let ticks = 0; while (this.acc > 1 / 30 && ticks < 2) { this.acc -= 1 / 30; ticks++; }
-    const vale = G.zone === 'vale', wind = U.uWind.value, night = U.uNight.value;
+    const vale = !!G.Zones[G.zone].open, wind = U.uWind.value, night = U.uNight.value;
     for (let k = 0; k < ticks; k++) {
       for (const s of this.smokes) { if (s.zone !== G.zone || (s.x - cp.x) ** 2 + (s.z - cp.z) ** 2 > 150 * 150 || Math.random() > 0.3 * s.k) continue; if (s.mist) { const m = s.s || 1; S.emit(s.x + rnd(2.2 * m), s.y + Math.random() * 1.5 * m, s.z + rnd(1.2 * m), rnd(0.5 * m), 0.35 + Math.random() * 0.5 * m, 0.5 + rnd(0.4 * m), 2.6 + Math.random() * 1.6, 0.7 * m, 0.62, 0.66, 0.7, 0.07, -0.01, 0.3, 0.8 * m); continue; } S.emit(s.x + rnd(0.1), s.y, s.z + rnd(0.1), wind.x * 0.5 + rnd(0.1), 0.7 + Math.random() * 0.4, wind.y * 0.5 + rnd(0.1), 4 + Math.random() * 2.5, 0.5, 0.5, 0.5, 0.5, 0.26 * s.k, -0.02, 0.2, 0.55); }
       for (const f of this.fires) {
@@ -193,7 +193,7 @@ export class FX {
       } else if (Math.random() < 0.6) G_.emit(cp.x + rnd(16), Math.random() * 9, cp.z + rnd(16) - 6, rnd(0.05), 0.12 + Math.random() * 0.15, rnd(0.05), 7, 0.05, 2.0, 1.0 - U.uCorrupt.value * 0.5, 0.25 + U.uCorrupt.value * 2, 0.8, 0, 0);
     }
     // lamps breathe a halo once it is dark
-    if (night > 0.05 && vale) for (const l of this.lamps) { if ((l.x - cp.x) ** 2 + (l.z - cp.z) ** 2 > 130 * 130) continue; if (Math.random() < 0.5) G_.emit(l.x, l.y, l.z, 0, 0, 0, 0.09, l.big ? 2.6 : 1.5, 1.5, 0.8, 0.3, 0.5 * night); }
+    if (night > 0.05 && G.zone === 'vale') for (const l of this.lamps) { if ((l.x - cp.x) ** 2 + (l.z - cp.z) ** 2 > 130 * 130) continue; if (Math.random() < 0.5) G_.emit(l.x, l.y, l.z, 0, 0, 0, 0.09, l.big ? 2.6 : 1.5, 1.5, 0.8, 0.3, 0.5 * night); }
     G_.update(dt); S.update(dt);
     for (let i = this.rings.length - 1; i >= 0; i--) { const r = this.rings[i]; r.t += dt; const k = r.t / r.dur; r.m.scale.setScalar(Math.max(0.01, r.r * (1 - (1 - k) ** 2))); r.m.material.opacity = 1 - k; if (k >= 1) { this.scene.remove(r.m); r.m.material.dispose(); this.rings.splice(i, 1); } }
     for (let i = this.bolts.length - 1; i >= 0; i--) {

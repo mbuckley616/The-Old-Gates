@@ -1,5 +1,20 @@
-// The vale's ground truth: heights, river, roads, masks. Data only; rendering reads it.
+// The ground truth of the region that is loaded: heights, river, roads, masks. Data only; rendering reads it.
 // One unit is one metre. North is -z, east is +x. The sea and the river sit at y = 0.
+/* One region is loaded at a time (backlog 4.1; Session 3331). A region's land is a definition, a plain object:
+     id, name   what it is called in the code and on the screen
+     raw(x, z)  the height of its land at any point, on its square or off it, worked out and never stored
+     river      its river's line, or none; roads, fields, places: its own, as the vale's below
+     forest(x, z)   where woods grow, 0..1
+     paint(g, T)    mask A, painted on the canvas with T's `X`, `Z`, `stroke` and `disc`
+     holes      where its land is not drawn (render/terrain.js)
+     high       how far up its hill country begins: metres added to the heights at which grass gives way to scrub, wood
+                to bare flank and rock to snow (0 in the vale, whose floor is at the sea's level)
+     flora      its own rules for what is scattered on it (render/flora.js, `RULES`)
+   `use(def)` bakes one into the grids below, in place, and everything here then answers for that region: `heightAt`,
+   `maskAt`, `forestAt`, `riverDist`. The vale's definition, `VALE`, is this file's, and what it bakes is to the bit
+   what this file baked before there were regions. The named lists below (`PLACES`, `RIVER`, `ROADS`, `FIELDS`,
+   `TRACK`, `HOLES`) are the vale's, whatever is loaded; `region()` is the definition that is. The others are listed in
+   world/regions.js */
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
 import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN } from './layout.js';
 
@@ -34,6 +49,7 @@ export const FIELDS = [
 ];
 
 const heights = new Float32Array(N * N);
+let R = null;                            // the region that is loaded
 let riverDF = null, riverDT = null;
 const DFN = 513, DFS = SIZE / (DFN - 1);
 let maskData = null;                     // RGBA bytes of mask A at 1 m: R road, G cobble, B crop
@@ -42,8 +58,13 @@ export let maskCanvas = null;
 export let maskB = null;                 // 512² RGBA: R forest shade, G flowers, B wet, A 1 less what hares graze (render/life.js)
 export const MASKB_N = 512;
 
-function buildRiverField() {
-  riverDF = new Float32Array(DFN * DFN); riverDT = new Float32Array(DFN * DFN);
+/* how far each point lies from a region's river and how far along it: worked out once a region and kept with its
+   definition (2 MB), since a neighbour's land is asked for its height while another's is loaded */
+function riverField(def) {
+  if (def.field) return def.field;
+  const riverDF = new Float32Array(DFN * DFN), riverDT = new Float32Array(DFN * DFN), RIVER = def.river;
+  def.field = { df: riverDF, dt: riverDT };
+  if (!RIVER) { riverDF.fill(99); return def.field; }
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const p of RIVER) { minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); minz = Math.min(minz, p.z); maxz = Math.max(maxz, p.z); }
   for (let j = 0; j < DFN; j++) for (let i = 0; i < DFN; i++) {
@@ -53,6 +74,7 @@ function buildRiverField() {
     const [d, t] = distToPath(RIVER, x, z);
     riverDF[k] = d; riverDT[k] = t;
   }
+  return def.field;
 }
 function sampleGrid(arr, n, cell, x, z) {
   const fx = clamp((x + HALF) / cell, 0, n - 1.001), fz = clamp((z + HALF) / cell, 0, n - 1.001);
@@ -61,10 +83,13 @@ function sampleGrid(arr, n, cell, x, z) {
   return (arr[k] * (1 - u) + arr[k + 1] * u) * (1 - v) + (arr[k + n] * (1 - u) + arr[k + n + 1] * u) * v;
 }
 export const riverDist = (x, z) => sampleGrid(riverDF, DFN, DFS, x, z);
+/* the same of a region's own river, whichever is loaded: for a definition's `raw` */
+export const riverOf = (def, x, z) => sampleGrid((def.field || riverField(def)).df, DFN, DFS, x, z);
 export const riverT = (x, z) => sampleGrid(riverDT, DFN, DFS, x, z);
 
 // The height of the land at any point, on or off the playable square. Analytic, so the far backdrop uses it too.
-export function rawHeight(x, z) {
+export function rawHeight(x, z) { return R.raw(x, z); }
+function valeRaw(x, z) {
   let h = 11 + fbm(x * 0.0023, z * 0.0023, 4, 11) * 15 + fbm(x * 0.0063 + 50, z * 0.0063, 3, 31) * 11 + fbm(x * 0.014, z * 0.014, 3, 23) * 2.8 + fbm(x * 0.05, z * 0.05, 2, 29) * 0.6;
   h = smax(h, 1.7, 4);
 
@@ -90,9 +115,9 @@ export function rawHeight(x, z) {
   // the river: a floodplain, then the channel
   let wet = 0;
   if (z > -440) {
-    const rd = riverDist(x, z);
+    const vf = VALE.field || riverField(VALE), rd = sampleGrid(vf.df, DFN, DFS, x, z);
     if (rd < 80) {
-      const w = lerp(6, 11.5, riverT(x, z));
+      const w = lerp(6, 11.5, sampleGrid(vf.dt, DFN, DFS, x, z));
       wet = smooth(w + 44, w + 5, rd);
       h = lerp(h, Math.min(h, 1.25), wet * 0.92);
       h = lerp(h, -2.6, smooth(w, w * 0.25, rd));
@@ -162,7 +187,7 @@ function walkProfile() {
     t += L;
   }
   const [ex, ez] = P[P.length - 1]; line.push({ x: ex, z: ez, t });
-  const raw = line.map((q) => rawHeight(q.x, q.z));
+  const raw = line.map((q) => valeRaw(q.x, q.z));
   /* evened: a running mean over `even` metres either side, which takes the hogback's points out and keeps the ledge's rise */
   line.forEach((q, k) => { let a = 0, n = 0; for (let j = Math.max(0, k - WALK.even); j <= Math.min(raw.length - 1, k + WALK.even); j++) { a += raw[j]; n++; } q.y = a / n; });
   /* from the track's top it eases over its first eight metres from the track's height to the ledge's own */
@@ -298,9 +323,11 @@ export function slopeAt(x, z) {
 export const heightGrid = () => heights;
 
 // Mask A, painted with a canvas at 1 m a pixel: R the dirt road, G cobbles and trodden pads, B crops.
+// The one canvas is painted over for each region that is loaded (the ground's texture is made from it, render/shared.js).
 function buildMasks() {
-  const c = document.createElement('canvas'); c.width = c.height = MASK_N;
+  const c = maskCanvas || document.createElement('canvas'); c.width = c.height = MASK_N;
   const g = c.getContext('2d', { willReadFrequently: true });
+  g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   g.fillStyle = '#000'; g.fillRect(0, 0, MASK_N, MASK_N);
   const X = (x) => (x + HALF) * (MASK_N / SIZE), Z = (z) => (z + HALF) * (MASK_N / SIZE);
   g.globalCompositeOperation = 'lighter';
@@ -310,6 +337,13 @@ function buildMasks() {
     g.strokeStyle = col; g.lineWidth = w;
     g.beginPath(); path.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.stroke();
   };
+  const disc = (x, z, r, col, blur) => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); };
+  R.paint(g, { X, Z, stroke, disc });
+  g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+  maskCanvas = c;
+  maskData = g.getImageData(0, 0, MASK_N, MASK_N).data;
+}
+function valePaint(g, { X, Z, stroke, disc }) {
   // crops first (blue)
   for (const f of FIELDS) {
     if (f.kind !== 'wheat') continue;
@@ -319,7 +353,6 @@ function buildMasks() {
   // roads (red): a soft shoulder and a worn core
   for (const k in ROADS) { stroke(ROADS[k], k === 'main' ? 6.5 : 5, '#700000', 2.2); stroke(ROADS[k], k === 'main' ? 3.4 : 2.6, '#900000', 0.8); }
   // cobbles and trodden ground (green)
-  const disc = (x, z, r, col, blur) => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); };
   disc(-40, 150, 17, '#00ff00', 3);
   stroke(ROADS.main.filter((p) => p.z > 84 && p.z < 214), 7, '#00c000', 2);
   stroke(ROADS.west.filter((p) => p.x > -96), 6, '#00c000', 2);
@@ -346,9 +379,6 @@ function buildMasks() {
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
   g.filter = 'none'; g.fillStyle = '#00ff00';
   for (const h of [...HOUSES, ORATORY]) if (h.room) { g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(-h.yaw); g.fillRect(-(h.w / 2 - 0.3), -(h.d / 2 - 0.3), h.w - 0.6, h.d - 0.6); g.restore(); }
-  g.filter = 'none'; g.globalCompositeOperation = 'source-over';
-  maskCanvas = c;
-  maskData = g.getImageData(0, 0, MASK_N, MASK_N).data;
 }
 // [road, cobble, crop] in 0..1
 export function maskAt(x, z, ch) {
@@ -357,7 +387,8 @@ export function maskAt(x, z, ch) {
 }
 
 // Where woods grow, 0..1. Trees are scattered from it, and the ground under them is shaded by it.
-export function forestAt(x, z) {
+export function forestAt(x, z) { return R.forest(x, z); }
+function valeForest(x, z) {
   const h = heightAt(x, z);
   if (h < 0.9 || h > 235) return 0;
   let f = smooth(0.46, 0.66, fbm(x * 0.0058, z * 0.0058, 3, 77) * 0.5 + 0.5) * 0.85;
@@ -378,22 +409,41 @@ export function forestAt(x, z) {
 }
 
 function buildMaskB() {
-  const n = MASKB_N, cell = SIZE / n;
-  maskB = new Uint8Array(n * n * 4);
+  const n = MASKB_N, cell = SIZE / n, high = R.high || 0;
+  if (!maskB) maskB = new Uint8Array(n * n * 4);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = (i + 0.5) * cell - HALF, z = (j + 0.5) * cell - HALF, k = (j * n + i) * 4;
     const f = forestAt(x, z);
     const h = heightAt(x, z);
-    const meadow = smooth(0.5, 0.75, fbm(x * 0.009 + 40, z * 0.009, 3, 91) * 0.5 + 0.5) * (1 - f) * smooth(1.5, 4, h) * smooth(140, 90, h);
+    const meadow = smooth(0.5, 0.75, fbm(x * 0.009 + 40, z * 0.009, 3, 91) * 0.5 + 0.5) * (1 - f) * smooth(1.5, 4, h) * smooth(140, 90, h - high);
     maskB[k] = f * 255; maskB[k + 1] = meadow * 255; maskB[k + 2] = smooth(2.2, 0.4, h) * 255; maskB[k + 3] = 255;
   }
 }
 
-export function buildLand() {
+/* what the vale's trees and rocks go by that is the vale's own (render/flora.js, `RULES`) */
+const ROOMS = [...HOUSES, ORATORY].filter((h) => h.room), VILLAGE = (x, z) => Math.hypot(x + 40, z - 150);
+export const VALE = {
+  id: 'vale', name: 'Ashenmoor Vale', raw: valeRaw, river: RIVER, roads: ROADS, fields: FIELDS, places: PLACES, forest: valeForest, paint: valePaint, holes: HOLES, high: 0,
+  flora: {
+    // no tree stands within 5 m of a house you can go into: its crown came through the roof into the room (the farmhouse's, Session 3303)
+    roofed: (x, z) => ROOMS.some((h) => { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.yaw), s = Math.sin(h.yaw); return Math.abs(dx * c - dz * s) < h.w / 2 + 5 && Math.abs(dx * s + dz * c) < h.d / 2 + 5; }),
+    autumn: (x, z) => (Math.hypot(x - 230, z + 230) < 300 ? 0.5 : 0.16),   // the Greywood turns
+    pines: (x, z) => z < -350,                                              // under the north wall
+    town: VILLAGE,                                                          // metres from the village's middle
+    scree: (x, z) => (z < -380 && z > -430 ? 0.3 : 0),                      // rock strewn at the wall's foot
+    swept: (x, z) => VILLAGE(x, z) < 80,                                    // and none in the village
+  },
+};
+export const region = () => R;
+/* Load a region: its land is baked into the grids, in place, and this module answers for it from then on. What is drawn
+   from the grids is rebuilt by whoever asked (world/regions.js, `loadRegion`). Returns the milliseconds it took */
+export function use(def) {
   const t0 = performance.now();
-  buildRiverField();
+  R = def;
+  const f = riverField(def); riverDF = f.df; riverDT = f.dt;
   buildHeights();
   buildMasks();
   buildMaskB();
   return performance.now() - t0;
 }
+export const buildLand = () => use(VALE);

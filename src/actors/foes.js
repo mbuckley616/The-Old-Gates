@@ -296,7 +296,7 @@ export function watched(a) {
 }
 /* how well lit a body is, 0 to 1: the day's light in the vale (none under the gate), or the nearest fire's */
 export function lightAt(a) {
-  let l = a.zone === 'vale' ? 1 - U.uNight.value : 0;
+  let l = Zones[a.zone].open ? 1 - U.uNight.value : 0;
   if (l < 1 && G.fx) for (const f of G.fx.fires) if (f.zone === a.zone) l = Math.max(l, 1 - Math.hypot(f.x - a.pos.x, f.z - a.pos.z) / SNEAK.fire);
   return clamp(l, 0, 1);
 }

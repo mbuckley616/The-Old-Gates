@@ -2,7 +2,6 @@
 // Trees, bushes and boulders. Near ones are leaf cards with rounded normals (a painter's canopy); far ones are a few
 // low blobs. Each kind is two or three instanced draws, refilled when the eye has moved.
 import * as Land from '../world/land.js';
-import { HOUSES, ORATORY } from '../world/layout.js';
 import { U, lambert, mergeGeos, paint } from './shared.js';
 import { rng, hash2, TAU, lerp, sat, fbm } from '../core/util.js';
 
@@ -222,6 +221,17 @@ const LEAVES = {
   bush: [[0.09, 0.17, 0.04], [0.13, 0.19, 0.05], [0.07, 0.14, 0.05]],
 };
 
+/* What is scattered goes by the land that is loaded (its heights, its woods, its roads) and by a few rules that are a
+   region's own, its definition's `flora` (world/land.js): any it leaves out is the plain one here (Session 3331) */
+const RULES = {
+  roofed: () => false,     // under a roof you can walk in under: no tree
+  autumn: () => 0.16,      // the share of oaks that have turned
+  pines: () => false,      // pines whatever the height
+  town: () => 1e9,         // metres from the middle of a settlement: few trees close in, and no lone ones
+  scree: () => 0,          // more strewn rock, added to its chance
+  swept: () => false,      // no strewn rock at all
+  steep: 0.62,             // no tree roots on ground steeper than this, in metres a metre
+};
 export class Flora {
   constructor(scene, quality = 1) {
     this.group = new THREE.Group(); this.group.name = 'flora'; scene.add(this.group);
@@ -239,6 +249,16 @@ export class Flora {
     }
     const r = rng('flora-shapes');
     const shapes = { oak: [makeOak(r), makeOak(r), makeOak(r)], birch: [makeBirch(r), makeBirch(r)], pine: [makePine(r), makePine(r)], bush: [makeBush(r), makeBush(r)] };
+    const rockGeos = [makeRock(r), makeRock(r), makeRock(r)], rockMat = lambert({ vertexColors: true }, { key: 'rock' });
+    this.made = { shapes, leafMats, trunkMat, loMat, rockGeos, rockMat };
+    this.grow();
+  }
+  /* scatter the loaded region's trees and rocks. The shapes and the materials are made once; a region's own are the
+     instances of them, let go when another region is loaded and grown again from its land */
+  grow() {
+    const { shapes, leafMats, trunkMat, loMat } = this.made;
+    for (const m of [...this.group.children]) { this.group.remove(m); m.dispose(); }
+    this.rule = { ...RULES, ...(Land.region().flora || null) }; this.high = Land.region().high || 0;
     this.trees = [];
     const items = this.scatter(shapes);
     this.kinds = [];
@@ -264,18 +284,16 @@ export class Flora {
       k.lo = inst(sh.lo, loMat, n, true, false);
       this.kinds.push(k);
     });
-    this.rocks = this.scatterRocks(r);
+    this.rocks = this.scatterRocks();
     this.lastX = 1e9; this.lastZ = 1e9;
   }
   scatter(shapes) {
-    const out = [], cell = 8, half = 1000;
-    // no tree stands within 5 m of a house you can go into: its crown came through the roof into the room (the farmhouse's, Session 3303)
-    const rooms = [...HOUSES, ORATORY].filter((h) => h.room), underRoof = (x, z) => rooms.some((h) => { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.yaw), s = Math.sin(h.yaw); return Math.abs(dx * c - dz * s) < h.w / 2 + 5 && Math.abs(dx * s + dz * c) < h.d / 2 + 5; });
+    const out = [], cell = 8, half = 1000, rule = this.rule, high = this.high, underRoof = rule.roofed;
     const place = (x, z, sp, h) => {
       const r = rng(`tree:${Math.round(x)}:${Math.round(z)}`);
       const v = Math.floor(r() * shapes[sp].length);
       let pal = LEAVES[sp];
-      if (sp === 'oak' && r() < (Math.hypot(x - 230, z + 230) < 300 ? 0.5 : 0.16)) pal = LEAVES.autumn;
+      if (sp === 'oak' && r() < rule.autumn(x, z)) pal = LEAVES.autumn;
       const c = r.pick(pal), j = 0.85 + r() * 0.3;
       const s = sp === 'bush' ? 0.8 + r() * 0.9 : 0.8 + r() * 0.55;
       const t = { x, y: h, z, sp, v, s, sy: 0.9 + r() * 0.25, rot: r() * TAU, tx: (r() - 0.5) * 0.08, tz: (r() - 0.5) * 0.08, col: [c[0] * j, c[1] * j, c[2] * j] };
@@ -286,37 +304,36 @@ export class Flora {
       const ix = gx / cell, iz = gz / cell;
       const x = gx + hash2(ix, iz, 1) * cell, z = gz + hash2(ix, iz, 2) * cell, roll = hash2(ix, iz, 3);
       const h = Land.heightAt(x, z);
-      if (h < 1.0 || h > 240) continue;
+      if (h < 1.0 || h - high > 240) continue;
       if (Land.maskAt(x, z, 0) > 0.03 || Land.maskAt(x, z, 1) > 0.03 || Land.maskAt(x, z, 2) > 0.03) continue;
       const sl = Land.slopeAt(x, z);
-      if (sl > 0.62) continue;
+      if (sl > rule.steep) continue;
       const f = Land.forestAt(x, z);
-      const vd = Math.hypot(x + 40, z - 150);
+      const vd = rule.town(x, z);
       let sp = null;
       if (roll < f * 0.56) {
         const k = hash2(ix, iz, 4), rd = Land.riverDist(x, z);
-        if (h > 105 + k * 40 || z < -350) sp = k < 0.85 ? 'pine' : 'birch';
+        if (h - high > 105 + k * 40 || rule.pines(x, z)) sp = k < 0.85 ? 'pine' : 'birch';
         else if (rd < 55) sp = k < 0.55 ? 'birch' : 'oak';
         else sp = k < 0.7 ? 'oak' : k < 0.87 ? 'birch' : 'pine';
-      } else if (roll > 0.992 && vd > 96 && sl < 0.35 && h < 120) sp = hash2(ix, iz, 5) < 0.7 ? 'oak' : 'birch';
-      else if (roll > 0.955 - f * 0.1 && roll < 0.99 && vd > 60 && h < 150) sp = 'bush';
+      } else if (roll > 0.992 && vd > 96 && sl < 0.35 && h - high < 120) sp = hash2(ix, iz, 5) < 0.7 ? 'oak' : 'birch';
+      else if (roll > 0.955 - f * 0.1 && roll < 0.99 && vd > 60 && h - high < 150) sp = 'bush';
       if (sp && sp !== 'bush' && underRoof(x, z)) sp = null;
       if (sp) place(x, z, sp, h);
     }
     return out;
   }
-  scatterRocks(r) {
-    const geos = [makeRock(r), makeRock(r), makeRock(r)], lists = [[], [], []];
-    const mat = lambert({ vertexColors: true }, { key: 'rock' });
+  scatterRocks() {
+    const geos = this.made.rockGeos, lists = [[], [], []], mat = this.made.rockMat, rule = this.rule, high = this.high;
     this.rockList = [];
     for (let gz = -1000; gz < 1000; gz += 11) for (let gx = -1000; gx < 1000; gx += 11) {
       const ix = gx / 11, iz = gz / 11, x = gx + hash2(ix, iz, 21) * 11, z = gz + hash2(ix, iz, 22) * 11;
-      const h = Land.heightAt(x, z); if (h < -1.5 || h > 300) continue;
+      const h = Land.heightAt(x, z); if (h < -1.5 || h - high > 300) continue;
       if (Land.maskAt(x, z, 0) > 0.02 || Land.maskAt(x, z, 1) > 0.02 || Land.maskAt(x, z, 2) > 0.05) continue;
       const sl = Land.slopeAt(x, z), rd = Land.riverDist(x, z);
-      let p = 0.012 + sat((sl - 0.3) * 2) * 0.35 + (rd < 16 ? 0.14 : 0) + sat((h - 100) / 200) * 0.12;
-      if (z < -380 && z > -430) p += 0.3;
-      if (Math.hypot(x + 40, z - 150) < 80) p = 0;
+      let p = 0.012 + sat((sl - 0.3) * 2) * 0.35 + (rd < 16 ? 0.14 : 0) + sat((h - high - 100) / 200) * 0.12;
+      p += rule.scree(x, z);
+      if (rule.swept(x, z)) p = 0;
       if (hash2(ix, iz, 23) > p) continue;
       const big = hash2(ix, iz, 24), s = big > 0.93 ? 1.6 + hash2(ix, iz, 25) * 2.6 : 0.3 + hash2(ix, iz, 25) * 0.8;
       const rock = { x, z, y: h - s * 0.25, s, rot: hash2(ix, iz, 26) * TAU };

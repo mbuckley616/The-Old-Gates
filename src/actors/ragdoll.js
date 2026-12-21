@@ -164,7 +164,7 @@ export class Ragdoll {
     return true;
   }
   sub() {
-    const P = this.p, O = this.o, W = this.w, n = this.n, z = this.zone, vale = z === Zones.vale;
+    const P = this.p, O = this.o, W = this.w, n = this.n, z = this.zone, vale = !!z.open;
     let moved = 0;
     for (let i = 0; i < n; i++) {
       const p = P[i], o = O[i], vx = (p.x - o.x) * 0.995, vy = (p.y - o.y) * 0.995, vz = (p.z - o.z) * 0.995;

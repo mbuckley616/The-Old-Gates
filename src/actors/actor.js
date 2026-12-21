@@ -82,7 +82,7 @@ export class Actor {
        last stood clear: its ground there would be the rock's top, forty metres up */
     if (z.solid !== undefined) { if (z.ground(p.x, p.z) >= z.solid) { if (this.clearAt && this.clearAt.zone === z) { p.x = this.clearAt.x; p.z = this.clearAt.z; } } else { const c = this.clearAt || (this.clearAt = {}); c.x = p.x; c.z = p.z; c.zone = z; } }
     // deep water bears a body up at the chest: nobody sinks, and nobody falls through it
-    let g = z.groundAt(p.x, p.z, p.y); if (z === Zones.vale && g < -1.25) g = -1.25;
+    let g = z.groundAt(p.x, p.z, p.y); if (z.open && g < -1.25) g = -1.25;
     if (this.grounded) {
       if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = damp(p.y, g, 40, dt); if (Math.abs(p.y - g) < 0.002 || p.y < g) p.y = g; }
       this.vel.y = 0;
@@ -94,7 +94,7 @@ export class Actor {
       p.y += this.vel.y * dt;
       if (p.y <= g && this.vel.y <= 0) { const sp = -this.vel.y; p.y = g; this.grounded = true; this.vel.y = 0; this.onLand(sp); }
     }
-    this.wet = z === Zones.vale && p.y < 0 ? -p.y : 0;
+    this.wet = z.open && p.y < 0 ? -p.y : 0;
     if (this.wet > 1.25) { p.y = -1.25; this.wet = 1.25; }
     const f = this.grounded && z.land && z.solid === undefined && p.y > 0.05 ? steepAt(z, p.x, p.z, p.y) : null;
     this.steep = !!f; if (f) { const dn = this.downhill || (this.downhill = { x: 0, z: 0 }); dn.x = f.x; dn.z = f.z; }
