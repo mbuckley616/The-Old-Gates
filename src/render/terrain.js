@@ -2,6 +2,7 @@
 // The ground: 128 m chunks at four levels of detail, shaded from world position, and a far backdrop to the horizon.
 import * as Land from '../world/land.js';
 import { U, lambert, GRASS_TINT } from './shared.js';
+import { farHeight } from '../world/regions.js';
 
 const CH = 128, CN = Land.SIZE / CH, STEPS = [1, 2, 4, 8], RANGES = [230, 520, 1150];
 
@@ -253,7 +254,7 @@ function farGeo() {
     const x = Math.sign(u) * Math.pow(Math.abs(u), 1.7) * span * 0.5, z = Math.sign(v) * Math.pow(Math.abs(v), 1.7) * span * 0.5;
     const k = (j * w + i) * 3;
     const edge = Math.max(Math.abs(x), Math.abs(z));
-    let y = Land.rawHeight(x, z);
+    let y = edge < inner ? Land.rawHeight(x, z) : farHeight(x, z);   /* beyond the square, the neighbours' land where they lie (world/regions.js) */
     if (edge < inner) y -= 320 * Math.min(1, (inner - edge) / 80);
     pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
   }

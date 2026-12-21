@@ -13,6 +13,18 @@ the roll that saves a fall is much easier to time.
 
 ## Answered
 
+### The second area and the walk into it: his eyes (local, 2026-12-21, his note on the control room's card)
+**The question.** The card of Sessions 3331 and 3332, with two links: the second area as bare land (`?jump=deepwood`)
+and the valley's west road to walk there from (`?jump=pass`). "Does the land match your map, and does the crossing
+feel OK?"
+**Michael:** *Not right.* "First link works, able to explore just fine. The second link doesn't work - 'pass' is not
+one of the jump ins."
+What it was: he opened the second link about two minutes after the site took the build that holds it (deployed
+04:40 UTC, his note 04:43), and a browser keeps the site's files for ten minutes, so his still had the list of
+jump-ins from before. Nothing was broken in the game; the link was handed to him too soon. The crossing itself he has
+not yet seen, and it changed in Session 3333: a new card asks him again once that build is live and has been for
+ten minutes.
+
 ### Start the groundwork for a second area now? (local, 2026-12-21, in chat)
 **The question.** After his yes on the Deepwood road's map: the game could hold only one area, so nothing of the
 second can be built until it can hold more (backlog 4.1, regions in the code). It is a chat session's work, since it
