@@ -239,6 +239,20 @@ try {
   });
   t.check('the watchtower jump stands you before its five, and they have seen you within five seconds', tower.n === 5 && tower.ahead === 5 && tower.near > 10 && tower.t < 5 && tower.level, JSON.stringify(tower));
 
+  // one who fights beside you (Session 3346; actors/ally.js): he is there in his jump and nowhere else, what fights you
+  // goes for him, blows pass between them, and he is set beside you again when you have gone a long way off
+  const mate = await page.evaluate(() => {
+    G.jump('companion'); G.run(30, 1 / 30); const p = G.player, al = G.ally, out = { made: !!al, team: al && al.team, near: al ? +al.dist(p).toFixed(1) : -1, row: G.S.c.beside };
+    if (!al) return out; let blows = 0, live = true; G.on('hit', (att, tgt) => { if (live && (att === al || tgt === al)) blows++; });
+    G.hold('forward'); let n = 0; while (n < 600 && !G.foes.some((f) => f.ai === 'fight')) { G.run(10, 1 / 30); n += 10; } G.hold('forward', false);
+    out.drawn = 0; for (let i = 0; i < 40 && !p.dead && !(blows && out.drawn); i++) { G.run(15, 1 / 30); out.drawn = Math.max(out.drawn, G.foes.filter((f) => !f.dead && f.ai === 'fight' && f.mark === al).length); }
+    live = false; out.blows = blows; out.fought = al.ai === 'fight' || al.dead; out.alive = !p.dead;
+    G.go(p.pos.x - 70, p.pos.z + 60, 0); G.run(4, 1 / 30); out.back = +al.dist(p).toFixed(1);
+    G.jump('crypt'); G.run(30, 1 / 30); out.gone = G.ally === null && !G.actors.some((a) => a.team === 'ally') && G.S.c.beside === null; return out;
+  });
+  t.check('the companion’s jump has a soldier at your side and no other game has: what fights you goes for him, blows pass between them, and he is set beside you again when you are far off',
+    mate.made && mate.team === 'ally' && mate.row === 'soldier' && mate.near < 6 && mate.drawn >= 1 && mate.blows >= 1 && mate.fought && mate.back < 12 && mate.gone, JSON.stringify(mate));
+
   // his second note of 9 Dec (Session 3185): the mouse banks a glider as the keys do. The view pushed to one side is a
   // turn held for as long as it is left there. It was caught up by the body in a quarter of a second, and the bank ended
   const mouse = await page.evaluate(() => {

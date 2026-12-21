@@ -3,7 +3,7 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
-import { S, ITEMS, give, equip, setFlag, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
+import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
@@ -160,6 +160,11 @@ export const JUMPS = {
     at: facing(-1.5, -92, 0.5, -108), setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 4; i++) S.w.dead['hall:' + i] = true; } },
   greywood: { name: 'The Greywood', what: 'The old wolf and its pack at the den. Tom’s job, Grey Wheat.', hour: 15,
     at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); } },
+  /* one who fights beside you (actors/ally.js; backlog 4.8; his yes of 21 Dec 2026): the Greywood's pack as the jump
+     above has it, five to fight at once, with a stand-in soldier at your shoulder. A test of how it feels */
+  companion: { name: 'A soldier beside you', what: 'The same wolves at the den, five of them, with a soldier at your side. He follows you, fights what fights you and draws it onto himself; a blow of yours turns one back on you for a few seconds. If he falls he kneels until the fight is over. He has no name and nothing to say yet: a test of how fighting beside someone feels.', hour: 15,
+    say: 'The soldier follows you and fights what fights you. Walk north to the wolves.',
+    at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); setBeside('soldier'); } },
   den: { name: 'The wolves’ den', what: 'The Greywood’s pack put down, before the mouth of their den: a cave in a hump of limestone. A passage leads in to a chamber where they slept, and a chest at its back.', hour: 15,
     at: facing(SITES.den.x + 1.5, SITES.den.z - 13, SITES.den.x + 1, SITES.den.z - 30), setup() { blooded(); for (const id of ['den:0', 'den:1', 'den:2', 'den:3', 'alpha']) S.w.dead[id] = true; } },
   boar: { name: 'Boars in the Greywood', what: 'Two boars rooting among the trees between the glade and the den, about twenty metres ahead in open ground. From a way off a boar puts its head down and runs in a straight line, and stands winded after: go to the side. Close in, its tusks hook up and across.', hour: 14,
