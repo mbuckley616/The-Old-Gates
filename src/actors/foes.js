@@ -266,8 +266,12 @@ const BALK = { clock: 6, soon: 2, blows: 3, room: 1, stood: 1.5, left: 3, blade:
    has had a shot on the string more than `far` metres from it, closes at that pace for `secs` seconds after the last
    such draw, all the way into the reach of its blows: one who backs away shooting has it at that reach in six seconds
    where it followed seven metres behind (its blows still fall short of a body that keeps backing), and one who stops
-   shooting is come at as before. Only the dead have the pace yet (3.6, where they run at 2.7 and fight at 1.5; a body
-   that shoots walks backward at 2.2). First guesses */
+   shooting is come at as before. The dead have the pace (3.6, where they run at 2.7 and fight at 1.5; a body
+   that shoots walks backward at 2.2). First guesses.
+   His A of 16 Dec 2026 (card `who-hurries`): "Every foe that fights by hand", the chief and his band with the dead.
+   An outlaw and the Toll-keeper hurry at the pace they run (4.3 and 4.1), where inside ten metres they had come on at
+   the pace they fight (2.2 and 2.0) and never reached one who backed away shooting. The archer shoots back, and the
+   wolves and boars already come at a run: neither has the pace (Session 3329) */
 const HURRY = { far: 6, secs: 3 };
 /* What a foe that knows nothing yet makes of one who is crouched (the plan's 2.1: "Crouch; sight, hearing and light; a
    blow from hiding. Crouched, cover close by hides you"). One who stands is noticed exactly as before; none of this
@@ -308,8 +312,8 @@ const EDGES = { sword: BLADE, rusty: BLADE, axe: [[0, -0.23, -0.59, 0, -0.23, -0
 const KINDS = {
   wolf: { hp: 30, power: 8, posture: 30, radius: 0.42, height: 0.95, nose: 0.97, mass: 0.7, walk: 1.5, run: 6.4, fight: 3.2, turn: 9, sight: 22, leash: 60, keep: 3.4, gap: [0.7, 1.7], moves: [BITE], gold: [0, 0], loot: [['wolf_pelt', 0.45]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'Wolf' },
   alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, nose: 0.97, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
-  bandit: { hp: 52, power: 9, posture: 45, armor: 0.1, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 17, leash: 46, keep: 2.6, gap: [0.9, 2.0], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [4, 14], loot: [['bread', 0.3], ['draught', 0.12]], idle: 'wander', name: 'Outlaw' },
-  chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
+  bandit: { hp: 52, power: 9, posture: 45, armor: 0.1, walk: 1.5, run: 4.3, fight: 2.2, hurry: 4.3, turn: 7, sight: 17, leash: 46, keep: 2.6, gap: [0.9, 2.0], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [4, 14], loot: [['bread', 0.3], ['draught', 0.12]], idle: 'wander', name: 'Outlaw' },
+  chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, hurry: 4.1, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
   // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. It has
   // no answer up close, which is the way to kill it
   archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3]], idle: 'wander', name: 'Outlaw Archer' },

@@ -21,6 +21,18 @@ the roll that saves a fall is much easier to time.
 
 ## Answered
 
+### The wand too strong (2026-12-16, his note on the card `looks/3254-wand-laid`)
+**The question.** Does starting with a wand feel right? (Session 3254: a fourth thing laid on a new character.)
+**Michael:** *Not right*: "Everything looks fine, but the wand feels way too powerful. It's very fast and has high
+damage. Magic recovers quickly enough to where there isn't really any deterrent to using it. We need to balance this
+somehow. Staff may have a similar issue."
+Done from it, Session 3329 (the systems builder), for the staff and the wand alike: a dart costs 7 magicka where it
+cost 5, so a pool of 40 is five darts and not eight; magicka comes back at 20 a second where it came at 16, after
+the same second; the wand's next flick may begin an eighth sooner than the staff's next dart, where it was a
+quarter. With it, two answers of his of 16 Dec that had not been built (below, cards `held-shot` and
+`who-hurries`): a held shot is worth 1.7 quick ones, was 2.2, the bow's with the staff's; and an outlaw and the
+Toll-keeper run at one who shoots them from beyond six metres, as the dead do. All first guesses but the 1.7.
+
 ### Do the double jump and the air dash stay, now there is a big jump? (#2760, systems, 2026-12-20)
 **The question.** They were Acrobatics' rewards at 75 and 100 (backlog 2.8). His word when the great jump was asked
 for: "Fair question. I don't know. Open to feedback." A: drop both (the systems builder's pick: the leap goes higher
@@ -242,6 +254,7 @@ Michael: **B**, "The top of the watchtower's north wall" (where "A drop to roll 
 Michael: **A**, "Yes, with that name and line" (a jump-in to see the Brand go cold, card `decisions/embers-scarce`). The option's note: "The Brand, nearly cold", outside the North Door with the ring opened.
 
 Michael: **A**, "Lower it to 1.7" (should a held shot be worth less, card `decisions/held-shot`). The option's note: The full draw and the gathered cast alike. One session, then measured again; lands on green with a card.
+*Done from it:* Session 3329 (the systems builder).
 
 Michael: **A**, "As built" (can you hide again from a foe that knows you, card `decisions/hide-again`). The option's note: Once it knows you, only distance loses it.
 
@@ -258,6 +271,7 @@ Michael: **A**, "Yes, with that name and line" (a jump-in to see the dead hurry,
 Michael: **A**, "An eleventh skill, "Sneak"" (is Sneak a skill in the book, card `decisions/sneak-skill`). The option's note: With that line; no perks yet. Lines that count the skills come to you first.
 
 Michael: **A**, "Every foe that fights by hand" (who hurries at one who shoots from beyond their blows, card `decisions/who-hurries`). The option's note: The chief and his band with the dead.
+*Done from it:* Session 3329 (the systems builder).
 
 Michael: **A**, "As built: one in three for both" (embers: the true count, and the Wraiths, card `decisions/wraith-embers`). The option's note: The Uncleared and the Wraiths alike. A clearing leaves 6.5.
 

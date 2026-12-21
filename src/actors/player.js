@@ -7,7 +7,7 @@ import { Actor, yawTo } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { HumanAnim, GREAT_BACK } from './anim.js';
 import { Cape } from './cape.js';
-import { MOVES, HANDS } from '../game/moves.js';
+import { MOVES, HANDS, BREATH, HELD } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
 
@@ -241,9 +241,9 @@ export class Player extends Actor {
     /* magicka is a mage's breath (three-ways-to-fight.md, his A): with a staff or a wand in the hand, a second after the
        last of it was spent and with both feet down, it comes back at a fighting pace, and at a third of that behind a
        raised ward, as breath does behind a guard (behind a shield it is the breath that slows). In any other hand, in
-       the air, or sooner, it trickles as it always did */
+       the air, or sooner, it trickles as it always did (BREATH) */
     if (this.gliding || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
-    if (!this.gliding && this.charge < 0) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > 1 ? (this.block && this.ward ? 16 / 3 : 16) : this.mpRegen || 1.2) * dt);
+    if (!this.gliding && this.charge < 0) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > BREATH.wait ? (this.block && this.ward ? BREATH.rate / 3 : BREATH.rate) : this.mpRegen || 1.2) * dt);
     this.iframe = false;
     if (this.grounded && !this.steep) this.coyote = 0.1; else this.coyote -= dt; /* no footing on a face too steep to walk: actors/actor.js */
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
@@ -314,7 +314,7 @@ export class Player extends Actor {
         if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.stam > 0 : a.held < 0.85)) {
           if (a.t >= d.hold) {
             a.t = d.hold; a.held += dt;
-            if (d.drawn) { a.charge = 1 + Math.min(a.held / 0.5, 1) * 1.2; if (d.breath) this.spend(d.breath * dt); if (a.held >= 0.5 && !a.glow) { a.glow = true; say('ui_tick'); } }
+            if (d.drawn) { a.charge = 1 + Math.min(a.held / 0.5, 1) * (HELD - 1); if (d.breath) this.spend(d.breath * dt); if (a.held >= 0.5 && !a.glow) { a.glow = true; say('ui_tick'); } }
             else { a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } }
           }
         }
