@@ -404,7 +404,9 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   takes the ground's height as a third argument, because `heightAt` answers for whichever region is loaded (Session 3333).
 - A body is held 8 m inside a region's square (`clamp(p.x, -1016, 1016)`, `actors/actor.js`): it never reaches the edge
   at 1024. A way out of a region is taken 12 m inside it (`WAY.near`, `world/regions.js`); a trigger set nearer the edge
-  than 8 m is never reached (Session 3332: the walk west stopped dead at −1016 with its speed unchanged).
+  than 8 m is never reached (Session 3332: the walk west stopped dead at −1016 with its speed unchanged). The player
+  seldom gets that far: from 70 m inside an edge that is no way a wind carries them back (`edgeWind`, `world/regions.js`;
+  `p.blow`; Session 3335), so a jump-in or a check that stands the player near an edge will find them moved.
 - Pages tells a browser to keep the site's files for ten minutes. A link to a jump-in that a session has just added
   shows *no jump called …* to anyone who had the game open in the ten minutes before its build went live: hand Michael
   a new jump-in's link ten minutes after the deployment reports success, not at it (Session 3333: `pass`).

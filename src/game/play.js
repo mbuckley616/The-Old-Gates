@@ -6,7 +6,7 @@ import { Input } from '../core/input.js';
 import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
 import { Zones, setZone, isOpen } from '../world/collide.js';
-import { REGIONS, loadRegion, regionOf, wayAt, landing } from '../world/regions.js';
+import { REGIONS, loadRegion, regionOf, wayAt, landing, edgeWind } from '../world/regions.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
@@ -56,6 +56,8 @@ const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.
    says which of the four it is, and a heavy purse alone makes it a bound one (`fat`) or a gilt one (`rich`). First guesses */
 const PURSE = { fat: 40, rich: 120 };
 export const chestKind = (d) => KINDS[Math.max(0, d.gold >= PURSE.rich ? 2 : d.gold >= PURSE.fat ? 1 : 0, ...(d.loot || []).map(([id]) => rarity(id)))];
+/* the wind at a region's edge: how hard it blows where the player stands, and the line it is given (a draft: his to word) */
+const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.'; let edge = 0, edgeSaid = false;
 function addChest(d) {
   d.tier = tierAt(d.zone, d.x, d.z); const y = Zones[d.zone].groundAt(d.x, d.z, 1e9) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `up`: it stands on something; `small`: a box, not a chest */
   /* which of the four chests it is (world/chests.js): by the best of what it holds, or as its place says (`kind`) */
@@ -472,6 +474,10 @@ export const Play = {
     cor = damp(cor, S.w.corrupt / 3, 0.35, dt); U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
     // the way out of a region, walked
     if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const w = wayAt(p.pos.x, p.pos.z); if (w) travel(w); }
+    /* and an edge that is no way: the wind off it turns you back (world/regions.js, `edgeWind`), and says so once each
+       time you come into it */
+    edge = !p.dead && !G.opening && isOpen(G.zone) ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : null;
+    if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     const it = scan(); G.prompt = it;
     if (it && Input.pressed('interact')) use(it);
@@ -515,7 +521,7 @@ export const Play = {
         fire = Math.max(fire, (1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9) * (f.torch ? 0.4 : f.room === here ? 1 : WALL));
       }
       if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
-      else G.sound.ambience({ wind: out ? 0.5 + cor * 0.3 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: out ? night * 0.7 : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(vale ? placesHeard(p.pos.x, p.pos.z) : null) });
+      else G.sound.ambience({ wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: out ? night * 0.7 : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(vale ? placesHeard(p.pos.x, p.pos.z) : null) });
     }
   },
   HALL,

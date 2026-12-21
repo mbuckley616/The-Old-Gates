@@ -272,6 +272,9 @@ export const JUMPS = {
     say: 'The second area, as bare land. Hold jump to leap, hold it in the air to glide.',
     at: [800, 382, Math.PI / 2], setup() { leaper(200); S.c.glide = true; } },
   /* the way between two regions, walked (Session 3332): on the vale's west road, forty metres short of its edge */
+  edge: { name: 'The edge of the map', what: 'The Deepwood road’s south edge, where no road leaves. Walk south, or leap and glide at it: a wind off the edge rises against you until you can make no way, and a line says so. Turn back and it drops.', hour: 10.5, zone: 'deepwood',
+    say: 'The edge of the map lies south. Walk at it, or leap and glide.',
+    at: [600, 934, Math.PI], setup() { leaper(200); S.c.glide = true; } },
   pass: { name: 'The pass out of the vale', what: 'The vale’s west road where it leaves the vale. Walk on west: the screen goes dark for a moment and you come out on the Deepwood road, which is bare land so far. Turn round and walk back east and you are in the vale again.', hour: 10.5,
     say: 'Walk on west, out of the vale. Turn round to come back.',
     at: [-984, 31, Math.PI / 2], setup() { blooded(); } },

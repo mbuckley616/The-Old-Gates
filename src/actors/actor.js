@@ -56,7 +56,8 @@ export class Actor {
        (actors/player.js), so a cliff is a wall however often it is jumped at (Session 3312) */
     const fall = this.steep && this.grounded ? this.downhill : null; /* found as the last step ended, so the frame a body lands on a face it already has no footing */
     this.slip = fall ? Math.min(SLIDE.max, (this.slip || 0) + SLIDE.acc * dt) : 0;
-    const mx = this.vel.x * dt + (fall ? fall.x * this.slip * dt : 0), mz = this.vel.z * dt + (fall ? fall.z * this.slip * dt : 0), d = Math.hypot(mx, mz);
+    /* `blow`: a wind that carries the body, metres a second (the edge of a region; game/play.js, Session 3335) */
+    const bl = this.blow, mx = this.vel.x * dt + (fall ? fall.x * this.slip * dt : 0) + (bl ? bl.x * dt : 0), mz = this.vel.z * dt + (fall ? fall.z * this.slip * dt : 0) + (bl ? bl.z * dt : 0), d = Math.hypot(mx, mz);
     if (d > 1e-6) {
       p.x += mx; p.z += mz;
       // the land may be too steep to climb: slide along it
