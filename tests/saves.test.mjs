@@ -172,8 +172,8 @@ try {
     return out;
   }, LAND);
   t.check('the way between two regions is walked, out by the pass and back, and the ground is as high on the far side of it as on the near; the second region has its own enemies and chest and none of the vale’s; at an edge with no way out the wind holds a walker short of it; a save made there is taken up there with them; one who dies there wakes in the vale; and the vale loaded again is the land it was, to the bit',
-    away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,1,true' && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
-    && home.cont === 'true,deepwood,deepwood,700,393,true,false,2:1' && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
+    away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,2,true' && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
+    && home.cont === 'true,deepwood,deepwood,700,393,true,false,2:2' && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
 } catch (e) {
   t.fail(e);
 } finally {

@@ -6,13 +6,16 @@
    built here, nobody lives here, the road is painted over the scarp and not yet cut into it, and An Dearg has a valley
    and no water (water lies at y = 0, and this river runs at 120 m: a river at a height is owed). Every number is a
    first guess. Points are the map's own, [x, z], north -z; the square is the vale's size */
-import { lerp, smooth, gauss, fbm, ridged, spline, rng } from '../core/util.js';
+import { lerp, smooth, gauss, fbm, ridged, spline, rng, distToPath } from '../core/util.js';
 import { heightAt, riverOf, riverTOf, VALE, HALF } from './land.js';
 import { Mesher, SURF } from './kit.js';
 import * as Pass from './pass.js';
+import { fallsMaterial } from './cascade.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
-const BROOK = [[250, 30], [262, 120], [300, 230], [310, 330], [290, 420], [330, 560], [300, 760], [340, 1024]];
+/* the brook (Session 3341): from a spring on the upland south to the scarp's lip, over it at x = 250, down its gorge and
+   south through Hearthwick to the low hills; straight north and south where it falls (world: `FALL`, below) */
+const BROOK = [[234, -262], [240, -200], [246, -140], [250, -90], [250, -60], [250, -36], [250, 0], [250, 40], [252, 70], [258, 100], [266, 140], [300, 230], [310, 330], [290, 420], [330, 560], [300, 760], [340, 1024]];
 const ROAD = [[1024, 360], [880, 372], [720, 392], [560, 402], [420, 392], [300, 380], [214, 320], [170, 230], [150, 150], [110, 92], [190, 52], [90, 10], [40, -60], [10, -140], [-30, -200], [-90, -260], [-140, -340], [-170, -430], [-150, -520], [-60, -600], [80, -680], [240, -760], [400, -850], [540, -930], [620, -970], [680, -1024]];
 /* the foot of the scarp, west to east, and the edge of the close wood north of An Dearg */
 const SCARP = [[-1024, 90], [-820, 60], [-600, 80], [-380, 40], [-160, 60], [40, 40], [250, 30], [470, 10], [700, -30], [880, -60], [1024, -80]];
@@ -57,7 +60,7 @@ function raw(x, z, far) {
   if (south > 0) h += south * (14 + ridged(x * 0.003, z * 0.003 + 4, 4, 237) * 70);
   h += smooth(-1000, -2200, z) * (40 + ridged(x * 0.0026, z * 0.0026, 4, 239) * 160);
   // An Dearg's channel and its valley, cut down to the river's own level (below; Session 3340)
-  if (!far) h = carve(h, x, z);
+  if (!far) h = brookCarve(carve(h, x, z), x, z);
   // the pass out of the vale, on this side's own ground too, so that the two agree across the strip (world/pass.js; Session 3337)
   h = Pass.cut(h, x + ORIGIN[0], z + ORIGIN[1]);
   return join > 0 ? lerp(h, VALE.raw(x + ORIGIN[0], z + ORIGIN[1]), join) : h;
@@ -112,6 +115,95 @@ function carve(h, x, z) {
   return 0.5 * (h + bed - Math.sqrt((h - bed) * (h - bed) + 4));   // the lower of the two, softened
 }
 
+/* The brook and its fall off the scarp (Session 3341; the map's place 4, "the scarp falls"). It rises from a seep on
+   the upland a little south of An Dearg's valley and runs south, a stride across and shin deep, to the scarp's lip at
+   x = 250, where it leaves the rock and falls `FALL.top - FALL.pool` metres into a pool. The pool lies in a bowl the
+   water has cut back into the scarp, sheer on three sides, and the bowl opens south into a gorge that comes out on the
+   farmland above Hearthwick, where the brook runs on through the town as a ford. Behind the fall, a third of the way
+   up the back wall, the rock has a shelf (`FALL.shelf`): the place "that only moving well reaches" (backlog section 3).
+   Nothing walks up to it: the glide from the rim or the great jump from the pool gets there. Along the line, `S` is
+   metres downstream of the lip; across it, the distance from the water's middle. Every number is a first guess */
+export const FALL = { x: 250, lip: -36, pool: 45, shelf: 75, shelfD: 7, shelfW: 7, bowlC: 18, bowlR: 16, gorge: 8, gorgeEnd: 100, wall: 6, plunge: 12 };
+export const BROOK_W = { wide: 1.1, deep: 0.5, below: 1.5, fall: 0.004, low: 0.012, side: 0.62, head: 4, reach: 6 };
+const BLINE = spline(BROOK, 3), BDEF = { river: BLINE };
+let BV = null;
+function brookLevels() {
+  if (BV) return BV;
+  const P = BLINE, W = BROOK_W, L = new Float32Array(P.length);
+  let iLip = 0; for (let i = 0; i < P.length; i++) if (P[i].z <= FALL.lip) iLip = i;
+  const sLip = P[iLip].d + (FALL.lip - P[iLip].z), len = P.length_;
+  let lv = Infinity;
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i], S = p.d - sLip, q = P[Math.min(i + 1, P.length - 1)], o = P[Math.max(i - 1, 0)], tx = q.x - o.x, tz = q.z - o.z, tl = Math.hypot(tx, tz) || 1;
+    let g = Infinity;
+    for (let k = -W.reach; k <= W.reach; k += 3) g = Math.min(g, raw(p.x - (tz / tl) * k, p.z + (tx / tl) * k, true));
+    if (S <= 0) lv = i === 0 ? g - W.below : Math.min(g - W.below, lv - W.fall * (p.d - P[i - 1].d));
+    else if (S < FALL.bowlC + FALL.bowlR) lv = FALL.pool;                 // the pool and the bowl
+    else lv = Math.min(g - W.below - 0.2, lv - W.low * (p.d - P[i - 1].d));
+    L[i] = lv;
+  }
+  return (BV = { L, iLip, sLip, len, top: L[iLip] });
+}
+function brookLevel(t) {
+  const P = BLINE, { L } = brookLevels();
+  let a = 0, b = P.length - 1;
+  if (t <= 0) return L[0]; if (t >= 1) return L[b];
+  while (b - a > 1) { const m = (a + b) >> 1; if (P[m].t <= t) a = m; else b = m; }
+  return lerp(L[a], L[b], (t - P[a].t) / (P[b].t - P[a].t || 1));
+}
+/* how wide the floor between the walls is at S, and how steep the walls are: the bowl, round; the gorge; then a brook's banks */
+function bowlHalf(S) {
+  const F = FALL, out = smooth(F.gorgeEnd, F.gorgeEnd + 40, S);
+  const c = Math.sqrt(Math.max(0, F.bowlR * F.bowlR - (S - F.bowlC) * (S - F.bowlC)));
+  return { half: lerp(Math.max(c, F.gorge), BROOK_W.wide + 1.5, out), wall: lerp(F.wall, BROOK_W.side, out) };
+}
+/* where the brook is at a place: across (d), downstream of the lip (S) and the water's level there */
+export function brookAt(x, z) {
+  let d = riverOf(BDEF, x, z); if (d > 70) return null;
+  const V = brookLevels(); let t = riverTOf(BDEF, x, z);
+  /* the field is kept on a 4 m grid, coarse for a channel three metres across: near the water, measured exactly
+     against the stretch of line about where the field says */
+  if (d < 14) {
+    const P = BLINE; let a = 0, b = P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (P[m].t <= t) a = m; else b = m; }
+    [d, t] = distToPath(P.slice(Math.max(0, a - 10), Math.min(P.length, a + 12)), x, z);
+  }
+  const S = t * V.len - V.sLip;
+  return { d, S, t, level: brookLevel(t) };
+}
+function brookCarve(h, x, z) {
+  const b = brookAt(x, z); if (!b) return h;
+  const { d, S, t, level } = b, F = FALL, W = BROOK_W, V = brookLevels();
+  const w = W.wide * (0.9 + fbm(x * 0.03, z * 0.03, 2, 261) * 0.5);
+  let bed;
+  if (S < 0) {
+    // the upland reach: a channel with a little gravel either side, the seep's head cut steeper
+    const e = d, s = e - w;   // at the seep, the channel rounds off where the line begins
+    bed = s < 0 ? level - W.deep * (1 - (e / w) ** 2) : level + Math.min(s, 1.5) * 0.25 + Math.max(0, s - 1.5) * W.side;
+  } else if (S < F.shelfD) {
+    // the shelf behind the fall, in its niche; beside it the rock stands as it was
+    const end = F.shelfW + fbm(x * 0.2, z * 0.2, 2, 263) * 1.2;
+    if (d > end) return h;
+    bed = F.shelf + Math.max(0, d - end + 1.2) * 4 + fbm(x * 0.4, z * 0.4, 2, 265) * 0.15;
+  } else {
+    // the bowl and the gorge: a floor of gravel, the brook in it and the pool under the fall, walls all but sheer
+    const { half, wall } = bowlHalf(S), hb = half * (1 + fbm(x * 0.035, z * 0.035, 2, 267) * 0.14), o = Math.max(0, d - hb);
+    const rough = 1 + fbm(x * 0.09, z * 0.09, 2, 269) * 0.35;
+    bed = level + 0.3 + o * wall * rough;
+    if (d < w + 0.6) bed = Math.min(bed, level - W.deep * (1 - (d / (w + 0.6)) ** 2));
+    const r = Math.hypot(d, S - F.plunge);
+    if (r < 10) bed = Math.min(bed, level - 2.4 * (1 - (r / 10) ** 2));   // the plunge pool
+    else if (r < 13) bed = Math.min(bed, level + 0.3 * (r - 10) / 3);
+  }
+  return 0.5 * (h + bed - Math.sqrt((h - bed) * (h - bed) + 1));
+}
+/* 0..1, where nothing grows: the brook's water and gravel, the bowl's and the gorge's floors, the shelf */
+function brookBare(x, z) {
+  const b = brookAt(x, z); if (!b) return 0;
+  if (b.S < 0) return smooth(BROOK_W.wide + 4, BROOK_W.wide + 1.5, b.d);
+  if (b.S < FALL.shelfD) return b.d < FALL.shelfW + 1.5 ? 1 : 0;
+  const hb = bowlHalf(b.S).half; return smooth(hb + 3, hb, b.d);
+}
+
 // Where woods grow, 0..1: copses on the farmland, the scarp's face wooded, open wood to An Dearg and the close wood beyond
 function forest(x, z) {
   const h = heightAt(x, z), join = smooth(HALF - JOIN.same - JOIN.band, HALF - JOIN.same, x);
@@ -127,6 +219,7 @@ function forest(x, z) {
   f *= 1 - smooth(60, 30, Math.hypot(x - PLACES.droichead.x, z - PLACES.droichead.z));
   f *= 1 - Pass.bare(x + ORIGIN[0], z + ORIGIN[1]);
   f *= smooth(DEARG_W.wide * 1.3 + 4, DEARG_W.wide * 1.3 + 11, deargAt(x, z).e);   // nothing grows in An Dearg or on its gravel
+  f *= 1 - brookBare(x, z);                                                          // nor in the brook, its gorge or on the ledge
   f = Math.min(1, Math.max(0, f));
   return join > 0 ? lerp(f, VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h), join) : f;
 }
@@ -145,10 +238,75 @@ function build(g, zone) {
   // the two stones at the pass's crest, as the vale has them (world/pass.js; Session 3337)
   Pass.stones(M, rng('pass-stones'), heightAt, zone, ORIGIN);
   sink(M);
+  seep(M); cairn(M, zone);
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
-  return { chests: [{ id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 }] };
+  const smokes = [];
+  g.add(cascade(smokes));
+  return { smokes, chests: [{ id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 },
+    // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
+    { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, loot: [['ember', 2], ['draught', 2]], gold: 50 }] };
 }
+/* the brook's fall (Session 3341): it leaves the lip at a walking pace and drops free, a sheet and four strands spreading
+   as they fall, past the front of the shelf and into the pool; foam where it lands, and spray. In the look of the vale's
+   falls (world/cascade.js), one mesh */
+function cascade(smokes) {
+  const V = brookLevels(), y0 = V.top + 0.12, R = rng('dw-falls'), pos = [], uv = [], steep = [], kick = [], idx = [], G = 9.8, v0 = 2.4;
+  const land = Math.sqrt(2 * (y0 - FALL.pool) / G), zLand = FALL.lip + v0 * land;
+  for (let k = 0; k < 5; k++) {
+    const sheet = k === 0, off = sheet ? 0 : (k - 2.5) / 2.2 + R.range(-0.1, 0.1), ph = R.range(0, 6.28), v1 = v0 * (sheet ? 1 : R.range(0.9, 1.15)), u0 = R.range(0, 400);
+    /* the last three metres of the channel are drawn by the fall itself, lying on the water, then over the edge */
+    let run = 0, py = null, pz = null, n = 0, tau = -3 / v1;
+    while (true) {
+      const z = FALL.lip + v1 * tau, y = y0 - 0.5 * G * Math.max(0, tau) ** 2, fell = y0 - y, w = 2.6 + Math.min(fell, 60) * 0.06;
+      const cx = FALL.x + off * w * 0.5 + (sheet ? 0 : Math.sin(fell * 0.09 + ph) * 0.4 + Math.sin(fell * 0.31 + ph * 3) * 0.18);
+      const half = (sheet ? 1.0 : R.range(0.2, 0.3)) * w * (sheet ? 0.5 : 0.7 + 0.45 * Math.sin(fell * 0.13 + ph * 2) ** 2);
+      if (py !== null) run += Math.hypot(z - pz, y - py); py = y; pz = z;
+      const zo = z + (sheet ? 0 : 0.12 + 0.05 * k);   // the strands in front of the sheet
+      pos.push(cx - half, y, zo, cx, y, zo + 0.08, cx + half, y, zo); uv.push(k, run + u0, k + 0.5, run + u0, k + 1, run + u0);
+      const st = Math.min(G * Math.max(0, tau) / v1 / 2.5, 1) * 0.999 + k * 4, kc = Math.abs(tau) < 0.3 ? 0.6 : 0;
+      steep.push(st, st, st); kick.push(kc, kc, kc);
+      if (n > 0) { const b = pos.length / 3 - 3, a = b - 3; idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2); }
+      if (y <= FALL.pool + 0.05) break;
+      tau += 1 / Math.max(G * Math.max(0, tau), v1); n++;
+    }
+  }
+  // foam: a disc on the pool where the fall lands, wider downstream than across, and a little at the lip
+  const H = heightAt, foam = (cx, cz, rx, rz, base) => {
+    const c = pos.length / 3, RINGS = 6, SEG = 24; pos.push(cx, Math.max(H(cx, cz), base), cz); uv.push(0, 0); steep.push(36); kick.push(0);
+    for (let i = 1; i <= RINGS; i++) for (let j = 0; j <= SEG; j++) {
+      const a = j / SEG * Math.PI * 2, r = i / RINGS, x = cx + Math.sin(a) * rx * r, z = cz + Math.cos(a) * rz * r * (Math.cos(a) > 0 ? 1 : 0.55);
+      pos.push(x, Math.max(H(x, z), base), z); uv.push(j / SEG * 3, r); steep.push(36); kick.push(0);
+      if (j > 0) { const p = c + 1 + (i - 1) * (SEG + 1) + j; if (i === 1) idx.push(c, p - 1, p); else { const q = p - (SEG + 1); idx.push(q - 1, p - 1, p, q - 1, p, q); } }
+    }
+  };
+  foam(FALL.x, zLand + 1, 7, 8, FALL.pool + 0.06);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('aSteep', new THREE.Float32BufferAttribute(steep, 1)); geo.setAttribute('aKick', new THREE.Float32BufferAttribute(kick, 1)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, fallsMaterial()); m.name = 'deepwood:falls'; m.renderOrder = 2; m.matrixAutoUpdate = false;
+  for (const q of [[0, 1, 3, 2.4], [-3, 0, 2, 1.8], [3, 0, 2, 1.8], [0, 5, 1.5, 2.6]]) smokes.push({ x: FALL.x + q[0], y: FALL.pool + 0.6, z: zLand + q[1], k: q[2], s: q[3], mist: true });
+  smokes.push({ x: FALL.x, y: FALL.shelf + 1, z: FALL.lip + 5, k: 0.8, s: 1.2, mist: true });   // some drifts onto the shelf
+  return m;
+}
+/* where the brook rises: water out from among mossy stones in a hollow of the upland, round and half sunk */
+function seep(M) {
+  const P = BLINE, a = P[0], b = P[3], l = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / l, tz = (b.z - a.z) / l, R = rng('dw-seep');
+  for (let i = 0; i < 7; i++) {
+    const ang = R.range(-2.2, 2.2) + Math.PI, r = R.range(2.4, 5), x = a.x + (tx * Math.cos(ang) - tz * Math.sin(ang)) * r, z = a.z + (tz * Math.cos(ang) + tx * Math.sin(ang)) * r, s = R.range(0.3, 0.75), y = heightAt(x, z) - s * 0.35;
+    M.at(0, 0, 0, 0).ink(R.pick([0x7d786c, 0x6e6a60, 0x88827a]), SURF.stone, 0.12).drum(x, y, z, s, s * R.range(0.45, 0.7), s * R.range(0.7, 1.0), 7, true);
+    M.ink(R.pick([0x5f6e3c, 0x6c7a44]), SURF.plaster, 0.2).drum(x, y + s * 0.62, z, s * 0.5, s * 0.25, s * 0.2, 7, true);
+  }
+}
+/* a cairn at the shelf's east end, by its edge: a lump on the skyline of the shelf seen from the pool, the one sign from
+   below that somebody has been up there */
+function cairn(M, zone) {
+  const x = FALL.x + 4.6, z = FALL.lip + 6.3, y = FALL.shelf, R = rng('dw-cairn');
+  M.at(0, 0, 0, 0);
+  for (let i = 0, h = y - 0.3; i < 7; i++) { const r = 0.46 - i * 0.05, t = R.range(0.1, 0.16); M.ink(R.pick([0x8a857a, 0x7c776c, 0x948e82]), SURF.stone, 0.12).drum(x + R.range(-0.05, 0.05), h, z + R.range(-0.05, 0.05), r, r * 0.85, t * 2, 7, true); h += t * 2 - 0.02; }
+  zone.circle(x, z, 0.48, y - 0.5, y + 1.5);
+}
+
 /* where An Dearg goes in under the hills (Session 3340): a low black mouth in the rock at the water's end, ragged stone
    round it. Found by walking on down the river's line from where its water ends to where the rock first stands up */
 function sink(M) {
@@ -174,22 +332,36 @@ export const DEEPWOOD = {
   origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 }],
   id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
-  paint(g, { stroke }) {
+  paint(g, { stroke, disc }) {
     stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8);
     // An Dearg's bed and its gravel margin (green: no grass, tree or strewn rock, and the ground drawn as stones and earth)
     const V = levels(), bed = DEEPWOOD.river.slice(V.i0, V.i1 + 1);
     g.lineCap = 'butt';   // square at the spring and the sink: a round end lay up the rock over each as a pale disc
     stroke(bed, DEARG_W.wide * 2.6 + 8, '#003800', 3); stroke(bed, DEARG_W.wide * 2.2, '#007000', 1.5);
     g.lineCap = 'round';
+    // the brook's (Session 3341): its bed and gravel the length of it, and the floor of its bowl and gorge
+    const B = brookLevels(), up = BLINE.filter((p) => p.d - B.sLip < 0), down = BLINE.filter((p) => p.d - B.sLip > FALL.shelfD);
+    for (const line of [up, down]) { stroke(line, BROOK_W.wide * 2 + 5, '#003800', 2); stroke(line, BROOK_W.wide * 2, '#007000', 1); }
+    stroke(down.filter((p) => p.d - B.sLip < FALL.gorgeEnd + 20), FALL.gorge * 2, '#003800', 2);
+    disc(FALL.x, FALL.lip + FALL.bowlC, FALL.bowlR, '#003800', 2);
   },
   /* An Dearg's water, a ribbon along it at its level (render/water.js), on past the spring and the sink into their rock */
   rivers() {
     const V = levels(), P = DEEPWOOD.river, line = [];
     for (let i = Math.max(0, V.i0 - 6); i <= Math.min(P.length - 1, V.i1 + 6); i++) line.push({ x: P[i].x, z: P[i].z, y: V.L[i] });
-    return [{ line, half: DEARG_W.wide * 1.7 + 14, speed: 1.1, shallow: 0x8a5a26, deep: 0x1c0f06 }];
+    const B = brookLevels(), up = [], down = [];
+    BLINE.forEach((p, i) => { const S = p.d - B.sLip; if (S <= -2.5) up.push({ x: p.x, z: p.z, y: B.L[i] }); else if (S >= 3) down.push({ x: p.x, z: p.z, y: B.L[i], half: bowlHalf(S).half + 5 }); });
+    return [{ line, half: DEARG_W.wide * 1.7 + 14, speed: 1.1, shallow: 0x8a5a26, deep: 0x1c0f06 },
+      // the brook, off the upland's peat but quick and thin over gravel: tea-brown where deep, the gravel showing through
+      { line: up, half: BROOK_W.wide + 4, speed: 1.4, shallow: 0x7d7a5c, deep: 0x1e1a0e }, { line: down, half: 8, speed: 1.2, shallow: 0x7d7a5c, deep: 0x1e1a0e }];
   },
   /* where water lies: An Dearg's level near it, and none (below the sea) elsewhere */
-  water(x, z) { const a = deargAt(x, z); return a.e < DEARG_W.wide + 30 ? a.level : -1e9; },
+  water(x, z) {
+    const a = deargAt(x, z), b = brookAt(x, z); let w = a.e < DEARG_W.wide + 30 ? a.level : -1e9;
+    // the brook's, but not on the shelf or the lip, where its level goes from the top of the fall to the pool's
+    if (b && (b.S < -1 || b.S > FALL.shelfD) && b.d < (b.S < 0 ? BROOK_W.wide + 4 : bowlHalf(b.S).half + 3)) w = Math.max(w, b.level);
+    return w;
+  },
   // the scarp's face is wooded, steep as it is
   flora: { scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };

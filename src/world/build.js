@@ -8,6 +8,7 @@ import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot 
 import { rng, fbm } from '../core/util.js';
 import { lambert } from '../render/shared.js';
 import { stones as passStones } from './pass.js';
+import { fallsMaterial } from './cascade.js';
 
 const Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
 const C = { plaster: 0xd6cbb5, plaster2: 0xc9bc9e, plaster3: 0xe0d8c8, timber: 0x35271b, thatch: 0x8f7a4c, thatchEnd: 0x5f5030, stone: 0x8b867a, stoneD: 0x5d5b56, wood: 0x6a4a2e, woodD: 0x4a3320, door: 0x4b3420, slate: 0x4c4e55, crimson: 0x8c1d19, gilt: 0xb38d30, gate: 0x45434c, gateD: 0x33313a, iron: 0x2c2c30, hay: 0xc2a04a, canvas: 0xb9ab8c, dirt: 0x5a4a36 };
@@ -1669,30 +1670,7 @@ function falls(scene) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('aSteep', new THREE.Float32BufferAttribute(steep, 1)); geo.setAttribute('aKick', new THREE.Float32BufferAttribute(kick, 1)); geo.setIndex(idx); geo.computeVertexNormals();
-  const mat = lambert({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }, {
-    key: 'falls',
-    vpars: 'attribute float aSteep; attribute float aKick; varying float vSteep; varying float vKick; varying vec2 vFuv;',
-    vmain: 'vSteep = aSteep; vKick = aKick; vFuv = uv;',
-    fpars: 'uniform sampler2D noiseTex; varying float vSteep; varying float vKick; varying vec2 vFuv;',
-    fcolor: `{ float kk = floor(vSteep * 0.25 + 0.01), st = clamp(vSteep - kk * 4.0, 0.0, 1.0), t = uTime;
-      if (kk > 8.5) {
-        float r = vFuv.y, a = texture2D(noiseTex, vec2(vFuv.x * 0.7, r * 0.55 - t * 0.22)).g, b = texture2D(noiseTex, vec2(vFuv.x * 2.1 + 0.3, r * 1.4 - t * 0.5)).b;
-        float f = smoothstep(0.28, 0.75, a * 0.55 + b * 0.5 + (1.0 - r) * 0.5);
-        diffuseColor.rgb = mix(vec3(0.42, 0.6, 0.62), vec3(0.95, 0.97, 1.0), f);
-        diffuseColor.a = smoothstep(1.0, 0.4, r) * mix(0.1, 0.92, f);
-      } else {
-        float sheet = 1.0 - step(0.5, kk), sd = kk * 0.137, sp = 0.45 + st * 1.2, u = vFuv.x - kk;
-        // streaks drawn long down the fall and moving at its speed, about 3 m/s where it runs and 10 where it drops
-        float a = texture2D(noiseTex, vec2(u * 0.9 + sd, vFuv.y * 0.01 - t * sp * 0.065)).r;
-        float b = texture2D(noiseTex, vec2(u * 2.3 + sd * 3.0, vFuv.y * 0.025 - t * sp * 0.16)).g;
-        float c = texture2D(noiseTex, vec2(u * 5.0 + sd * 5.0, vFuv.y * 0.05 - t * sp * 0.33)).b;
-        float foam = smoothstep(0.3, 0.8, a * 0.4 + b * 0.4 + c * 0.3 - 0.02 + st * 0.18 + vKick * 0.5 - sheet * 0.15);
-        diffuseColor.rgb = mix(vec3(0.16, 0.33, 0.37), vec3(0.94, 0.97, 1.0), foam) * (0.8 + 0.2 * c);
-        float rag = 0.3 + 0.35 * b, edge = smoothstep(0.0, rag, u) * smoothstep(1.0, 1.0 - rag, u); edge *= edge;
-        float brk = mix(smoothstep(0.15, 0.4, texture2D(noiseTex, vec2(sd * 2.0 + 0.11, vFuv.y * 0.008 - t * 0.03)).a), 1.0, sheet);
-        diffuseColor.a = edge * brk * mix(mix(0.3, 0.22, sheet), mix(0.92, 0.72, sheet), foam);
-      } }`,
-  });
+  const mat = fallsMaterial();
   const m = new THREE.Mesh(geo, mat); m.name = 'falls'; m.castShadow = false; m.receiveShadow = false; m.renderOrder = 2; m.matrixAutoUpdate = false;
   scene.add(m);
   // spray: thick where each leap lands, and a little off the face part way down the high one

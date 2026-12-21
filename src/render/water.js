@@ -8,11 +8,11 @@ import { U, HEAD, FOG } from './shared.js';
 
 const VERT = /* glsl */`varying vec3 vW;
 #ifdef RIVER
-attribute vec2 flow; varying vec2 vFlow;
+attribute vec2 flow; attribute vec3 shallow; attribute vec3 deep; varying vec2 vFlow; varying vec3 vShallow; varying vec3 vDeep;
 #endif
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
 #ifdef RIVER
-  vFlow = flow;
+  vFlow = flow; vShallow = shallow; vDeep = deep;
 #endif
   gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FRAG = /* glsl */`
@@ -21,7 +21,7 @@ ${FOG}
 uniform sampler2D heightTex; uniform sampler2D noiseTex; uniform vec3 uZenith; uniform vec3 uHorizon;
 varying vec3 vW;
 #ifdef RIVER
-varying vec2 vFlow; uniform vec3 uShallow; uniform vec3 uDeep;
+varying vec2 vFlow; varying vec3 vShallow; varying vec3 vDeep;
 #endif
 vec2 ripple(vec2 xz){
   vec3 a = texture2D(noiseTex, xz * 0.043 + uTime * vec2(0.011, 0.017)).rgb;
@@ -62,7 +62,7 @@ void main(){
   vec3 sky = mix(uHorizon, uZenith, pow(clamp(R.y, 0.0, 1.0), 0.45));
   vec3 lit = uSkyColor * 1.1 + uSunColor * max(uSunDir.y, 0.0) * 0.28;
 #ifdef RIVER
-  vec3 body = mix(uShallow, uDeep, 1.0 - exp(-depth * 2.2)) * lit;
+  vec3 body = mix(vShallow, vDeep, 1.0 - exp(-depth * 2.2)) * lit;
 #else
   vec3 body = mix(vec3(0.09, 0.34, 0.3), vec3(0.012, 0.075, 0.14), 1.0 - exp(-depth * 0.5)) * lit;
 #endif
@@ -100,25 +100,27 @@ export class Water {
     this.u = u; this.rivers = null;
   }
   /* the rivers of the region that is loaded, from its definition's `rivers()`: each a line of points at their level
-     ({x, z, y}), how far either side of its middle the ribbon reaches, its flow in metres a second and its colours.
+     ({x, z, y, and `half` where it differs}), how far either side of its middle the ribbon reaches, its flow in metres
+     a second and its colours (`shallow`, `deep`; each river its own, carried on the vertices).
      The ribbon hangs under the sea's sheet, so it is shown and hidden with it (game/play.js) */
   region(def) {
     if (this.rivers) { this.mesh.remove(this.rivers); this.rivers.geometry.dispose(); this.rivers.material.dispose(); this.rivers = null; }
     const list = def.rivers ? def.rivers() : null; if (!list || !list.length) return;
-    const pos = [], flow = [], idx = [];
+    const pos = [], flow = [], idx = [], sh = [], dp = [];
     for (const r of list) {
-      const L = r.line, base = pos.length / 3;
+      const L = r.line, base = pos.length / 3, cs = new THREE.Color(r.shallow), cd = new THREE.Color(r.deep);   // each river its own colours (Session 3341)
       for (let i = 0; i < L.length; i++) {
         const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], tl = Math.hypot(b.x - a.x, b.z - a.z) || 1, tx = (b.x - a.x) / tl, tz = (b.z - a.z) / tl, p = L[i];
-        pos.push(p.x - tz * r.half, p.y, p.z + tx * r.half, p.x + tz * r.half, p.y, p.z - tx * r.half);
-        flow.push(tx * r.speed, tz * r.speed, tx * r.speed, tz * r.speed);
+        const hw = p.half || r.half;   // a point may say how wide it is there (the Deepwood brook's pool and gorge)
+        pos.push(p.x - tz * hw, p.y, p.z + tx * hw, p.x + tz * hw, p.y, p.z - tx * hw);
+        flow.push(tx * r.speed, tz * r.speed, tx * r.speed, tz * r.speed); sh.push(cs.r, cs.g, cs.b, cs.r, cs.g, cs.b); dp.push(cd.r, cd.g, cd.b, cd.r, cd.g, cd.b);
         if (i) { const k = base + i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
       }
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('flow', new THREE.Float32BufferAttribute(flow, 2)); g.setIndex(idx);
-    const c = list[0], u = Object.assign({}, this.u, { uShallow: { value: new THREE.Color(c.shallow) }, uDeep: { value: new THREE.Color(c.deep) } });
-    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, defines: { RIVER: 1 }, transparent: true, depthWrite: false });
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('flow', new THREE.Float32BufferAttribute(flow, 2));
+    g.setAttribute('shallow', new THREE.Float32BufferAttribute(sh, 3)); g.setAttribute('deep', new THREE.Float32BufferAttribute(dp, 3)); g.setIndex(idx);
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: { RIVER: 1 }, transparent: true, depthWrite: false });
     this.rivers = new THREE.Mesh(g, m); this.rivers.renderOrder = 5; this.rivers.name = def.id + '-rivers';
     this.mesh.add(this.rivers);
   }
