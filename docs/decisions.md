@@ -6,6 +6,20 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A link to try the magic sprint by (local, 2026-12-21, in chat)
+He had asked whether there should be a third word, "Maybe like magical sprinting for super speed?", and was offered
+this: no third word, but the air word alone is the run (the weight word alone is the great jump, the two together
+the glide), and a link to try it by with first-guess numbers.
+**Michael:** "Yes, build the magic sprint test link"
+Built as a prototype, Session 3352: `?jump=sprint`. His yes is to the link. Whether the run is the air word's, and
+whether it is in the game at all, are still his to say once he has run it.
+
+### Two cards of a local session's, both approved (local, 2026-12-21, on the control room)
+**Michael:** *Looks right*, no note, on `looks/3348-glide-fast-again` (20:12 UTC): the glide with the sprint held, on
+the build that has it. It stays as Session 3348 built it. His *Not right* of 18:57 was on a build without it.
+**Michael:** *Looks right*, no note, on `looks/3344-violet` (20:13 UTC): the most prized loot is violet, and stays so.
+Both cards are done.
+
 ### Where the glide and the great jump come from (writers, session 6, 2026-12-21; answered in chat)
 The card `decisions/writers-6`, as a local session had written it again that afternoon: A, after the vale's dungeon, a
 stone for each power (the room's pick); B, the two stones from the first hour; C, after the dungeon, both at once.

@@ -76,6 +76,17 @@ export const CROUCH = { pace: 1.9, cam: 0.34 };
    a fall like any other, is gone: Session 3328). `S.c.leap` says a character has it, and no ordinary game sets it:
    only a jump-in. First guesses, all */
 export const LEAP = { tap: 0.16, rate: 50, most: 80, rise: 1, throw: 12, air: 16, steer: 1.8, light: [0.5, 1.1, 2.6] };
+/* The wind's run, a prototype (Session 3352; his words of 21 Dec 2026: "magical sprinting for super speed", and his yes
+   to a link to try it by). The story's air word alone, as the great jump is the weight word alone and the glide the
+   two together. With the sprint held and the feet down the wind gathers under you: over `rise` seconds the run goes
+   from a sprint's 7.3 m/s to `speed`, and it is paid in magicka, `cost` a second at the full of it and less on the way
+   up, as the glide is and the leap. It will not begin on less than `start`, and spent it is a sprint again until the
+   key is let go. It is kept through a jump, so a jump at the full of it is a long one; a blow, a roll, a guard,
+   water, a great leap or the glide ends it, and it dies away over `fall` seconds. At speed the feet hold the ground less (`grip`, where a
+   runner's is 13), so a turn is a curve and a stop takes a few strides. In a fight it spares the breath a sprint
+   costs, and it teaches no Athletics: the wind is doing the running. `S.c.swift` says a character has it, and no
+   ordinary game sets it: only a jump-in. First guesses, all */
+export const SWIFT = { speed: 18, cost: 8, start: 3, rise: 0.9, fall: 0.35, grip: 6 };
 const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's pull (Actor.physics has the same 24) */
 /* With the sprint held it goes `fast` times as quick for `burn` times the magicka (his note of 21 Dec 2026: "hold sprint
    while gliding to fly faster, at a higher mana burn rate"; Session 3348): further in a second and less far on a pool,
@@ -89,6 +100,7 @@ export class Player extends Actor {
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.sneak = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
     this.canLeap = false; this.charge = -1; this.chargeT = 0; this.leaping = false; this.leapK = 0; this.rang = false;
+    this.canSwift = false; this.swift = 0; this.swiftOut = false;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -245,8 +257,8 @@ export class Player extends Actor {
        last of it was spent and with both feet down, it comes back at a fighting pace, and at a third of that behind a
        raised ward, as breath does behind a guard (behind a shield it is the breath that slows). In any other hand, in
        the air, or sooner, it trickles as it always did (BREATH) */
-    if (this.gliding || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
-    if (!this.gliding && this.charge < 0) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > BREATH.wait ? (this.block && this.ward ? BREATH.rate / 3 : BREATH.rate) : this.mpRegen || 1.2) * dt);
+    if (this.gliding || this.swift > 0 || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
+    if (!this.gliding && this.charge < 0 && !(this.swift > 0)) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > BREATH.wait ? (this.block && this.ward ? BREATH.rate / 3 : BREATH.rate) : this.mpRegen || 1.2) * dt);
     this.iframe = false;
     if (this.grounded && !this.steep) this.coyote = 0.1; else this.coyote -= dt; /* no footing on a face too steep to walk: actors/actor.js */
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
@@ -258,6 +270,9 @@ export class Player extends Actor {
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
     if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && this.stam >= MANTLE.stam && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
     const afloat = this.wet > SWIM.deep; this.afloat = afloat;
+    /* the wind's run is lost to anything but running (SWIFT), and a pool run dry is forgiven when the key is let go */
+    if (!(ctl && I.down('sprint'))) this.swiftOut = false;
+    if (this.mode !== 'move') this.swift = Math.max(0, this.swift - dt / SWIFT.fall);
     if (this.mode === 'move') {
       /* a ward is paid in magicka, and with none the word does not answer: there is no guard */
       this.block = ctl && I.down('block') && this.grounded && !(this.ward && this.mp < 1);
@@ -266,10 +281,15 @@ export class Player extends Actor {
       if (sprint) this.sneak = false;
       let sp = (this.sneak ? CROUCH.pace : this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK;
       if (afloat) sp = (this.block ? 1.05 : sprint ? SWIM.fast : SWIM.speed) * this.speedK; else if (this.wet > 0.45) sp *= 0.5;
-      if (sprint && (afloat || this.inCombat())) this.spend((afloat ? SWIM.stam : 9) * dt);
+      /* the wind's run (SWIFT): gathered with the feet down, kept through a jump, paid in magicka for as long as it is run on */
+      const windy = this.canSwift && ctl && I.down('sprint') && has && !this.block && !this.swiftOut && this.wet < 0.45 && (sprint || (!this.grounded && this.swift > 0 && !this.gliding && !this.leaping)) && (this.swift > 0 || this.mp > SWIFT.start);
+      if (windy) { if (this.grounded) this.swift = Math.min(1, this.swift + dt / SWIFT.rise); this.mp = Math.max(0, this.mp - SWIFT.cost * this.swift * dt); if (this.mp <= 0) this.swiftOut = true; sp = lerp(7.3, SWIFT.speed, this.swift) * this.speedK; }
+      else this.swift = Math.max(0, this.swift - dt / SWIFT.fall);
+      const sw = this.swift;
+      if (sprint && (afloat || (this.inCombat() && sw < 1))) this.spend((afloat ? SWIM.stam : 9 * (1 - sw)) * dt);
       /* running hard is what teaches Athletics: every ten metres of it is one use (game/quests.js) */
-      if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
-      const fly = this.leaping && !this.grounded, acc = this.grounded ? 13 : fly ? LEAP.steer : 2.5; if (fly) sp = LEAP.air; /* a leap is steered in the air */
+      if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt * (1 - sw); if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
+      const fly = this.leaping && !this.grounded, acc = this.grounded ? lerp(13, SWIFT.grip, sw) : fly ? LEAP.steer : 2.5; if (fly) sp = LEAP.air; /* a leap is steered in the air */
       if (this.gliding) {
         // borne forward the way the body lies. It runs on magicka as a sprint runs on stamina, and it never climbs (the
         // fall is held in Actor.physics). Left and right bank it: the stick's side is a rate of turn, eased in and out
@@ -414,12 +434,14 @@ export class Player extends Actor {
     s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0; s.sneak = this.sneak && this.mode !== 'mantle';
     /* the great jump's body (LEAP; how it looks is actors/anim.js's): how full a charge being gathered is, and how great a leap under way */
     s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded ? Math.max(this.leapK, 0.05) : 0;
+    /* and the wind's run's (SWIFT): how much of it is under the feet */
+    const run = this.mode === 'move' && !this.gliding && !(this.leaping && !this.grounded) ? this.swift : 0; s.swift = run;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     this.anim.update(dt, s);
     /* the answer's blade carries the parry's light to the wound */
     if (this.act && this.act.answer && this.act.def.hit && this.act.t < this.act.def.hit[1]) G.fx?.streak(this, dt);
     /* the enchanted feet (his A on #2759, 20 Dec 2026): how they look is fx/fx.js's `feet` */
-    if (G.fx && !G.noDraw) G.fx.feet(this, this.charge > 0 ? 0.3 + 0.7 * this.charge / LEAP.most : 0, this.leaping && !this.grounded, dt);
+    if (G.fx && !G.noDraw) G.fx.feet(this, this.charge > 0 ? 0.3 + 0.7 * this.charge / LEAP.most : 0, this.leaping && !this.grounded, dt, run);
     /* what is heard with them (his note of 20 Dec 2026; HELD in core/audio.js): a soft hum under a charge, rising as it
        fills, and one soft bell when it can take no more; and the air going by, under the glide and in a great leap */
     if (G.sound) {
@@ -427,7 +449,7 @@ export class Player extends Actor {
       G.sound.hold('charge', c ? (full ? 0.75 : 1) : 0, c ? this.charge / LEAP.most : 0);
       if (full && !this.rang) G.sound.play('charged'); this.rang = full;
       const sp = Math.hypot(this.vel.x, this.vel.y, this.vel.z), fly = this.leaping && !this.grounded && !this.gliding;
-      G.sound.hold('glide', this.gliding ? 0.55 + 0.45 * clamp(sp / 16, 0, 1) : fly ? 0.9 * clamp(sp / 45, 0, 1) : 0, clamp(sp / (fly ? 45 : 16), 0, 1));
+      G.sound.hold('glide', this.gliding ? 0.55 + 0.45 * clamp(sp / 16, 0, 1) : fly ? 0.9 * clamp(sp / 45, 0, 1) : 0.7 * run, clamp(sp / (fly ? 45 : run ? 22 : 16), 0, 1));
     }
     this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
@@ -475,7 +497,7 @@ export class Cam {
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
-    const want = (this.want + (p.gliding ? 2 : p.leaping ? 2.5 * p.leapK : 0)) * (1 - 0.45 * this.aimK);
+    const want = (this.want + (p.gliding ? 2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
     const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
     /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which
@@ -500,7 +522,7 @@ export class Cam {
     this.at.set(ox - dx * 2, oy - dy * 2 + 0.1, oz - dz * 2);
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
-    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : 0) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0);
+    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e); this.out = null;

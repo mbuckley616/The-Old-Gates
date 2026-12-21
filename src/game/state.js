@@ -316,6 +316,8 @@ export function recalc(look) {
   p.canGlide = !!c.glide;
   /* and so is the great jump (LEAP, actors/player.js) */
   p.canLeap = !!c.leap;
+  /* and the wind's run (SWIFT) */
+  p.canSwift = !!c.swift;
   if (look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
     p.base = { ...p.plain, ...bodyOf(c.look) };
