@@ -19,6 +19,12 @@ two other rewards, brought to him as a short list). B: keep the air dash only, a
 
 ## Answered
 
+### The sounds for the charge and the glide (2026-12-21, local; card `looks/3327-sounds`)
+**The question.** Do the charge and glide sounds feel right? (Session 3327: a soft hum that rises as the great jump
+is charged, a quiet bell when it is full, a rush of air as it is let go, and a very soft sound of wind under the
+glide. The bell and the wind in the leap itself were named on the card as not asked for.)
+**Michael:** *Looks right*, tapped on the card, 21 Dec 2026 (00:09 UTC), with no note. All of it stands as built.
+
 ### The big jump: a safe landing, or land high or glide? (#2759, systems, 2026-12-20)
 **The question.** The great jump is a prototype at two jump-ins (Session 3325). `?jump=leap`: a leap's own fall never
 hurts, the feet lit until the landing. `?jump=leap-bare`: the fall kills; land higher than you left, or glide. A: the
