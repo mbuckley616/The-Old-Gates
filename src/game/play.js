@@ -6,7 +6,7 @@ import { Input } from '../core/input.js';
 import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
 import { Zones, setZone, isOpen } from '../world/collide.js';
-import { loadRegion, regionOf } from '../world/regions.js';
+import { REGIONS, loadRegion, regionOf, wayAt, landing } from '../world/regions.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
@@ -206,6 +206,19 @@ export function leaveCrypt() {
     after(1.6, () => G.emit('banner', 'The Old Gates', 'Ashenmoor Vale'));
     if (!stage('out_of_dark')) after(6.5, () => setStage('out_of_dark', 10));
     fadeTo(0, 2.8, () => { tint.setRGB(0, 0, 0); G.control = true; busy = false; });
+  });
+}
+/* Out of one region and into its neighbour, on foot (world/regions.js, `wayAt`): the screen goes dark as you reach
+   the edge, the neighbour is loaded, and you stand as far inside it as the way sets, facing as you faced, with the
+   neighbour's name over you. Whoever was after you is left behind (a foe whose zone is not yours gives up) */
+export function travel(w) {
+  if (busy) return; busy = true; G.control = false;
+  fadeTo(1, 0.7, () => {
+    const p = G.player, [x, z] = landing(w, p.pos.x, p.pos.z), yaw = p.yaw;
+    showZone(w.to); place(p, x, z, yaw); spawnFoes();
+    G.hud.lastPlace = ''; Save.write();
+    after(1.2, () => G.emit('banner', REGIONS[w.to].name, ''));
+    fadeTo(0, 1.2, () => { G.control = true; busy = false; });
   });
 }
 export function enterZone(name) {
@@ -452,6 +465,8 @@ export const Play = {
     // the clock, and what your choice did to the light
     const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h;
     cor = damp(cor, S.w.corrupt / 3, 0.35, dt); U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
+    // the way out of a region, walked
+    if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const w = wayAt(p.pos.x, p.pos.z); if (w) travel(w); }
     // reach
     const it = scan(); G.prompt = it;
     if (it && Input.pressed('interact')) use(it);

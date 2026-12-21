@@ -142,14 +142,17 @@ try {
   t.check('New Game begins on the glass with nothing in the hand, and the telling in the rows is untouched while it hangs; skipped, the one made there wakes on the hill and the old telling is set aside',
     glass.on === ',true,true,look,true,' && !glass.wrote && glass.kept && glass.woke === 'false,vale,true,Wanderer,rusty_sword,true,true,true' && glass.errs === 0, JSON.stringify(glass));
 
-  /* One region is loaded at a time (backlog 4.1; Session 3331). The save's world row says which you stand in, and the
-     telling is taken up there; one who dies out there wakes where they last rested, in the vale; and the vale that is
-     loaded again is the land it was, to the bit, with the same trees and nothing solid added */
+  /* One region is loaded at a time (backlog 4.1; Session 3331), and the way between two is walked (Session 3332): west
+     out of the vale by its road's pass, and back. The save's world row says which you stand in, and the telling is
+     taken up there; one who dies out there wakes where they last rested, in the vale; and the vale that is loaded
+     again is the land it was, to the bit, with the same trees and nothing solid added */
   const LAND = `(() => { const fnv = (a) => { let h = 2166136261; for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }, by = (f) => new Uint8Array(f.buffer, f.byteOffset, f.byteLength);
     return [fnv(by(G.Land.heightGrid())), fnv(G.Land.maskB), fnv(G.Land.maskCanvas.getContext('2d').getImageData(0, 0, 2048, 2048).data), G.flora.trees.length, G.flora.rockList.length, G.Zones[G.region].n].join(); })()`;
   const away = await page.evaluate(async (LAND) => {
-    const P = await import('/src/game/play.js'), p = G.player, out = { vale: eval(LAND) };
-    P.showZone('deepwood'); G.go(700, 393, 1); G.run(30, 1 / 30);
+    const p = G.player, out = { vale: eval(LAND) };
+    const walk = (to, x, z, yaw) => { G.go(x, z, yaw); G.hold('forward', true); let n = 0; while (G.region !== to && n++ < 600) G.run(1, 1 / 30); G.run(75, 1 / 30); G.hold('forward', false); return [G.region, G.zone, Math.round(p.pos.x / 50), Math.round(p.pos.z / 50), G.control, p.grounded].join(); };
+    out.west = walk('deepwood', -1000, 31, Math.PI / 2); out.east = walk('vale', 1000, 361, -Math.PI / 2); out.again = walk('deepwood', -1000, 31, Math.PI / 2);
+    G.go(700, 393, 1); G.run(30, 1 / 30);
     out.there = [G.region, G.zone, p.grounded, Math.abs(p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z)) < 0.2, G.built.group.visible, G.terrain.group.visible, G.foes.some((f) => f.rig.root.visible), eval(LAND) !== out.vale].join();
     out.wrote = G.Save.write(); out.row = JSON.parse(localStorage.getItem('og2.save.w')).zone; out.errs = G.errs.length;
     return out;
@@ -163,8 +166,8 @@ try {
     out.woke = [p.dead, G.region, G.zone, G.built.group.visible, p.grounded].join(); out.vale = eval(LAND); out.errs = G.errs.length;
     return out;
   }, LAND);
-  t.check('a save made in the second region is taken up there; one who dies there wakes in the vale; and the vale loaded again is the land it was, to the bit',
-    away.there === 'deepwood,deepwood,true,true,false,true,false,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
+  t.check('the way between two regions is walked, out by the pass and back; a save made in the second region is taken up there; one who dies there wakes in the vale; and the vale loaded again is the land it was, to the bit',
+    away.west === 'deepwood,deepwood,20,7,true,true' && away.east === 'vale,vale,-20,1,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,false,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
     && home.cont === 'true,deepwood,deepwood,700,393,true,false' && home.woke === 'false,vale,vale,true,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
 } catch (e) {
   t.fail(e);

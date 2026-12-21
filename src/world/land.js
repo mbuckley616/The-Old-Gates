@@ -10,6 +10,9 @@
      high       how far up its hill country begins: metres added to the heights at which grass gives way to scrub, wood
                 to bare flank and rock to snow (0 in the vale, whose floor is at the sea's level)
      flora      its own rules for what is scattered on it (render/flora.js, `RULES`)
+     ways       where it is walked out of into a neighbour (world/regions.js, `wayAt`): the edge ('w', 'e', 'n' or 's'),
+                `at` and `half`, the middle and half the width of the way along that edge; `to`, the neighbour; `land`,
+                where along the neighbour's facing edge `at` comes out, and `spread`, how far either side of it
    `use(def)` bakes one into the grids below, in place, and everything here then answers for that region: `heightAt`,
    `maskAt`, `forestAt`, `riverDist`. The vale's definition, `VALE`, is this file's, and what it bakes is to the bit
    what this file baked before there were regions. The named lists below (`PLACES`, `RIVER`, `ROADS`, `FIELDS`,
@@ -423,6 +426,8 @@ function buildMaskB() {
 /* what the vale's trees and rocks go by that is the vale's own (render/flora.js, `RULES`) */
 const ROOMS = [...HOUSES, ORATORY].filter((h) => h.room), VILLAGE = (x, z) => Math.hypot(x + 40, z - 150);
 export const VALE = {
+  /* the west road's pass (Session 3332): out of the vale's west edge onto the Deepwood road, at its pass */
+  ways: [{ id: 'pass', to: 'deepwood', edge: 'w', at: 30, half: 100, land: 360, spread: 30 }],
   id: 'vale', name: 'Ashenmoor Vale', raw: valeRaw, river: RIVER, roads: ROADS, fields: FIELDS, places: PLACES, forest: valeForest, paint: valePaint, holes: HOLES, high: 0,
   flora: {
     // no tree stands within 5 m of a house you can go into: its crown came through the roof into the room (the farmhouse's, Session 3303)

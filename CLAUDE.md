@@ -133,7 +133,9 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   region; `Land.PLACES`, `ROADS`, `RIVER` and `TRACK` are the vale's whatever is loaded, and `Land.region()` is the
   definition that is. A zone under the sky has `open` set (`isOpen(G.zone)`, `world/collide.js`): ask that, not
   `=== 'vale'`, for weather, night, swimming or the ground's sound; ask `=== 'vale'` only for what is the vale's own.
-  Everything built, everyone living and every enemy is still the vale's, and is hidden anywhere else.
+  Everything built, everyone living and every enemy is still the vale's, and is hidden anywhere else. The way between two
+  regions is walked (Session 3332): a definition's `ways` are stretches of its edge that open on a neighbour, and
+  `travel(way)` (`game/play.js`) takes one who reaches the edge there through a fade to the neighbour's facing edge.
 - **`G`** (`game/ctx.js`) is what every module may reach: the scene, the camera, the player, `G.foes`, `G.folk`, the zone, the
   clock, and a bus (`G.on(name, fn)`, `G.emit(name, …)`). It is on `window` for the console and the tests. Everything else is
   an import.
@@ -393,6 +395,9 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   `saves` suite's last check hashes its heights, masks, trees and solids before and after another region is loaded. A
   region's `raw` may be asked while another is loaded (a neighbour's backdrop), so it reads its own river through
   `riverOf(def, x, z)`, never `riverDist` (Session 3331).
+- A body is held 8 m inside a region's square (`clamp(p.x, -1016, 1016)`, `actors/actor.js`): it never reaches the edge
+  at 1024. A way out of a region is taken 12 m inside it (`WAY.near`, `world/regions.js`); a trigger set nearer the edge
+  than 8 m is never reached (Session 3332: the walk west stopped dead at −1016 with its speed unchanged).
 - Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
   `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
 

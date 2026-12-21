@@ -67,6 +67,8 @@ function forest(x, z) {
 
 const ROADS = { main: spline(ROAD, 3) };
 export const DEEPWOOD = {
+  /* the pass (Session 3332): out of the east edge onto the vale's west road */
+  ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 60, land: 30, spread: 30 }],
   id: 'deepwood', name: 'The Deepwood Road', raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { stroke }) { stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8); },
