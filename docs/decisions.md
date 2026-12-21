@@ -6,6 +6,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Is fighting beside someone good enough to keep companions? (local, 2026-12-21; the card `looks/3346-companion`)
+**Michael:** *Looks right* (a tap on the card, 21 Dec 2026, 18:56 UTC; no note). The card asked: "Does fighting beside
+someone feel good enough to keep companions?"
+So companions stay in the plan (backlog 4.8). He gave no note on the soldier's numbers, which stay as Session 3346
+left them. Still his to say: whether a companion can die (his "Unsure", 21 Dec), which was waiting on this.
+
+### Three links that did not work (local, 2026-12-21, in chat)
+**Michael:** "Some of the links for playtesting are not working. The outlaws and the wolf. Also, the gliding sprint
+does not appear to work - i tested it and provided feedback." His feedback, on the card `looks/3348-glide-fast`
+(18:57 UTC): *Not right*, "It doesn't work when I hold sprint. Same speed regardless."
+All three were one cause: the cards were written 18:51 UTC and the pull request that held the changes merged at
+19:01 and was live at 19:06, so he was playing the build before it. On the merged build the two links open and the
+glide goes from 11.5 to 18.3 m/s with the sprint held (Session 3349). His *Not right* is not taken as a verdict on
+the glide: the card is set done and he is asked again on a new one. A card now waits for its link (CLAUDE.md, "The
+control room").
+
 ### A faster glide with the sprint held (systems, 2026-12-21; his note on the control room)
 **Michael:** "You should be able to hold sprint while gliding to fly faster, at a higher mana burn rate" (a note on
 the control room, 21 Dec 2026, 16:11 UTC).

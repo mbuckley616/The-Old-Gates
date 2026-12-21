@@ -68,6 +68,10 @@ a local session.
 | `looks/<session>-<name>` | the lane that built it; the critic, three at most | `status` new, `from`, `session`, `at`, `title`, `what`, `try`, `ask`, `more`, `url`, `open` (the link's words), `links` |
 | `notes/<id>` | the page | `text`, `at`, `status` new, `from` |
 
+**A card with a link is written when the link works.** He opens a card within minutes of its arriving, so a `looks/`
+card is written after its pull request has merged and the site has deployed it, and ten minutes after that for a new
+jump-in (CLAUDE.md, "The control room"; Session 3349).
+
 **What the page writes back.** A tap on a letter sets a decision to `status: 'answered'` with `answer: {key, note, at}`. *Release
 it* sets a merge to `approved` with `answer: {note, at}`. *Looks right* and *Not right* set a look to `seen` with
 `verdict: {ok, note, at}`. *Take it back* undoes each until it is picked up. A note is a new document.
