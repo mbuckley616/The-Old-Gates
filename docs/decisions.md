@@ -6,6 +6,43 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Eight small calls, in one list (local, 2026-12-21, in chat)
+**The question.** Eight things left open by the last week's sessions, sent as one list of quick picks. His answers,
+each in his words:
+1. *Bram's hammer: A, you carry it from the fire, as the story bible says; B, it is taken from you and won back from
+   the pirate.* **Michael:** "A". The ten beats already keep it so (`docs/story/the-ten-beats.md`).
+2. *Who gives you the tool that locks gates: A, a priest who went into the vale's dungeon with Edna, and the tool is
+   Edna's darning shuttle; B, a church relic paraded for 200 years.* **Michael:** "I lean towards B but don't have a
+   lot to go on here". Read as a lean and not a choice: the room brings it back with more to go on when it casts the
+   Prior.
+3. *A companion can die, once, and only if you say yes.* **Michael:** "Unsure. Also don't know how companions will
+   feel in combat yet, which makes me uncertain about companions in general. Also, adding glide and superjump makes
+   me wonder how they would logically / canonically be able to keep up with you. I don't know if we even need to
+   worry about that though and we can just teleport / reappear them as needed." Left open. Nothing is written or
+   built that leans on a companion dying until he has fought beside one.
+4. *Brother Oswin travels with you as a companion.* **Michael:** "Fine with this".
+5. *Loot on the ground: four colours (pale, green, blue, gold), picked up from about 1.5 m, an enemy's drop lies two
+   days.* **Michael:** "Gold is gold, so i wonder if we should do red/purple for the highest tier(s)". Built, Session
+   3344: the most prized is violet; gold is the coins' alone (jump `loot`). The distance and the two days stand.
+6. *The piano's credit: A, a credits line in the menu; B, in the project's files only.* **Michael:** "Fine with A,
+   especially if it's technically required". It is: the recording's licence (CC BY 3.0) asks that its maker be named
+   where it is used. Built, Session 3344: *Credits* on the title.
+7. *The empty marble stands after a weapon is chosen: A, they stay; B, they fade with the others.* **Michael:** "A".
+   As built.
+8. *Words on screen written by a session: "The Deepwood Road", "You are beyond the vale, on the Deepwood road.", and
+   the weapons' descriptions on the glass.* **Michael:** "All OK". They are his now, and no longer drafts.
+
+### The road north: what's its story? (writers, 2026-12-21; card `decisions/writers-5`)
+The writers pitched six stories for the road north and its village, Hearthwick. Working separately, all three wrote
+the same one, and the newcomer ranked it first. A: the stable is full; riders never came back from the north, and
+you decide whether to sell their horses or keep them (recommended). B: the robbers are the village's children. C:
+the harvest is too good.
+**Michael:** A, *The stable is full*, tapped on the control room, 21 Dec 2026 (17:15 UTC), with no note.
+Recorded, Session 3344: `docs/story/the-deepwood-road.md` is the region's page, and a builder may build from it
+(backlog 4.3). Every name and line on it is a draft. Two things the card listed under *More detail* are kept as
+needing his leave, since a tap passes what is seen: one runaway from Hearthwick among Greywatch's outlaws, and
+Ashenmoor's survivors on this road after the burn.
+
 ### Speeding things up: the room every day, a meeting on Hearthwick now, his small calls in one list (local, 2026-12-21, in chat)
 **The question.** He asked what else would speed development. What was found: the builders are not the slow part;
 the writing and his own small open calls are. Hearthwick cannot get people or quests until the writers' room writes

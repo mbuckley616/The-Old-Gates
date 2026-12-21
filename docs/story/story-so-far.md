@@ -40,8 +40,8 @@ first four story quests up to "go north", three side jobs.
 2. Act III, beyond the ending above.
 3. ~~Who the three companions are.~~ Chosen: his A, "Three who are owed", 18 Dec 2026
    ([the-companions.md](the-companions.md)). Their names and lines are drafts; two things on the page need his leave.
-4. Everyone north of the vale: the Deepwood road, Ironhaven, the capital. The room's proposal for the Deepwood
-   road and Hearthwick is [the-deepwood-road.md](the-deepwood-road.md) (session 5, 21 Dec 2026); with him.
+4. Everyone north of the vale: the Deepwood road, Ironhaven, the capital. The Deepwood road and Hearthwick are
+   written: [the-deepwood-road.md](the-deepwood-road.md) (session 5; his A, 21 Dec 2026). Ironhaven is next.
 5. What a great gate gives you, and the two objects that break and lock them.
 6. How and when you first meet Varek.
 7. The Guest: a seventh god with no shrine. In the story bible, not in the plan.

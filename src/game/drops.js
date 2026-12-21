@@ -32,12 +32,14 @@ import { rng } from '../core/util.js';
 export const DROP = { wait: 0.3, stagger: 0.07, fly: 0.62, arc: [0.9, 1.4], hop: [0.24, 0.16], far: [1.5, 2.8], fan: 1.3, ring: [0.7, 1.7], hover: 0.3, bob: 0.05, turn: 1.5,
   rest: 0.7, pull: 1.6, reach: 0.6, speed: [2.5, 11], coins: [20, 5, 1], most: 8, keep: 60, days: 2, seen: 70 };
 /* the light of each rarity: its colour as it goes into bloom (kept low: ten times this is a flat blob), how strong the
-   ring is, and how tall a beam stands over it. Coins have their own, and no rarity */
+   ring is, and how tall a beam stands over it. Coins have their own, and no rarity. The most prized is violet and
+   not gold (Michael, 21 Dec 2026: "Gold is gold, so i wonder if we should do red/purple for the highest tier(s)"):
+   gold is the coins' colour, and theirs alone; Session 3344 */
 export const TIER = [
   { name: 'common', c: [0.62, 0.58, 0.5], ring: 0.5, beam: 0 },
   { name: 'fine', c: [0.2, 0.85, 0.34], ring: 0.9, beam: 0 },
   { name: 'rare', c: [0.22, 0.5, 1.3], ring: 1, beam: 1.5 },
-  { name: 'prized', c: [1.3, 0.78, 0.18], ring: 1, beam: 2.4 },
+  { name: 'prized', c: [0.82, 0.26, 1.3], ring: 1, beam: 2.4 },
 ];
 const COIN = { c: [0.9, 0.62, 0.16], ring: 0.45, beam: 0 };
 const BLADES = ['rusty', 'sword', 'longsword', 'dagger', 'greatsword'];

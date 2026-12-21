@@ -1,7 +1,8 @@
 # The Deepwood road and Hearthwick
 
-**A proposal, with him: card `decisions/writers-5` (writers' room, session 5, 21 Dec 2026). Nothing on this page
-is the story until he picks it, and nobody builds from it before then.** Every name and line of talk is a draft.
+**Approved as the region's story: his A, "The stable is full", on the control room, 21 Dec 2026** (proposed by the
+writers' room that afternoon, session 5). A builder may build from it. Every name and line of talk is still a
+draft, and the two things under "Needs Michael's leave" each wait on him.
 The argument is in [the minutes](sessions/005-minutes.md). Three writers wrote this region without seeing each
 other's work, and the room's newcomer could tell it back in two sentences.
 
