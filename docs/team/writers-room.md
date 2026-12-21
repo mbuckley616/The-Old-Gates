@@ -146,7 +146,8 @@ come from, was session 6's and is answered: `docs/story/the-glide-and-the-great-
 
 **After it, also asked by him (21 Dec 2026):** a small harbour on the vale's bay, which nothing uses today ("a
 small harbor town with a few boats, and some boats moving around"). The builders make its jetty and its boats
-meanwhile. The room owes its name, who lives there and what is wrong there, once he has said how big it is.
+meanwhile. The room owes its name, who lives there and what is wrong there. Its size is his: "Start with the hamlet" (21 Dec
+2026): four or five buildings and a handful of people.
 
 The vale needs some of step 5 now: other ways through its quests, and villagers who remember what you did (backlog
 2.9, 2.10 and 3.4).

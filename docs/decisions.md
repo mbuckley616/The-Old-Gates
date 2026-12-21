@@ -6,6 +6,13 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The harbour on the vale's bay starts as a hamlet (local, 2026-12-21, in chat)
+Asked: a hamlet (four or five buildings and a handful of people) or a full town (six to eight buildings you can
+enter and about eight named people)? The hamlet was the recommendation.
+**Michael:** "Start with the hamlet"
+On backlog 1.14 and the writers' page. The jetty, the boats and the houses' shells are the builders' now; the name
+and the people are the writers' room's, the question after next.
+
 ### The glide's tower is a new ruin; and a harbour on the vale's bay (local, 2026-12-21, in chat)
 Asked: is the glide tower a new ruin, or the outlaws' watchtower made much taller?
 **Michael:** "Make it a new ruin.
