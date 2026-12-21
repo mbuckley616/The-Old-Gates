@@ -12,7 +12,8 @@ import { Weather } from './render/weather.js';
 import { Life } from './render/life.js';
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
-import { Zones } from './world/collide.js';
+import { Zones, isOpen } from './world/collide.js';
+import { root } from './world/regions.js';
 import { Player, Cam } from './actors/player.js';
 import { sweep } from './game/combat.js';
 import { buildVale, tickDoors } from './world/build.js';
@@ -63,9 +64,7 @@ async function boot() {
   G.grass = new Grass(scene, 1);
   G.water = new Water(scene, G.sky);
   G.flora = new Flora(scene, 1);
-  /* a trunk stops a body as high as a tall pine stands, and no higher: a glider passes over it */
-  for (const t of G.flora.trees) Zones.vale.circle(t.x, t.z, t.r, -1e9, t.y + 18);
-  for (const r of G.flora.rockList) Zones.vale.circle(r.x, r.z, r.r * 0.85, r.y - 2, r.top);
+  root('vale');   /* the vale's trees and rocks, solid (world/regions.js) */
   G.built = buildVale(scene);
   G.hall = buildHall(scene);
   G.crypt = buildCrypt(scene);
@@ -87,13 +86,16 @@ async function boot() {
   Play.init();
   /* New Game is the glass (his A, 16 Dec 2026): a name, a thing taken up and a want, then the crypt */
   G.on('glass', () => Opening.start());
+  /* another region has been loaded (world/regions.js): what the hares have cropped is the vale's, and is written into its land again */
+  G.on('region', (id) => { if (id === 'vale') G.life.graze(); });
   // what is underfoot, for the sound of a step
   G.surfaceAt = (x, z) => {
-    if (G.zone !== 'vale') return 'step_stone';
+    if (!isOpen(G.zone)) return 'step_stone';
+    const Z = Zones[G.zone];
     /* in a room, anything above its flags is timber: the inn's stair and its landing. The flags lie 0.42 m over the
        ground the house stands on, and the first tread 0.19 over them (Session 3237) */
-    const h = roomAt(x, z); if (h && h.kind !== 'oratory' && Zones.vale.groundAt(x, z, G.player.pos.y) > Land.heightAt(h.x, h.z) + 0.5) return 'step_wood';
-    if (Zones.vale.groundAt(x, z, G.player.pos.y) > Land.heightAt(x, z) + 0.1) return 'step_stone';
+    const h = G.zone === 'vale' ? roomAt(x, z) : null; if (h && h.kind !== 'oratory' && Z.groundAt(x, z, G.player.pos.y) > Land.heightAt(h.x, h.z) + 0.5) return 'step_wood';
+    if (Z.groundAt(x, z, G.player.pos.y) > Land.heightAt(x, z) + 0.1) return 'step_stone';
     return Land.maskAt(x, z, 1) > 0.45 ? 'step_stone' : Land.maskAt(x, z, 0) > 0.3 ? 'step_dirt' : 'step_grass';
   };
 
@@ -166,8 +168,8 @@ async function boot() {
     if (G.started) focus.copy(p.pos); else focus.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 40);
     U.uPlayer.value.copy(p.pos);
     G.sky.update(run ? dt : 0, focus);
-    G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, G.zone === 'vale' && !G.sky.interior && !G.opening, !!roomAt(camera.position.x, camera.position.z));
-    if (G.zone === 'vale') { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
+    G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, G.zone === 'vale' && !!roomAt(camera.position.x, camera.position.z));
+    if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone === 'vale' && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p);
     G.fx.update(dt, camera, p);

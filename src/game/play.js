@@ -5,7 +5,8 @@ import { G, say, WALL } from './ctx.js';
 import { Input } from '../core/input.js';
 import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
-import { Zones, setZone } from '../world/collide.js';
+import { Zones, setZone, isOpen } from '../world/collide.js';
+import { loadRegion, regionOf } from '../world/regions.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
@@ -43,6 +44,7 @@ export function placesHeard(x, z) {
 /* the crypt's own light at the slab and at the door: how much there is of it all round, and from overhead */
 const CRYPT_LIGHT = { amb: [0.6, 1.0], key: [0.3, 0.9] };
 const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
+const NO_NAMES = [];   /* a region with no places named yet */
 const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [-140, -430, 40, 'The Falls']];
 
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
@@ -131,10 +133,14 @@ function place(p, x, z, yaw) {
   p.pos.set(x, Zones[p.zone].groundAt(x, z, 1e9), z); p.vel.set(0, 0, 0); p.yaw = yaw; p.anim.started = false; p.grounded = true; if (!p.dead) p.mode = 'move'; p.act = null; p.target = null;
   G.cam.yaw = yaw; G.cam.pitch = 0.16; G.cam.init = false; G.cam.cut = null;
 }
+/* A zone is a region's outdoors or one of its rooms. Showing one loads its region first if another is loaded
+   (world/regions.js: a second or two, so this is called with the screen dark). The land, the grass, the trees and the
+   water are drawn in any region's outdoors; what is built is the vale's (Session 3331) */
 export function showZone(name) {
-  const vale = name === 'vale'; G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
-  G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = G.built.group.visible = vale; G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt';
-  G.sky.setInterior(vale ? null : name === 'crypt' ? G.crypt.light : G.hall.light);
+  loadRegion(regionOf(name));
+  const out = isOpen(name); G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
+  G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; G.built.group.visible = name === 'vale'; G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt';
+  G.sky.setInterior(out ? null : name === 'crypt' ? G.crypt.light : G.hall.light);
   syncProps();
 }
 /* Waking on the slab (docs/story/the-crypt.md, room 1), through your own eyes (Michael, 17 Dec 2026: "the camera faces
@@ -261,13 +267,13 @@ function apply() {
   const p = G.player; Shots.clear();
   /* a telling that begins while the glass still hangs (game/opening.js) takes it down first */
   if (G.opening) G.opening.stop();
-  p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = S.w.zone === 'gate' || S.w.zone === 'crypt' ? S.w.zone : 'vale';
+  p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = Zones[S.w.zone] ? S.w.zone : 'vale';
   recalc(true);
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;
   syncSpell();
   G.sky.hour = lastHour = S.w.hour; cor = S.w.corrupt / 3; U.uCorrupt.value = cor;
   showZone(p.zone);
-  if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid)) place(p, ...(p.zone === 'crypt' ? CRYPT.wake : [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
+  if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid)) place(p, ...(p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
   spawnFoes(); syncProps();
   G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.lastPlace = '';
 }
@@ -428,7 +434,7 @@ export const Play = {
     Drops.update(dt);
     hurt = Math.max(0, hurt - real * 1.6); post.uHurt.value = Math.max(hurt * 0.75, G.started && !p.dead && p.hp < p.hpMax * 0.3 ? 0.22 + Math.sin(G.t * 5) * 0.06 : 0);
     post.uDeath.value = damp(post.uDeath.value, p.dead ? 1 : 0, p.dead ? 1.2 : 6, real);
-    post.uExposure.value = damp(post.uExposure.value, G.zone === 'vale' ? 1.0 : 1.22, 2, real);
+    post.uExposure.value = damp(post.uExposure.value, isOpen(G.zone) ? 1.0 : 1.22, 2, real);
     /* the crypt runs from dark to light: its own light is dimmest at the slab and fullest at the door (CRYPT_LIGHT, first guesses) */
     if (G.zone === 'crypt') { const k = cryptRise(p.pos.z), L = G.crypt.light; L.ambI = CRYPT_LIGHT.amb[0] + (CRYPT_LIGHT.amb[1] - CRYPT_LIGHT.amb[0]) * k; L.keyI = CRYPT_LIGHT.key[0] + (CRYPT_LIGHT.key[1] - CRYPT_LIGHT.key[0]) * k; }
     if (!G.started) { G.prompt = null; mixT -= real; if (mixT <= 0 && G.sound && G.sound.ready) { mixT = 0.5; G.sound.music('title'); G.sound.ambience({ wind: 0.5, birds: 0.4, river: 0, night: 0, cave: 0, fire: 0 }); } return; }
@@ -451,7 +457,7 @@ export const Play = {
     if (it && Input.pressed('interact')) use(it);
     for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
     if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);
-    placeT -= dt; if (placeT <= 0 && G.zone === 'vale') { placeT = 0.5; let n = ''; for (const q of PLACE_NAMES) if (Math.hypot(p.pos.x - q[0], p.pos.z - q[1]) < q[2]) { n = q[3]; break; } G.hud.placeName(n); }
+    placeT -= dt; if (placeT <= 0 && isOpen(G.zone)) { placeT = 0.5; let n = ''; for (const q of G.zone === 'vale' ? PLACE_NAMES : NO_NAMES) if (Math.hypot(p.pos.x - q[0], p.pos.z - q[1]) < q[2]) { n = q[3]; break; } G.hud.placeName(n); }
     // dying
     if (p.dead && !askedDeath && p.deadT > 2.8) { askedDeath = true; if (G.Panels) G.Panels.open('death'); }
     if (p.dead && askedDeath && !G.Panels && Input.pressed('interact')) respawn();
@@ -462,7 +468,7 @@ export const Play = {
     // light from the nearest fires, once it is dark enough to matter
     lightT -= real;
     if (lightT <= 0) {
-      lightT = 0.2; const vale = G.zone === 'vale', k = vale ? U.uNight.value : 1; let n = 0; brandL = null;
+      lightT = 0.2; const vale = isOpen(G.zone), k = vale ? U.uNight.value : 1; let n = 0; brandL = null;
       if (!vale) { const l = lights[n++]; l.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z + 0.4); l.color.setRGB(0.8, 0.82, 1.0); l.intensity = 9; l.distance = 16; }
       if (k > 0.03) {
         const near = [];
@@ -480,16 +486,16 @@ export const Play = {
     if (G.sound && G.sound.ready) G.sound.indoors(here ? 1 : 0, here ? (G.built.doors.find((o) => o.id === here.id)?.open ?? 0) : 0);
     mixT -= real;
     if (mixT <= 0 && G.sound && G.sound.ready) {
-      mixT = 0.5; const vale = G.zone === 'vale', night = U.uNight.value;
+      mixT = 0.5; const vale = G.zone === 'vale', out = isOpen(G.zone), night = U.uNight.value;
       G.sound.hour(G.sky ? G.sky.hour : S.w.hour, night);
-      G.sound.music(p.dead ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : G.boss ? 'boss' : 'gate');
+      G.sound.music(p.dead ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out ? (fighting(30) ? 'combat' : 'vale') : G.boss ? 'boss' : 'gate');
       let fire = 0;
       for (const f of G.fx.fires) if (f.zone === G.zone) {
         if (f.room === undefined) f.room = f.torch || f.zone !== 'vale' ? null : roomAt(f.x, f.z);
         fire = Math.max(fire, (1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9) * (f.torch ? 0.4 : f.room === here ? 1 : WALL));
       }
       if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
-      else G.sound.ambience({ wind: vale ? 0.5 + cor * 0.3 : 0.08, birds: vale ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: vale ? night * 0.7 : 0, cave: vale ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(vale ? placesHeard(p.pos.x, p.pos.z) : null) });
+      else G.sound.ambience({ wind: out ? 0.5 + cor * 0.3 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: out ? night * 0.7 : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(vale ? placesHeard(p.pos.x, p.pos.z) : null) });
     }
   },
   HALL,

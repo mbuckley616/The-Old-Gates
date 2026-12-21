@@ -141,6 +141,31 @@ try {
   });
   t.check('New Game begins on the glass with nothing in the hand, and the telling in the rows is untouched while it hangs; skipped, the one made there wakes on the hill and the old telling is set aside',
     glass.on === ',true,true,look,true,' && !glass.wrote && glass.kept && glass.woke === 'false,vale,true,Wanderer,rusty_sword,true,true,true' && glass.errs === 0, JSON.stringify(glass));
+
+  /* One region is loaded at a time (backlog 4.1; Session 3331). The save's world row says which you stand in, and the
+     telling is taken up there; one who dies out there wakes where they last rested, in the vale; and the vale that is
+     loaded again is the land it was, to the bit, with the same trees and nothing solid added */
+  const LAND = `(() => { const fnv = (a) => { let h = 2166136261; for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }, by = (f) => new Uint8Array(f.buffer, f.byteOffset, f.byteLength);
+    return [fnv(by(G.Land.heightGrid())), fnv(G.Land.maskB), fnv(G.Land.maskCanvas.getContext('2d').getImageData(0, 0, 2048, 2048).data), G.flora.trees.length, G.flora.rockList.length, G.Zones[G.region].n].join(); })()`;
+  const away = await page.evaluate(async (LAND) => {
+    const P = await import('/src/game/play.js'), p = G.player, out = { vale: eval(LAND) };
+    P.showZone('deepwood'); G.go(700, 393, 1); G.run(30, 1 / 30);
+    out.there = [G.region, G.zone, p.grounded, Math.abs(p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z)) < 0.2, G.built.group.visible, G.terrain.group.visible, G.foes.some((f) => f.rig.root.visible), eval(LAND) !== out.vale].join();
+    out.wrote = G.Save.write(); out.row = JSON.parse(localStorage.getItem('og2.save.w')).zone; out.errs = G.errs.length;
+    return out;
+  }, LAND);
+  await reload(); await title();
+  const home = await page.evaluate((LAND) => {
+    G.manual = true; G.testing = true; G.noDraw = true; const p = G.player, out = {};
+    [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
+    out.cont = [G.started, G.region, G.zone, Math.round(p.pos.x), Math.round(p.pos.z), p.grounded, G.built.group.visible].join();
+    p.hp = 1; p.onDie(null, 0, 0); G.run(100, 1 / 30); document.querySelector('.pn-death .pn-link').click(); G.run(90, 1 / 30);
+    out.woke = [p.dead, G.region, G.zone, G.built.group.visible, p.grounded].join(); out.vale = eval(LAND); out.errs = G.errs.length;
+    return out;
+  }, LAND);
+  t.check('a save made in the second region is taken up there; one who dies there wakes in the vale; and the vale loaded again is the land it was, to the bit',
+    away.there === 'deepwood,deepwood,true,true,false,true,false,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
+    && home.cont === 'true,deepwood,deepwood,700,393,true,false' && home.woke === 'false,vale,vale,true,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
 } catch (e) {
   t.fail(e);
 } finally {

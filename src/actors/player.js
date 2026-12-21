@@ -151,7 +151,7 @@ export class Player extends Actor {
     /* a great leap ends where it comes down, and takes no harm from its own fall (LEAP) */
     const soft = this.leaping; this.leaping = false;
     /* into deep water (SWIM.soft): a splash, and nothing else */
-    if (this.pos.y < -1 && Zones[this.zone] === Zones.vale && Zones.vale.ground(this.pos.x, this.pos.z) < -SWIM.soft) { this.rollAsk = -1; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
+    if (this.pos.y < -1 && Zones[this.zone].open && Zones[this.zone].ground(this.pos.x, this.pos.z) < -SWIM.soft) { this.rollAsk = -1; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
     if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
     /* the roll asked for on the way down (ROLL_SAVE): it is begun here, the way you are moving, or the way you face if you fell straight */
     const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
@@ -491,7 +491,7 @@ export class Cam {
        over the camera, and a floor over your head was ground to it: low under the inn's landing and looking up, it rose
        through the boards and stood upstairs (owed since Session 3224) */
     const gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
-    if (p.zone === 'vale' && this.pos.y < 0.2) this.pos.y = 0.2;
+    if (Zones[p.zone].open && this.pos.y < 0.2) this.pos.y = 0.2;
     this.at.set(ox - dx * 2, oy - dy * 2 + 0.1, oz - dz * 2);
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */

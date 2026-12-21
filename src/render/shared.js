@@ -14,11 +14,12 @@ export const U = {
   uWind: { value: new THREE.Vector3(0.8, 0.6, 1) },
   uCorrupt: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uPlayer: { value: new THREE.Vector3() },
+  uHigh: { value: 0 },   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
 };
 
 export const HEAD = /* glsl */`
-uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform float uWet; uniform float uRain; uniform float uCloud;
+uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh;
 vec2 landUV(vec2 xz){ return (xz + 1025.0) / 2050.0; }
 vec2 maskUV(vec2 xz){ return xz / 2048.0 + 0.5; }
 `;
@@ -121,10 +122,15 @@ export function buildSharedTextures() {
   noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.magFilter = THREE.LinearFilter; noise.minFilter = THREE.LinearMipmapLinearFilter;
   noise.generateMipmaps = true; noise.needsUpdate = true;
   U.noiseTex.value = noise;
-
-  const N = Land.N, H = Land.heightGrid();
-  const hd = new Uint16Array(N * N), nd = new Uint8Array(N * N * 2);
+  landTextures();
+}
+/* The land's own textures: its heights, its normals and its two masks, read from the grids of the region that is loaded
+   (world/land.js). Made once; when another region is loaded the same four are filled again, in place (Session 3331) */
+export function landTextures() {
+  const N = Land.N, H = Land.heightGrid(), had = U.heightTex.value;
+  const hd = had ? had.image.data : new Uint16Array(N * N), nd = had ? U.normalTex.value.image.data : new Uint8Array(N * N * 2);
   const toH = THREE.DataUtils.toHalfFloat;
+  U.uHigh.value = Land.region().high || 0;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i;
     hd[k] = toH(H[k]);
@@ -133,6 +139,7 @@ export function buildSharedTextures() {
     const dx = (r - l) / (2 * Land.RES), dz = (d - u) / (2 * Land.RES), len = Math.hypot(dx, 1, dz);
     nd[k * 2] = (-dx / len * 0.5 + 0.5) * 255; nd[k * 2 + 1] = (-dz / len * 0.5 + 0.5) * 255;
   }
+  if (had) { for (const k of ['heightTex', 'normalTex', 'maskA', 'maskB']) U[k].value.needsUpdate = true; return; }
   const ht = new THREE.DataTexture(hd, N, N, THREE.RedFormat, THREE.HalfFloatType);
   ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true;
   const nt = new THREE.DataTexture(nd, N, N, THREE.RGFormat);

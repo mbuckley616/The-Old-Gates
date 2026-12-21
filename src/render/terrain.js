@@ -99,7 +99,7 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   float earthAmt = smoothstep(0.11, 0.22, slope + (n3 - 0.5) * 0.1) * (1.0 - rockAmt);
   vec3 c = mix(g, earth, earthAmt);
   c = mix(c, rock, rockAmt);
-  float alt = P.y + (n2 - 0.5) * 34.0;
+  float alt = P.y - uHigh + (n2 - 0.5) * 34.0;
   c = mix(c, mix(vec3(0.24, 0.26, 0.11), rock, 0.35 + 0.65 * rockAmt), smoothstep(140.0, 225.0, alt));
   float snow = smoothstep(330.0, 400.0, alt + n3 * 40.0) * smoothstep(0.62, 0.36, slope);
   c = mix(c, vec3(0.86, 0.9, 0.97), snow);
@@ -120,16 +120,16 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   return c;
 }
 `;
-// where the land is not drawn, so that a room below it shows (Land.HOLES: the cellar under the inn; Session 3304)
-const HOLE = Land.HOLES.map((h) => { const f = (v) => v.toFixed(4), c = Math.cos(h.yaw), s = Math.sin(h.yaw);
+// where the land is not drawn, so that a room below it shows (a region's `holes`: in the vale, the cellar under the inn; Session 3304)
+const holes = (list) => (list || []).map((h) => { const f = (v) => v.toFixed(4), c = Math.cos(h.yaw), s = Math.sin(h.yaw);
   return `{ vec2 q = vWPos.xz - vec2(${f(h.x)}, ${f(h.z)}); if (abs(q.x * ${f(c)} - q.y * ${f(s)}) < ${f(h.hx)} && abs(q.x * ${f(s)} + q.y * ${f(c)}) < ${f(h.hz)}) discard; }`; }).join('\n');
-const FCOLOR = /* glsl */`
+const fcolor = (HOLE) => /* glsl */`
 #ifndef FAR
 ${HOLE}
 #endif
 #ifdef FAR
   vec3 nrmW = normalize(vWN); vec4 mA = vec4(0.0);
-  vec4 mB = vec4(smoothstep(0.45, 0.62, texture2D(noiseTex, vWPos.xz * 0.0009).g) * smoothstep(230.0, 150.0, vWPos.y) * smoothstep(1.0, 6.0, vWPos.y), 0.0, 0.0, 0.0);
+  vec4 mB = vec4(smoothstep(0.45, 0.62, texture2D(noiseTex, vWPos.xz * 0.0009).g) * smoothstep(230.0, 150.0, vWPos.y - uHigh) * smoothstep(1.0, 6.0, vWPos.y), 0.0, 0.0, 0.0);
   vec3 nKind = nrmW;
 #else
   vec2 nq = texture2D(normalTex, landUV(vWPos.xz)).rg * 2.0 - 1.0;
@@ -184,11 +184,13 @@ if (pud > 0.0) {
 }
 `;
 
-function material(far) {
+/* the near ground's holes are written into its shader, so a region with holes of its own has a program of its own */
+function material(far, def) {
+  const cut = far ? '' : holes(def.holes);
   const m = lambert({ side: THREE.DoubleSide }, {
-    key: far ? 'terrainFar' : 'terrain',
+    key: far ? 'terrainFar' : cut ? 'terrain:' + def.id : 'terrain',
     vpars: 'varying vec3 vWN;', vnormal: 'vWN = normal;',
-    fpars: FPARS, fcolor: FCOLOR, fnormal: FNORMAL, flight: FLIGHT,
+    fpars: FPARS, fcolor: fcolor(cut), fnormal: FNORMAL, flight: FLIGHT,
   });
   if (far) m.defines = { FAR: 1 };
   return m;
@@ -266,7 +268,7 @@ function farGeo() {
 export class Terrain {
   constructor(scene) {
     this.group = new THREE.Group(); this.group.name = 'terrain';
-    this.mat = material(false);
+    this.mats = {}; this.mat = this.mats[Land.region().id] = material(false, Land.region());
     this.chunks = [];
     for (let cz = 0; cz < CN; cz++) for (let cx = 0; cx < CN; cx++) {
       const mesh = new THREE.Mesh(chunkGeo(cx, cz, 3), this.mat);
@@ -278,6 +280,17 @@ export class Terrain {
     this.far.matrixAutoUpdate = false; this.far.frustumCulled = false;
     this.group.add(this.far);
     scene.add(this.group);
+    this.lastX = 1e9; this.lastZ = 1e9;
+  }
+  /* another region has been loaded (world/land.js, `use`): every chunk is cut again from its heights, coarsest first as
+     at the start, and the backdrop with them. The meshes stay; what they were cut from before is let go (Session 3331) */
+  rebuild() {
+    const def = Land.region(); this.mat = this.mats[def.id] || (this.mats[def.id] = material(false, def));
+    for (const c of this.chunks) {
+      for (const g of c.geos) if (g) g.dispose();
+      c.geos = [null, null, null, chunkGeo(c.cx, c.cz, 3)]; c.lod = 3; c.mesh.geometry = c.geos[3]; c.mesh.material = this.mat;
+    }
+    this.far.geometry.dispose(); this.far.geometry = farGeo();
     this.lastX = 1e9; this.lastZ = 1e9;
   }
   update(cam) {

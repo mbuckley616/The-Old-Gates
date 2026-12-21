@@ -522,12 +522,16 @@ function mapSpread() {
   add(el, map, add(h('div', 'pn-legend'), h('div', 'pn-h', 'The Vale'), h('div', 'pn-meta', 'Ashenmoor, the Greywood and the North Door'), rule(), where, h('div', 'pn-h2', 'Errands'), errands, keyEl));
 
   const paint = () => {
+    /* the map is the vale's, and is drawn from the land that is loaded: not while another region is (Session 3331; a map
+       for each region is owed) */
     if (inked) return;
+    if (G.region !== 'vale') { queued = false; return; }
     inked = true;
     try { drawVale(cv); } catch (err) { console.warn('[panels] the map would not draw', err); }
     wait.hidden = true; map.classList.add('is-inked');
   };
   function whereabouts(p, vale) {
+    if (G.region !== 'vale') return 'You are beyond the vale, on the Deepwood road.';
     if (!vale) return 'You are within the North Door.';
     let best = null, bd = 1e9;
     for (const [text, x, z, r] of NEAR) { const d = Math.hypot(p.pos.x - x, p.pos.z - z) / r; if (d < bd) { bd = d; best = text; } }
@@ -537,7 +541,7 @@ function mapSpread() {
   }
   // the arrowhead follows the player; nothing is written to the page unless something has moved
   function tick() {
-    const p = G.player, ok = !!(p && p.pos);
+    const p = G.player, ok = !!(p && p.pos) && G.region === 'vale';
     if (you.hidden === ok) you.hidden = !ok;
     if (!ok) return;
     const vale = (G.zone || p.zone || 'vale') === 'vale', x = vale ? Math.max(-HALF, Math.min(HALF, p.pos.x)) : GATE.x, z = vale ? Math.max(-HALF, Math.min(HALF, p.pos.z)) : GATE.z, yaw = p.yaw || 0;

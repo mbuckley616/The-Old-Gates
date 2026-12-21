@@ -266,6 +266,11 @@ export const JUMPS = {
   leap: { name: 'The great jump', what: 'A prototype. The foot of the falls, a ledge 58 m overhead. Hold jump to gather the leap, let go to fly; the longer the hold, the more magicka and the higher, to 80 m. Steer in the air. Your feet are lit until you land, and this jump’s own fall does not hurt.', hour: 10.5,
     say: 'Hold jump to gather a leap, let go to fly, and steer in the air. A tap is the plain jump. This leap’s own fall does not hurt.',
     at: LEAP_AT, setup() { leaper(160); } },
+  /* the second region, as bare land (backlog 4.1; Session 3331): on its road just inside the pass from the vale, facing
+     west down it, with the great jump and the glide to see the land by */
+  deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing is built and nobody lives here yet. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
+    say: 'The second area, as bare land. Hold jump to leap, hold it in the air to glide.',
+    at: [930, 369, Math.PI / 2], setup() { leaper(200); S.c.glide = true; } },
 };
 for (const k in JUMPS) JUMPS[k].id = k;
 
