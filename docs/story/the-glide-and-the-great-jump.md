@@ -46,8 +46,9 @@ really great!"), and the two together are the glide. Two words, three powers. Th
   stone's place if only the jump reaches it.
 - **What is carved on the third stone.** By his answer of 8 Dec the glide is the two words together, and there is
   no third word that moves you; he has said only that it is got "similarly from a stone".
-- **The tall tower.** A new ruin, or the old watchtower grown: his to say. The great jump goes 80 m up, so either
-  the tower is taller or its climb is built so that a leap alone does not top it.
+- **The tall tower** is a new ruin, not the old watchtower (his answer, 21 Dec 2026: "Make it a new ruin."). Where
+  it stands is the places builder's to offer him. The great jump goes 80 m up, so either the tower is taller or its
+  climb is built so that a leap alone does not top it. What it was, and whose, is the room's to offer.
 - **Pell and her goat, and the footprints,** written for the old order and the old places.
 - **Switching a power off.** His thought on the sprint, 21 Dec: "Perhaps we have a magic / magic abilities page,
   and you can toggle them on and off." For the magic work, not for this page.
