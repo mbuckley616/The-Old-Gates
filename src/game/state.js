@@ -161,6 +161,9 @@ const fresh = (make = {}) => {
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
       spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
+      /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
+         travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
+      beside: null,
     },
     w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null, drops: [] },
   };
@@ -169,6 +172,8 @@ export const S = fresh();
 // `make` is what the sheet chose: { laid, majors }. With none, the slice's character
 export function newGame(make) { const f = fresh(make); S.c = f.c; S.w = f.w; }
 export const flag = (k) => S.w.flags[k];
+/* who walks beside you is changed by name too: an id of actors/ally.js, or nothing for alone */
+export function setBeside(id) { const next = id || null; if (S.c.beside === next) return false; S.c.beside = next; G.emit('beside', next); return true; }
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
 export const skill = (k) => S.c.skills[k][0];
 export const perk = (k, at) => S.c.skills[k][0] >= at;

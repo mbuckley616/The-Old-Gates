@@ -22,6 +22,7 @@ import { buildCrypt } from './world/crypt.js';
 import { roomAt } from './world/layout.js';
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
+import { wireAlly } from './actors/ally.js';
 import { HUD } from './ui/hud.js';
 import { Play, startNew, continueGame, fadeTo } from './game/play.js';
 import { Save } from './game/save.js';
@@ -81,7 +82,7 @@ async function boot() {
   G.cam = new Cam(camera);
   G.player = new Player(Land.PLACES.spawn.x, Land.PLACES.spawn.z);
   G.actors.push(G.player);
-  spawnFolk();
+  spawnFolk(); wireAlly();
   HUD.init(ui); G.hud = HUD;
   Play.init();
   /* New Game is the glass (his A, 16 Dec 2026): a name, a thing taken up and a want, then the crypt */
@@ -161,6 +162,9 @@ async function boot() {
         for (let j = i + 1; j < F.length; j++) { const b = F[j]; if (!b.dead && b.zone === a.zone) apart(a, b); }
         if (!p.dead && p.mode !== 'roll') apart(a, p);
       }
+      /* and one who fights beside you shoulders them, and you, as they do each other */
+      const al = G.ally;
+      if (al && !al.dead && al.zone === G.zone) { for (const b of F) if (!b.dead && b.zone === al.zone) apart(al, b); if (!p.dead && p.mode !== 'roll') apart(al, p); }
     } else if (!G.started && G.cam.cut) { G.cam.cut.pos.x = tp.x + Math.sin(G.t * 0.04) * 14; G.cam.cut.pos.y = tp.y + Math.sin(G.t * 0.027) * 3; }
     G.cam.update(real, p);
     Play.update(run ? dt : 0, real);

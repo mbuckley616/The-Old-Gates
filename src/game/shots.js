@@ -6,7 +6,7 @@
 // gathered cast is one heavy bolt: no burst, and a harder landing. A Wraith's ember (1.11) is a dart that falls a
 // little (`fall` on the blow) and bursts.
 import { G, say } from './ctx.js';
-import { strike } from './combat.js';
+import { strike, targets } from './combat.js';
 import { S, give } from './state.js';
 import { rng } from '../core/util.js';
 import { Zones } from '../world/collide.js';
@@ -18,7 +18,6 @@ const FALL = 9, LIFE = 3, KEEP = 300, MOST = 40, REACH = 1.3;
 const flying = [], stuck = [];
 const _d = new V3(), _fwd = new V3(0, 0, -1);
 
-const targets = (att) => (att.team === 'player' ? G.foes : G.player ? [G.player] : []);
 const along = (m, v) => { _d.copy(v).normalize(); m.quaternion.setFromUnitVectors(_fwd, _d); };
 const drop = (s) => { if (s.m) s.m.parent?.remove(s.m); };
 // a dart that has met something is gone in a puff of its own light
@@ -66,7 +65,7 @@ export const Shots = {
           /* rolled through, it flies on; met by a guard or a turn, it falls spent at the feet; in the body, it stays there
              until the body falls */
           if (how === 'dodge') continue;
-          if (s.def.dart) spent(s); else if (how === 'hit') { if (o.team !== 'player') o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
+          if (s.def.dart) spent(s); else if (how === 'hit') { if (o.team === 'foe') o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
           done = true; break;
         }
         if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { if (s.def.burst) burst(s); else if (s.def.dart) spent(s); else stick(s); done = true; }

@@ -2,6 +2,7 @@
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
 import { JUMPS, runJump } from './game/jumps.js';
+import { setBeside } from './game/state.js';
 
 G.manual = false;
 // one of the named moments, from the console: G.jump('warden'). G.jumps is their ids.
@@ -23,6 +24,8 @@ G.sheet = (n, cols, fn, crop) => {
 G.unsheet = () => document.getElementById('sheet')?.remove();
 // the lock's own game, until something in the vale is locked: G.pick(tier, picks, id) resolves with what came of it
 G.pick = (tier = 1, picks = 5, id = 'dev:0') => new Promise((res) => { const out = { snapped: 0 }; G.Panels.open('lock', { id, tier, picks, snap() { out.snapped++; }, done(opened, broke) { res({ opened, broke, snapped: out.snapped }); } }); });
+// someone to fight beside you, or nobody: G.beside('soldier'), G.beside()
+G.beside = (id) => { setBeside(id); return G.ally ? G.ally.id : null; };
 G.run = (frames, dt = 1 / 60) => { for (let i = 0; i < frames; i++) G.step(dt); };
 G.hold = (a, on = true) => Input.sim(a, on);
 G.tap = (a) => { Input.sim(a, true); G.step(1 / 60); Input.sim(a, false); };

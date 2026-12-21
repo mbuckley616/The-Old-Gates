@@ -21,7 +21,24 @@ import { U } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3();
 // who a foe goes for. Alone, that is you.
-export const targetOf = (e) => { const p = G.player; return p && !p.dead && p.zone === e.zone ? p : null; };
+/* With one beside you (actors/ally.js; `G.ally`) it is one of you two, and only once it is fighting: until then it
+   watches for you alone, so that he is never what gives you away. Whoever hurt it last has it for a while (`yours`
+   seconds after your blow, `his` after his); with no such blow it goes for the nearer, he counting as `draw` metres
+   nearer than he is, and it leaves the one it has only for one nearer by `keep` metres. That he draws them off you
+   is the point of him (Michael, 21 Dec 2026); every number is a first guess. One beside you goes for a foe, and
+   chooses it himself */
+export const MARK = { yours: 3, his: 6, draw: 4, keep: 2.5 };
+export const targetOf = (e) => {
+  if (e.team === 'ally') return e.markOf();
+  const p = G.player, a = G.ally;
+  if (!p || p.dead || p.zone !== e.zone) return null;
+  if (!a || a.dead || a.zone !== e.zone || e.ai !== 'fight') return p;
+  const h = e.hate; if (h && !h.dead && h.zone === e.zone && G.t - e.hateT < (h === a ? MARK.his : MARK.yours)) return e.mark = h;
+  const dp = e.dist(p), da = e.dist(a) - MARK.draw;
+  if (e.mark !== a && e.mark !== p) e.mark = da < dp ? a : p;
+  else if (e.mark === a ? dp < da - MARK.keep : da < dp - MARK.keep) e.mark = e.mark === a ? p : a;
+  return e.mark;
+};
 const tokens = new Set();
 
 // ---- the wolf: a body along -z on four legs
@@ -338,13 +355,17 @@ const KINDS = {
      and a sigh of its own (core/audio.js). What it leaves is the stand-in's still: embers as things are not his yet.
      Every number a first guess */
   wraith: { hp: 48, power: 11, posture: 40, armor: 0, height: 2.5, float: 0.9, walk: 1.2, run: 3.4, fight: 2.6, turn: 5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.5, 2.4], moves: ['wr_ember', 'wr_rake', 'wr_claw'], ranged: { ring: 10, far: 12, shy: 8, back: 1 }, tellAt: 'hand', gold: [0, 6], loot: [['draught', 0.1], ['ember', 0.333]], idle: 'stand', voice: 'wraith_wail', dies: 'wraith_sigh', bloodless: true, name: 'Wraith' },
+  /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
+     watchtower men's blows behind a shield, with more to cut through than their chief: he is there to stand in front
+     of what would be standing round you, more than to kill it. He keeps your sprint's pace. First guesses, all */
+  soldier: { hp: 150, power: 8, posture: 80, armor: 0.2, poise: 1, walk: 1.6, run: 7.6, fight: 2.4, hurry: 4.6, turn: 8, sight: 30, leash: 30, keep: 2.6, gap: [1.0, 1.9], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], shield: true, name: 'Soldier' },
   warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, loot: [['warden_brand', 1], ['ember', 1, 3]], gold: [120, 120] },
 };
 
 export class Foe extends Actor {
   constructor(o) {
     const k = KINDS[o.kind];
-    super({ ...k, ...o, team: 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
+    super({ ...k, ...o, team: o.team || 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
     /* how far its head stands out before its middle, in metres at its own scale: a blow through the head counts (combat.js, `sweep`) */
     this.nose = k.nose || 0;
     this.k = k; this.type = o.kind; this.name = k.name; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.tier = tierAt(o.zone || 'vale', o.x, o.z);
@@ -371,7 +392,7 @@ export class Foe extends Actor {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
     } else {
-      const look = o.kind === 'warden' ? WARDEN : o.kind === 'wraith' ? WRAITH : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
+      const look = o.look ? o.look : o.kind === 'warden' ? WARDEN : o.kind === 'wraith' ? WRAITH : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
       this.rig = buildHuman(look); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
       const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
       if (o.kind !== 'wraith') { this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null); this.edge = EDGES[w] || null; }
@@ -383,7 +404,10 @@ export class Foe extends Actor {
   }
   dispose() { super.dispose(); if (this.shroud) { this.shroud.mesh.parent?.remove(this.shroud.mesh); this.shroud.mesh.geometry.dispose(); } }
   distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
-  token() { if (tokens.has(this)) return true; if (tokens.size >= (this.boss ? 1 : 2)) return false; tokens.add(this); return true; }
+  /* two may strike at once, or one where that one is a boss. With someone beside you (`G.ally`) that is two on each
+     of you, counted among those going for the same mark; alone it is the count it always was */
+  crowded() { const lim = this.boss ? 1 : 2; if (tokens.has(this)) return false; if (!G.ally) return tokens.size >= lim; const m = targetOf(this); let n = 0; for (const o of tokens) if (targetOf(o) === m) n++; return n >= lim; }
+  token() { if (tokens.has(this)) return true; if (this.crowded()) return false; tokens.add(this); return true; }
   release() { tokens.delete(this); }
   aggro(quiet, hand) {
     this.notice = 0; this.heardAt = null;
@@ -399,7 +423,7 @@ export class Foe extends Actor {
     if (this.boss) { G.boss = this; G.emit('boss', this); }
     if (!quiet) for (const o of G.foes) if (o !== this && !o.dead && o.zone === this.zone && o.ai !== 'fight' && this.dist(o) < 15 && o.kind === this.kind) o.aggro(true);
   }
-  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.hpShown = G.t; if (this.mode === 'hurt') this.release(); this.aggro(false, !(def.shot || def.spell || def.word)); if (this.k.cry) say(this.k.cry, this.pos, 0.7); }
+  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.hpShown = G.t; this.hate = from; this.hateT = G.t; if (this.mode === 'hurt') this.release(); this.aggro(false, !(def.shot || def.spell || def.word)); if (this.k.cry) say(this.k.cry, this.pos, 0.7); }
   onStagger(dur) { super.onStagger(dur); this.release(); this.riposted = false; this.hpShown = G.t; }
   onParried(by) { super.onParried(by); this.release(); this.hpShown = G.t; this.cool = 0.6; }
   onDie(from, kx, kz) {
@@ -563,7 +587,7 @@ export class Foe extends Actor {
       else if (mv && this.token()) this.begin(mv, tg, d);
       else {
         // close in; or, waiting a turn, hold off and circle
-        const wait = this.cool > 0 || (tokens.size >= (this.boss ? 1 : 2) && !tokens.has(this)), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
+        const wait = this.cool > 0 || this.crowded(), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
         /* one who shoots holds its ground at range, closes only for a clear line, and gives ground to a blade */
         const f = via ? 1 : rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = via ? k.fight : f > 0 && k.hurry && G.t - this.hurryT < HURRY.secs ? k.hurry : d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1);
         this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + this.turns() * 2.5; this.strafe = -this.strafe; }
@@ -626,7 +650,8 @@ export class Foe extends Actor {
     if (this.whiffs >= BALK.blows) this.balked = true;
   }
   /* does it know of this body: is it fighting it, or running from it (game/combat.js asks, for a blow from hiding) */
-  knows(a) { return (this.ai === 'fight' || this.ai === 'flee') && targetOf(this) === a; }
+  /* one that is fighting the one beside you knows of you both: its back is not a blow from hiding */
+  knows(a) { if (this.ai !== 'fight' && this.ai !== 'flee') return false; const t = targetOf(this); return t === a || (!!t && t === G.ally); }
   /* is a crouched mark in this one's sight: near enough for the light it stands in, before it, and its chest in a clear line */
   spots(tg, d, cone = (this.fx * (tg.pos.x - this.pos.x) + this.fz * (tg.pos.z - this.pos.z)) / (d || 1)) {
     return d < this.sight * SNEAK.sight * (SNEAK.dark + (1 - SNEAK.dark) * lightAt(tg)) && cone > SNEAK.cone
@@ -660,7 +685,7 @@ export class Foe extends Actor {
     if (tg && Math.hypot(tg.pos.x - o.x, tg.pos.z - o.z) < BALK.left && Math.abs(tg.pos.y - o.y) < 1.5) return true;
     this.lost = null; return false;
   }
-  reset() { this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
+  reset() { this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; this.hate = null; this.mark = null; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
@@ -705,4 +730,6 @@ export function spawnFoes(add) {
     const f = new Foe(o); G.foes.push(f); G.actors.push(f);
   }
   if (G.player && !add) G.player.target = null;
+  /* whoever walks beside you is set at your side again when these are (actors/ally.js, which listens: it is built on this file) */
+  G.emit('foes', !!add);
 }
