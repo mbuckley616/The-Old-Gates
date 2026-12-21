@@ -194,12 +194,13 @@ export const HUD = {
     const boss = G.boss && !G.boss.dead ? G.boss : null;
     this.boss.classList.toggle('on', !!boss);
     if (boss) { const f = clamp(boss.hp / boss.hpMax, 0, 1); this.bossG = f > this.bossG ? f : damp(this.bossG, f, 1.6, dt); txt(this.bossName, boss.name); set(this.bossFill, 'width', (f * 100).toFixed(1) + '%'); set(this.bossGhost, 'width', (this.bossG * 100).toFixed(1) + '%'); }
-    for (const o of G.foes) {
+    /* one who fights beside you has a bar as they do, in a colour of his own, while he is being hurt or mending */
+    for (const o of G.ally ? [G.ally, ...G.foes] : G.foes) {
       if (n >= this.foeBars.length) break;
       if (o.dead || o.gone || o.boss || o.zone !== G.zone || (G.t - o.hpShown > 5 && p.target !== o)) continue;
       o.headPos(_v); _v.y += 0.38 * o.scale; _v.project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1) continue;
       const fb = this.foeBars[n++]; set(fb.b, 'opacity', '1'); set(fb.b, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`);
-      set(fb.f, 'width', (clamp(o.hp / o.hpMax, 0, 1) * 100).toFixed(0) + '%'); set(fb.p, 'width', (clamp(o.post / o.postMax, 0, 1) * 100).toFixed(0) + '%'); fb.b.classList.toggle('open', o.mode === 'stagger');
+      set(fb.f, 'width', (clamp(o.hp / o.hpMax, 0, 1) * 100).toFixed(0) + '%'); set(fb.p, 'width', (clamp(o.post / o.postMax, 0, 1) * 100).toFixed(0) + '%'); fb.b.classList.toggle('open', o.mode === 'stagger'); fb.b.classList.toggle('ally', o.team === 'ally');
     }
     for (; n < this.foeBars.length; n++) set(this.foeBars[n].b, 'opacity', '0');
     const t = p.target;
@@ -230,6 +231,7 @@ export const HUD = {
     else { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.fillStyle = '#b39a66'; const a = P(-13, -262), b = P(13, 0); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#5a4128'; g.lineWidth = 1.5; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#b06a1c'; g.beginPath(); g.moveTo(...P(0, -8)); g.lineTo(...P(0, -246)); g.stroke(); g.beginPath(); g.arc(...P(0, -252), 3.3 * k, 0, 7); g.stroke(); }
     for (const f of G.folk) { if (f.zone !== G.zone) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#2e1c0c'; g.beginPath(); g.arc(q[0], q[1], 2, 0, 7); g.fill(); }
     for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight') continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
+    if (G.ally && G.ally.zone === G.zone) { const q = P(G.ally.pos.x, G.ally.pos.z); g.fillStyle = G.ally.dead ? '#5c6a78' : '#6fa8dc'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
     for (const m of marks) {
       let q = P(m.x, m.z); const dx = q[0] - r, dy = q[1] - r, d = Math.hypot(dx, dy), lim = r - 9; if (d > lim) q = [r + dx / d * lim, r + dy / d * lim];
       g.fillStyle = m.main ? '#b8860b' : '#7a6a4a'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.beginPath(); g.moveTo(q[0], q[1] - 5); g.lineTo(q[0] + 4, q[1]); g.lineTo(q[0], q[1] + 5); g.lineTo(q[0] - 4, q[1]); g.closePath(); g.fill(); g.stroke();

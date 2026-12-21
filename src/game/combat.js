@@ -17,7 +17,10 @@ export const harmKind = (att, def) => (def.word ? 'word' : def.shot ? 'point' : 
 // how wide a beast's head and neck are counted, to either side of the line from its middle to its nose
 const NECK = 0.25;
 
-const targets = (att) => (att.team === 'player' ? G.foes : G.player ? [G.player] : []);
+/* whom a blow may land on: yours on what fights you, and so the blows of one who fights beside you (`G.ally`,
+   actors/ally.js; a side of its own, `'ally'`, so that nothing counted for you is counted for him); theirs on you
+   both. Nothing of yours lands on him, nor his on you */
+export const targets = (att) => (att.team === 'player' || att.team === 'ally' ? G.foes : !G.player ? [] : G.ally ? [G.player, G.ally] : [G.player]);
 
 // called each frame of a move's hit window, after the bodies are posed
 export function sweep(att, a) {
@@ -74,6 +77,9 @@ export function blast(att, x, z, r, def, a) {
 export const HIDDEN = { hand: 3, shot: 2 };
 export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.z) {
   if (tgt.dead) return 'none';
+  /* a blow you are no part of (his on them, theirs on him) is seen and heard, and is not felt: no held frame, no
+     shake, and a small grey number */
+  const felt = att.team !== 'ally' && tgt.team !== 'ally';
   let kx = tgt.pos.x - fromX, kz = tgt.pos.z - fromZ; const kl = Math.hypot(kx, kz) || 1; kx /= kl; kz /= kl;
   if (tgt.iframe) { G.emit('dodged', tgt, att, def); return 'dodge'; }
   const R = rng('h:' + att.id + ':' + tgt.id + ':' + a.n);
@@ -104,7 +110,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
       tgt.post += def.post * 13 * (att.postK || 1); tgt.postT = G.t;
       if (tgt.post >= tgt.postMax) tgt.onStagger(2.2); else { tgt.vel.x += kx * 2; tgt.vel.z += kz * 2; tgt.anim.flinch(kx, kz, 0.6); }
     }
-    G.fx?.spark(pt, 'block', 10); say(ward ? 'ward' : 'block', pt); G.hitstop = Math.max(G.hitstop, 0.045); G.cam?.shake(0.14 * big);
+    G.fx?.spark(pt, 'block', 10); say(ward ? 'ward' : 'block', pt); if (felt) { G.hitstop = Math.max(G.hitstop, 0.045); G.cam?.shake(0.14 * big); }
     G.emit('blocked', tgt, att, dmg);
     return 'block';
   }
@@ -113,10 +119,9 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   tgt.hp -= dmg; tgt.post += def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1); tgt.postT = G.t;
   G.fx?.spark(pt, tgt.bloodless ? 'dust' : 'hit', def.big || keen ? 18 : 10, kx, kz);
   /* a blow the foe cares little for is a small grey number and a knock with no ring in it; one it cares for is a pale gold one */
-  G.fx?.number(pt, dmg, (keen ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit') + (took < 1 ? ' dull' : took > 1 ? ' keen' : ''));
+  G.fx?.number(pt, dmg, !felt ? 'hit dull' : (keen ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit') + (took < 1 ? ' dull' : took > 1 ? ' keen' : ''));
   say(took < 1 ? 'hit_dull' : keen ? 'crit' : tgt.metal ? 'hit_metal' : 'hit_flesh', pt);
-  G.hitstop = Math.max(G.hitstop, (def.stop || 0.05) * (keen ? 1.5 : 1));
-  G.cam?.shake(tgt.team === 'player' ? 0.45 : def.big || keen ? 0.3 : 0.16);
+  if (felt) { G.hitstop = Math.max(G.hitstop, (def.stop || 0.05) * (keen ? 1.5 : 1)); G.cam?.shake(tgt.team === 'player' ? 0.45 : def.big || keen ? 0.3 : 0.16); }
   G.emit('hit', att, tgt, dmg, def);
   if (tgt.hp <= 0) tgt.onDie(att, kx, kz);
   else if (tgt.post >= tgt.postMax && tgt.mode !== 'stagger') { tgt.onHurt(att, def, kx, kz); tgt.onStagger(tgt.staggerDur || 2); }

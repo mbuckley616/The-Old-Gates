@@ -156,7 +156,8 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   hunted or saved; `LIFE`, `WARRENS`, `FLOCKS`; Session 3313) and `shared.js` (the shared uniforms `U`, `lambert`, the material
   patch, `mergeGeos`).
 - `actors/` — `rig.js` and `anim.js` (people built and animated in code), `actor.js`, `player.js` (`Player`, `Cam`),
-  `foes.js` (`Foe`, `KINDS`, `spawnFoes`, `targetOf`; a kind with `ranged` shoots, one with `prey` runs), `folk.js`, `cape.js`.
+  `foes.js` (`Foe`, `KINDS`, `spawnFoes`, `targetOf`; a kind with `ranged` shoots, one with `prey` runs), `folk.js`, `cape.js`,
+  `ally.js` (`Ally`, `ALLY`, `syncAlly`: one who fights beside you, a foe's body and mind on a side of its own, `'ally'`, never `'player'`; kept in `G.ally`, never in `G.foes`, and named by `S.c.beside`, which `setBeside` changes. A test with a stand-in soldier, reached only by the jump `companion` or `G.beside('soldier')`; with nobody beside you every fight is what it was; Session 3346).
 - `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`, and `HANDS`: what each button begins, by what is in the hand), `drops.js` (`Drops`, `DROP`, `TIER`: what a chest held or an enemy carried is thrown onto the ground and is yours when you walk near it, never put straight in your pack; each thing lying is a row of `S.w.drops`, its shape by what it is and its light by `rarity`; his note of 17 Dec 2026; Session 3294), `shots.js` (`Shots`: arrows and a staff's or a wand's darts in flight, each a blow through `strike` where it lands, and the arrows left stuck), `state.js` (`ITEMS`, `SKILLS`, the state
   `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`, `mark`, `takeLevel`), `quests.js` (`QUESTS`, `stage`,
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
