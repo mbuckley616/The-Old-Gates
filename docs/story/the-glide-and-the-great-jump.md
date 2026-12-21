@@ -16,7 +16,8 @@ is his already and is not touched here (`docs/backlog.md` 2.5 and 2.8).
 | **Do the gates give them?** | The gate makes you able; the stones teach you how. Put a hand to the ring at the end of the vale's dungeon, lock it or break it, and its light stays in you. That is the light at your feet. |
 | **Before that** | Both stones are cold to you, as to everyone. You meet the first one doing nothing, with somebody watching, so you know what you are coming back for. |
 | **The great jump** | The weight word (Cloch), carved on a fallen stone at the ruined watchtower. Weak at first. |
-| **The glide** | The air word (Gaoth), on the waterfall ledge that only the jump reaches. The two words together glide. |
+| **The magic sprint** | The air word (Gaoth) alone, on the waterfall ledge that only the jump reaches. *His answer, 21 Dec 2026: "Yes, the air word alone gives the sprint."* |
+| **The glide** | The two words together. |
 | **Why you, and no villager** | "Nobody chose you; nobody else went in." |
 | **Beside the rest of magic** | Two words learnt from carvings, like any other. You touch and understand nothing. No teacher. |
 | **Who is there** | Pell, nine, who has touched the stone every morning for a year and wants to fly. Her goat is on the ledge. She asks you for nothing. Draft: "She got up there without magic. She's just spiteful." |
@@ -24,15 +25,19 @@ is his already and is not touched here (`docs/backlog.md` 2.5 and 2.8).
 | **Varek, on the Mark** | He steps off a cliff and walks down the air, and his feet are dark. He spends nothing. |
 
 **His 8 Dec answer stands:** the glide is two words together, each useful alone first, both first got in the vale.
-What this adds is that a gate has to light you before either answers.
+What this adds is that a gate has to light you before either answers. Since 21 Dec each word has its own use: the
+weight word alone is the great jump, the air word alone is the magic sprint (a run at two and a half times a
+sprint, paid in magicka; a prototype at `?jump=sprint`, Session 3352, which he played and kept: "It actually feels
+really great!"), and the two together are the glide. Two words, three powers. There is no third word that moves you.
 
 ## Still open
-- **A third word, or a third power** (his question on approving this, 21 Dec 2026: "Isn't there supposed to be a
-  third word? What should that be? Maybe like magical sprinting for super speed?"). No third word that moves you is
-  written anywhere: there are six words in all, one to a great gate, and two of them are these. What is missing is in
-  his own answer of 8 Dec, "each useful alone first": on this page the weight word alone is the great jump, and the
-  air word alone does nothing until the two glide. A local session's offer to him, not yet answered: the air word
-  alone is the run he describes, so two words give three powers. Not the story until he says so.
+- **The sprint and the glide arrive at one stone.** The air word is learnt after the weight word, so the ledge that
+  gives the sprint gives the glide in the same moment. Whether that is one moment or two is not answered: his answer
+  of 21 Dec was that the air word alone gives the sprint, and no more. (It began as his question on approving this
+  page: "Isn't there supposed to be a third word? What should that be? Maybe like magical sprinting for super
+  speed?")
+- **Switching a power off.** His thought on the sprint, 21 Dec: "Perhaps we have a magic / magic abilities page,
+  and you can toggle them on and off." For the magic work, not for this page.
 - **What breaking or locking a gate does to the two powers.** Three wordings in the minutes. The newcomer found
   only one a real choice: break a gate and you fly further on your own, but the winds that lifted you in that region
   die; lock it and the land still carries you. It belongs to the session on what a great gate gives you.

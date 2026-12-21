@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The air word alone gives the magic sprint (local, 2026-12-21, in chat)
+Asked: should the air word on its own be what gives the sprint, so that the weight word is the great jump, the air
+word the magic sprint and the two together the glide?
+**Michael:** "Yes, the air word alone gives the sprint."
+Written into `docs/story/the-glide-and-the-great-jump.md`: two words, three powers, and no third word that moves
+you. One thing follows that he was not asked and has not answered: the air word is learnt after the weight word, so
+the sprint and the glide are had at the same stone. The page lists it as open.
+
 ### The magic sprint stays; switching it off is for later (local, 2026-12-21, on the control room and in chat)
 The card `looks/3352-magic-sprint` (jump `sprint`) asked whether it feels like super speed.
 **Michael:** "It actually feels really great! I just wonder if this becomes something you can't turn 'off', would it
