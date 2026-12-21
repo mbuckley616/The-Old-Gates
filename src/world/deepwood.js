@@ -170,6 +170,12 @@ export function brookAt(x, z) {
   const S = t * V.len - V.sLip;
   return { d, S, t, level: brookLevel(t) };
 }
+/* the basin under the fall (Session 3350): an oval in the bowl, `along` metres either way of `S` and `across` either way of
+   the line, its edge wandered by `wander`; how far out a place is, 1 at the water's edge. First guesses */
+export const POOL = { S: 17, along: 12.5, across: 11.5, wander: 0.13, deep: 1.4 };
+function poolR(x, z, d, S) {
+  return Math.hypot(d / POOL.across, (S - POOL.S) / POOL.along) * (1 + fbm(x * 0.07, z * 0.07, 2, 271) * POOL.wander);
+}
 function brookCarve(h, x, z) {
   const b = brookAt(x, z); if (!b) return h;
   const { d, S, t, level } = b, F = FALL, W = BROOK_W, V = brookLevels();
@@ -190,9 +196,13 @@ function brookCarve(h, x, z) {
     const rough = 1 + fbm(x * 0.09, z * 0.09, 2, 269) * 0.35;
     bed = level + 0.3 + o * wall * rough;
     if (d < w + 0.6) bed = Math.min(bed, level - W.deep * (1 - (d / (w + 0.6)) ** 2));
+    /* the basin (Session 3350; his note, 21 Dec: "add a pool/basin at the bottom of the waterfall"): the bowl's floor is
+       water from the back wall nearly to the gorge, its edge wandering, a chest-deep wade with a gravel beach between
+       it and the walls; deeper again where the fall comes down. Its level is the brook's (`FALL.pool`) */
+    const pr = poolR(x, z, d, S);
+    if (pr < 1.25) bed = Math.min(bed, pr < 1 ? level - POOL.deep * (1 - pr ** 2) ** 0.6 : level + 0.4 * (pr - 1) / 0.25);
     const r = Math.hypot(d, S - F.plunge);
     if (r < 10) bed = Math.min(bed, level - 2.4 * (1 - (r / 10) ** 2));   // the plunge pool
-    else if (r < 13) bed = Math.min(bed, level + 0.3 * (r - 10) / 3);
   }
   return 0.5 * (h + bed - Math.sqrt((h - bed) * (h - bed) + 1));
 }
@@ -238,7 +248,7 @@ function build(g, zone) {
   // the two stones at the pass's crest, as the vale has them (world/pass.js; Session 3337)
   Pass.stones(M, rng('pass-stones'), heightAt, zone, ORIGIN);
   sink(M);
-  seep(M); cairn(M, zone);
+  seep(M); cairn(M, zone); basin(M, zone);
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
   const smokes = [];
@@ -288,6 +298,40 @@ function cascade(smokes) {
   for (const q of [[0, 1, 3, 2.4], [-3, 0, 2, 1.8], [3, 0, 2, 1.8], [0, 5, 1.5, 2.6]]) smokes.push({ x: FALL.x + q[0], y: FALL.pool + 0.6, z: zLand + q[1], k: q[2], s: q[3], mist: true });
   smokes.push({ x: FALL.x, y: FALL.shelf + 1, z: FALL.lip + 5, k: 0.8, s: 1.2, mist: true });   // some drifts onto the shelf
   return m;
+}
+/* boulders round the basin's edge (Session 3350): fallen off the walls and rolled smooth, some half in the water, a gap
+   left where the brook goes out down the gorge and none under the fall; the big ones are solid */
+function basin(M, zone) {
+  const R = rng('dw-basin'), lip = FALL.lip;
+  M.at(0, 0, 0, 0);
+  for (let i = 0; i < 26; i++) {
+    const a = (i + R.range(-0.3, 0.3)) / 26 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+    if (ca > 0.82 || ca < -0.75) continue;                              // the outlet south, and the fall's foot north
+    // out along the ray from the basin's middle to where its edge lies, then a little past it or a little short
+    let k = 0.5; while (k < 1.6) { const d = Math.abs(sa) * POOL.across * k, S = POOL.S + ca * POOL.along * k; if (poolR(FALL.x + sa * POOL.across * k, lip + S, d, S) >= 1) break; k += 0.02; }
+    k *= R.range(0.97, 1.12);
+    const x = FALL.x + sa * POOL.across * k, z = lip + POOL.S + ca * POOL.along * k, s = R.range(0.5, 1.2) * (R() < 0.2 ? 1.9 : 1), y = Math.max(heightAt(x, z), FALL.pool - 0.5) - s * 0.12;
+    boulder(M, R, x, y, z, s);
+    if (s > 0.9) zone.circle(x, z, s * 0.85, y - 1, y + s * 0.95);
+  }
+}
+/* one boulder: an icosahedron pushed about by noise and squashed, as the land's strewn rocks are (render/flora.js,
+   `makeRock`), grey with moss on what faces up; the faces flat, which the rocks' own shading also is from a few metres */
+const ICO = new THREE.IcosahedronGeometry(1, 1).toNonIndexed().attributes.position.array;
+function boulder(M, R, x, y, z, s) {
+  const seed = Math.floor(R() * 1000), sq = [R.range(0.85, 1.35), R.range(0.55, 0.85), R.range(0.85, 1.35)], rot = R.range(0, 6.28), c = Math.cos(rot), n = Math.sin(rot);
+  const grey = R.pick([0x6c665e, 0x77716a, 0x625e57]), vs = [];
+  for (let i = 0; i < ICO.length; i += 3) {
+    const vx = ICO[i], vy = ICO[i + 1], vz = ICO[i + 2], d = (1 + fbm(vx * 1.3 + seed, vy * 1.3 + vz * 1.7, 2, seed) * 0.34) * s;
+    const ax = vx * d * sq[0], az = vz * d * sq[2];
+    vs.push([x + ax * c - az * n, y + vy * d * sq[1], z + ax * n + az * c]);
+  }
+  for (let i = 0; i < vs.length; i += 3) {
+    const [a, b, e] = [vs[i], vs[i + 1], vs[i + 2]], up = (a[1] + b[1] + e[1]) / 3 - y;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = e[0] - a[0], wy = e[1] - a[1], wz = e[2] - a[2];
+    const ny = uz * wx - ux * wz, nl = Math.hypot(uy * wz - uz * wy, ny, ux * wy - uy * wx) || 1;
+    M.ink(ny / nl > 0.8 && up > s * 0.25 ? 0x4f5d2e : grey, SURF.plain, 0.1).tri(a, b, e, 0.8 + 0.25 * Math.min(1, up / s + 0.5));
+  }
 }
 /* where the brook rises: water out from among mossy stones in a hollow of the upland, round and half sunk */
 function seep(M) {
