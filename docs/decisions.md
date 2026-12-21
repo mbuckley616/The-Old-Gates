@@ -4,14 +4,6 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Pending
 
-### Build the next area (the Deepwood road) from this map? (#2762, places, 2026-12-20)
-The region after the vale is drawn (Session 3326; `docs/regions/deepwood-road.md` and its map): west of the vale
-through the pass on its west road; Hearthwick and farmland in the south; a 90 m scarp; Droichead's bridge over An
-Dearg, Greywatch (the fort) and Thorngate; the Deepwood to the north, with the lesser gate under the Greenmeadow, a
-troll lair and the Standing Stones off the road; La Porte Grise on to Ironhaven. A: yes, as drawn (recommended:
-it uses the vale's west road as it is, and every name is the canon's). B: yes, with changes. C: redraw it (for
-example north of the vale, over the wall).
-
 ### What should Acrobatics give at 75 and 100? (#2766, systems, 2026-12-21)
 With the double jump and the air dash dropped (his A on #2760), the skill's top two rewards are open. Today both are
 about the roll: at 75 a slipped blow gives stamina back, at 100 a roll costs half. A: keep those two (recommended:
@@ -20,6 +12,17 @@ higher, at 100 a ledge is climbed for no stamina and twice as fast. C: one of ea
 the roll that saves a fall is much easier to time.
 
 ## Answered
+
+### Build the next area (the Deepwood road) from this map? (#2762, places, 2026-12-20)
+The region after the vale is drawn (Session 3326; `docs/regions/deepwood-road.md` and its map): west of the vale
+through the pass on its west road; Hearthwick and farmland in the south; a 90 m scarp; Droichead's bridge over An
+Dearg, Greywatch (the fort) and Thorngate; the Deepwood to the north, with the lesser gate under the Greenmeadow, a
+troll lair and the Standing Stones off the road; La Porte Grise on to Ironhaven. A: yes, as drawn (recommended:
+it uses the vale's west road as it is, and every name is the canon's). B: yes, with changes. C: redraw it (for
+example north of the vale, over the wall).
+**Michael:** A, *Yes, as drawn*, tapped on the control room, 21 Dec 2026 (00:07 UTC), with no note.
+Recorded, Session 3330 (the places builder). The region is built from `docs/regions/deepwood-road.md` and its map once
+regions are in the code (backlog 4.1, which is not this lane's); nothing of it is built before then.
 
 ### The wand too strong (2026-12-16, his note on the card `looks/3254-wand-laid`)
 **The question.** Does starting with a wand feel right? (Session 3254: a fourth thing laid on a new character.)

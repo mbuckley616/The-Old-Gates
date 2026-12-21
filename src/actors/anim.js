@@ -268,7 +268,8 @@ export class HumanAnim {
        the knees, a bow at the hip, a guard before a lowered face, a shot drawn from the crouch (his "weapons are held
        awkwardly while sneaking", 16 Dec 2026). Every place a hand is asked for below is still a standing body's; the
        shoulders' fall is added where the arms are solved */
-    this.sk = damp(this.sk, low ? 1 : 0, 10, dt);
+    this.ga = damp(this.ga || 0, mode === 'move' ? s.gather || 0 : 0, 7, dt);
+    this.sk = damp(this.sk, low || this.ga > 0.05 ? 1 : 0, 10, dt);
     const sw = (0.28 + 0.5 * run) * sat(v / 1.2);
     P.aR = Math.sin(ph) * sw; P.aL = -Math.sin(ph) * sw; P.eR = 0.32 + 1.05 * run + Math.max(0, Math.sin(ph)) * 0.3 * run; P.eL = 0.32 + 1.05 * run + Math.max(0, -Math.sin(ph)) * 0.3 * run;
     const breath = Math.sin(this.t * 1.6) * 0.012;
@@ -366,6 +367,29 @@ export class HumanAnim {
     /* its blow turned: for as long as the answer may be taken the weapon is thrown up and wide of the body, the other
        arm out for its balance, and it is rocked back with its chest bared (Session 3203). The look only */
     else if (s.open && mode === 'move') { P.rw = 1; P.rh.set(0.68, 1.4, 0.14); P.rd.set(0.55, 0.75, 0.35); P.lw = 0.85; P.lh.set(-0.52, 0.98, 0.04); P.twist = -0.4; P.lean -= 0.22; P.crouch += 0.1; snap = 20; }
+    /* gathering the great jump (actors/player.js, LEAP; `s.gather`, a tenth to one as the charge fills). Not a sneak's
+       crouch: the feet go wide and the hips sink deep with the back kept straight over them, the free arms are drawn
+       down and back past the hips, the head comes up to where the leap will go, and full, the body shivers with what it
+       holds. A hand with a weapon in it keeps it, low */
+    const ga = this.ga;
+    if (ga > 0.002) {
+      const full = (s.gather || 0) > 0.99 ? 1 : 0, sh = full * Math.sin(this.t * 41) * 0.035;
+      P.crouch += (0.16 + 0.22 * ga) * ga + Math.abs(sh) * 0.3; P.lean = lerp(P.lean, 0.3 + 0.1 * ga, ga); P.spread += 1.1 * ga; P.head += 0.32 * ga; P.bend += sh;
+      if (P.rw < 0.5) { P.aR = lerp(P.aR, -0.62, ga); P.eR = lerp(P.eR, 0.3, ga); }
+      if (P.lw < 0.5) { P.aL = lerp(P.aL, -0.62, ga); P.eL = lerp(P.eL, 0.3, ga); }
+      P.ab += 0.22 * ga;
+      if (P.rw >= 0.5) { P.rh.y -= 0.12 * ga; P.rh.x += 0.06 * ga; }
+    }
+    /* a great leap's landing: down on one knee's worth of crouch with the free hand to the ground, and up out of it in
+       half a second; less of it the faster the feet are going on */
+    if (mode === 'glide') this.leapt = 0;
+    if (this.leapt && mode !== 'air') { this.landK = this.leapt > 14 ? clamp((this.leapt - 14) / 16, 0.35, 1) : 0; this.leapt = 0; }
+    if (mode === 'air' && s.leap) this.leapt = Math.max(0, -(s.vy || 0));
+    if (this.landK > 0.002) {
+      const k = this.landK * smooth(0, 0.12, this.landK) * (1 - 0.6 * sat(v / 9));
+      if (mode === 'move') { P.crouch += 0.42 * k; P.lean += 0.55 * k; P.spread += 0.6 * k; P.head += 0.25 * k; if (!P.lw || P.lw < 0.5) { P.lw = k; P.lh.set(-0.28, 0.12, -0.42); } P.aR = lerp(P.aR, -0.4, k); P.ab += 0.35 * k; snap = 22; }
+      this.landK = Math.max(0, this.landK - dt / 0.55);
+    }
     if (mode === 'glide') {
       // lying on the air: the arms out to hold the cloak wide, the legs trailing, the head up to see the way. Nothing
       // of it is held dead still (his note of 9 Dec): the legs and the arms drift a little on the air, each at a slow
@@ -436,6 +460,19 @@ export class HumanAnim {
       const knee = smooth(0.18, 0.5, u), over = smooth(0.38, 0.58, u), late = smooth(0.62, 0.92, u);
       this.f0.set(0.12, lerp(-0.12, Math.max(y, 0) + 0.02, knee), lerp(ez + 0.12, Math.min(ez - 0.18, -0.12), over));
       this.f1.set(-0.11, lerp(-0.16 + 0.1 * press, Math.max(y, 0) + 0.02, late), lerp(Math.max(ez + 0.1, 0.12), Math.min(ez - 0.1, 0.02), late));
+    } else if (mode === 'air' && s.leap) {
+      /* the great jump in flight (LEAP): `s.leap` how great it was. Going up fast the body is long, the right arm
+         thrown up over the head and the left down and back, one leg trailing straight and the other knee drawn up, the
+         face up into it. Over the top the arms go wide and the knees come up a little; coming down, arms wide for the
+         balance, the legs together and bent under for the ground, the head down to find it */
+      const vy = s.vy || 0, rise = sat(vy / 16), fall = sat(-vy / 14), top = 1 - Math.max(rise, fall), T = this.t;
+      fw = 1; this.fspace = 1; snap = 7;
+      this.f0.set(0.1, lerp(lerp(-0.62, -0.66, fall), -0.86, rise), lerp(lerp(-0.12, -0.04, fall), 0.14, rise));
+      this.f1.set(-0.1, lerp(lerp(-0.7, -0.62, fall), -0.52, rise), lerp(lerp(0.02, -0.1, fall), -0.24, rise));
+      P.rw *= 0.15 * (1 - rise); P.lw = 0;
+      P.aR = lerp(lerp(0.5, 0.35, fall), 2.75, rise) + Math.sin(T * 1.7) * 0.05; P.aL = lerp(lerp(0.4, 0.35, fall), -0.55, rise) + Math.sin(T * 1.3 + 2) * 0.05;
+      P.ab = lerp(1.05 + 0.15 * fall, 0.3, rise); P.eR = lerp(0.45, 0.15, rise); P.eL = lerp(0.45, 0.25, rise);
+      P.lean = 0.06 + 0.12 * fall - 0.1 * rise; P.crouch = 0; P.head = 0.4 * rise - 0.45 * fall + 0.1 * top; P.twist = 0.12 * rise;
     } else if (mode === 'air') {
       const up = clamp((s.vy || 0) / 6, -1, 1); fw = 1; this.fspace = 0;
       this.f0.set(0.1, 0.2 + up * 0.14, -0.2 - up * 0.06); this.f1.set(-0.1, 0.08 + up * 0.1, 0.14);
