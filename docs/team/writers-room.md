@@ -2,8 +2,8 @@
 
 **A standing part of the team since 17 Dec 2026** (his words: "I'd like to cement the writers room we established
 earlier, and incorporate that into the control room"; Session 3286). Its prompt, its lane and what is still his to
-answer are in [writers.md](writers.md); its place on the control room is the *Story* tab. It meets three times a week
-(his B, 17 Dec 2026), and when he asks.
+answer are in [writers.md](writers.md); its place on the control room is the *Story* tab. It meets every day
+(his word, 21 Dec 2026; three times a week before that, his B of 17 Dec), and when he asks.
 
 What follows is the proposal as he read it (Session 3265, 16 Dec 2026), kept as written. Where it says "proposal",
 "nothing is switched on" or "by hand first", read it as the history of how the room came to be.
@@ -116,8 +116,8 @@ This is the "clear plan" part. Each step is one to three sessions and ends in so
 1. **The story so far, on one page.** What is fixed, what is open, what died with the old game. No new ideas.
 2. **The whole story in ten beats,** fitted to the eight regions and the plan's stages. Acts II and III, resized.
 3. **The main cast:** about a dozen people, the three companions among them (question C9, owed before stage 4).
-4. **A sheet per region, one region ahead of the builders.** Next is the Deepwood road and Hearthwick, then
-   Ironhaven. One page each: who lives there, what is wrong, the decision the region remembers, three to five side
+4. **A sheet per region, one region ahead of the builders.** Next is the Deepwood road and Hearthwick (session
+   5, 21 Dec 2026, run by hand: `docs/story/sessions/005-minutes.md`; with him), then Ironhaven. One page each: who lives there, what is wrong, the decision the region remembers, three to five side
    quests, the pictures it draws on.
 5. **Lines.** Once a sheet is approved, the dialogue for it is drafted.
 

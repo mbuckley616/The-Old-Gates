@@ -4,9 +4,10 @@
 earlier, and incorporate that into the control room" (`docs/decisions.md`; Session 3286). The five, how a session
 goes and what the room makes, in order, are in [writers-room.md](writers-room.md), which he approved on 16 Dec.
 
-**Scheduled three times a week** (his B on the card "The writers' room: when does it meet?", 17 Dec 2026, which
-linked this prompt): Monday, Wednesday and Friday at 1:40 pm, his time (America/Chicago), a fresh session each time,
-on the prompt below word for word. The routine is "Old Gates — writers' room" (`trig_01MKx3g21RYWxk4ajR4jSqvA`;
+**Scheduled every day** (his word in chat, 21 Dec 2026: "Yes to all three", when the writing was found to be
+what the builders wait on; `docs/decisions.md`): 1:40 pm, his time (America/Chicago), a fresh session each time,
+on the prompt below word for word. Before that it met on Monday, Wednesday and Friday (his B on the card "The
+writers' room: when does it meet?", 17 Dec 2026, which linked this prompt). The routine is "Old Gates — writers' room" (`trig_01MKx3g21RYWxk4ajR4jSqvA`;
 first run 18 Dec 2026). It was created without the Slack connector, which the session that made it could not hand
 on: until he adds Slack on the routine's page, a session cannot read the room or post there, and says so on its
 card. He may still ask for a session by hand at any time.

@@ -9,6 +9,10 @@ and text moves into them only at his word.
 - [the-crypt.md](the-crypt.md): where you wake after it, and a five-room tutorial there. His plan of record (approved 16 Dec 2026); being built.
 - [the-ten-beats.md](the-ten-beats.md): the whole story in ten beats, fitted to the eight regions. **Its shape approved
   (his A, "Out and home", 17 Dec 2026);** three things on it still need his leave.
+- [the-companions.md](the-companions.md): the three who travel with you. **The cast approved (his A, "Three who
+  are owed", 18 Dec 2026);** every name and line is a draft, and two things on it still need his leave.
+- [the-deepwood-road.md](the-deepwood-road.md): the second region's people, its decision and its side jobs. **A
+  proposal, with him** (session 5, 21 Dec 2026).
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
-  Session 2: the opening. Session 3: the ten beats. Session 4: the three companions (18 Dec 2026; with him, not
-  yet answered: card `decisions/writers-4`).
+  Session 2: the opening. Session 3: the ten beats. Session 4: the three companions (18 Dec 2026; his A, recorded
+  21 Dec). Session 5: the Deepwood road and Hearthwick (21 Dec 2026; with him: card `decisions/writers-5`).
