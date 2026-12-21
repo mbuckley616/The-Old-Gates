@@ -523,8 +523,10 @@ export const Play = {
         if (f.room === undefined) f.room = f.torch || f.zone !== 'vale' ? null : roomAt(f.x, f.z);
         fire = Math.max(fire, (1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9) * (f.torch ? 0.4 : f.room === here ? 1 : WALL));
       }
+      /* rain is heard as hard as it falls (render/weather.js), and the birds go quiet under it (Session 3338) */
+      const rain = out && G.weather ? clamp(G.weather.now.rain, 0, 1) : 0;
       if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
-      else G.sound.ambience({ wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: out ? night * 0.7 : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(vale ? placesHeard(p.pos.x, p.pos.z) : null) });
+      else G.sound.ambience({ rain, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : 0, night: out ? night * 0.7 : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(vale ? placesHeard(p.pos.x, p.pos.z) : null) });
     }
   },
   HALL,

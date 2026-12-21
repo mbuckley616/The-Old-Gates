@@ -20,13 +20,13 @@ const LOOKAHEAD = 0.2;                                   // seconds of music sch
 const MAX_DIST = 90;                                     // metres: a positioned sound further off is not played
 const TRIM = { sfx: 0.9, music: 0.85, ambience: 0.7 };   // a bus's gain when its volume setting is 1
 const BUS_KEYS = ['sfx', 'music', 'ambience'];
-const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'fire', 'falls', 'camp', 'gate'];
+const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'fire', 'falls', 'camp', 'gate', 'rain'];
 
 let ctx = null, master = null, reverb = null, NOISE = null, whistleWave = null, failed = false, warned = false;
 const bus = {}, cache = {}, voices = [], lastPlay = {};
 const vol = { master: 0.8, sfx: 0.9, music: 0.7, ambience: 0.8 };
 const ear = { x: 0, y: 0, z: 0, yaw: 0 };
-const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0, falls: 0, camp: 0, gate: 0 };
+const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0, falls: 0, camp: 0, gate: 0, rain: 0 };
 let moodWant = 'none';
 /* The hour, for the music (Session 3246; the list he passed on 15 Dec: "then music by the hour"): how much of each
    part of the day there is in it, 0 to 1. `night` is the sky's own, as the crickets and the birds have it, so the
@@ -49,7 +49,7 @@ let tap = null;
    you are near it, and while it stands open more comes in by the doorway, the crickets with it. And the room answers
    what sounds in it: `wet` of every effect, in an echo `secs` long. Every number here is a first guess */
 const ROOM = { shut: { level: 0.3, tone: 700 }, open: { level: 0.65, tone: 3600 }, wet: 3.5, secs: 0.5 };
-const OUTSIDE = ['wind', 'birds', 'river', 'night', 'falls', 'camp', 'gate'];
+const OUTSIDE = ['wind', 'birds', 'river', 'night', 'falls', 'camp', 'gate', 'rain'];
 const place = { room: 0, open: 0, sent: '' };
 let walls = null, thru = null, outSend = null, roomIn = null;
 function applyPlace() {
@@ -633,6 +633,13 @@ function buildRiver(root) {
   const band = biq('bandpass', 900, 1.4, root), babble = gainTo(0.35, band);
   return [rush, loopSrc(NOISE.white, babble, 0.8), lfo(0.21, 0.18, babble.gain), lfo(0.067, 260, band.frequency), lfo(0.13, 500, bed.frequency)];
 }
+/* Rain (Session 3338; owed since the weather of Session 3311): a steady hiss of drops in the air over the duller
+   patter of them on the ground, each swelling a little and not together, as a shower does. It is a bed of the open
+   air, so in a room it comes through the wall as its patter alone (ROOM), which is rain on a roof. */
+function buildRain(root) {
+  const hiss = biq('highpass', 3200, 0.4, gainTo(0.34, root)), patter = biq('bandpass', 1100, 0.5, gainTo(0.6, root)), low = biq('lowpass', 380, 0.4, gainTo(0.3, root));
+  return [loopSrc(NOISE.white, hiss, 1.1), loopSrc(NOISE.pink, patter, 0.9), loopSrc(NOISE.brown, low), lfo(0.13, 0.07, root.gain), lfo(0.19, 240, patter.frequency), lfo(0.31, 500, hiss.frequency)];
+}
 function buildNight(root) {
   if (!cache.crickets) cache.crickets = [cricketBuf(4300, 3, 0.022, 0.61), cricketBuf(4760, 2, 0.031, 0.97), cricketBuf(3900, 7, 0.048, 2.3)];
   const out = cache.crickets.map((buf, i) => loopSrc(buf, panTo([-0.5, 0.45, 0.05][i], gainTo([0.3, 0.22, 0.16][i], root))));
@@ -737,6 +744,8 @@ const AMB = {
   falls: { level: 0.17, wet: 0.2,  build: buildFalls },
   camp:  { level: 0.2,  wet: 0.05, build: buildCamp, event: slap, clock: 2 },
   gate:  { level: 0.055, wet: 0.5, build: buildGate },
+  /* a first guess, not yet heard by anyone: a downpour a little over the river on its bank and well under the falls */
+  rain:  { level: 0.11, wet: 0.08, build: buildRain },
 };
 
 function applyAmbience() {
@@ -1229,7 +1238,7 @@ export const Sound = {
   // Where the player's ears are, and which way they face: forward is (−sin yaw, −cos yaw) in x, z.
   listener(x, y, z, yaw) { ear.x = num(x, ear.x); ear.y = num(y, ear.y); ear.z = num(z, ear.z); ear.yaw = num(yaw, ear.yaw); },
 
-  // { wind, birds, river, night, cave, fire, falls, camp, gate }, each 0..1; a missing key is 0. Cheap to call every frame.
+  // { wind, birds, river, night, cave, fire, falls, camp, gate, rain }, each 0..1; a missing key is 0. Cheap to call every frame.
   ambience(mix) {
     safe(() => { for (const k of AMB_KEYS) ambWant[k] = clamp(num(mix && mix[k], 0), 0, 1); if (ctx) applyAmbience(); });
   },
