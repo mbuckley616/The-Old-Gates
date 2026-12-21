@@ -7,7 +7,7 @@
    and no water (water lies at y = 0, and this river runs at 120 m: a river at a height is owed). Every number is a
    first guess. Points are the map's own, [x, z], north -z; the square is the vale's size */
 import { lerp, smooth, gauss, fbm, ridged, spline } from '../core/util.js';
-import { heightAt, riverOf } from './land.js';
+import { heightAt, riverOf, VALE, HALF } from './land.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
 const BROOK = [[250, 30], [262, 120], [300, 230], [310, 330], [290, 420], [330, 560], [300, 760], [340, 1024]];
@@ -23,37 +23,46 @@ function along(line, x) {
 }
 /* the levels: the farmland, the upland at the scarp's lip and at the north edge, and how wide the scarp's face is */
 export const LEVEL = { low: 40, lip: 128, north: 233, face: [-60, 90], high: 150 };
+/* Where it lies in the world (Session 3333): its east edge 40 m inside the vale's west edge, with the vale's west road's
+   end (-1000, 30) on its own road's beginning. In that strip, `JOIN.same` wide, its land is the vale's land, the same
+   function asked at the same place, so that one who crosses stands where they stood; and for `JOIN.band` west of the
+   strip the vale's western hills come down into its own ground */
+const ORIGIN = [-2008, -330], JOIN = { same: 40, band: 170 };
 export const PLACES = {
-  pass: { x: 1024, z: 360 }, arrive: { x: 930, z: 369 },
+  pass: { x: 1024, z: 360 }, arrive: { x: 800, z: 382 },
   hearthwick: { x: 300, z: 380 }, meadow: { x: 460, z: 165 }, falls: { x: 250, z: 30 }, droichead: { x: -30, z: -200 },
   greywatch: { x: -310, z: -332 }, thorngate: { x: -170, z: -430 }, stones: { x: -520, z: -720 }, lair: { x: -700, z: -560 }, grise: { x: 620, z: -970 },
 };
 
-function raw(x, z) {
+/* `far`: asked for a neighbour's backdrop, coarsely: An Dearg's valley is left out, whose field would have to be worked
+   out for it (half a second at every start of the game, for a dip the backdrop's grid cannot show) */
+function raw(x, z, far) {
+  // east, it is the vale: its western hills from behind, and the pass through them
+  const join = smooth(HALF - JOIN.same - JOIN.band, HALF - JOIN.same, x);
+  if (join >= 1) return VALE.raw(x + ORIGIN[0], z + ORIGIN[1]);
   // the farmland, low and rolling
   const low = LEVEL.low + fbm(x * 0.0021, z * 0.0021, 4, 211) * 13 + fbm(x * 0.0075, z * 0.0075, 3, 213) * 5 + fbm(x * 0.03, z * 0.03, 2, 215) * 0.9;
   // the upland: from the scarp's lip it rises north through the wood, with An Dearg's valley across it
   const n = along(SCARP, x) + fbm(x * 0.006, z * 0.002, 2, 217) * 28 - z;   // metres north of the scarp's foot
   let up = LEVEL.lip + smooth(0, 1150, n) * (LEVEL.north - LEVEL.lip) + fbm(x * 0.0024, z * 0.0024, 4, 219) * 16 + fbm(x * 0.009, z * 0.009, 3, 221) * 5 + fbm(x * 0.04, z * 0.04, 2, 223) * 0.8;
-  up -= smooth(130, 24, riverOf(DEEPWOOD, x, z)) * 9;
+  if (!far) up -= smooth(130, 24, riverOf(DEEPWOOD, x, z)) * 9;
   // the scarp between them: about ninety metres in a hundred and fifty, steep to walk and nowhere a wall
   let h = lerp(low, up, smooth(LEVEL.face[0], LEVEL.face[1], n + fbm(x * 0.02, z * 0.02, 2, 225) * 10));
   // west, the mountains: a wall, and higher beyond the square
   const west = smooth(-830, -1020, x + fbm(z * 0.004, 5.5, 2, 227) * 50);
   if (west > 0) h += west * (70 + ridged(x * 0.003 + 3, z * 0.003, 5, 229) * 260) + smooth(-1024, -2600, x) * 220;
-  // east, the vale's western hills from behind, and the pass through them
-  const east = smooth(860, 1030, x - fbm(z * 0.004, 8.8, 2, 231) * 50) * (1 - 0.86 * gauss(z - PLACES.pass.z, 75));
-  if (east > 0) h += east * (30 + ridged(x * 0.003 + 9, z * 0.003, 5, 233) * 200);
   // south, low hills; north, past the square, the wood goes on rising
   const south = smooth(840, 1100, z + fbm(x * 0.004, 1.9, 2, 235) * 50);
   if (south > 0) h += south * (14 + ridged(x * 0.003, z * 0.003 + 4, 4, 237) * 70);
   h += smooth(-1000, -2200, z) * (40 + ridged(x * 0.0026, z * 0.0026, 4, 239) * 160);
-  return h;
+  return join > 0 ? lerp(h, VALE.raw(x + ORIGIN[0], z + ORIGIN[1]), join) : h;
 }
 
 // Where woods grow, 0..1: copses on the farmland, the scarp's face wooded, open wood to An Dearg and the close wood beyond
 function forest(x, z) {
-  const h = heightAt(x, z); if (h - LEVEL.high > 235) return 0;
+  const h = heightAt(x, z), join = smooth(HALF - JOIN.same - JOIN.band, HALF - JOIN.same, x);
+  if (join >= 1) return VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h);   // in the strip that is the vale's too, the vale's woods
+  if (h - LEVEL.high > 235) return 0;
   const n = along(SCARP, x) - z, deep = along(WOOD, x) + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z;   // metres north of the scarp's foot, and of the wood's edge
   let f = smooth(0.5, 0.7, fbm(x * 0.0058, z * 0.0058, 3, 241) * 0.5 + 0.5) * 0.75;
   f = Math.max(f * smooth(60, -40, n), smooth(-70, 10, n) * (0.5 + fbm(x * 0.012, z * 0.012, 2, 245) * 0.25));
@@ -62,13 +71,14 @@ function forest(x, z) {
   f *= 1 - smooth(190, 110, Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z));   // where Hearthwick will stand
   f *= 1 - smooth(110, 70, Math.hypot(x - PLACES.meadow.x, z - PLACES.meadow.z));           // the Greenmeadow
   f *= 1 - smooth(60, 30, Math.hypot(x - PLACES.droichead.x, z - PLACES.droichead.z));
-  return Math.min(1, Math.max(0, f));
+  f = Math.min(1, Math.max(0, f));
+  return join > 0 ? lerp(f, VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h), join) : f;
 }
 
 const ROADS = { main: spline(ROAD, 3) };
 export const DEEPWOOD = {
   /* the pass (Session 3332): out of the east edge onto the vale's west road */
-  ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 60, land: 30, spread: 30 }],
+  origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 }],
   id: 'deepwood', name: 'The Deepwood Road', raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { stroke }) { stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8); },

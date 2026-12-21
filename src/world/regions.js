@@ -9,6 +9,7 @@ import * as Land from './land.js';
 import { Zones, landZone } from './collide.js';
 import { landTextures } from '../render/shared.js';
 import { DEEPWOOD } from './deepwood.js';
+import { smooth } from '../core/util.js';
 
 export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD };
 /* the zones that are rooms, and the region each is entered from */
@@ -25,10 +26,11 @@ export function root(id) {
 }
 /* The way between two regions is walked (Session 3332). A region's `ways` are stretches of its edge that open on a
    neighbour: one who comes within `WAY.near` of the edge there is taken through, behind a fade (game/play.js,
-   `travel`), and stands `WAY.in` inside the neighbour's facing edge, as far along it as they were along this one, held
-   to the way's own width on that side, facing as they faced. The two sides of a way name each other. */
+   `travel`), and stands in the neighbour at the same place in the world, facing as they faced: the two overlap by a
+   strip (their `origin`s), wider than twice `near`, so the place they stand is inside the neighbour and short of its
+   own way back. The two sides of a way name each other. */
 /* (a body is held 8 m inside a region's square, actors/actor.js: `near` is more than that) */
-export const WAY = { near: 12, in: 26 };
+export const WAY = { near: 12 };
 const side = (w) => w.edge === 'w' || w.edge === 'e';
 export function wayAt(x, z) {
   const def = REGIONS[G.region]; if (!def || !def.ways) return null;
@@ -38,10 +40,31 @@ export function wayAt(x, z) {
   }
   return null;
 }
-/* where one who leaves by `w` from (x, z) stands in the neighbour: [x, z] */
+/* where one who leaves by `w` from (x, z) stands in the neighbour: the same place in the world, [x, z] in its own measure */
 export function landing(w, x, z) {
-  const a = w.land + Math.max(-w.spread, Math.min(w.spread, (side(w) ? z : x) - w.at)), d = Land.HALF - WAY.in;
-  return w.edge === 'w' ? [d, a] : w.edge === 'e' ? [-d, a] : w.edge === 'n' ? [a, d] : [a, -d];
+  const a = REGIONS[G.region].origin, b = REGIONS[w.to].origin, lim = Land.HALF - WAY.near - 2;
+  return [Math.max(-lim, Math.min(lim, x + a[0] - b[0])), Math.max(-lim, Math.min(lim, z + a[1] - b[1]))];
+}
+/* The neighbour shows in the distance (Session 3333). Beyond the loaded region's square the land that is drawn (the far
+   backdrop, render/terrain.js) is its neighbours' own, where their squares lie, and the region's own height carried on
+   everywhere else, the one fading into the other over `FAR.band` outside a neighbour's square. Where two regions
+   overlap their land is the same, so nothing steps at the edge.
+   A neighbour shows through a way and not over the wall beside it: within `FAR.clear` of a way's stretch of the edge
+   (measured along the edge) the land beyond is the neighbour's, and from `FAR.fade` on it is the region's own again.
+   The vale's own country west of its edge is a range of mountains a mile deep, which its skyline is composed on, and
+   the Deepwood road there is farmland: taking the neighbour everywhere took a snowfield off the vale's golden hour
+   (its fixed view). So the two do not agree beyond the window, and that is owed to whoever builds the neighbour */
+export const FAR = { band: 150, clear: 200, fade: 500 };
+export function farHeight(x, z) {
+  const R = Land.region(); let h = R.raw(x, z);
+  for (const id in REGIONS) {
+    const N = REGIONS[id]; if (N === R) continue;
+    let open = 0; for (const w of R.ways || []) if (w.to === id) open = Math.max(open, smooth(FAR.fade, FAR.clear, Math.abs((side(w) ? z : x) - w.at) - w.half));
+    if (!open) continue;
+    const nx = x + R.origin[0] - N.origin[0], nz = z + R.origin[1] - N.origin[1], inside = Math.min(Land.HALF - Math.abs(nx), Land.HALF - Math.abs(nz));
+    if (inside > -FAR.band) { const k = Math.min(1, (inside + FAR.band) / FAR.band); h += (N.raw(nx, nz, true) - h) * k * k * (3 - 2 * k) * open; }
+  }
+  return h;
 }
 /* Load a region in place of the one that is loaded: a second or two with nothing drawn, so behind a fade
    (game/play.js, `showZone`). Anyone with something of a region's own to put right listens for 'region' */

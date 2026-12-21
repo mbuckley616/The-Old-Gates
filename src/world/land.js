@@ -10,9 +10,10 @@
      high       how far up its hill country begins: metres added to the heights at which grass gives way to scrub, wood
                 to bare flank and rock to snow (0 in the vale, whose floor is at the sea's level)
      flora      its own rules for what is scattered on it (render/flora.js, `RULES`)
+     origin     where its middle lies in the world, [x, z], the vale's being [0, 0]: two regions that join overlap by a
+                strip in which their land is the same land (world/regions.js)
      ways       where it is walked out of into a neighbour (world/regions.js, `wayAt`): the edge ('w', 'e', 'n' or 's'),
-                `at` and `half`, the middle and half the width of the way along that edge; `to`, the neighbour; `land`,
-                where along the neighbour's facing edge `at` comes out, and `spread`, how far either side of it
+                `at` and `half`, the middle and half the width of the way along that edge, and `to`, the neighbour
    `use(def)` bakes one into the grids below, in place, and everything here then answers for that region: `heightAt`,
    `maskAt`, `forestAt`, `riverDist`. The vale's definition, `VALE`, is this file's, and what it bakes is to the bit
    what this file baked before there were regions. The named lists below (`PLACES`, `RIVER`, `ROADS`, `FIELDS`,
@@ -346,6 +347,7 @@ function buildMasks() {
   maskCanvas = c;
   maskData = g.getImageData(0, 0, MASK_N, MASK_N).data;
 }
+const PASS = [{ x: -996, z: 30 }, { x: -1008, z: 31.2 }, { x: -1030, z: 33.6 }];
 function valePaint(g, { X, Z, stroke, disc }) {
   // crops first (blue)
   for (const f of FIELDS) {
@@ -355,6 +357,8 @@ function valePaint(g, { X, Z, stroke, disc }) {
   }
   // roads (red): a soft shoulder and a worn core
   for (const k in ROADS) { stroke(ROADS[k], k === 'main' ? 6.5 : 5, '#700000', 2.2); stroke(ROADS[k], k === 'main' ? 3.4 : 2.6, '#900000', 0.8); }
+  // the west road's last of the vale, from where it ended to the edge, onto the Deepwood road's beginning (Session 3333)
+  stroke(PASS, 5, '#700000', 2.2); stroke(PASS, 2.6, '#900000', 0.8);
   // cobbles and trodden ground (green)
   disc(-40, 150, 17, '#00ff00', 3);
   stroke(ROADS.main.filter((p) => p.z > 84 && p.z < 214), 7, '#00c000', 2);
@@ -391,8 +395,8 @@ export function maskAt(x, z, ch) {
 
 // Where woods grow, 0..1. Trees are scattered from it, and the ground under them is shaded by it.
 export function forestAt(x, z) { return R.forest(x, z); }
-function valeForest(x, z) {
-  const h = heightAt(x, z);
+/* (`h`, the ground's height there, is handed in by a neighbour that asks while its own land is the one loaded) */
+function valeForest(x, z, h = heightAt(x, z)) {
   if (h < 0.9 || h > 235) return 0;
   let f = smooth(0.46, 0.66, fbm(x * 0.0058, z * 0.0058, 3, 77) * 0.5 + 0.5) * 0.85;
   f = Math.max(f, gauss(Math.hypot(x - 230, (z + 230) * 0.9), 150) * 1.25);      // the Greywood
@@ -427,7 +431,7 @@ function buildMaskB() {
 const ROOMS = [...HOUSES, ORATORY].filter((h) => h.room), VILLAGE = (x, z) => Math.hypot(x + 40, z - 150);
 export const VALE = {
   /* the west road's pass (Session 3332): out of the vale's west edge onto the Deepwood road, at its pass */
-  ways: [{ id: 'pass', to: 'deepwood', edge: 'w', at: 30, half: 100, land: 360, spread: 30 }],
+  origin: [0, 0], ways: [{ id: 'pass', to: 'deepwood', edge: 'w', at: 30, half: 100 }],
   id: 'vale', name: 'Ashenmoor Vale', raw: valeRaw, river: RIVER, roads: ROADS, fields: FIELDS, places: PLACES, forest: valeForest, paint: valePaint, holes: HOLES, high: 0,
   flora: {
     // no tree stands within 5 m of a house you can go into: its crown came through the roof into the room (the farmhouse's, Session 3303)
