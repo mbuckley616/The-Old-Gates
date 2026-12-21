@@ -7,7 +7,7 @@
    and no water (water lies at y = 0, and this river runs at 120 m: a river at a height is owed). Every number is a
    first guess. Points are the map's own, [x, z], north -z; the square is the vale's size */
 import { lerp, smooth, gauss, fbm, ridged, spline, rng } from '../core/util.js';
-import { heightAt, riverOf, VALE, HALF } from './land.js';
+import { heightAt, riverOf, riverTOf, VALE, HALF } from './land.js';
 import { Mesher, SURF } from './kit.js';
 import * as Pass from './pass.js';
 
@@ -47,7 +47,6 @@ function raw(x, z, far) {
   // the upland: from the scarp's lip it rises north through the wood, with An Dearg's valley across it
   const n = along(SCARP, x) + fbm(x * 0.006, z * 0.002, 2, 217) * 28 - z;   // metres north of the scarp's foot
   let up = LEVEL.lip + smooth(0, 1150, n) * (LEVEL.north - LEVEL.lip) + fbm(x * 0.0024, z * 0.0024, 4, 219) * 16 + fbm(x * 0.009, z * 0.009, 3, 221) * 5 + fbm(x * 0.04, z * 0.04, 2, 223) * 0.8;
-  if (!far) up -= smooth(130, 24, riverOf(DEEPWOOD, x, z)) * 9;
   // the scarp between them: about ninety metres in a hundred and fifty, steep to walk and nowhere a wall
   let h = lerp(low, up, smooth(LEVEL.face[0], LEVEL.face[1], n + fbm(x * 0.02, z * 0.02, 2, 225) * 10));
   // west, the mountains: a wall, and higher beyond the square
@@ -57,9 +56,60 @@ function raw(x, z, far) {
   const south = smooth(840, 1100, z + fbm(x * 0.004, 1.9, 2, 235) * 50);
   if (south > 0) h += south * (14 + ridged(x * 0.003, z * 0.003 + 4, 4, 237) * 70);
   h += smooth(-1000, -2200, z) * (40 + ridged(x * 0.0026, z * 0.0026, 4, 239) * 160);
+  // An Dearg's channel and its valley, cut down to the river's own level (below; Session 3340)
+  if (!far) h = carve(h, x, z);
   // the pass out of the vale, on this side's own ground too, so that the two agree across the strip (world/pass.js; Session 3337)
   h = Pass.cut(h, x + ORIGIN[0], z + ORIGIN[1]);
   return join > 0 ? lerp(h, VALE.raw(x + ORIGIN[0], z + ORIGIN[1]), join) : h;
+}
+
+/* An Dearg, water at a height (Session 3340; backlog 4.1, "water that lies above y = 0"). It rises from the rock at
+   the western mountains' foot and runs east across the upland, and at the far end it goes in under the vale's hills,
+   toward the plateau over the vale's falls (the map's "runs east toward the plateau above the falls"). Its level comes
+   down all the way: each point of its line is `below` under the lowest ground across it, as the land was before the
+   river, or `fall` a metre lower than the point upstream, whichever is lower; so where the upland rises east under it
+   the river has cut itself a valley, deepest at the end. The channel is `wide` either side of the middle and `deep` at
+   most, a wade and no swim (the rules ask `p.y < 0` for water; `waterAt` in world/land.js is what they would ask);
+   its banks rise `side` a metre, walkable, and at the spring and at the sink the rock stands `head` a metre over it.
+   Every number is a first guess */
+export const DEARG_W = { from: -850, to: 790, wide: 6, deep: 1.0, below: 3.5, fall: 0.004, side: 0.62, shelf: 3, head: 4, reach: 15 };
+let LV = null;
+function levels() {
+  if (LV) return LV;
+  const P = DEEPWOOD.river, W = DEARG_W, L = new Float32Array(P.length);
+  let i0 = P.findIndex((p) => p.x >= W.from), i1 = i0, lv = Infinity;
+  for (let i = i0; i < P.length && P[i].x <= W.to; i++) i1 = i;
+  for (let i = i0; i <= i1; i++) {
+    const p = P[i], q = P[Math.min(i + 1, P.length - 1)], o = P[Math.max(i - 1, 0)], tx = q.x - o.x, tz = q.z - o.z, tl = Math.hypot(tx, tz) || 1;
+    let g = Infinity;
+    for (let k = -W.reach; k <= W.reach; k += 7.5) g = Math.min(g, raw(p.x - (tz / tl) * k, p.z + (tx / tl) * k, true));
+    lv = i === i0 ? g - W.below : Math.min(g - W.below, lv - W.fall * (p.d - P[i - 1].d));
+    L[i] = lv;
+  }
+  for (let i = 0; i < i0; i++) L[i] = L[i0];
+  for (let i = i1 + 1; i < P.length; i++) L[i] = L[i1];
+  return (LV = { L, i0, i1, t0: P[i0].t, t1: P[i1].t, len: P.length_ });
+}
+/* the river's level at `t` along its line */
+export function deargLevel(t) {
+  const P = DEEPWOOD.river, { L } = levels();
+  let a = 0, b = P.length - 1;
+  if (t <= 0) return L[0]; if (t >= 1) return L[b];
+  while (b - a > 1) { const m = (a + b) >> 1; if (P[m].t <= t) a = m; else b = m; }
+  return lerp(L[a], L[b], (t - P[a].t) / (P[b].t - P[a].t || 1));
+}
+/* how far a place is from the water's middle, the spring's and the sink's rock counted steeper; and the level there */
+export function deargAt(x, z) {
+  const d = riverOf(DEEPWOOD, x, z); if (d > 95) return { e: 99, level: 0 };
+  const W = DEARG_W, V = levels(), t = riverTOf(DEEPWOOD, x, z), past = Math.max(0, V.t0 - t, t - V.t1) * V.len;
+  return { e: Math.hypot(d, past * W.head / W.side), level: deargLevel(Math.min(V.t1, Math.max(V.t0, t))) };
+}
+function carve(h, x, z) {
+  const { e, level } = deargAt(x, z); if (e > 94) return h;
+  /* wider and narrower along its length, with a shelf of gravel shallows before the bank rises */
+  const W = DEARG_W, w = W.wide * (0.95 + fbm(x * 0.011, z * 0.011, 2, 253) * 0.7), s = e - w;
+  const bed = s < 0 ? level - W.deep * (1 - (e / w) ** 2) : level + Math.min(s, W.shelf) * 0.12 + Math.max(0, s - W.shelf) * W.side * (1 + fbm(x * 0.05, z * 0.05, 2, 251) * 0.3);
+  return 0.5 * (h + bed - Math.sqrt((h - bed) * (h - bed) + 4));   // the lower of the two, softened
 }
 
 // Where woods grow, 0..1: copses on the farmland, the scarp's face wooded, open wood to An Dearg and the close wood beyond
@@ -76,6 +126,7 @@ function forest(x, z) {
   f *= 1 - smooth(110, 70, Math.hypot(x - PLACES.meadow.x, z - PLACES.meadow.z));           // the Greenmeadow
   f *= 1 - smooth(60, 30, Math.hypot(x - PLACES.droichead.x, z - PLACES.droichead.z));
   f *= 1 - Pass.bare(x + ORIGIN[0], z + ORIGIN[1]);
+  f *= smooth(DEARG_W.wide * 1.3 + 4, DEARG_W.wide * 1.3 + 11, deargAt(x, z).e);   // nothing grows in An Dearg or on its gravel
   f = Math.min(1, Math.max(0, f));
   return join > 0 ? lerp(f, VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h), join) : f;
 }
@@ -93,9 +144,29 @@ function build(g, zone) {
   M.ink(0x9a978c, SURF.stone, 0.08).box(0, 1.53, 0, 0.3, 0.06, 0.24).box(0, 1.63, 0, 0.2, 0.05, 0.16);
   // the two stones at the pass's crest, as the vale has them (world/pass.js; Session 3337)
   Pass.stones(M, rng('pass-stones'), heightAt, zone, ORIGIN);
+  sink(M);
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
   return { chests: [{ id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 }] };
+}
+/* where An Dearg goes in under the hills (Session 3340): a low black mouth in the rock at the water's end, ragged stone
+   round it. Found by walking on down the river's line from where its water ends to where the rock first stands up */
+function sink(M) {
+  const V = levels(), P = DEEPWOOD.river, a = P[V.i1 - 1], b = P[V.i1], l = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / l, tz = (b.z - a.z) / l, lv = V.L[V.i1];
+  let f = 0; while (f < 40 && heightAt(b.x + tx * f, b.z + tz * f) < lv + 0.5) f += 0.25;
+  const cx = b.x + tx * (f - 0.6), cz = b.z + tz * (f - 0.6), nx = -tz, nz = tx, R = rng('dearg-sink');
+  const pt = (u, v, o = 0) => [cx + nx * u - tx * o, lv + v, cz + nz * u - tz * o];   // across, up, and out from the rock
+  const HW = 5.2, HH = 4.6, K = 14, arc = (k, sc = 1) => { const a = Math.PI * k / K; return [Math.cos(a) * HW * sc, Math.sin(a) * HH * sc + (1 - sc) * 0.3]; };
+  M.at(0, 0, 0, 0); M.ink(0x070605, SURF.plain, 0.02);
+  for (let k = 0; k < K; k++) { const [u0, v0] = arc(k), [u1, v1] = arc(k + 1); M.tri(pt(0, -1.2), pt(u1, v1), pt(u0, v0), 0.4, 0.4, 0.4).tri(pt(0, -1.2), pt(u0, v0), pt(u1, v1), 0.4, 0.4, 0.4); }
+  M.quad(pt(-HW, -1.2), pt(HW, -1.2), pt(HW, 0), pt(-HW, 0), 0.4, 0.4, 0.4, 0.4).quad(pt(-HW, 0), pt(HW, 0), pt(HW, -1.2), pt(-HW, -1.2), 0.4, 0.4, 0.4, 0.4);
+  // the lip: rough blocks round the arch, standing a little out of the face
+  M.ink(0x77736b, SURF.stone, 0.12);
+  for (let k = 0; k <= K; k += 1 + (R() < 0.4 ? 1 : 0)) {
+    const [u, v] = arc(k, 1.1 + R() * 0.18), sz = 0.8 + R() * 1.3;
+    M.box(...pt(u + (R() - 0.5) * 0.8, v + 0.3 + (R() - 0.5) * 0.6, 0.1 + R() * 0.6), sz * (0.7 + R() * 0.5), sz * (0.5 + R() * 0.6), sz * 0.9, R() * 6.3);
+  }
+  return { x: cx, z: cz, y: lv };
 }
 const FOES = [{ id: 'dw-road:0', kind: 'wolf', x: 636, z: 388 }, { id: 'dw-road:1', kind: 'wolf', x: 644, z: 383 }];
 export const DEEPWOOD = {
@@ -103,7 +174,22 @@ export const DEEPWOOD = {
   origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 }],
   id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
-  paint(g, { stroke }) { stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8); },
+  paint(g, { stroke }) {
+    stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8);
+    // An Dearg's bed and its gravel margin (green: no grass, tree or strewn rock, and the ground drawn as stones and earth)
+    const V = levels(), bed = DEEPWOOD.river.slice(V.i0, V.i1 + 1);
+    g.lineCap = 'butt';   // square at the spring and the sink: a round end lay up the rock over each as a pale disc
+    stroke(bed, DEARG_W.wide * 2.6 + 8, '#003800', 3); stroke(bed, DEARG_W.wide * 2.2, '#007000', 1.5);
+    g.lineCap = 'round';
+  },
+  /* An Dearg's water, a ribbon along it at its level (render/water.js), on past the spring and the sink into their rock */
+  rivers() {
+    const V = levels(), P = DEEPWOOD.river, line = [];
+    for (let i = Math.max(0, V.i0 - 6); i <= Math.min(P.length - 1, V.i1 + 6); i++) line.push({ x: P[i].x, z: P[i].z, y: V.L[i] });
+    return [{ line, half: DEARG_W.wide * 1.7 + 14, speed: 1.1, shallow: 0x8a5a26, deep: 0x1c0f06 }];
+  },
+  /* where water lies: An Dearg's level near it, and none (below the sea) elsewhere */
+  water(x, z) { const a = deargAt(x, z); return a.e < DEARG_W.wide + 30 ? a.level : -1e9; },
   // the scarp's face is wooded, steep as it is
   flora: { scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };

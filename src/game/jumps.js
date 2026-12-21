@@ -275,6 +275,10 @@ export const JUMPS = {
   edge: { name: 'The edge of the map', what: 'The Deepwood road’s south edge, where no road leaves. Walk south, or leap and glide at it: a wind off the edge rises against you until you can make no way, and a line says so. Turn back and it drops.', hour: 10.5, zone: 'deepwood',
     say: 'The edge of the map lies south. Walk at it, or leap and glide.',
     at: [600, 934, Math.PI], setup() { leaper(200); S.c.glide = true; } },
+  /* water at a height (Session 3340): An Dearg, the Deepwood's river, where its road comes down to the water */
+  dearg: { name: 'An Dearg, the river at a height', what: 'The Deepwood road where it comes down to An Dearg, the river that runs east across the upland 120 m up, peat-brown and knee deep, in a valley it has cut. Upstream it rises from the foot of the western mountains; downstream it goes in under the hills toward the vale. Nothing is built here yet: no bridge, no Droichead.', hour: 10.5, zone: 'deepwood',
+    say: 'An Dearg. Hold jump to leap, hold it in the air to glide.',
+    at: [-20, -185, -0.3], setup() { leaper(200); S.c.glide = true; } },
   pass: { name: 'The pass out of the vale', what: 'The vale’s west road near the top of its pass, a defile between rock walls. Walk on west between the two standing stones at the crest: the screen goes dark for a moment and you come out on the Deepwood road, which is bare land so far. Turn round and walk back east and you are in the vale again.', hour: 10.5,
     say: 'Walk on west, out of the vale. Turn round to come back.',
     at: [-984, 31, Math.PI / 2], setup() { blooded(); } },
