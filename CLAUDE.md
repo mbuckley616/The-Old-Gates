@@ -291,6 +291,13 @@ to make them; a red suite or a lane's trouble stays off it. Who writes it (his t
   `team/<lane>.lastRun` (when, what it did in a line, what is next, the PR); a card for each thing under *Needs eyes*
   that only he can judge, with its jump link (`looks/<session>-<name>`, three a run at most); and a card for a PR it
   labelled `hold` (`merges/pr<number>`, with why).
+- **A card with a link is written when the link works, and not before** (Session 3349). He opens a card within minutes
+  of its arriving. So a `looks/` card is the last thing a run does: after its PR is marked ready, wait for the PR to
+  merge, then for the `github-pages` deployment of a commit that holds the merge to report success
+  (`gh api "repos/mbuckley616/the-old-gates/deployments?environment=github-pages&per_page=1"`, then its `/statuses`),
+  then ten minutes more where the link is a jump-in the run added. Only then the card, and the line of the Slack post
+  that asks him to look. A PR that has not merged in forty minutes, or whose `gate` is red, gets no card from this run:
+  the next run writes it, after its fix has landed.
 - **The critic, once a day,** fills in the rest: what `node tools/control-room/sync.mjs` prints (the build, the jump-ins,
   the stages), `meta/report` (its report in three lines), `meta/state`, a card for each blocker (`kind: 'blocker'`) and
   for any open question that has none, and at most three things worth his eyes. It records what is left as "Michael's
@@ -412,6 +419,10 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - Pages tells a browser to keep the site's files for ten minutes. A link to a jump-in that a session has just added
   shows *no jump called …* to anyone who had the game open in the ten minutes before its build went live: hand Michael
   a new jump-in's link ten minutes after the deployment reports success, not at it (Session 3333: `pass`).
+- A card on the control room reaches Michael the minute it is written, and a pull request takes about twenty more to
+  be the game he opens. Three cards written as a run ended (21 Dec 2026) gave him *no jump called …* twice, and a
+  *Not right* on a change that worked, because the build he tried it on did not have it yet. The rule is in "The
+  control room": the card comes after the deployment (Session 3349).
 - Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
   `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
 
