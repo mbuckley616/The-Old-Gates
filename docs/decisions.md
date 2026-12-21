@@ -17,6 +17,42 @@ and wading in water above sea level are the rules', owed to the systems builder 
 note now stands as his.
 **Michael:** *Looks right*, no note, on `looks/3351-brook-head` (20:10 UTC): the brook's spring stays as Session 3351
 built it.
+### The harbour on the vale's bay starts as a hamlet (local, 2026-12-21, in chat)
+Asked: a hamlet (four or five buildings and a handful of people) or a full town (six to eight buildings you can
+enter and about eight named people)? The hamlet was the recommendation.
+**Michael:** "Start with the hamlet"
+On backlog 1.14 and the writers' page. The jetty, the boats and the houses' shells are the builders' now; the name
+and the people are the writers' room's, the question after next.
+
+### The glide's tower is a new ruin; and a harbour on the vale's bay (local, 2026-12-21, in chat)
+Asked: is the glide tower a new ruin, or the outlaws' watchtower made much taller?
+**Michael:** "Make it a new ruin.
+
+Also, we have an entire bay/inlet in the first zone that we're hardly using. I feel like a small harbor town with a
+few boats, and some boats moving around that area would be good additions. That could present a good opportunity
+for super jumps / gliding as well."
+The tower is the places builder's to site and build (backlog 2.5). The harbour is on backlog 1.14: the jetty and
+the boats can be built now; its houses and people wait for how big he wants it, which he has been asked, and for a
+name and people from the writers' room, whose page has it as the question after next.
+
+### Something for the powers to do: the builders' rule, and the room's next question (local, 2026-12-21, in chat)
+**Michael:** "We also should think about other traversal opportunities / gameplay elements that these abilities can
+unlock that we can weave into the game. Do we have floating ships in the sky? Magical slabs of stone ruins that are
+floating & can be jumped on? Large chasms that can be cleared in a superjump or a glide?"
+He was told the game has none of the three today, and offered two things: a rule for the builders (every area has
+at least one spot that each power alone reaches, with a reward: chasms and broken bridges, rising air, stretches
+only the sprint makes), and the things that hang in the air as the writers' room's next question, since they change
+what the world is.
+**Michael:** "Yes, do both. Don't frame the sky ships to them as critical, just moreso that I'm after adding some
+flavor of verticality and wanting the player to have something to do with their powers.
+
+Honestly, even adding a large body of water like a lake that you'd otherwise have to swim across would be neat, as
+the jump/glide would a cool way to work around that / save time on traversal.
+
+Honestly, just having 1-2 rivers that are substantially wider and clearly bisect a region so that swimming becomes
+more common, but is comparatively a lot slower would be a great incentive."
+The rule, with his lake and his wider rivers, is on backlog 1.14 and in a region's bar (section 3). The question is
+in `docs/team/writers-room.md`, in his words. The room's prompt is unchanged.
 
 ### The order of the three powers, and a tall tower for the glide (local, 2026-12-21, in chat)
 Asked: since the air word's stone came second, the sprint and the glide would be had in one moment; together, or

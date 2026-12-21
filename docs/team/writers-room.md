@@ -121,21 +121,33 @@ This is the "clear plan" part. Each step is one to three sessions and ends in so
    quests, the pictures it draws on.
 5. **Lines.** Once a sheet is approved, the dialogue for it is drafted.
 
-**The next session's question, asked by him (20 Dec 2026; his words are in `docs/decisions.md`).** *Where do the
-glide and the great jump come from: do the gates give them, and how do they bring you nearer to Varek's power as
-you go?* It comes before the next thing in the order above. For the board:
-- **Fixed, and not the room's to change:** how they play. The glide runs on magicka, never climbs on its own and
-  drops you when the magicka is spent (backlog 2.5). The great jump is charged by holding, the magic spent in the
-  charge sets its height, and at its greatest it is 60 to 90 m (his "200-300 feet"). Both are magic, both begin
-  weak and grow all game, and both should "make you feel god-like, and bring you to feeling closer to Varek in
-  terms of power as you progress".
-- **His earlier answer, which he has now put in question himself:** the glide as two words together, Gaoth (air)
-  and Cloch (weight), each useful alone first, first got in the vale (8 Dec 2026). "Should they be tied to the
-  gates? I'm not sure exactly how it would mesh with the magic system." An option may keep the two words, tie
-  them to a gate, or replace them; say which it does.
-- **What an option must answer:** where and from whom or what each is first got; whether the vale's gate gives
-  one of them; what a later gate adds; how it sits beside words learnt from carvings and forms learnt from
-  teachers (backlog 2.4); and what the player has in the vale, where the first of them must be got.
+**The next session's question, asked by him (21 Dec 2026; his words are in `docs/decisions.md`).** *What is there
+in this world above the ground, for the three powers to reach: does anything hang in the air, and why?* It comes
+before the next thing in the order above. (The question he asked on 20 Dec, where the glide and the great jump
+come from, was session 6's and is answered: `docs/story/the-glide-and-the-great-jump.md`.) For the board:
+- **His words:** "We also should think about other traversal opportunities / gameplay elements that these abilities
+  can unlock that we can weave into the game. Do we have floating ships in the sky? Magical slabs of stone ruins
+  that are floating & can be jumped on? Large chasms that can be cleared in a superjump or a glide?" And, of how to
+  put it to the room: "Don't frame the sky ships to them as critical, just moreso that I'm after adding some flavor
+  of verticality and wanting the player to have something to do with their powers." Ships in the sky are one idea
+  among others. An option need not have them, and none is asked to argue for them.
+- **Fixed, and not the room's to change:** the three powers and their order (the magic sprint, the great jump, the
+  glide: the page above, with his changes of 21 Dec at its head), and how each plays (backlog 2.5 and 2.8). A glide
+  gains height only on rising air (his answer of 8 Dec).
+- **Already with the builders, needing no story:** chasms and broken bridges, rising air, stretches only the sprint
+  makes, a lake, wider rivers (backlog 1.14). The room does not argue these.
+- **What the game holds today:** nothing in the canon, the plan or the land hangs in the air. There is a real sea
+  and a ship of your own for a home (stage 7).
+- **What an option must answer:** what it is and why it is up there (a word, a gate, something broken); where the
+  first of it is met, and whether that is the vale; what a player does there with each power; what it costs to
+  build.
+- **Still open on that page, for a later session unless it falls out of this one:** where the first two stones
+  stand now that the sprint is first, what is carved on the third, what the tall tower was, and Pell's scene.
+
+**After it, also asked by him (21 Dec 2026):** a small harbour on the vale's bay, which nothing uses today ("a
+small harbor town with a few boats, and some boats moving around"). The builders make its jetty and its boats
+meanwhile. The room owes its name, who lives there and what is wrong there. Its size is his: "Start with the hamlet" (21 Dec
+2026): four or five buildings and a handful of people.
 
 The vale needs some of step 5 now: other ways through its quests, and villagers who remember what you did (backlog
 2.9, 2.10 and 3.4).
