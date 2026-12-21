@@ -23,6 +23,26 @@ export function root(id) {
   for (const t of G.flora.trees) z.circle(t.x, t.z, t.r, -1e9, t.y + 18);
   for (const r of G.flora.rockList) z.circle(r.x, r.z, r.r * 0.85, r.y - 2, r.top);
 }
+/* The way between two regions is walked (Session 3332). A region's `ways` are stretches of its edge that open on a
+   neighbour: one who comes within `WAY.near` of the edge there is taken through, behind a fade (game/play.js,
+   `travel`), and stands `WAY.in` inside the neighbour's facing edge, as far along it as they were along this one, held
+   to the way's own width on that side, facing as they faced. The two sides of a way name each other. */
+/* (a body is held 8 m inside a region's square, actors/actor.js: `near` is more than that) */
+export const WAY = { near: 12, in: 26 };
+const side = (w) => w.edge === 'w' || w.edge === 'e';
+export function wayAt(x, z) {
+  const def = REGIONS[G.region]; if (!def || !def.ways) return null;
+  for (const w of def.ways) {
+    const out = w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z;
+    if (out > Land.HALF - WAY.near && Math.abs((side(w) ? z : x) - w.at) < w.half) return w;
+  }
+  return null;
+}
+/* where one who leaves by `w` from (x, z) stands in the neighbour: [x, z] */
+export function landing(w, x, z) {
+  const a = w.land + Math.max(-w.spread, Math.min(w.spread, (side(w) ? z : x) - w.at)), d = Land.HALF - WAY.in;
+  return w.edge === 'w' ? [d, a] : w.edge === 'e' ? [-d, a] : w.edge === 'n' ? [a, d] : [a, -d];
+}
 /* Load a region in place of the one that is loaded: a second or two with nothing drawn, so behind a fade
    (game/play.js, `showZone`). Anyone with something of a region's own to put right listens for 'region' */
 export function loadRegion(id) {
