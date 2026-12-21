@@ -12,12 +12,25 @@ troll lair and the Standing Stones off the road; La Porte Grise on to Ironhaven.
 it uses the vale's west road as it is, and every name is the canon's). B: yes, with changes. C: redraw it (for
 example north of the vale, over the wall).
 
-### Do the double jump and the air dash stay, now there is a big jump? (#2760, systems, 2026-12-20)
-They were Acrobatics' rewards at 75 and 100 (backlog 2.8). His word: "Fair question. I don't know. Open to feedback."
-A: drop both (recommended: the leap goes higher and further than either and is steered in the air; Acrobatics gets
-two other rewards, brought to him as a short list). B: keep the air dash only, at 100. C: keep both as planned.
+### What should Acrobatics give at 75 and 100? (#2766, systems, 2026-12-21)
+With the double jump and the air dash dropped (his A on #2760), the skill's top two rewards are open. Today both are
+about the roll: at 75 a slipped blow gives stamina back, at 100 a roll costs half. A: keep those two (recommended:
+both reward rolling well, and nothing new is needed). B: make them about moving: at 75 falls hurt from a third
+higher, at 100 a ledge is climbed for no stamina and twice as fast. C: one of each: stamina back at 75, and at 100
+the roll that saves a fall is much easier to time.
 
 ## Answered
+
+### Do the double jump and the air dash stay, now there is a big jump? (#2760, systems, 2026-12-20)
+**The question.** They were Acrobatics' rewards at 75 and 100 (backlog 2.8). His word when the great jump was asked
+for: "Fair question. I don't know. Open to feedback." A: drop both (the systems builder's pick: the leap goes higher
+and further than either and is steered in the air). B: keep the air dash only, at 100. C: keep both as planned.
+**Michael:** A, *Drop both*, tapped on the control room, 21 Dec 2026 (00:05 UTC), with no note.
+Done from it, Session 3328: the double jump and the air dash are out of the plan (backlog 2.8 and its row in
+section 4). Acrobatics keeps the four rewards it has in the game today (a cheaper roll at 25, a longer slip at 50,
+stamina back for a slipped blow at 75, a roll at half cost at 100); whether its top two should be about moving
+instead is asked of him as #2766. With his A on #2759 the unprotected fall is gone too: the jump-in `leap-bare`
+and the rule behind it are taken out, and `leap` is the great jump's one jump-in.
 
 ### The sounds for the charge and the glide (2026-12-21, local; card `looks/3327-sounds`)
 **The question.** Do the charge and glide sounds feel right? (Session 3327: a soft hum that rises as the great jump

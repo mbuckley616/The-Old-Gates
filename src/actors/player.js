@@ -71,10 +71,10 @@ export const CROUCH = { pace: 1.9, cam: 0.34 };
    and three fifths of holding. A charge may be held full for as long as you like; what has been drawn is lost if a
    blow lands, the ground is left or another move is begun. With a direction held the leap is thrown that way, at up
    to `throw` m/s by how full it was, and in the air of a leap you steer: toward `air` m/s the way the stick points,
-   gathered at `steer` a second. Nothing of it grows with a level: only the pool it draws on does. How it is come down
-   from is not chosen (his answer of 20 Dec): `S.c.leap` is 'soft', a leap whose own fall does no harm, the feet lit
-   from the leap to the landing, or 'bare', a fall like any other, to be landed high or glided. No ordinary game sets
-   it: only a jump-in. First guesses, all */
+   gathered at `steer` a second. Nothing of it grows with a level: only the pool it draws on does. A leap's own fall
+   does no harm, and the feet are lit from the leap to the landing (his A on #2759, 20 Dec 2026; the other rule tried,
+   a fall like any other, is gone: Session 3328). `S.c.leap` says a character has it, and no ordinary game sets it:
+   only a jump-in. First guesses, all */
 export const LEAP = { tap: 0.16, rate: 50, most: 80, rise: 1, throw: 12, air: 16, steer: 1.8, light: [0.5, 1.1, 2.6] };
 const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's pull (Actor.physics has the same 24) */
 export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12 };
@@ -85,7 +85,7 @@ export class Player extends Actor {
     this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.mpT = -9; this.flasks = 3; this.flaskMax = 3;
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.sneak = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
-    this.canLeap = null; this.charge = -1; this.chargeT = 0; this.leaping = false; this.leapK = 0; this.rang = false;
+    this.canLeap = false; this.charge = -1; this.chargeT = 0; this.leaping = false; this.leapK = 0; this.rang = false;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -148,8 +148,8 @@ export class Player extends Actor {
     say('jump', this.pos); if (spent > 0) G.sound?.play('leap', { vol: 0.35 + 0.65 * k, pitch: 1.15 - 0.3 * k }); G.emit('jumped'); return true;
   }
   onLand(sp) {
-    /* a great leap ends where it comes down, and one that is 'soft' takes no harm from its own fall (LEAP) */
-    const soft = this.leaping && this.canLeap === 'soft'; this.leaping = false;
+    /* a great leap ends where it comes down, and takes no harm from its own fall (LEAP) */
+    const soft = this.leaping; this.leaping = false;
     /* into deep water (SWIM.soft): a splash, and nothing else */
     if (this.pos.y < -1 && Zones[this.zone] === Zones.vale && Zones.vale.ground(this.pos.x, this.pos.z) < -SWIM.soft) { this.rollAsk = -1; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
     if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
@@ -414,7 +414,7 @@ export class Player extends Actor {
     if (this.act && this.act.answer && this.act.def.hit && this.act.t < this.act.def.hit[1]) G.fx?.streak(this, dt);
     /* a stand-in for the enchanted feet (his words, 20 Dec 2026): a light at each from the leap to the landing where the
        leap's fall does no harm, and under the feet of anyone gathering one. How it looks is the places builder's */
-    if (G.fx && !G.noDraw && (this.charge > 0 || (this.leaping && this.canLeap === 'soft'))) { const k = this.leaping ? 1 : 0.3 + 0.7 * this.charge / LEAP.most; for (const f of ['footL', 'footR']) G.fx.wake(_a.setFromMatrixPosition(this.anim.b[f].matrixWorld), LEAP.light, k); }
+    if (G.fx && !G.noDraw && (this.charge > 0 || this.leaping)) { const k = this.leaping ? 1 : 0.3 + 0.7 * this.charge / LEAP.most; for (const f of ['footL', 'footR']) G.fx.wake(_a.setFromMatrixPosition(this.anim.b[f].matrixWorld), LEAP.light, k); }
     /* what is heard with them (his note of 20 Dec 2026; HELD in core/audio.js): a soft hum under a charge, rising as it
        fills, and one soft bell when it can take no more; and the air going by, under the glide and in a great leap */
     if (G.sound) {

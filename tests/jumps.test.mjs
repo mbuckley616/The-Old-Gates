@@ -210,21 +210,30 @@ try {
   t.check('a glider banks for as long as left or right is held, the camera coming round with it, and flies straight on letting go', bank.gliding && bank.first > 0.8 && bank.second > 1.1
     && bank.cam < 0.1 && bank.carried > 0 && bank.carried < 0.4 && bank.after < 0.02, JSON.stringify(bank));
   // the great jump is a prototype that only a jump-in grants (Session 3325; his words of 20 Dec 2026): a tap is the plain
-  // jump, a hold draws magicka and the magicka is the height, the leap is steered, and how it is come down from is one
-  // of two rules he has yet to choose between: its own fall does no harm ('leap'), or it kills like any fall ('leap-bare')
+  // jump, a hold draws magicka and the magicka is the height, the leap is steered, and its own fall does no harm (his A
+  // on #2759, 20 Dec; the jump-in where it killed is gone, Session 3328)
   const leap = await page.evaluate(() => {
     const I = G.Input, p = G.player;
     const go = (hold, fwd) => { const y0 = p.pos.y, z0 = p.pos.z, mp0 = p.mp; I.sim('jump', true); G.run(hold, 1 / 60); const charge = p.charge; if (fwd) I.sim('forward', true); I.sim('jump', false); let top = 0, n = 0, lit = false; G.run(2, 1 / 60); lit = p.leaping; while (!p.grounded && n++ < 900) { G.run(1, 1 / 60); top = Math.max(top, p.pos.y - y0); } I.sim('forward', false); return { charge, top, lit, spent: mp0 - p.mp, far: z0 - p.pos.z, up: p.pos.y - y0, hurt: p.hpMax - p.hp, dead: p.dead }; };
     G.jump('leap'); G.run(45, 1 / 30); const level = !p.steep && p.grounded;
     const tap = go(5); G.run(60, 1 / 60); const half = go(58); G.run(60, 1 / 60); p.mp = p.mpMax; const full = go(150, true);
-    G.jump('leap-bare'); G.run(45, 1 / 30); const glide = p.canGlide, bare = go(150);
     G.jump('crypt'); G.run(30, 1 / 30);
-    return { level, tap, half, full, glide, bare, plain: p.canLeap, errs: G.errs.length };
+    return { level, tap, half, full, gone: !G.jumps.includes('leap-bare'), plain: p.canLeap, errs: G.errs.length };
   });
   t.check('a tap is the plain jump, and a held one draws magicka and leaps by what it drew, to 80 m', leap.level && leap.tap.top > 1 && leap.tap.top < 1.5 && leap.tap.spent <= 0 && !leap.tap.lit
     && Math.abs(leap.half.charge - 40) < 2 && Math.abs(leap.half.top - 41) < 3 && leap.full.charge === 80 && Math.abs(leap.full.top - 81) < 2 && leap.full.lit, JSON.stringify(leap));
-  t.check('a leap is steered in the air, its own fall does no harm where the jump-in says so and kills where it does not, and no ordinary game has it', leap.full.far > 40 && leap.full.up > 40 && leap.full.hurt === 0 && leap.half.hurt === 0
-    && leap.glide && leap.bare.dead && leap.plain === null && leap.errs === 0, JSON.stringify(leap));
+  t.check('a leap is steered in the air, its own fall does no harm, and no ordinary game has it', leap.full.far > 40 && leap.full.up > 40 && leap.full.hurt === 0 && leap.half.hurt === 0
+    && leap.gone && leap.plain === false && leap.errs === 0, JSON.stringify(leap));
+
+  // a jump-in to a fight stands you where the fight comes (Session 3328; the critic, 19 and 20 Dec: at the watchtower
+  // nobody came in a minute): all five in the first frame, and one of them roused within five seconds of standing still
+  const tower = await page.evaluate(() => {
+    G.jump('watchtower'); G.run(10, 1 / 30); const p = G.player, fs = G.foes.filter((f) => f.id.startsWith('ruin:'));
+    const ahead = fs.filter((f) => { const dx = f.pos.x - p.pos.x, dz = f.pos.z - p.pos.z; return (-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / Math.hypot(dx, dz) > 0.8; }).length;
+    const near = Math.min(...fs.map((f) => f.dist(p))); let t = 0; while (t < 5 && fs.every((f) => f.ai === 'idle')) { G.run(6, 1 / 30); t += 0.2; }
+    const out = { n: fs.length, ahead, near: +near.toFixed(1), t: +t.toFixed(1), level: !p.steep, whole: p.hp === p.hpMax }; G.jump('crypt'); G.run(30, 1 / 30); return out;
+  });
+  t.check('the watchtower jump stands you before its five, and they have seen you within five seconds', tower.n === 5 && tower.ahead === 5 && tower.near > 10 && tower.t < 5 && tower.level, JSON.stringify(tower));
 
   // his second note of 9 Dec (Session 3185): the mouse banks a glider as the keys do. The view pushed to one side is a
   // turn held for as long as it is left there. It was caught up by the body in a quarter of a second, and the bank ended
