@@ -6,6 +6,24 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### More to do in the open land (local, 2026-12-21, in chat)
+**Michael:** "Also, can we spend some calories on adding more encounters / enemies into the overworld? It's pretty
+and serene but there's basically nothing to do in all of this open space. No reward for exploring. We just need more
+'stuff' in general."
+Counted that day: the vale's four square kilometres hold fourteen enemies outdoors in three spots, three deer and
+seven chests; the second region, two wolves and three chests. Taken as: both builders' first work, ahead of
+everything else open, until he says the land is full (backlog 1.14, which has the brief). The aim written there
+(something to fight, find or climb to within about 150 m of anywhere off the road, each with a reward) is the
+session's first guess and not his number.
+
+### Build a test companion? (local, 2026-12-21, in chat)
+**The question.** After his doubt about companions ("don't know how companions will feel in combat yet"): a rough
+stand-in soldier who fights beside you in the valley and draws enemies off you, behind a test link, who reappears
+beside you when you land from a glide or a big jump. "Want me to build that rough test companion next?"
+**Michael:** "Yes, build the test companion."
+A local session's, over a few sessions (backlog 4.8). It is a stand-in to be felt, with no line of talk and no
+place in the story yet.
+
 ### Eight small calls, in one list (local, 2026-12-21, in chat)
 **The question.** Eight things left open by the last week's sessions, sent as one list of quick picks. His answers,
 each in his words:
