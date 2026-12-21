@@ -3,6 +3,8 @@
 import { open, suite } from './lib/kit.mjs';
 
 const t = suite('saves'), game = await open(), page = game.page;
+/* a slow runner takes over Playwright's 30 s to load the game again (Session 3336: jumps' `goto` and smoke's `reload`, red on two runs in a day and green on the re-run) */
+page.setDefaultNavigationTimeout(120000);
 const ROWS = ['og2.save.c', 'og2.save.w', 'og2.save.kept.c', 'og2.save.kept.w'];
 const plant = (rows) => page.evaluate(([keys, r]) => { keys.forEach((k, i) => { if (r[i] === null || r[i] === undefined) localStorage.removeItem(k); else localStorage.setItem(k, r[i]); }); }, [ROWS, rows]);
 const stored = () => page.evaluate((keys) => keys.map((k) => localStorage.getItem(k)), ROWS);
