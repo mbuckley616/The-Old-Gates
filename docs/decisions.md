@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The glide's tower is a new ruin; and a harbour on the vale's bay (local, 2026-12-21, in chat)
+Asked: is the glide tower a new ruin, or the outlaws' watchtower made much taller?
+**Michael:** "Make it a new ruin.
+
+Also, we have an entire bay/inlet in the first zone that we're hardly using. I feel like a small harbor town with a
+few boats, and some boats moving around that area would be good additions. That could present a good opportunity
+for super jumps / gliding as well."
+The tower is the places builder's to site and build (backlog 2.5). The harbour is on backlog 1.14: the jetty and
+the boats can be built now; its houses and people wait for how big he wants it, which he has been asked, and for a
+name and people from the writers' room, whose page has it as the question after next.
+
 ### Something for the powers to do: the builders' rule, and the room's next question (local, 2026-12-21, in chat)
 **Michael:** "We also should think about other traversal opportunities / gameplay elements that these abilities can
 unlock that we can weave into the game. Do we have floating ships in the sky? Magical slabs of stone ruins that are
