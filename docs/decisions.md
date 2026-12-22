@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The far side of the pass, a pool to swim in, and the brook's spring (places, 2026-12-21, on the control room)
+**Michael:** *Not right* on `looks/3337-pass` (16:10 UTC): "Much better, but beyond the trigger zone that prompts
+travelling to the next zone, it looks like shit. We need to clean up the other side / complete the path beyond the
+trigger zone so it looks more immersive. It looks very unpolished as of now." Built in Session 3353: the road and the
+walls now go on past the stones before you cross, and on the far side the pass opens into a valley through foothills.
+**Michael:** *Not right* on `looks/3350-scarp-pool` (20:10 UTC): "Looks good, should be able to swim in the pool. Also
+want to check for consistency in how we do water in this zone vs the first zone." The pool's look stands. Swimming
+and wading in water above sea level are the rules', owed to the systems builder on backlog 4.1's line, where this
+note now stands as his.
+**Michael:** *Looks right*, no note, on `looks/3351-brook-head` (20:10 UTC): the brook's spring stays as Session 3351
+built it.
 ### The harbour on the vale's bay starts as a hamlet (local, 2026-12-21, in chat)
 Asked: a hamlet (four or five buildings and a handful of people) or a full town (six to eight buildings you can
 enter and about eight named people)? The hamlet was the recommendation.

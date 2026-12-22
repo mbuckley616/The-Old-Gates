@@ -32,7 +32,15 @@ export const LEVEL = { low: 40, lip: 128, north: 233, face: [-60, 90], high: 150
    end (-1000, 30) on its own road's beginning. In that strip, `JOIN.same` wide, its land is the vale's land, the same
    function asked at the same place, so that one who crosses stands where they stood; and for `JOIN.band` west of the
    strip the vale's western hills come down into its own ground */
-const ORIGIN = [-2008, -330], JOIN = { same: 40, band: 170 };
+const ORIGIN = [-2008, -330], JOIN = { same: 40, band: 170, wide: 330, reach: [200, 440] };
+/* how much of the vale's land there is at (x, z). About the pass the band is `JOIN.wide` wider (Session 3353): over
+   170 m the vale's western hills came down to the farmland as two bald knobs either side of the road, and from the
+   farmland the pass was a slot between them; over 500 they come down as foothills, which the pass's valley opens out
+   of (world/pass.js, `OPEN`). Away from the road, over `reach`, it is as it was */
+const joinAt = (x, z) => {
+  const band = JOIN.band + JOIN.wide * smooth(JOIN.reach[1], JOIN.reach[0], Math.abs(z - 360));
+  return smooth(HALF - JOIN.same - band, HALF - JOIN.same, x);
+};
 export const PLACES = {
   pass: { x: 1024, z: 360 }, arrive: { x: 800, z: 382 },
   hearthwick: { x: 300, z: 380 }, meadow: { x: 460, z: 165 }, falls: { x: 250, z: 30 }, droichead: { x: -30, z: -200 },
@@ -43,7 +51,7 @@ export const PLACES = {
    out for it (half a second at every start of the game, for a dip the backdrop's grid cannot show) */
 function raw(x, z, far) {
   // east, it is the vale: its western hills from behind, and the pass through them
-  const join = smooth(HALF - JOIN.same - JOIN.band, HALF - JOIN.same, x);
+  const join = joinAt(x, z);
   if (join >= 1) return VALE.raw(x + ORIGIN[0], z + ORIGIN[1]);
   // the farmland, low and rolling
   const low = LEVEL.low + fbm(x * 0.0021, z * 0.0021, 4, 211) * 13 + fbm(x * 0.0075, z * 0.0075, 3, 213) * 5 + fbm(x * 0.03, z * 0.03, 2, 215) * 0.9;
@@ -225,7 +233,7 @@ function brookBare(x, z) {
 
 // Where woods grow, 0..1: copses on the farmland, the scarp's face wooded, open wood to An Dearg and the close wood beyond
 function forest(x, z) {
-  const h = heightAt(x, z), join = smooth(HALF - JOIN.same - JOIN.band, HALF - JOIN.same, x);
+  const h = heightAt(x, z), join = joinAt(x, z);
   if (join >= 1) return VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h);   // in the strip that is the vale's too, the vale's woods
   if (h - LEVEL.high > 235) return 0;
   const n = along(SCARP, x) - z, deep = along(WOOD, x) + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z;   // metres north of the scarp's foot, and of the wood's edge
