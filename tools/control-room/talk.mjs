@@ -160,19 +160,22 @@ for (const id in K.talk) {
   }
   docs['talk/' + id] = { name: t.name, title: t.title, kind: 'game', order: order++, build: K.build, at: now, src: 'src/game/quests.js', starts: W.starts(t.root), nodes };
 }
-// The opening is not a conversation the game keeps as a tree: one voice says four lines, and what you do between them
-// (take a weapon, type a name, pick what you want) moves it on. It is laid out as one all the same, so that its words
-// can be read and changed in the same place.
+// The opening is not a conversation the game keeps as a tree: one voice says its lines (SAYS and WANTS in
+// src/game/opening.js), and what you do between them (type a name, take a weapon, say what you want) moves it on. It is
+// laid out as one all the same, so that its words can be read and changed in the same place.
 {
-  const o = K.opening, act = (label, to) => [{ label, to, when: '', does: [], act: true }];
+  const o = K.opening, act = (label, to) => [{ label, to, when: '', does: [], act: true }], one = (...lines) => [{ when: '', text: lines.join('\n\n') }];
   const nodes = {
-    laid: { say: [{ when: '', text: o.says.laid }], does: [], opts: act('(You choose how you look, then take one of the four weapons)', 'name') },
-    name: { say: [{ when: '', text: o.says.name }], does: [], opts: act('(You type your name)', 'want') },
-    want: { say: [{ when: '', text: o.says.want }], does: [], opts: o.wants.map(([, label]) => ({ label, to: 'go', when: '', does: ['The game remembers your answer'] })) },
-    go: { say: [{ when: '', text: o.says.go }], does: [], opts: act('(You step off the glass and wake in the crypt)', null) },
+    hello: { say: one(...o.says.hello, o.says.name), does: [], opts: act('(You type your name)', 'named') },
+    named: { say: one('[your name]…', ...o.says.named, o.says.laid), does: [], opts: act('(The four weapons rise out of the glass on their stands. You take one, and the others fade away)', 'chose') },
+    chose: { say: one(...o.says.chose), does: [], opts: act('(A brief pause)', 'want') },
+    want: { say: one(o.says.want), does: [], opts: o.wants.map(([id, label]) => ({ label, to: 'want_' + id, when: '', does: ['The game remembers your answer'] })) },
+    go: { say: one(o.says.go), does: [], opts: act('(You step off the glass and wake in the crypt)', null) },
   };
-  docs['talk/opening'] = { name: 'The voice on the glass', title: 'The opening, before the crypt', kind: 'game', order: -1, build: K.build, at: now, src: 'src/game/opening.js', starts: [{ when: '', to: 'laid' }], nodes };
-  lines += 4; choices += 7; order++;
+  for (const [id, , reply] of o.wants) nodes['want_' + id] = { say: one(reply), does: [], opts: act('(A brief pause)', 'go') };
+  docs['talk/opening'] = { name: 'The voice on the glass', title: 'The opening, before the crypt', kind: 'game', order: -1, build: K.build, at: now, src: 'src/game/opening.js', starts: [{ when: '', to: 'hello' }], nodes };
+  for (const n of Object.values(nodes)) { lines += n.say.length; choices += n.opts.length; }
+  order++;
 }
 docs['meta/talk'] = { at: now, build: K.build, people: order, lines, choices };
 for (const u of unknown) console.error('not put into words: ' + u);
