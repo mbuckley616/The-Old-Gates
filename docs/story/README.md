@@ -15,7 +15,9 @@ and text moves into them only at his word.
   (his A, "The stable is full", 21 Dec 2026);** names and lines are drafts, and two things on it need his leave.
 - [the-glide-and-the-great-jump.md](the-glide-and-the-great-jump.md): where the two powers come from, and whether
   the gates give them. **Approved (his A, "after the dungeon, two stones", 21 Dec 2026);** names and lines are drafts. Changed by him the same evening: three stones, the magic sprint first (the air word alone), the great jump second, the glide third from a stone at the top of a tall ruined tower; where the first two stand is open.
+- [the-old-road.md](the-old-road.md): what hangs in the air for the three powers to reach: a stretch of an old road
+  left standing over the vale's bay, and one in every region. **A proposal (session 7, 22 Dec 2026); with him.**
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
   Session 2: the opening. Session 3: the ten beats. Session 4: the three companions (18 Dec 2026; his A, recorded
   21 Dec). Session 5: the Deepwood road and Hearthwick (21 Dec 2026; his A that day). Session 6: where the glide and the great jump come from (21 Dec 2026;
-  his A that day).
+  his A that day). Session 7: what hangs in the air (22 Dec 2026; with him).
