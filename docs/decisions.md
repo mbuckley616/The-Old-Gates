@@ -6,6 +6,18 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A bigger, more dangerous animal in the wild; outlaws on the roads stay (systems, 2026-12-21, on the control room)
+**Michael:** *Not right* on `looks/3347-packs` (20:12 UTC): "Feels less empty, but I think we need to add a few more
+unique creatures other than outlaws and wolves. Don't we have a few predatory animals we designed from the concept
+art for the gatelands? Hell, even just a bear would be cool. I want something larger that should make the player go
+'whoa' when they see it in the wild, and it should clearly be dangerous."
+The packs stand. A large predator is owed on backlog 1.14: its body first, the places builder's, drawn from the
+fauna sheets (OG-009, OG-040) and shown to him as 1.11's kinds were; then its fight, its loot and where it roams,
+the systems builder's. Recorded in Session 3355; nothing of it is built yet.
+**Michael:** *Looks right*, no note, on `looks/3347-road-band` (20:08 UTC): the two bands of outlaws that walk a
+road stay as Session 3347 placed them.
+His note on the scarp pool (below, "should be able to swim in the pool"): built, Session 3355.
+
 ### The tower first (local, 2026-12-22, in chat)
 **Michael:** "Run the places builder now so I can see the tower"
 A local session cannot start his places routine (only he can run a routine he made), so the tower is marked on

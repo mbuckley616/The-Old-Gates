@@ -2,6 +2,7 @@
 // Anything with a body that can strike and be struck: where it stands, how it moves over the land, the move it is in.
 import { G, say } from '../game/ctx.js';
 import { Zones } from '../world/collide.js';
+import { waterAt } from '../world/land.js';
 import { clamp, damp } from '../core/util.js';
 
 const V3 = THREE.Vector3;
@@ -41,7 +42,7 @@ export class Actor {
     this.hpMax = this.hp = o.hp || 50; this.postMax = o.posture || 40; this.post = 0; this.postT = -9;
     this.power = o.power || 10; this.armor = o.armor || 0; this.poise = o.poise || 0;
     this.mode = 'move'; this.u = 0; this.mt = 0; this.grounded = true; this.airT = 0; this.dead = false; this.iframe = false; this.block = false; this.parryT = -9; this.openT = -9; this.reelT = -9;
-    this.armed = false; this.act = null; this.swingN = 0; this.flash = 0; this.wet = 0; this.fallDir = 1; this.steep = false; this.scale = o.scale || 1; this.sink = 0;
+    this.armed = false; this.act = null; this.swingN = 0; this.flash = 0; this.wet = 0; this.waterY = 0; this.fallDir = 1; this.steep = false; this.scale = o.scale || 1; this.sink = 0;
     this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 };
   }
   get fx() { return -Math.sin(this.yaw); }
@@ -82,8 +83,11 @@ export class Actor {
     /* in a place cut out of rock (the crypt) a body shoved into a wall, by another body or a blow, is put back where it
        last stood clear: its ground there would be the rock's top, forty metres up */
     if (z.solid !== undefined) { if (z.ground(p.x, p.z) >= z.solid) { if (this.clearAt && this.clearAt.zone === z) { p.x = this.clearAt.x; p.z = this.clearAt.z; } } else { const c = this.clearAt || (this.clearAt = {}); c.x = p.x; c.z = p.z; c.zone = z; } }
-    // deep water bears a body up at the chest: nobody sinks, and nobody falls through it
-    let g = z.groundAt(p.x, p.z, p.y); if (z.open && g < -1.25) g = -1.25;
+    /* deep water bears a body up at the chest: nobody sinks, and nobody falls through it. The water's top is the sea's,
+       y 0, or a river's or a pool's that lies at a height (`waterAt`, world/land.js; Session 3355: his note of 21 Dec
+       on the pool under the scarp falls, "should be able to swim in the pool"); `waterY` is that level where the body is */
+    const w = z.open ? waterAt(p.x, p.z) : 0; this.waterY = w;
+    let g = z.groundAt(p.x, p.z, p.y); if (z.open && g < w - 1.25) g = w - 1.25;
     if (this.grounded) {
       if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = damp(p.y, g, 40, dt); if (Math.abs(p.y - g) < 0.002 || p.y < g) p.y = g; }
       this.vel.y = 0;
@@ -95,9 +99,9 @@ export class Actor {
       p.y += this.vel.y * dt;
       if (p.y <= g && this.vel.y <= 0) { const sp = -this.vel.y; p.y = g; this.grounded = true; this.vel.y = 0; this.onLand(sp); }
     }
-    this.wet = z.open && p.y < 0 ? -p.y : 0;
-    if (this.wet > 1.25) { p.y = -1.25; this.wet = 1.25; }
-    const f = this.grounded && z.land && z.solid === undefined && p.y > 0.05 ? steepAt(z, p.x, p.z, p.y) : null;
+    this.wet = z.open && p.y < w ? w - p.y : 0;
+    if (this.wet > 1.25) { p.y = w - 1.25; this.wet = 1.25; }
+    const f = this.grounded && z.land && z.solid === undefined && p.y > w + 0.05 ? steepAt(z, p.x, p.z, p.y) : null;
     this.steep = !!f; if (f) { const dn = this.downhill || (this.downhill = { x: 0, z: 0 }); dn.x = f.x; dn.z = f.z; }
   }
   onLand() {}

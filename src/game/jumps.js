@@ -316,6 +316,11 @@ export const JUMPS = {
   'scarp-falls': { name: 'The brook’s fall off the scarp', what: 'The Deepwood road’s brook, where it falls about 70 m off the scarp above Hearthwick into a pool, in a gorge it has cut. Behind the water, part way up the back wall, is a shelf with a chest on it: nothing walks up there. Glide down onto it from the rim, or charge the great jump from beside the pool.', hour: 10.5, zone: 'deepwood',
     say: 'The shelf behind the fall. Hold jump to leap, hold it in the air to glide.',
     at: [244, 8, 0.1], setup() { leaper(200); S.c.glide = true; } },
+  /* water at a height, swum (Session 3355; his note of 21 Dec, "should be able to swim in the pool"): the gravel at the
+     pool's south end, facing the fall */
+  pool: { name: 'The pool under the scarp falls, to swim', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Walk in: the pool is waded at its edge and swum in its middle, and deepest where the fall lands. The river further north (An Dearg) is knee to chest deep and waded.', hour: 10.5, zone: 'deepwood',
+    say: 'Walk in and swim. Hold sprint to swim harder.',
+    at: [255.5, -2.5, 0.35], setup() { leaper(200); S.c.glide = true; } },
   /* the brook's head (Session 3351): the spring it rises from, on the upland south of An Dearg */
   'brook-head': { name: 'Where the Deepwood brook rises', what: 'The upland of the Deepwood road, a little south of An Dearg, below where the brook that falls off the scarp rises: water out of a spring in a hollow of the slope, stones round it. Downstream, south, it runs to the scarp’s lip and over.', hour: 10.5, zone: 'deepwood',
     say: 'The brook’s spring. Hold jump to leap, hold it in the air to glide.',
