@@ -162,6 +162,15 @@ ${HOLE}
 #endif
   vec4 mB = vec4(smoothstep(0.45, 0.62, texture2D(noiseTex, vWPos.xz * 0.0009).g) * smoothstep(230.0, 150.0, vWPos.y - uHigh) * smoothstep(1.0, 6.0, vWPos.y), 0.0, 0.0, 0.0);
   vec3 nKind = nrmW;
+#ifdef WIN
+  /* the window is lit and shaded by the near ground's rule (below), or where the two meet on a wall the window's half drew
+     as a paler panel set into the rock (his *Not right* on the pass, 22 Dec 2026: "a clear break in one zone vs the
+     other"; Session 3369) */
+  vec3 nFlat = normalize(cross(dFdx(vWPos), dFdy(vWPos))); nFlat *= sign(nFlat.y + 1e-5);
+  float sheer = smoothstep(0.45, 0.62, 1.0 - nFlat.y) * smoothstep(0.08, 0.28, nrmW.y - nFlat.y) * smoothstep(230.0, 150.0, length(vWPos - cameraPosition));
+  nKind = normalize(mix(nrmW, nFlat, sheer));
+  nrmW = normalize(mix(nrmW, nFlat, sheer * 0.5));
+#endif
 #else
   vec2 nq = texture2D(normalTex, landUV(vWPos.xz)).rg * 2.0 - 1.0;
   vec3 nrmW = vec3(nq.x, sqrt(max(1.0 - dot(nq, nq), 0.0)), nq.y);
@@ -287,7 +296,7 @@ function chunkGeo(cx, cz, lod) {
    to the other out where the haze is. No grass and no trees on it yet. It is shown only within `WIN.near` of the way,
    with the backdrop sunk under it then and whole otherwise: from the village it drew the pass's walls in a gap of the
    golden hour's skyline, which is composed (its fixed view). First guesses, all of them */
-const WIN = { along: 380, out: 900, da: 5, n: 120, rim: 150, sink: 150, drop: 8, near: 450 };
+const WIN = { along: 380, out: 900, da: 2, n: 120, rim: 150, sink: 150, drop: 8, near: 450, lap: 2, under: 3 };
 const outOf = (w, x, z) => (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z) - Land.HALF;
 const alongOf = (w, x, z) => (w.edge === 'w' || w.edge === 'e' ? z : x) - w.at;
 function underWindow(x, z) {
@@ -313,19 +322,23 @@ function segDist(x, z, s) {
   return Math.hypot(x - s[0] - ex * t, z - s[1] - ez * t);
 }
 function winGeo(w) {
-  const na = Math.round((WIN.along * 2) / WIN.da), no = WIN.n, wa = na + 1, wo = no + 1;
+  const na = Math.round((WIN.along * 2) / WIN.da), no = WIN.n + 1, wa = na + 1, wo = no + 1;
   const pos = new Float32Array(wa * wo * 3), worn = new Float32Array(wa * wo), idx = [];
   const sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1, side = w.edge === 'w' || w.edge === 'e';
   // the roads near enough to matter, for the worn ground
   const segs = roadsOf(w).filter((g) => { const mx = (g[0] + g[2]) / 2, mz = (g[1] + g[3]) / 2; const s = outOf(w, mx, mz), a = Math.abs(alongOf(w, mx, mz)); return s > -20 && s < WIN.out + 20 && a < WIN.along + 20; });
   for (let j = 0; j < wo; j++) {
-    const s = WIN.out * Math.pow(j / no, 1.6);
+    // the first row lies under the near ground's edge, `WIN.lap` inside it and `WIN.under` down, and the second is that
+    // edge to the centimetre: the two grids met at the edge on rows of different steps (5 m against 2), and where they
+    // parted the sky showed through the pass's floor and walls (his *Not right* on the pass, 22 Dec 2026; Session 3369)
+    const s = j === 0 ? -WIN.lap : WIN.out * Math.pow((j - 1) / (no - 1), 1.6);
     for (let i = 0; i < wa; i++) {
       const a = -WIN.along + i * WIN.da, k = j * wa + i;
       const x = side ? sd * (Land.HALF + s) : w.at + a, z = side ? w.at + a : sd * (Land.HALF + s);
       // its rim goes down under the backdrop
       const rim = Math.max(smooth(WIN.out - WIN.rim, WIN.out, s), smooth(WIN.along - WIN.rim, WIN.along, Math.abs(a)));
-      pos[k * 3] = x; pos[k * 3 + 1] = farHeight(x, z) - rim * WIN.drop; pos[k * 3 + 2] = z;
+      const y = j === 0 ? Land.heightAt(x, z) - WIN.under : j === 1 ? Land.heightAt(x, z) : farHeight(x, z);
+      pos[k * 3] = x; pos[k * 3 + 1] = y - rim * WIN.drop; pos[k * 3 + 2] = z;
       let d = 1e9; for (const g of segs) d = Math.min(d, segDist(x, z, g));
       worn[k] = Math.max(0.44 * smooth(4.4, 2.1, d), 0.56 * smooth(2.1, 1.3, d));
     }
@@ -337,7 +350,10 @@ function winGeo(w) {
   g.setIndex(idx);
   g.computeVertexNormals();
   // the grid runs along the edge one way or the other by which edge it is, so its winding does too: the ground faces up
-  const nr = g.attributes.normal.array; if (nr[1] < 0) for (let i = 0; i < nr.length; i++) nr[i] = -nr[i];
+  const nr = g.attributes.normal.array; if (nr[wa * 3 + 1] < 0) for (let i = 0; i < nr.length; i++) nr[i] = -nr[i];
+  // the edge and the row under it take the normals of the ground beyond: lit by the lap's slope, the edge drew as a pale
+  // line across the road
+  for (let i = 0; i < wa * 3; i++) nr[i] = nr[wa * 3 + i] = nr[wa * 6 + i];
   return g;
 }
 
