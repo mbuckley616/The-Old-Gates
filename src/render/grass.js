@@ -31,6 +31,9 @@ float n2 = texture2D(noiseTex, wxz * 0.017).g;
 float n3 = texture2D(noiseTex, wxz * 0.11).b;
 float dist = length(rel);
 float ok = smoothstep(0.5 * uGS, 0.34 * uGS, dist) * smoothstep(uGInner * 0.6, uGInner, dist + 0.001);
+// none past the loaded region's edge, where the land is another's and the height read here is the edge's own: the blades
+// stood on in the air over the far side of the pass where its valley went down (his *Not right*, 22 Dec 2026; Session 3369)
+ok *= smoothstep(1023.0, 1006.0, max(abs(wxz.x), abs(wxz.y)));
 ok *= smoothstep(0.5, 0.22, mA.r + mA.g * 1.4 + (aCell.w - 0.5) * 0.3);
 ok *= smoothstep(0.76, 0.88, ny) * smoothstep(0.35, 1.1, gh) * smoothstep(215.0, 150.0, gh - uHigh);
 ok *= 1.0 - mB.r * 0.55 * step(0.35, aCell.z);
