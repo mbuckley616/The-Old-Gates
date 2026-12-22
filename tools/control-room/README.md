@@ -70,7 +70,7 @@ a local session.
 | `merges/pr<number>` | the lane that holds it | `status` ready, `kind` (hold, pipeline), `pr`, `sha` (a pipeline one: the commit he approves), `title`, `why`, `more`, `url`, `links`, `asked` |
 | `looks/<session>-<name>` | the lane that built it; the critic, three at most | `status` new, `from`, `session`, `at`, `title`, `what`, `try`, `ask`, `more`, `url`, `open` (the link's words), `links` |
 | `notes/<id>` | the page | `text`, `at`, `status` new, `from` |
-| `talk/<id>`, `meta/talk` | whoever changed talk, from `talk.mjs`, each written whole | one talker (or the opening's voice): `name`, `title`, `kind` (game; `draft` is kept for a writers' draft, not yet used), `order`, `build`, `at`, `src`, `starts` (`when`, `to`: which line opens, by where the player is), `nodes` (`<node>`: `say` (`when`, `text`: one row a version of the line), `does`, `opts` (`label`, `to`, `when`, `does`, `act` for a thing done and not said)). `meta/talk`: `at`, `build`, `people`, `lines`, `choices` |
+| `talk/<id>`, `meta/talk` | whoever changed talk, from `talk.mjs`, each written whole | one talker (or the opening's voice): `name`, `title`, `kind` (game, or `draft` for one not in the game: below), `order`, `build`, `at`, `src`, `starts` (`when`, `to`: which line opens, by where the player is), `nodes` (`<node>`: `say` (`when`, `text`: one row a version of the line), `does`, `opts` (`label`, `to`, `when`, `does`, `act` for a thing done and not said)). `meta/talk`: `at`, `build`, `people`, `lines`, `choices` |
 | `edits/<id>` | the page | his change to one line or answer: `key` (`<talker>/<node>/say/<version>` or `…/opt/<answer>`), `who`, `name`, `node`, `part` (say, opt), `index`, `was` (the words he saw), `text` (his wording, or empty), `note`, `at`, `status` new, `from`, `build`, `src` |
 
 **A card with a link is written when the link works.** He opens a card within minutes of its arriving, so a `looks/`
@@ -98,5 +98,13 @@ it is offered and what it does, and takes his wording or a note.
   copy again once that has merged. An edit that cannot be placed (the line has since changed) is left `new` and said so.
 - **A note with no wording** asks for a rewrite: it is the writers' room's to read, and what it drafts comes back to him
   as a choice. It is set `taken` with `takenBy`; the page shows only `new` and `done`.
+- **A draft** (his word, 22 Dec 2026: "Yes, add the sentence"; Session 3367) is a conversation not in the game, written
+  to be walked and reworded before anything is built: `talk/draft-<name>` (the writers' room: `draft-<name>-<letter>`,
+  one for each option of its card), `kind: 'draft'`, `order` 100 or more, the same shape, with a `title` that says whose
+  it is and of what day. Its tree is kept in the repository as `docs/story/talk/<id>.json`, and the document is that
+  file written whole. `talk.mjs` never writes or removes one. His change to a draft (an edit whose `who` begins
+  `draft-`) belongs to whoever wrote the draft, never to a builder: the words go into the file and the document, and
+  the edit is set `done`. A draft is deleted from the database when its conversation is in the game or he has dropped
+  it; its file stays as the record.
 - **The copy is as old as its last writing.** `meta/talk.build` is shown on the tab. A session that changes talk and does
   not write the copy leaves him reading, and changing, words the game no longer has.

@@ -410,7 +410,7 @@ details.stage>summary::-webkit-details-marker{display:none}
     return h('div', { class: 'edit' }, h('span', { class: 'optnote' }, 'Change the words, leave a note, or both.'), mine, note(key + '#why', 'A note: why, or what you would like instead', fresh),
       h('div', { class: 'row' }, send, h('button', { type: 'button', class: 'quiet', onclick: () => { D.edit = ''; delete drafts[key]; delete drafts[key + '#why']; render(true); } }, 'Cancel')), oops(key));
   }
-  const waiting = (key) => S.edits.filter((e) => e.key === key && e.status === 'new').map((e) => h('p', { class: 'yours' }, e.text ? 'You suggested: “' + txt(e.text) + '”' : 'Your note', e.note ? (e.text ? ' — ' : ': ') + txt(e.note) : '', ' · not in the game yet'));
+  const waiting = (key) => S.edits.filter((e) => e.key === key && e.status === 'new').map((e) => h('p', { class: 'yours' }, e.text ? 'You suggested: “' + txt(e.text) + '”' : 'Your note', e.note ? (e.text ? ' — ' : ': ') + txt(e.note) : '', ' · not taken up yet'));
   const begin = (t, node) => move(() => { D.path = [{ node, pick: null }]; });
   const choose = (t, i) => move(() => { const at = D.path[D.path.length - 1], o = (((t.nodes || {})[at.node] || {}).opts || [])[i]; at.pick = i; if (o && o.to) D.path.push({ node: txt(o.to), pick: null }); });
   const back = () => move(() => { const at = D.path[D.path.length - 1]; if (at && at.pick !== null) at.pick = null; else { D.path.pop(); const was = D.path[D.path.length - 1]; if (was) was.pick = null; } });
@@ -438,15 +438,19 @@ details.stage>summary::-webkit-details-marker{display:none}
     const talk = S.talk.slice().sort((a, b) => (a.order || 0) - (b.order || 0)), t = person(), info = S.meta.talk || {};
     if (!talk.length) return [h('p', { class: 'empty' }, S.conn === 'wait' ? 'Fetching the dialog.' : 'The game’s dialog has not been copied here yet.')];
     const mine = S.edits.filter((e) => e.status === 'new' || e.status === 'done').sort((a, b) => txt(b.at).localeCompare(txt(a.at)));
+    const tile = (p) => { const n = Object.keys(p.nodes || {}).length, w = mine.filter((e) => e.who === p.id && e.status === 'new').length;
+      return h('a', { class: 'jump', href: '#dialog-' + txt(p.id) }, h('b', null, txt(p.name)), h('span', null, txt(p.title)), h('code', null, n + (n === 1 ? ' line' : ' lines') + (w ? ' · ' + w + ' suggested' : ''))); };
     if (!t) return [
-      h('section', null, h('h2', null, 'Who speaks', h('span', { class: 'n' }, talk.length)),
+      h('section', null, h('h2', null, 'Who speaks', h('span', { class: 'n' }, talk.filter((p) => p.kind !== 'draft').length)),
         h('p', { class: 'lede' }, 'Every conversation in the game. Pick someone, then tap an answer to follow where it leads.', info.build ? ' Copied from build ' + txt(info.build) + ', ' : '', info.at ? stamp(info.at) : '', info.build ? '.' : ''),
-        h('div', { class: 'jumps' }, talk.map((p) => { const n = Object.keys(p.nodes || {}).length, w = mine.filter((e) => e.who === p.id && e.status === 'new').length;
-          return h('a', { class: 'jump', href: '#dialog-' + txt(p.id) }, h('b', null, txt(p.name)), h('span', null, txt(p.title)), h('code', null, n + (n === 1 ? ' line' : ' lines') + (p.kind === 'draft' ? ' · draft' : '') + (w ? ' · ' + w + ' suggested' : ''))); }))),
+        h('div', { class: 'jumps' }, talk.filter((p) => p.kind !== 'draft').map(tile))),
+      talk.some((p) => p.kind === 'draft') ? h('section', null, h('h2', null, 'Drafts', h('span', { class: 'n' }, talk.filter((p) => p.kind === 'draft').length)),
+        h('p', { class: 'lede' }, 'Not in the game. Each is here to be walked and reworded before anything is built.'),
+        h('div', { class: 'jumps' }, talk.filter((p) => p.kind === 'draft').map(tile))) : null,
       h('section', null, h('h2', null, 'Your suggestions', mine.length ? h('span', { class: 'n' }, mine.filter((e) => e.status === 'new').length) : null),
         mine.length ? mine.slice(0, 30).map((e) => h('div', { class: 'sent' },
           h('span', { class: 'what' }, txt(e.name) + ': ' + (e.text ? '“' + txt(e.text) + '”' : txt(e.note))),
-          h('span', { class: 'said' }, 'Was: “' + short(e.was) + '”', e.text && e.note ? ' — ' + txt(e.note) : '', e.status === 'done' ? ' · in the game' + (e.doneBy ? ', by ' + who(e.doneBy) : '') : ' · not in the game yet', e.at ? ' · ' + ago(e.at) : ''),
+          h('span', { class: 'said' }, 'Was: “' + short(e.was) + '”', e.text && e.note ? ' — ' + txt(e.note) : '', e.status === 'done' ? ' · done' + (e.doneBy ? ', by ' + who(e.doneBy) : '') : ' · not taken up yet', e.at ? ' · ' + ago(e.at) : ''),
           e.status === 'new' ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', disabled: busy.has(e.id), onclick: () => unsuggest(e) }, 'Take it back')) : null, oops(e.id)))
           : h('p', { class: 'empty' }, 'None yet. Open anyone, and tap “Suggest a change” under a line or “Edit” beside an answer.')),
     ];
