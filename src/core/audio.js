@@ -20,13 +20,13 @@ const LOOKAHEAD = 0.2;                                   // seconds of music sch
 const MAX_DIST = 90;                                     // metres: a positioned sound further off is not played
 const TRIM = { sfx: 0.9, music: 0.85, ambience: 0.7 };   // a bus's gain when its volume setting is 1
 const BUS_KEYS = ['sfx', 'music', 'ambience'];
-const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'fire', 'falls', 'camp', 'gate', 'rain'];
+const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'fire', 'falls', 'camp', 'gate', 'rain', 'lift'];
 
 let ctx = null, master = null, reverb = null, NOISE = null, whistleWave = null, failed = false, warned = false;
 const bus = {}, cache = {}, voices = [], lastPlay = {};
 const vol = { master: 0.8, sfx: 0.9, music: 0.7, ambience: 0.8 };
 const ear = { x: 0, y: 0, z: 0, yaw: 0 };
-const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0, falls: 0, camp: 0, gate: 0, rain: 0 };
+const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0, falls: 0, camp: 0, gate: 0, rain: 0, lift: 0 };
 let moodWant = 'none';
 /* The hour, for the music (Session 3246; the list he passed on 15 Dec: "then music by the hour"): how much of each
    part of the day there is in it, 0 to 1. `night` is the sky's own, as the crickets and the birds have it, so the
@@ -49,7 +49,7 @@ let tap = null;
    you are near it, and while it stands open more comes in by the doorway, the crickets with it. And the room answers
    what sounds in it: `wet` of every effect, in an echo `secs` long. Every number here is a first guess */
 const ROOM = { shut: { level: 0.3, tone: 700 }, open: { level: 0.65, tone: 3600 }, wet: 3.5, secs: 0.5 };
-const OUTSIDE = ['wind', 'birds', 'river', 'night', 'falls', 'camp', 'gate', 'rain'];
+const OUTSIDE = ['wind', 'birds', 'river', 'night', 'falls', 'camp', 'gate', 'rain', 'lift'];
 const place = { room: 0, open: 0, sent: '' };
 let walls = null, thru = null, outSend = null, roomIn = null;
 function applyPlace() {
@@ -672,6 +672,14 @@ function buildFalls(root) {
   const low = biq('lowpass', 420, 0.4, gainTo(0.9, root)), spray = biq('bandpass', 2600, 0.5, gainTo(0.3, root)), mid = biq('bandpass', 900, 0.6, gainTo(0.5, root));
   return [loopSrc(NOISE.brown, low), loopSrc(NOISE.white, spray, 0.9), loopSrc(NOISE.pink, mid, 1.1), lfo(0.11, 70, low.frequency), lfo(0.17, 400, spray.frequency), lfo(0.07, 0.08, root.gain)];
 }
+/* Rising air (game/lifts.js; his note of 22 Dec 2026: "There is no sound effect here", of a thing he pictured as "a
+   gentle tornado"): a column of air going up and round. A low breath that swells and sinks as the turn comes by, and a
+   thin high thread over it that wanders, as wind does in a chimney. No gusts: it is steady, which is how it is told
+   from the weather */
+function buildLift(root) {
+  const low = biq('bandpass', 260, 0.7, gainTo(0.9, root)), high = biq('bandpass', 1500, 2.2, gainTo(0.22, root)), swell = gainTo(0.6, root), body = biq('lowpass', 520, 0.5, swell);
+  return [loopSrc(NOISE.pink, low, 0.8), loopSrc(NOISE.white, high, 1.1), loopSrc(NOISE.brown, body), lfo(0.43, 0.25, swell.gain), lfo(0.19, 90, low.frequency), lfo(0.31, 420, high.frequency), lfo(0.07, 0.06, root.gain)];
+}
 /* The Crown's camp: its canvas and its banners in the wind, a flutter that comes and goes, and now and then a tent's
    wall snapping taut or a guy rope taking the strain (`slap`). */
 function buildCamp(root) {
@@ -748,6 +756,8 @@ const AMB = {
   gate:  { level: 0.055, wet: 0.5, build: buildGate },
   /* a first guess, not yet heard by anyone: a downpour a little over the river on its bank and well under the falls */
   rain:  { level: 0.11, wet: 0.08, build: buildRain },
+  /* a first guess, not yet heard by anyone: inside a column, level with the river on its bank */
+  lift:  { level: 0.14, wet: 0.1, build: buildLift },
 };
 
 function applyAmbience() {
