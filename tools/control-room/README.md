@@ -1,16 +1,19 @@
 # The control room
 
 Michael's desk for this game, on his phone: what waits on him, each thing with a button; the build and its jump-ins; the
-plan by stage; the story plan and the writers' room; the team. He asked for it on 8 Dec 2026 (his 1C: "i still want a control room absolutely"), new and smaller
+plan by stage; the story plan and the writers' room; every conversation in the game, to read and to change; the team. He asked for it on 8 Dec 2026 (his 1C: "i still want a control room absolutely"), new and smaller
 than the old game's.
 
 - `index.html` is the whole page. It is published as a private artifact of his, "Old Gates Control Room II":
   https://claude.ai/artifact/6e72H54BQmfjWV8LP7gKrG (slug `2dabec8a-a695-4466-8a3e-efde2ab3a429`). It keeps that address
   (his tap, 8 Dec). The old game's page (slug `22d62284-16bb-4463-9e58-66d6fd37ea0e`) stays as it was on 7 Dec, a record.
 - An artifact may not fetch another host, so the page cannot read GitHub. Everything on it is a document in the artifact's
-  database, written from outside. The page itself writes two things only: Michael's taps and his notes.
+  database, written from outside. The page itself writes three things only: Michael's taps, his notes and his changes to the dialog.
 - `sync.mjs` prints the documents the repository can answer by itself (the build, the jump-ins, the stages):
   `node tools/control-room/sync.mjs`, or `--ref origin/main` to read that commit and not the working copy.
+- `talk.mjs` prints the *Dialog* tab's documents, read from the game itself in headless Chromium (about twenty seconds):
+  `node tools/control-room/talk.mjs`, or `--dir <folder>` for a file a document. It says on stderr what it could not put
+  into plain words; teach it that rule before writing the copy.
 - To look at the page away from claude.ai: `node tools/serve.mjs`, open `/tools/control-room/index.html`, and hand it a
   state in the console, `CR.show({meta:{…}, decisions:[…], …})`. Publishing is `publish_files` with the slug and the live
   version; the declaration (`db`, `user`) carries over.
@@ -67,6 +70,8 @@ a local session.
 | `merges/pr<number>` | the lane that holds it | `status` ready, `kind` (hold, pipeline), `pr`, `sha` (a pipeline one: the commit he approves), `title`, `why`, `more`, `url`, `links`, `asked` |
 | `looks/<session>-<name>` | the lane that built it; the critic, three at most | `status` new, `from`, `session`, `at`, `title`, `what`, `try`, `ask`, `more`, `url`, `open` (the link's words), `links` |
 | `notes/<id>` | the page | `text`, `at`, `status` new, `from` |
+| `talk/<id>`, `meta/talk` | whoever changed talk, from `talk.mjs`, each written whole | one talker (or the opening's voice): `name`, `title`, `kind` (game; `draft` is kept for a writers' draft, not yet used), `order`, `build`, `at`, `src`, `starts` (`when`, `to`: which line opens, by where the player is), `nodes` (`<node>`: `say` (`when`, `text`: one row a version of the line), `does`, `opts` (`label`, `to`, `when`, `does`, `act` for a thing done and not said)). `meta/talk`: `at`, `build`, `people`, `lines`, `choices` |
+| `edits/<id>` | the page | his change to one line or answer: `key` (`<talker>/<node>/say/<version>` or `…/opt/<answer>`), `who`, `name`, `node`, `part` (say, opt), `index`, `was` (the words he saw), `text` (his wording, or empty), `note`, `at`, `status` new, `from`, `build`, `src` |
 
 **A card with a link is written when the link works.** He opens a card within minutes of its arriving, so a `looks/`
 card is written after its pull request has merged and the site has deployed it, and ten minutes after that for a new
@@ -74,9 +79,24 @@ jump-in (CLAUDE.md, "The control room"; Session 3349).
 
 **What the page writes back.** A tap on a letter sets a decision to `status: 'answered'` with `answer: {key, note, at}`. *Release
 it* sets a merge to `approved` with `answer: {note, at}`. *Looks right* and *Not right* set a look to `seen` with
-`verdict: {ok, note, at}`. *Take it back* undoes each until it is picked up. A note is a new document.
+`verdict: {ok, note, at}`. *Take it back* undoes each until it is picked up. A note is a new document, and so is a change to the dialog (*Take it
+back* sets that one `withdrawn`).
 
 **What a reader does.** Read the document first: a write needs its version. Never overwrite `answer` or `verdict`: they are his
 words. Once his answer is recorded where it belongs (`docs/decisions.md` for a decision, the pull request for a merge), set the
 document's `status` to `done` (a merge: `merged`), and it leaves the page. A note taken up is set to `taken` with `takenBy`.
 The statuses and the `decisions` and `merges` shapes are the old control room's.
+
+## The Dialog tab (his word, 22 Dec 2026; Session 3363)
+He asked for "an interface that maps all of our dialog, and choosing a dialog choice allows it to branch into the next
+step(s) in the conversation. From that interface, I could make or propose edits." The tab lists who speaks; a person opens
+on the moments their talk can begin from; a tap on an answer follows it; each line and answer shows in plain words when
+it is offered and what it does, and takes his wording or a note.
+- **His wording is the line** (CLAUDE.md, "Roles": a line of talk is Michael's). Whoever takes an edit with `text` puts
+  those words into `src`, as they stand, where `was` stood (`key` says where: a line's versions are numbered in the
+  order its source has them), names it in the devlog, sets the edit `done` with `doneBy` and `session`, and writes the
+  copy again once that has merged. An edit that cannot be placed (the line has since changed) is left `new` and said so.
+- **A note with no wording** asks for a rewrite: it is the writers' room's to read, and what it drafts comes back to him
+  as a choice. It is set `taken` with `takenBy`; the page shows only `new` and `done`.
+- **The copy is as old as its last writing.** `meta/talk.build` is shown on the tab. A session that changes talk and does
+  not write the copy leaves him reading, and changing, words the game no longer has.

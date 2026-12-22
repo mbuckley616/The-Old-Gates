@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Old Gates Control Room II</title>
-<meta name="claude:search" content="The control room for The Old Gates, a browser RPG built by a small team of agents. It lists what waits on the game's designer: questions to answer by letter, held work to release, and things worth a look, each with a link into the game. It also carries the jump-in links, the story plan from the writers' room, the plan by stage and the team's last runs. A dark, lamplit desk in brass and parchment; a studio dashboard or approvals board.">
+<meta name="claude:search" content="The control room for The Old Gates, a browser RPG built by a small team of agents. It lists what waits on the game's designer: questions to answer by letter, held work to release, and things worth a look, each with a link into the game. It also carries the jump-in links, the story plan from the writers' room, every conversation in the game to walk through a choice at a time and reword, the plan by stage and the team's last runs. A dark, lamplit desk in brass and parchment; a studio dashboard or approvals board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
-/* Layout: one column, 760px at most, under a sticky bar of four tabs. "Your move" is a stack of cards that each end in a
+/* Layout: one column, 760px at most, under a sticky bar of tabs. "Your move" is a stack of cards that each end in a
    button. Lamplit parchment and brass, as the first control room was. */
 :root{
   color-scheme:light;
@@ -140,6 +140,18 @@ details.stage>summary::-webkit-details-marker{display:none}
 .steps li.done .tick{color:var(--ok)} .steps li.yours .tick{color:var(--wait)}
 .steps li.done span.s{color:var(--muted)}
 .steps small{display:block;color:var(--muted);font-size:13px}
+.say{display:flex;flex-direction:column;gap:6px;border-left:3px solid var(--accent);padding:2px 0 2px 12px}
+.say p{font-size:17px}
+.card .cond{font-size:13px;font-style:italic;color:var(--wait)}
+.card p.fx{color:var(--muted);font-size:14px}
+.card p.yours{color:var(--ok);font-size:14px}
+.mini{align-self:flex-start;background:none;border:none;padding:4px 0;color:var(--link);text-decoration:underline;cursor:pointer;font-size:14px;min-height:32px}
+.choice{display:flex;flex-direction:column;gap:4px}
+.pickrow{display:flex;gap:6px;align-items:stretch}
+.pickrow .opt{flex:1;min-width:0}
+.pickrow .quiet{flex:none;padding:9px 10px;font-size:14px}
+.opt.act .optlabel{font-style:italic;font-weight:400}
+.edit{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px dashed var(--line);border-radius:8px}
 @media (max-width:420px){.items li{grid-template-columns:38px 1fr}.items .pill{grid-column:2;justify-self:start}.items.made li{grid-template-columns:1fr}.items.made .pill,.items.made .lanes{grid-column:1;justify-self:start}}
 @media (prefers-reduced-motion:no-preference){.opt,.jump,.quiet{transition:border-color .12s}}
 </style>
@@ -185,12 +197,12 @@ details.stage>summary::-webkit-details-marker{display:none}
   const who = (lane) => WHO[lane] || txt(lane) || 'the team';
 
   // ---- what the page knows
-  const S = { conn: 'wait', why: '', meta: {}, decisions: [], merges: [], looks: [], notes: [], stages: [], team: [] };
+  const S = { conn: 'wait', why: '', meta: {}, decisions: [], merges: [], looks: [], notes: [], stages: [], team: [], talk: [], edits: [] };
   const drafts = {}, busy = new Set(), fail = {};
   let db = null, dirty = false;
   const draft = (id) => drafts[id] || (drafts[id] = { key: '', note: '' });
-  const TABS = [['move', 'Your move'], ['play', 'Play'], ['story', 'Story'], ['plan', 'Plan'], ['team', 'Team']];
-  const tab = () => { const t = location.hash.replace('#', ''); return TABS.some((x) => x[0] === t) ? t : 'move'; };
+  const TABS = [['move', 'Your move'], ['play', 'Play'], ['story', 'Story'], ['dialog', 'Dialog'], ['plan', 'Plan'], ['team', 'Team']];
+  const tab = () => { const t = location.hash.replace('#', '').split('-')[0]; return TABS.some((x) => x[0] === t) ? t : 'move'; };
 
   // ---- writing: one write at a time a document, and only on a tap
   async function write(id, fn, keep) {
@@ -295,7 +307,7 @@ details.stage>summary::-webkit-details-marker{display:none}
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', disabled: busy.has(x.id), onclick: () => takeBack(kind, x) }, 'Take it back')), oops(x.id));
   }
 
-  // ---- the four views
+  // ---- the views, one a tab
   function viewMove() {
     const first = (x) => (x.kind === 'blocker' ? 0 : 1), by = (k) => (a, b) => txt(a[k]).localeCompare(txt(b[k]));
     const qs = S.decisions.filter((d) => d.status === 'pending').sort((a, b) => first(a) - first(b) || by('asked')(a, b));
@@ -375,6 +387,90 @@ details.stage>summary::-webkit-details-marker{display:none}
     ];
   }
 
+  // ---- the dialog (his word, 22 Dec 2026): every conversation the game holds, walked a choice at a time, and his own
+  // wording for any line of it. talk/<id> is copied from the game by tools/control-room/talk.mjs; a suggestion is a
+  // document of edits/, written here on a tap and put into the game by the team.
+  const D = { who: '', path: [], edit: '', jump: false };
+  const cap = (s) => { const t = txt(s); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const short = (s, n = 110) => { const t = txt(s).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
+  const person = () => { const w = location.hash.replace('#', '').split('-').slice(1).join('-'); if (w !== D.who) { D.who = w; D.path = []; D.edit = ''; } return S.talk.find((t) => t.id === w) || null; };
+  const move = (fn) => { fn(); D.edit = ''; D.jump = true; render(true); };
+  const suggest = (key, t, node, part, index, was) => {
+    const text = draft(key).note.trim(), why = draft(key + '#why').note.trim(), changed = !!text && text !== was.trim();
+    if (!changed && !why) return;
+    return write(key, async () => { await db.collection('edits').doc('e' + Date.now().toString(36)).set({ key, who: t.id, name: txt(t.name), node, part, index, was, text: changed ? text : '', note: why, at: now(), status: 'new', from: 'Michael', build: txt(t.build), src: txt(t.src) }); delete drafts[key + '#why']; D.edit = ''; });
+  };
+  const unsuggest = (e) => write(e.id, () => db.doc('edits/' + e.id).update({ status: 'withdrawn' }));
+  const startEdit = (key, was) => { D.edit = key; draft(key).note = was; delete drafts[key + '#why']; render(true); const box = document.getElementById('note-' + key); if (box) box.focus(); };
+  function editor(key, t, node, part, index, was) {
+    const send = h('button', { type: 'button', class: 'go', onclick: () => suggest(key, t, node, part, index, was) });
+    const fresh = () => { const text = draft(key).note.trim(); send.textContent = busy.has(key) ? 'Sending' : 'Send to the team'; send.disabled = busy.has(key) || !((text && text !== was.trim()) || draft(key + '#why').note.trim()); };
+    const mine = note(key, 'Your wording', fresh); mine.rows = Math.min(12, Math.max(2, Math.ceil(was.length / 42)));
+    fresh();
+    return h('div', { class: 'edit' }, h('span', { class: 'optnote' }, 'Change the words, leave a note, or both.'), mine, note(key + '#why', 'A note: why, or what you would like instead', fresh),
+      h('div', { class: 'row' }, send, h('button', { type: 'button', class: 'quiet', onclick: () => { D.edit = ''; delete drafts[key]; delete drafts[key + '#why']; render(true); } }, 'Cancel')), oops(key));
+  }
+  const waiting = (key) => S.edits.filter((e) => e.key === key && e.status === 'new').map((e) => h('p', { class: 'yours' }, e.text ? 'You suggested: “' + txt(e.text) + '”' : 'Your note', e.note ? (e.text ? ' — ' : ': ') + txt(e.note) : '', ' · not in the game yet'));
+  const begin = (t, node) => move(() => { D.path = [{ node, pick: null }]; });
+  const choose = (t, i) => move(() => { const at = D.path[D.path.length - 1], o = (((t.nodes || {})[at.node] || {}).opts || [])[i]; at.pick = i; if (o && o.to) D.path.push({ node: txt(o.to), pick: null }); });
+  const back = () => move(() => { const at = D.path[D.path.length - 1]; if (at && at.pick !== null) at.pick = null; else { D.path.pop(); const was = D.path[D.path.length - 1]; if (was) was.pick = null; } });
+
+  function line(t, id) {
+    const n = (t.nodes || {})[id], base = t.id + '/' + id;
+    if (!n) return h('p', { class: 'empty', id: 'now' }, 'This branch leads to a line that is not in this copy of the game’s dialog.');
+    const says = n.say || [];
+    return h('article', { class: 'card', id: 'now' },
+      meta(h('span', { class: 'pill' }, txt(t.name)), says.length > 1 ? 'says one of these, by where you are in the game' : 'says'),
+      says.map((v, i) => { const key = base + '/say/' + i; return h('div', { class: 'say' }, v.when ? h('span', { class: 'cond' }, cap(v.when)) : null, paras(v.text).map((x) => h('p', null, x)), waiting(key),
+        D.edit === key ? editor(key, t, id, 'say', i, txt(v.text)) : h('button', { type: 'button', class: 'mini', onclick: () => startEdit(key, txt(v.text)) }, 'Suggest a change')); }),
+      (n.does || []).length ? h('p', { class: 'fx' }, 'When you hear this: ' + n.does.map(txt).join(' · ')) : null,
+      h('h2', null, 'You can answer'),
+      h('div', { class: 'opts' }, (n.opts || []).map((o, i) => { const key = base + '/opt/' + i; return h('div', { class: 'choice' },
+        h('div', { class: 'pickrow' },
+          h('button', { type: 'button', class: 'opt' + (o.act ? ' act' : ''), onclick: () => choose(t, i) }, h('span', { class: 'key' }, o.act ? '→' : i + 1),
+            h('span', { class: 'optbody' }, h('span', { class: 'optlabel' }, txt(o.label)), o.when ? h('span', { class: 'optnote' }, 'Only offered ' + txt(o.when)) : null,
+              (o.does || []).map((x) => h('span', { class: 'optnote' }, txt(x))), o.to ? null : h('span', { class: 'optnote' }, 'Ends the conversation'))),
+          D.edit === key ? null : h('button', { type: 'button', class: 'quiet', 'aria-label': 'Suggest a change to this answer', onclick: () => startEdit(key, txt(o.label)) }, 'Edit')),
+        waiting(key), D.edit === key ? editor(key, t, id, 'opt', i, txt(o.label)) : null); })));
+  }
+
+  function viewDialog() {
+    const talk = S.talk.slice().sort((a, b) => (a.order || 0) - (b.order || 0)), t = person(), info = S.meta.talk || {};
+    if (!talk.length) return [h('p', { class: 'empty' }, S.conn === 'wait' ? 'Fetching the dialog.' : 'The game’s dialog has not been copied here yet.')];
+    const mine = S.edits.filter((e) => e.status === 'new' || e.status === 'done').sort((a, b) => txt(b.at).localeCompare(txt(a.at)));
+    if (!t) return [
+      h('section', null, h('h2', null, 'Who speaks', h('span', { class: 'n' }, talk.length)),
+        h('p', { class: 'lede' }, 'Every conversation in the game. Pick someone, then tap an answer to follow where it leads.', info.build ? ' Copied from build ' + txt(info.build) + ', ' : '', info.at ? stamp(info.at) : '', info.build ? '.' : ''),
+        h('div', { class: 'jumps' }, talk.map((p) => { const n = Object.keys(p.nodes || {}).length, w = mine.filter((e) => e.who === p.id && e.status === 'new').length;
+          return h('a', { class: 'jump', href: '#dialog-' + txt(p.id) }, h('b', null, txt(p.name)), h('span', null, txt(p.title)), h('code', null, n + (n === 1 ? ' line' : ' lines') + (p.kind === 'draft' ? ' · draft' : '') + (w ? ' · ' + w + ' suggested' : ''))); }))),
+      h('section', null, h('h2', null, 'Your suggestions', mine.length ? h('span', { class: 'n' }, mine.filter((e) => e.status === 'new').length) : null),
+        mine.length ? mine.slice(0, 30).map((e) => h('div', { class: 'sent' },
+          h('span', { class: 'what' }, txt(e.name) + ': ' + (e.text ? '“' + txt(e.text) + '”' : txt(e.note))),
+          h('span', { class: 'said' }, 'Was: “' + short(e.was) + '”', e.text && e.note ? ' — ' + txt(e.note) : '', e.status === 'done' ? ' · in the game' + (e.doneBy ? ', by ' + who(e.doneBy) : '') : ' · not in the game yet', e.at ? ' · ' + ago(e.at) : ''),
+          e.status === 'new' ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', disabled: busy.has(e.id), onclick: () => unsuggest(e) }, 'Take it back')) : null, oops(e.id)))
+          : h('p', { class: 'empty' }, 'None yet. Open anyone, and tap “Suggest a change” under a line or “Edit” beside an answer.')),
+    ];
+    const starts = (t.starts || []).filter((s) => s && s.to);
+    if (!D.path.length && starts.length === 1) D.path = [{ node: txt(starts[0].to), pick: null }];
+    const at = D.path[D.path.length - 1], ended = at && at.pick !== null, walked = D.path.filter((p) => p.pick !== null);
+    const first = D.path.length && starts.length > 1 ? starts.find((s) => s.to === D.path[0].node) : null;
+    return [
+      h('section', null,
+        h('div', { class: 'links' }, h('a', { href: '#dialog' }, '← Everyone')),
+        h('div', { class: 'card' }, t.kind === 'draft' ? meta(h('span', { class: 'pill wait' }, 'Draft: not in the game')) : null, h('h3', null, txt(t.name)), t.title ? h('p', { class: 'seat' }, txt(t.title)) : null)),
+      !D.path.length ? h('section', { id: 'now' }, h('h2', null, 'How it opens'),
+        h('p', { class: 'lede' }, 'What ' + txt(t.name) + ' says first depends on where you are in the game. Pick a moment.'),
+        h('div', { class: 'opts' }, starts.map((s, i) => h('button', { type: 'button', class: 'opt', onclick: () => begin(t, txt(s.to)) }, h('span', { class: 'key' }, i + 1),
+          h('span', { class: 'optbody' }, h('span', { class: 'optlabel' }, cap(s.when) || 'Always'), h('span', { class: 'optnote' }, '“' + short((((t.nodes || {})[s.to] || {}).say || [{}])[0].text, 90) + '”')))))) : null,
+      D.path.length ? h('section', null,
+        first ? h('p', { class: 'lede' }, 'Opening: ' + txt(first.when) + '.') : null,
+        walked.map((p) => { const n = (t.nodes || {})[p.node] || {}, o = (n.opts || [])[p.pick] || {}; return h('div', { class: 'sent' }, h('span', { class: 'what' }, txt(t.name) + ': “' + short(((n.say || [{}])[0] || {}).text, 120) + '”'), h('span', { class: 'said' }, 'You: ' + txt(o.label))); }),
+        ended ? h('p', { class: 'empty', id: 'now' }, 'The conversation ends here.') : line(t, at.node),
+        h('div', { class: 'row' }, D.path.length > 1 || ended || starts.length > 1 ? h('button', { type: 'button', class: 'quiet', onclick: back }, 'Back a step') : null,
+          D.path.length > 1 || ended ? h('button', { type: 'button', class: 'quiet', onclick: () => move(() => { D.path = []; }) }, 'Start again') : null)) : null,
+    ];
+  }
+
   function viewTeam() {
     const team = S.team.slice().sort((a, b) => (a.order || 0) - (b.order || 0)), sw = S.meta.switchon, rep = S.meta.report;
     return [
@@ -406,8 +502,9 @@ details.stage>summary::-webkit-details-marker{display:none}
     document.getElementById('sync').replaceChildren(h('span', null, h('span', { class: 'dot ' + S.conn }), label), st.synced_at ? h('span', null, 'Filled in ', stamp(st.synced_at), st.by ? ' by ' + txt(st.by) : '') : '', st.carry ? h('span', null, txt(st.carry)) : '');
     const n = S.decisions.filter((d) => d.status === 'pending').length + S.merges.filter((m) => m.status === 'ready').length;
     document.getElementById('tabs').replaceChildren(...TABS.map(([id, name]) => h('a', { class: 'tab', href: '#' + id, 'aria-current': id === t ? 'page' : null }, name, id === 'move' && n ? h('span', { class: 'badge' }, n) : null)));
-    view.replaceChildren(...[t === 'play' ? viewPlay() : t === 'story' ? viewStory() : t === 'plan' ? viewPlan() : t === 'team' ? viewTeam() : viewMove()].flat(3).filter(Boolean));
+    view.replaceChildren(...[t === 'play' ? viewPlay() : t === 'story' ? viewStory() : t === 'dialog' ? viewDialog() : t === 'plan' ? viewPlan() : t === 'team' ? viewTeam() : viewMove()].flat(3).filter(Boolean));
     if (keep) { const el = document.getElementById(keep); if (el) el.focus(); }
+    if (D.jump) { D.jump = false; const el = document.getElementById('now'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }
   }
   addEventListener('hashchange', () => { render(true); scrollTo(0, 0); });
   document.addEventListener('focusout', () => { if (dirty) setTimeout(() => render(), 0); });
@@ -426,6 +523,8 @@ details.stage>summary::-webkit-details-marker{display:none}
     sub(db.collection('notes').where('status', 'in', ['new', 'taken']), 'notes');
     sub(db.collection('stages'), 'stages');
     sub(db.collection('team'), 'team');
+    sub(db.collection('talk'), 'talk');
+    sub(db.collection('edits').where('status', 'in', ['new', 'done']), 'edits');
   }
   async function start() {
     render(true);
@@ -437,7 +536,12 @@ details.stage>summary::-webkit-details-marker{display:none}
   }
   // for a look at the layout away from claude.ai: CR.show({meta, decisions, …}) draws a state handed to it
   window.CR = { show: (state) => { Object.assign(S, state, { conn: state.conn || 'off' }); render(true); } };
-  start();
+  // A new version of the page reloads it for whoever has it open: what he was typing, and where in a conversation he
+  // stood, are handed across (claude.hot) so that a republish never eats a half-written line.
+  const hot = window.claude && window.claude.hot;
+  const boot = (d) => { try { if (d && d.drafts) Object.assign(drafts, d.drafts); if (d && d.D && d.D.who === location.hash.replace('#', '').split('-').slice(1).join('-')) Object.assign(D, { who: d.D.who, path: d.D.path || [], edit: d.D.edit || '' }); } catch (e) { /* begin clean */ } start(); };
+  if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ drafts, D: { who: D.who, path: D.path, edit: D.edit } }));
+  if (hot && typeof hot.ready === 'function') hot.ready(boot); else boot((hot && hot.data) || {});
 })();
 </script>
 </body>

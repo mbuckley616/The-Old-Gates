@@ -1,0 +1,181 @@
+// The control room's Dialog tab: every conversation the game holds, as documents the page can draw.
+//
+//   node tools/control-room/talk.mjs                 prints them as JSON, one key a document path (talk/<id>, meta/talk)
+//   node tools/control-room/talk.mjs --dir <folder>  writes each as a file there, talk.<id>.json and meta.talk.json,
+//                                                    for db_write_files (op set, the document's version from a read)
+//
+// The game keeps talk as trees (TALK in src/game/quests.js): a line, the choices under it, where each choice leads, and
+// small functions that say when a line or a choice is offered and what it does. The page cannot run those, and Michael
+// should not have to read them, so each is put into plain words here: "after you broke the ring", "You get: Forge
+// hammer". A rule this file cannot put into words is printed to stderr and shown as "in some cases" or "Something else
+// changes": add it to the tables below. It opens the game in headless Chromium, as the suites do, and only reads.
+import fs from 'node:fs';
+import { open } from '../../tests/lib/kit.mjs';
+
+// ---- reading a small expression: strings, templates, +, ?: and brackets. Anything else is kept as code
+const OPEN = '([{', CLOSE = ')]}';
+// calls fn(i, ch) for every character that is not inside a string, a template or a bracket; fn returns true to stop
+function scan(e, fn) {
+  let depth = 0;
+  for (let i = 0; i < e.length; i++) {
+    const c = e[i];
+    if (c === '\'' || c === '"') { for (i++; i < e.length && e[i] !== c; i++) if (e[i] === '\\') i++; continue; }
+    if (c === '`') { let d = 0; for (i++; i < e.length && (e[i] !== '`' || d); i++) { if (e[i] === '\\') i++; else if (e[i] === '$' && e[i + 1] === '{') { d++; i++; } else if (e[i] === '}' && d) d--; } continue; }
+    if (OPEN.includes(c)) { depth++; continue; }
+    if (CLOSE.includes(c)) { depth--; continue; }
+    if (!depth && fn(i, c)) return i;
+  }
+  return -1;
+}
+const wrapped = (e) => { if (e[0] !== '(') return false; let d = 0, end = -1; for (let i = 0; i < e.length; i++) { const c = e[i]; if (c === '\'' || c === '"' || c === '`') { const q = c; for (i++; i < e.length && e[i] !== q; i++) if (e[i] === '\\') i++; continue; } if (c === '(') d++; else if (c === ')') { d--; if (!d) { end = i; break; } } } return end === e.length - 1; };
+const lit = (s) => new Function('return ' + s)();   // a string literal of the game's own source, as the string it is
+function parse(src) {
+  let e = src.trim();
+  while (wrapped(e)) e = e.slice(1, -1).trim();
+  const q = scan(e, (i, c) => c === '?' && e[i + 1] !== '.' && e[i + 1] !== '?' && e[i - 1] !== '?');
+  if (q >= 0) {
+    let n = 0; const rest = e.slice(q + 1);
+    const c = scan(rest, (i, ch) => { if (ch === '?' && rest[i + 1] !== '.' && rest[i + 1] !== '?') n++; else if (ch === ':') { if (!n) return true; n--; } return false; });
+    if (c >= 0) return { if: e.slice(0, q).trim(), a: parse(rest.slice(0, c)), b: parse(rest.slice(c + 1)) };
+  }
+  const cuts = []; scan(e, (i, c) => { if (c === '+') cuts.push(i); return false; });
+  if (cuts.length) { const parts = []; let at = 0; for (const c of [...cuts, e.length]) { parts.push(e.slice(at, c)); at = c + 1; } return { cat: parts.map(parse) }; }
+  if ((e[0] === '\'' || e[0] === '"') && e[e.length - 1] === e[0]) return { s: lit(e) };
+  if (e[0] === '`' && e[e.length - 1] === '`') {
+    const parts = [], body = e.slice(1, -1); let at = 0;
+    for (let i = 0; i < body.length; i++) {
+      if (body[i] === '\\') { i++; continue; }
+      if (body[i] === '$' && body[i + 1] === '{') { let d = 1, j = i + 2; for (; j < body.length && d; j++) { if (body[j] === '{') d++; else if (body[j] === '}') d--; } parts.push({ s: lit('`' + body.slice(at, i) + '`') }, parse(body.slice(i + 2, j - 1))); at = j; i = j - 1; }
+    }
+    parts.push({ s: lit('`' + body.slice(at) + '`') });
+    return { cat: parts };
+  }
+  return { code: e };
+}
+// the body of an arrow function's source: an expression, or the statements between its braces
+const body = (fn) => { const b = fn.slice(fn.indexOf('=>') + 2).trim(); return b[0] === '{' ? { stmts: b.slice(1, -1) } : { expr: b }; };
+
+// ---- into plain words
+const unknown = new Set();
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const FLAGS = { torn: 'after you broke the ring', sealed: 'after you locked the ring', corwin_lied: 'after you lied to Corwin about his box', corwin_trust: 'after you gave Corwin his box back', finn_tip: 'after Finn told you about the box', flask4: 'after Mira bettered your flask' };
+const REMEMBER = { corwin_lied: 'Corwin remembers that you lied to him', corwin_trust: 'Corwin remembers it kindly', finn_tip: 'You now know of the box behind the waterfall', flask4: 'Your flask holds one more drink' };
+function words(K) {
+  const job = (q) => '“' + ((K.quests[q] || {}).name || q) + '”', obj = (q, n) => ((K.quests[q] || {}).stages || {})[n] || '', item = (id) => K.items[id] || id;
+  const at = (q, n, lead) => (obj(q, n) ? `${lead} the step “${obj(q, n)}” of the job ${job(q)}` : `${lead} a step of the job ${job(q)}`);
+  const atom = (a) => {
+    let m;
+    if ((m = /^!S\.c\.met\.\w+$/.exec(a))) return 'the first time you speak';
+    if ((m = /^S\.c\.met\.\w+$/.exec(a))) return 'once you have met';
+    if ((m = /^q\('(\w+)'\) === 0$/.exec(a))) return `before you take the job ${job(m[1])}`;
+    if ((m = /^q\('(\w+)'\) === (\d+)$/.exec(a))) return +m[2] >= 100 ? `after the job ${job(m[1])} is finished` : at(m[1], m[2], 'at');
+    if ((m = /^q\('(\w+)'\) >= (\d+)$/.exec(a))) return at(m[1], m[2], 'from') + ' on';
+    if ((m = /^q\('(\w+)'\) > 0$/.exec(a))) return `once the job ${job(m[1])} is under way`;
+    if ((m = /^q\('(\w+)'\) < 100$/.exec(a))) return `before the job ${job(m[1])} is finished`;
+    if ((m = /^q\('(\w+)'\) < (\d+)$/.exec(a))) return at(m[1], m[2], 'before');
+    if ((m = /^count\('(\w+)'\)(?: >= (\d+))?$/.exec(a))) return `carrying ${item(m[1])}${m[2] > 1 ? ' ×' + m[2] : ''}`;
+    if ((m = /^flag\('(\w+)'\)$/.exec(a))) return FLAGS[m[1]] || `once the game remembers “${m[1]}”`;
+    if ((m = /^S\.c\.gold < (\d+)$/.exec(a))) return `with fewer than ${m[1]} coins`;
+    if ((m = /^S\.c\.gold >= (\d+)$/.exec(a))) return `with ${m[1]} coins or more`;
+    if ((m = /^S\.w\.sigil === '(seal|tear)'$/.exec(a))) return m[1] === 'seal' ? 'after you locked the ring' : 'after you broke the ring';
+    if ((m = /^S\.c\.quests\.(\w+)\.n$/.exec(a))) return 'once you have made a start on it';
+    unknown.add('when: ' + a); return 'in some cases';
+  };
+  const when = (src) => src.split('&&').map((a) => atom(a.trim())).join(', and ');
+  // a tree of ?: over strings, as the versions of one line: [{ when, text }]. What is joined with + is one text, a
+  // part that comes and goes shown in square brackets with its reason
+  const hole = (code) => (/S\.c\.name/.test(code) ? (/toUpperCase/.test(code) ? '[YOUR NAME]' : '[your name]') : /\.n\b/.test(code) ? '[how many so far]' : '[…]');
+  const inline = (t) => (t.s !== undefined ? t.s : t.code !== undefined ? hole(t.code) : t.cat ? t.cat.map(inline).join('') : (() => { const a = inline(t.a), b = inline(t.b); return (a ? `[${cap(when(t.if))}: ${a.trim()}] ` : '') + (b ? `[Otherwise: ${b.trim()}] ` : ''); })());
+  const versions = (t, conds = []) => (t.if !== undefined && !t.cat ? [...versions(t.a, [...conds, when(t.if)]), ...versions(t.b, [...conds, null])] : [{ when: conds.filter(Boolean).join(', and '), text: inline(t), last: conds.length > 0 && conds[conds.length - 1] === null }]);
+  const label = (x) => (x.last ? (x.when ? x.when + ', otherwise' : 'any other time') : x.when);
+  const say = (v) => (typeof v === 'string' ? [{ when: '', text: v }] : versions(parse(body(v.fn).expr || '\'\'')).map((x) => ({ when: label(x), text: x.text })));
+  const one = (st) => {
+    let s = st.trim(), once = ''; if (!s) return null;
+    if (s.startsWith('if')) { const p = s.indexOf('('); let d = 0, j = p; for (; j < s.length; j++) { if (s[j] === '(') d++; else if (s[j] === ')' && !--d) break; } s = s.slice(j + 1).trim(); once = ' (the first time only)'; }
+    let m;
+    if ((m = /^setStage\('(\w+)', (.+)\)$/.exec(s))) {
+      const q = m[1], n = /^\d+$/.test(m[2]) ? +m[2] : null, first = Math.min(...Object.keys((K.quests[q] || {}).stages || { 0: 1 }).map(Number).filter((x) => x > 0));
+      if (n === null) return `Moves the job ${job(q)} on`;
+      if (n >= 100) return `Finishes the job ${job(q)}`;
+      return (n === first ? `Starts the job ${job(q)}` : `Moves the job ${job(q)} on`) + (obj(q, n) ? `: ${obj(q, n)}` : '');
+    }
+    if ((m = /^give\('(\w+)'(?:, (\d+))?\)$/.exec(s))) return `You get: ${item(m[1])}${m[2] > 1 ? ' ×' + m[2] : ''}${once}`;
+    if ((m = /^take\('(\w+)'(?:, (\d+))?\)$/.exec(s))) return `You hand over: ${item(m[1])}${m[2] > 1 ? ' ×' + m[2] : ''}`;
+    if ((m = /^earn\((\d+)\)$/.exec(s))) return `You get ${m[1]} coins`;
+    if ((m = /^pay\((\d+)\)$/.exec(s))) return `You pay ${m[1]} coins`;
+    if ((m = /^setFlag\('(\w+)'\)$/.exec(s))) return REMEMBER[m[1]] || `The game remembers “${m[1]}”`;
+    if ((m = /^gain\('(\w+)', \d+\)$/.exec(s))) return `Your ${cap(m[1])} skill grows`;
+    if ((m = /^note\((.+), '\w+'\)$/.exec(s))) return `Written in your journal: “${inline(parse(m[1]))}”`;
+    if (/^G\.emit\('shop'/.test(s)) return 'Opens the shop';
+    if (/^G\.emit\('rest'/.test(s)) return 'You rest';
+    if (/^G\.emit\('ending'/.test(s)) return 'The ending plays';
+    if ((m = /^chooseSigil\('(seal|tear)'\)$/.exec(s))) return m[1] === 'seal' ? 'Locks the ring' : 'Breaks the ring';
+    if (/p\.hp = p\.hpMax/.test(s)) return 'Heals you';
+    if (/p\.stam = p\.stamMax/.test(s)) return 'Restores your stamina';
+    if (/\.flasks = /.test(s)) return 'Refills your flasks';
+    if (/^(const p = G\.player|recalc\(\)|G\.fx\?\.heal\(p\)|say\('heal'\))$/.test(s)) return null;
+    unknown.add('does: ' + s); return 'Something else changes';
+  };
+  const does = (fn) => { if (!fn) return []; const b = body(fn), src = b.stmts !== undefined ? b.stmts : b.expr, out = []; let at = 0; const cut = []; scan(src, (i, c) => { if (c === ';') cut.push(i); return false; }); for (const c of [...cut, src.length]) { const w = one(src.slice(at, c)); if (w && !out.includes(w)) out.push(w); at = c + 1; } return out; };
+  const starts = (fn) => versions(parse(body(fn).expr || '\'\'')).map((x) => ({ when: label(x), to: x.text }));
+  return { when, say, does, starts };
+}
+
+// ---- the game's own data, read from the page
+async function read() {
+  const game = await open({ width: 800, height: 600 });
+  try {
+    await game.page.goto(game.url);
+    await game.page.waitForFunction(() => window.G && window.G.step, null, { timeout: 180000 });
+    return await game.page.evaluate(async () => {
+      const Q = await import('./src/game/quests.js'), L = await import('./src/world/layout.js'), St = await import('./src/game/state.js');
+      const f = (v) => (typeof v === 'function' ? { fn: v.toString() } : v), src = (v) => (v ? v.toString() : null);
+      const talk = {};
+      for (const id in Q.TALK) {
+        const t = Q.TALK[id], who = (L.FOLK && (L.FOLK[id] || L.FOLK[id + '1'])) || {};   // the camp's guards share one conversation
+        talk[id] = { name: who.name || t.name || id, title: who.title || t.title || '', root: t.root.toString(), nodes: {} };
+        for (const n in t.nodes) { const x = t.nodes[n]; talk[id].nodes[n] = { text: f(x[0]), enter: src(x[2]), opts: (x[1] || []).map((o) => ({ label: f(o[0]), to: f(o[1]), when: src(o[2]), does: src(o[3]) })) }; }
+      }
+      const quests = {}; for (const q in Q.QUESTS) { quests[q] = { name: Q.QUESTS[q].name, stages: {} }; for (const s in Q.QUESTS[q].stages) quests[q].stages[s] = Q.QUESTS[q].stages[s].obj || ''; }
+      const items = {}; for (const i in St.ITEMS) items[i] = St.ITEMS[i].name || i;
+      const O = await import('./src/game/opening.js');
+      const b = document.getElementById('build');
+      return { talk, quests, items, opening: { says: O.SAYS, wants: O.WANTS }, build: b ? b.textContent.replace(/^build\s+/, '') : '' };
+    });
+  } finally { await game.close(); }
+}
+
+const K = await read(), W = words(K), now = new Date().toISOString(), docs = {};
+let lines = 0, choices = 0, order = 0;
+for (const id in K.talk) {
+  const t = K.talk[id], nodes = {};
+  for (const n in t.nodes) {
+    const x = t.nodes[n], say = W.say(x.text);
+    const opts = (x.opts.length ? x.opts : [{ label: 'Farewell.', to: null, when: null, does: null }]).map((o) => {
+      const label = W.say(o.label).map((v) => v.text).join(' / '), to = o.to && o.to.fn ? null : o.to || null;
+      return { label, to, when: o.when ? W.when(body(o.when).expr || '') : '', does: W.does(o.does) };
+    });
+    nodes[n] = { say, does: W.does(x.enter), opts };
+    lines += say.length; choices += opts.length;
+  }
+  docs['talk/' + id] = { name: t.name, title: t.title, kind: 'game', order: order++, build: K.build, at: now, src: 'src/game/quests.js', starts: W.starts(t.root), nodes };
+}
+// The opening is not a conversation the game keeps as a tree: one voice says four lines, and what you do between them
+// (take a weapon, type a name, pick what you want) moves it on. It is laid out as one all the same, so that its words
+// can be read and changed in the same place.
+{
+  const o = K.opening, act = (label, to) => [{ label, to, when: '', does: [], act: true }];
+  const nodes = {
+    laid: { say: [{ when: '', text: o.says.laid }], does: [], opts: act('(You choose how you look, then take one of the four weapons)', 'name') },
+    name: { say: [{ when: '', text: o.says.name }], does: [], opts: act('(You type your name)', 'want') },
+    want: { say: [{ when: '', text: o.says.want }], does: [], opts: o.wants.map(([, label]) => ({ label, to: 'go', when: '', does: ['The game remembers your answer'] })) },
+    go: { say: [{ when: '', text: o.says.go }], does: [], opts: act('(You step off the glass and wake in the crypt)', null) },
+  };
+  docs['talk/opening'] = { name: 'The voice on the glass', title: 'The opening, before the crypt', kind: 'game', order: -1, build: K.build, at: now, src: 'src/game/opening.js', starts: [{ when: '', to: 'laid' }], nodes };
+  lines += 4; choices += 7; order++;
+}
+docs['meta/talk'] = { at: now, build: K.build, people: order, lines, choices };
+for (const u of unknown) console.error('not put into words: ' + u);
+const out = process.argv.indexOf('--dir');
+if (out > 0) { const dir = process.argv[out + 1]; fs.mkdirSync(dir, { recursive: true }); for (const [path, data] of Object.entries(docs)) fs.writeFileSync(`${dir}/${path.replace('/', '.')}.json`, JSON.stringify(data)); console.log(Object.keys(docs).length + ' documents in ' + dir); }
+else console.log(JSON.stringify(docs, null, 1));
