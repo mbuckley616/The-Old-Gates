@@ -46,8 +46,10 @@ Face cliffFace(vec3 P, inout vec3 N, float sl){
   float f = fract(b), course = floor(b);
   float ta = P.x * sign(o.z + 1e-4), tb = -P.z * sign(o.x + 1e-4);
   vec4 nA = faceTex(P, 0.019, wz, vec2(0.0, course * 0.211 - P.y * 0.019));
-  // a course runs for some metres along the face and then fades into the rock: ledges come and go
-  float run = smoothstep(0.4, 0.64, nA.r);
+  // a course runs for some metres along the face and then fades into the rock: ledges come and go, but never all of them
+  // at once: where every course faded, tens of metres of face had no ledge, no overhang and few joints, and close to it
+  // read as one pale smooth slab (the critic, 21 Dec: the scarp falls' gorge; Session 3361)
+  float run = 0.3 + 0.7 * smoothstep(0.4, 0.64, nA.r);
   // each course has its own shelf and its own overhang, and the overhang is broken: a deep shadow for a few metres, then
   // a shallow one, then none
   float h1 = texture2D(noiseTex, vec2(course * 0.291, 0.13)).b, h2 = texture2D(noiseTex, vec2(course * 0.117, 0.83)).a;
@@ -78,22 +80,43 @@ Face cliffFace(vec3 P, inout vec3 N, float sl){
   N = normalize(N + F.near * (up * (1.5 * F.shelf - 0.7 * F.under + 0.4 * (f - 0.5) * run) + o * (0.35 * F.shelf + 0.25 * (F.tone - 0.5) - 1.0 * F.joint * sign(jt))));
   return F;
 }
+/* the ground's noise, read from above on level ground and on the face itself where the ground stands up (Session 3361).
+   Read from above, a slope too steep to walk and not yet a cliff (where cliffFace's courses are only part drawn) took
+   every blot and moss patch stretched down its whole height, and the mip chosen for so stretched a read blurred the
+   rest: close to, the rock was a pale smear with no ledges (the critic, 21 Dec: the scarp falls' gorge, a leap's landing) */
+vec4 landTex(vec3 P, float s, float vf, float wz){
+  // no branch: a texture read inside one has no derivatives to choose its mip by
+  return mix(texture2D(noiseTex, P.xz * s), faceTex(P, s, wz, vec2(0.0)), vf);
+}
 vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
-  float n1 = texture2D(noiseTex, P.xz * 0.0031).r;
-  float n2 = texture2D(noiseTex, P.xz * 0.017).g;
-  float n3 = texture2D(noiseTex, P.xz * 0.11).b;
-  float n4 = texture2D(noiseTex, P.xz * 0.53).a;
+  float slope = 1.0 - N.y;
+  float vf = smoothstep(0.2, 0.42, slope), wz = smoothstep(0.3, 0.7, abs(normalize(vec3(N.x, 0.0, N.z) + vec3(1e-4, 0.0, 0.0)).x));
+  float n1 = landTex(P, 0.0031, vf, wz).r;
+  float n2 = landTex(P, 0.017, vf, wz).g;
+  float n3 = landTex(P, 0.11, vf, wz).b;
+  float n4 = landTex(P, 0.53, vf, wz).a;
   vec3 g = grassTint(n1, n2) * (0.84 + 0.3 * n3);
   g = mix(g, vec3(0.045, 0.07, 0.03), mB.r * 0.7);
-  float slope = 1.0 - N.y;
   vec3 earth = mix(vec3(0.20, 0.145, 0.085), vec3(0.28, 0.22, 0.13), n2);
+  /* where the bank steepens toward rock it is scree, grey and broken, not bare earth: at the foot of every cliff the
+     2 m grid lays one row of triangles between the level and the face, and in bare earth's ochre that row drew a band of
+     saw teeth along the wall's whole foot (the critic, 21 Dec: the north wall on the falls ledge) */
+  vec3 scree = mix(vec3(0.15, 0.145, 0.13), vec3(0.3, 0.29, 0.26), n4) * (0.8 + 0.3 * n3);
+  earth = mix(earth, scree, smoothstep(0.14, 0.3, slope));
   float strata = texture2D(noiseTex, vec2(P.y * 0.021 + n2 * 0.22, (P.x + P.z) * 0.0016)).r;
   vec3 rock = mix(vec3(0.11, 0.105, 0.09), vec3(0.29, 0.275, 0.24), strata);
   rock *= 0.66 + 0.68 * texture2D(noiseTex, vec2((P.x + P.z) * 0.021, P.y * 0.0027)).g;
   // on a face the grain is the face's own (n4 on x and z draws stripes there), and each block has its shade
   float grain = mix(n4, F.fine, F.steep);
   rock = mix(rock, vec3(0.24, 0.2, 0.15), n1 * 0.45) * (0.74 + 0.5 * grain);
-  float fade = smoothstep(1100.0, 400.0, length(P - cameraPosition));
+  float dist = length(P - cameraPosition), fade = smoothstep(1100.0, 400.0, dist);
+  /* close to, rock has a grain of its own a hand's breadth to a stride across, pits and small cracks: everything else on
+     it is metres across, and from a few metres off a face had nothing finer than its blots, which read as a blur */
+  float nd = smoothstep(70.0, 12.0, dist) * vf;
+  vec4 gA = faceTex(P, 0.29, wz, vec2(0.21, 0.47)), gB = faceTex(P, 0.83, wz, vec2(0.63, 0.11));
+  float grit = gA.g * 0.45 + gA.b * 0.35 + gB.b * 0.2;
+  float pit = smoothstep(0.72, 0.84, gB.g * 0.6 + gA.a * 0.5);
+  rock *= mix(1.0, (0.72 + 0.56 * grit) * (1.0 - 0.22 * pit), nd);
   rock *= mix(1.0, 0.64 + 0.7 * F.tone, F.steep * fade);
   // the face's courses: overhangs and joints dark, the shelves green with moss
   float mossy = smoothstep(0.35, 0.65, n1 * 0.6 + n2 * 0.6);
