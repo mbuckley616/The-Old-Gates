@@ -68,7 +68,7 @@ export class Actor {
     this.hpMax = this.hp = o.hp || 50; this.postMax = o.posture || 40; this.post = 0; this.postT = -9;
     this.power = o.power || 10; this.armor = o.armor || 0; this.poise = o.poise || 0;
     this.mode = 'move'; this.u = 0; this.mt = 0; this.grounded = true; this.airT = 0; this.dead = false; this.iframe = false; this.block = false; this.parryT = -9; this.openT = -9; this.reelT = -9;
-    this.armed = false; this.act = null; this.swingN = 0; this.flash = 0; this.wet = 0; this.waterY = 0; this.fallDir = 1; this.steep = false; this.scale = o.scale || 1; this.sink = 0;
+    this.armed = false; this.act = null; this.swingN = 0; this.flash = 0; this.wet = 0; this.waterY = 0; this.fallDir = 1; this.steep = false; this.scale = o.scale || 1; this.sink = 0; this.lift = 0;
     this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 };
   }
   get fx() { return -Math.sin(this.yaw); }
@@ -120,8 +120,9 @@ export class Actor {
     }
     if (!this.grounded) {
       this.airT += dt; this.vel.y -= 24 * dt;
-      // a glider's fall is braked to its sink, and held there (actors/player.js)
-      if (this.sink > 0 && this.vel.y < -this.sink) this.vel.y = Math.min(-this.sink, this.vel.y + 60 * dt);
+      // a glider's fall is braked to its sink, and held there (actors/player.js); in rising air (`lift`, game/lifts.js)
+      // it is carried up at the air's own pace less that sink
+      if (this.sink > 0 && this.vel.y < this.lift - this.sink) this.vel.y = Math.min(this.lift - this.sink, this.vel.y + 60 * dt);
       /* going up, a body is stopped under what is solid over its head, and falls from there (`ceilAt`). What its head
          is already in or over is not asked: it is risen through as it always was */
       if (this.vel.y > 0) { const top = p.y + this.height, c = ceilAt(z, p.x, p.z, top - 0.05, top + this.vel.y * dt); if (c < Infinity) { const sp = this.vel.y; p.y = Math.max(p.y, c - this.height); this.vel.y = 0; this.onBump(sp); } }

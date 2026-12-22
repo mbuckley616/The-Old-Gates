@@ -29,6 +29,7 @@ import { Save } from './game/save.js';
 import { S } from './game/state.js';
 import { asked, JUMPS, runJump } from './game/jumps.js';
 import { Opening } from './game/opening.js';
+import { Lifts } from './game/lifts.js';
 import './dev.js';
 import { Perf } from './perf.js';
 
@@ -176,7 +177,7 @@ async function boot() {
     if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone === 'vale' && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p);
-    G.fx.update(dt, camera, p);
+    G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);
     if (Panels) Panels.update(real);

@@ -419,6 +419,25 @@ try {
   t.check('the pool under the Deepwood’s fall, 45 m up: its beach is dry, its middle is swum at 2.6 m/s, a thirty-metre fall into its deep end costs nothing, and the fall is heard there and not on the road',
     pool.zone === 'deepwood' && pool.dry && pool.level === 45 && pool.afloat && pool.y === 43.75 && pool.pace === 2.6 && pool.lie === 60 && pool.hurt === 0 && pool.heard === '1:0.5 0:0' && pool.errs === 0, JSON.stringify(pool));
 
+  /* rising air (Session 3360; his answer of 8 Dec: a glide never climbs on its own, and lift comes from the world): one
+     who glides into the column and turns at its middle is carried up, a glide beside it sinks, and one who only jumps
+     in it is not lifted */
+  const lift = await page.evaluate(() => {
+    const p = G.player, dt = 1 / 60, was = G.noDraw, L = G.Lifts.list[0], out = {}; G.noDraw = true;
+    const fly = (dx, turn) => {
+      G.jump('lift'); G.run(10, dt); if (dx) G.go(p.pos.x + dx, p.pos.z, 0); G.run(10, dt); const y0 = p.pos.y;
+      G.hold('forward', true); G.run(96, dt); G.tap('jump'); G.run(14, dt); G.hold('jump', true); G.hold('forward', false);
+      for (let i = 0; i < 480; i++) { if (turn && Math.hypot(p.pos.x - L.x, p.pos.z - L.z) < 4) G.hold('left', true); G.run(1, dt); }
+      for (const a of ['jump', 'left']) G.hold(a, false);
+      return Math.round(p.pos.y - y0);
+    };
+    out.zone = (G.jump('lift'), G.zone); out.turned = fly(0, true); out.spent = Math.round(p.mpMax - p.mp); out.beside = fly(L.r + 30, false);
+    G.jump('lift'); G.go(L.x, L.z, 0); G.run(20, dt); const y0 = p.pos.y; G.tap('jump'); let top = 0; for (let i = 0; i < 80; i++) { G.run(1, dt); top = Math.max(top, p.pos.y - y0); } out.jumped = +top.toFixed(1);
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('rising air carries up a glider who turns in it, at a glide’s own cost, and nobody else: a glide beside it sinks and a jump in it is a jump',
+    lift.zone === 'deepwood' && lift.turned > 35 && lift.spent > 30 && lift.spent < 50 && lift.beside < 2 && lift.jumped > 0.8 && lift.jumped < 1.6 && lift.errs === 0, JSON.stringify(lift));
+
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
 

@@ -10,6 +10,7 @@ import { Cape } from './cape.js';
 import { MOVES, HANDS, BREATH, HELD } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
+import { liftAt } from '../game/lifts.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
 
 const V3 = THREE.Vector3;
@@ -418,6 +419,8 @@ export class Player extends Actor {
     /* spent, the air lets go and the whole weight comes back: a long fall kills a glider as it kills anyone (Michael's 2B,
        8 Dec). Letting go to drop and holding again to be caught is how a careful one comes down with magicka in hand. */
     this.sprinting = sprint; this.sink = this.gliding ? GLIDE.sink : 0;
+    /* rising air carries a glider up, and nobody else (his answer of 8 Dec: lift comes from the world; game/lifts.js) */
+    this.lift = this.gliding ? liftAt(G.zone, this.pos.x, this.pos.y, this.pos.z) : 0;
     /* what a bow in the hand is doing: `drawing` while an arrow is on the string (a shield comes up against it), `aiming`
        while a full draw is held (the camera comes in over the shoulder), and how far up or down the shot is pointed */
     const shot = this.mode === 'attack' && this.act && this.act.def.shot && !this.act.fired ? this.act : null, at = shot && shot.aim && !shot.aim.dead ? shot.aim : null;
@@ -453,7 +456,7 @@ export class Player extends Actor {
       G.sound.hold('charge', c ? (full ? 0.75 : 1) : 0, c ? this.charge / LEAP.most : 0);
       if (full && !this.rang) G.sound.play('charged'); this.rang = full;
       const sp = Math.hypot(this.vel.x, this.vel.y, this.vel.z), fly = this.leaping && !this.grounded && !this.gliding;
-      G.sound.hold('glide', this.gliding ? 0.55 + 0.45 * clamp(sp / 16, 0, 1) : fly ? 0.9 * clamp(sp / 45, 0, 1) : 0.7 * run, clamp(sp / (fly ? 45 : run ? 22 : 16), 0, 1));
+      G.sound.hold('glide', this.gliding ? Math.min(1, 0.55 + 0.45 * clamp(sp / 16, 0, 1) + 0.04 * this.lift) : fly ? 0.9 * clamp(sp / 45, 0, 1) : 0.7 * run, clamp(sp / (fly ? 45 : run ? 22 : 16), 0, 1));
     }
     this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
