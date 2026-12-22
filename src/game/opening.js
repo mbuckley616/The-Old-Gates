@@ -1,8 +1,9 @@
 // The opening, "The Wrong Side of Glass" (docs/story/the-opening.md; Michael's C of 16 Dec 2026: "Everything above /
 // around the glass 'not below' should be a black void"). You stand on a round floor of clear glass hung over the vale
-// before dawn. Above it and all round it is black; the only thing to see is down. Four things stand on the glass, each
-// over a stand of marble, and you take one. A voice asks what was laid on you, your name and what you want, and writes
-// each down. Then you walk to the edge and step off, and wake by the crypt as a new game does.
+// before dawn. Above it and all round it is black; the only thing to see is down. A voice asks your name, then which
+// of four things was laid on you (they come out of the glass as he asks, each over a stand of marble, and you take
+// one), then what you want, and answers that; he writes each down (his order and his words of 22 Dec 2026; Session
+// 3368). Then you walk to the edge and step off, and wake in the crypt as a new game does.
 //
 // What the title's New Game begins on (his A of 16 Dec 2026; Session 3280), and the jump `opening`. The one who stands on
 // the glass is nobody yet: a character with empty hands, never saved. What was chosen is handed to `startNew` as the
@@ -36,15 +37,32 @@ const R = GLASS.r, VOID = 90, LAMP = [6, 3, 2.1];
    seen as what they are: how high, how far north of you, its colour. It goes out as the view comes round) */
 const FACE = { arm: 2.5, pitch: 0.05, narrow: 26, lamp: [2.3, 3.1, [0.6, 0.53, 0.45]] }, BEHIND = { arm: 4.2, pitch: 0.42, secs: 2.2 };
 
-/* his lines: drafts from the writers' room (docs/story/sessions/002-minutes.md), Michael's to change */
+/* his lines. Michael's own (22 Dec 2026, in chat: "I took a pass at the introduction, with one set of branching dialog
+   included"), with the four changes of wording he took the same day; docs/decisions.md has both. The order is his too:
+   the name first, then the four things, which are not there until he asks, then what you want, which he answers. Each
+   row of a list is said by itself, one after another (`tell`) */
 export const SAYS = {
-  laid: 'Another one. Good morning. What did they lay on you?',
-  name: 'What name shall I put?',
-  want: 'And what do you want? The last one wanted his boots.',
+  hello: ['Another one. Good morning.', 'Don’t trouble yourself with how you’ve wound up here. It’s not important.', 'You, however, very well could be.'],
+  name: 'What was your name?',
+  /* said after your name, which he says back first */
+  named: ['A name is a strange thing. A sound you agree to answer to.', 'The only meaning it carries is the meaning you offer it.'],
+  laid: 'Now — which of these was laid upon you?',
+  chose: ['It can be difficult to make a choice.', 'Paralyzing, even.', 'But you cannot dwell on choices made.'],
+  want: 'What is it that you want? The last one wanted his family.',
   go: 'There is a village below. They are kind. I have all their names.',
 };
-/* what you may answer to the third: a first guess, and the id is what is kept (S.c.want) */
-export const WANTS = [['home', 'To go home.'], ['debt', 'To pay a debt.'], ['who', 'To know who put me here.'], ['breakfast', 'Breakfast.']];
+/* what you may answer to that, and what he says to each: the id is what is kept (S.c.want) */
+export const WANTS = [
+  ['home', 'To go home.', 'Of course. To return to where you belong, where you are loved. A comforting notion.'],
+  ['debt', 'To pay a debt.', 'A debt? Driven by guilt are we? Or is it Duty? Honor?'],
+  ['who', 'To know who put me here.', 'A seeker. Do you know what ‘here’ is? Would knowing who put you here satisfy you?'],
+  ['breakfast', 'Breakfast.', 'That may be a first. Very pragmatic. Who wants to begin a journey on an empty stomach?'],
+];
+/* how long a thing said stands once it has arrived, before the next: a beat, and more for each letter; and the "brief
+   pause" of his draft, in seconds with nothing said. RISE is how the four come when he asks for them: each stand grows
+   out of the glass over `secs`, one `gap` after another from the west, the thing over it with it, gold coming off both.
+   All first guesses */
+const SAID = { base: 0.9, per: 0.035, pause: 1.4 }, RISE = { secs: 1.5, gap: 0.22, motes: 34 };
 /* the four things, from west to east: [what is laid, the mesh, the word for it, how it is turned to stand: a quarter
    turn that puts its point down (-1) or up (1), or as it is made (0)] */
 const THINGS = [['sword', 'rusty', 'the sword', -1], ['bow', 'wornbow', 'the bow', 0], ['staff', 'staff', 'the staff', 1], ['wand', 'wand', 'the wand', 1]];
@@ -76,7 +94,7 @@ const READ = {
 };
 
 let built = null, ui = null;
-const st = { on: false, stage: '', t: 0, row: 0, turn: 0, from: 0, drag: false, laid: null, name: '', want: '', lit: 0, full: '', typed: 0, skip: 0, navWas: 0, near: null, seen: null, floor: null, fire: null, face: null, shine: null, y: 0, hint: '' };
+const st = { on: false, stage: '', t: 0, row: 0, turn: 0, from: 0, drag: false, laid: null, name: '', want: '', lit: 0, full: '', typed: 0, lines: [], then: null, hold: 0, gap: 0, skip: 0, navWas: 0, near: null, seen: null, floor: null, fire: null, face: null, shine: null, y: 0, hint: '' };
 
 // ---- what is drawn
 function marks() {
@@ -118,9 +136,10 @@ function build() {
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, fog: false }));
   shade.rotation.x = -Math.PI / 2; shade.position.y = 0.02; shade.renderOrder = 6; g.add(shade);
   // the four things, each over a stand of its own, on an arc north of where you first stand (STAND)
-  const M = new Mesher(41), H = STAND.h;
+  const H = STAND.h;
   const things = THINGS.map(([laid, mesh, word, up], i) => {
-    const a = (i - 1.5) * STAND.step, x = Math.sin(a) * STAND.arc, z = 1.5 - Math.cos(a) * STAND.arc;
+    /* (a mesh a stand, so that each can come out of the glass by itself: RISE) */
+    const M = new Mesher(41 + i), a = (i - 1.5) * STAND.step, x = Math.sin(a) * STAND.arc, z = 1.5 - Math.cos(a) * STAND.arc;
     /* the stand: a foot of two steps, a shaft that narrows, a neck that opens and a table, turned to face you */
     M.ink(STAND.stone, SURF.slab, 0.035);
     M.box(x, 0.05, z, 0.36, 0.05, 0.36, -a, 0.8).box(x, 0.13, z, 0.29, 0.03, 0.29, -a, 0.9);
@@ -132,9 +151,9 @@ function build() {
     hold.add(m); hold.position.set(x, H + STAND.gap, z); hold.rotation.y = -a;
     /* and a small ring of the marks' own gold round each foot, so that four are found at a glance */
     const at = new THREE.Mesh(new THREE.RingGeometry(0.66, 0.685, 48), script.material); at.rotation.x = -Math.PI / 2; at.position.set(x, 0.012, z);
-    g.add(hold, at); return { laid, word, m: hold, at, x, z, a, h: box.max.y - box.min.y, fade: -1, wait: 0, mats: null };
+    const stand = M.mesh('stand' + i); stand.castShadow = false; stand.frustumCulled = false;
+    g.add(hold, at, stand); return { laid, word, m: hold, at, stand, x, z, a, h: box.max.y - box.min.y, up: -1, fade: -1, wait: 0, mats: null };
   });
-  const stands = M.mesh('stands'); stands.castShadow = false; stands.frustumCulled = false; g.add(stands);
   g.visible = false; G.scene.add(g);
   return (built = { g, things, script, shade });
 }
@@ -191,6 +210,12 @@ function page() {
   return (ui = { root, says, ask, hint, skip, field, list, opts, look, rows, done, turnTip, card, cardName, cardDoes, cardMeans });
 }
 const speak = (line) => { st.full = line || ''; st.typed = 0; page().says.textContent = ''; page().says.classList.toggle('on', !!line); };
+/* several things said one after another: each arrives as speech does, stands for as long as it takes to read (SAID)
+   and gives way to the next; a number among them is that many seconds with nothing said. The last stays, and `then`
+   is called the moment it has arrived. `hush` ends whatever was being said */
+function next() { st.hold = 0; const l = st.lines.shift(); if (typeof l === 'number') { st.gap = l; speak(''); } else { st.gap = 0; speak(l); } }
+function tell(lines, then) { st.lines = lines.slice(); st.then = then || null; next(); }
+function hush() { st.lines = []; st.then = null; st.hold = st.gap = 0; speak(''); }
 const writes = () => say('pen');
 const go = (stage) => { st.stage = stage; st.t = 0; };
 
@@ -224,15 +249,15 @@ function picked(th) {
   say('heal', null, 0.35);
   /* it is in your hands at once: given and worn by the game's own changes, on a character that is never kept */
   const id = LAID[th.laid].weapon; give(id, 1, true); equip(id);
-  speak(''); go('picked');
+  hush(); go('picked');
 }
 function named(v) {
   st.name = (v || '').trim().slice(0, 18) || 'Wanderer';
-  const u = page(); u.field.blur(); u.ask.classList.remove('name'); speak(''); writes(); go('named');
+  const u = page(); u.field.blur(); u.ask.classList.remove('name'); hush(); writes(); go('named');
 }
 function wanted(i) {
   st.want = WANTS[i][0]; st.lit = i;
-  page().ask.classList.remove('want'); speak(''); writes(); go('wanted');
+  page().ask.classList.remove('want'); hush(); writes(); go('wanted');
 }
 /* off the glass, or past it: the one who was asked becomes a new game's character, as the sheet's would */
 function finish() {
@@ -241,10 +266,20 @@ function finish() {
   Opening.stop(); startNew(make);
 }
 
-/* a thing as it first hangs: seen, whole, and its own stuff on it again if it had begun to go */
+/* a thing as it is before he asks for it: not there, whole, and its own stuff on it again if it had begun to go */
 function whole(o) {
-  o.m.visible = o.at.visible = true; o.fade = -1; o.wait = 0; o.m.position.y = STAND.h + STAND.gap; o.at.scale.setScalar(1);
+  o.m.visible = o.at.visible = o.stand.visible = false; o.up = -1; o.fade = -1; o.wait = 0; o.m.position.y = STAND.h + STAND.gap; o.m.scale.setScalar(1); o.stand.scale.y = 1; o.stand.updateMatrix(); o.at.scale.setScalar(1);
   if (o.mats) { for (const [mesh, mat, thin] of o.mats) { mesh.material = mat; thin.dispose(); } o.mats = null; }
+}
+/* as it comes (RISE): the stand grows out of the glass and the thing over it with it, the ring at its foot opens, and
+   gold comes off both. Cosmetic, so its rolls are the page's own */
+function rise(o, dt) {
+  if (o.wait > 0) { o.wait -= dt; return; }
+  o.up = Math.min(1, o.up + dt / RISE.secs); const k = o.up, e = Math.max(0.001, k * k * (3 - 2 * k));
+  o.m.visible = o.at.visible = o.stand.visible = true;
+  o.stand.scale.y = e; o.stand.updateMatrix(); /* (a built mesh keeps its matrix until told: world/kit.js) */ o.m.position.y = (STAND.h + STAND.gap) * e; o.m.scale.setScalar(e); o.at.scale.setScalar(e);
+  const n = RISE.motes * Math.sin(Math.PI * k) * dt, x = GLASS.x + o.x, z = GLASS.z + o.z;
+  for (let i = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); i > 0; i--) G.fx.glow.emit(x + (Math.random() - 0.5) * 0.5, st.y + Math.random() * (o.m.position.y + o.h * e), z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.2, 0.3 + Math.random() * 0.5, (Math.random() - 0.5) * 0.2, 0.7 + Math.random() * 0.6, 0.045, 2.6, 1.9, 0.8, 1, 0, 0.8);
 }
 /* and as it goes (FADE): its stuff is changed for a copy that can thin (the game's held things share theirs), it rises
    and thins and turns faster, the ring at its foot closes, and gold comes off it. Cosmetic, so its rolls are the page's own */
@@ -266,6 +301,8 @@ export const Opening = {
   get made() { return { name: st.name, laid: st.laid, want: st.want, look: { ...S.c.look } }; },
   /* which of the four still hang over their stands, for a check */
   get hung() { return built ? built.things.filter((o) => o.m.visible).map((o) => o.laid).join() : ''; },
+  /* what he is saying now, as far as it has arrived, for a check */
+  get said() { return st.on ? st.full.slice(0, Math.floor(st.typed)) : ''; },
   /* a row of the look set to one of its ids, or stepped along from where it is (the row that is lit); and the look done.
      What the page's keys, its arrows and a pad all come to, and a check */
   choose(key, id) { if (st.stage !== 'look' || !setLook(key, id)) return false; say('ui_tick'); return true; },
@@ -276,7 +313,7 @@ export const Opening = {
   /* called with a new character already stood up in the vale (a jump's `open`, game/jumps.js) */
   begin() {
     const p = G.player, b = build(), u = page(), y = Math.round(Math.max(Land.heightAt(-40, 150), 0)) + GLASS.up;
-    Object.assign(st, { on: true, stage: 'dark', t: 0, row: 0, turn: 0, drag: false, navXWas: 0, laid: null, name: '', want: '', lit: 0, skip: 0, skipped: false, near: null, y, hint: '' });
+    Object.assign(st, { on: true, stage: 'dark', t: 0, row: 0, turn: 0, drag: false, navXWas: 0, laid: null, name: '', want: '', lit: 0, lines: [], then: null, hold: 0, gap: 0, skip: 0, skipped: false, near: null, y, hint: '' });
     G.opening = Opening;
     /* empty hands: what a fresh character was given is taken back until one of the four is chosen */
     for (const [id, n] of LAID[S.c.laid].inv) take(id, n);
@@ -294,11 +331,11 @@ export const Opening = {
     /* the first thing seen is yourself, from before you (FACE): the view comes round behind you when the look is chosen */
     G.cam.yaw = Math.PI; G.cam.pitch = FACE.pitch; G.cam.want = FACE.arm; G.cam.narrow = FACE.narrow; G.cam.init = false; G.cam.cut = null;
     G.control = false; fadeTo(1, 0.01); G.prompt = null;
-    u.root.classList.add('on'); u.look.classList.remove('on'); u.ask.classList.remove('name', 'want'); u.field.value = ''; speak(''); this.hint('');
+    u.root.classList.add('on'); u.look.classList.remove('on'); u.ask.classList.remove('name', 'want'); u.field.value = ''; hush(); this.hint('');
   },
   /* the glass comes down. Safe to call twice, and with a new telling already begun */
   stop() {
-    if (!st.on) return; st.on = false; G.opening = null;
+    if (!st.on) return; st.on = false; G.opening = null; st.lines = []; st.then = null;
     if (st.seen) { st.seen = null; G.player.unseen(false); G.cam.cut = null; } if (ui) ui.card.classList.remove('on');
     if (built) built.g.visible = false;
     const F = Zones.vale.floors, i = F.indexOf(st.floor); if (i >= 0) F.splice(i, 1); st.floor = null;
@@ -314,14 +351,18 @@ export const Opening = {
     st.t += dt; G.sky.hour = GLASS.hour;                      // the hour stands still over the glass
     /* the words arrive as speech does */
     if (st.typed < st.full.length && !G.paused) { st.typed = Math.min(st.full.length, st.typed + real * 34); u.says.textContent = st.full.slice(0, Math.floor(st.typed)); }
-    const said = st.typed >= st.full.length;
+    const said = st.typed >= st.full.length, at = (secs) => st.t >= secs && st.t - dt < secs;
+    if (said && !G.paused && (st.lines.length || st.then)) {
+      if (!st.lines.length) { const f = st.then; st.then = null; f(); }
+      else { st.hold += real; if (st.hold >= (st.gap || SAID.base + st.full.length * SAID.per)) next(); }
+    }
     let dx = p.pos.x - cx, dz = p.pos.z - cz; const d = Math.hypot(dx, dz), falling = st.stage === 'fall';
     /* until he has finished with you there is no stepping off: the rim holds */
     if (st.stage !== 'go' && !falling && d > R - 0.5) { p.pos.x = cx + dx / d * (R - 0.5); p.pos.z = cz + dz / d * (R - 0.5); }
     /* the stands are stone: a body goes round one. And what hangs over each comes slowly round */
-    if (!falling) for (const o of b.things) { const ex = p.pos.x - cx - o.x, ez = p.pos.z - cz - o.z, q = Math.hypot(ex, ez), keep = STAND.r + p.radius; if (q < keep && q > 1e-4) { p.pos.x = cx + o.x + ex / q * keep; p.pos.z = cz + o.z + ez / q * keep; } }
+    if (!falling) for (const o of b.things) if (o.up > 0.5) { const ex = p.pos.x - cx - o.x, ez = p.pos.z - cz - o.z, q = Math.hypot(ex, ez), keep = STAND.r + p.radius; if (q < keep && q > 1e-4) { p.pos.x = cx + o.x + ex / q * keep; p.pos.z = cz + o.z + ez / q * keep; } }
     dx = p.pos.x - cx; dz = p.pos.z - cz;
-    for (const o of b.things) if (o.m.visible) { o.m.rotation.y += dt * Math.PI * 2 / (o === st.seen ? LOOKAT.turn : STAND.turn); if (o.fade >= 0) thin(o, dt); }
+    for (const o of b.things) { if (o.up >= 0 && o.up < 1) rise(o, dt); if (o.m.visible) { o.m.rotation.y += dt * Math.PI * 2 / (o === st.seen ? LOOKAT.turn : STAND.turn); if (o.fade >= 0) thin(o, dt); } }
     /* and the eye stays over the glass: from under it the vale would stand round you where there is nothing */
     if (!falling && G.camera.position.y < y + 0.3) G.camera.position.y = y + 0.3;
     b.shade.position.x = dx; b.shade.position.z = dz; b.shade.visible = p.grounded && !falling && !st.seen;
@@ -353,13 +394,15 @@ export const Opening = {
       const c = G.cam, e = clamp(st.t / BEHIND.secs, 0, 1), k = e * e * (3 - 2 * e), [y0, p0, w0, n0] = st.from;
       c.yaw = lerp(y0, 0, k); c.pitch = lerp(p0, BEHIND.pitch, k); c.want = lerp(w0, BEHIND.arm, k); c.narrow = lerp(n0, 0, k);
       if (st.face) st.face.color = FACE.lamp[2].map((v) => v * (1 - k));
-      if (e >= 1) { c.yaw = 0; c.narrow = 0; const f = G.fx.fires.indexOf(st.face); if (f >= 0) G.fx.fires.splice(f, 1); st.face = null; G.control = true; Input.capture(); go('glass'); }
+      if (e >= 1) { c.yaw = 0; c.narrow = 0; const f = G.fx.fires.indexOf(st.face); if (f >= 0) G.fx.fires.splice(f, 1); st.face = null; G.control = true; Input.capture(); go('hello'); }
+    } else if (st.stage === 'hello') {
+      /* he notices you: three things said with your feet your own, and then the first thing asked */
+      if (at(1.2)) tell([...SAYS.hello, SAYS.name], () => { G.control = false; u.ask.classList.add('name'); u.field.value = ''; go('name'); });
     } else if (st.stage === 'glass') {
-      if (st.t >= 1.2 && !st.full) speak(SAYS.laid);
       /* your feet are yours again a frame after a thing is left, and the key that left it is forgotten (unlook's caller), so that it is not also a roll */
       if (!G.control) G.control = true;
       let near = null, nd = 1.5;
-      if (p.grounded && p.mode === 'move' && !G.paused) for (const o of b.things) { const q = Math.hypot(dx - o.x, dz - o.z); if (q < nd) { nd = q; near = o; } }
+      if (p.grounded && p.mode === 'move' && !G.paused) for (const o of b.things) if (o.up >= 1) { const q = Math.hypot(dx - o.x, dz - o.z); if (q < nd) { nd = q; near = o; } }
       this.hint(near ? key(Input.pad ? 'X' : 'E') + 'Look at ' + near.word : '');
       if (near && Input.pressed('interact')) inspect(near);
     } else if (st.stage === 'inspect') {
@@ -373,15 +416,17 @@ export const Opening = {
       else if (Input.pressed('dodge') || Input.pressed('back') || Input.navBack) { this.hint(''); unlook(); Input.clear('dodge'); say('ui_tick'); go('glass'); st.t = 2; }
       else if (side && b.things[i + side]) inspect(b.things[i + side]);
     } else if (st.stage === 'picked') {
-      if (st.t >= 0.5 && st.t - dt < 0.5) writes();
-      if (st.t >= 2.1) { speak(SAYS.name); G.control = false; u.ask.classList.add('name'); u.field.value = ''; go('name'); }
+      /* it is written down; then what he has to say of choosing, a silence, and the last thing asked */
+      if (at(0.5)) writes();
+      if (at(2.1)) tell([...SAYS.chose, SAID.pause, SAYS.want], () => { G.control = false; st.lit = 0; u.ask.classList.add('want'); go('want'); });
     } else if (st.stage === 'name') {
       if (!G.paused && document.activeElement !== u.field) u.field.focus();
       this.hint(Input.pad ? key('A') + 'Leave it blank' : key('Enter') + 'Write it');
       if (Input.navTake) named(u.field.value);
     } else if (st.stage === 'named') {
       this.hint('');
-      if (st.t >= 1.9) { speak(SAYS.want); st.lit = 0; u.ask.classList.add('want'); go('want'); }
+      /* your name said back, what he thinks of names, and then the four come out of the glass as he asks which */
+      if (at(1.2)) { G.control = true; tell([st.name + '…', ...SAYS.named, SAYS.laid], () => { b.things.forEach((o, i) => { o.up = 0; o.wait = i * RISE.gap; }); say('heal', null, 0.3); go('glass'); }); }
     } else if (st.stage === 'want') {
       u.list.classList.toggle('show', said);
       const lean = Math.abs(Input.navY) > 0.5 ? Math.sign(Input.navY) : 0;
@@ -389,15 +434,16 @@ export const Opening = {
       u.opts.forEach((o, i) => o.classList.toggle('lit', i === st.lit));
       if (said && Input.navTake) wanted(st.lit);
     } else if (st.stage === 'wanted') {
-      if (st.t >= 1.9) { speak(SAYS.go); G.control = true; go('go'); }
+      /* what he says to what you want, a silence, and the last thing he tells you */
+      if (at(1.2)) { G.control = true; tell([WANTS.find((w) => w[0] === st.want)[2], SAID.pause, SAYS.go], () => go('go')); }
     } else if (st.stage === 'go') {
       this.hint(said && st.t > 5 ? 'Step off the edge' : '');
-      if (!p.grounded && d > R && p.pos.y < y - 1.2) { this.hint(''); speak(''); G.control = false; go('fall'); fadeTo(1, 1.3, finish); }
+      if (!p.grounded && d > R && p.pos.y < y - 1.2) { this.hint(''); hush(); G.control = false; go('fall'); fadeTo(1, 1.3, finish); }
     }
     /* and it can be skipped: hold the key, and you wake with whatever you had answered by then */
     if (!falling && st.stage !== 'name') {
       st.skip = Input.down('lock') && !G.paused ? st.skip + real : 0;
-      if (st.skip >= 0.9) { st.skip = 0; st.skipped = true; this.hint(''); speak(''); u.ask.classList.remove('name', 'want'); u.look.classList.remove('on'); u.card.classList.remove('on'); G.mouseFree = false; G.control = false; go('fall'); fadeTo(1, 0.7, finish); }
+      if (st.skip >= 0.9) { st.skip = 0; st.skipped = true; this.hint(''); hush(); u.ask.classList.remove('name', 'want'); u.look.classList.remove('on'); u.card.classList.remove('on'); G.mouseFree = false; G.control = false; go('fall'); fadeTo(1, 0.7, finish); }
     } else st.skip = 0;
     const sk = (Input.pad ? 'R3' : 'Tab'); if (u.skipKey !== sk) { u.skipKey = sk; u.skip.lastChild.innerHTML = 'Hold ' + key(sk) + ' to skip'; }
     u.skip.classList.toggle('on', st.stage !== 'dark' && !falling && st.stage !== 'name'); u.skip.firstChild.style.transform = 'scaleX(' + clamp(st.skip / 0.9, 0, 1) + ')';

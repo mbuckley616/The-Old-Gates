@@ -4,16 +4,20 @@ The design of record for how a new game begins. From the writers' room's second 
 ([minutes](sessions/002-minutes.md)), as Michael chose it on 16 Dec 2026: "I like C. Everything above / around the
 glass 'not below' should be a black void."
 
-## What happens (about ninety seconds; you can walk within six)
+## What happens (about two minutes; you can walk as he begins to speak)
+The order of 3 and 4 below is his of 22 Dec 2026 (Session 3368): the name first, then the four things, then what you
+want. Before that the four lay on the glass from the start and were asked about first.
 1. **Black.** A pen scratches.
    Then **yourself**, lit, seen from the front, with the void behind you: you choose how you look (skin, hair, its
    colour, beard, build) and the view comes round behind you. (His A of 16 Dec; Session 3282. Nobody speaks yet.)
 2. **Glass.** You are standing on a round floor of clear glass. Above you and all around you is a black void: no sky,
    no horizon, nothing. The only thing to see is *down*, through the glass: the valley before dawn, far below, with
    the village in it.
-3. **Four things** lie on the glass: a sword, a bow, a staff, a wand. You take one.
-4. **An old man asks.** He is heard and never seen: his words are text, from under the glass. What was laid on you,
-   your name, and what you want. He writes each answer down.
+3. **An old man speaks.** He is heard and never seen: his words are text, from under the glass. He asks your name,
+   and says it back.
+4. **Four things** come out of the glass as he asks which was laid on you: a sword, a bow, a staff, a wand, each on a
+   stand. You take one and the others go. Then he asks what you want, and answers what you say. He writes each
+   answer down.
 5. **"There is a village below."** Then you walk to the edge and step off.
 6. **You wake** beside the crypt, in the morning, as the game begins today.
 
@@ -21,12 +25,23 @@ glass 'not below' should be a black void."
 Varek, unnamed. He asks this of everyone who wakes on that hill, so he has not yet noticed *you*: the story bible has
 that happen later, at the ring of marks. Dry, tired, a little funny. He asks; he does not explain.
 
-## His lines (drafts from the room; Michael's to change)
-- "Another one. Good morning. What did they lay on you?"
-- "And what do you want? The last one wanted his boots."
+## His lines (Michael's own, 22 Dec 2026; Session 3368)
+He rewrote them himself ("I took a pass at the introduction, with one set of branching dialog included"), and took four
+changes of wording the same day; `docs/decisions.md` has his draft as he sent it. As built:
+- "Another one. Good morning." "Don’t trouble yourself with how you’ve wound up here. It’s not important." "You,
+  however, very well could be." "What was your name?"
+- "(Your name)…" "A name is a strange thing. A sound you agree to answer to." "The only meaning it carries is the
+  meaning you offer it." "Now — which of these was laid upon you?"
+- "It can be difficult to make a choice." "Paralyzing, even." "But you cannot dwell on choices made."
+- "What is it that you want? The last one wanted his family."
+  - To go home: "Of course. To return to where you belong, where you are loved. A comforting notion."
+  - To pay a debt: "A debt? Driven by guilt are we? Or is it Duty? Honor?"
+  - To know who put me here: "A seeker. Do you know what ‘here’ is? Would knowing who put you here satisfy you?"
+  - Breakfast: "That may be a first. Very pragmatic. Who wants to begin a journey on an empty stomach?"
 - "There is a village below. They are kind. I have all their names."
 
-What you may answer to the second (a first guess): to go home; to pay a debt; to know who put me here; breakfast.
+The room's drafts before that were: "Another one. Good morning. What did they lay on you?", "What name shall I put?",
+"And what do you want? The last one wanted his boots." and the last line as it still stands.
 Your answer is kept, so that he can say it back to you when you first meet him.
 
 ## The rules of the picture

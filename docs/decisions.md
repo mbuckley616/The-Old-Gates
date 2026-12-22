@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The opening is built from his rewrite, with the four changes of wording (local, 2026-12-22, in chat)
+Asked "Want me to build the opening as you wrote it, or with any of those four wording changes?" (the four: "Labeling
+oneself with an utterance" to "A sound you agree to answer to"; "depending on the circumstance" cut after "Paralyzing,
+even"; "An existentialist" to "A seeker", and "satiate" to "satisfy"; and the last line left as it stood, "They are
+kind. I have all their names.").
+**Michael:** "Build it with all four wording changes"
+Built in Session 3368; the lines as built are in `docs/story/the-opening.md`. His draft as he sent it is the entry
+"His rewrite of the opening's lines", below. Left as they were, and his to say otherwise: the four answers keep the
+words they had on screen ("To go home.", "To pay a debt.", "To know who put me here.", "Breakfast."), which his list
+gave in short ("Go Home", "Pay a debt"); and his dash in "Now – which" is set as the game sets every dash, "Now —".
+
 ### His rewrite of the opening's lines (local, 2026-12-22, in chat)
 **Michael:** "I took a pass at the introduction, with one set of branching dialog included. Lmk if you think any
 revisions are needed:"
