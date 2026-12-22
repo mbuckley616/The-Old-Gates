@@ -423,6 +423,9 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   be the game he opens. Three cards written as a run ended (21 Dec 2026) gave him *no jump called …* twice, and a
   *Not right* on a change that worked, because the build he tried it on did not have it yet. The rule is in "The
   control room": the card comes after the deployment (Session 3349).
+- A body going up is stopped by what is solid over its middle (`ceilAt`, `actors/actor.js`; Session 3357): a floor, a
+  box or a circle whose underside is over its head, a zone's `roof`. A place meant to hold a jump in needs one of those
+  over it (the den and the nave have none), and a floor laid across a stairwell or a hatch stops a jump up through it.
 - Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
   `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
 

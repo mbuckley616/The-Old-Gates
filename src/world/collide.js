@@ -2,7 +2,7 @@
 // A zone is a place with its own set (the vale; the hall inside the gate).
 import * as Land from './land.js';
 
-const CELL = 8;
+export const CELL = 8; /* the grid's cell, for one who reads it (actors/actor.js, `ceilAt`) */
 class Zone {
   constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = []; this.pits = []; this.ground = ground; this.n = 0; }
   _put(it, x0, z0, x1, z1) {

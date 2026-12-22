@@ -1,7 +1,7 @@
 /* global THREE */
 // Anything with a body that can strike and be struck: where it stands, how it moves over the land, the move it is in.
 import { G, say } from '../game/ctx.js';
-import { Zones } from '../world/collide.js';
+import { Zones, CELL } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
 import { clamp, damp } from '../core/util.js';
 
@@ -22,6 +22,32 @@ function landAt(z, x, zz, feet) {
   if (g <= feet + 0.6) return g;
   for (const p of z.pits) { const dx = x - p.x, dz = zz - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
   return g;
+}
+/* What is over a head (Session 3357): the underside of the lowest solid thing whose underside lies from `lo` to `hi` over
+   the point, or Infinity. A floor counts (a stair, a ledge, a storey: its underside is taken `HEAD.slab` under its top,
+   since a floor has no thickness of its own), and a thing that stands off the ground (a ledge's stone, a ceiling, a
+   lintel), and a room's roof. Only the body's middle is asked: beside a ledge's edge nothing is overhead, and the ledge
+   holds the shoulder off as it did (collide.js, `resolve`), which is what a pull onto it begins from. Until this a body
+   going up went through all of these and came down standing on the highest: a great jump from beside the tall ruin's
+   wall rose through its stair and landed 70 m up (Session 3354). `HEAD.thud`: the speed over which a head is heard to
+   meet it; a first guess. */
+export const HEAD = { slab: 0.15, thud: 2.5 };
+export function ceilAt(z, x, zz, lo, hi) {
+  let c = Infinity;
+  if (z.roof) { const y = z.roof(x, zz); if (y >= lo) c = y; }
+  for (const f of z.floors) {
+    const dx = x - f.x, dz = zz - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
+    const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c; if (Math.abs(lx) > f.hx || Math.abs(lz) > f.hz) continue;
+    const y = (typeof f.y === 'function' ? f.y(lx, lz) : f.y) - HEAD.slab; if (y >= lo && y < c) c = y;
+  }
+  const a = z.grid.get(Math.floor(x / CELL) + ',' + Math.floor(zz / CELL));
+  if (a) for (const it of a) {
+    if (it.dead || it.cam || it.y0 < lo || it.y0 >= c) continue;
+    const dx = x - it.x, dz = zz - it.z;
+    if (it.t === 0) { if (dx * dx + dz * dz < it.r * it.r) c = it.y0; }
+    else if (Math.abs(dx * it.c - dz * it.s) < it.hx && Math.abs(dx * it.s + dz * it.c) < it.hz) c = it.y0;
+  }
+  return c <= hi ? c : Infinity;
 }
 const FALL = { x: 0, z: 0 };
 export function steepAt(z, x, zz, feet) {
@@ -96,6 +122,9 @@ export class Actor {
       this.airT += dt; this.vel.y -= 24 * dt;
       // a glider's fall is braked to its sink, and held there (actors/player.js)
       if (this.sink > 0 && this.vel.y < -this.sink) this.vel.y = Math.min(-this.sink, this.vel.y + 60 * dt);
+      /* going up, a body is stopped under what is solid over its head, and falls from there (`ceilAt`). What its head
+         is already in or over is not asked: it is risen through as it always was */
+      if (this.vel.y > 0) { const top = p.y + this.height, c = ceilAt(z, p.x, p.z, top - 0.05, top + this.vel.y * dt); if (c < Infinity) { const sp = this.vel.y; p.y = Math.max(p.y, c - this.height); this.vel.y = 0; this.onBump(sp); } }
       p.y += this.vel.y * dt;
       if (p.y <= g && this.vel.y <= 0) { const sp = -this.vel.y; p.y = g; this.grounded = true; this.vel.y = 0; this.onLand(sp); }
     }
@@ -105,6 +134,7 @@ export class Actor {
     this.steep = !!f; if (f) { const dn = this.downhill || (this.downhill = { x: 0, z: 0 }); dn.x = f.x; dn.z = f.z; }
   }
   onLand() {}
+  onBump() {}
 
   startMove(def, o) {
     this.act = { def, t: 0, hit: new Set(), n: ++this.swingN, keys: def.keys, two: def.two, left: def.left, swing: false, charge: 1, held: 0, lungeK: 1, pb: new V3(), pt: new V3(), has: false, rate: 1, sfx: false };

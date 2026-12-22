@@ -3,7 +3,7 @@
 // guard; and the camera that follows.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { Actor, yawTo } from './actor.js';
+import { Actor, yawTo, HEAD } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { HumanAnim, GREAT_BACK } from './anim.js';
 import { Cape } from './cape.js';
@@ -163,6 +163,9 @@ export class Player extends Actor {
     } else this.spend(this.inCombat() ? 6 : 0);
     say('jump', this.pos); if (spent > 0) G.sound?.play('leap', { vol: 0.35 + 0.65 * k, pitch: 1.15 - 0.3 * k }); G.emit('jumped'); return true;
   }
+  /* the head has met something going up (Actor.physics, `ceilAt`): a knock is heard and felt, and the fall begins. A great
+     leap's magicka is spent whatever it met, and it is still a leap coming down: steered, and unhurt by its own fall */
+  onBump(sp) { if (sp > HEAD.thud) { say('land', this.pos, clamp(sp / 20, 0.3, 1)); G.cam.shake(clamp(sp / 60, 0.08, 0.4)); } G.emit('bumped', this, sp); }
   onLand(sp) {
     /* a great leap ends where it comes down, and takes no harm from its own fall (LEAP) */
     const soft = this.leaping; this.leaping = false;

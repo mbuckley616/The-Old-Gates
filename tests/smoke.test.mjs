@@ -658,6 +658,13 @@ try {
       Z.floors.splice(Z.floors.indexOf(f), 1); if (wall) Z.remove(wall); return r;
     };
     out.low = jumpAt(1.5); out.mid = jumpAt(2.2); out.high = jumpAt(2.8); out.wall = jumpAt(2.2, { wall: true }); out.tired = jumpAt(2.2, { stam: 3 });
+    /* and what is over a head stops one going up (Session 3357): under a floor 2.6 m over the feet a jump rises 0.65 m and a
+       great leap's speed no further, both come down where they began, and the same leap with nothing over it goes 30 m up */
+    { let hit = 0; G.on('bumped', () => hit++);
+      const rise = (vy, lid) => { const f = lid ? Z.floor(x0, z0, 3, 3, 0, g0 + 2.6) : null; G.go(x0, z0, 0); p.pos.y = g0; p.grounded = true; p.mode = 'move'; p.vel.set(0, 0, 0); p.stam = p.stamMax; G.run(20, dt); hit = 0;
+        if (vy) { p.grounded = false; p.vel.y = vy; p.leaping = true; /* a leap's own fall does no harm */ } else G.tap('jump'); let top = 0; for (let i = 0; i < 400 && (i < 5 || !p.grounded); i++) { G.run(1, dt); top = Math.max(top, p.pos.y - g0); }
+        if (f) Z.floors.splice(Z.floors.indexOf(f), 1); p.hp = p.hpMax; return top.toFixed(2) + ' ' + hit + ' ' + (Math.abs(p.pos.y - g0) < 0.06 ? 'down' : 'up'); };
+      out.lid = rise(0, true); out.lidLeap = rise(38, true); out.open = rise(38, false); }
     Z.floors.splice(Z.floors.indexOf(base), 1); G.go(x0, z0, 0); p.stam = p.stamMax; p.stamT = -9; G.run(30, dt); out.back = p.grounded && Math.abs(p.pos.y - (g0 - 4)) < 0.3;
     const { SITES } = await import('/src/world/layout.js'), s = SITES.ruin, c = Math.cos(0.3), sn = Math.sin(0.3), W = (lx, lz) => [s.x + lx * c + lz * sn, s.z - lx * sn + lz * c];
     const stump = (jump) => {
@@ -667,8 +674,8 @@ try {
     };
     out.walked = stump(false); out.stump = stump(true); out.errs = G.errs.length; return out;
   });
-  t.check('a ledge is taken by its edge: one and a half metres is jumped onto as before, 2.2 m is mantled in half a second for 8 of stamina, 2.8 m is out of reach, and a wall between or no stamina stops it; the stump of the old watchtower’s wall is a wall walked at and is taken when jumped at',
-    ledge.low === 'up 0 0 0' && ledge.mid === 'up 1 30 8' && ledge.high === 'down 0 0 0' && ledge.wall === 'down 0 0 0' && /^down 0 0 /.test(ledge.tired) && ledge.back && ledge.walked === 'two metres 0 down' && ledge.stump === 'two metres 1 up' && ledge.errs === 0, JSON.stringify(ledge));
+  t.check('a ledge is taken by its edge: one and a half metres is jumped onto as before, 2.2 m is mantled in half a second for 8 of stamina, 2.8 m is out of reach, and a wall between or no stamina stops it; a floor over the head stops a jump and a great leap under it; the stump of the old watchtower’s wall is a wall walked at and is taken when jumped at',
+    ledge.low === 'up 0 0 0' && ledge.mid === 'up 1 30 8' && ledge.high === 'down 0 0 0' && ledge.wall === 'down 0 0 0' && /^down 0 0 /.test(ledge.tired) && ledge.back && ledge.walked === 'two metres 0 down' && ledge.stump === 'two metres 1 up' && ledge.lid === '0.65 1 down' && ledge.lidLeap === '0.65 1 down' && parseFloat(ledge.open) > 29 && / 0 down$/.test(ledge.open) && ledge.errs === 0, JSON.stringify(ledge));
 
   /* a cliff is a wall (Session 3312; actors/actor.js, SLIDE). Under the north wall, away from every route: forward held and
      jump hammered for ten seconds gains no more than a jump or two (it was 38 m in twenty); one set down on the face
