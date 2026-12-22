@@ -121,7 +121,7 @@ dying in one begins it again. A session that builds something no jump reaches ad
 names its jump (`jump: <id>`). On the site a link is `https://mbuckley616.github.io/The-Old-Gates/?jump=<id>`.
 
 ## The layout — `src/`
-One unit is one metre. A region is `SIZE` (2048 m) square about its own origin; **north is −z** and water lies at y = 0. A body
+One unit is one metre. A region is `SIZE` (2048 m) square about its own origin; **north is −z** and the sea lies at y = 0 (a river or a pool at a height has its own level, `Land.waterAt(x, z)`; a body asks that, never `y < 0`, and keeps it in `waterY`; Session 3355). A body
 faces `(−sin yaw, −cos yaw)`, and so does the camera. `G.zone` is where you are: a region's outdoors, named as the region is
 (`'vale'`, `'deepwood'`), or a room: `'gate'` (the nave: x −13 to 13, z 0 to −262) and `'crypt'` (inside the Crypt of First
 Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
@@ -347,7 +347,7 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - `Play.update` writes the fade every frame: fade with `fadeTo(v, secs)`, never by setting the uniform (the title was black).
 - The far backdrop (the terrain drawn beyond the map) pokes up through anything cut into the map's edge; it is sunk 320 m
   inside the map (`render/terrain.js`). The gate's doorway filled with sand-coloured rock before that.
-- In the vale a body's ground is held at −1.25 (`actors/actor.js`): without it fall speed builds while swimming, and the
+- Under the sky a body's ground is held 1.25 m under the water's top (`actors/actor.js`; −1.25 in the vale): without it fall speed builds while swimming, and the
   landing kills.
 - A blade is tested against a body at least 1.5 m tall (`game/combat.js`): the sweep passed over a 0.95 m wolf.
 - Bodies are pushed apart by `apart()` in `main.js`, by their radii as they are (never radius × scale), and not while the

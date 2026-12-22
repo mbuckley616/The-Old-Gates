@@ -423,6 +423,13 @@ export const DEEPWOOD = {
       // the brook, off the upland's peat but quick and thin over gravel: tea-brown where deep, the gravel showing through
       { line: up, half: BROOK_W.wide + 4, speed: 1.4, shallow: 0x7d7a5c, deep: 0x1e1a0e }, { line: down, half: 8, speed: 1.2, shallow: 0x7d7a5c, deep: 0x1e1a0e }];
   },
+  /* what of its water is heard at a place, each 0 to 1, for the mix (game/play.js; Session 3355, owed on backlog 4.1):
+     An Dearg from 42 m off as the vale's river is, the brook from 16 m and quieter, and the scarp fall from 180 m off
+     its pool, as the vale's falls are. First guesses */
+  heard(x, z) {
+    const a = deargAt(x, z), b = brookAt(x, z), near = (d, reach) => Math.min(1, Math.max(0, 1 - d / reach));
+    return { river: Math.max(near(a.e, 42), b ? near(b.d, 16) * 0.5 : 0), falls: near(Math.hypot(x - FALL.x, z - (FALL.lip + FALL.plunge)), 180) ** 2 };
+  },
   /* where water lies: An Dearg's level near it, and none (below the sea) elsewhere */
   water(x, z) {
     const a = deargAt(x, z), b = brookAt(x, z); let w = a.e < DEARG_W.wide + 30 ? a.level : -1e9;
