@@ -177,10 +177,10 @@ export const JUMPS = {
     at: beforePack('westmeadow', 12.9, 30), setup() { blooded(); } },
   bear: { name: 'A bear at the wood’s edge', what: 'A big brown bear on the grass below the wood north of the village, twenty metres ahead: its hump as high as your shoulder, long pale claws. Its body is a first drawing; its fight is a stand-in (the wolf’s bite at a bear’s reach and weight). It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
-  /* the hamlet on the bay (Session 3362; world/hamlet.js): on the shore east of its jetty, the jetty, its two boats and the
-     houses in the first frame, and the boats out on the bay behind you */
-  hamlet: { name: 'The hamlet on the bay', what: 'A new hamlet on the south shore of the bay: four cottages, a net shed, a jetty on piles with two boats tied at its end and two drawn up on the shore. Two more boats sail the bay by day and lie at anchor off the jetty by night. Nobody lives there yet, and the doors are shut.', hour: 10,
-    at: facing(612, 560, 570, 552), setup() { blooded(); } },
+  /* the hamlet at the river's mouth (Session 3362, moved in 3366; world/hamlet.js): on the farm road as it comes into the
+     hamlet, the houses, the jetty and its boats ahead, the bay beyond */
+  hamlet: { name: 'The hamlet on the bay', what: 'A new hamlet where the river meets the bay, at the end of the farm road: four cottages, a net shed, a jetty on piles with two boats tied at its end and two drawn up on the shore. Two more boats sail the bay by day and lie at anchor off the jetty by night. Nobody lives there yet, and the doors are shut.', hour: 10,
+    at: facing(262, 304, 322, 352), setup() { blooded(); } },
   band: { name: 'Outlaws on the east road', what: 'Three outlaws, one with a bow, walking the east road toward you from the watchtower’s side, about forty metres off: they will have seen you in a quarter of a minute. They walk it there and back all day. The first of them carries the band’s purse.', hour: 16.1,
     at: beforePack('eastroad', 16.1, 40, true), setup() { seasoned(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,

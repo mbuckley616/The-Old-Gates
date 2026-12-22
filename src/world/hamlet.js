@@ -1,10 +1,10 @@
-// The hamlet on the bay's south shore (Session 3362; backlog 1.14): its jetty, its net shed and its boats, tied, drawn up
+// The hamlet where the river meets the bay (Session 3362, moved there in 3366; backlog 1.14): its jetty, its net shed and its boats, tied, drawn up
 // and out on the water. Where each thing stands is `HAMLET` and `BOATS` (world/layout.js); its houses are `HOUSES`, raised
 // by `buildVale`'s own `house` and handed in here. North is -z; a boat in its own frame lies along z, its bow to -z.
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { Zones } from './collide.js';
-import { HAMLET, BOATS, HOUSES } from './layout.js';
+import { HAMLET, BOATS, HOUSES, jettyAt } from './layout.js';
 import { rng } from '../core/util.js';
 
 const Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
@@ -112,23 +112,26 @@ const barrel = (M, x, y, z, s = 1) => { M.at(x, y, z).ink(0x6a4a2e, SURF.wood).d
 const crate = (M, x, y, z, s, yaw) => { M.at(x, y, z, yaw).ink(0x6a4a2e, SURF.wood).box(0, s, 0, s, s, s); M.ink(WOODD, SURF.wood).box(0, s * 2, 0, s * 1.03, 0.03, s * 1.03); Z.box(x, z, s, s, yaw, y - 0.2, y + s * 2); };
 const creel = (M, x, y, z, yaw) => { M.at(x, y, z, yaw).ink(0x6a5a3a, SURF.thatch, 0.1).box(0, 0.22, 0, 0.42, 0.22, 0.3).ink(WOODD, SURF.wood).log(0, 0.44, 0, 0.3, 0.42, 6, 0); };
 
+/* the jetty, built in its own frame (`HAMLET.jetty`): its foot at 0, its head `len` out along -z (`jettyAt`) */
 function jetty(M, R) {
-  const J = HAMLET.jetty, top = J.top, mid = (J.z0 + J.z1) / 2, hl = (J.z0 - J.z1) / 2, hd = J.head;
+  const J = HAMLET.jetty, top = J.top, z0 = 0, z1 = -J.len, mid = z1 / 2, hl = J.len / 2, hd = J.head;
+  const at = (lx, y, lz, yaw = 0) => { const [x, z] = jettyAt(lx, lz); return M.at(x, y, z, J.yaw + yaw); };
   /* the boards, each its own shade, across stringers on pairs of piles 3 m apart; the head wider, across the end */
-  for (let z = J.z1 + 0.15; z < J.z0; z += 0.31) M.at(J.x, top, z).ink(R.pick([0x7a6248, 0x6e5840, 0x846a4e, 0x655038]), SURF.wood, 0.1).box(R.range(-0.04, 0.04), -0.035, 0, J.hw + R.range(-0.06, 0.04), 0.035, 0.14, R.range(-0.02, 0.02), 0.9, 2);
-  for (let x = -hd.hx + 0.15; x < hd.hx; x += 0.31) M.at(J.x + x, top + 0.005, J.z1).ink(R.pick([0x7a6248, 0x6e5840, 0x846a4e]), SURF.wood, 0.1).box(0, -0.035, 0, 0.14, 0.035, hd.hz, R.range(-0.02, 0.02), 0.9, 2);
-  M.at(J.x, 0, 0).ink(WOODD, SURF.wood, 0.08);
+  for (let z = z1 + 0.15; z < z0; z += 0.31) at(0, top, z).ink(R.pick([0x7a6248, 0x6e5840, 0x846a4e, 0x655038]), SURF.wood, 0.1).box(R.range(-0.04, 0.04), -0.035, 0, J.hw + R.range(-0.06, 0.04), 0.035, 0.14, R.range(-0.02, 0.02), 0.9, 2);
+  for (let x = -hd.hx + 0.15; x < hd.hx; x += 0.31) at(x, top + 0.005, z1).ink(R.pick([0x7a6248, 0x6e5840, 0x846a4e]), SURF.wood, 0.1).box(0, -0.035, 0, 0.14, 0.035, hd.hz, R.range(-0.02, 0.02), 0.9, 2);
+  at(0, 0, 0).ink(WOODD, SURF.wood, 0.08);
   for (const s of [-1, 1]) M.box(s * (J.hw - 0.15), top - 0.17, mid, 0.1, 0.1, hl);
-  for (const s of [-1, 1]) M.box(0, top - 0.17, J.z1 + s * (hd.hz - 0.2), hd.hx, 0.1, 0.1);
-  const pile = (x, z, up) => { const y0 = H(x, z) - 0.4; M.at(x, 0, z).ink(R.pick([0x4a3a2a, 0x433426]), SURF.wood, 0.1).drum(0, y0, 0, 0.17, 0.15, top + up - y0, 7, true);
+  for (const s of [-1, 1]) M.box(0, top - 0.17, z1 + s * (hd.hz - 0.2), hd.hx, 0.1, 0.1);
+  const pile = (lx, lz, up) => { const [x, z] = jettyAt(lx, lz), y0 = H(x, z) - 0.4; M.at(x, 0, z).ink(R.pick([0x4a3a2a, 0x433426]), SURF.wood, 0.1).drum(0, y0, 0, 0.17, 0.15, top + up - y0, 7, true);
     M.ink(0x2e3a30, 0, 0.1).drum(0, -0.25, 0, 0.18, 0.18, 0.5, 7, false); Z.circle(x, z, 0.18, -20, top + up); }   /* weed at the water's line */
-  for (let z = J.z0 - 1.5; z > J.z1 + hd.hz; z -= 3) for (const s of [-1, 1]) pile(J.x + s * J.hw, z, (Math.round((J.z0 - z) / 3) % 3 === 0) ? 0.75 : 0);
-  for (const x of [-hd.hx, -hd.hx / 3, hd.hx / 3, hd.hx]) for (const s of [-1, 1]) pile(J.x + x, J.z1 + s * hd.hz, Math.abs(x) === hd.hx ? 0.75 : 0);
+  for (let z = z0 - 1.5; z > z1 + hd.hz; z -= 3) for (const s of [-1, 1]) pile(s * J.hw, z, (Math.round((z0 - z) / 3) % 3 === 0) ? 0.75 : 0);
+  for (const x of [-hd.hx, -hd.hx / 3, hd.hx / 3, hd.hx]) for (const s of [-1, 1]) pile(x, z1 + s * hd.hz, Math.abs(x) === hd.hx ? 0.75 : 0);
+  { const [mx, mz] = jettyAt(0, mid), [hx, hz] = jettyAt(0, z1); Z.floor(mx, mz, J.hw, hl, J.yaw, top); Z.floor(hx, hz, hd.hx, hd.hz, J.yaw, top); }
   /* on the boards, what a morning's fishing leaves */
-  Z.floor(J.x, mid, J.hw, hl, 0, top); Z.floor(J.x, J.z1, hd.hx, hd.hz, 0, top);
-  barrel(M, J.x + 4.8, top, J.z1 - 1.2); barrel(M, J.x + 5.5, top, J.z1 - 0.4, 0.85); crate(M, J.x - 5, top, J.z1 + 1.3, 0.36, 0.3); crate(M, J.x - 5.1, top + 0.72, J.z1 + 1.3, 0.3, 0.9);
-  creel(M, J.x - 3.6, top, J.z1 - 1.5, 0.2); creel(M, J.x - 3.4, top + 0.44, J.z1 - 1.4, -0.3); creel(M, J.x + 0.95, top, J.z0 - 9, 1.5);
-  M.at(J.x - 0.7, top, J.z1 + 3.6).ink(ROPE, 0, 0.1).drum(0, 0, 0, 0.35, 0.32, 0.1, 10, true);
+  const put = (f, lx, y, lz, ...a) => { const [x, z] = jettyAt(lx, lz); f(M, x, y, z, ...a); };
+  put(barrel, 4.8, top, z1 - 1.2); put(barrel, 5.5, top, z1 - 0.4, 0.85); put(crate, -5, top, z1 + 1.3, 0.36, J.yaw + 0.3); put(crate, -5.1, top + 0.72, z1 + 1.3, 0.3, J.yaw + 0.9);
+  put(creel, -3.6, top, z1 - 1.5, J.yaw + 0.2); put(creel, -3.4, top + 0.44, z1 - 1.4, J.yaw - 0.3); put(creel, 0.95, top, z0 - 9, J.yaw + 1.5);
+  at(-0.7, top, z1 + 3.6).ink(ROPE, 0, 0.1).drum(0, 0, 0, 0.35, 0.32, 0.1, 10, true);
 }
 
 /* the net shed: an open shed of four posts under a thatch, nets hung to dry on poles beside it, and barrels under it */
@@ -198,10 +201,12 @@ export function buildHamlet(g, house) {
   const M = new Mesher(3362), R = rng('hamlet');
   for (const h of HOUSES) if (h.at === 'hamlet') house(M, h, R);
   jetty(M, R); shed(M, R);
-  for (const o of HAMLET.moored) {
+  for (const m of HAMLET.moored) {
+    const J = HAMLET.jetty, [x, z] = jettyAt(m.x, m.z), o = { ...m, x, z, yaw: J.yaw + m.yaw };
     boat(M.at(o.x, 0, o.z, o.yaw), { ...o, oars: true, gear: true }, R);
     /* tied at the head: its bottom boards are a floor, its sides keep a swimmer out */
-    M.ink(ROPE, 0, 0.05); line(M, [o.x - Math.sin(o.yaw) * o.len * 0.47, sheer(-1), o.z - Math.cos(o.yaw) * o.len * 0.47], [HAMLET.jetty.x + Math.sign(o.x - HAMLET.jetty.x) * HAMLET.jetty.head.hx, HAMLET.jetty.top + 0.6, HAMLET.jetty.z1 - HAMLET.jetty.head.hz], 0.015);
+    const [tx, tz] = jettyAt(Math.sign(m.x) * J.head.hx, -J.len - J.head.hz);
+    M.ink(ROPE, 0, 0.05); line(M, [o.x - Math.sin(o.yaw) * o.len * 0.47, sheer(-1), o.z - Math.cos(o.yaw) * o.len * 0.47], [tx, J.top + 0.6, tz], 0.015);
     Z.floor(o.x, o.z, hb(o, 0) * 0.7, o.len / 2 * 0.62, o.yaw, HULL.floor + 0.03);
     Z.box(o.x, o.z, hb(o, 0), o.len / 2 * 0.92, o.yaw, -3, HULL.floor - 0.05);
   }

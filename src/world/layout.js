@@ -16,10 +16,10 @@ export const HOUSES = [
   { id: 'farm', kind: 'cottage', x: 101, z: 243, yaw: W, w: 9.5, d: 6.6, room: true, fit: 'farm' },
   { id: 'barn', kind: 'barn', x: 124, z: 262, yaw: W, w: 11, d: 8 },
   /* the hamlet on the bay (Session 3362; `HAMLET`, below): shells, shut, with nobody in them yet */
-  { id: 'hamlet-1', kind: 'cottage', at: 'hamlet', shut: true, x: 552, z: 580, yaw: 0.25, w: 7.4, d: 5.8 },
-  { id: 'hamlet-2', kind: 'cottage', at: 'hamlet', shut: true, x: 596, z: 578, yaw: -0.2, w: 7, d: 5.6 },
-  { id: 'hamlet-3', kind: 'cottage', at: 'hamlet', shut: true, x: 617, z: 596, yaw: -0.55, w: 8, d: 6 },
-  { id: 'hamlet-4', kind: 'cottage', at: 'hamlet', shut: true, x: 537, z: 600, yaw: 0.6, w: 7.2, d: 5.8 },
+  { id: 'hamlet-1', kind: 'cottage', at: 'hamlet', shut: true, x: 279, z: 333, yaw: -1.5, w: 7.4, d: 5.8 },
+  { id: 'hamlet-2', kind: 'cottage', at: 'hamlet', shut: true, x: 308, z: 325, yaw: 1.45, w: 7, d: 5.6 },
+  { id: 'hamlet-3', kind: 'cottage', at: 'hamlet', shut: true, x: 277, z: 364, yaw: -1.1, w: 8, d: 6 },
+  { id: 'hamlet-4', kind: 'cottage', at: 'hamlet', shut: true, x: 289, z: 386, yaw: -0.25, w: 7.2, d: 5.8 },
 ];
 /* The cellar under the Hammer and Sheaf (backlog 3.1; Session 3304), in the inn's own frame (x along it, toward the
    hearth; z across it, toward the back wall; y from the land at its middle): its room under the west half of the bar room,
@@ -207,24 +207,31 @@ export function torFoot(t) {
   const [lx, lz, hx, hz] = torParts(t).stacks[0], n = Math.hypot(lx, lz), r = Math.max(hx, hz) + 2.2;
   return { at: torWorld(t, lx + (lx / n) * r, lz + (lz / n) * r), face: torWorld(t, lx, lz) };
 }
-/* The hamlet on the bay's south shore (Session 3362; backlog 1.14, his word of 21 Dec 2026: "a small harbor town with a
+/* The hamlet at the river's mouth (Session 3362; backlog 1.14, his word of 21 Dec 2026: "a small harbor town with a
    few boats, and some boats moving around that area", and the same evening, "Start with the hamlet"): four cottages of
    `HOUSES` (`at: 'hamlet'`), shut, no smoke and no lamp until people live in them; a net shed; a jetty of timber on piles
-   running north into the bay; two boats tied at its head and two drawn up on the shore (world/hamlet.js). Every place and
-   size here is a first guess. Its name, its people and their words wait for the writers */
+   running east into the bay; two boats tied at its head and two drawn up on the shore (world/hamlet.js). It stood first on
+   the bay's south shore, with no road; Session 3366 moved it to the river's south bank where the river meets the bay, and
+   the farm road, which ended on that bank, now runs on into it (his note of 22 Dec 2026: "I expected it to be at the point
+   where the river meets the lake/ocean, and that road next to the river terminates"). Every place and size here is a first
+   guess. Its name, its people and their words wait for the writers */
 export const HAMLET = {
-  x: 578, z: 584, shed: { x: 573, z: 590, yaw: 0.05 },
-  jetty: { x: 575, z0: 561, z1: 524, hw: 1.3, top: 1.35, head: { hx: 6.5, hz: 2.4 } },
-  /* boats in their own frame: `len` long, bow to -z; `yaw` turns them as a body is turned */
-  moored: [{ x: 566.6, z: 530, yaw: 0.06, len: 7.6, band: 0x3d5656 }, { x: 583.6, z: 529, yaw: -0.05, len: 8.4, band: 0x7a3a26 }],
-  beached: [{ x: 553, z: 567, yaw: 2.6, len: 6.4, band: 0x5a5a3a }, { x: 604, z: 569, yaw: 1.4, len: 7, band: 0x3d5656, over: true }],
+  x: 290, z: 350, shed: { x: 296, z: 367, yaw: -1.5 },
+  /* the jetty in its own frame, as a boat's: its foot at (x, z) on the shore, running `len` out along its -z, turned by
+     `yaw` as a body is (-π/2: east, into the bay); `jettyAt` turns a point of that frame into the world's */
+  jetty: { x: 299, z: 351, yaw: -Math.PI / 2, len: 44, hw: 1.3, top: 1.35, head: { hx: 6.5, hz: 2.4 } },
+  /* boats in their own frame: `len` long, bow to -z; `yaw` turns them as a body is turned. A moored one is placed in the
+     jetty's frame (`x` across it, `z` along it, `yaw` from its line); a beached one in the world's */
+  moored: [{ x: -8.4, z: -38, yaw: 0.06, len: 7.6, band: 0x3d5656 }, { x: 8.6, z: -39, yaw: -0.05, len: 8.4, band: 0x7a3a26 }],
+  beached: [{ x: 307, z: 340, yaw: -1.3, len: 6.4, band: 0x5a5a3a }, { x: 286, z: 346, yaw: 0.35, len: 7, band: 0x3d5656, over: true }],
 };
+export function jettyAt(lx, lz) { const J = HAMLET.jetty, c = Math.cos(J.yaw), s = Math.sin(J.yaw); return [J.x + lx * c + lz * s, J.z - lx * s + lz * c]; }
 /* boats that go about the bay (Session 3362), on rounds read off the hour as the packs' are: out at `out[0]`, back at
    `out[1]`, `laps` times round their loop between, lying at anchor at its first point the rest of the day. Drawn only:
    nothing aboard, nothing saved. Each loop is kept 1.5 m deep and more (world/hamlet.js) */
 export const BOATS = [
-  { id: 'boat:0', len: 8, band: 0x7a3a26, out: [6, 19], laps: 3, route: [[548, 506], [478, 452], [440, 330], [520, 262], [640, 300], [690, 420], [620, 480]] },
-  { id: 'boat:1', len: 9, band: 0x3d5656, out: [5.5, 18.5], laps: 2, route: [[604, 503], [700, 450], [820, 380], [940, 440], [930, 600], [820, 640], [700, 500]] },
+  { id: 'boat:0', len: 8, band: 0x7a3a26, out: [6, 19], laps: 3, route: [[357, 338], [420, 296], [520, 262], [640, 300], [690, 420], [560, 470], [430, 410]] },
+  { id: 'boat:1', len: 9, band: 0x3d5656, out: [5.5, 18.5], laps: 2, route: [[358, 366], [460, 440], [600, 485], [760, 470], [880, 380], [760, 330], [520, 400]] },
 ];
 /* The tall ruin (Session 3354; backlog 2.5, his words of 21 Dec 2026: "a large stone tower ruin that was in the Vale, and
    requires a big climbing / parkour effort to get to the top, with the Glide stone being placed at the very top", and

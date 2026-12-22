@@ -20,7 +20,7 @@
    `TRACK`, `HOLES`) are the vale's, whatever is loaded; `region()` is the definition that is. The others are listed in
    world/regions.js */
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
-import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, HAMLET } from './layout.js';
+import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, HAMLET, jettyAt } from './layout.js';
 import * as Pass from './pass.js';
 
 export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
@@ -43,7 +43,7 @@ export const ROADS = {
   main: spline([[2, 552], [6, 500], [-12, 430], [-44, 340], [-52, 250], [-46, 196], [-40, 150], [-22, 104], [30, 62], [84, 38], [112, 30], [140, 20], [158, -40], [150, -120], [122, -210], [92, -300], [66, -356], [60, -400], [60, -438]], 3),
   east: spline([[158, -40], [230, -52], [320, -40], [420, -70], [490, -108], [536, -128]], 3),
   west: spline([[-40, 150], [-110, 158], [-200, 150], [-320, 128], [-460, 110], [-620, 70], [-800, 40], [-1000, 30]], 3),
-  farm: spline([[-40, 150], [10, 190], [70, 236], [150, 270], [250, 300], [318, 316]], 3),
+  farm: spline([[-40, 150], [10, 190], [70, 236], [150, 270], [250, 300], [282, 312], [294, 331], [297, 349]], 3),   /* on into the hamlet at the river's mouth (Session 3366; it ended on the bank at (318, 316)) */
 };
 // Tilled and walled fields: centre, half sizes, rotation, kind.
 export const FIELDS = [
@@ -382,11 +382,11 @@ function valePaint(g, { X, Z, stroke, disc }) {
   // the tor on the crypt hill (world/build.js, `TOR`): no tree or strewn rock grows through it, and the ground round it is a little worn
   for (const t of TORS) disc(t.x, t.z, 13 - (t.skip || 0), '#300000', 4);   /* and the four dotted about the vale since Session 3302 */
   disc(TALL.x, TALL.z, 15, '#300000', 5);   /* the tall ruin (world/build.js, `tall`; Session 3354): no tree through it, its foot worn */
-  /* the hamlet on the bay (world/hamlet.js; Session 3362): no tree or strewn rock through a house or the shed, the ground
+  /* the hamlet at the river's mouth (world/hamlet.js; Session 3362): no tree or strewn rock through a house or the shed, the ground
      before each door worn, and a trodden way from the doors down to the jetty */
   for (const h of HOUSES) if (h.at === 'hamlet') disc(h.x, h.z, 7, '#300000', 3);
   disc(HAMLET.shed.x, HAMLET.shed.z, 9, '#300000', 3);
-  { const J = HAMLET.jetty, foot = { x: J.x, z: J.z0 - 1 }, way = (h) => [{ x: h.x - Math.sin(h.yaw) * 4.5, z: h.z - Math.cos(h.yaw) * 4.5 }, { x: (h.x + J.x) / 2, z: (h.z + J.z0) / 2 + 2 }, foot];
+  { const [fx, fz] = jettyAt(0, 1.5), foot = { x: fx, z: fz }, way = (h) => { const d = { x: h.x - Math.sin(h.yaw) * 4.5, z: h.z - Math.cos(h.yaw) * 4.5 }; return [d, { x: (d.x + fx) / 2, z: (d.z + fz) / 2 }, foot]; };
     for (const h of HOUSES) if (h.at === 'hamlet') { stroke(way(h), 2.2, '#600000', 1.4); stroke(way(h), 1.1, '#800000', 0.8); } }
   /* the wolves' den (Session 3321): no tree or strewn rock through its hump, bare earth on its floor and trodden out from
      its mouth to where the pack lies */
@@ -421,7 +421,7 @@ function valeForest(x, z, h = heightAt(x, z)) {
   f *= 1 - gauss(Math.hypot(x - 6, z - 520), 60);                                 // the hill you wake on stays open
   f *= 1 - smooth(60, 34, Math.hypot(x - 60, z + 396));                           // the camp
   f *= 1 - smooth(46, 30, Math.hypot(x - 540, z + 130));
-  f *= 1 - smooth(75, 50, Math.hypot(x - HAMLET.x, z - HAMLET.z));               // the hamlet on the bay
+  f *= 1 - smooth(75, 50, Math.hypot(x - HAMLET.x, z - HAMLET.z));               // the hamlet at the river's mouth
   f *= 1 - Pass.bare(x, z);                                                       // the pass's floor and walls
   for (const fd of FIELDS) {
     const c = Math.cos(-fd.rot), s = Math.sin(-fd.rot), dx = x - fd.x, dz = z - fd.z;
