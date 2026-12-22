@@ -4,6 +4,7 @@
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
+import { buildHamlet } from './hamlet.js';
 import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot, TALL, tallRoute, tallAt } from './layout.js';
 import { rng, fbm } from '../core/util.js';
 import { lambert } from '../render/shared.js';
@@ -978,8 +979,8 @@ function house(M, h, R) {
   if (!h.room) M.ink(C.iron).box(dx + dw * 0.7, base + dh, -d - 0.1, 0.03, 0.03, 0.02);
   M.ink(C.stone, SURF.stone).box(dx, base * 0.5 - 0.2, -d - 0.45, dw + 0.3, base * 0.5 + 0.2, 0.4);
   if (!barn) {
-    M.ink(0xffb060, SURF.ember, 0).box(dx + dw + 0.4, base + 1.85, -d - 0.16, 0.06, 0.08, 0.06, 0, 1); M.ink(C.iron).box(dx + dw + 0.4, base + 1.98, -d - 0.1, 0.02, 0.02, 0.1);
-    const wl = loc(h, dx + dw + 0.4, -d - 0.16); out.lamps.push({ x: wl[0], y: gy + base + 1.85, z: wl[1] });
+    if (!h.shut) { M.ink(0xffb060, SURF.ember, 0).box(dx + dw + 0.4, base + 1.85, -d - 0.16, 0.06, 0.08, 0.06, 0, 1); M.ink(C.iron).box(dx + dw + 0.4, base + 1.98, -d - 0.1, 0.02, 0.02, 0.1);
+    const wl = loc(h, dx + dw + 0.4, -d - 0.16); out.lamps.push({ x: wl[0], y: gy + base + 1.85, z: wl[1] }); }   /* `shut`: nobody lives there yet, so no lamp by the door */
     for (const wx of [-1, 1]) { const x = wx * w * 0.62; if (Math.abs(x - dx) > dw + 0.7) windowAt(M, x, base + 1.4, -d - 0.02, 0); windowAt(M, wx * w * 0.5, base + 1.4, d + 0.02, 0); if (two) { windowAt(M, x, base + 3.9, -d - 0.02, 0); windowAt(M, wx * w * 0.5, base + 3.9, d + 0.02, 0); } }
     if (two) windowAt(M, 0, base + 3.9, -d - 0.02, 0);
     windowAt(M, -w - 0.02, base + (two ? 3.9 : 1.4), 0, 1);
@@ -992,7 +993,7 @@ function house(M, h, R) {
     const cx = w - 0.55, ctop = top + rise + 1.0;
     const cb = h.room ? base + 2.4 : base; /* a room's chimney stands on its hearth's hood */
     M.ink(C.stone, SURF.stone, 0.12).box(cx, (ctop + cb) / 2, d * 0.15, 0.4, (ctop - cb) / 2, 0.4).box(cx, ctop + 0.05, d * 0.15, 0.47, 0.08, 0.47);
-    const s = loc(h, cx, d * 0.15); out.smokes.push({ x: s[0], y: gy + ctop + 0.2, z: s[1], k: h.kind === 'forge' ? 2 : 1 });
+    const s = loc(h, cx, d * 0.15); if (!h.shut) out.smokes.push({ x: s[0], y: gy + ctop + 0.2, z: s[1], k: h.kind === 'forge' ? 2 : 1 });
   }
   if (!h.room) Z.box(h.x, h.z, w + 0.15, d + 0.15, h.yaw);
   // what each kind has about it
@@ -1033,7 +1034,7 @@ function house(M, h, R) {
 
 function village(scene) {
   const M = new Mesher(11), R = rng('ashenmoor');
-  for (const h of HOUSES) if (h.kind !== 'barn' && h.id !== 'farm') house(M, h, R);
+  for (const h of HOUSES) if (h.kind !== 'barn' && h.id !== 'farm' && !h.at) house(M, h, R);   /* `at`: one raised where it stands (the hamlet's) */
   for (const o of out.doors) scene.add(o.mesh);
   // the well
   let s = SITES.well, y = H(s.x, s.z);
@@ -1926,7 +1927,7 @@ function pass(g) {
 }
 export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
-  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g); for (const t of TORS) tor(g, t); pass(g); tall(g);
+  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g); for (const t of TORS) tor(g, t); pass(g); tall(g); out.boats = buildHamlet(g, house);
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');
