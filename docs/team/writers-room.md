@@ -121,8 +121,26 @@ This is the "clear plan" part. Each step is one to three sessions and ends in so
    quests, the pictures it draws on.
 5. **Lines.** Once a sheet is approved, the dialogue for it is drafted.
 
-**The next session's question, asked by him (21 Dec 2026; his words are in `docs/decisions.md`).** *What is there
-in this world above the ground, for the three powers to reach: does anything hang in the air, and why?* It comes
+**The next session's question, asked by him (22 Dec 2026; his words are in `docs/decisions.md`).** *The first time
+Varek speaks with you face to face: what does he say, and what may you answer?* It is the room's first conversation
+written as a tree (the prompt's sentence of 22 Dec): each option is the whole conversation, put on the control room's
+*Dialog* tab as a draft for him to walk and reword. For the board:
+- **His words:** "I was just thinking about branching dialog choices, and specifically in the context of Varek, and
+  wondering how I can add input to that / view our dialog choices (with context given)."
+- **Fixed:** who Varek is and what he wants (`docs/story/story-so-far.md`); that he is the voice on the glass,
+  unnamed, and that your answer there is kept "so that he can say it back to you when you first meet him"
+  (`docs/story/the-opening.md`); that he stands before you for the first time on the Mark, under the first sky you
+  changed, and asks one question (`docs/story/the-ten-beats.md`, beat 7 and "Varek, face to face").
+- **His own rewrite of the opening's lines** (22 Dec 2026) is on the tab as `talk/draft-opening`
+  (`docs/story/talk/draft-opening.json`): the voice now answers what you say you want, four ways. It is his text, not
+  the room's to change; what Varek says on the Mark should be able to say one of those four back.
+- **What an option must answer:** his one question; what you may say to it and where each answer leads; what he does
+  not explain; what the game remembers of it afterwards; and how long it is to read aloud.
+- **Open, and the room's to propose inside an option:** where on the Mark it happens (at the wedding's feast or on a
+  field inland: the ten beats' open list).
+
+**Session 7's question, asked by him (21 Dec 2026), is with him as a card.** *What is there
+in this world above the ground, for the three powers to reach: does anything hang in the air, and why?* It came
 before the next thing in the order above. (The question he asked on 20 Dec, where the glide and the great jump
 come from, was session 6's and is answered: `docs/story/the-glide-and-the-great-jump.md`.) For the board:
 - **His words:** "We also should think about other traversal opportunities / gameplay elements that these abilities
@@ -144,7 +162,7 @@ come from, was session 6's and is answered: `docs/story/the-glide-and-the-great-
 - **Still open on that page, for a later session unless it falls out of this one:** where the first two stones
   stand now that the sprint is first, what is carved on the third, what the tall tower was, and Pell's scene.
 
-**After it, also asked by him (21 Dec 2026):** a small harbour on the vale's bay, which nothing uses today ("a
+**After Varek's conversation, also asked by him (21 Dec 2026):** a small harbour on the vale's bay, which nothing uses today ("a
 small harbor town with a few boats, and some boats moving around"). The builders make its jetty and its boats
 meanwhile. The room owes its name, who lives there and what is wrong there. Its size is his: "Start with the hamlet" (21 Dec
 2026): four or five buildings and a handful of people.

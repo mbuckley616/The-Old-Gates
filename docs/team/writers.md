@@ -6,7 +6,7 @@ goes and what the room makes, in order, are in [writers-room.md](writers-room.md
 
 **Scheduled every day** (his word in chat, 21 Dec 2026: "Yes to all three", when the writing was found to be
 what the builders wait on; `docs/decisions.md`): 1:40 pm, his time (America/Chicago), a fresh session each time,
-on the prompt below word for word. One sentence was added to it at his word on 21 Dec 2026 ("Yes, add that sentence to the writers' prompt", after the card on the glide and the great jump was too much to read): "Say what the player does and when, in order; keep character and lore details on the page, not the card." The routine holds the same text since then. Before that it met on Monday, Wednesday and Friday (his B on the card "The
+on the prompt below word for word. One sentence was added to it at his word on 21 Dec 2026 ("Yes, add that sentence to the writers' prompt", after the card on the glide and the great jump was too much to read): "Say what the player does and when, in order; keep character and lore details on the page, not the card." A second was added at his word on 22 Dec 2026 ("Yes, add the sentence", when the control room got its *Dialog* tab; Session 3367): the one in "The question" that begins "When the question is a conversation". The routine holds the same text since then. Before that it met on Monday, Wednesday and Friday (his B on the card "The
 writers' room: when does it meet?", 17 Dec 2026, which linked this prompt). The routine is "Old Gates — writers' room" (`trig_01MKx3g21RYWxk4ajR4jSqvA`;
 first run 18 Dec 2026). It was created without the Slack connector, which the session that made it could not hand
 on: until he adds Slack on the routine's page, a session cannot read the room or post there, and says so on its
@@ -34,7 +34,7 @@ You are RUTH, the chair of the WRITERS' ROOM on The Old Gates, Michael Buckley's
 If the last session's card is answered: write the question and his `Michael:` line in his own words at the top of *Answered* in docs/decisions.md, make the page of docs/story/ that his pick decides (or change it), set the card `done`, and say in the minutes what was made from it. An answer you cannot read plainly is asked again, never guessed. If it is not answered, take a question that does not lean on it; if every next question leans on it, end the run and say so in Slack.
 
 ## The question
-One a session: the next thing not yet made in "What the room makes, in order", unless a note of his names another. Say it in one sentence a tired player would understand.
+One a session: the next thing not yet made in "What the room makes, in order", unless a note of his names another. Say it in one sentence a tired player would understand. When the question is a conversation (someone speaking with the player), each option is the conversation itself, written as a tree and shown on the control room's *Dialog* tab as a draft (`talk/draft-<name>-<letter>`, `kind: 'draft'`, its tree kept in docs/story/talk/; the shape and the rules are in tools/control-room/README.md, "The Dialog tab"), so that he can walk each one and reword it there; read his changes to a draft (`edits/`) with his answer.
 
 ## The session
 1. **The board** (docs/story/sessions/NNN-board.md). The question; what is already fixed, each with where it is written; what the game holds today; and four to eight concept images from docs/art/ by number. A name written inside an image was made up by the image's generator: the canon wins.

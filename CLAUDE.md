@@ -312,6 +312,8 @@ to make them; a red suite or a lane's trouble stays off it. Who writes it (his t
   game by `node tools/control-room/talk.mjs` (`talk/<id>`, `meta/talk`), and takes his changes to it (`edits/<id>`). His
   own wording for a line is text already written: the systems builder, at the start of its run, puts each into the game
   as it stands and sets the edit `done`; a note with no wording is the writers' room's to read at its next session. A
+  conversation not yet in the game is shown there as a draft (`talk/draft-…`, its tree in `docs/story/talk/`; Session
+  3367), and his change to a draft is its writer's to take, the writers' room's or a local session's, never a builder's. A
   session that changes talk (`TALK` in `game/quests.js`, `SAYS` in `game/opening.js`) writes the copy again once its
   pull request has merged (`tools/control-room/README.md`, "The Dialog tab").
 - **A local session** reads and writes it when Michael asks.

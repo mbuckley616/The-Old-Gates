@@ -6,6 +6,45 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### His rewrite of the opening's lines (local, 2026-12-22, in chat)
+**Michael:** "I took a pass at the introduction, with one set of branching dialog included. Lmk if you think any
+revisions are needed:"
+
+> “Another one. Good morning.” “Don’t trouble yourself with how you’ve wound up here. It’s not important.” “You,
+> however, very well could be.” “What was your name?” (Enter Name)
+>
+> “(Name)…” “A name is a strange thing. Labeling oneself with an utterance.” “The only meaning it carries is the
+> meaning you offer it.”
+>
+> “Now – which of these was laid upon you?” (Pedestals and Weapons appear) (Player Chooses) (Other weapons fade away)
+>
+> “It can be difficult to make a choice.” “Paralyzing even, depending on the circumstance.” “But you cannot dwell on
+> choices made.” (brief pause)
+>
+> “What is it that you want? The last one wanted his family.”
+> 1. Go Home: “Of course. To return to where you belong, where you are loved. A comforting notion.”
+> 2. Pay a debt: “A debt? Driven by guilt are we? Or is it Duty? Honor?”
+> 3. To know who put me here: “An existentialist. Do you know what ‘here’ is? Would knowing who put you here satiate
+>    you?”
+> 4. Breakfast: “That may be a first. Very pragmatic. Who wants to begin a journey on an empty stomach?”
+>
+> (brief pause) “There is a village below. They are all kind. I have all of their names.”
+
+Not built yet: he asked for notes first, and they were given in chat (Session 3367's entry has them). It changes the
+order on the glass (the name before the weapons, which appear when he asks) and gives the voice an answer to each
+thing you may want. It is on the control room's *Dialog* tab as a draft he can walk and reword
+(`docs/story/talk/draft-opening.json`). `docs/story/the-opening.md` is changed when he says which words stand.
+
+### The writers' room writes a conversation as a tree; Varek's first (local, 2026-12-22, in chat)
+Offered after the *Dialog* tab was built: "letting the writers' room draft conversations as branching trees that
+appear in this tab marked as drafts, for you to walk and reword before anything is built. That needs one added
+sentence in their instructions. Want me to add that sentence to the writers' room's instructions, with a Varek
+conversation as their first one?"
+**Michael:** "Yes, add the sentence."
+The sentence, added to the room's prompt in "The question" (`docs/team/writers.md` and the routine, the same text):
+"When the question is a conversation (someone speaking with the player), each option is the conversation itself, written as a tree and shown on the control room's *Dialog* tab as a draft (`talk/draft-<name>-<letter>`, `kind: 'draft'`, its tree kept in docs/story/talk/; the shape and the rules are in tools/control-room/README.md, "The Dialog tab"), so that he can walk each one and reword it there; read his changes to a draft (`edits/`) with his answer." Its next question is the first time Varek speaks with you face to face (`docs/team/writers-room.md`); the
+harbour's people come after it.
+
 ### The hamlet's place, the pass's far side again, and the tall ruin up close (places, 2026-12-22, on the control room)
 **Michael:** *Not right* on `looks/3362-hamlet` (17:03 UTC): "No road is connected to it - I expected it to be at the
 point where the river meets the lake/ocean, and that road next to the river terminates." Built in Session 3366: the

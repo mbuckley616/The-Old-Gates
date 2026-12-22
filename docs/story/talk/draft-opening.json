@@ -1,0 +1,204 @@
+{
+ "name": "The voice on the glass: your rewrite",
+ "title": "Michael’s draft of 22 Dec 2026",
+ "kind": "draft",
+ "order": 100,
+ "build": "",
+ "at": "2026-12-22T20:30:00.000Z",
+ "src": "docs/story/talk/draft-opening.json",
+ "starts": [
+  {
+   "when": "",
+   "to": "laid"
+  }
+ ],
+ "nodes": {
+  "laid": {
+   "say": [
+    {
+     "when": "",
+     "text": "Another one. Good morning.\n\nDon’t trouble yourself with how you’ve wound up here. It’s not important.\n\nYou, however, very well could be.\n\nWhat was your name?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You type your name)",
+     "to": "named",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "named": {
+   "say": [
+    {
+     "when": "",
+     "text": "[your name]…\n\nA name is a strange thing. Labeling oneself with an utterance.\n\nThe only meaning it carries is the meaning you offer it.\n\nNow – which of these was laid upon you?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(The pedestals and the weapons appear. You choose one, and the others fade away)",
+     "to": "chosen",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "chosen": {
+   "say": [
+    {
+     "when": "",
+     "text": "It can be difficult to make a choice.\n\nParalyzing even, depending on the circumstance.\n\nBut you cannot dwell on choices made."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(A brief pause)",
+     "to": "want",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "want": {
+   "say": [
+    {
+     "when": "",
+     "text": "What is it that you want? The last one wanted his family."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Go Home",
+     "to": "home",
+     "when": "",
+     "does": [
+      "The game remembers your answer"
+     ]
+    },
+    {
+     "label": "Pay a debt",
+     "to": "debt",
+     "when": "",
+     "does": [
+      "The game remembers your answer"
+     ]
+    },
+    {
+     "label": "To know who put me here",
+     "to": "who",
+     "when": "",
+     "does": [
+      "The game remembers your answer"
+     ]
+    },
+    {
+     "label": "Breakfast",
+     "to": "breakfast",
+     "when": "",
+     "does": [
+      "The game remembers your answer"
+     ]
+    }
+   ]
+  },
+  "home": {
+   "say": [
+    {
+     "when": "",
+     "text": "Of course. To return to where you belong, where you are loved. A comforting notion."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(A brief pause)",
+     "to": "go",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "debt": {
+   "say": [
+    {
+     "when": "",
+     "text": "A debt? Driven by guilt are we? Or is it Duty? Honor?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(A brief pause)",
+     "to": "go",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "who": {
+   "say": [
+    {
+     "when": "",
+     "text": "An existentialist. Do you know what ‘here’ is? Would knowing who put you here satiate you?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(A brief pause)",
+     "to": "go",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "breakfast": {
+   "say": [
+    {
+     "when": "",
+     "text": "That may be a first. Very pragmatic. Who wants to begin a journey on an empty stomach?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(A brief pause)",
+     "to": "go",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "go": {
+   "say": [
+    {
+     "when": "",
+     "text": "There is a village below. They are all kind. I have all of their names."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You step off the glass and wake in the crypt)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  }
+ }
+}
