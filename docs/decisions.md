@@ -6,6 +6,18 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The hamlet's place, the pass's far side again, and the tall ruin up close (places, 2026-12-22, on the control room)
+**Michael:** *Not right* on `looks/3362-hamlet` (17:03 UTC): "No road is connected to it - I expected it to be at the
+point where the river meets the lake/ocean, and that road next to the river terminates." Built in Session 3366: the
+hamlet stands on the river's south bank at its mouth, and the farm road runs on into it.
+**Michael:** *Not right* on `looks/3353-pass-far` (17:23 UTC): "Still not quite right. There is a grass texture/mesh that
+continues above where the land descends. There is also a clear break in one zone vs the other, when looking at the
+ground and walls of the pass. You can see the blue daylight of the scene through those cracks on the floors and walls."
+Owed to the places builder, next.
+**Michael:** *Not right* on `looks/3354-tall-ruin` (17:21 UTC): "Structurally right - I think we can do a better job making
+it look more interesting though. It's basically the same texture throughout the entire structure, doesn't look very
+interesting up close." The climb stands; its look up close is owed to the places builder.
+
 ### No big jump at the tall ruin; a cave behind the waterfall; a ceiling that hurts; how rising air looks (systems, 2026-12-22, on the control room)
 Asked (DECISION #2808): a full big jump taken a few steps out from the tall ruin and steered onto its stair lands 70 to
 80 m up the 90 m tower. Should it? A, leave it; B, the big jump does not work at the tower (the recommendation); C, move
