@@ -12,6 +12,10 @@ export function buildHall(scene) {
   const Z = Zones.gate, M = new Mesher(101), out = { fires: [], spots: [], smokes: [], lamps: [] };
   const W = HALL.w / 2, L = HALL.len, PX = 8.6, BAY = 14, PH = 21, WH = 30, RIDGE = 40;
   M.at(0, 0, 0);
+  /* the ceiling over each place, as it is drawn below: the vault down the middle (less a hand for its ribs), the wall that
+     stands on the piers, and the flat over the aisles. It stops the camera's arm and a body going up (`ceilAt`,
+     actors/actor.js): until it was set a great leap rose 80 m through the vault and came down where it began (Session 3358) */
+  Z.roof = (x) => { const a = Math.abs(x); return a < PX - 0.9 ? WH + (RIDGE - WH) * (1 - a / PX) - 0.7 : a <= PX + 0.9 ? PH : PH + 2; };
   // a face whose lit side looks toward the point p, whatever order its corners came in
   const Q = (a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) => {
     _n.subVectors(_a.fromArray(b), _b.fromArray(a)).cross(_a.fromArray(d).sub(_b));
