@@ -4,7 +4,7 @@
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
-import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot } from './layout.js';
+import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot, TALL, tallRoute, tallAt } from './layout.js';
 import { rng, fbm } from '../core/util.js';
 import { lambert } from '../render/shared.js';
 import { stones as passStones } from './pass.js';
@@ -1820,6 +1820,105 @@ function tor(scene, T) {
   out.chests.push({ id: T.id, x, z, yaw: yaw + Math.PI, loot: T.loot.map((q) => [...q]), gold: T.gold });
 }
 
+/* The tall ruin on the bay's north shore (Session 3354; `TALL` and `tallRoute` in world/layout.js; backlog 2.5): the
+   glide's tower. A twelve-sided shaft of grey stone, coursed in bands, its faces slit for arrows here and there and
+   pitted where stones have gone; round its outside, what is left of a stair winding up four and a half turns, every
+   piece of it a slab or a step let into the wall on brackets, and where a piece has fallen only its stubs. At the top
+   a crown stands out over the shaft on corbels, with a parapet, except over the three faces the stair ends on, where it
+   has fallen and lies in blocks at the foot on the bay side. On the roof, the stone: a plain upright slab, a stand-in
+   for the carving the story will give it. Each step and slab is a floor; a ledge pulled onto is solid under its top, so
+   it is a ledge from below and not a thing walked through; the shaft and the crown are solid. One mesh */
+function tall(scene) {
+  const T = TALL, R = rng('tall'), M = new Mesher(3354), g0 = H(T.x, T.z), ap = T.ap, tan = Math.tan(Math.PI / 12), hw = ap * tan, dp = T.deep, ov = 0.55;
+  const yawOf = (k) => -(k * Math.PI / 6 + Math.PI / 2), face = (k) => M.at(T.x, g0, T.z, yawOf(k));
+  const greys = [0x8a857a, 0x938d80, 0x7f7a70, 0x8f897b, 0x858072], dark = 0x3e3a33, breach = new Set(T.breach);
+  let low = 1e9; for (let k = 0; k < 12; k++) for (const t of [-hw, 0]) { const [x, z] = tallAt(k, ap + 0.5, t); low = Math.min(low, H(x, z)); }
+  const base = low - g0 - 1.2;
+  /* the shaft: each face in courses a few metres tall, each its own shade; the faces under the breach run up to the roof
+     and end ragged, the rest stop under the crown */
+  for (let k = 0; k < 12; k++) {
+    const hi = breach.has(k) ? T.top : T.crown + 0.2; face(k);
+    for (let y = base; y < hi - 0.01;) {
+      const h = Math.min(hi - y, R.range(2.6, 4.6)), y1 = y + h, w = hw + 0.012, a = -ap;
+      M.ink(R.pick(greys), SURF.stone, 0.12).quad([w, y, a], [-w, y, a], [-w, y1, a], [w, y1, a], 0.92, 0.92, 1, 1);
+      y = y1;
+    }
+    /* string courses at a third and two thirds of the height, and a footing */
+    M.ink(0x7a766c, SURF.stone, 0.1).box(0, base + 1.3, -ap - 0.15, hw + 0.06, 1.5, 0.18);
+    for (const y of [29, 57]) M.ink(0x8d887c, SURF.stone, 0.1).box(0, y, -ap - 0.07, hw + 0.03, 0.16, 0.09);
+    /* arrow slits, and pits where stones have come away */
+    for (let i = 0; i < 3; i++) { const y = R.range(6, 80); M.ink(0x1e1a14, SURF.window, 0).box(R.range(-0.8, 0.8), y, -ap - 0.02, 0.08, R.range(0.55, 0.8), 0.03, 0, 1); }
+    for (let i = 0; i < 3; i++) { const y = R.range(4, 82), s = R.range(0.25, 0.6); M.ink(dark, SURF.stone, 0.15).box(R.range(-1.2, 1.2), y, -ap - 0.01, s * R.range(1, 1.8), s, 0.02, 0, 1); }
+    /* the roof: flags out to the parapet, or to the broken edge over the breach */
+    const rr = breach.has(k) ? ap : T.over - 0.5, hr = rr * tan + 0.01;
+    M.ink(0x77736a, SURF.slab, 0.12).tri([0, T.top, 0], [hr, T.top, -rr], [-hr, T.top, -rr]);
+    if (breach.has(k)) {
+      /* the breach's ragged top: a few blocks left standing on the edge */
+      for (let i = 0; i < 3; i++) { const s = R.range(0.3, 0.55); M.ink(R.pick(greys), SURF.stone, 0.14).box(R.range(-hw + 0.4, hw - 0.4), T.top + s * 0.7, -ap + 0.45, s * R.range(1, 1.6), s * 0.7, 0.4, R.range(-0.2, 0.2)); }
+      continue;
+    }
+    /* the crown: corbels stepping out under it, the overhang, and a parapet of merlons with gaps between, some broken */
+    for (const t of [-1.15, -0.38, 0.38, 1.15]) M.ink(R.pick(greys), SURF.stone, 0.12).box(t, T.crown - 0.4, -ap - 0.35, 0.2, 0.45, 0.4).box(t, T.crown - 1.1, -ap - 0.15, 0.16, 0.3, 0.2);
+    const ho = T.over * tan + 0.04, mid = (ap - 0.3 + T.over) / 2, hz = (T.over - ap + 0.3) / 2;
+    M.ink(R.pick(greys), SURF.stone, 0.12).box(0, (T.crown + T.top) / 2, -mid, ho, (T.top - T.crown) / 2, hz);
+    for (const t of [-ho * 0.62, 0, ho * 0.62]) {
+      const lost = R() < (k === 9 || k === 1 ? 0.6 : 0.2), mh = lost ? R.range(0.2, 0.6) : R.range(1.15, 1.4);
+      M.ink(R.pick(greys), SURF.stone, 0.12).box(t, T.top + mh / 2, -(T.over - 0.27), ho * 0.2, mh / 2, 0.27);
+    }
+    M.ink(R.pick(greys), SURF.stone, 0.12).box(0, T.top + 0.22, -(T.over - 0.27), ho, 0.22, 0.28);
+    { const [x, z] = tallAt(k, mid, 0); Z.box(x, z, ho, hz, yawOf(k), g0 + T.crown, g0 + T.top); }
+    { const [x, z] = tallAt(k, T.over - 0.27, 0); Z.box(x, z, ho, 0.27, yawOf(k), g0 + T.top, g0 + T.top + 1.2); }
+  }
+  Z.circle(T.x, T.z, ap + 0.1, g0 + base, g0 + T.top);
+  Z.floor(T.x, T.z, T.over + 0.5, T.over + 0.5, 0, (lx, lz) => {
+    const k = ((Math.round(Math.atan2(lz, lx) / (Math.PI / 6)) % 12) + 12) % 12, th = k * Math.PI / 6, a = lx * Math.cos(th) + lz * Math.sin(th);
+    return a <= (breach.has(k) ? ap : T.over - 0.5) ? g0 + T.top : -1e9;
+  });
+  /* the stair. Each piece in its face's frame: x along the face the way the climb goes, z in toward the middle */
+  const zc = -(ap + dp / 2), hz = dp / 2;
+  const slab = (x0, x1, top, th = 0.5) => M.ink(R.pick(greys), SURF.stone, 0.14).box((x0 + x1) / 2, top - th / 2, zc, (x1 - x0) / 2, th / 2, hz - R.range(0, 0.08));
+  const bracket = (t, top) => M.ink(R.pick(greys), SURF.stone, 0.12).box(t, top - 0.95, -ap - 0.45, 0.17, 0.45, 0.45).box(t, top - 1.6, -ap - 0.2, 0.14, 0.3, 0.2);
+  const stub = (t, y) => M.ink(R.pick(greys), SURF.stone, 0.14).box(t, y, -ap - 0.22, R.range(0.2, 0.3), 0.22, 0.22);
+  /* a piece reaches round its corners to meet the next, except beside a lone stone, whose gaps are a jump and not a step
+     (a body walking keeps its feet over a gap of less than a few tenths of a metre: actors/actor.js) */
+  const route = tallRoute();
+  route.forEach((p, j) => {
+    const { k, kind, ys, ye } = p, [x, z] = tallAt(k, ap + dp / 2, 0), yw = yawOf(k), tr = 2 * hw / 5; face(k);
+    const lo = -hw - (route[j - 1]?.kind === 'C' ? 0 : ov), hi = hw + (route[j + 1]?.kind === 'C' ? 0 : ov), within = (lx, y) => (lx < lo || lx > hi ? -1e9 : y);
+    if (kind === 'S' || kind === 'B') {
+      const have = (i) => kind === 'S' || i < 2 || i > 3, at = (i) => ys + (ye - ys) * (i + 1) / 5;
+      for (let i = 0; i < 5; i++) {
+        const x0 = i === 0 ? lo : -hw + i * tr, x1 = i === 4 ? hi : -hw + (i + 1) * tr;
+        if (have(i)) slab(x0, x1, at(i)); else stub((x0 + x1) / 2, at(i) - 0.3);
+      }
+      bracket(-hw * 0.55, at(1)); bracket(hw * 0.55, at(3));
+      Z.floor(x, z, hw + ov, hz, yw, (lx) => { const i = Math.max(0, Math.min(4, Math.floor((lx + hw) / tr))); return within(lx, have(i) ? g0 + at(i) : -1e9); });
+    } else if (kind === 'C') {
+      /* one stone left standing out, its neighbours' stubs either side */
+      slab(-0.6, 0.6, ys, 0.7); bracket(0, ys); stub(-hw + 0.2, ys - 0.9); stub(hw - 0.2, ys - 0.7);
+      Z.floor(x, z, 0.6, hz, yw, g0 + ys);
+    } else {
+      slab(lo, hi, ys, kind === 'P' ? 0.6 : 0.5); bracket(-hw * 0.55, ys); bracket(hw * 0.55, ys);
+      Z.floor(x, z, hw + ov, hz, yw, (lx) => within(lx, g0 + ys));
+      if (kind === 'P') { const [bx, bz] = tallAt(k, ap + dp / 2, (lo + hi) / 2); Z.box(bx, bz, (hi - lo) / 2, hz, yw, g0 + ys - 0.6, g0 + ys); }
+      /* a landing is before a door into the shaft, long since walled up */
+      if (kind === 'L') { M.ink(0x2a251e, SURF.window, 0).box(0, ys + 1.15, -ap - 0.02, 0.62, 1.15, 0.03, 0, 1); M.ink(0x9a9486, SURF.stone, 0.1).box(0, ys + 2.45, -ap - 0.12, 0.85, 0.16, 0.14).box(-0.74, ys + 1.15, -ap - 0.1, 0.12, 1.15, 0.12).box(0.74, ys + 1.15, -ap - 0.1, 0.12, 1.15, 0.12); }
+    }
+  });
+  /* weather: darker streaks run down the stone under each ledge, where the rain comes off it */
+  for (const p of route) { face(p.k); const y = Math.max(p.ys, p.ye); M.ink(0x6c675d, SURF.stone, 0.1).box(R.range(-1, 1), y - 3.2, -T.ap - 0.008, R.range(0.5, 1.1), 2.4, 0.01, 0, 1); }
+  /* the stone on the roof: a stand-in, a plain upright slab on a step, broad to the breach the climb comes up by */
+  M.at(T.x, g0, T.z, 0).ink(0x7a766c, SURF.stone, 0.1).box(0, T.top + 0.15, 0, 1.0, 0.15, 1.0).ink(0x6d6a62, SURF.carved, 0.08).box(0, T.top + 1.5, 0, 0.24, 1.2, 0.6);
+  Z.circle(T.x, T.z, 0.75, g0 + T.top, g0 + T.top + 2.7);
+  /* the fallen crown, in blocks at the foot on the bay side, and a few more round about */
+  for (let i = 0; i < 26; i++) {
+    const k = i < 18 ? R.pick([11, 0, 1, 10]) : R.range(0, 12), a = ap + R.range(2.6, i < 18 ? 16 : 9), [x, z] = tallAt(k, a, R.range(-3, 3)), y = H(x, z), s = R.range(0.35, i < 6 ? 1.1 : 0.7);
+    M.at(x, y, z, R.range(0, 6.28)).ink(R.pick(greys), SURF.stone, 0.14).box(0, s * 0.55, 0, s * R.range(1, 1.7), s * 0.75, s, R.range(-0.25, 0.25));
+    if (s > 0.6) Z.circle(x, z, s, y - 1, y + s * 1.25);
+  }
+  scene.add(M.mesh('tall'));
+}
+
 /* the two stones at the crest of the west road's pass, either side of the road where it leaves the vale; the Deepwood
    road makes the same two on its side (world/pass.js; Session 3337) */
 function pass(g) {
@@ -1827,7 +1926,7 @@ function pass(g) {
 }
 export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
-  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g); for (const t of TORS) tor(g, t); pass(g);
+  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g); for (const t of TORS) tor(g, t); pass(g); tall(g);
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');

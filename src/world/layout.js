@@ -199,3 +199,33 @@ export function torFoot(t) {
   const [lx, lz, hx, hz] = torParts(t).stacks[0], n = Math.hypot(lx, lz), r = Math.max(hx, hz) + 2.2;
   return { at: torWorld(t, lx + (lx / n) * r, lz + (lz / n) * r), face: torWorld(t, lx, lz) };
 }
+/* The tall ruin (Session 3354; backlog 2.5, his words of 21 Dec 2026: "a large stone tower ruin that was in the Vale, and
+   requires a big climbing / parkour effort to get to the top, with the Glide stone being placed at the very top", and
+   "Make it a new ruin"). It stands on the bay's north shore, so that the first glide goes out over the water. A
+   twelve-sided shaft `ap` metres from its middle to each face, whose roof is `top` over the ground at its middle: more
+   than the great jump's 80 m over any ground near it, so a leap from the ground does not top it. Round its outside
+   winds what is left of a stair, a ledge `deep` metres out from each face, piece by piece (`tallRoute`); a crown
+   overhangs the shaft from `crown` up, broken away over the three faces the stair ends on (`breach`). Face k looks
+   out along (cos kπ/6, sin kπ/6) in x and z, so face 0 looks east and the faces go round to the south. Where it stands,
+   how tall and every height of the climb are first guesses */
+export const TALL = { id: 'tall', x: 716, z: 130, ap: 7, deep: 2.0, top: 88.5, crown: 84, over: 8.5, breach: [10, 11, 0] };
+/* the climb, a piece to each face from the ground to the roof: `k` the face, `kind`, `ys` and `ye` its height at the
+   corner it is come onto from and the one it leaves by (over the ground at the middle). S, a flight of five steps; L, a
+   landing before a door; P, a ledge a jump and a pull over the last; C, one stone standing out in the middle of a face
+   whose ledge has gone, a jump onto it and a jump off; B, a flight whose middle two steps have fallen, a jump across and
+   a pull. It grows harder as it goes up. The rises are scaled so that the last before the breach is at `under`, below
+   the crown with a body's height to spare; three pieces then climb the breach, and a pull from the last is onto the roof */
+export function tallRoute(T = TALL) {
+  const turns = ['SSSLSSSLSSPS', 'SPSCSSLBSPSS', 'BSCSPSLBCSPS', 'PBCSSPLBCPSB', 'PBCSPCLBPCSB', 'PBCSPCLBPCSB'];
+  const RISE = { S: 2, L: 0, P: 1.8, C: 0.5, B: 2 }, under = 81.6, codes = [];
+  let y = 0;
+  for (const t of turns) for (const c of t) { if (y + RISE[c] > under + 0.4) break; codes.push(c); y += RISE[c]; }
+  const f = under / y, n = codes.length + 3, k0 = (((TALL.breach[0] - codes.length) % 12) + 12) % 12, out = [];
+  y = 0;
+  codes.forEach((c, i) => { const r = RISE[c] * f, ys = c === 'P' || c === 'C' ? y + r : y; out.push({ k: (k0 + i) % 12, kind: c, ys, ye: y + r }); y += r; });
+  const fin = [['S', 1.75], ['P', 1.75], ['P', 1.75]];
+  fin.forEach(([c, r], i) => { out.push({ k: TALL.breach[i], kind: c, ys: c === 'P' ? y + r : y, ye: y + r }); y += r; });
+  out.n = n; return out;
+}
+/* a point in the tower's frame, face k's: `a` out from the middle, `t` along the face the way the climb goes */
+export function tallAt(k, a, t, T = TALL) { const th = k * Math.PI / 6, c = Math.cos(th), s = Math.sin(th); return [T.x + c * a - s * t, T.z + s * a + c * t]; }

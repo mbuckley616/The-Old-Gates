@@ -7,7 +7,7 @@ import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, major
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
-import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt } from '../world/layout.js';
+import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt } from '../world/layout.js';
 import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
@@ -28,6 +28,8 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+// out from the tall ruin's face k, facing its middle (Session 3354)
+const TALL_FACE = (k, t) => { const [x, z] = tallAt(k, TALL.ap + 9, t); return Math.atan2(-(TALL.x - x), -(TALL.z - z)); };
 // in the old watchtower's own frame (it stands turned 0.3; +z is out of its south wall)
 const inRuin = (lx, lz) => [SITES.ruin.x + lx * Math.cos(0.3) + lz * Math.sin(0.3), SITES.ruin.z - lx * Math.sin(0.3) + lz * Math.cos(0.3)];
 // inside a house, at (lx, lz) in its own frame (x along it, -z out of its door), facing (tx, tz) in the same
@@ -290,6 +292,14 @@ export const JUMPS = {
   sprint: { name: 'The magic sprint', what: 'A prototype. The west road out of Ashenmoor, with magicka for a long run. Hold sprint and run: after a moment the wind takes you, at two and a half times a sprint, for magicka. Jump at speed for a long jump. You have the great jump and the glide as well.', hour: 10.5,
     say: 'Hold sprint and run: the wind takes you, for magicka. Jump at speed to go far. Hold jump to leap, hold it in the air to glide.',
     at: [-197, 150, 1.4], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
+  /* the glide's tower (Session 3354; backlog 2.5): the tall ruin on the bay's north shore, at the foot of its stair and on
+     its roof, with all three powers and magicka for them. Its stone is a stand-in, and teaches nothing yet */
+  'tall-foot': { name: 'The tall ruin, its foot', what: 'A new ruin on the bay’s north shore, about 90 m to its roof: what is left of a stair winds four and a half times round its outside, steps, ledges to jump and pull onto, and single stones where the rest has fallen. You stand where the stair begins. You have the magic sprint, the great jump and the glide.', hour: 15.5,
+    say: 'The stair begins on your left. Jump gaps, and jump and keep pressing at a ledge to pull up. A fall from high up kills.',
+    at: [...tallAt(7, TALL.ap + 9, -4), TALL_FACE(7, -4)], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
+  'tall-top': { name: 'The tall ruin, its roof', what: 'The roof of the new ruin on the bay’s north shore, about 90 m up, beside the stand-in for the glide’s stone, facing out over the bay where the crown has fallen. You have the magic sprint, the great jump and the glide, with magicka for about a minute in the air.', hour: 15.5,
+    say: 'Run off the broken edge and hold jump to glide. Spent, you fall.',
+    at: [...tallAt(0, 3.6, 0), -Math.PI / 2], setup() { runner(300); S.c.leap = true; S.c.glide = true; } },
   /* the second region, as bare land (backlog 4.1; Session 3331): on its road just inside the pass from the vale, facing
      west down it, with the great jump and the glide to see the land by */
   deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing of the place is built and nobody lives here yet: a waystone, a chest and two wolves down the road are stand-ins. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
