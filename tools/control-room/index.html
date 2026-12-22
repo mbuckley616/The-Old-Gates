@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Old Gates Control Room II</title>
-<meta name="claude:search" content="The control room for The Old Gates, a browser RPG built by a small team of agents. It lists what waits on the game's designer: questions to answer by letter, held work to release, and things worth a look, each with a link into the game. It also carries the jump-in links, the story plan from the writers' room, the plan by stage and the team's last runs. A dark, lamplit desk in brass and parchment; a studio dashboard or approvals board.">
+<meta name="claude:search" content="The control room for The Old Gates, a browser RPG built by a small team of agents. It lists what waits on the game's designer: questions to answer by letter, held work to release, and things worth a look, each with a link into the game. It also carries the jump-in links, the story plan from the writers' room, every conversation in the game to walk through a choice at a time and reword, the plan by stage and the team's last runs. A dark, lamplit desk in brass and parchment; a studio dashboard or approvals board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -202,7 +202,7 @@ details.stage>summary::-webkit-details-marker{display:none}
   let db = null, dirty = false;
   const draft = (id) => drafts[id] || (drafts[id] = { key: '', note: '' });
   const TABS = [['move', 'Your move'], ['play', 'Play'], ['story', 'Story'], ['dialog', 'Dialog'], ['plan', 'Plan'], ['team', 'Team']];
-  const tab = () => { const t = location.hash.replace('#', '').split('/')[0]; return TABS.some((x) => x[0] === t) ? t : 'move'; };
+  const tab = () => { const t = location.hash.replace('#', '').split('-')[0]; return TABS.some((x) => x[0] === t) ? t : 'move'; };
 
   // ---- writing: one write at a time a document, and only on a tap
   async function write(id, fn, keep) {
@@ -393,7 +393,7 @@ details.stage>summary::-webkit-details-marker{display:none}
   const D = { who: '', path: [], edit: '', jump: false };
   const cap = (s) => { const t = txt(s); return t.charAt(0).toUpperCase() + t.slice(1); };
   const short = (s, n = 110) => { const t = txt(s).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
-  const person = () => { let w = ''; try { w = decodeURIComponent(location.hash.replace('#', '').split('/')[1] || ''); } catch (e) { w = ''; } if (w !== D.who) { D.who = w; D.path = []; D.edit = ''; } return S.talk.find((t) => t.id === w) || null; };
+  const person = () => { const w = location.hash.replace('#', '').split('-').slice(1).join('-'); if (w !== D.who) { D.who = w; D.path = []; D.edit = ''; } return S.talk.find((t) => t.id === w) || null; };
   const move = (fn) => { fn(); D.edit = ''; D.jump = true; render(true); };
   const suggest = (key, t, node, part, index, was) => {
     const text = draft(key).note.trim(), why = draft(key + '#why').note.trim(), changed = !!text && text !== was.trim();
@@ -442,7 +442,7 @@ details.stage>summary::-webkit-details-marker{display:none}
       h('section', null, h('h2', null, 'Who speaks', h('span', { class: 'n' }, talk.length)),
         h('p', { class: 'lede' }, 'Every conversation in the game. Pick someone, then tap an answer to follow where it leads.', info.build ? ' Copied from build ' + txt(info.build) + ', ' : '', info.at ? stamp(info.at) : '', info.build ? '.' : ''),
         h('div', { class: 'jumps' }, talk.map((p) => { const n = Object.keys(p.nodes || {}).length, w = mine.filter((e) => e.who === p.id && e.status === 'new').length;
-          return h('a', { class: 'jump', href: '#dialog/' + encodeURIComponent(p.id) }, h('b', null, txt(p.name)), h('span', null, txt(p.title)), h('code', null, n + (n === 1 ? ' line' : ' lines') + (p.kind === 'draft' ? ' · draft' : '') + (w ? ' · ' + w + ' suggested' : ''))); }))),
+          return h('a', { class: 'jump', href: '#dialog-' + txt(p.id) }, h('b', null, txt(p.name)), h('span', null, txt(p.title)), h('code', null, n + (n === 1 ? ' line' : ' lines') + (p.kind === 'draft' ? ' · draft' : '') + (w ? ' · ' + w + ' suggested' : ''))); }))),
       h('section', null, h('h2', null, 'Your suggestions', mine.length ? h('span', { class: 'n' }, mine.filter((e) => e.status === 'new').length) : null),
         mine.length ? mine.slice(0, 30).map((e) => h('div', { class: 'sent' },
           h('span', { class: 'what' }, txt(e.name) + ': ' + (e.text ? '“' + txt(e.text) + '”' : txt(e.note))),
@@ -536,7 +536,12 @@ details.stage>summary::-webkit-details-marker{display:none}
   }
   // for a look at the layout away from claude.ai: CR.show({meta, decisions, …}) draws a state handed to it
   window.CR = { show: (state) => { Object.assign(S, state, { conn: state.conn || 'off' }); render(true); } };
-  start();
+  // A new version of the page reloads it for whoever has it open: what he was typing, and where in a conversation he
+  // stood, are handed across (claude.hot) so that a republish never eats a half-written line.
+  const hot = window.claude && window.claude.hot;
+  const boot = (d) => { try { if (d && d.drafts) Object.assign(drafts, d.drafts); if (d && d.D && d.D.who === location.hash.replace('#', '').split('-').slice(1).join('-')) Object.assign(D, { who: d.D.who, path: d.D.path || [], edit: d.D.edit || '' }); } catch (e) { /* begin clean */ } start(); };
+  if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ drafts, D: { who: D.who, path: D.path, edit: D.edit } }));
+  if (hot && typeof hot.ready === 'function') hot.ready(boot); else boot((hot && hot.data) || {});
 })();
 </script>
 </body>
