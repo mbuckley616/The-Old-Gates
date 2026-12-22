@@ -129,13 +129,13 @@ export class FX {
      they come in under the chin and shoot forward, and white water off the heels as they kick. The water's top is y 0.
      Only the look: `anim.sph` is how far round the stroke is (actors/anim.js) */
   water(dt, p) {
-    const S = this.soft, vale = !!G.Zones[G.zone].open, y = p.pos.y, was = this.wasY === undefined ? y : this.wasY, fall = (was - y) / dt;
-    this.wasY = y;
+    const S = this.soft, vale = !!G.Zones[G.zone].open, h = this.wy = p.waterY || 0, y = p.pos.y - h, was = this.wasY === undefined ? y : this.wasY, fall = (was - y) / dt;
+    this.wasY = y; /* feet over the water's top */
     if (!vale || p.dead) return;
     const W = [0.82, 0.88, 0.9];
-    if (was > 0.02 && y <= 0.02 && fall > 2 && fall < 40 && G.Land.heightAt(p.pos.x, p.pos.z) < -0.4) {
+    if (was > 0.02 && y <= 0.02 && fall > 2 && fall < 40 && G.Land.heightAt(p.pos.x, p.pos.z) < h - 0.4) {
       const k = Math.min(fall / 10, 1.6), n = Math.round(40 + 60 * k);
-      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random() * 0.5, up = (2 + Math.random() * 5) * (0.5 + k * 0.6); S.emit(p.pos.x + Math.cos(a) * r, 0.05, p.pos.z + Math.sin(a) * r, Math.cos(a) * (0.6 + Math.random() * 1.6), up, Math.sin(a) * (0.6 + Math.random() * 1.6), 0.6 + Math.random() * 0.7, 0.04 + Math.random() * 0.05, W[0], W[1], W[2], 0.85, 9.8, 0.4, 0.05); }
+      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random() * 0.5, up = (2 + Math.random() * 5) * (0.5 + k * 0.6); S.emit(p.pos.x + Math.cos(a) * r, h + 0.05, p.pos.z + Math.sin(a) * r, Math.cos(a) * (0.6 + Math.random() * 1.6), up, Math.sin(a) * (0.6 + Math.random() * 1.6), 0.6 + Math.random() * 0.7, 0.04 + Math.random() * 0.05, W[0], W[1], W[2], 0.85, 9.8, 0.4, 0.05); }
       this.ripple(p.pos.x, p.pos.z, 1.2 + k, 26);
     }
     const a = p.anim;
@@ -145,25 +145,25 @@ export class FX {
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), sp = Math.hypot(p.vel.x, p.vel.z);
     a.head(_a);
     /* the wash: low white water at the chin, left behind as the body goes on */
-    if (Math.random() < dt * (10 + 10 * (a.swLift || 0))) { const sx = (Math.random() - 0.5) * 0.5; S.emit(_a.x + fx * 0.25 - fz * sx, 0.04, _a.z + fz * 0.25 + fx * sx, fx * sp * 0.3 + rnd(0.15), 0.05, fz * sp * 0.3 + rnd(0.15), 0.9 + Math.random() * 0.6, 0.09, W[0], W[1], W[2], 0.35, 0, 1.5, 0.14); }
+    if (Math.random() < dt * (10 + 10 * (a.swLift || 0))) { const sx = (Math.random() - 0.5) * 0.5; S.emit(_a.x + fx * 0.25 - fz * sx, h + 0.04, _a.z + fz * 0.25 + fx * sx, fx * sp * 0.3 + rnd(0.15), 0.05, fz * sp * 0.3 + rnd(0.15), 0.9 + Math.random() * 0.6, 0.09, W[0], W[1], W[2], 0.35, 0, 1.5, 0.14); }
     /* the crawl (anim.crawl, with the sprint held): each hand goes in ahead with a splash and comes out at the hip
        dripping, half a turn apart, and the feet beat the top of the water white all the while */
     if (a.crawl) {
       for (const [sd, at] of [[1, 0], [-1, 0.5]]) {
-        if (past(at)) { a.hand(sd, _b); for (let i = 0; i < 7; i++) S.emit(_b.x + rnd(0.1), 0.05, _b.z + rnd(0.1), fx * 0.5 + rnd(0.6), 0.8 + Math.random() * 1.4, fz * 0.5 + rnd(0.6), 0.45 + Math.random() * 0.3, 0.035 + Math.random() * 0.03, W[0], W[1], W[2], 0.8, 9.8, 0.6, 0.03); this.ripple(_b.x, _b.z, 0.5, 8); }
-        if (past((at + 0.55) % 1)) { a.hand(sd, _b); for (let i = 0; i < 4; i++) S.emit(_b.x + rnd(0.05), Math.max(_b.y, 0.05), _b.z + rnd(0.05), rnd(0.3), 0.3 + Math.random() * 0.5, rnd(0.3), 0.4 + Math.random() * 0.3, 0.03, W[0], W[1], W[2], 0.7, 9.8, 0.5, 0.02); }
+        if (past(at)) { a.hand(sd, _b); for (let i = 0; i < 7; i++) S.emit(_b.x + rnd(0.1), h + 0.05, _b.z + rnd(0.1), fx * 0.5 + rnd(0.6), 0.8 + Math.random() * 1.4, fz * 0.5 + rnd(0.6), 0.45 + Math.random() * 0.3, 0.035 + Math.random() * 0.03, W[0], W[1], W[2], 0.8, 9.8, 0.6, 0.03); this.ripple(_b.x, _b.z, 0.5, 8); }
+        if (past((at + 0.55) % 1)) { a.hand(sd, _b); for (let i = 0; i < 4; i++) S.emit(_b.x + rnd(0.05), Math.max(_b.y, h + 0.05), _b.z + rnd(0.05), rnd(0.3), 0.3 + Math.random() * 0.5, rnd(0.3), 0.4 + Math.random() * 0.3, 0.03, W[0], W[1], W[2], 0.7, 9.8, 0.5, 0.02); }
       }
-      if (Math.random() < dt * 30) { const ft = Math.random() < 0.5 ? a.b.footR : a.b.footL; _b.setFromMatrixPosition(ft.matrixWorld); if (_b.y > -0.3) S.emit(_b.x + rnd(0.12), 0.05, _b.z + rnd(0.12), -fx * 0.4 + rnd(0.4), 0.6 + Math.random() * 1.2, -fz * 0.4 + rnd(0.4), 0.45 + Math.random() * 0.35, 0.04 + Math.random() * 0.04, W[0], W[1], W[2], 0.75, 9.8, 0.8, 0.05); }
+      if (Math.random() < dt * 30) { const ft = Math.random() < 0.5 ? a.b.footR : a.b.footL; _b.setFromMatrixPosition(ft.matrixWorld); if (_b.y > h - 0.3) S.emit(_b.x + rnd(0.12), h + 0.05, _b.z + rnd(0.12), -fx * 0.4 + rnd(0.4), 0.6 + Math.random() * 1.2, -fz * 0.4 + rnd(0.4), 0.45 + Math.random() * 0.35, 0.04 + Math.random() * 0.04, W[0], W[1], W[2], 0.75, 9.8, 0.8, 0.05); }
       return;
     }
     if (past(0.3)) this.ripple(_a.x, _a.z, 0.9, 14);
     /* the hands coming in, and shooting forward */
-    if (past(0.38) || past(0.5)) for (const sd of [1, -1]) { a.hand(sd, _b); for (let i = 0; i < 5; i++) S.emit(_b.x + rnd(0.08), 0.06, _b.z + rnd(0.08), fx * 0.8 + rnd(0.5), 0.9 + Math.random() * 1.2, fz * 0.8 + rnd(0.5), 0.45 + Math.random() * 0.3, 0.035 + Math.random() * 0.03, W[0], W[1], W[2], 0.8, 9.8, 0.6, 0.03); }
+    if (past(0.38) || past(0.5)) for (const sd of [1, -1]) { a.hand(sd, _b); for (let i = 0; i < 5; i++) S.emit(_b.x + rnd(0.08), h + 0.06, _b.z + rnd(0.08), fx * 0.8 + rnd(0.5), 0.9 + Math.random() * 1.2, fz * 0.8 + rnd(0.5), 0.45 + Math.random() * 0.3, 0.035 + Math.random() * 0.03, W[0], W[1], W[2], 0.8, 9.8, 0.6, 0.03); }
     /* the kick: white water a body's length behind */
-    if (past(0.58)) for (let i = 0; i < 10; i++) { const r = rnd(0.3); S.emit(p.pos.x - fx * 1.2 - fz * r, 0.04, p.pos.z - fz * 1.2 + fx * r, -fx * 0.6 + rnd(0.3), 0.3 + Math.random() * 0.6, -fz * 0.6 + rnd(0.3), 0.7 + Math.random() * 0.5, 0.07, W[0], W[1], W[2], 0.5, 4, 1.2, 0.2); }
+    if (past(0.58)) for (let i = 0; i < 10; i++) { const r = rnd(0.3); S.emit(p.pos.x - fx * 1.2 - fz * r, h + 0.04, p.pos.z - fz * 1.2 + fx * r, -fx * 0.6 + rnd(0.3), 0.3 + Math.random() * 0.6, -fz * 0.6 + rnd(0.3), 0.7 + Math.random() * 0.5, 0.07, W[0], W[1], W[2], 0.5, 4, 1.2, 0.2); }
   }
-  /* a ring of white spreading on the water from x, z out to about r metres */
-  ripple(x, z, r, n) { for (let i = 0; i < n; i++) { const a = (i / n + Math.random() * 0.03) * 6.283, v = r * 1.6; this.soft.emit(x + Math.cos(a) * 0.15, 0.03, z + Math.sin(a) * 0.15, Math.cos(a) * v, 0, Math.sin(a) * v, 0.9, 0.06, 0.82, 0.88, 0.9, 0.45, 0, 1.6, 0.1); } }
+  /* a ring of white spreading on the water from x, z out to about r metres, on the swimmer's water (`wy`, set by `water`) */
+  ripple(x, z, r, n) { for (let i = 0; i < n; i++) { const a = (i / n + Math.random() * 0.03) * 6.283, v = r * 1.6; this.soft.emit(x + Math.cos(a) * 0.15, (this.wy || 0) + 0.03, z + Math.sin(a) * 0.15, Math.cos(a) * v, 0, Math.sin(a) * v, 0.9, 0.06, 0.82, 0.88, 0.9, 0.45, 0, 1.6, 0.1); } }
   update(dt, cam, p) {
     this.t += dt; const t = this.t, G_ = this.glow, S = this.soft, cp = cam.position;
     /* a warm blade in the hand (the Warden's Brand, backlog 1.13): its script lit by how warm it is, and now and then a
