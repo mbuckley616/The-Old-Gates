@@ -6,6 +6,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The tower first (local, 2026-12-22, in chat)
+**Michael:** "Run the places builder now so I can see the tower"
+A local session cannot start his places routine (only he can run a routine he made), so the tower is marked on
+backlog 2.5 as the places builder's next session, ahead of other new work, and he was given the routine's link to
+start it himself. Its next scheduled run takes it either way.
+
 ### The far side of the pass, a pool to swim in, and the brook's spring (places, 2026-12-21, on the control room)
 **Michael:** *Not right* on `looks/3337-pass` (16:10 UTC): "Much better, but beyond the trigger zone that prompts
 travelling to the next zone, it looks like shit. We need to clean up the other side / complete the path beyond the
