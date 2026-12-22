@@ -11,6 +11,7 @@ import { MOVES, HANDS, BREATH, HELD } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
 import { liftAt } from '../game/lifts.js';
+import { TALL } from '../world/layout.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
 
 const V3 = THREE.Vector3;
@@ -89,6 +90,15 @@ export const LEAP = { tap: 0.16, rate: 50, most: 80, rise: 1, throw: 12, air: 16
    costs, and it teaches no Athletics: the wind is doing the running. `S.c.swift` says a character has it, and no
    ordinary game sets it: only a jump-in. First guesses, all */
 export const SWIFT = { speed: 18, cost: 8, start: 3, rise: 0.9, fall: 0.35, grip: 6 };
+/* Where the great jump is not to be had (his B on #2808, 22 Dec 2026: "This one is challenging in a good way without the
+   big jump, but trivial with it"). Within `r` metres of such a place, at any height, a held jump gathers nothing and is
+   the jump everyone has when let go; and a leap that comes in from outside goes out in the air: it is steered from there
+   as any fall is, and its light leaves the feet. Its own fall still does no harm, since nobody is to be killed by a
+   rule they could not see. One place so far, the tall ruin (`TALL.still`, world/layout.js): from its edge a spent leap
+   drifts 25 m at most and the stair is 36 m off. The glide and the wind's run are had there as anywhere */
+export const STILLS = [{ id: 'tall', zone: 'vale', x: TALL.x, z: TALL.z, r: TALL.still }];
+G.stills = STILLS; /* for the console and the suites */
+export function stillAt(zone, x, z) { for (const s of STILLS) if (s.zone === zone && Math.hypot(x - s.x, z - s.z) < s.r) return s; return null; }
 const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's pull (Actor.physics has the same 24) */
 /* With the sprint held it goes `fast` times as quick for `burn` times the magicka (his note of 21 Dec 2026: "hold sprint
    while gliding to fly faster, at a higher mana burn rate"; Session 3348): further in a second and less far on a pool,
@@ -101,7 +111,7 @@ export class Player extends Actor {
     this.stamMax = this.stam = 100; this.mpMax = this.mp = 40; this.stamT = -9; this.mpT = -9; this.flasks = 3; this.flaskMax = 3;
     this.blockRate = 0.8; this.guardCost = 1; this.rollCost = 17; this.speedK = 1; this.postK = 1; this.spell = null;
     this.target = null; this.combatT = -99; this.walk = false; this.sneak = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
-    this.canLeap = false; this.charge = -1; this.chargeT = 0; this.leaping = false; this.leapK = 0; this.rang = false;
+    this.canLeap = false; this.charge = -1; this.chargeT = 0; this.leaping = false; this.stilled = false; this.hushed = false; this.leapK = 0; this.rang = false;
     this.canSwift = false; this.swift = 0; this.swiftOut = false;
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
@@ -147,18 +157,19 @@ export class Player extends Actor {
     const I = Input, L = LEAP;
     if (this.charge < 0) {
       if (!(I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6)) return false;
-      this.charge = 0; this.chargeT = 0;
+      this.charge = 0; this.chargeT = 0; this.hushed = false;
       if (I.down('jump')) return true;
     }
     if (I.down('jump')) {
       this.chargeT += dt;
-      if (this.chargeT > L.tap) { const d = Math.min(L.rate * dt, L.most - this.charge, this.mp); if (d > 0) { this.mp -= d; this.charge += d; this.mpT = G.t; } }
+      if (this.chargeT > L.tap && stillAt(this.zone, this.pos.x, this.pos.z)) { if (!this.hushed) { this.hushed = true; G.sound?.play('still'); G.emit('stilled', this); } } /* nothing gathers here (STILLS) */
+      else if (this.chargeT > L.tap) { const d = Math.min(L.rate * dt, L.most - this.charge, this.mp); if (d > 0) { this.mp -= d; this.charge += d; this.mpT = G.t; } }
       return false;
     }
     const spent = this.charge, k = spent / L.most; this.charge = -1;
     this.vel.y = Math.sqrt(JUMP * JUMP + 2 * GRAV * spent * L.rise); this.grounded = false; this.airT = 0; this.coyote = 0;
     if (spent > 0) {
-      this.leaping = true; this.leapK = k;
+      this.leaping = true; this.leapK = k; this.stilled = false;
       if (has && Math.hypot(this.vel.x, this.vel.z) < L.throw * k) { this.vel.x = wx * L.throw * k; this.vel.z = wz * L.throw * k; }
       G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 1 + 2.5 * k, 0x6fb0ff, 0.5); G.cam.shake(0.25 * k);
     } else this.spend(this.inCombat() ? 6 : 0);
@@ -169,7 +180,7 @@ export class Player extends Actor {
   onBump(sp) { if (sp > HEAD.thud) { say('land', this.pos, clamp(sp / 20, 0.3, 1)); G.cam.shake(clamp(sp / 60, 0.08, 0.4)); } G.emit('bumped', this, sp); }
   onLand(sp) {
     /* a great leap ends where it comes down, and takes no harm from its own fall (LEAP) */
-    const soft = this.leaping; this.leaping = false;
+    const soft = this.leaping; this.leaping = false; this.stilled = false;
     /* into deep water (SWIM.soft): a splash, and nothing else */
     if (this.pos.y < this.waterY - 1 && Zones[this.zone].open && Zones[this.zone].ground(this.pos.x, this.pos.z) < this.waterY - SWIM.soft) { this.rollAsk = -1; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
     if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
@@ -269,7 +280,7 @@ export class Player extends Actor {
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
     let sprint = false;
 
-    if (this.grounded) { this.rollAsk = -1; this.leaping = false; }
+    if (this.grounded) { this.rollAsk = -1; this.leaping = false; this.stilled = false; }
     /* a charge is lost with the footing, to a blow, or to another move begun (LEAP) */
     if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet >= 0.6)) this.charge = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
@@ -294,7 +305,9 @@ export class Player extends Actor {
       if (sprint && (afloat || (this.inCombat() && sw < 1))) this.spend((afloat ? SWIM.stam : 9 * (1 - sw)) * dt);
       /* running hard is what teaches Athletics: every ten metres of it is one use (game/quests.js) */
       if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt * (1 - sw); if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
-      const fly = this.leaping && !this.grounded, acc = this.grounded ? lerp(13, SWIFT.grip, sw) : fly ? LEAP.steer : 2.5; if (fly) sp = LEAP.air; /* a leap is steered in the air */
+      /* a leap that comes where the great jump is not to be had goes out (STILLS), and is a fall from there, a soft one */
+      if (this.leaping && !this.grounded && !this.stilled && stillAt(this.zone, this.pos.x, this.pos.z)) { this.stilled = true; G.sound?.play('still'); G.emit('stilled', this); }
+      const fly = this.leaping && !this.grounded && !this.stilled, acc = this.grounded ? lerp(13, SWIFT.grip, sw) : fly ? LEAP.steer : 2.5; if (fly) sp = LEAP.air; /* a leap is steered in the air */
       if (this.gliding) {
         // borne forward the way the body lies. It runs on magicka as a sprint runs on stamina, and it never climbs (the
         // fall is held in Actor.physics). Left and right bank it: the stick's side is a rate of turn, eased in and out
@@ -440,7 +453,7 @@ export class Player extends Actor {
     if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
     s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0; s.sneak = this.sneak && this.mode !== 'mantle';
     /* the great jump's body (LEAP; how it looks is actors/anim.js's): how full a charge being gathered is, and how great a leap under way */
-    s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded ? Math.max(this.leapK, 0.05) : 0;
+    s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded && !this.stilled ? Math.max(this.leapK, 0.05) : 0;
     /* and the wind's run's (SWIFT): how much of it is under the feet */
     const run = this.mode === 'move' && !this.gliding && !(this.leaping && !this.grounded) ? this.swift : 0; s.swift = run;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
@@ -448,7 +461,7 @@ export class Player extends Actor {
     /* the answer's blade carries the parry's light to the wound */
     if (this.act && this.act.answer && this.act.def.hit && this.act.t < this.act.def.hit[1]) G.fx?.streak(this, dt);
     /* the enchanted feet (his A on #2759, 20 Dec 2026): how they look is fx/fx.js's `feet` */
-    if (G.fx && !G.noDraw) G.fx.feet(this, this.charge > 0 ? 0.3 + 0.7 * this.charge / LEAP.most : 0, this.leaping && !this.grounded, dt, run);
+    if (G.fx && !G.noDraw) G.fx.feet(this, this.charge > 0 ? 0.3 + 0.7 * this.charge / LEAP.most : 0, this.leaping && !this.grounded && !this.stilled, dt, run);
     /* what is heard with them (his note of 20 Dec 2026; HELD in core/audio.js): a soft hum under a charge, rising as it
        fills, and one soft bell when it can take no more; and the air going by, under the glide and in a great leap */
     if (G.sound) {

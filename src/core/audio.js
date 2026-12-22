@@ -425,6 +425,8 @@ def('jump', 0.22, 0.04, (v, t, p) => hiss(v, t, { buf: 'pink', f: 380 * p, to: 1
 /* a great leap let go: air torn upward, and a thread of the charge's own hum going up with it. A charge that has
    filled: one soft bell on D and its fifth, in the music's key (his note of 20 Dec 2026) */
 def('leap', 0.75, 0.3, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 280 * p, to: 2300 * p, q: 0.7, dur: 0.6, vol: 0.34, a: 0.05, hump: 1 }); tone(v, t, { f: 196 * p, to: 784 * p, dur: 0.5, a: 0.04, hump: 1, vol: 0.07 }); });
+/* a charge that will not gather, or a leap gone out (STILLS, actors/player.js): the hum's own note, sinking away */
+def('still', 0.6, 0.3, (v, t) => { tone(v, t, { f: 196, to: 92, dur: 0.45, a: 0.03, hump: 1, vol: 0.075 }); hiss(v, t, { buf: 'pink', f: 900, to: 220, q: 0.7, dur: 0.4, vol: 0.05, a: 0.04, hump: 1 }); });
 def('charged', 1.3, 0.5, (v, t) => { ring(v, t, 587.33, [1, 1.5, 2.005], 1.1, 0.055); hiss(v, t, { ft: 'highpass', f: 5200, dur: 0.25, vol: 0.02, a: 0.03, hump: 1 }); }, true);
 def('land', 0.22, 0.05, (v, t, p) => {
   tone(v, t, { f: 122 * p, to: 54, dur: 0.15, vol: 0.4 });
