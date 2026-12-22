@@ -14,11 +14,11 @@ import { G } from './ctx.js';
 import * as Land from '../world/land.js';
 import { smooth } from '../core/util.js';
 
-export const LIFT = { rise: 8, core: 0.8, fade: 15, see: 320, motes: 16 };
+export const LIFT = { rise: 8, core: 0.8, fade: 15, see: 320, motes: 16, hear: 4 };
 export const LIFTS = [
   /* on the farmland at the foot of the Deepwood's scarp, 45 m out from where the gorge of its falls opens: its top is
      25 m over the scarp's rim, so the upland, the falls' lip and the shelf behind the water are all a glide away */
-  { id: 'dw-scarp', zone: 'deepwood', x: 215, z: 105, r: 24, tall: 112 },
+  { id: 'dw-scarp', zone: 'deepwood', x: 215, z: 105, r: 18, tall: 112 }, /* 18 m: his "potentially a smaller radius" of 22 Dec 2026, from 24 (Session 3365) */
 ];
 
 // the foot of a column, asked once its region is the one loaded (the land answers for that region alone)
@@ -31,6 +31,20 @@ export function liftAt(zone, x, y, z) {
     const d = Math.hypot(x - l.x, z - l.z); if (d >= l.r) continue;
     const base = foot(l); if (base === undefined || y < base - 2 || y > base + l.tall) continue;
     const v = LIFT.rise * (1 - smooth(l.r * LIFT.core, l.r, d)) * (1 - smooth(base + l.tall - LIFT.fade, base + l.tall, y));
+    if (v > best) best = v;
+  }
+  return best;
+}
+
+/* how much of a column is heard from a place, 0 to 1 (his note of 22 Dec 2026: "There is no sound effect here"; the bed
+   is `lift` in core/audio.js, mixed in game/play.js): all of it inside one, six tenths at its edge, and gone at
+   `hear` times its radius. A first guess that nobody has heard */
+export function liftHeard(zone, x, y, z) {
+  let best = 0;
+  for (const l of LIFTS) {
+    if (l.zone !== zone) continue;
+    const base = foot(l); if (base === undefined || y < base - 10 || y > base + l.tall + 20) continue;
+    const d = Math.hypot(x - l.x, z - l.z), v = d < l.r ? 1 - 0.4 * smooth(l.r * LIFT.core, l.r, d) : 0.6 * (1 - smooth(l.r, l.r * LIFT.hear, d));
     if (v > best) best = v;
   }
   return best;

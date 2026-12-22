@@ -300,7 +300,7 @@ export const JUMPS = {
     at: [-197, 150, 1.4], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* the glide's tower (Session 3354; backlog 2.5): the tall ruin on the bay's north shore, at the foot of its stair and on
      its roof, with all three powers and magicka for them. Its stone is a stand-in, and teaches nothing yet */
-  'tall-foot': { name: 'The tall ruin, its foot', what: 'A new ruin on the bay’s north shore, about 90 m to its roof: what is left of a stair winds four and a half times round its outside, steps, ledges to jump and pull onto, and single stones where the rest has fallen. You stand where the stair begins. You have the magic sprint, the great jump and the glide.', hour: 15.5,
+  'tall-foot': { name: 'The tall ruin, its foot', what: 'A new ruin on the bay’s north shore, about 90 m to its roof: what is left of a stair winds four and a half times round its outside, steps, ledges to jump and pull onto, and single stones where the rest has fallen. You stand where the stair begins. You have the magic sprint, the great jump and the glide, but within 45 m of the ruin a held jump is only a jump (his B on #2808).', hour: 15.5,
     say: 'The stair begins on your left. Jump gaps, and jump and keep pressing at a ledge to pull up. A fall from high up kills.',
     at: [...tallAt(7, TALL.ap + 9, -4), TALL_FACE(7, -4)], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   'tall-top': { name: 'The tall ruin, its roof', what: 'The roof of the new ruin on the bay’s north shore, about 90 m up, beside the stand-in for the glide’s stone, facing out over the bay where the crown has fallen. You have the magic sprint, the great jump and the glide, with magicka for about a minute in the air.', hour: 15.5,
