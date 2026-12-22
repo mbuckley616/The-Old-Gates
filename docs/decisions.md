@@ -12,7 +12,7 @@ Asked (DECISION #2808): a full big jump taken a few steps out from the tall ruin
 the climb inside.
 **Michael:** B, "No big jump at the tower" (17:02 UTC), with: "I wonder if this challenge should be the reward for the
 big jump rather than glide. This one is challenging in a good way without the big jump, but trivial with it."
-Built in Session 3363: within 45 m of the ruin a held jump is the plain jump, and a leap that comes in from outside goes
+Built in Session 3364: within 45 m of the ruin a held jump is the plain jump, and a leap that comes in from outside goes
 out in the air and lands short of the stair, unhurt (`STILLS`, `actors/player.js`). His second sentence is a new
 question, and is asked as one (DECISION #2816): if the tower gives the big jump and not the glide, nobody climbs it
 with the big jump, and the rule built here is not needed for a first climb.
@@ -26,7 +26,7 @@ kill, is put to him with the first build of it.
 **Michael:** *Not right* on `looks/3360-rising-air` (17:30 UTC): "It works well, but I think we need to consider the
 look of it a bit more. The particles feel too big / look to flat. There is no sound effect here. The ground below it is
 plain/normal. I would have imagined it looking almost like a gentle tornado rather than a series of particles. And
-also, potentially a smaller radius." The rule stands. Its sound and its width are the systems builder's (Session 3364);
+also, potentially a smaller radius." The rule stands. Its sound and its width are the systems builder's (Session 3365);
 how it looks and the ground under it are the places builder's, owed on backlog 1.14's line.
 
 ### A bigger, more dangerous animal in the wild; outlaws on the roads stay (systems, 2026-12-21, on the control room)
