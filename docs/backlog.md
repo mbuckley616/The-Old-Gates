@@ -12,19 +12,19 @@ Lanes are in brackets: [places], [systems], [bodies], [interface], [quests], [QA
 
 ## 1. Where the game stands
 
-One hand-built valley two kilometres across, in third person, that runs smoothly and loads 1.5 MB (35 modules, about 6,700
-lines; the old game was 46,000 lines and its people alone were a 13 MB download).
+As of Session 3359 (22 Dec 2026). One hand-built valley two kilometres across and the bare land of a second region beyond its
+pass, in third person; a first load of 2.4 MB (56 modules, about 17,000 lines; the old game's people alone were 13 MB).
 
-- **In it:** Ashenmoor and fourteen people who talk, the farm, the bridge, the Greywood, the watchtower, the falls, the Crown's
-  camp, the North Door and the nave behind it. A day and a night. Fighting with chains, held heavy blows, guard, a timed turn,
-  rolls, posture, ripostes and lock-on. A book of ten skills raised by use, with perks at 25/50/75/100. Two old words (a heal and a bolt).
-  Four shops. The main line Q0 to Q3 and three side jobs, with the choice at the ring. A parchment book (pack, character, dated
-  journal, map). A two-row save. Sound made in code, music in six moods.
-- **Not in it, that the old game had:** a character you make; a bow; sneaking, theft and the law; locks; magic beyond two words;
-  alchemy; swimming and climbing; buildings you can enter; people with a day of their own; more than one weapon family; armour
-  by piece; horses, ships, guilds, a house; more than one place.
-- **Not yet true of it:** nobody has measured it on Michael's laptop, tried a real gamepad, or judged its picture against P10b.
-  There is one suite of eight checks. A save has no version number.
+- **In it:** a look chosen on the glass, and the crypt you climb out of. Ashenmoor and its people, with rooms you can enter
+  and six townsfolk who keep a day; the farm, the bridge, the Greywood, the den, the watchtower, the falls, the tall ruin, the Crown's
+  camp, the North Door and the nave. Day, night and weather. Three ways to fight (blade, bow, staff or wand), armour by
+  piece, sneaking, swimming, climbing, the great jump, the glide and the magic sprint. Ten skills raised by use. Loot that
+  lies where it fell. Packs and bands that roam. The main line Q0 to Q3 and three side jobs. A parchment book, a two-row
+  versioned save, 82 jump-ins, sound made in code and a recorded piano on the glass.
+- **Not in it, that the old game had:** theft and the law; a lock on anything (the picking game alone is built); alchemy;
+  companions beyond a test soldier; horses, ships, guilds, a house; a second region with anyone in it.
+- **Not yet true of it:** nobody has tried a real gamepad. Four suites (about 96 checks) hold it, and the budgets of
+  section 8 are counted in both regions; frames a second in the second region have not been measured on his machines.
 
 ## 2. What we are making
 
@@ -396,4 +396,4 @@ From the 2.0 scope, his: **45 frames a second or better at Middle quality** in t
 **under 1,000 draw calls** in that view. **Measured 8 Dec 2026 on his desktop** (a GTX 1660 SUPER, 1920 × 911; "we can use
 these"): 60 a second in every view at every quality, the card busy 4 to 6 ms of a frame's 16.7; 262 draw calls at most;
 0.66 MB sent; 4.6 s to the first frame (`docs/devlog/3161.md`). The `budget` suite holds draw calls, the load and, proposed
-for what CI cannot time, **4 million triangles** (2.5 today). Also proposed: a region loads in under 5 s; no hitch outlasts a frame.
+for what CI cannot time, **4 million triangles** (3.0 today, in the Deepwood; both regions counted since Session 3359). Also proposed: a region loads in under 5 s; no hitch outlasts a frame.

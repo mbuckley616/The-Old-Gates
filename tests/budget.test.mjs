@@ -11,10 +11,14 @@ try {
   const r = await page.evaluate(() => {
     G.noDraw = true; G.quick(); G.noDraw = false;
     const res = G.perf.count();
-    return { res, text: G.perf.text(res), budget: G.perf.budget, spots: G.perf.spots.length, errs: G.errs };
+    return { res, text: G.perf.text(res), budget: G.perf.budget, spots: G.perf.spots.length, regions: G.perf.regions, loads: res.loads.length, errs: G.errs };
   });
+  /* every region with a view listed is held, not the vale alone (the critic's of 21 Dec; Session 3359) */
+  const by = {}; for (const x of r.res.rows) { const b = by[x.region] || (by[x.region] = { draws: 0, tris: 0 }); b.draws = Math.max(b.draws, x.draws); b.tris = Math.max(b.tris, x.tris); }
+  const told = Object.keys(by).map((k) => `${k} ${by[k].draws} draws and ${(by[k].tris / 1e6).toFixed(2)} M triangles`).join(', ');
   const rows = r.res.rows, most = [...rows].sort((a, b) => b.draws - a.draws)[0], tris = Math.max(...rows.map((x) => x.tris));
   t.check('every view is drawn at every quality', rows.length === r.spots * 3 && rows.every((x) => x.draws > 0 && x.tris > 0), `${rows.length} frames, ${tris.toLocaleString('en')} triangles at most`);
+  t.check('each region the game holds has a view counted', r.regions.every((k) => by[k] && by[k].tris > 1e6) && r.loads >= 1, `${told}; ${r.loads} regions loaded on the way`);
   t.check(`under ${r.budget.draws} draw calls in the busiest view`, most.draws < r.budget.draws, `${most.draws} in ${most.spot}, ${['Low', 'Medium', 'High'][most.q]}`);
   t.check(`under ${r.budget.tris / 1e6} million triangles in every view`, tris < r.budget.tris, `${tris.toLocaleString('en')} at most`);
   const l = r.res.load;

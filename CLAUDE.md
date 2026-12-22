@@ -71,7 +71,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - `node tests/run.mjs` runs every suite; `node tests/run.mjs smoke` runs one. A failed suite is run once more and called FLAKY
   if the retry passes; a FLAKY suite is still a bug. `--no-retry` turns that off. A worktree with no `node_modules` of its own
   borrows a neighbour's: start the runner from a folder that has Playwright installed.
-- `index.html?perf` measures this machine: four views at each quality, about a minute, then a report to copy. `?perf=live`
+- `index.html?perf` measures this machine: seven views at each quality (five of the vale, two of the Deepwood), about two
+  minutes, then a report to copy. `?perf=live`
   shows the same numbers as you play. `G.perf.count()` is the count without a clock that the `budget` suite checks against
   section 8 of the backlog (`src/perf.js`, Session 3159). Frames a second mean nothing on software GL.
 - From the browser's console (`src/dev.js`): `G.quick()` starts a new game past the title with the loop in your hands,
@@ -164,7 +165,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   `fadeTo`, `after`, `startJump`), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `tutor.js` (`Tutor`: the crypt's one hint at a time at the foot of the screen, and nowhere else; Session 3276), `opening.js` (`Opening`, `GLASS`: the glass floor in the void that the title's New Game begins on (his A, 16 Dec 2026; Session 3280), and the jump `opening`; `G.opening` is set while it hangs, and nobody is saved there; Session 3272. Stepping off it is a new game that wakes inside the crypt, `wake: 'crypt'` in what `newGame` is handed; Session 3279. The first thing on it is the look, chosen on your own body: `LOOKS` and `setLook` in `state.js`, kept in `S.c.look`; his A, 16 Dec 2026; Session 3282), `save.js`.
 - `ui/` — `hud.js`, `panels.js` (the parchment book, the shop, the title, the pause, the settings). `core/` — `input.js`,
   `audio.js` (everything synthesised but the glass's piano), `piano.js` and `scores.js` (the glass's music, `GLASS` in `audio.js`: the written piece, row by row, on recorded piano notes, the game's only sound files, `sounds/piano/` with their credit; and a piano worked out in code that plays until they have loaded or if they never do; his pick by ear, 17 Dec 2026; Session 3284), `util.js`. `fx/fx.js` — particles. `dev.js` — the helpers.
-  `perf.js` — the readout behind `?perf` and the budgets in code (`BUDGET`, `SPOTS`). `curve.js` — the run behind `?curve` and
+  `perf.js` — the readout behind `?perf` and the budgets in code (`BUDGET`, `SPOTS`: a region's busiest view gets a row there when it is built, or nothing counts it; Session 3359). `curve.js` — the run behind `?curve` and
   `tools/curve.mjs` (`ROUTE`, `FIGHTER`, `begin`, `watch`): fetched only when asked for, on save rows of its own.
 - **Input is read as actions**, never keys: `forward back left right sprint walk jump dodge interact flask spell lock attack
   heavy block inventory journal map character pause rest`.

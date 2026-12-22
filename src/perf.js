@@ -1,11 +1,12 @@
 // The numbers on this machine (backlog 0.3).
-//   index.html?perf        measures: four views at each quality, a few seconds each, then a report to copy (about a minute)
+//   index.html?perf        measures: seven views at each quality, a few seconds each, then a report to copy (about two minutes)
 //   index.html?perf=live   a line in the corner as you play: frames a second, the longest frame, the page's and the
 //                          graphics card's milliseconds, draw calls, triangles, the quality. It goes with ?jump=<id>.
 // From the console: G.perf.run(), G.perf.live(), G.perf.count() (no clock: what a machine with no graphics card can check).
 // The budgets are section 8 of docs/backlog.md: change both together. tests/budget.test.mjs holds the ones a count can judge.
 import { G } from './game/ctx.js';
 import { runJump } from './game/jumps.js';
+import { REGIONS } from './world/regions.js';
 
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 const wanted = query.has('perf') ? (query.get('perf') === 'live' ? 'live' : 'run') : null;
@@ -13,12 +14,18 @@ const wanted = query.has('perf') ? (query.get('perf') === 'live' ? 'live' : 'run
 // tris is the session's own ceiling (3161), for what CI cannot time: a count that most decides the frame rate
 export const BUDGET = { fps: 45, quality: 1, draws: 1000, tris: 4e6, loadMB: 40 };
 // the views measured, each a jump-in: the widest, the village by day and by lamplight, and the nave, where almost nothing
-// is drawn (what a frame costs before the land is in it)
+// is drawn (what a frame costs before the land is in it); then the vale from its pass, the most draw calls of any view
+// found, and two of the second region, the most triangles (the critic's of 21 Dec; Session 3359). A region with a busier
+// view than these gets a row here when it is built: the `budget` suite holds only what is listed.
+export const LOAD_SECS = 5;   // proposed (section 8): a region is loaded in under this
 export const SPOTS = [
   { jump: 'crypt', name: 'The vale from the crypt hill' },
   { jump: 'forge', name: 'Ashenmoor by day' },
   { jump: 'night', name: 'The square at night' },
   { jump: 'ring', name: 'Inside the gate' },
+  { jump: 'pass', yaw: -Math.PI / 2, name: 'The vale from its pass' },
+  { jump: 'deepwood', name: 'The Deepwood road' },
+  { jump: 'scarp-falls', name: 'The Deepwood’s scarp falls' },
 ];
 // the settings sheet's own words
 const QUALITY = ['Low', 'Medium', 'High'];
@@ -59,6 +66,13 @@ const head = () => ({
   card: cardName(), win: [innerWidth, innerHeight, +(devicePixelRatio || 1).toFixed(2)], load: load(),
 });
 const setQ = (q) => G.setQuality(q);
+// a view is a jump-in, and where one faces the wrong way for it, turned (the pass's looks west, out of the vale)
+const loads = [];
+const stand = (s) => {
+  const was = G.region, t0 = performance.now(); runJump(s.jump);
+  if (G.region !== was) loads.push({ from: was, to: G.region, ms: performance.now() - t0 });
+  if (s.yaw !== undefined) { G.player.yaw = s.yaw; G.cam.yaw = s.yaw; }
+};
 const ownQ = () => G.setQuality(G.qSet === undefined ? 2 : G.qSet);
 
 // ---- real frames for a while: what the browser's own frame clock saw
@@ -86,19 +100,19 @@ async function run(opt = {}) {
   // a curtain that takes the clicks, so the view is not turned while it is being measured
   const veil = el('div', 'position:fixed;inset:0;z-index:200;pointer-events:auto;cursor:progress'), say = el('div', `position:absolute;left:50%;top:18px;transform:translateX(-50%);background:rgba(10,8,6,.8);border:1px solid #5b4a2e;color:#e9e2d0;padding:8px 14px;font:13px/1.5 ${MONO};text-align:center;white-space:pre`);
   veil.appendChild(say); document.body.appendChild(veil);
-  const rows = [];
+  const rows = []; loads.length = 0;
   try {
     for (const s of SPOTS) {
-      runJump(s.jump);
+      stand(s);
       for (let q = 0; q < 3; q++) {
         setQ(q);
         say.textContent = `Measuring ${rows.length + 1} of ${total}: ${s.name}, ${QUALITY[q]}.\nLeave the mouse and the keys alone, and keep this window in front.`;
         await frames(warm);
-        rows.push({ spot: s.name, q, at: drawnAt(), ...(await frames(secs)) });
+        rows.push({ spot: s.name, region: G.region, q, at: drawnAt(), ...(await frames(secs)) });
       }
     }
   } finally { G.holdScale(false); ownQ(); G.testing = testing; G.manual = manual; veil.remove(); }
-  const res = { ...head(), timed: true, rows };
+  const res = { ...head(), timed: true, rows, loads: [...loads] };
   Perf.last = res; if (!opt.quiet) report(text(res));
   return res;
 }
@@ -106,19 +120,19 @@ async function run(opt = {}) {
 // ---- the count: no clock, one frame of each view at each quality and what the renderer says it drew
 function count() {
   const manual = G.manual; G.manual = true; G.holdScale(true);
-  const rows = [];
+  const rows = []; loads.length = 0;
   try {
     for (const s of SPOTS) {
-      runJump(s.jump);
+      stand(s);
       for (let q = 0; q < 3; q++) {
         setQ(q); G.noDraw = true; for (let k = 0; k < 20; k++) G.step(1 / 30);
         G.noDraw = false; G.step(1 / 60);
         const i = G.renderer.info.render;
-        rows.push({ spot: s.name, q, at: drawnAt(), draws: i.calls, tris: i.triangles });
+        rows.push({ spot: s.name, region: G.region, q, at: drawnAt(), draws: i.calls, tris: i.triangles });
       }
     }
   } finally { G.noDraw = false; G.holdScale(false); ownQ(); G.manual = manual; }
-  const res = { ...head(), timed: false, rows };
+  const res = { ...head(), timed: false, rows, loads: [...loads] };
   Perf.last = res;
   return res;
 }
@@ -162,6 +176,10 @@ export function text(res) {
   const big = [...rows].sort((a, b) => b.tris - a.tris)[0];
   L.push(`- Under ${n0(BUDGET.tris)} triangles (proposed): ${n0(big.tris)} at most, in "${big.spot}". ${big.tris < BUDGET.tris ? 'Met.' : 'NOT MET.'}`);
   L.push(`- A first load under ${BUDGET.loadMB} MB: ${mb(l.sent)}. ${l.sent < BUDGET.loadMB * 1e6 ? 'Met.' : 'NOT MET.'}`);
+  if (res.timed && res.loads && res.loads.length) {
+    const worst = [...res.loads].sort((a, b) => b.ms - a.ms)[0];
+    L.push(`- A region loaded in under ${LOAD_SECS} s (proposed): ${s(worst.ms)} at most, from "${worst.from}" to "${worst.to}". ${worst.ms < LOAD_SECS * 1000 ? 'Met.' : 'NOT MET.'}`);
+  }
   if (res.timed) {
     L.push('');
     L.push('fps: frames a second, averaged. low: the same over the slowest hundredth of the frames. card ms: the graphics');
@@ -220,5 +238,5 @@ function init() {
   if (wanted === 'live') live(); else if (wanted === 'run') run().catch((e) => console.error('perf', e));
 }
 
-export const Perf = { wanted, spots: SPOTS, budget: BUDGET, last: null, init, run, live, count, load, text };
+export const Perf = { wanted, spots: SPOTS, budget: BUDGET, regions: Object.keys(REGIONS), last: null, init, run, live, count, load, text };
 G.perf = Perf;
