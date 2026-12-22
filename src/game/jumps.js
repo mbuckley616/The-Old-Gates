@@ -175,6 +175,8 @@ export const JUMPS = {
     at: facing(SITES.den.x - 61.1, SITES.den.z + 7.75, SITES.den.x - 78, SITES.den.z - 2), setup() { blooded(); } },
   pack: { name: 'Wolves on the west meadow', what: 'Three wolves in the open land west of the river, well off any road, thirty metres ahead and at rest. In half a minute they walk on. Nineteen such packs and bands roam the vale now, each on a round of its own: wolves, boars, deer and outlaws. The one that leads a pack carries the most.', hour: 12.9,
     at: beforePack('westmeadow', 12.9, 30), setup() { blooded(); } },
+  bear: { name: 'A bear at the wood’s edge', what: 'A big brown bear on the grass below the wood north of the village, twenty metres ahead: its hump as high as your shoulder, long pale claws. Its body is a first drawing; its fight is a stand-in (the wolf’s bite at a bear’s reach and weight). It is nowhere in the game but here.', hour: 16,
+    at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   band: { name: 'Outlaws on the east road', what: 'Three outlaws, one with a bow, walking the east road toward you from the watchtower’s side, about forty metres off: they will have seen you in a quarter of a minute. They walk it there and back all day. The first of them carries the band’s purse.', hour: 16.1,
     at: beforePack('eastroad', 16.1, 40, true), setup() { seasoned(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,

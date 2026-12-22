@@ -33,6 +33,9 @@ export const SITES = {
   crypt: { x: 4, z: 566 }, shrine: { x: 14, z: 548 },
   camp: { x: 60, z: -392 }, gate: { x: 60, z: -437 }, door: { x: 60, z: -440 },
   den: { x: 252, z: -244 }, glade: { x: 175, z: -170 }, ruin: { x: 540, z: -130 }, bridge: { x: 112, z: 30 },
+  /* where the bear is shown, on its jump-in alone until it is placed (1.14; Session 3356): level grass at the foot of the
+     wood north of the village, west of the river, 180 m or more from any pack's round, site or house, and off every road */
+  bear: { x: -48, z: -80, yaw: 2.4 },
 };
 /* the oratory is a room too (Session 3241), though it is no house: its walls, as `buildVale` draws them round SITES.oratory */
 export const ORATORY = { id: 'oratory', kind: 'oratory', x: SITES.oratory.x, z: SITES.oratory.z, yaw: SITES.oratory.yaw, w: 7.2, d: 12.4, room: true };
