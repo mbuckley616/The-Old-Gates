@@ -221,13 +221,19 @@ try {
     const go = (hold, fwd) => { const y0 = p.pos.y, z0 = p.pos.z, mp0 = p.mp; I.sim('jump', true); G.run(hold, 1 / 60); const charge = p.charge; if (fwd) I.sim('forward', true); I.sim('jump', false); let top = 0, n = 0, lit = false; G.run(2, 1 / 60); lit = p.leaping; while (!p.grounded && n++ < 900) { G.run(1, 1 / 60); top = Math.max(top, p.pos.y - y0); } I.sim('forward', false); return { charge, top, lit, spent: mp0 - p.mp, far: z0 - p.pos.z, up: p.pos.y - y0, hurt: p.hpMax - p.hp, dead: p.dead }; };
     G.jump('leap'); G.run(45, 1 / 30); const level = !p.steep && p.grounded;
     const tap = go(5); G.run(60, 1 / 60); const half = go(58); G.run(60, 1 / 60); p.mp = p.mpMax; const full = go(150, true);
+    /* where the great jump is not to be had (his B on #2808; STILLS, actors/player.js): at the tall ruin's foot a full hold
+       is the plain jump and draws nothing, and a full leap thrown at the ruin from 60 m off goes out and comes down short of the stair, unhurt */
+    G.jump('tall-foot'); G.run(45, 1 / 30); p.mp = p.mpMax; const still = go(150), T = G.stills[0];
+    G.go(T.x - 60, T.z, -Math.PI / 2); G.run(30, 1 / 60); p.mp = p.mpMax; const thrown = go(150, true); thrown.end = Math.hypot(p.pos.x - T.x, p.pos.z - T.z); thrown.stood = p.grounded;
     G.jump('crypt'); G.run(30, 1 / 30);
-    return { level, tap, half, full, gone: !G.jumps.includes('leap-bare'), plain: p.canLeap, errs: G.errs.length };
+    return { level, tap, half, full, still, thrown, gone: !G.jumps.includes('leap-bare'), plain: p.canLeap, errs: G.errs.length };
   });
   t.check('a tap is the plain jump, and a held one draws magicka and leaps by what it drew, to 80 m', leap.level && leap.tap.top > 1 && leap.tap.top < 1.5 && leap.tap.spent <= 0 && !leap.tap.lit
     && Math.abs(leap.half.charge - 40) < 2 && Math.abs(leap.half.top - 41) < 3 && leap.full.charge === 80 && Math.abs(leap.full.top - 81) < 2 && leap.full.lit, JSON.stringify(leap));
   t.check('a leap is steered in the air, its own fall does no harm, and no ordinary game has it', leap.full.far > 40 && leap.full.up > 40 && leap.full.hurt === 0 && leap.half.hurt === 0
     && leap.gone && leap.plain === false && leap.errs === 0, JSON.stringify(leap));
+  t.check('by the tall ruin a held jump is the plain jump for no magicka, and a leap thrown at it from outside goes out and lands short of the stair, unhurt', leap.still.charge === 0 && leap.still.top > 1 && leap.still.top < 1.5 && leap.still.spent <= 0 && !leap.still.lit
+    && leap.thrown.charge === 80 && leap.thrown.top > 70 && leap.thrown.end > 12 && leap.thrown.end < 45 && leap.thrown.stood && leap.thrown.hurt === 0 && !leap.thrown.dead, JSON.stringify({ still: leap.still, thrown: leap.thrown }));
 
   // the magic sprint, a prototype that only a jump-in grants (Session 3352; SWIFT in actors/player.js): held, the sprint
   // becomes a run at 18 m/s for 8 magicka a second, a pool run dry leaves a sprint, and an ordinary game has neither
@@ -436,7 +442,7 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('rising air carries up a glider who turns in it, at a glide’s own cost, and nobody else: a glide beside it sinks and a jump in it is a jump',
-    lift.zone === 'deepwood' && lift.turned > 35 && lift.spent > 30 && lift.spent < 50 && lift.beside < 2 && lift.jumped > 0.8 && lift.jumped < 1.6 && lift.errs === 0, JSON.stringify(lift));
+    lift.zone === 'deepwood' && lift.turned > 25 /* 35 m in these eight seconds in a column 18 m across its radius (Session 3365); it was over 45 in one of 24 */ && lift.spent > 30 && lift.spent < 50 && lift.beside < 2 && lift.jumped > 0.8 && lift.jumped < 1.6 && lift.errs === 0, JSON.stringify(lift));
 
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));

@@ -242,7 +242,7 @@ export const BOATS = [
    overhangs the shaft from `crown` up, broken away over the three faces the stair ends on (`breach`). Face k looks
    out along (cos kπ/6, sin kπ/6) in x and z, so face 0 looks east and the faces go round to the south. Where it stands,
    how tall and every height of the climb are first guesses */
-export const TALL = { id: 'tall', x: 716, z: 130, ap: 7, deep: 2.0, top: 88.5, crown: 84, over: 8.5, breach: [10, 11, 0] };
+export const TALL = { id: 'tall', x: 716, z: 130, ap: 7, deep: 2.0, top: 88.5, crown: 84, over: 8.5, breach: [10, 11, 0], still: 45 /* the great jump is not to be had this near its middle (STILLS, actors/player.js; his B on #2808) */ };
 /* the climb, a piece to each face from the ground to the roof: `k` the face, `kind`, `ys` and `ye` its height at the
    corner it is come onto from and the one it leaves by (over the ground at the middle). S, a flight of five steps; L, a
    landing before a door; P, a ledge a jump and a pull over the last; C, one stone standing out in the middle of a face

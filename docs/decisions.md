@@ -18,6 +18,28 @@ Owed to the places builder, next.
 it look more interesting though. It's basically the same texture throughout the entire structure, doesn't look very
 interesting up close." The climb stands; its look up close is owed to the places builder.
 
+### No big jump at the tall ruin; a cave behind the waterfall; a ceiling that hurts; how rising air looks (systems, 2026-12-22, on the control room)
+Asked (DECISION #2808): a full big jump taken a few steps out from the tall ruin and steered onto its stair lands 70 to
+80 m up the 90 m tower. Should it? A, leave it; B, the big jump does not work at the tower (the recommendation); C, move
+the climb inside.
+**Michael:** B, "No big jump at the tower" (17:02 UTC), with: "I wonder if this challenge should be the reward for the
+big jump rather than glide. This one is challenging in a good way without the big jump, but trivial with it."
+Built in Session 3364: within 45 m of the ruin a held jump is the plain jump, and a leap that comes in from outside goes
+out in the air and lands short of the stair, unhurt (`STILLS`, `actors/player.js`). His second sentence is a new
+question, and is asked as one (DECISION #2816): if the tower gives the big jump and not the glide, nobody climbs it
+with the big jump, and the rule built here is not needed for a first climb.
+**Michael:** *Not right* on `looks/3355-pool-swim` (17:24 UTC): "Looks great. We should add a cave behind the waterfall
+with a chest in it, because of course we should." The swimming stands. The cave is the places builder's, owed on
+backlog 1.14's line; what its chest holds is the systems builder's after it.
+**Michael:** *Not right* on `looks/3357-head-bump` (17:26 UTC): "It does look right, I would also add / challenge if
+hitting a ceiling / roof at high speed because of the super jump should cause damage, almost like a reverse-fall
+damage." The knock stands. Harm from it is on backlog 2.5's line for the systems builder; how much, and whether it can
+kill, is put to him with the first build of it.
+**Michael:** *Not right* on `looks/3360-rising-air` (17:30 UTC): "It works well, but I think we need to consider the
+look of it a bit more. The particles feel too big / look to flat. There is no sound effect here. The ground below it is
+plain/normal. I would have imagined it looking almost like a gentle tornado rather than a series of particles. And
+also, potentially a smaller radius." The rule stands. Its sound and its width are the systems builder's (Session 3365);
+how it looks and the ground under it are the places builder's, owed on backlog 1.14's line.
 ### A Dialog tab on the control room (local, 2026-12-22, in chat)
 **Michael:** "I'm wondering if the writers room can also tackle dialog in-game as well? I was just thinking about
 branching dialog choices, and specifically in the context of Varek, and wondering how I can add input to that / view
