@@ -46,7 +46,7 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   (the fighter of `src/curve.js` plays the vale once through and the character it has at each stop is printed, about ninety
   seconds; `index.html?curve` plays the same run before you, drawn: run it when a session changes the vale's fights, quests
   or roads, or what a use, a quest or a level pays, and say in the devlog where the vale now ends; backlog 1.3 holds the
-  target) and `control-room/` (Michael's desk, a page published as an artifact; its `README.md`). `tests/` —
+  target) and `control-room/` (Michael's desk, a page published as an artifact; its `README.md`; `talk.mjs` there copies the game's dialog onto it). `tests/` —
   `run.mjs` (the runner), `lib/kit.mjs` (serves the game and opens headless Chromium on it) and the suites, `<name>.test.mjs`.
 - `scripts/` — `automerge.mjs` (the merge rule), `tag.py` (the build tag's tool; only the `stamp` workflow runs it),
   `cloud-setup.sh`, `three_bundle.py`.
@@ -308,6 +308,12 @@ to make them; a red suite or a lane's trouble stays off it. Who writes it (his t
 - **The writers' room, each session,** writes its one card (`decisions/writers-<n>`, `from: 'writers'`), the *Story*
   tab's document (`meta/story`: what the room has made and where each thing stands) and `team/writers.lastRun`, and
   reads his answer to its last card first.
+- **The Dialog tab** (his word, 22 Dec 2026; Session 3363) shows every conversation in the game, a copy made from the
+  game by `node tools/control-room/talk.mjs` (`talk/<id>`, `meta/talk`), and takes his changes to it (`edits/<id>`). His
+  own wording for a line is text already written: the systems builder, at the start of its run, puts each into the game
+  as it stands and sets the edit `done`; a note with no wording is the writers' room's to read at its next session. A
+  session that changes talk (`TALK` in `game/quests.js`, `SAYS` in `game/opening.js`) writes the copy again once its
+  pull request has merged (`tools/control-room/README.md`, "The Dialog tab").
 - **A local session** reads and writes it when Michael asks.
 
 Never overwrite his `answer` or `verdict`. Read a document before writing it, and write only what changed. A run that

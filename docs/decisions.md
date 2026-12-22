@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A Dialog tab on the control room (local, 2026-12-22, in chat)
+**Michael:** "I'm wondering if the writers room can also tackle dialog in-game as well? I was just thinking about
+branching dialog choices, and specifically in the context of Varek, and wondering how I can add input to that / view
+our dialog choices (with context given). Ideally, there is an interface that maps all of our dialog, and choosing a
+dialog choice allows it to branch into the next step(s) in the conversation. From that interface, I could make or
+propose edits." Offered a *Dialog* tab on the control room (browse a person's talk a choice at a time, see when each
+line is offered and what it does, type his own wording or a note on any of it), he said: "Yes, build the Dialog tab".
+Built in Session 3363. His wording on a line is the line; a note with no wording goes to the writers' room. Not yet
+asked of him, and not done: the writers' room writing new conversations as trees that the tab shows as drafts (its
+prompt changes only at his word), and Varek, who has no conversation in the game to show.
+
 ### A bigger, more dangerous animal in the wild; outlaws on the roads stay (systems, 2026-12-21, on the control room)
 **Michael:** *Not right* on `looks/3347-packs` (20:12 UTC): "Feels less empty, but I think we need to add a few more
 unique creatures other than outlaws and wolves. Don't we have a few predatory animals we designed from the concept

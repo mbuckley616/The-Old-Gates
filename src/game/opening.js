@@ -37,7 +37,7 @@ const R = GLASS.r, VOID = 90, LAMP = [6, 3, 2.1];
 const FACE = { arm: 2.5, pitch: 0.05, narrow: 26, lamp: [2.3, 3.1, [0.6, 0.53, 0.45]] }, BEHIND = { arm: 4.2, pitch: 0.42, secs: 2.2 };
 
 /* his lines: drafts from the writers' room (docs/story/sessions/002-minutes.md), Michael's to change */
-const SAYS = {
+export const SAYS = {
   laid: 'Another one. Good morning. What did they lay on you?',
   name: 'What name shall I put?',
   want: 'And what do you want? The last one wanted his boots.',
