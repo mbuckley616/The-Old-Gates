@@ -8,6 +8,7 @@ import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
 import { Shroud } from './cape.js';
+import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -425,6 +426,10 @@ const KINDS = {
      and a sigh of its own (core/audio.js). What it leaves is the stand-in's still: embers as things are not his yet.
      Every number a first guess */
   wraith: { hp: 48, power: 11, posture: 40, armor: 0, height: 2.5, float: 0.9, walk: 1.2, run: 3.4, fight: 2.6, turn: 5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.5, 2.4], moves: ['wr_ember', 'wr_rake', 'wr_claw'], ranged: { ring: 10, far: 12, shy: 8, back: 1 }, tellAt: 'hand', gold: [0, 6], loot: [['draught', 0.1], ['ember', 0.333]], idle: 'stand', voice: 'wraith_wail', dies: 'wraith_sigh', bloodless: true, name: 'Wraith' },
+  /* the Clearing Light (Session 3399; a draft name): what Light's gate makes to keep itself. Its row, its body, its
+     moves and its mind (`mind`, asked in `update` before the fight's own) are all in actors/sentinel.js. It is made
+     only where the jump-in `sentinel` sets its flag */
+  sentinel: SENTINEL,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
      watchtower men's blows behind a shield, with more to cut through than their chief: he is there to stand in front
      of what would be standing round you, more than to kill it. He keeps your sprint's pace. First guesses, all */
@@ -483,6 +488,8 @@ export class Foe extends Actor {
     } else if (o.kind === 'bear') {
       this.rig = buildBear(R.pick([{}, { fur: 0x4e3626, dark: 0x2c1f16, tips: 0x76583a }, { fur: 0x624532, dark: 0x382819, tips: 0x8a6c48 }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.97, 1.04), T);
+    } else if (o.kind === 'sentinel') {
+      attachSentinel(this, T);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
@@ -620,7 +627,8 @@ export class Foe extends Actor {
     }
     const tg = targetOf(this), d = tg ? this.dist(tg) : 1e9, k = this.k;
     this.cool -= dt; this.aiT += dt; this.block = false;
-    if (this.mode === 'hurt' || this.mode === 'stagger') {
+    if (k.mind && k.mind(this, dt, tg, d)) { /* a kind with a mind of its own has done its thinking (actors/sentinel.js) */ }
+    else if (this.mode === 'hurt' || this.mode === 'stagger') {
       this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);
       if (this.mt <= 0) { this.mode = 'move'; this.riposted = false; this.cool = Math.max(this.cool, 0.3); }
     } else if (this.act) {
@@ -828,6 +836,10 @@ function table() {
   CRYPT.dead.forEach((q, i) => { if (!i || S.w.dead['crypt:0']) T.push({ id: 'crypt:' + i, kind: 'dead', zone: 'crypt', x: q[0], z: q[1], yaw: Math.PI, hp: 31, power: 5.5, unique: true }); });
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
+  /* the Clearing Light, on the keeper's ground and on its jump-in alone (Session 3399). It looks north, at one who
+     stands with the ring at their back: seen from there it hangs against the dark of the nave, and not against the
+     lit script of the end wall, where it was lost */
+  if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   T.push(...packRows('vale'));
