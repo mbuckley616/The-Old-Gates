@@ -108,6 +108,14 @@ function blobGeo(puffs, max, kmul = 0.86) {
   return parts;
 }
 
+/* the leaf cards of a crown that is built somewhere else (the great trees of the hunters' lookout, world/lookout.js;
+   Session 3403): the same cards on the same puffs as an oak's, with the leaf's colour in the corners, since such a
+   tree is one mesh and has no colour of its own as an instance has. `cols` are linear, one picked a card */
+export function crownGeo(puffs, r, cols, size = 0.6) {
+  const g = cardGeo(puffCards(puffs, r, size)), c = g.attributes.color.array;
+  for (let i = 0; i < c.length; i += 12) { const q = cols[Math.floor(r() * cols.length)]; for (let j = 0; j < 12; j += 3) { c[i + j] *= q[0]; c[i + j + 1] *= q[1]; c[i + j + 2] *= q[2]; } }
+  return g;
+}
 const BARK = { oak: 0x4a3a2a, birch: 0xd9d6c8, pine: 0x3d2c20 };
 function makeOak(r) {
   const H = 3.0 + r() * 1.6, R = 0.3 + r() * 0.14, lean = V3((r() - 0.5) * 1.2, 0, (r() - 0.5) * 1.2);
