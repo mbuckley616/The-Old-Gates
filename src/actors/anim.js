@@ -235,8 +235,26 @@ export class HumanAnim {
 
   // s: { x,y,z,yaw, vx,vz,vy, mode:'move'|'air'|'roll'|'dead'|'stagger', u, armed, block, action:{keys,t,two}|null, look:V3|null, gesture, fall }
   update(dt, s) {
+    this.live(dt, s);
+    /* getting up (actors/taken.js): from how the limp body lay to what the body is now asked to do, bone by bone */
+    const f = this.from; if (!f) return;
+    if (!(s.rise >= 0 && s.rise < 1) || this.rag) { this.from = null; return; }
+    const e = 1 - smooth(0, 1, s.rise), e2 = 1 - smooth(0, 0.7, s.rise);
+    f.list.forEach((bn, i) => { _q.copy(bn.quaternion); bn.quaternion.copy(f.q[i]).slerp(_q, 1 - e); });
+    this.b.hips.position.lerp(f.hips, e2); this.root.updateMatrixWorld(true);
+  }
+  live(dt, s) {
     const b = this.b, sc = this.scale, root = this.root, P = this.tgt, C = this.cur, zone = World.zone;
     this.t += dt;
+    /* alive and limp: held, thrown or lying (actors/taken.js). The same limp body as the dead have, hung by one point
+       on where the body is (`pin`), so it is carried and thrown with it. A death out of it keeps the body as it lies */
+    if (s.limp && s.mode !== 'dead') {
+      if (!this.rag || this.lastMode !== 'limp') { const pu = s.limp.push; this.rag = Ragdoll.human(this.rig, pu ? { ...s, vx: pu.x, vz: pu.z, vy: pu.y || 0, u: 0 } : { ...s, u: 0 }); }
+      root.position.set(s.x, s.y, s.z); root.rotation.y = s.yaw;
+      this.rag.pinTo(s.limp.pin); this.rag.step(dt, s); this.lastMode = 'limp'; return;
+    }
+    if (s.mode === 'dead' && this.rag && this.lastMode === 'limp') { this.rag.pinTo(null); this.rag.u = s.u - this.rag.t; this.lastMode = 'dead'; }
+    if (this.rag && this.lastMode === 'limp') { const list = Object.values(b).filter((x) => x && x.isBone); this.from = { list, q: list.map((x) => x.quaternion.clone()), hips: b.hips.position.clone() }; this.started = false; }
     /* dead, the body is limp (backlog 1.9; actors/ragdoll.js): read where the joints are as it dies, before the root
        moves, and from then on the ragdoll lays the bones. A body dead again with no frame between is a new death */
     if (s.mode === 'dead') {

@@ -6,6 +6,8 @@
 // actors/foes.js makes it and runs it as it does every foe; what is the bear's alone is here and reaches that file
 // through its row (`BEAR`) and the four calls of `beast`. It stands on its jump-in only until he has seen it.
 import { G, say } from '../game/ctx.js';
+import { strike, targets } from '../game/combat.js';
+import { canTake, take, hold, hurt, free } from './taken.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { Ragdoll, BEAST } from './ragdoll.js';
 import { Zones } from '../world/collide.js';
@@ -220,7 +222,7 @@ const RAG = { ...BEAST, size: 1.3, pts: BEAST.pts.map(([n, bone, off, r, m]) => 
 
 // ---- how it moves. Its own: a bear walks one foot at a time with its shoulders rolling, gallops in bounds, and
 // stands up. Every blow has a shape of its own before it comes, which is how it is told apart from the others
-const KEYS = ['rear', 'crouch', 'front', 'nx', 'hx', 'hy', 'hz', 'jaw', 'cy', 'cz', 'ax0', 'ax1', 'az0', 'az1', 'al0', 'al1', 'shake'];
+const KEYS = ['rear', 'crouch', 'front', 'nx', 'hx', 'hy', 'hz', 'jaw', 'cy', 'cz', 'ax0', 'ax1', 'az0', 'az1', 'al0', 'al1', 'shake', 'hop', 'hl'];
 const REAR = 1.18;
 export class BearAnim {
   constructor(rig, scale, r = Math.random) {
@@ -278,9 +280,27 @@ export class BearAnim {
     } else if (d && d.pose === 'charge') {
       /* the head goes down between the shoulders and a forepaw tears at the ground; it runs with the head still down,
          and after it stands blowing */
-      const L = d.lunge, down = up(0.05, L[0] * 0.6) * (1 - up(L[1] + 0.25, L[1] + 0.85)), go = up(L[0] - 0.06, L[0] + 0.06) * (1 - up(L[1] - 0.04, L[1] + 0.1)), blown = up(L[1], L[1] + 0.2) * (1 - up(d.dur - 0.3, d.dur)), pre = down * (1 - go) * (1 - blown) * (t < L[0] ? 1 : 0);
+      const L = d.lunge, end = d.land !== undefined ? d.land + 0.3 : L[1], down = up(0.05, L[0] * 0.6) * (1 - up(end + 0.25, end + 0.85)), go = up(L[0] - 0.06, L[0] + 0.06) * (1 - up(L[1] - 0.04, L[1] + 0.1)), blown = up(end, end + 0.2) * (1 - up(d.dur - 0.3, d.dur)), pre = down * (1 - go) * (1 - blown) * (t < L[0] ? 1 : 0);
       q.crouch = 0.18 * down * (1 - go) + 0.05 * go + Math.sin(T * 9) * 0.03 * blown; q.front = -0.08 * down; q.nx = -0.5 * down; q.hx = 0.22 * down + 0.2 * go; q.jaw = 0.25 * down + (0.3 + Math.sin(T * 9) * 0.15) * blown;
       q.ax0 = (0.5 + 0.5 * Math.sin(t * 12)) * 0.75 * pre; q.al0 = -(0.5 + 0.5 * Math.sin(t * 12 + 1.2)) * 0.9 * pre; K = 14;
+      /* and the run ends in a leap (Session 3420): it sits back on its haunches with its forepaws gathered under it
+         and its head low and level, a held moment; then it is in the air, forepaws thrown out ahead and the jaws wide;
+         and it comes down on them. Missed, it stands blowing where it landed */
+      if (d.gather !== undefined && t >= d.gather - 0.08) {
+        const g = up(d.gather - 0.08, d.gather + 0.22) * (1 - up(d.leap - 0.05, d.leap + 0.08)), fl = up(d.leap - 0.04, d.leap + 0.1) * (1 - up(d.land - 0.07, d.land + 0.03)), dn = up(d.land - 0.05, d.land + 0.04) * (1 - up(d.land + 0.3, d.land + 0.8));
+        const air = sat((t - d.leap) / (d.land - d.leap)), w = Math.min(1, g + fl + dn), mix = (k, v) => { q[k] += (v - q[k]) * w; };
+        mix('crouch', 0.3 * g + 0.2 * dn); mix('rear', 0.16 * g + 0.34 * fl * (1 - air) - 0.1 * fl * air); mix('front', -0.12 * g - 0.16 * dn); mix('nx', -0.3 * g + 0.1 * fl - 0.4 * dn); mix('hx', 0.3 * g + 0.2 * fl + 0.3 * dn);
+        mix('jaw', 0.2 * g + fl + 0.5 * dn); mix('ax0', -0.5 * g + 1.5 * fl); mix('ax1', -0.5 * g + 1.5 * fl); mix('al0', -0.9 * g - 0.35 * fl); mix('al1', -0.9 * g - 0.35 * fl); mix('az0', 0.2 * fl); mix('az1', -0.2 * fl); q.hl = 0.9 * fl;
+        q.hop = t >= d.leap && t < d.land ? 4 * air * (1 - air) * (d.high || 0.5) : 0; if (w > 0.02) K = fl > 0.02 || dn > 0.02 ? 26 : 16;
+      }
+    } else if (d && d.pose === 'maul') {
+      /* over the one it has borne down: forepaws planted either side, the head hung low over them; each bite the head
+         is drawn up and back, then driven down with the jaws shut on them and shaken; then it steps back off */
+      const off = up(d.off, d.off + 0.4); let bite = 0, wind = 0;
+      for (const bt of d.bites) { wind = Math.max(wind, up(bt - 0.42, bt - 0.12) * (1 - up(bt - 0.08, bt))); bite = Math.max(bite, up(bt - 0.08, bt) * (1 - up(bt + 0.16, bt + 0.34))); }
+      const on = 1 - off;
+      q.crouch = (0.16 + 0.1 * bite) * on; q.front = (-0.2 - 0.14 * bite + 0.1 * wind) * on; q.nx = (-0.5 - 0.35 * bite + 0.4 * wind) * on; q.hx = (0.45 + 0.3 * bite - 0.25 * wind) * on;
+      q.jaw = (0.25 + 0.75 * wind) * (1 - bite) * on + 0.15 * off; q.hz = Math.sin(T * 26) * 0.3 * bite; q.shake = bite; q.ax0 = q.ax1 = 0.25 * on; q.az0 = 0.22 * on; q.az1 = -0.22 * on; K = bite > 0.02 ? 30 : 13;
     } else if (d && d.pose === 'slam') {
       /* all the way up, both paws over its head, a held moment; then its whole weight comes down on them */
       const h0 = d.hit[0], rise = up(0.05, 0.62), fall = up(h0 - 0.18, h0), rest = up(d.dur - 0.7, d.dur), high = rise * (1 - fall), low = fall * (1 - rest);
@@ -292,7 +312,8 @@ export class BearAnim {
     const p = this.p, kk = 1 - Math.exp(-K * dt); for (const k of KEYS) p[k] += (q[k] - p[k]) * kk;
     this.flv += (-this.fl * 140 - this.flv * 15) * dt; this.fl += this.flv * dt;
     const rearA = p.rear * REAR, sh = p.shake * Math.sin(T * 34) * 0.02;
-    this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(this.pitch * (1 - p.rear), s.yaw, 0);
+    p.hop = q.hop; /* a leap's height is where it is, not eased to */
+    this.root.position.set(s.x, s.y + p.hop * sc, s.z); this.root.rotation.set(this.pitch * (1 - p.rear), s.yaw, 0);
     /* the gait: a walk that sets one foot down at a time, and a gallop of two bounds, fore and hind */
     const bob = (Math.sin(ph * 2) * 0.02 * (1 - run) + Math.sin(ph) * 0.08 * run) * moving, breath = Math.sin(T * 1.5) * 0.012;
     const gp = Math.sin(ph) * 0.13 * run, roll = Math.sin(ph) * 0.06 * moving * (1 - run), sway = Math.sin(ph) * 0.06 * moving * (1 - run);
@@ -316,8 +337,8 @@ export class BearAnim {
     }
     for (const n of ['hl', 'hr']) {
       const a = ph + off[n], g = 1 - p.rear * 0.8;
-      b[n + 'U'].rotation.set(Math.sin(a) * amp * g - b.hips.rotation.x + drop * 1.2, -sway, roll * 0.6);
-      b[n + 'L'].rotation.set(-Math.max(0, Math.cos(a)) * amp * 1.2 * g - drop * 1.8, 0, 0);
+      b[n + 'U'].rotation.set(Math.sin(a) * amp * g - b.hips.rotation.x + drop * 1.2 - p.hl, -sway, roll * 0.6);
+      b[n + 'L'].rotation.set(-Math.max(0, Math.cos(a)) * amp * 1.2 * g - drop * 1.8 + p.hl * 0.5, 0, 0);
     }
     this.root.updateMatrixWorld(true);
   }
@@ -343,17 +364,99 @@ const SWIPE2 = { name: 'swipe', pose: 'swipe', side: 1, dur: 1.75, hit: [0.5, 0.
 const SWIPE = { name: 'swipe', pose: 'swipe', side: 0, dur: 1.5, hit: [0.74, 0.9], dmg: 1.0, post: 1.3, lunge: [0.6, 0.88, 1.6], sfx: 'swing_heavy', stop: 0.07, tell: 0.74, range: 3.4, reach: 2.9, arc: 1.2, chain: 1.06, next: SWIPE2, voice: ['bear_growl', 0.05] };
 const BITE = { name: 'bite', pose: 'bite', dur: 1.7, hit: [0.64, 0.8], dmg: 1.3, post: 1.6, lunge: [0.52, 0.78, 1.9], sfx: 'bear_snap', stop: 0.08, tell: 0.64, range: 3.6, reach: 2.9, arc: 0.75, big: true, voice: ['bear_growl', 0.02] };
 const SLAM = { name: 'slam', pose: 'slam', dur: 3.1, hit: [1.25, 1.4], dmg: 1.4, post: 3.0, lunge: [1.1, 1.36, 1.4], sfx: 'swing_heavy', stop: 0.14, tell: 1.25, range: 3.8, reach: 3.1, arc: 0.8, big: true, heavy: true, armor: true, quake: 3.4, ring: DUST, voice: ['bear_roar', 0.3], shake: 0.25 };
-const CHARGE = { name: 'charge', pose: 'charge', dur: 3.5, hit: [1.05, 2.2], dmg: 1.5, post: 2.4, lunge: [1.05, 2.2, 15], past: 3, sfx: 'bear_huff', stop: 0.1, tell: 1.05, range: 14, minRange: 6, reach: 2.3, arc: 0.6, big: true, parry: false, armor: true, voice: ['bear_huff', 0.1] };
-/* the two of a charge chained: the first ends as it passes its mark, the second is told in less and turns about as it is */
-const CHARGE_B = { ...CHARGE, dur: 3.8, hit: [0.95, 2.1], lunge: [0.95, 2.1, 15], tell: 0.95, spin: 7 };
-const CHARGE_A = { ...CHARGE, dur: 2.5, again: CHARGE_B };
+/* The charge, and the pounce it ends in (Session 3420; Michael, 23 Dec 2026: "Should have a pounce attack as part of its
+   charge, where if its not dodged, it tackles you to the ground, and bites you, doing a large amount of damage").
+   It paws the ground as before, and runs; `from` metres short of its mark (or where the run gives out) it sits back
+   on its haunches for `leap - gather` seconds, and leaps: `land - leap` seconds in the air, at where its mark stood
+   as it left the ground and a little the way they were going (`lead` seconds of it), `least` to `most` metres. Nothing
+   turns it in the air. As it lands, whoever is within `catch` metres of where its forepaws come down is borne to the
+   ground. So it is read for a full second, and a roll through the landing, a sprint or a turn aside as it leaves the
+   ground is out of it; walking on in a straight line is not. Missed, it skids and stands blowing with its head down
+   for a second and a half: the opening. The run itself strikes nothing now.
+   A raised guard does not stop a bear: you go down behind it. But the tackle is taken on the guard, at a heavy blow's
+   price in breath, and it is on you one bite fewer. It cannot be parried.
+   What it costs: the tackle `dmg` 0.55 and each of three bites 1.0, of its power of 15: 8 and three of 14 on a new
+   character's 100 health with nothing worn, about half. Behind a guard, two bites: about 28. */
+const POUNCE = { from: 6.2, least: 1.5, most: 7.5, lead: 0.2, catch: 1.3, short: 1.3, shove: 5.5 };
+const charge = (t0, o) => ({ name: 'charge', pose: 'charge', noHit: true, dur: t0 + 4.05, hit: [t0 + 2.15, t0 + 2.2], lunge: [t0, t0 + 1.15, 15], gather: t0 + 1.15, leap: t0 + 1.65, land: t0 + 2.15, skid: [t0 + 2.15, t0 + 2.5, 2.2], dmg: 0.55, post: 2.4, stop: 0.12, tell: t0, range: 14, minRange: 6, big: true, parry: false, armor: true, voice: ['bear_huff', 0.1], ...o });
+const CHARGE = charge(1.05);
+/* the two of a charge chained, below half: the first is done blowing sooner, the second is told in less and turns about as it is */
+const CHARGE_B = charge(0.95, { spin: 7 });
+const CHARGE_A = charge(1.05, { dur: 1.05 + 3.1, again: CHARGE_B });
+/* over one it has borne down: `bites` are when the jaws shut, `off` when it steps back and lets them up */
+const MAUL = { name: 'maul', pose: 'maul', noHit: true, hit: [99, 99], armor: true, dur: 3.9, bites: [0.75, 1.45, 2.15], off: 2.6, back: [2.7, 3.5, 2.4] };
+const MAUL2 = { ...MAUL, dur: 3.2, bites: [0.75, 1.45], off: 1.9, back: [2.0, 2.8, 2.4] };
+const JAWS = { name: 'bear_bite', dmg: 1.0, post: 0, big: true, unblockable: true, parry: false, stop: 0.1 };
 const ROAR = { name: 'roar', pose: 'roar', dur: 2.1, noHit: true, hit: [99, 99], voice: ['bear_roar', 0.5], shake: 0.4 };
 const RAGE = { name: 'roar', pose: 'rage', dur: 1.5, noHit: true, hit: [99, 99], voice: ['bear_roar', 0.2], shake: 0.45, rate: 1.15 };
+/* the run, the gathering, the leap and the landing (POUNCE) */
+function pounce(f, a, df, tg, dt) {
+  const t = a.t, P = POUNCE;
+  if (t >= df.lunge[0] && t < df.gather) {
+    /* running: it bears on its mark, less than it turns at a walk, and is done running when it is near enough to leap */
+    f.turn = 1.6; if (G.fx && Math.random() < dt * 14) G.fx.dust(f.pos, 2);
+    if (tg && f.dist(tg) - tg.radius <= P.from) a.t = df.gather;
+  } else if (t >= df.gather && t < df.leap) {
+    f.turn = 5; if (!a.sat) { a.sat = true; say('bear_growl', f.pos, 0.9); }
+  } else if (t >= df.leap && t < df.land) {
+    f.turn = 0;
+    if (a.lx === undefined) {
+      /* the line and the length are set as it leaves the ground, and nothing changes them after */
+      let dx = f.fx, dz = f.fz, L = P.least;
+      if (tg && !tg.dead) { const tx = tg.pos.x + tg.vel.x * P.lead - f.pos.x, tz = tg.pos.z + tg.vel.z * P.lead - f.pos.z, l = Math.hypot(tx, tz) || 1; dx = tx / l; dz = tz / l; L = clamp(l - P.short, P.least, P.most); f.yaw = Math.atan2(-dx, -dz); }
+      a.lx = dx; a.lz = dz; a.sp = L / (df.land - df.leap); say('bear_roar', f.pos, 0.7); say('swing_heavy', f.pos, 0.9); G.fx?.dust(f.pos, 6);
+    }
+    f.vel.x = a.lx * a.sp; f.vel.z = a.lz * a.sp;
+  } else if (t >= df.land) {
+    f.turn = 0;
+    if (!a.landed) {
+      a.landed = true; if (a.lx === undefined) { a.lx = f.fx; a.lz = f.fz; }
+      const cx = f.pos.x + a.lx * P.short, cz = f.pos.z + a.lz * P.short;
+      say('pounce_land', f.pos, 1); G.fx?.dust(_v.set(cx, f.pos.y, cz), 8); const far = f.dist(G.player); if (far < 20) G.cam?.shake(0.35 * (1 - far / 20));
+      for (const o of targets(f)) {
+        if (o.dead || o.zone !== f.zone || Math.hypot(o.pos.x - cx, o.pos.z - cz) > P.catch + o.radius || Math.abs(o.pos.y - f.pos.y) > 2.5) continue;
+        const how = strike(f, o, df, a, _v.set(o.pos.x, o.pos.y + o.height * 0.6, o.pos.z).clone(), f.pos.x - a.lx, f.pos.z - a.lz);
+        if (how === 'dodge' || o.dead) continue;
+        a.hit.add(o);
+        if (canTake(o)) { bearDown(f, o, a, how === 'block' ? MAUL2 : MAUL); return; }
+      }
+    }
+    /* missed: it slides on the way it was going, and stands */
+    const k = df.skid; f.vel.x = t < k[1] ? a.lx * k[2] / (k[1] - k[0]) * (1 - (t - k[0]) / (k[1] - k[0])) * 2 : f.vel.x; f.vel.z = t < k[1] ? a.lz * k[2] / (k[1] - k[0]) * (1 - (t - k[0]) / (k[1] - k[0])) * 2 : f.vel.z;
+    if (!a.blown && t >= df.land + 0.45) { a.blown = true; say('bear_huff', f.pos); }
+  }
+}
+/* it has them: they go over backward the way it was leaping, turned to face it, and it stands over them */
+function bearDown(f, o, a, mv) {
+  const P = POUNCE, dx = a.lx, dz = a.lz;
+  o.yaw = Math.atan2(dx, dz);
+  if (!take(o, f, 'pinned', { x: dx * P.shove, z: dz * P.shove, y: -2 })) return;
+  say('tackle', o.pos, 1); G.cam?.shake(0.6);
+  const m = f.startMove(mv); m.rate = 1; m.hit.add(o); m.lx = dx; m.lz = dz; m.who = o; m.bit = 0; f.vel.set(0, 0, 0); f.gripped = o;
+}
+function maul(f, a, df, dt) {
+  const o = a.who; f.turn = 0;
+  if (a.t < df.off && o && o.down && o.down.by === f) {
+    hold(o, f);
+    /* it keeps its forepaws either side of their chest as they slide to a stop: its middle `MAUL_AT` short of their hips */
+    const wx = o.pos.x - a.lx * MAUL_AT, wz = o.pos.z - a.lz * MAUL_AT; f.vel.x = (wx - f.pos.x) * 9; f.vel.z = (wz - f.pos.z) * 9; f.yaw = Math.atan2(-a.lx, -a.lz);
+    while (a.bit < df.bites.length && a.t >= df.bites[a.bit]) {
+      a.bit++; say('bear_snap', o.pos, 1); say('maul', o.pos, 1); hurt(o, f, JAWS); o.anim?.flinch?.((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 1.6);
+      if (o.dead) break;
+    }
+  } else {
+    if (!a.let) { a.let = true; if (o) free(o, f); f.gripped = null; if (!o || !o.dead) say('bear_huff', f.pos, 0.8); }
+    const k = df.back; f.vel.x = a.t >= k[0] && a.t < k[1] ? -a.lx * k[2] / (k[1] - k[0]) : 0; f.vel.z = a.t >= k[0] && a.t < k[1] ? -a.lz * k[2] / (k[1] - k[0]) : 0;
+    if (a.t < df.off) a.t = df.off; /* let go early (they died, or something broke its hold): straight to stepping off */
+  }
+}
+const MAUL_AT = 1.25, _v = new THREE.Vector3();
 const start = (f, mv, tg) => (tg && !tg.dead ? f.begin(mv, tg, f.dist(tg)) : f.startMove(mv));
 /* what actors/foes.js asks of it: when it turns on its mark, each frame it lives, which blow next, and when one ends */
 const MIND = {
   aggro(f, tg) { if (f.act || f.mode !== 'move' || G.t - (f.roarT ?? -99) < 25) return; f.roarT = G.t; start(f, ROAR, tg); },
   tick(f, dt, tg, d) {
+    f.turn = BEAR.turn;
     /* below half: once, and it says so before anything else */
     if (f.rate === 1 && f.ai === 'fight' && f.hp < f.hpMax * 0.5) { f.rate = RAGE.rate; f.rageDue = true; }
     if (f.rageDue && f.ai !== 'fight') f.rageDue = false;
@@ -363,7 +466,8 @@ const MIND = {
     if (df.voice && !a.voiced && a.t >= df.voice[1]) { a.voiced = true; say(df.voice[0], f.pos); const far = f.dist(G.player); if (df.shake && far < 30) G.cam?.shake(df.shake * (1 - far / 30)); }
     /* a chained charge turns about faster than a bear turns, until its line is set */
     if (df.spin && tg && a.t < df.lunge[0] - 0.22) f.yaw = dampAngle(f.yaw, f.yawTo(tg), df.spin, dt);
-    if (df.past && a.t >= df.lunge[0] && a.t < df.lunge[1] && G.fx && Math.random() < dt * 14) G.fx.dust(f.pos, 2);
+    if (df.gather !== undefined) pounce(f, a, df, tg, dt);
+    else if (df === MAUL || df === MAUL2) maul(f, a, df, dt);
     /* the combination: the second paw after the first, and the jaws after the second if a guard stopped either */
     if (df.chain && a.t >= df.chain && tg && !tg.dead && f.ai === 'fight') {
       if (df.next) { if (df === SWIPE) f.stopped = 0; f.last = df; f.begin(df.next, tg, d); }
@@ -385,4 +489,4 @@ G.on('blocked', (tgt, att) => { if (att && att.k && att.k.beast === MIND && att.
    got to, and quicker over the ground than you are at a run. It sees less far than a wolf: it is come upon. It is made
    only where the jump-in `bear` sets its flag, and carries nothing yet. Its name is a plain stand-in */
 export const BEAR = { hp: 220, power: 15, posture: 140, poise: 1, staggerDur: 2.6, radius: 0.95, height: 2.0, nose: 2.1, mass: 5, walk: 1.3, run: 7.4, fight: 2.6, turn: 3.6, sight: 18, leash: 55, keep: 3.4, gap: [1.0, 1.8], moves: [SWIPE, SWIPE2, BITE, SLAM, CHARGE], beast: MIND, tellAt: 'hand', gold: [0, 0], loot: [], idle: 'wander', voice: 'bear_growl', cry: 'bear_huff', dies: 'bear_groan', name: 'Bear' };
-export const BEAR_MOVES = { SWIPE, SWIPE2, BITE, SLAM, CHARGE, CHARGE_A, CHARGE_B, ROAR, RAGE };
+export const BEAR_MOVES = { SWIPE, SWIPE2, BITE, SLAM, CHARGE, CHARGE_A, CHARGE_B, ROAR, RAGE, MAUL, MAUL2, JAWS, POUNCE };

@@ -570,6 +570,36 @@ def('bear_snap', 0.3, 0.12, (v, t, p) => {
   hiss(v, t + 0.05, { f: 1900 * p, q: 1.5, dur: 0.035, a: 0.004, vol: 0.7 });
   tone(v, t + 0.05, { f: 210 * p, to: 90, dur: 0.07, vol: 0.4 });
 });
+/* taken off your feet (actors/taken.js; Session 3420): a great weight coming down on four feet; a body borne to the
+   ground under it; jaws shut on flesh and shaken; a body driven into the ground by a fist; a limp body come to earth */
+def('pounce_land', 0.6, 0.25, (v, t, p) => {
+  tone(v, t, { f: 82 * p, to: 34, dur: 0.4, vol: 0.9 });
+  hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 260, q: 0.6, dur: 0.45, a: 0.01, vol: 1.2 });
+  hiss(v, t + 0.02, { ft: 'lowpass', f: 1400 * j(), to: 300, q: 0.6, dur: 0.16, vol: 0.5 });
+});
+def('tackle', 0.6, 0.15, (v, t, p) => {
+  tone(v, t, { f: 120 * p, to: 44, dur: 0.22, vol: 1 });
+  hiss(v, t, { ft: 'lowpass', f: 900 * j(), to: 220, q: 0.7, dur: 0.2, vol: 0.9 });
+  tone(v, t + 0.03, { type: 'sawtooth', f: 190 * p, to: 110 * p, dur: 0.2, a: 0.02, vol: 0.45, dest: filt(v, 'bandpass', 700 * j(), 2.5) });
+  hiss(v, t + 0.16, { buf: 'brown', ft: 'lowpass', f: 200, q: 0.5, dur: 0.3, a: 0.01, vol: 1 });
+});
+def('maul', 0.5, 0.1, (v, t, p) => {
+  hiss(v, t, { f: 1500 * j(), to: 500, q: 1.2, dur: 0.07, a: 0.003, vol: 0.8 });
+  tone(v, t, { f: 150 * p, to: 60, dur: 0.12, vol: 0.7 });
+  for (let i = 0; i < 4; i++) hiss(v, t + 0.07 + i * 0.07, { buf: 'pink', f: rnd(500, 1100), q: 2, dur: 0.05, a: 0.01, vol: 0.5 - i * 0.08 });
+  tone(v, t + 0.06, { type: 'sawtooth', f: 62 * p, to: 50 * p, dur: 0.34, a: 0.04, vol: 0.4, dest: filt(v, 'lowpass', 420, 1) });
+});
+def('body_slam', 0.9, 0.35, (v, t, p) => {
+  tone(v, t, { f: 104 * p, to: 30, dur: 0.5, vol: 1 });
+  hiss(v, t, { ft: 'lowpass', f: 1300, to: 160, q: 0.6, dur: 0.3, vol: 1 });
+  hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 170, q: 0.5, dur: 0.8, a: 0.03, vol: 1.1 });
+  hiss(v, t + 0.01, { f: 2400 * j(), q: 2, dur: 0.03, vol: 0.4 });
+});
+def('body_land', 0.45, 0.12, (v, t, p) => {
+  tone(v, t, { f: 98 * p, to: 42, dur: 0.2, vol: 0.8 });
+  hiss(v, t, { ft: 'lowpass', f: 800 * j(), to: 200, q: 0.7, dur: 0.16, vol: 0.8 });
+  hiss(v, t + 0.09, { buf: 'pink', ft: 'lowpass', f: 600, to: 250, q: 0.6, dur: 0.22, a: 0.02, vol: 0.45 });
+});
 def('bear_groan', 1.7, 0.5, (v, t, p) => {
   const am = trem(v, t, 1.6, 15 * j(), 0.6, filt(v, 'lowpass', 520, 1.2));
   tone(v, t, { type: 'sawtooth', f: 78 * p, to: 38 * p, dur: 1.5, a: 0.1, hump: 1, vol: 0.6, dest: am });

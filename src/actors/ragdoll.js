@@ -153,13 +153,24 @@ export class Ragdoll {
   frameOf(d, out) { _a.subVectors(this.p[d.c], this.p[d.a]); _b.subVectors(this.p[d.ra], this.p[d.la]); return frame(_a, _b, this.fronts[d.tr], d.prev, out); }
   // a dead body struck again gives a little
   kick(dx, dz, k = 1) { this.asleep = false; this.still = 0; for (let i = 0; i < this.n; i++) this.o[i].addScaledVector(_a.set(dx, 0.2, dz), -1.2 * k * H * this.w[i]); }
+  /* a living body that is carried or thrown (actors/taken.js): one point is held where its bearer has it, `{ name, x, y,
+     z, free }`, with `free` leaving its height to the fall. It goes there over the frame's steps, not in the first, and
+     a body so held does not go to sleep */
+  pinTo(pin) {
+    if (!pin) { this.pin = null; return; }
+    const i = this.idx[pin.name], p = this.p[i];
+    if (!this.pin) this.pin = { i, from: p.clone(), to: p.clone(), free: false };
+    const q = this.pin; q.i = i; q.from.copy(p); q.to.set(pin.x, pin.y, pin.z); q.free = !!pin.free; q.k = 0;
+    this.asleep = false; this.still = 0; if (this.t > 6) { this.u += this.t - 6; this.t = 6; }
+  }
   step(dt, s) {
     this.t += dt; if (s.zone) this.zone = Zones[s.zone] || this.zone;
     /* a body that has lain long enough is left where it lies, and sinks with the root that carries it */
     if (this.t > 12) this.asleep = true;
     if (this.asleep) return false;
     this.acc = Math.min(this.acc + dt, H * 9);
-    while (this.acc >= H) { this.acc -= H; this.sub(); }
+    const n = Math.floor(this.acc / H); let i = 0;
+    while (this.acc >= H) { this.acc -= H; if (this.pin) this.pin.k = ++i / n; this.sub(); }
     this.pose();
     return true;
   }
@@ -174,6 +185,7 @@ export class Ragdoll {
       for (const [a, c, L] of this.stiff) this.hold(a, c, L, L, 1);
       for (const [a, c, lo, hi] of this.range) this.hold(a, c, lo, hi, 0.8);
       if (it % 3 === 0) { this.trunkFrames(); for (const h of this.hinge) this.bend(h); }
+      if (this.pin) { const q = this.pin, p = P[q.i]; p.x = q.from.x + (q.to.x - q.from.x) * q.k; p.z = q.from.z + (q.to.z - q.from.z) * q.k; if (!q.free) p.y = q.from.y + (q.to.y - q.from.y) * q.k; }
       /* the ground, and whatever stands on it */
       for (let i = 0; i < n; i++) {
         const p = P[i], r = this.r[i];
