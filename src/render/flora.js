@@ -339,7 +339,7 @@ export class Flora {
       out.push(t);
       if (big) {
         /* solid as high as its trunk goes, and its flared foot as wide as it is drawn, to the knee (world/regions.js, `root`) */
-        const sh = shapes.great[v], top = h + sh.tall * s * t.sy, g = { x, z, r: sh.flare * s };
+        const sh = shapes.great[v], top = h + sh.tall * s * t.sy, g = { x, z, r: sh.flare * s, t, sh, top };   /* `t`, `sh`: where its trunk is at a height (world/nests.js, `trunkAt`; Session 3449) */
         this.trees.push({ x, z, r: sh.rad * s, y: h, top }, { x, z, r: sh.flare * s, y: h, top: h + GREAT.flareTop });
         this.greats.push(g); const key = cellKey(Math.floor(x / GC), Math.floor(z / GC)), at = this.greatAt.get(key); if (at) at.push(g); else this.greatAt.set(key, [g]);
       } else if (shapes[sp][v].rad) this.trees.push({ x, z, r: shapes[sp][v].rad * s + 0.12, y: h });

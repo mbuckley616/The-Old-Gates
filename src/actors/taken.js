@@ -116,6 +116,31 @@ export function landed(o, sp = 0) {
   G.cam?.shake(clamp(0.2 + sp / 40, 0.2, 0.5));
   G.emit('downed', o, d.by);
 }
+/* Bound (Session 3449; Michael, 23 Dec 2026, of the spider's web: "You should be able to click rapidly to free yourself,
+   but it should take ~10-15 seconds of fast clicking (some sort of meter that depletes when not actively clicking)").
+   A taker that binds what it holds gives the state a meter, `d.bound.v`, 0 to 1: each press of `attack` adds `press`
+   to it (`pull`, which the body calls: actors/player.js), it runs down by `drain` a second once `idle` seconds have
+   gone by with no press, and at 1 the body is loose, on its feet where it hangs (`loose`). `SLIP.secs` of pressing at
+   `SLIP.rate` presses a second fills it from empty. The meter is drawn by ui/hud.js. First guesses */
+export const SLIP = { secs: 12, rate: 6, drain: 0.12, idle: 0.4 };
+export function bind(o, by, spec = SLIP) {
+  const d = o.down; if (!d || d.by !== by) return null;
+  d.bound = { v: 0, press: 1 / (spec.secs * spec.rate), drain: spec.drain, idle: spec.idle, last: -9, n: 0 };
+  return d.bound;
+}
+export function pull(o) {
+  const d = o.down, b = d && d.bound; if (!b || o.dying || (d.phase !== 'held' && d.phase !== 'pinned')) return false;
+  b.v = Math.min(1, b.v + b.press); b.last = G.t; b.n++; G.emit('pulled', o, d.by, b.v);
+  if (b.v >= 1) loose(o, d.by);
+  return true;
+}
+/* let go on their feet: where they hang they fall from, and the fall costs nothing */
+export function loose(o, by) {
+  const d = o.down; if (!d || d.by !== by || o.dying) return false;
+  if (Zones[o.zone].blocked(o.pos.x, o.pos.y + 0.9, o.pos.z)) o.pos.set(d.clear.x, d.clear.y, d.clear.z);
+  o.softFall = true; o.grounded = false; o.airT = 0; o.vel.set(0, 0, 0); up(o); G.emit('loosed', o, by);
+  return true;
+}
 /* come to rest, one who died in it is dead */
 const rest = (o) => { o.onDie(o.dying.from, 0, 0); };
 function up(o) { if (o.dying) { rest(o); return; } o.down = null; o.mode = 'move'; o.u = 0; o.upT = G.t + TAKEN.grace; o.rollAsk = -1; G.emit('risen', o); }
@@ -125,8 +150,9 @@ export function tick(o, dt) {
   o.iframe = true; o.block = false; o.act = null; if (o.dying) o.hp = 0;
   const by = d.by, age = G.t - d.t0;
   if (d.phase === 'held' || d.phase === 'pinned') {
-    if (!by || by.dead || by.zone !== o.zone || G.t - d.kept > TAKEN.kept || age > TAKEN.most) free(o, by);
-    else if (d.phase === 'held') o.vel.set(0, 0, 0);
+    if (!by || by.dead || by.zone !== o.zone || G.t - d.kept > TAKEN.kept || age > (d.most || TAKEN.most)) free(o, by);   /* `d.most`: a taker that holds longer says so on the state it was given (actors/spider.js) */
+    if (d.bound && G.t - d.bound.last > d.bound.idle) d.bound.v = Math.max(0, d.bound.v - d.bound.drain * dt);
+    if (d.phase === 'held') o.vel.set(0, 0, 0);
     else { o.vel.x = damp(o.vel.x, 0, 5, dt); o.vel.z = damp(o.vel.z, 0, 5, dt); }
   }
   if (d.phase === 'thrown') {
