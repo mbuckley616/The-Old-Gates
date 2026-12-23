@@ -14,6 +14,7 @@ import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
 import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow } from './duelist.js';
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
+import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -382,6 +383,9 @@ const KINDS = {
   /* the mimic (Session 3411): a chest until it is opened. Its row, its body, its cellar and its mind (`think`, as the
      Clearing Light's) are actors/mimic.js. Made only where the jump-in `mimic` sets its flag */
   mimic: MIMIC,
+  /* the gargoyle (Session 3410): the first flyer. Its row, its body, its court and its mind (`think`, as the Clearing
+     Light's) are actors/gargoyle.js. Made only where the jump-in `gargoyle` sets its flag */
+  gargoyle: GARGOYLE,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
      watchtower men's blows behind a shield, with more to cut through than their chief: he is there to stand in front
      of what would be standing round you, more than to kill it. He keeps your sprint's pace. First guesses, all */
@@ -451,6 +455,8 @@ export class Foe extends Actor {
       attachSentinel(this, T);
     } else if (o.kind === 'mimic') {
       attachMimic(this, T, o, targetOf);
+    } else if (o.kind === 'gargoyle') {
+      attachGargoyle(this, T);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
@@ -809,6 +815,8 @@ function table() {
   CRYPT.dead.forEach((q, i) => { if (!i || S.w.dead['crypt:0']) T.push({ id: 'crypt:' + i, kind: 'dead', zone: 'crypt', x: q[0], z: q[1], yaw: Math.PI, hp: 31, power: 5.5, unique: true }); });
   /* the duelist, on its jump-in alone until Michael has fought it and said where it lives (Session 3401) */
   if (flag('duelist')) T.push(duelistRow());
+  /* the gargoyle, asleep on its plinth, on its jump-in alone (Session 3410) */
+  if (flag('gargoyle')) T.push(gargoyleRow());
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
   /* the Clearing Light, on the keeper's ground and on its jump-in alone (Session 3399). It looks north, at one who
