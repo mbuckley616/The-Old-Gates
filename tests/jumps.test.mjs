@@ -614,7 +614,7 @@ try {
     G.jump('wood-pack'); G.run(3, 1 / 30);
     const Z = G.Zones.deepwood, mine = G.foes.filter((f) => f.id.startsWith('pack:greywood:')), lead = mine[0], all = () => G.foes.filter((f) => f.route);
     const inside = (f) => { for (let cz = Math.floor((f.pos.z - 4) / 8); cz <= Math.floor((f.pos.z + 4) / 8); cz++) for (let cx = Math.floor((f.pos.x - 4) / 8); cx <= Math.floor((f.pos.x + 4) / 8); cx++) for (const it of Z.grid.get(cx + ',' + cz) || []) if (it.t === 0 && Math.hypot(f.pos.x - it.x, f.pos.z - it.z) < it.r) return true; return false; };
-    const out = { region: G.region, packs: PACKS.deepwood.length, vale: PACKS.vale.length, bodies: all().length, valeBodies: G.foes.filter((f) => f.zone !== 'deepwood').length, level: !p.steep, lead: [lead.type, lead.name, lead.tier, lead.unique].join(), near: mine.map((f) => Math.round(f.dist(p))), bad: [] };
+    const out = { region: G.region, packs: PACKS.deepwood.length, vale: PACKS.vale.length, bodies: all().length, valeBodies: G.foes.filter((f) => f.zone !== 'deepwood' && f.zone !== 'gate2' /* the lesser gate is the Deepwood's own room (Session 3437) */).length, level: !p.steep, lead: [lead.type, lead.name, lead.tier, lead.unique].join(), near: mine.map((f) => Math.round(f.dist(p))), bad: [] };
     let t = 0; while (t < 30 && !mine.some((f) => f.ai !== 'idle')) { G.run(6, 1 / 30); t += 0.2; } out.seen = +t.toFixed(1);
     const here = [p.pos.x, p.pos.z];
     for (const hr of [2, 8.1, 13.3, 19.7]) { G.go(900, 900); G.sky.hour = hr; G.run(4, 1 / 30);
@@ -651,6 +651,27 @@ try {
   });
   t.check('the hunters’ lookout: its jump-in stands level 25 m from the ladder with the great jump and the glide; an archer keeps the first stage and an outlaw the ground; the hide’s chest is 18 m up and a fine one, the box on its own stage; and two jumps and two pulls reach the first stage',
     look.zone === 'deepwood' && look.level && look.far === 25 && look.powers === 'true,true' && /^archer 4\.6,bandit /.test(look.keep) && look.chests === 'gilt 18,gilt 7.7' && look.climbed === '4.6 2' && look.errs === 0, JSON.stringify(look));
+
+  /* the lesser gate (Session 3437; world/gate2.js, world/gate2ruin.js): the second dungeon, under the Greenmeadow in the
+     Deepwood. Its jump-in stands on the path; the door in the rings is walked to and takes you in, onto floor; nine
+     stand in it on its floors, three of them the kinds beaten once; its three chests are there; the way on from the
+     court is shut while the gargoyle lives and open when it has fallen; and the other three jump-ins stand on floor */
+  const gate2 = await page.evaluate(async () => {
+    const { GATE2 } = await import('/src/world/gate2.js'), { RUIN } = await import('/src/world/gate2ruin.js'), was = G.noDraw, p = G.player, out = {}, Z = G.Zones.gate2; G.noDraw = true;
+    const floor = () => G.zone === 'gate2' && Z.ground(p.pos.x, p.pos.z) < 40 && Math.abs(p.pos.y - Z.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.5)) < 0.3;
+    const west = (secs) => { G.cam.yaw = Math.PI / 2; G.hold('forward', true); G.run(secs * 60, 1 / 60); G.hold('forward', false); return +p.pos.x.toFixed(0); };
+    G.jump('gate2'); G.run(3, 1 / 30); out.path = [G.zone, G.region, !p.steep].join();
+    let n = 0; G.hold('forward', true); while (n++ < 2400 && !(G.prompt && G.prompt.label === 'Enter the lesser gate')) { G.cam.yaw = Math.atan2(-(RUIN.x - p.pos.x), -(RUIN.z - 12 - p.pos.z)); G.run(1, 1 / 60); } G.hold('forward', false);
+    out.door = G.prompt ? G.prompt.label : '-'; G.tap('interact'); G.run(150, 1 / 30); out.inside = floor();
+    const mine = G.foes.filter((f) => f.zone === 'gate2'); out.foes = mine.length + ' ' + mine.filter((f) => f.unique).map((f) => f.type).sort().join(); out.stood = mine.every((f) => Z.ground(f.pos.x, f.pos.z) < 40);
+    out.chests = G.chests.filter((c) => c.zone === 'gate2').length;
+    const g = mine.find((f) => f.id === GATE2.ids.gargoyle); p.pos.set(-16, GATE2.court.y, GATE2.court.z); G.run(2, 1 / 60); out.shut = west(3) > -21;
+    g.onDie(p, 0, 0); G.run(30, 1 / 60); out.open = west(3) < -23 && G.S.w.dead[GATE2.ids.gargoyle] === true;
+    out.jumps = ['gate2-in', 'gate2-guardian', 'gate2-boss'].map((id) => { G.jump(id); G.run(3, 1 / 30); return floor(); }).join();
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its three chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
+    gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 3 && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */
@@ -794,7 +815,7 @@ try {
     return out;
   });
   t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, a lock counting as a step of reach and the outlaws’ three chests locked, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
-    fills.n >= 34 && fills.climbs === 0 && fills.zones === 'crypt,deepwood,gate,vale' && fills.purse === '' && fills.locks === 'dw-mere-camp:2,farmstead:1,loft:2' && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
+    fills.n >= 34 && fills.climbs === 0 && fills.zones === 'crypt,deepwood,gate,gate2,vale' /* the lesser gate's three (Session 3437) */ && fills.purse === '' && fills.locks === 'dw-mere-camp:2,farmstead:1,loft:2' && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
     && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 draught1 | 34 strongbox1' && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
 
   /* rising air (Session 3360; his answer of 8 Dec: a glide never climbs on its own, and lift comes from the world): one
