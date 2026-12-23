@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=640">
+<title>Model C: waystones and attributes</title>
+<link rel="stylesheet" href="mock.css"></head><body>
+<!-- A mock-up for docs/design/levelling.md (Session 3451). A picture, not the game: nothing is wired in. Every name and number is a draft. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="deckle" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="deckle-s" x="-6%" y="-8%" width="112%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+
+<div class="top"><b>C · Waystones and attributes</b><span>The souls-like, whole. Stones you wake, travel between them, and five named attributes to put points into.</span></div>
+<div class="cap">The rest point <i>a waystone, with a menu of its own</i></div>
+<div class="world tall" style="background-image:url(hill.jpg)">
+  <div class="slip" style="left:50%;margin-left:-160px;top:40px;width:320px"><h3 style="text-align:center">The waystone on the hill</h3>
+   <div class="card sel" style="margin:6px 0;padding:8px 14px"><b class="t" style="color:var(--ink);font-size:22px">Rest</b></div>
+   <div class="card" style="margin:6px 0;padding:8px 14px"><span class="n gain" style="font-size:19px">2 points</span><b class="t" style="color:var(--ink);font-size:22px">Grow</b></div>
+   <div class="card" style="margin:6px 0;padding:8px 14px"><b class="t" style="color:var(--ink);font-size:22px">Steep the flask</b></div>
+   <div class="card" style="margin:6px 0;padding:8px 14px"><span class="n" style="font-size:19px">4 woken</span><b class="t" style="color:var(--ink);font-size:22px">Travel to a stone</b></div></div>
+</div>
+<div class="note">Nothing is taken at a bed or a fire: every level, refill and journey goes through a stone.</div>
+<div class="cap">The level-up screen <i>points placed, then confirmed</i></div>
+<div class="leaf">
+  <h1>Grow</h1><div class="meta">Level 6 · 2 points to place</div><div class="orn">❦</div>
+  <div class="attr"><div><b>Vigour</b><small>Health, 10 a point. Now 120 → <span class="gain">130</span>.</small></div><span class="step">−</span><span class="v up">13</span><span class="step">+</span></div>
+  <div class="attr"><div><b>Endurance</b><small>Stamina, 8 a point; heavy armour slows a roll less.</small></div><span class="step dim">−</span><span class="v">11</span><span class="step">+</span></div>
+  <div class="attr"><div><b>Might</b><small>Swords, axes and maces hit 2% harder a point. Harm 14 → <span class="gain">14.3</span>.</small></div><span class="step">−</span><span class="v up">11</span><span class="step">+</span></div>
+  <div class="attr"><div><b>Finesse</b><small>Bows and daggers hit 2% harder a point.</small></div><span class="step dim">−</span><span class="v">10</span><span class="step">+</span></div>
+  <div class="attr"><div><b>Will</b><small>Magicka, 8 a point; a staff’s darts 2% harder.</small></div><span class="step dim">−</span><span class="v">10</span><span class="step">+</span></div>
+  <div class="btns" style="margin-top:16px"><span class="btn hot">Confirm</span><span class="btn">Take back</span></div>
+  <div class="foot">Three to five taps a level. A point in Might does nothing for a staff, and a point in Will nothing for a sword.</div>
+</div>
+
+</body></html>
