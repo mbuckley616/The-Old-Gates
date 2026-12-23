@@ -17,7 +17,7 @@ import { TIERS, PACKS } from './layout.js';
 
 export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD };
 /* the zones that are rooms, and the region each is entered from */
-const ROOMS = { gate: 'vale', crypt: 'vale' };
+const ROOMS = { gate: 'vale', crypt: 'vale', gate2: 'deepwood' /* the lesser gate under the Greenmeadow (world/gate2.js; Session 3437) */ };
 for (const id in REGIONS) landZone(id);
 /* a region's danger tier, for a foe or a chest that stands in it (world/layout.js, `tierAt`): its definition's `tier` */
 for (const id in REGIONS) if (REGIONS[id].tier && !TIERS[id]) TIERS[id] = REGIONS[id].tier;

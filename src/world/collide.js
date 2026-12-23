@@ -170,6 +170,8 @@ Zones.vale.land = true; Zones.vale.open = true;
 /* `open`: the zone is a region's outdoors, under the sky: it has weather, a day and a night, water at y = 0 to swim in,
    and its ground is the land that is loaded (world/land.js). One a region (world/regions.js); the rest are rooms */
 export function landZone(name) { const z = Zones[name] || (Zones[name] = new Zone(name, (x, z) => Land.heightAt(x, z))); z.land = true; z.open = true; return z; }
+/* a room of a region made after the first two (world/gate2.js; Session 3437): its zone, with the ground its builder gives it */
+export const roomZone = (name, ground = () => 0) => Zones[name] || (Zones[name] = new Zone(name, ground));
 export const isOpen = (name) => !!(Zones[name] && Zones[name].open);
 export const World = { zone: Zones.vale, name: 'vale' };
 export function setZone(name) { World.zone = Zones[name]; World.name = name; }

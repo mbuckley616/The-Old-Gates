@@ -16,6 +16,8 @@ import { vcaveStand } from '../world/valecave.js';   /* the cave behind the vale
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
+import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
+import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
@@ -534,6 +536,20 @@ export const JUMPS = {
     at: [...roadAt(30.5, 0), ROAD_YAW], setup() { runner(200); S.c.leap = true; } },
   /* the second region, as bare land (backlog 4.1; Session 3331): on its road just inside the pass from the vale, facing
      west down it, with the great jump and the glide to see the land by */
+  /* the lesser gate (Session 3437; backlog 4.6; world/gate2ruin.js and world/gate2.js): its ruin from the path, and three
+     places inside it. The three great fights in it are beaten once and stay beaten; each still has a jump-in of its own */
+  gate2: { name: 'The lesser gate', what: 'The Greenmeadow, a clearing in the farmland of the second area, on a worn path a clear morning. Ahead, three rings of old stone stand out of a turfed mound one inside the other, the outer one 26 m across with a piece of its top fallen; in the middle a narrow dark door. Walk in and press interact at the door: a small dungeon is under the meadow. Its name is a plain draft.', hour: 9, zone: 'deepwood',
+    say: 'Walk up to the dark door in the middle of the rings, and go in.',
+    at: RUIN_AT.path, setup() { seasoned(); } },
+  'gate2-in': { name: 'Inside the lesser gate', what: 'Just inside the door of the dungeon under the Greenmeadow, at the head of its stair. Ahead and down: a landing with a barred door, a round court open to the sky where a gargoyle sleeps on the stonework, a broken gallery to cross, a domed room with a guardian of light, a drop, and at the bottom a fire elemental. You have Bram’s sword, a shield, a bow and a staff.', hour: 9, zone: 'gate2',
+    say: 'Go down the stair. The whole dungeon is ahead.',
+    at: GATE2.at.in, setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 60, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag(GATE2.flags.been); } },
+  'gate2-guardian': { name: 'The lesser gate: the guardian’s door', what: 'Half way through the dungeon under the Greenmeadow, on the upper floor of its broken gallery with the gargoyle and the gallery’s dead put down. Through the doorway ahead is a round domed room, and in it hangs the guardian: a light in a cage of ribs with three rings turning round it. It keeps its distance, throws slow bolts, writes rings and lines on the floor that burn a second later, and sweeps a beam across one who stands still. The stone slab across the far door goes when it does.', hour: 9, zone: 'gate2',
+    say: 'Go through the doorway ahead. Keep moving, and run it down when it blinks away.',
+    at: GATE2.at.guardian, setup() { seasoned(); setFlag(GATE2.flags.been); S.w.dead[GATE2.ids.gargoyle] = true; for (const id of ['gate2:g1:0', 'gate2:g1:1', 'gate2:g3:0', 'gate2:g3:1']) S.w.dead[id] = true; } },
+  'gate2-boss': { name: 'The lesser gate: the last door', what: 'The bottom of the dungeon under the Greenmeadow, rested, with the gargoyle and the guardian beaten and the short way back to the entrance unbarred. Through the lit doorway ahead is an eight-sided forge, and in it a fire elemental: a skeleton of black stone three metres tall, wrapped in flame. What it throws, and the line and the ring it sends along the floor, leave fire that stays: keep off it. Close in, guard or roll its slow slam, strike, and step away before it flares. Behind it, a slab shuts the vault until it is beaten. You have Bram’s sword and a shield.', hour: 9, zone: 'gate2',
+    say: 'Go through the lit doorway ahead. Keep off the fire it leaves on the floor.',
+    at: GATE2.at.boss, setup() { seasoned(); setFlag(GATE2.flags.been); setFlag(GATE2.flags.bar); S.w.dead[GATE2.ids.gargoyle] = S.w.dead[GATE2.ids.guardian] = true; } },
   deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing of the place is built and nobody lives here yet: a waystone, a chest and two wolves down the road are stand-ins. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
     say: 'The second area, as bare land. Hold jump to leap, hold it in the air to glide.',
     at: [800, 382, Math.PI / 2], setup() { leaper(200); S.c.glide = true; } },
