@@ -82,6 +82,9 @@ export const MOVES = {
 // away with it; it stands nowhere else (where the thing will live is Michael's call). Open grass 360 m west of the
 // village, the levellest forty metres of that side with nothing nearer than a hundred
 export const EMBER_AT = { x: -400, z: 220, half: 18, apron: 10, post: -8, from: 12 };
+/* one that stands on a floor of some other place's making: that floor's middle and half its width, by the foe's id
+   (the lesser gate's, world/gate2.js; Session 3437) */
+export const YARD = {};
 let arena = null, slabMat = null;
 function buildArena() {
   if (arena) return arena;
@@ -596,7 +599,7 @@ export function mind(f, dt, tg, d) {
   /* between blows it walks at its mark, and stops where the slam reaches; never off its floor */
   let vx = 0, vz = 0;
   if (!open && near > MOVES.slam.range * 0.72) { const sp = e.phase2 ? EMB.fast : f.k.walk, slow = off > 1.2 ? 0.3 : 1; vx = -Math.sin(f.yaw) * sp * slow; vz = -Math.cos(f.yaw) * sp * slow; }
-  const A = EMBER_AT, hx = f.pos.x - A.x, hz = f.pos.z - A.z, hd = Math.hypot(hx, hz);
+  const A = YARD[f.id] || EMBER_AT, hx = f.pos.x - A.x, hz = f.pos.z - A.z, hd = Math.hypot(hx, hz);
   if (hd > EMB.arena - 1) { const ox = hx / hd, oz = hz / hd, out = vx * ox + vz * oz; if (out > 0) { vx -= ox * out; vz -= oz * out; } if (hd > EMB.arena) { vx -= ox * 1.5; vz -= oz * 1.5; } }
   f.vel.x = damp(f.vel.x, vx, 5, dt); f.vel.z = damp(f.vel.z, vz, 5, dt);
   return true;
@@ -615,10 +618,10 @@ function act(f, dt, tg, d) {
     a.did = true;
     if (pose === 'gout') lob(f, -1, aimAt(f, tg, df.lead));
     else if (pose === 'line') {
-      const h = fistAt(f), yaw = f.yaw, A = EMBER_AT;
+      const h = fistAt(f), yaw = f.yaw, A = YARD[f.id] || EMBER_AT;
       /* it runs out along the floor from the fist, as far as the floor goes */
       let len = df.len; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), top = arena ? arena.top : h.y;
-      if (arena && Math.abs(h.y - top) < 0.3) for (let s = 1; s <= df.len; s += 0.5) if (Math.max(Math.abs(h.x + fx * s - A.x), Math.abs(h.z + fz * s - A.z)) > A.half - 0.3) { len = s; break; }
+      if ((arena || YARD[f.id]) && Math.abs(h.y - top) < 0.3) for (let s = 1; s <= df.len; s += 0.5) if (Math.max(Math.abs(h.x + fx * s - A.x), Math.abs(h.z + fz * s - A.z)) > A.half - 0.3) { len = s; break; }
       const m = layFire(f, { line: true, x: h.x, z: h.z, yaw, half: df.half, len: 0.2, full: Math.max(3, len), v: df.v, life: df.life }); m.hit = new Set(); m.n = ++f.swingN;
       say('boss_slam', h, 0.7); G.cam?.shake(0.3); G.fx?.ring(h.x, h.y, h.z, 1.6, 0xff8a30, 0.4);
     } else if (pose === 'ring') wave(f);
