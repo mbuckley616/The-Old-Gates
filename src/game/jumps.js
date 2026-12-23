@@ -20,6 +20,7 @@ import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
 import { aqueductAt } from '../world/aqueduct.js';
 import { FARMSTEAD, farmAt } from '../world/farmstead.js';
+import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
@@ -288,6 +289,9 @@ export const JUMPS = {
   /* the burnt farmstead the outlaws keep (Session 3382; world/farmstead.js): out on the grass south of it, before the gap in its fence, all of it ahead */
   farmstead: { name: 'The burnt farm', what: 'A farm in the open south-west of the vale that burned long ago: a roofless house with one gable and its chimney standing, the black frame of a barn, a well. Outlaws camp in its yard, forty metres ahead: three and one with a bow, round a lit fire. Their chest is hidden behind the barn.', hour: 9.5,
     at: facing(...farmAt(FARMSTEAD.from.x, FARMSTEAD.from.z), FARMSTEAD.x, FARMSTEAD.z), setup() { seasoned(); } },
+  /* the hermit's garden (Session 3417; world/hermitage.js): on the grass north of its gate, where the way comes down from the crypt hill, the garden ahead */
+  hermit: { name: 'The hermit’s garden', what: 'A new place in the glen behind the crypt hill, between the two crags of the southern hills: a walled garden someone kept alone, long gone wild. A gate gap ahead, a breach in the west wall, four beds of moonwort to pick, a well, bee skeps, and in the far corner a roofless stone cell with a chest against its back wall. Nothing guards it yet.', hour: 10,
+    at: facing(...hermitAt(HERMITAGE.from.x, HERMITAGE.from.z), ...hermitAt(HERMITAGE.gateX, 0)), setup() { seasoned(); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
      jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
   gargoyle: { name: 'A gargoyle', what: 'A ruined court on a hilltop: five statues on plinths in a row ahead, and the middle one is not a statue. Walk at it, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
