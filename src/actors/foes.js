@@ -7,8 +7,10 @@ import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig.js';
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
+import { buildBear, BearAnim, BEAR } from './bear.js';
 import { Shroud } from './cape.js';
 import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
+import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow } from './duelist.js';
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
@@ -23,6 +25,7 @@ import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
 import { barrowFoes } from '../world/barrow.js';
+import { hollowFoes } from '../world/hollow.js';
 import { U } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {};
@@ -176,68 +179,8 @@ export function buildBoar(o = {}) {
   const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
   return { root, mesh, bones: skel.bones, list: skel.list };
 }
-// ---- the bear (backlog 1.14, his note of 21 Dec 2026: "something larger that should make the player go 'whoa' when
-// they see it in the wild, and it should clearly be dangerous ... even just a bear"). OG-084's Crag Bear, OG-142's bear
-// that holds its ground: the wolf's bones once more, so the same gait, ragdoll and tell at the jaw carry it, under a
-// body twice a man's weight to the eye. The shoulders rise in a hump over the forelegs and the head hangs lower than
-// them, broad between small round ears, the face dished down to a pale muzzle with the fangs showing. The forelegs are
-// columns ending in wide paws with long pale claws, the hind feet set flat. 1.5 m at the hump, 2.4 m from nose to rump:
-// a big brown bear. Drawn, and put to Michael before it is placed anywhere but its jump-in
-const BEAR_BONES = [
-  ['hips', null, 0, 0.98, 0.55], ['spine', 'hips', 0, 1.02, 0.12], ['chest', 'spine', 0, 1.06, -0.36], ['neck', 'chest', 0, 1.0, -0.76], ['head', 'neck', 0, 0.94, -0.98],
-  ['tail', 'hips', 0, 1.0, 0.92], ['tail2', 'tail', 0, 0.94, 0.97],
-  ['flU', 'chest', 0.23, 0.96, -0.42], ['flL', 'flU', 0.23, 0.5, -0.42], ['frU', 'chest', -0.23, 0.96, -0.42], ['frL', 'frU', -0.23, 0.5, -0.42],
-  ['hlU', 'hips', 0.22, 0.94, 0.56], ['hlL', 'hlU', 0.22, 0.46, 0.62], ['hrU', 'hips', -0.22, 0.94, 0.56], ['hrL', 'hrU', -0.22, 0.46, 0.62],
-];
-export function buildBear(o = {}) {
-  const f = o.fur || 0x5a3e2a, d = o.dark || 0x33241a, tips = o.tips || 0x7c5d3e, muzzle = o.muzzle || 0x6e5440, nose = 0x120d0b, claw = 0xd2c6a6, mouth = 0x2a1212;
-  const B = new Builder(BEAR_BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1];
-  B.tube([
-    { p: [0, 0.98, 0.97], ru: 0.14, rv: 0.14, w: ['hips', 1], c: d },
-    { p: [0, 0.99, 0.86], ru: 0.34, rv: 0.36, rvF: 0.38, w: ['hips', 1], c: f },
-    { p: [0, 1.0, 0.56], ru: 0.42, rv: 0.44, rvF: 0.46, w: ['hips', 1], c: f },
-    { p: [0, 1.02, 0.16], ru: 0.44, rv: 0.46, rvF: 0.49, w: ['spine', 1], c: f },
-    { p: [0, 1.04, -0.2], ru: 0.46, rv: 0.5, rvF: 0.5, w: ['chest', 1], c: f },
-    { p: [0, 1.02, -0.52], ru: 0.42, rv: 0.44, rvF: 0.46, w: ['chest', 0.7, 'neck', 0.3], c: f },
-    { p: [0, 0.98, -0.78], ru: 0.31, rv: 0.32, w: ['neck', 0.7, 'head', 0.3], c: f },
-    { p: [0, 0.95, -0.94], ru: 0.27, rv: 0.27, w: ['neck', 0.2, 'head', 0.8], c: f },
-    { p: [0, 0.94, -1.06], ru: 0.23, rv: 0.22, w: H, c: f },
-    { p: [0, 0.89, -1.18], ru: 0.13, rv: 0.125, w: H, c: muzzle },
-    { p: [0, 0.87, -1.29], ru: 0.09, rv: 0.085, w: H, c: muzzle },
-    { p: [0, 0.865, -1.35], ru: 0.058, rv: 0.052, w: H, c: nose, capC: nose },
-  ], { u: U, v: V, seg: 16 });
-  /* the hump: a mound of longer, paler-tipped hair over the shoulders, the bear's mark at any distance; it falls away
-     into the back as a ridge, not a step */
-  const cf = new THREE.Color(f), ct = new THREE.Color(tips), tipped = (x, y) => cf.clone().lerp(ct, sat((y - 1.3) / 0.26)).getHex();
-  B.ellipsoid([0, 1.36, -0.26], [0.34, 0.22, 0.5], tipped, ['chest', 1], { ws: 14, hs: 8 });
-  B.ellipsoid([0, 1.3, 0.1], [0.36, 0.17, 0.5], tipped, ['spine', 0.6, 'chest', 0.4], { ws: 14, hs: 8 });
-  /* the ruff under the jaw and down the throat, and the shag behind the forelegs */
-  B.ellipsoid([0, 0.8, -0.7], [0.29, 0.24, 0.26], d, ['chest', 0.4, 'neck', 0.6], { ws: 12, hs: 6 });
-  /* the brow, the cheeks and ears, the eyes, the lower jaw and the fangs */
-  B.ellipsoid([0, 1.02, -1.08], [0.19, 0.09, 0.1], f, H, { ws: 10, hs: 5 });
-  for (const sx of [1, -1]) {
-    B.ellipsoid([0.16 * sx, 0.89, -1.0], [0.12, 0.13, 0.14], f, H, { ws: 8, hs: 5 });
-    B.ellipsoid([0.19 * sx, 1.17, -0.92], [0.07, 0.075, 0.04], d, H, { ws: 8, hs: 5 });
-    B.box([0.105 * sx, 1.0, -1.14], [0.02, 0.016, 0.012], 0x0a0706, H);
-    B.tube([{ p: [0.048 * sx, 0.835, -1.26], ru: 0.015, rv: 0.015, w: H, c: claw }, { p: [0.05 * sx, 0.785, -1.27], ru: 0.003, rv: 0.003, w: H, c: claw }], { u: U, v: [0, 0, 1], seg: 5 });
-  }
-  B.tube([{ p: [0, 0.82, -1.0], ru: 0.12, rv: 0.065, w: H, c: d }, { p: [0, 0.8, -1.16], ru: 0.085, rv: 0.05, w: H, c: mouth }, { p: [0, 0.81, -1.25], ru: 0.055, rv: 0.03, w: H, c: mouth }], { u: U, v: V, seg: 8 });
-  /* a stub of a tail */
-  B.ellipsoid([0, 1.04, 1.0], [0.07, 0.07, 0.05], d, ['tail', 1], { ws: 6, hs: 4 });
-  for (const sx of [1, -1]) {
-    const x = 0.23 * sx, xh = 0.22 * sx, fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL';
-    /* a foreleg: a column of muscle and hair from the shoulder to a broad paw, and four claws as long as a finger */
-    B.tube([{ p: [x, 1.12, -0.4], ru: 0.2, rv: 0.27, w: ['chest', 0.6, fu, 0.4], c: f }, { p: [x, 0.8, -0.43], ru: 0.18, rv: 0.21, w: [fu, 1], c: f }, { p: [x, 0.5, -0.42], ru: 0.15, rv: 0.16, w: [fu, 0.5, fl, 0.5], c: d }, { p: [x, 0.2, -0.43], ru: 0.13, rv: 0.14, w: [fl, 1], c: d }, { p: [x, 0.08, -0.48], ru: 0.14, rv: 0.18, w: [fl, 1], c: d }, { p: [x, 0, -0.49], ru: 0.12, rv: 0.16, w: [fl, 1], c: d }], { seg: 10 });
-    for (let k = 0; k < 4; k++) { const cx = x + (k - 1.5) * 0.055; B.tube([{ p: [cx, 0.06, -0.62], ru: 0.016, rv: 0.018, w: [fl, 1], c: claw }, { p: [cx, 0.045, -0.71], ru: 0.01, rv: 0.01, w: [fl, 1], c: claw }, { p: [cx, 0.01, -0.77], ru: 0.002, rv: 0.002, w: [fl, 1], c: claw }], { u: U, v: V, seg: 5 }); }
-    /* a hind leg: a heavy haunch, the hock low, the foot set down flat its whole length */
-    B.tube([{ p: [xh, 1.06, 0.55], ru: 0.22, rv: 0.33, w: ['hips', 0.6, hu, 0.4], c: f }, { p: [xh, 0.74, 0.56], ru: 0.19, rv: 0.24, w: [hu, 1], c: f }, { p: [xh, 0.46, 0.62], ru: 0.14, rv: 0.15, w: [hu, 0.5, hl, 0.5], c: d }, { p: [xh, 0.2, 0.6], ru: 0.12, rv: 0.13, w: [hl, 1], c: d }, { p: [xh, 0.07, 0.52], ru: 0.13, rv: 0.19, w: [hl, 1], c: d }, { p: [xh, 0, 0.5], ru: 0.11, rv: 0.17, w: [hl, 1], c: d }], { seg: 10 });
-    for (let k = 0; k < 4; k++) { const cx = xh + (k - 1.5) * 0.05; B.tube([{ p: [cx, 0.04, 0.34], ru: 0.012, rv: 0.013, w: [hl, 1], c: claw }, { p: [cx, 0.01, 0.29], ru: 0.002, rv: 0.002, w: [hl, 1], c: claw }], { u: U, v: V, seg: 5 }); }
-  }
-  const skel = makeSkeleton(BEAR_BONES), mesh = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
-  mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
-  const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
-  return { root, mesh, bones: skel.bones, list: skel.list };
-}
+/* the bear's body, its gait and its fight are in a file of their own (actors/bear.js; Session 3397) */
+export { buildBear };
 class WolfAnim {
   constructor(rig, scale, r = Math.random) {
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = scale; rig.root.scale.setScalar(scale);
@@ -321,8 +264,6 @@ const WRAITH = { skin: 0x9a9c98, skull: true, hairStyle: 'bald', hood: 0xcfcfcb,
 const WARDEN = { skin: 0x34323a, skull: true, hairStyle: 'bald', tunic: 0x2a282e, armour: 0x3a3842, sleeve: 0x2e2c34, trousers: 0x222026, boots: 0x18161a, leather: 0x18161a, trim: 0xd09a3a, pauldron: 0x4c4a56, bracer: 0x3c3a44, glove: 0x2a282e, hood: 0x26242c, bulk: 1.28, shoulders: 1.22, limb: 1.08, headScale: 1.0 };
 
 const BITE = { name: 'bite', dur: 1.2, hit: [0.6, 0.74], dmg: 1.0, post: 1.0, lunge: [0.5, 0.72, 2.6], sfx: 'wolf_bark', stop: 0.05, tell: 0.5, range: 3.3, reach: 1.55, arc: 0.95 };
-/* the bear's stand-in blow (above): the bite again, with a bear's reach, a wider sweep and more behind it */
-const MAUL = { name: 'maul', dur: 1.4, hit: [0.68, 0.84], dmg: 1.5, post: 1.4, lunge: [0.55, 0.82, 2.2], sfx: 'boar_grunt', stop: 0.08, tell: 0.6, range: 4.0, reach: 2.3, arc: 1.1 };
 const LEAP = { name: 'leap', dur: 1.6, hit: [0.8, 0.98], dmg: 1.4, post: 1.6, lunge: [0.72, 0.98, 5.4], sfx: 'wolf_bark', stop: 0.07, tell: 0.72, range: 6.6, minRange: 3.6, reach: 1.7, arc: 0.9, big: true };
 /* the boar's own (backlog 1.11; his A of 14 Dec 2026). Close in, its tusks hook up and across where a wolf bites: a short
    reach, and more weight than harm. From further off it puts its head down and runs: the line is set before the run
@@ -414,11 +355,9 @@ const KINDS = {
      room to run. It leaves its meat every time and a tusk one time in two (his A of 14 Dec; game/state.js). It roots
      while it is left alone */
   boar: { hp: 56, power: 10, posture: 55, radius: 0.5, height: 1.07, nose: 1.0, mass: 1.4, walk: 1.2, run: 6.0, fight: 2.6, turn: 5, sight: 18, leash: 55, keep: 4.6, gap: [1.0, 2.0], moves: [HOOK, CHARGE], gold: [0, 0], loot: [['boar_meat', 1], ['boar_tusk', 0.5]], idle: 'wander', roots: true, voice: 'boar_grunt', cry: 'boar_grunt', dies: 'boar_squeal', name: 'Boar' },
-  /* the bear (1.14; his note of 21 Dec 2026, a large predator that should "clearly be dangerous"). Its body is the
-     places builder's (`buildBear`), drawn and put to him; its fight here is a plain stand-in, owed to the systems
-     builder: the wolf's bite at a bear's reach and weight, slow to turn and quick over the ground. It is made only
-     where the jump-in `bear` sets its flag. Every number a first guess */
-  bear: { hp: 170, power: 15, posture: 120, radius: 0.75, height: 1.75, nose: 1.3, mass: 4, scale: 1.1, walk: 1.3, run: 7.2, fight: 3.0, turn: 4, sight: 24, leash: 50, keep: 4.2, gap: [1.0, 2.0], moves: [MAUL], gold: [0, 0], loot: [], idle: 'wander', voice: 'boar_grunt', cry: 'boar_grunt', dies: 'boar_grunt', name: 'Bear' },
+  /* the bear (1.14): an elite beast with a fight of its own, its row and all of it in actors/bear.js (Session 3397).
+     It is made only where the jump-in `bear` sets its flag */
+  bear: BEAR,
   // game: it does not fight. It runs from what it sees, and comes back when the wood is quiet
   deer: { hp: 22, power: 0, posture: 30, radius: 0.42, height: 1.5, mass: 0.8, walk: 1.2, run: 8.4, fight: 0, turn: 8, sight: 20, leash: 90, keep: 0, gap: [9, 9], moves: [], prey: true, loot: [['venison', 1, 2], ['deer_hide', 0.7]], idle: 'wander', name: 'Deer' },
   dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, hurry: 3.6, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1], ['ember', 0.333]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
@@ -432,6 +371,10 @@ const KINDS = {
      and a sigh of its own (core/audio.js). What it leaves is the stand-in's still: embers as things are not his yet.
      Every number a first guess */
   wraith: { hp: 48, power: 11, posture: 40, armor: 0, height: 2.5, float: 0.9, walk: 1.2, run: 3.4, fight: 2.6, turn: 5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.5, 2.4], moves: ['wr_ember', 'wr_rake', 'wr_claw'], ranged: { ring: 10, far: 12, shy: 8, back: 1 }, tellAt: 'hand', gold: [0, 6], loot: [['draught', 0.1], ['ember', 0.333]], idle: 'stand', voice: 'wraith_wail', dies: 'wraith_sigh', bloodless: true, name: 'Wraith' },
+  /* the Clearing Light (Session 3399; a draft name): what Light's gate makes to keep itself. Its row, its body, its
+     moves and its mind (`think`, asked in `update` before the fight's own) are all in actors/sentinel.js. It is made
+     only where the jump-in `sentinel` sets its flag */
+  sentinel: SENTINEL,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
      watchtower men's blows behind a shield, with more to cut through than their chief: he is there to stand in front
      of what would be standing round you, more than to kill it. He keeps your sprint's pace. First guesses, all */
@@ -491,10 +434,12 @@ export class Foe extends Actor {
       this.rig = buildBoar(R.pick([{}, { fur: 0x4a3a2c, dark: 0x2a2018 }, { fur: 0x463e36, dark: 0x27211c, crest: 0x1c1612 }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.92, 1.04), T);
     } else if (o.kind === 'bear') {
-      this.rig = buildBear(R.pick([{}, { fur: 0x4e3626, dark: 0x2c1f16, tips: 0x76583a }, { fur: 0x624532, dark: 0x382819, tips: 0x8a6c48 }]));
-      this.anim = new WolfAnim(this.rig, this.scale * R.range(0.97, 1.04), T);
+      this.rig = buildBear(R.pick([{}, { fur: 0x33241a, dark: 0x18110c, tips: 0x5e4630 }, { fur: 0x432c1a, dark: 0x20150d, tips: 0x7c5630 }]));
+      this.anim = new BearAnim(this.rig, this.scale * R.range(0.97, 1.04), T);
     } else if (o.kind === 'troll') {
       this.rig = buildTroll(); this.anim = new TrollAnim(this.rig, T); this.mind = new TrollMind(this);
+    } else if (o.kind === 'sentinel') {
+      attachSentinel(this, T);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
@@ -532,6 +477,7 @@ export class Foe extends Actor {
     this.off = false; this.lost = null; this.unbalk();
     this.ai = 'fight'; this.cool = this.woke ? 0.4 : this.k.idle === 'kneel' ? 1.5 : 0.7; this.woke = true; this.aiT = 0;
     if (this.k.voice) say(this.k.voice, this.pos, quiet ? 0.5 : 1);
+    if (this.k.beast) this.k.beast.aggro(this, targetOf(this));
     if (this.boss) { G.boss = this; G.emit('boss', this); }
     if (!quiet) for (const o of G.foes) if (o !== this && !o.dead && o.zone === this.zone && o.ai !== 'fight' && this.dist(o) < 15 && o.kind === this.kind) o.aggro(true);
   }
@@ -556,7 +502,7 @@ export class Foe extends Actor {
   quake(def) {
     const a = this.anim, hit = a.blade && a.blade(_a, _a) ? _a : _a.set(this.pos.x + this.fx * 3, this.pos.y, this.pos.z + this.fz * 3);
     const y = Zones[this.zone].groundAt(hit.x, hit.z, this.pos.y + 1);
-    G.fx?.ring(hit.x, y, hit.z, def.quake, 0xffa050, 0.55); say('boss_slam', hit); G.cam.shake(0.55);
+    G.fx?.ring(hit.x, y, hit.z, def.quake, def.ring || 0xffa050, 0.55); say('boss_slam', hit); G.cam.shake(0.55);
     const n = blast(this, hit.x, hit.z, def.quake, QUAKE); if (this.act) this.act.waved = n > 0;
   }
   // an arrow at where its mark stands as the string is let go: one that keeps moving is missed, one that stands is not
@@ -585,6 +531,8 @@ export class Foe extends Actor {
        is shut still; or it has pressed on something solid a while. And it has a blow that reaches from where it stands */
     const st = this.stood;
     if (this.balk > BALK.soon || (this.whiffs && st && Math.hypot(tg.pos.x - st.x, tg.pos.z - st.z) < BALK.stood && this.shut(tg))) { const far = this.reaching(d, tg); if (far) return far; }
+    /* a kind with a mind of its own orders its own blows (the bear, actors/bear.js) */
+    if (this.k.beast) return this.k.beast.pick(this, d, tg);
     const R = rng('ai:' + this.id + ':' + this.swingN), reach = d - tg.radius;
     /* heavy or not is a roll on the foe and the blow's count, never two running: the same fight goes the same way */
     const heavy = this.heavies && !this.lastHeavy && rng('heavy:' + this.id + ':' + this.swingN).chance(HEAVY);
@@ -636,7 +584,8 @@ export class Foe extends Actor {
     }
     const tg = targetOf(this), d = tg ? this.dist(tg) : 1e9, k = this.k;
     this.cool -= dt; this.aiT += dt; this.block = false;
-    if (this.mode === 'hurt' || this.mode === 'stagger') {
+    if (k.think && k.think(this, dt, tg, d)) { /* a kind with a mind of its own has done its thinking (actors/sentinel.js) */ }
+    else if (this.mode === 'hurt' || this.mode === 'stagger') {
       this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);
       if (this.mt <= 0) { this.mode = 'move'; this.riposted = false; this.cool = Math.max(this.cool, 0.3); }
     } else if (this.act) {
@@ -655,7 +604,7 @@ export class Foe extends Actor {
       const alive = this.runMove(dt);
       if (df.loose && !a.fired && a.t >= df.loose) { a.fired = true; this.shoot(tg, df); }
       if (df.quake && !a.quaked && a.t >= df.hit[1]) { a.quaked = true; this.quake(df); }
-      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (df.gapK || 1) * (this.rate > 1 ? 0.7 : 1); this.last = df.of || df; this.mode = 'move'; this.swung(a, tg); }
+      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (df.gapK || 1) * (this.rate > 1 ? 0.7 : 1); this.last = df.of || df; this.mode = 'move'; this.swung(a, tg); if (k.beast) k.beast.after(this, a, tg); }
     } else if (this.ai === 'idle') {
       const hid = !!(tg && tg.sneak);
       if (this.notice >= SNEAK.look && this.heardAt) this.peer(dt); else this.idle(dt);
@@ -728,6 +677,7 @@ export class Foe extends Actor {
       }
       if (this.boss && !this.mind && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
     }
+    if (k.beast) k.beast.tick(this, dt, tg, d);
     this.physics(dt); this.tickBody(dt);
     this.pose(dt, tg);
     const act = this.act; if (act && act.def.hit && G.fx) { const s = toHit(act, this.rate); if (s <= TELL && s > -0.04) this.tell(act, dt); }
@@ -833,6 +783,8 @@ function table() {
      stands broadside to the way in from the east, so the first look at them is their length, the crest and the tusks
      (Session 3266), not a rump */
   [[-79.7, 1, 2.6], [-76.2, -5, -0.55]].forEach((q, i) => T.push({ id: 'boar:' + i, kind: 'boar', x: d.x + q[0], z: d.z + q[1], yaw: q[2] }));
+  /* the boars of the hollow, the cave over the bay: a sow and two young before its mouth, the old boar in its chamber (world/hollow.js; Session 3391) */
+  T.push(...hollowFoes());
   T.push({ id: 'ruin:chief', kind: 'chief', x: r.x + 0.5, z: r.z + 2.5, yaw: Math.PI, weapon: 'sword' });
   [[-3.5, -44], [4, -66], [-4.5, -92], [3.5, -95], [0, -122], [-5, -148], [5, -151], [-3, -174], [3.4, -180]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
   /* two Wraiths in the nave's middle, off the line down it and apart from the Uncleared round them (1.11) */
@@ -846,6 +798,10 @@ function table() {
   if (flag('duelist')) T.push(duelistRow());
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
+  /* the Clearing Light, on the keeper's ground and on its jump-in alone (Session 3399). It looks north, at one who
+     stands with the ring at their back: seen from there it hangs against the dark of the nave, and not against the
+     lit script of the end wall, where it was lost */
+  if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   /* the cave troll, on its jump-in alone (Session 3400) */
