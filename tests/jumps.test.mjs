@@ -417,10 +417,44 @@ try {
   });
   t.check('the crypt: you wake on the slab through your own eyes and stand by it with the game in your hands, its rooms are walked from the stair to the door, and the door opens onto the hill',
     cr.woke === 'crypt,true,true,true false,true,true,true false,false' && cr.door === '6,true,Push the door open,0,true' && cr.hill === 'vale,6,540,true,true,true,false', JSON.stringify(cr));
+  /* every chest of the vale and its rooms, and the kind its best thing makes it. One chest a line, in alphabetical order:
+     a new chest is added in its alphabetical place, so that two sessions edit different lines */
+  const KINDS = [
+    'aqueduct:bound',
+    'barrow:gilt',
+    'climb:bound',
+    'crypt-box:plain',
+    'crypt-gifts:bound',
+    'crypt-niche:plain',
+    'crypt:plain',
+    'den:bound',
+    'falls:plain',
+    'farmstead:bound',
+    'hollow:bound',
+    'jetty:plain',
+    'ledge:bound',
+    'loft:gilt',
+    'mast:gilt',
+    'nave:gilt',
+    'netshed:plain',
+    'roof:plain',
+    'ruin:reliquary',
+    'shrine:bound',
+    'skerry:bound',
+    'stack:gilt',
+    'stones:gilt',
+    'tor-east:bound',
+    'tor-knoll:bound',
+    'tor-rise:bound',
+    'tor-river:bound',
+    'tor:bound',
+    'wreck-top:gilt',
+    'wreck:plain',
+  ].join(',');
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
-    && cr.kinds === 'aqueduct:bound,barrow:gilt,climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:bound,falls:plain,farmstead:bound,jetty:plain,ledge:bound,loft:gilt,mast:gilt,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:bound,stack:gilt,stones:gilt,tor-east:bound,tor-knoll:bound,tor-rise:bound,tor-river:bound,tor:bound,wreck-top:gilt,wreck:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
+    && cr.kinds === KINDS, JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
