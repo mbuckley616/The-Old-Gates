@@ -16,6 +16,16 @@ the time as well, that has value but also may have a purpose, for alchemy, craft
 Taken as: each is placed as suggested (Sessions 3433 on, helper sessions), the troll's cave being backlog 4.6's lair
 and the dungeon its lesser gate; and each unique creature always drops one thing of its own, a new item for each,
 worth gold now and marked for what it will be used in when alchemy and crafting are built.
+### Three answers on the systems builder's cards (systems, 2026-12-23, on the control room; built in Session 3432)
+- **Which chests should be locked first? (#2848)** **Michael:** A, "The outlaws' chests". Built: the old watchtower's
+  (not Corwin's, which the quest wants), the burnt farm's and the camp's over the Deepwood's broad water.
+- **Should hitting a ceiling hard be able to kill you?** **Michael:** "Yes, it should be able to kill you. You can land
+  softly on your feet, that doesn't mean your head is immune to blunt force trauma." Built: it kills as a fall at that
+  speed would.
+- **The sprint-jump attack.** **Michael:** "It should be the same animation as the regular jump attack, maybe slightly
+  more exaggerated - an overhead swing, not a side swipe." Built: it is the jump attack's own overhead blow, a little
+  larger, worth what it was.
+- **A chest you have to lockpick (jump `locked`).** **Michael:** *Looks right*, no note.
 
 ### His verdicts on the night's cards (local, 2026-12-23, on the control room and in chat)
 In chat: "I've responded to all of the cards! Can we do another turbo-charged swarm effort?" Nineteen of the

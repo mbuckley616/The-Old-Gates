@@ -37,12 +37,15 @@ const weighed = (R, list) => { let w = 0; for (const q of list) w += q[1]; let v
    a chest built tomorrow never moves what one built today holds. (As first built, a chest whose piece another already
    held rolled again, to keep every piece different; that made each fill depend on which chests were made before it,
    and three chests changed what they held on the night others were added. Two chests may now hold the same piece.)
-   A lock on it counts as one step of reach (`locked`; Session 3398's locks, game/play.js) */
+   A lock on it counts as one step of reach (`locked`; Session 3398's locks, game/play.js): a fuller purse, more
+   supplies, gear likelier. But the next tier's gear is for what a power alone reaches, by the chest's own `reach`: a
+   lock on a hard chest does not make it one (Session 3432, when the first three were locked: the old watchtower's
+   would have held a steel sword, the third tier's, in the vale) */
 export function fillChest(d, locked) {
   const reach = Math.min(3, Math.max(0, (d.reach || 0) + (locked ? 1 : 0))), tier = d.tier || 1;
   const R = rng('loot:' + d.id), t = Math.min(3, Math.max(1, tier)), g = gradeOf(tier, reach), loot = [];
   let gold = R.int(LOOT.lo[0] + LOOT.lo[1] * g, LOOT.hi[0] + LOOT.hi[1] * g); if (d.small) gold = Math.round(gold * LOOT.box);
-  if (R.chance(LOOT.gear[reach])) loot.push([weighed(R, LOOT.pools[reach === 3 ? Math.min(3, t + 1) : t]), 1]);
+  if (R.chance(LOOT.gear[reach])) loot.push([weighed(R, LOOT.pools[(d.reach || 0) >= 3 ? Math.min(3, t + 1) : t]), 1]);
   let n = 1 + (g >> 1) + (R.chance(0.5) ? 1 : 0); if (d.small) n = Math.max(1, n - 1);
   for (let i = 0; i < n; i++) { const s = weighed(R, LOOT.supplies[t]), q = loot.find((v) => v[0] === s); if (q) q[1]++; else loot.push([s, 1]); }
   return { loot, gold };
