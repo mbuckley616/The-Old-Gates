@@ -26,6 +26,10 @@ you). Then `docs/design_brief.md`, the files your task names, and the last three
   end of a list or a file. A list that everyone appends to holds one entry a line, in its order.
 - **Before every push:** `git fetch origin main && git merge origin/main`, keep both sides, `node tests/run.mjs --parse`.
   Never force-push, never rebase.
+- **A check of yours must survive what lands beside it** (23 Dec 2026: main was red twice in an hour). One that
+  counts *everything* a kind leaves, or forbids something near *every* jump-in, is broken by the next session's addition:
+  name what you count, or make the rule keep itself. And when main is red on a check that is not yours, do not mend it
+  in your pull request: tell `@parent` what fails and where, and merge main again when told it is mended.
 - **Build with what the game has** unless your task says otherwise: no new line of talk, no person, no new item. A name
   shown on screen is a plain, descriptive draft, and you say so.
 - **Nothing may be a copy** of a specific place, creature, boss or move set from another game.

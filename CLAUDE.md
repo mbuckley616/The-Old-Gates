@@ -58,7 +58,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - `docs/design_brief.md` — Michael's brief: what the game is and the three things it must feel like. Every proposal and every
   design call argues from it. `docs/decisions.md` — questions for Michael and his answers; nothing is a spec without a
   `Michael:` line.
-- `docs/team/` — the three routines' prompts as he approved them, and how the team runs; `writers.md` and
+- `docs/team/` — the three routines' prompts as he approved them, and how the team runs; `helpers.md` there is the
+  brief a local session's helper sessions follow (23 Dec 2026); `writers.md` and
   `writers-room.md` there are the writers' room, a standing fourth lane since 17 Dec 2026 (Session 3286; a session
   every day and when he asks: his word of 21 Dec); what its sessions make is in `docs/story/`
   (Session 3270), and none of that is the story until he approves it. `docs/reports/` — the critic's
@@ -168,6 +169,24 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   `duelist.js`, `gargoyle.js` (the first flyer), `mimic.js`, `ember.js` (fire left on the ground). A kind's row in
   `KINDS` hands its fight to its module (`think` for the newest four; `beast`, `mind`, `fights` for the others): a ninth
   uses `think`.
+- **Built by day, 23 Dec 2026** (Sessions 3420 to 3437, a second swarm of helper sessions on `docs/team/helpers.md`, the
+  brief a helper follows; backlog 1.11, 1.14, 4.4 and 4.6 list them with their jump-ins). `actors/taken.js` (`take`,
+  `hold`, `TAKEN`) is one who has been taken off their feet: held, pinned, thrown, lying, rising; the bear's pounce and
+  the troll's slam and throw are built on it, and a third grab uses it. `world/wild.js` (`Wild`, `BEARS`, `HUNT`,
+  `wildRows`) puts the bear in the vale's far woods and the stalker in the Deepwood by night, each read off the day and
+  the hour. The Duelist is a kind met at eight places on the roads, one a day (`S.w.dead`, `duel:<place>:<day>`).
+  `game/mimics.js` (`HAUNTS`, `mimicsIn`) puts a mimic at one or two of its suspect places by the world's seed,
+  `S.w.seed`, rolled by a new game; an old save is world 0. `TROPHY` (`game/loot.js`) is what each unique creature
+  leaves every time; its things carry a `use` nothing reads yet. `world/oldroad.js` is the old road over the bay and
+  its milestone, which gives the glide through `learn(k)` (`game/state.js`; `S.c.glide`). `world/valecave.js` is the
+  cave behind the vale's falls, `world/lair.js` the troll's, `world/gate2.js` and `gate2ruin.js` the Deepwood's lesser
+  gate. `world/greatwood.js` and `render/greattree.js` are the Deepwood's great trees: they keep off every Deepwood
+  jump-in (read from `JUMPS` through `standings`), every row of the region's `foes`, its packs' rounds, the road and
+  the water by themselves, and a chest within 5 m of one fails the `jumps` suite. `actors/varek.js` and `varek-art.js`
+  are Varek's two bodies (`buildVarek({ art })`), and `game/feast.js` the two drafts of his first talk as scenes
+  (`VAREK_ART` picks the body), reading `docs/story/talk/` through `story/draft.js`: drafts, not the story.
+  `tools/solid.mjs` (`node tools/solid.mjs <thing>`) walks and swims at a built thing from every side and counts where
+  one passes through it or stands on air; `Zone.prism` (`world/collide.js`) is a solid with a polygon for its plan.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -473,6 +492,19 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   one was minus three seconds, and a runner was a kilometre away in a second (`main.js` clamps it; Session 3393).
 - Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
   `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
+
+- Two pull requests that are each green can be red together: a session's check counted what a beaten Duelist leaves,
+  and the trophies landed beside it; another forbade a great tree within 8 m of any jump-in, and two new jump-ins landed
+  beside that (23 Dec 2026: main red twice in an hour, every open pull request with it). A check that ranges over
+  *everything of a kind* is broken by the next thing of that kind: name what it counts, or make the rule keep itself
+  (the trees now read the jump-ins). When main is red on a check that is not yours, do not mend it in your own pull
+  request: say so to whoever started you, and its owner mends it in one of its own.
+- Pages cancels a build when a newer one starts. With merges minutes apart no build finishes until they pause, and one
+  that does can report `error`: a card waits for a deployment that reports success *and* holds its merge.
+- `G.go` stands a body on the land, not on a floor over it: on a bridge's deck, set `y` after it (Session 3425).
+- A blow's hit-stop makes one step a twentieth of the next. The cloak scaled each point's speed by that ratio, and a
+  thrown body's cloak went to NaN and drew as a band across the screen; a point is now held within its length of the
+  shoulder (`actors/cape.js`; Session 3420). Anything that divides by the last step must bound what it gets.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build
