@@ -150,7 +150,7 @@ export function buildShrine(scene) {
 
   const mesh = M.mesh('shrine'); scene.add(mesh);
   const [cx, cz] = W(0, 0.9);
-  return { mesh, gy, top: gy + top, chest: { id: P.id, x: cx, z: cz, yaw: yaw + Math.PI, loot: P.loot.map((q) => [...q]), gold: P.gold } };
+  return { mesh, gy, top: gy + top, chest: { id: P.id, x: cx, z: cz, yaw: yaw + Math.PI, reach: P.reach } };
 }
 
 /* By night the shrine's foot is kept (a first guess, and the builder's own: wraiths by night and nothing by day). Whether
