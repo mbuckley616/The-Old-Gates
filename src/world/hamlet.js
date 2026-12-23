@@ -19,7 +19,7 @@ const sheer = (t) => HULL.rim + HULL.rise * Math.pow(Math.abs(t), 3.5) * (t < 0 
 const keel = (t) => HULL.keel + (sheer(t) - HULL.keel) * Math.pow(Math.abs(t), 7);
 
 /* a thin line from a to b (a rope, a spar): two strips crossed along it */
-function line(M, a, b, r) {
+export function line(M, a, b, r) {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1; d[0] /= l; d[1] /= l; d[2] /= l;
   let u = [-d[2], 0, d[0]]; const ul = Math.hypot(u[0], u[2]); u = ul < 0.2 ? [1, 0, 0] : [u[0] / ul, 0, u[2] / ul];
   const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];   /* square to the line and to u */
