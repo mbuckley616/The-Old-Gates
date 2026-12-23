@@ -11,7 +11,7 @@
 //   the jetty      a chest on a staging slung between the piles under the boards, awash: found and opened swimming
 //   a roof         a chest on a thatcher's staging at the ridge of the cottage nearest the shore; its thatch can be
 //                  stood on, and two crates behind it are the way up for one with no powers
-// Where each stands, how tall and what its chest holds are first guesses. Nothing here is named in the game, nobody
+// Where each stands and how tall are first guesses; what each chest holds is the rule's (`reach`, game/loot.js). Nothing here is named in the game, nobody
 // speaks of it, and the vale's land is as it was: everything stands on it, or on the sea's bed.
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
@@ -28,7 +28,7 @@ const WOOD = 0x6a4c32, WOODD = 0x3e2c1e, ROPE = 0x8a7a58;
    higher than the last, the first over the shelf's flat (`shelf` over the water) and the last a pull under the core's
    top. It stands on the shoal there, 2.6 m of water, and 28 m and more from where either boat sails (BOATS) */
 export const SKERRY = { id: 'skerry', x: 411, z: 336, face: 2.92, ring: 4.7, steps: 7, turn: 0.8, rise: 1.7, shelf: 0.6, core: 3.1, hx: 1.75, hz: 1.5,
-  loot: [['iron_gauntlets', 1], ['tonic', 1]], gold: 60 };
+  reach: 2 };
 export const skerryTop = (S = SKERRY) => S.shelf + (S.steps + 1) * S.rise;
 /* the larger boat at the jetty, as world/hamlet.js lays it, and where its mast stands */
 export function mastAt() {
@@ -165,7 +165,7 @@ function skerry(M, R, chests) {
   M.at(0, 0, 0);
   /* the chest in the middle of the top, its front to the side the climb comes up on */
   const [cx, cz] = out(S.face + S.steps * S.turn + Math.PI, 0.5);
-  chests.push({ id: S.id, x: cx, z: cz, yaw: Math.atan2(Math.cos(S.face + S.steps * S.turn), Math.sin(S.face + S.steps * S.turn)), loot: S.loot.map((q) => [...q]), gold: S.gold });
+  chests.push({ id: S.id, x: cx, z: cz, yaw: Math.atan2(Math.cos(S.face + S.steps * S.turn), Math.sin(S.face + S.steps * S.turn)), reach: S.reach });
 }
 
 /* the lookout's tub at the mast's head: a round floor of boards with a low rim of staves, the mast up through its
@@ -182,7 +182,7 @@ function nest(M, R, chests) {
   M.ink(ROPE, 0, 0.05); for (const a of [0.8, 2.4, 3.9, 5.5]) line(M, [Math.cos(a) * r * 0.95, y - 0.1, mz + Math.sin(a) * r * 0.95], [0, y - 1.3, mz], 0.012);
   Z.floor(B.wx, B.wz, r, r, B.yaw, y);
   const lz = mz + 0.45;
-  chests.push({ id: 'mast', small: true, x: B.x + lz * Math.sin(B.yaw), z: B.z + lz * Math.cos(B.yaw), yaw: B.yaw + Math.PI, loot: [['arrows', 1]], gold: 14 });
+  chests.push({ id: 'mast', small: true, x: B.x + lz * Math.sin(B.yaw), z: B.z + lz * Math.cos(B.yaw), yaw: B.yaw + Math.PI, reach: 3 });
 }
 
 /* under the jetty, between two pairs of its piles where the water is over a head: two timbers slung under the boards
@@ -194,13 +194,13 @@ function under(M, R, chests) {
   for (const s of [-1, 1]) M.box(s * 0.55, y, 0, 0.07, 0.07, 1.62);
   for (let i = -2; i <= 2; i++) M.ink(R.pick([0x4a3a2a, 0x433426, 0x54422e]), SURF.wood, 0.1).box(0, y + 0.09, i * 0.2, 0.7, 0.022, 0.09, R.range(-0.03, 0.03));
   M.ink(ROPE, 0, 0.05); for (const s of [-1, 1]) for (const e of [-1, 1]) line(M, [s * 0.55, y, e * 1.5], [s * (J.hw - 0.15), J.top - 0.25, e * 1.5], 0.014);
-  chests.push({ id: 'jetty', x, z, yaw: 0, up: y + 0.11 - J.top, loot: [['tonic', 1]], gold: 28 });
+  chests.push({ id: 'jetty', x, z, yaw: 0, up: y + 0.11 - J.top, reach: 1 });
 }
 
 /* in the net shed, in the corner by its shoreward posts */
 function shed(chests) {
   const s = HAMLET.shed, lx = -1.5, lz = -0.9;
-  chests.push({ id: 'netshed', x: s.x + lx * Math.cos(s.yaw) + lz * Math.sin(s.yaw), z: s.z - lx * Math.sin(s.yaw) + lz * Math.cos(s.yaw), yaw: s.yaw, loot: [['draught', 1]], gold: 10 });
+  chests.push({ id: 'netshed', x: s.x + lx * Math.cos(s.yaw) + lz * Math.sin(s.yaw), z: s.z - lx * Math.sin(s.yaw) + lz * Math.cos(s.yaw), yaw: s.yaw, reach: 0 });
 }
 
 /* A roof to stand on. A shut cottage is one solid from the ground up for ever (world/build.js, `house`), so a body
@@ -223,7 +223,7 @@ function roof(M, R, chests) {
   M.at(h.x, 0, h.z, h.yaw).ink(WOODD, SURF.wood, 0.08);
   for (const e of [-0.6, 0.6]) M.box(sx + e, sy - 0.07, 0, 0.05, 0.05, 0.75);
   for (let i = -2; i <= 2; i++) M.ink(R.pick([0x7a6248, 0x6e5840, 0x846a4e]), SURF.wood, 0.1).box(sx, sy - 0.01, i * 0.26, 0.8, 0.02, 0.12, R.range(-0.02, 0.02));
-  { const [x, z] = W(sx, 0); Z.floor(x, z, 0.8, 0.66, h.yaw, sy + 0.01); chests.push({ id: 'roof', x, z, yaw: h.yaw + Math.PI, loot: [['draught', 1], ['arrows', 1]], gold: 22 }); }
+  { const [x, z] = W(sx, 0); Z.floor(x, z, 0.8, 0.66, h.yaw, sy + 0.01); chests.push({ id: 'roof', x, z, yaw: h.yaw + Math.PI, reach: 1 }); }
   /* the crates behind it */
   /* (the eaves are 2.8 m over the ground here: from one crate 1.2 m tall the pull was to be had only at the very top
      of a jump, so the taller is two, one on the other, 1.6 m, and the lesser beside it is the step up to that) */
