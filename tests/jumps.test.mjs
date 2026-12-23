@@ -752,7 +752,7 @@ try {
      the jump's world puts it in the wolves' den. Asleep it is offered as a chest is and harms nobody who stands beside
      it; opened it wakes where it stood; beaten it throws what it held and the world's row remembers it by place, so
      it is not there when everyone is back at their posts. The game's own chests are as many as they were */
-  const wild = await page.evaluate(async () => {
+  const lairs = await page.evaluate(async () => {
     const Mi = await import('/src/game/mimics.js'), St = await import('/src/game/state.js'), Fo = await import('/src/actors/foes.js'), dt = 1 / 60, was = G.noDraw, out = {}; G.noDraw = true;
     const all = Mi.HAUNTS.map((h) => h.id); let ok = true, ones = 0; for (let s = 0; s < 400; s++) { const m = Mi.mimicsIn(s); if (m.length < 1 || m.length > 2 || m.join() !== Mi.mimicsIn(s).join() || !m.every((id) => all.includes(id))) ok = false; if (m.length === 1) ones++; }
     out.roll = ok && ones > 120 && ones < 280; out.places = all.length;
@@ -766,7 +766,7 @@ try {
     out.chests = G.chests.length === n; out.errs = G.errs.length - errs; G.noDraw = was; return out;
   });
   t.check('a mimic in the world: one or two of the four places hold one, by the world’s number; in the jump’s world it is in the wolves’ den, five metres from you as the den’s own chest is; it is offered as a chest and harms nobody who only stands by it; opened it wakes; beaten it throws what it held where it can be picked up, the world remembers it and it does not come back; and the game’s chests are as many as before',
-    wild.roll && wild.places === 4 && wild.world === 'den' && wild.level && wild.both === '5,5' && wild.asleep && wild.offer === 'lair:Open the chest' && wild.woke && wild.lying && wild.left === 0 && wild.kept && wild.gone && wild.chests && wild.errs === 0, JSON.stringify(wild));
+    lairs.roll && lairs.places === 4 && lairs.world === 'den' && lairs.level && lairs.both === '5,5' && lairs.asleep && lairs.offer === 'lair:Open the chest' && lairs.woke && lairs.lying && lairs.left === 0 && lairs.kept && lairs.gone && lairs.chests && lairs.errs === 0, JSON.stringify(lairs));
   /* the cave behind that fall (Session 3387): a pocket under the land (a pit with a `top`), so the rules it leans on are
      checked from both sides: one in the pool swims in through the mouth and walks to the chest, and is held by the
      cave's walls and roof; one on the shelf thirty metres over it stands on the land as before */
