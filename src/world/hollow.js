@@ -15,6 +15,7 @@ import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { rng, fbm } from '../core/util.js';
+import { under } from './under.js';   /* what is heard inside (Session 3404, follow-up), on a line of its own */
 
 /* Where it is, and its middle line from the mouth inward: [x, z off the mouth (+ east, + south), half width at the floor,
    height over the floor]. The mouth looks due south, down the slope to the bay. `thick` is the rock outside the walls,
@@ -76,6 +77,16 @@ export function hollowPaint(g, { X, Z, stroke, disc }) {
 export function buildHollow(scene, out) {
   const Zn = Zones.vale, H = (x, z) => Land.heightAt(x, z);
   const M = new Mesher(3391), R = rng('hollow'), L = hollowLine(), n = L.length, END = L[n - 1].s, A = 18, Z0 = HOLLOW.z, MX = HOLLOW.x;
+  /* what is heard in it (world/under.js; Session 3404, follow-up): a cave, from the mouth's plane in, on its own floor
+     (`inCave`, a little wider) and under its own roof. The open air is gone three metres up the way in; on the crag
+     overhead, and under the brow before the mouth, you are in the open */
+  { const xs = L.map((q) => q.x), zs = L.map((q) => q.z), m = 7;
+    under({ id: 'hollow', zone: 'vale', kind: 'cave', size: END, box: [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...zs) - m, Z0],
+      at(x, y, z) {
+        if (!inCave(L, x, z, 1.05)) return null;
+        const { q } = near(L, x, z); if (y > Land.heightAt(q.x, q.z) + q.h + 0.3) return null;
+        const t = Math.max(0, Math.min(1, q.s / 3)); return { k: t * t * (3 - 2 * t) };
+      } }); }
   const nz = (x, y, z, f, sd) => fbm(x * f + y * 0.37 * f, z * f - y * 0.41 * f, 3, sd);
   /* how much of the day reaches a point so far in: full at the mouth, about a seventh in the chamber, round the bend */
   const day = (s) => 0.5 + 0.5 * Math.exp(-s / 7);
