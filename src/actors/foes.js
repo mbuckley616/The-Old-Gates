@@ -8,6 +8,7 @@ import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
 import { Shroud } from './cape.js';
+import { DUELIST, duelistRow } from './duelist.js';
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -401,6 +402,8 @@ const KINDS = {
   alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, nose: 0.97, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
   bandit: { hp: 52, power: 9, posture: 45, armor: 0.1, walk: 1.5, run: 4.3, fight: 2.2, hurry: 4.3, turn: 7, sight: 17, leash: 46, keep: 2.6, gap: [0.9, 2.0], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [4, 14], loot: [['bread', 0.3], ['draught', 0.12]], idle: 'wander', name: 'Outlaw' },
   chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, hurry: 4.1, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
+  /* the duelist (Session 3401): its row, its blows and its mind are actors/duelist.js. Made only where the jump-in `duelist` sets its flag */
+  duelist: DUELIST,
   // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. It has
   // no answer up close, which is the way to kill it
   archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3]], idle: 'wander', name: 'Outlaw Archer' },
@@ -499,6 +502,8 @@ export class Foe extends Actor {
       if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002);
     }
     if (o.kind === 'wraith') this.shroud = new Shroud(this.rig, { glow: 0x0b0c0f });
+    /* a kind with a mind of its own (actors/duelist.js) is handed the body once, here, and the one way a foe finds its mark */
+    if (k.mind) k.mind(this, targetOf);
     this.rig.root.visible = false; G.scene.add(this.rig.root); if (this.shroud) { this.shroud.mesh.visible = false; G.scene.add(this.shroud.mesh); }
     if (this.route) { this.roam(); this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; }
   }
@@ -832,6 +837,8 @@ function table() {
      (`unique`), so that one who dies there wakes to the rooms they cleared. The first kneels beyond the low wall; the
      other two are let in when it has fallen, and come down the last stair together (game/play.js) */
   CRYPT.dead.forEach((q, i) => { if (!i || S.w.dead['crypt:0']) T.push({ id: 'crypt:' + i, kind: 'dead', zone: 'crypt', x: q[0], z: q[1], yaw: Math.PI, hp: 31, power: 5.5, unique: true }); });
+  /* the duelist, on its jump-in alone until Michael has fought it and said where it lives (Session 3401) */
+  if (flag('duelist')) T.push(duelistRow());
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
