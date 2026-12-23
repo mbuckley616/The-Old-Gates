@@ -154,6 +154,6 @@ export function buildStones(g) {
   const mesh = M.mesh('stones'); g.add(mesh);
   const st = new Stones(mesh, piers);
   const [cx, cz] = local(C, 0.75, -S.len / 2 + S.wall + 0.75);
-  st.chest = { id: 'stones', x: cx, z: cz, yaw: C.yaw + Math.PI, loot: [['iron_gauntlets', 1], ['tonic', 2]], gold: 70 };
+  st.chest = { id: 'stones', x: cx, z: cz, yaw: C.yaw + Math.PI, reach: 3 };   /* only a power reaches it: filled by the rule (game/loot.js) */
   return st;
 }
