@@ -454,12 +454,16 @@ export const MOVES = {
    one held to the full (2.94), and it lands 0.6 s after the jump where the held blow lands in 0.37; the leap's sits
    between the held blow and the fall's (2.2), since a run carries it to its mark. Every number is a first guess. The
    poses are stand-ins, the ground blows' own keys: [bodies] owes each its own */
-export const AIR = { off: 6, after: 0.15, fall: { dmg: 1.7, post: 1.8, stam: 4, rest: 0.14, lead: 0.08 }, leap: { dmg: 1.1, post: 1.1, stam: 3, rest: 0.1, least: 5, seek: 6 } };
+export const AIR = { off: 6, after: 0.15, fall: { dmg: 1.7, post: 1.8, stam: 4, rest: 0.14, lead: 0.08 }, leap: { dmg: 1.1, post: 1.1, stam: 3, rest: 0.1, least: 5, seek: 6, more: 1.3 } };
+/* a move's keys made larger by `k`: the hand higher where it is over the head, and more lean and crouch. A stand-in until the blow has keys of its own ([bodies], 1.5) */
+const more = (keys, k) => keys.map((q) => { const c = q.slice(); if (c.length > 9) { if (c[2] > 1.5) c[2] = 1.5 + (c[2] - 1.5) * k; c[8] *= k; c[9] *= k; } return c; });
 function airBlows(third, moving, held) {
   const b = MOVES[third], m = MOVES[moving], h = MOVES[held], F = AIR.fall, L = AIR.leap, r2 = (v) => Math.round(v * 100) / 100;
   const fall = { ...b, air: 'fall', fall: r2(b.hit[0] - F.lead), dmg: r2(b.dmg * F.dmg), post: r2(b.post * F.post), stam: b.stam + F.stam, chain: r2(b.chain + F.rest), dur: r2(b.dur + F.rest), big: true, sfx: 'swing_heavy' };
-  /* the held blow's keys, stopped where a held blow waits (`hold`); the breath it costs is still the sprint blow's and `stam` more */
-  const leap = { ...h, air: 'leap', fall: h.hold, dmg: r2(h.dmg * L.dmg), post: r2(h.post * L.post), stam: m.stam + L.stam, chain: r2(h.chain + L.rest), dur: r2(h.dur + L.rest) };
+  /* the fall's own blow, overhead, a little larger (`more`), and worth what it was: the held blow's harm and footing by `dmg` and `post`, for the
+     sprint blow's breath and `stam` more. (Session 3432; his answer of 23 Dec 2026 on 3373's, which was the held blow's keys, a cut from the side:
+     "It should be the same animation as the regular jump attack, maybe slightly more exaggerated - an overhead swing, not a side swipe.") */
+  const leap = { ...fall, keys: more(b.keys, L.more), air: 'leap', dmg: r2(h.dmg * L.dmg), post: r2(h.post * L.post), stam: m.stam + L.stam, chain: r2(b.chain + L.rest), dur: r2(b.dur + L.rest) };
   for (const d of [fall, leap]) for (const k of ['lunge', 'heavyAt', 'told', 'light', 'third', 'hold']) delete d[k];
   MOVES[third + '_fall'] = fall; MOVES[held + '_leap'] = leap;
 }
