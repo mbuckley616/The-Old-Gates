@@ -22,7 +22,8 @@ attribute vec4 aA; attribute vec4 aB;
 uniform vec4 uCol;      // the column: x, z, radius, height
 uniform float uPx;      // 2 / the picture's height in pixels
 varying float vA; varying vec2 vUV; varying float vKind; varying vec3 vTint; varying vec3 vW;
-float ground(vec2 xz){ return texture2D(heightTex, landUV(xz)).r; }
+uniform float uFloor;   // where the column begins, if that is over the ground (floor, in LIFTS): the top of the sea, or of a rock
+float ground(vec2 xz){ return max(texture2D(heightTex, landUV(xz)).r, uFloor); }
 // a streak: aA = angle, share of the radius, phase, pace up (m/s); aB = length (m), width (m), twist (rad/m), strength
 vec3 streak(float s, out float h){
   float head = fract(aA.z + uTime * aA.w / (uCol.w + aB.x)) * (uCol.w + aB.x);
@@ -129,7 +130,7 @@ export function buildDraft(l, n = 0) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(A, 4)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 4)); g.setIndex(idx);
-  const u = { ...U, uCol: { value: new THREE.Vector4(l.x, l.z, l.r, l.tall) }, uPx: { value: 2 / 720 }, uLit: { value: new THREE.Color(1, 1, 1) } };
+  const u = { ...U, uCol: { value: new THREE.Vector4(l.x, l.z, l.r, l.tall) }, uFloor: { value: l.floor === undefined ? -1e9 : l.floor }, uPx: { value: 2 / 720 }, uLit: { value: new THREE.Color(1, 1, 1) } };
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.matrixAutoUpdate = false; mesh.name = 'updraft:' + l.id;
   mesh.userData.u = u;

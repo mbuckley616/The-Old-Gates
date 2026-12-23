@@ -60,7 +60,7 @@ export const PACKS = [
   { id: 'southbrook', kind: 'boar', n: 2, route: [[210, 863], [224, 794], [167, 777]] },
   // the open farmland
   { id: 'farwest', kind: 'boar', n: 2, route: [[-607, 428], [-631, 350]] },
-  { id: 'scarpfoot', kind: 'boar', n: 3, route: [[491, 68], [600, 77], [526, 37]] },
+  { id: 'scarpfoot', kind: 'boar', n: 3, route: [[600, 140], [667, 109], [618, 94]] },   // east of the scarp's rising air and its crag (Session 3395), which came to stand where this round was first laid
   { id: 'oldboar', kind: 'boar', n: 1, route: [[-731, 161], [-747, 224]] },
   { id: 'midfields', kind: 'boar', n: 3, route: [[-412, 92], [-420, 42], [-367, 100], [-381, 169]] },
   { id: 'lowfields', kind: 'boar', n: 2, route: [[-246, 538]] },

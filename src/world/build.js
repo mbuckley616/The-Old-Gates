@@ -11,6 +11,7 @@ import { buildHarbour } from './harbour.js';
 import { buildWreck } from './wreck.js';
 import { buildShrine } from './shrine.js';
 import { buildBarrow } from './barrow.js';
+import { buildStack } from './updraft.js';
 import { buildStones } from './stones.js';
 import { buildHollow } from './hollow.js';
 import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot, TALL, tallRoute, tallAt } from './layout.js';
@@ -1967,12 +1968,20 @@ function tall(scene) {
       }
     }
   }
+  /* a tuft is a clump of thin blades in the land's own greens (`grassTint`, render/shared.js, written as sRGB), each
+     narrowing to a point and bent outward at its middle, dark at the root (Session 3402: it was four broad cards a
+     tuft, a lime brighter than any grass in the vale, the critic's of 22 Dec at `tall-top`) */
+  const greens = [0x3c542e, 0x445a2c, 0x4a5c30, 0x4f5e33, 0x56603a, 0x69653f];
   const tuft = (x, y, z, s) => {
-    const blades = s > 0.3 ? 4 : 3, col = Q.pick([0x5f7a2e, 0x6f8a36, 0x4f6a28, 0x7f8a3e, 0x4a6230]);
+    const blades = 10 + Math.floor(s * 22), base = Q.pick(greens);
     for (let i = 0; i < blades; i++) {
-      const r = i * Math.PI / blades + Q.range(0, 0.5), c = Math.cos(r) * s * 0.5, d = Math.sin(r) * s * 0.5, h = s * Q.range(0.8, 1.3), lean = Q.range(-0.15, 0.15) * s;
-      const A = [x + c, y, z + d], B = [x - c, y, z - d], C = [x - c * 1.4 + lean, y + h, z - d * 1.4], D = [x + c * 1.4 + lean, y + h, z + d * 1.4];
-      M.ink(col, SURF.plain, 0.25).quad(A, B, C, D, 0.6, 0.6, 1.1, 1.1, 0, 0, 0.35, 0.35).quad(B, A, D, C, 0.55, 0.55, 1, 1, 0, 0, 0.35, 0.35);
+      const r = Q.range(0, Math.PI * 2), ox = Math.cos(r), oz = Math.sin(r), px = -oz, pz = ox, at = Q.range(0, 0.22) * s;
+      const h = s * Q.range(0.6, 1.25), out = Q.range(0.1, 0.35) * h, w = Q.range(0.016, 0.028), bx = x + ox * at, bz = z + oz * at;
+      const P = (k, wk) => [bx + ox * out * k * k + px * wk, y + h * (k - 0.12 * k * k), bz + oz * out * k * k + pz * wk];
+      const a = P(0, w), b = P(0, -w), c = P(0.55, -w * 0.6), d = P(0.55, w * 0.6), t1 = P(1, 0.002), t2 = P(1, -0.002);
+      M.ink(Q() < 0.3 ? Q.pick(greens) : base, SURF.plain, 0.18);
+      M.quad(a, b, c, d, 0.5, 0.5, 0.8, 0.8, 0, 0, 0.15, 0.15).quad(b, a, d, c, 0.5, 0.5, 0.8, 0.8, 0, 0, 0.15, 0.15);
+      M.quad(d, c, t2, t1, 0.8, 0.8, 0.95, 0.95, 0.15, 0.15, 0.35, 0.35).quad(c, d, t1, t2, 0.8, 0.8, 0.95, 0.95, 0.15, 0.15, 0.35, 0.35);
     }
   };
   for (const p of route) {
@@ -1996,7 +2005,7 @@ function pass(g) {
 }
 export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
-  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); buildHollow(g, out); falls(g); rockfall(g); for (const t of TORS) tor(g, t); buildAqueduct(g, out); pass(g); tall(g); out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); buildWreck(g, out); out.boats = buildHamlet(g, house); out.chests.push(...buildHarbour(g)); buildFarmstead(g, out);   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
+  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); buildHollow(g, out); falls(g); rockfall(g); for (const t of TORS) tor(g, t); buildAqueduct(g, out); pass(g); tall(g); out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); out.stack = buildStack(g, Z, Land); /* the sea stack the rising air takes you to (world/updraft.js; Session 3395); its chest is added last, below */ buildWreck(g, out); out.boats = buildHamlet(g, house); out.chests.push(...buildHarbour(g)); buildFarmstead(g, out);   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
   out.stones = buildStones(g); out.chests.push(out.stones.chest);   /* the sinking stones on An Dearg, and the chest on their crag (world/stones.js; Session 3390) */
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
@@ -2010,5 +2019,6 @@ export function buildVale(scene) {
   out.chests.push({ id: 'crypt', x: 10.5, z: 557.5, yaw: -0.6, reach: 0 });
   out.chests.push(...buildCryptClimb(g).chests);   /* the broken walk on the hill's east brow (world/cryptclimb.js; Session 3392) */
   out.chests.push({ id: 'falls', x: -128, z: -425.7, yaw: Math.PI, reach: 1 });
+  out.chests.push(out.stack.chest);   /* the sea stack's, after the rest: a chest is filled in this order and no two hold the same (game/loot.js), so a new one goes last and changes none before it */
   return out;
 }

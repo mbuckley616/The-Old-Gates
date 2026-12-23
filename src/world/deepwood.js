@@ -12,6 +12,7 @@ import { Mesher, SURF } from './kit.js';
 import * as Pass from './pass.js';
 import { fallsMaterial } from './cascade.js';
 import { buildCave, caveHole, caveChest, caveWet } from './fallscave.js';
+import { buildRocks, woodClear } from './updraft.js';
 import { buildLookout, bare as lookoutBare, swept as lookoutSwept, paint as lookoutPaint, FOES as LOOKOUT_FOES } from './lookout.js';
 import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.js';
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
@@ -280,6 +281,7 @@ function forest(x, z) {
   { const m = mereAt(x), w = m > 0 ? deargHalf(x, z, m) + 1 : DEARG_W.wide * 1.3; f *= smooth(w + 4, w + 11, deargAt(x, z).e); if (m > 0) f *= 1 - smooth(30, 17, Math.hypot(x - MERE.camp.x, z - MERE.camp.z)); }   // nothing grows in An Dearg or on its gravel
   f *= campClear(x, z);                                                              // nor on the lookout, the wallow or the den (world/woodcamps.js; Session 3402)
   f *= 1 - brookBare(x, z);                                                          // nor in the brook, its gorge or on the ledge
+  f *= woodClear(x, z);                                                              // nor through the spur and the crag, or in the first column's ring (world/updraft.js; Session 3395)
   f *= 1 - lookoutBare(x, z);                                                        // nor under the hunters' lookout, whose own trees are built (world/lookout.js; Session 3403)
   f = Math.min(1, Math.max(0, f));
   return join > 0 ? lerp(f, VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h), join) : f;
@@ -305,6 +307,7 @@ function build(g, zone) {
   buildClimb(M, zone, FALL);                 // the climb up the bowl's east wall to the shelf (world/climb.js; Session 3393)
   buildBridge(M, zone, ROADS.main, deargAt);   // Droichead's bridge, where the road meets An Dearg (world/droichead.js; Session 3393)
   const fires = []; buildMere(M, zone, boulder, rockLevel(), fires);   // the broad water's stack and camp (world/mere.js; Session 3386)
+  const up = buildRocks(zone, heightAt); g.add(up.mesh);   // the spur and the crag the rising air takes you to (world/updraft.js; Session 3395)
   const lookout = buildLookout(g, zone);   // the hunters' lookout in the close wood (world/lookout.js; Session 3403)
   buildCamps(M, zone, boulder, fires);   // the lookout, the wallow and the den (world/woodcamps.js; Session 3402)
   g.add(M.mesh('deepwood:waystone'));
@@ -312,12 +315,13 @@ function build(g, zone) {
   const smokes = [];
   g.add(cascade(smokes));
   FallsHint.build(g);   /* a dipper through the fall, and the noon sun in the cave's mouth (world/fallshint.js; Session 3404) */
-  return { smokes, fires, chests: [...MERE_CHESTS, ...lookout.chests, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, reach: 0 },
+  return { smokes, fires, updraft: up, chests: [...MERE_CHESTS, ...lookout.chests, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, reach: 0 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
     { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, reach: 1 },
     /* at the back of the cave behind the fall (Session 3387): a hard one to come to (`reach`, game/loot.js). `up` takes it down from
        the land over the cave, where a chest is stood, to the cave's own floor */
-    { id: 'dw-cave', x: cc.x, z: cc.z, yaw: cc.yaw, up: cc.y - zone.groundAt(cc.x, cc.z, 1e9), reach: 2 }] };
+    { id: 'dw-cave', x: cc.x, z: cc.z, yaw: cc.yaw, up: cc.y - zone.groundAt(cc.x, cc.z, 1e9), reach: 2 },
+    up.chest] };   /* the crag's, last: filled after the rest, so it changes none of them (game/loot.js) */
 }
 /* the brook's fall (Session 3341): it leaves the lip at a walking pace and drops free, a sheet and four strands spreading
    as they fall, past the front of the shelf and into the pool; foam where it lands, and spray. In the look of the vale's
