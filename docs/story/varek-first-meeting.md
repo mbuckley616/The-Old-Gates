@@ -1,5 +1,10 @@
 # The first time Varek speaks with you
 
+**Where it stands (23 Dec 2026).** His answer to the card: "Honestly I need these to be made into jump ins. I am
+between A and B. I also really want to see Varek in the flesh." So C is set down, and A and B each play from a link
+(jump-ins `varek-a` and `varek-b`; Session 3431), with Varek drawn (Session 3430). The pick between A and B is still
+his, on the card "Varek's first talk, A or B". What session 9 added is at the foot of this page.
+
 **A proposal. Not approved.** The writers' room, session 8, 22 Dec 2026, on his own question of that day: the first
 time Varek speaks with you face to face, what does he say, and what may you answer? The argument is in
 [the minutes](sessions/008-minutes.md). All three writers ended on the same scene and the same question; they
@@ -57,3 +62,48 @@ Her own wish was B's man holding A's page, with no asking leave; no writer hande
 - **C lets a player who skipped the opening want "to know where I go when I die"**, which is not one of his four
   answers.
 - **B ends on his own old line** ("Aldred would have liked you…"), unchanged. The newcomer would cut it.
+
+## Added in session 9 (23 Dec 2026): lines that were owed. All drafts.
+Session 3431, which put A and B on their links, found lines the drafts had not written. They are kept here and not
+yet in the drafts' files: the game's `jumps` suite reads those files, and this lane's pull requests run no suite.
+
+### A's notes: the ten outcomes that had no line (Derek)
+Draft A ends in fifteen outcomes and had a line for five.
+
+| The outcome | The note where you wake |
+|---|---|
+| Wanted to go home, and said yes | [number]. Got home. Keeps leaving it. |
+| Wanted breakfast, and said no | [number]. Still no breakfast. It shows. |
+| Wanted to pay a debt, and said yes | [number]. Debt paid. Owes me ink now. |
+| Wanted to pay a debt, and said no | [number]. Debt still owed. So is mine. |
+| Wanted to know who put them here, and said yes | [number]. Knows who. I still don’t. |
+| Wanted to know who put them here, and said no | [number]. Still doesn’t know who. Nor do I. |
+| Asked late (skipped the opening): to go home | [number]. Wants home. This isn’t it. |
+| Asked late: to pay a debt | [number]. Wants a debt paid. Not like this. |
+| Asked late: to know who put them here | [number]. Wants a name. Wrong place to look. |
+| Asked late: breakfast | [number]. Wants breakfast. Was holding a bowl. |
+
+Derek: if four asked-late lines are too many, one can stand for all: "[number]. Asked late. Still no answer." And
+one who has never died gets no page at the table, since the number would be 0 and he has just said "When you do,
+I’ll leave a note where you wake."
+
+### B's page (Edmund)
+The number alone, in his hand. "In B what you told him is answered by whether he is standing there, and he has
+promised 'I won’t speak to you there'; a written line would be him speaking, and would make B into A with a man
+added."
+
+### His note on A's greeting, and three other wordings (Derek)
+The line: "Good morning, [your name]. / It’s evening, I know. I said it to you once and I don’t like to change a
+greeting." His note (23 Dec): "I don't understand what we're after here. Him saying 'good morning' while it's still
+evening? All because he doesn't like to change a greeting? That doesn't make sense to me." It was meant to call
+back the voice's first words at the start of the game ("Another one. Good morning."). Derek: "Michael is right: the
+joke leaned on a line the player heard hours ago and gave them no way back to it."
+
+1. **Keeps the callback and says what it is.** "Good morning, [your name]. / Those were my first words to you, the
+   day you woke. I thought you should see who said them."
+2. **Drops it.** "Good evening, [your name]. / We’ve spoken once. You couldn’t see me then."
+3. **Calls back the other half.** "Good evening, [your name]. / Last time I said “another one”. I’ve learned the
+   name since."
+
+The room's lean is 2: nothing to puzzle over, and it still says they have met. His to choose or reword on the
+*Dialog* tab; the line in the draft stands as it was until then.
