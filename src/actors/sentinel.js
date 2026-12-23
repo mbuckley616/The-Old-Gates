@@ -2,24 +2,30 @@
 // The Clearing Light (a draft name): what Light's gate makes to keep itself (Session 3399; Michael, 23 Dec 2026: "More
 // unique enemies, akin in difficulty and challenge to the Warden ... interesting attack patterns"). A Solas gate is
 // where the dead are burned out of the world (docs/lore_canon.md, 9a), and the dead that walk its nave are the ones it
-// did not clear. This is the thing that does the clearing: not a person and not a beast, a lamp the gate has put
-// together out of what it had, which is light and the bones of those it burned. After OG-073's Solas row (the halo of
-// rays behind the catastrophic form) and OG-088's gate-born (the Hollow's ring).
+// did not clear. This is the thing that does the clearing: what the gate has put together out of what it had, which is
+// light and the bones of those it burned. After OG-088's gate-born (the Hollow: a thin figure under a halo-ring) and
+// OG-073's Solas row (the skeleton with a halo of rays behind it).
 //
-// The body: a seed of white-gold light in a cage of six ribs, hung two metres up; about it three rings that turn each
-// on its own axis: a halo a metre across made of a spine bent into a circle, its processes standing out as rays; a band
-// of old bronze; and a small ring of bone whose teeth all point in at the light. Under it hangs a tail of vertebrae
-// that ends in a needle. It has no face, and the rings are how it speaks: each blow has a shape of them.
+// The body (drawn again in Session 3422; Michael, 23 Dec 2026: "the concept art had it with a wraith-like or skeletal
+// figure ... for a boss, I think I'd want it to have that humanoid"): a gaunt figure of bone over three metres tall,
+// hung in the air. A long skull with no mouth, a pit for each eye; arms too long by a third and hands of long
+// fingers; a ribcage split down the front, and in it the light, seen through the cleft and between the ribs (the
+// canon's rule for what a gate makes: a known shape built a little wrong, its glow at the seams). It has no legs:
+// under a bronze girdle its spine runs on down through a torn shroud to a gold needle. The three rings of the first
+// body are still its own and still how it speaks: the halo of a spine bent into a circle stands behind its skull, the
+// toothed ring turns about its chest and the bronze band about its waist. Each blow is now a thing the figure does,
+// and a shape of the rings with it.
 //
 // The fight is about where you stand and when (the session's brief). It keeps eleven to fifteen metres off and
-//   - throws a slow bright BOLT: the rings close into one eye turned on you for a second. Step aside, or guard it.
-//   - writes a BRAND on the floor under you, a ring or a line: the halo lies flat and the needle points down. The
+//   - throws a slow bright BOLT: its hands cup the light out of its chest and two rings close before it into an eye
+//     turned on you, for a second. Step aside, or guard it.
+//   - writes a BRAND on the floor under you, a ring or a line: one arm goes straight up, the halo lies flat over its skull, and the hand comes down. The
 //     mark fills for a second and then burns whoever stands in it. No guard stops it: move, or roll through.
-//   - BLINKS when you close: the rings fold in on the light for half a second, a thread of light runs to where it
+//   - BLINKS when you close: it crosses its arms and bows, the rings fold in on the light for half a second, a thread of light runs to where it
 //     will stand, and it is there, spent for a second with its rings slack. Run it down.
-//   - answers one who has closed while the blink is spent with a FLARE: the rings stack level and spin up, a ring
+//   - answers one who has closed while the blink is spent with a FLARE: its arms go out and rise, the rings stack level and spin up, a ring
 //     fills on the floor round it, and it burns. Step out and come back: it is slack for longer after.
-//   - answers one who stands still with a BEAM: the rings draw out into a barrel, a thread shows where the sweep
+//   - answers one who stands still with a BEAM: both arms thrust out, the rings draw out along them into a barrel, a thread shows where the sweep
 //     begins, and it comes across you. Guard it, roll through it, or be elsewhere. It is the longest opening after.
 // Under half its health the bolt is three and it blinks twice.
 // Every number a first guess. It is made only where the jump-in `sentinel` sets its flag (actors/foes.js).
@@ -73,7 +79,13 @@ export const MOVES = {
 };
 
 // ---- the body
+/* A figure, since Session 3422: the chest is the root and holds the light, and everything hangs from it. The arms are
+   built hanging straight down and the figure faces -z, its right hand at +x (actors/rig.js) */
+const SH = 0.27, ARM = 0.55, FORE = 0.53;
 const BONES = [['core', null, 0, CORE, 0], ['halo', 'core', 0, CORE, 0], ['mid', 'core', 0, CORE, 0], ['inner', 'core', 0, CORE, 0], ['cage', 'core', 0, CORE, 0],
+  ['neck', 'core', 0, CORE + 0.4, 0.07], ['head', 'neck', 0, CORE + 0.54, 0.04],
+  ['armR', 'core', SH, CORE + 0.33, 0.03], ['foreR', 'armR', SH, CORE + 0.33 - ARM, 0.03], ['handR', 'foreR', SH, CORE + 0.33 - ARM - FORE, 0.03],
+  ['armL', 'core', -SH, CORE + 0.33, 0.03], ['foreL', 'armL', -SH, CORE + 0.33 - ARM, 0.03], ['handL', 'foreL', -SH, CORE + 0.33 - ARM - FORE, 0.03],
   ['tail', 'core', 0, CORE - 0.5, 0], ['tail2', 'tail', 0, CORE - 0.83, 0], ['tail3', 'tail2', 0, CORE - 1.16, 0]];
 /* a ring in the plane across z, about the light: R its radius, r its section's, `deep` how much deeper than thick */
 function loop(B, R, r, n, m, col, w, deep = 1) {
@@ -81,13 +93,29 @@ function loop(B, R, r, n, m, col, w, deep = 1) {
   for (let i = 0; i < n; i++) { const a = i / n * TAU, ca = Math.cos(a), sa = Math.sin(a); for (let k = 0; k < m; k++) { const b = k / m * TAU, rr = R + Math.cos(b) * r; B.vert(ca * rr, CORE + sa * rr, Math.sin(b) * r * deep, typeof col === 'function' ? col(i) : col, w); } }
   for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const i1 = (i + 1) % n, k1 = (k + 1) % m, A = base + i * m + k, Bq = base + i1 * m + k, C = base + i * m + k1, D = base + i1 * m + k1; B.ind.push(A, Bq, C, Bq, D, C); }
 }
+/* a limb, a rib or a strip of cloth along a bent line: each point {p, r, r2, c, w}, its section turned to follow the
+   line. `up` is what the section's wide axis (r) lies across; r2, if given, is how thick it is the other way */
+function sweep(B, pts, o = {}) {
+  const seg = o.seg || 5, up = o.up || [0, 1, 0], base = B.pos.length / 3, n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)].p, b = pts[Math.min(n - 1, i + 1)].p, q = pts[i];
+    let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+    let ax = ty * up[2] - tz * up[1], ay = tz * up[0] - tx * up[2], az = tx * up[1] - ty * up[0], al = Math.hypot(ax, ay, az);
+    if (al < 0.05) { ax = 0; ay = tz; az = -ty; al = Math.hypot(ax, ay, az) || 1; }
+    ax /= al; ay /= al; az /= al;
+    const bx = ay * tz - az * ty, by = az * tx - ax * tz, bz = ax * ty - ay * tx, r1 = q.r, r2 = q.r2 === undefined ? q.r : q.r2;
+    for (let k = 0; k < seg; k++) { const th = k / seg * TAU, c = Math.cos(th) * r1, s = Math.sin(th) * r2; B.vert(q.p[0] + ax * c + bx * s, q.p[1] + ay * c + by * s, q.p[2] + az * c + bz * s, q.c, q.w); }
+  }
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const k1 = (k + 1) % seg, A = base + i * seg + k, Bq = base + (i + 1) * seg + k, C = base + i * seg + k1, D = base + (i + 1) * seg + k1; B.ind.push(A, Bq, C, Bq, D, C); }
+}
 /* what is built next is built lying out along +x from the light, and turned by `a` about z */
 const turned = (a) => { const c = Math.cos(a), s = Math.sin(a); return (x, y, z) => [x * c - y * s, CORE + x * s + y * c, z]; };
 export function buildSentinel() {
   const B = new Builder(BONES), bone = 0xd2c8ac, joint = 0x8d8266, pale = 0xece5cf, bronze = 0x6f5a2c, dark = 0x2e2613, gold = 0xc39b47;
-  const U = [0, 1, 0], V = [0, 0, 1];
+  const pit = 0x0d0a07, cloth = 0x4c4539, fold = 0x2f2a22, hem = 0x7d6a45;
+  const U = [0, 1, 0], V = [0, 0, 1], C = ['core', 1], K = ['cage', 1], N = ['neck', 1], H = ['head', 1];
   /* the halo: a spine bent into a ring, a knuckle of bone every fifteen degrees, and a ray out of every second one,
-     long and short by turns, each tipped in gold */
+     long and short by turns, each tipped in gold. It stands behind the skull */
   loop(B, 1.02, 0.036, 48, 6, bone, ['halo', 1]);
   for (let i = 0; i < 24; i++) {
     B.xf = turned(i / 24 * TAU);
@@ -95,23 +123,61 @@ export function buildSentinel() {
     if (i % 2 === 0) { const L = i % 4 ? 0.22 : 0.52; B.tube([{ p: [1.06, 0, 0], ru: 0.036, rv: 0.03, w: ['halo', 1], c: bone }, { p: [1.06 + L * 0.5, 0, 0], ru: 0.02, rv: 0.017, w: ['halo', 1], c: pale }, { p: [1.06 + L, 0, 0], ru: 0.003, rv: 0.003, w: ['halo', 1], c: gold }], { u: U, v: V, seg: 5 }); }
     else B.box([0.955, 0, 0], [0.03, 0.02, 0.014], pale, ['halo', 1]);
   }
-  /* the band: old bronze, deeper than it is thick, with a mark cut in it every so often */
+  /* the band: old bronze, deeper than it is thick, with a mark cut in it every so often. It turns about the waist */
   B.xf = null; loop(B, 0.78, 0.022, 40, 6, (i) => (i % 5 === 0 ? dark : bronze), ['mid', 1], 3.2);
   for (let i = 0; i < 16; i++) { B.xf = turned((i + 0.5) / 16 * TAU); B.box([0.805, 0, 0], [0.012, 0.022, 0.078], gold, ['mid', 1]); }
-  /* the small ring, and its teeth: eighteen, long and short, all pointing in at the light */
+  /* the small ring, and its teeth: eighteen, long and short, all pointing in at the light. It turns about the chest */
   B.xf = null; loop(B, 0.54, 0.03, 32, 6, bone, ['inner', 1]);
   for (let i = 0; i < 18; i++) { B.xf = turned(i / 18 * TAU); const L = i % 3 ? 0.1 : 0.17; B.tube([{ p: [0.53, 0, 0], ru: 0.026, rv: 0.022, w: ['inner', 1], c: joint }, { p: [0.53 - L * 0.5, 0, 0], ru: 0.017, rv: 0.014, w: ['inner', 1], c: pale }, { p: [0.53 - L, 0, 0], ru: 0.002, rv: 0.002, w: ['inner', 1], c: pale }], { u: U, v: V, seg: 5 }); }
   B.xf = null;
-  /* the cage: six ribs from a boss over the light to a boss under it, and a finial */
-  for (let k = 0; k < 6; k++) {
-    const ph = k / 6 * TAU, c = Math.cos(ph), s = Math.sin(ph), rib = [];
-    for (let i = 0; i <= 8; i++) { const t = i / 8, rad = 0.03 + 0.29 * Math.sin(Math.PI * t) ** 0.75; rib.push({ p: [c * rad, CORE + 0.43 * Math.cos(Math.PI * t), s * rad], ru: 0.019 + 0.008 * Math.sin(Math.PI * t), rv: 0.019 + 0.008 * Math.sin(Math.PI * t), w: ['cage', 1], c: i % 2 ? bone : joint }); }
-    B.tube(rib, { u: [1, 0, 0], v: [0, 0, 1], seg: 5 });
+  /* the spine, from the nape to where the tail takes it up: it bows back behind the light */
+  const sz = (y) => { const t = sat((y - (CORE - 0.5)) / 0.9); return 0.19 * Math.sin(Math.PI * t) ** 0.8 * (1 - 0.35 * t) + 0.07 * t; };
+  for (let i = 0; i < 11; i++) { const y = CORE - 0.44 + i * 0.082, z = sz(y), w = y > CORE + 0.36 ? N : C; B.ellipsoid([0, y, z], [0.05, 0.034, 0.046], i % 2 ? joint : bone, w, { ws: 7, hs: 4 }); B.box([0, y, z + 0.055], [0.011, 0.024, 0.03], pale, w); }
+  /* the ribs: eight pairs. The upper three meet in a short breastbone; the rest stop short of one another, wider
+     apart as they go down, and it is through that cleft and between them that the light is seen */
+  const RX = [0.15, 0.2, 0.232, 0.25, 0.252, 0.24, 0.215, 0.18], RZ = [0.13, 0.155, 0.17, 0.176, 0.176, 0.17, 0.16, 0.14], END = [0.97, 0.955, 0.94, 0.88, 0.83, 0.76, 0.66, 0.54];
+  for (let i = 0; i < 8; i++) for (const sg of [1, -1]) {
+    const y0 = CORE + 0.3 - i * 0.082, pts = [], n = 9, e = END[i] * Math.PI;
+    for (let j = 0; j <= n; j++) { const ph = 0.14 + (e - 0.14) * j / n, t = j / n; pts.push({ p: [sg * RX[i] * Math.sin(ph), y0 - 0.075 * (1 - Math.cos(ph)) / 2 + 0.03 * t * t * (i > 4 ? 1 : 0), 0.035 + RZ[i] * Math.cos(ph)], r: j === n ? 0.004 : 0.021 - 0.007 * t, r2: j === n ? 0.004 : 0.014 - 0.004 * t, c: j % 2 ? bone : j > 6 ? pale : joint, w: K }); }
+    sweep(B, pts, { seg: 5 });
   }
-  B.ellipsoid([0, CORE + 0.44, 0], [0.085, 0.06, 0.085], joint, ['cage', 1], { ws: 8, hs: 4 }); B.ellipsoid([0, CORE - 0.44, 0], [0.095, 0.075, 0.095], joint, ['cage', 1], { ws: 8, hs: 4 });
-  B.tube([{ p: [0, CORE + 0.46, 0], ru: 0.035, rv: 0.035, w: ['cage', 1], c: bone }, { p: [0, CORE + 0.62, 0], ru: 0.018, rv: 0.018, w: ['cage', 1], c: pale }, { p: [0, CORE + 0.8, 0], ru: 0.002, rv: 0.002, w: ['cage', 1], c: gold }], { u: [1, 0, 0], v: [0, 0, 1], seg: 5 });
-  /* the tail: nine vertebrae on a cord, smaller as they go down, and a gold needle the length of a forearm */
-  const tw = (y) => (y > CORE - 0.72 ? ['tail', 1] : y > CORE - 1.05 ? ['tail2', 1] : ['tail3', 1]);
+  sweep(B, [{ p: [0, CORE + 0.34, -0.085], r: 0.045, r2: 0.014, c: bone, w: K }, { p: [0, CORE + 0.22, -0.125], r: 0.034, r2: 0.014, c: joint, w: K }, { p: [0, CORE + 0.1, -0.14], r: 0.02, r2: 0.01, c: bone, w: K }, { p: [0, CORE + 0.03, -0.14], r: 0.003, r2: 0.003, c: pale, w: K }], { up: [0, 0, 1] });
+  /* a girdle of old bronze where the ribs end, for there is nothing under it to hold the cloth */
+  B.ellipsoid([0, CORE - 0.42, 0.02], [0.17, 0.04, 0.14], bronze, C, { ws: 10, hs: 4 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; B.box([Math.cos(a) * 0.17, CORE - 0.42, 0.02 + Math.sin(a) * 0.14], [0.014, 0.03, 0.014], gold, C, -a); }
+  /* the shoulders and the arms: too long by a third, the forearm two thin bones, the hand five fingers each the
+     length of a hand */
+  for (const sg of [1, -1]) {
+    const A = [sg > 0 ? 'armR' : 'armL', 1], F = [sg > 0 ? 'foreR' : 'foreL', 1], Hd = [sg > 0 ? 'handR' : 'handL', 1], x = sg * SH, z = 0.03, ys = CORE + 0.33, ye = ys - ARM, yw = ye - FORE;
+    sweep(B, [{ p: [sg * 0.025, CORE + 0.32, -0.1], r: 0.022, c: joint, w: C }, { p: [sg * 0.15, CORE + 0.36, -0.06], r: 0.018, c: bone, w: C }, { p: [x, ys + 0.02, z], r: 0.026, c: bone, w: C }], { seg: 5 });
+    B.ellipsoid([sg * 0.16, CORE + 0.2, 0.2], [0.085, 0.12, 0.018], bone, C, { ws: 6, hs: 4 }); /* the shoulder blade */
+    B.ellipsoid([x, ys, z], [0.058, 0.058, 0.058], joint, C, { ws: 7, hs: 5 });
+    B.tube([{ p: [x, ys - 0.02, z], ru: 0.036, rv: 0.034, w: A, c: bone }, { p: [x, ys - 0.2, z], ru: 0.022, rv: 0.022, w: A, c: pale }, { p: [x, ye + 0.08, z], ru: 0.023, rv: 0.023, w: A, c: bone }, { p: [x, ye, z], ru: 0.036, rv: 0.032, w: A, c: joint }], { seg: 6 });
+    B.ellipsoid([x, ye, z], [0.042, 0.04, 0.042], joint, F, { ws: 6, hs: 4 });
+    for (const o of [-1, 1]) B.tube([{ p: [x + o * 0.017, ye - 0.02, z], ru: 0.017, rv: 0.017, w: F, c: bone }, { p: [x + o * 0.022, ye - 0.26, z], ru: 0.012, rv: 0.012, w: F, c: pale }, { p: [x + o * 0.014, yw, z], ru: 0.016, rv: 0.016, w: F, c: joint }], { seg: 5 });
+    B.ellipsoid([x, yw, z], [0.036, 0.026, 0.026], joint, Hd, { ws: 6, hs: 4 });
+    B.box([x, yw - 0.055, z], [0.04, 0.045, 0.012], bone, Hd);
+    for (let j = 0; j < 4; j++) { const o = j - 1.5, L = [0.27, 0.32, 0.3, 0.23][j], sp = o * 0.11 * sg, fx = x + o * 0.022 * sg, y1 = yw - 0.1; sweep(B, [{ p: [fx, y1, z], r: 0.013, c: joint, w: Hd }, { p: [fx + sp * L * 0.4, y1 - L * 0.4, z - 0.012], r: 0.01, c: bone, w: Hd }, { p: [fx + sp * L * 0.75, y1 - L * 0.74, z - 0.045], r: 0.008, c: pale, w: Hd }, { p: [fx + sp * L, y1 - L, z - 0.1], r: 0.0015, c: pale, w: Hd }], { seg: 4, up: [0, 0, 1] }); }
+    sweep(B, [{ p: [x - sg * 0.035, yw - 0.03, z - 0.01], r: 0.014, c: joint, w: Hd }, { p: [x - sg * 0.085, yw - 0.1, z - 0.04], r: 0.01, c: bone, w: Hd }, { p: [x - sg * 0.1, yw - 0.19, z - 0.085], r: 0.0015, c: pale, w: Hd }], { seg: 4, up: [0, 0, 1] });
+  }
+  /* the neck and the skull: long, narrow, a face with no mouth to it: two pits, a slit, and a chin drawn down to a point */
+  for (let i = 0; i < 3; i++) { const y = CORE + 0.43 + i * 0.05; B.ellipsoid([0, y, 0.065 - i * 0.012], [0.036, 0.026, 0.036], i % 2 ? bone : joint, N, { ws: 6, hs: 4 }); }
+  const HY = CORE + 0.7, big = 1.28, py0 = CORE + 0.5; B.xf = (x, y, z) => [x * big, py0 + (y - py0) * big, 0.03 + (z - 0.03) * big]; /* the skull a quarter larger than it was drawn: it is read from twenty metres */
+  B.ellipsoid([0, HY, 0.035], [0.1, 0.13, 0.125], pale, H, { ws: 10, hs: 7 });
+  B.tube([{ p: [0, HY + 0.01, -0.035], ru: 0.088, rv: 0.07, w: H, c: bone }, { p: [0, HY - 0.08, -0.05], ru: 0.074, rv: 0.062, w: H, c: bone }, { p: [0, HY - 0.17, -0.055], ru: 0.05, rv: 0.046, w: H, c: joint }, { p: [0, HY - 0.26, -0.06], ru: 0.026, rv: 0.026, w: H, c: bone }, { p: [0, HY - 0.3, -0.062], ru: 0.004, rv: 0.004, w: H, c: pale }], { seg: 8 });
+  B.box([0, HY - 0.005, -0.098], [0.082, 0.013, 0.016], pale, H);
+  for (const sg of [1, -1]) { B.ellipsoid([sg * 0.04, HY - 0.045, -0.092], [0.028, 0.034, 0.022], pit, H, { ws: 7, hs: 5 }); B.box([sg * 0.078, HY - 0.085, -0.07], [0.012, 0.03, 0.03], joint, H); }
+  B.box([0, HY - 0.115, -0.106], [0.009, 0.028, 0.008], pit, H); B.xf = null;
+  /* the shroud: a short collar; three long strips down the back; and from the girdle a skirt of them about the tail,
+     which is all it has for legs: nine vertebrae on a cord, and the gold needle the length of a forearm */
+  const tw = (y) => (y > CORE - 0.72 ? ['tail', 1] : y > CORE - 1.05 ? ['tail2', 1] : ['tail3', 1]), tw2 = (y) => (y > CORE - 0.46 ? C : tw(y));
+  B.tube([{ p: [0, CORE + 0.44, 0.06], ru: 0.07, rv: 0.07, w: N, c: fold }, { p: [0, CORE + 0.4, 0.05], ru: 0.13, rv: 0.12, w: C, c: cloth }, { p: [0, CORE + 0.355, 0.04], ru: 0.2, rv: 0.15, w: C, c: cloth }, { p: [0, CORE + 0.31, 0.04], ru: 0.215, rv: 0.16, w: C, c: hem }], { seg: 10, cap: false });
+  for (let k = 0; k < 3; k++) { const x = (k - 1) * 0.105, L = [0.95, 1.3, 0.8][k], pts = []; for (let j = 0; j <= 6; j++) { const t = j / 6, y = CORE + 0.34 - L * t; pts.push({ p: [x * (1 + 0.3 * t), y, 0.19 + 0.09 * Math.sin(Math.PI * Math.min(1, t * 1.6)) + (y < CORE - 0.4 ? 0.05 : 0)], r: j === 6 ? 0.004 : 0.05 - 0.012 * t, r2: 0.006, c: j === 6 ? hem : j % 2 ? cloth : fold, w: tw2(y) }); } sweep(B, pts, { seg: 4, up: [0, 0, 1] }); }
+  B.tube([{ p: [0, CORE - 0.4, 0.02], ru: 0.13, rv: 0.11, w: C, c: fold }, { p: [0, CORE - 0.62, 0.01], ru: 0.165, rv: 0.14, w: ['tail', 1], c: cloth }, { p: [0, CORE - 0.95, 0], ru: 0.125, rv: 0.105, w: ['tail2', 1], c: fold }, { p: [0, CORE - 1.25, 0], ru: 0.07, rv: 0.06, w: ['tail3', 1], c: cloth }, { p: [0, CORE - 1.4, 0], ru: 0.03, rv: 0.028, w: ['tail3', 1], c: fold }], { seg: 9, cap: false });
+  for (let k = 0; k < 9; k++) {
+    const a = k / 9 * TAU + 0.2, ca = Math.cos(a), sa = Math.sin(a), L = [0.95, 0.6, 1.1, 0.75, 1.0, 0.55, 1.15, 0.7, 0.9][k], pts = [];
+    for (let j = 0; j <= 6; j++) { const t = j / 6, y = CORE - 0.4 - L * t, r = 0.165 + 0.07 * Math.sin(Math.PI * Math.min(1, t * 1.4)) - 0.13 * t; pts.push({ p: [ca * r * 1.1, y, 0.02 + sa * r * 0.92], r: j === 6 ? 0.004 : 0.062 - 0.03 * t, r2: 0.006, c: j === 6 ? hem : (j + k) % 2 ? cloth : fold, w: tw2(y) }); }
+    sweep(B, pts, { seg: 4, up: [ca, 0, sa] });
+  }
   B.tube([CORE - 0.46, CORE - 0.75, CORE - 1.05, CORE - 1.42].map((y) => ({ p: [0, y, 0], ru: 0.016, rv: 0.016, w: tw(y), c: dark })), { u: [1, 0, 0], v: [0, 0, 1], seg: 4 });
   for (let i = 0; i < 9; i++) { const y = CORE - 0.56 - i * 0.105, r = 0.078 - i * 0.005; B.ellipsoid([0, y, 0], [r, 0.04, r * 0.85], i % 2 ? joint : bone, tw(y), { ws: 7, hs: 4 }); B.box([0, y, r * 0.9], [0.012, 0.03, 0.03], pale, tw(y)); }
   B.tube([{ p: [0, CORE - 1.43, 0], ru: 0.03, rv: 0.03, w: ['tail3', 1], c: bronze }, { p: [0, CORE - 1.5, 0], ru: 0.022, rv: 0.022, w: ['tail3', 1], c: gold }, { p: [0, CORE - 1.76, 0], ru: 0.002, rv: 0.002, w: ['tail3', 1], c: gold }], { u: [1, 0, 0], v: [0, 0, 1], seg: 5 });
@@ -137,53 +203,95 @@ function shapes() {
 }
 
 /* how the rings lie for each thing it does: for each of the three, where it is from the light (x, y, z), how it is
-   turned (about x, then y), and its size. At rest they tumble, each on its own axis (`free`) */
+   turned (about x, then y), and its size. `FREE` is where each turns when it does nothing: the halo upright behind
+   the skull, the band about the waist, the toothed ring about the chest, the last two each on a tilted axis */
 const RINGS = ['halo', 'mid', 'inner'];
+const FREE = [[0, 0.66, 0.2, 0.5], [0, -0.5, 0, 0.62], [0, -0.02, 0.02, 0.84]];
 const POSE = {
-  bolt: [[0, 0, -0.1, 0, 0, 1], [0, 0, -0.14, 0, 0, 1], [0, 0, -0.18, 0, 0, 1]],
-  brand: [[0, 0.5, 0, 1.5708, 0, 1.05], [0, 0.18, 0, 1.5708, 0, 0.9], [0, -0.34, 0, 1.5708, 0, 0.8]],
+  bolt: [[0, 0.66, 0.2, -0.1, 0, 0.58], [0, 0, -0.44, 0, 0, 0.4], [0, 0, -0.5, 0, 0, 0.48]],
+  brand: [[0, 1.0, 0, 1.5708, 0, 0.72], [0, -0.5, 0, 1.5708, 0, 0.66], [0, -1.42, 0, 1.5708, 0, 0.62]],
   blink: [[0, 0, 0, 0, 0, 0.3], [0, 0, 0, 1.5708, 0, 0.34], [0, 0, 0, 0, 1.5708, 0.4]],
-  nova: [[0, -0.95, 0, 1.5708, 0, 1.12], [0, -0.3, 0, 1.5708, 0, 1.1], [0, 0.4, 0, 1.5708, 0, 1.15]],
-  beam: [[0, 0, -0.3, 0, 0, 0.92], [0, 0, -0.95, 0, 0, 0.96], [0, 0, -1.55, 0, 0, 1.02]],
-  stagger: [[0.12, -0.5, 0.1, 1.1, 0.4, 1], [-0.1, -0.2, 0, 0.5, 1.2, 1], [0.05, -0.1, 0.12, 1.3, -0.5, 1]],
-  slack: [[0, -0.16, 0, 0.5, 0.25, 1], [0, -0.08, 0, 1.0, 0.9, 1], [0, 0, 0, 1.25, -0.4, 1]],
+  nova: [[0, -1.05, 0, 1.5708, 0, 1.12], [0, -0.45, 0, 1.5708, 0, 1.1], [0, 1.12, 0, 1.5708, 0, 0.95]],
+  beam: [[0, 0, -0.85, 0, 0, 0.44], [0, 0, -1.25, 0, 0, 0.5], [0, 0, -1.65, 0, 0, 0.6]],
+  stagger: [[0.14, 0.3, 0.3, 0.9, 0.4, 0.5], [-0.1, -0.75, 0, 1.2, 1.2, 0.62], [0.05, -0.35, 0.1, 1.2, -0.5, 0.84]],
+  slack: [[0, 0.42, 0.3, 0.45, 0.2, 0.5], [0, -0.72, 0, 1.3, 0.9, 0.62], [0, -0.3, 0.02, 1.4, -0.4, 0.84]],
 };
-const LIE = [[-0.55, 0.3, 0.35], [0.5, -0.35, -0.2], [0.1, 0.55, 0.9]]; /* where each ring comes to lie when it has fallen, and how turned */
+const LIE = [[-0.75, 0.3, 0.35], [0.7, -0.35, -0.2], [0.1, -0.75, 0.9]]; /* where each ring comes to lie when it has fallen, and how turned */
+/* what the arms do for each thing: [the upper arm forward, turned in, out from the side; the elbow; the wrist], the
+   right arm's, and the left the same in a mirror. A blow's tell is first of all a shape of these, read from twenty
+   metres: hands cupped before the chest (the bolt), one arm straight up (the brand), arms crossed (the blink), arms
+   out and rising (the flare), both arms thrust at you (the beam) */
+const ARMS = {
+  sleep: [0.06, 0, 0.07, 0.12, 0.1], wake: [0.14, 0.12, 0.2, 0.42, 0.2],
+  cup: [0.62, 0.6, 0.36, 1.62, 0.3], loose: [1.25, 0.1, 0.5, 0.25, -0.7],
+  up: [3.0, 0, 0.1, 0.12, 0.1], down: [0.95, 0.1, 0.06, 0.1, 0.5], held: [0.45, 0.9, 0.05, 1.95, 0.2],
+  cross: [0.6, 1.05, -0.05, 2.25, 0.3], out: [0, 0, 1.45, 0.12, 0], high: [0, 0, 2.45, 0.2, -0.3], drop: [0.35, 0, 0.55, 0.5, 0.3],
+  thrust: [1.42, 0.16, 0.12, 0.22, -1.1], limp: [0.04, 0, 0.04, 0.08, 0.2], reel: [-0.25, 0, 0.5, 0.7, 0.4], dead: [0.1, 0, 0.75, 0.3, 0.2],
+};
+const mixA = (out, a, b, t) => { for (let i = 0; i < 5; i++) out[i] = a[i] + (b[i] - a[i]) * t; return out; };
+const _R = [0, 0, 0, 0, 0], _L = [0, 0, 0, 0, 0], _qc = new Q4(), _p = new V3();
 
 export class SentinelAnim {
   constructor(rig, f, r = Math.random) {
     shapes();
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.f = f; this.t = r() * 9; this.bob = r() * TAU;
     this.spin = [r() * TAU, r() * TAU, r() * TAU]; this.rate = 1; this.k = 1; this.kv = 0; this.lean = { x: 0, z: 0 }; this.fl = { x: 0, z: 0, vx: 0, vz: 0, w: 0 }; this.dip = 0; this.rise = 0; this.size = 1; this.fell = [0, 0, 0];
-    this.q = RINGS.map(() => new Q4()); this.p = RINGS.map(() => new V3()); this.s = [1, 1, 1];
-    /* the light itself: a seed, and a soft round of it that faces whoever looks */
-    this.seed = new THREE.Mesh(seedGeo, lit(PALE, 1.4)); this.seed.scale.set(0.13, 0.19, 0.13); this.b.core.add(this.seed);
+    this.q = RINGS.map(() => new Q4()); this.p = RINGS.map((n, i) => new V3(FREE[i][0], FREE[i][1], FREE[i][2])); this.s = FREE.map((o) => o[3]);
+    this.aR = ARMS.sleep.slice(); this.aL = ARMS.sleep.slice(); this.hd = { x: -0.3, y: 0 }; this.pitch = 0; this.draw = 0; this.open = 1;
+    /* the light itself: a seed, and a soft round of it that faces whoever looks. It lies in the chest, behind the ribs */
+    this.seed = new THREE.Mesh(seedGeo, lit(PALE, 1.4)); this.seed.scale.set(0.1, 0.16, 0.1); this.b.core.add(this.seed);
     this.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); this.glow.material.color.setRGB(LIGHT[0], LIGHT[1], LIGHT[2]); this.glow.scale.setScalar(1.5); this.b.core.add(this.glow);
+    /* and a point of it far back in each pit of the face: small, so that the bloom makes a spark of each and no more */
+    this.eyeM = lit(LIGHT, 0.3); this.eyes = [1, -1].map((sg) => { const m = new THREE.Mesh(seedGeo, this.eyeM); m.scale.setScalar(0.009); m.position.set(sg * 0.051, 0.158, -0.198); this.b.head.add(m); return m; });
     /* the beam: a rod of light and a wider, fainter one about it; and the thread that tells it */
     this.beam = new THREE.Group(); this.rod = new THREE.Mesh(rodGeo, lit(PALE, 2)); this.sheath = new THREE.Mesh(rodGeo, lit(LIGHT, 0.16)); this.beam.add(this.rod, this.sheath); this.beam.visible = false; this.beam.rotation.order = 'YXZ'; G.scene.add(this.beam);
-    rig.mesh.material.userData.glow.value.setRGB(0.05, 0.036, 0.014);
+    rig.mesh.material.userData.glow.value.setRGB(0.012, 0.009, 0.004);
     /* and it lights the floor it hangs over, as a fire does (game/play.js reads `G.fx.fires`) */
     this.lamp = { x: f.pos.x, y: f.pos.y + HANG, z: f.pos.z, r: 0.75, ring: true, color: [1.0, 0.86, 0.58], zone: f.zone };
   }
   flinch(dx, dz, k = 1) { this.fl.vx += dx * 3.2 * k; this.fl.vz += dz * 3.2 * k; this.fl.w = Math.min(1.5, this.fl.w + 0.5 * k); }
+  /* where the light is: the chest. Its blows leave from here, whatever the arms do (the bolt is drawn out of the ribs
+     to the hands, half a metre before it, which is where the shot is made) */
   head(out) { return out.setFromMatrixPosition(this.b.core.matrixWorld); }
-  hand(side, out) { return this.head(out); }
+  hand(side, out) { return out.setFromMatrixPosition((side < 0 ? this.b.handL : this.b.handR).matrixWorld); }
   /* shown or not: the light, and the lamp it is to the floor */
   show(on) { const F = G.fx && G.fx.fires; if (!F) return; const i = F.indexOf(this.lamp); if (on && i < 0) F.push(this.lamp); else if (!on && i >= 0) F.splice(i, 1); }
-  dispose() { this.show(false); this.beam.parent?.remove(this.beam); this.rod.material.dispose(); this.sheath.material.dispose(); this.seed.material.dispose(); this.glow.material.dispose(); }
+  dispose() { this.show(false); this.beam.parent?.remove(this.beam); this.rod.material.dispose(); this.sheath.material.dispose(); this.seed.material.dispose(); this.glow.material.dispose(); this.eyeM.dispose(); }
   update(dt, s) {
     const b = this.b, f = this.f, sn = f.sn, A = s.action, pose = A ? A.def.pose : null; this.t += dt;
     const dead = s.mode === 'dead', stag = s.mode === 'stagger', slack = !dead && !stag && !A && G.t < sn.slackT, half = sn.phase2;
-    /* how fast the rings turn, how bright the light is, how high it hangs */
+    /* how fast the rings turn, how bright the light is, how high it hangs; and what the figure does: its arms (R, L),
+       how its head is bowed (hx; up is more) and whether it looks at its mark, how its chest is pitched, how far the
+       light is drawn out before it (draw), how far the ribs stand open */
     let rate = s.alert ? (half ? 3.4 : 2.2) : 1, bright = s.alert ? 1 : 0.7, hover = 0, size = 1, key = null, u = 0;
-    if (dead) { rate = 0; bright = 0; key = 'slack'; u = 1; }
-    else if (stag) { rate = 0.25; bright = 0.22 + 0.08 * Math.sin(this.t * 23); hover = -0.75; key = 'stagger'; u = 1; }
-    else if (pose === 'bolt') { const d = A.def, w = smooth(0, d.at * 0.75, A.t), rec = smooth(d.at, d.at + 0.06, A.t) * (1 - smooth(d.at + 0.1, d.dur, A.t)); key = 'bolt'; u = w * (1 - smooth(d.at + 0.15, d.dur, A.t)); rate = 0.3; bright = 1 + 1.6 * w * w * (1 - smooth(d.at, d.at + 0.12, A.t)); this.rec = rec; }
-    else if (pose === 'brand') { const d = A.def, w = smooth(0, d.at * 0.8, A.t); key = 'brand'; u = w * (1 - smooth(d.at + 0.3, d.dur, A.t)); rate = 0.5; hover = -0.42 * u; bright = 1 + 0.5 * w; }
-    else if (pose === 'blink') { const d = A.def; key = 'blink'; u = smooth(0, d.at * 0.8, A.t); rate = 2 + 14 * u; bright = 1 + 2.2 * u; size = 1 - 0.25 * u; }
-    else if (pose === 'nova') { const d = A.def, w = smooth(0, 0.4, A.t), out = smooth(d.at + 0.1, d.dur, A.t); key = 'nova'; u = w * (1 - out); rate = 1 + 9 * sat(A.t / d.at) * (1 - out); hover = 0.42 * u; bright = 1 + 1.7 * sat(A.t / d.at) ** 2 * (1 - smooth(d.at, d.at + 0.25, A.t)); }
-    else if (pose === 'beam') { const d = A.def, w = smooth(0, 0.5, A.t), out = smooth(d.end, d.dur, A.t); key = 'beam'; u = w * (1 - out); rate = 0.4 + 5 * smooth(d.at - 0.2, d.at, A.t) * (1 - out); bright = 1 + 1.4 * sat(A.t / d.at) * (1 - out); }
-    else if (slack) { key = 'slack'; u = smooth(0, 0.3, sn.slackT - G.t); rate = 0.3; bright = 0.45; hover = -0.22 * u; }
+    let R = s.alert ? ARMS.wake : ARMS.sleep, L = R, hx = s.alert ? 0 : -0.32, look = s.alert ? 1 : 0, pitch = 0, draw = 0, open = 1, quick = 9;
+    if (dead) { rate = 0; bright = 0; key = 'slack'; u = 1; R = L = ARMS.dead; hx = 0.25; look = 0; quick = 5; }
+    else if (stag) { rate = 0.25; bright = 0.22 + 0.08 * Math.sin(this.t * 23); hover = -0.75; key = 'stagger'; u = 1; R = L = ARMS.reel; hx = -0.75; look = 0; pitch = -0.5; quick = 7; }
+    else if (pose === 'bolt') {
+      /* the hands come up and cup the light out of the chest; the rings close before it into one eye; it is thrown */
+      const d = A.def, w = smooth(0, d.at * 0.75, A.t), gone = smooth(d.at, d.at + 0.08, A.t), rec = gone * (1 - smooth(d.at + 0.1, d.dur, A.t));
+      key = 'bolt'; u = w * (1 - smooth(d.at + 0.15, d.dur, A.t)); rate = 0.3; bright = 1 + 1.6 * w * w * (1 - smooth(d.at, d.at + 0.12, A.t)); this.rec = rec;
+      R = L = mixA(_R, mixA(_R, ARMS.wake, ARMS.cup, smooth(0, d.at * 0.6, A.t)), ARMS.loose, gone); hx = -0.14; pitch = -0.1 + 0.22 * rec; draw = w * (1 - gone); quick = 14;
+    } else if (pose === 'brand') {
+      /* one arm goes straight up, the halo lies flat over the skull, and the hand comes down to point at the floor */
+      const d = A.def, w = smooth(0, d.at * 0.8, A.t), fall = smooth(d.at - 0.14, d.at + 0.04, A.t);
+      key = 'brand'; u = w * (1 - smooth(d.at + 0.3, d.dur, A.t)); rate = 0.5; hover = -0.42 * u; bright = 1 + 0.5 * w;
+      R = mixA(_R, ARMS.up, ARMS.down, fall); L = ARMS.held; hx = 0.3 - 0.75 * fall; pitch = 0.08 - 0.25 * fall; quick = 14;
+    } else if (pose === 'blink') {
+      /* it folds: arms crossed on the ribs, skull down, the rings in on the light */
+      const d = A.def; key = 'blink'; u = smooth(0, d.at * 0.8, A.t); rate = 2 + 14 * u; bright = 1 + 2.2 * u; size = 1 - 0.25 * u;
+      R = L = ARMS.cross; hx = -0.7; look = 0; pitch = -0.32; open = 0.9; quick = 16;
+    } else if (pose === 'nova') {
+      /* the arms go out to either side and rise as the rings spin up, the skull back; and come down as it burns */
+      const d = A.def, w = smooth(0, 0.4, A.t), out = smooth(d.at + 0.1, d.dur, A.t), up = sat(A.t / d.at), burnt = smooth(d.at - 0.05, d.at + 0.1, A.t);
+      key = 'nova'; u = w * (1 - out); rate = 1 + 9 * up * (1 - out); hover = 0.42 * u; bright = 1 + 1.7 * up ** 2 * (1 - smooth(d.at, d.at + 0.25, A.t));
+      R = L = mixA(_R, mixA(_R, ARMS.out, ARMS.high, smooth(0.25, 1, up)), ARMS.drop, burnt); hx = 0.55 * w * (1 - burnt) - 0.3 * burnt; look = 0; pitch = 0.2 * w * (1 - burnt) - 0.2 * burnt; open = 1 + 0.16 * up * (1 - burnt); quick = 12;
+    } else if (pose === 'beam') {
+      /* both arms thrust out at where the sweep will begin, and the rings draw out along them into a barrel */
+      const d = A.def, w = smooth(0, 0.5, A.t), out = smooth(d.end, d.dur, A.t);
+      key = 'beam'; u = w * (1 - out); rate = 0.4 + 5 * smooth(d.at - 0.2, d.at, A.t) * (1 - out); bright = 1 + 1.4 * sat(A.t / d.at) * (1 - out);
+      R = L = mixA(_R, ARMS.thrust, ARMS.limp, out); hx = -0.06 - 0.4 * out; look = 0; pitch = -0.13 * u; open = 1 + 0.08 * u; quick = 12;
+    } else if (slack) { key = 'slack'; u = smooth(0, 0.3, sn.slackT - G.t); rate = 0.3; bright = 0.45; hover = -0.22 * u; R = L = ARMS.limp; hx = -0.62; look = 0; pitch = -0.24; quick = 8; }
     /* just arrived out of a blink: the rings open out past their size and settle */
     const since = G.t - sn.cameT; if (!dead && since >= 0 && since < 0.5) size *= 0.3 + 0.7 * smooth(0, 0.28, since) + 0.18 * Math.sin(Math.PI * sat(since / 0.5));
     this.rate = damp(this.rate, rate, 6, dt); this.kv = damp(this.kv, bright, 12, dt); this.size = damp(this.size, size, 16, dt);
@@ -194,42 +302,65 @@ export class SentinelAnim {
     /* it leans the way it goes, and its tail trails */
     const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), lx = s.vx * cy - s.vz * sy, lz = s.vx * sy + s.vz * cy;
     this.lean.x = damp(this.lean.x, clamp(lz * 0.06, -0.3, 0.3), 4, dt); this.lean.z = damp(this.lean.z, clamp(-lx * 0.06, -0.3, 0.3), 4, dt);
+    this.pitch = damp(this.pitch, pitch, quick * 0.7, dt); this.draw = damp(this.draw, draw, 12, dt); this.open = damp(this.open, open, 8, dt);
     const bob = dead ? 0 : Math.sin(this.t * 1.3 + this.bob) * 0.07 * (stag ? 0.3 : 1);
     this.root.position.set(s.x + fl.x * 0.12, s.y, s.z + fl.z * 0.12); this.root.rotation.set(0, s.yaw, 0);
-    /* dead: the light goes out, and what it held up comes down, the cage first and each ring after it */
-    let coreY = CORE + this.dip + bob;
-    if (dead) { const tt = Math.max(0, s.u - 0.35); coreY = Math.max(0.36, CORE + this.dip - 6 * tt * tt); this.kv = Math.max(0, 1.6 * (1 - s.u / 0.5)) * (0.6 + 0.4 * Math.sin(s.u * 60)); }
-    b.core.position.set(0, coreY, 0); b.core.rotation.set(this.lean.x + (dead ? 0.5 * sat(s.u - 0.6) : 0), 0, this.lean.z);
-    b.cage.rotation.y = this.spin[1] * 0.2;
-    /* the rings: from their tumble toward the shape of what it is doing */
+    /* dead: the light goes out, and what it held up comes down: the figure goes over backward about the needle's
+       point, like a thing unhooked, and lies face up; each ring drops where it hung */
+    let coreY = CORE + this.dip + bob, coreZ = 0, over = 0;
+    if (dead) {
+      const tt = Math.max(0, s.u - 0.35), top = CORE + this.dip - 0.09; over = Math.min(1.5, 5.5 * tt * tt); if (over >= 1.5) over = 1.5 - 0.05 * Math.exp(-(tt - 0.522) * 9) * Math.abs(Math.sin((tt - 0.522) * 16));
+      coreY = Math.max(0.2, 0.09 + top * Math.cos(over)); coreZ = top * Math.sin(over) * sat(over * 3);
+      this.kv = Math.max(0, 1.6 * (1 - s.u / 0.5)) * (0.6 + 0.4 * Math.sin(s.u * 60));
+    }
+    b.core.position.set(0, coreY, coreZ); b.core.rotation.set(this.lean.x + this.pitch + over + fl.z * 0.25, 0, this.lean.z - fl.x * 0.25);
+    b.cage.scale.set(this.open * (1 + 0.012 * Math.sin(this.t * 1.3 + this.bob)), 1, this.open);
+    /* the skull: bowed or raised by what it does, and turned on its mark when it has one to look at */
+    let hy = 0; if (look && s.look) { _p.copy(s.look); hy = clamp(angDelta(s.yaw, Math.atan2(-(_p.x - s.x), -(_p.z - s.z))), -0.9, 0.9); hx += clamp(Math.atan2(_p.y - (s.y + (coreY + 0.7) * SIZE), Math.max(2, Math.hypot(_p.x - s.x, _p.z - s.z))), -0.6, 0.3) * 0.8; }
+    const hdr = 1 - Math.exp(-quick * 0.8 * dt), wobH = fl.w * 0.3; this.hd.x += (hx - this.pitch * 0.5 - this.hd.x) * hdr; this.hd.y += (hy - this.hd.y) * hdr;
+    b.neck.rotation.set(this.hd.x * 0.4, this.hd.y * 0.4, 0); b.head.rotation.set(this.hd.x * 0.6 + Math.sin(this.t * 29) * wobH, this.hd.y * 0.6, (stag ? 0.25 : 0) + Math.sin(this.t * 0.5) * 0.03);
+    /* the arms, toward what they are doing; at rest the long hands turn a little, as if feeling the air */
+    const ar = 1 - Math.exp(-quick * dt), idle = !A && !dead && !stag ? 1 : 0.25, sw = Math.sin(this.t * 0.9) * 0.05 * idle, sw2 = Math.cos(this.t * 0.7) * 0.05 * idle, sh = fl.w * 0.35;
+    for (let i = 0; i < 5; i++) { this.aR[i] += (R[i] - this.aR[i]) * ar; this.aL[i] += (L[i] - this.aL[i]) * ar; }
+    const aR = this.aR, aL = this.aL, trail = clamp(lz * 0.05, -0.25, 0.25);
+    b.armR.rotation.set(aR[0] + sw - trail + Math.sin(this.t * 33) * sh, aR[1], aR[2] + sw2 * 0.6); b.foreR.rotation.set(aR[3] + sw2, 0, 0); b.handR.rotation.set(aR[4] + sw, 0, 0);
+    b.armL.rotation.set(aL[0] - sw - trail + Math.cos(this.t * 31) * sh, -aL[1], -aL[2] + sw2 * 0.6); b.foreL.rotation.set(aL[3] - sw2, 0, 0); b.handL.rotation.set(aL[4] - sw, 0, 0);
+    /* the rings: from where each turns toward the shape of what it is doing */
     const P = key ? POSE[key] : null, wob = fl.w * 0.25;
+    if (dead) _qc.setFromEuler(b.core.rotation).invert();
     for (let i = 0; i < 3; i++) {
-      const bn = b[RINGS[i]], sp = this.spin[i];
-      /* free: the halo upright and turning like a clock's face, the band on a tilted axis, the small ring end over end */
-      if (i === 0) _e.set(Math.sin(this.t * 0.6) * 0.1, Math.sin(this.t * 0.43) * 0.14, sp); else if (i === 1) _e.set(1.05, sp, 0); else _e.set(sp, 0.5, sp * 0.3);
+      const bn = b[RINGS[i]], sp = this.spin[i], F = FREE[i];
+      /* free: the halo upright behind the skull, turning like a clock's face; the band and the toothed ring each level
+         but for a tilt that goes round, the one about the waist and the other about the chest */
+      if (i === 0) _e.set(-0.1 + Math.sin(this.t * 0.6) * 0.05, Math.sin(this.t * 0.43) * 0.08, sp); else if (i === 1) _e.set(1.5708 - 0.3, sp, 0); else _e.set(1.5708 + 0.24, -sp * 0.8, 0);
       _q.setFromEuler(_e);
-      let px = 0, py = 0, pz = 0, sc = 1;
-      if (P) { const o = P[i]; _e.set(o[3], o[4], sp * (key === 'stagger' || key === 'slack' ? 0.15 : 1)); _q2.setFromEuler(_e); _q.slerp(_q2, u); px = o[0] * u; py = o[1] * u; pz = o[2] * u; sc = 1 + (o[5] - 1) * u; }
+      let px = F[0], py = F[1], pz = F[2], sc = F[3];
+      if (P) { const o = P[i]; _e.set(o[3], o[4], sp * (key === 'stagger' || key === 'slack' ? 0.15 : 1)); _q2.setFromEuler(_e); _q.slerp(_q2, u); px += (o[0] - px) * u; py += (o[1] - py) * u; pz += (o[2] - pz) * u; sc += (o[5] - sc) * u; }
       if (wob) { _e.set(Math.sin(this.t * 31 + i * 2) * wob, Math.cos(this.t * 27 + i) * wob, 0); _q2.setFromEuler(_e); _q.multiply(_q2); }
       if (pose === 'bolt') pz += (this.rec || 0) * 0.22;
       if (dead) {
-        /* each falls from where it hung to the floor, and lies there flat */
-        const L = LIE[i], tt = Math.max(0, s.u - 0.25 - i * 0.18), drop = Math.min(1, 3.2 * tt * tt), low = 0.05 + i * 0.045 - coreY;
+        /* each falls from where it hung to the floor, and lies there flat, whatever the body does as it goes over */
+        const Lr = LIE[i], tt = Math.max(0, s.u - 0.25 - i * 0.18), drop = Math.min(1, 3.2 * tt * tt), h0 = CORE + this.dip + F[1];
         if (drop >= 1 && !this.fell[i]) { this.fell[i] = 1; say('block', _a.set(s.x, s.y, s.z), 0.35); }
-        _e.set(1.5708 + (1 - drop) * 0.4, L[2], 0); _q2.setFromEuler(_e); _q.slerp(_q2, sat(drop * 1.3)); px = L[0] * drop; pz = L[1] * drop; py = low * drop; sc = 1;
+        _e.set(1.5708, Lr[2], 0); _q.setFromEuler(_e).premultiply(_qc);
+        _a.set(Lr[0] * drop, h0 + (0.05 + i * 0.045 - h0) * drop - coreY, Lr[1] * drop + F[2] * (1 - drop) - coreZ).applyQuaternion(_qc); px = _a.x; py = _a.y; pz = _a.z;
       } else this.fell[i] = 0;
       this.q[i].slerp(_q, 1 - Math.exp(-(dead ? 30 : 11) * dt)); this.p[i].lerp(_a.set(px, py, pz), 1 - Math.exp(-(dead ? 30 : 9) * dt)); this.s[i] = damp(this.s[i], sc * this.size, 12, dt);
       bn.quaternion.copy(this.q[i]); bn.position.copy(this.p[i]); bn.scale.setScalar(this.s[i]);
     }
-    /* the tail: it hangs, trails behind a move, points at the floor for a brand, and goes limp */
-    const tx = clamp(lz * 0.09, -0.5, 0.5) + (stag ? 0.25 : 0) + (dead ? 1.2 * sat(s.u * 1.5) : 0), tz = clamp(-lx * 0.09, -0.5, 0.5), sway = Math.sin(this.t * 1.1) * 0.05;
-    b.tail.rotation.set(damp(b.tail.rotation.x, tx + sway - this.lean.x, 5, dt), 0, damp(b.tail.rotation.z, tz - this.lean.z, 5, dt));
-    b.tail2.rotation.set(b.tail.rotation.x * 0.7 + (pose === 'beam' ? 0.5 * u : 0), 0, b.tail.rotation.z * 0.7); b.tail3.rotation.set(b.tail2.rotation.x * 0.8, 0, b.tail2.rotation.z * 0.8);
-    /* the light */
-    const k = this.kv, col = half ? PALE : LIGHT;
-    this.seed.material.color.setRGB(PALE[0] * 1.2 * k, PALE[1] * 1.2 * k, PALE[2] * 1.2 * k); this.seed.scale.set(0.13, 0.19, 0.13).multiplyScalar(0.8 + 0.25 * Math.min(k, 2));
-    this.glow.material.color.setRGB(col[0] * 0.3 * k, col[1] * 0.3 * k, col[2] * 0.3 * k); this.glow.scale.setScalar(1.1 + 0.45 * Math.min(k, 2.6));
-    this.rig.mesh.material.userData.glow.value.setRGB(0.05 * k, 0.036 * k, 0.014 * k);
+    /* the tail and the cloth on it: it hangs, trails behind a move, and goes limp */
+    const tx = clamp(lz * 0.09, -0.5, 0.5) + (stag ? 0.3 : 0), tz = clamp(-lx * 0.09, -0.5, 0.5), sway = Math.sin(this.t * 1.1) * 0.05;
+    b.tail.rotation.set(damp(b.tail.rotation.x, dead ? 0 : tx + sway - (this.lean.x + this.pitch) * 0.8, 5, dt), 0, damp(b.tail.rotation.z, dead ? 0 : tz - this.lean.z, 5, dt));
+    b.tail2.rotation.set(b.tail.rotation.x * 0.7 + (pose === 'beam' ? 0.5 * u : 0) + (stag ? 0.2 : 0), 0, b.tail.rotation.z * 0.7); b.tail3.rotation.set(b.tail2.rotation.x * 0.8, 0, b.tail2.rotation.z * 0.8);
+    /* the light: in the chest, or drawn out of it between the hands. Glow goes into the bloom as it is (CLAUDE.md):
+       the body takes almost none of it, and is lit as anything is by the lamp it carries, so that the figure stays a
+       figure with a light in it and never a bright shape */
+    const k = this.kv, col = half ? PALE : LIGHT, dz = -0.4 * this.draw;
+    this.seed.position.set(0, 0, dz); this.glow.position.set(0, 0, dz);
+    this.seed.material.color.setRGB(PALE[0] * 1.2 * k, PALE[1] * 1.2 * k, PALE[2] * 1.2 * k); this.seed.scale.set(0.1, 0.16, 0.1).multiplyScalar((0.8 + 0.25 * Math.min(k, 2)) * (1 - 0.3 * this.draw));
+    this.glow.material.color.setRGB(col[0] * 0.15 * k, col[1] * 0.15 * k, col[2] * 0.15 * k); this.glow.scale.setScalar(0.9 + 0.3 * Math.min(k, 2.6));
+    { const ek = 0.32 * Math.min(k, 2); this.eyeM.color.setRGB(LIGHT[0] * ek, LIGHT[1] * ek, LIGHT[2] * ek); }
+    this.rig.mesh.material.userData.glow.value.setRGB(0.012 * k, 0.009 * k, 0.004 * k);
     this.root.updateMatrixWorld(true);
     this.lamp.x = s.x; this.lamp.z = s.z; this.lamp.y = s.y + coreY * SIZE - 0.4; this.lamp.r = 0.2 + 0.55 * Math.min(k, 1.6); this.lamp.zone = s.zone;
     this.show(this.root.visible && !dead);
