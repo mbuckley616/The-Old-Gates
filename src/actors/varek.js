@@ -31,11 +31,11 @@ import { lambert, RIM } from '../render/shared.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, lerp, rng } from '../core/util.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
-const COAT = 0x2c2d31, COAT_D = 0x1d1e21, COAT_L = 0x3a3b40, SKIN = 0xb9b3ab, HAIR = 0x0c0b0e, PALE = 0xe6e3da, SHADE = 0x9d9695;
+const COAT = 0x3a3b40, COAT_D = 0x26272a, COAT_L = 0x494a50, SCARF = 0x55575d, SCARF_L = 0x62646b, SKIN = 0xa3a09d, LID = 0x8e8884, HAIR = 0x0c0b0e, PALE = 0xe6e3da, SHADE = 0x8f8482;
 /* how tall he stands beside you (you are 1): about 1.64 m to your 1.83 */
 export const SCALE = 0.9;
-export const LOOK = { skin: SKIN, hair: HAIR, hairStyle: 'bald' /* his hair is his own, below */, eyes: 0xcbc8c0, tunic: COAT, sleeve: COAT, trousers: 0x202124, boots: 0x131215, bootTop: 0.3,
-  leather: COAT_D, trim: COAT_L, bulk: 0.84, shoulders: 0.9, skirt: null };
+export const LOOK = { skin: SKIN, hair: SKIN /* his hair and his brows are his own, below */, hairStyle: 'bald', eyes: 0xb4afa7, tunic: COAT, sleeve: COAT, trousers: 0x2a2b2f, boots: 0x17161a, bootTop: 0.3,
+  leather: COAT, trim: COAT, bulk: 0.84, shoulders: 0.9, skirt: null };
 
 // ---- what is his own, over the common body: one skinned mesh on the same bones
 function own(rig) {
@@ -44,43 +44,46 @@ function own(rig) {
   const vein = (a, b, w, c = PALE, r = 0.0011) => { const dy = Math.abs(b[1] - a[1]), o = dy > Math.abs(b[2] - a[2]) && dy > Math.abs(b[0] - a[0]) ? {} : Math.abs(b[2] - a[2]) > Math.abs(b[0] - a[0]) ? { u: [1, 0, 0], v: [0, 1, 0] } : { u: [0, 1, 0], v: [0, 0, 1] };
     B.tube([{ p: a, ru: r, rv: r, w, c }, { p: b, ru: r, rv: r, w, c }], { seg: 4, ...o }); };
 
-  // the head. Black hair, straight, parted on his left and combed across, so it stands lower over the right brow; cut
-  // above the collar and behind the ears. No beard: nobody else in the game is both dark and clean-shaven
+  // the head. Black hair, straight, parted on his left and combed across, so it stands lower over the right brow; kept
+  // behind the ears and cut above the collar. No beard: nobody else in the game is both dark and clean-shaven
   B.xf = (x, y, z) => [x * HS, 1.548 + (y - 1.56) * HS, z * HS];
-  const line = (x) => clamp(1.744 - x * 0.3, 1.722, 1.764);
-  B.ellipsoid([0, 1.716, 0.014], [0.09, 0.106, 0.11], HAIR, H, { ws: 16, hs: 10, keep: (x, y, z) => !(z < -0.03 && y < line(x)) && (y > 1.684 || z > 0.03) });
-  B.ellipsoid([0, 1.652, 0.044], [0.08, 0.078, 0.068], HAIR, ['head', 0.85, 'neck', 0.15], { ws: 12, hs: 7, keep: (x, y, z) => z > 0.024 });
-  B.ellipsoid([0.016, 1.755, -0.06], [0.066, 0.021, 0.042], HAIR, H, { ws: 10, hs: 5 });
-  B.ellipsoid([0.05, 1.742, -0.07], [0.028, 0.016, 0.02], HAIR, H, { ws: 8, hs: 4 });
+  /* (the hair is one shell whose edge is drawn up to the hairline, not cut along it: a cut follows the shell's own
+     squares and leaves steps) */
+  const head = B.xf, line = (x) => clamp(1.75 - x * 0.22, 1.737, 1.766), temple = (y) => -0.036 + Math.max(0, 1.752 - y) * 0.52;
+  B.xf = (x, y, z) => (z < temple(y) && y < line(x) ? head(x, line(x), z) : y < 1.672 && z < 0.03 ? head(x, 1.672, z) : head(x, y, z));
+  B.ellipsoid([0, 1.716, 0.012], [0.09, 0.104, 0.11], HAIR, H, { ws: 32, hs: 20 });
+  B.xf = head;
+  B.ellipsoid([0, 1.655, 0.048], [0.08, 0.084, 0.064], HAIR, ['head', 0.85, 'neck', 0.15], { ws: 14, hs: 8, keep: (x, y, z) => z > 0.026 });
+  /* his brows: thin, dark and level (the common face's are left the skin's colour, a ridge under these) */
+  for (const sx of [1, -1]) B.tube([{ p: [0.013 * sx, 1.7135, -0.0915], ru: 0.0016, rv: 0.0022, w: H, c: HAIR }, { p: [0.03 * sx, 1.7165, -0.0925], ru: 0.0016, rv: 0.0026, w: H, c: HAIR }, { p: [0.045 * sx, 1.7138, -0.0912], ru: 0.0016, rv: 0.0018, w: H, c: HAIR }], { seg: 5, u: [0, 1, 0], v: [0, 0, 1] });
   /* grey eyes under heavy lids, and the dark under them of a man who has not slept well in a long while */
   for (const sx of [1, -1]) {
-    B.ellipsoid([0.031 * sx, 1.69, -0.0868], [0.0062, 0.0064, 0.0042], 0x76858f, H, { ws: 8, hs: 5 });
-    B.ellipsoid([0.031 * sx, 1.69, -0.0898], [0.0027, 0.0029, 0.0018], 0x09090b, H, { ws: 6, hs: 4 });
-    B.ellipsoid([0.031 * sx, 1.6975, -0.0845], [0.0138, 0.0048, 0.0078], SKIN, H, { ws: 8, hs: 4 });
-    B.ellipsoid([0.031 * sx, 1.6803, -0.0826], [0.0125, 0.0034, 0.0062], SHADE, H, { ws: 8, hs: 4 });
+    B.ellipsoid([0.031 * sx, 1.6895, -0.0862], [0.0068, 0.0066, 0.0036], 0x6f7f8a, H, { ws: 8, hs: 5 });
+    B.ellipsoid([0.031 * sx, 1.6895, -0.0885], [0.0027, 0.0028, 0.0016], 0x09090b, H, { ws: 6, hs: 4 });
+    B.ellipsoid([0.031 * sx, 1.6962, -0.081], [0.0136, 0.005, 0.0093], LID, H, { ws: 8, hs: 4 });
+    B.ellipsoid([0.031 * sx, 1.6806, -0.0822], [0.0122, 0.003, 0.006], SHADE, H, { ws: 8, hs: 4 });
   }
-  /* a longer, narrower nose than the common face has, and a thin level mouth */
-  B.ellipsoid([0, 1.672, -0.0865], [0.0066, 0.027, 0.0105], SKIN, H, { ws: 6, hs: 6 });
-  B.box([0, 1.6095, -0.0795], [0.0185, 0.0024, 0.004], 0x8b746f, H);
+  /* a straighter, narrower nose than the common face has, and a thin level mouth */
+  B.ellipsoid([0, 1.679, -0.0835], [0.0052, 0.021, 0.0088], SKIN, H, { ws: 6, hs: 6 });
+  B.box([0, 1.6095, -0.0795], [0.0185, 0.0022, 0.004], 0x7d625e, H);
   B.xf = null;
 
-  // a plain coat, buttoned to a small standing collar, to the knee
-  const CW = ['chest', 0.65, 'neck', 0.35];
-  B.tube([
-    { p: [0, 1.486, 0.004], ru: 0.08, rv: 0.075, w: CW, c: COAT },
-    { p: [0, 1.515, 0.004], ru: 0.069, rv: 0.069, w: CW, c: COAT },
-    { p: [0, 1.54, 0.004], ru: 0.066, rv: 0.067, w: CW, c: COAT_L },
-    { p: [0, 1.537, 0.004], ru: 0.058, rv: 0.06, w: CW, c: 0x0e0e10 },
-  ], { seg: 12, cap: false });
+  // a plain coat to above the knee, buttoned up the breast, its shoulders cut to slope; and a grey wool scarf wound
+  // once round the neck with an end tucked down the front: he is cold (canon, Part III 3.2)
+  const CW = ['chest', 0.65, 'neck', 0.35], yoke = (c) => (c > 0.75 ? ['chest', 0.75, 'armR', 0.25] : c < -0.75 ? ['chest', 0.75, 'armL', 0.25] : ['chest', 1]);
   const side = (h, t) => (c) => (Math.abs(c) < 0.3 ? ['hips', h, 'thighR', t / 2, 'thighL', t / 2] : c > 0 ? ['hips', h, 'thighR', t] : ['hips', h, 'thighL', t]);
-  const SK = [[1.1, 0.136, 0.1, 0, ['hips', 0.5, 'spine', 0.5]], [1.03, 0.152, 0.113, 0, ['hips', 1]], [0.92, 0.185, 0.129, 0, side(0.75, 0.25)], [0.76, 0.196, 0.142, 0.004, side(0.35, 0.65)],
-    [0.6, 0.2, 0.15, 0.006, side(0.15, 0.85)], [0.5, 0.202, 0.154, 0.008, side(0.1, 0.9)]];
-  B.tube([...SK.map((r) => ({ p: [0, r[0], r[3]], ru: r[1], rv: r[2], w: r[4], c: COAT })), { p: [0, 0.488, 0.008], ru: 0.196, rv: 0.148, w: side(0.1, 0.9), c: COAT_D, capC: 0x0e0e10 }], { seg: 16, cap: 'end' });
-  /* where the coat closes, down the front of its skirt, and its buttons up the breast: dull horn, nothing that shines */
-  for (let i = 0; i < SK.length - 1; i++) { const a = SK[i], b = SK[i + 1], w = typeof a[4] === 'function' ? a[4](0) : a[4];
-    B.tube([{ p: [0.012, a[0], a[3] - a[2] - 0.0012], ru: 0.003, rv: 0.0016, w, c: COAT_D }, { p: [0.012, b[0], b[3] - b[2] - 0.0012], ru: 0.003, rv: 0.0016, w: typeof b[4] === 'function' ? b[4](0) : b[4], c: COAT_D }], { seg: 4 }); }
-  const front = [[1.06, 0.105, ['hips', 0.6, 'spine', 0.4]], [1.15, 0.104 * k, ['spine', 1]], [1.24, 0.116 * k, ['spine', 0.5, 'chest', 0.5]], [1.33, 0.126 * k, ['chest', 1]], [1.415, 0.122 * k, ['chest', 1]]];
-  for (const [y, z, w] of front) B.ellipsoid([0.012, y, -z - 0.001], [0.0085, 0.0085, 0.004], 0x47484d, w, { ws: 6, hs: 4 });
+  const SK = [[1.497, 0.085, 0.074, 0.004, CW], [1.48, 0.178, 0.088, 0.002, yoke], [1.448, 0.222, 0.1, 0, yoke], [1.4, 0.176, 0.112, 0, ['chest', 1]], [1.36, 0.165, 0.112, 0, ['chest', 1]],
+    [1.27, 0.148, 0.106, 0, ['spine', 0.4, 'chest', 0.6]], [1.18, 0.131, 0.098, 0, ['spine', 1]], [1.1, 0.136, 0.1, 0, ['hips', 0.5, 'spine', 0.5]], [1.03, 0.166, 0.127, 0, ['hips', 1]],
+    [0.92, 0.196, 0.14, 0, side(0.75, 0.25)], [0.76, 0.202, 0.15, 0.004, side(0.35, 0.65)], [0.63, 0.203, 0.153, 0.006, side(0.18, 0.82)]];
+  B.tube([...SK.map((r) => ({ p: [0, r[0], r[3]], ru: r[1], rv: r[2], w: r[4], c: COAT })), { p: [0, 0.618, 0.006], ru: 0.197, rv: 0.147, w: side(0.18, 0.82), c: COAT_D, capC: 0x0e0e10 }], { seg: 16, cap: 'end' });
+  /* where the coat closes, down its front, and four buttons up the breast: dull horn, nothing that shines */
+  const mid = (r) => (typeof r[4] === 'function' ? r[4](0) : r[4]), frontAt = (y) => { for (let i = 0; i < SK.length - 1; i++) { const a = SK[i], b = SK[i + 1]; if (y <= a[0] && y >= b[0]) { const t = (a[0] - y) / (a[0] - b[0]); return [lerp(a[2] - a[3], b[2] - b[3], t), mid(t < 0.5 ? a : b)]; } } return [0.1, ['hips', 1]]; };
+  for (let i = 2; i < SK.length - 1; i++) { const a = SK[i], b = SK[i + 1];
+    B.tube([{ p: [0.014, a[0], a[3] - a[2] - 0.001], ru: 0.0028, rv: 0.0016, w: mid(a), c: COAT_D }, { p: [0.014, b[0], b[3] - b[2] - 0.001], ru: 0.0028, rv: 0.0016, w: mid(b), c: COAT_D }], { seg: 4 }); }
+  for (const y of [1.385, 1.295, 1.205, 1.115]) { const [z, w] = frontAt(y); B.ellipsoid([0.014, y, -z - 0.0015], [0.0085, 0.0085, 0.004], 0x4d4e54, w, { ws: 6, hs: 4 }); }
+  B.tube([{ p: [0, 1.484, 0.006], ru: 0.074, rv: 0.07, w: CW, c: SCARF }, { p: [0, 1.5, 0.006], ru: 0.09, rv: 0.085, w: CW, c: SCARF }, { p: [0, 1.518, 0.007], ru: 0.092, rv: 0.086, w: CW, c: SCARF_L },
+    { p: [0, 1.538, 0.008], ru: 0.086, rv: 0.081, w: CW, c: SCARF }, { p: [0, 1.552, 0.008], ru: 0.068, rv: 0.066, w: CW, c: SCARF }, { p: [0, 1.548, 0.008], ru: 0.058, rv: 0.058, w: CW, c: 0x121214 }], { seg: 12, cap: false });
+  B.tube([{ p: [-0.034, 1.5, -0.078], ru: 0.03, rv: 0.012, w: ['chest', 1], c: SCARF }, { p: [-0.04, 1.44, -0.108], ru: 0.031, rv: 0.01, w: ['chest', 1], c: SCARF_L }, { p: [-0.044, 1.355, -0.119], ru: 0.029, rv: 0.008, w: ['chest', 1], c: SCARF }, { p: [-0.045, 1.335, -0.118], ru: 0.027, rv: 0.006, w: ['chest', 1], c: SCARF_L }], { seg: 8 });
   /* the sleeves are cut long: a cuff that comes down over the wrist and what is at it */
   for (const sd of [1, -1]) {
     const S = sd > 0 ? 'R' : 'L', x0 = ax * sd, F = ['fore' + S, 1], W = ['fore' + S, 0.6, 'hand' + S, 0.4], Hn = ['hand' + S, 1];
@@ -167,12 +170,12 @@ export function buildVarek(o = {}) {
    thumb side points, and the left wrist */
 const EASE = { r: [0.062, 0.965, -0.172], d: [-1, -0.12, -0.12], l: [-0.036, 0.992, -0.202] };
 const BACK = { r: [0.05, 1.0, 0.135], d: [-0.9, -0.1, 0.4], l: [-0.055, 1.025, 0.14] };
-const LAP = { r: [0.07, 1.075, -0.27], d: [-1, 0, -0.15], l: [-0.03, 1.1, -0.3] };
+const LAP = { r: [0.07, 1.035, -0.22], d: [-1, 0, -0.15], l: [-0.03, 1.055, -0.25] };
 /* where the list is kept, over the heart inside the coat: the right hand goes there for it, palm to the breast */
 const BREAST = { r: [0.0, 1.275, -0.158], d: [0, 1, 0] };
 /* reading: the book lies open on the left hand before the breastbone and the right follows the lines */
-const READ = { l: [-0.115, 1.125, -0.275], pass: [0.035, 1.17, -0.3], open: [0.135, 1.2, -0.25], dn: [-0.35, 0.1, -1] };
-const PALM = { r: [0.165, 1.14, -0.31], mid: [0, 0.25, -1], up: [1, 0.12, -0.22], l: [0.085, 1.115, -0.33] };
+const READ = { l: [-0.115, 1.2, -0.29], pass: [0.035, 1.24, -0.3], open: [0.115, 1.235, -0.265], dn: [-1, 0.05, -0.1] };
+const PALM = { r: [0.07, 1.23, -0.3], mid: [0, 0.25, -1], up: [1, 0.12, -0.22], l: [0.0, 1.195, -0.32] };
 export const GESTURES = { read: 3.4, fold: 3.1, palm: 5.8, regard: 3.4, touch: 3.2 };
 const HIPY = 0.98, KNEE = 0.51, THIGH = 0.43;
 const _a = new V3(), _b = new V3(), _c = new V3(), _look = new V3(), _q = new QT(), _q2 = new QT(), _E = new THREE.Euler(), _m = new THREE.Matrix4(), _x = new V3(), _y = new V3(), _z = new V3();
@@ -223,7 +226,7 @@ export class VarekAnim {
     mix(R, EASE.r, BACK.r, this.walk); mix(D, EASE.d, BACK.d, this.walk); mix(L, EASE.l, BACK.l, this.walk);
     if (sit > 0.001) {
       if (top === null) { R.lerp(_a.set(...LAP.r), sit); D.lerp(_a.set(...LAP.d), sit); L.lerp(_a.set(...LAP.l), sit); }
-      else { R.lerp(_a.set(0.075, top + 0.035, -0.36), sit); D.lerp(_a.set(-1, 0, -0.25), sit); L.lerp(_a.set(-0.03, top + 0.06, -0.39), sit); }
+      else { R.lerp(_a.set(0.075, top + 0.03, -0.37), sit); D.lerp(_a.set(-1, 0, -0.1), sit); L.lerp(_a.set(-0.035, top + 0.05, -0.395), sit); }
     }
     let lean = 0.02 + 0.1 * sit * (top === null ? 0.4 : 1), twist = Math.sin(this.t * 0.23) * 0.03 * (1 - sit), tilt = 0, look = s.look || null, own = 0;
 
@@ -246,7 +249,7 @@ export class VarekAnim {
       open = 1 - smooth(0.05, 0.75, t); ref = 1 - smooth(0.7, 1.1, t); lie = 1 - smooth(1.0, 1.8, t); out = 1 - smooth(1.75, 2.2, t);
       R.copy(ro); D.set(...READ.dn).normalize(); R.lerp(_a.set(READ.pass[0], READ.pass[1] + lift, READ.pass[2]), a);
       R.lerp(_a.set(...BREAST.r), c); D.lerp(_a.set(...BREAST.d), c).normalize();
-      mix(_a, EASE.r, EASE.r, 0); if (sit > 0.5) _a.copy(top === null ? _x.set(...LAP.r) : _x.set(0.075, top + 0.035, -0.36)); R.lerp(_a, d);
+      mix(_a, EASE.r, EASE.r, 0); if (sit > 0.5) _a.copy(top === null ? _x.set(...LAP.r) : _x.set(0.075, top + 0.03, -0.37)); R.lerp(_a, d);
       D.lerp(_a.set(...(sit > 0.5 ? LAP.d : EASE.d)), d).normalize();
       _a.copy(L); L.copy(rl).lerp(_a, smooth(1.1, 2.0, t)); own = 1 - smooth(0.9, 1.9, t); lean += 0.04 * (1 - c);
     } else if (this.reading) {
@@ -317,9 +320,9 @@ export class VarekAnim {
 }
 
 // ---- Varek as someone who stands in the world: nobody's enemy, in nobody's list of who can be struck or spoken to
-/* where the jump-in `varek` has him: on the open rise west of the village, the low sun on his face. Each row of STANDS
+/* where the jump-in `varek` has him: on the open rise at the vale's western edge, the vale and the village below it to the east and the low sun on his face. Each row of STANDS
    is a world flag and where he is while it is set; a jump-in or a scene that wants him adds its own (ours is `varek`) */
-export const VAREK_AT = { x: -344, z: 300, yaw: Math.PI / 2, off: 3 };
+export const VAREK_AT = { x: -450, z: 312, yaw: Math.PI / 2, off: 3 };
 export const STANDS = { varek: { x: VAREK_AT.x, z: VAREK_AT.z, yaw: VAREK_AT.yaw, zone: 'vale', pose: 'stand', idle: true } };
 /* what his hands find to do when nobody tells them, in this order, a while apart */
 const _eye = new THREE.Vector3();
