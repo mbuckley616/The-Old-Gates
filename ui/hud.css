@@ -5,6 +5,8 @@
 .bar.st,.bar.mp{height:9px}
 .bar i{position:absolute;left:0;top:0;bottom:0;display:block}
 .bar .ghost{background:#d8c890;opacity:.55}
+.bar .mend{background:repeating-linear-gradient(90deg,#9fd08a 0 4px,#6fa860 4px 6px);opacity:.8}
+.bar.mending{box-shadow:0 0 0 1px #7fb46c,0 0 0 2px #000,0 0 8px rgba(140,210,120,.55)}
 .bar.hp .fill{background:linear-gradient(var(--hp-hi),var(--hp) 55%,#6a140c)}
 .bar.st .fill{background:linear-gradient(var(--st-hi),var(--st) 55%,#1f4a16)}
 .bar.mp .fill{background:linear-gradient(var(--mp-hi),var(--mp) 55%,#16336a)}

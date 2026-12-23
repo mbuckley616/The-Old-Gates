@@ -19,6 +19,7 @@ import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
+import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
@@ -493,6 +494,17 @@ export const JUMPS = {
   book: { name: 'The skills book', what: 'By the wayshrine, one rise short of a level. Jump once and Acrobatics rises; rest at the shrine and the level is taken. K opens the book: ten skills, five major and five minor.', hour: 9,
     say: 'Jump once, then rest at the wayshrine. K opens the book.',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z), setup() { oneShort(); } },
+  /* healing, step one of the brewed flask (docs/design/healing.md; Session 3447): at the wayshrine, hurt, the flask two
+     drinks down, three draughts carried and a fourth lying four metres ahead, boar meat, and a wolf thirty metres on
+     that has not seen you. `open` runs after the body is made whole for the jump, and takes the health and the drinks */
+  flask: { name: 'The flask, and what fills it', what: 'By the wayshrine on the crypt hill, hurt, with one drink left of three. You carry three Healing Draughts and a piece of boar meat; a fourth draught lies on the grass four metres ahead, and a wolf stands thirty metres beyond it, not yet looking. R drinks. I opens the pack: the flask is its first row; a draught now pours one drink back into the flask and heals nothing itself; the meat mends you over ten seconds. Walk over the fourth draught and it stays where it is. Walk on at the wolf and try a draught again.', hour: 9.5,
+    say: 'R drinks from the flask. I opens the pack: pour a draught back, eat the meat. Then walk at the wolf and try again.',
+    at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, FLASK_WOLF[0], FLASK_WOLF[1]),
+    setup() {
+      blooded(); give('draught', 1, true); give('boar_meat', 1, true); setFlag('flask_wolf');
+      const x = SITES.shrine.x - 5.4, z = SITES.shrine.z; drop({ k: 'jump:flask', id: 'draught', n: 1, x, y: +heightAt(x, z).toFixed(2), z, zone: 'vale', day: S.w.day });
+    },
+    open() { const p = G.player; p.flasks = Math.max(0, p.flaskMax - 2); p.hp = Math.round(p.hpMax * 0.45); } },
   dusk: { name: 'The square at dusk', what: 'Ashenmoor by the well as the light goes.', hour: 18.2,
     at: facing(SITES.well.x + 9, SITES.well.z + 12, SITES.board.x, SITES.board.z), setup() { blooded(); } },
   night: { name: 'The square at night', what: 'Ashenmoor by the well, long after dark.', hour: 23.2,

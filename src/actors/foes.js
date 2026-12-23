@@ -793,6 +793,8 @@ export class Foe extends Actor {
   reset() { if (this.mind) this.mind.reset(); this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; this.hate = null; this.mark = null; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
+/* where the jump `flask` stands its wolf: open, level grass thirty metres west of the wayshrine (Session 3447) */
+export const FLASK_WOLF = [SITES.shrine.x - 27.7, SITES.shrine.z - 11.5];
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
 function table() {
   const d = SITES.den, r = SITES.ruin, T = [];
@@ -842,6 +844,8 @@ function table() {
   /* and in the world: the one or two of the caves' and the nave's suspect places that hold one in this telling (game/mimics.js; Session 3435) */
   T.push(...mimicRows('vale'));
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
+  /* the jump `flask` (Session 3447): one wolf thirty metres from the wayshrine, which has not seen you */
+  if (flag('flask_wolf')) T.push({ id: 'flask:0', kind: 'wolf', x: FLASK_WOLF[0], z: FLASK_WOLF[1], yaw: 0 });
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   /* the quilled stalker, on its jump-in alone (Session 3406) */
   if (flag('stalker')) T.push({ id: 'stalker:0', kind: 'stalker', x: STALKER_AT.x, z: STALKER_AT.z, yaw: STALKER_AT.yaw });
