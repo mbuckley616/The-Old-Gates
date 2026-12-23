@@ -54,6 +54,8 @@ const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s 
 
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
 export const after = (sec, fn) => timers.push({ t: sec, fn });
+/* the one meaning of "with enemies near": a rest's, and a draught poured back into the flask (game/state.js, `cannot`) */
+G.enemyNear = () => fighting(32);
 const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === G.zone && f.dist(p) < r); };
 
 // ---- things in the world you can open or gather
@@ -280,13 +282,13 @@ export function enterZone(name, to) {
 // ---- rest, death, and getting up again
 export function rest(where) {
   const p = G.player; if (busy || p.dead) return;
-  if (fighting(32)) { G.emit('note', 'Not with enemies near.'); say('deny'); return; }
+  if (G.enemyNear()) { G.emit('note', 'Not with enemies near.'); say('deny'); return; }
   busy = true; G.control = false;
   fadeTo(1, 0.9, () => {
     const h = G.sky.hour, add = where === 'inn' ? ((31 - h) % 24 || 24) : 6;
     if (h + add >= 24) S.w.day++;
     G.sky.hour = (h + add) % 24; S.w.hour = lastHour = G.sky.hour;
-    p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; S.w.restAt = where;
+    p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; S.w.restAt = where;
     spawnFoes(); syncProps(); say('bell');
     G.emit('banner', where === 'inn' ? 'A Night at the Hammer and Sheaf' : 'Rested', dateLine(S.w.day, S.w.hour));
     /* a level that practice has earned is taken here, at any rest, until there are beds to take it at (backlog 3.2) */
@@ -539,7 +541,7 @@ export const Play = {
     // light from the nearest fires, once it is dark enough to matter
     lightT -= real;
     if (lightT <= 0) {
-      lightT = 0.2; const vale = isOpen(G.zone), k = vale ? U.uNight.value : 1; let n = 0; brandL = null;
+      lightT = 0.2; const vale = isOpen(G.zone), k = vale ? Math.max(U.uNight.value, G.gloom || 0) : 1; /* `G.gloom`: under rock, as by night (render/gloom.js) */ let n = 0; brandL = null;
       if (!vale) { const l = lights[n++]; l.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z + 0.4); l.color.setRGB(0.8, 0.82, 1.0); l.intensity = 9 * (G.rooms?.[G.zone]?.fill ?? 1); l.distance = 16; }
       if (k > 0.03) {
         const near = [];
