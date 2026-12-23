@@ -20,6 +20,11 @@
 //     simply stops saying so has let go within `kept` seconds. No part lasts longer than its limit (`most`, `air`),
 //     whoever forgot what. A body is never carried under the ground or past a region's edge, and one let go inside
 //     something solid is put back where it last hung clear.
+//   - One whose health runs out in a taker's hands is not dead yet (Session 3441; Michael, 23 Dec 2026: "if you get
+//     slammed and die, you drop right there, limp. I think the animation should continue, where you get slammed and
+//     thrown"). The move is played out on the body: slammed, thrown, landing, lying. It is `dying` until it has come
+//     to rest, and only then is it dead (its fall, its screen). Nothing lands on it meanwhile, the taker's own count
+//     included, nothing can take it, and it does not get up. A death by any other blow is what it was.
 //   - Everything is timed on the game's clock, `G.t`, never by frames, and nothing here waits on a pause.
 // First guesses, all the numbers.
 import { G, say } from '../game/ctx.js';
@@ -33,16 +38,30 @@ const _p = new THREE.Vector3();
    seconds on your feet that nothing lands; `kept`: how long a taker's word holds; `most`: the longest one may be held or
    pinned; `air`: the longest thrown; `wall`: a thrown body that makes less than this share of its way has met something;
    `hips`: how high over the body's place its hips are hung in the air; `edge`: how near a region's edge one is carried */
+/* whether this body died in a taker's hands and has not yet come to rest */
+export const dyingOf = (o) => !!(o && o.dying && !o.dead);
 export const TAKEN = { lie: 0.7, pinLie: 0.35, rise: 0.9, grace: 0.6, kept: 0.3, most: 9, air: 12, wall: 0.35, hips: 0.55, edge: 1010 };
 
 /* whether this body can be taken now: a living player, not already taken, with the game in their hands */
-export const canTake = (o) => !!o && o.team === 'player' && !o.dead && !o.down && o.mode !== 'talk' && !!G.control;
+export const canTake = (o) => !!o && o.team === 'player' && !o.dead && !o.dying && !o.down && o.mode !== 'talk' && !!G.control;
 const floorAt = (o, x, z, y) => { const zn = Zones[o.zone]; let g = zn.groundAt(x, z, y + 1); if (zn.open) g = Math.max(g, waterAt(x, z) - 1.25); return g; };
 
 /* `by` takes `o`: 'held' (carried: say where with `hold` every frame) or 'pinned' (borne down where it stands; `push`
    is the way it goes over, metres a second, and the body slides to a stop that way). The state, or null if it cannot be */
 export function take(o, by, how = 'held', push = null) {
+  /* one its own opening blow has just killed (`o.seize`, `seize`) is taken as a body; nobody else's is */
+  if (!canTake(o) && !(o.dying && o.dying.from === by && !o.dead && !o.down && o.team === 'player')) return null;
+  return seized(o, by, how, push);
+}
+/* the blow a grab opens with, and the grab if it lands: `blow()` strikes them and answers as `strike` does. One it
+   kills is taken all the same, as a body, and the move is played out on it (`dying`); one it does not reach is not taken */
+export function seize(o, by, blow, how = 'held', push = null) {
   if (!canTake(o)) return null;
+  o.seize = by; let r; try { r = blow(); } finally { o.seize = null; }
+  if (r !== 'hit' || o.dead) { if (o.dying && !o.dead) o.onDie(o.dying.from, 0, 0); return null; }
+  return seized(o, by, how, push);
+}
+function seized(o, by, how, push) {
   const d = o.down = { by, phase: how, t0: G.t, kept: G.t, vx: 0, vz: 0, lie: TAKEN.lie, push, pdt: 0, px: o.pos.x, pz: o.pos.z, clear: { x: o.pos.x, y: o.pos.y, z: o.pos.z }, pin: { name: 'pel', x: o.pos.x, y: o.pos.y + 0.95, z: o.pos.z, free: how !== 'held' } };
   o.mode = 'down'; o.u = 0; o.act = null; o.block = false; o.iframe = true; o.gliding = false; o.leaping = false; o.sneak = false; o.charge = -1; o.swift = 0; o.rollAsk = -1; o.armed = true; o.combatT = G.t;
   if (how === 'held') { o.vel.set(0, 0, 0); o.grounded = false; o.airT = 0; } else if (push) { o.vel.x = push.x; o.vel.z = push.z; }
@@ -66,7 +85,7 @@ export function hold(o, by, x, y, z) {
 /* what the taker's move costs them: a blow like any other (game/combat.js), but one that nothing turns and that leaves
    them as they are, taken. `def` wants `dmg`, and `post: 0` */
 export function hurt(o, by, def) {
-  const d = o.down; if (!d || d.by !== by || o.dead) return 'none';
+  const d = o.down; if (!d || d.by !== by || o.dead || o.dying) return 'none';
   const vx = o.vel.x, vy = o.vel.y, vz = o.vel.z, gr = o.grounded;
   o.iframe = false; o.block = false;
   const how = strike(by, o, def, { n: ++by.swingN, charge: 1 }, _p.set(o.pos.x, o.pos.y + 0.5, o.pos.z).clone());
@@ -97,11 +116,13 @@ export function landed(o, sp = 0) {
   G.cam?.shake(clamp(0.2 + sp / 40, 0.2, 0.5));
   G.emit('downed', o, d.by);
 }
-function up(o) { o.down = null; o.mode = 'move'; o.u = 0; o.upT = G.t + TAKEN.grace; o.rollAsk = -1; G.emit('risen', o); }
+/* come to rest, one who died in it is dead */
+const rest = (o) => { o.onDie(o.dying.from, 0, 0); };
+function up(o) { if (o.dying) { rest(o); return; } o.down = null; o.mode = 'move'; o.u = 0; o.upT = G.t + TAKEN.grace; o.rollAsk = -1; G.emit('risen', o); }
 /* each frame of it, before the body's own physics (Player.update) */
 export function tick(o, dt) {
   const d = o.down; if (!d) { o.mode = 'move'; return; }
-  o.iframe = true; o.block = false; o.act = null;
+  o.iframe = true; o.block = false; o.act = null; if (o.dying) o.hp = 0;
   const by = d.by, age = G.t - d.t0;
   if (d.phase === 'held' || d.phase === 'pinned') {
     if (!by || by.dead || by.zone !== o.zone || G.t - d.kept > TAKEN.kept || age > TAKEN.most) free(o, by);
@@ -119,6 +140,7 @@ export function tick(o, dt) {
     else if (G.t - d.t0 > TAKEN.air) { o.softFall = true; up(o); return; }
   } else if (d.phase === 'lying') {
     o.vel.x = damp(o.vel.x, 0, 6, dt); o.vel.z = damp(o.vel.z, 0, 6, dt);
+    if (G.t - d.t0 >= d.lie && o.dying) { rest(o); return; }
     if (G.t - d.t0 >= d.lie) { d.phase = 'rising'; d.t0 = G.t; say('equip', o.pos, 0.4); }
   } else if (d.phase === 'rising') {
     o.vel.x = damp(o.vel.x, 0, 9, dt); o.vel.z = damp(o.vel.z, 0, 9, dt);
