@@ -16,8 +16,15 @@ and text moves into them only at his word.
 - [the-glide-and-the-great-jump.md](the-glide-and-the-great-jump.md): where the two powers come from, and whether
   the gates give them. **Approved (his A, "after the dungeon, two stones", 21 Dec 2026);** names and lines are drafts. Changed by him the same evening: three stones, the magic sprint first (the air word alone), the great jump second, the glide third from a stone at the top of a tall ruined tower; where the first two stand is open.
 - [the-old-road.md](the-old-road.md): what hangs in the air for the three powers to reach: a stretch of an old road
-  left standing over the vale's bay, and one in every region. **A proposal (session 7, 22 Dec 2026); with him.**
+  left standing over the vale's bay, with a goat field on it and the glide's stone at its end, and one in every
+  region. **Approved (his A, "Old road with a goat field", 23 Dec 2026);** names and lines are drafts.
+- [varek-first-meeting.md](varek-first-meeting.md): the first time Varek speaks with you face to face: a wedding
+  feast on the Mark, and the question from the opening said back. Three whole conversations, as drafts in `talk/`
+  and on the control room's *Dialog* tab. **A proposal (session 8, 22 Dec 2026); with him.**
+- `talk/`: conversations not yet in the game, each a tree the control room shows as a draft
+  (`tools/control-room/README.md`, "The Dialog tab").
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
   Session 2: the opening. Session 3: the ten beats. Session 4: the three companions (18 Dec 2026; his A, recorded
   21 Dec). Session 5: the Deepwood road and Hearthwick (21 Dec 2026; his A that day). Session 6: where the glide and the great jump come from (21 Dec 2026;
-  his A that day). Session 7: what hangs in the air (22 Dec 2026; with him).
+  his A that day). Session 7: what hangs in the air (22 Dec 2026; his A, 23 Dec). Session 8: the first time Varek speaks with you face to face, the room's first conversation written
+  as a tree (22 Dec 2026, his evening; with him).
