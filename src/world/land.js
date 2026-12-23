@@ -347,12 +347,28 @@ function buildMasks() {
   const X = (x) => (x + HALF) * (MASK_N / SIZE), Z = (z) => (z + HALF) * (MASK_N / SIZE);
   g.globalCompositeOperation = 'lighter';
   g.lineCap = 'round'; g.lineJoin = 'round';
-  const stroke = (path, w, col, blur) => {
-    g.filter = blur ? `blur(${blur}px)` : 'none';
-    g.strokeStyle = col; g.lineWidth = w;
-    g.beginPath(); path.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.stroke();
+  /* A blurred shape is drawn inside a window cut to fit it (Session 3413). The canvas blurs a layer as large as what it
+     may draw on, so each small disc cost as much as the whole map (65 ms here, 114 of them): five places added in one
+     night took the vale's load from 4 s to 8.5 s. The window is whole pixels and wider than the blur reaches. Drawn so,
+     111 of the vale's 114 come out the same to the bit; three differ by a level in a few pixels (the canvas rounds a
+     layer by where it lies), and those three are still drawn whole, so that the masks, and the trees scattered from
+     them, are what they were (the `saves` suite hashes them). `WHOLE` names them by where they are, in quarter pixels:
+     the crypt hill's tor and two discs of the hollow; and one of the Deepwood's 24, by its road. A shape added later
+     needs no entry */
+  const WHOLE = R === VALE ? ['4056,6508,80', '7584,3820,48', '7622,3772,29'] : R.id === 'deepwood' ? ['2956,3124,80'] : [];
+  const cut = (x0, z0, x1, z1, pad, draw) => {
+    if (WHOLE.includes(Math.round((x0 + x1) * 2) + ',' + Math.round((z0 + z1) * 2) + ',' + Math.round(pad * 4))) return draw();
+    g.save(); g.beginPath(); const a = Math.floor(x0 - pad), b = Math.floor(z0 - pad); g.rect(a, b, Math.ceil(x1 + pad) - a, Math.ceil(z1 + pad) - b); g.clip(); draw(); g.restore();
   };
-  const disc = (x, z, r, col, blur) => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); };
+  const stroke = (path, w, col, blur) => {
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of path) { const x = X(p.x), z = Z(p.z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    cut(x0, z0, x1, z1, w / 2 + (blur || 0) * 4 + 4, () => {
+      g.filter = blur ? `blur(${blur}px)` : 'none';
+      g.strokeStyle = col; g.lineWidth = w;
+      g.beginPath(); path.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.stroke();
+    });
+  };
+  const disc = (x, z, r, col, blur) => cut(X(x) - r, Z(z) - r, X(x) + r, Z(z) + r, blur * 4 + 4, () => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); });
   R.paint(g, { X, Z, stroke, disc });
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   maskCanvas = c;
