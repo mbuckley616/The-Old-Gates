@@ -28,6 +28,7 @@ import { LINE as STONES_LINE } from '../world/stones.js';
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 import { STALKER_AT } from '../actors/stalker.js';
+import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -209,6 +210,16 @@ export const JUMPS = {
   'sentinel-staff': { name: 'The Clearing Light, with a staff', what: 'The same thing at the far end of the nave, with an old staff in place of the sword: darts as you walk, a burst held, and a ward for a guard. The ward does not stop what the floor does.', zone: 'gate',
     say: 'Tap attack for a dart, hold it to gather a burst, and keep walking as you cast.',
     at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('old_staff'); S.c.skills.arcana = [22, 0]; } },
+  /* the fire elemental (Session 3412; actors/ember.js): on a bare stone floor laid for it in open grass west of the
+     village, twenty metres off and three short of what it sees, the first morning, which is clear. Armed as the
+     Clearing Light's jump-ins arm you; the other two are the bow's and the staff's. It is nowhere else */
+  ember: { name: 'A fire elemental', what: 'A bare stone floor in open grass, a clear morning. Twenty metres ahead stands a skeleton of black stone three metres tall, wrapped in flame: one great arm with a boulder for a fist, two thin arms on the other side. Walk at it and it wakes. What it throws, and the line and the ring it sends along the floor, leave fire that stays and burns: keep off it. Close in, guard or roll its slow slam and strike while the fist is down, then step away before it flares. Under half its health its flame gutters, it quickens, and a blow struck while it stands in its own fire is answered. You have Bram’s sword and a shield. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
+    say: 'Keep off the fire it leaves. Jump the ring and the head of the line; strike after its slam, and step away before it flares.',
+    at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('round_shield'); setFlag('ember'); } },
+  'ember-bow': { name: 'A fire elemental, with a bow', what: 'The same thing on its stone floor, with a hunting bow and seventy arrows in place of the sword. Its fire burns part of every arrow, and it is worst from far off: keep moving, and mind where the fire already lies.', hour: 9,
+    at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('hunting_bow'); give('arrow', 70, true); S.c.skills.bow = [22, 0]; setFlag('ember'); } },
+  'ember-staff': { name: 'A fire elemental, with a staff', what: 'The same thing on its stone floor, with an old staff in place of the sword: darts as you walk, a burst held, and a ward for a guard. The ward does not stop what the floor does.', hour: 9,
+    at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('old_staff'); S.c.skills.arcana = [22, 0]; setFlag('ember'); } },
   /* the barrow (1.14; Session 3389; world/barrow.js): on the grass east of its forecourt, the door before you, on the first
      morning, which is clear and puts the sun on its face; and the same place after dark, when its two Wraiths are out */
   barrow: { name: 'The barrow', what: 'A new place on the open shelf over the bay’s south shore: an old burial mound under turf, a ring of kerb stones round its foot and a low stone doorway in its east side. Walk in: a passage of slabs, then one chamber. Two of the Uncleared keep it, and a chest stands before the bier at the back. You can climb over the mound too (jump the kerb).', hour: 9.5,

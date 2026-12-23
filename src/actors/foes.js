@@ -13,6 +13,7 @@ import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';  
 import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
 import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow } from './duelist.js';
+import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -378,6 +379,9 @@ const KINDS = {
      moves and its mind (`think`, asked in `update` before the fight's own) are all in actors/sentinel.js. It is made
      only where the jump-in `sentinel` sets its flag */
   sentinel: SENTINEL,
+  /* the fire elemental (Session 3412; a draft name): its row, its body, the fire it leaves on the ground and its mind
+     (`think`, as the Clearing Light's is) are all in actors/ember.js. Made only where the jump-in `ember` sets its flag */
+  ember: EMBER,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
      watchtower men's blows behind a shield, with more to cut through than their chief: he is there to stand in front
      of what would be standing round you, more than to kill it. He keeps your sprint's pace. First guesses, all */
@@ -445,6 +449,8 @@ export class Foe extends Actor {
       this.rig = buildTroll(); this.anim = new TrollAnim(this.rig, T); this.mind = new TrollMind(this);
     } else if (o.kind === 'sentinel') {
       attachSentinel(this, T);
+    } else if (o.kind === 'ember') {
+      attachEmber(this, T);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
@@ -809,6 +815,8 @@ function table() {
      stands with the ring at their back: seen from there it hangs against the dark of the nave, and not against the
      lit script of the end wall, where it was lost */
   if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
+  /* the fire elemental, on a stone floor of its own and on its jump-in alone (Session 3412; actors/ember.js lays the floor) */
+  if (flag('ember')) T.push(emberRow());
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   /* the quilled stalker, on its jump-in alone (Session 3406) */

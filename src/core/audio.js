@@ -572,6 +572,38 @@ def('ember_throw', 0.4, 0.15, (v, t, p) => {
   hiss(v, t, { buf: 'pink', f: 500 * p, to: 2200 * p, q: 1.2, dur: 0.3, a: 0.05, hump: 1, vol: 0.9 });
   tone(v, t, { f: 180 * p, to: 90, dur: 0.2, vol: 0.2 });
 });
+/* the fire elemental (actors/ember.js; Session 3412): it has no throat either, and what is heard of it is fire and
+   stone. Waking, a roar of flame catching over stone that grinds; fire taking hold on the floor, a soft rush; a
+   burst of it, a thump with a tearing edge; its flame guttering, the roar falling away to a hiss and stone
+   knocking; and its end, the fire going out and the stones coming down */
+def('fe_wake', 1.9, 0.5, (v, t, p) => {
+  const am = trem(v, t, 1.8, 13 * j(), 0.5, filt(v, 'lowpass', 900, 0.8));
+  hiss(v, t, { buf: 'pink', f: 260, to: 1500, q: 0.7, dur: 1.7, a: 0.5, hump: 1, vol: 1.4, dest: am });
+  hiss(v, t, { buf: 'brown', f: 120 * p, to: 70, q: 1.2, dur: 1.5, a: 0.2, hump: 1, vol: 1.2 });
+  tone(v, t, { type: 'sawtooth', f: 52 * p, to: 38 * p, dur: 1.6, a: 0.3, hump: 1, vol: 0.3, dest: am });
+  for (let i = 0; i < 6; i++) hiss(v, t + 0.2 + i * 0.22 * j(), { ft: 'bandpass', f: 380 * j(), q: 3, dur: 0.05, vol: 0.5 });
+});
+def('fe_whoosh', 0.8, 0.25, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 300 * p, to: 1400 * p, q: 0.9, dur: 0.7, a: 0.12, hump: 1, vol: 0.9 });
+  tone(v, t, { f: 90 * p, to: 55, dur: 0.4, a: 0.05, hump: 1, vol: 0.25 });
+  for (let i = 0; i < 4; i++) hiss(v, t + 0.1 + i * 0.13 * j(), { ft: 'highpass', f: 3000, dur: 0.015, vol: 0.25 });
+});
+def('fe_burst', 0.9, 0.45, (v, t, p) => {
+  hiss(v, t, { ft: 'highpass', f: 1500, dur: 0.06, vol: 0.6 });
+  hiss(v, t, { buf: 'pink', f: 1100 * p, to: 180, q: 0.7, dur: 0.6, a: 0.01, vol: 1.1 });
+  tone(v, t, { f: 120 * p, to: 42, dur: 0.45, vol: 0.55 });
+});
+def('fe_gutter', 2.0, 0.5, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 1600, to: 240, q: 0.8, dur: 1.1, a: 0.05, hump: 1, vol: 1.2 });
+  hiss(v, t + 0.9, { ft: 'highpass', f: 4200, dur: 0.9, a: 0.1, hump: 1, vol: 0.25 });
+  tone(v, t + 1.0, { type: 'sawtooth', f: 70 * p, to: 48 * p, dur: 0.9, a: 0.1, hump: 1, vol: 0.4, dest: trem(v, t + 1.0, 1, 17 * j(), 0.7, filt(v, 'lowpass', 700, 1)) });
+  for (let i = 0; i < 5; i++) hiss(v, t + 0.25 + i * 0.16 * j(), { ft: 'bandpass', f: 320 * j(), q: 4, dur: 0.05, vol: 0.6 });
+});
+def('fe_die', 2.2, 0.5, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 1400, to: 160, q: 0.8, dur: 1.5, a: 0.03, hump: 1, vol: 1.1 });
+  hiss(v, t + 0.6, { ft: 'highpass', f: 5000, dur: 1.4, a: 0.2, hump: 1, vol: 0.2 });
+  for (let i = 0; i < 9; i++) { const at = t + 0.35 + i * 0.15 * j(); hiss(v, at, { ft: 'bandpass', f: (240 + i * 25) * j(), q: 3, dur: 0.06, vol: 0.7 }); tone(v, at, { f: (95 - i * 4) * p, to: 50, dur: 0.12, vol: 0.3 }); }
+});
 def('boss_roar', 2, 0.6, (v, t, p) => {
   const am = trem(v, t, 1.9, 19 * j(), 0.7, filt(v, 'lowpass', 560, 1));
   tone(v, t, { type: 'sawtooth', f: 64 * p, to: 44 * p, dur: 1.8, a: 0.25, hump: 1, vol: 0.5, dest: am });
