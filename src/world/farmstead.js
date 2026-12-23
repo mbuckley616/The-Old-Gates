@@ -162,7 +162,7 @@ export function buildFarmstead(g, out, F = FARMSTEAD) {
     timber(G3(b.x + b.hx + 2.35, b.z - 6, 0.85), G3(b.x + b.hx + 2.3, b.z + 0.1, 0.8), 0.06);   /* the purlin they rest on */
     for (const dz of [-6, -3, 0.1]) { const [x, y, z] = G3(b.x + b.hx + 2.35, b.z + dz); timber([x, y - 0.2, z], [x, y + 0.8, z], 0.07); Z.circle(x, z, 0.12, y - 1, y + 0.85); }
     barrel(b.x + b.hx + 0.9, b.z + 0.9); barrel(b.x + b.hx + 1.75, b.z + 0.7, 0.9); crate(b.x + b.hx + 1.2, b.z - 0.1, 0.36, 0.3); crate(b.x + b.hx + 2.05, b.z - 0.3, 0.3, -0.2);
-    { const c = F.chest, [x, z] = W(c.x, c.z); out.chests.push({ id: F.id, x, z, yaw, loot: [['tonic', 1], ['draught', 2], ['arrows', 1]], gold: 48 }); }
+    { const c = F.chest, [x, z] = W(c.x, c.z); out.chests.push({ id: F.id, x, z, yaw, reach: 2 });   /* behind its fight: filled by the rule (game/loot.js) */ }
   }
 
   // ---- the well: a ring of stone, two posts and a windlass, a bucket on the rim

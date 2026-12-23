@@ -36,9 +36,9 @@ export function stackAt(x, z, level) {
 
 export const CHESTS = [
   // on the stack's crown
-  { id: 'dw-mere-rock', x: MERE.rock.x + 0.6, z: MERE.rock.z - 1.2, yaw: 0, loot: [['ember', 2], ['tonic', 1]], gold: 45 },
+  { id: 'dw-mere-rock', x: MERE.rock.x + 0.6, z: MERE.rock.z - 1.2, yaw: 0, reach: 3 },
   // the outlaws', at the back of their camp
-  { id: 'dw-mere-camp', x: MERE.camp.x + 3.4, z: MERE.camp.z - 4.6, yaw: 0.3, loot: [['draught', 2], ['arrows', 1]], gold: 35 },
+  { id: 'dw-mere-camp', x: MERE.camp.x + 3.4, z: MERE.camp.z - 4.6, yaw: 0.3, reach: 2 },
 ];
 /* three outlaws about their fire, the one with the bow at the back */
 export const FOES = [
