@@ -4,6 +4,8 @@
 import * as Land from '../world/land.js';
 import { U, lambert, mergeGeos, paint } from './shared.js';
 import { rng, hash2, TAU, lerp, sat, fbm } from '../core/util.js';
+import { G } from '../game/ctx.js';
+import { makeGreat, GREAT, GREAT_LEAVES } from './greattree.js';   /* the Deepwood's great trees (Session 3426) */
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V3(0, 1, 0);
@@ -19,7 +21,7 @@ function leafTexture(kind) {
       g.beginPath(); g.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); g.lineTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1); g.stroke();
     }
   } else {
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0, n = kind === 'sparse' ? 21 : 34; i < n; i++) {   /* `sparse`: what a great crown's shadow is cut from (Session 3426) */
       const a = r() * TAU, rad = Math.sqrt(r()) * 94, x = 128 + Math.cos(a) * rad, y = 128 + Math.sin(a) * rad;
       const l = 135 + (rad / 94) * 70 + r() * 50;
       g.fillStyle = `rgb(${l},${l},${l * 0.93})`;
@@ -209,6 +211,9 @@ const WIND = /* glsl */`
 { float ph = torg.x * 0.13 + torg.z * 0.17;
   float gust = texture2D(noiseTex, torg.xz * 0.004 - uTime * 0.02 * uWind.xy).r;
   float hh = max(transformed.y, 0.0), sw = (0.3 + gust) * uWind.z;
+#ifdef GREAT
+  hh = sqrt(hh) * 2.4;   /* a great tree's top moves half a metre, not six (Session 3426) */
+#endif
   transformed.xz += uWind.xy * (sin(uTime * 1.1 + ph) * 0.5 + 0.35) * hh * hh * 0.0028 * sw;
 #ifdef LEAF
   transformed += normal * sin(uTime * 2.7 + ph * 7.0 + position.x * 2.3 + position.y * 1.7) * 0.05 * sw;
@@ -227,6 +232,7 @@ const LEAVES = {
   birch: [[0.22, 0.3, 0.06], [0.28, 0.33, 0.06], [0.45, 0.4, 0.07]],
   pine: [[0.035, 0.095, 0.05], [0.045, 0.11, 0.05]],
   bush: [[0.09, 0.17, 0.04], [0.13, 0.19, 0.05], [0.07, 0.14, 0.05]],
+  great: GREAT_LEAVES,
 };
 
 /* What is scattered goes by the land that is loaded (its heights, its woods, its roads) and by a few rules that are a
@@ -239,7 +245,20 @@ const RULES = {
   scree: () => 0,          // more strewn rock, added to its chance
   swept: () => false,      // no strewn rock at all
   steep: 0.62,             // no tree roots on ground steeper than this, in metres a metre
+  /* great trees (Session 3426; render/greattree.js): `great(x, z)` is how likely one is to stand at a place, 0..1, and
+     a region that has none leaves it out; `thin`, the share of its small trees that give way where great ones stand
+     thickest; `bushFar`, metres beyond which a bush is not drawn at all (a dot of two pixels), 0 for never */
+  great: null, thin: 0, bushFar: 0, hide: 2, hideFar: 0,   // `hide`, `hideFar`: a small tree where `great` is over `hide` is not drawn from beyond `hideFar` metres: it is under a roof of crowns
 };
+/* the great trees' grid: one cell holds one at most, in its middle three fifths, so no two stand nearer than 6 m */
+const GC = 15, cellKey = (i, j) => (i + 512) * 1024 + j + 512;
+/* under them the light is greener (the frame's tint, render/post.js): `cast`, what is taken from red, green and blue
+   at the most; how far a crown counts from, and how many crowns' worth is a closed roof. The dimness is the crowns'
+   own shadow, which is deep, and with a low sun unbroken: so the frame is opened up by `open` at the most, as an eye
+   opens under a roof, and a fight is seen; less as the sun climbs (`high`: from and to this height of it, down to
+   this share), when the light comes down in flecks and the wood would be brighter than open ground. It is laid on before the film's curve (render/post.js),
+   so a gap of sky or a sunlit ride seen from under the trees is bright and not burnt */
+const SHADE = { cast: [0.04, 0, 0.14], open: 0.6, high: [0.5, 0.85, 0.1], reach: 45, full: 3.2, rate: 1.6, night: 0.6 };
 export class Flora {
   constructor(scene, quality = 1) {
     this.group = new THREE.Group(); this.group.name = 'flora'; scene.add(this.group);
@@ -247,39 +266,50 @@ export class Flora {
     const tex = { broad: leafTexture('broad'), small: leafTexture('small'), needle: leafTexture('needle') };
     const trunkMat = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND });
     const loMat = lambert({ vertexColors: true }, { key: 'treelo', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT });
+    /* a great tree's three are the same three, swaying as a great tree does; its leaf is the oak's, laid to repeat */
+    const greatTrunk = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND }); greatTrunk.defines = { GREAT: 1 };
+    const greatLo = lambert({ vertexColors: true }, { key: 'treelo', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT }); greatLo.defines = { GREAT: 1 };
+    tex.great = tex.broad.clone(); tex.great.wrapS = tex.great.wrapT = THREE.RepeatWrapping; tex.great.needsUpdate = true;
+    /* a great crown's shadow is cut from a thinner leaf than it is drawn with: a roof of them closed the ground off
+       from the sun altogether, and the wood was too dark to fight in; so the light comes down in flecks */
+    const sparse = leafTexture('sparse'); sparse.wrapS = sparse.wrapT = THREE.RepeatWrapping;
+    const greatDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sparse, alphaTest: 0.45, side: THREE.DoubleSide });
     const leafMats = {};
     for (const k in tex) {
       const m = lambert({ map: tex[k], alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true }, {
         key: 'leaf', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT,
         fnormal: '#ifdef DOUBLE_SIDED\n normal *= faceDirection;\n#endif\n normal = normalize(normal + (viewMatrix * vec4(uSunDir, 0.0)).xyz * 0.5);',
       });
-      m.defines = { LEAF: 1 }; leafMats[k] = m;
+      m.defines = k === 'great' ? { LEAF: 1, GREAT: 1 } : { LEAF: 1 }; leafMats[k] = m;
     }
     const r = rng('flora-shapes');
     const shapes = { oak: [makeOak(r), makeOak(r), makeOak(r)], birch: [makeBirch(r), makeBirch(r)], pine: [makePine(r), makePine(r)], bush: [makeBush(r), makeBush(r)] };
     const rockGeos = [makeRock(r), makeRock(r), makeRock(r)], rockMat = lambert({ vertexColors: true }, { key: 'rock' });
-    this.made = { shapes, leafMats, trunkMat, loMat, rockGeos, rockMat };
+    /* the great trees' four, off a stream of their own so that every other shape is what it was */
+    { const gr = rng('great-shapes'), kit = { tube, cardGeo, puffCards, blobGeo }; shapes.great = [makeGreat(gr, kit), makeGreat(gr, kit), makeGreat(gr, kit), makeGreat(gr, kit)]; }
+    this.made = { shapes, leafMats, trunkMat, loMat, greatTrunk, greatLo, greatDepth, rockGeos, rockMat };
+    this.shade = 0; this.shadeNow = 0; this.shadeT = 0;
     this.grow();
   }
   /* scatter the loaded region's trees and rocks. The shapes and the materials are made once; a region's own are the
      instances of them, let go when another region is loaded and grown again from its land */
   grow() {
-    const { shapes, leafMats, trunkMat, loMat } = this.made;
+    const { shapes, leafMats, trunkMat, loMat, greatTrunk, greatLo } = this.made;
     for (const m of [...this.group.children]) { this.group.remove(m); m.dispose(); }
     this.rule = { ...RULES, ...(Land.region().flora || null) }; this.high = Land.region().high || 0;
-    this.trees = [];
+    this.trees = []; this.greats = []; this.greatAt = new Map(); this.shade = 0; this.shadeNow = 0;
     const items = this.scatter(shapes);
     this.kinds = [];
     for (const sp in shapes) shapes[sp].forEach((sh, vi) => {
       const list = items.filter((t) => t.sp === sp && t.v === vi);
       if (!list.length) return;
       const n = list.length, hiCap = Math.min(n, sp === 'bush' ? 500 : 420);
-      const k = { list, mats: new Float32Array(n * 16), cols: new Float32Array(n * 3), xs: new Float32Array(n), zs: new Float32Array(n) };
+      const k = { sp, list, mats: new Float32Array(n * 16), cols: new Float32Array(n * 3), xs: new Float32Array(n), zs: new Float32Array(n), hid: new Uint8Array(n) };
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
       list.forEach((t, i) => {
         e.set(t.tx, t.rot, t.tz); q.setFromEuler(e);
         m4.compose(V3(t.x, t.y, t.z), q, V3(t.s, t.s * t.sy, t.s)); m4.toArray(k.mats, i * 16);
-        k.cols.set(t.col, i * 3); k.xs[i] = t.x; k.zs[i] = t.z;
+        k.cols.set(t.col, i * 3); k.xs[i] = t.x; k.zs[i] = t.z; k.hid[i] = t.hid ? 1 : 0;
       });
       const inst = (geo, mat, cap, color, shadow) => {
         const m = new THREE.InstancedMesh(geo, mat, cap);
@@ -287,9 +317,9 @@ export class Flora {
         if (color) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
         this.group.add(m); return m;
       };
-      k.leaf = inst(sh.leaf, leafMats[sh.tex], hiCap, true, true);
-      k.trunk = sh.trunk ? inst(sh.trunk, trunkMat, hiCap, false, true) : null;
-      k.lo = inst(sh.lo, loMat, n, true, false);
+      k.leaf = inst(sh.leaf, leafMats[sh.tex], hiCap, true, true); if (sh.great) k.leaf.customDepthMaterial = this.made.greatDepth;
+      k.trunk = sh.trunk ? inst(sh.trunk, sh.great ? greatTrunk : trunkMat, hiCap, false, true) : null;
+      k.lo = inst(sh.lo, sh.great ? greatLo : loMat, n, true, false);
       this.kinds.push(k);
     });
     this.rocks = this.scatterRocks();
@@ -297,26 +327,46 @@ export class Flora {
   }
   scatter(shapes) {
     const out = [], cell = 8, half = 1000, rule = this.rule, high = this.high, underRoof = rule.roofed;
-    const place = (x, z, sp, h) => {
+    const place = (x, z, sp, h, hid) => {
       const r = rng(`tree:${Math.round(x)}:${Math.round(z)}`);
       const v = Math.floor(r() * shapes[sp].length);
       let pal = LEAVES[sp];
       if (sp === 'oak' && r() < rule.autumn(x, z)) pal = LEAVES.autumn;
       const c = r.pick(pal), j = 0.85 + r() * 0.3;
-      const s = sp === 'bush' ? 0.8 + r() * 0.9 : 0.8 + r() * 0.55;
-      const t = { x, y: h, z, sp, v, s, sy: 0.9 + r() * 0.25, rot: r() * TAU, tx: (r() - 0.5) * 0.08, tz: (r() - 0.5) * 0.08, col: [c[0] * j, c[1] * j, c[2] * j] };
+      const big = sp === 'great', s = big ? GREAT.s[0] + r() * GREAT.s[1] : sp === 'bush' ? 0.8 + r() * 0.9 : 0.8 + r() * 0.55, tilt = big ? GREAT.tilt : 0.08;
+      const t = { x, y: h, z, sp, v, s, sy: big ? GREAT.sy[0] + r() * GREAT.sy[1] : 0.9 + r() * 0.25, rot: r() * TAU, tx: (r() - 0.5) * tilt, tz: (r() - 0.5) * tilt, col: [c[0] * j, c[1] * j, c[2] * j] };
+      if (hid) t.hid = true;
       out.push(t);
-      if (shapes[sp][v].rad) this.trees.push({ x, z, r: shapes[sp][v].rad * s + 0.12, y: h });
+      if (big) {
+        /* solid as high as its trunk goes, and its flared foot as wide as it is drawn, to the knee (world/regions.js, `root`) */
+        const sh = shapes.great[v], top = h + sh.tall * s * t.sy, g = { x, z, r: sh.flare * s };
+        this.trees.push({ x, z, r: sh.rad * s, y: h, top }, { x, z, r: sh.flare * s, y: h, top: h + GREAT.flareTop });
+        this.greats.push(g); const key = cellKey(Math.floor(x / GC), Math.floor(z / GC)), at = this.greatAt.get(key); if (at) at.push(g); else this.greatAt.set(key, [g]);
+      } else if (shapes[sp][v].rad) this.trees.push({ x, z, r: shapes[sp][v].rad * s + 0.12, y: h });
     };
+    /* the great trees first (Session 3426), on a grid of their own: where the region's rule says, on ground that is
+       wooded, dry, unpainted and near enough level for their roots */
+    if (rule.great) for (let iz = Math.ceil(-half / GC); iz * GC < half; iz++) for (let ix = Math.ceil(-half / GC); ix * GC < half; ix++) {
+      const x = (ix + 0.2 + 0.6 * hash2(ix, iz, 31)) * GC, z = (iz + 0.2 + 0.6 * hash2(ix, iz, 32)) * GC, g = rule.great(x, z);
+      if (g <= 0 || hash2(ix, iz, 33) >= g) continue;
+      const h = Land.heightAt(x, z);
+      if (h < 1.0 || Land.forestAt(x, z) < 0.5 || Land.slopeAt(x, z) > GREAT.steep || underRoof(x, z)) continue;
+      if (Land.maskAt(x, z, 0) > 0.03 || Land.maskAt(x, z, 1) > 0.03 || Land.maskAt(x, z, 2) > 0.03) continue;
+      place(x, z, 'great', h);
+    }
+    const greats = this.greats.length > 0;
     for (let gz = -half; gz < half; gz += cell) for (let gx = -half; gx < half; gx += cell) {
       const ix = gx / cell, iz = gz / cell;
       const x = gx + hash2(ix, iz, 1) * cell, z = gz + hash2(ix, iz, 2) * cell, roll = hash2(ix, iz, 3);
       const h = Land.heightAt(x, z);
       if (h < 1.0 || h - high > 240) continue;
+      /* a cell whose roll gives it nothing at any slope is left here, before its masks and its slope are asked: what
+         grows is the same, and the scatter is a third quicker, which pays for the great trees' pass (Session 3426) */
+      const f = Land.forestAt(x, z);
+      if (roll >= f * 0.56 && roll <= 0.955 - f * 0.1) continue;
       if (Land.maskAt(x, z, 0) > 0.03 || Land.maskAt(x, z, 1) > 0.03 || Land.maskAt(x, z, 2) > 0.03) continue;
       const sl = Land.slopeAt(x, z);
       if (sl > rule.steep) continue;
-      const f = Land.forestAt(x, z);
       const vd = rule.town(x, z);
       let sp = null;
       if (roll < f * 0.56) {
@@ -327,9 +377,26 @@ export class Flora {
       } else if (roll > 0.992 && vd > 96 && sl < 0.35 && h - high < 120) sp = hash2(ix, iz, 5) < 0.7 ? 'oak' : 'birch';
       else if (roll > 0.955 - f * 0.1 && roll < 0.99 && vd > 60 && h - high < 150) sp = 'bush';
       if (sp && sp !== 'bush' && underRoof(x, z)) sp = null;
-      if (sp) place(x, z, sp, h);
+      /* nothing small grows in a great tree's foot, and where they stand thick some of the small trees give way: the
+         present wood is their understory, and the triangles they cost are found here (Session 3426) */
+      const gd = sp && sp !== 'bush' && greats ? rule.great(x, z) : 0;
+      if (sp && greats && (hash2(ix, iz, 7) < rule.thin * gd || this.greatNear(x, z, 1.3))) sp = null;
+      if (sp) place(x, z, sp, h, gd > rule.hide);
     }
     return out;
+  }
+  /* is (x, z) within a great tree's foot, and `pad` metres more? */
+  greatNear(x, z, pad) {
+    const cx = Math.floor(x / GC), cz = Math.floor(z / GC);
+    for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const L = this.greatAt.get(cellKey(i, j)); if (L) for (const g of L) if (Math.hypot(g.x - x, g.z - z) < g.r + pad) return true; }
+    return false;
+  }
+  /* how much of a roof of great crowns is over (x, z), 0..1 */
+  shadeAt(x, z) {
+    if (!this.greats.length) return 0;
+    const cx = Math.floor(x / GC), cz = Math.floor(z / GC), n = Math.ceil(SHADE.reach / GC); let sum = 0;
+    for (let j = cz - n; j <= cz + n; j++) for (let i = cx - n; i <= cx + n; i++) { const L = this.greatAt.get(cellKey(i, j)); if (L) for (const g of L) sum += Math.max(0, 1 - Math.hypot(g.x - x, g.z - z) / SHADE.reach); }
+    return sat(sum / SHADE.full);
   }
   scatterRocks() {
     const geos = this.made.rockGeos, lists = [[], [], []], mat = this.made.rockMat, rule = this.rule, high = this.high;
@@ -343,6 +410,7 @@ export class Flora {
       p += rule.scree(x, z);
       if (rule.swept(x, z)) p = 0;
       if (hash2(ix, iz, 23) > p) continue;
+      if (this.greats.length && this.greatNear(x, z, 0.6)) continue;   // no strewn rock in a great tree's foot
       const big = hash2(ix, iz, 24), s = big > 0.93 ? 1.6 + hash2(ix, iz, 25) * 2.6 : 0.3 + hash2(ix, iz, 25) * 0.8;
       const rock = { x, z, y: h - s * 0.25, s, rot: hash2(ix, iz, 26) * TAU };
       lists[Math.floor(hash2(ix, iz, 27) * 3)].push(rock);
@@ -358,10 +426,18 @@ export class Flora {
   }
   update(cam) {
     const x = cam.position.x, z = cam.position.z;
+    /* the light under the great trees: the frame's tint follows the roof over the eye, by the clock and not the frame */
+    { const now = U.uTime.value, dt = Math.min(0.25, Math.max(0, now - this.shadeT)); this.shadeT = now;
+      this.shadeNow += (this.shade - this.shadeNow) * (1 - Math.exp(-dt * SHADE.rate));
+      const tint = G.post && G.post.final && G.post.final.uniforms.uTint, k = this.shadeNow * (1 - SHADE.night * U.uNight.value);
+      /* opened up most under a low sun, whose light crosses many crowns; hardly at all at noon, when it comes down in flecks */
+      const sy = U.uSunDir.value.y, hi = Math.min(1, Math.max(0, (sy - SHADE.high[0]) / (SHADE.high[1] - SHADE.high[0]))), gain = 1 + SHADE.open * k * (1 - (1 - SHADE.high[2]) * hi * hi * (3 - 2 * hi));
+      if (tint) tint.value.setRGB((1 - SHADE.cast[0] * k) * gain, (1 - SHADE.cast[1] * k) * gain, (1 - SHADE.cast[2] * k) * gain); }
     if (Math.abs(x - this.lastX) + Math.abs(z - this.lastZ) < 9) return;
-    this.lastX = x; this.lastZ = z;
-    const R2 = this.hiR * this.hiR;
+    this.lastX = x; this.lastZ = z; this.shade = this.shadeAt(x, z);
+    const R2 = this.hiR * this.hiR, bushFar = this.rule.bushFar * this.rule.bushFar, H2 = this.rule.hideFar * this.rule.hideFar;
     for (const k of this.kinds) {
+      const F2 = k.sp === 'bush' && bushFar ? bushFar : 1e12;
       let nh = 0, nl = 0;
       const hiCap = k.leaf.instanceMatrix.count, lm = k.leaf.instanceMatrix.array, lc = k.leaf.instanceColor.array, tm = k.trunk && k.trunk.instanceMatrix.array;
       const om = k.lo.instanceMatrix.array, oc = k.lo.instanceColor.array;
@@ -371,7 +447,7 @@ export class Flora {
           for (let j = 0; j < 16; j++) lm[nh * 16 + j] = k.mats[o + j];
           if (tm) for (let j = 0; j < 16; j++) tm[nh * 16 + j] = k.mats[o + j];
           lc[nh * 3] = k.cols[i * 3]; lc[nh * 3 + 1] = k.cols[i * 3 + 1]; lc[nh * 3 + 2] = k.cols[i * 3 + 2]; nh++;
-        } else {
+        } else if (dx * dx + dz * dz < (k.hid[i] ? H2 : F2)) {
           for (let j = 0; j < 16; j++) om[nl * 16 + j] = k.mats[o + j];
           oc[nl * 3] = k.cols[i * 3]; oc[nl * 3 + 1] = k.cols[i * 3 + 1]; oc[nl * 3 + 2] = k.cols[i * 3 + 2]; nl++;
         }

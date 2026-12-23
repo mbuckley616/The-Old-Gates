@@ -193,16 +193,30 @@ export function buildHollow(scene, out) {
   // roof over the cave, as low as its arch at each place but never at a head; and the brow before the mouth
   { const D = 0.5, x0 = MX - 11, x1 = MX + 32, rock = (x, z) => z <= Z0 + 0.01 && !inCave(L, x, z) && yOf(x, z) !== null;
     const roofY = (x, z) => { const { q, d } = near(L, x, z); return H(q.x, q.z) + q.h * 0.8 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(1, d / q.w), 2 / ARCH))); };
+    const tops = new Map();   /* the crag's top over each half metre of its plan: what is stood on */
     for (let z = Z0 - D / 2; z > Z0 - NZ * STEP; z -= D) {
       let a = null;
-      for (let x = x0; x <= x1 + D; x += D) { const r = x <= x1 && rock(x, z); if (r && a === null) a = x; if (!r && a !== null) { Zn.box((a + x - D) / 2, z, (x - D - a) / 2 + D / 2, D / 2, 0); a = null; } }
+      /* (Session 3427) each run of rock is solid up to the crag's own top there and no higher, and is cut where the top
+         steps by more than a body steps: until this every run stood to the sky, a wall of nothing over the crag for one
+         who glides across it, and one who came down on the crag was thrown out to its edge (the probe of
+         tools/solid.mjs: 1,067 of 1,224 bodies dropped onto it) */
+      let ylo = 0; const put = (xe) => { Zn.box((a + xe) / 2, z, (xe - a) / 2 + D / 2, D / 2, 0, -1e9, ylo); a = null; };
+      for (let x = x0; x <= x1 + D; x += D) {
+        const r = x <= x1 && rock(x, z), t = r ? yOf(x, z) : 0; if (r) tops.set(Math.round((x - x0) / D) + ',' + Math.round((Z0 - D / 2 - z) / D), t);
+        if (a !== null && (!r || Math.abs(t - ylo) > 0.35)) put(x - D);
+        if (r) { if (a === null) { a = x; ylo = t; } else ylo = Math.min(ylo, t); }
+      }
       for (let x = x0; x <= x1; x += 2) {   /* the roof, in pieces two metres long */
         let lo = 1e9, hi = -1e9, xa = null, xb = null;
         for (let u = x; u < x + 2; u += D) if (inCave(L, u, z, 1.0)) { lo = Math.min(lo, roofY(u, z)); hi = Math.max(hi, H(u, z)); if (xa === null) xa = u; xb = u; }
-        if (xa !== null) Zn.box((xa + xb) / 2, z, (xb - xa) / 2 + D / 2, D / 2, 0, Math.max(lo, hi + 1.95), hi + 30);
+        if (xa !== null) { let cap = hi + 30; for (let u = xa; u <= xb; u += D) { const t = yOf(u, z); if (t !== null) { cap = Math.min(cap, t); tops.set(Math.round((u - x0) / D) + ',' + Math.round((Z0 - D / 2 - z) / D), t); } } Zn.box((xa + xb) / 2, z, (xb - xa) / 2 + D / 2, D / 2, 0, Math.max(lo, hi + 1.95), Math.max(cap, lo + 0.5)); }   /* to the crag's top over it, not thirty metres on */
       }
     }
-    const fy = H(MX, Z0); for (let k = 0; k < 4; k++) { const z = Z0 + 0.45 + k * 0.9, b = Math.sqrt(Math.max(0, 1 - (k * 0.9 + 0.9) / (HOLLOW.brow + 0.4))) * 7; if (b > 0.5) Zn.box(MX, z, b, 0.45, 0, fy + 2.75 + k * 0.6, fy + 30); } }
+    /* and the crag's top is stood on: one floor over its plan, its height read from the tops kept above. `high`: it
+       holds only one who has come down onto it, so the chest and the boars in the cave under it stay where they are */
+    { const zc = Z0 - NZ * STEP / 2, hz = NZ * STEP / 2 + D, xc = (x0 + x1) / 2, hx = (x1 - x0) / 2 + D;
+      Zn.floor(xc, zc, hx, hz, 0, (lx, lz) => { const t = tops.get(Math.round((xc + lx - x0) / D) + ',' + Math.round((Z0 - D / 2 - (zc + lz)) / D)); return t === undefined ? -1e9 : t; }, true); }
+    const fy = H(MX, Z0); for (let k = 0; k < 4; k++) { const z = Z0 + 0.45 + k * 0.9, b = Math.sqrt(Math.max(0, 1 - (k * 0.9 + 0.9) / (HOLLOW.brow + 0.4))) * 7; if (b > 0.5) Zn.box(MX, z, b, 0.45, 0, fy + 2.75 + k * 0.6, Math.max(fy + 2.75 + k * 0.6 + 0.5, yOf(MX, Z0 - 0.25) ?? fy + 30)); } }   /* to the crag's top at the mouth, not thirty metres over it (Session 3427) */
 
   // ---- what lies about: blocks come down from the crag either side of the mouth, bones on the trampled ground and in
   // the way in, a carcass's ribs, the old boar's bed of bracken, and a few drips of stone from the chamber's roof
