@@ -150,6 +150,7 @@ async function boot() {
   else if (Perf.wanted === 'run') runJump(Perf.spots[0].jump);
   else if (Panels) Panels.open(asked === null ? 'title' : 'jumps', asked || undefined);
   else if (!continueGame()) startNew('Wanderer');
+  if (new URLSearchParams(location.search).has('music')) import('./musicpage.js').then((m) => m.open());   /* index.html?music: every piece of music, to listen to (Session 3450) */
 
   const focus = new THREE.Vector3();
   let last = performance.now();
