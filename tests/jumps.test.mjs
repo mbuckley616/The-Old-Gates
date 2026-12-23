@@ -433,8 +433,8 @@ try {
   /* every chest of the vale and its rooms, and the kind its best thing makes it. One chest a line, in alphabetical order:
      a new chest is added in its alphabetical place, so that two sessions edit different lines */
   const KINDS = [
-    'aqueduct:bound',
-    'barrow:gilt',
+    'aqueduct:gilt',
+    'barrow:bound',
     'climb:bound',
     'crypt-box:plain',
     'crypt-gifts:bound',
@@ -444,13 +444,13 @@ try {
     'falls:plain',
     'farmstead:bound',
     'hollow:bound',
-    'jetty:plain',
+    'jetty:bound',
     'ledge:bound',
     'loft:gilt',
     'mast:gilt',
     'nave:gilt',
     'netshed:plain',
-    'roof:plain',
+    'roof:bound',
     'ruin:reliquary',
     'shrine:bound',
     'skerry:bound',
@@ -462,7 +462,7 @@ try {
     'tor-river:bound',
     'tor:bound',
     'wreck-top:gilt',
-    'wreck:plain',
+    'wreck:bound',
   ].join(',');
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
@@ -506,7 +506,7 @@ try {
      on a face, inside a trunk or a rock, or within 60 m of where a traveller from the pass arrives; in their jump the
      wolves come on behind their alpha and have seen you inside half a minute; and the alpha gives up the tier's pelts */
   const wood = await page.evaluate(async () => {
-    const { PACKS } = await import('/src/world/layout.js'), { steepAt } = await import('/src/actors/actor.js'), { S } = await import('/src/game/state.js'), Land = G.Land, was = G.noDraw, p = G.player;
+    const { PACKS } = await import('/src/world/layout.js'), { steepAt } = await import('/src/actors/actor.js'), { S } = await import('/src/game/state.js'), { CAMPS } = await import('/src/world/woodcamps.js'), Land = G.Land, was = G.noDraw, p = G.player;
     G.jump('wood-pack'); G.run(3, 1 / 30);
     const Z = G.Zones.deepwood, mine = G.foes.filter((f) => f.id.startsWith('pack:greywood:')), lead = mine[0], all = () => G.foes.filter((f) => f.route);
     const inside = (f) => { for (let cz = Math.floor((f.pos.z - 4) / 8); cz <= Math.floor((f.pos.z + 4) / 8); cz++) for (let cx = Math.floor((f.pos.x - 4) / 8); cx <= Math.floor((f.pos.x + 4) / 8); cx++) for (const it of Z.grid.get(cx + ',' + cz) || []) if (it.t === 0 && Math.hypot(f.pos.x - it.x, f.pos.z - it.z) < it.r) return true; return false; };
@@ -514,13 +514,19 @@ try {
     let t = 0; while (t < 30 && !mine.some((f) => f.ai !== 'idle')) { G.run(6, 1 / 30); t += 0.2; } out.seen = +t.toFixed(1);
     const here = [p.pos.x, p.pos.z];
     for (const hr of [2, 8.1, 13.3, 19.7]) { G.go(900, 900); G.sky.hour = hr; G.run(4, 1 / 30);
-      for (const f of all()) { const x = f.pos.x, z = f.pos.z, h = Land.heightAt(x, z); if (h < Land.waterAt(x, z) + 0.3 || steepAt(Z, x, z) || inside(f) || Math.hypot(x - 800, z - 382) < 60 || Math.hypot(x - 1012, z - 360) < 60) out.bad.push(hr + ' ' + f.id); } }
+      for (const f of all()) { const x = f.pos.x, z = f.pos.z, h = Land.heightAt(x, z); if (h < Land.waterAt(x, z) + 0.3 || steepAt(Z, x, z) || (inside(f) && !f.stay /* the lookout's archer stands on its rock */) || Math.hypot(x - 800, z - 382) < 60 || Math.hypot(x - 1012, z - 360) < 150) out.bad.push(hr + ' ' + f.id); } }
     G.sky.hour = 8.1; G.run(4, 1 / 30); G.go(lead.pos.x + 40, lead.pos.z); G.run(2, 1 / 30); lead.hp = 0; lead.onDie(p, 0, 0); G.run(8, 1 / 30);
-    out.pelts = S.w.drops.filter((d) => d.k.startsWith('foe:' + lead.id + ':') && d.id === 'wolf_pelt').reduce((n, d) => n + (d.n || 1), 0); G.noDraw = was; out.errs = G.errs.length;
+    out.pelts = S.w.drops.filter((d) => d.k.startsWith('foe:' + lead.id + ':') && d.id === 'wolf_pelt').reduce((n, d) => n + (d.n || 1), 0);
+    /* the three that keep a place (Session 3402; world/woodcamps.js): in their jump the lookout's three are thirty metres off, the archer two
+       metres up on the rock and still there five seconds on, nobody roused; the den's and the wallow's stand where they are built */
+    G.jump('wood-camp'); G.run(3, 1 / 30); const up = (f) => +(f.pos.y - Land.heightAt(f.pos.x, f.pos.z)).toFixed(1), at = (id) => G.foes.filter((f) => f.id.startsWith('pack:' + id + ':'));
+    const look = at('lookout'); out.camp = [!p.steep, look.map((f) => f.type).join(), look.every((f) => f.dist(p) > 26 && f.dist(p) < 34), up(look[0])].join(); G.run(150, 1 / 30); out.camp += ',' + [up(look[0]), look.every((f) => f.ai === 'idle'), look[0].tier].join();
+    out.kept = ['den', 'wallow'].map((id) => { const c = CAMPS[id], F = at(id); return F.map((f) => f.type).join('') + ':' + F[0].tier + ':' + F.every((f) => Math.hypot(f.pos.x - c.x, f.pos.z - c.z) < 4); }).join();
+    G.noDraw = was; out.errs = G.errs.length;
     return out;
   });
-  t.check('the Deepwood’s packs: twelve of its own and none of the vale’s, nobody in water, on a face, in a trunk or by the pass at four hours of the day; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
-    wood.region === 'deepwood' && wood.packs === 12 && wood.vale === 19 && wood.bodies === 33 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.errs === 0, JSON.stringify(wood));
+  t.check('the Deepwood’s packs: forty-seven of its own (twelve, and the thirty-five of Session 3402) and none of the vale’s, nobody in water, on a face, in a trunk, by where a traveller arrives or within 150 m of the pass at four hours of the day; the lookout’s archer keeps his rock, the den and the wallow are kept; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
+    wood.region === 'deepwood' && wood.packs === 47 && wood.vale === 19 && wood.bodies === 117 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.camp === 'true,archer,bandit,bandit,true,2,2,true,2' && wood.kept === 'alphawolfwolf:3:true,boarboarboar:2:true' && wood.errs === 0, JSON.stringify(wood));
 
   /* the hunters' lookout (Session 3403; world/lookout.js): its jump-in stands on level ground 25 m from the ladder; the
      archer who keeps it stands on the first stage, not on the grass; the hide's chest is eighteen metres up and a fine
@@ -539,7 +545,7 @@ try {
     return out;
   });
   t.check('the hunters’ lookout: its jump-in stands level 25 m from the ladder with the great jump and the glide; an archer keeps the first stage and an outlaw the ground; the hide’s chest is 18 m up and a fine one, the box on its own stage; and two jumps and two pulls reach the first stage',
-    look.zone === 'deepwood' && look.level && look.far === 25 && look.powers === 'true,true' && /^archer 4\.6,bandit /.test(look.keep) && /^(gilt|reliquary) 18,\w+ 7\.7$/.test(look.chests) && look.climbed === '4.6 2' && look.errs === 0, JSON.stringify(look));
+    look.zone === 'deepwood' && look.level && look.far === 25 && look.powers === 'true,true' && /^archer 4\.6,bandit /.test(look.keep) && look.chests === 'gilt 18,gilt 7.7' && look.climbed === '4.6 2' && look.errs === 0, JSON.stringify(look));
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */
@@ -593,7 +599,7 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, the shelf over it is stood on as before, and a walk off the shelf’s edge is a fall into deep water that costs nothing',
-    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind !== 'plain' && cave.held && cave.shelf && cave.dive === 'true,0,43.75,true' && cave.errs === 0, JSON.stringify(cave));
+    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind === 'bound' && cave.held && cave.shelf && cave.dive === 'true,0,43.75,true' && cave.errs === 0, JSON.stringify(cave));
 
   /* Droichead's bridge and the climb to the shelf behind the fall (Session 3393; world/droichead.js, world/climb.js),
      by the game's own inputs: the bridge walked dry from bank to bank over its hump and waded under; the climb's first
@@ -654,15 +660,16 @@ try {
      is filled from its tier and how hard it is to reach, off a stream of its own id. Asked with both regions' chests
      made (the broad water's check, above, loaded the Deepwood) */
   const fills = await page.evaluate(async () => {
-    const { LOOT, gradeOf } = await import('/src/game/loot.js'), { ITEMS } = await import('/src/game/state.js'), out = {};
+    const { LOOT, gradeOf, fillChest } = await import('/src/game/loot.js'), { ITEMS } = await import('/src/game/state.js'), out = {};
     const by = (id) => G.chests.find((c) => c.def.id === id).def, worth = (d) => (d.gold || 0) + (d.loot || []).reduce((v, q) => v + ITEMS[q[0]].value * q[1], 0), said = (d) => d.gold + ' ' + d.loot.map((q) => q.join('')).sort().join();
     const ruled = G.chests.map((c) => c.def).filter((d) => d.reach !== undefined);
     out.n = ruled.length; out.zones = [...new Set(G.chests.map((c) => c.zone))].sort().join();
     out.purse = ruled.filter((d) => { const g = gradeOf(d.tier, d.reach), k = d.small ? LOOT.box : 1; return !(d.gold >= Math.floor((LOOT.lo[0] + LOOT.lo[1] * g) * k) && d.gold <= Math.ceil((LOOT.hi[0] + LOOT.hi[1] * g) * k) && d.loot.length && d.loot.every((q) => ITEMS[q[0]])); }).map((d) => d.id).join();
-    out.same = ruled.length - new Set(ruled.map(said)).size;
+    /* a chest's fill is its own (the follow-up to Session 3396): the rule asked for the chest alone answers what it holds, whatever else has been made */
+    out.own = ruled.filter((d) => said(d) !== said(fillChest({ id: d.id, tier: d.tier, reach: d.reach, small: d.small }, false))).map((d) => d.id).join();
     out.road = ruled.filter((d) => d.reach === 0 && d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type))).length;
     const geared = (d) => d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type)); out.climbs = ruled.filter((d) => d.reach >= 2 && !geared(d)).length;
-    out.ends = [by('crypt').tier, by('crypt').reach, by('crypt').kind, worth(by('crypt')) < 60, by('dw-mere-rock').tier, by('dw-mere-rock').reach, by('dw-mere-rock').kind !== 'plain', worth(by('dw-mere-rock')) > 3 * worth(by('crypt')), worth(by('dw-cave')) > worth(by('dw-road')), worth(by('tor')) > worth(by('crypt'))].join();
+    out.ends = [by('crypt').tier, by('crypt').reach, by('crypt').kind, worth(by('crypt')) < 60, by('dw-mere-rock').tier, by('dw-mere-rock').reach, by('dw-mere-rock').kind === 'gilt', worth(by('dw-mere-rock')) > 3 * worth(by('crypt')), worth(by('dw-cave')) > worth(by('dw-road')), worth(by('tor')) > worth(by('crypt'))].join();
     out.hand = [said(by('crypt-gifts')), said(by('crypt-box')), said(by('crypt-niche')), said(by('ruin'))].join(' | ');
     /* the two jump-ins stand at the rule's two ends, each before its chest; and one opened is opened for good: a
        second asking of the rule gives what the first did, and an opened chest is offered to nobody */
@@ -671,8 +678,8 @@ try {
     G.tap('interact'); G.run(40, 1 / 30); out.thrown = G.S.w.drops.length > 2 && !!G.S.w.taken['chest:dw-mere-rock']; G.player.pos.x += 0.01; G.run(90, 1 / 30); out.again = !G.prompt && said(by('dw-mere-rock')) === was; out.errs = G.errs.length;
     return out;
   });
-  t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, no two hold the same, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
-    fills.n >= 25 && fills.climbs === 0 && fills.zones === 'crypt,deepwood,gate,vale' && fills.purse === '' && fills.same === 0 && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
+  t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
+    fills.n >= 34 && fills.climbs === 0 && fills.zones === 'crypt,deepwood,gate,vale' && fills.purse === '' && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
     && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 draught1 | 34 strongbox1' && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
 
   /* rising air (Session 3360; his answer of 8 Dec: a glide never climbs on its own, and lift comes from the world): one
@@ -742,7 +749,7 @@ try {
   });
   t.check('rising air has places: from the spit a glider circles up and lands on the sea stack by its chest, which a great jump and a glide from the sand come in under; in the Deepwood, column to spur to column to the crag and its chest, which a glide from the brow comes in under',
     draft.vale === 'vale,true,true,200,9.5,30' && draft.stack && draft.left > 30 && draft.chest === 'gilt,81,true' && draft.short > 50 && draft.short < draft.top - 5
-    && draft.wood === 'deepwood,true,true,200,9.5,30' && draft.spur && draft.crag && draft.had > 40 && /^(bound|gilt|reliquary),126,true$/.test(draft.box) /* its fill is the rule's, and which of the three it comes out as moves as other chests are added */ && draft.brow > 100 && draft.brow < draft.over - 5 && draft.under < 1.6 && draft.errs === 0, JSON.stringify(draft));
+    && draft.wood === 'deepwood,true,true,200,9.5,30' && draft.spur && draft.crag && draft.had > 40 && draft.box === 'gilt,126,true' /* its fill is the rule's, and which of the three it comes out as moves as other chests are added */ && draft.brow > 100 && draft.brow < draft.over - 5 && draft.under < 1.6 && draft.errs === 0, JSON.stringify(draft));
 
   /* the blows made in the air (Session 3370; his note of 21 Dec 2026: "jumping + attack as well as sprint jumping +
      attack should be separate animations/attacks"): off a jump the weapon is held up and comes down as the feet do; off
