@@ -20,6 +20,7 @@ import { heightAt, region } from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { lerp, smooth, rng, fbm } from '../core/util.js';
 import { under } from './under.js';
+import { gloomVolume } from '../render/gloom.js';
 
 export const LAIR = {
   x: -826, z: -600, level: 191.3,      // the mouth's middle, and the floor's height
@@ -31,7 +32,7 @@ export const LAIR = {
   fire: [19, -6.5], bed: [34, -6.2], troll: [27, 1], chest: [39.2, 0],
 };
 const END = LAIR.mid + LAIR.a, LAST = END - 0.6;
-/* how much of the day is put out for one who stands deep in it (render/gloom.js); a first guess */
+/* how much of the day is put out deep in it (render/gloom.js); a first guess */
 const DARKEST = 0.97;
 /* its row for the Deepwood's table (actors/foes.js): one creature, and down for good (the kind is `unique`) */
 export const FOES = [{ id: 'lair:troll', kind: 'troll', x: LAIR.x - LAIR.troll[0], z: LAIR.z + LAIR.troll[1], yaw: -Math.PI / 2 }];
@@ -81,7 +82,13 @@ export function buildLair(g, zone, boulder, fires, smokes) {
   const nz = (x, y, z, f, sd) => fbm(x * f + y * 0.37 * f, z * f - y * 0.41 * f, 3, sd);
   /* what is heard in it (world/under.js): a cave, from the mouth's plane in; the open air is gone four metres up the passage */
   under({ id: 'troll-lair', zone: zone.name, kind: 'cave', size: END, box: [C.x - END - 2, C.x, C.z - C.b - 1, C.z + C.b + 1],
-    at(x, y, z) { const s = C.x - x, v = z - C.z; if (!inCave(s, v, -0.4) || y > H(x, z) + roofAt(s, v * 0.9) / 0.88 + 0.5) return null; return { k: smooth(0, 4, s), dark: DARKEST * smooth(2, 12, s) }; } });
+    at(x, y, z) { const s = C.x - x, v = z - C.z; if (!inCave(s, v, -0.4) || y > H(x, z) + roofAt(s, v * 0.9) / 0.88 + 0.5) return null; return { k: smooth(0, 4, s) }; } });
+  /* and it is dark (render/gloom.js): the passage and the chamber, to just over their roofs and just outside their walls,
+     deepening from the mouth's plane to full dark ten metres in. The chamber's top is a dome that keeps between its
+     roof and the spur drawn over it, which is low where the chamber narrows at either end */
+  { const mouth = [C.x, C.z], ramp = [0.5, 10], pad = 1.3, pl = 13.5;
+    gloomVolume({ zone: zone.name, x: C.x - pl / 2, z: C.z, hx: pl / 2, hz: C.pass + pad, top: L0 + C.low + 1.2, dark: DARKEST, mouth, ramp });
+    gloomVolume({ zone: zone.name, round: true, x: C.x - C.mid, z: C.z, hx: C.a + pad, hz: C.b + pad, top: L0 + C.low + 1.35, dome: [L0 + C.high + 1.3, 0.88, 0.55, 0.7], dark: DARKEST, mouth, ramp }); }
 
   const tone = (p) => 0.86 + 0.2 * nz(p[0], p[1], p[2], 0.25, 31) + 0.08 * nz(p[0], p[1], p[2], 1.3, 37);
   const day = (s) => 0.78 + 0.22 * Math.exp(-Math.max(0, s) / 6);   /* the rock is little darker deep in than at the mouth: the dark is the gloom's, and paint would only take from what a torch shows */
@@ -100,7 +107,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
   const DARK = [0x6b665f, 0x625e58, 0x716b62, 0x5b5852], DAMP = [0x8c857a, 0x857e72, 0x7a7469], WALL = 0x716c66;
   /* (Session 3443) Nothing in it is lit of itself any more. Michael, 23 Dec 2026: "the cave should be VERY dark without
      a torch." Until this its inner skin carried a room's own light at any hour (world/kit.js, `lit`), which no torch
-     was needed to see by. Now the rock is plain rock, the day is put out for one who stands inside (render/gloom.js,
+     was needed to see by. Now the rock is plain rock, the day is put out for whatever lies inside (render/gloom.js,
      by `dark` above), and what is seen is what the fire and a torch light */
 
   // ---- the cave's own skin, facing in: a broad flat-headed arch on walls that stand nearly straight
@@ -297,7 +304,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
     for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; M.box(Math.cos(a) * 1.25, 0.16, Math.sin(a) * 1.25, 0.3, 0.24, 0.24, -a, 0.8); }
     M.ink(0x241710, SURF.wood, 0.1).log(0, 0.3, 0, 0.17, 1.5, 7, 0.4).log(0, 0.42, 0.1, 0.15, 1.4, 7, 1.9).log(-0.1, 0.5, 0, 0.13, 1.2, 7, 3.0);
     M.ink(0xff8030, SURF.ember, 0).box(0, 0.14, 0, 0.75, 0.08, 0.75, 0.4, 1);
-    M.at(0, 0, 0, 0); fires.push({ x, y: y + 0.45, z, r: 1.7 }); zone.circle(x, z, 1.35, y - 1, y + 0.6);
+    M.at(0, 0, 0, 0); fires.push({ x, y: y + 0.45, z, r: 1.7, dark: DARKEST });   /* `dark`: lit at any hour, as the place it burns in is dark at any hour */ zone.circle(x, z, 1.35, y - 1, y + 0.6);
     /* a spit over it: two forked posts and a haunch on the bar */
     for (const sd of [-1, 1]) M.ink(0x3a2c1e, SURF.wood, 0.1).box(x, y + 1.0, z + sd * 1.75, 0.07, 1.0, 0.07, 0.3);
     M.ink(0x3a2c1e, SURF.wood, 0.1).log(x, y + 1.95, z, 0.05, 1.9, 6, Math.PI / 2); M.ink(0x5a2f22, SURF.plain, 0.12).log(x, y + 1.93, z, 0.26, 0.55, 7, Math.PI / 2); }
