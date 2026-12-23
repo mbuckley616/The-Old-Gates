@@ -51,15 +51,10 @@ const FULL = 1.0;
 // The nave to the keeper is fought in the order it is walked, its two Wraiths with it (Session 3258); Bram's five are five
 // of the dead still, though a player meets the first Wraith before the fifth of them
 const NAVE = (a, b) => Array.from({ length: b - a }, (_, i) => ['fight', 'hall:' + (a + i)]);
-/* the dead met where the way leaves the nave (world/oldgate.js; Session 3446): under the broken floor, one in the
-   ossuary and two among the tombs; and one at the head of the west stair, before the screen is crossed. The Wraith over
-   the cistern's basin cannot leave it and is walked past. The run takes the long way both times, as one who has not
-   let the bridge down or unbarred the screen must */
-const UNDER = [['fight', 'gate:oss:0'], ['fight', 'gate:laid:0'], ['fight', 'gate:laid:1']], OVER = [['fight', 'gate:gal:0']];
 const ROAD_WOLVES = [['fight', 'road:0'], ['fight', 'road:1']];
 export const ROUTE = [
   ['down to the village', [['road', 420], ['stage', 'out_of_dark', 100], ['trade', 2], ['stage', 'first_blood', 10], ['give', 'smith_hammer', 1]]],
-  ['Bram’s five', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ['hold', 'smith_hammer'], ...NAVE(0, 2), ...UNDER, ['zone', 'vale'], ['road', 660],
+  ['Bram’s five', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ['hold', 'smith_hammer'], ...NAVE(0, 5), ['zone', 'vale'], ['road', 660],
     ['stage', 'first_blood', 100], ['wear', 'iron_sword'], ['stage', 'strange_markings', 5], ['trade', 3], ['rest']]],
   ['the old wolf', [['stage', 'grey_wheat', 10], ['road', 490], ...[0, 1, 2, 3].map((i) => ['fight', 'den:' + i]), ['fight', 'alpha'], ['road', 490],
     ['stage', 'grey_wheat', 100], ['wear', 'round_shield'], ['wear', 'leather_jerkin'], ['trade', 4], ['rest']]],
@@ -67,7 +62,7 @@ export const ROUTE = [
     ['road', 650], ['take', 'strongbox', 1], ['stage', 'strongbox', 100], ['trade', 3], ['rest']]],
   ['Mira’s moonwort', [['stage', 'moonwort', 10], ['road', 300], ['give', 'moonwort', 6], ['take', 'moonwort', 6], ['stage', 'moonwort', 100],
     ['stage', 'strange_markings', 10], ['trade', 4], ['rest']]],
-  ['the nave, to the keeper', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ['hold', 'smith_hammer'], ...NAVE(0, 2), ...UNDER, ...NAVE(2, 4), ['fight', 'wraith:0'], ...NAVE(4, 5), ['fight', 'wraith:1'], ...NAVE(5, 7), ...OVER, ...NAVE(7, 9)]],
+  ['the nave, to the keeper', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ['hold', 'smith_hammer'], ...NAVE(0, 4), ['fight', 'wraith:0'], ...NAVE(4, 5), ['fight', 'wraith:1'], ...NAVE(5, 9)]],
   ['the keeper', [['hold', 'iron_sword'], ['fight', 'warden'], ['sigil', 'seal'], ['zone', 'vale'], ['road', 660]]],
   ['the vale’s end', [['stage', 'strange_markings', 100], ['stage', 'merchant_knows', 10], ['road', 200], ['stage', 'merchant_knows', 20], ['rest']]],
 ];
