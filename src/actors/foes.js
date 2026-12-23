@@ -24,6 +24,7 @@ import { REGIONS } from '../world/regions.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, flag } from '../game/state.js';
 import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
+import { wildRows } from '../world/wild.js';
 import { CRYPT } from '../world/crypt.js';
 import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
 import { farmFoes } from '../world/farmstead.js';
@@ -795,7 +796,7 @@ function table() {
   /* only the loaded region's are made (Session 3334): a body's ground is the loaded land's, and one made for another
      region would stand at that land's height. Any region but the vale names its own in its definition (`foes`) */
   /* a region's roaming packs come last, here and in the vale, so that those who were here before them keep their order */
-  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: G.region }); T.push(...packRows(G.region)); return T; }
+  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: G.region }); T.push(...packRows(G.region)); T.push(...wildRows(G.region, G.sky ? G.sky.hour : S.w.hour || 0)) /* by night, the stalker in tonight's stretch of the Deepwood (world/wild.js; Session 3434) */; return T; }
   [[168, -34], [175, -25]].forEach((q, i) => T.push({ id: 'road:' + i, kind: 'wolf', x: q[0], z: q[1] }));
   [[-7, -8], [6, -10], [-3, -15], [10, -5]].forEach((q, i) => T.push({ id: 'den:' + i, kind: 'wolf', x: d.x + q[0], z: d.z + q[1] }));
   T.push({ id: 'alpha', kind: 'alpha', x: d.x + 1, z: d.z - 5, yaw: Math.PI });
@@ -851,6 +852,9 @@ function table() {
   /* and after them, so that nobody's place in the table moves: the barrow's Uncleared, and by night its two Wraiths
      (world/barrow.js; Session 3389) */
   T.push(...barrowFoes(G.sky ? G.sky.hour : S.w.hour || 0));
+  /* and last, so that nobody's place in the table moves on the day one falls or another comes: the bears on their rounds
+     in the vale's two far woods (world/wild.js; Session 3434) */
+  T.push(...wildRows('vale', G.sky ? G.sky.hour : S.w.hour || 0));
   return T;
 }
 // everyone back at their posts; or, with `add`, only those the world has newly let in

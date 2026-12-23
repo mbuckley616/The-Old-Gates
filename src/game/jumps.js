@@ -30,6 +30,7 @@ import { LINE as STONES_LINE } from '../world/stones.js';
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 import { STALKER_AT } from '../actors/stalker.js';
+import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
@@ -272,6 +273,12 @@ export const JUMPS = {
     at: facing(LOOKOUT.x + LOOKOUT.foot[0] + 1.5, LOOKOUT.z + LOOKOUT.foot[1] + 25, LOOKOUT.x + LOOKOUT.foot[0], LOOKOUT.z + LOOKOUT.foot[1]), setup() { leaper(200); S.c.glide = true; } },
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
+  /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
+  'bear-wild': { name: 'A bear in the high wood', what: 'The high wood in the far north-west of the valley, morning. Sixty metres ahead a bear is at rest in a clearing on the round it walks. It does not come for you. Walk toward it: at about thirty-five metres it stops, turns and growls; at twenty it rears and roars. Back off then and it only watches. Stay near, come inside ten metres or strike it, and it charges. Kill it and the wood is empty for two to four days. A second bear keeps the low wood in the south-west.', hour: 8.5,
+    at: facing(BEARS[0].from[0], BEARS[0].from[1], BEARS[0].route[1][0], BEARS[0].route[1][1]), setup() { blooded(); } },
+  /* the stalker in the world (world/wild.js; Session 3434): the first night's stretch of the Deepwood, just after dark, before it has your scent */
+  'stalker-night': { name: 'The Deepwood after dark', what: 'Deep wood in the north of the second area, well off the road, just after nightfall. A quilled hunter is out there, about fifty metres ahead in the dark, and has not found you yet. Wait: within a quarter of a minute it has your scent and comes, circling, feinting, and leaping when its quills stand up. It is only here at night, in one of three stretches of deep wood, a different one on different nights; at dawn it turns away and is gone. Leave its stretch and it gives up.', hour: 19.3, zone: 'deepwood',
+    at: facing(huntAt(1).from[0], huntAt(1).from[1], huntAt(1).route[0][0], huntAt(1).route[0][1]), setup() { blooded(); } },
   /* the quilled stalker (actors/stalker.js; Session 3406): on its jump-in alone until Michael has seen it */
   stalker: { name: 'A quilled stalker in the open', what: 'A lean quilled hunter twenty metres ahead on open grass, which has seen you. It circles out of reach, feints, and leaps when its quills stand up: roll through the leap and strike it where it lands. Hit it at any other time and it springs away. Under half its health it stops circling. It is nowhere in the game but here.', hour: 9,
     say: 'When its quills stand up it is about to leap, and no shield stops that: roll through it and strike it where it lands.',

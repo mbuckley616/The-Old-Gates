@@ -31,7 +31,8 @@ import { asked, JUMPS, runJump } from './game/jumps.js';
 import { Opening } from './game/opening.js';
 import { Lifts } from './game/lifts.js';
 import { Haunt } from './world/shrine.js';
-import { spawnFoes } from './actors/foes.js';
+import { Wild } from './world/wild.js';
+import { spawnFoes, targetOf } from './actors/foes.js';
 import { BarrowNight } from './world/barrow.js';
 import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line of its own */
 import './dev.js';
@@ -184,6 +185,7 @@ async function boot() {
     tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
     if (run) Haunt.update(G.sky.hour, spawnFoes);   /* the shrine's Wraiths, by the hour (world/shrine.js) */
     if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
+    if (run) Wild.update(dt, G.sky.hour, spawnFoes, targetOf);   /* the bears on their rounds and the stalker by night (world/wild.js) */
     if (run) BarrowNight.update(G.sky.hour, spawnFoes);   /* the barrow's Wraiths, by the hour (world/barrow.js) */
     if (G.zone === 'vale') G.builtOf.vale.stones.update(G.t, run ? p : null, G.fx);   /* the sinking stones, by the clock (world/stones.js) */
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
