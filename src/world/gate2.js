@@ -34,6 +34,8 @@ import { TIERS } from './layout.js';
 import { under } from './under.js';
 import { S, flag, setFlag } from '../game/state.js';
 import { YARD } from '../actors/ember.js';
+import { COURTS, GG } from '../actors/gargoyle.js';
+import { rng } from '../core/util.js';
 
 const ROCK = 80, TAU = Math.PI * 2;
 const ramp = (v, v0, y0, v1, y1) => y0 + (y1 - y0) * Math.min(1, Math.max(0, (v - v0) / (v1 - v0)));
@@ -46,7 +48,7 @@ export const GATE2 = {
   lamp: { x: -84, z: -44, ap: 17, y: -1 },
   forge: { x: -30, z: 14, ap: 18, y: -9 },
   bar: { x: -5.3, z: -17.5 },                          // the barred door between the landing and the stair up from the last door's room
-  seal: { guardian: { x: -84, z: -25 }, boss: { x: -30, z: 34 } },
+  seal: { gargoyle: { x: -21, z: -44 }, guardian: { x: -84, z: -25 }, boss: { x: -30, z: 34 } },
   /* where the jump-ins stand: [x, z, yaw] */
   at: { in: [0, -1.5, 0], guardian: [-60, -44, Math.PI / 2], boss: [-30, -9.5, Math.PI], court: [0, -23.2, 0] },
   ids: { gargoyle: 'gate2:gargoyle', guardian: 'gate2:guardian', boss: 'gate2:ember' },
@@ -133,8 +135,9 @@ export const FOES = [
   { id: 'gate2:flue:1', kind: 'dead', zone: 'gate2', x: -47, z: -11.4, yaw: Math.PI / 2 - 0.3 },
   { id: GATE2.ids.boss, kind: 'ember', zone: 'gate2', x: F.x, z: F.z + 5, y: F.y, yaw: 0 },
 ];
-/* the gargoyle's row, once its court is made here (below) */
-export function gargoyleHere() { return []; }
+/* the gargoyle's row: asleep on the seventh place, in the middle of the court of the gods, looking at the way in. Its
+   court is `courtOfGods` (below), handed to its own module by its id (actors/gargoyle.js, `COURTS`) */
+export function gargoyleHere() { return [{ id: GATE2.ids.gargoyle, kind: 'gargoyle', zone: 'gate2', x: C.x, z: C.z, yaw: Math.PI }]; }
 /* three chests by the loot rule (game/loot.js): one down in the gallery's pit, off the way (reach 1); a box in a niche of
    the hot passage, behind the guardian (reach 2, and a box holds less); and the vault's, behind the last fight (reach 2).
    A chest's front is its -z: each looks at where a player stands, and what it holds is thrown onto level floor */
@@ -340,13 +343,68 @@ function shutters(group) {
     const mesh = M.mesh('gate2:' + name); mesh.castShadow = false; mesh.material = mesh.material.clone ? mesh.material : mesh.material; group.add(mesh);
     SHUT.push({ name, mesh, box: Z.box(x, z, hx, hz, 0, y - 1, y + h), on, x, y, z });
   };
-  slab('seal-guardian', GATE2.seal.guardian.x, GATE2.seal.guardian.z, 1.5, 0.35, -1, 3.6, () => !S.w.dead[GATE2.ids.guardian], true);
-  slab('seal-boss', GATE2.seal.boss.x, GATE2.seal.boss.z, 1.5, 0.35, -9, 4, () => !S.w.dead[GATE2.ids.boss], true);
+  slab('seal-gargoyle', GATE2.seal.gargoyle.x, GATE2.seal.gargoyle.z, 0.35, 1.5, -3, 3.6, () => !down(GATE2.ids.gargoyle), false);
+  slab('seal-guardian', GATE2.seal.guardian.x, GATE2.seal.guardian.z, 1.5, 0.35, -1, 3.6, () => !down(GATE2.ids.guardian), true);
+  slab('seal-boss', GATE2.seal.boss.x, GATE2.seal.boss.z, 1.5, 0.35, -9, 4, () => !down(GATE2.ids.boss), true);
   slab('bar', GATE2.bar.x, GATE2.bar.z, 0.3, 1.5, -3, 3.4, () => !flag(GATE2.flags.bar), false);
 }
+/* beaten: the world's row says so, or it has this moment fallen (the row is written after its death is told) */
+const down = (id) => !!S.w.dead[id] || G.foes.some((f) => f.id === id && f.dead);
 /* each stands or is gone as the world's row says; one that goes while you are in here is heard to go */
 export function syncGate2(heard) {
   for (const s of SHUT) { const on = s.on(); if (heard && !on && s.mesh.visible && G.zone === 'gate2') { say('door', _a.set(s.x, s.y, s.z)); G.fx?.dust(_a.set(s.x, s.y + 0.2, s.z), 16); } s.mesh.visible = on; s.box.dead = !on; }
+}
+
+// ---- the court of the gods, as a gargoyle's court (actors/gargoyle.js builds one of its own for its jump-in, on a
+// hilltop in the vale, and that one is left where it is: this is its like, made of this place's stone). Six worn
+// figures on plinths in a ring, none with a face left; a seventh place in the middle, lower and wider, where the one
+// that is not a statue sits; and two broken pillars it goes up onto to mend, each with a fallen drum beside it to
+// stand on. Everything here is solid, and all of it is cover from what comes down out of the air
+const GODS = { ring: 12.5, n: 6, plinth: 1.2, tall: 2.3, wake: 15, keep: 17.4, perches: [[-7.5, -8.5], [7.5, -8.5]] };
+function courtOfGods(group) {
+  const Z = Zones.gate2, y = C.y, M = new Mesher(34371), R = rng('gate2:gods'), col = (k = 1) => new THREE.Color(0x6f7377).multiplyScalar(k * R.range(0.9, 1.08)).getHex();
+  /* the seventh place: two steps and a block, a metre and a half in all, which is where its own module sits it */
+  M.ink(col(0.9), SURF.slab, 0.08).drum(C.x, y, C.z, 2.3, 2.3, 0.25, 12, true).drum(C.x, y + 0.25, C.z, 1.7, 1.7, 0.25, 12, true);
+  M.ink(col(1.0), SURF.carved, 0.08).drum(C.x, y + 0.5, C.z, 1.15, 1.1, 1.0, 8, true);
+  Z.circle(C.x, C.z, 1.15, y - 1, y + 1.5); Z.floor(C.x, C.z, 1.7, 1.7, 0, y + 0.5);
+  /* the six: a robe, shoulders, a hood, and what each holds or has lost */
+  for (let i = 0; i < GODS.n; i++) {
+    const a = (45 + i * 60) / 360 * TAU, x = C.x + Math.cos(a) * GODS.ring, z = C.z + Math.sin(a) * GODS.ring, yaw = Math.atan2(x - C.x, z - C.z), h = GODS.plinth, s = R.range(0.94, 1.08), c = col(1.02);
+    M.at(x, y, z, yaw);
+    M.ink(col(0.88), SURF.slab, 0.08).box(0, 0.15, 0, 1.0, 0.15, 1.0).ink(col(0.95), SURF.carved, 0.08).box(0, 0.3 + (h - 0.3) / 2, 0, 0.8, (h - 0.3) / 2, 0.8);
+    M.ink(c, SURF.stone, 0.06).drum(0, h, 0, 0.56 * s, 0.34 * s, 1.5 * s, 9, true).drum(0, h + 1.5 * s, 0, 0.46 * s, 0.3 * s, 0.32 * s, 9, true);
+    if (i !== 4) M.drum(0, h + 1.8 * s, 0, 0.25 * s, 0.2 * s, 0.4 * s, 8, true); else M.ink(col(0.8), SURF.stone, 0.1).drum(0, h + 1.8 * s, 0, 0.2, 0.12, 0.08, 6, true);   /* one has no head */
+    M.ink(c, SURF.stone, 0.06);
+    if (i === 0) M.drum(0, h + 1.15 * s, -0.42, 0.26, 0.34, 0.14, 8, true);                                            /* a bowl, held out */
+    else if (i === 1) M.drum(0.5, h, -0.1, 0.05, 0.05, 2.6 * s, 6, true);                                             /* a staff */
+    else if (i === 2) M.box(0, h + 0.75 * s, -0.4, 0.07, 0.75 * s, 0.03).box(0, h + 1.42 * s, -0.4, 0.24, 0.04, 0.05); /* a sword, point down */
+    else if (i === 3) M.box(-0.42, h + 0.95 * s, -0.2, 0.14, 0.2, 0.14);                                               /* a lamp, at its side */
+    else if (i === 5) M.box(0, h + 1.2 * s, -0.36, 0.28, 0.2, 0.05);                                                   /* a tablet, against its chest */
+    Z.circle(x, z, 0.95, y - 1, y + h + GODS.tall * s);
+  }
+  M.at(0, 0, 0);
+  const mesh = M.mesh('gate2:gods'); mesh.castShadow = false; group.add(mesh);
+  /* the two it mends on: each whole or fallen, a mesh of its own and a solid of its own, as its module's are */
+  const H = GG.perch.top, pillars = GODS.perches.map(([lx, lz], i) => {
+    const W = new Mesher(34372 + i), Fm = new Mesher(34375 + i), x = C.x + lx, z = C.z + lz, P = { x, z, top: y + H, dead: false, cracks: 0 };
+    W.ink(col(0.9), SURF.slab, 0.1).box(x, y + 0.14, z, 0.82, 0.14, 0.82); let t = y + 0.28;
+    while (t < y + H - 0.01) { const d = Math.min(0.8, y + H - t); W.ink(col(1.05), SURF.stone, 0.12).drum(x + R.range(-0.03, 0.03), t, z + R.range(-0.03, 0.03), 0.6, 0.58, d, 12, true); t += d; }
+    Fm.ink(col(0.9), SURF.slab, 0.1).box(x, y + 0.14, z, 0.82, 0.14, 0.82); Fm.ink(col(1.05), SURF.stone, 0.12).drum(x, y + 0.28, z, 0.6, 0.55, 0.5, 12, true);
+    for (let n = 0; n < 3; n++) { const a = R.range(0, TAU), r = 1.3 + n * 0.5; Fm.ink(col(1), SURF.stone, 0.12).log(x + Math.cos(a) * r, y + 0.42, z + Math.sin(a) * r, 0.42, 0.38, 10, R.range(0, 3)); }
+    P.whole = W.mesh('gate2:perch'); P.fallen = Fm.mesh('gate2:perch-fallen'); P.whole.castShadow = P.fallen.castShadow = false; P.fallen.visible = false; group.add(P.whole); group.add(P.fallen);
+    P.col = Z.circle(x, z, 0.68, y, y + H);
+    /* the drum that fell from it, on end on the side the court's middle is: a step up, from which a blade reaches the top */
+    const bx = x - Math.sign(lx) * 1.75, bz = z + 0.5, D = new Mesher(34378 + i); D.ink(col(1), SURF.stone, 0.12).drum(bx, y, bz, 0.66, 0.64, 1.1, 12, true); const dm = D.mesh('gate2:perch-drum'); dm.castShadow = false; group.add(dm);
+    Z.floor(bx, bz, 0.62, 0.62, 0, y + 1.1); Z.box(bx, bz, 0.62, 0.62, 0, y, y + 1.08);
+    return P;
+  });
+  COURTS[GATE2.ids.gargoyle] = { top: y, pillars, wake: GODS.wake, show(on) { if (on) this.mend(); }, mend() { for (const P of pillars) { P.dead = false; P.cracks = 0; P.whole.visible = true; P.fallen.visible = false; P.col.dead = false; } } };
+}
+/* a flyer keeps its own height and asks the ground only that it is not under it: over this place's rock that answer is
+   the rock's top. So the one that flies here is kept over the court's floor, a body's width inside its columns */
+function keepInCourt() {
+  const f = G.foes.find((e) => e.id === GATE2.ids.gargoyle); if (!f || f.kept) return; f.kept = true;
+  const phys = f.physics; f.physics = (dt) => { phys(dt); const dx = f.pos.x - C.x, dz = f.pos.z - C.z, l = Math.hypot(dx, dz); if (l > GODS.keep) { f.pos.x = C.x + dx / l * GODS.keep; f.pos.z = C.z + dz / l * GODS.keep; } if (f.pos.y > C.y + C.top - 3) f.pos.y = C.y + C.top - 3; };
 }
 
 /* where its doors come out, in the Deepwood: set by the outside when it is built (world/gate2ruin.js) */
@@ -360,7 +418,7 @@ export function buildGate2(scene) {
   M.at(0, 0, 0); draw(M, out);
   const mesh = M.mesh('gate2'); mesh.castShadow = false;
   const g = new THREE.Group(); g.name = 'gate2'; g.add(mesh); g.visible = false; scene.add(g);
-  shutters(g);
+  shutters(g); courtOfGods(g);
   /* the barred door, from its two sides: lifted from the west, and from the landing only tried */
   out.spots.push({ id: 'gate2-bar', zone: 'gate2', x: GATE2.bar.x - 1.3, z: GATE2.bar.z, r: 1.6, label: 'Lift the bar', when: () => !flag(GATE2.flags.bar), act: () => { setFlag(GATE2.flags.bar); syncGate2(true); G.emit('save'); } });
   out.spots.push({ id: 'gate2-barred', zone: 'gate2', x: GATE2.bar.x + 1.3, z: GATE2.bar.z, r: 1.6, label: 'Try the door', when: () => !flag(GATE2.flags.bar), act: () => { G.emit('note', 'Barred, from the other side.'); say('deny'); } });
@@ -373,7 +431,7 @@ export function buildGate2(scene) {
   /* the light of a place lit by its own fires: dim, warm low down and cold overhead */
   out.light = { amb: [0.42, 0.39, 0.44], ambI: 0.95, gnd: [0.13, 0.08, 0.05], fog: [0.02, 0.013, 0.01], fogD: 0.0062, fogY: 0, key: [1.0, 0.6, 0.3], keyI: 0.85, dir: new THREE.Vector3(0.2, 0.92, 0.3).normalize(), rim: [0.2, 0.16, 0.2] };
   (G.rooms || (G.rooms = {})).gate2 = { group: g, light: out.light, wake: GATE2.wake, name: GATE2.name };
-  G.on('foes', () => syncGate2(false)); G.on('death', () => syncGate2(true));
+  G.on('foes', () => { syncGate2(false); keepInCourt(); }); G.on('death', () => syncGate2(true));
   syncGate2(false);
   return out;
 }

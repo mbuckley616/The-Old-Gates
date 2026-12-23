@@ -695,6 +695,17 @@ function think(f, dt, tg, d) {
 }
 GARGOYLE.think = think;
 
+/* A gargoyle in a court another module built (Session 3437: the lesser gate's, world/gate2.js). `COURTS[id]` is that
+   court, for the gargoyle of that id: what `buildCourt` returns as far as a gargoyle asks it (`top`, the floor its plinth
+   stands on; `pillars`, each `{ x, z, top, dead, cracks, whole, fallen, col }`; `show(on)`; `mend()`), and `wake`, how
+   near its mark comes before it wakes, if not `GG.wake`. Nothing above this line knows of it: while such a gargoyle is
+   made, thinks, is put back or is thrown away, its court stands in for the jump-in's, and then the jump-in's is back */
+export const COURTS = {};
+function held(f, fn) { const c = COURTS[f.id]; if (!c) return fn(); const was = court, w = GG.wake; court = c; if (c.wake) GG.wake = c.wake; try { return fn(); } finally { court = was; GG.wake = w; } }
+GARGOYLE.think = (f, dt, tg, d) => held(f, () => think(f, dt, tg, d));
+const attachOne = attachGargoyle;
+attachGargoyle = function (f, T) { held(f, () => attachOne(f, T)); if (COURTS[f.id]) for (const k of ['reset', 'dispose']) { const fn = f[k]; f[k] = () => held(f, fn); } };
+
 /* its body and what it keeps, onto a foe just made (actors/foes.js calls this where bodies are picked) */
 export function attachGargoyle(f, T) {
   if (!court) court = buildCourt(); court.show(true);
