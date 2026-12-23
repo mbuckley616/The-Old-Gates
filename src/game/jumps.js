@@ -18,7 +18,8 @@ import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
-import { RIDE } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
+import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
+standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { Opening, GLASS } from './opening.js';
 import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
@@ -295,7 +296,7 @@ export const JUMPS = {
      wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
   'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
     at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
-  bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
+  bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
   'bear-wild': { name: 'A bear in the high wood', what: 'The high wood in the far north-west of the valley, morning. Sixty metres ahead a bear is at rest in a clearing on the round it walks. It does not come for you. Walk toward it: at about thirty-five metres it stops, turns and growls; at twenty it rears and roars. Back off then and it only watches. Stay near, come inside ten metres or strike it, and it charges. Kill it and the wood is empty for two to four days. A second bear keeps the low wood in the south-west.', hour: 8.5,
@@ -455,7 +456,7 @@ export const JUMPS = {
     at: [SITES.gate.x, SITES.gate.z + 15, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); give('smith_hammer', 1, true); } },
   /* the cave troll (Session 3400; actors/troll.js): a boss in the open, shown and fought here alone until Michael has
      seen it. Armed as the bridge arms you; it does not see you until you come three metres nearer */
-  troll: { name: 'A cave troll', what: 'A cave troll on bare high ground in the far west of the vale, twenty-five metres ahead: four metres tall, slow, and every blow told from a long way off. Jump its low sweep or roll under it; step out from under the fists it brings down, and strike while one is stuck in the ground; jump the ring its stamp sends out; turn aside from the boulder it throws; do not stand inside its arms. Below half its health it tears a slab of stone out of the ground. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
+  troll: { name: 'A cave troll', what: 'A cave troll on bare high ground in the far west of the vale, twenty-five metres ahead: four metres tall, slow, and every blow told from a long way off. Jump its low sweep or roll under it; step out from under the fists it brings down, and strike while one is stuck in the ground; jump the ring its stamp sends out; turn aside from the boulder it throws; do not stand inside its arms: caught, you are driven into the ground and thrown. Below half its health it tears a slab of stone out of the ground. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
     at: facing(SITES.troll.x + 25, SITES.troll.z, SITES.troll.x, SITES.troll.z), setup() { blooded(); setFlag('troll'); } },
   warden: { name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
     at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
@@ -531,20 +532,20 @@ export const JUMPS = {
     say: 'The edge of the map lies south. Walk at it, or leap and glide.',
     at: [600, 934, Math.PI], setup() { leaper(200); S.c.glide = true; } },
   /* water at a height (Session 3340): An Dearg, the Deepwood's river, where its road comes down to the water */
-  dearg: { name: 'An Dearg, the river at a height', what: 'The Deepwood road where it comes down to An Dearg, the river that runs east across the upland 120 m up, peat-brown and knee deep, in a valley it has cut. Upstream it rises from the foot of the western mountains; downstream it goes in under the hills toward the vale. Nothing is built here yet: no bridge, no Droichead.', hour: 10.5, zone: 'deepwood',
+  dearg: { name: 'An Dearg, the river at a height', what: 'The Deepwood road where it comes down to An Dearg, the river that runs east across the upland 120 m up, peat-brown, in a valley it has cut; here it lies broad and deep, and the old bridge crosses it on your left. Upstream it rises from the foot of the western mountains; downstream it goes in under the hills toward the vale.', hour: 10.5, zone: 'deepwood',
     say: 'An Dearg. Hold jump to leap, hold it in the air to glide.',
-    at: [-20, -185, -0.3], setup() { leaper(200); S.c.glide = true; } },
+    at: [-15.2, -132.4, 0.2] /* moved up the bank when the river was made broad here (Session 3425) */, setup() { leaper(200); S.c.glide = true; } },
   /* the broad water (Session 3386; backlog 1.14, his ask of 21 Dec for a river wide enough to have to swim): An Dearg's
      south shore where it lies ninety metres across, facing the stack in it and the outlaws' camp on the far bank, with
      the three powers */
   mere: { name: 'The broad water', what: 'A new stretch of the Deepwood’s river (An Dearg), west of the road: for about 270 m it is ninety metres wide and too deep to wade, so you swim it or go round. Ahead, a rock stands out of the middle with a chest on top: nothing swims up it; charge the great jump, or glide. Beyond, on the far bank, three outlaws camp round a fire with a chest of their own. You have the magic sprint, the great jump and the glide.', hour: 9.5, zone: 'deepwood',
     say: 'Swim across, or hold jump to leap for the rock. Hold jump in the air to glide. Hold sprint to swim harder.',
     at: [-268, -122, 0], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
-  /* Droichead's bridge (Session 3393; backlog 4.2, the map's place 5): on the road coming down to An Dearg from the
-     south, the bridge ahead and below */
-  droichead: { name: 'Droichead’s bridge', what: 'The Deepwood road where it comes down to the river (An Dearg), which was a ford until now. Ahead is an old stone bridge of three arches, wide enough for a cart, better made than anything near it, with a marked keystone over each arch. Walk over it, fight on it, jump off it, wade under it. The hamlet that goes with it is not built yet.', hour: 10.5, zone: 'deepwood',
-    say: 'The bridge over An Dearg. Walk across, or go down the bank and under it.',
-    at: [-17.6, -185.4, 0.73], setup() { blooded(); } },
+  /* Droichead's bridge (Session 3393, built again in Session 3425; backlog 4.2, the map's place 5): on the road at its
+     south end, level with its deck, the gate arch ahead */
+  droichead: { name: 'Droichead’s bridge', what: 'The Deepwood road where it meets the river (An Dearg), which is now ninety metres wide here and too deep to wade. Ahead is the old bridge, built again: white stone, 128 m long and level, eleven metres over the water on nine arches, a gate arch at each end, four standing stones over the middle, and marks on it that glow amber, clearest at night. Walk over it, jump off it into the river, swim under it. The hamlet that goes with it is not built yet.', hour: 10.5, zone: 'deepwood',
+    say: 'The bridge over An Dearg. Walk across, or jump off it and swim under.',
+    at: [-32.0, -119.9, 0.349], setup() { blooded(); } },
   'scarp-falls': { name: 'The brook’s fall off the scarp', what: 'The Deepwood road’s brook, where it falls about 70 m off the scarp above Hearthwick into a pool, in a gorge it has cut. Behind the water, part way up the back wall, is a shelf with a chest on it: nothing walks up there. Glide down onto it from the rim, or charge the great jump from beside the pool.', hour: 10.5, zone: 'deepwood',
     say: 'The shelf behind the fall. Hold jump to leap, hold it in the air to glide.',
     at: [244, 8, 0.1], setup() { leaper(200); S.c.glide = true; } },

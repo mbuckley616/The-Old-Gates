@@ -170,7 +170,7 @@ async function boot() {
       for (let i = 0; i < F.length; i++) {
         const a = F[i]; if (a.dead || a.zone !== G.zone) continue;
         for (let j = i + 1; j < F.length; j++) { const b = F[j]; if (!b.dead && b.zone === a.zone) apart(a, b); }
-        if (!p.dead && p.mode !== 'roll') apart(a, p);
+        if (!p.dead && p.mode !== 'roll' && !p.down) apart(a, p); /* nor one an enemy has hold of (actors/taken.js) */
       }
       /* and one who fights beside you shoulders them, and you, as they do each other */
       const al = G.ally;

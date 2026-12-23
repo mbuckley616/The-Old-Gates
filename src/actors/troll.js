@@ -17,13 +17,16 @@
 //   the smash   both fists overhead, then down where you stood. A fist stays in the ground it struck: the long opening.
 //   the stamp   a knee lifted high, then a ring that runs out along the ground. Jump it, or roll through it.
 //   the boulder torn up and thrown at one who stands off. It goes half way to where you are heading: turn aside.
-//   the grab    for one who stays inside its arms: both spread wide, then shut. Caught, you are lifted and thrown.
+//   the grab    for one who stays inside its arms: both spread wide, then shut. Caught, you are lifted over its head,
+//               driven into the ground, picked up again and thrown (Session 3420; actors/taken.js): limp through all
+//               of it, and you get up where you land.
 // Below half it tears a slab of stone out of the ground, and its sweeps reach half again as far and may come back the
 // other way. Nothing here reads your level; every roll that decides anything is off a seeded stream; every number is a
 // first guess.
 import { G, say } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { strike, targets } from '../game/combat.js';
+import { canTake, take, hold, hurt, fling } from './taken.js';
 import { Zones } from '../world/collide.js';
 import { lambert } from '../render/shared.js';
 import { clamp, damp, dampAngle, angDelta, sat, smooth, rng, vnoise } from '../core/util.js';
@@ -54,6 +57,16 @@ export const T = {
   grab: { ...base, name: 't_grab', troll: 'grab', dur: 3.1, hit: [0.95, 1.12], tell: 1.5, dmg: 0.9, post: 1, range: 3.2, reach: 3.0, arc: 1.25, lift: 1.8, fling: 10, up: 10, heavy: true, parry: false, unblockable: true },
   uproot: { ...base, name: 't_uproot', troll: 'uproot', dur: 3.4 },
 };
+/* What follows a grab that has closed on you (Session 3420; Michael, 23 Dec 2026: "if the cave troll grabs you, it
+   should ragdoll slam you, doing a bit more damage, and then throw you in a ragdoll pose, and have the player recover
+   after they land"). Counted from the catch: you are over its head by `high`, driven into the ground at `hit`, lifted
+   again and thrown at `throwAt`, forward at `fling` m/s and up at `up`: about ten metres. The grab was 0.9 of its power
+   of 30, 25 health off a new character; now the catch is 0.3 (`seize`) and the ground 0.8 (`GROUND`): 8 and 22, 30 in
+   all. The throw, the landing and a wall met on the way cost nothing. One who fights beside you is lifted and thrown
+   as before */
+T.seize = { ...T.grab, dmg: 0.3 };
+T.slam = { ...base, name: 't_slam', troll: 'slam', dur: 3.9, hit: [1.15, 1.2], tell: 1.15, high: 0.7, up2: 1.6, throwAt: 2.45, fling: 10, up: 8, post: 0 };
+const GROUND = { name: 't_ground', dmg: 0.8, post: 0, big: true, unblockable: true, parry: false, stop: 0.16 };
 /* the ring a stamp sends out: it leaves the foot at `v` metres a second and dies `max` metres off. One with both feet
    on the ground as it passes is struck; no guard stops it and nothing turns it */
 const RING = { name: 't_ring', dmg: 0.75, post: 1.2, big: true, unblockable: true, parry: false, stop: 0.08, v: 10, max: 12, band: 0.7 };
@@ -503,6 +516,16 @@ const POSE = {
     D[me] = side(a, s); if (!(an.club && ot === 'R')) D[ot] = side(b, -s); D.pL = [1, 0.5, 0.2]; D.pR = [-1, 0.5, 0.2]; D.crouch = 0.16; D.strike = me;
     D.direct = (t > h0 - 0.06 && t < h1 + 0.04) || (A.caught && t < lf + 0.2);
   },
+  slam(t, A, D, an) {
+    const df = A.def, s = A.side || 1, h = df.hit[0], th = df.throwAt, end = df.dur, me = s > 0 ? 'L' : 'R', ot = s > 0 ? 'R' : 'L';
+    const shut = [0.36, 1.4, -1.95], dn = [0.35, 0.3, -2.4];
+    const a = K(t, [[0, shut], [df.high - 0.1, [0.45, 4.4, -0.5]], [h - 0.2, [0.45, 4.5, -0.15]], [h, dn, 1], [df.up2, dn], [th - 0.3, [0.9, 3.4, 0.4]], [th - 0.15, [0.9, 3.5, 0.5]], [th, [0.3, 2.9, -2.4], 1], [th + 0.3, [0.3, 1.6, -2.3]], [end, ALERT_L]]);
+    const b = K(t, [[0, shut], [df.high, [1.2, 1.4, -1.0]], [h, [1.1, 0.5, -1.4]], [df.up2, [1.1, 0.5, -1.4]], [th, [1.3, 1.6, -0.6]], [end, ALERT_L]]);
+    D.lean = K(t, [[0, 0.62], [df.high - 0.1, -0.1], [h - 0.2, -0.25], [h, 1.0, 1], [df.up2, 0.95], [th - 0.2, -0.1], [th, 0.6, 1], [th + 0.45, 0.7], [end, 0.28]]);
+    D.crouch = K(t, [[0, 0.16], [h - 0.2, 0], [h, 0.45], [df.up2, 0.4], [th - 0.2, 0.05], [th, 0.25], [end, 0.13]]); D.jaw = K(t, [[0, 1], [th + 0.4, 1], [end, 0.2]]); D.headP = K(t, [[0, 0.2], [h - 0.2, 0.35], [h, -0.1], [th, 0.1], [end, 0]]);
+    D[me] = side(a, s); if (!(an.club && ot === 'R')) D[ot] = side(b, -s); D.pL = [1, 0.5, 0.2]; D.pR = [-1, 0.5, 0.2]; D.strike = me;
+    D.direct = t < th + 0.2;
+  },
   uproot(t, A, D) {
     D.R = K(t, [[0, side(ALERT_L, -1)], [0.45, [-1.2, 1.9, -0.6]], [1.25, [-0.85, -0.1, -1.65]], [1.42, [-0.85, -0.1, -1.65]], [2.3, [-0.95, 2.7, -1.0]], [2.75, [-0.8, 4.4, -0.2]], [3.4, CLUB_W]]);
     D.L = K(t, [[0, ALERT_L], [1.2, [0.9, 0.24, -1.2]], [2.2, [0.9, 0.24, -1.2]], [2.8, [1.6, 2.3, -0.4]], [3.4, ALERT_L]]);
@@ -540,7 +563,7 @@ export class TrollMind {
   update(dt, tg) {
     const e = this.e, a = e.act, df = a && a.def;
     /* fists on their way down no longer follow anyone: a step to the side, begun as they rise, is out from under them */
-    e.turn = a && df.troll === 'smash' && a.t > df.hit[0] - SMASH_SET ? 0 : e.k.turn;
+    e.turn = a && (df.troll === 'slam' || (df.troll === 'smash' && a.t > df.hit[0] - SMASH_SET)) ? 0 : e.k.turn;
     this.carry(dt);
     if (e.dead) { this.letGo(); this.fly(dt); this.wave(dt); return; }
     const d = tg ? e.dist(tg) : 1e9, fight = e.ai === 'fight' && !!tg;
@@ -677,6 +700,8 @@ export class TrollMind {
       a.done = true; say('swing_heavy', e.pos, 0.9);
       for (const o of targets(e)) {
         if (o.dead || o.zone !== e.zone || e.dist(o) > df.reach + o.radius || Math.abs(o.pos.y - e.pos.y) > 2.5 || Math.abs(angDelta(e.yaw, e.yawTo(o))) > df.arc) continue;
+        /* you: taken (actors/taken.js), and the rest is `slam`'s */
+        if (canTake(o)) { if (this.blow(o, T.seize, a) === 'hit' && !o.dead && take(o, e, 'held')) { const b = e.startMove(T.slam); b.side = a.side; b.who = o; b.hit.add(o); const h = an.fist(a.side); hold(o, e, h.x, h.y, h.z); say('boss_roar', e.pos, 0.6); return; } continue; }
         if (this.blow(o, df, a) === 'hit' && !o.dead) { this.held = o; a.caught = true; o.onStagger(df.lift - t + 0.8); say('boss_roar', e.pos, 0.6); break; }
       }
     }
@@ -684,6 +709,20 @@ export class TrollMind {
     if (o.dead) { this.held = null; return; }
     if (t < df.lift) { const h = an.fist(a.side); o.pos.set(h.x, h.y - o.height * 0.5, h.z); o.vel.set(0, 0, 0); o.grounded = false; o.airT = 0; }
     else { o.vel.set(e.fx * df.fling, df.up, e.fz * df.fling); o.grounded = false; o.airT = 0; this.held = null; this.flung = { o, x: o.vel.x, z: o.vel.z, t: 0 }; say('swing_heavy', e.pos, 1); }
+  }
+  /* the one in its fist: over its head, into the ground, up again and away (T.slam). It says each frame that it has
+     them; if it is stopped they are let fall, and get up */
+  slam(a, df) {
+    const e = this.e, t = a.t, o = a.who; if (!o || !o.down || o.down.by !== e || o.down.phase !== 'held') return;
+    const h = this.an.fist(a.side);
+    if (t < df.throwAt) {
+      hold(o, e, h.x, h.y - 0.1, h.z);
+      if (t > df.hit[0] - 0.3 && t < df.hit[0]) this.tell(h, true, 1.4);
+      if (!a.done && t >= df.hit[0]) {
+        a.done = true; hurt(o, e, GROUND); say('body_slam', o.pos, 1); this.shake(0.8, 30);
+        if (G.fx) { for (let i = 0; i < 10; i++) G.fx.dust(_b.set(o.pos.x + (Math.random() - 0.5) * 2, o.pos.y, o.pos.z + (Math.random() - 0.5) * 2), 4); G.fx.ring(o.pos.x, o.pos.y, o.pos.z, 2.6, 0x8a7a5a, 0.5); }
+      }
+    } else { fling(o, e, e.fx * df.fling, df.up, e.fz * df.fling); say('swing_heavy', e.pos, 1); say('boss_roar', e.pos, 0.5); }
   }
   letGo() { const o = this.held; if (!o) return; this.held = null; o.grounded = false; o.airT = 0; }
   uproot(a) {
