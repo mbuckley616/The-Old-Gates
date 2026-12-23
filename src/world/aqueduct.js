@@ -27,7 +27,7 @@ export const AQUEDUCT = {
   decks: [[0, 7.7], [11.3, 36.5], [45, 66], [86.5, 96.5]],
   /* what is left of the upper tier, at the brink of the last gap: [from, to, how high over the channel] */
   tier: [[60.6, 62.4, 1.7], [62.4, 64.2, 3.4], [64.2, 66, 5.1]],
-  chest: { u: 94.6, loot: [['tonic', 2], ['draught', 2]], gold: 90 },
+  chest: { u: 94.6, reach: 3 },   /* past the gap only the great jump or a glide crosses: filled by the rule (game/loot.js) */
   /* two boars rooting by the fallen pier, beside the channel and never under it (a body set down with no height of its
      own is put on the highest floor over the spot): [u, v, yaw] */
   boars: [[82, 10, 0.9], [71, -9.5, -2.2]],
@@ -132,6 +132,6 @@ export function buildAqueduct(scene, out) {
   for (const [u0, u1, n] of [[7.7, 11.3, 4], [36.5, 45, 8]]) for (let i = 0; i < n; i++) lie(R.range(u0 - 1, u1 + 1), R.range(-w - 3.5, w + 3.5), R.range(0.3, 0.9));
   const mesh = M.mesh('aqueduct'); scene.add(mesh);
   const [cx, cz] = aqueductAt(A.chest.u, 0);
-  out.chests.push({ id: A.id, x: cx, z: cz, yaw: Math.PI / 2, loot: A.chest.loot.map((q) => [...q]), gold: A.chest.gold });
+  out.chests.push({ id: A.id, x: cx, z: cz, yaw: Math.PI / 2, reach: A.chest.reach });
   return mesh;
 }
