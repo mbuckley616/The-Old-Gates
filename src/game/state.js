@@ -62,6 +62,9 @@ export const ITEMS = {
   lockpick: { name: 'Lockpick', type: 'misc', value: 6 },
   ember: { name: 'Ember', type: 'misc', value: 6, feeds: 1 / 3, desc: 'What one of them leaves when it comes apart. Warm, as a stone taken from the hearth is warm.' },
   wolf_pelt: { name: 'Wolf Pelt', type: 'misc', value: 9, desc: 'Grey, thick, and still smelling of the wood.' },
+  /* what a goat leaves (actors/goat.js; Session 3452): plain drafts, names, lines and numbers, a little under a deer's */
+  goat_meat: { name: 'Goat Meat', type: 'food', heal: 18, value: 4, desc: 'Lean and dark. Better stewed than roasted.' },
+  goat_hide: { name: 'Goat Hide', type: 'misc', value: 9, desc: 'Long-haired and tough. It keeps the rain off.' },
   /* what a boar leaves (backlog 1.11; the two names, their lines, the 26, the 6 and the 15 are his A of 14 Dec 2026,
      "Meat every time, a tusk one time in two"; no hide) */
   boar_meat: { name: 'Boar Meat', type: 'food', heal: 26, value: 6, desc: 'Dark, and more fat on it than a deer carries. It wants a long fire.' },

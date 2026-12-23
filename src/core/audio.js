@@ -25,6 +25,7 @@ const TRIM = { sfx: 0.9, music: 0.85, ambience: 0.7 };   // a bus's gain when it
 const BUS_KEYS = ['sfx', 'music', 'ambience'];
 const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'rock', 'tomb', 'fire', 'falls', 'camp', 'gate', 'rain', 'lift'];
 
+let ducked = 0;   /* how far the open air's beds are held under (Sound.duck) */
 let ctx = null, master = null, reverb = null, NOISE = null, whistleWave = null, failed = false, warned = false;
 const bus = {}, cache = {}, voices = [], lastPlay = {};
 const vol = { master: 0.8, sfx: 0.9, music: 0.7, ambience: 0.8 };
@@ -337,6 +338,8 @@ const def = (name, dur, rev, fn, tuned = false) => { SFX[name] = { dur, rev, fn,
 // combat
 def('swing_light', 0.2, 0.06, (v, t, p) => hiss(v, t, { f: 650 * p, to: 2600 * p, q: 1.2, dur: 0.18, a: 0.09, hump: 1, vol: 0.8 }));
 def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 520 * p, to: 330 * p, dur: 0.26, vol: 0.16 }); hiss(v, t, { buf: 'pink', f: 900 * p, q: 2, dur: 0.2, a: 0.03, hump: 1, vol: 0.3 }); });
+/* a goat's call (actors/goat.js; Session 3452): a flat reedy note that wavers and falls, through the nose */
+def('goat_bleat', 0.6, 0.12, (v, t, p) => { const am = trem(v, t, 0.55, 11 * j(), 0.55, filt(v, 'bandpass', 1150 * j(), 1.3)); tone(v, t, { type: 'sawtooth', f: 430 * p, to: 350 * p, dur: 0.5, a: 0.03, hump: 1, vol: 0.5, dest: am }); tone(v, t, { type: 'square', f: 862 * p, to: 700 * p, dur: 0.45, a: 0.04, hump: 1, vol: 0.12, dest: am }); });
 /* the dipper at the scarp fall (world/fallshint.js; Session 3404): two thin notes, the call of a small bird over loud water */
 def('dipper', 0.3, 0.2, (v, t, p) => { tone(v, t, { f: 5200 * p, to: 4500 * p, dur: 0.07, a: 0.01, hump: 1, vol: 0.09 }); tone(v, t + 0.11, { f: 5400 * p, to: 4700 * p, dur: 0.08, a: 0.01, hump: 1, vol: 0.11 }); });
 // the staff: a dart leaving it and landing, light gathering at its head, and a blow met by the ward
@@ -1338,8 +1341,8 @@ function tickGate(m, t, i) {
    The piano is the recorded one (`recorded`; piano.js, RECORDED) once its files have come, and the made one until then.
    Every level here is a first guess that nobody has heard in the game. */
 const GLASS = { piece: 'gym2', rest: 9, level: 0.9, wet: 0.9, echo: [0.75, 0.28, 0.22], floor: 140, roll: 0.013, recorded: true };
-function tickGlass(m, t, i) {
-  const P = SCORES[GLASS.piece], beat = 60 / P.bpm, s = m.s;
+function tickGlass(m, t, i, piece = GLASS.piece) {
+  const P = SCORES[piece], beat = 60 / P.bpm, s = m.s;
   if (!s.rows) { s.rows = P.notes; s.at = 0; s.lap = 0; }
   const span = (P.beats + GLASS.rest) * 4, at = i % span, b0 = at / 4, b1 = (at + 1) / 4;
   if (at === 0) s.at = 0;
@@ -1357,6 +1360,8 @@ function tickGlass(m, t, i) {
 // step: seconds per step. wet: the mood's share of the hall.
 const MOODS = {
   glass:   { step: 60 / SCORES[GLASS.piece].bpm / 4, wet: 0, tick: tickGlass },
+  /* the same piano in the same room, on a passage of its own: what is heard while Varek is with you (scores.js, `list`; fx/hush.js; Session 3445) */
+  list:    { step: 60 / SCORES.list.bpm / 4, wet: 0, tick: (m, t, i) => tickGlass(m, t, i, 'list') },
   title:   { step: 0.5,          wet: 0.45, tick: tickTitle },
   vale:    { step: 60 / 72 / 2,  wet: 0.5,  tick: tickVale },
   village: { step: 60 / 56 / 3,  wet: 0.32, tick: tickVillage },
@@ -1408,7 +1413,7 @@ function buildGraph() {
     room.buffer = vault(ctx); room.connect(back); warm(ctx, SCORES[GLASS.piece].notes); if (GLASS.recorded) record(ctx);
     const echo = ctx.createDelay(2), fb = gainTo(again, echo), eg = gainTo(level, room); echo.delayTime.value = beats * 60 / SCORES[GLASS.piece].bpm;
     door.connect(echo); echo.connect(fb); echo.connect(eg); eg.connect(bus.music.in);
-    MOODS.glass.in.connect(door);
+    MOODS.glass.in.connect(door); MOODS.list.in.connect(door); warm(ctx, SCORES.list.notes);
   }
   // the wall the open air's beds pass in a room, and the room's own echo of every effect (ROOM)
   thru = gainTo(1, bus.ambience.in); walls = biq('lowpass', 20000, 0.5, thru); outSend = gainTo(1, bus.ambience.rev);
@@ -1424,7 +1429,7 @@ function buildGraph() {
 function applyVolume() {
   const now = ctx.currentTime;
   master.gain.setTargetAtTime(vol.master, now, 0.04);
-  for (const k of BUS_KEYS) { bus[k].in.gain.setTargetAtTime(vol[k] * TRIM[k], now, 0.04); bus[k].rev.gain.setTargetAtTime(vol[k] * TRIM[k], now, 0.04); }
+  for (const k of BUS_KEYS) { const g = vol[k] * TRIM[k] * (k === 'ambience' ? 1 - ducked : 1); bus[k].in.gain.setTargetAtTime(g, now, 0.04); bus[k].rev.gain.setTargetAtTime(g, now, 0.04); }
 }
 
 export const Sound = {
@@ -1483,7 +1488,7 @@ export const Sound = {
      steps at that hour, as [instrument, MIDI note, step, how slow] rows, with nothing sounded and the hour put back. */
   audition(mood, steps, h, night) {
     const M = MOODS[mood], out = [], was = { ...HOUR };
-    if (!M || !['title', 'vale', 'village', 'glass'].includes(mood)) return out;
+    if (!M || !['title', 'vale', 'village', 'glass', 'list'].includes(mood)) return out;
     const m = { ...M, s: {}, k: 1 }; let at = 0;
     setHour(h, night); tap = (what, midi) => out.push([what, midi, at, m.k]);
     try { for (at = 0; at < steps; at++) M.tick(m, at * M.step, at); } finally { tap = null; Object.assign(HOUR, was); }
@@ -1546,6 +1551,9 @@ export const Sound = {
     if (ctx) safe(() => setMood(cut));
   },
 
+  /* The world's own sound held under, 0 (as it is) to 1 (none of it): its beds only, never the music or an effect.
+     For a moment in which the world falls away (fx/hush.js; Session 3445). Cheap to call every frame */
+  duck(k) { const d = clamp(num(k, 0), 0, 1); if (Math.abs(d - ducked) < 0.004 && (d > 0) === (ducked > 0)) return; ducked = d; if (ctx) safe(applyVolume); },
   /* the battle music's lift: the fight is nearly won or nearly lost (game/war.js). And what is playing of it, for a
      check that has no ears: { piece, part, lap, lift, ending, recorded } */
   lift(on) { if (demo === null) Battle.lift(on); },

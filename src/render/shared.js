@@ -1,6 +1,7 @@
 /* global THREE */
 // What every world material shares: the uniforms, the fog, the patch that adds them to three's materials.
 import * as Land from '../world/land.js';
+import { GLOOM_U, GLOOM_HEAD, gloomLights } from './gloom.js';   /* under rock the day does not reach (Session 3443) */
 
 export const U = {
   uTime: { value: 0 },
@@ -75,6 +76,7 @@ export function patch(mat, o = {}) {
   mat.customProgramCacheKey = () => key;
   mat.onBeforeCompile = (sh) => {
     for (const k in U) sh.uniforms[k] = U[k];
+    for (const k in GLOOM_U) sh.uniforms[k] = GLOOM_U[k];
     if (o.uniforms) Object.assign(sh.uniforms, o.uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + (o.vpars || ''))
@@ -82,7 +84,8 @@ export function patch(mat, o = {}) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vmain || ''))
       .replace('#include <project_vertex>', WPOS + '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + FOG + (o.fpars || ''))
+      .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + FOG + (o.fpars || ''))
+      .replace('#include <lights_fragment_begin>', gloomLights(THREE.ShaderChunk.lights_fragment_begin))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fcolor || ''))
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + (o.fnormal || ''))
       .replace('#include <opaque_fragment>', (o.flight || '') + '\n#include <opaque_fragment>')
@@ -96,7 +99,7 @@ export const lambert = (opts, o) => patch(new THREE.MeshLambertMaterial(opts), o
 export const RIM = /* glsl */`
 { vec3 Vr = normalize(vViewPosition); float rim_ = pow(1.0 - max(dot(normal, Vr), 0.0), 3.0);
   float up_ = dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) * 0.5 + 0.5;
-  outgoingLight += uSkyColor * rim_ * RIM_K * (0.3 + 0.7 * up_); }
+  outgoingLight += uSkyColor * rim_ * RIM_K * (0.3 + 0.7 * up_) * (1.0 - gloomAt(vWPos, up_ * 2.0 - 1.0)); }
 `;
 
 function tileNoise(n, period, oct, seed) {

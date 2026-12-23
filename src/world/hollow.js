@@ -145,6 +145,19 @@ export function buildHollow(scene, out) {
   const G0 = [];
   for (let k = 0; k <= NZ; k++) { const row = []; for (let i = 0; i < NX; i++) { const x = XS[i].x, z = Z0 - k * STEP, y = yOf(x, z), f = Math.max(0, 1 - k / 5); row.push({ x, z: z + brow(x) * f * f, y, g: H(x, z + brow(x) * f * f), crown: y === null ? 0 : TOP.crown }); } G0.push(row); }
   const P3 = (v) => [v.x, v.y === null ? v.g - 0.7 : v.y, v.z];
+  /* the sheet's height as it is drawn over (x, z), between its four corners (Session 3455): what is stood on and what is
+     solid follow this, not the crag's own steps, which the sheet's 0.8 m corners round off; stood on the steps a body
+     was as much as two metres over the drawn rock where the sheet slopes across one, or down off the crag's edge (the
+     probe: 161 of 1,224 drops). The rows nearest the mouth lean out with the brow, and are read here where they would
+     stand without it */
+  const sheetAt = (x, z) => {
+    const kf = (Z0 - z) / STEP; if (kf < 0 || kf > NZ) return null;
+    let lo = 0, hi = NX - 1; if (x < XS[0].x || x > XS[hi].x) return null;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (XS[m].x <= x) lo = m; else hi = m; }
+    const k = Math.min(NZ - 1, Math.floor(kf)), u = (x - XS[lo].x) / ((XS[hi].x - XS[lo].x) || 1), w = kf - k;
+    const [a, b, c, d] = [G0[k][lo], G0[k][hi], G0[k + 1][hi], G0[k + 1][lo]].map((v) => P3(v)[1]);   /* a corner off the crag is drawn under the land */
+    return (a * (1 - u) + b * u) * (1 - w) + (d * (1 - u) + c * u) * w;
+  };
   const flat = (k, i) => { const a = G0[k][Math.max(0, i - 1)], b = G0[k][Math.min(NX - 1, i + 1)], c = G0[Math.max(0, k - 1)][i], d = G0[Math.min(NZ, k + 1)][i], pa = P3(a), pb = P3(b), pc = P3(c), pd = P3(d);
     const gx = (pb[1] - pa[1]) / (Math.abs(pb[0] - pa[0]) || 1), gz = (pd[1] - pc[1]) / (Math.hypot(pd[2] - pc[2], 0.01)); return 1 / Math.sqrt(1 + gx * gx + gz * gz); };
   const RGB = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, ROCK = RGB(DARK[0]), MOSS = RGB(0x5d6a42), TURF = RGB(0x435b26), LICH = RGB(0x8a8a74);
@@ -202,7 +215,7 @@ export function buildHollow(scene, out) {
          tools/solid.mjs: 1,067 of 1,224 bodies dropped onto it) */
       let ylo = 0; const put = (xe) => { Zn.box((a + xe) / 2, z, (xe - a) / 2 + D / 2, D / 2, 0, -1e9, ylo); a = null; };
       for (let x = x0; x <= x1 + D; x += D) {
-        const r = x <= x1 && rock(x, z), t = r ? yOf(x, z) : 0; if (r) tops.set(Math.round((x - x0) / D) + ',' + Math.round((Z0 - D / 2 - z) / D), t);
+        const r = x <= x1 && rock(x, z), t = r ? sheetAt(x, z) ?? yOf(x, z) : 0; if (r) tops.set(Math.round((x - x0) / D) + ',' + Math.round((Z0 - D / 2 - z) / D), t);
         if (a !== null && (!r || Math.abs(t - ylo) > 0.35)) put(x - D);
         if (r) { if (a === null) { a = x; ylo = t; } else ylo = Math.min(ylo, t); }
       }
@@ -215,7 +228,7 @@ export function buildHollow(scene, out) {
     /* and the crag's top is stood on: one floor over its plan, its height read from the tops kept above. `high`: it
        holds only one who has come down onto it, so the chest and the boars in the cave under it stay where they are */
     { const zc = Z0 - NZ * STEP / 2, hz = NZ * STEP / 2 + D, xc = (x0 + x1) / 2, hx = (x1 - x0) / 2 + D;
-      Zn.floor(xc, zc, hx, hz, 0, (lx, lz) => { const t = tops.get(Math.round((xc + lx - x0) / D) + ',' + Math.round((Z0 - D / 2 - (zc + lz)) / D)); return t === undefined ? -1e9 : t; }, true); }
+      Zn.floor(xc, zc, hx, hz, 0, (lx, lz) => { const t = tops.get(Math.round((xc + lx - x0) / D) + ',' + Math.round((Z0 - D / 2 - (zc + lz)) / D)); return t === undefined ? -1e9 : sheetAt(xc + lx, zc + lz) ?? t; }, true); }
     const fy = H(MX, Z0); for (let k = 0; k < 4; k++) { const z = Z0 + 0.45 + k * 0.9, b = Math.sqrt(Math.max(0, 1 - (k * 0.9 + 0.9) / (HOLLOW.brow + 0.4))) * 7; if (b > 0.5) Zn.box(MX, z, b, 0.45, 0, fy + 2.75 + k * 0.6, Math.max(fy + 2.75 + k * 0.6 + 0.5, yOf(MX, Z0 - 0.25) ?? fy + 30)); } }   /* to the crag's top at the mouth, not thirty metres over it (Session 3427) */
 
   // ---- what lies about: blocks come down from the crag either side of the mouth, bones on the trampled ground and in

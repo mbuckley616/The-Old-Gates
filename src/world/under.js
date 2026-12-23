@@ -21,7 +21,7 @@ export function underAt(zone, x, y, z) {
   for (const u of UNDER) {
     if (u.zone !== zone || x < u.box[0] || x > u.box[1] || z < u.box[2] || z > u.box[3]) continue;
     const r = u.at(x, y, z);
-    if (r && r.k > 0) return { id: u.id, kind: u.kind, size: u.size, k: r.k, keep: r.keep || null, kept: r.kept || 0, dark: r.dark || 0 };   /* `dark`: how much of the day is put out there (render/gloom.js, Session 3443) */
+    if (r && r.k > 0) return { id: u.id, kind: u.kind, size: u.size, k: r.k, keep: r.keep || null, kept: r.kept || 0 };
   }
   return null;
 }

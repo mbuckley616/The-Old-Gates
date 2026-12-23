@@ -87,6 +87,8 @@
 .t-name{font:27px var(--display);letter-spacing:.05em;color:var(--rubric)}
 .t-title{font:italic 15px var(--fell);color:var(--ink-faint);margin:-2px 0 8px;min-height:6px}
 .t-text{font:19px/1.42 var(--body);white-space:pre-wrap;min-height:84px;border-top:1px solid rgba(122,78,30,.4);padding-top:10px}
+.t-tell{display:none;font:italic 18px/1.4 var(--fell);color:var(--ink-faint);border-top:1px solid rgba(122,78,30,.4);padding:10px 0 2px}.talk.tells .t-tell{display:block}
+.talk.tells .t-text{border-top:0;padding-top:6px;min-height:58px}.talk.mute .t-text{min-height:0;padding-top:0}.talk.held .t-text,.talk.held .t-opts{display:none}.talk.held:not(.tells){opacity:0}
 .t-opts{margin-top:12px;display:flex;flex-direction:column;gap:2px;opacity:.35;transition:opacity .3s}.t-opts.show{opacity:1}
 .t-opt{all:unset;cursor:pointer;padding:4px 10px 5px;font:18px var(--fell);color:var(--ink-soft);border-left:2px solid transparent}
 .t-opt i{display:inline-block;width:22px;font:15px var(--display);color:var(--gilt)}

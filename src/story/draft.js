@@ -14,8 +14,9 @@ import { S } from '../game/state.js';
    ash: you have thrown the village at him.  justAsh: and he has only now answered it.  got: 'yes', 'no', 'else' or
    'late'.  now: what you want instead ('answer', 'book', 'alone', or one of the four).  late: he asked you tonight.
    watch: he may watch (true), he keeps away (false), not yet asked (null).  silent: you gave him no answer.
-   page: he left you a page at the table. */
-export const meeting = (o = {}) => ({ asked: !!o.want, want: o.want || '', gates: o.gates !== false, deaths: o.deaths | 0, ash: false, justAsh: false, got: null, now: null, late: false, watch: null, silent: false, page: false });
+   page: he left you a page at the table.  from: the node the last choice was made in (what is told as a node is
+   come to can turn on where you have come from; Session 3445). */
+export const meeting = (o = {}) => ({ asked: !!o.want, want: o.want || '', gates: o.gates !== false, deaths: o.deaths | 0, ash: false, justAsh: false, from: '', got: null, now: null, late: false, watch: null, silent: false, page: false });
 
 const wanted = (k) => (M) => M.want === k, other = (k) => (M) => M.want !== k, T = () => true;
 /* every `when` the two drafts use, word for word, and what it asks. One that is not here is told to the console,
@@ -53,6 +54,11 @@ export const WHEN = {
   'You have died at least once': (M) => M.deaths >= 1,
   'You have died at least twice': (M) => M.deaths >= 2,
   'You said nothing': (M) => M.silent,
+  /* where you have just come from: what he is told to do as a node is come to turns on it (Session 3445) */
+  'You have just said yes': (M) => M.from === 'yes',
+  'You have just said no': (M) => M.from === 'no',
+  'He has just written down a new want': (M) => M.from === 'new' || M.from === 'writ',
+  'You have just told him what you want, late': (M) => M.from === 'noted',
 };
 export const unknown = [];
 const holds = (when, M) => { const f = WHEN[when || '']; if (f) return f(M); if (!unknown.includes(when)) { unknown.push(when); console.warn('a draft’s `when` that nothing here knows: ' + when); } return true; };
@@ -64,10 +70,11 @@ const FOUR = ['home', 'debt', 'who', 'breakfast'];
 
 /* what a choice makes the meeting remember: by where it was made and where it leads, never by its words */
 export function picked(M, nid, o) {
-  M.justAsh = nid === 'cost' && !!o.to && o.act;
+  M.from = nid;
+  M.justAsh = nid === 'cost' && !!o.next;
   if (o.to === 'ash') M.ash = true;
   if (o.to === 'yes') M.got = 'yes'; else if (o.to === 'no') M.got = 'no';
-  const k = o.act ? null : wantOf(o.label);
+  const k = o.act || o.next ? null : wantOf(o.label);
   if (nid === 'else' && k) { M.now = k; M.got = 'else'; }
   else if (!M.asked && !M.late && FOUR.includes(k) && o.to !== 'ash') { M.want = k; M.late = true; M.got = 'late'; }
   if (nid === 'watch') { M.watch = o.to !== 'away'; M.silent = !!o.act; }
@@ -84,7 +91,8 @@ const kept = {};
 export function loadDraft(id) { return kept[id] || (kept[id] = fetch('docs/story/talk/draft-' + id + '.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('the draft ' + id + ' could not be read: ' + r.status); return r.json(); })); }
 
 /* The draft as a tree the game's talk plays. `on` is what the scene wants to hear of: on.enter(nid, node) as a node
-   is come to, on.pick(nid, o) once a choice has been remembered. The first line of a node whose `when` holds is the
+   is come to (it may answer with the seconds that what is told there takes to show), on.pick(nid, o) once a choice has
+   been remembered. The first `tell` of a node whose `when` holds is what is told, in italics and never as a choice. The first line of a node whose `when` holds is the
    one said; a choice is offered where its `when` holds */
 export function treeOf(d, M, on = {}) {
   const nodes = {};
@@ -93,11 +101,16 @@ export function treeOf(d, M, on = {}) {
     nodes[nid] = [
       () => filled((n.say.find((s) => holds(s.when, M)) || { text: '' }).text, M),
       n.opts.map((o) => [o.label, o.to, () => holds(o.when, M), () => { picked(M, nid, o); if (on.pick) on.pick(nid, o); }]),
-      () => { if (on.enter) on.enter(nid, n); },
+      () => (on.enter ? on.enter(nid, n) : 0),
+      /* what is told as the node is come to: the panel's italics, and what the scene shows (Session 3445) */
+      () => told(n, M),
     ];
   }
   return { id: 'draft', name: '', title: '', root: () => (d.starts.find((s) => holds(s.when, M)) || d.starts[0]).to, nodes };
 }
+
+/* what a node tells as it is come to (`tell`, rows as `say` has them), or nothing */
+export const told = (n, M) => filled(((n.tell || []).find((s) => holds(s.when, M)) || { text: '' }).text, M);
 
 /* Draft A's pages (its node `count` lists them among what it does, each between ‘ and ’): the line for what you told
    him, with the number of the death put in, or the number alone where the draft has no line for that answer yet */
@@ -108,5 +121,5 @@ export function pageOf(d, M, n) {
     : M.now ? null : M.got === 'yes' && M.want === 'breakfast' ? has('breakfast') : M.got === 'no' && M.want === 'home' ? has('home') : null;
   return { text: line ? line.replace(/\[number\]/g, String(n)) : n + '.', drafted: !!line, lines: lines.length };
 }
-export const Draft = { WHEN, unknown, meeting, loadDraft, treeOf, pageOf, picked, filled };
+export const Draft = { WHEN, unknown, meeting, loadDraft, treeOf, pageOf, picked, filled, told };
 G.Draft = Draft;
