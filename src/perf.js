@@ -29,6 +29,7 @@ export const SPOTS = [
   { jump: 'lookout', name: 'The hunters’ lookout' },   /* the close wood from among its great trees: more triangles than the falls (Session 3403) */
   { jump: 'wood-camp', name: 'The Deepwood’s outlaw rock' },   // its packs' bodies in view: three outlaws, their rock and fire (Session 3402)
   { jump: 'wood-pack', name: 'The Deepwood’s close wood' },   /* the most triangles of any view found (3.1 M: trees 1.9 M, grass 1.0 M, the land 0.2 M; Session 3413's audit) */
+  { jump: 'wood-giants', name: 'The Deepwood’s great trees' },   /* among the great trees: the most triangles of any view since they were stood (3.2 M; Session 3426) */
 ];
 // the settings sheet's own words
 const QUALITY = ['Low', 'Medium', 'High'];

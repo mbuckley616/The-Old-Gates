@@ -565,6 +565,39 @@ try {
   t.check('the hunters’ lookout: its jump-in stands level 25 m from the ladder with the great jump and the glide; an archer keeps the first stage and an outlaw the ground; the hide’s chest is 18 m up and a fine one, the box on its own stage; and two jumps and two pulls reach the first stage',
     look.zone === 'deepwood' && look.level && look.far === 25 && look.powers === 'true,true' && /^archer 4\.6,bandit /.test(look.keep) && look.chests === 'gilt 18,gilt 7.7' && look.climbed === '4.6 2' && look.errs === 0, JSON.stringify(look));
 
+  /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
+     forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
+     under a closed roof, in a frame dimmed by no more than a quarter; a trunk stops a walker from four sides; and
+     none stands by a jump-in, a chest, a standing enemy, a pack's round, the road or rising air */
+  const great = await page.evaluate(async () => {
+    const { JUMPS } = await import('/src/game/jumps.js'), { LIFTS } = await import('/src/game/lifts.js'), { PACKS } = await import('/src/world/layout.js'), { REGIONS } = await import('/src/world/regions.js'), was = G.noDraw, p = G.player; G.noDraw = true;
+    G.jump('wood-giants'); G.run(40, 1 / 30);
+    const F = G.flora, gs = F.greats, off = (x, z) => { let m = 1e9; for (const g of gs) m = Math.min(m, Math.hypot(g.x - x, g.z - z) - g.r); return m; };
+    const trunks = F.trees.filter((t) => t.top && t.top - t.y > 5), tall = trunks.map((t) => (t.top - t.y) / 0.8), thick = trunks.map((t) => t.r * 2), tint = G.post.final.uniforms.uTint.value;
+    const out = { zone: G.zone, level: !p.steep, n: gs.length, tall: [Math.min(...tall), Math.max(...tall)].map(Math.round).join(), thick: [Math.min(...thick), Math.max(...thick)].map((v) => v.toFixed(1)).join(), roof: +F.shadeAt(p.pos.x, p.pos.z).toFixed(2), dim: +Math.min(tint.r, tint.g, tint.b).toFixed(2), green: tint.g > tint.r && tint.g > tint.b };
+    /* into the nearest trunk from four sides, through the game's own keys */
+    const g = gs.reduce((a, b) => (Math.hypot(a.x - p.pos.x, a.z - p.pos.z) < Math.hypot(b.x - p.pos.x, b.z - p.pos.z) ? a : b)), shaft = trunks.find((t) => t.x === g.x && t.z === g.z).r; out.stopped = [];
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      G.go(g.x + dx * (g.r + 3), g.z + dz * (g.r + 3)); G.run(2, 1 / 60); G.hold('forward', true);
+      for (let i = 0; i < 150; i++) { G.cam.yaw = Math.atan2(-(g.x - p.pos.x), -(g.z - p.pos.z)); G.run(1, 1 / 60); }
+      G.hold('forward', false); G.run(2, 1 / 60); out.stopped.push(Math.hypot(p.pos.x - g.x, p.pos.z - g.z) >= shaft);
+    }
+    out.stopped = out.stopped.join();
+    let jm = 1e9; for (const k in JUMPS) if (JUMPS[k].zone === 'deepwood') { G.jump(k); G.run(2, 1 / 30); jm = Math.min(jm, off(p.pos.x, p.pos.z)); }
+    out.jumps = +jm.toFixed(1);
+    out.chests = +Math.min(...G.chests.filter((c) => /^dw-/.test(c.def.id)).map((c) => off(c.group.position.x, c.group.position.z))).toFixed(1);
+    out.keepers = +Math.min(...G.foes.filter((f) => f.zone === 'deepwood' && !f.route).map((f) => off(f.pos.x, f.pos.z))).toFixed(1);
+    let lm = 1e9; for (const q of PACKS.deepwood) { const R = q.route; for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length]; for (let u = 0; u <= 1; u += 0.05) lm = Math.min(lm, off(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)); } }
+    out.rounds = +lm.toFixed(1);
+    out.road = +Math.min(...REGIONS.deepwood.roads.main.map((q) => off(q.x, q.z))).toFixed(1);
+    out.lifts = +Math.min(...LIFTS.filter((l) => l.zone === 'deepwood').map((l) => off(l.x, l.z) - l.r)).toFixed(0);
+    G.noDraw = was; out.errs = G.errs.length;
+    return out;
+  });
+  t.check('the Deepwood’s great trees: over 1,500 of them, 30 to 45 m tall and 1.5 to 3 m through; the jump-in stands level under a closed roof, the frame greener and no more than a quarter dimmer; a trunk stops a walker from four sides; none within 8 m of a jump-in, 20 m of a chest, a keeper or the road, 5 m of a pack’s round, or by rising air',
+    great.zone === 'deepwood' && great.level && great.n > 1500 && /^(29|3\d),4[0-6]$/.test(great.tall) && /^1\.[5-9],(2\.\d|3\.[01])$/.test(great.thick) && great.roof > 0.8 && great.dim >= 0.75 && great.dim < 0.95 && great.green && great.stopped === 'true,true,true,true'
+    && great.jumps >= 8 && great.chests >= 20 && great.keepers >= 20 && great.rounds >= 5 && great.road >= 20 && great.lifts >= 50 && great.errs === 0, JSON.stringify(great));
+
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */
   const pool = await page.evaluate(async () => {
