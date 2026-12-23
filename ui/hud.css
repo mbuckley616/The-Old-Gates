@@ -11,6 +11,13 @@
 .bar.st .fill{background:linear-gradient(var(--st-hi),var(--st) 55%,#1f4a16)}
 .bar.mp .fill{background:linear-gradient(var(--mp-hi),var(--mp) 55%,#16336a)}
 .bar.low .fill{animation:pulse .9s infinite}
+.bar.hp.venom .fill{background:linear-gradient(#b6d86a,#5f8f2a 55%,#2c4a12)}
+.bar.hp.venom{box-shadow:0 0 0 1px #6f9a34,0 0 0 2px #000,0 0 9px rgba(120,190,60,.55)}
+.slip{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:9px;pointer-events:none}.slip.on{display:flex}
+.slip u{position:relative;display:block;width:300px;height:15px;background:linear-gradient(#0e0b08,#1a1510);border:1px solid #000;box-shadow:0 0 0 1px var(--bronze-lo),0 0 0 2px #000,0 2px 8px rgba(0,0,0,.7);text-decoration:none}
+.slip u i{position:absolute;left:0;top:0;bottom:0;display:block;background:linear-gradient(#f2efe2,#c9c5b2 55%,#8c8876)}
+.slip.pull u{box-shadow:0 0 0 1px #e8e4d0,0 0 0 2px #000,0 0 10px rgba(240,236,220,.6)}
+.slip span{font-size:15px;color:#e9e2cf;text-shadow:0 1px 3px #000,0 0 8px #000;letter-spacing:.02em}.slip span b{color:#fff}
 .bar.shake{animation:shake .28s}
 @keyframes pulse{50%{filter:brightness(1.5)}}
 @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
