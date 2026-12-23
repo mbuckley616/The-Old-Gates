@@ -11,6 +11,7 @@ import { heightAt, riverOf, riverTOf, VALE, HALF } from './land.js';
 import { Mesher, SURF } from './kit.js';
 import * as Pass from './pass.js';
 import { fallsMaterial } from './cascade.js';
+import { buildCave, caveHole, caveChest, caveWet } from './fallscave.js';
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
@@ -283,6 +284,8 @@ function build(g, zone) {
   Pass.stones(M, rng('pass-stones'), heightAt, zone, ORIGIN);
   sink(M);
   seep(M); cairn(M, zone); basin(M, zone);
+  buildCave(M, zone, FALL.pool);   // the cave behind the fall (world/fallscave.js; Session 3387)
+  const cc = caveChest();
   const fires = []; buildMere(M, zone, boulder, rockLevel(), fires);   // the broad water's stack and camp (world/mere.js; Session 3386)
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
@@ -290,7 +293,10 @@ function build(g, zone) {
   g.add(cascade(smokes));
   return { smokes, fires, chests: [...MERE_CHESTS, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
-    { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, loot: [['ember', 2], ['draught', 2]], gold: 50 }] };
+    { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, loot: [['ember', 2], ['draught', 2]], gold: 50 },
+    /* at the back of the cave behind the fall (Session 3387): a fine chest, by what is in it. `up` takes it down from
+       the land over the cave, where a chest is stood, to the cave's own floor. What it holds is a first guess */
+    { id: 'dw-cave', x: cc.x, z: cc.z, yaw: cc.yaw, up: cc.y - zone.groundAt(cc.x, cc.z, 1e9), loot: [['iron_greaves', 1], ['ember', 3], ['tonic', 1]], gold: 70 }] };
 }
 /* the brook's fall (Session 3341): it leaves the lip at a walking pace and drops free, a sheet and four strands spreading
    as they fall, past the front of the shelf and into the pool; foam where it lands, and spray. In the look of the vale's
@@ -413,7 +419,7 @@ export const DEEPWOOD = {
   /* the plan's tiers (backlog 4.4): 2 on the road and the farmland, 3 in the close wood north of An Dearg. And the names
      of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
   tier: (x, z) => (along(WOOD, x) - z > 0 ? 3 : 2), names: [[PLACES.droichead.x, PLACES.droichead.z, 40, 'An Dearg'], [MERE.rock.x, MERE.rock.z + 25, 80, MERE.name]],
-  id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
+  id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [caveHole()], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { X, Z, stroke, disc }) {
     stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8);
@@ -464,6 +470,7 @@ export const DEEPWOOD = {
     const a = deargAt(x, z), b = brookAt(x, z); let w = a.e < Math.max(DEARG_W.wide + 30, deargHalf(x, z) + 10) ? a.level : -1e9;
     // the brook's, but not on the shelf or the lip, where its level goes from the top of the fall to the pool's
     if (b && (b.S < -1 || b.S > FALL.shelfD) && b.d < (b.S < 0 ? BROOK_W.wide + 4 : bowlHalf(b.S).half + 3)) w = Math.max(w, b.level);
+    if (caveWet(x, z)) w = Math.max(w, FALL.pool);   // the pool goes in under the rock at the cave's mouth (Session 3387)
     return w;
   },
   // the scarp's face is wooded, steep as it is

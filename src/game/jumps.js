@@ -12,6 +12,7 @@ import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
 import { aqueductAt } from '../world/aqueduct.js';
+import { WRECK } from '../world/wreck.js';
 import { findDay } from '../render/weather.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -239,6 +240,11 @@ export const JUMPS = {
      facing across it. A jump in is a splash, and the stroke and its spray are seen from the bank's side */
   swim: { name: 'An Dearg, to swim', what: 'The bank over the deep channel north of the bridge. Run and jump in, and swim: with the sprint held, harder.', hour: 12,
     at: facing(61.2, -90.3, 52.9, -84.8), setup() { blooded(); } },
+  /* the wreck off the river's mouth (Session 3383; backlog 1.14; world/wreck.js): the bay's north bank, facing it across
+     the water, with the three powers to reach its deck and its masthead by */
+  wreck: { name: 'The wreck off the river’s mouth', what: 'A prototype. The north bank where An Dearg meets the bay. A barge lies on the rocks thirty metres out, its bow in the air and its stern under. Swim round to the stern, where the deck runs down into the water, and walk up: a chest is in the open hold. A box sits on the platform at the head of the broken mast, where only the great jump or the glide comes. You have the magic sprint, the great jump and the glide.', hour: 9,
+    say: 'Swim round to the stern and walk up the deck. Hold jump to leap, hold it in the air to glide: something is at the masthead.',
+    at: facing(WRECK.bank.x, WRECK.bank.z, WRECK.x, WRECK.z), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   hunt: { name: 'The glade in the Greywood', what: 'A stag and two hinds, grazing, and a bow to take one with. They run from what they see: come from behind, or shoot from far off.', hour: 8,
     say: 'Deer run from what they see. Keep behind them and do not run, or loose from beyond twenty paces. Over a long shot, hold the mark a little high.',
     at: facing(SITES.glade.x + 14, SITES.glade.z + 33, SITES.glade.x, SITES.glade.z), setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },
@@ -346,9 +352,14 @@ export const JUMPS = {
   pool: { name: 'The pool under the scarp falls, to swim', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Walk in: the pool is waded at its edge and swum in its middle, and deepest where the fall lands. The river further north (An Dearg) is knee to chest deep and waded.', hour: 10.5, zone: 'deepwood',
     say: 'Walk in and swim. Hold sprint to swim harder.',
     at: [255.5, -2.5, 0.35], setup() { leaper(200); S.c.glide = true; } },
+  /* the cave behind the fall (Session 3387; his note of 22 Dec, "a cave behind the waterfall with a chest in it, because
+     of course we should"): the same beach, nearer the brook, facing the fall square on: the mouth is behind the water */
+  'falls-cave': { name: 'The cave behind the scarp falls', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Behind the falling water, at the pool’s level, is the mouth of a cave. Swim straight through the fall and in: the floor comes up out of the water, the passage bends left, and a chest stands at the back.', hour: 10.5, zone: 'deepwood',
+    say: 'Swim through the waterfall. There is a cave behind it.',
+    at: [252.6, -3.2, 0.105], setup() { leaper(200); S.c.glide = true; } },
   /* rising air (Session 3360; his answer of 8 Dec, "lift comes from the world"): on the farmland under the Deepwood's
      scarp, 32 m south of the middle of a column of it and facing its middle, with the glide alone and magicka for the climb and a flight after */
-  lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp. Ahead, pale motes go up in a column: rising air. A glider in it is carried up, as high as 25 m over the top of the scarp, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; at the top, glide north to the upland or to the shelf behind the waterfall.', hour: 10.5, zone: 'deepwood',
+  lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp. Ahead, a slow whirl of pale air and leaves stands over a ring of leaning grass: rising air. A glider in it is carried up, as high as 25 m over the top of the scarp, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; at the top, glide north to the upland or to the shelf behind the waterfall.', hour: 10.5, zone: 'deepwood',
     say: 'Run into the rising air, jump and hold jump. Hold left or right to circle in it. Leave when you are high enough.',
     at: [215, 137, 0], setup() { glider(200); } },
   /* the brook's head (Session 3351): the spring it rises from, on the upland south of An Dearg */
