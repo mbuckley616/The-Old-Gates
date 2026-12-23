@@ -172,7 +172,7 @@ try {
   // wear; it is drawn by the one renderer onto the page; the body is let go when the pack is shut
   const fig = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'), c = G.S.c, p = G.player, out = {}, ids = ['apple', 'crown_mail', 'kettle_hat', 'iron_sword', 'iron_greatsword', 'round_shield', 'torch'], lent = ids.filter((id) => !St.count(id)); for (const id of lent) St.give(id, 1, true);
-    const was = { ...c.equip }, noDraw = G.noDraw, mail = St.ITEMS.crown_mail.look.armour, mine = () => (St.ITEMS[c.equip.weapon] || {}).mesh || null;
+    const was = { ...c.equip }, mail = St.ITEMS.crown_mail.look.armour, mine = () => (St.ITEMS[c.equip.weapon] || {}).mesh || null;
     const row = (id) => [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === id).pop();
     const see = (id) => { row(id).click(); G.run(3, 1 / 60); const f = G.Panels.figure; return [f.held === mine() ? 'yours' : f.held || 'none', f.off || 'none', f.armed ? 'out' : 'away', f.look.armour === mail ? 'mail' : 'plain', f.look.helm || 'bare'].join(' '); };
     c.equip.shield = null; c.equip.body = 'travel_clothes'; c.equip.head = null; St.recalc(true);
@@ -183,24 +183,26 @@ try {
     /* with both hands full a shield is still shown, and the weapon left out so that it can be */
     St.equip('iron_greatsword'); G.run(3, 1 / 60); out.bothHands = see('round_shield');
     /* drawn: some of the page's picture is the figure and the rest is left clear for the paper */
-    G.noDraw = false; const n0 = G.Panels.figure.drawn; G.run(1, 1 / 60); G.noDraw = noDraw;
-    for (let i = 0; i < 600 && G.Panels.figure.drawn === n0; i++) await new Promise((r) => setTimeout(r, 50));
+    /* the figure's picture by itself, and waited on itself (Session 3405). Until then drawing was turned on for one step,
+       which drew a frame of the world behind it, and the picture came when that frame had: about thirty seconds on the
+       runner, against thirty allowed. No frame of the world is drawn here, and `G.noDraw` is left as it was found */
+    const n0 = G.Panels.figure.drawn; out.shown = await Promise.race([G.Panels.picture('figure'), new Promise((r) => setTimeout(r, 120000, 'never'))]);
     const cv = document.querySelector('.pn-figure canvas'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let ink = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) ink++;
-    out.drawn = G.Panels.figure.drawn - n0; out.ink = +(ink / (d.length / 4)).toFixed(3); out.on = G.Panels.figure.on;
+    out.drawn = G.Panels.figure.drawn - n0; out.refused = G.Panels.figure.refused; out.ink = +(ink / (d.length / 4)).toFixed(3); out.on = G.Panels.figure.on;
     G.Panels.close(); G.run(2, 1 / 60); out.off = G.Panels.figure.on;
     for (const k in c.equip) c.equip[k] = was[k] === undefined ? null : was[k]; for (const id of lent) St.take(id, 1); St.recalc(true); G.run(2, 1 / 60);
     out.errs = G.errs.slice(); return out;
   });
   t.check('the pack shows you in the chosen thing before it is worn: mail and a helm on you, a weapon out in your hand, a shield or a torch in the other, a thing with no shape as you are; choosing wears nothing; it is drawn on the page; the body goes when the pack shuts',
     fig.apple === 'yours none away plain bare' && fig.asYouAre && fig.mail === 'yours none away mail bare' && fig.hat === 'yours none away plain kettle' && fig.sword === 'sword none out plain bare' && fig.great === 'greatsword none out plain bare'
-    && fig.shield === 'yours shield away plain bare' && fig.torch === 'yours torch away plain bare' && fig.untouched && fig.bothHands === 'none shield away plain bare' && fig.drawn === 1 && fig.ink > 0.03 && fig.ink < 0.6 && fig.on && !fig.off && fig.errs.length === 0, JSON.stringify(fig));
+    && fig.shield === 'yours shield away plain bare' && fig.torch === 'yours torch away plain bare' && fig.untouched && fig.bothHands === 'none shield away plain bare' && fig.shown === true && fig.drawn === 1 && fig.ink > 0.03 && fig.ink < 0.6 && fig.on && !fig.off && fig.errs.length === 0, JSON.stringify(fig));
 
   // the thing alone on the shop's card (his C of 14 Dec 2026, the shop's half; ui/figure.js, makeThing): what the hand would
   // hold, by itself, on the card of whichever page it was chosen on; and what is worn, taken off a body of yours that
   // wears it (rig.js, wornPiece), standing as it is worn. A thing with no shape shows nothing. It is a picture: nothing
   // is bought, sold or taken up by it.
   const alone = await page.evaluate(async () => {
-    const St = await import('/src/game/state.js'), { SHOPS } = await import('/src/game/quests.js'), out = {}, noDraw = G.noDraw;
+    const St = await import('/src/game/state.js'), { SHOPS } = await import('/src/game/quests.js'), out = {};
     const gold = St.S.c.gold, inv = JSON.stringify(St.S.c.inv), lent = !St.count('old_staff'); if (lent) St.give('old_staff', 1, true);
     const row = (sd, id) => [...document.querySelectorAll('.pn-shop .pn-list')[sd].querySelectorAll('.pn-row')].find((e) => e.dataset.id === id);
     const see = (sd, id) => { row(sd, id).click(); G.run(2, 1 / 60); const f = G.Panels.thing, c = document.querySelector('.pn-card:not(.is-idle)'), th = document.querySelector('.pn-shop .pn-thing');
@@ -210,11 +212,10 @@ try {
     const L0 = document.querySelectorAll('.pn-shop .pn-list')[0], fold = () => ['above', 'below'].filter((k) => L0.classList.contains('is-' + k)).join('+') || 'whole';
     out.fold = fold(); L0.scrollTop = 1e4; G.run(2, 1 / 60); out.fold += ',' + fold(); L0.scrollTop = 0; G.run(2, 1 / 60); out.fold += ',' + fold(); out.rows = L0.querySelectorAll('.pn-row').length;
     out.sword = see(0, 'iron_sword'); out.bow = see(0, 'hunting_bow'); out.arrows = see(0, 'arrows'); out.hat = see(0, 'kettle_hat'); out.mine = see(1, 'old_staff');
-    G.noDraw = false; const n0 = G.Panels.thing.drawn; G.run(1, 1 / 60); G.noDraw = noDraw;
-    for (let i = 0; i < 600 && G.Panels.thing.drawn === n0; i++) await new Promise((r) => setTimeout(r, 50));
+    const n0 = G.Panels.thing.drawn; out.shown = await Promise.race([G.Panels.picture('thing'), new Promise((r) => setTimeout(r, 120000, 'never'))]);   /* by itself, as the pack's figure is */
     const cv = document.querySelector('.pn-thing canvas'), px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let ink = 0;
     for (let i = 3; i < px.length; i += 4) if (px[i] > 200) ink++;
-    out.drawn = G.Panels.thing.drawn - n0; out.ink = +(ink / (px.length / 4)).toFixed(3);
+    out.drawn = G.Panels.thing.drawn - n0; out.refused = G.Panels.thing.refused; out.ink = +(ink / (px.length / 4)).toFixed(3);
     out.cut = SHOPS.bram.filter((id) => { row(0, id).click(); G.run(2, 1 / 60); const c = document.querySelector('.pn-card:not(.is-idle)'), m = c.querySelector('.pn-meta'), d = c.querySelector('.pn-desc');
       return m.scrollWidth > m.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || d.scrollHeight > d.clientHeight + 1; }).join() || 'none';
     G.Panels.close(); G.run(2, 1 / 60); G.Panels.open('shop', 'barnaby'); G.run(2, 1 / 60);
@@ -232,7 +233,7 @@ try {
   t.check('the shop’s card shows the chosen thing by itself: a sword and a bow lying along the card, a shield upright, the torch, and a thing of yours on your own page; a hat, a jerkin, gauntlets and greaves stand as they are worn, the gauntlets with the hand in them and the greaves with the foot, and every worn thing has such a piece; arrows and a loaf show nothing; no card is cut; it is drawn on the page; nothing is bought or sold by it; it goes when the shop shuts; his list, longer than its page, is marked at the foot and then at the head',
     alone.fold === 'below,above,below' && alone.sword === 'sword leans left' && alone.bow === 'bow leans left' && alone.arrows === 'none off nowhere' && alone.hat === 'head upright left' && alone.mine === 'staff leans right' && alone.shield === 'shield upright left' && alone.torch === 'torch leans left' && alone.bread === 'none off nowhere' &&
     alone.jerkin === 'body upright left' && alone.cuffs === 'hands upright left' && alone.greaves === 'legs upright left' && alone.none === 'none' && alone.hand < 0.82 && alone.foot < 0.06 &&
-    alone.drawn === 1 && alone.ink > 0.01 && alone.ink < 0.6 && alone.cut === 'none' && !alone.off && alone.same && alone.errs.length === 0, JSON.stringify(alone));
+    alone.shown === true && alone.drawn === 1 && alone.ink > 0.01 && alone.ink < 0.6 && alone.cut === 'none' && !alone.off && alone.same && alone.errs.length === 0, JSON.stringify(alone));
 
   // the hand's table (Session 3168): a button begins whatever the row of the thing in the hand names, and a bare weapon
   // stops the share of a blow its row says. Steel's row is the game as it was built. A second row, made here and taken
