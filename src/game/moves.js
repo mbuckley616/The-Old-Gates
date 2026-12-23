@@ -443,23 +443,27 @@ export const MOVES = {
    `fall`, off a jump: the weapon goes up over the head and is held there (the move's clock stops at its `fall`) until
    the ground is a blade's time away, then comes down as the feet do. It is the hand's own third blow, worth `dmg`
    times as much and `post` times the footing, for `stam` more breath; and `rest` longer before anything follows it.
-   `leap`, off a jump taken at more than `off` m/s (a sprint is 7.3, a run 4.9): the hand's blow out of a sprint,
-   thrown in flight and carried the way the body faces at the pace it left the ground with. A blade that passes
-   `tall` over a head still counts for it, since it is thrown from the top of a jump (game/combat.js).
+   `leap`, off a jump taken at more than `off` m/s (a sprint is 7.3, a run 4.9): the hand's held blow, held up through
+   the flight as the fall's is and brought down as the feet land, the body carried the way it faces at the pace it left
+   the ground with, onto the one it is aimed at (found up to `seek` m ahead) and no nearer than the weapon's own
+   distance. Worth `dmg` times the held blow let go at once. (Session 3373, his note of 23 Dec 2026 on the first of
+   these: "Needs to work with sprint jumping as well". It was the blow out of a sprint thrown at once in flight: it
+   read as the ground's sprint blow, and thrown early it struck nothing.)
    One blow a jump, with either button. Nothing is blocked or rolled in the air, so a blow thrown there is answered
    on landing. So the fall's is worth more than the held blow let go at once (steel: 2.47 against 2.0) and less than
-   one held to the full (2.94), and it lands 0.6 s after the jump where the held blow lands in 0.37. Every number is a
-   first guess. The poses are stand-ins, the ground blows' own keys, stooped for the
-   leap: [bodies] owes each its own */
-export const AIR = { off: 6, after: 0.15, fall: { dmg: 1.7, post: 1.8, stam: 4, rest: 0.14, lead: 0.08 }, leap: { dmg: 1.3, post: 1.3, stam: 3, rest: 0.1, tall: 0.9, least: 5 } };
-function airBlows(third, moving) {
-  const b = MOVES[third], m = MOVES[moving], F = AIR.fall, L = AIR.leap, r2 = (v) => Math.round(v * 100) / 100;
+   one held to the full (2.94), and it lands 0.6 s after the jump where the held blow lands in 0.37; the leap's sits
+   between the held blow and the fall's (2.2), since a run carries it to its mark. Every number is a first guess. The
+   poses are stand-ins, the ground blows' own keys: [bodies] owes each its own */
+export const AIR = { off: 6, after: 0.15, fall: { dmg: 1.7, post: 1.8, stam: 4, rest: 0.14, lead: 0.08 }, leap: { dmg: 1.1, post: 1.1, stam: 3, rest: 0.1, least: 5, seek: 6 } };
+function airBlows(third, moving, held) {
+  const b = MOVES[third], m = MOVES[moving], h = MOVES[held], F = AIR.fall, L = AIR.leap, r2 = (v) => Math.round(v * 100) / 100;
   const fall = { ...b, air: 'fall', fall: r2(b.hit[0] - F.lead), dmg: r2(b.dmg * F.dmg), post: r2(b.post * F.post), stam: b.stam + F.stam, chain: r2(b.chain + F.rest), dur: r2(b.dur + F.rest), big: true, sfx: 'swing_heavy' };
-  const leap = { ...m, air: 'leap', keys: stoop(m.keys, 0, 0.3, 0.35, 0.12, 0.04), dmg: r2(m.dmg * L.dmg), post: r2(m.post * L.post), stam: m.stam + L.stam, chain: r2(m.chain + L.rest), dur: r2(m.dur + L.rest), tall: L.tall };
+  /* the held blow's keys, stopped where a held blow waits (`hold`); the breath it costs is still the sprint blow's and `stam` more */
+  const leap = { ...h, air: 'leap', fall: h.hold, dmg: r2(h.dmg * L.dmg), post: r2(h.post * L.post), stam: m.stam + L.stam, chain: r2(h.chain + L.rest), dur: r2(h.dur + L.rest) };
   for (const d of [fall, leap]) for (const k of ['lunge', 'heavyAt', 'told', 'light', 'third', 'hold']) delete d[k];
-  MOVES[third + '_fall'] = fall; MOVES[moving + '_leap'] = leap;
+  MOVES[third + '_fall'] = fall; MOVES[held + '_leap'] = leap;
 }
-airBlows('light3', 'thrust'); airBlows('fell', 'hew'); airBlows('heave', 'batter'); airBlows('crown', 'drive'); airBlows('gut', 'dash');
+airBlows('light3', 'thrust', 'heavy'); airBlows('fell', 'hew', 'cleave'); airBlows('heave', 'batter', 'smash'); airBlows('crown', 'drive', 'reap'); airBlows('gut', 'dash', 'pounce');
 for (const k in MOVES) MOVES[k].name = k;
 
 // What is in the hand decides what the buttons do (docs/design/three-ways-to-fight.md; Michael's A, 8 Dec 2026). A row
@@ -484,15 +488,15 @@ export const HELD = 1.7;
 export const HANDS = {
   /* `near`: how close to a foe's edge a blow's step stops, which is the weapon's length in the hand. A sword's is 1.05.
      `harm`: the kind of harm the weapon does, which some foes care about (game/combat.js, TAKES) */
-  steel: { quick: 'light1', held: 'heavy', moving: 'thrust', fall: 'light3_fall', leap: 'thrust_leap', answer: 'riposte', guard: 0.8, harm: 'edge' },
+  steel: { quick: 'light1', held: 'heavy', moving: 'thrust', fall: 'light3_fall', leap: 'heavy_leap', answer: 'riposte', guard: 0.8, harm: 'edge' },
   /* the shortest blade asks you in: its step stops closer, its guard turns half a blow, and it is back in hand first */
   /* the weight at the far end: slower to come and worse to meet. A haft turns less of a blow than a blade's flat */
-  axe: { quick: 'chop', held: 'cleave', moving: 'hew', fall: 'fell_fall', leap: 'hew_leap', answer: 'brain', guard: 0.7, near: 1.0, harm: 'edge' },
+  axe: { quick: 'chop', held: 'cleave', moving: 'hew', fall: 'fell_fall', leap: 'cleave_leap', answer: 'brain', guard: 0.7, near: 1.0, harm: 'edge' },
   /* the axe's weight, pace, guard and reach, swung its own way: round where the axe comes down, and down where the axe goes round */
-  mace: { quick: 'clout', held: 'smash', moving: 'batter', fall: 'heave_fall', leap: 'batter_leap', answer: 'upend', guard: 0.7, near: 1.0, harm: 'weight' },
+  mace: { quick: 'clout', held: 'smash', moving: 'batter', fall: 'heave_fall', leap: 'smash_leap', answer: 'upend', guard: 0.7, near: 1.0, harm: 'weight' },
   /* both hands, so nothing is held beside it: the shield is slung and the torch put away */
-  great: { quick: 'mow', held: 'reap', moving: 'drive', fall: 'crown_fall', leap: 'drive_leap', answer: 'behead', guard: 0.6, two: true, near: 1.45, harm: 'edge' },
-  dagger: { quick: 'stab', held: 'pounce', moving: 'dash', fall: 'gut_fall', leap: 'dash_leap', answer: 'shiv', guard: 0.5, near: 0.62, harm: 'point' },
+  great: { quick: 'mow', held: 'reap', moving: 'drive', fall: 'crown_fall', leap: 'reap_leap', answer: 'behead', guard: 0.6, two: true, near: 1.45, harm: 'edge' },
+  dagger: { quick: 'stab', held: 'pounce', moving: 'dash', fall: 'gut_fall', leap: 'pounce_leap', answer: 'shiv', guard: 0.5, near: 0.62, harm: 'point' },
   bow: { quick: 'snap', held: 'draw', moving: 'snap', answer: 'pointblank', guard: 0.4, two: true, harm: 'point' },
   /* `fuel`: what the acts and the guard are paid in. A ward stops the whole of a blow while there is magicka to pay */
   staff: { quick: 'dart', held: 'gather', moving: 'dart', answer: 'unbound', guard: 1, two: true, fuel: 'mp', harm: 'word' },
