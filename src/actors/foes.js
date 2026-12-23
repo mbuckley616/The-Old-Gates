@@ -25,6 +25,7 @@ import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
 import { barrowFoes } from '../world/barrow.js';
+import { hollowFoes } from '../world/hollow.js';
 import { U } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {};
@@ -781,6 +782,8 @@ function table() {
      stands broadside to the way in from the east, so the first look at them is their length, the crest and the tusks
      (Session 3266), not a rump */
   [[-79.7, 1, 2.6], [-76.2, -5, -0.55]].forEach((q, i) => T.push({ id: 'boar:' + i, kind: 'boar', x: d.x + q[0], z: d.z + q[1], yaw: q[2] }));
+  /* the boars of the hollow, the cave over the bay: a sow and two young before its mouth, the old boar in its chamber (world/hollow.js; Session 3391) */
+  T.push(...hollowFoes());
   T.push({ id: 'ruin:chief', kind: 'chief', x: r.x + 0.5, z: r.z + 2.5, yaw: Math.PI, weapon: 'sword' });
   [[-3.5, -44], [4, -66], [-4.5, -92], [3.5, -95], [0, -122], [-5, -148], [5, -151], [-3, -174], [3.4, -180]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
   /* two Wraiths in the nave's middle, off the line down it and apart from the Uncleared round them (1.11) */

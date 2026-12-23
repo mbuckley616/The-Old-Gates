@@ -433,7 +433,7 @@ try {
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
-    && cr.kinds === 'aqueduct:bound,barrow:gilt,climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:bound,falls:plain,farmstead:bound,jetty:plain,ledge:bound,loft:gilt,mast:gilt,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:bound,stones:gilt,tor-east:bound,tor-knoll:bound,tor-rise:bound,tor-river:bound,tor:bound,wreck-top:gilt,wreck:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
+    && cr.kinds === 'aqueduct:bound,barrow:gilt,climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:bound,falls:plain,farmstead:bound,hollow:bound,jetty:plain,ledge:bound,loft:gilt,mast:gilt,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:bound,stones:gilt,tor-east:bound,tor-knoll:bound,tor-rise:bound,tor-river:bound,tor:bound,wreck-top:gilt,wreck:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
@@ -487,6 +487,25 @@ try {
   });
   t.check('the Deepwood’s packs: twelve of its own and none of the vale’s, nobody in water, on a face, in a trunk or by the pass at four hours of the day; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
     wood.region === 'deepwood' && wood.packs === 12 && wood.vale === 19 && wood.bodies === 33 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.errs === 0, JSON.stringify(wood));
+
+  /* the hunters' lookout (Session 3403; world/lookout.js): its jump-in stands on level ground 25 m from the ladder; the
+     archer who keeps it stands on the first stage, not on the grass; the hide's chest is eighteen metres up and a fine
+     one, and the box across the gap is on its own stage; and the first of the way up is climbed with a jump and a pull
+     alone, twice, through the game's own keys */
+  const look = await page.evaluate(async () => {
+    const { LOOKOUT: O } = await import('/src/world/lookout.js'), was = G.noDraw, p = G.player; G.noDraw = true;
+    G.jump('lookout'); G.run(3, 1 / 30);
+    const gy = G.Land.heightAt(O.x + O.foot[0], O.z + O.foot[1]), up = (y) => +(y - gy).toFixed(1), keep = G.foes.filter((f) => f.id.startsWith('dw-lookout:'));
+    const out = { zone: G.zone, level: !p.steep, far: Math.round(Math.hypot(p.pos.x - O.x - O.foot[0], p.pos.z - O.z - O.foot[1])), powers: [p.canLeap, p.canGlide].join(), keep: keep.map((f) => f.type + ' ' + up(f.pos.y)).join(), chests: G.chests.filter((c) => /^dw-lookout/.test(c.def.id)).map((c) => c.def.kind + ' ' + up(c.group.position.y)).join() };
+    for (const f of G.foes) f.sight = 0;
+    let n = 0; const face = (lx, lz) => { G.cam.yaw = Math.atan2(-(O.x + lx - p.pos.x), -(O.z + lz - p.pos.z)); }, got = { mantled: 0 }; G.on('mantled', () => got.mantled++);
+    G.hold('forward', true); while (n++ < 900 && Math.hypot(p.pos.x - O.x, p.pos.z - O.z - 5.2) > 0.3) { face(0, 5.2); G.run(1, 1 / 60); }
+    for (const z of [3.4, 1.6]) { face(0, z); G.run(2, 1 / 60); G.tap('jump'); for (let i = 0; i < 110; i++) { face(0, z); G.run(1, 1 / 60); if (i > 20 && p.grounded && p.mode === 'move') break; } }
+    G.hold('forward', false); G.run(10, 1 / 60); out.climbed = up(p.pos.y) + ' ' + got.mantled; G.noDraw = was; out.errs = G.errs.length;
+    return out;
+  });
+  t.check('the hunters’ lookout: its jump-in stands level 25 m from the ladder with the great jump and the glide; an archer keeps the first stage and an outlaw the ground; the hide’s chest is 18 m up and a fine one, the box on its own stage; and two jumps and two pulls reach the first stage',
+    look.zone === 'deepwood' && look.level && look.far === 25 && look.powers === 'true,true' && /^archer 4\.6,bandit /.test(look.keep) && /^(gilt|reliquary) 18,\w+ 7\.7$/.test(look.chests) && look.climbed === '4.6 2' && look.errs === 0, JSON.stringify(look));
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */

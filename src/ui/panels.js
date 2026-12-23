@@ -1026,6 +1026,9 @@ export const Panels = {
   get current() { return cur; },
   get figure() { return V.book ? V.book.figure.state : null; },
   get thing() { return V.shop ? V.shop.thing.state : null; },
+  /* for a check: the pack's figure ('figure') or the shop's thing ('thing') drawn once by itself, whatever G.noDraw
+     says; a promise of whether it reached the page (ui/figure.js, picture; Session 3405) */
+  picture(which) { const f = which === 'thing' ? V.shop && V.shop.thing : V.book && V.book.figure; return f ? f.picture() : Promise.resolve(false); },
   get lock() { return V.lock ? V.lock.state : null; },
   init(el) {
     if (root) return;
