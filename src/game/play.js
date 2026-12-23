@@ -544,11 +544,11 @@ export const Play = {
     if (lightT <= 0) {
       lightT = 0.2; const vale = isOpen(G.zone), k = vale ? Math.max(U.uNight.value, G.gloom || 0) : 1; /* `G.gloom`: under rock, as by night (render/gloom.js) */ let n = 0; brandL = null;
       if (!vale) { const l = lights[n++]; l.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z + 0.4); l.color.setRGB(0.8, 0.82, 1.0); l.intensity = 9 * (G.rooms?.[G.zone]?.fill ?? 1); l.distance = 16; }
-      if (k > 0.03) {
+      if (k > 0.03 || G.gloomNear) {   /* or a dark place is near: its fires are lit at any hour (`dark` on a fire; render/gloom.js) */
         const near = [];
         for (const f of G.fx.fires) { if (f.zone !== G.zone) continue; const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }
         near.sort((a, b) => a[0] - b[0]);
-        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f.torch) brandL = l; if (f.color) l.color.setRGB(f.color[0], f.color[1], f.color[2]); else if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * Math.max(f.r, 0.6) * k * (f.ring ? 1.6 : 1); l.distance = 24; }
+        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f.torch) brandL = l; if (f.color) l.color.setRGB(f.color[0], f.color[1], f.color[2]); else if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * Math.max(f.r, 0.6) * Math.max(k, f.dark || 0) * (f.ring ? 1.6 : 1); l.distance = 24; }
       }
       for (; n < lights.length; n++) lights[n].intensity = 0;
     }
