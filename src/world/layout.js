@@ -272,6 +272,16 @@ export const TALL = { id: 'tall', x: 716, z: 130, ap: 7, deep: 2.0, top: 88.5, c
 export const SHRINE = { id: 'shrine', x: 622, z: -408, yaw: 0.3, rise: 1.75, tiers: [[12, 10.8], [10, 9], [8, 7.2], [6, 5.4]], ring: [4.9, 4.35, 9],
   loot: [['ash_charm', 1], ['tonic', 1], ['draught', 1]], gold: 36, haunt: [[-5.5, 18], [6, 20.5]], night: [21, 5] };
 export function shrineAt(lx, lz) { const c = Math.cos(SHRINE.yaw), s = Math.sin(SHRINE.yaw); return [SHRINE.x + lx * c + lz * s, SHRINE.z - lx * s + lz * c]; }
+/* The barrow (Session 3389; backlog 1.14): an old burial mound on the open shelf over the bay's south shore, `r` to its
+   kerb and `h` high, its door in the side it faces (`yaw`, as a body's: east, to the morning). The doorway's face stands
+   `face` from the middle, at the back of a forecourt that opens `splay` either side of the door's line; behind it a
+   passage (`pass`: half width, height) to one chamber (`room`: half width, from `z0` to `z1` along the door's line,
+   height). Its frame is a tor's: + x east, + z south, turned by `yaw`; the door looks along -z. `dead` and `wraiths` are
+   who keeps it, in that frame with a turn each: the Uncleared in the chamber, and the Wraiths outside from `night`'s
+   first hour to its second (world/barrow.js). Every number a first guess */
+export const BARROW = { id: 'barrow', x: 540, z: 685, yaw: -Math.PI / 2, r: 15, h: 5.4, face: 9.2, splay: Math.PI / 15, pass: { hw: 1.0, h: 2.15 }, room: { hw: 2.7, z0: -1.6, z1: 4.2, h: 3.1 },
+  chest: [0, 2.3], loot: [['kettle_hat', 1], ['ember', 2], ['draught', 1]], gold: 48, dead: [[-1.5, 0.4, 0.25], [1.4, 1.7, -0.3]], wraiths: [[8, -21, 0.4], [-19, -7, 1.2]], night: [21, 5] };
+export function barrowAt(lx, lz) { const c = Math.cos(BARROW.yaw), s = Math.sin(BARROW.yaw); return [BARROW.x + lx * c + lz * s, BARROW.z - lx * s + lz * c]; }
 /* the climb, a piece to each face from the ground to the roof: `k` the face, `kind`, `ys` and `ye` its height at the
    corner it is come onto from and the one it leaves by (over the ground at the middle). S, a flight of five steps; L, a
    landing before a door; P, a ledge a jump and a pull over the last; C, one stone standing out in the middle of a face

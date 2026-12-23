@@ -20,6 +20,7 @@ import { CRYPT } from '../world/crypt.js';
 import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
+import { barrowFoes } from '../world/barrow.js';
 import { U } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {};
@@ -841,6 +842,9 @@ function table() {
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
      night, and are gone by day (world/shrine.js; Session 3381) */
   T.push(...shrineFoes(G.sky ? G.sky.hour : S.w.hour || 0));
+  /* and after them, so that nobody's place in the table moves: the barrow's Uncleared, and by night its two Wraiths
+     (world/barrow.js; Session 3389) */
+  T.push(...barrowFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   return T;
 }
 // everyone back at their posts; or, with `add`, only those the world has newly let in
