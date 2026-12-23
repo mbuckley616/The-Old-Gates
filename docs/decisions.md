@@ -6,6 +6,40 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Levelling, and what replaces the other tonics (local, 2026-12-23, night; the control room)
+Asked on the card of Session 3451 (`docs/design/levelling.md`): where and how do you level up? A, at an inn's bed
+only; B, rest shrines and beds (the pick); C, waystones and five attributes; D, no screen.
+**Michael:** B. "I like B and C, but C for the beds. I also think some sort of similar souls-like animation that shows
+the player resting (sitting down / leaning back) if it's a wayshrine, and sleeping in a bed if it's in a bed. Beds
+should give better temporary bonuses if used, as it's more of a proper rest. Either way, triggering a rest
+automatically replenishes potions.
+
+I like C's level up screen with attributes, and their descriptions. I don't think it should dominate the screen
+though, it should go to one side, with the player clearly visible on the other. Similar interface and experience to
+dark souls in that regard. Rest should not be an option - that's a given. It should be 'pass time' or something like
+that, so you can transition to different times of day. 'Steep the Flask' should be something more obvious, like
+'modify potion(s)' or something.
+
+'Travel to a stone' is fine, but if Inns are the superior rest point, should they also be fast travel locations if
+discovered? If so, should we retitle this option?"
+
+Taken as plain: rest points are B's (wayshrines you light, and beds; a bed is the better rest and gives the better
+bonus for a while); arriving at one rests you and refills the flask without choosing it; you are shown sitting at a
+shrine and asleep in a bed; the menu there has *Pass time* (to an hour you choose), the level, the flask under a
+plainer name than "steep", and travel; the level's screen sits to one side with your character in view on the
+other. His references name a manner of screen and of rest, and nothing of another game is copied. Travel between
+rest points you have found is back in, which answers question 4 of the page and sets aside "fast travel was left
+behind" (7 Dec) inside this limit. Still open, and asked of him in chat the same night: whether "attributes" means
+C's five, two of which raise weapon damage beside the skill that already does (the page's warning), or C's screen
+over B's three choices; what "C for the beds" means; and his own question on inns, to which the answer offered is
+yes, one list of every rest point found, titled *Travel*. Nothing of this is built until those are answered.
+
+On the flask's card (Session 3447), not approved, with a note: **Michael:** "This is fine i guess, what could we /
+should we do about magica / stamina tonics though?" The flask stands as built. The answer offered in chat: magicka
+has had no potion since his choice of 8 Dec (it comes back by itself); the Stamina Tonic is the one left over, and
+the page he renamed (*modify potions*) is where a drink is made to give back stamina or magicka as well as health.
+His reply decides it.
+
 ### The rest of his verdicts on the day's cards (local, 2026-12-23, evening; the control room)
 Read an hour after the first batch. Approved with no note: the Duelists on the roads, the rock off the jetty, the
 sure drops, and the systems builder's sprint-jump blow. With a note, in his words:
