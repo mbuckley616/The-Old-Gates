@@ -447,6 +447,28 @@ try {
   t.check('rising air carries up a glider who turns in it, at a glide’s own cost, and nobody else: a glide beside it sinks and a jump in it is a jump',
     lift.zone === 'deepwood' && lift.turned > 25 /* 35 m in these eight seconds in a column 18 m across its radius (Session 3365); it was over 45 in one of 24 */ && lift.spent > 30 && lift.spent < 50 && lift.beside < 2 && lift.jumped > 0.8 && lift.jumped < 1.6 && lift.errs === 0, JSON.stringify(lift));
 
+  /* the blows made in the air (Session 3370; his note of 21 Dec 2026: "jumping + attack as well as sprint jumping +
+     attack should be separate animations/attacks"): off a jump the weapon is held up and comes down as the feet do; off
+     a sprinting jump the blow is thrown in flight; one a jump; a bow shoots in the air as it did */
+  const air = await page.evaluate(() => {
+    const dt = 1 / 60, was = G.noDraw, out = {}, hits = []; let on = true; G.noDraw = true;
+    G.on('hit', (att, tgt, dmg, def) => { if (on && att === G.player) hits.push(def.name); });
+    const go = (jump, run, far) => {
+      G.jump(jump); G.run(20, dt); const p = G.player, f = G.foes.find((o) => !o.dead && o.zone === p.zone); hits.length = 0;
+      for (const o of G.foes) if (o !== f) o.dead = true; f.update = () => {}; f.hpMax = f.hp = 9999; f.postMax = 1e9;
+      const x = p.pos.x, z = p.pos.z; G.go(x, z, 0); f.pos.set(x, G.Land.heightAt(x, z - far), z - far); f.vel.set(0, 0, 0);
+      if (run) { G.hold('sprint', true); G.hold('forward', true); let n = 0; while (p.dist(f) > 4.6 && n++ < 400) G.run(1, dt); }
+      G.tap('jump'); G.run(run ? 5 : 9, dt); G.tap('attack'); const a = p.act, r = [a && a.def.name]; let land = -1, struck = -1, again = '';
+      for (let i = 0; i < 80; i++) { G.run(1, dt); if (land < 0 && p.grounded) land = i; if (struck < 0 && hits.length) struck = i; if (i === 6) { G.tap('attack'); again = p.act === a ? 'same' : 'new'; } }
+      G.hold('sprint', false); G.hold('forward', false); r.push(hits[0] || 'none', again, struck < 0 ? 'missed' : struck < land ? 'in the air' : struck - land <= 3 ? 'landing' : 'late'); return r.join(' ');
+    };
+    out.fall = go('bridge', false, 1.9); out.leap = go('bridge', true, 14); out.bow = go('archer', false, 6).split(' ')[0];
+    G.jump('bridge'); G.run(20, dt); G.tap('attack'); out.ground = G.player.act && G.player.act.def.name; G.run(60, dt);
+    on = false; G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('a blow made off a jump is held up and comes down as the feet land; one made off a sprinting jump is thrown in flight; a second press in the air is not a second blow; a bow in the air and a sword on the ground do what they did',
+    air.fall === 'light3_fall light3_fall same landing' && air.leap === 'thrust_leap thrust_leap same in the air' && air.bow === 'snap' && air.ground === 'light1' && air.errs === 0, JSON.stringify(air));
+
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
 
