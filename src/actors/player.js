@@ -117,7 +117,7 @@ export class Player extends Actor {
     this.target = null; this.combatT = -99; this.walk = false; this.sneak = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
     this.canLeap = false; this.charge = -1; this.chargeT = 0; this.leaping = false; this.stilled = false; this.hushed = false; this.leapK = 0; this.rang = false;
     this.canSwift = false; this.swift = 0; this.swiftOut = false;
-    this.down = null; this.upT = -9; this.softFall = false; /* taken off your feet by an enemy (actors/taken.js) */
+    this.down = null; this.dying = null; this.seize = null; this.upT = -9; this.softFall = false; /* taken off your feet by an enemy (actors/taken.js) */
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -271,8 +271,15 @@ export class Player extends Actor {
     say('roll', this.pos); G.emit('rolled');
   }
   onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.armed = true; this.combatT = G.t; G.emit('playerHurt'); say('hurt', this.pos); }
-  onDie(from, kx, kz) { super.onDie(from, kx, kz); this.down = null; this.deadT = 0; this.target = null; say('death', this.pos); G.emit('playerDead', from); }
-  revive(x, z, yaw = 0) { this.dead = false; this.down = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
+  onDie(from, kx, kz) {
+    /* killed in an enemy's hands, or by the blow its grab opens with: not dead until the move has been played out on
+       the body and it has come to rest (actors/taken.js; Session 3441). The cry is now; the death is then */
+    const d = this.down;
+    if (!this.dying && from && from !== this && ((d && d.by === from && (d.phase === 'held' || d.phase === 'pinned')) || this.seize === from)) { this.dying = { from, t: G.t }; this.hp = 0; this.target = null; say('death', this.pos); G.emit('playerDying', from); return; }
+    const was = this.dying;
+    super.onDie(from, kx, kz); this.down = null; this.dying = null; this.deadT = 0; this.target = null; if (was) this.vel.set(0, 0, 0); else say('death', this.pos); G.emit('playerDead', from);
+  }
+  revive(x, z, yaw = 0) { this.dead = false; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
     const I = Input, ctl = G.control && !this.dead && !G.paused, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
