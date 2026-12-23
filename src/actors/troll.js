@@ -26,7 +26,7 @@
 import { G, say } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { strike, targets } from '../game/combat.js';
-import { canTake, take, hold, hurt, fling } from './taken.js';
+import { canTake, seize, hold, hurt, fling } from './taken.js';
 import { Zones } from '../world/collide.js';
 import { lambert } from '../render/shared.js';
 import { clamp, damp, dampAngle, angDelta, sat, smooth, rng, vnoise } from '../core/util.js';
@@ -701,7 +701,7 @@ export class TrollMind {
       for (const o of targets(e)) {
         if (o.dead || o.zone !== e.zone || e.dist(o) > df.reach + o.radius || Math.abs(o.pos.y - e.pos.y) > 2.5 || Math.abs(angDelta(e.yaw, e.yawTo(o))) > df.arc) continue;
         /* you: taken (actors/taken.js), and the rest is `slam`'s */
-        if (canTake(o)) { if (this.blow(o, T.seize, a) === 'hit' && !o.dead && take(o, e, 'held')) { const b = e.startMove(T.slam); b.side = a.side; b.who = o; b.hit.add(o); const h = an.fist(a.side); hold(o, e, h.x, h.y, h.z); say('boss_roar', e.pos, 0.6); return; } continue; }
+        if (canTake(o)) { if (seize(o, e, () => this.blow(o, T.seize, a), 'held')) { const b = e.startMove(T.slam); b.side = a.side; b.who = o; b.hit.add(o); const h = an.fist(a.side); hold(o, e, h.x, h.y, h.z); say('boss_roar', e.pos, 0.6); return; } continue; }
         if (this.blow(o, df, a) === 'hit' && !o.dead) { this.held = o; a.caught = true; o.onStagger(df.lift - t + 0.8); say('boss_roar', e.pos, 0.6); break; }
       }
     }

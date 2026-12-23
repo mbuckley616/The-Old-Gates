@@ -6,6 +6,54 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Old Gate: when it is barred, and what it is inside (local, 2026-12-23, evening, in chat)
+Asked after his two notes on the gate being earned late: bar the door now, or when the road to Ironhaven exists?
+**Michael:** "Leave it open until the road to Ironhaven is built."
+And on the gate's inside, as Session 3446 was growing it from its one hall:
+**Michael:** "Also for the main gate - consult the concept art, and look at the high elevated bridges and passes in
+those. I want a very massive, cavernous space that is hundreds of feet tall, and require you to climb large staircases
+to access these big overpasses."
+Taken as: OG-119 (N1, the gates' interiors) and OG-105 are the target: one vast hall a hundred metres tall, crossed
+by viaducts at several heights and climbed by great stairs, with rooms opening off it. Session 3446's plan of 22
+rooms at the nave's height was stopped and redrawn to that.
+
+### Five notes of his, 23 Dec 2026, evening (written on the control room; local)
+Not answers to a question: directions, in his words. What each was taken as follows it.
+- **The Old Gate is earned late.** **Michael:** "I feel like the Main Gate in the starting area should be
+  locked/blocked by the guards there, until you proceed far enough in the main story. Since this unlocks some pretty
+  substantial magical upgrades, I think we should be reserving this for later, and having it be akin to an 'Oblivion
+  Gate' from TES IV Oblivion. We can use the lesser gates as a means to drive some of the early quests first
+  potentially, but lead towards the main gate being important / allowing us to unlock magic abilities." And, after it:
+  "Following up on the last note - I think having the player at some point have to travel all the way to Ironhaven,
+  receive some sort of permission to enter the gate, and then return all the way to the main gate, feels like the
+  proper pacing. As of now, it feels like we unlock some pretty substantial power without having to do a whole lot."
+  Taken as: the vale's gate is the great, late dungeon and is being grown as one (Session 3446); the Deepwood's lesser
+  gate may be the first a player clears, so nothing on its way needs a power (Session 3444). The door is not barred in
+  the game yet: Ironhaven is not built (stage 5), and the story of the road to it is the writers' room's to draw and
+  his to approve. The canon already has a permission given at Ironhaven, the Royal Mage Commission; whether that is
+  the one he means is his to say.
+- **Levelling up.** **Michael:** "We need to take a look at / evaluate the 'level up' interface, and consider where
+  you should be able to rest/trigger a level up. Is it only at an Inn or a bed? Do we want rest stations like in souls
+  like games? What does the level up interface actually look like? Do we have attributes like vigor, strength, wisdom,
+  etc., or it it just 'put points into Health' or 'put points into magica' at each level up?" Taken as: a page with
+  whole models to choose from and a picture of each (Session 3451, `docs/design/levelling.md`), then a question.
+- **Giant spiders.** **Michael:** "Giant spiders that create spider webs should be creatures in the deepwood forest /
+  any tall-tree forest. They should be able to ambush from above by jumping down onto you, and/or be able to charge
+  you on the forest floor. They should have a leap attack where they can cover ground quickly, and if they pounce, a
+  powerful bite attack that applies poison damage as well. One attack could be a web-shooting attack, where if you are
+  hit, you get enveloped in webbing, and can be dragged to a tree, and attached to a web / strung up from a branch.
+  You should be able to click rapidly to free yourself, but it should take ~10-15 seconds of fast clicking (some sort
+  of meter that depletes when not actively clicking), and if you are raised into the air / onto a web and bitten
+  there, then instant death. Spiders should be fast and deal high damage, but very weak to swords/arrows. Seeing a
+  large spider web with a few animal carcasses / human bodies webbed up on them should make you want to run in the
+  opposite direction." Taken as the design, built as written (Session 3449).
+- **Battle music.** **Michael:** "Combat music needs to be elevated. It feels too frumpy/simple. Compared to the
+  exploration music and the intro piano, it falls very flat. Let's go with maybe 4-5 possible songs, depending on the
+  encounter. A Lord Of the Rings / Elder Scrolls inspired symphonic music for grand / high fantasy battles or
+  encounters, and more dramatic / despair-flavored symphonic music for dungeon bosses. Open to ideas on what makes
+  sense & where, and what tone matches the game best." Taken as: five written pieces, original, chosen by the kind of
+  fight, for his ear, with the old music kept in Settings until he chooses (Session 3450).
+
 ### His verdicts on the day's cards, and healing (local, 2026-12-23, evening; taps and notes on the control room)
 The second swarm's cards (Sessions 3420 to 3437). Approved with no note: the bear's pounce, Droichead's bridge, the
 great trees, the river rock, the cave behind the vale's falls, the stalker by night, the mimics. With a note, each in
