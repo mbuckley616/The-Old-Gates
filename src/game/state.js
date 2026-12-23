@@ -56,6 +56,8 @@ export const ITEMS = {
   moonwort: { name: 'Moonwort', type: 'herb', value: 4, desc: 'Grows where the grass is long and the ground stays wet. Mira will want it.' },
   venison: { name: 'Venison', type: 'food', heal: 22, value: 5, desc: 'A haunch, cut in the wood and wrapped in dock leaves.' },
   deer_hide: { name: 'Deer Hide', type: 'misc', value: 12, desc: 'Soft, and worth more than a wolf’s to anyone who makes gloves.' },
+  /* what a lock is opened with (ui/lock.js), one spent each time one snaps. Its name is his (16 Dec 2026); it has no line until he writes one */
+  lockpick: { name: 'Lockpick', type: 'misc', value: 6 },
   ember: { name: 'Ember', type: 'misc', value: 6, feeds: 1 / 3, desc: 'What one of them leaves when it comes apart. Warm, as a stone taken from the hearth is warm.' },
   wolf_pelt: { name: 'Wolf Pelt', type: 'misc', value: 9, desc: 'Grey, thick, and still smelling of the wood.' },
   /* what a boar leaves (backlog 1.11; the two names, their lines, the 26, the 6 and the 15 are his A of 14 Dec 2026,
