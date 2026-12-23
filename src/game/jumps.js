@@ -7,6 +7,7 @@ import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, major
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
+import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -43,6 +44,7 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+const SEA_AIR = AIR.find((l) => l.id === 'vale-stack');   // the column off the spit (world/updraft.js)
 const STONES_AT = STONES_LINE.start;
 // out from the tall ruin's face k, facing its middle (Session 3354)
 const TALL_FACE = (k, t) => { const [x, z] = tallAt(k, TALL.ap + 9, t); return Math.atan2(-(TALL.x - x), -(TALL.z - z)); };
@@ -466,10 +468,20 @@ export const JUMPS = {
     say: 'Climb the ledges on the wall ahead. Jump at a ledge and hold toward it to pull up. Sprint at the gap.',
     at: [255.5, -6.5, -1.08], setup() { blooded(); } },
   /* rising air (Session 3360; his answer of 8 Dec, "lift comes from the world"): on the farmland under the Deepwood's
-     scarp, 32 m south of the middle of a column of it and facing its middle, with the glide alone and magicka for the climb and a flight after */
-  lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp. Ahead, a slow whirl of pale air and leaves stands over a ring of leaning grass: rising air. A glider in it is carried up, as high as 25 m over the top of the scarp, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; at the top, glide north to the upland or to the shelf behind the waterfall.', hour: 10.5, zone: 'deepwood',
+     scarp, 32 m south of the middle of a column of it and facing its middle, with the glide alone and magicka for the
+     climb and a flight after. Session 3395 moved the column, and this with it, to the foot of the route up the scarp
+     east of the fall (world/updraft.js) */
+  lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp, east of the waterfall. Ahead, a slow whirl of pale air and leaves stands over a ring of leaning grass: rising air. A glider in it is carried up, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; from its top, glide to the flat top of the rock that stands out of the trees ahead.', hour: 10.5, zone: 'deepwood',
     say: 'Run into the rising air, jump and hold jump. Hold left or right to circle in it. Leave when you are high enough.',
-    at: [215, 137, 0], setup() { glider(200); } },
+    at: facing(FIELD.x, FIELD.z + 2, LIFT_FOOT.x, LIFT_FOOT.z), setup() { glider(200); } },
+  /* where the rising air stands and what it takes you to (Session 3395; backlog 1.14; world/updraft.js): each 30 m from
+     the middle of a column and facing it, on a clear morning, with the glide and the great jump */
+  'updraft-vale': { name: 'Rising air to the sea stack', what: 'The low spit south of the bay’s mouth, on the sand. Ahead, in the shallows, a slow whirl of pale air: rising air. Out to sea beyond it a pillar of rock stands about 80 m out of the water, with a chest on its flat top. The great jump falls short of it from any shore. Run into the rising air, jump and hold jump, circle up until you are well over the top of the rock, then glide straight out to it.', hour: 9.5,
+    say: 'Run into the rising air, jump and hold jump. Hold left or right to circle up. When you are well over the top of the rock, glide out to it.',
+    at: facing(BEACH.x, BEACH.z, SEA_AIR.x, SEA_AIR.z), setup() { leaper(200); S.c.glide = true; } },
+  'updraft-wood': { name: 'Rising air up the Deepwood’s scarp', what: 'The farmland at the foot of the Deepwood’s scarp, east of the waterfall. Ahead is rising air. Circle up in it and glide to the flat-topped rock that stands out of the trees part way up the slope. From that rock, step off its left side into a second column, circle up again, and glide to the taller rock on the brow of the scarp: a chest is on top.', hour: 9.5, zone: 'deepwood',
+    say: 'Circle up in the rising air and glide to the rock in the trees. From its top, step off to the left into more rising air, and glide to the rock on the brow.',
+    at: facing(FIELD.x, FIELD.z, LIFT_FOOT.x, LIFT_FOOT.z), setup() { leaper(200); S.c.glide = true; } },
   /* the brook's head (Session 3351): the spring it rises from, on the upland south of An Dearg */
   'brook-head': { name: 'Where the Deepwood brook rises', what: 'The upland of the Deepwood road, a little south of An Dearg, below where the brook that falls off the scarp rises: water out of a spring in a hollow of the slope, stones round it. Downstream, south, it runs to the scarp’s lip and over.', hour: 10.5, zone: 'deepwood',
     say: 'The brook’s spring. Hold jump to leap, hold it in the air to glide.',
