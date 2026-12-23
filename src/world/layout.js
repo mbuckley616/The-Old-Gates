@@ -122,7 +122,7 @@ export const PACKS = {
     { id: 'southwest', kind: 'wolf', n: 3, route: [[-381, 454], [-448, 472], [-430, 405]] },
     { id: 'northwest', kind: 'wolf', n: 3, route: [[-512, -272], [-579, -290], [-530, -339]] },
     { id: 'farwood', kind: 'wolf', n: 3, route: [[771, -242], [704, -224], [722, -291]] },
-    { id: 'eastshore', kind: 'wolf', n: 2, route: [[743, 128], [673, 128], [708, 68]] },
+    { id: 'eastshore', kind: 'wolf', n: 2, route: [[743, 84], [673, 84], [708, 24]] },   /* 44 m north of where it was (Session 3413): its southern leg ran through the tall ruin (Session 3354), 2.5 m from the jump-in at its foot, and wolves set down on that leg stood on the ruin's top */
     { id: 'farsouth', kind: 'wolf', n: 2, route: [[-640, 671], [-700, 636], [-640, 601]] },
     { id: 'southhill', kind: 'wolf', n: 2, route: [[-56, 784], [-123, 766], [-74, 717]] },
     { id: 'lakewood', kind: 'boar', n: 2, route: [[430, 699], [381, 650], [448, 632]] },
