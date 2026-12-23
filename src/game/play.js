@@ -47,7 +47,7 @@ export function placesHeard(x, z) {
 }
 /* the crypt's own light at the slab and at the door: how much there is of it all round, and from overhead */
 const CRYPT_LIGHT = { amb: [0.6, 1.0], key: [0.3, 0.9] };
-const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
+export const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
 const NO_NAMES = [];   /* a region with no places named yet; one with some lists them as the vale's are, in its definition's `names` (Session 3342) */
 const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [FARMSTEAD.x, FARMSTEAD.z, FARMSTEAD.r, FARMSTEAD.name], [-140, -430, 40, 'The Falls']];
 
@@ -163,7 +163,7 @@ export function startTalk(id, npc, at) {
 }
 
 // ---- the door, and the two grounds either side of it
-function place(p, x, z, yaw) {
+export function place(p, x, z, yaw) {
   p.pos.set(x, Zones[p.zone].groundAt(x, z, 1e9), z); p.vel.set(0, 0, 0); p.yaw = yaw; p.anim.started = false; p.grounded = true; if (!p.dead) p.mode = 'move'; p.act = null; p.target = null;
   G.cam.yaw = yaw; G.cam.pitch = 0.16; G.cam.init = false; G.cam.cut = null;
 }
@@ -314,6 +314,7 @@ function apply() {
   const p = G.player; Shots.clear();
   /* a telling that begins while the glass still hangs (game/opening.js) takes it down first */
   if (G.opening) G.opening.stop();
+  if (G.feast) G.feast.stop();   /* and the stage of a draft's jump-in (game/feast.js) */
   p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = Zones[S.w.zone] ? S.w.zone : 'vale';
   recalc(true);
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;

@@ -176,6 +176,7 @@ async function boot() {
     G.cam.update(real, p);
     Play.update(run ? dt : 0, real);
     if (G.opening) G.opening.update(run ? dt : 0, real);
+    if (G.feast) G.feast.update(run ? dt : 0, real);   /* a draft's jump-in (game/feast.js) */
     if (G.started) focus.copy(p.pos); else focus.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 40);
     U.uPlayer.value.copy(p.pos);
     G.sky.update(run ? dt : 0, focus);
