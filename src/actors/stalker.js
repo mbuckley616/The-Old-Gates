@@ -1,5 +1,5 @@
 /* global THREE */
-// The quilled stalker (Session 3402; Michael, 23 Dec 2026: "More unique enemies, akin in difficulty and challenge to the
+// The quilled stalker (Session 3406; Michael, 23 Dec 2026: "More unique enemies, akin in difficulty and challenge to the
 // Warden ... interesting attack patterns and challenging combat, with varying degrees of difficulty and enemy health /
 // toughness"). The lightest of that night's five: an elite, a quarter of the keeper's health, that is seldom where you
 // swing. After OG-040's long-legged quilled runner of the Gatelands (the name written in that picture is its

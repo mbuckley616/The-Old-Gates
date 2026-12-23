@@ -62,7 +62,7 @@ try {
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
 
-  /* the quilled stalker (actors/stalker.js; Session 3402): made on its jump-in and nowhere else; before one who only
+  /* the quilled stalker (actors/stalker.js; Session 3406): made on its jump-in and nowhere else; before one who only
      stands it gathers and leaps, the leap lands, and it is blown where it comes down. Nothing is drawn while it is fought */
   const stalk = await page.evaluate(() => {
     G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type === 'stalker'), e0 = G.errs.length;
@@ -112,6 +112,27 @@ try {
   });
   t.check('in the inn the sound is told a room, its door shut deep in it and open in the doorway, and outside it the open air; a step is on stone on its flags and on timber on its landing',
     heard.deep === '1 shut, stone' && heard.door === '1 open, stone' && /^0 shut, \w+, no room$/.test(heard.road) && heard.landing === '1 shut, wood' && heard.up > 2.5 && heard.errs === 0, JSON.stringify(heard));
+
+  /* under rock (Session 3404; world/under.js): a place that opts in is told to the sound by its kind and how far in you
+     stand. At the back of the cave behind the scarp fall it is a cave, all the way in, with the fall kept; on the beach
+     before the fall it is the open air. In the barrow's chamber it is a chamber, and on the turf over it the open air.
+     No sound plays in a test, so what is asked of it is what is read */
+  const rock = await page.evaluate(async () => {
+    const snd = G.sound, was = Object.getOwnPropertyDescriptor(snd, 'ready'), under = snd.under, out = {}; let last = [];
+    Object.defineProperty(snd, 'ready', { get: () => true, configurable: true }); snd.under = (kind, k, o) => { last = [kind, +k.toFixed(2), o ? o.keep : null]; };
+    try {
+      G.jump('falls-cave-in'); G.run(30, 1 / 60); const p = G.player; out.back = last.join(' ') + ', ' + G.under + ', ' + G.surfaceAt(p.pos.x, p.pos.z).slice(5);
+      G.jump('falls-cave'); G.run(30, 1 / 60); out.beach = last.join(' ') + ', ' + G.under;
+      G.jump('barrow'); G.run(10, 1 / 60);   /* first: the land answers for the region that is loaded */
+      const U = await import('/src/world/under.js'), L = await import('/src/world/layout.js'), [x, z] = L.barrowAt(0, 1.5), y = G.Land.heightAt(x, z);
+      const a = U.underAt('vale', x, y + 0.8, z), b = U.underAt('vale', x, y + 5.5, z);
+      out.barrow = [a && a.kind, a && a.k, b && b.kind].join(' ');
+    } finally { snd.under = under; Object.defineProperty(snd, 'ready', was); }
+    out.errs = G.errs.length;
+    return out;
+  });
+  t.check('under rock the sound is told the place: a cave, all the way in and the fall kept, at the back of the cave behind the scarp fall, where a step is on stone; the open air on the beach before it; a chamber in the barrow, and the open air on the turf over it',
+    rock.back === 'cave 1 falls, falls-cave, stone' && rock.beach === ' 0 , null' && rock.barrow === 'chamber 1 ' && rock.errs === 0, JSON.stringify(rock));
 
   /* a place's own sound (Session 3245): what the game asks of the falls', the camp's and the gate's beds from where you
      stand, read off the mix it sends; and Bram's hammer, counted off what it asks the sound to play: a ring at each

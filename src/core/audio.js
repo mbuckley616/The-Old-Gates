@@ -3,7 +3,8 @@
 //   voice ──► bus (sfx | music | ambience) ──► master ──► compressor ──► speakers
 //      └────► the bus's send ──► one shared convolver (a generated 2.2 s hall) ──┘
 // In a room (ROOM, below) the beds of the open air pass a wall on their way to the ambience bus, and the effects
-// bus feeds a second, short convolver besides: the room's own answer.
+// bus feeds a second, short convolver besides: the room's own answer. Under rock (UNDER, below) the same wall closes
+// further, a third convolver answers in an echo sized to the place, and the place's own bed comes up.
 //
 // A voice is one sounding thing (a footfall, a harp note, a bird's call): a gain node, the sources that feed it and
 // the time it ends. At most MAX_VOICES sound at once; the one nearest its end is faded out to make room.
@@ -20,13 +21,13 @@ const LOOKAHEAD = 0.2;                                   // seconds of music sch
 const MAX_DIST = 90;                                     // metres: a positioned sound further off is not played
 const TRIM = { sfx: 0.9, music: 0.85, ambience: 0.7 };   // a bus's gain when its volume setting is 1
 const BUS_KEYS = ['sfx', 'music', 'ambience'];
-const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'fire', 'falls', 'camp', 'gate', 'rain', 'lift'];
+const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'rock', 'tomb', 'fire', 'falls', 'camp', 'gate', 'rain', 'lift'];
 
 let ctx = null, master = null, reverb = null, NOISE = null, whistleWave = null, failed = false, warned = false;
 const bus = {}, cache = {}, voices = [], lastPlay = {};
 const vol = { master: 0.8, sfx: 0.9, music: 0.7, ambience: 0.8 };
 const ear = { x: 0, y: 0, z: 0, yaw: 0 };
-const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, fire: 0, falls: 0, camp: 0, gate: 0, rain: 0, lift: 0 };
+const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, rock: 0, tomb: 0, fire: 0, falls: 0, camp: 0, gate: 0, rain: 0, lift: 0 };
 let moodWant = 'none';
 /* The hour, for the music (Session 3246; the list he passed on 15 Dec: "then music by the hour"): how much of each
    part of the day there is in it, 0 to 1. `night` is the sky's own, as the crickets and the birds have it, so the
@@ -50,16 +51,47 @@ let tap = null;
    what sounds in it: `wet` of every effect, in an echo `secs` long. Every number here is a first guess */
 const ROOM = { shut: { level: 0.3, tone: 700 }, open: { level: 0.65, tone: 3600 }, wet: 3.5, secs: 0.5 };
 const OUTSIDE = ['wind', 'birds', 'river', 'night', 'falls', 'camp', 'gate', 'rain', 'lift'];
-const place = { room: 0, open: 0, sent: '' };
-let walls = null, thru = null, outSend = null, roomIn = null;
+/* Under rock (Session 3404; the helper who built the cave behind the scarp fall wrote "no sound inside"). One rule, which
+   a place opts into by being a named volume with a kind (world/under.js): `cave` or `chamber`. As you go in, by how far
+   in you are (0 to 1), the open air falls away behind the rock (`out` of it left, and little above `tone` Hz), the
+   place's own bed comes up (`bed`, a layer of the ambience that only this rule asks for), and every effect, a footstep,
+   a blow, a voice, is answered in a short dark echo: `wet` of it, `per` seconds long for each metre of the place
+   between `secs`, its top taken off by `dark`. A place may keep one bed of the open air (`keep`: the fall, for the cave
+   behind it), heard through KEPT.tone Hz at the level the place gives. All of it moves over UNDER_T seconds, so a step
+   over the threshold is never a cut. A cave: slow drips and a low air tone. A burial chamber: drier, closer, nearly
+   dead. Nothing reads any of this back: it is heard, and that is all. Every number is a first guess nobody has heard */
+const UNDER = {
+  cave:    { out: 0.05, tone: 420, wet: 2.2, dark: 0.45, per: 0.085, secs: [0.6, 1.5], bed: 'rock' },
+  chamber: { out: 0.02, tone: 260, wet: 1.4, dark: 0.3,  per: 0.05,  secs: [0.2, 0.45], bed: 'tomb' },
+};
+const UNDER_BEDS = ['rock', 'tomb'], UNDER_T = 0.45, KEPT = { tone: 380, q: 0.5 };
+const place = { room: 0, open: 0, kind: null, deep: 0, size: 8, keep: null, kept: 0, sent: '', was: false };
+let walls = null, thru = null, outSend = null, roomIn = null, rockIn = null, rockConv = null, rockKey = '', keptIn = null, keptG = null, keptFrom = null;
 function applyPlace() {
-  const k = place.room, o = place.open, key = k.toFixed(2) + ' ' + o.toFixed(2);
+  const k = place.room, o = place.open, u = place.kind ? UNDER[place.kind] : null, d = u ? place.deep : 0;
+  const key = k.toFixed(2) + ' ' + o.toFixed(2) + ' ' + (u ? place.kind + d.toFixed(2) + ' ' + place.size.toFixed(0) + ' ' + (place.keep || '') + place.kept.toFixed(2) : '');
   if (key === place.sent) return;
-  place.sent = key;
-  const now = ctx.currentTime, level = ROOM.shut.level + (ROOM.open.level - ROOM.shut.level) * o, tone = ROOM.shut.tone * (ROOM.open.tone / ROOM.shut.tone) ** o;
-  walls.frequency.setTargetAtTime(k > 0 ? tone : 20000, now, 0.25);
-  thru.gain.setTargetAtTime(k > 0 ? level : 1, now, 0.25); outSend.gain.setTargetAtTime(k > 0 ? level * 0.5 : 1, now, 0.25);
+  const tc = u || place.was ? UNDER_T : 0.25;   /* the last step out is as slow as the steps before it */
+  place.sent = key; place.was = !!u;
+  const now = ctx.currentTime;
+  let level = 1, tone = 20000, send = 1;
+  if (k > 0) { level = ROOM.shut.level + (ROOM.open.level - ROOM.shut.level) * o; tone = ROOM.shut.tone * (ROOM.open.tone / ROOM.shut.tone) ** o; send = level * 0.5; }
+  if (d > 0) { level *= u.out ** d; tone *= (u.tone / tone) ** d; send = level * (1 - 0.5 * Math.max(d, k > 0 ? 1 : 0)); }
+  walls.frequency.setTargetAtTime(tone, now, tc);
+  thru.gain.setTargetAtTime(level, now, tc); outSend.gain.setTargetAtTime(send, now, tc);
   roomIn.gain.setTargetAtTime(k * ROOM.wet, now, 0.25);
+  /* the place's own answer: its echo is made the first time it is wanted and kept, and changed only while nothing of
+     the last one is being sent */
+  if (u) {
+    const secs = clamp(place.size * u.per, u.secs[0], u.secs[1]), ck = place.kind + secs.toFixed(2);
+    if (ck !== rockKey) { rockConv.buffer = cache['under' + ck] || (cache['under' + ck] = impulse(secs, u.dark)); rockKey = ck; }
+  }
+  rockIn.gain.setTargetAtTime(u ? d * u.wet : 0, now, tc);
+  /* the one bed of the open air a place keeps, muffled and low */
+  const keep = u && place.keep && AMB[place.keep] && AMB[place.keep].in ? place.keep : null;
+  if (keep && keep !== keptFrom) { if (keptFrom) { try { AMB[keptFrom].in.disconnect(keptIn); } catch (e) { /* not joined */ } } AMB[keep].in.connect(keptIn); keptFrom = keep; }
+  keptG.gain.setTargetAtTime(keep ? d * place.kept : 0, now, tc);
+  for (const b of UNDER_BEDS) ambWant[b] = u && u.bed === b ? d : 0;
 }
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -95,15 +127,16 @@ function noiseBuf(kind, secs) {
 }
 
 // The hall: stereo noise under an exponential decay, through a low-pass that closes as it dies (highs go first).
-function impulse(secs) {
-  const sr = ctx.sampleRate, n = Math.floor(sr * secs), buf = ctx.createBuffer(2, n, sr);
+// `dark` under 1 takes the top off it (rock, not a hall), at the same loudness.
+function impulse(secs, dark = 1) {
+  const sr = ctx.sampleRate, n = Math.floor(sr * secs), buf = ctx.createBuffer(2, n, sr), gain = 1 / Math.sqrt(dark);
   for (let c = 0; c < 2; c++) {
     const d = buf.getChannelData(c);
     let lp = 0;
     for (let i = 0; i < n; i++) {
       const x = i / n;
-      lp += (0.5 * (1 - x) * (1 - x) + 0.06) * (Math.random() * 2 - 1 - lp);
-      d[i] = lp * Math.exp(-6.2 * x) * Math.min(1, i / 240);
+      lp += (0.5 * (1 - x) * (1 - x) + 0.06) * dark * (Math.random() * 2 - 1 - lp);
+      d[i] = lp * Math.exp(-6.2 * x) * Math.min(1, i / 240) * gain;
     }
   }
   return buf;
@@ -301,6 +334,8 @@ const def = (name, dur, rev, fn, tuned = false) => { SFX[name] = { dur, rev, fn,
 // combat
 def('swing_light', 0.2, 0.06, (v, t, p) => hiss(v, t, { f: 650 * p, to: 2600 * p, q: 1.2, dur: 0.18, a: 0.09, hump: 1, vol: 0.8 }));
 def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 520 * p, to: 330 * p, dur: 0.26, vol: 0.16 }); hiss(v, t, { buf: 'pink', f: 900 * p, q: 2, dur: 0.2, a: 0.03, hump: 1, vol: 0.3 }); });
+/* the dipper at the scarp fall (world/fallshint.js; Session 3404): two thin notes, the call of a small bird over loud water */
+def('dipper', 0.3, 0.2, (v, t, p) => { tone(v, t, { f: 5200 * p, to: 4500 * p, dur: 0.07, a: 0.01, hump: 1, vol: 0.09 }); tone(v, t + 0.11, { f: 5400 * p, to: 4700 * p, dur: 0.08, a: 0.01, hump: 1, vol: 0.11 }); });
 // the staff: a dart leaving it and landing, light gathering at its head, and a blow met by the ward
 def('dart', 0.3, 0.2, (v, t, p) => { tone(v, t, { type: 'triangle', f: 620 * p, to: 1480 * p, dur: 0.14, a: 0.01, vol: 0.13 }); hiss(v, t, { f: 2400 * p, to: 6000 * p, q: 2, dur: 0.16, a: 0.01, hump: 1, vol: 0.4 }); });
 def('dart_hit', 0.3, 0.25, (v, t, p) => { tone(v, t, { f: 240 * p, to: 110, dur: 0.12, vol: 0.2 }); [2637, 3520].forEach((f, i) => tone(v, t + i * 0.02, { f: f * p, dur: 0.25, vol: 0.03 })); });
@@ -462,7 +497,7 @@ def('boar_squeal', 0.7, 0.18, (v, t, p) => {
   tone(v, t + 0.19, { type: 'sawtooth', f: 1320 * p, to: 880 * p, dur: 0.42, a: 0.01, vol: 0.5, dest: am });
   hiss(v, t, { f: 2400 * j(), q: 1.2, dur: 0.56, a: 0.03, hump: 1, vol: 0.35, dest: am });
 });
-/* the quilled stalker (actors/stalker.js; Session 3402): its quills rattling as they stand up, which is the leap's tell
+/* the quilled stalker (actors/stalker.js; Session 3406): its quills rattling as they stand up, which is the leap's tell
    heard; a hiss through the teeth, its threat and its feint; and a short shriek as it leaves the ground */
 def('stalker_rattle', 0.75, 0.12, (v, t, p) => {
   for (let i = 0; i < 16; i++) hiss(v, t + i * 0.04 + Math.random() * 0.014, { ft: 'highpass', f: (3000 + i * 150) * p * j(), q: 0.8, dur: 0.02, a: 0.002, vol: 0.2 + i * 0.022 });
@@ -591,6 +626,17 @@ def('chest', 0.9, 0.2, (v, t, p) => {
   tone(v, t + 0.3, { f: 140 * p, to: 90, dur: 0.1, vol: 0.3 });
   ring(v, t + 0.34, 1175 * p, [1, 1.5, 2], 0.5, 0.04);
 });
+/* the Clearing Light (actors/sentinel.js; Session 3399): it has no throat, and what is heard of it is struck glass and
+   bronze. Waking, a chord of thin bells going up; light gathering in it, a tone that climbs; a mark set on the floor,
+   two small notes; the mark burning, a crack with a bright ring in it; the blink, a quick chirp upward; the beam, a
+   hard held note that beats; and its end, the bells going down and out */
+def('sn_wake', 1.6, 0.6, (v, t, p) => { [74, 81, 86, 93].forEach((n, i) => ring(v, t + i * 0.09, mtof(n) * p, [1, 2.76, 5.4], 1.2, 0.07)); hiss(v, t, { f: 5000, to: 9000, q: 2, dur: 0.9, a: 0.4, hump: 1, vol: 0.1 }); });
+def('sn_gather', 1.0, 0.3, (v, t, p) => { tone(v, t, { f: 587 * p, to: 1175 * p, dur: 0.9, a: 0.6, hump: 1, vol: 0.09 }); tone(v, t, { type: 'triangle', f: 880 * p, to: 1760 * p, dur: 0.9, a: 0.7, hump: 1, vol: 0.04 }); hiss(v, t, { f: 3000, to: 7000, q: 4, dur: 0.9, a: 0.7, hump: 1, vol: 0.14 }); });
+def('sn_brand', 0.7, 0.4, (v, t, p) => { ring(v, t, 1568 * p, [1, 2.76], 0.5, 0.06); ring(v, t + 0.11, 1175 * p, [1, 2.76], 0.55, 0.06); });
+def('sn_flare', 0.8, 0.45, (v, t, p) => { hiss(v, t, { ft: 'highpass', f: 1800, dur: 0.07, vol: 0.7 }); hiss(v, t, { buf: 'pink', f: 900 * p, to: 200, q: 0.8, dur: 0.4, a: 0.01, vol: 0.6 }); ring(v, t, 1319 * p, [1, 1.5, 2.76], 0.6, 0.07); tone(v, t, { f: 150 * p, to: 60, dur: 0.3, vol: 0.3 }); });
+def('sn_blink', 0.6, 0.3, (v, t, p) => { tone(v, t, { type: 'triangle', f: 440 * p, to: 2640 * p, dur: 0.5, a: 0.3, hump: 1, vol: 0.1 }); hiss(v, t, { f: 1500, to: 8000, q: 3, dur: 0.5, a: 0.35, hump: 1, vol: 0.3 }); });
+def('sn_beam', 1.7, 0.4, (v, t, p) => { const am = trem(v, t, 1.6, 31 * j(), 0.5, filt(v, 'bandpass', 1900 * j(), 2), 'sine'); tone(v, t, { type: 'sawtooth', f: 392 * p, to: 415 * p, dur: 1.55, a: 0.05, hump: 1, vol: 0.4, dest: am }); tone(v, t, { type: 'sawtooth', f: 588 * p, to: 622 * p, dur: 1.55, a: 0.05, hump: 1, vol: 0.25, dest: am }); hiss(v, t, { f: 6000, q: 1.5, dur: 1.5, a: 0.05, hump: 1, vol: 0.12 }); });
+def('sn_die', 2.2, 0.6, (v, t, p) => { [93, 86, 81, 74, 62].forEach((n, i) => ring(v, t + i * 0.16, mtof(n) * p, [1, 2.76, 5.4], 1.3, 0.07)); tone(v, t, { f: 880 * p, to: 110 * p, dur: 1.4, a: 0.02, hump: 1, vol: 0.08 }); });
 // The seal: a suspended fourth of bells that resolves to the major. The tear: the same weight, soured and falling.
 def('sigil_seal', 2.6, 0.6, (v, t, p) => {
   [74, 79, 81].forEach((n, i) => ring(v, t + i * 0.05, mtof(n) * p, [1, 2, 3.01], 1.2, 0.07));
@@ -675,6 +721,15 @@ function buildCave(root) {
   out.push(loopSrc(NOISE.brown, biq('lowpass', 160, 0.5, gainTo(0.8, bed))), lfo(0.05, 0.12, hum.gain));
   return out;
 }
+/* Under rock (UNDER, above). A cave's air: a low breath in the passage, slow and never level, a tone in it as a bottle
+   has when air goes over its mouth, and the weight of the rock under both. A burial chamber's: the weight alone, and
+   little of it, which is as near to nothing as a bed can be and still tell you the wind has gone */
+function buildRock(root) {
+  const air = biq('bandpass', 190, 0.8, gainTo(0.6, root)), note = biq('bandpass', 116, 7, gainTo(0.55, root)), low = biq('lowpass', 90, 0.5, gainTo(0.8, root));
+  const src = loopSrc(NOISE.pink, air, 0.6); src.connect(note);
+  return [src, loopSrc(NOISE.brown, low), lfo(0.06, 0.2, root.gain), lfo(0.041, 45, air.frequency), lfo(0.027, 6, note.frequency)];
+}
+function buildTomb(root) { return [loopSrc(NOISE.brown, biq('lowpass', 70, 0.5, gainTo(0.6, root)))]; }
 function buildFire(root) {
   if (!cache.crackle) cache.crackle = crackleBuf(5.3);
   const roar = gainTo(0.5, root);
@@ -753,6 +808,14 @@ function drip(L, t) {
   return rnd(0.7, 4.5);
 }
 
+/* a cave's drip: one drop into standing water, now and then two, seconds apart and never evenly (UNDER) */
+function slowDrip(L, t) {
+  const f = rnd(600, 1300), notes = [[0, f, f * 1.9, 0.055]];
+  if (Math.random() < 0.25) notes.push([rnd(0.12, 0.3), f * 1.25, f * 2.1, 0.04]);
+  chirps(L, t, notes, rnd(0.35, 0.8), rnd(-0.8, 0.8));
+  return Math.random() < 0.2 ? rnd(0.6, 1.6) : rnd(2.5, 11);
+}
+
 // level: the layer's gain at mix 1. wet: its share of the hall. clock: seconds before its first event.
 // The wind and the river are beds, and sit under what tells you something: a blow, your own step, a wolf's voice.
 // They were 0.9 and 0.5, and on its bank the river was louder at the ear than a blow landing and 15 dB over your own
@@ -763,6 +826,10 @@ const AMB = {
   river: { level: 0.08, wet: 0.04, build: buildRiver },
   night: { level: 0.5,  wet: 0.25, build: buildNight, event: owl, clock: 9 },
   cave:  { level: 0.6,  wet: 0.8,  build: buildCave, event: drip, clock: 2 },
+  /* under rock (UNDER): asked for by that rule alone, never by the mix. First guesses, not yet heard by anyone: a
+     cave's air under the wind's level in the open, its drips as loud as the nave's; a chamber's a third of that */
+  rock:  { level: 0.16, wet: 0.7,  build: buildRock, event: slowDrip, clock: 3 },
+  tomb:  { level: 0.06, wet: 0,    build: buildTomb },
   fire:  { level: 0.55, wet: 0.06, build: buildFire },
   /* first guesses, all three, set by the meter: the falls at their foot 6 dB over the river on its bank and under a
      blow landing; the camp's canvas level with the river; the gate at its door level with the hum inside it, so that
@@ -1189,6 +1256,9 @@ function buildGraph() {
   // the wall the open air's beds pass in a room, and the room's own echo of every effect (ROOM)
   thru = gainTo(1, bus.ambience.in); walls = biq('lowpass', 20000, 0.5, thru); outSend = gainTo(1, bus.ambience.rev);
   const answer = ctx.createConvolver(); answer.buffer = impulse(ROOM.secs); answer.connect(gainTo(1, master)); roomIn = gainTo(0, answer); bus.sfx.in.connect(roomIn);
+  /* under rock (UNDER): the place's own answer to every effect, and the way in for the one bed of the open air it keeps */
+  rockConv = ctx.createConvolver(); rockConv.connect(gainTo(1, master)); rockIn = gainTo(0, rockConv); bus.sfx.in.connect(rockIn); rockKey = '';
+  keptG = gainTo(0, bus.ambience.in); keptIn = biq('lowpass', KEPT.tone, KEPT.q, keptG); keptFrom = null;
   for (const k of AMB_KEYS) { const L = AMB[k], out = OUTSIDE.includes(k); L.cur = 0; L.sent = 0; L.in = gainTo(0, out ? walls : bus.ambience.in); L.in.connect(gainTo(L.wet, out ? outSend : bus.ambience.rev)); }
   for (const k of HELD_KEYS) { const L = HELD[k]; L.in = gainTo(0, bus.sfx.in); L.in.connect(gainTo(L.wet, bus.sfx.rev)); L.srcs = L.root = null; L.sent = 0; L.cur = 0; }
   place.sent = '';
@@ -1268,7 +1338,7 @@ export const Sound = {
 
   // { wind, birds, river, night, cave, fire, falls, camp, gate, rain }, each 0..1; a missing key is 0. Cheap to call every frame.
   ambience(mix) {
-    safe(() => { for (const k of AMB_KEYS) ambWant[k] = clamp(num(mix && mix[k], 0), 0, 1); if (ctx) applyAmbience(); });
+    safe(() => { for (const k of AMB_KEYS) if (!UNDER_BEDS.includes(k)) ambWant[k] = clamp(num(mix && mix[k], 0), 0, 1); if (ctx) applyAmbience(); });
   },
 
   // A held sound ('charge', 'glide'; HELD): how loud, 0 to 1, and how full or how fast, 0 to 1. Call it every frame
@@ -1285,6 +1355,23 @@ export const Sound = {
   // every frame.
   indoors(room, open) {
     safe(() => { place.room = clamp(num(room, 0), 0, 1); place.open = clamp(num(open, 0), 0, 1); if (ctx) applyPlace(); });
+  },
+
+  // Whether the listener is under rock (UNDER): the kind of place ('cave', 'chamber', or nothing for the open air), how
+  // far in, 0 to 1, and { size: metres, keep: a bed of the open air it keeps, kept: how much of it, 0 to 1 }. Cheap to
+  // call every frame, and safe before the sound has started: what it was last told is what it starts with.
+  under(kind, deep, o) {
+    safe(() => {
+      place.kind = UNDER[kind] ? kind : null; place.deep = place.kind ? clamp(num(deep, 0), 0, 1) : 0;
+      place.size = clamp(num(o && o.size, 8), 1, 60); place.keep = (o && o.keep) || null; place.kept = clamp(num(o && o.kept, 0), 0, 1);
+      if (ctx) { applyPlace(); applyAmbience(); }
+    });
+  },
+  /* the mix as the graph holds it now, for a check that has no ears: how much of the open air comes through and under
+     what pitch, how much of each effect the place answers and for how long, the kept bed, and the two beds under rock */
+  levels() {
+    if (!ctx) return null;
+    return { out: thru.gain.value, tone: walls.frequency.value, answer: rockIn.gain.value, secs: rockConv.buffer ? rockConv.buffer.duration : 0, kept: keptG.gain.value, rock: AMB.rock.in.gain.value, tomb: AMB.tomb.in.gain.value, falls: AMB.falls.in.gain.value, wind: AMB.wind.in.gain.value };
   },
 
   // 'none' | 'title' | 'vale' | 'village' | 'combat' | 'gate' | 'boss' | 'glass'. Anything else is 'none'. With `cut` what is

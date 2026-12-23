@@ -8,7 +8,8 @@ import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
 import { Shroud } from './cape.js';
-import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';   /* the quilled stalker, whole in a file of its own (Session 3402) */
+import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';   /* the quilled stalker, whole in a file of its own (Session 3406) */
+import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow } from './duelist.js';
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
@@ -400,7 +401,7 @@ const EDGES = { sword: BLADE, rusty: BLADE, axe: [[0, -0.23, -0.59, 0, -0.23, -0
 const KINDS = {
   wolf: { hp: 30, power: 8, posture: 30, radius: 0.42, height: 0.95, nose: 0.97, mass: 0.7, walk: 1.5, run: 6.4, fight: 3.2, turn: 9, sight: 22, leash: 60, keep: 3.4, gap: [0.7, 1.7], moves: [BITE], gold: [0, 0], loot: [['wolf_pelt', 0.45]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'Wolf' },
   alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, nose: 0.97, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
-  /* the quilled stalker: its row, its body and its mind are its own file's (actors/stalker.js; Session 3402) */
+  /* the quilled stalker: its row, its body and its mind are its own file's (actors/stalker.js; Session 3406) */
   stalker: STALKER,
   bandit: { hp: 52, power: 9, posture: 45, armor: 0.1, walk: 1.5, run: 4.3, fight: 2.2, hurry: 4.3, turn: 7, sight: 17, leash: 46, keep: 2.6, gap: [0.9, 2.0], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [4, 14], loot: [['bread', 0.3], ['draught', 0.12], ['lockpick', 0.2]], idle: 'wander', name: 'Outlaw' },
   chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, hurry: 4.1, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
@@ -434,6 +435,10 @@ const KINDS = {
      and a sigh of its own (core/audio.js). What it leaves is the stand-in's still: embers as things are not his yet.
      Every number a first guess */
   wraith: { hp: 48, power: 11, posture: 40, armor: 0, height: 2.5, float: 0.9, walk: 1.2, run: 3.4, fight: 2.6, turn: 5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.5, 2.4], moves: ['wr_ember', 'wr_rake', 'wr_claw'], ranged: { ring: 10, far: 12, shy: 8, back: 1 }, tellAt: 'hand', gold: [0, 6], loot: [['draught', 0.1], ['ember', 0.333]], idle: 'stand', voice: 'wraith_wail', dies: 'wraith_sigh', bloodless: true, name: 'Wraith' },
+  /* the Clearing Light (Session 3399; a draft name): what Light's gate makes to keep itself. Its row, its body, its
+     moves and its mind (`think`, asked in `update` before the fight's own) are all in actors/sentinel.js. It is made
+     only where the jump-in `sentinel` sets its flag */
+  sentinel: SENTINEL,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
      watchtower men's blows behind a shield, with more to cut through than their chief: he is there to stand in front
      of what would be standing round you, more than to kill it. He keeps your sprint's pace. First guesses, all */
@@ -494,6 +499,8 @@ export class Foe extends Actor {
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.97, 1.04), T);
     } else if (o.kind === 'stalker') {
       this.rig = buildStalker(); this.anim = new StalkerAnim(this.rig, this.scale, T, this);
+    } else if (o.kind === 'sentinel') {
+      attachSentinel(this, T);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
@@ -633,7 +640,8 @@ export class Foe extends Actor {
     }
     const tg = targetOf(this), d = tg ? this.dist(tg) : 1e9, k = this.k;
     this.cool -= dt; this.aiT += dt; this.block = false;
-    if (this.mode === 'hurt' || this.mode === 'stagger') {
+    if (k.think && k.think(this, dt, tg, d)) { /* a kind with a mind of its own has done its thinking (actors/sentinel.js) */ }
+    else if (this.mode === 'hurt' || this.mode === 'stagger') {
       this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);
       if (this.mt <= 0) { this.mode = 'move'; this.riposted = false; this.cool = Math.max(this.cool, 0.3); }
     } else if (this.act) {
@@ -845,9 +853,13 @@ function table() {
   if (flag('duelist')) T.push(duelistRow());
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
+  /* the Clearing Light, on the keeper's ground and on its jump-in alone (Session 3399). It looks north, at one who
+     stands with the ring at their back: seen from there it hangs against the dark of the nave, and not against the
+     lit script of the end wall, where it was lost */
+  if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
-  /* the quilled stalker, on its jump-in alone (Session 3402) */
+  /* the quilled stalker, on its jump-in alone (Session 3406) */
   if (flag('stalker')) T.push({ id: 'stalker:0', kind: 'stalker', x: STALKER_AT.x, z: STALKER_AT.z, yaw: STALKER_AT.yaw });
   /* the outlaws who keep the burnt farmstead in the south-west (1.14; Session 3382; world/farmstead.js) */
   T.push(...farmFoes());
