@@ -112,6 +112,7 @@ export function buildHall(scene) {
   const g = new THREE.Group(); g.name = 'hall'; g.add(mesh); g.visible = false; scene.add(g);
   buildOldGate(g, out);   /* everything off the nave (Session 3446) */
   out.group = g;
-  out.light = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, fogY: 0, key: [1.0, 0.62, 0.3], keyI: 1.05, dir: new THREE.Vector3(0.22, 0.9, 0.38).normalize(), rim: [0.2, 0.17, 0.24] };
+  /* the nave's light, as it was; world/oldgate.js eases it toward each room's own as the player goes into one (Session 3446) */
+  if (!out.light) out.light = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, fogY: 0, key: [1.0, 0.62, 0.3], keyI: 1.05, dir: new THREE.Vector3(0.22, 0.9, 0.38).normalize(), rim: [0.2, 0.17, 0.24] };
   return out;
 }
