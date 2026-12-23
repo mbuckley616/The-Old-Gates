@@ -55,7 +55,7 @@ const HUMAN = {
 
 /* the beasts on the wolf's bones (the wolf and the deer): the trunk is one piece with a keel under it, so a body does
    not rest on its belly but goes over onto a flank (the old game's answer, Session 427) */
-const BEAST = {
+export const BEAST = {
   pts: [
     ['hp', 'hips', 0, 0.1, 2], ['sp', 'spine', 0, 0.1, 2], ['cp', 'chest', 0, 0.11, 2], ['kl', 'spine', [0, -0.15, 0], 0.05, 1],
     ['hl', 'hlU', 0, 0.075, 1], ['hr', 'hrU', 0, 0.075, 1], ['fl', 'flU', 0, 0.075, 1], ['fr', 'frU', 0, 0.075, 1],
