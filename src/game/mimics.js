@@ -60,13 +60,25 @@ export function seedWith(...ids) {
   return 0;
 }
 export const mimicId = (place) => 'mimic:' + place;
+/* how far off the square of its slab one sits: one of the small wrongs it is told by (actors/mimic.js) */
+export const SKEW = 0.1;
+/* What is solid at a place while a mimic sits there as a chest: a chest's own box. Each place has ONE, put into its
+   zone the first time it is wanted and never again, switched off (`dead`) whenever no chest stands there. A solid
+   put at every spawn would grow the zone's count of what was ever put in it by one each time, and the vale's count is
+   part of what the `saves` suite holds the vale to, "to the bit", across a journey to another region and back */
+const solids = {};
+export function lairSolid(place) {
+  if (solids[place]) return solids[place];
+  const h = hauntOf(place), p = h.at(), Z = Zones[h.zone], y = Z.groundAt(p.x, p.z, 1e9), it = Z.box(p.x, p.z, 0.55, 0.36, p.yaw + SKEW, y - 1, y + 0.6);
+  it.dead = true; return (solids[place] = it);
+}
 
 /* the rows of the table for a region: a mimic at each of its places that holds one in this world. One beaten is left
    out by the table's own rule (`S.w.dead`), as anyone `unique` is */
 export function mimicRows(region) {
   dress(region);
   const has = mimicsIn(S.w.seed);
-  return HAUNTS.filter((h) => h.region === region && has.includes(h.id)).map((h) => ({ id: mimicId(h.id), kind: 'mimic', zone: h.zone, ...h.at(), wild: h.id, unique: true }));
+  return HAUNTS.filter((h) => h.region === region && has.includes(h.id)).map((h) => { const p = h.at(); return { id: mimicId(h.id), kind: 'mimic', zone: h.zone, x: p.x, z: p.z, yaw: p.yaw + SKEW, wild: h.id, unique: true }; });
 }
 
 /* what every place has, mimic or none: a worn slab let into the floor, a little paler than what is round it, with the
@@ -87,6 +99,7 @@ function dress(region) {
       M.ink(zone === 'gate' ? 0x4a4852 : 0x3e3b36, SURF.slab, 0.1).box(0, -0.16, 0, 0.74, 0.2, 0.5, 0, 0.8);
       M.ink(zone === 'gate' ? 0x2c2a30 : 0x24221f, SURF.plain, 0.04);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) M.box(sx * 0.44, 0.044, sz * 0.24, 0.05, 0.003, 0.05, R.range(-0.2, 0.2), 0.7);
+      lairSolid(h.id);   /* every place's, now, whichever of them hold one in this world: the count is the same in every world */
     }
     const mesh = M.mesh('haunts:' + zone); mesh.castShadow = false; group.add(mesh);
   }

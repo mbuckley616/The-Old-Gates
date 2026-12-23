@@ -30,7 +30,11 @@
 // It stands on its jump-in alone (`mimic`), in a cellar built for that jump and for nothing else: three chests under
 // a vault, two honest, and which is which rolled again each time the jump begins. The cellar is put up when the
 // mimic is made and taken down with it; it lies in the gate's zone, off to one side of the nave, and is reached no
-// other way. Where a mimic lives in the game is Michael's to say.
+// other way.
+// And since Session 3435 one may be met in the world (Michael, 23 Dec 2026, on "a rare chest in caves and dungeons":
+// "Agree with proposed locations"): game/mimics.js says where and in which worlds, and its row carries `wild`. Such a
+// one has no cellar. It is its own chest where it stands (`f.lair`, below), of the kind its hoard would make an honest
+// one, and when nobody is left to fight it is a chest again.
 import { G, say } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { strike, blast, targets } from '../game/combat.js';
@@ -39,6 +43,7 @@ import { Zones } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { buildChest } from '../world/chests.js';
 import { LOOT, gradeOf, chestKind } from '../game/loot.js';
+import { lairSolid } from '../game/mimics.js';   /* the one solid a place in the world has for the chest that may sit there (Session 3435) */
 import { Input } from '../core/input.js';
 import { S, flag, setFlag } from '../game/state.js';
 import { clamp, damp, dampAngle, smooth, sat, rng } from '../core/util.js';
@@ -340,7 +345,7 @@ function sleep(f) {
   const m = f.mm; for (const s of m.spits) dropSpit(s); m.spits.length = 0;
   Object.assign(m, { asleep: true, p2: false, hold: null, reelT: -9, stuckT: -9, hopT: 0, hopU: -1, spitT: -9, crushT: -9, chain: 0, twice: false, last: null });
   f.zone = ASLEEP; f.sight = 0; f.rate = 1; f.height = MIMIC.height; if (G.boss === f) G.boss = null;
-  const c = boxOf(f); if (c) { c.g.visible = true; c.shut = true; if (c.solid.dead) c.solid = Zones[m.zone].box(c.x, c.z, 0.55, 0.36, c.yaw, (c.y || 0) - 1, (c.y || 0) + 0.6); if (SPOTS[c.i]) SPOTS[c.i].r = 2.1; }
+  const c = boxOf(f); if (c) { c.g.visible = true; c.shut = true; if (c.solid.dead) { if (m.wild) c.solid.dead = false; else c.solid = Zones.gate.box(c.x, c.z, 0.55, 0.36, c.yaw, -1, 0.6); } if (SPOTS[c.i]) SPOTS[c.i].r = 2.1; }
   const a = f.anim; a.size = 1; a.grow = 0; a.stand = 0; a.lid = 0; for (const [n] of LIMBS) f.rig.bones[n].scale.setScalar(0.001);
 }
 function letGo(f, broke) {
@@ -384,13 +389,12 @@ function doze(f, c, st, dt) {
    as the cellar's, a few degrees off the square of its place; it is solid as a chest is, and offered as one
    (game/play.js reads `f.lair`: where, and whether it is still shut). Nothing of the cellar is touched by it */
 const kindOf = (id) => { try { return chestKind(hoard(id)); } catch (e) { return 'bound'; } };
-/* `skew`: how far off the square of its place it sits. `lose`, `after`: with its mark this far off (or dead, or gone)
-   for this long, it gives the fight up */
-const WILD = { skew: 0.1, lose: 45, after: 4 };
+/* `lose`, `after`: with its mark this far off (or dead, or gone) for this long, it gives the fight up */
+const WILD = { lose: 45, after: 4 };
 function lairUp(f, o) {
-  const Z = Zones[o.zone], y = Z.groundAt(o.x, o.z, 1e9), d = disguise(f.mm.kind), yaw = o.yaw + WILD.skew;
+  const Z = Zones[o.zone], y = Z.groundAt(o.x, o.z, 1e9), d = disguise(f.mm.kind), yaw = o.yaw, solid = lairSolid(o.wild); solid.dead = false;
   d.g.position.set(o.x, y, o.z); d.g.rotation.y = yaw; d.g.visible = false; G.scene.add(d.g);
-  f.lair = { x: o.x, y, z: o.z, yaw, zone: o.zone, lostT: 0, g: d.g, lid: d.lid, shut: true, creakT: 4, solid: Z.box(o.x, o.z, 0.55, 0.36, yaw, y - 1, y + 0.6), open() { if (f.mm.asleep && !f.dead) wake(f, true); } };
+  f.lair = { x: o.x, y, z: o.z, yaw, zone: o.zone, lostT: 0, g: d.g, lid: d.lid, shut: true, creakT: 4, solid, open() { if (f.mm.asleep && !f.dead) wake(f, true); } };
 }
 function lairDown(f) {
   const c = f.lair; if (!c) return; f.lair = null;
