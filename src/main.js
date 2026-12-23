@@ -33,6 +33,7 @@ import { Lifts } from './game/lifts.js';
 import { Haunt } from './world/shrine.js';
 import { spawnFoes } from './actors/foes.js';
 import { BarrowNight } from './world/barrow.js';
+import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line of its own */
 import './dev.js';
 import { Perf } from './perf.js';
 
@@ -96,6 +97,7 @@ async function boot() {
   // what is underfoot, for the sound of a step
   G.surfaceAt = (x, z) => {
     if (!isOpen(G.zone)) return 'step_stone';
+    if (G.under) return 'step_stone';   /* under rock (world/under.js; Session 3404): the land's own masks are those of the turf overhead */
     const Z = Zones[G.zone];
     /* in a room, anything above its flags is timber: the inn's stair and its landing. The flags lie 0.42 m over the
        ground the house stands on, and the first tread 0.19 over them (Session 3237) */
@@ -181,7 +183,9 @@ async function boot() {
     G.life.update(dt, camera, G.started ? p : null, G.zone === 'vale' && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
     if (run) Haunt.update(G.sky.hour, spawnFoes);   /* the shrine's Wraiths, by the hour (world/shrine.js) */
+    if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
     if (run) BarrowNight.update(G.sky.hour, spawnFoes);   /* the barrow's Wraiths, by the hour (world/barrow.js) */
+    if (G.zone === 'vale') G.builtOf.vale.stones.update(G.t, run ? p : null, G.fx);   /* the sinking stones, by the clock (world/stones.js) */
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);
@@ -191,7 +195,9 @@ async function boot() {
     Input.end();
   };
   const loop = (now) => {
-    const dt = Math.min((now - last) / 1000, 0.05), raw = now - last; last = now;
+    /* never less than nothing (Session 3393): the first frame's time can be from before `last` was read, by as long as the
+       game took to build, and a step of minus three seconds ran the clock back and left the wind's run at nine times full */
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05), raw = now - last; last = now;
     G.ms = G.ms ? G.ms * 0.95 + raw * 0.05 : raw;
     if (!G.manual) {
       G.step(dt);
