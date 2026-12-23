@@ -10,8 +10,9 @@
 // shoulder, ribs on one flank that the stone did not close over, and a pale light in those seams and nowhere else.
 //
 // The fight:
-//   - It begins as a statue on a plinth among four plain statues. Come within `GG.wake` metres or strike it and it
-//     wakes: the stone cracks, the wings open, and it goes up.
+//   - It begins as a carving of the building: a grotesque crouched on the shoulder of the court's north gate, over
+//     the row of the gods and never one of them (Session 3424). Come within `GG.wake` metres of the middle of that
+//     row, where it sat until then, or strike it, and it wakes: the stone cracks, the wings open, and it goes up.
 //   - In the air it CIRCLES at `GG.alt` metres, out of a sword's reach. An arrow or a dart finds it there, and enough
 //     of them break its footing in the air and bring it down in a heap.
 //   - The DIVE: it hangs, shrieks, and comes down a straight line set as it starts. Roll through it, run out from
@@ -417,59 +418,163 @@ export class GargAnim {
   }
 }
 
-// ---- the court: a paved floor on the hilltop, five plinths in a bow at its north side, two broken pillars to perch
-// on with a fallen drum beside each, and a row of columns behind. Made for the jump-in, shown only while the gargoyle is
+// ---- the court: a paved floor on the hilltop; the six gods on plinths in a bow at its north side, and a seventh plinth
+// with them that is bare (docs/lore_canon.md, 4.1 and 4.2: six have a statue and an icon each, and the Guest has neither);
+// behind them the court's north gate, an arch with one shoulder broken, and the gargoyle on the other shoulder of
+// it, where a builder sets a grotesque: a carving of the building, and never one of the gods (Michael, 23 Dec
+// 2026: "these statues I think are meant to represent the gods of this world ... the only vacant pedestal for the gods
+// should be the watcher"; Session 3424). Two broken pillars to perch on with a fallen drum beside each, and a row of
+// columns behind. Made for the jump-in, shown only while the gargoyle is
 const GREYS = [0x8e887a, 0x979081, 0x857f71, 0x9d9686, 0x7f7a6d];
-const STATUES = [[-8.4, -3.6, 0.5], [-4.3, -5.6, 0.22], [4.3, -5.6, -0.22], [8.4, -3.6, -0.5]];
+/* the seven places, west to east, and which god each is (`god`'s kinds): the Sea, the Sky, the Beasts; in the middle
+   the place that was made for a statue and has none, a head higher than the rest; then the Weaver, whose loom stands
+   on the side of the empty place, the Stone and the Hearth. The middle five stand where the court's five plinths stood
+   in Session 3410 and the middle one is as tall as it was, so what there is to shelter behind, and to shoot over, is
+   where it was (a Weaver two metres tall in the middle stopped an archer's arrows: the first try of this session).
+   The two at the ends are turned less than the bow would have them, so that neither stares at a pillar */
+const PLACES = [[-11.8, -1.4, 0.35, 0], [-8.4, -3.6, 0.5, 1], [-4.3, -5.6, 0.22, 2], [0, -6, 0, 6], [4.3, -5.6, -0.22, 3], [8.4, -3.6, -0.5, 4], [11.8, -1.4, -0.35, 5]];
 const PILLARS = [[-9.2, 2.2], [9.2, 1.2]];
 const COLUMNS = [[-9, -11.6, 4.6], [-3.2, -12.2, 2.3], [3.2, -12.2, 4.6], [9, -11.6, 3.4]];
+/* the north gate: its line, the height its arch springs from, the arch's two radii and half the wall's thickness; and
+   where the gargoyle sits on its west shoulder, from the middle plinth (its `home`, which is still the middle of the fight) */
+const ARCH = { z: -12.2, spring: 2.76, ri: 1.5, ro: 1.95, hz: 0.55, top: 4.98 };
+const SEAT = { x: -1.95, z: ARCH.z + 6, y: ARCH.top };
 let court = null;
-/* the court's four statues, each a carving of its own and each two metres or less: a hooded mourner with her hands
-   together; a soldier whose head and sword arm are gone; a hound sitting guard; and one of which only the feet, the
-   hem and the fallen head are left */
-function statue(B, x, y, z, yaw, kind) {
+/* a block of any six flat faces, by its eight corners in a box's order; each face turned outward */
+function hexa(M, v) {
+  const c = [0, 1, 2].map((k) => v.reduce((s, p) => s + p[k], 0) / 8);
+  for (const [a, b, d, e] of [[1, 0, 3, 2], [4, 5, 6, 7], [0, 4, 7, 3], [5, 1, 2, 6], [3, 7, 6, 2], [0, 1, 5, 4]]) {
+    const A = v[a], Bq = v[b], D = v[e], ux = Bq[0] - A[0], uy = Bq[1] - A[1], uz = Bq[2] - A[2], wx = D[0] - A[0], wy = D[1] - A[1], wz = D[2] - A[2];
+    const out = (uy * wz - uz * wy) * ((A[0] + v[d][0]) / 2 - c[0]) + (uz * wx - ux * wz) * ((A[1] + v[d][1]) / 2 - c[1]) + (ux * wy - uy * wx) * ((A[2] + v[d][2]) / 2 - c[2]);
+    if (out >= 0) M.quad(v[a], v[b], v[d], v[e]); else M.quad(v[a], v[e], v[d], v[b]);
+  }
+}
+/* a flat-faced piece of a statue (the dial's pointer): faces by their corners, each turned outward and shaded flat */
+function facet(B, faces, col, w) {
+  const all = faces.flat(), c = [0, 1, 2].map((k) => all.reduce((s, p) => s + p[k], 0) / all.length);
+  for (const f of faces) {
+    const m = [0, 1, 2].map((k) => f.reduce((s, p) => s + p[k], 0) / f.length), u = [0, 1, 2].map((k) => f[1][k] - f[0][k]), v = [0, 1, 2].map((k) => f[2][k] - f[0][k]);
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], flip = n[0] * (m[0] - c[0]) + n[1] * (m[1] - c[1]) + n[2] * (m[2] - c[2]) < 0;
+    const i = f.map((p) => B.vert(p[0], p[1], p[2], col, w));
+    for (let k = 1; k < i.length - 1; k++) if (flip) B.ind.push(i[0], i[k + 1], i[k]); else B.ind.push(i[0], i[k], i[k + 1]);
+  }
+}
+/* a squared block of a statue, its faces flat: by its centre, its half sizes and its turn */
+function block(B, c, h, col, w, yaw = 0) {
+  const cs = Math.cos(yaw), sn = Math.sin(yaw), v = []; for (let k = 0; k < 8; k++) { const x = (k & 1 ? 1 : -1) * h[0], y = (k & 2 ? 1 : -1) * h[1], z = (k & 4 ? 1 : -1) * h[2]; v.push([c[0] + x * cs + z * sn, c[1] + y, c[2] - x * sn + z * cs]); }
+  facet(B, [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]].map((f) => f.map((i) => v[i])), col, w);
+}
+/* the court's gods, each a carving of its own, about two metres, and each told from the others by the one thing it
+   holds or stands with: the Sea a hull in both arms; the Sky a sundial, and rays about the head; the Beasts
+   a wolf under her hand; the Weaver a loom and its shuttle; the Stone a gate, which he holds up; the Hearth a lamp. The
+   seventh is the plinth and no more: a socket cut in its top to take a statue's foot, and the boss that each of the
+   others carries on its face hacked away. Nothing is written on any of them. `ph`, `pw`: the plinth's height and half
+   its breadth, for the boss on its face */
+function god(B, x, y, z, yaw, kind, ph, pw) {
   const c = Math.cos(yaw), s = Math.sin(yaw), w = ['b', 1], up = { u: [1, 0, 0], v: [0, 0, 1], seg: 10 };
   const R = (p, r, col, r2) => ({ p, r, r2, w, c: col });
-  B.xf = (px, py, pz) => [x + px * c + pz * s, y + py, z - px * s + pz * c];
+  const xf = (px, py, pz) => [x + px * c + pz * s, y + py, z - px * s + pz * c]; B.xf = xf;
+  const shift = (ox, oz, k = 1) => { B.xf = (px, py, pz) => xf(ox + px * k, py * k, oz + pz * k); };
+  const E = (p, r, col, ws = 7, hs = 5) => B.ellipsoid(p, r, col, w, { ws, hs });
+  /* a robe in folds from the plinth to the shoulders */
+  const robe = (k = 1) => {
+    B.tube([[0, 0.4, 0.34, DARK], [0.5, 0.32, 0.27, STONE], [1.05, 0.25, 0.2, STONE], [1.42, 0.31, 0.2, LIGHT], [1.6, 0.3, 0.19, STONE], [1.7, 0.14, 0.13, DARK]].map(([py, ru, rv, col], i) => ({ p: [0, py, i > 2 ? -0.02 : 0], ru: ru * k, rv: rv * k, w, c: col })), up);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3, cx = Math.cos(a) * k, sz = Math.sin(a) * k; rod(B, [R([cx * 0.4, 0, sz * 0.34], 0.05, STONE), R([cx * 0.31, 0.55, sz * 0.26], 0.04, LIGHT), R([cx * 0.25, 1.05, sz * 0.2], 0.02, STONE)], 4); }
+    B.tube([{ p: [0, 1.02, 0], ru: 0.27 * k, rv: 0.22 * k, w, c: LIGHT }, { p: [0, 1.09, 0], ru: 0.265 * k, rv: 0.215 * k, w, c: DARK }], up);
+  };
+  /* a head and a face: a brow, a nose, two pits of eyes, a mouth */
+  const head = (hy = 1.89, hz = -0.05) => {
+    rod(B, [R([0, 1.64, -0.03], 0.08, STONE), R([0, 1.8, hz + 0.01], 0.065, LIGHT)], 6);
+    E([0, hy, hz], [0.125, 0.155, 0.14], LIGHT, 9, 7);
+    B.box([0, hy + 0.04, hz - 0.122], [0.085, 0.015, 0.022], STONE, w); B.box([0, hy - 0.015, hz - 0.14], [0.02, 0.045, 0.024], LIGHT, w); B.box([0, hy - 0.085, hz - 0.122], [0.04, 0.007, 0.012], DARK, w);
+    for (const sx of [1, -1]) E([0.05 * sx, hy + 0.012, hz - 0.122], [0.024, 0.014, 0.014], PIT, 5, 3);
+  };
+  const hair = (hy = 1.89, hz = -0.05, long = 0) => { E([0, hy + 0.035, hz + 0.04], [0.14, 0.15, 0.15], DARK, 9, 6); if (long) rod(B, [R([0, hy - 0.02, hz + 0.13], 0.11, DARK), R([0, hy - 0.2, hz + 0.16], 0.12, STONE), R([0, hy - 0.2 - long, hz + 0.14], 0.07, DARK)], 7); };
+  /* a hood, cut back in front so that the face shows under it */
+  const hood = () => B.tube([{ p: [0, 1.62, 0.0], ru: 0.23, rv: 0.2, rvF: 0.13, w, c: STONE }, { p: [0, 1.84, -0.03], ru: 0.19, rv: 0.2, rvF: 0.09, w, c: LIGHT }, { p: [0, 2.0, -0.04], ru: 0.165, rv: 0.19, rvF: 0.1, w, c: STONE }, { p: [0, 2.09, -0.04], ru: 0.05, rv: 0.07, w, c: STONE }], up);
+  const arm = (pts, r0 = 0.095) => { rod(B, pts.map((p, i) => R(p, r0 - i * 0.014, i % 2 ? LIGHT : STONE)), 6); E(pts[pts.length - 1], [0.058, 0.062, 0.058], LIGHT, 6, 4); };
   if (kind === 0) {
-    /* the robe, in folds to the plinth; the sleeves meeting at the breast; the hood forward over a face that is a hollow */
-    B.tube([{ p: [0, 0, 0], ru: 0.4, rv: 0.34, w, c: DARK }, { p: [0, 0.5, 0], ru: 0.32, rv: 0.27, w, c: STONE }, { p: [0, 1.05, 0], ru: 0.25, rv: 0.2, w, c: STONE }, { p: [0, 1.42, -0.02], ru: 0.31, rv: 0.2, w, c: LIGHT }, { p: [0, 1.6, -0.03], ru: 0.3, rv: 0.19, w, c: STONE }, { p: [0, 1.7, -0.04], ru: 0.15, rv: 0.14, w, c: DARK }], up);
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3, cx = Math.cos(a), sz = Math.sin(a); rod(B, [R([cx * 0.4, 0, sz * 0.34], 0.05, STONE), R([cx * 0.31, 0.55, sz * 0.26], 0.04, LIGHT), R([cx * 0.25, 1.05, sz * 0.2], 0.02, STONE)], 4); }
-    for (const sx of [1, -1]) { rod(B, [R([0.3 * sx, 1.56, -0.02], 0.1, STONE), R([0.33 * sx, 1.24, -0.1], 0.1, LIGHT), R([0.15 * sx, 1.14, -0.27], 0.085, STONE), R([0.03 * sx, 1.2, -0.3], 0.06, DARK)], 6); B.ellipsoid([0.035 * sx, 1.27, -0.31], [0.04, 0.08, 0.035], LIGHT, w, { ws: 5, hs: 4 }); }
-    B.tube([{ p: [0, 1.66, 0.0], ru: 0.21, rv: 0.2, w, c: STONE }, { p: [0, 1.86, -0.06], ru: 0.2, rv: 0.22, w, c: LIGHT }, { p: [0, 2.02, -0.1], ru: 0.15, rv: 0.19, w, c: STONE }, { p: [0, 2.1, -0.08], ru: 0.05, rv: 0.07, w, c: STONE }], up);
-    B.ellipsoid([0, 1.83, -0.24], [0.115, 0.15, 0.06], PIT, w, { ws: 7, hs: 5 }); B.ellipsoid([0, 1.79, -0.2], [0.085, 0.11, 0.05], DARK, w, { ws: 6, hs: 4 });
+    /* the Sea: bearded, the hem of the robe cut in waves, and a ship's hull held in both arms, stem and stern standing up */
+    robe(); head(); hair(1.89, -0.05, 0.25); E([0, 1.75, -0.16], [0.085, 0.12, 0.06], STONE, 7, 5);
+    for (let i = 0; i < 11; i++) { const a = (i / 11) * TAU; E([Math.cos(a) * 0.41, 0.1 + (i % 2) * 0.05, Math.sin(a) * 0.35], [0.1, 0.1, 0.06], i % 2 ? LIGHT : STONE, 6, 4); }
+    const hy = 1.17, hz = -0.37;
+    B.tube([[-0.68, 0.36, 0.02, 0.02], [-0.58, 0.17, 0.07, 0.05], [-0.34, 0.02, 0.15, 0.14], [0, -0.02, 0.17, 0.17], [0.34, 0.02, 0.15, 0.14], [0.58, 0.17, 0.07, 0.05], [0.68, 0.36, 0.02, 0.02]].map(([px, dy, ru, rv], i) => ({ p: [px, hy + dy, hz], ru, rv, w, c: i % 2 ? STONE : LIGHT })), { u: [0, 1, 0], v: [0, 0, 1], seg: 8 });
+    E([0, hy + 0.15, hz], [0.44, 0.035, 0.12], PIT, 9, 4);
+    for (const px of [-0.26, 0, 0.26]) B.box([px, hy + 0.165, hz], [0.025, 0.022, 0.135], LIGHT, w);
+    rod(B, [R([-0.58, hy + 0.1, hz], 0.022, DARK), R([0, hy - 0.2, hz], 0.03, DARK), R([0.58, hy + 0.1, hz], 0.022, DARK)], 4);
+    for (const sx of [1, -1]) {
+      rod(B, [R([0.62 * sx, hy + 0.28, hz], 0.04, STONE), R([0.7 * sx, hy + 0.5, hz], 0.035, LIGHT), R([0.66 * sx, hy + 0.68, hz], 0.03, STONE)], 5); E([0.63 * sx, hy + 0.72, hz], [0.055, 0.05, 0.045], LIGHT, 6, 4);
+      rod(B, [R([-0.5, hy + 0.06, hz - 0.15 * sx], 0.014, DARK), R([0, hy + 0.0, hz - 0.185 * sx], 0.016, DARK), R([0.5, hy + 0.06, hz - 0.15 * sx], 0.014, DARK)], 4); /* a strake */
+      arm([[0.3 * sx, 1.56, -0.02], [0.4 * sx, 1.24, -0.14], [0.3 * sx, 1.0, -0.36]]);
+    }
   } else if (kind === 1) {
-    /* legs under a skirt of plates, a belt, a breastplate with a ridge; the neck and the right arm are clean breaks */
-    for (const sx of [1, -1]) { rod(B, [R([0.14 * sx, 0, 0.02], 0.11, DARK), R([0.14 * sx, 0.34, -0.02], 0.1, STONE), R([0.15 * sx, 0.62, 0.0], 0.12, STONE)], 7); B.box([0.14 * sx, 0.05, -0.1], [0.09, 0.05, 0.15], STONE, w); B.ellipsoid([0.14 * sx, 0.5, -0.09], [0.08, 0.09, 0.06], LIGHT, w, { ws: 6, hs: 4 }); }
-    B.tube([{ p: [0, 0.56, 0], ru: 0.34, rv: 0.25, w, c: DARK }, { p: [0, 0.98, 0], ru: 0.26, rv: 0.2, w, c: STONE }], up);
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, cx = Math.cos(a), sz = Math.sin(a); B.box([cx * 0.31, 0.74, sz * 0.23], [0.075, 0.17, 0.02], i % 2 ? LIGHT : STONE, w, -a + Math.PI / 2); }
-    B.tube([{ p: [0, 0.96, 0], ru: 0.28, rv: 0.22, w, c: LIGHT }, { p: [0, 1.04, 0], ru: 0.28, rv: 0.22, w, c: DARK }], up);
-    B.tube([{ p: [0, 1.04, 0], ru: 0.25, rv: 0.2, w, c: STONE }, { p: [0, 1.3, -0.02], ru: 0.31, rv: 0.24, w, c: LIGHT }, { p: [0, 1.52, -0.02], ru: 0.36, rv: 0.24, w, c: STONE }, { p: [0, 1.62, 0], ru: 0.2, rv: 0.17, w, c: STONE }, { p: [0.02, 1.71, 0.01], ru: 0.1, rv: 0.1, w, c: STONE, capC: PALE }], up);
-    rod(B, [R([0, 1.56, -0.25], 0.03, LIGHT), R([0, 1.3, -0.27], 0.035, LIGHT), R([0, 1.08, -0.2], 0.02, STONE)], 4);
-    B.ellipsoid([0.4, 1.56, 0], [0.17, 0.13, 0.17], LIGHT, w, { ws: 8, hs: 5 }); B.ellipsoid([-0.4, 1.56, 0], [0.17, 0.13, 0.17], LIGHT, w, { ws: 8, hs: 5 });
-    rod(B, [R([0.43, 1.5, 0], 0.09, STONE), R([0.47, 1.2, 0.02], 0.085, STONE), R([0.44, 0.94, -0.1], 0.07, DARK), R([0.4, 0.84, -0.16], 0.075, LIGHT)], 6); /* the shield arm, whole, its fist at the hip */
-    rod(B, [R([-0.43, 1.5, 0], 0.09, STONE), { p: [-0.5, 1.3, 0.0], r: 0.085, w, c: STONE, capC: PALE }], 6); /* the sword arm, gone at the elbow */
-    B.tube([{ p: [0.5, 1.1, -0.2], ru: 0.02, rv: 0.3, w, c: DARK }, { p: [0.55, 1.1, -0.2], ru: 0.02, rv: 0.3, w, c: LIGHT }].map((q) => ({ ...q, ru: 0.3 })), { u: [0, 1, 0], v: [0, 0, 1], seg: 10 }); B.ellipsoid([0.57, 1.1, -0.2], [0.04, 0.07, 0.07], STONE, w, { ws: 6, hs: 4 }); /* a round shield, edge on to the court */
+    /* the Sky: rays stand round the head, and both hands hold the sundial up, tilted to the light */
+    robe(); head(1.9, -0.03); hair(1.9, -0.03);
+    for (let i = 0; i < 9; i++) { const a = (-0.04 + (i / 8) * 1.08) * Math.PI; spike(B, [Math.cos(a) * 0.12, 1.97 + Math.sin(a) * 0.1, 0.03], [Math.cos(a) * 0.36, 1.97 + Math.sin(a) * 0.36, 0.07], 0.03, w, STONE, LIGHT); }
+    arm([[-0.3, 1.56, -0.02], [-0.42, 1.3, -0.14], [-0.3, 1.2, -0.36]]); arm([[0.3, 1.56, -0.02], [0.42, 1.3, -0.14], [0.3, 1.2, -0.36]]);
+    const D = [0.02, 1.3, -0.4], t = 0.87, n = [0, Math.cos(t), -Math.sin(t)], v = [0, Math.sin(t), Math.cos(t)], at = (a, b, e) => [D[0] + a, D[1] + n[1] * e + v[1] * b, D[2] + n[2] * e + v[2] * b];
+    B.tube([{ p: at(0, 0, -0.03), ru: 0.31, rv: 0.31, w, c: STONE }, { p: at(0, 0, 0.02), ru: 0.31, rv: 0.31, w, c: LIGHT, capC: PALE }], { u: [1, 0, 0], v, seg: 16 });
+    B.tube([{ p: at(0, 0, 0.02), ru: 0.31, rv: 0.31, w, c: LIGHT }, { p: at(0, 0, 0.045), ru: 0.29, rv: 0.29, w, c: STONE }, { p: at(0, 0, 0.02), ru: 0.26, rv: 0.26, w, c: PALE }], { u: [1, 0, 0], v, seg: 16, cap: false }); /* a rim */
+    for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 3.6; rod(B, [R(at(Math.sin(a) * 0.05, Math.cos(a) * 0.05, 0.026), 0.008, DARK), R(at(Math.sin(a) * 0.25, Math.cos(a) * 0.25, 0.026), 0.008, DARK)], 4); }
+    { const hx = 0.016, P0 = at(0, -0.04, 0.02), P1 = at(0, 0.27, 0.02), P2 = at(0, 0.27, 0.27), L = (p) => [p[0] - hx, p[1], p[2]], Rr = (p) => [p[0] + hx, p[1], p[2]];
+      facet(B, [[L(P0), L(P1), L(P2)], [Rr(P0), Rr(P1), Rr(P2)], [L(P0), Rr(P0), Rr(P2), L(P2)], [L(P1), Rr(P1), Rr(P2), L(P2)]], DARK, w); }
   } else if (kind === 2) {
-    /* a hound sitting: haunches, a deep chest on straight forelegs, a thick neck and a long blunt head, ears up */
+    /* the Beasts: a woman, her hair in a braid over one shoulder, and a wolf sitting against her with her hand on its head */
+    shift(0.21, 0.02, 0.97); robe(0.95); head(); hair();
+    rod(B, [R([0.1, 1.86, 0.06], 0.06, DARK), R([0.2, 1.62, -0.08], 0.055, STONE), R([0.17, 1.36, -0.2], 0.05, DARK), R([0.15, 1.14, -0.21], 0.03, STONE)], 5);
+    arm([[-0.28, 1.56, -0.02], [-0.46, 1.36, -0.14], [-0.64, 1.27, -0.36]]); arm([[0.28, 1.56, -0.02], [0.36, 1.2, -0.06], [0.33, 0.9, -0.1]]);
+    shift(-0.42, -0.1, 0.7);
     B.ellipsoid([0, 0.36, 0.26], [0.36, 0.36, 0.4], STONE, w, { ws: 10, hs: 7 });
     for (const sx of [1, -1]) { B.ellipsoid([0.27 * sx, 0.3, 0.14], [0.16, 0.3, 0.3], LIGHT, w, { ws: 8, hs: 6 }); B.box([0.29 * sx, 0.06, -0.12], [0.085, 0.06, 0.17], STONE, w);
       rod(B, [R([0.16 * sx, 1.0, -0.2], 0.105, STONE), R([0.17 * sx, 0.55, -0.3], 0.075, LIGHT), R([0.17 * sx, 0.1, -0.33], 0.07, STONE)], 7); B.box([0.17 * sx, 0.05, -0.4], [0.08, 0.05, 0.12], LIGHT, w);
-      B.tube([{ p: [0.1 * sx, 1.66, -0.33], ru: 0.06, rv: 0.03, w, c: STONE }, { p: [0.14 * sx, 1.8, -0.3], ru: 0.045, rv: 0.02, w, c: LIGHT }, { p: [0.16 * sx, 1.93, -0.27], ru: 0.004, rv: 0.004, w, c: DARK }], { u: [1, 0, 0], v: [0, 0, 1], seg: 5 });
+      B.tube([{ p: [0.1 * sx, 1.66, -0.33], ru: 0.075, rv: 0.035, w, c: STONE }, { p: [0.15 * sx, 1.84, -0.3], ru: 0.055, rv: 0.022, w, c: LIGHT }, { p: [0.18 * sx, 2.02, -0.27], ru: 0.004, rv: 0.004, w, c: DARK }], { u: [1, 0, 0], v: [0, 0, 1], seg: 5 });
       B.ellipsoid([0.085 * sx, 1.6, -0.56], [0.03, 0.022, 0.02], PIT, w, { ws: 5, hs: 3 }); }
-    B.tube([{ p: [0, 0.45, 0.12], ru: 0.3, rv: 0.3, w, c: DARK }, { p: [0, 0.85, -0.08], ru: 0.3, rv: 0.29, w, c: STONE }, { p: [0, 1.15, -0.2], ru: 0.26, rv: 0.25, w, c: LIGHT }, { p: [0, 1.38, -0.28], ru: 0.17, rv: 0.19, w, c: STONE }, { p: [0, 1.56, -0.36], ru: 0.15, rv: 0.17, w, c: STONE }], up);
-    for (let i = 0; i < 5; i++) spike(B, [0, 0.95 + i * 0.14, -0.02 - i * 0.045], [0, 1.02 + i * 0.14, 0.1 - i * 0.045], 0.05, w, DARK, STONE); /* a mane cut in tufts */
-    B.tube([{ p: [0, 1.58, -0.26], ru: 0.16, rv: 0.15, w, c: STONE }, { p: [0, 1.6, -0.42], ru: 0.17, rv: 0.14, w, c: LIGHT }, { p: [0, 1.55, -0.58], ru: 0.11, rv: 0.1, w, c: STONE }, { p: [0, 1.52, -0.76], ru: 0.085, rv: 0.075, w, c: STONE }, { p: [0, 1.51, -0.82], ru: 0.05, rv: 0.045, w, c: DARK }], { u: [1, 0, 0], v: [0, 1, 0], seg: 9 });
-    B.box([0, 1.64, -0.53], [0.13, 0.025, 0.04], DARK, w); B.box([0, 1.455, -0.66], [0.07, 0.012, 0.13], PIT, w);
-    rod(B, [R([0, 0.2, 0.62], 0.07, STONE), R([0.3, 0.1, 0.6], 0.06, LIGHT), R([0.44, 0.08, 0.3], 0.045, STONE), R([0.42, 0.07, 0.0], 0.02, DARK)], 6); /* the tail laid round a haunch */
+    B.tube([{ p: [0, 0.45, 0.12], ru: 0.3, rv: 0.3, w, c: DARK }, { p: [0, 0.85, -0.08], ru: 0.3, rv: 0.29, w, c: STONE }, { p: [0, 1.15, -0.2], ru: 0.28, rv: 0.27, w, c: LIGHT }, { p: [0, 1.38, -0.28], ru: 0.2, rv: 0.21, w, c: STONE }, { p: [0, 1.56, -0.36], ru: 0.15, rv: 0.17, w, c: STONE }], up);
+    for (let i = 0; i < 5; i++) spike(B, [0, 0.95 + i * 0.14, -0.02 - i * 0.045], [0, 1.04 + i * 0.14, 0.14 - i * 0.045], 0.07, w, DARK, STONE); /* a ruff cut in tufts */
+    B.tube([{ p: [0, 1.58, -0.26], ru: 0.16, rv: 0.15, w, c: STONE }, { p: [0, 1.6, -0.42], ru: 0.17, rv: 0.14, w, c: LIGHT }, { p: [0, 1.55, -0.58], ru: 0.1, rv: 0.09, w, c: STONE }, { p: [0, 1.52, -0.82], ru: 0.07, rv: 0.065, w, c: STONE }, { p: [0, 1.51, -0.9], ru: 0.045, rv: 0.04, w, c: DARK }], { u: [1, 0, 0], v: [0, 1, 0], seg: 9 });
+    B.box([0, 1.64, -0.53], [0.13, 0.025, 0.04], DARK, w); B.box([0, 1.455, -0.7], [0.06, 0.012, 0.15], PIT, w);
+    rod(B, [R([0, 0.2, 0.62], 0.1, STONE), R([0.3, 0.12, 0.6], 0.11, LIGHT), R([0.46, 0.1, 0.3], 0.09, STONE), R([0.44, 0.08, 0.0], 0.03, DARK)], 6); /* a brush laid round a haunch */
+  } else if (kind === 3) {
+    /* the Weaver: veiled; an upright loom at one side with the cloth begun on it, and in the other hand the shuttle, its thread run to the cloth */
+    shift(-0.26, 0, 1.0); robe(); head(); hood(); B.xf = xf;
+    for (const px of [0.26, 0.72]) { rod(B, [R([px, 0, -0.1], 0.04, STONE), R([px, 1.62, -0.1], 0.035, LIGHT)], 5); E([px, 1.66, -0.1], [0.05, 0.05, 0.05], STONE, 6, 4); }
+    rod(B, [R([0.18, 1.5, -0.1], 0.04, LIGHT), R([0.8, 1.5, -0.1], 0.04, LIGHT)], 6); rod(B, [R([0.2, 0.32, -0.1], 0.05, STONE), R([0.78, 0.32, -0.1], 0.05, STONE)], 6);
+    for (let i = 0; i < 8; i++) { const px = 0.31 + i * 0.051; rod(B, [R([px, 0.34, -0.1], 0.009, PALE), R([px, 1.5, -0.1], 0.009, LIGHT)], 4); if (i < 7) E([px + 0.025, 0.2 + (i % 2) * 0.03, -0.1], [0.022, 0.04, 0.022], DARK, 5, 3); }
+    block(B, [0.49, 0.6, -0.1], [0.2, 0.25, 0.014], PALE, w); for (let i = 0; i < 4; i++) B.box([0.49, 0.42 + i * 0.12, -0.1], [0.205, 0.012, 0.02], STONE, w);
+    arm([[0.04, 1.56, -0.02], [0.26, 1.42, -0.14], [0.46, 1.26, -0.15]]); arm([[-0.56, 1.56, -0.02], [-0.66, 1.28, -0.14], [-0.5, 1.12, -0.36]]);
+    B.tube([[-0.76, 0.005, 0.005], [-0.65, 0.05, 0.035], [-0.5, 0.065, 0.045], [-0.35, 0.05, 0.035], [-0.24, 0.005, 0.005]].map(([px, ru, rv], i) => ({ p: [px, 1.13, -0.41], ru, rv, w, c: i % 2 ? LIGHT : STONE })), { u: [0, 1, 0], v: [0, 0, 1], seg: 8 });
+    B.box([-0.5, 1.13, -0.452], [0.09, 0.028, 0.008], PIT, w); E([-0.5, 1.13, -0.45], [0.06, 0.02, 0.012], PALE, 6, 3);
+    rod(B, [R([-0.24, 1.13, -0.41], 0.008, PALE), R([0.06, 0.98, -0.3], 0.008, PALE), R([0.3, 0.86, -0.12], 0.008, PALE)], 4);
+  } else if (kind === 4) {
+    /* the Stone: bald and bearded, in a gate of two posts and a lintel, and bearing the lintel up on both hands */
+    for (const sx of [1, -1]) { block(B, [0.6 * sx, 0.36, 0.05], [0.15, 0.355, 0.18], STONE, w); block(B, [0.6 * sx, 1.08, 0.05], [0.135, 0.355, 0.165], LIGHT, w, 0.06 * sx); block(B, [0.6 * sx, 1.8, 0.05], [0.145, 0.355, 0.175], STONE, w, -0.03 * sx); }
+    block(B, [0, 2.31, 0.05], [0.84, 0.15, 0.21], LIGHT, w); block(B, [0.02, 2.52, 0.05], [0.5, 0.06, 0.16], STONE, w, 0.03);
+    shift(0, -0.03, 0.98); robe(1.06); head(); E([0, 1.76, -0.15], [0.1, 0.13, 0.07], STONE, 7, 5); E([0, 1.93, 0.02], [0.128, 0.13, 0.14], STONE, 8, 5);
+    for (const sx of [1, -1]) arm([[0.31 * sx, 1.56, -0.02], [0.48 * sx, 1.82, -0.02], [0.4 * sx, 2.14, 0.0]], 0.105);
+  } else if (kind === 5) {
+    /* the Hearth: hooded, a purse at the belt, and a lamp held out at arm's length with the other hand curved about it */
+    robe(); head(); hood(); E([0.2, 0.96, -0.2], [0.07, 0.09, 0.06], LIGHT, 6, 4); rod(B, [R([0.2, 1.06, -0.2], 0.012, DARK), R([0.2, 1.0, -0.21], 0.03, DARK)], 4);
+    arm([[-0.3, 1.56, -0.02], [-0.56, 1.42, -0.1], [-0.72, 1.62, -0.26]], 0.1); arm([[0.3, 1.56, -0.02], [0.38, 1.26, -0.12], [0.12, 1.3, -0.27]]);
+    const lx = -0.72, lz = -0.26, ly = 0.94;
+    rod(B, [R([lx, 1.6, lz], 0.022, DARK), R([lx, ly + 0.56, lz], 0.022, DARK)], 5); E([lx, ly + 0.57, lz], [0.045, 0.045, 0.045], STONE, 6, 4);
+    B.tube([{ p: [lx, ly + 0.56, lz], ru: 0.04, rv: 0.04, w, c: STONE }, { p: [lx, ly + 0.4, lz], ru: 0.25, rv: 0.25, w, c: LIGHT }, { p: [lx, ly + 0.36, lz], ru: 0.25, rv: 0.25, w, c: DARK }], { u: [0.707, 0, 0.707], v: [-0.707, 0, 0.707], seg: 4 });
+    block(B, [lx, ly + 0.18, lz], [0.15, 0.18, 0.15], STONE, w); block(B, [lx, ly - 0.03, lz], [0.185, 0.035, 0.185], LIGHT, w);
+    /* a window in each face, and the flame standing in it */
+    for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { block(B, [lx + ax * 0.146, ly + 0.18, lz + az * 0.146], [az ? 0.095 : 0.008, 0.13, ax ? 0.095 : 0.008], PIT, w); rod(B, [R([lx + ax * 0.155, ly + 0.07, lz + az * 0.155], 0.04, PALE), R([lx + ax * 0.155, ly + 0.17, lz + az * 0.155], 0.045, PALE), R([lx + ax * 0.155, ly + 0.29, lz + az * 0.155], 0.005, PALE)], 5); }
   } else {
-    /* what is left: two feet and a hem, broken off rough; the head lying where it fell, face up; chips */
-    B.tube([{ p: [0, 0, 0], ru: 0.4, rv: 0.34, w, c: DARK }, { p: [0, 0.3, 0], ru: 0.35, rv: 0.3, w, c: STONE }, { p: [0.06, 0.5, 0.02], ru: 0.3, rv: 0.22, w, c: LIGHT, capC: PALE }, { p: [-0.08, 0.66, 0.04], ru: 0.14, rv: 0.12, w, c: STONE, capC: PALE }], up);
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3, cx = Math.cos(a), sz = Math.sin(a); rod(B, [R([cx * 0.4, 0, sz * 0.34], 0.05, STONE), R([cx * 0.33, 0.42, sz * 0.27], 0.03, LIGHT)], 4); }
-    for (const sx of [1, -1]) B.box([0.14 * sx, 0.04, -0.36], [0.08, 0.04, 0.1], LIGHT, w);
-    B.ellipsoid([0.5, 0.17, -0.34], [0.17, 0.17, 0.2], STONE, w, { ws: 8, hs: 6 }); B.ellipsoid([0.5, 0.3, -0.38], [0.1, 0.05, 0.13], LIGHT, w, { ws: 6, hs: 4 }); B.box([0.5, 0.345, -0.4], [0.02, 0.02, 0.06], STONE, w);
-    for (const sx of [1, -1]) B.ellipsoid([0.5 + 0.05 * sx, 0.335, -0.33], [0.025, 0.012, 0.018], PIT, w, { ws: 5, hs: 3 });
-    B.box([-0.52, 0.06, 0.3], [0.1, 0.06, 0.08], LIGHT, w, 0.5); B.box([-0.42, 0.04, -0.45], [0.06, 0.04, 0.05], STONE, w, 1.1); B.box([0.2, 0.035, 0.5], [0.05, 0.035, 0.07], PALE, w, 0.3);
+    /* the seventh: the socket a statue's foot was to stand in, and nothing in it */
+    B.box([0, 0.006, 0], [0.36, 0.01, 0.3], PIT, w); B.box([0, 0.012, 0], [0.3, 0.008, 0.24], DARK, w);
+    for (const sx of [1, -1]) E([0.2 * sx, 0.02, 0.02], [0.035, 0.012, 0.035], PIT, 6, 3);
+  }
+  B.xf = xf;
+  /* the boss on the plinth's face: whole under each of the six; under the seventh hacked back to a pit, the chisel's
+     marks pale round it and the chips at its foot */
+  const by = -ph * 0.5 + 0.02, bz = -pw;
+  if (kind < 6) B.tube([{ p: [0, by, bz + 0.01], ru: 0.22, rv: 0.22, w, c: STONE }, { p: [0, by, bz - 0.045], ru: 0.22, rv: 0.22, w, c: LIGHT }, { p: [0, by, bz - 0.065], ru: 0.15, rv: 0.15, w, c: LIGHT }], { u: [1, 0, 0], v: [0, 1, 0], seg: 12 });
+  else {
+    E([0, by, bz - 0.004], [0.23, 0.22, 0.02], PIT, 9, 5); E([0.03, by - 0.02, bz - 0.008], [0.15, 0.13, 0.02], DARK, 7, 4);
+    for (const [px, py, r, a] of [[-0.22, 0.12, 0.05, 0.5], [0.2, 0.17, 0.04, -0.7], [0.26, -0.08, 0.05, 0.3], [-0.16, -0.2, 0.045, -0.4], [0.06, -0.25, 0.035, 0.9], [-0.27, -0.04, 0.035, 0.2]]) B.box([px, by + py, bz - 0.006], [r, r * 0.35, 0.008], PALE, w, a * 0.2);
+    for (const [px, pz, r] of [[-0.2, -0.16, 0.05], [0.12, -0.24, 0.035], [0.3, -0.12, 0.04], [-0.02, -0.3, 0.025]]) B.box([px, -ph + 0.02, bz + pz], [r, 0.02, r * 0.8], PALE, w, px * 5);
   }
   B.xf = null;
 }
@@ -487,14 +592,32 @@ function buildCourt() {
   for (let k = 1; k <= 4; k++) { const y = top - k * 0.42, lz = HALF + k * 1.1 - 0.55; M.ink(col(), SURF.plaster, 0.16).box(0, y - 0.6, lz, 4.5, 0.6, 0.55); floor(0, lz, 4.5, 0.55, y); box(0, lz, 4.5, 0.55, -1e9, y - 0.02); }
   /* a plinth: a base, a die and a cap */
   const plinth = (lx, lz, h, yaw, w = 0.72) => { M.ink(col(), SURF.plaster, 0.18).box(lx, top + 0.12, lz, w + 0.14, 0.12, w + 0.14, yaw); M.ink(col(), SURF.plaster, 0.18).box(lx, top + h / 2 + 0.06, lz, w, h / 2 - 0.12, w, yaw); M.ink(col(), SURF.plaster, 0.18).box(lx, top + h - 0.1, lz, w + 0.1, 0.1, w + 0.1, yaw); };
-  plinth(0, -6, 1.5, 0, 0.85); box(0, -6, 0.95, 0.95, top, top + 1.5);
+  /* the seven places. What is solid of each is its plinth and the figure on it, as it was for the four statues of
+     Session 3410; the bare one is solid to its top and no higher, as the gargoyle's plinth was */
   const SB = new Builder([['b', null, 0, 0, 0]]);
-  STATUES.forEach(([lx, lz, yaw], i) => { plinth(lx, lz, 1.2, yaw); box(lx, lz, 0.82, 0.82, top, top + (i === 3 ? 1.9 : 3.3), yaw); statue(SB, cx + lx, top + 1.2, cz + lz, Math.PI + yaw, i); });
-  /* what is left of the fourth lies behind its plinth */
-  { const [lx, lz] = STATUES[3]; M.ink(col(), SURF.plaster, 0.2).log(lx + 1.5, top + 0.27, lz - 1.2, 0.27, 0.7, 8, 0.6); solid.push(Z.circle(cx + lx + 1.5, cz + lz - 1.2, 0.6, top, top + 0.55)); }
+  PLACES.forEach(([lx, lz, yaw, kind], i) => { const mid = i === 3, h = mid ? 1.5 : 1.2, w = mid ? 0.85 : 0.72; plinth(lx, lz, h, yaw, w); box(lx, lz, w + 0.1, w + 0.1, top, top + (kind === 6 ? h : kind === 4 ? h + 2.6 : h + 2.1), yaw); god(SB, cx + lx, top + h, cz + lz, Math.PI + yaw, kind, h, w + 0.1); });
   /* the colonnade behind: drums, a capital on the two that still stand whole, and a fallen drum or two */
   COLUMNS.forEach(([lx, lz, h]) => { let y = top; M.ink(col(), SURF.plaster, 0.18).box(lx, y + 0.12, lz, 0.75, 0.12, 0.75); y += 0.24; while (y < top + h - 0.01) { const d = Math.min(0.9, top + h - y); M.ink(col(), SURF.plaster, 0.2).drum(lx + R.range(-0.03, 0.03), y, lz + R.range(-0.03, 0.03), 0.52, 0.5, d, 12); y += d; } if (h > 4) M.ink(col(), SURF.plaster, 0.18).box(lx, y + 0.14, lz, 0.72, 0.14, 0.72); solid.push(Z.circle(cx + lx, cz + lz, 0.6, top, top + h + (h > 4 ? 0.28 : 0))); });
   M.ink(col(), SURF.plaster, 0.2).log(-5.6, top + 0.5, -10.2, 0.5, 0.45, 12, 0.4); solid.push(Z.circle(cx - 5.6, cz - 10.2, 0.7, top, top + 1));
+  /* the north gate, between the colonnade's two middle columns: two piers, a round arch and the wall over it to a
+     coping, whole but for the east shoulder, where the top courses are down. The gargoyle's seat is the west shoulder */
+  { const A = ARCH, az = A.z, y0 = top + A.spring, stone = () => M.ink(col(), SURF.plaster, 0.2);
+    for (const sx of [-1, 1]) {
+      stone().box(2.1 * sx, top + 0.14, az, 0.7, 0.14, 0.68);
+      for (let y = 0.28; y < A.spring - 0.2; y += 0.46) stone().box(2.1 * sx + R.range(-0.02, 0.02), top + y + 0.23, az, 0.6, 0.23, A.hz + R.range(-0.015, 0.015));
+      stone().box(2.08 * sx, y0 - 0.08, az, 0.7, 0.08, A.hz + 0.1);
+    }
+    const N = 13, dth = Math.PI / N, P = (r, th, sz) => [r * Math.cos(th), y0 + r * Math.sin(th), az + sz * (A.hz - 0.02)];
+    for (let i = 0; i < N; i++) { const a = Math.PI - i * dth - 0.005, b = Math.PI - (i + 1) * dth + 0.005, key = i === 6, ro = A.ro + (key ? 0.1 : i % 2 ? 0.03 : 0), ri = A.ri - (key ? 0.05 : 0);
+      stone(); hexa(M, [P(ri, a, -1), P(ro, a, -1), P(ro, b, -1), P(ri, b, -1), P(ri, a, 1), P(ro, a, 1), P(ro, b, 1), P(ri, b, 1)]); }
+    /* the courses beside and over the arch; on the east side each stops shorter than the one under it */
+    const EAST = [2.7, 2.7, 2.55, 2.0, 1.35];
+    for (let k = 0; k < 5; k++) { const m = k * 0.4 + 0.2, y = top + A.spring + m, xe = Math.sqrt(Math.max(0, A.ro * A.ro - m * m));
+      for (const [x0, x1] of [[-2.7, -xe], [xe, EAST[k]]]) { const hx = (x1 - x0) / 2; if (hx > 0.05) stone().box(x0 + hx + R.range(-0.015, 0.015), y, az, hx, 0.2, A.hz - 0.03); } }
+    stone().box(-0.7, top + A.top - 0.11, az, 2.17, 0.11, 0.7); stone().box(-0.7, top + A.top - 0.27, az, 2.08, 0.05, 0.62);
+    stone().box(2.5, top + 0.2, az + 1.0, 0.3, 0.2, 0.42, 0.5); stone().box(1.5, top + 0.16, az - 1.1, 0.34, 0.16, 0.26, -0.3); /* two of the stones that came down */
+    box(-2.1, az, 0.7, 0.68, top, top + A.top); box(2.1, az, 0.7, 0.68, top, top + 4.2); box(0, az, 1.45, 0.62, top + 3.55, top + A.top);
+    box(2.5, az + 1.0, 0.36, 0.36, top, top + 0.4, 0.5); box(1.5, az - 1.1, 0.34, 0.3, top, top + 0.32, -0.3); }
   const group = new THREE.Group(); group.add(M.mesh('gargoyle-court'));
   const sg = SB.geometry(); weather(sg, 7); const st = new THREE.Mesh(sg, bodyMaterial()); st.castShadow = true; st.receiveShadow = true; group.add(st);
   /* the two pillars it mends on. Each is a mesh of its own, whole and fallen, and its own solid things: a pillar that
@@ -532,7 +655,7 @@ function breakPillar(P) { P.dead = true; P.whole.visible = false; P.fallen.visib
 
 // ---- its mind
 const ground = (f, x, z) => Zones[f.zone].groundAt(x, z, 1e9);
-/* a point no further than r from its plinth */
+/* a point no further than r from the middle plinth */
 function within(f, x, z, r, out) { const dx = x - f.home.x, dz = z - f.home.z, l = Math.hypot(dx, dz), k = l > r ? r / l : 1; out.x = f.home.x + dx * k; out.z = f.home.z + dz * k; return out; }
 /* on the wing toward a point: its pace, and its heading turned to the way it goes */
 function wing(f, x, y, z, sp, dt, k = 3) {
@@ -541,6 +664,10 @@ function wing(f, x, y, z, sp, dt, k = 3) {
   if (Math.hypot(f.vel.x, f.vel.z) > 1.2) f.yaw = dampAngle(f.yaw, Math.atan2(-f.vel.x, -f.vel.z), 5, dt);
   return l;
 }
+/* where it sleeps: on the gate's shoulder (`SEAT`), off the middle of the fight, which is still its `home` */
+const seat = (f, out) => out.set(f.home.x + SEAT.x, (court ? court.top : GARG_AT.y) + SEAT.y, f.home.z + SEAT.z);
+/* its footing gone while it is still on the gate: it comes down before the wall, never inside it */
+const offSeat = (f) => { const q = seat(f, _b); if (Math.hypot(f.pos.x - q.x, f.pos.z - q.z) < 1.2 && f.pos.y > q.y - 1.5) f.pos.z += 1.7; };
 const roll = (f) => rng('gg:' + f.id + ':' + (++f.gg.n) + ':' + S.w.day);
 const still = (f, dt, k = 9) => { f.vel.x = damp(f.vel.x, 0, k, dt); f.vel.y = damp(f.vel.y, 0, k, dt); f.vel.z = damp(f.vel.z, 0, k, dt); };
 const begin = (f, mv) => { const a = f.startMove(mv); a.rate = 1; a.did = false; return a; };
@@ -552,7 +679,7 @@ function land(f, spent, drop) {
   G.fx?.dust(f.pos, drop ? 30 : 14); say(drop ? 'boss_slam' : 'boss_step', f.pos, 1); const d = G.player ? f.dist(G.player) : 99; if (d < 22) G.cam?.shake((drop ? 0.6 : 0.35) * (1 - d / 22));
 }
 function tumble(f) {
-  const g = f.gg; if (g.state === 'perch') { g.perchCd = G.t + GG.perch.cd; /* off the pillar's top to its north side, where nothing stands, so that it does not come down inside it */ f.pos.z -= 1.7; }
+  const g = f.gg; if (g.state === 'perch') { g.perchCd = G.t + GG.perch.cd; /* off the pillar's top to its north side, where nothing stands, so that it does not come down inside it */ f.pos.z -= 1.7; } else offSeat(f);
   g.state = 'ground'; f.act = null; f.grounded = false; f.airT = 0; f.vel.y = 0; g.spentT = 0; g.leaveT = G.t + 6; g.blows = 0; g.wasDrop = false; g.pair = false;
 }
 const wantsPerch = (f) => { const g = f.gg; return f.hp < f.hpMax * GG.half && G.t >= g.perchCd && !!court && court.pillars.some((P) => !P.dead); };
@@ -563,14 +690,15 @@ function think(f, dt, tg, d) {
   f.armor = g.state === 'stone' ? GG.asleep : g.state === 'perch' && g.perchT >= GG.perch.turn ? 1 - GG.perch.take : g.state === 'ground' && (f.mode === 'stagger' || !f.grounded || G.t < g.spentT) ? 0 : GARGOYLE.armor;
   if (g.state === 'stone') {
     f.vel.set(0, 0, 0); f.yaw = f.home.yaw;
-    if (f.ai !== 'fight' && tg && d < GG.wake && Math.abs(tg.pos.y - p.y) < 4) f.aggro();
+    /* it wakes to one who comes as near the middle plinth as woke it when it sat there, and no nearer the gate than that */
+    if (f.ai !== 'fight' && tg && Math.hypot(tg.pos.x - f.home.x, tg.pos.z - f.home.z) < GG.wake && Math.abs(tg.pos.y - (p.y - SEAT.y + 1.5)) < 4) f.aggro();
     if (f.ai === 'fight') { g.state = 'wake'; g.st = 0; if (!G.boss) G.boss = f; G.fx?.dust(_a.set(p.x, p.y + 1, p.z), 18); }
     return true;
   }
   if (g.state === 'ground' && (f.mode === 'hurt' || f.mode === 'stagger' || !f.grounded)) { if (!f.grounded && f.mode !== 'stagger') still(f, dt, 2); return f.mode === 'move'; /* the fight's own rule has a struck body */ }
   /* its mark is gone, or has left the hill: home, and stone again */
   if (g.state !== 'home' && (!tg || Math.hypot(tg.pos.x - f.home.x, tg.pos.z - f.home.z) > GG.leash)) { g.state = 'home'; f.grounded = false; f.act = null; if (G.boss === f) G.boss = null; }
-  if (g.state === 'home') { const y = court ? court.top + 1.5 : ground(f, f.home.x, f.home.z); const l = wing(f, f.home.x, Math.hypot(p.x - f.home.x, p.z - f.home.z) > 1.5 ? y + 3 : y, f.home.z, 10, dt); if (l < 0.3) f.reset(); return true; }
+  if (g.state === 'home') { const q = seat(f, _a); const l = wing(f, q.x, Math.hypot(p.x - q.x, p.z - q.z) > 1.5 ? q.y + 3 : q.y, q.z, 10, dt); if (l < 0.3) f.reset(); return true; }
   if (!G.boss) G.boss = f;
   if (!g.phase2 && f.hp < f.hpMax * GG.half) { g.phase2 = true; say('gg_shriek', p, 1); G.cam?.shake(0.3); G.fx?.burst(f.anim.head(_a), SEAM, 40, 6, 0.1); }
   const a = f.act;
@@ -700,7 +828,7 @@ export function attachGargoyle(f, T) {
   if (!court) court = buildCourt(); court.show(true);
   f.gg = { state: 'stone', st: 0, n: 0, dir: T() < 0.5 ? 1 : -1, ang: 0, airT: 0, phase2: false, pair: false, perch: null, perchT: 0, perchCd: -9, knock: 0, seen: null, dropT: -9, spentT: -9, leaveT: 0, blows: 0, last: null, wasDrop: false, pullTo: null };
   f.rig = buildGargoyle(); f.anim = new GargAnim(f.rig, f, T); f.heavies = false; f.armor = GG.asleep;
-  const top = court.top + 1.5; f.pos.y = top; f.yaw = f.home.yaw;
+  seat(f, f.pos); f.yaw = f.home.yaw;
   /* a flyer keeps its own height: the land's rule is for a body on the ground, or one that is falling */
   const phys = Actor.prototype.physics.bind(f);
   f.physics = (dt) => {
@@ -722,7 +850,7 @@ export function attachGargoyle(f, T) {
   const stag = f.onStagger.bind(f); f.onStagger = (dur) => { const up = f.gg.state !== 'ground' || !f.grounded; if (f.gg.state !== 'ground') tumble(f); stag((dur || 2) + (up ? 0.6 : 0)); };
   const parried = f.onParried.bind(f); f.onParried = (by) => { const was = f.gg.state; parried(by); if (was === 'dive') f.onStagger(f.staggerDur); };
   f.onLand = (sp) => { if (sp > 3) { G.fx?.dust(f.pos, 22); say('boss_step', f.pos, 1); const d = G.player ? f.dist(G.player) : 99; if (d < 22) G.cam?.shake(0.4 * (1 - d / 22)); } };
-  const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const up = f.gg.state !== 'ground'; f.gg.state = 'ground'; if (up) { f.grounded = false; f.airT = 0; } f.armor = GARGOYLE.armor; die(from, kx, kz); if (up) { f.vel.x *= 0.3; f.vel.z *= 0.3; } };
-  const reset = f.reset.bind(f); f.reset = () => { reset(); const g = f.gg; Object.assign(g, { state: 'stone', st: 0, phase2: false, pair: false, perch: null, perchCd: -9, knock: 0, dropT: -9, spentT: -9, blows: 0, last: null, wasDrop: false }); f.pos.y = court.top + 1.5; f.grounded = true; f.armor = GG.asleep; court.mend(); if (G.boss === f) G.boss = null; };
+  const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const up = f.gg.state !== 'ground'; f.gg.state = 'ground'; if (up) { offSeat(f); f.grounded = false; f.airT = 0; } f.armor = GARGOYLE.armor; die(from, kx, kz); if (up) { f.vel.x *= 0.3; f.vel.z *= 0.3; } };
+  const reset = f.reset.bind(f); f.reset = () => { reset(); const g = f.gg; Object.assign(g, { state: 'stone', st: 0, phase2: false, pair: false, perch: null, perchCd: -9, knock: 0, dropT: -9, spentT: -9, blows: 0, last: null, wasDrop: false }); seat(f, f.pos); f.vel.set(0, 0, 0); f.grounded = true; f.armor = GG.asleep; court.mend(); if (G.boss === f) G.boss = null; };
   const dispose = f.dispose.bind(f); f.dispose = () => { court.show(false); f.rig.seams.geometry.dispose(); f.rig.seams.material.dispose(); dispose(); };
 }
