@@ -519,6 +519,28 @@ try {
   t.check('the packs that roam: nineteen in the vale on dry ground and none whose round crosses anything built, the west meadow’s wolves thirty metres off at rest in their jump, where the hour has them two hours on with nobody near, and the leader’s pelt on the ground when it falls',
     roam.packs === 19 && roam.bodies === 48 && roam.wet === 0 && roam.built === '' && roam.every === 0 && roam.near.every((d) => d >= 27 && d <= 34) && roam.idle && roam.moved < 1 && roam.far > 40 && roam.dead && roam.pelt && roam.errs === 0, JSON.stringify(roam));
 
+  /* the Duelists (Session 3423; actors/duelist.js): a kind met now and then. Nobody waits on the first day; a place's
+     roll for a day is the same whenever it is asked; no two of a region wait within sight on any of a thousand days; in
+     their jump one waits forty metres off on level dry ground and lets you pass; beaten, it leaves gold, a draught and
+     a piece of gear, the world remembers it by place and day, and it is not back that day but another is on a later one */
+  const duel = await page.evaluate(async () => {
+    const D = await import('/src/actors/duelist.js'), { S } = await import('/src/game/state.js'), { spawnFoes } = await import('/src/actors/foes.js'), was = G.noDraw;
+    const all = () => G.foes.filter((f) => String(f.id).startsWith('duel:')), o = { places: D.DUELS.vale.length + D.DUELS.deepwood.length, sight: 0, n: 0 };
+    for (let d = 1; d <= 1000; d++) for (const r in D.DUELS) { const w = D.DUELS[r].filter((q) => D.waits(q.id, d)); o.n += w.length; if (d === 1 && w.length) o.sight = -1; for (const a of w) for (const b of w) if (a !== b && Math.hypot(a.x - b.x, a.z - b.z) < D.DUELING.apart) o.sight++; }
+    o.same = JSON.stringify(D.duelRows('vale', 14)) === JSON.stringify(D.duelRows('vale', 14)) && JSON.stringify(D.duelRows('deepwood', 9)) === JSON.stringify(D.duelRows('deepwood', 9));
+    G.jump('duelist-road'); G.noDraw = true; G.run(60, 1 / 30);
+    const p = G.player, f = all()[0], day = S.w.day;
+    o.met = [all().length, f && f.id === 'duel:wayside:' + day, f && f.name, f && Math.round(f.dist(p)), !p.steep, f && f.ai, f && f.unique, f && f.pos.y > 0.5].join();
+    G.go(f.pos.x, f.pos.z - 38); G.run(90, 1 / 30); o.passed = f.ai;
+    f.hp = 0; f.onDie(p, 0, 0); G.run(8, 1 / 30);
+    const got = S.w.drops.filter((d) => d.k.startsWith('foe:' + f.id + ':')); o.left = [got.some((d) => d.id === 'gold'), got.some((d) => d.id === 'draught'), got.filter((d) => d.id !== 'gold' && d.id !== 'draught').length].join();
+    o.dead = S.w.dead['duel:wayside:' + day] === true; spawnFoes(); o.back = all().length;
+    S.w.day = D.duelDay('wayside', () => true, day + 1); spawnFoes(); o.later = all().some((q) => q.id === 'duel:wayside:' + S.w.day);
+    o.errs = G.errs.length; G.noDraw = was; return o;
+  });
+  t.check('the Duelists: eight places, nobody on the first day and never two in sight on a thousand, the same roll whenever it is asked; in their jump one waits forty metres off and lets you pass; beaten it leaves gold, a draught and one piece of gear, is not back that day, and another waits on a later one',
+    duel.places === 8 && duel.sight === 0 && duel.n > 1500 && duel.n < 3000 && duel.same && duel.met === '1,true,Duelist,40,true,idle,true,true' && duel.passed === 'idle' && duel.left === 'true,true,1' && duel.dead && duel.back === 0 && duel.later && duel.errs === 0, JSON.stringify(duel));
+
   /* the Deepwood's own (Session 3394): twelve, made only there; at four hours of the day nobody of them stands in water,
      on a face, inside a trunk or a rock, or within 60 m of where a traveller from the pass arrives; in their jump the
      wolves come on behind their alpha and have seen you inside half a minute; and the alpha gives up the tier's pelts */
