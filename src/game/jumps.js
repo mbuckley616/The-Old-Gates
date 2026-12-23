@@ -319,6 +319,12 @@ export const JUMPS = {
   dearg: { name: 'An Dearg, the river at a height', what: 'The Deepwood road where it comes down to An Dearg, the river that runs east across the upland 120 m up, peat-brown and knee deep, in a valley it has cut. Upstream it rises from the foot of the western mountains; downstream it goes in under the hills toward the vale. Nothing is built here yet: no bridge, no Droichead.', hour: 10.5, zone: 'deepwood',
     say: 'An Dearg. Hold jump to leap, hold it in the air to glide.',
     at: [-20, -185, -0.3], setup() { leaper(200); S.c.glide = true; } },
+  /* the broad water (Session 3386; backlog 1.14, his ask of 21 Dec for a river wide enough to have to swim): An Dearg's
+     south shore where it lies ninety metres across, facing the stack in it and the outlaws' camp on the far bank, with
+     the three powers */
+  mere: { name: 'The broad water', what: 'A new stretch of the Deepwood’s river (An Dearg), west of the road: for about 270 m it is ninety metres wide and too deep to wade, so you swim it or go round. Ahead, a rock stands out of the middle with a chest on top: nothing swims up it; charge the great jump, or glide. Beyond, on the far bank, three outlaws camp round a fire with a chest of their own. You have the magic sprint, the great jump and the glide.', hour: 9.5, zone: 'deepwood',
+    say: 'Swim across, or hold jump to leap for the rock. Hold jump in the air to glide. Hold sprint to swim harder.',
+    at: [-268, -122, 0], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   'scarp-falls': { name: 'The brook’s fall off the scarp', what: 'The Deepwood road’s brook, where it falls about 70 m off the scarp above Hearthwick into a pool, in a gorge it has cut. Behind the water, part way up the back wall, is a shelf with a chest on it: nothing walks up there. Glide down onto it from the rim, or charge the great jump from beside the pool.', hour: 10.5, zone: 'deepwood',
     say: 'The shelf behind the fall. Hold jump to leap, hold it in the air to glide.',
     at: [244, 8, 0.1], setup() { leaper(200); S.c.glide = true; } },
