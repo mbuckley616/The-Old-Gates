@@ -177,7 +177,16 @@ export class Player extends Actor {
   }
   /* the head has met something going up (Actor.physics, `ceilAt`): a knock is heard and felt, and the fall begins. A great
      leap's magicka is spent whatever it met, and it is still a leap coming down: steered, and unhurt by its own fall */
-  onBump(sp) { if (sp > HEAD.thud) { say('land', this.pos, clamp(sp / 20, 0.3, 1)); G.cam.shake(clamp(sp / 60, 0.08, 0.4)); } G.emit('bumped', this, sp); }
+  /* And at a leap's speed it hurts (Session 3374; his note of 22 Dec 2026: "hitting a ceiling / roof at high speed because of
+     the super jump should cause damage, almost like a reverse-fall damage"). It is the fall's own rule turned over: a
+     knock faster than FALL_FREE costs FALL_HURT of health for each metre a second over it, so a plain jump's never does
+     and a leap's does from about seven metres' worth of gathering. Unlike a fall it does not kill: it leaves
+     `HEAD.least` of health. Whether it should is put to him with this first build */
+  onBump(sp) {
+    if (sp > HEAD.thud) { say('land', this.pos, clamp(sp / 20, 0.3, 1)); G.cam.shake(clamp(sp / 60, 0.08, 0.4)); }
+    if (sp > FALL_FREE && !this.dead && this.hp > HEAD.least) { this.hp = Math.max(HEAD.least, this.hp - (sp - FALL_FREE) * FALL_HURT); G.cam.shake(0.5); G.emit('playerHurt'); say('hurt', this.pos); }
+    G.emit('bumped', this, sp);
+  }
   onLand(sp) {
     /* a great leap ends where it comes down, and takes no harm from its own fall (LEAP) */
     const soft = this.leaping; this.leaping = false; this.stilled = false;
@@ -394,8 +403,8 @@ export class Player extends Actor {
           a.stepped = true; const t = this.target || (a.aim && !a.aim.dead ? a.aim : this.assist(this.yaw));
           if (t) { a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
         }
-        /* a blow in the air (AIR): the fall's is held over the head until the ground is a blade's time off */
-        if (d.air === 'fall') { if (!a.down && (this.grounded || this.landsIn(d.hit[0] - d.fall))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; }
+        /* a blow in the air (AIR): it is held up until the ground is a blade's time off, and comes down as the feet do */
+        if (d.air) { if (!a.down && (this.grounded || this.landsIn(d.hit[0] - d.fall))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; /* and the leap's finds its mark as it flies, if it had none when it was begun */ if (d.air === 'leap' && !this.grounded && !(a.aim && !a.aim.dead)) a.aim = this.target || this.assist(this.yaw, AIR.leap.seek); }
         const vx = this.vel.x, vz = this.vel.z, t0 = a.t, alive = this.runMove(dt);
         /* and neither stops the body in the air: the fall's keeps the way it had, the leap's goes the way it faces */
         if (d.air && !this.grounded) { if (d.air === 'leap') { /* and no nearer the one it is thrown at than the weapon's own distance */ const t = a.aim && !a.aim.dead ? a.aim : null, c = t && this.dist(t) - t.radius < (h.near || 1.05) ? 0 : a.carry; this.vel.x = this.fx * c; this.vel.z = this.fz * c; } else { this.vel.x = vx; this.vel.z = vz; } }
