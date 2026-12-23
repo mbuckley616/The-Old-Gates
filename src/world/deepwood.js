@@ -12,6 +12,7 @@ import { Mesher, SURF } from './kit.js';
 import * as Pass from './pass.js';
 import { fallsMaterial } from './cascade.js';
 import { buildCave, caveHole, caveChest, caveWet } from './fallscave.js';
+import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
@@ -291,6 +292,7 @@ function build(g, zone) {
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
   const smokes = [];
   g.add(cascade(smokes));
+  FallsHint.build(g);   /* a dipper through the fall, and the noon sun in the cave's mouth (world/fallshint.js; Session 3404) */
   return { smokes, fires, chests: [...MERE_CHESTS, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
     { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, loot: [['ember', 2], ['draught', 2]], gold: 50 },

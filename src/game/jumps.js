@@ -10,6 +10,7 @@ import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
+import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { Opening, GLASS } from './opening.js';
@@ -385,9 +386,14 @@ export const JUMPS = {
     at: [255.5, -2.5, 0.35], setup() { leaper(200); S.c.glide = true; } },
   /* the cave behind the fall (Session 3387; his note of 22 Dec, "a cave behind the waterfall with a chest in it, because
      of course we should"): the same beach, nearer the brook, facing the fall square on: the mouth is behind the water */
-  'falls-cave': { name: 'The cave behind the scarp falls', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Behind the falling water, at the pool’s level, is the mouth of a cave. Swim straight through the fall and in: the floor comes up out of the water, the passage bends left, and a chest stands at the back.', hour: 10.5, zone: 'deepwood',
+  'falls-cave': { name: 'The cave behind the scarp falls', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Behind the falling water, at the pool’s level, is the mouth of a cave. Swim straight through the fall and in: the floor comes up out of the water, the passage bends left, and a chest stands at the back.', hour: 11.8 /* a quarter of an hour short of noon, when the sun is in the mouth (world/fallshint.js; Session 3404); it was 10.5 */, zone: 'deepwood',
     say: 'Swim through the waterfall. There is a cave behind it.',
     at: [252.6, -3.2, 0.105], setup() { leaper(200); S.c.glide = true; } },
+  /* the same cave from inside (Session 3404, for what is heard under rock): by the chest at the back, facing the way out.
+     `y` is the cave's own floor: the land here is the shelf, thirty metres overhead */
+  'falls-cave-in': { name: 'Inside the cave behind the scarp falls', what: 'Standing at the back of the cave behind the Deepwood’s waterfall, the chest behind you, facing the way out. Listen: the wind and the birds are gone, water drips, and the waterfall is a low rumble that grows as you walk out round the bend to the mouth. Swim out through the fall and the open air comes back.', hour: 10.5, zone: 'deepwood',
+    say: 'Sound on. Walk out round the bend, and through the waterfall.',
+    at: [caveChest().x + 2.6, caveChest().z + 0.05, -Math.PI / 2], y: CAVE.dry, setup() { leaper(200); S.c.glide = true; } },
   /* rising air (Session 3360; his answer of 8 Dec, "lift comes from the world"): on the farmland under the Deepwood's
      scarp, 32 m south of the middle of a column of it and facing its middle, with the glide alone and magicka for the climb and a flight after */
   lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp. Ahead, a slow whirl of pale air and leaves stands over a ring of leaning grass: rising air. A glider in it is carried up, as high as 25 m over the top of the scarp, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; at the top, glide north to the upland or to the shelf behind the waterfall.', hour: 10.5, zone: 'deepwood',

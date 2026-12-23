@@ -20,6 +20,7 @@ import { CRYPT, cryptRise } from '../world/crypt.js';
 import { Tutor } from './tutor.js';
 import { Drops, TIER } from './drops.js';
 import { liftHeard } from './lifts.js';
+import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
 import { KINDS, buildChest } from '../world/chests.js';
 import { FARMSTEAD } from '../world/farmstead.js';
 import { clamp, damp, lerp } from '../core/util.js';
@@ -368,6 +369,7 @@ export function startJump(j, setup) {
   newGame(j.make); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || S.w.zone || 'vale';
   apply();
   const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);
+  if (j.y !== undefined) p.pos.y = j.y;   /* a jump-in under the land (a cave): its own height, since `place` stands you on the land over it */
   fade.v = 1; fadeTo(0, 1.4); G.control = true; G.cinematic = false; Input.capture();
   after(0.9, () => G.emit('banner', j.name, j.say || 'A jump-in. Your own save is not touched.'));
   /* a jump that is a scene of its own (the opening) takes over from here */
@@ -517,6 +519,10 @@ export const Play = {
     const here = G.zone === 'vale' ? roomAt(p.pos.x, p.pos.z) : null;
     G.here = here ? here.id : null;
     if (G.sound && G.sound.ready) G.sound.indoors(here ? 1 : 0, here ? (G.built.doors.find((o) => o.id === here.id)?.open ?? 0) : 0);
+    /* and under rock (Session 3404; world/under.js): the place you stand in, if it is one, and how far in. Heard only */
+    const rock = G.started && !G.opening ? underAt(G.zone, p.pos.x, p.pos.y, p.pos.z) : null;
+    G.under = rock ? rock.id : null;
+    if (G.sound && G.sound.ready) G.sound.under(rock ? rock.kind : null, rock ? rock.k : 0, rock);
     mixT -= real;
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', out = isOpen(G.zone), night = U.uNight.value;
