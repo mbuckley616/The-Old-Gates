@@ -143,10 +143,19 @@ export const DUELS = {
    Nobody waits on the first day: a new character's first morning, and the day every jump-in opens on, are as they were.
    `far`: how far off the player must be for one to arrive or leave unseen when the day turns.
    `tier`: what the tier of its place does to its health and its blows (the vale's is the fight Michael called fair).
-   `purse`: its gold at tier 1, and what each tier over that adds */
-export const DUELING = { odds: 0.3, far: 150, tier: { 1: [1, 1], 2: [1.3, 1.2], 3: [1.6, 1.4] }, purse: [28, 40], more: 22 };
+   `purse`: its gold at tier 1, and what each tier over that adds.
+   `apart`: two places nearer than this never both hold one on a day (the bay's two shores face each other over open
+   water): the one listed later gives way */
+export const DUELING = { odds: 0.3, far: 150, apart: 450, tier: { 1: [1, 1], 2: [1.3, 1.2], 3: [1.6, 1.4] }, purse: [28, 40], more: 22 };
 /* whether one waits at a place on a day: one roll, keyed by the place and the day, the same for everyone who asks */
-export const waits = (place, day) => day > 1 && rng('duel:' + place + ':' + day).chance(DUELING.odds);
+const WHERE = {}; for (const r in DUELS) DUELS[r].forEach((q, i) => { WHERE[q.id] = { r, q, i }; });
+const rolled = (place, day) => day > 1 && rng('duel:' + place + ':' + day).chance(DUELING.odds);
+export function waits(place, day) {
+  if (!rolled(place, day)) return false;
+  const w = WHERE[place]; if (!w) return true;
+  for (const b of DUELS[w.r]) { if (b === w.q) break; if (Math.hypot(b.x - w.q.x, b.z - w.q.z) < DUELING.apart && waits(b.id, day)) return false; }
+  return true;
+}
 /* the first day from `from` on which one waits at a place, and `ok(day)` holds (a jump-in asks for a clear morning) */
 export function duelDay(place, ok = () => true, from = 2) { for (let d = from; d < from + 400; d++) if (waits(place, d) && ok(d)) return d; return from; }
 
@@ -160,17 +169,18 @@ export function duelDay(place, ok = () => true, from = 2) { for (let d = from; d
    No habit changes a wind-up, a reach or the rest between runs: every blow is read as the first one's is */
 const COATS = [
   { tunic: 0x23262b, surcoat: 0x1a1d24, sleeve: 0x1f232a, hood: 0x2e3238, cloak: 0x6a1a17, trim: 0x2a0b0a },   /* the first: dark coat, cloak of old blood */
-  { tunic: 0x2e2a22, surcoat: 0x3a3226, sleeve: 0x2e2a22, hood: 0x3a362c, cloak: 0x24402c, trim: 0x10200f },   /* brown coat, forest green */
-  { tunic: 0x1c2230, surcoat: 0x222c40, sleeve: 0x1c2230, hood: 0x2a3040, cloak: 0x8a8272, trim: 0x4a4438 },   /* blue coat, undyed wool */
-  { tunic: 0x2a2024, surcoat: 0x331c22, sleeve: 0x2a2024, hood: 0x30282a, cloak: 0x1c1c22, trim: 0x70582a },   /* wine coat, black cloak hemmed in brass */
-  { tunic: 0x34352f, surcoat: 0x4a4a40, sleeve: 0x30312c, hood: 0x3c3c34, cloak: 0x7a5a1e, trim: 0x3a2a0c },   /* grey coat, ochre */
-  { tunic: 0x20201e, surcoat: 0x18181a, sleeve: 0x20201e, hood: 0x26262a, cloak: 0x283a5a, trim: 0x0f1826 },   /* black coat, river blue */
+  { tunic: 0x3a3022, surcoat: 0x5a4628, sleeve: 0x3a3022, hood: 0x4a4030, cloak: 0x24502c, trim: 0x10200f },   /* brown coat, forest green */
+  { tunic: 0x1c2638, surcoat: 0x2a3c66, sleeve: 0x1c2638, hood: 0x2a3448, cloak: 0xa09886, trim: 0x5a5244 },   /* blue coat, undyed wool */
+  { tunic: 0x30181c, surcoat: 0x5c1c28, sleeve: 0x30181c, hood: 0x3a2428, cloak: 0x1c1c22, trim: 0x8a6c2e },   /* wine coat, black cloak hemmed in brass */
+  { tunic: 0x3c3d36, surcoat: 0x6a6a5c, sleeve: 0x3c3d36, hood: 0x4a4a40, cloak: 0x9a6e1e, trim: 0x3a2a0c },   /* grey coat, ochre */
+  { tunic: 0x20201e, surcoat: 0x18181a, sleeve: 0x20201e, hood: 0x26262a, cloak: 0x2c4a7a, trim: 0x0f1826 },   /* black coat, river blue */
 ];
 const HEADS = [{ helm: 'nasal' }, { helm: 'kettle' }, { helm: 'nasal', hood: 0 }, { helm: null }, { helm: 'kettle', hood: 0 }];
 const SKINS = [0xb48c6c, 0xc9a07a, 0x8f6a4c, 0xd2ae8c], HAIRS = [0x1a1512, 0x4a3420, 0x7a7468, 0x6a3a1c];
 const HABITS = ['feints', 'chops', 'chains', 'slips', 'answers'];
 export function vary(place) {
-  const R = rng('duelist:' + place), coat = R.pick(COATS), head = R.pick(HEADS), habits = [R.pick(HABITS)];
+  /* the coats are dealt round the places in their order, so that no two of a region wear the same; the rest is rolled */
+  const R = rng('duelist:' + place), w = WHERE[place], rolledCoat = R.pick(COATS), coat = w ? COATS[(w.i + (w.r === 'vale' ? 0 : 2)) % COATS.length] : rolledCoat, head = R.pick(HEADS), habits = [R.pick(HABITS)];
   const second = R.pick(HABITS); if (R.chance(0.6) && second !== habits[0]) habits.push(second);
   const look = { ...LOOK, tunic: coat.tunic, surcoat: coat.surcoat, sleeve: coat.sleeve, hood: coat.hood, ...head, skin: R.pick(SKINS), hair: R.pick(HAIRS), beard: R.chance(0.4), bulk: +R.range(0.94, 1.12).toFixed(2), shoulders: +R.range(0.97, 1.08).toFixed(2) };
   if (!look.hood) delete look.hood; if (!look.helm) delete look.helm;
