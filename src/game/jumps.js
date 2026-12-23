@@ -7,7 +7,7 @@ import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, major
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
-import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt } from '../world/layout.js';
+import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
@@ -185,6 +185,13 @@ export const JUMPS = {
     at: beforePack('eastroad', 16.1, 40, true), setup() { seasoned(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
+  /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,
+     on the first morning, which is clear; and the same place after dark, when its two Wraiths are out */
+  shrine: { name: 'The hilltop shrine', what: 'A new place in the empty north-east, under the north wall: a stepped platform of old stone with a ring of standing stones on top. Walk up what is left of its stair, hop onto the broken steps, then jump and pull up the last two tiers. A chest stands before the altar. By night two Wraiths keep its foot; by day nobody does.', hour: 9.5,
+    say: 'Up the stair, then jump and keep pressing forward at each step of the platform to pull up. The chest is on top.',
+    at: facing(...shrineAt(0, SHRINE.tiers[0][1] + 13), SHRINE.x, SHRINE.z), setup() { blooded(); } },
+  'shrine-night': { name: 'The hilltop shrine, by night', what: 'The same place an hour before midnight. Two Wraiths hang over the grass at the foot of the stair, about fifteen metres ahead: they throw embers from a distance and claw up close. They are gone at dawn and back the next night.', hour: 23,
+    at: facing(...shrineAt(0, SHRINE.tiers[0][1] + 22), SHRINE.x, SHRINE.z), setup() { seasoned(); } },
   'tower-bow': { name: 'The watchtower, with a bow', what: 'The same five, and you with a hunting bow and twenty arrows. The one with the shield stops an arrow from the front; the archer shoots back.', hour: 16.5,
     say: 'An arrow coming at you is stopped by a guard, turned by one raised as it lands, and missed by a roll.',
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [32, 0]; } },
@@ -319,6 +326,12 @@ export const JUMPS = {
   dearg: { name: 'An Dearg, the river at a height', what: 'The Deepwood road where it comes down to An Dearg, the river that runs east across the upland 120 m up, peat-brown and knee deep, in a valley it has cut. Upstream it rises from the foot of the western mountains; downstream it goes in under the hills toward the vale. Nothing is built here yet: no bridge, no Droichead.', hour: 10.5, zone: 'deepwood',
     say: 'An Dearg. Hold jump to leap, hold it in the air to glide.',
     at: [-20, -185, -0.3], setup() { leaper(200); S.c.glide = true; } },
+  /* the broad water (Session 3386; backlog 1.14, his ask of 21 Dec for a river wide enough to have to swim): An Dearg's
+     south shore where it lies ninety metres across, facing the stack in it and the outlaws' camp on the far bank, with
+     the three powers */
+  mere: { name: 'The broad water', what: 'A new stretch of the Deepwood’s river (An Dearg), west of the road: for about 270 m it is ninety metres wide and too deep to wade, so you swim it or go round. Ahead, a rock stands out of the middle with a chest on top: nothing swims up it; charge the great jump, or glide. Beyond, on the far bank, three outlaws camp round a fire with a chest of their own. You have the magic sprint, the great jump and the glide.', hour: 9.5, zone: 'deepwood',
+    say: 'Swim across, or hold jump to leap for the rock. Hold jump in the air to glide. Hold sprint to swim harder.',
+    at: [-268, -122, 0], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   'scarp-falls': { name: 'The brook’s fall off the scarp', what: 'The Deepwood road’s brook, where it falls about 70 m off the scarp above Hearthwick into a pool, in a gorge it has cut. Behind the water, part way up the back wall, is a shelf with a chest on it: nothing walks up there. Glide down onto it from the rim, or charge the great jump from beside the pool.', hour: 10.5, zone: 'deepwood',
     say: 'The shelf behind the fall. Hold jump to leap, hold it in the air to glide.',
     at: [244, 8, 0.1], setup() { leaper(200); S.c.glide = true; } },
