@@ -183,11 +183,12 @@ export class Player extends Actor {
   /* And at a leap's speed it hurts (Session 3374; his note of 22 Dec 2026: "hitting a ceiling / roof at high speed because of
      the super jump should cause damage, almost like a reverse-fall damage"). It is the fall's own rule turned over: a
      knock faster than FALL_FREE costs FALL_HURT of health for each metre a second over it, so a plain jump's never does
-     and a leap's does from about seven metres' worth of gathering. Unlike a fall it does not kill: it leaves
-     `HEAD.least` of health. Whether it should is put to him with this first build */
+     and a leap's does from about seven metres' worth of gathering. And like a fall it can kill (Session 3432; his answer of
+     23 Dec 2026: "Yes, it should be able to kill you. You can land softly on your feet, that doesn't mean your head is
+     immune to blunt force trauma." As first built it left one of health) */
   onBump(sp) {
     if (sp > HEAD.thud) { say('land', this.pos, clamp(sp / 20, 0.3, 1)); G.cam.shake(clamp(sp / 60, 0.08, 0.4)); }
-    if (sp > FALL_FREE && !this.dead && this.hp > HEAD.least) { this.hp = Math.max(HEAD.least, this.hp - (sp - FALL_FREE) * FALL_HURT); G.cam.shake(0.5); G.emit('playerHurt'); say('hurt', this.pos); }
+    if (sp > FALL_FREE && !this.dead) { this.hp -= (sp - FALL_FREE) * FALL_HURT; G.cam.shake(0.5); G.emit('playerHurt'); if (this.hp <= 0) this.onDie(this, 0, 0); else say('hurt', this.pos); }
     G.emit('bumped', this, sp);
   }
   onLand(sp) {
