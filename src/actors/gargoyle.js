@@ -93,120 +93,217 @@ const BONES = [
   ...sideBones('L', 1), ...sideBones('R', -1),
   ['wX', 'chest', -0.16, 1.9, 0.24],
 ];
-const STONE = 0x6f6b61, DARK = 0x4a4741, LIGHT = 0x878275, MOSS = 0x596046, HORN = 0x33312e, SKIN = 0x6a6860, PALE = 0xa39d8c;
-/* a polygon of the wing's skin, as a fan from its first corner, with a face for each side */
-function skin(B, pts, col) {
-  for (const flip of [0, 1]) {
-    const base = B.pos.length / 3;
-    for (const q of pts) B.vert(q.p[0], q.p[1], q.p[2] + (flip ? 0.006 : -0.006), q.c || col, q.w);
-    for (let i = 1; i < pts.length - 1; i++) { if (flip) B.ind.push(base, base + i + 1, base + i); else B.ind.push(base, base + i, base + i + 1); }
+const STONE = 0x6f6b61, DARK = 0x45423c, LIGHT = 0x8a8577, MOSS = 0x596046, HORN = 0x33312e, SKIN = 0x6c675c, EDGE = 0x4a4640, THIN = 0x857e6e, PALE = 0xa39d8c, PIT = 0x15120f;
+const mid = (a, b, t, toward, k) => { const p = [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t); return toward ? p.map((v, i) => v + (toward[i] - v) * k) : p; };
+/* a rod along any line, its rings square to it: [{p, r, r2, w, c}] */
+function rod(B, pts, seg = 5) {
+  const a = pts[0].p, b = pts[pts.length - 1].p, l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l];
+  const ref = Math.abs(d[1]) < 0.8 ? [0, 1, 0] : [1, 0, 0];
+  let u = [d[1] * ref[2] - d[2] * ref[1], d[2] * ref[0] - d[0] * ref[2], d[0] * ref[1] - d[1] * ref[0]]; const ul = Math.hypot(u[0], u[1], u[2]); u = u.map((v) => v / ul);
+  const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+  B.tube(pts.map((q) => ({ p: q.p, ru: q.r, rv: q.r2 || q.r, w: q.w, c: q.c, capC: q.capC })), { u, v, seg });
+}
+/* a horn, a tooth, a spine: a cone from a to b. A claw: the same, hooked toward `hook` */
+const spike = (B, a, b, r, w, c = HORN, c2 = c) => rod(B, [{ p: a, r, w, c }, { p: mid(a, b, 0.55), r: r * 0.6, w, c }, { p: b, r: 0.004, w, c: c2 }], 5);
+const claw = (B, a, b, hook, r, w) => rod(B, [{ p: a, r, w, c: HORN }, { p: mid(a, b, 0.5, hook, -0.35), r: r * 0.7, w, c: HORN }, { p: b, r: 0.004, w, c: PALE }], 5);
+/* the skin of a wing between two lines of points, a face for each side; `gone(i)` leaves a hole where it tore */
+function web(B, A, C, gone) {
+  for (const side of [-1, 1]) {
+    const base = B.pos.length / 3, n = A.length;
+    for (let i = 0; i < n; i++) for (const q of [A[i], C[i]]) B.vert(q.p[0], q.p[1], q.p[2] + side * 0.006, q.c, q.w);
+    const tri = (i, j, k) => {
+      const P = B.pos, ax = P[i * 3], ay = P[i * 3 + 1], nz = (P[j * 3] - ax) * (P[k * 3 + 1] - ay) - (P[j * 3 + 1] - ay) * (P[k * 3] - ax);
+      if (Math.abs(nz) < 1e-9) return; if (nz * side > 0) B.ind.push(i, j, k); else B.ind.push(i, k, j);
+    };
+    for (let i = 0; i < n - 1; i++) { if (gone && gone(i)) continue; const a = base + i * 2; tri(a, a + 1, a + 2); tri(a + 1, a + 3, a + 2); }
   }
 }
-const mid = (a, b, t, toward, k) => { const p = [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t); return toward ? p.map((v, i) => v + (toward[i] - v) * k) : p; };
-/* a horn, a claw, a spine: a cone from a to b */
-const spike = (B, a, b, r, w, c = HORN, c2 = c) => B.tube([{ p: a, ru: r, rv: r, w, c }, { p: mid(a, b, 0.55), ru: r * 0.6, rv: r * 0.6, w, c }, { p: b, ru: 0.004, rv: 0.004, w, c: c2 }], { seg: 5 });
-export function buildGargoyle() {
-  const B = new Builder(BONES), X = [1, 0, 0], Y = [0, 1, 0], Zv = [0, 0, 1], H = ['head', 1];
-  /* the trunk, hips to the root of the neck: a deep chest over a narrow waist, hunched */
-  B.tube([
-    { p: [0, 0.86, 0.16], ru: 0.2, rv: 0.17, w: ['hips', 1], c: DARK },
-    { p: [0, 0.98, 0.14], ru: 0.31, rv: 0.25, w: ['hips', 1], c: STONE },
-    { p: [0, 1.26, 0.07], ru: 0.25, rv: 0.2, w: ['spine', 1], c: DARK },
-    { p: [0, 1.52, -0.02], ru: 0.38, rv: 0.3, w: ['chest', 0.7, 'spine', 0.3], c: STONE },
-    { p: [0, 1.74, -0.06], ru: 0.45, rv: 0.3, w: ['chest', 1], c: LIGHT },
-    { p: [0, 1.88, -0.14], ru: 0.24, rv: 0.22, w: ['chest', 0.6, 'neck', 0.4], c: STONE },
-  ], { u: X, v: Zv, seg: 9 });
-  /* the breast and the belly's plates, and a hump of shoulder to either side */
-  B.ellipsoid([0.17, 1.6, -0.25], [0.19, 0.17, 0.12], LIGHT, ['chest', 1], { ws: 7, hs: 5 }); B.ellipsoid([-0.17, 1.6, -0.25], [0.19, 0.17, 0.12], LIGHT, ['chest', 1], { ws: 7, hs: 5 });
-  for (let i = 0; i < 3; i++) B.box([0, 1.38 - i * 0.12, -0.13 + i * 0.03], [0.15 - i * 0.02, 0.045, 0.05], i % 2 ? STONE : LIGHT, ['spine', 1]);
-  /* the neck, thick, carried forward; the skull long with a heavy brow, a beaked snout and a jaw of its own */
-  B.tube([
-    { p: [0, 1.8, -0.12], ru: 0.2, rv: 0.21, w: ['chest', 0.6, 'neck', 0.4], c: STONE },
-    { p: [0, 1.93, -0.26], ru: 0.16, rv: 0.17, w: ['neck', 1], c: DARK },
-    { p: [0, 2.04, -0.38], ru: 0.165, rv: 0.17, w: ['neck', 0.4, 'head', 0.6], c: STONE },
-    { p: [0, 2.09, -0.5], ru: 0.185, rv: 0.165, w: H, c: LIGHT },
-    { p: [0, 2.08, -0.63], ru: 0.165, rv: 0.13, w: H, c: STONE },
-    { p: [0, 2.04, -0.76], ru: 0.11, rv: 0.09, w: H, c: STONE },
-    { p: [0, 2.0, -0.87], ru: 0.07, rv: 0.06, w: H, c: DARK },
-    { p: [0, 1.95, -0.93], ru: 0.02, rv: 0.025, w: H, c: HORN },
-  ], { u: X, v: Y, seg: 9 });
-  B.box([0, 2.17, -0.6], [0.18, 0.035, 0.07], DARK, H); /* the brow */
-  B.tube([{ p: [0, 1.95, -0.44], ru: 0.14, rv: 0.05, w: ['jaw', 1], c: DARK }, { p: [0, 1.92, -0.66], ru: 0.1, rv: 0.04, w: ['jaw', 1], c: STONE }, { p: [0, 1.93, -0.84], ru: 0.05, rv: 0.03, w: ['jaw', 1], c: DARK }], { u: X, v: Y, seg: 7 });
-  for (const sx of [1, -1]) {
-    spike(B, [0.07 * sx, 2.0, -0.8], [0.075 * sx, 1.87, -0.82], 0.022, H, PALE); spike(B, [0.06 * sx, 1.95, -0.78], [0.065 * sx, 2.06, -0.8], 0.018, ['jaw', 1], PALE);
-    spike(B, [0.11 * sx, 2.0, -0.66], [0.115 * sx, 1.91, -0.67], 0.016, H, PALE);
-    B.box([0.1 * sx, 2.1, -0.66], [0.04, 0.03, 0.025], 0x0e0d0c, H); /* a socket */
-    /* an ear like a bat's, back and out */
-    B.tube([{ p: [0.17 * sx, 2.1, -0.44], ru: 0.05, rv: 0.02, w: H, c: DARK }, { p: [0.3 * sx, 2.2, -0.36], ru: 0.04, rv: 0.012, w: H, c: STONE }, { p: [0.4 * sx, 2.33, -0.28], ru: 0.004, rv: 0.004, w: H, c: DARK }], { u: Y, v: Zv, seg: 5 });
+/* the trunk's rings, and where its skin lies at a height: the ribs and the spine are laid on it */
+const TRUNK = [
+  [0.86, 0.16, 0.2, 0.17, ['hips', 1], DARK], [0.98, 0.14, 0.29, 0.23, ['hips', 1], STONE], [1.12, 0.11, 0.2, 0.17, ['hips', 0.5, 'spine', 0.5], DARK],
+  [1.28, 0.07, 0.18, 0.15, ['spine', 1], DARK], [1.4, 0.02, 0.29, 0.24, ['spine', 0.6, 'chest', 0.4], DARK], [1.56, -0.03, 0.36, 0.29, ['chest', 0.8, 'spine', 0.2], DARK],
+  [1.74, -0.06, 0.42, 0.28, ['chest', 1], STONE], [1.88, -0.14, 0.24, 0.22, ['chest', 0.6, 'neck', 0.4], STONE],
+];
+function trunkAt(y) {
+  let i = 0; while (i < TRUNK.length - 2 && y > TRUNK[i + 1][0]) i++;
+  const a = TRUNK[i], b = TRUNK[i + 1], t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1), L = (k) => a[k] + (b[k] - a[k]) * t;
+  return { cz: L(1), ru: L(2), rv: L(3), back: L(1) + L(3), front: L(1) - L(3) };
+}
+const boneAt = (y) => (y < 1.15 ? ['hips', 1] : y < 1.45 ? ['spine', 1] : ['chest', 1]);
+/* stone that has stood in the rain: every corner's colour mottled and pitted, darker underneath, lichen on what faces up */
+function weather(geo, seed = 0) {
+  const P = geo.attributes.position, N = geo.attributes.normal, C = geo.attributes.color, li = new THREE.Color(0x7c8052), l2 = new THREE.Color(0x9b9566);
+  const h = (x, y, z, k) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + k + seed) * 43758.5453; return s - Math.floor(s); };
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), ny = N.getY(i), r = C.getX(i), g = C.getY(i), b = C.getZ(i);
+    if (r + g + b < 0.05) continue; /* a socket, a mouth: left black */
+    const n1 = 0.5 + 0.5 * Math.sin(x * 6.3 + seed + 1.3) * Math.sin(y * 5.1 + 0.7) * Math.sin(z * 7.7 + 2.1), n2 = 0.5 + 0.5 * Math.sin(x * 2.9 + 4 + seed) * Math.sin(z * 3.3 + 1) * Math.sin(y * 2.3);
+    let k = 0.8 + 0.24 * n1 + 0.16 * (h(x, y, z, 1) - 0.5); if (h(x, y, z, 2) > 0.9) k *= 0.7;
+    k *= 0.78 + 0.22 * sat(ny * 1.4 + 0.75);
+    let R = r * k, Gc = g * k, Bc = b * k;
+    const up = sat((ny - 0.4) * 1.6) * sat((n2 - 0.45) * 4) * 0.75;
+    if (up > 0) { const c = h(x, y, z, 3) > 0.7 ? l2 : li; R += (c.r * 0.8 - R) * up; Gc += (c.g * 0.8 - Gc) * up; Bc += (c.b * 0.8 - Bc) * up; }
+    C.setXYZ(i, R, Gc, Bc);
   }
-  /* the horns: the left whole, swept up and back; the right snapped off a hand from its root */
-  B.tube([{ p: [0.11, 2.2, -0.5], ru: 0.055, rv: 0.055, w: H, c: HORN }, { p: [0.19, 2.4, -0.42], ru: 0.045, rv: 0.045, w: H, c: HORN }, { p: [0.25, 2.58, -0.24], ru: 0.03, rv: 0.03, w: H, c: DARK }, { p: [0.26, 2.68, -0.02], ru: 0.004, rv: 0.004, w: H, c: PALE }], { u: X, v: Zv, seg: 6 });
-  B.tube([{ p: [-0.11, 2.2, -0.5], ru: 0.055, rv: 0.055, w: H, c: HORN }, { p: [-0.17, 2.33, -0.45], ru: 0.047, rv: 0.047, w: H, c: HORN, capC: PALE }], { u: X, v: Zv, seg: 6 });
-  /* a ridge of blunt spines from the nape down the back and along the tail */
-  [[1.98, -0.16, 'neck', 0.1], [1.9, 0.1, 'chest', 0.13], [1.72, 0.2, 'chest', 0.15], [1.5, 0.25, 'spine', 0.13], [1.28, 0.26, 'spine', 0.11], [1.08, 0.36, 'hips', 0.1]].forEach(([y, z, bn, h]) => spike(B, [0, y, z], [0, y + h * 0.5, z + h], 0.045, [bn, 1], DARK, HORN));
-  /* the tail: as long as the body, ending in a blade of stone like an arrowhead */
-  const tw = (i) => [['hips', 0.5, 't1', 0.5], ['t1', 1], ['t2', 1], ['t3', 1], ['t4', 1], ['t4', 1]][i];
-  B.tube([[0, 0.98, 0.3, 0.15], [0, 0.86, 0.58, 0.12], [0, 0.66, 1.04, 0.09], [0, 0.52, 1.52, 0.065], [0, 0.45, 1.86, 0.045], [0, 0.43, 2.0, 0.04]].map((q, i) => ({ p: [q[0], q[1], q[2]], ru: q[3], rv: q[3] * 0.9, w: tw(i), c: i % 2 ? DARK : STONE })), { u: X, v: Y, seg: 7 });
+}
+export function buildGargoyle() {
+  const B = new Builder(BONES), X = [1, 0, 0], Y = [0, 1, 0], Zv = [0, 0, 1], H = ['head', 1], J = ['jaw', 1], CH = ['chest', 1];
+  /* the trunk: gaunt. A cage of ribs over a waist a hand could close on, and the hips' bones standing out under it */
+  B.tube(TRUNK.map(([y, z, ru, rv, w, c]) => ({ p: [0, y, z], ru, rv, w, c })), { u: X, v: Zv, seg: 12 });
+  for (const sx of [1, -1]) {
+    for (let i = 0; i < 6; i++) {
+      /* a rib: from the spine round the flank and down to the breastbone; the lowest two float */
+      const y0 = 1.39 + i * 0.066, w = i < 2 ? ['spine', 0.6, 'chest', 0.4] : CH, pts = [];
+      for (const [th, dy] of i < 2 ? [[1.35, 0.05], [0.7, 0.0], [0, -0.05], [-0.6, -0.08]] : [[1.35, 0.05], [0.7, 0.0], [0, -0.05], [-0.7, -0.09], [-1.3, -0.06]]) {
+        const y = y0 + dy, T = trunkAt(y), end = th > 1.3 || th < -1.25 || (i < 2 && th < -0.5);
+        pts.push({ p: [sx * T.ru * Math.cos(th) * 1.03, y, T.cz + T.rv * Math.sin(th) * 1.03], r: end ? 0.014 : 0.027, w, c: end ? STONE : LIGHT });
+      }
+      rod(B, pts, 5);
+    }
+    /* the collarbone, the shoulder blade, the hip's crest, and what breast it has */
+    rod(B, [{ p: [0.03 * sx, 1.8, trunkAt(1.8).front + 0.01], r: 0.03, w: CH, c: LIGHT }, { p: [0.24 * sx, 1.84, -0.24], r: 0.028, w: CH, c: LIGHT }, { p: [0.43 * sx, 1.83, -0.1], r: 0.035, w: CH, c: STONE }], 5);
+    B.ellipsoid([0.2 * sx, 1.68, trunkAt(1.68).back - 0.03], [0.13, 0.17, 0.05], STONE, CH, { ws: 7, hs: 5 });
+    B.ellipsoid([0.21 * sx, 1.05, 0.02], [0.1, 0.07, 0.13], LIGHT, ['hips', 1], { ws: 7, hs: 4 });
+    B.ellipsoid([0.17 * sx, 1.67, trunkAt(1.67).front + 0.035], [0.17, 0.115, 0.06], STONE, CH, { ws: 7, hs: 5 });
+    /* the cords of the neck */
+    rod(B, [{ p: [0.1 * sx, 2.0, -0.3], r: 0.03, w: ['neck', 1], c: STONE }, { p: [0.12 * sx, 1.83, -0.2], r: 0.028, w: ['neck', 0.4, 'chest', 0.6], c: LIGHT }], 4);
+  }
+  { const T = (y) => trunkAt(y).front - 0.012; rod(B, [{ p: [0, 1.76, T(1.76)], r: 0.045, r2: 0.022, w: CH, c: LIGHT }, { p: [0, 1.6, T(1.6)], r: 0.04, r2: 0.02, w: CH, c: LIGHT }, { p: [0, 1.46, T(1.46) + 0.01], r: 0.022, r2: 0.016, w: CH, c: STONE }], 5); }
+  /* the knobs of the spine, nape to tail, with a blunt spine standing on every other one */
+  for (let i = 0; i < 10; i++) { const y = 0.98 + i * 0.092, z = trunkAt(y).back; B.ellipsoid([0, y, z], [0.045, 0.04, 0.05], i % 2 ? LIGHT : STONE, boneAt(y), { ws: 5, hs: 3 }); if (i % 2 === 0 || i > 6) spike(B, [0, y, z + 0.01], [0, y + 0.07, z + 0.12 + (i > 5 ? 0.03 : 0)], 0.04, boneAt(y), DARK, HORN); }
+  spike(B, [0, 1.98, -0.16], [0, 2.03, -0.06], 0.045, ['neck', 1], DARK, HORN);
+  /* the neck, carried forward; the skull long, with a heavy brow, a blunt snout and a jaw of its own that hangs open */
+  B.tube([
+    { p: [0, 1.8, -0.12], ru: 0.17, rv: 0.19, w: ['chest', 0.6, 'neck', 0.4], c: STONE },
+    { p: [0, 1.93, -0.26], ru: 0.125, rv: 0.15, w: ['neck', 1], c: DARK },
+    { p: [0, 2.04, -0.38], ru: 0.15, rv: 0.16, w: ['neck', 0.4, 'head', 0.6], c: STONE },
+    { p: [0, 2.1, -0.5], ru: 0.195, rv: 0.175, w: H, c: LIGHT },
+    { p: [0, 2.09, -0.62], ru: 0.185, rv: 0.145, w: H, c: STONE },
+    { p: [0, 2.045, -0.73], ru: 0.125, rv: 0.085, w: H, c: STONE },
+    { p: [0, 2.015, -0.85], ru: 0.085, rv: 0.06, w: H, c: DARK },
+    { p: [0, 2.0, -0.915], ru: 0.055, rv: 0.04, w: H, c: DARK },
+  ], { u: X, v: Y, seg: 10 });
+  B.ellipsoid([0, 2.135, -0.7], [0.055, 0.035, 0.05], DARK, H, { ws: 6, hs: 4 }); /* the frown between the brows */
+  B.ellipsoid([0, 1.975, -0.64], [0.09, 0.03, 0.2], PIT, H, { ws: 6, hs: 4 }); /* the dark of its mouth */
+  B.tube([{ p: [0, 1.95, -0.44], ru: 0.155, rv: 0.05, w: J, c: DARK }, { p: [0, 1.915, -0.62], ru: 0.12, rv: 0.045, w: J, c: STONE }, { p: [0, 1.915, -0.8], ru: 0.075, rv: 0.04, w: J, c: STONE }, { p: [0, 1.93, -0.875], ru: 0.04, rv: 0.03, w: J, c: DARK }], { u: X, v: Y, seg: 8 });
+  spike(B, [0, 1.895, -0.8], [0, 1.79, -0.85], 0.035, J, DARK, HORN); /* a spur of chin */
+  for (const sx of [1, -1]) {
+    /* a brow like a ledge over a pit of an eye; a cheekbone; a nostril; small horns at the temple and the cheek */
+    B.ellipsoid([0.105 * sx, 2.168, -0.645], [0.105, 0.042, 0.08], LIGHT, H, { ws: 7, hs: 4 });
+    B.ellipsoid([0.1 * sx, 2.098, -0.68], [0.052, 0.034, 0.034], PIT, H, { ws: 6, hs: 4 });
+    B.ellipsoid([0.155 * sx, 2.03, -0.6], [0.05, 0.045, 0.1], STONE, H, { ws: 6, hs: 4 });
+    B.box([0.028 * sx, 2.012, -0.918], [0.012, 0.012, 0.012], PIT, H);
+    spike(B, [0.16 * sx, 2.2, -0.6], [0.2 * sx, 2.31, -0.54], 0.03, H, DARK, HORN); spike(B, [0.19 * sx, 2.0, -0.56], [0.28 * sx, 1.97, -0.46], 0.028, H, DARK, HORN);
+    /* teeth: two long fangs above and two below, and a broken row behind them */
+    spike(B, [0.062 * sx, 2.0, -0.84], [0.066 * sx, 1.86, -0.86], 0.022, H, PALE); spike(B, [0.05 * sx, 1.94, -0.8], [0.054 * sx, 2.05, -0.83], 0.018, J, PALE);
+    [[-0.78, 0.085, 0.06], [-0.72, 0.1, 0.045], [-0.66, 0.112, 0.055], [-0.6, 0.122, 0.035]].forEach(([z, x, l]) => { spike(B, [x * sx, 2.0, z], [x * sx, 2.0 - l, z - 0.005], 0.013, H, PALE); spike(B, [(x - 0.012) * sx, 1.945, z + 0.03], [(x - 0.012) * sx, 1.945 + l * 0.8, z + 0.03], 0.012, J, PALE); });
+    /* an ear like a bat's, back and out, with the dark of its hollow */
+    B.tube([{ p: [0.17 * sx, 2.1, -0.44], ru: 0.065, rv: 0.022, w: H, c: DARK }, { p: [0.33 * sx, 2.23, -0.36], ru: 0.06, rv: 0.014, w: H, c: STONE }, { p: [0.47 * sx, 2.4, -0.26], ru: 0.004, rv: 0.004, w: H, c: DARK }], { u: Y, v: Zv, seg: 6 });
+    B.ellipsoid([0.3 * sx, 2.2, -0.385], [0.07, 0.07, 0.012], PIT, H, { ws: 5, hs: 3 });
+  }
+  /* the horns, ringed: the left whole, swept up and back; the right snapped off a hand from its root */
+  B.tube([{ p: [0.11, 2.2, -0.5], ru: 0.06, rv: 0.06, w: H, c: HORN }, { p: [0.15, 2.3, -0.47], ru: 0.048, rv: 0.048, w: H, c: DARK }, { p: [0.19, 2.4, -0.42], ru: 0.05, rv: 0.05, w: H, c: HORN }, { p: [0.225, 2.5, -0.34], ru: 0.036, rv: 0.036, w: H, c: DARK }, { p: [0.25, 2.58, -0.24], ru: 0.034, rv: 0.034, w: H, c: HORN }, { p: [0.26, 2.68, -0.02], ru: 0.004, rv: 0.004, w: H, c: PALE }], { u: X, v: Zv, seg: 7 });
+  B.tube([{ p: [-0.11, 2.2, -0.5], ru: 0.06, rv: 0.06, w: H, c: HORN }, { p: [-0.145, 2.28, -0.47], ru: 0.048, rv: 0.048, w: H, c: DARK }, { p: [-0.17, 2.33, -0.45], ru: 0.05, rv: 0.05, w: H, c: HORN, capC: PALE }], { u: X, v: Zv, seg: 7 });
+  /* the tail: as long as the body, ringed, ending in a blade of stone like an arrowhead */
+  const tw = (i) => [['hips', 0.5, 't1', 0.5], ['t1', 1], ['t1', 0.5, 't2', 0.5], ['t2', 1], ['t2', 0.5, 't3', 0.5], ['t3', 1], ['t3', 0.5, 't4', 0.5], ['t4', 1], ['t4', 1], ['t4', 1]][i];
+  B.tube([[0.98, 0.3, 0.15], [0.86, 0.58, 0.12], [0.76, 0.81, 0.1], [0.66, 1.04, 0.09], [0.585, 1.28, 0.075], [0.52, 1.52, 0.065], [0.48, 1.7, 0.052], [0.45, 1.86, 0.045], [0.43, 2.0, 0.04]].map((q, i) => ({ p: [0, q[0], q[1]], ru: q[2] * (i % 2 ? 0.9 : 1.06), rv: q[2] * (i % 2 ? 0.82 : 0.96), w: tw(i), c: i % 2 ? DARK : STONE })), { u: X, v: Y, seg: 7 });
   B.tube([{ p: [0, 0.43, 1.98], ru: 0.05, rv: 0.035, w: ['t4', 1], c: HORN }, { p: [0, 0.42, 2.12], ru: 0.2, rv: 0.03, w: ['t4', 1], c: HORN }, { p: [0, 0.4, 2.46], ru: 0.004, rv: 0.004, w: ['t4', 1], c: PALE }], { u: X, v: Y, seg: 6 });
-  [[0.6, 0.72, 't1'], [1.0, 0.56, 't2'], [1.42, 0.44, 't3']].forEach(([z, y, bn]) => spike(B, [0, y + 0.1, z], [0, y + 0.2, z + 0.12], 0.035, [bn, 1], DARK, HORN));
+  [[0.6, 0.72, 't1'], [0.82, 0.64, 't1'], [1.0, 0.56, 't2'], [1.22, 0.5, 't2'], [1.42, 0.44, 't3'], [1.64, 0.42, 't3']].forEach(([z, y, bn]) => spike(B, [0, y + 0.1, z], [0, y + 0.2, z + 0.12], 0.032, [bn, 1], DARK, HORN));
   for (const [s, x] of [['L', 1], ['R', -1]]) {
     const aU = 'a' + s + 'U', aL = 'a' + s + 'L', aH = 'a' + s + 'H', lU = 'l' + s + 'U', lL = 'l' + s + 'L', lF = 'l' + s + 'F';
-    /* built wrong: the right arm is the heavier, and carries a spur at the elbow */
+    /* built wrong: the right arm is the heavier, and carries a spur at the elbow. Both are bone and cord, long in the forearm */
     const k = x < 0 ? 1.18 : 1;
-    B.ellipsoid([0.46 * x, 1.76, -0.08], [0.17 * k, 0.15, 0.17], LIGHT, ['chest', 0.5, aU, 0.5], { ws: 7, hs: 5 });
+    B.ellipsoid([0.46 * x, 1.77, -0.08], [0.15 * k, 0.13, 0.15], LIGHT, ['chest', 0.5, aU, 0.5], { ws: 7, hs: 5 });
     B.tube([
-      { p: [0.45 * x, 1.74, -0.1], ru: 0.11 * k, rv: 0.12 * k, w: ['chest', 0.4, aU, 0.6], c: STONE },
-      { p: [0.53 * x, 1.5, -0.12], ru: 0.1 * k, rv: 0.11 * k, w: [aU, 1], c: STONE },
-      { p: [0.58 * x, 1.26, -0.14], ru: 0.075 * k, rv: 0.08 * k, w: [aU, 0.5, aL, 0.5], c: DARK },
-      { p: [0.6 * x, 1.06, -0.24], ru: 0.085 * k, rv: 0.09 * k, w: [aL, 1], c: STONE },
-      { p: [0.6 * x, 0.84, -0.35], ru: 0.06 * k, rv: 0.065 * k, w: [aL, 0.6, aH, 0.4], c: DARK },
-      { p: [0.6 * x, 0.74, -0.4], ru: 0.08 * k, rv: 0.06 * k, w: [aH, 1], c: STONE },
-      { p: [0.6 * x, 0.66, -0.45], ru: 0.07 * k, rv: 0.04 * k, w: [aH, 1], c: DARK },
-    ], { seg: 7 });
+      { p: [0.45 * x, 1.74, -0.1], ru: 0.1 * k, rv: 0.11 * k, w: ['chest', 0.4, aU, 0.6], c: STONE },
+      { p: [0.52 * x, 1.56, -0.11], ru: 0.095 * k, rv: 0.1 * k, w: [aU, 1], c: STONE },
+      { p: [0.56 * x, 1.38, -0.13], ru: 0.062 * k, rv: 0.07 * k, w: [aU, 1], c: DARK },
+      { p: [0.58 * x, 1.26, -0.14], ru: 0.07 * k, rv: 0.075 * k, w: [aU, 0.5, aL, 0.5], c: STONE },
+      { p: [0.6 * x, 1.1, -0.22], ru: 0.08 * k, rv: 0.085 * k, w: [aL, 1], c: STONE },
+      { p: [0.6 * x, 0.94, -0.3], ru: 0.055 * k, rv: 0.06 * k, w: [aL, 1], c: DARK },
+      { p: [0.6 * x, 0.84, -0.35], ru: 0.05 * k, rv: 0.055 * k, w: [aL, 0.6, aH, 0.4], c: DARK },
+      { p: [0.6 * x, 0.75, -0.4], ru: 0.09 * k, rv: 0.05 * k, w: [aH, 1], c: STONE },
+      { p: [0.6 * x, 0.67, -0.45], ru: 0.085 * k, rv: 0.035 * k, w: [aH, 1], c: DARK },
+    ], { seg: 8 });
+    B.ellipsoid([0.585 * x, 1.26, -0.1], [0.075 * k, 0.07 * k, 0.085 * k], LIGHT, [aU, 0.5, aL, 0.5], { ws: 6, hs: 4 });
     if (x < 0) spike(B, [0.6 * x, 1.27, -0.08], [0.66 * x, 1.42, 0.14], 0.045, [aU, 0.5, aL, 0.5], DARK, HORN);
-    for (const fx of [-0.06, 0, 0.06]) spike(B, [(0.6 + fx) * x, 0.68, -0.46], [(0.6 + fx * 1.5) * x, 0.5, -0.6], 0.026 * k, [aH, 1], HORN, PALE);
-    /* the hind legs, bent the way a beast's are: a great thigh, a shin, a long hock, and a foot of three talons and a spur */
+    /* a hand: four long fingers of two joints, each ending in a hooked claw, and a thumb */
+    for (const fx of [-0.075, -0.025, 0.025, 0.075]) {
+      const b0 = [(0.6 + fx) * x, 0.67, -0.46], k1 = [(0.6 + fx * 1.5) * x, 0.56, -0.57], e = [(0.6 + fx * 1.8) * x, 0.45, -0.6], tip = [(0.6 + fx * 1.9) * x, 0.31, -0.53];
+      rod(B, [{ p: b0, r: 0.026 * k, w: [aH, 1], c: STONE }, { p: k1, r: 0.029 * k, w: [aH, 1], c: LIGHT }, { p: e, r: 0.022 * k, w: [aH, 1], c: DARK }], 5);
+      claw(B, e, tip, [e[0], 0.4, -0.4], 0.024 * k, [aH, 1]);
+    }
+    { const b0 = [(0.6 - 0.08) * x, 0.74, -0.4], e = [(0.6 - 0.17) * x, 0.63, -0.5], tip = [(0.6 - 0.18) * x, 0.5, -0.47]; rod(B, [{ p: b0, r: 0.028 * k, w: [aH, 1], c: STONE }, { p: e, r: 0.022 * k, w: [aH, 1], c: DARK }], 5); claw(B, e, tip, [e[0], 0.58, -0.36], 0.022 * k, [aH, 1]); }
+    /* the hind legs, bent the way a beast's are: a wasted thigh, a knee like a fist, a long hock, and a foot of three
+       toes whose talons hook down over whatever it sits on */
     B.tube([
-      { p: [0.26 * x, 1.02, 0.12], ru: 0.17, rv: 0.2, w: ['hips', 0.5, lU, 0.5], c: STONE },
-      { p: [0.29 * x, 0.8, -0.04], ru: 0.14, rv: 0.17, w: [lU, 1], c: STONE },
-      { p: [0.31 * x, 0.56, -0.24], ru: 0.095, rv: 0.11, w: [lU, 0.5, lL, 0.5], c: DARK },
-      { p: [0.31 * x, 0.38, -0.08], ru: 0.08, rv: 0.1, w: [lL, 1], c: STONE },
-      { p: [0.31 * x, 0.2, 0.1], ru: 0.06, rv: 0.07, w: [lL, 0.5, lF, 0.5], c: DARK },
-      { p: [0.31 * x, 0.08, -0.04], ru: 0.07, rv: 0.06, w: [lF, 1], c: STONE },
-      { p: [0.31 * x, 0.04, -0.18], ru: 0.1, rv: 0.04, w: [lF, 1], c: DARK },
-    ], { seg: 7 });
-    for (const fx of [-0.08, 0, 0.08]) spike(B, [(0.31 + fx) * x, 0.05, -0.2], [(0.31 + fx * 1.6) * x, 0.0, -0.44], 0.032, [lF, 1], HORN, PALE);
-    spike(B, [0.31 * x, 0.1, 0.12], [0.31 * x, 0.02, 0.28], 0.03, [lF, 1], HORN, PALE);
-    /* a wing: an arm of three bones and three fingers, and skin between them down to the hip */
+      { p: [0.26 * x, 1.02, 0.12], ru: 0.16, rv: 0.19, w: ['hips', 0.5, lU, 0.5], c: STONE },
+      { p: [0.285 * x, 0.84, -0.02], ru: 0.13, rv: 0.165, w: [lU, 1], c: STONE },
+      { p: [0.3 * x, 0.68, -0.15], ru: 0.09, rv: 0.115, w: [lU, 1], c: DARK },
+      { p: [0.31 * x, 0.56, -0.24], ru: 0.085, rv: 0.1, w: [lU, 0.5, lL, 0.5], c: STONE },
+      { p: [0.31 * x, 0.4, -0.1], ru: 0.075, rv: 0.095, w: [lL, 1], c: STONE },
+      { p: [0.31 * x, 0.28, 0.02], ru: 0.05, rv: 0.06, w: [lL, 1], c: DARK },
+      { p: [0.31 * x, 0.2, 0.1], ru: 0.055, rv: 0.065, w: [lL, 0.5, lF, 0.5], c: DARK },
+      { p: [0.31 * x, 0.09, -0.04], ru: 0.075, rv: 0.055, w: [lF, 1], c: STONE },
+      { p: [0.31 * x, 0.05, -0.18], ru: 0.115, rv: 0.04, w: [lF, 1], c: DARK },
+    ], { seg: 8 });
+    B.ellipsoid([0.31 * x, 0.57, -0.27], [0.095, 0.095, 0.09], LIGHT, [lU, 0.5, lL, 0.5], { ws: 6, hs: 4 });
+    B.ellipsoid([0.31 * x, 0.2, 0.13], [0.06, 0.07, 0.06], LIGHT, [lL, 0.5, lF, 0.5], { ws: 6, hs: 4 });
+    for (const fx of [-0.09, 0, 0.09]) {
+      const b0 = [(0.31 + fx) * x, 0.055, -0.19], k1 = [(0.31 + fx * 1.5) * x, 0.085, -0.34], e = [(0.31 + fx * 1.8) * x, 0.05, -0.45], tip = [(0.31 + fx * 1.9) * x, -0.07, -0.5];
+      rod(B, [{ p: b0, r: 0.036, w: [lF, 1], c: STONE }, { p: k1, r: 0.04, w: [lF, 1], c: LIGHT }, { p: e, r: 0.03, w: [lF, 1], c: DARK }], 5);
+      claw(B, e, tip, [e[0], -0.02, -0.3], 0.032, [lF, 1]);
+    }
+    claw(B, [0.31 * x, 0.1, 0.12], [0.31 * x, -0.03, 0.3], [0.31 * x, 0.0, 0.1], 0.03, [lF, 1]);
+    /* a wing: an arm of three bones with a knuckle at each joint, five fingers, and skin stretched between them down
+       to the hip: thin between the fingers, dark at its edge, hanging in a curve from tip to tip, and torn */
     const wA = 'w' + s + 'A', wB = 'w' + s + 'B', wC = 'w' + s + 'C', f1 = 'w' + s + '1', f2 = 'w' + s + '2', f3 = 'w' + s + '3';
     const Sh = [0.22 * x, 1.82, 0.2], El = [1.0 * x, 2.3, 0.24], Wr = [2.1 * x, 2.55, 0.22], T1 = [3.2 * x, 1.9, 0.22], T2 = [2.6 * x, 0.92, 0.24], T3 = [1.62 * x, 0.55, 0.26], Hp = [0.2 * x, 0.98, 0.3];
-    B.tube([{ p: Sh, ru: 0.1, rv: 0.1, w: ['chest', 0.4, wA, 0.6], c: STONE }, { p: mid(Sh, El, 0.5), ru: 0.075, rv: 0.075, w: [wA, 1], c: STONE }, { p: El, ru: 0.08, rv: 0.08, w: [wA, 0.5, wB, 0.5], c: DARK }, { p: mid(El, Wr, 0.5), ru: 0.058, rv: 0.058, w: [wB, 1], c: STONE }, { p: Wr, ru: 0.065, rv: 0.065, w: [wB, 0.5, wC, 0.5], c: DARK }], { seg: 6 });
-    spike(B, Wr, [Wr[0] + 0.1 * x, Wr[1] + 0.3, Wr[2] - 0.1], 0.04, [wC, 1], HORN, PALE);
+    rod(B, [{ p: Sh, r: 0.095, w: ['chest', 0.4, wA, 0.6], c: STONE }, { p: mid(Sh, El, 0.3), r: 0.08, w: [wA, 1], c: STONE }, { p: mid(Sh, El, 0.7), r: 0.055, w: [wA, 1], c: DARK }, { p: El, r: 0.06, w: [wA, 0.5, wB, 0.5], c: STONE }], 6);
+    rod(B, [{ p: El, r: 0.06, w: [wA, 0.5, wB, 0.5], c: STONE }, { p: mid(El, Wr, 0.25), r: 0.058, w: [wB, 1], c: STONE }, { p: mid(El, Wr, 0.7), r: 0.042, w: [wB, 1], c: DARK }, { p: Wr, r: 0.05, w: [wB, 0.5, wC, 0.5], c: STONE }], 6);
+    B.ellipsoid(El, [0.085, 0.085, 0.07], LIGHT, [wA, 0.5, wB, 0.5], { ws: 6, hs: 4 }); B.ellipsoid(Wr, [0.075, 0.075, 0.06], LIGHT, [wB, 0.5, wC, 0.5], { ws: 6, hs: 4 });
+    claw(B, Wr, [Wr[0] + 0.14 * x, Wr[1] + 0.3, Wr[2] - 0.12], [Wr[0], Wr[1] + 0.3, Wr[2] - 0.4], 0.04, [wC, 1]);
     spike(B, El, [El[0] - 0.05 * x, El[1] + 0.22, El[2] + 0.05], 0.04, [wB, 1], DARK, HORN);
-    for (const [T, bn] of [[T1, f1], [T2, f2], [T3, f3]]) B.tube([{ p: Wr, ru: 0.045, rv: 0.045, w: [wC, 1], c: DARK }, { p: mid(Wr, T, 0.5), ru: 0.032, rv: 0.032, w: [bn, 1], c: STONE }, { p: T, ru: 0.012, rv: 0.012, w: [bn, 1], c: HORN }], { seg: 5 });
-    const P = (p, w, c) => ({ p, w, c }), M12 = mid(T1, T2, 0.5, Wr, 0.2), M23 = mid(T2, T3, 0.5, Wr, 0.2), M3H = mid(T3, Hp, 0.5, El, 0.22);
-    skin(B, [P(Wr, [wC, 1]), P(T1, [f1, 1], DARK), P(M12, [f1, 0.5, f2, 0.5], DARK), P(T2, [f2, 1], DARK)], SKIN);
-    skin(B, [P(Wr, [wC, 1]), P(T2, [f2, 1], DARK), P(M23, [f2, 0.5, f3, 0.5], DARK), P(T3, [f3, 1], DARK)], SKIN);
-    skin(B, [P(El, [wB, 1]), P(Wr, [wC, 1]), P(T3, [f3, 1], DARK)], SKIN);
-    skin(B, [P(El, [wB, 1]), P(T3, [f3, 1], DARK), P(M3H, [f3, 0.4, 'hips', 0.6], DARK), P(Hp, ['hips', 1], DARK)], SKIN);
-    skin(B, [P(Sh, ['chest', 1]), P(El, [wB, 1]), P(Hp, ['hips', 1], DARK)], SKIN);
+    /* the five fingers, the second and fourth carried between the three that have bones; each bows a little */
+    const out = (a, b) => { const m = mid(a, b, 0.5); return m.map((v, i) => v + (v - Wr[i]) * 0.07); };
+    const FING = [[T1, [f1, 1]], [out(T1, T2), [f1, 0.5, f2, 0.5]], [T2, [f2, 1]], [out(T2, T3), [f2, 0.5, f3, 0.5]], [T3, [f3, 1]]];
+    const TS = [0, 0.28, 0.55, 0.8, 1], bow = (T, t, j) => { const p = mid(Wr, T, t), s2 = Math.sin(t * Math.PI) * 0.05; return [p[0] - s2 * x * (j < 2 ? 0.2 : 1), p[1] + s2 * (j < 2 ? 1 : 0.3), p[2]]; };
+    const line = (T, w, j, c0, c1, short = 1) => TS.map((t) => ({ p: bow(T, t * short, j), w: t === 0 ? [wC, 1] : w, c: t > 0.75 ? c1 : c0 }));
+    FING.forEach(([T, w], j) => { rod(B, TS.map((t, i) => ({ p: bow(T, t, j), r: 0.04 - 0.028 * t + (i === 2 ? 0.006 : 0), w: t === 0 ? [wC, 1] : w, c: i % 2 ? STONE : DARK })), 5); spike(B, T, mid(Wr, T, 1.05), 0.014, w, HORN, PALE); });
+    for (let j = 0; j < 4; j++) {
+      /* between two fingers the skin hangs back toward the wrist; where it tore, it hangs back further, or is gone */
+      const [Ta, wa] = FING[j], [Tb, wb] = FING[j + 1], torn = (x > 0 ? [0.5, 0.2, 0.3, 0.2] : [0.2, 0.3, 0.55, 0.2])[j], Tm = mid(Ta, Tb, 0.5, Wr, torn);
+      const wm = [wa[0], 0.5, wb[0], 0.5], A = line(Ta, wa, j, SKIN, EDGE), M = line(Tm, wm, j, THIN, EDGE), C = line(Tb, wb, j + 1, SKIN, EDGE);
+      const hole = x > 0 ? j === 2 : j === 0;
+      web(B, A, M, hole ? (i) => i === 2 : null); web(B, M, C, hole ? (i) => i === 2 : null);
+    }
+    /* behind the last finger: down the forearm and the upper arm to the flank, a hole in it near the body on one side */
+    { const E3 = mid(T3, Hp, 0.5, El, 0.3), A = line(T3, [f3, 1], 4, SKIN, EDGE);
+      const Bl = TS.map((t) => ({ p: mid(El, E3, t), w: t === 0 ? [wB, 1] : [wB, 1 - t, f3, 0.4 * t, 'hips', 0.6 * t], c: t > 0.75 ? EDGE : THIN }));
+      const Cl = TS.map((t) => ({ p: mid(Sh, Hp, t), w: ['chest', 1 - t, 'hips', t], c: t > 0.75 ? EDGE : SKIN }));
+      web(B, A, Bl, x < 0 ? (i) => i === 3 : null); web(B, Bl, Cl, x > 0 ? (i) => i === 2 : null); }
   }
-  /* built wrong: a third wing behind the right shoulder that never finished, an arm and two fingers and a rag of skin */
+  /* built wrong: a third wing behind the right shoulder that never finished, an arm and three fingers and a rag of skin */
   { const w = ['wX', 1], S0 = [-0.16, 1.9, 0.24], E0 = [-0.42, 2.5, 0.44], F1 = [-0.2, 3.02, 0.62], F2 = [-0.86, 2.86, 0.66], F3 = [-0.9, 2.24, 0.56];
-    B.tube([{ p: S0, ru: 0.07, rv: 0.07, w: ['chest', 0.5, 'wX', 0.5], c: DARK }, { p: E0, ru: 0.05, rv: 0.05, w, c: STONE }], { seg: 5 });
-    for (const F of [F1, F2, F3]) B.tube([{ p: E0, ru: 0.035, rv: 0.035, w, c: DARK }, { p: F, ru: 0.008, rv: 0.008, w, c: HORN }], { seg: 5 });
-    skin(B, [{ p: E0, w }, { p: F1, w, c: DARK }, { p: mid(F1, F2, 0.5, E0, 0.3), w, c: DARK }, { p: F2, w, c: DARK }, { p: mid(F2, F3, 0.5, E0, 0.35), w, c: DARK }, { p: F3, w, c: DARK }], SKIN); }
+    rod(B, [{ p: S0, r: 0.07, w: ['chest', 0.5, 'wX', 0.5], c: DARK }, { p: mid(S0, E0, 0.6), r: 0.045, w, c: STONE }, { p: E0, r: 0.055, w, c: LIGHT }], 5);
+    for (const F of [F1, F2, F3]) rod(B, [{ p: E0, r: 0.034, w, c: DARK }, { p: mid(E0, F, 0.5), r: 0.024, w, c: STONE }, { p: F, r: 0.008, w, c: HORN }], 5);
+    const ln = (T, c) => [0, 0.5, 1].map((t) => ({ p: mid(E0, T, t), w, c: t > 0.7 ? EDGE : c }));
+    web(B, ln(F1, SKIN), ln(mid(F1, F2, 0.5, E0, 0.45), THIN)); web(B, ln(mid(F1, F2, 0.5, E0, 0.45), THIN), ln(F2, SKIN)); web(B, ln(F2, SKIN), ln(mid(F2, F3, 0.5, E0, 0.6), THIN), (i) => i === 1); }
+  /* cracks that are only cracks: dark, where the stone has started to go */
+  for (const [pts, w] of [[[[0.425, 0.95, 0.02], [0.44, 0.86, -0.04], [0.425, 0.8, 0.0], [0.42, 0.72, -0.07]], ['lLU', 1]], [[[-0.64, 1.62, -0.1], [-0.66, 1.54, -0.14], [-0.65, 1.46, -0.1]], ['aRU', 1]], [[[0.1, 1.02, 0.36], [0.06, 0.98, 0.385], [0.09, 0.93, 0.37]], ['hips', 1]]]) rod(B, pts.map((p) => ({ p, r: 0.009, w, c: PIT })), 4);
   /* lichen where the rain sits: the shoulders, the crown, the haunches */
-  for (const [p, r, w] of [[[0.3, 1.9, 0.02], [0.16, 0.03, 0.12], ['chest', 1]], [[-0.34, 1.9, 0.0], [0.13, 0.03, 0.1], ['chest', 1]], [[0.02, 2.24, -0.46], [0.1, 0.025, 0.09], H], [[0.3, 1.14, 0.2], [0.1, 0.05, 0.12], ['hips', 1]]]) B.ellipsoid(p, r, MOSS, w, { ws: 6, hs: 3 });
-  const skel = makeSkeleton(BONES), mesh = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
+  for (const [p, r, w] of [[[0.36, 1.89, -0.04], [0.15, 0.03, 0.12], CH], [[-0.4, 1.9, -0.04], [0.13, 0.03, 0.1], CH], [[0.02, 2.265, -0.48], [0.1, 0.022, 0.09], H], [[0.3, 1.16, 0.2], [0.1, 0.05, 0.12], ['hips', 1]]]) B.ellipsoid(p, r, MOSS, w, { ws: 6, hs: 3 });
+  const geo = B.geometry(); weather(geo);
+  const skel = makeSkeleton(BONES), mesh = new THREE.SkinnedMesh(geo, bodyMaterial());
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
   /* the seams: where the stone did not close. A second skin on the same bones, drawn as light: the eyes, the cracks in
-     the breast, the open ribs of the right flank, the roots of the wings, a line down the heavy arm and in the tail's blade */
+     the breast, the gaps between the ribs of the right flank, the roots of the wings, a line down the heavy arm, the
+     throat behind the teeth and the tail's blade */
   const L = new Builder(BONES), lw = (p, h, w, yaw = 0) => L.box(p, h, 0xffffff, w, yaw);
-  for (const sx of [1, -1]) { lw([0.1 * sx, 2.1, -0.672], [0.028, 0.018, 0.012], H); lw([0.2 * sx, 1.84, 0.27], [0.05, 0.09, 0.012], ['chest', 1], 0.3 * sx); }
-  [[0.02, 1.7, 0.05], [-0.03, 1.6, 0.06], [0.03, 1.5, 0.045], [-0.01, 1.41, 0.04]].forEach(([x, y, hy], i) => lw([x, y, -0.375 + i * 0.012], [0.014, hy, 0.01], ['chest', 1], 0));
-  for (let i = 0; i < 4; i++) lw([-0.345 + i * 0.012, 1.62 - i * 0.09, -0.06], [0.012, 0.016, 0.12 - i * 0.012], ['chest', 0.6, 'spine', 0.4]);
-  lw([-0.16, 1.93, 0.29], [0.045, 0.06, 0.012], ['chest', 1]); lw([-0.69, 1.1, -0.2], [0.01, 0.11, 0.014], ['aRL', 1]); lw([0, 0.445, 2.2], [0.012, 0.012, 0.12], ['t4', 1]); lw([0, 1.93, -0.66], [0.07, 0.008, 0.1], ['jaw', 1]);
+  for (const sx of [1, -1]) { lw([0.1 * sx, 2.098, -0.706], [0.026, 0.016, 0.012], H); lw([0.2 * sx, 1.86, 0.3], [0.05, 0.08, 0.012], CH, 0.3 * sx); }
+  [[0.035, 1.71, 0.05], [-0.04, 1.62, 0.055], [0.03, 1.5, 0.045], [-0.01, 1.41, 0.04]].forEach(([x, y, hy]) => lw([x, y, Math.min(trunkAt(y).front - 0.012, y > 1.56 ? -0.378 : 9)], [0.012, hy, 0.01], CH, 0));
+  for (let i = 0; i < 4; i++) { const y = 1.655 - i * 0.066, T = trunkAt(y); lw([-(T.ru + 0.004), y, T.cz], [0.012, 0.013, 0.1 - i * 0.012], i > 1 ? ['spine', 0.6, 'chest', 0.4] : CH); }
+  lw([-0.16, 1.93, 0.31], [0.045, 0.06, 0.012], CH); lw([-0.705, 1.02, -0.26], [0.01, 0.09, 0.014], ['aRL', 1]); lw([0, 0.445, 2.2], [0.012, 0.012, 0.12], ['t4', 1]); lw([0, 1.945, -0.58], [0.035, 0.008, 0.1], J);
   const lm = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const seams = new THREE.SkinnedMesh(L.geometry(), lm); seams.bind(mesh.skeleton, mesh.bindMatrix); seams.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh); root.add(seams); root.rotation.order = 'YXZ';
@@ -296,7 +393,7 @@ export class GargAnim {
     /* it watches its mark when it is not stone */
     let look = 0; if (s.look && this.stone < 0.5 && st !== 'dead') look = clamp(angDelta(s.yaw + yawOff, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -0.8, 0.8);
     this.look = damp(this.look || 0, look, 6, dt);
-    b.neck.rotation.set(q.neck, this.look * 0.5, 0); b.head.rotation.set(q.head, this.look * 0.5, 0); b.jaw.rotation.set(q.jaw, 0, 0);
+    b.neck.rotation.set(q.neck, this.look * 0.5, 0); b.head.rotation.set(q.head, this.look * 0.5, 0); b.jaw.rotation.set(q.jaw - 0.2, 0, 0) /* it hangs open a little, always */;
     const sw = q.tailS + Math.sin(T * 1.1) * 0.12 * (1 - this.stone);
     b.t1.rotation.set(q.tailP, sw * 0.3, 0); b.t2.rotation.set(q.tailC, sw * 0.3, 0); b.t3.rotation.set(q.tailC, sw * 0.25, 0); b.t4.rotation.set(q.tailC, sw * 0.25, 0);
     const fold = 1 - q.open;
@@ -313,7 +410,7 @@ export class GargAnim {
     /* the wing that never finished does not keep time with the others */
     b.wX.rotation.set(-fold * 0.3 + Math.sin(T * 9.3) * 0.05 * (1 - this.stone), Math.sin(T * 5.1) * 0.12 * (1 - this.stone) + flap * 0.3, -fold * 0.4 + Math.sin(T * 13) * 0.04 * (1 - this.stone));
     /* stone is grey and dead; awake, the body darkens a little and the seams are lit, and lit harder under half */
-    const u = this.rig.mesh.material.userData, tn = 1 - 0.16 * (1 - this.stone), pulse = 0.85 + 0.15 * Math.sin(T * (g.phase2 ? 7 : 3));
+    const u = this.rig.mesh.material.userData, tn = 1 - 0.16 * (1 - this.stone) + 0.14 * this.stone, pulse = 0.85 + 0.15 * Math.sin(T * (g.phase2 ? 7 : 3));
     u.tint.value.setRGB(tn * 0.97, tn, tn * 1.04);
     const lk = this.lit * pulse * (g.phase2 ? 1.9 : 1) * (f.mode === 'stagger' ? 0.4 : 1); this.rig.seams.material.color.setRGB(SEAM[0] * lk, SEAM[1] * lk, SEAM[2] * lk); this.rig.seams.visible = lk > 0.02;
     this.root.updateMatrixWorld(true);
@@ -327,16 +424,53 @@ const STATUES = [[-8.4, -3.6, 0.5], [-4.3, -5.6, 0.22], [4.3, -5.6, -0.22], [8.4
 const PILLARS = [[-9.2, 2.2], [9.2, 1.2]];
 const COLUMNS = [[-9, -11.6, 4.6], [-3.2, -12.2, 2.3], [3.2, -12.2, 4.6], [9, -11.6, 3.4]];
 let court = null;
-/* a plain statue: a robed and hooded figure with its hands together, two metres of it; `kind` 1 has lost its head,
-   2 holds a bowl, 3 is broken off at the knee */
+/* the court's four statues, each a carving of its own and each two metres or less: a hooded mourner with her hands
+   together; a soldier whose head and sword arm are gone; a hound sitting guard; and one of which only the feet, the
+   hem and the fallen head are left */
 function statue(B, x, y, z, yaw, kind) {
-  const c = Math.cos(yaw), s = Math.sin(yaw), w = ['b', 1];
+  const c = Math.cos(yaw), s = Math.sin(yaw), w = ['b', 1], up = { u: [1, 0, 0], v: [0, 0, 1], seg: 10 };
+  const R = (p, r, col, r2) => ({ p, r, r2, w, c: col });
   B.xf = (px, py, pz) => [x + px * c + pz * s, y + py, z - px * s + pz * c];
-  if (kind === 3) { B.tube([{ p: [0, 0, 0], ru: 0.36, rv: 0.3, w, c: DARK }, { p: [0, 0.4, 0], ru: 0.31, rv: 0.26, w, c: STONE }, { p: [0.05, 0.62, 0.02], ru: 0.27, rv: 0.2, w, c: LIGHT, capC: PALE }], { u: [1, 0, 0], v: [0, 0, 1], seg: 8 }); B.xf = null; return; }
-  B.tube([{ p: [0, 0, 0], ru: 0.36, rv: 0.3, w, c: DARK }, { p: [0, 0.5, 0], ru: 0.3, rv: 0.25, w, c: STONE }, { p: [0, 1.05, 0], ru: 0.25, rv: 0.2, w, c: STONE }, { p: [0, 1.42, -0.02], ru: 0.3, rv: 0.2, w, c: LIGHT }, { p: [0, 1.6, -0.02], ru: 0.3, rv: 0.19, w, c: STONE }, { p: [0, 1.7, -0.02], ru: 0.14, rv: 0.13, w, c: DARK, capC: kind === 1 ? PALE : DARK }], { u: [1, 0, 0], v: [0, 0, 1], seg: 9 });
-  for (const sx of [1, -1]) B.tube([{ p: [0.3 * sx, 1.56, -0.02], ru: 0.09, rv: 0.1, w, c: STONE }, { p: [0.32 * sx, 1.22, -0.08], ru: 0.085, rv: 0.09, w, c: STONE }, { p: [0.14 * sx, 1.14, -0.24], ru: 0.07, rv: 0.07, w, c: DARK }, { p: [0.02 * sx, 1.18, -0.27], ru: 0.05, rv: 0.05, w, c: LIGHT }], { seg: 6 });
-  if (kind === 2) B.tube([{ p: [0, 1.2, -0.3], ru: 0.06, rv: 0.06, w, c: DARK }, { p: [0, 1.3, -0.3], ru: 0.16, rv: 0.16, w, c: LIGHT, capC: DARK }], { u: [1, 0, 0], v: [0, 0, 1], seg: 8 });
-  if (kind !== 1) { B.ellipsoid([0, 1.86, -0.03], [0.17, 0.2, 0.18], STONE, w, { ws: 8, hs: 6 }); B.ellipsoid([0, 1.83, -0.13], [0.1, 0.13, 0.08], DARK, w, { ws: 7, hs: 5 }); B.tube([{ p: [0, 1.7, 0.02], ru: 0.2, rv: 0.19, w, c: STONE }, { p: [0, 1.98, 0.03], ru: 0.19, rv: 0.2, w, c: LIGHT }, { p: [0, 2.1, 0.05], ru: 0.05, rv: 0.06, w, c: STONE }], { u: [1, 0, 0], v: [0, 0, 1], seg: 8 }); }
+  if (kind === 0) {
+    /* the robe, in folds to the plinth; the sleeves meeting at the breast; the hood forward over a face that is a hollow */
+    B.tube([{ p: [0, 0, 0], ru: 0.4, rv: 0.34, w, c: DARK }, { p: [0, 0.5, 0], ru: 0.32, rv: 0.27, w, c: STONE }, { p: [0, 1.05, 0], ru: 0.25, rv: 0.2, w, c: STONE }, { p: [0, 1.42, -0.02], ru: 0.31, rv: 0.2, w, c: LIGHT }, { p: [0, 1.6, -0.03], ru: 0.3, rv: 0.19, w, c: STONE }, { p: [0, 1.7, -0.04], ru: 0.15, rv: 0.14, w, c: DARK }], up);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3, cx = Math.cos(a), sz = Math.sin(a); rod(B, [R([cx * 0.4, 0, sz * 0.34], 0.05, STONE), R([cx * 0.31, 0.55, sz * 0.26], 0.04, LIGHT), R([cx * 0.25, 1.05, sz * 0.2], 0.02, STONE)], 4); }
+    for (const sx of [1, -1]) { rod(B, [R([0.3 * sx, 1.56, -0.02], 0.1, STONE), R([0.33 * sx, 1.24, -0.1], 0.1, LIGHT), R([0.15 * sx, 1.14, -0.27], 0.085, STONE), R([0.03 * sx, 1.2, -0.3], 0.06, DARK)], 6); B.ellipsoid([0.035 * sx, 1.27, -0.31], [0.04, 0.08, 0.035], LIGHT, w, { ws: 5, hs: 4 }); }
+    B.tube([{ p: [0, 1.66, 0.0], ru: 0.21, rv: 0.2, w, c: STONE }, { p: [0, 1.86, -0.06], ru: 0.2, rv: 0.22, w, c: LIGHT }, { p: [0, 2.02, -0.1], ru: 0.15, rv: 0.19, w, c: STONE }, { p: [0, 2.1, -0.08], ru: 0.05, rv: 0.07, w, c: STONE }], up);
+    B.ellipsoid([0, 1.83, -0.24], [0.115, 0.15, 0.06], PIT, w, { ws: 7, hs: 5 }); B.ellipsoid([0, 1.79, -0.2], [0.085, 0.11, 0.05], DARK, w, { ws: 6, hs: 4 });
+  } else if (kind === 1) {
+    /* legs under a skirt of plates, a belt, a breastplate with a ridge; the neck and the right arm are clean breaks */
+    for (const sx of [1, -1]) { rod(B, [R([0.14 * sx, 0, 0.02], 0.11, DARK), R([0.14 * sx, 0.34, -0.02], 0.1, STONE), R([0.15 * sx, 0.62, 0.0], 0.12, STONE)], 7); B.box([0.14 * sx, 0.05, -0.1], [0.09, 0.05, 0.15], STONE, w); B.ellipsoid([0.14 * sx, 0.5, -0.09], [0.08, 0.09, 0.06], LIGHT, w, { ws: 6, hs: 4 }); }
+    B.tube([{ p: [0, 0.56, 0], ru: 0.34, rv: 0.25, w, c: DARK }, { p: [0, 0.98, 0], ru: 0.26, rv: 0.2, w, c: STONE }], up);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, cx = Math.cos(a), sz = Math.sin(a); B.box([cx * 0.31, 0.74, sz * 0.23], [0.075, 0.17, 0.02], i % 2 ? LIGHT : STONE, w, -a + Math.PI / 2); }
+    B.tube([{ p: [0, 0.96, 0], ru: 0.28, rv: 0.22, w, c: LIGHT }, { p: [0, 1.04, 0], ru: 0.28, rv: 0.22, w, c: DARK }], up);
+    B.tube([{ p: [0, 1.04, 0], ru: 0.25, rv: 0.2, w, c: STONE }, { p: [0, 1.3, -0.02], ru: 0.31, rv: 0.24, w, c: LIGHT }, { p: [0, 1.52, -0.02], ru: 0.36, rv: 0.24, w, c: STONE }, { p: [0, 1.62, 0], ru: 0.2, rv: 0.17, w, c: STONE }, { p: [0.02, 1.71, 0.01], ru: 0.1, rv: 0.1, w, c: STONE, capC: PALE }], up);
+    rod(B, [R([0, 1.56, -0.25], 0.03, LIGHT), R([0, 1.3, -0.27], 0.035, LIGHT), R([0, 1.08, -0.2], 0.02, STONE)], 4);
+    B.ellipsoid([0.4, 1.56, 0], [0.17, 0.13, 0.17], LIGHT, w, { ws: 8, hs: 5 }); B.ellipsoid([-0.4, 1.56, 0], [0.17, 0.13, 0.17], LIGHT, w, { ws: 8, hs: 5 });
+    rod(B, [R([0.43, 1.5, 0], 0.09, STONE), R([0.47, 1.2, 0.02], 0.085, STONE), R([0.44, 0.94, -0.1], 0.07, DARK), R([0.4, 0.84, -0.16], 0.075, LIGHT)], 6); /* the shield arm, whole, its fist at the hip */
+    rod(B, [R([-0.43, 1.5, 0], 0.09, STONE), { p: [-0.5, 1.3, 0.0], r: 0.085, w, c: STONE, capC: PALE }], 6); /* the sword arm, gone at the elbow */
+    B.tube([{ p: [0.5, 1.1, -0.2], ru: 0.02, rv: 0.3, w, c: DARK }, { p: [0.55, 1.1, -0.2], ru: 0.02, rv: 0.3, w, c: LIGHT }].map((q) => ({ ...q, ru: 0.3 })), { u: [0, 1, 0], v: [0, 0, 1], seg: 10 }); B.ellipsoid([0.57, 1.1, -0.2], [0.04, 0.07, 0.07], STONE, w, { ws: 6, hs: 4 }); /* a round shield, edge on to the court */
+  } else if (kind === 2) {
+    /* a hound sitting: haunches, a deep chest on straight forelegs, a thick neck and a long blunt head, ears up */
+    B.ellipsoid([0, 0.36, 0.26], [0.36, 0.36, 0.4], STONE, w, { ws: 10, hs: 7 });
+    for (const sx of [1, -1]) { B.ellipsoid([0.27 * sx, 0.3, 0.14], [0.16, 0.3, 0.3], LIGHT, w, { ws: 8, hs: 6 }); B.box([0.29 * sx, 0.06, -0.12], [0.085, 0.06, 0.17], STONE, w);
+      rod(B, [R([0.16 * sx, 1.0, -0.2], 0.105, STONE), R([0.17 * sx, 0.55, -0.3], 0.075, LIGHT), R([0.17 * sx, 0.1, -0.33], 0.07, STONE)], 7); B.box([0.17 * sx, 0.05, -0.4], [0.08, 0.05, 0.12], LIGHT, w);
+      B.tube([{ p: [0.1 * sx, 1.66, -0.33], ru: 0.06, rv: 0.03, w, c: STONE }, { p: [0.14 * sx, 1.8, -0.3], ru: 0.045, rv: 0.02, w, c: LIGHT }, { p: [0.16 * sx, 1.93, -0.27], ru: 0.004, rv: 0.004, w, c: DARK }], { u: [1, 0, 0], v: [0, 0, 1], seg: 5 });
+      B.ellipsoid([0.085 * sx, 1.6, -0.56], [0.03, 0.022, 0.02], PIT, w, { ws: 5, hs: 3 }); }
+    B.tube([{ p: [0, 0.45, 0.12], ru: 0.3, rv: 0.3, w, c: DARK }, { p: [0, 0.85, -0.08], ru: 0.3, rv: 0.29, w, c: STONE }, { p: [0, 1.15, -0.2], ru: 0.26, rv: 0.25, w, c: LIGHT }, { p: [0, 1.38, -0.28], ru: 0.17, rv: 0.19, w, c: STONE }, { p: [0, 1.56, -0.36], ru: 0.15, rv: 0.17, w, c: STONE }], up);
+    for (let i = 0; i < 5; i++) spike(B, [0, 0.95 + i * 0.14, -0.02 - i * 0.045], [0, 1.02 + i * 0.14, 0.1 - i * 0.045], 0.05, w, DARK, STONE); /* a mane cut in tufts */
+    B.tube([{ p: [0, 1.58, -0.26], ru: 0.16, rv: 0.15, w, c: STONE }, { p: [0, 1.6, -0.42], ru: 0.17, rv: 0.14, w, c: LIGHT }, { p: [0, 1.55, -0.58], ru: 0.11, rv: 0.1, w, c: STONE }, { p: [0, 1.52, -0.76], ru: 0.085, rv: 0.075, w, c: STONE }, { p: [0, 1.51, -0.82], ru: 0.05, rv: 0.045, w, c: DARK }], { u: [1, 0, 0], v: [0, 1, 0], seg: 9 });
+    B.box([0, 1.64, -0.53], [0.13, 0.025, 0.04], DARK, w); B.box([0, 1.455, -0.66], [0.07, 0.012, 0.13], PIT, w);
+    rod(B, [R([0, 0.2, 0.62], 0.07, STONE), R([0.3, 0.1, 0.6], 0.06, LIGHT), R([0.44, 0.08, 0.3], 0.045, STONE), R([0.42, 0.07, 0.0], 0.02, DARK)], 6); /* the tail laid round a haunch */
+  } else {
+    /* what is left: two feet and a hem, broken off rough; the head lying where it fell, face up; chips */
+    B.tube([{ p: [0, 0, 0], ru: 0.4, rv: 0.34, w, c: DARK }, { p: [0, 0.3, 0], ru: 0.35, rv: 0.3, w, c: STONE }, { p: [0.06, 0.5, 0.02], ru: 0.3, rv: 0.22, w, c: LIGHT, capC: PALE }, { p: [-0.08, 0.66, 0.04], ru: 0.14, rv: 0.12, w, c: STONE, capC: PALE }], up);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3, cx = Math.cos(a), sz = Math.sin(a); rod(B, [R([cx * 0.4, 0, sz * 0.34], 0.05, STONE), R([cx * 0.33, 0.42, sz * 0.27], 0.03, LIGHT)], 4); }
+    for (const sx of [1, -1]) B.box([0.14 * sx, 0.04, -0.36], [0.08, 0.04, 0.1], LIGHT, w);
+    B.ellipsoid([0.5, 0.17, -0.34], [0.17, 0.17, 0.2], STONE, w, { ws: 8, hs: 6 }); B.ellipsoid([0.5, 0.3, -0.38], [0.1, 0.05, 0.13], LIGHT, w, { ws: 6, hs: 4 }); B.box([0.5, 0.345, -0.4], [0.02, 0.02, 0.06], STONE, w);
+    for (const sx of [1, -1]) B.ellipsoid([0.5 + 0.05 * sx, 0.335, -0.33], [0.025, 0.012, 0.018], PIT, w, { ws: 5, hs: 3 });
+    B.box([-0.52, 0.06, 0.3], [0.1, 0.06, 0.08], LIGHT, w, 0.5); B.box([-0.42, 0.04, -0.45], [0.06, 0.04, 0.05], STONE, w, 1.1); B.box([0.2, 0.035, 0.5], [0.05, 0.035, 0.07], PALE, w, 0.3);
+  }
   B.xf = null;
 }
 function buildCourt() {
@@ -362,7 +496,7 @@ function buildCourt() {
   COLUMNS.forEach(([lx, lz, h]) => { let y = top; M.ink(col(), SURF.plaster, 0.18).box(lx, y + 0.12, lz, 0.75, 0.12, 0.75); y += 0.24; while (y < top + h - 0.01) { const d = Math.min(0.9, top + h - y); M.ink(col(), SURF.plaster, 0.2).drum(lx + R.range(-0.03, 0.03), y, lz + R.range(-0.03, 0.03), 0.52, 0.5, d, 12); y += d; } if (h > 4) M.ink(col(), SURF.plaster, 0.18).box(lx, y + 0.14, lz, 0.72, 0.14, 0.72); solid.push(Z.circle(cx + lx, cz + lz, 0.6, top, top + h + (h > 4 ? 0.28 : 0))); });
   M.ink(col(), SURF.plaster, 0.2).log(-5.6, top + 0.5, -10.2, 0.5, 0.45, 12, 0.4); solid.push(Z.circle(cx - 5.6, cz - 10.2, 0.7, top, top + 1));
   const group = new THREE.Group(); group.add(M.mesh('gargoyle-court'));
-  const st = new THREE.Mesh(SB.geometry(), bodyMaterial()); st.castShadow = true; st.receiveShadow = true; group.add(st);
+  const sg = SB.geometry(); weather(sg, 7); const st = new THREE.Mesh(sg, bodyMaterial()); st.castShadow = true; st.receiveShadow = true; group.add(st);
   /* the two pillars it mends on. Each is a mesh of its own, whole and fallen, and its own solid things: a pillar that
      has been broken under it is rubble for the rest of the fight */
   const pillars = PILLARS.map(([lx, lz], i) => {
