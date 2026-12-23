@@ -327,6 +327,11 @@ export const JUMPS = {
   pool: { name: 'The pool under the scarp falls, to swim', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Walk in: the pool is waded at its edge and swum in its middle, and deepest where the fall lands. The river further north (An Dearg) is knee to chest deep and waded.', hour: 10.5, zone: 'deepwood',
     say: 'Walk in and swim. Hold sprint to swim harder.',
     at: [255.5, -2.5, 0.35], setup() { leaper(200); S.c.glide = true; } },
+  /* the grotto behind the scarp falls (Session 3373; his note of 22 Dec, "a cave behind the waterfall with a chest in
+     it"): on the east end of the ledge that runs along the foot of the back wall behind the falling water, facing west */
+  grotto: { name: 'The grotto behind the scarp falls', what: 'The ledge of gravel along the foot of the back wall behind the Deepwood’s waterfall, the falling water on your left. Walk west behind the water: at the ledge’s end, under a slab of rock fallen across the pool’s corner, is a grotto with a chest at its back.', hour: 10.5, zone: 'deepwood',
+    say: 'Walk west behind the falling water.',
+    at: [260, -27.2, Math.PI / 2], setup() { leaper(200); S.c.glide = true; } },
   /* rising air (Session 3360; his answer of 8 Dec, "lift comes from the world"): on the farmland under the Deepwood's
      scarp, 32 m south of the middle of a column of it and facing its middle, with the glide alone and magicka for the climb and a flight after */
   lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp. Ahead, pale motes go up in a column: rising air. A glider in it is carried up, as high as 25 m over the top of the scarp, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; at the top, glide north to the upland or to the shelf behind the waterfall.', hour: 10.5, zone: 'deepwood',

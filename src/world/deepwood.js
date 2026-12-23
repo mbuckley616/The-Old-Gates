@@ -68,7 +68,7 @@ function raw(x, z, far) {
   if (south > 0) h += south * (14 + ridged(x * 0.003, z * 0.003 + 4, 4, 237) * 70);
   h += smooth(-1000, -2200, z) * (40 + ridged(x * 0.0026, z * 0.0026, 4, 239) * 160);
   // An Dearg's channel and its valley, cut down to the river's own level (below; Session 3340)
-  if (!far) h = brookCarve(carve(h, x, z), x, z);
+  if (!far) h = grottoCarve(brookCarve(carve(h, x, z), x, z), x, z);
   // the pass out of the vale, on this side's own ground too, so that the two agree across the strip (world/pass.js; Session 3337)
   h = Pass.cut(h, x + ORIGIN[0], z + ORIGIN[1]);
   return join > 0 ? lerp(h, VALE.raw(x + ORIGIN[0], z + ORIGIN[1]), join) : h;
@@ -131,7 +131,10 @@ function carve(h, x, z) {
    up the back wall, the rock has a shelf (`FALL.shelf`): the place "that only moving well reaches" (backlog section 3).
    Nothing walks up to it: the glide from the rim or the great jump from the pool gets there. Along the line, `S` is
    metres downstream of the lip; across it, the distance from the water's middle. Every number is a first guess */
-export const FALL = { x: 250, lip: -36, pool: 45, shelf: 75, shelfD: 7, shelfW: 7, bowlC: 18, bowlR: 16, gorge: 8, gorgeEnd: 100, wall: 6, plunge: 12 };
+export const FALL = { x: 250, lip: -36, pool: 45, shelf: 75, shelfD: 7, shelfW: 7, bowlC: 18, bowlR: 16, gorge: 8, gorgeEnd: 100, wall: 6, plunge: 15,
+  /* how fast the brook leaves the lip, m/s: 2.4 until Session 3373, which threw the fall 6 m further out at its foot so
+     that a ledge runs dry behind it, wide enough to walk with the camera out of the water (GROTTO) */
+  v0: 4.0 };
 export const BROOK_W = { wide: 1.1, deep: 0.5, below: 1.5, fall: 0.004, low: 0.012, side: 0.62, head: 4, reach: 6 };
 const BLINE = spline(BROOK, 3), BDEF = { river: BLINE };
 /* the spring's hollow at the brook's head (Session 3351): the pool's radius and depth, how steeply its sides rise, and how
@@ -225,7 +228,10 @@ function brookCarve(h, x, z) {
 }
 /* 0..1, where nothing grows: the brook's water and gravel, the bowl's and the gorge's floors, the shelf */
 function brookBare(x, z) {
-  const b = brookAt(x, z); if (!b) return 0;
+  // the grotto behind the fall and its ledge (Session 3373): gravel, and no grass under the slab
+  const g = Math.max(inRect(GROTTO.room, x, z, 1.5), inRect(GROTTO.ledge, x, z, 1));
+  const b = brookAt(x, z); if (!b) return g;
+  if (g > 0) return g;
   if (b.S < 0) return smooth(BROOK_W.wide + 4, BROOK_W.wide + 1.5, b.d);
   if (b.S < FALL.shelfD) return b.d < FALL.shelfW + 1.5 ? 1 : 0;
   const hb = bowlHalf(b.S).half; return smooth(hb + 3, hb, b.d);
@@ -252,6 +258,90 @@ function forest(x, z) {
 }
 
 const ROADS = { main: spline(ROAD, 3) };
+/* The grotto behind the fall (Session 3373; his note on the pool, 22 Dec 2026: "We should add a cave behind the waterfall
+   with a chest in it, because of course we should"). The land is one surface and cannot run under itself, and a body
+   walking on it is held to the rise of the land under its feet (actors/actor.js), so no cave is dug into the back wall:
+   under the shelf, thirty metres of rock, it would leave the shelf's own walk broken. It is made as such caves are made:
+   in the pool's north-west corner, between the back wall and the bowl's west wall, great blocks have come down off the
+   face, and a slab of the rock fell across them and lies there leaning on the walls. Under it is a room, its back and
+   its west side the cliff's own rock, its front the fallen blocks, its mouth turned east, away from the pool, onto a
+   ledge of gravel that runs along the foot of the back wall behind the falling water to the east beach. From the pool
+   the corner reads as a rockfall under the fall's spray; only one who goes behind the water finds the way in. The
+   ledge and the room's floor are the land, levelled (`grottoCarve`), so they are walked as any ground is. Sizes, metres:
+   `floor` the levelled ground; `ledge` and `room` the rectangles levelled, the ledge's front sloping into the pool over
+   `edge`; `slab` the fallen slab, `under` its underside over the floor's middle and `top` its upper face. First guesses */
+export const GROTTO = { floor: 45.4, ledge: { x0: 236, x1: 262, z0: -29.2, z1: -25.4, edge: 1.4 }, room: { x0: 232, x1: 246.8, z0: -29.2, z1: -21.0 },
+  slab: { x0: 232.6, x1: 247.4, z0: -30.2, z1: -20.4, under: 49.6, top: 51.9 }, mouth: [-28.4, -24.2], chest: { x: 239.2, z: -26.9, yaw: -2.1 } };
+const inRect = (r, x, z, e = 0) => Math.min(smooth(r.x0 - e - 0.01, r.x0, x), smooth(r.x1 + e + 0.01, r.x1, x), smooth(r.z0 - e - 0.01, r.z0, z), smooth(r.z1 + e + 0.01, r.z1, z));
+function grottoCarve(h, x, z) {
+  const G = GROTTO; if (x < 228 || x > 266 || z < -31 || z > -16) return h;
+  // only what lies low is levelled: the walls, and the face up to the shelf, stand as they were, their feet rounded off
+  const w = Math.max(inRect(G.ledge, x, z, G.ledge.edge), inRect(G.room, x, z)) * smooth(G.floor + 3.4, G.floor + 1.2, h);
+  return h + (G.floor - h) * w;
+}
+/* the slab's two faces over a point: its underside, highest where it leans on the walls and sagging toward the blocks
+   it lies on, with lumps in it; and its upper face, tipped down toward the pool, mossed where it lies flat */
+function slabUnder(x, z) { const S = GROTTO.slab; return S.under + 0.45 * smooth(240, S.x0, x) + 0.3 * smooth(-25, S.z0, z) - 0.25 * smooth(-23, S.z1, z) + fbm(x * 0.35, z * 0.35, 2, 281) * 0.22; }
+function slabTop(x, z) { const S = GROTTO.slab; return S.top + 0.5 * smooth(S.x1, S.x0, x) + 0.4 * smooth(S.z1, S.z0, z) + fbm(x * 0.22, z * 0.22, 3, 283) * 0.35; }
+function grotto(M, zone) {
+  const G = GROTTO, S = G.slab, R = rng('dw-grotto');
+  M.at(0, 0, 0, 0);
+  /* the slab: its two faces on a metre's grid, thinned to a rounded edge all round, and sides joining them */
+  const NX = 15, NZ = 12, P = [];
+  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
+    const u = i / NX, v = j / NZ, x = S.x0 + (S.x1 - S.x0) * u, z = S.z0 + (S.z1 - S.z0) * v;
+    const e = Math.min(u, 1 - u, v, 1 - v), round = 1 - smooth(0.12, 0, e) * 0.6, lo = slabUnder(x, z), hi = Math.max(lo + 0.3, lo + (slabTop(x, z) - lo) * round);
+    P.push({ x, z, lo, hi });
+  }
+  const at = (i, j) => P[j * (NX + 1) + i], top = (q) => [q.x, q.hi, q.z], bot = (q) => [q.x, q.lo, q.z];
+  const grey = [0x6e6a62, 0x77726a, 0x66625a, 0x7c766c], moss = [0x50602f, 0x5a6834, 0x4a5a2c];
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
+    const flat = Math.abs(a.hi - c.hi) + Math.abs(b.hi - d.hi) < 0.5 && fbm(a.x * 0.3, a.z * 0.3, 2, 285) > -0.1;
+    M.ink(flat ? R.pick(moss) : R.pick(grey), SURF.plain, 0.12).quad(top(a), top(d), top(c), top(b), 1, 1, 1, 1);
+    // the underside, in the dark: damp, and darker toward the back
+    const k = (q) => 0.42 + 0.3 * smooth(S.z0 + 2, S.z1, q.z) * smooth(S.x0 + 3, S.x1, q.x);
+    M.ink(R.pick([0x4e4b45, 0x55514a, 0x48453f]), SURF.plain, 0.1).quad(bot(a), bot(b), bot(c), bot(d), k(a), k(b), k(c), k(d));
+  }
+  const rim = (q0, q1) => M.ink(R.pick(grey), SURF.plain, 0.12).quad(bot(q0), bot(q1), top(q1), top(q0), 0.7, 0.7, 0.95, 0.95);
+  for (let i = 0; i < NX; i++) { rim(at(i + 1, 0), at(i, 0)); rim(at(i, NZ), at(i + 1, NZ)); }
+  for (let j = 0; j < NZ; j++) { rim(at(0, j), at(0, j + 1)); rim(at(NX, j + 1), at(NX, j)); }
+  /* the blocks it lies on: along the front, and one at the mouth's south side, from under the gravel to the slab's
+     underside; smaller ones in the gaps, and fallen stones inside and on the ledge */
+  const blocks = [[235.6, -22.0, 2.4, 2.5, 1.7], [239.7, -21.7, 2.2, 2.4, 1.6], [243.6, -22.2, 2.1, 2.4, 1.7], [246.2, -23.6, 1.5, 2.4, 1.4],
+    [237.8, -21.1, 1.2, 1.5, 1.0], [241.9, -21.0, 1.1, 1.3, 1.0], [245.3, -21.8, 1.0, 1.2, 0.9]];
+  for (const [x, z, rx, ry, rz] of blocks) {
+    const y = G.floor - 0.6 + ry * 0.55, s = Math.max(rx, rz);
+    rock(M, R, x, y, z, rx, ry, rz, R.range(0, 6.28));
+    zone.circle(x, z, s * 0.82, y - ry, y + ry * 0.9);
+  }
+  for (let i = 0; i < 26; i++) {
+    const inside = i < 14, x = inside ? R.range(G.room.x0 + 4, G.room.x1 - 1.5) : R.range(G.ledge.x0 + 11, G.ledge.x1 - 3), z = inside ? R.range(-28.4, -24.4) : R.range(-28.4, -26.4);
+    const s = R.range(0.12, 0.42) * (R() < 0.15 ? 2 : 1);
+    if (inside && Math.hypot(x - G.chest.x, z - G.chest.z) < 1.4) continue;
+    rock(M, R, x, G.floor + s * 0.25, z, s, s * R.range(0.5, 0.8), s * R.range(0.8, 1.2), R.range(0, 6.28));
+  }
+  // what stops a body: the slab overhead, and its upper face to stand on for one who comes down on it
+  const cx = (S.x0 + S.x1) / 2, cz = (S.z0 + S.z1) / 2, hx = (S.x1 - S.x0) / 2, hz = (S.z1 - S.z0) / 2;
+  zone.box(cx, cz, hx - 0.3, hz - 0.3, 0, S.under - 0.05, S.top + 0.8);
+  zone.floor(cx, cz, hx - 0.4, hz - 0.4, 0, (lx, lz) => slabTop(cx + lx, cz + lz) - 0.05);
+}
+/* a block of the face come down: an icosahedron pushed about by noise and stretched to its three sizes, grey with moss
+   on what faces up, darker toward its foot, as the basin's boulders */
+function rock(M, R, x, y, z, rx, ry, rz, rot) {
+  const seed = Math.floor(R() * 1000), c = Math.cos(rot), n = Math.sin(rot), grey = R.pick([0x6c665e, 0x77716a, 0x625e57, 0x706b62]), vs = [];
+  for (let i = 0; i < ICO.length; i += 3) {
+    const vx = ICO[i], vy = ICO[i + 1], vz = ICO[i + 2], d = 1 + fbm(vx * 1.3 + seed, vy * 1.3 + vz * 1.7, 2, seed) * 0.3;
+    const ax = vx * d * rx, az = vz * d * rz;
+    vs.push([x + ax * c - az * n, y + vy * d * ry, z + ax * n + az * c]);
+  }
+  for (let i = 0; i < vs.length; i += 3) {
+    const [a, b, e] = [vs[i], vs[i + 1], vs[i + 2]], up = ((a[1] + b[1] + e[1]) / 3 - y) / ry;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = e[0] - a[0], wy = e[1] - a[1], wz = e[2] - a[2];
+    const ny = uz * wx - ux * wz, nl = Math.hypot(uy * wz - uz * wy, ny, ux * wy - uy * wx) || 1;
+    M.ink(ny / nl > 0.75 && up > 0.3 ? 0x4f5d2e : grey, SURF.plain, 0.1).tri(a, b, e, 0.72 + 0.3 * Math.min(1, up * 0.5 + 0.5));
+  }
+}
 /* What stands here (Session 3334): nothing of the place itself, which is the places builder's to make from the map.
    One waystone and a chest beside the road where the farmland begins, and two wolves down the road from them, are
    here to show that a region's own buildings, chests and enemies are made, kept and saved (world/regions.js, `raise`;
@@ -265,20 +355,23 @@ function build(g, zone) {
   // the two stones at the pass's crest, as the vale has them (world/pass.js; Session 3337)
   Pass.stones(M, rng('pass-stones'), heightAt, zone, ORIGIN);
   sink(M);
-  seep(M); cairn(M, zone); basin(M, zone);
+  seep(M); cairn(M, zone); basin(M, zone); grotto(M, zone);
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
   const smokes = [];
   g.add(cascade(smokes));
   return { smokes, chests: [{ id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
-    { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, loot: [['ember', 2], ['draught', 2]], gold: 50 }] };
+    { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, loot: [['ember', 2], ['draught', 2]], gold: 50 },
+    /* in the grotto behind the fall, at its back (Session 3373). `up`: a chest is set on the highest thing over its
+       place, here the slab, so it is set down from the slab's top to the floor under it. What it holds is a stand-in */
+    { id: 'dw-grotto', x: GROTTO.chest.x, z: GROTTO.chest.z, yaw: GROTTO.chest.yaw, up: GROTTO.floor - slabTop(GROTTO.chest.x, GROTTO.chest.z) + 0.05, loot: [['steel_sword', 1], ['tonic', 1]], gold: 40 }] };
 }
 /* the brook's fall (Session 3341): it leaves the lip at a walking pace and drops free, a sheet and four strands spreading
    as they fall, past the front of the shelf and into the pool; foam where it lands, and spray. In the look of the vale's
    falls (world/cascade.js), one mesh */
 function cascade(smokes) {
-  const V = brookLevels(), y0 = V.top + 0.12, R = rng('dw-falls'), pos = [], uv = [], steep = [], kick = [], idx = [], G = 9.8, v0 = 2.4;
+  const V = brookLevels(), y0 = V.top + 0.12, R = rng('dw-falls'), pos = [], uv = [], steep = [], kick = [], idx = [], G = 9.8, v0 = FALL.v0;
   const land = Math.sqrt(2 * (y0 - FALL.pool) / G), zLand = FALL.lip + v0 * land;
   for (let k = 0; k < 5; k++) {
     const sheet = k === 0, off = sheet ? 0 : (k - 2.5) / 2.2 + R.range(-0.1, 0.1), ph = R.range(0, 6.28), v1 = v0 * (sheet ? 1 : R.range(0.9, 1.15)), u0 = R.range(0, 400);
@@ -302,7 +395,7 @@ function cascade(smokes) {
   const H = heightAt, foam = (cx, cz, rx, rz, base) => {
     const c = pos.length / 3, RINGS = 6, SEG = 24; pos.push(cx, Math.max(H(cx, cz), base), cz); uv.push(0, 0); steep.push(36); kick.push(0);
     for (let i = 1; i <= RINGS; i++) for (let j = 0; j <= SEG; j++) {
-      const a = j / SEG * Math.PI * 2, r = i / RINGS, x = cx + Math.sin(a) * rx * r, z = cz + Math.cos(a) * rz * r * (Math.cos(a) > 0 ? 1 : 0.55);
+      const a = j / SEG * Math.PI * 2, r = i / RINGS, x = cx + Math.sin(a) * rx * r, z = cz + Math.cos(a) * rz * r * (Math.cos(a) > 0 ? 1 : 0.3);   /* toward the back wall, short of the ledge (Session 3373: it lay up on it, 0.55) */
       pos.push(x, Math.max(H(x, z), base), z); uv.push(j / SEG * 3, r); steep.push(36); kick.push(0);
       if (j > 0) { const p = c + 1 + (i - 1) * (SEG + 1) + j; if (i === 1) idx.push(c, p - 1, p); else { const q = p - (SEG + 1); idx.push(q - 1, p - 1, p, q - 1, p, q); } }
     }
@@ -312,7 +405,7 @@ function cascade(smokes) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('aSteep', new THREE.Float32BufferAttribute(steep, 1)); geo.setAttribute('aKick', new THREE.Float32BufferAttribute(kick, 1)); geo.setIndex(idx); geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, fallsMaterial()); m.name = 'deepwood:falls'; m.renderOrder = 2; m.matrixAutoUpdate = false;
-  for (const q of [[0, 1, 3, 2.4], [-3, 0, 2, 1.8], [3, 0, 2, 1.8], [0, 5, 1.5, 2.6]]) smokes.push({ x: FALL.x + q[0], y: FALL.pool + 0.6, z: zLand + q[1], k: q[2], s: q[3], mist: true });
+  for (const q of [[0, 1.5, 3, 2.4], [-3, 1.5, 2, 1.8], [3, 1.5, 2, 1.8], [0, 5, 1.5, 2.6]])   /* spray, pushed a metre and a half out off the ledge behind the water (Session 3373) */ smokes.push({ x: FALL.x + q[0], y: FALL.pool + 0.6, z: zLand + q[1], k: q[2], s: q[3], mist: true });
   smokes.push({ x: FALL.x, y: FALL.shelf + 1, z: FALL.lip + 5, k: 0.8, s: 1.2, mist: true });   // some drifts onto the shelf
   return m;
 }
@@ -328,8 +421,10 @@ function basin(M, zone) {
     let k = 0.5; while (k < 1.6) { const d = Math.abs(sa) * POOL.across * k, S = POOL.S + ca * POOL.along * k; if (poolR(FALL.x + sa * POOL.across * k, lip + S, d, S) >= 1) break; k += 0.02; }
     k *= R.range(0.97, 1.12);
     const x = FALL.x + sa * POOL.across * k, z = lip + POOL.S + ca * POOL.along * k, s = R.range(0.5, 1.2) * (R() < 0.2 ? 1.9 : 1), y = Math.max(heightAt(x, z), FALL.pool - 0.5) - s * 0.12;
-    boulder(M, R, x, y, z, s);
-    if (s > 0.9) zone.circle(x, z, s * 0.85, y - 1, y + s * 0.95);
+    /* none where the grotto and its ledge are (Session 3373): drawn into nothing, so that the rest come off the stream as before */
+    const off = inRect(GROTTO.room, x, z, 1) > 0 || inRect(GROTTO.ledge, x, z, 0.6) > 0;
+    boulder(off ? new Mesher() : M, R, x, y, z, s);
+    if (s > 0.9 && !off) zone.circle(x, z, s * 0.85, y - 1, y + s * 0.95);
   }
 }
 /* one boulder: an icosahedron pushed about by noise and squashed, as the land's strewn rocks are (render/flora.js,
@@ -410,6 +505,10 @@ export const DEEPWOOD = {
     stroke(down.filter((p) => p.d - B.sLip < FALL.gorgeEnd + 20), FALL.gorge * 2, '#003800', 2);
     disc(FALL.x, FALL.lip + FALL.bowlC, FALL.bowlR, '#003800', 2);
     disc(BLINE[0].x, BLINE[0].z, SPRING.r + 1.2, '#003800', 2);   // the spring's hollow (Session 3351)
+    /* the grotto's floor and its ledge behind the fall (Session 3373): gravel, no grass */
+    { const L = GROTTO.ledge, Rm = GROTTO.room;
+      stroke([{ x: L.x0 - 1, z: (L.z0 + L.z1) / 2 }, { x: L.x1 + 1, z: (L.z0 + L.z1) / 2 }], L.z1 - L.z0 + 3, '#003800', 1.5);
+      stroke([{ x: (Rm.x0 + Rm.x1) / 2, z: Rm.z0 - 1 }, { x: (Rm.x0 + Rm.x1) / 2, z: Rm.z1 + 1 }], Rm.x1 - Rm.x0 + 3, '#003800', 1.5); }
   },
   /* An Dearg's water, a ribbon along it at its level (render/water.js), on past the spring and the sink into their rock */
   rivers() {
