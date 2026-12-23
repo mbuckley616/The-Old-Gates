@@ -10,6 +10,7 @@ import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
+import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { Opening, GLASS } from './opening.js';
@@ -22,6 +23,7 @@ import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
 import { DUEL } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
 import { LINE as STONES_LINE } from '../world/stones.js';
+import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -81,6 +83,9 @@ function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('str
 function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); give('draught', 1, true); earn(30, true); hand(32, 18, 18, 18, 5, 30, 10); }
 // the keeper is down and the ring is under the hand
 function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); give('ember', 3, true); earn(120, true); }
+
+// the nave walked and its keeper down, with nothing taken from the ring: the keeper's ground, for the Clearing Light (Session 3399)
+function lightsGround() { blooded(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; setFlag('sentinel'); }
 
 // one rise short of a level, and one jump short of that rise; an axe in the pack, for the skill a sword does not teach
 function oneShort() { blooded(); give('wood_axe', 1, true); S.c.marks = levelCost(S.c.level) - 1; const a = S.c.skills.acrobatics; a[1] = need(a[0]) - 0.3; }
@@ -187,6 +192,19 @@ export const JUMPS = {
      frame is the nearer Wraith 16.5 m ahead and right of you, the other 45 m off beyond it, both past the 12.5 m they see */
   wraith: { name: 'Wraiths in the nave', what: 'Inside the North Door, the first four Uncleared put down. Two Wraiths hang a metre over the floor ahead, the nearer about fifteen metres off: strands of pale cloth with a face deep in the hood. A Wraith keeps eight to twelve metres off and throws an ember that kindles in its hand: run, roll or raise a guard. Run it down and it claws.', zone: 'gate',
     at: facing(-1.5, -92, 0.5, -108), setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 4; i++) S.w.dead['hall:' + i] = true; } },
+  /* the Clearing Light (Session 3399; actors/sentinel.js): on the keeper's ground with the nave and the keeper put down,
+     twenty metres off and three short of what it sees, so that it is looked at before it wakes; you stand with the
+     ring at your back and look down the nave, so that it hangs against the dark. Armed as the bridge's
+     jump-ins arm you, with the limewood shield for the first; the other two are the bow's and the staff's */
+  sentinel: { name: 'The Clearing Light', what: 'The far end of the nave, the dead and their keeper put down, the ring behind you. Twenty metres ahead hangs a thing the gate has made: a light in a cage of ribs, three rings turning round it. Walk at it and it wakes. It keeps its distance and throws slow bolts, writes rings and lines on the floor that burn a second later, blinks away when you close, and sweeps a beam across one who stands still. You have Bram’s sword and a shield. Its name is a draft.', zone: 'gate',
+    say: 'Step aside from the bolts, get off the marks on the floor, and run it down when it blinks: it hangs slack where it lands.',
+    at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('round_shield'); } },
+  'sentinel-bow': { name: 'The Clearing Light, with a bow', what: 'The same thing at the far end of the nave, with a hunting bow and forty-five arrows in place of the sword. Keep moving as you shoot: it sweeps a beam across one who stands still.', zone: 'gate',
+    say: 'Tap attack to snap a shot, hold it to draw and aim. Keep moving: it answers one who stands still.',
+    at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('hunting_bow'); give('arrow', 45, true); S.c.skills.bow = [22, 0]; } },
+  'sentinel-staff': { name: 'The Clearing Light, with a staff', what: 'The same thing at the far end of the nave, with an old staff in place of the sword: darts as you walk, a burst held, and a ward for a guard. The ward does not stop what the floor does.', zone: 'gate',
+    say: 'Tap attack for a dart, hold it to gather a burst, and keep walking as you cast.',
+    at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('old_staff'); S.c.skills.arcana = [22, 0]; } },
   /* the barrow (1.14; Session 3389; world/barrow.js): on the grass east of its forecourt, the door before you, on the first
      morning, which is clear and puts the sun on its face; and the same place after dark, when its two Wraiths are out */
   barrow: { name: 'The barrow', what: 'A new place on the open shelf over the bay’s south shore: an old burial mound under turf, a ring of kerb stones round its foot and a low stone doorway in its east side. Walk in: a passage of slabs, then one chamber. Two of the Uncleared keep it, and a chest stands before the bier at the back. You can climb over the mound too (jump the kerb).', hour: 9.5,
@@ -203,6 +221,8 @@ export const JUMPS = {
     at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); setBeside('soldier'); } },
   den: { name: 'The wolves’ den', what: 'The Greywood’s pack put down, before the mouth of their den: a cave in a hump of limestone. A passage leads in to a chamber where they slept, and a chest at its back.', hour: 15,
     at: facing(SITES.den.x + 1.5, SITES.den.z - 13, SITES.den.x + 1, SITES.den.z - 30), setup() { blooded(); for (const id of ['den:0', 'den:1', 'den:2', 'den:3', 'alpha']) S.w.dead[id] = true; } },
+  hollow: { name: 'The hollow', what: 'A cave in the hillside over the bay, thirty metres ahead: a dark mouth under a brow of rock, bones on the trampled ground before it. A boar and her two young root there, and come at you. The way in climbs, turns right and opens into a chamber where an old boar keeps a chest.', hour: 9,
+    at: facing(HOLLOW.x, HOLLOW.z + 30, HOLLOW.x, HOLLOW.z), setup() { blooded(); } },
   boar: { name: 'Boars in the Greywood', what: 'Two boars rooting among the trees between the glade and the den, about twenty metres ahead in open ground. From a way off a boar puts its head down and runs in a straight line, and stands winded after: go to the side. Close in, its tusks hook up and across.', hour: 14,
     at: facing(SITES.den.x - 61.1, SITES.den.z + 7.75, SITES.den.x - 78, SITES.den.z - 2), setup() { blooded(); } },
   pack: { name: 'Wolves on the west meadow', what: 'Three wolves in the open land west of the river, well off any road, thirty metres ahead and at rest. In half a minute they walk on. Nineteen such packs and bands roam the vale now, each on a round of its own: wolves, boars, deer and outlaws. The one that leads a pack carries the most.', hour: 12.9,
@@ -210,7 +230,7 @@ export const JUMPS = {
   /* the Deepwood's own (Session 3394): on the round of the first of its packs, the leg it is walking, 38 m ahead of it */
   'wood-pack': { name: 'Wolves in the Deepwood', what: 'The close wood in the north of the Deepwood, a clear morning, well off the road. Three wolves are walking toward you through the trees from about forty metres, a big dark one in front: they will have seen you in a quarter of a minute. Twelve packs and bands roam the Deepwood now, each on a round of its own: wolves in the wood, boars and deer on the open ground, outlaws on the road. The one in front carries the most.', hour: 8.1, zone: 'deepwood',
     at: beforePack('greywood', 8.1, 38, true, DEEPWOOD.packs), setup() { blooded(); } },
-  bear: { name: 'A bear at the wood’s edge', what: 'A big brown bear on the grass below the wood north of the village, twenty metres ahead: its hump as high as your shoulder, long pale claws. Its body is a first drawing; its fight is a stand-in (the wolf’s bite at a bear’s reach and weight). It is nowhere in the game but here.', hour: 16,
+  bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the hamlet at the river's mouth (Session 3362, moved in 3366; world/hamlet.js): on the farm road as it comes into the
      hamlet, the houses, the jetty and its boats ahead, the bay beyond */
@@ -416,9 +436,14 @@ export const JUMPS = {
     at: [255.5, -2.5, 0.35], setup() { leaper(200); S.c.glide = true; } },
   /* the cave behind the fall (Session 3387; his note of 22 Dec, "a cave behind the waterfall with a chest in it, because
      of course we should"): the same beach, nearer the brook, facing the fall square on: the mouth is behind the water */
-  'falls-cave': { name: 'The cave behind the scarp falls', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Behind the falling water, at the pool’s level, is the mouth of a cave. Swim straight through the fall and in: the floor comes up out of the water, the passage bends left, and a chest stands at the back.', hour: 10.5, zone: 'deepwood',
+  'falls-cave': { name: 'The cave behind the scarp falls', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Behind the falling water, at the pool’s level, is the mouth of a cave. Swim straight through the fall and in: the floor comes up out of the water, the passage bends left, and a chest stands at the back.', hour: 11.8 /* a quarter of an hour short of noon, when the sun is in the mouth (world/fallshint.js; Session 3404); it was 10.5 */, zone: 'deepwood',
     say: 'Swim through the waterfall. There is a cave behind it.',
     at: [252.6, -3.2, 0.105], setup() { leaper(200); S.c.glide = true; } },
+  /* the same cave from inside (Session 3404, for what is heard under rock): by the chest at the back, facing the way out.
+     `y` is the cave's own floor: the land here is the shelf, thirty metres overhead */
+  'falls-cave-in': { name: 'Inside the cave behind the scarp falls', what: 'Standing at the back of the cave behind the Deepwood’s waterfall, the chest behind you, facing the way out. Listen: the wind and the birds are gone, water drips, and the waterfall is a low rumble that grows as you walk out round the bend to the mouth. Swim out through the fall and the open air comes back.', hour: 10.5, zone: 'deepwood',
+    say: 'Sound on. Walk out round the bend, and through the waterfall.',
+    at: [caveChest().x + 2.6, caveChest().z + 0.05, -Math.PI / 2], y: CAVE.dry, setup() { leaper(200); S.c.glide = true; } },
   /* the climb (Session 3393; backlog 4.2, the map's "a good climb"): the gravel at the pool's south end, facing the
      east wall and the ledges up it, with no power at all */
   'shelf-climb': { name: 'The climb to the shelf behind the falls', what: 'The gravel beside the pool under the Deepwood’s waterfall, facing the gorge’s east wall. Ledges of rock go up it in three passes to the shelf behind the fall, thirty metres up, where a chest is. You have no magic: jump at a ledge and hold toward it to pull yourself up. Half way, a narrow strip to walk; higher, one gap that only a sprinting jump clears; at the top, along the back wall to the shelf. A fall from the lower ledges is harmless, and one from the strip along the back wall lands in the pool, which is deep there. From the east wall’s upper ledges a fall hurts.', hour: 10.5, zone: 'deepwood',

@@ -14,6 +14,7 @@
    lies under it. Every number is a first guess */
 import { smooth, fbm, spline, rng, distToPath } from '../core/util.js';
 import { SURF } from './kit.js';
+import { under } from './under.js';
 
 export const CAVE = {
   /* its middle line, from the mouth in: [x, z]. It keeps south of z = -36: north of that the brook runs overhead on the
@@ -40,6 +41,15 @@ const wideS = (s) => CAVE.mouth - 0.12 * smooth(0.5, 3, s) + 0.85 * smooth(END -
 /* how far in a place is, and how far off the middle line */
 export function caveAt(x, z) { const [d, t] = distToPath(LINE, x, z); return { d, s: t * END }; }
 export const caveFloor = (x, z) => floorS(caveAt(x, z).s);
+/* what is heard in it (world/under.js; Session 3404): a cave, from the mouth in. The open air is gone two strides inside;
+   the fall is kept, muffled, most at the mouth and a third of that at the back */
+under({ id: 'falls-cave', zone: 'deepwood', kind: 'cave', size: END,
+  box: [Math.min(...CAVE.line.map((q) => q[0])) - 4, Math.max(...CAVE.line.map((q) => q[0])) + 4, Math.min(...CAVE.line.map((q) => q[1])) - 4, CAVE.line[0][1] + 0.45],
+  at(x, y, z) {
+    if (y > CAVE.top) return null;
+    const { d, s } = caveAt(x, z); if (d > wideS(s) + 1.2) return null;
+    return { k: smooth(0, 2, s), keep: 'falls', kept: 0.9 - 0.6 * smooth(1.5, END, s) };
+  } });
 /* where the pool's water lies in it: the mouth and the bank, as far as the floor is under the water */
 export const caveWet = (x, z) => Math.abs(x - CAVE.line[0][0]) < CAVE.mouth + 1 && z < CAVE.line[0][1] + 0.5 && z > CAVE.line[0][1] - CAVE.bank;
 /* the hole in the land's skin: the bowl's back wall, the mouth's width, as high as the lintel (render/terrain.js) */
