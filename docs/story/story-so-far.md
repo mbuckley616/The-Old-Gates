@@ -43,7 +43,8 @@ first four story quests up to "go north", three side jobs.
 4. Everyone north of the vale: the Deepwood road, Ironhaven, the capital. The Deepwood road and Hearthwick are
    written: [the-deepwood-road.md](the-deepwood-road.md) (session 5; his A, 21 Dec 2026). Ironhaven is next.
 5. What a great gate gives you, and the two objects that break and lock them.
-6. How and when you first meet Varek.
+6. How and when you first meet Varek. When and where: on the Mark (the ten beats, beat 7). What is said: the room's
+   proposal is [varek-first-meeting.md](varek-first-meeting.md) (session 8; with him).
 7. The Guest: a seventh god with no shrine. In the story bible, not in the plan.
 8. The vale: other ways through its quests, and villagers who remember what you did.
 9. **What you want.** Found by the room's newcomer: nothing yet says why you take the job.
