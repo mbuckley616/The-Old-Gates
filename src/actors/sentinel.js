@@ -40,7 +40,7 @@ const LIGHT = [2.9, 2.3, 1.05], PALE = [3.2, 3.0, 2.3];
 
 /* its row in KINDS (actors/foes.js). Two thirds of the keeper's health and none of its mail; it is hard to come at
    instead. `sight` is short of the jump-in's twenty metres, so that it is looked at before it wakes */
-export const KIND = { hp: 320, power: 13, posture: 140, armor: 0, radius: 0.7, height: 3.6, mass: 3, walk: 1.2, run: 3.2, fight: 2.6, turn: 5, sight: 17, leash: 44, keep: 12, gap: [0.6, 1.1], moves: [], staggerDur: 2.4, idle: 'stand', voice: 'sn_wake', dies: 'sn_die', bloodless: true, metal: true, name: 'The Clearing Light', unique: true, loot: [['ember', 1, 2]], gold: [0, 0], mind: null };
+export const KIND = { hp: 320, power: 14, posture: 140, armor: 0, radius: 0.7, height: 3.6, mass: 3, walk: 1.2, run: 3.2, fight: 2.6, turn: 5, sight: 17, leash: 44, keep: 12, gap: [0.6, 1.1], moves: [], staggerDur: 2.4, idle: 'stand', voice: 'sn_wake', dies: 'sn_die', bloodless: true, metal: true, name: 'The Clearing Light', unique: true, loot: [['ember', 1, 2]], gold: [0, 0], mind: null };
 
 /* where it stands and when it does what. `ring` to `far`: where it likes its mark; inside `shy` it gives ground.
    `arena`: how far from its post it will go by any means. `close`: a mark this near is blinked away from; `press`:
@@ -48,7 +48,7 @@ export const KIND = { hp: 320, power: 13, posture: 140, armor: 0, radius: 0.7, h
    `stillR` metres of one place this long is swept (`stillK` of it under half health). The four clocks are how long
    each thing is spent after it is used; `slack` is how long it hangs open after each */
 export const SEN = {
-  ring: 11, far: 15.5, shy: 8.5, back: 2.8, side: 1.1, arena: 16, close: 4.6, press: 2, pressFar: 0.34, still: 2.4, stillR: 2.2, stillK: 0.8,
+  ring: 11, far: 15.5, shy: 8.5, back: 2.8, side: 1.1, arena: 16, close: 4.6, press: 2, pressFar: 0.34, still: 2.4, stillR: 3, stillK: 0.8,
   blinkCd: 4.8, novaCd: 4.5, beamCd: 8, brandCd: 4.2,
   slack: { blink: 0.9, nova: 1.3, beam: 1.5 }, hop: [9, 13], hopLeast: 6.5, again: 0.35, half: 0.5, quick: 0.75,
 };
@@ -322,7 +322,7 @@ export function mind(f, dt, tg, d) {
   /* struck off what it was doing, or its footing gone: the beam is cut; the fight's own rule (actors/foes.js) has it */
   if (f.mode === 'hurt' || f.mode === 'stagger') { s.beam = null; return false; }
   if (f.ai !== 'fight') { if (s.woke) calm(f); return false; }
-  if (!tg || f.distHome() > f.leash || d > f.sight * 2.8) { f.act = null; calm(f); f.ai = 'return'; return true; }
+  if (!tg || f.distHome() > f.leash || d > f.sight * 2.8) { f.act = null; calm(f); f.ai = 'return'; f.off = true; /* home, and whole before it stirs again (the fight's own rule for one that has drawn off) */ return true; }
   s.woke = true; if (!G.boss) G.boss = f;
   /* under half: it says so once, and from then the bolt is three and the blink is two */
   if (!s.phase2 && f.hp < f.hpMax * SEN.half) { s.phase2 = true; say('sn_wake', f.pos, 1); G.cam?.shake(0.35); G.fx?.burst(f.anim.head(_a), PALE, 50, 7, 0.12); }
