@@ -137,7 +137,7 @@ try {
     G.manual = true; G.testing = true; G.noDraw = true; const rows = () => [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')].join('#'), was = rows(), p = G.player;
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'New Game').click(); G.run(120, 1 / 30);
     const out = { on: [G.Panels.current, G.started, !!G.opening, G.opening && G.opening.stage, p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z) > 60, G.S.c.equip.weapon].join(), wrote: G.Save.write(), kept: rows() === was };
-    G.hold('lock', true); G.run(60, 1 / 30); G.hold('lock', false); G.run(240, 1 / 30);
+    G.hold('lock', true); G.run(60, 1 / 30); G.hold('lock', false); /* (the line on black stands seven seconds now, Session 3372) */ G.run(360, 1 / 30);
     out.woke = [!!G.opening, G.zone, G.control, G.S.c.name, G.S.c.equip.weapon, G.Save.write(), rows() !== was, localStorage.getItem('og2.save.kept.c') === was.split('#')[0]].join(); out.errs = G.errs.length;
     return out;
   });

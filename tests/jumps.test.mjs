@@ -325,7 +325,9 @@ try {
     out.woke = [!!G.opening, c.name, c.laid, c.want + ' ' + Object.values(c.look).join('/') + ' ' + spec(), c.equip.weapon, c.majors.includes('bow'), (c.inv.find((q) => q[0] === 'arrow') || [])[1], G.zone + ' ' + c.gold + ' ' + c.inv.some((q) => q[0] === 'bread'), p.grounded, !p.dead, G.sky.dome.visible, G.Zones.vale.floors.length === floors, document.querySelector('.intro').classList.contains('on')].join();
     /* one line, the bow's, with nothing asking for a key; and it goes by itself (4 s after it has arrived) */
     const I = document.querySelector('.intro'); out.line = [...I.querySelectorAll('p')].map((x) => x.textContent).join('|') + (I.querySelector('small') ? ' key' : '');
-    G.run(100, 1 / 30); out.held = G.control; G.run(120, 1 / 30); out.eyes = [G.control, G.cinematic].join(); G.run(340, 1 / 30); out.gone = G.control && G.hud.root.style.opacity === '1' && !p.hidden;
+    /* (it stands on black for seven seconds once it has arrived, Session 3372: a key held from the step off the glass, or one you walk with, does not take it down; then the eyes open) */
+    G.run(100, 1 / 30); out.held = G.control; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', repeat: true, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true })); press('KeyD'); G.run(120, 1 / 30); out.stood = I.classList.contains('on') && !I.classList.contains('out') && G.post.final.uniforms.uFade.value === 1;
+    G.run(80, 1 / 30); out.eyes = [G.control, G.cinematic, I.classList.contains('out'), G.post.final.uniforms.uFade.value < 1].join(); G.run(340, 1 / 30); out.gone = G.control && G.hud.root.style.opacity === '1' && !p.hidden;
     /* dying in the game the glass began is the game's dying: you wake by the slab, and the glass does not come again */
     p.pos.set(0, 3, -33); p.hp = 1; p.onDie(null, 0, 0); G.run(150, 1 / 30); const b = document.querySelector('.pn-death .pn-link'); if (b) b.click(); G.run(120, 1 / 30);
     out.died = [G.zone, !!G.opening, p.dead, Math.hypot(p.pos.x - 1.15, p.pos.z - 0.2) < 1].join();
@@ -337,7 +339,7 @@ try {
   t.check('the opening: a look is chosen on your own body and kept, the glass and its rim hold you, a name is asked first and said back, the four come out of the glass when he asks, a thing is looked at over its stand, which a body cannot stand in, and left or taken, the rest thinning away, a want is written and answered, and stepping off is a new game made of them that wakes inside the crypt on one line that goes by itself; dying there wakes you by the slab; and skipping the glass skips the crypt',
     op.look === 'look,false,true,true,true false false {"skin":"tan","hair":"tail","tint":"grey","beard":"full","build":"broad"} 13081206,short,2759700,,, 11566938,tail,8749952,8749952,true,1.12 turned 0,0,false,false,2'
     && op.glass === 'hello,true,true,,0,false' && op.rim && op.stand === 0.76 && op.seen === 'inspect,false,true,true,The bow, inspect,false,true,true,The staff, glass,true,false,false,The staff, true' && op.took === 'picked worn_bow sword,staff,wand false []' && op.asked === 'name [] Maren… glass [sword,bow,staff,wand] want That may be a first go' && op.woke === 'false,Maren,bow,breakfast tan/tail/grey/full/broad 11566938,tail,8749952,8749952,true,1.12,worn_bow,true,20,crypt 0 false,true,true,false,true,true'
-    && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.eyes === 'false,true' && op.gone === true
+    && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.stood === true && op.eyes === 'false,true,true,true' && op.gone === true
     && op.died === 'crypt,false,false,true' && op.skipped === 'vale bald fair bald false,true,12,bread2+leather_cap1,true', JSON.stringify(op));
 
   /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
@@ -379,7 +381,7 @@ try {
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
-    && cr.kinds === 'crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,ledge:bound,loft:bound,nave:gilt,ruin:reliquary,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
+    && cr.kinds === 'crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,ledge:bound,loft:bound,nave:gilt,ruin:reliquary,shrine:bound,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
