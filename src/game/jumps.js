@@ -14,6 +14,7 @@ import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 
 import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
+import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { RIDE } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
@@ -279,6 +280,9 @@ export const JUMPS = {
     at: facing(CAMPS.wallow.x + 18, CAMPS.wallow.z + 17.5, CAMPS.wallow.x, CAMPS.wallow.z), setup() { blooded(); } },
   'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Thirty metres ahead a bank of piled rock with a black mouth under it, bones on the trodden earth, and three wolves that keep it: two grey and a big dark one, who carries the most. They have not seen you.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.den.x - 1, CAMPS.den.z + 30, CAMPS.den.x, CAMPS.den.z - 3), setup() { blooded(); } },
+  /* the troll's lair (Session 3436; world/lair.js): forty metres east of its mouth, on the trampled way, facing it */
+  'troll-lair': { name: 'The troll’s lair', what: 'The close wood at the foot of the Deepwood’s western mountains, a clear morning. Forty metres ahead a spur of dark rock stands out of the mountainside with a wide black mouth in it: broken trees, thrown boulders and bones along the trampled way, smoke over the rock. A passage leads in to one great chamber, where a cave troll keeps its fire, and its hoard is behind it. It has not seen you. Once beaten it stays dead.', hour: 8.1, zone: 'deepwood',
+    at: facing(LAIR.x + 40, LAIR.z, LAIR.x, LAIR.z), setup() { blooded(); } },
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
      morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
      the way up wants neither */
