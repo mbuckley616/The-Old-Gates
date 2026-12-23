@@ -32,7 +32,7 @@ import { Zones, roomZone } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { TIERS } from './layout.js';
 import { under } from './under.js';
-import { S, flag, setFlag } from '../game/state.js';
+import { S, flag, setFlag, count, take } from '../game/state.js';
 import { YARD } from '../actors/ember.js';
 import { COURTS, GG, godsMesh } from '../actors/gargoyle.js';
 import { rng } from '../core/util.js';
@@ -49,6 +49,7 @@ export const GATE2 = {
   forge: { x: -30, z: 14, ap: 18, y: -9 },
   bar: { x: -5.3, z: -17.5 },                          // the barred door between the landing and the stair up from the last door's room
   seal: { gargoyle: { x: -21, z: -44 }, guardian: { x: -84, z: -25 }, boss: { x: -30, z: 34 } },
+  store: { x: -30, z: -20.5, tier: 1, flag: 'picked:door:gate2-store' },   // the locked door of the store off the last door's room
   /* where the jump-ins stand: [x, z, yaw] */
   at: { in: [0, -1.5, 0], guardian: [-60, -44, Math.PI / 2], boss: [-30, -9.5, Math.PI], court: [0, -23.2, 0] },
   ids: { gargoyle: 'gate2:gargoyle', guardian: 'gate2:guardian', boss: 'gate2:ember' },
@@ -62,34 +63,54 @@ const rect = (id, x0, x1, z0, z1, y, top, o = {}) => ({ id, pts: [[x0, z0], [x1,
 const round = (id, cx, cz, ap, n, y, top, o = {}) => { const r = ap / Math.cos(Math.PI / n), pts = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU; pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } return { id, pts, y, top, round: { x: cx, z: cz, ap }, ...o }; };
 const C = GATE2.court, L = GATE2.lamp, F = GATE2.forge;
 const stairY = (x, z) => ramp(z, -2, 0, -12, -3), backY = (x) => ramp(x, -24, -9, -5, -3);
+/* the quench's floor: down a metre to wade, down to the seam to swim, and up again */
+export const QUENCH = { top: -9.3, x: [-70, -45], deep: [-62, -53] };
+const quenchY = (x) => x < -57.5 ? (x <= -63.5 ? ramp(x, -70, -9, -66, -10.1) : ramp(x, -63.5, -10.1, -62, -11.6)) : (x >= -51.5 ? ramp(x, -45, -9, -49, -10.1) : ramp(x, -51.5, -10.1, -53, -11.6));
 const CELLS = [
-  rect('lobby', -2, 2, -2, 0, 0, 5.5, { tone: 1.15 }),
-  rect('flight', -2, 2, -12, -2, stairY, (x, z) => stairY(x, z) + 5.5, { tone: 1.05, steps: { along: 'z', from: -2, to: -12, n: 15 } }),
-  rect('foot', -2, 2, -14, -12, -3, 2.5),
-  rect('landing', -5, 5, -22, -14, -3, 2.5),
-  rect('toCourt', -1.5, 1.5, -25, -22, -3, 0.6),
-  round('court', C.x, C.z, C.ap, 24, C.y, C.top, { sky: true, hex: 0x6f7377, sh: [0.72, 1.2] }),   /* lit from overhead: its walls are brightest at the top */
-  rect('toGallery', -23, -19, -45.5, -42.5, -3, 0.6),
-  rect('g1', -36, -23, -48, -40, -3, 5),
-  rect('pit', -39.4, -36, -48, -42, -7, 5, { tone: 0.7 }),
-  rect('step', -39.4, -36, -42, -40, -5, 5, { tone: 0.8 }),
-  rect('g2', -50, -39.4, -48, -40, -3, 5),
-  rect('g3', -63, -50, -48, -40, -1, 5),
-  rect('toLamp', -67, -63, -45.5, -42.5, -1, 2.6),
-  round('lamp', L.x, L.z, L.ap, 24, L.y, 8, { dome: 8, hex: 0x7c766a, sh: [1.0, 0.62] }),
-  rect('toDrop', -85.5, -82.5, -27, -23, -1, 2.6),
-  rect('d1', -89, -79, -23, -19.5, -1, 6, { tone: 0.95 }),
-  rect('d2', -89, -79, -19.5, -15.5, -5, 6, { tone: 0.85 }),
-  rect('d3', -89, -79, -15.5, -8, -9, 6, { tone: 0.8, hot: true }),
-  rect('flue', -79, -36, -14, -10, -9, -4.6, { hot: true }),
-  rect('niche', -60, -56, -10, -7, -9, -6.4, { tone: 0.8 }),
-  rect('ante', -36, -24, -20, -8, -9, -3.4, { hot: true }),
-  rect('back', -24, -5, -19, -16, backY, (x) => backY(x) + 3.6, { steps: { along: 'x', from: -24, to: -5, n: 30 } }),
-  rect('toForge', -32, -28, -8, -4, -9, -4.4, { hot: true }),
-  round('forge', F.x, F.z, F.ap, 8, F.y, 4, { hex: 0x7a5a44, sh: [1.05, 0.42] }),
-  rect('toVault', -31.5, -28.5, 32, 36, -9, -5, {}),
-  rect('vault', -37, -23, 36, 46, -9, -3.6, { tone: 1.2 }),
-  rect('wayOut', -23, -20, 40, 42.4, (x) => ramp(x, -23, -9, -20, -7.6), (x) => ramp(x, -23, -5.4, -20, -4), { tone: 1.6, steps: { along: 'x', from: -23, to: -20, n: 7 } }),
+  rect('lobby', -2, 2, -2, 0, 0, 5.5, { tone: 1.15, mood: 'day', hex: 0x6a6f62, base: 0.5 }),
+  rect('flight', -2, 2, -12, -2, stairY, (x, z) => stairY(x, z) + 5.5, { mood: 'day', hex: 0x6a6f62, base: 0.3, steps: { along: 'z', from: -2, to: -12, n: 15 } }),
+  rect('foot', -2, 2, -14, -12, -3, 2.5, { mood: 'warm', base: 0.3 }),
+  rect('landing', -5, 5, -22, -14, -3, 2.5, { mood: 'warm', hex: 0x6e6252, base: 0.34 }),
+  rect('toCourt', -1.5, 1.5, -25, -22, -3, 0.6, { mood: 'warm', base: 0.4 }),
+  round('court', C.x, C.z, C.ap, 24, C.y, C.top, { sky: true, hex: 0x6f7377, sh: [0.72, 1.2], mood: 'sky', base: 1 }),   /* lit from overhead: its walls are brightest at the top */
+  rect('toGallery', -23, -19, -45.5, -42.5, -3, 0.6, { mood: 'dark', base: 0.3 }),
+  /* a balcony in the court's north wall, eight metres up and open to the sky as the court is: a great jump's height,
+     and no other way up. Under a roof a great jump is a broken head (actors/player.js, `onBump`), so it is here */
+  rect('balcony', -2.5, 2.5, -67.5, -63, C.y + 8, C.top, { sky: true, hex: 0x6f7377, sh: [0.8, 1.2], mood: 'sky', base: 1 }),
+  /* the fallen hall: dark but for a brazier at each end */
+  rect('g1', -36, -23, -48, -40, -3, 5, { hex: 0x55545c, mood: 'dark', base: 0.3 }),
+  rect('pit', -39.4, -36, -48, -42, -7, 5, { hex: 0x55545c, tone: 0.7, mood: 'dark', base: 0.14 }),
+  rect('step', -39.4, -36, -42, -40, -5, 5, { hex: 0x55545c, tone: 0.8, mood: 'dark', base: 0.16 }),
+  /* a hollow off the pit's south side, running west behind the hall's wall: what one who goes down there with a light finds */
+  rect('hollow', -42.4, -36, -52.4, -48, -7, -4.6, { hex: 0x4a4850, mood: 'dark', base: 0.1 }),
+  rect('g2', -50, -39.4, -48, -40, -3, 5, { hex: 0x55545c, mood: 'dark', base: 0.28 }),
+  rect('g3', -63, -50, -48, -40, -1, 5, { hex: 0x55545c, mood: 'dark', base: 0.34 }),
+  rect('toLamp', -67, -63, -45.5, -42.5, -1, 2.6, { mood: 'pale' }),
+  round('lamp', L.x, L.z, L.ap, 24, L.y, 8, { dome: 8, hex: 0x8a8272, sh: [1.0, 0.7], mood: 'pale', base: 0.6 }),
+  rect('toDrop', -85.5, -82.5, -27, -23, -1, 2.6, { mood: 'shaft' }),
+  /* the shaft: a balcony at its head, a ledge half way down its west side, its floor eight metres under the balcony,
+     and across it, nine and a half metres off at the balcony's own height, a ledge that only the wind's run reaches */
+  rect('d1', -89, -79, -23, -19.5, -1, 6, { hex: 0x6a5a50, mood: 'shaft', base: 0.62 }),
+  rect('d2', -89, -84.5, -19.5, -15.5, -5, 6, { hex: 0x6a5a50, mood: 'shaft', base: 0.62 }),
+  rect('d3a', -84.5, -79, -19.5, -15.5, -9, 6, { hex: 0x6a5a50, mood: 'shaft', base: 0.62 }),
+  rect('d3', -89, -79, -15.5, -10, -9, 6, { hex: 0x6a5a50, mood: 'shaft', base: 0.62 }),
+  rect('far', -86, -79, -10, -6.5, -1, 6, { hex: 0x6a5a50, mood: 'shaft', base: 0.62 }),
+  rect('farstep', -89, -86, -10, -6.5, -5, 6, { hex: 0x6a5a50, mood: 'shaft', base: 0.62 }),
+  /* the quench: the passage the forge's water ran in, and it has not drained. Dry at each end, waded between, and
+     swum for nine metres in the middle, where the floor has gone down into the seam */
+  rect('q1', -79, -70, -14, -10, -9, -4.6, { hex: 0x4c5a58, mood: 'wet', base: 0.2 }),
+  rect('q2', -70, -45, -14, -10, quenchY, -4.6, { hex: 0x44585a, mood: 'wet', base: 0.14, wet: true }),
+  rect('q3', -45, -36, -14, -10, -9, -4.6, { hex: 0x4c5a58, mood: 'wet', base: 0.2 }),
+  rect('ante', -36, -24, -20, -8, -9, -3.4, { hot: true, mood: 'hot', base: 0.4 }),
+  /* a store off the last door's room, behind a locked door */
+  rect('toStore', -31.2, -28.8, -21, -20, -9, -6.2, { mood: 'hot', base: 0.2 }),
+  rect('store', -33, -27, -26, -21, -9, -5.6, { hex: 0x5a5048, mood: 'hot', base: 0.5 }),
+  rect('back', -24, -5, -19, -16, backY, (x) => backY(x) + 3.6, { steps: { along: 'x', from: -24, to: -5, n: 30 }, mood: 'warm', base: 0.3 }),
+  rect('toForge', -32, -28, -8, -4, -9, -4.4, { hot: true, mood: 'fire', base: 0.6 }),
+  round('forge', F.x, F.z, F.ap, 8, F.y, 4, { hex: 0x7a5a44, sh: [1.05, 0.42], mood: 'fire', base: 0.7 }),
+  rect('toVault', -31.5, -28.5, 32, 36, -9, -5, { mood: 'vault', base: 0.4 }),
+  rect('vault', -37, -23, 36, 46, -9, -3.6, { hex: 0x77705c, mood: 'vault', base: 0.5 }),
+  rect('wayOut', -23, -20, 40, 42.4, (x) => ramp(x, -23, -9, -20, -7.6), (x) => ramp(x, -23, -5.4, -20, -4), { tone: 1.6, mood: 'day', base: 0.7, steps: { along: 'x', from: -23, to: -20, n: 7 } }),
 ];
 for (const c of CELLS) {
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, mx = 0, mz = 0;
@@ -112,12 +133,13 @@ export function gate2Ground(x, z) { const c = cellAt(x, z); return c ? yOf(c, x,
 /* the ceiling over a place, as it is drawn: the camera's arm and a body going up stop under it */
 export function gate2Roof(x, z) {
   const c = cellAt(x, z); if (!c) return 1e9;
+  if (c.sky) return 1e9;   /* open to the sky: nothing over a body's head, or over a great jump */
   const t = topOf(c, x, z); if (!c.dome) return t;
   return t + c.dome * Math.max(0, 1 - Math.hypot(x - c.round.x, z - c.round.z) / c.round.ap);
 }
 /* its zone is there from the first, so that a save made in it is known for one of the game's places before the Deepwood
    is built (game/play.js, `apply`); the rooms themselves are made with the region */
-{ const Z = roomZone('gate2'); Z.ground = gate2Ground; Z.roof = gate2Roof; Z.land = true; Z.solid = ROCK; }
+{ const Z = roomZone('gate2'); Z.ground = gate2Ground; Z.roof = gate2Roof; Z.land = true; Z.solid = ROCK; Z.water = (x, z) => { const c = cellAt(x, z); return c && c.wet ? QUENCH.top : -1e6; }; }
 TIERS.gate2 = 3;   /* a step over the farmland it lies under (tier 2), as the nave is a step over the vale */
 export const gate2Room = (x, z) => { const c = cellAt(x, z); return c ? c.id : null; };
 
@@ -131,27 +153,58 @@ export const FOES = [
   { id: 'gate2:g3:0', kind: 'wraith', zone: 'gate2', x: -56, z: -44.6, yaw: -Math.PI / 2 },
   { id: 'gate2:g3:1', kind: 'dead', zone: 'gate2', x: -60, z: -42, yaw: -Math.PI / 2 + 0.3 },
   { id: GATE2.ids.guardian, kind: 'sentinel', zone: 'gate2', x: L.x, z: L.z, y: L.y, yaw: -Math.PI / 2 },   /* in the room's middle: its ground is measured from where it hangs */
-  { id: 'gate2:flue:0', kind: 'dead', zone: 'gate2', x: -66, z: -12.6, yaw: Math.PI / 2 + 0.3 },
-  { id: 'gate2:flue:1', kind: 'dead', zone: 'gate2', x: -47, z: -11.4, yaw: Math.PI / 2 - 0.3 },
+  { id: 'gate2:flue:0', kind: 'dead', zone: 'gate2', x: -73.5, z: -12.6, yaw: Math.PI / 2 + 0.3 },
+  { id: 'gate2:flue:1', kind: 'dead', zone: 'gate2', x: -40.5, z: -11.4, yaw: Math.PI / 2 - 0.3 },
   { id: GATE2.ids.boss, kind: 'ember', zone: 'gate2', x: F.x, z: F.z + 5, y: F.y, yaw: 0 },
 ];
 /* the gargoyle's row. Its `home` is the middle of the court of the gods, where the seventh place stands empty; it
    sleeps on the shoulder of the small gate north of that (its own module seats it), looking at the way in. Its
    court is `courtOfGods` (below), handed to its own module by its id (actors/gargoyle.js, `COURTS`) */
 export function gargoyleHere() { return [{ id: GATE2.ids.gargoyle, kind: 'gargoyle', zone: 'gate2', x: C.x, z: C.z, yaw: Math.PI }]; }
-/* three chests by the loot rule (game/loot.js): one down in the gallery's pit, off the way (reach 1); a box in a niche of
-   the hot passage, behind the guardian (reach 2, and a box holds less); and the vault's, behind the last fight (reach 2).
-   A chest's front is its -z: each looks at where a player stands, and what it holds is thrown onto level floor */
+/* five chests by the loot rule (game/loot.js). Three are Session 3437's, their ids, tiers and reach as they were, so
+   that what each holds is what it held: one down in the fallen hall's pit, now in the hollow off it (reach 1); a box
+   behind the guardian, now in the locked store (reach 2, and a box holds less); and the vault's, behind the last
+   fight (reach 2). Two lesser boxes are new (Session 3444), each for one who has a power: on the balcony in the court's wall, a great
+   jump up; and on the far ledge of the shaft, the wind's run across. A chest's front is its -z: each looks at where
+   a player stands, and what it holds is thrown onto level floor */
 export const CHESTS = [
-  { id: 'gate2-pit', zone: 'gate2', small: true, x: -37.7, z: -47.3, yaw: Math.PI, reach: 1 },
-  { id: 'gate2-niche', zone: 'gate2', small: true, x: -58, z: -7.7, yaw: 0, reach: 2 },
+  { id: 'gate2-pit', zone: 'gate2', small: true, x: -41.3, z: -50.4, yaw: -Math.PI / 2, reach: 1 },
+  { id: 'gate2-high', zone: 'gate2', small: true, x: -0.6, z: -66.4, yaw: Math.PI, reach: 1 },
+  { id: 'gate2-ledge', zone: 'gate2', small: true, x: -80.2, z: -8.2, yaw: Math.PI / 2, reach: 1 },
+  { id: 'gate2-niche', zone: 'gate2', small: true, x: -30, z: -25.2, yaw: Math.PI, reach: 2 },
   { id: 'gate2-vault', zone: 'gate2', x: -30, z: 44.6, yaw: 0, reach: 2 },
 ];
 
 // ---- drawing it
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
 const BASALT = 0x5e5b57, WARM = 0x76604c;
+/* The light of each room, laid into its stone as it is drawn: a pool round each lamp, fire or opening, falling off
+   with distance, over what the room has with none (`base`). A light reaches only the cells it names, so that none
+   comes through a wall. What the air itself does from room to room is `MOODS`, below */
+const LIGHTS = [
+  { x: 0, y: 2.4, z: -0.6, r: 5, cells: ['lobby', 'flight', 'foot'] },
+  { x: 3.9, y: -1.6, z: -15.2, r: 3.6, cells: ['landing', 'foot', 'back'] }, { x: 3.9, y: -1.6, z: -20.8, r: 3.6, cells: ['landing', 'toCourt', 'back'] },
+  { x: 0, y: -1.5, z: -25.5, r: 3, cells: ['toCourt', 'landing'] }, { x: -19, y: -1.5, z: -44, r: 3.5, cells: ['toGallery', 'g1'] },
+  { x: -24.2, y: -1.6, z: -41.2, r: 3.2, cells: ['g1', 'toGallery'] },
+  { x: -37.7, y: 1, z: -45, r: 2.6, cells: ['g1', 'g2', 'pit', 'step'] }, { x: -37.7, y: -6, z: -45, r: 1.6, cells: ['pit'] },
+  { x: -61.8, y: 0.4, z: -47, r: 4.2, cells: ['g3', 'g2'] }, { x: -61.8, y: 0.4, z: -41, r: 4.2, cells: ['g3', 'g2', 'toLamp'] },
+  { x: -67, y: 0.5, z: -44, r: 4, cells: ['toLamp', 'g3'] },
+  { x: -84, y: 0.4, z: -27, r: 4, cells: ['toDrop', 'd1'] },
+  { x: -84, y: -8.6, z: -13, r: 5.5, cells: ['d1', 'd2', 'd3', 'd3a', 'far', 'farstep', 'q1'] }, { x: -84.9, y: 0.4, z: -7.3, r: 3, cells: ['far', 'farstep'] },
+  { x: -57.5, y: -11.5, z: -12, r: 4.5, cells: ['q2'] }, { x: -36, y: -7.5, z: -12, r: 4, cells: ['q3'] },
+  { x: -34.6, y: -7.6, z: -18.6, r: 4.5, cells: ['ante', 'toStore'] }, { x: -34.6, y: -7.6, z: -9.4, r: 4.5, cells: ['ante', 'q3'] }, { x: -25.4, y: -7.6, z: -9.4, r: 4.5, cells: ['ante', 'back'] },
+  { x: -30, y: -7, z: -4, r: 4, cells: ['ante', 'toForge'] },
+  { x: -30, y: -7.5, z: 34, r: 4, cells: ['toVault'] }, { x: -35.6, y: -7.6, z: 37.4, r: 5, cells: ['vault'] }, { x: -24.4, y: -7.6, z: 37.4, r: 5, cells: ['vault', 'wayOut'] },
+];
+const poolAt = (c, x, y, z) => {
+  const b = c.base === undefined ? 0.42 : c.base; if (b >= 1) return 1; let m = 0;
+  for (const l of LIGHTS) if (l.cells.includes(c.id)) m = Math.max(m, Math.exp(-Math.hypot(x - l.x, y - l.y, z - l.z) / l.r));
+  return b + (1.25 - b) * m;
+};
 function draw(M, out) {
+  /* every corner drawn from here on is shaded by the light of the room it is drawn for */
+  let cur = null; const push = M._push; M._push = function (v, k, sway) { return push.call(this, v, cur ? k * poolAt(cur, v.x, v.y, v.z) : k, sway); };
+  const room = (id) => { cur = id ? CELLS.find((c) => c.id === id) : null; };
   // a face whose lit side looks toward the point p, whatever order its corners came in (as the hall's)
   const Q = (a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) => {
     _n.subVectors(_a.fromArray(b), _b.fromArray(a)).cross(_a.fromArray(d).sub(_b));
@@ -167,7 +220,7 @@ function draw(M, out) {
       Q([ax, L(a0, a1, u), az], [bx, L(b0, b1, u), bz], [bx, L(b0, b1, v), bz], [ax, L(a0, a1, v), az], p, ku, ku, kv, kv); }
   };
   for (const c of CELLS) {
-    const P = c.pts, n = P.length, [mx, mz] = c.mid, my = yOf(c, mx, mz), mt = topOf(c, mx, mz);
+    cur = c; const P = c.pts, n = P.length, [mx, mz] = c.mid, my = yOf(c, mx, mz), mt = topOf(c, mx, mz);
     // the floor, and the ceiling (a dome's rises to its crown; a court's is the sky)
     M.ink(stone(c, 0.95), SURF.slab, 0.08);
     for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; Q([mx, my, mz], [p[0], yOf(c, p[0], p[1]), p[1]], [q[0], yOf(c, q[0], q[1]), q[1]], [q[0], yOf(c, q[0], q[1]), q[1]], [mx, my + 5, mz], 0.95, 0.85, 0.85, 0.85); }
@@ -211,11 +264,11 @@ function draw(M, out) {
       }
     }
   }
-  dress(M, out, Q, stone);
+  dress(M, out, Q, stone, room); cur = null; M._push = push;
 }
 
 /* What stands in the rooms. Everything here that a body can touch is made solid as it is drawn */
-function dress(M, out, Q, stone) {
+function dress(M, out, Q, stone, room) {
   const Z = Zones.gate2, cell = (id) => CELLS.find((c) => c.id === id);
   const fire = (x, y, z, r = 0.8, o = {}) => out.fires.push({ x, y, z, r, amber: true, zone: 'gate2', ...o });
   /* a brazier on a foot: stone, a bowl, embers; `s` its size */
@@ -224,30 +277,42 @@ function dress(M, out, Q, stone) {
     M.ink(0xff8a30, SURF.ember, 0).drum(x, y + 1.24 * s, z, 0.4 * s, 0.4 * s, 0.02, 8, true);
     fire(x, y + 1.4 * s, z, 0.8 * s); Z.circle(x, z, 0.46 * s, y - 1, y + 1.3 * s);
   };
-  /* a band of the gate's script along a wall, a hand proud of it: from (ax, az) to (bx, bz) at height y, `h` tall, on the side `p` looks from */
-  const band = (ax, az, bx, bz, y, h, p, surf = SURF.etched) => {
+  /* a band along a wall, a hand proud of it: from (ax, az) to (bx, bz) at height y, `h` tall, on the side `p` looks from */
+  const band = (ax, az, bx, bz, y, h, p, surf = SURF.etched, hex = 0) => {
     const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l, s = Math.sign((p[0] - ax) * nx + (p[1] - az) * nz) || 1, o = 0.03 * s;
-    M.ink(surf === SURF.etched ? 0x3c352e : 0xffa040, surf, 0); Q([ax + nx * o, y, az + nz * o], [bx + nx * o, y, bz + nz * o], [bx + nx * o, y + h, bz + nz * o], [ax + nx * o, y + h, az + nz * o], [p[0], y, p[1]]);
+    M.ink(hex || (surf === SURF.etched ? 0x3c352e : 0xffa040), surf, 0); Q([ax + nx * o, y, az + nz * o], [bx + nx * o, y, bz + nz * o], [bx + nx * o, y + h, bz + nz * o], [ax + nx * o, y + h, az + nz * o], [p[0], y, p[1]]);
   };
   /* loose stone: a fallen block, solid */
-  const block = (x, y, z, hx, hy, hz, yaw, k = 1) => { M.ink(new THREE.Color(BASALT).multiplyScalar(k).getHex(), SURF.stone, 0.14).box(x, y + hy, z, hx, hy, hz, yaw, 0.7); Z.box(x, z, hx, hz, yaw, y - 1, y + hy * 2); };
+  const block = (x, y, z, hx, hy, hz, yaw, k = 1, hex = BASALT) => { M.ink(new THREE.Color(hex).multiplyScalar(k).getHex(), SURF.stone, 0.14).box(x, y + hy, z, hx, hy, hz, yaw, 0.7); Z.box(x, z, hx, hz, yaw, y - 1, y + hy * 2); };
+  /* a column of drums from `y` up `h`, solid */
+  const column = (x, y, z, r, h, hex, k = 1) => { const c = new THREE.Color(hex).multiplyScalar(k).getHex(); M.ink(c, SURF.slab, 0.1).box(x, y + 0.12, z, r + 0.22, 0.12, r + 0.22); let t = y + 0.24; while (t < y + h - 0.01) { const d = Math.min(0.9, y + h - t); M.ink(c, SURF.stone, 0.12).drum(x, t, z, r, r * 0.97, d, 10, true); t += d; } Z.circle(x, z, r + 0.06, y - 1, y + h); };
+  /* a chain hanging from `top` down to `y` */
+  const chain = (x, z, top, y) => { M.ink(0x1c1a1c, SURF.plain, 0.05).box(x, (top + y) / 2, z, 0.035, (top - y) / 2, 0.035, 0.6, 0.9); };
 
-  // ---- the slit, the door and the stair
+  // ---- the slit, the door and the stair: daylight at its head, the meadow's roots through its roof, moss as far down as the day reaches
   {
-    /* the door: a slit of day in the south wall, as the nave's is */
+    room('lobby');
     M.ink(0xffffff, SURF.pane, 0); Q([-0.6, 0, -0.03], [0.6, 0, -0.03], [0.6, 4.6, -0.03], [-0.6, 4.6, -0.03], [0, 2, -3]);
     fire(0, 2.4, -0.6, 0.7, { ring: true, color: [0.9, 0.9, 0.84] });
-    for (const sx of [-1, 1]) { band(sx * 2, -2.2, sx * 2, -11.8, -0.6, 0.5, [0, -7]); M.at(0, 0, 0); }
+    room('flight');
+    for (let i = 0; i < 22; i++) { const z = -0.4 - M.rnd() * 8.4, x = -1.85 + M.rnd() * 3.7, l = 0.4 + M.rnd() * M.rnd() * 2.6, t = (z > -2 ? 0 : (z + 2) * 0.3) + 5.5; M.ink(i % 3 ? 0x3a2a1c : 0x2c2216, SURF.wood, 0.2).box(x, t - l / 2, z, 0.025 + M.rnd() * 0.03, l / 2, 0.025 + M.rnd() * 0.03, M.rnd() * 3, 0.8); }
+    for (let i = 0; i < 16; i++) { const z = -0.3 - M.rnd() * 6.5, sx = M.rnd() < 0.5 ? -1 : 1, x = sx * (1.1 + M.rnd() * 0.75), y = (z > -2 ? 0 : (z + 2) * 0.3); M.ink(i % 2 ? 0x34502a : 0x2a4424, SURF.plain, 0.2).box(x, y + 0.012, z, 0.18 + M.rnd() * 0.3, 0.012, 0.14 + M.rnd() * 0.22, M.rnd() * 3, 1); }
+    /* a lintel stone that came down, at the stair's foot against the wall */
+    room('foot'); block(1.45, -3, -13.1, 0.42, 0.3, 0.8, 0.25, 0.95);
     out.spots.push({ id: 'gate2-exit', zone: 'gate2', x: 0, z: -0.9, r: 2.0, label: 'Leave by the door', door: true, act: (s, play) => play.enterZone('deepwood', OUTSIDE.door) });
   }
-  // ---- the landing: two braziers, and the barred door in the west wall
+  // ---- the landing: where what was brought to the gods was left. Two braziers, a table of offerings between them, a carved panel either side of the way on, and the barred door in the west wall
   {
+    room('landing');
     brazier(3.9, -3, -15.2); brazier(3.9, -3, -20.8);
-    band(5, -15.8, 5, -20.2, -1.6, 0.6, [0, -18]);
+    M.ink(0x5a5248, SURF.slab, 0.08).box(4.35, -2.55, -18, 0.5, 0.45, 1.3, 0, 0.85); Z.box(4.35, -18, 0.5, 1.3, 0, -4, -2.1);
+    for (const [z, r, g] of [[-18.8, 0.2, 0], [-18, 0.26, 1], [-17.2, 0.17, 0]]) M.ink(g ? 0xffe6a8 : 0x3a3430, g ? SURF.gilt : SURF.slab, 0.05).drum(4.3, -2.1, z, r * 0.6, r, 0.14, 8, false);
+    for (const sx of [-1, 1]) band(sx * 1.8, -22, sx * 4.7, -22, -2.4, 3.6, [0, -18], SURF.carved, 0x6a6052);
+    for (const z of [-15.6, -19.6]) { M.ink(0x4c463e, SURF.slab, 0.1).box(-3.4, -2.86, z, 0.7, 0.14, 0.4, 0, 0.85); Z.floor(-3.4, z, 0.7, 0.4, 0, -2.72); }   /* two kneeling stones before the table */
   }
   // ---- the court of the gods: seven places round it, six of them filled, columns against the wall to stand behind, the sky overhead
   {
-    const y = C.y, R = C.ap;
+    room('court'); const y = C.y, R = C.ap;
     /* a ring in the floor, and the script round the wall at twice a man's height, and again high up */
     M.ink(0x57534e, SURF.slab, 0.06).drum(C.x, y, C.z, 11.2, 11.2, 0.03, 48, true); M.ink(stone(cell('court'), 0.95), SURF.slab, 0.06).drum(C.x, y + 0.005, C.z, 10.6, 10.6, 0.03, 48, true);
     const c = cell('court'), P = c.pts;
@@ -258,58 +323,102 @@ function dress(M, out, Q, stone) {
       M.ink(stone(c, 1.1), SURF.stone, 0.1).drum(x, y, z, 1.15, 1.0, 0.7, 10, true).drum(x, y + 0.7, z, 0.9, 0.85, 9.5, 10, true).drum(x, y + 10.2, z, 1.0, 1.25, 0.6, 10, true);
       Z.circle(x, z, 1.05, y - 1, y + 10.8);
     }
+    /* the balcony: a lip of pale stone under it, two posts of its rail left standing, and a lamp burning by a box, which is what gives it away from below */
+    room('balcony');
+    M.ink(stone(c, 1.2), SURF.slab, 0.08).box(C.x, y + 7.86, C.z - R + 0.2, 2.7, 0.14, 0.35);
+    for (const sx of [-1, 1]) M.ink(stone(c, 1.15), SURF.stone, 0.1).box(C.x + sx * 2.2, y + 8.45, C.z - R - 0.15, 0.12, 0.45, 0.12);
+    M.ink(0x2c2a30, SURF.slab, 0.1).drum(C.x + 1.7, y + 8, C.z - R - 0.8, 0.16, 0.12, 0.3, 6, false); M.ink(0xff8a30, SURF.ember, 0).drum(C.x + 1.7, y + 8.3, C.z - R - 0.8, 0.13, 0.13, 0.02, 6, true); fire(C.x + 1.7, y + 8.5, C.z - R - 0.8, 0.4);
+    room('court');
     /* daylight down the shaft, as one of the game's lamps */
     fire(C.x, y + 9, C.z, 1.6, { ring: true, color: [0.72, 0.8, 0.95] });
   }
-  // ---- the broken gallery
+  // ---- the fallen hall: dark. One brazier still burns at the way in and two on the far upper floor, seen across the gap;
+  // a colonnade to fight round, the roof's fall heaped across the far side of the gap, and a crack of day over the pit
   {
-    const g1 = cell('g1'), y = -3;
-    brazier(-24.2, y, -47); brazier(-24.2, y, -41);
+    const g1 = cell('g1'), y = -3, HEX = 0x55545c;
+    room('g1');
+    brazier(-24.2, y, -41.2);
+    /* its pair, thrown down and cold */
+    M.ink(0x2c2a30, SURF.slab, 0.1).log(-24.9, y + 0.3, -46.9, 0.3, 1.1, 8, 0.7); Z.circle(-24.9, -46.9, 0.45, y - 1, y + 0.6);
+    /* the colonnade: four columns, the third broken off at a man's height and lying where it fell */
+    column(-26.8, y, -46.2, 0.55, 8, HEX, 1.1); column(-26.8, y, -41.8, 0.55, 8, HEX, 1.1); column(-32.2, y, -41.8, 0.55, 8, HEX, 1.1); column(-32.2, y, -46.2, 0.55, 1.7, HEX, 1.0);
+    for (const [x, z, a] of [[-33.9, -47.0, 0.5], [-30.2, -47.1, 1.4]]) { M.ink(new THREE.Color(HEX).multiplyScalar(1.05).getHex(), SURF.stone, 0.12).log(x, y + 0.55, z, 0.55, 1.2, 10, a); Z.circle(x, z, 0.7, y - 1, y + 1.1); }
     /* the broken edges of the floor either side of the gap, and what fell: rubble on the pit's floor */
-    for (const [x, s] of [[-36, 1], [-39.4, -1]]) for (let i = 0; i < 7; i++) { const z = -47.6 + i * 0.86 + M.rnd() * 0.2; M.ink(stone(g1, 0.8 + M.rnd() * 0.3), SURF.stone, 0.14).box(x + s * (0.1 + M.rnd() * 0.25), y - 0.22, z, 0.3 + M.rnd() * 0.2, 0.22, 0.36, M.rnd() * 0.5 - 0.25, 0.7); }
+    for (const [x, sgn] of [[-36, 1], [-39.4, -1]]) for (let i = 0; i < 7; i++) { const z = -47.6 + i * 0.86 + M.rnd() * 0.2; M.ink(stone(g1, 0.8 + M.rnd() * 0.3), SURF.stone, 0.14).box(x + sgn * (0.1 + M.rnd() * 0.25), y - 0.22, z, 0.3 + M.rnd() * 0.2, 0.22, 0.36, M.rnd() * 0.5 - 0.25, 0.7); }
+    room('pit');
     for (let i = 0; i < 9; i++) M.ink(stone(g1, 0.6 + M.rnd() * 0.3), SURF.stone, 0.14).box(-39 + M.rnd() * 2.6, -7 + 0.14, -46.2 + M.rnd() * 3.8, 0.2 + M.rnd() * 0.3, 0.14, 0.2 + M.rnd() * 0.25, M.rnd() * 3, 0.7);
+    /* the crack of day in the roof over the pit: the one cold light in here */
+    M.ink(0xffffff, SURF.pane, 0); Q([-38.3, 4.97, -45.6], [-37.2, 4.97, -45.9], [-37.0, 4.97, -44.4], [-38.1, 4.97, -44.7], [-37.7, 0, -45]);
+    fire(-37.7, 3.6, -45, 0.6, { ring: true, color: [0.6, 0.72, 1.0] });
+    /* the hollow off the pit: a few bones of the floor, and what was put out of sight */
+    room('hollow'); for (let i = 0; i < 5; i++) M.ink(stone(g1, 0.5 + M.rnd() * 0.3), SURF.stone, 0.14).box(-37 - M.rnd() * 3.6, -7 + 0.12, -48.6 - M.rnd() * 3.2, 0.2 + M.rnd() * 0.25, 0.12, 0.2 + M.rnd() * 0.2, M.rnd() * 3, 0.7);
+    room('g2');
+    /* the roof’s fall, heaped from the south wall most of the way across: the way on goes round it by the north */
+    for (const [x, z, hx, hy, hz, a] of [[-45.6, -41.2, 1.1, 0.9, 0.9, 0.2], [-43.6, -42.4, 0.9, 0.65, 1.0, -0.4], [-46.3, -43.3, 0.8, 1.2, 0.7, 0.7], [-44.2, -43.2, 0.7, 0.5, 0.6, 0.1], [-47.6, -41.4, 0.7, 0.55, 0.8, -0.2]]) block(x, y, z, hx, hy, hz, a, 0.9 + M.rnd() * 0.2, HEX);
+    for (let i = 0; i < 10; i++) M.ink(stone(g1, 0.7 + M.rnd() * 0.3), SURF.stone, 0.14).box(-48.4 + M.rnd() * 6, y + 0.1, -45.6 + M.rnd() * 5, 0.14 + M.rnd() * 0.2, 0.1, 0.14 + M.rnd() * 0.2, M.rnd() * 3, 0.7);
     /* the ledge's face: the stumps of a stair that is gone */
-    for (let i = 0; i < 3; i++) block(-49.3 - i * 0.05, y, -47.2 + i * 0.1, 0.5, 0.22 + i * 0.05, 0.7, 0.1 * i, 1.1);
-    band(-23, -48, -36, -48, y + 1.5, 0.6, [-30, -44]); band(-39.4, -40, -63, -40, y + 1.5, 0.6, [-50, -44]); band(-39.4, -48, -63, -48, y + 1.5, 0.6, [-50, -44]);
+    for (let i = 0; i < 3; i++) block(-49.3 - i * 0.05, y, -47.2 + i * 0.1, 0.5, 0.22 + i * 0.05, 0.7, 0.1 * i, 1.1, HEX);
+    room('g3');
     brazier(-61.8, -1, -47); brazier(-61.8, -1, -41);
-    /* two fallen drums on the upper floor, to stand behind when it throws */
-    M.ink(stone(g1, 1.15), SURF.stone, 0.1).drum(-53.2, -1, -46.4, 0.8, 0.8, 1.1, 10, true); Z.circle(-53.2, -46.4, 0.8, -2, 0.1);
-    M.ink(stone(g1, 1.05), SURF.stone, 0.1).drum(-45, -3, -41.6, 0.8, 0.8, 1.2, 10, true); Z.circle(-45, -41.6, 0.8, -4, -1.8);
+    M.ink(stone(g1, 1.15), SURF.stone, 0.1).drum(-53.2, -1, -46.4, 0.8, 0.8, 1.1, 10, true); Z.circle(-53.2, -46.4, 0.8, -2, 0.1);   /* a fallen drum, to stand behind when it throws */
+    band(-50.5, -48, -62.5, -48, 0.4, 0.6, [-56, -44]);
   }
-  // ---- the lamp room: the guardian's. A ring in the floor at the edge of where it will go, six niches of pale light, the script under the dome
+  // ---- the lamp room: the guardian's, and the one bright room. Rays of gilt in its floor from the lamp's place, the lamp's cage hung dark under the dome, six niches of pale light
   {
-    const c = cell('lamp'), y = L.y, P = c.pts;
+    const c = cell('lamp'), y = L.y, P = c.pts; room('lamp');
     M.ink(0x6a665e, SURF.slab, 0.06).drum(L.x, y, L.z, 15.4, 15.4, 0.03, 56, true); M.ink(stone(c, 0.95), SURF.slab, 0.06).drum(L.x, y + 0.005, L.z, 14.9, 14.9, 0.03, 56, true);
     M.ink(0x6a665e, SURF.slab, 0.06).drum(L.x, y + 0.01, L.z, 2.2, 2.2, 0.03, 24, true); M.ink(0xfff0c8, SURF.gilt, 0).drum(L.x, y + 0.015, L.z, 1.5, 1.5, 0.03, 24, true);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r0 = 2.6, r1 = i % 2 ? 9.5 : 14.4, mx = L.x + Math.cos(a) * (r0 + r1) / 2, mz = L.z + Math.sin(a) * (r0 + r1) / 2; M.ink(0xe8d49a, SURF.gilt, 0).box(mx, y + 0.05, mz, (r1 - r0) / 2, 0.012, i % 2 ? 0.035 : 0.06, -a, 1); }
     for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; band(p[0], p[1], q[0], q[1], 7.1, 0.8, [L.x, L.z]); }
     for (let i = 0; i < 6; i++) {
       const a = (i + 0.5) / 6 * TAU + Math.PI / 6, x = L.x + Math.cos(a) * (L.ap - 0.25), z = L.z + Math.sin(a) * (L.ap - 0.25), yaw = -a + Math.PI / 2;
       M.ink(0x0e0d0f, 0, 0).box(x, y + 2.4, z, 0.7, 1.5, 0.12, yaw, 1); M.ink(0xfff2d0, SURF.gilt, 0).box(x - Math.cos(a) * 0.1, y + 1.3, z - Math.sin(a) * 0.1, 0.22, 0.34, 0.08, yaw, 1);
       if (i % 2 === 0) fire(x - Math.cos(a) * 0.5, y + 1.6, z - Math.sin(a) * 0.5, 0.7, { ring: true, color: [1.0, 0.93, 0.7] });
     }
+    /* the lamp that the room is named for: its cage, empty, on a chain from the crown of the dome */
+    chain(L.x, L.z, 15.8, 11.2);
+    M.ink(0x1c1a1c, SURF.plain, 0.05).drum(L.x, 11.1, L.z, 1.3, 1.3, 0.1, 12, false).drum(L.x, 9.2, L.z, 1.3, 1.3, 0.1, 12, false).drum(L.x, 8.9, L.z, 0.2, 1.3, 0.3, 12, false);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; M.ink(0x1c1a1c, SURF.plain, 0.05).box(L.x + Math.cos(a) * 1.28, 10.15, L.z + Math.sin(a) * 1.28, 0.04, 0.95, 0.04); }
   }
-  // ---- the drop: nothing but its ledges, and the forge's light coming up from below
+  // ---- the shaft: a balcony with what is left of its wall, the forge's light coming up, chains down into it, and across it a ledge with a brazier lit
   {
-    M.ink(0xff8a30, SURF.ember, 0); Q([-88.97, -8.9, -15.3], [-88.97, -8.9, -8.2], [-88.97, -8.55, -8.2], [-88.97, -8.55, -15.3], [-84, -8, -12]);
-    fire(-87.6, -8.2, -11.8, 1.1);
+    room('d1');
+    for (const x of [-79.6, -80.8, -82]) block(x, -1, -19.85, 0.55, x === -82 ? 0.22 : 0.5, 0.3, 0, 1.05, 0x6a5a50);   /* what is left of its wall, on the east: the west is open to the ledge below, and the middle to the far side */
     band(-79, -23, -79, -19.6, 0.4, 0.6, [-84, -21]); band(-89, -23, -89, -19.6, 0.4, 0.6, [-84, -21]);
+    room('d3');
+    M.ink(0xff8a30, SURF.ember, 0); Q([-88.97, -8.9, -15.3], [-88.97, -8.9, -10.2], [-88.97, -8.55, -10.2], [-88.97, -8.55, -15.3], [-84, -8, -12]);
+    /* a grate in the floor, and the fire under it */
+    M.ink(0xff7a20, SURF.ember, 0).box(-84, -8.99, -13, 1.3, 0.01, 1.3); for (let i = -2; i <= 2; i++) M.ink(0x18161a, SURF.plain, 0.05).box(-84 + i * 0.52, -8.96, -13, 0.07, 0.03, 1.36).box(-84, -8.96, -13 + i * 0.52, 1.36, 0.03, 0.07);
+    fire(-84, -8.4, -13, 1.2);
+    for (const [x, z, y] of [[-81.2, -16.4, -5.5], [-86.2, -12.2, -3.2], [-82.4, -12.8, -6.4]]) chain(x, z, 6, y);
+    room('far');
+    brazier(-84.9, -1, -7.3); band(-86, -6.5, -79, -6.5, 0.6, 0.6, [-83, -8]);
   }
-  // ---- the hot passage: a channel of embers down each side of the floor, script on the walls, a box in a niche
+  // ---- the quench: black water, the seam's glow under it where it is deepest, a sluice at the head of it that fell half shut
   {
-    for (const z of [-13.9, -10.1]) { M.ink(0xff8a30, SURF.ember, 0); Q([-78.8, -8.985, z - 0.05], [-36.2, -8.985, z - 0.05], [-36.2, -8.985, z + 0.05], [-78.8, -8.985, z + 0.05], [-57, -5, z]); }
-    band(-78.5, -14, -36.5, -14, -7.6, 0.55, [-57, -12]); band(-78.5, -10, -60.3, -10, -7.6, 0.55, [-57, -12]); band(-55.7, -10, -36.5, -10, -7.6, 0.55, [-57, -12]);
-    for (const x of [-72, -42]) fire(x, -8.6, -12, 0.9);
+    room('q1');
+    for (const z of [-13.75, -10.25]) M.ink(0x3a3836, SURF.slab, 0.1).box(-70.6, -6.8, z, 0.3, 2.2, 0.25);
+    M.ink(0x2a2624, SURF.slab, 0.1).box(-70.6, -5.5, -12, 0.2, 0.9, 1.5, 0, 0.8);
+    room('q2');
+    for (let i = 0; i < 9; i++) { const x = -61.4 + i * 0.95, z = -12 + Math.sin(i * 1.9) * 0.9; M.ink(0xff8a30, SURF.ember, 0).box(x, -11.59, z, 0.5, 0.012, 0.07 + (i % 3) * 0.04, Math.sin(i * 2.3) * 0.5, 1); }
+    for (const x of [-66.5, -48.5]) fire(x, -9.1, -12, 0.5, { ring: true, color: [0.3, 0.9, 0.8] });
+    room('q3');
+    band(-44.5, -14, -36.5, -14, -7.6, 0.55, [-40, -12]); band(-44.5, -10, -36.5, -10, -7.6, 0.55, [-40, -12]);
   }
-  // ---- the last door's room
+  // ---- the last door's room: three braziers, the last door lit, and in its north wall the store's door
   {
+    room('ante');
     brazier(-34.6, -9, -18.6); brazier(-34.6, -9, -9.4); brazier(-25.4, -9, -9.4);
-    /* the last door: its jambs and lintel proud of the south wall, lit */
     M.ink(0x2c2a30, SURF.slab, 0.1).box(-32.5, -6.6, -8.12, 0.45, 2.4, 0.14, 0, 0.8).box(-27.5, -6.6, -8.12, 0.45, 2.4, 0.14, 0, 0.8).box(-30, -3.95, -8.12, 2.95, 0.3, 0.14, 0, 0.9);
     band(-32.9, -8.3, -32.1, -8.3, -8.6, 4.0, [-30, -14], SURF.script); band(-27.9, -8.3, -27.1, -8.3, -8.6, 4.0, [-30, -14], SURF.script);
+    /* the store: racks down each side, bare but for a few staves, and a box at the end */
+    room('store');
+    for (const sx of [-1, 1]) { const x = -30 + sx * 2.6; M.ink(0x2a2018, SURF.wood, 0.12).box(x, -8.0, -23.5, 0.3, 0.04, 2.2).box(x, -7.1, -23.5, 0.3, 0.04, 2.2); for (const z of [-25.6, -23.5, -21.4]) M.ink(0x2a2018, SURF.wood, 0.12).box(x, -7.8, z, 0.3, 1.2, 0.06); Z.box(x, -23.5, 0.34, 2.25, 0, -10, -6.6);
+      for (let i = 0; i < 3; i++) M.ink(0x3a3026, SURF.wood, 0.15).box(x - sx * 0.1, -7.2, -24.9 + i * 0.5 + (sx > 0 ? 1.4 : 0), 0.025, 0.85, 0.025, 0, 0.9); }
   }
   // ---- the forge: a ring in its floor, a slot of fire down each of its eight walls, four great braziers
   {
-    const c = cell('forge'), y = F.y, P = c.pts;
+    const c = cell('forge'), y = F.y, P = c.pts; room('forge');
     M.ink(0x3a2c24, SURF.slab, 0.06).drum(F.x, y, F.z, 16.9, 16.9, 0.03, 56, true); M.ink(stone(c, 0.95), SURF.slab, 0.06).drum(F.x, y + 0.005, F.z, 16.3, 16.3, 0.03, 56, true);
     for (let i = 0; i < P.length; i++) {
       const p = P[i], q = P[(i + 1) % P.length], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
@@ -319,18 +428,45 @@ function dress(M, out, Q, stone) {
       /* a great brazier in each slant corner, well outside where the fight goes */
       if (!axis) { const bx = F.x + (mx - F.x) * 0.955, bz = F.z + (mz - F.z) * 0.955; brazier(bx, y, bz, 1.5); }
     }
+    /* the hood over the hearth's place, hung on four chains, and its flue going up into the roof: nothing of it comes within reach */
+    M.ink(0x5a463c, SURF.slab, 0.06).drum(F.x, y + 8.2, F.z, 5.2, 2.2, 2.4, 8, false).drum(F.x, y + 10.6, F.z, 2.2, 2.0, 2.4, 8, false);
+    M.ink(0xff7a20, SURF.ember, 0).drum(F.x, y + 8.22, F.z, 2.6, 2.6, 0.02, 8, true);
+    for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * TAU; chain(F.x + Math.cos(a) * 5, F.z + Math.sin(a) * 5, y + 13, y + 8.3); }
+    /* two quench troughs against the west wall and an anvil stone against the east, each hard by the wall */
+    for (const z of [F.z - 4.6, F.z + 4.6]) { M.ink(0x2c2624, SURF.slab, 0.1).box(F.x - F.ap + 0.75, y + 0.4, z, 0.6, 0.4, 1.5, 0, 0.85); M.ink(0x0c1a1c, SURF.plain, 0).box(F.x - F.ap + 0.75, y + 0.78, z, 0.45, 0.03, 1.35); Z.box(F.x - F.ap + 0.75, z, 0.62, 1.52, 0, y - 1, y + 0.82); }
+    M.ink(0x242022, SURF.slab, 0.1).box(F.x + F.ap - 0.9, y + 0.45, F.z, 0.7, 0.45, 1.0, 0, 0.85).box(F.x + F.ap - 0.9, y + 1.0, F.z, 0.5, 0.12, 1.25, 0, 0.9); Z.box(F.x + F.ap - 0.9, F.z, 0.72, 1.27, 0, y - 1, y + 1.14);
   }
-  // ---- the vault: a low dais for what was kept, script on the end wall, and the stair out with the day at its head
+  // ---- the vault: a low dais for what was kept, coffers of stone down each side with their lids off or broken, and the stair out with the day at its head
   {
-    const y = -9;
+    const y = -9; room('vault');
     M.ink(0x57534e, SURF.slab, 0.08).box(-30, y + 0.1, 44.6, 2.2, 0.1, 1.1, 0, 0.8); Z.floor(-30, 44.6, 2.2, 1.1, 0, y + 0.2);
-    band(-36.5, 46, -23.5, 46, y + 1.3, 2.6, [-30, 41]);
+    band(-36.5, 46, -23.5, 46, y + 3.6, 0.1, [-30, 41], SURF.gilt, 0xe8d49a); band(-33, 46, -27, 46, y + 0.5, 2.6, [-30, 41]);
     brazier(-35.6, y, 37.4); brazier(-24.4, y, 37.4);
+    for (const [x, z, open] of [[-36.1, 40, 1], [-36.1, 42.4, 0], [-36.1, 44.8, 1], [-23.9, 44.8, 0]]) {
+      M.ink(0x6a624e, SURF.slab, 0.1).box(x, y + 0.36, z, 0.6, 0.36, 0.85, 0, 0.85); Z.box(x, z, 0.62, 0.87, 0, y - 1, y + 0.9);
+      if (open) { M.ink(0x1a1612, SURF.plain, 0).box(x, y + 0.725, z, 0.46, 0.01, 0.7); M.ink(0x6a624e, SURF.slab, 0.1).box(x + (x < -30 ? 0.95 : -0.95), y + 0.3, z + 0.3, 0.09, 0.3, 0.8, 0.25, 0.85); }
+      else { M.ink(0x7a7058, SURF.slab, 0.1).box(x, y + 0.8, z, 0.66, 0.08, 0.9, 0, 0.9); M.ink(0xe8d49a, SURF.gilt, 0).box(x, y + 0.885, z, 0.3, 0.008, 0.3); }
+    }
     M.ink(0xffffff, SURF.pane, 0); Q([-20.03, -7.6, 40.1], [-20.03, -7.6, 42.3], [-20.03, -4.1, 42.3], [-20.03, -4.1, 40.1], [-22, -7, 41.2]);
     fire(-20.8, -6.2, 41.2, 0.7, { ring: true, color: [0.9, 0.9, 0.84] });
     out.spots.push({ id: 'gate2-up', zone: 'gate2', x: -21.2, z: 41.2, r: 1.7, label: 'Climb out to the meadow', door: true, act: (s, play) => play.enterZone('deepwood', OUTSIDE.back) });
   }
 }
+
+/* the air, room by room: [amb, its strength, the ground's bounce, the fog and its thickness, the key and its strength, fill] */
+const mood = (amb, ambI, gnd, fog, fogD, key, keyI, fill) => ({ amb, ambI, gnd, fog, fogD, key, keyI, fill });
+const MOODS = {
+  day: mood([0.5, 0.56, 0.5], 1.2, [0.12, 0.14, 0.1], [0.03, 0.036, 0.03], 0.006, [0.9, 0.95, 1.0], 0.7, 1),          // the stair: the door's daylight
+  warm: mood([0.46, 0.4, 0.36], 1.15, [0.17, 0.11, 0.07], [0.02, 0.013, 0.01], 0.0062, [1.0, 0.6, 0.3], 0.8, 0.9),      // the landing: its braziers
+  sky: mood([0.42, 0.47, 0.58], 1.6, [0.12, 0.13, 0.15], [0.03, 0.04, 0.06], 0.005, [0.8, 0.88, 1.0], 1.1, 1),         // the court: the open sky
+  dark: mood([0.24, 0.24, 0.34], 0.62, [0.04, 0.04, 0.05], [0.004, 0.004, 0.008], 0.016, [0.5, 0.55, 0.8], 0.12, 0.3),    // the fallen hall: wants a torch
+  pale: mood([0.7, 0.66, 0.52], 2.1, [0.2, 0.18, 0.12], [0.05, 0.045, 0.03], 0.004, [1.0, 0.92, 0.7], 1.0, 1),         // the lamp room: bright
+  shaft: mood([0.5, 0.3, 0.2], 1.15, [0.3, 0.1, 0.03], [0.05, 0.018, 0.006], 0.012, [1.0, 0.45, 0.15], 0.5, 0.6),    // the shaft: lit from below
+  wet: mood([0.14, 0.3, 0.3], 0.6, [0.03, 0.08, 0.08], [0.004, 0.02, 0.02], 0.02, [0.3, 0.8, 0.7], 0.25, 0.5),          // the quench: black water
+  hot: mood([0.5, 0.36, 0.26], 1.15, [0.2, 0.1, 0.05], [0.03, 0.014, 0.008], 0.007, [1.0, 0.55, 0.25], 0.85, 0.9),      // the last door's room
+  fire: mood([0.6, 0.36, 0.22], 1.4, [0.3, 0.12, 0.04], [0.05, 0.02, 0.008], 0.006, [1.0, 0.5, 0.2], 1.0, 1),           // the forge
+  vault: mood([0.56, 0.5, 0.36], 1.4, [0.2, 0.16, 0.08], [0.03, 0.027, 0.018], 0.005, [1.0, 0.85, 0.5], 0.9, 1),        // the vault: gold
+};
 
 // ---- what closes and opens: the two slabs that stand while a guard lives, and the barred door
 const SHUT = [];
@@ -348,6 +484,7 @@ function shutters(group) {
   slab('seal-guardian', GATE2.seal.guardian.x, GATE2.seal.guardian.z, 1.5, 0.35, -1, 3.6, () => !down(GATE2.ids.guardian), true);
   slab('seal-boss', GATE2.seal.boss.x, GATE2.seal.boss.z, 1.5, 0.35, -9, 4, () => !down(GATE2.ids.boss), true);
   slab('bar', GATE2.bar.x, GATE2.bar.z, 0.3, 1.5, -3, 3.4, () => !flag(GATE2.flags.bar), false);
+  slab('store', GATE2.store.x, GATE2.store.z, 1.2, 0.22, -9, 2.8, () => !S.w.flags[GATE2.store.flag], false);
 }
 /* beaten: the world's row says so, or it has this moment fallen (the row is written after its death is told) */
 const down = (id) => !!S.w.dead[id] || G.foes.some((f) => f.id === id && f.dead);
@@ -442,6 +579,12 @@ export function buildGate2(scene) {
   /* the barred door, from its two sides: lifted from the west, and from the landing only tried */
   out.spots.push({ id: 'gate2-bar', zone: 'gate2', x: GATE2.bar.x - 1.3, z: GATE2.bar.z, r: 1.6, label: 'Lift the bar', when: () => !flag(GATE2.flags.bar), act: () => { setFlag(GATE2.flags.bar); syncGate2(true); G.emit('save'); } });
   out.spots.push({ id: 'gate2-barred', zone: 'gate2', x: GATE2.bar.x + 1.3, z: GATE2.bar.z, r: 1.6, label: 'Try the door', when: () => !flag(GATE2.flags.bar), act: () => { G.emit('note', 'Barred, from the other side.'); say('deny'); } });
+  /* the store's door: the lock game (ui/lock.js), as a chest's is asked, and remembered in the world's row */
+  out.spots.push({ id: 'gate2-lock', zone: 'gate2', x: GATE2.store.x, z: GATE2.store.z + 1.2, r: 1.6, label: 'Pick the lock', when: () => !S.w.flags[GATE2.store.flag],
+    act: () => G.Panels.open('lock', { id: 'door:gate2-store', tier: GATE2.store.tier, picks: count('lockpick'), snap() { take('lockpick'); }, done(opened) { if (opened) { setFlag(GATE2.store.flag); syncGate2(true); } G.emit('save'); } }) });
+  /* the quench's water: a dark sheet over the flooded stretch, drawn after the stone */
+  { const [x0, x1] = QUENCH.x, geo = new THREE.PlaneGeometry(x1 - x0, 4); geo.rotateX(-Math.PI / 2);
+    const w = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x06171a, transparent: true, opacity: 0.8, depthWrite: false })); w.position.set((x0 + x1) / 2, QUENCH.top, -12); w.name = 'gate2:water'; w.renderOrder = 2; g.add(w); }
   /* the fire elemental's floor (actors/ember.js, `YARD`): its middle, and half its width */
   YARD[GATE2.ids.boss] = { x: F.x, z: F.z, half: F.ap };
   /* it is all under rock, for the ear (world/under.js): a burial chamber's sound, the size of its largest room */
@@ -450,7 +593,16 @@ export function buildGate2(scene) {
   out.group = g;
   /* the light of a place lit by its own fires: dim, warm low down and cold overhead */
   out.light = { amb: [0.42, 0.39, 0.44], ambI: 1.35, gnd: [0.17, 0.11, 0.07], fog: [0.02, 0.013, 0.01], fogD: 0.0062, fogY: 0, key: [1.0, 0.6, 0.3], keyI: 0.85, dir: new THREE.Vector3(0.2, 0.92, 0.3).normalize(), rim: [0.2, 0.16, 0.2] };
-  (G.rooms || (G.rooms = {})).gate2 = { group: g, light: out.light, wake: GATE2.wake, name: GATE2.name };
+  /* the air of each room (`MOODS`): what the place's light is where you stand, eased from room to room (game/play.js
+     asks `tick` each frame you are in here); `fill` is how much of the light that goes with you there is left */
+  const room = { group: g, light: out.light, wake: GATE2.wake, name: GATE2.name, fill: 1, mood: null,
+    tick(p, dt) {
+      const c = cellAt(p.pos.x, p.pos.z), m = MOODS[(c && c.mood) || 'warm'], Lt = this.light, k = this.mood ? Math.min(1, dt * 2.2) : 1; this.mood = m;
+      for (const n of ['amb', 'gnd', 'fog', 'key']) for (let i = 0; i < 3; i++) Lt[n][i] += (m[n][i] - Lt[n][i]) * k;
+      for (const n of ['ambI', 'keyI', 'fogD']) Lt[n] += (m[n] - Lt[n]) * k;
+      this.fill += (m.fill - this.fill) * k;
+    } };
+  (G.rooms || (G.rooms = {})).gate2 = room;
   G.on('foes', () => { syncGate2(false); keepInCourt(); }); G.on('death', () => syncGate2(true));
   syncGate2(false);
   return out;

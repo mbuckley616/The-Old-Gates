@@ -1,0 +1,28 @@
+# The orchestra in the battle music
+
+The thirty-eight notes in this folder are cut from the **VSCO 2 Community Edition** (Versilian Studios Chamber
+Orchestra 2: Community Edition), recorded by **Sam Gossner** and **Simon Dalzell**, with sample cutting by Elan
+Hickler, and given to the public domain under the [Creative Commons CC0 1.0 Universal dedication](https://creativecommons.org/publicdomain/zero/1.0/).
+
+- The library: <https://github.com/sgossner/VSCO-2-CE> (its `LICENSE` is the CC0 text).
+- CC0 asks for no credit. It is given here because the players earned it.
+
+What is kept, and how it was made from the library's files (`tools/orchestra.py` is the script, and makes it again):
+the first seconds of each note, brought to one level, as mono mp3 at 32 kHz, 562 KB in all.
+
+| files | what | from the library's |
+|---|---|---|
+| `vc36` … `vc64` (5) | a section of cellos, bowed and held | Strings/Cello Section/susvib, loud |
+| `vn55` … `vn83` (5) | a section of violins, bowed and held | Strings/Violin Section/susVib, loud |
+| `vcs36a` … `vcs64b` (10) | the cellos, bow thrown at the string, two takes a note | Strings/Cello Section/spic |
+| `vns59` … `vns79` (4) | the violins, the same | Strings/Violin Section/Spic |
+| `hn46` … `hn60` (5) | a horn, held | Brass/F Horn/sus, loud |
+| `tb41` … `tb53` (4) | a tenor trombone, held | Brass/Tenor Trombone/sus, loud |
+| `tp41`, `tp47`, `tp50` | three kettledrums, struck | Percussion/Timpani |
+| `bd` | a bass drum | Percussion/BDrumNewhit |
+| `roll` | a kettledrum roll | Percussion/Timpani/Rolls |
+
+The number in a name is the note's MIDI number as measured (the library's own names run an octave under it). The game
+plays the notes between them by playing the nearest one a little faster or slower (`src/core/orchestra.js`), asks for
+the files the first time a fight wants music and never when it loads, and plays instruments made in code until they
+have come. The music they play was written for this game (`src/core/battle-scores.js`, Session 3450).
