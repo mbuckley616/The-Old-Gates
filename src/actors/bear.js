@@ -17,14 +17,14 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
 // carried under them, long, with a real muzzle and a jaw that opens on teeth; the forelegs are columns that end in
 // paws a foot wide with five claws as long as a hand. The coat is the whole point of the redraw: some seven hundred
 // clumps of hair laid over the hull, each a small ridged spike lying back along the body, long in the mane over the
-// hump, in the ruff under the throat and behind the legs, so that no outline of it is a smooth line. Dark: near black
+// hump, in the ruff under the throat and behind the legs (the second pass: broad locks laid flat, a deep brown; see below).
 // in the legs and under the belly, a burnt brown above, paler only at the tips along the hump. One eye is blind under
 // three old scars, and an ear is torn.
 const BEAR_BONES = [
   ['hips', null, 0, 1.3, 0.8], ['spine', 'hips', 0, 1.36, 0.1], ['chest', 'spine', 0, 1.42, -0.62], ['neck', 'chest', 0, 1.34, -1.12], ['head', 'neck', 0, 1.2, -1.5], ['jaw', 'head', 0, 1.04, -1.53],
   ['tail', 'hips', 0, 1.4, 1.3], ['tail2', 'tail', 0, 1.32, 1.4],
-  ['flU', 'chest', 0.4, 1.25, -0.75], ['flL', 'flU', 0.4, 0.62, -0.74], ['frU', 'chest', -0.4, 1.25, -0.75], ['frL', 'frU', -0.4, 0.62, -0.74],
-  ['hlU', 'hips', 0.36, 1.2, 0.82], ['hlL', 'hlU', 0.36, 0.58, 0.92], ['hrU', 'hips', -0.36, 1.2, 0.82], ['hrL', 'hrU', -0.36, 0.58, 0.92],
+  ['flU', 'chest', 0.5, 1.25, -0.75], ['flL', 'flU', 0.5, 0.62, -0.74], ['frU', 'chest', -0.5, 1.25, -0.75], ['frL', 'frU', -0.5, 0.62, -0.74],
+  ['hlU', 'hips', 0.44, 1.2, 0.82], ['hlL', 'hlU', 0.44, 0.58, 0.92], ['hrU', 'hips', -0.44, 1.2, 0.82], ['hrL', 'hrU', -0.44, 0.58, 0.92],
 ];
 const _c0 = new THREE.Color(), _c1 = new THREE.Color();
 const mix = (a, b, t) => _c0.set(a).lerp(_c1.set(b), sat(t)).getHex();
@@ -37,21 +37,23 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 function tuft(B, p, n, dir, len, wid, c0, c1, w) {
   let s = cross(dir, n); if (Math.hypot(s[0], s[1], s[2]) < 0.05) s = cross(dir, [0.3, 0.9, 0.2]); s = norm(s);
   const at = (a, b, c) => [p[0] + n[0] * a + s[0] * b + dir[0] * c, p[1] + n[1] * a + s[1] * b + dir[1] * c, p[2] + n[2] * a + s[2] * b + dir[2] * c];
-  const q = [at(-0.04, wid, 0), at(-0.04, -wid, 0), at(wid * 0.5, 0, len * 0.3), at(0, wid * 0.42, len), at(0, -wid * 0.42, len * 0.9)], cm = mix(c0, c1, 0.45), col = [c0, c0, cm, c1, c1];
+  const q = [at(-0.05, wid, 0), at(-0.05, -wid, 0), at(wid * 0.2, 0, len * 0.45), at(-0.012, wid * 0.62, len * 0.94), at(-0.012, -wid * 0.5, len)], cm = mix(c0, c1, 0.45), col = [c0, c0, cm, c1, c1];
   const mid = [0, 1, 2].map((k) => (q[0][k] + q[1][k] + q[2][k] + q[3][k] + q[4][k]) / 5);
   for (const [a, b, c] of [[0, 2, 3], [2, 4, 3], [2, 1, 4], [1, 0, 4], [0, 3, 4], [0, 1, 2]]) {
     let fn = cross([q[b][0] - q[a][0], q[b][1] - q[a][1], q[b][2] - q[a][2]], [q[c][0] - q[a][0], q[c][1] - q[a][1], q[c][2] - q[a][2]]);
     const out = fn[0] * ((q[a][0] + q[b][0] + q[c][0]) / 3 - mid[0]) + fn[1] * ((q[a][1] + q[b][1] + q[c][1]) / 3 - mid[1]) + fn[2] * ((q[a][2] + q[b][2] + q[c][2]) / 3 - mid[2]);
     const tri = out >= 0 ? [a, b, c] : [a, c, b]; fn = norm(out >= 0 ? fn : [-fn[0], -fn[1], -fn[2]]);
-    const base = B.pos.length / 3, lit = norm([fn[0] * 0.65 + n[0] * 0.35, fn[1] * 0.65 + n[1] * 0.35, fn[2] * 0.65 + n[2] * 0.35]);
+    const base = B.pos.length / 3, lit = norm([fn[0] * 0.12 + n[0] * 0.88, fn[1] * 0.12 + n[1] * 0.88, fn[2] * 0.12 + n[2] * 0.88]);
     for (const i of tri) B.vert(q[i][0], q[i][1], q[i][2], col[i], w);
     B.ind.push(base, base + 1, base + 2); (B.lit = B.lit || []).push([base, lit]);
   }
 }
+/* `d` laid down on a hull whose normal is `n`: along it, the tip `lift` of its length off the hull */
+const lay = (n, d, lift = 0.04) => { const k = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; return norm([d[0] - n[0] * (k - lift), d[1] - n[1] * (k - lift), d[2] - n[2] * (k - lift)]); };
 /* hair over a tube's rings (the same rings `Builder.tube` sweeps): `n` clumps, between the angles `th` about it, each
    lying along `flow` and lifted `lift` off the hull, `droop` of its length hung down. `col(y)` is the coat there */
 function coat(B, R, rings, o) {
-  const u = o.u || [1, 0, 0], v = o.v || [0, 0, 1], th = o.th || [0, TAU], len = o.len, wid = o.wid || 0.06, lift = o.lift ?? 0.35, droop = o.droop || 0;
+  const u = o.u || [1, 0, 0], v = o.v || [0, 0, 1], th = o.th || [0, TAU], len = o.len, wid = o.wid || 0.06, lift = o.lift ?? 0.04, droop = o.droop || 0;
   const seg = []; let total = 0;
   for (let i = 0; i < rings.length - 1; i++) { const a = rings[i].p, b = rings[i + 1].p, l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * (rings[i].ru + rings[i + 1].ru); seg.push(l); total += l; }
   for (let k = 0; k < o.n; k++) {
@@ -61,48 +63,48 @@ function coat(B, R, rings, o) {
     const p = [0, 1, 2].map((j) => a.p[j] + (b.p[j] - a.p[j]) * t + u[j] * c * ru + v[j] * s * rv);
     if (o.skip && o.skip(p[0], p[1], p[2])) continue;
     const n = norm([0, 1, 2].map((j) => u[j] * c / ru + v[j] * s / rv)), f = o.flow, fd = f[0] * n[0] + f[1] * n[1] + f[2] * n[2];
-    const dir = norm([f[0] - n[0] * fd + n[0] * lift, f[1] - n[1] * fd + n[1] * lift - droop, f[2] - n[2] * fd + n[2] * lift]);
+    const dir = lay(n, [f[0], f[1] - droop, f[2]], lift);
     const [c0, c1] = o.col(p[1], R), w = typeof (t < 0.5 ? a : b).w === 'function' ? (t < 0.5 ? a : b).w(c, s) : (t < 0.5 ? a : b).w;
     tuft(B, p, n, dir, len[0] + (len[1] - len[0]) * R(), wid * (0.75 + R() * 0.5), c0, c1, w);
   }
 }
 export function buildBear(o = {}) {
-  const fur = o.fur || 0x30211a, dark = o.dark || 0x150e0a, tips = o.tips || 0x5f4329, muzzle = o.muzzle || 0x4a392b, nose = 0x0b0807, claw = 0xb7ab92, clawRoot = 0x3a2e22, gum = 0x4a1412, tongue = 0x8a3a38, tooth = 0xd8cfb4, scar = 0x7a5850;
+  const fur = o.fur || 0x5c3d26, dark = o.dark || 0x2b1c13, tips = o.tips || 0x8e6c42, muzzle = o.muzzle || 0x84623f, nose = 0x0b0807, claw = 0xd2c8ae, clawRoot = 0x4a3a2a, gum = 0x4a1412, tongue = 0x8a3a38, tooth = 0xe2dac0, scar = 0xb39484;
   const B = new Builder(BEAR_BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1], J = ['jaw', 1], R = rng('bear:coat');
   /* the coat by height: near black low, the body's brown above the elbow, and the tips paler over the hump */
-  const body = (y) => mix(dark, fur, (y - 0.55) / 0.75);
-  const col = (y, r) => { const k = 0.82 + r() * 0.36, b = shade(body(y), k); return [shade(b, 0.85), y > 1.3 ? mix(shade(b, 1.12), tips, (y - 1.3) / 0.8 * (0.25 + r() * 0.45)) : shade(b, 1.12)]; };
+  const body = (y) => mix(dark, fur, (y - 0.25) / 0.95);
+  const col = (y, r) => { const k = 0.82 + r() * 0.36, b = shade(body(y), k); return [shade(b, 0.62), y > 1.25 ? mix(shade(b, 1.15), tips, (y - 1.25) / 0.7 * (0.3 + r() * 0.6)) : shade(b, 1.15)]; };
   // the trunk, rump to the root of the neck: deep in the chest, the belly hung lower than the line of the back
   const trunk = [
-    { p: [0, 1.16, 1.5], ru: 0.16, rv: 0.18, w: ['hips', 1], c: dark },
-    { p: [0, 1.2, 1.36], ru: 0.42, rv: 0.38, rvF: 0.34, w: ['hips', 1], c: body(1.2) },
-    { p: [0, 1.2, 0.98], ru: 0.57, rv: 0.47, rvF: 0.38, w: ['hips', 1], c: body(1.3) },
-    { p: [0, 1.2, 0.48], ru: 0.58, rv: 0.42, rvF: 0.38, w: ['hips', 0.4, 'spine', 0.6], c: body(1.3) },
-    { p: [0, 1.22, -0.04], ru: 0.6, rv: 0.52, rvF: 0.44, w: ['spine', 0.6, 'chest', 0.4], c: body(1.3) },
-    { p: [0, 1.26, -0.5], ru: 0.63, rv: 0.66, rvF: 0.52, w: ['chest', 1], c: body(1.3) },
-    { p: [0, 1.28, -0.86], ru: 0.57, rv: 0.6, rvF: 0.52, w: ['chest', 1], c: body(1.3) },
-    { p: [0, 1.3, -1.12], ru: 0.5, rv: 0.5, rvF: 0.46, w: ['chest', 0.5, 'neck', 0.5], c: body(1.2) },
-    { p: [0, 1.25, -1.34], ru: 0.44, rv: 0.44, rvF: 0.4, w: ['neck', 0.6, 'head', 0.4], c: body(1.2) },
-    { p: [0, 1.2, -1.5], ru: 0.37, rv: 0.36, w: H, c: body(1.2) },
+    { p: [0, 1.14, 1.5], ru: 0.16, rv: 0.18, w: ['hips', 1], c: dark },
+    { p: [0, 1.14, 1.36], ru: 0.4, rv: 0.34, w: ['hips', 1], c: body(1.2) },
+    { p: [0, 1.14, 0.98], ru: 0.54, rv: 0.44, rvF: 0.4, w: ['hips', 1], c: body(1.3) },
+    { p: [0, 1.16, 0.48], ru: 0.55, rv: 0.4, rvF: 0.36, w: ['hips', 0.4, 'spine', 0.6], c: body(1.3) },
+    { p: [0, 1.2, -0.04], ru: 0.58, rv: 0.46, rvF: 0.42, w: ['spine', 0.6, 'chest', 0.4], c: body(1.3) },
+    { p: [0, 1.26, -0.5], ru: 0.62, rv: 0.62, rvF: 0.5, w: ['chest', 1], c: body(1.3) },
+    { p: [0, 1.28, -0.86], ru: 0.56, rv: 0.56, rvF: 0.5, w: ['chest', 1], c: body(1.3) },
+    { p: [0, 1.26, -1.12], ru: 0.42, rv: 0.4, w: ['chest', 0.5, 'neck', 0.5], c: body(1.25) },
+    { p: [0, 1.22, -1.34], ru: 0.36, rv: 0.34, w: ['neck', 0.6, 'head', 0.4], c: body(1.25) },
+    { p: [0, 1.2, -1.5], ru: 0.34, rv: 0.33, w: H, c: body(1.25) },
   ];
   B.tube(trunk, { u: U, v: V, seg: 14 });
   /* the hump over the shoulders, and the back falling away from it */
-  const humpC = (x, y) => mix(body(1.4), tips, (y - 1.5) / 1.2);
-  B.ellipsoid([0, 1.74, -0.5], [0.47, 0.33, 0.72], humpC, ['chest', 1], { ws: 12, hs: 7 });
-  B.ellipsoid([0, 1.56, 0.02], [0.44, 0.18, 0.5], humpC, ['spine', 0.6, 'chest', 0.4], { ws: 12, hs: 6 });
+  const humpC = (x, y) => mix(body(1.4), tips, (y - 1.6) / 1.4);
+  B.ellipsoid([0, 1.58, -0.5], [0.56, 0.5, 0.8], humpC, ['chest', 1], { ws: 12, hs: 7 });
+  B.ellipsoid([0, 1.46, 0.2], [0.5, 0.24, 0.6], humpC, ['spine', 0.6, 'chest', 0.4], { ws: 12, hs: 6 });
   /* the ruff: a mass of hair under the throat and down the front of the chest */
-  B.ellipsoid([0, 0.98, -1.16], [0.36, 0.3, 0.36], dark, ['chest', 0.4, 'neck', 0.6], { ws: 10, hs: 6 });
-  /* (drawn a quarter broader and deeper than the numbers below, about the poll: `big`) */
-  const big = (x, y, z) => [x * 1.25, 1.2 + (y - 1.2) * 1.25, -1.42 + (z + 1.42) * 1.06]; B.xf = big;
+  B.ellipsoid([0, 1.0, -1.1], [0.3, 0.24, 0.3], body(0.95), ['chest', 0.4, 'neck', 0.6], { ws: 10, hs: 6 });
+  /* (drawn a third broader and deeper than the numbers below, about the poll: `big`) */
+  const big = (x, y, z) => [x * 1.36, 1.2 + (y - 1.2) * 1.36, -1.42 + (z + 1.42) * 1.14]; B.xf = big;
   // the head: a broad skull, a brow, a long muzzle that is only the upper jaw, so that the lower one can fall open
   const skull = body(1.25), HEAD = [
     { p: [0, 1.2, -1.42], ru: 0.31, rv: 0.3, w: H, c: skull },
     { p: [0, 1.2, -1.6], ru: 0.3, rv: 0.28, w: H, c: skull },
-    { p: [0, 1.15, -1.72], ru: 0.24, rv: 0.25, rvF: 0.12, w: H, c: skull },
-    { p: [0, 1.06, -1.82], ru: 0.18, rv: 0.2, rvF: 0.06, w: H, c: mix(skull, muzzle, 0.6) },
+    { p: [0, 1.15, -1.72], ru: 0.24, rv: 0.25, rvF: 0.12, w: H, c: mix(skull, muzzle, 0.3) },
+    { p: [0, 1.06, -1.82], ru: 0.18, rv: 0.2, rvF: 0.06, w: H, c: mix(skull, muzzle, 0.8) },
     { p: [0, 1.05, -1.98], ru: 0.165, rv: 0.19, rvF: 0.055, w: H, c: muzzle },
     { p: [0, 1.05, -2.1], ru: 0.145, rv: 0.165, rvF: 0.05, w: H, c: muzzle },
-    { p: [0, 1.06, -2.17], ru: 0.1, rv: 0.12, rvF: 0.02, w: H, c: shade(muzzle, 0.7), capC: shade(muzzle, 0.6) },
+    { p: [0, 1.06, -2.17], ru: 0.1, rv: 0.12, rvF: 0.02, w: H, c: shade(muzzle, 0.8), capC: shade(muzzle, 0.7) },
   ];
   B.tube(HEAD, { u: U, v: V, seg: 12 });
   const onHead = (z, ang) => { let i = 0; while (i < HEAD.length - 2 && HEAD[i + 1].p[2] > z) i++; const a = HEAD[i], b = HEAD[i + 1], t = sat((z - a.p[2]) / (b.p[2] - a.p[2])), ru = a.ru + (b.ru - a.ru) * t, rv = a.rv + (b.rv - a.rv) * t, y = a.p[1] + (b.p[1] - a.p[1]) * t; return [Math.cos(ang) * (ru + 0.004), y + Math.sin(ang) * (rv + 0.004), z]; };
@@ -123,29 +125,30 @@ export function buildBear(o = {}) {
     for (let k = 0; k < 3; k++) { fang((0.1 + k * 0.004) * sx, 1.035, -1.93 + k * 0.06, 0.026, 0.014, H, -1); fang((0.075 + k * 0.006) * sx, 1.025, -1.88 + k * 0.06, 0.024, 0.013, J, 1); }
     /* a cheek of long hair, a small round ear (the near one torn), an eye set small and deep under the brow */
     B.ellipsoid([0.25 * sx, 1.1, -1.46], [0.15, 0.24, 0.2], shade(skull, 0.9), H, { ws: 8, hs: 5 });
-    B.ellipsoid([0.24 * sx, 1.47, -1.42], [0.075, 0.08, 0.05], shade(skull, 0.75), H, { ws: 8, hs: 6, keep: sx > 0 ? (x, y) => !(y > 1.74 && x > 0.32) : null });
-    B.ellipsoid([0.24 * sx, 1.46, -1.45], [0.04, 0.045, 0.02], 0x150d09, H, { ws: 6, hs: 4 });
-    { const e = onHead(-1.735, 0.72); B.ellipsoid([e[0] * sx, e[1] + 0.03, e[2] + 0.02], [0.05, 0.022, 0.05], shade(skull, 0.7), H, { ws: 6, hs: 4 }); B.ellipsoid([(e[0] - 0.006) * sx, e[1], e[2]], [0.02, 0.018, 0.018], sx > 0 ? 0x6e695f : 0x070504, H, { ws: 6, hs: 4 }); if (sx < 0) B.box([-(e[0] + 0.01), e[1] + 0.006, e[2] - 0.012], [0.004, 0.004, 0.003], 0xb0a48c, H); }
+    B.ellipsoid([0.24 * sx, 1.47, -1.42], [0.1, 0.1, 0.05], shade(skull, 0.85), H, { ws: 8, hs: 6, keep: sx > 0 ? (x, y) => !(y > 1.74 && x > 0.32) : null });
+    B.ellipsoid([0.24 * sx, 1.46, -1.45], [0.055, 0.06, 0.02], 0x2a1a12, H, { ws: 6, hs: 4 });
+    { const e = onHead(-1.735, 0.72); B.ellipsoid([e[0] * sx, e[1] + 0.03, e[2] + 0.02], [0.05, 0.022, 0.05], shade(skull, 0.7), H, { ws: 6, hs: 4 }); B.ellipsoid([(e[0] - 0.006) * sx, e[1], e[2]], [0.02, 0.018, 0.018], sx > 0 ? 0x6e695f : 0x070504, H, { ws: 6, hs: 4 }); if (sx < 0) B.box([-(e[0] + 0.01), e[1] + 0.006, e[2] - 0.012], [0.004, 0.004, 0.003], 0xd8d0bc, H); }
   }
   /* three old scars from the forehead down over the near eye onto the muzzle, laid on the head's own surface */
-  for (let k = 0; k < 3; k++) B.tube([0, 1, 2, 3, 4].map((i) => ({ p: onHead(-1.56 - k * 0.05 - i * 0.075, 1.2 - i * 0.2 - k * 0.04), ru: i % 4 ? 0.007 : 0.002, rv: i % 4 ? 0.012 : 0.003, w: H, c: scar })), { u: [0.5, 0.86, 0], v: [0, 0, 1], seg: 4 });
+  for (let k = 0; k < 3; k++) B.tube([0, 1, 2, 3, 4].map((i) => ({ p: onHead(-1.56 - k * 0.05 - i * 0.075, 1.2 - i * 0.2 - k * 0.04), ru: i % 4 ? 0.008 : 0.002, rv: i % 4 ? 0.017 : 0.004, w: H, c: scar })), { u: [0.5, 0.86, 0], v: [0, 0, 1], seg: 4 });
   B.xf = null;
   /* a stub of a tail */
   B.ellipsoid([0, 1.34, 1.46], [0.09, 0.1, 0.09], dark, ['tail', 1], { ws: 6, hs: 4 });
   const legs = [];
   for (const sx of [1, -1]) {
-    const fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL', x = 0.4 * sx, xh = 0.36 * sx;
+    const fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL', x = 0.5 * sx, xh = 0.44 * sx;
     /* a foreleg: the shoulder is a slab of muscle set on the side of the chest, the arm under it as thick as a man */
     const fore = [
-      { p: [0.37 * sx, 1.62, -0.7], ru: 0.3, rv: 0.48, w: ['chest', 0.75, fu, 0.25], c: body(1.4) },
-      { p: [0.43 * sx, 1.24, -0.75], ru: 0.312, rv: 0.396, w: ['chest', 0.3, fu, 0.7], c: body(1.2) },
-      { p: [0.42 * sx, 0.9, -0.74], ru: 0.252, rv: 0.3, w: [fu, 1], c: body(0.9) },
+      { p: [0.34 * sx, 1.84, -0.66], ru: 0.14, rv: 0.3, w: ['chest', 1], c: body(1.5) },
+      { p: [0.43 * sx, 1.6, -0.7], ru: 0.27, rv: 0.46, w: ['chest', 0.75, fu, 0.25], c: body(1.4) },
+      { p: [0.53 * sx, 1.24, -0.75], ru: 0.312, rv: 0.396, w: ['chest', 0.3, fu, 0.7], c: body(1.2) },
+      { p: [0.52 * sx, 0.9, -0.74], ru: 0.252, rv: 0.3, w: [fu, 1], c: body(0.9) },
       { p: [x, 0.62, -0.74], ru: 0.216, rv: 0.24, w: [fu, 0.5, fl, 0.5], c: body(0.7) },
       { p: [x, 0.3, -0.76], ru: 0.192, rv: 0.204, w: [fl, 1], c: dark },
       { p: [x, 0.11, -0.84], ru: 0.228, rv: 0.3, w: [fl, 1], c: dark },
       { p: [x, 0, -0.86], ru: 0.216, rv: 0.288, w: [fl, 1], c: shade(dark, 0.8) },
     ];
-    B.tube(fore, { seg: 10 }); legs.push([fore, 56, [0.24, 0.38]]);
+    B.tube(fore, { seg: 10 }); legs.push([fore, 60, [0.16, 0.26]]);
     for (let k = 0; k < 5; k++) {
       const cx = x + (k - 2) * 0.075, cz = -1.07 + Math.abs(k - 2) * 0.03;
       B.ellipsoid([cx, 0.07, cz + 0.02], [0.045, 0.06, 0.07], shade(dark, 0.85), [fl, 1], { ws: 6, hs: 4 });
@@ -153,53 +156,54 @@ export function buildBear(o = {}) {
     }
     /* a hind leg: a heavy haunch, the hock low, the foot set down flat its whole length */
     const hind = [
-      { p: [0.35 * sx, 1.46, 0.82], ru: 0.322, rv: 0.506, w: ['hips', 0.7, hu, 0.3], c: body(1.3) },
-      { p: [0.38 * sx, 1.08, 0.84], ru: 0.31, rv: 0.414, w: ['hips', 0.25, hu, 0.75], c: body(1.1) },
-      { p: [0.37 * sx, 0.8, 0.88], ru: 0.241, rv: 0.287, w: [hu, 1], c: body(0.85) },
+      { p: [0.32 * sx, 1.62, 0.84], ru: 0.14, rv: 0.3, w: ['hips', 1], c: body(1.4) },
+      { p: [0.41 * sx, 1.42, 0.82], ru: 0.3, rv: 0.48, w: ['hips', 0.7, hu, 0.3], c: body(1.3) },
+      { p: [0.46 * sx, 1.08, 0.84], ru: 0.31, rv: 0.414, w: ['hips', 0.25, hu, 0.75], c: body(1.1) },
+      { p: [0.45 * sx, 0.8, 0.88], ru: 0.241, rv: 0.287, w: [hu, 1], c: body(0.85) },
       { p: [xh, 0.58, 0.92], ru: 0.196, rv: 0.218, w: [hu, 0.5, hl, 0.5], c: body(0.7) },
       { p: [xh, 0.28, 0.9], ru: 0.172, rv: 0.184, w: [hl, 1], c: dark },
       { p: [xh, 0.1, 0.78], ru: 0.196, rv: 0.322, w: [hl, 1], c: dark },
       { p: [xh, 0, 0.76], ru: 0.184, rv: 0.31, w: [hl, 1], c: shade(dark, 0.8) },
     ];
-    B.tube(hind, { seg: 10 }); legs.push([hind, 46, [0.22, 0.36]]);
+    B.tube(hind, { seg: 10 }); legs.push([hind, 50, [0.15, 0.24]]);
     for (let k = 0; k < 5; k++) { const cx = xh + (k - 2) * 0.062; B.tube([{ p: [cx, 0.06, 0.52], ru: 0.016, rv: 0.02, w: [hl, 1], c: clawRoot }, { p: [cx, 0.04, 0.44], ru: 0.01, rv: 0.012, w: [hl, 1], c: claw }, { p: [cx, 0, 0.39], ru: 0.002, rv: 0.002, w: [hl, 1], c: claw }], { u: U, v: V, seg: 5 }); }
   }
   // ---- the coat. Along the body the hair lies back and hangs; down a leg it hangs, longest behind it
   const back = [0, 0, 1], down = [0, -1, 0];
-  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 150, th: [0.15, Math.PI - 0.15], len: [0.24, 0.38], wid: 0.13, lift: 0.1, droop: 0.12, flow: back, col });   /* the back and the sides */
-  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 110, th: [-0.5, 0.35], len: [0.3, 0.46], wid: 0.12, lift: 0.14, droop: 0.45, flow: back, col });
-  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 110, th: [Math.PI - 0.35, Math.PI + 0.5], len: [0.3, 0.46], wid: 0.12, lift: 0.14, droop: 0.45, flow: back, col });
-  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 60, th: [Math.PI + 0.5, TAU - 0.5], len: [0.16, 0.26], wid: 0.1, lift: 0.05, droop: 1.2, flow: back, col });      /* the belly's fringe */
-  coat(B, R, trunk.slice(0, 2), { u: U, v: V, n: 26, th: [0, TAU], len: [0.2, 0.32], wid: 0.11, lift: 0.1, droop: 0.5, flow: back, col });
-  coat(B, R, trunk.slice(7), { u: U, v: V, n: 60, th: [0, TAU], len: [0.24, 0.38], wid: 0.11, lift: 0.16, droop: 0.35, flow: back, col });                             /* the neck */
-  B.xf = big; coat(B, R, HEAD.slice(0, 3), { u: U, v: V, n: 46, th: [0.2, Math.PI - 0.2], len: [0.1, 0.17], wid: 0.06, lift: 0.12, droop: 0.05, flow: back, col: (y, r) => { const c = shade(skull, 0.8 + r() * 0.3); return [shade(c, 0.85), c]; } }); B.xf = null;
+  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 170, th: [0.15, Math.PI - 0.15], len: [0.2, 0.32], wid: 0.17, lift: 0.04, droop: 0.25, flow: back, col });   /* the back and the sides */
+  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 100, th: [-0.5, 0.35], len: [0.24, 0.36], wid: 0.16, lift: 0.05, droop: 0.6, flow: back, col });
+  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 100, th: [Math.PI - 0.35, Math.PI + 0.5], len: [0.24, 0.36], wid: 0.16, lift: 0.05, droop: 0.6, flow: back, col });
+  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 50, th: [Math.PI + 0.5, TAU - 0.5], len: [0.14, 0.22], wid: 0.12, lift: 0.04, droop: 1.2, flow: back, col });      /* the belly's fringe */
+  coat(B, R, trunk.slice(0, 2), { u: U, v: V, n: 26, th: [0, TAU], len: [0.16, 0.26], wid: 0.14, lift: 0.04, droop: 0.5, flow: back, col });
+  coat(B, R, trunk.slice(7), { u: U, v: V, n: 60, th: [0, TAU], len: [0.18, 0.28], wid: 0.13, lift: 0.05, droop: 0.35, flow: back, col });                             /* the neck */
+  B.xf = big; coat(B, R, HEAD.slice(0, 3), { u: U, v: V, n: 46, th: [0.2, Math.PI - 0.2], len: [0.1, 0.16], wid: 0.08, lift: 0.04, droop: 0.05, flow: back, col: (y, r) => { const c = shade(skull, 0.8 + r() * 0.3); return [shade(c, 0.85), c]; } }); B.xf = null;
   for (const [rings, n, len] of legs) {
-    coat(B, R, rings.slice(0, 5), { n, th: [0, TAU], len, wid: 0.1, lift: 0.1, droop: 0.1, flow: down, col });
-    coat(B, R, rings.slice(1, 5), { n: 14, th: [0.9, 2.2], len: [0.26, 0.4], wid: 0.1, lift: 0.4, droop: 0.4, flow: down, col });                                 /* the feathering behind */
+    coat(B, R, rings.slice(0, 6), { n, th: [0, TAU], len, wid: 0.12, lift: 0.03, droop: 0.1, flow: down, col });
+    coat(B, R, rings.slice(2, 6), { n: 10, th: [0.9, 2.2], len: [0.2, 0.3], wid: 0.11, lift: 0.12, droop: 0.4, flow: down, col });                                 /* the feathering behind */
   }
   /* the mane: a crest of long clumps from the poll over the hump and down the back, and the hump's own shag */
-  const spineY = (z) => (z < -1.1 ? 1.52 + (z + 1.5) * 0.5 : z < -0.56 ? 1.76 + (z + 1.1) * 0.6 : z < 0.1 ? 2.09 - (z + 0.56) * 0.6 : 1.69 - (z - 0.1) * 0.05);
-  for (let k = 0; k < 46; k++) {
-    const z = -1.5 + k * 0.058 + R() * 0.03, x = (R() - 0.5) * 0.26, y = spineY(z) - Math.abs(x) * 0.35 - 0.03, w = z < -1.1 ? ['neck', 0.6, 'head', 0.4] : z < 0 ? ['chest', 1] : ['spine', 1], big = z > -1.0 && z < 0.2 ? 1 : 0.7;
-    const c = shade(mix(body(1.4), tips, 0.2 + R() * 0.4), 0.85 + R() * 0.3);
-    tuft(B, [x, y, z], norm([x * 1.2, 1, 0]), norm([x * 0.8, 0.28 + R() * 0.2, 0.85]), (0.28 + R() * 0.18) * big, 0.12 * big, shade(c, 0.75), c, w);
+  const spineY = (z) => (z < -1.12 ? 1.53 + (z + 1.5) * 0.33 : 1.58 + 0.5 * Math.sqrt(Math.max(0, 1 - ((z + 0.5) / 0.8) ** 2)));
+  for (let k = 0; k < 30; k++) {
+    const z = -1.5 + k * 0.05 + R() * 0.03, x = (R() - 0.5) * 0.24, y = Math.max(spineY(z), 1.62) - Math.abs(x) * 0.3 - 0.02, w = z < -1.1 ? ['neck', 0.6, 'head', 0.4] : ['chest', 1], big = z > -1.0 ? 1 : 0.7, n = norm([x * 1.2, 1, 0]);
+    const c = shade(mix(body(1.4), tips, 0.35 + R() * 0.5), 0.85 + R() * 0.3);
+    tuft(B, [x, y, z], n, lay(n, [x * 0.8, 0, 1], 0.14), (0.24 + R() * 0.14) * big, 0.15 * big, shade(c, 0.65), c, w);
   }
   for (let k = 0; k < 170; k++) {
-    const m = k < 110 ? [0.47, 1.74, 0.33, -0.5, 0.72] : [0.44, 1.56, 0.18, 0.02, 0.5], a = R() * TAU, ph = 0.1 + R() * 1.3, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], p = [n[0] * m[0], m[1] + n[1] * m[2], m[3] + n[2] * m[4]];
-    const c = shade(mix(body(1.4), tips, sat((p[1] - 1.45) / 0.6) * (0.2 + R() * 0.45)), 0.85 + R() * 0.3);
-    tuft(B, p, norm([n[0] / m[0], n[1] / m[2], n[2] / m[4]]), norm([n[0] * 0.5, 0.1, 0.95]), 0.24 + R() * 0.16, 0.13, shade(c, 0.8), c, k < 110 ? ['chest', 1] : ['spine', 0.6, 'chest', 0.4]);
+    const m = k < 115 ? [0.56, 1.58, 0.5, -0.5, 0.8] : [0.5, 1.46, 0.24, 0.2, 0.6], a = R() * TAU, ph = 0.1 + R() * 1.1, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], p = [n[0] * m[0], m[1] + n[1] * m[2], m[3] + n[2] * m[4]];
+    const c = shade(mix(body(1.4), tips, sat((p[1] - 1.55) / 0.5) * (0.25 + R() * 0.5)), 0.85 + R() * 0.3), hn = norm([n[0] / m[0], n[1] / m[2], n[2] / m[4]]);
+    tuft(B, p, hn, lay(hn, [n[0] * 0.3, -0.3, 0.95], 0.06), 0.22 + R() * 0.14, 0.17, shade(c, 0.62), c, k < 115 ? ['chest', 1] : ['spine', 0.6, 'chest', 0.4]);
   }
   /* the ruff's long hair, hung from the jaw's corners to the breast; and the cheeks' */
-  for (let k = 0; k < 60; k++) {
-    const a = R() * TAU, ph = 0.9 + R() * 1.7, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], p = [n[0] * 0.36, 0.98 + n[1] * 0.3, -1.16 + n[2] * 0.36];
-    const c = shade(body(p[1] + 0.15), 0.8 + R() * 0.35);
-    tuft(B, p, n, norm([n[0] * 0.5, -1, 0.35]), 0.22 + R() * 0.2, 0.075, shade(c, 0.7), shade(c, 1.15), ['chest', 0.4, 'neck', 0.6]);
+  for (let k = 0; k < 44; k++) {
+    const a = R() * TAU, ph = 0.9 + R() * 1.7, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], p = [n[0] * 0.3, 1.0 + n[1] * 0.24, -1.1 + n[2] * 0.3];
+    const c = shade(body(p[1] + 0.2), 0.8 + R() * 0.35);
+    tuft(B, p, n, lay(n, [n[0] * 0.3, -1, 0.4], 0.08), 0.18 + R() * 0.14, 0.11, shade(c, 0.65), shade(c, 1.15), ['chest', 0.4, 'neck', 0.6]);
   }
   B.xf = big;
   for (const sx of [1, -1]) for (let k = 0; k < 16; k++) {
     const a = R() * Math.PI - Math.PI / 2, ph = 0.5 + R() * 2.2, n = [Math.sin(ph) * Math.cos(a) * sx, Math.cos(ph), Math.sin(ph) * Math.sin(a)], p = [0.25 * sx + n[0] * 0.15, 1.1 + n[1] * 0.24, -1.46 + n[2] * 0.2];
     const c = shade(skull, 0.8 + R() * 0.35);
-    tuft(B, p, n, norm([sx * 0.5, -0.6, 0.7]), 0.14 + R() * 0.14, 0.07, shade(c, 0.8), shade(c, 1.15), H);
+    tuft(B, p, n, lay(n, [sx * 0.3, -0.6, 0.7], 0.06), 0.12 + R() * 0.1, 0.09, shade(c, 0.7), shade(c, 1.15), H);
   }
   B.xf = null;
   const geo = B.geometry(), nor = geo.attributes.normal;
