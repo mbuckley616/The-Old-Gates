@@ -75,6 +75,20 @@ try {
   });
   t.check('the quilled stalker is made on its jump-in alone, leaps at one who stands, lands the leap and is blown where it comes down', stalk.none && stalk.made && stalk.leapt && stalk.blown && stalk.hurt && !stalk.errs, JSON.stringify(stalk));
 
+  /* what a unique creature leaves (game/loot.js's TROPHY; Session 3433): every one of the nine has a thing of its own
+     that a shop will buy and that says what it is for; and a bear put down by the game's own death leaves its pelt on
+     the ground each time, which is in the pack once it is gone to */
+  const own = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { TROPHY } = await import('/src/game/loot.js'), ids = Object.values(TROPHY);
+    const rows = ids.every((id) => { const it = St.ITEMS[id]; return it && it.name && it.desc && it.type !== 'quest' && it.value >= 40 && St.price(id, true) > 0 && St.rarity(id) >= 2 && it.use && Object.keys(it.use).every((u) => u === 'alchemy' || u === 'crafting'); });
+    G.jump('bear'); const was = G.noDraw; G.noDraw = true; G.run(20, 1 / 30);
+    const f = G.foes.find((x) => x.type === 'bear'); if (!f) { G.noDraw = was; return { rows, made: false }; }
+    const lay = []; for (let i = 0; i < 2; i++) { G.S.w.day += i; f.dead = false; f.hp = 1; f.onDie(G.player, 0, 0); lay.push(G.S.w.drops.filter((d) => d.id === TROPHY.bear).length); }
+    const before = St.count(TROPHY.bear); G.run(90, 1 / 30); G.Drops.gather(); const got = St.count(TROPHY.bear) - before;
+    G.noDraw = was; return { rows, made: true, n: ids.length, kinds: new Set(ids).size, lay: lay.join(), got, left: G.S.w.drops.filter((d) => d.id === TROPHY.bear).length, errs: G.errs.length };
+  });
+  t.check('each of the nine unique creatures has a thing of its own to leave, and a bear leaves its pelt every time', own.rows && own.made && own.n === 9 && own.kinds === 9 && own.lay === '1,2' && own.got === 2 && !own.left && !own.errs, JSON.stringify(own));
+
   /* the fire elemental (actors/ember.js; Session 3412): made on its jump-in and nowhere else; before one who only stands
      it lays fire on its floor and the fire burns; and when the fight is left none of that fire is anywhere, nor in the save */
   const emb = await page.evaluate(() => {
