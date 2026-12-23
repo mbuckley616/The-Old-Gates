@@ -5,11 +5,12 @@
 import { G } from './ctx.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
-import { startJump, wakeInCrypt } from './play.js';
+import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
+import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { Opening, GLASS } from './opening.js';
@@ -21,6 +22,7 @@ import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
 import { DUEL } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
+import { LINE as STONES_LINE } from '../world/stones.js';
 import { findDay } from '../render/weather.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -38,6 +40,7 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+const STONES_AT = STONES_LINE.start;
 // out from the tall ruin's face k, facing its middle (Session 3354)
 const TALL_FACE = (k, t) => { const [x, z] = tallAt(k, TALL.ap + 9, t); return Math.atan2(-(TALL.x - x), -(TALL.z - z)); };
 // in the old watchtower's own frame (it stands turned 0.3; +z is out of its south wall)
@@ -79,6 +82,9 @@ function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('str
 function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); give('draught', 1, true); earn(30, true); hand(32, 18, 18, 18, 5, 30, 10); }
 // the keeper is down and the ring is under the hand
 function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); give('ember', 3, true); earn(120, true); }
+
+// the nave walked and its keeper down, with nothing taken from the ring: the keeper's ground, for the Clearing Light (Session 3399)
+function lightsGround() { blooded(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; setFlag('sentinel'); }
 
 // one rise short of a level, and one jump short of that rise; an axe in the pack, for the skill a sword does not teach
 function oneShort() { blooded(); give('wood_axe', 1, true); S.c.marks = levelCost(S.c.level) - 1; const a = S.c.skills.acrobatics; a[1] = need(a[0]) - 0.3; }
@@ -185,6 +191,19 @@ export const JUMPS = {
      frame is the nearer Wraith 16.5 m ahead and right of you, the other 45 m off beyond it, both past the 12.5 m they see */
   wraith: { name: 'Wraiths in the nave', what: 'Inside the North Door, the first four Uncleared put down. Two Wraiths hang a metre over the floor ahead, the nearer about fifteen metres off: strands of pale cloth with a face deep in the hood. A Wraith keeps eight to twelve metres off and throws an ember that kindles in its hand: run, roll or raise a guard. Run it down and it claws.', zone: 'gate',
     at: facing(-1.5, -92, 0.5, -108), setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 4; i++) S.w.dead['hall:' + i] = true; } },
+  /* the Clearing Light (Session 3399; actors/sentinel.js): on the keeper's ground with the nave and the keeper put down,
+     twenty metres off and three short of what it sees, so that it is looked at before it wakes; you stand with the
+     ring at your back and look down the nave, so that it hangs against the dark. Armed as the bridge's
+     jump-ins arm you, with the limewood shield for the first; the other two are the bow's and the staff's */
+  sentinel: { name: 'The Clearing Light', what: 'The far end of the nave, the dead and their keeper put down, the ring behind you. Twenty metres ahead hangs a thing the gate has made: a light in a cage of ribs, three rings turning round it. Walk at it and it wakes. It keeps its distance and throws slow bolts, writes rings and lines on the floor that burn a second later, blinks away when you close, and sweeps a beam across one who stands still. You have Bram’s sword and a shield. Its name is a draft.', zone: 'gate',
+    say: 'Step aside from the bolts, get off the marks on the floor, and run it down when it blinks: it hangs slack where it lands.',
+    at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('round_shield'); } },
+  'sentinel-bow': { name: 'The Clearing Light, with a bow', what: 'The same thing at the far end of the nave, with a hunting bow and forty-five arrows in place of the sword. Keep moving as you shoot: it sweeps a beam across one who stands still.', zone: 'gate',
+    say: 'Tap attack to snap a shot, hold it to draw and aim. Keep moving: it answers one who stands still.',
+    at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('hunting_bow'); give('arrow', 45, true); S.c.skills.bow = [22, 0]; } },
+  'sentinel-staff': { name: 'The Clearing Light, with a staff', what: 'The same thing at the far end of the nave, with an old staff in place of the sword: darts as you walk, a burst held, and a ward for a guard. The ward does not stop what the floor does.', zone: 'gate',
+    say: 'Tap attack for a dart, hold it to gather a burst, and keep walking as you cast.',
+    at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('old_staff'); S.c.skills.arcana = [22, 0]; } },
   /* the barrow (1.14; Session 3389; world/barrow.js): on the grass east of its forecourt, the door before you, on the first
      morning, which is clear and puts the sun on its face; and the same place after dark, when its two Wraiths are out */
   barrow: { name: 'The barrow', what: 'A new place on the open shelf over the bay’s south shore: an old burial mound under turf, a ring of kerb stones round its foot and a low stone doorway in its east side. Walk in: a passage of slabs, then one chamber. Two of the Uncleared keep it, and a chest stands before the bier at the back. You can climb over the mound too (jump the kerb).', hour: 9.5,
@@ -261,6 +280,9 @@ export const JUMPS = {
   /* the outlaws' loft inside it (Session 3300): on its planks where the last stage's pull comes up, facing its chest */
   'tower-loft': { name: 'The outlaws’ loft', what: 'The plank loft eight metres up inside the old watchtower, where the outlaws kept their stores, and their chest. Open it; then on up to the wall’s top, or back down.', hour: 16.5,
     at: facing(...inRuin(2.2, -1.85), ...inRuin(2.45, -3.45)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
+  /* a lock on a chest (backlog 2.3; Session 3398): nothing in an ordinary game is locked yet, so this hangs one on the loft's chest for itself */
+  locked: { name: 'A locked chest', what: 'The outlaws’ chest on the loft of the old watchtower, locked, and five lockpicks in your pack. Press E at it: point where the pick should lie, hold the mouse button to turn the lock, and go by how far it turns. Open, the chest gives up what it holds.', hour: 16.5,
+    at: facing(...inRuin(2.2, -1.85), ...inRuin(2.45, -3.45)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; LOCKS.ruin = 2; give('lockpick', 5); } },
   drop: { name: 'A drop to roll from', what: 'A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up.', hour: 11,
     /* his B, 16 Dec 2026 (card `drop-place`): the top of the watchtower's north wall, its west piece, facing out over the
        grass, the outlaws gone. It stood on a bank by the falls, which is a face and is slid off (Session 3312) */
@@ -364,6 +386,11 @@ export const JUMPS = {
   sprint: { name: 'The magic sprint', what: 'A prototype. The west road out of Ashenmoor, with magicka for a long run. Hold sprint and run: after a moment the wind takes you, at two and a half times a sprint, for magicka. Jump at speed for a long jump. You have the great jump and the glide as well.', hour: 10.5,
     say: 'Hold sprint and run: the wind takes you, for magicka. Jump at speed to go far. Hold jump to leap, hold it in the air to glide.',
     at: [-197, 150, 1.4], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
+  /* the sinking stones (Session 3390; backlog 1.14, "a stretch only the sprint makes"; world/stones.js): An Dearg's east
+     bank upstream of the bridge, a short run back from the first stone and facing up the line, with the magic sprint alone */
+  stones: { name: 'The sinking stones', what: 'An Dearg above the bridge. A line of old stone piers goes up the middle of the river to a crag with a chest on it. Step on one and it sinks a moment later, and the rest follow one after another, faster than you can run. Only the magic sprint stays ahead of them. Fall in and you swim; they come up again after a few seconds. You have the magic sprint and nothing else.', hour: 9.5,
+    say: 'Hold sprint and run at the stones, and do not stop: they sink behind you.',
+    at: STONES_AT, setup() { runner(200); } },
   /* the glide's tower (Session 3354; backlog 2.5): the tall ruin on the bay's north shore, at the foot of its stair and on
      its roof, with all three powers and magicka for them. Its stone is a stand-in, and teaches nothing yet */
   'tall-foot': { name: 'The tall ruin, its foot', what: 'A new ruin on the bay’s north shore, about 90 m to its roof: what is left of a stair winds four and a half times round its outside, steps, ledges to jump and pull onto, and single stones where the rest has fallen. You stand where the stair begins. You have the magic sprint, the great jump and the glide, but within 45 m of the ruin a held jump is only a jump (his B on #2808).', hour: 15.5,
@@ -406,9 +433,14 @@ export const JUMPS = {
     at: [251.5, -3, 0.1], setup() { leaper(200); S.c.glide = true; } },
   /* the cave behind the fall (Session 3387; his note of 22 Dec, "a cave behind the waterfall with a chest in it, because
      of course we should"): the same beach, nearer the brook, facing the fall square on: the mouth is behind the water */
-  'falls-cave': { name: 'The cave behind the scarp falls', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Behind the falling water, at the pool’s level, is the mouth of a cave. Swim straight through the fall and in: the floor comes up out of the water, the passage bends left, and a chest stands at the back.', hour: 10.5, zone: 'deepwood',
+  'falls-cave': { name: 'The cave behind the scarp falls', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Behind the falling water, at the pool’s level, is the mouth of a cave. Swim straight through the fall and in: the floor comes up out of the water, the passage bends left, and a chest stands at the back.', hour: 11.8 /* a quarter of an hour short of noon, when the sun is in the mouth (world/fallshint.js; Session 3404); it was 10.5 */, zone: 'deepwood',
     say: 'Swim through the waterfall. There is a cave behind it.',
     at: [252.6, -3.2, 0.105], setup() { leaper(200); S.c.glide = true; } },
+  /* the same cave from inside (Session 3404, for what is heard under rock): by the chest at the back, facing the way out.
+     `y` is the cave's own floor: the land here is the shelf, thirty metres overhead */
+  'falls-cave-in': { name: 'Inside the cave behind the scarp falls', what: 'Standing at the back of the cave behind the Deepwood’s waterfall, the chest behind you, facing the way out. Listen: the wind and the birds are gone, water drips, and the waterfall is a low rumble that grows as you walk out round the bend to the mouth. Swim out through the fall and the open air comes back.', hour: 10.5, zone: 'deepwood',
+    say: 'Sound on. Walk out round the bend, and through the waterfall.',
+    at: [caveChest().x + 2.6, caveChest().z + 0.05, -Math.PI / 2], y: CAVE.dry, setup() { leaper(200); S.c.glide = true; } },
   /* the climb (Session 3393; backlog 4.2, the map's "a good climb"): the gravel at the pool's south end, facing the
      east wall and the ledges up it, with no power at all */
   'shelf-climb': { name: 'The climb to the shelf behind the falls', what: 'The gravel beside the pool under the Deepwood’s waterfall, facing the gorge’s east wall. Ledges of rock go up it in three passes to the shelf behind the fall, thirty metres up, where a chest is. You have no magic: jump at a ledge and hold toward it to pull yourself up. Half way, a narrow strip to walk; higher, one gap that only a sprinting jump clears; at the top, along the back wall to the shelf. A fall from the lower ledges is harmless, and one from the strip along the back wall lands in the pool, which is deep there. From the east wall’s upper ledges a fall hurts.', hour: 10.5, zone: 'deepwood',

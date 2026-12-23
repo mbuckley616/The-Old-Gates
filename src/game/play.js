@@ -20,6 +20,7 @@ import { CRYPT, cryptRise } from '../world/crypt.js';
 import { Tutor } from './tutor.js';
 import { Drops, TIER } from './drops.js';
 import { liftHeard } from './lifts.js';
+import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
 import { KINDS, buildChest } from '../world/chests.js';
 import { fillChest } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
@@ -93,6 +94,28 @@ function syncProps() {
   Drops.sync();
 }
 
+/* Locks (backlog 2.3; Session 3398). A chest may be locked, at one of the lock's four tiers (ui/lock.js): its row's
+   `lock`, or its id in `LOCKS`, which is where a lock is hung on a chest another file builds. It is offered as "Pick
+   the lock" (his word, 16 Dec 2026) and opened on the lock's own page with the Lockpicks in the pack, each one that
+   snaps there gone from it; with none the page shows none and the lock does not turn. A lock once opened stays open:
+   the world's flag `picked:chest:<id>`. Nothing in an ordinary game is locked until he has said which chests are (his
+   card of 16 Dec left that to candidates put to him): the jump `locked` hangs one on the loft's chest for itself */
+export const LOCKS = {};
+export const lockOf = (d) => (S.w.flags['picked:chest:' + d.id] ? 0 : d.lock || LOCKS[d.id] || 0);
+function pickLock(c) {
+  if (!G.Panels) return;
+  const id = 'chest:' + c.def.id;
+  G.Panels.open('lock', { id, tier: lockOf(c.def), picks: count('lockpick'), snap() { take('lockpick'); },
+    done(opened) { if (opened) { setFlag('picked:' + id); openChest(c); } else G.emit('save'); } });
+}
+function openChest(c) {
+  const p = G.player; c.open = true; S.w.taken['chest:' + c.def.id] = true; say('chest', p.pos);
+  /* and its own light comes out of it as the lid lifts */
+  G.fx.burst(_a.set(c.def.x, c.group.position.y + 0.4 * (c.def.small ? 0.66 : 1), c.def.z), TIER[KINDS.indexOf(c.def.kind)].c, 14 + 8 * KINDS.indexOf(c.def.kind), 2.2, 0.06);
+  /* what it holds is thrown out before it as the lid comes up, and lies there to be walked to (game/drops.js) */
+  const sc = c.def.small ? 0.66 : 1, y = c.group.position.y;
+  Drops.spill('chest:' + c.def.id, c.def.x, y, c.def.z, c.zone, { loot: c.def.loot, gold: c.def.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
+}
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
 function scan() {
   const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || p.mode !== 'move' || !p.grounded || busy || G.opening) return null;
@@ -102,20 +125,14 @@ function scan() {
   for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter')) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
      alone, so one on the roof of the outlaws' store was offered the chest on the loft overhead */
-  for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: c.def.small ? 'Open the box' : 'Open the chest' });
+  for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: lockOf(c.def) ? 'Pick the lock' : c.def.small ? 'Open the box' : 'Open the chest' });
   if (G.zone === 'vale') for (const h of herbs) if (!h.taken) test(h.def.x, h.def.z, 1.8, { type: 'herb', h, label: 'Gather moonwort' });
   return best;
 }
 function use(it) {
   const p = G.player;
   if (it.type === 'talk') startTalk(it.npc.talkId, it.npc);
-  else if (it.type === 'chest') {
-    const c = it.c; c.open = true; S.w.taken['chest:' + c.def.id] = true; say('chest', p.pos);
-    /* and its own light comes out of it as the lid lifts */
-    G.fx.burst(_a.set(c.def.x, c.group.position.y + 0.4 * (c.def.small ? 0.66 : 1), c.def.z), TIER[KINDS.indexOf(c.def.kind)].c, 14 + 8 * KINDS.indexOf(c.def.kind), 2.2, 0.06);
-    /* what it holds is thrown out before it as the lid comes up, and lies there to be walked to (game/drops.js) */
-    const sc = c.def.small ? 0.66 : 1, y = c.group.position.y;
-    Drops.spill('chest:' + c.def.id, c.def.x, y, c.def.z, c.zone, { loot: c.def.loot, gold: c.def.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
+  else if (it.type === 'chest') { if (lockOf(it.c.def)) pickLock(it.c); else openChest(it.c);
   } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give('moonwort'); }
   else {
     const s = it.s;
@@ -370,6 +387,7 @@ export function startJump(j, setup) {
   newGame(j.make); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || S.w.zone || 'vale';
   apply();
   const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);
+  if (j.y !== undefined) p.pos.y = j.y;   /* a jump-in under the land (a cave): its own height, since `place` stands you on the land over it */
   fade.v = 1; fadeTo(0, 1.4); G.control = true; G.cinematic = false; Input.capture();
   after(0.9, () => G.emit('banner', j.name, j.say || 'A jump-in. Your own save is not touched.'));
   /* a jump that is a scene of its own (the opening) takes over from here */
@@ -519,6 +537,10 @@ export const Play = {
     const here = G.zone === 'vale' ? roomAt(p.pos.x, p.pos.z) : null;
     G.here = here ? here.id : null;
     if (G.sound && G.sound.ready) G.sound.indoors(here ? 1 : 0, here ? (G.built.doors.find((o) => o.id === here.id)?.open ?? 0) : 0);
+    /* and under rock (Session 3404; world/under.js): the place you stand in, if it is one, and how far in. Heard only */
+    const rock = G.started && !G.opening ? underAt(G.zone, p.pos.x, p.pos.y, p.pos.z) : null;
+    G.under = rock ? rock.id : null;
+    if (G.sound && G.sound.ready) G.sound.under(rock ? rock.kind : null, rock ? rock.k : 0, rock);
     mixT -= real;
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', out = isOpen(G.zone), night = U.uNight.value;
