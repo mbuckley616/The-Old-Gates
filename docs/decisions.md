@@ -6,6 +6,21 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The vale's gate is the Wind gate (local, 2026-12-23, night, in chat)
+He asked first: "am I right in thinking that the main gate in the starting area should be the Gaoth gate, for Wind?
+All of the powers we've built so far really align with speed / swiftness / flying. Should the gate be designed/built
+to match that style?" He was told what that would change (on 7 Dec he had made this gate the great gate of light,
+and on 8 Dec the great jump the stone word's and the glide wind and stone together) and asked whether to treat it
+as the Wind gate from here on.
+**Michael:** "Yes, treat the main gate (the one currently in the starting area with the guards in front of it) as
+the wind gate from here on!"
+So the Old Gate at the head of the vale is Gaoth's, and Session 3446 builds its inside to the wind panel of the
+concept art (OG-119: tall spires, hung bridges, great chambers of air). This sets aside his 1A of 7 Dec for this
+gate. What follows from it is the writers' room's to bring him, at its next meeting, and nothing of it is changed
+until he has chosen: where the gate of light and its dead now stand; what guards a gate of wind in place of the
+skeletons and the Warden as they are; and whether the great jump and the glide are now wind's alone (8 Dec). Until
+then the enemies in the gate, the canon's text and the powers' words stay as they are.
+
 ### Levelling, and what replaces the other tonics (local, 2026-12-23, night; the control room)
 Asked on the card of Session 3451 (`docs/design/levelling.md`): where and how do you level up? A, at an inn's bed
 only; B, rest shrines and beds (the pick); C, waystones and five attributes; D, no screen.
