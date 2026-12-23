@@ -461,8 +461,10 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   holds the later ones as drafts until the starved one is in. What they collide on is a line everyone appends to: give
   such a list one entry a line, in an order (the `jumps` suite's chest `KINDS` is alphabetical for this). And a session
   number handed out in advance can be taken by a routine first: check `docs/devlog/` before the first push.
-- A place that paints the ground's masks adds to the vale's load, each one a blur over the whole grid: five places in a
-  night doubled it (Session 3413). Count the load (`showZone`'s seconds, the first frame) when a place is added.
+- A place that paints the ground's masks adds to the vale's load. Each blurred shape was a pass over the whole grid,
+  65 ms whatever its size, and five places in a night doubled the load; each is now drawn in a window cut to fit it,
+  but for the four listed in `WHOLE` (`world/land.js`), which would differ by one level in a few pixels (Session 3413).
+  Count the load (`showZone`'s seconds, the first frame) when a place is added.
 - A chest that faces a wall throws what it holds into the wall: face it to where a player stands (Session 3413: the
   barrow's and the den's). And a pack's round must not cross anything built: the `jumps` suite checks the vale's.
 - One who stands on a floor more than 0.6 m over the land is held only by land that stands over the knees, as a body
