@@ -79,7 +79,8 @@ function slab(M, zone, R, a, b, y, out, c, chamfer = 1) {
     [-hl, -IN], [-hl + j() * 0.5, out * 0.55 + j()], [-hl + ch + j(), out * 0.93 + j()], [-hl * 0.3 + j(), out + j() * 0.6],
     [hl * 0.35 + j(), out + j() * 0.6], [hl - ch + j(), out * 0.93 + j()], [hl + j() * 0.5, out * 0.55 + j()], [hl, -IN]];
   const under = top.map(([u, v]) => { const k = Math.max(0, v) / out; return [u * (1 - 0.14 * k), v * 0.62, -(1.15 - 0.72 * k) + j()]; });
-  const grey = R.pick([0x636569, 0x6b6d71, 0x5d5f63]), n = top.length, mid = P(0, out * 0.35, -0.5);
+  /* its sides and belly are painted paler than its top: they see only the sky's light, and were black shapes from below */
+  const grey = R.pick([0x636569, 0x6b6d71, 0x5d5f63]), side = R.pick([0x8c8e92, 0x96989c, 0x86888c]), n = top.length, mid = P(0, out * 0.35, -0.5);
   /* a face, turned to look away from the slab's middle whichever way its corners were given */
   const face = (pts, hex, k = 1) => {
     const [p, q, r] = pts, ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], wx = r[0] - p[0], wy = r[1] - p[1], wz = r[2] - p[2];
@@ -92,7 +93,7 @@ function slab(M, zone, R, a, b, y, out, c, chamfer = 1) {
   face([P(-hl, -IN, 0), P(hl, -IN, 0), P(hl, sv, 0), P(-hl, sv, 0)], 0x46522d, 0.9);
   { const hub = P(0, sv, 0), rim = [[-hl, sv], ...top.slice(1, n - 1), [hl, sv]]; for (let i = 0; i < rim.length - 1; i++) face([hub, P(rim[i][0], Math.max(rim[i][1], sv), 0), P(rim[i + 1][0], Math.max(rim[i + 1][1], sv), 0)], grey, 0.92 + 0.06 * (i % 2)); }
   // its sides, down to the under-edge, and its belly
-  for (let i = 0; i < n - 1; i++) { const p = top[i], q = top[i + 1], pu = under[i], qu = under[i + 1]; face([P(p[0], p[1], 0), P(q[0], q[1], 0), P(qu[0], qu[1], qu[2]), P(pu[0], pu[1], pu[2])], i % 2 ? grey : 0x595b5f, 0.92); }
+  for (let i = 0; i < n - 1; i++) { const p = top[i], q = top[i + 1], pu = under[i], qu = under[i + 1]; face([P(p[0], p[1], 0), P(q[0], q[1], 0), P(qu[0], qu[1], qu[2]), P(pu[0], pu[1], pu[2])], i % 2 ? side : 0x7e8084, 1); }
   const belly = P(0, 0, -1.2);
-  for (let i = 0; i < n - 1; i++) { const pu = under[i], qu = under[i + 1]; face([belly, P(pu[0], pu[1], pu[2]), P(qu[0], qu[1], qu[2])], 0x56585c, 0.85); }
+  for (let i = 0; i < n - 1; i++) { const pu = under[i], qu = under[i + 1]; face([belly, P(pu[0], pu[1], pu[2]), P(qu[0], qu[1], qu[2])], 0xa2a4a8, 1); }
 }

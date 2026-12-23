@@ -469,6 +469,45 @@ try {
   t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, and the shelf over it is stood on as before',
     cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind === 'gilt' && cave.held && cave.shelf && cave.errs === 0, JSON.stringify(cave));
 
+  /* Droichead's bridge and the climb to the shelf behind the fall (Session 3393; world/droichead.js, world/climb.js),
+     by the game's own inputs: the bridge walked dry from bank to bank over its hump and waded under; the climb's first
+     two pulls, its gap cleared at a sprint and missed at a run, and its last ledges walked onto the shelf */
+  const d93 = await page.evaluate(async () => {
+    const p = G.player, dt = 1 / 60, was = G.noDraw; G.noDraw = true; const out = {};
+    const face = (tx, tz) => { p.yaw = G.cam.yaw = Math.atan2(-(tx - p.pos.x), -(tz - p.pos.z)); };
+    const to = (tx, tz, max = 600, tol = 0.3) => { G.hold('forward', true); for (let i = 0; i < max && Math.hypot(tx - p.pos.x, tz - p.pos.z) > tol; i++) { face(tx, tz); G.run(1, dt); } G.hold('forward', false); G.run(6, dt); };
+    const { bridgeAt } = await import('/src/world/droichead.js');
+    G.jump('droichead'); G.run(30, dt); const b = bridgeAt(), mid = b.at(0, 0), far = b.at(b.hl + 5, 0), arch = b.at(b.mid, 0);
+    out.stand = G.zone + ':' + (p.grounded && !p.steep);
+    to(mid[0], mid[1]); out.deck = +(p.pos.y - b.level).toFixed(1); to(far[0], far[1]); out.over = Math.hypot(far[0] - p.pos.x, far[1] - p.pos.z) < 0.6 && p.wet === 0 && p.hp === p.hpMax;
+    G.go(arch[0], arch[1], 0); G.run(30, dt); out.under = p.grounded && p.pos.y < b.level - 0.5; G.tap('jump'); let top = 0; for (let k = 0; k < 60; k++) { G.run(1, dt); top = Math.max(top, p.pos.y); } out.roofed = top < b.top(b.mid) - 1;
+    G.jump('shelf-climb'); G.run(30, dt); out.foot = G.zone + ':' + (p.grounded && !p.steep && p.wet < 0.05) + ':' + (!G.S.c.leap && !G.S.c.glide && !G.S.c.swift);
+    const Z = G.Zones.deepwood, i0 = Z.floors.findIndex((f) => Math.abs(f.y - 46.4) < 0.01 && Math.abs(f.x - 261.3) < 1), F = (i) => Z.floors[i0 + i];
+    const ends = (f) => { const c = [f.x + (250 - f.x) * 0.01, f.z + (-18 - f.z) * 0.01]; return [[c[0] - f.c * f.hx, c[1] + f.s * f.hx], [c[0] + f.c * f.hx, c[1] - f.s * f.hx]]; }, d2 = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]), mix = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k];
+    let pulls = 0; G.on('mantled', () => pulls++);
+    // onto the first ledge from before it, then the pull onto the second
+    { const a = F(0), front = [a.x + (250 - a.x) * 0.09, a.z + (-18 - a.z) * 0.09]; to(front[0], front[1], 600, 0.15); G.hold('forward', true); face(a.x, a.z); G.run(3, dt); G.tap('jump'); for (let k = 0; k < 90 && !(p.grounded && Math.abs(p.pos.y - a.y) < 0.05); k++) { face(a.x, a.z); G.run(1, dt); } G.hold('forward', false); G.run(8, dt);
+      const bb = F(1), ea = ends(a).sort((u, v) => d2(u, [bb.x, bb.z]) - d2(v, [bb.x, bb.z]))[0], st = mix(ea, [a.x, a.z], 0.42 / a.hx); to(st[0], st[1], 300, 0.12);
+      G.hold('forward', true); face(bb.x, bb.z); G.run(2, dt); G.tap('jump'); for (let k = 0; k < 150 && !(p.grounded && p.mode === 'move' && Math.abs(p.pos.y - bb.y) < 0.05); k++) { face(bb.x, bb.z); G.run(1, dt); } G.hold('forward', false); G.run(8, dt);
+      out.low = +(p.pos.y - 45).toFixed(1) + ':' + pulls; }
+    // the gap: from the far end of the run, at a sprint and then at a run
+    { const a = F(14), bb = F(15); let [o, e] = ends(a); if (d2(o, [bb.x, bb.z]) < d2(e, [bb.x, bb.z])) [o, e] = [e, o]; let [n, f] = ends(bb); if (d2(f, e) < d2(n, e)) [n, f] = [f, n];
+      out.gap = +d2(e, n).toFixed(1);
+      const leap = (sprint) => { const s = mix(o, e, 0.08), aim = mix(n, f, 0.4); p.pos.set(s[0], a.y, s[1]); p.vel.set(0, 0, 0); p.grounded = true; p.mode = 'move'; p.stam = p.stamMax; face(aim[0], aim[1]); G.run(10, dt);
+        G.hold('forward', true); if (sprint) G.hold('sprint', true); for (let k = 0; k < 200 && p.grounded && ((e[0] - p.pos.x) * (e[0] - o[0]) + (e[1] - p.pos.z) * (e[1] - o[1])) / d2(o, e) > 0.3; k++) { face(aim[0], aim[1]); G.run(1, dt); }
+        G.tap('jump'); for (let k = 0; k < 200 && !(p.grounded && p.mode === 'move' && k > 5); k++) { face(aim[0], aim[1]); G.run(1, dt); } G.hold('forward', false); G.hold('sprint', false); G.run(8, dt);
+        return Math.abs(p.pos.y - bb.y) < 0.05 ? 'over' : p.pos.y < a.y - 2 && p.hp === p.hpMax ? 'caught below' : 'hurt'; };
+      out.sprint = leap(true); out.run = leap(false); }
+    // from the corner ledge along the back wall, over the doorstep and onto the shelf, to its chest
+    { const c = F(22); p.pos.set(c.x, c.y, c.z); p.vel.set(0, 0, 0); p.grounded = true; p.mode = 'move'; G.run(10, dt);
+      for (const i of [23, 24, 25]) to(F(i).x, F(i).z + 0.12, 300, 0.2); to(253.6, -28.9, 300); out.step = +(p.pos.y - 75).toFixed(2); to(253.4, -31.5, 300); to(247.6, -32.2, 400, 0.4); G.run(80, dt);
+      out.shelf = (Math.abs(p.pos.y - 75) < 0.3) + ':' + !!(G.prompt && G.prompt.type === 'chest' && G.prompt.c.def.id === 'dw-falls'); }
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('Droichead’s bridge is walked over dry, five metres over An Dearg at its middle, and waded under with its arch for a roof; the climb’s foot is level and dry with no power on, its first two ledges are taken by their edges, its gap is cleared at a sprint and a run at it lands unhurt on the pass below, and its last ledges are walked along the back wall onto the shelf and its chest',
+    d93.stand === 'deepwood:true' && d93.deck > 4.6 && d93.deck < 5.4 && d93.over && d93.under && d93.roofed && d93.foot === 'deepwood:true:true' && d93.low === '3.4:2' && d93.gap > 4.5 && d93.gap < 4.9
+    && d93.sprint === 'over' && d93.run === 'caught below' && d93.step === 0.25 && d93.shelf === 'true:true' && d93.errs === 0, JSON.stringify(d93));
+
   /* the broad water (Session 3386; world/mere.js): An Dearg ninety metres across, swum; a stack in it that nothing swims
      up, a chest on its crown; a shelf on the far bank with the outlaws' camp and their chest */
   const mere = await page.evaluate(async () => {
