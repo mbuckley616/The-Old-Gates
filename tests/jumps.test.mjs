@@ -381,7 +381,7 @@ try {
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
-    && cr.kinds === 'crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,hollow:bound,jetty:plain,ledge:bound,loft:bound,mast:plain,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:gilt,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain,wreck-top:gilt,wreck:bound', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
+    && cr.kinds === 'climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,hollow:bound,jetty:plain,ledge:bound,loft:bound,mast:plain,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:gilt,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain,wreck-top:gilt,wreck:bound', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
@@ -415,6 +415,26 @@ try {
   });
   t.check('the packs that roam: nineteen in the vale on dry ground, the west meadow’s wolves thirty metres off at rest in their jump, where the hour has them two hours on with nobody near, and the leader’s pelt on the ground when it falls',
     roam.packs === 19 && roam.bodies === 48 && roam.wet === 0 && roam.every === 0 && roam.near.every((d) => d >= 27 && d <= 34) && roam.idle && roam.moved < 1 && roam.far > 40 && roam.dead && roam.pelt && roam.errs === 0, JSON.stringify(roam));
+
+  /* the Deepwood's own (Session 3394): twelve, made only there; at four hours of the day nobody of them stands in water,
+     on a face, inside a trunk or a rock, or within 60 m of where a traveller from the pass arrives; in their jump the
+     wolves come on behind their alpha and have seen you inside half a minute; and the alpha gives up the tier's pelts */
+  const wood = await page.evaluate(async () => {
+    const { PACKS } = await import('/src/world/layout.js'), { steepAt } = await import('/src/actors/actor.js'), { S } = await import('/src/game/state.js'), Land = G.Land, was = G.noDraw, p = G.player;
+    G.jump('wood-pack'); G.run(3, 1 / 30);
+    const Z = G.Zones.deepwood, mine = G.foes.filter((f) => f.id.startsWith('pack:greywood:')), lead = mine[0], all = () => G.foes.filter((f) => f.route);
+    const inside = (f) => { for (let cz = Math.floor((f.pos.z - 4) / 8); cz <= Math.floor((f.pos.z + 4) / 8); cz++) for (let cx = Math.floor((f.pos.x - 4) / 8); cx <= Math.floor((f.pos.x + 4) / 8); cx++) for (const it of Z.grid.get(cx + ',' + cz) || []) if (it.t === 0 && Math.hypot(f.pos.x - it.x, f.pos.z - it.z) < it.r) return true; return false; };
+    const out = { region: G.region, packs: PACKS.deepwood.length, vale: PACKS.vale.length, bodies: all().length, valeBodies: G.foes.filter((f) => f.zone !== 'deepwood').length, level: !p.steep, lead: [lead.type, lead.name, lead.tier, lead.unique].join(), near: mine.map((f) => Math.round(f.dist(p))), bad: [] };
+    let t = 0; while (t < 30 && !mine.some((f) => f.ai !== 'idle')) { G.run(6, 1 / 30); t += 0.2; } out.seen = +t.toFixed(1);
+    const here = [p.pos.x, p.pos.z];
+    for (const hr of [2, 8.1, 13.3, 19.7]) { G.go(900, 900); G.sky.hour = hr; G.run(4, 1 / 30);
+      for (const f of all()) { const x = f.pos.x, z = f.pos.z, h = Land.heightAt(x, z); if (h < Land.waterAt(x, z) + 0.3 || steepAt(Z, x, z) || inside(f) || Math.hypot(x - 800, z - 382) < 60 || Math.hypot(x - 1012, z - 360) < 60) out.bad.push(hr + ' ' + f.id); } }
+    G.sky.hour = 8.1; G.run(4, 1 / 30); G.go(lead.pos.x + 40, lead.pos.z); G.run(2, 1 / 30); lead.hp = 0; lead.onDie(p, 0, 0); G.run(8, 1 / 30);
+    out.pelts = S.w.drops.filter((d) => d.k.startsWith('foe:' + lead.id + ':') && d.id === 'wolf_pelt').reduce((n, d) => n + (d.n || 1), 0); G.noDraw = was; out.errs = G.errs.length;
+    return out;
+  });
+  t.check('the Deepwood’s packs: twelve of its own and none of the vale’s, nobody in water, on a face, in a trunk or by the pass at four hours of the day; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
+    wood.region === 'deepwood' && wood.packs === 12 && wood.vale === 19 && wood.bodies === 33 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.errs === 0, JSON.stringify(wood));
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */

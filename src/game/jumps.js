@@ -8,7 +8,9 @@ import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
+import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
+import { DEEPWOOD } from '../world/deepwood.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
 import { HAMLET, jettyAt } from '../world/layout.js';
@@ -47,8 +49,8 @@ const TOWER_AT = facing(SITES.ruin.x - 22, SITES.ruin.z + 6, SITES.ruin.x, SITES
 const WOLVES = facing(SITES.bridge.x + 38, SITES.bridge.z - 46, SITES.bridge.x + 64, SITES.bridge.z - 64);
 // before a roaming pack (world/layout.js, `PACKS`) as it stands at `hour`: `d` metres from its middle and facing it, on
 // the leg of its round it has just walked or, with `ahead`, the one it is on or takes next. Both are ground found clear for it
-const beforePack = (id, hour, d, ahead) => {
-  const i = PACKS.vale.findIndex((q) => q.id === id), R = PACKS.vale[i].route, n = R.length, ph = (i * 0.37) % ROAM.every, q = roamAt(R, hour, ph);
+const beforePack = (id, hour, d, ahead, of = PACKS.vale) => {
+  const i = of.findIndex((q) => q.id === id), R = of[i].route, n = R.length, ph = (i * 0.37) % ROAM.every, q = roamAt(R, hour, ph);
   const leg = Math.min(n - 1, Math.floor(((((hour + ph) % ROAM.every) + ROAM.every) % ROAM.every) / (ROAM.every / n))), far = (b) => Math.hypot(b[0] - q.x, b[1] - q.z);
   const prev = R[leg], next = R[(leg + 1) % n], b = ahead ? (far(next) > 1 ? next : R[(leg + 2) % n]) : far(prev) > 1 ? prev : next, m = far(b) || 1;
   return facing(q.x + (b[0] - q.x) / m * d, q.z + (b[1] - q.z) / m * d, q.x, q.z);
@@ -115,6 +117,10 @@ export const JUMPS = {
   'crypt-door': { name: 'The crypt’s door', what: 'Room 5 of the crypt: the last stair, and the door with the day round its edges. Push it, and you are on the hill.', zone: 'crypt', at: CRYPT.last, make: UNDER, setup() { for (let i = 0; i < 3; i++) S.w.dead['crypt:' + i] = true; } },
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
+  /* the broken walk on the crypt hill's east brow (Session 3392; world/cryptclimb.js): at the foot of its first block,
+     facing along it, as a new character with nothing but the jump and the pull */
+  'crypt-climb': { name: 'The broken walk on the crypt hill', what: 'East of the crypt, the ruin of an old wall-walk in the crypt’s stone. Jump onto the first block, pull up the next, walk up the fallen column, pull up, jump the gap, and two more pulls put you on the tower’s stub: a chest, and Ashenmoor below. Step off the far side and roll as you land: it is the short way down to the road.', hour: 9,
+    at: facing(...climbWorld(...CLIMB.foot), ...climbWorld(CLIMB.steps.a[0], CLIMB.steps.a[1])), setup() { upTo('out_of_dark', 10); } },
   /* what lies on the ground (Session 3294; his note of 17 Dec 2026): every shape a thing has there, by how prized it is,
      to be seen at once and walked into. The chest by the crypt's door is behind you, to open */
   loot: { name: 'Loot on the ground', what: 'Five rows of things lying on the hill by the crypt, one of every kind: coins, food and flasks nearest, then hides and plain gear, then fine, rare and prized gear furthest. Walk into them to pick them up. The chest by the crypt door, behind you, can be opened.', hour: 10,
@@ -181,6 +187,9 @@ export const JUMPS = {
     at: facing(SITES.den.x - 61.1, SITES.den.z + 7.75, SITES.den.x - 78, SITES.den.z - 2), setup() { blooded(); } },
   pack: { name: 'Wolves on the west meadow', what: 'Three wolves in the open land west of the river, well off any road, thirty metres ahead and at rest. In half a minute they walk on. Nineteen such packs and bands roam the vale now, each on a round of its own: wolves, boars, deer and outlaws. The one that leads a pack carries the most.', hour: 12.9,
     at: beforePack('westmeadow', 12.9, 30), setup() { blooded(); } },
+  /* the Deepwood's own (Session 3394): on the round of the first of its packs, the leg it is walking, 38 m ahead of it */
+  'wood-pack': { name: 'Wolves in the Deepwood', what: 'The close wood in the north of the Deepwood, a clear morning, well off the road. Three wolves are walking toward you through the trees from about forty metres, a big dark one in front: they will have seen you in a quarter of a minute. Twelve packs and bands roam the Deepwood now, each on a round of its own: wolves in the wood, boars and deer on the open ground, outlaws on the road. The one in front carries the most.', hour: 8.1, zone: 'deepwood',
+    at: beforePack('greywood', 8.1, 38, true, DEEPWOOD.packs), setup() { blooded(); } },
   bear: { name: 'A bear at the wood’s edge', what: 'A big brown bear on the grass below the wood north of the village, twenty metres ahead: its hump as high as your shoulder, long pale claws. Its body is a first drawing; its fight is a stand-in (the wolf’s bite at a bear’s reach and weight). It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the hamlet at the river's mouth (Session 3362, moved in 3366; world/hamlet.js): on the farm road as it comes into the
