@@ -14,10 +14,12 @@ import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 
 import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
+import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
+import { RIDE } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 import { Opening, GLASS } from './opening.js';
 import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
@@ -34,6 +36,7 @@ import { roadAt, roadShore, ROAD_YAW } from '../world/oldroad.js';   /* the old 
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 import { STALKER_AT } from '../actors/stalker.js';
+import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
@@ -279,14 +282,27 @@ export const JUMPS = {
     at: facing(CAMPS.wallow.x + 18, CAMPS.wallow.z + 17.5, CAMPS.wallow.x, CAMPS.wallow.z), setup() { blooded(); } },
   'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Thirty metres ahead a bank of piled rock with a black mouth under it, bones on the trodden earth, and three wolves that keep it: two grey and a big dark one, who carries the most. They have not seen you.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.den.x - 1, CAMPS.den.z + 30, CAMPS.den.x, CAMPS.den.z - 3), setup() { blooded(); } },
+  /* the troll's lair (Session 3436; world/lair.js): forty metres east of its mouth, on the trampled way, facing it */
+  'troll-lair': { name: 'The troll’s lair', what: 'The close wood at the foot of the Deepwood’s western mountains, a clear morning. Forty metres ahead a spur of dark rock stands out of the mountainside with a wide black mouth in it: broken trees, thrown boulders and bones along the trampled way, smoke over the rock. A passage leads in to one great chamber, where a cave troll keeps its fire, and its hoard is behind it. It has not seen you. Once beaten it stays dead.', hour: 8.1, zone: 'deepwood',
+    at: facing(LAIR.x + 40, LAIR.z, LAIR.x, LAIR.z), setup() { blooded(); } },
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
      morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
      the way up wants neither */
   lookout: { name: 'The hunters’ lookout', what: 'Deep in the close wood in the north of the Deepwood, well off the road: four trees three times the height of the wood, and in them what hunters built. A ladder with rungs gone, plank stages round the trunks, three rope bridges, and a roofed hide eighteen metres up the far tree with a chest in it. An archer keeps the first stage and an outlaw the cold fire below. The way up wants only a jump and a pull onto a ledge; you have the great jump and the glide as well.', hour: 8.1, zone: 'deepwood',
     say: 'Jump at the ladder ahead and pull yourself up. Three bridges on, the hide is at the top.',
     at: facing(LOOKOUT.x + LOOKOUT.foot[0] + 1.5, LOOKOUT.z + LOOKOUT.foot[1] + 25, LOOKOUT.x + LOOKOUT.foot[0], LOOKOUT.z + LOOKOUT.foot[1]), setup() { leaper(200); S.c.glide = true; } },
+  /* the great trees (Session 3426; world/greatwood.js): at the near end of the ride through the deepest of the close
+     wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
+  'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
+    at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
+  /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
+  'bear-wild': { name: 'A bear in the high wood', what: 'The high wood in the far north-west of the valley, morning. Sixty metres ahead a bear is at rest in a clearing on the round it walks. It does not come for you. Walk toward it: at about thirty-five metres it stops, turns and growls; at twenty it rears and roars. Back off then and it only watches. Stay near, come inside ten metres or strike it, and it charges. Kill it and the wood is empty for two to four days. A second bear keeps the low wood in the south-west.', hour: 8.5,
+    at: facing(BEARS[0].from[0], BEARS[0].from[1], BEARS[0].route[1][0], BEARS[0].route[1][1]), setup() { blooded(); } },
+  /* the stalker in the world (world/wild.js; Session 3434): the first night's stretch of the Deepwood, just after dark, before it has your scent */
+  'stalker-night': { name: 'The Deepwood after dark', what: 'Deep wood in the north of the second area, well off the road, just after nightfall. A quilled hunter is out there, about fifty metres ahead in the dark, and has not found you yet. Wait: within a quarter of a minute it has your scent and comes, circling, feinting, and leaping when its quills stand up. It is only here at night, in one of three stretches of deep wood, a different one on different nights; at dawn it turns away and is gone. Leave its stretch and it gives up.', hour: 19.3, zone: 'deepwood',
+    at: facing(huntAt(1).from[0], huntAt(1).from[1], huntAt(1).route[0][0], huntAt(1).route[0][1]), setup() { blooded(); } },
   /* the quilled stalker (actors/stalker.js; Session 3406): on its jump-in alone until Michael has seen it */
   stalker: { name: 'A quilled stalker in the open', what: 'A lean quilled hunter twenty metres ahead on open grass, which has seen you. It circles out of reach, feints, and leaps when its quills stand up: roll through the leap and strike it where it lands. Hit it at any other time and it springs away. Under half its health it stops circling. It is nowhere in the game but here.', hour: 9,
     say: 'When its quills stand up it is about to leap, and no shield stops that: roll through it and strike it where it lands.',

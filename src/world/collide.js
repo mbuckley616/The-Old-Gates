@@ -2,6 +2,14 @@
 // A zone is a place with its own set (the vale; the hall inside the gate).
 import * as Land from './land.js';
 
+/* how far a point is outside a prism's nearest side (under 0: inside it), and which side that is */
+const SIDE = { d: 0, nx: 0, nz: 0 };
+function sideOf(it, x, z) {
+  let d = -1e9, k = null;
+  for (const q of it.e) { const v = (x - q[0]) * q[2] + (z - q[1]) * q[3]; if (v > d) { d = v; k = q; } }
+  SIDE.d = d; SIDE.nx = k[2]; SIDE.nz = k[3]; return SIDE;
+}
+export const insidePrism = (it, x, z, r = 0) => sideOf(it, x, z).d < r;
 export const CELL = 8; /* the grid's cell, for one who reads it (actors/actor.js, `ceilAt`) */
 class Zone {
   constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = []; this.pits = []; this.ground = ground; this.n = 0; }
@@ -31,6 +39,26 @@ class Zone {
      only one whose feet are under its top, and anyone higher stands on the land that lies over it */
   pit(x, z, hx, hz, yaw, y) { const p = { x, z, hx, hz, c: Math.cos(yaw), s: Math.sin(yaw), y, r: Math.hypot(hx, hz) }; this.pits.push(p); return p; }
   remove(it) { it.dead = true; }
+  /* a solid whose outline is a ring of corners, [x, z] each, bulging everywhere (a rock's course; Session 3427): a body
+     is stopped at the outline itself, and one inside it is put out through its nearest side. Until this a rock's course
+     was the widest circle that fits inside it, and a rock longer one way than the other was two and three metres of
+     drawn stone outside its circle. Where the ring turns inward at a corner the solid is cut straight across.
+     With `floorY` it is stood on at that height instead, to the same outline */
+  prism(pts, y0 = -1e9, y1 = 1e9, floorY) {
+    const n = pts.length; let mx = 0, mz = 0; for (const q of pts) { mx += q[0] / n; mz += q[1] / n; }
+    let rin = 1e9, rmax = 0, x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; const e = [];
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1e-6; let nx = dz / l, nz = -dx / l;
+      if ((mx - a[0]) * nx + (mz - a[1]) * nz > 0) { nx = -nx; nz = -nz; }   /* out, away from the middle */
+      rin = Math.min(rin, (a[0] - mx) * nx + (a[1] - mz) * nz); rmax = Math.max(rmax, Math.hypot(a[0] - mx, a[1] - mz)); e.push([a[0], a[1], nx, nz, dx, dz, l]);
+      x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); z0 = Math.min(z0, a[1]); z1 = Math.max(z1, a[1]);
+    }
+    if (floorY === undefined) return this._put({ t: 2, x: mx, z: mz, r: rmax, e, y0, y1 }, x0, z0, x1, z1);
+    rin = Math.max(0.1, rin); const th = Math.min(rmax - rin + 0.3, rin), out = [], hz = rin * Math.tan(Math.PI / 8);
+    for (let i = 0; i < 4; i++) out.push(this.floor(mx, mz, rin, hz, i * Math.PI / 4, floorY));
+    for (const [ax, az, nx, nz, dx, dz, l] of e) out.push(this.floor(ax + dx / 2 - nx * th / 2, az + dz / 2 - nz * th / 2, l / 2, th / 2, Math.atan2(-dz, dx), floorY));
+    return out;
+  }
 
   groundAt(x, z, feet = 1e9) {
     let g = this.ground(x, z);
@@ -53,7 +81,10 @@ class Zone {
       const a = this.grid.get(cx + ',' + cz); if (!a) continue;
       for (const it of a) {
         if (it.dead || it.cam || it.y1 < feet + 0.35 || it.y0 > feet + height) continue; /* `cam`: stops the camera's arm and sight, not a body */
-        if (it.t === 0) {
+        if (it.t === 2) {
+          if (it.y0 > feet + 0.6 && insidePrism(it, p.x, p.z)) continue;   /* wholly under it: a roof, not a wall */
+          const q = sideOf(it, p.x, p.z); if (q.d < r) { const k = r - q.d; p.x += q.nx * k; p.z += q.nz * k; hit = true; }
+        } else if (it.t === 0) {
           const dx = p.x - it.x, dz = p.z - it.z, rr = r + it.r, d2 = dx * dx + dz * dz;
           if (d2 < rr * rr) { const d = Math.sqrt(d2) || 1e-4, k = (rr - d) / d; p.x += dx * k; p.z += dz * k; hit = true; }
         } else {
@@ -97,7 +128,8 @@ class Zone {
       for (const it of a) {
         if (it === skip || it.dead || it.cam || it.y1 < feet + height || it.y0 > feet + 0.6) continue;
         const dx = x - it.x, dz = z - it.z;
-        if (it.t === 0) { if (dx * dx + dz * dz < (it.r + r) * (it.r + r)) return false; }
+        if (it.t === 2) { if (insidePrism(it, x, z, r)) return false; }
+        else if (it.t === 0) { if (dx * dx + dz * dz < (it.r + r) * (it.r + r)) return false; }
         else { const lx = dx * it.c - dz * it.s, lz = dx * it.s + dz * it.c, qx = lx - Math.max(-it.hx, Math.min(it.hx, lx)), qz = lz - Math.max(-it.hz, Math.min(it.hz, lz)); if (qx * qx + qz * qz < r * r) return false; }
       }
     }
@@ -110,7 +142,8 @@ class Zone {
     for (const it of a) {
       if (it.dead || y < it.y0 || y > it.y1 || it.soft) continue;
       const dx = x - it.x, dz = z - it.z;
-      if (it.t === 0) { if (dx * dx + dz * dz < (it.r + r) * (it.r + r)) return true; }
+      if (it.t === 2) { if (insidePrism(it, x, z, r)) return true; }
+      else if (it.t === 0) { if (dx * dx + dz * dz < (it.r + r) * (it.r + r)) return true; }
       else { const lx = dx * it.c - dz * it.s, lz = dx * it.s + dz * it.c; if (Math.abs(lx) < it.hx + r && Math.abs(lz) < it.hz + r) return true; }
     }
     return false;
