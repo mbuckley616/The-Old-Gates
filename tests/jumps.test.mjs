@@ -75,6 +75,20 @@ try {
   });
   t.check('the quilled stalker is made on its jump-in alone, leaps at one who stands, lands the leap and is blown where it comes down', stalk.none && stalk.made && stalk.leapt && stalk.blown && stalk.hurt && !stalk.errs, JSON.stringify(stalk));
 
+  /* what a unique creature leaves (game/loot.js's TROPHY; Session 3433): every one of the nine has a thing of its own
+     that a shop will buy and that says what it is for; and a bear put down by the game's own death leaves its pelt on
+     the ground each time, which is in the pack once it is gone to */
+  const own = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { TROPHY } = await import('/src/game/loot.js'), ids = Object.values(TROPHY);
+    const rows = ids.every((id) => { const it = St.ITEMS[id]; return it && it.name && it.desc && it.type !== 'quest' && it.value >= 40 && St.price(id, true) > 0 && St.rarity(id) >= 2 && it.use && Object.keys(it.use).every((u) => u === 'alchemy' || u === 'crafting'); });
+    G.jump('bear'); const was = G.noDraw; G.noDraw = true; G.run(20, 1 / 30);
+    const f = G.foes.find((x) => x.type === 'bear'); if (!f) { G.noDraw = was; return { rows, made: false }; }
+    const lay = []; for (let i = 0; i < 2; i++) { G.S.w.day += i; f.dead = false; f.hp = 1; f.onDie(G.player, 0, 0); lay.push(G.S.w.drops.filter((d) => d.id === TROPHY.bear).length); }
+    const before = St.count(TROPHY.bear); G.run(90, 1 / 30); G.Drops.gather(); const got = St.count(TROPHY.bear) - before;
+    G.noDraw = was; return { rows, made: true, n: ids.length, kinds: new Set(ids).size, lay: lay.join(), got, left: G.S.w.drops.filter((d) => d.id === TROPHY.bear).length, errs: G.errs.length };
+  });
+  t.check('each of the nine unique creatures has a thing of its own to leave, and a bear leaves its pelt every time', own.rows && own.made && own.n === 9 && own.kinds === 9 && own.lay === '1,2' && own.got === 2 && !own.left && !own.errs, JSON.stringify(own));
+
   /* the fire elemental (actors/ember.js; Session 3412): made on its jump-in and nowhere else; before one who only stands
      it lays fire on its floor and the fire burns; and when the fight is left none of that fire is anywhere, nor in the save */
   const emb = await page.evaluate(() => {
@@ -407,6 +421,57 @@ try {
     && op.glass === 'hello,true,true,,0,false' && op.rim && op.stand === 0.76 && op.seen === 'inspect,false,true,true,The bow, inspect,false,true,true,The staff, glass,true,false,false,The staff, true' && op.took === 'picked worn_bow sword,staff,wand false []' && op.asked === 'name [] Maren… glass [sword,bow,staff,wand] want That may be a first go' && op.woke === 'false,Maren,bow,breakfast tan/tail/grey/full/broad 11566938,tail,8749952,8749952,true,1.12,worn_bow,true,20,crypt 0 false,true,true,false,true,true'
     && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.stood === true && op.eyes === 'false,true,true,true' && op.gone === true
     && op.died === 'crypt,false,false,true' && op.skipped === 'vale bald fair bald false,true,12,bread2+leather_cap1,true', JSON.stringify(op));
+
+  /* Varek's first meeting, the writers' two drafts on a stage (game/feast.js, story/draft.js; Session 3431): every line and
+     every choice of both drafts is reached by somebody, and no `when` of theirs goes unread; he walks down, sits and the
+     talk waits for him; draft A's page counts your deaths where you wake; in B he stands there if you let him and not
+     if you do not; and the stage is gone when another jump begins */
+  const feast = await page.evaluate(async () => {
+    const D = await import('/src/story/draft.js'), { Talk } = await import('/src/game/quests.js'), out = { missed: [], paths: 0 }, was = G.noDraw; G.noDraw = true;
+    for (const id of ['varek-a', 'varek-b']) {
+      const d = await D.loadDraft(id), seen = new Set();
+      const go = (setup, path) => {
+        const M = D.meeting(setup), t = D.treeOf(d, M); let nid = t.root();
+        for (let step = 0; step < 40; step++) {
+          const n = t.nodes[nid], text = n[0](), opts = n[1].filter((o) => o[2]());
+          seen.add(nid + ':' + d.nodes[nid].say.findIndex((s) => D.filled(s.text, M) === text)); for (const o of opts) seen.add(nid + '>' + o[0]);
+          if (step >= path.length) return opts.length;
+          const o = opts[path[step]]; o[3](); nid = o[1]; if (!nid) return 0;
+        }
+        return 0;
+      };
+      for (const want of ['breakfast', 'home', 'debt', 'who', '']) for (const deaths of [0, 1, 7]) for (const gates of [true, false]) {
+        const todo = [[]]; while (todo.length) { const path = todo.pop(), k = go({ want, deaths, gates }, path); out.paths++; for (let i = 0; i < k; i++) todo.push([...path, i]); }
+      }
+      for (const nid in d.nodes) { d.nodes[nid].say.forEach((s, i) => { if (!seen.has(nid + ':' + i)) out.missed.push(id + ' ' + nid + ' says ' + i); }); for (const o of d.nodes[nid].opts) if (!seen.has(nid + '>' + o.label)) out.missed.push(id + ' ' + nid + ' > ' + o.label.slice(0, 30)); }
+    }
+    out.unknown = D.unknown.join('; ');
+    G.jump('bridge'); G.run(10, 1 / 30); const floors = G.Zones.vale.floors.length, e0 = G.errs.length, Fe = G.Feast, p = G.player, v = () => Fe.stage.varek;
+    const sit = async (id) => { G.jump(id); await Fe.ready; G.run(110, 1 / 30); };
+    const through = (pick = () => 0) => { for (let i = 0; i < 30 && Talk.view; i++) { Talk.pick(pick()); G.run(30, 1 / 30); } G.run(330, 1 / 30); };
+    await sit('varek-a');
+    out.open = [Fe.state.at, Talk.view && Talk.view.name, Talk.view && Talk.view.options.length, v().at, p.pose !== null, G.control].join();
+    Talk.pick(0); G.run(20, 1 / 30); out.down = [Fe.state.at, v().at, v().rig.root.visible, v().st.y > Fe.stage.top + 3, G.hud.talk.classList.contains('on')].join();
+    G.run(520, 1 / 30); out.sat = [Fe.state.at, v().at, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z).toFixed(1), Talk.view.name, G.hud.talk.classList.contains('on'), /^Good morning, Wanderer\./.test(Talk.view.text)].join();
+    through(); out.over = [Fe.state.at, v().at, Fe.state.M.got, Fe.state.M.page, document.querySelector('.feast').classList.contains('panel'), G.mouseFree].join();
+    Fe.read(Fe.state.M.deaths); out.first = Fe.state.page.text; Fe.shut();
+    Fe.wake(); G.run(90, 1 / 30); Fe.read(Fe.state.M.deaths); out.woke = [Fe.state.at, G.control, Math.hypot(p.pos.x - 15.6, p.pos.z - 550.6) < 3, Fe.stage.sheet.visible, v().rig.root.visible, Fe.state.page.text].join(); Fe.shut();
+    Fe.wake(); G.run(90, 1 / 30); Fe.read(Fe.state.M.deaths); out.again = Fe.state.page.text; Fe.shut();
+    Fe.back(); G.run(60, 1 / 30); out.back = [Fe.state.at, Math.hypot(p.pos.x - Fe.FEAST.x, p.pos.z - Fe.FEAST.z) < 2, Fe.state.M.deaths].join();
+    await sit('varek-b'); Talk.pick(0); G.run(540, 1 / 30); through();
+    Fe.wake(); G.run(90, 1 / 30); out.watched = [Fe.state.M.watch, v().at, v().rig.root.visible, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z) < 13, Fe.stage.sheet.visible].join();
+    Fe.back(); G.run(60, 1 / 30); Fe.begin({ want: '', deaths: 0, gates: false }); G.run(110, 1 / 30); Talk.pick(0); G.run(540, 1 / 30);
+    out.late = /^Wanderer\. Don’t get up\.\n\nYou had the hammer/.test(Talk.view.text);
+    through(() => Math.max(0, Talk.opts.findIndex((o) => o[1] === 'away')));
+    Fe.wake(); G.run(90, 1 / 30); out.away = [Fe.state.M.watch, Fe.state.M.late, Fe.state.M.deaths, v().rig.root.visible, Fe.stage.sheet.visible].join();
+    G.jump('bridge'); G.run(10, 1 / 30);
+    out.gone = [!!G.feast, Fe.stage.g.visible, G.Zones.vale.floors.length - floors, p.pose || null, G.cinematic, G.mouseFree, G.errs.length - e0].join();
+    G.noDraw = was; return out;
+  });
+  t.check('Varek at the feast: every line and choice of both drafts can be reached and no condition of theirs is unread; the talk waits while he walks down the air and sits; A’s page counts the deaths where you wake; B’s Varek stands there if you let him and not if you do not; and the stage goes when another jump begins',
+    feast.missed.length === 0 && feast.unknown === '' && feast.open === 'talk,,1,away,true,false' && feast.down === 'arrive,down,true,true,false' && feast.sat === 'talk,sit,1.6,Varek,true,true'
+    && feast.over === 'after,gone,yes,true,true,true' && feast.first === '7. Got breakfast. Came back anyway.' && feast.woke === 'wake,true,true,true,false,8. Got breakfast. Came back anyway.' && feast.again === '9. Got breakfast. Came back anyway.'
+    && feast.back === 'after,true,9' && feast.watched === 'true,near,true,true,true' && feast.late && feast.away === 'false,false,1,false,false' && feast.gone === 'false,false,0,,false,false,0', JSON.stringify(feast));
 
   /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
      one jump at the gap and one at the ledge; nobody stands in its rock; and the door is pushed open onto the hill */
@@ -800,6 +865,34 @@ try {
   t.check('rising air has places: from the spit a glider circles up and lands on the sea stack by its chest, which a great jump and a glide from the sand come in under; in the Deepwood, column to spur to column to the crag and its chest, which a glide from the brow comes in under',
     draft.vale === 'vale,true,true,200,9.5,30' && draft.stack && draft.left > 30 && draft.chest === 'gilt,81,true' && draft.short > 50 && draft.short < draft.top - 5
     && draft.wood === 'deepwood,true,true,200,9.5,30' && draft.spur && draft.crag && draft.had > 40 && draft.box === 'gilt,126,true' /* its fill is the rule's, and which of the three it comes out as moves as other chests are added */ && draft.brow > 100 && draft.brow < draft.over - 5 && draft.under < 1.6 && draft.errs === 0, JSON.stringify(draft));
+
+  /* the old road over the bay (Session 3421; world/oldroad.js; his A of 23 Dec 2026): from the stump a full great jump
+     lands on the road and cannot pass the slabs; the slabs fall by the stones' rule, so the wind's run crosses them and a
+     plain sprint ends in the bay, unhurt and swimming; the milestone gives the glide to one who has the other two and
+     to nobody else; and the slabs come back */
+  const road = await page.evaluate(async () => {
+    const O = await import('./src/world/oldroad.js'), p = G.player, I = G.Input, dt = 1 / 60, was = G.noDraw, out = {}; G.noDraw = true;
+    const B = G.builtOf.vale.oldroad, A = O.ROAD, yaw = O.ROAD_YAW, face = () => { G.cam.yaw = p.yaw = yaw; };
+    const along = () => { const dx = p.pos.x - A.x, dz = p.pos.z - A.z; return -(dx * Math.sin(yaw) + dz * Math.cos(yaw)); };
+    const up = () => { for (const a of ['forward', 'sprint', 'jump']) I.sim(a, false); };
+    G.jump('old-road'); G.run(45, 1 / 30); out.shore = [G.zone, p.grounded && !p.steep && p.wet < 0.05, !!(G.S.c.swift && G.S.c.leap && G.S.c.glide)].join();
+    /* to the foot of the steps (the jump-in stands to one side of them, to see the road), up them, and the leap, thrown
+       forward from the first */
+    G.go(...O.roadAt(-18, 0), yaw); G.run(20, dt); face(); I.sim('forward', true); for (let i = 0; i < 900 && along() < -0.5; i++) { face(); G.run(1, dt); } I.sim('forward', false); G.run(20, dt); out.stump = +p.pos.y.toFixed(1);
+    p.mp = p.mpMax; I.sim('jump', true); G.run(104, dt); I.sim('forward', true); G.run(6, dt); I.sim('jump', false);
+    for (let i = 0; i < 900; i++) { face(); G.run(1, dt); if (p.grounded && i > 30 || p.wet > 0.5) break; } up(); out.leap = [Math.round(p.pos.y), along() > A.land[0] && along() < A.field[0] - 20, p.hp === p.hpMax].join();
+    /* across the slabs, with the wind and without it */
+    const cross = (wind) => { G.jump('old-road-top'); G.run(45, 1 / 30); B.run.reset(); G.S.c.swift = wind; p.canSwift = wind; p.mp = p.mpMax; I.sim('forward', true); I.sim('sprint', true); let n = 0; for (; n < 1500; n++) { face(); G.run(1, dt); if (along() > A.field[0] + 4 && p.grounded || p.wet > 0.5 || p.dead) break; } up(); return [Math.round(p.pos.y), p.wet > 0.5, p.dead, p.hp === p.hpMax].join(); };
+    out.top = (G.jump('old-road-top'), G.run(45, 1 / 30), [p.grounded && !p.steep, Math.round(p.pos.y), !G.S.c.glide].join());
+    out.plain = cross(false); out.wind = cross(true); out.fell = B.run.piers.filter((q) => B.run.topAt(q.i, G.t + 6) < 1).length;
+    /* the milestone, cold and then warm */
+    G.S.c.leap = false; O.touch(B.stone); const cold = !G.S.c.glide; G.S.c.leap = true; O.touch(B.stone); out.stone = [cold, G.S.c.glide === true, p.canGlide].join();
+    for (let i = 0; i < 40 && B.run.cycle; i++) G.run(60, dt); out.back = B.run.piers.every((q) => B.run.topAt(q.i, G.t) === A.top) && !B.run.cycle;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the old road: a great jump from the stump lands on it short of the pasture, the wind’s run crosses the falling slabs and a plain sprint ends in the bay unhurt, the milestone gives the glide only to one with the other two, and the slabs come back',
+    road.shore === 'vale,true,true' && road.stump > 4 && road.leap === '58,true,true' && road.top === 'true,58,true' && road.plain === '-1,true,false,true' && road.wind === '58,false,false,true'
+    && road.fell === 13 && road.stone === 'true,true,true' && road.back && road.errs === 0, JSON.stringify(road));
 
   /* the blows made in the air (Session 3370; his note of 21 Dec 2026: "jumping + attack as well as sprint jumping +
      attack should be separate animations/attacks"): off a jump the weapon is held up and comes down as the feet do; off

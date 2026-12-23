@@ -17,6 +17,7 @@ import { DEEPWOOD } from '../world/deepwood.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { Opening, GLASS } from './opening.js';
+import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
 import { aqueductAt } from '../world/aqueduct.js';
 import { FARMSTEAD, farmAt } from '../world/farmstead.js';
@@ -28,6 +29,7 @@ import { MERE } from '../world/mere.js';
 import { VAREK_AT } from '../actors/varek.js';   /* where Varek stands on his jump-in (Session 3430), on a line of its own */
 import { DUEL, DUELS, duelDay } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
 import { LINE as STONES_LINE } from '../world/stones.js';
+import { roadAt, roadShore, ROAD_YAW } from '../world/oldroad.js';   /* the old road over the bay (Session 3421), on a line of its own */
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 import { STALKER_AT } from '../actors/stalker.js';
@@ -127,6 +129,17 @@ export const JUMPS = {
      a new character up. Stepping off the glass, or skipping it, is a new game by the crypt on the jump's own rows */
   opening: { name: 'The opening', what: 'How a new game begins: a floor of clear glass in a black void, the valley far below. First you choose how you look, on your own body. Then four things to take one of, and a voice that asks your name and what you want. Step off the edge and you wake on a slab inside the crypt, to climb out of it: five small rooms, a chest, three of the dead, a door. Hold Tab on the glass to skip both and stand on the hill.', hour: GLASS.hour,
     at: [GLASS.x, GLASS.z + 1.5, 0], setup() {}, open() { Opening.begin(); } },
+  /* the first time Varek speaks with you, as the writers' two drafts have it (docs/story/varek-first-meeting.md; game/feast.js;
+     Session 3431): drafts on a link, in no part of the game. Each sets what you told the voice on the first morning,
+     seven deaths and a gate broken; the panel that follows the talk plays it again as anybody else */
+  'varek-a': { name: 'Varek at the feast, A: a page where you wake', what: 'A draft, not yet the story. Night, a long table under lamps on a terrace over the bay: a plain stand-in for the wedding feast, with eight of the vale’s people eating. You are seated. A small man in dark clothes walks down the air and sits opposite you, and the writers’ draft A plays word for word. You told the voice you wanted breakfast, and you have died seven times. When the talk ends, a panel offers the next time you wake after dying, as often as you like: his page lies where you wake, to read. The same panel plays the meeting again as someone else. Varek’s body is a stand-in until his own is drawn.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-a', { want: 'breakfast', deaths: 7, gates: true }); } },
+  'varek-a2': { name: 'Varek at the feast, A, wanting to go home', what: 'The same draft A at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-a', { want: 'home', deaths: 7, gates: true }); } },
+  'varek-b': { name: 'Varek at the feast, B: he asks to watch', what: 'A draft, not yet the story. The same table at night, and the writers’ draft B word for word: he asks what became of what you wanted, shows you his count of your deaths, and asks leave to stand where you next wake. You told the voice you wanted breakfast, and you have died seven times. When the talk ends, a panel offers the next time you wake after dying, as often as you like: say “Watch, then” and he is standing a little way off; say “Stay away from me” and nobody is there. The same panel plays the meeting again as someone else. Varek’s body is a stand-in until his own is drawn.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'breakfast', deaths: 7, gates: true }); } },
+  'varek-b2': { name: 'Varek at the feast, B, wanting to go home', what: 'The same draft B at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'home', deaths: 7, gates: true }); } },
   /* inside the crypt (docs/story/the-crypt.md; the rooms, Session 3275): one jump a room, each at its southern end and
      facing the way up. Nothing lives in them yet, and nothing is taught */
   'crypt-slab': { name: 'Waking in the crypt', what: 'Room 1 of the crypt: your eyes open on the vault, and you stand beside the slab you woke on. Five more slabs round the wall, one open with a pair of boots by it.', zone: 'crypt',
@@ -468,9 +481,19 @@ export const JUMPS = {
   'tall-foot': { name: 'The tall ruin, its foot', what: 'A new ruin on the bay’s north shore, about 90 m to its roof: what is left of a stair winds four and a half times round its outside, steps, ledges to jump and pull onto, and single stones where the rest has fallen. You stand where the stair begins. You have the magic sprint, the great jump and the glide, but within 45 m of the ruin a held jump is only a jump (his B on #2808).', hour: 15.5,
     say: 'The stair begins on your left. Jump gaps, and jump and keep pressing at a ledge to pull up. A fall from high up kills.',
     at: [...tallAt(7, TALL.ap + 9, -4), TALL_FACE(7, -4)], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
-  'tall-top': { name: 'The tall ruin, its roof', what: 'The roof of the new ruin on the bay’s north shore, about 90 m up, beside the stand-in for the glide’s stone, facing out over the bay where the crown has fallen. You have the magic sprint, the great jump and the glide, with magicka for about a minute in the air.', hour: 15.5,
+  'tall-top': { name: 'The tall ruin, its roof', what: 'The roof of the new ruin on the bay’s north shore, about 90 m up, beside the stand-in for the great jump’s stone (the glide’s is on the old road over the bay now), facing out over the bay where the crown has fallen. You have the magic sprint, the great jump and the glide, with magicka for about a minute in the air.', hour: 15.5,
     say: 'Run off the broken edge and hold jump to glide. Spent, you fall.',
     at: [...tallAt(0, 3.6, 0), -Math.PI / 2], setup() { runner(300); S.c.leap = true; S.c.glide = true; } },
+  /* the old road over the bay (Session 3421; world/oldroad.js; docs/story/the-old-road.md): on the grass of the north spit
+     before the steps up its first pier's stump, the road overhead, with the three powers */
+  'old-road': { name: 'The old road, from the shore', what: 'A stretch of ancient road hangs 58 m over the mouth of the bay, where a bridge once crossed: its piers fell and the road did not. Ahead, old steps go up the stump of the first pier. From the stump, leap: hold jump until the charge is full, let go, and steer forward onto the road’s near end. Then thirteen slabs that fall into the sea a moment after you tread on one, so cross them at the magic sprint; then a pasture with goats, and the milestone at its far end. You have the magic sprint, the great jump and the glide.', hour: 10,
+    say: 'Climb the steps. On the stump hold jump until it is full, let go, and steer forward onto the road. Sprint across the slabs: they fall.',
+    at: roadShore(), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
+  /* and on its deck at the near end, facing along it, with the sprint and the great jump and not the glide: that is
+     learnt at the milestone */
+  'old-road-top': { name: 'The old road, on it', what: 'On the near end of the old road, 58 m over the bay, facing along it. Ahead the paving breaks into thirteen slabs with nothing under them: tread on one and they begin to fall into the sea, faster than you can run and slower than the magic sprint. Beyond them is a pasture with goats, and at its far end a milestone. You have the magic sprint and the great jump and not the glide: touch the milestone to learn it, then leave by the gap in the end wall and glide home over the water. A fall from the road is a swim.', hour: 10,
+    say: 'Hold sprint before the slabs and do not stop. At the far end, touch the milestone, then run off the end and hold jump to glide.',
+    at: [...roadAt(30.5, 0), ROAD_YAW], setup() { runner(200); S.c.leap = true; } },
   /* the second region, as bare land (backlog 4.1; Session 3331): on its road just inside the pass from the vale, facing
      west down it, with the great jump and the glide to see the land by */
   deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing of the place is built and nobody lives here yet: a waystone, a chest and two wolves down the road are stand-ins. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
