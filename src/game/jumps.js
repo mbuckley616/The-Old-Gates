@@ -28,6 +28,7 @@ import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
+import { VAREK_AT } from '../actors/varek.js';   /* where Varek stands on his jump-in (Session 3430), on a line of its own */
 import { DUEL, DUELS, duelDay } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
 import { LINE as STONES_LINE } from '../world/stones.js';
 import { roadAt, roadShore, ROAD_YAW } from '../world/oldroad.js';   /* the old road over the bay (Session 3421), on a line of its own */
@@ -335,6 +336,14 @@ export const JUMPS = {
   'duelist-road': { name: 'A Duelist by the road', what: 'The west road out of Ashenmoor on a clear morning. Forty metres ahead on the meadow south of it a swordsman stands waiting, sword out. It is one of eight places in the vale and the Deepwood where a Duelist may wait: on about one day in three at each, never two in sight of each other, and nobody on the first day. It lets you walk by; come within twelve metres, or strike it, and it fights as the first one does, though this one has its own build, colours and habits. Beaten, it is gone, and another may come on a later day. It carries gold, a draught and one piece of gear.', hour: 8.5,
     say: 'A Duelist waits ahead, off the road. Walk past, or go to it. A shield, a bow and a staff are in your pack.',
     at: facing(DUELS.vale[0].x + 6, DUELS.vale[0].z - 39.5, DUELS.vale[0].x, DUELS.vale[0].z), setup() { blooded(); give('round_shield', 1, true); give('hunting_bow', 1, true); give('arrow', 40, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; S.w.day = duelDay(DUELS.vale[0].id, (d) => findDay('clear', 8.5, d) === d); } },
+  /* Varek, in the flesh (Session 3430; actors/varek.js): on the open rise west of the village late on a clear afternoon, the
+     sun low behind you and on him, three metres off. Nothing to fight and nothing to say: a body to walk round */
+  varek: { name: 'Varek', what: 'The villain, as a man you can stand in front of: three metres ahead on open grass, late on a clear afternoon. He is short and slight, pale, black-haired, in a plain dark coat. He looks at you; walk round him and his head follows, and when you pass his shoulder he turns. Now and then he tilts his head, takes a long worn book from his coat and reads it, turns a hand over to look at the inside of his wrist, or lays a hand where the book is kept. He says nothing yet and cannot be hit.', hour: 16.6,
+    say: 'Walk round him. He says nothing yet, and nothing here can hurt you.',
+    at: [VAREK_AT.x - VAREK_AT.off, VAREK_AT.z, -Math.PI / 2], setup() { seasoned(); setFlag('varek'); } },
+  'varek-art': { name: 'Varek, as the concept art has him', what: 'The same place and hour as `varek`, with the other Varek: the one of the two concept sheets. Tall, bald and gaunt, in a torn black robe, hanging just off the ground. The same hands, list and manners. He says nothing yet and cannot be hit.', hour: 16.6,
+    say: 'Walk round him. He says nothing yet, and nothing here can hurt you.',
+    at: [VAREK_AT.x - VAREK_AT.off, VAREK_AT.z, -Math.PI / 2], setup() { seasoned(); setFlag('varek-art'); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,
