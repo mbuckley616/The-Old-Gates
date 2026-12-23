@@ -17,10 +17,11 @@
 // and a shape of the rings with it.
 //
 // The fight is about where you stand and when (the session's brief). It keeps eleven to fifteen metres off and
-//   - throws a slow bright BOLT: its hands cup the light out of its chest and two rings close before it into an eye
+//   - throws a bright BOLT (quicker since Session 3453, and aimed where one who keeps walking will be): its hands cup the light out of its chest and two rings close before it into an eye
 //     turned on you, for a second. Step aside, or guard it.
 //   - writes a BRAND on the floor under you, a ring or a line: one arm goes straight up, the halo lies flat over its skull, and the hand comes down. The
 //     mark fills for a second and then burns whoever stands in it. No guard stops it: move, or roll through.
+//     A line is written through where you are going, runs out along the floor and burns sooner (0.85 s; 3453).
 //   - BLINKS when you close: it crosses its arms and bows, the rings fold in on the light for half a second, a thread of light runs to where it
 //     will stand, and it is there, spent for a second with its rings slack. Run it down.
 //   - answers one who has closed while the blink is spent with a FLARE: its arms go out and rise, the rings stack level and spin up, a ring
@@ -58,11 +59,17 @@ export const SEN = {
   blinkCd: 4.8, novaCd: 4.5, beamCd: 8, brandCd: 4.2,
   slack: { blink: 0.9, nova: 1.3, beam: 1.5 }, hop: [9, 13], hopLeast: 6.5, again: 0.35, half: 0.5, quick: 0.75,
 };
+/* Michael, 23 Dec 2026, having fought it: "I think it's straight-line attack and magical orb shots should be a bit
+   faster, they're pretty easy to avoid." So (Session 3453): the bolt flies at 20 where it flew at 14 and is aimed
+   nearly all the way (0.95, from 0.45) to where its mark will be; the line burns 0.85 s after it is written, not
+   1.15, is a little wider (1.3 from 1.15 each side) and is laid through where its mark will be in 0.7 s. One who
+   keeps walking the same way is hit by both; one who turns back, stops or rolls when it throws is not. The tells
+   before them are as they were */
 /* the blows. A bolt is a shot (game/shots.js): it flies straight at `speed`, aimed `lead` of the way to where a mark
    that keeps its pace will be, and a guard, a turn or a roll answers it. Under half health three leave together,
    `spread` apart. What the floor does is not guarded (`unblockable`), only left or rolled through. The beam is
    guarded at a heavy blow's price and turned like an arrow: the one who turns it gains nothing but the miss */
-const BOLT = { dmg: 1.0, post: 1.0, speed: 14, lead: 0.45, spread: 0.27, dart: true, heavy: true, shot: true, fall: 0, color: LIGHT, stop: 0.05 };
+const BOLT = { dmg: 1.0, post: 1.0, speed: 20, lead: 0.95, spread: 0.27, dart: true, heavy: true, shot: true, fall: 0, color: LIGHT, stop: 0.05 };
 const BURN = { dmg: 1.3, post: 1.6, big: true, unblockable: true, parry: false, stop: 0.08 };
 const SEAR = { dmg: 1.2, post: 1.6, big: true, unblockable: true, parry: false, stop: 0.08 };
 const RAY = { dmg: 1.5, post: 2.0, big: true, shot: true, stop: 0.1 };
@@ -72,7 +79,7 @@ const RAY = { dmg: 1.5, post: 2.0, big: true, shot: true, stop: 0.1 };
    of where the mark stood, in the time from `at` to `end` */
 export const MOVES = {
   bolt: { name: 'sn_bolt', pose: 'bolt', dur: 1.35, at: 0.9, noHit: true },
-  brand: { name: 'sn_brand', pose: 'brand', dur: 1.15, at: 0.55, noHit: true, fuse: 1.15, r: 3.2, half: 1.15, past: 7 },
+  brand: { name: 'sn_brand', pose: 'brand', dur: 1.15, at: 0.55, noHit: true, fuse: 1.15, r: 3.2, half: 1.3, past: 7, lineFuse: 0.85, lineLead: 0.7 },
   blink: { name: 'sn_blink', pose: 'blink', dur: 0.62, at: 0.55, noHit: true, armor: true },
   nova: { name: 'sn_nova', pose: 'nova', dur: 1.75, at: 1.1, noHit: true, armor: true, r: 4.8 },
   beam: { name: 'sn_beam', pose: 'beam', dur: 2.85, at: 1.0, end: 2.5, noHit: true, armor: true, arc: 0.9, len: 26 },
@@ -406,11 +413,11 @@ function tickMarks(f, dt) {
     if (!m.done) {
       /* filling: the inside grows out to the edge, and the whole of it brightens and quickens */
       const u = sat(m.t / m.fuse), fl = 0.75 + 0.25 * Math.sin(m.t * (10 + 26 * u));
-      if (m.line) m.fill.scale.set(m.half * 2 * u, 1, m.len); else m.fill.scale.setScalar(Math.max(0.001, m.r * u));
+      if (m.line) { /* a line runs out from the Light along its length, quickly, and then thickens */ const v = Math.max(0.001, smooth(0, 0.45, u)); m.fill.scale.set(m.half * 2 * (0.3 + 0.7 * u), 1, m.len * v); m.fill.position.z = -m.len * v / 2; } else m.fill.scale.setScalar(Math.max(0.001, m.r * u));
       m.fillM.color.setRGB(PALE[0] * (0.015 + 0.06 * u) * fl, PALE[1] * (0.015 + 0.06 * u) * fl, PALE[2] * (0.015 + 0.06 * u) * fl);
       m.edge.color.setRGB(LIGHT[0] * (0.45 + 0.8 * u), LIGHT[1] * (0.45 + 0.8 * u), LIGHT[2] * (0.45 + 0.8 * u));
       if (m.t >= m.fuse) {
-        m.done = true; m.t = 0; if (m.line) m.fill.scale.set(m.half * 2, 1, m.len); else m.fill.scale.setScalar(m.r);
+        m.done = true; m.t = 0; if (m.line) { m.fill.scale.set(m.half * 2, 1, m.len); m.fill.position.z = -m.len / 2; } else m.fill.scale.setScalar(m.r);
         say('sn_flare', m.g.position, m.nova ? 1 : 0.85); const near = G.player ? Math.hypot(G.player.pos.x - m.x, G.player.pos.z - m.z) : 99; if (near < 14) G.cam?.shake(0.3 * (1 - near / 14));
         /* the flare of one whose footing went while it gathered comes to nothing */
         if (!f.dead && !(m.nova && f.mode === 'stagger')) for (const o of targets(f)) { if (o.dead || o.zone !== f.zone || !inMark(m, o)) continue; strike(f, o, m.nova ? SEAR : BURN, { n: m.n, charge: 1 }, _a.set(o.pos.x, o.pos.y + 1, o.pos.z).clone(), m.line ? o.pos.x + Math.sin(m.yaw) : m.x, m.line ? o.pos.z + Math.cos(m.yaw) : m.z); }
@@ -547,7 +554,7 @@ function act(f, dt, tg, d) {
       say('ember_throw', f.pos, 0.9);
     } else if (pose === 'brand') {
       /* a ring where its mark is going, or a line through where it stands and on past it */
-      if (a.line) { const yaw = f.yawTo(tg), len = d + df.past; layMark(f, { line: true, x: f.pos.x - Math.sin(yaw) * 1.2, z: f.pos.z - Math.cos(yaw) * 1.2, yaw, len: len - 1.2, half: df.half, fuse: df.fuse }); }
+      if (a.line) { const yaw = Math.atan2(-(tg.pos.x + tg.vel.x * df.lineLead - f.pos.x), -(tg.pos.z + tg.vel.z * df.lineLead - f.pos.z)), len = d + df.past; /* through where its mark is going, as the ring is */ layMark(f, { line: true, x: f.pos.x - Math.sin(yaw) * 1.2, z: f.pos.z - Math.cos(yaw) * 1.2, yaw, len: len - 1.2, half: df.half, fuse: df.lineFuse }); }
       else layMark(f, { x: tg.pos.x + tg.vel.x * 0.3, z: tg.pos.z + tg.vel.z * 0.3, r: df.r, fuse: df.fuse });
     } else if (pose === 'blink') {
       const to = s.dest, Z = Zones[f.zone];
