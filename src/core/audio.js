@@ -497,6 +497,22 @@ def('boar_squeal', 0.7, 0.18, (v, t, p) => {
   tone(v, t + 0.19, { type: 'sawtooth', f: 1320 * p, to: 880 * p, dur: 0.42, a: 0.01, vol: 0.5, dest: am });
   hiss(v, t, { f: 2400 * j(), q: 1.2, dur: 0.56, a: 0.03, hump: 1, vol: 0.35, dest: am });
 });
+/* the quilled stalker (actors/stalker.js; Session 3406): its quills rattling as they stand up, which is the leap's tell
+   heard; a hiss through the teeth, its threat and its feint; and a short shriek as it leaves the ground */
+def('stalker_rattle', 0.75, 0.12, (v, t, p) => {
+  for (let i = 0; i < 16; i++) hiss(v, t + i * 0.04 + Math.random() * 0.014, { ft: 'highpass', f: (3000 + i * 150) * p * j(), q: 0.8, dur: 0.02, a: 0.002, vol: 0.2 + i * 0.022 });
+  hiss(v, t, { f: 5200 * p, q: 2, dur: 0.7, a: 0.3, hump: 1, vol: 0.1 });
+});
+def('stalker_hiss', 0.55, 0.12, (v, t, p) => {
+  hiss(v, t, { f: 3100 * p * j(), to: 1900 * p, q: 1.6, dur: 0.5, a: 0.06, hump: 1, vol: 0.55 });
+  hiss(v, t, { buf: 'pink', f: 700 * p, q: 1, dur: 0.4, a: 0.1, hump: 1, vol: 0.3 });
+});
+def('stalker_shriek', 0.5, 0.2, (v, t, p) => {
+  const am = trem(v, t, 0.46, 58 * j(), 0.5, filt(v, 'bandpass', 2300 * j(), 1.4));
+  tone(v, t, { type: 'sawtooth', f: 980 * p, to: 1760 * p, dur: 0.12, a: 0.01, vol: 0.5, dest: am });
+  tone(v, t + 0.11, { type: 'sawtooth', f: 1760 * p, to: 1180 * p, dur: 0.3, a: 0.01, vol: 0.45, dest: am });
+  hiss(v, t, { f: 3400 * j(), q: 1.2, dur: 0.4, a: 0.02, hump: 1, vol: 0.3, dest: am });
+});
 /* the bear (backlog 1.14; actors/bear.js): the boar's chest an octave down. A roar that swells and breaks, the growl
    under a blow gathering, a huff of breath, the jaws clapped shut, and the long breath that goes out of it as it falls */
 def('bear_roar', 1.9, 0.5, (v, t, p) => {
