@@ -569,7 +569,7 @@ try {
   const roam = await page.evaluate(async () => {
     const { roamAt, PACKS, ROAM } = await import('/src/world/layout.js'), { S } = await import('/src/game/state.js'), was = G.noDraw, p = G.player;
     G.jump('pack'); G.run(45, 1 / 30);
-    const mine = G.foes.filter((f) => f.id.startsWith('pack:westmeadow:')), lead = mine[0], all = G.foes.filter((f) => f.route);
+    const mine = G.foes.filter((f) => f.id.startsWith('pack:westmeadow:')), lead = mine[0], all = G.foes.filter((f) => f.route && f.id.startsWith('pack:') /* the bears walk rounds too (world/wild.js), and are no pack */);
     const out = { packs: PACKS.vale.length, bodies: all.length, wet: all.filter((f) => f.pos.y < 0.3).length, near: mine.map((f) => Math.round(f.dist(p))), idle: mine.every((f) => f.ai === 'idle'), every: 24 % ROAM.every };
     /* no round crosses anything built (Session 3413: the east shore's ran through the tall ruin, and wolves set down on that leg stood on its top) */
     out.built = PACKS.vale.filter((k) => k.route.some((a, i) => { const b = k.route[(i + 1) % k.route.length]; for (let u = 0; u <= 1; u += 0.02) { const x = a[0] + (b[0] - a[0]) * u, z = a[1] + (b[1] - a[1]) * u; if (G.Zones.vale.groundAt(x, z, 1e9) > G.Land.heightAt(x, z) + 1) return true; } return false; })).map((k) => k.id).join();
@@ -584,6 +584,27 @@ try {
   t.check('the packs that roam: nineteen in the vale on dry ground and none whose round crosses anything built, the west meadow’s wolves thirty metres off at rest in their jump, where the hour has them two hours on with nobody near, and the leader’s pelt on the ground when it falls',
     roam.packs === 19 && roam.bodies === 48 && roam.wet === 0 && roam.built === '' && roam.every === 0 && roam.near.every((d) => d >= 27 && d <= 34) && roam.idle && roam.moved < 1 && roam.far > 40 && roam.dead && roam.pelt && roam.errs === 0, JSON.stringify(roam));
 
+  /* the bear and the stalker in the world (Session 3434; world/wild.js): a bear on its round does not come for one who
+     keeps off, watches, warns and only then fights; beaten, its wood is empty for some days and then is not. The
+     stalker is in the Deepwood by night only, and finds one who stands in its stretch */
+  const wild = await page.evaluate(async () => {
+    const W = await import('/src/world/wild.js'), { S } = await import('/src/game/state.js'), { spawnFoes } = await import('/src/actors/foes.js'), p = G.player, out = {}, sec = (s) => G.run(Math.round(s * 30), 1 / 30);
+    G.jump('bear-wild'); sec(6); let f = G.foes.find((x) => x.id === 'wild:bear:highwood');
+    const to = (d) => { const dx = p.pos.x - f.pos.x, dz = p.pos.z - f.pos.z, l = Math.hypot(dx, dz); G.go(f.pos.x + dx / l * d, f.pos.z + dz / l * d); };
+    out.bears = G.foes.filter((x) => x.type === 'bear').length; out.off = [f.ai, f.wild.st, Math.round(f.dist(p) / 10), !p.steep && p.grounded].join();
+    out.built = W.BEARS.filter((k) => k.route.some((a, i) => { const b = k.route[(i + 1) % k.route.length]; for (let u = 0; u <= 1; u += 0.02) { const x = a[0] + (b[0] - a[0]) * u, z = a[1] + (b[1] - a[1]) * u; if (G.Zones.vale.groundAt(x, z, 1e9) > G.Land.heightAt(x, z) + 1 || G.Land.heightAt(x, z) < 0.5) return true; } return false; })).map((k) => k.id).join();
+    to(30); sec(1.5); out.watch = [f.ai, f.wild.st, !f.act].join(); to(18); sec(1); out.warn = [f.ai, f.wild.st, f.act && f.act.def.name].join();
+    to(30); sec(9); out.kept = [f.ai, f.wild.st, f.hp === f.hpMax].join(); to(18); sec(6.5); out.came = f.ai;
+    const d0 = S.w.day; f.hp = 0; f.onDie(p, 0, 0); sec(1); G.go(0, 150); spawnFoes(); sec(1); out.empty = G.foes.filter((x) => x.id === f.id).length; out.back = 0;
+    for (let i = 1; i <= 4 && !out.back; i++) { S.w.day = d0 + i; sec(1.2); if (G.foes.some((x) => x.id === f.id && !x.dead)) out.back = i; }
+    p.hp = p.hpMax; G.jump('stalker-night'); sec(1.5); f = G.foes.find((x) => x.type === 'stalker'); out.night = f ? [f.id === 'wild:stalker:' + W.huntAt(1).id, f.ai, Math.round(f.dist(p) / 10), !p.steep && p.grounded].join() : 'none';
+    let n = 0; while (f && f.ai !== 'fight' && n++ < 600) G.run(1, 1 / 30); out.found = Math.round(n / 30);
+    G.go(p.pos.x + 400, p.pos.z); G.sky.hour = 12; sec(60); out.day = G.foes.filter((x) => x.type === 'stalker').length; out.errs = G.errs.length;
+    return out;
+  });
+  t.check('the bear and the stalker in the world: two bears in the vale on rounds that cross nothing built, one sixty metres off left alone, watching at thirty, roaring at eighteen, letting one who backs off be, and fighting one who stays; its wood empty when it falls and a bear there again within four days; the stalker in tonight’s stretch of the Deepwood, on one who stands there inside a quarter of a minute, and gone by day',
+    wild.bears === 2 && wild.off === 'idle,calm,6,true' && wild.built === '' && wild.watch === 'idle,watch,true' && wild.warn === 'idle,warn,roar' && wild.kept === 'idle,watch,true' && wild.came === 'fight' && wild.empty === 0 && wild.back >= 2 && wild.back <= 4
+    && wild.night === 'true,idle,5,true' && wild.found >= 8 && wild.found <= 14 && wild.day === 0 && wild.errs === 0, JSON.stringify(wild));
   /* the Duelists (Session 3423; actors/duelist.js): a kind met now and then. Nobody waits on the first day; a place's
      roll for a day is the same whenever it is asked; no two of a region wait within sight on any of a thousand days; in
      their jump one waits forty metres off on level dry ground and lets you pass; beaten, it leaves gold, a draught and
@@ -612,7 +633,7 @@ try {
   const wood = await page.evaluate(async () => {
     const { PACKS } = await import('/src/world/layout.js'), { steepAt } = await import('/src/actors/actor.js'), { S } = await import('/src/game/state.js'), { CAMPS } = await import('/src/world/woodcamps.js'), Land = G.Land, was = G.noDraw, p = G.player;
     G.jump('wood-pack'); G.run(3, 1 / 30);
-    const Z = G.Zones.deepwood, mine = G.foes.filter((f) => f.id.startsWith('pack:greywood:')), lead = mine[0], all = () => G.foes.filter((f) => f.route);
+    const Z = G.Zones.deepwood, mine = G.foes.filter((f) => f.id.startsWith('pack:greywood:')), lead = mine[0], all = () => G.foes.filter((f) => f.route && f.id.startsWith('pack:'));
     const inside = (f) => { for (let cz = Math.floor((f.pos.z - 4) / 8); cz <= Math.floor((f.pos.z + 4) / 8); cz++) for (let cx = Math.floor((f.pos.x - 4) / 8); cx <= Math.floor((f.pos.x + 4) / 8); cx++) for (const it of Z.grid.get(cx + ',' + cz) || []) if (it.t === 0 && Math.hypot(f.pos.x - it.x, f.pos.z - it.z) < it.r) return true; return false; };
     const out = { region: G.region, packs: PACKS.deepwood.length, vale: PACKS.vale.length, bodies: all().length, valeBodies: G.foes.filter((f) => f.zone !== 'deepwood').length, level: !p.steep, lead: [lead.type, lead.name, lead.tier, lead.unique].join(), near: mine.map((f) => Math.round(f.dist(p))), bad: [] };
     let t = 0; while (t < 30 && !mine.some((f) => f.ai !== 'idle')) { G.run(6, 1 / 30); t += 0.2; } out.seen = +t.toFixed(1);
