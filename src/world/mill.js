@@ -21,7 +21,7 @@ import { rng } from '../core/util.js';
 export const MILL = {
   id: 'mill', x: -128, z: 308, yaw: Math.PI + 0.45, reach: 2,
   seg: 22, r0: 3.7, r1: 3.05, h: 11, t: 0.65, lift: 1.4, floor: 4.2,
-  door: { top: 2.8 }, upper: { top: 7.0 },
+  door: { top: 2.8, w: 0.8 }, upper: { top: 7.0 },   /* `w`: half the clear width of both doorways (Session 3448: one stone's width, 0.5 m between its solids, let nobody in) */
   stage: { w: 1.5, keep: [[-128, -72], [-44, 52]] },
   sail: { a: -100, L: 10.6, hw: 1.05 },
   cap: { a: 150, d: 9.5, shaft: -40 },
@@ -72,21 +72,35 @@ export function buildMill(scene, P = MILL) {
     const a = i * da, lo = Math.min(...[-0.45, 0, 0.45].map((f) => H(...W(...at(a + f * da, radius(0, P)))))) - g0;
     let tp = P.h - R.range(0, 0.9); const off = ((a - P.cap.shaft + 540) % 360) - 180; if (Math.abs(off) < 34) tp -= 3.4 * Math.cos(off / 34 * Math.PI / 2) + R.range(0, 0.4);   /* broken down under where the cap sags */
     const holes = i === 0 ? [[lo - 1, P.door.top], [P.floor, P.upper.top]] : [6, 11, 16].includes(i) ? [[7.0, 8.4]] : [];
+    /* the stones either side of the doors are their jambs: at the doors' heights each is cut back to leave `door.w` clear
+       of the doors' middle line through the whole wall (Session 3448). `cut(r)`: where along the stone that is, at radius r */
+    const side = i === 1 ? 1 : i === P.seg - 1 ? -1 : 0, as = Math.abs(side ? (side > 0 ? a : a - 360) : 0) * RAD, jambs = side ? [[-9, P.door.top], [P.floor, P.upper.top]] : [];
+    const cut = (r) => (P.door.w - (r - P.t) * Math.sin(as)) / Math.cos(as);
     for (let k = 0, y = lo - 0.4; y < tp - 0.05; k++) {
       const y1 = Math.min(tp, (k + 1) * P.lift), mid = (y + y1) / 2;
       if (!holes.some(([a0, a1]) => mid > a0 && mid < a1)) {
         const r = radius(mid, P), [lx, lz] = at(a, r - P.t / 2), hx = r * Math.tan(Math.PI / P.seg) + 0.015;
-        M.ink(R.pick(STONE), SURF.ruin, 0.14); box(lx, g0 + mid, lz, hx, (y1 - y) / 2 + 0.01, P.t / 2 * R.range(0.97, 1.04), a * RAD + R.range(-0.01, 0.01), 0.8);
+        M.ink(R.pick(STONE), SURF.ruin, 0.14); const dz = P.t / 2 * R.range(0.97, 1.04), tw = a * RAD + R.range(-0.01, 0.01);
+        if (jambs.some(([a0, a1]) => mid > a0 && mid < a1)) { const u0 = Math.max(-hx, cut(r)), uc = side * (u0 + hx) / 2; if (hx - u0 > 0.05) box(lx + uc * Math.cos(a * RAD), g0 + mid, lz - uc * Math.sin(a * RAD), (hx - u0) / 2, (y1 - y) / 2 + 0.01, dz, tw, 0.8); }
+        else box(lx, g0 + mid, lz, hx, (y1 - y) / 2 + 0.01, dz, tw, 0.8);
       }
       y = y1;
     }
     /* what stops a body: the stone, but under the doors' lintels and the stage's */
     const r = radius(P.h / 2, P), [lx, lz] = at(a, r - P.t / 2), hx = r * Math.tan(Math.PI / P.seg) + 0.02;
     if (i === 0) { solid(lx, lz, hx, P.t / 2, g0 + P.door.top, Y1, a * RAD); solid(lx, lz, hx, P.t / 2, g0 + P.upper.top, g0 + tp, a * RAD); }
+    else if (side) {
+      /* a jamb: the whole stone over each door, and beside each door only what is drawn of it */
+      solid(lx, lz, hx, P.t / 2, g0 + P.door.top, Y1, a * RAD); solid(lx, lz, hx, P.t / 2, g0 + P.upper.top, g0 + tp, a * RAD);
+      for (const [b0, b1] of [[lo - 1, P.door.top], [P.floor, P.upper.top]]) {
+        const rj = radius((Math.max(0, b0) + b1) / 2, P), [jx, jz] = at(a, rj - P.t / 2), jh = rj * Math.tan(Math.PI / P.seg) + 0.02, u0 = Math.max(-jh, cut(radius(b1, P))), uc = side * (u0 + jh) / 2;
+        solid(jx + uc * Math.cos(a * RAD), jz - uc * Math.sin(a * RAD), (jh - u0) / 2, P.t / 2, g0 + b0, g0 + b1, a * RAD);
+      }
+    }
     else solid(lx, lz, hx, P.t / 2, g0 + lo - 1, g0 + tp, a * RAD);
   }
   /* the lintels over the two doors and the windows: long dark stones */
-  for (const [y, w] of [[P.door.top, 0.75], [P.upper.top, 0.7]]) { const r = radius(y, P), [lx, lz] = at(0, r - P.t / 2); M.ink(GREY, SURF.block, 0.1); box(lx, g0 + y + 0.14, lz, w, 0.15, P.t / 2 + 0.04, 0, 0.85); }
+  for (const [y, w] of [[P.door.top, P.door.w + 0.32], [P.upper.top, P.door.w + 0.28]]) { const r = radius(y, P), [lx, lz] = at(0, r - P.t / 2); M.ink(GREY, SURF.block, 0.1); box(lx, g0 + y + 0.14, lz, w, 0.15, P.t / 2 + 0.04, 0, 0.85); }
   for (const i of [6, 11, 16]) { const r = radius(8.4, P), [lx, lz] = at(i * da, r - P.t / 2); M.ink(GREY, SURF.block, 0.1); box(lx, g0 + 8.3, lz, 0.6, 0.1, P.t / 2 + 0.03, i * da * RAD, 0.9); }
   /* the stones that fell from the top lie round the foot; on the west, under the break, a whole slide of them */
   for (let n = 0; n < 34; n++) {
@@ -115,7 +129,7 @@ export function buildMill(scene, P = MILL) {
   for (const u of [-1.6, 0, 1.6]) { const half = Math.sqrt(rin * rin - u * u); M.ink(OLD, SURF.wood, 0.1); box(0, Y1 - 0.24, u, half, 0.12, 0.1, 0, 0.9); }
   Z.prism(Array.from({ length: 14 }, (_, i) => W(...at(i * 360 / 14, rin + 0.1))), undefined, undefined, Y1);
   /* the doorway's sill, across the wall's thickness from the floor to the stage */
-  { const [lx, lz] = at(0, radius(P.floor, P) - P.t / 2), [x, z] = W(lx, lz); M.ink(GREY, SURF.block, 0.1); box(lx, Y1 - 0.08, lz, 0.6, 0.08, P.t / 2 + 0.2, 0, 0.9); Z.floor(x, z, 0.6, P.t / 2 + 0.3, yaw, Y1); }
+  { const [lx, lz] = at(0, radius(P.floor, P) - P.t / 2), [x, z] = W(lx, lz); M.ink(GREY, SURF.block, 0.1); box(lx, Y1 - 0.08, lz, P.door.w, 0.08, P.t / 2 + 0.2, 0, 0.9); Z.floor(x, z, P.door.w + 0.06, P.t / 2 + 0.3, yaw, Y1); }
   /* the hurst: a timber frame a metre high with the two stones on it, the tun boxed round them and the hopper over */
   { const hx = 0.95, hz = 0.95, hy = 1.0, cx = 1.15, cz = 0.4;
     M.ink(TIMBER, SURF.wood, 0.1); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(cx + sx * hx, Y1 + hy / 2, cz + sz * hz, 0.09, hy / 2, 0.09);
@@ -140,15 +154,19 @@ export function buildMill(scene, P = MILL) {
       /* planks across the joists, a little uneven */
       M.ink(R.pick([0x5c4834, 0x55422f, 0x644e38]), SURF.wood, 0.1); box(lx, Y1 - 0.06 + R.range(-0.01, 0.01), lz, hl, 0.06, P.stage.w / 2, m * RAD, 0.9);
       Z.floor(x, z, hl, P.stage.w / 2 + 0.05, yaw + m * RAD, Y1);
-      /* the rail, but where the sail broke through it */
-      if (Math.abs(norm(m - P.sail.a)) > 10) {
+      /* the rail, but where the sail broke through it: the sail's whole width and a little over (Session 3448: the break
+         was 1.4 m for a sail 2.1 m wide, with a post in the middle of it, and nobody walked off the sail's head) */
+      if (Math.abs(norm(m - P.sail.a)) > 13) {
         const [rx, rz] = at(m, sr1 - 0.06), [wx, wz] = W(rx, rz); M.ink(TIMBER, SURF.wood, 0.1); box(rx, Y1 + 0.95, rz, hl, 0.05, 0.05, m * RAD, 0.9); box(rx, Y1 + 0.5, rz, hl * 0.9, 0.035, 0.035, m * RAD, 0.9);
         Z.box(wx, wz, hl, 0.08, yaw + m * RAD, Y1 + 0.05, Y1 + 1.05);
       }
     }
     /* the joists into the wall, every other step, kept or not: a stub where the stage has gone */
     if (j % 2 === 0) { const L = kept(a) ? P.stage.w / 2 + 0.1 : R.range(0.15, 0.4), [jx, jz] = at(a, sr0 + L), [px, pz] = W(...at(a, sr1 - 0.1)); M.ink(OLD, SURF.wood, 0.1); box(jx, Y1 - 0.2, jz, 0.08, 0.09, L, a * RAD, 0.9);
-      if (kept(a)) { const gy = H(px, pz); M.ink(TIMBER, SURF.wood, 0.1).at(px, 0, pz, yaw + a * RAD).box(0, (gy - 0.3 + Y1 - 0.12) / 2, 0, 0.09, (Y1 - 0.12 - gy + 0.3) / 2, 0.09); M.box(0, Y1 + 0.5, 0, 0.06, 0.5, 0.06); Z.circle(px, pz, 0.14, gy - 1, Y1 + 1); } }
+      /* no post to the ground in the ground door's way (Session 3448: one stood a third of a metre off its middle line) */
+      if (kept(a)) { const gy = H(px, pz), way = Math.abs(Math.sin(a * RAD) * (sr1 - 0.1)) < P.door.w + 0.2 && Math.cos(a * RAD) > 0, head = Math.abs(norm(a - P.sail.a)) < 4;   /* and at the sail's head the post stands under the stage only, with no upright over it */
+        M.ink(TIMBER, SURF.wood, 0.1).at(px, 0, pz, yaw + a * RAD); if (!way) M.box(0, (gy - 0.3 + Y1 - 0.12) / 2, 0, 0.09, (Y1 - 0.12 - gy + 0.3) / 2, 0.09); if (!head) M.box(0, Y1 + 0.5, 0, 0.06, 0.5, 0.06);
+        if (!(way && head)) Z.circle(px, pz, 0.14, way ? Y1 : gy - 1, head ? Y1 - 0.25 : Y1 + 1); } }
   }
   /* the fallen stretch's planks, in the grass under it */
   for (let n = 0; n < 9; n++) { const a = R.range(P.stage.keep[0][1] + 2, P.stage.keep[1][0] - 2), [lx, lz] = at(a, sr1 + R.range(-0.4, 1.6)), y = H(...W(lx, lz)); M.ink(R.pick([0x4c3c2c, 0x55432f]), SURF.wood, 0.1); box(lx, y + 0.05, lz, R.range(0.5, 0.75), 0.04, 0.12, R.range(0, 3.1), 0.9); }
