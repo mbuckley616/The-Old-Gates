@@ -148,9 +148,10 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   return c;
 }
 `;
-// where the land is not drawn, so that a room below it shows (a region's `holes`: in the vale, the cellar under the inn; Session 3304)
+// where the land is not drawn, so that a room below it shows (a region's `holes`: in the vale, the cellar under the inn; Session 3304).
+// With a `top`, only under that height: a mouth in a cliff's face (the cave behind the Deepwood's fall; Session 3387)
 const holes = (list) => (list || []).map((h) => { const f = (v) => v.toFixed(4), c = Math.cos(h.yaw), s = Math.sin(h.yaw);
-  return `{ vec2 q = vWPos.xz - vec2(${f(h.x)}, ${f(h.z)}); if (abs(q.x * ${f(c)} - q.y * ${f(s)}) < ${f(h.hx)} && abs(q.x * ${f(s)} + q.y * ${f(c)}) < ${f(h.hz)}) discard; }`; }).join('\n');
+  return `{ vec2 q = vWPos.xz - vec2(${f(h.x)}, ${f(h.z)}); if (abs(q.x * ${f(c)} - q.y * ${f(s)}) < ${f(h.hx)} && abs(q.x * ${f(s)} + q.y * ${f(c)}) < ${f(h.hz)}${h.top === undefined ? '' : ` && vWPos.y < ${f(h.top)}`}) discard; }`; }).join('\n');
 const fcolor = (HOLE) => /* glsl */`
 #ifndef FAR
 ${HOLE}

@@ -430,6 +430,25 @@ try {
   t.check('the pool under the Deepwood’s fall, 45 m up: its beach is dry, its middle is swum at 2.6 m/s, a thirty-metre fall into its deep end costs nothing, and the fall is heard there and not on the road',
     pool.zone === 'deepwood' && pool.dry && pool.level === 45 && pool.afloat && pool.y === 43.75 && pool.pace === 2.6 && pool.lie === 60 && pool.hurt === 0 && pool.heard === '1:0.5 0:0' && pool.errs === 0, JSON.stringify(pool));
 
+  /* the cave behind that fall (Session 3387): a pocket under the land (a pit with a `top`), so the rules it leans on are
+     checked from both sides: one in the pool swims in through the mouth and walks to the chest, and is held by the
+     cave's walls and roof; one on the shelf thirty metres over it stands on the land as before */
+  const cave = await page.evaluate(async () => {
+    const p = G.player, dt = 1 / 60, was = G.noDraw; G.noDraw = true;
+    G.jump('falls-cave'); G.run(30, dt); const out = { zone: G.zone, dry: p.wet < 0.05 && !p.steep };
+    const to = (tx, tz, max) => { for (let i = 0; i < max && Math.hypot(tx - p.pos.x, tz - p.pos.z) > 0.5; i++) { p.yaw = G.cam.yaw = Math.atan2(-(tx - p.pos.x), -(tz - p.pos.z)); G.hold('forward', true); G.run(1, dt); } G.hold('forward', false); };
+    G.go(250, -24, 0); G.run(10, dt); to(250, -29.5, 400); out.swum = +p.pos.y.toFixed(2) + ':' + (p.pos.z < -29);
+    to(250, -31, 400); to(248.6, -33.2, 400); to(246, -33.7, 400); to(244.4, -33.7, 300); G.run(80, dt);
+    out.floor = +p.pos.y.toFixed(2); out.prompt = !!(G.prompt && G.prompt.type === 'chest' && G.prompt.c.def.id === 'dw-cave'); out.kind = G.chests.find((c) => c.def.id === 'dw-cave').def.kind;
+    let top = 0; for (const yaw of [0, Math.PI / 2, Math.PI]) { p.yaw = G.cam.yaw = yaw; G.hold('forward', true); G.tap('jump'); for (let k = 0; k < 90; k++) { G.run(1, dt); top = Math.max(top, p.pos.y); } G.hold('forward', false); }
+    out.held = top < 48 && Math.abs(p.pos.y - out.floor) < 0.05 && p.pos.x > 242 && p.pos.x < 247 && p.pos.z > -35.6 && p.pos.z < -31.5;
+    G.go(248, -33, 0); G.run(10, dt); const shelf = p.pos.y; for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { p.yaw = G.cam.yaw = yaw; G.hold('forward', true); G.run(25, dt); G.hold('forward', false); }
+    out.shelf = Math.abs(shelf - 75) < 0.3 && Math.abs(p.pos.y - 75) < 0.5;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, and the shelf over it is stood on as before',
+    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind === 'gilt' && cave.held && cave.shelf && cave.errs === 0, JSON.stringify(cave));
+
   /* the broad water (Session 3386; world/mere.js): An Dearg ninety metres across, swum; a stack in it that nothing swims
      up, a chest on its crown; a shelf on the far bank with the outlaws' camp and their chest */
   const mere = await page.evaluate(async () => {
