@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Where the new fights live, and what each drops (local, 2026-12-23, in chat)
+Asked in chat, with this as the suggestion: the bear in the first valley's woods; the quilled hunter in the Deepwood
+at night; the mimic a rare chest in caves and dungeons; the cave troll in a cave of its own in the Deepwood; the
+guardian, the gargoyle and the fire elemental in a small second dungeon in the Deepwood, the guardian midway and the
+fire elemental its boss. (Duelists were settled on their card: a rare encounter in several places.)
+**Michael:** "Agree with proposed locations. Ideally each unique creature has a specific drop that it offers 100% of
+the time as well, that has value but also may have a purpose, for alchemy, crafting, etc."
+Taken as: each is placed as suggested (Sessions 3433 on, helper sessions), the troll's cave being backlog 4.6's lair
+and the dungeon its lesser gate; and each unique creature always drops one thing of its own, a new item for each,
+worth gold now and marked for what it will be used in when alchemy and crafting are built.
+
 ### His verdicts on the night's cards (local, 2026-12-23, on the control room and in chat)
 In chat: "I've responded to all of the cards! Can we do another turbo-charged swarm effort?" Nineteen of the
 twenty-eight he marked right with no note. The rest, each in his words, are taken as answers and built from
