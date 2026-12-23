@@ -6,6 +6,55 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### His verdicts on the night's cards (local, 2026-12-23, on the control room and in chat)
+In chat: "I've responded to all of the cards! Can we do another turbo-charged swarm effort?" Nineteen of the
+twenty-eight he marked right with no note. The rest, each in his words, are taken as answers and built from
+(Sessions 3420 on, helper sessions; `docs/team/helpers.md`):
+- **The bear.** **Michael:** "Should have a pounce attack as part of its charge, where if its not dodged, it tackles
+  you to the ground, and bites you, doing a large amount of damage."
+- **The cave troll.** **Michael:** "This is awesome, only ask is that if the cave troll grabs you, it should ragdoll
+  slam you, doing a bit more damage, and then throw you in a ragdoll pose, and have the player recover after they land."
+- **The Clearing Light.** **Michael:** "Works great, but the concept art had it with a wraith-like or skeletal figure.
+  This doesn't include any sort of humanoid shape. It could be a great monster on its own though, but for a boss, I
+  think I'd want it to have that humanoid."
+- **The duelist.** **Michael:** "Fight is fair, the duelist should not be it's name though. It could be 'Duelist' and
+  be repeated in different areas as a semi rare encounter. It shouldn't be a one and done enemy."
+- **The gargoyle.** **Michael:** "This is great, but be mindful that these statues I think are meant to represent the
+  gods of this world. Does the gargoyle in its current position make sense? Lore wise, I think the only vacant
+  pedestal for the gods should be the watcher, if i remember correctly." (The canon, 4.1 and 4.2: six gods have a
+  statue each and the seventh, the Guest, has none. Taken as: the court's statues are the six, the seventh place
+  stands empty, and the gargoyle is a carving of the building, never a god.)
+- **The lookout.** **Michael:** "This is great! We should have more trees like these though in the deepwood. Taller,
+  thicker trees that make it actually feel like a dense forest."
+- **Droichead's bridge.** **Michael:** "Bridge is too small. The river goes from quite wide to very narrow where the
+  bridge is, and the bridge sits low. The bridge should be much longer, and go from side to side without dropping
+  along the riverbank. The river ideally is much wider in this area, so there is an incentive to use it rather than
+  swim. The marks on it also do not glow, and frankly it just looks like a regular stone bridge for the most part. We
+  need it to be a bit more elaborate, and potentially a brighter white, almost like marble."
+- **The rock off the jetty.** **Michael:** "When climbing the rock from the water, the central mesh is not a firm
+  exterior, and it obscures the climbing path. You can phase through the rock also, as the collision on it allows you
+  to pass through it"
+- **The broad water.** **Michael:** "River is great, the rock and smaller rocks around it in the center do not appear
+  to have any collision / have odd collision though"
+- **The chest under the vale's falls** (the places builder's card, Session 3415; taken by this session's helpers so
+  that it is built once). **Michael:** "Not what I was after. There should be a cave hallway behind the waterfall that
+  you can swim through, and a small beach with the chest on it at the end of that hallway, inside of the waterfall
+  cave."
+- **Varek's first conversation** (the writers' room's card, writers-8; its choice stays open and stays the room's).
+  **Michael:** "Honestly I need these to be made into jump ins. I am between A and B. I also really want to see Varek
+  in the flesh." Taken as: his body, and versions A and B each on a jump-in, drafts on a link and not yet the story.
+- **Healing** (the critic's question, #2831; its answer stays open). **Michael:** B, and "I'm really torn on this. I
+  think it could really change gameplay. Frankly, if we just have a flask that can be refilled, then harvestable herbs
+  are kind of useless. That makes me think we should scrap the flask, and have various potions, and the ability to
+  make them as well (alchemy stations). Then maybe having a hotkey system where you can choose between different
+  weapons or herbs would be ideal to compliment that. However, flasks simplify the game quite a bit, and makes it lean
+  more towards a true souls-like. We'd have to think through the proper progression, where to refill flasks, how to
+  upgrade them, etc. I'd like a more thorough analysis to be done so we can make the best decision here." Taken as:
+  the analysis, written and put to him as one choice.
+Left to the systems builder, whose cards they are: a ceiling met at big-jump speed can kill ("You can land softly on
+your feet, that doesn't mean your head is immune to blunt force trauma"); the sprint-jump attack is "an overhead
+swing, not a side swipe"; and his A on which chests are locked first, the outlaws' (#2848).
+
 ### More unique enemies, with fights like the Warden's (local, 2026-12-23, in chat)
 **Michael:** "Can we look to add other enemies / creatures that the player can encounter? More unique enemies, akin in
 difficulty and challenge to the Warden we have at the end of the first Gate. That's far and away the most interesting
