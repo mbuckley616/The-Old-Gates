@@ -8,10 +8,12 @@ import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
+import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
+import { FARMSTEAD, farmAt } from '../world/farmstead.js';
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
@@ -115,6 +117,10 @@ export const JUMPS = {
   'crypt-door': { name: 'The crypt’s door', what: 'Room 5 of the crypt: the last stair, and the door with the day round its edges. Push it, and you are on the hill.', zone: 'crypt', at: CRYPT.last, make: UNDER, setup() { for (let i = 0; i < 3; i++) S.w.dead['crypt:' + i] = true; } },
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
+  /* the broken walk on the crypt hill's east brow (Session 3392; world/cryptclimb.js): at the foot of its first block,
+     facing along it, as a new character with nothing but the jump and the pull */
+  'crypt-climb': { name: 'The broken walk on the crypt hill', what: 'East of the crypt, the ruin of an old wall-walk in the crypt’s stone. Jump onto the first block, pull up the next, walk up the fallen column, pull up, jump the gap, and two more pulls put you on the tower’s stub: a chest, and Ashenmoor below. Step off the far side and roll as you land: it is the short way down to the road.', hour: 9,
+    at: facing(...climbWorld(...CLIMB.foot), ...climbWorld(CLIMB.steps.a[0], CLIMB.steps.a[1])), setup() { upTo('out_of_dark', 10); } },
   /* what lies on the ground (Session 3294; his note of 17 Dec 2026): every shape a thing has there, by how prized it is,
      to be seen at once and walked into. The chest by the crypt's door is behind you, to open */
   loot: { name: 'Loot on the ground', what: 'Five rows of things lying on the hill by the crypt, one of every kind: coins, food and flasks nearest, then hides and plain gear, then fine, rare and prized gear furthest. Walk into them to pick them up. The chest by the crypt door, behind you, can be opened.', hour: 10,
@@ -194,6 +200,9 @@ export const JUMPS = {
     at: facing(...jettyAt(0, -HAMLET.jetty.len), SKERRY.x, SKERRY.z), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   band: { name: 'Outlaws on the east road', what: 'Three outlaws, one with a bow, walking the east road toward you from the watchtower’s side, about forty metres off: they will have seen you in a quarter of a minute. They walk it there and back all day. The first of them carries the band’s purse.', hour: 16.1,
     at: beforePack('eastroad', 16.1, 40, true), setup() { seasoned(); } },
+  /* the burnt farmstead the outlaws keep (Session 3382; world/farmstead.js): out on the grass south of it, before the gap in its fence, all of it ahead */
+  farmstead: { name: 'The burnt farm', what: 'A farm in the open south-west of the vale that burned long ago: a roofless house with one gable and its chimney standing, the black frame of a barn, a well. Outlaws camp in its yard, forty metres ahead: three and one with a bow, round a lit fire. Their chest is hidden behind the barn.', hour: 9.5,
+    at: facing(...farmAt(FARMSTEAD.from.x, FARMSTEAD.from.z), FARMSTEAD.x, FARMSTEAD.z), setup() { seasoned(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,

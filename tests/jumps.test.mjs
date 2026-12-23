@@ -381,7 +381,7 @@ try {
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
-    && cr.kinds === 'crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,jetty:plain,ledge:bound,loft:bound,mast:plain,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:gilt,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain,wreck-top:gilt,wreck:bound', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
+    && cr.kinds === 'climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,farmstead:bound,jetty:plain,ledge:bound,loft:bound,mast:plain,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:gilt,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain,wreck-top:gilt,wreck:bound', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */

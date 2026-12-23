@@ -21,6 +21,8 @@
    world/regions.js */
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
 import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, SHRINE, HAMLET, jettyAt } from './layout.js';
+import { farmPaint } from './farmstead.js';
+import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import * as Pass from './pass.js';
 
 export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
@@ -381,6 +383,8 @@ function valePaint(g, { X, Z, stroke, disc }) {
   stroke(way, 2.6, '#600000', 1.2); stroke(way, 1.3, '#8c0000', 0.8);
   // the tor on the crypt hill (world/build.js, `TOR`): no tree or strewn rock grows through it, and the ground round it is a little worn
   for (const t of TORS) disc(t.x, t.z, 13 - (t.skip || 0), '#300000', 4);   /* and the four dotted about the vale since Session 3302 */
+  /* the broken walk on the crypt hill's east brow (world/cryptclimb.js; Session 3392): no tree or strewn rock through it */
+  { const P = (lz) => { const [x, z] = climbWorld(0, lz); return { x, z }; }; stroke([P(17), P(0), P(-18)], 9, '#300000', 4); }
   disc(TALL.x, TALL.z, 15, '#300000', 5);   /* the tall ruin (world/build.js, `tall`; Session 3354): no tree through it, its foot worn */
   disc(SHRINE.x, SHRINE.z, 19, '#300000', 5);   /* the hilltop shrine (world/shrine.js; Session 3381): no tree or strewn rock through it, its foot worn */
   /* the hamlet at the river's mouth (world/hamlet.js; Session 3362): no tree or strewn rock through a house or the shed, the ground
@@ -389,6 +393,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   disc(HAMLET.shed.x, HAMLET.shed.z, 9, '#300000', 3);
   { const [fx, fz] = jettyAt(0, 1.5), foot = { x: fx, z: fz }, way = (h) => { const d = { x: h.x - Math.sin(h.yaw) * 4.5, z: h.z - Math.cos(h.yaw) * 4.5 }; return [d, { x: (d.x + fx) / 2, z: (d.z + fz) / 2 }, foot]; };
     for (const h of HOUSES) if (h.at === 'hamlet') { stroke(way(h), 2.2, '#600000', 1.4); stroke(way(h), 1.1, '#800000', 0.8); } }
+  farmPaint({ stroke, disc });   /* the burnt farmstead in the south-west (world/farmstead.js; Session 3382): its floors and its yard, bare */
   /* the wolves' den (Session 3321): no tree or strewn rock through its hump, bare earth on its floor and trodden out from
      its mouth to where the pack lies */
   { const L0 = denLine(), Q = L0[L0.length - 1], L = [...L0, { ...Q, x: Q.x + Q.tx * 2.5, z: Q.z + Q.tz * 2.5 }], side = (k, e) => [...L.map((q) => ({ x: q.x - q.tz * (q.w * k + e), z: q.z + q.tx * (q.w * k + e) })), ...L.slice().reverse().map((q) => ({ x: q.x + q.tz * (q.w * k + e), z: q.z - q.tx * (q.w * k + e) }))];
