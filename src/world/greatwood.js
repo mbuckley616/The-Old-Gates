@@ -41,7 +41,7 @@ function legsOf(packs) {
   return out;
 }
 /* metres kept: none nearer than the first, as many as anywhere from the second */
-const KEEP = { road: [24, 75], water: [26, 90], edge: [0, 150], pack: [7, 13], camp: [26, 40], lookout: [52, 66], ride: [0.8, 3.5], wood: [15, 240] };
+const KEEP = { road: [24, 75], water: [26, 90], edge: [0, 150], pack: [7, 13], camp: [26, 40], lookout: [38, 50], stand: [11, 18], ride: [0.8, 3.5], wood: [15, 240] };
 /* `most`: the chance of one in a cell of the flora's grid where they stand thickest. `thin`: the share of the small trees
    that give way there. `hide`: where the chance is over this the great crowns are a roof, and the small trees under it
    are not drawn from further off than `hideFar` metres (nothing sees that far through the trunks, or down through the roof) */
@@ -60,7 +60,8 @@ export function giantAt(x, z, deep, road, water, east, packs) {
   g *= smooth(KEEP.road[0], KEEP.road[1], road) * smooth(KEEP.water[0], KEEP.water[1], water) * smooth(KEEP.edge[0], KEEP.edge[1], east);
   if (g <= 0) return 0;
   for (const k in CAMPS) { const c = CAMPS[k], d = Math.hypot(x - c.x, z - c.z); if (d < c.clear + KEEP.camp[1]) g *= smooth(c.clear + KEEP.camp[0], c.clear + KEEP.camp[1], d); }
-  /* the lookout's own four stand in a glade of the great wood, wide enough that its jump-in looks at them and not at a trunk */
+  /* the lookout's own four stand in a glade of the great wood, and none stands where its jump-in does, 30 m south of the ladder */
+  { const d = Math.hypot(x - LOOKOUT.x - 1.5, z - LOOKOUT.z - 30); if (d < KEEP.stand[1]) g *= smooth(KEEP.stand[0], KEEP.stand[1], d); }
   { const d = Math.hypot(x - LOOKOUT.x - 5, z - LOOKOUT.z + 6); if (d < KEEP.lookout[1]) g *= smooth(KEEP.lookout[0], KEEP.lookout[1], d); }
   g *= smooth(RIDE.half + KEEP.ride[0], RIDE.half + KEEP.ride[1], rideDist(x, z));
   if (g <= 0) return 0;

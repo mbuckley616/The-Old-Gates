@@ -21,7 +21,7 @@ function leafTexture(kind) {
       g.beginPath(); g.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); g.lineTo(128 + Math.cos(a) * r1, 128 + Math.sin(a) * r1); g.stroke();
     }
   } else {
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0, n = kind === 'sparse' ? 21 : 34; i < n; i++) {   /* `sparse`: what a great crown's shadow is cut from (Session 3426) */
       const a = r() * TAU, rad = Math.sqrt(r()) * 94, x = 128 + Math.cos(a) * rad, y = 128 + Math.sin(a) * rad;
       const l = 135 + (rad / 94) * 70 + r() * 50;
       g.fillStyle = `rgb(${l},${l},${l * 0.93})`;
@@ -252,9 +252,13 @@ const RULES = {
 };
 /* the great trees' grid: one cell holds one at most, in its middle three fifths, so no two stand nearer than 6 m */
 const GC = 15, cellKey = (i, j) => (i + 512) * 1024 + j + 512;
-/* under them the picture is dimmer and greener (the frame's tint, render/post.js): how much at the most, how far a
-   crown counts from, and how many crowns' worth is a closed roof */
-const SHADE = { tint: [0.13, 0.03, 0.2], reach: 45, full: 3.2, rate: 1.6, night: 0.6 };
+/* under them the light is greener (the frame's tint, render/post.js): `cast`, what is taken from red, green and blue
+   at the most; how far a crown counts from, and how many crowns' worth is a closed roof. The dimness is the crowns'
+   own shadow, which is deep, and with a low sun unbroken: so the frame is opened up by `open` at the most, as an eye
+   opens under a roof, and a fight is seen; less as the sun climbs (`high`: from and to this height of it, down to
+   this share), when the light comes down in flecks and the wood would be brighter than open ground. It is laid on before the film's curve (render/post.js),
+   so a gap of sky or a sunlit ride seen from under the trees is bright and not burnt */
+const SHADE = { cast: [0.04, 0, 0.14], open: 0.6, high: [0.5, 0.85, 0.1], reach: 45, full: 3.2, rate: 1.6, night: 0.6 };
 export class Flora {
   constructor(scene, quality = 1) {
     this.group = new THREE.Group(); this.group.name = 'flora'; scene.add(this.group);
@@ -266,6 +270,10 @@ export class Flora {
     const greatTrunk = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND }); greatTrunk.defines = { GREAT: 1 };
     const greatLo = lambert({ vertexColors: true }, { key: 'treelo', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT }); greatLo.defines = { GREAT: 1 };
     tex.great = tex.broad.clone(); tex.great.wrapS = tex.great.wrapT = THREE.RepeatWrapping; tex.great.needsUpdate = true;
+    /* a great crown's shadow is cut from a thinner leaf than it is drawn with: a roof of them closed the ground off
+       from the sun altogether, and the wood was too dark to fight in; so the light comes down in flecks */
+    const sparse = leafTexture('sparse'); sparse.wrapS = sparse.wrapT = THREE.RepeatWrapping;
+    const greatDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sparse, alphaTest: 0.45, side: THREE.DoubleSide });
     const leafMats = {};
     for (const k in tex) {
       const m = lambert({ map: tex[k], alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true }, {
@@ -279,7 +287,7 @@ export class Flora {
     const rockGeos = [makeRock(r), makeRock(r), makeRock(r)], rockMat = lambert({ vertexColors: true }, { key: 'rock' });
     /* the great trees' four, off a stream of their own so that every other shape is what it was */
     { const gr = rng('great-shapes'), kit = { tube, cardGeo, puffCards, blobGeo }; shapes.great = [makeGreat(gr, kit), makeGreat(gr, kit), makeGreat(gr, kit), makeGreat(gr, kit)]; }
-    this.made = { shapes, leafMats, trunkMat, loMat, greatTrunk, greatLo, rockGeos, rockMat };
+    this.made = { shapes, leafMats, trunkMat, loMat, greatTrunk, greatLo, greatDepth, rockGeos, rockMat };
     this.shade = 0; this.shadeNow = 0; this.shadeT = 0;
     this.grow();
   }
@@ -309,7 +317,7 @@ export class Flora {
         if (color) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
         this.group.add(m); return m;
       };
-      k.leaf = inst(sh.leaf, leafMats[sh.tex], hiCap, true, true);
+      k.leaf = inst(sh.leaf, leafMats[sh.tex], hiCap, true, true); if (sh.great) k.leaf.customDepthMaterial = this.made.greatDepth;
       k.trunk = sh.trunk ? inst(sh.trunk, sh.great ? greatTrunk : trunkMat, hiCap, false, true) : null;
       k.lo = inst(sh.lo, sh.great ? greatLo : loMat, n, true, false);
       this.kinds.push(k);
@@ -422,7 +430,9 @@ export class Flora {
     { const now = U.uTime.value, dt = Math.min(0.25, Math.max(0, now - this.shadeT)); this.shadeT = now;
       this.shadeNow += (this.shade - this.shadeNow) * (1 - Math.exp(-dt * SHADE.rate));
       const tint = G.post && G.post.final && G.post.final.uniforms.uTint, k = this.shadeNow * (1 - SHADE.night * U.uNight.value);
-      if (tint) tint.value.setRGB(1 - SHADE.tint[0] * k, 1 - SHADE.tint[1] * k, 1 - SHADE.tint[2] * k); }
+      /* opened up most under a low sun, whose light crosses many crowns; hardly at all at noon, when it comes down in flecks */
+      const sy = U.uSunDir.value.y, hi = Math.min(1, Math.max(0, (sy - SHADE.high[0]) / (SHADE.high[1] - SHADE.high[0]))), gain = 1 + SHADE.open * k * (1 - (1 - SHADE.high[2]) * hi * hi * (3 - 2 * hi));
+      if (tint) tint.value.setRGB((1 - SHADE.cast[0] * k) * gain, (1 - SHADE.cast[1] * k) * gain, (1 - SHADE.cast[2] * k) * gain); }
     if (Math.abs(x - this.lastX) + Math.abs(z - this.lastZ) < 9) return;
     this.lastX = x; this.lastZ = z; this.shade = this.shadeAt(x, z);
     const R2 = this.hiR * this.hiR, bushFar = this.rule.bushFar * this.rule.bushFar, H2 = this.rule.hideFar * this.rule.hideFar;
