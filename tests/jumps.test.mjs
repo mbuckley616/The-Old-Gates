@@ -75,6 +75,20 @@ try {
   });
   t.check('the quilled stalker is made on its jump-in alone, leaps at one who stands, lands the leap and is blown where it comes down', stalk.none && stalk.made && stalk.leapt && stalk.blown && stalk.hurt && !stalk.errs, JSON.stringify(stalk));
 
+  /* the fire elemental (actors/ember.js; Session 3412): made on its jump-in and nowhere else; before one who only stands
+     it lays fire on its floor and the fire burns; and when the fight is left none of that fire is anywhere, nor in the save */
+  const emb = await page.evaluate(() => {
+    G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type === 'ember'), e0 = G.errs.length;
+    G.jump('ember'); const was = G.noDraw; G.noDraw = true; G.run(20, 1 / 30);
+    const f = G.foes.find((x) => x.id === 'ember:0'), p = G.player; if (!f) { G.noDraw = was; return { none, made: false }; }
+    const hp = p.hp; let laid = 0, ids = true; G.hold('forward', true); for (let i = 0; i < 60 * 8 && f.ai !== 'fight'; i++) G.step(1 / 60); G.hold('forward', false);
+    for (let i = 0; i < 60 * 40 && !p.dead && !(laid && p.hp < hp); i++) { G.step(1 / 60); laid = Math.max(laid, f.em.fires.length); for (const q of f.em.fires) if (!String(q.id).startsWith('ember:0:fire:')) ids = false; }
+    const hurt = p.hp < hp, saved = JSON.stringify(G.S ? G.S.w : {}).includes('ember:0:fire');
+    G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was;
+    return { none, made: true, laid, ids, hurt, saved, left: f.em.fires.length + f.em.shots.length + f.em.waves.length, gone: !G.foes.some((x) => x.type === 'ember'), errs: G.errs.length - e0 };
+  });
+  t.check('the fire elemental is made on its jump-in alone, lays fire that burns one who stands, and leaves none behind', emb.none && emb.made && emb.laid > 0 && emb.ids && emb.hurt && !emb.saved && emb.left === 0 && emb.gone && !emb.errs, JSON.stringify(emb));
+
   /* the camera with a wall at your back (Session 3235): in the inn, a step from the front wall and looking down the room,
      its arm is short and the body is held back from the picture; out on the floor it is drawn again. What holds it back
      gives every material back after the frame, so nothing of another's goes unseen with it. And low under the landing,
