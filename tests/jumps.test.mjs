@@ -550,10 +550,18 @@ try {
     G.hold('forward', true); G.run(30, dt); const z = p.pos.z; let lie = 0; for (let k = 0; k < 60; k++) { G.run(1, dt); if (p.st.mode === 'swim') lie++; } G.hold('forward', false); out.pace = +(z - p.pos.z).toFixed(1); out.lie = lie;
     G.go(250, -24, 0); G.run(5, dt); p.pos.y = out.level + 30; p.grounded = false; p.vel.set(0, 0, 0); p.airT = 0; const hp = p.hp; for (let k = 0; k < 600 && !p.grounded; k++) G.run(1, dt); G.run(5, dt); out.hurt = Math.round(hp - p.hp);
     const h = Land.region().heard; out.heard = [h(250, -20), h(800, 382)].map((o) => +o.falls.toFixed(1) + ':' + +o.river.toFixed(1)).join(' ');
+    /* the camera keeps clear of a face that runs beside it (Session 3408): on the beach under the gorge's wall, where the
+       jump-in first stood, the lens was 0.1 m off the rock. What is clear to each side of it, and where it would stand
+       without the step aside */
+    const { Zones } = await import('/src/world/collide.js'), c = G.cam, zone = Zones[p.zone];
+    G.go(255.5, -2.5, 0.35); p.vel.set(0, 0, 0); c.init = false; for (let k = 0; k < 70; k++) { c.yaw = 0.35; c.pitch = 0.2; G.run(1, dt); }
+    const rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw), side = (x, z) => Math.min(zone.ray(x, c.pos.y, z, rx, 0, rz, 1, 0.05), zone.ray(x, c.pos.y, z, -rx, 0, -rz, 1, 0.05));
+    out.cam = +side(c.pos.x + rx * c.shy, c.pos.z + rz * c.shy).toFixed(2) + ' ' + +side(c.pos.x, c.pos.z).toFixed(2);
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the pool under the Deepwood’s fall, 45 m up: its beach is dry, its middle is swum at 2.6 m/s, a thirty-metre fall into its deep end costs nothing, and the fall is heard there and not on the road',
-    pool.zone === 'deepwood' && pool.dry && pool.level === 45 && pool.afloat && pool.y === 43.75 && pool.pace === 2.6 && pool.lie === 60 && pool.hurt === 0 && pool.heard === '1:0.5 0:0' && pool.errs === 0, JSON.stringify(pool));
+  const camSide = String(pool.cam).split(' ').map(Number);
+  t.check('the pool under the Deepwood’s fall, 45 m up: its beach is dry, its middle is swum at 2.6 m/s, a thirty-metre fall into its deep end costs nothing, and the fall is heard there and not on the road; under the gorge’s wall the camera stands 0.35 m or more clear of the rock beside it, where its arm alone left it under 0.2',
+    pool.zone === 'deepwood' && pool.dry && pool.level === 45 && pool.afloat && pool.y === 43.75 && pool.pace === 2.6 && pool.lie === 60 && pool.hurt === 0 && pool.heard === '1:0.5 0:0' && camSide[0] < 0.2 && camSide[1] >= 0.35 && pool.errs === 0, JSON.stringify(pool));
 
   /* a lock on a chest (2.3; Session 3398): the jump hangs one on the loft's chest. It is offered as his word, the page
      opens with the picks in the pack, a pick snapped there is gone from the pack and the chest stays shut, put down it
