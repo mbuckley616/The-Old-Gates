@@ -14,6 +14,8 @@ import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
 import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow } from './duelist.js';
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
+import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
+import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -382,6 +384,12 @@ const KINDS = {
   /* the fire elemental (Session 3412; a draft name): its row, its body, the fire it leaves on the ground and its mind
      (`think`, as the Clearing Light's is) are all in actors/ember.js. Made only where the jump-in `ember` sets its flag */
   ember: EMBER,
+  /* the mimic (Session 3411): a chest until it is opened. Its row, its body, its cellar and its mind (`think`, as the
+     Clearing Light's) are actors/mimic.js. Made only where the jump-in `mimic` sets its flag */
+  mimic: MIMIC,
+  /* the gargoyle (Session 3410): the first flyer. Its row, its body, its court and its mind (`think`, as the Clearing
+     Light's) are actors/gargoyle.js. Made only where the jump-in `gargoyle` sets its flag */
+  gargoyle: GARGOYLE,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
      watchtower men's blows behind a shield, with more to cut through than their chief: he is there to stand in front
      of what would be standing round you, more than to kill it. He keeps your sprint's pace. First guesses, all */
@@ -428,7 +436,7 @@ export class Foe extends Actor {
     this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!((k.unique && !o.route) || o.unique); /* one of a pack is back when its pack is */ this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     /* one of a pack that roams (world/layout.js, `PACKS`): its home is its place in the pack, wherever the hour has the pack */
-    this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.pace = 0;
+    this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.stay = !!o.stay; this.pace = 0;
     /* a heavy blow's wind-up is a second, or the longest of the kind's ordinary blows at close quarters and 0.35 s
        more. One who shoots has none */
     this.heavies = !k.ranged && !k.prey; this.lastHeavy = false; this.stuck = 0; this.asked = -9; this.tellN = 0; this.edge = null;
@@ -451,6 +459,10 @@ export class Foe extends Actor {
       attachSentinel(this, T);
     } else if (o.kind === 'ember') {
       attachEmber(this, T);
+    } else if (o.kind === 'mimic') {
+      attachMimic(this, T, o, targetOf);
+    } else if (o.kind === 'gargoyle') {
+      attachGargoyle(this, T);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
@@ -706,7 +718,7 @@ export class Foe extends Actor {
       if (l > 0.8) this.steer(this.home.x, this.home.z, l > 4 ? k.walk * 1.3 : Math.max(this.pace, 0.5), dt); else { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); }
       this.goal = null; return;
     }
-    if (k.idle === 'wander') {
+    if (k.idle === 'wander' && !this.stay /* one set on a post stands at it (Session 3402) */) {
       this.goalT -= dt;
       if (this.goalT <= 0) { const T = this.turns; this.goalT = 3 + T() * 7; const a = T() * TAU, r = T() * 6; this.goal = T() < 0.6 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
       if (this.goal && this.steer(this.goal.x, this.goal.z, k.walk, dt) < 0.6) this.goal = null;
@@ -809,6 +821,8 @@ function table() {
   CRYPT.dead.forEach((q, i) => { if (!i || S.w.dead['crypt:0']) T.push({ id: 'crypt:' + i, kind: 'dead', zone: 'crypt', x: q[0], z: q[1], yaw: Math.PI, hp: 31, power: 5.5, unique: true }); });
   /* the duelist, on its jump-in alone until Michael has fought it and said where it lives (Session 3401) */
   if (flag('duelist')) T.push(duelistRow());
+  /* the gargoyle, asleep on its plinth, on its jump-in alone (Session 3410) */
+  if (flag('gargoyle')) T.push(gargoyleRow());
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
   /* the Clearing Light, on the keeper's ground and on its jump-in alone (Session 3399). It looks north, at one who
@@ -817,6 +831,8 @@ function table() {
   if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
   /* the fire elemental, on a stone floor of its own and on its jump-in alone (Session 3412; actors/ember.js lays the floor) */
   if (flag('ember')) T.push(emberRow());
+  /* the mimic, one of three chests in a cellar put up for its jump-in alone (Session 3411; actors/mimic.js) */
+  if (flag('mimic')) T.push(mimicRow());
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   /* the quilled stalker, on its jump-in alone (Session 3406) */
