@@ -49,6 +49,12 @@ float sway = ((gust - 0.4) * 1.5 + 0.1 * sin(uTime * 2.6 + aCell.z * 31.0)) * uW
 vec2 lean = uWind.xy * sway * 0.55 + vec2(-face.y, face.x) * (aCell.w - 0.5) * 0.7;
 vec2 toP = wxz - uPlayer.xz; float pd = length(toP);
 lean += toP / max(pd, 0.05) * smoothstep(1.0, 0.25, pd) * step(abs(gh - uPlayer.y), 1.6) * 1.1;
+// under a column of rising air the grass leans round the ring and lies lower, in a wave that goes round with the air, and
+// stands as it was at the still middle: what marks the place from the ground and from above (Session 3388)
+vec2 toL = wxz - uLift.xy; vec2 lring = liftRing(wxz);
+float press = lring.x * (0.75 + 0.25 * lring.y / max(lring.x, 0.001));
+lean = lean * (1.0 - 0.5 * press) + vec2(-toL.y, toL.x) / max(length(toL), 0.05) * press * 1.2;
+hgt *= 1.0 - 0.45 * press;
 float bend = t * t;
 vec3 gp = vec3(wxz.x, gh - 0.02, wxz.y);
 gp.xz += face * position.x * wid + lean * bend * hgt;
@@ -60,6 +66,7 @@ gbase = mix(gbase, vec3(0.045, 0.07, 0.03), mB.r * 0.5);
 vec3 gtip = gbase * vec3(1.3, 1.2, 0.95) + vec3(0.012, 0.012, 0.0);
 vec3 wheat = mix(vec3(0.4, 0.31, 0.09), vec3(0.8, 0.62, 0.21), t);
 vGCol = mix(mix(gbase * 0.6, gtip, t), wheat, crop);
+vGCol = mix(vGCol, vGCol * 1.3 + vec3(0.05, 0.052, 0.02), lring.y * 0.65 * (0.3 + 0.7 * t));
 `;
 
 function layer(count, S, H, W, inner, segs, seed) {

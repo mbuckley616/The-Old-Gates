@@ -8,13 +8,15 @@
 //   GLIDE.speed, actors/player.js) and half as wide again with sprint held, so staying in one is a turn begun near its
 //   middle and held: a column's core is wide enough for that circle and not for the faster one.
 // Where they stand: `LIFTS`, each in one region's outdoors, its foot on the ground under its middle. One so far, a
-// stand-in for the places builder to move or multiply: this lane made the rule, not the place. What is seen of one
-// (`Lifts.update`: pale motes going up) is a stand-in too. Every number is a first guess.
+// stand-in for the places builder to move or multiply: this lane made the rule, not the place. What is seen of one is
+// `Lifts.update` and fx/updraft.js (Session 3388). Every number is a first guess.
 import { G } from './ctx.js';
 import * as Land from '../world/land.js';
 import { smooth } from '../core/util.js';
+import { U } from '../render/shared.js';
+import { buildDraft, lightDraft } from '../fx/updraft.js';
 
-export const LIFT = { rise: 8, core: 0.8, fade: 15, see: 320, motes: 16, hear: 4 };
+export const LIFT = { rise: 8, core: 0.8, fade: 15, see: 320, near: 110, motes: 10, hear: 4 };
 export const LIFTS = [
   /* on the farmland at the foot of the Deepwood's scarp, 45 m out from where the gorge of its falls opens: its top is
      25 m over the scarp's rim, so the upland, the falls' lip and the shelf behind the water are all a glide away */
@@ -51,24 +53,35 @@ export function liftHeard(zone, x, y, z) {
 }
 
 let acc = 0;
+const drafts = {};   // the mesh of each column that has been seen, by its id (fx/updraft.js)
 export const Lifts = {
   list: LIFTS, at: liftAt,
-  // what is seen: motes carried up and round, drawn in the particles the game has (no draw call of its own)
+  /* what is seen (Session 3388, after his *Not right* of 22 Dec 2026 on the pale motes that stood in: "almost like a
+     gentle tornado rather than a series of particles", the motes "too big" and "flat", "the ground below it is plain"):
+     a slow whirl of thin streaks, leaves and dust in one mesh a column (fx/updraft.js), the grass under it leaning round
+     the ring (`uLift`), and here the fine stuff in the particles the game has: specks of dust and seed going up and
+     round, each a few centimetres */
   update(dt, cam, fx) {
+    const cp = cam.position, ring = U.uLift.value; ring.w = 0; let near = Infinity;
+    for (let n = 0; n < LIFTS.length; n++) {
+      const l = LIFTS[n], far = Math.hypot(cp.x - l.x, cp.z - l.z), on = l.zone === G.zone && far <= LIFT.see && foot(l) !== undefined;
+      if (on && far < near) { near = far; ring.set(l.x, l.z, l.r, 1); }
+      let m = drafts[l.id];
+      if (on && !m && !G.noDraw && G.scene) { m = drafts[l.id] = buildDraft(l, n); G.scene.add(m); }
+      if (m) { m.visible = on; if (on && !G.noDraw) lightDraft(m, G.renderer); }
+    }
     if (!fx || G.noDraw || dt <= 0) return;
     acc = Math.min(acc + dt, 0.1); let ticks = 0; while (acc > 1 / 30) { acc -= 1 / 30; ticks++; }
     for (const l of LIFTS) {
       if (l.zone !== G.zone) continue;
-      const cp = cam.position, far = Math.hypot(cp.x - l.x, cp.z - l.z); if (far > LIFT.see) continue;
+      /* specks are under a pixel from further off than this, and the particles are shared with everything else in the air */
+      const far = Math.hypot(cp.x - l.x, cp.z - l.z); if (far > LIFT.near) continue;
       const base = foot(l); if (base === undefined) continue;
-      /* fewer from far off: the particles are shared with everything else in the air */
-      for (let k = Math.round(ticks * LIFT.motes * (far < 140 ? 1 : 0.5)); k > 0; k--) {
-        const a = Math.random() * 6.2832, d = l.r * 0.92 * Math.sqrt(Math.random()), y = base + 0.3 + Math.random() ** 1.7 * (l.tall - 8), s = Math.sin(a), c = Math.cos(a);
+      for (let k = ticks * LIFT.motes; k > 0; k--) {
+        const a = Math.random() * 6.2832, d = l.r * (0.15 + 0.8 * Math.sqrt(Math.random())), s = Math.sin(a), c = Math.cos(a);
         const up = LIFT.rise * (0.55 + 0.45 * (1 - d / l.r)), round = 2.2 + 2 * d / l.r;
-        /* one in four is a wisp, large and faint, so the column shows from across a field; the rest are motes, thickest
-           low down, where one who walks up to it is looking */
-        if (k % 4 === 0) fx.soft.emit(l.x + c * d, y, l.z + s * d, -s * round, up * 0.8, c * round, 2.4 + Math.random(), 1.6, 1.0, 1.0, 0.96, 0.1, 0, 0.1, 1.1);
-        else fx.soft.emit(l.x + c * d, y, l.z + s * d, -s * round, up, c * round, 1.5 + Math.random() * 0.9, 0.16 + Math.random() * 0.16, 1.0, 1.0, 0.92, 0.7, 0, 0.1);
+        /* specks, thickest low down, where one who walks up to it is looking */
+        fx.soft.emit(l.x + c * d, base + 0.4 + Math.random() ** 1.9 * (l.tall - 12), l.z + s * d, -s * round, up, c * round, 1.6 + Math.random() * 1.2, 0.035 + Math.random() * 0.04, 1.0, 0.98, 0.9, 0.55, 0, 0.1);
       }
     }
   },
