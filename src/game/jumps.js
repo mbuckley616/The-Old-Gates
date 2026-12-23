@@ -14,6 +14,7 @@ import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 
 import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
+import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
@@ -234,6 +235,9 @@ export const JUMPS = {
   /* the Deepwood's own (Session 3394): on the round of the first of its packs, the leg it is walking, 38 m ahead of it */
   'wood-pack': { name: 'Wolves in the Deepwood', what: 'The close wood in the north of the Deepwood, a clear morning, well off the road. Three wolves are walking toward you through the trees from about forty metres, a big dark one in front: they will have seen you in a quarter of a minute. Twelve packs and bands roam the Deepwood now, each on a round of its own: wolves in the wood, boars and deer on the open ground, outlaws on the road. The one in front carries the most.', hour: 8.1, zone: 'deepwood',
     at: beforePack('greywood', 8.1, 38, true, DEEPWOOD.packs), setup() { blooded(); } },
+  /* one of the Deepwood's three standing things (Session 3402; world/woodcamps.js): thirty metres south-west of the outlaws' lookout */
+  'wood-camp': { name: 'Outlaws on a rock in the Deepwood', what: 'The upland of the Deepwood on a clear morning, east of the road. Thirty metres ahead an archer stands on a rock, two outlaws at its foot by their fire and a lean-to: he sees further than they do, and shoots from up there until you are close. The Deepwood has four times the packs and bands it had, and three places that are kept: this rock, a boars’ wallow by the brook, and a wolves’ den in the north-west wood.', hour: 8.1, zone: 'deepwood',
+    at: facing(CAMPS.lookout.x - 21, CAMPS.lookout.z + 21.5, CAMPS.lookout.x, CAMPS.lookout.z), setup() { blooded(); } },
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
      morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
      the way up wants neither */
