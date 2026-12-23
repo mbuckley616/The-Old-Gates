@@ -74,7 +74,7 @@ function addChest(d) {
   chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
 }
 function buildProps() {
-  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, reach: 1 }, ...GATE_CHESTS /* the rooms off the nave (world/oldgate.js; Session 3446) */];
+  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: 51, z: -66, yaw: Math.PI / 2, reach: 1 } /* on the south-east landing since Session 3446 */, ...GATE_CHESTS /* the rooms off the nave (world/oldgate.js; Session 3446) */];
   for (const d of defs) addChest(d);
   G.chests = chests;                                    // for the console and a check
   /* and what a region that is loaded later has (world/regions.js, `raise`): its chests stand on its own land, so they

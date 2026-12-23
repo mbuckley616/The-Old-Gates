@@ -23,7 +23,7 @@ export const SPOTS = [
   { jump: 'forge', name: 'Ashenmoor by day' },
   { jump: 'night', name: 'The square at night' },
   { jump: 'ring', name: 'Inside the gate' },
-  { jump: 'gate-gallery', name: 'The Old Gate from its gallery' },   /* the nave and every room off it are two meshes, all drawn from anywhere inside: its busiest view is any of them (Session 3446) */
+  { jump: 'gate-ledge', name: 'The Old Gate from its ledge' },   /* the whole hall in one view (Session 3446) */
   { jump: 'pass', yaw: -Math.PI / 2, name: 'The vale from its pass' },
   { jump: 'deepwood', name: 'The Deepwood road' },
   { jump: 'gate2', name: 'The lesser gate from its path' },   /* the Greenmeadow and the farmland's trees behind the ruin: 3.0 M triangles at High (Session 3437) */

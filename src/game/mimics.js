@@ -39,7 +39,7 @@ export const HAUNTS = [
      of the Uncleared, with nothing between it and anyone who walks in */
   { id: 'nave-bay', zone: 'gate', region: 'vale', why: 'too easy to reach', at: () => ({ x: 11.85, z: -35, yaw: Math.PI / 2 }) },
   /* and deep in it, in the west aisle beyond the two Wraiths: the nave's own chest stands in this same aisle 47 m back */
-  { id: 'nave-deep', zone: 'gate', region: 'vale', why: 'an aisle that already had its chest', at: () => ({ x: -11.85, z: -175, yaw: -Math.PI / 2 }) },
+  { id: 'nave-deep', zone: 'gate', region: 'vale', why: 'an aisle that already had its chest', at: () => ({ x: -11.85, z: -243, yaw: -Math.PI / 2 }) /* in the keeper's ground since the hall was cut (Session 3446) */ },
   /* the wolves' den, at the chamber's widest, against the east wall: the den's chest is at the back, to the west */
   { id: 'den', zone: 'vale', region: 'vale', why: 'wolves keep nothing', at: () => { const L = denLine(), q = L.reduce((a, b) => (b.w > a.w ? b : a)), k = q.w - 1.9; return { x: q.x - q.tz * k, z: q.z + q.tx * k, yaw: Math.atan2(-q.tz, q.tx) }; } },
   /* the boars' hollow, in the chamber's north side as you come round the bend, short of the old boar and his chest */

@@ -226,8 +226,8 @@ export const JUMPS = {
     at: [0, -9, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); setFlag('been_inside'); carry('smith_hammer'); } },
   /* the gate's two Wraiths (1.11, Session 3238): the four Uncleared nearest the door already put down, so the first
      frame is the nearer Wraith 16.5 m ahead and right of you, the other 45 m off beyond it, both past the 12.5 m they see */
-  wraith: { name: 'Wraiths in the nave', what: 'Inside the North Door, the first four Uncleared put down. Two Wraiths hang a metre over the floor ahead, the nearer about fifteen metres off: strands of pale cloth with a face deep in the hood. A Wraith keeps eight to twelve metres off and throws an ember that kindles in its hand: run, roll or raise a guard. Run it down and it claws.', zone: 'gate',
-    at: facing(-1.5, -92, 0.5, -108), setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 4; i++) S.w.dead['hall:' + i] = true; } },
+  wraith: { name: 'Wraiths in the nave', what: 'On the great viaduct inside the North Door, the first four Uncleared put down. A Wraith hangs a metre over the deck twenty metres ahead, and another keeps the tower beyond the spire: strands of pale cloth with a face deep in the hood. A Wraith keeps eight to twelve metres off and throws an ember that kindles in its hand: run, roll or raise a guard. Run it down and it claws.', zone: 'gate',
+    at: facing(-2, -103, -22.5, -103), setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 4; i++) S.w.dead['hall:' + i] = true; } },
   /* the Clearing Light (Session 3399; actors/sentinel.js): on the keeper's ground with the nave and the keeper put down,
      twenty metres off and three short of what it sees, so that it is looked at before it wakes; you stand with the
      ring at your back and look down the nave, so that it hangs against the dark. Armed as the bridge's
@@ -484,12 +484,12 @@ export const JUMPS = {
   ring: { name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
     at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },
   /* the Old Gate beyond its nave (world/oldgate.js; Session 3446): the three places its way to the Warden turns at */
-  'gate-under': { name: 'The Old Gate: the broken floor', what: 'A third of the way down the nave, the first two of the dead put down. Ahead the floor has fallen across the whole width of the hall. A stair of what fell goes down on the right, and the way on is under the east wall: bones, a cistern, a crypt of tombs, and a stair up on the far side, where a bridge can be let down for next time.', zone: 'gate',
-    at: OLDGATE.at.under, setup() { seasoned(); setFlag('been_inside'); S.w.dead['hall:0'] = S.w.dead['hall:1'] = true; } },
-  'gate-gallery': { name: 'The Old Gate: the gallery', what: 'Twelve metres up in the arcade over the west aisle, looking down the nave. Below, a screen of stone and bars shuts the hall from wall to wall; its top is the way over, and the east gallery beyond leads down to the Warden’s ground. You have the glide and the great jump here: the broken gallery past the screen, on this side, is reached by neither stair.', zone: 'gate',
-    at: OLDGATE.at.gallery, setup() { seasoned(); setFlag('been_inside'); setFlag(OLDGATE.flags.bridge); for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead['gate:gal:0'] = true; S.c.glide = true; S.c.leap = true; S.c.bonus.mp = 120; } },
-  'gate-vault': { name: 'The Old Gate: the vault’s door', what: 'Two floors under the nave, at the foot of the stair down from the crypt of tombs. The door ahead is locked, and there are five lockpicks in your pack: press E at it. One of the dead stands in the red light to your left.', zone: 'gate',
-    at: OLDGATE.at.vault, setup() { seasoned(); setFlag('been_inside'); for (const k of ['hall:0', 'hall:1', 'gate:oss:0', 'gate:laid:0', 'gate:laid:1']) S.w.dead[k] = true; give('lockpick', 5); } },
+  'gate-ledge': { name: 'The Old Gate: the first sight', what: 'Where the passage from the North Door comes out: a ledge high in the wall of one vast hall, the two dead of the passage put down. The floor is 46 metres below and the roof 66 above. The old straight way is a broken viaduct ahead; the way now is the stair on the right. The ring is at the far end, small.', zone: 'gate',
+    at: OLDGATE.at.ledge, setup() { seasoned(); setFlag('been_inside'); S.w.dead['hall:0'] = S.w.dead['hall:1'] = true; } },
+  'gate-bridge': { name: 'The Old Gate: the hung bridge', what: 'On the highest crossing, planks on ropes 74 metres over the floor, with the three powers. Behind you the spire and its stair; ahead the north-west tower, two of the dead and a Wraith on it, and the stairs down to the keeper. Off to the right a lone pier stands out in the hall: only a glide reaches it.', zone: 'gate',
+    at: OLDGATE.at.bridge, setup() { seasoned(); setFlag('been_inside'); S.c.swift = S.c.leap = S.c.glide = true; for (let i = 0; i < 5; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = true; } },
+  'gate-floor': { name: 'The Old Gate: the floor', what: 'At the bottom of the hall, looking back up at the ledge you came in by and the bridges over you. It is dark down here, and three of the dead and a Wraith walk it. A door in the east wall is locked; there are five lockpicks in your pack.', zone: 'gate',
+    at: OLDGATE.at.floor, setup() { seasoned(); setFlag('been_inside'); give('lockpick', 5); S.w.dead['hall:0'] = S.w.dead['hall:1'] = true; } },
   sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
   torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,

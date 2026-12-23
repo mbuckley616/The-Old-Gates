@@ -5,7 +5,7 @@
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { HALL } from './layout.js';
-import { buildOldGate, gateRoof, wallHoles, FLOOR_HOLES, minus, noTomb, OLDGATE } from './oldgate.js';
+import { buildOldGate, gateRoof, wallHoles, FLOOR_HOLES, minus, noTomb, inHall, OLDGATE } from './oldgate.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -30,6 +30,7 @@ export function buildHall(scene) {
 
   for (let i = 0; i * BAY < L; i++) {
     const z0 = -i * BAY, z1 = Math.max(-L, z0 - BAY), zm = (z0 + z1) / 2, here = [0, 8, zm];
+    if (inHall(i)) continue;   /* the great hall is here, and is world/oldgate.js's to draw */
     M.ink(i % 2 ? 0x3d3b44 : 0x35333b, SURF.slab, 0.08);
     /* the floor, less where it has fallen and where a stair comes up through it; the side walls, less the ways off the
        nave and the arcades of the galleries (world/oldgate.js) */
