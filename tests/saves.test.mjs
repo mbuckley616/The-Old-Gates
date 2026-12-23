@@ -137,7 +137,7 @@ try {
     G.manual = true; G.testing = true; G.noDraw = true; const rows = () => [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')].join('#'), was = rows(), p = G.player;
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'New Game').click(); G.run(120, 1 / 30);
     const out = { on: [G.Panels.current, G.started, !!G.opening, G.opening && G.opening.stage, p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z) > 60, G.S.c.equip.weapon].join(), wrote: G.Save.write(), kept: rows() === was };
-    G.hold('lock', true); G.run(60, 1 / 30); G.hold('lock', false); G.run(240, 1 / 30);
+    G.hold('lock', true); G.run(60, 1 / 30); G.hold('lock', false); /* (the line on black stands seven seconds now, Session 3372) */ G.run(360, 1 / 30);
     out.woke = [!!G.opening, G.zone, G.control, G.S.c.name, G.S.c.equip.weapon, G.Save.write(), rows() !== was, localStorage.getItem('og2.save.kept.c') === was.split('#')[0]].join(); out.errs = G.errs.length;
     return out;
   });
@@ -174,8 +174,8 @@ try {
     return out;
   }, LAND);
   t.check('the way between two regions is walked, out by the pass and back, and the ground is as high on the far side of it as on the near; the second region has its own enemies and chest and none of the vale’s; a place of its own is named and its enemies are of its own tier; at an edge with no way out the wind holds a walker short of it; a save made there is taken up there with them; one who dies there wakes in the vale; and the vale loaded again is the land it was, to the bit',
-    away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,2,true' && away.named === 'An Dearg,22' && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
-    && home.cont === 'true,deepwood,deepwood,700,393,true,false,2:2' && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
+    away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,5,true' && away.named === 'An Dearg,22222' /* two wolves on the road and the three outlaws by the broad water (Session 3386) */ && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
+    && home.cont === 'true,deepwood,deepwood,700,393,true,false,5:5' && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
 } catch (e) {
   t.fail(e);
 } finally {

@@ -243,6 +243,15 @@ export const BOATS = [
    out along (cos kπ/6, sin kπ/6) in x and z, so face 0 looks east and the faces go round to the south. Where it stands,
    how tall and every height of the climb are first guesses */
 export const TALL = { id: 'tall', x: 716, z: 130, ap: 7, deep: 2.0, top: 88.5, crown: 84, over: 8.5, breach: [10, 11, 0], still: 45 /* the great jump is not to be had this near its middle (STILLS, actors/player.js; his B on #2808) */ };
+/* The hilltop shrine (Session 3381; backlog 1.14): a stepped platform of old masonry on the open ground at the foot of the
+   north wall, in the vale's empty north-east, with a ring of standing stones on its top and a chest among them. Four
+   tiers, each `rise` over the last (a jump and a pull); what is left of its stair is a flight up the first on its south
+   face and a stub against the second. `tiers` are each one's half width and half depth; `ring` the stones' ellipse on the
+   top. By night two Wraiths keep its foot (`haunt`: where, in its frame; `night`: from which hour to which), and by day
+   nobody does (world/shrine.js). Its frame is a tor's: + x east, + z south, turned by `yaw`. Every number a first guess */
+export const SHRINE = { id: 'shrine', x: 622, z: -408, yaw: 0.3, rise: 1.75, tiers: [[12, 10.8], [10, 9], [8, 7.2], [6, 5.4]], ring: [4.9, 4.35, 9],
+  loot: [['ash_charm', 1], ['tonic', 1], ['draught', 1]], gold: 36, haunt: [[-5.5, 18], [6, 20.5]], night: [21, 5] };
+export function shrineAt(lx, lz) { const c = Math.cos(SHRINE.yaw), s = Math.sin(SHRINE.yaw); return [SHRINE.x + lx * c + lz * s, SHRINE.z - lx * s + lz * c]; }
 /* The barrow (Session 3389; backlog 1.14): an old burial mound on the open shelf over the bay's south shore, `r` to its
    kerb and `h` high, its door in the side it faces (`yaw`, as a body's: east, to the morning). The doorway's face stands
    `face` from the middle, at the back of a forecourt that opens `splay` either side of the door's line; behind it a

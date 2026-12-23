@@ -17,6 +17,7 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
 import { S, flag } from '../game/state.js';
 import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
 import { CRYPT } from '../world/crypt.js';
+import { shrineFoes } from '../world/shrine.js';
 import { barrowFoes } from '../world/barrow.js';
 import { U } from '../render/shared.js';
 
@@ -831,6 +832,9 @@ function table() {
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   T.push(...packRows('vale'));
+  /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
+     night, and are gone by day (world/shrine.js; Session 3381) */
+  T.push(...shrineFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   /* and after them, so that nobody's place in the table moves: the barrow's Uncleared, and by night its two Wraiths
      (world/barrow.js; Session 3389) */
   T.push(...barrowFoes(G.sky ? G.sky.hour : S.w.hour || 0));
