@@ -1,0 +1,402 @@
+{
+ "name": "Varek at the feast, A: a page where you wake",
+ "title": "The writers’ draft of 22 Dec 2026 (Derek’s). Not in the game.",
+ "kind": "draft",
+ "order": 101,
+ "build": "",
+ "at": "2026-12-23T05:05:00.000Z",
+ "src": "docs/story/talk/draft-varek-a.json",
+ "starts": [
+  {
+   "when": "",
+   "to": "arrive"
+  }
+ ],
+ "nodes": {
+  "arrive": {
+   "say": [
+    {
+     "when": "Before he speaks: what you see",
+     "text": "(A wedding feast on an open terrace of the garrison town, under the sky. Your companion has sat you down, and somebody has handed you a bowl.)"
+    }
+   ],
+   "does": [
+    "The feast goes on around you the whole time; nothing waits for the talk"
+   ],
+   "opts": [
+    {
+     "label": "(High on the cliff a slight man in plain dark clothes steps off the edge and walks down the air to the feast. His feet are dark. Nobody stops eating. He takes the bench opposite you.)",
+     "to": "sits",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "sits": {
+   "say": [
+    {
+     "when": "You were never asked (you skipped the opening)",
+     "text": "Good evening, [your name].\n\nWe haven’t spoken. I’m usually earlier than this."
+    },
+    {
+     "when": "",
+     "text": "Good morning, [your name].\n\nIt’s evening, I know. I said it to you once and I don’t like to change a greeting."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(He looks up at the sky, and then at the guests.)",
+     "to": "sky",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "sky": {
+   "say": [
+    {
+     "when": "You broke neither gate",
+     "text": "Nobody here is looking up. You climbed all those stairs with a hammer and came down with a hammer.\n\nI hadn’t written that anywhere."
+    },
+    {
+     "when": "",
+     "text": "They keep glancing up. It’s your sky they’re marrying under, and they haven’t decided whether to thank you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(He opens a worn notebook, and finds your page without looking for it.)",
+     "to": "q",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "q": {
+   "say": [
+    {
+     "when": "You have just told him he burned Ashenmoor, and you were never asked (you skipped the opening)",
+     "text": "That isn’t an answer, though, and I did ask.\n\nWhat is it that you want?"
+    },
+    {
+     "when": "You have just told him he burned Ashenmoor",
+     "text": "That isn’t an answer, though, and I did ask.\n\nDid you get what you wanted?"
+    },
+    {
+     "when": "You said you wanted breakfast",
+     "text": "You wanted breakfast.\n\nDid you get it?"
+    },
+    {
+     "when": "You said you wanted to go home",
+     "text": "You wanted to go home.\n\nDid you get there?"
+    },
+    {
+     "when": "You said you wanted to pay a debt",
+     "text": "You wanted to pay a debt.\n\nIs it paid?"
+    },
+    {
+     "when": "You said you wanted to know who put you here",
+     "text": "You wanted to know who put you here.\n\nDo you know yet?"
+    },
+    {
+     "when": "You were never asked (you skipped the opening)",
+     "text": "I ask everyone what they want, and I never asked you. My error.\n\nSo. What is it that you want?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Yes.",
+     "to": "yes",
+     "when": "You were asked at the opening",
+     "does": [
+      "The game remembers: you got what you wanted"
+     ],
+     "act": false
+    },
+    {
+     "label": "No.",
+     "to": "no",
+     "when": "You were asked at the opening",
+     "does": [
+      "The game remembers: you still want it"
+     ],
+     "act": false
+    },
+    {
+     "label": "I want something else now.",
+     "to": "else",
+     "when": "You were asked at the opening",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "To go home.",
+     "to": "new",
+     "when": "You were never asked (you skipped the opening)",
+     "does": [
+      "The game remembers what you want, as the opening would have"
+     ],
+     "act": false
+    },
+    {
+     "label": "To pay a debt.",
+     "to": "new",
+     "when": "You were never asked (you skipped the opening)",
+     "does": [
+      "The game remembers what you want, as the opening would have"
+     ],
+     "act": false
+    },
+    {
+     "label": "To know who put me here.",
+     "to": "new",
+     "when": "You were never asked (you skipped the opening)",
+     "does": [
+      "The game remembers what you want, as the opening would have"
+     ],
+     "act": false
+    },
+    {
+     "label": "Breakfast.",
+     "to": "new",
+     "when": "You were never asked (you skipped the opening)",
+     "does": [
+      "The game remembers what you want, as the opening would have"
+     ],
+     "act": false
+    },
+    {
+     "label": "You burned Ashenmoor.",
+     "to": "ash",
+     "when": "You have not said this yet",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ash": {
+   "say": [
+    {
+     "when": "",
+     "text": "Yes.\n\nI have every name. I’ll say them, if you want this table to hear."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(He does not look away. Bram’s hammer is on the bench beside you.)",
+     "to": "cost",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "cost": {
+   "say": [
+    {
+     "when": "(his own line, from the old meeting)",
+     "text": "I did not want to be the one who does this. I want you to know that."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(He turns the notebook back to your page.)",
+     "to": "q",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "yes": {
+   "say": [
+    {
+     "when": "You said you wanted breakfast",
+     "text": "Good. One of us should.\n\nThat’s the first one I’ve been able to close in years. I’m not sure I like it."
+    },
+    {
+     "when": "You said you wanted to go home",
+     "text": "Did you. It was ash when I last had word of it.\n\nThen home isn’t the houses. I had it down as the houses."
+    },
+    {
+     "when": "You said you wanted to pay a debt",
+     "text": "Paid. Most people only move it to somebody else.\n\nI won’t ask who holds it now. Not at a wedding."
+    },
+    {
+     "when": "You said you wanted to know who put you here",
+     "text": "Then you’re ahead of me.\n\nDon’t tell me. I’d like to see whether we end at the same name."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(He writes one word, and turns back several pages.)",
+     "to": "count",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "no": {
+   "say": [
+    {
+     "when": "You said you wanted breakfast",
+     "text": "Then eat. It’s in front of you.\n\nI can wait. I’ve had the practice."
+    },
+    {
+     "when": "You said you wanted to go home",
+     "text": "No. There’s less of it than there was, and that part is mine.\n\nYou still want it, though. Most stop."
+    },
+    {
+     "when": "You said you wanted to pay a debt",
+     "text": "No. They grow, I find. Mine has.\n\nStill owed, then. I’ll leave it standing."
+    },
+    {
+     "when": "You said you wanted to know who put you here",
+     "text": "No. Nor do I, and I’ve been looking since before this hall had a roof.\n\nStill open, then."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(He writes one word, and turns back several pages.)",
+     "to": "count",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "else": {
+   "say": [
+    {
+     "when": "",
+     "text": "Something else. Go on.\n\nI’ll cross the old one out myself."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I want you to answer for Ashenmoor.",
+     "to": "new",
+     "when": "",
+     "does": [
+      "What you want is changed: he is to answer for Ashenmoor"
+     ],
+     "act": false
+    },
+    {
+     "label": "I want to know what’s in that book.",
+     "to": "new",
+     "when": "",
+     "does": [
+      "What you want is changed: to know what is in his book"
+     ],
+     "act": false
+    },
+    {
+     "label": "I want you to leave me alone.",
+     "to": "new",
+     "when": "",
+     "does": [
+      "What you want is changed: to be left alone by him"
+     ],
+     "act": false
+    }
+   ]
+  },
+  "new": {
+   "say": [
+    {
+     "when": "You said you want him to answer for Ashenmoor",
+     "text": "I will. Not to this table, and not tonight, but I will.\n\nIt’s written. I’m slow, not forgetful."
+    },
+    {
+     "when": "You said you want to know what’s in the book",
+     "text": "Names. Yours is in it more often than is reasonable.\n\nThe rest when it’s finished."
+    },
+    {
+     "when": "You said you want him to leave you alone",
+     "text": "I can’t promise that, and I don’t promise what I can’t.\n\nBut it’s down. It’s the first one anybody has had about me."
+    },
+    {
+     "when": "You were never asked, and you have just said breakfast",
+     "text": "Breakfast. At a wedding.\n\nYou’ll have it before the ink is dry. I should ask everyone here."
+    },
+    {
+     "when": "You were never asked, and you have just told him what you want",
+     "text": "Late, but it’s down now.\n\nNext time I’ll ask whether you got it. I always do."
+    }
+   ],
+   "does": [
+    "He crosses out the old line, if there was one, and writes the new one under it"
+   ],
+   "opts": [
+    {
+     "label": "(He blots the line, and turns back several pages.)",
+     "to": "count",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "count": {
+   "say": [
+    {
+     "when": "You have never died",
+     "text": "You haven’t died. Not once. Nobody is that careful.\n\nWhen you do, I’ll leave a note where you wake."
+    },
+    {
+     "when": "",
+     "text": "[how many times you have died] times I’ve written you onto my list, and struck you off again.\n\nI’ll leave the count where you wake. You ought to see it too."
+    }
+   ],
+   "does": [
+    "From now on, every time you die, a page in his handwriting lies where you wake: the number of the death, and one line that turns on what you told him tonight",
+    "The lines, as drafts: ‘[number]. Got breakfast. Came back anyway.’ · ‘[number]. Still not home.’ · ‘[number]. Wants me to answer for Ashenmoor. Not yet.’ · ‘[number]. Wants the book. Not finished.’ · ‘[number]. Wants to be left alone. Is not.’",
+    "The second meeting opens on the same answer"
+   ],
+   "opts": [
+    {
+     "label": "(Your companion, who pulled you through each time, has stopped eating.)",
+     "to": "leave",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "leave": {
+   "say": [
+    {
+     "when": "",
+     "text": "Finish the bowl, or they’ll make you dance. They made Aldred. He was no good at it.\n\nI’ll ask you again."
+    }
+   ],
+   "does": [
+    "He has called himself Aldred, once, and not noticed"
+   ],
+   "opts": [
+    {
+     "label": "(He tears a page from the notebook, lays it by your bowl and walks out through the dancers. On it: a number, and what you just told him.)",
+     "to": null,
+     "when": "",
+     "does": [
+      "The first page is yours to pick up"
+     ],
+     "act": true
+    }
+   ]
+  }
+ }
+}
