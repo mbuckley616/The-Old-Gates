@@ -17,6 +17,7 @@ import { DEEPWOOD } from '../world/deepwood.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { Opening, GLASS } from './opening.js';
+import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
 import { aqueductAt } from '../world/aqueduct.js';
 import { FARMSTEAD, farmAt } from '../world/farmstead.js';
@@ -126,6 +127,17 @@ export const JUMPS = {
      a new character up. Stepping off the glass, or skipping it, is a new game by the crypt on the jump's own rows */
   opening: { name: 'The opening', what: 'How a new game begins: a floor of clear glass in a black void, the valley far below. First you choose how you look, on your own body. Then four things to take one of, and a voice that asks your name and what you want. Step off the edge and you wake on a slab inside the crypt, to climb out of it: five small rooms, a chest, three of the dead, a door. Hold Tab on the glass to skip both and stand on the hill.', hour: GLASS.hour,
     at: [GLASS.x, GLASS.z + 1.5, 0], setup() {}, open() { Opening.begin(); } },
+  /* the first time Varek speaks with you, as the writers' two drafts have it (docs/story/varek-first-meeting.md; game/feast.js;
+     Session 3431): drafts on a link, in no part of the game. Each sets what you told the voice on the first morning,
+     seven deaths and a gate broken; the panel that follows the talk plays it again as anybody else */
+  'varek-a': { name: 'Varek at the feast, A: a page where you wake', what: 'A draft, not yet the story. Night, a long table under lamps on a terrace over the bay: a plain stand-in for the wedding feast, with eight of the vale’s people eating. You are seated. A small man in dark clothes walks down the air and sits opposite you, and the writers’ draft A plays word for word. You told the voice you wanted breakfast, and you have died seven times. When the talk ends, a panel offers the next time you wake after dying, as often as you like: his page lies where you wake, to read. The same panel plays the meeting again as someone else. Varek’s body is a stand-in until his own is drawn.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-a', { want: 'breakfast', deaths: 7, gates: true }); } },
+  'varek-a2': { name: 'Varek at the feast, A, wanting to go home', what: 'The same draft A at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-a', { want: 'home', deaths: 7, gates: true }); } },
+  'varek-b': { name: 'Varek at the feast, B: he asks to watch', what: 'A draft, not yet the story. The same table at night, and the writers’ draft B word for word: he asks what became of what you wanted, shows you his count of your deaths, and asks leave to stand where you next wake. You told the voice you wanted breakfast, and you have died seven times. When the talk ends, a panel offers the next time you wake after dying, as often as you like: say “Watch, then” and he is standing a little way off; say “Stay away from me” and nobody is there. The same panel plays the meeting again as someone else. Varek’s body is a stand-in until his own is drawn.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'breakfast', deaths: 7, gates: true }); } },
+  'varek-b2': { name: 'Varek at the feast, B, wanting to go home', what: 'The same draft B at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'home', deaths: 7, gates: true }); } },
   /* inside the crypt (docs/story/the-crypt.md; the rooms, Session 3275): one jump a room, each at its southern end and
      facing the way up. Nothing lives in them yet, and nothing is taught */
   'crypt-slab': { name: 'Waking in the crypt', what: 'Room 1 of the crypt: your eyes open on the vault, and you stand beside the slab you woke on. Five more slabs round the wall, one open with a pair of boots by it.', zone: 'crypt',
