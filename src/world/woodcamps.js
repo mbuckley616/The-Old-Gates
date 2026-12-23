@@ -1,0 +1,136 @@
+// What keeps the Deepwood off its road (Session 3402; backlog 1.14, whose aim is something to fight within about 150 m
+// of anywhere off the road. Session 3394's twelve packs reached a quarter of that ground).
+/* Thirty-six more packs, bands and standing things, placed by the land: wolves in the close wood and the wooded hills,
+   boars on the open farmland and by water, deer on the open ground between, outlaws where the road is near. Three of
+   them keep a place that is built here, from pieces the game has, and do not roam:
+     the lookout   on the upland east of the road, between the scarp and An Dearg: a rock with an archer on it, two
+                   blades at its foot, their fire and a lean-to;
+     the wallow    by the brook below the scarp falls: churned mud, a fallen trunk, three boars;
+     the den       in the close wood north-east of the river: a bank of rock with a black mouth under it, bones before
+                   it, two wolves and a big dark one.
+   A pack whose `route` is one point keeps that place (world/layout.js, `roamAt`: a round of one point stands still), is
+   whole again when you are 120 m off as every pack is, and its first carries what the tier gives. The rest walk rounds
+   of two, three or four points, a leg of 40 to 170 m, so no two are in step. Every point and leg was found by a script
+   (thrown away) on ground that is dry, level and clear of trunks, 55 m from the road, 190 m from the pass and the road's
+   first stretch in from it, 150 m from where a traveller arrives and from the camp on the broad water, 130 m from the
+   scarp falls, 110 m from every jump-in, 100 m from where the map's places will stand, and 185 m from every other
+   pack's round. The `jumps` suite checks the ground under all of them at four hours. Every number is a first guess */
+import { rng, smooth } from '../core/util.js';
+import { heightAt } from './land.js';
+import { SURF } from './kit.js';
+
+export const CAMPS = {
+  /* `bare`: where the ground is trodden to earth and no grass grows, [east, south, radius] from its middle */
+  lookout: { x: 159, z: -146, clear: 9, rock: 1.75, top: 2.0, bare: [[0, 0, 3.2], [1.2, 5.2, 2.6], [5.2, 3.6, 2.4]] },
+  wallow: { x: 308, z: 210, clear: 8, bare: [[0, 0, 5.6]] },
+  den: { x: 304, z: -542, clear: 9, bare: [[0, -2.4, 4.4]] },
+};
+/* how much of the wood is left standing at a place: none on a camp, all of it a few metres out (world/deepwood.js, `forest`) */
+export function campClear(x, z) {
+  let f = 1;
+  for (const k in CAMPS) { const c = CAMPS[k], dx = x - c.x, dz = z - c.z; if (Math.abs(dx) < 20 && Math.abs(dz) < 20) f *= smooth(c.clear, c.clear + 7, Math.hypot(dx, dz)); }
+  return f;
+}
+
+export const PACKS = [
+  // the three that keep a place. `stay`: the first stays where it is put (the archer, on the rock)
+  { id: 'den', who: ['alpha', 'wolf', 'wolf'], route: [[CAMPS.den.x, CAMPS.den.z]] },
+  { id: 'lookout', who: ['archer', 'bandit', 'bandit'], route: [[CAMPS.lookout.x, CAMPS.lookout.z]], stay: true },
+  { id: 'wallow', kind: 'boar', n: 3, route: [[CAMPS.wallow.x, CAMPS.wallow.z]] },
+  // the close wood north of An Dearg, tier 3
+  { id: 'highwood', who: ['alpha', 'wolf', 'wolf'], route: [[-703, -735], [-717, -691], [-646, -729], [-697, -782]] },
+  { id: 'northedge', kind: 'wolf', n: 3, route: [[-62, -877], [-37, -845], [-74, -824], [-146, -871]] },
+  { id: 'westwood', kind: 'wolf', n: 3, route: [[-844, -465], [-764, -481], [-760, -415], [-819, -392]] },
+  { id: 'ridgewood', who: ['alpha', 'wolf'], route: [[739, -578], [745, -636]] },
+  { id: 'poachers', who: ['bandit', 'archer', 'bandit'], route: [[-325, -586], [-319, -544], [-276, -595]] },
+  { id: 'northroad', who: ['bandit', 'archer'], route: [[182, -894], [219, -827], [136, -841], [182, -823]] },
+  { id: 'grisewood', kind: 'wolf', n: 3, route: [[765, -854], [777, -912], [801, -882]] },
+  { id: 'stonewood', who: ['alpha', 'wolf', 'wolf'], route: [[-614, -919], [-629, -874]] },
+  { id: 'cornerwood', kind: 'wolf', n: 2, route: [[-894, -775], [-879, -853], [-909, -813], [-859, -754]] },
+  // the upland and the wooded hills, tier 2
+  { id: 'scarpwood', kind: 'wolf', n: 2, route: [[-146, 11], [-177, 76], [-132, 122]] },
+  { id: 'westhill', kind: 'wolf', n: 2, route: [[-874, -75], [-863, -24], [-895, -111]] },
+  { id: 'westslope', kind: 'wolf', n: 3, route: [[-873, 374], [-845, 329], [-833, 410]] },
+  { id: 'easthill', kind: 'wolf', n: 2, route: [[922, -293], [906, -257]] },
+  { id: 'southwood', kind: 'wolf', n: 2, route: [[-126, 876], [-109, 911], [-22, 919]] },
+  { id: 'eastmeadow', kind: 'deer', n: 3, route: [[761, 22], [785, -37]] },
+  // by water: An Dearg above the broad water and below the wood, the brook south of where Hearthwick will stand
+  { id: 'headwater', kind: 'boar', n: 2, route: [[-775, -274]] },
+  { id: 'eastwater', kind: 'boar', n: 2, route: [[497, -437], [393, -396]] },
+  { id: 'brookwood', kind: 'boar', n: 2, route: [[261, 591]] },
+  { id: 'southbrook', kind: 'boar', n: 2, route: [[210, 863], [224, 794], [167, 777]] },
+  // the open farmland
+  { id: 'farwest', kind: 'boar', n: 2, route: [[-607, 428], [-631, 350]] },
+  { id: 'scarpfoot', kind: 'boar', n: 3, route: [[491, 68], [600, 77], [526, 37]] },
+  { id: 'oldboar', kind: 'boar', n: 1, route: [[-731, 161], [-747, 224]] },
+  { id: 'midfields', kind: 'boar', n: 3, route: [[-412, 92], [-420, 42], [-367, 100], [-381, 169]] },
+  { id: 'lowfields', kind: 'boar', n: 2, route: [[-246, 538]] },
+  { id: 'easthedge', kind: 'boar', n: 2, route: [[762, 540], [663, 550]] },
+  { id: 'westhedge', kind: 'boar', n: 2, route: [[-846, 638], [-795, 672], [-780, 727], [-764, 649]] },
+  { id: 'southedge', kind: 'boar', n: 3, route: [[445, 927], [397, 880], [455, 881]] },
+  { id: 'southeast', kind: 'deer', n: 3, route: [[544, 735], [536, 666], [558, 699]] },
+  { id: 'southwest', kind: 'deer', n: 2, route: [[-754, 803], [-659, 781]] },
+  { id: 'farsouth', kind: 'deer', n: 3, route: [[786, 834], [679, 816]] },
+  { id: 'roadfields', kind: 'deer', n: 2, route: [[23, 334], [56, 365], [7, 432]] },
+  { id: 'farcorner', kind: 'deer', n: 2, route: [[-414, 933], [-454, 912], [-434, 823]] },
+  { id: 'passfields', kind: 'deer', n: 2, route: [[688, 280], [644, 298]] },
+];
+
+/* what stands at the three: all of it into the Deepwood's one mesh. `boulder` is the Deepwood's own */
+export function buildCamps(M, zone, boulder, fires) {
+  const R = rng('dw-camps');
+  M.at(0, 0, 0, 0);
+  { /* the lookout: a stack of rock two metres high, flat on top, that a body stands on and nothing walks through; rock
+       fallen about its foot; south of it a fire in a ring of stones, and east a lean-to of hide with a crate by it */
+    const C = CAMPS.lookout, y = Math.min(heightAt(C.x, C.z), heightAt(C.x + 1.5, C.z), heightAt(C.x - 1.5, C.z), heightAt(C.x, C.z + 1.5), heightAt(C.x, C.z - 1.5)) - 0.3, top = heightAt(C.x, C.z) + C.top;
+    M.ink(0x625e57, SURF.plain, 0.16).drum(C.x, y, C.z, C.rock + 0.35, C.rock - 0.05, (top - y) * 0.55, 7, false, 0.75);
+    M.ink(0x6c665e, SURF.plain, 0.16).drum(C.x + 0.12, y + (top - y) * 0.5, C.z - 0.08, C.rock + 0.05, C.rock - 0.4, (top - y) * 0.5, 6, true, 0.85);
+    M.ink(0x4f5d2e, SURF.plain, 0.12).drum(C.x + 0.12, top - 0.02, C.z - 0.08, C.rock - 0.6, C.rock - 0.75, 0.03, 6, true, 1);   // moss on the crown
+    zone.circle(C.x, C.z, C.rock, y - 1, top - 0.05); zone.floor(C.x, C.z, C.rock - 0.5, C.rock - 0.5, 0, top);
+    // rock fallen about its foot and leaning on it, so that it does not stand as a cut drum
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + R.range(-0.25, 0.25), big = i % 3 === 0, r = C.rock + (big ? R.range(-0.1, 0.3) : R.range(0.3, 1.0)), x = C.x + Math.sin(a) * r, z = C.z + Math.cos(a) * r, s = big ? R.range(1.0, 1.35) : R.range(0.5, 0.95); boulder(M, R, x, heightAt(x, z) + (big ? s * 0.3 : -s * 0.15), z, s); }
+    { const x = C.x + 1.2, z = C.z + 5.2, fy = heightAt(x, z);
+      M.at(x, fy, z); M.ink(0x5a564e, SURF.stone);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; M.box(Math.cos(a) * 0.62, 0.08, Math.sin(a) * 0.62, 0.14, 0.12, 0.11, a); }
+      M.ink(0x2a1a10, SURF.wood).log(0, 0.16, 0, 0.07, 0.45, 6, 0.5).log(0, 0.2, 0, 0.07, 0.45, 6, 2.1).log(0, 0.24, 0, 0.06, 0.4, 6, 3.6);
+      M.ink(0xff8030, SURF.ember, 0).box(0, 0.1, 0, 0.3, 0.06, 0.3, 0.4, 1);
+      fires.push({ x, y: fy + 0.25, z, r: 1 }); zone.circle(x, z, 0.6, fy - 1, fy + 0.5); M.at(0, 0, 0, 0); }
+    { const x = C.x + 5.6, z = C.z + 3.4, ly = heightAt(x, z) - 0.05, yaw = -1.2, c = Math.cos(yaw), s = Math.sin(yaw);
+      const P = (u, v, w) => [x + u * c + w * s, ly + v, z - u * s + w * c];   // across, up, and forward (toward the fire)
+      M.ink(0x4a3524, SURF.wood, 0.1);
+      for (const u of [-1.5, 1.5]) { const p = P(u, 0.95, 1.0); M.box(p[0], p[1], p[2], 0.05, 0.95, 0.05, yaw); }
+      { const p = P(0, 1.9, 1.0); M.log(p[0], p[1], p[2], 0.05, 1.7, 6, yaw + Math.PI / 2); }
+      M.ink(0x7a6a4c, SURF.cloth, 0.08).cloth(P(-1.6, 1.92, 1.05), P(1.6, 1.92, 1.05), P(1.7, 0.02, -1.3), P(-1.7, 0.02, -1.3), 0.4);
+      M.ink(0x5d4a33, SURF.cloth, 0.08); { const p = P(0, 0.07, 0); M.box(p[0], p[1], p[2], 0.9, 0.06, 0.45, yaw); } }
+    for (const [dx, dz, s, yaw] of [[4.4, 6.4, 0.4, 0.3], [-3.6, 4.8, 0.32, 1.1]]) { const x = C.x + dx, z = C.z + dz, cy = heightAt(x, z); M.ink(0x6b4f33, SURF.wood, 0.1).box(x, cy + s - 0.04, z, s, s, s, yaw); zone.circle(x, z, s * 1.1, cy - 1, cy + s * 2); }
+  }
+  { /* the wallow: pans of dark mud lying on the ground as it falls, wet in their middles; clods thrown up round them;
+       rushes at the edge; a fallen trunk the boars have rubbed bare */
+    const C = CAMPS.wallow;
+    for (let i = 0; i < 11; i++) {
+      const a = R.range(0, 6.283), r = i ? R.range(0.6, 3.6) : 0, x = C.x + Math.cos(a) * r, z = C.z + Math.sin(a) * r, s = i ? R.range(1.2, 2.3) : 2.8, y = heightAt(x, z);
+      M.ink(R.pick([0x3a2c1e, 0x33271b, 0x413223]), SURF.plain, 0.12).drum(x, y - 0.3, z, s, s * 0.82, 0.36, 9, true, 0.8);
+      if (i < 5) M.ink(0x1d1a16, SURF.plain, 0.04).drum(x, y - 0.3, z, s * 0.5, s * 0.42, 0.385, 8, true, 0.9);   // standing water in the deepest
+    }
+    for (let i = 0; i < 26; i++) { const a = R.range(0, 6.283), r = R.range(2.2, 5.6), x = C.x + Math.cos(a) * r, z = C.z + Math.sin(a) * r, s = R.range(0.1, 0.24); M.ink(0x3d2f20, SURF.plain, 0.14).box(x, heightAt(x, z) + s * 0.3, z, s * 1.4, s, s * 1.1, R.range(0, 3.1)); }
+    for (let i = 0; i < 16; i++) {
+      const a = R.range(0, 6.283), r = R.range(4.6, 6.6), x = C.x + Math.cos(a) * r, z = C.z + Math.sin(a) * r, y = heightAt(x, z);
+      for (let k = 0; k < 5; k++) { const h = R.range(0.35, 0.8); M.ink(R.pick([0x5c6b34, 0x6b7a3c, 0x4f5d2e]), SURF.plain, 0.1).box(x + R.range(-0.25, 0.25), y + h, z + R.range(-0.25, 0.25), 0.025, h, 0.025, R.range(0, 3.1)); }
+    }
+    { const x = C.x - 4.9, z = C.z - 2.6, y = heightAt(x, z), yaw = 0.7; M.ink(0x6a5a44, SURF.wood, 0.1).log(x, y + 0.28, z, 0.3, 2.6, 8, yaw);
+      zone.box(x, z, 2.6, 0.3, yaw, y - 1, y + 0.55); }
+  }
+  { /* the den: a bank of piled rock on its north side, the big stones leaning together over a black mouth; a slab across
+       the top of it; old bones on the trodden earth before it */
+    const C = CAMPS.den, y0 = heightAt(C.x, C.z - 5.5);
+    const stone = (dx, dz, s, sink = 0.2) => { const x = C.x + dx, z = C.z + dz; boulder(M, R, x, heightAt(x, z) + s * (0.35 - sink), z, s); zone.circle(x, z, s * 0.8, y0 - 3, y0 + s * 1.2); };
+    stone(-2.6, -5.6, 2.1); stone(2.7, -5.8, 2.3); stone(-5.6, -4.4, 1.7); stone(5.8, -4.3, 1.8); stone(-7.6, -2.4, 1.2); stone(7.9, -2.2, 1.3);
+    stone(-4.0, -7.6, 2.2); stone(4.2, -7.9, 2.0); stone(0, -8.6, 2.4); stone(-1.2, -10.4, 1.6); stone(2.0, -10.6, 1.5);
+    boulder(M, R, C.x + 0.1, y0 + 2.55, C.z - 6.0, 1.7);   // the capstone, across the two that stand either side of the mouth
+    M.ink(0x070605, SURF.plain, 0).box(C.x, y0 + 0.75, C.z - 5.7, 1.25, 1.1, 0.9, 0.05, 1);   // the dark under it
+    zone.box(C.x, C.z - 6.2, 1.4, 1.2, 0, y0 - 3, y0 + 3);
+    M.ink(0x2e2318, SURF.plain, 0.1).drum(C.x, heightAt(C.x, C.z - 2.2) - 0.3, C.z - 2.2, 3.4, 2.9, 0.34, 10, true, 0.8);   // trodden earth
+    for (let i = 0; i < 14; i++) { const a = R.range(0, 6.283), r = R.range(0.8, 4.6), x = C.x + Math.cos(a) * r, z = C.z - 1.5 + Math.sin(a) * r * 0.7, y = heightAt(x, z); M.ink(0xcfc8b4, SURF.plain, 0.08).log(x, y + 0.07, z, R.range(0.025, 0.05), R.range(0.14, 0.36), 5, R.range(0, 3.1)); }
+    { const x = C.x + 2.2, z = C.z - 2.4, y = heightAt(x, z); for (let k = 0; k < 6; k++) M.ink(0xcfc8b4, SURF.plain, 0.08).box(x + k * 0.11, y + 0.2, z + Math.sin(k) * 0.03, 0.015, 0.2 - Math.abs(k - 2.5) * 0.03, 0.12, 0.4); }   // a rib cage, picked clean
+  }
+}

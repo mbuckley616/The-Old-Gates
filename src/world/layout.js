@@ -151,7 +151,7 @@ export function packRows(region) {
   const T = [];
   (PACKS[region] || []).forEach((p, pi) => {
     const who = p.who || Array.from({ length: p.n }, () => p.kind), phase = (pi * 0.37) % ROAM.every;
-    who.forEach((kind, i) => { const a = i * 2.4 + pi, r = i ? ROAM.ring : 0; T.push({ id: 'pack:' + p.id + ':' + i, kind, zone: region, x: p.route[0][0] + Math.cos(a) * r, z: p.route[0][1] + Math.sin(a) * r, route: p.route, phase, slot: [Math.cos(a) * r, Math.sin(a) * r], lead: !i, antlers: kind === 'deer' && !i }); });
+    who.forEach((kind, i) => { const a = i * 2.4 + pi, r = i ? ROAM.ring : 0; T.push({ id: 'pack:' + p.id + ':' + i, kind, zone: region, x: p.route[0][0] + Math.cos(a) * r, z: p.route[0][1] + Math.sin(a) * r, route: p.route, phase, slot: [Math.cos(a) * r, Math.sin(a) * r], lead: !i, stay: !i && !!p.stay /* the first keeps its post and does not wander (the lookout's archer; Session 3402) */, antlers: kind === 'deer' && !i }); });
   });
   return T;
 }

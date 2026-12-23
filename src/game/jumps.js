@@ -12,6 +12,7 @@ import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on 
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
+import { CAMPS } from '../world/woodcamps.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
 import { aqueductAt } from '../world/aqueduct.js';
@@ -197,6 +198,9 @@ export const JUMPS = {
   /* the Deepwood's own (Session 3394): on the round of the first of its packs, the leg it is walking, 38 m ahead of it */
   'wood-pack': { name: 'Wolves in the Deepwood', what: 'The close wood in the north of the Deepwood, a clear morning, well off the road. Three wolves are walking toward you through the trees from about forty metres, a big dark one in front: they will have seen you in a quarter of a minute. Twelve packs and bands roam the Deepwood now, each on a round of its own: wolves in the wood, boars and deer on the open ground, outlaws on the road. The one in front carries the most.', hour: 8.1, zone: 'deepwood',
     at: beforePack('greywood', 8.1, 38, true, DEEPWOOD.packs), setup() { blooded(); } },
+  /* one of the Deepwood's three standing things (Session 3402; world/woodcamps.js): thirty metres south-west of the outlaws' lookout */
+  'wood-camp': { name: 'An outlaws’ lookout in the Deepwood', what: 'The upland of the Deepwood on a clear morning, east of the road. Thirty metres ahead an archer stands on a rock, two outlaws at its foot by their fire and a lean-to: he sees further than they do, and shoots from up there until you are close. The Deepwood has four times the packs and bands it had, and three places that are kept: this lookout, a boars’ wallow by the brook, and a wolves’ den in the north wood.', hour: 8.1, zone: 'deepwood',
+    at: facing(CAMPS.lookout.x - 21, CAMPS.lookout.z + 21.5, CAMPS.lookout.x, CAMPS.lookout.z), setup() { blooded(); } },
   bear: { name: 'A bear at the wood’s edge', what: 'A big brown bear on the grass below the wood north of the village, twenty metres ahead: its hump as high as your shoulder, long pale claws. Its body is a first drawing; its fight is a stand-in (the wolf’s bite at a bear’s reach and weight). It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the hamlet at the river's mouth (Session 3362, moved in 3366; world/hamlet.js): on the farm road as it comes into the

@@ -12,6 +12,7 @@ import { Mesher, SURF } from './kit.js';
 import * as Pass from './pass.js';
 import { fallsMaterial } from './cascade.js';
 import { buildCave, caveHole, caveChest, caveWet } from './fallscave.js';
+import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.js';
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
@@ -264,6 +265,7 @@ function forest(x, z) {
   f *= 1 - smooth(60, 30, Math.hypot(x - PLACES.droichead.x, z - PLACES.droichead.z));
   f *= 1 - Pass.bare(x + ORIGIN[0], z + ORIGIN[1]);
   { const m = mereAt(x), w = m > 0 ? deargHalf(x, z, m) + 1 : DEARG_W.wide * 1.3; f *= smooth(w + 4, w + 11, deargAt(x, z).e); if (m > 0) f *= 1 - smooth(30, 17, Math.hypot(x - MERE.camp.x, z - MERE.camp.z)); }   // nothing grows in An Dearg or on its gravel
+  f *= campClear(x, z);                                                              // nor on the lookout, the wallow or the den (world/woodcamps.js; Session 3402)
   f *= 1 - brookBare(x, z);                                                          // nor in the brook, its gorge or on the ledge
   f = Math.min(1, Math.max(0, f));
   return join > 0 ? lerp(f, VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h), join) : f;
@@ -271,7 +273,7 @@ function forest(x, z) {
 
 const ROADS = { main: spline(ROAD, 3) };
 /* What stands here (Session 3334): nothing of the place itself, which is the places builder's to make from the map.
-   One waystone and a chest beside the road where the farmland begins, and two wolves down the road from them, are
+   One waystone and a chest beside the road where the farmland begins (and, until Session 3402, two wolves down the road) are
    here to show that a region's own buildings, chests and enemies are made, kept and saved (world/regions.js, `raise`;
    actors/foes.js, `table`). Stand-ins, to be taken out when the first real thing is built */
 const STONE = { x: 786, z: 376.4, yaw: 0.25 };
@@ -286,7 +288,8 @@ function build(g, zone) {
   seep(M); cairn(M, zone); basin(M, zone);
   buildCave(M, zone, FALL.pool);   // the cave behind the fall (world/fallscave.js; Session 3387)
   const cc = caveChest();
-  const fires = []; buildMere(M, zone, boulder, rockLevel(), fires);   // the broad water's stack and camp (world/mere.js; Session 3386)
+  const fires = []; buildCamps(M, zone, boulder, fires);   // the lookout, the wallow and the den (world/woodcamps.js; Session 3402)
+  buildMere(M, zone, boulder, rockLevel(), fires);   // the broad water's stack and camp (world/mere.js; Session 3386)
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
   const smokes = [];
@@ -412,7 +415,8 @@ function sink(M) {
   }
   return { x: cx, z: cz, y: lv };
 }
-const FOES = [{ id: 'dw-road:0', kind: 'wolf', x: 636, z: 388 }, { id: 'dw-road:1', kind: 'wolf', x: 644, z: 383 }, ...MERE_FOES];
+/* the two stand-in wolves on the road (Session 3334) are gone: the packs are the real thing (Session 3402) */
+const FOES = [...MERE_FOES];
 /* Its packs that roam (backlog 1.14; Session 3394), as the vale's are (world/layout.js, `PACKS`): twelve, each on a round
    read off the hour. In the close wood north of An Dearg, tier 3, three packs of wolves behind an alpha and one without;
    on the upland between the river and the scarp, wolves west of the broad water, boars in the glades east of the brook
@@ -442,7 +446,7 @@ export const DEEPWOOD = {
   /* the plan's tiers (backlog 4.4): 2 on the road and the farmland, 3 in the close wood north of An Dearg. And the names
      of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
   tier: (x, z) => (along(WOOD, x) - z > 0 ? 3 : 2), names: [[PLACES.droichead.x, PLACES.droichead.z, 40, 'An Dearg'], [MERE.rock.x, MERE.rock.z + 25, 80, MERE.name]],
-  id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, packs: PACKS, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [caveHole()], high: LEVEL.high,
+  id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, packs: [...PACKS, ...CAMP_PACKS] /* 3394's twelve, then the thirty-six of world/woodcamps.js (Session 3402) */, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [caveHole()], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { X, Z, stroke, disc }) {
     stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8);
@@ -462,6 +466,7 @@ export const DEEPWOOD = {
       g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); [...L, ...Rt.reverse()].forEach((q, i) => (i ? g.lineTo(X(q[0]), Z(q[1])) : g.moveTo(X(q[0]), Z(q[1])))); g.closePath(); g.fill();
     }
     disc(MERE.rock.x, MERE.rock.z, MERE.rock.r + 3, '#003800', 2); disc(MERE.camp.x, MERE.camp.z, 5, '#003800', 4);
+    for (const k in CAMPS) for (const [dx, dz, r] of CAMPS[k].bare) disc(CAMPS[k].x + dx, CAMPS[k].z + dz, r, '#008000', 2);   // the lookout, the wallow and the den, trodden bare (Session 3402)
     // the brook's (Session 3341): its bed and gravel the length of it, and the floor of its bowl and gorge
     const B = brookLevels(), up = BLINE.filter((p) => p.d - B.sLip < 0), down = BLINE.filter((p) => p.d - B.sLip > FALL.shelfD);
     for (const line of [up, down]) { stroke(line, BROOK_W.wide * 2 + 5, '#003800', 2); stroke(line, BROOK_W.wide * 2, '#007000', 1); }

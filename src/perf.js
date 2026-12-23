@@ -1,5 +1,5 @@
 // The numbers on this machine (backlog 0.3).
-//   index.html?perf        measures: seven views at each quality, a few seconds each, then a report to copy (about two minutes)
+//   index.html?perf        measures: eight views at each quality, a few seconds each, then a report to copy (about two minutes)
 //   index.html?perf=live   a line in the corner as you play: frames a second, the longest frame, the page's and the
 //                          graphics card's milliseconds, draw calls, triangles, the quality. It goes with ?jump=<id>.
 // From the console: G.perf.run(), G.perf.live(), G.perf.count() (no clock: what a machine with no graphics card can check).
@@ -26,6 +26,7 @@ export const SPOTS = [
   { jump: 'pass', yaw: -Math.PI / 2, name: 'The vale from its pass' },
   { jump: 'deepwood', name: 'The Deepwood road' },
   { jump: 'scarp-falls', name: 'The Deepwood’s scarp falls' },
+  { jump: 'wood-camp', name: 'The Deepwood’s lookout' },   // its packs' bodies in view: three outlaws, their rock and fire (Session 3402)
 ];
 // the settings sheet's own words
 const QUALITY = ['Low', 'Medium', 'High'];
