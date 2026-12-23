@@ -329,7 +329,7 @@ export const JUMPS = {
     at: [255.5, -2.5, 0.35], setup() { leaper(200); S.c.glide = true; } },
   /* rising air (Session 3360; his answer of 8 Dec, "lift comes from the world"): on the farmland under the Deepwood's
      scarp, 32 m south of the middle of a column of it and facing its middle, with the glide alone and magicka for the climb and a flight after */
-  lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp. Ahead, pale motes go up in a column: rising air. A glider in it is carried up, as high as 25 m over the top of the scarp, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; at the top, glide north to the upland or to the shelf behind the waterfall.', hour: 10.5, zone: 'deepwood',
+  lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp. Ahead, a slow whirl of pale air and leaves stands over a ring of leaning grass: rising air. A glider in it is carried up, as high as 25 m over the top of the scarp, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; at the top, glide north to the upland or to the shelf behind the waterfall.', hour: 10.5, zone: 'deepwood',
     say: 'Run into the rising air, jump and hold jump. Hold left or right to circle in it. Leave when you are high enough.',
     at: [215, 137, 0], setup() { glider(200); } },
   /* the brook's head (Session 3351): the spring it rises from, on the upland south of An Dearg */

@@ -192,6 +192,8 @@ ${HOLE}
   F = cliffFace(vWPos, nrmW, 1.0 - nKind.y);
 #endif
   diffuseColor.rgb = terrainAlbedo(vWPos, nGeo, mA, mB, F);
+  /* the swirl under a column of rising air, seen from further off than the grass is drawn (render/shared.js) */
+  { float lm = liftRing(vWPos.xz).y; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + vec3(0.04, 0.042, 0.016), lm * 0.6); }
   // wet (render/weather.js): the ground darkens in the rain, bare earth and road the most, and stays dark while it dries;
   // on the level parts of the roads and the yards water stands in the ruts (pud), a sheet that takes the sky
   float pud = 0.0;
