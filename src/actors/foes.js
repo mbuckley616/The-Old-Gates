@@ -17,6 +17,7 @@ import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire element
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
+import { SPIDER, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -393,6 +394,8 @@ const KINDS = {
   /* the gargoyle (Session 3410): the first flyer. Its row, its body, its court and its mind (`think`, as the Clearing
      Light's) are actors/gargoyle.js. Made only where the jump-in `gargoyle` sets its flag */
   gargoyle: GARGOYLE,
+  /* the giant spider of the Deepwood's nests (Session 3449): its row, its body and its mind (`think`) are actors/spider.js */
+  spider: SPIDER,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
      watchtower men's blows behind a shield, with more to cut through than their chief: he is there to stand in front
      of what would be standing round you, more than to kill it. He keeps your sprint's pace. First guesses, all */
@@ -466,6 +469,8 @@ export class Foe extends Actor {
       attachMimic(this, T, o, targetOf);
     } else if (o.kind === 'gargoyle') {
       attachGargoyle(this, T);
+    } else if (o.kind === 'spider') {
+      attachSpider(this, T, o);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
