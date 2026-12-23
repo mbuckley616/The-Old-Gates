@@ -7,7 +7,7 @@ import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, major
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
-import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt } from '../world/layout.js';
+import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
@@ -185,6 +185,13 @@ export const JUMPS = {
     at: beforePack('eastroad', 16.1, 40, true), setup() { seasoned(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
+  /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,
+     on the first morning, which is clear; and the same place after dark, when its two Wraiths are out */
+  shrine: { name: 'The hilltop shrine', what: 'A new place in the empty north-east, under the north wall: a stepped platform of old stone with a ring of standing stones on top. Walk up what is left of its stair, hop onto the broken steps, then jump and pull up the last two tiers. A chest stands before the altar. By night two Wraiths keep its foot; by day nobody does.', hour: 9.5,
+    say: 'Up the stair, then jump and keep pressing forward at each step of the platform to pull up. The chest is on top.',
+    at: facing(...shrineAt(0, SHRINE.tiers[0][1] + 13), SHRINE.x, SHRINE.z), setup() { blooded(); } },
+  'shrine-night': { name: 'The hilltop shrine, by night', what: 'The same place an hour before midnight. Two Wraiths hang over the grass at the foot of the stair, about fifteen metres ahead: they throw embers from a distance and claw up close. They are gone at dawn and back the next night.', hour: 23,
+    at: facing(...shrineAt(0, SHRINE.tiers[0][1] + 22), SHRINE.x, SHRINE.z), setup() { seasoned(); } },
   'tower-bow': { name: 'The watchtower, with a bow', what: 'The same five, and you with a hunting bow and twenty arrows. The one with the shield stops an arrow from the front; the archer shoots back.', hour: 16.5,
     say: 'An arrow coming at you is stopped by a guard, turned by one raised as it lands, and missed by a roll.',
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [32, 0]; } },
