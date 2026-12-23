@@ -24,6 +24,8 @@ export const CAMPS = {
   lookout: { x: 159, z: -146, clear: 9, rock: 1.75, top: 2.0, bare: [[0, 0, 3.2], [1.2, 5.2, 2.6], [5.2, 3.6, 2.4]] },
   wallow: { x: 308, z: 210, clear: 8, bare: [[0, 0, 5.6]] },
   den: { x: -703, z: -735, clear: 9, bare: [[0, -2.4, 4.4]] },
+  /* the ground before the troll's lair (world/lair.js; Session 3436), which stands west of it: the forecourt, the cave's own floor, and the trampled way east */
+  lair: { x: -817, z: -600, clear: 11, bare: [[0, 0, 9.5], [-13, 0, 5.5], [-19, 0, 5.5], [-27, 0, 10], [-36, 0, 15], [-45, 0, 10], [12, 0.6, 3.8], [17, 1.6, 3.6], [22, 2.2, 3.5], [27, 1.8, 3.6], [32, 0.6, 3.5], [37, -0.6, 3.4], [42, -1.2, 3.3], [47, -1.4, 3.1], [52, -0.8, 2.9]] },
 };
 /* how much of the wood is left standing at a place: none on a camp, all of it a few metres out (world/deepwood.js, `forest`) */
 export function campClear(x, z) {
