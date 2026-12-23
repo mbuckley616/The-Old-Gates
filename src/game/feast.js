@@ -366,7 +366,7 @@ export const Feast = {
       /* he turns to you and sits: back onto the bench, where the others have left him room */
       v.u += dt / AIR.sit; const k = smooth(0, 1, v.u), c = local(AIR.bench); st.vx = st.vz = 0; st.yaw = dampAngle(st.yaw, 0, 9, dt);
       st.z = lerp(c[2], FEAST.z + FEAST.seat, k); st.x = lerp(c[0], FEAST.x, k); st.y = s.top; v.sat = k;
-      if (v.u >= 1) { v.at = 'sit'; v.sat = 1; if (v.own) v.anim.play('read'); if (F.at === 'arrive') { F.at = 'talk'; cam([1.25, 1.42, -1.75], [-0.05, 1.07, 0.8], 38, 1.2); if (Talk.view) G.hud.showTalk(Talk.view); } }
+      if (v.u >= 1) { v.at = 'sit'; v.sat = 1; if (v.own) v.anim.play('read'); if (F.at === 'arrive') { F.at = 'talk'; cam([1.3, 1.5, -1.95], [0.1, 0.5, 0.8], 42, 1.2); if (Talk.view) G.hud.showTalk(Talk.view); } }
     } else if (v.at === 'rise') {
       v.u += dt / AIR.sit; const k = smooth(0, 1, v.u), c = local(AIR.bench); st.z = lerp(FEAST.z + FEAST.seat, c[2], k); v.sat = 1 - k;
       if (v.u >= 1) { v.sat = 0; v.at = v.then || 'stood'; v.then = null; v.u = 0; }
