@@ -1,0 +1,75 @@
+// index.html?music (Session 3450): every piece of music in the game on one plain page, to listen to without playing.
+// Michael judges sound by ear and from options (the glass's piano, 17 Dec 2026), so the five battle pieces come first,
+// each with its lift and its ending on a button. It is laid over the title; the world under it is not drawn while it
+// is open, which spares a phone. Nothing here is saved, and no save is touched.
+
+import { G } from './game/ctx.js';
+import { PIECES } from './core/battle-scores.js';
+
+const OTHERS = [
+  ['title', 'The title', 'On the title screen.'],
+  ['vale', 'The open air', 'Walking the vale and the Deepwood. It changes with the hour.'],
+  ['village', 'The village', 'In Ashenmoor. Livelier in the evening, slower late at night.'],
+  ['gate', 'Inside the gate', 'In the dungeon’s halls when nothing is fighting you.'],
+  ['glass', 'The glass (piano)', 'The opening, before a new game: Satie’s Gymnopédie No. 2.'],
+  ['combat', 'Old battle music', 'What every fight had until now. Still in Settings: Battle music, Old.'],
+  ['boss', 'Old boss music', 'What the dungeon boss had until now.'],
+];
+const CSS = `
+#music-page{position:fixed;inset:0;z-index:9999;overflow-y:auto;background:#14110d;color:#e9dfc8;font:17px/1.45 Georgia,'Times New Roman',serif;-webkit-text-size-adjust:100%}
+#music-page .mp-in{max-width:760px;margin:0 auto;padding:22px 16px 60px}
+#music-page h1{font-size:28px;margin:0 0 4px;font-weight:normal;color:#e8c98a}
+#music-page h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#b89a62;margin:28px 0 8px;font-weight:normal}
+#music-page p{margin:6px 0}
+#music-page .mp-row{border:1px solid #3a3226;border-radius:8px;padding:12px 14px;margin:10px 0;background:#1b1712}
+#music-page .mp-row.is-on{border-color:#e8c98a;background:#231d14}
+#music-page .mp-name{font-size:20px;color:#f3e6c8}
+#music-page .mp-what{color:#bdb09a;font-size:15px}
+#music-page .mp-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#music-page button,#music-page a.mp-b{font:inherit;font-size:16px;min-height:44px;min-width:76px;padding:8px 14px;border-radius:6px;border:1px solid #6b5a3c;background:#2a2318;color:#f3e6c8;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#music-page button.is-on{background:#e8c98a;color:#1b1712;border-color:#e8c98a}
+#music-page button:disabled{opacity:.4}
+#music-page .mp-now{position:sticky;top:0;background:#14110d;padding:8px 0;border-bottom:1px solid #3a3226;color:#e8c98a;font-size:15px;min-height:24px;z-index:1}
+`;
+
+export function open() {
+  if (document.getElementById('music-page')) return;
+  const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const style = h('style'); style.textContent = CSS; document.head.appendChild(style);
+  const root = h('div'), box = h('div', 'mp-in'), now = h('div', 'mp-now', 'Nothing is playing.'); root.id = 'music-page';
+  box.append(h('h1', null, 'The music'), h('p', 'mp-what', 'Every piece in the game. The five battle pieces are new: play one, try its lift (the fight nearly won or nearly lost), then its ending (the fight is over).'), now);
+  const rows = new Map(); let playing = null, lifted = false;
+  const snd = () => { const s = G.sound; if (s) { s.init(); if (G.settings) s.setVolume({ master: G.settings.master, music: Math.max(0.6, G.settings.music), sfx: G.settings.sfx, ambience: 0 }); } return s; };
+  const mark = () => { for (const [id, r] of rows) { r.el.classList.toggle('is-on', id === playing); r.play.classList.toggle('is-on', id === playing); if (r.lift) { r.lift.disabled = r.end.disabled = id !== playing; r.lift.classList.toggle('is-on', id === playing && lifted); r.lift.textContent = id === playing && lifted ? 'Lift: on' : 'Lift'; } } };
+  const play = (id) => { const s = snd(); if (!s) return; lifted = false; playing = id; s.demo(id); mark(); };
+  const stop = () => { const s = snd(); if (s) s.demo('none'); playing = null; lifted = false; mark(); };
+  const row = (id, name, what, war) => {
+    const el = h('div', 'mp-row'), btns = h('div', 'mp-btns'), bp = h('button', null, 'Play'), bs = h('button', null, 'Stop');
+    bp.addEventListener('click', () => play(id)); bs.addEventListener('click', stop);
+    el.append(h('div', 'mp-name', name), h('div', 'mp-what', what)); btns.append(bp);
+    const r = { el, play: bp };
+    if (war) {
+      r.lift = h('button', null, 'Lift'); r.end = h('button', null, 'Ending');
+      r.lift.addEventListener('click', () => { const s = snd(); if (!s || playing !== id) return; lifted = !lifted; s.demo(lifted ? 'lift' : 'unlift'); mark(); });
+      r.end.addEventListener('click', () => { const s = snd(); if (s && playing === id) s.demo('end'); });
+      btns.append(r.lift, r.end);
+    }
+    btns.append(bs); el.append(btns); rows.set(id, r); return el;
+  };
+  box.append(h('h2', null, 'New battle music'));
+  for (const [id, P] of Object.entries(PIECES)) box.append(row(id, P.name, P.where, true));
+  box.append(h('h2', null, 'The rest of the game'));
+  for (const [id, name, what] of OTHERS) box.append(row(id, name, what, false));
+  const foot = h('div', 'mp-btns'), home = h('a', 'mp-b', 'To the game'); home.href = location.pathname; foot.append(home); box.append(foot);
+  root.append(box); document.body.appendChild(root); mark();
+  const drew = G.noDraw; G.noDraw = true; G.musicPage = { play, stop, close() { stop(); if (G.sound) G.sound.demo(null); G.noDraw = drew; root.remove(); clearInterval(tick); } };
+  /* what is sounding, said plainly: the part of a battle piece, and whether its players are the recorded ones yet */
+  const PART = { wait: 'fetching the orchestra…', intro: 'opening', body: 'playing', end: 'ending' };
+  const tick = setInterval(() => {
+    const s = G.sound, b = s && s.battle ? s.battle() : null;
+    if (playing && PIECES[playing]) {
+      if (b && !b.piece && !b.part) { playing = null; lifted = false; mark(); now.textContent = 'Nothing is playing.'; return; }
+      now.textContent = PIECES[playing].name + ': ' + (b ? (PART[b.part] || '') + (b.part === 'body' ? ', time round ' + (b.lap + 1) + (b.lift ? ', lifted' : '') : '') + (b.recorded ? '' : b.failed ? ' (the recorded notes did not load: this is the stand-in orchestra)' : b.part === 'wait' ? '' : ' (stand-in orchestra until the recorded notes arrive)') : '');
+    } else now.textContent = playing ? (OTHERS.find((o) => o[0] === playing) || [0, ''])[1] + ': playing' : 'Nothing is playing.';
+  }, 250);
+}

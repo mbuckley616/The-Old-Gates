@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=640">
+<title>Where you rest in the vale</title>
+<link rel="stylesheet" href="mock.css"></head><body>
+<!-- A mock-up for docs/design/levelling.md (Session 3451). A picture, not the game: nothing is wired in. Every name and number is a draft. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="deckle" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="deckle-s" x="-6%" y="-8%" width="112%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+<style>.map{position:relative;width:640px;height:640px;background:url(map.jpg) center/cover}
+.dot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #fff3d0;box-shadow:0 0 0 2px #2e1c0c,0 2px 6px rgba(0,0,0,.6)}
+.dot.lvl{background:#a8281c}.dot.rest{background:#8a7050}.dot.new{background:#2c5aa6}.dot.ghost{background:rgba(255,243,208,.55);border-style:dashed;border-color:#2e1c0c;box-shadow:none}
+.lab{position:absolute;top:-6px;white-space:nowrap;font:500 20px/1.1 var(--body);color:#2e1c0c;background:rgba(236,220,178,.92);padding:2px 7px 3px;border:1px solid #5a4128;border-radius:2px}
+.lab.r{left:30px}.lab.l{right:30px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 22px 4px;font-size:20px;border:0;background:none;color:#e8dcc0;font-weight:400;min-width:0;margin:0;text-align:left;line-height:1.3}
+.key span{display:flex;align-items:center;gap:8px}.key i{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #fff3d0}
+</style>
+<div class="top"><b>Where you rest</b><span>The first region (the vale), two kilometres across, on the game’s own map. North is up.</span></div>
+<div class="cap">Today, and model D <i>three rests; a level at any of them</i></div>
+<div class="map"><div class="dot lvl" style="left:324.4px;top:491.2px"><span class="lab r">The wayshrine</span></div><div class="dot lvl" style="left:301.9px;top:373.8px"><span class="lab r">The inn’s bed (5 gold)</span></div><div class="dot lvl" style="left:340.6px;top:198.1px"><span class="lab r">The camp fire</span></div></div><div class="key"><span><i style="background:#a8281c"></i>Rest, and a level is taken here</span></div>
+<div class="note">All three stand on the one road down the middle. The east, the west and the bay have nowhere to rest, and the second region (the Deepwood) has none at all.</div>
+<div class="cap">A · The bed <i>one place in the vale gives a level</i></div>
+<div class="map"><div class="dot lvl" style="left:301.9px;top:373.8px"><span class="lab r">The inn’s bed: the only level</span></div><div class="dot rest" style="left:324.4px;top:491.2px"><span class="lab r">Wayshrine: rest only</span></div><div class="dot rest" style="left:340.6px;top:198.1px"><span class="lab r">Camp fire: rest only</span></div><div class="dot ghost" style="left:410.6px;top:429.4px"><span class="lab l">A second bed, if the hamlet gets one</span></div></div><div class="key"><span><i style="background:#a8281c"></i>A bed: rest and level</span><span><i style="background:#8a7050"></i>Rest only</span><span><i style="background:rgba(255,243,208,.55)"></i>Proposed</span></div>
+<div class="note">From the dungeon door to the inn is about 650 m, two minutes at a run.</div>
+<div class="cap">B and C · Rest points you light <i>nine in the vale, first guesses</i></div>
+<div class="map"><div class="dot lvl" style="left:324.4px;top:491.2px"><span class="lab r">The wayshrine</span></div><div class="dot lvl" style="left:301.9px;top:373.8px"><span class="lab r">The inn’s bed (5 gold)</span></div><div class="dot lvl" style="left:340.6px;top:198.1px"><span class="lab l">The camp fire</span></div><div class="dot new" style="left:514.4px;top:192.5px"><span class="lab l" style="top:24px;right:-20px">Hilltop shrine</span></div><div class="dot new" style="left:326.9px;top:587.5px"><span class="lab r">Hermit’s garden</span></div><div class="dot new" style="left:410.6px;top:429.4px"><span class="lab r">The hamlet</span></div><div class="dot new" style="left:454.4px;top:297.5px"><span class="lab r">East road</span></div><div class="dot new" style="left:126.2px;top:341.9px"><span class="lab r">West road</span></div><div class="dot new" style="left:280.0px;top:416.2px"><span class="lab l">The old mill</span></div></div><div class="key"><span><i style="background:#a8281c"></i>Here today</span><span><i style="background:#2c5aa6"></i>New: lit when you first reach it</span></div>
+<div class="note">Six new ones, four at places already built and two by the roads, so nowhere on a road is much more than 500 m from one. Under C they are waystones and you can travel between any two you have woken; under B you walk.</div>
+
+</body></html>
