@@ -23,7 +23,7 @@ export const MERE = {
     /* (Session 3427) the stack is a rock of its own (`crag`, below), solid to its outline at every height as the sea
        stack and the crag are (world/updraft.js): `drawn` is its girth. The land keeps a core inside it, `land` metres across its flat and `under` lower
        than the crown, which nothing shows and nobody touches: it is there so that the ground has a height on the crown */
-    land: 5.2, under: 0.5, drawn: { foot: 8.0, waist: 6.9, head: 7.0, crown: 6.3, sides: 10, long: 1.1 },   /* (the land is baked on a two-metre grid: a core narrower than this has no flat left at its middle) */
+    land: 5.2, under: 0.5, drawn: { foot: 8.0, waist: 6.9, head: 7.0, crown: 5.3, shoulder: 3.2, sides: 10, long: 1.1 },   /* (the land is baked on a two-metre grid: a core narrower than this has no flat left at its middle) */
     /* rocks awash about its foot, by bearing (0 is south, toward the near shore; a quarter turn is east): how far out, how
        big, how far its flat crown stands over the water. Each is solid as drawn and its crown is stood on; to a swimmer
        it is a wall. None lies due south, where the swim from the near shore comes in */
@@ -92,22 +92,23 @@ export function buildMere(M, zone, boulder, level, fires) {
   }
   /* the stack: one rock from the river's bed to its crown, solid to its outline at every height, its crown a floor */
   const K = MERE.rock;
-  crag(M, R, zone, K, level);
-  for (const [a, r, s, t] of K.awash) stone(M, R, zone, K.x + Math.sin(a) * r, K.z + Math.cos(a) * r, s, level + t, level);
-  for (const S of K.slabs) slab(M, R, zone, K, S, level);
+  const base = crag(M, R, zone, K, level);   /* the rock's own colour: the stones awash and the slabs are pieces of it */
+  for (const [a, r, s, t] of K.awash) stone(M, R, zone, K.x + Math.sin(a) * r, K.z + Math.cos(a) * r, s, level + t, level, base);
+  for (const S of K.slabs) slab(M, R, zone, K, S, level, base);
   M.at(0, 0, 0, 0);
+  return base;
 }
 
 /* a rock awash: a boulder broad in the water, its sides standing and its crown worn flat `top` high, mossed. Solid as
    wide as it is drawn at the water, and its crown a floor */
 const ICO = (() => { const g = new THREE.IcosahedronGeometry(1, 1), a = g.attributes.position.array, v = []; for (let i = 0; i < a.length; i += 3) v.push([a[i], a[i + 1], a[i + 2]]); g.dispose(); return v; })();
 const GREYS = [0x6c665e, 0x77716a, 0x625e57], MOSS = [0x4f5d2e, 0x586632, 0x46542a], DARK = [0x3f3d38, 0x45423c];
-function stone(M, R, zone, x, z, s, top, level) {
+function stone(M, R, zone, x, z, s, top, level, base) {
   const hx = s * R.range(1.3, 1.5), hz = s * R.range(1.1, 1.3), hy = Math.max(1.1, s * 0.95), cy = top - hy * 0.72, yaw = R.range(0, 6.28), c = Math.cos(yaw), sn = Math.sin(yaw), p = [R.range(0, 6.28), R.range(0, 6.28), R.range(0, 6.28)];
   const P = ([ux, uy, uz]) => { const k = 1 + 0.1 * Math.sin(ux * 3.1 + p[0]) * Math.sin(uy * 2.7 + p[1]) + 0.08 * Math.sin(uz * 3.7 + p[2] + ux * 1.3), w = Math.hypot(ux, uz), g = w > 1e-6 ? Math.sqrt(w) / w : 1, lx = ux * g * hx * k, lz = uz * g * hz * k; return [x + lx * c + lz * sn, Math.min(top, cy + uy * hy * (uy > 0 ? 1.25 : 1) * k), z - lx * sn + lz * c]; };
-  const col = R.pick(GREYS), moss = R.pick(MOSS), wet = (q) => 0.6 + 0.4 * Math.min(1, Math.max(0, (q[1] - level - 0.05) / 0.4));
+  const col = (R.pick(GREYS), base), moss = R.pick(MOSS), wet = (q) => 0.5 + 0.5 * Math.min(1, Math.max(0, (q[1] - level - 0.05) / 0.45));
   M.at(0, 0, 0, 0);
-  for (let i = 0; i < ICO.length; i += 3) { const a = P(ICO[i]), b = P(ICO[i + 1]), d = P(ICO[i + 2]), flat = Math.min(a[1], b[1], d[1]) > top - 0.02; M.ink(flat ? moss : col, SURF.plain, 0.1).tri(a, b, d, wet(a), wet(b), wet(d)); }
+  for (let i = 0; i < ICO.length; i += 3) { const a = P(ICO[i]), b = P(ICO[i + 1]), d = P(ICO[i + 2]), flat = Math.min(a[1], b[1], d[1]) > top - 0.02; const hi = (a[1] + b[1] + d[1]) / 3 > top - 0.3; M.ink(flat || hi ? moss : Math.max(a[1], b[1], d[1]) < level + 0.2 ? 0x3a3f33 : col, SURF.plain, flat || hi ? 0.1 : 0.14).tri(a, b, d, wet(a), wet(b), wet(d)); }
   const u = Math.min(0.9, Math.max(0, (level - 0.3 - cy) / hy)), r = Math.sqrt(hx * hz) * Math.sqrt(Math.sqrt(1 - u * u)) * 0.9, v = 0.72 / 1.25, f = Math.sqrt(Math.sqrt(1 - v * v)) * 0.66;
   zone.circle(x, z, r, cy - hy - 1, top); zone.floor(x, z, hx * f, hz * f, yaw, top);
 }
@@ -115,15 +116,15 @@ function stone(M, R, zone, x, z, s, top, level) {
    sloping into the river. Its top is a floor, so a swimmer comes onto it where it is under them and walks up; under
    its flat, and under each strip of its slope a hand lower than the slope, it is solid (the rule the shelf of the rock
    off the jetty found: a strip level with the slope is a wall to feet that are not on it yet) */
-function slab(M, R, zone, K, S, level) {
+function slab(M, R, zone, K, S, level, base) {
   const sa = Math.sin(S.a), ca = Math.cos(S.a), mid = (S.r0 + S.r1) / 2, hz = (S.r1 - S.r0) / 2, hx = S.hw, zs = hz * 0.1, x = K.x + sa * mid, z = K.z + ca * mid, flat = level + S.flat, bed = level - MERE.deep - 1;
   const fy = (lx, lz) => flat - Math.max(0, lz - zs) / (hz - zs) * S.drop;
   M.at(x, 0, z, S.a);
   const rows = [-hz, -hz * 0.45, zs, zs + (hz - zs) * 0.35, zs + (hz - zs) * 0.7, hz + 0.2].map((lz) => { const y = fy(0, Math.min(lz, hz)), l = -hx - R.range(0.02, 0.25), r = hx + R.range(0.02, 0.25);
     return { y, T: [[l, y, lz + R.range(-0.12, 0.12)], [r, y, lz + R.range(-0.12, 0.12)]], B: [[l - R.range(0.2, 0.6), bed, lz], [r + R.range(0.2, 0.6), bed, lz]] }; });
   for (let k = 0; k + 1 < rows.length; k++) {
-    const a = rows[k], b = rows[k + 1], under = b.y < flat - 0.01, sh = (q) => (q[1] < level + 0.25 ? 0.75 : 1);
-    M.ink(under ? R.pick(DARK) : R.pick(GREYS), SURF.plain, 0.1).tri(a.T[0], b.T[0], b.T[1], sh(a.T[0]), sh(b.T[0]), sh(b.T[1])).tri(a.T[0], b.T[1], a.T[1], sh(a.T[0]), sh(b.T[1]), sh(a.T[1]));
+    const a = rows[k], b = rows[k + 1], under = b.y < flat - 0.01, sh = (q) => (q[1] < level + 0.25 ? 0.6 : 1);
+    M.ink(under ? R.pick(DARK) : (R.pick(GREYS), k === 0 ? MOSS[1] : base), SURF.plain, 0.12).tri(a.T[0], b.T[0], b.T[1], sh(a.T[0]), sh(b.T[0]), sh(b.T[1])).tri(a.T[0], b.T[1], a.T[1], sh(a.T[0]), sh(b.T[1]), sh(a.T[1]));
     M.ink(R.pick(DARK), SURF.plain, 0.1).tri(a.B[0], b.B[0], b.T[0], 0.7, 0.7, sh(b.T[0])).tri(a.B[0], b.T[0], a.T[0], 0.7, sh(b.T[0]), sh(a.T[0]));
     M.tri(b.B[1], a.B[1], a.T[1], 0.7, 0.7, sh(a.T[1])).tri(b.B[1], a.T[1], b.T[1], 0.7, sh(a.T[1]), sh(b.T[1]));
   }
@@ -141,7 +142,9 @@ function slab(M, R, zone, K, S, level) {
 function crag(M, R, zone, K, level) {
   const D = K.drawn, n = D.sides, top = level + K.top, y0 = level - MERE.deep - 1.4, tall = top - y0, ang = [], rad = [], la = R.range(0, 3.14);
   for (let j = 0; j < n; j++) { ang.push((j + R.range(-0.28, 0.28)) / n * Math.PI * 2); rad.push(R.range(0.9, 1.1)); }
-  const girth = (y) => { const t = (y - y0) / tall; return t < 0.5 ? D.foot + (D.waist - D.foot) * smooth(0, 0.5, t) : t < 0.9 ? D.waist + (D.head - D.waist) * smooth(0.5, 0.9, t) : D.head + (D.crown - D.head) * smooth(0.9, 1, t); };
+  const body = (y) => { const t = (y - y0) / tall; return t < 0.5 ? D.foot + (D.waist - D.foot) * smooth(0, 0.5, t) : t < 0.9 ? D.waist + (D.head - D.waist) * smooth(0.5, 0.9, t) : D.head; };
+  /* its shoulder: the last `shoulder` metres under the crown come in as a quarter of a circle does, not as a corner */
+  const girth = (y) => { const d = top - y, H = D.shoulder; if (d >= H) return body(y); const u = 1 - d / H; return D.crown + (body(top - H) - D.crown) * Math.sqrt(1 - u * u); };
   const ring = (y, k, jit, v) => { const pts = ang.map((a, j) => { const r = girth(y) * k * rad[j] * (1 + R.range(-jit, jit)) * (1 + (D.long - 1) * Math.cos(a - la) ** 2); return [Math.cos(a) * r, y + (v ? R.range(-v, v) : 0), Math.sin(a) * r]; }); pts.y = y; return pts; };
   const rings = [ring(top, 0.97, 0.015, 0)]; let y = top - R.range(0.35, 0.5), k = 1, since = 0; rings.push(ring(y, k, 0.03, 0.08));
   while (y > y0 + 0.01) {
@@ -150,21 +153,57 @@ function crag(M, R, zone, K, level) {
     rings.push(ring(ny, k, 0.05, free ? 0.3 : 0)); y = ny; since++;
     if (free && since >= 2 && R.range(0, 1) < 0.6) { k *= R.range(1.035, 1.07); const led = ring(ny - 0.02, k, 0.03, 0.05); led.ledge = true; rings.push(led); since = 0; }
   }
-  const base = R.pick(WOODS), dark = (q) => (q[1] < level + 0.25 ? 0.6 : q[1] < level + 1.2 ? 0.8 : 1);
+  /* (the follow-up to Session 3427) each ring is rounded before it is drawn or made solid: a curve through its corners,
+     three steps a side, so the rock has shoulders and no flat faces four metres wide; the solid follows the same curve.
+     Its upper faces are mossed, in drapes that hang further down some sides than others, its crown is turf with grass
+     in it, and from a metre over the river down it is dark and wet. What only colours it comes off a stream of its own
+     (`L`), so that the rocks made after this one are the rocks they were */
+  const base = R.pick(WOODS), L = rng('dw-mere-look'), SUB = 3, N = n * SUB, ph = [L.range(0, 6.28), L.range(0, 6.28)];
+  const round = (P) => { const out = []; for (let i = 0; i < n; i++) { const p0 = P[(i + n - 1) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+    for (let s = 0; s < SUB; s++) { const t = s / SUB, t2 = t * t, t3 = t2 * t; out.push([0, 1, 2].map((c) => 0.5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * t3))); } }
+    out.y = P.y; out.ledge = P.ledge; return out; };
+  /* two more rings on the shoulder, each the crown's own outline let out, so that the stream the other rocks are made from is not drawn on */
+  let more; { const g0 = girth(top) * 0.97; more = [0.1, 0.3, 0.6].filter((d) => top - d > rings[1].y + 0.12).map((d) => { const k = girth(top - d) / g0, e = rings[0].map((q, j) => [q[0] * k, top - d + (rings[1][j][1] - rings[1].y) * 0.5, q[2] * k]); e.y = top - d; return e; }); rings.splice(1, 0, ...more); }
+  for (let b = 0; b < rings.length; b++) rings[b] = round(rings[b]);
+  for (const q of rings[0]) q[1] = top;
+  const TURF = [0x44552a, 0x4a5a2c, 0x3e4e27], BLADE = [0x55682f, 0x4c5f2b, 0x607234];
+  /* how far down from the crown the moss hangs at a bearing: a metre here, three and a half there */
+  const drape = (q) => { const a = Math.atan2(q[2], q[0]); return 2.0 + 1.5 * (1 + Math.sin(a * 2 + ph[0])) + 0.5 * Math.sin(a * 5 + ph[1]); };
+  const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, mix = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t], sat = (v) => Math.min(1, Math.max(0, v));
+  const ROCK = rgb(base), MOSSC = mix(rgb(MOSS[0]), rgb(MOSS[1]), 0.5), WETC = rgb(0x2f3329), TURFC = rgb(TURF[1]);
+  /* its skin is drawn smooth: every corner has the rock's own slope for its normal and a colour of its own, so the moss
+     fades into the stone and the stone into the wet, as the land's does, and no face shows as a flat */
+  const NB = rings.length, V = rings.map((P, b) => P.map((q, i) => {
+    const pr = P[(i + N - 1) % N], nx = P[(i + 1) % N], up = rings[Math.max(0, b - 1)][i], dn = rings[Math.min(NB - 1, b + 1)][i];
+    const t = [nx[0] - pr[0], nx[1] - pr[1], nx[2] - pr[2]], d = [dn[0] - up[0], dn[1] - up[1], dn[2] - up[2]];
+    let n = [t[1] * d[2] - t[2] * d[1], t[2] * d[0] - t[0] * d[2], t[0] * d[1] - t[1] * d[0]]; const l = Math.hypot(n[0], n[1], n[2]) || 1; n = n.map((v) => v / l);
+    if (n[0] * q[0] + n[2] * q[2] < 0) n = n.map((v) => -v);
+    if (b === 0) { n = [n[0] * 0.5, 0.85, n[2] * 0.5]; }
+    const f1 = fbm(q[0] * 0.45 + 31, q[2] * 0.45 + q[1] * 0.6, 3, 811), f2 = fbm(q[0] * 1.3 + q[1] * 0.9, q[2] * 1.3 - 17, 2, 977);
+    const deep = top - q[1], m = b === 0 ? 1 : sat((drape(q) - deep) / 1.4 + (f1 - 0.5) * 2.4) * 0.95 + sat((f2 - 0.55) * 4) * 0.55, w = sat((level + 1.5 - q[1]) / 1.1);
+    let c = mix(ROCK.map((v) => v * (0.8 + 0.3 * f2)), MOSSC.map((v) => v * (0.75 + 0.4 * f1)), sat(m)); c = mix(c, WETC, w * 0.9); if (q[1] < level + 0.25) c = c.map((v) => v * 0.7);
+    return { p: q, n, c }; }));
+  const put = (v) => { M.p.push(K.x + v.p[0], v.p[1], K.z + v.p[2]); M.n.push(v.n[0], v.n[1], v.n[2]); M.c.push(v.c[0], v.c[1], v.c[2]); M.s.push(SURF.plain, 0); };
   M.at(K.x, 0, K.z, 0);
-  M.ink(R.pick(MOSS), SURF.plain, 0.06); for (let i = 0; i < n; i++) M.tri([0, top + 0.02, 0], rings[0][(i + 1) % n], rings[0][i], 1, 0.93, 0.93);
-  for (let b = 0; b + 1 < rings.length; b++) {
-    const U = rings[b], L = rings[b + 1];
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n; M.ink(L.ledge ? R.pick(MOSS) : R.range(0, 1) < 0.2 ? R.pick(WOODS) : base, SURF.plain, 0.14);
-      if (R.range(0, 1) < 0.5) { M.tri(L[j], L[i], U[i], dark(L[j]), dark(L[i]), dark(U[i])); M.tri(L[j], U[i], U[j], dark(L[j]), dark(U[i]), dark(U[j])); }
-      else { M.tri(L[j], L[i], U[j], dark(L[j]), dark(L[i]), dark(U[j])); M.tri(L[i], U[i], U[j], dark(L[i]), dark(U[i]), dark(U[j])); }
-    }
-    if (U.y - L.y > 0.2) zone.prism(U.map((q, j) => [K.x + (q[0] + L[j][0]) / 2, K.z + (q[2] + L[j][2]) / 2]), L.y - (L.y <= y0 + 0.01 ? 3 : 0), b === 0 ? top - 0.3 : U.y);   /* the last hand under the crown is the floor's: the land's core inside has its ground there */
+  R.pick(MOSS);
+  { const C = V[0], turf = (q, k) => { const f = fbm(q[0] * 0.6 + 5, q[2] * 0.6, 2, 613); return { p: q, n: [0, 1, 0], c: mix(TURFC, MOSSC, sat(f * 1.4 - 0.2)).map((v) => v * k * (0.8 + 0.35 * f)) }; };
+    const I = C.map((v) => turf([v.p[0] * 0.55, top + 0.05, v.p[2] * 0.55], 1)), O = turf([0, top + 0.08, 0], 1);
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N; put(O); put(I[j]); put(I[i]); put(I[i]); put(I[j]); put(C[j]); put(I[i]); put(C[j]); put(C[i]); }
+    /* grass in the turf */
+    for (let i = 0; i < 90; i++) { const a = L.range(0, 6.283), q = rings[0][Math.floor(a / 6.283 * N) % N], rr = Math.hypot(q[0], q[2]) * Math.sqrt(L.range(0.02, 0.96)), x = Math.cos(a) * rr, z = Math.sin(a) * rr, h = L.range(0.18, 0.42), w = L.range(0.03, 0.06);
+      M.ink(L.pick(BLADE), SURF.plain, 0.12);
+      for (let k = 0; k < 3; k++) { const d = L.range(0, 6.283), cx = Math.cos(d), cz = Math.sin(d), A = [x - cz * w, top + 0.02, z + cx * w], B = [x + cz * w, top + 0.02, z - cx * w], T = [x + cx * h * 0.4, top + h, z + cz * h * 0.4]; M.tri(A, B, T, 0.7, 0.7, 1.1).tri(B, A, T, 0.7, 0.7, 1.1); } } }
+  for (let b = 0; b + 1 < NB; b++) {
+    const U = rings[b], Lw = rings[b + 1], A = V[b], B = V[b + 1];
+    if (b === 0 || b > more.length) for (let i = 0; i < n; i++) { if (!Lw.ledge) { if (R.range(0, 1) < 0.2) R.pick(WOODS); } else R.pick(MOSS); R.range(0, 1); }   /* the stream's draws, kept as they were: the stones awash come off it after this */
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N;
+      if ((i + b) % 2) { put(B[j]); put(B[i]); put(A[i]); put(B[j]); put(A[i]); put(A[j]); } else { put(B[j]); put(B[i]); put(A[j]); put(B[i]); put(A[i]); put(A[j]); } }
+    { const y1 = Math.min(U.y, top - 0.3), yb = Lw.y - (Lw.y <= y0 + 0.01 ? 3 : 0); if (U.y - Lw.y > 0.2 && y1 - yb > 0.05) zone.prism(U.map((q, j) => [K.x + (q[0] + Lw[j][0]) / 2, K.z + (q[2] + Lw[j][2]) / 2]), yb, y1); }   /* the last hand under the crown is the floor's: the land's core inside has its ground there */
   }
   zone.prism(rings[0].map((q) => [K.x + q[0] * 0.97, K.z + q[2] * 0.97]), 0, 0, top);
   /* a few stones sunk in the turf at its rim, low enough to walk over */
   for (let i = 0; i < 5; i++) { const a = 1.2 + i * 1.1 + R.range(-0.3, 0.3), r = D.crown * R.range(0.62, 0.8), s = R.range(0.2, 0.42);
-    M.at(K.x + Math.cos(a) * r, top, K.z + Math.sin(a) * r, R.range(0, 3)).ink(R.pick(WOODS), SURF.plain, 0.14).box(0, s * 0.3, 0, s * R.range(1, 1.5), s * 0.45, s, 0, 0.85); }
+    M.at(K.x + Math.cos(a) * r, top, K.z + Math.sin(a) * r, R.range(0, 3)).ink((R.pick(WOODS), 0x5f5c52), SURF.plain, 0.14).box(0, s * 0.12, 0, s * R.range(1, 1.5) * 0.8, s * 0.22, s * 0.8, 0, 0.55); }
   M.at(0, 0, 0, 0);
+  return base;
 }
