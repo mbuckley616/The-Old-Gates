@@ -12,7 +12,7 @@ import { Shroud } from './cape.js';
 import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';   /* the quilled stalker, whole in a file of its own (Session 3406) */
 import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
 import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
-import { DUELIST, duelistRow } from './duelist.js';
+import { DUELIST, duelistRow, duelRows } from './duelist.js';
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
@@ -23,6 +23,7 @@ import { Zones } from '../world/collide.js';
 import { REGIONS } from '../world/regions.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, flag } from '../game/state.js';
+import { TROPHY } from '../game/loot.js';   /* what each unique creature always leaves (Session 3433), on a line of its own */
 import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
 import { CRYPT } from '../world/crypt.js';
 import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
@@ -349,7 +350,7 @@ const KINDS = {
   stalker: STALKER,
   bandit: { hp: 52, power: 9, posture: 45, armor: 0.1, walk: 1.5, run: 4.3, fight: 2.2, hurry: 4.3, turn: 7, sight: 17, leash: 46, keep: 2.6, gap: [0.9, 2.0], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [4, 14], loot: [['bread', 0.3], ['draught', 0.12], ['lockpick', 0.2]], idle: 'wander', name: 'Outlaw' },
   chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, hurry: 4.1, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
-  /* the duelist (Session 3401): its row, its blows and its mind are actors/duelist.js. Made only where the jump-in `duelist` sets its flag */
+  /* the duelist (Session 3401): its row, its blows and its mind are actors/duelist.js. One is made where the jump-in `duelist` sets its flag, and one at each place where the day's roll has a Duelist wait (`duelRows`; Session 3423) */
   duelist: DUELIST,
   // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. It has
   // no answer up close, which is the way to kill it
@@ -476,7 +477,7 @@ export class Foe extends Actor {
     }
     if (o.kind === 'wraith') this.shroud = new Shroud(this.rig, { glow: 0x0b0c0f });
     /* a kind with a mind of its own (actors/duelist.js) is handed the body once, here, and the one way a foe finds its mark */
-    if (k.mind) k.mind(this, targetOf);
+    if (k.mind) k.mind(this, targetOf, o);
     this.rig.root.visible = false; G.scene.add(this.rig.root); if (this.shroud) { this.shroud.mesh.visible = false; G.scene.add(this.shroud.mesh); }
     if (this.route) { this.roam(); this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; }
   }
@@ -517,6 +518,7 @@ export class Foe extends Actor {
     const gold = k.gold && k.gold[1] ? R.int(k.gold[0], k.gold[1]) : 0, loot = [];
     for (const [id, p, n] of k.loot || []) if (R.chance(p)) loot.push([id, n || 1]);
     const more = this.lead ? spoils(this, R, loot) : 0;
+    if (TROPHY[this.type]) loot.push([TROPHY[this.type], 1]);   /* a unique creature's one thing of its own, every time (game/loot.js; Session 3433): after every roll, so no roll moves */
     if (gold + more || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold: gold + more, loot, wait: 0.25 });
     if (this.unique) S.w.dead[this.id] = true;
     say(k.dies || (this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death'), this.pos);
@@ -795,7 +797,7 @@ function table() {
   /* only the loaded region's are made (Session 3334): a body's ground is the loaded land's, and one made for another
      region would stand at that land's height. Any region but the vale names its own in its definition (`foes`) */
   /* a region's roaming packs come last, here and in the vale, so that those who were here before them keep their order */
-  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: o.zone || G.region /* one of a room of the region's keeps its room (world/gate2.js; Session 3437) */ }); T.push(...packRows(G.region)); return T; }
+  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: o.zone || G.region /* one of a room of the region's keeps its room (world/gate2.js; Session 3437) */ }); T.push(...packRows(G.region)); T.push(...duelRows(G.region, S.w.day)) /* the Duelists who wait here today (actors/duelist.js; Session 3423) */; return T; }
   [[168, -34], [175, -25]].forEach((q, i) => T.push({ id: 'road:' + i, kind: 'wolf', x: q[0], z: q[1] }));
   [[-7, -8], [6, -10], [-3, -15], [10, -5]].forEach((q, i) => T.push({ id: 'den:' + i, kind: 'wolf', x: d.x + q[0], z: d.z + q[1] }));
   T.push({ id: 'alpha', kind: 'alpha', x: d.x + 1, z: d.z - 5, yaw: Math.PI });
@@ -821,6 +823,8 @@ function table() {
   CRYPT.dead.forEach((q, i) => { if (!i || S.w.dead['crypt:0']) T.push({ id: 'crypt:' + i, kind: 'dead', zone: 'crypt', x: q[0], z: q[1], yaw: Math.PI, hp: 31, power: 5.5, unique: true }); });
   /* the duelist, on its jump-in alone until Michael has fought it and said where it lives (Session 3401) */
   if (flag('duelist')) T.push(duelistRow());
+  /* and the Duelists who wait in the vale today, by each place's roll for the day (actors/duelist.js; Session 3423) */
+  T.push(...duelRows('vale', S.w.day));
   /* the gargoyle, asleep on its plinth, on its jump-in alone (Session 3410) */
   if (flag('gargoyle')) T.push(gargoyleRow());
   // what the door lets out once the ring is opened
