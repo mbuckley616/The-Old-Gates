@@ -27,12 +27,14 @@ class Zone {
   floor(x, z, hx, hz, yaw, y, high = false) { const c = Math.cos(yaw), s = Math.sin(yaw); const f = { x, z, hx, hz, c, s, y, r: Math.hypot(hx, hz), high }; this.floors.push(f); return f; }
   // a pit: a turned box in which the land lies at y, lower than the land drawn over it (the cellar under the inn: Session
   // 3304). Floors are still laid over it; a body in it is held by walls of its own
+  /* a pit with a `top` is a pocket under the land (a cave cut into a cliff; world/fallscave.js, Session 3387): it holds
+     only one whose feet are under its top, and anyone higher stands on the land that lies over it */
   pit(x, z, hx, hz, yaw, y) { const p = { x, z, hx, hz, c: Math.cos(yaw), s: Math.sin(yaw), y, r: Math.hypot(hx, hz) }; this.pits.push(p); return p; }
   remove(it) { it.dead = true; }
 
   groundAt(x, z, feet = 1e9) {
     let g = this.ground(x, z);
-    for (const p of this.pits) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
+    for (const p of this.pits) { if (p.top !== undefined && feet >= p.top) continue; const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
     for (const f of this.floors) {
       const dx = x - f.x, dz = z - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
       const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
