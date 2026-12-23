@@ -297,7 +297,6 @@ function build(g, zone) {
   const smokes = [];
   g.add(cascade(smokes));
   FallsHint.build(g);   /* a dipper through the fall, and the noon sun in the cave's mouth (world/fallshint.js; Session 3404) */
-  return { smokes, fires, chests: [...MERE_CHESTS, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 },
   return { smokes, fires, chests: [...MERE_CHESTS, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, reach: 0 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
     { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, reach: 1 },
