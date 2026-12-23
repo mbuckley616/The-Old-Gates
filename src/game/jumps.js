@@ -16,6 +16,7 @@ import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
+import { RIDE } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 import { Opening, GLASS } from './opening.js';
 import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
@@ -284,6 +285,10 @@ export const JUMPS = {
   lookout: { name: 'The hunters’ lookout', what: 'Deep in the close wood in the north of the Deepwood, well off the road: four trees three times the height of the wood, and in them what hunters built. A ladder with rungs gone, plank stages round the trunks, three rope bridges, and a roofed hide eighteen metres up the far tree with a chest in it. An archer keeps the first stage and an outlaw the cold fire below. The way up wants only a jump and a pull onto a ledge; you have the great jump and the glide as well.', hour: 8.1, zone: 'deepwood',
     say: 'Jump at the ladder ahead and pull yourself up. Three bridges on, the hide is at the top.',
     at: facing(LOOKOUT.x + LOOKOUT.foot[0] + 1.5, LOOKOUT.z + LOOKOUT.foot[1] + 25, LOOKOUT.x + LOOKOUT.foot[0], LOOKOUT.z + LOOKOUT.foot[1]), setup() { leaper(200); S.c.glide = true; } },
+  /* the great trees (Session 3426; world/greatwood.js): at the near end of the ride through the deepest of the close
+     wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
+  'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
+    at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */

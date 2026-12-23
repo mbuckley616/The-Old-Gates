@@ -29,7 +29,7 @@ export const regionOf = (zone) => (REGIONS[zone] ? zone : ROOMS[zone] || 'vale')
    grow the same each time it is loaded, so they are made solid in its zone once */
 export function root(id) {
   const z = Zones[id]; if (z.rooted) return; z.rooted = true;
-  for (const t of G.flora.trees) z.circle(t.x, t.z, t.r, -1e9, t.y + 18);
+  for (const t of G.flora.trees) z.circle(t.x, t.z, t.r, -1e9, t.top || t.y + 18);   /* a great tree's trunk to its own height, and its foot to the knee (Session 3426) */
   for (const r of G.flora.rockList) z.circle(r.x, r.z, r.r * 0.85, r.y - 2, r.top);
 }
 /* The way between two regions is walked (Session 3332). A region's `ways` are stretches of its edge that open on a
