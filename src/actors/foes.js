@@ -17,7 +17,7 @@ import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire element
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
-import { SPIDER, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
+import { SPIDER, SPIDER_AT, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -28,6 +28,7 @@ import { S, flag } from '../game/state.js';
 import { TROPHY } from '../game/loot.js';   /* what each unique creature always leaves (Session 3433), on a line of its own */
 import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
 import { wildRows } from '../world/wild.js';
+import { spiderRows } from '../world/nests.js';   /* the spiders that keep their nests (Session 3449), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
 import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
 import { farmFoes } from '../world/farmstead.js';
@@ -804,7 +805,7 @@ function table() {
   /* only the loaded region's are made (Session 3334): a body's ground is the loaded land's, and one made for another
      region would stand at that land's height. Any region but the vale names its own in its definition (`foes`) */
   /* a region's roaming packs come last, here and in the vale, so that those who were here before them keep their order */
-  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: o.zone || G.region /* one of a room of the region's keeps its room (world/gate2.js; Session 3437) */ }); T.push(...packRows(G.region)); T.push(...duelRows(G.region, S.w.day)) /* the Duelists who wait here today (actors/duelist.js; Session 3423) */; T.push(...wildRows(G.region, G.sky ? G.sky.hour : S.w.hour || 0)) /* by night, the stalker in tonight's stretch of the Deepwood (world/wild.js; Session 3434) */; return T; }
+  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: o.zone || G.region /* one of a room of the region's keeps its room (world/gate2.js; Session 3437) */ }); T.push(...packRows(G.region)); T.push(...duelRows(G.region, S.w.day)) /* the Duelists who wait here today (actors/duelist.js; Session 3423) */; T.push(...wildRows(G.region, G.sky ? G.sky.hour : S.w.hour || 0)) /* by night, the stalker in tonight's stretch of the Deepwood (world/wild.js; Session 3434) */; T.push(...spiderRows(G.region)) /* the spiders at their nests (world/nests.js; Session 3449) */; if (flag('spider')) T.push({ id: 'spider:0', kind: 'spider', zone: 'deepwood', x: SPIDER_AT.x, z: SPIDER_AT.z, yaw: SPIDER_AT.yaw }) /* and one in the open, on its jump-in alone */; return T; }
   [[168, -34], [175, -25]].forEach((q, i) => T.push({ id: 'road:' + i, kind: 'wolf', x: q[0], z: q[1] }));
   [[-7, -8], [6, -10], [-3, -15], [10, -5]].forEach((q, i) => T.push({ id: 'den:' + i, kind: 'wolf', x: d.x + q[0], z: d.z + q[1] }));
   T.push({ id: 'alpha', kind: 'alpha', x: d.x + 1, z: d.z - 5, yaw: Math.PI });

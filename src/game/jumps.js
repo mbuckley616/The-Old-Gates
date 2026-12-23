@@ -40,6 +40,8 @@ import { roadAt, roadShore, ROAD_YAW } from '../world/oldroad.js';   /* the old 
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 import { STALKER_AT } from '../actors/stalker.js';
+import { SPIDER_AT, webbed } from '../actors/spider.js';   /* the giant spider's jump-ins (Session 3449), on a line of its own */
+import { NESTS } from '../world/nests.js';   /* and its largest nest, on a line of its own */
 import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
@@ -321,6 +323,18 @@ export const JUMPS = {
   stalker: { name: 'A quilled stalker in the open', what: 'A lean quilled hunter twenty metres ahead on open grass, which has seen you. It circles out of reach, feints, and leaps when its quills stand up: roll through the leap and strike it where it lands. Hit it at any other time and it springs away. Under half its health it stops circling. It is nowhere in the game but here.', hour: 9,
     say: 'When its quills stand up it is about to leap, and no shield stops that: roll through it and strike it where it lands.',
     at: facing(STALKER_AT.x + STALKER_AT.from[0], STALKER_AT.z + STALKER_AT.from[1], STALKER_AT.x, STALKER_AT.z), setup() { blooded(); setFlag('stalker'); } },
+  /* the giant spiders (actors/spider.js, world/nests.js; Session 3449). `spider`: one on the ground in the close wood,
+     twenty metres off, in daylight, with a sword in the hand and a bow in the pack. `spider-nest`: before the largest
+     nest, on the way in. `spider-web`: the same ground as `spider`, already wrapped and being dragged; dying begins
+     it again, as dying in any jump-in does */
+  spider: { name: 'A giant spider', what: 'A spider the size of a horse, twenty metres ahead among the great trees of the Deepwood, in daylight. It runs faster than you sprint. It leaps a long way and, if it lands on you, pins you and bites: the bite poisons. From range it rears and spits a strand of web: roll, block with a shield or put a tree between you. If the web takes you, press attack fast to tear free while it drags you to a tree and strings you up; if it reaches you up there, you die. It dies to a sword blow or two, or two arrows. You carry a sword, a shield and a bow.', hour: 10, zone: 'deepwood',
+    say: 'When it rears to spit, roll aside. Wrapped, press attack fast and do not stop.',
+    at: facing(SPIDER_AT.x + SPIDER_AT.from[0], SPIDER_AT.z + SPIDER_AT.from[1], SPIDER_AT.x, SPIDER_AT.z), setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('spider'); } },
+  'spider-nest': { name: 'A spiders’ nest', what: 'Deep in the Deepwood, far from the road, on a clear morning. Ahead, between two great trees, a web as wide as a house with shapes wrapped and hung in it: deer, a boar, and some the size of a person. Bones lie under it, and sheets of old web on the ground slow anyone who walks into them. Three spiders keep it: one under the web and two on the trunks, which drop on whoever walks beneath. Behind the web is a chest.', hour: 8.1, zone: 'deepwood',
+    at: facing(NESTS[0].x - Math.sin(NESTS[0].face) * NESTS[0].stand, NESTS[0].z - Math.cos(NESTS[0].face) * NESTS[0].stand, NESTS[0].x, NESTS[0].z), setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); } },
+  'spider-web': { name: 'Wrapped in a spider’s web', what: 'The same spider, and its web has already taken you: you are wrapped and it is dragging you to a great tree, where it will string you up and then come down the trunk to bite, which kills. A meter is on screen: press attack fast to fill it and tear free, and it drains whenever you stop. About twelve seconds of fast pressing does it. Dying begins this again.', hour: 10, zone: 'deepwood',
+    say: 'Press attack fast and do not stop.',
+    at: facing(SPIDER_AT.x + SPIDER_AT.from[0], SPIDER_AT.z + SPIDER_AT.from[1], SPIDER_AT.x, SPIDER_AT.z), setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('spider'); }, open() { webbed('spider:0'); } },
   /* the hamlet at the river's mouth (Session 3362, moved in 3366; world/hamlet.js): on the farm road as it comes into the
      hamlet, the houses, the jetty and its boats ahead, the bay beyond */
   hamlet: { name: 'The hamlet on the bay', what: 'A new hamlet where the river meets the bay, at the end of the farm road: four cottages, a net shed, a jetty on piles with two boats tied at its end and two drawn up on the shore. Two more boats sail the bay by day and lie at anchor off the jetty by night. Nobody lives there yet, and the doors are shut.', hour: 10,

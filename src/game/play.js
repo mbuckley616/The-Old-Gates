@@ -8,7 +8,7 @@ import { U } from '../render/shared.js';
 import { Zones, setZone, isOpen } from '../world/collide.js';
 import { REGIONS, loadRegion, regionOf, wayAt, landing, edgeWind } from '../world/regions.js';
 import { Mesher, SURF } from '../world/kit.js';
-import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle } from './state.js';
+import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
 import { HELD } from './moves.js';
@@ -287,6 +287,7 @@ export function rest(where) {
     if (h + add >= 24) S.w.day++;
     G.sky.hour = (h + add) % 24; S.w.hour = lastHour = G.sky.hour;
     p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; S.w.restAt = where;
+    cure();   /* a rest ends poison (game/state.js; Session 3449) */
     spawnFoes(); syncProps(); say('bell');
     G.emit('banner', where === 'inn' ? 'A Night at the Hammer and Sheaf' : 'Rested', dateLine(S.w.day, S.w.hour));
     /* a level that practice has earned is taken here, at any rest, until there are beds to take it at (backlog 3.2) */
