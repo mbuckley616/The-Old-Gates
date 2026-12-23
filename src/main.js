@@ -23,6 +23,7 @@ import { roomAt } from './world/layout.js';
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
+import { wireVarek } from './actors/varek.js';   /* Varek, where a flag stands him (Session 3430), on a line of its own */
 import { HUD } from './ui/hud.js';
 import { Play, startNew, continueGame, fadeTo } from './game/play.js';
 import { Save } from './game/save.js';
@@ -88,6 +89,7 @@ async function boot() {
   G.player = new Player(Land.PLACES.spawn.x, Land.PLACES.spawn.z);
   G.actors.push(G.player);
   spawnFolk(); wireAlly();
+  wireVarek();   /* Varek, where a flag stands him (Session 3430) */
   HUD.init(ui); G.hud = HUD;
   Play.init();
   /* New Game is the glass (his A, 16 Dec 2026): a name, a thing taken up and a want, then the crypt */

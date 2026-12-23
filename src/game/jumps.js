@@ -25,6 +25,7 @@ import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
+import { VAREK_AT } from '../actors/varek.js';   /* where Varek stands on his jump-in (Session 3430), on a line of its own */
 import { DUEL } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
 import { LINE as STONES_LINE } from '../world/stones.js';
 import { HOLLOW } from '../world/hollow.js';
@@ -301,6 +302,11 @@ export const JUMPS = {
   duelist: { name: 'The duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. It is nowhere in the game but here, and its name is a draft.', hour: 8.5,
     say: 'It turns plain blows aside. Parry it, break its guard with a held blow, or strike after its own. A shield, a bow and a staff are in your pack.',
     at: [DUEL.x + DUEL.off, DUEL.z, Math.PI / 2], setup() { blooded(); give('round_shield', 1, true); give('hunting_bow', 1, true); give('arrow', 40, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('duelist'); } },
+  /* Varek, in the flesh (Session 3430; actors/varek.js): on the open rise west of the village late on a clear afternoon, the
+     sun low behind you and on him, three metres off. Nothing to fight and nothing to say: a body to walk round */
+  varek: { name: 'Varek', what: 'The villain, as a man you can stand in front of: three metres ahead on open grass, late on a clear afternoon. He is short and slight, pale, black-haired, in a plain dark coat. He looks at you; walk round him and his head follows, and when you pass his shoulder he turns. Now and then he tilts his head, takes a long worn book from his coat and reads it, turns a hand over to look at the inside of his wrist, or lays a hand where the book is kept. He says nothing yet and cannot be hit.', hour: 16.6,
+    say: 'Walk round him. He says nothing yet, and nothing here can hurt you.',
+    at: [VAREK_AT.x - VAREK_AT.off, VAREK_AT.z, -Math.PI / 2], setup() { seasoned(); setFlag('varek'); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,
