@@ -6,6 +6,15 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Jump attacks: the one off a sprinting jump (systems, 2026-12-23, on the control room)
+His verdict on the card for Session 3370's two blows in the air (`looks/3370-jump-attacks`), *Not right*:
+**Michael:** "Needs to work with sprint jumping as well" (04:40 UTC).
+Read in Session 3373 as: the blow off a sprinting jump did not come across as a jump attack. It did begin (six of six
+by the game's own keys), but it was the sprint blow's thrust thrown at once in flight, so it looked like the ground's
+sprint blow and, pressed early, struck nothing. It is now made as the other is: the weapon held back through the
+flight and brought down as the feet land, the body carried onto its mark at the pace of the run. That reading is the
+session's and not his word; the new card asks him whether it is what he meant.
+
 ### The tall tower teaches the big jump (systems, 2026-12-22, on the control room)
 Asked (DECISION #2816), from his own note on #2808: should the tower be where you get the big jump, instead of the
 glide? A, keep the order, the tower gives the glide and the big jump stays switched off near it; B, the tower teaches

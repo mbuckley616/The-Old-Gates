@@ -394,8 +394,8 @@ export class Player extends Actor {
           a.stepped = true; const t = this.target || (a.aim && !a.aim.dead ? a.aim : this.assist(this.yaw));
           if (t) { a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
         }
-        /* a blow in the air (AIR): the fall's is held over the head until the ground is a blade's time off */
-        if (d.air === 'fall') { if (!a.down && (this.grounded || this.landsIn(d.hit[0] - d.fall))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; }
+        /* a blow in the air (AIR): it is held up until the ground is a blade's time off, and comes down as the feet do */
+        if (d.air) { if (!a.down && (this.grounded || this.landsIn(d.hit[0] - d.fall))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; /* and the leap's finds its mark as it flies, if it had none when it was begun */ if (d.air === 'leap' && !this.grounded && !(a.aim && !a.aim.dead)) a.aim = this.target || this.assist(this.yaw, AIR.leap.seek); }
         const vx = this.vel.x, vz = this.vel.z, t0 = a.t, alive = this.runMove(dt);
         /* and neither stops the body in the air: the fall's keeps the way it had, the leap's goes the way it faces */
         if (d.air && !this.grounded) { if (d.air === 'leap') { /* and no nearer the one it is thrown at than the weapon's own distance */ const t = a.aim && !a.aim.dead ? a.aim : null, c = t && this.dist(t) - t.radius < (h.near || 1.05) ? 0 : a.carry; this.vel.x = this.fx * c; this.vel.z = this.fz * c; } else { this.vel.x = vx; this.vel.z = vz; } }

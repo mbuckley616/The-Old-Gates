@@ -252,7 +252,7 @@ try {
     M.HANDS.other = { name: 'other', quick: 'light3', held: 'thrust', moving: 'light2', answer: 'heavy', guard: 0.4 }; w.hand = 'other'; St.recalc();
     out.second = all(); delete w.hand; delete M.HANDS.other; St.recalc(); out.back = p.hand.name; return out;
   });
-  t.check('the buttons do what the hand’s row says', hand.steel === '{"quick":"light1","held":"heavy","moving":"thrust","fall":"light3_fall","leap":"thrust_leap","answer":"riposte","guard":0.8,"harm":"edge","name":"steel"}' /* `fall` and `leap`: the two blows made in the air, Session 3370 */
+  t.check('the buttons do what the hand’s row says', hand.steel === '{"quick":"light1","held":"heavy","moving":"thrust","fall":"light3_fall","leap":"heavy_leap","answer":"riposte","guard":0.8,"harm":"edge","name":"steel"}' /* `fall` and `leap`: the two blows made in the air, Session 3370; the leap is the held blow's since 3373 */
     && hand.first === 'steel light1 heavy thrust thrust 0.8' && hand.second === 'other light3 thrust light2 light2 0.4' && hand.back === 'steel', JSON.stringify(hand));
 
   // the bow (1.6): an arrow loosed is a blow where it lands and is spent, and with none the string is not drawn
