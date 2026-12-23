@@ -17,6 +17,7 @@ import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { findDay } from '../render/weather.js';
+import { STALKER_AT } from '../actors/stalker.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -189,6 +190,10 @@ export const JUMPS = {
     at: beforePack('greywood', 8.1, 38, true, DEEPWOOD.packs), setup() { blooded(); } },
   bear: { name: 'A bear at the wood’s edge', what: 'A big brown bear on the grass below the wood north of the village, twenty metres ahead: its hump as high as your shoulder, long pale claws. Its body is a first drawing; its fight is a stand-in (the wolf’s bite at a bear’s reach and weight). It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
+  /* the quilled stalker (actors/stalker.js; Session 3398): on its jump-in alone until Michael has seen it */
+  stalker: { name: 'A quilled stalker in the open', what: 'A lean quilled hunter twenty metres ahead on open grass, which has seen you. It circles out of reach, feints, and leaps when its quills stand up: roll through the leap and strike it where it lands. Hit it at any other time and it springs away. Under half its health it stops circling. It is nowhere in the game but here.', hour: 9,
+    say: 'When its quills stand up it is about to leap, and no shield stops that: roll through it and strike it where it lands.',
+    at: facing(STALKER_AT.x + STALKER_AT.from[0], STALKER_AT.z + STALKER_AT.from[1], STALKER_AT.x, STALKER_AT.z), setup() { blooded(); setFlag('stalker'); } },
   /* the hamlet at the river's mouth (Session 3362, moved in 3366; world/hamlet.js): on the farm road as it comes into the
      hamlet, the houses, the jetty and its boats ahead, the bay beyond */
   hamlet: { name: 'The hamlet on the bay', what: 'A new hamlet where the river meets the bay, at the end of the farm road: four cottages, a net shed, a jetty on piles with two boats tied at its end and two drawn up on the shore. Two more boats sail the bay by day and lie at anchor off the jetty by night. Nobody lives there yet, and the doors are shut.', hour: 10,

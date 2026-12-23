@@ -8,6 +8,7 @@ import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
 import { Shroud } from './cape.js';
+import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';   /* the quilled stalker, whole in a file of its own (Session 3398) */
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -395,6 +396,8 @@ const EDGES = { sword: BLADE, rusty: BLADE, axe: [[0, -0.23, -0.59, 0, -0.23, -0
 const KINDS = {
   wolf: { hp: 30, power: 8, posture: 30, radius: 0.42, height: 0.95, nose: 0.97, mass: 0.7, walk: 1.5, run: 6.4, fight: 3.2, turn: 9, sight: 22, leash: 60, keep: 3.4, gap: [0.7, 1.7], moves: [BITE], gold: [0, 0], loot: [['wolf_pelt', 0.45]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'Wolf' },
   alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, nose: 0.97, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
+  /* the quilled stalker: its row, its body and its mind are its own file's (actors/stalker.js; Session 3398) */
+  stalker: STALKER,
   bandit: { hp: 52, power: 9, posture: 45, armor: 0.1, walk: 1.5, run: 4.3, fight: 2.2, hurry: 4.3, turn: 7, sight: 17, leash: 46, keep: 2.6, gap: [0.9, 2.0], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [4, 14], loot: [['bread', 0.3], ['draught', 0.12]], idle: 'wander', name: 'Outlaw' },
   chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, hurry: 4.1, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
   // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. It has
@@ -483,6 +486,8 @@ export class Foe extends Actor {
     } else if (o.kind === 'bear') {
       this.rig = buildBear(R.pick([{}, { fur: 0x4e3626, dark: 0x2c1f16, tips: 0x76583a }, { fur: 0x624532, dark: 0x382819, tips: 0x8a6c48 }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.97, 1.04), T);
+    } else if (o.kind === 'stalker') {
+      this.rig = buildStalker(); this.anim = new StalkerAnim(this.rig, this.scale, T, this);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
@@ -521,7 +526,7 @@ export class Foe extends Actor {
     if (this.boss) { G.boss = this; G.emit('boss', this); }
     if (!quiet) for (const o of G.foes) if (o !== this && !o.dead && o.zone === this.zone && o.ai !== 'fight' && this.dist(o) < 15 && o.kind === this.kind) o.aggro(true);
   }
-  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.hpShown = G.t; this.hate = from; this.hateT = G.t; if (this.mode === 'hurt') this.release(); this.aggro(false, !(def.shot || def.spell || def.word)); if (this.k.cry) say(this.k.cry, this.pos, 0.7); }
+  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.hpShown = G.t; this.hate = from; this.hateT = G.t; if (this.mode === 'hurt') this.release(); this.aggro(false, !(def.shot || def.spell || def.word)); if (this.k.cry) say(this.k.cry, this.pos, 0.7); if (this.k.hurt) this.k.hurt(this, from, def); /* a kind that takes a blow its own way (actors/stalker.js) */ }
   onStagger(dur) { super.onStagger(dur); this.release(); this.riposted = false; this.hpShown = G.t; }
   onParried(by) { super.onParried(by); this.release(); this.hpShown = G.t; this.cool = 0.6; }
   onDie(from, kx, kz) {
@@ -636,6 +641,7 @@ export class Foe extends Actor {
         if (a.gone === undefined && tg && (tg.pos.x - this.pos.x) * this.fx + (tg.pos.z - this.pos.z) * this.fz < 0) a.gone = a.ran;
         if (a.gone !== undefined && a.ran - a.gone >= df.past) a.t = df.lunge[1];
       }
+      if (k.acting) k.acting(this, a, dt, tg); /* a kind with blows of its own sees to each frame of one (actors/stalker.js) */
       const alive = this.runMove(dt);
       if (df.loose && !a.fired && a.t >= df.loose) { a.fired = true; this.shoot(tg, df); }
       if (df.quake && !a.quaked && a.t >= df.hit[1]) { a.quaked = true; this.quake(df); }
@@ -676,6 +682,7 @@ export class Foe extends Actor {
       else if (l < 1.2) { if (!shy && whole) { this.ai = 'idle'; this.off = false; this.yaw = this.home.yaw; this.woke = false; } }
       else if (tg && !shy && whole && d < this.sight * 0.55 && this.distHome() < this.leash * 0.5 && (!tg.sneak || this.spots(tg, d))) this.aggro(true);
     } else if (!tg || this.distHome() > this.leash || d > this.sight * 2.8) { this.ai = 'return'; this.release(); if (G.boss === this) G.boss = null; }
+    else if (k.mind && k.mind(this, dt, tg, d)) { /* a kind with a mind of its own has seen to itself (actors/stalker.js) */ }
     else {
       /* where something it cannot cross lies between them, its zone names the way round, and it walks that, striking nothing, until the way is straight */
       const via = Zones[this.zone].via ? Zones[this.zone].via(this.pos, tg.pos) : null;
@@ -830,6 +837,8 @@ function table() {
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
+  /* the quilled stalker, on its jump-in alone (Session 3398) */
+  if (flag('stalker')) T.push({ id: 'stalker:0', kind: 'stalker', x: STALKER_AT.x, z: STALKER_AT.z, yaw: STALKER_AT.yaw });
   T.push(...packRows('vale'));
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
      night, and are gone by day (world/shrine.js; Session 3381) */

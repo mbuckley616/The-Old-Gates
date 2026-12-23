@@ -62,6 +62,19 @@ try {
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
 
+  /* the quilled stalker (actors/stalker.js; Session 3398): made on its jump-in and nowhere else; before one who only
+     stands it gathers and leaps, the leap lands, and it is blown where it comes down. Nothing is drawn while it is fought */
+  const stalk = await page.evaluate(() => {
+    G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type === 'stalker'), e0 = G.errs.length;
+    G.jump('stalker'); const was = G.noDraw; G.noDraw = true; G.run(20, 1 / 30);
+    const f = G.foes.find((x) => x.id === 'stalker:0'), p = G.player; if (!f) { G.noDraw = was; return { none, made: false }; }
+    const hp = p.hp; let leapt = false, blown = false;
+    for (let i = 0; i < 60 * 40 && !(leapt && blown) && !p.dead; i++) { G.step(1 / 60); if (f.act && f.act.def.name === 'pounce') leapt = true; if (leapt && !f.act && f.sk && f.sk.mode === 'winded') blown = true; }
+    G.noDraw = was;
+    return { none, made: true, leapt, blown, hurt: p.hp < hp, errs: G.errs.length - e0 };
+  });
+  t.check('the quilled stalker is made on its jump-in alone, leaps at one who stands, lands the leap and is blown where it comes down', stalk.none && stalk.made && stalk.leapt && stalk.blown && stalk.hurt && !stalk.errs, JSON.stringify(stalk));
+
   /* the camera with a wall at your back (Session 3235): in the inn, a step from the front wall and looking down the room,
      its arm is short and the body is held back from the picture; out on the floor it is drawn again. What holds it back
      gives every material back after the frame, so nothing of another's goes unseen with it. And low under the landing,
