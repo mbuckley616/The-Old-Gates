@@ -99,9 +99,12 @@ function syncProps() {
    `lock`, or its id in `LOCKS`, which is where a lock is hung on a chest another file builds. It is offered as "Pick
    the lock" (his word, 16 Dec 2026) and opened on the lock's own page with the Lockpicks in the pack, each one that
    snaps there gone from it; with none the page shows none and the lock does not turn. A lock once opened stays open:
-   the world's flag `picked:chest:<id>`. Nothing in an ordinary game is locked until he has said which chests are (his
-   card of 16 Dec left that to candidates put to him): the jump `locked` hangs one on the loft's chest for itself */
-export const LOCKS = {};
+   the world's flag `picked:chest:<id>`. The first locked are the outlaws' (Session 3432; his A on #2848, 23 Dec 2026:
+   "The outlaws' chests"): the old watchtower's own (the one that is not Corwin's, which a quest wants and stays
+   open), the burnt farm's, and the camp's over the Deepwood's broad water, each at the lock of its place's danger
+   tier. Outlaws carry Lockpicks, so the fight for one pays for it. A lock counts as a step of reach in what a chest
+   holds (game/loot.js). The jump `locked` hangs one on the chest with Corwin's box for itself */
+export const LOCKS = { loft: 2, farmstead: 1, 'dw-mere-camp': 2 };
 export const lockOf = (d) => (S.w.flags['picked:chest:' + d.id] ? 0 : d.lock || LOCKS[d.id] || 0);
 function pickLock(c) {
   if (!G.Panels) return;
