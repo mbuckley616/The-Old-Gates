@@ -75,6 +75,20 @@ try {
   });
   t.check('the quilled stalker is made on its jump-in alone, leaps at one who stands, lands the leap and is blown where it comes down', stalk.none && stalk.made && stalk.leapt && stalk.blown && stalk.hurt && !stalk.errs, JSON.stringify(stalk));
 
+  /* what a unique creature leaves (game/loot.js's TROPHY; Session 3433): every one of the nine has a thing of its own
+     that a shop will buy and that says what it is for; and a bear put down by the game's own death leaves its pelt on
+     the ground each time, which is in the pack once it is gone to */
+  const own = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { TROPHY } = await import('/src/game/loot.js'), ids = Object.values(TROPHY);
+    const rows = ids.every((id) => { const it = St.ITEMS[id]; return it && it.name && it.desc && it.type !== 'quest' && it.value >= 40 && St.price(id, true) > 0 && St.rarity(id) >= 2 && it.use && Object.keys(it.use).every((u) => u === 'alchemy' || u === 'crafting'); });
+    G.jump('bear'); const was = G.noDraw; G.noDraw = true; G.run(20, 1 / 30);
+    const f = G.foes.find((x) => x.type === 'bear'); if (!f) { G.noDraw = was; return { rows, made: false }; }
+    const lay = []; for (let i = 0; i < 2; i++) { G.S.w.day += i; f.dead = false; f.hp = 1; f.onDie(G.player, 0, 0); lay.push(G.S.w.drops.filter((d) => d.id === TROPHY.bear).length); }
+    const before = St.count(TROPHY.bear); G.run(90, 1 / 30); G.Drops.gather(); const got = St.count(TROPHY.bear) - before;
+    G.noDraw = was; return { rows, made: true, n: ids.length, kinds: new Set(ids).size, lay: lay.join(), got, left: G.S.w.drops.filter((d) => d.id === TROPHY.bear).length, errs: G.errs.length };
+  });
+  t.check('each of the nine unique creatures has a thing of its own to leave, and a bear leaves its pelt every time', own.rows && own.made && own.n === 9 && own.kinds === 9 && own.lay === '1,2' && own.got === 2 && !own.left && !own.errs, JSON.stringify(own));
+
   /* the fire elemental (actors/ember.js; Session 3412): made on its jump-in and nowhere else; before one who only stands
      it lays fire on its floor and the fire burns; and when the fight is left none of that fire is anywhere, nor in the save */
   const emb = await page.evaluate(() => {
@@ -408,6 +422,57 @@ try {
     && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.stood === true && op.eyes === 'false,true,true,true' && op.gone === true
     && op.died === 'crypt,false,false,true' && op.skipped === 'vale bald fair bald false,true,12,bread2+leather_cap1,true', JSON.stringify(op));
 
+  /* Varek's first meeting, the writers' two drafts on a stage (game/feast.js, story/draft.js; Session 3431): every line and
+     every choice of both drafts is reached by somebody, and no `when` of theirs goes unread; he walks down, sits and the
+     talk waits for him; draft A's page counts your deaths where you wake; in B he stands there if you let him and not
+     if you do not; and the stage is gone when another jump begins */
+  const feast = await page.evaluate(async () => {
+    const D = await import('/src/story/draft.js'), { Talk } = await import('/src/game/quests.js'), out = { missed: [], paths: 0 }, was = G.noDraw; G.noDraw = true;
+    for (const id of ['varek-a', 'varek-b']) {
+      const d = await D.loadDraft(id), seen = new Set();
+      const go = (setup, path) => {
+        const M = D.meeting(setup), t = D.treeOf(d, M); let nid = t.root();
+        for (let step = 0; step < 40; step++) {
+          const n = t.nodes[nid], text = n[0](), opts = n[1].filter((o) => o[2]());
+          seen.add(nid + ':' + d.nodes[nid].say.findIndex((s) => D.filled(s.text, M) === text)); for (const o of opts) seen.add(nid + '>' + o[0]);
+          if (step >= path.length) return opts.length;
+          const o = opts[path[step]]; o[3](); nid = o[1]; if (!nid) return 0;
+        }
+        return 0;
+      };
+      for (const want of ['breakfast', 'home', 'debt', 'who', '']) for (const deaths of [0, 1, 7]) for (const gates of [true, false]) {
+        const todo = [[]]; while (todo.length) { const path = todo.pop(), k = go({ want, deaths, gates }, path); out.paths++; for (let i = 0; i < k; i++) todo.push([...path, i]); }
+      }
+      for (const nid in d.nodes) { d.nodes[nid].say.forEach((s, i) => { if (!seen.has(nid + ':' + i)) out.missed.push(id + ' ' + nid + ' says ' + i); }); for (const o of d.nodes[nid].opts) if (!seen.has(nid + '>' + o.label)) out.missed.push(id + ' ' + nid + ' > ' + o.label.slice(0, 30)); }
+    }
+    out.unknown = D.unknown.join('; ');
+    G.jump('bridge'); G.run(10, 1 / 30); const floors = G.Zones.vale.floors.length, e0 = G.errs.length, Fe = G.Feast, p = G.player, v = () => Fe.stage.varek;
+    const sit = async (id) => { G.jump(id); await Fe.ready; G.run(110, 1 / 30); };
+    const through = (pick = () => 0) => { for (let i = 0; i < 30 && Talk.view; i++) { Talk.pick(pick()); G.run(30, 1 / 30); } G.run(330, 1 / 30); };
+    await sit('varek-a');
+    out.open = [Fe.state.at, Talk.view && Talk.view.name, Talk.view && Talk.view.options.length, v().at, p.pose !== null, G.control].join();
+    Talk.pick(0); G.run(20, 1 / 30); out.down = [Fe.state.at, v().at, v().rig.root.visible, v().st.y > Fe.stage.top + 3, G.hud.talk.classList.contains('on')].join();
+    G.run(520, 1 / 30); out.sat = [Fe.state.at, v().at, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z).toFixed(1), Talk.view.name, G.hud.talk.classList.contains('on'), /^Good morning, Wanderer\./.test(Talk.view.text)].join();
+    through(); out.over = [Fe.state.at, v().at, Fe.state.M.got, Fe.state.M.page, document.querySelector('.feast').classList.contains('panel'), G.mouseFree].join();
+    Fe.read(Fe.state.M.deaths); out.first = Fe.state.page.text; Fe.shut();
+    Fe.wake(); G.run(90, 1 / 30); Fe.read(Fe.state.M.deaths); out.woke = [Fe.state.at, G.control, Math.hypot(p.pos.x - 15.6, p.pos.z - 550.6) < 3, Fe.stage.sheet.visible, v().rig.root.visible, Fe.state.page.text].join(); Fe.shut();
+    Fe.wake(); G.run(90, 1 / 30); Fe.read(Fe.state.M.deaths); out.again = Fe.state.page.text; Fe.shut();
+    Fe.back(); G.run(60, 1 / 30); out.back = [Fe.state.at, Math.hypot(p.pos.x - Fe.FEAST.x, p.pos.z - Fe.FEAST.z) < 2, Fe.state.M.deaths].join();
+    await sit('varek-b'); Talk.pick(0); G.run(540, 1 / 30); through();
+    Fe.wake(); G.run(90, 1 / 30); out.watched = [Fe.state.M.watch, v().at, v().rig.root.visible, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z) < 13, Fe.stage.sheet.visible].join();
+    Fe.back(); G.run(60, 1 / 30); Fe.begin({ want: '', deaths: 0, gates: false }); G.run(110, 1 / 30); Talk.pick(0); G.run(540, 1 / 30);
+    out.late = /^Wanderer\. Don’t get up\.\n\nYou had the hammer/.test(Talk.view.text);
+    through(() => Math.max(0, Talk.opts.findIndex((o) => o[1] === 'away')));
+    Fe.wake(); G.run(90, 1 / 30); out.away = [Fe.state.M.watch, Fe.state.M.late, Fe.state.M.deaths, v().rig.root.visible, Fe.stage.sheet.visible].join();
+    G.jump('bridge'); G.run(10, 1 / 30);
+    out.gone = [!!G.feast, Fe.stage.g.visible, G.Zones.vale.floors.length - floors, p.pose || null, G.cinematic, G.mouseFree, G.errs.length - e0].join();
+    G.noDraw = was; return out;
+  });
+  t.check('Varek at the feast: every line and choice of both drafts can be reached and no condition of theirs is unread; the talk waits while he walks down the air and sits; A’s page counts the deaths where you wake; B’s Varek stands there if you let him and not if you do not; and the stage goes when another jump begins',
+    feast.missed.length === 0 && feast.unknown === '' && feast.open === 'talk,,1,away,true,false' && feast.down === 'arrive,down,true,true,false' && feast.sat === 'talk,sit,1.6,Varek,true,true'
+    && feast.over === 'after,gone,yes,true,true,true' && feast.first === '7. Got breakfast. Came back anyway.' && feast.woke === 'wake,true,true,true,false,8. Got breakfast. Came back anyway.' && feast.again === '9. Got breakfast. Came back anyway.'
+    && feast.back === 'after,true,9' && feast.watched === 'true,near,true,true,true' && feast.late && feast.away === 'false,false,1,false,false' && feast.gone === 'false,false,0,,false,false,0', JSON.stringify(feast));
+
   /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
      one jump at the gap and one at the ledge; nobody stands in its rock; and the door is pushed open onto the hill */
   const cr = await page.evaluate(async () => {
@@ -518,6 +583,28 @@ try {
   });
   t.check('the packs that roam: nineteen in the vale on dry ground and none whose round crosses anything built, the west meadow’s wolves thirty metres off at rest in their jump, where the hour has them two hours on with nobody near, and the leader’s pelt on the ground when it falls',
     roam.packs === 19 && roam.bodies === 48 && roam.wet === 0 && roam.built === '' && roam.every === 0 && roam.near.every((d) => d >= 27 && d <= 34) && roam.idle && roam.moved < 1 && roam.far > 40 && roam.dead && roam.pelt && roam.errs === 0, JSON.stringify(roam));
+
+  /* the Duelists (Session 3423; actors/duelist.js): a kind met now and then. Nobody waits on the first day; a place's
+     roll for a day is the same whenever it is asked; no two of a region wait within sight on any of a thousand days; in
+     their jump one waits forty metres off on level dry ground and lets you pass; beaten, it leaves gold, a draught and
+     a piece of gear, the world remembers it by place and day, and it is not back that day but another is on a later one */
+  const duel = await page.evaluate(async () => {
+    const D = await import('/src/actors/duelist.js'), { S } = await import('/src/game/state.js'), { spawnFoes } = await import('/src/actors/foes.js'), was = G.noDraw;
+    const all = () => G.foes.filter((f) => String(f.id).startsWith('duel:')), o = { places: D.DUELS.vale.length + D.DUELS.deepwood.length, sight: 0, n: 0 };
+    for (let d = 1; d <= 1000; d++) for (const r in D.DUELS) { const w = D.DUELS[r].filter((q) => D.waits(q.id, d)); o.n += w.length; if (d === 1 && w.length) o.sight = -1; for (const a of w) for (const b of w) if (a !== b && Math.hypot(a.x - b.x, a.z - b.z) < D.DUELING.apart) o.sight++; }
+    o.same = JSON.stringify(D.duelRows('vale', 14)) === JSON.stringify(D.duelRows('vale', 14)) && JSON.stringify(D.duelRows('deepwood', 9)) === JSON.stringify(D.duelRows('deepwood', 9));
+    G.jump('duelist-road'); G.noDraw = true; G.run(60, 1 / 30);
+    const p = G.player, f = all()[0], day = S.w.day;
+    o.met = [all().length, f && f.id === 'duel:wayside:' + day, f && f.name, f && Math.round(f.dist(p)), !p.steep, f && f.ai, f && f.unique, f && f.pos.y > 0.5].join();
+    G.go(f.pos.x, f.pos.z - 38); G.run(90, 1 / 30); o.passed = f.ai;
+    f.hp = 0; f.onDie(p, 0, 0); G.run(8, 1 / 30);
+    const got = S.w.drops.filter((d) => d.k.startsWith('foe:' + f.id + ':')); o.left = [got.some((d) => d.id === 'gold'), got.some((d) => d.id === 'draught'), got.filter((d) => d.id !== 'gold' && d.id !== 'draught').length].join();
+    o.dead = S.w.dead['duel:wayside:' + day] === true; spawnFoes(); o.back = all().length;
+    S.w.day = D.duelDay('wayside', () => true, day + 1); spawnFoes(); o.later = all().some((q) => q.id === 'duel:wayside:' + S.w.day);
+    o.errs = G.errs.length; G.noDraw = was; return o;
+  });
+  t.check('the Duelists: eight places, nobody on the first day and never two in sight on a thousand, the same roll whenever it is asked; in their jump one waits forty metres off and lets you pass; beaten it leaves gold, a draught and one piece of gear, is not back that day, and another waits on a later one',
+    duel.places === 8 && duel.sight === 0 && duel.n > 1500 && duel.n < 3000 && duel.same && duel.met === '1,true,Duelist,40,true,idle,true,true' && duel.passed === 'idle' && duel.left === 'true,true,1' && duel.dead && duel.back === 0 && duel.later && duel.errs === 0, JSON.stringify(duel));
 
   /* the Deepwood's own (Session 3394): twelve, made only there; at four hours of the day nobody of them stands in water,
      on a face, inside a trunk or a rock, or within 60 m of where a traveller from the pass arrives; in their jump the
@@ -689,10 +776,12 @@ try {
     const { LOOT, gradeOf, fillChest } = await import('/src/game/loot.js'), { ITEMS } = await import('/src/game/state.js'), out = {};
     const by = (id) => G.chests.find((c) => c.def.id === id).def, worth = (d) => (d.gold || 0) + (d.loot || []).reduce((v, q) => v + ITEMS[q[0]].value * q[1], 0), said = (d) => d.gold + ' ' + d.loot.map((q) => q.join('')).sort().join();
     const ruled = G.chests.map((c) => c.def).filter((d) => d.reach !== undefined);
+    /* a lock is one step of reach (Session 3398), and the outlaws' three are locked (Session 3432; his A on #2848) */
+    const { LOCKS } = await import('/src/game/play.js'), locked = (d) => !!(d.lock || LOCKS[d.id]), eff = (d) => Math.min(3, d.reach + (locked(d) ? 1 : 0)); out.locks = ruled.filter(locked).map((d) => d.id + ':' + (d.lock || LOCKS[d.id])).sort().join();
     out.n = ruled.length; out.zones = [...new Set(G.chests.map((c) => c.zone))].sort().join();
-    out.purse = ruled.filter((d) => { const g = gradeOf(d.tier, d.reach), k = d.small ? LOOT.box : 1; return !(d.gold >= Math.floor((LOOT.lo[0] + LOOT.lo[1] * g) * k) && d.gold <= Math.ceil((LOOT.hi[0] + LOOT.hi[1] * g) * k) && d.loot.length && d.loot.every((q) => ITEMS[q[0]])); }).map((d) => d.id).join();
+    out.purse = ruled.filter((d) => { const g = gradeOf(d.tier, eff(d)), k = d.small ? LOOT.box : 1; return !(d.gold >= Math.floor((LOOT.lo[0] + LOOT.lo[1] * g) * k) && d.gold <= Math.ceil((LOOT.hi[0] + LOOT.hi[1] * g) * k) && d.loot.length && d.loot.every((q) => ITEMS[q[0]])); }).map((d) => d.id).join();
     /* a chest's fill is its own (the follow-up to Session 3396): the rule asked for the chest alone answers what it holds, whatever else has been made */
-    out.own = ruled.filter((d) => said(d) !== said(fillChest({ id: d.id, tier: d.tier, reach: d.reach, small: d.small }, false))).map((d) => d.id).join();
+    out.own = ruled.filter((d) => said(d) !== said(fillChest({ id: d.id, tier: d.tier, reach: d.reach, small: d.small }, locked(d)))).map((d) => d.id).join();
     out.road = ruled.filter((d) => d.reach === 0 && d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type))).length;
     const geared = (d) => d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type)); out.climbs = ruled.filter((d) => d.reach >= 2 && !geared(d)).length;
     out.ends = [by('crypt').tier, by('crypt').reach, by('crypt').kind, worth(by('crypt')) < 60, by('dw-mere-rock').tier, by('dw-mere-rock').reach, by('dw-mere-rock').kind === 'gilt', worth(by('dw-mere-rock')) > 3 * worth(by('crypt')), worth(by('dw-cave')) > worth(by('dw-road')), worth(by('tor')) > worth(by('crypt'))].join();
@@ -704,8 +793,8 @@ try {
     G.tap('interact'); G.run(40, 1 / 30); out.thrown = G.S.w.drops.length > 2 && !!G.S.w.taken['chest:dw-mere-rock']; G.player.pos.x += 0.01; G.run(90, 1 / 30); out.again = !G.prompt && said(by('dw-mere-rock')) === was; out.errs = G.errs.length;
     return out;
   });
-  t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
-    fills.n >= 34 && fills.climbs === 0 && fills.zones === 'crypt,deepwood,gate,vale' && fills.purse === '' && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
+  t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, a lock counting as a step of reach and the outlaws’ three chests locked, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
+    fills.n >= 34 && fills.climbs === 0 && fills.zones === 'crypt,deepwood,gate,vale' && fills.purse === '' && fills.locks === 'dw-mere-camp:2,farmstead:1,loft:2' && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
     && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 draught1 | 34 strongbox1' && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
 
   /* rising air (Session 3360; his answer of 8 Dec: a glide never climbs on its own, and lift comes from the world): one
