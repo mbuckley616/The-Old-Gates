@@ -1084,11 +1084,19 @@ try {
     /* the milestone, cold and then warm */
     G.S.c.leap = false; O.touch(B.stone); const cold = !G.S.c.glide; G.S.c.leap = true; O.touch(B.stone); out.stone = [cold, G.S.c.glide === true, p.canGlide].join();
     for (let i = 0; i < 40 && B.run.cycle; i++) G.run(60, dt); out.back = B.run.piers.every((q) => B.run.topAt(q.i, G.t) === A.top) && !B.run.cycle;
+    /* its goats (Session 3452; actors/goat.js): four on the pasture; a blow made from a crouch lands, and one killed leaves
+       its meat on the turf; run at for ten seconds they bolt, and none leaves the turf or the deck's height */
+    G.jump('old-road-top'); G.run(30, 1 / 30); const gs = G.foes.filter((f) => f.type === 'goat'), P = O.PASTURE, g = gs[1]; let held = true, ran = 0;
+    for (let k = 0; k < 6 && !g.dead; k++) { const a = g.yaw + Math.PI / 2, x = g.pos.x + Math.sin(a) * 1.5, z = g.pos.z + Math.cos(a) * 1.5; G.go(x, z, 0); p.pos.y = A.top; p.vel.set(0, 0, 0); p.sneak = true; G.cam.yaw = p.yaw = Math.atan2(-(g.pos.x - x), -(g.pos.z - z)); G.tap('attack'); G.run(50, dt); }
+    G.run(60, dt); const lying = G.S.w.drops.filter((d) => d.id === 'goat_meat').length; G.Drops.gather(); G.run(10, dt); p.sneak = false;
+    I.sim('forward', true); I.sim('sprint', true);
+    for (let i = 0; i < 600; i++) { const b = gs[0]; G.cam.yaw = p.yaw = Math.atan2(-(b.pos.x - p.pos.x), -(b.pos.z - p.pos.z)); G.run(1, dt); ran = Math.max(ran, gs.filter((f) => f.ai === 'flee').length); for (const f of gs) { const [s, v] = O.roadOf(f.pos.x, f.pos.z); if (s < P.s0 - 1.3 || s > P.s1 + 0.6 || Math.abs(v) > P.hv + 0.6 || Math.abs(f.pos.y - A.top) > 0.3) held = false; } }
+    up(); out.goats = [gs.length, g.dead, lying, G.S.c.inv.some((q) => q[0] === 'goat_meat'), ran >= 2, held].join();
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the old road: a great jump from the stump lands on it short of the pasture, the wind’s run crosses the falling slabs and a plain sprint ends in the bay unhurt, the milestone gives the glide only to one with the other two, and the slabs come back',
+  t.check('the old road: a great jump from the stump lands on it short of the pasture, the wind’s run crosses the falling slabs and a plain sprint ends in the bay unhurt, the milestone gives the glide only to one with the other two, and the slabs come back; its four goats are game: a blow lands, one killed leaves its meat, and run at they bolt and stay on the pasture (Session 3452)',
     road.shore === 'vale,true,true' && road.stump > 4 && road.leap === '58,true,true' && road.top === 'true,58,true' && road.plain === '-1,true,false,true' && road.wind === '58,false,false,true'
-    && road.fell === 13 && road.stone === 'true,true,true' && road.back && road.errs === 0, JSON.stringify(road));
+    && road.fell === 13 && road.stone === 'true,true,true' && road.back && road.goats === '4,true,1,true,true,true' && road.errs === 0, JSON.stringify(road));
 
   /* the blows made in the air (Session 3370; his note of 21 Dec 2026: "jumping + attack as well as sprint jumping +
      attack should be separate animations/attacks"): off a jump the weapon is held up and comes down as the feet do; off

@@ -107,7 +107,7 @@ const SHAPES = {
 };
 /* which of them an item is, when it is not a thing for the hand or to wear */
 const BY_ID = { keeper_coal: 'coal', troll_shard: 'shard', warm_cinder: 'cinder', light_seed: 'seed', stone_heart: 'heart', bear_pelt: 'pelt', duelist_clasp: 'clasp', mimic_tooth: 'tooth', stalker_quills: 'quills',
-  draught: 'flask', tonic: 'tonic', bread: 'loaf', venison: 'haunch', boar_meat: 'haunch', wolf_pelt: 'hide', deer_hide: 'hide', boar_tusk: 'tusk', ember: 'ember', strongbox: 'casket' };
+  draught: 'flask', tonic: 'tonic', bread: 'loaf', venison: 'haunch', boar_meat: 'haunch', wolf_pelt: 'hide', deer_hide: 'hide', goat_meat: 'haunch', goat_hide: 'hide', boar_tusk: 'tusk', ember: 'ember', strongbox: 'casket' };
 /* half the height of the taller ones, so that each hangs clear of the ground */
 const TALL = { coal: 0.14, shard: 0.2, seed: 0.13, heart: 0.14, pelt: 0.16, tooth: 0.17, quills: 0.22, clasp: 0.11 };
 const BY_TYPE = { potion: 'flask', food: 'bundle', herb: 'herb', book: 'book', charm: 'charm', quest: 'scroll', misc: 'pouch', ammo: 'pouch' };

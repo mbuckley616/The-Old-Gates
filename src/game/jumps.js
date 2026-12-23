@@ -232,8 +232,8 @@ export const JUMPS = {
      twenty metres off and three short of what it sees, so that it is looked at before it wakes; you stand with the
      ring at your back and look down the nave, so that it hangs against the dark. Armed as the bridge's
      jump-ins arm you, with the limewood shield for the first; the other two are the bow's and the staff's */
-  sentinel: { name: 'The Clearing Light', what: 'The far end of the nave, the dead and their keeper put down, the ring behind you. Twenty metres ahead hangs a thing the gate has made: a gaunt figure of bone three metres tall, a halo behind its skull, a light in its split ribs and two rings turning round it. Walk at it and it wakes. It keeps its distance and throws slow bolts, writes rings and lines on the floor that burn a second later, blinks away when you close, and sweeps a beam across one who stands still. You have Bram’s sword and a shield. Its name is a draft.', zone: 'gate',
-    say: 'Step aside from the bolts, get off the marks on the floor, and run it down when it blinks: it hangs slack where it lands.',
+  sentinel: { name: 'The Clearing Light', what: 'The far end of the nave, the dead and their keeper put down, the ring behind you. Twenty metres ahead hangs a thing the gate has made: a gaunt figure of bone three metres tall, a halo behind its skull, a light in its split ribs and two rings turning round it. Walk at it and it wakes. It keeps its distance and throws bolts aimed where you are walking to, writes rings and lines on the floor that burn a second later, blinks away when you close, and sweeps a beam across one who stands still. You have Bram’s sword and a shield. Its name is a draft.', zone: 'gate',
+    say: 'Turn back or guard when it throws, get off the marks on the floor, and run it down when it blinks: it hangs slack where it lands.',
     at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('round_shield'); } },
   /* the mimic (Session 3411; actors/mimic.js): a cellar put up for this jump alone, off to one side of the gate's
      zone, with three bound chests ten metres ahead. Two are honest and one is the mimic, and which is rolled again

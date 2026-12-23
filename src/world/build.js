@@ -2022,7 +2022,7 @@ export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
   village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); buildHollow(g, out); falls(g); rockfall(g); for (const t of TORS) tor(g, t); buildAqueduct(g, out); pass(g); tall(g); out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); out.stack = buildStack(g, Z, Land); /* the sea stack the rising air takes you to (world/updraft.js; Session 3395); its chest is added last, below */ buildWreck(g, out); out.boats = buildHamlet(g, house); out.chests.push(...buildHarbour(g)); buildFarmstead(g, out);   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
   out.stones = buildStones(g); out.chests.push(out.stones.chest);   /* the sinking stones on An Dearg, and the chest on their crag (world/stones.js; Session 3390) */
-  out.oldroad = buildOldRoad(g, out);   /* the old road that hangs over the bay's mouth, its falling slabs, its goats and the glide's stone (world/oldroad.js; Session 3421) */
+  out.oldroad = buildOldRoad(g, out);   /* the old road that hangs over the bay's mouth, its falling slabs and the glide's stone; its goats are actors/goat.js (world/oldroad.js; Session 3421) */
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');
