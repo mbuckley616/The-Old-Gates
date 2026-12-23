@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The opening: no chime as the weapons appear, and longer on black with the waking line (local, 2026-12-23, in chat)
+His notes after playing the rebuilt opening (Session 3368).
+**Michael:** "Remove the chime that plays when the weapons and pedestals appear. Also, there was not enough time to read
+the line of 'stone on your back...' etc. after stepping off the glass ledge. We need more time with the black screen
+before the waking animation plays."
+Built in Session 3372: the four rise without a sound; the line stands seven seconds on black where it stood four, and
+a key held from the step off the glass no longer takes it down.
+
 ### The tall tower teaches the big jump (systems, 2026-12-22, on the control room)
 Asked (DECISION #2816), from his own note on #2808: should the tower be where you get the big jump, instead of the
 glide? A, keep the order, the tower gives the glide and the big jump stays switched off near it; B, the tower teaches
