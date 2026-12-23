@@ -258,6 +258,11 @@ export const JUMPS = {
   /* one of the Deepwood's three standing things (Session 3402; world/woodcamps.js): thirty metres south-west of the outlaws' lookout */
   'wood-camp': { name: 'Outlaws on a rock in the Deepwood', what: 'The upland of the Deepwood on a clear morning, east of the road. Thirty metres ahead an archer stands on a rock, two outlaws at its foot by their fire and a lean-to: he sees further than they do, and shoots from up there until you are close. The Deepwood has four times the packs and bands it had, and three places that are kept: this rock, a boars’ wallow by the brook, and a wolves’ den in the north-west wood.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.lookout.x - 21, CAMPS.lookout.z + 21.5, CAMPS.lookout.x, CAMPS.lookout.z), setup() { blooded(); } },
+  /* the other two (Session 3416): south-east of the wallow, and south of the den, whose mouth faces south */
+  'wood-wallow': { name: 'A boars’ wallow in the Deepwood', what: 'The farmland of the Deepwood on a clear morning, by the brook below the scarp falls. Twenty-five metres ahead three boars root in a mud-hole: dark pans of mud with water standing in them, rushes round it, a fallen trunk. They have not seen you. A boar puts its head down and runs straight: go to the side.', hour: 8.1, zone: 'deepwood',
+    at: facing(CAMPS.wallow.x + 18, CAMPS.wallow.z + 17.5, CAMPS.wallow.x, CAMPS.wallow.z), setup() { blooded(); } },
+  'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Thirty metres ahead a bank of piled rock with a black mouth under it, bones on the trodden earth, and three wolves that keep it: two grey and a big dark one, who carries the most. They have not seen you.', hour: 8.1, zone: 'deepwood',
+    at: facing(CAMPS.den.x - 1, CAMPS.den.z + 30, CAMPS.den.x, CAMPS.den.z - 3), setup() { blooded(); } },
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
      morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
      the way up wants neither */
