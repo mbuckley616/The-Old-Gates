@@ -10,6 +10,7 @@ import { buildHarbour } from './harbour.js';
 import { buildWreck } from './wreck.js';
 import { buildShrine } from './shrine.js';
 import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot, TALL, tallRoute, tallAt } from './layout.js';
+import { buildCryptClimb } from './cryptclimb.js';
 import { rng, fbm } from '../core/util.js';
 import { lambert } from '../render/shared.js';
 import { stones as passStones } from './pass.js';
@@ -2001,6 +2002,7 @@ export function buildVale(scene) {
     out.herbs.push({ id: 'mw' + n, x, z, y }); n++;
   }
   out.chests.push({ id: 'crypt', x: 10.5, z: 557.5, yaw: -0.6, loot: [['draught', 1]], gold: 8 });
+  out.chests.push(...buildCryptClimb(g).chests);   /* the broken walk on the hill's east brow (world/cryptclimb.js; Session 3392) */
   out.chests.push({ id: 'falls', x: -128, z: -425.7, yaw: Math.PI, loot: [['wolf_charm', 1], ['draught', 2]], gold: 60 });
   return out;
 }
