@@ -12,6 +12,7 @@ import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
 import { WRECK } from '../world/wreck.js';
+import { MERE } from '../world/mere.js';
 import { findDay } from '../render/weather.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -120,6 +121,15 @@ export const JUMPS = {
       upTo('out_of_dark', 10);
       LOOT_ROWS.forEach((row, r) => row.forEach(([id, n], i) => { const x = PLACES.spawn.x + (i - (row.length - 1) / 2) * 2.3, z = PLACES.spawn.z - 6 - r * 3.2; drop({ k: 'jump:' + r + ':' + i, id, n, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
     } },
+  /* what a chest holds follows the tier of its place and how hard it is to reach (game/loot.js; Session 3396): the rule's
+     two ends. No two chests of its ends stand near each other (the lowest is beside the vale's first road, the highest
+     the game has is on the stack in the Deepwood's broad water), so the first names the second */
+  'loot-tiers': { name: 'Loot by tier: the least chest', what: 'The plain chest by the crypt door, two steps ahead: the vale’s safest ground, beside its first road, so it holds the least a chest can (a few coins and a flask or two). Open it, then open the jump-in loot-tiers-top for the best chest the game has.', hour: 9,
+    say: 'The least a chest holds. The best is the jump-in loot-tiers-top.',
+    at: facing(11.5, 556.0, 10.5, 557.5), setup() { upTo('out_of_dark', 10); } },
+  'loot-tiers-top': { name: 'Loot by tier: the best chest', what: 'On top of the rock in the Deepwood’s broad water, which only the great jump or a glide reaches, in the more dangerous second region: the chest two steps ahead holds the most a chest can today (a heavy purse, a piece of steel or the Crown’s gear, and supplies). The least is the jump-in loot-tiers.', hour: 9, zone: 'deepwood',
+    say: 'The best a chest holds today. Glide off the rock to leave.',
+    at: facing(MERE.rock.x + 0.6, MERE.rock.z - 3.1, MERE.rock.x + 0.6, MERE.rock.z - 1.2), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */
   'crypt-bow': { name: 'The crypt door, a bow laid on you', what: 'A new character as the sheet makes one with the bow: the worn bow in the hand, twenty arrows, and Bow among the majors in Blade’s place. Bram’s hunting bow is the better one, and is his to sell.', hour: 6.4,
     make: { laid: 'bow', majors: majorsFor('bow') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },

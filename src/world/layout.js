@@ -184,17 +184,17 @@ export function denLine() {
    climb), `mirror` winds it the other way, and `yaw` turns it. On a slope the tops are measured from the ground at the
    first stack's foot (`foot`), not the centre's, so the first pull is a pull; each yaw is the one, of those tried, that
    leaves every later stack farthest over the ground beneath it, so none is taken from the grass. [x, z (local: + east, + south), half width, half depth,
-   top over the centre's ground]. Where they stand, how tall and what their chests hold are first guesses */
+   top over the centre's ground]. Where they stand and how tall are first guesses; what their chests hold is the rule’s (game/loot.js) */
 export const TOR_SHAPE = {
   stacks: [[0, -4.4, 1.8, 1.5, 1.7], [3.3, -3.1, 1.6, 1.6, 3.4], [4.2, 0.2, 1.5, 1.8, 5.1], [3.2, 3.4, 1.7, 1.5, 6.8], [-0.2, 4.5, 1.8, 1.5, 8.4]],
   core: [-0.4, 0, 3.1, 3.3, 9.8], step: 1.7,
 };
 export const TORS = [
-  { id: 'tor', x: -10, z: 603, yaw: 0.35, skip: 0, seed: 97, loot: [['tonic', 1], ['draught', 1]], gold: 30 },
-  { id: 'tor-knoll', x: 88, z: 104, yaw: 6.2, skip: 2, mirror: true, foot: true, seed: 211, loot: [['draught', 1]], gold: 18 },
-  { id: 'tor-rise', x: 8, z: -64, yaw: 1.6, skip: 1, foot: true, seed: 307, loot: [['tonic', 1], ['arrows', 1]], gold: 24 },
-  { id: 'tor-east', x: 344, z: 0, yaw: 2.4, skip: 1, foot: true, seed: 401, loot: [['draught', 1]], gold: 20 },
-  { id: 'tor-river', x: -128, z: -272, yaw: 1.8, skip: 2, mirror: true, foot: true, seed: 503, loot: [['tonic', 1]], gold: 15 },
+  { id: 'tor', x: -10, z: 603, yaw: 0.35, skip: 0, seed: 97 },
+  { id: 'tor-knoll', x: 88, z: 104, yaw: 6.2, skip: 2, mirror: true, foot: true, seed: 211 },
+  { id: 'tor-rise', x: 8, z: -64, yaw: 1.6, skip: 1, foot: true, seed: 307 },
+  { id: 'tor-east', x: 344, z: 0, yaw: 2.4, skip: 1, foot: true, seed: 401 },
+  { id: 'tor-river', x: -128, z: -272, yaw: 1.8, skip: 2, mirror: true, foot: true, seed: 503 },
 ];
 /* a tor's stacks and core in its own frame, with `skip` and `mirror` taken; a point of that frame in the world; and the
    foot of its first stack, outside it, with the stack's middle to face */
@@ -250,7 +250,7 @@ export const TALL = { id: 'tall', x: 716, z: 130, ap: 7, deep: 2.0, top: 88.5, c
    top. By night two Wraiths keep its foot (`haunt`: where, in its frame; `night`: from which hour to which), and by day
    nobody does (world/shrine.js). Its frame is a tor's: + x east, + z south, turned by `yaw`. Every number a first guess */
 export const SHRINE = { id: 'shrine', x: 622, z: -408, yaw: 0.3, rise: 1.75, tiers: [[12, 10.8], [10, 9], [8, 7.2], [6, 5.4]], ring: [4.9, 4.35, 9],
-  loot: [['ash_charm', 1], ['tonic', 1], ['draught', 1]], gold: 36, haunt: [[-5.5, 18], [6, 20.5]], night: [21, 5] };
+  reach: 2, haunt: [[-5.5, 18], [6, 20.5]], night: [21, 5] };
 export function shrineAt(lx, lz) { const c = Math.cos(SHRINE.yaw), s = Math.sin(SHRINE.yaw); return [SHRINE.x + lx * c + lz * s, SHRINE.z - lx * s + lz * c]; }
 /* the climb, a piece to each face from the ground to the roof: `k` the face, `kind`, `ys` and `ye` its height at the
    corner it is come onto from and the one it leaves by (over the ground at the middle). S, a flight of five steps; L, a

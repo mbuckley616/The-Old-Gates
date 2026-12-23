@@ -5,7 +5,7 @@
 // broken off above the top (the platform at its head), and a box up there is reached by the great jump or the glide
 // alone: nothing climbs the mast. Everything here is in the hull's own frame (x across, y up from the keel, z along,
 // the bow at -z, as a boat's is in world/hamlet.js) and turned into the world by `at`: turned by `yaw` as a body is,
-// then pitched bow up and heeled. Where it lies, its size and what its chests hold are first guesses.
+// then pitched bow up and heeled. Where it lies and its size are first guesses; what its chests hold is the rule’s (game/loot.js).
 import { Mesher, SURF } from './kit.js';
 import { Zones } from './collide.js';
 import { rng } from '../core/util.js';
@@ -19,8 +19,8 @@ export const WRECK = {
   ramp: 3.6,                                               /* how far the broken deck runs on astern, under the water */
   /* the bank to see it from (the jump-in `wreck`): level grass on the bay's north shore */
   bank: { x: 354, z: 265 },
-  chest: { id: 'wreck', loot: [['hide_gauntlets', 1], ['draught', 2]], gold: 60 },
-  box: { id: 'wreck-top', small: true, loot: [['kettle_hat', 1]], gold: 25 },
+  chest: { id: 'wreck', reach: 1 },
+  box: { id: 'wreck-top', small: true, reach: 3 },
 };
 const W = WRECK, Z = Zones.vale, HL = W.len / 2, HB = W.beam / 2, D = W.depth;
 const ch = Math.cos(W.heel), sh = Math.sin(W.heel), cp = Math.cos(W.pitch), sp = Math.sin(W.pitch), cy = Math.cos(W.yaw), sy = Math.sin(W.yaw);
@@ -272,8 +272,8 @@ export function buildWreck(g, out) {
   }
   /* the chest in the hold, forward, its front to the stair; and the box at the masthead, in a corner of the top */
   { const [x, y, z] = bed(M, -0.45, H.z0 + 0.75, D - H.deep, 0.62); Z.floor(x, z, 0.6, 0.6, W.yaw, y);
-    out.chests.push({ ...W.chest, loot: W.chest.loot.map((q) => [...q]), x, z, yaw: W.yaw + Math.PI }); }
+    out.chests.push({ ...W.chest, x, z, yaw: W.yaw + Math.PI }); }
   { const m = W.mast, [x, y, z] = bed(M, 0.78, m.z - 0.78, D + m.top, 0.4);
-    out.chests.push({ ...W.box, loot: W.box.loot.map((q) => [...q]), x, z, yaw: W.yaw + Math.PI * 0.75, up: y - Z.groundAt(x, z, 1e9) }); }
+    out.chests.push({ ...W.box, x, z, yaw: W.yaw + Math.PI * 0.75, up: y - Z.groundAt(x, z, 1e9) }); }
   g.add(M.mesh('wreck'));
 }
