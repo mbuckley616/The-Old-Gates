@@ -552,6 +552,7 @@ try {
     'ledge:bound',
     'loft:gilt',
     'mast:gilt',
+    'mill:bound',
     'nave:gilt',
     'netshed:plain',
     'roof:bound',

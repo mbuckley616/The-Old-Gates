@@ -28,6 +28,7 @@ import { CRYPT } from '../world/crypt.js';
 import { aqueductAt } from '../world/aqueduct.js';
 import { FARMSTEAD, farmAt } from '../world/farmstead.js';
 import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
+import { MILL, millRound } from '../world/mill.js';   /* the old windmill (Session 3440), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
@@ -336,6 +337,12 @@ export const JUMPS = {
   /* the hermit's garden (Session 3417; world/hermitage.js): on the grass north of its gate, where the way comes down from the crypt hill, the garden ahead */
   hermit: { name: 'The hermit’s garden', what: 'A new place in the glen behind the crypt hill, between the two crags of the southern hills: a walled garden someone kept alone, long gone wild. A gate gap ahead, a breach in the west wall, four beds of moonwort to pick, a well, bee skeps, and in the far corner a roofless stone cell with a chest against its back wall. Nothing guards it yet.', hour: 10,
     at: facing(...hermitAt(HERMITAGE.from.x, HERMITAGE.from.z), ...hermitAt(HERMITAGE.gateX, 0)), setup() { seasoned(); } },
+  /* the old windmill (Session 3440; world/mill.js): in the grass off the foot of the sail that fell against the tower, the sail and the tower ahead */
+  mill: { name: 'The old windmill', what: 'A new place on the wooded brow over the walled pasture south-west of the village: a stone windmill long abandoned, its cap blown down into the grass. One sail fell against the tower and lies with its head on the timber gallery round it. Walk up the sail, jump where the gallery has fallen away, and go in at the gallery door to the millstones and the miller’s chest.', hour: 10,
+    at: facing(...millRound(MILL.from.a, MILL.from.d), MILL.x, MILL.z), setup() { seasoned(); } },
+  /* and on its stone floor, inside the gallery door, the chest ahead */
+  'mill-floor': { name: 'The windmill’s stone floor', what: 'Inside the old windmill, four metres up on the stone floor where the millstones stand, just in from the gallery door. The miller’s chest is against the back wall. Out of the door and off the gallery is a drop to the grass.', hour: 10,
+    at: facing(...millRound(0, 1.9), ...millRound(180, 2)), setup() { seasoned(); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
      jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
   gargoyle: { name: 'A gargoyle', what: 'A ruined court on a hilltop: six gods on plinths in a row ahead, three each side of a seventh plinth that is bare, and a carved grotesque on the gate behind them. Walk at the gods, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
