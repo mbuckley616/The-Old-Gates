@@ -628,7 +628,7 @@ try {
     cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind === 'bound' && cave.held && cave.shelf && cave.dive === 'true,0,43.75,true' && cave.errs === 0, JSON.stringify(cave));
 
   /* Droichead's bridge and the climb to the shelf behind the fall (Session 3393; world/droichead.js, world/climb.js),
-     by the game's own inputs: the bridge walked dry from bank to bank over its hump and waded under; the climb's first
+     by the game's own inputs: the bridge walked dry from bank to bank and jumped off; the climb's first
      two pulls, its gap cleared at a sprint and missed at a run, and its last ledges walked onto the shelf */
   const d93 = await page.evaluate(async () => {
     const p = G.player, dt = 1 / 60, was = G.noDraw; G.noDraw = true; const out = {};
@@ -637,8 +637,13 @@ try {
     const { bridgeAt } = await import('/src/world/droichead.js');
     G.jump('droichead'); G.run(30, dt); const b = bridgeAt(), mid = b.at(0, 0), far = b.at(b.hl + 5, 0), arch = b.at(b.mid, 0);
     out.stand = G.zone + ':' + (p.grounded && !p.steep);
-    to(mid[0], mid[1]); out.deck = +(p.pos.y - b.level).toFixed(1); to(far[0], far[1]); out.over = Math.hypot(far[0] - p.pos.x, far[1] - p.pos.z) < 0.6 && p.wet === 0 && p.hp === p.hpMax;
-    G.go(arch[0], arch[1], 0); G.run(30, dt); out.under = p.grounded && p.pos.y < b.level - 0.5; G.tap('jump'); let top = 0; for (let k = 0; k < 60; k++) { G.run(1, dt); top = Math.max(top, p.pos.y); } out.roofed = top < b.top(b.mid) - 1;
+    /* built again in Session 3425: 128 m and level, eleven metres over water too deep to wade. Walked to its middle, where the
+       parapet holds a walker and a jump clears it into the river, unhurt and afloat; and walked from end to end */
+    to(mid[0], mid[1], 2400); out.deck = +(p.pos.y - b.level).toFixed(1);
+    { const side = b.at(0, 14), off = () => { const dx = p.pos.x - b.x, dz = p.pos.z - b.z; return -dx * b.az + dz * b.ax; }; to(side[0], side[1], 150); out.held = off() < 3.2 && p.grounded;
+      G.hold('forward', true); for (let k = 0; k < 500 && !p.afloat; k++) { face(side[0], side[1]); if (k % 25 === 0 && p.grounded) G.tap('jump'); G.run(1, dt); } G.hold('forward', false); G.run(30, dt); out.under = p.afloat && off() > 3.5 && p.hp === p.hpMax; }
+    let wide = 0; for (let lx = -b.hl; lx <= b.hl; lx += 1) { const q = b.at(lx, 20); if (G.Land.heightAt(q[0], q[1]) < b.level - 1.3) wide++; } out.roofed = wide;
+    G.jump('droichead'); G.run(30, dt); to(far[0], far[1], 4000); out.over = Math.hypot(far[0] - p.pos.x, far[1] - p.pos.z) < 0.6 && p.wet === 0 && p.hp === p.hpMax;
     G.jump('shelf-climb'); G.run(30, dt); out.foot = G.zone + ':' + (p.grounded && !p.steep && p.wet < 0.05) + ':' + (!G.S.c.leap && !G.S.c.glide && !G.S.c.swift);
     const Z = G.Zones.deepwood, i0 = Z.floors.findIndex((f) => Math.abs(f.y - 46.4) < 0.01 && Math.abs(f.x - 261.3) < 1), F = (i) => Z.floors[i0 + i];
     const ends = (f) => { const c = [f.x + (250 - f.x) * 0.01, f.z + (-18 - f.z) * 0.01]; return [[c[0] - f.c * f.hx, c[1] + f.s * f.hx], [c[0] + f.c * f.hx, c[1] - f.s * f.hx]]; }, d2 = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]), mix = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k];
@@ -662,8 +667,8 @@ try {
       out.shelf = (Math.abs(p.pos.y - 75) < 0.3) + ':' + !!(G.prompt && G.prompt.type === 'chest' && G.prompt.c.def.id === 'dw-falls'); }
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('Droichead’s bridge is walked over dry, five metres over An Dearg at its middle, and waded under with its arch for a roof; the climb’s foot is level and dry with no power on, its first two ledges are taken by their edges, its gap is cleared at a sprint and a run at it lands unhurt on the pass below, and its last ledges are walked along the back wall onto the shelf and its chest',
-    d93.stand === 'deepwood:true' && d93.deck > 4.6 && d93.deck < 5.4 && d93.over && d93.under && d93.roofed && d93.foot === 'deepwood:true:true' && d93.low === '3.4:2' && d93.gap > 4.5 && d93.gap < 4.9
+  t.check('Droichead’s bridge is walked over dry from end to end, eleven metres over An Dearg at its middle, where its parapet holds a walker and a jump over it is a fall into the river that costs nothing; beside it the river is over a swimmer’s depth for seventy metres and more; the climb’s foot is level and dry with no power on, its first two ledges are taken by their edges, its gap is cleared at a sprint and a run at it lands unhurt on the pass below, and its last ledges are walked along the back wall onto the shelf and its chest',
+    d93.stand === 'deepwood:true' && d93.deck > 11.4 && d93.deck < 11.9 && d93.held && d93.over && d93.under && d93.roofed >= 70 && d93.foot === 'deepwood:true:true' && d93.low === '3.4:2' && d93.gap > 4.5 && d93.gap < 4.9
     && d93.sprint === 'over' && d93.run === 'caught below' && d93.step === 0.25 && d93.shelf === 'true:true' && d93.errs === 0, JSON.stringify(d93));
 
   /* the broad water (Session 3386; world/mere.js): An Dearg ninety metres across, swum; a stack in it that nothing swims

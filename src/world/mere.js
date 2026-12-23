@@ -10,6 +10,7 @@
 import { smooth, fbm, rng } from '../core/util.js';
 import { heightAt } from './land.js';
 import { SURF } from './kit.js';
+import { reachAt } from './droichead.js';
 
 export const MERE = {
   /* along the river, by x: where it begins to widen, is full, begins to close and is the river again */
@@ -23,7 +24,8 @@ export const MERE = {
   name: 'The Broad Water',
 };
 /* 0..1, how much of the broad water there is at x; and half the water's width where it is full, its shore wandering */
-export const mereAt = (x) => smooth(MERE.from, MERE.full, x) * smooth(MERE.to, MERE.ebb, x);
+/* and east of it, the reach the bridge of Droichead spans: as broad, as deep, to be swum (world/droichead.js; Session 3425) */
+export const mereAt = (x) => Math.max(smooth(MERE.from, MERE.full, x) * smooth(MERE.to, MERE.ebb, x), reachAt(x));
 export const mereHalf = (x, z) => MERE.half * (1 + fbm(x * 0.011, z * 0.011, 2, 253) * MERE.wander);
 /* how much of the north bank's shelf there is at x */
 export const shelfAt = (x) => smooth(MERE.shelf.half + MERE.shelf.ramp, MERE.shelf.half, Math.abs(x - MERE.shelf.x));
