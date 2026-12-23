@@ -1,0 +1,222 @@
+// Is what is drawn what is solid? (Session 3427; his notes of 23 Dec 2026 on the rock off the jetty and the rocks in the
+// broad water: "you can phase through the rock", "do not appear to have any collision / have odd collision".)
+//
+//   node tools/solid.mjs                   every thing in THINGS
+//   node tools/solid.mjs skerry mere       those
+//   node tools/solid.mjs skerry --maps     and a map of each level, to read where
+//   node tools/solid.mjs --at=vale,411,336,12   a place given outright: zone (or a jump-in's id), x, z, radius
+//
+// For a thing given by its place and size, a body of the player's own size is tried against it four ways, and each is
+// compared with what is drawn there (the triangles of everything built within its ring, and the land):
+//   the scan   a body stood at every half metre of the ring, at every level: is its middle inside something drawn that
+//              does not stop it (THROUGH), or stopped where nothing is drawn (UNSEEN)?
+//   the walks  a body carried at it from eight sides at three heights, by the game's own step (Actor.physics): how far
+//              into what is drawn it got, or how far short of it it was stopped
+//   the drops  a body let fall onto it on a grid: does it come to rest on air (AIR), inside what is drawn (SUNK), or
+//              thrown aside from where it came down (SHOVED: a top that is solid and has no footing)?
+//   the swims  a body swum at it from sixteen sides, where there is water: the same two measures as the walks
+// The scan asks every place, reachable or not: inside a mound whose skin is a floor it reports THROUGH where no body can
+// come, and a solid's last hand over a floor as UNSEEN. The walks, the swims and the drops are bodies that got there.
+// It is a tool, not a suite: it finds, and a person reads what it found. A thin thing (a rope, a tuft, a pennant) is
+// drawn and not solid by intent, and a floor's edge is square where its rock is not, so small numbers are noise: the
+// worst of each kind is listed with where it is, and the maps show the shape of it.
+import { open } from '../tests/lib/kit.mjs';
+
+/* the things: a jump-in that loads the region, then the place (a module's export, x and z, or `fwd` metres ahead of
+   where the jump-in stands you), and the ring's radius */
+export const THINGS = {
+  skerry: { jump: 'skerry', mod: 'world/harbour.js', key: 'SKERRY', r: 15 },
+  mere: { jump: 'mere', mod: 'world/mere.js', key: 'MERE.rock', r: 12 },
+  shrine: { jump: 'shrine', mod: 'world/layout.js', key: 'SHRINE', r: 16 },
+  wreck: { jump: 'wreck', mod: 'world/wreck.js', key: 'WRECK', r: 22 },
+  aqueduct: { jump: 'aqueduct', mod: 'world/aqueduct.js', key: 'AQUEDUCT', r: 30 },
+  barrow: { jump: 'barrow', mod: 'world/layout.js', key: 'BARROW', r: 16 },
+  hollow: { jump: 'hollow', mod: 'world/hollow.js', key: 'HOLLOW', r: 18 },
+  'crypt-climb': { jump: 'crypt-climb', mod: 'world/layout.js', key: 'CLIMB', r: 16 },
+  stack: { jump: 'updraft-vale', mod: 'world/updraft.js', key: 'STACK', r: 22, top: 8 },
+  'stack-foot': { jump: 'updraft-vale', mod: 'world/updraft.js', key: 'STACK', r: 24, cap: 5 },
+  spur: { jump: 'updraft-wood', mod: 'world/updraft.js', key: 'SPUR', r: 16 },
+  crag: { jump: 'updraft-wood', mod: 'world/updraft.js', key: 'CRAG', r: 15 },
+  stones: { jump: 'stones', fwd: 14, r: 16 },
+  'stones-crag': { jump: 'stones', mod: 'world/stones.js', key: 'LINE.crag', r: 12 },
+  'shelf-climb': { jump: 'shelf-climb', fwd: 8, r: 18 },
+  lookout: { jump: 'lookout', mod: 'world/lookout.js', key: 'LOOKOUT', r: 14 },
+  'wood-camp': { jump: 'wood-camp', mod: 'world/woodcamps.js', key: 'CAMPS.lookout', r: 14 },
+  'wood-wallow': { jump: 'wood-wallow', mod: 'world/woodcamps.js', key: 'CAMPS.wallow', r: 12 },
+  'wood-den': { jump: 'wood-den', mod: 'world/woodcamps.js', key: 'CAMPS.den', r: 14 },
+  hermit: { jump: 'hermit', mod: 'world/hermitage.js', key: 'HERMITAGE', r: 18 },
+};
+
+/* in the page: everything about one thing. `T`: { jump, mod, key, x, z, r, top, maps } */
+async function probe(T) {
+  const { Actor } = await import('./src/actors/actor.js'), Land = G.Land, out = { notes: [] };
+  G.noDraw = true; if (G.hud) G.hud.drawMini = () => {};
+  if (T.jump) { if (!G.jump(T.jump)) return { err: 'no jump-in called ' + T.jump }; G.run(40, 1 / 30); }
+  let cx = T.x, cz = T.z;
+  if (T.fwd) { const q = G.player; cx = q.pos.x - Math.sin(q.yaw) * T.fwd; cz = q.pos.z - Math.cos(q.yaw) * T.fwd; }   /* so far ahead of where the jump-in stands you */
+  if (T.mod) { const m = await import('./src/' + T.mod); let o = m; for (const k of T.key.split('.')) o = o && o[k]; if (!o) return { err: T.mod + ' has no ' + T.key }; cx = o.x + (T.dx || 0); cz = o.z + (T.dz || 0); }
+  const zone = G.Zones[G.zone], R = T.r, pl = G.player, rad = pl.radius, tall = pl.height, land = (x, z) => zone.ground(x, z), water = zone.open ? Land.waterAt(cx, cz) : -1e9;
+  out.zone = G.zone; out.at = [cx, cz].map((v) => +v.toFixed(1)); out.water = +water.toFixed(2);
+  /* move everyone off, so that no body pushes the probe's */
+  for (const f of G.foes || []) if (Math.hypot(f.pos.x - cx, f.pos.z - cz) < R + 30) { f.dead = true; f.pos.x += 500; }
+  pl.pos.set(cx + R + 40, 0, cz); pl.pos.y = zone.groundAt(pl.pos.x, pl.pos.z, 1e9);
+
+  /* what is drawn: the triangles of every mesh that is shown and built (not the land, the water, what grows or what
+     lives), in the world's frame, that touch the ring */
+  const SKIP = /terrain|grass|flora|rivers|water|sky|rain|falls|glint|dipper|hares|fish|birds|cloud|chest|lid|door|window|^lift|^updraft|^fx|^drop|player|^rig|cape/i;
+  const tris = [], names = {}, v = new THREE.Vector3(), box = new THREE.Box3();
+  G.scene.updateMatrixWorld(true);
+  G.scene.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || SKIP.test(o.name) || !o.geometry.attributes.position) return;
+    for (let q = o; q; q = q.parent) if (!q.visible || SKIP.test(q.name)) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    if (box.max.x < cx - R || box.min.x > cx + R || box.max.z < cz - R || box.min.z > cz + R) return;
+    const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count; let got = 0;
+    for (let i = 0; i < n; i += 3) {
+      const t = [];
+      for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P, I ? I.getX(i + k) : i + k).applyMatrix4(o.matrixWorld); t.push(v.x, v.y, v.z); }
+      if (Math.max(t[0], t[3], t[6]) < cx - R - 1 || Math.min(t[0], t[3], t[6]) > cx + R + 1 || Math.max(t[2], t[5], t[8]) < cz - R - 1 || Math.min(t[2], t[5], t[8]) > cz + R + 1) continue;
+      if (Math.max(t[0], t[3], t[6]) - Math.min(t[0], t[3], t[6]) > 150 || Math.max(t[2], t[5], t[8]) - Math.min(t[2], t[5], t[8]) > 150) continue;   /* a sheet of sea or sky */
+      const ux = t[3] - t[0], uy = t[4] - t[1], uz = t[5] - t[2], wx = t[6] - t[0], wy = t[7] - t[1], wz = t[8] - t[2];
+      t.push(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx); tris.push(t); got++;
+    }
+    if (got) names[o.name || '?'] = (names[o.name || '?'] || 0) + got;
+  });
+  out.drawn = names;
+  const cells = new Map(), key = (i, j) => i + ',' + j;
+  tris.forEach((t, n) => { for (let i = Math.floor(Math.max(cx - R - 1, Math.min(t[0], t[3], t[6]))); i <= Math.floor(Math.min(cx + R + 1, Math.max(t[0], t[3], t[6]))); i++) for (let j = Math.floor(Math.max(cz - R - 1, Math.min(t[2], t[5], t[8]))); j <= Math.floor(Math.min(cz + R + 1, Math.max(t[2], t[5], t[8]))); j++) { const k = key(i, j); let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push(n); } });
+  /* a ray against one triangle: how far along, or Infinity */
+  const hit = (t, ox, oy, oz, dx, dy, dz) => {
+    const e1x = t[3] - t[0], e1y = t[4] - t[1], e1z = t[5] - t[2], e2x = t[6] - t[0], e2y = t[7] - t[1], e2z = t[8] - t[2];
+    const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-9) return Infinity;
+    const inv = 1 / det, tx = ox - t[0], ty = oy - t[1], tz = oz - t[2], u = (tx * px + ty * py + tz * pz) * inv; if (u < -1e-6 || u > 1 + 1e-6) return Infinity;
+    const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (dx * qx + dy * qy + dz * qz) * inv; if (w < -1e-6 || u + w > 1 + 1e-6) return Infinity;
+    const d = (e2x * qx + e2y * qy + e2z * qz) * inv; return d > 1e-5 ? d : Infinity;
+  };
+  /* the nearest drawn thing straight up or straight down from a point: how far, and whether its face looks at the point */
+  const vert = (x, y, z, dir) => { let best = Infinity, facing = false; const a = cells.get(key(Math.floor(x), Math.floor(z))); if (a) for (const n of a) { const t = tris[n], d = hit(t, x, y, z, 0, dir, 0); if (d < best) { best = d; facing = t[10] * dir < 0; } } return { d: best, facing }; };
+  /* inside what is drawn: under the land, or with the back of a face over it (the underside of a top) */
+  const inside = (x, y, z) => { if (y < land(x, z) - 0.02) return true; const u = vert(x, y, z, 1); return u.d < Infinity && !u.facing; };
+  const deep = (x, y, z, m = 0.25) => inside(x, y, z) && inside(x + m, y, z) && inside(x - m, y, z) && inside(x, y, z + m) && inside(x, y, z - m);
+  const near = (x, y, z, m = 0.35) => inside(x, y, z) || inside(x + m, y, z) || inside(x - m, y, z) || inside(x, y, z + m) || inside(x, y, z - m);
+  const topAt = (x, z, from = 1e4) => { const d = vert(x, from, z, -1); return Math.max(land(x, z), d.d < Infinity ? from - d.d : -1e9); };
+  /* the nearest drawn thing along a level line from a point, by every triangle */
+  const ahead = (x, y, z, dx, dz, max) => { let best = max; for (const t of tris) { const d = hit(t, x, y, z, dx, 0, dz); if (d < best) best = d; } for (let d = 0; d < best; d += 0.1) if (land(x + dx * d, z + dz * d) > y) { best = d; break; } return best; };
+  /* what is solid to a body's middle there, feet at y: the rule of Zone.resolve, asked of the point */
+  const solid = (x, z, feet) => {
+    if (land(x, z) > feet + 0.6) return 'land';
+    const a = zone.grid.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)); if (a) for (const it of a) {
+      if (it.dead || it.cam || it.y1 < feet + 0.35 || it.y0 > feet + tall) continue;
+      const dx = x - it.x, dz = z - it.z;
+      if (it.t === 2) { let d = -1e9; for (const q of it.e) d = Math.max(d, (x - q[0]) * q[2] + (z - q[1]) * q[3]); if (d < 0) return 'prism'; }
+      else if (it.t === 0) { if (dx * dx + dz * dz < it.r * it.r) return 'circle'; } else if (Math.abs(dx * it.c - dz * it.s) < it.hx && Math.abs(dx * it.s + dz * it.c) < it.hz) return 'box';
+    }
+    const g = zone.groundAt(x, z, feet); if (g > feet + 0.02) return 'floor';   /* a floor within a step over the feet: one is stood up onto it */
+    return null;
+  };
+
+  /* how high it stands: the highest thing drawn in the ring */
+  let yTop = -1e9, yBot = 1e9;
+  for (let x = cx - R; x <= cx + R; x += 0.5) for (let z = cz - R; z <= cz + R; z += 0.5) { if (Math.hypot(x - cx, z - cz) > R) continue; yTop = Math.max(yTop, topAt(x, z)); yBot = Math.min(yBot, land(x, z)); }
+  const wet = water > yBot + 0.3, base = wet ? water - 1.25 : yBot; if (T.top) yBot = Math.max(yBot, yTop - T.top);   /* `top`: only its top so many metres; `cap`: only so many over its foot */
+  if (T.cap) yTop = Math.min(yTop, (wet ? water : yBot) + T.cap);
+  out.top = +yTop.toFixed(2); out.bed = +yBot.toFixed(2);
+  const rel = (x, y, z) => [+(x - cx).toFixed(1), +(y - (wet ? water : 0)).toFixed(1), +(z - cz).toFixed(1)];
+
+  /* the scan */
+  { const S = 0.5, levels = [], lo = Math.max(base, yBot); let through = 0, unseen = 0, both = 0; const worstT = [], worstU = [], maps = [];
+    for (let y = lo; y <= yTop + 0.3; y += 0.5) levels.push(y);
+    for (const y of levels) {
+      const rows = [];
+      for (let z = cz - R; z <= cz + R + 1e-6; z += S) { let row = '';
+        for (let x = cx - R; x <= cx + R + 1e-6; x += S) {
+          if (Math.hypot(x - cx, z - cz) > R) { row += ' '; continue; }
+          const s = solid(x, z, y), isLand = land(x, z) > y + 0.6;
+          const dIn = [0.5, 1.0, 1.5].some((h) => deep(x, y + h, z)), dNear = isLand || [0.36, 0.5, 1.0, 1.5].some((h) => near(x, y + h, z));   /* from 0.36: a thing that tops out 0.35 over the feet is the lowest that is a wall */
+          if (dIn && !s) { through++; row += 'D'; if (worstT.length < 400) worstT.push(rel(x, y, z)); }
+          else if (s && s !== 'floor' && s !== 'land' && !dNear) { unseen++; row += 'S'; if (worstU.length < 400) worstU.push(rel(x, y, z)); }
+          else if (s || dIn) { both++; row += isLand ? ':' : '#'; } else row += '.';
+        } rows.push(row); }
+      if (T.maps) maps.push({ y: +(y - (wet ? water : 0)).toFixed(1), rows });
+    }
+    const pickN = (a, n = 8) => { const o = []; for (let i = 0; i < n && a.length; i++) o.push(a[Math.floor(i * a.length / n)]); return o; };
+    out.scan = { cell: S, levels: levels.length, agree: both, through, unseen, throughAt: pickN(worstT), unseenAt: pickN(worstU) }; if (T.maps) out.maps = maps; }
+
+  /* a body of the player's size, moved by the game's own step */
+  const ghost = () => new Actor({ id: 'probe', x: cx, z: cz, zone: G.zone, radius: rad, height: tall }), dt = 1 / 60, SP = 3;
+  const walk = (a, feet, swim) => {
+    const g = ghost(), dx = -Math.cos(a), dz = -Math.sin(a), sx = cx - dx * (R + 1), sz = cz - dz * (R + 1), p = g.pos; p.set(sx, feet, sz);
+    if (!swim && solid(sx, sz, feet)) return null;
+    if (swim) { g.grounded = true; p.y = Math.max(zone.groundAt(sx, sz, 1e9), water - 1.25); if (p.y > water - 1) return null; }
+    let inD = 0, deepest = 0, stall = 0, gone = 0, last = R + 1, cut = null, stood = false;
+    const first = Math.min(...[0.4, 0.9, 1.5].map((h) => ahead(sx, p.y + h, sz, dx, dz, R + 1)));   /* how far off the first thing drawn is, on this line */
+    for (let i = 0; i < 1400; i++) {
+      if (!swim) { g.grounded = false; g.vel.y = 0; g.airT = 0; }
+      g.vel.x = dx * SP; g.vel.z = dz * SP; const y0 = p.y; g.physics(dt);
+      if (!swim) { if (p.y > y0 + 0.01) { stood = true; break; } p.y = y0; }   /* come onto a floor or the land's slope: it is stood on there, and no way in */
+      const along = (p.x - sx) * dx + (p.z - sz) * dz, off = Math.abs((p.x - sx) * -dz + (p.z - sz) * dx), left = R + 1 - along;
+      if ([0.5, 1.0, 1.5].some((h) => deep(p.x, p.y + h, p.z))) { inD += Math.max(0, last - left); deepest = Math.max(deepest, along - first); if (!cut) cut = rel(p.x, p.y, p.z); }
+      if (last - left < SP * dt * 0.3) stall++; else stall = 0; last = left; gone = along;
+      if (left <= 0.05 || stall > 25 || off > 2.5) break;
+    }
+    return { from: Math.round(a * 180 / Math.PI), feet: +(feet - (wet ? water : 0)).toFixed(1), first: +first.toFixed(2), stood, stopped: last <= 0.1 ? 'crossed' : +(gone + rad).toFixed(2), in: +inD.toFixed(2), ends: rel(p.x, p.y, p.z), cut };
+  };
+  { const hs = wet ? [water + 0.3, water + (yTop - water) * 0.4, water + (yTop - water) * 0.75] : [yBot + 0.1, yBot + (yTop - yBot) * 0.4, yBot + (yTop - yBot) * 0.75], rows = [];
+    for (const h of hs) for (let i = 0; i < 8; i++) { const w = walk(i * Math.PI / 4 + 0.13, h, false); if (w) rows.push(w); }
+    /* a walk is at fault where it went more than a body's width through what is drawn, or stopped well short of it */
+    out.walks = rows.map((w) => ({ ...w, gap: w.stopped === 'crossed' ? null : +(w.first - w.stopped).toFixed(2) }));
+    out.walkFaults = out.walks.filter((w) => w.in > 0.4 || (!w.stood && w.gap !== null && w.gap > 0.6)); }
+  if (wet) { const rows = []; for (let i = 0; i < 16; i++) { const w = walk(i * Math.PI / 8 + 0.05, 0, true); if (w) rows.push({ ...w, gap: w.stopped === 'crossed' ? null : +(w.first - w.stopped).toFixed(2) }); }
+    out.swims = rows; out.swimFaults = rows.filter((w) => w.in > 0.4 || (!w.stood && w.gap !== null && w.gap > 0.6)); }
+
+  /* the drops */
+  { const S = 0.5, rows = []; let air = 0, sunk = 0, shoved = 0, n = 0; const at = { air: [], sunk: [], shoved: [] };
+    for (let z = cz - R; z <= cz + R + 1e-6; z += S) { let row = '';
+      for (let x = cx - R; x <= cx + R + 1e-6; x += S) {
+        if (Math.hypot(x - cx, z - cz) > R) { row += ' '; continue; }
+        const t0 = topAt(x, z); if (t0 < (wet ? water + 0.15 : land(x, z) + 0.3)) { row += '.'; continue; }   /* only onto what stands */
+        const g = ghost(), p = g.pos; p.set(x, t0 + 2.5, z); g.grounded = false; n++;
+        for (let i = 0; i < 900 && !g.grounded; i++) g.physics(dt);
+        for (let i = 0; i < 30; i++) g.physics(dt);
+        const t1 = topAt(p.x, p.z), moved = Math.hypot(p.x - x, p.z - z), floorY = Math.max(t1, wet ? water - 1.25 : -1e9);
+        if (p.y > floorY + 0.35) { air++; row += 'A'; at.air.push([...rel(x, p.y, z), +(p.y - floorY).toFixed(2)]); }
+        else if (p.y < t1 - 0.5 && [0.5, 1.0, 1.5].some((h) => deep(p.x, p.y + h, p.z))) { sunk++; row += 'U'; at.sunk.push([...rel(x, p.y, z), +(t1 - p.y).toFixed(2)]); }
+        else if (moved > 0.45) { shoved++; row += '>'; at.shoved.push([...rel(x, t0, z), +moved.toFixed(2)]); }
+        else row += '#';
+      } rows.push(row); }
+    const pickN = (a, k = 8) => { const o = []; for (let i = 0; i < k && a.length; i++) o.push(a[Math.floor(i * a.length / k)]); return o; };
+    out.drops = { n, air, sunk, shoved, airAt: pickN(at.air), sunkAt: pickN(at.sunk), shovedAt: pickN(at.shoved) }; if (T.maps) out.dropMap = rows; }
+  return out;
+}
+
+const args = process.argv.slice(2), maps = args.includes('--maps'), json = args.includes('--json'), at = (args.find((a) => a.startsWith('--at=')) || '').slice(5);
+const ids = args.filter((a) => !a.startsWith('--'));
+const list = at ? [['at', (([zone, x, z, r]) => ({ jump: zone === 'vale' ? null : zone, x: +x, z: +z, r: +r || 10 }))(at.split(','))]] : (ids.length ? ids : Object.keys(THINGS)).map((id) => [id, THINGS[id]]);
+if (list.some(([, t]) => !t)) { console.log('known: ' + Object.keys(THINGS).join(' ')); process.exit(1); }
+if (process.argv[1] && process.argv[1].endsWith('solid.mjs')) {
+  const game = await open(); let bad = 0;
+  try {
+    await game.title(); await game.page.evaluate(() => { G.noDraw = true; G.quick(); });
+    for (const [id, T] of list) {
+      const r = await game.page.evaluate(probe, { ...T, maps });
+      if (json) { console.log(JSON.stringify({ id, ...r })); continue; }
+      if (r.err) { console.log(`\n== ${id}: ${r.err}`); bad++; continue; }
+      const s = r.scan, d = r.drops, wf = r.walkFaults.length, sf = (r.swimFaults || []).length;
+      console.log(`\n== ${id}  ${r.zone} (${r.at})  top ${r.top}, bed ${r.bed}, water ${r.water}  drawn: ${Object.entries(r.drawn).map(([k, n]) => k + ' ' + n).join(', ') || 'nothing built'}`);
+      console.log(`scan   ${s.agree} cells agree; THROUGH (drawn, not solid) ${s.through}; UNSEEN (solid, not drawn) ${s.unseen}`);
+      if (s.through) console.log('       through at ' + s.throughAt.map((p) => p.join(' ')).join(' | '));
+      if (s.unseen) console.log('       unseen at  ' + s.unseenAt.map((p) => p.join(' ')).join(' | '));
+      console.log(`walks  ${r.walks.length} made, ${wf} at fault` + (wf ? ':' : ''));
+      for (const w of r.walkFaults) console.log(`       from ${w.from}° at ${w.feet} m: first drawn at ${w.first}, ` + (w.stopped === 'crossed' ? 'crossed the whole of it' : `stopped at ${w.stopped}`) + `, ${w.in} m inside what is drawn` + (w.cut ? ` (from ${w.cut.join(' ')})` : ''));
+      if (r.swims) { console.log(`swims  ${r.swims.length} made, ${sf} at fault` + (sf ? ':' : '')); for (const w of r.swimFaults) console.log(`       from ${w.from}°: first drawn at ${w.first}, ` + (w.stopped === 'crossed' ? 'crossed the whole of it' : `stopped at ${w.stopped}`) + `, ${w.in} m inside what is drawn, ends ${w.ends.join(' ')}`); }
+      console.log(`drops  ${d.n} made: AIR ${d.air}, SUNK ${d.sunk}, SHOVED ${d.shoved}`);
+      if (d.air) console.log('       air at    ' + d.airAt.map((p) => p.join(' ')).join(' | '));
+      if (d.sunk) console.log('       sunk at   ' + d.sunkAt.map((p) => p.join(' ')).join(' | '));
+      if (d.shoved) console.log('       shoved at ' + d.shovedAt.map((p) => p.join(' ')).join(' | '));
+      if (maps) { for (const m of r.maps) { console.log(`\n  level ${m.y} m  (# both, : land, D drawn and not solid, S solid and not drawn)`); for (const row of m.rows) if (/[#DS:]/.test(row)) console.log('  ' + row); }
+        console.log('\n  drops  (# stood, A on air, U inside, > thrown aside)'); for (const row of r.dropMap) if (/[#AU>]/.test(row)) console.log('  ' + row); }
+    }
+  } catch (e) { console.log('failed: ' + ((e && e.stack) || e)); bad++; } finally { await game.close(); }
+  process.exit(bad ? 1 : 0);
+}

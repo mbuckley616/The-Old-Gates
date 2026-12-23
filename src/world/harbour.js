@@ -38,7 +38,7 @@ export function mastAt() {
 /* the cottage whose roof is stood on */
 export const ROOFED = 'hamlet-2';
 
-const GREYS = [0x7d776b, 0x86806f, 0x746f64, 0x8c8574, 0x6c675d], WET = [0x3c4038, 0x44483c, 0x363b34], WEED = [0x2c3d26, 0x35472b, 0x283722], MOSS = [0x66723f, 0x727e48, 0x8a8a5c, 0x9a9468];
+const GREYS = [0x7d776b, 0x86806f, 0x746f64, 0x8c8574, 0x6c675d], WET = [0x3c4038, 0x44483c, 0x363b34], WEED = [0x2c3d26, 0x35472b, 0x283722], MOSS = [0x66723f, 0x727e48, 0x8a8a5c, 0x9a9468], CAPS = [0xb0a995, 0xa8a18e, 0xb7b09a];
 /* a boulder: a twice-cut icosahedron stretched and broken, as the vale's are and the wreck's ledge (world/wreck.js),
    dark to a hand over the water. In the world's frame */
 const ICO = (() => { const g = new THREE.IcosahedronGeometry(1, 1), a = g.attributes.position.array, v = []; for (let i = 0; i < a.length; i += 3) v.push([a[i], a[i + 1], a[i + 2]]); g.dispose(); return v; })();
@@ -52,40 +52,65 @@ function rock(M, R, cx, cy0, cz, hx, hy, hz, col) {
   M.at(0, 0, 0).ink(col, SURF.plaster, 0.14);
   for (let i = 0; i < ICO.length; i += 3) { const a = P(ICO[i]), b = P(ICO[i + 1]), d = P(ICO[i + 2]); M.tri(a, b, d, wet(a), wet(b), wet(d)); }
 }
-/* A crag, in the frame the mesher is set to: a column of broken rock from `bed` up to a flat top at `top`, `rx` by `rz`
-   about its middle. Its outline is a ring of `n` corners, none square to the next; the ring is drawn again every metre
-   or two on the way down, each time a little wider, shifted, and each corner in or out on its own, so every face
-   between two rings is a facet of its own and no course runs level round it; here and there the rock steps out or
-   in at a ring, a ledge or an overhang. What the tide covers is dark, with weed hanging at the water's line. Its top
-   is level because it is stood on: the floor and the solid under it are the caller's, and are no part of this */
-function crag(M, R, rx, rz, bed, top, o = {}) {
-  const n = o.n || 8, ang = [], rad = [], lean = o.lean || [0, 0], rings = [];
-  for (let i = 0; i < n; i++) { ang.push((i + R.range(-0.32, 0.32)) / n * Math.PI * 2); rad.push(R.range(0.86, 1.14)); }
-  const ring = (y, sc, ox, oz, j = 0.09) => rings.push({ y, pts: ang.map((a, i) => { const k = sc * rad[i] * (1 + R.range(-j, j)); return [ox + Math.cos(a) * rx * k, y, oz + Math.sin(a) * rz * k]; }) });
-  ring(top, 0.84, 0, 0, 0.03); ring(top - R.range(0.22, 0.45), 1, 0, 0, 0.05);
-  for (let y = rings[1].y; y > bed + 0.01;) {
-    let ny = y - R.range(1.0, 2.5); if (y > 0.55 && ny < 0.55) ny = 0.45; if (ny < bed + 0.9) ny = bed;
-    const down = top - ny, sc = 1 + Math.min(o.spread || 0.3, down * 0.035) + R.range(-0.06, 0.08), ox = lean[0] * down + R.range(-0.22, 0.22), oz = lean[1] * down + R.range(-0.22, 0.22);
-    ring(ny, sc, ox, oz);
-    if (ny > 0.7 && R.range(0, 1) < 0.5) ring(ny - 0.03, sc + R.pick([-1, 1, 1]) * R.range(0.07, 0.16), ox + R.range(-0.1, 0.1), oz + R.range(-0.1, 0.1));
+/* A pillar of rock, drawn to the box that is solid (Session 3427; his note of 23 Dec 2026 on this rock: "the central
+   mesh is not a firm exterior, and it obscures the climbing path. You can phase through the rock"). In the frame the
+   mesher is set to, which is the box's own: from `bed` up to a flat top at `top`, `hx` by `hz` about its middle, and
+   nowhere more than a hand outside that box or inside it, at any height: what is drawn is what stops a body, and no
+   pillar stands in over its neighbour's top. (Until this each was a crag a third wider than its box and wider again
+   toward its foot, leaning: a body went a metre into the rock before anything stopped it, and the middle one's skin
+   lay over the inner half of every step of the climb.) Its outline is twelve corners, none square to the next: two
+   on each side of the box, a little proud of it, and one cut across each corner; the same outline is drawn again
+   every metre or two on the way down, each corner in or out by a few fingers, so each band is facets of its own.
+   Its top and the band under its rim are pale, worn and dry: from the water each top is a bright edge, and the tops
+   are the way up. What the tide covers is dark, with weed at the water's line. `waist`: under that height it stands
+   `k` times as wide, a shoulder (the box for it is the caller's, as the floor and the box of the rest are) */
+function pillar(M, R, hx, hz, bed, top, o = {}) {
+  const cut = [0, 1, 2, 3].map(() => [R.range(0.06, 0.2), R.range(0.06, 0.2)]), at = [0, 1, 2, 3].map(() => [R.range(0.38, 0.6), R.range(0.38, 0.6)]), out = [0, 1, 2, 3, 4, 5, 6, 7].map(() => R.range(0.02, 0.12)), n = 12;
+  /* (`v`: how far each corner of a ring stands over or under its height, so that no course runs level round the rock) */
+  const ring = (y, k, j, v = 0) => { const J = () => R.range(-j, j), X = hx * k, Z = hz * k, pts = [
+    [X + out[0] + J(), y, -at[0][0] * Z], [X + out[1] + J(), y, at[0][1] * Z], [X - cut[0][0] + J(), y, Z - cut[0][1] + J()],
+    [at[1][0] * X, y, Z + out[2] + J()], [-at[1][1] * X, y, Z + out[3] + J()], [-X + cut[1][0] + J(), y, Z - cut[1][1] + J()],
+    [-X - out[4] + J(), y, at[2][0] * Z], [-X - out[5] + J(), y, -at[2][1] * Z], [-X + cut[2][0] + J(), y, -Z + cut[2][1] + J()],
+    [-at[3][0] * X, y, -Z - out[6] + J()], [at[3][1] * X, y, -Z - out[7] + J()], [X - cut[3][0] + J(), y, -Z + cut[3][1] + J()]];
+    if (v) for (const q of pts) q[1] += R.range(-v, v); return { y, pts }; };
+  const W = o.waist, kAt = (y) => (W && y < W.y - 0.01 ? W.k : 1), rings = [ring(top, 0.985, 0.015)];
+  let y = top - R.range(0.3, 0.42); rings.push(ring(y, 1, 0.03, 0.1));
+  while (y > bed + 0.01) {
+    let ny = y - (y > 0.5 ? R.range(1.0, 2.0) : R.range(1.6, 3)); if (y > 0.55 && ny < 0.55) ny = 0.45; if (W && y > W.y + 0.01 && ny < W.y + 0.5) ny = W.y; if (ny < bed + 0.9) ny = bed;
+    const free = ny > 0.5 && ny > bed + 0.01 && !(W && Math.abs(ny - W.y) < 0.01);   /* the tide's line, the bed and a shoulder are level */
+    rings.push(ring(ny, kAt(y - 0.02) * (free ? R.range(0.985, 1.03) : 1), 0.07, free ? 0.38 : 0)); if (W && Math.abs(ny - W.y) < 0.01) rings.push(ring(ny - 0.04, W.k, 0.05));
     y = ny;
   }
-  /* the top, and each band of facets down from it */
-  M.ink(o.cap || R.pick(GREYS), SURF.plaster, 0.16);
-  for (let i = 0; i < n; i++) M.tri([0, top, 0], rings[0].pts[(i + 1) % n], rings[0].pts[i]);
+  const cap = o.cap || R.pick(CAPS), base = R.pick(GREYS);
+  M.ink(cap, SURF.plaster, 0.16); for (let i = 0; i < n; i++) M.tri([0, top, 0], rings[0].pts[(i + 1) % n], rings[0].pts[i]);
   for (let k = 0; k + 1 < rings.length; k++) {
-    const U = rings[k].pts, D = rings[k + 1].pts, under = rings[k].y <= 0.5, col = under ? R.pick(WET) : R.pick(GREYS), sh = (q) => (under ? 0.8 : 0.72 + 0.28 * Math.min(1, Math.max(0, (q[1] - 0.45) / 1.2)));
+    const U = rings[k].pts, D = rings[k + 1].pts, under = rings[k].y <= 0.5, col = k === 0 ? cap : under ? R.pick(WET) : base, sh = (q) => (under ? 0.8 : k === 0 ? 1.12 : 0.7 + 0.3 * Math.min(1, Math.max(0, (q[1] - 0.45) / 1.2)));
     for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n; M.ink(!under && R.range(0, 1) < 0.3 ? R.pick(GREYS) : col, SURF.plaster, 0.16);
+      const j = (i + 1) % n; M.ink(k > 0 && !under && R.range(0, 1) < 0.22 ? R.pick(GREYS) : col, SURF.plaster, 0.16);
       if (R.range(0, 1) < 0.5) { M.tri(D[j], D[i], U[i], sh(D[j]), sh(D[i]), sh(U[i])); M.tri(D[j], U[i], U[j], sh(D[j]), sh(U[i]), sh(U[j])); }
       else { M.tri(D[j], D[i], U[j], sh(D[j]), sh(D[i]), sh(U[j])); M.tri(D[i], U[i], U[j], sh(D[i]), sh(U[i]), sh(U[j])); }
     }
     /* weed, hung from the tide's line */
     if (Math.abs(rings[k].y - 0.45) < 0.01) for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n, a = U[i].map((v, q) => (q === 1 ? v : v * 1.03)), b = U[j].map((v, q) => (q === 1 ? v : v * 1.03)), f = R.range(0.2, 0.8);
+      const j = (i + 1) % n, a = U[i], b = U[j], f = R.range(0.2, 0.8);
       M.ink(R.pick(WEED), SURF.plaster, 0.2).tri([(a[0] * (1 - f) + b[0] * f) * 1.02, R.range(-0.5, -0.1), (a[2] * (1 - f) + b[2] * f) * 1.02], a, b, 0.8, 1, 1);
     }
   }
+}
+/* A rock awash, in the world's frame: a boulder broad in the water whose crown is worn flat `t` over it, drawn from
+   under the water up. It is solid as wide as it is drawn at the water (a circle, to its crown) and its crown is a
+   floor, so one who leaps or glides onto it stands there; to a swimmer it is a wall. (Until Session 3427 these were
+   drawn with their crowns a metre under the water and were solid to well over it: walls of nothing in the sea round
+   the rock.) */
+function lump(M, R, x, z, s, t) {
+  const hx = s * R.range(1.3, 1.5), hz = s * R.range(1.1, 1.3), hy = Math.max(1.1, s * 0.95), cy = t - hy * 0.72, yaw = R.range(0, 6.28), c = Math.cos(yaw), sn = Math.sin(yaw), p = [R.range(0, 6.28), R.range(0, 6.28), R.range(0, 6.28)];
+  const P = ([ux, uy, uz]) => { const k = 1 + 0.1 * Math.sin(ux * 3.1 + p[0]) * Math.sin(uy * 2.7 + p[1]) + 0.08 * Math.sin(uz * 3.7 + p[2] + ux * 1.3), w = Math.hypot(ux, uz), g = w > 1e-6 ? Math.sqrt(w) / w : 1 /* its sides stand: a barrel, not a ball */, lx = ux * g * hx * k, lz = uz * g * hz * k; return [x + lx * c + lz * sn, Math.min(t, cy + uy * hy * (uy > 0 ? 1.25 : 1) * k), z - lx * sn + lz * c]; };
+  const col = R.pick(GREYS), cap = R.pick(CAPS), wet = (q) => 0.55 + 0.45 * Math.min(1, Math.max(0, (q[1] - 0.05) / 0.4));
+  M.at(0, 0, 0);
+  for (let i = 0; i < ICO.length; i += 3) { const a = P(ICO[i]), b = P(ICO[i + 1]), d = P(ICO[i + 2]), flat = Math.min(a[1], b[1], d[1]) > t - 0.02; M.ink(flat ? cap : col, SURF.plaster, 0.14).tri(a, b, d, wet(a), wet(b), wet(d)); }
+  /* as wide as it is at a swimmer's chest, and its flat as wide as the crown is cut */
+  const u = Math.min(0.9, Math.max(0, (-0.3 - cy) / hy)), r = Math.sqrt(hx * hz) * Math.sqrt(Math.sqrt(1 - u * u)) * 0.9, v = 0.72 / 1.25, f = Math.sqrt(Math.sqrt(1 - v * v)) * 0.66;
+  Z.circle(x, z, r, cy - hy - 1, t); Z.floor(x, z, hx * f, hz * f, yaw, t);
 }
 /* lichen and moss lying on a top: a patch with no square corner */
 function patch(M, R, x, y, z, r) {
@@ -102,13 +127,12 @@ function tuft(M, R, x, y, z, n = 12, h = 0.5) {
 
 function skerry(M, R, chests) {
   const S = SKERRY, yawOf = (th) => Math.PI / 2 - th, out = (th, r) => [S.x + Math.cos(th) * r, S.z + Math.sin(th) * r];
-  /* a stack about (x, z), turned so that its own z looks out from the middle: a crag from the sea's bed to `top`. Its
-     top is a floor and what is under it is solid, a turned box as it was when the stacks were coursed blocks
-     (the follow-up of Session 3385 redrew the rock and left what is stood on and what stops a body as they were) */
+  /* a stack about (x, z), turned so that its own z looks out from the middle: a pillar from the sea's bed to `top`. Its
+     top is a floor and what is under it is solid, a turned box, and the pillar is drawn to that box (Session 3427) */
   const stack = (x, z, yaw, hx, hz, top, last) => {
     let bed = 1e9; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) bed = Math.min(bed, H(x + a * hx, z + b * hz)); bed -= 0.6;
     M.at(x, 0, z, yaw);
-    crag(M, R, hx * (last ? 1.28 : 1.3), hz * (last ? 1.28 : 1.34), bed, top, last ? { n: 11, spread: 0.3, lean: [R.range(-0.012, 0.012), 0.012] } : { n: 7 + (R.range(0, 1) < 0.5 ? 1 : 0), spread: 0.26, lean: [R.range(-0.02, 0.02), R.range(0.015, 0.045)] });
+    pillar(M, R, hx, hz, bed, top, last ? { waist: { y: top - 3, k: (hx + 0.35) / hx } } : {});
     /* lichen and moss on the top, kept off the edges you pull over */
     for (let i = 0; i < 2 + (last ? 6 : 0); i++) patch(M, R, R.range(-hx, hx) * 0.55, top + 0.012, R.range(-hz, hz) * 0.55, R.range(0.22, 0.5));
     Z.floor(x, z, hx, hz, yaw, top); Z.box(x, z, hx, hz, yaw, bed - 1, top);
@@ -120,10 +144,10 @@ function skerry(M, R, chests) {
      it, a boulder against its foot, and sea grass in their lee. The fin is solid */
   {
     const th = S.face + Math.PI * 0.75, [fx, fz] = out(th, S.core * 1.02), [bx, bz] = out(th + 0.5, S.core * 0.78), [gx, gz] = out(th - 0.45, S.core * 0.6);
-    rock(M, R, fx, top - 0.5, fz, 0.85, 1.2, 0.7, R.pick(GREYS));
+    rock(M, R, fx, top + 0.5, fz, 0.8, 1.05, 0.68, R.pick(GREYS));   /* (it was drawn half sunk in the top and solid a metre over its own head) */
     rock(M, R, bx, top - 0.25, bz, 0.55, 0.45, 0.45, R.pick(GREYS));
     M.at(0, 0, 0); tuft(M, R, gx, top, gz, 16, 0.55); tuft(M, R, gx + 0.5, top, gz - 0.35, 9, 0.4); { const [tx, tz] = out(th + 1.3, S.core * 0.7); tuft(M, R, tx, top, tz, 8, 0.4); }
-    Z.circle(fx, fz, 0.8, top - 1.5, top + 1.9);
+    Z.circle(fx, fz, 0.66, top - 1.5, top + 1.5);
   }
   /* the shelf: a slab that lies flat `shelf` over the water against the rock and slopes from there into the sea, in its
      own frame (z out from the middle). Its top is a floor, so a swimmer comes onto it where it is under them and walks
@@ -137,7 +161,7 @@ function skerry(M, R, chests) {
       return { T: [[l, y, lz + R.range(-0.15, 0.15)], [m, y, lz], [r, y, lz + R.range(-0.15, 0.15)]], B: [[l - R.range(0.3, 0.8), bed, lz], [r + R.range(0.3, 0.8), bed, lz]], y }; });
     for (let k = 0; k + 1 < rows.length; k++) {
       const a = rows[k], b = rows[k + 1], wet = b.y < S.shelf - 0.01, sh = (q) => (q[1] < 0.3 ? 0.78 : 1);
-      for (const i of [0, 1]) { M.ink(wet ? R.pick(WET) : R.pick(GREYS), SURF.plaster, 0.16); M.tri(a.T[i], b.T[i], b.T[i + 1], sh(a.T[i]), sh(b.T[i]), sh(b.T[i + 1])); M.tri(a.T[i], b.T[i + 1], a.T[i + 1], sh(a.T[i]), sh(b.T[i + 1]), sh(a.T[i + 1])); }
+      for (const i of [0, 1]) { M.ink(wet ? R.pick(WET) : R.pick(CAPS), SURF.plaster, 0.16);   /* its flat is pale and dry, as the tops are: where you come out of the water */ M.tri(a.T[i], b.T[i], b.T[i + 1], sh(a.T[i]), sh(b.T[i]), sh(b.T[i + 1])); M.tri(a.T[i], b.T[i + 1], a.T[i + 1], sh(a.T[i]), sh(b.T[i + 1]), sh(a.T[i + 1])); }
       M.ink(a.y < 0.5 ? R.pick(WET) : R.pick(GREYS), SURF.plaster, 0.16); M.tri(a.B[0], b.B[0], b.T[0], 0.75, 0.75, sh(b.T[0])); M.tri(a.B[0], b.T[0], a.T[0], 0.75, sh(b.T[0]), sh(a.T[0]));
       M.ink(a.y < 0.5 ? R.pick(WET) : R.pick(GREYS), SURF.plaster, 0.16); M.tri(b.B[1], a.B[1], a.T[2], 0.75, 0.75, sh(a.T[2])); M.tri(b.B[1], a.T[2], b.T[2], 0.75, sh(a.T[2]), sh(b.T[2]));
       /* weed on the slope, and hung down its sides where the water stands */
@@ -150,18 +174,10 @@ function skerry(M, R, chests) {
        would be a wall to them: the first try stopped the swimmer at the slope's foot) */
     strip(-hz, zs - 0.45, S.shelf); for (let z0 = zs - 0.45; z0 < zs + 1.2; z0 += 0.15) strip(z0, z0 + 0.15, fy(0, z0 + 0.15) - 0.2);
   }
-  /* rocks awash about it, away from the side the swim comes in on: boulders, each solid; and lesser ones fallen
-     against its foot between the stacks */
-  for (const [da, r, s, t] of [[1.5, 10.5, 1.5, 0.9], [2.3, 12.5, 1.0, 0.4], [3.4, 9.5, 1.2, 0.6], [4.6, 11.5, 1.7, 1.1], [5.3, 13, 0.8, 0.3]]) {
-    const [x, z] = out(S.face + da, r), bed = H(x, z) - 0.5, hy = s * 1.1;   /* only its crown stands out of the water: drawn to the bed it was a spike */
-    rock(M, R, x, t - hy * 1.9, z, s * R.range(1.35, 1.6), hy, s * R.range(1.1, 1.35), R.pick(GREYS));
-    Z.circle(x, z, s * 0.95, bed - 1, t);
-  }
-  for (const [da, r, s, t] of [[1.15, 7.3, 1.0, 0.7], [1.95, 7.0, 0.8, 0.35], [2.75, 7.4, 1.1, 0.9], [3.6, 7.1, 0.9, 0.5], [4.4, 7.5, 1.2, 0.8], [5.15, 7.0, 0.8, 0.4]]) {
-    const [x, z] = out(S.face + da, r), bed = H(x, z) - 0.5, hy = s * 1.1;
-    rock(M, R, x, t - hy * 1.9, z, s * R.range(1.3, 1.6), hy, s * R.range(1.05, 1.3), R.pick(GREYS));
-    Z.circle(x, z, s * 0.8, bed - 1, t);
-  }
+  /* rocks awash about it, away from the side the swim comes in on, and lesser ones fallen against its foot between the
+     stacks: each drawn with its crown out of the water, solid as drawn, its crown stood on (`lump`) */
+  for (const [da, r, s, t] of [[1.5, 10.5, 1.5, 0.9], [2.3, 12.5, 1.0, 0.4], [3.4, 9.5, 1.2, 0.6], [4.6, 11.5, 1.7, 1.1], [5.3, 13, 0.8, 0.3],
+    [1.15, 7.6, 0.8, 0.7], [1.95, 7.4, 0.65, 0.35], [2.75, 7.7, 0.9, 0.9], [3.6, 7.4, 0.7, 0.5], [4.4, 7.8, 0.95, 0.8], [5.15, 7.4, 0.65, 0.4]]) { const [x, z] = out(S.face + da, r); lump(M, R, x, z, s, t); }
   M.at(0, 0, 0);
   /* the chest in the middle of the top, its front to the side the climb comes up on */
   const [cx, cz] = out(S.face + S.steps * S.turn + Math.PI, 0.5);

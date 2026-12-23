@@ -76,6 +76,12 @@ export const PACKS = [
 ];
 
 /* what stands at the three: all of it into the Deepwood's one mesh. `boulder` is the Deepwood's own */
+/* a boulder of the Deepwood's (world/deepwood.js, `boulder`: a ball `s` across its half, squashed to two thirds of that
+   in height, about a middle at `cy`) as what is solid: as wide as it is drawn and as tall, and its crown stood on.
+   (Session 3427: the den's stones were solid four fifths as wide as drawn and half as tall again, with nothing to
+   stand on, and the stones round the archer's rock were not solid at all; the probe of tools/solid.mjs dropped a body
+   onto the den's bank and found it inside the rock at 246 places of 449.) */
+function solidStone(zone, x, cy, z, s, y0 = cy - s) { zone.circle(x, z, s * 0.95, y0, cy + s * 0.66); zone.floor(x, z, s * 0.45, s * 0.45, 0, cy + s * 0.66); }
 export function buildCamps(M, zone, boulder, fires) {
   const R = rng('dw-camps');
   M.at(0, 0, 0, 0);
@@ -85,9 +91,9 @@ export function buildCamps(M, zone, boulder, fires) {
     M.ink(0x625e57, SURF.plain, 0.16).drum(C.x, y, C.z, C.rock + 0.35, C.rock - 0.05, (top - y) * 0.55, 7, false, 0.75);
     M.ink(0x6c665e, SURF.plain, 0.16).drum(C.x + 0.12, y + (top - y) * 0.5, C.z - 0.08, C.rock + 0.05, C.rock - 0.4, (top - y) * 0.5, 6, true, 0.85);
     M.ink(0x4f5d2e, SURF.plain, 0.12).drum(C.x + 0.12, top - 0.02, C.z - 0.08, C.rock - 0.6, C.rock - 0.75, 0.03, 6, true, 1);   // moss on the crown
-    zone.circle(C.x, C.z, C.rock, y - 1, top - 0.05); zone.floor(C.x, C.z, C.rock - 0.5, C.rock - 0.5, 0, top);
+    zone.circle(C.x, C.z, C.rock, y - 1, top - 0.05); zone.floor(C.x + 0.12, C.z - 0.08, (C.rock - 0.4) * 0.62, (C.rock - 0.4) * 0.62, 0, top);   /* the floor inside the crown that is drawn: its corners stood out over the air (Session 3427) */
     // rock fallen about its foot and leaning on it, so that it does not stand as a cut drum
-    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + R.range(-0.25, 0.25), big = i % 3 === 0, r = C.rock + (big ? R.range(-0.1, 0.3) : R.range(0.3, 1.0)), x = C.x + Math.sin(a) * r, z = C.z + Math.cos(a) * r, s = big ? R.range(1.0, 1.35) : R.range(0.5, 0.95); boulder(M, R, x, heightAt(x, z) + (big ? s * 0.3 : -s * 0.15), z, s); }
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + R.range(-0.25, 0.25), big = i % 3 === 0, r = C.rock + (big ? R.range(-0.1, 0.3) : R.range(0.3, 1.0)), x = C.x + Math.sin(a) * r, z = C.z + Math.cos(a) * r, s = big ? R.range(1.0, 1.35) : R.range(0.5, 0.95), cy = heightAt(x, z) + (big ? s * 0.3 : -s * 0.15); boulder(M, R, x, cy, z, s); if (big) solidStone(zone, x, cy, z, s); }   /* the four big ones; the lesser lie where the two outlaws keep their posts, and are stepped round as before */
     { const x = C.x + 1.2, z = C.z + 5.2, fy = heightAt(x, z);
       M.at(x, fy, z); M.ink(0x5a564e, SURF.stone);
       for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; M.box(Math.cos(a) * 0.62, 0.08, Math.sin(a) * 0.62, 0.14, 0.12, 0.11, a); }
@@ -122,12 +128,12 @@ export function buildCamps(M, zone, boulder, fires) {
   { /* the den: a bank of piled rock on its north side, the big stones leaning together over a black mouth; a slab across
        the top of it; old bones on the trodden earth before it */
     const C = CAMPS.den, y0 = heightAt(C.x, C.z - 5.5);
-    const stone = (dx, dz, s, sink = 0.2) => { const x = C.x + dx, z = C.z + dz; boulder(M, R, x, heightAt(x, z) + s * (0.35 - sink), z, s); zone.circle(x, z, s * 0.8, y0 - 3, y0 + s * 1.2); };
+    const stone = (dx, dz, s, sink = 0.2) => { const x = C.x + dx, z = C.z + dz; const cy = heightAt(x, z) + s * (0.35 - sink); boulder(M, R, x, cy, z, s); solidStone(zone, x, cy, z, s, y0 - 3); };
     stone(-2.6, -5.6, 2.1); stone(2.7, -5.8, 2.3); stone(-5.6, -4.4, 1.7); stone(5.8, -4.3, 1.8); stone(-7.6, -2.4, 1.2); stone(7.9, -2.2, 1.3);
     stone(-4.0, -7.6, 2.2); stone(4.2, -7.9, 2.0); stone(0, -8.6, 2.4); stone(-1.2, -10.4, 1.6); stone(2.0, -10.6, 1.5);
     boulder(M, R, C.x + 0.1, y0 + 2.55, C.z - 6.0, 1.7);   // the capstone, across the two that stand either side of the mouth
     M.ink(0x070605, SURF.plain, 0).box(C.x, y0 + 0.75, C.z - 5.7, 1.25, 1.1, 0.9, 0.05, 1);   // the dark under it
-    zone.box(C.x, C.z - 6.2, 1.4, 1.2, 0, y0 - 3, y0 + 3);
+    zone.box(C.x, C.z - 6.2, 1.4, 1.2, 0, y0 - 3, y0 + 3); solidStone(zone, C.x + 0.1, y0 + 2.55, C.z - 6.0, 1.7, y0 + 1.6);   /* the capstone is stood on, and stops one who walks the bank's top */
     M.ink(0x2e2318, SURF.plain, 0.1).drum(C.x, heightAt(C.x, C.z - 2.2) - 0.3, C.z - 2.2, 3.4, 2.9, 0.34, 10, true, 0.8);   // trodden earth
     for (let i = 0; i < 14; i++) { const a = R.range(0, 6.283), r = R.range(0.8, 4.6), x = C.x + Math.cos(a) * r, z = C.z - 1.5 + Math.sin(a) * r * 0.7, y = heightAt(x, z); M.ink(0xcfc8b4, SURF.plain, 0.08).log(x, y + 0.07, z, R.range(0.025, 0.05), R.range(0.14, 0.36), 5, R.range(0, 3.1)); }
     { const x = C.x + 2.2, z = C.z - 2.4, y = heightAt(x, z); for (let k = 0; k < 6; k++) M.ink(0xcfc8b4, SURF.plain, 0.08).box(x + k * 0.11, y + 0.2, z + Math.sin(k) * 0.03, 0.015, 0.2 - Math.abs(k - 2.5) * 0.03, 0.12, 0.4); }   // a rib cage, picked clean
