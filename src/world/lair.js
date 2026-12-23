@@ -31,6 +31,8 @@ export const LAIR = {
   fire: [19, -6.5], bed: [34, -6.2], troll: [27, 1], chest: [39.2, 0],
 };
 const END = LAIR.mid + LAIR.a, LAST = END - 0.6;
+/* how much of the day is put out for one who stands deep in it (render/gloom.js); a first guess */
+const DARKEST = 0.97;
 /* its row for the Deepwood's table (actors/foes.js): one creature, and down for good (the kind is `unique`) */
 export const FOES = [{ id: 'lair:troll', kind: 'troll', x: LAIR.x - LAIR.troll[0], z: LAIR.z + LAIR.troll[1], yaw: -Math.PI / 2 }];
 
@@ -79,20 +81,27 @@ export function buildLair(g, zone, boulder, fires, smokes) {
   const nz = (x, y, z, f, sd) => fbm(x * f + y * 0.37 * f, z * f - y * 0.41 * f, 3, sd);
   /* what is heard in it (world/under.js): a cave, from the mouth's plane in; the open air is gone four metres up the passage */
   under({ id: 'troll-lair', zone: zone.name, kind: 'cave', size: END, box: [C.x - END - 2, C.x, C.z - C.b - 1, C.z + C.b + 1],
-    at(x, y, z) { const s = C.x - x, v = z - C.z; if (!inCave(s, v, -0.4) || y > H(x, z) + roofAt(s, v * 0.9) / 0.88 + 0.5) return null; return { k: smooth(0, 4, s) }; } });
+    at(x, y, z) { const s = C.x - x, v = z - C.z; if (!inCave(s, v, -0.4) || y > H(x, z) + roofAt(s, v * 0.9) / 0.88 + 0.5) return null; return { k: smooth(0, 4, s), dark: DARKEST * smooth(2, 12, s) }; } });
 
   const tone = (p) => 0.86 + 0.2 * nz(p[0], p[1], p[2], 0.25, 31) + 0.08 * nz(p[0], p[1], p[2], 1.3, 37);
-  const day = (s) => 0.4 + 0.6 * Math.exp(-Math.max(0, s) / 6);
+  const day = (s) => 0.78 + 0.22 * Math.exp(-Math.max(0, s) / 6);   /* the rock is little darker deep in than at the mouth: the dark is the gloom's, and paint would only take from what a torch shows */
+  /* a face whose first corner lies on its last (a column of the mouth's face that has no height) has no normal there,
+     and one drawn so is a hole in the picture that the bloom spreads: black, with a hard white edge (Michael, 23 Dec
+     2026; Session 3443). It is begun from a corner that has one, or not drawn at all */
+  const turned = (q, k) => { for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], d = q[(i + 3) % 4], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+    if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > 1e-5) return [[0, 1, 2, 3].map((e) => q[(i + e) % 4]), [0, 1, 2, 3].map((e) => k[(i + e) % 4])]; } return null; };
   const face = (a, b, c, d, ref, toward, k = [1, 1, 1, 1]) => {
+    const t = turned([a, b, c, d], k); if (!t) return; [[a, b, c, d], k] = t;
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nzz = ux * vy - uy * vx, mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, mz = (a[2] + c[2]) / 2;
     const dot = nx * (ref[0] - mx) + ny * (ref[1] - my) + nzz * (ref[2] - mz);
     if ((dot > 0) === toward) M.quad(a, b, c, d, k[0], k[1], k[2], k[3]); else M.quad(a, d, c, b, k[0], k[3], k[2], k[1]);
   };
   const DARK = [0x6b665f, 0x625e58, 0x716b62, 0x5b5852], DAMP = [0x8c857a, 0x857e72, 0x7a7469], WALL = 0x716c66;
-  /* the chamber's own light, at any hour: its fire, and the day that comes down the hole in its roof (world/kit.js, `lit`) */
-  const fw = P(C.fire[0], L0 + 1.2, C.fire[1]), hw = P(C.hole[0], L0 + 1.5, C.hole[1]);
-  const LIT = { x: fw[0], y: fw[1], z: fw[2], r: 12, base: 0.44, also: [{ x: hw[0], y: hw[1], z: hw[2], r: 9, base: 0.44 }] }, DEEP = 9;
+  /* (Session 3443) Nothing in it is lit of itself any more. Michael, 23 Dec 2026: "the cave should be VERY dark without
+     a torch." Until this its inner skin carried a room's own light at any hour (world/kit.js, `lit`), which no torch
+     was needed to see by. Now the rock is plain rock, the day is put out for one who stands inside (render/gloom.js,
+     by `dark` above), and what is seen is what the fire and a torch light */
 
   // ---- the cave's own skin, facing in: a broad flat-headed arch on walls that stand nearly straight
   const A = 22, SS = []; for (let s = 0; s <= LAST + 0.01; s += (s >= 12 && s < 18) || s < 1 ? 0.5 : 1) SS.push(Math.min(s, LAST)); if (SS[SS.length - 1] < LAST) SS.push(LAST);
@@ -109,14 +118,13 @@ export function buildLair(g, zone, boulder, fires, smokes) {
   const holed = (a, c) => { const s = C.x - (a[0] + c[0]) / 2, v = (a[2] + c[2]) / 2 - C.z; return (a[1] + c[1]) / 2 > L0 + tall(s) * 0.7 && Math.hypot(s - C.hole[0], v - C.hole[1]) < C.hole[2]; };
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < A; j++) {
     const a = IN[i][j], b = IN[i + 1][j], c = IN[i + 1][j + 1], d = IN[i][j + 1], low = (jj) => (jj === 0 || jj === A ? 0.7 : 1); if (holed(a, c)) continue;
-    const deep = SS[i] >= DEEP, ki = deep ? 1.12 : day(SS[i]), kj = deep ? 1.12 : day(SS[i + 1]);
-    M.lit = deep ? LIT : null; M.ink(WALL, SURF.plaster, 0.04);
+    const ki = day(SS[i]), kj = day(SS[i + 1]);
+    M.ink(WALL, SURF.plaster, 0.04);
     face(a, b, c, d, mid(SS[i]), true, [ki * low(j) * tone(a), kj * low(j) * tone(b), kj * low(j + 1) * tone(c), ki * low(j + 1) * tone(d)]);
   }
-  { const s = LAST, back = P(END + 0.5, L0 + tall(s) * 0.42, 0); M.lit = LIT;
-    for (let j = 0; j < A; j++) { M.ink(WALL, SURF.plaster, 0.04); const a = IN[n - 1][j], b = IN[n - 1][j + 1]; face(a, b, back, back, mid(s - 1), true, [tone(a), tone(b), 0.85, 0.85]); }
-    face(IN[n - 1][A], IN[n - 1][0], back, back, mid(s - 1), true, [0.7, 0.7, 0.8, 0.8]); }
-  M.lit = null;
+  { const s = LAST, back = P(END + 0.5, L0 + tall(s) * 0.42, 0), kb = day(s);
+    for (let j = 0; j < A; j++) { M.ink(WALL, SURF.plaster, 0.04); const a = IN[n - 1][j], b = IN[n - 1][j + 1]; face(a, b, back, back, mid(s - 1), true, [kb * tone(a), kb * tone(b), kb * 0.85, kb * 0.85]); }
+    face(IN[n - 1][A], IN[n - 1][0], back, back, mid(s - 1), true, [kb * 0.7, kb * 0.7, kb * 0.8, kb * 0.8]); }
 
   // ---- the spur: how high the rock stands over a place of the plan (null where there is none)
   const TOP = { crown: 0 }, thick = (x, z) => C.thick + 1.6 * nz(x, 0, z, 0.12, 7) + 0.5 * nz(x, 0, z, 0.5, 8);   /* the rock outside the walls: its edge wanders */
@@ -158,6 +166,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
     return c.map((q, i) => (q + (TURF[i] - q) * t) * (k + (1 - k) * t * 0.5));
   };
   const faceRGB = (a, b, c, d, ref, ca, cb, cc, cd) => {
+    const t = turned([a, b, c, d], [ca, cb, cc, cd]); if (!t) return; [[a, b, c, d], [ca, cb, cc, cd]] = t;
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nzz = ux * vy - uy * vx, mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, mz = (a[2] + c[2]) / 2;
     M.surf = SURF.plaster;
@@ -175,10 +184,9 @@ export function buildLair(g, zone, boulder, fires, smokes) {
   let holeTop = L0 + C.high + C.rock;
   { const [hs, hv, hr] = C.hole, r = hr - 0.3, y0 = L0 + tall(hs) * 0.97 - 0.6, y1 = (yOf(hs, hv) || holeTop) + 0.6, N = 12; holeTop = y1;
     for (let i = 0; i < N; i++) { const a0 = i / N * 6.283, a1 = (i + 1) / N * 6.283, q = (a, y, rr = r) => P(hs + Math.cos(a) * rr, y, hv + Math.sin(a) * rr * (1 + 0.18 * Math.sin(a * 3 + 1)));
-      M.lit = null; M.ink(DAMP[0], SURF.plaster, 0.04); M.quad(q(a0, y0), q(a1, y0), q(a1, y1), q(a0, y1), 0.8, 0.8, 1.6, 1.6); M.quad(q(a0, y0), q(a0, y1), q(a1, y1), q(a1, y0), 0.8, 1.6, 1.6, 0.8);
+      M.ink(DAMP[0], SURF.plaster, 0.04); M.quad(q(a0, y0), q(a1, y0), q(a1, y1), q(a0, y1), 0.5, 0.5, 1.2, 1.2); M.quad(q(a0, y0), q(a0, y1), q(a1, y1), q(a1, y0), 0.5, 1.2, 1.2, 0.5);
       /* a collar of rock under the skin about it, so that its edge is the shaft's and not the skin's own corners */
-      M.lit = LIT; M.ink(WALL, SURF.plaster, 0.04); face(q(a0, y0), q(a1, y0), q(a1, y0 + 0.25, hr + 1.6), q(a0, y0 + 0.25, hr + 1.6), P(hs, L0, hv), true, [1.0, 1.0, 0.95, 0.95]); }
-    M.lit = null; }
+      M.ink(WALL, SURF.plaster, 0.04); face(q(a0, y0), q(a1, y0), q(a1, y0 + 0.25, hr + 1.6), q(a0, y0 + 0.25, hr + 1.6), P(hs, L0, hv), true, [0.6, 0.6, 0.55, 0.55]); } }
   // ---- the face at the mouth's plane: from the ground, or from the mouth's own arch, up to the crest, leaning out as
   // it rises; its underside over the mouth is the overhang, and is in its own shadow
   { const NU = 8, col = (i) => { const c = VS[i], top = G0[0][i], foot = c.j !== undefined ? m0[c.j] : P(0, gy(0, c.v) - 0.6, c.v), o = [];
@@ -194,32 +202,61 @@ export function buildLair(g, zone, boulder, fires, smokes) {
   // ---- the floor: a skin of trodden earth on the land, out under the walls' feet and on under the back
   { const FL = [0x4f4233], ft = (p) => 0.85 + 0.3 * nz(p[0], 0, p[2], 0.35, 71) + 0.12 * nz(p[0], 0, p[2], 1.6, 73), SF = [-0.6, ...SS, END + 1.2], wf = (s) => half(Math.min(Math.max(s, 0), LAST)) * 1.12 + 0.4;
     for (let i = 0; i < SF.length - 1; i++) {
-      const s0 = SF[i], s1 = SF[i + 1], deep = s0 >= DEEP, ki = deep ? 1.3 : day(s0) * 1.25, kj = deep ? 1.3 : day(s1) * 1.25, m = Math.max(4, Math.ceil(Math.max(wf(s0), wf(s1)) * 2 / 1.6));
-      M.lit = deep ? LIT : null;
+      const s0 = SF[i], s1 = SF[i + 1], ki = day(s0) * 1.25, kj = day(s1) * 1.25, m = Math.max(4, Math.ceil(Math.max(wf(s0), wf(s1)) * 2 / 1.6));
       for (let u = 0; u < m; u++) {
         const Q = (s, t) => { const X = wf(s) * (t * 2 - 1); return P(s, gy(s, X) + 0.05, X); };
         const a = Q(s0, u / m), b = Q(s0, (u + 1) / m), c = Q(s1, (u + 1) / m), d = Q(s1, u / m);
         M.ink(FL[0], SURF.plain, 0.06); face(a, b, c, d, [a[0], a[1] + 5, a[2]], true, [ki * ft(a), ki * ft(b), kj * ft(c), kj * ft(d)]);
       }
-    }
-    M.lit = null; }
+    } }
 
   // ---- what stops a body, from the plan, in rows half a metre deep: rock where the spur stands and the cave is not; a
   // roof over the cave, as low as its arch at each place but never at a head; and the brow before the mouth
   /* the rows lap by `LAP`: a roof is asked with a strict less-than, and one who stood exactly on the line between two rows
      went up between them */
-  { const D = 0.5, LAP = 0.02, rock = (s, v) => { if (inCave(s, v)) return false; const e = edge(s, v); return e < thick(C.x - s, C.z + v) - 0.7 || (e < C.bank - 0.8 && gy(s, v) > L0 + 0.35); };
-    for (let s = D / 2; s < S1; s += D) {
-      let a = null;
-      for (let v = -VM; v <= VM + D; v += D) { const r = v <= VM && rock(s, v); if (r && a === null) a = v; if (!r && a !== null) { zone.box(C.x - s, C.z + (a + v - D) / 2, D / 2 + LAP, (v - D - a) / 2 + D / 2, 0); a = null; } }
+  /* (Session 3443) Michael, 23 Dec 2026: "the cave structure from the outside is permeable/ can be walked through (no
+     collision)." The rock was solid by a rule of its own (so far out from the plan, or a bank so high), not by what is
+     drawn, and stood to the sky: the probe of tools/solid.mjs walked into 1,250 places of the drawn spur, mostly its
+     skirt and the bank north of the mouth, and of 6,405 bodies let fall onto it 4,026 sank into it (through the roof
+     onto the chamber's floor among them) and 2,097 were thrown aside. Now it is as the boars' crag is (world/hollow.js,
+     Session 3427): rock is where the sheet is drawn over the ground, each run is solid up to the sheet's own top there
+     and no higher, the roof likewise, and the top is a floor that is stood on. The hole in the roof is a hole */
+  const sheet = (s, v) => {   /* the drawn sheet's height at a place, on the very triangle drawn there; null where none is drawn */
+    if (v <= VS[0].v || v >= VS[NV - 1].v) return null; let i = 0; while (i < NV - 2 && VS[i + 1].v <= v) i++;
+    const fv = (v - VS[i].v) / ((VS[i + 1].v - VS[i].v) || 1), sAt = (k) => lerp(G0[k][i].s, G0[k][i + 1].s, fv); if (s < sAt(0) || s > sAt(NS)) return null;
+    let k = Math.min(NS - 1, Math.max(0, Math.floor(s / STEP))); while (k > 0 && sAt(k) > s) k--; while (k < NS - 1 && sAt(k + 1) <= s) k++;
+    const q = [G0[k][i], G0[k][i + 1], G0[k + 1][i + 1], G0[k + 1][i]]; if (q.every((o) => o.y === null)) return null;
+    const [y00, y01, y11, y10] = q.map((o) => (o.y === null ? o.g - 0.7 : o.y)), fs = Math.min(1, Math.max(0, (s - sAt(k)) / ((sAt(k + 1) - sAt(k)) || 1)));
+    return fv >= fs ? y00 + (y01 - y00) * fv + (y11 - y01) * fs : y00 + (y10 - y00) * fs + (y11 - y10) * fv; };
+  /* the crest hangs out before the mouth's plane: the height of its underside over a place before the plane, as the
+     face is drawn leaning (null where the crest does not reach) */
+  const hang = (s, v) => { const b = brow(v); if (s >= 0 || -s >= b) return null; const foot = Math.abs(v) < half(0) ? L0 + roofAt(0, v) / 0.88 : gy(0, v), top = sheet(0.05, v); if (top === null) return null;
+    return foot + (top - foot) * Math.pow(-s / b, 1 / 2.1); };
+  { const D = 0.5, LAP = 0.02, [hs, hv, hr] = C.hole, holeAt = (s, v) => Math.hypot(s - hs, v - hv) < hr - 0.2;
+    const topOf = (s, v) => { if (holeAt(s, v)) return null; const t = sheet(s, v); return t === null || t < gy(s, v) + 0.3 ? null : t; };
+    const tops = new Map(), key = (s, v) => Math.round((s - D / 2) / D) + ',' + Math.round((v + VM) / D);
+    for (let s = D / 2 - 4; s < S1; s += D) {
+      /* `yhi`: a run's underside, which only the crest before the mouth has: it is rock from there up, and air beneath */
+      let a = null, ylo = 0, yhi = -1e9; const put = (ve) => { if (ylo > yhi + 0.3) zone.box(C.x - s, C.z + (a + ve) / 2, D / 2 + LAP, (ve - a) / 2 + D / 2, 0, yhi, ylo); a = null; };
+      for (let v = -VM; v <= VM + D; v += D) {
+        const t = v <= VM && !inCave(s, v) ? topOf(s, v) : null, u = t !== null && s < 0 ? hang(s, v) : -1e9, r = t !== null && u !== null; if (r) tops.set(key(s, v), t);
+        if (a !== null && (!r || Math.abs(t - ylo) > 0.35 || Math.abs(u - yhi) > 0.35)) put(v - D);
+        if (r) { if (a === null) { a = v; ylo = t; yhi = u; } else { ylo = Math.min(ylo, t); yhi = Math.max(yhi, u); } }
+      }
+      if (s < 0) continue;
       if (s > END + 0.3) continue;
-      for (let v = -C.b - 1; v <= C.b + 1; v += 2) {   /* the roof, in pieces two metres long */
-        let lo = 1e9, va = null, vb = null;
-        for (let u = v; u < v + 2; u += D) if (inCave(s, u, 0)) { lo = Math.min(lo, roofAt(s, u)); if (va === null) va = u; vb = u; }
-        if (va !== null) zone.box(C.x - s, C.z + (va + vb) / 2, D / 2 + LAP, (vb - va) / 2 + D / 2 + LAP, 0, L0 + Math.max(lo, 1.95), L0 + 40);
+      for (let v = -C.b - 1; v <= C.b + 1; v += 1) {   /* the roof, in pieces a metre long, up to the sheet's top over it */
+        let lo = 1e9, cap = 1e9, va = null, vb = null;
+        for (let u = v; u < v + 1; u += D) if (inCave(s, u, 0) && !holeAt(s, u)) { const t = topOf(s, u); if (t === null) continue; lo = Math.min(lo, roofAt(s, u)); cap = Math.min(cap, t); tops.set(key(s, u), t); if (va === null) va = u; vb = u; }
+        if (va !== null) { const y0 = L0 + Math.max(lo, 1.95); zone.box(C.x - s, C.z + (va + vb) / 2, D / 2 + LAP, (vb - va) / 2 + D / 2 + LAP, 0, y0, Math.max(cap, y0 + 0.5)); }
       }
     }
-    const top = tall(0); for (let k = 0; k < 4; k++) { const b = Math.sqrt(Math.max(0, 1 - (k * 0.9 + 0.9) / (C.brow + 0.4))) * 8; if (b > 0.5) zone.box(C.x + 0.45 + k * 0.9, C.z, 0.45, b, 0, L0 + top + 0.3 + k * 0.6, L0 + 40); } }
+    /* the spur's top is stood on: one floor over its plan, where the tops kept above say there is rock, at the sheet's
+       own height at the very place (a cell's one height left a body half a metre in the air on a steep slab). `high`: it holds
+       only one who has come down onto it, so the troll and the hoard in the cave under it stay where they are */
+    { const sc = (S1 - 4) / 2, hx = (S1 + 4) / 2 + D, hz = VM + D;
+      zone.floor(C.x - sc, C.z, hx, hz, 0, (lx, lz) => { if (!tops.has(key(sc - lx, lz))) return -1e9; const t = sheet(sc - lx, lz); return t === null ? -1e9 : t; }, true); }
+  }
 
   // ---- what tells you from the wood that something big lives here
   const BONE = 0xd8d0bc, bone = (x, z, l, k = 1, r = 0.045) => { M.ink(BONE, SURF.plain, 0.1).log(x, H(x, z) + r + 0.03, z, r, l, 5, R.range(0, 3.14)); };
@@ -233,11 +270,11 @@ export function buildLair(g, zone, boulder, fires, smokes) {
     M.at(0, 0, 0, 0).ink(R.pick(BARK), SURF.wood, 0.12).drum(x, y - 0.3, z, 0.52, 0.4, hgt + 0.3, 8, false, 0.8);
     M.at(x, y + hgt, z, yaw).ink(PALE, SURF.wood, 0.15); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, l = R.range(0.25, 0.75); M.box(Math.cos(a) * 0.24, l / 2, Math.sin(a) * 0.24, 0.07, l / 2, 0.035, a, 0.9); }
     M.ink(PALE, SURF.wood, 0.1).box(0, 0.02, 0, 0.3, 0.03, 0.3, 0.4, 1);
-    zone.circle(x, z, 0.5, y - 1, y + hgt + 0.2);
+    zone.circle(x, z, 0.5, y - 1, y + hgt); zone.floor(x, z, 0.4, 0.4, 0, y + hgt, true);   /* a stump is stood on (Session 3443) */
     const fx = x + Math.cos(yaw) * (len + 0.9), fz = z - Math.sin(yaw) * (len + 0.9), fy = H(fx, fz);
     M.at(0, 0, 0, 0).ink(R.pick(BARK), SURF.wood, 0.12).log(fx, fy + 0.36, fz, 0.38, len, 8, yaw);
     M.ink(0x3c4a26, SURF.plain, 0.2); for (let i = 0; i < 5; i++) { const t = R.range(0.3, 1) * len; M.box(fx + Math.cos(yaw) * t + R.range(-0.5, 0.5), fy + R.range(0.3, 0.9), fz - Math.sin(yaw) * t + R.range(-0.5, 0.5), R.range(0.5, 1.0), 0.05, R.range(0.3, 0.6), R.range(0, 3)); }   // what is left of its boughs
-    zone.box(fx, fz, len, 0.36, yaw, fy - 1, fy + 0.72);
+    zone.box(fx, fz, len, 0.36, yaw, fy - 1, fy + 0.72); zone.floor(fx, fz, len, 0.3, yaw, fy + 0.72, true);   /* and so is its trunk */
   };
   M.at(0, 0, 0, 0);
   broken(-13, 9.5, 0.5, 2.3, 3.6); broken(-21, -8.5, -0.4, 1.7, 4.2); broken(-33, 6.5, 2.5, 2.6, 3.4); broken(-44, -5.5, 1.2, 2.0, 3.8); broken(-6, -11.5, 2.9, 1.5, 3.0);
@@ -255,12 +292,11 @@ export function buildLair(g, zone, boulder, fires, smokes) {
   { const a = P(-8, 0, -3.5), b = P(-15, 0, 3), c = P(-27, 0, -1.5); ribs(a[0], a[2], 0.9, 1.5); ribs(b[0], b[2], -2.2, 1.2); ribs(c[0], c[2], 0.2, 1.0); }
 
   // ---- inside. Its fire: a ring of rocks, whole trunks laid across it, embers under them
-  M.lit = LIT;
   { const [x, , z] = P(C.fire[0], 0, C.fire[1]), y = H(x, z);
     M.at(x, y, z); M.ink(0x4f4b45, SURF.stone, 0.12);
     for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; M.box(Math.cos(a) * 1.25, 0.16, Math.sin(a) * 1.25, 0.3, 0.24, 0.24, -a, 0.8); }
     M.ink(0x241710, SURF.wood, 0.1).log(0, 0.3, 0, 0.17, 1.5, 7, 0.4).log(0, 0.42, 0.1, 0.15, 1.4, 7, 1.9).log(-0.1, 0.5, 0, 0.13, 1.2, 7, 3.0);
-    M.lit = null; M.ink(0xff8030, SURF.ember, 0).box(0, 0.14, 0, 0.75, 0.08, 0.75, 0.4, 1); M.lit = LIT;
+    M.ink(0xff8030, SURF.ember, 0).box(0, 0.14, 0, 0.75, 0.08, 0.75, 0.4, 1);
     M.at(0, 0, 0, 0); fires.push({ x, y: y + 0.45, z, r: 1.7 }); zone.circle(x, z, 1.35, y - 1, y + 0.6);
     /* a spit over it: two forked posts and a haunch on the bar */
     for (const sd of [-1, 1]) M.ink(0x3a2c1e, SURF.wood, 0.1).box(x, y + 1.0, z + sd * 1.75, 0.07, 1.0, 0.07, 0.3);
@@ -286,7 +322,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
       for (let i = 0; i < 4; i++) { const a = i / 4 * 3.1416; M.box(0, 0, 0, 0.03, Math.abs(Math.cos(a)) * 0.64 + 0.02, Math.abs(Math.sin(a)) * 0.64 + 0.02, 0); } M.at(0, 0, 0, 0); }
     for (const [ds, v, yaw, hex] of [[1.75, 0.9, 0.2, 0x7a2b22], [1.8, -0.7, -0.3, 0x2f4a6b], [-0.9, -2.2, 1.2, 0x6a6a3a]]) { const [x, , z] = hx(ds, v), y = H(x, z); M.at(x, y + 0.42, z, yaw).ink(hex, SURF.wood, 0.08).box(0, 0, 0, 0.05, 0.42, 0.36, 0, 0.85).ink(0x8f8a80, SURF.plain, 0.05).box(-0.06, 0, 0, 0.03, 0.09, 0.09); M.at(0, 0, 0, 0); }
     M.ink(0xc9a24a, SURF.gilt, 0.1); for (let i = 0; i < 16; i++) { const [x, , z] = hx(R.range(-1.4, 0.9), R.range(-2.0, 2.0)); if (Math.abs(z - C.z) < 0.9 && Math.abs(x - (C.x - C.chest[0])) < 0.8) continue; M.box(x, H(x, z) + 0.07, z, R.range(0.03, 0.08), 0.02, R.range(0.03, 0.08), R.range(0, 3)); } }
-  M.lit = null; M.at(0, 0, 0, 0);
+  M.at(0, 0, 0, 0);
   g.add(M.mesh('deepwood:lair'));
   /* its smoke, out of the hole in the roof: seen over the trees from the way in */
   { const [x, , z] = P(C.hole[0], 0, C.hole[1]); for (const [dx, dz] of [[0, 0], [0.8, 0.5], [-0.7, 0.6], [0.1, -0.9]]) smokes.push({ x: x + dx, y: holeTop + 0.2, z: z + dz, k: 2.6 }); }

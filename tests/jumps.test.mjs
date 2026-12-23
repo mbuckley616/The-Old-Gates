@@ -62,6 +62,39 @@ try {
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
 
+  /* healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447), on its jump-in:
+     the flask is the pack's first row; a draught pours one drink back and gives no health, and says why when it will
+     not (the flask full, an enemy near: a rest's own rule); the pack takes three and a fourth stays lying, a shop sells
+     no fourth; food gives nothing while the pack is open, its whole over ten seconds after, and a blow ends it */
+  const heal = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), o = {}, notes = [], was = G.noDraw; G.on('note', (n) => notes.push(n));
+    G.jump('flask'); G.noDraw = true; G.run(60, 1 / 30);
+    const p = G.player, wolf = G.foes.find((f) => f.id === 'flask:0'), hp0 = p.hp;
+    o.start = [p.hp < p.hpMax * 0.5, p.flaskMax - p.flasks, St.count('draught'), St.count('boar_meat'), G.S.w.drops.filter((q) => q.id === 'draught').length, wolf && wolf.ai !== 'fight' && Math.abs(wolf.dist(p) - 30) < 4].join(' ');
+    const row = (id) => { const r = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === id).pop(); if (r) r.click(); G.run(3, 1 / 60); return [...document.querySelectorAll('.pn-stats > *')].filter((e) => e.offsetParent).map((e) => e.textContent).join('|'); };
+    const press = () => { const b = [...document.querySelectorAll('.pn-acts button')].filter((e) => e.offsetParent)[0]; if (b) b.click(); G.run(3, 1 / 60); return document.querySelector('.pn-tell').textContent; };
+    G.Panels.open('inventory'); G.run(4, 1 / 60);
+    o.first = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent)[0].dataset.id; o.flask = row('flask'); o.draught = row('draught');
+    press(); press(); o.poured = [p.flasks === p.flaskMax, St.count('draught'), p.hp === hp0].join(' '); o.full = press() + ' ' + St.count('draught');
+    row('boar_meat'); press(); G.run(120, 1 / 60); o.shut = [St.count('boar_meat'), p.hp === hp0, !!p.mend].join(' ');
+    G.Panels.close(); G.run(300, 1 / 60); o.half = Math.round(p.hp - hp0) + ' ' + document.querySelector('.bar.hp').classList.contains('mending'); G.run(330, 1 / 60); o.whole = Math.round(p.hp - hp0) + ' ' + !p.mend;
+    St.give('boar_meat', 1, true); p.hp = 40; St.useItem('boar_meat'); G.run(60, 1 / 60); const h1 = p.hp; p.hp -= 5; G.run(120, 1 / 60); o.blow = [h1 > 42, p.hp === h1 - 5, !p.mend, notes.includes('The mending stops.')].join(' ');
+    /* three carried again: the fourth is walked onto, and stays; with room for one of two lying, one is taken */
+    p.flasks = 1; St.give('draught', 2, true); const lying = G.S.w.drops.find((q) => q.k === 'jump:flask'); G.go(lying.x, lying.z, 0); G.run(120, 1 / 30);
+    o.fourth = [St.count('draught'), G.S.w.drops.some((q) => q.k === 'jump:flask'), notes.filter((n) => n === 'You can carry only three Healing Draughts.').length].join(' ');
+    St.earn(100, true); G.Panels.open('shop', 'mira'); G.run(4, 1 / 60); [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === 'draught')[0].click(); G.run(3, 1 / 60);
+    const buy = [...document.querySelectorAll('.pn-card .pn-btn')].filter((e) => e.offsetParent)[0], gold = G.S.c.gold; buy.click(); G.run(3, 1 / 60); o.shop = [buy.textContent, St.count('draught'), G.S.c.gold - gold].join(' | '); G.Panels.close(); G.run(4, 1 / 60);
+    St.take('draught', 1); St.drop({ k: 'jump:two', id: 'draught', n: 2, x: p.pos.x, y: p.pos.y, z: p.pos.z, zone: 'vale', day: G.S.w.day }); G.Drops.sync(); G.run(150, 1 / 30);
+    o.part = St.count('draught') + ' ' + G.S.w.drops.filter((q) => q.id === 'draught').map((q) => q.n).join();
+    /* the wolf has you: the draught says a rest's words, and pours nothing */
+    wolf.pos.x = p.pos.x + 12; wolf.pos.z = p.pos.z; wolf.ai = 'fight'; wolf.cool = 9; o.near = [St.cannot('draught'), St.useItem('draught'), p.flasks, St.count('draught')].join(' | ');
+    o.errs = G.errs.length; G.noDraw = was; return o;
+  });
+  t.check('healing: the flask heads the pack with its drinks and what one gives; a draught pours a drink back and heals nothing, not into a full flask and not with an enemy near; three are carried, a fourth lies and a shop sells none; food gives nothing while the pack is open, its 26 over ten seconds after, and a blow ends it',
+    heal.start === 'true 2 3 1 1 true' && heal.first === 'flask' && heal.flask === 'Drinks1 of 3|A drink restores55 health|Drunk withR' && heal.draught.startsWith('Pours backone drink of the flask|Carried3 of 3 at most')
+    && heal.poured === 'true 1 true' && heal.full === 'The flask is full. 1' && heal.shut === '0 true true' && heal.half === '13 true' && heal.whole === '26 true' && heal.blow === 'true true true true'
+    && heal.fourth === '3 true 1' && heal.shop === 'You can carry only three Healing Draughts. | 3 | 0' && heal.part === '3 1,1' && heal.near === 'Not with enemies near. | false | 1 | 3' && heal.errs === 0, JSON.stringify(heal));
+
   /* the quilled stalker (actors/stalker.js; Session 3406): made on its jump-in and nowhere else; before one who only
      stands it gathers and leaps, the leap lands, and it is blown where it comes down. Nothing is drawn while it is fought */
   const stalk = await page.evaluate(() => {

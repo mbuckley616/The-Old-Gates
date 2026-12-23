@@ -49,7 +49,9 @@ export const ITEMS = {
   iron_greaves: { name: 'Iron Greaves', type: 'legs', heavy: true, armor: 0.06, value: 120, look: { greaves: 0x50545a, greavesTrim: 0x666b72 }, desc: 'A plate from instep to knee and a cop over it. You will hear yourself coming.' },
   ash_charm: { name: 'Rowan Charm', type: 'charm', hp: 15, value: 40, desc: 'Edna ties these for children and for fools. She did not say which you were.' },
   wolf_charm: { name: 'Wolf-tooth Cord', type: 'charm', stam: 15, value: 40, desc: 'The Greywood’s own teeth. You tire a little later with them at your throat.' },
-  draught: { name: 'Healing Draught', type: 'potion', heal: 45, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
+  /* It no longer heals (his C on the healing question, 23 Dec 2026; docs/design/healing.md; Session 3447): it pours
+     `pours` drinks back into the flask, with no enemy near, and `carry` is the most of them a pack takes */
+  draught: { name: 'Healing Draught', type: 'potion', pours: 1, carry: 3, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
   tonic: { name: 'Stamina Tonic', type: 'potion', stam: 100, value: 14, desc: 'Bitter. For a minute, nothing is heavy.' },
   bread: { name: 'Barley Loaf', type: 'food', heal: 14, value: 3, desc: 'Yesterday’s, by the feel.' },
   apple: { name: 'Vale Apple', type: 'food', heal: 7, value: 1, desc: 'Sharp and small.' },
@@ -222,6 +224,8 @@ export const RARITY = ['common', 'fine', 'rare', 'prized'];
 export const rarity = (id) => { const it = ITEMS[id]; return !it ? 0 : it.rare !== undefined ? it.rare : it.type === 'quest' ? 3 : it.value >= 200 ? 3 : it.value >= 80 ? 2 : it.value >= 20 ? 1 : 0; };
 /* what lies on the ground is the world's (game/drops.js): a row put down, and a row taken up by its key */
 export function drop(d) { S.w.drops.push(d); }
+/* part of a row taken up: what is left of it stays lying (a fourth draught; Session 3447) */
+export function lessen(k, n) { const d = S.w.drops.find((q) => q.k === k); if (d) d.n -= n; return d; }
 export function lift(k) { const i = S.w.drops.findIndex((q) => q.k === k); return i < 0 ? null : S.w.drops.splice(i, 1)[0]; }
 export function earn(n, quiet) { S.c.gold += n; if (!quiet && n > 0) { G.emit('note', n + ' gold', 'gain'); say('coin'); } G.emit('inv'); }
 export function pay(n) { if (S.c.gold < n) return false; S.c.gold -= n; say('coin'); G.emit('inv'); return true; }
@@ -282,13 +286,32 @@ export function equip(id) {
   S.c.equip[slot] = S.c.equip[slot] === id && slot !== 'weapon' ? null : id;
   say('equip'); recalc(true); G.emit('inv'); return true;
 }
+/* Healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447). The flask is the
+   only thing that heals at once. It is no row of the pack: the pack's page shows it from this (ui/panels.js), and it
+   cannot be sold or dropped because it is not carried as a thing. Its name and its line are plain drafts */
+export const FLASK = { id: 'flask', name: 'Flask', type: 'flask', share: 0.5, desc: 'It refills when you rest. A Healing Draught pours one drink back into it, when no enemy is near.' };
+/* food mends over this many seconds, and anything that takes health stops what is left (actors/player.js, `mend`) */
+export const MEND = { secs: 10 };
+/* how many more of a thing the pack will take: all of them, but for a thing with `carry` on its row */
+export const roomFor = (id) => { const it = ITEMS[id]; return it && it.carry ? Math.max(0, it.carry - count(id)) : Infinity; };
+export const FULL_OF = (id) => 'You can carry only ' + ['no', 'one', 'two', 'three', 'four', 'five'][ITEMS[id].carry] + ' ' + ITEMS[id].name + 's.';
+/* why a thing of the pack cannot be used at this moment, in the words shown beside it, or null. "Near" is a rest's
+   own rule (`G.enemyNear`, game/play.js) */
+export function cannot(id) {
+  const it = ITEMS[id], p = G.player; if (!it || !p) return null;
+  if (it.pours) return p.flasks >= p.flaskMax ? 'The flask is full.' : G.enemyNear && G.enemyNear() ? 'Not with enemies near.' : null;
+  if (it.type === 'food' && it.heal) return p.hp >= p.hpMax ? 'You are not hurt.' : p.mend ? 'You are still mending from the last meal.' : null;
+  return null;
+}
 export function useItem(id) {
   const it = ITEMS[id], p = G.player; if (!count(id)) return false;
   if (it.type === 'potion' || it.type === 'food') {
-    if (it.heal && p.hp >= p.hpMax && !it.stam) { G.emit('note', 'You are not hurt.'); say('deny'); return false; }
-    if (it.heal) p.hp = Math.min(p.hpMax, p.hp + it.heal);
+    const why = cannot(id); if (why) { G.emit('note', why); say('deny'); return false; }
+    /* a draught fills one measure of the flask; food begins to mend; nothing here gives health at once */
+    if (it.pours) { p.flasks = Math.min(p.flaskMax, p.flasks + it.pours); G.emit('note', 'One drink poured back into the flask.', 'gain'); }
+    if (it.heal) p.mend = { left: it.heal, rate: it.heal / MEND.secs, at: p.hp };
     if (it.stam) p.stam = Math.min(p.stamMax, p.stam + it.stam);
-    take(id, 1); say(it.type === 'potion' ? 'potion' : 'pickup'); G.fx?.heal(p); return true;
+    take(id, 1); say(it.type === 'potion' ? 'potion' : 'pickup'); if (!it.heal) G.fx?.heal(p); return true;
   }
   if (it.type === 'book') { S.c.read[id] = true; G.emit('read', it); return true; }
   /* an ember feeds what holds a charge; with nothing to feed, or that thing full, it stays in the pack */
