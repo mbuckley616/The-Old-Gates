@@ -71,8 +71,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - `node tests/run.mjs` runs every suite; `node tests/run.mjs smoke` runs one. A failed suite is run once more and called FLAKY
   if the retry passes; a FLAKY suite is still a bug. `--no-retry` turns that off. A worktree with no `node_modules` of its own
   borrows a neighbour's: start the runner from a folder that has Playwright installed.
-- `index.html?perf` measures this machine: seven views at each quality (five of the vale, two of the Deepwood), about two
-  minutes, then a report to copy. `?perf=live`
+- `index.html?perf` measures this machine: a view for each row of `SPOTS` (`src/perf.js`; ten or so since the night of
+  22 Dec 2026, in the vale and the Deepwood) at each quality, a few minutes, then a report to copy. `?perf=live`
   shows the same numbers as you play. `G.perf.count()` is the count without a clock that the `budget` suite checks against
   section 8 of the backlog (`src/perf.js`, Session 3159). Frames a second mean nothing on software GL.
 - From the browser's console (`src/dev.js`): `G.quick()` starts a new game past the title with the loop in your hands,
@@ -151,6 +151,23 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   `HOUSES`, `SITES`, `FOLK`, `MARKS`, `HALL`; and `PACKS`, the packs that roam, whose place is read off the hour by `roamAt`: a check that moves the clock moves them; Session 3347), `build.js` (`buildVale`: the village, the camp, the gate, the falls),
   `hamlet.js` (`buildHamlet`, `Boats`: the hamlet on the bay, its jetty and its boats, two of them sailing the bay on rounds read off the hour; Session 3362), `hall.js` (`buildHall`, the nave), `chests.js` (`buildChest`, `KINDS`: the four chests, hollow under a lid that lifts, each the kind the best thing in it makes it; Session 3295), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
   `setZone`, what is solid).
+- **Places and fights built in the night of 22 to 23 Dec 2026** (Sessions 3381 to 3413, local helper sessions; backlog 1.14
+  and 1.11 list them with their jump-ins). Each is a module of its own that `build.js` or a region's `build` calls. The
+  vale: `world/shrine.js` (the hilltop shrine), `farmstead.js` (the burnt farm, its outlaws), `wreck.js`, `aqueduct.js`
+  (three gaps, one for each power), `harbour.js` (the rock off the jetty, the mast-top, what the hamlet holds),
+  `barrow.js`, `hollow.js` (the boars' cave), `cryptclimb.js` (the crypt hill's climb). The Deepwood: the broad water and
+  the cave behind the scarp falls (`world/deepwood.js`; `DIVE` is the pool's depth), `stones.js` (stepping stones that
+  sink), `droichead.js` (the bridge), `climb.js` (the climb to the shelf), `lookout.js` (the hunters' lookout in the
+  trees), `woodcamps.js` (`CAMPS`, and the Deepwood's `PACKS`). `world/updraft.js` is the sea stack and the crag that
+  rising air leads to, and `fx/updraft.js` how a column of it is drawn. `world/under.js` (`under`, `underAt`) is where the
+  world is heard as under rock: a cave registers its volume there and `core/audio.js` fades the open air for its bed and
+  echo; `fallshint.js` is the glint that gives the falls' cave away. `game/loot.js` (`fillChest`, `gradeOf`) fills a chest
+  from its own id, tier and `reach` (0 to 3; a lock adds one) and nothing else, so a new chest never moves an old one's
+  loot; the crypt's three and the ruin's strongbox are filled by hand. Eight fights stand on their jump-ins only, in no
+  region's table until Michael says where each lives: `actors/bear.js`, `stalker.js`, `sentinel.js`, `troll.js`,
+  `duelist.js`, `gargoyle.js` (the first flyer), `mimic.js`, `ember.js` (fire left on the ground). A kind's row in
+  `KINDS` hands its fight to its module (`think` for the newest four; `beast`, `mind`, `fights` for the others): a ninth
+  uses `think`.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -437,6 +454,21 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   over it (the den and the nave have none), and a floor laid across a stairwell or a hatch stops a jump up through it.
 - `Input.buffered(a)` takes the press it finds: `buffered('heavy') && this.grounded` ate every heavy press made in
   the air before anything after it could ask. Put the cheap condition first (Session 3370).
+- A decision card on the control room shows only while its `status` is `pending` (or `answered`): one written as
+  `open` is on nobody's screen (23 Dec 2026: the bear's question waited unseen until he asked where it was).
+- Many sessions at once starve each other at the merge: each landing makes the rest conflict, and a pull request that
+  re-merges every time is never the one in front (the hollow re-merged nine times, 23 Dec 2026). Whoever started them
+  holds the later ones as drafts until the starved one is in. What they collide on is a line everyone appends to: give
+  such a list one entry a line, in an order (the `jumps` suite's chest `KINDS` is alphabetical for this). And a session
+  number handed out in advance can be taken by a routine first: check `docs/devlog/` before the first push.
+- A place that paints the ground's masks adds to the vale's load, each one a blur over the whole grid: five places in a
+  night doubled it (Session 3413). Count the load (`showZone`'s seconds, the first frame) when a place is added.
+- A chest that faces a wall throws what it holds into the wall: face it to where a player stands (Session 3413: the
+  barrow's and the den's). And a pack's round must not cross anything built: the `jumps` suite checks the vale's.
+- One who stands on a floor more than 0.6 m over the land is held only by land that stands over the knees, as a body
+  in the air is (`actors/actor.js`; Session 3393): the steep-rise rule asked the land's height whatever a body stood
+  on, and refused every step along a ledge on a cliff. And a frame's step is never negative: in a slow start the first
+  one was minus three seconds, and a runner was a kilometre away in a second (`main.js` clamps it; Session 3393).
 - Equipping rebuilds the body: `equip` and `recalc(true)` leave `player.anim` a new object. A check that keeps
   `p.anim` from before an equip reads a body that is no longer drawn (Session 3183: a torch that was not there).
 

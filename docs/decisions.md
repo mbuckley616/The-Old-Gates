@@ -14,6 +14,10 @@ difficulty and enemy health / toughness."
 Taken that night, 1.11's way (drawn and fought on a jump-in of its own, then put to him; nothing is placed in the
 world until he says where): four new fights begun as helper sessions 3398 to 3401, each from the concept sheets, at
 four weights from an elite to a boss. Where each lives, and its name, are his.
+Built, with a card each (a correction to the numbers above: the stalker's session became 3406 when the systems
+builder took 3398): the bear drawn again and given its fight (Session 3397), a quilled stalker (3406), the Clearing
+Light (3399), a cave troll (3400), a duelist (3401); and three more gate monsters from the concept sheets later that
+night, a gargoyle (3410), a mimic (3411) and a fire elemental (3412).
 
 ### The bear: right animal, draw it again (places, 2026-12-23, on the control room and in chat)
 Asked (DECISION #2806): is this the big, dangerous animal you meant? A, yes, put it in the woods; B, right animal,
