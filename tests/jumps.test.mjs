@@ -249,6 +249,24 @@ try {
   });
   t.check('the magic sprint runs at 18 m/s on magicka, is a sprint again when the pool is dry, and no ordinary game has it', swift.level && swift.can && Math.abs(swift.full.speed - 18) < 0.5 && Math.abs(swift.full.burn - 8) < 0.3
     && Math.abs(swift.dry.speed - 7.3) < 0.3 && swift.dry.swift === 0 && swift.plain.can === false && Math.abs(swift.plain.speed - 7.3) < 0.3 && swift.plain.spent <= 0 && swift.errs === 0, JSON.stringify(swift));
+  /* the sinking stones (Session 3390; world/stones.js): from the jump-in, straight up the line with the sprint held. With
+     the wind's run the crag is reached dry; with a sprint alone the stones go from under you; and they rise again */
+  const stones = await page.evaluate(async () => {
+    const { LINE } = await import('/src/world/stones.js'), st = G.builtOf.vale.stones;
+    const go = (magic) => {
+      G.jump('stones'); st.reset(); G.run(45, 1 / 30); const p = G.player; if (!magic) p.canSwift = false;
+      const level = p.grounded && !p.steep; let last = -1, wet = false, top = false;
+      G.hold('forward'); G.hold('sprint');
+      for (let f = 0; f < 420; f++) { G.run(1, 1 / 60); last = Math.max(last, st.under(p)); if (p.wet > 0.5) wet = true; if (p.grounded && p.pos.y > 5.3 && Math.hypot(p.pos.x - LINE.crag.x, p.pos.z - LINE.crag.z) < 5) top = true; }
+      G.hold('forward', false); G.hold('sprint', false);
+      return { level, last, wet, top, down: st.piers.filter((q) => st.topAt(q.i, G.t) < q.water).length };
+    };
+    const magic = go(true), plain = go(false); G.go(LINE.start[0], LINE.start[1], LINE.start[2]); G.run(60 * 14, 1 / 60);
+    return { magic, plain, n: st.piers.length, up: st.piers.every((q) => st.topAt(q.i, G.t) === q.top), idle: !st.cycle, chest: G.chests.some((c) => c.def.id === 'stones' && c.group.position.y > 5), errs: G.errs.length };
+  });
+  t.check('the sinking stones: the magic sprint crosses them dry to the crag and its chest, a sprint alone is in the river before the sixth, and they are all up again fourteen seconds on',
+    stones.magic.level && stones.magic.top && !stones.magic.wet && stones.magic.last === stones.n - 1 && stones.magic.down === stones.n && !stones.plain.top && stones.plain.wet && stones.plain.last < 5
+    && stones.up && stones.idle && stones.chest && stones.errs === 0, JSON.stringify(stones));
 
   // a jump-in to a fight stands you where the fight comes (Session 3328; the critic, 19 and 20 Dec: at the watchtower
   // nobody came in a minute): all five in the first frame, and one of them roused within five seconds of standing still
@@ -381,7 +399,7 @@ try {
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
-    && cr.kinds === 'aqueduct:bound,barrow:gilt,climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:bound,falls:plain,farmstead:bound,hollow:bound,jetty:plain,ledge:bound,loft:gilt,mast:gilt,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:bound,tor-east:bound,tor-knoll:bound,tor-rise:bound,tor-river:bound,tor:bound,wreck-top:gilt,wreck:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
+    && cr.kinds === 'aqueduct:bound,barrow:gilt,climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:bound,falls:plain,farmstead:bound,hollow:bound,jetty:plain,ledge:bound,loft:gilt,mast:gilt,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:bound,stones:gilt,tor-east:bound,tor-knoll:bound,tor-rise:bound,tor-river:bound,tor:bound,wreck-top:gilt,wreck:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
@@ -450,6 +468,24 @@ try {
   t.check('the pool under the Deepwood’s fall, 45 m up: its beach is dry, its middle is swum at 2.6 m/s, a thirty-metre fall into its deep end costs nothing, and the fall is heard there and not on the road',
     pool.zone === 'deepwood' && pool.dry && pool.level === 45 && pool.afloat && pool.y === 43.75 && pool.pace === 2.6 && pool.lie === 60 && pool.hurt === 0 && pool.heard === '1:0.5 0:0' && pool.errs === 0, JSON.stringify(pool));
 
+  /* a lock on a chest (2.3; Session 3398): the jump hangs one on the loft's chest. It is offered as his word, the page
+     opens with the picks in the pack, a pick snapped there is gone from the pack and the chest stays shut, put down it
+     is still locked; laid at its angle it opens, spends nothing, the chest gives up what it holds and the lock is
+     remembered open. With no pick the page comes and nothing turns */
+  const locked = await page.evaluate(async () => {
+    const P = G.Panels, St = await import('/src/game/state.js'), Pl = await import('/src/game/play.js'), dt = 1 / 60, was = G.noDraw, out = {}; G.noDraw = true;
+    G.jump('locked'); G.run(90, dt); const c = G.chests.find((x) => x.def.id === 'ruin'), errs = G.errs.length;
+    out.label = G.prompt && G.prompt.label; out.tier = Pl.lockOf(c.def); out.had = St.count('lockpick');
+    const lay = (to) => { const st = P.lock; let n = 0; while (Math.abs(st.a - to) > 0.7 && n++ < 400) { const d = to > st.a ? 'right' : 'left'; G.hold(d, true); G.run(1, dt); G.hold(d, false); } };
+    const go = async (off, secs) => { G.run(90, dt); G.tap('interact'); G.run(3, dt); if (P.current !== 'lock') return 'no page'; const st = P.lock, n = st.picks; lay(st.s > 0 ? st.s - off : st.s + off); G.hold('interact', true); G.run(Math.round(secs * 60), dt); G.hold('interact', false); if (P.current === 'lock' && !st.open) P.close(); G.run(50, dt); await 0; return [n, St.count('lockpick'), c.open, !!St.S.w.flags['picked:chest:ruin'], P.current, G.paused].join(); };
+    out.forced = await go(50, 1.6); out.still = G.prompt && G.prompt.label;
+    St.take('lockpick', St.count('lockpick')); out.none = await go(0, 1); St.give('lockpick', 2, true);
+    out.opened = await go(0, 1); G.run(120, dt); G.Drops.gather(); out.got = St.count('strongbox'); out.after = Pl.lockOf(c.def) + ':' + (G.prompt ? G.prompt.label : '');
+    out.sold = (await import('/src/game/quests.js')).SHOPS.barnaby.includes('lockpick'); out.errs = G.errs.length - errs; G.noDraw = was; return out;
+  });
+  t.check('a locked chest: it is offered as “Pick the lock”, a pick snapped on its page is gone from the pack and the chest stays shut, with no pick nothing turns, and at its angle it opens for nothing, gives up what it holds and stays open',
+    locked.label === 'Pick the lock' && locked.tier === 2 && locked.had === 5 && locked.forced === '5,4,false,false,,false' && locked.still === 'Pick the lock'
+    && locked.none === '0,0,false,false,,false' && locked.opened === '2,2,true,true,,false' && locked.got === 1 && locked.after === '0:' && locked.sold && locked.errs === 0, JSON.stringify(locked));
   /* the cave behind that fall (Session 3387): a pocket under the land (a pit with a `top`), so the rules it leans on are
      checked from both sides: one in the pool swims in through the mouth and walks to the chest, and is held by the
      cave's walls and roof; one on the shelf thirty metres over it stands on the land as before */

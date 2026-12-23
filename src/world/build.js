@@ -11,6 +11,7 @@ import { buildHarbour } from './harbour.js';
 import { buildWreck } from './wreck.js';
 import { buildShrine } from './shrine.js';
 import { buildBarrow } from './barrow.js';
+import { buildStones } from './stones.js';
 import { buildHollow } from './hollow.js';
 import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot, TALL, tallRoute, tallAt } from './layout.js';
 import { buildCryptClimb } from './cryptclimb.js';
@@ -1996,6 +1997,7 @@ function pass(g) {
 export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
   village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); buildHollow(g, out); falls(g); rockfall(g); for (const t of TORS) tor(g, t); buildAqueduct(g, out); pass(g); tall(g); out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); buildWreck(g, out); out.boats = buildHamlet(g, house); out.chests.push(...buildHarbour(g)); buildFarmstead(g, out);   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
+  out.stones = buildStones(g); out.chests.push(out.stones.chest);   /* the sinking stones on An Dearg, and the chest on their crag (world/stones.js; Session 3390) */
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');

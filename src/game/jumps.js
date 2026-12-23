@@ -5,7 +5,7 @@
 import { G } from './ctx.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
-import { startJump, wakeInCrypt } from './play.js';
+import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
@@ -21,6 +21,7 @@ import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
 import { DUEL } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
+import { LINE as STONES_LINE } from '../world/stones.js';
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 
@@ -39,6 +40,7 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+const STONES_AT = STONES_LINE.start;
 // out from the tall ruin's face k, facing its middle (Session 3354)
 const TALL_FACE = (k, t) => { const [x, z] = tallAt(k, TALL.ap + 9, t); return Math.atan2(-(TALL.x - x), -(TALL.z - z)); };
 // in the old watchtower's own frame (it stands turned 0.3; +z is out of its south wall)
@@ -264,6 +266,9 @@ export const JUMPS = {
   /* the outlaws' loft inside it (Session 3300): on its planks where the last stage's pull comes up, facing its chest */
   'tower-loft': { name: 'The outlaws’ loft', what: 'The plank loft eight metres up inside the old watchtower, where the outlaws kept their stores, and their chest. Open it; then on up to the wall’s top, or back down.', hour: 16.5,
     at: facing(...inRuin(2.2, -1.85), ...inRuin(2.45, -3.45)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
+  /* a lock on a chest (backlog 2.3; Session 3398): nothing in an ordinary game is locked yet, so this hangs one on the loft's chest for itself */
+  locked: { name: 'A locked chest', what: 'The outlaws’ chest on the loft of the old watchtower, locked, and five lockpicks in your pack. Press E at it: point where the pick should lie, hold the mouse button to turn the lock, and go by how far it turns. Open, the chest gives up what it holds.', hour: 16.5,
+    at: facing(...inRuin(2.2, -1.85), ...inRuin(2.45, -3.45)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; LOCKS.ruin = 2; give('lockpick', 5); } },
   drop: { name: 'A drop to roll from', what: 'A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up.', hour: 11,
     /* his B, 16 Dec 2026 (card `drop-place`): the top of the watchtower's north wall, its west piece, facing out over the
        grass, the outlaws gone. It stood on a bank by the falls, which is a face and is slid off (Session 3312) */
@@ -367,6 +372,11 @@ export const JUMPS = {
   sprint: { name: 'The magic sprint', what: 'A prototype. The west road out of Ashenmoor, with magicka for a long run. Hold sprint and run: after a moment the wind takes you, at two and a half times a sprint, for magicka. Jump at speed for a long jump. You have the great jump and the glide as well.', hour: 10.5,
     say: 'Hold sprint and run: the wind takes you, for magicka. Jump at speed to go far. Hold jump to leap, hold it in the air to glide.',
     at: [-197, 150, 1.4], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
+  /* the sinking stones (Session 3390; backlog 1.14, "a stretch only the sprint makes"; world/stones.js): An Dearg's east
+     bank upstream of the bridge, a short run back from the first stone and facing up the line, with the magic sprint alone */
+  stones: { name: 'The sinking stones', what: 'An Dearg above the bridge. A line of old stone piers goes up the middle of the river to a crag with a chest on it. Step on one and it sinks a moment later, and the rest follow one after another, faster than you can run. Only the magic sprint stays ahead of them. Fall in and you swim; they come up again after a few seconds. You have the magic sprint and nothing else.', hour: 9.5,
+    say: 'Hold sprint and run at the stones, and do not stop: they sink behind you.',
+    at: STONES_AT, setup() { runner(200); } },
   /* the glide's tower (Session 3354; backlog 2.5): the tall ruin on the bay's north shore, at the foot of its stair and on
      its roof, with all three powers and magicka for them. Its stone is a stand-in, and teaches nothing yet */
   'tall-foot': { name: 'The tall ruin, its foot', what: 'A new ruin on the bay’s north shore, about 90 m to its roof: what is left of a stair winds four and a half times round its outside, steps, ledges to jump and pull onto, and single stones where the rest has fallen. You stand where the stair begins. You have the magic sprint, the great jump and the glide, but within 45 m of the ruin a held jump is only a jump (his B on #2808).', hour: 15.5,
