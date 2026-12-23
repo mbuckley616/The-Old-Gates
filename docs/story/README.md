@@ -20,11 +20,15 @@ and text moves into them only at his word.
   region. **Approved (his A, "Old road with a goat field", 23 Dec 2026);** names and lines are drafts.
 - [varek-first-meeting.md](varek-first-meeting.md): the first time Varek speaks with you face to face: a wedding
   feast on the Mark, and the question from the opening said back. Three whole conversations, as drafts in `talk/`
-  and on the control room's *Dialog* tab. **A proposal (session 8, 22 Dec 2026); with him.**
+  and on the control room's *Dialog* tab. **A proposal (session 8, 22 Dec 2026); with him:** he is between A and B
+  (23 Dec), which now play from links; the lines they still owed are at the page's foot (session 9).
+- [the-hamlet.md](the-hamlet.md): the hamlet on the bay: Redmouth, two families, one rope and a wedding.
+  **A proposal (session 9, 23 Dec 2026); with him.**
 - `talk/`: conversations not yet in the game, each a tree the control room shows as a draft
   (`tools/control-room/README.md`, "The Dialog tab").
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
   Session 2: the opening. Session 3: the ten beats. Session 4: the three companions (18 Dec 2026; his A, recorded
   21 Dec). Session 5: the Deepwood road and Hearthwick (21 Dec 2026; his A that day). Session 6: where the glide and the great jump come from (21 Dec 2026;
   his A that day). Session 7: what hangs in the air (22 Dec 2026; his A, 23 Dec). Session 8: the first time Varek speaks with you face to face, the room's first conversation written
-  as a tree (22 Dec 2026, his evening; with him).
+  as a tree (22 Dec 2026, his evening; with him). Session 9: the hamlet on the bay (23 Dec 2026;
+  with him).
