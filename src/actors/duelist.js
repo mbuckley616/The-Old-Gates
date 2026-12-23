@@ -146,7 +146,7 @@ export const DUELS = {
    `purse`: its gold at tier 1, and what each tier over that adds.
    `apart`: two places nearer than this never both hold one on a day (the bay's two shores face each other over open
    water): the one listed later gives way */
-export const DUELING = { odds: 0.3, far: 150, apart: 450, tier: { 1: [1, 1], 2: [1.3, 1.2], 3: [1.6, 1.4] }, purse: [28, 40], more: 22 };
+export const DUELING = { odds: 0.3, far: 150, apart: 420, tier: { 1: [1, 1], 2: [1.3, 1.2], 3: [1.6, 1.4] }, purse: [28, 40], more: 22 };
 /* whether one waits at a place on a day: one roll, keyed by the place and the day, the same for everyone who asks */
 const WHERE = {}; for (const r in DUELS) DUELS[r].forEach((q, i) => { WHERE[q.id] = { r, q, i }; });
 const rolled = (place, day) => day > 1 && rng('duel:' + place + ':' + day).chance(DUELING.odds);
