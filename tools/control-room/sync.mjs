@@ -30,6 +30,9 @@ function jumps() {
   const src = read('src/game/jumps.js'), list = [];
   const re = /^\s+'?([a-z][a-z0-9-]*)'?: \{ name: '([^']+)', what: '([^']+)'/gm;
   for (let m; (m = re.exec(src));) list.push({ id: m[1], name: m[2], what: m[3] });
+  /* and the jumps made from a table of [name, what] by id (the four tors, `TOR_JUMPS`; Session 3438) */
+  const rows = /^\s+'([a-z][a-z0-9-]*)': \['([^']+)', '([^']+)'\]/gm;
+  for (let m; (m = rows.exec(src));) if (!list.some((j) => j.id === m[1])) list.push({ id: m[1], name: m[2], what: m[3] });
   return { list };
 }
 
