@@ -327,6 +327,11 @@ export const JUMPS = {
   pool: { name: 'The pool under the scarp falls, to swim', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Walk in: the pool is waded at its edge and swum in its middle, and deepest where the fall lands. The river further north (An Dearg) is knee to chest deep and waded.', hour: 10.5, zone: 'deepwood',
     say: 'Walk in and swim. Hold sprint to swim harder.',
     at: [255.5, -2.5, 0.35], setup() { leaper(200); S.c.glide = true; } },
+  /* the cave behind the fall (Session 3387; his note of 22 Dec, "a cave behind the waterfall with a chest in it, because
+     of course we should"): the same beach, nearer the brook, facing the fall square on: the mouth is behind the water */
+  'falls-cave': { name: 'The cave behind the scarp falls', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Behind the falling water, at the pool’s level, is the mouth of a cave. Swim straight through the fall and in: the floor comes up out of the water, the passage bends left, and a chest stands at the back.', hour: 10.5, zone: 'deepwood',
+    say: 'Swim through the waterfall. There is a cave behind it.',
+    at: [252.6, -3.2, 0.105], setup() { leaper(200); S.c.glide = true; } },
   /* rising air (Session 3360; his answer of 8 Dec, "lift comes from the world"): on the farmland under the Deepwood's
      scarp, 32 m south of the middle of a column of it and facing its middle, with the glide alone and magicka for the climb and a flight after */
   lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp. Ahead, pale motes go up in a column: rising air. A glider in it is carried up, as high as 25 m over the top of the scarp, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; at the top, glide north to the upland or to the shelf behind the waterfall.', hour: 10.5, zone: 'deepwood',
