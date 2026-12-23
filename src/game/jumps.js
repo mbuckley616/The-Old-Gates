@@ -23,6 +23,7 @@ import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
 import { DUEL } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
 import { LINE as STONES_LINE } from '../world/stones.js';
+import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -220,6 +221,8 @@ export const JUMPS = {
     at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); setBeside('soldier'); } },
   den: { name: 'The wolves’ den', what: 'The Greywood’s pack put down, before the mouth of their den: a cave in a hump of limestone. A passage leads in to a chamber where they slept, and a chest at its back.', hour: 15,
     at: facing(SITES.den.x + 1.5, SITES.den.z - 13, SITES.den.x + 1, SITES.den.z - 30), setup() { blooded(); for (const id of ['den:0', 'den:1', 'den:2', 'den:3', 'alpha']) S.w.dead[id] = true; } },
+  hollow: { name: 'The hollow', what: 'A cave in the hillside over the bay, thirty metres ahead: a dark mouth under a brow of rock, bones on the trampled ground before it. A boar and her two young root there, and come at you. The way in climbs, turns right and opens into a chamber where an old boar keeps a chest.', hour: 9,
+    at: facing(HOLLOW.x, HOLLOW.z + 30, HOLLOW.x, HOLLOW.z), setup() { blooded(); } },
   boar: { name: 'Boars in the Greywood', what: 'Two boars rooting among the trees between the glade and the den, about twenty metres ahead in open ground. From a way off a boar puts its head down and runs in a straight line, and stands winded after: go to the side. Close in, its tusks hook up and across.', hour: 14,
     at: facing(SITES.den.x - 61.1, SITES.den.z + 7.75, SITES.den.x - 78, SITES.den.z - 2), setup() { blooded(); } },
   pack: { name: 'Wolves on the west meadow', what: 'Three wolves in the open land west of the river, well off any road, thirty metres ahead and at rest. In half a minute they walk on. Nineteen such packs and bands roam the vale now, each on a round of its own: wolves, boars, deer and outlaws. The one that leads a pack carries the most.', hour: 12.9,
