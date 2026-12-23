@@ -12,6 +12,7 @@ import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, ta
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
 import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
+import { vcaveStand } from '../world/valecave.js';   /* the cave behind the vale's falls (Session 3428), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
@@ -390,6 +391,16 @@ export const JUMPS = {
     at: facing(-22, -422, -40, -425), setup() { blooded(); } },
   'falls-ledge': { name: 'The ledge between the falls', what: 'Seventy-seven metres up the north wall, by the pool the high fall comes down into, where the track at the falls comes out. A chest; the whole vale below.', hour: 10.5,
     at: facing(-122, -450, -112, -400), setup() { blooded(); } },
+  /* the cave behind the low fall (Session 3428; world/valecave.js; his notes of 22 and 23 Dec, "a cave hallway behind the
+     waterfall that you can swim through, and a small beach with the chest on it at the end"): the pool's south-east
+     bank, the gentlest ground at its edge, facing the fall on the first morning, which is clear; and the beach inside,
+     facing the chest. `y` is the beach: the land there is the cliff, fifty metres overhead */
+  'falls-swim': { name: 'The cave behind the falls', what: 'The bank of the pool under the falls, on a clear morning, facing the water coming down. Behind the falling water, at the pool’s level, is an opening in the cliff. Swim straight through the waterfall and on along a flooded passage in the rock, about twenty metres; it bends right and comes up onto a small beach in a cave, lit through a crack in the roof, where a chest stands.', hour: 9.5,
+    say: 'Swim through the waterfall. There is a way in behind it.',
+    at: facing(-121.5, -398.5, -140, -425), setup() { arrived(); } },
+  'falls-beach': { name: 'The beach in the cave behind the falls', what: 'Inside the cave behind the falls, at the water’s edge on its beach, facing the chest. Behind you the flooded passage leads back out through the waterfall.', hour: 9.5,
+    say: 'The chest. The way out is the water behind you.',
+    at: [vcaveStand().x, vcaveStand().z, vcaveStand().yaw], y: vcaveStand().y, setup() { arrived(); } },
   /* the tor on the crypt hill (Session 3290; world/build.js `TOR`): its foot on the side that faces the crypt, facing its
      first stack; and its top, facing north over the vale to the gate */
   'crypt-tor': { name: 'The tor on the crypt hill', what: 'Behind the crypt, the hill’s rock comes through the grass in a tor of stacked slabs. Climb it round to the right, a jump and a pull at each slab, to the top: a chest, and the whole vale over the trees.', hour: 9,
