@@ -14,14 +14,24 @@ export const U = {
   uWind: { value: new THREE.Vector3(0.8, 0.6, 1) },
   uCorrupt: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uPlayer: { value: new THREE.Vector3() },
+  uLift: { value: new THREE.Vector4(0, 0, 1, 0) },   // the column of rising air the grass leans round: x, z, radius, and 1 or 0 (game/lifts.js; Session 3388)
   uHigh: { value: 0 },   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
 };
 
 export const HEAD = /* glsl */`
-uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh;
+uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh;
 vec2 landUV(vec2 xz){ return (xz + 1025.0) / 2050.0; }
 vec2 maskUV(vec2 xz){ return xz / 2048.0 + 0.5; }
+// under a column of rising air (uLift): x, how hard the grass is pressed round its ring, nothing at its still middle;
+// y, the pale of the swirl that turns in it, the sheen of grass laid over (Session 3388)
+vec2 liftRing(vec2 xz){
+  if (uLift.w <= 0.0) return vec2(0.0);
+  vec2 d = xz - uLift.xy; float ld = length(d) / max(uLift.z, 1.0);
+  float ring = uLift.w * smoothstep(0.16, 0.5, ld) * smoothstep(1.1, 0.88, ld);
+  float arms = 0.5 + 0.5 * sin(atan(d.y, d.x) * 3.0 + ld * 13.0 - uTime * 0.35);
+  return vec2(ring, ring * (0.25 + 0.75 * arms * arms));
+}
 `;
 export const FOG = /* glsl */`
 uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight; uniform float uFogFlat;
