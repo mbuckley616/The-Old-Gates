@@ -506,7 +506,7 @@ try {
      on a face, inside a trunk or a rock, or within 60 m of where a traveller from the pass arrives; in their jump the
      wolves come on behind their alpha and have seen you inside half a minute; and the alpha gives up the tier's pelts */
   const wood = await page.evaluate(async () => {
-    const { PACKS } = await import('/src/world/layout.js'), { steepAt } = await import('/src/actors/actor.js'), { S } = await import('/src/game/state.js'), Land = G.Land, was = G.noDraw, p = G.player;
+    const { PACKS } = await import('/src/world/layout.js'), { steepAt } = await import('/src/actors/actor.js'), { S } = await import('/src/game/state.js'), { CAMPS } = await import('/src/world/woodcamps.js'), Land = G.Land, was = G.noDraw, p = G.player;
     G.jump('wood-pack'); G.run(3, 1 / 30);
     const Z = G.Zones.deepwood, mine = G.foes.filter((f) => f.id.startsWith('pack:greywood:')), lead = mine[0], all = () => G.foes.filter((f) => f.route);
     const inside = (f) => { for (let cz = Math.floor((f.pos.z - 4) / 8); cz <= Math.floor((f.pos.z + 4) / 8); cz++) for (let cx = Math.floor((f.pos.x - 4) / 8); cx <= Math.floor((f.pos.x + 4) / 8); cx++) for (const it of Z.grid.get(cx + ',' + cz) || []) if (it.t === 0 && Math.hypot(f.pos.x - it.x, f.pos.z - it.z) < it.r) return true; return false; };
@@ -514,13 +514,19 @@ try {
     let t = 0; while (t < 30 && !mine.some((f) => f.ai !== 'idle')) { G.run(6, 1 / 30); t += 0.2; } out.seen = +t.toFixed(1);
     const here = [p.pos.x, p.pos.z];
     for (const hr of [2, 8.1, 13.3, 19.7]) { G.go(900, 900); G.sky.hour = hr; G.run(4, 1 / 30);
-      for (const f of all()) { const x = f.pos.x, z = f.pos.z, h = Land.heightAt(x, z); if (h < Land.waterAt(x, z) + 0.3 || steepAt(Z, x, z) || inside(f) || Math.hypot(x - 800, z - 382) < 60 || Math.hypot(x - 1012, z - 360) < 60) out.bad.push(hr + ' ' + f.id); } }
+      for (const f of all()) { const x = f.pos.x, z = f.pos.z, h = Land.heightAt(x, z); if (h < Land.waterAt(x, z) + 0.3 || steepAt(Z, x, z) || (inside(f) && !f.stay /* the lookout's archer stands on its rock */) || Math.hypot(x - 800, z - 382) < 60 || Math.hypot(x - 1012, z - 360) < 150) out.bad.push(hr + ' ' + f.id); } }
     G.sky.hour = 8.1; G.run(4, 1 / 30); G.go(lead.pos.x + 40, lead.pos.z); G.run(2, 1 / 30); lead.hp = 0; lead.onDie(p, 0, 0); G.run(8, 1 / 30);
-    out.pelts = S.w.drops.filter((d) => d.k.startsWith('foe:' + lead.id + ':') && d.id === 'wolf_pelt').reduce((n, d) => n + (d.n || 1), 0); G.noDraw = was; out.errs = G.errs.length;
+    out.pelts = S.w.drops.filter((d) => d.k.startsWith('foe:' + lead.id + ':') && d.id === 'wolf_pelt').reduce((n, d) => n + (d.n || 1), 0);
+    /* the three that keep a place (Session 3402; world/woodcamps.js): in their jump the lookout's three are thirty metres off, the archer two
+       metres up on the rock and still there five seconds on, nobody roused; the den's and the wallow's stand where they are built */
+    G.jump('wood-camp'); G.run(3, 1 / 30); const up = (f) => +(f.pos.y - Land.heightAt(f.pos.x, f.pos.z)).toFixed(1), at = (id) => G.foes.filter((f) => f.id.startsWith('pack:' + id + ':'));
+    const look = at('lookout'); out.camp = [!p.steep, look.map((f) => f.type).join(), look.every((f) => f.dist(p) > 26 && f.dist(p) < 34), up(look[0])].join(); G.run(150, 1 / 30); out.camp += ',' + [up(look[0]), look.every((f) => f.ai === 'idle'), look[0].tier].join();
+    out.kept = ['den', 'wallow'].map((id) => { const c = CAMPS[id], F = at(id); return F.map((f) => f.type).join('') + ':' + F[0].tier + ':' + F.every((f) => Math.hypot(f.pos.x - c.x, f.pos.z - c.z) < 4); }).join();
+    G.noDraw = was; out.errs = G.errs.length;
     return out;
   });
-  t.check('the Deepwood’s packs: twelve of its own and none of the vale’s, nobody in water, on a face, in a trunk or by the pass at four hours of the day; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
-    wood.region === 'deepwood' && wood.packs === 12 && wood.vale === 19 && wood.bodies === 33 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.errs === 0, JSON.stringify(wood));
+  t.check('the Deepwood’s packs: forty-seven of its own (twelve, and the thirty-five of Session 3402) and none of the vale’s, nobody in water, on a face, in a trunk, by where a traveller arrives or within 150 m of the pass at four hours of the day; the lookout’s archer keeps his rock, the den and the wallow are kept; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
+    wood.region === 'deepwood' && wood.packs === 47 && wood.vale === 19 && wood.bodies === 117 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.camp === 'true,archer,bandit,bandit,true,2,2,true,2' && wood.kept === 'alphawolfwolf:3:true,boarboarboar:2:true' && wood.errs === 0, JSON.stringify(wood));
 
   /* the hunters' lookout (Session 3403; world/lookout.js): its jump-in stands on level ground 25 m from the ladder; the
      archer who keeps it stands on the first stage, not on the grass; the hide's chest is eighteen metres up and a fine
