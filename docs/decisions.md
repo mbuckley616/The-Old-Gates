@@ -6,6 +6,21 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Levelling: inns, five attributes, and one flask (local, 2026-12-23, night, in chat)
+Asked back after his answer on the levelling card (below): should inns be travel points too, under one list titled
+*Travel*; three attributes on C's screen, or C's five, two of which raise weapon damage beside the skill; what "C for
+the beds" meant; and, of the tonics, one flask whose drinks can also give back stamina or magic, or a second flask.
+**Michael:** "Yes to inns as travel points, but I want to stick with the 5 attributes, I think 3 is too simplistic.
+I am fine with keeping one flask, but we should be able to restore magic / increase magic regen, as well as stamina /
+stamina regen as part of the potion buffs that we're exploring with alchemy."
+So: travel is between every wayshrine and inn you have found, one list; a level is points placed in five attributes
+(the page's Vigour, Endurance, Might, Finesse and Will, its numbers first guesses; the skill raised by use still
+decides most of a blow, and the attribute is kept the smaller part: the page's warning, to be judged when he plays
+it); one flask, and the page where it is changed offers what gives back magic or stamina at once and what makes
+either come back faster for a while, beside healing. "C for the beds" he did not answer: built as the same menu at
+a shrine and a bed, the bed the better rest, until he says otherwise. Built as Sessions 3456 (the rest and its
+menu, travel), 3457 (the level and its five attributes) and 3458 (the flask's page and its first buffs).
+
 ### The vale's gate is the Wind gate (local, 2026-12-23, night, in chat)
 He asked first: "am I right in thinking that the main gate in the starting area should be the Gaoth gate, for Wind?
 All of the powers we've built so far really align with speed / swiftness / flying. Should the gate be designed/built
