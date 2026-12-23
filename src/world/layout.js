@@ -14,7 +14,7 @@ export const HOUSES = [
   { id: 'c5', kind: 'cottage', x: 1, z: 165, yaw: S, w: 7.2, d: 5.8 },
   { id: 'c6', kind: 'cottage', x: -141, z: 173, yaw: N, w: 8, d: 6 },
   { id: 'farm', kind: 'cottage', x: 101, z: 243, yaw: W, w: 9.5, d: 6.6, room: true, fit: 'farm' },
-  { id: 'barn', kind: 'barn', x: 124, z: 262, yaw: W, w: 11, d: 8 },
+  { id: 'barn', kind: 'barn', x: 124, z: 264, yaw: W, w: 11, d: 8 },   /* 2 m south of where it stood, to let the farm road through the yard (Session 3415) */
   /* the hamlet on the bay (Session 3362; `HAMLET`, below): shells, shut, with nobody in them yet */
   { id: 'hamlet-1', kind: 'cottage', at: 'hamlet', shut: true, x: 279, z: 333, yaw: -1.5, w: 7.4, d: 5.8 },
   { id: 'hamlet-2', kind: 'cottage', at: 'hamlet', shut: true, x: 308, z: 325, yaw: 1.45, w: 7, d: 5.6 },
