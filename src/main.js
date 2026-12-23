@@ -33,6 +33,7 @@ import { Lifts } from './game/lifts.js';
 import { Haunt } from './world/shrine.js';
 import { Wild } from './world/wild.js';
 import { spawnFoes, targetOf } from './actors/foes.js';
+import { Duels } from './actors/duelist.js';   /* the Duelists, when the day turns (Session 3423), on a line of its own */
 import { BarrowNight } from './world/barrow.js';
 import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line of its own */
 import './dev.js';
@@ -176,6 +177,7 @@ async function boot() {
     G.cam.update(real, p);
     Play.update(run ? dt : 0, real);
     if (G.opening) G.opening.update(run ? dt : 0, real);
+    if (G.feast) G.feast.update(run ? dt : 0, real);   /* a draft's jump-in (game/feast.js) */
     if (G.started) focus.copy(p.pos); else focus.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 40);
     U.uPlayer.value.copy(p.pos);
     G.sky.update(run ? dt : 0, focus);
@@ -183,6 +185,7 @@ async function boot() {
     if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone === 'vale' && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
+    if (run) Duels.update(dt, spawnFoes);   /* the Duelists, when the day turns (actors/duelist.js; Session 3423) */
     if (run) Haunt.update(G.sky.hour, spawnFoes);   /* the shrine's Wraiths, by the hour (world/shrine.js) */
     if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
     if (run) Wild.update(dt, G.sky.hour, spawnFoes, targetOf);   /* the bears on their rounds and the stalker by night (world/wild.js) */

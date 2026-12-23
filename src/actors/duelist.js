@@ -22,12 +22,19 @@
 // How it sits in the game: its row in KINDS (actors/foes.js) carries `mind`, and a Foe with a mind calls it once as it
 // is made. Everything else is here: the mind keeps the body's own clock for choosing a blow stopped (`cool`), so the
 // body walks, circles and turns as any foe does and never chooses; the mind begins every blow, through `Foe.begin`.
-// It stands nowhere in the world but on its jump-in (`duelist`), behind the flag of the same name. Its name on screen
-// is a draft. Every number is a first guess.
+// It stood nowhere in the world but on its jump-in (`duelist`), behind the flag of the same name, until Session 3423.
+// His words on its card (23 Dec 2026): "Fight is fair, the duelist should not be it's name though. It could be 'Duelist'
+// and be repeated in different areas as a semi rare encounter. It shouldn't be a one and done enemy." So a Duelist is a
+// kind, met now and then: `DUELS` are the places one may wait at, `waits` the day's roll for a place, `duelRows` the rows
+// the table makes them from, `vary` what makes each place's a swordsman of its own, and `Duels` what lets the day's in
+// and yesterday's go when midnight passes with the game running. Every number is a first guess.
 import { G, say } from '../game/ctx.js';
 import { MOVES } from '../game/moves.js';
 import { Cape } from './cape.js';
 import { rng, angDelta } from '../core/util.js';
+import { S } from '../game/state.js';
+import { LOOT } from '../game/loot.js';
+import { tierAt } from '../world/layout.js';
 
 /* where it stands on its jump-in: open grass on the west meadow south of the west road, falling under two metres in
    forty, 140 m from the road and 160 m or more from any pack's round, site or house; it faces east, and the player
@@ -98,19 +105,159 @@ const CLOAK = { color: 0x6a1a17, trim: 0x2a0b0a, length: 1.2, width: 0.26 };
    `leash`: it has no post to keep, and a fight that drifts across the meadow is not one it walks away from to mend */
 export const DUELIST = {
   hp: 220, power: 13, posture: 80, armor: 0.16, poise: 1, scale: 1.12, height: 2.0, radius: 0.38, mass: 1.2, walk: 1.5, run: 5.8, fight: 2.6, hurry: 5.8, turn: 9, sight: 12, leash: 300, keep: 1.3, gap: [1, 1],
-  moves: [CUT, BACK, CHOP, THRUST, ANSWER, MOW, MOWBACK, CROWN, DRIVE], gold: [28, 40], loot: [['draught', 1]], idle: 'stand', name: 'The Duelist', mind,
+  moves: [CUT, BACK, CHOP, THRUST, ANSWER, MOW, MOWBACK, CROWN, DRIVE], gold: [28, 40], loot: [['draught', 1]], idle: 'stand', name: 'Duelist', mind,
 };
-/* the row that makes it (actors/foes.js, `table`) */
+/* the row that makes the one on the jump-in `duelist` (actors/foes.js, `table`): the first of them, as it was */
 export const duelistRow = () => ({ id: 'duelist:0', kind: 'duelist', x: DUEL.x, z: DUEL.z, yaw: DUEL.yaw, look: LOOK, weapon: 'longsword' });
+
+/* ---- Duelists in the world (Session 3423).
+   Where one may wait, by region: eight places, each open level ground beside a way people take or on a shore, 20 to
+   40 m off a road so that a traveller may pass it by (it comes at twelve metres), none on a road the measured fighter
+   walks (the crypt road, the north road, the east road), none within 90 m of a pack's round, 60 m of a jump-in that was
+   there before, or anything built, and no two within 400 m of each other, so that two are never in sight. Each faces
+   the way one would come at it (`yaw`). A place's id is what the world remembers it by, never where it is.
+     the vale (tier 1)     wayside     south of the west road, on the meadow before the western hills
+                           farmroad    open ground south of the farm road, between the farm and the hamlet
+                           northshore  the bay's north shore, west of the tall ruin
+                           southshore  the bay's south shore, north of the barrow
+     the Deepwood (2, 3)   fields      beside the road where it climbs from the farmland to the scarp
+                           passfoot    beside the road in from the pass
+                           brook       on the brook's bank in the southern fields
+                           upland      a clearing in the close wood west of the broad water: the one place of tier 3 */
+export const DUELS = {
+  vale: [
+    { id: 'wayside', x: -340, z: 164, yaw: 0 },
+    { id: 'farmroad', x: 176, z: 320, yaw: 0 },
+    { id: 'northshore', x: 658, z: 178, yaw: 0 },
+    { id: 'southshore', x: 584, z: 572, yaw: Math.PI },
+  ],
+  deepwood: [
+    { id: 'fields', x: 104, z: 128, yaw: -0.8 },
+    { id: 'passfoot', x: 596, z: 380, yaw: Math.PI },
+    { id: 'brook', x: 332, z: 740, yaw: -Math.PI / 2 },
+    { id: 'upland', x: -532, z: -268, yaw: Math.PI },
+  ],
+};
+/* `odds`: the chance that one waits at a place on a day. With eight places that is two or three in the whole world on
+   a day, one in the region you are in, and for one who wanders past a place or two a day a meeting every few days.
+   Nobody waits on the first day: a new character's first morning, and the day every jump-in opens on, are as they were.
+   `far`: how far off the player must be for one to arrive or leave unseen when the day turns.
+   `tier`: what the tier of its place does to its health and its blows (the vale's is the fight Michael called fair).
+   `purse`: its gold at tier 1, and what each tier over that adds.
+   `apart`: two places nearer than this never both hold one on a day (the bay's two shores face each other over open
+   water): the one listed later gives way */
+export const DUELING = { odds: 0.3, far: 150, apart: 420, tier: { 1: [1, 1], 2: [1.3, 1.2], 3: [1.6, 1.4] }, purse: [28, 40], more: 22 };
+/* whether one waits at a place on a day: one roll, keyed by the place and the day, the same for everyone who asks */
+const WHERE = {}; for (const r in DUELS) DUELS[r].forEach((q, i) => { WHERE[q.id] = { r, q, i }; });
+const rolled = (place, day) => day > 1 && rng('duel:' + place + ':' + day).chance(DUELING.odds);
+export function waits(place, day) {
+  if (!rolled(place, day)) return false;
+  const w = WHERE[place]; if (!w) return true;
+  for (const b of DUELS[w.r]) { if (b === w.q) break; if (Math.hypot(b.x - w.q.x, b.z - w.q.z) < DUELING.apart && waits(b.id, day)) return false; }
+  return true;
+}
+/* the first day from `from` on which one waits at a place, and `ok(day)` holds (a jump-in asks for a clear morning) */
+export function duelDay(place, ok = () => true, from = 2) { for (let d = from; d < from + 400; d++) if (waits(place, d) && ok(d)) return d; return from; }
+
+/* What makes the Duelist of a place its own, off a stream keyed by the place: the same one waits at the same place
+   whatever the day. Build (height and breadth), coat, cloak and helm, the side it opens from and circles toward
+   (`lead`: the people's rig holds a sword in the right hand only, so a left-hander is one who cuts backhand first), and
+   one or two habits, each a heavier weight on blows it already has:
+     feints   the false chop comes more than twice as often        chops    the held blow under the red light does
+     chains   it prefers its longer runs                           slips    it steps out of a blow and thrusts more often
+     answers  a second cut follows its answer two times in three, not one
+   No habit changes a wind-up, a reach or the rest between runs: every blow is read as the first one's is */
+const COATS = [
+  { tunic: 0x23262b, surcoat: 0x1a1d24, sleeve: 0x1f232a, hood: 0x2e3238, cloak: 0x6a1a17, trim: 0x2a0b0a },   /* the first: dark coat, cloak of old blood */
+  { tunic: 0x3a3022, surcoat: 0x5a4628, sleeve: 0x3a3022, hood: 0x4a4030, cloak: 0x24502c, trim: 0x10200f },   /* brown coat, forest green */
+  { tunic: 0x1c2638, surcoat: 0x2a3c66, sleeve: 0x1c2638, hood: 0x2a3448, cloak: 0xa09886, trim: 0x5a5244 },   /* blue coat, undyed wool */
+  { tunic: 0x30181c, surcoat: 0x5c1c28, sleeve: 0x30181c, hood: 0x3a2428, cloak: 0x1c1c22, trim: 0x8a6c2e },   /* wine coat, black cloak hemmed in brass */
+  { tunic: 0x3c3d36, surcoat: 0x6a6a5c, sleeve: 0x3c3d36, hood: 0x4a4a40, cloak: 0x9a6e1e, trim: 0x3a2a0c },   /* grey coat, ochre */
+  { tunic: 0x20201e, surcoat: 0x18181a, sleeve: 0x20201e, hood: 0x26262a, cloak: 0x2c4a7a, trim: 0x0f1826 },   /* black coat, river blue */
+];
+const HEADS = [{ helm: 'nasal' }, { helm: 'kettle' }, { helm: 'nasal', hood: 0 }, { helm: null }, { helm: 'kettle', hood: 0 }];
+const SKINS = [0xb48c6c, 0xc9a07a, 0x8f6a4c, 0xd2ae8c], HAIRS = [0x1a1512, 0x4a3420, 0x7a7468, 0x6a3a1c];
+const HABITS = ['feints', 'chops', 'chains', 'slips', 'answers'];
+export function vary(place) {
+  /* the coats are dealt round the places in their order, so that no two of a region wear the same; the rest is rolled */
+  const R = rng('duelist:' + place), w = WHERE[place], rolledCoat = R.pick(COATS), coat = w ? COATS[(w.i + (w.r === 'vale' ? 0 : 2)) % COATS.length] : rolledCoat, head = R.pick(HEADS), habits = [R.pick(HABITS)];
+  const second = R.pick(HABITS); if (R.chance(0.6) && second !== habits[0]) habits.push(second);
+  const look = { ...LOOK, tunic: coat.tunic, surcoat: coat.surcoat, sleeve: coat.sleeve, hood: coat.hood, ...head, skin: R.pick(SKINS), hair: R.pick(HAIRS), beard: R.chance(0.4), bulk: +R.range(0.94, 1.12).toFixed(2), shoulders: +R.range(0.97, 1.08).toFixed(2) };
+  if (!look.hood) delete look.hood; if (!look.helm) delete look.helm;
+  return { place, look, cloak: { ...CLOAK, color: coat.cloak, trim: coat.trim, length: +R.range(1.0, 1.25).toFixed(2) }, scale: +(DUELIST.scale * R.range(0.95, 1.05)).toFixed(3), lead: R.chance(0.4) ? -1 : 1, habits };
+}
+/* the rows of those who wait in a region on a day (actors/foes.js, `table`). An id is the place and the day
+   (`duel:<place>:<day>`), and each is `unique`: one that falls is written into the world's row by that id as every
+   unique foe is (`S.w.dead`), so it is gone for that day and whoever a later day's roll brings is another */
+export function duelRows(region, day) {
+  const T = [];
+  for (const q of DUELS[region] || []) {
+    if (!waits(q.id, day)) continue;
+    const v = vary(q.id), k = DUELING.tier[Math.min(3, tierAt(region, q.x, q.z))];
+    T.push({ id: 'duel:' + q.id + ':' + day, kind: 'duelist', zone: region, x: q.x, z: q.z, yaw: q.yaw, look: v.look, weapon: 'longsword', unique: true, scale: v.scale, hp: Math.round(DUELIST.hp * k[0]), power: +(DUELIST.power * k[1]).toFixed(1), vary: v });
+  }
+  return T;
+}
+/* what one carries: a purse by the tier of where it stands, a draught, and one piece of gear from the list a chest of
+   that tier draws on (game/loot.js, `LOOT.pools`), chosen off a stream keyed by its id: existing things, and nothing
+   that reads the character. The piece is sure: it is the hardest fight of its tier that is not a boss */
+function carries(e) {
+  const t = Math.min(3, Math.max(1, e.tier || 1)), R = rng('duel-loot:' + e.id), pool = LOOT.pools[t];
+  let w = 0; for (const q of pool) w += q[1]; let u = R() * w, piece = pool[0][0]; for (const q of pool) { u -= q[1]; if (u < 0) { piece = q[0]; break; } }
+  const add = DUELING.more * (t - 1);
+  return { gold: [DUELING.purse[0] + add, DUELING.purse[1] + add], loot: [['draught', 1], [piece, 1]] };
+}
+/* When midnight passes with the game running, the table is not made again by itself. Yesterday's go and today's come,
+   each only while the player is `DUELING.far` off and the one going is not in a fight: nobody is seen to arrive or to
+   vanish, and a duel begun before midnight is fought out. `spawn` is `spawnFoes`, handed in by the frame (main.js), as
+   the shrine's night is. A rest, a death or a crossing makes the table again and needs none of this */
+export const Duels = {
+  day: null, region: null, stale: false, t: 0,
+  update(dt, spawn) {
+    const p = G.player;
+    if (!G.started || !p || !DUELS[G.region]) { this.day = null; return; }
+    if (this.day === null || this.region !== G.region) { this.day = S.w.day; this.region = G.region; this.stale = false; return; }
+    if (S.w.day !== this.day) { this.day = S.w.day; this.stale = true; this.t = 0; }
+    if (!this.stale) return;
+    this.t -= dt; if (this.t > 0) return; this.t = 1;
+    const far = (x, z, zone) => zone !== G.zone || Math.hypot(p.pos.x - x, p.pos.z - z) > DUELING.far, end = ':' + this.day;
+    let left = false;
+    for (let i = G.foes.length - 1; i >= 0; i--) {
+      const f = G.foes[i]; if (!String(f.id).startsWith('duel:') || String(f.id).endsWith(end)) continue;
+      if (!(f.dead || f.ai === 'idle') || !far(f.pos.x, f.pos.z, f.zone)) { left = true; continue; }
+      if (p.target === f) p.target = null;
+      if (G.boss === f) G.boss = null;
+      f.release(); f.dispose(); G.foes.splice(i, 1); const k = G.actors.indexOf(f); if (k >= 0) G.actors.splice(k, 1);
+    }
+    const want = duelRows(G.region, this.day).filter((o) => !S.w.dead[o.id] && !G.foes.some((f) => f.id === o.id));
+    if (want.length) { if (want.every((o) => far(o.x, o.z, o.zone))) spawn(true); else left = true; }
+    this.stale = left;
+  },
+};
 
 const weighted = (R, list) => { let n = 0; for (const q of list) n += q[1]; let u = R() * n; for (const q of list) { u -= q[1]; if (u < 0) return q[0]; } return list[0][0]; };
 let heard = false;
 
-/* called once by a Foe whose kind has a mind, as it is made: `targetOf` is the one way a foe finds its mark */
-function mind(e, targetOf) {
+/* a place's habits laid over the runs it chooses from */
+const HAS = (run, ...mv) => run.some((q) => mv.includes(q));
+function runsOf(v) {
+  const hb = v ? v.habits : [], swap = new Map([[CUT, BACK], [BACK, CUT], [MOW, MOWBACK], [MOWBACK, MOW]]);
+  const weigh = ([run, w]) => {
+    if (hb.includes('feints') && HAS(run, FEINT, FEINT2)) w *= 2.4;
+    if (hb.includes('chops') && HAS(run, CHOP, CROWN)) w *= 2.2;
+    if (hb.includes('chains') && run.length >= 3) w *= 2;
+    return [v && v.lead < 0 ? run.map((q) => swap.get(q) || q) : run, w];
+  };
+  const o = {}; for (const ph in RUNS) o[ph] = { near: RUNS[ph].near.map(weigh), far: RUNS[ph].far.map(weigh) };
+  return o;
+}
+/* called once by a Foe whose kind has a mind, as it is made: `targetOf` is the one way a foe finds its mark, and `o` the
+   row it is made from, whose `vary` is what its place makes of it (none: the first one, on its jump-in) */
+function mind(e, targetOf, o) {
+  const v = (o && o.vary) || null, RUN = runsOf(v), slipK = v && v.habits.includes('slips') ? 1.6 : 1, twice = v && v.habits.includes('answers') ? 0.66 : 0.35;
   const m = e.dm = { phase: 1, wait: 1, seq: [], n: 0, busy: false, guardT: -9, spentT: -9, owe: 0, seen: -1, drank: -1, post0: 0, k0: e.k };
-  e.k = { ...e.k }; e.edge = EDGE;
-  const cape = e.cape = new Cape(e.rig, CLOAK); cape.mesh.visible = false; G.scene.add(cape.mesh);
+  e.k = { ...e.k, ...carries(e) }; e.edge = EDGE; if (v) e.strafe = v.lead; e.vary = v;
+  const cape = e.cape = new Cape(e.rig, v ? v.cloak : CLOAK); cape.mesh.visible = false; G.scene.add(cape.mesh);
   const R = (what) => rng('du:' + e.id + ':' + what + ':' + (m.n++));
   const start = (mv, tg) => {
     if (!e.token()) return false;
@@ -147,15 +294,15 @@ function mind(e, targetOf) {
     /* a flask drunk within its lunge */
     if (pa && pa.def === MOVES.drink && pa.n !== m.drank && pa.t >= SEES && d < DRINK && !spent) { m.drank = pa.n; m.seq = [two ? { ...DRIVE, lunge: PUNISH.lunge } : PUNISH]; return; }
     /* the answer owed to a blow its guard turned aside */
-    if (m.owe && G.t >= m.owe) { m.owe = 0; if (d < ANSWER.range + 0.6) { m.seq = R('answer').chance(0.35) ? [ANSWER, BACK] : [ANSWER]; return; } }
+    if (m.owe && G.t >= m.owe) { m.owe = 0; if (d < ANSWER.range + 0.6) { m.seq = R('answer').chance(twice) ? [ANSWER, BACK] : [ANSWER]; return; } }
     /* a blow it sees you begin, close enough to reach it: it may slip back out of it and come in again */
     if (pa && !pa.def.noHit && pa.n !== m.seen && pa.t >= SEES && d < 3.6 && !spent && G.t > m.guardT) {
       m.seen = pa.n;
-      if (R('slip').chance(SLIPS[m.phase][pa.def.hold ? 1 : 0])) { m.seq = two ? [SLIP2, DRIVE] : [SLIP, THRUST]; return; }
+      if (R('slip').chance(Math.min(0.8, SLIPS[m.phase][pa.def.hold ? 1 : 0] * slipK))) { m.seq = two ? [SLIP2, DRIVE] : [SLIP, THRUST]; return; }
     }
     /* and its own turn */
     if (m.wait > 0) return;
-    const runs = RUNS[m.phase], reach = d - tg.radius;
+    const runs = RUN[m.phase], reach = d - tg.radius;
     if (reach <= CUT.range) m.seq = weighted(R('run'), runs.near).slice();
     else if (reach <= (two ? DRIVE : THRUST).range && d >= THRUST.minRange) m.seq = weighted(R('far'), runs.far).slice();
   };
