@@ -20,7 +20,7 @@
    `TRACK`, `HOLES`) are the vale's, whatever is loaded; `region()` is the definition that is. The others are listed in
    world/regions.js */
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
-import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, HAMLET, jettyAt } from './layout.js';
+import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, HAMLET, jettyAt, BARROW, barrowAt } from './layout.js';
 import * as Pass from './pass.js';
 
 export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
@@ -388,6 +388,12 @@ function valePaint(g, { X, Z, stroke, disc }) {
   disc(HAMLET.shed.x, HAMLET.shed.z, 9, '#300000', 3);
   { const [fx, fz] = jettyAt(0, 1.5), foot = { x: fx, z: fz }, way = (h) => { const d = { x: h.x - Math.sin(h.yaw) * 4.5, z: h.z - Math.cos(h.yaw) * 4.5 }; return [d, { x: (d.x + fx) / 2, z: (d.z + fz) / 2 }, foot]; };
     for (const h of HOUSES) if (h.at === 'hamlet') { stroke(way(h), 2.2, '#600000', 1.4); stroke(way(h), 1.1, '#800000', 0.8); } }
+  /* the barrow (world/barrow.js; Session 3389): no tree or strewn rock through the mound, the way to its door trodden, and
+     no grass through the floor of its passage and chamber */
+  { const B = BARROW, at = (lx, lz) => { const [x, z] = barrowAt(lx, lz); return { x, z }; }, way = [at(0, -B.face + 1), at(0.3, -B.r - 2), at(-0.8, -B.r - 9)];
+    disc(B.x, B.z, B.r + 4, '#300000', 5); stroke(way, 3.4, '#500000', 1.8); stroke(way.slice(0, 2), 2.6, '#008000', 1);
+    g.filter = 'none'; g.fillStyle = '#00ff00'; g.save(); g.translate(X(B.x), Z(B.z)); g.rotate(-B.yaw);
+    g.fillRect(-B.pass.hw - 0.3, -B.face, B.pass.hw * 2 + 0.6, B.face + B.room.z0); g.fillRect(-B.room.hw - 0.3, B.room.z0 - 0.3, B.room.hw * 2 + 0.6, B.room.z1 - B.room.z0 + 0.6); g.restore(); }
   /* the wolves' den (Session 3321): no tree or strewn rock through its hump, bare earth on its floor and trodden out from
      its mouth to where the pack lies */
   { const L0 = denLine(), Q = L0[L0.length - 1], L = [...L0, { ...Q, x: Q.x + Q.tx * 2.5, z: Q.z + Q.tz * 2.5 }], side = (k, e) => [...L.map((q) => ({ x: q.x - q.tz * (q.w * k + e), z: q.z + q.tx * (q.w * k + e) })), ...L.slice().reverse().map((q) => ({ x: q.x + q.tz * (q.w * k + e), z: q.z - q.tx * (q.w * k + e) }))];
