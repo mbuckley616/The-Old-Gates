@@ -7,7 +7,7 @@ import { Actor, yawTo, HEAD } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { HumanAnim, GREAT_BACK } from './anim.js';
 import { Cape } from './cape.js';
-import { MOVES, HANDS, BREATH, HELD } from '../game/moves.js';
+import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
 import { liftAt } from '../game/lifts.js';
@@ -235,6 +235,17 @@ export class Player extends Actor {
   castCost(def) { return (def.mp || 0) * (this.mpMod || 1); }
   // whether a move could begin now: what attack() refuses, asked without the refusal's cue
   canBegin(def) { return !(this.stam < 4 && def.stam) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
+  /* the blows made in the air (AIR, game/moves.js): whether one may be begun, and the one that is. Off a jump taken at a
+     sprint and still carrying it, the leap's; else the fall's. One a jump: a second press in the air is not a second blow */
+  aloft(afloat) { return !this.grounded && !afloat && !this.gliding && !!this.hand.fall && (this.vel.y > 1 || this.airT > AIR.after); }
+  airStrike(wantYaw, has) {
+    const I = Input; I.clear('attack'); I.clear('heavy'); if (this.airBlow) return false;
+    const fast = this.offSp > AIR.off && Math.hypot(this.vel.x, this.vel.z) > AIR.leap.least;
+    if (!this.attack(fast ? this.hand.leap : this.hand.fall, wantYaw, has)) return false;
+    this.airBlow = true; this.act.carry = Math.hypot(this.vel.x, this.vel.z); G.emit('airBlow', this, this.act.def); return true;
+  }
+  /* whether the feet meet the ground within `secs`, falling as they are */
+  landsIn(secs) { const z = Zones[this.zone]; let g = z.groundAt(this.pos.x, this.pos.z, this.pos.y); if (z.open && g < this.waterY - 1.25) g = this.waterY - 1.25; return this.vel.y < 0 && this.pos.y + this.vel.y * secs - 0.5 * GRAV * secs * secs <= g; }
   roll(yaw) {
     if (this.stam < 4) { G.emit('nostam'); return; }
     this.spend(this.rollCost); this.act = null; this.block = false; this.mode = 'roll'; this.u = 0;
@@ -280,7 +291,7 @@ export class Player extends Actor {
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
     let sprint = false;
 
-    if (this.grounded) { this.rollAsk = -1; this.leaping = false; this.stilled = false; }
+    if (this.grounded) { this.rollAsk = -1; this.leaping = false; this.stilled = false; this.airBlow = false; this.offSp = Math.hypot(this.vel.x, this.vel.z); /* the pace the feet leave the ground with (AIR, game/moves.js) */ }
     /* a charge is lost with the footing, to a blow, or to another move begun (LEAP) */
     if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet >= 0.6)) this.charge = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
@@ -338,7 +349,8 @@ export class Player extends Actor {
         /* in the air the dodge is the asking for a roll on landing, and only the first of a fall counts (onLand, ROLL_SAVE) */
         else if (!this.grounded && I.pressed('dodge')) { I.clear('dodge'); if (this.rollAsk < 0) this.rollAsk = this.airT; }
         else if (this.grounded && !afloat && I.buffered('dodge', 0.2)) this.roll(has ? wantYaw : null);
-        else if (I.buffered('heavy', 0.2) && this.grounded) this.attack(h.held, wantYaw, has);
+        else if (this.grounded && I.buffered('heavy', 0.2)) this.attack(h.held, wantYaw, has); /* asked in this order: `buffered` takes the press it finds */
+        else if (this.aloft(afloat) && (I.buffered('attack', 0.2) || I.buffered('heavy', 0.2))) this.airStrike(wantYaw, has);
         else if (I.buffered('attack', 0.2)) {
           const st = this.assist(has ? wantYaw : this.yaw, 2.6);
           /* the answer: once at a foe whose footing is broken, and once at one whose blow has just been turned (actor.js, OPEN) */
@@ -382,7 +394,11 @@ export class Player extends Actor {
           a.stepped = true; const t = this.target || (a.aim && !a.aim.dead ? a.aim : this.assist(this.yaw));
           if (t) { a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
         }
+        /* a blow in the air (AIR): the fall's is held over the head until the ground is a blade's time off */
+        if (d.air === 'fall') { if (!a.down && (this.grounded || this.landsIn(d.hit[0] - d.fall))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; }
         const vx = this.vel.x, vz = this.vel.z, t0 = a.t, alive = this.runMove(dt);
+        /* and neither stops the body in the air: the fall's keeps the way it had, the leap's goes the way it faces */
+        if (d.air && !this.grounded) { if (d.air === 'leap') { /* and no nearer the one it is thrown at than the weapon's own distance */ const t = a.aim && !a.aim.dead ? a.aim : null, c = t && this.dist(t) - t.radius < (h.near || 1.05) ? 0 : a.carry; this.vel.x = this.fx * c; this.vel.z = this.fz * c; } else { this.vel.x = vx; this.vel.z = vz; } }
         /* a quick blow does not land while the button that threw it is still down and a held blow could follow: it
            waits a hair short of landing until a tap or a hold is told, and no frame carries it past the moment it
            turns. Let go, it lands at once; held, it becomes the held blow next frame. (His note of 10 Dec: with the
@@ -399,7 +415,7 @@ export class Player extends Actor {
            drawn arrow at a gathered cast's, and neither stops the feet once it has gone (his note of 9 Dec on the bow) */
         if (d.walk && alive && this.act === a) { this.vel.x = damp(vx, wx * d.walk, 10, dt); this.vel.z = damp(vz, wz * d.walk, 10, dt); }
         if (d === MOVES.drink) { this.vel.x = damp(this.vel.x, wx * 1.8, 10, dt); this.vel.z = damp(this.vel.z, wz * 1.8, 10, dt); if (a.t > 0.45 && a.t < 0.95) this.hp = Math.min(this.hpMax, this.hp + this.flaskHeal * dt / 0.5); }
-        if (alive && a.t >= (d.chain || 9) && ctl) {
+        if (alive && a.t >= (d.chain || 9) && ctl && !(d.air && !this.grounded)) {
           if (I.buffered('attack', 0.4)) this.attack(d.next, wantYaw, has);
           else if (I.buffered('heavy', 0.4)) this.attack(h.held, wantYaw, has);
           else if (I.buffered('dodge', 0.3)) this.roll(has ? wantYaw : null);

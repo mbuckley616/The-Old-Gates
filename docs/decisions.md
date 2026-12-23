@@ -6,6 +6,24 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The tall tower teaches the big jump (systems, 2026-12-22, on the control room)
+Asked (DECISION #2816), from his own note on #2808: should the tower be where you get the big jump, instead of the
+glide? A, keep the order, the tower gives the glide and the big jump stays switched off near it; B, the tower teaches
+the big jump, so everyone climbs it the hard way, and the glide's stone moves somewhere only the big jump reaches (the
+recommendation).
+**Michael:** B, "Tower teaches the big jump" (19:30 UTC).
+Recorded in Session 3370, on backlog 2.5's line. Nothing is built from it yet: none of the three powers is handed out
+in the game, and the unlock waits for the stones to have their places. The order stands (sprint, big jump, glide). The
+rule of Session 3364 stays: one who comes back holding the big jump still finds none within 45 m of the tower. Where
+the glide's stone goes is the writers' room's question to him (`docs/story/the-old-road.md`, its card of 22 Dec).
+
+### Jump attacks (systems, 2026-12-21, a note on the control room)
+**Michael:** "We should add jump attacks for melee combat - jumping + attack as well as sprint jumping + attack should
+be separate animations/attacks." (20:08 UTC; the critic took the note up on 22 Dec and named it this lane's.)
+Built in Session 3370 as two blows for each of the five hands that strike: off a jump, a blow held overhead and brought
+down as you land; off a sprinting jump, a blow thrown forward in flight. One a jump. What each is worth is a first
+guess (`AIR`, `src/game/moves.js`), and each borrows a ground blow's pose until the places builder draws its own.
+
 ### The opening is built from his rewrite, with the four changes of wording (local, 2026-12-22, in chat)
 Asked "Want me to build the opening as you wrote it, or with any of those four wording changes?" (the four: "Labeling
 oneself with an utterance" to "A sound you agree to answer to"; "depending on the circumstance" cut after "Paralyzing,
