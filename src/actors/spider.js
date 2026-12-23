@@ -37,7 +37,7 @@
 import { G, say } from '../game/ctx.js';
 import { Actor } from './actor.js';
 import { buildSpider, SpiderAnim } from './spider-body.js';
-import { strike, TAKES } from '../game/combat.js';
+import { strike } from '../game/combat.js';
 import { canTake, take, seize, hold, hurt, free, bind, SLIP } from './taken.js';
 import { Zones } from '../world/collide.js';
 import { S, poison } from '../game/state.js';
@@ -66,8 +66,12 @@ const MAUL = { dmg: 2.3, post: 0, big: true, stop: 0.1 }, KILL = { dmg: 999, pos
 export const SPIDER_MOVES = { BITE, LEAP, WEB };
 /* Its row (actors/foes.js, `KINDS`). Fast, frail, and it hits hard: half again your sprint, a wolf's health, no armour
    and little footing. Its name is a plain draft */
-/* very weak to arrows: a point goes through it (game/combat.js, `TAKES`): two arrows loosed at a tap, as two blows of a sword */
-TAKES.spider = { point: 1.8 };
+/* very weak to arrows: an arrow does 1.8 times its harm to it, so two loosed at a tap kill it, as two blows of a sword
+   do. The rest is taken as the blow lands (the bus's 'hit' comes before the count of who is down). The table of what
+   each kind takes (`TAKES`, game/combat.js) is not used: the pack measures weapons against each other by it */
+export const PIERCED = 0.8;
+let pierces = false;
+function pierce(att, tgt, dmg, def) { if (tgt && tgt.type === 'spider' && !tgt.dead && def && def.shot && !def.word && !def.spell) tgt.hp -= dmg * PIERCED; }
 export const SPIDER = { arboreal: true /* it lives on the great trees: what keeps keepers and trunks apart leaves it be */, hp: 26, power: 13, posture: 26, staggerDur: 1.6, radius: 0.95, height: 1.5, nose: 1.15, mass: 1.5, walk: 1.7, run: 10.5, fight: 4.4, turn: 9, sight: 24, leash: 75, keep: 4.5, gap: [0.55, 1.15], moves: [], gold: [0, 0], loot: [], idle: 'stand', voice: 'stalker_hiss', cry: 'stalker_rattle', dies: 'stalker_shriek', name: 'Giant Spider' };
 
 const roll = (f) => rng('sp:' + f.id + ':' + (++f.sp.n) + ':' + S.w.day);
@@ -391,6 +395,7 @@ SPIDER.think = think;
 /* A spider's row (`o`) may say where it waits: `perch`, the angle of the side of the nearest great tree it clings to
    (it is stood at that tree's foot); with none it stands on the ground where it is put */
 export function attachSpider(f, T, o = {}) {
+  if (!pierces) { pierces = true; G.on('hit', pierce); }
   const tree = o.perch !== undefined ? nearestGreat(o.x, o.z, 14) : null;
   f.sp = { state: 'ground', st: 0, n: 0, pose: 'stand', feet: 'plant', tense: 0, strike: 0, turnK: 12, up: null, fwd: null, surface: null, upV: new V3(), fwdV: new V3(),
     tree, ang: o.perch || 0, h: SP.perch, homeKind: tree ? 'perch' : 'ground', homeTree: tree, homeAng: o.perch || 0, seenT: 0, seeT: T() * 0.25, spentT: -9, backT: -9, webT: -9, strafe: T() < 0.5 ? 1 : -1, strafeT: 0,
