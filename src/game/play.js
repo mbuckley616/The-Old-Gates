@@ -24,6 +24,7 @@ import { underAt } from '../world/under.js';   /* places under rock, for the ear
 import { KINDS, buildChest } from '../world/chests.js';
 import { fillChest } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
+import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road's milestone (Session 3421) */
 import { clamp, damp, lerp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -125,7 +126,7 @@ function scan() {
   let best = null, bd = 1e9; const fight = fighting();
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; } };
   if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
-  for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter')) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
+  for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter') || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
      alone, so one on the roof of the outlaws' store was offered the chest on the loft overhead */
   for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: lockOf(c.def) ? 'Pick the lock' : c.def.small ? 'Open the box' : 'Open the chest' });
@@ -139,7 +140,8 @@ function use(it) {
   } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give('moonwort'); }
   else {
     const s = it.s;
-    if (s.act === 'well') { p.hp = Math.min(p.hpMax, p.hp + 20); p.stam = p.stamMax; say('potion', p.pos); G.fx.heal(p); G.emit('note', 'The water is cold, and tastes of stone.'); }
+    if (s.act === 'milestone') touchMilestone(s);   /* the glide's stone on the old road (world/oldroad.js) */
+    else if (s.act === 'well') { p.hp = Math.min(p.hpMax, p.hp + 20); p.stam = p.stamMax; say('potion', p.pos); G.fx.heal(p); G.emit('note', 'The water is cold, and tastes of stone.'); }
     else if (s.act === 'board') startTalk('board', null, _a.set(s.x, p.pos.y + 1.4, s.z).clone());
     else if (s.act === 'rest') { if (s.need === 'camp_ok' && !S.c.met.captain) { G.emit('note', 'This is the Crown’s fire. Speak to the captain first.'); say('deny'); } else rest(s.arg); }
     else if (s.act === 'enter') enterZone('gate');
