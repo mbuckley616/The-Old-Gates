@@ -20,8 +20,15 @@ export const WALK = 1.35, SLIDE = { acc: 14, max: 7, pace: 0.5, reach: 1.25 };
 function landAt(z, x, zz, feet) {
   let g = z.ground(x, zz);
   if (g <= feet + 0.6) return g;
-  for (const p of z.pits) { const dx = x - p.x, dz = zz - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
+  for (const p of z.pits) { if (p.top !== undefined && feet >= p.top) continue; const dx = x - p.x, dz = zz - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
   return g;
+}
+/* whether one with its feet there is in a pocket under the land (a pit with a `top`: the cave behind the Deepwood's
+   fall, world/fallscave.js; Session 3387). The land over a pocket is thirty metres of rock, and its slope is no wall to
+   one inside: such a body is held by the pocket's own walls, and may leave only onto land that lies about its feet */
+function under(z, x, zz, feet) {
+  for (const p of z.pits) { if (p.top === undefined || feet >= p.top) continue; const dx = x - p.x, dz = zz - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) return true; }
+  return false;
 }
 /* What is over a head (Session 3357): the underside of the lowest solid thing whose underside lies from `lo` to `hi` over
    the point, or Infinity. A floor counts (a stair, a ledge, a storey: its underside is taken `HEAD.slab` under its top,
@@ -31,7 +38,7 @@ function landAt(z, x, zz, feet) {
    going up went through all of these and came down standing on the highest: a great jump from beside the tall ruin's
    wall rose through its stair and landed 70 m up (Session 3354). `HEAD.thud`: the speed over which a head is heard to
    meet it; a first guess. */
-export const HEAD = { slab: 0.15, thud: 2.5 };
+export const HEAD = { slab: 0.15, thud: 2.5, least: 1 }; /* `least`: the health a knock at a leap's speed leaves (Player.onBump) */
 export function ceilAt(z, x, zz, lo, hi) {
   let c = Infinity;
   if (z.roof) { const y = z.roof(x, zz); if (y >= lo) c = y; }
@@ -88,7 +95,10 @@ export class Actor {
     if (d > 1e-6) {
       p.x += mx; p.z += mz;
       // the land may be too steep to climb: slide along it
-      if (this.grounded && z.land) {
+      if (this.grounded && z.land && z.pits.length && (under(z, ox, oz, p.y) || under(z, p.x, p.z, p.y))) {
+        const ok = (x, zz) => under(z, x, zz, p.y) || z.ground(x, zz) <= p.y + 0.6;
+        if (!ok(p.x, p.z)) { if (ok(p.x, oz)) p.z = oz; else if (ok(ox, p.z)) p.x = ox; else { p.x = ox; p.z = oz; } }
+      } else if (this.grounded && z.land) {
         const g0 = z.ground(ox, oz), lim = WALK * d + 0.01;
         if (z.ground(p.x, p.z) - g0 > lim) {
           if (z.ground(p.x, oz) - g0 <= lim) p.z = oz; else if (z.ground(ox, p.z) - g0 <= lim) p.x = ox; else { p.x = ox; p.z = oz; }
