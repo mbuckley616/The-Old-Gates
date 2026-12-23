@@ -6,6 +6,16 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Varek's look: closer to the concept art (local, 2026-12-23, written to the helper session drawing him)
+Session 3430 drew Varek as the canon has him (short and slight, grey-pale, black-haired, in plain dark clothes;
+"never a dark lord"), setting the two concept sheets (OG-013, OG-086) aside as the catalogue does. He saw it on its
+jump-in and wrote to that session:
+**Michael:** "I'd like to see a version of him that looks a lot closer to the concept art. Having him appear to be
+just a 'guy' feels kind of lame."
+Taken as: a second look beside the first (jump-in `varek-art`: tall, bald, gaunt, a torn black robe, off the ground),
+and one card that asks which is Varek. Which one stands in the story, and what the canon's description of him then
+says, are his; `docs/lore_canon.md` is not touched until he says.
+
 ### Where the new fights live, and what each drops (local, 2026-12-23, in chat)
 Asked in chat, with this as the suggestion: the bear in the first valley's woods; the quilled hunter in the Deepwood
 at night; the mimic a rare chest in caves and dungeons; the cave troll in a cave of its own in the Deepwood; the
