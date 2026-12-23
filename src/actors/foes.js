@@ -8,6 +8,7 @@ import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
 import { Shroud } from './cape.js';
+import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -429,6 +430,9 @@ const KINDS = {
      watchtower men's blows behind a shield, with more to cut through than their chief: he is there to stand in front
      of what would be standing round you, more than to kill it. He keeps your sprint's pace. First guesses, all */
   soldier: { hp: 150, power: 8, posture: 80, armor: 0.2, poise: 1, walk: 1.6, run: 7.6, fight: 2.4, hurry: 4.6, turn: 8, sight: 30, leash: 30, keep: 2.6, gap: [1.0, 1.9], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], shield: true, name: 'Soldier' },
+  /* the cave troll (Session 3400): its body, its blows and its mind are its own, in actors/troll.js. Made only where
+     the jump-in `troll` sets its flag */
+  troll: TROLL,
   warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, loot: [['warden_brand', 1], ['ember', 1, 3]], gold: [120, 120] },
 };
 
@@ -483,6 +487,8 @@ export class Foe extends Actor {
     } else if (o.kind === 'bear') {
       this.rig = buildBear(R.pick([{}, { fur: 0x4e3626, dark: 0x2c1f16, tips: 0x76583a }, { fur: 0x624532, dark: 0x382819, tips: 0x8a6c48 }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.97, 1.04), T);
+    } else if (o.kind === 'troll') {
+      this.rig = buildTroll(); this.anim = new TrollAnim(this.rig, T); this.mind = new TrollMind(this);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
@@ -500,7 +506,7 @@ export class Foe extends Actor {
   }
   /* a roaming pack's home moves with the hour, the same for everyone who asks and with nothing saved */
   roam() { const q = roamAt(this.route, G.sky ? G.sky.hour : S.w.hour || 0, this.phase, _roam, G.sky ? G.sky.dayLength : 2400); this.home.x = q.x + this.slot[0]; this.home.z = q.z + this.slot[1]; this.home.yaw = q.yaw; this.pace = q.pace; }
-  dispose() { super.dispose(); if (this.shroud) { this.shroud.mesh.parent?.remove(this.shroud.mesh); this.shroud.mesh.geometry.dispose(); } }
+  dispose() { if (this.mind) this.mind.dispose(); super.dispose(); if (this.shroud) { this.shroud.mesh.parent?.remove(this.shroud.mesh); this.shroud.mesh.geometry.dispose(); } }
   distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
   /* two may strike at once, or one where that one is a boss. With someone beside you (`G.ally`) that is two on each
      of you, counted among those going for the same mark; alone it is the count it always was */
@@ -537,7 +543,7 @@ export class Foe extends Actor {
     if (gold + more || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold: gold + more, loot, wait: 0.25 });
     if (this.unique) S.w.dead[this.id] = true;
     say(k.dies || (this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death'), this.pos);
-    if (this.boss) { G.emit('banner', 'The Keeper is Down', 'The way to the ring is open'); G.hitstop = 0.5; G.cam.shake(0.8); }
+    if (this.boss && !this.mind) { G.emit('banner', 'The Keeper is Down', 'The way to the ring is open'); G.hitstop = 0.5; G.cam.shake(0.8); } else if (this.boss) G.hitstop = 0.5;
   }
   quake(def) {
     const a = this.anim, hit = a.blade && a.blade(_a, _a) ? _a : _a.set(this.pos.x + this.fx * 3, this.pos.y, this.pos.z + this.fz * 3);
@@ -566,6 +572,7 @@ export class Foe extends Actor {
     return a;
   }
   pickMove(d, tg) {
+    if (this.mind) return this.mind.pick(d, tg); /* a troll chooses for itself (actors/troll.js) */
     /* its longest reach: its last blow touched nothing with its way shut, the mark stands where it stood and the way
        is shut still; or it has pressed on something solid a while. And it has a blow that reaches from where it stands */
     const st = this.stood;
@@ -613,6 +620,7 @@ export class Foe extends Actor {
     if (this.route && !this.dead) { this.roam(); if (this.ai !== 'fight' && (this.zone !== G.zone || this.dist(p) >= 120)) { if (this.ai !== 'idle' || this.hp < this.hpMax) this.reset(); else { this.pos.x = this.home.x; this.pos.z = this.home.z; this.pos.y = Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9); this.yaw = this.home.yaw; } } }
     const dp = this.dist(p), live = this.zone === G.zone && !this.gone && (dp < 120 || this.ai === 'fight');
     this.rig.root.visible = live; if (this.shroud) this.shroud.mesh.visible = live; if (!live) { if (this.ai === 'fight' && this.zone !== G.zone) this.reset(); return; }
+    if (this.mind) this.mind.update(dt, this.dead ? null : targetOf(this));
     if (this.dead) {
       this.u += dt; this.deadT += dt; this.vel.x = damp(this.vel.x, 0, 5, dt); this.vel.z = damp(this.vel.z, 0, 5, dt); this.physics(dt); this.tickBody(dt);
       if (this.deadT > 16) { this.sink += dt * 0.22; if (this.sink > 1.2) this.gone = true; }
@@ -710,7 +718,7 @@ export class Foe extends Actor {
         if (tg.drawing) { this.wary = G.t; if (d > HURRY.far) this.hurryT = G.t; }
         this.block = this.shielded && off < 0.6 && ((wait && d < 5.5) || (G.t - this.wary < 0.8 && d < 34));
       }
-      if (this.boss && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
+      if (this.boss && !this.mind && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
     }
     this.physics(dt); this.tickBody(dt);
     this.pose(dt, tg);
@@ -795,7 +803,7 @@ export class Foe extends Actor {
     if (tg && Math.hypot(tg.pos.x - o.x, tg.pos.z - o.z) < BALK.left && Math.abs(tg.pos.y - o.y) < 1.5) return true;
     this.lost = null; return false;
   }
-  reset() { this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; this.hate = null; this.mark = null; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
+  reset() { if (this.mind) this.mind.reset(); this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; this.hate = null; this.mark = null; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
@@ -830,6 +838,8 @@ function table() {
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
+  /* the cave troll, on its jump-in alone (Session 3400) */
+  if (flag('troll')) T.push({ id: 'troll:0', kind: 'troll', x: SITES.troll.x, z: SITES.troll.z, yaw: SITES.troll.yaw });
   T.push(...packRows('vale'));
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
      night, and are gone by day (world/shrine.js; Session 3381) */
