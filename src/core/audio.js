@@ -15,6 +15,8 @@
 
 import { strike, vault, warm, record, recorded } from './piano.js';
 import { SCORES } from './scores.js';
+import { Battle } from './battle.js';   /* the battle music: five written pieces on an orchestra (Session 3450) */
+import { PIECE_KEYS } from './battle-scores.js';
 
 const MAX_VOICES = 24;
 const LOOKAHEAD = 0.2;                                   // seconds of music scheduled ahead of the audio clock
@@ -29,6 +31,7 @@ const vol = { master: 0.8, sfx: 0.9, music: 0.7, ambience: 0.8 };
 const ear = { x: 0, y: 0, z: 0, yaw: 0 };
 const ambWant = { wind: 0, birds: 0, river: 0, night: 0, cave: 0, rock: 0, tomb: 0, fire: 0, falls: 0, camp: 0, gate: 0, rain: 0, lift: 0 };
 let moodWant = 'none';
+let demo = null;   /* the listening page (index.html?music) has asked for a piece: the game's own asking is not heard until it lets go */
 /* The hour, for the music (Session 3246; the list he passed on 15 Dec: "then music by the hour"): how much of each
    part of the day there is in it, 0 to 1. `night` is the sky's own, as the crickets and the birds have it, so the
    three agree. `dawn` is first light until the day is up. `eve` is the inn's hours in the village and `late` its
@@ -1397,6 +1400,7 @@ function buildGraph() {
   for (const k of BUS_KEYS) bus[k] = { in: gainTo(vol[k] * TRIM[k], master), rev: gainTo(vol[k] * TRIM[k], reverb) };
   whistleWave = ctx.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.22, 0.08, 0.03]));
   for (const k of MOOD_KEYS) { const m = MOODS[k]; m.on = false; m.in = gainTo(0, bus.music.in); m.in.connect(gainTo(m.wet, bus.music.rev)); }
+  Battle.join(ctx, bus.music.in);
   /* the glass's own room (GLASS): what the piano sends goes in above `floor` Hz, once clean and once as an echo that
      answers itself, and what the room gives back is music like the rest, under the music's volume */
   {
@@ -1527,14 +1531,37 @@ export const Sound = {
     return { out: thru.gain.value, tone: walls.frequency.value, answer: rockIn.gain.value, secs: rockConv.buffer ? rockConv.buffer.duration : 0, kept: keptG.gain.value, rock: AMB.rock.in.gain.value, tomb: AMB.tomb.in.gain.value, falls: AMB.falls.in.gain.value, wind: AMB.wind.in.gain.value };
   },
 
-  // 'none' | 'title' | 'vale' | 'village' | 'combat' | 'gate' | 'boss' | 'glass'. Anything else is 'none'. With `cut` what is
+  // 'none' | 'title' | 'vale' | 'village' | 'combat' | 'gate' | 'boss' | 'glass', or a battle piece: 'skirmish' | 'beast' |
+  // 'duel' | 'battle' | 'dread'. Anything else is 'none'. With `cut` what is
   // playing breaks off where it is; without, it gives way
   music(mood, cut) {
-    const next = MOOD_KEYS.includes(mood) ? mood : 'none';
+    if (demo !== null) return;
+    /* a battle piece (core/battle.js) is not a mood: it is begun, and when another mood is asked for it is ended, and
+       the mood waits for its ending. While one is playing or ending, the moods are silent */
+    const war = PIECE_KEYS.includes(mood) ? mood : null;
+    if (ctx) safe(() => { if (cut) Battle.stop(); Battle.want(war); });
+    const next = war || (Battle.busy && !cut) ? 'none' : MOOD_KEYS.includes(mood) ? mood : 'none';
     if (next === moodWant && !cut) return;
     moodWant = next;
     if (ctx) safe(() => setMood(cut));
   },
+
+  /* the battle music's lift: the fight is nearly won or nearly lost (game/war.js). And what is playing of it, for a
+     check that has no ears: { piece, part, lap, lift, ending, recorded } */
+  lift(on) { if (demo === null) Battle.lift(on); },
+  battle() { return Battle.state(); },
+  /* The listening page's (index.html?music; musicpage.js): play this mood or this battle piece whatever the game asks
+     for; 'end' lets a battle piece play its ending; null gives the music back to the game. */
+  demo(what) {
+    safe(() => {
+      if (what === 'end') { Battle.want(null); return; }
+      if (what === 'lift' || what === 'unlift') { Battle.lift(what === 'lift'); return; }
+      demo = null; this.music('none', true); demo = what;
+      if (what === null || !ctx) return;
+      if (PIECE_KEYS.includes(what)) { Battle.lift(false); Battle.want(what); } else if (MOOD_KEYS.includes(what)) { moodWant = what; setMood(); }
+    });
+  },
+  get demoing() { return demo; },
 
   // { master, sfx, music, ambience }, each 0..1, any subset.
   setVolume(v) {
@@ -1547,7 +1574,7 @@ export const Sound = {
     safe(() => {
       if (!live()) return;
       const now = ctx.currentTime;
-      prune(now); tickAmbience(clamp(num(dt, 0.016), 0, 0.25), now); tickHeld(clamp(num(dt, 0.016), 0, 0.25), now); tickMusic(now);
+      prune(now); tickAmbience(clamp(num(dt, 0.016), 0, 0.25), now); tickHeld(clamp(num(dt, 0.016), 0, 0.25), now); tickMusic(now); Battle.pump(now);
     });
   },
 };
