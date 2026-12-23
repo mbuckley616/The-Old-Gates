@@ -22,6 +22,7 @@ import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
 import { DUEL } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
+import { LINE as STONES_LINE } from '../world/stones.js';
 import { findDay } from '../render/weather.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -39,6 +40,7 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+const STONES_AT = STONES_LINE.start;
 // out from the tall ruin's face k, facing its middle (Session 3354)
 const TALL_FACE = (k, t) => { const [x, z] = tallAt(k, TALL.ap + 9, t); return Math.atan2(-(TALL.x - x), -(TALL.z - z)); };
 // in the old watchtower's own frame (it stands turned 0.3; +z is out of its south wall)
@@ -374,6 +376,11 @@ export const JUMPS = {
   sprint: { name: 'The magic sprint', what: 'A prototype. The west road out of Ashenmoor, with magicka for a long run. Hold sprint and run: after a moment the wind takes you, at two and a half times a sprint, for magicka. Jump at speed for a long jump. You have the great jump and the glide as well.', hour: 10.5,
     say: 'Hold sprint and run: the wind takes you, for magicka. Jump at speed to go far. Hold jump to leap, hold it in the air to glide.',
     at: [-197, 150, 1.4], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
+  /* the sinking stones (Session 3390; backlog 1.14, "a stretch only the sprint makes"; world/stones.js): An Dearg's east
+     bank upstream of the bridge, a short run back from the first stone and facing up the line, with the magic sprint alone */
+  stones: { name: 'The sinking stones', what: 'An Dearg above the bridge. A line of old stone piers goes up the middle of the river to a crag with a chest on it. Step on one and it sinks a moment later, and the rest follow one after another, faster than you can run. Only the magic sprint stays ahead of them. Fall in and you swim; they come up again after a few seconds. You have the magic sprint and nothing else.', hour: 9.5,
+    say: 'Hold sprint and run at the stones, and do not stop: they sink behind you.',
+    at: STONES_AT, setup() { runner(200); } },
   /* the glide's tower (Session 3354; backlog 2.5): the tall ruin on the bay's north shore, at the foot of its stair and on
      its roof, with all three powers and magicka for them. Its stone is a stand-in, and teaches nothing yet */
   'tall-foot': { name: 'The tall ruin, its foot', what: 'A new ruin on the bay’s north shore, about 90 m to its roof: what is left of a stair winds four and a half times round its outside, steps, ledges to jump and pull onto, and single stones where the rest has fallen. You stand where the stair begins. You have the magic sprint, the great jump and the glide, but within 45 m of the ruin a held jump is only a jump (his B on #2808).', hour: 15.5,
