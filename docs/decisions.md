@@ -6,6 +6,44 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### His verdicts on the day's cards, and healing (local, 2026-12-23, evening; taps and notes on the control room)
+The second swarm's cards (Sessions 3420 to 3437). Approved with no note: the bear's pounce, Droichead's bridge, the
+great trees, the river rock, the cave behind the vale's falls, the stalker by night, the mimics. With a note, each in
+his words:
+- **How healing should work** (`decisions/healing-3429`, after `docs/design/healing.md`; it replaces his B on #2831).
+  **Michael:** C, the brewed flask. "I like this idea, as we can have alchemy stations at most rest points, and have a
+  way for you to 'super charge' your potions for that set that you have. By default, they are 'standard' potions, and
+  maybe there's a way to raise the baseline effect through unlocks / leveling / relics you find. I also wonder if we
+  should have magic potions / other potions? Maybe that's where herbs can come in, they can apply other effects?"
+- **Which Varek?** **Michael:** "The Concept-Art Varek is WAY better. Plain one is not the one I want." Taken as: the
+  concept-art body is Varek. `docs/lore_canon.md` still describes the plain man, and is his to change.
+- **Varek's first talk, A or B.** **Michael:** "Something about how we have the exposition listed as choices feels odd
+  to me. I feel like it should be in the chat body, italicized, so it is clearly exposition. The choices should only be
+  the player's words or actions. I also feel like we do a lot of 'telling' and not enough 'showing'. His entrance is
+  great, but the rest is assumed/not animated. For example - In B, he tells you your name, and asks for you not to get
+  up. Your dialog choice is then 'He takes a worn notebook...' which isn't really a choice. It should just be
+  'Continue' or 'Next' - something like that as an option, and then the animation shows him fetching his book at that
+  point. Same thing with 'he shuts the book on one finger' but he's still reading the book. Also when he 'turns the
+  book to you', that should actually happen, and the player should be able to see what is written / what the page
+  looks like. Separately, when he enters, there should be some sort of lighting effect, to imply that he is only
+  visible to you, and that everything else is blocked out. Like make the entire world go dark/greyscale, and just
+  illuminate himself and you. Also, recycling the piano music from the beginning would be a nice touch, or something
+  comparable, but the music should also change. Not eery, but somewhat somber/curious. When he watches you after you
+  wake, He should disappear after a few seconds, especially if you try to attack him / run at him. Would be cool to
+  see him strike your name from his book again and close it, before disappearing." He did not pick A or B: both are
+  reworked this way and asked again.
+- **The troll's slam and throw.** **Michael:** "This is great, only thing I noticed was that if you get slammed and
+  die, you drop right there, limp. I think the animation should continue, where you get slammed and thrown."
+- **A bear in the far woods.** **Michael:** "This is the right place / way. Combat wise, after fighting it again, I
+  think it needs to be faster overall. It feels too bumbling / slow. Bears are fast and powerful, it should be scary
+  to encounter one."
+- **The troll's cave.** **Michael:** "This feels like the right size, but the cave should be VERY dark without a
+  torch. Also, the cave structure from the outside is permeable/ can be walked through (no collision). It also has a
+  few weird spots where it is glowing black, with hard white glowing edges."
+- **The second dungeon.** **Michael:** "This is great! I think we could make the interior a bit more interesting, but
+  this feels about the right size. I think the Great Gate that we have in the starting area needs to be
+  proportionately larger, as right now it is just a single hallway."
+
 ### Varek's look: closer to the concept art (local, 2026-12-23, written to the helper session drawing him)
 Session 3430 drew Varek as the canon has him (short and slight, grey-pale, black-haired, in plain dark clothes;
 "never a dark lord"), setting the two concept sheets (OG-013, OG-086) aside as the catalogue does. He saw it on its
