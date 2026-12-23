@@ -116,10 +116,14 @@ export const HUD = {
     let ended = false;
     this.introT = hold ? 0.5 + (lines.length - 1) * 1.9 + 1.6 + hold : 0;
     const end = () => { if (ended) return; ended = true; this.introPad = null; this.introT = 0; this.introEnd = null; removeEventListener('keydown', key); I.removeEventListener('click', end); I.classList.add('out'); setTimeout(() => { I.classList.remove('on', 'out'); I.innerHTML = ''; }, 1500); done(); };
-    const key = (e) => { if (performance.now() - t0 > 900) { e.preventDefault(); end(); } }, t0 = performance.now();
+    /* (a line that goes by itself is not sent on by a key still held from before it, which says itself again and again:
+       W, held as you stepped off the glass, took the line down nine tenths of a second in; nor by any key until the line
+       has arrived, nor by one you walk with. Enter, Space, E or Escape, pressed afresh, send it on; his note of 23 Dec
+       2026, Session 3372) */
+    const wait = hold ? 2100 : 900, key = (e) => { if (hold && (e.repeat || !/^(Enter|NumpadEnter|Space|KeyE|Escape)$/.test(e.code))) return; if (performance.now() - t0 > wait) { e.preventDefault(); end(); } }, t0 = performance.now();
     addEventListener('keydown', key); I.addEventListener('click', end);
     /* and a pad's A or X is any key (update) */
-    this.introPad = () => { if (performance.now() - t0 > 900) end(); };
+    this.introPad = () => { if (performance.now() - t0 > wait) end(); };
     this.introEnd = end;
     /* and it can be taken down unanswered: what it was to begin is not begun (a jump opened while it stood; Session 3293) */
     this.introDrop = () => { if (ended) return; ended = true; this.introPad = null; this.introT = 0; this.introEnd = this.introDrop = null; removeEventListener('keydown', key); I.removeEventListener('click', end); I.classList.remove('on', 'out'); I.innerHTML = ''; };
