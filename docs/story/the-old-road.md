@@ -1,9 +1,10 @@
 # The old road: what hangs in the air
 
-**A proposal. Not approved.** The writers' room, session 7, 22 Dec 2026, on his own question of 21 Dec: is there
-anything up in the air for the three powers to reach, and why is it up there? The argument is in
-[the minutes](sessions/007-minutes.md). All three writers ended over the vale's bay with the same reason; they
-differ on what the thing is. This page is the room's pick, A. Every name and line of talk is a draft. How the
+**Approved: his A, "Old road with a goat field", on the control room, 23 Dec 2026 (02:34 UTC)** (proposed by the
+writers' room, session 7, 22 Dec 2026, on his own question of 21 Dec: is there anything up in the air for the three
+powers to reach, and why is it up there?). The argument is in [the minutes](sessions/007-minutes.md). All three
+writers ended over the vale's bay with the same reason; they differed on what the thing is. This page was the
+room's pick, A. What it is and where it hangs are his; every name and line of talk is still a draft. How the
 three powers play is his already and is not touched here (`docs/backlog.md` 2.5 and 2.8).
 
 ## In one sentence
@@ -42,10 +43,13 @@ three powers play is his already and is not touched here (`docs/backlog.md` 2.5 
 - **Where over the bay it hangs** is the places builder's to offer him.
 
 ## Needs his leave, each on its own
-- **The glide's stone stands on the road over the bay.**
-- **A stretch of the old road in every region:** eight in the end. The newcomer's condition: "Same road, new
-  trouble. If it's just twelve more slabs, once is enough."
-- **The Hobs,** a family in the hamlet, named before the hamlet has had its session.
+- ~~**The glide's stone stands on the road over the bay.**~~ *Approved with his A: the card said any pick puts it
+  there.*
+- ~~**A stretch of the old road in every region:** eight in the end.~~ *Approved with his A: the card said "every
+  area gets its own stretch".* The newcomer's condition stands as the room's own rule: "Same road, new trouble. If
+  it's just twelve more slabs, once is enough."
+- **The Hobs,** a family in the hamlet, named before the hamlet has had its session. Still open: it goes to him with
+  the hamlet.
 
 ## What it costs
 In the vale: about seven slabs and a grassed stretch, pier stumps, one milestone, Marren and about eight lines,
