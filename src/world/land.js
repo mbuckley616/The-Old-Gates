@@ -20,7 +20,8 @@
    `TRACK`, `HOLES`) are the vale's, whatever is loaded; `region()` is the definition that is. The others are listed in
    world/regions.js */
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
-import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, HAMLET, jettyAt, climbWorld } from './layout.js';
+import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, SHRINE, HAMLET, jettyAt } from './layout.js';
+import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import * as Pass from './pass.js';
 
 export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
@@ -384,6 +385,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   /* the broken walk on the crypt hill's east brow (world/cryptclimb.js; Session 3392): no tree or strewn rock through it */
   { const P = (lz) => { const [x, z] = climbWorld(0, lz); return { x, z }; }; stroke([P(17), P(0), P(-18)], 9, '#300000', 4); }
   disc(TALL.x, TALL.z, 15, '#300000', 5);   /* the tall ruin (world/build.js, `tall`; Session 3354): no tree through it, its foot worn */
+  disc(SHRINE.x, SHRINE.z, 19, '#300000', 5);   /* the hilltop shrine (world/shrine.js; Session 3381): no tree or strewn rock through it, its foot worn */
   /* the hamlet at the river's mouth (world/hamlet.js; Session 3362): no tree or strewn rock through a house or the shed, the ground
      before each door worn, and a trodden way from the doors down to the jetty */
   for (const h of HOUSES) if (h.at === 'hamlet') disc(h.x, h.z, 7, '#300000', 3);
