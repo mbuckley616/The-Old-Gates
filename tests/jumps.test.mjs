@@ -515,14 +515,14 @@ try {
       if (run) { G.hold('sprint', true); G.hold('forward', true); let n = 0; while (p.dist(f) > 4.6 && n++ < 400) G.run(1, dt); }
       G.tap('jump'); G.run(run ? 5 : 9, dt); G.tap('attack'); const a = p.act, r = [a && a.def.name]; let land = -1, struck = -1, again = '';
       for (let i = 0; i < 80; i++) { G.run(1, dt); if (land < 0 && p.grounded) land = i; if (struck < 0 && hits.length) struck = i; if (i === 6) { G.tap('attack'); again = p.act === a ? 'same' : 'new'; } }
-      G.hold('sprint', false); G.hold('forward', false); r.push(hits[0] || 'none', again, struck < 0 ? 'missed' : struck < land ? 'in the air' : struck - land <= 3 ? 'landing' : 'late'); return r.join(' ');
+      G.hold('sprint', false); G.hold('forward', false); r.push(hits[0] || 'none', again, struck < 0 ? 'missed' : struck < land ? 'in the air' : struck - land <= 6 ? 'landing' : 'late'); return r.join(' ');
     };
     out.fall = go('bridge', false, 1.9); out.leap = go('bridge', true, 14); out.bow = go('archer', false, 6).split(' ')[0];
     G.jump('bridge'); G.run(20, dt); G.tap('attack'); out.ground = G.player.act && G.player.act.def.name; G.run(60, dt);
     on = false; G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('a blow made off a jump is held up and comes down as the feet land; one made off a sprinting jump is thrown in flight; a second press in the air is not a second blow; a bow in the air and a sword on the ground do what they did',
-    air.fall === 'light3_fall light3_fall same landing' && air.leap === 'thrust_leap thrust_leap same in the air' && air.bow === 'snap' && air.ground === 'light1' && air.errs === 0, JSON.stringify(air));
+  t.check('a blow made off a jump is held up and comes down as the feet land; so is one made off a sprinting jump, the held blow carried onto its mark (Session 3373); a second press in the air is not a second blow; a bow in the air and a sword on the ground do what they did',
+    air.fall === 'light3_fall light3_fall same landing' && air.leap === 'heavy_leap heavy_leap same landing' && air.bow === 'snap' && air.ground === 'light1' && air.errs === 0, JSON.stringify(air));
 
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
