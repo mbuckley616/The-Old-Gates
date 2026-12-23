@@ -29,6 +29,7 @@ import { LINE as STONES_LINE } from '../world/stones.js';
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 import { STALKER_AT } from '../actors/stalker.js';
+import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -205,6 +206,13 @@ export const JUMPS = {
   sentinel: { name: 'The Clearing Light', what: 'The far end of the nave, the dead and their keeper put down, the ring behind you. Twenty metres ahead hangs a thing the gate has made: a light in a cage of ribs, three rings turning round it. Walk at it and it wakes. It keeps its distance and throws slow bolts, writes rings and lines on the floor that burn a second later, blinks away when you close, and sweeps a beam across one who stands still. You have Bram’s sword and a shield. Its name is a draft.', zone: 'gate',
     say: 'Step aside from the bolts, get off the marks on the floor, and run it down when it blinks: it hangs slack where it lands.',
     at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('round_shield'); } },
+  /* the mimic (Session 3411; actors/mimic.js): a cellar put up for this jump alone, off to one side of the gate's
+     zone, with three bound chests ten metres ahead. Two are honest and one is the mimic, and which is rolled again
+     each time the jump begins. Armed as the bridge's jump-ins arm you, with the limewood shield, and a bow and a
+     staff in the pack: an arrow at a chest is one way to find out */
+  mimic: { name: 'Three chests in a cellar', what: 'A vaulted cellar, three iron-bound chests ten metres ahead. Two are chests. One is a mimic, a thing the gate has made in a chest’s shape, and which one changes each time. Look before you open: it breathes, its bands sit a little wrong, it stands a little out of line; or put an arrow in each. Opened, it bites and holds you (roll, or strike it twice, to get free). Then it fights: a long tongue to block, a leap that slams its lid shut to roll away from, a jump that comes down on a ring to step out of, a spit to sidestep, a quick bite up close. Under half its health it grows arms and runs. Killed, it drops better loot than the honest chests. It is nowhere in the game but here, and its name is a plain draft.', zone: 'gate', hour: 8.5,
+    say: 'Two of these are chests. Look closely before you open one.',
+    at: MIMIC_AT, setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 30, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('mimic'); } },
   'sentinel-bow': { name: 'The Clearing Light, with a bow', what: 'The same thing at the far end of the nave, with a hunting bow and forty-five arrows in place of the sword. Keep moving as you shoot: it sweeps a beam across one who stands still.', zone: 'gate',
     say: 'Tap attack to snap a shot, hold it to draw and aim. Keep moving: it answers one who stands still.',
     at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('hunting_bow'); give('arrow', 45, true); S.c.skills.bow = [22, 0]; } },
