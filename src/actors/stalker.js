@@ -1,0 +1,390 @@
+/* global THREE */
+// The quilled stalker (Session 3406; Michael, 23 Dec 2026: "More unique enemies, akin in difficulty and challenge to the
+// Warden ... interesting attack patterns and challenging combat, with varying degrees of difficulty and enemy health /
+// toughness"). The lightest of that night's five: an elite, a quarter of the keeper's health, that is seldom where you
+// swing. After OG-040's long-legged quilled runner of the Gatelands (the name written in that picture is its
+// generator's, and the canon has none: "Thorn Stalker" is a plain draft), made a hunter: as tall at the shoulder as a
+// man's chest and lean as a sighthound, a long narrow head under tall ears, dark stockings, and from the poll to the
+// end of the tail a cape of banded quills that lies along its back when it is easy and stands up in a fan when it
+// means to leap. Its body, its moves and its mind are all here; actors/foes.js holds only its row in KINDS (`STALKER`),
+// where its body is picked, and where its mind and its blows are asked. It is made only where the jump `stalker` sets
+// its flag: drawn and fought, then put to Michael (backlog 1.11's way).
+//
+// The fight is reading and patience, and what the eye sees is the rule: quills up, wait; quills down, strike. What it
+// does, how each is told, and the answer you already have:
+//   the pounce   from 4.5 to 10.5 m. Told by the quills standing up and rattling, the forequarters going down, and red
+//                at the jaw: 0.9 s. It leaves the ground on a line set as it leaves and lands 2 m past you. No guard
+//                stops it, nothing turns it and no blow breaks it off; a roll through it or a run to the side is out
+//                of it, and where it lands it stands blown (`WIND` seconds) with its quills down and its back to
+//                you: the fight's one long opening.
+//   the feint    the same crouch with the quills DOWN and a hiss in place of the rattle: a hop of a stride and a
+//                spring back. Nothing to answer; one who rolls at it has spent the roll.
+//   the rakes    close in, two forepaws one after the other, 0.45 s apart. A guard stops both, the first can be
+//                turned, a step back is out of them; after the second it stands half a second before it is gone.
+//   the lash     close in, it whirls and its quilled tail comes all the way round, behind it too. Told by the tail
+//                going up, the quills standing and a hiss; a guard stops it at a price, a roll or two steps back is
+//                out of it.
+// Struck by hand when it is on its feet it springs away backwards, so a blow is one blow; struck when it is blown or
+// staggered it cannot. While its quills stand, three-fifths of any blow is lost in them (`QUILLS`). An arrow or a
+// dart neither checks it nor breaks its footing: it goes the other way round and comes sooner, it never comes
+// straight on, and before a bow it does not walk. Under half its health (`RAGE`) it stops circling and comes leap
+// after leap, each told a fifth shorter, its quills up whenever it is not blown, and is blown for less. It keeps to
+// the side of you that has cover from a bow or the higher ground. Every number is a first guess.
+import { G, say } from '../game/ctx.js';
+import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
+import { Ragdoll } from './ragdoll.js';
+import { Zones } from '../world/collide.js';
+import { S } from '../game/state.js';
+import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
+
+/* where it is shown, on its jump-in alone: open grass in the vale's south-west, the most level 50 m there is that is
+   137 m or more from every pack's round, site and house and 260 m from a road; `from` is where you stand, from it.
+   The Burnt Farm (world/farmstead.js) landed the same night 120 m east of it: its outlaws see 17 m and are behind you */
+export const STALKER_AT = { x: -640, z: 340, yaw: Math.atan2(-14, -14), from: [14, 14] };
+
+// ---- the body: the wolf's bones by name, so the ragdoll carries it (actors/ragdoll.js), with a jaw and five crests.
+// It was first drawn standing as a deer stands, and read as one: `SET` is what makes a hunter of the same drawing, laid
+// on every point of the body and every bone alike. The legs a tenth shorter under the same trunk, and the neck let
+// down and forward, so that the head is carried before the shoulders and not over them
+const SET = (x, y, z) => { y = y < 0.95 ? y * 0.9 : y - 0.095; const n = Math.min(0.32, Math.max(0, -0.42 - z)); return [x, y - n * 0.42, z - n * 0.3]; };
+const BONES = [
+  ['hips', null, 0, 0.98, 0.42], ['spine', 'hips', 0, 1.0, 0.06], ['chest', 'spine', 0, 1.0, -0.3], ['neck', 'chest', 0, 1.08, -0.46], ['head', 'neck', 0, 1.4, -0.72],
+  ['jaw', 'head', 0, 1.345, -0.78],
+  ['tail', 'hips', 0, 1.0, 0.62], ['tail2', 'tail', 0, 0.95, 0.98],
+  ['flU', 'chest', 0.115, 0.95, -0.32], ['flL', 'flU', 0.115, 0.5, -0.31], ['frU', 'chest', -0.115, 0.95, -0.32], ['frL', 'frU', -0.115, 0.5, -0.31],
+  ['hlU', 'hips', 0.12, 0.95, 0.42], ['hlL', 'hlU', 0.12, 0.5, 0.52], ['hrU', 'hips', -0.12, 0.95, 0.42], ['hrL', 'hrU', -0.12, 0.5, 0.52],
+  ['c1', 'neck', 0, 1.34, -0.56], ['c2', 'chest', 0, 1.17, -0.3], ['c3', 'spine', 0, 1.13, 0.04], ['c4', 'hips', 0, 1.14, 0.36], ['c5', 'hips', 0, 1.06, 0.6],
+].map((b) => [b[0], b[1], ...SET(b[2], b[3], b[4])]);
+/* the line of its back, from the poll to the root of the tail: where the quills are rooted */
+const BACK = [[-0.7, 1.47], [-0.56, 1.33], [-0.42, 1.2], [-0.28, 1.155], [0.05, 1.125], [0.36, 1.15], [0.6, 1.06], [0.66, 1.03]];
+const backY = (z) => { for (let i = 1; i < BACK.length; i++) if (z <= BACK[i][0]) { const a = BACK[i - 1], b = BACK[i]; return a[1] + (b[1] - a[1]) * sat((z - a[0]) / (b[0] - a[0])); } return BACK[BACK.length - 1][1]; };
+const CRESTS = [['c1', 'neck', -0.44], ['c2', 'chest', -0.14], ['c3', 'spine', 0.2], ['c4', 'hips', 0.5], ['c5', 'hips', 9]];
+/* how far each crest stands up when the quills are raised, in radians */
+const RAISE = [0.7, 0.95, 1.0, 0.9, 0.6];
+export function buildStalker(o = {}) {
+  const f = o.fur || 0x7d4a2e, hi = o.light || 0x93603c, d = o.dark || 0x241814, pale = o.pale || 0xcbb994, qd = o.quill || 0x33201a, tip = o.tips || 0xeadfc2, claw = 0x1a1210, mouth = 0x3a1414, fang = 0xe8e0cc;
+  const B = new Builder(BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1], R = rng('stalker:quills'); B.xf = SET;
+  /* the trunk: a deep narrow chest, a waist tucked up, lean quarters */
+  B.tube([
+    { p: [0, 0.99, 0.68], ru: 0.05, rv: 0.06, w: ['hips', 1], c: f },
+    { p: [0, 0.99, 0.56], ru: 0.125, rv: 0.14, rvF: 0.15, w: ['hips', 1], c: f },
+    { p: [0, 0.98, 0.38], ru: 0.165, rv: 0.17, rvF: 0.17, w: ['hips', 1], c: f },
+    { p: [0, 1.0, 0.06], ru: 0.14, rv: 0.13, rvF: 0.115, w: ['spine', 1], c: hi },
+    { p: [0, 0.97, -0.26], ru: 0.178, rv: 0.19, rvF: 0.27, w: ['chest', 1], c: f },
+    { p: [0, 0.99, -0.42], ru: 0.15, rv: 0.17, rvF: 0.23, w: ['chest', 0.8, 'neck', 0.2], c: f },
+    { p: [0, 1.02, -0.52], ru: 0.07, rv: 0.1, rvF: 0.12, w: ['chest', 0.6, 'neck', 0.4], c: f },
+  ], { u: U, v: V, seg: 12 });
+  /* the pale underside, a narrower body set a finger lower, so that only its belly shows under the first */
+  B.tube([
+    { p: [0, 0.9, 0.56], ru: 0.07, rv: 0.07, w: ['hips', 1], c: pale },
+    { p: [0, 0.89, 0.38], ru: 0.105, rv: 0.1, w: ['hips', 1], c: pale },
+    { p: [0, 0.935, 0.06], ru: 0.085, rv: 0.068, w: ['spine', 1], c: pale },
+    { p: [0, 0.82, -0.26], ru: 0.105, rv: 0.14, w: ['chest', 1], c: pale },
+    { p: [0, 0.88, -0.44], ru: 0.085, rv: 0.135, w: ['chest', 0.8, 'neck', 0.2], c: pale },
+  ], { u: U, v: V, seg: 10 });
+  /* the neck stands up out of the chest and carries the head higher than the back */
+  B.tube([
+    { p: [0, 1.0, -0.4], ru: 0.1, rv: 0.13, w: ['chest', 0.7, 'neck', 0.3], c: f },
+    { p: [0, 1.15, -0.52], ru: 0.078, rv: 0.1, w: ['neck', 1], c: f },
+    { p: [0, 1.31, -0.65], ru: 0.066, rv: 0.082, w: ['neck', 0.6, 'head', 0.4], c: f },
+    { p: [0, 1.4, -0.71], ru: 0.062, rv: 0.066, w: H, c: f },
+  ], { u: U, v: [0, 0.63, 0.78], seg: 10 });
+  /* the pale throat, down the front of the neck to the breast */
+  B.tube([
+    { p: [0, 0.93, -0.5], ru: 0.07, rv: 0.1, w: ['chest', 0.7, 'neck', 0.3], c: pale },
+    { p: [0, 1.1, -0.58], ru: 0.05, rv: 0.065, w: ['neck', 1], c: pale },
+    { p: [0, 1.27, -0.7], ru: 0.04, rv: 0.05, w: ['neck', 0.6, 'head', 0.4], c: pale },
+    { p: [0, 1.345, -0.76], ru: 0.03, rv: 0.03, w: H, c: pale },
+  ], { u: U, v: [0, 0.63, 0.78], seg: 8 });
+  /* the head: a narrow skull drawn out into a long muzzle, dark along the top of it */
+  B.tube([
+    { p: [0, 1.4, -0.66], ru: 0.066, rv: 0.064, w: H, c: f },
+    { p: [0, 1.405, -0.77], ru: 0.074, rv: 0.066, w: H, c: f },
+    { p: [0, 1.395, -0.88], ru: 0.056, rv: 0.05, w: H, c: f },
+    { p: [0, 1.38, -1.0], ru: 0.038, rv: 0.034, w: H, c: d },
+    { p: [0, 1.37, -1.12], ru: 0.03, rv: 0.027, w: H, c: d },
+    { p: [0, 1.366, -1.17], ru: 0.02, rv: 0.018, w: H, c: 0x0c0908, capC: 0x0c0908 },
+  ], { u: U, v: V, seg: 10 });
+  /* pale cheeks under the eye, the eyes, the fangs */
+  for (const sx of [1, -1]) {
+    B.ellipsoid([0.05 * sx, 1.375, -0.83], [0.03, 0.03, 0.075], pale, H, { ws: 6, hs: 4 });
+    B.box([0.07 * sx, 1.428, -0.84], [0.011, 0.013, 0.018], o.eye || 0xf6c63a, H); B.box([0.078 * sx, 1.428, -0.845], [0.005, 0.011, 0.006], 0x0a0706, H);
+    B.tube([{ p: [0.026 * sx, 1.355, -1.08], ru: 0.01, rv: 0.01, w: H, c: fang }, { p: [0.027 * sx, 1.265, -1.07], ru: 0.001, rv: 0.001, w: H, c: fang }], { u: U, v: [0, 0, 1], seg: 4 });
+    B.ellipsoid([0.052 * sx, 1.425, -0.84], [0.026, 0.026, 0.07], d, H, { ws: 6, hs: 4 });
+    /* an ear as long as the head, narrow, dark behind and pale within, leaned out a little */
+    B.tube([{ p: [0.05 * sx, 1.44, -0.67], ru: 0.03, rv: 0.014, w: H, c: d }, { p: [0.075 * sx, 1.58, -0.64], ru: 0.04, rv: 0.012, w: H, c: d }, { p: [0.09 * sx, 1.7, -0.61], ru: 0.026, rv: 0.008, w: H, c: d }, { p: [0.098 * sx, 1.78, -0.59], ru: 0.003, rv: 0.003, w: H, c: d }], { u: U, v: [0, 0.2, 1], seg: 6 });
+    B.tube([{ p: [0.055 * sx, 1.47, -0.682], ru: 0.016, rv: 0.004, w: H, c: pale }, { p: [0.078 * sx, 1.58, -0.652], ru: 0.022, rv: 0.004, w: H, c: pale }, { p: [0.09 * sx, 1.69, -0.62], ru: 0.01, rv: 0.003, w: H, c: pale }], { u: U, v: [0, 0.2, 1], seg: 4 });
+  }
+  /* the lower jaw on a bone of its own, so that the mouth opens: pale under, dark within, two fangs */
+  const J = ['jaw', 1];
+  B.tube([{ p: [0, 1.345, -0.78], ru: 0.045, rv: 0.02, w: J, c: pale }, { p: [0, 1.34, -0.95], ru: 0.03, rv: 0.016, w: J, c: mouth }, { p: [0, 1.338, -1.1], ru: 0.02, rv: 0.012, w: J, c: mouth }, { p: [0, 1.337, -1.14], ru: 0.006, rv: 0.006, w: J, c: d }], { u: U, v: V, seg: 6 });
+  for (const sx of [1, -1]) B.tube([{ p: [0.018 * sx, 1.345, -1.06], ru: 0.006, rv: 0.006, w: J, c: fang }, { p: [0.018 * sx, 1.385, -1.065], ru: 0.001, rv: 0.001, w: J, c: fang }], { u: U, v: [0, 0, 1], seg: 4 });
+  for (const sx of [1, -1]) {
+    const x = 0.115 * sx, xh = 0.12 * sx, fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL';
+    /* a foreleg: long and dry, dark from above the knee to a narrow paw with three hooked claws */
+    B.tube([{ p: [x, 1.0, -0.32], ru: 0.06, rv: 0.1, w: ['chest', 0.6, fu, 0.4], c: f }, { p: [x, 0.8, -0.32], ru: 0.056, rv: 0.08, w: [fu, 1], c: f }, { p: [x, 0.62, -0.315], ru: 0.046, rv: 0.058, w: [fu, 1], c: d }, { p: [x, 0.5, -0.31], ru: 0.042, rv: 0.048, w: [fu, 0.5, fl, 0.5], c: d }, { p: [x, 0.16, -0.31], ru: 0.037, rv: 0.042, w: [fl, 1], c: d }, { p: [x, 0.05, -0.34], ru: 0.048, rv: 0.066, w: [fl, 1], c: d }, { p: [x, 0, -0.345], ru: 0.026, rv: 0.04, w: [fl, 1], c: d }], { seg: 8 });
+    for (let k = -1; k <= 1; k++) B.tube([{ p: [x + k * 0.022, 0.04, -0.385], ru: 0.009, rv: 0.011, w: [fl, 1], c: claw }, { p: [x + k * 0.026, 0.035, -0.435], ru: 0.006, rv: 0.007, w: [fl, 1], c: tip }, { p: [x + k * 0.028, 0.006, -0.47], ru: 0.001, rv: 0.001, w: [fl, 1], c: tip }], { u: U, v: V, seg: 4 });
+    /* a hind leg: a long thigh, the hock high off the ground */
+    B.tube([{ p: [xh, 1.02, 0.42], ru: 0.07, rv: 0.135, w: ['hips', 0.6, hu, 0.4], c: f }, { p: [xh, 0.78, 0.44], ru: 0.066, rv: 0.11, w: [hu, 1], c: f }, { p: [xh, 0.62, 0.49], ru: 0.05, rv: 0.066, w: [hu, 1], c: d }, { p: [xh, 0.5, 0.52], ru: 0.042, rv: 0.05, w: [hu, 0.5, hl, 0.5], c: d }, { p: [xh, 0.17, 0.485], ru: 0.037, rv: 0.042, w: [hl, 1], c: d }, { p: [xh, 0.05, 0.45], ru: 0.048, rv: 0.066, w: [hl, 1], c: d }, { p: [xh, 0, 0.445], ru: 0.026, rv: 0.04, w: [hl, 1], c: d }], { seg: 8 });
+    for (let k = -1; k <= 1; k++) B.tube([{ p: [xh + k * 0.022, 0.035, 0.405], ru: 0.008, rv: 0.01, w: [hl, 1], c: claw }, { p: [xh + k * 0.026, 0.006, 0.36], ru: 0.001, rv: 0.001, w: [hl, 1], c: tip }], { u: U, v: V, seg: 4 });
+  }
+  /* the tail's own length, under its quills */
+  B.tube([{ p: [0, 1.0, 0.6], ru: 0.05, rv: 0.055, w: ['hips', 0.5, 'tail', 0.5], c: f }, { p: [0, 0.98, 0.8], ru: 0.036, rv: 0.036, w: ['tail', 1], c: f }, { p: [0, 0.95, 0.98], ru: 0.03, rv: 0.03, w: ['tail', 0.5, 'tail2', 0.5], c: qd }, { p: [0, 0.92, 1.2], ru: 0.02, rv: 0.02, w: ['tail2', 1], c: qd }, { p: [0, 0.9, 1.36], ru: 0.004, rv: 0.004, w: ['tail2', 1], c: qd }], { u: U, v: V, seg: 6 });
+  /* a quill: a flat blade, dark at the root, banded, pale at the point. Its root is the body's and the rest of it its
+     crest's, so that a crest turned up lifts its quills off the back while their roots stay in the hide */
+  const cq = new THREE.Color(), band = (a, b, t) => cq.set(a).lerp(new THREE.Color(b), t).getHex();
+  const quill = (p, dir, len, wRoot, wRest, wide, pal, bend = 0.16) => {
+    const l = Math.hypot(dir[0], dir[1], dir[2]), dx = dir[0] / l, dy = dir[1] / l, dz = dir[2] / l;
+    /* across the blade: level, and square to its length */
+    let ux = dz, uz = -dx; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+    const vx = dy * uz, vy = dz * ux - dx * uz, vz = -dy * ux, at = (t) => [p[0] + dx * len * t, p[1] + dy * len * t - bend * len * t * t, p[2] + dz * len * t];
+    const c0 = pal ? band(qd, tip, 0.5) : qd, c1 = pal ? tip : band(qd, f, 0.35), c2 = pal ? qd : tip;
+    B.tube([{ p: at(0), ru: wide, rv: wide * 0.3, w: wRoot, c: qd }, { p: at(0.3), ru: wide * 1.05, rv: wide * 0.26, w: wRest, c: c0 }, { p: at(0.62), ru: wide * 0.8, rv: wide * 0.2, w: wRest, c: c1 }, { p: at(0.86), ru: wide * 0.45, rv: wide * 0.12, w: wRest, c: c2 }, { p: at(1), ru: 0.001, rv: 0.001, w: wRest, c: tip }], { u: [ux, 0, uz], v: [vx, vy, vz], seg: 4, cap: false });
+  };
+  /* the cape: rows of quills from the poll to the root of the tail, longest over the loins, swept back along the body */
+  const N = 30;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), z = -0.66 + 1.3 * t, ci = CRESTS.findIndex((c) => z < c[2]), [cb, bb] = CRESTS[ci];
+    const long = 0.3 + 0.56 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.8), up = 0.5 - 0.22 * t;
+    for (const row of [0, 1, -1, 2, -2]) {
+      if (Math.abs(row) === 2 && (i % 2 || t < 0.12)) continue;
+      const side = row * 0.5, x = side * 0.07 + (R() - 0.5) * 0.02, y = backY(z) - Math.abs(side) * 0.05 - 0.015, len = long * (1 - Math.abs(side) * 0.22) * (0.82 + R() * 0.36);
+      const a = up * (1 - Math.abs(side) * 0.45) + (R() - 0.5) * 0.16;
+      quill([x, y, z + (R() - 0.5) * 0.03], [side * 0.62 + (R() - 0.5) * 0.1, Math.sin(a), Math.cos(a)], len, [bb, 1], [cb, 1], 0.019 + R() * 0.009, R() < 0.3, 0.1 + R() * 0.14);
+      /* and a shorter one under it, so the cape is thick at its root */
+      if (row > -2 && row < 2) quill([x * 1.3 + (R() - 0.5) * 0.04, y - 0.02, z + 0.02], [side * 0.9 + (R() - 0.5) * 0.3, Math.sin(a * 0.6), Math.cos(a * 0.6)], len * (0.4 + R() * 0.2), [bb, 1], [cb, 1], 0.02 + R() * 0.008, R() < 0.2, 0.2);
+    }
+  }
+  /* the tail's plume: quills all round it, laid back, longer toward its end */
+  for (let i = 0; i < 26; i++) {
+    const t = i / 25, z = 0.66 + 0.66 * t, y = 1.0 - 0.09 * t, th = R() * TAU, out = 0.3 + R() * 0.25, w = t < 0.45 ? ['tail', 1] : ['tail2', 1];
+    quill([Math.cos(th) * 0.02, y + Math.sin(th) * 0.02, z], [Math.cos(th) * out, Math.sin(th) * out * 0.9 + 0.08, 1], 0.26 + 0.24 * t + R() * 0.1, w, w, 0.016 + R() * 0.007, R() < 0.35);
+  }
+  const skel = makeSkeleton(BONES), mesh = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
+  /* a quill is a blade with no thickness to speak of: seen from either side */
+  mesh.material.side = THREE.DoubleSide;
+  mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+  const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
+  return { root, mesh, bones: skel.bones, list: skel.list };
+}
+
+// ---- its blows. A `pose` names how the body shows one (StalkerAnim, below)
+const RAKE1 = { name: 'rake', pose: 'rake', side: 1, dur: 0.8, hit: [0.5, 0.62], dmg: 0.8, post: 0.8, lunge: [0.38, 0.6, 1.5], sfx: 'swing_light', stop: 0.05, tell: 0.5, range: 2.8, reach: 1.75, arc: 1.0 };
+const RAKE2 = { name: 'rake', pose: 'rake', side: -1, dur: 1.05, hit: [0.36, 0.48], dmg: 0.8, post: 0.8, lunge: [0.24, 0.46, 1.1], sfx: 'swing_light', stop: 0.05, tell: 0.36, range: 3.4, reach: 1.75, arc: 1.0 };
+const LASH = { name: 'lash', pose: 'lash', dur: 1.3, hit: [0.64, 0.84], dmg: 1.1, post: 1.6, sfx: 'swing_heavy', wind: 'stalker_hiss', stop: 0.07, tell: 0.64, range: 2.8, reach: 2.5, arc: 3.2, big: true, armor: true };
+const POUNCE = { name: 'pounce', pose: 'pounce', dur: 1.48, hit: [0.9, 1.36], dmg: 2.0, post: 2.4, lunge: [0.9, 1.36, 10.4], past: 2, hop: 4.6, sfx: 'stalker_shriek', wind: 'stalker_rattle', stop: 0.1, tell: 0.9, range: 10.5, minRange: 4.5, reach: 1.25, arc: 0.75, big: true, heavy: true, unblockable: true, parry: false, armor: true };
+const FEINT = { name: 'feint', pose: 'feint', noHit: true, dur: 0.72, lunge: [0.5, 0.64, 1.5], hop: 2.4, wind: 'stalker_hiss' };
+/* blown where a pounce lands, for this long, at first and under half its health; under `RAGE.at` of its health it
+   stops circling, and its blows are thrown at `RAGE.rate` of their pace; a spring back, its pace and its length */
+export const WIND = [1.05, 0.75], RAGE = { at: 0.5, rate: 1.25, turn: 0.9 }, SPRING = { speed: 9.5, secs: 0.46, hop: 3.4 };
+/* how far off it circles, how near a mark may come before it gives ground, and how near before it answers */
+const RING = 8.2, SHY = 5.6, CLOSE = 3.3;
+/* its quills standing, a blow has to find its way through them: this much of any blow's harm is lost while they are
+   up (a leap gathering, the lash, its turn at half its health, and from then on whenever it is not blown). Lying, they
+   stop nothing. So what the eye sees is the rule: quills up, wait; quills down, strike */
+export const QUILLS = 0.6;
+const hide = (f, up) => { f.armor = up ? QUILLS : 0; };
+export const STALKER_MOVES = { RAKE1, RAKE2, LASH, POUNCE, FEINT };
+
+class StalkerAnim {
+  constructor(rig, scale, r = Math.random, of = null) {
+    this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = scale; this.of = of; rig.root.scale.setScalar(scale);
+    this.phase = r(); this.t = r() * 9; this.pitch = 0; this.fl = 0; this.flv = 0; this.hy = 0;
+    this.cr = 0; this.hp = 0; this.np = 0; this.br = 0; this.jw = 0; this.rc = 0; this.rr = 0; this.tl = -0.2; this.lift = 0; this.hit = 0; this.side = 1; this.hv = 0; this.spin = 0;
+    this.hipY = this.b.hips.position.y;
+  }
+  flinch(dx, dz, k = 1) { if (this.rag) return this.rag.kick(dx, dz, k); this.flv += 4 * k; }
+  head(out) { return out.setFromMatrixPosition(this.b.head.matrixWorld); }
+  update(dt, s) {
+    const b = this.b, sc = this.sc, zone = Zones[s.zone || 'vale'], f = this.of; this.t += dt;
+    if (s.mode === 'dead') {
+      if (!this.rag) this.rag = Ragdoll.beast(this.rig, s);
+      this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(0, s.yaw, 0);
+      this.rag.step(dt, s); return;
+    }
+    this.rag = null;
+    const v = Math.hypot(s.vx, s.vz) / sc, run = sat((v - 2) / 3.5);
+    if (v > 0.2) this.phase = (this.phase + dt * (1.1 + v * 0.3)) % 1;
+    const ph = this.phase * TAU, fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);
+    const yf = zone.groundAt(s.x + fx * 0.4 * sc, s.z + fz * 0.4 * sc, s.y + 1), yb = zone.groundAt(s.x - fx * 0.4 * sc, s.z - fz * 0.4 * sc, s.y + 1);
+    const air = f && !f.grounded;
+    this.pitch = damp(this.pitch, air ? 0 : clamp(Math.atan2(yf - yb, 0.8 * sc), -0.5, 0.5), 8, dt);
+    /* what the body is asked for: how low it sits, the neck and the head, how far the quills stand, the jaw, the legs
+       thrown out before and behind (a leap), the forequarters lifted, a forepaw raised and brought down, the tail */
+    let crouch = 0, headP = 0, neckP = 0, tail = -0.15 + Math.sin(this.t * 1.3) * 0.06, snapK = 18, bristle = 0.04, jaw = 0, reach = 0, rear = 0, lift = 0, hit = 0, heave = 0, shiver = 0, spin = 0;
+    const A = s.action, sk = f && f.sk, mode = f && sk && f.ai === 'fight' && f.mode === 'move' && !A ? sk.mode : '', rage = !!(sk && sk.rage && f.ai === 'fight');
+    if (s.mode === 'stagger') { crouch = 0.3; headP = 0.25; neckP = -1.05; tail = 0.5; jaw = 0.5; heave = 1; snapK = 12; }
+    else if (A && (A.def.pose === 'pounce' || A.def.pose === 'feint')) {
+      /* the leap: the forequarters go down and the haunches gather, then the whole length of it is thrown out flat,
+         and it comes down onto its forelegs. The feint is the same crouch with the quills left lying, and half a leap */
+      const d = A.def, t = A.t, L0 = d.lunge[0], L1 = d.lunge[1], real = d.pose === 'pounce';
+      const wind = smooth(0, L0 * 0.45, t) * (1 - smooth(L0 - 0.08, L0 + 0.02, t)), fly = smooth(L0 - 0.05, L0 + 0.05, t) * (1 - smooth(L1 - 0.03, L1 + 0.08, t)), land = smooth(L1 - 0.02, L1 + 0.06, t);
+      crouch = 0.3 * wind + 0.2 * land; rear = -0.2 * wind + 0.1 * fly - 0.12 * land; neckP = -0.8 * wind - 0.45 * fly - 0.6 * land; headP = 0.5 * wind + 0.4 * fly + 0.2 * land;
+      reach = fly * (real ? 1 : 0.5); jaw = (real ? 0.25 : 0.5) * wind + (real ? 1 : 0.4) * fly + 0.4 * land; tail = -0.5 * wind - 0.25 * fly; bristle = real ? 1 : 0.1; shiver = real ? wind : 0; snapK = 26;
+    } else if (A && A.def.pose === 'rake') {
+      /* a rake: it rises a little off its forelegs, one paw comes up beside the head and is brought down and across */
+      const d = A.def, t = A.t, h0 = d.hit[0], h1 = d.hit[1], wind = smooth(0, h0 * 0.55, t) * (1 - smooth(h0 - 0.1, h0, t)), snap = smooth(h0 - 0.1, h0 + 0.02, t) * (1 - smooth(h1, h1 + 0.25, t));
+      this.side = d.side; rear = 0.26 * wind + 0.1 * snap; crouch = 0.08 * wind + 0.05 * snap; neckP = -0.25 * wind - 0.5 * snap; headP = 0.25 * wind + 0.3 * snap; jaw = 0.6; bristle = 0.55; lift = wind; hit = snap; tail = -0.3; snapK = 30;
+    } else if (A && A.def.pose === 'lash') {
+      /* the lash: the tail goes up and the quills stand, it sinks, and the whole body is whirled once round */
+      const d = A.def, t = A.t, h0 = d.hit[0], h1 = d.hit[1], wind = smooth(0, h0 * 0.5, t) * (1 - smooth(h0 - 0.1, h0 + 0.05, t));
+      spin = smooth(h0 - 0.12, h1 + 0.1, t) * TAU; crouch = 0.16 * wind + 0.06; neckP = -0.6; headP = 0.3; tail = -0.95 * wind - 0.35 * (1 - wind); bristle = 1; shiver = wind; jaw = 0.4; snapK = 26;
+    } else if (mode === 'spring') { reach = 0.75 * (1 - smooth(SPRING.secs * 0.6, SPRING.secs, sk.t)); bristle = 0.7; neckP = -0.4; headP = 0.3; jaw = 0.5; tail = -0.4; snapK = 26; }
+    else if (mode === 'winded') { crouch = 0.1; neckP = -1.0; headP = 0.25; jaw = 0.7; heave = 1; tail = 0.45; bristle = 0; snapK = 9; }
+    else if (mode === 'turn') { crouch = 0.14; neckP = -0.5; headP = 0.6; jaw = 1; bristle = 1; shiver = 1; tail = -0.9; }
+    else if (s.alert) { neckP = -0.62; headP = 0.42; crouch = 0.06; bristle = rage ? 0.85 : 0.38; shiver = rage ? 0.5 : 0; jaw = rage ? 0.45 : 0.12; tail = rage ? -0.6 : -0.05; }
+    else if (v < 0.2) { headP = Math.sin(this.t * 0.4) * 0.12; neckP = Math.sin(this.t * 0.23) * 0.06; }
+    this.cr = damp(this.cr, crouch, snapK, dt); this.hp = damp(this.hp, headP, snapK, dt); this.np = damp(this.np, neckP, snapK, dt); this.br = damp(this.br, bristle, bristle > this.br ? 9 : 5, dt); this.jw = damp(this.jw, jaw, 14, dt);
+    this.rc = damp(this.rc, reach, 24, dt); this.rr = damp(this.rr, rear, snapK, dt); this.tl = damp(this.tl, tail, 10, dt); this.lift = damp(this.lift, lift, 26, dt); this.hit = damp(this.hit, hit, 34, dt); this.hv = damp(this.hv, heave, 5, dt);
+    this.spin = spin;
+    this.flv += (-this.fl * 160 - this.flv * 16) * dt; this.fl += this.flv * dt;
+    this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(this.pitch + this.rr, s.yaw + this.spin, 0);
+    const gait = 1 - this.rc, breath = Math.sin(this.t * 9.5) * this.hv;
+    const bob = Math.sin(ph * 2) * (0.012 + 0.035 * run) * sat(v) * gait;
+    b.hips.position.y = this.hipY - this.cr + bob - this.fl * 0.05 + breath * 0.012;
+    b.hips.rotation.x = Math.sin(ph) * 0.1 * run * gait - this.fl * 0.2 - this.rc * 0.12; b.spine.rotation.x = -Math.sin(ph) * 0.14 * run * gait + this.cr * 0.5 + breath * 0.03; b.chest.rotation.x = Math.sin(ph + 0.6) * 0.1 * run * gait - this.cr * 0.8 + this.rc * 0.14;
+    b.spine.rotation.y = Math.sin(ph) * 0.07 * sat(v) * (1 - run); b.chest.rotation.y = -Math.sin(ph) * 0.05 * sat(v) * (1 - run) - this.side * (this.lift * 0.18 - this.hit * 0.3);
+    let ly = 0;
+    if (s.look) ly = clamp(angDelta(s.yaw + this.spin, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -1.2, 1.2);
+    this.hy = damp(this.hy, this.spin ? 0 : ly, 6, dt);
+    b.neck.rotation.set(this.np + this.fl * 0.3 + breath * 0.03, this.hy * 0.5, 0); b.head.rotation.set(this.hp - this.np * 0.55, this.hy * 0.5, 0);
+    b.jaw.rotation.x = -this.jw * 0.62;
+    b.tail.rotation.x = this.tl + Math.sin(ph) * 0.08 * sat(v); b.tail2.rotation.x = this.tl * 0.5; b.tail.rotation.y = Math.sin(this.t * 2.3) * 0.16 * (1 - this.br) + Math.sin(this.t * 11) * 0.1 * this.br;
+    /* the quills: each crest stood up by how far they are raised, a wave of it running back along the body, and a shiver */
+    for (let i = 0; i < 5; i++) b['c' + (i + 1)].rotation.x = -RAISE[i] * this.br * (0.9 + 0.1 * Math.sin(this.t * 3 - i)) + Math.sin(this.t * 41 + i * 1.7) * 0.035 * shiver * this.br + this.fl * 0.15;
+    const amp = (0.42 + 0.42 * run) * sat(v / 0.7) * gait, legs = [['flU', 'flL', 0, 1], ['frU', 'frL', Math.PI * (1 - run) + 0.45 * run, -1], ['hlU', 'hlL', Math.PI, 1], ['hrU', 'hrL', (Math.PI + 0.45) * run, -1]];
+    for (const [u, l, off, sd] of legs) {
+      const a = ph + off, hind = u[0] === 'h', mine = !hind && sd === this.side;
+      b[u].rotation.x = Math.sin(a) * amp + (hind ? this.cr * 2.2 : -this.cr * 1.6) - b.hips.rotation.x * (hind ? 1 : 0) + (hind ? -1.05 : 1.15) * this.rc - (hind ? 0 : this.rr * 0.8) + (mine ? 1.5 * this.lift + 0.75 * this.hit : 0);
+      b[l].rotation.x = -Math.max(0, Math.cos(a)) * amp * 1.5 * (hind ? 0.8 : 1) + (hind ? -this.cr * 3.4 : this.cr * 2.6) + (hind ? 0.5 : -0.25) * this.rc + (mine ? -1.45 * this.lift - 0.2 * this.hit : 0);
+      if (!hind) b[u].rotation.z = mine ? -sd * (0.3 * this.lift - 0.45 * this.hit) : 0;
+    }
+    this.root.updateMatrixWorld(true);
+  }
+}
+export { StalkerAnim };
+
+// ---- its mind. `f.sk` is what it is doing when it has no blow in hand: circling, sprung away, blown, turning
+const fresh = (f) => ({ mode: 'circle', t: 0, wait: 1.1 + f.turns() * 0.8, n: 0, hp: f.hp, rage: false, acting: null, hits: 0, until: 0, dir: f.strafe, flipT: 1.5, feinted: false, force: null, next: null, plan: null, planT: 0, press: 0, sx: 0, sz: 0, lookT: 0, slow: 0, drew: -9 });
+/* a turn of its mind begun: `at` is the clock's time then, which runs on while it reels (its own `t` does not) */
+const to = (sk, mode) => { sk.mode = mode; sk.t = 0; sk.at = G.t; sk.begun = false; };
+const still = (f, dt) => { f.vel.x = damp(f.vel.x, 0, 9, dt); f.vel.z = damp(f.vel.z, 0, 9, dt); };
+function begin(f, mv, tg, d) {
+  if (!f.token()) return null;
+  const a = f.startMove(mv); a.rate = f.rate; f.vel.x *= 0.3; f.vel.z *= 0.3; f.lastHeavy = false;
+  if (mv.lunge) a.lungeK = mv.past ? 1 : clamp((d - tg.radius - f.radius - (mv.reach || 1.4) * 0.45) / (mv.lunge[2] * f.scale), 0.12, 1);
+  if (mv.wind) say(mv.wind, f.pos, 0.95);
+  f.sk.acting = a;
+  return a;
+}
+/* each frame of a blow, before it is advanced (actors/foes.js asks): a leap leaves the ground and comes down again */
+export function stalkerActing(f, a, dt, tg) {
+  const sk = f.sk || (f.sk = fresh(f)), d = a.def; sk.acting = a;
+  if (d.noHit && tg && a.t < d.lunge[0] - 0.1) f.yaw = dampAngle(f.yaw, f.yawTo(tg), f.turn, dt);
+  if (d.hop && !a.sprung && a.t + dt * a.rate >= d.lunge[0]) { a.sprung = true; f.grounded = false; f.airT = 0; f.vel.y = d.hop; G.fx?.dust(f.pos, 4); }
+  hide(f, d === LASH || (d === POUNCE && a.t < d.lunge[1]));
+  if (a.sprung && !a.landed && f.grounded && a.t > d.lunge[0] + 0.05) { a.landed = true; G.fx?.dust(f.pos, 6); say('land', f.pos, 0.8); }
+}
+/* each frame it is in the fight with no blow in hand and is not reeling. True: it has seen to itself */
+export function stalkerMind(f, dt, tg, d) {
+  const Z = Zones[f.zone]; if (Z.via && Z.via(f.pos, tg.pos)) return false;
+  let sk = f.sk; if (!sk || (sk.rage && f.rate === 1) || (!sk.rage && f.hp >= f.hpMax && sk.hp < f.hpMax)) sk = f.sk = fresh(f); /* put back at its post, it begins again */
+  const k = f.k, ux = (tg.pos.x - f.pos.x) / (d || 1), uz = (tg.pos.z - f.pos.z) / (d || 1), R = () => rng('stalk:' + f.id + ':' + S.w.day + ':' + sk.n++);
+  const by = sk.by, struck = by === 'hand'; sk.by = null; sk.hp = f.hp; sk.t += dt;
+  /* the blow that has just ended, or was broken off */
+  const a = sk.acting; sk.acting = null;
+  if (a) {
+    const df = a.def, done = a.t >= df.dur;
+    if (done && df === POUNCE) { to(sk, 'winded'); sk.until = WIND[sk.rage ? 1 : 0]; sk.hits = 0; }
+    else if (done && df === RAKE1 && d < RAKE2.range + tg.radius && begin(f, RAKE2, tg, d)) return true;
+    else if (by !== 'shot') { to(sk, 'spring'); if (done && df === FEINT) { sk.feinted = true; sk.force = sk.rage || R().chance(0.5) ? 'pounce' : null; } }
+  }
+  if (struck) { if (sk.mode === 'winded' || sk.mode === 'turn') sk.hits++; else if (sk.mode !== 'spring') to(sk, 'spring'); }
+  /* an arrow or a dart that finds it does not send it back: it goes the other way round, and comes sooner */
+  if (by === 'shot' && sk.mode !== 'winded' && sk.mode !== 'turn') { sk.wait = Math.min(sk.wait, 0.3); sk.dir = -sk.dir; sk.flipT = 0.5 + f.turns() * 0.4; sk.drew = G.t; }
+  if (!sk.rage && f.hp < f.hpMax * RAGE.at) { sk.rage = true; f.rate = RAGE.rate; to(sk, 'turn'); say('stalker_shriek', f.pos, 1); say('stalker_rattle', f.pos, 1); }
+  const ta = tg.act && tg.act.def, drawing = !!tg.drawing || !!(ta && (ta.shot || ta.loose !== undefined)); if (drawing) sk.drew = G.t;
+  const shot = G.t - sk.drew < 4; /* its mark fights from far off: it does not walk, and does not go long one way */
+  if (sk.mode === 'turn') {
+    still(f, dt); f.yaw = dampAngle(f.yaw, f.yawTo(tg), f.turn, dt);
+    if (G.t - sk.at >= RAGE.turn) { to(sk, 'hunt'); f.cool = 0; }
+  } else if (sk.mode === 'winded') {
+    /* blown: it stands where it came down, turned as it landed */
+    still(f, dt);
+    if (G.t - sk.at >= sk.until) { if (sk.hits || d < CLOSE + 0.4) to(sk, 'spring'); else to(sk, sk.rage ? 'hunt' : 'circle'); f.cool = Math.min(f.cool, 0.3); }
+  } else if (sk.mode === 'spring') {
+    /* away backwards from its mark, off the ground, turning to face it as it goes */
+    if (!sk.begun) { sk.begun = true; sk.sx = -ux * SPRING.speed; sk.sz = -uz * SPRING.speed; if (f.grounded) { f.grounded = false; f.airT = 0; f.vel.y = SPRING.hop; G.fx?.dust(f.pos, 3); } }
+    const kf = 1 - smooth(SPRING.secs * 0.7, SPRING.secs, sk.t); f.vel.x = sk.sx * kf; f.vel.z = sk.sz * kf; f.yaw = dampAngle(f.yaw, f.yawTo(tg), 16, dt);
+    if (sk.t >= SPRING.secs && f.grounded) { to(sk, sk.rage ? 'hunt' : 'circle'); sk.wait = sk.force ? 0.4 : 0.9 + f.turns() * 1.4; f.cool = Math.max(f.cool, 0.35); }
+  } else {
+    const hunt = sk.mode === 'hunt', reach = d - tg.radius, ready = f.cool <= 0;
+    /* a mark that has come in close is answered, with the paws or the tail; one it means to rake is run at */
+    if (ready && reach <= RAKE1.range * 0.93) {
+      const front = ux * f.fx + uz * f.fz, lash = front < 0.2 || sk.press >= 2 || R().chance(0.28);
+      sk.press = lash ? 0 : sk.press + 1; sk.force = null; sk.plan = null;
+      if (begin(f, lash ? LASH : RAKE1, tg, d)) return true;
+    }
+    const clear = d <= POUNCE.range && d >= POUNCE.minRange;
+    let want = null;
+    if (hunt) want = ready && clear ? 'pounce' : null;
+    else {
+      sk.wait -= dt * (shot ? 2 : 1);
+      /* what it does next is chosen once, as its wait runs out, and kept until it can be done */
+      if (sk.wait <= 0 && !sk.next && sk.plan !== 'dart') { const x = R()(); sk.next = sk.force || (x < 0.5 ? 'pounce' : x < 0.8 && !sk.feinted ? 'feint' : x < 0.8 ? 'pounce' : 'dart'); }
+      if (sk.next === 'dart') { sk.plan = 'dart'; sk.planT = 2.2; sk.next = null; sk.wait = 1.2 + f.turns() * 1.5; }
+      want = ready && clear ? sk.next : null;
+    }
+    if (want && Z.sight(f.pos.x, f.pos.y + 1, f.pos.z, tg.pos.x, tg.pos.y + 1, tg.pos.z)) {
+      const mv = want === 'feint' ? FEINT : POUNCE;
+      if (begin(f, mv, tg, d)) { sk.force = null; sk.next = null; if (mv === POUNCE) sk.feinted = false; sk.wait = 1.4 + f.turns() * 1.8; return true; }
+    }
+    /* where it goes meanwhile. Hunting, it makes the room for the next leap and never stands; circling, it holds its
+       ring, gives ground to one who comes at it, and jinks at its run before a drawn bow */
+    let vx, vz, sp;
+    if (sk.plan === 'dart' && !hunt) {
+      sk.planT -= dt; if (sk.planT <= 0 || struck) sk.plan = null;
+      sp = k.run; vx = ux * sp; vz = uz * sp;
+    } else {
+      const ring = hunt ? 6.5 : RING, press = d < (hunt ? POUNCE.minRange + 0.4 : SHY);
+      sk.flipT -= dt; if (sk.flipT <= 0) { sk.dir = -sk.dir; sk.flipT = shot ? 0.45 + f.turns() * 0.6 : 2 + f.turns() * 3; }
+      /* it keeps to the side of its mark that hides it from a bow, or that stands higher: looked for twice a second */
+      sk.lookT -= dt;
+      if (sk.lookT <= 0) {
+        sk.lookT = 0.5; const here = Z.groundAt(f.pos.x, f.pos.z, f.pos.y + 1); let best = 0, bd = 0;
+        for (const s of [1, -1]) {
+          let cx = -ux - uz * 0.8 * s, cz = -uz + ux * 0.8 * s; const cl = Math.hypot(cx, cz); cx = tg.pos.x + cx / cl * ring; cz = tg.pos.z + cz / cl * ring;
+          const gy = Z.groundAt(cx, cz, f.pos.y + 3), sc = (shot && !Z.sight(cx, gy + 1, cz, tg.pos.x, tg.pos.y + 1.2, tg.pos.z) ? 3 : 0) + clamp(gy - here, -2, 2);
+          if (s === 1) best = sc; else bd = best - sc;
+        }
+        if (Math.abs(bd) > 0.6) { sk.dir = bd > 0 ? 1 : -1; sk.flipT = Math.max(sk.flipT, 1.2); }
+      }
+      sp = shot || press || hunt ? k.run : d > ring + 5 ? k.run : k.fight;
+      /* it never comes straight on: from far off its way in is a curve */
+      const rad = press ? -0.9 : clamp((d - ring) * 0.6, -1, 0.8), tan = Math.sqrt(Math.max(0.15, 1 - rad * rad)) * sk.dir;
+      vx = (ux * rad - uz * tan) * sp; vz = (uz * rad + ux * tan) * sp;
+      /* held by something solid, it goes the other way round */
+      if (Math.hypot(f.vel.x, f.vel.z) < 0.25 * sp) { sk.slow += dt; if (sk.slow > 0.5) { sk.dir = -sk.dir; sk.slow = 0; } } else sk.slow = 0;
+    }
+    f.vel.x = damp(f.vel.x, vx, 7, dt); f.vel.z = damp(f.vel.z, vz, 7, dt);
+    f.yaw = dampAngle(f.yaw, Math.atan2(-vx, -vz), f.turn, dt);
+  }
+  hide(f, sk.mode === 'turn' || (sk.rage && sk.mode !== 'winded'));
+  return true;
+}
+/* a blow taken (actors/foes.js asks, after the blow has done what a blow does). By hand, on its feet: it does not
+   stand to be struck again, and is away almost before the blade is back. An arrow or a dart does not check it at all.
+   Blown or staggered it takes blows as anything does */
+export function stalkerHurt(f, from, def) {
+  const sk = f.sk || (f.sk = fresh(f)), far = !!(def.shot || def.spell || def.word), open = sk.mode === 'winded' || sk.mode === 'turn';
+  sk.by = far ? (sk.by === 'hand' ? 'hand' : 'shot') : 'hand';
+  /* nor does what is shot at it break its footing: the weight of an arrow or a dart is taken off again */
+  if (far) f.post = Math.max(0, f.post - (def.post || 0) * 10 * (from.postK || 1) * (from.postMod ? from.postMod(def) : 1));
+  if (f.mode !== 'hurt' || open) return;
+  if (far) { f.mode = 'move'; f.mt = 0; } else f.mt = Math.min(f.mt, 0.1);
+}
+/* the quilled stalker's row (actors/foes.js, KINDS). More to cut through than the Old Wolf and less than the bear; its
+   footing breaks under a held blow and two quick ones landed while it cannot spring away, and it is down for less
+   time than most (`staggerDur`). It leaves nothing yet:
+   what it carries is his to say. `fights`, `acting` and `hurt` are its own (above); `mind` is another kind's word (actors/duelist.js) */
+export const STALKER = { hp: 130, power: 14, posture: 45, staggerDur: 1.5, radius: 0.6, height: 1.65, nose: 1.12, mass: 1.3, scale: 1.2, walk: 1.4, run: 7.8, fight: 5.2, turn: 9, sight: 30, leash: 70, keep: RING, gap: [0.5, 0.9], moves: [RAKE1, LASH, POUNCE], gold: [0, 0], loot: [], idle: 'stand', voice: 'stalker_hiss', cry: 'wolf_yelp', dies: 'stalker_shriek', name: 'Thorn Stalker', fights: stalkerMind, acting: stalkerActing, hurt: stalkerHurt };
