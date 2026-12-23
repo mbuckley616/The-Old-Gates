@@ -180,6 +180,30 @@ try {
   t.check('each place has its own sound: none of them in the village; the falls at their foot and no gate there; the camp’s canvas in the camp, with the gate’s hum under it; the hum alone a hundred metres down the road, and whole at the door; Bram’s anvil rings at each blow from ten metres and not while he looks at you',
     places.village === '0.00 0.00 0.00' && fF > 0.75 && fG === 0 && cF === 0 && cC === 1 && cG > 0.6 && cG < 0.85 && rC === 0 && rG > 0.3 && rG < 0.45 && dG > 0.95 && places.ten >= 8 && places.ten <= 10 && places.three === 0 && places.errs === 0, JSON.stringify(places));
 
+  /* the cave behind the vale's falls (Session 3428; world/valecave.js): a pocket under the cliff, entered by water. From
+     its jump-in on the pool's bank one swims through the fall, along the flooded passage and up onto the beach, where
+     the chest `falls` stands and throws what it holds onto dry shingle; the rock holds a jumper in; and the cliff over
+     it is the land it was */
+  const vcave = await page.evaluate(async () => {
+    const V = await import('./src/world/valecave.js'), Land = await import('./src/world/land.js');
+    const p = G.player, dt = 1 / 60, was = G.noDraw; G.noDraw = true;
+    G.jump('falls-swim'); G.run(30, dt); const out = { bank: G.zone === 'vale' && p.wet < 0.05 && !p.steep && !G.under };
+    const to = (tx, tz, max) => { for (let i = 0; i < max && Math.hypot(tx - p.pos.x, tz - p.pos.z) > 0.6; i++) { p.yaw = G.cam.yaw = Math.atan2(-(tx - p.pos.x), -(tz - p.pos.z)); G.hold('forward', true); G.run(1, dt); } G.hold('forward', false); };
+    to(-140, -416, 900); to(-140, -424, 400); const L = V.VCAVE.line; let swum = 0;
+    for (const q of L.slice(0, -2)) { const z0 = p.pos.z, x0 = p.pos.x; to(q[0], q[1], 400); if (p.wet > 1.2) swum += Math.hypot(p.pos.x - x0, p.pos.z - z0); }
+    to(-131.7, -447, 300); G.run(80, dt); out.swum = swum > 15; out.beach = +p.pos.y.toFixed(1); out.dry = p.wet === 0; out.heard = G.under;
+    const c = G.chests.find((q) => q.def.id === 'falls'); out.prompt = !!(G.prompt && G.prompt.type === 'chest' && G.prompt.c === c);
+    G.tap('interact'); G.run(240, dt); const lying = G.S.w.drops.filter((d) => Math.hypot(d.x - c.def.x, d.z - c.def.z) < 6);
+    out.loot = lying.length > 0 && lying.every((d) => V.vcaveFloor(d.x, d.z) > 0.4 && V.vcaveAt(d.x, d.z).d < 3.2);
+    let top = 0; for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { p.yaw = G.cam.yaw = yaw; G.hold('forward', true); G.tap('jump'); for (let k = 0; k < 90; k++) { G.run(1, dt); top = Math.max(top, p.pos.y); } G.hold('forward', false); }
+    out.held = top < 5.5 && p.pos.y < 1 && V.vcaveAt(p.pos.x, p.pos.z).d < 4.2 && G.under === 'vale-falls-cave';
+    G.jump('falls-beach'); G.run(30, dt); out.inside = G.under === 'vale-falls-cave' && Math.abs(p.pos.y - V.vcaveStand().y) < 0.05 && p.wet === 0;
+    G.go(-140, -445, 0); G.run(20, dt); out.over = V.vcaveAt(p.pos.x, p.pos.z).d < 1.5 && Math.abs(p.pos.y - Land.heightAt(p.pos.x, p.pos.z)) < 0.3 && p.pos.y > 40 && !G.under;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the cave behind the vale’s falls: from its jump-in on the bank the fall is swum through and fifteen metres and more of flooded passage beyond it, the beach is dry, the chest there is the old one and throws what it holds onto the shingle, the rock holds a jumper in, and the cliff overhead is stood on as before',
+    vcave.bank && vcave.swum && vcave.beach > 0.4 && vcave.beach < 0.8 && vcave.dry && vcave.heard === 'vale-falls-cave' && vcave.prompt && vcave.loot && vcave.held && vcave.inside && vcave.over && vcave.errs === 0, JSON.stringify(vcave));
+
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
      over twelve thousand steps, with room to spare: by night the vale has no whistle, no B natural (the sixth is

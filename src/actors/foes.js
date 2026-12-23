@@ -826,7 +826,7 @@ function table() {
   if (flag('duelist')) T.push(duelistRow());
   /* and the Duelists who wait in the vale today, by each place's roll for the day (actors/duelist.js; Session 3423) */
   T.push(...duelRows('vale', S.w.day));
-  /* the gargoyle, asleep on its plinth, on its jump-in alone (Session 3410) */
+  /* the gargoyle, asleep on its court's gate, on its jump-in alone (Session 3410; 3424) */
   if (flag('gargoyle')) T.push(gargoyleRow());
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));

@@ -55,8 +55,11 @@ export const ROAD_YAW = D.yaw;
 /* where one stands to look at it from the shore (the jump-in `old-road`): on the grass before the steps */
 export const roadShore = () => { const [x, z] = roadAt(-21, 7), [tx, tz] = roadAt(24, 0); return [x, z, Math.atan2(-(tx - x), -(tz - z))]; };
 
-const GREYS = [0x8d887c, 0x857f73, 0x979184, 0x7f7a6f, 0x8a8478, 0x9a9486];
-const DARK = [0x6f6a60, 0x66625a, 0x77726a];
+/* weathered pale, so that it holds against the sky from under it (the parent's note on the first pictures: "one dark grey
+   bar in the sky"); `DARK` is what is seldom rained on */
+const GREYS = [0xb3ad9e, 0xa9a394, 0xbcb6a6, 0xa29c8e, 0xaea899, 0xc2bcab];
+const DARK = [0xa39e90, 0x9b9688, 0xaba697];
+const IVY = [0x4f6a38, 0x466032, 0x5a7440, 0x3f5a30], ROOT = [0x6a5a44, 0x5c4e3a, 0x77664c];
 const TURF = [0x58703a, 0x5f783e, 0x526a36, 0x647a40];
 const WOOD = 0x6a4c32, WOODD = 0x3e2c1e, ROPE = 0x8a7a58;
 
@@ -254,10 +257,20 @@ export function buildOldRoad(scene, out) {
       const sa = s0 + (s1 - s0) * i / n, sb = s0 + (s1 - s0) * (i + 1) / n, ya = under(a, sa), yb = under(a, sb), ra = Math.min(-slab, ya + 0.7), rb = Math.min(-slab, yb + 0.7);
       stone(SURF.ruin, 0.16);
       M.quad([ff, ya, -sa], [ff, yb, -sb], [ff, -slab, -sb], [ff, -slab, -sa], 0.8, 0.8, 1, 1).quad([-ff, yb, -sb], [-ff, ya, -sa], [-ff, -slab, -sa], [-ff, -slab, -sb], 0.8, 0.8, 1, 1);
-      M.ink(R.pick(DARK), SURF.ruin, 0.1).quad([-ff, ya, -sa], [-ff, yb, -sb], [ff, yb, -sb], [ff, ya, -sa], 0.62, 0.62, 0.62, 0.62);
+      M.ink(R.pick(DARK), SURF.ruin, 0.1).quad([-ff, ya, -sa], [-ff, yb, -sb], [ff, yb, -sb], [ff, ya, -sa], 0.95, 0.95, 0.95, 0.95);
       /* the ring of arch stones, proud of each face */
       M.ink(R.pick([0x9a9487, 0x8f897d, 0xa19b8d]), SURF.block, 0.16);
       M.quad([ff + 0.08, ya, -sa], [ff + 0.08, yb, -sb], [ff + 0.08, rb, -sb], [ff + 0.08, ra, -sa]).quad([-ff - 0.08, yb, -sb], [-ff - 0.08, ya, -sa], [-ff - 0.08, ra, -sa], [-ff - 0.08, rb, -sb]);
+    }
+    /* ribs across the soffit, proud of it, every third stone of the ring; and in the joint beside each, a thread of the
+       light that holds the road where it was put: amber, a finger wide, barely there by day (SURF.gilt, the gate's own) */
+    for (let i = 1; i < n; i += 3) {
+      const sa = s0 + (s1 - s0) * i / n, sb = sa + 0.5, ya = under(a, sa), yb = under(a, sb);
+      M.ink(R.pick([0xb8b2a2, 0xaea898, 0xc2bcab]), SURF.block, 0.12);
+      M.quad([-ff - 0.1, ya - 0.24, -sa], [-ff - 0.1, yb - 0.24, -sb], [ff + 0.1, yb - 0.24, -sb], [ff + 0.1, ya - 0.24, -sa], 0.85, 0.85, 0.85, 0.85);
+      M.quad([ff + 0.1, ya - 0.24, -sa], [ff + 0.1, ya, -sa], [-ff - 0.1, ya, -sa], [-ff - 0.1, ya - 0.24, -sa], 0.9, 1, 1, 0.9).quad([-ff - 0.1, yb - 0.24, -sb], [-ff - 0.1, yb, -sb], [ff + 0.1, yb, -sb], [ff + 0.1, yb - 0.24, -sb], 0.9, 1, 1, 0.9);
+      for (const sd of [-1, 1]) M.quad([sd * (ff + 0.1), ya - 0.24, -sa], [sd * (ff + 0.1), yb - 0.24, -sb], [sd * (ff + 0.1), yb + 0.3, -sb], [sd * (ff + 0.1), ya + 0.3, -sa]).quad([sd * (ff + 0.1), yb - 0.24, -sb], [sd * (ff + 0.1), ya - 0.24, -sa], [sd * (ff + 0.1), ya + 0.3, -sa], [sd * (ff + 0.1), yb + 0.3, -sb]);
+      M.ink(0xffc070, SURF.gilt, 0).quad([-ff, yb - 0.012, -sb - 0.01], [-ff, yb - 0.012, -sb - 0.024], [ff, yb - 0.012, -sb - 0.024], [ff, yb - 0.012, -sb - 0.01]);
     }
     /* a broken end where it stops short of the next pier: a ragged face, and stones left jutting */
     for (const [s, sg] of [[s0, -1], [s1, 1]]) {
@@ -279,8 +292,36 @@ export function buildOldRoad(scene, out) {
     }
     /* what grows where rain runs off the break */
     for (let k = 0; k < 5; k++) { const v = R.range(-hv, hv), s = R.range(s0, s1), l = R.range(0.8, 2.6); M.ink(R.pick([0x4f5f3a, 0x5a6a40, 0x465536]), SURF.plain, 0.1); M.cloth([v - 0.25, -A.spring - 0.1, -s], [v + 0.25, -A.spring - 0.1, -s], [v + 0.18, -A.spring - l, -s], [v - 0.18, -A.spring - l, -s], 0.5); }
+    /* the light again, in the joint under the springing band, on all four sides */
+    M.ink(0xffc070, SURF.gilt, 0); B(s0 - 0.16, s1 + 0.16, 0, hv + 0.02, -A.spring - 0.185, -A.spring - 0.17, 1, 3);
+    /* roots and ivy let down from the break, long enough to be seen from the water */
+    for (let k = 0; k < 9; k++) trail(R.range(s0, s1), R.range(-hv + 0.4, hv - 0.4), -A.spring - R.range(0.4, 3), R.range(2.5, 7.5), R.chance(0.55) ? ROOT : IVY);
     solid(s0, s1, 0, hv - 0.14, Y - A.spring, Y - slab);
   };
+  /* something hanging from a place: two thin sheets crossed, so that it is seen from any side, swaying at its foot */
+  function trail(s, v, y, len, cols, wd = 0.22) {
+    M.ink(R.pick(cols), SURF.plain, 0.14); const e = wd * R.range(0.7, 1.3), dv = R.range(-0.5, 0.5), ds = R.range(-0.5, 0.5);
+    M.cloth([v - e, y, -s], [v + e, y, -s], [v + e * 0.5 + dv, y - len, -s - ds], [v - e * 0.5 + dv, y - len, -s - ds], 0.7);
+    M.cloth([v, y, -s - e], [v, y, -s + e], [v + dv, y - len, -s + e * 0.5 - ds], [v + dv, y - len, -s - e * 0.5 - ds], 0.7);
+  }
+  /* an end where the road broke: courses stepping back under it, stones hanging off the break, a few loose blocks
+     adrift in the air beside it, which went no further than the road did (drawn only: they lie under the deck and off
+     its line, where nobody leaps or glides), and the light in the break */
+  function crumble(s, dir, hv) {
+    for (let k = 0; k < 16; k++) {
+      const out = R.range(0, 2.4) ** 1.3 * 0.75, v = R.range(-hv, hv), h = R.range(0.2, 0.55), l = R.range(0.3, 0.9), y = -R.range(0.25, 1.3 + (2.4 - out) * 1.6);
+      stone(SURF.block, 0.18); B(Math.min(s + dir * out, s + dir * (out + l)), Math.max(s + dir * out, s + dir * (out + l)), v, R.range(0.35, 0.9), y - h, y + h, 0.85, 0, R.range(-0.25, 0.25));
+    }
+    for (let k = 0; k < 9; k++) {
+      const side = R.chance(0.5) ? 1 : -1, sz = R.range(0.3, 1.0), e = new THREE.Euler(R.range(-0.9, 0.9), R.range(0, 6.28), R.range(-0.9, 0.9));
+      const [x, z] = roadAt(s + dir * R.range(1.5, 10), side * (hv * R.range(0.75, 1.1) + R.range(1.2, 6)));
+      M.m.makeRotationFromEuler(e).setPosition(x, Y - R.range(1.5, 9), z);
+      stone(SURF.block, 0.2).box(0, 0, 0, sz * R.range(1, 1.7), sz * 0.7, sz * R.range(0.8, 1.2), 0, 0.82);
+    }
+    home(Y);
+    M.ink(0xffc070, SURF.gilt, 0); B(s - 0.03, s + 0.03, 0, hv - 0.3, -slab - 0.035, -slab - 0.02, 1, 3);
+    for (let k = 0; k < 7; k++) trail(s + dir * R.range(0, 0.6), R.range(-hv, hv), -R.range(0.3, 1.2), R.range(1.5, 5), R.chance(0.5) ? ROOT : IVY);
+  }
   /* the deck: a bed of stone under the paving, proud of the faces below it */
   const deck = (s0, s1, hv) => { M.ink(0x8f897d, SURF.ruin, 0.1); B(s0, s1, 0, hv + 0.12, -slab, -0.1, 0.8); floor(s0, s1, 0, hv + 0.1, Y); solid(s0, s1, 0, hv + 0.1, Y - A.crown, Y - 0.02); };
   /* paving, in flags of uneven length, three abreast */
@@ -306,6 +347,8 @@ export function buildOldRoad(scene, out) {
   /* the landing: a pier's head and the half arch that still hangs off it */
   head(A.heads[0], w); arch(A.heads[0][1], A.heads[0][1], A.land[1], w); deck(A.land[0], A.land[1], w); paving(A.land[0], A.land[1], w);
   parapet(A.land[0] + 0.5, A.land[1] - 1, -1, w, 0.55); parapet(A.land[0] + 0.5, A.land[1] - 1, 1, w, 0.55);
+  crumble(A.land[0], -1, w);
+  for (const side of [-1, 1]) for (let s = A.land[0] + 1; s < A.land[1]; s += R.range(1.2, 3.4)) trail(s, side * (w + 0.16), R.range(-0.4, 0.1), R.range(1.2, 5.5), IVY, 0.4);
   /* the pasture: half an arch reaching back toward the run, a head, a whole arch, a head, and a stub beyond it */
   const F = A.field, fw = A.fhw;
   head(A.heads[1], fw); arch(A.heads[1][1], A.heads[1][1], A.heads[2][0], fw); head(A.heads[2], fw); arch(A.heads[2][1], A.heads[2][1], F[1], fw); arch(A.heads[1][0] - span, F[0], A.heads[1][0], fw);
@@ -319,6 +362,13 @@ export function buildOldRoad(scene, out) {
     const l = R.range(0.8, 2.4), drop = R.range(0.5, 2.4); M.ink(R.pick([0x5f7a40, 0x566e3a, 0x6a8444]), SURF.plain, 0.12);
     M.cloth([side * (fw + 0.2), 0.02, -s], [side * (fw + 0.2), 0.02, -(s + l)], [side * (fw + 0.26), -drop, -(s + l * 0.8)], [side * (fw + 0.26), -drop * R.range(0.5, 1), -(s + l * 0.2)], 0.6);
     s += l + R.range(0.2, 2.2);
+  }
+  crumble(F[1], 1, fw);
+  /* the field's turf lapping over the edge in sods, where the wall has gone or been overtopped, and ivy and roots under it */
+  for (const side of [-1, 1]) for (let s = t0; s < F[1] - 1;) {
+    const l = R.range(1.0, 3.2); M.ink(R.pick(TURF), SURF.plaster, 0.08); B(s, s + l, side * (fw + 0.3), 0.26, -R.range(0.5, 1.3), 0.04, 0.8);
+    trail(s + l / 2, side * (fw + 0.5), -0.4, R.range(1.5, 6.5), R.chance(0.3) ? ROOT : IVY, 0.45);
+    s += l + R.range(0.3, 2.6);
   }
   /* what breaks the green: old flags showing through, bare earth where the goats lie, and stones off the walls */
   for (let k = 0; k < 14; k++) { const s = R.range(t0 + 2, F[1] - 2), v = R.range(-fw + 1, fw - 1), l = R.range(0.5, 1.2); M.ink(R.pick(GREYS), SURF.slab, 0.12); B(s - l, s + l, v, R.range(0.4, 0.9), 0, 0.03, 0.95, 2, R.range(-0.15, 0.15)); }
@@ -390,11 +440,13 @@ export function buildOldRoad(scene, out) {
   for (let i = 0; i < Rn.n; i++) {
     const s0 = Rn.from + i * Rn.pitch, sc = s0 + Rn.pitch / 2, hl = Rn.pitch / 2 - 0.12, [x, z] = roadAt(sc, 0), top = Y, tw = R.range(-0.012, 0.012), v0 = MS.p.length / 3;
     MS.at(x, top, z, yaw + tw);
-    MS.ink(R.pick(GREYS), SURF.ruin, 0.12).box(0, -0.5, 0, w + 0.1, 0.4, hl, 0, 0.78);
+    MS.ink(R.pick(GREYS), SURF.block, 0.12).box(0, -0.5, 0, w + 0.1, 0.4, hl, 0, 0.95);
     /* its paving: flags three abreast */
     for (const lane of [-1, 0, 1]) for (let q = -hl; q < hl - 0.05;) { const l = Math.min(R.range(1.2, 2.5), hl - q); MS.ink(R.pick(GREYS), SURF.slab, 0.12).box(lane * w * 0.667, -0.05, q + l / 2, w / 3 - 0.03, 0.05 + R.range(-0.006, 0), l / 2 - 0.03, 0, 0.95); q += l; }
     /* what clings under it: a few stones of the arch that was, and a rag of growth */
     for (let k = 0; k < 4; k++) { const sz = R.range(0.3, 0.75); MS.ink(R.pick(DARK), SURF.block, 0.2).box(R.range(-w + 0.8, w - 0.8), -0.9 - sz * 0.5, R.range(-hl + 0.6, hl - 0.6), sz * R.range(1, 1.6), sz * 0.6, sz, R.range(0, 3), 0.75); }
+    /* the light in the joint at each end of it, on its underside: it goes down with the slab */
+    for (const e of [-1, 1]) MS.ink(0xffc070, SURF.gilt, 0).box(0, -0.905, e * (hl - 0.05), w - 0.2, 0.012, 0.007, 0, 1);
     /* a kerb at each side, low enough to step over */
     for (const sd of [-1, 1]) if (R.chance(0.6)) MS.ink(R.pick(GREYS), SURF.block, 0.16).box(sd * (w - 0.1), 0.1, R.range(-0.6, 0.6), 0.2, 0.1, R.range(0.6, 1.4), 0, 0.9, 2);
     const v1 = MS.p.length / 3, fl = Z.floor(x, z, w + 0.1, Rn.pitch / 2, yaw, top), so = Z.box(x, z, w + 0.1, hl, yaw, top - 0.9, top - 0.02);
