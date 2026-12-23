@@ -26,6 +26,7 @@ export const SPOTS = [
   { jump: 'pass', yaw: -Math.PI / 2, name: 'The vale from its pass' },
   { jump: 'deepwood', name: 'The Deepwood road' },
   { jump: 'scarp-falls', name: 'The Deepwood’s scarp falls' },
+  { jump: 'lookout', name: 'The hunters’ lookout' },   /* the close wood from among its great trees: more triangles than the falls (Session 3403) */
 ];
 // the settings sheet's own words
 const QUALITY = ['Low', 'Medium', 'High'];
