@@ -38,7 +38,8 @@ import { S } from '../game/state.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 
 /* where it is shown, on its jump-in alone: open grass in the vale's south-west, the most level 50 m there is that is
-   137 m or more from every pack's round, site and house and 260 m from a road; `from` is where you stand, from it */
+   137 m or more from every pack's round, site and house and 260 m from a road; `from` is where you stand, from it.
+   The Burnt Farm (world/farmstead.js) landed the same night 120 m east of it: its outlaws see 17 m and are behind you */
 export const STALKER_AT = { x: -640, z: 340, yaw: Math.atan2(-14, -14), from: [14, 14] };
 
 // ---- the body: the wolf's bones by name, so the ragdoll carries it (actors/ragdoll.js), with a jaw and five crests.

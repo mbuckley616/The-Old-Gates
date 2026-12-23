@@ -1,3 +1,4 @@
+/* global THREE */
 // What the hamlet on the bay holds to find, and what stands off it for a leap or a glide (Session 3385; backlog 1.14,
 // "Owed, places: a mast, a deck or a rock off the shore for a leap or a glide. Owed, systems: what the hamlet holds to
 // find"). Five things, each with a chest of its own:
@@ -10,7 +11,7 @@
 //   the jetty      a chest on a staging slung between the piles under the boards, awash: found and opened swimming
 //   a roof         a chest on a thatcher's staging at the ridge of the cottage nearest the shore; its thatch can be
 //                  stood on, and two crates behind it are the way up for one with no powers
-// Where each stands, how tall and what its chest holds are first guesses. Nothing here is named in the game, nobody
+// Where each stands and how tall are first guesses; what each chest holds is the rule's (`reach`, game/loot.js). Nothing here is named in the game, nobody
 // speaks of it, and the vale's land is as it was: everything stands on it, or on the sea's bed.
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
@@ -27,7 +28,7 @@ const WOOD = 0x6a4c32, WOODD = 0x3e2c1e, ROPE = 0x8a7a58;
    higher than the last, the first over the shelf's flat (`shelf` over the water) and the last a pull under the core's
    top. It stands on the shoal there, 2.6 m of water, and 28 m and more from where either boat sails (BOATS) */
 export const SKERRY = { id: 'skerry', x: 411, z: 336, face: 2.92, ring: 4.7, steps: 7, turn: 0.8, rise: 1.7, shelf: 0.6, core: 3.1, hx: 1.75, hz: 1.5,
-  loot: [['iron_gauntlets', 1], ['tonic', 1]], gold: 60 };
+  reach: 2 };
 export const skerryTop = (S = SKERRY) => S.shelf + (S.steps + 1) * S.rise;
 /* the larger boat at the jetty, as world/hamlet.js lays it, and where its mast stands */
 export function mastAt() {
@@ -37,72 +38,134 @@ export function mastAt() {
 /* the cottage whose roof is stood on */
 export const ROOFED = 'hamlet-2';
 
-const GREYS = [0x8b877c, 0x948f82, 0x827e73, 0x9a9486, 0x7c786e], WET = [0x4a4e42, 0x52564a, 0x444a40, 0x585b4e], MOSS = [0x66723f, 0x727e48, 0x8f8f62];
-/* one weathered block between b and y, as a tor's: its edges taken off, so each joint reads as a groove */
-function block(M, lx, lz, w, d, b, y, tw, col) {
-  const e = Math.min(0.16, (y - b) * 0.2);
-  M.ink(col, SURF.plaster, 0.2).box(lx, (y + b) / 2, lz, w, (y - b) / 2 - e, d, tw);
-  M.ink(col, SURF.plaster, 0.2).box(lx, y - e / 2, lz, w - e, e / 2, d - e, tw).box(lx, b + e / 2, lz, w - e, e / 2, d - e, tw);
+const GREYS = [0x7d776b, 0x86806f, 0x746f64, 0x8c8574, 0x6c675d], WET = [0x3c4038, 0x44483c, 0x363b34], WEED = [0x2c3d26, 0x35472b, 0x283722], MOSS = [0x66723f, 0x727e48, 0x8a8a5c, 0x9a9468];
+/* a boulder: a twice-cut icosahedron stretched and broken, as the vale's are and the wreck's ledge (world/wreck.js),
+   dark to a hand over the water. In the world's frame */
+const ICO = (() => { const g = new THREE.IcosahedronGeometry(1, 1), a = g.attributes.position.array, v = []; for (let i = 0; i < a.length; i += 3) v.push([a[i], a[i + 1], a[i + 2]]); g.dispose(); return v; })();
+function rock(M, R, cx, cy0, cz, hx, hy, hz, col) {
+  const p = [R.range(0, 6.28), R.range(0, 6.28), R.range(0, 6.28)], yaw = R.range(0, 6.28), c = Math.cos(yaw), s = Math.sin(yaw);
+  const P = ([x, y, z]) => {
+    const k = 1 + 0.16 * Math.sin(x * 3.1 + p[0]) * Math.sin(y * 2.7 + p[1]) + 0.12 * Math.sin(z * 3.7 + p[2] + x * 1.3) + 0.06 * Math.sin((x + y + z) * 6.1 + p[0]);
+    const lx = x * hx * k, lz = z * hz * k; return [cx + lx * c + lz * s, cy0 + y * hy * k, cz - lx * s + lz * c];
+  };
+  const wet = (q) => 0.5 + 0.5 * Math.min(1, Math.max(0, (q[1] - 0.05) / 0.4));
+  M.at(0, 0, 0).ink(col, SURF.plaster, 0.14);
+  for (let i = 0; i < ICO.length; i += 3) { const a = P(ICO[i]), b = P(ICO[i + 1]), d = P(ICO[i + 2]); M.tri(a, b, d, wet(a), wet(b), wet(d)); }
+}
+/* A crag, in the frame the mesher is set to: a column of broken rock from `bed` up to a flat top at `top`, `rx` by `rz`
+   about its middle. Its outline is a ring of `n` corners, none square to the next; the ring is drawn again every metre
+   or two on the way down, each time a little wider, shifted, and each corner in or out on its own, so every face
+   between two rings is a facet of its own and no course runs level round it; here and there the rock steps out or
+   in at a ring, a ledge or an overhang. What the tide covers is dark, with weed hanging at the water's line. Its top
+   is level because it is stood on: the floor and the solid under it are the caller's, and are no part of this */
+function crag(M, R, rx, rz, bed, top, o = {}) {
+  const n = o.n || 8, ang = [], rad = [], lean = o.lean || [0, 0], rings = [];
+  for (let i = 0; i < n; i++) { ang.push((i + R.range(-0.32, 0.32)) / n * Math.PI * 2); rad.push(R.range(0.86, 1.14)); }
+  const ring = (y, sc, ox, oz, j = 0.09) => rings.push({ y, pts: ang.map((a, i) => { const k = sc * rad[i] * (1 + R.range(-j, j)); return [ox + Math.cos(a) * rx * k, y, oz + Math.sin(a) * rz * k]; }) });
+  ring(top, 0.84, 0, 0, 0.03); ring(top - R.range(0.22, 0.45), 1, 0, 0, 0.05);
+  for (let y = rings[1].y; y > bed + 0.01;) {
+    let ny = y - R.range(1.0, 2.5); if (y > 0.55 && ny < 0.55) ny = 0.45; if (ny < bed + 0.9) ny = bed;
+    const down = top - ny, sc = 1 + Math.min(o.spread || 0.3, down * 0.035) + R.range(-0.06, 0.08), ox = lean[0] * down + R.range(-0.22, 0.22), oz = lean[1] * down + R.range(-0.22, 0.22);
+    ring(ny, sc, ox, oz);
+    if (ny > 0.7 && R.range(0, 1) < 0.5) ring(ny - 0.03, sc + R.pick([-1, 1, 1]) * R.range(0.07, 0.16), ox + R.range(-0.1, 0.1), oz + R.range(-0.1, 0.1));
+    y = ny;
+  }
+  /* the top, and each band of facets down from it */
+  M.ink(o.cap || R.pick(GREYS), SURF.plaster, 0.16);
+  for (let i = 0; i < n; i++) M.tri([0, top, 0], rings[0].pts[(i + 1) % n], rings[0].pts[i]);
+  for (let k = 0; k + 1 < rings.length; k++) {
+    const U = rings[k].pts, D = rings[k + 1].pts, under = rings[k].y <= 0.5, col = under ? R.pick(WET) : R.pick(GREYS), sh = (q) => (under ? 0.8 : 0.72 + 0.28 * Math.min(1, Math.max(0, (q[1] - 0.45) / 1.2)));
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n; M.ink(!under && R.range(0, 1) < 0.3 ? R.pick(GREYS) : col, SURF.plaster, 0.16);
+      if (R.range(0, 1) < 0.5) { M.tri(D[j], D[i], U[i], sh(D[j]), sh(D[i]), sh(U[i])); M.tri(D[j], U[i], U[j], sh(D[j]), sh(U[i]), sh(U[j])); }
+      else { M.tri(D[j], D[i], U[j], sh(D[j]), sh(D[i]), sh(U[j])); M.tri(D[i], U[i], U[j], sh(D[i]), sh(U[i]), sh(U[j])); }
+    }
+    /* weed, hung from the tide's line */
+    if (Math.abs(rings[k].y - 0.45) < 0.01) for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, a = U[i].map((v, q) => (q === 1 ? v : v * 1.03)), b = U[j].map((v, q) => (q === 1 ? v : v * 1.03)), f = R.range(0.2, 0.8);
+      M.ink(R.pick(WEED), SURF.plaster, 0.2).tri([(a[0] * (1 - f) + b[0] * f) * 1.02, R.range(-0.5, -0.1), (a[2] * (1 - f) + b[2] * f) * 1.02], a, b, 0.8, 1, 1);
+    }
+  }
+}
+/* lichen and moss lying on a top: a patch with no square corner */
+function patch(M, R, x, y, z, r) {
+  const n = 6, a0 = R.range(0, 6.28), P = (i) => { const a = a0 + i / n * Math.PI * 2, k = r * R.range(0.55, 1.1); return [x + Math.cos(a) * k, y, z + Math.sin(a) * k * 0.8]; }, pts = []; for (let i = 0; i < n; i++) pts.push(P(i));
+  M.ink(R.pick(MOSS), SURF.plaster, 0.2); for (let i = 0; i < n; i++) M.tri([x, y, z], pts[(i + 1) % n], pts[i]);
+}
+/* a tuft of sea grass: blades that stand from their foot and stir at the tip */
+function tuft(M, R, x, y, z, n = 12, h = 0.5) {
+  for (let i = 0; i < n; i++) {
+    const a = R.range(0, 6.28), r = R.range(0, 0.28), bx = x + Math.cos(a) * r, bz = z + Math.sin(a) * r, hh = h * R.range(0.6, 1.2), lx = Math.cos(a) * hh * 0.35, lz = Math.sin(a) * hh * 0.35, w = 0.035;
+    M.ink(R.pick([0x6f8a45, 0x7d9650, 0x8fa060, 0x5f7a3c]), SURF.cloth, 0.1).cloth([bx - Math.sin(a) * w, y, bz + Math.cos(a) * w], [bx + Math.sin(a) * w, y, bz - Math.cos(a) * w], [bx + lx + Math.sin(a) * 0.008, y + hh, bz + lz], [bx + lx - Math.sin(a) * 0.008, y + hh, bz + lz], 0.25);
+  }
 }
 
 function skerry(M, R, chests) {
   const S = SKERRY, yawOf = (th) => Math.PI / 2 - th, out = (th, r) => [S.x + Math.cos(th) * r, S.z + Math.sin(th) * r];
-  /* a stack about (x, z), turned so that its own z looks out from the middle: blocks from the sea's bed to `top`, the
-     top one exactly the floor, those under it thicker, each a little proud or tucked and turned; what the tide covers
-     is dark with weed, and a joint runs round at the tide's line. Its top is a floor and its sides are solid */
+  /* a stack about (x, z), turned so that its own z looks out from the middle: a crag from the sea's bed to `top`. Its
+     top is a floor and what is under it is solid, a turned box as it was when the stacks were coursed blocks
+     (the follow-up of Session 3385 redrew the rock and left what is stood on and what stops a body as they were) */
   const stack = (x, z, yaw, hx, hz, top, last) => {
     let bed = 1e9; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) bed = Math.min(bed, H(x + a * hx, z + b * hz)); bed -= 0.6;
     M.at(x, 0, z, yaw);
-    for (let k = 0, y = top; y > bed; k++) {
-      const t = k === 0 ? R.range(0.7, 1.0) : R.range(0.9, 1.8); let b = y - t < bed + 0.5 ? bed : y - t; if (y > 0.9 && b < 0.45) b = 0.45;
-      const down = top - b, g = k === 0 ? 0 : R.range(-0.22, 0.08) + Math.min(last ? 0.5 : 0.25, down * (last ? 0.06 : 0.035)), ox = k === 0 ? 0 : R.range(-0.22, 0.22), oz = k === 0 ? 0 : R.range(-0.22, 0.22);
-      const w = hx + g, d = hz + g * R.range(0.7, 1.2), tw = k === 0 ? 0 : R.range(-0.12, 0.12), cols = y <= 0.5 ? WET : GREYS;
-      if (k > 0 && Math.max(w, d) > 1.3 && y > 0.5) {
-        /* a wide block is split by a joint that runs down the stone, each half its own height and lean */
-        const a = R.range(0.35, 0.65), along = w > d, L = along ? w : d, c0 = -L + a * L, c1 = L - (1 - a) * L;
-        const P = (o) => (along ? [ox + o, oz] : [ox, oz + o]);
-        { const [x0, z0] = P(c0 - 0.03); block(M, x0, z0, along ? a * L - 0.03 : w, along ? d : a * L - 0.03, b, y + R.range(-0.12, 0.04), tw + R.range(-0.05, 0.05), R.pick(cols)); }
-        { const [x1, z1] = P(c1 + 0.03); block(M, x1, z1, along ? (1 - a) * L - 0.03 : w + R.range(-0.1, 0.05), along ? d + R.range(-0.1, 0.05) : (1 - a) * L - 0.03, b, y + R.range(-0.12, 0.04), tw + R.range(-0.05, 0.05), R.pick(cols)); }
-      } else block(M, ox, oz, w + (y <= 0.5 ? 0.12 : 0), d + (y <= 0.5 ? 0.12 : 0), b, y, tw, R.pick(cols));
-      y = b;
-    }
+    crag(M, R, hx * (last ? 1.28 : 1.3), hz * (last ? 1.28 : 1.34), bed, top, last ? { n: 11, spread: 0.3, lean: [R.range(-0.012, 0.012), 0.012] } : { n: 7 + (R.range(0, 1) < 0.5 ? 1 : 0), spread: 0.26, lean: [R.range(-0.02, 0.02), R.range(0.015, 0.045)] });
     /* lichen and moss on the top, kept off the edges you pull over */
-    for (let i = 0; i < 2 + (last ? 5 : 0); i++) M.ink(R.pick(MOSS), SURF.plaster, 0.2).box(R.range(-hx, hx) * 0.55, top + 0.012, R.range(-hz, hz) * 0.55, R.range(0.2, 0.5), 0.015, R.range(0.15, 0.4), R.range(-0.5, 0.5));
+    for (let i = 0; i < 2 + (last ? 6 : 0); i++) patch(M, R, R.range(-hx, hx) * 0.55, top + 0.012, R.range(-hz, hz) * 0.55, R.range(0.22, 0.5));
     Z.floor(x, z, hx, hz, yaw, top); Z.box(x, z, hx, hz, yaw, bed - 1, top);
     if (last) Z.box(x, z, hx + 0.35, hz + 0.35, yaw, bed - 1, top - 3);
   };
   for (let i = 0; i < S.steps; i++) { const th = S.face + (i + 1) * S.turn, [x, z] = out(th, S.ring); stack(x, z, yawOf(th), S.hx, S.hz, S.shelf + (i + 1) * S.rise, false); }
   const top = skerryTop(); stack(S.x, S.z, yawOf(S.face), S.core, S.core, top, true);
+  /* on the top, at the corner away from the last pull and from the chest: a fin of rock standing a man's height over
+     it, a boulder against its foot, and sea grass in their lee. The fin is solid */
+  {
+    const th = S.face + Math.PI * 0.75, [fx, fz] = out(th, S.core * 1.02), [bx, bz] = out(th + 0.5, S.core * 0.78), [gx, gz] = out(th - 0.45, S.core * 0.6);
+    rock(M, R, fx, top - 0.5, fz, 0.85, 1.2, 0.7, R.pick(GREYS));
+    rock(M, R, bx, top - 0.25, bz, 0.55, 0.45, 0.45, R.pick(GREYS));
+    M.at(0, 0, 0); tuft(M, R, gx, top, gz, 16, 0.55); tuft(M, R, gx + 0.5, top, gz - 0.35, 9, 0.4); { const [tx, tz] = out(th + 1.3, S.core * 0.7); tuft(M, R, tx, top, tz, 8, 0.4); }
+    Z.circle(fx, fz, 0.8, top - 1.5, top + 1.9);
+  }
   /* the shelf: a slab that lies flat `shelf` over the water against the rock and slopes from there into the sea, in its
      own frame (z out from the middle). Its top is a floor, so a swimmer comes onto it where it is under them and walks
-     up; under its flat, and under each strip of its slope down to where the floor takes a swimmer, it is solid */
+     up; under its flat, and under each strip of its slope down to where the floor takes a swimmer, it is solid. Drawn
+     as one broken slab: rows across it, each a little wider or narrower than the last, its sides falling to the bed */
   {
     const hx = 1.9, hz = 2.9, zs = 0.6, mid = 5.9, drop = 2.4, [x, z] = out(S.face, mid), yaw = yawOf(S.face), fy = (lx, lz) => S.shelf - Math.max(0, lz - zs) / (hz - zs) * drop;
     let bed = 1e9; for (const [a, b] of [[-1, 0], [1, 0], [0, 1], [0, -1], [0, 0]]) { const [bx, bz] = out(S.face + a * 0.25, mid + b * hz); bed = Math.min(bed, H(bx, bz)); } bed -= 0.6;
     M.at(x, 0, z, yaw);
-    block(M, 0, (zs - hz) / 2, hx, (zs + hz) / 2, bed, S.shelf, 0, WET[0]);
-    M.ink(GREYS[2], SURF.plaster, 0.2).box(0, S.shelf - 0.06, (zs - hz) / 2, hx - 0.16, 0.065, (zs + hz) / 2 - 0.16);   /* its top is dry stone */
-    const lo = S.shelf - drop;
-    M.ink(WET[1], SURF.plaster, 0.2).quad([-hx, S.shelf, zs], [-hx, lo, hz], [hx, lo, hz], [hx, S.shelf, zs], 1, 0.7, 0.7, 1);
-    M.quad([hx, bed, hz], [hx, bed, zs], [hx, S.shelf, zs], [hx, lo, hz], 0.7, 0.7, 1, 0.8).quad([-hx, bed, zs], [-hx, bed, hz], [-hx, lo, hz], [-hx, S.shelf, zs], 0.7, 0.7, 0.8, 1);
-    M.quad([-hx, bed, hz], [hx, bed, hz], [hx, lo, hz], [-hx, lo, hz], 0.7, 0.7, 0.8, 0.8);
-    /* weed where the swell washes the slope */
-    for (let i = 0; i < 5; i++) { const lz = zs + R.range(0.5, 1.5), lx = R.range(-hx, hx) * 0.8; M.ink(R.pick([0x2a3a26, 0x33442a, 0x263322]), SURF.plaster, 0.2).box(lx, fy(lx, lz) + 0.03, lz, R.range(0.2, 0.45), 0.02, R.range(0.12, 0.25), R.range(-0.4, 0.4)); }
+    const rows = [-hz, -1.5, -0.3, zs, zs + 0.8, zs + 1.6, hz + 0.25].map((lz) => { const y = fy(0, Math.min(lz, hz)), l = -hx - R.range(0.05, 0.4), r = hx + R.range(0.05, 0.4), m = R.range(-0.5, 0.5);
+      return { T: [[l, y, lz + R.range(-0.15, 0.15)], [m, y, lz], [r, y, lz + R.range(-0.15, 0.15)]], B: [[l - R.range(0.3, 0.8), bed, lz], [r + R.range(0.3, 0.8), bed, lz]], y }; });
+    for (let k = 0; k + 1 < rows.length; k++) {
+      const a = rows[k], b = rows[k + 1], wet = b.y < S.shelf - 0.01, sh = (q) => (q[1] < 0.3 ? 0.78 : 1);
+      for (const i of [0, 1]) { M.ink(wet ? R.pick(WET) : R.pick(GREYS), SURF.plaster, 0.16); M.tri(a.T[i], b.T[i], b.T[i + 1], sh(a.T[i]), sh(b.T[i]), sh(b.T[i + 1])); M.tri(a.T[i], b.T[i + 1], a.T[i + 1], sh(a.T[i]), sh(b.T[i + 1]), sh(a.T[i + 1])); }
+      M.ink(a.y < 0.5 ? R.pick(WET) : R.pick(GREYS), SURF.plaster, 0.16); M.tri(a.B[0], b.B[0], b.T[0], 0.75, 0.75, sh(b.T[0])); M.tri(a.B[0], b.T[0], a.T[0], 0.75, sh(b.T[0]), sh(a.T[0]));
+      M.ink(a.y < 0.5 ? R.pick(WET) : R.pick(GREYS), SURF.plaster, 0.16); M.tri(b.B[1], a.B[1], a.T[2], 0.75, 0.75, sh(a.T[2])); M.tri(b.B[1], a.T[2], b.T[2], 0.75, sh(a.T[2]), sh(b.T[2]));
+      /* weed on the slope, and hung down its sides where the water stands */
+      if (wet && a.y > -0.9) for (let i = 0; i < 3; i++) { const f = R.range(0.1, 0.9), g = R.range(0.1, 0.9), q = [a.T[0][0] * (1 - f) + a.T[2][0] * f, 0, a.T[0][2] * (1 - g) + b.T[0][2] * g]; q[1] = fy(0, q[2]) + 0.025; patch(M, R, q[0], q[1], q[2], R.range(0.15, 0.3)); }
+    }
+    { const e = rows[rows.length - 1]; M.ink(WET[0], SURF.plaster, 0.16).tri(e.B[0], e.B[1], e.T[2], 0.7, 0.7, 0.8).tri(e.B[0], e.T[2], e.T[0], 0.7, 0.8, 0.8); }
     Z.floor(x, z, hx, hz, yaw, fy);
     const strip = (z0, z1, y1) => { const [bx, bz] = out(S.face, mid + (z0 + z1) / 2); Z.box(bx, bz, hx, (z1 - z0) / 2, yaw, bed - 1, y1); };
     /* (a strip's top is kept a hand under where one walking the slope has their feet as their body reaches it, or it
        would be a wall to them: the first try stopped the swimmer at the slope's foot) */
     strip(-hz, zs - 0.45, S.shelf); for (let z0 = zs - 0.45; z0 < zs + 1.2; z0 += 0.15) strip(z0, z0 + 0.15, fy(0, z0 + 0.15) - 0.2);
   }
-  /* rocks awash about it, away from the side the swim comes in on */
+  /* rocks awash about it, away from the side the swim comes in on: boulders, each solid; and lesser ones fallen
+     against its foot between the stacks */
   for (const [da, r, s, t] of [[1.5, 10.5, 1.5, 0.9], [2.3, 12.5, 1.0, 0.4], [3.4, 9.5, 1.2, 0.6], [4.6, 11.5, 1.7, 1.1], [5.3, 13, 0.8, 0.3]]) {
-    const [x, z] = out(S.face + da, r), bed = H(x, z) - 0.5;
-    M.at(x, 0, z, R.range(0, 6.28)); block(M, 0, 0, s, s * 0.85, bed, 0.25, R.range(-0.1, 0.1), R.pick(WET)); block(M, R.range(-0.15, 0.15), R.range(-0.15, 0.15), s * 0.95, s * 0.78, 0.25, t, R.range(0.3, 0.7), R.pick(GREYS)); block(M, s * 0.95, s * 0.3, s * 0.5, s * 0.42, bed, t * 0.45, R.range(-0.6, -0.2), R.pick(WET));
+    const [x, z] = out(S.face + da, r), bed = H(x, z) - 0.5, hy = s * 1.1;   /* only its crown stands out of the water: drawn to the bed it was a spike */
+    rock(M, R, x, t - hy * 1.9, z, s * R.range(1.35, 1.6), hy, s * R.range(1.1, 1.35), R.pick(GREYS));
     Z.circle(x, z, s * 0.95, bed - 1, t);
   }
+  for (const [da, r, s, t] of [[1.15, 7.3, 1.0, 0.7], [1.95, 7.0, 0.8, 0.35], [2.75, 7.4, 1.1, 0.9], [3.6, 7.1, 0.9, 0.5], [4.4, 7.5, 1.2, 0.8], [5.15, 7.0, 0.8, 0.4]]) {
+    const [x, z] = out(S.face + da, r), bed = H(x, z) - 0.5, hy = s * 1.1;
+    rock(M, R, x, t - hy * 1.9, z, s * R.range(1.3, 1.6), hy, s * R.range(1.05, 1.3), R.pick(GREYS));
+    Z.circle(x, z, s * 0.8, bed - 1, t);
+  }
+  M.at(0, 0, 0);
   /* the chest in the middle of the top, its front to the side the climb comes up on */
   const [cx, cz] = out(S.face + S.steps * S.turn + Math.PI, 0.5);
-  chests.push({ id: S.id, x: cx, z: cz, yaw: Math.atan2(Math.cos(S.face + S.steps * S.turn), Math.sin(S.face + S.steps * S.turn)), loot: S.loot.map((q) => [...q]), gold: S.gold });
+  chests.push({ id: S.id, x: cx, z: cz, yaw: Math.atan2(Math.cos(S.face + S.steps * S.turn), Math.sin(S.face + S.steps * S.turn)), reach: S.reach });
 }
 
 /* the lookout's tub at the mast's head: a round floor of boards with a low rim of staves, the mast up through its
@@ -119,7 +182,7 @@ function nest(M, R, chests) {
   M.ink(ROPE, 0, 0.05); for (const a of [0.8, 2.4, 3.9, 5.5]) line(M, [Math.cos(a) * r * 0.95, y - 0.1, mz + Math.sin(a) * r * 0.95], [0, y - 1.3, mz], 0.012);
   Z.floor(B.wx, B.wz, r, r, B.yaw, y);
   const lz = mz + 0.45;
-  chests.push({ id: 'mast', small: true, x: B.x + lz * Math.sin(B.yaw), z: B.z + lz * Math.cos(B.yaw), yaw: B.yaw + Math.PI, loot: [['arrows', 1]], gold: 14 });
+  chests.push({ id: 'mast', small: true, x: B.x + lz * Math.sin(B.yaw), z: B.z + lz * Math.cos(B.yaw), yaw: B.yaw + Math.PI, reach: 3 });
 }
 
 /* under the jetty, between two pairs of its piles where the water is over a head: two timbers slung under the boards
@@ -131,13 +194,13 @@ function under(M, R, chests) {
   for (const s of [-1, 1]) M.box(s * 0.55, y, 0, 0.07, 0.07, 1.62);
   for (let i = -2; i <= 2; i++) M.ink(R.pick([0x4a3a2a, 0x433426, 0x54422e]), SURF.wood, 0.1).box(0, y + 0.09, i * 0.2, 0.7, 0.022, 0.09, R.range(-0.03, 0.03));
   M.ink(ROPE, 0, 0.05); for (const s of [-1, 1]) for (const e of [-1, 1]) line(M, [s * 0.55, y, e * 1.5], [s * (J.hw - 0.15), J.top - 0.25, e * 1.5], 0.014);
-  chests.push({ id: 'jetty', x, z, yaw: 0, up: y + 0.11 - J.top, loot: [['tonic', 1]], gold: 28 });
+  chests.push({ id: 'jetty', x, z, yaw: 0, up: y + 0.11 - J.top, reach: 1 });
 }
 
 /* in the net shed, in the corner by its shoreward posts */
 function shed(chests) {
   const s = HAMLET.shed, lx = -1.5, lz = -0.9;
-  chests.push({ id: 'netshed', x: s.x + lx * Math.cos(s.yaw) + lz * Math.sin(s.yaw), z: s.z - lx * Math.sin(s.yaw) + lz * Math.cos(s.yaw), yaw: s.yaw, loot: [['draught', 1]], gold: 10 });
+  chests.push({ id: 'netshed', x: s.x + lx * Math.cos(s.yaw) + lz * Math.sin(s.yaw), z: s.z - lx * Math.sin(s.yaw) + lz * Math.cos(s.yaw), yaw: s.yaw, reach: 0 });
 }
 
 /* A roof to stand on. A shut cottage is one solid from the ground up for ever (world/build.js, `house`), so a body
@@ -160,7 +223,7 @@ function roof(M, R, chests) {
   M.at(h.x, 0, h.z, h.yaw).ink(WOODD, SURF.wood, 0.08);
   for (const e of [-0.6, 0.6]) M.box(sx + e, sy - 0.07, 0, 0.05, 0.05, 0.75);
   for (let i = -2; i <= 2; i++) M.ink(R.pick([0x7a6248, 0x6e5840, 0x846a4e]), SURF.wood, 0.1).box(sx, sy - 0.01, i * 0.26, 0.8, 0.02, 0.12, R.range(-0.02, 0.02));
-  { const [x, z] = W(sx, 0); Z.floor(x, z, 0.8, 0.66, h.yaw, sy + 0.01); chests.push({ id: 'roof', x, z, yaw: h.yaw + Math.PI, loot: [['draught', 1], ['arrows', 1]], gold: 22 }); }
+  { const [x, z] = W(sx, 0); Z.floor(x, z, 0.8, 0.66, h.yaw, sy + 0.01); chests.push({ id: 'roof', x, z, yaw: h.yaw + Math.PI, reach: 1 }); }
   /* the crates behind it */
   /* (the eaves are 2.8 m over the ground here: from one crate 1.2 m tall the pull was to be had only at the very top
      of a jump, so the taller is two, one on the other, 1.6 m, and the lesser beside it is the step up to that) */

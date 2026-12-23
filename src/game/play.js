@@ -21,6 +21,8 @@ import { Tutor } from './tutor.js';
 import { Drops, TIER } from './drops.js';
 import { liftHeard } from './lifts.js';
 import { KINDS, buildChest } from '../world/chests.js';
+import { fillChest } from './loot.js';
+import { FARMSTEAD } from '../world/farmstead.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -46,7 +48,7 @@ export function placesHeard(x, z) {
 const CRYPT_LIGHT = { amb: [0.6, 1.0], key: [0.3, 0.9] };
 const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
 const NO_NAMES = [];   /* a region with no places named yet; one with some lists them as the vale's are, in its definition's `names` (Session 3342) */
-const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [-140, -430, 40, 'The Falls']];
+const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [FARMSTEAD.x, FARMSTEAD.z, FARMSTEAD.r, FARMSTEAD.name], [-140, -430, 40, 'The Falls']];
 
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
 export const after = (sec, fn) => timers.push({ t: sec, fn });
@@ -60,14 +62,15 @@ export const chestKind = (d) => KINDS[Math.max(0, d.gold >= PURSE.rich ? 2 : d.g
 /* the wind at a region's edge: how hard it blows where the player stands, and the line it is given (a draft: his to word) */
 const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.'; let edge = 0, edgeSaid = false;
 function addChest(d) {
-  d.tier = tierAt(d.zone, d.x, d.z); const y = Zones[d.zone].groundAt(d.x, d.z, 1e9) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `up`: it stands on something; `small`: a box, not a chest */
+  d.tier = tierAt(d.zone, d.x, d.z); if (!d.loot && !d.gold) Object.assign(d, fillChest(d));   /* one its place wrote no fill for is filled by the rule, from its tier and its `reach` (game/loot.js; Session 3396) */
+  const y = Zones[d.zone].groundAt(d.x, d.z, 1e9) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `up`: it stands on something; `small`: a box, not a chest */
   /* which of the four chests it is (world/chests.js): by the best of what it holds, or as its place says (`kind`) */
   d.kind = d.kind || chestKind(d); const [body, lid] = buildChest(d.kind); g.add(body, lid);
   G.scene.add(g); Zones[d.zone].box(d.x, d.z, 0.55 * sc, 0.36 * sc, d.yaw, y - 1, y + 0.6 * sc);
   chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
 }
 function buildProps() {
-  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, loot: [['leather_jerkin', 1], ['draught', 1]], gold: 40 }];
+  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, reach: 1 }];
   for (const d of defs) addChest(d);
   G.chests = chests;                                    // for the console and a check
   /* and what a region that is loaded later has (world/regions.js, `raise`): its chests stand on its own land, so they
