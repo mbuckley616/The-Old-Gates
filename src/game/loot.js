@@ -33,25 +33,17 @@ export const LOOT = {
 };
 export const gradeOf = (tier, reach) => 2 * (Math.min(3, Math.max(1, tier)) - 1) + Math.min(3, Math.max(0, reach || 0));
 const weighed = (R, list) => { let w = 0; for (const q of list) w += q[1]; let v = R() * w; for (const q of list) { v -= q[1]; if (v < 0) return q[0]; } return list[list.length - 1][0]; };
-/* one roll of a chest's fill: `salt` is 0 but for a chest whose first roll matched another's (below) */
-function roll(id, tier, reach, small, salt) {
-  const R = rng('loot:' + id + (salt ? ':' + salt : '')), t = Math.min(3, Math.max(1, tier)), g = gradeOf(tier, reach), loot = [];
-  let gold = R.int(LOOT.lo[0] + LOOT.lo[1] * g, LOOT.hi[0] + LOOT.hi[1] * g); if (small) gold = Math.round(gold * LOOT.box);
-  const r = Math.min(3, Math.max(0, reach || 0)); let gear = null;
-  if (R.chance(LOOT.gear[r])) { gear = weighed(R, LOOT.pools[r === 3 ? Math.min(3, t + 1) : t]); loot.push([gear, 1]); }
-  let n = 1 + (g >> 1) + (R.chance(0.5) ? 1 : 0); if (small) n = Math.max(1, n - 1);
+/* A chest's fill is its own: read from its id, its tier, its reach and whether it is a box, and from nothing else. So
+   a chest built tomorrow never moves what one built today holds. (As first built, a chest whose piece another already
+   held rolled again, to keep every piece different; that made each fill depend on which chests were made before it,
+   and three chests changed what they held on the night others were added. Two chests may now hold the same piece.)
+   A lock on it counts as one step of reach (`locked`; Session 3398's locks, game/play.js) */
+export function fillChest(d, locked) {
+  const reach = Math.min(3, Math.max(0, (d.reach || 0) + (locked ? 1 : 0))), tier = d.tier || 1;
+  const R = rng('loot:' + d.id), t = Math.min(3, Math.max(1, tier)), g = gradeOf(tier, reach), loot = [];
+  let gold = R.int(LOOT.lo[0] + LOOT.lo[1] * g, LOOT.hi[0] + LOOT.hi[1] * g); if (d.small) gold = Math.round(gold * LOOT.box);
+  if (R.chance(LOOT.gear[reach])) loot.push([weighed(R, LOOT.pools[reach === 3 ? Math.min(3, t + 1) : t]), 1]);
+  let n = 1 + (g >> 1) + (R.chance(0.5) ? 1 : 0); if (d.small) n = Math.max(1, n - 1);
   for (let i = 0; i < n; i++) { const s = weighed(R, LOOT.supplies[t]), q = loot.find((v) => v[0] === s); if (q) q[1]++; else loot.push([s, 1]); }
-  return { loot, gold, gear };
-}
-/* No two chests hold the same things: a chest whose roll matches one filled before it, or whose piece of gear another
-   chest already holds, rolls again, off its own id still (a piece comes round a second time only when the tries run
-   out, as they do once a pool is used up). The chests of a region are always filled in the same order, the vale's
-   first, so this too is the same for everyone. `held` is what each id was given, kept so that a chest asked twice
-   answers the same */
-const held = new Map(), sig = (f) => f.gold + ' ' + f.loot.map((q) => q.join('')).sort().join();
-export function fillChest(d) {
-  if (held.has(d.id)) return held.get(d.id);
-  const was = [...held.values()], seen = new Set(was.map(sig)), worn = new Set(was.map((f) => f.gear)); let f, salt = 0;
-  do f = roll(d.id, d.tier || 1, d.reach, d.small, salt++); while ((seen.has(sig(f)) || (f.gear && worn.has(f.gear) && salt < 16)) && salt < 32);
-  const out = { loot: f.loot, gold: f.gold }; out.gear = f.gear; held.set(d.id, out); return { loot: f.loot, gold: f.gold };
+  return { loot, gold };
 }
