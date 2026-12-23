@@ -426,7 +426,7 @@ export const Opening = {
     } else if (st.stage === 'named') {
       this.hint('');
       /* your name said back, what he thinks of names, and then the four come out of the glass as he asks which */
-      if (at(1.2)) { G.control = true; tell([st.name + '…', ...SAYS.named, SAYS.laid], () => { b.things.forEach((o, i) => { o.up = 0; o.wait = i * RISE.gap; }); say('heal', null, 0.3); go('glass'); }); }
+      if (at(1.2)) { G.control = true; tell([st.name + '…', ...SAYS.named, SAYS.laid], () => { b.things.forEach((o, i) => { o.up = 0; o.wait = i * RISE.gap; }); /* (they come without a sound: the chime that was here is gone at his word, 23 Dec 2026) */ go('glass'); }); }
     } else if (st.stage === 'want') {
       u.list.classList.toggle('show', said);
       const lean = Math.abs(Input.navY) > 0.5 ? Math.sign(Input.navY) : 0;
