@@ -1,5 +1,5 @@
 // The numbers on this machine (backlog 0.3).
-//   index.html?perf        measures: nine views at each quality, a few seconds each, then a report to copy (about two minutes)
+//   index.html?perf        measures: ten views at each quality, a few seconds each, then a report to copy (about two minutes)
 //   index.html?perf=live   a line in the corner as you play: frames a second, the longest frame, the page's and the
 //                          graphics card's milliseconds, draw calls, triangles, the quality. It goes with ?jump=<id>.
 // From the console: G.perf.run(), G.perf.live(), G.perf.count() (no clock: what a machine with no graphics card can check).
@@ -28,6 +28,7 @@ export const SPOTS = [
   { jump: 'scarp-falls', name: 'The Deepwood’s scarp falls' },
   { jump: 'lookout', name: 'The hunters’ lookout' },   /* the close wood from among its great trees: more triangles than the falls (Session 3403) */
   { jump: 'wood-camp', name: 'The Deepwood’s outlaw rock' },   // its packs' bodies in view: three outlaws, their rock and fire (Session 3402)
+  { jump: 'wood-pack', name: 'The Deepwood’s close wood' },   /* the most triangles of any view found (3.1 M: trees 1.9 M, grass 1.0 M, the land 0.2 M; Session 3413's audit) */
 ];
 // the settings sheet's own words
 const QUALITY = ['Low', 'Medium', 'High'];
