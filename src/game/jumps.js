@@ -377,6 +377,11 @@ export const JUMPS = {
   mere: { name: 'The broad water', what: 'A new stretch of the Deepwood’s river (An Dearg), west of the road: for about 270 m it is ninety metres wide and too deep to wade, so you swim it or go round. Ahead, a rock stands out of the middle with a chest on top: nothing swims up it; charge the great jump, or glide. Beyond, on the far bank, three outlaws camp round a fire with a chest of their own. You have the magic sprint, the great jump and the glide.', hour: 9.5, zone: 'deepwood',
     say: 'Swim across, or hold jump to leap for the rock. Hold jump in the air to glide. Hold sprint to swim harder.',
     at: [-268, -122, 0], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
+  /* Droichead's bridge (Session 3393; backlog 4.2, the map's place 5): on the road coming down to An Dearg from the
+     south, the bridge ahead and below */
+  droichead: { name: 'Droichead’s bridge', what: 'The Deepwood road where it comes down to the river (An Dearg), which was a ford until now. Ahead is an old stone bridge of three arches, wide enough for a cart, better made than anything near it, with a marked keystone over each arch. Walk over it, fight on it, jump off it, wade under it. The hamlet that goes with it is not built yet.', hour: 10.5, zone: 'deepwood',
+    say: 'The bridge over An Dearg. Walk across, or go down the bank and under it.',
+    at: [-17.6, -185.4, 0.73], setup() { blooded(); } },
   'scarp-falls': { name: 'The brook’s fall off the scarp', what: 'The Deepwood road’s brook, where it falls about 70 m off the scarp above Hearthwick into a pool, in a gorge it has cut. Behind the water, part way up the back wall, is a shelf with a chest on it: nothing walks up there. Glide down onto it from the rim, or charge the great jump from beside the pool.', hour: 10.5, zone: 'deepwood',
     say: 'The shelf behind the fall. Hold jump to leap, hold it in the air to glide.',
     at: [244, 8, 0.1], setup() { leaper(200); S.c.glide = true; } },
@@ -390,6 +395,11 @@ export const JUMPS = {
   'falls-cave': { name: 'The cave behind the scarp falls', what: 'The gravel beach at the south end of the pool under the Deepwood’s waterfall, facing the fall. Behind the falling water, at the pool’s level, is the mouth of a cave. Swim straight through the fall and in: the floor comes up out of the water, the passage bends left, and a chest stands at the back.', hour: 10.5, zone: 'deepwood',
     say: 'Swim through the waterfall. There is a cave behind it.',
     at: [252.6, -3.2, 0.105], setup() { leaper(200); S.c.glide = true; } },
+  /* the climb (Session 3393; backlog 4.2, the map's "a good climb"): the gravel at the pool's south end, facing the
+     east wall and the ledges up it, with no power at all */
+  'shelf-climb': { name: 'The climb to the shelf behind the falls', what: 'The gravel beside the pool under the Deepwood’s waterfall, facing the gorge’s east wall. Ledges of rock go up it in three passes to the shelf behind the fall, thirty metres up, where a chest is. You have no magic: jump at a ledge and hold toward it to pull yourself up. Half way, a narrow strip to walk; higher, one gap that only a sprinting jump clears; at the top, along the back wall to the shelf. A fall from the lower ledges is harmless. From the top it kills: the pool is too shallow to save you.', hour: 10.5, zone: 'deepwood',
+    say: 'Climb the ledges on the wall ahead. Jump at a ledge and hold toward it to pull up. Sprint at the gap.',
+    at: [255.5, -6.5, -1.08], setup() { blooded(); } },
   /* rising air (Session 3360; his answer of 8 Dec, "lift comes from the world"): on the farmland under the Deepwood's
      scarp, 32 m south of the middle of a column of it and facing its middle, with the glide alone and magicka for the
      climb and a flight after. Session 3395 moved the column, and this with it, to the foot of the route up the scarp
