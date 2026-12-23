@@ -5,6 +5,7 @@ import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { buildHamlet } from './hamlet.js';
+import { buildStones } from './stones.js';
 import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot, TALL, tallRoute, tallAt } from './layout.js';
 import { rng, fbm } from '../core/util.js';
 import { lambert } from '../render/shared.js';
@@ -1988,6 +1989,7 @@ function pass(g) {
 export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
   village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g); for (const t of TORS) tor(g, t); pass(g); tall(g); out.boats = buildHamlet(g, house);
+  out.stones = buildStones(g); out.chests.push(out.stones.chest);   /* the sinking stones on An Dearg, and the chest on their crag (world/stones.js; Session 3390) */
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');
