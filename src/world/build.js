@@ -7,7 +7,7 @@ import { Mesher, SURF } from './kit.js';
 import { buildHamlet } from './hamlet.js';
 import { buildWreck } from './wreck.js';
 import { buildShrine } from './shrine.js';
-  out.stones = buildStones(g); out.chests.push(out.stones.chest);   /* the sinking stones on An Dearg, and the chest on their crag (world/stones.js; Session 3390) */
+import { buildStones } from './stones.js';
 import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot, TALL, tallRoute, tallAt } from './layout.js';
 import { rng, fbm } from '../core/util.js';
 import { lambert } from '../render/shared.js';
