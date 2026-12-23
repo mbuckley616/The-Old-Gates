@@ -24,7 +24,7 @@ export function potionsLeaf(h, close) {
       const b = BREWS[id], on = S.c.brew === id, short = lacks(id), r = h('div', 'pn-potrow' + (i === at ? ' is-sel' : '') + (on ? ' is-on' : '') + (short.length ? ' is-short' : '')); r.dataset.id = id;
       const needs = h('div', 'pn-potneeds');
       if (!b.needs.length) needs.textContent = 'Needs nothing.';
-      else { add(needs, h('span', null, 'A refill uses ')); b.needs.forEach(([k, n], j) => add(needs, h('span', count(k) < n ? 'is-lack' : null, (j ? ', ' : '') + n + ' ' + ITEMS[k].name + ' (you have ' + count(k) + ')'))); }
+      else { add(needs, h('span', null, 'Uses ')); b.needs.forEach(([k, n], j) => add(needs, h('span', count(k) < n ? 'is-lack' : null, (j ? ', ' : '') + n + ' ' + ITEMS[k].name + ' (have ' + count(k) + ')'))); }
       add(list, add(r, add(h('div', 'pn-potname'), h('span', 'pn-mk', on ? '❦' : ''), h('b', null, b.name), on ? h('em', null, 'chosen') : null), h('div', 'pn-potdoes', b.does), needs));
       r.addEventListener('click', () => pick(i));
     });
