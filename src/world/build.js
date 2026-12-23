@@ -5,6 +5,7 @@ import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { buildHamlet } from './hamlet.js';
+import { buildAqueduct } from './aqueduct.js';
 import { buildFarmstead } from './farmstead.js';
 import { buildHarbour } from './harbour.js';
 import { buildWreck } from './wreck.js';
@@ -1993,11 +1994,11 @@ function pass(g) {
 }
 export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
-  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g); for (const t of TORS) tor(g, t); pass(g); tall(g); out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); buildWreck(g, out); out.boats = buildHamlet(g, house); out.chests.push(...buildHarbour(g)); buildFarmstead(g, out);   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
-  out.barrow = buildBarrow(g); out.chests.push(out.barrow.chest);   /* the barrow over the bay's south shore (world/barrow.js; Session 3389) */
+  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); falls(g); rockfall(g); for (const t of TORS) tor(g, t); buildAqueduct(g, out); pass(g); tall(g); out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); buildWreck(g, out); out.boats = buildHamlet(g, house); out.chests.push(...buildHarbour(g)); buildFarmstead(g, out);   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');
+  out.barrow = buildBarrow(g); out.chests.push(out.barrow.chest);   /* (set apart from the line above, which every new place edits) the barrow over the bay's south shore (world/barrow.js; Session 3389) */
   for (let i = 0, n = 0; i < 400 && n < 14; i++) {
     const p = Land.RIVER[Math.floor(R.range(0.18, 0.9) * Land.RIVER.length)], x = p.x + R.range(-26, 26), z = p.z + R.range(-26, 26), y = H(x, z);
     if (y < 0.5 || y > 3.6 || Land.maskAt(x, z, 0) > 0.2 || Math.abs(x - 112) < 24 && Math.abs(z - 30) < 14) continue;
