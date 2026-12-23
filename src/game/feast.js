@@ -54,10 +54,14 @@ const GATES = [[true, 'you broke one'], [false, 'you broke neither']];
 let his = null;   /* actors/varek.js once asked for: the module, or false where there is none */
 const hisBody = () => (his !== null ? Promise.resolve(his) : import('../actors/varek.js').then((m) => (his = m && m.buildVarek ? m : false), () => (his = false)));
 const STANDIN = { skin: 0xb9a48e, hair: 0x1a1816, hairStyle: 'short', tunic: 0x1c1c22, dress: 0x1c1c22, sleeve: 0x1c1c22, trousers: 0x141416, boots: 0x08080a, leather: 0x101012, trim: 0x2c2c34, skirt: 'long', bulk: 0.84, shoulders: 0.88 };
+/* Which Varek comes to the table: the one drawn from the concept art (tall, bald, gaunt, a torn black robe, hanging a
+   hand over the ground; actors/varek-art.js), which Michael asked to see on 23 Dec 2026 ("Having him appear to be just
+   a 'guy' feels kind of lame"), or the canon's plain man. This is the one switch: false is the plain man again */
+export const VAREK_ART = true;
 const VAREK_SCALE = 0.94, TABLE = 0.775;
 function varekBody() {
   if (!his) return person(buildHuman(STANDIN), VAREK_SCALE, 'feast:varek');
-  const rig = his.buildVarek({ pose: 'stand', seat: SEAT.top, table: TABLE }), o = person(rig, rig.anim.scale, 'feast:varek', rig.anim); o.own = true; return o;
+  const rig = his.buildVarek({ art: VAREK_ART, pose: 'stand', seat: SEAT.top, table: TABLE }), o = person(rig, rig.anim.scale, 'feast:varek', rig.anim); o.own = true; return o;
 }
 
 /* who is at the table: a look of the vale's, where along the bench (m), which bench (-1 the north, yours), its size */
@@ -366,7 +370,7 @@ export const Feast = {
       /* he turns to you and sits: back onto the bench, where the others have left him room */
       v.u += dt / AIR.sit; const k = smooth(0, 1, v.u), c = local(AIR.bench); st.vx = st.vz = 0; st.yaw = dampAngle(st.yaw, 0, 9, dt);
       st.z = lerp(c[2], FEAST.z + FEAST.seat, k); st.x = lerp(c[0], FEAST.x, k); st.y = s.top; v.sat = k;
-      if (v.u >= 1) { v.at = 'sit'; v.sat = 1; if (v.own) v.anim.play('read'); if (F.at === 'arrive') { F.at = 'talk'; cam([1.3, 1.5, -1.95], [0.1, 0.5, 0.8], 42, 1.2); if (Talk.view) G.hud.showTalk(Talk.view); } }
+      if (v.u >= 1) { v.at = 'sit'; v.sat = 1; if (v.own) v.anim.play('read'); if (F.at === 'arrive') { F.at = 'talk'; cam([1.3, 1.5, -1.95], [0.1, 0.6, 0.8], 43, 1.2); if (Talk.view) G.hud.showTalk(Talk.view); } }
     } else if (v.at === 'rise') {
       v.u += dt / AIR.sit; const k = smooth(0, 1, v.u), c = local(AIR.bench); st.z = lerp(FEAST.z + FEAST.seat, c[2], k); v.sat = 1 - k;
       if (v.u >= 1) { v.sat = 0; v.at = v.then || 'stood'; v.then = null; v.u = 0; }
