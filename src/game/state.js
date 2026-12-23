@@ -167,7 +167,9 @@ const fresh = (make = {}) => {
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
       beside: null,
     },
-    w: { day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null, drops: [] },
+    /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
+       one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
+    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, yaw: 0, restAt: 'crypt', sigil: null, drops: [] },
   };
 };
 export const S = fresh();

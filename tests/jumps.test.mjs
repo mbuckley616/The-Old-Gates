@@ -605,6 +605,27 @@ try {
   t.check('a locked chest: it is offered as “Pick the lock”, a pick snapped on its page is gone from the pack and the chest stays shut, with no pick nothing turns, and at its angle it opens for nothing, gives up what it holds and stays open',
     locked.label === 'Pick the lock' && locked.tier === 2 && locked.had === 5 && locked.forced === '5,4,false,false,,false' && locked.still === 'Pick the lock'
     && locked.none === '0,0,false,false,,false' && locked.opened === '2,2,true,true,,false' && locked.got === 1 && locked.after === '0:' && locked.sold && locked.errs === 0, JSON.stringify(locked));
+
+  /* a mimic in the world (Session 3435; game/mimics.js): an extra chest in a cave or the nave, never one of the game's.
+     Which places hold one is rolled off the world's number and is one or two of them, the same each time it is asked;
+     the jump's world puts it in the wolves' den. Asleep it is offered as a chest is and harms nobody who stands beside
+     it; opened it wakes where it stood; beaten it throws what it held and the world's row remembers it by place, so
+     it is not there when everyone is back at their posts. The game's own chests are as many as they were */
+  const wild = await page.evaluate(async () => {
+    const Mi = await import('/src/game/mimics.js'), St = await import('/src/game/state.js'), Fo = await import('/src/actors/foes.js'), dt = 1 / 60, was = G.noDraw, out = {}; G.noDraw = true;
+    const all = Mi.HAUNTS.map((h) => h.id); let ok = true, ones = 0; for (let s = 0; s < 400; s++) { const m = Mi.mimicsIn(s); if (m.length < 1 || m.length > 2 || m.join() !== Mi.mimicsIn(s).join() || !m.every((id) => all.includes(id))) ok = false; if (m.length === 1) ones++; }
+    out.roll = ok && ones > 120 && ones < 280; out.places = all.length;
+    G.jump('mimic-wild'); G.run(120, dt); const errs = G.errs.length, p = G.player, n = G.chests.length, f = G.foes.find((x) => x.id === 'mimic:den'), den = G.chests.find((c) => c.def.id === 'den');
+    out.world = Mi.mimicsIn(St.S.w.seed).join(); out.level = !p.steep; out.both = [f.lair, den.def].map((c) => Math.round(Math.hypot(c.x - p.pos.x, c.z - p.pos.z))).join();
+    const before = (c) => G.go(c.x - Math.sin(c.yaw) * 1.3, c.z - Math.cos(c.yaw) * 1.3, c.yaw + Math.PI);
+    before(f.lair); const hp = p.hp; G.run(900, dt); out.asleep = f.mm.asleep && p.hp === hp && !G.boss && G.foes.every((x) => x.ai !== 'fight'); out.offer = G.prompt && G.prompt.type + ':' + G.prompt.label;
+    G.tap('interact'); G.run(20, dt); out.woke = !f.mm.asleep && f.zone === 'vale' && G.boss === f && !f.lair.g.visible;
+    f.hp = 0; f.onDie(p, 0, 0); G.run(120, dt); out.lying = St.S.w.drops.length > 3 && St.S.w.drops.every((d) => d.zone === 'vale' && Math.hypot(d.x - f.pos.x, d.z - f.pos.z) < 6); G.Drops.gather(); out.left = St.S.w.drops.length;
+    out.kept = St.S.w.dead['mimic:den'] === true; Fo.spawnFoes(); before(f.lair || Mi.hauntOf('den').at()); G.run(90, dt); out.gone = !G.foes.some((x) => x.id === 'mimic:den') && !G.prompt;
+    out.chests = G.chests.length === n; out.errs = G.errs.length - errs; G.noDraw = was; return out;
+  });
+  t.check('a mimic in the world: one or two of the four places hold one, by the world’s number; in the jump’s world it is in the wolves’ den, five metres from you as the den’s own chest is; it is offered as a chest and harms nobody who only stands by it; opened it wakes; beaten it throws what it held where it can be picked up, the world remembers it and it does not come back; and the game’s chests are as many as before',
+    wild.roll && wild.places === 4 && wild.world === 'den' && wild.level && wild.both === '5,5' && wild.asleep && wild.offer === 'lair:Open the chest' && wild.woke && wild.lying && wild.left === 0 && wild.kept && wild.gone && wild.chests && wild.errs === 0, JSON.stringify(wild));
   /* the cave behind that fall (Session 3387): a pocket under the land (a pit with a `top`), so the rules it leans on are
      checked from both sides: one in the pool swims in through the mouth and walks to the chest, and is held by the
      cave's walls and roof; one on the shelf thirty metres over it stands on the land as before */

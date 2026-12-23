@@ -38,7 +38,7 @@ import { Shots } from '../game/shots.js';
 import { Zones } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { buildChest } from '../world/chests.js';
-import { LOOT, gradeOf } from '../game/loot.js';
+import { LOOT, gradeOf, chestKind } from '../game/loot.js';
 import { Input } from '../core/input.js';
 import { S, flag, setFlag } from '../game/state.js';
 import { clamp, damp, dampAngle, smooth, sat, rng } from '../core/util.js';
@@ -109,8 +109,8 @@ export function mimicRow() {
   return { id: 'mimic:0', kind: 'mimic', zone: 'gate', x: CELLAR.x + q[0] + o[0], z: CELLAR.z + q[1] + o[1], y: 0, yaw: Math.PI + o[2], chest: i };
 }
 /* the mimic as a chest: the bound chest itself, its lid a finger aside, and three points of bone in the seam */
-function disguise() {
-  const g = new THREE.Group(), [body, lid] = buildChest('bound'); lid.position.x += 0.022; g.add(body, lid);
+function disguise(kind = 'bound') {
+  const g = new THREE.Group(), [body, lid] = buildChest(kind); lid.position.x += 0.022; g.add(body, lid);
   const M = new Mesher(11); M.at(0, 0, 0).ink(0xd8ccb0, SURF.plain, 0.03);
   for (const x of [-0.215, 0.07, 0.262]) M.box(x, 0.402, -0.314, 0.006, 0.009, 0.004);
   g.add(M.mesh('seam'));
@@ -189,7 +189,7 @@ const BONES = [['box', null, 0, 0, 0], ['lid', 'box', 0, 0.4, 0.3], ['t0', 'box'
 for (let i = 1; i <= TONGUE; i++) BONES.push(['t' + i, 't' + (i - 1), 0, TY, 0.08 - SEG * i]);
 const LIMBS = [['aL', 1, -0.2], ['aR', -1, -0.2], ['lL', 1, 0.2], ['lR', -1, 0.2]], UPPER = 0.58, FORE = 0.9, SHY = 0.14;
 for (const [n, sx, z] of LIMBS) BONES.push([n, 'box', sx * 0.48, SHY, z], [n + '2', n, sx * (0.48 + UPPER), SHY, z], [n + '3', n + '2', sx * (0.48 + UPPER + FORE), SHY, z]);
-export function buildMimic() {
+export function buildMimic(kind = 'bound') {
   const B = new Builder(BONES), gum = 0x9a4650, gumD = 0x6e2a34, maw = 0x4a1218, bone = 0xe4d8ba, boneD = 0xb39c72, tongue = 0x8f2c3e, tip = 0xb65468, skin = 0xa3948f, skinD = 0x6b575a, nail = 0x1f1818;
   const X = [1, 0, 0], Y = [0, 1, 0], Zx = [0, 0, 1], bx = ['box', 1], ld = ['lid', 1], R = rng('mimic:teeth');
   /* the floor of the mouth, and its roof under the lid */
@@ -220,7 +220,7 @@ export function buildMimic() {
   }
   const skel = makeSkeleton(BONES), mesh = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
-  const [body, lid] = buildChest('bound'); lid.position.set(0, 0, 0); body.frustumCulled = false; lid.frustumCulled = false; skel.bones.box.add(body); skel.bones.lid.add(lid);
+  const [body, lid] = buildChest(kind); lid.position.set(0, 0, 0); body.frustumCulled = false; lid.frustumCulled = false; skel.bones.box.add(body); skel.bones.lid.add(lid);
   for (const [n] of LIMBS) skel.bones[n].scale.setScalar(0.001);
   const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
   return { root, mesh, bones: skel.bones, list: skel.list, wood: [body, lid] };
@@ -309,17 +309,17 @@ function spitOut(f, tg) {
 }
 function dropSpit(s) { s.mesh.parent?.remove(s.mesh); s.mesh.geometry.dispose(); }
 function tickSpits(f, dt) {
-  const L = f.mm.spits; if (!L.length) return; const Z = Zones.gate;
+  const L = f.mm.spits; if (!L.length) return; const zn = f.mm.zone, Z = Zones[zn];
   for (let i = L.length - 1; i >= 0; i--) {
     const s = L[i]; let done = false; s.t += dt;
     for (let k = 0; k < 2 && !done; k++) {
       s.v.y -= LUMP.fall * dt / 2; s.p.addScaledVector(s.v, dt / 2);
       for (const o of targets(f)) {
-        if (o.dead || o.zone !== 'gate') continue; const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
+        if (o.dead || o.zone !== zn) continue; const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
         if (dx * dx + dz * dz > (o.radius + 0.16) ** 2 || s.p.y < o.pos.y - 0.1 || s.p.y > o.pos.y + o.height + 0.1) continue;
         if (strike(f, o, LUMP, { n: s.n, charge: 1 }, s.p.clone(), s.x, s.z) !== 'dodge') { done = true; break; }
       }
-      if (!done && (s.t > 4 || s.p.y < 0.05 || Z.blocked(s.p.x, s.p.y, s.p.z, 0.05))) { done = true; say('arrow_stick', s.p, 0.5); G.fx?.dust(s.p, 2); }
+      if (!done && (s.t > 4 || s.p.y < Z.groundAt(s.p.x, s.p.z, s.p.y + 0.6) + 0.05 || Z.blocked(s.p.x, s.p.y, s.p.z, 0.05))) { done = true; say('arrow_stick', s.p, 0.5); G.fx?.dust(s.p, 2); }
     }
     if (done) { dropSpit(s); L.splice(i, 1); } else { s.mesh.position.copy(s.p); s.mesh.rotation.x += dt * 9; s.mesh.rotation.z += dt * 6; }
   }
@@ -327,9 +327,9 @@ function tickSpits(f, dt) {
 
 // ---- asleep, and waking
 function wake(f, opened) {
-  const m = f.mm, c = cellar && cellar.chests[m.slot]; if (!m.asleep) return;
-  m.asleep = false; f.zone = 'gate'; f.sight = MM.sees;
-  if (c) { c.g.visible = false; Zones.gate.remove(c.solid); if (SPOTS[c.i]) SPOTS[c.i].r = 0; }
+  const m = f.mm, c = boxOf(f); if (!m.asleep) return;
+  m.asleep = false; f.zone = m.zone; f.sight = MM.sees;
+  if (c) { c.g.visible = false; c.shut = false; Zones[m.zone].remove(c.solid); if (SPOTS[c.i]) SPOTS[c.i].r = 0; }
   f.rig.root.visible = true; f.anim.size = 1; f.anim.lid = 0.02;
   f.aggro(true); f.cool = 0.5; G.boss = f; G.emit('boss', f);
   const tg = m.targetOf ? m.targetOf(f) : G.player;
@@ -340,7 +340,7 @@ function sleep(f) {
   const m = f.mm; for (const s of m.spits) dropSpit(s); m.spits.length = 0;
   Object.assign(m, { asleep: true, p2: false, hold: null, reelT: -9, stuckT: -9, hopT: 0, hopU: -1, spitT: -9, crushT: -9, chain: 0, twice: false, last: null });
   f.zone = ASLEEP; f.sight = 0; f.rate = 1; f.height = MIMIC.height; if (G.boss === f) G.boss = null;
-  const c = cellar && cellar.chests[m.slot]; if (c) { c.g.visible = true; if (c.solid.dead) c.solid = Zones.gate.box(c.x, c.z, 0.55, 0.36, c.yaw, -1, 0.6); if (SPOTS[c.i]) SPOTS[c.i].r = 2.1; }
+  const c = boxOf(f); if (c) { c.g.visible = true; c.shut = true; if (c.solid.dead) c.solid = Zones[m.zone].box(c.x, c.z, 0.55, 0.36, c.yaw, (c.y || 0) - 1, (c.y || 0) + 0.6); if (SPOTS[c.i]) SPOTS[c.i].r = 2.1; }
   const a = f.anim; a.size = 1; a.grow = 0; a.stand = 0; a.lid = 0; for (const [n] of LIMBS) f.rig.bones[n].scale.setScalar(0.001);
 }
 function letGo(f, broke) {
@@ -368,12 +368,48 @@ function tick(f, dt) {
   }
   tickSpits(f, dt);
   if (!m.asleep || f.dead) return;
-  const c = C.chests[m.slot], br = Math.max(0, Math.sin(G.t * 1.85)); c.lid.rotation.x = 0.02 * br * br;
-  C.creakT -= dt; if (C.creakT <= 0) { C.creakT = 7 + Math.random() * 6; if (p && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 7) say('mimic_creak', _a.set(c.x, 0.3, c.z), 0.5); }
-  /* a blade swung at it, or a shot come near it, wakes it where it stands */
-  if (p && !p.dead && p.act && p.hitting() && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 2.3 && (c.x - p.pos.x) * p.fx + (c.z - p.pos.z) * p.fz > 0.6) return wake(f, false);
-  for (const s of Shots.flying) if (s.att && s.att.team !== 'foe' && s.zone === 'gate' && Math.hypot(s.p.x - c.x, s.p.z - c.z) < MM.wake && s.p.y < 1.6) return wake(f, false);
+  doze(f, C.chests[m.slot], C, dt);
 }
+/* asleep: the breath in its lid, a creak now and then for one who stands near, and what wakes it. `c` is the chest it
+   is (where, and its lid); `st` keeps the time to its next creak */
+function doze(f, c, st, dt) {
+  const p = G.player, y = c.y || 0, br = Math.max(0, Math.sin(G.t * 1.85)); c.lid.rotation.x = 0.02 * br * br;
+  st.creakT -= dt; if (st.creakT <= 0) { st.creakT = 7 + Math.random() * 6; if (p && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 7) say('mimic_creak', _a.set(c.x, y + 0.3, c.z), 0.5); }
+  /* a blade swung at it, or a shot come near it, wakes it where it stands */
+  if (p && !p.dead && p.act && p.hitting() && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 2.3 && Math.abs(p.pos.y - y) < 1.6 && (c.x - p.pos.x) * p.fx + (c.z - p.pos.z) * p.fz > 0.6) return wake(f, false);
+  for (const s of Shots.flying) if (s.att && s.att.team !== 'foe' && s.zone === f.mm.zone && Math.hypot(s.p.x - c.x, s.p.z - c.z) < MM.wake && s.p.y < y + 1.6 && s.p.y > y - 1) return wake(f, false);
+}
+/* One placed in the world (game/mimics.js; Session 3435): the chest it is, where it stands. It is the kind of chest
+   that what it has swallowed would make an honest one (game/loot.js, `chestKind`), drawn with the same small wrongs
+   as the cellar's, a few degrees off the square of its place; it is solid as a chest is, and offered as one
+   (game/play.js reads `f.lair`: where, and whether it is still shut). Nothing of the cellar is touched by it */
+const kindOf = (id) => { try { return chestKind(hoard(id)); } catch (e) { return 'bound'; } };
+/* `skew`: how far off the square of its place it sits. `lose`, `after`: with its mark this far off (or dead, or gone)
+   for this long, it gives the fight up */
+const WILD = { skew: 0.1, lose: 45, after: 4 };
+function lairUp(f, o) {
+  const Z = Zones[o.zone], y = Z.groundAt(o.x, o.z, 1e9), d = disguise(f.mm.kind), yaw = o.yaw + WILD.skew;
+  d.g.position.set(o.x, y, o.z); d.g.rotation.y = yaw; d.g.visible = false; G.scene.add(d.g);
+  f.lair = { x: o.x, y, z: o.z, yaw, zone: o.zone, lostT: 0, g: d.g, lid: d.lid, shut: true, creakT: 4, solid: Z.box(o.x, o.z, 0.55, 0.36, yaw, y - 1, y + 0.6), open() { if (f.mm.asleep && !f.dead) wake(f, true); } };
+}
+function lairDown(f) {
+  const c = f.lair; if (!c) return; f.lair = null;
+  Zones[c.zone].remove(c.solid); c.g.parent?.remove(c.g); c.g.traverse((q) => { if (q.geometry) q.geometry.dispose(); });
+}
+/* every frame, for one in the world: its chest shown where it is a chest and you are in its zone; what it has thrown;
+   asleep, its breath and what wakes it; and, gone home with nobody left to fight, a chest again, whole */
+function tickWild(f, dt) {
+  const m = f.mm, c = f.lair; if (!c) return;
+  const here = G.zone === c.zone; c.g.visible = here && m.asleep && !f.dead; if (!here) return;
+  tickSpits(f, dt);
+  if (f.dead) return;
+  if (m.asleep) { c.lostT = 0; return doze(f, c, c, dt); }
+  /* its own mind keeps the fight (`think`), so the leash every other enemy is on never draws it off: it is done here.
+     It does not walk home. It is simply a chest in its place again, shut and whole, as one who comes back will find it */
+  const tg = m.targetOf ? m.targetOf(f) : G.player;
+  if (!tg || tg.dead || tg.zone !== c.zone || f.dist(tg) > WILD.lose) { c.lostT += dt; if (c.lostT > WILD.after) f.reset(); } else c.lostT = 0;
+}
+const boxOf = (f) => (f.mm.wild ? f.lair : cellar && cellar.chests[f.mm.slot]);
 
 // ---- its mind (the row's `think`: asked each frame before the fight's own; true when it has seen to itself)
 const start = (f, mv) => { const a = f.startMove(mv); a.rate = f.rate; a.did = false; f.vel.x *= 0.3; f.vel.z *= 0.3; return a; };
@@ -441,7 +477,7 @@ function acting(f, dt, tg, d) {
       if (!a.to) {
         /* where it comes down is settled as it leaves, and shown: a ring on the floor for as long as it is in the air */
         let tx = tg.pos.x + tg.vel.x * 0.2 - f.pos.x, tz = tg.pos.z + tg.vel.z * 0.2 - f.pos.z; const l = Math.hypot(tx, tz) || 1, k = Math.min(1, df.far / l); tx *= k; tz *= k;
-        a.to = { x: f.pos.x + tx, z: f.pos.z + tz }; G.fx?.ring(a.to.x, 0, a.to.z, df.r, 0xff5030, (df.land - df.up) / a.rate + 0.1); say('mimic_spit', f.pos, 0.6);
+        a.to = { x: f.pos.x + tx, z: f.pos.z + tz }; G.fx?.ring(a.to.x, f.pos.y, a.to.z, df.r, 0xff5030, (df.land - df.up) / a.rate + 0.1); say('mimic_spit', f.pos, 0.6);
       }
       const left = Math.max(0.02, (df.land - a.t) / a.rate); f.vel.x = (a.to.x - f.pos.x) / left; f.vel.z = (a.to.z - f.pos.z) / left; const sp = Math.hypot(f.vel.x, f.vel.z); if (sp > 16) { f.vel.x *= 16 / sp; f.vel.z *= 16 / sp; }
     } else {
@@ -470,16 +506,17 @@ G.on('hit', (att, tgt, dmg, def) => { if (def === GRAB && att.mm && !att.dead &&
    round it. `o` is its row: which of the three chests it is */
 const soft = (f) => f.mode === 'stagger' || G.t < f.mm.reelT || G.t < f.mm.stuckT || !!(f.act && f.act.def.soft);
 export function attachMimic(f, T, o, targetOf) {
-  f.mm = { slot: o.chest ?? 1, asleep: true, p2: false, hold: null, reelT: -9, stuckT: -9, hopT: 0, hopU: -1, spitT: -9, crushT: -9, chain: 0, twice: false, last: null, spits: [], strafe: T() < 0.5 ? 1 : -1, strafeT: 0, targetOf };
-  f.rig = buildMimic(); f.anim = new MimicAnim(f.rig, f, T); f.heavies = false;
-  dropCellar(); cellar = buildCellar(f.mm.slot); f.zone = ASLEEP;
-  const update = f.update.bind(f); f.update = (dt) => { tick(f, dt); f.armor = soft(f) ? 0 : MM.shut; update(dt); };
+  const wild = !!o.wild;
+  f.mm = { slot: o.chest ?? 1, wild, zone: wild ? o.zone : 'gate', kind: wild ? kindOf(o.id) : 'bound', asleep: true, p2: false, hold: null, reelT: -9, stuckT: -9, hopT: 0, hopU: -1, spitT: -9, crushT: -9, chain: 0, twice: false, last: null, spits: [], strafe: T() < 0.5 ? 1 : -1, strafeT: 0, targetOf };
+  f.rig = buildMimic(f.mm.kind); f.anim = new MimicAnim(f.rig, f, T); f.heavies = false;
+  if (wild) lairUp(f, o); else { dropCellar(); cellar = buildCellar(f.mm.slot); } f.zone = ASLEEP;
+  const update = f.update.bind(f); f.update = (dt) => { if (wild) tickWild(f, dt); else tick(f, dt); f.armor = soft(f) ? 0 : MM.shut; update(dt); };
   /* a blow that lands on it while it holds someone breaks the hold */
   const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { if (f.mm.hold) letGo(f, true); else if (f.armor > 0) say('block', f.pos, 0.35); hurt(from, def, kx, kz); };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => {
     letGo(f, false); die(from, kx, kz); f.mm.stuckT = f.mm.reelT = -9;
     const hd = hoard(f.id); G.emit('spill', 'chest:' + f.id + ':' + S.w.day, { x: f.pos.x, y: f.pos.y, z: f.pos.z, zone: f.zone, loot: hd.loot, gold: hd.gold, yaw: f.yaw, up: 0.5, wait: 0.6 });
   };
-  const reset = f.reset.bind(f); f.reset = () => { reset(); sleep(f); };
-  const dispose = f.dispose.bind(f); f.dispose = () => { for (const s of f.mm.spits) dropSpit(s); f.mm.spits.length = 0; for (const w of f.rig.wood) w.geometry.dispose(); dropCellar(); dispose(); };
+  const reset = f.reset.bind(f); f.reset = () => { f.zone = f.mm.zone; reset(); sleep(f); };
+  const dispose = f.dispose.bind(f); f.dispose = () => { for (const s of f.mm.spits) dropSpit(s); f.mm.spits.length = 0; for (const w of f.rig.wood) w.geometry.dispose(); if (wild) lairDown(f); else dropCellar(); dispose(); };
 }

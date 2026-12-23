@@ -11,6 +11,8 @@
 // A set piece keeps its fill by hand (the crypt's teaching chests, the box a quest wants): its place writes `loot`
 // or `gold`, and the rule leaves it alone. Existing things only. First guesses, every number here.
 import { rng } from '../core/util.js';
+import { rarity } from './state.js';
+import { KINDS } from '../world/chests.js';
 
 export const LOOT = {
   /* the purse: from `lo[0] + lo[1] × grade` to `hi[0] + hi[1] × grade` gold; a box (`small`) holds `box` of it */
@@ -47,3 +49,9 @@ export function fillChest(d, locked) {
   for (let i = 0; i < n; i++) { const s = weighed(R, LOOT.supplies[t]), q = loot.find((v) => v[0] === s); if (q) q[1]++; else loot.push([s, 1]); }
   return { loot, gold };
 }
+/* A chest shows what it is worth before it is opened (his note of 17 Dec 2026; Session 3295): the best thing in it
+   says which of the four it is, and a heavy purse alone makes it a bound one (`fat`) or a gilt one (`rich`). First
+   guesses. (Here since Session 3435, from game/play.js, so that one who only looks like a chest can ask it too:
+   actors/mimic.js) */
+const PURSE = { fat: 40, rich: 120 };
+export const chestKind = (d) => KINDS[Math.max(0, d.gold >= PURSE.rich ? 2 : d.gold >= PURSE.fat ? 1 : 0, ...(d.loot || []).map(([id]) => rarity(id)))];

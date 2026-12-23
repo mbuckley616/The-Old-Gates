@@ -22,7 +22,7 @@ import { Drops, TIER } from './drops.js';
 import { liftHeard } from './lifts.js';
 import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
 import { KINDS, buildChest } from '../world/chests.js';
-import { fillChest } from './loot.js';
+import { fillChest, chestKind } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
@@ -56,10 +56,8 @@ export const after = (sec, fn) => timers.push({ t: sec, fn });
 const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === G.zone && f.dist(p) < r); };
 
 // ---- things in the world you can open or gather
-/* A chest shows what it is worth before it is opened (his note of 17 Dec 2026; Session 3295): the best thing in it
-   says which of the four it is, and a heavy purse alone makes it a bound one (`fat`) or a gilt one (`rich`). First guesses */
-const PURSE = { fat: 40, rich: 120 };
-export const chestKind = (d) => KINDS[Math.max(0, d.gold >= PURSE.rich ? 2 : d.gold >= PURSE.fat ? 1 : 0, ...(d.loot || []).map(([id]) => rarity(id)))];
+/* which of the four chests one is, by what it holds: `chestKind`, game/loot.js (it was here until Session 3435) */
+export { chestKind };
 /* the wind at a region's edge: how hard it blows where the player stands, and the line it is given (a draft: his to word) */
 const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.'; let edge = 0, edgeSaid = false;
 function addChest(d) {
@@ -126,6 +124,8 @@ function scan() {
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
      alone, so one on the roof of the outlaws' store was offered the chest on the loft overhead */
   for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: lockOf(c.def) ? 'Pick the lock' : c.def.small ? 'Open the box' : 'Open the chest' });
+  /* and one that is a chest only until it is opened (actors/mimic.js; Session 3435) is offered as a chest is, by the same rule */
+  for (const f of G.foes) { const l = f.lair; if (l && l.shut && l.zone === G.zone && Math.abs(p.pos.y - l.y) < CHEST_REACH) test(l.x, l.z, 2.1, { type: 'lair', l, label: 'Open the chest' }); }
   if (G.zone === 'vale') for (const h of herbs) if (!h.taken) test(h.def.x, h.def.z, 1.8, { type: 'herb', h, label: 'Gather moonwort' });
   return best;
 }
@@ -133,6 +133,7 @@ function use(it) {
   const p = G.player;
   if (it.type === 'talk') startTalk(it.npc.talkId, it.npc);
   else if (it.type === 'chest') { if (lockOf(it.c.def)) pickLock(it.c); else openChest(it.c);
+  } else if (it.type === 'lair') { it.l.open();
   } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give('moonwort'); }
   else {
     const s = it.s;
@@ -335,13 +336,17 @@ const WAKE = {
    2026; Session 3372) */
 const WAKE_HOLD = 7;
 // `make` is what the sheet chose, { name, laid, majors }, or a name alone (the slice's character by that name)
+const worldSeed = () => { try { return crypto.getRandomValues(new Uint32Array(1))[0] || 1; } catch (e) { return (Math.random() * 4294967295 + 1) >>> 0; } };
 export function startNew(make) {
   Tutor.reset();
   const m = typeof make === 'string' ? { name: make } : make || {};
   /* the telling that was here is set aside, never destroyed: the title offers it again (game/save.js) */
   /* (from a jump-in, the opening's, there is nothing of the player's in the rows to set aside: they are the jump's own) */
   /* (and a new game begun from a jump is its own telling: dying in it is the game's dying, not the jump begun again) */
-  timers.length = 0; again = null; unwake(); newGame(m); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.setAside(); apply();
+  /* a world has a number of its own, rolled once as it begins and kept in its row (`S.w.seed`; Session 3435): what differs
+     from one telling to the next is read off it (game/mimics.js). A jump-in names its own, and under a script it is 0 */
+  const seed = m.seed === undefined ? (G.testing ? 0 : worldSeed()) : m.seed;
+  timers.length = 0; again = null; unwake(); newGame({ ...m, seed }); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.setAside(); apply();
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
   /* one line, the one that is by what was laid on you, and it goes by itself (his "keep the one line" of 16 Dec 2026,
      on docs/story/the-crypt.md). There were three and a key to press: "You do not remember lying down." before it, which
