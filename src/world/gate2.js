@@ -130,7 +130,7 @@ export const FOES = [
   { id: 'gate2:g1:1', kind: 'dead', zone: 'gate2', x: -33, z: -42, yaw: -Math.PI / 2 - 0.3 },
   { id: 'gate2:g3:0', kind: 'wraith', zone: 'gate2', x: -56, z: -44.6, yaw: -Math.PI / 2 },
   { id: 'gate2:g3:1', kind: 'dead', zone: 'gate2', x: -60, z: -42, yaw: -Math.PI / 2 + 0.3 },
-  { id: GATE2.ids.guardian, kind: 'sentinel', zone: 'gate2', x: L.x - 3, z: L.z, y: L.y, yaw: -Math.PI / 2 },
+  { id: GATE2.ids.guardian, kind: 'sentinel', zone: 'gate2', x: L.x, z: L.z, y: L.y, yaw: -Math.PI / 2 },   /* in the room's middle: its ground is measured from where it hangs */
   { id: 'gate2:flue:0', kind: 'dead', zone: 'gate2', x: -66, z: -12.6, yaw: Math.PI / 2 + 0.3 },
   { id: 'gate2:flue:1', kind: 'dead', zone: 'gate2', x: -47, z: -11.4, yaw: Math.PI / 2 - 0.3 },
   { id: GATE2.ids.boss, kind: 'ember', zone: 'gate2', x: F.x, z: F.z + 5, y: F.y, yaw: 0 },
@@ -429,7 +429,7 @@ export function buildGate2(scene) {
   for (const f of out.fires) G.fx.fires.push(f);
   out.group = g;
   /* the light of a place lit by its own fires: dim, warm low down and cold overhead */
-  out.light = { amb: [0.42, 0.39, 0.44], ambI: 0.95, gnd: [0.13, 0.08, 0.05], fog: [0.02, 0.013, 0.01], fogD: 0.0062, fogY: 0, key: [1.0, 0.6, 0.3], keyI: 0.85, dir: new THREE.Vector3(0.2, 0.92, 0.3).normalize(), rim: [0.2, 0.16, 0.2] };
+  out.light = { amb: [0.42, 0.39, 0.44], ambI: 1.35, gnd: [0.17, 0.11, 0.07], fog: [0.02, 0.013, 0.01], fogD: 0.0062, fogY: 0, key: [1.0, 0.6, 0.3], keyI: 0.85, dir: new THREE.Vector3(0.2, 0.92, 0.3).normalize(), rim: [0.2, 0.16, 0.2] };
   (G.rooms || (G.rooms = {})).gate2 = { group: g, light: out.light, wake: GATE2.wake, name: GATE2.name };
   G.on('foes', () => { syncGate2(false); keepInCourt(); }); G.on('death', () => syncGate2(true));
   syncGate2(false);
