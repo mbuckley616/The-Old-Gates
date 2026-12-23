@@ -795,7 +795,7 @@ function table() {
   /* only the loaded region's are made (Session 3334): a body's ground is the loaded land's, and one made for another
      region would stand at that land's height. Any region but the vale names its own in its definition (`foes`) */
   /* a region's roaming packs come last, here and in the vale, so that those who were here before them keep their order */
-  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: G.region }); T.push(...packRows(G.region)); return T; }
+  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: o.zone || G.region /* one of a room of the region's keeps its room (world/gate2.js; Session 3437) */ }); T.push(...packRows(G.region)); return T; }
   [[168, -34], [175, -25]].forEach((q, i) => T.push({ id: 'road:' + i, kind: 'wolf', x: q[0], z: q[1] }));
   [[-7, -8], [6, -10], [-3, -15], [10, -5]].forEach((q, i) => T.push({ id: 'den:' + i, kind: 'wolf', x: d.x + q[0], z: d.z + q[1] }));
   T.push({ id: 'alpha', kind: 'alpha', x: d.x + 1, z: d.z - 5, yaw: Math.PI });

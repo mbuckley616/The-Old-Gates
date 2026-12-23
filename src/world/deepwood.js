@@ -15,6 +15,7 @@ import { buildCave, caveHole, caveChest, caveWet } from './fallscave.js';
 import { buildRocks, woodClear } from './updraft.js';
 import { buildLookout, bare as lookoutBare, swept as lookoutSwept, paint as lookoutPaint, FOES as LOOKOUT_FOES } from './lookout.js';
 import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.js';
+import { lesserGate } from './gate2ruin.js';   /* the lesser gate in the Greenmeadow (Session 3437), on a line of its own */
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
 import { buildClimb } from './climb.js';
 import { buildBridge } from './droichead.js';
@@ -527,3 +528,4 @@ export const DEEPWOOD = {
   // the scarp's face is wooded, steep as it is
   flora: { scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), swept: lookoutSwept, town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };
+lesserGate(DEEPWOOD);   /* the lesser gate: its ruin in the Greenmeadow, the path to it, and the rooms within (world/gate2ruin.js, world/gate2.js; Session 3437) */

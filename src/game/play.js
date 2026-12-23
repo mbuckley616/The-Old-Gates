@@ -76,7 +76,7 @@ function buildProps() {
   G.chests = chests;                                    // for the console and a check
   /* and what a region that is loaded later has (world/regions.js, `raise`): its chests stand on its own land, so they
      are made then and not here (Session 3334) */
-  const take = (id, out) => { for (const c of out.chests || []) addChest({ ...c, zone: id }); for (const s of out.spots || []) spots.push({ ...s, zone: id }); };
+  const take = (id, out) => { for (const c of out.chests || []) addChest({ ...c, zone: c.zone || id }); for (const s of out.spots || []) spots.push({ ...s, zone: s.zone || id }); };   /* (one that names a room of the region's is that room's: world/gate2.js; Session 3437) */
   G.on('built', take); for (const id in G.builtOf) if (id !== 'vale') take(id, G.builtOf[id]);
   for (const h of G.built.herbs) {
     const M = new Mesher(9); M.at(h.x, h.y, h.z, h.x).ink(0x5a8054, 0, 0.1).box(0, 0.11, 0, 0.014, 0.12, 0.014);
@@ -122,7 +122,8 @@ function scan() {
   let best = null, bd = 1e9; const fight = fighting();
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; } };
   if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
-  for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter')) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
+  for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door) || (s.when && !s.when())) continue;   /* `when`: a spot that is there only some of the time; `door`: a room's own way in or out (world/gate2.js; Session 3437) */
+    test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
      alone, so one on the roof of the outlaws' store was offered the chest on the loft overhead */
   for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: lockOf(c.def) ? 'Pick the lock' : c.def.small ? 'Open the box' : 'Open the chest' });
@@ -142,6 +143,7 @@ function use(it) {
     else if (s.act === 'enter') enterZone('gate');
     else if (s.act === 'leave') enterZone('vale');
     else if (s.act === 'out') leaveCrypt();
+    else if (typeof s.act === 'function') s.act(s, { enterZone, after, fadeTo });   /* a place's own doing (world/gate2.js; Session 3437) */
     else if (s.act === 'sigil') { if (!S.w.dead.warden) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, _a.set(s.x, 0.5, s.z).clone()); }
   }
 }
@@ -171,7 +173,8 @@ export function showZone(name) {
   loadRegion(regionOf(name));
   const out = isOpen(name); G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
   G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; for (const id in G.builtOf) G.builtOf[id].group.visible = name === id; G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt';
-  G.sky.setInterior(out ? null : name === 'crypt' ? G.crypt.light : G.hall.light);
+  for (const k in G.rooms || {}) G.rooms[k].group.visible = name === k;   /* a room built with its region (`G.rooms`: world/gate2.js; Session 3437) */
+  G.sky.setInterior(out ? null : G.rooms && G.rooms[name] ? G.rooms[name].light : name === 'crypt' ? G.crypt.light : G.hall.light);
   syncProps();
 }
 /* Waking on the slab (docs/story/the-crypt.md, room 1), through your own eyes (Michael, 17 Dec 2026: "the camera faces
@@ -252,14 +255,17 @@ export function travel(w) {
     fadeTo(0, 1.2, () => { G.control = true; busy = false; });
   });
 }
-export function enterZone(name) {
+/* `to`, for a door that is not the North Door's (world/gate2.js; Session 3437): where you stand beyond it, { x, z, yaw },
+   the place's `name`, whether it is a gate's door going in (`gate`), and what is done once you stand there (`then`) */
+export function enterZone(name, to) {
   if (busy) return; busy = true; G.control = false; say('door', G.player.pos);
   fadeTo(1, 0.6, () => {
     const p = G.player; showZone(name);
-    if (name === 'gate') place(p, 0, -7, 0); else place(p, SITES.gate.x, -461.5, Math.PI);
-    G.hud.lastPlace = ''; G.hud.placeName(name === 'gate' ? 'The Nave' : 'The North Door');
+    if (to) place(p, to.x, to.z, to.yaw); else if (name === 'gate') place(p, 0, -7, 0); else place(p, SITES.gate.x, -461.5, Math.PI);
+    G.hud.lastPlace = ''; G.hud.placeName(to ? to.name : name === 'gate' ? 'The Nave' : 'The North Door');
     /* a gate feeds what holds a charge, for nothing: by your coming in through its door (his A of 15 Dec 2026) */
-    if (name === 'gate') rekindle();
+    if (name === 'gate' || (to && to.gate)) rekindle();
+    if (to && to.then) to.then();
     if (name === 'gate' && !flag('been_inside')) { setFlag('been_inside'); after(1.2, () => G.emit('banner', 'The Dungeon of Shadows', 'Inside the North Door')); }
     Save.write();
     fadeTo(0, 0.9, () => { G.control = true; busy = false; });
@@ -288,8 +294,9 @@ export function respawn() {
   fadeTo(1, 0.6, () => {
     if (again) { again(); Input.capture(); return; }
     /* one who dies in the crypt has rested nowhere yet, and wakes beside the slab again (docs/story/the-crypt.md) */
-    const p = G.player, under = G.zone === 'crypt', r = under ? CRYPT.wake : REST[S.w.restAt] || REST.crypt;
-    showZone(under ? 'crypt' : 'vale'); p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
+    /* (and one who dies in a room that has a `wake` of its own begins again there: the lesser gate, just inside its door; world/gate2.js, Session 3437) */
+    const p = G.player, room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake ? G.zone : null, under = G.zone === 'crypt', r = room ? G.rooms[room].wake : under ? CRYPT.wake : REST[S.w.restAt] || REST.crypt;
+    showZone(room || (under ? 'crypt' : 'vale')); p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
   });
@@ -317,7 +324,7 @@ function apply() {
   syncSpell();
   G.sky.hour = lastHour = S.w.hour; cor = S.w.corrupt / 3; U.uCorrupt.value = cor;
   showZone(p.zone);
-  if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid)) place(p, ...(p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
+  if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid) || (G.rooms && G.rooms[p.zone] && Zones[p.zone].ground(S.w.x, S.w.z) >= Zones[p.zone].solid)) place(p, ...(G.rooms && G.rooms[p.zone] ? G.rooms[p.zone].wake : p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
   spawnFoes(); syncProps();
   G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.lastPlace = '';
 }
