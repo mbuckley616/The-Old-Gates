@@ -457,6 +457,7 @@ try {
     'den:bound',
     'falls:plain',
     'farmstead:bound',
+    'hermit:plain',
     'hollow:bound',
     'jetty:bound',
     'ledge:bound',
