@@ -821,7 +821,7 @@ function table() {
   CRYPT.dead.forEach((q, i) => { if (!i || S.w.dead['crypt:0']) T.push({ id: 'crypt:' + i, kind: 'dead', zone: 'crypt', x: q[0], z: q[1], yaw: Math.PI, hp: 31, power: 5.5, unique: true }); });
   /* the duelist, on its jump-in alone until Michael has fought it and said where it lives (Session 3401) */
   if (flag('duelist')) T.push(duelistRow());
-  /* the gargoyle, asleep on its plinth, on its jump-in alone (Session 3410) */
+  /* the gargoyle, asleep on its court's gate, on its jump-in alone (Session 3410; 3424) */
   if (flag('gargoyle')) T.push(gargoyleRow());
   // what the door lets out once the ring is opened
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
