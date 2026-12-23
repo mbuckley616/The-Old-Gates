@@ -284,7 +284,7 @@ export function shrineAt(lx, lz) { const c = Math.cos(SHRINE.yaw), s = Math.sin(
    who keeps it, in that frame with a turn each: the Uncleared in the chamber, and the Wraiths outside from `night`'s
    first hour to its second (world/barrow.js). Every number a first guess */
 export const BARROW = { id: 'barrow', x: 540, z: 685, yaw: -Math.PI / 2, r: 15, h: 5.4, face: 9.2, splay: Math.PI / 15, pass: { hw: 1.0, h: 2.15 }, room: { hw: 2.7, z0: -1.6, z1: 4.2, h: 3.1 },
-  chest: [0, 2.3], loot: [['kettle_hat', 1], ['ember', 2], ['draught', 1]], gold: 48, dead: [[-1.5, 0.4, 0.25], [1.4, 1.7, -0.3]], wraiths: [[8, -21, 0.4], [-19, -7, 1.2]], night: [21, 5] };
+  chest: [0, 2.3], reach: 2, dead: [[-1.5, 0.4, 0.25], [1.4, 1.7, -0.3]], wraiths: [[8, -21, 0.4], [-19, -7, 1.2]], night: [21, 5] };
 export function barrowAt(lx, lz) { const c = Math.cos(BARROW.yaw), s = Math.sin(BARROW.yaw); return [BARROW.x + lx * c + lz * s, BARROW.z - lx * s + lz * c]; }
 /* the climb, a piece to each face from the ground to the roof: `k` the face, `kind`, `ys` and `ye` its height at the
    corner it is come onto from and the one it leaves by (over the ground at the middle). S, a flight of five steps; L, a
