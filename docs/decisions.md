@@ -22,6 +22,13 @@ by the game's own keys), but it was the sprint blow's thrust thrown at once in f
 sprint blow and, pressed early, struck nothing. It is now made as the other is: the weapon held back through the
 flight and brought down as the feet land, the body carried onto its mark at the pace of the run. That reading is the
 session's and not his word; the new card asks him whether it is what he meant.
+### The opening: no chime as the weapons appear, and longer on black with the waking line (local, 2026-12-23, in chat)
+His notes after playing the rebuilt opening (Session 3368).
+**Michael:** "Remove the chime that plays when the weapons and pedestals appear. Also, there was not enough time to read
+the line of 'stone on your back...' etc. after stepping off the glass ledge. We need more time with the black screen
+before the waking animation plays."
+Built in Session 3372: the four rise without a sound; the line stands seven seconds on black where it stood four, and
+a key held from the step off the glass no longer takes it down.
 ### What hangs in the air to reach (writers, session 7, 2026-12-22; card `decisions/writers-7`)
 Asked on the control room: "The writers want one thing in the sky: a broken stretch of ancient road hanging over the
 bay. You big-jump onto it, sprint across slabs that sink, learn the glide from a stone at its end, and glide home over
