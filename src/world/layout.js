@@ -207,6 +207,25 @@ export function torFoot(t) {
   const [lx, lz, hx, hz] = torParts(t).stacks[0], n = Math.hypot(lx, lz), r = Math.max(hx, hz) + 2.2;
   return { at: torWorld(t, lx + (lx / n) * r, lz + (lz / n) * r), face: torWorld(t, lx, lz) };
 }
+/* The broken walk on the crypt hill's east brow (Session 3392; backlog 2.7, "routes at ... the crypt hill that pay: a
+   chest, a view, a short cut"): what is left of the crypt's own precinct, a wall-walk that ran along the brow to a gate
+   tower, in the crypt's stone. It is the first climb a new character meets, and wants only the jump and the pull onto a
+   ledge. In its own frame (`yaw` turns it as a body is turned; x across it, + east; z along it, + south, so the way up
+   goes toward -z), each step is [x, z, half width, half depth, top over the ground at the foot of the first]: two
+   broken stair blocks (`a`, `b`), a fallen column lying from `b` up to a pier (`d`), a pull onto the walk (`e`), a
+   span that has fallen out of it (the gap between `e` and `f`), and two pulls (`g`, `h`) onto the stub of the tower,
+   whose top looks north over the hill's fall to Ashenmoor. A chest is on it; off its north side is a drop of some
+   eight metres toward the road, which a roll takes whole. It stands 30 m and more east of the crypt and behind one who
+   comes out of its door. Where it stands, every height and what the chest holds are first guesses */
+export const CLIMB = {
+  id: 'climb', x: 38, z: 578, yaw: -0.2,
+  steps: { a: [0, 14, 2.5, 2.0, 0.9], b: [0.2, 10.2, 2.2, 1.8, 3.0], d: [-0.2, 0, 1.8, 1.7, 3.9], e: [0, -3.2, 1.8, 1.5, 5.6], f: [0.1, -8.6, 1.7, 1.7, 5.4], g: [-0.1, -11.8, 1.9, 1.5, 7.1], h: [0, -16.1, 2.7, 2.8, 8.8] },
+  /* the fallen column: its axis from one end to the other, [x, z, the height of its top], and its radius */
+  column: { from: [0.55, 11.1, 3.9], to: [-0.35, 1.0, 4.8], r: 0.48 },
+  chest: [0.2, -17.4], loot: [['hide_gauntlets', 1], ['draught', 1]], gold: 15,
+  foot: [0, 18.3],   /* where the jump-in stands, facing the first block */
+};
+export function climbWorld(lx, lz, C = CLIMB) { const c = Math.cos(C.yaw), s = Math.sin(C.yaw); return [C.x + lx * c + lz * s, C.z - lx * s + lz * c]; }
 /* The hamlet at the river's mouth (Session 3362; backlog 1.14, his word of 21 Dec 2026: "a small harbor town with a
    few boats, and some boats moving around that area", and the same evening, "Start with the hamlet"): four cottages of
    `HOUSES` (`at: 'hamlet'`), shut, no smoke and no lamp until people live in them; a net shed; a jetty of timber on piles

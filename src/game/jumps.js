@@ -7,7 +7,7 @@ import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, major
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
-import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt } from '../world/layout.js';
+import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, CLIMB, climbWorld } from '../world/layout.js';
 import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
@@ -111,6 +111,10 @@ export const JUMPS = {
   'crypt-door': { name: 'The crypt’s door', what: 'Room 5 of the crypt: the last stair, and the door with the day round its edges. Push it, and you are on the hill.', zone: 'crypt', at: CRYPT.last, make: UNDER, setup() { for (let i = 0; i < 3; i++) S.w.dead['crypt:' + i] = true; } },
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
+  /* the broken walk on the crypt hill's east brow (Session 3392; world/cryptclimb.js): at the foot of its first block,
+     facing along it, as a new character with nothing but the jump and the pull */
+  'crypt-climb': { name: 'The broken walk on the crypt hill', what: 'East of the crypt, the ruin of an old wall-walk in the crypt’s stone. Jump onto the first block, pull up the next, walk up the fallen column, pull up, jump the gap, and two more pulls put you on the tower’s stub: a chest, and Ashenmoor below. Step off the far side and roll as you land: it is the short way down to the road.', hour: 9,
+    at: facing(...climbWorld(...CLIMB.foot), ...climbWorld(CLIMB.steps.a[0], CLIMB.steps.a[1])), setup() { upTo('out_of_dark', 10); } },
   /* what lies on the ground (Session 3294; his note of 17 Dec 2026): every shape a thing has there, by how prized it is,
      to be seen at once and walked into. The chest by the crypt's door is behind you, to open */
   loot: { name: 'Loot on the ground', what: 'Five rows of things lying on the hill by the crypt, one of every kind: coins, food and flasks nearest, then hides and plain gear, then fine, rare and prized gear furthest. Walk into them to pick them up. The chest by the crypt door, behind you, can be opened.', hour: 10,
