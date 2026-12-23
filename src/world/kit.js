@@ -3,7 +3,7 @@
 // tagged with what it is made of so one material can give lime, stone, thatch and timber their own grain.
 import { lambert, U } from '../render/shared.js';
 
-export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window: 5, cloth: 6, script: 7, slab: 8, ember: 9, pane: 10, carved: 11, etched: 12, gilt: 13 };
+export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window: 5, cloth: 6, script: 7, slab: 8, ember: 9, pane: 10, carved: 11, etched: 12, gilt: 13, ruin: 14, block: 15 };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3(), _col = new THREE.Color();
 
 export class Mesher {
@@ -14,7 +14,7 @@ export class Mesher {
   /* `lit`, while set, marks what is drawn as indoors: a room's own light (its hearth, its lamps) is laid on it in the
      shader at any hour, falling off from `lit` (a point, with its reach `r` and what is left at the far wall, `base`) */
   _push(v, k, sway) {
-    let s = this.surf; const L = this.lit;
+    let s = this.surfAt ? this.surfAt(v, this.surf) : this.surf; const L = this.lit; /* `surfAt(v, surf)`, while set, may add a fraction to what a corner is made of: the ruin's damp (the tall ruin, Session 3371) */
     if (L) {
       const f = (q) => q.base + (1 - q.base) * Math.exp(-Math.hypot(v.x - q.x, v.y - q.y, v.z - q.z) / q.r);
       let m = f(L); if (L.also) for (const q of L.also) m = Math.max(m, f(q)); /* a room lit in pools: the brightest of its lights */
@@ -166,6 +166,38 @@ export function kitMaterial() {
         glyph = min(glyph * (step(0.55, fract(r * 7.0 + gf.y * (1.0 + floor(r2 * 3.0)))) + step(abs(gf.x - 0.5), 0.07) * step(0.4, r2)), 1.0);
         float pulse = 0.8 + 0.2 * sin(uTime * 1.1 + wp.y * 0.2 + wp.x * 0.07);
         kEm = mix(vec3(1.0, 0.52, 0.12), vec3(0.62, 0.3, 1.0), uCorrupt) * glyph * 1.5 * pulse; diffuseColor.rgb *= mix(0.6, 0.2, glyph);
+      }
+      else if (id > 13.5 && id < 15.5) {
+        /* the tall ruin's old stone (Session 3371): courses of dressed blocks of uneven length, laid along the face it is on
+           (so a face at any bearing has square blocks), each block its own shade and a few another stone, rough-faced,
+           its top edge catching the light over a deep joint; grey and gold lichen; rain streaks; moss on whatever faces
+           up. What a corner carries over 14 (or 15) is how damp it is, set by height (surfAt): the foot dark, green in
+           the joints and mossed. 15 and over is a loose block: the same stone with no joints drawn across it */
+        float loose = step(14.95, id), damp = clamp((id - 14.0 - loose) / mix(0.9, 0.45, loose), 0.0, 1.0);
+        vec2 tg = length(nn.xz) > 0.01 ? normalize(vec2(-nn.z, nn.x)) : vec2(1.0, 0.0);
+        vec2 ru = abs(nn.y) > 0.6 ? wp.xz : vec2(dot(wp.xz, tg), wp.y);
+        float rh = abs(nn.y) > 0.6 ? 0.9 : 0.58, row = floor(ru.y / rh), fy = fract(ru.y / rh);
+        float rr = texture2D(noiseTex, vec2(row * 0.0137 + 0.11, 0.21)).a, bl = 0.75 + 1.4 * rr;
+        float qx = ru.x / bl + rr * 9.0, cell = floor(qx), fx = fract(qx);
+        float tone = texture2D(noiseTex, vec2(cell * 0.0731, row * 0.0619) + 0.37).a, alt = texture2D(noiseTex, vec2(cell * 0.113, row * 0.087) + 0.5).r;
+        float jx = min(fx, 1.0 - fx) * bl, jy = min(fy, 1.0 - fy) * rh, jw = 0.024 + 0.04 * smoothstep(0.5, 0.9, n2);
+        float mortar = mix(smoothstep(0.0, jw, jx) * smoothstep(0.0, jw, jy), 1.0, loose);
+        float lip = mix(smoothstep(0.8, 0.96, fy) * 0.2 - (1.0 - smoothstep(0.0, 0.25, fy)) * 0.2 - (1.0 - smoothstep(0.0, 0.06 / bl, min(fx, 1.0 - fx))) * 0.12, 0.0, loose);
+        vec3 st = diffuseColor.rgb * (0.68 + 0.5 * tone) * (1.0 + lip) * (0.86 + 0.22 * n3) * (0.9 + 0.18 * n1);
+        st *= mix(vec3(1.0), vec3(1.1, 0.98, 0.82), step(0.78, alt)) * mix(vec3(1.0), vec3(0.78, 0.8, 0.84), step(alt, 0.1));
+        st *= 1.0 - 0.16 * smoothstep(0.84, 0.94, texture2D(noiseTex, ru * 2.1).r);
+        float streak = texture2D(noiseTex, vec2(ru.x * 0.45, ru.y * 0.012)).r;
+        st *= 0.8 + 0.32 * streak;
+        st = mix(st, vec3(0.15, 0.14, 0.12), (1.0 - mortar) * (0.85 - 0.2 * damp));
+        float lich = smoothstep(0.74, 0.84, n2 + 0.22 * n3 - 0.08) * (1.0 - damp) * (1.0 - abs(nn.y) * 0.5);
+        st = mix(st, st * vec3(1.25, 1.27, 1.2) + vec3(0.04), lich * 0.4);
+        float gold = smoothstep(0.8, 0.86, texture2D(noiseTex, ru * 0.31 + 0.7).g) * smoothstep(0.45, 0.7, n3);
+        st = mix(st, vec3(0.62, 0.45, 0.16), gold * 0.35 * (1.0 - 0.6 * damp));
+        st = mix(st, st * vec3(0.66, 0.7, 0.6), damp * 0.6);
+        float moss = max(smoothstep(0.35, 0.75, nn.y) * smoothstep(0.5, 0.7, n2 + 0.15 * damp) * 0.8, damp * max((1.0 - mortar) * 0.8, smoothstep(0.62, 0.82, n1 + 0.2 * n3 + 0.12 * damp) * 0.8));
+        moss = max(moss, (1.0 - mortar) * smoothstep(0.66, 0.82, n1) * 0.6);
+        st = mix(st, vec3(0.1, 0.14, 0.045) * (0.7 + 0.6 * n3), clamp(moss, 0.0, 1.0) * 0.8);
+        diffuseColor.rgb = st;
       }
       else if (id > 12.5) { kEm = mix(vec3(1.0, 0.55, 0.14), vec3(0.62, 0.3, 1.0), uCorrupt) * 1.1 * (0.85 + 0.15 * sin(uTime * 1.1 + wp.y * 0.2)); diffuseColor.rgb *= 0.3; }
       else if (id > 9.5) { /* a pane takes the hue of its ink, never its shade: white is the plain glass, a colour stained (Session 3241) */

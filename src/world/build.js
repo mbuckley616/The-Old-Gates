@@ -1830,43 +1830,62 @@ function tor(scene, T) {
    for the carving the story will give it. Each step and slab is a floor; a ledge pulled onto is solid under its top, so
    it is a ledge from below and not a thing walked through; the shaft and the crown are solid. One mesh */
 function tall(scene) {
-  const T = TALL, R = rng('tall'), M = new Mesher(3354), g0 = H(T.x, T.z), ap = T.ap, tan = Math.tan(Math.PI / 12), hw = ap * tan, dp = T.deep, ov = 0.55;
+  const T = TALL, R = rng('tall'), Q = rng('tall-face'), M = new Mesher(3354), g0 = H(T.x, T.z), ap = T.ap, tan = Math.tan(Math.PI / 12), hw = ap * tan, dp = T.deep, ov = 0.55;
   const yawOf = (k) => -(k * Math.PI / 6 + Math.PI / 2), face = (k) => M.at(T.x, g0, T.z, yawOf(k));
   const greys = [0x8a857a, 0x938d80, 0x7f7a70, 0x8f897b, 0x858072], dark = 0x3e3a33, breach = new Set(T.breach);
   let low = 1e9; for (let k = 0; k < 12; k++) for (const t of [-hw, 0]) { const [x, z] = tallAt(k, ap + 0.5, t); low = Math.min(low, H(x, z)); }
-  const base = low - g0 - 1.2;
+  const base = low - g0 - 1.2, RH = 0.58, course = (y) => (Math.floor((g0 + y) / RH) + 0.5) * RH - g0;
+  /* the stone is damp at the foot, drying over the first ten metres (the shader's moss and dark joints; world/kit.js) */
+  const wet = (y) => Math.pow(Math.max(0, Math.min(1, 1 - (y - low - 0.3) / 10)), 1.5);
+  M.surfAt = (v, s) => (s === SURF.ruin ? 14 + 0.9 * wet(v.y) : s === SURF.block ? 15 + 0.45 * wet(v.y) : s);
   /* the shaft: each face in courses a few metres tall, each its own shade; the faces under the breach run up to the roof
      and end ragged, the rest stop under the crown */
   for (let k = 0; k < 12; k++) {
     const hi = breach.has(k) ? T.top : T.crown + 0.2; face(k);
     for (let y = base; y < hi - 0.01;) {
       const h = Math.min(hi - y, R.range(2.6, 4.6)), y1 = y + h, w = hw + 0.012, a = -ap;
-      M.ink(R.pick(greys), SURF.stone, 0.12).quad([w, y, a], [-w, y, a], [-w, y1, a], [w, y1, a], 0.92, 0.92, 1, 1);
+      M.ink(R.pick(greys), SURF.ruin, 0.12).quad([w, y, a], [-w, y, a], [-w, y1, a], [w, y1, a], 0.92, 0.92, 1, 1);
       y = y1;
     }
     /* string courses at a third and two thirds of the height, and a footing */
-    M.ink(0x7a766c, SURF.stone, 0.1).box(0, base + 1.3, -ap - 0.15, hw + 0.06, 1.5, 0.18);
-    for (const y of [29, 57]) M.ink(0x8d887c, SURF.stone, 0.1).box(0, y, -ap - 0.07, hw + 0.03, 0.16, 0.09);
+    M.ink(0x7a766c, SURF.ruin, 0.1).box(0, base + 1.3, -ap - 0.15, hw + 0.06, 1.5, 0.18);
+    for (const y of [29, 57]) M.ink(0x8d887c, SURF.ruin, 0.1).box(0, y, -ap - 0.07, hw + 0.03, 0.16, 0.09);
     /* arrow slits, and pits where stones have come away */
-    for (let i = 0; i < 3; i++) { const y = R.range(6, 80); M.ink(0x1e1a14, SURF.window, 0).box(R.range(-0.8, 0.8), y, -ap - 0.02, 0.08, R.range(0.55, 0.8), 0.03, 0, 1); }
-    for (let i = 0; i < 3; i++) { const y = R.range(4, 82), s = R.range(0.25, 0.6); M.ink(dark, SURF.stone, 0.15).box(R.range(-1.2, 1.2), y, -ap - 0.01, s * R.range(1, 1.8), s, 0.02, 0, 1); }
+    for (let i = 0; i < 3; i++) { const y = R.range(6, 80); M.ink(0x16130f, SURF.plain, 0).box(R.range(-0.8, 0.8), y, -ap - 0.02, 0.08, R.range(0.55, 0.8), 0.03, 0, 1); }
+    /* blocks that have come away, one to three in a course, each with the sill of the block under it catching the light;
+       a row of putlog holes every nine courses where the builders' scaffold went in; and blocks that stand proud of the
+       face or have shifted in it. All on the shader's courses (`RH`), so a block's edges are its joints */
+    const hi2 = breach.has(k) ? T.top - 1 : T.crown - 1.5;
+    for (let i = 0; i < 2; i++) {
+      const y = course(Q.range(4, hi2)), n = 1 + Math.floor(Q() * 3), x0 = Q.range(-hw + 0.9, hw - 0.9 - n * 0.5);
+      for (let j = 0; j < n; j++) {
+        const yy = y + (j === 2 ? RH : 0), bx = x0 + (j === 2 ? 0.3 : j * 0.95), w2 = Q.range(0.36, 0.5);
+        M.ink(0x37312a, SURF.plain, 0).box(bx, yy, -ap - 0.012, w2, RH / 2 - 0.02, 0.012, 0, 1);
+        M.ink(Q.pick(greys), SURF.ruin, 0.1).box(bx, yy - RH / 2 + 0.03, -ap - 0.05, w2, 0.035, 0.05);
+      }
+    }
+    for (let y = course(5.5); y < hi2; y += RH * 9) for (const t of [-hw * 0.5, hw * 0.45]) if (Q() < 0.3) M.ink(0x2e2923, SURF.plain, 0).box(t, y, -ap - 0.01, 0.12, 0.12, 0.012, 0, 1);
+    for (let i = 0; i < 26; i++) {
+      const y = course(Q.range(0.8, hi2)), d = Q.range(0.04, 0.13), w2 = Q.range(0.32, 0.62);
+      M.ink(Q.pick(greys), SURF.block, 0.14).box(Q.range(-hw + w2 + 0.1, hw - w2 - 0.1), y, -ap - d / 2 + 0.02, w2, RH / 2 - 0.012, d / 2 + 0.02, Q.range(-0.04, 0.04), 0.92, 2);
+    }
     /* the roof: flags out to the parapet, or to the broken edge over the breach */
     const rr = breach.has(k) ? ap : T.over - 0.5, hr = rr * tan + 0.01;
-    M.ink(0x77736a, SURF.slab, 0.12).tri([0, T.top, 0], [hr, T.top, -rr], [-hr, T.top, -rr]);
+    M.ink(0x77736a, SURF.ruin, 0.12).tri([0, T.top, 0], [hr, T.top, -rr], [-hr, T.top, -rr]);
     if (breach.has(k)) {
       /* the breach's ragged top: a few blocks left standing on the edge */
-      for (let i = 0; i < 3; i++) { const s = R.range(0.3, 0.55); M.ink(R.pick(greys), SURF.stone, 0.14).box(R.range(-hw + 0.4, hw - 0.4), T.top + s * 0.7, -ap + 0.45, s * R.range(1, 1.6), s * 0.7, 0.4, R.range(-0.2, 0.2)); }
+      for (let i = 0; i < 3; i++) { const s = R.range(0.3, 0.55); M.ink(R.pick(greys), SURF.ruin, 0.14).box(R.range(-hw + 0.4, hw - 0.4), T.top + s * 0.7, -ap + 0.45, s * R.range(1, 1.6), s * 0.7, 0.4, R.range(-0.2, 0.2)); }
       continue;
     }
     /* the crown: corbels stepping out under it, the overhang, and a parapet of merlons with gaps between, some broken */
-    for (const t of [-1.15, -0.38, 0.38, 1.15]) M.ink(R.pick(greys), SURF.stone, 0.12).box(t, T.crown - 0.4, -ap - 0.35, 0.2, 0.45, 0.4).box(t, T.crown - 1.1, -ap - 0.15, 0.16, 0.3, 0.2);
+    for (const t of [-1.15, -0.38, 0.38, 1.15]) M.ink(R.pick(greys), SURF.ruin, 0.12).box(t, T.crown - 0.4, -ap - 0.35, 0.2, 0.45, 0.4).box(t, T.crown - 1.1, -ap - 0.15, 0.16, 0.3, 0.2);
     const ho = T.over * tan + 0.04, mid = (ap - 0.3 + T.over) / 2, hz = (T.over - ap + 0.3) / 2;
-    M.ink(R.pick(greys), SURF.stone, 0.12).box(0, (T.crown + T.top) / 2, -mid, ho, (T.top - T.crown) / 2, hz);
+    M.ink(R.pick(greys), SURF.ruin, 0.12).box(0, (T.crown + T.top) / 2, -mid, ho, (T.top - T.crown) / 2, hz);
     for (const t of [-ho * 0.62, 0, ho * 0.62]) {
       const lost = R() < (k === 9 || k === 1 ? 0.6 : 0.2), mh = lost ? R.range(0.2, 0.6) : R.range(1.15, 1.4);
-      M.ink(R.pick(greys), SURF.stone, 0.12).box(t, T.top + mh / 2, -(T.over - 0.27), ho * 0.2, mh / 2, 0.27);
+      M.ink(R.pick(greys), SURF.ruin, 0.12).box(t, T.top + mh / 2, -(T.over - 0.27), ho * 0.2, mh / 2, 0.27);
     }
-    M.ink(R.pick(greys), SURF.stone, 0.12).box(0, T.top + 0.22, -(T.over - 0.27), ho, 0.22, 0.28);
+    M.ink(R.pick(greys), SURF.ruin, 0.12).box(0, T.top + 0.22, -(T.over - 0.27), ho, 0.22, 0.28);
     { const [x, z] = tallAt(k, mid, 0); Z.box(x, z, ho, hz, yawOf(k), g0 + T.crown, g0 + T.top); }
     { const [x, z] = tallAt(k, T.over - 0.27, 0); Z.box(x, z, ho, 0.27, yawOf(k), g0 + T.top, g0 + T.top + 1.2); }
   }
@@ -1877,9 +1896,9 @@ function tall(scene) {
   });
   /* the stair. Each piece in its face's frame: x along the face the way the climb goes, z in toward the middle */
   const zc = -(ap + dp / 2), hz = dp / 2;
-  const slab = (x0, x1, top, th = 0.5) => M.ink(R.pick(greys), SURF.stone, 0.14).box((x0 + x1) / 2, top - th / 2, zc, (x1 - x0) / 2, th / 2, hz - R.range(0, 0.08));
-  const bracket = (t, top) => M.ink(R.pick(greys), SURF.stone, 0.12).box(t, top - 0.95, -ap - 0.45, 0.17, 0.45, 0.45).box(t, top - 1.6, -ap - 0.2, 0.14, 0.3, 0.2);
-  const stub = (t, y) => M.ink(R.pick(greys), SURF.stone, 0.14).box(t, y, -ap - 0.22, R.range(0.2, 0.3), 0.22, 0.22);
+  const slab = (x0, x1, top, th = 0.5) => M.ink(R.pick(greys), SURF.ruin, 0.14).box((x0 + x1) / 2, top - th / 2, zc, (x1 - x0) / 2, th / 2, hz - R.range(0, 0.08));
+  const bracket = (t, top) => M.ink(R.pick(greys), SURF.ruin, 0.12).box(t, top - 0.95, -ap - 0.45, 0.17, 0.45, 0.45).box(t, top - 1.6, -ap - 0.2, 0.14, 0.3, 0.2);
+  const stub = (t, y) => M.ink(R.pick(greys), SURF.ruin, 0.14).box(t, y, -ap - 0.22, R.range(0.2, 0.3), 0.22, 0.22);
   /* a piece reaches round its corners to meet the next, except beside a lone stone, whose gaps are a jump and not a step
      (a body walking keeps its feet over a gap of less than a few tenths of a metre: actors/actor.js) */
   const route = tallRoute();
@@ -1903,20 +1922,61 @@ function tall(scene) {
       Z.floor(x, z, hw + ov, hz, yw, (lx) => within(lx, g0 + ys));
       if (kind === 'P') { const [bx, bz] = tallAt(k, ap + dp / 2, (lo + hi) / 2); Z.box(bx, bz, (hi - lo) / 2, hz, yw, g0 + ys - 0.6, g0 + ys); }
       /* a landing is before a door into the shaft, long since walled up */
-      if (kind === 'L') { M.ink(0x2a251e, SURF.window, 0).box(0, ys + 1.15, -ap - 0.02, 0.62, 1.15, 0.03, 0, 1); M.ink(0x9a9486, SURF.stone, 0.1).box(0, ys + 2.45, -ap - 0.12, 0.85, 0.16, 0.14).box(-0.74, ys + 1.15, -ap - 0.1, 0.12, 1.15, 0.12).box(0.74, ys + 1.15, -ap - 0.1, 0.12, 1.15, 0.12); }
+      if (kind === 'L') { M.ink(0x1d1915, SURF.plain, 0).box(0, ys + 1.15, -ap - 0.02, 0.62, 1.15, 0.03, 0, 1); M.ink(0x9a9486, SURF.ruin, 0.1).box(0, ys + 2.45, -ap - 0.12, 0.85, 0.16, 0.14).box(-0.74, ys + 1.15, -ap - 0.1, 0.12, 1.15, 0.12).box(0.74, ys + 1.15, -ap - 0.1, 0.12, 1.15, 0.12); }
     }
   });
   /* weather: darker streaks run down the stone under each ledge, where the rain comes off it */
-  for (const p of route) { face(p.k); const y = Math.max(p.ys, p.ye); M.ink(0x6c675d, SURF.stone, 0.1).box(R.range(-1, 1), y - 3.2, -T.ap - 0.008, R.range(0.5, 1.1), 2.4, 0.01, 0, 1); }
+  for (const p of route) { face(p.k); const y = Math.max(p.ys, p.ye); M.ink(0x6c675d, SURF.ruin, 0.1).box(R.range(-1, 1), y - 3.2, -T.ap - 0.008, R.range(0.5, 1.1), 2.4, 0.01, 0, 1); }
   /* the stone on the roof: a stand-in, a plain upright slab on a step, broad to the breach the climb comes up by */
-  M.at(T.x, g0, T.z, 0).ink(0x7a766c, SURF.stone, 0.1).box(0, T.top + 0.15, 0, 1.0, 0.15, 1.0).ink(0x6d6a62, SURF.carved, 0.08).box(0, T.top + 1.5, 0, 0.24, 1.2, 0.6);
+  M.at(T.x, g0, T.z, 0).ink(0x7a766c, SURF.ruin, 0.1).box(0, T.top + 0.15, 0, 1.0, 0.15, 1.0).ink(0x6d6a62, SURF.carved, 0.08).box(0, T.top + 1.5, 0, 0.24, 1.2, 0.6);
   Z.circle(T.x, T.z, 0.75, g0 + T.top, g0 + T.top + 2.7);
   /* the fallen crown, in blocks at the foot on the bay side, and a few more round about */
   for (let i = 0; i < 26; i++) {
     const k = i < 18 ? R.pick([11, 0, 1, 10]) : R.range(0, 12), a = ap + R.range(2.6, i < 18 ? 16 : 9), [x, z] = tallAt(k, a, R.range(-3, 3)), y = H(x, z), s = R.range(0.35, i < 6 ? 1.1 : 0.7);
-    M.at(x, y, z, R.range(0, 6.28)).ink(R.pick(greys), SURF.stone, 0.14).box(0, s * 0.55, 0, s * R.range(1, 1.7), s * 0.75, s, R.range(-0.25, 0.25));
+    M.at(x, y, z, R.range(0, 6.28)).ink(R.pick(greys), SURF.ruin, 0.14).box(0, s * 0.55, 0, s * R.range(1, 1.7), s * 0.75, s, R.range(-0.25, 0.25));
     if (s > 0.6) Z.circle(x, z, s, y - 1, y + s * 1.25);
   }
+  /* what grows on it. Ivy up the faces that look north and west, out of the sun, from the foot to twenty or thirty
+     metres: runners that wander up the face, each a cloud of leaves held a hand off the stone, thicker low down. Tufts
+     of grass and fern on the stair's ledges against the wall, round the foot, on the string courses and in the breach */
+  const leaf = (x, y, z, s, r, tip) => {
+    const c = Math.cos(r) * s, d = Math.sin(r) * s, P = (u, v, o) => [x + u * c - v * d, y + u * d + v * c, z - o];
+    M.quad(P(1, -1, 0), P(-1, -1, 0), P(-1, 1, tip), P(1, 1, tip), 0.8, 0.8, 1.05, 1.05, 0, 0, 0.08, 0.08);
+  };
+  const ivy = [0x24391a, 0x2c4519, 0x1f3315, 0x355222, 0x2a4220, 0x3e5a24];
+  for (const [k, runs, top] of [[8, 4, 24], [9, 5, 31], [10, 3, 19], [7, 2, 11], [4, 1, 7]]) {
+    face(k);
+    for (let v = 0; v < runs; v++) {
+      const h = top * Q.range(0.55, 1.05); let x = Q.range(-hw + 0.5, hw - 0.5);
+      for (let y = base + 1.2; y < h; y += Q.range(0.13, 0.2)) {
+        x = Math.max(-hw + 0.25, Math.min(hw - 0.25, x + Q.range(-0.28, 0.28)));
+        const spread = 0.18 + 0.7 * Math.max(0, 1 - (y - base) / h) ** 2, n = y < 3 ? 6 : 3 + (Q() < 0.5 ? 1 : 0);
+        for (let i = 0; i < n; i++) {
+          const lx = Math.max(-hw + 0.1, Math.min(hw - 0.1, x + Q.range(-spread, spread)));
+          M.ink(Q.pick(ivy), SURF.plain, 0.22); leaf(lx, y + Q.range(-0.15, 0.15), -ap - Q.range(0.03, 0.14), Q.range(0.05, 0.085), Q.range(-0.7, 0.7), Q.range(0.02, 0.08));
+        }
+      }
+    }
+  }
+  const tuft = (x, y, z, s) => {
+    const blades = s > 0.3 ? 4 : 3, col = Q.pick([0x5f7a2e, 0x6f8a36, 0x4f6a28, 0x7f8a3e, 0x4a6230]);
+    for (let i = 0; i < blades; i++) {
+      const r = i * Math.PI / blades + Q.range(0, 0.5), c = Math.cos(r) * s * 0.5, d = Math.sin(r) * s * 0.5, h = s * Q.range(0.8, 1.3), lean = Q.range(-0.15, 0.15) * s;
+      const A = [x + c, y, z + d], B = [x - c, y, z - d], C = [x - c * 1.4 + lean, y + h, z - d * 1.4], D = [x + c * 1.4 + lean, y + h, z + d * 1.4];
+      M.ink(col, SURF.plain, 0.25).quad(A, B, C, D, 0.6, 0.6, 1.1, 1.1, 0, 0, 0.35, 0.35).quad(B, A, D, C, 0.55, 0.55, 1, 1, 0, 0, 0.35, 0.35);
+    }
+  };
+  for (const p of route) {
+    face(p.k); const n = p.kind === 'C' ? 1 : Q() < 0.6 ? 2 : 1;
+    for (let i = 0; i < n; i++) { const lx = p.kind === 'C' ? Q.range(-0.4, 0.4) : Q.range(-hw + 0.3, hw - 0.3), f = (lx + hw) / (2 * hw), y = p.kind === 'S' || p.kind === 'B' ? p.ys + (p.ye - p.ys) * Math.min(1, Math.floor(f * 5) + 1) / 5 : p.ys; tuft(lx, y, -ap - Q.range(0.12, 0.3), Q.range(0.2, 0.42)); }
+  }
+  for (let k = 0; k < 12; k++) {
+    face(k);
+    for (let i = 0; i < 4; i++) { const lx = Q.range(-hw, hw), lz = -ap - Q.range(0.4, 1.4); M.m.makeRotationY(yawOf(k)); const v = new THREE.Vector3(lx, 0, lz).applyMatrix4(M.m); face(k); tuft(lx, H(T.x + v.x, T.z + v.z) - g0 - 0.05, lz, Q.range(0.3, 0.55)); }
+    for (const y of [29, 57]) if (Q() < 0.5) tuft(Q.range(-hw + 0.3, hw - 0.3), y + 0.16, -ap - 0.08, Q.range(0.14, 0.24));
+    if (breach.has(k)) for (let i = 0; i < 3; i++) tuft(Q.range(-hw + 0.3, hw - 0.3), T.top, -ap + Q.range(0.3, 1.5), Q.range(0.2, 0.4));
+  }
+  M.surfAt = null;
   scene.add(M.mesh('tall'));
 }
 
