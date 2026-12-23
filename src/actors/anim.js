@@ -340,6 +340,8 @@ export class HumanAnim {
        back bent into it; and washing, bent low over the well's rim with both hands working */
     else if (s.gesture === 'hoe') { const k = (this.t * 0.6) % 1, up = k < 0.7 ? smooth(0, 0.7, k) : 1 - smooth(0.7, 0.82, k); P.rw = 1; P.rh.set(0.12, 1.0 + up * 0.32, -0.24 + up * 0.04); P.rd.set(0, -0.62 + up * 1.2, -0.78 + up * 0.25); P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, 0.42 / P.rd.length()); P.lean = 0.28 - up * 0.16; P.head = -0.35; }
     else if (s.gesture === 'scrub') { const k = Math.sin(this.t * 4.2), k2 = Math.sin(this.t * 4.2 + 1.7); P.rw = 1; P.lw = 1; P.rh.set(0.13, 0.86, -0.46 + k * 0.06); P.lh.set(-0.13, 0.86, -0.46 + k2 * 0.06); P.rd.set(0, -0.3, -1); P.lean = 0.42; P.head = -0.4; }
+    /* a pose a scene asks for by itself (game/feast.js, Session 3431): a function that sets the hands */
+    else if (typeof s.gesture === 'function') s.gesture(P, this.t);
     else if (s.gesture === 'warm') { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); P.lean = 0.1; }
     if (s.action) {
       const A = s.action;
