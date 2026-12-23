@@ -13,6 +13,7 @@ import { Zones } from './collide.js';
 import { BARROW, barrowAt } from './layout.js';
 import { rng, fbm } from '../core/util.js';
 import { G } from '../game/ctx.js';
+import { under } from './under.js';   /* what is heard inside (Session 3404), on a line of its own */
 
 const P = BARROW, R0 = P.r, RF = P.face, T0 = P.splay;
 const STONE = [0x86827a, 0x8f8a80, 0x7b776f, 0x928c7f, 0x807b72];   /* the slabs and the kerb: a grey granite, lichened */
@@ -44,6 +45,15 @@ export function buildBarrow(scene) {
   /* the floor's level: over the highest land under what is hollow, so that no ground comes up through it */
   let gy = -1e9; for (let lz = DOOR_Z - 0.6; lz <= P.room.z1 + 0.8; lz += 0.5) for (let lx = -P.room.hw - 0.8; lx <= P.room.hw + 0.8; lx += 0.5) gy = Math.max(gy, H(...W(lx, lz)));
   gy += 0.08;
+  /* what is heard in it (world/under.js; Session 3404): a burial chamber, from the door in. The open air is gone a few
+     strides down the passage; on the turf overhead you are in the open */
+  { const c = Math.cos(yaw), sn = Math.sin(yaw);
+    under({ id: P.id, zone: 'vale', kind: 'chamber', size: P.room.z1 - P.room.z0, box: [P.x - R0, P.x + R0, P.z - R0, P.z + R0],
+      at(x, y, z) {
+        const dx = x - P.x, dz = z - P.z, lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+        if (y > gy + P.pass.h + 0.2 || y < gy - 1 || !(inBox(VOID.pass, lx, lz, 0.3) || inBox(VOID.room, lx, lz, 0.3))) return null;
+        return { k: sm(0, 3, lz - DOOR_Z) };
+      } }); }
   const dome = domeOf(gy), D = (lx, lz) => { const y = dome(lx, lz); return y === null ? H(...W(lx, lz)) : y; };
   const lowest = (x0, x1, z0, z1) => { let m = 1e9; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) m = Math.min(m, D(x0 + (x1 - x0) * i / 4, z0 + (z1 - z0) * j / 4)); return m; };
   /* a solid from x0..x1, z0..z1 of the frame, from y0 (over the floor's level; null, from the deep) to `top` under the turf */
