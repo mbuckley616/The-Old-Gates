@@ -191,7 +191,9 @@ async function boot() {
     Input.end();
   };
   const loop = (now) => {
-    const dt = Math.min((now - last) / 1000, 0.05), raw = now - last; last = now;
+    /* never less than nothing (Session 3393): the first frame's time can be from before `last` was read, by as long as the
+       game took to build, and a step of minus three seconds ran the clock back and left the wind's run at nine times full */
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05), raw = now - last; last = now;
     G.ms = G.ms ? G.ms * 0.95 + raw * 0.05 : raw;
     if (!G.manual) {
       G.step(dt);
