@@ -15,6 +15,7 @@ import { buildCave, caveHole, caveChest, caveWet } from './fallscave.js';
 import { buildRocks, woodClear } from './updraft.js';
 import { buildLookout, bare as lookoutBare, swept as lookoutSwept, paint as lookoutPaint, FOES as LOOKOUT_FOES } from './lookout.js';
 import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.js';
+import { giantAt, rideBare, GREAT } from './greatwood.js';   /* where the great trees stand (Session 3426), on a line of its own */
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
 import { buildClimb } from './climb.js';
 import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING } from './droichead.js';
@@ -285,11 +286,21 @@ function forest(x, z) {
   f *= 1 - brookBare(x, z);                                                          // nor in the brook, its gorge or on the ledge
   f *= woodClear(x, z);                                                              // nor through the spur and the crag, or in the first column's ring (world/updraft.js; Session 3395)
   f *= 1 - lookoutBare(x, z);                                                        // nor under the hunters' lookout, whose own trees are built (world/lookout.js; Session 3403)
+  f *= 1 - rideBare(x, z);                                                           // nor on the ride through the great trees (world/greatwood.js; Session 3426)
   f = Math.min(1, Math.max(0, f));
   return join > 0 ? lerp(f, VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h), join) : f;
 }
 
 const ROADS = { main: spline(ROAD, 3) };
+/* how likely a great tree is at a place (Session 3426): the rule is world/greatwood.js's, and what it is asked with is
+   measured here: metres north of the close wood's edge (as `forest` has it), from the road, from An Dearg, and west of
+   where the vale's hills begin to come down into this ground */
+const ROAD_COARSE = spline(ROAD, 12);
+function giants(x, z) {
+  const deep = along(WOOD, x) + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z; if (deep <= 0 || joinAt(x, z) > 0) return 0;
+  const band = JOIN.band + JOIN.wide * smooth(JOIN.reach[1], JOIN.reach[0], Math.abs(z - 360));
+  return giantAt(x, z, deep, distToPath(ROAD_COARSE, x, z)[0], deargAt(x, z).e - deargHalf(x, z, mereAt(x)), HALF - JOIN.same - band - x, DEEPWOOD.packs);
+}
 /* What stands here (Session 3334): nothing of the place itself, which is the places builder's to make from the map.
    One waystone and a chest beside the road where the farmland begins (and, until Session 3402, two wolves down the road) are
    here to show that a region's own buildings, chests and enemies are made, kept and saved (world/regions.js, `raise`;
@@ -527,5 +538,5 @@ export const DEEPWOOD = {
     return w;
   },
   // the scarp's face is wooded, steep as it is
-  flora: { scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), swept: lookoutSwept, town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
+  flora: { great: giants, thin: GREAT.thin, hide: GREAT.hide, hideFar: GREAT.hideFar, bushFar: 450 /* the great trees, and what pays for them (Session 3426) */, scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), swept: lookoutSwept, town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };
