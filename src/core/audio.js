@@ -513,6 +513,37 @@ def('stalker_shriek', 0.5, 0.2, (v, t, p) => {
   tone(v, t + 0.11, { type: 'sawtooth', f: 1760 * p, to: 1180 * p, dur: 0.3, a: 0.01, vol: 0.45, dest: am });
   hiss(v, t, { f: 3400 * j(), q: 1.2, dur: 0.4, a: 0.02, hump: 1, vol: 0.3, dest: am });
 });
+/* the mimic (actors/mimic.js; Session 3411): old wood and a wet hinge creaking, heard faintly from one that is still a
+   chest and loud as its tongue coils; its lid coming down on its teeth; the shriek it wakes with; the tongue let go,
+   a whip's hiss and crack; and the heave of what it has swallowed coming up */
+def('mimic_creak', 0.7, 0.2, (v, t, p) => {
+  const am = trem(v, t, 0.66, 19 * j(), 0.85, filt(v, 'bandpass', 620 * j(), 3));
+  tone(v, t, { type: 'sawtooth', f: 150 * p, to: 215 * p, dur: 0.6, a: 0.12, hump: 1, vol: 0.5, dest: am });
+  hiss(v, t + 0.1, { buf: 'pink', f: 420, q: 1, dur: 0.4, a: 0.1, hump: 1, vol: 0.18 });
+});
+def('mimic_snap', 0.34, 0.14, (v, t, p) => {
+  tone(v, t, { type: 'triangle', f: 210 * p, to: 70 * p, dur: 0.12, a: 0.002, vol: 0.7 });
+  hiss(v, t, { ft: 'lowpass', f: 2600 * j(), q: 0.7, dur: 0.06, a: 0.001, vol: 0.8 });
+  for (let i = 0; i < 4; i++) hiss(v, t + 0.012 + i * 0.011, { ft: 'highpass', f: 3600 * j(), q: 0.8, dur: 0.018, a: 0.001, vol: 0.3 });
+  ring(v, t + 0.01, 1240 * p * j(), [1, 2.3], 0.16, 0.05);
+});
+def('mimic_shriek', 0.9, 0.3, (v, t, p) => {
+  const am = trem(v, t, 0.85, 37 * j(), 0.6, filt(v, 'bandpass', 1500 * j(), 1.3));
+  tone(v, t, { type: 'sawtooth', f: 330 * p, to: 760 * p, dur: 0.22, a: 0.02, vol: 0.5, dest: am });
+  tone(v, t + 0.2, { type: 'sawtooth', f: 760 * p, to: 410 * p, dur: 0.62, a: 0.01, vol: 0.5, dest: am });
+  tone(v, t, { type: 'sawtooth', f: 96 * p, to: 70 * p, dur: 0.8, a: 0.05, hump: 1, vol: 0.4, dest: filt(v, 'lowpass', 500, 1.2) });
+  hiss(v, t, { buf: 'pink', f: 900 * j(), q: 0.9, dur: 0.75, a: 0.05, hump: 1, vol: 0.3 });
+});
+def('mimic_lash', 0.4, 0.15, (v, t, p) => {
+  hiss(v, t, { f: 900 * p, to: 5200 * p, q: 2.2, dur: 0.16, a: 0.08, hump: 1, vol: 0.5 });
+  hiss(v, t + 0.15, { ft: 'highpass', f: 2800 * j(), q: 0.8, dur: 0.03, a: 0.001, vol: 0.9 });
+  tone(v, t + 0.15, { type: 'triangle', f: 320 * p, to: 110 * p, dur: 0.09, a: 0.002, vol: 0.4 });
+});
+def('mimic_spit', 0.5, 0.14, (v, t, p) => {
+  const am = trem(v, t, 0.45, 27 * j(), 0.7, filt(v, 'lowpass', 700, 1.5));
+  tone(v, t, { type: 'sawtooth', f: 78 * p, to: 150 * p, dur: 0.3, a: 0.1, vol: 0.6, dest: am });
+  hiss(v, t + 0.24, { buf: 'pink', f: 1300 * j(), to: 500, q: 1, dur: 0.2, a: 0.01, vol: 0.7 });
+});
 /* the bear (backlog 1.14; actors/bear.js): the boar's chest an octave down. A roar that swells and breaks, the growl
    under a blow gathering, a huff of breath, the jaws clapped shut, and the long breath that goes out of it as it falls */
 def('bear_roar', 1.9, 0.5, (v, t, p) => {
