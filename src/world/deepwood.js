@@ -300,7 +300,7 @@ const ROAD_COARSE = spline(ROAD, 12);
 function giants(x, z) {
   const deep = along(WOOD, x) + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z; if (deep <= 0 || joinAt(x, z) > 0) return 0;
   const band = JOIN.band + JOIN.wide * smooth(JOIN.reach[1], JOIN.reach[0], Math.abs(z - 360));
-  return giantAt(x, z, deep, distToPath(ROAD_COARSE, x, z)[0], deargAt(x, z).e - deargHalf(x, z, mereAt(x)), HALF - JOIN.same - band - x, DEEPWOOD.packs);
+  return giantAt(x, z, deep, distToPath(ROAD_COARSE, x, z)[0], deargAt(x, z).e - deargHalf(x, z, mereAt(x)), HALF - JOIN.same - band - x, DEEPWOOD.packs, DEEPWOOD.foes);
 }
 /* What stands here (Session 3334): nothing of the place itself, which is the places builder's to make from the map.
    One waystone and a chest beside the road where the farmland begins (and, until Session 3402, two wolves down the road) are
