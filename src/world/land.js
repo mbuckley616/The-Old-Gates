@@ -21,6 +21,7 @@
    world/regions.js */
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
 import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, SHRINE, HAMLET, jettyAt } from './layout.js';
+import { farmPaint } from './farmstead.js';
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
 import * as Pass from './pass.js';
@@ -393,6 +394,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   disc(HAMLET.shed.x, HAMLET.shed.z, 9, '#300000', 3);
   { const [fx, fz] = jettyAt(0, 1.5), foot = { x: fx, z: fz }, way = (h) => { const d = { x: h.x - Math.sin(h.yaw) * 4.5, z: h.z - Math.cos(h.yaw) * 4.5 }; return [d, { x: (d.x + fx) / 2, z: (d.z + fz) / 2 }, foot]; };
     for (const h of HOUSES) if (h.at === 'hamlet') { stroke(way(h), 2.2, '#600000', 1.4); stroke(way(h), 1.1, '#800000', 0.8); } }
+  farmPaint({ stroke, disc });   /* the burnt farmstead in the south-west (world/farmstead.js; Session 3382): its floors and its yard, bare */
   /* the barrow (world/barrow.js; Session 3389): no tree or strewn rock through the mound, the way to its door trodden, and
      no grass through the floor of its passage and chamber */
   { const B = BARROW, at = (lx, lz) => { const [x, z] = barrowAt(lx, lz); return { x, z }; }, way = [at(0, -B.face + 1), at(0.3, -B.r - 2), at(-0.8, -B.r - 9)];
