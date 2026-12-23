@@ -18,6 +18,7 @@ import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { RIDE } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 import { Opening, GLASS } from './opening.js';
+import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
 import { aqueductAt } from '../world/aqueduct.js';
 import { FARMSTEAD, farmAt } from '../world/farmstead.js';
@@ -26,7 +27,7 @@ import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
-import { DUEL } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
+import { DUEL, DUELS, duelDay } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
 import { LINE as STONES_LINE } from '../world/stones.js';
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
@@ -127,6 +128,17 @@ export const JUMPS = {
      a new character up. Stepping off the glass, or skipping it, is a new game by the crypt on the jump's own rows */
   opening: { name: 'The opening', what: 'How a new game begins: a floor of clear glass in a black void, the valley far below. First you choose how you look, on your own body. Then four things to take one of, and a voice that asks your name and what you want. Step off the edge and you wake on a slab inside the crypt, to climb out of it: five small rooms, a chest, three of the dead, a door. Hold Tab on the glass to skip both and stand on the hill.', hour: GLASS.hour,
     at: [GLASS.x, GLASS.z + 1.5, 0], setup() {}, open() { Opening.begin(); } },
+  /* the first time Varek speaks with you, as the writers' two drafts have it (docs/story/varek-first-meeting.md; game/feast.js;
+     Session 3431): drafts on a link, in no part of the game. Each sets what you told the voice on the first morning,
+     seven deaths and a gate broken; the panel that follows the talk plays it again as anybody else */
+  'varek-a': { name: 'Varek at the feast, A: a page where you wake', what: 'A draft, not yet the story. Night, a long table under lamps on a terrace over the bay: a plain stand-in for the wedding feast, with eight of the vale’s people eating. You are seated. A small man in dark clothes walks down the air and sits opposite you, and the writers’ draft A plays word for word. You told the voice you wanted breakfast, and you have died seven times. When the talk ends, a panel offers the next time you wake after dying, as often as you like: his page lies where you wake, to read. The same panel plays the meeting again as someone else. Varek’s body is a stand-in until his own is drawn.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-a', { want: 'breakfast', deaths: 7, gates: true }); } },
+  'varek-a2': { name: 'Varek at the feast, A, wanting to go home', what: 'The same draft A at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-a', { want: 'home', deaths: 7, gates: true }); } },
+  'varek-b': { name: 'Varek at the feast, B: he asks to watch', what: 'A draft, not yet the story. The same table at night, and the writers’ draft B word for word: he asks what became of what you wanted, shows you his count of your deaths, and asks leave to stand where you next wake. You told the voice you wanted breakfast, and you have died seven times. When the talk ends, a panel offers the next time you wake after dying, as often as you like: say “Watch, then” and he is standing a little way off; say “Stay away from me” and nobody is there. The same panel plays the meeting again as someone else. Varek’s body is a stand-in until his own is drawn.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'breakfast', deaths: 7, gates: true }); } },
+  'varek-b2': { name: 'Varek at the feast, B, wanting to go home', what: 'The same draft B at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
+    say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'home', deaths: 7, gates: true }); } },
   /* inside the crypt (docs/story/the-crypt.md; the rooms, Session 3275): one jump a room, each at its southern end and
      facing the way up. Nothing lives in them yet, and nothing is taught */
   'crypt-slab': { name: 'Waking in the crypt', what: 'Room 1 of the crypt: your eyes open on the vault, and you stand beside the slab you woke on. Five more slabs round the wall, one open with a pair of boots by it.', zone: 'crypt',
@@ -206,7 +218,7 @@ export const JUMPS = {
      twenty metres off and three short of what it sees, so that it is looked at before it wakes; you stand with the
      ring at your back and look down the nave, so that it hangs against the dark. Armed as the bridge's
      jump-ins arm you, with the limewood shield for the first; the other two are the bow's and the staff's */
-  sentinel: { name: 'The Clearing Light', what: 'The far end of the nave, the dead and their keeper put down, the ring behind you. Twenty metres ahead hangs a thing the gate has made: a light in a cage of ribs, three rings turning round it. Walk at it and it wakes. It keeps its distance and throws slow bolts, writes rings and lines on the floor that burn a second later, blinks away when you close, and sweeps a beam across one who stands still. You have Bram’s sword and a shield. Its name is a draft.', zone: 'gate',
+  sentinel: { name: 'The Clearing Light', what: 'The far end of the nave, the dead and their keeper put down, the ring behind you. Twenty metres ahead hangs a thing the gate has made: a gaunt figure of bone three metres tall, a halo behind its skull, a light in its split ribs and two rings turning round it. Walk at it and it wakes. It keeps its distance and throws slow bolts, writes rings and lines on the floor that burn a second later, blinks away when you close, and sweeps a beam across one who stands still. You have Bram’s sword and a shield. Its name is a draft.', zone: 'gate',
     say: 'Step aside from the bolts, get off the marks on the floor, and run it down when it blinks: it hangs slack where it lands.',
     at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('round_shield'); } },
   /* the mimic (Session 3411; actors/mimic.js): a cellar put up for this jump alone, off to one side of the gate's
@@ -303,9 +315,14 @@ export const JUMPS = {
     at: [GARG_AT.x, GARG_AT.z - 6 + GARG_AT.from, 0], y: GARG_AT.y, setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 60, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('gargoyle'); } },
   /* the duelist (Session 3401; actors/duelist.js): on the west meadow, fifteen metres before it, the first morning. Armed as
      `bridge` arms you; the shield, a bow and a staff are in the pack, to fight it each way */
-  duelist: { name: 'The duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. It is nowhere in the game but here, and its name is a draft.', hour: 8.5,
+  duelist: { name: 'A Duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. Since Session 3423 others like it wait now and then about the vale and the Deepwood (the jump “A Duelist by the road”); this is the first, alone, to learn the fight on.', hour: 8.5,
     say: 'It turns plain blows aside. Parry it, break its guard with a held blow, or strike after its own. A shield, a bow and a staff are in your pack.',
     at: [DUEL.x + DUEL.off, DUEL.z, Math.PI / 2], setup() { blooded(); give('round_shield', 1, true); give('hunting_bow', 1, true); give('arrow', 40, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('duelist'); } },
+  /* a Duelist met in the world (Session 3423): the first clear morning on which the day's roll has one wait south of the
+     west road, from the road, forty metres off. Armed as the jump above arms you */
+  'duelist-road': { name: 'A Duelist by the road', what: 'The west road out of Ashenmoor on a clear morning. Forty metres ahead on the meadow south of it a swordsman stands waiting, sword out. It is one of eight places in the vale and the Deepwood where a Duelist may wait: on about one day in three at each, never two in sight of each other, and nobody on the first day. It lets you walk by; come within twelve metres, or strike it, and it fights as the first one does, though this one has its own build, colours and habits. Beaten, it is gone, and another may come on a later day. It carries gold, a draught and one piece of gear.', hour: 8.5,
+    say: 'A Duelist waits ahead, off the road. Walk past, or go to it. A shield, a bow and a staff are in your pack.',
+    at: facing(DUELS.vale[0].x + 6, DUELS.vale[0].z - 39.5, DUELS.vale[0].x, DUELS.vale[0].z), setup() { blooded(); give('round_shield', 1, true); give('hunting_bow', 1, true); give('arrow', 40, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; S.w.day = duelDay(DUELS.vale[0].id, (d) => findDay('clear', 8.5, d) === d); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,
@@ -441,8 +458,8 @@ export const JUMPS = {
     say: 'Up the steps. Run and jump the first gap. Hold sprint along the long stretch and jump the second at speed. For the third, hold jump to leap, or climb the blocks, jump and hold it to glide.',
     at: facing(...aqueductAt(-5, 21), ...aqueductAt(42, 0)), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* the great jump under a roof (Session 3374; his note of 22 Dec 2026 on the knock): the nave, cleared, its vault 19 m and more over the floor */
-  'leap-roof': { name: 'The great jump, under a roof', what: 'A prototype. The nave of the North Door, cleared, with the great jump. A short hold does not reach the vault. A long one meets it at speed: the knock hurts as a fall at that speed would, and leaves you one of health where a fall would kill.', zone: 'gate',
-    say: 'Hold jump a little and let go: you do not reach the vault. Hold it to the full: the knock hurts.',
+  'leap-roof': { name: 'The great jump, under a roof', what: 'A prototype. The nave of the North Door, cleared, with the great jump. A short hold does not reach the vault. A long one meets it at speed: the knock hurts as a fall at that speed would, and a full one kills as that fall would.', zone: 'gate',
+    say: 'Hold jump a little and let go: you do not reach the vault. Hold it to the full: the knock kills.',
     at: [0, HALL.wardenZ + 27, 0], setup() { leaper(160); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; } },
   /* the magic sprint (Session 3352; his yes of 21 Dec 2026): the vale's west road outside Ashenmoor, facing west down
      it, 900 m of road to the pass; with the great jump and the glide, to try the three together */
