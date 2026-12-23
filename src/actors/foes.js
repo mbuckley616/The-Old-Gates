@@ -463,7 +463,7 @@ export class Foe extends Actor {
     this.off = false; this.lost = null; this.unbalk();
     this.ai = 'fight'; this.cool = this.woke ? 0.4 : this.k.idle === 'kneel' ? 1.5 : 0.7; this.woke = true; this.aiT = 0;
     if (this.k.voice) say(this.k.voice, this.pos, quiet ? 0.5 : 1);
-    if (this.k.mind) this.k.mind.aggro(this, targetOf(this));
+    if (this.k.beast) this.k.beast.aggro(this, targetOf(this));
     if (this.boss) { G.boss = this; G.emit('boss', this); }
     if (!quiet) for (const o of G.foes) if (o !== this && !o.dead && o.zone === this.zone && o.ai !== 'fight' && this.dist(o) < 15 && o.kind === this.kind) o.aggro(true);
   }
@@ -517,7 +517,7 @@ export class Foe extends Actor {
     const st = this.stood;
     if (this.balk > BALK.soon || (this.whiffs && st && Math.hypot(tg.pos.x - st.x, tg.pos.z - st.z) < BALK.stood && this.shut(tg))) { const far = this.reaching(d, tg); if (far) return far; }
     /* a kind with a mind of its own orders its own blows (the bear, actors/bear.js) */
-    if (this.k.mind) return this.k.mind.pick(this, d, tg);
+    if (this.k.beast) return this.k.beast.pick(this, d, tg);
     const R = rng('ai:' + this.id + ':' + this.swingN), reach = d - tg.radius;
     /* heavy or not is a roll on the foe and the blow's count, never two running: the same fight goes the same way */
     const heavy = this.heavies && !this.lastHeavy && rng('heavy:' + this.id + ':' + this.swingN).chance(HEAVY);
@@ -587,7 +587,7 @@ export class Foe extends Actor {
       const alive = this.runMove(dt);
       if (df.loose && !a.fired && a.t >= df.loose) { a.fired = true; this.shoot(tg, df); }
       if (df.quake && !a.quaked && a.t >= df.hit[1]) { a.quaked = true; this.quake(df); }
-      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (df.gapK || 1) * (this.rate > 1 ? 0.7 : 1); this.last = df.of || df; this.mode = 'move'; this.swung(a, tg); if (k.mind) k.mind.after(this, a, tg); }
+      if (!alive) { this.release(); const R = rng('gap:' + this.id + ':' + this.swingN); this.cool = R.range(k.gap[0], k.gap[1]) * (df.gapK || 1) * (this.rate > 1 ? 0.7 : 1); this.last = df.of || df; this.mode = 'move'; this.swung(a, tg); if (k.beast) k.beast.after(this, a, tg); }
     } else if (this.ai === 'idle') {
       const hid = !!(tg && tg.sneak);
       if (this.notice >= SNEAK.look && this.heardAt) this.peer(dt); else this.idle(dt);
@@ -660,7 +660,7 @@ export class Foe extends Actor {
       }
       if (this.boss && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
     }
-    if (k.mind) k.mind.tick(this, dt, tg, d);
+    if (k.beast) k.beast.tick(this, dt, tg, d);
     this.physics(dt); this.tickBody(dt);
     this.pose(dt, tg);
     const act = this.act; if (act && act.def.hit && G.fx) { const s = toHit(act, this.rate); if (s <= TELL && s > -0.04) this.tell(act, dt); }

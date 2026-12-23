@@ -4,7 +4,7 @@
 // look more realistic / threatening"; and of the fights, the same day: "More unique enemies, akin in difficulty and
 // challenge to the Warden ... I'd like more fights with interesting attack patterns and challenging combat."
 // actors/foes.js makes it and runs it as it does every foe; what is the bear's alone is here and reaches that file
-// through its row (`BEAR`) and the four calls of `mind`. It stands on its jump-in only until he has seen it.
+// through its row (`BEAR`) and the four calls of `beast`. It stands on its jump-in only until he has seen it.
 import { G, say } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { Ragdoll, BEAST } from './ragdoll.js';
@@ -375,10 +375,10 @@ const MIND = {
   },
   after(f, a, tg) { const nx = a.def.again; if (nx && f.rate > 1 && tg && !tg.dead && f.ai === 'fight' && f.mode === 'move' && f.token()) f.begin(nx, tg, f.dist(tg)); },
 };
-G.on('blocked', (tgt, att) => { if (att && att.k && att.k.mind === MIND && att.act && att.act.def.pose === 'swipe') att.stopped = 1; });
+G.on('blocked', (tgt, att) => { if (att && att.k && att.k.beast === MIND && att.act && att.act.def.pose === 'swipe') att.stopped = 1; });
 /* Its row (actors/foes.js, `KINDS`). An elite beast: near half the Warden's health and none of its armour, as hard to
    stagger, and no blow that is not heavy stops one of its own (`poise`). It is slow to turn, which is how its back is
    got to, and quicker over the ground than you are at a run. It sees less far than a wolf: it is come upon. It is made
    only where the jump-in `bear` sets its flag, and carries nothing yet. Its name is a plain stand-in */
-export const BEAR = { hp: 220, power: 15, posture: 140, poise: 1, staggerDur: 2.6, radius: 0.95, height: 2.0, nose: 2.1, mass: 5, walk: 1.3, run: 7.4, fight: 2.6, turn: 3.6, sight: 18, leash: 55, keep: 3.4, gap: [1.0, 1.8], moves: [SWIPE, SWIPE2, BITE, SLAM, CHARGE], mind: MIND, tellAt: 'hand', gold: [0, 0], loot: [], idle: 'wander', voice: 'bear_growl', cry: 'bear_huff', dies: 'bear_groan', name: 'Bear' };
+export const BEAR = { hp: 220, power: 15, posture: 140, poise: 1, staggerDur: 2.6, radius: 0.95, height: 2.0, nose: 2.1, mass: 5, walk: 1.3, run: 7.4, fight: 2.6, turn: 3.6, sight: 18, leash: 55, keep: 3.4, gap: [1.0, 1.8], moves: [SWIPE, SWIPE2, BITE, SLAM, CHARGE], beast: MIND, tellAt: 'hand', gold: [0, 0], loot: [], idle: 'wander', voice: 'bear_growl', cry: 'bear_huff', dies: 'bear_groan', name: 'Bear' };
 export const BEAR_MOVES = { SWIPE, SWIPE2, BITE, SLAM, CHARGE, CHARGE_A, CHARGE_B, ROAR, RAGE };
