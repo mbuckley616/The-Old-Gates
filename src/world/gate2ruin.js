@@ -23,7 +23,7 @@ import { flag, setFlag } from '../game/state.js';
    inner radius, front to back; `step`: how far each stands behind the last; `len`: how far back the whole goes into
    its mound. `slit`: the door's half-width and height. `apron`: the footing's half-width, how far it comes out before
    the rings, and the width of its skirt */
-export const RUIN = { x: 458, z: 170, R: 13, rings: [10.4, 8.0, 5.9], step: 3, len: 14, slit: [1.2, 5.2], apron: [15.5, 13, 3.2], clear: 46 };
+export const RUIN = { x: 458, z: 170, R: 13, rings: [10.4, 8.0, 5.9], step: 3, len: 26, slit: [1.2, 5.2], apron: [14.2, 9, 3.2], clear: 46 };
 const PATH = [[402, 392], [412, 356], [427, 318], [440, 280], [449, 246], [455, 214], [458, 190]];
 export const WAY = spline(PATH, 3);
 /* where things stand outside: before the door on coming out, behind the mound on climbing out of the vault, and where
@@ -39,16 +39,17 @@ export function gateClear(x, z) {
   return k;
 }
 
+const FOOT = 10;   /* how far the footing goes back under the rings from the front one's foot: as far as they do, and a little */
 let base = 0;
 function footing() {
   let hi = -1e9; const A = RUIN.apron;
-  for (let x = -A[0]; x <= A[0]; x += 1.5) for (let z = -RUIN.len - 2; z <= A[1]; z += 1.5) hi = Math.max(hi, heightAt(RUIN.x + x, RUIN.z + z));
+  for (let x = -A[0]; x <= A[0]; x += 1.5) for (let z = -FOOT; z <= A[1]; z += 1.5) hi = Math.max(hi, heightAt(RUIN.x + x, RUIN.z + z));
   return +(hi + 0.25).toFixed(2);
 }
 /* the footing's top at a place in its own measure (x east, z south of the front ring's foot): level, and down its skirt */
 const SKIRT = 0.42;
 function footY(lx, lz) {
-  const A = RUIN.apron, out = Math.max(Math.abs(lx) - A[0], lz - A[1], -(RUIN.len + 2) - lz);
+  const A = RUIN.apron, out = Math.max(Math.abs(lx) - A[0], lz - A[1], -FOOT - lz);
   return base - Math.max(0, out) * SKIRT;
 }
 
@@ -63,15 +64,18 @@ function build(g, zone) {
 
   // ---- the footing: slabs, level, and the skirt down to the meadow all round
   {
-    const A = K.apron, x0 = -A[0], x1 = A[0], z0 = -K.len - 2, z1 = A[1], w = A[2];
+    const A = K.apron, x0 = -A[0], x1 = A[0], z0 = -FOOT, z1 = A[1], w = A[2];
     const V = (lx, lz) => [cx + lx, footY(lx, lz), zf + lz];
-    M.ink(0x6e6f66, SURF.slab, 0.1).quad(V(x0, z1), V(x1, z1), V(x1, z0), V(x0, z0));
-    M.ink(0x62635b, SURF.slab, 0.1);
-    M.quad(V(x0 - w, z1 + w), V(x1 + w, z1 + w), V(x1, z1), V(x0, z1), 0.8, 0.8, 1, 1); M.quad(V(x1, z0), V(x1 + w, z0 - w), V(x0 - w, z0 - w), V(x0, z0), 1, 0.8, 0.8, 1);
-    M.quad(V(x0 - w, z0 - w), V(x0 - w, z1 + w), V(x0, z1), V(x0, z0), 0.8, 0.8, 1, 1); M.quad(V(x1, z0), V(x1, z1), V(x1 + w, z1 + w), V(x1 + w, z0 - w), 1, 1, 0.8, 0.8);
+    M.ink(0x5c5e56, SURF.carved, 0.1).quad(V(x0, z1), V(x1, z1), V(x1, z0), V(x0, z0));
+    /* the skirt is a bank of turf, the meadow's own come up to the stone; a kerb of stone where the two meet */
+    const TURF_A = [0.024, 0.062, 0.012], TURF_B = [0.03, 0.072, 0.014], bank = (a, b, c, d) => M.quadRGB(a, b, c, d, TURF_B, TURF_B, TURF_A, TURF_A);
+    M.ink(TURF, SURF.plain, 0.1);
+    bank(V(x0 - w, z1 + w), V(x1 + w, z1 + w), V(x1, z1), V(x0, z1)); bank(V(x1 + w, z0 - w), V(x0 - w, z0 - w), V(x0, z0), V(x1, z0));
+    bank(V(x0 - w, z0 - w), V(x0 - w, z1 + w), V(x0, z1), V(x0, z0)); bank(V(x1 + w, z1 + w), V(x1 + w, z0 - w), V(x1, z0), V(x1, z1));
+    M.ink(0x6b6d64, SURF.carved, 0.1).box(cx, base - 0.02, zf + z1 - 0.2, A[0], 0.06, 0.22, 0, 0.9);
     zone.floor(cx, zf + (z0 + z1) / 2, A[0] + w, (z1 - z0) / 2 + w, 0, (lx, lz) => footY(lx, lz + (z0 + z1) / 2));
     /* the line of script down the middle of it, from the first slab to the door */
-    const U = (lx, lz) => [cx + lx, base + 0.02, zf + lz]; M.ink(0xffa040, SURF.script, 0).quad(U(-0.3, z1 - 1), U(0.3, z1 - 1), U(0.3, -K.step * 3 + 0.2), U(-0.3, -K.step * 3 + 0.2));
+    const U = (lx, lz) => [cx + lx, base + 0.02, zf + lz]; M.ink(0x2e2924, SURF.etched, 0).quad(U(-0.36, z1 - 1), U(0.36, z1 - 1), U(0.36, -K.step * 3 + 0.2), U(-0.36, -K.step * 3 + 0.2));
   }
   const lift = 0.02;
 
@@ -98,19 +102,25 @@ function build(g, zone) {
     for (const i of [16, 20]) { const a = P(ri, i, z0), b = P(ro, i, z0), c = P(ro, i, z1), d = P(ri, i, z1); if (i === 16) M.quad(a, d, c, b, 0.7, 0.5, 0.5, 0.7); else M.quad(a, b, c, d, 0.7, 0.7, 0.5, 0.5); }
     for (let i = 16; i < 20; i++) M.quad(P(ri, i, z1), P(ro, i, z1), P(ro, i + 1, z1), P(ri, i + 1, z1), 0.6, 0.6, 0.6, 0.6);
   }
-  // ---- the mound the rings stand out of: a barrel of stone, turfed over its crown, closed at the back
+  // ---- the mound the rings stand out of: a long barrow of turf, highest at the front ring and going down into the
+  // meadow behind it, with a collar of the ring's own stone at its mouth
   {
-    const zb = zf - K.len, r = K.R;
-    for (let i = 0; i < N; i++) {
-      const top = Math.sin(ang(i + 0.5)), turf = smooth(0.62, 0.8, top), z0 = gone(i) ? zf - K.step : zf;
-      const c = new THREE.Color(STONE).lerp(new THREE.Color(TURF), turf);
-      M.ink(c.getHex(), turf > 0.5 ? SURF.plain : SURF.carved, 0.12);
-      for (let j = 0; j < 4; j++) { const za = z0 + (zb - z0) * j / 4, zc = z0 + (zb - z0) * (j + 1) / 4; M.quad(P(r, i, za), P(r, i, zc), P(r, i + 1, zc), P(r, i + 1, za)); }
-      M.ink(DARKER, SURF.carved, 0.1).tri(P(0, 0, zb), P(r, i + 1, zb), P(r, i, zb), 0.6, 0.7, 0.7);
+    const zb = zf - K.len, J = 13, rAt = (t) => K.R * Math.sqrt(Math.max(0, 1 - t * t)), zAt = (t) => zf + (zb - zf) * t, T = (j) => (j / J) ** 1.25;
+    const PT = (t, i) => { const r = rAt(t); return [cx + Math.cos(ang(i)) * r, base + Math.sin(ang(i)) * r, zAt(t)]; };
+    const tint = (t, i) => { const up = Math.sin(ang(i)), n = 0.5 + 0.5 * Math.sin(i * 2.3 + t * 17), c = new THREE.Color(0x2a401b).lerp(new THREE.Color(0x3d5a26), 0.25 + 0.45 * up + 0.3 * n); return [c.r, c.g, c.b]; };
+    for (let i = 0; i < N; i++) for (let j = 0; j < J; j++) {
+      const t0 = T(j), t1 = T(j + 1);
+      if (j === 0) { if (gone(i)) continue; M.ink(STONE, SURF.carved, 0.1).quad(PT(t0, i), PT(t1, i), PT(t1, i + 1), PT(t0, i + 1)); continue; }   /* the collar */
+      M.ink(TURF, SURF.plain, 0.1).quadRGB(PT(t0, i), PT(t1, i), PT(t1, i + 1), PT(t0, i + 1), tint(t0, i), tint(t1, i), tint(t1, i + 1), tint(t0, i + 1));
     }
-    /* solid: the mound behind the rings, whole; and its top, for whatever comes down on it */
-    const d = inner.length * K.step; zone.box(cx, (zf - d + zb) / 2 - 0.2, r, (K.len - d) / 2 + 0.2, 0, base - 2, base + r);
-    zone.floor(cx, (zf + zb) / 2, r, K.len / 2, 0, (lx) => base + Math.sqrt(Math.max(0, r * r - lx * lx)), true);
+    /* and down into the ground at its feet, where the meadow falls away behind */
+    const down = (p) => [p[0], p[1] - 7, p[2]];
+    for (let j = 1; j < J; j++) { const t0 = T(j), t1 = T(j + 1), c = tint(0.5, 0);
+      M.quadRGB(down(PT(t0, 0)), down(PT(t1, 0)), PT(t1, 0), PT(t0, 0), c, c, c, c); M.quadRGB(PT(t0, N), PT(t1, N), down(PT(t1, N)), down(PT(t0, N)), c, c, c, c); }
+    /* solid: the barrow behind the rings, in slices as wide as it is drawn; and its top, for whatever comes down on it */
+    const d = inner.length * K.step, t0 = d / K.len, n = 9;
+    for (let k = 0; k < n; k++) { const ta = t0 + (1 - t0) * k / n, tc = t0 + (1 - t0) * (k + 1) / n, r = rAt((ta + tc) / 2); zone.box(cx, (zAt(ta) + zAt(tc)) / 2, r, Math.abs(zAt(tc) - zAt(ta)) / 2 + 0.05, 0, base - 2, base + r); }
+    zone.floor(cx, (zf + zb) / 2, K.R, K.len / 2, 0, (lx, lz) => { const r = rAt(Math.min(1, Math.max(0, (K.len / 2 - lz) / K.len))); return Math.abs(lx) < r ? base + Math.sqrt(r * r - lx * lx) : base - 5; }, true);
   }
   // ---- the back of the last ring: the wall, the slit that is the door, and the script either side of it
   {
