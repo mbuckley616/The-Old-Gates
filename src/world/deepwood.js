@@ -20,6 +20,7 @@ import { FallsHint } from './fallshint.js';   /* what gives the cave away (Sessi
 import { buildClimb } from './climb.js';
 import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING } from './droichead.js';
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
+import { buildLair, lairLand, lairBare, FOES as LAIR_FOES } from './lair.js';   /* the troll's lair at the western mountains' foot (Session 3436) */
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
 /* the brook (Session 3341): from a spring on the upland south to the scarp's lip, over it at x = 250, down its gorge and
@@ -76,6 +77,7 @@ function raw(x, z, far) {
   const south = smooth(840, 1100, z + fbm(x * 0.004, 1.9, 2, 235) * 50);
   if (south > 0) h += south * (14 + ridged(x * 0.003, z * 0.003 + 4, 4, 237) * 70);
   h += smooth(-1000, -2200, z) * (40 + ridged(x * 0.0026, z * 0.0026, 4, 239) * 160);
+  h = lairLand(h, x, z);   /* level ground under the troll's lair and before its mouth (world/lair.js; Session 3436) */
   // An Dearg's channel and its valley, cut down to the river's own level (below; Session 3340)
   if (!far) { h = carve(h, x, z); if (Math.abs(x - MERE.rock.x) < 12 && Math.abs(z - MERE.rock.z) < 12) h = Math.max(h, stackAt(x, z, rockLevel())); /* the stack in the broad water (world/mere.js; Session 3386) */ h = brookCarve(h, x, z); }
   if (!far) h = bridgeLand(h, x, z, deargAt);   /* the road brought level to each end of Droichead's bridge (world/droichead.js; Session 3425) */
@@ -283,6 +285,7 @@ function forest(x, z) {
   f *= 1 - Pass.bare(x + ORIGIN[0], z + ORIGIN[1]);
   { const m = mereAt(x), w = m > 0 ? deargHalf(x, z, m) + 1 : DEARG_W.wide * 1.3; f *= smooth(w + 4, w + 11, deargAt(x, z).e); if (m > 0) f *= 1 - smooth(30, 17, Math.hypot(x - MERE.camp.x, z - MERE.camp.z)); }   // nothing grows in An Dearg or on its gravel
   f *= campClear(x, z);                                                              // nor on the lookout, the wallow or the den (world/woodcamps.js; Session 3402)
+  f *= 1 - lairBare(x, z);                                                           // nor through the troll's lair (world/lair.js; Session 3436)
   f *= 1 - brookBare(x, z);                                                          // nor in the brook, its gorge or on the ledge
   f *= woodClear(x, z);                                                              // nor through the spur and the crag, or in the first column's ring (world/updraft.js; Session 3395)
   f *= 1 - lookoutBare(x, z);                                                        // nor under the hunters' lookout, whose own trees are built (world/lookout.js; Session 3403)
@@ -299,7 +302,7 @@ const ROAD_COARSE = spline(ROAD, 12);
 function giants(x, z) {
   const deep = along(WOOD, x) + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z; if (deep <= 0 || joinAt(x, z) > 0) return 0;
   const band = JOIN.band + JOIN.wide * smooth(JOIN.reach[1], JOIN.reach[0], Math.abs(z - 360));
-  return giantAt(x, z, deep, distToPath(ROAD_COARSE, x, z)[0], deargAt(x, z).e - deargHalf(x, z, mereAt(x)), HALF - JOIN.same - band - x, DEEPWOOD.packs);
+  return giantAt(x, z, deep, distToPath(ROAD_COARSE, x, z)[0], deargAt(x, z).e - deargHalf(x, z, mereAt(x)), HALF - JOIN.same - band - x, DEEPWOOD.packs, DEEPWOOD.foes);
 }
 /* What stands here (Session 3334): nothing of the place itself, which is the places builder's to make from the map.
    One waystone and a chest beside the road where the farmland begins (and, until Session 3402, two wolves down the road) are
@@ -327,6 +330,7 @@ function build(g, zone) {
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
   const smokes = [];
   g.add(cascade(smokes));
+  const lair = buildLair(g, zone, boulder, fires, smokes);   // the troll's lair: its cave, its fire and the smoke from its roof (world/lair.js; Session 3436)
   FallsHint.build(g);   /* a dipper through the fall, and the noon sun in the cave's mouth (world/fallshint.js; Session 3404) */
   return { smokes, fires, updraft: up, chests: [...MERE_CHESTS, ...lookout.chests, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, reach: 0 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
@@ -334,6 +338,7 @@ function build(g, zone) {
     /* at the back of the cave behind the fall (Session 3387): a hard one to come to (`reach`, game/loot.js). `up` takes it down from
        the land over the cave, where a chest is stood, to the cave's own floor */
     { id: 'dw-cave', x: cc.x, z: cc.z, yaw: cc.yaw, up: cc.y - zone.groundAt(cc.x, cc.z, 1e9), reach: 2 },
+    lair.chest,   /* the troll's hoard, at the back of its chamber (world/lair.js; Session 3436) */
     up.chest] };   /* the crag's, last: filled after the rest, so it changes none of them (game/loot.js) */
 }
 /* the brook's fall (Session 3341): it leaves the lip at a walking pace and drops free, a sheet and four strands spreading
@@ -452,6 +457,7 @@ function sink(M) {
 }
 /* the two stand-in wolves on the road (Session 3334) are gone: the packs are the real thing (Session 3402) */
 const FOES = [...MERE_FOES, ...LOOKOUT_FOES];
+FOES.push(...LAIR_FOES);   /* the cave troll, in its lair (world/lair.js; Session 3436) */
 /* Its packs that roam (backlog 1.14; Session 3394), as the vale's are (world/layout.js, `PACKS`): twelve, each on a round
    read off the hour. In the close wood north of An Dearg, tier 3, three packs of wolves behind an alpha and one without;
    on the upland between the river and the scarp, wolves west of the broad water, boars in the glades east of the brook

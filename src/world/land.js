@@ -27,6 +27,7 @@ import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
 import * as Pass from './pass.js';
 import { hollowPaint } from './hollow.js';
+import { vcaveHoles } from './valecave.js';   /* the cave behind the falls (Session 3428), on a line of its own */
 
 export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
 
@@ -316,6 +317,7 @@ function buildHeights() {
    x and z its middle, hx and hz its half sizes along the house's own axes, yaw the house's (render/terrain.js) */
 export const HOLES = [CELLAR].map((c) => { const h = HOUSES.find((q) => q.id === c.house), mx = (c.x0 + c.x1) / 2, mz = (c.z0 + c.z1) / 2;
   return { x: h.x + mx * Math.cos(h.yaw) + mz * Math.sin(h.yaw), z: h.z - mx * Math.sin(h.yaw) + mz * Math.cos(h.yaw), hx: (c.x1 - c.x0) / 2 + 0.05, hz: (c.z1 - c.z0) / 2 + 0.05, yaw: h.yaw }; });
+HOLES.push(...vcaveHoles());   /* the mouth of the cave behind the falls, in the cliff's foot (world/valecave.js; Session 3428) */
 export function heightAt(x, z) {
   if (x < -HALF || x > HALF || z < -HALF || z > HALF) return rawHeight(x, z);
   const fx = clamp((x + HALF) / RES, 0, N - 1.0001), fz = clamp((z + HALF) / RES, 0, N - 1.0001);
