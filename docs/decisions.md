@@ -6,6 +6,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A knock on the head at a leap's speed (systems, 2026-12-22, on the control room)
+**Michael:** "It does look right, I would also add / challenge if hitting a ceiling / roof at high speed because of
+the super jump should cause damage, almost like a reverse-fall damage." (17:26 UTC, his note on `looks/3357-head-bump`;
+recorded that day under the places' and systems' notes below.)
+Built in Session 3374 as the fall's own rule turned over: a knock faster than 17 m/s costs 6 of health for each metre a
+second over it. One call is the session's and is asked on its card (`looks/3374-head-knock`, jump `leap-roof`): it
+leaves 1 of health where a fall at that speed would kill.
+
+### Jump attacks: the one off a sprinting jump (systems, 2026-12-23, on the control room)
+His verdict on the card for Session 3370's two blows in the air (`looks/3370-jump-attacks`), *Not right*:
+**Michael:** "Needs to work with sprint jumping as well" (04:40 UTC).
+Read in Session 3373 as: the blow off a sprinting jump did not come across as a jump attack. It did begin (six of six
+by the game's own keys), but it was the sprint blow's thrust thrown at once in flight, so it looked like the ground's
+sprint blow and, pressed early, struck nothing. It is now made as the other is: the weapon held back through the
+flight and brought down as the feet land, the body carried onto its mark at the pace of the run. That reading is the
+session's and not his word; the new card asks him whether it is what he meant.
 ### The opening: no chime as the weapons appear, and longer on black with the waking line (local, 2026-12-23, in chat)
 His notes after playing the rebuilt opening (Session 3368).
 **Michael:** "Remove the chime that plays when the weapons and pedestals appear. Also, there was not enough time to read
