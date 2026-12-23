@@ -1,4 +1,4 @@
-// The hermit's garden (Session 3416; backlog 1.14, "a land worth leaving the road for", and its list's "a herb patch that
+// The hermit's garden (Session 3417; backlog 1.14, "a land worth leaving the road for", and its list's "a herb patch that
 // something guards"): in the glen behind the crypt hill, between the two crags of the southern hills, where nothing
 // stood and the nearest thing to find was over 150 m off. A walled garden someone kept alone, long gone wild: a dry-stone
 // wall about it, a gate gap on the north where the way comes down from the crypt hill and a breach on the west where the

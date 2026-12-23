@@ -22,7 +22,7 @@
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
 import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, SHRINE, HAMLET, jettyAt } from './layout.js';
 import { farmPaint } from './farmstead.js';
-import { hermitPaint } from './hermitage.js';   /* the hermit's garden (Session 3416), on a line of its own */
+import { hermitPaint } from './hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
 import * as Pass from './pass.js';
@@ -428,7 +428,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
        across its back (Session 3322) */
     fill(side(1, DEN.thick + 4), '#300000', 3); fill(side(1, 1.8), '#900000', 0.6);
     stroke([L[0], { x: SITES.den.x + 1, z: SITES.den.z - 12 }, { x: SITES.den.x, z: SITES.den.z - 3 }], 4, '#500000', 2.5); }
-  hermitPaint(g, { X, Z, stroke, disc });   /* the hermit's garden behind the crypt hill (world/hermitage.js; Session 3416): no tree through it, its way trodden, no grass through the cell's floor or the beds */
+  hermitPaint(g, { X, Z, stroke, disc });   /* the hermit's garden behind the crypt hill (world/hermitage.js; Session 3417): no tree through it, its way trodden, no grass through the cell's floor or the beds */
   hollowPaint(g, { X, Z, stroke, disc });   /* the hollow, the boars' cave over the bay (world/hollow.js; Session 3391) */
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
   g.filter = 'none'; g.fillStyle = '#00ff00';

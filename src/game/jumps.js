@@ -20,7 +20,7 @@ import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
 import { aqueductAt } from '../world/aqueduct.js';
 import { FARMSTEAD, farmAt } from '../world/farmstead.js';
-import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden (Session 3416), on a line of its own */
+import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
@@ -259,6 +259,11 @@ export const JUMPS = {
   /* one of the Deepwood's three standing things (Session 3402; world/woodcamps.js): thirty metres south-west of the outlaws' lookout */
   'wood-camp': { name: 'Outlaws on a rock in the Deepwood', what: 'The upland of the Deepwood on a clear morning, east of the road. Thirty metres ahead an archer stands on a rock, two outlaws at its foot by their fire and a lean-to: he sees further than they do, and shoots from up there until you are close. The Deepwood has four times the packs and bands it had, and three places that are kept: this rock, a boars’ wallow by the brook, and a wolves’ den in the north-west wood.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.lookout.x - 21, CAMPS.lookout.z + 21.5, CAMPS.lookout.x, CAMPS.lookout.z), setup() { blooded(); } },
+  /* the other two (Session 3416): south-east of the wallow, and south of the den, whose mouth faces south */
+  'wood-wallow': { name: 'A boars’ wallow in the Deepwood', what: 'The farmland of the Deepwood on a clear morning, by the brook below the scarp falls. Twenty-five metres ahead three boars root in a mud-hole: dark pans of mud with water standing in them, rushes round it, a fallen trunk. They have not seen you. A boar puts its head down and runs straight: go to the side.', hour: 8.1, zone: 'deepwood',
+    at: facing(CAMPS.wallow.x + 18, CAMPS.wallow.z + 17.5, CAMPS.wallow.x, CAMPS.wallow.z), setup() { blooded(); } },
+  'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Thirty metres ahead a bank of piled rock with a black mouth under it, bones on the trodden earth, and three wolves that keep it: two grey and a big dark one, who carries the most. They have not seen you.', hour: 8.1, zone: 'deepwood',
+    at: facing(CAMPS.den.x - 1, CAMPS.den.z + 30, CAMPS.den.x, CAMPS.den.z - 3), setup() { blooded(); } },
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
      morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
      the way up wants neither */
@@ -284,7 +289,7 @@ export const JUMPS = {
   /* the burnt farmstead the outlaws keep (Session 3382; world/farmstead.js): out on the grass south of it, before the gap in its fence, all of it ahead */
   farmstead: { name: 'The burnt farm', what: 'A farm in the open south-west of the vale that burned long ago: a roofless house with one gable and its chimney standing, the black frame of a barn, a well. Outlaws camp in its yard, forty metres ahead: three and one with a bow, round a lit fire. Their chest is hidden behind the barn.', hour: 9.5,
     at: facing(...farmAt(FARMSTEAD.from.x, FARMSTEAD.from.z), FARMSTEAD.x, FARMSTEAD.z), setup() { seasoned(); } },
-  /* the hermit's garden (Session 3416; world/hermitage.js): on the grass north of its gate, where the way comes down from the crypt hill, the garden ahead */
+  /* the hermit's garden (Session 3417; world/hermitage.js): on the grass north of its gate, where the way comes down from the crypt hill, the garden ahead */
   hermit: { name: 'The hermit’s garden', what: 'A new place in the glen behind the crypt hill, between the two crags of the southern hills: a walled garden someone kept alone, long gone wild. A gate gap ahead, a breach in the west wall, four beds of moonwort to pick, a well, bee skeps, and in the far corner a roofless stone cell with a chest against its back wall. Nothing guards it yet.', hour: 10,
     at: facing(...hermitAt(HERMITAGE.from.x, HERMITAGE.from.z), ...hermitAt(HERMITAGE.gateX, 0)), setup() { seasoned(); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this

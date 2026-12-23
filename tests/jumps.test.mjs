@@ -538,7 +538,8 @@ try {
        metres up on the rock and still there five seconds on, nobody roused; the den's and the wallow's stand where they are built */
     G.jump('wood-camp'); G.run(3, 1 / 30); const up = (f) => +(f.pos.y - Land.heightAt(f.pos.x, f.pos.z)).toFixed(1), at = (id) => G.foes.filter((f) => f.id.startsWith('pack:' + id + ':'));
     const look = at('lookout'); out.camp = [!p.steep, look.map((f) => f.type).join(), look.every((f) => f.dist(p) > 26 && f.dist(p) < 34), up(look[0])].join(); G.run(150, 1 / 30); out.camp += ',' + [up(look[0]), look.every((f) => f.ai === 'idle'), look[0].tier].join();
-    out.kept = ['den', 'wallow'].map((id) => { const c = CAMPS[id], F = at(id); return F.map((f) => f.type).join('') + ':' + F[0].tier + ':' + F.every((f) => Math.hypot(f.pos.x - c.x, f.pos.z - c.z) < 4); }).join();
+    /* each has a jump-in of its own (Session 3416): on level ground, the three ahead and unroused five seconds on */
+    out.kept = ['den', 'wallow'].map((id) => { G.jump('wood-' + id); G.run(150, 1 / 30); const c = CAMPS[id], F = at(id); if (p.steep || !F.every((f) => f.ai === 'idle' && f.dist(p) > 18 && f.dist(p) < 36)) return 'jump ' + id + ' ' + F.map((f) => f.ai + Math.round(f.dist(p))).join(); return F.map((f) => f.type).join('') + ':' + F[0].tier + ':' + F.every((f) => Math.hypot(f.pos.x - c.x, f.pos.z - c.z) < 9); }).join();
     G.noDraw = was; out.errs = G.errs.length;
     return out;
   });

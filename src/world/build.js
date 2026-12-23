@@ -11,7 +11,7 @@ import { buildHarbour } from './harbour.js';
 import { buildWreck } from './wreck.js';
 import { buildShrine } from './shrine.js';
 import { buildBarrow } from './barrow.js';
-import { buildHermitage } from './hermitage.js';   /* the hermit's garden in the glen behind the crypt hill (Session 3416) */
+import { buildHermitage } from './hermitage.js';   /* the hermit's garden in the glen behind the crypt hill (Session 3417) */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
 import { buildStones } from './stones.js';
@@ -2068,8 +2068,8 @@ export function buildVale(scene) {
   out.chests.push({ id: 'crypt', x: 10.5, z: 557.5, yaw: -0.6, reach: 0 });
   out.chests.push(...buildCryptClimb(g).chests);   /* the broken walk on the hill's east brow (world/cryptclimb.js; Session 3392) */
   out.chests.push({ id: 'falls', x: SHELF.chest.x, z: SHELF.chest.z, yaw: Math.PI, reach: 1 });   /* on the shelf at the fall's foot (Session 3415; it stood half in the rock at (−128, −425.7)) */
-  out.hermit = buildHermitage(g); out.herbs.push(...out.hermit.herbs);   /* the hermit's garden in the glen behind the crypt hill (world/hermitage.js; Session 3416): its moonwort, and its chest after the stack's, below */
+  out.hermit = buildHermitage(g); out.herbs.push(...out.hermit.herbs);   /* the hermit's garden in the glen behind the crypt hill (world/hermitage.js; Session 3417): its moonwort, and its chest after the stack's, below */
   out.chests.push(out.stack.chest);   /* the sea stack's, after the rest: a chest is filled in this order and no two hold the same (game/loot.js), so a new one goes last and changes none before it */
-  out.chests.push(out.hermit.chest);   /* the hermit's garden's, last of all for the same reason (Session 3416) */
+  out.chests.push(out.hermit.chest);   /* the hermit's garden's, last of all for the same reason (Session 3417) */
   return out;
 }
