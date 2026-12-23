@@ -40,6 +40,7 @@ import { STALKER_AT } from '../actors/stalker.js';
 import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
+import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -57,6 +58,8 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+// in the wolves' den, on the west side of its chamber, looking between the den's chest at the back and the place across from it (Session 3435)
+const WILD_AT = (() => { const h = hauntOf('den').at(); return facing(SITES.den.x - 1.4, SITES.den.z - 34.2, (h.x + SITES.den.x - 0.95) / 2, SITES.den.z - 36.75); })();
 const SEA_AIR = AIR.find((l) => l.id === 'vale-stack');   // the column off the spit (world/updraft.js)
 const STONES_AT = STONES_LINE.start;
 // out from the tall ruin's face k, facing its middle (Session 3354)
@@ -234,6 +237,13 @@ export const JUMPS = {
   mimic: { name: 'Three chests in a cellar', what: 'A vaulted cellar, three iron-bound chests ten metres ahead. Two are chests. One is a mimic, a thing the gate has made in a chest’s shape, and which one changes each time. Look before you open: it breathes, its bands sit a little wrong, it stands a little out of line; or put an arrow in each. Opened, it bites and holds you (roll, or strike it twice, to get free). Then it fights: a long tongue to block, a leap that slams its lid shut to roll away from, a jump that comes down on a ring to step out of, a spit to sidestep, a quick bite up close. Under half its health it grows arms and runs. Killed, it drops better loot than the honest chests. It is nowhere in the game but here, and its name is a plain draft.', zone: 'gate', hour: 8.5,
     say: 'Two of these are chests. Look closely before you open one.',
     at: MIMIC_AT, setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 30, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('mimic'); } },
+  /* a mimic in the world (Session 3435; game/mimics.js): the wolves' den, the pack put down, in a world whose number
+     puts the one mimic there. You stand in the chamber with the den's own chest and the other both before you, about
+     five metres from each, and nothing says which is which. Armed as the cellar's jump arms you, but for a torch in
+     the off hand where its shield was (the shield is in the pack): the den is dark, and neither chest showed without */
+  'mimic-wild': { name: 'Two chests in the wolves’ den', what: 'The wolves’ den, the pack already dead. Two chests in the chamber ahead: one at the back on the left, one against the wall on the right. One is the den’s own chest; the other is a mimic. Nothing marks it. Look before you open: a mimic’s lid lifts a little as it breathes, sits a finger off its box, shows three pale points in the seam and stands a little crooked on its slab; or put an arrow into each. You carry a torch to see by; your shield is in your pack. In a real game only one or two caves and dungeons in the whole world hold a mimic, different ones each new game, and the rest of those spots are empty.', hour: 9, make: { seed: seedWith('den') },
+    say: 'One of these is a chest. Look closely before you open one.',
+    at: WILD_AT, setup() { blooded(); for (const id of ['den:0', 'den:1', 'den:2', 'den:3', 'alpha']) S.w.dead[id] = true; carry('round_shield'); carry('torch'); give('hunting_bow', 1, true); give('arrow', 30, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; } },
   'sentinel-bow': { name: 'The Clearing Light, with a bow', what: 'The same thing at the far end of the nave, with a hunting bow and forty-five arrows in place of the sword. Keep moving as you shoot: it sweeps a beam across one who stands still.', zone: 'gate',
     say: 'Tap attack to snap a shot, hold it to draw and aim. Keep moving: it answers one who stands still.',
     at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('hunting_bow'); give('arrow', 45, true); S.c.skills.bow = [22, 0]; } },
