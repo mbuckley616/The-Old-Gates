@@ -189,17 +189,17 @@ export function denLine() {
    climb), `mirror` winds it the other way, and `yaw` turns it. On a slope the tops are measured from the ground at the
    first stack's foot (`foot`), not the centre's, so the first pull is a pull; each yaw is the one, of those tried, that
    leaves every later stack farthest over the ground beneath it, so none is taken from the grass. [x, z (local: + east, + south), half width, half depth,
-   top over the centre's ground]. Where they stand, how tall and what their chests hold are first guesses */
+   top over the centre's ground]. Where they stand and how tall are first guesses; what their chests hold is the rule’s (game/loot.js) */
 export const TOR_SHAPE = {
   stacks: [[0, -4.4, 1.8, 1.5, 1.7], [3.3, -3.1, 1.6, 1.6, 3.4], [4.2, 0.2, 1.5, 1.8, 5.1], [3.2, 3.4, 1.7, 1.5, 6.8], [-0.2, 4.5, 1.8, 1.5, 8.4]],
   core: [-0.4, 0, 3.1, 3.3, 9.8], step: 1.7,
 };
 export const TORS = [
-  { id: 'tor', x: -10, z: 603, yaw: 0.35, skip: 0, seed: 97, loot: [['tonic', 1], ['draught', 1]], gold: 30 },
-  { id: 'tor-knoll', x: 88, z: 104, yaw: 6.2, skip: 2, mirror: true, foot: true, seed: 211, loot: [['draught', 1]], gold: 18 },
-  { id: 'tor-rise', x: 8, z: -64, yaw: 1.6, skip: 1, foot: true, seed: 307, loot: [['tonic', 1], ['arrows', 1]], gold: 24 },
-  { id: 'tor-east', x: 344, z: 0, yaw: 2.4, skip: 1, foot: true, seed: 401, loot: [['draught', 1]], gold: 20 },
-  { id: 'tor-river', x: -128, z: -272, yaw: 1.8, skip: 2, mirror: true, foot: true, seed: 503, loot: [['tonic', 1]], gold: 15 },
+  { id: 'tor', x: -10, z: 603, yaw: 0.35, skip: 0, seed: 97 },
+  { id: 'tor-knoll', x: 88, z: 104, yaw: 6.2, skip: 2, mirror: true, foot: true, seed: 211 },
+  { id: 'tor-rise', x: 8, z: -64, yaw: 1.6, skip: 1, foot: true, seed: 307 },
+  { id: 'tor-east', x: 344, z: 0, yaw: 2.4, skip: 1, foot: true, seed: 401 },
+  { id: 'tor-river', x: -128, z: -272, yaw: 1.8, skip: 2, mirror: true, foot: true, seed: 503 },
 ];
 /* a tor's stacks and core in its own frame, with `skip` and `mirror` taken; a point of that frame in the world; and the
    foot of its first stack, outside it, with the stack's middle to face */
@@ -221,13 +221,13 @@ export function torFoot(t) {
    span that has fallen out of it (the gap between `e` and `f`), and two pulls (`g`, `h`) onto the stub of the tower,
    whose top looks north over the hill's fall to Ashenmoor. A chest is on it; off its north side is a drop of some
    eight metres toward the road, which a roll takes whole. It stands 30 m and more east of the crypt and behind one who
-   comes out of its door. Where it stands, every height and what the chest holds are first guesses */
+   comes out of its door. Where it stands and every height are first guesses; what the chest holds is the rule’s (game/loot.js) */
 export const CLIMB = {
   id: 'climb', x: 38, z: 578, yaw: -0.2,
   steps: { a: [0, 14, 2.5, 2.0, 0.9], b: [0.2, 10.2, 2.2, 1.8, 3.0], d: [-0.2, 0, 1.8, 1.7, 3.9], e: [0, -3.2, 1.8, 1.5, 5.6], f: [0.1, -8.6, 1.7, 1.7, 5.4], g: [-0.1, -11.8, 1.9, 1.5, 7.1], h: [0, -16.1, 2.7, 2.8, 8.8] },
   /* the fallen column: its axis from one end to the other, [x, z, the height of its top], and its radius */
   column: { from: [0.55, 11.1, 3.9], to: [-0.35, 1.0, 4.8], r: 0.48 },
-  chest: [0.2, -17.4], loot: [['hide_gauntlets', 1], ['draught', 1]], gold: 15,
+  chest: [0.2, -17.4], reach: 2,
   foot: [0, 18.3],   /* where the jump-in stands, facing the first block */
 };
 export function climbWorld(lx, lz, C = CLIMB) { const c = Math.cos(C.yaw), s = Math.sin(C.yaw); return [C.x + lx * c + lz * s, C.z - lx * s + lz * c]; }
@@ -274,8 +274,18 @@ export const TALL = { id: 'tall', x: 716, z: 130, ap: 7, deep: 2.0, top: 88.5, c
    top. By night two Wraiths keep its foot (`haunt`: where, in its frame; `night`: from which hour to which), and by day
    nobody does (world/shrine.js). Its frame is a tor's: + x east, + z south, turned by `yaw`. Every number a first guess */
 export const SHRINE = { id: 'shrine', x: 622, z: -408, yaw: 0.3, rise: 1.75, tiers: [[12, 10.8], [10, 9], [8, 7.2], [6, 5.4]], ring: [4.9, 4.35, 9],
-  loot: [['ash_charm', 1], ['tonic', 1], ['draught', 1]], gold: 36, haunt: [[-5.5, 18], [6, 20.5]], night: [21, 5] };
+  reach: 2, haunt: [[-5.5, 18], [6, 20.5]], night: [21, 5] };
 export function shrineAt(lx, lz) { const c = Math.cos(SHRINE.yaw), s = Math.sin(SHRINE.yaw); return [SHRINE.x + lx * c + lz * s, SHRINE.z - lx * s + lz * c]; }
+/* The barrow (Session 3389; backlog 1.14): an old burial mound on the open shelf over the bay's south shore, `r` to its
+   kerb and `h` high, its door in the side it faces (`yaw`, as a body's: east, to the morning). The doorway's face stands
+   `face` from the middle, at the back of a forecourt that opens `splay` either side of the door's line; behind it a
+   passage (`pass`: half width, height) to one chamber (`room`: half width, from `z0` to `z1` along the door's line,
+   height). Its frame is a tor's: + x east, + z south, turned by `yaw`; the door looks along -z. `dead` and `wraiths` are
+   who keeps it, in that frame with a turn each: the Uncleared in the chamber, and the Wraiths outside from `night`'s
+   first hour to its second (world/barrow.js). Every number a first guess */
+export const BARROW = { id: 'barrow', x: 540, z: 685, yaw: -Math.PI / 2, r: 15, h: 5.4, face: 9.2, splay: Math.PI / 15, pass: { hw: 1.0, h: 2.15 }, room: { hw: 2.7, z0: -1.6, z1: 4.2, h: 3.1 },
+  chest: [0, 2.3], loot: [['kettle_hat', 1], ['ember', 2], ['draught', 1]], gold: 48, dead: [[-1.5, 0.4, 0.25], [1.4, 1.7, -0.3]], wraiths: [[8, -21, 0.4], [-19, -7, 1.2]], night: [21, 5] };
+export function barrowAt(lx, lz) { const c = Math.cos(BARROW.yaw), s = Math.sin(BARROW.yaw); return [BARROW.x + lx * c + lz * s, BARROW.z - lx * s + lz * c]; }
 /* the climb, a piece to each face from the ground to the roof: `k` the face, `kind`, `ys` and `ye` its height at the
    corner it is come onto from and the one it leaves by (over the ground at the middle). S, a flight of five steps; L, a
    landing before a door; P, a ledge a jump and a pull over the last; C, one stone standing out in the middle of a face
