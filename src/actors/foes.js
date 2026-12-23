@@ -437,7 +437,7 @@ export class Foe extends Actor {
       this.rig = buildBoar(R.pick([{}, { fur: 0x4a3a2c, dark: 0x2a2018 }, { fur: 0x463e36, dark: 0x27211c, crest: 0x1c1612 }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.92, 1.04), T);
     } else if (o.kind === 'bear') {
-      this.rig = buildBear(R.pick([{}, { fur: 0x33241a, dark: 0x18110c, tips: 0x5e4630 }, { fur: 0x432c1a, dark: 0x20150d, tips: 0x7c5630 }]));
+      this.rig = buildBear(R.pick([{}, { fur: 0x54392a, dark: 0x271a13, tips: 0x86683f }, { fur: 0x684428, dark: 0x301f14, tips: 0x9c7a48 }]));
       this.anim = new BearAnim(this.rig, this.scale * R.range(0.97, 1.04), T);
     } else if (o.kind === 'stalker') {
       this.rig = buildStalker(); this.anim = new StalkerAnim(this.rig, this.scale, T, this);
