@@ -26,6 +26,7 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
 import { S, flag } from '../game/state.js';
 import { TROPHY } from '../game/loot.js';   /* what each unique creature always leaves (Session 3433), on a line of its own */
 import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
+import { GATE_FOES } from '../world/oldgate.js';
 import { wildRows } from '../world/wild.js';
 import { CRYPT } from '../world/crypt.js';
 import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
@@ -819,6 +820,7 @@ function table() {
   /* two Wraiths in the nave's middle, off the line down it and apart from the Uncleared round them (1.11) */
   [[2.6, -108, 0.3], [-3.2, -137, -0.3]].forEach((q, i) => T.push({ id: 'wraith:' + i, kind: 'wraith', zone: 'gate', x: q[0], z: q[1], y: 0, yaw: Math.PI + q[2] }));
   T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });
+  T.push(...GATE_FOES);   /* the dead and the Wraiths of the rooms off the nave (world/oldgate.js; Session 3446) */
   /* the crypt's three (docs/story/the-crypt.md): half the health and half the harm of the nave's, and each down for good
      (`unique`), so that one who dies there wakes to the rooms they cleared. The first kneels beyond the low wall; the
      other two are let in when it has fallen, and come down the last stair together (game/play.js) */
