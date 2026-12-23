@@ -866,6 +866,34 @@ try {
     draft.vale === 'vale,true,true,200,9.5,30' && draft.stack && draft.left > 30 && draft.chest === 'gilt,81,true' && draft.short > 50 && draft.short < draft.top - 5
     && draft.wood === 'deepwood,true,true,200,9.5,30' && draft.spur && draft.crag && draft.had > 40 && draft.box === 'gilt,126,true' /* its fill is the rule's, and which of the three it comes out as moves as other chests are added */ && draft.brow > 100 && draft.brow < draft.over - 5 && draft.under < 1.6 && draft.errs === 0, JSON.stringify(draft));
 
+  /* the old road over the bay (Session 3421; world/oldroad.js; his A of 23 Dec 2026): from the stump a full great jump
+     lands on the road and cannot pass the slabs; the slabs fall by the stones' rule, so the wind's run crosses them and a
+     plain sprint ends in the bay, unhurt and swimming; the milestone gives the glide to one who has the other two and
+     to nobody else; and the slabs come back */
+  const road = await page.evaluate(async () => {
+    const O = await import('./src/world/oldroad.js'), p = G.player, I = G.Input, dt = 1 / 60, was = G.noDraw, out = {}; G.noDraw = true;
+    const B = G.builtOf.vale.oldroad, A = O.ROAD, yaw = O.ROAD_YAW, face = () => { G.cam.yaw = p.yaw = yaw; };
+    const along = () => { const dx = p.pos.x - A.x, dz = p.pos.z - A.z; return -(dx * Math.sin(yaw) + dz * Math.cos(yaw)); };
+    const up = () => { for (const a of ['forward', 'sprint', 'jump']) I.sim(a, false); };
+    G.jump('old-road'); G.run(45, 1 / 30); out.shore = [G.zone, p.grounded && !p.steep && p.wet < 0.05, !!(G.S.c.swift && G.S.c.leap && G.S.c.glide)].join();
+    /* to the foot of the steps (the jump-in stands to one side of them, to see the road), up them, and the leap, thrown
+       forward from the first */
+    G.go(...O.roadAt(-18, 0), yaw); G.run(20, dt); face(); I.sim('forward', true); for (let i = 0; i < 900 && along() < -0.5; i++) { face(); G.run(1, dt); } I.sim('forward', false); G.run(20, dt); out.stump = +p.pos.y.toFixed(1);
+    p.mp = p.mpMax; I.sim('jump', true); G.run(104, dt); I.sim('forward', true); G.run(6, dt); I.sim('jump', false);
+    for (let i = 0; i < 900; i++) { face(); G.run(1, dt); if (p.grounded && i > 30 || p.wet > 0.5) break; } up(); out.leap = [Math.round(p.pos.y), along() > A.land[0] && along() < A.field[0] - 20, p.hp === p.hpMax].join();
+    /* across the slabs, with the wind and without it */
+    const cross = (wind) => { G.jump('old-road-top'); G.run(45, 1 / 30); B.run.reset(); G.S.c.swift = wind; p.canSwift = wind; p.mp = p.mpMax; I.sim('forward', true); I.sim('sprint', true); let n = 0; for (; n < 1500; n++) { face(); G.run(1, dt); if (along() > A.field[0] + 4 && p.grounded || p.wet > 0.5 || p.dead) break; } up(); return [Math.round(p.pos.y), p.wet > 0.5, p.dead, p.hp === p.hpMax].join(); };
+    out.top = (G.jump('old-road-top'), G.run(45, 1 / 30), [p.grounded && !p.steep, Math.round(p.pos.y), !G.S.c.glide].join());
+    out.plain = cross(false); out.wind = cross(true); out.fell = B.run.piers.filter((q) => B.run.topAt(q.i, G.t + 6) < 1).length;
+    /* the milestone, cold and then warm */
+    G.S.c.leap = false; O.touch(B.stone); const cold = !G.S.c.glide; G.S.c.leap = true; O.touch(B.stone); out.stone = [cold, G.S.c.glide === true, p.canGlide].join();
+    for (let i = 0; i < 40 && B.run.cycle; i++) G.run(60, dt); out.back = B.run.piers.every((q) => B.run.topAt(q.i, G.t) === A.top) && !B.run.cycle;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the old road: a great jump from the stump lands on it short of the pasture, the wind’s run crosses the falling slabs and a plain sprint ends in the bay unhurt, the milestone gives the glide only to one with the other two, and the slabs come back',
+    road.shore === 'vale,true,true' && road.stump > 4 && road.leap === '58,true,true' && road.top === 'true,58,true' && road.plain === '-1,true,false,true' && road.wind === '58,false,false,true'
+    && road.fell === 13 && road.stone === 'true,true,true' && road.back && road.errs === 0, JSON.stringify(road));
+
   /* the blows made in the air (Session 3370; his note of 21 Dec 2026: "jumping + attack as well as sprint jumping +
      attack should be separate animations/attacks"): off a jump the weapon is held up and comes down as the feet do; off
      a sprinting jump the blow is thrown in flight; one a jump; a bow shoots in the air as it did */
