@@ -18,6 +18,7 @@ import { S, flag } from '../game/state.js';
 import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
 import { CRYPT } from '../world/crypt.js';
 import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
+import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
 import { U } from '../render/shared.js';
 
@@ -831,6 +832,8 @@ function table() {
   if (flag('torn')) [[150, -118], [124, -206], [94, -296], [70, -350]].forEach((q, i) => T.push({ id: 'torn:' + i, kind: 'dead', x: q[0], z: q[1] }));
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
+  /* the outlaws who keep the burnt farmstead in the south-west (1.14; Session 3382; world/farmstead.js) */
+  T.push(...farmFoes());
   T.push(...packRows('vale'));
   /* two boars by the broken aqueduct's fallen pier (world/aqueduct.js; Session 3384), after the packs so that everyone
      who was here before them keeps their order */
