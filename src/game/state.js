@@ -64,6 +64,20 @@ export const ITEMS = {
      "Meat every time, a tusk one time in two"; no hide) */
   boar_meat: { name: 'Boar Meat', type: 'food', heal: 26, value: 6, desc: 'Dark, and more fat on it than a deer carries. It wants a long fire.' },
   boar_tusk: { name: 'Boar Tusk', type: 'misc', value: 15, desc: 'Yellow, curved, and as long as your hand. It kept its own edge.' },
+  /* What each unique creature leaves, every time (Michael, 23 Dec 2026: "Ideally each unique creature has a specific drop
+     that it offers 100% of the time as well, that has value but also may have a purpose, for alchemy, crafting, etc.";
+     Session 3433). `TROPHY` in game/loot.js says whose each is. `use` is what it will be for, and the one word what it
+     would bring to it (a reagent's property, a material's kind): read by nothing yet, for backlog 2.6 and 1.13 to
+     take up. `trophy` keeps one lying where it fell for good. Names, lines, worths and uses are drafts, all of them */
+  keeper_coal: { name: 'The Keeper’s Coal', type: 'misc', value: 300, rare: 3, trophy: true, use: { crafting: 'charge', alchemy: 'fire' }, desc: 'It burned behind the keeper’s ribs, and it has not gone out. An ember is a spark beside it.' },
+  troll_shard: { name: 'Troll’s Back-shard', type: 'misc', value: 320, rare: 3, trophy: true, use: { crafting: 'whetstone', alchemy: 'mending' }, desc: 'A blade of grey stone that grew down its back, with the moss still on it. The moss is still growing.' },
+  warm_cinder: { name: 'Unquenched Cinder', type: 'misc', value: 180, rare: 2, trophy: true, use: { alchemy: 'heat', crafting: 'fire' }, desc: 'Black stone from between its ribs. It is warm in the hand, and stays so in the rain.' },
+  light_seed: { name: 'Seed of Clear Light', type: 'misc', value: 160, rare: 2, trophy: true, use: { crafting: 'light', alchemy: 'clarity' }, desc: 'What hung in the cage of ribs. It weighs nothing, and nothing near it throws a shadow.' },
+  stone_heart: { name: 'Stone Heart', type: 'misc', value: 120, rare: 2, trophy: true, use: { crafting: 'stone', alchemy: 'weight' }, desc: 'A fist of grey stone with a pale seam through it. Held to the ear, it is not quite still.' },
+  bear_pelt: { name: 'Bear Pelt', type: 'misc', value: 80, rare: 2, trophy: true, use: { crafting: 'fur' }, desc: 'Black, heavy, and wide enough to sleep under. The claws came away with it.' },
+  duelist_clasp: { name: 'Duelist’s Clasp', type: 'misc', value: 80, rare: 2, trophy: true, use: { crafting: 'silver' }, desc: 'Silver, off the red cloak: a small blade laid across a ring. It is worn smooth where a thumb has rubbed it.' },
+  mimic_tooth: { name: 'Mimic’s Tooth', type: 'misc', value: 60, rare: 2, trophy: true, use: { crafting: 'bone', alchemy: 'hunger' }, desc: 'Pale, hooked, and longer than a wolf’s. It grew out of oak.' },
+  stalker_quills: { name: 'Stalker Quills', type: 'misc', value: 50, rare: 2, trophy: true, use: { crafting: 'needle', alchemy: 'sting' }, desc: 'Banded dark and pale, as long as your forearm, and hollow. They stood up when it meant to leap.' },
   strongbox: { name: 'Corwin’s Strongbox', type: 'quest', value: 0, desc: 'Locked, heavy, and not yours. It does not rattle like coin.' },
   rubbing: { name: 'Charcoal Rubbing', type: 'quest', value: 0, desc: 'Edna’s, thirty years old: a ring of marks that are not letters and are certainly writing.' },
   edna_account: { name: 'Edna’s Account', type: 'quest', value: 0, desc: 'Four close-written pages and the rubbing folded inside, for a man named Aldwyn in Ironhaven.' },
@@ -177,6 +191,9 @@ export const flag = (k) => S.w.flags[k];
 /* who walks beside you is changed by name too: an id of actors/ally.js, or nothing for alone */
 export function setBeside(id) { const next = id || null; if (S.c.beside === next) return false; S.c.beside = next; G.emit('beside', next); return true; }
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
+/* one of the three powers, learnt: 'swift', 'leap' or 'glide' (kept on the character as `S.c.<power>`; Session 3421, the
+   old road's milestone, the first stone that teaches) */
+export function learn(k) { if (k !== 'swift' && k !== 'leap' && k !== 'glide' || S.c[k]) return false; S.c[k] = true; recalc(); G.emit('learnt', k); G.emit('save'); return true; }
 export const skill = (k) => S.c.skills[k][0];
 export const perk = (k, at) => S.c.skills[k][0] >= at;
 // the skill the hand is using: the weapon's, or Hand-to-hand with none

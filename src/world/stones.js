@@ -62,14 +62,16 @@ function stack(M, R, hx, hz, top, foot, loose, cap = [0.45, 0.65], spread = 0.03
 const moss = (M, R, hx, hz, top, n) => { for (let i = 0; i < n; i++) M.ink(R.pick([0x7f8266, 0x858568, 0x777c5e, 0x8c8a72]), SURF.plaster, 0.2).box(R.range(-hx, hx) * 0.75, top + 0.006, R.range(-hz, hz) * 0.75, R.range(0.06, 0.2), 0.008, R.range(0.05, 0.16), R.range(-1.5, 1.5)); };
 
 export class Stones {
-  constructor(mesh, piers) {
-    this.mesh = mesh; this.piers = piers; this.cycle = null; this.was = piers.map((p) => p.top);
+  /* `rule`: the numbers a line keeps (STONES' own, or another line's: the old road's slabs, world/oldroad.js, which
+     fall to the sea from the air by this same rule; Session 3421) */
+  constructor(mesh, piers, rule = STONES) {
+    this.mesh = mesh; this.piers = piers; this.rule = rule; this.cycle = null; this.was = piers.map((p) => p.top);
     this.pos = mesh.geometry.attributes.position; this.base = Float32Array.from(this.pos.array);
     for (const p of piers) p.floor.y = () => this.topAt(p.i, G.t);
   }
   /* a pier's top at a time of the clock: where it stands, or as far down as the round in hand has taken it */
   topAt(i, t) {
-    const p = this.piers[i], c = this.cycle, S = STONES; if (!c) return p.top;
+    const p = this.piers[i], c = this.cycle, S = this.rule; if (!c) return p.top;
     const dip = i === c.from ? S.dip * (1 - Math.exp(-(t - c.t0) * 9)) : 0, drop = p.top - p.water + S.under;
     if (t < c.down[i]) return p.top - dip;
     if (t < c.up[i]) { const k = Math.min(1, (t - c.down[i]) / S.sink); return p.top - dip - (drop - dip) * k * k; }
@@ -82,7 +84,7 @@ export class Stones {
     return -1;
   }
   begin(from, t) {
-    const S = STONES, P = this.piers, far = Math.max(P[from].s, P[P.length - 1].s - P[from].s);
+    const S = this.rule, P = this.piers, far = Math.max(P[from].s, P[P.length - 1].s - P[from].s);
     const down = P.map((p) => t + S.lead + Math.abs(p.s - P[from].s) / S.wave), allDown = t + S.lead + far / S.wave + S.sink;
     this.cycle = { t0: t, from, down, up: down.map((d) => allDown + S.hold + (d - down[from]) * 0.5), said: P.map(() => 0) };
     say('land', G.player.pos, 0.45);
@@ -91,14 +93,14 @@ export class Stones {
   reset() { this.cycle = null; this.draw(G.t); }
   /* each frame: `t` the clock, `b` the player. A round begins when a stone is trodden with all of them up */
   update(t, b, fx) {
-    const S = STONES, P = this.piers; let c = this.cycle;
+    const S = this.rule, P = this.piers; let c = this.cycle;
     if (!c && b && !b.dead && b.zone === 'vale') { const i = this.under(b); if (i >= 0) { this.begin(i, t); c = this.cycle; } }
     if (!c) return;
     let end = 0;
     for (const p of P) {
       const i = p.i;
       /* a stone does not come up under one who is in the water over it: it waits until they have swum off */
-      if (b && t > c.down[i] && t < c.up[i] + S.rise * 0.45 && b.pos.y < p.water - 0.5 && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) < 2.4) c.up[i] = t + 1.2;
+      if (b && t > c.down[i] && t < c.up[i] + S.rise * 0.45 && b.pos.y < p.water - 0.5 && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) < (p.r || 2.4)) c.up[i] = t + 1.2;
       end = Math.max(end, c.up[i] + S.rise);
       /* heard and seen going down and coming up: the look only */
       if (c.said[i] < 1 && t >= c.down[i] + S.sink * 0.6) { c.said[i] = 1; say('step_water', p.at, 0.9); if (fx) { fx.wy = p.water; fx.ripple(p.x, p.z, 2.6, 22); spray(fx, p, 26); } }
@@ -115,7 +117,7 @@ export class Stones {
     for (const p of this.piers) {
       const y = this.topAt(p.i, t); if (y === this.was[p.i]) continue;
       const d = y - p.top; for (let v = p.v0; v < p.v1; v++) a[v * 3 + 1] = this.base[v * 3 + 1] + d;
-      p.solid.y1 = y - 0.02; this.was[p.i] = y; any = true;
+      p.solid.y1 = y - 0.02; if (p.thick) p.solid.y0 = y - p.thick; /* (a slab with air under it: its underside goes with it) */ this.was[p.i] = y; any = true;
     }
     if (any) this.pos.needsUpdate = true;
   }

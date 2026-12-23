@@ -24,6 +24,7 @@ import { underAt } from '../world/under.js';   /* places under rock, for the ear
 import { KINDS, buildChest } from '../world/chests.js';
 import { fillChest } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
+import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road's milestone (Session 3421) */
 import { clamp, damp, lerp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -47,7 +48,7 @@ export function placesHeard(x, z) {
 }
 /* the crypt's own light at the slab and at the door: how much there is of it all round, and from overhead */
 const CRYPT_LIGHT = { amb: [0.6, 1.0], key: [0.3, 0.9] };
-const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
+export const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
 const NO_NAMES = [];   /* a region with no places named yet; one with some lists them as the vale's are, in its definition's `names` (Session 3342) */
 const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [FARMSTEAD.x, FARMSTEAD.z, FARMSTEAD.r, FARMSTEAD.name], [-140, -430, 40, 'The Falls']];
 
@@ -98,9 +99,12 @@ function syncProps() {
    `lock`, or its id in `LOCKS`, which is where a lock is hung on a chest another file builds. It is offered as "Pick
    the lock" (his word, 16 Dec 2026) and opened on the lock's own page with the Lockpicks in the pack, each one that
    snaps there gone from it; with none the page shows none and the lock does not turn. A lock once opened stays open:
-   the world's flag `picked:chest:<id>`. Nothing in an ordinary game is locked until he has said which chests are (his
-   card of 16 Dec left that to candidates put to him): the jump `locked` hangs one on the loft's chest for itself */
-export const LOCKS = {};
+   the world's flag `picked:chest:<id>`. The first locked are the outlaws' (Session 3432; his A on #2848, 23 Dec 2026:
+   "The outlaws' chests"): the old watchtower's own (the one that is not Corwin's, which a quest wants and stays
+   open), the burnt farm's, and the camp's over the Deepwood's broad water, each at the lock of its place's danger
+   tier. Outlaws carry Lockpicks, so the fight for one pays for it. A lock counts as a step of reach in what a chest
+   holds (game/loot.js). The jump `locked` hangs one on the chest with Corwin's box for itself */
+export const LOCKS = { loft: 2, farmstead: 1, 'dw-mere-camp': 2 };
 export const lockOf = (d) => (S.w.flags['picked:chest:' + d.id] ? 0 : d.lock || LOCKS[d.id] || 0);
 function pickLock(c) {
   if (!G.Panels) return;
@@ -122,7 +126,7 @@ function scan() {
   let best = null, bd = 1e9; const fight = fighting();
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; } };
   if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
-  for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter')) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
+  for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter') || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
      alone, so one on the roof of the outlaws' store was offered the chest on the loft overhead */
   for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: lockOf(c.def) ? 'Pick the lock' : c.def.small ? 'Open the box' : 'Open the chest' });
@@ -136,7 +140,8 @@ function use(it) {
   } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give('moonwort'); }
   else {
     const s = it.s;
-    if (s.act === 'well') { p.hp = Math.min(p.hpMax, p.hp + 20); p.stam = p.stamMax; say('potion', p.pos); G.fx.heal(p); G.emit('note', 'The water is cold, and tastes of stone.'); }
+    if (s.act === 'milestone') touchMilestone(s);   /* the glide's stone on the old road (world/oldroad.js) */
+    else if (s.act === 'well') { p.hp = Math.min(p.hpMax, p.hp + 20); p.stam = p.stamMax; say('potion', p.pos); G.fx.heal(p); G.emit('note', 'The water is cold, and tastes of stone.'); }
     else if (s.act === 'board') startTalk('board', null, _a.set(s.x, p.pos.y + 1.4, s.z).clone());
     else if (s.act === 'rest') { if (s.need === 'camp_ok' && !S.c.met.captain) { G.emit('note', 'This is the Crown’s fire. Speak to the captain first.'); say('deny'); } else rest(s.arg); }
     else if (s.act === 'enter') enterZone('gate');
@@ -160,7 +165,7 @@ export function startTalk(id, npc, at) {
 }
 
 // ---- the door, and the two grounds either side of it
-function place(p, x, z, yaw) {
+export function place(p, x, z, yaw) {
   p.pos.set(x, Zones[p.zone].groundAt(x, z, 1e9), z); p.vel.set(0, 0, 0); p.yaw = yaw; p.anim.started = false; p.grounded = true; if (!p.dead) p.mode = 'move'; p.act = null; p.target = null;
   G.cam.yaw = yaw; G.cam.pitch = 0.16; G.cam.init = false; G.cam.cut = null;
 }
@@ -311,6 +316,7 @@ function apply() {
   const p = G.player; Shots.clear();
   /* a telling that begins while the glass still hangs (game/opening.js) takes it down first */
   if (G.opening) G.opening.stop();
+  if (G.feast) G.feast.stop();   /* and the stage of a draft's jump-in (game/feast.js) */
   p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = Zones[S.w.zone] ? S.w.zone : 'vale';
   recalc(true);
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;

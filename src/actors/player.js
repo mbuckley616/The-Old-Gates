@@ -185,11 +185,12 @@ export class Player extends Actor {
   /* And at a leap's speed it hurts (Session 3374; his note of 22 Dec 2026: "hitting a ceiling / roof at high speed because of
      the super jump should cause damage, almost like a reverse-fall damage"). It is the fall's own rule turned over: a
      knock faster than FALL_FREE costs FALL_HURT of health for each metre a second over it, so a plain jump's never does
-     and a leap's does from about seven metres' worth of gathering. Unlike a fall it does not kill: it leaves
-     `HEAD.least` of health. Whether it should is put to him with this first build */
+     and a leap's does from about seven metres' worth of gathering. And like a fall it can kill (Session 3432; his answer of
+     23 Dec 2026: "Yes, it should be able to kill you. You can land softly on your feet, that doesn't mean your head is
+     immune to blunt force trauma." As first built it left one of health) */
   onBump(sp) {
     if (sp > HEAD.thud) { say('land', this.pos, clamp(sp / 20, 0.3, 1)); G.cam.shake(clamp(sp / 60, 0.08, 0.4)); }
-    if (sp > FALL_FREE && !this.dead && this.hp > HEAD.least) { this.hp = Math.max(HEAD.least, this.hp - (sp - FALL_FREE) * FALL_HURT); G.cam.shake(0.5); G.emit('playerHurt'); say('hurt', this.pos); }
+    if (sp > FALL_FREE && !this.dead) { this.hp -= (sp - FALL_FREE) * FALL_HURT; G.cam.shake(0.5); G.emit('playerHurt'); if (this.hp <= 0) this.onDie(this, 0, 0); else say('hurt', this.pos); }
     G.emit('bumped', this, sp);
   }
   onLand(sp) {
@@ -489,7 +490,7 @@ export class Player extends Actor {
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
     const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;
     if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
-    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : null; s.reach = man ? this.man.y - this.pos.y : 0; s.sneak = this.sneak && this.mode !== 'mantle';
+    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : this.pose || null /* `pose`: hands asked for by a scene (game/feast.js, Session 3431) */; s.reach = man ? this.man.y - this.pos.y : 0; s.sneak = this.sneak && this.mode !== 'mantle';
     /* the great jump's body (LEAP; how it looks is actors/anim.js's): how full a charge being gathered is, and how great a leap under way */
     s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded && !this.stilled ? Math.max(this.leapK, 0.05) : 0;
     /* and the wind's run's (SWIFT): how much of it is under the feet */
