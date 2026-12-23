@@ -17,6 +17,7 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
 import { S, flag } from '../game/state.js';
 import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
 import { CRYPT } from '../world/crypt.js';
+import { shrineFoes } from '../world/shrine.js';
 import { U } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {};
@@ -457,14 +458,14 @@ export class Foe extends Actor {
     super({ ...k, ...o, team: o.team || 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
     /* how far its head stands out before its middle, in metres at its own scale: a blow through the head counts (combat.js, `sweep`) */
     this.nose = k.nose || 0;
-    this.k = k; this.type = o.kind; this.name = k.name; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.tier = tierAt(o.zone || 'vale', o.x, o.z);
+    this.k = k; this.type = o.kind; this.name = o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.tier = tierAt(o.zone || 'vale', o.x, o.z);
     this.sight = k.sight; this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
     this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
     /* its turns: when it first looks up, which way it circles and for how long, where it wanders. One stream a foe and a
        day, so the same fight begun the same way goes the same way (the measuring run repeats, and a host could send it) */
     const T = this.turns = rng('turn:' + o.id + ':' + S.w.day);
     this.ai = 'idle'; this.aiT = T() * 3; this.cool = 0; this.strafe = T() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false; this.balk = 0; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; this.lost = null; this.off = false;
-    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!(k.unique || o.unique); this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
+    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!((k.unique && !o.route) || o.unique); /* one of a pack is back when its pack is */ this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     /* one of a pack that roams (world/layout.js, `PACKS`): its home is its place in the pack, wherever the hour has the pack */
     this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.pace = 0;
@@ -830,6 +831,9 @@ function table() {
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   T.push(...packRows('vale'));
+  /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
+     night, and are gone by day (world/shrine.js; Session 3381) */
+  T.push(...shrineFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   return T;
 }
 // everyone back at their posts; or, with `add`, only those the world has newly let in

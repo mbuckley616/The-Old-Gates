@@ -325,7 +325,9 @@ try {
     out.woke = [!!G.opening, c.name, c.laid, c.want + ' ' + Object.values(c.look).join('/') + ' ' + spec(), c.equip.weapon, c.majors.includes('bow'), (c.inv.find((q) => q[0] === 'arrow') || [])[1], G.zone + ' ' + c.gold + ' ' + c.inv.some((q) => q[0] === 'bread'), p.grounded, !p.dead, G.sky.dome.visible, G.Zones.vale.floors.length === floors, document.querySelector('.intro').classList.contains('on')].join();
     /* one line, the bow's, with nothing asking for a key; and it goes by itself (4 s after it has arrived) */
     const I = document.querySelector('.intro'); out.line = [...I.querySelectorAll('p')].map((x) => x.textContent).join('|') + (I.querySelector('small') ? ' key' : '');
-    G.run(100, 1 / 30); out.held = G.control; G.run(120, 1 / 30); out.eyes = [G.control, G.cinematic].join(); G.run(340, 1 / 30); out.gone = G.control && G.hud.root.style.opacity === '1' && !p.hidden;
+    /* (it stands on black for seven seconds once it has arrived, Session 3372: a key held from the step off the glass, or one you walk with, does not take it down; then the eyes open) */
+    G.run(100, 1 / 30); out.held = G.control; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', repeat: true, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true })); press('KeyD'); G.run(120, 1 / 30); out.stood = I.classList.contains('on') && !I.classList.contains('out') && G.post.final.uniforms.uFade.value === 1;
+    G.run(80, 1 / 30); out.eyes = [G.control, G.cinematic, I.classList.contains('out'), G.post.final.uniforms.uFade.value < 1].join(); G.run(340, 1 / 30); out.gone = G.control && G.hud.root.style.opacity === '1' && !p.hidden;
     /* dying in the game the glass began is the game's dying: you wake by the slab, and the glass does not come again */
     p.pos.set(0, 3, -33); p.hp = 1; p.onDie(null, 0, 0); G.run(150, 1 / 30); const b = document.querySelector('.pn-death .pn-link'); if (b) b.click(); G.run(120, 1 / 30);
     out.died = [G.zone, !!G.opening, p.dead, Math.hypot(p.pos.x - 1.15, p.pos.z - 0.2) < 1].join();
@@ -337,7 +339,7 @@ try {
   t.check('the opening: a look is chosen on your own body and kept, the glass and its rim hold you, a name is asked first and said back, the four come out of the glass when he asks, a thing is looked at over its stand, which a body cannot stand in, and left or taken, the rest thinning away, a want is written and answered, and stepping off is a new game made of them that wakes inside the crypt on one line that goes by itself; dying there wakes you by the slab; and skipping the glass skips the crypt',
     op.look === 'look,false,true,true,true false false {"skin":"tan","hair":"tail","tint":"grey","beard":"full","build":"broad"} 13081206,short,2759700,,, 11566938,tail,8749952,8749952,true,1.12 turned 0,0,false,false,2'
     && op.glass === 'hello,true,true,,0,false' && op.rim && op.stand === 0.76 && op.seen === 'inspect,false,true,true,The bow, inspect,false,true,true,The staff, glass,true,false,false,The staff, true' && op.took === 'picked worn_bow sword,staff,wand false []' && op.asked === 'name [] Maren… glass [sword,bow,staff,wand] want That may be a first go' && op.woke === 'false,Maren,bow,breakfast tan/tail/grey/full/broad 11566938,tail,8749952,8749952,true,1.12,worn_bow,true,20,crypt 0 false,true,true,false,true,true'
-    && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.eyes === 'false,true' && op.gone === true
+    && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.stood === true && op.eyes === 'false,true,true,true' && op.gone === true
     && op.died === 'crypt,false,false,true' && op.skipped === 'vale bald fair bald false,true,12,bread2+leather_cap1,true', JSON.stringify(op));
 
   /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
@@ -379,7 +381,7 @@ try {
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
-    && cr.kinds === 'crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,ledge:bound,loft:bound,nave:gilt,ruin:reliquary,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
+    && cr.kinds === 'crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,jetty:plain,ledge:bound,loft:bound,mast:plain,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:gilt,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain,wreck-top:gilt,wreck:bound', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
@@ -414,6 +416,26 @@ try {
   t.check('the packs that roam: nineteen in the vale on dry ground, the west meadow’s wolves thirty metres off at rest in their jump, where the hour has them two hours on with nobody near, and the leader’s pelt on the ground when it falls',
     roam.packs === 19 && roam.bodies === 48 && roam.wet === 0 && roam.every === 0 && roam.near.every((d) => d >= 27 && d <= 34) && roam.idle && roam.moved < 1 && roam.far > 40 && roam.dead && roam.pelt && roam.errs === 0, JSON.stringify(roam));
 
+  /* the Deepwood's own (Session 3394): twelve, made only there; at four hours of the day nobody of them stands in water,
+     on a face, inside a trunk or a rock, or within 60 m of where a traveller from the pass arrives; in their jump the
+     wolves come on behind their alpha and have seen you inside half a minute; and the alpha gives up the tier's pelts */
+  const wood = await page.evaluate(async () => {
+    const { PACKS } = await import('/src/world/layout.js'), { steepAt } = await import('/src/actors/actor.js'), { S } = await import('/src/game/state.js'), Land = G.Land, was = G.noDraw, p = G.player;
+    G.jump('wood-pack'); G.run(3, 1 / 30);
+    const Z = G.Zones.deepwood, mine = G.foes.filter((f) => f.id.startsWith('pack:greywood:')), lead = mine[0], all = () => G.foes.filter((f) => f.route);
+    const inside = (f) => { for (let cz = Math.floor((f.pos.z - 4) / 8); cz <= Math.floor((f.pos.z + 4) / 8); cz++) for (let cx = Math.floor((f.pos.x - 4) / 8); cx <= Math.floor((f.pos.x + 4) / 8); cx++) for (const it of Z.grid.get(cx + ',' + cz) || []) if (it.t === 0 && Math.hypot(f.pos.x - it.x, f.pos.z - it.z) < it.r) return true; return false; };
+    const out = { region: G.region, packs: PACKS.deepwood.length, vale: PACKS.vale.length, bodies: all().length, valeBodies: G.foes.filter((f) => f.zone !== 'deepwood').length, level: !p.steep, lead: [lead.type, lead.name, lead.tier, lead.unique].join(), near: mine.map((f) => Math.round(f.dist(p))), bad: [] };
+    let t = 0; while (t < 30 && !mine.some((f) => f.ai !== 'idle')) { G.run(6, 1 / 30); t += 0.2; } out.seen = +t.toFixed(1);
+    const here = [p.pos.x, p.pos.z];
+    for (const hr of [2, 8.1, 13.3, 19.7]) { G.go(900, 900); G.sky.hour = hr; G.run(4, 1 / 30);
+      for (const f of all()) { const x = f.pos.x, z = f.pos.z, h = Land.heightAt(x, z); if (h < Land.waterAt(x, z) + 0.3 || steepAt(Z, x, z) || inside(f) || Math.hypot(x - 800, z - 382) < 60 || Math.hypot(x - 1012, z - 360) < 60) out.bad.push(hr + ' ' + f.id); } }
+    G.sky.hour = 8.1; G.run(4, 1 / 30); G.go(lead.pos.x + 40, lead.pos.z); G.run(2, 1 / 30); lead.hp = 0; lead.onDie(p, 0, 0); G.run(8, 1 / 30);
+    out.pelts = S.w.drops.filter((d) => d.k.startsWith('foe:' + lead.id + ':') && d.id === 'wolf_pelt').reduce((n, d) => n + (d.n || 1), 0); G.noDraw = was; out.errs = G.errs.length;
+    return out;
+  });
+  t.check('the Deepwood’s packs: twelve of its own and none of the vale’s, nobody in water, on a face, in a trunk or by the pass at four hours of the day; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
+    wood.region === 'deepwood' && wood.packs === 12 && wood.vale === 19 && wood.bodies === 33 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.errs === 0, JSON.stringify(wood));
+
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */
   const pool = await page.evaluate(async () => {
@@ -427,6 +449,25 @@ try {
   });
   t.check('the pool under the Deepwood’s fall, 45 m up: its beach is dry, its middle is swum at 2.6 m/s, a thirty-metre fall into its deep end costs nothing, and the fall is heard there and not on the road',
     pool.zone === 'deepwood' && pool.dry && pool.level === 45 && pool.afloat && pool.y === 43.75 && pool.pace === 2.6 && pool.lie === 60 && pool.hurt === 0 && pool.heard === '1:0.5 0:0' && pool.errs === 0, JSON.stringify(pool));
+
+  /* the cave behind that fall (Session 3387): a pocket under the land (a pit with a `top`), so the rules it leans on are
+     checked from both sides: one in the pool swims in through the mouth and walks to the chest, and is held by the
+     cave's walls and roof; one on the shelf thirty metres over it stands on the land as before */
+  const cave = await page.evaluate(async () => {
+    const p = G.player, dt = 1 / 60, was = G.noDraw; G.noDraw = true;
+    G.jump('falls-cave'); G.run(30, dt); const out = { zone: G.zone, dry: p.wet < 0.05 && !p.steep };
+    const to = (tx, tz, max) => { for (let i = 0; i < max && Math.hypot(tx - p.pos.x, tz - p.pos.z) > 0.5; i++) { p.yaw = G.cam.yaw = Math.atan2(-(tx - p.pos.x), -(tz - p.pos.z)); G.hold('forward', true); G.run(1, dt); } G.hold('forward', false); };
+    G.go(250, -24, 0); G.run(10, dt); to(250, -29.5, 400); out.swum = +p.pos.y.toFixed(2) + ':' + (p.pos.z < -29);
+    to(250, -31, 400); to(248.6, -33.2, 400); to(246, -33.7, 400); to(244.4, -33.7, 300); G.run(80, dt);
+    out.floor = +p.pos.y.toFixed(2); out.prompt = !!(G.prompt && G.prompt.type === 'chest' && G.prompt.c.def.id === 'dw-cave'); out.kind = G.chests.find((c) => c.def.id === 'dw-cave').def.kind;
+    let top = 0; for (const yaw of [0, Math.PI / 2, Math.PI]) { p.yaw = G.cam.yaw = yaw; G.hold('forward', true); G.tap('jump'); for (let k = 0; k < 90; k++) { G.run(1, dt); top = Math.max(top, p.pos.y); } G.hold('forward', false); }
+    out.held = top < 48 && Math.abs(p.pos.y - out.floor) < 0.05 && p.pos.x > 242 && p.pos.x < 247 && p.pos.z > -35.6 && p.pos.z < -31.5;
+    G.go(248, -33, 0); G.run(10, dt); const shelf = p.pos.y; for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { p.yaw = G.cam.yaw = yaw; G.hold('forward', true); G.run(25, dt); G.hold('forward', false); }
+    out.shelf = Math.abs(shelf - 75) < 0.3 && Math.abs(p.pos.y - 75) < 0.5;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, and the shelf over it is stood on as before',
+    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind === 'gilt' && cave.held && cave.shelf && cave.errs === 0, JSON.stringify(cave));
 
   /* the broad water (Session 3386; world/mere.js): An Dearg ninety metres across, swum; a stack in it that nothing swims
      up, a chest on its crown; a shelf on the far bank with the outlaws' camp and their chest */
@@ -476,14 +517,14 @@ try {
       if (run) { G.hold('sprint', true); G.hold('forward', true); let n = 0; while (p.dist(f) > 4.6 && n++ < 400) G.run(1, dt); }
       G.tap('jump'); G.run(run ? 5 : 9, dt); G.tap('attack'); const a = p.act, r = [a && a.def.name]; let land = -1, struck = -1, again = '';
       for (let i = 0; i < 80; i++) { G.run(1, dt); if (land < 0 && p.grounded) land = i; if (struck < 0 && hits.length) struck = i; if (i === 6) { G.tap('attack'); again = p.act === a ? 'same' : 'new'; } }
-      G.hold('sprint', false); G.hold('forward', false); r.push(hits[0] || 'none', again, struck < 0 ? 'missed' : struck < land ? 'in the air' : struck - land <= 3 ? 'landing' : 'late'); return r.join(' ');
+      G.hold('sprint', false); G.hold('forward', false); r.push(hits[0] || 'none', again, struck < 0 ? 'missed' : struck < land ? 'in the air' : struck - land <= 6 ? 'landing' : 'late'); return r.join(' ');
     };
     out.fall = go('bridge', false, 1.9); out.leap = go('bridge', true, 14); out.bow = go('archer', false, 6).split(' ')[0];
     G.jump('bridge'); G.run(20, dt); G.tap('attack'); out.ground = G.player.act && G.player.act.def.name; G.run(60, dt);
     on = false; G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('a blow made off a jump is held up and comes down as the feet land; one made off a sprinting jump is thrown in flight; a second press in the air is not a second blow; a bow in the air and a sword on the ground do what they did',
-    air.fall === 'light3_fall light3_fall same landing' && air.leap === 'thrust_leap thrust_leap same in the air' && air.bow === 'snap' && air.ground === 'light1' && air.errs === 0, JSON.stringify(air));
+  t.check('a blow made off a jump is held up and comes down as the feet land; so is one made off a sprinting jump, the held blow carried onto its mark (Session 3373); a second press in the air is not a second blow; a bow in the air and a sword on the ground do what they did',
+    air.fall === 'light3_fall light3_fall same landing' && air.leap === 'heavy_leap heavy_leap same landing' && air.bow === 'snap' && air.ground === 'light1' && air.errs === 0, JSON.stringify(air));
 
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));

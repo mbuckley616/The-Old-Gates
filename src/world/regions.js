@@ -13,7 +13,7 @@ import { Zones, landZone } from './collide.js';
 import { landTextures } from '../render/shared.js';
 import { DEEPWOOD } from './deepwood.js';
 import { smooth } from '../core/util.js';
-import { TIERS } from './layout.js';
+import { TIERS, PACKS } from './layout.js';
 
 export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD };
 /* the zones that are rooms, and the region each is entered from */
@@ -21,6 +21,8 @@ const ROOMS = { gate: 'vale', crypt: 'vale' };
 for (const id in REGIONS) landZone(id);
 /* a region's danger tier, for a foe or a chest that stands in it (world/layout.js, `tierAt`): its definition's `tier` */
 for (const id in REGIONS) if (REGIONS[id].tier && !TIERS[id]) TIERS[id] = REGIONS[id].tier;
+/* and its packs that roam (world/layout.js, `PACKS`; actors/foes.js, `table`): its definition's `packs` (Session 3394) */
+for (const id in REGIONS) if (REGIONS[id].packs && !PACKS[id]) PACKS[id] = REGIONS[id].packs;
 export const regionOf = (zone) => (REGIONS[zone] ? zone : ROOMS[zone] || 'vale');
 
 /* a trunk stops a body as high as a tall pine stands, and no higher: a glider passes over it. A region's trees and rocks
