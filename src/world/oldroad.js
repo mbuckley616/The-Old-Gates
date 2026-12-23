@@ -21,17 +21,17 @@
      the milestone the glide's stone, in the grass at the far end. It answers one who has the wind's run and the great
                    jump, and nobody else (`touch`)
    and, drawn only, what is left of the piers under the water along the old line, and the far abutment on the south spit.
-   The goats are drawn animals, as the hares are (render/life.js): never hunted, never saved. Two of the hamlet stand on
+   The goats are animals of the game's own since Session 3452 (actors/goat.js): a kind that is hunted as the deer are,
+   kept on the pasture by its own mind; `ROAD.goats` is where each stands and `PASTURE` the ground it keeps to. Two of the hamlet stand on
    its shore by day and look up at the road: bodies with no names and no lines, as the townsfolk are.
    Where it hangs, how high, every length and what the notes say are first guesses; nothing here is named in the game. */
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { Stones } from './stones.js';
-import { rng, damp, dampAngle } from '../core/util.js';
+import { rng, dampAngle } from '../core/util.js';
 import { G, say } from '../game/ctx.js';
 import { S, learn } from '../game/state.js';
-import { lambert, mergeGeos, paint } from '../render/shared.js';
 import { buildHuman } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';
 
@@ -43,7 +43,13 @@ export const ROAD = {
   heads: [[27, 33, 10], [111, 117, 8], [147, 153, 13]], spring: 7.5, crown: 1.3,
   /* the hamlet's two, on its shore: [x, z] */
   folk: [[303.6, 356.6], [305.0, 357.8]],
+  /* the goats (actors/goat.js; Session 3452): [s, v, yaw in the road's frame, which], four of them: the billy by the
+     milestone, two nannies in the open grass and a kid by the second */
+  goats: [[154.6, -1.6, 2.4, 'billy'], [133, 1.2, 0.6, 'white'], [141.5, -2.4, 4.1, 'pied'], [143.2, -0.9, 5.2, 'kid']],
 };
+/* the pasture as a goat knows it, in the road's frame: the turf between `s0` and `s1`, `hv` to each side, and what
+   stands on it to be gone round (`keep`: [s, v, radius], filled as the road is built) */
+export const PASTURE = { s0: ROAD.field[0] + 5.7, s1: ROAD.field[1] - 1.4, hv: ROAD.fhw - 1.3, keep: [] };
 /* the stones' rule (world/stones.js, STONES) as the road keeps it: `sink` is the time a slab takes to reach the sea, a
    stone's fall from that height; `under`, how far under the water it goes; `rise`, how long it takes to come back up */
 export const RULE = { dip: 0.12, lead: 0.5, wave: 12, sink: 3.5, under: 1.7, hold: 5, rise: 7 };
@@ -52,6 +58,8 @@ const D = (() => { const dx = ROAD.to[0] - ROAD.x, dz = ROAD.to[1] - ROAD.z, l =
 /* a point of the road's own frame in the world: `s` along it from the stump, `v` across it */
 export const roadAt = (s, v = 0) => { const c = Math.cos(D.yaw), sn = Math.sin(D.yaw); return [ROAD.x + v * c - s * sn, ROAD.z - v * sn - s * c]; };
 export const ROAD_YAW = D.yaw;
+/* and a point of the world in the road's frame: [s, v] */
+export const roadOf = (x, z) => { const c = Math.cos(D.yaw), sn = Math.sin(D.yaw), dx = x - ROAD.x, dz = z - ROAD.z; return [-(dx * sn + dz * c), dx * c - dz * sn]; };
 /* where one stands to look at it from the shore (the jump-in `old-road`): on the grass before the steps */
 export const roadShore = () => { const [x, z] = roadAt(-21, 7), [tx, tz] = roadAt(24, 0); return [x, z, Math.atan2(-(tx - x), -(tz - z))]; };
 
@@ -63,105 +71,7 @@ const IVY = [0x4f6a38, 0x466032, 0x5a7440, 0x3f5a30], ROOT = [0x6a5a44, 0x5c4e3a
 const TURF = [0x58703a, 0x5f783e, 0x526a36, 0x647a40];
 const WOOD = 0x6a4c32, WOODD = 0x3e2c1e, ROPE = 0x8a7a58;
 
-// ---- the goats: one draw for the bodies and one for the heads, which go down to graze
-function blob(rx, ry, rz, x, y, z, hex, rot = 0, ws = 8, hs = 6) {
-  const g = new THREE.SphereGeometry(1, ws, hs); g.deleteAttribute('uv'); g.scale(rx, ry, rz); if (rot) g.rotateX(rot); g.translate(x, y, z); return paint(g, hex);
-}
-function limb(w, h, d, x, y, z, hex, rx = 0, rz = 0) { const g = new THREE.BoxGeometry(w, h, d); g.deleteAttribute('uv'); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x, y, z); return paint(g, hex); }
-const flat = (list) => mergeGeos(list.map((g) => (g.index ? g.toNonIndexed() : g)));
-const COAT = 0xd9d2c2, HOOF = 0x2c2620, HORN = 0x5a5044, PINK = 0xb89a8a;
-/* a goat faces -z and stands on y = 0: 0.68 m at the shoulder, one deep barrel with a sharp back, thin legs under
-   shaggy thighs, a short tail turned up */
-function goatBody() {
-  const legs = []; for (const [x, z, f] of [[-0.09, -0.25, 1], [0.09, -0.25, 1], [-0.1, 0.28, 0], [0.1, 0.28, 0]]) {
-    legs.push(limb(0.05, 0.3, 0.055, x, 0.17, z, COAT), limb(0.052, 0.05, 0.062, x, 0.025, z - 0.004, HOOF), blob(0.06, 0.13, f ? 0.07 : 0.085, x, 0.38, z + (f ? 0 : 0.01), COAT, f ? 0 : -0.2, 6, 5));
-  }
-  return flat([
-    blob(0.165, 0.2, 0.4, 0, 0.52, 0.02, COAT, 0, 9, 7),                           /* the barrel, in one */
-    blob(0.13, 0.17, 0.17, 0, 0.56, -0.27, COAT, 0, 7, 6),                         /* the chest and withers */
-    blob(0.1, 0.08, 0.3, 0, 0.69, 0.04, COAT, 0, 7, 5),                            /* the back's ridge */
-    blob(0.14, 0.09, 0.26, 0, 0.37, 0.06, COAT, 0, 7, 5),                          /* the belly hanging */
-    limb(0.035, 0.11, 0.035, 0, 0.72, 0.42, COAT, 0.8),                            /* the tail, up */
-    blob(0.055, 0.045, 0.055, 0, 0.33, 0.27, PINK, 0, 6, 4), ...legs,
-  ]);
-}
-/* the neck and head, about the shoulder at the origin: a neck up and forward, a long flat face, ears out to the
-   sides, horns swept back in two lengths, a beard under the chin */
-function goatHead() {
-  const horn = (s) => { const a = new THREE.ConeGeometry(0.022, 0.16, 5, 1, true), b = new THREE.ConeGeometry(0.014, 0.14, 5); a.deleteAttribute('uv'); b.deleteAttribute('uv'); a.rotateX(0.5); a.translate(0, 0.06, 0.03); b.rotateX(1.25); b.translate(0, 0.14, 0.12); const g = flat([paint(a, HORN), paint(b, HORN)]); g.rotateZ(-s * 0.28); g.translate(s * 0.04, 0.33, -0.2); return g; };
-  const beard = new THREE.ConeGeometry(0.022, 0.12, 5); beard.deleteAttribute('uv'); beard.rotateX(Math.PI); beard.translate(0, 0.15, -0.36);
-  return flat([
-    blob(0.07, 0.17, 0.08, 0, 0.13, -0.11, COAT, -0.75, 7, 6),                     /* the neck */
-    blob(0.062, 0.07, 0.1, 0, 0.29, -0.25, COAT, 0.3, 7, 5), blob(0.042, 0.046, 0.09, 0, 0.245, -0.36, 0xcfc6b4, 0.3, 6, 4),
-    blob(0.022, 0.016, 0.02, 0, 0.225, -0.44, 0x4a403a, 0, 5, 3),                  /* the nose */
-    limb(0.09, 0.018, 0.045, -0.095, 0.3, -0.2, COAT, 0, 0.35), limb(0.09, 0.018, 0.045, 0.095, 0.3, -0.2, COAT, 0, -0.35),
-    horn(1), horn(-1), paint(beard, COAT),
-  ]);
-}
-const _m = new THREE.Matrix4(), _h = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _v = new THREE.Vector3();
-const SHOULDER = [0, 0.58, -0.3];
-export const GOATS = { n: 8, shy: 2.6, walk: 0.55, trot: 1.9, near: 260 };
-class Herd {
-  constructor(group, bounds, keep, rub) {
-    const R = rng('oldroad:goats'), n = GOATS.n; this.b = bounds; this.keep = keep; this.list = [];
-    const coats = [[1, 1, 1], [0.95, 0.9, 0.8], [0.5, 0.42, 0.34], [1, 1, 1], [0.34, 0.3, 0.28], [0.9, 0.86, 0.8], [0.62, 0.6, 0.58], [1, 0.97, 0.9]];
-    for (let i = 0; i < n; i++) {
-      const g = { i, s: 0, v: 0, yaw: R.range(0, 6.28), size: i >= n - 2 ? R.range(0.55, 0.62) : R.range(0.92, 1.08), mode: 'graze', t: R.range(1, 9), head: 1, want: 1, to: null, R: rng('oldroad:goat:' + i), ph: R.range(0, 6.28) };
-      for (let k = 0; k < 40; k++) { g.s = R.range(bounds.s0, bounds.s1); g.v = R.range(-bounds.hv, bounds.hv); if (this.free(g.s, g.v) && this.list.every((o) => Math.hypot(o.s - g.s, o.v - g.v) > 2.2)) break; }
-      this.list.push(g);
-    }
-    /* one has the milestone to itself, and scratches on it */
-    if (rub) { const g = this.list[0]; g.s = rub.s; g.v = rub.v; g.yaw0 = rub.yaw; g.yaw = rub.yaw; g.mode = 'rub'; }
-    const mat = lambert({ vertexColors: true }, { key: 'goat' });
-    this.body = new THREE.InstancedMesh(goatBody(), mat, n); this.head = new THREE.InstancedMesh(goatHead(), mat, n);
-    for (const m of [this.body, this.head]) { m.castShadow = true; m.frustumCulled = false; group.add(m); }
-    this.body.name = 'goats'; this.head.name = 'goats:heads';
-    this.list.forEach((g, i) => { _c.setRGB(...coats[i % coats.length]); this.body.setColorAt(i, _c); this.head.setColorAt(i, _c); this.pose(g, 0); });
-  }
-  free(s, v) { const b = this.b; if (s < b.s0 || s > b.s1 || Math.abs(v) > b.hv) return false; for (const k of this.keep) if (Math.hypot(s - k[0], v - k[1]) < k[2]) return false; return true; }
-  pose(g, t) {
-    const [x, z] = roadAt(g.s, g.v), walk = g.mode === 'walk' || g.mode === 'shy', bob = walk ? Math.abs(Math.sin(t * (g.mode === 'shy' ? 11 : 6) + g.ph)) * 0.025 : 0;
-    const rub = g.mode === 'rub' ? Math.sin(t * 3.1) : 0;
-    _e.set(0, D.yaw + g.yaw, rub * 0.06); _q.setFromEuler(_e); _s.setScalar(g.size);
-    _m.compose(_p.set(x + rub * 0.03, ROAD.top + 0.03 + bob * g.size, z), _q, _s); this.body.setMatrixAt(g.i, _m);
-    /* the head: down to the grass and nibbling, or up and still */
-    const nib = g.head > 0.9 ? Math.sin(t * 7 + g.ph) * 0.05 : 0;
-    _e.set(-(g.head * 1.25 + nib) + (walk ? Math.sin(t * 6 + g.ph) * 0.05 : 0), 0, 0); _q.setFromEuler(_e);
-    _h.compose(_p.set(...SHOULDER), _q, _s.setScalar(1)); _h.premultiply(_m); this.head.setMatrixAt(g.i, _h);
-  }
-  /* each frame: `pl` the player in the road's frame ({ s, v }), or null when nobody is up there */
-  update(dt, t, pl) {
-    for (const g of this.list) {
-      const near = pl ? Math.hypot(pl.s - g.s, pl.v - g.v) : 1e9;
-      if (g.mode === 'rub') { g.want = 0.25; if (near < 1.6) { g.mode = 'shy'; g.to = null; } }
-      else if (near < GOATS.shy && g.mode !== 'shy') { g.mode = 'shy'; g.to = null; }
-      g.t -= dt;
-      if (g.mode === 'shy') {
-        /* away from you, a few metres, and never off the edge */
-        if (!g.to) { const a = Math.atan2(g.v - pl.v, g.s - pl.s); for (let k = 0; k < 8 && !g.to; k++) { const b = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.6, s = g.s + Math.cos(b) * 5, v = g.v + Math.sin(b) * 5; if (this.free(s, v)) g.to = [s, v]; } if (!g.to) g.to = [g.s, g.v]; }
-        g.want = 0;
-      } else if (g.t <= 0) {
-        const r = g.R();
-        if (g.mode === 'graze' && r < 0.4) { g.mode = 'look'; g.t = g.R.range(2, 5); g.want = 0; }
-        else if (r < 0.75) { for (let k = 0; k < 6; k++) { const s = g.s + g.R.range(-6, 6), v = g.v + g.R.range(-4, 4); if (this.free(s, v)) { g.to = [s, v]; g.mode = 'walk'; g.want = 0.15; break; } } g.t = 8; }
-        else { g.mode = 'graze'; g.t = g.R.range(5, 14); g.want = 1; }
-      }
-      if (g.to && (g.mode === 'walk' || g.mode === 'shy')) {
-        const ds = g.to[0] - g.s, dv = g.to[1] - g.v, l = Math.hypot(ds, dv), sp = (g.mode === 'shy' ? GOATS.trot : GOATS.walk) * g.size;
-        if (l < 0.15) { g.to = null; g.mode = 'graze'; g.t = g.R.range(4, 12); g.want = 1; }
-        else {
-          /* in the road's frame a goat with yaw 0 faces down the road, away from the stump (+s): turned as a body is */
-          g.yaw = dampAngle(g.yaw, Math.atan2(-dv, ds), 5, dt);
-          const k = Math.min(l, sp * dt) / l; g.s += ds * k; g.v += dv * k;
-        }
-      }
-      g.head = damp(g.head, g.want, 3.5, dt);
-      this.pose(g, t);
-    }
-    this.body.instanceMatrix.needsUpdate = true; this.head.instanceMatrix.needsUpdate = true;
-  }
-}
-
+const _p = new THREE.Vector3(), _v = new THREE.Vector3();
 // ---- the two on the hamlet's shore: bodies only (the townsfolk's manner: no name, no line, nothing to offer)
 const HOBS = [
   { look: { skin: 0xc99a78, hair: 0x6a4a2c, tunic: 0x6f5a48, dress: 0x6f5a48, apron: 0xc8bea4, skirt: 'long', hairStyle: 'bun', sleeve: 0x8a7a62, trousers: 0x3a342c, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x4a3c2a, bulk: 0.98, shoulders: 0.95 }, gesture: 'arms', scale: 0.97 },
@@ -455,17 +365,14 @@ export function buildOldRoad(scene, out) {
   const slabs = MS.mesh('oldroad:run'); slabs.frustumCulled = false; scene.add(slabs);
   const run = new Stones(slabs, piers, RULE);
 
-  const herd = new Herd(scene, { s0: t0 + 2.5, s1: F[1] - 1.4, hv: fw - 1.3 }, keep, { s: ms.s - 0.15, v: ms.v - 0.62, yaw: 0 });
+  PASTURE.keep.length = 0; PASTURE.keep.push(...keep);
   /* in the vale's own group, so that they are hidden with it */
   const watchers = new Watchers(scene);
   return {
-    mesh, slabs, run, herd, watchers, top: Y, stone: { x: mx, z: mz },
-    /* each frame (main.js): the slabs by the clock, the goats and the two on the shore */
+    mesh, slabs, run, watchers, top: Y, stone: { x: mx, z: mz },
+    /* each frame (main.js): the slabs by the clock and the two on the shore */
     update(t, dt, p, moving, fx, hour) {
       run.update(t, moving ? p : null, fx);
-      const c = Math.cos(yaw), sn = Math.sin(yaw), dx = p.pos.x - A.x, dz = p.pos.z - A.z, pl = { s: -(dx * sn + dz * c), v: dx * c - dz * sn };
-      const far = Math.hypot(p.pos.x - mx, p.pos.z - mz);
-      if (far < GOATS.near) herd.update(dt, t, Math.abs(p.pos.y - Y) < 3 ? pl : null);
       watchers.update(dt, hour, p);
     },
   };

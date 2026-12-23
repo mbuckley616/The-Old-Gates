@@ -17,6 +17,7 @@ import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire element
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
+import { GOAT_KIND, attachGoat, goatRows } from './goat.js';   /* the old road's goats, whole in a file of their own (Session 3452) */
 import { MOVES } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -369,6 +370,8 @@ const KINDS = {
   bear: BEAR,
   // game: it does not fight. It runs from what it sees, and comes back when the wood is quiet
   deer: { hp: 22, power: 0, posture: 30, radius: 0.42, height: 1.5, mass: 0.8, walk: 1.2, run: 8.4, fight: 0, turn: 8, sight: 20, leash: 90, keep: 0, gap: [9, 9], moves: [], prey: true, loot: [['venison', 1, 2], ['deer_hide', 0.7]], idle: 'wander', name: 'Deer' },
+  /* the goats of the old road's pasture: game, as the deer are, with a body and a mind of their own (actors/goat.js; Session 3452) */
+  goat: GOAT_KIND,
   dead: { hp: 62, power: 11, posture: 55, armor: 0.1, walk: 1.2, run: 2.7, fight: 1.5, hurry: 3.6, turn: 4.5, sight: 12.5, leash: 60, keep: 2.4, gap: [1.0, 2.2], moves: ['d_chop', 'd_sweep'], gold: [0, 6], loot: [['draught', 0.1], ['ember', 0.333]], idle: 'kneel', voice: 'undead_groan', bloodless: true, metal: true, name: 'The Uncleared' },
   /* the gate's Wraith: its body is the places builder's (WRAITH above, `float`, `height` to the top of its hood). Its
      fight is its own since Session 3242 (the list he passed on 14 Dec 2026: "it keeps its distance and throws the
@@ -466,6 +469,8 @@ export class Foe extends Actor {
       attachMimic(this, T, o, targetOf);
     } else if (o.kind === 'gargoyle') {
       attachGargoyle(this, T);
+    } else if (o.kind === 'goat') {
+      attachGoat(this, T, o);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
@@ -857,6 +862,8 @@ function table() {
   /* two boars by the broken aqueduct's fallen pier (world/aqueduct.js; Session 3384), after the packs so that everyone
      who was here before them keeps their order */
   AQUEDUCT.boars.forEach((q, i) => { const [x, z] = aqueductAt(q[0], q[1]); T.push({ id: 'aqueduct:' + i, kind: 'boar', x, z, yaw: q[2] }); });
+  /* the four goats on the old road's pasture, 58 m over the bay (actors/goat.js; Session 3452) */
+  T.push(...goatRows());
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
      night, and are gone by day (world/shrine.js; Session 3381) */
   T.push(...shrineFoes(G.sky ? G.sky.hour : S.w.hour || 0));
