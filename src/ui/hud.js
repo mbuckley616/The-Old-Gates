@@ -177,7 +177,7 @@ export const HUD = {
     this.dot.classList.toggle('on', !!p.aiming && !p.target && !p.dead);
     { const on = !!p.sneak && !p.dead, w = on ? watched(p) : 0; if (this._eye !== (on ? w : -1)) { this._eye = on ? w : -1; this.eye.className = 'eye' + (on ? ' on s' + w : ''); } }
     const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
-    txt(this.lvl, S.c.pending > 0 ? 'A level waits in your book (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'You have grown: rest, and the level is yours' : '');
+    txt(this.lvl, S.c.points > 0 ? 'Points to place: rest, or open your character sheet (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'A level is earned: rest at a shrine, a bed or a camp fire' : '');
     // ---- compass
     const cy = G.cam.yaw, W = 460, K = W / 2.2;
     for (const it of this.cItems) { const x = -angDelta(cy, it.yaw) * K; set(it.e, 'transform', `translateX(${x.toFixed(1)}px)`); set(it.e, 'opacity', Math.abs(x) > W / 2 - 14 ? '0' : '1'); }

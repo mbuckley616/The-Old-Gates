@@ -3,7 +3,9 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, roomFor, FULL_OF, FLASK, MEND, price, flag, levelChoice, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf, dmgOf, blowsLeft, warmth, fedBy } from '../game/state.js';
+import { ATTRS, ORDER, gives, harmOf } from '../game/attrs.js';
+const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
+import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, roomFor, FULL_OF, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf, dmgOf, blowsLeft, warmth, fedBy } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { handOf } from '../game/moves.js';
 import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
@@ -297,21 +299,22 @@ function charSpread() {
   const grow = h('div', 'pn-grow'), more = h('small'), word = h('div', 'pn-word'), sk = {};
   /* the list is laid out as this character's book has it: the majors, the minors, and whatever is neither */
   const heads = [h('div', 'pn-gh', 'Major skills'), h('div', 'pn-gh', 'Minor skills'), h('div', 'pn-gh', 'Other skills')]; let laid = null;
-  const pick = (which) => { if (G.player && S.c.pending > 0) levelChoice(which); else say('deny'); };
+  /* the five attributes and what each has given (game/attrs.js; Session 3457), and the way to the level's leaf while points are owed */
+  const attrs = h('div', 'pn-attrs'), at = {}, place = btn('pn-btn pn-hot', 'Place your points', () => { if (G.player && S.c.points > 0 && G.levelUp) { closePanel(); G.levelUp.open('sheet'); } else say('deny'); });
+  for (const k of ORDER) { const num = h('span', 'pn-num'), gave = h('i'); add(attrs, add(h('div', 'pn-attr'), h('b', null, ATTRS[k].name), num, gave)); at[k] = [num, gave]; }
 
   for (const [k, label] of [['hp', 'Health'], ['st', 'Stamina'], ['mp', 'Magicka']]) {
     const fill = h('i'), num = h('span', 'pn-num');
     add(vitals, add(h('div', 'pn-vital pn-' + k), h('b', null, label), add(h('div', 'pn-bar'), fill), num)); vit[k] = [fill, num];
   }
-  add(grow, h('p', null, 'You have grown. Choose what grows with you:'),
-    add(h('div'), btn('pn-btn pn-hot', 'Health +10', () => pick('hp')), btn('pn-btn pn-hot', 'Stamina +10', () => pick('stam')), btn('pn-btn pn-hot', 'Magicka +8', () => pick('mp'))), more);
+  add(grow, h('p', null, 'You have grown.'), add(h('div'), place), more);
   for (const id in SKILLS) {
     const d = SKILLS[id], lv = h('span', 'pn-sklv pn-num'), bar = h('i'), xp = h('span', 'pn-skxp');
     const perks = d.perks.map(([lvl, nm, tx]) => { const row = h('div', 'pn-perk'), when = h('span', 'pn-when'); add(row, when, add(h('span'), h('b', null, nm), h('i', null, ' — ' + tx))); return { lvl, row, when }; });
     const row = add(h('div', 'pn-skill'), add(h('div', 'pn-skhead'), h('span', 'pn-skname', d.name), xp, lv), add(h('div', 'pn-skbar'), bar), h('p', 'pn-skdesc', d.desc), ...perks.map((p) => p.row));
     row.dataset.id = id; sk[id] = { row, lv, bar, xp, perks };
   }
-  add(L, add(h('div', 'pn-scroll'), name, sub, orn('❦'), vitals, dv('Harm', harm), dv('Armour', arm), grow, word));
+  add(L, add(h('div', 'pn-scroll'), name, sub, orn('❦'), vitals, dv('Harm', harm), dv('Armour', arm), grow, h('div', 'pn-h2', 'Attributes'), attrs, word));
   add(R, add(h('div', 'pn-head'), h('span', 'pn-h', 'Skills'), h('span', 'pn-colh', 'raised by use')), rule(), skills);
   add(el, L, R);
   function lay(c) {
@@ -328,7 +331,9 @@ function charSpread() {
     lay(c);
     set('hp', p ? p.hp : 0, p ? p.hpMax : 0); set('st', p ? p.stam : 0, p ? p.stamMax : 0); set('mp', p ? p.mp : 0, p ? p.mpMax : 0);
     harm.textContent = p ? String(Math.round(p.power)) : '—'; arm.textContent = p ? pct(p.armor || 0) : '—';
-    grow.hidden = !(c.pending > 0); more.textContent = c.pending > 1 ? c.pending + ' choices are owed to you.' : '';
+    grow.hidden = !(c.points > 0); more.textContent = c.points > 0 ? (c.points === 1 ? 'One point is' : c.points + ' points are') + ' yours to place.' : '';
+    const g = gives(c.attrs);
+    for (const k of ORDER) { const n = (c.attrs && c.attrs[k]) | 0, A = ATTRS[k], bits = []; if (A.hp) bits.push('+' + n * A.hp + ' health'); if (A.stam) bits.push('+' + n * A.stam + ' stamina'); if (A.mp) bits.push('+' + n * A.mp + ' magicka'); if (A.harm) bits.push(HARM_OF[k] + ' +' + Math.round((harmOf(n) - 1) * 100) + '%'); if (A.heavy && n) bits.push('heavy armour ' + Math.round((1 - g.heavyK) * 100) + '% lighter on a roll'); at[k][0].textContent = n; at[k][1].textContent = bits.join(', '); }
     const sp = c.spell && SPELLS[c.spell];
     word.hidden = !sp;
     if (sp) add(clear(word), h('div', 'pn-h2', 'Word of Power'), add(h('div', 'pn-wname'), h('b', null, sp.name), h('i', null, '“' + sp.gloss + '”'), h('span', null, '(F)')), h('p', 'pn-desc', sp.desc), dv('Cost', sp.cost + ' magicka'));
@@ -1033,7 +1038,7 @@ function padStep(dt) {
   if (Input.navTake) padKey('Enter', false);
 }
 // nothing opens by key before the game has begun, while someone is speaking, during the opening lines, or over a body
-const mayOpen = () => G.started && !G.talking && !G.cinematic && !(G.player && G.player.dead);
+const mayOpen = () => G.started && !G.talking && !G.cinematic && !G.levelling /* the level's leaf is up (ui/levelup.js) */ && !(G.player && G.player.dead);
 // the mouse was let go from outside: Esc under pointer lock never reaches the page as a key, and nor does a change of window
 function onLock() {
   if (document.pointerLockElement || cur || G.paused || G.testing || G.mouseFree || !mayOpen()) return;
