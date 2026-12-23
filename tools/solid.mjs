@@ -15,6 +15,8 @@
 //   the drops  a body let fall onto it on a grid: does it come to rest on air (AIR), inside what is drawn (SUNK), or
 //              thrown aside from where it came down (SHOVED: a top that is solid and has no footing)?
 //   the swims  a body swum at it from sixteen sides, where there is water: the same two measures as the walks
+// The scan asks every place, reachable or not: inside a mound whose skin is a floor it reports THROUGH where no body can
+// come, and a solid's last hand over a floor as UNSEEN. The walks, the swims and the drops are bodies that got there.
 // It is a tool, not a suite: it finds, and a person reads what it found. A thin thing (a rope, a tuft, a pennant) is
 // drawn and not solid by intent, and a floor's edge is square where its rock is not, so small numbers are noise: the
 // worst of each kind is listed with where it is, and the maps show the shape of it.
@@ -107,7 +109,8 @@ async function probe(T) {
     const a = zone.grid.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)); if (a) for (const it of a) {
       if (it.dead || it.cam || it.y1 < feet + 0.35 || it.y0 > feet + tall) continue;
       const dx = x - it.x, dz = z - it.z;
-      if (it.t === 0) { if (dx * dx + dz * dz < it.r * it.r) return 'circle'; } else if (Math.abs(dx * it.c - dz * it.s) < it.hx && Math.abs(dx * it.s + dz * it.c) < it.hz) return 'box';
+      if (it.t === 2) { let d = -1e9; for (const q of it.e) d = Math.max(d, (x - q[0]) * q[2] + (z - q[1]) * q[3]); if (d < 0) return 'prism'; }
+      else if (it.t === 0) { if (dx * dx + dz * dz < it.r * it.r) return 'circle'; } else if (Math.abs(dx * it.c - dz * it.s) < it.hx && Math.abs(dx * it.s + dz * it.c) < it.hz) return 'box';
     }
     const g = zone.groundAt(x, z, feet); if (g > feet + 0.02) return 'floor';   /* a floor within a step over the feet: one is stood up onto it */
     return null;
@@ -146,25 +149,26 @@ async function probe(T) {
     const g = ghost(), dx = -Math.cos(a), dz = -Math.sin(a), sx = cx - dx * (R + 1), sz = cz - dz * (R + 1), p = g.pos; p.set(sx, feet, sz);
     if (!swim && solid(sx, sz, feet)) return null;
     if (swim) { g.grounded = true; p.y = Math.max(zone.groundAt(sx, sz, 1e9), water - 1.25); if (p.y > water - 1) return null; }
-    let inD = 0, deepest = 0, stall = 0, gone = 0, last = R + 1, cut = null;
+    let inD = 0, deepest = 0, stall = 0, gone = 0, last = R + 1, cut = null, stood = false;
     const first = Math.min(...[0.4, 0.9, 1.5].map((h) => ahead(sx, p.y + h, sz, dx, dz, R + 1)));   /* how far off the first thing drawn is, on this line */
     for (let i = 0; i < 1400; i++) {
       if (!swim) { g.grounded = false; g.vel.y = 0; g.airT = 0; }
-      g.vel.x = dx * SP; g.vel.z = dz * SP; const y0 = p.y; g.physics(dt); if (!swim) p.y = y0;
+      g.vel.x = dx * SP; g.vel.z = dz * SP; const y0 = p.y; g.physics(dt);
+      if (!swim) { if (p.y > y0 + 0.01) { stood = true; break; } p.y = y0; }   /* come onto a floor or the land's slope: it is stood on there, and no way in */
       const along = (p.x - sx) * dx + (p.z - sz) * dz, off = Math.abs((p.x - sx) * -dz + (p.z - sz) * dx), left = R + 1 - along;
       if ([0.5, 1.0, 1.5].some((h) => deep(p.x, p.y + h, p.z))) { inD += Math.max(0, last - left); deepest = Math.max(deepest, along - first); if (!cut) cut = rel(p.x, p.y, p.z); }
       if (last - left < SP * dt * 0.3) stall++; else stall = 0; last = left; gone = along;
       if (left <= 0.05 || stall > 25 || off > 2.5) break;
     }
-    return { from: Math.round(a * 180 / Math.PI), feet: +(feet - (wet ? water : 0)).toFixed(1), first: +first.toFixed(2), stopped: last <= 0.1 ? 'crossed' : +(gone + rad).toFixed(2), in: +inD.toFixed(2), ends: rel(p.x, p.y, p.z), cut };
+    return { from: Math.round(a * 180 / Math.PI), feet: +(feet - (wet ? water : 0)).toFixed(1), first: +first.toFixed(2), stood, stopped: last <= 0.1 ? 'crossed' : +(gone + rad).toFixed(2), in: +inD.toFixed(2), ends: rel(p.x, p.y, p.z), cut };
   };
   { const hs = wet ? [water + 0.3, water + (yTop - water) * 0.4, water + (yTop - water) * 0.75] : [yBot + 0.1, yBot + (yTop - yBot) * 0.4, yBot + (yTop - yBot) * 0.75], rows = [];
     for (const h of hs) for (let i = 0; i < 8; i++) { const w = walk(i * Math.PI / 4 + 0.13, h, false); if (w) rows.push(w); }
     /* a walk is at fault where it went more than a body's width through what is drawn, or stopped well short of it */
     out.walks = rows.map((w) => ({ ...w, gap: w.stopped === 'crossed' ? null : +(w.first - w.stopped).toFixed(2) }));
-    out.walkFaults = out.walks.filter((w) => w.in > 0.4 || (w.gap !== null && w.gap > 0.6)); }
+    out.walkFaults = out.walks.filter((w) => w.in > 0.4 || (!w.stood && w.gap !== null && w.gap > 0.6)); }
   if (wet) { const rows = []; for (let i = 0; i < 16; i++) { const w = walk(i * Math.PI / 8 + 0.05, 0, true); if (w) rows.push({ ...w, gap: w.stopped === 'crossed' ? null : +(w.first - w.stopped).toFixed(2) }); }
-    out.swims = rows; out.swimFaults = rows.filter((w) => w.in > 0.4 || (w.gap !== null && w.gap > 0.6)); }
+    out.swims = rows; out.swimFaults = rows.filter((w) => w.in > 0.4 || (!w.stood && w.gap !== null && w.gap > 0.6)); }
 
   /* the drops */
   { const S = 0.5, rows = []; let air = 0, sunk = 0, shoved = 0, n = 0; const at = { air: [], sunk: [], shoved: [] };
