@@ -23,6 +23,7 @@ import { Zones } from '../world/collide.js';
 import { REGIONS } from '../world/regions.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, flag } from '../game/state.js';
+import { TROPHY } from '../game/loot.js';   /* what each unique creature always leaves (Session 3433), on a line of its own */
 import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
 import { CRYPT } from '../world/crypt.js';
 import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
@@ -517,6 +518,7 @@ export class Foe extends Actor {
     const gold = k.gold && k.gold[1] ? R.int(k.gold[0], k.gold[1]) : 0, loot = [];
     for (const [id, p, n] of k.loot || []) if (R.chance(p)) loot.push([id, n || 1]);
     const more = this.lead ? spoils(this, R, loot) : 0;
+    if (TROPHY[this.type]) loot.push([TROPHY[this.type], 1]);   /* a unique creature's one thing of its own, every time (game/loot.js; Session 3433): after every roll, so no roll moves */
     if (gold + more || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold: gold + more, loot, wait: 0.25 });
     if (this.unique) S.w.dead[this.id] = true;
     say(k.dies || (this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death'), this.pos);

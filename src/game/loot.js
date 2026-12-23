@@ -47,3 +47,9 @@ export function fillChest(d, locked) {
   for (let i = 0; i < n; i++) { const s = weighed(R, LOOT.supplies[t]), q = loot.find((v) => v[0] === s); if (q) q[1]++; else loot.push([s, 1]); }
   return { loot, gold };
 }
+
+/* What each unique creature leaves every time it is beaten, by its kind (Michael, 23 Dec 2026; Session 3433): one
+   thing of its own (the items are in state.js, beside this note's twin), over whatever it carries by chance. The one
+   place an enemy's loot is made up (`Foe.onDie`, actors/foes.js) reads this, so a fight's own file says nothing of
+   it, and a new unique creature needs a row here and an item there */
+export const TROPHY = { warden: 'keeper_coal', troll: 'troll_shard', ember: 'warm_cinder', sentinel: 'light_seed', gargoyle: 'stone_heart', bear: 'bear_pelt', duelist: 'duelist_clasp', mimic: 'mimic_tooth', stalker: 'stalker_quills' };
