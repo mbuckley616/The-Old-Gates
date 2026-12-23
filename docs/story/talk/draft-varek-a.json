@@ -14,26 +14,34 @@
  ],
  "nodes": {
   "arrive": {
-   "say": [
+   "tell": [
     {
      "when": "Before he speaks: what you see",
-     "text": "(A wedding feast on an open terrace of the garrison town, under the sky. Your companion has sat you down, and somebody has handed you a bowl.)"
+     "text": "A wedding feast on an open terrace of the garrison town, under the sky. Your companion has sat you down, and somebody has handed you a bowl."
     }
    ],
+   "say": [],
    "does": [
     "The feast goes on around you the whole time; nothing waits for the talk"
    ],
    "opts": [
     {
-     "label": "(High on the cliff a slight man in plain dark clothes steps off the edge and walks down the air to the feast. His feet are dark. Nobody stops eating. He takes the bench opposite you.)",
+     "label": "Continue",
      "to": "sits",
      "when": "",
      "does": [],
-     "act": true
+     "act": false,
+     "next": true
     }
    ]
   },
   "sits": {
+   "tell": [
+    {
+     "when": "",
+     "text": "High on the cliff a slight man in plain dark clothes steps off the edge and walks down the air to the feast. His feet are dark. Nobody stops eating. He takes the bench opposite you."
+    }
+   ],
    "say": [
     {
      "when": "You were never asked (you skipped the opening)",
@@ -47,15 +55,22 @@
    "does": [],
    "opts": [
     {
-     "label": "(He looks up at the sky, and then at the guests.)",
+     "label": "Continue",
      "to": "sky",
      "when": "",
      "does": [],
-     "act": true
+     "act": false,
+     "next": true
     }
    ]
   },
   "sky": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks up at the sky, and then at the guests."
+    }
+   ],
    "say": [
     {
      "when": "You broke neither gate",
@@ -69,15 +84,26 @@
    "does": [],
    "opts": [
     {
-     "label": "(He opens a worn notebook, and finds your page without looking for it.)",
+     "label": "Continue",
      "to": "q",
      "when": "",
      "does": [],
-     "act": true
+     "act": false,
+     "next": true
     }
    ]
   },
   "q": {
+   "tell": [
+    {
+     "when": "You have just told him he burned Ashenmoor",
+     "text": "He turns the notebook back to your page."
+    },
+    {
+     "when": "",
+     "text": "He opens a worn notebook, and finds your page without looking for it."
+    }
+   ],
    "say": [
     {
      "when": "You have just told him he burned Ashenmoor, and you were never asked (you skipped the opening)",
@@ -190,15 +216,22 @@
    "does": [],
    "opts": [
     {
-     "label": "(He does not look away. Bram’s hammer is on the bench beside you.)",
+     "label": "Continue",
      "to": "cost",
      "when": "",
      "does": [],
-     "act": true
+     "act": false,
+     "next": true
     }
    ]
   },
   "cost": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He does not look away. Bram’s hammer is on the bench beside you."
+    }
+   ],
    "say": [
     {
      "when": "(his own line, from the old meeting)",
@@ -208,11 +241,12 @@
    "does": [],
    "opts": [
     {
-     "label": "(He turns the notebook back to your page.)",
+     "label": "Continue",
      "to": "q",
      "when": "",
      "does": [],
-     "act": true
+     "act": false,
+     "next": true
     }
    ]
   },
@@ -238,11 +272,12 @@
    "does": [],
    "opts": [
     {
-     "label": "(He writes one word, and turns back several pages.)",
+     "label": "Continue",
      "to": "count",
      "when": "",
      "does": [],
-     "act": true
+     "act": false,
+     "next": true
     }
    ]
   },
@@ -268,11 +303,12 @@
    "does": [],
    "opts": [
     {
-     "label": "(He writes one word, and turns back several pages.)",
+     "label": "Continue",
      "to": "count",
      "when": "",
      "does": [],
-     "act": true
+     "act": false,
+     "next": true
     }
    ]
   },
@@ -342,15 +378,30 @@
    ],
    "opts": [
     {
-     "label": "(He blots the line, and turns back several pages.)",
+     "label": "Continue",
      "to": "count",
      "when": "",
      "does": [],
-     "act": true
+     "act": false,
+     "next": true
     }
    ]
   },
   "count": {
+   "tell": [
+    {
+     "when": "You have just said yes",
+     "text": "He writes one word, and turns back several pages."
+    },
+    {
+     "when": "You have just said no",
+     "text": "He writes one word, and turns back several pages."
+    },
+    {
+     "when": "He has just written down a new want",
+     "text": "He blots the line, and turns back several pages."
+    }
+   ],
    "say": [
     {
      "when": "You have never died",
@@ -368,15 +419,22 @@
    ],
    "opts": [
     {
-     "label": "(Your companion, who pulled you through each time, has stopped eating.)",
+     "label": "Continue",
      "to": "leave",
      "when": "",
      "does": [],
-     "act": true
+     "act": false,
+     "next": true
     }
    ]
   },
   "leave": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Your companion, who pulled you through each time, has stopped eating."
+    }
+   ],
    "say": [
     {
      "when": "",
@@ -388,13 +446,34 @@
    ],
    "opts": [
     {
-     "label": "(He tears a page from the notebook, lays it by your bowl and walks out through the dancers. On it: a number, and what you just told him.)",
+     "label": "Continue",
+     "to": "goes",
+     "when": "",
+     "does": [],
+     "act": false,
+     "next": true
+    }
+   ]
+  },
+  "goes": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He tears a page from the notebook, lays it by your bowl and walks out through the dancers. On it: a number, and what you just told him."
+    }
+   ],
+   "say": [],
+   "does": [
+    "The first page is yours to pick up"
+   ],
+   "opts": [
+    {
+     "label": "Continue",
      "to": null,
      "when": "",
-     "does": [
-      "The first page is yours to pick up"
-     ],
-     "act": true
+     "does": [],
+     "act": false,
+     "next": true
     }
    ]
   }

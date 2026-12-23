@@ -562,7 +562,7 @@ export const Play = {
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', out = isOpen(G.zone), night = U.uNight.value;
       G.sound.hour(G.sky ? G.sky.hour : S.w.hour, night);
-      G.sound.music(p.dead ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out ? (fighting(30) ? 'combat' : 'vale') : G.boss ? 'boss' : 'gate');
+      G.sound.music(p.dead ? 'none' : G.music /* a scene's own (fx/hush.js) */ ? G.music : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out ? (fighting(30) ? 'combat' : 'vale') : G.boss ? 'boss' : 'gate');
       let fire = 0;
       for (const f of G.fx.fires) if (f.zone === G.zone) {
         if (f.room === undefined) f.room = f.torch || f.zone !== 'vale' ? null : roomAt(f.x, f.z);

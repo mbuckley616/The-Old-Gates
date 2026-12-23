@@ -25,7 +25,11 @@ void main(){
 const FINAL = /* glsl */`
 uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uExposure; uniform float uBloom; uniform float uCorrupt; uniform float uTime;
 uniform float uFade; uniform vec3 uFadeTo; uniform float uHurt; uniform float uDeath; uniform vec3 uTint; uniform float uSat; uniform float uVig;
+uniform sampler2D tDepth; uniform mat4 uInvVP; uniform float uHush; uniform vec4 uHushA; uniform vec4 uHushB; uniform vec3 uHushK;
 varying vec2 vUv;
+// how far inside one of the two lit places a point of the world is: about someone standing, from their feet (s.xyz) to
+// their height (uHushK.z), s.w metres out; nothing where s.w is 0
+float pool(vec3 w, vec4 s){ if (s.w <= 0.0) return 0.0; vec3 d = w - s.xyz; d.y -= clamp(d.y, 0.0, uHushK.z); return 1.0 - smoothstep(s.w * 0.62, s.w, length(d)); }
 vec3 filmic(vec3 x){ // ACES, Narkowicz's fit
   return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
@@ -33,6 +37,14 @@ void main(){
   vec3 c = texture2D(tScene, vUv).rgb;
   c += texture2D(tBloom, vUv).rgb * uBloom;
   c *= uExposure;
+  // the world fallen away (Post.hush): everything dark and grey but what stands in the two lit places. Where a point
+  // of the picture is in the world is read back from its depth; the sky is nowhere
+  if (uHush > 0.0) {
+    float z = texture2D(tDepth, vUv).x; vec4 h = uInvVP * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); vec3 w = h.xyz / h.w;
+    float keep = z >= 1.0 ? 0.0 : max(pool(w, uHushA), pool(w, uHushB));
+    float lg = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = mix(c, mix(vec3(lg) * uHushK.x * vec3(0.92, 0.97, 1.08), c * uHushK.y, keep), uHush);
+  }
   // a painter's grade before the curve: warm lights, cool shadows, a little more colour
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uSat);
@@ -67,16 +79,23 @@ export class Post {
       tScene: { value: null }, tBloom: { value: null }, uExposure: { value: 1.0 }, uBloom: { value: 0.09 }, uCorrupt: U.uCorrupt, uTime: U.uTime,
       uFade: { value: 0 }, uFadeTo: { value: new THREE.Color(0, 0, 0) }, uHurt: { value: 0 }, uDeath: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uSat: { value: 1.12 }, uVig: { value: 0.75 },
     });
-    this.rt = null; this.mips = []; this.ups = [];
+    /* The world fallen away (Session 3445; Michael, 23 Dec 2026: "make the entire world go dark/greyscale, and just
+       illuminate himself and you"). `k`, 0 to 1, is how far; `a` and `b` are the two lit places (x, y, z of someone's
+       feet, and how many metres out the light reaches: 0 for none); `dim` is how much of the rest's light is left,
+       `lift` how much brighter the lit are, `tall` how high a lit place stands. Whoever wants it sets these each
+       frame (fx/hush.js does it for a scene). It costs a depth picture, which the frame only keeps while k is over 0 */
+    this.hush = { k: 0, a: new THREE.Vector4(), b: new THREE.Vector4(), dim: 0.13, lift: 1.3, tall: 1.9 };
+    Object.assign(this.final.uniforms, { tDepth: { value: null }, uInvVP: { value: new THREE.Matrix4() }, uHush: { value: 0 }, uHushA: { value: this.hush.a }, uHushB: { value: this.hush.b }, uHushK: { value: new THREE.Vector3() } });
+    this.rt = null; this.mips = []; this.ups = []; this.deep = false;
     this.resize();
   }
   resize() {
     const size = this.r.getDrawingBufferSize(new THREE.Vector2());
     const w = Math.max(8, Math.round(size.x * this.scale)), h = Math.max(8, Math.round(size.y * this.scale));
-    if (this.rt && this.rt.width === w && this.rt.height === h && this.rt.samples === this.samples) return;
-    this.rt?.dispose(); this.mips.forEach((m) => m.dispose()); this.ups.forEach((m) => m.dispose());
+    if (this.rt && this.rt.width === w && this.rt.height === h && this.rt.samples === this.samples && !!this.rt.depthTexture === this.deep) return;
+    this.rt?.depthTexture?.dispose(); this.rt?.dispose(); this.mips.forEach((m) => m.dispose()); this.ups.forEach((m) => m.dispose());
     const opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
-    this.rt = new THREE.WebGLRenderTarget(w, h, { ...opt, depthBuffer: true, samples: this.samples });
+    this.rt = new THREE.WebGLRenderTarget(w, h, { ...opt, depthBuffer: true, samples: this.samples, ...(this.deep ? { depthTexture: new THREE.DepthTexture(w, h) } : null) });
     this.mips = []; this.ups = [];
     let mw = w, mh = h;
     for (let i = 0; i < this.levels; i++) {
@@ -87,7 +106,10 @@ export class Post {
   }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qscene, this.cam); }
   render(scene, camera) {
-    const r = this.r;
+    const r = this.r, H = this.hush, f0 = this.final.uniforms, deep = H.k > 0.001;
+    if (deep !== this.deep) { this.deep = deep; this.resize(); }
+    f0.uHush.value = deep ? Math.min(1, H.k) : 0; f0.tDepth.value = deep ? this.rt.depthTexture : null;
+    if (deep) { f0.uHushK.value.set(H.dim, H.lift, H.tall); f0.uInvVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); }
     r.setRenderTarget(this.rt);
     r.render(scene, camera);
     // bloom: bright pass down the chain, then back up

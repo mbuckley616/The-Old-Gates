@@ -23,6 +23,7 @@ const TRIM = { sfx: 0.9, music: 0.85, ambience: 0.7 };   // a bus's gain when it
 const BUS_KEYS = ['sfx', 'music', 'ambience'];
 const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'rock', 'tomb', 'fire', 'falls', 'camp', 'gate', 'rain', 'lift'];
 
+let ducked = 0;   /* how far the open air's beds are held under (Sound.duck) */
 let ctx = null, master = null, reverb = null, NOISE = null, whistleWave = null, failed = false, warned = false;
 const bus = {}, cache = {}, voices = [], lastPlay = {};
 const vol = { master: 0.8, sfx: 0.9, music: 0.7, ambience: 0.8 };
@@ -1335,8 +1336,8 @@ function tickGate(m, t, i) {
    The piano is the recorded one (`recorded`; piano.js, RECORDED) once its files have come, and the made one until then.
    Every level here is a first guess that nobody has heard in the game. */
 const GLASS = { piece: 'gym2', rest: 9, level: 0.9, wet: 0.9, echo: [0.75, 0.28, 0.22], floor: 140, roll: 0.013, recorded: true };
-function tickGlass(m, t, i) {
-  const P = SCORES[GLASS.piece], beat = 60 / P.bpm, s = m.s;
+function tickGlass(m, t, i, piece = GLASS.piece) {
+  const P = SCORES[piece], beat = 60 / P.bpm, s = m.s;
   if (!s.rows) { s.rows = P.notes; s.at = 0; s.lap = 0; }
   const span = (P.beats + GLASS.rest) * 4, at = i % span, b0 = at / 4, b1 = (at + 1) / 4;
   if (at === 0) s.at = 0;
@@ -1354,6 +1355,8 @@ function tickGlass(m, t, i) {
 // step: seconds per step. wet: the mood's share of the hall.
 const MOODS = {
   glass:   { step: 60 / SCORES[GLASS.piece].bpm / 4, wet: 0, tick: tickGlass },
+  /* the same piano in the same room, on a passage of its own: what is heard while Varek is with you (scores.js, `list`; fx/hush.js; Session 3445) */
+  list:    { step: 60 / SCORES.list.bpm / 4, wet: 0, tick: (m, t, i) => tickGlass(m, t, i, 'list') },
   title:   { step: 0.5,          wet: 0.45, tick: tickTitle },
   vale:    { step: 60 / 72 / 2,  wet: 0.5,  tick: tickVale },
   village: { step: 60 / 56 / 3,  wet: 0.32, tick: tickVillage },
@@ -1404,7 +1407,7 @@ function buildGraph() {
     room.buffer = vault(ctx); room.connect(back); warm(ctx, SCORES[GLASS.piece].notes); if (GLASS.recorded) record(ctx);
     const echo = ctx.createDelay(2), fb = gainTo(again, echo), eg = gainTo(level, room); echo.delayTime.value = beats * 60 / SCORES[GLASS.piece].bpm;
     door.connect(echo); echo.connect(fb); echo.connect(eg); eg.connect(bus.music.in);
-    MOODS.glass.in.connect(door);
+    MOODS.glass.in.connect(door); MOODS.list.in.connect(door); warm(ctx, SCORES.list.notes);
   }
   // the wall the open air's beds pass in a room, and the room's own echo of every effect (ROOM)
   thru = gainTo(1, bus.ambience.in); walls = biq('lowpass', 20000, 0.5, thru); outSend = gainTo(1, bus.ambience.rev);
@@ -1420,7 +1423,7 @@ function buildGraph() {
 function applyVolume() {
   const now = ctx.currentTime;
   master.gain.setTargetAtTime(vol.master, now, 0.04);
-  for (const k of BUS_KEYS) { bus[k].in.gain.setTargetAtTime(vol[k] * TRIM[k], now, 0.04); bus[k].rev.gain.setTargetAtTime(vol[k] * TRIM[k], now, 0.04); }
+  for (const k of BUS_KEYS) { const g = vol[k] * TRIM[k] * (k === 'ambience' ? 1 - ducked : 1); bus[k].in.gain.setTargetAtTime(g, now, 0.04); bus[k].rev.gain.setTargetAtTime(g, now, 0.04); }
 }
 
 export const Sound = {
@@ -1479,7 +1482,7 @@ export const Sound = {
      steps at that hour, as [instrument, MIDI note, step, how slow] rows, with nothing sounded and the hour put back. */
   audition(mood, steps, h, night) {
     const M = MOODS[mood], out = [], was = { ...HOUR };
-    if (!M || !['title', 'vale', 'village', 'glass'].includes(mood)) return out;
+    if (!M || !['title', 'vale', 'village', 'glass', 'list'].includes(mood)) return out;
     const m = { ...M, s: {}, k: 1 }; let at = 0;
     setHour(h, night); tap = (what, midi) => out.push([what, midi, at, m.k]);
     try { for (at = 0; at < steps; at++) M.tick(m, at * M.step, at); } finally { tap = null; Object.assign(HOUR, was); }
@@ -1535,6 +1538,10 @@ export const Sound = {
     moodWant = next;
     if (ctx) safe(() => setMood(cut));
   },
+
+  /* The world's own sound held under, 0 (as it is) to 1 (none of it): its beds only, never the music or an effect.
+     For a moment in which the world falls away (fx/hush.js; Session 3445). Cheap to call every frame */
+  duck(k) { const d = clamp(num(k, 0), 0, 1); if (Math.abs(d - ducked) < 0.004 && (d > 0) === (ducked > 0)) return; ducked = d; if (ctx) safe(applyVolume); },
 
   // { master, sfx, music, ambience }, each 0..1, any subset.
   setVolume(v) {

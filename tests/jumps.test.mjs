@@ -459,6 +459,8 @@ try {
         for (let step = 0; step < 40; step++) {
           const n = t.nodes[nid], text = n[0](), opts = n[1].filter((o) => o[2]());
           seen.add(nid + ':' + d.nodes[nid].say.findIndex((s) => D.filled(s.text, M) === text)); for (const o of opts) seen.add(nid + '>' + o[0]);
+          /* what a node tells (Session 3445): told in the panel's italics, and never offered as a choice */
+          const tell = n[3] ? n[3]() : ''; if (tell) (d.nodes[nid].tell || []).forEach((s, i) => { if (D.filled(s.text, M) === tell) seen.add(nid + '~' + i); });
           if (step >= path.length) return opts.length;
           const o = opts[path[step]]; o[3](); nid = o[1]; if (!nid) return 0;
         }
@@ -467,23 +469,32 @@ try {
       for (const want of ['breakfast', 'home', 'debt', 'who', '']) for (const deaths of [0, 1, 7]) for (const gates of [true, false]) {
         const todo = [[]]; while (todo.length) { const path = todo.pop(), k = go({ want, deaths, gates }, path); out.paths++; for (let i = 0; i < k; i++) todo.push([...path, i]); }
       }
-      for (const nid in d.nodes) { d.nodes[nid].say.forEach((s, i) => { if (!seen.has(nid + ':' + i)) out.missed.push(id + ' ' + nid + ' says ' + i); }); for (const o of d.nodes[nid].opts) if (!seen.has(nid + '>' + o.label)) out.missed.push(id + ' ' + nid + ' > ' + o.label.slice(0, 30)); }
+      for (const nid in d.nodes) { d.nodes[nid].say.forEach((s, i) => { if (!seen.has(nid + ':' + i)) out.missed.push(id + ' ' + nid + ' says ' + i); }); for (const o of d.nodes[nid].opts) { if (!seen.has(nid + '>' + o.label)) out.missed.push(id + ' ' + nid + ' > ' + o.label.slice(0, 30)); if (/^\((?:He|She|They|Your companion)\b/.test(o.label)) out.missed.push(id + ' ' + nid + ' offers a telling as a choice'); }
+        (d.nodes[nid].tell || []).forEach((s, i) => { if (!seen.has(nid + '~' + i)) out.missed.push(id + ' ' + nid + ' tells ' + i); });
+        /* and whatever a node tells of him is played by the scene (feast.js, `SHOWS`), but for the two that open on the table before he has come */
+        if ((d.nodes[nid].tell || []).length && nid !== 'arrive' && nid !== 'down' && !(G.Feast.SHOWS[id] || {})[nid]) out.missed.push(id + ' ' + nid + ' is told and not shown'); }
     }
     out.unknown = D.unknown.join('; ');
     G.jump('bridge'); G.run(10, 1 / 30); const floors = G.Zones.vale.floors.length, e0 = G.errs.length, Fe = G.Feast, p = G.player, v = () => Fe.stage.varek;
     const sit = async (id) => { G.jump(id); await Fe.ready; G.run(110, 1 / 30); };
-    const through = (pick = () => 0) => { for (let i = 0; i < 30 && Talk.view; i++) { Talk.pick(pick()); G.run(30, 1 / 30); } G.run(330, 1 / 30); };
+    /* (a choice is taken when what the node shows has been seen: the talk holds its words and its answers until then) */
+    const through = (pick = () => 0) => { for (let i = 0; i < 400 && Talk.view; i++) { if (Talk.view.until > G.t) G.run(15, 1 / 30); else { Talk.pick(pick()); G.run(10, 1 / 30); } } G.run(330, 1 / 30); };
     await sit('varek-a');
     out.open = [Fe.state.at, Talk.view && Talk.view.name, Talk.view && Talk.view.options.length, v().at, p.pose !== null, G.control].join();
-    Talk.pick(0); G.run(20, 1 / 30); out.down = [Fe.state.at, v().at, v().rig.root.visible, v().st.y > Fe.stage.top + 3, G.hud.talk.classList.contains('on')].join();
-    G.run(520, 1 / 30); out.sat = [Fe.state.at, v().at, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z).toFixed(1), Talk.view.name, G.hud.talk.classList.contains('on'), /^Good morning, Wanderer\./.test(Talk.view.text)].join();
-    through(); out.over = [Fe.state.at, v().at, Fe.state.M.got, Fe.state.M.page, document.querySelector('.feast').classList.contains('panel'), G.mouseFree].join();
+    Talk.pick(0); G.run(20, 1 / 30); G.hud.update(0.03); out.down = [Fe.state.at, v().at, v().rig.root.visible, v().st.y > Fe.stage.top + 3, G.hud.talk.classList.contains('held'), /steps off the edge/.test(Talk.view.tell), Talk.view.until > G.t, G.music].join();
+    G.run(520, 1 / 30); out.sat = [Fe.state.at, v().at, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z).toFixed(1), Talk.view.name, G.hud.talk.classList.contains('on'), /^Good morning, Wanderer\./.test(Talk.view.text), Fe.state.hush > 0.95, G.post.hush.k > 0.95].join();
+    through(); out.over = [Fe.state.at, v().at, Fe.state.M.got, Fe.state.M.page, document.querySelector('.feast').classList.contains('panel'), G.mouseFree, Fe.state.seen.join(' '), Fe.state.hush < 0.05, G.music || ''].join();
     Fe.read(Fe.state.M.deaths); out.first = Fe.state.page.text; Fe.shut();
     Fe.wake(); G.run(90, 1 / 30); Fe.read(Fe.state.M.deaths); out.woke = [Fe.state.at, G.control, Math.hypot(p.pos.x - 15.6, p.pos.z - 550.6) < 3, Fe.stage.sheet.visible, v().rig.root.visible, Fe.state.page.text].join(); Fe.shut();
     Fe.wake(); G.run(90, 1 / 30); Fe.read(Fe.state.M.deaths); out.again = Fe.state.page.text; Fe.shut();
     Fe.back(); G.run(60, 1 / 30); out.back = [Fe.state.at, Math.hypot(p.pos.x - Fe.FEAST.x, p.pos.z - Fe.FEAST.z) < 2, Fe.state.M.deaths].join();
     await sit('varek-b'); Talk.pick(0); G.run(540, 1 / 30); through();
+    out.shown = Fe.state.seen.join(' ');
     Fe.wake(); G.run(90, 1 / 30); out.watched = [Fe.state.M.watch, v().at, v().rig.root.visible, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z) < 13, Fe.stage.sheet.visible].join();
+    /* he watches, strikes your name out, shuts the book and is gone, and the world comes back; and at once if you go at him */
+    { const hp = p.hp; let n = 0; G.run(30, 1 / 30); const watching = [Fe.state.phase, Fe.state.hush > 0.95].join(); while (v().at !== 'gone' && n++ < 600) G.run(1, 1 / 30); const took = n / 30; G.run(120, 1 / 30);
+      Fe.wake(); G.run(70, 1 / 30); G.go(v().st.x + 3, v().st.z); n = 0; while (v().at !== 'gone' && n++ < 600) G.run(1, 1 / 30);
+      out.struck = [watching, took > 2 && took < 7, v().rig.root.visible, n / 30 < 1.6, p.hp === hp].join(); G.run(120, 1 / 30); out.struck += ',' + (Fe.state.hush < 0.05); }
     Fe.back(); G.run(60, 1 / 30); Fe.begin({ want: '', deaths: 0, gates: false }); G.run(110, 1 / 30); Talk.pick(0); G.run(540, 1 / 30);
     out.late = /^Wanderer\. Don’t get up\.\n\nYou had the hammer/.test(Talk.view.text);
     through(() => Math.max(0, Talk.opts.findIndex((o) => o[1] === 'away')));
@@ -492,9 +503,9 @@ try {
     out.gone = [!!G.feast, Fe.stage.g.visible, G.Zones.vale.floors.length - floors, p.pose || null, G.cinematic, G.mouseFree, G.errs.length - e0].join();
     G.noDraw = was; return out;
   });
-  t.check('Varek at the feast: every line and choice of both drafts can be reached and no condition of theirs is unread; the talk waits while he walks down the air and sits; A’s page counts the deaths where you wake; B’s Varek stands there if you let him and not if you do not; and the stage goes when another jump begins',
-    feast.missed.length === 0 && feast.unknown === '' && feast.open === 'talk,,1,away,true,false' && feast.down === 'arrive,down,true,true,false' && feast.sat === 'talk,sit,1.6,Varek,true,true'
-    && feast.over === 'after,gone,yes,true,true,true' && feast.first === '7. Got breakfast. Came back anyway.' && feast.woke === 'wake,true,true,true,false,8. Got breakfast. Came back anyway.' && feast.again === '9. Got breakfast. Came back anyway.'
+  t.check('Varek at the feast: every line, telling and choice of both drafts can be reached, no telling is a choice and each is played; the world falls away to the two of you while he is there; the talk waits while he walks down the air and sits; A’s page counts the deaths where you wake; B’s Varek stands there if you let him, strikes your name out and goes (at once if you go at him), and not if you do not; and the stage goes when another jump begins',
+    feast.missed.length === 0 && feast.unknown === '' && feast.open === 'talk,,1,away,true,false' && feast.down === 'arrive,down,true,true,true,true,true,list' && feast.sat === 'talk,sit,1.6,Varek,true,true,true,true'
+    && feast.over === 'after,gone,yes,true,true,true,sits sky q count leave goes,true,' && feast.shown === 'sky want list watch then leave goes' && feast.struck === 'watch,true,true,false,true,true,true' && feast.first === '7. Got breakfast. Came back anyway.' && feast.woke === 'wake,true,true,true,false,8. Got breakfast. Came back anyway.' && feast.again === '9. Got breakfast. Came back anyway.'
     && feast.back === 'after,true,9' && feast.watched === 'true,near,true,true,true' && feast.late && feast.away === 'false,false,1,false,false' && feast.gone === 'false,false,0,,false,false,0', JSON.stringify(feast));
 
   /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
