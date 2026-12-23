@@ -6,6 +6,28 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### More unique enemies, with fights like the Warden's (local, 2026-12-23, in chat)
+**Michael:** "Can we look to add other enemies / creatures that the player can encounter? More unique enemies, akin in
+difficulty and challenge to the Warden we have at the end of the first Gate. That's far and away the most interesting
+fight so far. I'd like more fights with interesting attack patterns and challenging combat, with varying degrees of
+difficulty and enemy health / toughness."
+Taken that night, 1.11's way (drawn and fought on a jump-in of its own, then put to him; nothing is placed in the
+world until he says where): four new fights begun as helper sessions 3398 to 3401, each from the concept sheets, at
+four weights from an elite to a boss. Where each lives, and its name, are his.
+Built, with a card each (a correction to the numbers above: the stalker's session became 3406 when the systems
+builder took 3398): the bear drawn again and given its fight (Session 3397), a quilled stalker (3406), the Clearing
+Light (3399), a cave troll (3400), a duelist (3401); and three more gate monsters from the concept sheets later that
+night, a gargoyle (3410), a mimic (3411) and a fire elemental (3412).
+
+### The bear: right animal, draw it again (places, 2026-12-23, on the control room and in chat)
+Asked (DECISION #2806): is this the big, dangerous animal you meant? A, yes, put it in the woods; B, right animal,
+draw it again, bigger and shaggier; C, not a bear.
+**Michael:** B, "Right animal, draw it again"; and in chat: "Answered card. Want to redraw it to look more realistic /
+threatening."
+Recorded by the local session, which he told in chat while the places builder's run was under way. Being redrawn the
+same night by a helper session of the local one (Session 3397), with a fight of its own on its jump-in; it goes to
+him again as a picture before it roams anywhere.
+
 ### A knock on the head at a leap's speed (systems, 2026-12-22, on the control room)
 **Michael:** "It does look right, I would also add / challenge if hitting a ceiling / roof at high speed because of
 the super jump should cause damage, almost like a reverse-fall damage." (17:26 UTC, his note on `looks/3357-head-bump`;
