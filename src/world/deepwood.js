@@ -12,6 +12,7 @@ import { Mesher, SURF } from './kit.js';
 import * as Pass from './pass.js';
 import { fallsMaterial } from './cascade.js';
 import { buildCave, caveHole, caveChest, caveWet } from './fallscave.js';
+import { buildRocks, woodClear } from './updraft.js';
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
@@ -265,6 +266,7 @@ function forest(x, z) {
   f *= 1 - Pass.bare(x + ORIGIN[0], z + ORIGIN[1]);
   { const m = mereAt(x), w = m > 0 ? deargHalf(x, z, m) + 1 : DEARG_W.wide * 1.3; f *= smooth(w + 4, w + 11, deargAt(x, z).e); if (m > 0) f *= 1 - smooth(30, 17, Math.hypot(x - MERE.camp.x, z - MERE.camp.z)); }   // nothing grows in An Dearg or on its gravel
   f *= 1 - brookBare(x, z);                                                          // nor in the brook, its gorge or on the ledge
+  f *= woodClear(x, z);                                                              // nor through the spur and the crag, or in the first column's ring (world/updraft.js; Session 3395)
   f = Math.min(1, Math.max(0, f));
   return join > 0 ? lerp(f, VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h), join) : f;
 }
@@ -287,11 +289,12 @@ function build(g, zone) {
   buildCave(M, zone, FALL.pool);   // the cave behind the fall (world/fallscave.js; Session 3387)
   const cc = caveChest();
   const fires = []; buildMere(M, zone, boulder, rockLevel(), fires);   // the broad water's stack and camp (world/mere.js; Session 3386)
+  const up = buildRocks(zone, heightAt); g.add(up.mesh);   // the spur and the crag the rising air takes you to (world/updraft.js; Session 3395)
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
   const smokes = [];
   g.add(cascade(smokes));
-  return { smokes, fires, chests: [...MERE_CHESTS, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 },
+  return { smokes, fires, updraft: up, chests: [...MERE_CHESTS, up.chest, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
     { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, loot: [['ember', 2], ['draught', 2]], gold: 50 },
     /* at the back of the cave behind the fall (Session 3387): a fine chest, by what is in it. `up` takes it down from

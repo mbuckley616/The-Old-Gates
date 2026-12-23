@@ -7,24 +7,29 @@
 //   `fade` metres under its top, where a glider hangs. A glide turns no tighter than about 9 m (GLIDE.bank at
 //   GLIDE.speed, actors/player.js) and half as wide again with sprint held, so staying in one is a turn begun near its
 //   middle and held: a column's core is wide enough for that circle and not for the faster one.
-// Where they stand: `LIFTS`, each in one region's outdoors, its foot on the ground under its middle. One so far, a
-// stand-in for the places builder to move or multiply: this lane made the rule, not the place. What is seen of one is
-// `Lifts.update` and fx/updraft.js (Session 3388). Every number is a first guess.
+// Where they stand: `LIFTS`, each in one region's outdoors, its foot on the ground under its middle, or at its `floor`
+// where that is higher (the sea's top; a rock's). Their places, and what each takes you to, are world/updraft.js's
+// (Session 3395). What is seen of one is `Lifts.update` and fx/updraft.js (Session 3388). Every number is a first guess.
 import { G } from './ctx.js';
 import * as Land from '../world/land.js';
 import { smooth } from '../core/util.js';
 import { U } from '../render/shared.js';
 import { buildDraft, lightDraft } from '../fx/updraft.js';
+import { FOOT, COLUMNS } from '../world/updraft.js';
 
 export const LIFT = { rise: 8, core: 0.8, fade: 15, see: 320, near: 110, motes: 10, hear: 4 };
 export const LIFTS = [
-  /* on the farmland at the foot of the Deepwood's scarp, 45 m out from where the gorge of its falls opens: its top is
-     25 m over the scarp's rim, so the upland, the falls' lip and the shelf behind the water are all a glide away */
-  { id: 'dw-scarp', zone: 'deepwood', x: 215, z: 105, r: 18, tall: 112 }, /* 18 m: his "potentially a smaller radius" of 22 Dec 2026, from 24 (Session 3365) */
+  /* the Deepwood's route up its scarp, east of the brook's fall (world/updraft.js; Session 3395): the stand-in of Session
+     3360, which stood on the farmland 45 m out from the fall's gorge, moved to the scarp's foot there and cut to the
+     height the route wants. 18 m: his "potentially a smaller radius" of 22 Dec 2026, from 24 (Session 3365) */
+  FOOT,
+  /* and the columns that were given places with it: the one over the spur's top, and the vale's, in the shallows off
+     its south shore. A column with a `floor` begins there where the ground under it is lower */
+  ...COLUMNS,
 ];
 
 // the foot of a column, asked once its region is the one loaded (the land answers for that region alone)
-function foot(l) { if (l.base === undefined && G.region === l.zone) l.base = Land.heightAt(l.x, l.z); return l.base; }
+function foot(l) { if (l.base === undefined && G.region === l.zone) { const g = Land.heightAt(l.x, l.z); l.base = l.floor === undefined ? g : Math.max(g, l.floor); l.air = l.base > g + 1; } return l.base; }
 // how fast the air at a place is going up, metres a second: 0 anywhere but inside a column
 export function liftAt(zone, x, y, z) {
   let best = 0;
@@ -65,7 +70,7 @@ export const Lifts = {
     const cp = cam.position, ring = U.uLift.value; ring.w = 0; let near = Infinity;
     for (let n = 0; n < LIFTS.length; n++) {
       const l = LIFTS[n], far = Math.hypot(cp.x - l.x, cp.z - l.z), on = l.zone === G.zone && far <= LIFT.see && foot(l) !== undefined;
-      if (on && far < near) { near = far; ring.set(l.x, l.z, l.r, 1); }
+      if (on && far < near && !l.air) { near = far; ring.set(l.x, l.z, l.r, 1); }   /* no ring in the grass under one that begins in the air */
       let m = drafts[l.id];
       if (on && !m && !G.noDraw && G.scene) { m = drafts[l.id] = buildDraft(l, n); G.scene.add(m); }
       if (m) { m.visible = on; if (on && !G.noDraw) lightDraft(m, G.renderer); }
