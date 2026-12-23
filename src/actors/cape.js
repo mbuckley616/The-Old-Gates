@@ -113,6 +113,15 @@ export class Cape {
         }
       }
     }
+    /* and no point of it is ever farther from its own shoulder pin than the cloth is long, with a little give (Session
+       3420). A body carried and thrown by an enemy (actors/taken.js) moves metres in a step, and a blow's held frame
+       then makes the next step twenty times the last, so what the links had not yet taken up was carried on as speed:
+       the cloak went out behind a thrown body in a band tens of metres long. A point brought in keeps none of that speed */
+    const most = this.len * sc * (1.25 + 0.5 * sp);
+    for (let k = W; k < this.n; k++) {
+      const a = k * 3, c = (k % W) * 3, dx = p[a] - pc[c], dy = p[a + 1] - pc[c + 1], dz = p[a + 2] - pc[c + 2], d = Math.hypot(dx, dy, dz), lim = most * Math.floor(k / W) / (H - 1) + 0.05;
+      if (!(d <= lim)) { const m = d > 0 ? lim / d : 0; p[a] = q[a] = pc[c] + (d > 0 ? dx * m : 0); p[a + 1] = q[a + 1] = pc[c + 1] + (d > 0 ? dy * m : -lim); p[a + 2] = q[a + 2] = pc[c + 2] + (d > 0 ? dz * m : 0); }
+    }
     pp.set(pc);
     const g = this.mesh.geometry; g.attributes.position.needsUpdate = true; g.computeVertexNormals();
   }
