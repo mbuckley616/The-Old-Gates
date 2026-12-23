@@ -39,7 +39,7 @@
    "tell": [
     {
      "when": "",
-     "text": "On the cliff above the tables a small man in plain dark clothes steps off the edge and walks down the air to you. His feet are dark. The guests move along the bench for him without looking up."
+     "text": "On the cliff above the tables a man steps off the edge and walks down the air to you. His feet are dark. The guests move along the bench for him without looking up."
     }
    ],
    "say": [
@@ -68,7 +68,7 @@
    "tell": [
     {
      "when": "",
-     "text": "He takes a worn notebook from his coat and finds a page near the back."
+     "text": "He takes a worn notebook out and finds a page near the back."
     }
    ],
    "say": [
