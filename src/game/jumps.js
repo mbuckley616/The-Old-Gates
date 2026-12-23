@@ -11,6 +11,7 @@ import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, ta
 import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
+import { WRECK } from '../world/wreck.js';
 import { findDay } from '../render/weather.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -238,6 +239,11 @@ export const JUMPS = {
      facing across it. A jump in is a splash, and the stroke and its spray are seen from the bank's side */
   swim: { name: 'An Dearg, to swim', what: 'The bank over the deep channel north of the bridge. Run and jump in, and swim: with the sprint held, harder.', hour: 12,
     at: facing(61.2, -90.3, 52.9, -84.8), setup() { blooded(); } },
+  /* the wreck off the river's mouth (Session 3383; backlog 1.14; world/wreck.js): the bay's north bank, facing it across
+     the water, with the three powers to reach its deck and its masthead by */
+  wreck: { name: 'The wreck off the river’s mouth', what: 'A prototype. The north bank where An Dearg meets the bay. A barge lies on the rocks thirty metres out, its bow in the air and its stern under. Swim round to the stern, where the deck runs down into the water, and walk up: a chest is in the open hold. A box sits on the platform at the head of the broken mast, where only the great jump or the glide comes. You have the magic sprint, the great jump and the glide.', hour: 9,
+    say: 'Swim round to the stern and walk up the deck. Hold jump to leap, hold it in the air to glide: something is at the masthead.',
+    at: facing(WRECK.bank.x, WRECK.bank.z, WRECK.x, WRECK.z), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   hunt: { name: 'The glade in the Greywood', what: 'A stag and two hinds, grazing, and a bow to take one with. They run from what they see: come from behind, or shoot from far off.', hour: 8,
     say: 'Deer run from what they see. Keep behind them and do not run, or loose from beyond twenty paces. Over a long shot, hold the mark a little high.',
     at: facing(SITES.glade.x + 14, SITES.glade.z + 33, SITES.glade.x, SITES.glade.z), setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },
