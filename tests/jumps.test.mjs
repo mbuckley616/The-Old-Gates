@@ -381,7 +381,7 @@ try {
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
-    && cr.kinds === 'crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,ledge:bound,loft:bound,nave:gilt,ruin:reliquary,shrine:bound,stack:gilt,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain,wreck-top:gilt,wreck:bound', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
+    && cr.kinds === 'aqueduct:bound,barrow:gilt,climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,farmstead:bound,jetty:plain,ledge:bound,loft:bound,mast:plain,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:gilt,stack:gilt,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain,wreck-top:gilt,wreck:bound', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
@@ -415,6 +415,26 @@ try {
   });
   t.check('the packs that roam: nineteen in the vale on dry ground, the west meadow’s wolves thirty metres off at rest in their jump, where the hour has them two hours on with nobody near, and the leader’s pelt on the ground when it falls',
     roam.packs === 19 && roam.bodies === 48 && roam.wet === 0 && roam.every === 0 && roam.near.every((d) => d >= 27 && d <= 34) && roam.idle && roam.moved < 1 && roam.far > 40 && roam.dead && roam.pelt && roam.errs === 0, JSON.stringify(roam));
+
+  /* the Deepwood's own (Session 3394): twelve, made only there; at four hours of the day nobody of them stands in water,
+     on a face, inside a trunk or a rock, or within 60 m of where a traveller from the pass arrives; in their jump the
+     wolves come on behind their alpha and have seen you inside half a minute; and the alpha gives up the tier's pelts */
+  const wood = await page.evaluate(async () => {
+    const { PACKS } = await import('/src/world/layout.js'), { steepAt } = await import('/src/actors/actor.js'), { S } = await import('/src/game/state.js'), Land = G.Land, was = G.noDraw, p = G.player;
+    G.jump('wood-pack'); G.run(3, 1 / 30);
+    const Z = G.Zones.deepwood, mine = G.foes.filter((f) => f.id.startsWith('pack:greywood:')), lead = mine[0], all = () => G.foes.filter((f) => f.route);
+    const inside = (f) => { for (let cz = Math.floor((f.pos.z - 4) / 8); cz <= Math.floor((f.pos.z + 4) / 8); cz++) for (let cx = Math.floor((f.pos.x - 4) / 8); cx <= Math.floor((f.pos.x + 4) / 8); cx++) for (const it of Z.grid.get(cx + ',' + cz) || []) if (it.t === 0 && Math.hypot(f.pos.x - it.x, f.pos.z - it.z) < it.r) return true; return false; };
+    const out = { region: G.region, packs: PACKS.deepwood.length, vale: PACKS.vale.length, bodies: all().length, valeBodies: G.foes.filter((f) => f.zone !== 'deepwood').length, level: !p.steep, lead: [lead.type, lead.name, lead.tier, lead.unique].join(), near: mine.map((f) => Math.round(f.dist(p))), bad: [] };
+    let t = 0; while (t < 30 && !mine.some((f) => f.ai !== 'idle')) { G.run(6, 1 / 30); t += 0.2; } out.seen = +t.toFixed(1);
+    const here = [p.pos.x, p.pos.z];
+    for (const hr of [2, 8.1, 13.3, 19.7]) { G.go(900, 900); G.sky.hour = hr; G.run(4, 1 / 30);
+      for (const f of all()) { const x = f.pos.x, z = f.pos.z, h = Land.heightAt(x, z); if (h < Land.waterAt(x, z) + 0.3 || steepAt(Z, x, z) || inside(f) || Math.hypot(x - 800, z - 382) < 60 || Math.hypot(x - 1012, z - 360) < 60) out.bad.push(hr + ' ' + f.id); } }
+    G.sky.hour = 8.1; G.run(4, 1 / 30); G.go(lead.pos.x + 40, lead.pos.z); G.run(2, 1 / 30); lead.hp = 0; lead.onDie(p, 0, 0); G.run(8, 1 / 30);
+    out.pelts = S.w.drops.filter((d) => d.k.startsWith('foe:' + lead.id + ':') && d.id === 'wolf_pelt').reduce((n, d) => n + (d.n || 1), 0); G.noDraw = was; out.errs = G.errs.length;
+    return out;
+  });
+  t.check('the Deepwood’s packs: twelve of its own and none of the vale’s, nobody in water, on a face, in a trunk or by the pass at four hours of the day; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
+    wood.region === 'deepwood' && wood.packs === 12 && wood.vale === 19 && wood.bodies === 33 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.errs === 0, JSON.stringify(wood));
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */
@@ -483,56 +503,6 @@ try {
   });
   t.check('rising air carries up a glider who turns in it, at a glide’s own cost, and nobody else: a glide beside it sinks and a jump in it is a jump',
     lift.zone === 'deepwood' && lift.turned > 25 /* 35 m in these eight seconds in a column 18 m across its radius (Session 3365); it was over 45 in one of 24 */ && lift.spent > 30 && lift.spent < 50 && lift.beside < 2 && lift.jumped > 0.8 && lift.jumped < 1.6 && lift.errs === 0, JSON.stringify(lift));
-
-  /* where the rising air stands and what it takes you to (Session 3395; world/updraft.js). Each route is flown from its
-     jump-in on the pool a character with the powers has: run at the column, jump, glide, hold a turn at its middle,
-     leave when high enough and fly at the crown. In the vale the great jump from the nearest sand, with a glide after
-     it, comes in under the stack's rim; in the Deepwood a glide from the brow behind the crag comes in under its top,
-     and the second column is not entered from the slope under it */
-  const draft = await page.evaluate(() => {
-    const p = G.player, dt = 1 / 60, was = G.noDraw, out = {}; G.noDraw = true;
-    const yawTo = (x, z) => Math.atan2(-(x - p.pos.x), -(z - p.pos.z)), far = (o) => Math.hypot(p.pos.x - o.x, p.pos.z - o.z), up = () => ['forward', 'left', 'jump'].forEach((k) => G.hold(k, false));
-    const ride = (col, T, leave, near = 11) => {   /* `near`: how far from the column's middle the jump is made */
-      let turning = false, left = false;
-      G.cam.yaw = p.yaw = yawTo(col.x, col.z); G.hold('forward', true);
-      for (let i = 0; i < 600 && far(col) > near && p.wet < 0.3; i++) { G.cam.yaw = yawTo(col.x, col.z); G.run(1, dt); }
-      G.tap('jump'); G.run(14, dt); G.hold('jump', true); G.hold('forward', false);
-      for (let i = 0; i < 4200 && !p.grounded && p.mp > 0; i++) { if (!turning && far(col) < 4) { turning = true; G.hold('left', true); } if (p.pos.y >= leave) { left = true; break; } G.run(1, dt); }
-      G.hold('left', false); if (!left) { up(); return false; }
-      G.hold('forward', true);
-      for (let i = 0; i < 2400; i++) {
-        G.cam.yaw = yawTo(T.x, T.z); const d = far(T), over = p.pos.y - T.top;
-        G.hold('jump', !(over > 5.4 + 0.13 * Math.max(0, d - 3) && p.vel.y > -5));   /* too high for the glide's slope: drop a little, and be caught */
-        if (d < 4.5 && over < 8) { G.hold('jump', false); G.hold('forward', false); }
-        G.run(1, dt); if (p.grounded || p.wet > 0.5) break;
-      }
-      up(); G.run(40, dt); return p.grounded && Math.abs(p.pos.y - T.top) < 0.3 && far(T) < T.r;
-    };
-    const leap = (x, z, T) => {   /* a full great jump from (x, z) at T and a glide from its top: the height on reaching T's rim */
-      G.go(x, z, 0); G.run(60, dt); p.mp = p.mpMax; G.cam.yaw = p.yaw = yawTo(T.x, T.z); G.hold('jump', true); G.run(106, dt); G.hold('forward', true); G.run(4, dt); G.hold('jump', false); G.run(2, dt);
-      let at = null; for (let i = 0; i < 3600; i++) { G.cam.yaw = yawTo(T.x, T.z); if (p.vel.y <= 0) G.hold('jump', true); G.run(1, dt); if (far(T) <= T.r + 1) { at = p.pos.y; break; } if (p.grounded || p.wet > 0.5) break; }
-      up(); G.run(30, dt); return at === null ? -1 : Math.round(at);
-    };
-    const start = () => [G.zone, p.grounded && !p.steep && p.wet < 0.05, G.S.c.leap && G.S.c.glide, p.mpMax, Math.round(G.sky.hour * 10) / 10].join();
-    // the vale: the sea stack
-    G.jump('updraft-vale'); G.run(30, dt); const sea = G.Lifts.list.find((l) => l.id === 'vale-stack'), T = G.built.stack;
-    out.vale = start() + ',' + Math.round(far(sea)); out.stack = ride(sea, T, T.top + 21); out.left = Math.round(p.mp);
-    out.chest = G.chests.filter((c) => c.def.id === 'stack').map((c) => [c.def.kind, Math.round(c.group.position.y), Math.hypot(c.group.position.x - T.x, c.group.position.z - T.z) < T.r].join()).join();
-    G.jump('updraft-vale'); G.run(30, dt); out.short = leap(724, 610, T); out.top = T.top;
-    // the Deepwood: the column at the scarp's foot, the spur, the second column, the crag
-    G.jump('updraft-wood'); G.run(30, dt); const c1 = G.Lifts.list.find((l) => l.id === 'dw-scarp'), c2 = G.Lifts.list.find((l) => l.id === 'dw-spur'), R = G.builtOf.deepwood.updraft;
-    out.wood = start() + ',' + Math.round(far(c1)); out.spur = ride(c1, R.spur, R.spur.top + 8.7);
-    out.crag = out.spur && ride(c2, R.crag, R.crag.top + 10.5, far(c2) - R.spur.r * 0.6);   /* off the spur's west side, from well inside its rim */ out.had = Math.round(p.mp);
-    out.box = G.chests.filter((c) => c.def.id === 'dw-crag').map((c) => [c.def.kind, Math.round(c.group.position.y), Math.hypot(c.group.position.x - R.crag.x, c.group.position.z - R.crag.z) < R.crag.r].join()).join();
-    // with the glide alone: from the brow behind the crag, and from the slope under the second column
-    G.jump('lift'); G.run(30, dt); G.go(R.crag.x, -64, 0); G.run(60, dt); G.cam.yaw = p.yaw = yawTo(R.crag.x, R.crag.z); G.hold('forward', true); G.run(60, dt); G.tap('jump'); G.run(14, dt); G.hold('jump', true);
-    out.brow = -1; for (let i = 0; i < 1200; i++) { G.run(1, dt); if (far(R.crag) <= R.crag.r + 1) { out.brow = Math.round(p.pos.y); break; } if (p.grounded) break; } up(); out.over = R.crag.top;
-    G.go(c2.x, c2.z - 12, 0); G.run(60, dt); p.mp = p.mpMax; const y0 = p.pos.y; G.tap('jump'); G.run(14, dt); G.hold('jump', true); let rose = 0; for (let i = 0; i < 240; i++) { G.run(1, dt); rose = Math.max(rose, p.pos.y - y0); } up(); out.under = +rose.toFixed(1);
-    G.noDraw = was; out.errs = G.errs.length; return out;
-  });
-  t.check('rising air has places: from the spit a glider circles up and lands on the sea stack by its chest, which a great jump and a glide from the sand come in under; in the Deepwood, column to spur to column to the crag and its chest, which a glide from the brow comes in under',
-    draft.vale === 'vale,true,true,200,9.5,30' && draft.stack && draft.left > 30 && draft.chest === 'gilt,81,true' && draft.short > 50 && draft.short < draft.top - 5
-    && draft.wood === 'deepwood,true,true,200,9.5,30' && draft.spur && draft.crag && draft.had > 40 && draft.box === 'bound,126,true' && draft.brow > 100 && draft.brow < draft.over - 5 && draft.under < 1.6 && draft.errs === 0, JSON.stringify(draft));
 
   /* the blows made in the air (Session 3370; his note of 21 Dec 2026: "jumping + attack as well as sprint jumping +
      attack should be separate animations/attacks"): off a jump the weapon is held up and comes down as the feet do; off

@@ -9,9 +9,16 @@ import { startJump, wakeInCrypt } from './play.js';
 import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
+import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
+import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
+import { DEEPWOOD } from '../world/deepwood.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
+import { aqueductAt } from '../world/aqueduct.js';
+import { FARMSTEAD, farmAt } from '../world/farmstead.js';
+import { HAMLET, jettyAt } from '../world/layout.js';
+import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { findDay } from '../render/weather.js';
 
@@ -46,8 +53,8 @@ const TOWER_AT = facing(SITES.ruin.x - 22, SITES.ruin.z + 6, SITES.ruin.x, SITES
 const WOLVES = facing(SITES.bridge.x + 38, SITES.bridge.z - 46, SITES.bridge.x + 64, SITES.bridge.z - 64);
 // before a roaming pack (world/layout.js, `PACKS`) as it stands at `hour`: `d` metres from its middle and facing it, on
 // the leg of its round it has just walked or, with `ahead`, the one it is on or takes next. Both are ground found clear for it
-const beforePack = (id, hour, d, ahead) => {
-  const i = PACKS.vale.findIndex((q) => q.id === id), R = PACKS.vale[i].route, n = R.length, ph = (i * 0.37) % ROAM.every, q = roamAt(R, hour, ph);
+const beforePack = (id, hour, d, ahead, of = PACKS.vale) => {
+  const i = of.findIndex((q) => q.id === id), R = of[i].route, n = R.length, ph = (i * 0.37) % ROAM.every, q = roamAt(R, hour, ph);
   const leg = Math.min(n - 1, Math.floor(((((hour + ph) % ROAM.every) + ROAM.every) % ROAM.every) / (ROAM.every / n))), far = (b) => Math.hypot(b[0] - q.x, b[1] - q.z);
   const prev = R[leg], next = R[(leg + 1) % n], b = ahead ? (far(next) > 1 ? next : R[(leg + 2) % n]) : far(prev) > 1 ? prev : next, m = far(b) || 1;
   return facing(q.x + (b[0] - q.x) / m * d, q.z + (b[1] - q.z) / m * d, q.x, q.z);
@@ -114,6 +121,10 @@ export const JUMPS = {
   'crypt-door': { name: 'The crypt’s door', what: 'Room 5 of the crypt: the last stair, and the door with the day round its edges. Push it, and you are on the hill.', zone: 'crypt', at: CRYPT.last, make: UNDER, setup() { for (let i = 0; i < 3; i++) S.w.dead['crypt:' + i] = true; } },
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
+  /* the broken walk on the crypt hill's east brow (Session 3392; world/cryptclimb.js): at the foot of its first block,
+     facing along it, as a new character with nothing but the jump and the pull */
+  'crypt-climb': { name: 'The broken walk on the crypt hill', what: 'East of the crypt, the ruin of an old wall-walk in the crypt’s stone. Jump onto the first block, pull up the next, walk up the fallen column, pull up, jump the gap, and two more pulls put you on the tower’s stub: a chest, and Ashenmoor below. Step off the far side and roll as you land: it is the short way down to the road.', hour: 9,
+    at: facing(...climbWorld(...CLIMB.foot), ...climbWorld(CLIMB.steps.a[0], CLIMB.steps.a[1])), setup() { upTo('out_of_dark', 10); } },
   /* what lies on the ground (Session 3294; his note of 17 Dec 2026): every shape a thing has there, by how prized it is,
      to be seen at once and walked into. The chest by the crypt's door is behind you, to open */
   loot: { name: 'Loot on the ground', what: 'Five rows of things lying on the hill by the crypt, one of every kind: coins, food and flasks nearest, then hides and plain gear, then fine, rare and prized gear furthest. Walk into them to pick them up. The chest by the crypt door, behind you, can be opened.', hour: 10,
@@ -165,6 +176,13 @@ export const JUMPS = {
      frame is the nearer Wraith 16.5 m ahead and right of you, the other 45 m off beyond it, both past the 12.5 m they see */
   wraith: { name: 'Wraiths in the nave', what: 'Inside the North Door, the first four Uncleared put down. Two Wraiths hang a metre over the floor ahead, the nearer about fifteen metres off: strands of pale cloth with a face deep in the hood. A Wraith keeps eight to twelve metres off and throws an ember that kindles in its hand: run, roll or raise a guard. Run it down and it claws.', zone: 'gate',
     at: facing(-1.5, -92, 0.5, -108), setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 4; i++) S.w.dead['hall:' + i] = true; } },
+  /* the barrow (1.14; Session 3389; world/barrow.js): on the grass east of its forecourt, the door before you, on the first
+     morning, which is clear and puts the sun on its face; and the same place after dark, when its two Wraiths are out */
+  barrow: { name: 'The barrow', what: 'A new place on the open shelf over the bay’s south shore: an old burial mound under turf, a ring of kerb stones round its foot and a low stone doorway in its east side. Walk in: a passage of slabs, then one chamber. Two of the Uncleared keep it, and a chest stands before the bier at the back. You can climb over the mound too (jump the kerb).', hour: 9.5,
+    say: 'In by the doorway ahead. Two undead wait in the chamber at the end, and the chest is behind them.',
+    at: facing(...barrowAt(1.2, -BARROW.r - 10), ...barrowAt(0, -BARROW.face)), setup() { seasoned(); } },
+  'barrow-night': { name: 'The barrow, by night', what: 'The same place an hour before midnight. Two Wraiths hang over the grass outside the mound, the nearer about fifteen metres ahead and to the right. They are gone at dawn and back the next night; the two inside are there at any hour.', hour: 23,
+    at: facing(...barrowAt(-4, -BARROW.r - 22), ...barrowAt(0, -BARROW.face)), setup() { seasoned(); } },
   greywood: { name: 'The Greywood', what: 'The old wolf and its pack at the den. Tom’s job, Grey Wheat.', hour: 15,
     at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); } },
   /* one who fights beside you (actors/ally.js; backlog 4.8; his yes of 21 Dec 2026): the Greywood's pack as the jump
@@ -178,14 +196,24 @@ export const JUMPS = {
     at: facing(SITES.den.x - 61.1, SITES.den.z + 7.75, SITES.den.x - 78, SITES.den.z - 2), setup() { blooded(); } },
   pack: { name: 'Wolves on the west meadow', what: 'Three wolves in the open land west of the river, well off any road, thirty metres ahead and at rest. In half a minute they walk on. Nineteen such packs and bands roam the vale now, each on a round of its own: wolves, boars, deer and outlaws. The one that leads a pack carries the most.', hour: 12.9,
     at: beforePack('westmeadow', 12.9, 30), setup() { blooded(); } },
+  /* the Deepwood's own (Session 3394): on the round of the first of its packs, the leg it is walking, 38 m ahead of it */
+  'wood-pack': { name: 'Wolves in the Deepwood', what: 'The close wood in the north of the Deepwood, a clear morning, well off the road. Three wolves are walking toward you through the trees from about forty metres, a big dark one in front: they will have seen you in a quarter of a minute. Twelve packs and bands roam the Deepwood now, each on a round of its own: wolves in the wood, boars and deer on the open ground, outlaws on the road. The one in front carries the most.', hour: 8.1, zone: 'deepwood',
+    at: beforePack('greywood', 8.1, 38, true, DEEPWOOD.packs), setup() { blooded(); } },
   bear: { name: 'A bear at the wood’s edge', what: 'A big brown bear on the grass below the wood north of the village, twenty metres ahead: its hump as high as your shoulder, long pale claws. Its body is a first drawing; its fight is a stand-in (the wolf’s bite at a bear’s reach and weight). It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the hamlet at the river's mouth (Session 3362, moved in 3366; world/hamlet.js): on the farm road as it comes into the
      hamlet, the houses, the jetty and its boats ahead, the bay beyond */
   hamlet: { name: 'The hamlet on the bay', what: 'A new hamlet where the river meets the bay, at the end of the farm road: four cottages, a net shed, a jetty on piles with two boats tied at its end and two drawn up on the shore. Two more boats sail the bay by day and lie at anchor off the jetty by night. Nobody lives there yet, and the doors are shut.', hour: 10,
     at: facing(262, 304, 322, 352), setup() { blooded(); } },
+  /* the skerry off the jetty (Session 3385; world/harbour.js): on the jetty's head, facing the rock, with the three powers */
+  skerry: { name: 'The rock off the jetty', what: 'The end of the hamlet’s jetty. Seventy metres out stands a stack of rock, 14 m over the water, with a chest on its top: swim to the shelf on its near side and climb round it, or leap, or leap and glide. Behind you on the right, the larger boat has a lookout’s tub at its mast’s head with a box in it, for a leap to land in. The hamlet holds three more chests: in the net shed, under the jetty (swim), and on the roof of the cottage nearest the shore. You have the magic sprint, the great jump and the glide.', hour: 10,
+    say: 'Hold jump to leap, hold it in the air to glide. Or swim: the rock has a shelf on this side.',
+    at: facing(...jettyAt(0, -HAMLET.jetty.len), SKERRY.x, SKERRY.z), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   band: { name: 'Outlaws on the east road', what: 'Three outlaws, one with a bow, walking the east road toward you from the watchtower’s side, about forty metres off: they will have seen you in a quarter of a minute. They walk it there and back all day. The first of them carries the band’s purse.', hour: 16.1,
     at: beforePack('eastroad', 16.1, 40, true), setup() { seasoned(); } },
+  /* the burnt farmstead the outlaws keep (Session 3382; world/farmstead.js): out on the grass south of it, before the gap in its fence, all of it ahead */
+  farmstead: { name: 'The burnt farm', what: 'A farm in the open south-west of the vale that burned long ago: a roofless house with one gable and its chimney standing, the black frame of a barn, a well. Outlaws camp in its yard, forty metres ahead: three and one with a bow, round a lit fire. Their chest is hidden behind the barn.', hour: 9.5,
+    at: facing(...farmAt(FARMSTEAD.from.x, FARMSTEAD.from.z), FARMSTEAD.x, FARMSTEAD.z), setup() { seasoned(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,
@@ -308,6 +336,11 @@ export const JUMPS = {
   leap: { name: 'The great jump', what: 'A prototype. The foot of the falls, a ledge 58 m overhead. Hold jump to gather the leap, let go to fly; the longer the hold, the more magicka and the higher, to 80 m. Steer in the air. Your feet are lit until you land, and this jump’s own fall does not hurt.', hour: 10.5,
     say: 'Hold jump to gather a leap, let go to fly, and steer in the air. A tap is the plain jump. This leap’s own fall does not hurt.',
     at: LEAP_AT, setup() { leaper(160); } },
+  /* the broken aqueduct (Session 3384; backlog 1.14): on the hill by its first pier, south of the steps, looking along
+     its south face, with the three powers on */
+  aqueduct: { name: 'The broken aqueduct', what: 'A new ruin in the north-west: six tall piers of an old water channel running off the hill, with three gaps in it. Go up the steps at the hill end. The first gap is a plain running jump, the second wants a jump at the magic sprint’s speed, the third the great jump, or a glide from the top of the three blocks at its brink. A chest stands at the far end, and boars root below.', hour: 9,
+    say: 'Up the steps. Run and jump the first gap. Hold sprint along the long stretch and jump the second at speed. For the third, hold jump to leap, or climb the blocks, jump and hold it to glide.',
+    at: facing(...aqueductAt(-5, 21), ...aqueductAt(42, 0)), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* the great jump under a roof (Session 3374; his note of 22 Dec 2026 on the knock): the nave, cleared, its vault 19 m and more over the floor */
   'leap-roof': { name: 'The great jump, under a roof', what: 'A prototype. The nave of the North Door, cleared, with the great jump. A short hold does not reach the vault. A long one meets it at speed: the knock hurts as a fall at that speed would, and leaves you one of health where a fall would kill.', zone: 'gate',
     say: 'Hold jump a little and let go: you do not reach the vault. Hold it to the full: the knock hurts.',
