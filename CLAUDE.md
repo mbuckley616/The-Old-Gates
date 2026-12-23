@@ -156,7 +156,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   and 1.11 list them with their jump-ins). Each is a module of its own that `build.js` or a region's `build` calls. The
   vale: `world/shrine.js` (the hilltop shrine), `farmstead.js` (the burnt farm, its outlaws), `wreck.js`, `aqueduct.js`
   (three gaps, one for each power), `harbour.js` (the rock off the jetty, the mast-top, what the hamlet holds),
-  `barrow.js`, `hollow.js` (the boars' cave), `cryptclimb.js` (the crypt hill's climb); and since, `hermitage.js` (the walled herb garden in the glen behind the crypt hill; Session 3417). The Deepwood: the broad water and
+  `barrow.js`, `hollow.js` (the boars' cave), `cryptclimb.js` (the crypt hill's climb); and since, `hermitage.js` (the walled herb garden in the glen behind the crypt hill; Session 3417) and `mill.js` (the old windmill over the walled pasture south-west of the village; Session 3440). The Deepwood: the broad water and
   the cave behind the scarp falls (`world/deepwood.js`; `DIVE` is the pool's depth), `stones.js` (stepping stones that
   sink), `droichead.js` (the bridge), `climb.js` (the climb to the shelf), `lookout.js` (the hunters' lookout in the
   trees), `woodcamps.js` (`CAMPS`, and the Deepwood's `PACKS`). `world/updraft.js` is the sea stack and the crag that

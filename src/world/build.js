@@ -12,6 +12,7 @@ import { buildWreck } from './wreck.js';
 import { buildShrine } from './shrine.js';
 import { buildBarrow } from './barrow.js';
 import { buildHermitage } from './hermitage.js';   /* the hermit's garden in the glen behind the crypt hill (Session 3417) */
+import { buildMill } from './mill.js';   /* the old windmill over the pasture south-west of the village (Session 3440) */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
 import { buildStones } from './stones.js';
@@ -2037,5 +2038,6 @@ export function buildVale(scene) {
   out.hermit = buildHermitage(g); out.herbs.push(...out.hermit.herbs);   /* the hermit's garden in the glen behind the crypt hill (world/hermitage.js; Session 3417): its moonwort, and its chest after the stack's, below */
   out.chests.push(out.stack.chest);   /* the sea stack's, after the rest: a chest is filled in this order and no two hold the same (game/loot.js), so a new one goes last and changes none before it */
   out.chests.push(out.hermit.chest);   /* the hermit's garden's, last of all for the same reason (Session 3417) */
+  out.mill = buildMill(g); out.chests.push(out.mill.chest);   /* the old windmill over the pasture (world/mill.js; Session 3440): its chest after the garden's, for the same reason */
   return out;
 }
