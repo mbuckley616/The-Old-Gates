@@ -471,6 +471,24 @@ try {
   t.check('the pool under the Deepwood’s fall, 45 m up: its beach is dry, its middle is swum at 2.6 m/s, a thirty-metre fall into its deep end costs nothing, and the fall is heard there and not on the road',
     pool.zone === 'deepwood' && pool.dry && pool.level === 45 && pool.afloat && pool.y === 43.75 && pool.pace === 2.6 && pool.lie === 60 && pool.hurt === 0 && pool.heard === '1:0.5 0:0' && pool.errs === 0, JSON.stringify(pool));
 
+  /* a lock on a chest (2.3; Session 3398): the jump hangs one on the loft's chest. It is offered as his word, the page
+     opens with the picks in the pack, a pick snapped there is gone from the pack and the chest stays shut, put down it
+     is still locked; laid at its angle it opens, spends nothing, the chest gives up what it holds and the lock is
+     remembered open. With no pick the page comes and nothing turns */
+  const locked = await page.evaluate(async () => {
+    const P = G.Panels, St = await import('/src/game/state.js'), Pl = await import('/src/game/play.js'), dt = 1 / 60, was = G.noDraw, out = {}; G.noDraw = true;
+    G.jump('locked'); G.run(90, dt); const c = G.chests.find((x) => x.def.id === 'ruin'), errs = G.errs.length;
+    out.label = G.prompt && G.prompt.label; out.tier = Pl.lockOf(c.def); out.had = St.count('lockpick');
+    const lay = (to) => { const st = P.lock; let n = 0; while (Math.abs(st.a - to) > 0.7 && n++ < 400) { const d = to > st.a ? 'right' : 'left'; G.hold(d, true); G.run(1, dt); G.hold(d, false); } };
+    const go = async (off, secs) => { G.run(90, dt); G.tap('interact'); G.run(3, dt); if (P.current !== 'lock') return 'no page'; const st = P.lock, n = st.picks; lay(st.s > 0 ? st.s - off : st.s + off); G.hold('interact', true); G.run(Math.round(secs * 60), dt); G.hold('interact', false); if (P.current === 'lock' && !st.open) P.close(); G.run(50, dt); await 0; return [n, St.count('lockpick'), c.open, !!St.S.w.flags['picked:chest:ruin'], P.current, G.paused].join(); };
+    out.forced = await go(50, 1.6); out.still = G.prompt && G.prompt.label;
+    St.take('lockpick', St.count('lockpick')); out.none = await go(0, 1); St.give('lockpick', 2, true);
+    out.opened = await go(0, 1); G.run(120, dt); G.Drops.gather(); out.got = St.count('strongbox'); out.after = Pl.lockOf(c.def) + ':' + (G.prompt ? G.prompt.label : '');
+    out.sold = (await import('/src/game/quests.js')).SHOPS.barnaby.includes('lockpick'); out.errs = G.errs.length - errs; G.noDraw = was; return out;
+  });
+  t.check('a locked chest: it is offered as “Pick the lock”, a pick snapped on its page is gone from the pack and the chest stays shut, with no pick nothing turns, and at its angle it opens for nothing, gives up what it holds and stays open',
+    locked.label === 'Pick the lock' && locked.tier === 2 && locked.had === 5 && locked.forced === '5,4,false,false,,false' && locked.still === 'Pick the lock'
+    && locked.none === '0,0,false,false,,false' && locked.opened === '2,2,true,true,,false' && locked.got === 1 && locked.after === '0:' && locked.sold && locked.errs === 0, JSON.stringify(locked));
   /* the cave behind that fall (Session 3387): a pocket under the land (a pit with a `top`), so the rules it leans on are
      checked from both sides: one in the pool swims in through the mouth and walks to the chest, and is held by the
      cave's walls and roof; one on the shelf thirty metres over it stands on the land as before */
@@ -485,10 +503,13 @@ try {
     out.held = top < 48 && Math.abs(p.pos.y - out.floor) < 0.05 && p.pos.x > 242 && p.pos.x < 247 && p.pos.z > -35.6 && p.pos.z < -31.5;
     G.go(248, -33, 0); G.run(10, dt); const shelf = p.pos.y; for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { p.yaw = G.cam.yaw = yaw; G.hold('forward', true); G.run(25, dt); G.hold('forward', false); }
     out.shelf = Math.abs(shelf - 75) < 0.3 && Math.abs(p.pos.y - 75) < 0.5;
+    /* and walked off the shelf's edge, thirty metres into the pool, which is deep enough there to break the fall */
+    G.go(253, -31, Math.PI); G.run(10, dt); p.hp = p.hpMax; p.yaw = G.cam.yaw = Math.PI; G.hold('forward', true); let air = 0; for (let k = 0; k < 900 && !(air > 20 && p.grounded); k++) { G.run(1, dt); if (!p.grounded) air++; } G.hold('forward', false); G.run(10, dt);
+    out.dive = [air > 60, Math.round(p.hpMax - p.hp), +p.pos.y.toFixed(2), !p.dead].join();
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, and the shelf over it is stood on as before',
-    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind !== 'plain' && cave.held && cave.shelf && cave.errs === 0, JSON.stringify(cave));
+  t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, the shelf over it is stood on as before, and a walk off the shelf’s edge is a fall into deep water that costs nothing',
+    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind !== 'plain' && cave.held && cave.shelf && cave.dive === 'true,0,43.75,true' && cave.errs === 0, JSON.stringify(cave));
 
   /* Droichead's bridge and the climb to the shelf behind the fall (Session 3393; world/droichead.js, world/climb.js),
      by the game's own inputs: the bridge walked dry from bank to bank over its hump and waded under; the climb's first

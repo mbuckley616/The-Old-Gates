@@ -5,7 +5,7 @@
 import { G } from './ctx.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
-import { startJump, wakeInCrypt } from './play.js';
+import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
@@ -21,6 +21,7 @@ import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
+import { DUEL } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
 import { findDay } from '../render/weather.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -223,6 +224,11 @@ export const JUMPS = {
   /* the burnt farmstead the outlaws keep (Session 3382; world/farmstead.js): out on the grass south of it, before the gap in its fence, all of it ahead */
   farmstead: { name: 'The burnt farm', what: 'A farm in the open south-west of the vale that burned long ago: a roofless house with one gable and its chimney standing, the black frame of a barn, a well. Outlaws camp in its yard, forty metres ahead: three and one with a bow, round a lit fire. Their chest is hidden behind the barn.', hour: 9.5,
     at: facing(...farmAt(FARMSTEAD.from.x, FARMSTEAD.from.z), FARMSTEAD.x, FARMSTEAD.z), setup() { seasoned(); } },
+  /* the duelist (Session 3401; actors/duelist.js): on the west meadow, fifteen metres before it, the first morning. Armed as
+     `bridge` arms you; the shield, a bow and a staff are in the pack, to fight it each way */
+  duelist: { name: 'The duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. It is nowhere in the game but here, and its name is a draft.', hour: 8.5,
+    say: 'It turns plain blows aside. Parry it, break its guard with a held blow, or strike after its own. A shield, a bow and a staff are in your pack.',
+    at: [DUEL.x + DUEL.off, DUEL.z, Math.PI / 2], setup() { blooded(); give('round_shield', 1, true); give('hunting_bow', 1, true); give('arrow', 40, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('duelist'); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,
@@ -256,6 +262,9 @@ export const JUMPS = {
   /* the outlaws' loft inside it (Session 3300): on its planks where the last stage's pull comes up, facing its chest */
   'tower-loft': { name: 'The outlaws’ loft', what: 'The plank loft eight metres up inside the old watchtower, where the outlaws kept their stores, and their chest. Open it; then on up to the wall’s top, or back down.', hour: 16.5,
     at: facing(...inRuin(2.2, -1.85), ...inRuin(2.45, -3.45)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
+  /* a lock on a chest (backlog 2.3; Session 3398): nothing in an ordinary game is locked yet, so this hangs one on the loft's chest for itself */
+  locked: { name: 'A locked chest', what: 'The outlaws’ chest on the loft of the old watchtower, locked, and five lockpicks in your pack. Press E at it: point where the pick should lie, hold the mouse button to turn the lock, and go by how far it turns. Open, the chest gives up what it holds.', hour: 16.5,
+    at: facing(...inRuin(2.2, -1.85), ...inRuin(2.45, -3.45)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; LOCKS.ruin = 2; give('lockpick', 5); } },
   drop: { name: 'A drop to roll from', what: 'A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up.', hour: 11,
     /* his B, 16 Dec 2026 (card `drop-place`): the top of the watchtower's north wall, its west piece, facing out over the
        grass, the outlaws gone. It stood on a bank by the falls, which is a face and is slid off (Session 3312) */
@@ -411,7 +420,7 @@ export const JUMPS = {
     at: [caveChest().x + 2.6, caveChest().z + 0.05, -Math.PI / 2], y: CAVE.dry, setup() { leaper(200); S.c.glide = true; } },
   /* the climb (Session 3393; backlog 4.2, the map's "a good climb"): the gravel at the pool's south end, facing the
      east wall and the ledges up it, with no power at all */
-  'shelf-climb': { name: 'The climb to the shelf behind the falls', what: 'The gravel beside the pool under the Deepwood’s waterfall, facing the gorge’s east wall. Ledges of rock go up it in three passes to the shelf behind the fall, thirty metres up, where a chest is. You have no magic: jump at a ledge and hold toward it to pull yourself up. Half way, a narrow strip to walk; higher, one gap that only a sprinting jump clears; at the top, along the back wall to the shelf. A fall from the lower ledges is harmless. From the top it kills: the pool is too shallow to save you.', hour: 10.5, zone: 'deepwood',
+  'shelf-climb': { name: 'The climb to the shelf behind the falls', what: 'The gravel beside the pool under the Deepwood’s waterfall, facing the gorge’s east wall. Ledges of rock go up it in three passes to the shelf behind the fall, thirty metres up, where a chest is. You have no magic: jump at a ledge and hold toward it to pull yourself up. Half way, a narrow strip to walk; higher, one gap that only a sprinting jump clears; at the top, along the back wall to the shelf. A fall from the lower ledges is harmless, and one from the strip along the back wall lands in the pool, which is deep there. From the east wall’s upper ledges a fall hurts.', hour: 10.5, zone: 'deepwood',
     say: 'Climb the ledges on the wall ahead. Jump at a ledge and hold toward it to pull up. Sprint at the gap.',
     at: [255.5, -6.5, -1.08], setup() { blooded(); } },
   /* rising air (Session 3360; his answer of 8 Dec, "lift comes from the world"): on the farmland under the Deepwood's
