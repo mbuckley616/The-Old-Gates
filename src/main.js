@@ -189,6 +189,7 @@ async function boot() {
     if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
     if (run) BarrowNight.update(G.sky.hour, spawnFoes);   /* the barrow's Wraiths, by the hour (world/barrow.js) */
     if (G.zone === 'vale') G.builtOf.vale.stones.update(G.t, run ? p : null, G.fx);   /* the sinking stones, by the clock (world/stones.js) */
+    if (G.zone === 'vale') G.builtOf.vale.oldroad.update(G.t, run ? dt : 0, p, run, G.fx, G.sky.hour);   /* the old road's slabs, its goats and the two who watch it (world/oldroad.js) */
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);
