@@ -13,6 +13,7 @@ import { waterAt } from '../world/land.js';
 import { liftAt } from '../game/lifts.js';
 import { TALL } from '../world/layout.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
+import { tick as takenTick, landed as takenLanded, limpOf, riseOf } from './taken.js';
 
 const V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _c = new V3();
@@ -116,6 +117,7 @@ export class Player extends Actor {
     this.target = null; this.combatT = -99; this.walk = false; this.sneak = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
     this.canLeap = false; this.charge = -1; this.chargeT = 0; this.leaping = false; this.stilled = false; this.hushed = false; this.leapK = 0; this.rang = false;
     this.canSwift = false; this.swift = 0; this.swiftOut = false;
+    this.down = null; this.upT = -9; this.softFall = false; /* taken off your feet by an enemy (actors/taken.js) */
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -192,8 +194,10 @@ export class Player extends Actor {
     G.emit('bumped', this, sp);
   }
   onLand(sp) {
+    /* thrown by an enemy, the landing is the move's own and costs nothing (actors/taken.js) */
+    if (this.down) { this.leaping = false; this.rollAsk = -1; takenLanded(this, sp); return; }
     /* a great leap ends where it comes down, and takes no harm from its own fall (LEAP) */
-    const soft = this.leaping; this.leaping = false; this.stilled = false;
+    const soft = this.leaping || this.softFall; this.leaping = false; this.stilled = false; this.softFall = false;
     /* into deep water (SWIM.soft): a splash, and nothing else */
     if (this.pos.y < this.waterY - 1 && Zones[this.zone].open && Zones[this.zone].ground(this.pos.x, this.pos.z) < this.waterY - SWIM.soft) { this.rollAsk = -1; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
     if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
@@ -267,8 +271,8 @@ export class Player extends Actor {
     say('roll', this.pos); G.emit('rolled');
   }
   onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.armed = true; this.combatT = G.t; G.emit('playerHurt'); say('hurt', this.pos); }
-  onDie(from, kx, kz) { super.onDie(from, kx, kz); this.deadT = 0; this.target = null; say('death', this.pos); G.emit('playerDead', from); }
-  revive(x, z, yaw = 0) { this.dead = false; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
+  onDie(from, kx, kz) { super.onDie(from, kx, kz); this.down = null; this.deadT = 0; this.target = null; say('death', this.pos); G.emit('playerDead', from); }
+  revive(x, z, yaw = 0) { this.dead = false; this.down = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
     const I = Input, ctl = G.control && !this.dead && !G.paused, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
@@ -447,6 +451,9 @@ export class Player extends Actor {
       this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);
       if (this.mt <= 0) this.mode = 'move';
       else if (this.mode === 'hurt' && this.mt < 0.12 && ctl && I.buffered('dodge', 0.25)) this.roll(has ? wantYaw : null);
+    } else if (this.mode === 'down') {
+      /* taken off your feet: held, thrown, lying, getting up (actors/taken.js). Nothing is read from the keys */
+      takenTick(this, dt);
     } else if (this.mode === 'mantle') {
       /* up, then on: the feet come up to the top over the first seven tenths, and the body goes onto it over the last half */
       const m = this.man; this.u += dt / MANTLE.secs; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
@@ -469,13 +476,16 @@ export class Player extends Actor {
     this.drawing = !!shot; this.aiming = !!shot && !!shot.def.drawn;
     this.aimPitch = !shot ? 0 : at ? Math.atan2(at.pos.y + at.height * 0.6 - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
     /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
-    if (this.mode !== 'mantle') this.physics(dt);
+    /* nothing lands for a moment on one who has just got up (TAKEN.grace) */
+    if (G.t < this.upT) this.iframe = true;
+    if (this.mode !== 'mantle' && !(this.down && this.down.phase === 'held')) this.physics(dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
 
     const s = this.st, hop = this.mode === 'roll' && this.hop;
     s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = this.vel.y;
-    s.mode = this.dead ? 'dead' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding ? 'glide' : 'air') : 'move';
+    const rise = riseOf(this); s.limp = this.dead ? null : limpOf(this); s.rise = rise;
+    s.mode = this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding ? 'glide' : 'air') : 'move';
     const man = this.mode === 'mantle';
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
     const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;

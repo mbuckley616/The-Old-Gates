@@ -18,7 +18,7 @@ import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.j
 import { giantAt, rideBare, GREAT } from './greatwood.js';   /* where the great trees stand (Session 3426), on a line of its own */
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
 import { buildClimb } from './climb.js';
-import { buildBridge } from './droichead.js';
+import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING } from './droichead.js';
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 import { buildLair, lairLand, lairBare, FOES as LAIR_FOES } from './lair.js';   /* the troll's lair at the western mountains' foot (Session 3436) */
 
@@ -26,7 +26,7 @@ const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -
 /* the brook (Session 3341): from a spring on the upland south to the scarp's lip, over it at x = 250, down its gorge and
    south through Hearthwick to the low hills; straight north and south where it falls (world: `FALL`, below) */
 const BROOK = [[234, -262], [240, -200], [246, -140], [250, -90], [250, -60], [250, -36], [250, 0], [250, 40], [252, 70], [258, 100], [266, 140], [300, 230], [310, 330], [290, 420], [330, 560], [300, 760], [340, 1024]];
-const ROAD = [[1024, 360], [880, 372], [720, 392], [560, 402], [420, 392], [300, 380], [214, 320], [170, 230], [150, 150], [110, 92], [190, 52], [90, 10], [40, -60], [10, -140], [-30, -200], [-90, -260], [-140, -340], [-170, -430], [-150, -520], [-60, -600], [80, -680], [240, -760], [400, -850], [540, -930], [620, -970], [680, -1024]];
+const ROAD = [[1024, 360], [880, 372], [720, 392], [560, 402], [420, 392], [300, 380], [214, 320], [170, 230], [150, 150], [110, 92], [190, 52], [90, 10], [40, -60], ...CROSSING /* onto the bridge of Droichead, over it and off (world/droichead.js; Session 3425) */, [-140, -340], [-170, -430], [-150, -520], [-60, -600], [80, -680], [240, -760], [400, -850], [540, -930], [620, -970], [680, -1024]];
 /* the foot of the scarp, west to east, and the edge of the close wood north of An Dearg */
 const SCARP = [[-1024, 90], [-820, 60], [-600, 80], [-380, 40], [-160, 60], [40, 40], [250, 30], [470, 10], [700, -30], [880, -60], [1024, -80]];
 const WOOD = [[-1024, -310], [-880, -340], [-700, -330], [-480, -240], [-250, -260], [-60, -290], [100, -330], [300, -420], [600, -470], [820, -500], [1024, -520]];
@@ -80,6 +80,7 @@ function raw(x, z, far) {
   h = lairLand(h, x, z);   /* level ground under the troll's lair and before its mouth (world/lair.js; Session 3436) */
   // An Dearg's channel and its valley, cut down to the river's own level (below; Session 3340)
   if (!far) { h = carve(h, x, z); if (Math.abs(x - MERE.rock.x) < 12 && Math.abs(z - MERE.rock.z) < 12) h = Math.max(h, stackAt(x, z, rockLevel())); /* the stack in the broad water (world/mere.js; Session 3386) */ h = brookCarve(h, x, z); }
+  if (!far) h = bridgeLand(h, x, z, deargAt);   /* the road brought level to each end of Droichead's bridge (world/droichead.js; Session 3425) */
   // the pass out of the vale, on this side's own ground too, so that the two agree across the strip (world/pass.js; Session 3337)
   h = Pass.cut(h, x + ORIGIN[0], z + ORIGIN[1]);
   return join > 0 ? lerp(h, VALE.raw(x + ORIGIN[0], z + ORIGIN[1]), join) : h;
@@ -280,6 +281,7 @@ function forest(x, z) {
   f *= 1 - smooth(190, 110, Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z));   // where Hearthwick will stand
   f *= 1 - smooth(110, 70, Math.hypot(x - PLACES.meadow.x, z - PLACES.meadow.z));           // the Greenmeadow
   f *= 1 - smooth(60, 30, Math.hypot(x - PLACES.droichead.x, z - PLACES.droichead.z));
+  f *= bridgeClear(x, z);   /* nothing grows through Droichead's bridge or on the way up to it (Session 3425) */
   f *= 1 - Pass.bare(x + ORIGIN[0], z + ORIGIN[1]);
   { const m = mereAt(x), w = m > 0 ? deargHalf(x, z, m) + 1 : DEARG_W.wide * 1.3; f *= smooth(w + 4, w + 11, deargAt(x, z).e); if (m > 0) f *= 1 - smooth(30, 17, Math.hypot(x - MERE.camp.x, z - MERE.camp.z)); }   // nothing grows in An Dearg or on its gravel
   f *= campClear(x, z);                                                              // nor on the lookout, the wallow or the den (world/woodcamps.js; Session 3402)
@@ -488,7 +490,7 @@ export const DEEPWOOD = {
   id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, packs: [...PACKS, ...CAMP_PACKS] /* 3394's twelve, then the thirty-six of world/woodcamps.js (Session 3402) */, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [caveHole()], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { X, Z, stroke, disc }) {
-    stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8);
+    for (const r of offBridge(ROADS.main)) { stroke(r, 6.5, '#700000', 2.2); stroke(r, 3.4, '#900000', 0.8); }   /* not under the bridge, or across the water's bed (Session 3425) */
     // An Dearg's bed and its gravel margin (green: no grass, tree or strewn rock, and the ground drawn as stones and earth)
     const V = levels(), bed = DEEPWOOD.river.slice(V.i0, V.i1 + 1);
     g.lineCap = 'butt';   // square at the spring and the sink: a round end lay up the rock over each as a pale disc
