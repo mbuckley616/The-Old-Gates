@@ -6,6 +6,23 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The rest of his verdicts on the day's cards (local, 2026-12-23, evening; the control room)
+Read an hour after the first batch. Approved with no note: the Duelists on the roads, the rock off the jetty, the
+sure drops, and the systems builder's sprint-jump blow. With a note, in his words:
+- **The old road over the bay.** **Michael:** "Looks great, but the goats up there are entirely for show / cannot be
+  interacted with, and also look unfinished." (Session 3452.)
+- **The Clearing Light, drawn again.** **Michael:** "I think it's straight-line attack and magical orb shots should be
+  a bit faster, they're pretty easy to avoid. Boss looks much better though." (Session 3453.)
+- **The gargoyle's court of the six gods.** **Michael:** "This is much better! Can we make this whole space appear
+  more like a ruined shrine through, that was formerly covered with a roof, and greek columns spanning the perimeter?
+  Some broken, some still somewhat intact? It just feels like an open platform. The stairs ascending to this platform
+  are also too large, you have to awkwardly jump between them, you cannot ascend by just walking, We should also be
+  able to interact with each pedestal, and read/learn a bit about each god. i.e. "A statue of x, god of y.' And the
+  one for the watcher should be 'there is no statue here, and the etching/plaque/whatever has been defaced.'"
+  (Session 3454; the gods' names and what each is god of are taken from the canon, none made up.)
+- **A ceiling that kills** (the systems builder's card, left for its next run). **Michael:** "Body gets stuck in the
+  ceiling, does not ragdoll down until several seconds later."
+
 ### The Old Gate: when it is barred, and what it is inside (local, 2026-12-23, evening, in chat)
 Asked after his two notes on the gate being earned late: bar the door now, or when the road to Ironhaven exists?
 **Michael:** "Leave it open until the road to Ironhaven is built."
