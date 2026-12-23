@@ -27,10 +27,10 @@ import { rng, TAU, lerp, clamp } from '../core/util.js';
 /* `face`: the way a nest is come at, as a heading (the jump-in of the largest stands that way from it); `n`: how many
    keep it; `chest`: whether one is under it */
 export const NESTS = [
-  { id: 'west', x: -400, z: -440, face: 2.2, n: 3, chest: true, stand: 34 },
-  { id: 'mid', x: 210, z: -460, face: 0.6, n: 2 },
-  { id: 'east', x: 640, z: -770, face: -2.4, n: 2 },
-  { id: 'far', x: -720, z: -850, face: 1.2, n: 1 },
+  { id: 'west', x: -388.6, z: -457.7, face: -2.91, n: 3, chest: true, stand: 30 },
+  { id: 'mid', x: 210.7, z: -461.9, face: 0.9, n: 2 },
+  { id: 'east', x: 642.7, z: -769, face: -2.33, n: 2 },
+  { id: 'far', x: -720.8, z: -848.1, face: -0.24, n: 1 },
 ];
 /* how slowly one walks in old web, and how far a nest's sheets of it lie from its middle */
 export const MIRE = { pace: 0.42, far: 15 };

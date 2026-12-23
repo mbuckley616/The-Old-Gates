@@ -47,9 +47,9 @@ import { clamp, damp, dampAngle, angDelta, lerp, sat, smooth, rng } from '../cor
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _t = {};
 export const SP = {
-  perch: 6.2, under: 7.5, twitch: 0.7, patience: 4.5, dropT: 0.85, commit: 0.3, catch: 1.5, spent: 0.9,
+  perch: 6.2, under: 7.5, twitch: 0.7, patience: 4.5, dropT: 0.85, commit: 0.3, catch: 1.5, track: 9, trackTo: 0.62, spent: 0.9,
   climb: 5.5, down: 7, treeFar: 30,
-  maulTell: 0.55, maul: 1.3, after: 2.6, spring: 7,
+  maulTell: 0.55, maul: 1.3, after: 2.6, flee: 1.1, spring: 7,
   webCd: 13, webV: 24, line: 2.6, reel: 3, dragV: 8, haulV: 5.6, haulMost: 9, most: 40,
   hang: 3.3, above: 4.4, kill: 16, creep: 5, over: 1.75, biteTell: 0.7, fed: 1.3,
   venom: { bite: 6, maul: 10 },
@@ -66,7 +66,7 @@ const MAUL = { dmg: 2.3, post: 0, big: true, stop: 0.1 }, KILL = { dmg: 999, pos
 export const SPIDER_MOVES = { BITE, LEAP, WEB };
 /* Its row (actors/foes.js, `KINDS`). Fast, frail, and it hits hard: half again your sprint, a wolf's health, no armour
    and little footing. Its name is a plain draft */
-export const SPIDER = { hp: 28, power: 13, posture: 26, staggerDur: 1.6, radius: 0.95, height: 1.5, nose: 1.15, mass: 1.5, walk: 1.7, run: 10.5, fight: 4.4, turn: 9, sight: 24, leash: 75, keep: 4.5, gap: [0.55, 1.15], moves: [], gold: [0, 0], loot: [], idle: 'stand', voice: 'stalker_hiss', cry: 'stalker_rattle', dies: 'stalker_shriek', name: 'Giant Spider' };
+export const SPIDER = { arboreal: true /* it lives on the great trees: what keeps keepers and trunks apart leaves it be */, hp: 28, power: 13, posture: 26, staggerDur: 1.6, radius: 0.95, height: 1.5, nose: 1.15, mass: 1.5, walk: 1.7, run: 10.5, fight: 4.4, turn: 9, sight: 24, leash: 75, keep: 4.5, gap: [0.55, 1.15], moves: [], gold: [0, 0], loot: [], idle: 'stand', voice: 'stalker_hiss', cry: 'stalker_rattle', dies: 'stalker_shriek', name: 'Giant Spider' };
 
 const roll = (f) => rng('sp:' + f.id + ':' + (++f.sp.n) + ':' + S.w.day);
 const groundAt = (f, x, z, y = 1e9) => Zones[f.zone].groundAt(x, z, y);
@@ -125,6 +125,7 @@ function land(f, tg, fromHigh) {
   const a = { n: ++f.swingN, charge: 1 }, pt = new V3(tg.pos.x, tg.pos.y + 1.1, tg.pos.z); let r = 'none';
   const blow = () => (r = strike(f, tg, LEAP, a, pt));
   const d = tg.team === 'player' ? seize(tg, f, blow, 'pinned', { x: -Math.sin(f.yaw) * 2.5, z: -Math.cos(f.yaw) * 2.5 }) : (blow(), null);
+  G.emit('pounced', f, tg, r, !!d);
   if (d) { g.state = 'maul'; g.st = 0; g.bit = false; g.victim = tg; g.pose = 'over'; f.pos.x = tg.pos.x; f.pos.z = tg.pos.z; say('tackle', f.pos, 0.9); return; }
   if (f.mode !== 'move') return;   /* turned: its footing is the fight's own rule's now */
   /* thrown back off a shield, or landed on nothing: open a moment either way */
@@ -232,9 +233,13 @@ function think(f, dt, tg, d) {
     return true;
   }
   if (st === 'leap') {
-    const L = g.leap, k = sat(g.st / L.T), ox = p.x, oy = p.y, oz = p.z, nx = lerp(L.x0, L.x1, k), nz = lerp(L.z0, L.z1, k), ny = lerp(L.y0, L.y1, k) + L.h * 4 * k * (1 - k);
+    const L = g.leap;
+    /* for the first part of it, it comes down where they are going, not where they were when it sprang: `SP.track` metres a second of correction, and none at the last, which is when a roll takes you out from under it */
+    if (tg && !tg.dead && g.st < L.T * SP.trackTo) { const ex = tg.pos.x - L.x1, ez = tg.pos.z - L.z1, e = Math.hypot(ex, ez), m = Math.min(e, SP.track * dt); if (e > 0.01) { L.x1 += ex / e * m; L.z1 += ez / e * m; L.y1 = groundAt(f, L.x1, L.z1, tg.pos.y + 1.5); } }
+    const k = sat(g.st / L.T), ox = p.x, oy = p.y, oz = p.z, nx = lerp(L.x0, L.x1, k), nz = lerp(L.z0, L.z1, k), ny = lerp(L.y0, L.y1, k) + L.h * 4 * k * (1 - k);
     /* a trunk in its way stops it there, and it drops */
-    if (Zones[f.zone].blocked(nx, ny + 0.8, nz, 0.5)) { toGround(f); f.grounded = false; f.airT = 0; f.vel.set(0, 0, 0); spend(f, 1.0); g.pose = 'low'; return true; }
+    /* (asked a body's height over the land under it, never under the land: on a slope the leap's own line dips below the ground near its end, and the land is not a trunk) */
+    if (Zones[f.zone].blocked(nx, Math.max(ny, groundAt(f, nx, nz, ny + 1.5)) + 1.0, nz, 0.4)) { toGround(f); f.grounded = false; f.airT = 0; f.vel.set(0, 0, 0); spend(f, 1.0); g.pose = 'low'; return true; }
     p.set(nx, Math.max(ny, groundAt(f, nx, nz, ny + 1.5)), nz);
     f.vel.set((p.x - ox) / Math.max(dt, 1e-3), (p.y - oy) / Math.max(dt, 1e-3), (p.z - oz) / Math.max(dt, 1e-3));
     g.feet = k < 0.45 ? 'spread' : 'reach'; g.pose = 'air';
@@ -399,9 +404,12 @@ export function attachSpider(f, T, o = {}) {
   /* struck anywhere but on the ground, it loses its hold and falls: whoever it had is let go */
   const hurtIt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => {
     const up = g.state !== 'ground' && g.state !== 'maul';
+    /* in the air it is not turned by a light blow: it is cut, and it lands all the same. One that breaks its footing (a heavy blow, or the second) knocks it out of the air, and one that kills it does (`onStagger`, `onDie`) */
+    if (g.state === 'leap' || g.state === 'drop') { f.hpShown = G.t; f.hate = from; f.hateT = G.t; f.anim.flinch?.(kx, kz); return; }
     if (g.state === 'perch' || g.state === 'twitch' || g.state === 'climb' || g.state === 'descend') { hurtIt(from, def, kx, kz); f.mode = 'move'; f.mt = 0; g.state = 'descend'; g.line.visible = false; return; }
     if (up || g.state === 'maul') { const o = g.victim; if (o) free(o, f); if (up) letGo(f, 'lost'); else { g.victim = null; toGround(f); } }
     hurtIt(from, def, kx, kz);
+    g.backT = G.t + SP.flee; f.cool = Math.max(f.cool, 0.5);   /* cut and still alive, it springs back out of reach before it comes again: it is never stood beside and hacked down */
   };
   const stag = f.onStagger.bind(f); f.onStagger = (dur) => { if (g.state !== 'ground') { const o = g.victim; if (o) free(o, f); if (g.state === 'maul') { g.victim = null; toGround(f); } else letGo(f, 'lost'); } stag(dur); };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => {

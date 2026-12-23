@@ -55,7 +55,7 @@ try {
     for (const id of G.jumps) {
       const j = JUMPS[id], ok = G.jump(id); G.run(45, 1 / 30); const p = G.player;
       out.push({ id, ok, started: G.started, dead: p.dead, zone: G.zone === (j.zone || 'vale'), near: Math.hypot(p.pos.x - j.at[0], p.pos.z - j.at[1]) < 4,
-        hour: j.zone ? true : Math.abs(G.sky.hour - j.hour) < 0.2, grounded: p.grounded });
+        hour: j.zone ? true : Math.abs(G.sky.hour - j.hour) < 0.2, grounded: p.grounded || !!p.down /* a jump-in may begin in something's hold (spider-web; Session 3449) */ });
     }
     return out;
   });
@@ -719,7 +719,7 @@ try {
     let jm = 1e9; for (const k in JUMPS) if (JUMPS[k].zone === 'deepwood') { G.jump(k); G.run(2, 1 / 30); jm = Math.min(jm, off(p.pos.x, p.pos.z)); }
     out.jumps = +jm.toFixed(1);
     out.chests = +Math.min(...G.chests.filter((c) => /^dw-/.test(c.def.id)).map((c) => off(c.group.position.x, c.group.position.z))).toFixed(1);
-    out.keepers = +Math.min(...G.foes.filter((f) => f.zone === 'deepwood' && !f.route).map((f) => off(f.pos.x, f.pos.z))).toFixed(1);
+    out.keepers = +Math.min(...G.foes.filter((f) => f.zone === 'deepwood' && !f.route && !f.k.arboreal /* a kind that lives on the trunks (the spider; Session 3449) */).map((f) => off(f.pos.x, f.pos.z))).toFixed(1);
     let lm = 1e9; for (const q of PACKS.deepwood) { const R = q.route; for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length]; for (let u = 0; u <= 1; u += 0.05) lm = Math.min(lm, off(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)); } }
     out.rounds = +lm.toFixed(1);
     out.road = +Math.min(...REGIONS.deepwood.roads.main.map((q) => off(q.x, q.z))).toFixed(1);

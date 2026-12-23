@@ -21,7 +21,7 @@ import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
-standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { Opening, GLASS } from './opening.js';
 import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
@@ -331,6 +331,8 @@ export const JUMPS = {
     say: 'When it rears to spit, roll aside. Wrapped, press attack fast and do not stop.',
     at: facing(SPIDER_AT.x + SPIDER_AT.from[0], SPIDER_AT.z + SPIDER_AT.from[1], SPIDER_AT.x, SPIDER_AT.z), setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('spider'); } },
   'spider-nest': { name: 'A spiders’ nest', what: 'Deep in the Deepwood, far from the road, on a clear morning. Ahead, between two great trees, a web as wide as a house with shapes wrapped and hung in it: deer, a boar, and some the size of a person. Bones lie under it, and sheets of old web on the ground slow anyone who walks into them. Three spiders keep it: one under the web and two on the trunks, which drop on whoever walks beneath. Behind the web is a chest.', hour: 8.1, zone: 'deepwood',
+    /* `keep`: what it looks at is strung between great trees, so the trees keep off where it stands and the ground behind it, not the ground ahead (world/greatwood.js, `standings`) */
+    keep: facing(NESTS[0].x - Math.sin(NESTS[0].face) * NESTS[0].stand, NESTS[0].z - Math.cos(NESTS[0].face) * NESTS[0].stand, NESTS[0].x - Math.sin(NESTS[0].face) * 60, NESTS[0].z - Math.cos(NESTS[0].face) * 60),
     at: facing(NESTS[0].x - Math.sin(NESTS[0].face) * NESTS[0].stand, NESTS[0].z - Math.cos(NESTS[0].face) * NESTS[0].stand, NESTS[0].x, NESTS[0].z), setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); } },
   'spider-web': { name: 'Wrapped in a spider’s web', what: 'The same spider, and its web has already taken you: you are wrapped and it is dragging you to a great tree, where it will string you up and then come down the trunk to bite, which kills. A meter is on screen: press attack fast to fill it and tear free, and it drains whenever you stop. About twelve seconds of fast pressing does it. Dying begins this again.', hour: 10, zone: 'deepwood',
     say: 'Press attack fast and do not stop.',
