@@ -801,8 +801,8 @@ try {
     out.jumps = ['gate2-in', 'gate2-guardian', 'gate2-boss'].map((id) => { G.jump(id); G.run(3, 1 / 30); return floor(); }).join();
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its three chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
-    gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 3 && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
+  t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its five chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
+    gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 5 /* two lesser boxes more, Session 3444 */ && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */
