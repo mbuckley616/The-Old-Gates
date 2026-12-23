@@ -21,10 +21,10 @@ export const LOOT = {
     2: [['draught', 4], ['tonic', 3], ['ember', 3], ['arrows', 2]],
     3: [['draught', 4], ['tonic', 2], ['ember', 5], ['arrows', 2]],
   },
-  /* gear: how likely a piece is, by reach; and which, by tier, by weight. Tier 1 is hide, limewood and the lesser
+  /* gear: how likely a piece is, by reach (never by a road, always up a climb or behind a fight); and which, by tier, by weight. Tier 1 is hide, limewood and the lesser
      weapons; tier 2 is iron; tier 3 is steel and the Crown's. One that only a power reaches (reach 3) holds a piece
      of the next tier's */
-  gear: [0, 0.35, 0.75, 1],
+  gear: [0, 0.4, 1, 1],
   pools: {
     1: [['leather_cap', 2], ['hide_gauntlets', 2], ['leather_greaves', 2], ['round_shield', 2], ['iron_dagger', 2], ['wood_axe', 2], ['hunting_bow', 2], ['ash_charm', 1], ['wolf_charm', 1]],
     2: [['iron_sword', 2], ['iron_mace', 2], ['leather_jerkin', 2], ['iron_gauntlets', 2], ['kettle_hat', 2], ['iron_greaves', 2], ['iron_greatsword', 1]],
@@ -52,6 +52,6 @@ const held = new Map(), sig = (f) => f.gold + ' ' + f.loot.map((q) => q.join('')
 export function fillChest(d) {
   if (held.has(d.id)) return held.get(d.id);
   const was = [...held.values()], seen = new Set(was.map(sig)), worn = new Set(was.map((f) => f.gear)); let f, salt = 0;
-  do f = roll(d.id, d.tier || 1, d.reach, d.small, salt++); while ((seen.has(sig(f)) || (f.gear && worn.has(f.gear) && salt < 8)) && salt < 24);
+  do f = roll(d.id, d.tier || 1, d.reach, d.small, salt++); while ((seen.has(sig(f)) || (f.gear && worn.has(f.gear) && salt < 16)) && salt < 32);
   const out = { loot: f.loot, gold: f.gold }; out.gear = f.gear; held.set(d.id, out); return { loot: f.loot, gold: f.gold };
 }

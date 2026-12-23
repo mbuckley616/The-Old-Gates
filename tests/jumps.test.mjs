@@ -381,7 +381,7 @@ try {
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
-    && cr.kinds === 'crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:bound,falls:plain,jetty:plain,ledge:bound,loft:gilt,mast:gilt,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:bound,tor-east:bound,tor-knoll:plain,tor-rise:bound,tor-river:bound,tor:bound,wreck-top:gilt,wreck:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
+    && cr.kinds === 'climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:bound,falls:plain,jetty:plain,ledge:bound,loft:gilt,mast:gilt,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:bound,tor-east:bound,tor-knoll:bound,tor-rise:bound,tor-river:bound,tor:bound,wreck-top:gilt,wreck:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
@@ -496,6 +496,7 @@ try {
     out.purse = ruled.filter((d) => { const g = gradeOf(d.tier, d.reach), k = d.small ? LOOT.box : 1; return !(d.gold >= Math.floor((LOOT.lo[0] + LOOT.lo[1] * g) * k) && d.gold <= Math.ceil((LOOT.hi[0] + LOOT.hi[1] * g) * k) && d.loot.length && d.loot.every((q) => ITEMS[q[0]])); }).map((d) => d.id).join();
     out.same = ruled.length - new Set(ruled.map(said)).size;
     out.road = ruled.filter((d) => d.reach === 0 && d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type))).length;
+    const geared = (d) => d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type)); out.climbs = ruled.filter((d) => d.reach >= 2 && !geared(d)).length;
     out.ends = [by('crypt').tier, by('crypt').reach, by('crypt').kind, worth(by('crypt')) < 60, by('dw-mere-rock').tier, by('dw-mere-rock').reach, by('dw-mere-rock').kind !== 'plain', worth(by('dw-mere-rock')) > 3 * worth(by('crypt')), worth(by('dw-cave')) > worth(by('dw-road')), worth(by('tor')) > worth(by('crypt'))].join();
     out.hand = [said(by('crypt-gifts')), said(by('crypt-box')), said(by('crypt-niche')), said(by('ruin'))].join(' | ');
     /* the two jump-ins stand at the rule's two ends, each before its chest; and one opened is opened for good: a
@@ -505,8 +506,8 @@ try {
     G.tap('interact'); G.run(40, 1 / 30); out.thrown = G.S.w.drops.length > 2 && !!G.S.w.taken['chest:dw-mere-rock']; G.player.pos.x += 0.01; G.run(90, 1 / 30); out.again = !G.prompt && said(by('dw-mere-rock')) === was; out.errs = G.errs.length;
     return out;
   });
-  t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, no two hold the same, none beside a road holds gear, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
-    fills.n >= 19 && fills.zones === 'crypt,deepwood,gate,vale' && fills.purse === '' && fills.same === 0 && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
+  t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, no two hold the same, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
+    fills.n >= 25 && fills.climbs === 0 && fills.zones === 'crypt,deepwood,gate,vale' && fills.purse === '' && fills.same === 0 && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
     && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 draught1 | 34 strongbox1' && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
 
   /* rising air (Session 3360; his answer of 8 Dec: a glide never climbs on its own, and lift comes from the world): one
