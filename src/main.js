@@ -23,6 +23,7 @@ import { roomAt } from './world/layout.js';
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
+import { wireVarek } from './actors/varek.js';   /* Varek, where a flag stands him (Session 3430), on a line of its own */
 import { HUD } from './ui/hud.js';
 import { Play, startNew, continueGame, fadeTo } from './game/play.js';
 import { Save } from './game/save.js';
@@ -31,8 +32,9 @@ import { asked, JUMPS, runJump } from './game/jumps.js';
 import { Opening } from './game/opening.js';
 import { Lifts } from './game/lifts.js';
 import { Haunt } from './world/shrine.js';
+import { Wild } from './world/wild.js';
+import { spawnFoes, targetOf } from './actors/foes.js';
 import { Duels } from './actors/duelist.js';   /* the Duelists, when the day turns (Session 3423), on a line of its own */
-import { spawnFoes } from './actors/foes.js';
 import { BarrowNight } from './world/barrow.js';
 import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line of its own */
 import './dev.js';
@@ -89,6 +91,7 @@ async function boot() {
   G.player = new Player(Land.PLACES.spawn.x, Land.PLACES.spawn.z);
   G.actors.push(G.player);
   spawnFolk(); wireAlly();
+  wireVarek();   /* Varek, where a flag stands him (Session 3430) */
   HUD.init(ui); G.hud = HUD;
   Play.init();
   /* New Game is the glass (his A, 16 Dec 2026): a name, a thing taken up and a want, then the crypt */
@@ -187,6 +190,7 @@ async function boot() {
     if (run) Duels.update(dt, spawnFoes);   /* the Duelists, when the day turns (actors/duelist.js; Session 3423) */
     if (run) Haunt.update(G.sky.hour, spawnFoes);   /* the shrine's Wraiths, by the hour (world/shrine.js) */
     if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
+    if (run) Wild.update(dt, G.sky.hour, spawnFoes, targetOf);   /* the bears on their rounds and the stalker by night (world/wild.js) */
     if (run) BarrowNight.update(G.sky.hour, spawnFoes);   /* the barrow's Wraiths, by the hour (world/barrow.js) */
     if (G.zone === 'vale') G.builtOf.vale.stones.update(G.t, run ? p : null, G.fx);   /* the sinking stones, by the clock (world/stones.js) */
     if (G.zone === 'vale') G.builtOf.vale.oldroad.update(G.t, run ? dt : 0, p, run, G.fx, G.sky.hour);   /* the old road's slabs, its goats and the two who watch it (world/oldroad.js) */
