@@ -31,7 +31,7 @@ function landAt(z, x, zz, feet) {
    going up went through all of these and came down standing on the highest: a great jump from beside the tall ruin's
    wall rose through its stair and landed 70 m up (Session 3354). `HEAD.thud`: the speed over which a head is heard to
    meet it; a first guess. */
-export const HEAD = { slab: 0.15, thud: 2.5 };
+export const HEAD = { slab: 0.15, thud: 2.5, least: 1 }; /* `least`: the health a knock at a leap's speed leaves (Player.onBump) */
 export function ceilAt(z, x, zz, lo, hi) {
   let c = Infinity;
   if (z.roof) { const y = z.roof(x, zz); if (y >= lo) c = y; }

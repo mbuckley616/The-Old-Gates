@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A knock on the head at a leap's speed (systems, 2026-12-22, on the control room)
+**Michael:** "It does look right, I would also add / challenge if hitting a ceiling / roof at high speed because of
+the super jump should cause damage, almost like a reverse-fall damage." (17:26 UTC, his note on `looks/3357-head-bump`;
+recorded that day under the places' and systems' notes below.)
+Built in Session 3374 as the fall's own rule turned over: a knock faster than 17 m/s costs 6 of health for each metre a
+second over it. One call is the session's and is asked on its card (`looks/3374-head-knock`, jump `leap-roof`): it
+leaves 1 of health where a fall at that speed would kill.
+
 ### Jump attacks: the one off a sprinting jump (systems, 2026-12-23, on the control room)
 His verdict on the card for Session 3370's two blows in the air (`looks/3370-jump-attacks`), *Not right*:
 **Michael:** "Needs to work with sprint jumping as well" (04:40 UTC).
