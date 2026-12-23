@@ -610,6 +610,17 @@ def('chest', 0.9, 0.2, (v, t, p) => {
   tone(v, t + 0.3, { f: 140 * p, to: 90, dur: 0.1, vol: 0.3 });
   ring(v, t + 0.34, 1175 * p, [1, 1.5, 2], 0.5, 0.04);
 });
+/* the Clearing Light (actors/sentinel.js; Session 3399): it has no throat, and what is heard of it is struck glass and
+   bronze. Waking, a chord of thin bells going up; light gathering in it, a tone that climbs; a mark set on the floor,
+   two small notes; the mark burning, a crack with a bright ring in it; the blink, a quick chirp upward; the beam, a
+   hard held note that beats; and its end, the bells going down and out */
+def('sn_wake', 1.6, 0.6, (v, t, p) => { [74, 81, 86, 93].forEach((n, i) => ring(v, t + i * 0.09, mtof(n) * p, [1, 2.76, 5.4], 1.2, 0.07)); hiss(v, t, { f: 5000, to: 9000, q: 2, dur: 0.9, a: 0.4, hump: 1, vol: 0.1 }); });
+def('sn_gather', 1.0, 0.3, (v, t, p) => { tone(v, t, { f: 587 * p, to: 1175 * p, dur: 0.9, a: 0.6, hump: 1, vol: 0.09 }); tone(v, t, { type: 'triangle', f: 880 * p, to: 1760 * p, dur: 0.9, a: 0.7, hump: 1, vol: 0.04 }); hiss(v, t, { f: 3000, to: 7000, q: 4, dur: 0.9, a: 0.7, hump: 1, vol: 0.14 }); });
+def('sn_brand', 0.7, 0.4, (v, t, p) => { ring(v, t, 1568 * p, [1, 2.76], 0.5, 0.06); ring(v, t + 0.11, 1175 * p, [1, 2.76], 0.55, 0.06); });
+def('sn_flare', 0.8, 0.45, (v, t, p) => { hiss(v, t, { ft: 'highpass', f: 1800, dur: 0.07, vol: 0.7 }); hiss(v, t, { buf: 'pink', f: 900 * p, to: 200, q: 0.8, dur: 0.4, a: 0.01, vol: 0.6 }); ring(v, t, 1319 * p, [1, 1.5, 2.76], 0.6, 0.07); tone(v, t, { f: 150 * p, to: 60, dur: 0.3, vol: 0.3 }); });
+def('sn_blink', 0.6, 0.3, (v, t, p) => { tone(v, t, { type: 'triangle', f: 440 * p, to: 2640 * p, dur: 0.5, a: 0.3, hump: 1, vol: 0.1 }); hiss(v, t, { f: 1500, to: 8000, q: 3, dur: 0.5, a: 0.35, hump: 1, vol: 0.3 }); });
+def('sn_beam', 1.7, 0.4, (v, t, p) => { const am = trem(v, t, 1.6, 31 * j(), 0.5, filt(v, 'bandpass', 1900 * j(), 2), 'sine'); tone(v, t, { type: 'sawtooth', f: 392 * p, to: 415 * p, dur: 1.55, a: 0.05, hump: 1, vol: 0.4, dest: am }); tone(v, t, { type: 'sawtooth', f: 588 * p, to: 622 * p, dur: 1.55, a: 0.05, hump: 1, vol: 0.25, dest: am }); hiss(v, t, { f: 6000, q: 1.5, dur: 1.5, a: 0.05, hump: 1, vol: 0.12 }); });
+def('sn_die', 2.2, 0.6, (v, t, p) => { [93, 86, 81, 74, 62].forEach((n, i) => ring(v, t + i * 0.16, mtof(n) * p, [1, 2.76, 5.4], 1.3, 0.07)); tone(v, t, { f: 880 * p, to: 110 * p, dur: 1.4, a: 0.02, hump: 1, vol: 0.08 }); });
 // The seal: a suspended fourth of bells that resolves to the major. The tear: the same weight, soured and falling.
 def('sigil_seal', 2.6, 0.6, (v, t, p) => {
   [74, 79, 81].forEach((n, i) => ring(v, t + i * 0.05, mtof(n) * p, [1, 2, 3.01], 1.2, 0.07));
