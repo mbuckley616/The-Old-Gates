@@ -23,14 +23,14 @@ import { rng } from '../core/util.js';
    the top, and at the top; `sea`: how far under the water its courses begin */
 export const STACK = { id: 'stack', zone: 'vale', x: 824, z: 548, top: 81, foot: 15, waist: 9.6, head: 10.4, crown: 10.2, sea: 9, sides: 11, long: 1.28, seed: 3395,
   shoulders: [{ id: 'stack:a', x: -9.5, z: 9, top: 34, foot: 9, waist: 6.2, head: 5, crown: 3.4 }, { id: 'stack:b', x: 11, z: -6.5, top: 19, foot: 7.5, waist: 5, head: 4, crown: 2.8 }],
-  loot: [['leather_jerkin', 1], ['ember', 3], ['tonic', 1]], gold: 90 };
+  reach: 3, loot: [['leather_jerkin', 1], ['ember', 3], ['tonic', 1]], gold: 90 };   /* a fill by hand, as a set piece's is (game/loot.js): by the rule it took the piece the nave's chest holds, and that one rolled again for less. `reach` is here for whoever puts it under the rule, and is not handed to the chest */
 /* the beach to see it from and to run at the column from (the jump-in `updraft-vale`) */
 export const BEACH = { x: 672, z: 548 };
 /* The Deepwood's two rocks: the spur on the scarp's slope and the crag on its brow. `top` is a height in the region's own
    measure, as its land's are; `foot` and `crown` the radius at the ground on its downhill side and at the top */
 export const SPUR = { id: 'dw-spur', zone: 'deepwood', x: 500, z: 22, top: 84, foot: 11.5, waist: 8.2, head: 8.8, crown: 8.8, sides: 8, long: 1.15, seed: 3396 };
 export const CRAG = { id: 'dw-crag', zone: 'deepwood', x: 498, z: -34, top: 126, foot: 11, waist: 8, head: 8.8, crown: 8.8, sides: 8, seed: 3397,
-  loot: [['hunting_bow', 1], ['arrows', 2], ['ember', 2]], gold: 60 };
+  reach: 3 };
 /* the farmland to begin from (the jump-ins `updraft-wood` and `lift`), south of the first column */
 export const FIELD = { x: 500, z: 88 };
 /* The columns (`LIFTS`, game/lifts.js, takes these after its own). `floor`: the column begins at this height where the
@@ -165,5 +165,5 @@ export function buildRocks(zone, heightAt) {
   }
   const c = out[CRAG.id]; cairn(M, zone, c.x - c.r * 0.5, c.top, c.z - c.r * 0.4, WOODS, R);
   return { mesh: M.mesh('deepwood:updraft'), spur: out[SPUR.id], crag: c,
-    chest: { id: CRAG.id, x: c.x + 0.8, z: c.z + 0.9, yaw: Math.PI, loot: CRAG.loot.map((q) => [...q]), gold: CRAG.gold } };
+    chest: { id: CRAG.id, x: c.x + 0.8, z: c.z + 0.9, yaw: Math.PI, reach: CRAG.reach } };
 }
