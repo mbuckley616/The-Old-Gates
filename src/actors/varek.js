@@ -29,6 +29,7 @@ import { buildHuman, Builder, HUMAN_BONES, bodyMaterial } from './rig.js';
 import { HumanAnim } from './anim.js';
 import { lambert, RIM } from '../render/shared.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, lerp, rng } from '../core/util.js';
+import { ART, LOOK_ART, ownArt, Rags } from './varek-art.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const COAT = 0x3a3b40, COAT_D = 0x26272a, COAT_L = 0x494a50, SCARF = 0x55575d, SCARF_L = 0x62646b, SKIN = 0xa3a09d, LID = 0x8e8884, HAIR = 0x0c0b0e, PALE = 0xe6e3da, SHADE = 0x8f8482;
@@ -104,7 +105,7 @@ function own(rig) {
 /* The right wrist with the sleeve drawn back from it: a hand's length of bare forearm over the cuff, the cloth pushed up
    in a fold above it, and on the inside of the wrist the marks whole. It hangs on the hand's bone, so its inside is
    the palm's side however the hand is turned, and it is drawn out from the wrist as the sleeve goes back (scale.y) */
-function bareWrist(rig) {
+function bareWrist(rig, SKIN, COAT, COAT_L) {
   const ax = 0.2 * rig.spec.shoulders, B = new Builder(HUMAN_BONES), W = ['handR', 1], y0 = 0.9;
   B.tag = 'bare';
   B.tube([{ p: [ax, y0 - 0.004, 0], ru: 0.0455, rv: 0.049, w: W, c: SKIN }, { p: [ax, y0 + 0.05, 0], ru: 0.0465, rv: 0.05, w: W, c: SKIN }, { p: [ax, y0 + 0.088, 0], ru: 0.0475, rv: 0.051, w: W, c: SKIN },
@@ -153,10 +154,12 @@ function buildList() {
   return book;
 }
 
+/* o.art: the Varek of the two concept sheets and not the canon's (actors/varek-art.js; his word of 23 Dec 2026) */
 export function buildVarek(o = {}) {
-  const rig = buildHuman({ ...LOOK, ...(o.look || {}) });
-  rig.own = own(rig); rig.root.add(rig.own);
-  rig.bare = bareWrist(rig);
+  const art = !!o.art, rig = buildHuman({ ...(art ? LOOK_ART : LOOK), ...(o.look || {}) });
+  rig.art = art;
+  rig.own = art ? ownArt(rig) : own(rig); rig.root.add(rig.own);
+  rig.bare = bareWrist(rig, art ? ART.skin : SKIN, art ? ART.robe : COAT, art ? ART.robeL : COAT_L);
   rig.book = buildList(); rig.root.add(rig.book);
   rig.anim = new VarekAnim(rig, o);
   rig.update = (dt, s) => rig.anim.update(dt, s); rig.play = (name) => rig.anim.play(name);
@@ -186,9 +189,11 @@ const Q_STOW = frame([-1, 0, 0], [0, 0, -1], [0, -1, 0]), Q_READ = frame([1, 0, 
 
 export class VarekAnim {
   constructor(rig, o = {}) {
-    this.rig = rig; this.b = rig.bones; this.root = rig.root; this.scale = o.scale || SCALE;
+    this.rig = rig; this.b = rig.bones; this.root = rig.root; this.art = !!rig.art; this.scale = o.scale || (this.art ? ART.scale : SCALE);
     this.pose = o.pose === 'sit' ? 'sit' : 'stand'; this.seat = o.seat ?? 0.45; this.table = o.table ?? null;
-    this.h = new HumanAnim(rig, { scale: this.scale, r: o.r || rng('varek:breath') });
+    this.h = new HumanAnim(rig, { scale: this.scale, r: o.r || rng('varek:breath'), float: this.art ? ART.float : 0 });
+    /* the rags that hang from him: points in the world, so their mesh is put beside his body's root, not under it */
+    this.rags = this.art ? new Rags(rig, this.scale) : null; this.glide = 0;
     this.t = 0; this.g = null; this.gt = 0; this.next = null; this.out = 0; this.open = 0; this.ref = 0; this.lie = 0; this.bare = 0; this.walk = 0; this.sit = this.pose === 'sit' ? 1 : 0;
     this.reading = false; this.turn = -1; this.turnT = 6; this.tilt = 0; this.glance = 0;
     this.R = new V3(...EASE.r); this.D = new V3(...EASE.d).normalize(); this.L = new V3(...EASE.l);
@@ -214,8 +219,10 @@ export class VarekAnim {
     if (s.pose) this.pose = s.pose;
     this.t += dt;
     st.x = s.x; st.y = s.y; st.z = s.z; st.yaw = s.yaw; st.vx = s.vx || 0; st.vz = s.vz || 0;
-    const sit = this.sit = damp(this.sit, this.pose === 'sit' ? 1 : 0, 6, dt), v = Math.hypot(st.vx, st.vz) / sc;
-    this.walk = damp(this.walk, v > 0.25 && !this.g && !this.reading ? 1 : 0, 4, dt);
+    const sit = this.sit = damp(this.sit, this.pose === 'sit' ? 1 : 0, 6, dt), v = Math.hypot(st.vx, st.vz) / sc, art = this.art;
+    this.walk = damp(this.walk, v > 0.25 && !this.g && !this.reading && !art ? 1 : 0, 4, dt);
+    /* the one of the sheets does not walk: he hangs a hand's breadth over the ground and is carried, leaning into it */
+    if (art) { this.glide = damp(this.glide, sat(v / 1.1), 3, dt); st.vx = 0; st.vz = 0; this.h.float = ART.float * (1 - sit); }
     /* seated: how far the hips come down, and the table's top in the standing body's measure */
     const hipY = this.seat / sc + 0.12, drop = (HIPY - hipY) * sit, top = this.table === null ? null : this.table / sc + drop;
     /* work that is done before the breast is done over the table instead, where there is one */
@@ -228,7 +235,7 @@ export class VarekAnim {
       if (top === null) { R.lerp(_a.set(...LAP.r), sit); D.lerp(_a.set(...LAP.d), sit); L.lerp(_a.set(...LAP.l), sit); }
       else { R.lerp(_a.set(0.075, top + 0.03, -0.37), sit); D.lerp(_a.set(-1, 0, -0.1), sit); L.lerp(_a.set(-0.035, top + 0.05, -0.395), sit); }
     }
-    let lean = 0.02 + 0.1 * sit * (top === null ? 0.4 : 1), twist = Math.sin(this.t * 0.23) * 0.03 * (1 - sit), tilt = 0, look = s.look || null, own = 0;
+    let lean = 0.02 + 0.1 * sit * (top === null ? 0.4 : 1) + 0.09 * this.glide, twist = Math.sin(this.t * 0.23) * 0.03 * (1 - sit), tilt = 0, look = s.look || null, own = 0;
 
     // ---- a gesture under way
     let g = this.g, t = this.gt;
@@ -299,7 +306,17 @@ export class VarekAnim {
         b['foot' + S].quaternion.slerp(_q.setFromEuler(_E.set(0.1 - 0.08 * sd, 0.1 * sd, 0, 'YXZ')), sit);
       }
     }
+    if (art && sit < 0.999) {
+      /* afloat, the legs hang, a knee a little before the other and the feet let fall */
+      for (const sd of [1, -1]) {
+        const S = sd > 0 ? 'R' : 'L', k = 1 - sit, sway = Math.sin(this.t * 0.7 + sd) * 0.02;
+        b['thigh' + S].quaternion.slerp(_q.setFromEuler(_E.set(0.1 + 0.06 * sd + sway - 0.12 * this.glide, 0, 0, 'XYZ')), k);
+        b['shin' + S].quaternion.slerp(_q.setFromEuler(_E.set(-0.2 - 0.06 * sd - 0.2 * this.glide, 0, 0, 'XYZ')), k);
+        b['foot' + S].quaternion.slerp(_q.setFromEuler(_E.set(-0.55, 0, 0, 'XYZ')), k);
+      }
+    }
     this.root.updateMatrixWorld(true);
+    if (this.rags) { const rg = this.rags; if (!rg.mesh.parent && this.root.parent) { let top = this.root.parent; while (top.parent) top = top.parent; top.add(rg.mesh); } rg.mesh.visible = this.root.visible; rg.floor = s.y; rg.update(dt, this.t); }
 
     // ---- the list, and the sleeve
     const bk = this.rig.book, U = bk.userData;
@@ -323,22 +340,23 @@ export class VarekAnim {
 /* where the jump-in `varek` has him: on the open rise at the vale's western edge, the vale and the village below it to the east and the low sun on his face. Each row of STANDS
    is a world flag and where he is while it is set; a jump-in or a scene that wants him adds its own (ours is `varek`) */
 export const VAREK_AT = { x: -450, z: 312, yaw: Math.PI / 2, off: 3 };
-export const STANDS = { varek: { x: VAREK_AT.x, z: VAREK_AT.z, yaw: VAREK_AT.yaw, zone: 'vale', pose: 'stand', idle: true } };
+export const STANDS = { varek: { x: VAREK_AT.x, z: VAREK_AT.z, yaw: VAREK_AT.yaw, zone: 'vale', pose: 'stand', idle: true },
+  'varek-art': { x: VAREK_AT.x, z: VAREK_AT.z, yaw: VAREK_AT.yaw, zone: 'vale', pose: 'stand', idle: true, art: true } };
 /* what his hands find to do when nobody tells them, in this order, a while apart */
 const _eye = new THREE.Vector3();
 const IDLE = ['regard', 'read', 'palm', 'touch', 'regard', 'read'];
 export class Varek extends Actor {
   constructor(row) {
-    super({ id: 'varek', team: 'folk', name: 'Varek', x: row.x, z: row.z, y: row.y, yaw: row.yaw || 0, zone: row.zone || 'vale', hp: 999, scale: SCALE, height: 1.64 });
+    super({ id: 'varek', team: 'folk', name: 'Varek', x: row.x, z: row.z, y: row.y, yaw: row.yaw || 0, zone: row.zone || 'vale', hp: 999, scale: row.art ? ART.scale : SCALE, height: row.art ? 2.3 : 1.64 });
     this.row = row; this.home = { x: row.x, z: row.z, yaw: row.yaw || 0 }; this.goal = null; this.turning = false;
-    this.rig = buildVarek({ pose: row.pose, seat: row.seat, table: row.table }); this.anim = this.rig.anim;
+    this.rig = buildVarek({ pose: row.pose, seat: row.seat, table: row.table, art: row.art }); this.anim = this.rig.anim;
     this.idleT = 5; this.idleN = 0; this.readT = 0; this.rig.root.visible = false; G.scene.add(this.rig.root);
   }
   /* sends him on foot to (x, z); he stops there */
   walkTo(x, z) { this.goal = { x, z }; }
   update(dt) {
     const p = G.player, d = this.dist(p), near = this.zone === G.zone && d < 130, a = this.anim, seated = a.pose === 'sit';
-    this.rig.root.visible = near; if (!near) return;
+    this.rig.root.visible = near; if (!near) { if (a.rags) a.rags.mesh.visible = false; return; }
     let look = null, sp = 0;
     if (this.goal && !seated) {
       const dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z, l = Math.hypot(dx, dz);
@@ -360,7 +378,7 @@ export class Varek extends Actor {
     const s = this.st; s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.look = look;
     a.update(dt, s);
   }
-  dispose() { const r = this.rig; r.root.parent?.remove(r.root); for (const m of [r.mesh, r.own, r.bare]) { m.geometry.dispose(); m.material.dispose(); } for (const m of r.book.children) m.geometry.dispose(); }
+  dispose() { const r = this.rig, rg = this.anim.rags; if (rg) { rg.mesh.parent?.remove(rg.mesh); rg.mesh.geometry.dispose(); } r.root.parent?.remove(r.root); for (const m of [r.mesh, r.own, r.bare]) { m.geometry.dispose(); m.material.dispose(); } for (const m of r.book.children) m.geometry.dispose(); }
 }
 /* he is where a set flag says he is, and nowhere otherwise; kept in G.varek, and asked again whenever the world's enemies
    are made (a new game, a jump-in, a rest), as the one beside you is (actors/ally.js) */
