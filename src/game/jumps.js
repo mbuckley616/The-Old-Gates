@@ -27,6 +27,7 @@ import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
 import { DUEL } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
 import { LINE as STONES_LINE } from '../world/stones.js';
+import { roadAt, roadShore, ROAD_YAW } from '../world/oldroad.js';   /* the old road over the bay (Session 3421), on a line of its own */
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 import { STALKER_AT } from '../actors/stalker.js';
@@ -454,9 +455,19 @@ export const JUMPS = {
   'tall-foot': { name: 'The tall ruin, its foot', what: 'A new ruin on the bay’s north shore, about 90 m to its roof: what is left of a stair winds four and a half times round its outside, steps, ledges to jump and pull onto, and single stones where the rest has fallen. You stand where the stair begins. You have the magic sprint, the great jump and the glide, but within 45 m of the ruin a held jump is only a jump (his B on #2808).', hour: 15.5,
     say: 'The stair begins on your left. Jump gaps, and jump and keep pressing at a ledge to pull up. A fall from high up kills.',
     at: [...tallAt(7, TALL.ap + 9, -4), TALL_FACE(7, -4)], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
-  'tall-top': { name: 'The tall ruin, its roof', what: 'The roof of the new ruin on the bay’s north shore, about 90 m up, beside the stand-in for the glide’s stone, facing out over the bay where the crown has fallen. You have the magic sprint, the great jump and the glide, with magicka for about a minute in the air.', hour: 15.5,
+  'tall-top': { name: 'The tall ruin, its roof', what: 'The roof of the new ruin on the bay’s north shore, about 90 m up, beside the stand-in for the great jump’s stone (the glide’s is on the old road over the bay now), facing out over the bay where the crown has fallen. You have the magic sprint, the great jump and the glide, with magicka for about a minute in the air.', hour: 15.5,
     say: 'Run off the broken edge and hold jump to glide. Spent, you fall.',
     at: [...tallAt(0, 3.6, 0), -Math.PI / 2], setup() { runner(300); S.c.leap = true; S.c.glide = true; } },
+  /* the old road over the bay (Session 3421; world/oldroad.js; docs/story/the-old-road.md): on the grass of the north spit
+     before the steps up its first pier's stump, the road overhead, with the three powers */
+  'old-road': { name: 'The old road, from the shore', what: 'A stretch of ancient road hangs 58 m over the mouth of the bay, where a bridge once crossed: its piers fell and the road did not. Ahead, old steps go up the stump of the first pier. From the stump, leap: hold jump until the charge is full, let go, and steer forward onto the road’s near end. Then thirteen slabs that fall into the sea a moment after you tread on one, so cross them at the magic sprint; then a pasture with goats, and the milestone at its far end. You have the magic sprint, the great jump and the glide.', hour: 10,
+    say: 'Climb the steps. On the stump hold jump until it is full, let go, and steer forward onto the road. Sprint across the slabs: they fall.',
+    at: roadShore(), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
+  /* and on its deck at the near end, facing along it, with the sprint and the great jump and not the glide: that is
+     learnt at the milestone */
+  'old-road-top': { name: 'The old road, on it', what: 'On the near end of the old road, 58 m over the bay, facing along it. Ahead the paving breaks into thirteen slabs with nothing under them: tread on one and they begin to fall into the sea, faster than you can run and slower than the magic sprint. Beyond them is a pasture with goats, and at its far end a milestone. You have the magic sprint and the great jump and not the glide: touch the milestone to learn it, then leave by the gap in the end wall and glide home over the water. A fall from the road is a swim.', hour: 10,
+    say: 'Hold sprint before the slabs and do not stop. At the far end, touch the milestone, then run off the end and hold jump to glide.',
+    at: [...roadAt(30.5, 0), ROAD_YAW], setup() { runner(200); S.c.leap = true; } },
   /* the second region, as bare land (backlog 4.1; Session 3331): on its road just inside the pass from the vale, facing
      west down it, with the great jump and the glide to see the land by */
   deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing of the place is built and nobody lives here yet: a waystone, a chest and two wolves down the road are stand-ins. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
