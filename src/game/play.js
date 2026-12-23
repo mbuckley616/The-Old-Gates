@@ -540,7 +540,7 @@ export const Play = {
     // light from the nearest fires, once it is dark enough to matter
     lightT -= real;
     if (lightT <= 0) {
-      lightT = 0.2; const vale = isOpen(G.zone), k = vale ? U.uNight.value : 1; let n = 0; brandL = null;
+      lightT = 0.2; const vale = isOpen(G.zone), k = vale ? Math.max(U.uNight.value, G.gloom || 0) : 1; /* `G.gloom`: under rock, as by night (render/gloom.js) */ let n = 0; brandL = null;
       if (!vale) { const l = lights[n++]; l.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z + 0.4); l.color.setRGB(0.8, 0.82, 1.0); l.intensity = 9; l.distance = 16; }
       if (k > 0.03) {
         const near = [];
