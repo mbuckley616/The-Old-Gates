@@ -30,7 +30,8 @@ const LEGS = [
 ];
 export const SIZE = { hip: 0.98, back: 1.5, long: 2.6, span: 5.2 };
 const HIP_Y = SIZE.hip;
-const DARK = 0x16110d, HIDE = 0x241b14, HAIR = 0x3b2a1b, RUST = 0x55351d, JOINT = 0x6a553a, PALE = 0x7d6a4c, FANG = 0x1a0605, FANG2 = 0x4a0f0a, BELLY = 0x120e0b, EYE = 0x050505;
+const BAND = 0x8f8062, RED = 0x5a1a10;
+const DARK = 0x16110d, HIDE = 0x241b14, HAIR = 0x3b2a1b, RUST = 0x55351d, JOINT = 0x6a553a, PALE = 0x7d6a4c, FANG = 0x1a0605, FANG2 = 0x4c100a, BELLY = 0x120e0b, EYE = 0x050505;
 
 /* the plane a leg lies in at rest, and its two lengths solved to its rest foot: all in the model's own space */
 function restLeg(L, side) {
@@ -91,32 +92,40 @@ export function buildSpider(look = {}) {
   B.ellipsoid([0, 0.9, -0.16], [0.3, 0.07, 0.46], BELLY, TH, { ws: 8, hs: 4 });
   /* the hind-body: heavy, higher than the back, widest two thirds along and drawn to the spinnerets; a dull mark down it */
   const ab = [[0.46, 1.06, 0.16, 0.14], [0.6, 1.16, 0.4, 0.36], [0.9, 1.25, 0.6, 0.52], [1.3, 1.3, 0.72, 0.62], [1.7, 1.27, 0.74, 0.62], [2.05, 1.18, 0.63, 0.54], [2.32, 1.06, 0.44, 0.38], [2.5, 0.96, 0.22, 0.2], [2.58, 0.9, 0.08, 0.08]];
-  B.tube(ab.map(([z, y, ru, rv], i) => ({ p: [0, y, z], ru, rv, w: i > 6 ? ['abdomen', 0.4, 'tail', 0.6] : AB, c: i % 2 ? hide : hairC, capC: DARK })), { u: U, v: V, seg: 14 });
+  B.tube(ab.map(([z, y, ru, rv], i) => ({ p: [0, y, z], ru, rv, w: i > 6 ? ['abdomen', 0.4, 'tail', 0.6] : AB, c: i === 2 ? BAND : i % 2 ? hide : hairC, capC: DARK })), { u: U, v: V, seg: 14 });
   /* the mark: a row of dull rust patches along the top, narrowing to the spinnerets, and a paler fleck each side of
      each: what a hunting spider carries, seen plainly from behind and above */
   const topAt = (z) => { let k = 0; while (k < ab.length - 2 && ab[k + 1][0] < z) k++; const A = ab[k], C = ab[k + 1], f = sat((z - A[0]) / (C[0] - A[0])); return [lerp(A[1], C[1], f), lerp(A[2], C[2], f), lerp(A[3], C[3], f)]; };
   for (let i = 0; i < 6; i++) {
-    const z = 0.8 + i * 0.29, [y, ru, rv] = topAt(z), w = 0.21 - i * 0.022;
+    const z = 0.8 + i * 0.29, [y, ru, rv] = topAt(z), w = 0.21 - i * 0.022; if (i > 0 && i < 4) continue;   /* the band and the red patch have the middle */
     B.ellipsoid([0, y + rv - 0.05, z], [w, 0.07, 0.11], mark, AB, { ws: 6, hs: 4 });
     for (const sx of [1, -1]) B.ellipsoid([sx * ru * 0.52, y + rv * 0.84 - 0.03, z + 0.12], [0.07, 0.05, 0.06], PALE, AB, { ws: 5, hs: 3 });
   }
   /* spinnerets */
   for (const sx of [1, -1]) limb(B, [0.07 * sx, 0.92, 2.5], [0.1 * sx, 0.8, 2.66], [0.05, 0.035, 0.012], ['tail', 1], DARK, 5);
   /* hair standing off the hind-body and the shield's edge: what gives it an outline that is not smooth */
-  for (let i = 0; i < 230; i++) {
-    const t = 0.06 + r() * 0.9, th = (r() - 0.5) * 4.6, k = Math.min(ab.length - 2, Math.floor(t * (ab.length - 1))), f = t * (ab.length - 1) - k, A = ab[k], C = ab[k + 1];
-    const z = lerp(A[0], C[0], f), y = lerp(A[1], C[1], f), ru = lerp(A[2], C[2], f), rv = lerp(A[3], C[3], f), nx = Math.sin(th), ny = Math.cos(th);
-    hair(B, [nx * ru * 0.95, y + ny * rv * 0.95, z], norm([nx, ny, 0.55]), 0.14 + r() * 0.2, 0.022, AB, r() < 0.25 ? PALE : r() < 0.5 ? RUST : hairC);
+  /* (the parent's note on the first picture, 23 Dec 2026: few, long and straight, it read as a sea urchin from behind.
+     Now a pelt: short hairs, close, lying back along the body, and a few longer guard hairs over them) */
+  const onAb = (t, th) => { const k = Math.min(ab.length - 2, Math.floor(t * (ab.length - 1))), f = t * (ab.length - 1) - k, A = ab[k], C = ab[k + 1]; return [lerp(A[0], C[0], f), lerp(A[1], C[1], f), lerp(A[2], C[2], f), lerp(A[3], C[3], f), Math.sin(th), Math.cos(th)]; };
+  for (let i = 0; i < 560; i++) {
+    const [z, y, ru, rv, nx, ny] = onAb(0.05 + r() * 0.92, (r() - 0.5) * 5.2);
+    hair(B, [nx * ru * 0.96, y + ny * rv * 0.96, z], norm([nx * 0.55, ny * 0.55, 1.15]), 0.05 + r() * 0.07, 0.02, AB, Math.abs(z - 0.9) < 0.14 ? BAND : r() < 0.2 ? PALE : r() < 0.45 ? RUST : hairC);   /* (the band's hairs are the band's colour) */
   }
+  for (let i = 0; i < 46; i++) {
+    const [z, y, ru, rv, nx, ny] = onAb(0.1 + r() * 0.8, (r() - 0.5) * 3.6);
+    hair(B, [nx * ru * 0.95, y + ny * rv * 0.95, z], norm([nx * 0.5, ny * 0.5, 1.3]), 0.2 + r() * 0.14, 0.016, AB, r() < 0.5 ? PALE : hairC);
+  }
+  /* a pale band across the hind-body a third of the way along (a ring of the hide itself, and its hairs), and a dull red patch over its widest part: a shape to it from far off */
+  { const [z, y, , rv] = onAb(0.52, 0); B.ellipsoid([0, y + rv - 0.07, z + 0.05], [0.3, 0.09, 0.36], RED, AB, { ws: 8, hs: 4 }); B.ellipsoid([0, y + rv - 0.05, z + 0.05], [0.1, 0.085, 0.16], DARK, AB, { ws: 6, hs: 3 }); }
   for (let i = 0; i < 60; i++) { const th = (r() - 0.5) * 2.8, z = -0.8 + r() * 1.05; hair(B, [Math.sin(th) * 0.48, 1.1 + Math.cos(th) * 0.27, z], norm([Math.sin(th), Math.cos(th), 0.4]), 0.09 + r() * 0.1, 0.018, TH, r() < 0.3 ? RUST : hairC); }
   /* the jaws: two thick basal lengths hung under the face, and a fang folded in under each */
   for (const sx of [1, -1]) {
     const ch = [sx > 0 ? 'chelL' : 'chelR', 1], fg = [sx > 0 ? 'fangL' : 'fangR', 1], x = 0.17 * sx;
-    limb(B, [x, 1.0, -0.98], [x, 0.62, -1.14], [0.15, 0.185, 0.17, 0.12], ch, [hide, RUST, hairC, DARK], 7);
+    limb(B, [x, 1.0, -0.98], [x, 0.62, -1.14], [0.17, 0.225, 0.21, 0.14], ch, [hide, RED, RUST, DARK], 8);   /* swollen, and dull red on the swell: seen from the front before anything else but the eyes */
     for (let i = 0; i < 10; i++) hair(B, [x + (r() - 0.5) * 0.24, 0.98 - i * 0.035, -1.15 - i * 0.012], norm([(r() - 0.5) * 0.8, -0.3, -1]), 0.09 + r() * 0.08, 0.016, ch, RUST);
     /* the fang: a curved hook, dark red at the root and black at the point, turned in toward the other */
     const f0 = [x, 0.63, -1.14], f1 = [x - 0.05 * sx, 0.38, -1.15], f2 = [x - 0.14 * sx, 0.16, -1.0];
-    limb(B, f0, f1, [0.085, 0.062], fg, [FANG2, FANG], 6); limb(B, f1, f2, [0.062, 0.036, 0.004], fg, [FANG, FANG, 0x050303], 6);
+    limb(B, f0, f1, [0.115, 0.085], fg, [FANG2, FANG2], 6); limb(B, f1, f2, [0.085, 0.05, 0.004], fg, [FANG2, FANG, 0x050303], 6);
     /* the feelers beside the jaws: two short jointed arms, carried forward */
     const pl = [sx > 0 ? 'palpL' : 'palpR', 1], p0 = [0.33 * sx, 0.93, -0.88], p1 = [0.42 * sx, 0.98, -1.28], p2 = [0.33 * sx, 0.6, -1.52];
     limb(B, p0, p1, [0.07, 0.06, 0.055], pl, [hide, hairC, JOINT], 6); limb(B, p1, p2, [0.055, 0.05, 0.03], pl, [JOINT, hairC, DARK], 6);
@@ -129,8 +138,8 @@ export function buildSpider(look = {}) {
     const R = restLeg(L, side), n = legName(side, i), wf = [n + 'f', 1], wt = [n + 't', 1], k = 1 + (i === 0 || i === 3 ? 0.06 : 0);
     const up = [0, 1, 0], dF = norm([R.K[0] - R.H[0], R.K[1] - R.H[1], R.K[2] - R.H[2]]);
     /* hip to knee: a short thick hip joint, the thigh swelling a little past it, the knee's knuckle paler */
-    limb(B, add(R.H, R.o, -0.1), add(R.H, dF, 0.22), [0.13 * k, 0.15 * k, 0.12 * k], wf, [DARK, hide, hide], 6, R.n);
-    limb(B, add(R.H, dF, 0.18), R.K, [0.11 * k, 0.135 * k, 0.125 * k, 0.105 * k, 0.09 * k], wf, [DARK, hide, RUST, hide, JOINT], 7, R.n);
+    limb(B, add(R.H, R.o, -0.1), add(R.H, dF, 0.22), [0.175 * k, 0.19 * k, 0.15 * k], wf, [DARK, hide, hide], 6, R.n);   /* thick where it meets the body: strong, not spindly */
+    limb(B, add(R.H, dF, 0.18), R.K, [0.15 * k, 0.165 * k, 0.14 * k, 0.11 * k, 0.09 * k], wf, [DARK, hide, RUST, hide, JOINT], 7, R.n);
     B.ellipsoid(R.K, [0.11 * k, 0.11 * k, 0.11 * k], JOINT, wf, { ws: 6, hs: 4 });
     /* knee to foot, in two lengths with the bend baked in: out and down, then nearly straight down to a small hooked foot */
     const M = add(mix(R.K, R.F, 0.52), add([0, 0, 0], R.o, 1), 0.2), Mu = add(M, up, 0.12);
@@ -146,11 +155,15 @@ export function buildSpider(look = {}) {
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
   /* the eyes: eight, in two rows on the face, the middle pair of the front row large. Black beads that hold a point of
      light, as a spider's do: they are what is seen first of one waiting in the dark of a trunk */
-  const eyes = new THREE.Group(), bead = new THREE.SphereGeometry(1, 8, 6), black = new THREE.MeshBasicMaterial({ color: EYE }), glint = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.5, 0.42) });
+  const eyes = new THREE.Group(), bead = new THREE.SphereGeometry(1, 10, 7), black = new THREE.MeshBasicMaterial({ color: EYE }), glint = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.35, 1.05) });
+  /* (the parent's note: the face was nearly blank from the front.) Each eye has a lit ring in it, as an eye that throws
+     light back does, amber and unlit by the world, so the eight of them are seen at twenty metres and in the dark; the
+     two forward ones are large */
+  const shine = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.42, 0.07) }), shine2 = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.2, 0.04) });
   const th = skel.rest.thorax;
-  for (const [x, y, z, s] of [[0.075, 1.085, -0.985, 0.058], [0.19, 1.075, -0.93, 0.04], [0.085, 1.165, -0.9, 0.036], [0.21, 1.16, -0.8, 0.034]]) for (const sx of [1, -1]) {
-    const e = new THREE.Mesh(bead, black); e.scale.setScalar(s); e.position.set(x * sx - th.x, y - th.y, z - th.z); eyes.add(e);
-    const g = new THREE.Mesh(bead, glint); g.scale.setScalar(s * 0.3); g.position.set(x * sx - th.x + s * 0.2 * sx, y - th.y + s * 0.55, z - th.z - s * 0.72); eyes.add(g);
+  for (const [x, y, z, s, big] of [[0.1, 1.1, -0.985, 0.088, 1], [0.235, 1.085, -0.9, 0.05], [0.09, 1.215, -0.9, 0.044], [0.24, 1.195, -0.78, 0.042]]) for (const sx of [1, -1]) {
+    const at = (m, k, fwd, up = 0) => { const e = new THREE.Mesh(bead, m); e.scale.setScalar(s * k); e.position.set(x * sx - th.x + s * 0.12 * sx * fwd, y - th.y + s * up, z - th.z - s * fwd); eyes.add(e); };
+    at(black, 1, 0); at(big ? shine : shine2, 0.74, 0.42); at(black, 0.46, 0.76); at(glint, 0.2, 0.9, 0.42);
   }
   skel.bones.thorax.add(eyes);
   const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
@@ -173,11 +186,11 @@ export const POSES = {
 const CARRY = {
   stand: { h: 0.84, pitch: -0.03, ab: 0.1, jaw: 0.12, st: 1.03 },
   run: { h: 0.8, pitch: -0.05, ab: 0.16, jaw: 0.1, st: 1.05 },
-  low: { h: 0.52, pitch: -0.1, ab: 0.22, jaw: 0.2, st: 1.12 },
-  rear: { h: 1.12, pitch: 0.55, ab: -0.75, jaw: 0.6, st: 0.9 },
+  low: { h: 0.52, pitch: -0.1, ab: 0.22, jaw: 0.45, st: 1.12 },
+  rear: { h: 1.12, pitch: 0.55, ab: -0.75, jaw: 1, st: 0.9 },   /* the jaws thrown wide: a bite's tell */
   spit: { h: 1.18, pitch: 0.62, ab: -1.15, jaw: 0.3, st: 0.9 },
   bite: { h: 0.6, pitch: -0.42, ab: 0.3, jaw: 1, st: 1.05 },
-  over: { h: 0.74, pitch: -0.3, ab: 0.25, jaw: 0.5, st: 1.1 },
+  over: { h: 0.74, pitch: -0.3, ab: 0.25, jaw: 0.9, st: 1.1 },
   air: { h: 1.0, pitch: 0.1, ab: -0.1, jaw: 0.5, st: 1 },
   cling: { h: 0.6, pitch: 0, ab: 0.1, jaw: 0.1, st: 1.02 },
   haul: { h: 0.9, pitch: 0.06, ab: 0.2, jaw: 0, st: 1 },
