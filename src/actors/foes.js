@@ -17,6 +17,7 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
 import { S, flag } from '../game/state.js';
 import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
 import { CRYPT } from '../world/crypt.js';
+import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
 import { U } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {};
@@ -830,6 +831,9 @@ function table() {
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   T.push(...packRows('vale'));
+  /* two boars by the broken aqueduct's fallen pier (world/aqueduct.js; Session 3384), after the packs so that everyone
+     who was here before them keeps their order */
+  AQUEDUCT.boars.forEach((q, i) => { const [x, z] = aqueductAt(q[0], q[1]); T.push({ id: 'aqueduct:' + i, kind: 'boar', x, z, yaw: q[2] }); });
   return T;
 }
 // everyone back at their posts; or, with `add`, only those the world has newly let in
