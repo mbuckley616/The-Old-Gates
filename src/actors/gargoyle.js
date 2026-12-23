@@ -39,7 +39,7 @@ import { strike, blast, targets } from '../game/combat.js';
 import { Zones } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
-import { S } from '../game/state.js';
+import { S, flag } from '../game/state.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3();
 /* the light in its seams: wind's pale blue, brighter than white so the bloom takes it (render/post.js) */
@@ -434,7 +434,51 @@ const GREYS = [0x8e887a, 0x979081, 0x857f71, 0x9d9686, 0x7f7a6d];
    The two at the ends are turned less than the bow would have them, so that neither stares at a pillar */
 const PLACES = [[-11.8, -1.4, 0.35, 0], [-8.4, -3.6, 0.5, 1], [-4.3, -5.6, 0.22, 2], [0, -6, 0, 6], [4.3, -5.6, -0.22, 3], [8.4, -3.6, -0.5, 4], [11.8, -1.4, -0.35, 5]];
 const PILLARS = [[-9.2, 2.2], [9.2, 1.2]];
-const COLUMNS = [[-9, -11.6, 4.6], [-3.2, -12.2, 2.3], [3.2, -12.2, 4.6], [9, -11.6, 3.4]];
+/* the shrine the court was (Session 3454; Michael, 23 Dec 2026: "more like a ruined shrine ... formerly covered with a
+   roof, and greek columns spanning the perimeter? Some broken, some still somewhat intact?"). `STEP`: the stepped base
+   on every side, each riser one a walk takes (a solid under 0.35 m over the feet is stepped over: world/collide.js; the
+   court's old steps rose 0.42 and had to be jumped), as many as reach the hill on its steepest side. `COL`: the line the
+   columns stand on, a column's height with its capital, and the top of the stone it carried */
+const STEP = { rise: 0.27, tread: 0.46, n: 20 };
+const COL = { at: 13.1, h: 4.3, top: 5.25 };
+/* the colonnade, eight a side, round from the south-west corner: [x, z, how tall it stands]. `W` is whole; less is
+   where it broke; under half a metre is a stump whose drums lie near (`FALLEN`). The two that would stand in the north
+   gate's place were never there */
+const W = COL.h, CA = [-13.1, -9.357, -5.614, -1.871, 1.871, 5.614, 9.357, 13.1];
+const COLS = [
+  [CA[0], 13.1, W], [CA[1], 13.1, W], [CA[2], 13.1, W], [CA[3], 13.1, 2.4], [CA[4], 13.1, 0.35], [CA[5], 13.1, 1.2], [CA[6], 13.1, W], [CA[7], 13.1, W],
+  [13.1, CA[6], W], [13.1, CA[5], 0.3], [13.1, CA[4], 3.0], [13.1, CA[3], 0.24], [13.1, CA[2], W], [13.1, CA[1], 1.8],
+  [CA[7], -13.1, W], [CA[6], -13.1, W], [CA[5], -13.1, W], [CA[2], -13.1, 3.4], [CA[1], -13.1, 0.3], [CA[0], -13.1, 2.0],
+  [-13.1, CA[1], W], [-13.1, CA[2], 0.9], [-13.1, CA[3], 0.24], [-13.1, CA[4], 2.8], [-13.1, CA[5], W], [-13.1, CA[6], W],
+];
+/* the runs of stone still across them, each [from, to, its two ends]: an end is 1 where the run stops in the open or
+   owns a corner, and -1 where it butts against the run that does */
+const RUNS = [
+  [[CA[0], 13.1], [CA[2], 13.1], 1, 1], [[-13.1, CA[5]], [-13.1, 13.1], 1, -1],
+  [[CA[6], 13.1], [CA[7], 13.1], 1, 1], [[13.1, CA[6]], [13.1, 13.1], 1, -1],
+  [[CA[5], -13.1], [CA[7], -13.1], 1, 1],
+];
+/* drums lying where their columns fell: [x, z, yaw], and whether on the steps outside */
+const FALLEN = [
+  [2.9, 14.75, 0.25, 1], [3.7, 16.5, -0.5, 1], [2.8, 18.3, 0.9, 1],
+  [11.3, 5.9, 1.45, 0], [9.9, 6.5, 1.75, 0], [8.4, 5.8, 1.2, 0],
+  [-9.5, -14.75, 0.4, 1], [-10.4, -16.0, -0.3, 1],
+  [-11.2, -5.2, 1.3, 0],
+];
+/* roof stone on the floor: [x, z, half length, half height, half depth, yaw] */
+const ROOF = [[6.3, 10.3, 1.25, 0.26, 0.42, 0.5], [-6.6, -9.9, 1.1, 0.25, 0.4, -0.3], [10.7, -9.8, 0.9, 0.24, 0.4, 1.1], [-10.6, 9.6, 0.8, 0.22, 0.5, 0.2], [5.4, -10.9, 0.7, 0.2, 0.36, -0.7]];
+/* and what each place says to one who reads it (his template, 23 Dec 2026: "A statue of x, god of y", and of the bare
+   one "there is no statue here, and the etching/plaque/whatever has been defaced"). The names and what each is god of
+   are docs/lore_canon.md section 4.1's, word for word, by `god`'s kinds */
+export const PLAQUES = {
+  0: 'A statue of An Mhuir, the Sea, god of tides, ships and whales.',
+  1: 'A statue of An Spéir, the Sky, god of weather, day and night.',
+  2: 'A statue of Na Beithígh, the Beasts, god of creatures.',
+  3: 'A statue of An Fíodóir, the Weaver, god of the binding.',
+  4: 'A statue of An Chloch, the Stone, god of terrain, the old gates and the anchor.',
+  5: 'A statue of An Teallach, the Hearth, god of towns, roads and names.',
+  6: 'There is no statue here. The plaque has been defaced.',
+};
 /* the north gate: its line, the height its arch springs from, the arch's two radii and half the wall's thickness; and
    where the gargoyle sits on its west shoulder, from the middle plinth (its `home`, which is still the middle of the fight) */
 const ARCH = { z: -12.2, spring: 2.76, ri: 1.5, ro: 1.95, hz: 0.55, top: 4.98 };
@@ -578,6 +622,11 @@ function god(B, x, y, z, yaw, kind, ph, pw) {
   }
   B.xf = null;
 }
+/* a fluted shaft: a drum of twice as many sides as it has flutes, every other corner drawn in */
+function shaft(M, cx, y0, cz, r0, r1, h, n = 14) {
+  const N = n * 2, P = (i, r, y) => { const a = (i / N) * TAU, k = i % 2 ? 0.9 : 1; return [cx + Math.cos(a) * r * k, y, cz + Math.sin(a) * r * k]; };
+  for (let i = 0; i < N; i++) { M.quad(P(i + 1, r0, y0), P(i, r0, y0), P(i, r1, y0 + h), P(i + 1, r1, y0 + h), 0.9, 0.9, 1, 1); M.tri(P(i, r1, y0 + h), [cx, y0 + h, cz], P(i + 1, r1, y0 + h)); }
+}
 function buildCourt() {
   const Z = Zones.vale, cx = GARG_AT.x, cz = GARG_AT.z, HALF = 14, R = rng('court:gargoyle');
   const top = GARG_AT.y;
@@ -585,20 +634,61 @@ function buildCourt() {
   const box = (lx, lz, hx, hz, y0, y1, yaw = 0) => solid.push(Z.box(cx + lx, cz + lz, hx, hz, yaw, y0, y1));
   const floor = (lx, lz, hx, hz, y) => floors.push({ x: cx + lx, z: cz + lz, hx, hz, c: 1, s: 0, y, r: Math.hypot(hx, hz), high: false });
   M.at(cx, 0, cz);
-  /* the floor: great slabs, a few of them lifted or gone to grass at the edges; four steps down on the south side */
+  /* the floor: great slabs, a few of them lifted or gone to grass at the edges */
   M.ink(0x7f7a6d, SURF.plaster, 0.1).box(0, top - 1.6, 0, HALF, 1.55, HALF);
   for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { if ((Math.abs(i) === 3 || Math.abs(j) === 3) && R.chance(0.22)) continue; const t = R.chance(0.12) ? R.range(0.02, 0.07) : 0; M.ink(col(), SURF.plaster, 0.16).box(i * 4, top - 0.04 + t, j * 4, 1.94, 0.05, 1.94, R.range(-0.012, 0.012)); }
   floor(0, 0, HALF, HALF, top); box(0, 0, HALF, HALF, -1e9, top - 0.02);
-  for (let k = 1; k <= 4; k++) { const y = top - k * 0.42, lz = HALF + k * 1.1 - 0.55; M.ink(col(), SURF.plaster, 0.16).box(0, y - 0.6, lz, 4.5, 0.6, 0.55); floor(0, lz, 4.5, 0.55, y); box(0, lz, 4.5, 0.55, -1e9, y - 0.02); }
+  /* the stepped base, on every side: each step a ring of long stones, a floor, and rock under it */
+  const stepY = (d) => top - clamp(Math.ceil((d - HALF) / STEP.tread - 1e-6), 0, STEP.n) * STEP.rise;
+  for (let k = 1; k <= STEP.n; k++) { const y = top - k * STEP.rise, h = HALF + k * STEP.tread, h0 = h - STEP.tread, w = STEP.tread / 2 + 0.06;
+    for (const [len, put] of [[h, (c, hl, sg) => M.box(c, y - 0.5, sg * (h - w), hl, 0.5, w)], [h0, (c, hl, sg) => M.box(sg * (h - w), y - 0.5, c, w, 0.5, hl)]]) for (const sg of [-1, 1]) {
+      let a = -len; while (a < len - 0.01) { let d = R.range(2.4, 4.4); if (len - a - d < 1.2) d = len - a; M.ink(col(), SURF.plaster, 0.14); put(a + d / 2, d / 2, sg); a += d; } }
+    floor(0, 0, h, h, y); box(0, 0, h, h, -1e9, y - 0.02); }
   /* a plinth: a base, a die and a cap */
   const plinth = (lx, lz, h, yaw, w = 0.72) => { M.ink(col(), SURF.plaster, 0.18).box(lx, top + 0.12, lz, w + 0.14, 0.12, w + 0.14, yaw); M.ink(col(), SURF.plaster, 0.18).box(lx, top + h / 2 + 0.06, lz, w, h / 2 - 0.12, w, yaw); M.ink(col(), SURF.plaster, 0.18).box(lx, top + h - 0.1, lz, w + 0.1, 0.1, w + 0.1, yaw); };
   /* the seven places. What is solid of each is its plinth and the figure on it, as it was for the four statues of
      Session 3410; the bare one is solid to its top and no higher, as the gargoyle's plinth was */
   const SB = new Builder([['b', null, 0, 0, 0]]);
   PLACES.forEach(([lx, lz, yaw, kind], i) => { const mid = i === 3, h = mid ? 1.5 : 1.2, w = mid ? 0.85 : 0.72; plinth(lx, lz, h, yaw, w); box(lx, lz, w + 0.1, w + 0.1, top, top + (kind === 6 ? h : kind === 4 ? h + 2.6 : h + 2.1), yaw); god(SB, cx + lx, top + h, cz + lz, Math.PI + yaw, kind, h, w + 0.1); });
-  /* the colonnade behind: drums, a capital on the two that still stand whole, and a fallen drum or two */
-  COLUMNS.forEach(([lx, lz, h]) => { let y = top; M.ink(col(), SURF.plaster, 0.18).box(lx, y + 0.12, lz, 0.75, 0.12, 0.75); y += 0.24; while (y < top + h - 0.01) { const d = Math.min(0.9, top + h - y); M.ink(col(), SURF.plaster, 0.2).drum(lx + R.range(-0.03, 0.03), y, lz + R.range(-0.03, 0.03), 0.52, 0.5, d, 12); y += d; } if (h > 4) M.ink(col(), SURF.plaster, 0.18).box(lx, y + 0.14, lz, 0.72, 0.14, 0.72); solid.push(Z.circle(cx + lx, cz + lz, 0.6, top, top + h + (h > 4 ? 0.28 : 0))); });
-  M.ink(col(), SURF.plaster, 0.2).log(-5.6, top + 0.5, -10.2, 0.5, 0.45, 12, 0.4); solid.push(Z.circle(cx - 5.6, cz - 10.2, 0.7, top, top + 1));
+  /* the colonnade (`COLS`). A whole column is fluted drums, a spreading cap and a square slab; a broken one ends
+     in a jagged stub. Each is solid as tall as it stands, and a stump low enough to be jumped onto is stood on */
+  const lintelled = (x, z) => RUNS.some(([[ax, az], [bx, bz]]) => x >= Math.min(ax, bx) - 0.1 && x <= Math.max(ax, bx) + 0.1 && z >= Math.min(az, bz) - 0.1 && z <= Math.max(az, bz) + 0.1);
+  COLS.forEach(([lx, lz, h]) => { const whole = h >= COL.h, sh = whole ? COL.h - 0.4 : h, c0 = col(); let y = top, r = 0.56;
+    while (y < top + sh - 0.01) { let d = R.range(0.95, 1.25); if (top + sh - y - d < 0.3) d = top + sh - y; const r1 = r - d * 0.024; M.ink(R.chance(0.35) ? col() : c0, SURF.plaster, 0.16); shaft(M, lx + R.range(-0.02, 0.02), y, lz + R.range(-0.02, 0.02), r, r1, d); y += d; r = r1; }
+    if (whole) { M.ink(c0, SURF.plaster, 0.16).drum(lx, y, lz, r, 0.7, 0.2, 16); M.ink(col(), SURF.plaster, 0.16).box(lx, y + 0.3, lz, 0.74, 0.1, 0.74); }
+    else if (h > 0.5) M.ink(c0, SURF.plaster, 0.2).drum(lx + R.range(-0.12, 0.12), y, lz + R.range(-0.12, 0.12), r * 0.72, r * 0.35, R.range(0.14, 0.32), 7);
+    solid.push(Z.circle(cx + lx, cz + lz, 0.6, top, top + (whole ? (lintelled(lx, lz) ? COL.top : COL.h) : h)));
+    if (h <= 1.3) floor(lx, lz, 0.42, 0.42, top + h); });
+  /* what they carried, where a run of it is still up: a beam, a band with its upright blocks, and the eave */
+  { const course = (ax, az, bx, bz, ea, eb, y, hy, dp) => { const al = ax !== bx, len = Math.abs(al ? bx - ax : bz - az), a0 = -ea * dp, a1 = len + eb * dp, n = Math.max(1, Math.round((a1 - a0) / 3.6));
+      for (let i = 0; i < n; i++) { const p0 = a0 + (a1 - a0) * i / n, p1 = a0 + (a1 - a0) * (i + 1) / n, c = (p0 + p1) / 2, hl = (p1 - p0) / 2 - 0.004; M.ink(col(), SURF.plaster, 0.14); if (al) M.box(Math.min(ax, bx) + c, top + y + hy, az, hl, hy, dp); else M.box(ax, top + y + hy, Math.min(az, bz) + c, dp, hy, hl); } };
+    for (const [[ax, az], [bx, bz], e0, e1] of RUNS) { const al = ax !== bx, lo = al ? ax < bx : az < bz, ea = lo ? e0 : e1, eb = lo ? e1 : e0;
+      course(ax, az, bx, bz, ea, eb, COL.h, 0.25, 0.5); course(ax, az, bx, bz, ea, eb, COL.h + 0.5, 0.16, 0.45); course(ax, az, bx, bz, ea, eb, COL.h + 0.82, 0.065, 0.74);
+      const len = Math.abs(al ? bx - ax : bz - az), n = Math.round(len / 0.936);
+      for (let i = 0; i <= n; i++) { const c = len * i / n; M.ink(0x7a7568, SURF.plaster, 0.12); if (al) M.box(Math.min(ax, bx) + c, top + COL.h + 0.66, az, 0.13, 0.15, 0.49); else M.box(ax, top + COL.h + 0.66, Math.min(az, bz) + c, 0.49, 0.15, 0.13); } }
+    /* a corner of the gable, over the three columns at the south-west: its wall in three stones, each broken end
+       lower than the slope would have it, and the raking eave over the first two */
+    const pz = 13.1, x0 = -13.75, sl = 0.27, yb = top + COL.top, T = (x, z, up) => [x, yb + up, pz + z];
+    for (const [xa, xb, cut] of [[x0, -10.9, 0], [-10.9, -8.1, 0], [-8.1, -5.35, 0.55]]) { const ha = Math.max(0.02, (xa - x0) * sl), hb = (xb - x0) * sl - cut; M.ink(col(), SURF.plaster, 0.16);
+      hexa(M, [T(xa, -0.3, 0), T(xb, -0.3, 0), T(xb, -0.3, hb), T(xa, -0.3, ha), T(xa, 0.3, 0), T(xb, 0.3, 0), T(xb, 0.3, hb), T(xa, 0.3, ha)]); }
+    for (const [xa, xb] of [[x0 - 0.35, -10.6], [-10.6, -7.3]]) { const ha = (xa - x0) * sl, hb = (xb - x0) * sl; M.ink(col(), SURF.plaster, 0.14);
+      hexa(M, [T(xa, -0.74, ha), T(xb, -0.74, hb), T(xb, -0.74, hb + 0.16), T(xa, -0.74, ha + 0.16), T(xa, 0.74, ha), T(xb, 0.74, hb), T(xb, 0.74, hb + 0.16), T(xa, 0.74, ha + 0.16)]); } }
+  /* the drums of the columns that fell, on the floor and down the steps: each solid, and stood on */
+  FALLEN.forEach(([lx, lz, yaw, out]) => { const base = out ? stepY(Math.max(Math.abs(lx), Math.abs(lz)) - 0.3) - 0.06 : top; M.ink(col(), SURF.plaster, 0.2).log(lx, base + 0.5, lz, 0.5, 0.47, 12, yaw);
+    box(lx, lz, 0.47, 0.5, base - 1, base + 0.98, yaw); floor(lx, lz, 0.36, 0.36, base + 1); });
+  M.ink(col(), SURF.plaster, 0.16).box(4.3, stepY(19.6) + 0.2, 19.6, 0.7, 0.2, 0.7, 0.4); box(4.3, 19.6, 0.7, 0.7, stepY(19.6) - 1, stepY(19.6) + 0.38, 0.4); floor(4.3, 19.6, 0.6, 0.6, stepY(19.6) + 0.4);
+  /* and of the roof: its stone lying where it came down, two charred beams, and tiles in drifts at the walls' feet */
+  ROOF.forEach(([lx, lz, hl, hy, hd, yaw]) => { M.ink(col(), SURF.plaster, 0.18).box(lx, top + hy, lz, hl, hy, hd, yaw); box(lx, lz, hl, hd, top, top + hy * 2 - 0.02, yaw); const c = Math.cos(yaw), s = Math.sin(yaw); floors.push({ x: cx + lx, z: cz + lz, hx: hl, hz: hd, c, s, y: top + hy * 2, r: Math.hypot(hl, hd), high: false }); });
+  M.ink(0x3d352c, SURF.wood, 0.25).log(-5.4, top + 0.17, 9.9, 0.17, 2.3, 7, 0.85); M.ink(0x40372d, SURF.wood, 0.25).log(7.6, top + 0.16, -10.3, 0.16, 1.7, 7, -0.35); M.ink(0x3a322a, SURF.wood, 0.25).log(-9.8, top + 0.15, -9.2, 0.15, 1.4, 7, 2.1);
+  for (const [tx, tz, n] of [[-7.2, 10.8, 9], [8.6, 10.9, 7], [-10.9, 6.4, 6], [10.9, -6.6, 6], [-8.4, -11.0, 7], [6.4, -11.4, 6], [1.2, 11.6, 4]]) for (let i = 0; i < n; i++) M.ink(R.pick([0x8a6652, 0x7d5f4e, 0x93705a, 0x6f574a]), SURF.plaster, 0.2).box(tx + R.range(-1.3, 1.3), top + 0.03 + R.range(0, 0.05), tz + R.range(-0.8, 0.8), R.range(0.16, 0.3), 0.022, R.range(0.12, 0.2), R.range(0, 3.1));
+  /* a plaque on the front of each plinth, bronze gone green; the bare one's is hacked across. And each place is read */
+  { const spots = [];
+    PLACES.forEach(([lx, lz, yaw, kind], i) => { const mid = i === 3, h = mid ? 1.5 : 1.2, w = mid ? 0.85 : 0.72, fx = Math.sin(yaw), fz = Math.cos(yaw);
+      M.ink(mid ? 0x4a4b42 : 0x4f6b5a, SURF.plain, 0.1).box(lx + fx * (w + 0.012), top + 0.44, lz + fz * (w + 0.012), 0.3, 0.1, 0.014, yaw);
+      if (mid) for (const [dx, dy, a] of [[-0.08, 0.03, 0.5], [0.1, -0.02, -0.6], [0.0, 0.05, 0.2]]) { const c = Math.cos(yaw), s = Math.sin(yaw); M.ink(0x2a2823, SURF.plain, 0.05); const px = lx + fx * (w + 0.03) + c * dx, pz = lz + fz * (w + 0.03) - s * dx, py = top + 0.44 + dy * 0.6, ux = Math.cos(a) * 0.22, uy = Math.sin(a) * 0.09;
+        M.quad([px - c * ux, py - uy - 0.016, pz + s * ux], [px + c * ux, py + uy - 0.016, pz - s * ux], [px + c * ux, py + uy + 0.016, pz - s * ux], [px - c * ux, py - uy + 0.016, pz + s * ux]); }
+      spots.push({ id: 'shrine:' + i, x: cx + lx + fx * 0.9, z: cz + lz + fz * 0.9, y: top, r: 1.9, label: 'Read the plaque', when: () => group.visible, act: () => G.emit('note', PLAQUES[kind]) }); });
+    G.emit('built', 'vale', { spots }); }
   /* the north gate, between the colonnade's two middle columns: two piers, a round arch and the wall over it to a
      coping, whole but for the east shoulder, where the top courses are down. The gargoyle's seat is the west shoulder */
   { const A = ARCH, az = A.z, y0 = top + A.spring, stone = () => M.ink(col(), SURF.plaster, 0.2);
@@ -691,7 +781,8 @@ function think(f, dt, tg, d) {
   if (g.state === 'stone') {
     f.vel.set(0, 0, 0); f.yaw = f.home.yaw;
     /* it wakes to one who comes as near the middle plinth as woke it when it sat there, and no nearer the gate than that */
-    if (f.ai !== 'fight' && tg && Math.hypot(tg.pos.x - f.home.x, tg.pos.z - f.home.z) < GG.wake && Math.abs(tg.pos.y - (p.y - SEAT.y + 1.5)) < 4) f.aggro();
+    /* (on the shrine's own jump-in it sleeps through a visit, and wakes only to a blow: Session 3454) */
+    if (f.ai !== 'fight' && !flag('gods-quiet') && tg && Math.hypot(tg.pos.x - f.home.x, tg.pos.z - f.home.z) < GG.wake && Math.abs(tg.pos.y - (p.y - SEAT.y + 1.5)) < 4) f.aggro();
     if (f.ai === 'fight') { g.state = 'wake'; g.st = 0; if (!G.boss) G.boss = f; G.fx?.dust(_a.set(p.x, p.y + 1, p.z), 18); }
     return true;
   }
