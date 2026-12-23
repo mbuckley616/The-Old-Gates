@@ -407,13 +407,36 @@ function sink(M) {
   return { x: cx, z: cz, y: lv };
 }
 const FOES = [{ id: 'dw-road:0', kind: 'wolf', x: 636, z: 388 }, { id: 'dw-road:1', kind: 'wolf', x: 644, z: 383 }, ...MERE_FOES];
+/* Its packs that roam (backlog 1.14; Session 3394), as the vale's are (world/layout.js, `PACKS`): twelve, each on a round
+   read off the hour. In the close wood north of An Dearg, tier 3, three packs of wolves behind an alpha and one without;
+   on the upland between the river and the scarp, wolves west of the broad water, boars in the glades east of the brook
+   and deer beyond them; on the farmland two pairs of boars and a herd of deer; and two bands of outlaws that walk the
+   road, there and back, one across the farmland east of where Hearthwick will stand and one in the wood north of the
+   crossing. Every point and leg was found by a script on ground that is dry, level and clear of trunks and rocks, 55 m
+   from the road (but for the bands), 130 m from where a traveller from the pass arrives, 150 m from the falls, the gorge,
+   the pool and the camp on the broad water, and 110 m from every jump-in: a new one, or land that moves under one,
+   wants the same check (the `jumps` suite makes it). None crosses An Dearg, the broad water or the brook */
+const PACKS = [
+  { id: 'greywood', who: ['alpha', 'wolf', 'wolf'], route: [[-534, -444], [-575, -493], [-512, -504]] },
+  { id: 'northwood', who: ['alpha', 'wolf', 'wolf'], route: [[93, -400], [30, -388], [52, -449]] },
+  { id: 'eastwood', who: ['alpha', 'wolf', 'wolf'], route: [[543, -639], [518, -707], [589, -694]] },
+  { id: 'farwood', kind: 'wolf', n: 3, route: [[-285, -843], [-341, -811], [-341, -875]] },
+  { id: 'westbank', kind: 'wolf', n: 3, route: [[-552, -120], [-624, -78], [-624, -162]] },
+  { id: 'upland', kind: 'boar', n: 2, route: [[468, -188], [413, -220], [469, -252]] },
+  { id: 'westfields', kind: 'boar', n: 2, route: [[-266, 307], [-288, 247], [-225, 258]] },
+  { id: 'southfields', kind: 'boar', n: 2, route: [[42, 640], [-21, 676], [-21, 604]] },
+  { id: 'eastbank', kind: 'deer', n: 3, route: [[715, -217], [652, -206], [674, -266]] },
+  { id: 'farfields', kind: 'deer', n: 3, route: [[-473, 701], [-519, 646], [-448, 633]] },
+  { id: 'lowroad', who: ['bandit', 'archer', 'bandit'], route: [[501, 399], [395, 391]] },
+  { id: 'woodroad', who: ['bandit', 'archer', 'bandit'], route: [[-132, -324], [-164, -399]] },
+];
 export const DEEPWOOD = {
   /* the pass (Session 3332): out of the east edge onto the vale's west road */
   origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 }],
   /* the plan's tiers (backlog 4.4): 2 on the road and the farmland, 3 in the close wood north of An Dearg. And the names
      of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
   tier: (x, z) => (along(WOOD, x) - z > 0 ? 3 : 2), names: [[PLACES.droichead.x, PLACES.droichead.z, 40, 'An Dearg'], [MERE.rock.x, MERE.rock.z + 25, 80, MERE.name]],
-  id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
+  id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, packs: PACKS, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { X, Z, stroke, disc }) {
     stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8);
