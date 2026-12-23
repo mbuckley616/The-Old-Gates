@@ -5,7 +5,7 @@
 import { G } from './ctx.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { QUESTS, setStage, chooseSigil } from './quests.js';
-import { startJump, wakeInCrypt } from './play.js';
+import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
@@ -277,6 +277,9 @@ export const JUMPS = {
   /* the outlaws' loft inside it (Session 3300): on its planks where the last stage's pull comes up, facing its chest */
   'tower-loft': { name: 'The outlaws’ loft', what: 'The plank loft eight metres up inside the old watchtower, where the outlaws kept their stores, and their chest. Open it; then on up to the wall’s top, or back down.', hour: 16.5,
     at: facing(...inRuin(2.2, -1.85), ...inRuin(2.45, -3.45)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; } },
+  /* a lock on a chest (backlog 2.3; Session 3398): nothing in an ordinary game is locked yet, so this hangs one on the loft's chest for itself */
+  locked: { name: 'A locked chest', what: 'The outlaws’ chest on the loft of the old watchtower, locked, and five lockpicks in your pack. Press E at it: point where the pick should lie, hold the mouse button to turn the lock, and go by how far it turns. Open, the chest gives up what it holds.', hour: 16.5,
+    at: facing(...inRuin(2.2, -1.85), ...inRuin(2.45, -3.45)), setup() { seasoned(); for (const k of [0, 1, 2, 3, 'chief']) S.w.dead['ruin:' + k] = true; LOCKS.ruin = 2; give('lockpick', 5); } },
   drop: { name: 'A drop to roll from', what: 'A ledge nine metres over the grass. Step off and take it; then again, with the roll pressed as the ground comes up.', hour: 11,
     /* his B, 16 Dec 2026 (card `drop-place`): the top of the watchtower's north wall, its west piece, facing out over the
        grass, the outlaws gone. It stood on a bank by the falls, which is a face and is slid off (Session 3312) */
