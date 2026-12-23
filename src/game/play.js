@@ -22,6 +22,7 @@ import { Drops, TIER } from './drops.js';
 import { liftHeard } from './lifts.js';
 import { KINDS, buildChest } from '../world/chests.js';
 import { fillChest } from './loot.js';
+import { FARMSTEAD } from '../world/farmstead.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -47,7 +48,7 @@ export function placesHeard(x, z) {
 const CRYPT_LIGHT = { amb: [0.6, 1.0], key: [0.3, 0.9] };
 const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
 const NO_NAMES = [];   /* a region with no places named yet; one with some lists them as the vale's are, in its definition's `names` (Session 3342) */
-const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [-140, -430, 40, 'The Falls']];
+const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [FARMSTEAD.x, FARMSTEAD.z, FARMSTEAD.r, FARMSTEAD.name], [-140, -430, 40, 'The Falls']];
 
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
 export const after = (sec, fn) => timers.push({ t: sec, fn });

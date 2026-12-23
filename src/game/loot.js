@@ -26,7 +26,7 @@ export const LOOT = {
      of the next tier's */
   gear: [0, 0.4, 1, 1],
   pools: {
-    1: [['leather_cap', 2], ['hide_gauntlets', 2], ['leather_greaves', 2], ['round_shield', 2], ['iron_dagger', 2], ['wood_axe', 2], ['hunting_bow', 2], ['ash_charm', 1], ['wolf_charm', 1]],
+    1: [['leather_cap', 2], ['hide_gauntlets', 2], ['leather_greaves', 2], ['round_shield', 2], ['iron_dagger', 2], ['wood_axe', 2], ['hunting_bow', 2], ['ash_charm', 1], ['wolf_charm', 1], ['old_staff', 1], ['old_wand', 1]],
     2: [['iron_sword', 2], ['iron_mace', 2], ['leather_jerkin', 2], ['iron_gauntlets', 2], ['kettle_hat', 2], ['iron_greaves', 2], ['iron_greatsword', 1]],
     3: [['steel_sword', 2], ['crown_helm', 2], ['crown_mail', 1]],
   },
