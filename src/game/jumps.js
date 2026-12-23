@@ -11,6 +11,7 @@ import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, ta
 import { PLACES, heightAt } from '../world/land.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
+import { FARMSTEAD, farmAt } from '../world/farmstead.js';
 import { findDay } from '../render/weather.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -183,6 +184,9 @@ export const JUMPS = {
     at: facing(262, 304, 322, 352), setup() { blooded(); } },
   band: { name: 'Outlaws on the east road', what: 'Three outlaws, one with a bow, walking the east road toward you from the watchtower’s side, about forty metres off: they will have seen you in a quarter of a minute. They walk it there and back all day. The first of them carries the band’s purse.', hour: 16.1,
     at: beforePack('eastroad', 16.1, 40, true), setup() { seasoned(); } },
+  /* the burnt farmstead the outlaws keep (Session 3382; world/farmstead.js): out on the grass south of it, before the gap in its fence, all of it ahead */
+  farmstead: { name: 'The burnt farm', what: 'A farm in the open south-west of the vale that burned long ago: a roofless house with one gable and its chimney standing, the black frame of a barn, a well. Outlaws camp in its yard, forty metres ahead: three and one with a bow, round a lit fire. Their chest is hidden behind the barn.', hour: 9.5,
+    at: facing(...farmAt(FARMSTEAD.from.x, FARMSTEAD.from.z), FARMSTEAD.x, FARMSTEAD.z), setup() { seasoned(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   'tower-bow': { name: 'The watchtower, with a bow', what: 'The same five, and you with a hunting bow and twenty arrows. The one with the shield stops an arrow from the front; the archer shoots back.', hour: 16.5,
