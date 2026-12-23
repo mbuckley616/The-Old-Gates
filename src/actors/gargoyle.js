@@ -824,11 +824,14 @@ function think(f, dt, tg, d) {
 GARGOYLE.think = think;
 
 /* A gargoyle in a court another module built (Session 3437: the lesser gate's, world/gate2.js). `COURTS[id]` is that
-   court, for the gargoyle of that id: what `buildCourt` returns as far as a gargoyle asks it (`top`, the floor its plinth
-   stands on; `pillars`, each `{ x, z, top, dead, cracks, whole, fallen, col }`; `show(on)`; `mend()`), and `wake`, how
+   court, for the gargoyle of that id: what `buildCourt` returns as far as a gargoyle asks it (`top`, the floor its `home`
+   stands on, which must have stone where `SEAT` puts it to sleep; `pillars`, each `{ x, z, top, dead, cracks, whole, fallen, col }`; `show(on)`; `mend()`), and `wake`, how
    near its mark comes before it wakes, if not `GG.wake`. Nothing above this line knows of it: while such a gargoyle is
    made, thinks, is put back or is thrown away, its court stands in for the jump-in's, and then the jump-in's is back */
 export const COURTS = {};
+/* and the six gods as one mesh, for such a court: each of `places` is [x, y, z, yaw, kind (0 to 5, as `god`'s), the
+   plinth's height, half its breadth] (Session 3437) */
+export function godsMesh(places) { const SB = new Builder([['b', null, 0, 0, 0]]); for (const q of places) god(SB, ...q); const g = SB.geometry(); weather(g, 7); return new THREE.Mesh(g, bodyMaterial()); }
 function held(f, fn) { const c = COURTS[f.id]; if (!c) return fn(); const was = court, w = GG.wake; court = c; if (c.wake) GG.wake = c.wake; try { return fn(); } finally { court = was; GG.wake = w; } }
 GARGOYLE.think = (f, dt, tg, d) => held(f, () => think(f, dt, tg, d));
 const attachOne = attachGargoyle;

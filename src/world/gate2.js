@@ -34,7 +34,7 @@ import { TIERS } from './layout.js';
 import { under } from './under.js';
 import { S, flag, setFlag } from '../game/state.js';
 import { YARD } from '../actors/ember.js';
-import { COURTS, GG } from '../actors/gargoyle.js';
+import { COURTS, GG, godsMesh } from '../actors/gargoyle.js';
 import { rng } from '../core/util.js';
 
 const ROCK = 80, TAU = Math.PI * 2;
@@ -135,7 +135,8 @@ export const FOES = [
   { id: 'gate2:flue:1', kind: 'dead', zone: 'gate2', x: -47, z: -11.4, yaw: Math.PI / 2 - 0.3 },
   { id: GATE2.ids.boss, kind: 'ember', zone: 'gate2', x: F.x, z: F.z + 5, y: F.y, yaw: 0 },
 ];
-/* the gargoyle's row: asleep on the seventh place, in the middle of the court of the gods, looking at the way in. Its
+/* the gargoyle's row. Its `home` is the middle of the court of the gods, where the seventh place stands empty; it
+   sleeps on the shoulder of the small gate north of that (its own module seats it), looking at the way in. Its
    court is `courtOfGods` (below), handed to its own module by its id (actors/gargoyle.js, `COURTS`) */
 export function gargoyleHere() { return [{ id: GATE2.ids.gargoyle, kind: 'gargoyle', zone: 'gate2', x: C.x, z: C.z, yaw: Math.PI }]; }
 /* three chests by the loot rule (game/loot.js): one down in the gallery's pit, off the way (reach 1); a box in a niche of
@@ -356,34 +357,53 @@ export function syncGate2(heard) {
 }
 
 // ---- the court of the gods, as a gargoyle's court (actors/gargoyle.js builds one of its own for its jump-in, on a
-// hilltop in the vale, and that one is left where it is: this is its like, made of this place's stone). Six worn
-// figures on plinths in a ring, none with a face left; a seventh place in the middle, lower and wider, where the one
-// that is not a statue sits; and two broken pillars it goes up onto to mend, each with a fallen drum beside it to
-// stand on. Everything here is solid, and all of it is cover from what comes down out of the air
-const GODS = { ring: 12.5, n: 6, plinth: 1.2, tall: 2.3, wake: 15, keep: 17.4, perches: [[-7.5, -8.5], [7.5, -8.5]] };
+// hilltop in the vale, and that one is left where it is: this is its like, made of this place's stone, with that
+// one's six gods). Seven places: six gods on plinths in a ring, and in the middle the place that was made for a
+// statue and has none. North of it a small gate that leads nowhere, and on its shoulder the watcher, which is not a
+// statue. Two broken pillars it goes up onto to mend, each with a fallen drum beside it to stand on. Everything here
+// is solid, and all of it is cover from what comes down out of the air
+const GODS = { ring: 12.5, n: 6, plinth: 1.2, wake: 15, keep: 17.4, perches: [[-8.5, -6.5], [8.5, -6.5]], arch: { z: -6.2, spring: 2.76, ri: 1.5, hz: 0.55, top: 4.98 } /* the last as actors/gargoyle.js's `ARCH`, which its `SEAT` is measured from */ };
 function courtOfGods(group) {
   const Z = Zones.gate2, y = C.y, M = new Mesher(34371), R = rng('gate2:gods'), col = (k = 1) => new THREE.Color(0x6f7377).multiplyScalar(k * R.range(0.9, 1.08)).getHex();
-  /* the seventh place: two steps and a block, a metre and a half in all, which is where its own module sits it */
+  /* the seventh place, empty: two steps and a block, a metre and a half in all. It is the gargoyle's `home`, the middle of its fight */
   M.ink(col(0.9), SURF.slab, 0.08).drum(C.x, y, C.z, 2.3, 2.3, 0.25, 12, true).drum(C.x, y + 0.25, C.z, 1.7, 1.7, 0.25, 12, true);
   M.ink(col(1.0), SURF.carved, 0.08).drum(C.x, y + 0.5, C.z, 1.15, 1.1, 1.0, 8, true);
   Z.circle(C.x, C.z, 1.15, y - 1, y + 1.5); Z.floor(C.x, C.z, 1.7, 1.7, 0, y + 0.5);
-  /* the six: a robe, shoulders, a hood, and what each holds or has lost */
+  /* the six gods, each on a plinth and looking at the middle: the carvings are actors/gargoyle.js's own (`godsMesh`;
+     Session 3424's Sea, Sky, Beasts, Weaver, Stone and Hearth), so that the gods here are the gods there */
+  const six = [];
   for (let i = 0; i < GODS.n; i++) {
-    const a = (45 + i * 60) / 360 * TAU, x = C.x + Math.cos(a) * GODS.ring, z = C.z + Math.sin(a) * GODS.ring, yaw = Math.atan2(x - C.x, z - C.z), h = GODS.plinth, s = R.range(0.94, 1.08), c = col(1.02);
+    const a = (45 + i * 60) / 360 * TAU, x = C.x + Math.cos(a) * GODS.ring, z = C.z + Math.sin(a) * GODS.ring, yaw = Math.atan2(-(C.x - x), -(C.z - z)), h = GODS.plinth;
     M.at(x, y, z, yaw);
-    M.ink(col(0.88), SURF.slab, 0.08).box(0, 0.15, 0, 1.0, 0.15, 1.0).ink(col(0.95), SURF.carved, 0.08).box(0, 0.3 + (h - 0.3) / 2, 0, 0.8, (h - 0.3) / 2, 0.8);
-    M.ink(c, SURF.stone, 0.06).drum(0, h, 0, 0.56 * s, 0.34 * s, 1.5 * s, 9, true).drum(0, h + 1.5 * s, 0, 0.46 * s, 0.3 * s, 0.32 * s, 9, true);
-    if (i !== 4) M.drum(0, h + 1.8 * s, 0, 0.25 * s, 0.2 * s, 0.4 * s, 8, true); else M.ink(col(0.8), SURF.stone, 0.1).drum(0, h + 1.8 * s, 0, 0.2, 0.12, 0.08, 6, true);   /* one has no head */
-    M.ink(c, SURF.stone, 0.06);
-    if (i === 0) M.drum(0, h + 1.15 * s, -0.42, 0.26, 0.34, 0.14, 8, true);                                            /* a bowl, held out */
-    else if (i === 1) M.drum(0.5, h, -0.1, 0.05, 0.05, 2.6 * s, 6, true);                                             /* a staff */
-    else if (i === 2) M.box(0, h + 0.75 * s, -0.4, 0.07, 0.75 * s, 0.03).box(0, h + 1.42 * s, -0.4, 0.24, 0.04, 0.05); /* a sword, point down */
-    else if (i === 3) M.box(-0.42, h + 0.95 * s, -0.2, 0.14, 0.2, 0.14);                                               /* a lamp, at its side */
-    else if (i === 5) M.box(0, h + 1.2 * s, -0.36, 0.28, 0.2, 0.05);                                                   /* a tablet, against its chest */
-    Z.circle(x, z, 0.95, y - 1, y + h + GODS.tall * s);
+    M.ink(col(0.88), SURF.slab, 0.08).box(0, 0.15, 0, 0.92, 0.15, 0.92).ink(col(0.95), SURF.stone, 0.08).box(0, 0.3 + (h - 0.3) / 2, 0, 0.72, (h - 0.3) / 2, 0.72);
+    six.push([x, y + h, z, yaw, i, h, 0.74]);
+    Z.box(x, z, 0.82, 0.82, yaw, y - 1, y + h + (i === 4 ? 2.6 : 2.1));
+  }
+  /* the small gate north of the middle place, a doorway that leads nowhere: two piers and a round arch under a flat
+     top. The gargoyle sleeps on its west shoulder (its own module's `SEAT`: 1.95 m west and 6.2 m north of its `home`,
+     4.98 m up), looking at the way in */
+  {
+    M.at(0, 0, 0);
+    const A = GODS.arch, az = C.z + A.z, N = 12, T = y + A.top, S = y + A.spring;
+    for (const sx of [-1, 1]) {
+      M.ink(col(0.9), SURF.slab, 0.08).box(C.x + sx * 1.95, y + 0.14, az, 0.6, 0.14, A.hz + 0.12);
+      M.ink(col(1.0), SURF.stone, 0.08).box(C.x + sx * 1.95, y + 0.28 + (A.top - 0.28) / 2, az, 0.45, (A.top - 0.28) / 2, A.hz);
+      Z.box(C.x + sx * 1.95, az, 0.5, A.hz + 0.05, 0, y - 1, T);
+    }
+    const P = (th, up, sz) => [C.x + A.ri * Math.cos(th), up ? T : S + A.ri * Math.sin(th), az + sz * A.hz];
+    M.ink(col(1.04), SURF.stone, 0.08);
+    for (let i = 0; i < N; i++) {
+      const t0 = Math.PI * i / N, t1 = Math.PI * (i + 1) / N;
+      M.quad(P(t0, 1, 1), P(t1, 1, 1), P(t1, 0, 1), P(t0, 0, 1)); M.quad(P(t1, 1, -1), P(t0, 1, -1), P(t0, 0, -1), P(t1, 0, -1));   /* the two faces over the opening */
+      M.ink(col(0.8), SURF.stone, 0.08).quad(P(t1, 0, -1), P(t0, 0, -1), P(t0, 0, 1), P(t1, 0, 1), 0.7, 0.7, 0.7, 0.7); M.ink(col(1.04), SURF.stone, 0.08);   /* and the underside of the arch */
+    }
+    M.ink(col(1.1), SURF.slab, 0.08).quad([C.x - A.ri, T, az + A.hz], [C.x + A.ri, T, az + A.hz], [C.x + A.ri, T, az - A.hz], [C.x - A.ri, T, az - A.hz]);
+    M.ink(0x2e2924, SURF.etched, 0).quad([C.x - 1.2, T - 0.5, az + A.hz + 0.01], [C.x + 1.2, T - 0.5, az + A.hz + 0.01], [C.x + 1.2, T - 0.14, az + A.hz + 0.01], [C.x - 1.2, T - 0.14, az + A.hz + 0.01]);
+    Z.box(C.x, az, A.ri, A.hz + 0.05, 0, S + 1.1, T);   /* the stone over the opening: one walks under it */
   }
   M.at(0, 0, 0);
   const mesh = M.mesh('gate2:gods'); mesh.castShadow = false; group.add(mesh);
+  const gods = godsMesh(six); gods.name = 'gate2:six'; gods.castShadow = false; group.add(gods);
   /* the two it mends on: each whole or fallen, a mesh of its own and a solid of its own, as its module's are */
   const H = GG.perch.top, pillars = GODS.perches.map(([lx, lz], i) => {
     const W = new Mesher(34372 + i), Fm = new Mesher(34375 + i), x = C.x + lx, z = C.z + lz, P = { x, z, top: y + H, dead: false, cracks: 0 };
