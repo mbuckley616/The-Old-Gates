@@ -681,11 +681,11 @@ function buildCourt() {
   ROOF.forEach(([lx, lz, hl, hy, hd, yaw]) => { M.ink(col(), SURF.plaster, 0.18).box(lx, top + hy, lz, hl, hy, hd, yaw); box(lx, lz, hl, hd, top, top + hy * 2 - 0.02, yaw); const c = Math.cos(yaw), s = Math.sin(yaw); floors.push({ x: cx + lx, z: cz + lz, hx: hl, hz: hd, c, s, y: top + hy * 2, r: Math.hypot(hl, hd), high: false }); });
   M.ink(0x3d352c, SURF.wood, 0.25).log(-5.4, top + 0.17, 9.9, 0.17, 2.3, 7, 0.85); M.ink(0x40372d, SURF.wood, 0.25).log(7.6, top + 0.16, -10.3, 0.16, 1.7, 7, -0.35); M.ink(0x3a322a, SURF.wood, 0.25).log(-9.8, top + 0.15, -9.2, 0.15, 1.4, 7, 2.1);
   for (const [tx, tz, n] of [[-7.2, 10.8, 9], [8.6, 10.9, 7], [-10.9, 6.4, 6], [10.9, -6.6, 6], [-8.4, -11.0, 7], [6.4, -11.4, 6], [1.2, 11.6, 4]]) for (let i = 0; i < n; i++) M.ink(R.pick([0x8a6652, 0x7d5f4e, 0x93705a, 0x6f574a]), SURF.plaster, 0.2).box(tx + R.range(-1.3, 1.3), top + 0.03 + R.range(0, 0.05), tz + R.range(-0.8, 0.8), R.range(0.16, 0.3), 0.022, R.range(0.12, 0.2), R.range(0, 3.1));
-  /* a plaque on the front of each plinth, bronze gone green; the bare one's is hacked across. And each place is read */
+  /* a plaque on the foot of each plinth, bronze gone green; the bare one's is hacked across. And each place is read */
   { const spots = [];
     PLACES.forEach(([lx, lz, yaw, kind], i) => { const mid = i === 3, h = mid ? 1.5 : 1.2, w = mid ? 0.85 : 0.72, fx = Math.sin(yaw), fz = Math.cos(yaw);
-      M.ink(mid ? 0x4a4b42 : 0x4f6b5a, SURF.plain, 0.1).box(lx + fx * (w + 0.012), top + 0.44, lz + fz * (w + 0.012), 0.3, 0.1, 0.014, yaw);
-      if (mid) for (const [dx, dy, a] of [[-0.08, 0.03, 0.5], [0.1, -0.02, -0.6], [0.0, 0.05, 0.2]]) { const c = Math.cos(yaw), s = Math.sin(yaw); M.ink(0x2a2823, SURF.plain, 0.05); const px = lx + fx * (w + 0.03) + c * dx, pz = lz + fz * (w + 0.03) - s * dx, py = top + 0.44 + dy * 0.6, ux = Math.cos(a) * 0.22, uy = Math.sin(a) * 0.09;
+      M.ink(mid ? 0x4a4b42 : 0x4f6b5a, SURF.plain, 0.1).box(lx + fx * (w + 0.152), top + 0.125, lz + fz * (w + 0.152), 0.34, 0.085, 0.014, yaw);
+      if (mid) for (const [dx, dy, a] of [[-0.08, 0.03, 0.5], [0.1, -0.02, -0.6], [0.0, 0.05, 0.2]]) { const c = Math.cos(yaw), s = Math.sin(yaw); M.ink(0x2a2823, SURF.plain, 0.05); const px = lx + fx * (w + 0.17) + c * dx, pz = lz + fz * (w + 0.17) - s * dx, py = top + 0.125 + dy * 0.6, ux = Math.cos(a) * 0.22, uy = Math.sin(a) * 0.09;
         M.quad([px - c * ux, py - uy - 0.016, pz + s * ux], [px + c * ux, py + uy - 0.016, pz - s * ux], [px + c * ux, py + uy + 0.016, pz - s * ux], [px - c * ux, py - uy + 0.016, pz + s * ux]); }
       spots.push({ id: 'shrine:' + i, x: cx + lx + fx * 0.9, z: cz + lz + fz * 0.9, y: top, r: 1.9, label: 'Read the plaque', when: () => group.visible, act: () => G.emit('note', PLAQUES[kind]) }); });
     G.emit('built', 'vale', { spots }); }
