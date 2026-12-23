@@ -1,7 +1,7 @@
 /* global THREE */
 // Anything with a body that can strike and be struck: where it stands, how it moves over the land, the move it is in.
 import { G, say } from '../game/ctx.js';
-import { Zones, CELL } from '../world/collide.js';
+import { Zones, CELL, insidePrism } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
 import { clamp, damp } from '../core/util.js';
 
@@ -51,7 +51,8 @@ export function ceilAt(z, x, zz, lo, hi) {
   if (a) for (const it of a) {
     if (it.dead || it.cam || it.y0 < lo || it.y0 >= c) continue;
     const dx = x - it.x, dz = zz - it.z;
-    if (it.t === 0) { if (dx * dx + dz * dz < it.r * it.r) c = it.y0; }
+    if (it.t === 2) { if (insidePrism(it, x, zz)) c = it.y0; }
+    else if (it.t === 0) { if (dx * dx + dz * dz < it.r * it.r) c = it.y0; }
     else if (Math.abs(dx * it.c - dz * it.s) < it.hx && Math.abs(dx * it.s + dz * it.c) < it.hz) c = it.y0;
   }
   return c <= hi ? c : Infinity;

@@ -53,7 +53,7 @@ export function woodClear(x, z) {
 }
 
 const GREYS = [0x9a9486, 0x9f988a, 0x959082, 0xa29b8c, 0x928d80];     /* the stack: a tor's granite, a shade darker for the sea air */
-const WOODS = [0x837e74, 0x88827a, 0x7e7970, 0x8c867c, 0x79756c];     /* the Deepwood's: greyer, as its boulders are */
+export const WOODS = [0x837e74, 0x88827a, 0x7e7970, 0x8c867c, 0x79756c];     /* the Deepwood's: greyer, as its boulders are */
 const GROWTH = [0x6f7d4a, 0x7c8a52, 0x5f6e42, 0xa3a274];
 /* the radius of a rock at a height, 0 at its foot and 1 at its top: wide below, narrowest at `at`, swelling to the head
    under the top and drawn in a little at the crown's rim */
@@ -75,7 +75,7 @@ function face(M, a, b, c, d, ref, lo = 1, hi = 1) {
    outline turned a little and pushed in and out corner by corner, so that it is a pillar of broken faces and no drum;
    every few rings the rock above stands back from the rock below, or out over it, and that is a ledge, where things
    grow. Gives the crown's height and the radius of the floor on it */
-function rock(M, zone, P, y0, greys, wet = -1e9) {
+export function rock(M, zone, P, y0, greys, wet = -1e9) {
   const R = rng(P.id + ':rock'), n = P.sides, top = P.top, tall = top - y0, long = P.long || 1, la = R.range(0, 3.14), lc = Math.cos(la), ls = Math.sin(la);
   const ang = [], lobe = [R.range(0, 6.28), R.range(0, 6.28), R.range(0, 6.28)], twist = R.range(-0.5, 0.5), lean = [R.range(-1, 1) * tall * 0.02, R.range(-1, 1) * tall * 0.02];
   for (let j = 0; j < n; j++) ang.push((j + R.range(-0.3, 0.3)) / n * Math.PI * 2);
@@ -92,12 +92,16 @@ function rock(M, zone, P, y0, greys, wet = -1e9) {
   };
   const rough = () => ang.map(() => R.range(-0.1, 0.1)), dark = (y) => (y < wet ? 0.55 : y < wet + 1.4 ? 0.75 : 1);
   M.at(P.x, 0, P.z, 0);
-  let y = y0, k = 1, rg = rough(), A = ring(y, k, rg), floorR = 0, since = 0;
+  let y = y0, k = 1, rg = rough(), A = ring(y, k, rg), floorR = 0, since = 0, reach = 0;
   while (y < top - 0.01) {
     const left = top - y, dy = left < 5 ? left : Math.min(left - 2.2, R.range(2.4, 4.6) * (tall > 60 ? 1.25 : 1)), y1 = y + dy, last = y1 >= top - 0.01;
     rg = rg.map((q) => q * 0.45 + R.range(-0.085, 0.085)); const B = ring(y1, last && P.point ? 0.3 : k, rg), ref = [A.mid[0], (y + y1) / 2, A.mid[2]];
     for (let j = 0; j < n; j++) { const j2 = (j + 1) % n, d0 = dark(y), d1 = dark(y1); M.ink(R.pick(greys), SURF.plaster, 0.2); face(M, A[j], A[j2], B[j2], B[j], ref, 0.86 * d0, d1); }
-    zone.circle(P.x + A.mid[0], P.z + A.mid[2], Math.min(A.inner, B.inner), y - (y === y0 ? 4 : 0), y1);
+    /* solid to its outline, half way between the ring under and the ring over (Session 3427: it was one circle, the
+       widest that fits inside both, and a rock longer one way than the other and lobed was two and three metres of
+       drawn stone outside it all the way round: the probe of tools/solid.mjs walked that far into the sea stack) */
+    zone.prism(A.map((q, j) => [P.x + (q[0] + B[j][0]) / 2, P.z + (q[2] + B[j][2]) / 2]), y - (y === y0 ? 4 : 0), y1);
+    if (y1 > y0 + tall * 0.6) for (const q of B) reach = Math.max(reach, Math.hypot(q[0], q[2]));   /* how far out its top two fifths stand: where one who flies at it is stopped */
     y = y1; A = B; since++;
     /* a ledge: the rock over it stands back, or (less often, and never near the foot) out */
     if (!last && top - y > 7 && since >= 2 && R.chance(0.5)) {
@@ -116,14 +120,14 @@ function rock(M, zone, P, y0, greys, wet = -1e9) {
   /* the crown: turf of one green, and stood on: an eight-sided floor in four boxes */
   const turf = R.pick(GROWTH.slice(0, 3));
   for (let j = 0; j < n; j++) { const j2 = (j + 1) % n; M.ink(turf, SURF.plaster, 0.05).tri([A.mid[0], top + 0.02, A.mid[2]], A[j2], A[j], 1, 0.93, 0.93); }
-  floorR *= 0.97; const hz = floorR * Math.tan(Math.PI / 8);
-  for (let i = 0; i < 4; i++) zone.floor(P.x + A.mid[0], P.z + A.mid[2], floorR, hz, i * Math.PI / 4, top);
+  /* stood on to the rim that is drawn, a hand inside it (it was an eight-sided floor inside the narrowest of it) */
+  floorR *= 0.97; zone.prism(A.map((q) => [P.x + A.mid[0] + (q[0] - A.mid[0]) * 0.97, P.z + A.mid[2] + (q[2] - A.mid[2]) * 0.97]), 0, 0, top);
   /* what lies on it: a few stones at the rim, sunk in the turf, and nothing else */
   for (let i = 0; i < 7; i++) {
     const a = R.range(0, 6.28), r = floorR * R.range(0.72, 0.94), s = R.range(0.22, 0.5);
     M.at(P.x + A.mid[0] + Math.cos(a) * r, top, P.z + A.mid[2] + Math.sin(a) * r, R.range(0, 3)).ink(R.pick(greys), SURF.plaster, 0.2).box(0, s * 0.35, 0, s * R.range(1, 1.5), s * 0.5, s, 0, 0.85);
   }
-  return { top, r: floorR, x: P.x + A.mid[0], z: P.z + A.mid[2] };
+  return { top, r: floorR, reach: reach + 0.5, x: P.x + A.mid[0], z: P.z + A.mid[2] };
 }
 /* a cairn, to say that someone was here before you: stones piled at one side of a crown */
 function cairn(M, zone, x, y, z, greys, R) {
@@ -141,12 +145,15 @@ export function buildStack(scene, zone, land) {
   /* fallen blocks awash about its foot, on the side the weather comes from */
   for (let i = 0; i < 7; i++) {
     const a = R.range(-1.1, 1.3), r = P.foot + R.range(0.5, 5), s = R.range(1.0, 2.3), x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
-    M.at(x, 0, z, R.range(0, 3)).ink(R.pick(GREYS), SURF.plaster, 0.2).box(0, R.range(-0.6, 0.1), 0, s * R.range(1, 1.4), s * 0.8, s, 0, 0.6);
-    zone.circle(x, z, s * 0.9, -6, 0.6);
+    /* each solid as the block it is drawn, and its top stood on (Session 3427: it was a circle inside the block that
+       stopped at 0.6 m, under a block drawn to two: one who came down on it went in to the waist) */
+    const yaw = R.range(0, 3), col = R.pick(GREYS), cy = R.range(-0.6, 0.1), hx = s * R.range(1, 1.4);
+    M.at(x, 0, z, yaw).ink(col, SURF.plaster, 0.2).box(0, cy, 0, hx, s * 0.8, s, 0, 0.6);
+    zone.box(x, z, hx, s, yaw, -6, cy + s * 0.8); zone.floor(x, z, hx, s, yaw, cy + s * 0.8);
   }
   cairn(M, zone, c.x + c.r * 0.45, c.top, c.z + c.r * 0.5, GREYS, R);
   const mesh = M.mesh('stack'); scene.add(mesh);
-  return { mesh, top: c.top, r: c.r, x: c.x, z: c.z, chest: { id: P.id, x: c.x - 1.2, z: c.z - 0.6, yaw: -Math.PI / 2, reach: P.reach } };
+  return { mesh, top: c.top, r: c.r, reach: c.reach, x: c.x, z: c.z, chest: { id: P.id, x: c.x - 1.2, z: c.z - 0.6, yaw: -Math.PI / 2, reach: P.reach } };
 }
 /* the Deepwood's: the spur and the crag. `heightAt` is the loaded land's. Gives the mesh and the crag's chest */
 export function buildRocks(zone, heightAt) {
@@ -159,8 +166,10 @@ export function buildRocks(zone, heightAt) {
     /* what has come off it, lying down the slope */
     for (let i = 0; i < 8; i++) {
       const a = R.range(0.3, 2.9), r = P.foot + R.range(0.5, 7), s = R.range(0.6, 1.6), x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, y = heightAt(x, z);
-      M.at(x, y, z, R.range(0, 3)).ink(R.pick(WOODS), SURF.plaster, 0.2).box(0, s * 0.3, 0, s * R.range(1, 1.4), s * 0.7, s, 0, 0.7);
-      if (s > 0.9) zone.circle(x, z, s * 0.9, y - 2, y + s);
+      /* every one solid as the block it is drawn, its top stood on (Session 3427: only the big ones were, as circles) */
+      const yaw = R.range(0, 3), col = R.pick(WOODS), hx = s * R.range(1, 1.4);
+      M.at(x, y, z, yaw).ink(col, SURF.plaster, 0.2).box(0, s * 0.3, 0, hx, s * 0.7, s, 0, 0.7);
+      zone.box(x, z, hx, s, yaw, y - 2, y + s); zone.floor(x, z, hx, s, yaw, y + s);
     }
   }
   const c = out[CRAG.id]; cairn(M, zone, c.x - c.r * 0.5, c.top, c.z - c.r * 0.4, WOODS, R);
