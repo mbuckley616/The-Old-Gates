@@ -11,6 +11,7 @@ import { buildHarbour } from './harbour.js';
 import { buildWreck } from './wreck.js';
 import { buildShrine } from './shrine.js';
 import { buildBarrow } from './barrow.js';
+import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
 import { buildStones } from './stones.js';
 import { buildHollow } from './hollow.js';
@@ -1523,6 +1524,16 @@ function gate(scene) {
    at the back and a few drips of stone from the chamber's roof; the den's chest at the back of the chamber */
 function den(scene) {
   const M = new Mesher(91), R = rng('den'), L = denLine(), n = L.length, END = L[n - 1].s, A = 18;
+  /* what is heard in it (world/under.js; Session 3404, second follow-up): a cave, from the mouth's ring in, on its own
+     floor and under its own roof. The open air is gone three metres down the passage; before the mouth and on the hump
+     overhead you are in the open */
+  { const xs = L.map((q) => q.x), zs = L.map((q) => q.z), m = 6;
+    under({ id: 'den', zone: 'vale', kind: 'cave', size: END, box: [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...zs) - m, Math.max(...zs) + m],
+      at(x, y, z) {
+        let q = null, bd = 1e9; for (const c of L) { const d = Math.hypot(x - c.x, z - c.z); if (d < bd) { bd = d; q = c; } }
+        if (bd > q.w * 1.05 || (q === L[0] && (x - q.x) * q.tx + (z - q.z) * q.tz < 0) || y > Land.heightAt(q.x, q.z) + q.h + 0.3) return null;
+        const t = Math.min(1, q.s / 3); return { k: t * t * (3 - 2 * t) };
+      } }); }
   const nz = (x, y, z, f, sd) => fbm(x * f + y * 0.37 * f, z * f - y * 0.41 * f, 3, sd);
   /* how much of the day reaches a point so far in: full at the mouth, a fifth in the chamber */
   const day = (s) => 0.27 + 0.73 * Math.exp(-s / 3.6);

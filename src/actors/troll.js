@@ -72,8 +72,36 @@ const BONES = [
   ['tL', 'hips', 0.52, 1.42, 0.12], ['kL', 'tL', 0.62, 0.78, 0.0], ['fL', 'kL', 0.64, 0.16, 0.1],
   ['tR', 'hips', -0.52, 1.42, 0.12], ['kR', 'tR', -0.62, 0.78, 0.0], ['fR', 'kR', -0.64, 0.16, 0.1],
 ];
-const HIDE = 0x8a8670, HIDE_D = 0x4a473a, BELLY = 0xa8a288, HAND = 0x5a5648, NAIL = 0x1c1a16, TUSK = 0xdcd2ab, EYE = 0xffb030, MOUTH = 0x2a1513, MOSS = 0x34501c, MOSS_B = 0x64852a, LICHEN = 0xa9a67c, STONE = 0x77736a, STONE_D = 0x55534a, RAG = 0x3b2d21, EARTH = 0x2e241a;
+const HIDE = 0x8a8670, HIDE_D = 0x4a473a, BELLY = 0xa8a288, HAND = 0x5a5648, NAIL = 0x1c1a16, TUSK = 0xdcd2ab, EYE = 0xffb030, MOUTH = 0x2a1513, MOSS = 0x34501c, MOSS_B = 0x64852a, LICHEN = 0xa9a67c, STONE = 0x77736a, STONE_D = 0x55534a, RAG = 0x3b2d21, STRAND = 0x2a3016, STRAND_B = 0x4a5228, EARTH = 0x2e241a;
 const hex = (h) => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
+
+/* the hide's plates (Session 3400, second pass): space is cut into cells about a scatter of points, and each cell is a
+   slab of hide. `f2 - f1` is nought on the seam between two slabs; `id` is the slab's own number */
+const h3 = (i, j, k, s) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + s * 19.19) * 43758.5453; return v - Math.floor(v); };
+function plates(x, y, z) {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z); let f1 = 9, f2 = 9, id = 0;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+    const i = ix + a, j = iy + b, k = iz + c, dx = i + h3(i, j, k, 1) - x, dy = j + h3(i, j, k, 2) - y, dz = k + h3(i, j, k, 3) - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (d < f1) { f2 = f1; f1 = d; id = h3(i, j, k, 4); } else if (d < f2) f2 = d;
+  }
+  return [f2 - f1, id];
+}
+/* every face that is all of one tag is cut into four, the new corners sharing what the old ones were bound to */
+function refine(B, tag) {
+  const I = B.ind, m = I.length, P = B.pos, mids = new Map();
+  const mid = (a, b) => {
+    const key = a < b ? a * 1e6 + b : b * 1e6 + a; let v = mids.get(key); if (v !== undefined) return v; v = P.length / 3;
+    for (let c = 0; c < 3; c++) { P.push((P[a * 3 + c] + P[b * 3 + c]) / 2); B.col.push((B.col[a * 3 + c] + B.col[b * 3 + c]) / 2); }
+    const w = new Map(); for (const q of [a, b]) for (let j = 0; j < 4; j++) { const wt = B.sw[q * 4 + j]; if (wt > 0) w.set(B.si[q * 4 + j], (w.get(B.si[q * 4 + j]) || 0) + wt / 2); }
+    const e = [...w].sort((p, q) => q[1] - p[1]).slice(0, 4), tot = e.reduce((t, x) => t + x[1], 0) || 1;
+    for (let j = 0; j < 4; j++) { B.si.push(e[j] ? e[j][0] : 0); B.sw.push(e[j] ? e[j][1] / tot : 0); }
+    B.tags.push(tag); mids.set(key, v); return v;
+  };
+  for (let i = 0; i < m; i += 3) {
+    const a = I[i], b = I[i + 1], c = I[i + 2]; if (B.tags[a] !== tag || B.tags[b] !== tag || B.tags[c] !== tag) continue;
+    const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); I[i + 1] = ab; I[i + 2] = ca; I.push(ab, b, bc, ca, bc, c, ab, bc, ca);
+  }
+}
 
 export function buildTroll() {
   const B = new Builder(BONES), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -102,21 +130,27 @@ export function buildTroll() {
   /* the neck comes forward out of the chest, not up, and the head hangs on the end of it below the shoulders' line */
   B.tube([{ p: [0, 2.86, -0.5], ru: 0.5, rv: 0.46, w: ['chest', 0.7, 'neck', 0.3], c: HIDE }, { p: [0, 2.95, -0.8], ru: 0.4, rv: 0.38, w: ['neck', 1], c: HIDE }, { p: [0, 3.0, -1.02], ru: 0.33, rv: 0.33, w: ['neck', 0.4, 'head', 0.6], c: HIDE }], { u: X, v: Y, seg: 12 });
   const H = ['head', 1], J = ['jaw', 1];
-  B.ellipsoid([0, 3.08, -1.12], [0.36, 0.34, 0.4], HIDE, H, { ws: 12, hs: 8 });
-  B.ellipsoid([0, 3.22, -1.4], [0.35, 0.1, 0.15], HIDE_D, H, { ws: 10, hs: 5 }); /* the brow, a shelf over the eyes */
-  B.ellipsoid([0, 3.04, -1.46], [0.1, 0.11, 0.1], HIDE_D, H, { ws: 8, hs: 5 }); /* a blunt nose */
+  B.tag = 'skin';
+  B.ellipsoid([0, 3.1, -1.1], [0.4, 0.33, 0.42], HIDE, H, { ws: 12, hs: 8 });
+  /* a brow like a lintel, the eyes far back under it; an upper jaw that juts, and a nose flattened onto it */
+  B.ellipsoid([0, 3.25, -1.4], [0.43, 0.13, 0.21], HIDE_D, H, { ws: 10, hs: 5 });
+  B.ellipsoid([0, 3.0, -1.5], [0.28, 0.13, 0.21], HIDE, H, { ws: 10, hs: 6 });
+  B.ellipsoid([0, 3.1, -1.63], [0.11, 0.1, 0.09], HIDE_D, H, { ws: 8, hs: 5 });
   for (const sx of [1, -1]) {
-    B.ellipsoid([0.2 * sx, 3.0, -1.3], [0.14, 0.13, 0.16], HIDE, H, { ws: 8, hs: 5 });
-    B.ellipsoid([0.34 * sx, 3.12, -1.02], [0.05, 0.16, 0.1], HIDE_D, H, { ws: 6, hs: 5 }); /* a ragged ear */
+    B.ellipsoid([0.21 * sx, 3.29, -1.47], [0.18, 0.1, 0.13], HIDE, H, { ws: 8, hs: 5 });
+    B.ellipsoid([0.31 * sx, 3.04, -1.3], [0.14, 0.15, 0.19], HIDE, H, { ws: 8, hs: 5 });
+    B.ellipsoid([0.4 * sx, 3.14, -1.0], [0.05, 0.17, 0.11], HIDE_D, H, { ws: 6, hs: 5 }); /* a ragged ear */
   }
-  /* the lower jaw, thrust out past the upper, with two tusks and a row of pegs */
-  B.tube([{ p: [0, 2.9, -1.02], ru: 0.36, rv: 0.13, w: J, c: HIDE_D }, { p: [0, 2.84, -1.3], ru: 0.35, rv: 0.15, w: J, c: HIDE }, { p: [0, 2.86, -1.52], ru: 0.27, rv: 0.12, w: J, c: HIDE }, { p: [0, 2.9, -1.62], ru: 0.12, rv: 0.07, w: J, c: HIDE_D }], { u: X, v: Y, seg: 10 });
+  /* the lower jaw: wider than the skull, hung open, thrust out past the upper */
+  B.tube([{ p: [0, 2.84, -1.0], ru: 0.4, rv: 0.15, w: J, c: HIDE_D }, { p: [0, 2.73, -1.32], ru: 0.41, rv: 0.16, w: J, c: HIDE }, { p: [0, 2.72, -1.6], ru: 0.35, rv: 0.14, w: J, c: HIDE }, { p: [0, 2.77, -1.75], ru: 0.17, rv: 0.08, w: J, c: HIDE_D }], { u: X, v: Y, seg: 10 });
   B.tag = null;
-  B.box([0, 2.985, -1.36], [0.19, 0.03, 0.13], MOUTH, H);
+  B.ellipsoid([0, 2.88, -1.4], [0.27, 0.09, 0.27], MOUTH, H, { ws: 8, hs: 4 }); /* the dark of the mouth between them */
   for (const sx of [1, -1]) {
-    B.ellipsoid([0.15 * sx, 3.12, -1.44], [0.085, 0.06, 0.06], 0x14110d, H, { ws: 6, hs: 4 }); B.ellipsoid([0.15 * sx, 3.115, -1.485], [0.042, 0.03, 0.025], EYE, H, { ws: 6, hs: 4 });
-    B.tube([{ p: [0.23 * sx, 2.92, -1.5], ru: 0.062, rv: 0.062, w: J, c: TUSK }, { p: [0.265 * sx, 3.08, -1.57], ru: 0.045, rv: 0.045, w: J, c: TUSK }, { p: [0.25 * sx, 3.27, -1.55], ru: 0.004, rv: 0.004, w: J, c: TUSK }], { u: X, v: Z, seg: 6 });
-    for (let k = 0; k < 2; k++) B.box([(0.05 + 0.08 * k) * sx, 2.99, -1.6], [0.024, 0.04, 0.02], TUSK, J);
+    B.ellipsoid([0.17 * sx, 3.15, -1.5], [0.09, 0.06, 0.07], 0x100d0a, H, { ws: 6, hs: 4 }); B.ellipsoid([0.17 * sx, 3.145, -1.55], [0.04, 0.028, 0.025], EYE, H, { ws: 6, hs: 4 });
+    /* tusks that rise from the corners of the lower jaw, outside the upper lip; pegs between them, and teeth above */
+    B.tube([{ p: [0.27 * sx, 2.8, -1.6], ru: 0.075, rv: 0.075, w: J, c: TUSK }, { p: [0.32 * sx, 3.02, -1.71], ru: 0.055, rv: 0.055, w: J, c: TUSK }, { p: [0.3 * sx, 3.27, -1.67], ru: 0.004, rv: 0.004, w: J, c: TUSK }], { u: X, v: Z, seg: 6 });
+    for (let k = 0; k < 3; k++) B.box([(0.04 + 0.075 * k) * sx, 2.86, -1.72 + 0.02 * k], [0.026, 0.05, 0.022], TUSK, J);
+    for (let k = 0; k < 4; k++) B.box([(0.035 + 0.062 * k) * sx, 2.9, -1.67 + 0.015 * k], [0.022, 0.04, 0.02], TUSK, H);
   }
   for (const sx of [1, -1]) {
     const a = sx > 0 ? 'aL' : 'aR', e = sx > 0 ? 'eL' : 'eR', w = sx > 0 ? 'wL' : 'wR', t = sx > 0 ? 'tL' : 'tR', k = sx > 0 ? 'kL' : 'kR', f = sx > 0 ? 'fL' : 'fR';
@@ -133,8 +167,15 @@ export function buildTroll() {
       { p: [1.26 * sx, 0.7, -0.65], ru: 0.31, rv: 0.25, w: [w, 1], c: HAND },
       { p: [1.26 * sx, 0.5, -0.69], ru: 0.29, rv: 0.2, w: [w, 1], c: HAND },
     ], { u: X, v: Z, seg: 12 });
-    for (let i = 0; i < 4; i++) { const fx = (1.26 + (i - 1.5) * 0.145) * sx; B.tube([{ p: [fx, 0.52, -0.7], ru: 0.075, rv: 0.08, w: [w, 1], c: HAND }, { p: [fx, 0.31, -0.77], ru: 0.07, rv: 0.072, w: [w, 1], c: HAND }, { p: [fx, 0.16, -0.72], ru: 0.056, rv: 0.058, w: [w, 1], c: HAND }, { p: [fx, 0.09, -0.65], ru: 0.022, rv: 0.024, w: [w, 1], c: NAIL }], { u: X, v: Z, seg: 6 }); }
+    B.tag = 'skin';
+    for (let i = 0; i < 4; i++) { const fx = (1.26 + (i - 1.5) * 0.145) * sx; B.ellipsoid([fx, 0.55, -0.74], [0.085, 0.075, 0.085], HIDE, [w, 1], { ws: 5, hs: 3 }); B.tube([{ p: [fx, 0.52, -0.7], ru: 0.075, rv: 0.08, w: [w, 1], c: HAND }, { p: [fx, 0.31, -0.77], ru: 0.07, rv: 0.072, w: [w, 1], c: HAND }, { p: [fx, 0.16, -0.72], ru: 0.056, rv: 0.058, w: [w, 1], c: HAND }, { p: [fx, 0.09, -0.65], ru: 0.022, rv: 0.024, w: [w, 1], c: NAIL }], { u: X, v: Z, seg: 6 }); }
     B.tube([{ p: [0.98 * sx, 0.7, -0.7], ru: 0.085, rv: 0.085, w: [w, 1], c: HAND }, { p: [0.86 * sx, 0.5, -0.8], ru: 0.07, rv: 0.07, w: [w, 1], c: HAND }, { p: [0.84 * sx, 0.36, -0.82], ru: 0.022, rv: 0.022, w: [w, 1], c: NAIL }], { u: X, v: Z, seg: 6 });
+    /* joints that read as joints: the point of the elbow, the bones of the wrist, the cap of the knee */
+    B.tag = 'hide';
+    B.ellipsoid([1.22 * sx, 1.98, -0.12], [0.25, 0.24, 0.26], HIDE, [a, 0.5, e, 0.5], { ws: 8, hs: 5 });
+    B.ellipsoid([1.44 * sx, 0.88, -0.6], [0.13, 0.12, 0.14], HIDE, [e, 0.5, w, 0.5], { ws: 6, hs: 4 });
+    B.ellipsoid([0.63 * sx, 0.82, -0.24], [0.27, 0.25, 0.19], HIDE, [t, 0.5, k, 0.5], { ws: 8, hs: 5 });
+    B.ellipsoid([0.64 * sx, 0.2, 0.3], [0.16, 0.14, 0.14], HIDE_D, [k, 0.5, f, 0.5], { ws: 6, hs: 4 });
     /* a leg: short, bowed and as thick as a man, the foot flat and three-toed */
     B.tube([
       { p: [0.5 * sx, 1.5, 0.12], ru: 0.42, rv: 0.47, w: ['hips', 0.6, t, 0.4], c: HIDE },
@@ -144,6 +185,7 @@ export function buildTroll() {
       { p: [0.64 * sx, 0.2, 0.1], ru: 0.25, rv: 0.27, w: [k, 0.5, f, 0.5], c: HIDE_D },
       { p: [0.64 * sx, 0.0, 0.1], ru: 0.26, rv: 0.28, w: [f, 1], c: HAND },
     ], { u: X, v: Z, seg: 12 });
+    B.tag = 'skin';
     B.tube([{ p: [0.64 * sx, 0.12, 0.34], ru: 0.2, rv: 0.12, w: [f, 1], c: HAND }, { p: [0.65 * sx, 0.14, 0.0], ru: 0.29, rv: 0.15, w: [f, 1], c: HAND }, { p: [0.66 * sx, 0.1, -0.36], ru: 0.33, rv: 0.11, w: [f, 1], c: HAND }], { u: X, v: Y, seg: 10 });
     for (let i = 0; i < 3; i++) { const tx = (0.66 + (i - 1) * 0.2) * sx; B.ellipsoid([tx, 0.08, -0.47], [0.1, 0.08, 0.13], HAND, [f, 1], { ws: 6, hs: 4 }); B.box([tx, 0.07, -0.6], [0.045, 0.03, 0.04], NAIL, [f, 1]); }
     /* stone grown on it: slabs lapped over the shoulder, a spur at the elbow, scabs on the forearm and the knuckles */
@@ -154,17 +196,25 @@ export function buildTroll() {
     slab([0.8 * sx, 3.74, 0.06], [0.3, 0.1, 0.32], [0.3, 0.5 * sx, -0.22 * sx], STONE_D, ['chest', 1]);
     slab([1.5 * sx, 1.5, -0.48], [0.1, 0.3, 0.2], [0.1, 0, 0.08 * sx], STONE_D, [e, 1]);
     spike([1.22 * sx, 2.0, -0.16], [0.25 * sx, 0.1, 0.96], 0.36, 0.15, STONE_D, [a, 0.5, e, 0.5]);
-    for (let i = 0; i < 4; i++) slab([(1.26 + (i - 1.5) * 0.145) * sx, 0.56, -0.8], [0.06, 0.05, 0.05], [0.4, 0, 0], STONE_D, [w, 1]);
     /* moss hung from the shoulder, the elbow and the wrist */
     B.tag = null;
     const R = rng('troll:moss:' + sx);
-    for (let i = 0; i < 9; i++) { const an = R.range(-0.6, 2.4), y0 = R.range(2.75, 3.2), l = R.range(0.3, 0.75); spike([(1.02 + Math.cos(an) * 0.52) * sx, y0, -0.28 + Math.sin(an) * 0.5], [0.05 * sx, -1, 0.04], l, R.range(0.04, 0.07), MOSS, [a, 1], MOSS_B, 4); }
-    for (let i = 0; i < 5; i++) spike([(1.22 + R.range(-0.2, 0.3)) * sx, R.range(1.75, 1.95), -0.3 + R.range(-0.1, 0.25)], [0, -1, 0.1], R.range(0.25, 0.5), 0.045, MOSS, [e, 1], MOSS_B, 4);
+    for (let i = 0; i < 22; i++) { const an = R.range(-0.8, 3.0), y0 = R.range(2.7, 3.25), l = R.range(0.35, 1.15); spike([(1.02 + Math.cos(an) * 0.52) * sx, y0, -0.28 + Math.sin(an) * 0.5], [0.05 * sx, -1, 0.04], l, R.range(0.04, 0.07), STRAND, ['chest', 1], STRAND_B, 4); }
+    for (let i = 0; i < 5; i++) spike([(1.22 + R.range(-0.2, 0.3)) * sx, R.range(1.75, 1.95), -0.3 + R.range(-0.1, 0.25)], [0, -1, 0.1], R.range(0.25, 0.5), 0.045, STRAND, [e, 1], STRAND_B, 4);
+    for (let i = 0; i < 8; i++) { const an = R.range(-0.4, 3.5), y0 = R.range(1.0, 1.7); spike([(1.25 + Math.cos(an) * 0.4) * sx, y0, -0.5 + Math.sin(an) * 0.4], [0.03 * sx, -1, 0.06], R.range(0.2, 0.42), R.range(0.035, 0.055), STRAND, [e, 1], STRAND_B, 4); }
   }
   /* the back: a ridge of shards from the nape to the loins, the troll's mark at any distance, and more slabs beside it */
   B.tag = 'stone';
   [[3.86, 0.02, 0.62, 0.2], [3.72, 0.4, 0.74, 0.24], [3.36, 0.72, 0.66, 0.22], [2.92, 0.84, 0.5, 0.19], [2.48, 0.78, 0.4, 0.16], [2.05, 0.7, 0.28, 0.13]].forEach(([y, z, l, r], i) => spike([i % 2 ? 0.06 : -0.05, y, z], [i % 2 ? 0.1 : -0.12, i < 2 ? 0.85 : 0.45, i < 2 ? 0.5 : 0.89], l, r, STONE, [i > 3 ? 'spine' : 'chest', 1], STONE_D, 5));
   slab([0.5, 3.3, 0.62], [0.3, 0.26, 0.09], [0.5, 0.35, 0.2], STONE_D, ['chest', 1]); slab([-0.52, 3.12, 0.68], [0.28, 0.3, 0.09], [0.35, -0.4, -0.15], STONE, ['chest', 1]); slab([0.3, 2.6, 0.72], [0.24, 0.2, 0.08], [0.1, 0.3, 0.3], STONE_D, ['spine', 0.5, 'chest', 0.5]);
+  { const R = rng('troll:slates');
+    for (let i = 0; i < 14; i++) { const y = 2.25 + (i >> 1) * 0.22 + R.range(-0.05, 0.05), sx = i % 2 ? 1 : -1, x = sx * R.range(0.22, 0.78), u = (y - 2.2) / 1.6, z = 0.62 + 0.34 * Math.sin(Math.min(1, u) * 3.1) - Math.abs(x) * 0.22 - (u > 0.85 ? (u - 0.85) * 1.6 : 0);
+      slab([x, y, z], [R.range(0.2, 0.34), R.range(0.16, 0.26), 0.07], [R.range(0.15, 0.5) - (u > 0.8 ? 0.7 : 0), sx * R.range(0.2, 0.55), sx * R.range(-0.35, 0.35)], i % 4 ? STONE : STONE_D, [y < 2.6 ? 'spine' : 'chest', 1]); }
+    /* and the growth that hangs from under them, and from the hump */
+    B.tag = null;
+    for (let i = 0; i < 26; i++) { const an = R.range(0.15, 2.99), y = R.range(2.6, 3.7), k = y > 3.3 ? 0.8 : 1; spike([Math.cos(an) * 1.1 * k, y, -0.1 + Math.sin(an) * 0.98 * k], [0, -1, 0.05], R.range(0.35, 1.0), R.range(0.035, 0.06), STRAND, ['chest', 1], STRAND_B, 4); }
+    for (let i = 0; i < 10; i++) { const x = R.range(-0.95, 0.95); spike([x, R.range(3.0, 3.3), -0.62 - R.range(0, 0.25) + Math.abs(x) * 0.25], [0, -1, -0.05], R.range(0.3, 0.8), R.range(0.035, 0.055), STRAND, ['chest', 1], STRAND_B, 4); }
+  }
   /* scabs of stone on the arms, the flanks and the thighs: small, and each a little different */
   B.tag = 'stone';
   { const R = rng('troll:scab');
@@ -180,29 +230,51 @@ export function buildTroll() {
   }
   /* a beard of moss under the jaw, and a hide tied about the loins */
   B.tag = null;
-  { const R = rng('troll:beard'); for (let i = 0; i < 7; i++) spike([R.range(-0.22, 0.22), 2.8, R.range(-1.5, -1.15)], [0, -1, 0.05], R.range(0.25, 0.6), 0.05, MOSS, J, MOSS_B, 4); }
-  slab([0, 1.02, -0.52], [0.34, 0.42, 0.04], [0.12, 0, 0], RAG, ['hips', 1]); slab([0.05, 1.0, 0.72], [0.38, 0.4, 0.04], [-0.14, 0, 0.05], RAG, ['hips', 1]);
+  { const R = rng('troll:beard'); for (let i = 0; i < 7; i++) spike([R.range(-0.22, 0.22), 2.8, R.range(-1.5, -1.15)], [0, -1, 0.05], R.range(0.25, 0.6), 0.05, STRAND, J, STRAND_B, 4); }
+  /* torn strips of it, no two the same length */
+  [[-0.3, 0.3, 0.13, 0.06], [-0.08, 0.46, 0.12, -0.03], [0.14, 0.36, 0.11, 0.05], [0.34, 0.24, 0.1, -0.07]].forEach(([x, h, w, r], i) => { slab([x, 1.4 - h, -0.56 + Math.abs(x) * 0.25], [w, h, 0.035], [0.14, 0, r], i % 2 ? RAG : 0x2c2119, ['hips', 1]); slab([-x * 1.1, 1.4 - h * 0.9, 0.74 - Math.abs(x) * 0.2], [w * 1.1, h * 0.9, 0.035], [-0.14, 0, -r], i % 2 ? 0x2c2119 : RAG, ['hips', 1]); });
   B.tube([{ p: [0, 1.42, 0.13], ru: 0.75, rv: 0.6, rvF: 0.64, w: ['hips', 1], c: RAG }, { p: [0, 1.3, 0.13], ru: 0.72, rv: 0.57, rvF: 0.6, w: ['hips', 1], c: 0x2a1f17 }], { u: X, v: Z, seg: 18, cap: false });
 
-  /* the hide is not smooth: its corners are pushed about by a slow lump and a fine grain, before the normals are made */
+  /* the hide is not smooth. Its faces are cut finer; its corners are pushed about by a slow lump and a fine grain; and
+     then it is broken into slabs like old rock, each standing a little proud or a little sunk, with a seam cut
+     between each and the next */
+  refine(B, 'hide'); refine(B, 'hide'); refine(B, 'skin');
   const P = B.pos, n = P.length / 3;
   for (let i = 0; i < n; i++) {
-    const tg = B.tags[i], k = tg === 'hide' ? 1 : tg === 'stone' ? 1.5 : 0; if (!k) continue;
+    const tg = B.tags[i], k = tg === 'hide' ? 1 : tg === 'stone' ? 1.5 : tg === 'skin' ? 0.35 : 0, g = tg === 'stone' ? 0.035 : 0.01; if (!k) continue;
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
-    for (let c = 0; c < 3; c++) P[i * 3 + c] += ((vnoise(x * 2.3 + y * 0.9, z * 2.3 - y * 1.3, 11 + c) - 0.5) * 0.13 + (vnoise(x * 9 + y * 5, z * 9 - y * 4, 21 + c) - 0.5) * 0.035) * k;
+    for (let c = 0; c < 3; c++) P[i * 3 + c] += ((vnoise(x * 2.3 + y * 0.9, z * 2.3 - y * 1.3, 11 + c) - 0.5) * 0.13 + (vnoise(x * 9 + y * 5, z * 9 - y * 4, 21 + c) - 0.5) * g) * k;
   }
-  /* stone is broken, not grown: each of its faces is given corners of its own, so it is lit flat */
-  { const I = B.ind, m = I.length; for (let i = 0; i < m; i += 3) { if (B.tags[I[i]] !== 'stone' || B.tags[I[i + 1]] !== 'stone' || B.tags[I[i + 2]] !== 'stone') continue; for (let j = 0; j < 3; j++) { const v = I[i + j], nv = B.pos.length / 3; B.pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); B.col.push(B.col[v * 3], B.col[v * 3 + 1], B.col[v * 3 + 2]); B.si.push(B.si[v * 4], B.si[v * 4 + 1], B.si[v * 4 + 2], B.si[v * 4 + 3]); B.sw.push(B.sw[v * 4], B.sw[v * 4 + 1], B.sw[v * 4 + 2], B.sw[v * 4 + 3]); B.tags.push('stone'); I[i + j] = nv; } } }
+  const seam = new Array(n).fill(0), tone = new Array(n).fill(0.5);
+  { /* which way each corner faces: corners that lie on one another share it, so no slab opens a hole */
+    const I = B.ind, N = new Map(), key = (v) => Math.round(P[v * 3] * 500) + ':' + Math.round(P[v * 3 + 1] * 500) + ':' + Math.round(P[v * 3 + 2] * 500), e1 = new V3(), e2 = new V3(), pa = new V3();
+    for (let i = 0; i < I.length; i += 3) {
+      const t0 = B.tags[I[i]]; if (t0 !== 'hide' && t0 !== 'skin') continue;
+      pa.set(P[I[i] * 3], P[I[i] * 3 + 1], P[I[i] * 3 + 2]); e1.set(P[I[i + 1] * 3], P[I[i + 1] * 3 + 1], P[I[i + 1] * 3 + 2]).sub(pa); e2.set(P[I[i + 2] * 3], P[I[i + 2] * 3 + 1], P[I[i + 2] * 3 + 2]).sub(pa); e1.cross(e2);
+      for (let j = 0; j < 3; j++) { const k = key(I[i + j]); let q = N.get(k); if (!q) N.set(k, q = new V3()); q.add(e1); }
+    }
+    for (let i = 0; i < n; i++) {
+      const tg = B.tags[i]; if (tg !== 'hide' && tg !== 'skin') continue; const q = N.get(key(i)); if (!q) continue;
+      const fine = tg === 'skin', cell = fine ? 0.2 : 0.5, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], l = q.length() || 1;
+      const [edge, id] = plates(x / cell, y / (cell * 0.8), z / cell), sm = 1 - smooth(0.0, fine ? 0.14 : 0.11, edge), d = ((id - 0.5) * 0.08 * (1 - sm) - sm * 0.085) * (fine ? 0.3 : 1);
+      seam[i] = sm; tone[i] = id; P[i * 3] += q.x / l * d; P[i * 3 + 1] += q.y / l * d; P[i * 3 + 2] += q.z / l * d;
+    }
+  }
+  /* stone is broken, not grown, and so is this hide: each face is given corners of its own, so it is lit flat */
+  { const I = B.ind, m = I.length, flat = (t) => t === 'stone';
+    for (let i = 0; i < m; i += 3) { const t0 = B.tags[I[i]]; if (!flat(t0) || B.tags[I[i + 1]] !== t0 || B.tags[I[i + 2]] !== t0) continue; for (let j = 0; j < 3; j++) { const v = I[i + j], nv = B.pos.length / 3; B.pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); B.col.push(B.col[v * 3], B.col[v * 3 + 1], B.col[v * 3 + 2]); B.si.push(B.si[v * 4], B.si[v * 4 + 1], B.si[v * 4 + 2], B.si[v * 4 + 3]); B.sw.push(B.sw[v * 4], B.sw[v * 4 + 1], B.sw[v * 4 + 2], B.sw[v * 4 + 3]); B.tags.push(t0); seam.push(seam[v]); tone.push(tone[v]); I[i + j] = nv; } } }
   const geo = B.geometry(), col = geo.attributes.color, nor = geo.attributes.normal, pos = geo.attributes.position;
   /* and its colour: mottled dark in the hollows, paler down the belly, and moss wherever it faces the sky */
-  const belly = hex(BELLY), m0 = hex(MOSS), m1 = hex(MOSS_B), li = hex(LICHEN);
+  const belly = hex(BELLY), m0 = hex(MOSS), m1 = hex(MOSS_B), li = hex(LICHEN), SEAM = [0.07, 0.065, 0.05];
   for (let i = 0; i < pos.count; i++) {
-    const tg = B.tags[i]; if (tg !== 'hide' && tg !== 'stone') continue;
+    const tg0 = B.tags[i]; if (tg0 !== 'hide' && tg0 !== 'stone' && tg0 !== 'skin') continue; const tg = tg0 === 'skin' ? 'hide' : tg0;
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ny = nor.getY(i), nz = nor.getZ(i);
     let c = [col.getX(i), col.getY(i), col.getZ(i)];
     const a = vnoise(x * 1.7 + z * 0.9, y * 1.7 - z * 0.6, 3), b = vnoise(x * 6 + z * 4, y * 6 + z * 3, 5), sh = (0.7 + 0.55 * a) * (0.86 + 0.28 * b);
     if (tg === 'hide') { const k = sat(-nz - 0.25) * 0.7 * smooth(1.2, 1.7, y) * (1 - smooth(2.7, 3.1, y)) * sat(1.5 - Math.abs(x) * 1.6); c = mixv(c, belly, k); }
     c = c.map((v) => v * sh);
+    /* each slab a shade of its own, the seams between them dark, and growth in the seams that face the sky or hang in shadow */
+    if (tg === 'hide') { const sm = seam[i], tn = 0.86 + 0.28 * tone[i]; c = c.map((v) => v * tn); c = mixv(c, SEAM, sat(sm * 1.25) * 0.92); if (sm > 0.5 && ny > -0.2 && vnoise(x * 1.9 + y, z * 1.9 - y * 0.7, 17) > 0.58) c = mixv(c, m0, (sm - 0.5) * 1.6 * smooth(0.9, 1.6, y)); }
     if (tg === 'stone' && vnoise(x * 5 + y, z * 5 - y, 13) > 0.66) c = mixv(c, li, 0.55);
     const moss = sat(ny * 1.5 + Math.max(0, nz) * 0.7 * smooth(1.8, 2.8, y) - 0.3) * smooth(0.3, 0.6, vnoise(x * 2.6 + z, z * 2.6 + y * 0.8, 9)) * smooth(0.5, 1.8, y);
     c = mixv(c, mixv(m0, m1, b * a * 1.6), sat(moss * 1.3) * (1 - smooth(-1.18, -1.32, z) * smooth(3.3, 3.2, y)));

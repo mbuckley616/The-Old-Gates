@@ -43,16 +43,17 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
 export const STALKER_AT = { x: -640, z: 340, yaw: Math.atan2(-14, -14), from: [14, 14] };
 
 // ---- the body: the wolf's bones by name, so the ragdoll carries it (actors/ragdoll.js), with a jaw and five crests.
-// It was first drawn standing as a deer stands, and read as one: `SET` is what makes a hunter of the same drawing, laid
-// on every point of the body and every bone alike. The legs a tenth shorter under the same trunk, and the neck let
-// down and forward, so that the head is carried before the shoulders and not over them
-const SET = (x, y, z) => { y = y < 0.95 ? y * 0.9 : y - 0.095; const n = Math.min(0.32, Math.max(0, -0.42 - z)); return [x, y - n * 0.42, z - n * 0.3]; };
+// It is drawn standing square and `SET` then lays it down into a hunter's carriage, every point of the body and every
+// bone alike: the legs shorter under the same trunk, and the neck let down and forward until the head is carried
+// level with the withers and before them. The second pass (Session 3406) drew it again inside the same bones: legs
+// with a shoulder, an elbow, a haunch, a stifle and a hock; a deep chest and a tucked waist; a coat of broken colour
+const SET = (x, y, z) => { y = y < 0.95 ? y * 0.86 : y - 0.133; const n = Math.min(0.34, Math.max(0, -0.42 - z)); return [x, y - n * 0.72, z - n * 0.35]; };
 const BONES = [
   ['hips', null, 0, 0.98, 0.42], ['spine', 'hips', 0, 1.0, 0.06], ['chest', 'spine', 0, 1.0, -0.3], ['neck', 'chest', 0, 1.08, -0.46], ['head', 'neck', 0, 1.4, -0.72],
   ['jaw', 'head', 0, 1.345, -0.78],
   ['tail', 'hips', 0, 1.0, 0.62], ['tail2', 'tail', 0, 0.95, 0.98],
-  ['flU', 'chest', 0.115, 0.95, -0.32], ['flL', 'flU', 0.115, 0.5, -0.31], ['frU', 'chest', -0.115, 0.95, -0.32], ['frL', 'frU', -0.115, 0.5, -0.31],
-  ['hlU', 'hips', 0.12, 0.95, 0.42], ['hlL', 'hlU', 0.12, 0.5, 0.52], ['hrU', 'hips', -0.12, 0.95, 0.42], ['hrL', 'hrU', -0.12, 0.5, 0.52],
+  ['flU', 'chest', 0.13, 0.95, -0.31], ['flL', 'flU', 0.13, 0.6, -0.23], ['frU', 'chest', -0.13, 0.95, -0.31], ['frL', 'frU', -0.13, 0.6, -0.23],
+  ['hlU', 'hips', 0.13, 0.95, 0.4], ['hlL', 'hlU', 0.13, 0.42, 0.58], ['hrU', 'hips', -0.13, 0.95, 0.4], ['hrL', 'hrU', -0.13, 0.42, 0.58],
   ['c1', 'neck', 0, 1.34, -0.56], ['c2', 'chest', 0, 1.17, -0.3], ['c3', 'spine', 0, 1.13, 0.04], ['c4', 'hips', 0, 1.14, 0.36], ['c5', 'hips', 0, 1.06, 0.6],
 ].map((b) => [b[0], b[1], ...SET(b[2], b[3], b[4])]);
 /* the line of its back, from the poll to the root of the tail: where the quills are rooted */
@@ -61,75 +62,167 @@ const backY = (z) => { for (let i = 1; i < BACK.length; i++) if (z <= BACK[i][0]
 const CRESTS = [['c1', 'neck', -0.44], ['c2', 'chest', -0.14], ['c3', 'spine', 0.2], ['c4', 'hips', 0.5], ['c5', 'hips', 9]];
 /* how far each crest stands up when the quills are raised, in radians */
 const RAISE = [0.7, 0.95, 1.0, 0.9, 0.6];
-export function buildStalker(o = {}) {
-  const f = o.fur || 0x7d4a2e, hi = o.light || 0x93603c, d = o.dark || 0x241814, pale = o.pale || 0xcbb994, qd = o.quill || 0x33201a, tip = o.tips || 0xeadfc2, claw = 0x1a1210, mouth = 0x3a1414, fang = 0xe8e0cc;
-  const B = new Builder(BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1], R = rng('stalker:quills'); B.xf = SET;
-  /* the trunk: a deep narrow chest, a waist tucked up, lean quarters */
-  B.tube([
-    { p: [0, 0.99, 0.68], ru: 0.05, rv: 0.06, w: ['hips', 1], c: f },
-    { p: [0, 0.99, 0.56], ru: 0.125, rv: 0.14, rvF: 0.15, w: ['hips', 1], c: f },
-    { p: [0, 0.98, 0.38], ru: 0.165, rv: 0.17, rvF: 0.17, w: ['hips', 1], c: f },
-    { p: [0, 1.0, 0.06], ru: 0.14, rv: 0.13, rvF: 0.115, w: ['spine', 1], c: hi },
-    { p: [0, 0.97, -0.26], ru: 0.178, rv: 0.19, rvF: 0.27, w: ['chest', 1], c: f },
-    { p: [0, 0.99, -0.42], ru: 0.15, rv: 0.17, rvF: 0.23, w: ['chest', 0.8, 'neck', 0.2], c: f },
-    { p: [0, 1.02, -0.52], ru: 0.07, rv: 0.1, rvF: 0.12, w: ['chest', 0.6, 'neck', 0.4], c: f },
-  ], { u: U, v: V, seg: 12 });
-  /* the pale underside, a narrower body set a finger lower, so that only its belly shows under the first */
-  B.tube([
-    { p: [0, 0.9, 0.56], ru: 0.07, rv: 0.07, w: ['hips', 1], c: pale },
-    { p: [0, 0.89, 0.38], ru: 0.105, rv: 0.1, w: ['hips', 1], c: pale },
-    { p: [0, 0.935, 0.06], ru: 0.085, rv: 0.068, w: ['spine', 1], c: pale },
-    { p: [0, 0.82, -0.26], ru: 0.105, rv: 0.14, w: ['chest', 1], c: pale },
-    { p: [0, 0.88, -0.44], ru: 0.085, rv: 0.135, w: ['chest', 0.8, 'neck', 0.2], c: pale },
-  ], { u: U, v: V, seg: 10 });
-  /* the neck stands up out of the chest and carries the head higher than the back */
-  B.tube([
-    { p: [0, 1.0, -0.4], ru: 0.1, rv: 0.13, w: ['chest', 0.7, 'neck', 0.3], c: f },
-    { p: [0, 1.15, -0.52], ru: 0.078, rv: 0.1, w: ['neck', 1], c: f },
-    { p: [0, 1.31, -0.65], ru: 0.066, rv: 0.082, w: ['neck', 0.6, 'head', 0.4], c: f },
-    { p: [0, 1.4, -0.71], ru: 0.062, rv: 0.066, w: H, c: f },
-  ], { u: U, v: [0, 0.63, 0.78], seg: 10 });
-  /* the pale throat, down the front of the neck to the breast */
-  B.tube([
-    { p: [0, 0.93, -0.5], ru: 0.07, rv: 0.1, w: ['chest', 0.7, 'neck', 0.3], c: pale },
-    { p: [0, 1.1, -0.58], ru: 0.05, rv: 0.065, w: ['neck', 1], c: pale },
-    { p: [0, 1.27, -0.7], ru: 0.04, rv: 0.05, w: ['neck', 0.6, 'head', 0.4], c: pale },
-    { p: [0, 1.345, -0.76], ru: 0.03, rv: 0.03, w: H, c: pale },
-  ], { u: U, v: [0, 0.63, 0.78], seg: 8 });
-  /* the head: a narrow skull drawn out into a long muzzle, dark along the top of it */
-  B.tube([
-    { p: [0, 1.4, -0.66], ru: 0.066, rv: 0.064, w: H, c: f },
-    { p: [0, 1.405, -0.77], ru: 0.074, rv: 0.066, w: H, c: f },
-    { p: [0, 1.395, -0.88], ru: 0.056, rv: 0.05, w: H, c: f },
-    { p: [0, 1.38, -1.0], ru: 0.038, rv: 0.034, w: H, c: d },
-    { p: [0, 1.37, -1.12], ru: 0.03, rv: 0.027, w: H, c: d },
-    { p: [0, 1.366, -1.17], ru: 0.02, rv: 0.018, w: H, c: 0x0c0908, capC: 0x0c0908 },
-  ], { u: U, v: V, seg: 10 });
-  /* pale cheeks under the eye, the eyes, the fangs */
-  for (const sx of [1, -1]) {
-    B.ellipsoid([0.05 * sx, 1.375, -0.83], [0.03, 0.03, 0.075], pale, H, { ws: 6, hs: 4 });
-    B.box([0.07 * sx, 1.428, -0.84], [0.011, 0.013, 0.018], o.eye || 0xf6c63a, H); B.box([0.078 * sx, 1.428, -0.845], [0.005, 0.011, 0.006], 0x0a0706, H);
-    B.tube([{ p: [0.026 * sx, 1.355, -1.08], ru: 0.01, rv: 0.01, w: H, c: fang }, { p: [0.027 * sx, 1.265, -1.07], ru: 0.001, rv: 0.001, w: H, c: fang }], { u: U, v: [0, 0, 1], seg: 4 });
-    B.ellipsoid([0.052 * sx, 1.425, -0.84], [0.026, 0.026, 0.07], d, H, { ws: 6, hs: 4 });
-    /* an ear as long as the head, narrow, dark behind and pale within, leaned out a little */
-    B.tube([{ p: [0.05 * sx, 1.44, -0.67], ru: 0.03, rv: 0.014, w: H, c: d }, { p: [0.075 * sx, 1.58, -0.64], ru: 0.04, rv: 0.012, w: H, c: d }, { p: [0.09 * sx, 1.7, -0.61], ru: 0.026, rv: 0.008, w: H, c: d }, { p: [0.098 * sx, 1.78, -0.59], ru: 0.003, rv: 0.003, w: H, c: d }], { u: U, v: [0, 0.2, 1], seg: 6 });
-    B.tube([{ p: [0.055 * sx, 1.47, -0.682], ru: 0.016, rv: 0.004, w: H, c: pale }, { p: [0.078 * sx, 1.58, -0.652], ru: 0.022, rv: 0.004, w: H, c: pale }, { p: [0.09 * sx, 1.69, -0.62], ru: 0.01, rv: 0.003, w: H, c: pale }], { u: U, v: [0, 0.2, 1], seg: 4 });
+/* colour, mixed and shaded; and a number between 0 and 1 that is a place's own, for a coat that is not one flat colour */
+const _ca = new THREE.Color(), _cb = new THREE.Color();
+const mix = (a, b, t) => _ca.set(a).lerp(_cb.set(b), sat(t)).getHex(), shade = (c, k) => _ca.set(c).multiplyScalar(k).getHex();
+const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+/* a tube as the Builder's (actors/rig.js), with two things it has not: `sub` rings drawn between each two given, on a
+   curve through them, so a limb swells and narrows as muscle does; and colour by corner, `col(x, y, z, s, t)`, where
+   `s` runs from −1 on the side `v` points away from to 1 on the side it points to, and `t` along the length */
+function skin(B, rings, o) {
+  const u = o.u || [1, 0, 0], v = o.v || [0, 0, 1], seg = o.seg || 12, sub = o.sub || 1, R = [], first = [], n = rings.length;
+  const g = (i) => rings[clamp(i, 0, n - 1)], rf = (r) => (r.rvF === undefined ? r.rv : r.rvF);
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < sub; k++) {
+    const t = k / sub, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2), w = {};
+    for (let q = 0; q < b.w.length; q += 2) w[b.w[q]] = (w[b.w[q]] || 0) + b.w[q + 1] * (1 - t);
+    for (let q = 0; q < c.w.length; q += 2) w[c.w[q]] = (w[c.w[q]] || 0) + c.w[q + 1] * t;
+    const ws = Object.entries(w).filter((e) => e[1] > 0.001).sort((x, y) => y[1] - x[1]).slice(0, 4).flat();
+    R.push({ p: [0, 1, 2].map((j) => cr(a.p[j], b.p[j], c.p[j], d.p[j], t)), ru: Math.max(0.001, cr(a.ru, b.ru, c.ru, d.ru, t)), rv: Math.max(0.001, cr(a.rv, b.rv, c.rv, d.rv, t)), rvF: Math.max(0.001, cr(rf(a), rf(b), rf(c), rf(d), t)), w: ws, c: t < 0.5 ? b.c : c.c, t: (i + t) / (n - 1) });
   }
-  /* the lower jaw on a bone of its own, so that the mouth opens: pale under, dark within, two fangs */
-  const J = ['jaw', 1];
-  B.tube([{ p: [0, 1.345, -0.78], ru: 0.045, rv: 0.02, w: J, c: pale }, { p: [0, 1.34, -0.95], ru: 0.03, rv: 0.016, w: J, c: mouth }, { p: [0, 1.338, -1.1], ru: 0.02, rv: 0.012, w: J, c: mouth }, { p: [0, 1.337, -1.14], ru: 0.006, rv: 0.006, w: J, c: d }], { u: U, v: V, seg: 6 });
-  for (const sx of [1, -1]) B.tube([{ p: [0.018 * sx, 1.345, -1.06], ru: 0.006, rv: 0.006, w: J, c: fang }, { p: [0.018 * sx, 1.385, -1.065], ru: 0.001, rv: 0.001, w: J, c: fang }], { u: U, v: [0, 0, 1], seg: 4 });
+  { const e = rings[n - 1]; R.push({ ...e, rvF: rf(e), t: 1 }); }
+  const A = R[0].p, Z = R[R.length - 1].p, cx = u[1] * v[2] - u[2] * v[1], cy = u[2] * v[0] - u[0] * v[2], cz = u[0] * v[1] - u[1] * v[0];
+  const flip = cx * (Z[0] - A[0]) + cy * (Z[1] - A[1]) + cz * (Z[2] - A[2]) < 0;
+  R.forEach((r, ri) => {
+    first.push(B.pos.length / 3);
+    for (let k = 0; k < seg; k++) {
+      const th = (k / seg) * TAU, c = Math.cos(th), s = Math.sin(th), rv = s < 0 ? r.rvF : r.rv;
+      const x = r.p[0] + u[0] * c * r.ru + v[0] * s * rv, y = r.p[1] + u[1] * c * r.ru + v[1] * s * rv, z = r.p[2] + u[2] * c * r.ru + v[2] * s * rv;
+      B.vert(x, y, z, r.c !== undefined ? r.c : o.col(x, y, z, s, r.t), r.w);
+    }
+    if (ri > 0) { const p0 = first[ri - 1], p1 = first[ri]; for (let k = 0; k < seg; k++) { const k1 = (k + 1) % seg, a = p0 + k, b = p0 + k1, c = p1 + k, d = p1 + k1; if (flip) B.ind.push(a, c, b, b, c, d); else B.ind.push(a, b, c, b, d, c); } }
+  });
+  const cap = (ri, rev) => { const r = R[ri], c = B.vert(r.p[0], r.p[1], r.p[2], r.c !== undefined ? r.c : o.col(r.p[0], r.p[1], r.p[2], 0, r.t), r.w), p = first[ri]; for (let k = 0; k < seg; k++) { const k1 = (k + 1) % seg; if (rev) B.ind.push(c, p + k1, p + k); else B.ind.push(c, p + k, p + k1); } };
+  cap(0, !flip); cap(R.length - 1, flip);
+}
+export function buildStalker(o = {}) {
+  const f = o.fur || 0x684434, hi = o.light || 0x866a4e, sad = o.saddle || 0x35221a, d = o.dark || 0x1c1411, pale = o.pale || 0xb8aa8e, qd = o.quill || 0x2c1c17, tip = o.tips || 0xe6dcc2, claw = 0x14100e, mouth = 0x3a1414, fang = 0xe8e0cc;
+  const B = new Builder(BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1], R = rng('stalker:quills'), RC = rng('stalker:coat'); B.xf = SET;
+  /* the coat of the trunk and the neck: the body's brown broken light and dark, a dark saddle under the quills, the
+     belly and the throat pale, and dark bars down the flank between them */
+  const coat = (x, y, z, s) => {
+    const n = hash(x, y, z), m = hash(z, x, y); let c = mix(f, hi, n * 0.8);
+    c = mix(c, sad, sat((Math.sin(z * 25 + s * 3.4 + m * 0.7) - 0.1) / 0.5) * sat((s + 0.6) / 0.3) * 0.8);
+    c = mix(c, sad, sat((s - 0.45) / 0.4) * 0.85); c = mix(c, pale, sat((-0.3 - s) / 0.45) * (0.75 + 0.25 * n));
+    return shade(c, 0.86 + 0.28 * m);
+  };
+  /* the trunk: the deep narrow chest of a runner, down to the elbow; a waist tucked up hard behind it; a full haunch */
+  const TR = [
+    { p: [0, 1.0, 0.7], ru: 0.05, rv: 0.06, w: ['hips', 1] },
+    { p: [0, 1.0, 0.58], ru: 0.13, rv: 0.15, w: ['hips', 1] },
+    { p: [0, 0.99, 0.4], ru: 0.175, rv: 0.18, rvF: 0.19, w: ['hips', 1] },
+    { p: [0, 1.0, 0.2], ru: 0.15, rv: 0.15, rvF: 0.13, w: ['hips', 0.5, 'spine', 0.5] },
+    { p: [0, 1.02, 0.04], ru: 0.132, rv: 0.135, rvF: 0.1, w: ['spine', 1] },
+    { p: [0, 1.0, -0.14], ru: 0.165, rv: 0.17, rvF: 0.22, w: ['spine', 0.4, 'chest', 0.6] },
+    { p: [0, 0.98, -0.3], ru: 0.2, rv: 0.21, rvF: 0.34, w: ['chest', 1] },
+    { p: [0, 0.99, -0.44], ru: 0.17, rv: 0.19, rvF: 0.3, w: ['chest', 0.8, 'neck', 0.2] },
+    { p: [0, 1.03, -0.56], ru: 0.085, rv: 0.12, rvF: 0.17, w: ['chest', 0.6, 'neck', 0.4] },
+  ];
+  skin(B, TR, { u: U, v: V, seg: 16, sub: 3, col: coat });
+  /* the neck: thick where it leaves the shoulders, and carried low */
+  skin(B, [
+    { p: [0, 1.02, -0.4], ru: 0.125, rv: 0.15, rvF: 0.18, w: ['chest', 0.7, 'neck', 0.3] },
+    { p: [0, 1.15, -0.53], ru: 0.1, rv: 0.12, rvF: 0.125, w: ['neck', 1] },
+    { p: [0, 1.3, -0.65], ru: 0.084, rv: 0.095, w: ['neck', 0.6, 'head', 0.4] },
+    { p: [0, 1.4, -0.71], ru: 0.076, rv: 0.078, w: H },
+  ], { u: U, v: [0, 0.63, 0.78], seg: 12, sub: 3, col: coat });
+  /* the head: a broad skull with the cheeks standing out, a brow, a stop under it and a long muzzle; dark down the
+     top of it from the brow to the nose, pale under the eye and along the lip */
+  const mask = (x, y, z, s, t) => { const n = hash(x, y, z); let c = mix(f, hi, n * 0.6); c = mix(c, d, sat((s + 0.05) / 0.5) * sat((t - 0.2) / 0.3) * 0.9); c = mix(c, pale, sat((-0.15 - s) / 0.4)); return shade(c, 0.9 + 0.2 * n); };
+  skin(B, [
+    { p: [0, 1.4, -0.62], ru: 0.078, rv: 0.072, w: H },
+    { p: [0, 1.4, -0.74], ru: 0.104, rv: 0.086, rvF: 0.07, w: H },
+    { p: [0, 1.405, -0.84], ru: 0.086, rv: 0.078, rvF: 0.06, w: H },
+    { p: [0, 1.385, -0.91], ru: 0.06, rv: 0.05, w: H },
+    { p: [0, 1.375, -1.02], ru: 0.05, rv: 0.042, w: H },
+    { p: [0, 1.37, -1.13], ru: 0.044, rv: 0.038, w: H },
+    { p: [0, 1.366, -1.19], ru: 0.028, rv: 0.026, w: H, c: 0x0c0908 },
+  ], { u: U, v: V, seg: 12, sub: 2, col: mask });
   for (const sx of [1, -1]) {
-    const x = 0.115 * sx, xh = 0.12 * sx, fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL';
-    /* a foreleg: long and dry, dark from above the knee to a narrow paw with three hooked claws */
-    B.tube([{ p: [x, 1.0, -0.32], ru: 0.06, rv: 0.1, w: ['chest', 0.6, fu, 0.4], c: f }, { p: [x, 0.8, -0.32], ru: 0.056, rv: 0.08, w: [fu, 1], c: f }, { p: [x, 0.62, -0.315], ru: 0.046, rv: 0.058, w: [fu, 1], c: d }, { p: [x, 0.5, -0.31], ru: 0.042, rv: 0.048, w: [fu, 0.5, fl, 0.5], c: d }, { p: [x, 0.16, -0.31], ru: 0.037, rv: 0.042, w: [fl, 1], c: d }, { p: [x, 0.05, -0.34], ru: 0.048, rv: 0.066, w: [fl, 1], c: d }, { p: [x, 0, -0.345], ru: 0.026, rv: 0.04, w: [fl, 1], c: d }], { seg: 8 });
-    for (let k = -1; k <= 1; k++) B.tube([{ p: [x + k * 0.022, 0.04, -0.385], ru: 0.009, rv: 0.011, w: [fl, 1], c: claw }, { p: [x + k * 0.026, 0.035, -0.435], ru: 0.006, rv: 0.007, w: [fl, 1], c: tip }, { p: [x + k * 0.028, 0.006, -0.47], ru: 0.001, rv: 0.001, w: [fl, 1], c: tip }], { u: U, v: V, seg: 4 });
-    /* a hind leg: a long thigh, the hock high off the ground */
-    B.tube([{ p: [xh, 1.02, 0.42], ru: 0.07, rv: 0.135, w: ['hips', 0.6, hu, 0.4], c: f }, { p: [xh, 0.78, 0.44], ru: 0.066, rv: 0.11, w: [hu, 1], c: f }, { p: [xh, 0.62, 0.49], ru: 0.05, rv: 0.066, w: [hu, 1], c: d }, { p: [xh, 0.5, 0.52], ru: 0.042, rv: 0.05, w: [hu, 0.5, hl, 0.5], c: d }, { p: [xh, 0.17, 0.485], ru: 0.037, rv: 0.042, w: [hl, 1], c: d }, { p: [xh, 0.05, 0.45], ru: 0.048, rv: 0.066, w: [hl, 1], c: d }, { p: [xh, 0, 0.445], ru: 0.026, rv: 0.04, w: [hl, 1], c: d }], { seg: 8 });
-    for (let k = -1; k <= 1; k++) B.tube([{ p: [xh + k * 0.022, 0.035, 0.405], ru: 0.008, rv: 0.01, w: [hl, 1], c: claw }, { p: [xh + k * 0.026, 0.006, 0.36], ru: 0.001, rv: 0.001, w: [hl, 1], c: tip }], { u: U, v: V, seg: 4 });
+    /* the muscle of the jaw, standing out of the cheek; a brow that slants down to the nose, and the eye sunk under it */
+    B.ellipsoid([0.078 * sx, 1.365, -0.77], [0.036, 0.055, 0.065], (x, y, z) => mix(hi, pale, sat((1.38 - y) / 0.05)), H, { ws: 6, hs: 5 });
+    B.tube([{ p: [0.1 * sx, 1.472, -0.79], ru: 0.02, rv: 0.014, w: H, c: sad }, { p: [0.07 * sx, 1.462, -0.86], ru: 0.03, rv: 0.02, w: H, c: d }, { p: [0.032 * sx, 1.43, -0.93], ru: 0.014, rv: 0.012, w: H, c: d }], { u: U, v: V, seg: 6 });
+    B.ellipsoid([0.073 * sx, 1.428, -0.875], [0.017, 0.012, 0.022], o.eye || 0xf6c63a, H, { ws: 6, hs: 4 }); B.box([0.086 * sx, 1.428, -0.882], [0.004, 0.011, 0.006], 0x0a0706, H);
+    /* the fangs, long enough to show past the lip with the mouth shut, and two teeth behind each */
+    B.tube([{ p: [0.03 * sx, 1.35, -1.12], ru: 0.012, rv: 0.012, w: H, c: fang }, { p: [0.031 * sx, 1.245, -1.105], ru: 0.001, rv: 0.001, w: H, c: fang }], { u: U, v: [0, 0, 1], seg: 5 });
+    for (const tz of [-1.05, -0.99]) B.tube([{ p: [0.04 * sx, 1.345, tz], ru: 0.007, rv: 0.008, w: H, c: fang }, { p: [0.04 * sx, 1.305, tz + 0.005], ru: 0.001, rv: 0.001, w: H, c: fang }], { u: U, v: [0, 0, 1], seg: 4 });
+    /* an ear as long as the head, narrow, dark behind and pale within, leaned out a little */
+    B.tube([{ p: [0.06 * sx, 1.44, -0.67], ru: 0.034, rv: 0.016, w: H, c: sad }, { p: [0.088 * sx, 1.58, -0.64], ru: 0.044, rv: 0.013, w: H, c: d }, { p: [0.104 * sx, 1.7, -0.61], ru: 0.028, rv: 0.008, w: H, c: d }, { p: [0.112 * sx, 1.78, -0.59], ru: 0.003, rv: 0.003, w: H, c: d }], { u: U, v: [0, 0.2, 1], seg: 6 });
+    B.tube([{ p: [0.065 * sx, 1.47, -0.684], ru: 0.018, rv: 0.004, w: H, c: pale }, { p: [0.09 * sx, 1.58, -0.654], ru: 0.024, rv: 0.004, w: H, c: pale }, { p: [0.103 * sx, 1.69, -0.622], ru: 0.011, rv: 0.003, w: H, c: pale }], { u: U, v: [0, 0.2, 1], seg: 4 });
+  }
+  /* the lower jaw on a bone of its own, so that the mouth opens: deep at the hinge, pale under, dark within, two fangs */
+  const J = ['jaw', 1];
+  B.tube([{ p: [0, 1.34, -0.76], ru: 0.07, rv: 0.02, rvF: 0.045, w: J, c: pale }, { p: [0, 1.335, -0.93], ru: 0.046, rv: 0.016, rvF: 0.032, w: J, c: mouth }, { p: [0, 1.335, -1.08], ru: 0.036, rv: 0.012, rvF: 0.024, w: J, c: mouth }, { p: [0, 1.337, -1.16], ru: 0.012, rv: 0.008, w: J, c: d }], { u: U, v: V, seg: 8 });
+  for (const sx of [1, -1]) B.tube([{ p: [0.022 * sx, 1.345, -1.08], ru: 0.008, rv: 0.008, w: J, c: fang }, { p: [0.022 * sx, 1.4, -1.085], ru: 0.001, rv: 0.001, w: J, c: fang }], { u: U, v: [0, 0, 1], seg: 4 });
+  /* a leg's coat: the body's brown over the muscle, going down through the saddle's dark to black below the joint,
+     paler down the inside and behind */
+  const limb = (sx) => (x, y, z, s) => { const n = hash(x, y, z); let c = mix(f, hi, n * 0.7); c = mix(c, pale, sat((0.06 - (x - 0.13 * sx) * sx) / 0.1) * sat((y - 0.5) / 0.2) * 0.55); c = mix(c, d, sat((0.72 - y) / 0.36)); return shade(c, 0.86 + 0.28 * n); };
+  for (const sx of [1, -1]) {
+    const x = 0.13 * sx, fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL';
+    /* a foreleg: the shoulder laid on the chest, the arm back to the point of the elbow, a long dry forearm, the wrist,
+       and a broad paw of four toes with hooked claws */
+    skin(B, [
+      { p: [x * 0.86, 1.1, -0.3], ru: 0.06, rv: 0.11, w: ['chest', 0.75, fu, 0.25] },
+      { p: [x, 0.95, -0.31], ru: 0.09, rv: 0.155, w: ['chest', 0.4, fu, 0.6] },
+      { p: [x, 0.8, -0.26], ru: 0.078, rv: 0.125, w: [fu, 1] },
+      { p: [x, 0.66, -0.2], ru: 0.06, rv: 0.088, w: [fu, 1] },
+      { p: [x, 0.58, -0.25], ru: 0.054, rv: 0.074, w: [fu, 0.5, fl, 0.5] },
+      { p: [x, 0.42, -0.3], ru: 0.042, rv: 0.052, w: [fl, 1] },
+      { p: [x, 0.28, -0.31], ru: 0.04, rv: 0.046, w: [fl, 1] },
+      { p: [x, 0.13, -0.3], ru: 0.034, rv: 0.04, w: [fl, 1] },
+      { p: [x, 0.06, -0.33], ru: 0.052, rv: 0.07, w: [fl, 1] },
+      { p: [x, 0.004, -0.35], ru: 0.046, rv: 0.064, w: [fl, 1] },
+    ], { seg: 10, sub: 2, col: limb(sx) });
+    for (let k = -1.5; k <= 1.5; k++) {
+      B.ellipsoid([x + k * 0.026, 0.035, -0.415 + Math.abs(k) * 0.012], [0.016, 0.03, 0.04], d, [fl, 1], { ws: 6, hs: 4 });
+      B.tube([{ p: [x + k * 0.027, 0.05, -0.44 + Math.abs(k) * 0.012], ru: 0.009, rv: 0.011, w: [fl, 1], c: claw }, { p: [x + k * 0.03, 0.04, -0.49 + Math.abs(k) * 0.012], ru: 0.006, rv: 0.007, w: [fl, 1], c: tip }, { p: [x + k * 0.031, 0.004, -0.52 + Math.abs(k) * 0.012], ru: 0.001, rv: 0.001, w: [fl, 1], c: tip }], { u: U, v: V, seg: 4 });
+    }
+    /* a hind leg: the haunch, the thigh forward to the stifle, back to the point of a hock carried high, and a long
+       foot down from it: the leg of something that leaps */
+    skin(B, [
+      { p: [x * 0.84, 1.1, 0.4], ru: 0.07, rv: 0.15, w: ['hips', 0.75, hu, 0.25] },
+      { p: [x, 0.93, 0.4], ru: 0.105, rv: 0.2, w: ['hips', 0.4, hu, 0.6] },
+      { p: [x, 0.77, 0.36], ru: 0.09, rv: 0.165, w: [hu, 1] },
+      { p: [x, 0.63, 0.35], ru: 0.066, rv: 0.115, w: [hu, 1] },
+      { p: [x, 0.52, 0.45], ru: 0.05, rv: 0.076, w: [hu, 1] },
+      { p: [x, 0.42, 0.58], ru: 0.04, rv: 0.052, w: [hu, 0.5, hl, 0.5] },
+      { p: [x, 0.25, 0.55], ru: 0.034, rv: 0.04, w: [hl, 1] },
+      { p: [x, 0.12, 0.5], ru: 0.034, rv: 0.04, w: [hl, 1] },
+      { p: [x, 0.058, 0.46], ru: 0.05, rv: 0.07, w: [hl, 1] },
+      { p: [x, 0.004, 0.44], ru: 0.044, rv: 0.064, w: [hl, 1] },
+    ], { seg: 10, sub: 2, col: limb(sx) });
+    for (let k = -1.5; k <= 1.5; k++) {
+      B.ellipsoid([x + k * 0.025, 0.035, 0.38 + Math.abs(k) * 0.012], [0.015, 0.03, 0.038], d, [hl, 1], { ws: 6, hs: 4 });
+      B.tube([{ p: [x + k * 0.026, 0.045, 0.355 + Math.abs(k) * 0.012], ru: 0.008, rv: 0.01, w: [hl, 1], c: claw }, { p: [x + k * 0.029, 0.006, 0.305 + Math.abs(k) * 0.012], ru: 0.001, rv: 0.001, w: [hl, 1], c: tip }], { u: U, v: V, seg: 4 });
+    }
   }
   /* the tail's own length, under its quills */
-  B.tube([{ p: [0, 1.0, 0.6], ru: 0.05, rv: 0.055, w: ['hips', 0.5, 'tail', 0.5], c: f }, { p: [0, 0.98, 0.8], ru: 0.036, rv: 0.036, w: ['tail', 1], c: f }, { p: [0, 0.95, 0.98], ru: 0.03, rv: 0.03, w: ['tail', 0.5, 'tail2', 0.5], c: qd }, { p: [0, 0.92, 1.2], ru: 0.02, rv: 0.02, w: ['tail2', 1], c: qd }, { p: [0, 0.9, 1.36], ru: 0.004, rv: 0.004, w: ['tail2', 1], c: qd }], { u: U, v: V, seg: 6 });
+  B.tube([{ p: [0, 1.0, 0.6], ru: 0.06, rv: 0.065, w: ['hips', 0.5, 'tail', 0.5], c: sad }, { p: [0, 0.98, 0.8], ru: 0.042, rv: 0.042, w: ['tail', 1], c: sad }, { p: [0, 0.95, 0.98], ru: 0.032, rv: 0.032, w: ['tail', 0.5, 'tail2', 0.5], c: qd }, { p: [0, 0.92, 1.2], ru: 0.02, rv: 0.02, w: ['tail2', 1], c: qd }, { p: [0, 0.9, 1.36], ru: 0.004, rv: 0.004, w: ['tail2', 1], c: qd }], { u: U, v: V, seg: 6 });
+  /* fur that stands off the hide: a short flat lock, lying along `dir`. Pale and dark ones streak the flank; dark ones feather the back of the thigh. They are what breaks the body's outline */
+  const lock = (p, dir, len, w, wide, c0, c1) => {
+    const l = Math.hypot(dir[0], dir[1], dir[2]), dx = dir[0] / l, dy = dir[1] / l, dz = dir[2] / l;
+    let ux = dz, uz = -dx; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+    const vx = dy * uz, vy = dz * ux - dx * uz, vz = -dy * ux, at = (t) => [p[0] + dx * len * t, p[1] + dy * len * t - 0.2 * len * t * t, p[2] + dz * len * t];
+    B.tube([{ p: at(0), ru: wide, rv: wide * 0.3, w, c: c0 }, { p: at(0.5), ru: wide * 0.8, rv: wide * 0.22, w, c: c1 }, { p: at(1), ru: 0.001, rv: 0.001, w, c: c1 }], { u: [ux, 0, uz], v: [vx, vy, vz], seg: 4, cap: false });
+  };
+  /* where the trunk's hide is, at `z` along it and `th` round it (0 at the side, a quarter turn at the spine) */
+  const hideAt = (z, th, sx) => {
+    let i = 1; while (i < TR.length - 1 && TR[i].p[2] > z) i++;
+    const a = TR[i - 1], b = TR[i], t = sat((a.p[2] - z) / (a.p[2] - b.p[2])), L = (k, fb) => { const va = a[k] === undefined ? a[fb] : a[k], vb = b[k] === undefined ? b[fb] : b[k]; return va + (vb - va) * t; };
+    const s = Math.sin(th), rv = s < 0 ? L('rvF', 'rv') : L('rv', 'rv');
+    return { p: [Math.cos(th) * L('ru', 'ru') * sx, a.p[1] + (b.p[1] - a.p[1]) * t + s * rv, z], w: t < 0.5 ? a.w : b.w };
+  };
+  for (let i = 0; i < 100; i++) {
+    const sx = i % 2 ? 1 : -1, z = -0.5 + RC() * 1.06, th = -1.0 + RC() * 1.9, h = hideAt(z, th, sx), low = th < -0.35, r = RC();
+    const c0 = low ? mix(pale, f, r * 0.5) : r < 0.1 ? tip : r < 0.5 ? sad : mix(f, hi, RC());
+    lock(h.p, [sx * (0.25 + RC() * 0.25), (low ? -0.5 : -0.12) + (RC() - 0.5) * 0.3, 1], 0.07 + RC() * 0.07, h.w, 0.02 + RC() * 0.012, shade(c0, 0.8), c0);
+  }
+  for (const sx of [1, -1]) {
+    /* feathering down the back of each thigh and each forearm, and the fur of the cheek swept back */
+    for (let i = 0; i < 9; i++) { const y = 0.5 + i * 0.055 + RC() * 0.02, hu = sx > 0 ? 'hlU' : 'hrU'; lock([0.13 * sx + (RC() - 0.5) * 0.06, y, 0.44 + sat((y - 0.52) / 0.3) * 0.13 - sat((y - 0.8) / 0.2) * 0.02], [sx * (RC() - 0.3) * 0.3, -0.7, 1], 0.1 + RC() * 0.07, [hu, 1], 0.022 + RC() * 0.01, sad, RC() < 0.4 ? pale : f); }
+    for (let i = 0; i < 5; i++) { const y = 0.6 + i * 0.05, fu = sx > 0 ? 'flU' : 'frU'; lock([0.13 * sx + (RC() - 0.5) * 0.04, y, -0.13 - sat((y - 0.66) / 0.2) * 0.03], [0, -0.8, 1], 0.07 + RC() * 0.05, [fu, 1], 0.018 + RC() * 0.008, sad, f); }
+    for (let i = 0; i < 7; i++) lock([0.09 * sx, 1.33 + i * 0.016, -0.74 + RC() * 0.04], [sx * 0.8, -0.25 + (RC() - 0.5) * 0.4, 1], 0.07 + RC() * 0.05, H, 0.014 + RC() * 0.006, mix(hi, pale, 0.5), pale);
+  }
   /* a quill: a flat blade, dark at the root, banded, pale at the point. Its root is the body's and the rest of it its
      crest's, so that a crest turned up lifts its quills off the back while their roots stay in the hide */
   const cq = new THREE.Color(), band = (a, b, t) => cq.set(a).lerp(new THREE.Color(b), t).getHex();
@@ -142,7 +235,7 @@ export function buildStalker(o = {}) {
     B.tube([{ p: at(0), ru: wide, rv: wide * 0.3, w: wRoot, c: qd }, { p: at(0.3), ru: wide * 1.05, rv: wide * 0.26, w: wRest, c: c0 }, { p: at(0.62), ru: wide * 0.8, rv: wide * 0.2, w: wRest, c: c1 }, { p: at(0.86), ru: wide * 0.45, rv: wide * 0.12, w: wRest, c: c2 }, { p: at(1), ru: 0.001, rv: 0.001, w: wRest, c: tip }], { u: [ux, 0, uz], v: [vx, vy, vz], seg: 4, cap: false });
   };
   /* the cape: rows of quills from the poll to the root of the tail, longest over the loins, swept back along the body */
-  const N = 30;
+  const N = 34;
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1), z = -0.66 + 1.3 * t, ci = CRESTS.findIndex((c) => z < c[2]), [cb, bb] = CRESTS[ci];
     const long = 0.3 + 0.56 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.8), up = 0.5 - 0.22 * t;
@@ -150,15 +243,15 @@ export function buildStalker(o = {}) {
       if (Math.abs(row) === 2 && (i % 2 || t < 0.12)) continue;
       const side = row * 0.5, x = side * 0.07 + (R() - 0.5) * 0.02, y = backY(z) - Math.abs(side) * 0.05 - 0.015, len = long * (1 - Math.abs(side) * 0.22) * (0.82 + R() * 0.36);
       const a = up * (1 - Math.abs(side) * 0.45) + (R() - 0.5) * 0.16;
-      quill([x, y, z + (R() - 0.5) * 0.03], [side * 0.62 + (R() - 0.5) * 0.1, Math.sin(a), Math.cos(a)], len, [bb, 1], [cb, 1], 0.019 + R() * 0.009, R() < 0.3, 0.1 + R() * 0.14);
+      quill([x, y, z + (R() - 0.5) * 0.03], [side * 0.62 + (R() - 0.5) * 0.1, Math.sin(a), Math.cos(a)], len, [bb, 1], [cb, 1], 0.026 + R() * 0.014, R() < 0.3, 0.1 + R() * 0.14);
       /* and a shorter one under it, so the cape is thick at its root */
-      if (row > -2 && row < 2) quill([x * 1.3 + (R() - 0.5) * 0.04, y - 0.02, z + 0.02], [side * 0.9 + (R() - 0.5) * 0.3, Math.sin(a * 0.6), Math.cos(a * 0.6)], len * (0.4 + R() * 0.2), [bb, 1], [cb, 1], 0.02 + R() * 0.008, R() < 0.2, 0.2);
+      if (row > -2 && row < 2) quill([x * 1.3 + (R() - 0.5) * 0.04, y - 0.02, z + 0.02], [side * 0.9 + (R() - 0.5) * 0.3, Math.sin(a * 0.6), Math.cos(a * 0.6)], len * (0.4 + R() * 0.2), [bb, 1], [cb, 1], 0.028 + R() * 0.012, R() < 0.2, 0.2);
     }
   }
   /* the tail's plume: quills all round it, laid back, longer toward its end */
   for (let i = 0; i < 26; i++) {
     const t = i / 25, z = 0.66 + 0.66 * t, y = 1.0 - 0.09 * t, th = R() * TAU, out = 0.3 + R() * 0.25, w = t < 0.45 ? ['tail', 1] : ['tail2', 1];
-    quill([Math.cos(th) * 0.02, y + Math.sin(th) * 0.02, z], [Math.cos(th) * out, Math.sin(th) * out * 0.9 + 0.08, 1], 0.26 + 0.24 * t + R() * 0.1, w, w, 0.016 + R() * 0.007, R() < 0.35);
+    quill([Math.cos(th) * 0.02, y + Math.sin(th) * 0.02, z], [Math.cos(th) * out, Math.sin(th) * out * 0.9 + 0.08, 1], 0.26 + 0.24 * t + R() * 0.1, w, w, 0.022 + R() * 0.012, R() < 0.35);
   }
   const skel = makeSkeleton(BONES), mesh = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
   /* a quill is a blade with no thickness to speak of: seen from either side */
