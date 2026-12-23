@@ -1645,7 +1645,7 @@ function den(scene) {
   for (let i = 0; i < 9; i++) { const q = L[Math.floor(R.range(n * 0.45, n - 2))], X = R.range(-0.6, 0.6) * q.w, x = q.x - q.tz * X, z = q.z + q.tx * X, top = H(q.x, q.z) + q.h * Math.sqrt(1 - Math.pow(Math.abs(X / q.w), 2.4)) * 0.96, l = R.range(0.25, 0.8);
     M.ink(R.pick(damp), SURF.plaster, 0.1).drum(x, top - l, z, 0.01, R.range(0.07, 0.16), l + 0.15, 6, false, day(q.s) * 0.8); }
   scene.add(M.mesh('den'));
-  const q = L[n - 3]; out.chests.push({ id: 'den', x: q.x + q.tz * 1.6, z: q.z - q.tx * 1.6, yaw: Math.atan2(q.tx, q.tz) + Math.PI, reach: 2 });
+  const q = L[n - 3]; out.chests.push({ id: 'den', x: q.x + q.tz * 1.6, z: q.z - q.tx * 1.6, yaw: Math.atan2(q.tx, q.tz), reach: 2 });   /* its front to the way in (Session 3413: it was turned to the rock at the den's end) */
 }
 
 // An Dearg comes off the north wall in two leaps (Session 3221, after OG-099's Riverlands): a thin sheet laid down the rock and

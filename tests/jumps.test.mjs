@@ -491,6 +491,8 @@ try {
     G.jump('pack'); G.run(45, 1 / 30);
     const mine = G.foes.filter((f) => f.id.startsWith('pack:westmeadow:')), lead = mine[0], all = G.foes.filter((f) => f.route);
     const out = { packs: PACKS.vale.length, bodies: all.length, wet: all.filter((f) => f.pos.y < 0.3).length, near: mine.map((f) => Math.round(f.dist(p))), idle: mine.every((f) => f.ai === 'idle'), every: 24 % ROAM.every };
+    /* no round crosses anything built (Session 3413: the east shore's ran through the tall ruin, and wolves set down on that leg stood on its top) */
+    out.built = PACKS.vale.filter((k) => k.route.some((a, i) => { const b = k.route[(i + 1) % k.route.length]; for (let u = 0; u <= 1; u += 0.02) { const x = a[0] + (b[0] - a[0]) * u, z = a[1] + (b[1] - a[1]) * u; if (G.Zones.vale.groundAt(x, z, 1e9) > G.Land.heightAt(x, z) + 1) return true; } return false; })).map((k) => k.id).join();
     /* two hours on, from far off: put where the hour has them, with no walking */
     const at = [p.pos.x, p.pos.z]; G.go(at[0] + 300, at[1]); G.sky.hour += 2; G.run(3, 1 / 30);
     const q = roamAt(lead.route, G.sky.hour, lead.phase); out.moved = +Math.hypot(lead.pos.x - q.x, lead.pos.z - q.z).toFixed(1); out.far = Math.round(Math.hypot(q.x - (at[0] - 30), q.z - at[1]));
@@ -499,8 +501,8 @@ try {
     out.dead = lead.dead; out.pelt = S.w.drops.some((d) => d.k.startsWith('foe:' + lead.id + ':') && d.id === 'wolf_pelt'); out.bot = bot; out.errs = G.errs.length;
     return out;
   });
-  t.check('the packs that roam: nineteen in the vale on dry ground, the west meadow’s wolves thirty metres off at rest in their jump, where the hour has them two hours on with nobody near, and the leader’s pelt on the ground when it falls',
-    roam.packs === 19 && roam.bodies === 48 && roam.wet === 0 && roam.every === 0 && roam.near.every((d) => d >= 27 && d <= 34) && roam.idle && roam.moved < 1 && roam.far > 40 && roam.dead && roam.pelt && roam.errs === 0, JSON.stringify(roam));
+  t.check('the packs that roam: nineteen in the vale on dry ground and none whose round crosses anything built, the west meadow’s wolves thirty metres off at rest in their jump, where the hour has them two hours on with nobody near, and the leader’s pelt on the ground when it falls',
+    roam.packs === 19 && roam.bodies === 48 && roam.wet === 0 && roam.built === '' && roam.every === 0 && roam.near.every((d) => d >= 27 && d <= 34) && roam.idle && roam.moved < 1 && roam.far > 40 && roam.dead && roam.pelt && roam.errs === 0, JSON.stringify(roam));
 
   /* the Deepwood's own (Session 3394): twelve, made only there; at four hours of the day nobody of them stands in water,
      on a face, inside a trunk or a rock, or within 60 m of where a traveller from the pass arrives; in their jump the
