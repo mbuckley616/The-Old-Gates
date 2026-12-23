@@ -191,6 +191,9 @@ export const flag = (k) => S.w.flags[k];
 /* who walks beside you is changed by name too: an id of actors/ally.js, or nothing for alone */
 export function setBeside(id) { const next = id || null; if (S.c.beside === next) return false; S.c.beside = next; G.emit('beside', next); return true; }
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
+/* one of the three powers, learnt: 'swift', 'leap' or 'glide' (kept on the character as `S.c.<power>`; Session 3421, the
+   old road's milestone, the first stone that teaches) */
+export function learn(k) { if (k !== 'swift' && k !== 'leap' && k !== 'glide' || S.c[k]) return false; S.c[k] = true; recalc(); G.emit('learnt', k); G.emit('save'); return true; }
 export const skill = (k) => S.c.skills[k][0];
 export const perk = (k, at) => S.c.skills[k][0] >= at;
 // the skill the hand is using: the weapon's, or Hand-to-hand with none
