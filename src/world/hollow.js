@@ -15,6 +15,7 @@ import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { rng, fbm } from '../core/util.js';
+import { under } from './under.js';   /* what is heard inside (Session 3404, follow-up), on a line of its own */
 
 /* Where it is, and its middle line from the mouth inward: [x, z off the mouth (+ east, + south), half width at the floor,
    height over the floor]. The mouth looks due south, down the slope to the bay. `thick` is the rock outside the walls,
@@ -30,7 +31,7 @@ export const HOLLOW = {
     { id: 'hollow:2', kind: 'boar', at: [0.8, 5.6], yaw: 2.9, scale: 0.66, hp: 28, power: 6 },
     { id: 'hollow:3', kind: 'boar', at: [15.2, -15.6], yaw: 1.5, scale: 1.18, hp: 84, power: 12 },
   ],
-  chest: { id: 'hollow', loot: [['hide_gauntlets', 1], ['boar_tusk', 2], ['draught', 1]], gold: 32 },
+  chest: { id: 'hollow', reach: 2 },   /* behind the old boar: filled by the rule (game/loot.js) */
   /* the trampled ground before the mouth, off the mouth */
   patch: [0.4, 8.5, 7],
 };
@@ -76,6 +77,16 @@ export function hollowPaint(g, { X, Z, stroke, disc }) {
 export function buildHollow(scene, out) {
   const Zn = Zones.vale, H = (x, z) => Land.heightAt(x, z);
   const M = new Mesher(3391), R = rng('hollow'), L = hollowLine(), n = L.length, END = L[n - 1].s, A = 18, Z0 = HOLLOW.z, MX = HOLLOW.x;
+  /* what is heard in it (world/under.js; Session 3404, follow-up): a cave, from the mouth's plane in, on its own floor
+     (`inCave`, a little wider) and under its own roof. The open air is gone three metres up the way in; on the crag
+     overhead, and under the brow before the mouth, you are in the open */
+  { const xs = L.map((q) => q.x), zs = L.map((q) => q.z), m = 7;
+    under({ id: 'hollow', zone: 'vale', kind: 'cave', size: END, box: [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...zs) - m, Z0],
+      at(x, y, z) {
+        if (!inCave(L, x, z, 1.05)) return null;
+        const { q } = near(L, x, z); if (y > Land.heightAt(q.x, q.z) + q.h + 0.3) return null;
+        const t = Math.max(0, Math.min(1, q.s / 3)); return { k: t * t * (3 - 2 * t) };
+      } }); }
   const nz = (x, y, z, f, sd) => fbm(x * f + y * 0.37 * f, z * f - y * 0.41 * f, 3, sd);
   /* how much of the day reaches a point so far in: full at the mouth, about a seventh in the chamber, round the bend */
   const day = (s) => 0.5 + 0.5 * Math.exp(-s / 7);
@@ -226,5 +237,5 @@ export function buildHollow(scene, out) {
     M.ink(R.pick(damp), SURF.plaster, 0.1).drum(x, top - l, z, 0.01, R.range(0.07, 0.16), l + 0.15, 6, false, day(q.s) * 0.8); }
   scene.add(M.mesh('hollow'));
   /* the chest, against the chamber's back wall, its front to the way in */
-  const q = L[n - 4]; out.chests.push({ ...HOLLOW.chest, x: q.x + q.tx * 0.6 - q.tz * 1.2, z: q.z + q.tz * 0.6 + q.tx * 1.2, yaw: Math.atan2(q.tx, q.tz), loot: HOLLOW.chest.loot.map((r) => [...r]) });
+  const q = L[n - 4]; out.chests.push({ ...HOLLOW.chest, x: q.x + q.tx * 0.6 - q.tz * 1.2, z: q.z + q.tz * 0.6 + q.tx * 1.2, yaw: Math.atan2(q.tx, q.tz) });
 }

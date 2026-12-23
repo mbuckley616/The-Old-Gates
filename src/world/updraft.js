@@ -23,7 +23,7 @@ import { rng } from '../core/util.js';
    the top, and at the top; `sea`: how far under the water its courses begin */
 export const STACK = { id: 'stack', zone: 'vale', x: 824, z: 548, top: 81, foot: 15, waist: 9.6, head: 10.4, crown: 10.2, sea: 9, sides: 11, long: 1.28, seed: 3395,
   shoulders: [{ id: 'stack:a', x: -9.5, z: 9, top: 34, foot: 9, waist: 6.2, head: 5, crown: 3.4 }, { id: 'stack:b', x: 11, z: -6.5, top: 19, foot: 7.5, waist: 5, head: 4, crown: 2.8 }],
-  reach: 3, loot: [['leather_jerkin', 1], ['ember', 3], ['tonic', 1]], gold: 90 };   /* a fill by hand, as a set piece's is (game/loot.js): by the rule it took the piece the nave's chest holds, and that one rolled again for less. `reach` is here for whoever puts it under the rule, and is not handed to the chest */
+  reach: 3 };   /* only rising air and a glide reach its top: filled by the rule (game/loot.js), which reads this chest alone since Session 3396's follow-up */
 /* the beach to see it from and to run at the column from (the jump-in `updraft-vale`) */
 export const BEACH = { x: 672, z: 548 };
 /* The Deepwood's two rocks: the spur on the scarp's slope and the crag on its brow. `top` is a height in the region's own
@@ -146,7 +146,7 @@ export function buildStack(scene, zone, land) {
   }
   cairn(M, zone, c.x + c.r * 0.45, c.top, c.z + c.r * 0.5, GREYS, R);
   const mesh = M.mesh('stack'); scene.add(mesh);
-  return { mesh, top: c.top, r: c.r, x: c.x, z: c.z, chest: { id: P.id, x: c.x - 1.2, z: c.z - 0.6, yaw: -Math.PI / 2, loot: P.loot.map((q) => [...q]), gold: P.gold } };
+  return { mesh, top: c.top, r: c.r, x: c.x, z: c.z, chest: { id: P.id, x: c.x - 1.2, z: c.z - 0.6, yaw: -Math.PI / 2, reach: P.reach } };
 }
 /* the Deepwood's: the spur and the crag. `heightAt` is the loaded land's. Gives the mesh and the crag's chest */
 export function buildRocks(zone, heightAt) {
