@@ -109,7 +109,8 @@ export function tierAt(zone, x, z, floor = 0) {
    which divides the day, so midnight is no jump. Every point and every leg between two was found level, dry, clear
    of trunks and rocks, 55 m or more from a road (but for the two bands that walk one) and well away from the village,
    the crypt and every fight that was there before: a new one wants the same check. The first of a pack leads it, and
-   carries what the place's tier gives (`SPOILS`, actors/foes.js). A foe's id is `pack:<id>:<index>` */
+   carries what the place's tier gives (`SPOILS`, actors/foes.js). A foe's id is `pack:<id>:<index>`.
+   The vale's are here; any other region's are its definition's `packs`, put here by world/regions.js (Session 3394) */
 export const ROAM = { every: 4, walk: 0.65, ring: 2.6 };
 export const PACKS = {
   vale: [
