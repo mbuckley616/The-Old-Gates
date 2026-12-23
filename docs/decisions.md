@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Old Gate: when it is barred, and what it is inside (local, 2026-12-23, evening, in chat)
+Asked after his two notes on the gate being earned late: bar the door now, or when the road to Ironhaven exists?
+**Michael:** "Leave it open until the road to Ironhaven is built."
+And on the gate's inside, as Session 3446 was growing it from its one hall:
+**Michael:** "Also for the main gate - consult the concept art, and look at the high elevated bridges and passes in
+those. I want a very massive, cavernous space that is hundreds of feet tall, and require you to climb large staircases
+to access these big overpasses."
+Taken as: OG-119 (N1, the gates' interiors) and OG-105 are the target: one vast hall a hundred metres tall, crossed
+by viaducts at several heights and climbed by great stairs, with rooms opening off it. Session 3446's plan of 22
+rooms at the nave's height was stopped and redrawn to that.
+
 ### Five notes of his, 23 Dec 2026, evening (written on the control room; local)
 Not answers to a question: directions, in his words. What each was taken as follows it.
 - **The Old Gate is earned late.** **Michael:** "I feel like the Main Gate in the starting area should be
