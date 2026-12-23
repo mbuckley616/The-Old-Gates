@@ -22,6 +22,7 @@
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
 import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, HAMLET, jettyAt } from './layout.js';
 import * as Pass from './pass.js';
+import { hollowPaint } from './hollow.js';
 
 export const SIZE = 2048, RES = 2, N = SIZE / RES + 1, HALF = SIZE / 2, WATER = 0;
 
@@ -397,6 +398,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
        across its back (Session 3322) */
     fill(side(1, DEN.thick + 4), '#300000', 3); fill(side(1, 1.8), '#900000', 0.6);
     stroke([L[0], { x: SITES.den.x + 1, z: SITES.den.z - 12 }, { x: SITES.den.x, z: SITES.den.z - 3 }], 4, '#500000', 2.5); }
+  hollowPaint(g, { X, Z, stroke, disc });   /* the hollow, the boars' cave over the bay (world/hollow.js; Session 3391) */
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
   g.filter = 'none'; g.fillStyle = '#00ff00';
   for (const h of [...HOUSES, ORATORY]) if (h.room) { g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(-h.yaw); g.fillRect(-(h.w / 2 - 0.3), -(h.d / 2 - 0.3), h.w - 0.6, h.d - 0.6); g.restore(); }
