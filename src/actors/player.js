@@ -26,6 +26,9 @@ const LOW = 1.4;
    two hooks below on each thing of the body's: its shadow still falls, and a sword of the same make in another's hand
    (they share one material) is drawn as ever */
 const CLOSE = [1.0, 1.2], AIM_NEAR = 0.15, SHOWN = 0.3;
+/* the camera keeps `gap` metres clear to each side of itself (the near plane's corner is 0.35 m from the lens), and comes
+   to its place aside at `rate` (Session 3408) */
+const SHY = { gap: 0.4, rate: 14 };
 /* A fall, and the roll that saves it (Session 3248; the plan's 2.7, "falls that hurt and a roll that saves"). Landing
    faster than FALL_FREE m/s, a drop of six metres, costs FALL_HURT of health for each metre a second over it: that
    much was built. The roll: ask for it as you come down, the dodge pressed in the last ROLL_SAVE seconds before your
@@ -535,7 +538,7 @@ export class Cam {
     }
     this.pitch = clamp(this.pitch, -1.0, 1.3);
     const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0);
-    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; }
+    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; }
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
     this.aimK = damp(this.aimK || 0, p.aiming ? 1 : 0, 7, dt);
@@ -564,7 +567,15 @@ export class Cam {
        through the boards and stood upstairs (owed since Session 3224) */
     const gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
     if (Zones[p.zone].open) { const wy = waterAt(this.pos.x, this.pos.z) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* over the water, whatever its level there */
-    this.at.set(ox - dx * 2, oy - dy * 2 + 0.1, oz - dz * 2);
+    /* kept off what stands beside it. The arm is one line, and a face that runs along that line is never met by it: with
+       a steep wall at the right shoulder the lens stood a hand off the rock, and the near plane cut through it (the
+       places builder, Session 3407). What is clear to each side of where the camera stands is measured, out to SHY.gap,
+       and the whole view steps aside by what is short of it; in a slot with a wall on each side it keeps the middle */
+    const gR = zone.ray(this.pos.x, this.pos.y, this.pos.z, rx, 0, rz, SHY.gap, 0.1), gL = zone.ray(this.pos.x, this.pos.y, this.pos.z, -rx, 0, -rz, SHY.gap, 0.1);
+    const shy = this.cut ? 0 : gR < SHY.gap && gL < SHY.gap ? (gL - gR) / 2 : gL - gR;
+    this.shy = damp(this.shy || 0, shy, SHY.rate, dt); if (Math.abs(this.shy) < 0.002 && !shy) this.shy = 0;
+    const sx = rx * this.shy, sz = rz * this.shy; this.pos.x -= sx; this.pos.z -= sz;
+    this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1, oz - sz - dz * 2);
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
     let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0);
