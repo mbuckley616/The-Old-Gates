@@ -26,7 +26,7 @@ export const SPOTS = [
   { jump: 'pass', yaw: -Math.PI / 2, name: 'The vale from its pass' },
   { jump: 'deepwood', name: 'The Deepwood road' },
   { jump: 'gate2', name: 'The lesser gate from its path' },   /* the Greenmeadow and the farmland's trees behind the ruin: 3.0 M triangles at High (Session 3437) */
-  { jump: 'gate2-in', name: 'Inside the lesser gate' },   /* its rooms are one mesh and are all drawn from anywhere in them: 80 thousand triangles */
+  { jump: 'gate2-in', name: 'Inside the lesser gate' },   /* its rooms are one mesh and are all drawn from anywhere in them: about 105 thousand triangles (Session 3444) */
   { jump: 'scarp-falls', name: 'The Deepwood’s scarp falls' },
   { jump: 'lookout', name: 'The hunters’ lookout' },   /* the close wood from among its great trees: more triangles than the falls (Session 3403) */
   { jump: 'wood-camp', name: 'The Deepwood’s outlaw rock' },   // its packs' bodies in view: three outlaws, their rock and fire (Session 3402)

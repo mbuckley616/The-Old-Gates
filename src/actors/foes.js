@@ -692,7 +692,7 @@ export class Foe extends Actor {
         // close in; or, waiting a turn, hold off and circle
         const wait = this.cool > 0 || this.crowded(), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
         /* one who shoots holds its ground at range, closes only for a clear line, and gives ground to a blade */
-        const f = via ? 1 : rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0, sp = via ? k.fight : f > 0 && k.hurry && G.t - this.hurryT < HURRY.secs ? k.hurry : d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1);
+        const f = via ? 1 : rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0; let sp = via ? k.fight : f > 0 && k.hurry && G.t - this.hurryT < HURRY.secs ? k.hurry : d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1); if (k.beast && k.beast.pace && !via) sp = k.beast.pace(this, sp, f, d); /* a beast that says how fast it comes on (actors/bear.js; Session 3442) */
         this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + this.turns() * 2.5; this.strafe = -this.strafe; }
         const sd = !via && wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
         /* the clock of a way shut: it runs while it tries to come nearer, something solid stands half a metre on toward
@@ -799,6 +799,8 @@ export class Foe extends Actor {
   reset() { if (this.mind) this.mind.reset(); this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; this.hate = null; this.mark = null; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
+/* where the jump `flask` stands its wolf: open, level grass thirty metres west of the wayshrine (Session 3447) */
+export const FLASK_WOLF = [SITES.shrine.x - 27.7, SITES.shrine.z - 11.5];
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
 function table() {
   const d = SITES.den, r = SITES.ruin, T = [];
@@ -848,6 +850,8 @@ function table() {
   /* and in the world: the one or two of the caves' and the nave's suspect places that hold one in this telling (game/mimics.js; Session 3435) */
   T.push(...mimicRows('vale'));
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
+  /* the jump `flask` (Session 3447): one wolf thirty metres from the wayshrine, which has not seen you */
+  if (flag('flask_wolf')) T.push({ id: 'flask:0', kind: 'wolf', x: FLASK_WOLF[0], z: FLASK_WOLF[1], yaw: 0 });
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   /* the quilled stalker, on its jump-in alone (Session 3406) */
   if (flag('stalker')) T.push({ id: 'stalker:0', kind: 'stalker', x: STALKER_AT.x, z: STALKER_AT.z, yaw: STALKER_AT.yaw });

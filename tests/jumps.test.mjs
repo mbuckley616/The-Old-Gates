@@ -48,7 +48,7 @@ try {
     return { was, dead: p.dead, back: Math.hypot(p.pos.x - at[0], p.pos.z - at[1]) < 3, hp: p.hp === p.hpMax, zone: G.zone, alive, broke, lying, risen, early, words, screen, after: G.Panels.current };
   });
   t.check('dying in a jump begins it again; the music breaks off at the death and is taken up when you rise; one death screen, which comes after the fall and whose button brings you back', dead.was && !dead.dead && dead.back && dead.hp && dead.zone === 'gate' && !dead.early && !dead.words && dead.screen === 'death' && !dead.after
-    && /^(gate|boss)$/.test(dead.alive) && dead.broke === 'none!' && dead.lying === 'none!,none' && /^(gate|boss)$/.test(dead.risen), JSON.stringify(dead));
+    && /^(gate|boss|battle|dread)$/.test(dead.alive) && dead.broke === 'none!' && dead.lying === 'none!,none' && /^(gate|boss|battle|dread)$/.test(dead.risen), JSON.stringify(dead));
 
   const all = await page.evaluate(async () => {
     const { JUMPS } = await import('/src/game/jumps.js'), out = [];
@@ -61,6 +61,39 @@ try {
   });
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
+
+  /* healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447), on its jump-in:
+     the flask is the pack's first row; a draught pours one drink back and gives no health, and says why when it will
+     not (the flask full, an enemy near: a rest's own rule); the pack takes three and a fourth stays lying, a shop sells
+     no fourth; food gives nothing while the pack is open, its whole over ten seconds after, and a blow ends it */
+  const heal = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), o = {}, notes = [], was = G.noDraw; G.on('note', (n) => notes.push(n));
+    G.jump('flask'); G.noDraw = true; G.run(60, 1 / 30);
+    const p = G.player, wolf = G.foes.find((f) => f.id === 'flask:0'), hp0 = p.hp;
+    o.start = [p.hp < p.hpMax * 0.5, p.flaskMax - p.flasks, St.count('draught'), St.count('boar_meat'), G.S.w.drops.filter((q) => q.id === 'draught').length, wolf && wolf.ai !== 'fight' && Math.abs(wolf.dist(p) - 30) < 4].join(' ');
+    const row = (id) => { const r = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === id).pop(); if (r) r.click(); G.run(3, 1 / 60); return [...document.querySelectorAll('.pn-stats > *')].filter((e) => e.offsetParent).map((e) => e.textContent).join('|'); };
+    const press = () => { const b = [...document.querySelectorAll('.pn-acts button')].filter((e) => e.offsetParent)[0]; if (b) b.click(); G.run(3, 1 / 60); return document.querySelector('.pn-tell').textContent; };
+    G.Panels.open('inventory'); G.run(4, 1 / 60);
+    o.first = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent)[0].dataset.id; o.flask = row('flask'); o.draught = row('draught');
+    press(); press(); o.poured = [p.flasks === p.flaskMax, St.count('draught'), p.hp === hp0].join(' '); o.full = press() + ' ' + St.count('draught');
+    row('boar_meat'); press(); G.run(120, 1 / 60); o.shut = [St.count('boar_meat'), p.hp === hp0, !!p.mend].join(' ');
+    G.Panels.close(); G.run(300, 1 / 60); o.half = Math.round(p.hp - hp0) + ' ' + document.querySelector('.bar.hp').classList.contains('mending'); G.run(330, 1 / 60); o.whole = Math.round(p.hp - hp0) + ' ' + !p.mend;
+    St.give('boar_meat', 1, true); p.hp = 40; St.useItem('boar_meat'); G.run(60, 1 / 60); const h1 = p.hp; p.hp -= 5; G.run(120, 1 / 60); o.blow = [h1 > 42, p.hp === h1 - 5, !p.mend, notes.includes('The mending stops.')].join(' ');
+    /* three carried again: the fourth is walked onto, and stays; with room for one of two lying, one is taken */
+    p.flasks = 1; St.give('draught', 2, true); const lying = G.S.w.drops.find((q) => q.k === 'jump:flask'); G.go(lying.x, lying.z, 0); G.run(120, 1 / 30);
+    o.fourth = [St.count('draught'), G.S.w.drops.some((q) => q.k === 'jump:flask'), notes.filter((n) => n === 'You can carry only three Healing Draughts.').length].join(' ');
+    St.earn(100, true); G.Panels.open('shop', 'mira'); G.run(4, 1 / 60); [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === 'draught')[0].click(); G.run(3, 1 / 60);
+    const buy = [...document.querySelectorAll('.pn-card .pn-btn')].filter((e) => e.offsetParent)[0], gold = G.S.c.gold; buy.click(); G.run(3, 1 / 60); o.shop = [buy.textContent, St.count('draught'), G.S.c.gold - gold].join(' | '); G.Panels.close(); G.run(4, 1 / 60);
+    St.take('draught', 1); St.drop({ k: 'jump:two', id: 'draught', n: 2, x: p.pos.x, y: p.pos.y, z: p.pos.z, zone: 'vale', day: G.S.w.day }); G.Drops.sync(); G.run(150, 1 / 30);
+    o.part = St.count('draught') + ' ' + G.S.w.drops.filter((q) => q.id === 'draught').map((q) => q.n).join();
+    /* the wolf has you: the draught says a rest's words, and pours nothing */
+    wolf.pos.x = p.pos.x + 12; wolf.pos.z = p.pos.z; wolf.ai = 'fight'; wolf.cool = 9; o.near = [St.cannot('draught'), St.useItem('draught'), p.flasks, St.count('draught')].join(' | ');
+    o.errs = G.errs.length; G.noDraw = was; return o;
+  });
+  t.check('healing: the flask heads the pack with its drinks and what one gives; a draught pours a drink back and heals nothing, not into a full flask and not with an enemy near; three are carried, a fourth lies and a shop sells none; food gives nothing while the pack is open, its 26 over ten seconds after, and a blow ends it',
+    heal.start === 'true 2 3 1 1 true' && heal.first === 'flask' && heal.flask === 'Drinks1 of 3|A drink restores55 health|Drunk withR' && heal.draught.startsWith('Pours backone drink of the flask|Carried3 of 3 at most')
+    && heal.poured === 'true 1 true' && heal.full === 'The flask is full. 1' && heal.shut === '0 true true' && heal.half === '13 true' && heal.whole === '26 true' && heal.blow === 'true true true true'
+    && heal.fourth === '3 true 1' && heal.shop === 'You can carry only three Healing Draughts. | 3 | 0' && heal.part === '3 1,1' && heal.near === 'Not with enemies near. | false | 1 | 3' && heal.errs === 0, JSON.stringify(heal));
 
   /* the quilled stalker (actors/stalker.js; Session 3406): made on its jump-in and nowhere else; before one who only
      stands it gathers and leaps, the leap lands, and it is blown where it comes down. Nothing is drawn while it is fought */
@@ -203,6 +236,14 @@ try {
   });
   t.check('the cave behind the vale’s falls: from its jump-in on the bank the fall is swum through and fifteen metres and more of flooded passage beyond it, the beach is dry, the chest there is the old one and throws what it holds onto the shingle, the rock holds a jumper in, and the cliff overhead is stood on as before',
     vcave.bank && vcave.swum && vcave.beach > 0.4 && vcave.beach < 0.8 && vcave.dry && vcave.heard === 'vale-falls-cave' && vcave.prompt && vcave.loot && vcave.held && vcave.inside && vcave.over && vcave.errs === 0, JSON.stringify(vcave));
+
+  /* the battle music (Session 3450): the five pieces as written fit their bars and their instruments, and the rule gives
+     each its fight, by the kinds named here */
+  const war = await page.evaluate(async () => {
+    const Sc = await import('/src/core/battle-scores.js'), W = await import('/src/game/war.js'), f = W.pieceFor;
+    return { faults: Sc.faults(), pieces: Sc.PIECE_KEYS.join(), rule: [f(['wolf', 'wolf'], 'vale'), f(['bear'], 'vale'), f(['duelist'], 'vale'), f(['dead'], 'gate'), f(['bandit', 'bandit', 'archer', 'chief'], 'vale'), f(['warden'], 'gate', 'warden'), f(['dead'], 'crypt')].join() };
+  });
+  t.check('the battle music: five written pieces with nothing out of place, and a wolf pack, a bear, the Duelist, the gate’s hall, a band of four and the Warden are each given theirs', !war.faults.length && war.pieces === 'skirmish,beast,duel,battle,dread' && war.rule === 'skirmish,beast,duel,battle,battle,dread,skirmish', JSON.stringify(war));
 
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
@@ -749,8 +790,8 @@ try {
     out.jumps = ['gate2-in', 'gate2-guardian', 'gate2-boss'].map((id) => { G.jump(id); G.run(3, 1 / 30); return floor(); }).join();
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its three chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
-    gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 3 && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
+  t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its five chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
+    gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 5 /* two lesser boxes more, Session 3444 */ && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */

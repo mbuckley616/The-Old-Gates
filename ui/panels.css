@@ -137,6 +137,8 @@
 .pn-acts{display:flex;flex-wrap:wrap;gap:.55em;margin:.2em 0 .45em}
 .pn-tell{font:italic .92em/1.3 var(--fell);color:var(--rubric);min-height:1.3em;opacity:0}
 .pn-tell.is-go,.pn-said.is-go{animation:pn-tell 2.8s ease-out both}
+/* why the chosen thing cannot be used now: it stands for as long as that is so (Session 3447) */
+.pn-tell.is-why{opacity:1;animation:none}
 @keyframes pn-tell{0%{opacity:0}10%{opacity:1}75%{opacity:1}100%{opacity:0}}
 /* a weapon has up to seven rows since the pack says its kind of harm, and with a line of its own two lines long the
    button under them was half hidden by what is worn: the rows of what is chosen sit a little closer (Session 3213) */
@@ -173,7 +175,7 @@
 .pn-pursel{display:flex;align-items:center;gap:.9em}
 .pn-gold{display:inline-flex;align-items:center;gap:.4em;font-size:1.1em}
 .pn-gold .pn-ico{color:var(--gilt)}
-.pn-gold.is-flash{animation:pn-flash .5s}
+.pn-gold.is-flash,.pn-btn.is-flash{animation:pn-flash .5s}
 @keyframes pn-flash{0%,100%{transform:none}20%{color:var(--hp);transform:translateX(-3px)}40%{transform:translateX(3px)}60%{color:var(--hp);transform:translateX(-2px)}80%{transform:translateX(2px)}}
 
 /* ───────── the character ───────── */

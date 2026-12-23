@@ -19,6 +19,7 @@ import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
+import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
@@ -299,8 +300,8 @@ export const JUMPS = {
   'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Thirty metres ahead a bank of piled rock with a black mouth under it, bones on the trodden earth, and three wolves that keep it: two grey and a big dark one, who carries the most. They have not seen you.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.den.x - 1, CAMPS.den.z + 30, CAMPS.den.x, CAMPS.den.z - 3), setup() { blooded(); } },
   /* the troll's lair (Session 3436; world/lair.js): forty metres east of its mouth, on the trampled way, facing it */
-  'troll-lair': { name: 'The troll’s lair', what: 'The close wood at the foot of the Deepwood’s western mountains, a clear morning. Forty metres ahead a spur of dark rock stands out of the mountainside with a wide black mouth in it: broken trees, thrown boulders and bones along the trampled way, smoke over the rock. A passage leads in to one great chamber, where a cave troll keeps its fire, and its hoard is behind it. It has not seen you. Once beaten it stays dead.', hour: 8.1, zone: 'deepwood',
-    at: facing(LAIR.x + 40, LAIR.z, LAIR.x, LAIR.z), setup() { blooded(); } },
+  'troll-lair': { name: 'The troll’s lair', what: 'The close wood at the foot of the Deepwood’s western mountains, a clear morning. Forty metres ahead a spur of dark rock stands out of the mountainside with a wide black mouth in it: broken trees, thrown boulders and bones along the trampled way, smoke over the rock. A passage leads in to one great chamber, where a cave troll keeps its fire, and its hoard is behind it. It has not seen you. Once beaten it stays dead. Inside it is dark: there is a torch in your pack.', hour: 8.1, zone: 'deepwood',
+    at: facing(LAIR.x + 40, LAIR.z, LAIR.x, LAIR.z), setup() { blooded(); give('torch', 1, true); } },   /* the torch in the pack, not the hand: the dark is seen first (Session 3443) */
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
      morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
      the way up wants neither */
@@ -509,6 +510,17 @@ export const JUMPS = {
   book: { name: 'The skills book', what: 'By the wayshrine, one rise short of a level. Jump once and Acrobatics rises; rest at the shrine and the level is taken. K opens the book: ten skills, five major and five minor.', hour: 9,
     say: 'Jump once, then rest at the wayshrine. K opens the book.',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z), setup() { oneShort(); } },
+  /* healing, step one of the brewed flask (docs/design/healing.md; Session 3447): at the wayshrine, hurt, the flask two
+     drinks down, three draughts carried and a fourth lying four metres ahead, boar meat, and a wolf thirty metres on
+     that has not seen you. `open` runs after the body is made whole for the jump, and takes the health and the drinks */
+  flask: { name: 'The flask, and what fills it', what: 'By the wayshrine on the crypt hill, hurt, with one drink left of three. You carry three Healing Draughts and a piece of boar meat; a fourth draught lies on the grass four metres ahead, and a wolf stands thirty metres beyond it, not yet looking. R drinks. I opens the pack: the flask is its first row; a draught now pours one drink back into the flask and heals nothing itself; the meat mends you over ten seconds. Walk over the fourth draught and it stays where it is. Walk on at the wolf and try a draught again.', hour: 9.5,
+    say: 'R drinks from the flask. I opens the pack: pour a draught back, eat the meat. Then walk at the wolf and try again.',
+    at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, FLASK_WOLF[0], FLASK_WOLF[1]),
+    setup() {
+      blooded(); give('draught', 1, true); give('boar_meat', 1, true); setFlag('flask_wolf');
+      const x = SITES.shrine.x - 5.4, z = SITES.shrine.z; drop({ k: 'jump:flask', id: 'draught', n: 1, x, y: +heightAt(x, z).toFixed(2), z, zone: 'vale', day: S.w.day });
+    },
+    open() { const p = G.player; p.flasks = Math.max(0, p.flaskMax - 2); p.hp = Math.round(p.hpMax * 0.45); } },
   dusk: { name: 'The square at dusk', what: 'Ashenmoor by the well as the light goes.', hour: 18.2,
     at: facing(SITES.well.x + 9, SITES.well.z + 12, SITES.board.x, SITES.board.z), setup() { blooded(); } },
   night: { name: 'The square at night', what: 'Ashenmoor by the well, long after dark.', hour: 23.2,
@@ -564,9 +576,9 @@ export const JUMPS = {
   gate2: { name: 'The lesser gate', what: 'The Greenmeadow, a clearing in the farmland of the second area, on a worn path a clear morning. Ahead, three rings of old stone stand out of a turfed mound one inside the other, the outer one 26 m across with a piece of its top fallen; in the middle a narrow dark door. Walk in and press interact at the door: a small dungeon is under the meadow. Its name is a plain draft.', hour: 9, zone: 'deepwood',
     say: 'Walk up to the dark door in the middle of the rings, and go in.',
     at: RUIN_AT.path, setup() { seasoned(); } },
-  'gate2-in': { name: 'Inside the lesser gate', what: 'Just inside the door of the dungeon under the Greenmeadow, at the head of its stair. Ahead and down: a landing with a barred door, a round court open to the sky where a gargoyle sleeps on the stonework, a broken gallery to cross, a domed room with a guardian of light, a drop, and at the bottom a fire elemental. You have Bram’s sword, a shield, a bow and a staff.', hour: 9, zone: 'gate2',
+  'gate2-in': { name: 'Inside the lesser gate', what: 'Just inside the door of the dungeon under the Greenmeadow, at the head of its stair. Ahead and down: a landing with a barred door; a round court open to the sky where a gargoyle sleeps on the stonework, and a balcony high in its far wall; a dark hall whose floor has fallen, with a pit and a hollow off it; a bright domed room with a guardian of light; a shaft to climb down, or to cross at a run; a flooded passage to wade and swim; a locked store; and at the bottom a fire elemental. You have Bram’s sword, a shield, a bow, a staff, a torch, four lockpicks, the great jump and the wind’s run.', hour: 9, zone: 'gate2',
     say: 'Go down the stair. The whole dungeon is ahead.',
-    at: GATE2.at.in, setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 60, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag(GATE2.flags.been); } },
+    at: GATE2.at.in, setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 60, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; give('torch', 1, true); give('lockpick', 4, true); S.c.leap = true; S.c.swift = true; S.c.bonus.mp = 160; setFlag(GATE2.flags.been); } },
   'gate2-guardian': { name: 'The lesser gate: the guardian’s door', what: 'Half way through the dungeon under the Greenmeadow, on the upper floor of its broken gallery with the gargoyle and the gallery’s dead put down. Through the doorway ahead is a round domed room, and in it hangs the guardian: a light in a cage of ribs with three rings turning round it. It keeps its distance, throws slow bolts, writes rings and lines on the floor that burn a second later, and sweeps a beam across one who stands still. The stone slab across the far door goes when it does.', hour: 9, zone: 'gate2',
     say: 'Go through the doorway ahead. Keep moving, and run it down when it blinks away.',
     at: GATE2.at.guardian, setup() { seasoned(); setFlag(GATE2.flags.been); S.w.dead[GATE2.ids.gargoyle] = true; for (const id of ['gate2:g1:0', 'gate2:g1:1', 'gate2:g3:0', 'gate2:g3:1']) S.w.dead[id] = true; } },

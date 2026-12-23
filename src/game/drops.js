@@ -15,7 +15,7 @@
 // and the rest are small things of their own: a coin, a flask, a loaf, a pouch ...), and how prized it is by its light
 // (TIER, by `rarity` in state.js): a ring on the ground under it in that colour, and over the two best a beam.
 import { G, say } from './ctx.js';
-import { S, ITEMS, give, earn, drop, lift, rarity, shapeOf, pieceOf } from './state.js';
+import { S, ITEMS, give, earn, drop, lift, lessen, roomFor, FULL_OF, rarity, shapeOf, pieceOf } from './state.js';
 import { Zones } from '../world/collide.js';
 import { heldItem, wornPiece } from '../actors/rig.js';
 import { Mesher, SURF } from '../world/kit.js';
@@ -220,6 +220,10 @@ export const Drops = {
   },
   /* taken: into the pack or the purse by the game's own changes, with its light let go as sparks */
   take(e) {
+    /* a thing the pack holds only so many of (a Healing Draught: three; Session 3447) is taken as far as there is room,
+       and what is over stays lying where it fell, a row of the world still */
+    const room = e.d.id === 'gold' ? Infinity : roomFor(e.d.id);
+    if (room < e.d.n) { if (room > 0) { give(e.d.id, room); lessen(e.d.k, room); G.emit('save'); } e.pull = 0; e.x = e.d.x; e.z = e.d.z; return false; }
     const d = lift(e.d.k), i = live.indexOf(e); if (i >= 0) live.splice(i, 1); unmake(e); if (!d) return;
     _v.set(e.x, e.y, e.z); G.fx.burst(_v, e.tier.c, 10, 1.6, 0.05);
     if (d.id === 'gold') { earn(d.n, true); say('coin', _v); goldSum += d.n; goldT = 0.4; } else give(d.id, d.n);
@@ -242,12 +246,15 @@ export const Drops = {
       /* landed and settled, it comes to one who is near, and is theirs when it reaches them */
       if (can && e.t >= DROP.fly + DROP.hop[0] + DROP.rest) {
         const py = p.pos.y + 0.9;
-        if (!e.pull) { if (far < DROP.pull && Math.abs(d.y - p.pos.y) < 2.2) { e.pull = 0.001; e.y = d.y + DROP.hover + e.half; } }
+        /* one there is no room for does not come: it lies, and says why once each time you walk up to it */
+        const none = d.id !== 'gold' && roomFor(d.id) <= 0;
+        if (none) { e.pull = 0; if (far < DROP.pull && !e.told) { e.told = true; G.emit('note', FULL_OF(d.id)); } else if (far > DROP.pull * 2) e.told = false; }
+        else if (!e.pull) { if (far < DROP.pull && Math.abs(d.y - p.pos.y) < 2.2) { e.pull = 0.001; e.y = d.y + DROP.hover + e.half; } }
         if (e.pull) {
           e.pull = Math.min(1, e.pull + dt * 2.6);
           const dx = p.pos.x - e.x, dy = py - e.y, dz = p.pos.z - e.z, l = Math.hypot(dx, dy, dz) || 1e-4, step = Math.min(l, (DROP.speed[0] + (DROP.speed[1] - DROP.speed[0]) * e.pull) * dt);
           e.x += dx / l * step; e.y += dy / l * step; e.z += dz / l * step;
-          if (l - step < DROP.reach) { this.take(e); continue; }
+          if (l - step < DROP.reach && this.take(e) !== false) continue;
         }
       }
       place(e, dt);

@@ -250,8 +250,11 @@ export class BearAnim {
       this.rag.step(dt, s); return;
     }
     if (this.rag) { this.rag = null; for (const k in b) b[k].rotation.set(0, 0, 0); }
-    const v = Math.hypot(s.vx, s.vz) / sc, run = sat((v - 2.4) / 3), moving = sat(v / 0.6);
-    if (v > 0.15) this.phase = (this.phase + dt * Math.min(0.55 + v * 0.24, 3)) % 1;
+    /* `gal`: flat out (Session 3442). A run is not the walk sped up: the strides get long, not quick (2.6 a second at
+       most, four metres each at its fastest), the back bends and opens, the forefeet reach together and the hind feet
+       come up under the chest, there is a moment with nothing on the ground, and the head is carried low and still */
+    const v = Math.hypot(s.vx, s.vz) / sc, run = sat((v - 2.4) / 3), gal = sat((v - 6.5) / 3), moving = sat(v / 0.6);
+    if (v > 0.15) this.phase = (this.phase + dt * Math.min(0.55 + v * 0.24, 2.35 + 0.25 * gal)) % 1;
     const ph = this.phase * TAU, fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), T = this.t;
     const yf = zone.groundAt(s.x + fx * 0.75 * sc, s.z + fz * 0.75 * sc, s.y + 1), yb = zone.groundAt(s.x - fx * 0.8 * sc, s.z - fz * 0.8 * sc, s.y + 1);
     this.pitch = damp(this.pitch, clamp(Math.atan2(yf - yb, 1.55 * sc), -0.45, 0.45), 6, dt);
@@ -306,17 +309,17 @@ export class BearAnim {
       const h0 = d.hit[0], rise = up(0.05, 0.62), fall = up(h0 - 0.18, h0), rest = up(d.dur - 0.7, d.dur), high = rise * (1 - fall), low = fall * (1 - rest);
       q.rear = high; q.ax0 = q.ax1 = 2.55 * high + 0.3 * low; q.az0 = 0.32 * high; q.az1 = -0.32 * high; q.al0 = q.al1 = -0.35 * high;
       q.jaw = 0.9 * high + (0.3 + Math.sin(T * 8) * 0.12) * low; q.hx = 0.25 * high + 0.1 * low; q.front = -0.2 * low; q.nx = -0.42 * low; q.crouch = (0.14 + Math.sin(T * 8) * 0.02) * low; K = fall > 0.02 && rest < 0.5 ? 30 : 11; this.at = 'both';
-    } else if (s.alert) { q.nx = -0.2; q.hx = 0.14; q.crouch = 0.04; q.jaw = 0.14 + Math.max(0, Math.sin(T * 1.3)) * 0.1; }
+    } else if (s.alert) { q.nx = -0.2 - 0.16 * gal; q.hx = 0.14 + 0.14 * gal; q.crouch = 0.04; q.front = -0.07 * gal; q.jaw = 0.14 + Math.max(0, Math.sin(T * 1.3)) * 0.1 + 0.2 * gal; }
     else if (v < 0.2) { q.hx = Math.sin(T * 0.4) * 0.12 - 0.05; q.nx = Math.sin(T * 0.23) * 0.1 - 0.06; q.hy = Math.sin(T * 0.17) * 0.3; K = 2.5; }
-    else { q.nx = -0.1; q.hx = 0.04; }
+    else { q.nx = -0.1 - 0.2 * gal; q.hx = 0.04 + 0.16 * gal; q.front = -0.07 * gal; q.jaw = 0.2 * gal; }
     const p = this.p, kk = 1 - Math.exp(-K * dt); for (const k of KEYS) p[k] += (q[k] - p[k]) * kk;
     this.flv += (-this.fl * 140 - this.flv * 15) * dt; this.fl += this.flv * dt;
     const rearA = p.rear * REAR, sh = p.shake * Math.sin(T * 34) * 0.02;
     p.hop = q.hop; /* a leap's height is where it is, not eased to */
     this.root.position.set(s.x, s.y + p.hop * sc, s.z); this.root.rotation.set(this.pitch * (1 - p.rear), s.yaw, 0);
     /* the gait: a walk that sets one foot down at a time, and a gallop of two bounds, fore and hind */
-    const bob = (Math.sin(ph * 2) * 0.02 * (1 - run) + Math.sin(ph) * 0.08 * run) * moving, breath = Math.sin(T * 1.5) * 0.012;
-    const gp = Math.sin(ph) * 0.13 * run, roll = Math.sin(ph) * 0.06 * moving * (1 - run), sway = Math.sin(ph) * 0.06 * moving * (1 - run);
+    const bob = (Math.sin(ph * 2) * 0.02 * (1 - run) + Math.sin(ph) * 0.08 * run + Math.max(0, Math.sin(ph - 0.9)) * 0.2 * gal) * moving, breath = Math.sin(T * 1.5) * 0.012;
+    const gp = Math.sin(ph) * (0.13 + 0.13 * gal) * run, roll = Math.sin(ph) * 0.06 * moving * (1 - run), sway = Math.sin(ph) * 0.06 * moving * (1 - run);
     b.hips.position.set(this.hip.x, this.hip.y - p.crouch + bob - this.fl * 0.06 - p.rear * 0.1, this.hip.z - p.rear * 0.5);
     b.hips.rotation.set(rearA + gp - this.fl * 0.12, sway, -roll * 0.6);
     b.spine.rotation.set(-gp * 1.3 + p.crouch * 0.3 - p.rear * 0.08 + breath, -sway + p.cy * 0.4, 0);
@@ -328,7 +331,7 @@ export class BearAnim {
     b.head.rotation.set(p.hx - rearA * 0.45 - nod * 0.6 - p.front * 0.5, this.look * 0.5 + p.hy * 0.4 + sh * 2, p.hz - roll);
     b.jaw.rotation.set(-p.jaw * 0.72, 0, 0);
     b.tail.rotation.set(-0.3 + Math.sin(ph) * 0.1 * moving, 0, 0); b.tail2.rotation.set(0, 0, 0);
-    const amp = (0.3 + 0.36 * run) * sat(v / 0.5), wk = 1 - run, bodyP = b.hips.rotation.x + b.spine.rotation.x + b.chest.rotation.x, drop = p.crouch + p.rear * 0.1;
+    const amp = (0.3 + 0.36 * run + 0.3 * gal) * sat(v / 0.5), wk = 1 - run, bodyP = b.hips.rotation.x + b.spine.rotation.x + b.chest.rotation.x, drop = p.crouch + p.rear * 0.1;
     const off = { fl: Math.PI * 0.5 * wk, fr: Math.PI * 1.5 * wk + 0.5 * run, hl: Math.PI * run, hr: Math.PI * wk + (Math.PI + 0.5) * run };
     for (const [n, i] of [['fl', 0], ['fr', 1]]) {
       const a = ph + off[n], free = sat(p.rear * 3), g = 1 - free;
@@ -360,10 +363,10 @@ export class BearAnim {
 //   on all fours (`rage`), and from then every blow of its is quicker, the waits between them shorter, and a charge
 //   that has run past you is turned about and run again. Every number here is a first guess.
 const DUST = 0xb9aa8c;
-const SWIPE2 = { name: 'swipe', pose: 'swipe', side: 1, dur: 1.75, hit: [0.5, 0.66], dmg: 1.1, post: 1.4, lunge: [0.38, 0.64, 1.5], sfx: 'swing_heavy', stop: 0.07, tell: 0.5, range: 3.4, reach: 2.9, arc: 1.2, chain: 0.92 };
-const SWIPE = { name: 'swipe', pose: 'swipe', side: 0, dur: 1.5, hit: [0.74, 0.9], dmg: 1.0, post: 1.3, lunge: [0.6, 0.88, 1.6], sfx: 'swing_heavy', stop: 0.07, tell: 0.74, range: 3.4, reach: 2.9, arc: 1.2, chain: 1.06, next: SWIPE2, voice: ['bear_growl', 0.05] };
-const BITE = { name: 'bite', pose: 'bite', dur: 1.7, hit: [0.64, 0.8], dmg: 1.3, post: 1.6, lunge: [0.52, 0.78, 1.9], sfx: 'bear_snap', stop: 0.08, tell: 0.64, range: 3.6, reach: 2.9, arc: 0.75, big: true, voice: ['bear_growl', 0.02] };
-const SLAM = { name: 'slam', pose: 'slam', dur: 3.1, hit: [1.25, 1.4], dmg: 1.4, post: 3.0, lunge: [1.1, 1.36, 1.4], sfx: 'swing_heavy', stop: 0.14, tell: 1.25, range: 3.8, reach: 3.1, arc: 0.8, big: true, heavy: true, armor: true, quake: 3.4, ring: DUST, voice: ['bear_roar', 0.3], shake: 0.25 };
+const SWIPE2 = { name: 'swipe', pose: 'swipe', side: 1, dur: 1.25, hit: [0.36, 0.5], dmg: 1.1, post: 1.4, lunge: [0.24, 0.48, 1.7], sfx: 'swing_heavy', stop: 0.07, tell: 0.36, range: 3.4, reach: 2.9, arc: 1.2, chain: 0.6 };
+const SWIPE = { name: 'swipe', pose: 'swipe', side: 0, dur: 1.2, hit: [0.5, 0.64], dmg: 1.0, post: 1.3, lunge: [0.36, 0.62, 1.9], sfx: 'swing_heavy', stop: 0.07, tell: 0.5, range: 3.4, reach: 2.9, arc: 1.2, chain: 0.74, next: SWIPE2, voice: ['bear_growl', 0.05] };
+const BITE = { name: 'bite', pose: 'bite', dur: 1.4, hit: [0.46, 0.6], dmg: 1.3, post: 1.6, lunge: [0.34, 0.58, 2.1], sfx: 'bear_snap', stop: 0.08, tell: 0.46, range: 3.6, reach: 2.9, arc: 0.75, big: true, voice: ['bear_growl', 0.02] };
+const SLAM = { name: 'slam', pose: 'slam', dur: 2.35, hit: [0.95, 1.1], dmg: 1.4, post: 3.0, lunge: [0.8, 1.06, 1.6], sfx: 'swing_heavy', stop: 0.14, tell: 0.95, range: 3.8, reach: 3.1, arc: 0.8, big: true, heavy: true, armor: true, quake: 3.4, ring: DUST, voice: ['bear_roar', 0.3], shake: 0.25 };
 /* The charge, and the pounce it ends in (Session 3420; Michael, 23 Dec 2026: "Should have a pounce attack as part of its
    charge, where if its not dodged, it tackles you to the ground, and bites you, doing a large amount of damage").
    It paws the ground as before, and runs; `from` metres short of its mark (or where the run gives out) it sits back
@@ -377,16 +380,24 @@ const SLAM = { name: 'slam', pose: 'slam', dur: 3.1, hit: [1.25, 1.4], dmg: 1.4,
    price in breath, and it is on you one bite fewer. It cannot be parried.
    What it costs: the tackle `dmg` 0.55 and each of three bites 1.0, of its power of 15: 8 and three of 14 on a new
    character's 100 health with nothing worn, about half. Behind a guard, two bites: about 28. */
-const POUNCE = { from: 6.2, least: 1.5, most: 7.5, lead: 0.2, catch: 1.3, short: 1.3, shove: 5.5 };
-const charge = (t0, o) => ({ name: 'charge', pose: 'charge', noHit: true, dur: t0 + 4.05, hit: [t0 + 2.15, t0 + 2.2], lunge: [t0, t0 + 1.15, 15], gather: t0 + 1.15, leap: t0 + 1.65, land: t0 + 2.15, skid: [t0 + 2.15, t0 + 2.5, 2.2], dmg: 0.55, post: 2.4, stop: 0.12, tell: t0, range: 14, minRange: 6, big: true, parry: false, armor: true, voice: ['bear_huff', 0.1], ...o });
-const CHARGE = charge(1.05);
+/* (Session 3442: `lead` is now the whole of the leap, 0.5 s, and `most` 10 m, so that one who runs straight on is caught
+   and one who turns as it leaves the ground is not; and after one who is running from it, it runs on to `near` before it
+   gathers, since they will be 3.6 m further off by the time it leaves the ground. `fled`: the pace away that counts) */
+const POUNCE = { from: 6.2, near: 3.4, fled: 4, least: 1.5, most: 10, lead: 0.5, catch: 1.3, short: 1.3, shove: 5.5 };
+/* how fast its mark is going away from it, metres a second */
+const away = (f, tg) => { const dx = tg.pos.x - f.pos.x, dz = tg.pos.z - f.pos.z, l = Math.hypot(dx, dz) || 1; return (tg.vel.x * dx + tg.vel.z * dz) / l; };
+const RUN = 0.95; /* the longest it runs before it must leap: 15 m in it, 15.8 m/s (it was 13) */
+const charge = (t0, o) => ({ name: 'charge', pose: 'charge', noHit: true, dur: t0 + RUN + 2.3, hit: [t0 + RUN + 1, t0 + RUN + 1.05], lunge: [t0, t0 + RUN, 15], gather: t0 + RUN, leap: t0 + RUN + 0.5, land: t0 + RUN + 1, skid: [t0 + RUN + 1, t0 + RUN + 1.35, 2.6], dmg: 0.55, post: 2.4, stop: 0.12, tell: t0, range: 14, minRange: 6, big: true, parry: false, armor: true, voice: ['bear_huff', 0.1], ...o });
+const CHARGE = charge(0.6);
 /* the two of a charge chained, below half: the first is done blowing sooner, the second is told in less and turns about as it is */
-const CHARGE_B = charge(0.95, { spin: 7 });
-const CHARGE_A = charge(1.05, { dur: 1.05 + 3.1, again: CHARGE_B });
+const CHARGE_B = charge(0.5, { spin: 9 });
+/* after one who is running from it there is no pawing the ground: it is already running. The sitting back and the leap are the notice */
+const CHASE = charge(0.2);
+const CHARGE_A = charge(0.6, { dur: 0.6 + RUN + 1.65, again: CHARGE_B });
 /* over one it has borne down: `bites` are when the jaws shut, `off` when it steps back and lets them up */
 const MAUL = { name: 'maul', pose: 'maul', noHit: true, hit: [99, 99], armor: true, dur: 3.9, bites: [0.75, 1.45, 2.15], off: 2.6, back: [2.7, 3.5, 2.4] };
 const MAUL2 = { ...MAUL, dur: 3.2, bites: [0.75, 1.45], off: 1.9, back: [2.0, 2.8, 2.4] };
-const JAWS = { name: 'bear_bite', dmg: 1.0, post: 0, big: true, unblockable: true, parry: false, stop: 0.1 };
+const JAWS = { name: 'bear_bite', dmg: 0.85 /* of a power of 18: what three bites cost is what Session 3420 set, 46 */, post: 0, big: true, unblockable: true, parry: false, stop: 0.1 };
 const ROAR = { name: 'roar', pose: 'roar', dur: 2.1, noHit: true, hit: [99, 99], voice: ['bear_roar', 0.5], shake: 0.4 };
 const RAGE = { name: 'roar', pose: 'rage', dur: 1.5, noHit: true, hit: [99, 99], voice: ['bear_roar', 0.2], shake: 0.45, rate: 1.15 };
 /* the run, the gathering, the leap and the landing (POUNCE) */
@@ -395,7 +406,8 @@ function pounce(f, a, df, tg, dt) {
   if (t >= df.lunge[0] && t < df.gather) {
     /* running: it bears on its mark, less than it turns at a walk, and is done running when it is near enough to leap */
     f.turn = 1.6; if (G.fx && Math.random() < dt * 14) G.fx.dust(f.pos, 2);
-    if (tg && f.dist(tg) - tg.radius <= P.from) a.t = df.gather;
+    a.lungeK = 1; /* at its full pace however near its mark stood as it began (Session 3442): the run is ended by nearness, below, and a run paced to where the mark had stood never caught one who ran */
+    if (tg && f.dist(tg) - tg.radius <= (away(f, tg) > P.fled ? P.near : P.from)) a.t = df.gather;
   } else if (t >= df.gather && t < df.leap) {
     f.turn = 5; if (!a.sat) { a.sat = true; say('bear_growl', f.pos, 0.9); }
   } else if (t >= df.leap && t < df.land) {
@@ -462,6 +474,12 @@ const MIND = {
   aggro(f, tg) { if (f.act || f.mode !== 'move' || G.t - (f.roarT ?? -99) < 25) return; f.roarT = G.t; start(f, ROAR, tg); },
   tick(f, dt, tg, d) {
     f.turn = BEAR.turn;
+    /* its wind (Session 3442): `FAST.secs` of running flat out and it is blown for `FAST.rest`, and runs slower than a
+       sprint until it has its breath; standing, striking or walking gives the wind back */
+    const sp = Math.hypot(f.vel.x, f.vel.z);
+    if (f.blownT > 0) { f.blownT -= dt; if (f.blownT <= 0) f.windT = 0; }
+    else if (f.ai === 'fight' && !f.act && sp > FAST.blown + 1) { f.windT = (f.windT || 0) + dt; if (f.windT >= FAST.secs) { f.blownT = FAST.rest; say('bear_huff', f.pos, 0.9); } if (G.fx && Math.random() < dt * 9) G.fx.dust(f.pos, 2); }
+    else f.windT = Math.max(0, (f.windT || 0) - dt * 0.7);
     /* below half: once, and it says so before anything else */
     if (f.rate === 1 && f.ai === 'fight' && f.hp < f.hpMax * 0.5) { f.rate = RAGE.rate; f.rageDue = true; }
     if (f.rageDue && f.ai !== 'fight') f.rageDue = false;
@@ -476,22 +494,41 @@ const MIND = {
     /* the combination: the second paw after the first, and the jaws after the second if a guard stopped either */
     if (df.chain && a.t >= df.chain && tg && !tg.dead && f.ai === 'fight') {
       if (df.next) { if (df === SWIPE) f.stopped = 0; f.last = df; f.begin(df.next, tg, d); }
-      else if (f.stopped) { f.stopped = 0; f.last = df; f.begin(BITE, tg, d); }
+      /* the jaws after the second paw: always when a guard stopped either, and otherwise on a roll (Session 3442) */
+      else if (f.stopped || rng('bite:' + f.id + ':' + f.swingN).chance(f.rate > 1 ? FAST.bite[1] : FAST.bite[0])) { f.stopped = 0; f.last = df; f.begin(BITE, tg, d); }
     }
   },
   pick(f, d, tg) {
     const R = rng('ai:' + f.id + ':' + f.swingN), reach = d - tg.radius, hot = f.rate > 1;
-    if (d >= CHARGE.minRange) return reach <= CHARGE.range && R.chance(0.75) ? (hot ? CHARGE_A : CHARGE) : null;
+    /* from six metres it charges, and not twice running unless its mark is far: after one it comes in at a run instead
+       (the roll that was here was keyed by its count of blows, so one that failed kept failing and it walked in) */
+    if (d >= CHARGE.minRange) {
+      /* one who is running from it is run down first, and leapt at from `FAST.chase` */
+      if (away(f, tg) > POUNCE.fled) return reach <= FAST.chase ? CHASE : null;
+      if (reach > CHARGE.range || (G.t - (f.chargeT ?? -99) < FAST.again && d < FAST.sure)) return null; f.chargeT = G.t; return hot ? CHARGE_A : CHARGE;
+    }
     if (reach > SWIPE.range * 0.94) return null;
     f.stopped = 0;
     return f.last !== SLAM && R.chance(hot ? 0.5 : 0.4) ? SLAM : SWIPE;
   },
+  /* how fast it comes on (actors/foes.js asks, in a fight, each frame it is not striking): from `FAST.near` and
+     further it runs flat out, faster than a sprint, until its wind is gone */
+  pace(f, sp, dir, d) { return dir > 0 && d > FAST.near ? (f.blownT > 0 ? FAST.blown : FAST.burst) : sp; },
   after(f, a, tg) { const nx = a.def.again; if (nx && f.rate > 1 && tg && !tg.dead && f.ai === 'fight' && f.mode === 'move' && f.token()) f.begin(nx, tg, f.dist(tg)); },
 };
+/* Fast and frightening (Session 3442). Michael, 23 Dec 2026, after fighting it where it now lives: "Combat wise, after
+   fighting it again, I think it needs to be faster overall. It feels too bumbling / slow. Bears are fast and powerful,
+   it should be scary to encounter one." `burst`: its run, metres a second, where a sprint is 7.3; `secs` of that and
+   it is `blown` for `rest`, slower than a sprint. `near`: inside this it is at its fighting pace. `again` and `sure`:
+   it does not charge twice within `again` seconds of each other unless its mark is `sure` metres off. `chase`: how
+   near it runs to one who is running away before it leaps. `bite`: the
+   chance of the jaws after an unblocked second paw, and that below half health */
+export const FAST = { burst: 10.6, secs: 4, blown: 6.0, rest: 2.6, near: 5.5, again: 5, sure: 10, chase: 9, bite: [0.45, 0.7] };
 G.on('blocked', (tgt, att) => { if (att && att.k && att.k.beast === MIND && att.act && att.act.def.pose === 'swipe') att.stopped = 1; });
 /* Its row (actors/foes.js, `KINDS`). An elite beast: near half the Warden's health and none of its armour, as hard to
-   stagger, and no blow that is not heavy stops one of its own (`poise`). It is slow to turn, which is how its back is
-   got to, and quicker over the ground than you are at a run. It sees less far than a wolf: it is come upon. It is made
-   only where the jump-in `bear` sets its flag, and carries nothing yet. Its name is a plain stand-in */
-export const BEAR = { hp: 220, power: 15, posture: 140, poise: 1, staggerDur: 2.6, radius: 0.95, height: 2.0, nose: 2.1, mass: 5, walk: 1.3, run: 7.4, fight: 2.6, turn: 3.6, sight: 18, leash: 55, keep: 3.4, gap: [1.0, 1.8], moves: [SWIPE, SWIPE2, BITE, SLAM, CHARGE], beast: MIND, tellAt: 'hand', gold: [0, 0], loot: [], idle: 'wander', voice: 'bear_growl', cry: 'bear_huff', dies: 'bear_groan', name: 'Bear' };
-export const BEAR_MOVES = { SWIPE, SWIPE2, BITE, SLAM, CHARGE, CHARGE_A, CHARGE_B, ROAR, RAGE, MAUL, MAUL2, JAWS, POUNCE };
+   stagger, and no blow that is not heavy stops one of its own (`poise`). Since Session 3442 it turns nearly twice as
+   fast as it did, runs faster than a sprint for as long as its wind lasts (`FAST`), follows 70 m, waits half as long
+   between blows and strikes a fifth harder. It sees less far than a wolf: it is come upon. Where it lives is
+   world/wild.js; the jump-in `bear` is the fight alone. Its name is a plain stand-in */
+export const BEAR = { hp: 220, power: 18, posture: 140, poise: 1, staggerDur: 2.2, radius: 0.95, height: 2.0, nose: 2.1, mass: 5, walk: 1.3, run: 10.6, fight: 4.4, turn: 6.5, sight: 18, leash: 70, keep: 3.4, gap: [0.45, 0.9], moves: [SWIPE, SWIPE2, BITE, SLAM, CHARGE], beast: MIND, tellAt: 'hand', gold: [0, 0], loot: [], idle: 'wander', voice: 'bear_growl', cry: 'bear_huff', dies: 'bear_groan', name: 'Bear' };
+export const BEAR_MOVES = { FAST, CHASE, SWIPE, SWIPE2, BITE, SLAM, CHARGE, CHARGE_A, CHARGE_B, ROAR, RAGE, MAUL, MAUL2, JAWS, POUNCE };
