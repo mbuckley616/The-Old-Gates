@@ -10,6 +10,7 @@ import { buildFarmstead } from './farmstead.js';
 import { buildHarbour } from './harbour.js';
 import { buildWreck } from './wreck.js';
 import { buildShrine } from './shrine.js';
+import { buildBarrow } from './barrow.js';
 import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot, TALL, tallRoute, tallAt } from './layout.js';
 import { buildCryptClimb } from './cryptclimb.js';
 import { rng, fbm } from '../core/util.js';
@@ -1357,7 +1358,7 @@ function ruin(scene) {
   banner(M, s.x + 2.2, s.z + 5.2, 4.2, 0.3, 0x3a3a34);
   lookout(M, s, gy);
   /* the lookout's chest on the tower's floor; the outlaws' own, with Corwin's box in it, is up on their loft (lookout, below) */
-  out.chests.push({ id: 'loft', x: s.x - 1.2, z: s.z - 1.6, yaw: 0.3, loot: [['arrows', 1], ['tonic', 1], ['draught', 1]], gold: 55 });
+  out.chests.push({ id: 'loft', x: s.x - 1.2, z: s.z - 1.6, yaw: 0.3, reach: 2 });
   scene.add(M.mesh('ruin'));
 }
 
@@ -1641,7 +1642,7 @@ function den(scene) {
   for (let i = 0; i < 9; i++) { const q = L[Math.floor(R.range(n * 0.45, n - 2))], X = R.range(-0.6, 0.6) * q.w, x = q.x - q.tz * X, z = q.z + q.tx * X, top = H(q.x, q.z) + q.h * Math.sqrt(1 - Math.pow(Math.abs(X / q.w), 2.4)) * 0.96, l = R.range(0.25, 0.8);
     M.ink(R.pick(damp), SURF.plaster, 0.1).drum(x, top - l, z, 0.01, R.range(0.07, 0.16), l + 0.15, 6, false, day(q.s) * 0.8); }
   scene.add(M.mesh('den'));
-  const q = L[n - 3]; out.chests.push({ id: 'den', x: q.x + q.tz * 1.6, z: q.z - q.tx * 1.6, yaw: Math.atan2(q.tx, q.tz) + Math.PI, loot: [['wolf_pelt', 2], ['tonic', 1]], gold: 15 });
+  const q = L[n - 3]; out.chests.push({ id: 'den', x: q.x + q.tz * 1.6, z: q.z - q.tx * 1.6, yaw: Math.atan2(q.tx, q.tz) + Math.PI, reach: 2 });
 }
 
 // An Dearg comes off the north wall in two leaps (Session 3221, after OG-099's Riverlands): a thin sheet laid down the rock and
@@ -1760,7 +1761,7 @@ function rockfall(scene) {
     Z.circle(cx, cz, 0.5, y - 1, y + h);
   }
   scene.add(M.mesh('rockfall'));
-  out.chests.push({ id: 'ledge', ...ROCKFALL.ledge, loot: [['tonic', 2], ['draught', 1]], gold: 45 });
+  out.chests.push({ id: 'ledge', ...ROCKFALL.ledge, reach: 2 });
 }
 
 /* The tor on the crypt hill (Session 3290; the plan's 2.7, "routes at the crypt hill that pay"). The hill's crown is
@@ -1824,7 +1825,7 @@ function tor(scene, T) {
   { const [x, z] = W(cl - 1.8 * m, cz - 0.9); Z.circle(x, z, 0.4, gy + ct - 0.5, gy + ct + 1.2); }
   scene.add(M.mesh(T.id));
   const [x, z] = W(cl + 0.3 * m, cz - 0.2);
-  out.chests.push({ id: T.id, x, z, yaw: yaw + Math.PI, loot: T.loot.map((q) => [...q]), gold: T.gold });
+  out.chests.push({ id: T.id, x, z, yaw: yaw + Math.PI, reach: 2 });
 }
 
 /* The tall ruin on the bay's north shore (Session 3354; `TALL` and `tallRoute` in world/layout.js; backlog 2.5): the
@@ -1997,13 +1998,14 @@ export function buildVale(scene) {
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');
+  out.barrow = buildBarrow(g); out.chests.push(out.barrow.chest);   /* (set apart from the line above, which every new place edits) the barrow over the bay's south shore (world/barrow.js; Session 3389) */
   for (let i = 0, n = 0; i < 400 && n < 14; i++) {
     const p = Land.RIVER[Math.floor(R.range(0.18, 0.9) * Land.RIVER.length)], x = p.x + R.range(-26, 26), z = p.z + R.range(-26, 26), y = H(x, z);
     if (y < 0.5 || y > 3.6 || Land.maskAt(x, z, 0) > 0.2 || Math.abs(x - 112) < 24 && Math.abs(z - 30) < 14) continue;
     out.herbs.push({ id: 'mw' + n, x, z, y }); n++;
   }
-  out.chests.push({ id: 'crypt', x: 10.5, z: 557.5, yaw: -0.6, loot: [['draught', 1]], gold: 8 });
+  out.chests.push({ id: 'crypt', x: 10.5, z: 557.5, yaw: -0.6, reach: 0 });
   out.chests.push(...buildCryptClimb(g).chests);   /* the broken walk on the hill's east brow (world/cryptclimb.js; Session 3392) */
-  out.chests.push({ id: 'falls', x: -128, z: -425.7, yaw: Math.PI, loot: [['wolf_charm', 1], ['draught', 2]], gold: 60 });
+  out.chests.push({ id: 'falls', x: -128, z: -425.7, yaw: Math.PI, reach: 1 });
   return out;
 }

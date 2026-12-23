@@ -129,5 +129,5 @@ export function buildCryptClimb(scene) {
   }
   scene.add(M.mesh('crypt-climb'));
   const [cx, cz] = W(...C.chest);
-  return { chests: [{ id: C.id, x: cx, z: cz, yaw: C.yaw + Math.PI, loot: C.loot, gold: C.gold }] };
+  return { chests: [{ id: C.id, x: cx, z: cz, yaw: C.yaw + Math.PI, reach: C.reach }] };
 }
