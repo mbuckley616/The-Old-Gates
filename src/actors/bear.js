@@ -415,10 +415,13 @@ function pounce(f, a, df, tg, dt) {
       say('pounce_land', f.pos, 1); G.fx?.dust(_v.set(cx, f.pos.y, cz), 8); const far = f.dist(G.player); if (far < 20) G.cam?.shake(0.35 * (1 - far / 20));
       for (const o of targets(f)) {
         if (o.dead || o.zone !== f.zone || Math.hypot(o.pos.x - cx, o.pos.z - cz) > P.catch + o.radius || Math.abs(o.pos.y - f.pos.y) > 2.5) continue;
+        /* one the tackle itself kills is borne down all the same, as a body (actors/taken.js, `seize`) */
+        const can = canTake(o); if (can) o.seize = f;
         const how = strike(f, o, df, a, _v.set(o.pos.x, o.pos.y + o.height * 0.6, o.pos.z).clone(), f.pos.x - a.lx, f.pos.z - a.lz);
+        o.seize = null;
         if (how === 'dodge' || o.dead) continue;
         a.hit.add(o);
-        if (canTake(o)) { bearDown(f, o, a, how === 'block' ? MAUL2 : MAUL); return; }
+        if (can) { bearDown(f, o, a, how === 'block' ? MAUL2 : MAUL); if (o.dying && !o.down) o.onDie(f, 0, 0); return; }
       }
     }
     /* missed: it slides on the way it was going, and stands */
@@ -434,15 +437,17 @@ function bearDown(f, o, a, mv) {
   say('tackle', o.pos, 1); G.cam?.shake(0.6);
   const m = f.startMove(mv); m.rate = 1; m.hit.add(o); m.lx = dx; m.lz = dz; m.who = o; m.bit = 0; f.vel.set(0, 0, 0); f.gripped = o;
 }
+/* seconds it stands over one its jaws have killed before it steps off */
+const DEAD_OFF = 0.5;
 function maul(f, a, df, dt) {
   const o = a.who; f.turn = 0;
-  if (a.t < df.off && o && o.down && o.down.by === f) {
+  if (a.t < df.off && o && o.down && o.down.by === f && !(o.dying && G.t - o.dying.t > DEAD_OFF)) {
     hold(o, f);
     /* it keeps its forepaws either side of their chest as they slide to a stop: its middle `MAUL_AT` short of their hips */
     const wx = o.pos.x - a.lx * MAUL_AT, wz = o.pos.z - a.lz * MAUL_AT; f.vel.x = (wx - f.pos.x) * 9; f.vel.z = (wz - f.pos.z) * 9; f.yaw = Math.atan2(-a.lx, -a.lz);
-    while (a.bit < df.bites.length && a.t >= df.bites[a.bit]) {
+    while (!o.dying && a.bit < df.bites.length && a.t >= df.bites[a.bit]) {
       a.bit++; say('bear_snap', o.pos, 1); say('maul', o.pos, 1); hurt(o, f, JAWS); o.anim?.flinch?.((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 1.6);
-      if (o.dead) break;
+      if (o.dead || o.dying) break;
     }
   } else {
     if (!a.let) { a.let = true; if (o) free(o, f); f.gripped = null; if (!o || !o.dead) say('bear_huff', f.pos, 0.8); }
