@@ -13,6 +13,7 @@ import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
+import { aqueductAt } from '../world/aqueduct.js';
 import { FARMSTEAD, farmAt } from '../world/farmstead.js';
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
@@ -335,6 +336,11 @@ export const JUMPS = {
   leap: { name: 'The great jump', what: 'A prototype. The foot of the falls, a ledge 58 m overhead. Hold jump to gather the leap, let go to fly; the longer the hold, the more magicka and the higher, to 80 m. Steer in the air. Your feet are lit until you land, and this jump’s own fall does not hurt.', hour: 10.5,
     say: 'Hold jump to gather a leap, let go to fly, and steer in the air. A tap is the plain jump. This leap’s own fall does not hurt.',
     at: LEAP_AT, setup() { leaper(160); } },
+  /* the broken aqueduct (Session 3384; backlog 1.14): on the hill by its first pier, south of the steps, looking along
+     its south face, with the three powers on */
+  aqueduct: { name: 'The broken aqueduct', what: 'A new ruin in the north-west: six tall piers of an old water channel running off the hill, with three gaps in it. Go up the steps at the hill end. The first gap is a plain running jump, the second wants a jump at the magic sprint’s speed, the third the great jump, or a glide from the top of the three blocks at its brink. A chest stands at the far end, and boars root below.', hour: 9,
+    say: 'Up the steps. Run and jump the first gap. Hold sprint along the long stretch and jump the second at speed. For the third, hold jump to leap, or climb the blocks, jump and hold it to glide.',
+    at: facing(...aqueductAt(-5, 21), ...aqueductAt(42, 0)), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* the great jump under a roof (Session 3374; his note of 22 Dec 2026 on the knock): the nave, cleared, its vault 19 m and more over the floor */
   'leap-roof': { name: 'The great jump, under a roof', what: 'A prototype. The nave of the North Door, cleared, with the great jump. A short hold does not reach the vault. A long one meets it at speed: the knock hurts as a fall at that speed would, and leaves you one of health where a fall would kill.', zone: 'gate',
     say: 'Hold jump a little and let go: you do not reach the vault. Hold it to the full: the knock hurts.',
