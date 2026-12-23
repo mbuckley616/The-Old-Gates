@@ -315,8 +315,8 @@ export function buildLookout(g, zone) {
   }
   const [cx, cz] = W(...chest), [bx, bz] = W(20.45, 0.8);
   return { fires, chests: [
-    /* in the hide, under its roof: the hunters' best, by the climb it takes to come to it */
-    { id: 'dw-lookout', x: cx, z: cz, yaw: Math.PI / 2, loot: [['crown_helm', 1], ['arrows', 2], ['ember', 3]], gold: 60 },
+    /* in the hide, under its roof: up a hard climb (`reach`, game/loot.js, fills it by the close wood's tier) */
+    { id: 'dw-lookout', x: cx, z: cz, yaw: Math.PI / 2, reach: 2 },
     /* on the dead trunk's stage, across the gap */
-    { id: 'dw-lookout-box', x: bx, z: bz, yaw: -Math.PI / 2, small: true, loot: [['arrows', 1], ['tonic', 1], ['venison', 2]], gold: 18 }] };
+    { id: 'dw-lookout-box', x: bx, z: bz, yaw: -Math.PI / 2, small: true, reach: 2 }] };
 }

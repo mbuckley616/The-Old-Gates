@@ -381,7 +381,7 @@ try {
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
-    && cr.kinds === 'aqueduct:bound,barrow:gilt,climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:plain,falls:bound,farmstead:bound,jetty:plain,ledge:bound,loft:bound,mast:plain,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:gilt,tor-east:plain,tor-knoll:plain,tor-rise:plain,tor-river:plain,tor:plain,wreck-top:gilt,wreck:bound', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
+    && cr.kinds === 'aqueduct:bound,barrow:gilt,climb:bound,crypt-box:plain,crypt-gifts:bound,crypt-niche:plain,crypt:plain,den:bound,falls:plain,farmstead:bound,jetty:plain,ledge:bound,loft:gilt,mast:gilt,nave:gilt,netshed:plain,roof:plain,ruin:reliquary,shrine:bound,skerry:bound,tor-east:bound,tor-knoll:bound,tor-rise:bound,tor-river:bound,tor:bound,wreck-top:gilt,wreck:plain', JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
@@ -453,7 +453,7 @@ try {
     return out;
   });
   t.check('the hunters’ lookout: its jump-in stands level 25 m from the ladder with the great jump and the glide; an archer keeps the first stage and an outlaw the ground; the hide’s chest is 18 m up and a fine one, the box on its own stage; and two jumps and two pulls reach the first stage',
-    look.zone === 'deepwood' && look.level && look.far === 25 && look.powers === 'true,true' && /^archer 4\.6,bandit /.test(look.keep) && look.chests === 'gilt 18,plain 7.7' && look.climbed === '4.6 2' && look.errs === 0, JSON.stringify(look));
+    look.zone === 'deepwood' && look.level && look.far === 25 && look.powers === 'true,true' && /^archer 4\.6,bandit /.test(look.keep) && /^(gilt|reliquary) 18,\w+ 7\.7$/.test(look.chests) && look.climbed === '4.6 2' && look.errs === 0, JSON.stringify(look));
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */
@@ -469,6 +469,24 @@ try {
   t.check('the pool under the Deepwood’s fall, 45 m up: its beach is dry, its middle is swum at 2.6 m/s, a thirty-metre fall into its deep end costs nothing, and the fall is heard there and not on the road',
     pool.zone === 'deepwood' && pool.dry && pool.level === 45 && pool.afloat && pool.y === 43.75 && pool.pace === 2.6 && pool.lie === 60 && pool.hurt === 0 && pool.heard === '1:0.5 0:0' && pool.errs === 0, JSON.stringify(pool));
 
+  /* a lock on a chest (2.3; Session 3398): the jump hangs one on the loft's chest. It is offered as his word, the page
+     opens with the picks in the pack, a pick snapped there is gone from the pack and the chest stays shut, put down it
+     is still locked; laid at its angle it opens, spends nothing, the chest gives up what it holds and the lock is
+     remembered open. With no pick the page comes and nothing turns */
+  const locked = await page.evaluate(async () => {
+    const P = G.Panels, St = await import('/src/game/state.js'), Pl = await import('/src/game/play.js'), dt = 1 / 60, was = G.noDraw, out = {}; G.noDraw = true;
+    G.jump('locked'); G.run(90, dt); const c = G.chests.find((x) => x.def.id === 'ruin'), errs = G.errs.length;
+    out.label = G.prompt && G.prompt.label; out.tier = Pl.lockOf(c.def); out.had = St.count('lockpick');
+    const lay = (to) => { const st = P.lock; let n = 0; while (Math.abs(st.a - to) > 0.7 && n++ < 400) { const d = to > st.a ? 'right' : 'left'; G.hold(d, true); G.run(1, dt); G.hold(d, false); } };
+    const go = async (off, secs) => { G.run(90, dt); G.tap('interact'); G.run(3, dt); if (P.current !== 'lock') return 'no page'; const st = P.lock, n = st.picks; lay(st.s > 0 ? st.s - off : st.s + off); G.hold('interact', true); G.run(Math.round(secs * 60), dt); G.hold('interact', false); if (P.current === 'lock' && !st.open) P.close(); G.run(50, dt); await 0; return [n, St.count('lockpick'), c.open, !!St.S.w.flags['picked:chest:ruin'], P.current, G.paused].join(); };
+    out.forced = await go(50, 1.6); out.still = G.prompt && G.prompt.label;
+    St.take('lockpick', St.count('lockpick')); out.none = await go(0, 1); St.give('lockpick', 2, true);
+    out.opened = await go(0, 1); G.run(120, dt); G.Drops.gather(); out.got = St.count('strongbox'); out.after = Pl.lockOf(c.def) + ':' + (G.prompt ? G.prompt.label : '');
+    out.sold = (await import('/src/game/quests.js')).SHOPS.barnaby.includes('lockpick'); out.errs = G.errs.length - errs; G.noDraw = was; return out;
+  });
+  t.check('a locked chest: it is offered as “Pick the lock”, a pick snapped on its page is gone from the pack and the chest stays shut, with no pick nothing turns, and at its angle it opens for nothing, gives up what it holds and stays open',
+    locked.label === 'Pick the lock' && locked.tier === 2 && locked.had === 5 && locked.forced === '5,4,false,false,,false' && locked.still === 'Pick the lock'
+    && locked.none === '0,0,false,false,,false' && locked.opened === '2,2,true,true,,false' && locked.got === 1 && locked.after === '0:' && locked.sold && locked.errs === 0, JSON.stringify(locked));
   /* the cave behind that fall (Session 3387): a pocket under the land (a pit with a `top`), so the rules it leans on are
      checked from both sides: one in the pool swims in through the mouth and walks to the chest, and is held by the
      cave's walls and roof; one on the shelf thirty metres over it stands on the land as before */
@@ -483,10 +501,52 @@ try {
     out.held = top < 48 && Math.abs(p.pos.y - out.floor) < 0.05 && p.pos.x > 242 && p.pos.x < 247 && p.pos.z > -35.6 && p.pos.z < -31.5;
     G.go(248, -33, 0); G.run(10, dt); const shelf = p.pos.y; for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { p.yaw = G.cam.yaw = yaw; G.hold('forward', true); G.run(25, dt); G.hold('forward', false); }
     out.shelf = Math.abs(shelf - 75) < 0.3 && Math.abs(p.pos.y - 75) < 0.5;
+    /* and walked off the shelf's edge, thirty metres into the pool, which is deep enough there to break the fall */
+    G.go(253, -31, Math.PI); G.run(10, dt); p.hp = p.hpMax; p.yaw = G.cam.yaw = Math.PI; G.hold('forward', true); let air = 0; for (let k = 0; k < 900 && !(air > 20 && p.grounded); k++) { G.run(1, dt); if (!p.grounded) air++; } G.hold('forward', false); G.run(10, dt);
+    out.dive = [air > 60, Math.round(p.hpMax - p.hp), +p.pos.y.toFixed(2), !p.dead].join();
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, and the shelf over it is stood on as before',
-    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind === 'gilt' && cave.held && cave.shelf && cave.errs === 0, JSON.stringify(cave));
+  t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, the shelf over it is stood on as before, and a walk off the shelf’s edge is a fall into deep water that costs nothing',
+    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind !== 'plain' && cave.held && cave.shelf && cave.dive === 'true,0,43.75,true' && cave.errs === 0, JSON.stringify(cave));
+
+  /* Droichead's bridge and the climb to the shelf behind the fall (Session 3393; world/droichead.js, world/climb.js),
+     by the game's own inputs: the bridge walked dry from bank to bank over its hump and waded under; the climb's first
+     two pulls, its gap cleared at a sprint and missed at a run, and its last ledges walked onto the shelf */
+  const d93 = await page.evaluate(async () => {
+    const p = G.player, dt = 1 / 60, was = G.noDraw; G.noDraw = true; const out = {};
+    const face = (tx, tz) => { p.yaw = G.cam.yaw = Math.atan2(-(tx - p.pos.x), -(tz - p.pos.z)); };
+    const to = (tx, tz, max = 600, tol = 0.3) => { G.hold('forward', true); for (let i = 0; i < max && Math.hypot(tx - p.pos.x, tz - p.pos.z) > tol; i++) { face(tx, tz); G.run(1, dt); } G.hold('forward', false); G.run(6, dt); };
+    const { bridgeAt } = await import('/src/world/droichead.js');
+    G.jump('droichead'); G.run(30, dt); const b = bridgeAt(), mid = b.at(0, 0), far = b.at(b.hl + 5, 0), arch = b.at(b.mid, 0);
+    out.stand = G.zone + ':' + (p.grounded && !p.steep);
+    to(mid[0], mid[1]); out.deck = +(p.pos.y - b.level).toFixed(1); to(far[0], far[1]); out.over = Math.hypot(far[0] - p.pos.x, far[1] - p.pos.z) < 0.6 && p.wet === 0 && p.hp === p.hpMax;
+    G.go(arch[0], arch[1], 0); G.run(30, dt); out.under = p.grounded && p.pos.y < b.level - 0.5; G.tap('jump'); let top = 0; for (let k = 0; k < 60; k++) { G.run(1, dt); top = Math.max(top, p.pos.y); } out.roofed = top < b.top(b.mid) - 1;
+    G.jump('shelf-climb'); G.run(30, dt); out.foot = G.zone + ':' + (p.grounded && !p.steep && p.wet < 0.05) + ':' + (!G.S.c.leap && !G.S.c.glide && !G.S.c.swift);
+    const Z = G.Zones.deepwood, i0 = Z.floors.findIndex((f) => Math.abs(f.y - 46.4) < 0.01 && Math.abs(f.x - 261.3) < 1), F = (i) => Z.floors[i0 + i];
+    const ends = (f) => { const c = [f.x + (250 - f.x) * 0.01, f.z + (-18 - f.z) * 0.01]; return [[c[0] - f.c * f.hx, c[1] + f.s * f.hx], [c[0] + f.c * f.hx, c[1] - f.s * f.hx]]; }, d2 = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]), mix = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k];
+    let pulls = 0; G.on('mantled', () => pulls++);
+    // onto the first ledge from before it, then the pull onto the second
+    { const a = F(0), front = [a.x + (250 - a.x) * 0.09, a.z + (-18 - a.z) * 0.09]; to(front[0], front[1], 600, 0.15); G.hold('forward', true); face(a.x, a.z); G.run(3, dt); G.tap('jump'); for (let k = 0; k < 90 && !(p.grounded && Math.abs(p.pos.y - a.y) < 0.05); k++) { face(a.x, a.z); G.run(1, dt); } G.hold('forward', false); G.run(8, dt);
+      const bb = F(1), ea = ends(a).sort((u, v) => d2(u, [bb.x, bb.z]) - d2(v, [bb.x, bb.z]))[0], st = mix(ea, [a.x, a.z], 0.42 / a.hx); to(st[0], st[1], 300, 0.12);
+      G.hold('forward', true); face(bb.x, bb.z); G.run(2, dt); G.tap('jump'); for (let k = 0; k < 150 && !(p.grounded && p.mode === 'move' && Math.abs(p.pos.y - bb.y) < 0.05); k++) { face(bb.x, bb.z); G.run(1, dt); } G.hold('forward', false); G.run(8, dt);
+      out.low = +(p.pos.y - 45).toFixed(1) + ':' + pulls; }
+    // the gap: from the far end of the run, at a sprint and then at a run
+    { const a = F(14), bb = F(15); let [o, e] = ends(a); if (d2(o, [bb.x, bb.z]) < d2(e, [bb.x, bb.z])) [o, e] = [e, o]; let [n, f] = ends(bb); if (d2(f, e) < d2(n, e)) [n, f] = [f, n];
+      out.gap = +d2(e, n).toFixed(1);
+      const leap = (sprint) => { const s = mix(o, e, 0.08), aim = mix(n, f, 0.4); p.pos.set(s[0], a.y, s[1]); p.vel.set(0, 0, 0); p.grounded = true; p.mode = 'move'; p.stam = p.stamMax; face(aim[0], aim[1]); G.run(10, dt);
+        G.hold('forward', true); if (sprint) G.hold('sprint', true); for (let k = 0; k < 200 && p.grounded && ((e[0] - p.pos.x) * (e[0] - o[0]) + (e[1] - p.pos.z) * (e[1] - o[1])) / d2(o, e) > 0.3; k++) { face(aim[0], aim[1]); G.run(1, dt); }
+        G.tap('jump'); for (let k = 0; k < 200 && !(p.grounded && p.mode === 'move' && k > 5); k++) { face(aim[0], aim[1]); G.run(1, dt); } G.hold('forward', false); G.hold('sprint', false); G.run(8, dt);
+        return Math.abs(p.pos.y - bb.y) < 0.05 ? 'over' : p.pos.y < a.y - 2 && p.hp === p.hpMax ? 'caught below' : 'hurt'; };
+      out.sprint = leap(true); out.run = leap(false); }
+    // from the corner ledge along the back wall, over the doorstep and onto the shelf, to its chest
+    { const c = F(22); p.pos.set(c.x, c.y, c.z); p.vel.set(0, 0, 0); p.grounded = true; p.mode = 'move'; G.run(10, dt);
+      for (const i of [23, 24, 25]) to(F(i).x, F(i).z + 0.12, 300, 0.2); to(253.6, -28.9, 300); out.step = +(p.pos.y - 75).toFixed(2); to(253.4, -31.5, 300); to(247.6, -32.2, 400, 0.4); G.run(80, dt);
+      out.shelf = (Math.abs(p.pos.y - 75) < 0.3) + ':' + !!(G.prompt && G.prompt.type === 'chest' && G.prompt.c.def.id === 'dw-falls'); }
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('Droichead’s bridge is walked over dry, five metres over An Dearg at its middle, and waded under with its arch for a roof; the climb’s foot is level and dry with no power on, its first two ledges are taken by their edges, its gap is cleared at a sprint and a run at it lands unhurt on the pass below, and its last ledges are walked along the back wall onto the shelf and its chest',
+    d93.stand === 'deepwood:true' && d93.deck > 4.6 && d93.deck < 5.4 && d93.over && d93.under && d93.roofed && d93.foot === 'deepwood:true:true' && d93.low === '3.4:2' && d93.gap > 4.5 && d93.gap < 4.9
+    && d93.sprint === 'over' && d93.run === 'caught below' && d93.step === 0.25 && d93.shelf === 'true:true' && d93.errs === 0, JSON.stringify(d93));
 
   /* the broad water (Session 3386; world/mere.js): An Dearg ninety metres across, swum; a stack in it that nothing swims
      up, a chest on its crown; a shelf on the far bank with the outlaws' camp and their chest */
@@ -503,6 +563,31 @@ try {
   });
   t.check('the broad water: its jump-in stands dry on the near shore with the three powers; it is over a swimmer’s depth for sixty metres and more of its width; nothing swims up the stack; its crown is level ground seven metres up with a chest on it, and three outlaws and their chest are on the far bank’s shelf',
     mere.zone === 'deepwood' && mere.dry && mere.powers === 'true,true,true' && mere.wide >= 60 && mere.afloat && mere.foot && mere.crown && mere.chests === '7,3' && mere.camp === 3 && mere.errs === 0, JSON.stringify(mere));
+
+  /* what a chest holds, by rule (Session 3396; backlog 1.14, "loot by tier in a chest"): one whose place wrote no fill
+     is filled from its tier and how hard it is to reach, off a stream of its own id. Asked with both regions' chests
+     made (the broad water's check, above, loaded the Deepwood) */
+  const fills = await page.evaluate(async () => {
+    const { LOOT, gradeOf } = await import('/src/game/loot.js'), { ITEMS } = await import('/src/game/state.js'), out = {};
+    const by = (id) => G.chests.find((c) => c.def.id === id).def, worth = (d) => (d.gold || 0) + (d.loot || []).reduce((v, q) => v + ITEMS[q[0]].value * q[1], 0), said = (d) => d.gold + ' ' + d.loot.map((q) => q.join('')).sort().join();
+    const ruled = G.chests.map((c) => c.def).filter((d) => d.reach !== undefined);
+    out.n = ruled.length; out.zones = [...new Set(G.chests.map((c) => c.zone))].sort().join();
+    out.purse = ruled.filter((d) => { const g = gradeOf(d.tier, d.reach), k = d.small ? LOOT.box : 1; return !(d.gold >= Math.floor((LOOT.lo[0] + LOOT.lo[1] * g) * k) && d.gold <= Math.ceil((LOOT.hi[0] + LOOT.hi[1] * g) * k) && d.loot.length && d.loot.every((q) => ITEMS[q[0]])); }).map((d) => d.id).join();
+    out.same = ruled.length - new Set(ruled.map(said)).size;
+    out.road = ruled.filter((d) => d.reach === 0 && d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type))).length;
+    const geared = (d) => d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type)); out.climbs = ruled.filter((d) => d.reach >= 2 && !geared(d)).length;
+    out.ends = [by('crypt').tier, by('crypt').reach, by('crypt').kind, worth(by('crypt')) < 60, by('dw-mere-rock').tier, by('dw-mere-rock').reach, by('dw-mere-rock').kind !== 'plain', worth(by('dw-mere-rock')) > 3 * worth(by('crypt')), worth(by('dw-cave')) > worth(by('dw-road')), worth(by('tor')) > worth(by('crypt'))].join();
+    out.hand = [said(by('crypt-gifts')), said(by('crypt-box')), said(by('crypt-niche')), said(by('ruin'))].join(' | ');
+    /* the two jump-ins stand at the rule's two ends, each before its chest; and one opened is opened for good: a
+       second asking of the rule gives what the first did, and an opened chest is offered to nobody */
+    const before = (id) => { G.jump(id); G.run(90, 1 / 30); return G.prompt && G.prompt.type === 'chest' ? G.prompt.c.def.id : '-'; };
+    out.jumps = [before('loot-tiers'), before('loot-tiers-top')].join(); const was = said(by('dw-mere-rock'));
+    G.tap('interact'); G.run(40, 1 / 30); out.thrown = G.S.w.drops.length > 2 && !!G.S.w.taken['chest:dw-mere-rock']; G.player.pos.x += 0.01; G.run(90, 1 / 30); out.again = !G.prompt && said(by('dw-mere-rock')) === was; out.errs = G.errs.length;
+    return out;
+  });
+  t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, no two hold the same, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
+    fills.n >= 25 && fills.climbs === 0 && fills.zones === 'crypt,deepwood,gate,vale' && fills.purse === '' && fills.same === 0 && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
+    && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 draught1 | 34 strongbox1' && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
 
   /* rising air (Session 3360; his answer of 8 Dec: a glide never climbs on its own, and lift comes from the world): one
      who glides into the column and turns at its middle is carried up, a glide beside it sinks, and one who only jumps

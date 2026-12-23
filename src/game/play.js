@@ -21,6 +21,7 @@ import { Tutor } from './tutor.js';
 import { Drops, TIER } from './drops.js';
 import { liftHeard } from './lifts.js';
 import { KINDS, buildChest } from '../world/chests.js';
+import { fillChest } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
@@ -61,14 +62,15 @@ export const chestKind = (d) => KINDS[Math.max(0, d.gold >= PURSE.rich ? 2 : d.g
 /* the wind at a region's edge: how hard it blows where the player stands, and the line it is given (a draft: his to word) */
 const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.'; let edge = 0, edgeSaid = false;
 function addChest(d) {
-  d.tier = tierAt(d.zone, d.x, d.z); const y = Zones[d.zone].groundAt(d.x, d.z, 1e9) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `up`: it stands on something; `small`: a box, not a chest */
+  d.tier = tierAt(d.zone, d.x, d.z); if (!d.loot && !d.gold) Object.assign(d, fillChest(d));   /* one its place wrote no fill for is filled by the rule, from its tier and its `reach` (game/loot.js; Session 3396) */
+  const y = Zones[d.zone].groundAt(d.x, d.z, 1e9) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `up`: it stands on something; `small`: a box, not a chest */
   /* which of the four chests it is (world/chests.js): by the best of what it holds, or as its place says (`kind`) */
   d.kind = d.kind || chestKind(d); const [body, lid] = buildChest(d.kind); g.add(body, lid);
   G.scene.add(g); Zones[d.zone].box(d.x, d.z, 0.55 * sc, 0.36 * sc, d.yaw, y - 1, y + 0.6 * sc);
   chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
 }
 function buildProps() {
-  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, loot: [['leather_jerkin', 1], ['draught', 1]], gold: 40 }];
+  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, reach: 1 }];
   for (const d of defs) addChest(d);
   G.chests = chests;                                    // for the console and a check
   /* and what a region that is loaded later has (world/regions.js, `raise`): its chests stand on its own land, so they
@@ -91,6 +93,28 @@ function syncProps() {
   Drops.sync();
 }
 
+/* Locks (backlog 2.3; Session 3398). A chest may be locked, at one of the lock's four tiers (ui/lock.js): its row's
+   `lock`, or its id in `LOCKS`, which is where a lock is hung on a chest another file builds. It is offered as "Pick
+   the lock" (his word, 16 Dec 2026) and opened on the lock's own page with the Lockpicks in the pack, each one that
+   snaps there gone from it; with none the page shows none and the lock does not turn. A lock once opened stays open:
+   the world's flag `picked:chest:<id>`. Nothing in an ordinary game is locked until he has said which chests are (his
+   card of 16 Dec left that to candidates put to him): the jump `locked` hangs one on the loft's chest for itself */
+export const LOCKS = {};
+export const lockOf = (d) => (S.w.flags['picked:chest:' + d.id] ? 0 : d.lock || LOCKS[d.id] || 0);
+function pickLock(c) {
+  if (!G.Panels) return;
+  const id = 'chest:' + c.def.id;
+  G.Panels.open('lock', { id, tier: lockOf(c.def), picks: count('lockpick'), snap() { take('lockpick'); },
+    done(opened) { if (opened) { setFlag('picked:' + id); openChest(c); } else G.emit('save'); } });
+}
+function openChest(c) {
+  const p = G.player; c.open = true; S.w.taken['chest:' + c.def.id] = true; say('chest', p.pos);
+  /* and its own light comes out of it as the lid lifts */
+  G.fx.burst(_a.set(c.def.x, c.group.position.y + 0.4 * (c.def.small ? 0.66 : 1), c.def.z), TIER[KINDS.indexOf(c.def.kind)].c, 14 + 8 * KINDS.indexOf(c.def.kind), 2.2, 0.06);
+  /* what it holds is thrown out before it as the lid comes up, and lies there to be walked to (game/drops.js) */
+  const sc = c.def.small ? 0.66 : 1, y = c.group.position.y;
+  Drops.spill('chest:' + c.def.id, c.def.x, y, c.def.z, c.zone, { loot: c.def.loot, gold: c.def.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
+}
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
 function scan() {
   const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || p.mode !== 'move' || !p.grounded || busy || G.opening) return null;
@@ -100,20 +124,14 @@ function scan() {
   for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter')) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
      alone, so one on the roof of the outlaws' store was offered the chest on the loft overhead */
-  for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: c.def.small ? 'Open the box' : 'Open the chest' });
+  for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: lockOf(c.def) ? 'Pick the lock' : c.def.small ? 'Open the box' : 'Open the chest' });
   if (G.zone === 'vale') for (const h of herbs) if (!h.taken) test(h.def.x, h.def.z, 1.8, { type: 'herb', h, label: 'Gather moonwort' });
   return best;
 }
 function use(it) {
   const p = G.player;
   if (it.type === 'talk') startTalk(it.npc.talkId, it.npc);
-  else if (it.type === 'chest') {
-    const c = it.c; c.open = true; S.w.taken['chest:' + c.def.id] = true; say('chest', p.pos);
-    /* and its own light comes out of it as the lid lifts */
-    G.fx.burst(_a.set(c.def.x, c.group.position.y + 0.4 * (c.def.small ? 0.66 : 1), c.def.z), TIER[KINDS.indexOf(c.def.kind)].c, 14 + 8 * KINDS.indexOf(c.def.kind), 2.2, 0.06);
-    /* what it holds is thrown out before it as the lid comes up, and lies there to be walked to (game/drops.js) */
-    const sc = c.def.small ? 0.66 : 1, y = c.group.position.y;
-    Drops.spill('chest:' + c.def.id, c.def.x, y, c.def.z, c.zone, { loot: c.def.loot, gold: c.def.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
+  else if (it.type === 'chest') { if (lockOf(it.c.def)) pickLock(it.c); else openChest(it.c);
   } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give('moonwort'); }
   else {
     const s = it.s;
