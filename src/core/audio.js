@@ -462,7 +462,7 @@ def('boar_squeal', 0.7, 0.18, (v, t, p) => {
   tone(v, t + 0.19, { type: 'sawtooth', f: 1320 * p, to: 880 * p, dur: 0.42, a: 0.01, vol: 0.5, dest: am });
   hiss(v, t, { f: 2400 * j(), q: 1.2, dur: 0.56, a: 0.03, hump: 1, vol: 0.35, dest: am });
 });
-/* the quilled stalker (actors/stalker.js; Session 3398): its quills rattling as they stand up, which is the leap's tell
+/* the quilled stalker (actors/stalker.js; Session 3402): its quills rattling as they stand up, which is the leap's tell
    heard; a hiss through the teeth, its threat and its feint; and a short shriek as it leaves the ground */
 def('stalker_rattle', 0.75, 0.12, (v, t, p) => {
   for (let i = 0; i < 16; i++) hiss(v, t + i * 0.04 + Math.random() * 0.014, { ft: 'highpass', f: (3000 + i * 150) * p * j(), q: 0.8, dur: 0.02, a: 0.002, vol: 0.2 + i * 0.022 });

@@ -1,5 +1,5 @@
 /* global THREE */
-// The quilled stalker (Session 3398; Michael, 23 Dec 2026: "More unique enemies, akin in difficulty and challenge to the
+// The quilled stalker (Session 3402; Michael, 23 Dec 2026: "More unique enemies, akin in difficulty and challenge to the
 // Warden ... interesting attack patterns and challenging combat, with varying degrees of difficulty and enemy health /
 // toughness"). The lightest of that night's five: an elite, a quarter of the keeper's health, that is seldom where you
 // swing. After OG-040's long-legged quilled runner of the Gatelands (the name written in that picture is its
@@ -386,5 +386,5 @@ export function stalkerHurt(f, from, def) {
 /* the quilled stalker's row (actors/foes.js, KINDS). More to cut through than the Old Wolf and less than the bear; its
    footing breaks under a held blow and two quick ones landed while it cannot spring away, and it is down for less
    time than most (`staggerDur`). It leaves nothing yet:
-   what it carries is his to say. `mind` and `acting` are its own (above) */
-export const STALKER = { hp: 130, power: 14, posture: 45, staggerDur: 1.5, radius: 0.6, height: 1.65, nose: 1.12, mass: 1.3, scale: 1.2, walk: 1.4, run: 7.8, fight: 5.2, turn: 9, sight: 30, leash: 70, keep: RING, gap: [0.5, 0.9], moves: [RAKE1, LASH, POUNCE], gold: [0, 0], loot: [], idle: 'stand', voice: 'stalker_hiss', cry: 'wolf_yelp', dies: 'stalker_shriek', name: 'Thorn Stalker', mind: stalkerMind, acting: stalkerActing, hurt: stalkerHurt };
+   what it carries is his to say. `fights`, `acting` and `hurt` are its own (above); `mind` is another kind's word (actors/duelist.js) */
+export const STALKER = { hp: 130, power: 14, posture: 45, staggerDur: 1.5, radius: 0.6, height: 1.65, nose: 1.12, mass: 1.3, scale: 1.2, walk: 1.4, run: 7.8, fight: 5.2, turn: 9, sight: 30, leash: 70, keep: RING, gap: [0.5, 0.9], moves: [RAKE1, LASH, POUNCE], gold: [0, 0], loot: [], idle: 'stand', voice: 'stalker_hiss', cry: 'wolf_yelp', dies: 'stalker_shriek', name: 'Thorn Stalker', fights: stalkerMind, acting: stalkerActing, hurt: stalkerHurt };
