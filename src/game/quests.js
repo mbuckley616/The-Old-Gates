@@ -184,14 +184,19 @@ export const Talk = {
   play(t, npc) { this.id = t.id || 'draft'; this.t = t; this.npc = npc || null; this.go(t.root()); G.emit('talkOpen', this); },
   go(nid) {
     const n = this.t.nodes[nid]; if (!n) return this.close();
-    if (n[2]) n[2]();
+    /* what is told and not said (a node's fourth part): what somebody does, or what you see. The panel draws it in
+       italics over the words, and nobody speaks it. What the node does as it is come to may answer with a number: the
+       seconds the telling is given before the words and the answers follow, while what it tells is shown in the
+       world (`until`, on the game's clock; whoever shows it may move that). Session 3445; Michael, 23 Dec 2026:
+       "it should be in the chat body, italicized, so it is clearly exposition" */
+    const w = n[2] ? n[2]() : 0;
     const opts = (n[1] && n[1].length ? n[1] : [bye]).filter((o) => !o[2] || o[2]());
-    this.view = { name: this.npc ? this.npc.name : this.t.name || '', title: this.npc ? this.npc.title : this.t.title || '', text: typeof n[0] === 'function' ? n[0]() : n[0], options: opts.map((o) => o[0]) };
+    this.view = { name: this.npc ? this.npc.name : this.t.name || '', title: this.npc ? this.npc.title : this.t.title || '', text: typeof n[0] === 'function' ? n[0]() : n[0], tell: (typeof n[3] === 'function' ? n[3]() : n[3]) || '', until: typeof w === 'number' && w > 0 ? G.t + w : 0, options: opts.map((o) => o[0]) };
     this.opts = opts; this.auto = !(n[1] && n[1].length);
     G.emit('talk', this.view);
   },
   pick(i) {
-    const o = this.id && this.opts[i]; if (!o) return; say('ui_tick');
+    const o = this.id && this.opts[i]; if (!o || (this.view && this.view.until > G.t)) return; say('ui_tick');
     if (o[3]) o[3]();
     const nx = typeof o[1] === 'function' ? o[1]() : o[1];
     if (nx) this.go(nx); else this.close();

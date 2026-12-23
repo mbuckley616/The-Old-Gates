@@ -12,6 +12,7 @@ const OTHERS = [
   ['village', 'The village', 'In Ashenmoor. Livelier in the evening, slower late at night.'],
   ['gate', 'Inside the gate', 'In the dungeon’s halls when nothing is fighting you.'],
   ['glass', 'The glass (piano)', 'The opening, before a new game: Satie’s Gymnopédie No. 2.'],
+  ['list', 'Varek (piano)', 'A draft: when Varek sits down with you. The opening’s piano, in a passage of his own.'],
   ['combat', 'Old battle music', 'What every fight had until now. Still in Settings: Battle music, Old.'],
   ['boss', 'Old boss music', 'What the dungeon boss had until now.'],
 ];

@@ -55,7 +55,7 @@ try {
     for (const id of G.jumps) {
       const j = JUMPS[id], ok = G.jump(id); G.run(45, 1 / 30); const p = G.player;
       out.push({ id, ok, started: G.started, dead: p.dead, zone: G.zone === (j.zone || 'vale'), near: Math.hypot(p.pos.x - j.at[0], p.pos.z - j.at[1]) < 4,
-        hour: j.zone ? true : Math.abs(G.sky.hour - j.hour) < 0.2, grounded: p.grounded });
+        hour: j.zone ? true : Math.abs(G.sky.hour - j.hour) < 0.2, grounded: p.grounded || !!p.down /* a jump-in may begin in something's hold (spider-web; Session 3449) */ });
     }
     return out;
   });
@@ -120,7 +120,7 @@ try {
     const before = St.count(TROPHY.bear); G.run(90, 1 / 30); G.Drops.gather(); const got = St.count(TROPHY.bear) - before;
     G.noDraw = was; return { rows, made: true, n: ids.length, kinds: new Set(ids).size, lay: lay.join(), got, left: G.S.w.drops.filter((d) => d.id === TROPHY.bear).length, errs: G.errs.length };
   });
-  t.check('each of the nine unique creatures has a thing of its own to leave, and a bear leaves its pelt every time', own.rows && own.made && own.n === 9 && own.kinds === 9 && own.lay === '1,2' && own.got === 2 && !own.left && !own.errs, JSON.stringify(own));
+  t.check('each unique creature (nine of them, and whatever has come since) has a thing of its own to leave, and a bear leaves its pelt every time', own.rows && own.made && own.n >= 9 && own.kinds === own.n && own.lay === '1,2' && own.got === 2 && !own.left && !own.errs, JSON.stringify(own));
 
   /* the fire elemental (actors/ember.js; Session 3412): made on its jump-in and nowhere else; before one who only stands
      it lays fire on its floor and the fire burns; and when the fight is left none of that fire is anywhere, nor in the save */
@@ -500,6 +500,8 @@ try {
         for (let step = 0; step < 40; step++) {
           const n = t.nodes[nid], text = n[0](), opts = n[1].filter((o) => o[2]());
           seen.add(nid + ':' + d.nodes[nid].say.findIndex((s) => D.filled(s.text, M) === text)); for (const o of opts) seen.add(nid + '>' + o[0]);
+          /* what a node tells (Session 3445): told in the panel's italics, and never offered as a choice */
+          const tell = n[3] ? n[3]() : ''; if (tell) (d.nodes[nid].tell || []).forEach((s, i) => { if (D.filled(s.text, M) === tell) seen.add(nid + '~' + i); });
           if (step >= path.length) return opts.length;
           const o = opts[path[step]]; o[3](); nid = o[1]; if (!nid) return 0;
         }
@@ -508,23 +510,32 @@ try {
       for (const want of ['breakfast', 'home', 'debt', 'who', '']) for (const deaths of [0, 1, 7]) for (const gates of [true, false]) {
         const todo = [[]]; while (todo.length) { const path = todo.pop(), k = go({ want, deaths, gates }, path); out.paths++; for (let i = 0; i < k; i++) todo.push([...path, i]); }
       }
-      for (const nid in d.nodes) { d.nodes[nid].say.forEach((s, i) => { if (!seen.has(nid + ':' + i)) out.missed.push(id + ' ' + nid + ' says ' + i); }); for (const o of d.nodes[nid].opts) if (!seen.has(nid + '>' + o.label)) out.missed.push(id + ' ' + nid + ' > ' + o.label.slice(0, 30)); }
+      for (const nid in d.nodes) { d.nodes[nid].say.forEach((s, i) => { if (!seen.has(nid + ':' + i)) out.missed.push(id + ' ' + nid + ' says ' + i); }); for (const o of d.nodes[nid].opts) { if (!seen.has(nid + '>' + o.label)) out.missed.push(id + ' ' + nid + ' > ' + o.label.slice(0, 30)); if (/^\((?:He|She|They|Your companion)\b/.test(o.label)) out.missed.push(id + ' ' + nid + ' offers a telling as a choice'); }
+        (d.nodes[nid].tell || []).forEach((s, i) => { if (!seen.has(nid + '~' + i)) out.missed.push(id + ' ' + nid + ' tells ' + i); });
+        /* and whatever a node tells of him is played by the scene (feast.js, `SHOWS`), but for the two that open on the table before he has come */
+        if ((d.nodes[nid].tell || []).length && nid !== 'arrive' && nid !== 'down' && !(G.Feast.SHOWS[id] || {})[nid]) out.missed.push(id + ' ' + nid + ' is told and not shown'); }
     }
     out.unknown = D.unknown.join('; ');
     G.jump('bridge'); G.run(10, 1 / 30); const floors = G.Zones.vale.floors.length, e0 = G.errs.length, Fe = G.Feast, p = G.player, v = () => Fe.stage.varek;
     const sit = async (id) => { G.jump(id); await Fe.ready; G.run(110, 1 / 30); };
-    const through = (pick = () => 0) => { for (let i = 0; i < 30 && Talk.view; i++) { Talk.pick(pick()); G.run(30, 1 / 30); } G.run(330, 1 / 30); };
+    /* (a choice is taken when what the node shows has been seen: the talk holds its words and its answers until then) */
+    const through = (pick = () => 0) => { for (let i = 0; i < 400 && Talk.view; i++) { if (Talk.view.until > G.t) G.run(15, 1 / 30); else { Talk.pick(pick()); G.run(10, 1 / 30); } } G.run(330, 1 / 30); };
     await sit('varek-a');
     out.open = [Fe.state.at, Talk.view && Talk.view.name, Talk.view && Talk.view.options.length, v().at, p.pose !== null, G.control].join();
-    Talk.pick(0); G.run(20, 1 / 30); out.down = [Fe.state.at, v().at, v().rig.root.visible, v().st.y > Fe.stage.top + 3, G.hud.talk.classList.contains('on')].join();
-    G.run(520, 1 / 30); out.sat = [Fe.state.at, v().at, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z).toFixed(1), Talk.view.name, G.hud.talk.classList.contains('on'), /^Good morning, Wanderer\./.test(Talk.view.text)].join();
-    through(); out.over = [Fe.state.at, v().at, Fe.state.M.got, Fe.state.M.page, document.querySelector('.feast').classList.contains('panel'), G.mouseFree].join();
+    Talk.pick(0); G.run(20, 1 / 30); G.hud.update(0.03); out.down = [Fe.state.at, v().at, v().rig.root.visible, v().st.y > Fe.stage.top + 3, G.hud.talk.classList.contains('held'), /steps off the edge/.test(Talk.view.tell), Talk.view.until > G.t, G.music].join();
+    G.run(520, 1 / 30); out.sat = [Fe.state.at, v().at, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z).toFixed(1), Talk.view.name, G.hud.talk.classList.contains('on'), /^Good morning, Wanderer\./.test(Talk.view.text), Fe.state.hush > 0.95, G.post.hush.k > 0.95].join();
+    through(); out.over = [Fe.state.at, v().at, Fe.state.M.got, Fe.state.M.page, document.querySelector('.feast').classList.contains('panel'), G.mouseFree, Fe.state.seen.join(' '), Fe.state.hush < 0.05, G.music || ''].join();
     Fe.read(Fe.state.M.deaths); out.first = Fe.state.page.text; Fe.shut();
     Fe.wake(); G.run(90, 1 / 30); Fe.read(Fe.state.M.deaths); out.woke = [Fe.state.at, G.control, Math.hypot(p.pos.x - 15.6, p.pos.z - 550.6) < 3, Fe.stage.sheet.visible, v().rig.root.visible, Fe.state.page.text].join(); Fe.shut();
     Fe.wake(); G.run(90, 1 / 30); Fe.read(Fe.state.M.deaths); out.again = Fe.state.page.text; Fe.shut();
     Fe.back(); G.run(60, 1 / 30); out.back = [Fe.state.at, Math.hypot(p.pos.x - Fe.FEAST.x, p.pos.z - Fe.FEAST.z) < 2, Fe.state.M.deaths].join();
     await sit('varek-b'); Talk.pick(0); G.run(540, 1 / 30); through();
+    out.shown = Fe.state.seen.join(' ');
     Fe.wake(); G.run(90, 1 / 30); out.watched = [Fe.state.M.watch, v().at, v().rig.root.visible, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z) < 13, Fe.stage.sheet.visible].join();
+    /* he watches, strikes your name out, shuts the book and is gone, and the world comes back; and at once if you go at him */
+    { const hp = p.hp; let n = 0; G.run(30, 1 / 30); const watching = [Fe.state.phase, Fe.state.hush > 0.95].join(); while (v().at !== 'gone' && n++ < 600) G.run(1, 1 / 30); const took = n / 30; G.run(120, 1 / 30);
+      Fe.wake(); G.run(70, 1 / 30); G.go(v().st.x + 3, v().st.z); n = 0; while (v().at !== 'gone' && n++ < 600) G.run(1, 1 / 30);
+      out.struck = [watching, took > 2 && took < 7, v().rig.root.visible, n / 30 < 1.6, p.hp === hp].join(); G.run(120, 1 / 30); out.struck += ',' + (Fe.state.hush < 0.05); }
     Fe.back(); G.run(60, 1 / 30); Fe.begin({ want: '', deaths: 0, gates: false }); G.run(110, 1 / 30); Talk.pick(0); G.run(540, 1 / 30);
     out.late = /^Wanderer\. Don’t get up\.\n\nYou had the hammer/.test(Talk.view.text);
     through(() => Math.max(0, Talk.opts.findIndex((o) => o[1] === 'away')));
@@ -533,9 +544,9 @@ try {
     out.gone = [!!G.feast, Fe.stage.g.visible, G.Zones.vale.floors.length - floors, p.pose || null, G.cinematic, G.mouseFree, G.errs.length - e0].join();
     G.noDraw = was; return out;
   });
-  t.check('Varek at the feast: every line and choice of both drafts can be reached and no condition of theirs is unread; the talk waits while he walks down the air and sits; A’s page counts the deaths where you wake; B’s Varek stands there if you let him and not if you do not; and the stage goes when another jump begins',
-    feast.missed.length === 0 && feast.unknown === '' && feast.open === 'talk,,1,away,true,false' && feast.down === 'arrive,down,true,true,false' && feast.sat === 'talk,sit,1.6,Varek,true,true'
-    && feast.over === 'after,gone,yes,true,true,true' && feast.first === '7. Got breakfast. Came back anyway.' && feast.woke === 'wake,true,true,true,false,8. Got breakfast. Came back anyway.' && feast.again === '9. Got breakfast. Came back anyway.'
+  t.check('Varek at the feast: every line, telling and choice of both drafts can be reached, no telling is a choice and each is played; the world falls away to the two of you while he is there; the talk waits while he walks down the air and sits; A’s page counts the deaths where you wake; B’s Varek stands there if you let him, strikes your name out and goes (at once if you go at him), and not if you do not; and the stage goes when another jump begins',
+    feast.missed.length === 0 && feast.unknown === '' && feast.open === 'talk,,1,away,true,false' && feast.down === 'arrive,down,true,true,true,true,true,list' && feast.sat === 'talk,sit,1.6,Varek,true,true,true,true'
+    && feast.over === 'after,gone,yes,true,true,true,sits sky q count leave goes,true,' && feast.shown === 'sky want list watch then leave goes' && feast.struck === 'watch,true,true,false,true,true,true' && feast.first === '7. Got breakfast. Came back anyway.' && feast.woke === 'wake,true,true,true,false,8. Got breakfast. Came back anyway.' && feast.again === '9. Got breakfast. Came back anyway.'
     && feast.back === 'after,true,9' && feast.watched === 'true,near,true,true,true' && feast.late && feast.away === 'false,false,1,false,false' && feast.gone === 'false,false,0,,false,false,0', JSON.stringify(feast));
 
   /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
@@ -760,7 +771,7 @@ try {
     let jm = 1e9; for (const k in JUMPS) if (JUMPS[k].zone === 'deepwood') { G.jump(k); G.run(2, 1 / 30); jm = Math.min(jm, off(p.pos.x, p.pos.z)); }
     out.jumps = +jm.toFixed(1);
     out.chests = +Math.min(...G.chests.filter((c) => /^dw-/.test(c.def.id)).map((c) => off(c.group.position.x, c.group.position.z))).toFixed(1);
-    out.keepers = +Math.min(...G.foes.filter((f) => f.zone === 'deepwood' && !f.route).map((f) => off(f.pos.x, f.pos.z))).toFixed(1);
+    out.keepers = +Math.min(...G.foes.filter((f) => f.zone === 'deepwood' && !f.route && !f.k.arboreal /* a kind that lives on the trunks (the spider; Session 3449) */).map((f) => off(f.pos.x, f.pos.z))).toFixed(1);
     let lm = 1e9; for (const q of PACKS.deepwood) { const R = q.route; for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length]; for (let u = 0; u <= 1; u += 0.05) lm = Math.min(lm, off(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)); } }
     out.rounds = +lm.toFixed(1);
     out.road = +Math.min(...REGIONS.deepwood.roads.main.map((q) => off(q.x, q.z))).toFixed(1);
@@ -792,6 +803,18 @@ try {
   });
   t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its five chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
     gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 5 /* two lesser boxes more, Session 3444 */ && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
+
+  /* the gods' shrine (Session 3454; actors/gargoyle.js): its steps are walked up with no jump, a plinth is read as a
+     line on the page, and the gargoyle on its gate sleeps through the visit */
+  const gods = await page.evaluate(() => {
+    const p = G.player, dt = 1 / 60, was = G.noDraw; G.noDraw = true; G.jump('gods-shrine'); G.run(40, dt);
+    const f = G.foes.find((x) => x.id === 'gargoyle:0'), out = { from: +(p.pos.y - 21.75).toFixed(1) }; let air = 0;
+    G.cam.yaw = 0; G.hold('forward', true); for (let k = 0; k < 420 && p.pos.z > -138; k++) { G.run(1, dt); if (!p.grounded) air++; } G.hold('forward', false); out.top = +(p.pos.y - 21.75).toFixed(2); out.air = air;
+    out.read = [[-11.8, -1.4, 0.35], [0, -6, 0]].map(([x, z, yaw]) => { G.go(852 + x + Math.sin(yaw) * 2.1, -148 + z + Math.cos(yaw) * 2.1); p.pos.y = 21.75; G.run(80, dt); const l = G.prompt && (G.prompt.label || G.prompt); G.tap('interact'); G.run(6, dt); const n = [...document.querySelectorAll('.note')].pop(); return l + ': ' + (n && n.textContent); }).join(' | ');
+    out.asleep = f && f.gg.state; G.noDraw = was; return out;
+  });
+  t.check('the gods’ shrine: from the foot of its steps the top is walked to with no jump, the Sea’s plinth and the bare one are each read, and the gargoyle sleeps through it',
+    gods.from < -2 && gods.top === 0 && gods.air === 0 && gods.read === 'Read the plaque: A statue of An Mhuir, the Sea, god of tides, ships and whales. | Read the plaque: There is no statue here. The plaque has been defaced.' && gods.asleep === 'stone', JSON.stringify(gods));
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */

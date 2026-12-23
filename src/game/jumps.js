@@ -22,7 +22,7 @@ import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
-standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { Opening, GLASS } from './opening.js';
 import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
@@ -41,6 +41,8 @@ import { roadAt, roadShore, ROAD_YAW } from '../world/oldroad.js';   /* the old 
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 import { STALKER_AT } from '../actors/stalker.js';
+import { SPIDER_AT, webbed } from '../actors/spider.js';   /* the giant spider's jump-ins (Session 3449), on a line of its own */
+import { NESTS } from '../world/nests.js';   /* and its largest nest, on a line of its own */
 import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
@@ -322,6 +324,20 @@ export const JUMPS = {
   stalker: { name: 'A quilled stalker in the open', what: 'A lean quilled hunter twenty metres ahead on open grass, which has seen you. It circles out of reach, feints, and leaps when its quills stand up: roll through the leap and strike it where it lands. Hit it at any other time and it springs away. Under half its health it stops circling. It is nowhere in the game but here.', hour: 9,
     say: 'When its quills stand up it is about to leap, and no shield stops that: roll through it and strike it where it lands.',
     at: facing(STALKER_AT.x + STALKER_AT.from[0], STALKER_AT.z + STALKER_AT.from[1], STALKER_AT.x, STALKER_AT.z), setup() { blooded(); setFlag('stalker'); } },
+  /* the giant spiders (actors/spider.js, world/nests.js; Session 3449). `spider`: one on the ground in the close wood,
+     twenty metres off, in daylight, with a sword in the hand and a bow in the pack. `spider-nest`: before the largest
+     nest, on the way in. `spider-web`: the same ground as `spider`, already wrapped and being dragged; dying begins
+     it again, as dying in any jump-in does */
+  spider: { name: 'A giant spider', what: 'A spider the size of a horse, twenty metres ahead among the great trees of the Deepwood, in daylight. It runs faster than you sprint. It leaps a long way and, if it lands on you, pins you and bites: the bite poisons. From range it rears and spits a strand of web: roll, block with a shield or put a tree between you. If the web takes you, press attack fast to tear free while it drags you to a tree and strings you up; if it reaches you up there, you die. It dies to a sword blow or two, or two arrows. You carry a sword, a shield and a bow.', hour: 10, zone: 'deepwood',
+    say: 'When it rears to spit, roll aside. Wrapped, press attack fast and do not stop.',
+    at: facing(SPIDER_AT.x + SPIDER_AT.from[0], SPIDER_AT.z + SPIDER_AT.from[1], SPIDER_AT.x, SPIDER_AT.z), setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('spider'); } },
+  'spider-nest': { name: 'A spiders’ nest', what: 'Deep in the Deepwood, far from the road, on a clear morning. Ahead, between two great trees, a web as wide as a house with shapes wrapped and hung in it: deer, a boar, and some the size of a person. Bones lie under it, and sheets of old web on the ground slow anyone who walks into them. Three spiders keep it: one under the web and two on the trunks, which drop on whoever walks beneath. Behind the web is a chest.', hour: 8.1, zone: 'deepwood',
+    /* `keep`: what it looks at is strung between great trees, so the trees keep off where it stands and the ground behind it, not the ground ahead (world/greatwood.js, `standings`) */
+    keep: facing(NESTS[0].x - Math.sin(NESTS[0].face) * NESTS[0].stand, NESTS[0].z - Math.cos(NESTS[0].face) * NESTS[0].stand, NESTS[0].x - Math.sin(NESTS[0].face) * 60, NESTS[0].z - Math.cos(NESTS[0].face) * 60),
+    at: facing(NESTS[0].x - Math.sin(NESTS[0].face) * NESTS[0].stand, NESTS[0].z - Math.cos(NESTS[0].face) * NESTS[0].stand, NESTS[0].x, NESTS[0].z), setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); } },
+  'spider-web': { name: 'Wrapped in a spider’s web', what: 'The same spider, and its web has already taken you: you are wrapped and it is dragging you to a great tree, where it will string you up and then come down the trunk to bite, which kills. A meter is on screen: press attack fast to fill it and tear free, and it drains whenever you stop. About twelve seconds of fast pressing does it. Dying begins this again.', hour: 10, zone: 'deepwood',
+    say: 'Press attack fast and do not stop.',
+    at: facing(SPIDER_AT.x + SPIDER_AT.from[0], SPIDER_AT.z + SPIDER_AT.from[1], SPIDER_AT.x, SPIDER_AT.z), setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('spider'); }, open() { webbed('spider:0'); } },
   /* the hamlet at the river's mouth (Session 3362, moved in 3366; world/hamlet.js): on the farm road as it comes into the
      hamlet, the houses, the jetty and its boats ahead, the bay beyond */
   hamlet: { name: 'The hamlet on the bay', what: 'A new hamlet where the river meets the bay, at the end of the farm road: four cottages, a net shed, a jetty on piles with two boats tied at its end and two drawn up on the shore. Two more boats sail the bay by day and lie at anchor off the jetty by night. Nobody lives there yet, and the doors are shut.', hour: 10,
@@ -346,8 +362,12 @@ export const JUMPS = {
     at: facing(...millRound(0, 1.9), ...millRound(180, 2)), setup() { seasoned(); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
      jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
-  gargoyle: { name: 'A gargoyle', what: 'A ruined court on a hilltop: six gods on plinths in a row ahead, three each side of a seventh plinth that is bare, and a carved grotesque on the gate behind them. Walk at the gods, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
+  gargoyle: { name: 'A gargoyle', what: 'On a hilltop, of a ruined shrine inside its ring of columns, with six gods on plinths in a row ahead, three each side of a seventh plinth that is bare, and a carved grotesque on the gate behind them. Walk at the gods, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
     at: [GARG_AT.x, GARG_AT.z - 6 + GARG_AT.from, 0], y: GARG_AT.y, setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 60, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('gargoyle'); } },
+  /* the same court as a place to walk round and read (Session 3454): begun at the foot of its south steps, and the
+     gargoyle sleeps through it unless it is struck */
+  'gods-shrine': { name: 'The gods’ shrine', what: 'A ruined shrine on a hilltop, seen from the foot of its steps: a ring of columns, some whole with stone still across them, some broken, some fallen; inside, six gods on plinths and a seventh plinth that is bare. Walk up the steps and read each plinth. The carved grotesque on the gate at the back stays asleep unless you strike it. The gods’ lines are plain drafts.', hour: 10,
+    at: [GARG_AT.x, GARG_AT.z + 24, 0], setup() { blooded(); carry('round_shield'); setFlag('gargoyle'); setFlag('gods-quiet'); } },
   /* the duelist (Session 3401; actors/duelist.js): on the west meadow, fifteen metres before it, the first morning. Armed as
      `bridge` arms you; the shield, a bow and a staff are in the pack, to fight it each way */
   duelist: { name: 'A Duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. Since Session 3423 others like it wait now and then about the vale and the Deepwood (the jump “A Duelist by the road”); this is the first, alone, to learn the fight on.', hour: 8.5,
@@ -360,10 +380,10 @@ export const JUMPS = {
     at: facing(DUELS.vale[0].x + 6, DUELS.vale[0].z - 39.5, DUELS.vale[0].x, DUELS.vale[0].z), setup() { blooded(); give('round_shield', 1, true); give('hunting_bow', 1, true); give('arrow', 40, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; S.w.day = duelDay(DUELS.vale[0].id, (d) => findDay('clear', 8.5, d) === d); } },
   /* Varek, in the flesh (Session 3430; actors/varek.js): on the open rise west of the village late on a clear afternoon, the
      sun low behind you and on him, three metres off. Nothing to fight and nothing to say: a body to walk round */
-  varek: { name: 'Varek', what: 'The villain, as a man you can stand in front of: three metres ahead on open grass, late on a clear afternoon. He is short and slight, pale, black-haired, in a plain dark coat. He looks at you; walk round him and his head follows, and when you pass his shoulder he turns. Now and then he tilts his head, takes a long worn book from his coat and reads it, turns a hand over to look at the inside of his wrist, or lays a hand where the book is kept. He says nothing yet and cannot be hit.', hour: 16.6,
+  varek: { name: 'Varek', what: 'The villain, as a man you can stand in front of: three metres ahead on open grass, late on a clear afternoon. He is tall, bald and gaunt, in a torn black robe, and hangs just off the ground (the body Michael chose, 23 Dec 2026). He looks at you; walk round him and his head follows, and when you pass his shoulder he turns. Now and then he tilts his head, takes a long worn book from his coat and reads it, turns a hand over to look at the inside of his wrist, or lays a hand where the book is kept. He says nothing yet and cannot be hit.', hour: 16.6,
     say: 'Walk round him. He says nothing yet, and nothing here can hurt you.',
     at: [VAREK_AT.x - VAREK_AT.off, VAREK_AT.z, -Math.PI / 2], setup() { seasoned(); setFlag('varek'); } },
-  'varek-art': { name: 'Varek, as the concept art has him', what: 'The same place and hour as `varek`, with the other Varek: the one of the two concept sheets. Tall, bald and gaunt, in a torn black robe, hanging just off the ground. The same hands, list and manners. He says nothing yet and cannot be hit.', hour: 16.6,
+  'varek-art': { name: 'Varek, as the concept art has him', what: 'The same as `varek`, kept because its link was handed out: since Michael chose this body (23 Dec 2026) there is one Varek, and both links show him. Tall, bald and gaunt, in a torn black robe, hanging just off the ground. He says nothing yet and cannot be hit.', hour: 16.6,
     say: 'Walk round him. He says nothing yet, and nothing here can hurt you.',
     at: [VAREK_AT.x - VAREK_AT.off, VAREK_AT.z, -Math.PI / 2], setup() { seasoned(); setFlag('varek-art'); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
