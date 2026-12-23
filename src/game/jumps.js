@@ -12,12 +12,14 @@ import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, ta
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
 import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
+import { vcaveStand } from '../world/valecave.js';   /* the cave behind the vale's falls (Session 3428), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { CAMPS } from '../world/woodcamps.js';
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
-import { RIDE } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
+import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
+standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { Opening, GLASS } from './opening.js';
 import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
@@ -28,6 +30,7 @@ import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
+import { VAREK_AT } from '../actors/varek.js';   /* where Varek stands on his jump-in (Session 3430), on a line of its own */
 import { DUEL, DUELS, duelDay } from '../actors/duelist.js';   /* where the duelist stands on its jump-in (Session 3401), on a line of its own */
 import { LINE as STONES_LINE } from '../world/stones.js';
 import { roadAt, roadShore, ROAD_YAW } from '../world/oldroad.js';   /* the old road over the bay (Session 3421), on a line of its own */
@@ -335,6 +338,14 @@ export const JUMPS = {
   'duelist-road': { name: 'A Duelist by the road', what: 'The west road out of Ashenmoor on a clear morning. Forty metres ahead on the meadow south of it a swordsman stands waiting, sword out. It is one of eight places in the vale and the Deepwood where a Duelist may wait: on about one day in three at each, never two in sight of each other, and nobody on the first day. It lets you walk by; come within twelve metres, or strike it, and it fights as the first one does, though this one has its own build, colours and habits. Beaten, it is gone, and another may come on a later day. It carries gold, a draught and one piece of gear.', hour: 8.5,
     say: 'A Duelist waits ahead, off the road. Walk past, or go to it. A shield, a bow and a staff are in your pack.',
     at: facing(DUELS.vale[0].x + 6, DUELS.vale[0].z - 39.5, DUELS.vale[0].x, DUELS.vale[0].z), setup() { blooded(); give('round_shield', 1, true); give('hunting_bow', 1, true); give('arrow', 40, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; S.w.day = duelDay(DUELS.vale[0].id, (d) => findDay('clear', 8.5, d) === d); } },
+  /* Varek, in the flesh (Session 3430; actors/varek.js): on the open rise west of the village late on a clear afternoon, the
+     sun low behind you and on him, three metres off. Nothing to fight and nothing to say: a body to walk round */
+  varek: { name: 'Varek', what: 'The villain, as a man you can stand in front of: three metres ahead on open grass, late on a clear afternoon. He is short and slight, pale, black-haired, in a plain dark coat. He looks at you; walk round him and his head follows, and when you pass his shoulder he turns. Now and then he tilts his head, takes a long worn book from his coat and reads it, turns a hand over to look at the inside of his wrist, or lays a hand where the book is kept. He says nothing yet and cannot be hit.', hour: 16.6,
+    say: 'Walk round him. He says nothing yet, and nothing here can hurt you.',
+    at: [VAREK_AT.x - VAREK_AT.off, VAREK_AT.z, -Math.PI / 2], setup() { seasoned(); setFlag('varek'); } },
+  'varek-art': { name: 'Varek, as the concept art has him', what: 'The same place and hour as `varek`, with the other Varek: the one of the two concept sheets. Tall, bald and gaunt, in a torn black robe, hanging just off the ground. The same hands, list and manners. He says nothing yet and cannot be hit.', hour: 16.6,
+    say: 'Walk round him. He says nothing yet, and nothing here can hurt you.',
+    at: [VAREK_AT.x - VAREK_AT.off, VAREK_AT.z, -Math.PI / 2], setup() { seasoned(); setFlag('varek-art'); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,
@@ -381,6 +392,16 @@ export const JUMPS = {
     at: facing(-22, -422, -40, -425), setup() { blooded(); } },
   'falls-ledge': { name: 'The ledge between the falls', what: 'Seventy-seven metres up the north wall, by the pool the high fall comes down into, where the track at the falls comes out. A chest; the whole vale below.', hour: 10.5,
     at: facing(-122, -450, -112, -400), setup() { blooded(); } },
+  /* the cave behind the low fall (Session 3428; world/valecave.js; his notes of 22 and 23 Dec, "a cave hallway behind the
+     waterfall that you can swim through, and a small beach with the chest on it at the end"): the pool's south-east
+     bank, the gentlest ground at its edge, facing the fall on the first morning, which is clear; and the beach inside,
+     facing the chest. `y` is the beach: the land there is the cliff, fifty metres overhead */
+  'falls-swim': { name: 'The cave behind the falls', what: 'The bank of the pool under the falls, on a clear morning, facing the water coming down. Behind the falling water, at the pool’s level, is an opening in the cliff. Swim straight through the waterfall and on along a flooded passage in the rock, about twenty metres; it bends right and comes up onto a small beach in a cave, lit through a crack in the roof, where a chest stands.', hour: 9.5,
+    say: 'Swim through the waterfall. There is a way in behind it.',
+    at: facing(-121.5, -398.5, -140, -425), setup() { arrived(); } },
+  'falls-beach': { name: 'The beach in the cave behind the falls', what: 'Inside the cave behind the falls, at the water’s edge on its beach, facing the chest. Behind you the flooded passage leads back out through the waterfall.', hour: 9.5,
+    say: 'The chest. The way out is the water behind you.',
+    at: [vcaveStand().x, vcaveStand().z, vcaveStand().yaw], y: vcaveStand().y, setup() { arrived(); } },
   /* the tor on the crypt hill (Session 3290; world/build.js `TOR`): its foot on the side that faces the crypt, facing its
      first stack; and its top, facing north over the vale to the gate */
   'crypt-tor': { name: 'The tor on the crypt hill', what: 'Behind the crypt, the hill’s rock comes through the grass in a tor of stacked slabs. Climb it round to the right, a jump and a pull at each slab, to the top: a chest, and the whole vale over the trees.', hour: 9,
