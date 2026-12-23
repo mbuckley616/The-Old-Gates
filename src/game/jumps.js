@@ -436,8 +436,8 @@ export const JUMPS = {
     say: 'Up the steps. Run and jump the first gap. Hold sprint along the long stretch and jump the second at speed. For the third, hold jump to leap, or climb the blocks, jump and hold it to glide.',
     at: facing(...aqueductAt(-5, 21), ...aqueductAt(42, 0)), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* the great jump under a roof (Session 3374; his note of 22 Dec 2026 on the knock): the nave, cleared, its vault 19 m and more over the floor */
-  'leap-roof': { name: 'The great jump, under a roof', what: 'A prototype. The nave of the North Door, cleared, with the great jump. A short hold does not reach the vault. A long one meets it at speed: the knock hurts as a fall at that speed would, and leaves you one of health where a fall would kill.', zone: 'gate',
-    say: 'Hold jump a little and let go: you do not reach the vault. Hold it to the full: the knock hurts.',
+  'leap-roof': { name: 'The great jump, under a roof', what: 'A prototype. The nave of the North Door, cleared, with the great jump. A short hold does not reach the vault. A long one meets it at speed: the knock hurts as a fall at that speed would, and a full one kills as that fall would.', zone: 'gate',
+    say: 'Hold jump a little and let go: you do not reach the vault. Hold it to the full: the knock kills.',
     at: [0, HALL.wardenZ + 27, 0], setup() { leaper(160); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; } },
   /* the magic sprint (Session 3352; his yes of 21 Dec 2026): the vale's west road outside Ashenmoor, facing west down
      it, 900 m of road to the pass; with the great jump and the glide, to try the three together */

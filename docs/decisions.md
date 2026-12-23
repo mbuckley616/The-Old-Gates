@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Three answers on the systems builder's cards (systems, 2026-12-23, on the control room; built in Session 3432)
+- **Which chests should be locked first? (#2848)** **Michael:** A, "The outlaws' chests". Built: the old watchtower's
+  (not Corwin's, which the quest wants), the burnt farm's and the camp's over the Deepwood's broad water.
+- **Should hitting a ceiling hard be able to kill you?** **Michael:** "Yes, it should be able to kill you. You can land
+  softly on your feet, that doesn't mean your head is immune to blunt force trauma." Built: it kills as a fall at that
+  speed would.
+- **The sprint-jump attack.** **Michael:** "It should be the same animation as the regular jump attack, maybe slightly
+  more exaggerated - an overhead swing, not a side swipe." Built: it is the jump attack's own overhead blow, a little
+  larger, worth what it was.
+- **A chest you have to lockpick (jump `locked`).** **Michael:** *Looks right*, no note.
+
 ### His verdicts on the night's cards (local, 2026-12-23, on the control room and in chat)
 In chat: "I've responded to all of the cards! Can we do another turbo-charged swarm effort?" Nineteen of the
 twenty-eight he marked right with no note. The rest, each in his words, are taken as answers and built from
