@@ -497,6 +497,37 @@ def('boar_squeal', 0.7, 0.18, (v, t, p) => {
   tone(v, t + 0.19, { type: 'sawtooth', f: 1320 * p, to: 880 * p, dur: 0.42, a: 0.01, vol: 0.5, dest: am });
   hiss(v, t, { f: 2400 * j(), q: 1.2, dur: 0.56, a: 0.03, hump: 1, vol: 0.35, dest: am });
 });
+/* the bear (backlog 1.14; actors/bear.js): the boar's chest an octave down. A roar that swells and breaks, the growl
+   under a blow gathering, a huff of breath, the jaws clapped shut, and the long breath that goes out of it as it falls */
+def('bear_roar', 1.9, 0.5, (v, t, p) => {
+  const am = trem(v, t, 1.8, 23 * j(), 0.75, filt(v, 'lowpass', 640, 1.2));
+  tone(v, t, { type: 'sawtooth', f: 58 * p, to: 86 * p, dur: 0.5, a: 0.18, vol: 0.5, dest: am });
+  tone(v, t + 0.45, { type: 'sawtooth', f: 86 * p, to: 49 * p, dur: 1.3, a: 0.05, hump: 1, vol: 0.55, dest: am });
+  tone(v, t + 0.1, { type: 'sawtooth', f: 174 * p, to: 118 * p, dur: 1.5, a: 0.3, hump: 1, vol: 0.3, dest: filt(v, 'bandpass', 820 * j(), 2.5) });
+  hiss(v, t, { buf: 'pink', f: 300, to: 760, q: 0.9, dur: 1.7, a: 0.3, hump: 1, vol: 1.4, dest: am });
+  tone(v, t, { f: 44, dur: 1.5, a: 0.3, hump: 1, vol: 0.35 });
+});
+def('bear_growl', 0.9, 0.15, (v, t, p) => {
+  const am = trem(v, t, 0.85, 21 * j(), 0.8, filt(v, 'lowpass', 480, 1.1));
+  tone(v, t, { type: 'sawtooth', f: 54 * p, to: 47 * p, dur: 0.8, a: 0.15, hump: 1, vol: 0.55, dest: am });
+  hiss(v, t, { buf: 'pink', f: 380 * j(), q: 1.2, dur: 0.78, a: 0.2, hump: 1, vol: 1.2, dest: am });
+});
+def('bear_huff', 0.5, 0.12, (v, t, p) => {
+  for (const [at, vol] of [[0, 1], [0.2, 0.7]]) {
+    hiss(v, t + at, { buf: 'pink', ft: 'lowpass', f: 900 * j(), to: 300, q: 0.7, dur: 0.16, a: 0.02, vol: 0.9 * vol });
+    tone(v, t + at, { type: 'sawtooth', f: 70 * p, to: 50 * p, dur: 0.14, a: 0.015, vol: 0.4 * vol, dest: filt(v, 'lowpass', 420, 1) });
+  }
+});
+def('bear_snap', 0.3, 0.12, (v, t, p) => {
+  tone(v, t, { type: 'sawtooth', f: 132 * p, to: 70 * p, dur: 0.16, a: 0.01, vol: 0.9, dest: filt(v, 'bandpass', 520 * j(), 2) });
+  hiss(v, t + 0.05, { f: 1900 * p, q: 1.5, dur: 0.035, a: 0.004, vol: 0.7 });
+  tone(v, t + 0.05, { f: 210 * p, to: 90, dur: 0.07, vol: 0.4 });
+});
+def('bear_groan', 1.7, 0.5, (v, t, p) => {
+  const am = trem(v, t, 1.6, 15 * j(), 0.6, filt(v, 'lowpass', 520, 1.2));
+  tone(v, t, { type: 'sawtooth', f: 78 * p, to: 38 * p, dur: 1.5, a: 0.1, hump: 1, vol: 0.6, dest: am });
+  hiss(v, t, { buf: 'pink', f: 520, to: 200, q: 0.9, dur: 1.5, a: 0.15, hump: 1, vol: 1.1, dest: am });
+});
 def('undead_groan', 1.6, 0.5, (v, t, p) => {
   const am = trem(v, t, 1.5, 8.5 * j(), 0.35, filt(v, 'bandpass', 370 * j(), 6), 'sine');
   am.connect(filt(v, 'bandpass', 920 * j(), 8));

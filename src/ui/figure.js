@@ -11,6 +11,12 @@
 // readRenderTargetPixelsAsync), a frame or two later, so that no frame waits on the card for them; the next picture is
 // not begun until the last has come. Nothing is drawn while no page shows it, and the body is let go.
 //
+// The card answers when it has done everything asked of it before the pixels, and on a card worked out in software that
+// takes whatever else is in the frame with it: a picture asked for in the same step as a frame of the world came back
+// when the world's frame had been drawn, two seconds later on a desk and thirty on the runner that checks the game
+// (Session 3405). So a check asks for the picture by itself (picture, below) and waits on what that hands back, never
+// on a frame of the world and a clock.
+//
 // The shop's half is here too (makeThing, at the foot): the chosen thing by itself, turning, on the shop's card. It is the
 // thing the hand holds (rig.js, heldItem), on the same stage under the same two lights.
 // Every number here is a first guess.
@@ -59,7 +65,7 @@ function stage(cls) {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: TONE, uniforms: { tSrc: { value: null } }, depthTest: false, depthWrite: false }));
     quad.frustumCulled = false; QUAD = { quad, scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }; QUAD.scene.add(quad);
   }
-  let rt = null, out = null, buf = null, img = null, busy = false, frames = 0;
+  let rt = null, out = null, buf = null, img = null, busy = false, frames = 0, refused = 0, last = Promise.resolve(false);
   function size() {
     const k = Math.min(window.devicePixelRatio || 1, MOST), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k);
     if (w < 8 || h < 8) return false;
@@ -78,12 +84,18 @@ function stage(cls) {
     r.setClearColor(0x000000, 0); r.setRenderTarget(rt); r.render(scene, cam);
     QUAD.quad.material.uniforms.tSrc.value = rt.texture; r.setRenderTarget(out); r.render(QUAD.scene, QUAD.cam);
     busy = true; const im = img;
-    r.readRenderTargetPixelsAsync(out, 0, 0, out.width, out.height, buf).then(() => { busy = false; if (im === img) { ctx.putImageData(im, 0, 0); frames++; } }, () => { busy = false; });
+    /* what is handed back says whether these pixels reached the page. A read the card refuses is counted and not thrown:
+       the next frame asks again, so a player sees the last picture a frame longer */
+    last = r.readRenderTargetPixelsAsync(out, 0, 0, out.width, out.height, buf).then(() => { busy = false; if (im !== img) return false; ctx.putImageData(im, 0, 0); frames++; return true; }, () => { busy = false; refused++; return false; });
     U.uSkyColor.value = sky; U.uFogDensity.value = fog; r.setClearColor(_col, alpha); r.setRenderTarget(was);
+    return last;
   }
   /* nothing is on the page between one thing and the next */
   function wipe() { ctx.clearRect(0, 0, cv.width, cv.height); }
-  return { el, scene, cam, size, draw, wipe, get busy() { return busy; }, get frames() { return frames; }, get px() { return rt ? [rt.width, rt.height] : null; } };
+  /* one picture by itself, whatever G.noDraw says, for a check: after any picture already on its way, and handing back
+     whether this one's pixels reached the page. `aim` sets the eye for it, as a tick would */
+  async function alone(aim) { while (busy) await last; if (!size()) return false; aim(); return draw(); }
+  return { el, scene, cam, size, draw, wipe, alone, get busy() { return busy; }, get frames() { return frames; }, get refused() { return refused; }, get px() { return rt ? [rt.width, rt.height] : null; } };
 }
 
 export function makeFigure() {
@@ -167,10 +179,12 @@ export function makeFigure() {
     },
     // no page shows it: the body is let go, and built again when one does
     rest() { drop(); want = null; bodyKey = handKey = ''; },
+    /* for a check: the figure as it stands, drawn once by itself; true when it is on the page */
+    picture() { return rig ? S0.alone(() => frame(0)) : Promise.resolve(false); },
     /* what it shows, for a check to read: whether a body stands, what is in its hands, what it wears, how many times it has been drawn */
     get state() {
       const offM = anim ? anim.shield || anim.torch : null;
-      return { on: !!rig, armed: st.armed, held: anim && anim.item ? anim.item.userData.kind : null, off: offM ? offM.userData.kind || 'shield' : null, look: want ? want.spec : null, drawn: S0.frames, size: S0.px, round: +rad.toFixed(2), away: +dist.toFixed(2) };
+      return { on: !!rig, armed: st.armed, held: anim && anim.item ? anim.item.userData.kind : null, off: offM ? offM.userData.kind || 'shield' : null, look: want ? want.spec : null, drawn: S0.frames, refused: S0.refused, size: S0.px, round: +rad.toFixed(2), away: +dist.toFixed(2) };
     },
   };
 }
@@ -216,6 +230,15 @@ export function makeThing() {
       if (!mesh) return;
       ang += dt * SPIN; spin.rotation.y = ang;
       if (G.noDraw || S0.busy || !S0.size()) return;
+      aim(); S0.draw();
+    },
+    rest() { drop(); want = null; key = null; },
+    /* for a check: the thing as it stands, drawn once by itself; true when it is on the page */
+    picture() { return mesh ? S0.alone(aim) : Promise.resolve(false); },
+    /* what it shows, for a check to read: whether a thing is there, which, whether it is one that leans, how many times drawn */
+    get state() { return { on: !!mesh, kind: !mesh ? null : worn ? want.slot : want, worn: !!mesh && worn, leans: !!mesh && long, drawn: S0.frames, refused: S0.refused, size: S0.px }; },
+  };
+  function aim() {
       /* how large it can be at each lean: as it turns it fills a round bar of its length and girth, and the bar must lie
          inside the picture, whose half height is the measure here and whose half breadth is then its shape */
       const cam = S0.cam, th = Math.tan(FOV * Math.PI / 360); let a = 0, most = 0;
@@ -225,10 +248,5 @@ export function makeThing() {
       }
       const far = ROOM / (most * th) + girth;
       lean.rotation.z = -a; cam.position.set(0, far * Math.sin(above), far * Math.cos(above)); cam.lookAt(0, 0, 0);
-      S0.draw();
-    },
-    rest() { drop(); want = null; key = null; },
-    /* what it shows, for a check to read: whether a thing is there, which, whether it is one that leans, how many times drawn */
-    get state() { return { on: !!mesh, kind: !mesh ? null : worn ? want.slot : want, worn: !!mesh && worn, leans: !!mesh && long, drawn: S0.frames, size: S0.px }; },
-  };
+  }
 }
