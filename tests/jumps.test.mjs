@@ -428,6 +428,22 @@ try {
   t.check('the pool under the Deepwood’s fall, 45 m up: its beach is dry, its middle is swum at 2.6 m/s, a thirty-metre fall into its deep end costs nothing, and the fall is heard there and not on the road',
     pool.zone === 'deepwood' && pool.dry && pool.level === 45 && pool.afloat && pool.y === 43.75 && pool.pace === 2.6 && pool.lie === 60 && pool.hurt === 0 && pool.heard === '1:0.5 0:0' && pool.errs === 0, JSON.stringify(pool));
 
+  /* the broad water (Session 3386; world/mere.js): An Dearg ninety metres across, swum; a stack in it that nothing swims
+     up, a chest on its crown; a shelf on the far bank with the outlaws' camp and their chest */
+  const mere = await page.evaluate(async () => {
+    const Land = await import('/src/world/land.js'), { MERE } = await import('/src/world/mere.js'), p = G.player, dt = 1 / 60, was = G.noDraw; G.noDraw = true;
+    G.jump('mere'); G.run(30, dt); const K = MERE.rock, lv = Land.waterAt(K.x - 30, K.z), out = { zone: G.zone, dry: p.wet < 0.05 && !p.steep && p.grounded && p.pos.y > lv + 0.5, powers: [G.S.c.swift, G.S.c.leap, G.S.c.glide].join() };
+    let wide = 0; for (let z = K.z - 80; z < K.z + 80; z += 1) if (Land.heightAt(K.x - 30, z) < lv - 1.3) wide++; out.wide = wide;
+    G.go(K.x, K.z + 25, 0); p.vel.set(0, 0, 0); G.cam.yaw = 0; G.run(20, dt); out.afloat = p.afloat;
+    G.hold('forward', true); let top = -9; for (let k = 0; k < 900; k++) { G.run(1, dt); if (k % 30 === 0) G.tap('jump'); top = Math.max(top, p.pos.y - lv); } G.hold('forward', false); out.foot = top < 0.5 && Math.hypot(p.pos.x - K.x, p.pos.z - K.z) < K.r + 6;
+    G.go(K.x - 1.5, K.z + 1.5, 0); G.run(30, dt); out.crown = p.grounded && !p.steep && Math.abs(p.pos.y - lv - K.top) < 0.4;
+    out.chests = G.chests.filter((c) => /^dw-mere/.test(c.def.id)).map((c) => Math.round(c.group.position.y - lv)).join();
+    out.camp = G.foes.filter((f) => /^dw-mere/.test(f.id) && !f.dead && f.pos.y > lv + 2).length;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the broad water: its jump-in stands dry on the near shore with the three powers; it is over a swimmer’s depth for sixty metres and more of its width; nothing swims up the stack; its crown is level ground seven metres up with a chest on it, and three outlaws and their chest are on the far bank’s shelf',
+    mere.zone === 'deepwood' && mere.dry && mere.powers === 'true,true,true' && mere.wide >= 60 && mere.afloat && mere.foot && mere.crown && mere.chests === '7,3' && mere.camp === 3 && mere.errs === 0, JSON.stringify(mere));
+
   /* rising air (Session 3360; his answer of 8 Dec: a glide never climbs on its own, and lift comes from the world): one
      who glides into the column and turns at its middle is carried up, a glide beside it sinks, and one who only jumps
      in it is not lifted */
