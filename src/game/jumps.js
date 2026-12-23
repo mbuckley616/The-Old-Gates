@@ -20,6 +20,7 @@ import { FARMSTEAD, farmAt } from '../world/farmstead.js';
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
+import { MERE } from '../world/mere.js';
 import { findDay } from '../render/weather.js';
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -132,6 +133,15 @@ export const JUMPS = {
       upTo('out_of_dark', 10);
       LOOT_ROWS.forEach((row, r) => row.forEach(([id, n], i) => { const x = PLACES.spawn.x + (i - (row.length - 1) / 2) * 2.3, z = PLACES.spawn.z - 6 - r * 3.2; drop({ k: 'jump:' + r + ':' + i, id, n, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
     } },
+  /* what a chest holds follows the tier of its place and how hard it is to reach (game/loot.js; Session 3396): the rule's
+     two ends. No two chests of its ends stand near each other (the lowest is beside the vale's first road, the highest
+     the game has is on the stack in the Deepwood's broad water), so the first names the second */
+  'loot-tiers': { name: 'Loot by tier: the least chest', what: 'The plain chest by the crypt door, two steps ahead: the vale’s safest ground, beside its first road, so it holds the least a chest can (a few coins and a flask or two). Open it, then open the jump-in loot-tiers-top for the best chest the game has.', hour: 9,
+    say: 'The least a chest holds. The best is the jump-in loot-tiers-top.',
+    at: facing(11.5, 556.0, 10.5, 557.5), setup() { upTo('out_of_dark', 10); } },
+  'loot-tiers-top': { name: 'Loot by tier: the best chest', what: 'On top of the rock in the Deepwood’s broad water, which only the great jump or a glide reaches, in the more dangerous second region: the chest two steps ahead holds the most a chest can today (a heavy purse, a piece of steel or the Crown’s gear, and supplies). The least is the jump-in loot-tiers.', hour: 9, zone: 'deepwood',
+    say: 'The best a chest holds today. Glide off the rock to leave.',
+    at: facing(MERE.rock.x + 0.6, MERE.rock.z - 3.1, MERE.rock.x + 0.6, MERE.rock.z - 1.2), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */
   'crypt-bow': { name: 'The crypt door, a bow laid on you', what: 'A new character as the sheet makes one with the bow: the worn bow in the hand, twenty arrows, and Bow among the majors in Blade’s place. Bram’s hunting bow is the better one, and is his to sell.', hour: 6.4,
     make: { laid: 'bow', majors: majorsFor('bow') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
@@ -376,6 +386,11 @@ export const JUMPS = {
   mere: { name: 'The broad water', what: 'A new stretch of the Deepwood’s river (An Dearg), west of the road: for about 270 m it is ninety metres wide and too deep to wade, so you swim it or go round. Ahead, a rock stands out of the middle with a chest on top: nothing swims up it; charge the great jump, or glide. Beyond, on the far bank, three outlaws camp round a fire with a chest of their own. You have the magic sprint, the great jump and the glide.', hour: 9.5, zone: 'deepwood',
     say: 'Swim across, or hold jump to leap for the rock. Hold jump in the air to glide. Hold sprint to swim harder.',
     at: [-268, -122, 0], setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
+  /* Droichead's bridge (Session 3393; backlog 4.2, the map's place 5): on the road coming down to An Dearg from the
+     south, the bridge ahead and below */
+  droichead: { name: 'Droichead’s bridge', what: 'The Deepwood road where it comes down to the river (An Dearg), which was a ford until now. Ahead is an old stone bridge of three arches, wide enough for a cart, better made than anything near it, with a marked keystone over each arch. Walk over it, fight on it, jump off it, wade under it. The hamlet that goes with it is not built yet.', hour: 10.5, zone: 'deepwood',
+    say: 'The bridge over An Dearg. Walk across, or go down the bank and under it.',
+    at: [-17.6, -185.4, 0.73], setup() { blooded(); } },
   'scarp-falls': { name: 'The brook’s fall off the scarp', what: 'The Deepwood road’s brook, where it falls about 70 m off the scarp above Hearthwick into a pool, in a gorge it has cut. Behind the water, part way up the back wall, is a shelf with a chest on it: nothing walks up there. Glide down onto it from the rim, or charge the great jump from beside the pool.', hour: 10.5, zone: 'deepwood',
     say: 'The shelf behind the fall. Hold jump to leap, hold it in the air to glide.',
     at: [244, 8, 0.1], setup() { leaper(200); S.c.glide = true; } },
@@ -394,6 +409,11 @@ export const JUMPS = {
   'falls-cave-in': { name: 'Inside the cave behind the scarp falls', what: 'Standing at the back of the cave behind the Deepwood’s waterfall, the chest behind you, facing the way out. Listen: the wind and the birds are gone, water drips, and the waterfall is a low rumble that grows as you walk out round the bend to the mouth. Swim out through the fall and the open air comes back.', hour: 10.5, zone: 'deepwood',
     say: 'Sound on. Walk out round the bend, and through the waterfall.',
     at: [caveChest().x + 2.6, caveChest().z + 0.05, -Math.PI / 2], y: CAVE.dry, setup() { leaper(200); S.c.glide = true; } },
+  /* the climb (Session 3393; backlog 4.2, the map's "a good climb"): the gravel at the pool's south end, facing the
+     east wall and the ledges up it, with no power at all */
+  'shelf-climb': { name: 'The climb to the shelf behind the falls', what: 'The gravel beside the pool under the Deepwood’s waterfall, facing the gorge’s east wall. Ledges of rock go up it in three passes to the shelf behind the fall, thirty metres up, where a chest is. You have no magic: jump at a ledge and hold toward it to pull yourself up. Half way, a narrow strip to walk; higher, one gap that only a sprinting jump clears; at the top, along the back wall to the shelf. A fall from the lower ledges is harmless. From the top it kills: the pool is too shallow to save you.', hour: 10.5, zone: 'deepwood',
+    say: 'Climb the ledges on the wall ahead. Jump at a ledge and hold toward it to pull up. Sprint at the gap.',
+    at: [255.5, -6.5, -1.08], setup() { blooded(); } },
   /* rising air (Session 3360; his answer of 8 Dec, "lift comes from the world"): on the farmland under the Deepwood's
      scarp, 32 m south of the middle of a column of it and facing its middle, with the glide alone and magicka for the climb and a flight after */
   lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp. Ahead, a slow whirl of pale air and leaves stands over a ring of leaning grass: rising air. A glider in it is carried up, as high as 25 m over the top of the scarp, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; at the top, glide north to the upland or to the shelf behind the waterfall.', hour: 10.5, zone: 'deepwood',

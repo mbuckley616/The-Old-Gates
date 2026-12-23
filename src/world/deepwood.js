@@ -13,6 +13,8 @@ import * as Pass from './pass.js';
 import { fallsMaterial } from './cascade.js';
 import { buildCave, caveHole, caveChest, caveWet } from './fallscave.js';
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
+import { buildClimb } from './climb.js';
+import { buildBridge } from './droichead.js';
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
@@ -287,6 +289,8 @@ function build(g, zone) {
   seep(M); cairn(M, zone); basin(M, zone);
   buildCave(M, zone, FALL.pool);   // the cave behind the fall (world/fallscave.js; Session 3387)
   const cc = caveChest();
+  buildClimb(M, zone, FALL);                 // the climb up the bowl's east wall to the shelf (world/climb.js; Session 3393)
+  buildBridge(M, zone, ROADS.main, deargAt);   // Droichead's bridge, where the road meets An Dearg (world/droichead.js; Session 3393)
   const fires = []; buildMere(M, zone, boulder, rockLevel(), fires);   // the broad water's stack and camp (world/mere.js; Session 3386)
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
@@ -294,11 +298,12 @@ function build(g, zone) {
   g.add(cascade(smokes));
   FallsHint.build(g);   /* a dipper through the fall, and the noon sun in the cave's mouth (world/fallshint.js; Session 3404) */
   return { smokes, fires, chests: [...MERE_CHESTS, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 },
+  return { smokes, fires, chests: [...MERE_CHESTS, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, reach: 0 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
-    { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, loot: [['ember', 2], ['draught', 2]], gold: 50 },
-    /* at the back of the cave behind the fall (Session 3387): a fine chest, by what is in it. `up` takes it down from
-       the land over the cave, where a chest is stood, to the cave's own floor. What it holds is a first guess */
-    { id: 'dw-cave', x: cc.x, z: cc.z, yaw: cc.yaw, up: cc.y - zone.groundAt(cc.x, cc.z, 1e9), loot: [['iron_greaves', 1], ['ember', 3], ['tonic', 1]], gold: 70 }] };
+    { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, reach: 1 },
+    /* at the back of the cave behind the fall (Session 3387): a hard one to come to (`reach`, game/loot.js). `up` takes it down from
+       the land over the cave, where a chest is stood, to the cave's own floor */
+    { id: 'dw-cave', x: cc.x, z: cc.z, yaw: cc.yaw, up: cc.y - zone.groundAt(cc.x, cc.z, 1e9), reach: 2 }] };
 }
 /* the brook's fall (Session 3341): it leaves the lip at a walking pace and drops free, a sheet and four strands spreading
    as they fall, past the front of the shelf and into the pool; foam where it lands, and spray. In the look of the vale's
