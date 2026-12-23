@@ -13,6 +13,17 @@ the line of 'stone on your back...' etc. after stepping off the glass ledge. We 
 before the waking animation plays."
 Built in Session 3372: the four rise without a sound; the line stands seven seconds on black where it stood four, and
 a key held from the step off the glass no longer takes it down.
+### What hangs in the air to reach (writers, session 7, 2026-12-22; card `decisions/writers-7`)
+Asked on the control room: "The writers want one thing in the sky: a broken stretch of ancient road hanging over the
+bay. You big-jump onto it, sprint across slabs that sink, learn the glide from a stone at its end, and glide home over
+water. Every area gets its own stretch. Which version?" A, old road with a goat field (the writers' pick); B, old road,
+nobody on it; C, one chained rock and a winch.
+**Michael:** A, "Old road with a goat field" (a tap, 23 Dec 2026, 02:34 UTC; no note).
+Recorded in the writers' session 8. `docs/story/the-old-road.md` is approved as what hangs in the air; every name and
+line on it is still a draft. The card said that any pick puts the glide's stone over the bay and means a stretch in
+each of the eight regions, so both are taken as approved with it. The Hobs as a family of the hamlet, and the page's
+open points (no decision in it, what Marren wants, where the road went, how a sinking slab plays, where over the bay
+it hangs) stay open, the Hobs and Marren for the hamlet's own session.
 
 ### The tall tower teaches the big jump (systems, 2026-12-22, on the control room)
 Asked (DECISION #2816), from his own note on #2808: should the tower be where you get the big jump, instead of the
