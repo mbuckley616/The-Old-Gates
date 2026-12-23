@@ -1,0 +1,384 @@
+/* global THREE */
+// The bear (backlog 1.14; Session 3397): its body, how it moves, its blows and the mind that orders them, in one file.
+// Michael on the first drawing (Session 3356), 23 Dec 2026: "Right animal, draw it again", and "Want to redraw it to
+// look more realistic / threatening"; and of the fights, the same day: "More unique enemies, akin in difficulty and
+// challenge to the Warden ... I'd like more fights with interesting attack patterns and challenging combat."
+// actors/foes.js makes it and runs it as it does every foe; what is the bear's alone is here and reaches that file
+// through its row (`BEAR`) and the four calls of `mind`. It stands on its jump-in only until he has seen it.
+import { G, say } from '../game/ctx.js';
+import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
+import { Ragdoll, BEAST } from './ragdoll.js';
+import { Zones } from '../world/collide.js';
+import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
+
+// ---- the body. After OG-084's Crag Bear and OG-142's two (the one that holds its ground, the alpha): two metres at
+// the hump on all fours and three and a half from nose to rump, over three metres reared. The wolf's bone names, so
+// the beasts' ragdoll carries it, and a jaw of its own. The shoulders are the highest and heaviest of it, the head is
+// carried under them, long, with a real muzzle and a jaw that opens on teeth; the forelegs are columns that end in
+// paws a foot wide with five claws as long as a hand. The coat is the whole point of the redraw: some seven hundred
+// clumps of hair laid over the hull, each a small ridged spike lying back along the body, long in the mane over the
+// hump, in the ruff under the throat and behind the legs, so that no outline of it is a smooth line. Dark: near black
+// in the legs and under the belly, a burnt brown above, paler only at the tips along the hump. One eye is blind under
+// three old scars, and an ear is torn.
+const BEAR_BONES = [
+  ['hips', null, 0, 1.3, 0.8], ['spine', 'hips', 0, 1.36, 0.1], ['chest', 'spine', 0, 1.42, -0.62], ['neck', 'chest', 0, 1.34, -1.12], ['head', 'neck', 0, 1.2, -1.5], ['jaw', 'head', 0, 1.04, -1.53],
+  ['tail', 'hips', 0, 1.4, 1.3], ['tail2', 'tail', 0, 1.32, 1.4],
+  ['flU', 'chest', 0.4, 1.25, -0.75], ['flL', 'flU', 0.4, 0.62, -0.74], ['frU', 'chest', -0.4, 1.25, -0.75], ['frL', 'frU', -0.4, 0.62, -0.74],
+  ['hlU', 'hips', 0.36, 1.2, 0.82], ['hlL', 'hlU', 0.36, 0.58, 0.92], ['hrU', 'hips', -0.36, 1.2, 0.82], ['hrL', 'hrU', -0.36, 0.58, 0.92],
+];
+const _c0 = new THREE.Color(), _c1 = new THREE.Color();
+const mix = (a, b, t) => _c0.set(a).lerp(_c1.set(b), sat(t)).getHex();
+const shade = (c, k) => _c0.set(c).multiplyScalar(k).getHex();
+const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/* one clump of hair: a lock with its root sunk in the hull, lying along `dir`, ridged down its middle and blunt at its
+   end. Each face has corners of its own and is lit as it lies, a little toward the hull's own light: corners shared
+   between the faces catch the sky's rim on every edge, and a lock reads as a quill */
+function tuft(B, p, n, dir, len, wid, c0, c1, w) {
+  let s = cross(dir, n); if (Math.hypot(s[0], s[1], s[2]) < 0.05) s = cross(dir, [0.3, 0.9, 0.2]); s = norm(s);
+  const at = (a, b, c) => [p[0] + n[0] * a + s[0] * b + dir[0] * c, p[1] + n[1] * a + s[1] * b + dir[1] * c, p[2] + n[2] * a + s[2] * b + dir[2] * c];
+  const q = [at(-0.04, wid, 0), at(-0.04, -wid, 0), at(wid * 0.5, 0, len * 0.3), at(0, wid * 0.42, len), at(0, -wid * 0.42, len * 0.9)], cm = mix(c0, c1, 0.45), col = [c0, c0, cm, c1, c1];
+  const mid = [0, 1, 2].map((k) => (q[0][k] + q[1][k] + q[2][k] + q[3][k] + q[4][k]) / 5);
+  for (const [a, b, c] of [[0, 2, 3], [2, 4, 3], [2, 1, 4], [1, 0, 4], [0, 3, 4], [0, 1, 2]]) {
+    let fn = cross([q[b][0] - q[a][0], q[b][1] - q[a][1], q[b][2] - q[a][2]], [q[c][0] - q[a][0], q[c][1] - q[a][1], q[c][2] - q[a][2]]);
+    const out = fn[0] * ((q[a][0] + q[b][0] + q[c][0]) / 3 - mid[0]) + fn[1] * ((q[a][1] + q[b][1] + q[c][1]) / 3 - mid[1]) + fn[2] * ((q[a][2] + q[b][2] + q[c][2]) / 3 - mid[2]);
+    const tri = out >= 0 ? [a, b, c] : [a, c, b]; fn = norm(out >= 0 ? fn : [-fn[0], -fn[1], -fn[2]]);
+    const base = B.pos.length / 3, lit = norm([fn[0] * 0.65 + n[0] * 0.35, fn[1] * 0.65 + n[1] * 0.35, fn[2] * 0.65 + n[2] * 0.35]);
+    for (const i of tri) B.vert(q[i][0], q[i][1], q[i][2], col[i], w);
+    B.ind.push(base, base + 1, base + 2); (B.lit = B.lit || []).push([base, lit]);
+  }
+}
+/* hair over a tube's rings (the same rings `Builder.tube` sweeps): `n` clumps, between the angles `th` about it, each
+   lying along `flow` and lifted `lift` off the hull, `droop` of its length hung down. `col(y)` is the coat there */
+function coat(B, R, rings, o) {
+  const u = o.u || [1, 0, 0], v = o.v || [0, 0, 1], th = o.th || [0, TAU], len = o.len, wid = o.wid || 0.06, lift = o.lift ?? 0.35, droop = o.droop || 0;
+  const seg = []; let total = 0;
+  for (let i = 0; i < rings.length - 1; i++) { const a = rings[i].p, b = rings[i + 1].p, l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * (rings[i].ru + rings[i + 1].ru); seg.push(l); total += l; }
+  for (let k = 0; k < o.n; k++) {
+    let x = R() * total, i = 0; while (i < seg.length - 1 && x > seg[i]) x -= seg[i++];
+    const t = R(), a = rings[i], b = rings[i + 1], ang = th[0] + (th[1] - th[0]) * R(), c = Math.cos(ang), s = Math.sin(ang);
+    const ru = a.ru + (b.ru - a.ru) * t, rvA = s < 0 && a.rvF !== undefined ? a.rvF : a.rv, rvB = s < 0 && b.rvF !== undefined ? b.rvF : b.rv, rv = rvA + (rvB - rvA) * t;
+    const p = [0, 1, 2].map((j) => a.p[j] + (b.p[j] - a.p[j]) * t + u[j] * c * ru + v[j] * s * rv);
+    if (o.skip && o.skip(p[0], p[1], p[2])) continue;
+    const n = norm([0, 1, 2].map((j) => u[j] * c / ru + v[j] * s / rv)), f = o.flow, fd = f[0] * n[0] + f[1] * n[1] + f[2] * n[2];
+    const dir = norm([f[0] - n[0] * fd + n[0] * lift, f[1] - n[1] * fd + n[1] * lift - droop, f[2] - n[2] * fd + n[2] * lift]);
+    const [c0, c1] = o.col(p[1], R), w = typeof (t < 0.5 ? a : b).w === 'function' ? (t < 0.5 ? a : b).w(c, s) : (t < 0.5 ? a : b).w;
+    tuft(B, p, n, dir, len[0] + (len[1] - len[0]) * R(), wid * (0.75 + R() * 0.5), c0, c1, w);
+  }
+}
+export function buildBear(o = {}) {
+  const fur = o.fur || 0x30211a, dark = o.dark || 0x150e0a, tips = o.tips || 0x5f4329, muzzle = o.muzzle || 0x4a392b, nose = 0x0b0807, claw = 0xb7ab92, clawRoot = 0x3a2e22, gum = 0x4a1412, tongue = 0x8a3a38, tooth = 0xd8cfb4, scar = 0x7a5850;
+  const B = new Builder(BEAR_BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1], J = ['jaw', 1], R = rng('bear:coat');
+  /* the coat by height: near black low, the body's brown above the elbow, and the tips paler over the hump */
+  const body = (y) => mix(dark, fur, (y - 0.55) / 0.75);
+  const col = (y, r) => { const k = 0.82 + r() * 0.36, b = shade(body(y), k); return [shade(b, 0.85), y > 1.3 ? mix(shade(b, 1.12), tips, (y - 1.3) / 0.8 * (0.25 + r() * 0.45)) : shade(b, 1.12)]; };
+  // the trunk, rump to the root of the neck: deep in the chest, the belly hung lower than the line of the back
+  const trunk = [
+    { p: [0, 1.16, 1.5], ru: 0.16, rv: 0.18, w: ['hips', 1], c: dark },
+    { p: [0, 1.2, 1.36], ru: 0.42, rv: 0.38, rvF: 0.34, w: ['hips', 1], c: body(1.2) },
+    { p: [0, 1.2, 0.98], ru: 0.57, rv: 0.47, rvF: 0.38, w: ['hips', 1], c: body(1.3) },
+    { p: [0, 1.2, 0.48], ru: 0.58, rv: 0.42, rvF: 0.38, w: ['hips', 0.4, 'spine', 0.6], c: body(1.3) },
+    { p: [0, 1.22, -0.04], ru: 0.6, rv: 0.52, rvF: 0.44, w: ['spine', 0.6, 'chest', 0.4], c: body(1.3) },
+    { p: [0, 1.26, -0.5], ru: 0.63, rv: 0.66, rvF: 0.52, w: ['chest', 1], c: body(1.3) },
+    { p: [0, 1.28, -0.86], ru: 0.57, rv: 0.6, rvF: 0.52, w: ['chest', 1], c: body(1.3) },
+    { p: [0, 1.3, -1.12], ru: 0.5, rv: 0.5, rvF: 0.46, w: ['chest', 0.5, 'neck', 0.5], c: body(1.2) },
+    { p: [0, 1.25, -1.34], ru: 0.44, rv: 0.44, rvF: 0.4, w: ['neck', 0.6, 'head', 0.4], c: body(1.2) },
+    { p: [0, 1.2, -1.5], ru: 0.37, rv: 0.36, w: H, c: body(1.2) },
+  ];
+  B.tube(trunk, { u: U, v: V, seg: 14 });
+  /* the hump over the shoulders, and the back falling away from it */
+  const humpC = (x, y) => mix(body(1.4), tips, (y - 1.5) / 1.2);
+  B.ellipsoid([0, 1.74, -0.5], [0.47, 0.33, 0.72], humpC, ['chest', 1], { ws: 12, hs: 7 });
+  B.ellipsoid([0, 1.56, 0.02], [0.44, 0.18, 0.5], humpC, ['spine', 0.6, 'chest', 0.4], { ws: 12, hs: 6 });
+  /* the ruff: a mass of hair under the throat and down the front of the chest */
+  B.ellipsoid([0, 0.98, -1.16], [0.36, 0.3, 0.36], dark, ['chest', 0.4, 'neck', 0.6], { ws: 10, hs: 6 });
+  /* (drawn a quarter broader and deeper than the numbers below, about the poll: `big`) */
+  const big = (x, y, z) => [x * 1.25, 1.2 + (y - 1.2) * 1.25, -1.42 + (z + 1.42) * 1.06]; B.xf = big;
+  // the head: a broad skull, a brow, a long muzzle that is only the upper jaw, so that the lower one can fall open
+  const skull = body(1.25), HEAD = [
+    { p: [0, 1.2, -1.42], ru: 0.31, rv: 0.3, w: H, c: skull },
+    { p: [0, 1.2, -1.6], ru: 0.3, rv: 0.28, w: H, c: skull },
+    { p: [0, 1.15, -1.72], ru: 0.24, rv: 0.25, rvF: 0.12, w: H, c: skull },
+    { p: [0, 1.06, -1.82], ru: 0.18, rv: 0.2, rvF: 0.06, w: H, c: mix(skull, muzzle, 0.6) },
+    { p: [0, 1.05, -1.98], ru: 0.165, rv: 0.19, rvF: 0.055, w: H, c: muzzle },
+    { p: [0, 1.05, -2.1], ru: 0.145, rv: 0.165, rvF: 0.05, w: H, c: muzzle },
+    { p: [0, 1.06, -2.17], ru: 0.1, rv: 0.12, rvF: 0.02, w: H, c: shade(muzzle, 0.7), capC: shade(muzzle, 0.6) },
+  ];
+  B.tube(HEAD, { u: U, v: V, seg: 12 });
+  const onHead = (z, ang) => { let i = 0; while (i < HEAD.length - 2 && HEAD[i + 1].p[2] > z) i++; const a = HEAD[i], b = HEAD[i + 1], t = sat((z - a.p[2]) / (b.p[2] - a.p[2])), ru = a.ru + (b.ru - a.ru) * t, rv = a.rv + (b.rv - a.rv) * t, y = a.p[1] + (b.p[1] - a.p[1]) * t; return [Math.cos(ang) * (ru + 0.004), y + Math.sin(ang) * (rv + 0.004), z]; };
+  B.ellipsoid([0, 1.16, -2.17], [0.058, 0.045, 0.04], nose, H, { ws: 8, hs: 5 });                      /* the nose */
+  B.box([0, 1.035, -1.93], [0.115, 0.012, 0.2], gum, H);                                                /* the roof of the mouth */
+  /* the lower jaw, on a bone of its own, hinged under the ear: its floor, the tongue, and the teeth it carries */
+  B.tube([
+    { p: [0, 1.04, -1.5], ru: 0.24, rv: 0.04, rvF: 0.16, w: ['head', 0.6, 'jaw', 0.4], c: shade(skull, 0.8) },
+    { p: [0, 1.02, -1.74], ru: 0.17, rv: 0.02, rvF: 0.11, w: J, c: shade(skull, 0.7) },
+    { p: [0, 1.01, -1.96], ru: 0.135, rv: 0.02, rvF: 0.075, w: J, c: shade(muzzle, 0.6) },
+    { p: [0, 1.01, -2.09], ru: 0.095, rv: 0.02, rvF: 0.05, w: J, c: shade(muzzle, 0.55) },
+  ], { u: U, v: V, seg: 10 });
+  B.box([0, 1.028, -1.9], [0.095, 0.006, 0.19], gum, J); B.ellipsoid([0, 1.035, -1.9], [0.06, 0.018, 0.17], tongue, J, { ws: 6, hs: 4 });
+  const fang = (x, y, z, l, r, w, dy) => B.tube([{ p: [x, y, z], ru: r, rv: r, w, c: tooth }, { p: [x * 1.02, y + dy * l * 0.6, z - 0.012], ru: r * 0.6, rv: r * 0.6, w, c: tooth }, { p: [x * 1.03, y + dy * l, z - 0.02], ru: 0.003, rv: 0.003, w, c: tooth }], { u: U, v: [0, 0, 1], seg: 5 });
+  for (const sx of [1, -1]) {
+    fang(0.095 * sx, 1.03, -2.05, 0.08, 0.023, H, -1); fang(0.066 * sx, 1.03, -1.99, 0.085, 0.018, J, 1);
+    for (let k = 0; k < 3; k++) { fang((0.016 + k * 0.024) * sx, 1.035, -2.13 + k * 0.012, 0.022, 0.009, H, -1); fang((0.014 + k * 0.021) * sx, 1.025, -2.07 + k * 0.01, 0.02, 0.008, J, 1); }
+    for (let k = 0; k < 3; k++) { fang((0.1 + k * 0.004) * sx, 1.035, -1.93 + k * 0.06, 0.026, 0.014, H, -1); fang((0.075 + k * 0.006) * sx, 1.025, -1.88 + k * 0.06, 0.024, 0.013, J, 1); }
+    /* a cheek of long hair, a small round ear (the near one torn), an eye set small and deep under the brow */
+    B.ellipsoid([0.25 * sx, 1.1, -1.46], [0.15, 0.24, 0.2], shade(skull, 0.9), H, { ws: 8, hs: 5 });
+    B.ellipsoid([0.24 * sx, 1.47, -1.42], [0.075, 0.08, 0.05], shade(skull, 0.75), H, { ws: 8, hs: 6, keep: sx > 0 ? (x, y) => !(y > 1.74 && x > 0.32) : null });
+    B.ellipsoid([0.24 * sx, 1.46, -1.45], [0.04, 0.045, 0.02], 0x150d09, H, { ws: 6, hs: 4 });
+    { const e = onHead(-1.735, 0.72); B.ellipsoid([e[0] * sx, e[1] + 0.03, e[2] + 0.02], [0.05, 0.022, 0.05], shade(skull, 0.7), H, { ws: 6, hs: 4 }); B.ellipsoid([(e[0] - 0.006) * sx, e[1], e[2]], [0.02, 0.018, 0.018], sx > 0 ? 0x6e695f : 0x070504, H, { ws: 6, hs: 4 }); if (sx < 0) B.box([-(e[0] + 0.01), e[1] + 0.006, e[2] - 0.012], [0.004, 0.004, 0.003], 0xb0a48c, H); }
+  }
+  /* three old scars from the forehead down over the near eye onto the muzzle, laid on the head's own surface */
+  for (let k = 0; k < 3; k++) B.tube([0, 1, 2, 3, 4].map((i) => ({ p: onHead(-1.56 - k * 0.05 - i * 0.075, 1.2 - i * 0.2 - k * 0.04), ru: i % 4 ? 0.007 : 0.002, rv: i % 4 ? 0.012 : 0.003, w: H, c: scar })), { u: [0.5, 0.86, 0], v: [0, 0, 1], seg: 4 });
+  B.xf = null;
+  /* a stub of a tail */
+  B.ellipsoid([0, 1.34, 1.46], [0.09, 0.1, 0.09], dark, ['tail', 1], { ws: 6, hs: 4 });
+  const legs = [];
+  for (const sx of [1, -1]) {
+    const fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL', x = 0.4 * sx, xh = 0.36 * sx;
+    /* a foreleg: the shoulder is a slab of muscle set on the side of the chest, the arm under it as thick as a man */
+    const fore = [
+      { p: [0.37 * sx, 1.62, -0.7], ru: 0.3, rv: 0.48, w: ['chest', 0.75, fu, 0.25], c: body(1.4) },
+      { p: [0.43 * sx, 1.24, -0.75], ru: 0.312, rv: 0.396, w: ['chest', 0.3, fu, 0.7], c: body(1.2) },
+      { p: [0.42 * sx, 0.9, -0.74], ru: 0.252, rv: 0.3, w: [fu, 1], c: body(0.9) },
+      { p: [x, 0.62, -0.74], ru: 0.216, rv: 0.24, w: [fu, 0.5, fl, 0.5], c: body(0.7) },
+      { p: [x, 0.3, -0.76], ru: 0.192, rv: 0.204, w: [fl, 1], c: dark },
+      { p: [x, 0.11, -0.84], ru: 0.228, rv: 0.3, w: [fl, 1], c: dark },
+      { p: [x, 0, -0.86], ru: 0.216, rv: 0.288, w: [fl, 1], c: shade(dark, 0.8) },
+    ];
+    B.tube(fore, { seg: 10 }); legs.push([fore, 56, [0.24, 0.38]]);
+    for (let k = 0; k < 5; k++) {
+      const cx = x + (k - 2) * 0.075, cz = -1.07 + Math.abs(k - 2) * 0.03;
+      B.ellipsoid([cx, 0.07, cz + 0.02], [0.045, 0.06, 0.07], shade(dark, 0.85), [fl, 1], { ws: 6, hs: 4 });
+      B.tube([{ p: [cx, 0.085, cz - 0.02], ru: 0.02, rv: 0.024, w: [fl, 1], c: clawRoot }, { p: [cx, 0.075, cz - 0.1], ru: 0.014, rv: 0.016, w: [fl, 1], c: claw }, { p: [cx, 0.03, cz - 0.17], ru: 0.008, rv: 0.009, w: [fl, 1], c: claw }, { p: [cx, 0, cz - 0.2], ru: 0.002, rv: 0.002, w: [fl, 1], c: claw }], { u: U, v: V, seg: 5 });
+    }
+    /* a hind leg: a heavy haunch, the hock low, the foot set down flat its whole length */
+    const hind = [
+      { p: [0.35 * sx, 1.46, 0.82], ru: 0.322, rv: 0.506, w: ['hips', 0.7, hu, 0.3], c: body(1.3) },
+      { p: [0.38 * sx, 1.08, 0.84], ru: 0.31, rv: 0.414, w: ['hips', 0.25, hu, 0.75], c: body(1.1) },
+      { p: [0.37 * sx, 0.8, 0.88], ru: 0.241, rv: 0.287, w: [hu, 1], c: body(0.85) },
+      { p: [xh, 0.58, 0.92], ru: 0.196, rv: 0.218, w: [hu, 0.5, hl, 0.5], c: body(0.7) },
+      { p: [xh, 0.28, 0.9], ru: 0.172, rv: 0.184, w: [hl, 1], c: dark },
+      { p: [xh, 0.1, 0.78], ru: 0.196, rv: 0.322, w: [hl, 1], c: dark },
+      { p: [xh, 0, 0.76], ru: 0.184, rv: 0.31, w: [hl, 1], c: shade(dark, 0.8) },
+    ];
+    B.tube(hind, { seg: 10 }); legs.push([hind, 46, [0.22, 0.36]]);
+    for (let k = 0; k < 5; k++) { const cx = xh + (k - 2) * 0.062; B.tube([{ p: [cx, 0.06, 0.52], ru: 0.016, rv: 0.02, w: [hl, 1], c: clawRoot }, { p: [cx, 0.04, 0.44], ru: 0.01, rv: 0.012, w: [hl, 1], c: claw }, { p: [cx, 0, 0.39], ru: 0.002, rv: 0.002, w: [hl, 1], c: claw }], { u: U, v: V, seg: 5 }); }
+  }
+  // ---- the coat. Along the body the hair lies back and hangs; down a leg it hangs, longest behind it
+  const back = [0, 0, 1], down = [0, -1, 0];
+  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 150, th: [0.15, Math.PI - 0.15], len: [0.24, 0.38], wid: 0.13, lift: 0.1, droop: 0.12, flow: back, col });   /* the back and the sides */
+  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 110, th: [-0.5, 0.35], len: [0.3, 0.46], wid: 0.12, lift: 0.14, droop: 0.45, flow: back, col });
+  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 110, th: [Math.PI - 0.35, Math.PI + 0.5], len: [0.3, 0.46], wid: 0.12, lift: 0.14, droop: 0.45, flow: back, col });
+  coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 60, th: [Math.PI + 0.5, TAU - 0.5], len: [0.16, 0.26], wid: 0.1, lift: 0.05, droop: 1.2, flow: back, col });      /* the belly's fringe */
+  coat(B, R, trunk.slice(0, 2), { u: U, v: V, n: 26, th: [0, TAU], len: [0.2, 0.32], wid: 0.11, lift: 0.1, droop: 0.5, flow: back, col });
+  coat(B, R, trunk.slice(7), { u: U, v: V, n: 60, th: [0, TAU], len: [0.24, 0.38], wid: 0.11, lift: 0.16, droop: 0.35, flow: back, col });                             /* the neck */
+  B.xf = big; coat(B, R, HEAD.slice(0, 3), { u: U, v: V, n: 46, th: [0.2, Math.PI - 0.2], len: [0.1, 0.17], wid: 0.06, lift: 0.12, droop: 0.05, flow: back, col: (y, r) => { const c = shade(skull, 0.8 + r() * 0.3); return [shade(c, 0.85), c]; } }); B.xf = null;
+  for (const [rings, n, len] of legs) {
+    coat(B, R, rings.slice(0, 5), { n, th: [0, TAU], len, wid: 0.1, lift: 0.1, droop: 0.1, flow: down, col });
+    coat(B, R, rings.slice(1, 5), { n: 14, th: [0.9, 2.2], len: [0.26, 0.4], wid: 0.1, lift: 0.4, droop: 0.4, flow: down, col });                                 /* the feathering behind */
+  }
+  /* the mane: a crest of long clumps from the poll over the hump and down the back, and the hump's own shag */
+  const spineY = (z) => (z < -1.1 ? 1.52 + (z + 1.5) * 0.5 : z < -0.56 ? 1.76 + (z + 1.1) * 0.6 : z < 0.1 ? 2.09 - (z + 0.56) * 0.6 : 1.69 - (z - 0.1) * 0.05);
+  for (let k = 0; k < 46; k++) {
+    const z = -1.5 + k * 0.058 + R() * 0.03, x = (R() - 0.5) * 0.26, y = spineY(z) - Math.abs(x) * 0.35 - 0.03, w = z < -1.1 ? ['neck', 0.6, 'head', 0.4] : z < 0 ? ['chest', 1] : ['spine', 1], big = z > -1.0 && z < 0.2 ? 1 : 0.7;
+    const c = shade(mix(body(1.4), tips, 0.2 + R() * 0.4), 0.85 + R() * 0.3);
+    tuft(B, [x, y, z], norm([x * 1.2, 1, 0]), norm([x * 0.8, 0.28 + R() * 0.2, 0.85]), (0.28 + R() * 0.18) * big, 0.12 * big, shade(c, 0.75), c, w);
+  }
+  for (let k = 0; k < 170; k++) {
+    const m = k < 110 ? [0.47, 1.74, 0.33, -0.5, 0.72] : [0.44, 1.56, 0.18, 0.02, 0.5], a = R() * TAU, ph = 0.1 + R() * 1.3, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], p = [n[0] * m[0], m[1] + n[1] * m[2], m[3] + n[2] * m[4]];
+    const c = shade(mix(body(1.4), tips, sat((p[1] - 1.45) / 0.6) * (0.2 + R() * 0.45)), 0.85 + R() * 0.3);
+    tuft(B, p, norm([n[0] / m[0], n[1] / m[2], n[2] / m[4]]), norm([n[0] * 0.5, 0.1, 0.95]), 0.24 + R() * 0.16, 0.13, shade(c, 0.8), c, k < 110 ? ['chest', 1] : ['spine', 0.6, 'chest', 0.4]);
+  }
+  /* the ruff's long hair, hung from the jaw's corners to the breast; and the cheeks' */
+  for (let k = 0; k < 60; k++) {
+    const a = R() * TAU, ph = 0.9 + R() * 1.7, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], p = [n[0] * 0.36, 0.98 + n[1] * 0.3, -1.16 + n[2] * 0.36];
+    const c = shade(body(p[1] + 0.15), 0.8 + R() * 0.35);
+    tuft(B, p, n, norm([n[0] * 0.5, -1, 0.35]), 0.22 + R() * 0.2, 0.075, shade(c, 0.7), shade(c, 1.15), ['chest', 0.4, 'neck', 0.6]);
+  }
+  B.xf = big;
+  for (const sx of [1, -1]) for (let k = 0; k < 16; k++) {
+    const a = R() * Math.PI - Math.PI / 2, ph = 0.5 + R() * 2.2, n = [Math.sin(ph) * Math.cos(a) * sx, Math.cos(ph), Math.sin(ph) * Math.sin(a)], p = [0.25 * sx + n[0] * 0.15, 1.1 + n[1] * 0.24, -1.46 + n[2] * 0.2];
+    const c = shade(skull, 0.8 + R() * 0.35);
+    tuft(B, p, n, norm([sx * 0.5, -0.6, 0.7]), 0.14 + R() * 0.14, 0.07, shade(c, 0.8), shade(c, 1.15), H);
+  }
+  B.xf = null;
+  const geo = B.geometry(), nor = geo.attributes.normal;
+  for (const [at, v] of B.lit) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]);
+  const skel = makeSkeleton(BEAR_BONES), mesh = new THREE.SkinnedMesh(geo, bodyMaterial());
+  mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+  const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
+  return { root, mesh, bones: skel.bones, list: skel.list };
+}
+/* limp, it is the beasts' ragdoll with a bear's girth: the trunk's points as thick as the trunk, so that it lies on
+   the grass and not half in it */
+const GIRTH = { hp: 0.44, sp: 0.46, cp: 0.5, kl: 0.2, hl: 0.24, hr: 0.24, fl: 0.24, fr: 0.24, nk: 0.32, hd: 0.27, ns: 0.11, t1: 0.1, t2: 0.08, te: 0.05, flk: 0.16, flf: 0.15, frk: 0.16, frf: 0.15, hlk: 0.16, hlf: 0.15, hrk: 0.16, hrf: 0.15 };
+const RAG = { ...BEAST, size: 1.3, pts: BEAST.pts.map(([n, bone, off, r, m]) => [n, bone, n === 'ns' ? [0, -0.1, -0.6] : n === 'kl' ? [0, -0.3, 0] : off, GIRTH[n] || r, m * 3]) };
+
+// ---- how it moves. Its own: a bear walks one foot at a time with its shoulders rolling, gallops in bounds, and
+// stands up. Every blow has a shape of its own before it comes, which is how it is told apart from the others
+const KEYS = ['rear', 'crouch', 'front', 'nx', 'hx', 'hy', 'hz', 'jaw', 'cy', 'cz', 'ax0', 'ax1', 'az0', 'az1', 'al0', 'al1', 'shake'];
+const REAR = 1.18;
+export class BearAnim {
+  constructor(rig, scale, r = Math.random) {
+    this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = scale; rig.root.scale.setScalar(scale);
+    this.phase = r(); this.t = r() * 9; this.pitch = 0; this.fl = 0; this.flv = 0; this.look = 0; this.s = null; this.at = 'jaw';
+    this.p = {}; this.q = {}; for (const k of KEYS) this.p[k] = this.q[k] = 0;
+    this.hip = this.b.hips.position.clone();
+  }
+  flinch(dx, dz, k = 1) { if (this.rag) return this.rag.kick(dx, dz, k); this.flv += 2.6 * k; }
+  head(out) { return out.setFromMatrixPosition(this.b.head.matrixWorld); }
+  paw(i, out) { return out.set(0, -0.56, -0.2).applyMatrix4(this.b[i ? 'frL' : 'flL'].matrixWorld); }
+  /* where the blow in hand is told (actors/foes.js, `tell`): at the paw that is coming, between the two, or at the jaw */
+  hand(side, out) {
+    if (this.at === 'jaw') return out.set(0, -0.1, -0.55).applyMatrix4(this.b.head.matrixWorld);
+    if (this.at === 'both') { this.paw(0, out); const x = out.x, y = out.y, z = out.z; this.paw(1, out); return out.set((out.x + x) / 2, (out.y + y) / 2, (out.z + z) / 2); }
+    return this.paw(this.at, out);
+  }
+  /* where its paws come down: the middle of the wave a slam sends through the ground (`quake`) */
+  blade(a, b) { const s = this.s; if (!s) return false; b.set(s.x - Math.sin(s.yaw) * 1.7 * this.sc, s.y, s.z - Math.cos(s.yaw) * 1.7 * this.sc); if (a !== b) a.copy(b); return true; }
+  update(dt, s) {
+    const b = this.b, sc = this.sc, zone = Zones[s.zone || 'vale']; this.t += dt; this.s = s;
+    if (s.mode === 'dead') {
+      if (!this.rag) this.rag = new Ragdoll(this.rig, s, RAG);
+      this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(0, s.yaw, 0);
+      this.rag.step(dt, s); return;
+    }
+    if (this.rag) { this.rag = null; for (const k in b) b[k].rotation.set(0, 0, 0); }
+    const v = Math.hypot(s.vx, s.vz) / sc, run = sat((v - 2.4) / 3), moving = sat(v / 0.6);
+    if (v > 0.15) this.phase = (this.phase + dt * Math.min(0.55 + v * 0.24, 3)) % 1;
+    const ph = this.phase * TAU, fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), T = this.t;
+    const yf = zone.groundAt(s.x + fx * 0.75 * sc, s.z + fz * 0.75 * sc, s.y + 1), yb = zone.groundAt(s.x - fx * 0.8 * sc, s.z - fz * 0.8 * sc, s.y + 1);
+    this.pitch = damp(this.pitch, clamp(Math.atan2(yf - yb, 1.55 * sc), -0.45, 0.45), 6, dt);
+    const q = this.q; for (const k of KEYS) q[k] = 0;
+    let K = 7; this.at = 'jaw';
+    const A = s.action, d = A && A.def, t = A ? A.t : 0, up = (a, c) => smooth(a, c, t);
+    if (s.mode === 'stagger') { q.crouch = 0.24; q.front = -0.16; q.nx = -0.55; q.hx = -0.25; q.cz = Math.sin(T * 2.4) * 0.07; q.jaw = 0.3 + Math.sin(T * 7) * 0.12; K = 8; }
+    else if (d && d.pose === 'roar') {
+      /* up onto its hind legs, the forepaws hung wide, and the head thrown forward with the jaws open */
+      const r = up(0.08, 0.6) * (1 - up(d.dur - 0.6, d.dur - 0.12)), j = up(0.5, 0.72) * (1 - up(d.dur - 0.75, d.dur - 0.5));
+      q.rear = r; q.jaw = j; q.hx = 0.3 * j; q.nx = 0.12 * j; q.ax0 = q.ax1 = 0.85 * r; q.az0 = 0.5 * r; q.az1 = -0.5 * r; q.al0 = q.al1 = -0.55 * r; q.shake = j; K = 9;
+    } else if (d && d.pose === 'rage') {
+      /* on all fours: the head low and out, the jaws wide, one paw brought down on the ground */
+      const j = up(0.2, 0.42) * (1 - up(d.dur - 0.45, d.dur - 0.2)), st = up(0.05, 0.3) * (1 - up(0.42, 0.5));
+      q.front = -0.1 * j; q.crouch = 0.1 * j; q.nx = -0.3 * j; q.hx = 0.5 * j; q.jaw = j; q.ax0 = 0.95 * st; q.al0 = -1.1 * st; q.shake = j; K = 14;
+    } else if (d && d.pose === 'swipe') {
+      /* half up, one paw carried out wide and back at the height of a man's head, then across. `side` is the paw */
+      const i = d.side, sg = i ? -1 : 1, h0 = d.hit[0], h1 = d.hit[1], wind = up(0, h0 * 0.5), go = up(h0 - 0.15, h0 + 0.03), rec = up(h1 + 0.05, h1 + 0.5), lift = wind * (1 - up(h1, h1 + 0.45));
+      q.rear = 0.3 * lift; q['ax' + i] = 1.55 * wind * (1 - go) + 1.2 * go * (1 - rec); q['az' + i] = sg * (1.05 * wind * (1 - go) - 0.6 * go * (1 - rec)); q['al' + i] = -1.0 * wind * (1 - go) - 0.15 * go * (1 - rec);
+      q['ax' + (1 - i)] = 0.45 * lift; q['al' + (1 - i)] = -0.9 * lift;
+      q.cy = -sg * 0.42 * wind * (1 - go) + sg * 0.5 * go * (1 - rec); q.cz = -sg * 0.12 * wind * (1 - go) + sg * 0.14 * go * (1 - rec); q.jaw = 0.45 * wind * (1 - rec); q.hx = 0.08; K = 22; this.at = i;
+    } else if (d && d.pose === 'bite') {
+      /* the head drawn back and cocked over, the jaws open; then the whole neck thrown out and the jaws shut */
+      const h0 = d.hit[0], h1 = d.hit[1], wind = up(0.04, h0 * 0.6) * (1 - up(h0 - 0.1, h0)), snap = up(h0 - 0.1, h0 + 0.02) * (1 - up(h1, h1 + 0.35));
+      q.crouch = 0.15 * wind; q.front = -0.1 * wind - 0.08 * snap; q.nx = 0.34 * wind - 0.2 * snap; q.hx = 0.2 * wind + 0.16 * snap; q.hz = 0.45 * wind; q.jaw = up(0.06, h0 * 0.5) * (1 - up(h0, h0 + 0.07)); K = 26;
+    } else if (d && d.pose === 'charge') {
+      /* the head goes down between the shoulders and a forepaw tears at the ground; it runs with the head still down,
+         and after it stands blowing */
+      const L = d.lunge, down = up(0.05, L[0] * 0.6) * (1 - up(L[1] + 0.25, L[1] + 0.85)), go = up(L[0] - 0.06, L[0] + 0.06) * (1 - up(L[1] - 0.04, L[1] + 0.1)), blown = up(L[1], L[1] + 0.2) * (1 - up(d.dur - 0.3, d.dur)), pre = down * (1 - go) * (1 - blown) * (t < L[0] ? 1 : 0);
+      q.crouch = 0.18 * down * (1 - go) + 0.05 * go + Math.sin(T * 9) * 0.03 * blown; q.front = -0.08 * down; q.nx = -0.5 * down; q.hx = 0.22 * down + 0.2 * go; q.jaw = 0.25 * down + (0.3 + Math.sin(T * 9) * 0.15) * blown;
+      q.ax0 = (0.5 + 0.5 * Math.sin(t * 12)) * 0.75 * pre; q.al0 = -(0.5 + 0.5 * Math.sin(t * 12 + 1.2)) * 0.9 * pre; K = 14;
+    } else if (d && d.pose === 'slam') {
+      /* all the way up, both paws over its head, a held moment; then its whole weight comes down on them */
+      const h0 = d.hit[0], rise = up(0.05, 0.62), fall = up(h0 - 0.18, h0), rest = up(d.dur - 0.7, d.dur), high = rise * (1 - fall), low = fall * (1 - rest);
+      q.rear = high; q.ax0 = q.ax1 = 2.55 * high + 0.3 * low; q.az0 = 0.32 * high; q.az1 = -0.32 * high; q.al0 = q.al1 = -0.35 * high;
+      q.jaw = 0.9 * high + (0.3 + Math.sin(T * 8) * 0.12) * low; q.hx = 0.25 * high + 0.1 * low; q.front = -0.2 * low; q.nx = -0.42 * low; q.crouch = (0.14 + Math.sin(T * 8) * 0.02) * low; K = fall > 0.02 && rest < 0.5 ? 30 : 11; this.at = 'both';
+    } else if (s.alert) { q.nx = -0.2; q.hx = 0.14; q.crouch = 0.04; q.jaw = 0.14 + Math.max(0, Math.sin(T * 1.3)) * 0.1; }
+    else if (v < 0.2) { q.hx = Math.sin(T * 0.4) * 0.12 - 0.05; q.nx = Math.sin(T * 0.23) * 0.1 - 0.06; q.hy = Math.sin(T * 0.17) * 0.3; K = 2.5; }
+    else { q.nx = -0.1; q.hx = 0.04; }
+    const p = this.p, kk = 1 - Math.exp(-K * dt); for (const k of KEYS) p[k] += (q[k] - p[k]) * kk;
+    this.flv += (-this.fl * 140 - this.flv * 15) * dt; this.fl += this.flv * dt;
+    const rearA = p.rear * REAR, sh = p.shake * Math.sin(T * 34) * 0.02;
+    this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(this.pitch * (1 - p.rear), s.yaw, 0);
+    /* the gait: a walk that sets one foot down at a time, and a gallop of two bounds, fore and hind */
+    const bob = (Math.sin(ph * 2) * 0.02 * (1 - run) + Math.sin(ph) * 0.08 * run) * moving, breath = Math.sin(T * 1.5) * 0.012;
+    const gp = Math.sin(ph) * 0.13 * run, roll = Math.sin(ph) * 0.06 * moving * (1 - run), sway = Math.sin(ph) * 0.06 * moving * (1 - run);
+    b.hips.position.set(this.hip.x, this.hip.y - p.crouch + bob - this.fl * 0.06 - p.rear * 0.1, this.hip.z - p.rear * 0.5);
+    b.hips.rotation.set(rearA + gp - this.fl * 0.12, sway, -roll * 0.6);
+    b.spine.rotation.set(-gp * 1.3 + p.crouch * 0.3 - p.rear * 0.08 + breath, -sway + p.cy * 0.4, 0);
+    b.chest.rotation.set(gp * 0.5 + p.front - breath, -sway * 0.6 + p.cy * 0.6 + sh, p.cz + roll * 1.6);
+    let ly = 0; if (s.look) ly = clamp(angDelta(s.yaw, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -0.8, 0.8);
+    this.look = damp(this.look, ly, 5, dt);
+    const nod = Math.sin(ph * 2 + 0.8) * 0.05 * moving * (1 - run) + Math.sin(ph + 1) * 0.1 * run;
+    b.neck.rotation.set(p.nx - rearA * 0.55 + this.fl * 0.25 + nod, this.look * 0.5 + p.hy * 0.6 + sway, 0);
+    b.head.rotation.set(p.hx - rearA * 0.45 - nod * 0.6 - p.front * 0.5, this.look * 0.5 + p.hy * 0.4 + sh * 2, p.hz - roll);
+    b.jaw.rotation.set(-p.jaw * 0.72, 0, 0);
+    b.tail.rotation.set(-0.3 + Math.sin(ph) * 0.1 * moving, 0, 0); b.tail2.rotation.set(0, 0, 0);
+    const amp = (0.3 + 0.36 * run) * sat(v / 0.5), wk = 1 - run, bodyP = b.hips.rotation.x + b.spine.rotation.x + b.chest.rotation.x, drop = p.crouch + p.rear * 0.1;
+    const off = { fl: Math.PI * 0.5 * wk, fr: Math.PI * 1.5 * wk + 0.5 * run, hl: Math.PI * run, hr: Math.PI * wk + (Math.PI + 0.5) * run };
+    for (const [n, i] of [['fl', 0], ['fr', 1]]) {
+      const a = ph + off[n], free = sat(p.rear * 3), g = 1 - free;
+      b[n + 'U'].rotation.set(Math.sin(a) * amp * g - bodyP + p['ax' + i] + drop * 0.9 * g, 0, p['az' + i]);
+      b[n + 'L'].rotation.set(-Math.max(0, Math.cos(a)) * amp * 1.5 * g + p['al' + i] - drop * 1.5 * g, 0, 0);
+    }
+    for (const n of ['hl', 'hr']) {
+      const a = ph + off[n], g = 1 - p.rear * 0.8;
+      b[n + 'U'].rotation.set(Math.sin(a) * amp * g - b.hips.rotation.x + drop * 1.2, -sway, roll * 0.6);
+      b[n + 'L'].rotation.set(-Math.max(0, Math.cos(a)) * amp * 1.2 * g - drop * 1.8, 0, 0);
+    }
+    this.root.updateMatrixWorld(true);
+  }
+}
+
+// ---- its blows. Five, each told by a shape of its own (above) and each with an answer a player already has:
+// `swipe`: a paw across at head height and then the other, a short beat between. Blocked, parried (the second never
+//   comes), rolled, or stepped back out of. It is open for a second after the second.
+// `bite`: only after a swipe has been stopped on a guard: the jaws, straight through where the guard was held. Its
+//   weight is half again a swipe's on a guard, so standing behind a shield through all three costs most of a breath;
+//   a roll or a parry answers it.
+// `charge`: from six metres and more. The head goes down, a paw tears the ground for a second, and it runs a line it
+//   set before it ran: three metres past its mark and it stands blowing for over a second. A roll through it or a
+//   step off the line is out of it; nothing turns it, and a guard holds it at a price.
+// `slam`: all the way up, a held moment, and its weight on both paws: what stands under them is struck, and a wave
+//   goes through the ground about them that no guard stops. Out of its reach, or a roll or a jump as it lands. The
+//   longest opening it gives: a second and a half with its head on the ground.
+// `roar`: up on its hind legs when it first turns on you; nothing is struck. Below half its health it roars again,
+//   on all fours (`rage`), and from then every blow of its is quicker, the waits between them shorter, and a charge
+//   that has run past you is turned about and run again. Every number here is a first guess.
+const DUST = 0xb9aa8c;
+const SWIPE2 = { name: 'swipe', pose: 'swipe', side: 1, dur: 1.75, hit: [0.5, 0.66], dmg: 1.1, post: 1.4, lunge: [0.38, 0.64, 1.5], sfx: 'swing_heavy', stop: 0.07, tell: 0.5, range: 3.4, reach: 2.9, arc: 1.2, chain: 0.92 };
+const SWIPE = { name: 'swipe', pose: 'swipe', side: 0, dur: 1.5, hit: [0.74, 0.9], dmg: 1.0, post: 1.3, lunge: [0.6, 0.88, 1.6], sfx: 'swing_heavy', stop: 0.07, tell: 0.74, range: 3.4, reach: 2.9, arc: 1.2, chain: 1.06, next: SWIPE2, voice: ['bear_growl', 0.05] };
+const BITE = { name: 'bite', pose: 'bite', dur: 1.7, hit: [0.64, 0.8], dmg: 1.3, post: 1.6, lunge: [0.52, 0.78, 1.9], sfx: 'bear_snap', stop: 0.08, tell: 0.64, range: 3.6, reach: 2.9, arc: 0.75, big: true, voice: ['bear_growl', 0.02] };
+const SLAM = { name: 'slam', pose: 'slam', dur: 3.1, hit: [1.25, 1.4], dmg: 1.4, post: 3.0, lunge: [1.1, 1.36, 1.4], sfx: 'swing_heavy', stop: 0.14, tell: 1.25, range: 3.8, reach: 3.1, arc: 0.8, big: true, heavy: true, armor: true, quake: 3.4, ring: DUST, voice: ['bear_roar', 0.3], shake: 0.25 };
+const CHARGE = { name: 'charge', pose: 'charge', dur: 3.5, hit: [1.05, 2.2], dmg: 1.5, post: 2.4, lunge: [1.05, 2.2, 15], past: 3, sfx: 'bear_huff', stop: 0.1, tell: 1.05, range: 14, minRange: 6, reach: 2.3, arc: 0.6, big: true, parry: false, armor: true, voice: ['bear_huff', 0.1] };
+/* the two of a charge chained: the first ends as it passes its mark, the second is told in less and turns about as it is */
+const CHARGE_B = { ...CHARGE, dur: 3.8, hit: [0.95, 2.1], lunge: [0.95, 2.1, 15], tell: 0.95, spin: 7 };
+const CHARGE_A = { ...CHARGE, dur: 2.5, again: CHARGE_B };
+const ROAR = { name: 'roar', pose: 'roar', dur: 2.1, noHit: true, hit: [99, 99], voice: ['bear_roar', 0.5], shake: 0.4 };
+const RAGE = { name: 'roar', pose: 'rage', dur: 1.5, noHit: true, hit: [99, 99], voice: ['bear_roar', 0.2], shake: 0.45, rate: 1.15 };
+const start = (f, mv, tg) => (tg && !tg.dead ? f.begin(mv, tg, f.dist(tg)) : f.startMove(mv));
+/* what actors/foes.js asks of it: when it turns on its mark, each frame it lives, which blow next, and when one ends */
+const MIND = {
+  aggro(f, tg) { if (f.act || f.mode !== 'move' || G.t - (f.roarT ?? -99) < 25) return; f.roarT = G.t; start(f, ROAR, tg); },
+  tick(f, dt, tg, d) {
+    /* below half: once, and it says so before anything else */
+    if (f.rate === 1 && f.ai === 'fight' && f.hp < f.hpMax * 0.5) { f.rate = RAGE.rate; f.rageDue = true; }
+    if (f.rageDue && f.ai !== 'fight') f.rageDue = false;
+    if (f.rageDue && !f.act && f.mode === 'move') { f.rageDue = false; start(f, RAGE, tg); return; }
+    const a = f.act; if (!a) return;
+    const df = a.def;
+    if (df.voice && !a.voiced && a.t >= df.voice[1]) { a.voiced = true; say(df.voice[0], f.pos); const far = f.dist(G.player); if (df.shake && far < 30) G.cam?.shake(df.shake * (1 - far / 30)); }
+    /* a chained charge turns about faster than a bear turns, until its line is set */
+    if (df.spin && tg && a.t < df.lunge[0] - 0.22) f.yaw = dampAngle(f.yaw, f.yawTo(tg), df.spin, dt);
+    if (df.past && a.t >= df.lunge[0] && a.t < df.lunge[1] && G.fx && Math.random() < dt * 14) G.fx.dust(f.pos, 2);
+    /* the combination: the second paw after the first, and the jaws after the second if a guard stopped either */
+    if (df.chain && a.t >= df.chain && tg && !tg.dead && f.ai === 'fight') {
+      if (df.next) { if (df === SWIPE) f.stopped = 0; f.last = df; f.begin(df.next, tg, d); }
+      else if (f.stopped) { f.stopped = 0; f.last = df; f.begin(BITE, tg, d); }
+    }
+  },
+  pick(f, d, tg) {
+    const R = rng('ai:' + f.id + ':' + f.swingN), reach = d - tg.radius, hot = f.rate > 1;
+    if (d >= CHARGE.minRange) return reach <= CHARGE.range && R.chance(0.75) ? (hot ? CHARGE_A : CHARGE) : null;
+    if (reach > SWIPE.range * 0.94) return null;
+    f.stopped = 0;
+    return f.last !== SLAM && R.chance(hot ? 0.5 : 0.4) ? SLAM : SWIPE;
+  },
+  after(f, a, tg) { const nx = a.def.again; if (nx && f.rate > 1 && tg && !tg.dead && f.ai === 'fight' && f.mode === 'move' && f.token()) f.begin(nx, tg, f.dist(tg)); },
+};
+G.on('blocked', (tgt, att) => { if (att && att.k && att.k.mind === MIND && att.act && att.act.def.pose === 'swipe') att.stopped = 1; });
+/* Its row (actors/foes.js, `KINDS`). An elite beast: near half the Warden's health and none of its armour, as hard to
+   stagger, and no blow that is not heavy stops one of its own (`poise`). It is slow to turn, which is how its back is
+   got to, and quicker over the ground than you are at a run. It sees less far than a wolf: it is come upon. It is made
+   only where the jump-in `bear` sets its flag, and carries nothing yet. Its name is a plain stand-in */
+export const BEAR = { hp: 220, power: 15, posture: 140, poise: 1, staggerDur: 2.6, radius: 0.95, height: 2.0, nose: 2.1, mass: 5, walk: 1.3, run: 7.4, fight: 2.6, turn: 3.6, sight: 18, leash: 55, keep: 3.4, gap: [1.0, 1.8], moves: [SWIPE, SWIPE2, BITE, SLAM, CHARGE], mind: MIND, tellAt: 'hand', gold: [0, 0], loot: [], idle: 'wander', voice: 'bear_growl', cry: 'bear_huff', dies: 'bear_groan', name: 'Bear' };
+export const BEAR_MOVES = { SWIPE, SWIPE2, BITE, SLAM, CHARGE, CHARGE_A, CHARGE_B, ROAR, RAGE };
