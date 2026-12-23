@@ -45,6 +45,7 @@ export const THINGS = {
   'wood-wallow': { jump: 'wood-wallow', mod: 'world/woodcamps.js', key: 'CAMPS.wallow', r: 12 },
   'wood-den': { jump: 'wood-den', mod: 'world/woodcamps.js', key: 'CAMPS.den', r: 14 },
   hermit: { jump: 'hermit', mod: 'world/hermitage.js', key: 'HERMITAGE', r: 18 },
+  lair: { jump: 'troll-lair', mod: 'world/lair.js', key: 'LAIR', dx: -20, r: 36 },   /* the troll's spur, from its forecourt to the mountain behind it (Session 3443) */
 };
 
 /* in the page: everything about one thing. `T`: { jump, mod, key, x, z, r, top, maps } */
