@@ -13,6 +13,8 @@ import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
+import { aqueductAt } from '../world/aqueduct.js';
+import { FARMSTEAD, farmAt } from '../world/farmstead.js';
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
@@ -215,6 +217,9 @@ export const JUMPS = {
     at: facing(...jettyAt(0, -HAMLET.jetty.len), SKERRY.x, SKERRY.z), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   band: { name: 'Outlaws on the east road', what: 'Three outlaws, one with a bow, walking the east road toward you from the watchtower’s side, about forty metres off: they will have seen you in a quarter of a minute. They walk it there and back all day. The first of them carries the band’s purse.', hour: 16.1,
     at: beforePack('eastroad', 16.1, 40, true), setup() { seasoned(); } },
+  /* the burnt farmstead the outlaws keep (Session 3382; world/farmstead.js): out on the grass south of it, before the gap in its fence, all of it ahead */
+  farmstead: { name: 'The burnt farm', what: 'A farm in the open south-west of the vale that burned long ago: a roofless house with one gable and its chimney standing, the black frame of a barn, a well. Outlaws camp in its yard, forty metres ahead: three and one with a bow, round a lit fire. Their chest is hidden behind the barn.', hour: 9.5,
+    at: facing(...farmAt(FARMSTEAD.from.x, FARMSTEAD.from.z), FARMSTEAD.x, FARMSTEAD.z), setup() { seasoned(); } },
   watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,
@@ -337,6 +342,11 @@ export const JUMPS = {
   leap: { name: 'The great jump', what: 'A prototype. The foot of the falls, a ledge 58 m overhead. Hold jump to gather the leap, let go to fly; the longer the hold, the more magicka and the higher, to 80 m. Steer in the air. Your feet are lit until you land, and this jump’s own fall does not hurt.', hour: 10.5,
     say: 'Hold jump to gather a leap, let go to fly, and steer in the air. A tap is the plain jump. This leap’s own fall does not hurt.',
     at: LEAP_AT, setup() { leaper(160); } },
+  /* the broken aqueduct (Session 3384; backlog 1.14): on the hill by its first pier, south of the steps, looking along
+     its south face, with the three powers on */
+  aqueduct: { name: 'The broken aqueduct', what: 'A new ruin in the north-west: six tall piers of an old water channel running off the hill, with three gaps in it. Go up the steps at the hill end. The first gap is a plain running jump, the second wants a jump at the magic sprint’s speed, the third the great jump, or a glide from the top of the three blocks at its brink. A chest stands at the far end, and boars root below.', hour: 9,
+    say: 'Up the steps. Run and jump the first gap. Hold sprint along the long stretch and jump the second at speed. For the third, hold jump to leap, or climb the blocks, jump and hold it to glide.',
+    at: facing(...aqueductAt(-5, 21), ...aqueductAt(42, 0)), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* the great jump under a roof (Session 3374; his note of 22 Dec 2026 on the knock): the nave, cleared, its vault 19 m and more over the floor */
   'leap-roof': { name: 'The great jump, under a roof', what: 'A prototype. The nave of the North Door, cleared, with the great jump. A short hold does not reach the vault. A long one meets it at speed: the knock hurts as a fall at that speed would, and leaves you one of health where a fall would kill.', zone: 'gate',
     say: 'Hold jump a little and let go: you do not reach the vault. Hold it to the full: the knock hurts.',
