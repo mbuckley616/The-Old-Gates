@@ -14,6 +14,7 @@ import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind th
 import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { CAMPS } from '../world/woodcamps.js';
+import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { Opening, GLASS } from './opening.js';
 import { CRYPT } from '../world/crypt.js';
 import { aqueductAt } from '../world/aqueduct.js';
@@ -232,8 +233,14 @@ export const JUMPS = {
   'wood-pack': { name: 'Wolves in the Deepwood', what: 'The close wood in the north of the Deepwood, a clear morning, well off the road. Three wolves are walking toward you through the trees from about forty metres, a big dark one in front: they will have seen you in a quarter of a minute. Twelve packs and bands roam the Deepwood now, each on a round of its own: wolves in the wood, boars and deer on the open ground, outlaws on the road. The one in front carries the most.', hour: 8.1, zone: 'deepwood',
     at: beforePack('greywood', 8.1, 38, true, DEEPWOOD.packs), setup() { blooded(); } },
   /* one of the Deepwood's three standing things (Session 3402; world/woodcamps.js): thirty metres south-west of the outlaws' lookout */
-  'wood-camp': { name: 'An outlaws’ lookout in the Deepwood', what: 'The upland of the Deepwood on a clear morning, east of the road. Thirty metres ahead an archer stands on a rock, two outlaws at its foot by their fire and a lean-to: he sees further than they do, and shoots from up there until you are close. The Deepwood has four times the packs and bands it had, and three places that are kept: this lookout, a boars’ wallow by the brook, and a wolves’ den in the north wood.', hour: 8.1, zone: 'deepwood',
+  'wood-camp': { name: 'Outlaws on a rock in the Deepwood', what: 'The upland of the Deepwood on a clear morning, east of the road. Thirty metres ahead an archer stands on a rock, two outlaws at its foot by their fire and a lean-to: he sees further than they do, and shoots from up there until you are close. The Deepwood has four times the packs and bands it had, and three places that are kept: this rock, a boars’ wallow by the brook, and a wolves’ den in the north-west wood.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.lookout.x - 21, CAMPS.lookout.z + 21.5, CAMPS.lookout.x, CAMPS.lookout.z), setup() { blooded(); } },
+  /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
+     morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
+     the way up wants neither */
+  lookout: { name: 'The hunters’ lookout', what: 'Deep in the close wood in the north of the Deepwood, well off the road: four trees three times the height of the wood, and in them what hunters built. A ladder with rungs gone, plank stages round the trunks, three rope bridges, and a roofed hide eighteen metres up the far tree with a chest in it. An archer keeps the first stage and an outlaw the cold fire below. The way up wants only a jump and a pull onto a ledge; you have the great jump and the glide as well.', hour: 8.1, zone: 'deepwood',
+    say: 'Jump at the ladder ahead and pull yourself up. Three bridges on, the hide is at the top.',
+    at: facing(LOOKOUT.x + LOOKOUT.foot[0] + 1.5, LOOKOUT.z + LOOKOUT.foot[1] + 25, LOOKOUT.x + LOOKOUT.foot[0], LOOKOUT.z + LOOKOUT.foot[1]), setup() { leaper(200); S.c.glide = true; } },
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the hamlet at the river's mouth (Session 3362, moved in 3366; world/hamlet.js): on the farm road as it comes into the
@@ -352,6 +359,10 @@ export const JUMPS = {
     at: facing(104, 54, 118, 10), setup() { arrived(); S.w.day = findDay('mist', 6.4); } },
   door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
     at: [SITES.gate.x, SITES.gate.z + 15, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); give('smith_hammer', 1, true); } },
+  /* the cave troll (Session 3400; actors/troll.js): a boss in the open, shown and fought here alone until Michael has
+     seen it. Armed as the bridge arms you; it does not see you until you come three metres nearer */
+  troll: { name: 'A cave troll', what: 'A cave troll on bare high ground in the far west of the vale, twenty-five metres ahead: four metres tall, slow, and every blow told from a long way off. Jump its low sweep or roll under it; step out from under the fists it brings down, and strike while one is stuck in the ground; jump the ring its stamp sends out; turn aside from the boulder it throws; do not stand inside its arms. Below half its health it tears a slab of stone out of the ground. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
+    at: facing(SITES.troll.x + 25, SITES.troll.z, SITES.troll.x, SITES.troll.z), setup() { blooded(); setFlag('troll'); } },
   warden: { name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
     at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   ring: { name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',

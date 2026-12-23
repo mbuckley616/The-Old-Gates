@@ -1,12 +1,12 @@
 // What keeps the Deepwood off its road (Session 3402; backlog 1.14, whose aim is something to fight within about 150 m
 // of anywhere off the road. Session 3394's twelve packs reached a quarter of that ground).
-/* Thirty-six more packs, bands and standing things, placed by the land: wolves in the close wood and the wooded hills,
+/* Thirty-five more packs, bands and standing things, placed by the land: wolves in the close wood and the wooded hills,
    boars on the open farmland and by water, deer on the open ground between, outlaws where the road is near. Three of
    them keep a place that is built here, from pieces the game has, and do not roam:
      the lookout   on the upland east of the road, between the scarp and An Dearg: a rock with an archer on it, two
                    blades at its foot, their fire and a lean-to;
      the wallow    by the brook below the scarp falls: churned mud, a fallen trunk, three boars;
-     the den       in the close wood north-east of the river: a bank of rock with a black mouth under it, bones before
+     the den       in the close wood of the north-west (it was first put where Session 3403's hunters' lookout came to stand): a bank of rock with a black mouth under it, bones before
                    it, two wolves and a big dark one.
    A pack whose `route` is one point keeps that place (world/layout.js, `roamAt`: a round of one point stands still), is
    whole again when you are 120 m off as every pack is, and its first carries what the tier gives. The rest walk rounds
@@ -23,7 +23,7 @@ export const CAMPS = {
   /* `bare`: where the ground is trodden to earth and no grass grows, [east, south, radius] from its middle */
   lookout: { x: 159, z: -146, clear: 9, rock: 1.75, top: 2.0, bare: [[0, 0, 3.2], [1.2, 5.2, 2.6], [5.2, 3.6, 2.4]] },
   wallow: { x: 308, z: 210, clear: 8, bare: [[0, 0, 5.6]] },
-  den: { x: 304, z: -542, clear: 9, bare: [[0, -2.4, 4.4]] },
+  den: { x: -703, z: -735, clear: 9, bare: [[0, -2.4, 4.4]] },
 };
 /* how much of the wood is left standing at a place: none on a camp, all of it a few metres out (world/deepwood.js, `forest`) */
 export function campClear(x, z) {
@@ -38,7 +38,6 @@ export const PACKS = [
   { id: 'lookout', who: ['archer', 'bandit', 'bandit'], route: [[CAMPS.lookout.x, CAMPS.lookout.z]], stay: true },
   { id: 'wallow', kind: 'boar', n: 3, route: [[CAMPS.wallow.x, CAMPS.wallow.z]] },
   // the close wood north of An Dearg, tier 3
-  { id: 'highwood', who: ['alpha', 'wolf', 'wolf'], route: [[-703, -735], [-717, -691], [-646, -729], [-697, -782]] },
   { id: 'northedge', kind: 'wolf', n: 3, route: [[-62, -877], [-37, -845], [-74, -824], [-146, -871]] },
   { id: 'westwood', kind: 'wolf', n: 3, route: [[-844, -465], [-764, -481], [-760, -415], [-819, -392]] },
   { id: 'ridgewood', who: ['alpha', 'wolf'], route: [[739, -578], [745, -636]] },

@@ -41,6 +41,10 @@ export const SITES = {
   /* where the bear is shown, on its jump-in alone until it is placed (1.14; Session 3356): level grass at the foot of the
      wood north of the village, west of the river, 180 m or more from any pack's round, site or house, and off every road */
   bear: { x: -48, z: -80, yaw: 2.4 },
+  /* where the cave troll is shown, on its jump-in alone (Session 3400; actors/troll.js): bare high ground in the far
+     west of the vale, level to under two metres over 30 m about it, with no tree or rock within 38 m, 175 m from the
+     nearest place and 360 m from a road */
+  troll: { x: -884, z: 392, yaw: -1.5708 },
 };
 /* the oratory is a room too (Session 3241), though it is no house: its walls, as `buildVale` draws them round SITES.oratory */
 export const ORATORY = { id: 'oratory', kind: 'oratory', x: SITES.oratory.x, z: SITES.oratory.z, yaw: SITES.oratory.yaw, w: 7.2, d: 12.4, room: true };
