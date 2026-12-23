@@ -6,6 +6,13 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Wind gate's hall: the way through it (local, 2026-12-23, night, in chat)
+Shown the first side section of Session 3446's hall (112 m floor to roof; the door on a ledge 46 m up) and its first
+views, and told that the way as drawn climbed only 28 m by two short stairs, against his "require you to climb large
+staircases to access these big overpasses"; offered instead: from the ledge a great stair down to the floor, across
+the floor, then some 74 m of great staircases up to the overpasses and on to the Warden's terrace.
+**Michael:** "Looks great so far! To answer the earlier question, keep the bigger climb, down to the floor then up"
+
 ### Levelling: inns, five attributes, and one flask (local, 2026-12-23, night, in chat)
 Asked back after his answer on the levelling card (below): should inns be travel points too, under one list titled
 *Travel*; three attributes on C's screen, or C's five, two of which raise weapon damage beside the skill; what "C for
