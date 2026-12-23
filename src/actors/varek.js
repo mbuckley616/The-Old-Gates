@@ -150,17 +150,37 @@ function buildList() {
   const book = new THREE.Group(), left = leaf(-1), right = leaf(1);
   /* a page being turned, seen only while it turns */
   const page = new THREE.Mesh(join([box(BW - 0.008, 0.0005, BH - 0.013, BW / 2 - 0.0015, 0, 0, 0xd9cfb2)]), _bookMat); page.visible = false;
-  book.add(left, right, page); book.visible = false; book.userData = { left, right, page };
+  /* a leaf torn out of it, which the hand that tore it carries (VarekAnim, `tear`) */
+  const loose = new THREE.Mesh(join([box(BW - 0.008, 0.0006, BH - 0.013, 0, 0, 0, 0xd9cfb2)]), _bookMat); loose.visible = false;
+  book.add(left, right, page); book.visible = false; book.userData = { left, right, page, loose, faces: null };
+  /* What is written on the two open pages, as a picture (a canvas, twice as wide as a page is): laid over the ruled
+     strokes for as long as it is set, so that a view brought close reads what a scene has put there. `null` takes it off */
+  book.face = (canvas, level = 0.5) => {
+    const U = book.userData;
+    if (!canvas) { if (U.faces) for (const m of U.faces) m.visible = false; return; }
+    if (!U.faces) {
+      const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      const mat = new THREE.MeshBasicMaterial({ map: tex }); U.faces = [-1, 1].map((sx) => {
+        const g = new THREE.PlaneGeometry(BW - 0.008, BH - 0.013); g.rotateX(-Math.PI / 2); g.translate(sx * (BW / 2 - 0.0015), 0.0012, 0);
+        const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + (sx > 0 ? 0.5 : 0));
+        const m = new THREE.Mesh(g, mat); (sx > 0 ? right : left).add(m); return m; });
+      U.tex = tex; U.mat = mat;
+    }
+    if (U.tex.image !== canvas) U.tex.image = canvas; U.tex.needsUpdate = true; U.mat.color.setScalar(level); for (const m of U.faces) m.visible = true;
+  };
   return book;
 }
 
-/* o.art: the Varek of the two concept sheets and not the canon's (actors/varek-art.js; his word of 23 Dec 2026) */
+/* Which Varek. Michael saw both and chose, 23 Dec 2026: "The Concept-Art Varek is WAY better. Plain one is not the one
+   I want." So he is the one of the two concept sheets (actors/varek-art.js) wherever he is built, and the plain man of
+   the canon (LOOK, `own`, above) is kept here unused: nothing in the game asks for him. (`o.plain` still builds him, for
+   whoever wants to see what was turned down; `o.art` is no longer read.) Session 3445 */
 export function buildVarek(o = {}) {
-  const art = !!o.art, rig = buildHuman({ ...(art ? LOOK_ART : LOOK), ...(o.look || {}) });
+  const art = !o.plain, rig = buildHuman({ ...(art ? LOOK_ART : LOOK), ...(o.look || {}) });
   rig.art = art;
   rig.own = art ? ownArt(rig) : own(rig); rig.root.add(rig.own);
   rig.bare = bareWrist(rig, art ? ART.skin : SKIN, art ? ART.robe : COAT, art ? ART.robeL : COAT_L);
-  rig.book = buildList(); rig.root.add(rig.book);
+  rig.book = buildList(); rig.root.add(rig.book); rig.root.add(rig.book.userData.loose);
   rig.anim = new VarekAnim(rig, o);
   rig.update = (dt, s) => rig.anim.update(dt, s); rig.play = (name) => rig.anim.play(name);
   return rig;
@@ -180,11 +200,20 @@ const BREAST = { r: [0.0, 1.275, -0.158], d: [0, 1, 0] };
 const READ = { l: [-0.115, 1.2, -0.29], pass: [0.035, 1.24, -0.3], open: [0.115, 1.235, -0.265], dn: [-1, 0.05, -0.1] };
 const PALM = { r: [0.07, 1.23, -0.3], mid: [0, 0.25, -1], up: [1, 0.12, -0.22], l: [0.0, 1.195, -0.32] };
 export const GESTURES = { read: 3.4, fold: 3.1, palm: 5.8, regard: 3.4, touch: 3.2 };
+/* What he does with the list once it is open (Session 3445: Michael, 23 Dec 2026, "we do a lot of 'telling' and not
+   enough 'showing'"): each a few seconds, begun with `anim.act(name, o)` and done one after another. Seconds each
+   takes; a `leaf` is that long for every page turned */
+export const ACTS = { leaf: 0.42, write: 1.5, strike: 0.9, blot: 1.2, tear: 1.3, lay: 1.7, shut: 0.6 };
+/* and how the open list is held between them, until told otherwise (`anim.hold(name)`): 'still' (open, his eyes on
+   whoever he is given to look at), 'finger' (shut on one finger to keep the place: he is not reading), 'show' (turned
+   round and put forward, for someone opposite to read), 'shut' (closed in the hand), or nothing: he reads */
+export const HOLDS = ['still', 'finger', 'show', 'shut'];
 const HIPY = 0.98, KNEE = 0.51, THIGH = 0.43;
 const _a = new V3(), _b = new V3(), _c = new V3(), _look = new V3(), _q = new QT(), _q2 = new QT(), _E = new THREE.Euler(), _m = new THREE.Matrix4(), _x = new V3(), _y = new V3(), _z = new V3();
 const mix = (out, a, b, t) => out.set(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
 /* the book's lie in the body's space: put away, flat to the breast with its foot down; read, open to his face */
 const frame = (x, y, z) => new QT().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(...x), new V3(...y).normalize(), new V3(...z).normalize()));
+const Q_SHOW = frame([-1, 0, 0], [0, 0.64, -0.77], [0, -0.77, -0.64]), _UP = new V3(0, 1, 0);
 const Q_STOW = frame([-1, 0, 0], [0, 0, -1], [0, -1, 0]), Q_READ = frame([1, 0, 0], [0, 0.82, 0.572], [0, -0.572, 0.82]), Q_TABLE = frame([1, 0, 0], [0, 0.97, 0.243], [0, -0.243, 0.97]);
 
 export class VarekAnim {
@@ -196,6 +225,7 @@ export class VarekAnim {
     this.rags = this.art ? new Rags(rig, this.scale) : null; this.glide = 0;
     this.t = 0; this.g = null; this.gt = 0; this.next = null; this.out = 0; this.open = 0; this.ref = 0; this.lie = 0; this.bare = 0; this.walk = 0; this.sit = this.pose === 'sit' ? 1 : 0;
     this.reading = false; this.turn = -1; this.turnT = 6; this.tilt = 0; this.glance = 0;
+    this.keep = null; this.doing2 = null; this.acts = []; this.openK = 1; this.showK = 0; this.loose = 0; this.back = false; this.rate = 1; this.gave = false;
     this.R = new V3(...EASE.r); this.D = new V3(...EASE.d).normalize(); this.L = new V3(...EASE.l);
     this.key = [0, 0, 0, 0, 0, 0, -1, 0, 0, 0]; this.left = [0, 0, 0]; this.A = { keys: [this.key], t: 0, def: {}, left: this.left, snap: 9 };
     this.s = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: this.A, gesture: null, look: null };
@@ -203,12 +233,25 @@ export class VarekAnim {
   head(out) { return out.setFromMatrixPosition(this.b.head.matrixWorld); }
   hand(side, out) { return out.setFromMatrixPosition((side > 0 ? this.b.handR : this.b.handL).matrixWorld); }
   /* what he is doing with his hands, or null */
-  get doing() { return this.g || (this.reading ? 'reading' : null); }
+  get doing() { return this.g || (this.doing2 ? this.doing2.name : this.reading ? 'reading' : null); }
+  /* how the open list is held from now on (HOLDS), or null to read it */
+  hold(name) { this.keep = HOLDS.includes(name) ? name : null; }
+  /* something done with the open list (ACTS), after whatever is already asked for; `o`: n and dir (pages, and 1 on or
+     -1 back) for a leaf, `blind` (his eyes stay where they were), `sleeve` (a blot with the cuff), `then` (the hold it
+     leaves), `k` (how much of its time it takes: under 1 is a man in a hurry). Answers with the seconds it takes */
+  act(name, o = {}) { if (!ACTS[name]) return 0; const n = Math.max(1, o.n | 0 || 1), k = o.k > 0 ? o.k : 1, dur = ACTS[name] * (name === 'leaf' ? n : 1) * k; this.acts.push({ ...o, name, n, dur, each: ACTS[name] * k, t: 0 }); return dur; }
+  /* the list in his hand and open at once, with nothing shown of taking it out (for one who is found already holding it) */
+  take() { this.g = null; this.next = null; this.reading = true; this.openK = 1; this.acts.length = 0; this.doing2 = null; this.loose = 0; }
+  /* and gone from his hands at once */
+  drop() { this.g = null; this.next = null; this.reading = false; this.acts.length = 0; this.doing2 = null; this.keep = null; this.loose = 0; this.showK = 0; }
+  /* the seconds until everything asked of his hands is done */
+  get busy() { let t = this.g ? (GESTURES[this.g] - this.gt) / this.rate : 0; if (this.next) t += GESTURES[this.next] / this.rate; if (this.doing2) t += this.doing2.dur - this.doing2.t; for (const a of this.acts) t += a.dur; return t; }
   /* begins a gesture. One already under way is finished first; with the list out, anything but 'fold' puts it away first */
   play(name) {
     if (!GESTURES[name]) return false;
     if (name === 'read' && (this.reading || this.g === 'read')) return true;
     if (name === 'fold' && !this.reading && this.g !== 'read') return false;
+    if (name === 'fold') { this.acts.length = 0; this.doing2 = null; this.loose = 0; }
     if (this.g) { this.next = name; return true; }
     if (this.reading && name !== 'fold') { this.next = name; name = 'fold'; }
     this.g = name; this.gt = 0; return true;
@@ -239,7 +282,8 @@ export class VarekAnim {
 
     // ---- a gesture under way
     let g = this.g, t = this.gt;
-    if (g) { t = this.gt += dt; if (t >= GESTURES[g]) { if (g === 'read') { this.reading = true; this.turnT = 5 + (this.t % 3); } if (g === 'fold') this.reading = false; this.g = g = null; if (this.next) { const n = this.next; this.next = null; this.play(n); g = this.g; t = this.gt; } } }
+    if (g) { t = this.gt += dt * this.rate; if (t >= GESTURES[g]) { if (g === 'read') { this.reading = true; this.openK = 1; this.turnT = 5 + (this.t % 3); } if (g === 'fold') this.reading = false; this.g = g = null; if (this.next) { const n = this.next; this.next = null; this.play(n); g = this.g; t = this.gt; } } }
+    if (g) this.showK = damp(this.showK, 0, 6, dt);
     let out = this.reading ? 1 : 0, open = this.reading ? 1 : 0, ref = this.reading ? 1 : 0, lie = this.reading ? 1 : 0, bare = 0;
     const rl = _b.set(READ.l[0], READ.l[1] + lift, READ.l[2] - 0.05 * (lift > 0 ? 1 : 0)), ro = _c.set(READ.open[0], READ.open[1] + lift, READ.open[2] - 0.05 * (lift > 0 ? 1 : 0));
     if (g === 'read') {
@@ -253,18 +297,49 @@ export class VarekAnim {
     } else if (g === 'fold') {
       /* shut under the right hand, taken by it, and put back over the heart; the hand rests there a moment after */
       const a = smooth(0, 0.8, t), c = smooth(1.0, 1.9, t), d = smooth(2.3, 3.1, t);
-      open = 1 - smooth(0.05, 0.75, t); ref = 1 - smooth(0.7, 1.1, t); lie = 1 - smooth(1.0, 1.8, t); out = 1 - smooth(1.75, 2.2, t);
+      open = Math.min(this.openK, 1 - smooth(0.05, 0.75, t)); ref = 1 - smooth(0.7, 1.1, t); lie = 1 - smooth(1.0, 1.8, t); out = 1 - smooth(1.75, 2.2, t);
       R.copy(ro); D.set(...READ.dn).normalize(); R.lerp(_a.set(READ.pass[0], READ.pass[1] + lift, READ.pass[2]), a);
       R.lerp(_a.set(...BREAST.r), c); D.lerp(_a.set(...BREAST.d), c).normalize();
       mix(_a, EASE.r, EASE.r, 0); if (sit > 0.5) _a.copy(top === null ? _x.set(...LAP.r) : _x.set(0.075, top + 0.03, -0.37)); R.lerp(_a, d);
       D.lerp(_a.set(...(sit > 0.5 ? LAP.d : EASE.d)), d).normalize();
       _a.copy(L); L.copy(rl).lerp(_a, smooth(1.1, 2.0, t)); own = 1 - smooth(0.9, 1.9, t); lean += 0.04 * (1 - c);
     } else if (this.reading) {
-      /* reading: the right hand goes slowly down the page, and now and then turns one; every so often he looks up */
-      this.turnT -= dt; if (this.turnT <= 0 && this.turn < 0) { this.turn = 0; this.turnT = 7 + (this.t % 4); }
-      const u = (this.t * 0.11) % 1; R.copy(ro); R.y -= 0.02 * u; R.z += 0.045 * u; R.x -= 0.012; D.set(...READ.dn).normalize(); L.copy(rl); own = 1; lean += 0.04;
-      if (this.turn >= 0) { this.turn += dt / 1.2; const k = Math.sin(Math.PI * sat(this.turn)); R.x -= 0.07 * smooth(0.1, 0.9, this.turn) * (this.turn < 1 ? 1 : 0); R.y += 0.035 * k; if (this.turn >= 1.25) this.turn = -1; }
-      this.glance = (this.t % 9.5) > 8.1 ? 1 : 0; if (this.glance) own = 0;
+      R.copy(ro); D.set(...READ.dn).normalize(); L.copy(rl); own = 1; lean += 0.04;
+      let A = this.doing2; if (!A && this.acts.length) { A = this.doing2 = this.acts.shift(); A.t = 0; }
+      const keep = A ? null : this.keep, show = this.showK = damp(this.showK, keep === 'show' ? 1 : 0, 3.2, dt);
+      open = this.openK = damp(this.openK, keep === 'finger' ? 0.2 : keep === 'shut' || (A && A.name === 'shut') ? 0 : 1, 7, dt);
+      if (A) {
+        /* one thing done with the open list (ACTS): the hand's place is the page's, moved */
+        A.t += dt; const u = sat(A.t / A.dur); this.turn = -1; if (A.blind) own = 0;
+        if (A.name === 'leaf') {
+          /* pages turned one after another, on or back: the hand goes across with each */
+          const k = (A.t / A.each) % 1, on = A.dir >= 0; this.turn = u < 1 ? k : -1; this.back = !on;
+          R.x -= 0.07 * (on ? smooth(0.1, 0.9, k) : 1 - smooth(0.1, 0.9, k)); R.y += 0.035 * Math.sin(Math.PI * k);
+        } else if (A.name === 'write') { R.x += 0.012 - 0.034 * u + Math.sin(A.t * 21) * 0.004; R.y += 0.004 * Math.abs(Math.sin(A.t * 21)); R.z += 0.02; lean += 0.03; }
+        else if (A.name === 'strike') { R.x += lerp(0.02, -0.05, smooth(0.2, 0.7, u)); R.z += 0.02; R.y += 0.008 * (1 - smooth(0.1, 0.25, u)) + 0.02 * smooth(0.75, 1, u); lean += 0.02; }
+        else if (A.name === 'blot') { const k = Math.sin(Math.PI * smooth(0, 1, u)); R.x -= 0.03 + (A.sleeve ? 0.045 * k + Math.sin(A.t * 8) * 0.01 * k : 0); R.y -= 0.014 * k; R.z += 0.02; if (A.sleeve) { D.lerp(_a.set(-0.6, -0.3, -0.75), k).normalize(); lean += 0.05 * k; } }
+        else if (A.name === 'tear') {
+          /* the hand to the head of the page, a grip, and the leaf pulled away up and to his right */
+          const up = smooth(0, 0.3, u), pull = smooth(0.42, 0.85, u); R.z -= 0.06 * up * (1 - pull); R.x -= 0.03 * up; R.x += 0.14 * pull; R.y += 0.07 * pull; R.z -= 0.03 * pull; this.loose = smooth(0.42, 0.5, u); this.gave = false;
+        } else if (A.name === 'lay') {
+          /* he leans over the table and leaves the leaf on the far side of it */
+          const k = smooth(0, 0.5, u) * (1 - smooth(0.68, 1, u)); R.x += 0.14 * (1 - k); R.y += 0.07 * (1 - k) - 0.05 * k; R.z -= 0.03 + 0.42 * k; lean += 0.42 * k; own = 0; if (u > 0.56 && this.loose) { this.loose = 0; this.gave = true; }
+        } else if (A.name === 'shut') { R.x -= 0.05 * u; R.y += 0.03 * Math.sin(Math.PI * u); }
+        if (A.t >= A.dur) { this.doing2 = null; this.turn = -1; if (A.then !== undefined) this.hold(A.then); }
+      } else if (keep === 'finger') {
+        /* shut on one finger, to keep the place: the right hand lies along its foot with a finger between the leaves, and he looks up */
+        R.x -= 0.075; R.y += 0.012; R.z += 0.085; D.set(-0.7, 0.15, -0.7).normalize(); own = 0;
+      } else if (keep === 'show') {
+        /* turned round and put forward for whoever sits opposite: a hand at each side of it */
+        R.x += 0.05 * show; R.z -= 0.2 * show; R.y += 0.09 * show; L.x -= 0.05 * show; L.z -= 0.2 * show; L.y += 0.09 * show; lean += 0.12 * show; own = 0;
+      } else if (keep === 'still' || keep === 'shut') { own = 0; if (keep === 'shut') { R.x -= 0.05; } }
+      else {
+        /* reading: the right hand goes slowly down the page, and now and then turns one; every so often he looks up */
+        this.turnT -= dt; if (this.turnT <= 0 && this.turn < 0) { this.turn = 0; this.back = false; this.turnT = 7 + (this.t % 4); }
+        const u = (this.t * 0.11) % 1; R.y -= 0.02 * u; R.z += 0.045 * u; R.x -= 0.012;
+        if (this.turn >= 0) { this.turn += dt / 1.2; const k = Math.sin(Math.PI * sat(this.turn)); R.x -= 0.07 * smooth(0.1, 0.9, this.turn) * (this.turn < 1 ? 1 : 0); R.y += 0.035 * k; if (this.turn >= 1.25) this.turn = -1; }
+        this.glance = (this.t % 9.5) > 8.1 ? 1 : 0; if (this.glance) own = 0;
+      }
     } else if (g === 'palm') {
       /* the right hand is brought up and turned over, and he looks at what is on the inside of the wrist as a man reads a
          line he has read before; then the left hand draws the cuff back down over it */
@@ -328,10 +403,15 @@ export class VarekAnim {
       this.hand(1, _a); this.root.worldToLocal(_a); _a.x -= 0.058; _a.y += 0.03 - 0.05 * lie; _a.z -= 0.03 + 0.04 * lie;
       this.hand(-1, _x); this.root.worldToLocal(_x); _x.x += 0.085; _x.y += 0.052; _x.z -= 0.07;
       bk.position.copy(_a).lerp(_x, this.ref); bk.quaternion.copy(Q_STOW).slerp(tb, lie); bk.scale.setScalar(0.25 + 0.75 * out);
+      /* turned to whoever sits opposite: round in its own plane, tipped up to their eyes, and held out over the table */
+      if (this.showK > 0.002) { const k = smooth(0, 1, this.showK); _q.copy(tb).multiply(_q2.setFromAxisAngle(_UP, Math.PI * k)); bk.quaternion.copy(_q).slerp(Q_SHOW, k * k); bk.position.z -= 0.05 * k; bk.position.y += 0.03 * k; }
       /* shut, the right leaf lies over on the left; open, both lie a little up from flat */
       const o = this.open; U.left.rotation.z = -0.13 * o; U.right.rotation.z = lerp(Math.PI, 0.13, o);
-      U.page.visible = this.turn >= 0 && this.turn < 1; if (U.page.visible) U.page.rotation.z = lerp(0.16, Math.PI - 0.16, smooth(0, 1, this.turn));
+      U.page.visible = this.turn >= 0 && this.turn < 1; if (U.page.visible) { const k = smooth(0, 1, this.turn); U.page.rotation.z = lerp(0.16, Math.PI - 0.16, this.back ? 1 - k : k); }
     }
+    /* the leaf he has torn out, in the fingers of his right hand until he lays it down */
+    const lf = this.rig.book.userData.loose; lf.visible = this.loose > 0.02 && this.root.visible;
+    if (lf.visible) { this.hand(1, _a); this.root.worldToLocal(_a); lf.position.set(_a.x - 0.06, _a.y + 0.012, _a.z - 0.05); lf.quaternion.copy(Q_TABLE); lf.scale.setScalar(this.loose); }
     const bw = this.rig.bare; bw.visible = bare > 0.03; if (bw.visible) bw.scale.set(1, bare, 1);
   }
 }
@@ -340,16 +420,17 @@ export class VarekAnim {
 /* where the jump-in `varek` has him: on the open rise at the vale's western edge, the vale and the village below it to the east and the low sun on his face. Each row of STANDS
    is a world flag and where he is while it is set; a jump-in or a scene that wants him adds its own (ours is `varek`) */
 export const VAREK_AT = { x: -450, z: 312, yaw: Math.PI / 2, off: 3 };
+/* (both rows are the one Varek since his pick of 23 Dec 2026; `varek-art` is kept because its link was handed out) */
 export const STANDS = { varek: { x: VAREK_AT.x, z: VAREK_AT.z, yaw: VAREK_AT.yaw, zone: 'vale', pose: 'stand', idle: true },
-  'varek-art': { x: VAREK_AT.x, z: VAREK_AT.z, yaw: VAREK_AT.yaw, zone: 'vale', pose: 'stand', idle: true, art: true } };
+  'varek-art': { x: VAREK_AT.x, z: VAREK_AT.z, yaw: VAREK_AT.yaw, zone: 'vale', pose: 'stand', idle: true } };
 /* what his hands find to do when nobody tells them, in this order, a while apart */
 const _eye = new THREE.Vector3();
 const IDLE = ['regard', 'read', 'palm', 'touch', 'regard', 'read'];
 export class Varek extends Actor {
   constructor(row) {
-    super({ id: 'varek', team: 'folk', name: 'Varek', x: row.x, z: row.z, y: row.y, yaw: row.yaw || 0, zone: row.zone || 'vale', hp: 999, scale: row.art ? ART.scale : SCALE, height: row.art ? 2.3 : 1.64 });
+    super({ id: 'varek', team: 'folk', name: 'Varek', x: row.x, z: row.z, y: row.y, yaw: row.yaw || 0, zone: row.zone || 'vale', hp: 999, scale: row.plain ? SCALE : ART.scale, height: row.plain ? 1.64 : 2.3 });
     this.row = row; this.home = { x: row.x, z: row.z, yaw: row.yaw || 0 }; this.goal = null; this.turning = false;
-    this.rig = buildVarek({ pose: row.pose, seat: row.seat, table: row.table, art: row.art }); this.anim = this.rig.anim;
+    this.rig = buildVarek({ pose: row.pose, seat: row.seat, table: row.table, plain: row.plain }); this.anim = this.rig.anim;
     this.idleT = 5; this.idleN = 0; this.readT = 0; this.rig.root.visible = false; G.scene.add(this.rig.root);
   }
   /* sends him on foot to (x, z); he stops there */

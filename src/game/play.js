@@ -566,7 +566,7 @@ export const Play = {
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', out = isOpen(G.zone), night = U.uNight.value;
       G.sound.hour(G.sky ? G.sky.hour : S.w.hour, night);
-      G.sound.music(warMood(p.dead ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out ? (fighting(30) ? 'combat' : 'vale') : G.boss ? 'boss' : 'gate'));   /* a fight is given one of five written pieces by what is in it (game/war.js; Session 3450) */
+      G.sound.music(G.music && !p.dead ? G.music /* a scene's own (fx/hush.js), which no fight's music is laid over */ : warMood(p.dead ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out ? (fighting(30) ? 'combat' : 'vale') : G.boss ? 'boss' : 'gate'));   /* a fight is given one of five written pieces by what is in it (game/war.js; Session 3450) */
       let fire = 0;
       for (const f of G.fx.fires) if (f.zone === G.zone) {
         if (f.room === undefined) f.room = f.torch || f.zone !== 'vale' ? null : roomAt(f.x, f.z);
