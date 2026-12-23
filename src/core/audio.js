@@ -513,6 +513,37 @@ def('stalker_shriek', 0.5, 0.2, (v, t, p) => {
   tone(v, t + 0.11, { type: 'sawtooth', f: 1760 * p, to: 1180 * p, dur: 0.3, a: 0.01, vol: 0.45, dest: am });
   hiss(v, t, { f: 3400 * j(), q: 1.2, dur: 0.4, a: 0.02, hump: 1, vol: 0.3, dest: am });
 });
+/* the mimic (actors/mimic.js; Session 3411): old wood and a wet hinge creaking, heard faintly from one that is still a
+   chest and loud as its tongue coils; its lid coming down on its teeth; the shriek it wakes with; the tongue let go,
+   a whip's hiss and crack; and the heave of what it has swallowed coming up */
+def('mimic_creak', 0.7, 0.2, (v, t, p) => {
+  const am = trem(v, t, 0.66, 19 * j(), 0.85, filt(v, 'bandpass', 620 * j(), 3));
+  tone(v, t, { type: 'sawtooth', f: 150 * p, to: 215 * p, dur: 0.6, a: 0.12, hump: 1, vol: 0.5, dest: am });
+  hiss(v, t + 0.1, { buf: 'pink', f: 420, q: 1, dur: 0.4, a: 0.1, hump: 1, vol: 0.18 });
+});
+def('mimic_snap', 0.34, 0.14, (v, t, p) => {
+  tone(v, t, { type: 'triangle', f: 210 * p, to: 70 * p, dur: 0.12, a: 0.002, vol: 0.7 });
+  hiss(v, t, { ft: 'lowpass', f: 2600 * j(), q: 0.7, dur: 0.06, a: 0.001, vol: 0.8 });
+  for (let i = 0; i < 4; i++) hiss(v, t + 0.012 + i * 0.011, { ft: 'highpass', f: 3600 * j(), q: 0.8, dur: 0.018, a: 0.001, vol: 0.3 });
+  ring(v, t + 0.01, 1240 * p * j(), [1, 2.3], 0.16, 0.05);
+});
+def('mimic_shriek', 0.9, 0.3, (v, t, p) => {
+  const am = trem(v, t, 0.85, 37 * j(), 0.6, filt(v, 'bandpass', 1500 * j(), 1.3));
+  tone(v, t, { type: 'sawtooth', f: 330 * p, to: 760 * p, dur: 0.22, a: 0.02, vol: 0.5, dest: am });
+  tone(v, t + 0.2, { type: 'sawtooth', f: 760 * p, to: 410 * p, dur: 0.62, a: 0.01, vol: 0.5, dest: am });
+  tone(v, t, { type: 'sawtooth', f: 96 * p, to: 70 * p, dur: 0.8, a: 0.05, hump: 1, vol: 0.4, dest: filt(v, 'lowpass', 500, 1.2) });
+  hiss(v, t, { buf: 'pink', f: 900 * j(), q: 0.9, dur: 0.75, a: 0.05, hump: 1, vol: 0.3 });
+});
+def('mimic_lash', 0.4, 0.15, (v, t, p) => {
+  hiss(v, t, { f: 900 * p, to: 5200 * p, q: 2.2, dur: 0.16, a: 0.08, hump: 1, vol: 0.5 });
+  hiss(v, t + 0.15, { ft: 'highpass', f: 2800 * j(), q: 0.8, dur: 0.03, a: 0.001, vol: 0.9 });
+  tone(v, t + 0.15, { type: 'triangle', f: 320 * p, to: 110 * p, dur: 0.09, a: 0.002, vol: 0.4 });
+});
+def('mimic_spit', 0.5, 0.14, (v, t, p) => {
+  const am = trem(v, t, 0.45, 27 * j(), 0.7, filt(v, 'lowpass', 700, 1.5));
+  tone(v, t, { type: 'sawtooth', f: 78 * p, to: 150 * p, dur: 0.3, a: 0.1, vol: 0.6, dest: am });
+  hiss(v, t + 0.24, { buf: 'pink', f: 1300 * j(), to: 500, q: 1, dur: 0.2, a: 0.01, vol: 0.7 });
+});
 /* the bear (backlog 1.14; actors/bear.js): the boar's chest an octave down. A roar that swells and breaks, the growl
    under a blow gathering, a huff of breath, the jaws clapped shut, and the long breath that goes out of it as it falls */
 def('bear_roar', 1.9, 0.5, (v, t, p) => {
@@ -668,6 +699,35 @@ def('sn_flare', 0.8, 0.45, (v, t, p) => { hiss(v, t, { ft: 'highpass', f: 1800, 
 def('sn_blink', 0.6, 0.3, (v, t, p) => { tone(v, t, { type: 'triangle', f: 440 * p, to: 2640 * p, dur: 0.5, a: 0.3, hump: 1, vol: 0.1 }); hiss(v, t, { f: 1500, to: 8000, q: 3, dur: 0.5, a: 0.35, hump: 1, vol: 0.3 }); });
 def('sn_beam', 1.7, 0.4, (v, t, p) => { const am = trem(v, t, 1.6, 31 * j(), 0.5, filt(v, 'bandpass', 1900 * j(), 2), 'sine'); tone(v, t, { type: 'sawtooth', f: 392 * p, to: 415 * p, dur: 1.55, a: 0.05, hump: 1, vol: 0.4, dest: am }); tone(v, t, { type: 'sawtooth', f: 588 * p, to: 622 * p, dur: 1.55, a: 0.05, hump: 1, vol: 0.25, dest: am }); hiss(v, t, { f: 6000, q: 1.5, dur: 1.5, a: 0.05, hump: 1, vol: 0.12 }); });
 def('sn_die', 2.2, 0.6, (v, t, p) => { [93, 86, 81, 74, 62].forEach((n, i) => ring(v, t + i * 0.16, mtof(n) * p, [1, 2.76, 5.4], 1.3, 0.07)); tone(v, t, { f: 880 * p, to: 110 * p, dur: 1.4, a: 0.02, hump: 1, vol: 0.08 }); });
+/* the gargoyle (actors/gargoyle.js; Session 3410): stone and wind. Waking, rock splitting over a low growl; its cry
+   before a dive, a dry scream going up; a wingbeat, a soft heavy push of air; turning to stone, a slow grind that
+   closes; and its end, the grind and a fall of rubble */
+def('gg_wake', 1.7, 0.5, (v, t, p) => {
+  for (let i = 0; i < 7; i++) hiss(v, t + rnd(0, 0.7), { f: rnd(700, 2600), q: 3, dur: rnd(0.03, 0.09), vol: rnd(0.3, 0.7) });
+  hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 220, q: 0.6, dur: 1.1, a: 0.05, vol: 1 });
+  const am = trem(v, t + 0.5, 1.1, 23 * j(), 0.7, filt(v, 'lowpass', 620, 1));
+  tone(v, t + 0.5, { type: 'sawtooth', f: 88 * p, to: 60 * p, dur: 1.05, a: 0.2, hump: 1, vol: 0.45, dest: am });
+  hiss(v, t + 0.5, { buf: 'pink', f: 500, to: 1100, q: 1, dur: 1, a: 0.3, hump: 1, vol: 0.8, dest: am });
+});
+def('gg_shriek', 1.0, 0.45, (v, t, p) => {
+  const am = trem(v, t, 0.9, 47 * j(), 0.55, filt(v, 'bandpass', 2100 * j(), 1.4));
+  tone(v, t, { type: 'sawtooth', f: 520 * p, to: 1480 * p, dur: 0.55, a: 0.05, vol: 0.5, dest: am });
+  tone(v, t + 0.5, { type: 'sawtooth', f: 1480 * p, to: 1180 * p, dur: 0.38, a: 0.01, vol: 0.45, dest: am });
+  hiss(v, t, { f: 3200 * j(), q: 1.1, dur: 0.85, a: 0.1, hump: 1, vol: 0.4, dest: am });
+});
+def('gg_wing', 0.5, 0.25, (v, t, p) => { hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 900 * p, to: 180, q: 0.5, dur: 0.42, a: 0.09, hump: 1, vol: 1.1 }); tone(v, t, { f: 70 * p, to: 44, dur: 0.3, a: 0.06, hump: 1, vol: 0.3 }); });
+def('gg_stone', 1.2, 0.4, (v, t, p) => {
+  const am = trem(v, t, 1.1, 31 * j(), 0.8, filt(v, 'bandpass', 480 * j(), 1.2));
+  hiss(v, t, { buf: 'brown', f: 900, to: 260, q: 0.8, dur: 1.05, a: 0.1, hump: 1, vol: 1.6, dest: am });
+  tone(v, t + 0.95, { f: 120 * p, to: 50, dur: 0.16, vol: 0.5 }); hiss(v, t + 0.95, { f: 1800, q: 2, dur: 0.05, vol: 0.5 });
+});
+def('gg_die', 2.2, 0.55, (v, t, p) => {
+  const am = trem(v, t, 1.2, 27 * j(), 0.8, filt(v, 'bandpass', 520 * j(), 1.1));
+  tone(v, t, { type: 'sawtooth', f: 300 * p, to: 70 * p, dur: 1.1, a: 0.03, hump: 1, vol: 0.4, dest: am });
+  hiss(v, t, { buf: 'brown', f: 800, to: 200, q: 0.8, dur: 1.2, a: 0.05, hump: 1, vol: 1.5, dest: am });
+  for (let i = 0; i < 12; i++) hiss(v, t + rnd(0.5, 1.9), { f: rnd(500, 2400), q: 2.5, dur: rnd(0.03, 0.08), vol: rnd(0.2, 0.6) });
+  tone(v, t + 0.6, { f: 90 * p, to: 30, dur: 0.6, vol: 0.6 });
+});
 // The seal: a suspended fourth of bells that resolves to the major. The tear: the same weight, soured and falling.
 def('sigil_seal', 2.6, 0.6, (v, t, p) => {
   [74, 79, 81].forEach((n, i) => ring(v, t + i * 0.05, mtof(n) * p, [1, 2, 3.01], 1.2, 0.07));

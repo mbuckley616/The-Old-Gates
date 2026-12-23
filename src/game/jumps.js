@@ -29,6 +29,8 @@ import { LINE as STONES_LINE } from '../world/stones.js';
 import { HOLLOW } from '../world/hollow.js';
 import { findDay } from '../render/weather.js';
 import { STALKER_AT } from '../actors/stalker.js';
+import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
+import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -204,6 +206,13 @@ export const JUMPS = {
   sentinel: { name: 'The Clearing Light', what: 'The far end of the nave, the dead and their keeper put down, the ring behind you. Twenty metres ahead hangs a thing the gate has made: a light in a cage of ribs, three rings turning round it. Walk at it and it wakes. It keeps its distance and throws slow bolts, writes rings and lines on the floor that burn a second later, blinks away when you close, and sweeps a beam across one who stands still. You have Bram’s sword and a shield. Its name is a draft.', zone: 'gate',
     say: 'Step aside from the bolts, get off the marks on the floor, and run it down when it blinks: it hangs slack where it lands.',
     at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('round_shield'); } },
+  /* the mimic (Session 3411; actors/mimic.js): a cellar put up for this jump alone, off to one side of the gate's
+     zone, with three bound chests ten metres ahead. Two are honest and one is the mimic, and which is rolled again
+     each time the jump begins. Armed as the bridge's jump-ins arm you, with the limewood shield, and a bow and a
+     staff in the pack: an arrow at a chest is one way to find out */
+  mimic: { name: 'Three chests in a cellar', what: 'A vaulted cellar, three iron-bound chests ten metres ahead. Two are chests. One is a mimic, a thing the gate has made in a chest’s shape, and which one changes each time. Look before you open: it breathes, its bands sit a little wrong, it stands a little out of line; or put an arrow in each. Opened, it bites and holds you (roll, or strike it twice, to get free). Then it fights: a long tongue to block, a leap that slams its lid shut to roll away from, a jump that comes down on a ring to step out of, a spit to sidestep, a quick bite up close. Under half its health it grows arms and runs. Killed, it drops better loot than the honest chests. It is nowhere in the game but here, and its name is a plain draft.', zone: 'gate', hour: 8.5,
+    say: 'Two of these are chests. Look closely before you open one.',
+    at: MIMIC_AT, setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 30, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('mimic'); } },
   'sentinel-bow': { name: 'The Clearing Light, with a bow', what: 'The same thing at the far end of the nave, with a hunting bow and forty-five arrows in place of the sword. Keep moving as you shoot: it sweeps a beam across one who stands still.', zone: 'gate',
     say: 'Tap attack to snap a shot, hold it to draw and aim. Keep moving: it answers one who stands still.',
     at: [0, HALL.wardenZ - 16, Math.PI], setup() { lightsGround(); carry('hunting_bow'); give('arrow', 45, true); S.c.skills.bow = [22, 0]; } },
@@ -263,6 +272,10 @@ export const JUMPS = {
   /* the burnt farmstead the outlaws keep (Session 3382; world/farmstead.js): out on the grass south of it, before the gap in its fence, all of it ahead */
   farmstead: { name: 'The burnt farm', what: 'A farm in the open south-west of the vale that burned long ago: a roofless house with one gable and its chimney standing, the black frame of a barn, a well. Outlaws camp in its yard, forty metres ahead: three and one with a bow, round a lit fire. Their chest is hidden behind the barn.', hour: 9.5,
     at: facing(...farmAt(FARMSTEAD.from.x, FARMSTEAD.from.z), FARMSTEAD.x, FARMSTEAD.z), setup() { seasoned(); } },
+  /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
+     jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
+  gargoyle: { name: 'A gargoyle', what: 'A ruined court on a hilltop: five statues on plinths in a row ahead, and the middle one is not a statue. Walk at it, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
+    at: [GARG_AT.x, GARG_AT.z - 6 + GARG_AT.from, 0], y: GARG_AT.y, setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 60, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('gargoyle'); } },
   /* the duelist (Session 3401; actors/duelist.js): on the west meadow, fifteen metres before it, the first morning. Armed as
      `bridge` arms you; the shield, a bow and a staff are in the pack, to fight it each way */
   duelist: { name: 'The duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. It is nowhere in the game but here, and its name is a draft.', hour: 8.5,
