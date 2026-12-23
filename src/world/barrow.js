@@ -224,7 +224,7 @@ export function buildBarrow(scene) {
     for (let k = 0; k < 5; k++) Z.floor(mx, mz, HOLE[1] + 0.5, R0, yaw, (lx, lz) => { if (!inBox(HOLE, lx, lz, 0.5) || inCourt(lx, lz)) return -1e9; const y = dome(lx, lz); return y === null ? -1e9 : y - 0.09 * k; }, true);
   }
   const [cx, cz] = W(P.chest[0], P.chest[1]);
-  return { turf, stone, gy, top: D(0, 0), chest: { id: P.id, x: cx, z: cz, yaw: yaw + Math.PI, loot: P.loot.map((q) => [...q]), gold: P.gold } };
+  return { turf, stone, gy, top: D(0, 0), chest: { id: P.id, x: cx, z: cz, yaw: yaw + Math.PI, reach: P.reach } };
 }
 
 /* Who keeps it (the builder's own first guess, of enemies there already were): two of the Uncleared in the chamber, at

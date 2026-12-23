@@ -31,7 +31,7 @@ export const HOLLOW = {
     { id: 'hollow:2', kind: 'boar', at: [0.8, 5.6], yaw: 2.9, scale: 0.66, hp: 28, power: 6 },
     { id: 'hollow:3', kind: 'boar', at: [15.2, -15.6], yaw: 1.5, scale: 1.18, hp: 84, power: 12 },
   ],
-  chest: { id: 'hollow', loot: [['hide_gauntlets', 1], ['boar_tusk', 2], ['draught', 1]], gold: 32 },
+  chest: { id: 'hollow', reach: 2 },   /* behind the old boar: filled by the rule (game/loot.js) */
   /* the trampled ground before the mouth, off the mouth */
   patch: [0.4, 8.5, 7],
 };
@@ -237,5 +237,5 @@ export function buildHollow(scene, out) {
     M.ink(R.pick(damp), SURF.plaster, 0.1).drum(x, top - l, z, 0.01, R.range(0.07, 0.16), l + 0.15, 6, false, day(q.s) * 0.8); }
   scene.add(M.mesh('hollow'));
   /* the chest, against the chamber's back wall, its front to the way in */
-  const q = L[n - 4]; out.chests.push({ ...HOLLOW.chest, x: q.x + q.tx * 0.6 - q.tz * 1.2, z: q.z + q.tz * 0.6 + q.tx * 1.2, yaw: Math.atan2(q.tx, q.tz), loot: HOLLOW.chest.loot.map((r) => [...r]) });
+  const q = L[n - 4]; out.chests.push({ ...HOLLOW.chest, x: q.x + q.tx * 0.6 - q.tz * 1.2, z: q.z + q.tz * 0.6 + q.tx * 1.2, yaw: Math.atan2(q.tx, q.tz) });
 }
