@@ -760,6 +760,27 @@ try {
   t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its three chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
     gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 3 && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
 
+  /* the Old Gate beyond its nave (Session 3446; world/oldgate.js): the vale's dungeon is twenty-two spaces now and the
+     way to the Warden leaves the nave twice. Its three jump-ins stand on floors at three heights; the nave's floor is
+     gone where it fell; the dead and the chests this file's own lists name are there, each in a room; the bridge, the
+     screen's gate and the vault's door hold until their flags are set and let a walker by after */
+  const oldgate = await page.evaluate(async () => {
+    const { OLDGATE, GATE_FOES, GATE_CHESTS, gateRoom, syncOldGate } = await import('/src/world/oldgate.js'), { setFlag } = await import('/src/game/state.js'), was = G.noDraw, p = G.player, out = {}, Z = G.Zones.gate; G.noDraw = true;
+    const north = (secs) => { G.cam.yaw = 0; G.hold('forward', true); G.run(secs * 60, 1 / 60); G.hold('forward', false); return p.pos.z; };
+    const at = () => [G.zone, gateRoom(p.pos.x, p.pos.z), Math.round(p.pos.y)].join();
+    G.jump('gate-under'); G.run(3, 1 / 30); out.under = at(); G.foes.length = 0;
+    out.deck0 = Z.groundAt(0, -77, 0.2); north(5); out.fell = at(); setFlag(OLDGATE.flags.bridge); syncOldGate(false); out.deck1 = Z.groundAt(0, -77, 0.2);
+    G.jump('gate-gallery'); G.run(3, 1 / 30); out.gallery = at();
+    out.foes = GATE_FOES.filter((r) => { const f = G.foes.find((q) => q.id === r.id) || (G.S.w.dead[r.id] && r); return f && gateRoom(r.x, r.z) && Math.abs(Z.ground(r.x, r.z) - r.y) < 0.01; }).length + ' of ' + GATE_FOES.length;
+    out.chests = GATE_CHESTS.filter((r) => G.chests.some((c) => c.def.id === r.id && c.zone === 'gate') && gateRoom(r.x, r.z)).length + ' of ' + GATE_CHESTS.length;
+    G.foes.length = 0; G.go(0, -156, 0); G.run(3, 1 / 60); out.shut = north(3) > OLDGATE.screen.z; setFlag(OLDGATE.flags.screen); syncOldGate(false); out.open = north(3) < OLDGATE.screen.z - 2;
+    G.jump('gate-vault'); G.run(3, 1 / 30); out.vault = at(); G.foes.length = 0; out.locked = north(3) > OLDGATE.vaultDoor.z; setFlag(OLDGATE.flags.vault); syncOldGate(false); out.picked = north(3) < OLDGATE.vaultDoor.z - 2 && gateRoom(p.pos.x, p.pos.z) === 'vault';
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Old Gate beyond its nave: the three jump-ins stand in the nave, on the gallery twelve metres up and at the vault’s door fourteen metres down; the floor has fallen and a walker goes down with it; the bridge is a floor once let down; its dead and its chests are each in a room; the screen’s gate and the vault’s door stop a walker until they are opened',
+    oldgate.under === 'gate,naveS,0' && oldgate.fell === 'gate,fall,-8' && oldgate.deck0 === -8 && oldgate.deck1 === 0 && oldgate.gallery === 'gate,wGal,12' && oldgate.foes === '8 of 8' && oldgate.chests === '8 of 8'
+    && oldgate.shut && oldgate.open && oldgate.vault === 'gate,deepHall,-14' && oldgate.locked && oldgate.picked && oldgate.errs === 0, JSON.stringify(oldgate));
+
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */
   const pool = await page.evaluate(async () => {

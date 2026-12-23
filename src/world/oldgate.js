@@ -50,7 +50,7 @@ export const OLDGATE = {
   /* where the jump-ins stand: [x, z, yaw] */
   at: { under: [0, -62, 0], gallery: [-16, -150, -2.2], vault: [23, -129, 0] },
   /* the main way, for the plan's picture and for a walker: [x, z] */
-  way: [[0, -4], [0, -66], [11.5, -70], [11.5, -73.5], [-11.5, -73.5], [-11.5, -76.4], [9.5, -76.4], [12, -79], [20, -79], [43.5, -79], [43.5, -89.5], [33.5, -89.5], [33.5, -101.5], [23, -101.5], [14, -101.5], [11.6, -101.5], [11.6, -85.4], [3, -85.4], [0, -84.3], [0, -150], [-10, -150], [-11.5, -137], [-22.5, -137], [-22.5, -162], [-16, -162], [-12, -161], [12, -161], [16, -161], [16, -166], [22.5, -166], [22.5, -194], [11, -194], [0, -200], [0, -214], [0, -252]],
+  way: [[0, -4], [0, -66], [11.5, -70], [11.5, -73.5], [-11.5, -73.5], [-11.5, -76.4], [9.5, -76.4], [12, -79], [20, -79], [43.5, -79], [43.5, -89.5], [33.5, -89.5], [33.5, -101.5], [23, -101.5], [14, -101.5], [11.6, -101.5], [11.6, -85.4], [3, -85.4], [0, -84.3], [0, -150], [-10, -150], [-11.5, -137], [-22.5, -137], [-22.5, -161], [-16, -162], [-12, -161], [12, -161], [16, -161], [16, -166], [22.5, -166], [22.5, -194], [11, -194], [0, -200], [0, -214], [0, -252]],
 };
 
 // ---- the cells. `pts` go round the cell; `y` is its floor and `top` its ceiling, each a height or a function of x and z.
@@ -87,8 +87,7 @@ export const CELLS = [
   rect('wDoor', -20.5, -W, -138.5, -135.5, 0, 4.6),
   rect('wFoot', -24.5, -20.5, -139.5, -134.5, 0, 5.4),
   rect('wFlight', -24.5, -20.5, -160, -139.5, wY, (x, z) => wY(x, z) + 5.4, { steps: { along: 'z', from: -139.5, to: -160, n: 28 }, name: 'The west stair' }),
-  rect('wTop', -24.5, -20.5, -164, -160, GY, GY + 5.4, { lit: 'high' }),
-  rect('wLink', -20.5, -19, -163.5, -160.5, GY, GY + 3.4, { lit: 'high' }),
+  rect('wTop', -24.5, -19, -164, -160, GY, GY + 5.4, { lit: 'high' }),   /* the stair's head, as wide as the way onto the gallery: one of the dead stands in it, out of sight of the nave */
   rect('wGal', -19, -W, -164, -146, GY, 20, { lit: 'high', tone: 1.05, name: 'The west gallery' }),
   rect('wFrag', -19, -W, -186, -172, 10, 20, { lit: 'high', tone: 0.9, name: 'The fallen gallery' }),
 
@@ -192,7 +191,7 @@ export const GATE_FOES = [
   { id: 'gate:deep:0', kind: 'dead', zone: 'gate', x: 20, z: -130.5, y: D, yaw: Math.PI },
   { id: 'gate:garth:0', kind: 'wraith', zone: 'gate', x: -37, z: -119, y: 0, yaw: -Math.PI / 2 },
   { id: 'gate:garth:1', kind: 'dead', zone: 'gate', x: -27, z: -103.5, y: 0, yaw: -Math.PI / 2 + 0.6 },
-  { id: 'gate:gal:0', kind: 'dead', zone: 'gate', x: -16, z: -155, y: GY, yaw: 0 },
+  { id: 'gate:gal:0', kind: 'dead', zone: 'gate', x: -23.4, z: -163.2, y: GY, yaw: Math.PI },
 ];
 /* eight chests by the loot rule (game/loot.js), each from its own id, the gate's tier and its reach. A chest's front is
    its -z turned by its yaw: each looks at where a player stands */
@@ -390,6 +389,8 @@ function dress(M, out, Q) {
     glow(0, U + 3.5, -78.5, [0.5, 0.52, 0.66], 1.2); glow(-8, U + 2, -78.5, [0.4, 0.46, 0.7], 1.0); glow(8, U + 2, -78.5, [0.4, 0.46, 0.7], 1.0);
     /* a seam of the gate's hand laid bare in the pit's floor where the paving broke: it is what shows the depth from above */
     M.ink(0x7fb0ff, SURF.script, 0); Q([-9, U + 0.02, -79.6], [9, U + 0.02, -79.6], [9, U + 0.02, -79.2], [-9, U + 0.02, -79.2], [0, 0, -79.4]);
+    /* and a course of script laid bare in the pit's north face, under the far lip: seen from the south side as you come to the edge */
+    band(-12.5, F.z0, 12.5, F.z0, -3.4, 0.9, [0, -77], SURF.script); band(-W, -81.5, -W, -75.5, -3.4, 0.9, [0, -77], SURF.script);
     brazier(-4.2, 0, F.z1 + 1.3); brazier(4.2, 0, F.z1 + 1.3); brazier(-4.2, 0, F.z0 - 1.6); brazier(4.2, 0, F.z0 - 1.6);
     /* a rail of stone at the head of the stair, so that the way down is seen for what it is */
     frame(10, F.z1 + 0.05, 13, F.z1 + 0.05, 0, 3.6, [11.5, -66]); M.at(0, 0, 0);
@@ -527,6 +528,8 @@ function screen(M, out) {
     if (!mid) { M.ink(0x34323a, SURF.slab, 0.1).box((a + b) / 2, 0.6, z, (b - a) / 2, 0.6, h * 0.8, 0, 0.9); for (let x = a + 0.75; x < b - 0.5; x += 0.5) M.ink(0x1c1b1f, SURF.plain, 0.02).box(x, (1.2 + T - 2.6) / 2, z, 0.05, (T - 3.8) / 2, 0.05, 0.78, 1); }
     else { M.ink(0x34323a, SURF.slab, 0.1).box(0, (4.6 + T - 2.6) / 2, z, g, (T - 2.6 - 4.6) / 2, h * 0.8, 0, 1); M.ink(AMBER, SURF.script, 0); for (const s of [-1, 1]) Q([-g + 0.3, 5.0, z + s * (h * 0.8 + 0.02)], [g - 0.3, 5.0, z + s * (h * 0.8 + 0.02)], [g - 0.3, 5.5, z + s * (h * 0.8 + 0.02)], [-g + 0.3, 5.5, z + s * (h * 0.8 + 0.02)], [0, 5, z + s * 4]); }
   }
+  /* a course of script along the beam on both faces, so that the screen is seen for a wall from far down the nave */
+  for (const sd of [-1, 1]) { M.ink(AMBER, SURF.script, 0); Q([-W + 1, T - 2.0, z + sd * (h * 0.8 + 0.03)], [W - 1, T - 2.0, z + sd * (h * 0.8 + 0.03)], [W - 1, T - 1.2, z + sd * (h * 0.8 + 0.03)], [-W + 1, T - 1.2, z + sd * (h * 0.8 + 0.03)], [0, T - 1.6, z + sd * 6]); }
   /* its top is walked: a floor twelve metres over the nave's, with a low wall either side */
   M.ink(0x45434c, SURF.slab, 0.06).box(0, T - 0.06, z, W, 0.06, h + 0.25, 0, 1);
   Z.box(-(W + g) / 2, z, (W - g) / 2, h, 0, -1, T - 0.2); Z.box((W + g) / 2, z, (W - g) / 2, h, 0, -1, T - 0.2); Z.box(0, z, g, h, 0, 4.6, T - 0.2);
