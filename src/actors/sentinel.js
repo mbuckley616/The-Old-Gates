@@ -40,7 +40,7 @@ const LIGHT = [2.9, 2.3, 1.05], PALE = [3.2, 3.0, 2.3];
 
 /* its row in KINDS (actors/foes.js). Two thirds of the keeper's health and none of its mail; it is hard to come at
    instead. `sight` is short of the jump-in's twenty metres, so that it is looked at before it wakes */
-export const KIND = { hp: 320, power: 14, posture: 140, armor: 0, radius: 0.7, height: 3.6, mass: 3, walk: 1.2, run: 3.2, fight: 2.6, turn: 5, sight: 17, leash: 44, keep: 12, gap: [0.6, 1.1], moves: [], staggerDur: 2.4, idle: 'stand', voice: 'sn_wake', dies: 'sn_die', bloodless: true, metal: true, name: 'The Clearing Light', unique: true, loot: [['ember', 1, 2]], gold: [0, 0], mind: null };
+export const KIND = { hp: 320, power: 14, posture: 140, armor: 0, radius: 0.7, height: 3.6, mass: 3, walk: 1.2, run: 3.2, fight: 2.6, turn: 5, sight: 17, leash: 44, keep: 12, gap: [0.6, 1.1], moves: [], staggerDur: 2.4, idle: 'stand', voice: 'sn_wake', dies: 'sn_die', bloodless: true, metal: true, name: 'The Clearing Light', unique: true, loot: [['ember', 1, 2]], gold: [0, 0], think: null };
 
 /* where it stands and when it does what. `ring` to `far`: where it likes its mark; inside `shy` it gives ground.
    `arena`: how far from its post it will go by any means. `close`: a mark this near is blinked away from; `press`:
@@ -436,7 +436,7 @@ function act(f, dt, tg, d) {
     else if (pose === 'beam') { s.slackT = G.t + SEN.slack.beam; f.cool = SEN.slack.beam; s.stood = null; s.stillT = 0; }
   }
 }
-KIND.mind = mind;
+KIND.think = mind;
 
 /* its body, its look and what it keeps, onto a foe just made (actors/foes.js calls this where bodies are picked) */
 export function attachSentinel(f, T) {

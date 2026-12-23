@@ -464,10 +464,13 @@ try {
     out.held = top < 48 && Math.abs(p.pos.y - out.floor) < 0.05 && p.pos.x > 242 && p.pos.x < 247 && p.pos.z > -35.6 && p.pos.z < -31.5;
     G.go(248, -33, 0); G.run(10, dt); const shelf = p.pos.y; for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { p.yaw = G.cam.yaw = yaw; G.hold('forward', true); G.run(25, dt); G.hold('forward', false); }
     out.shelf = Math.abs(shelf - 75) < 0.3 && Math.abs(p.pos.y - 75) < 0.5;
+    /* and walked off the shelf's edge, thirty metres into the pool, which is deep enough there to break the fall */
+    G.go(253, -31, Math.PI); G.run(10, dt); p.hp = p.hpMax; p.yaw = G.cam.yaw = Math.PI; G.hold('forward', true); let air = 0; for (let k = 0; k < 900 && !(air > 20 && p.grounded); k++) { G.run(1, dt); if (!p.grounded) air++; } G.hold('forward', false); G.run(10, dt);
+    out.dive = [air > 60, Math.round(p.hpMax - p.hp), +p.pos.y.toFixed(2), !p.dead].join();
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, and the shelf over it is stood on as before',
-    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind !== 'plain' && cave.held && cave.shelf && cave.errs === 0, JSON.stringify(cave));
+  t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, the shelf over it is stood on as before, and a walk off the shelf’s edge is a fall into deep water that costs nothing',
+    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind !== 'plain' && cave.held && cave.shelf && cave.dive === 'true,0,43.75,true' && cave.errs === 0, JSON.stringify(cave));
 
   /* Droichead's bridge and the climb to the shelf behind the fall (Session 3393; world/droichead.js, world/climb.js),
      by the game's own inputs: the bridge walked dry from bank to bank over its hump and waded under; the climb's first
