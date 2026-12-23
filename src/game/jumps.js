@@ -8,6 +8,7 @@ import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
+import { OLDGATE } from '../world/oldgate.js';
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -481,6 +482,13 @@ export const JUMPS = {
     at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   ring: { name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
     at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },
+  /* the Old Gate beyond its nave (world/oldgate.js; Session 3446): the three places its way to the Warden turns at */
+  'gate-under': { name: 'The Old Gate: the broken floor', what: 'A third of the way down the nave, the first two of the dead put down. Ahead the floor has fallen across the whole width of the hall. A stair of what fell goes down on the right, and the way on is under the east wall: bones, a cistern, a crypt of tombs, and a stair up on the far side, where a bridge can be let down for next time.', zone: 'gate',
+    at: OLDGATE.at.under, setup() { seasoned(); setFlag('been_inside'); S.w.dead['hall:0'] = S.w.dead['hall:1'] = true; } },
+  'gate-gallery': { name: 'The Old Gate: the gallery', what: 'Twelve metres up in the arcade over the west aisle, looking down the nave. Below, a screen of stone and bars shuts the hall from wall to wall; its top is the way over, and the east gallery beyond leads down to the Warden’s ground. You have the glide and the great jump here: the broken gallery past the screen, on this side, is reached by neither stair.', zone: 'gate',
+    at: OLDGATE.at.gallery, setup() { seasoned(); setFlag('been_inside'); setFlag(OLDGATE.flags.bridge); for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead['gate:gal:0'] = true; S.c.glide = true; S.c.leap = true; S.c.bonus.mp = 120; } },
+  'gate-vault': { name: 'The Old Gate: the vault’s door', what: 'Two floors under the nave, at the foot of the stair down from the crypt of tombs. The door ahead is locked, and there are five lockpicks in your pack: press E at it. One of the dead stands in the red light to your left.', zone: 'gate',
+    at: OLDGATE.at.vault, setup() { seasoned(); setFlag('been_inside'); for (const k of ['hall:0', 'hall:1', 'gate:oss:0', 'gate:laid:0', 'gate:laid:1']) S.w.dead[k] = true; give('lockpick', 5); } },
   sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
   torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,

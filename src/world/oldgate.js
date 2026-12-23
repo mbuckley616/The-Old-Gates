@@ -62,7 +62,7 @@ const round = (id, cx, cz, ap, n, y, top, o = {}) => { const r = ap / Math.cos(M
 const F = OLDGATE.fall, SL = OLDGATE.slot;
 const fallY = (x) => ramp(x, 10, 0, -10, U), slotY = (x, z) => ramp(z, -88, 0, -100, U), deepY = (x, z) => ramp(z, -114, U, -126, D);
 const wY = (x, z) => ramp(z, -139.5, 0, -160, GY), eY = (x, z) => ramp(z, -168, GY, -192, 0), basinY = (x) => ramp(x, 53, U, 47, U - 3.5);
-export const CIS = { x0: 32, x1: 56, z0: -114, z1: -88, walk: 3, deep: 3.5, isle: [42, 46, -103, -99], stub: 38.2 };
+export const CIS = { x0: 32, x1: 56, z0: -114, z1: -88, walk: 3, deep: 3.5, isle: [42, 49, -103, -99], stub: 36.4 };
 export const CELLS = [
   // the broken floor, and the stair of what fell along its south face
   rect('fallHead', 10, 13, -75, F.z1, 0, 0, { open: true, hex: 0x3d3b44 }),
@@ -186,7 +186,7 @@ export const noTomb = (i, sx) => i === 5 || i === 11 || (i === 7 && sx > 0) || (
    `unique`: they are back when you are, as the nave's are */
 export const GATE_FOES = [
   { id: 'gate:oss:0', kind: 'dead', zone: 'gate', x: 37, z: -79, y: U, yaw: Math.PI / 2 },
-  { id: 'gate:cis:0', kind: 'wraith', zone: 'gate', x: 48.5, z: -106, y: U - CIS.deep, yaw: Math.PI * 0.75 },
+  { id: 'gate:cis:0', kind: 'wraith', zone: 'gate', x: 45, z: -107, y: U - CIS.deep, yaw: Math.PI * 0.75 },
   { id: 'gate:laid:0', kind: 'dead', zone: 'gate', x: 23, z: -96, y: U, yaw: -Math.PI / 2 },
   { id: 'gate:laid:1', kind: 'dead', zone: 'gate', x: 22.5, z: -109.5, y: U, yaw: -Math.PI / 2 + 0.5 },
   { id: 'gate:deep:0', kind: 'dead', zone: 'gate', x: 20, z: -130.5, y: D, yaw: Math.PI },
@@ -200,7 +200,7 @@ export const GATE_CHESTS = [
   { id: 'gate-lamps', zone: 'gate', small: true, x: -41.6, z: -35, yaw: -Math.PI / 2, reach: 0 },          // the chapel of lamps: a box behind its altar
   { id: 'gate-marks', zone: 'gate', small: true, x: 26, z: -39.2, yaw: Math.PI, reach: 0 },                 // the hall of marks: at its far wall
   { id: 'gate-cell', zone: 'gate', small: true, x: 32.7, z: -67.8, yaw: 0, reach: 2 },                      // for looking: behind a niche of the ossuary that is not a niche
-  { id: 'gate-isle', zone: 'gate', x: 45.1, z: -101, yaw: Math.PI / 2, reach: 2 },                          // for the wind's sprint: the plinth out in the cistern
+  { id: 'gate-isle', zone: 'gate', x: 48.2, z: -101, yaw: Math.PI / 2, reach: 2 },                          // for the wind's sprint: the plinth out in the cistern
   { id: 'gate-vault', zone: 'gate', x: 23, z: -146.9, yaw: Math.PI, reach: 3 },                             // behind the lock
   { id: 'gate-perch', zone: 'gate', x: -49.9, z: -112, yaw: -Math.PI / 2, reach: 2 },                       // for the great jump: the ledge over the garth
   { id: 'gate-west', zone: 'gate', small: true, x: -16, z: -146.8, yaw: 0, reach: 1 },                      // the blind end of the west gallery
@@ -238,9 +238,11 @@ function roomLight() {
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
 const STONE = 0x45434c, DARK = 0x2c2a30, AMBER = 0xffa040;
 // a face whose lit side looks toward the point p, whatever order its corners came in (as the hall's)
-const quadTo = (M) => (a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) => {
+const quadTo = (M) => function Q(a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) {
+  /* a face that comes to a point at its first corner (the wall beside a stair, which has no height at the stair's head)
+     is begun from its next: the mesh takes a face's normal from its first corner, and a normal of nothing draws black */
+  if (Math.abs(a[0] - d[0]) + Math.abs(a[1] - d[1]) + Math.abs(a[2] - d[2]) < 1e-6 && Math.abs(b[0] - c[0]) + Math.abs(b[1] - c[1]) + Math.abs(b[2] - c[2]) > 1e-6) return Q(b, c, d, a, p, kb, kc, kd, ka);
   _n.subVectors(_a.fromArray(b), _b.fromArray(a)).cross(_a.fromArray(d).sub(_b));
-  if (_n.lengthSq() < 1e-8) _n.subVectors(_a.fromArray(b), _b.fromArray(a)).cross(_a.fromArray(c).sub(_b));   /* a face that comes to a point at `a` (the riser beside a stair's foot) */
   if (_n.dot(_a.fromArray(p).sub(_b)) < 0) M.quad(a, d, c, b, ka, kd, kc, kb); else M.quad(a, b, c, d, ka, kb, kc, kd);
 };
 const stoneOf = (c, k = 1) => new THREE.Color(c.hex || STONE).multiplyScalar(k * (c.tone || 1)).getHex();
@@ -417,6 +419,7 @@ function dress(M, out, Q) {
   {
     const by = U - CIS.deep;
     for (const x of [38.5, 49.5]) for (const z of [-107.5, -101, -94.5]) {
+      if (z === -101) continue;   /* the broken walk and the plinth lie between these */
       M.ink(0x56606a, SURF.slab, 0.08).drum(x, by, z, 1.0, 0.85, 0.6, 12, true).drum(x, by + 0.6, z, 0.72, 0.72, -by - 1.2, 12, false).drum(x, -0.6, z, 0.75, 1.05, 0.6, 12, false);
       Z.circle(x, z, 0.8, by - 1, 0);
     }
