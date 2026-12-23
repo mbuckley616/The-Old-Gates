@@ -1698,6 +1698,43 @@ function falls(scene) {
   // spray: thick where each leap lands, and a little off the face part way down the high one
   for (const q of [[0, -422, 3, 2.2], [-3, -423.5, 2, 1.7], [3, -423.5, 2, 1.7], [0, -418, 1.5, 2.4], [0, -459.5, 2, 1.5], [0, -470, 1, 1.1]])
     out.smokes.push({ x: x0 + q[0], y: Math.max(H(x0 + q[0], q[1]), 0) + 0.6, z: q[1], k: q[2], s: q[3], mist: true });
+  fallsShelf(scene);
+}
+
+/* The shelf at the low fall's foot (Session 3415). The chest under the fall stood where the cliff meets the pool, on no
+   level ground at all: two corners in the rock, two over the water, and what it held thrown into water a metre deep and
+   more (Session 3413's audit). Rock come off the face lies there now, a shelf of slabs 10 m along the cliff and 5 m out,
+   its top cut level a hand over the pool (a floor), its sides solid down into the water; it runs east to the bank, so it
+   is walked onto from the shore or climbed onto out of the pool. The chest stands on it with its back to the cliff and
+   throws what it holds onto the shelf. Placed by hand, so that a slab lies where the audit's map had water */
+export const SHELF = { x: -126.25, z: -424.2, hx: 5.25, hz: 2.4, top: 0.35, chest: { x: -128, z: -425.35 },
+  ramp: { x: -127.2, z: -420.6, hx: 1.6, hz: 1.2, low: -1.0 } };
+function fallsShelf(scene) {
+  const { x, z, hx, hz, top } = SHELF, R = rng('falls-shelf'), M = new Mesher(3415), foot = -3.2;
+  const greys = [0x6f6b63, 0x66625b, 0x76726a, 0x5e5b55];   /* the wall's rock, darkened by the spray */
+  M.at(0, 0, 0);
+  /* five slabs side by side along the cliff, overlapping, each cut level at the shelf's top */
+  const n = 5, w = hx * 2 / n;
+  for (let i = 0; i < n; i++) {
+    const cx = x - hx + w * (i + 0.5) + R.range(-0.1, 0.1), hw = w / 2 + R.range(0.6, 0.8), hd = hz + R.range(0.35, 0.55), t = top + R.range(-0.03, 0.02);
+    boulder(M, R, cx, (t + foot) / 2, z + R.range(-0.15, 0.15), hw * 1.15, (t - foot) / 2 * 1.3, hd * 1.12, R.range(-0.1, 0.1), t, R.pick(greys));
+  }
+  /* a ramp of broken stone down into the pool before its middle, so one who swims to it can walk out: a floor that falls
+     from the shelf's top to a metre under the water, with nothing solid at its sides (a swimmer's feet are 1.25 m down,
+     and anything that stands more than 0.35 m over the feet is a wall to them). Drawn as two stones, each cut level */
+  const { ramp: rp } = SHELF, rise = top - rp.low;
+  for (const [k, f] of [0.25, 0.75].entries()) {
+    const t = top - rise * f, cz = rp.z - rp.hz + f * rp.hz * 2;
+    boulder(M, R, rp.x + R.range(-0.1, 0.1), (t + foot) / 2, cz, rp.hx * 1.1, (t - foot) / 2 * 1.3, rp.hz * 0.62, R.range(-0.08, 0.08), t, greys[k + 1]);
+  }
+  Z.floor(rp.x, rp.z, rp.hx, rp.hz, 0, (lx, lz) => top - rise * (lz + rp.hz) / (2 * rp.hz));
+  /* stones fallen with it, half in the pool before its ends */
+  for (let i = 0; i < 7; i++) {
+    const sx = x + (i % 2 ? 1 : -1) * R.range(hx * 0.55, hx * 0.95), sz = z + hz + R.range(0.2, 1.0), r = R.range(0.25, 0.55);
+    boulder(M, R, sx, R.range(-0.45, -0.05), sz, r * 1.3, r * 0.9, r, R.range(0, 6.28), null, R.pick(greys));
+  }
+  scene.add(M.mesh('vale:falls-shelf'));
+  Z.floor(x, z, hx, hz, 0, top); Z.box(x, z, hx, hz, 0, foot, top);
 }
 
 /* The rockfall across the track at the falls (Session 3289; the track is `Land.TRACK`). Where the face has come down on
@@ -2029,7 +2066,7 @@ export function buildVale(scene) {
   }
   out.chests.push({ id: 'crypt', x: 10.5, z: 557.5, yaw: -0.6, reach: 0 });
   out.chests.push(...buildCryptClimb(g).chests);   /* the broken walk on the hill's east brow (world/cryptclimb.js; Session 3392) */
-  out.chests.push({ id: 'falls', x: -128, z: -425.7, yaw: Math.PI, reach: 1 });
+  out.chests.push({ id: 'falls', x: SHELF.chest.x, z: SHELF.chest.z, yaw: Math.PI, reach: 1 });   /* on the shelf at the fall's foot (Session 3415; it stood half in the rock at (−128, −425.7)) */
   out.chests.push(out.stack.chest);   /* the sea stack's, after the rest: a chest is filled in this order and no two hold the same (game/loot.js), so a new one goes last and changes none before it */
   return out;
 }

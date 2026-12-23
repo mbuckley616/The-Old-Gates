@@ -47,7 +47,7 @@ export const ROADS = {
   main: spline([[2, 552], [6, 500], [-12, 430], [-44, 340], [-52, 250], [-46, 196], [-40, 150], [-22, 104], [30, 62], [84, 38], [112, 30], [140, 20], [158, -40], [150, -120], [122, -210], [92, -300], [66, -356], [60, -400], [60, -438]], 3),
   east: spline([[158, -40], [230, -52], [320, -40], [420, -70], [490, -108], [536, -128]], 3),
   west: spline([[-40, 150], [-110, 158], [-200, 150], [-320, 128], [-460, 110], [-620, 70], [-800, 40], [-1000, 30]], 3),
-  farm: spline([[-40, 150], [10, 190], [70, 236], [150, 270], [250, 300], [282, 312], [294, 331], [297, 349]], 3),   /* on into the hamlet at the river's mouth (Session 3366; it ended on the bank at (318, 316)) */
+  farm: spline([[-40, 150], [10, 190], [70, 236], [94, 251.5], [112, 253], [132, 253], [156, 268], [250, 300], [282, 312], [294, 331], [297, 349]], 3),   /* on into the hamlet at the river's mouth (Session 3366; it ended on the bank at (318, 316)); through the farmyard, between the house and the barn, about 5 m from each wall, the barn moved 2 m south for it (Session 3415: it ran through the barn) */
 };
 // Tilled and walled fields: centre, half sizes, rotation, kind.
 export const FIELDS = [
