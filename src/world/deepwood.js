@@ -12,6 +12,8 @@ import { Mesher, SURF } from './kit.js';
 import * as Pass from './pass.js';
 import { fallsMaterial } from './cascade.js';
 import { buildCave, caveHole, caveChest, caveWet } from './fallscave.js';
+import { buildClimb } from './climb.js';
+import { buildBridge } from './droichead.js';
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
@@ -286,6 +288,8 @@ function build(g, zone) {
   seep(M); cairn(M, zone); basin(M, zone);
   buildCave(M, zone, FALL.pool);   // the cave behind the fall (world/fallscave.js; Session 3387)
   const cc = caveChest();
+  buildClimb(M, zone, FALL);                 // the climb up the bowl's east wall to the shelf (world/climb.js; Session 3393)
+  buildBridge(M, zone, ROADS.main, deargAt);   // Droichead's bridge, where the road meets An Dearg (world/droichead.js; Session 3393)
   const fires = []; buildMere(M, zone, boulder, rockLevel(), fires);   // the broad water's stack and camp (world/mere.js; Session 3386)
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
