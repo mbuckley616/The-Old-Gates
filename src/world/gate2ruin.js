@@ -150,7 +150,7 @@ function build(g, zone) {
     zone.box(bx, hz, 1.25, 1.05, 0, y - 1, y + 0.32); zone.floor(bx, hz, 1.25, 1.05, 0, y + 0.32);
   }
   // ---- the marked stones along the path: three pairs, leaning, a column of script on the face that looks down the path
-  for (const t of [0.04, 0.42, 0.78]) {
+  for (const t of [0.08, 0.42, 0.78]) {   /* the first pair 17 m up the path: clear of the road, and of the pack that walks it */
     const i = Math.round(t * (WAY.length - 2)), p = WAY[i], q = WAY[i + 1], dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l, yaw = Math.atan2(-dz, dx) + Math.PI / 2;
     for (const s of [-1, 1]) {
       const x = p.x + nx * s * 3.1, z = p.z + nz * s * 3.1, y = heightAt(x, z) - 0.2, h = 1.25 + R() * 0.25;
