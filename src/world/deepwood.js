@@ -11,6 +11,7 @@ import { heightAt, riverOf, riverTOf, VALE, HALF } from './land.js';
 import { Mesher, SURF } from './kit.js';
 import * as Pass from './pass.js';
 import { fallsMaterial } from './cascade.js';
+import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
 /* the brook (Session 3341): from a spring on the upland south to the scarp's lip, over it at x = 250, down its gorge and
@@ -68,7 +69,7 @@ function raw(x, z, far) {
   if (south > 0) h += south * (14 + ridged(x * 0.003, z * 0.003 + 4, 4, 237) * 70);
   h += smooth(-1000, -2200, z) * (40 + ridged(x * 0.0026, z * 0.0026, 4, 239) * 160);
   // An Dearg's channel and its valley, cut down to the river's own level (below; Session 3340)
-  if (!far) h = brookCarve(carve(h, x, z), x, z);
+  if (!far) { h = carve(h, x, z); if (Math.abs(x - MERE.rock.x) < 12 && Math.abs(z - MERE.rock.z) < 12) h = Math.max(h, stackAt(x, z, rockLevel())); /* the stack in the broad water (world/mere.js; Session 3386) */ h = brookCarve(h, x, z); }
   // the pass out of the vale, on this side's own ground too, so that the two agree across the strip (world/pass.js; Session 3337)
   h = Pass.cut(h, x + ORIGIN[0], z + ORIGIN[1]);
   return join > 0 ? lerp(h, VALE.raw(x + ORIGIN[0], z + ORIGIN[1]), join) : h;
@@ -115,11 +116,27 @@ export function deargAt(x, z) {
   const W = DEARG_W, V = levels(), t = riverTOf(DEEPWOOD, x, z), past = Math.max(0, V.t0 - t, t - V.t1) * V.len;
   return { e: Math.hypot(d, past * W.head / W.side), level: deargLevel(Math.min(V.t1, Math.max(V.t0, t))) };
 }
+/* half the water's width at a place: the river's, and the broad water's where that lies (world/mere.js; Session 3386) */
+function deargHalf(x, z, m = mereAt(x)) {
+  const w = DEARG_W.wide * (0.95 + fbm(x * 0.011, z * 0.011, 2, 253) * 0.7);   // wider and narrower along its length
+  return m > 0 ? lerp(w, mereHalf(x, z), m) : w;
+}
+let RL = null;
+const rockLevel = () => (RL === null ? (RL = deargAt(MERE.rock.x, MERE.rock.z).level) : RL);
 function carve(h, x, z) {
   const { e, level } = deargAt(x, z); if (e > 94) return h;
-  /* wider and narrower along its length, with a shelf of gravel shallows before the bank rises */
-  const W = DEARG_W, w = W.wide * (0.95 + fbm(x * 0.011, z * 0.011, 2, 253) * 0.7), s = e - w;
-  const bed = s < 0 ? level - W.deep * (1 - (e / w) ** 2) : level + Math.min(s, W.shelf) * 0.12 + Math.max(0, s - W.shelf) * W.side * (1 + fbm(x * 0.05, z * 0.05, 2, 251) * 0.3);
+  /* a shelf of gravel shallows before the bank rises */
+  const W = DEARG_W, m = mereAt(x), w = deargHalf(x, z, m);
+  let s = e - w, rough = 1;
+  if (m > 0 && s > 0) {
+    /* the broad water: its bank is held over the water for `berm` back from it, where the valley's floor would lie
+       under the river's level; and on the north bank a shelf stands over it, where the outlaws camp */
+    const lo = level + Math.min(s, W.shelf) * 0.12 + Math.max(0, s - W.shelf) * 0.06;
+    if (lo > h) h += (lo - h) * smooth(MERE.berm, MERE.berm - 8, s) * Math.min(1, m * 4);
+    const T = MERE.shelf, t = z < along(DEARG, x) ? shelfAt(x) * Math.min(1, m * 2) : 0;
+    if (t > 0) { s = lerp(s, s < T.s0 ? s : s < T.s1 ? T.s0 : s - (T.s1 - T.s0), t); rough = 1 - t; }
+  }
+  const bed = s < 0 ? level - lerp(W.deep, MERE.deep, m) * (1 - (e / w) ** (2 + m)) : level + Math.min(s, W.shelf) * 0.12 + Math.max(0, s - W.shelf) * W.side * (1 + fbm(x * 0.05, z * 0.05, 2, 251) * 0.3 * rough);
   return 0.5 * (h + bed - Math.sqrt((h - bed) * (h - bed) + 4));   // the lower of the two, softened
 }
 
@@ -245,7 +262,7 @@ function forest(x, z) {
   f *= 1 - smooth(110, 70, Math.hypot(x - PLACES.meadow.x, z - PLACES.meadow.z));           // the Greenmeadow
   f *= 1 - smooth(60, 30, Math.hypot(x - PLACES.droichead.x, z - PLACES.droichead.z));
   f *= 1 - Pass.bare(x + ORIGIN[0], z + ORIGIN[1]);
-  f *= smooth(DEARG_W.wide * 1.3 + 4, DEARG_W.wide * 1.3 + 11, deargAt(x, z).e);   // nothing grows in An Dearg or on its gravel
+  { const m = mereAt(x), w = m > 0 ? deargHalf(x, z, m) + 1 : DEARG_W.wide * 1.3; f *= smooth(w + 4, w + 11, deargAt(x, z).e); if (m > 0) f *= 1 - smooth(30, 17, Math.hypot(x - MERE.camp.x, z - MERE.camp.z)); }   // nothing grows in An Dearg or on its gravel
   f *= 1 - brookBare(x, z);                                                          // nor in the brook, its gorge or on the ledge
   f = Math.min(1, Math.max(0, f));
   return join > 0 ? lerp(f, VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h), join) : f;
@@ -266,11 +283,12 @@ function build(g, zone) {
   Pass.stones(M, rng('pass-stones'), heightAt, zone, ORIGIN);
   sink(M);
   seep(M); cairn(M, zone); basin(M, zone);
+  const fires = []; buildMere(M, zone, boulder, rockLevel(), fires);   // the broad water's stack and camp (world/mere.js; Session 3386)
   g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
   const smokes = [];
   g.add(cascade(smokes));
-  return { smokes, chests: [{ id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 },
+  return { smokes, fires, chests: [...MERE_CHESTS, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, loot: [['draught', 1]], gold: 12 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
     { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, loot: [['ember', 2], ['draught', 2]], gold: 50 }] };
 }
@@ -388,22 +406,33 @@ function sink(M) {
   }
   return { x: cx, z: cz, y: lv };
 }
-const FOES = [{ id: 'dw-road:0', kind: 'wolf', x: 636, z: 388 }, { id: 'dw-road:1', kind: 'wolf', x: 644, z: 383 }];
+const FOES = [{ id: 'dw-road:0', kind: 'wolf', x: 636, z: 388 }, { id: 'dw-road:1', kind: 'wolf', x: 644, z: 383 }, ...MERE_FOES];
 export const DEEPWOOD = {
   /* the pass (Session 3332): out of the east edge onto the vale's west road */
   origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 }],
   /* the plan's tiers (backlog 4.4): 2 on the road and the farmland, 3 in the close wood north of An Dearg. And the names
      of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
-  tier: (x, z) => (along(WOOD, x) - z > 0 ? 3 : 2), names: [[PLACES.droichead.x, PLACES.droichead.z, 40, 'An Dearg']],
+  tier: (x, z) => (along(WOOD, x) - z > 0 ? 3 : 2), names: [[PLACES.droichead.x, PLACES.droichead.z, 40, 'An Dearg'], [MERE.rock.x, MERE.rock.z + 25, 80, MERE.name]],
   id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
-  paint(g, { stroke, disc }) {
+  paint(g, { X, Z, stroke, disc }) {
     stroke(ROADS.main, 6.5, '#700000', 2.2); stroke(ROADS.main, 3.4, '#900000', 0.8);
     // An Dearg's bed and its gravel margin (green: no grass, tree or strewn rock, and the ground drawn as stones and earth)
     const V = levels(), bed = DEEPWOOD.river.slice(V.i0, V.i1 + 1);
     g.lineCap = 'butt';   // square at the spring and the sink: a round end lay up the rock over each as a pale disc
     stroke(bed, DEARG_W.wide * 2.6 + 8, '#003800', 3); stroke(bed, DEARG_W.wide * 2.2, '#007000', 1.5);
     g.lineCap = 'round';
+    /* the broad water (Session 3386): its bed and its margin as the shore lies, wander and all, each a shape filled */
+    for (const [out, col, blur] of [[5, '#003800', 3], [-1.5, '#007000', 1.5]]) {
+      const P = DEEPWOOD.river, L = [], Rt = [];
+      for (let i = 1; i < P.length - 1; i++) {
+        const p = P[i], m = mereAt(p.x); if (m <= 0.02) continue;
+        const tx = P[i + 1].x - P[i - 1].x, tz = P[i + 1].z - P[i - 1].z, tl = Math.hypot(tx, tz) || 1, nx = -tz / tl, nz = tx / tl;
+        for (const [sd, to] of [[1, L], [-1, Rt]]) { let e = MERE.half; for (let k = 0; k < 3; k++) e = deargHalf(p.x + nx * sd * e, p.z + nz * sd * e, m); to.push([p.x + nx * sd * (e + out), p.z + nz * sd * (e + out)]); }
+      }
+      g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); [...L, ...Rt.reverse()].forEach((q, i) => (i ? g.lineTo(X(q[0]), Z(q[1])) : g.moveTo(X(q[0]), Z(q[1])))); g.closePath(); g.fill();
+    }
+    disc(MERE.rock.x, MERE.rock.z, MERE.rock.r + 3, '#003800', 2); disc(MERE.camp.x, MERE.camp.z, 5, '#003800', 4);
     // the brook's (Session 3341): its bed and gravel the length of it, and the floor of its bowl and gorge
     const B = brookLevels(), up = BLINE.filter((p) => p.d - B.sLip < 0), down = BLINE.filter((p) => p.d - B.sLip > FALL.shelfD);
     for (const line of [up, down]) { stroke(line, BROOK_W.wide * 2 + 5, '#003800', 2); stroke(line, BROOK_W.wide * 2, '#007000', 1); }
@@ -414,7 +443,7 @@ export const DEEPWOOD = {
   /* An Dearg's water, a ribbon along it at its level (render/water.js), on past the spring and the sink into their rock */
   rivers() {
     const V = levels(), P = DEEPWOOD.river, line = [];
-    for (let i = Math.max(0, V.i0 - 6); i <= Math.min(P.length - 1, V.i1 + 6); i++) line.push({ x: P[i].x, z: P[i].z, y: V.L[i] });
+    for (let i = Math.max(0, V.i0 - 6); i <= Math.min(P.length - 1, V.i1 + 6); i++) { const m = mereAt(P[i].x); line.push({ x: P[i].x, z: P[i].z, y: V.L[i], half: m > 0 ? lerp(DEARG_W.wide * 1.7 + 14, MERE.half * (1 + MERE.wander) + 10, m) : undefined }); }
     const B = brookLevels(), up = [], down = [];
     { const a = BLINE[0], b = BLINE[3], l = Math.hypot(b.x - a.x, b.z - a.z), k = SPRING.r + 3;   // from inside the spring's back wall (Session 3351)
       up.push({ x: a.x - (b.x - a.x) / l * k, z: a.z - (b.z - a.z) / l * k, y: B.L[0], half: SPRING.r + 2 }); }
@@ -428,11 +457,11 @@ export const DEEPWOOD = {
      its pool, as the vale's falls are. First guesses */
   heard(x, z) {
     const a = deargAt(x, z), b = brookAt(x, z), near = (d, reach) => Math.min(1, Math.max(0, 1 - d / reach));
-    return { river: Math.max(near(a.e, 42), b ? near(b.d, 16) * 0.5 : 0), falls: near(Math.hypot(x - FALL.x, z - (FALL.lip + FALL.plunge)), 180) ** 2 };
+    return { river: Math.max(near(a.e, 42) * (1 - 0.65 * mereAt(x)) /* the broad water is slow, and quiet */, b ? near(b.d, 16) * 0.5 : 0), falls: near(Math.hypot(x - FALL.x, z - (FALL.lip + FALL.plunge)), 180) ** 2 };
   },
   /* where water lies: An Dearg's level near it, and none (below the sea) elsewhere */
   water(x, z) {
-    const a = deargAt(x, z), b = brookAt(x, z); let w = a.e < DEARG_W.wide + 30 ? a.level : -1e9;
+    const a = deargAt(x, z), b = brookAt(x, z); let w = a.e < Math.max(DEARG_W.wide + 30, deargHalf(x, z) + 10) ? a.level : -1e9;
     // the brook's, but not on the shelf or the lip, where its level goes from the top of the fall to the pool's
     if (b && (b.S < -1 || b.S > FALL.shelfD) && b.d < (b.S < 0 ? BROOK_W.wide + 4 : bowlHalf(b.S).half + 3)) w = Math.max(w, b.level);
     return w;

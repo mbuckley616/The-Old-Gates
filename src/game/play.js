@@ -311,8 +311,10 @@ const WAKE = {
   /* the wand's: "The healer's" (his answer of 15 Dec 2026, out of four put to him) */
   wand: 'Stone under your back. A wand laid along your arm, the way they lay a healer’s.',
 };
-/* how long the line stands once it has arrived, in seconds: a first guess */
-const WAKE_HOLD = 4;
+/* how long the line stands on black once it has arrived, in seconds. It was 4, a first guess: "there was not enough
+   time to read the line … We need more time with the black screen before the waking animation plays" (Michael, 23 Dec
+   2026; Session 3372) */
+const WAKE_HOLD = 7;
 // `make` is what the sheet chose, { name, laid, majors }, or a name alone (the slice's character by that name)
 export function startNew(make) {
   Tutor.reset();

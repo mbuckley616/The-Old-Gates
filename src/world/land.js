@@ -20,7 +20,7 @@
    `TRACK`, `HOLES`) are the vale's, whatever is loaded; `region()` is the definition that is. The others are listed in
    world/regions.js */
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
-import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, HAMLET, jettyAt } from './layout.js';
+import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, SHRINE, HAMLET, jettyAt } from './layout.js';
 import { farmPaint } from './farmstead.js';
 import * as Pass from './pass.js';
 
@@ -383,6 +383,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   // the tor on the crypt hill (world/build.js, `TOR`): no tree or strewn rock grows through it, and the ground round it is a little worn
   for (const t of TORS) disc(t.x, t.z, 13 - (t.skip || 0), '#300000', 4);   /* and the four dotted about the vale since Session 3302 */
   disc(TALL.x, TALL.z, 15, '#300000', 5);   /* the tall ruin (world/build.js, `tall`; Session 3354): no tree through it, its foot worn */
+  disc(SHRINE.x, SHRINE.z, 19, '#300000', 5);   /* the hilltop shrine (world/shrine.js; Session 3381): no tree or strewn rock through it, its foot worn */
   /* the hamlet at the river's mouth (world/hamlet.js; Session 3362): no tree or strewn rock through a house or the shed, the ground
      before each door worn, and a trodden way from the doors down to the jetty */
   for (const h of HOUSES) if (h.at === 'hamlet') disc(h.x, h.z, 7, '#300000', 3);
