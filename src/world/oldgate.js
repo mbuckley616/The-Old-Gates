@@ -165,9 +165,15 @@ export const GATE_CHESTS = [
 
 // ---- the light of each place. The zone has one light (render/sky.js reads it each frame); here it is the passage's
 // and the keeper's (the nave's, as it was), the hall's, the shaft's and the vault's, eased from one toward another
-const BASE = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, key: [1.0, 0.62, 0.3], keyI: 1.05, rim: [0.2, 0.17, 0.24] };
+const BASE = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, fogY: 0, fogB: 0.0001 /* (where a room's fog is thickest, and how fast it thins with height: none, but in the hall) */, key: [1.0, 0.62, 0.3], keyI: 1.05, rim: [0.2, 0.17, 0.24] };
 const LIT = {
-  hall: { amb: [0.44, 0.52, 0.68], ambI: 1.05, gnd: [0.2, 0.17, 0.15], fog: [0.42, 0.52, 0.65], fogD: 0.0046, key: [0.9, 0.95, 1.0], keyI: 2.1, rim: [0.4, 0.46, 0.56] },
+  /* the hall's haze is one fog (Session 3528; Michael, 24 Dec 2026: "there are sheets of haze though that look a bit odd / I
+     don't like them. Maybe just a general fog that's not too limiting would be good in here"). It was pale and thick
+     (0.42, 0.52, 0.65 at 0.0046) with cones of lit air down the shafts and broad veils of dust laid over it; it is
+     darker and thinner, thickest at the floor and thinning with height in the fog's own sum (`fogY`, `fogB`), so no
+     layer has an edge: across the hall's 140 m it takes about a third of what is seen from the floor and a quarter
+     from the bridges */
+  hall: { amb: [0.44, 0.52, 0.68], ambI: 1.05, gnd: [0.2, 0.17, 0.15], fog: [0.27, 0.33, 0.42], fogD: 0.0032, fogY: -46, fogB: 0.006, key: [0.9, 0.95, 1.0], keyI: 2.1, rim: [0.4, 0.46, 0.56] },
   well: { amb: [0.56, 0.66, 0.82], ambI: 1.9, gnd: [0.2, 0.24, 0.26], fog: [0.07, 0.09, 0.12], fogD: 0.004, key: [0.84, 0.92, 1.0], keyI: 1.6, rim: [0.4, 0.46, 0.6] },
   vault: { amb: [0.66, 0.56, 0.34], ambI: 1.6, gnd: [0.3, 0.22, 0.1], fog: [0.03, 0.022, 0.01], fogD: 0.004, key: [1.0, 0.8, 0.46], keyI: 1.3 },
 };
@@ -489,12 +495,9 @@ function moving(group) {
   const dbox = Z.box(V.x, V.z, 0.3, 1.5, 0, FL - 1, FL + 3.5);
   SHUT.push({ on: () => !flag(F.vault), x: V.x, y: FL, z: V.z, set(on) { door.visible = on; dbox.dead = !on; } });
 
-  /* the air: day down the three shafts, a great wheel turning in the north wall, and cloth that hangs and stirs */
+  /* the air: a great wheel turning in the north wall, and cloth that hangs and stirs */
   const turning = [];
-  for (const [cx, cz, r] of OLDGATE.shafts) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.9, TOP - FL, 14, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.062, 0.078), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    m.position.set(cx - 5, (TOP + FL) / 2, cz - 3); m.rotation.z = -0.09; m.name = 'gate:shaft'; m.renderOrder = 5; group.add(m);
-  }
+  /* (the cones of lit air that stood down the three shafts are gone: they were the sheets. Session 3528) */
   const wheel = part('wheel', 34465, (M) => {
     const R = 15;
     for (let i = 0; i < 20; i++) { const a = (i + 0.5) / 20 * TAU; M.m.makeRotationZ(a).setPosition(Math.cos(a - Math.PI / 2) * -R, Math.sin(a - Math.PI / 2) * -R, 0); M.ink(0x3a3026, SURF.wood, 0.1).box(0, 0, 0, R * Math.tan(Math.PI / 20) * 1.04, 0.5, 0.6, 0, 1); }
