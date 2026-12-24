@@ -18,12 +18,14 @@
 // It is built on the land as it lies: every house stands on a stone footing brought level over its own ground.
 // The Deepwood's definition is told of all of it by one call (`hearthwick`, at the foot of world/deepwood.js).
 import { G } from '../game/ctx.js';
+import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on a line of its own */
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { rng, smooth, gauss } from '../core/util.js';
 import { U, HEAD, FOG } from '../render/shared.js';
 
 export const WICK = { x: 300, z: 380, name: 'Hearthwick' };
+mapMark('deepwood', WICK.name, WICK.x, WICK.z, 'town', { side: 'w', at: 'in Hearthwick', near: 110 });   /* on the Deepwood's map (world/mapmarks.js; Session 3492) */
 /* the mill's wheel turns while this is set (the story stops it in one ending); `speed` in turns of a radian a second */
 export const MILL = { turning: true, speed: 0.55, x: 297, z: 424 };
 /* filled as the town is built: where each stall's horse stands (its middle, facing the manger), where the inn's beds
