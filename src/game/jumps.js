@@ -64,6 +64,7 @@ import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
+import { WOODDEN } from '../world/woodden.js';   /* the Deepwood's wolf den, inside (Session 3522), on a line of its own */
 import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session 3485), on a line of its own */
 import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
@@ -354,8 +355,10 @@ export const JUMPS = {
   'ride-wood': { name: 'Riding: the edge of the old wood', what: 'A clearing at the edge of the old wood, a clear morning, with the same saddled horse beside you and the thick wood sixty metres ahead. Ride into it: among the trees the horse will only trot, then only walk, and it stops at ground too steep for it. This is where a horse is the wrong tool, and you get down and go on foot.', hour: 8.4, zone: 'deepwood',
     say: 'Get up and ride at the trees ahead.',
     at: RIDE_WOOD, setup() { blooded(); setFlag('ride', 'wood'); } },
-  'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Thirty metres ahead a bank of piled rock with a black mouth under it, bones on the trodden earth, and three wolves that keep it: two grey and a big dark one, who carries the most. They have not seen you.', hour: 8.1, zone: 'deepwood',
-    at: facing(CAMPS.den.x - 1, CAMPS.den.z + 30, CAMPS.den.x, CAMPS.den.z - 3), setup() { blooded(); } },
+  'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Twenty metres ahead a bank of piled rock before a mound, bones on the trodden earth, and under the capstone and a fringe of roots a low way in. The big dark wolf and a grey one are asleep in the first chamber; the third is out. Walk in and they have you; crouch and keep to the left wall and you may pass them to the second chamber and its chest. It is dark in there: a torch is in your pack.', hour: 8.1, zone: 'deepwood',
+    at: facing(WOODDEN.x - 1, WOODDEN.z + 13.4, WOODDEN.x, WOODDEN.z - 6.6), setup() { blooded(); give('torch', 1, true); } },   /* (Session 3522) the den has an inside (world/woodden.js): it stood thirty metres off, before a mouth that was not gone into */
+  'wood-den-night': { name: 'The wolves’ den by night', what: 'The same den in the dead of night. The big wolf and one grey are away hunting; one sleeps at home. The clever time to rob it: crouch, keep to the left wall of the first chamber, and the chest is behind what they dragged into the second. A torch is in your pack.', hour: 23.5, zone: 'deepwood',
+    at: facing(WOODDEN.x - 1, WOODDEN.z + 13.4, WOODDEN.x, WOODDEN.z - 6.6), setup() { blooded(); give('torch', 1, true); } },
   /* the troll's lair (Session 3436; world/lair.js): forty metres east of its mouth, on the trampled way, facing it */
   'troll-lair': { name: 'The troll’s lair', what: 'The close wood at the foot of the Deepwood’s western mountains, a clear morning. Forty metres ahead a spur of dark rock stands out of the mountainside with a wide black mouth in it: broken trees, thrown boulders and bones along the trampled way, smoke over the rock. A passage leads in to one great chamber, where a cave troll keeps its fire, and its hoard is behind it. It has not seen you. Once beaten it stays dead. Inside it is dark: there is a torch in your pack.', hour: 8.1, zone: 'deepwood',
     at: facing(LAIR.x + 40, LAIR.z, LAIR.x, LAIR.z), setup() { blooded(); give('torch', 1, true); } },   /* the torch in the pack, not the hand: the dark is seen first (Session 3443) */
@@ -757,6 +760,13 @@ export const JUMPS = {
   'hearthwick-dusk': { name: 'Hearthwick: the inn’s yard at dusk', what: 'The yard between the inn and the stable as the light goes: lanterns lit, windows glowing, smoke from the chimneys. The inn’s side door is on your left and its nine-stall stable on your right, with horses in most of the stalls; the well is ahead.', hour: 19, zone: 'deepwood',
     say: 'The inn’s door is on your left, the stable on your right.',
     at: WICK_AT.yard, setup() { seasoned(); } },
+  /* the town on its ground (Session 3509): the road down to the ford between its walls, and the smithy's porch */
+  'hearthwick-bank': { name: 'Hearthwick: the road down to the ford', what: 'The river side of the town on a clear morning, from part-way down the road to the ford. The road goes down between stone walls that hold the banks back; at the bottom a cobbled quay on each side of the brook leads to the footbridge, and the road climbs out again past the far cottages.', hour: 10, zone: 'deepwood',
+    say: 'Walk down to the ford. The quays and the footbridge are on your right.',
+    at: WICK_AT.bank, setup() { seasoned(); } },
+  'hearthwick-smith': { name: 'Hearthwick: the smithy', what: 'In front of the smithy on a clear morning: its porch is a stone floor a step up from the street under a tiled lean-to, with the forge, the anvil, the trough and the grindstone on it. Walk round it and under its roof.', hour: 10, zone: 'deepwood',
+    say: 'Step up onto the porch and look up at its roof.',
+    at: WICK_AT.smith, setup() { seasoned(); } },
   /* the stable's horses (Session 3503; world/wickstable.js): seven in the nine stalls and one saddled at the rail */
   'hearthwick-stable': { name: 'Hearthwick: horses in the stable', what: 'The inn’s yard on a clear morning. The stable is the long open-fronted building on your right: seven of its nine stalls have a horse in them, each a different colour, and two are empty. A saddled roan is tied at the rail by the inn’s wall on your left. Walk down the row. They stand, shift their weight, look round at you and put their heads down to the straw; they cannot be ridden, hit or talked to yet.', hour: 8.5, zone: 'deepwood',
     say: 'The stable is on your right. Walk along the stalls.',

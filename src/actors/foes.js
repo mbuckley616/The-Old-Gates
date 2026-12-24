@@ -234,6 +234,7 @@ class WolfAnim {
       const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.6, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), snap = smooth(d.hit[0] - 0.1, d.hit[0] + 0.02, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.3, t));
       crouch = 0.17 * wind - 0.05 * snap; headP = -0.4 * wind + 0.55 * snap; neckP = -0.35 * wind + 0.4 * snap; tail = 0.25; snapK = 30;
     } else if (s.alert) { headP = 0.1; neckP = -0.12; tail = 0.05; crouch = 0.03; }
+    else if (s.sleep) { const up = (1 - s.sleep) / 0.6; roll = 1.5; crouch = 0.05; neckP = -0.1; headP = 0.12; swing = 0.95 * up; tail = -0.9; snapK = 4; }   /* lying up: over on its flank, its legs out along the ground, and the head lifted off the earth as something stirs it (Session 3522) */
     else if (s.graze) { neckP = -1.9; headP = -0.25; snapK = 3; }
     else if (v < 0.2) { headP = Math.sin(this.t * 0.4) * 0.15 - 0.1; }
     this.cr = damp(this.cr, crouch, snapK, dt); this.hp = damp(this.hp, headP, snapK, dt); this.np = damp(this.np, neckP, snapK, dt); this.sw = damp(this.sw, swing, snapK, dt);
@@ -497,10 +498,11 @@ export class Foe extends Actor {
     /* a kind with a mind of its own (actors/duelist.js) is handed the body once, here, and the one way a foe finds its mark */
     if (k.mind) k.mind(this, targetOf, o);
     this.rig.root.visible = false; G.scene.add(this.rig.root); if (this.shroud) { this.shroud.mesh.visible = false; G.scene.add(this.shroud.mesh); }
+    this.at = typeof o.at === 'function' ? o.at : null;
     if (this.route) { this.roam(); this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; }
   }
   /* a roaming pack's home moves with the hour, the same for everyone who asks and with nothing saved */
-  roam() { const q = roamAt(this.route, G.sky ? G.sky.hour : S.w.hour || 0, this.phase, _roam, G.sky ? G.sky.dayLength : 2400); this.home.x = q.x + this.slot[0]; this.home.z = q.z + this.slot[1]; this.home.yaw = q.yaw; this.pace = q.pace; }
+  roam() { const hr = G.sky ? G.sky.hour : S.w.hour || 0, dl = G.sky ? G.sky.dayLength : 2400, q = this.at ? this.at(this, hr, _roam, dl, targetOf(this)) /* a den's wolves: in it or out of it by the hour, each in a place of its own (world/woodden.js; Session 3522) */ : roamAt(this.route, hr, this.phase, _roam, dl); this.home.x = q.x + (this.at ? 0 : this.slot[0]); this.home.z = q.z + (this.at ? 0 : this.slot[1]); this.home.yaw = q.yaw; this.pace = q.pace; }
   dispose() { if (this.mind) this.mind.dispose(); super.dispose(); if (this.shroud) { this.shroud.mesh.parent?.remove(this.shroud.mesh); this.shroud.mesh.geometry.dispose(); } }
   distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
   /* two may strike at once, or one where that one is a boss. With someone beside you (`G.ally`) that is two on each
@@ -660,7 +662,7 @@ export class Foe extends Actor {
       } else if (tg && d < this.sight) {
         /* one who is crouched: a glimpse of its own, and a standing body's old glimpse is let go */
         this.sees = false; this.spyT -= dt;
-        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still); }
+        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still) * (this.ear || 1) /* one asleep has only its ears, and they are sharper (world/woodden.js; Session 3522) */; }
         if (this.spied || this.hears) {
           const byEye = this.spied ? 1 / (SNEAK.quick + (SNEAK.slow - SNEAK.quick) * sat(d / (this.sight * SNEAK.sight))) : 0;
           this.notice += dt * Math.max(byEye, this.hears ? 1 / SNEAK.heard : 0);
@@ -740,7 +742,7 @@ export class Foe extends Actor {
       if (l > 0.8) this.steer(this.home.x, this.home.z, l > 4 ? k.walk * 1.3 : Math.max(this.pace, 0.5), dt); else { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); }
       this.goal = null; return;
     }
-    if (k.idle === 'wander' && !this.stay /* one set on a post stands at it (Session 3402) */) {
+    if (k.idle === 'wander' && !this.stay /* one set on a post stands at it (Session 3402) */ && !this.asleep /* nor does one asleep in its den walk (Session 3522) */) {
       this.goalT -= dt;
       if (this.goalT <= 0) { const T = this.turns; this.goalT = 3 + T() * 7; const a = T() * TAU, r = T() * 6; this.goal = T() < 0.6 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
       if (this.goal && this.steer(this.goal.x, this.goal.z, k.walk, dt) < 0.6) this.goal = null;
@@ -755,7 +757,7 @@ export class Foe extends Actor {
     s.look = tg && fight ? tg.headPos(_a) : null;
     /* a shot is pointed up or down at its mark until it is loosed; game puts its head down when it stands easy */
     s.aim = this.act && this.act.def.shot && !this.act.fired && tg ? Math.atan2(tg.pos.y + tg.height * 0.6 - this.pos.y - (this.k.float || 0) - 1.43 * this.scale, Math.max(this.dist(tg), 0.5)) : null;
-    s.graze = !!(this.k.prey || this.k.roots) && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT;
+    s.graze = !!(this.k.prey || this.k.roots) && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT; s.sleep = this.asleep ? 1 - 0.6 * (this.stir || 0) : 0;   /* lying up in its den, and how deep (world/woodden.js; Session 3522) */
     this.anim.update(dt, s);
     /* its strands follow the bones as they now lie, and rest on the floor under it once it has fallen */
     if (this.shroud) { this.shroud.floor = this.pos.y; this.shroud.update(dt, G.t); }
