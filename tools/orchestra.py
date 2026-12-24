@@ -7,6 +7,7 @@ of each note it needs, brings each to one level, and writes a small mono mp3 at 
 
     python3 tools/orchestra.py <folder of the library's wavs> sounds/orchestra
     python3 tools/orchestra.py <folder> sounds/orchestra winds     only the fifteen woodwind notes (Session 3494)
+    python3 tools/orchestra.py <folder> sounds/orchestra town      only the fiddle's four and the small drum's two (Session 3523)
 """
 import sys, os, subprocess, numpy as np
 SR = 32000
@@ -26,8 +27,12 @@ WINDS = [(f'fl{m}', f'Woodwinds_Flute_susvib_LDFlute_susvib_{n}_v1_1.wav', 'wind
 WINDS += [(f'cl{m}', f'Woodwinds_Clarinet_susLong_DCClar_susLong_{n}_v1_rr1_sum.wav', 'wind') for m, n in [(50, 'D2'), (58, 'A#2'), (65, 'F3'), (74, 'D4')]]
 WINDS += [(f'bn{m}', f'Woodwinds_Bassoon_sus_PSBassoon_{n}_v1_1.wav', 'wind') for m, n in [(41, 'F1'), (48, 'C2'), (55, 'G2'), (63, 'D#3')]]
 WINDS += [(f'ob{m}', f'Woodwinds_Oboe_Vib_Oboe_Vib_{n}_v1_Main.wav', 'wind') for m, n in [(65, 'F3'), (70, 'A#3'), (77, 'F4')]]
+# a town's players, for Hearthwick's music (Session 3523; src/core/town-scores.js): one fiddle, held (the library's solo
+# violin, whose names are the notes' own), and a small drum struck, two takes
+TOWN = [(f'fid{m}', f'Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_{n}_f.wav', 'fiddle') for m, n in [(55, 'G3'), (64, 'E4'), (72, 'C5'), (81, 'A5')]]
+TOWN += [('taba', 'VSCO_1_Percussion_drums_tenor_tenor_lower_tenor_mf_1.wav', 'tabor'), ('tabb', 'VSCO_1_Percussion_drums_tenor_tenor_lower_tenor_mf_2.wav', 'tabor')]
 #        seconds kept, lead-in, fade out, level (rms of the held part, or the peak for a struck one)
-KIND = {'sus': (4.4, 0.02, 0.4, ('rms', 0.1)), 'wind': (3.8, 0.03, 0.4, ('rms', 0.1)), 'brass': (3.4, 0.01, 0.35, ('rms', 0.1)), 'short': (1.0, 0.004, 0.25, ('peak', 0.7)),
+KIND = {'sus': (4.4, 0.02, 0.4, ('rms', 0.1)), 'wind': (3.8, 0.03, 0.4, ('rms', 0.1)), 'fiddle': (3.4, 0.012, 0.35, ('rms', 0.1)), 'tabor': (0.9, 0.002, 0.35, ('peak', 0.7)), 'brass': (3.4, 0.01, 0.35, ('rms', 0.1)), 'short': (1.0, 0.004, 0.25, ('peak', 0.7)),
         'shorter': (0.6, 0.004, 0.15, ('peak', 0.7)), 'drum': (2.4, 0.002, 0.8, ('peak', 0.8)), 'boom': (1.7, 0.002, 0.6, ('peak', 0.8)), 'roll': (4.2, 0, 0.5, ('rms', 0.12))}
 
 def load(p):
@@ -46,8 +51,8 @@ def main(src, out, which=SET):
         y *= level / (np.sqrt(np.mean(y[int(0.3 * SR):int(0.6 * n)] ** 2)) if how == 'rms' else np.abs(y).max())
         if np.abs(y).max() > 0.95: y *= 0.95 / np.abs(y).max()
         dst = os.path.join(out, name + '.mp3')
-        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-q:a', '8' if kind == 'wind' else '6' if kind in ('sus', 'brass', 'roll') else '5', dst], input=y.astype(np.float32).tobytes(), check=True)
+        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-q:a', '8' if kind in ('wind', 'fiddle') else '6' if kind in ('sus', 'brass', 'roll') else '5', dst], input=y.astype(np.float32).tobytes(), check=True)
         total += os.path.getsize(dst); print(f'{name:8s} {n / SR:4.1f}s peak {np.abs(y).max():.2f} {os.path.getsize(dst):6d}')
     print(len(which), 'files', total, 'bytes')
 
-if __name__ == '__main__': main(sys.argv[1], sys.argv[2], WINDS if sys.argv[3:] == ['winds'] else SET)
+if __name__ == '__main__': main(sys.argv[1], sys.argv[2], WINDS if sys.argv[3:] == ['winds'] else TOWN if sys.argv[3:] == ['town'] else SET)
