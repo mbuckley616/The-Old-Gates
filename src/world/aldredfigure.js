@@ -128,9 +128,9 @@ function nets(f, lo, hi, h) {
 }
 
 // ---- the man
-/* where he is parted, and how far the hair comes down over each brow: the one thing of Varek's in him (see the
-   statue's own file). His right is +x */
-export const PARTING = { x: -0.034, left: 1.822, right: 1.788 };
+/* where he is parted, in the middle, and how far the hair comes down over each brow, the same over both. His right
+   is +x */
+export const PARTING = { x: 0, left: 1.812, right: 1.812 };
 /* the sword's grip, in the model's metres: the statue's file puts the bronze through the fist here */
 export const GRIP = { x: 0.531, z: -0.112, y0: 1.985, y1: 2.16, tip: 3.08 };
 /* the head's own turn: a little to his left, the chin lifted */
@@ -152,7 +152,7 @@ function sculpt() {
   /* the chest: two slabs, the right one drawn up by the lifted arm; the groove between and under them */
   E([-0.09, 1.398, -0.088], [0.094, 0.066, 0.04], [0.12, 0.28, 0.14], 0.026);
   E([0.096, 1.422, -0.084], [0.096, 0.07, 0.038], [0.12, -0.3, -0.5], 0.026);
-  cutC([0.002, 1.455, -0.136], [0.0, 1.335, -0.134], 0.007, 0.006, 0.022);
+  cutC([0.002, 1.43, -0.138], [0.0, 1.335, -0.134], 0.006, 0.006, 0.03);
   for (const s of [1, -1]) cutC([s * 0.02, 1.33, -0.128], [s * 0.15, 1.345 + (s > 0 ? 0.02 : 0), -0.09], 0.004, 0.004, 0.02);
   /* the belly's six, shallow; the line down its middle, the navel, and the flanks */
   for (const [y, w, d] of [[1.272, 0.038, -0.088], [1.212, 0.037, -0.09], [1.152, 0.035, -0.088]]) for (const s of [1, -1]) E([s * 0.04, y, d], [w, 0.027, 0.014], [0.05, 0, 0], 0.022);
@@ -166,8 +166,7 @@ function sculpt() {
   cutC([0, 1.46, 0.136], [0, 1.08, 0.11], 0.007, 0.007, 0.03);
   /* the neck, its two cords, the slope from neck to shoulder and the collar bones */
   C([0, 1.5, 0.026], [0, 1.645, 0.006], 0.067, 0.058, 0.04);
-  for (const s of [1, -1]) { C([s * 0.014, 1.512, -0.05], [s * 0.06, 1.668, 0.022], 0.014, 0.014, 0.022); C([s * 0.026, 1.514, -0.068], [s * 0.2, 1.53 + (s > 0 ? 0.022 : 0), -0.02], 0.011, 0.012, 0.02); E([s * 0.1, 1.53, 0.034], [0.085, 0.036, 0.055], [0, 0, s * -0.34], 0.03); }
-  cutE([0, 1.514, -0.072], [0.016, 0.012, 0.012], null, 0.014);
+  for (const s of [1, -1]) { C([s * 0.014, 1.512, -0.05], [s * 0.06, 1.668, 0.022], 0.014, 0.014, 0.022); C([s * 0.03, 1.512, -0.066], [s * 0.2, 1.53 + (s > 0 ? 0.022 : 0), -0.02], 0.013, 0.014, 0.035); E([s * 0.1, 1.53, 0.034], [0.085, 0.036, 0.055], [0, 0, s * -0.34], 0.03); }
 
   // the right arm, thrust up and out with the sword
   const shR = [0.214, 1.54, 0.0], elR = [0.392, 1.782, -0.047], wrR = [0.494, 2.014, -0.095], inR = [-0.6, 0.3, -0.2];
@@ -198,6 +197,8 @@ function sculpt() {
     /* (`ax` runs toward his thumb, which is the side away from him) */
     const side = ax[0] < 0 ? 1 : -1, pc = add(wrL, hd, 0.052), at = (u, v, w) => [pc[0] + ax[0] * u + hd[0] * v + n[0] * w, pc[1] + ax[1] * u + hd[1] * v + n[1] * w, pc[2] + ax[2] * u + hd[2] * v + n[2] * w];
     E(wrL, [0.029, 0.03, 0.021], F, 0.015); E(pc, [0.043, 0.05, 0.0155], F, 0.012);
+    /* where the marks are carved (below): up the arm from the wrist, down the heel of the hand, and the side they face */
+    WRIST = { at: wrL, up: norm([elL[0] - wrL[0], elL[1] - wrL[1], elL[2] - wrL[2]]), down: hd, face: n };
     E(at(side * 0.024, -0.012, 0.008), [0.02, 0.03, 0.013], F, 0.012); E(at(-side * 0.022, -0.008, 0.006), [0.016, 0.03, 0.011], F, 0.012);
     for (let i = 0; i < 4; i++) { const u = side * (0.031 - i * 0.0205), len = [0.04, 0.045, 0.042, 0.033][i], curl = [0.1, 0.16, 0.24, 0.34][i], sp = (1.5 - i) * 0.05 * side, r = [0.0108, 0.011, 0.0104, 0.0092][i];
       let p = at(u, 0.046 - (i === 3 ? 0.006 : 0), 0); const pts = [p], rad = [r];
@@ -276,36 +277,35 @@ function sculpt() {
   for (const s of [1, -1]) { E([s * 0.0112, 1.7112, -0.1068], [0.0074, 0.007, 0.009], null, 0.008); cutE([s * 0.006, 1.7036, -0.113], [0.0048, 0.0042, 0.0065], null, 0.004); }
   /* the eyes: a socket cut, a ball set in it, a lid over and a lid under. Blank, as marble eyes are */
   for (const s of [1, -1]) {
-    cutE([s * 0.0325, 1.7495, -0.099], [0.02, 0.0125, 0.0145], [0, 0, s * -0.06], 0.014);
-    E([s * 0.0325, 1.7485, -0.0775], [0.014, 0.014, 0.014], null, 0.003);
-    E([s * 0.0325, 1.7598, -0.0802], [0.0168, 0.0056, 0.0135], [0.42, 0, s * -0.1], 0.004);
-    E([s * 0.0325, 1.7378, -0.0796], [0.015, 0.0042, 0.0118], [-0.4, 0, 0], 0.005);
+    cutE([s * 0.0325, 1.7495, -0.1], [0.021, 0.0125, 0.0165], [0, 0, s * -0.06], 0.014);
+    E([s * 0.0325, 1.7482, -0.0712], [0.0142, 0.0142, 0.0142], null, 0.003);
+    E([s * 0.0325, 1.7578, -0.0768], [0.0175, 0.0052, 0.0125], [0.3, 0, s * -0.12], 0.003);
+    E([s * 0.0325, 1.7392, -0.0756], [0.0158, 0.004, 0.0112], [-0.3, 0, s * 0.05], 0.004);
   }
   /* the mouth: full, shut, level. The line of it is where two lips meet, not a cut */
-  E([0, 1.684, -0.088], [0.023, 0.019, 0.016], null, 0.03);
-  E([0, 1.6852, -0.1008], [0.0162, 0.0056, 0.0088], null, 0.0035); E([0, 1.6738, -0.0992], [0.0132, 0.0064, 0.0092], null, 0.0035);
-  for (const s of [1, -1]) { cutE([s * 0.0192, 1.6792, -0.0985], [0.0055, 0.0048, 0.0055], null, 0.006); E([s * 0.0062, 1.6872, -0.1042], [0.0052, 0.004, 0.0056], null, 0.005); }
-  cutE([0, 1.6635, -0.0965], [0.011, 0.0052, 0.006], null, 0.01); cutC([0, 1.7045, -0.11], [0, 1.6935, -0.109], 0.0034, 0.004, 0.006);
+  E([0, 1.683, -0.088], [0.027, 0.018, 0.0125], null, 0.03);
+  E([0, 1.6848, -0.0985], [0.0205, 0.0052, 0.0082], [0.15, 0, 0], 0.005); E([0, 1.6752, -0.0975], [0.017, 0.006, 0.0085], null, 0.005);
+  E([0, 1.6802, -0.0955], [0.0175, 0.0045, 0.0062], null, 0.002);
+  for (const s of [1, -1]) { E([s * 0.0068, 1.6868, -0.1018], [0.0058, 0.004, 0.0056], null, 0.005); }
+  cutE([0, 1.662, -0.099], [0.011, 0.004, 0.005], null, 0.012);
   for (const s of [1, -1]) { E([s * 0.077, 1.735, 0.006], [0.008, 0.027, 0.016], [0, s * 0.3, s * -0.1], 0.008); cutE([s * 0.084, 1.737, 0.002], [0.004, 0.015, 0.008], null, 0.005); }
-  /* the hair. Under it all a cap that leaves the brow bare; over the cap, locks. Each begins at the parting, which
-     lies on his left, is combed across or down, and is then taken by the wind: back, down, and toward his left */
+  /* the hair. Under it all a cap that leaves the brow bare; over the cap, locks. Each begins at the parting,
+     is combed across or down, and is then taken by the wind: back, down, and toward his left */
   const hc = [0, 1.79, 0.03], hr = [0.084, 0.083, 0.097];
-  E(hc, hr, null, 0.012); E([0, 1.74, 0.06], [0.078, 0.07, 0.066], null, 0.02);
+  E([0, 1.796, 0.04], [0.079, 0.077, 0.088], null, 0.022); E([0, 1.74, 0.06], [0.078, 0.07, 0.066], null, 0.02);
+  E([-0.03, 1.665, 0.125], [0.082, 0.12, 0.046], [-0.5, 0.25, 0], 0.03); E([-0.06, 1.57, 0.2], [0.07, 0.1, 0.036], [-0.75, 0.3, 0], 0.03);
   const cap = (az, el, out = 1) => [hc[0] + Math.sin(az) * Math.cos(el) * hr[0] * out, hc[1] + Math.sin(el) * hr[1] * out, hc[2] - Math.cos(az) * Math.cos(el) * hr[2] * out];
   const part = (t) => { const z = lerp(-0.058, 0.055, t), x = PARTING.x, q = 1 - (x / hr[0]) ** 2 - ((z - hc[2]) / hr[2]) ** 2; return [x, hc[1] + hr[1] * Math.sqrt(Math.max(q, 0.05)) * 1.02, z]; };
   const lock = (pts, len, r, wob) => { const end = pts[pts.length - 1], ph = R() * 6.3, P2 = pts.slice(), rad = pts.map((_, i) => r * (i ? 1.05 : 0.8)), wind = norm([-0.3 + (R() - 0.5) * 0.3, -0.78 + (R() - 0.5) * 0.3, 0.8]);
-    for (let j = 1; j <= 4; j++) { const u = j / 4, s = Math.sin(u * 5.2 + ph) * wob * u; P2.push([end[0] + wind[0] * len * u + s, end[1] + wind[1] * len * u - 0.05 * u * u * len / 0.4 + Math.cos(u * 4.1 + ph) * wob * 0.7 * u, end[2] + wind[2] * len * u + s * 0.3]); rad.push(r * lerp(1.15, 0.62, u ** 1.5)); }
-    P.chain(P2, rad, 0.016, 3); };
-  /* combed across to his right: the foremost come down over the right brow, lower than anything on the left */
-  for (let i = 0; i < 13; i++) { const t = i / 12, az = lerp(0.5, 2.35, t ** 0.9) + (R() - 0.5) * 0.1, fore = 1 - sat(t * 3.2), el1 = lerp(0.52, 0.44, fore), el2 = lerp(0.05, 0.1, fore), r = lerp(0.015, 0.0115, fore) + R() * 0.003;
-    const pts = [part(t * 0.95), cap(az * 0.55 - 0.1 * fore, lerp(0.86, el1 + 0.2, 0.5), 1.04), cap(az, el1 - 0.36 * fore, 1.05), cap(az + 0.5 + 0.3 * fore, el2 - 0.1 * fore, 1.07), cap(Math.min(az + 1.0 + 0.5 * fore, 2.75), -0.22 - R() * 0.2, 1.06)];
-    if (fore > 0.2) pts[2][1] = Math.max(pts[2][1], lerp(PARTING.left, PARTING.right, sat((pts[2][0] - PARTING.x) / 0.1)) + r);
-    lock(pts, 0.14 + R() * 0.16, r * 1.2, 0.016 + R() * 0.014); }
-  /* the short side of the parting, straight down and back over his left ear */
-  for (let i = 0; i < 9; i++) { const t = i / 8, az = -lerp(0.75, 2.5, t) + (R() - 0.5) * 0.1;
-    lock([part(t * 0.95), cap(az * 0.8, 0.66, 1.04), cap(az - 0.25, 0.26, 1.06), cap(Math.max(az - 0.7, -2.8), -0.2 - R() * 0.2, 1.06)], 0.14 + R() * 0.16, 0.017 + R() * 0.004, 0.016 + R() * 0.014); }
+    for (let j = 1; j <= 4; j++) { const u = j / 4, s = Math.sin(u * 5.2 + ph) * wob * u; P2.push([end[0] + wind[0] * len * u + s, end[1] + wind[1] * len * u - 0.05 * u * u * len / 0.4 + Math.cos(u * 4.1 + ph) * wob * 0.7 * u, end[2] + wind[2] * len * u + s * 0.3]); rad.push(r * lerp(0.98, 0.66, u ** 1.5)); }
+    P.chain(P2, rad, 0.0055, 3); };
+  /* from the parting down each side alike: the foremost leave the brow bare in a peak and are swept back over the
+     temple, the rest go down over the ear and behind it */
+  for (const sd of [1, -1]) for (let i = 0; i < 11; i++) { const t = i / 10, fore = 1 - sat(t * 2.6), a0 = lerp(0.5, 2.45, t ** 0.85) + (R() - 0.5) * 0.08, r = lerp(0.0145, 0.0125, fore) + R() * 0.003;
+    const pts = [part(t * 0.97), cap(sd * a0 * 0.5, lerp(0.8, 0.86, fore), 1.03), cap(sd * (a0 + 0.12 * fore), lerp(0.42, 0.56, fore), 1.05), cap(sd * (a0 + 0.3 + 0.5 * fore), lerp(0.08, 0.3, fore), 1.07), cap(sd * Math.min(a0 + 0.6 + 0.95 * fore, 2.75), -0.16 - R() * 0.16 + 0.1 * fore, 1.07)];
+    lock(pts, 0.15 + R() * 0.15, r, 0.016 + R() * 0.014); }
   /* and from the crown, straight back */
-  for (let i = 0; i < 9; i++) { const az = Math.PI + (i - 4) * 0.2 + (R() - 0.5) * 0.08; lock([cap(az, 0.95, 1.0), cap(az, 0.45, 1.05), cap(az, -0.05 - R() * 0.25, 1.06)], 0.2 + R() * 0.18, 0.019 + R() * 0.004, 0.016 + R() * 0.014); }
+  for (let i = 0; i < 9; i++) { const az = Math.PI + (i - 4) * 0.2 + (R() - 0.5) * 0.08; lock([cap(az, 0.95, 1.0), cap(az, 0.45, 1.05), cap(az, -0.05 - R() * 0.25, 1.06)], 0.2 + R() * 0.2, 0.015 + R() * 0.004, 0.022 + R() * 0.02); }
   P.pop();
   return P.prims;
 }
@@ -318,16 +318,67 @@ const BOXES = () => {
     { name: 'fist', lo: [GRIP.x - 0.085, 2.0, GRIP.z - 0.08], hi: [GRIP.x + 0.075, 2.175, GRIP.z + 0.08], h: 0.0046 },
     { name: 'hand', lo: [-0.5, 0.83, -0.27], hi: [-0.335, 0.985, -0.085], h: 0.0046 },
     { name: 'head', lo: [-0.42, 1.575, -0.16], hi: [0.16, 1.93, 0.5], h: 0.009 },
+    { name: 'hair', lo: [-0.42, 1.3, 0.15], hi: [0.16, 1.575, 0.5], h: 0.009 },
   ];
 };
-const BODY = { lo: [-0.62, 0.004, -0.6], hi: [0.6, 2.2, 0.62], h: 0.015 };
+const BODY = { lo: [-0.62, 0.004, -0.6], hi: [0.6, 2.2, 0.62], h: 0.0165 };
+
+/* THE ONE THING OF VAREK'S. He is Old Blood, and the Old Blood carry the marks from childhood (canon, Part III: "pale
+   raised lines under the skin, branching like veins, at the wrist, the back of the hand"). Varek keeps his under a cuff
+   and under the hand he rests over it, and turns his wrist up to read them when he thinks nobody looks. The sculptor
+   carved what he saw: on the inside of the wrist of the hand this man holds open, the same lines in the same order as
+   on Varek's (`bareWrist`, actors/varek.js: a stem up the middle and one to each side, forking, crossed by short
+   strokes). Each stroke is [how far up the arm, how far round, and the same for its end], in Varek's own numbers. */
+let WRIST = null;
+const MARKS = [[0, 0, 0.03, 0.002], [0.03, 0.002, 0.056, -0.003], [0.056, -0.003, 0.084, 0], [0.002, -0.014, 0.026, -0.018], [0.026, -0.018, 0.05, -0.013], [0.05, -0.013, 0.08, -0.021],
+  [0.002, 0.014, 0.022, 0.019], [0.022, 0.019, 0.046, 0.014], [0.046, 0.014, 0.078, 0.022], [0.03, 0.002, 0.044, 0.014], [0.056, -0.003, 0.068, -0.016], [0.016, -0.016, 0.03, 0.002],
+  [0.014, -0.008, 0.014, 0.01], [0.04, -0.01, 0.04, 0.004], [0.064, -0.002, 0.064, 0.016], [0.074, -0.012, 0.074, -0.002],
+  /* and down onto the heel of the hand, as his run */
+  [0, 0, -0.03, 0.003], [0, -0.012, -0.024, -0.019], [0, 0.012, -0.022, 0.02]];
+export const MARK = { long: 1.7, round: 1 / 0.036, wide: 0.0021, high: 0.0017 };
+function marks(F, scale, pos, nor, col, idx) {
+  const W = WRIST, f = W.face, d0 = f[0] * W.up[0] + f[1] * W.up[1] + f[2] * W.up[2], inn = norm([f[0] - W.up[0] * d0, f[1] - W.up[1] * d0, f[2] - W.up[2] * d0]), lat = cross(W.up, inn), e = 0.003;
+  const grad = (p) => norm([F.at(p[0] + e, p[1], p[2]) - F.at(p[0] - e, p[1], p[2]), F.at(p[0], p[1] + e, p[2]) - F.at(p[0], p[1], p[2] + 0) + F.at(p[0], p[1], p[2]) - F.at(p[0], p[1] - e, p[2]), F.at(p[0], p[1], p[2] + e) - F.at(p[0], p[1], p[2] - e)]);
+  /* a place on the skin: out from the arm's middle on the side the palm faces, then in until the stone is met */
+  const skin = (s, z) => { const ax = s >= 0 ? W.up : W.down, l = Math.abs(s) * MARK.long, a = z * MARK.round, r = [inn[0] * Math.cos(a) + lat[0] * Math.sin(a), inn[1] * Math.cos(a) + lat[1] * Math.sin(a), inn[2] * Math.cos(a) + lat[2] * Math.sin(a)];
+    const p = [W.at[0] + ax[0] * l + r[0] * 0.075, W.at[1] + ax[1] * l + r[1] * 0.075, W.at[2] + ax[2] * l + r[2] * 0.075];
+    for (let i = 0; i < 40; i++) { const d = F.at(p[0], p[1], p[2]); if (Math.abs(d) < 0.0002) break; p[0] -= r[0] * d * 0.8; p[1] -= r[1] * d * 0.8; p[2] -= r[2] * d * 0.8; }
+    return p; };
+  for (const m of MARKS) {
+    const n = 6, row = [];
+    for (let i = 0; i <= n; i++) row.push(skin(lerp(m[0], m[2], i / n), lerp(m[1], m[3], i / n)));
+    const base = pos.length / 3;
+    for (let i = 0; i <= n; i++) {
+      const p = row[i], q = row[Math.min(n, i + 1)], o = row[Math.max(0, i - 1)], N = grad(p), t = norm([q[0] - o[0], q[1] - o[1], q[2] - o[2]]), S = norm(cross(t, N)), end = i === 0 || i === n ? 0.35 : 1, w = MARK.wide * (0.6 + 0.4 * end), h = MARK.high * end;
+      for (const k of [-1, 0, 1]) { const x = p[0] + S[0] * w * k + N[0] * (k ? -0.0006 : h), y = p[1] + S[1] * w * k + N[1] * (k ? -0.0006 : h), z = p[2] + S[2] * w * k + N[2] * (k ? -0.0006 : h), nn = k ? norm([N[0] * 0.5 + S[0] * k, N[1] * 0.5 + S[1] * k, N[2] * 0.5 + S[2] * k]) : N, c = k ? 0.5 : 1;
+        pos.push(x * scale, y * scale, z * scale); nor.push(nn[0], nn[1], nn[2]); col.push(c, c, c); }
+    }
+    for (let i = 0; i < n; i++) { const a = base + i * 3, b = a + 3; idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1, a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2); }
+  }
+}
+
+/* A circlet over the hair, for the statue's file to leaf with gold (`aMat` 1): a plain band a little lower behind than
+   before, laid on the hair wherever the hair is, in the head's own frame */
+function circlet(F, scale, pos, nor, col, idx) {
+  const M = headMatrix(), v = V(), N = 56, rad = [], first = pos.length / 3;
+  const at = (a, y, r) => { v.set(Math.sin(a) * r, y, 0.036 - Math.cos(a) * r).applyMatrix4(M); return [v.x, v.y, v.z]; }, yOf = (a) => 1.826 + 0.012 * Math.cos(a);
+  for (let i = 0; i < N; i++) { const a = i / N * 6.2832; let r = 0.05; for (let k = 0; k < 60; k++) { const p = at(a, yOf(a), r), d = F.at(p[0], p[1], p[2]); if (d > -0.0003) break; r += Math.max(-d * 0.8, 0.0015); } rad.push(r); }
+  const sm = rad.map((_, i) => Math.max(rad[i], (rad[(i + N - 2) % N] + rad[(i + N - 1) % N] + rad[i] + rad[(i + 1) % N] + rad[(i + 2) % N]) / 5));
+  const up = V().set(0, 1, 0).transformDirection(M).toArray();
+  const put = (A, B, C, D, want, round) => { const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], w = [D[0] - A[0], D[1] - A[1], D[2] - A[2]]; let n = norm(cross(u, w)); const sg = n[0] * want[0] + n[1] * want[1] + n[2] * want[2] < 0 ? -1 : 1; n = n.map((q) => q * sg);
+    const o = pos.length / 3; for (const q of sg > 0 ? [A, B, C, D] : [A, D, C, B]) { const m = round ? norm([q[0] - round[0], q[1] - round[1] + (q === C || q === D ? 0.02 : -0.02), q[2] - round[2]]) : n; pos.push(q[0] * scale, q[1] * scale, q[2] * scale); nor.push(m[0], m[1], m[2]); col.push(1, 1, 1); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+  for (let i = 0; i < N; i++) { const j = (i + 1) % N, a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832, o0 = sm[i] + 0.0045, o1 = sm[j] + 0.0045, h = 0.0058, y0 = yOf(a0), y1 = yOf(a1);
+    const A = at(a0, y0 - h, o0), B = at(a1, y1 - h, o1), C = at(a1, y1 + h, o1), D = at(a0, y0 + h, o0), c = at(a0, y0, 0);
+    put(A, B, C, D, [A[0] - c[0], A[1] - c[1], A[2] - c[2]], c); put(D, C, at(a1, y1 + h, o1 - 0.012), at(a0, y0 + h, o0 - 0.012), up); put(at(a0, y0 - h, o0 - 0.012), at(a1, y1 - h, o1 - 0.012), B, A, up.map((q) => -q)); }
+  return first;
+}
 
 /* The figure as a geometry: position, normal, colour (how open each corner is to the sky, as a grey), and `aMat`,
-   nought throughout: the statue's file adds the bronze. `detail` 1 is the carved figure; 0 is a plain one for far off */
+   nought but on the circlet: the statue's file adds the sword. `detail` 1 is the carved figure; 0 is a plain one for far off */
 export function buildFigure({ scale = 3, detail = 1 } = {}) {
   const prims = sculpt(), F = new Field(prims), boxes = BOXES(), parts = [];
   const f0 = (x, y, z) => Math.max(F.at(x, y, z), 0.004 - y);
-  if (!detail) parts.push({ lo: BODY.lo, hi: BODY.hi, h: 0.03, f: f0 });
+  if (!detail) parts.push({ lo: BODY.lo, hi: BODY.hi, h: 0.042, f: f0 });
   else {
     boxes.forEach((b, i) => { const ov = b.h * 0.6; parts.push({ lo: b.lo, hi: b.hi, h: b.h, f: (x, y, z) => { let d = Math.max(f0(x, y, z), sdBox(b, x, y, z) + b.h * 1.01); for (let j = 0; j < i; j++) d = Math.max(d, -(sdBox(boxes[j], x, y, z) + boxes[j].h * 1.01 + ov)); return d; } }); });
     parts.push({ lo: BODY.lo, hi: BODY.hi, h: BODY.h, f: (x, y, z) => { let d = f0(x, y, z); for (const b of boxes) d = Math.max(d, -(sdBox(b, x, y, z) + b.h * 1.01 + BODY.h * 0.6)); return d; } });
@@ -336,24 +387,31 @@ export function buildFigure({ scale = 3, detail = 1 } = {}) {
   for (const p of parts) {
     const pad = p.h * 1.5, m = nets(p.f, p.lo.map((v) => v - pad), p.hi.map((v) => v + pad), p.h), base = pos.length / 3, n = m.pos.length / 3, e = Math.min(p.h * 0.6, 0.004), keep = new Uint8Array(n), N = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2];
-      keep[i] = F.at(x, y, z) > -p.h * 0.75 && y > 0.006 ? 1 : 0;   /* a corner deep in the stone is the inside of a cut: nobody sees it */
-      let gx = F.at(x + e, y, z) - F.at(x - e, y, z), gy = F.at(x, y + e, z) - F.at(x, y - e, z), gz = F.at(x, y, z + e) - F.at(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l;
+      let x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], gx, gy, gz, d0 = F.at(x, y, z);
+      keep[i] = d0 > -p.h * 0.25 && y > 0.006 ? 1 : 0;   /* a corner deep in the stone is the inside of a cut: nobody sees it */
+      const slope = () => { gx = F.at(x + e, y, z) - F.at(x - e, y, z); gy = F.at(x, y + e, z) - F.at(x, y - e, z); gz = F.at(x, y, z + e) - F.at(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; };
+      slope();
+      /* where a part was cut off from its neighbour, the cut's first corners lie just inside the stone: each is brought
+         out to the surface, so the cut's lip lies on the stone and is lit as it is, and no dark seam shows */
+      if (d0 < -p.h * 0.25 && d0 > -p.h * 1.7 && y > 0.006) { const x0 = x, y0 = y, z0 = z; for (let it = 0; it < 3; it++) { const d = F.at(x, y, z); x -= gx * d; y -= gy * d; z -= gz * d; slope(); }
+        keep[i] = Math.abs(F.at(x, y, z)) < p.h * 0.2 && Math.hypot(x - x0, y - y0, z - z0) < p.h * 2.2 ? 1 : 0; m.pos[i * 3] = x; m.pos[i * 3 + 1] = y; m.pos[i * 3 + 2] = z; }
       N[i * 3] = gx; N[i * 3 + 1] = gy; N[i * 3 + 2] = gz;
       const o1 = sat(F.at(x + gx * 0.012, y + gy * 0.012, z + gz * 0.012) / 0.012), o2 = sat(F.at(x + gx * 0.04, y + gy * 0.04, z + gz * 0.04) / 0.04), o3 = sat(F.at(x + gx * 0.11, y + gy * 0.11 + 0.03, z + gz * 0.11) / 0.11);
       const ao = 0.3 + 0.7 * (0.3 * o1 + 0.4 * o2 + 0.3 * o3);
       pos.push(x * scale, y * scale, z * scale); nor.push(gx, gy, gz); col.push(ao, ao, ao);
     }
     for (let t = 0; t < m.tri.length; t += 3) {
-      let a = m.tri[t], b = m.tri[t + 1], c = m.tri[t + 2]; if (!keep[a] && !keep[b] && !keep[c]) continue;
+      let a = m.tri[t], b = m.tri[t + 1], c = m.tri[t + 2]; if (!keep[a] || !keep[b] || !keep[c]) continue;
       const ax = m.pos[a * 3], ay = m.pos[a * 3 + 1], az = m.pos[a * 3 + 2], ux = m.pos[b * 3] - ax, uy = m.pos[b * 3 + 1] - ay, uz = m.pos[b * 3 + 2] - az, vx = m.pos[c * 3] - ax, vy = m.pos[c * 3 + 1] - ay, vz = m.pos[c * 3 + 2] - az;
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, s = nx * (N[a * 3] + N[b * 3] + N[c * 3]) + ny * (N[a * 3 + 1] + N[b * 3 + 1] + N[c * 3 + 1]) + nz * (N[a * 3 + 2] + N[b * 3 + 2] + N[c * 3 + 2]);
       if (s < 0) { const q = b; b = c; c = q; }
       idx.push(base + a, base + b, base + c);
     }
   }
+  if (detail) marks(F, scale, pos, nor, col, idx);
+  const gilt = circlet(F, scale, pos, nor, col, idx);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1)); g.setIndex(idx);
+  g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(1, gilt), 1)); g.setIndex(idx);
   return g;
 }

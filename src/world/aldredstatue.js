@@ -9,13 +9,16 @@
 // healed three children in Ashenmoor and asked no coin; he went deeper into the gates than anyone. Nobody alive joins
 // that name to Varek. The city that raised this loved him and carved the hero of its stories, not the man: a young
 // man in his prime, twice a man's height and more, bare-chested, a sword thrust up. He is unlike Varek in every way
-// but one, kept for a sharp eye (his word: "I like the one sharp feature"): THE HAIR. Varek's is "parted on his left
-// and combed across, so it stands lower over the right brow" (actors/varek.js), and so is this man's, long as it is:
-// the parting lies on his left, and the hair comes down lower over his right brow than his left (`PARTING`,
-// world/aldredfigure.js). A sculptor working from old likenesses would have kept how a man wore his hair when he had
-// changed everything else, and it is the one thing of the three offered that marble keeps and a player can see from
-// the ground: heavy lids are lost in blank stone eyes nine metres up, and a hand that rests over the other wrist
-// cannot be carved on an arm that holds a sword in the air.
+// but one, kept for a sharp eye (his word: "I like the one sharp feature"): THE MARKS AT THE WRIST. Varek is Old
+// Blood, and the Old Blood carry from childhood "pale raised lines under the skin, branching like veins, at the
+// wrist, the back of the hand" (canon, Part III). He keeps his under a cuff and under the hand he lays over it, and
+// turns the wrist up to read them when he is alone. On this man's left hand, the one held open, the sculptor carved
+// them where they were, on the inside of the wrist: the same strokes in the same order as on Varek's own
+// (`MARKS`, world/aldredfigure.js, from `bareWrist` of actors/varek.js). It is the one thing a man keeps for two
+// hundred and fifty years: the Varek a player meets is bald, gaunt and grey (Michael chose the concept-art body, 23
+// Dec 2026), so hair, eyes and bearing have nothing left to match, and the marks are on both of his bodies. Other
+// Old Blood have marks too, which is what keeps it a clue: it is the pattern that is his. The hair is parted in the
+// middle and matches nobody.
 //
 // Ironhaven, where it will stand, is not built. Until it is, the statue stands nowhere in the world but on its
 // jump-in (`aldred-statue`, game/jumps.js), in a small court of its own on a quiet rise in the vale's south-west, as
@@ -27,9 +30,9 @@
 // `x`, `z`: the middle of its plinth. `yaw`: the way he faces, as a body's is. `y`: the ground it stands on (left
 // out, the highest land under its court). `home`: what its meshes are added to. `court: false` leaves out the paving
 // and its two steps, for a square that has its own. It returns `{ group, top, show(on), dispose() }`; `show(false)`
-// takes its solids out of the zone with it. What it costs: about 100,000 triangles near to (the figure is 97,000 of
-// them, in one draw) and 9,000 from forty metres off, five draws, one texture of 1024 squared, and about a second
-// and a half to carve when it is first built.
+// takes its solids out of the zone with it. What it costs: about 100,000 triangles near to (the figure is
+// 94,000 of them, in one draw) and 15,000 from forty metres off, four draws, one texture of 1024 squared, and under a
+// second to carve when it is first built.
 //
 // The name on the plinth's front is the only writing on it. Any other words are Michael's.
 import { G } from '../game/ctx.js';
