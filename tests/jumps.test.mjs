@@ -871,6 +871,32 @@ try {
   t.check('the hunters’ lookout: its jump-in stands level 25 m from the ladder with the great jump and the glide; an archer keeps the first stage and an outlaw the ground; the hide’s chest is 18 m up and a fine one, the box on its own stage; and two jumps and two pulls reach the first stage',
     look.zone === 'deepwood' && look.level && look.far === 25 && look.powers === 'true,true' && /^archer 4\.6,bandit /.test(look.keep) && look.chests === 'gilt 18,gilt 7.7' && look.climbed === '4.6 2' && look.errs === 0, JSON.stringify(look));
 
+  /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
+     it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It
+     names what it counts: the ids that begin `greywatch` */
+  const grey = await page.evaluate(async () => {
+    const { greyAt, GREY, GREY_AT } = await import('/src/world/greywatch.js'), { lockOf } = await import('/src/game/play.js');
+    const was = G.noDraw; G.noDraw = true; G.jump('greywatch'); G.run(40, 1 / 30);
+    const p = G.player, mine = G.foes.filter((f) => String(f.id).startsWith('greywatch:')), up = (y) => +(y - GREY.y).toFixed(1), gate = greyAt(0, 20);
+    const out = { path: [G.zone, !p.steep, Math.round(Math.hypot(p.pos.x - gate[0], p.pos.z - gate[1])), p.canLeap || p.canGlide || false, mine.every((f) => f.ai === 'idle')].join() };
+    out.who = mine.map((f) => f.type[0] + (f.pos.y > GREY.y + 4 ? '^' : '')).join(''); out.chief = (mine.find((f) => f.type === 'chief') || {}).name;
+    out.chests = G.chests.filter((c) => /^greywatch/.test(c.def.id)).map((c) => c.def.id.slice(10) + ' ' + up(c.group.position.y) + ' ' + lockOf(c.def)).sort().join();
+    G.jump('greywatch-yard'); G.run(10, 1 / 30); out.yard = [!p.steep, up(p.pos.y), G.foes.filter((f) => GREY_AT.outside.includes(f.id)).length].join();
+    G.jump('greywatch-top'); G.run(30, 1 / 30); out.top = [up(p.pos.y), p.grounded, G.foes.filter((f) => String(f.id).startsWith('greywatch:')).length].join();
+    /* the climb, from before the tower's door: each place in the tower's own frame (east, south of its middle) */
+    const T = (tu, tw) => greyAt(tu, tw - 9), face = ([x, z]) => { G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); }; let pulls = 0; G.on('mantled', () => pulls++);
+    const walk = (tu, tw) => { const t = T(tu, tw); let n = 0; G.hold('forward', true); while (n++ < 400 && Math.hypot(p.pos.x - t[0], p.pos.z - t[1]) > 0.22) { face(t); G.run(1, 1 / 60); } G.hold('forward', false); G.run(8, 1 / 60); };
+    const hop = (tu, tw) => { const t = T(tu, tw); face(t); G.run(2, 1 / 60); G.hold('forward', true); G.tap('jump'); for (let i = 0; i < 120; i++) { face(t); G.run(1, 1 / 60); if (i > 20 && p.grounded && p.mode === 'move') break; if (Math.hypot(p.pos.x - t[0], p.pos.z - t[1]) < 0.25) G.hold('forward', false); } G.hold('forward', false); G.run(10, 1 / 60); };
+    const [x, z] = T(0, 6.5); p.pos.set(x, GREY.y, z); p.vel.set(0, 0, 0); G.run(20, 1 / 60); const hp = p.hp;
+    for (const [k, a, b] of [['w', 0, 2.2], ['w', -0.9, 2.6], ['h', -2.3, 2.2], ['w', -2.5, 1.8], ['h', -2.65, 0.3], ['w', -2.65, -0.3], ['h', -2.65, -1.9], ['w', -2.5, -2.3], ['w', -1.2, -2.4], ['w', 2.4, -2.3],
+      ['h', 2.65, -0.6], ['w', 2.65, -0.2], ['h', 2.65, 1.9], ['w', 2.45, 2.1], ['h', 0.9, 2.65], ['w', 0.65, 2.65], ['h', -0.8, 2.4], ['w', -2.6, 0.7], ['h', -2.65, -0.9], ['w', -2.5, -1.35], ['h', -1.5, -2.65], ['w', -0.8, -2.65],
+      ['h', 1.2, -2.4], ['w', 2.6, 0.05], ['h', 2.65, 1.3], ['w', 2.45, 1.65], ['h', 1.2, 2.65], ['w', 0.6, 2.65], ['h', -1.5, 2.4]]) (k === 'w' ? walk : hop)(a, b);
+    out.climbed = [up(p.pos.y), pulls, p.hp === hp].join(); G.noDraw = was; out.errs = G.errs.length;
+    return out;
+  });
+  t.check('Greywatch: its path’s jump-in stands level 46 m from the gate with no power and nobody woken; two outlaws keep the path, two archers the wall and six the yard with their chief, who is nobody; the strongbox is locked and the other chest is on the tower’s roof; the yard’s jump-in stands in the arch with the path’s two down, the top’s on the roof with all ten down; and thirteen jumps, ten with a pull, climb the tower unhurt',
+    grey.path === 'deepwood,true,46,false,true' && grey.who === 'baa^a^cbbbaa' && grey.chief === 'Outlaw Chief' && grey.chests === 'box 0 2,top 20 0' && grey.yard === 'true,0,0' && grey.top === '20,true,0' && grey.climbed === '20,10,true' && grey.errs === 0, JSON.stringify(grey));
+
   /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
      forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
      under a closed roof, in a frame opened up for the shade and greener; a trunk stops a walker from four sides; and

@@ -258,7 +258,7 @@ function build(g, zone) {
     /* a pot on an iron tripod over it */
     M.ink(0x2c2a27, SURF.plain, 0.05); for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + 0.4; M.box(u + Math.cos(a) * 0.42, 0.62, w + Math.sin(a) * 0.42, 0.025, 0.64, 0.025, 0, 1); }
     M.drum(u, 0.62, w, 0.2, 0.26, 0.3, 8, false);
-    const [x, z] = greyAt(u, w); out.fires.push({ x, y: Y + 0.25, z, r }); out.smokes.push({ x, y: Y + 1.2, z, k: 2.2 });   /* a cook fire fed all day: its smoke stands over the trees, and is what is seen of the fort from the road */ zc(u, w, 0.72, -1, 1.25);
+    const [x, z] = greyAt(u, w); out.fires.push({ x, y: Y + 0.25, z, r }); out.smokes.push({ x, y: Y + 1.2, z, k: 1 }); zc(u, w, 0.72, -1, 1.25);
   };
   const cask = (u, w, s = 1) => { M.ink(0x6b4f33, SURF.wood, 0.1).drum(u, 0, w, 0.3 * s, 0.32 * s, 0.85 * s, 9, true); M.ink(0x2c2a27, SURF.plain, 0.05).drum(u, 0.18 * s, w, 0.325 * s, 0.325 * s, 0.04, 9, false).drum(u, 0.62 * s, w, 0.33 * s, 0.33 * s, 0.04, 9, false); zc(u, w, 0.33 * s, -1, 0.85 * s); zf(u, w, 0.23 * s, 0.23 * s, 0, 0.85 * s); };
   const crate = (u, w, s, yaw, y = 0) => { wood(u, y + s, w, s, s, s, yaw, 0x6b4f33); wood(u, y + s * 2 + 0.015, w, s * 1.03, 0.02, s * 1.03, yaw, BEAM); zb(u, w, s, s, yaw, y - (y ? 0 : 1), y + s * 2 + 0.035); zf(u, w, s, s, yaw, y + s * 2 + 0.035); };
