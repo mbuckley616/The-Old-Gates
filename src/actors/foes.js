@@ -234,6 +234,7 @@ class WolfAnim {
       const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.6, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), snap = smooth(d.hit[0] - 0.1, d.hit[0] + 0.02, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.3, t));
       crouch = 0.17 * wind - 0.05 * snap; headP = -0.4 * wind + 0.55 * snap; neckP = -0.35 * wind + 0.4 * snap; tail = 0.25; snapK = 30;
     } else if (s.alert) { headP = 0.1; neckP = -0.12; tail = 0.05; crouch = 0.03; }
+    else if (s.sleep) { const up = (1 - s.sleep) / 0.6; roll = 1.5; crouch = 0.05; neckP = -0.1; headP = 0.12; swing = 0.95 * up; tail = -0.9; snapK = 4; }   /* lying up: over on its flank, its legs out along the ground, and the head lifted off the earth as something stirs it (Session 3522) */
     else if (s.graze) { neckP = -1.9; headP = -0.25; snapK = 3; }
     else if (v < 0.2) { headP = Math.sin(this.t * 0.4) * 0.15 - 0.1; }
     this.cr = damp(this.cr, crouch, snapK, dt); this.hp = damp(this.hp, headP, snapK, dt); this.np = damp(this.np, neckP, snapK, dt); this.sw = damp(this.sw, swing, snapK, dt);
@@ -451,7 +452,7 @@ export class Foe extends Actor {
     this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!((k.unique && !o.route) || o.unique); /* one of a pack is back when its pack is */ this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     /* one of a pack that roams (world/layout.js, `PACKS`): its home is its place in the pack, wherever the hour has the pack */
-    this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.stay = !!o.stay; this.posted = !!o.post /* one who shoots from a post keeps its feet there through a fight too (the windmill's stage; Session 3504) */; this.pace = 0;
+    this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.stay = !!o.stay; this.band = o.band || null /* one of a band, which answers for its own (actors/band.js; Session 3510) */; this.posted = !!o.post /* one who shoots from a post keeps its feet there through a fight too (the windmill's stage; Session 3504) */; this.pace = 0;
     /* a heavy blow's wind-up is a second, or the longest of the kind's ordinary blows at close quarters and 0.35 s
        more. One who shoots has none */
     this.heavies = !k.ranged && !k.prey; this.lastHeavy = false; this.stuck = 0; this.asked = -9; this.tellN = 0; this.edge = null;
@@ -497,10 +498,11 @@ export class Foe extends Actor {
     /* a kind with a mind of its own (actors/duelist.js) is handed the body once, here, and the one way a foe finds its mark */
     if (k.mind) k.mind(this, targetOf, o);
     this.rig.root.visible = false; G.scene.add(this.rig.root); if (this.shroud) { this.shroud.mesh.visible = false; G.scene.add(this.shroud.mesh); }
+    this.at = typeof o.at === 'function' ? o.at : null;
     if (this.route) { this.roam(); this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; }
   }
   /* a roaming pack's home moves with the hour, the same for everyone who asks and with nothing saved */
-  roam() { const q = roamAt(this.route, G.sky ? G.sky.hour : S.w.hour || 0, this.phase, _roam, G.sky ? G.sky.dayLength : 2400); this.home.x = q.x + this.slot[0]; this.home.z = q.z + this.slot[1]; this.home.yaw = q.yaw; this.pace = q.pace; }
+  roam() { const hr = G.sky ? G.sky.hour : S.w.hour || 0, dl = G.sky ? G.sky.dayLength : 2400, q = this.at ? this.at(this, hr, _roam, dl, targetOf(this)) /* a den's wolves: in it or out of it by the hour, each in a place of its own (world/woodden.js; Session 3522) */ : roamAt(this.route, hr, this.phase, _roam, dl); this.home.x = q.x + (this.at ? 0 : this.slot[0]); this.home.z = q.z + (this.at ? 0 : this.slot[1]); this.home.yaw = q.yaw; this.pace = q.pace; }
   dispose() { if (this.mind) this.mind.dispose(); super.dispose(); if (this.shroud) { this.shroud.mesh.parent?.remove(this.shroud.mesh); this.shroud.mesh.geometry.dispose(); } }
   distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
   /* two may strike at once, or one where that one is a boss. With someone beside you (`G.ally`) that is two on each
@@ -660,7 +662,7 @@ export class Foe extends Actor {
       } else if (tg && d < this.sight) {
         /* one who is crouched: a glimpse of its own, and a standing body's old glimpse is let go */
         this.sees = false; this.spyT -= dt;
-        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still); }
+        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still) * (this.ear || 1) /* one asleep has only its ears, and they are sharper (world/woodden.js; Session 3522) */; }
         if (this.spied || this.hears) {
           const byEye = this.spied ? 1 / (SNEAK.quick + (SNEAK.slow - SNEAK.quick) * sat(d / (this.sight * SNEAK.sight))) : 0;
           this.notice += dt * Math.max(byEye, this.hears ? 1 / SNEAK.heard : 0);
@@ -678,7 +680,8 @@ export class Foe extends Actor {
          could not be come at; and it neither settles nor comes again before it is whole. Once the mark has left that
          place it comes again from wherever it is, as one still in the fight would */
       const shy = this.shy(tg), whole = !this.off || this.hp >= this.hpMax; let l = this.distHome();
-      if (l >= 1.2 || !shy) l = this.steer(this.home.x, this.home.z, k.walk * 1.7, dt);
+      const hv = this.band && Zones[this.zone].via ? Zones[this.zone].via(this.pos, this.home, this) : null;   /* one of a band is given its way home (actors/band.js; Session 3510) */
+      if (hv) this.steer(hv.x, hv.z, k.walk * 1.7, dt); else if (l >= 1.2 || !shy) l = this.steer(this.home.x, this.home.z, k.walk * 1.7, dt);
       else { this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt); this.yaw = dampAngle(this.yaw, this.yawTo(tg), this.turn, dt); }
       this.hp = Math.min(this.hpMax, this.hp + this.hpMax * (this.off ? BALK.mend : 0.25) * dt);
       if (this.off && !shy && whole && tg && d < this.sight * 2.8) this.aggro(true);
@@ -688,7 +691,7 @@ export class Foe extends Actor {
     else if (k.fights && k.fights(this, dt, tg, d)) { /* a kind that fights its own way has seen to itself this frame (actors/stalker.js) */ }
     else {
       /* where something it cannot cross lies between them, its zone names the way round, and it walks that, striking nothing, until the way is straight */
-      const via = Zones[this.zone].via ? Zones[this.zone].via(this.pos, tg.pos) : null;
+      const via = Zones[this.zone].via ? Zones[this.zone].via(this.pos, tg.pos, this) : null;
       const want = via ? Math.atan2(this.pos.x - via.x, this.pos.z - via.z) : this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
       this.yaw = dampAngle(this.yaw, want, this.turn, dt);
       /* one who shoots looks, four times a second, whether there is a clear line to its mark */
@@ -702,7 +705,7 @@ export class Foe extends Actor {
         // close in; or, waiting a turn, hold off and circle
         const wait = this.cool > 0 || this.crowded(), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
         /* one who shoots holds its ground at range, closes only for a clear line, and gives ground to a blade */
-        const f = via ? 1 : rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0; let sp = via ? k.fight : f > 0 && k.hurry && G.t - this.hurryT < HURRY.secs ? k.hurry : d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1); if (k.beast && k.beast.pace && !via) sp = k.beast.pace(this, sp, f, d); /* a beast that says how fast it comes on (actors/bear.js; Session 3442) */
+        const f = via ? 1 : rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0; let sp = via ? (via.run ? k.run /* a way that is run (world/greywatch.js; Session 3510) */ : k.fight) : f > 0 && k.hurry && G.t - this.hurryT < HURRY.secs ? k.hurry : d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1); if (k.beast && k.beast.pace && !via) sp = k.beast.pace(this, sp, f, d); /* a beast that says how fast it comes on (actors/bear.js; Session 3442) */
         this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + this.turns() * 2.5; this.strafe = -this.strafe; }
         const sd = !via && wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
         /* the clock of a way shut: it runs while it tries to come nearer, something solid stands half a metre on toward
@@ -739,7 +742,7 @@ export class Foe extends Actor {
       if (l > 0.8) this.steer(this.home.x, this.home.z, l > 4 ? k.walk * 1.3 : Math.max(this.pace, 0.5), dt); else { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); }
       this.goal = null; return;
     }
-    if (k.idle === 'wander' && !this.stay /* one set on a post stands at it (Session 3402) */) {
+    if (k.idle === 'wander' && !this.stay /* one set on a post stands at it (Session 3402) */ && !this.asleep /* nor does one asleep in its den walk (Session 3522) */) {
       this.goalT -= dt;
       if (this.goalT <= 0) { const T = this.turns; this.goalT = 3 + T() * 7; const a = T() * TAU, r = T() * 6; this.goal = T() < 0.6 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
       if (this.goal && this.steer(this.goal.x, this.goal.z, k.walk, dt) < 0.6) this.goal = null;
@@ -754,7 +757,7 @@ export class Foe extends Actor {
     s.look = tg && fight ? tg.headPos(_a) : null;
     /* a shot is pointed up or down at its mark until it is loosed; game puts its head down when it stands easy */
     s.aim = this.act && this.act.def.shot && !this.act.fired && tg ? Math.atan2(tg.pos.y + tg.height * 0.6 - this.pos.y - (this.k.float || 0) - 1.43 * this.scale, Math.max(this.dist(tg), 0.5)) : null;
-    s.graze = !!(this.k.prey || this.k.roots) && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT;
+    s.graze = !!(this.k.prey || this.k.roots) && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT; s.sleep = this.asleep ? 1 - 0.6 * (this.stir || 0) : 0;   /* lying up in its den, and how deep (world/woodden.js; Session 3522) */
     this.anim.update(dt, s);
     /* its strands follow the bones as they now lie, and rest on the floor under it once it has fallen */
     if (this.shroud) { this.shroud.floor = this.pos.y; this.shroud.update(dt, G.t); }

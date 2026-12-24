@@ -23,7 +23,7 @@ import { G, say } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { tuft, lay, shade, norm } from './bear.js';
 import { Zones } from '../world/collide.js';
-import { clamp, damp, dampAngle, angDelta, sat, smooth, rng, fbm, vnoise, TAU } from '../core/util.js';
+import { clamp, damp, dampAngle, angDelta, sat, smooth, rng, fbm, vnoise, lerp, TAU } from '../core/util.js';
 
 // ---- the bones: [name, parent, x, y, z] as it stands, facing -z. A leg is `f` or `h`, `l` or `r`, then U (the
 // shoulder or the thigh), M (the hind leg's gaskin, stifle to hock), L (the cannon) and P (the pastern and the hoof)
@@ -332,9 +332,11 @@ export function buildHorse(o = {}) {
 export const GAITS = {
   walk: { off: [0, 0.25, 0.5, 0.75], duty: 0.62, lift: 0.75, hz: (v) => 0.55 + 0.25 * v },       // four beats
   trot: { off: [0, 0.5, 0.5, 0], duty: 0.42, lift: 1.1, hz: (v) => 1.0 + 0.12 * v },             // two: the diagonals
-  canter: { off: [0, 0.3, 0.3, 0.6], duty: 0.32, lift: 1.25, hz: (v) => 1.2 + 0.08 * v },         // three, the off fore leading, then the air
+  canter: { off: [0, 0.3, 0.3, 0.6], duty: 0.32, lift: 1.25, swing: 0.5, hz: (v) => 1.2 + 0.08 * v },         // three, the off fore leading, then the air
+  /* four again, and fast: the hinds one after the other, then the fores, then all four off the ground (Session 3517: a ridden horse's; nothing kept in a paddock goes this fast) */
+  gallop: { off: [0, 0.4, 0.12, 0.52], duty: 0.24, lift: 1.4, swing: 0.62, hz: (v) => 1.5 + 0.05 * v },
 };
-export const gaitOf = (v) => (v < 2.5 ? 'walk' : v < 5 ? 'trot' : 'canter');
+export const gaitOf = (v) => (v < 2.5 ? 'walk' : v < 5 ? 'trot' : v < 10 ? 'canter' : 'gallop');
 const LEGS = [['hlU', 'hlM', 'hlL', 'hlP'], ['flU', null, 'flL', 'flP'], ['hrU', 'hrM', 'hrL', 'hrP'], ['frU', null, 'frL', 'frP']], REACH = 1.08, SWING = 0.44;
 
 /* What the animator is told each frame, `s`: x, y, z, yaw, zone; v (its pace over the ground, m/s) and turn (rad/s);
@@ -343,7 +345,7 @@ const LEGS = [['hlU', 'hlM', 'hlL', 'hlP'], ['flU', null, 'flL', 'flP'], ['hrU',
 export class HorseAnim {
   constructor(rig, r = Math.random) {
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = rig.size || 1;
-    this.phase = r(); this.t = r() * 20; this.off = [...GAITS.walk.off]; this.duty = GAITS.walk.duty; this.liftK = GAITS.walk.lift; this.go = 0; this.run = 0; this.cant = 0;
+    this.phase = r(); this.t = r() * 20; this.off = [...GAITS.walk.off]; this.duty = GAITS.walk.duty; this.liftK = GAITS.walk.lift; this.go = 0; this.run = 0; this.cant = 0; this.gal = 0; this.swing = SWING; this.air = 0; this.o = { bob: 0, rock: 0, w: 0, tr: 0, ca: 0, ga: 0, p2: 0 };
     this.gz = 0; this.hy = 0; this.np = 0; this.pitch = 0; this.roll = 0; this.rest = 0; this.restSide = 1; this.alert = 0; this.pin = 0; this.chew = 0;
     this.ear = [0, 0]; this.earT = [1 + r() * 4, 2 + r() * 4]; this.sw = 0; this.swT = 2 + r() * 6; this.swDir = 1; this.stampT = 20 + r() * 40; this.stamp = 0; this.was = [0, 0, 0, 0];
     this.hipY = this.b.hips.position.y; this.onStep = null;
@@ -355,10 +357,10 @@ export class HorseAnim {
     /* the gait it is in is come into over a few strides: the feet's places in the stride slide to the new gait's */
     const k = 1 - Math.exp(-6 * dt); for (let i = 0; i < 4; i++) { let d = g.off[i] - this.off[i]; d -= Math.round(d); this.off[i] = (this.off[i] + d * k + 1) % 1; }
     this.duty = damp(this.duty, g.duty, 6, dt); this.liftK = damp(this.liftK, g.lift, 6, dt);
-    this.go = damp(this.go, moving ? 1 : 0, moving ? 9 : 5, dt); this.run = damp(this.run, name === 'trot' ? 1 : 0, 5, dt); this.cant = damp(this.cant, name === 'canter' ? 1 : 0, 5, dt);
-    const hz = v > 0.12 ? Math.max(g.hz(v), v * this.duty / (2 * SWING * REACH)) : 0.9; if (moving) this.phase = (this.phase + dt * hz) % 1;
+    this.go = damp(this.go, moving ? 1 : 0, moving ? 9 : 5, dt); this.run = damp(this.run, name === 'trot' ? 1 : 0, 5, dt); this.cant = damp(this.cant, name === 'canter' || name === 'gallop' ? 1 : 0, 5, dt); this.gal = damp(this.gal, name === 'gallop' ? 1 : 0, 4, dt); this.swing = damp(this.swing, g.swing || SWING, 5, dt);
+    const hz = v > 0.12 ? Math.max(g.hz(v), v * this.duty / (2 * this.swing * REACH)) : 0.9; if (moving) this.phase = (this.phase + dt * hz) % 1;
     /* how far a leg swings: what its foot must cover while it is down, so the ground goes by under a planted hoof */
-    const A = clamp(v > 0.12 ? v * this.duty / (2 * hz * REACH) : 0.07 + turn * 0.03, 0, SWING) * this.go;
+    const A = clamp(v > 0.12 ? v * this.duty / (2 * hz * REACH) : 0.07 + turn * 0.03, 0, this.swing) * this.go;
     // ---- the ground under it, fore and aft
     const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);
     const yf = zone.groundAt(s.x + fx * 0.55 * sc, s.z + fz * 0.55 * sc, s.y + 1), yb = zone.groundAt(s.x - fx * 0.65 * sc, s.z - fz * 0.65 * sc, s.y + 1);
@@ -376,17 +378,20 @@ export class HorseAnim {
     b.jaw.rotation.set(-(0.5 + 0.5 * Math.sin(t * 5.6)) * 0.07 * this.chew - (G0 > 0.85 ? (0.5 + 0.5 * Math.sin(t * 7.3)) * 0.1 : 0), 0, Math.sin(t * 2.8) * 0.05 * this.chew);
     // ---- the back: a walk sways, a trot springs twice a stride, a canter rocks once
     const w = this.go * (1 - this.run) * (1 - this.cant), tr = this.go * this.run, ca = this.go * this.cant;
-    const bob = -Math.cos(P2 * 2) * (0.012 * w + 0.03 * tr) + Math.sin(P2 - 2.2) * 0.055 * ca, rock = Math.sin(P2 - 0.9) * 0.075 * ca;
+    const ga = this.gal, bob = -Math.cos(P2 * 2) * (0.012 * w + 0.03 * tr) + Math.sin(P2 - 2.2) * 0.055 * ca * (1 - 0.3 * ga), rock = Math.sin(P2 - 0.9) * 0.075 * ca * (1 - 0.45 * ga);
+    /* off the ground over a jump (`s.air`, 0 to 1, and `s.vy`: a ridden horse's, Session 3517): nose up as it rises and down as it comes in */
+    this.air = damp(this.air, s.air ? 1 : 0, s.air ? 14 : 9, dt); const air = this.air, tip = air * clamp((s.vy || 0) * 0.04, -0.26, 0.3);
+    { const o = this.o; o.bob = bob; o.rock = rock + tip; o.w = w; o.tr = tr; o.ca = ca; o.ga = ga; o.p2 = P2; }
     /* at rest: the weight goes over to one side and a hind leg is rested on its toe; and breath */
     const wantR = still && s.rest && !s.alert ? 1 : 0; if (s.rest) this.restSide = s.rest > 0 ? 1 : -1; this.rest = damp(this.rest, wantR, 1.6, dt);
     const rs = this.restSide * this.rest, breath = Math.sin(t * 1.5) * 0.004, shift = Math.sin(t * 0.17 + this.swT) * 0.012 * (1 - this.go);
-    this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(this.pitch + rock, s.yaw, this.roll);
+    this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(this.pitch + rock + tip, s.yaw, this.roll);
     b.hips.position.y = this.hipY + bob - this.rest * 0.012; b.hips.position.x = shift - rs * 0.02;
     b.hips.rotation.set(0, Math.sin(P2) * 0.035 * w, rs * 0.045 + Math.sin(P2) * 0.02 * w);
     b.spine.rotation.set(breath - rock * 0.25, -Math.sin(P2) * 0.05 * w, -rs * 0.045 - Math.sin(P2) * 0.02 * w);
     b.chest.rotation.set(-G0 * 0.16 + rock * 0.2, Math.sin(P2) * 0.03 * w, 0);
     /* the neck: down to the grass; up and stiff when wary; it nods with a walk and reaches with a canter */
-    const nod = Math.sin(P2 * 2 + 0.6) * 0.045 * w - Math.sin(P2 - 0.9) * 0.1 * ca, up = this.alert * 0.2 + tr * 0.06 - this.rest * 0.12 * hk;
+    const nod = Math.sin(P2 * 2 + 0.6) * 0.045 * w - Math.sin(P2 - 0.9) * 0.1 * ca, up = this.alert * 0.2 + tr * 0.06 - this.rest * 0.12 * hk - ga * 0.3 + air * 0.12;
     this.np = damp(this.np, up, 5, dt);
     b.neck1.rotation.set((this.np + nod) * hk - G0 * 1.2 + nib * 0.4, this.hy * 0.34 * hk, 0);
     b.neck2.rotation.set((this.np * 0.5 + nod * 0.5) * hk - G0 * 0.72 + nib * 0.4, this.hy * 0.33 * hk, 0);
@@ -424,6 +429,8 @@ export class HorseAnim {
         const side = i === 1 ? 1 : -1, gr = G0 * (side * this.restSide > 0 ? 0.2 : -0.12), sp = i === 1 ? st : 0;
         b[U].rotation.x = th + lift * 0.3 + lean + gr + sp * 0.35; b[L].rotation.x = -lift * 1.25 - sp * 0.9; b[P].rotation.x = -lift * 0.7 - Math.max(0, -th) * 0.5 - sp * 0.5 - gr * 0.6;
       }
+      /* over a jump the fore legs are folded up under the chest and the hind legs trail */
+      if (air > 0.01) { if (hind) { b[U].rotation.x = lerp(b[U].rotation.x, -0.5, air); b[M].rotation.x = lerp(b[M].rotation.x, -0.25, air); b[L].rotation.x = lerp(b[L].rotation.x, 0.5, air); b[P].rotation.x = lerp(b[P].rotation.x, -0.5, air); } else { b[U].rotation.x = lerp(b[U].rotation.x, 0.85 + lean, air); b[L].rotation.x = lerp(b[L].rotation.x, -1.7, air); b[P].rotation.x = lerp(b[P].rotation.x, -0.6, air); } }
     }
     this.root.updateMatrixWorld(true);
   }

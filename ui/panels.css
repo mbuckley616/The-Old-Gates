@@ -467,3 +467,11 @@
 .pn-potuses{flex:none;margin:2px 0 6px;font:italic .94em var(--fell);color:var(--ink-soft);min-height:1.2em}.pn-potholds{flex:none}.pn-potholds.is-done{color:#2f5d1e;background:rgba(70,120,40,.14);border-left:3px solid #4a7a2c;padding:4px 8px}
 .pn-potlist,.pn-potroom,.pn-potacts{flex:none}
 .pn-potacts{display:flex;justify-content:flex-end;gap:10px;margin:2px 0 4px}.pn-potgo.is-sel{outline:2px solid var(--rubric);outline-offset:2px}
+/* a found wayshrine or bed on the map, and in its key (Session 3518) */
+.pn-rest b{width:calc(var(--ms)*.03);height:calc(var(--ms)*.034);font-size:0;transform:translate(-50%,-62%);text-shadow:none}
+.pn-rest:hover b{transform:translate(-50%,-62%) scale(1.3)}
+.pn-rest svg,.pn-key .pn-k-shrine svg,.pn-key .pn-k-bed svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1.5px #f6e8c0) drop-shadow(0 0 2.5px #f6e8c0)}
+.pn-rest .st,.pn-key .st{fill:var(--ink);stroke:#f3e4bd;stroke-width:.9;paint-order:stroke}
+.pn-rest .fl,.pn-key .fl{fill:#e39a1c;stroke:#7a1f10;stroke-width:.5}
+.pn-rest-bed .fl,.pn-key .pn-k-bed .fl{fill:#f3e4bd;stroke:var(--ink)}
+.pn-key .pn-k-shrine,.pn-key .pn-k-bed{width:1.05em;height:1.15em;margin:0 auto}

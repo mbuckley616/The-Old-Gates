@@ -14,8 +14,8 @@
 // deepening from its mouth: the den and the hollow in their own shape (`gloomMap`), the others, which lie under a
 // cliff or a mound, as boxes (`gloomVolume`). A light that is not a fire (the water's green, the crack's day) is a row of
 // `GLOWS`: game/play.js lights them with the world's fires, and nothing burns there, is heard or shows a sneak up.
-// None of it is a rule of play: nothing is saved, no enemy knows of it. The Deepwood's wolf den is not gone into (its
-// mouth is a black stone's breadth, world/woodcamps.js), so it has no inside to darken. Every number is a first guess.
+// None of it is a rule of play: nothing is saved, no enemy knows of it. The Deepwood's wolf den was not gone into
+// then; it has an inside since Session 3522 (world/woodden.js) and its dark is here with the rest. Every number is a first guess.
 import { G } from '../game/ctx.js';
 import * as Land from './land.js';
 import { gloomVolume, gloomMap, gloomAt } from '../render/gloom.js';
@@ -24,6 +24,7 @@ import { denLine, BARROW, barrowAt } from './layout.js';
 import { hollowLine } from './hollow.js';
 import { VCAVE } from './valecave.js';
 import { CAVE } from './fallscave.js';
+import { woodLine } from './woodden.js';
 
 /* how much of the day is put out at a cave's deepest: by day a little is left, which is all there is to see a den's back
    by; by night none */
@@ -103,6 +104,12 @@ export function darkDeepwood(zone) {
   gloomVolume({ zone, x: 245.2, z: -33.8, hx: 5.4, hz: 3.1, top: C.top + 0.4, dark, mouth: m, ramp });
   const wave = () => { const t = U.uTime.value; return 0.72 + 0.16 * Math.sin(t * 2.1 + 1) * Math.sin(t * 0.8) + 0.12 * Math.sin(t * 4.7); };
   glow(zone, m[0] - 0.2, C.dry + 0.9, m[1] - 3.2, { reach: 15, get r() { return 0.5 * wave(); }, get color() { const k = dayK(); return [0.46 * k, 1.0 * k, 0.72 * k]; } });
+  { /* the wolves' den (world/woodden.js; Session 3522): the day comes a little way down the squeeze and is a grey shape in
+       the first chamber's door; the second chamber, round the bend, has none of it */
+    const L = woodLine(), q = L.find((c2) => c2.s >= 3.2);
+    swept(zone, L, { dark: deep(0.965), ramp: [0.2, 7.5] });
+    glow(zone, q.x, Land.heightAt(q.x, q.z) + 1.0, q.z, DAYLIT(0.13, 8));
+  }
 }
 
 /* ---- eyes. A beast in the dark is a shape against whatever light there is, and two eyes that catch it: a wolf's pale
@@ -126,7 +133,7 @@ export const CaveDark = {
       const g = near && !f.dead && f.zone === G.zone ? gloomAt(f.zone, f.pos.x, f.pos.y + 0.5, f.pos.z) : 0;
       if (g < 0.35) { if (r.shine) r.shine.visible = false; continue; }
       const e = r.shine || shine(f); if (!e) continue;
-      const k = 2.4 * Math.min(1, (g - 0.35) / 0.4), c = e.userData.c; e.visible = true; e.userData.mat.color.setRGB(c[0] * k, c[1] * k, c[2] * k);
+      const k = 2.4 * Math.min(1, (g - 0.35) / 0.4) * (f.asleep ? f.stir || 0 : 1) /* one asleep in its den has its eyes shut until something stirs it (world/woodden.js; Session 3522) */, c = e.userData.c; e.visible = true; e.userData.mat.color.setRGB(c[0] * k, c[1] * k, c[2] * k);
     }
   },
 };

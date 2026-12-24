@@ -14,6 +14,7 @@ import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
 import { OLDGATE } from '../world/oldgate.js';
 import { WIND_AT } from '../world/gatewind.js';   /* the Old Gate's wind (Session 3490) */
+import { SECRET_AT } from '../world/gatesecret.js';   /* something hidden in it (Session 3521) */
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -63,7 +64,9 @@ import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
+import { WOODDEN } from '../world/woodden.js';   /* the Deepwood's wolf den, inside (Session 3522), on a line of its own */
 import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session 3485), on a line of its own */
+import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -81,8 +84,12 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+/* the two riding links (Session 3517): where you stand, and the horse a stride to your right, facing the way you do */
+const RIDE_ROAD = facing(476, 396.2, 440, 393.6), RIDE_WOOD = facing(-370, -660, -340, -660);
+for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2]];
 /* where the Deepwood's three music jump-ins stand (Session 3494): on the road in the farmland, by An Dearg in the open wood, and on the ride under the great trees */
-const WOOD_MUSIC = { road: facing(640, 397, 560, 402), wood: facing(60, -215, 55, -240), deep: facing(-478, -700, -530, -730) };
+const WOOD_MUSIC = { road: facing(640, 397, 560, 402), wood: facing(66, -204, 52, -240), deep: facing(-478, -700, -530, -730) };
+const WICK_MUSIC = { road: facing(507, 398.2, 420, 392) };   /* Hearthwick's (Session 3523) */
 // in the wolves' den, on the west side of its chamber, looking between the den's chest at the back and the place across from it (Session 3435)
 const WILD_AT = (() => { const h = hauntOf('den').at(); return facing(SITES.den.x - 1.4, SITES.den.z - 34.2, (h.x + SITES.den.x - 0.95) / 2, SITES.den.z - 36.75); })();
 const SEA_AIR = AIR.find((l) => l.id === 'vale-stack');   // the column off the spit (world/updraft.js)
@@ -189,12 +196,19 @@ export const JUMPS = {
     at: [SITES.shrine.x + 1.2, SITES.shrine.z + 1.96, 0.55], setup() { arrived(); foundRest('inn'); foundRest('camp'); earn(40, true); } },
   'rest-bed': { name: 'Sleeping in the inn’s bed', what: 'Upstairs at the Hammer and Sheaf, beside the bed you rent, in the evening. Press E (5 gold, and you have 40): you lie down in it, with the same menu on the left. A bed is the better rest: Well rested, under your health bar, means skills grow a tenth faster for a day. Leave gets you up.', hour: 19.5,
     get at() { const c = G.built.chamber; return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return G.built.chamber.side.y; }, setup() { arrived(); foundRest('crypt'); earn(40, true); } },
+  /* travel between regions (Session 3518): abed at Hearthwick with rest points found in both regions, the travel leaf one press away */
+  'travel-far': { name: 'Travel between regions', what: 'Evening, in bed at the inn in Hearthwick (the Deepwood’s road town), the rest menu on the left. You have found fifteen places to rest: the Deepwood’s four wayshrines and the guardroom at Thorngate, and in the vale the eight wayshrines and the inn. Choose Travel: they are listed under each region’s name, nearest first, with how far and how long. Pick one in the vale: the screen goes dark, the vale loads, and you are seated there hours later. Open the map (M) to see each found place marked.', hour: 19.2, zone: 'deepwood',
+    get at() { const c = bedRoom('hearthwick'); return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return bedRoom('hearthwick').side.y; },
+    setup() { blooded(); setFoot('vale'); setFoot('deepwood'); for (const id of ['crypt', 'inn', 'thorngate', ...WAYSHRINES.vale.map((w) => w.id), ...WAYSHRINES.deepwood.map((w) => w.id)]) foundRest(id); earn(60, true); }, open() { /* (once the jump's own dark has lifted: a rest asked for from afar is begun behind a dark of its own, which never ends if the screen is already dark) */ after(1.6, () => { if (G.jumped === 'travel-far' && !G.rest.on) G.emit('rest', 'hearthwick'); }); } },
   /* the wayshrines (Session 3487; world/wayshrines.js): seated at the one by the falls with six other points found,
      and walking up to a dark one in the Deepwood. `at` is read when asked for: that module and this one load each other */
   wayshrines: { name: 'Wayshrines to travel between', what: 'A clear morning at the foot of the falls in the north of the vale, seated at its wayshrine, which you have just lit. Four other wayshrines are already found (the hamlet, the old windmill, the tall ruin, the North Door) with the one by the crypt and the inn. Choose Travel: the list names each with how far and how long. Pick one and you arrive seated there, its light burning.', hour: 8.4,
     get at() { return wakeOf(WAYSHRINES.vale.find((w) => w.id === 'shrine:falls')); }, setup() { arrived(); for (const id of ['crypt', 'inn', 'shrine:hamlet', 'shrine:mill', 'shrine:tall', 'shrine:camp']) foundRest(id); earn(40, true); }, open() { G.emit('rest', 'shrine:falls'); } },
   'wood-wayshrine': { name: 'A dark wayshrine in the Deepwood', what: 'The Deepwood road on a clear morning, where it comes down from the pass into the farmland. Fifteen metres ahead, a few steps off the road, a wayshrine stands dark: the same shape as the vale’s. Walk up and press E: it lights, you sit down against it, and it is yours to travel back to. The Deepwood has four.', hour: 8.3, zone: 'deepwood',
     get at() { const w = WAYSHRINES.deepwood.find((q) => q.id === 'shrine:passfoot'); return facing(w.x + 13, w.z + 7, w.x, w.z); }, setup() { blooded(); } },
+  /* a wayshrine seen from far off (Session 3512): 150 m from the old windmill's on a clear night, it lit and in view */
+  'wayshrine-far': { name: 'A wayshrine across the fields', what: 'A clear night in the fields north of the old windmill. Straight ahead, 150 metres off beside the mill, stands its wayshrine, which you have rested at: a warm star with a thread of light going up from it. Walk to it: a ring of stone on a tall carved pillar, with rose ribbons flying from it. Rest there and come back by day to see it in the sun.', hour: 22.5,
+    get at() { const w = WAYSHRINES.vale.find((q) => q.id === 'shrine:mill'); return facing(w.x - 75, w.z - 130, w.x, w.z); }, setup() { arrived(); foundRest('crypt'); foundRest('shrine:mill'); } },
   /* the broken walk on the crypt hill's east brow (Session 3392; world/cryptclimb.js): at the foot of its first block,
      facing along it, as a new character with nothing but the jump and the pull */
   'crypt-climb': { name: 'The broken walk on the crypt hill', what: 'East of the crypt, the ruin of an old wall-walk in the crypt’s stone. Jump onto the first block, pull up the next, walk up the fallen column, pull up, jump the gap, and two more pulls put you on the tower’s stub: a chest, and Ashenmoor below. Step off the far side and roll as you land: it is the short way down to the road.', hour: 9,
@@ -334,8 +348,17 @@ export const JUMPS = {
     at: facing(PADDOCK.x + PADDOCK.gate, PADDOCK.z + PADDOCK.hz + 5, PADDOCK.x - 4, PADDOCK.z - 2), setup() { blooded(); } },
   'horse-row': { name: 'Nine horses, nine coats', what: 'Beside the same paddock, a clear morning: nine saddled horses stand in a row at a tying rail, one of each coat. From the left: bay, chestnut, black, dapple grey, dun, piebald, roan, a white-faced bay and a dark brown. Each has its own white on the face and legs. Walk along them. They stand here only on this link.', hour: 8.1, zone: 'deepwood',
     at: facing(PADDOCK.x + PADDOCK.row + 10.5, PADDOCK.z + 1, PADDOCK.x + PADDOCK.row, PADDOCK.z), setup() { blooded(); setFlag('horse-row'); } },
-  'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Thirty metres ahead a bank of piled rock with a black mouth under it, bones on the trodden earth, and three wolves that keep it: two grey and a big dark one, who carries the most. They have not seen you.', hour: 8.1, zone: 'deepwood',
-    at: facing(CAMPS.den.x - 1, CAMPS.den.z + 30, CAMPS.den.x, CAMPS.den.z - 3), setup() { blooded(); } },
+  /* riding (Session 3517; game/ride.js): a saddled horse to try, on the road and at the wood's edge. The horse is there only on these two links */
+  ride: { name: 'Riding: the road', what: 'The road through the farmland east of Hearthwick, a clear morning, with a saddled bay beside you. Press E at it to get up. W goes up a pace (walk, trot, canter) and S comes down one; hold S to stop and back up. A and D turn it. Hold Shift to gallop while the bar under the screen lasts; it fills again at a walk. Space jumps: there is a rail and a log on the left verge ahead, and the brook at the town’s ford. E gets you down. On foot, the spell key whistles and it comes to you. You cannot fight from the saddle.', hour: 8.4, zone: 'deepwood',
+    say: 'Press E at the horse to get up. W for a faster pace, S for a slower one, Shift to gallop.',
+    at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'road'); } },
+  'ride-wood': { name: 'Riding: the edge of the old wood', what: 'A clearing at the edge of the old wood, a clear morning, with the same saddled horse beside you and the thick wood sixty metres ahead. Ride into it: among the trees the horse will only trot, then only walk, and it stops at ground too steep for it. This is where a horse is the wrong tool, and you get down and go on foot.', hour: 8.4, zone: 'deepwood',
+    say: 'Get up and ride at the trees ahead.',
+    at: RIDE_WOOD, setup() { blooded(); setFlag('ride', 'wood'); } },
+  'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Twenty metres ahead a bank of piled rock before a mound, bones on the trodden earth, and under the capstone and a fringe of roots a low way in. The big dark wolf and a grey one are asleep in the first chamber; the third is out. Walk in and they have you; crouch and keep to the left wall and you may pass them to the second chamber and its chest. It is dark in there: a torch is in your pack.', hour: 8.1, zone: 'deepwood',
+    at: facing(WOODDEN.x - 1, WOODDEN.z + 13.4, WOODDEN.x, WOODDEN.z - 6.6), setup() { blooded(); give('torch', 1, true); } },   /* (Session 3522) the den has an inside (world/woodden.js): it stood thirty metres off, before a mouth that was not gone into */
+  'wood-den-night': { name: 'The wolves’ den by night', what: 'The same den in the dead of night. The big wolf and one grey are away hunting; one sleeps at home. The clever time to rob it: crouch, keep to the left wall of the first chamber, and the chest is behind what they dragged into the second. A torch is in your pack.', hour: 23.5, zone: 'deepwood',
+    at: facing(WOODDEN.x - 1, WOODDEN.z + 13.4, WOODDEN.x, WOODDEN.z - 6.6), setup() { blooded(); give('torch', 1, true); } },
   /* the troll's lair (Session 3436; world/lair.js): forty metres east of its mouth, on the trampled way, facing it */
   'troll-lair': { name: 'The troll’s lair', what: 'The close wood at the foot of the Deepwood’s western mountains, a clear morning. Forty metres ahead a spur of dark rock stands out of the mountainside with a wide black mouth in it: broken trees, thrown boulders and bones along the trampled way, smoke over the rock. A passage leads in to one great chamber, where a cave troll keeps its fire, and its hoard is behind it. It has not seen you. Once beaten it stays dead. Inside it is dark: there is a torch in your pack.', hour: 8.1, zone: 'deepwood',
     at: facing(LAIR.x + 40, LAIR.z, LAIR.x, LAIR.z), setup() { blooded(); give('torch', 1, true); } },   /* the torch in the pack, not the hand: the dark is seen first (Session 3443) */
@@ -393,6 +416,15 @@ export const JUMPS = {
   'wood-music-deep': { name: 'The Deepwood’s music: under the great trees', what: 'Deep in the close wood of the second area, on the grass ride between the great trees, at dusk, nobody near. The music is almost not there: low strings that barely move, one high voice that plays the region’s four notes very slowly and goes, and silence. Night is a few minutes off, and then it is barer still. Is it old and uneasy, or is it a horror film?', hour: 17.7, zone: 'deepwood',
     say: 'Listen. It is mostly silence. Night is near, and it thins again.',
     at: WOOD_MUSIC.deep, setup() { leaper(200); S.c.glide = true; } },
+  /* Hearthwick's music (Session 3523; core/town-scores.js, game/townmusic.js): walked into from the road, and from
+     inside the inn at dusk. The road comes into the town from the east and leaves it north-west: there is none to
+     its south, so the first of these stands on the road 80 m east of where the town's music begins */
+  'hearthwick-music': { name: 'Hearthwick’s music: walking in', what: 'On the road 80 m outside the second area’s town at noon, facing it, nobody near. The road’s walking tune is playing. Walk on: where the first fields end the town’s own music comes up under it over a few seconds, a fiddle, reeds and a small drum, and the road’s goes down. Turn back and it changes back, a little further out than where it changed.', hour: 12, zone: 'deepwood',
+    say: 'Walk up the road into the town. Listen for the music changing as you reach it.',
+    at: WICK_MUSIC.road, setup() { seasoned(); } },
+  'hearthwick-music-inn': { name: 'Hearthwick’s music: inside the inn', what: 'In the common room of the town’s inn at dusk. Three players you cannot see yet, a fiddle, a harp and a pipe, play the evening’s tune close by. Walk out of the front door: the same tune goes on from the same note, further off and duller, as through the wall, with low strings under it. Walk back in and it comes near again.', hour: 18.5, zone: 'deepwood',
+    say: 'Listen, then walk out of the door and back in.',
+    get at() { const r = WICK_AT.inn ? WICK_AT.inn.room : [339.5, 373]; return [r[0], r[1], 0]; }, get y() { return WICK_AT.inn ? WICK_AT.inn.F : undefined; }, setup() { seasoned(); } },
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Stand in its face and only swing, and it rears to its full height with its paws spread and a roar, then comes down on you: back away or roll aside, or you are thrown and lie winded. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
@@ -581,6 +613,11 @@ export const JUMPS = {
      these open on the first day after it that has the weather asked for at the jump's hour */
   rain: { name: 'Rain in the village', what: 'A wet afternoon by the well in the square: rain falling, the ground dark, water standing on the road, rings on the river. It passes in an hour or two of the day.', hour: 15,
     at: facing(-30, 175, -40, 150), setup() { arrived(); S.w.day = findDay('rain', 15); } },
+  /* under a roof it does not rain (world/shelter.js; Session 3519) */
+  'rain-inn': { name: 'Rain, from inside the inn', what: 'The common room of Hearthwick’s inn on an afternoon of heavy rain, facing its open street door. No rain falls in the room; it falls in the street beyond the door. The rain is heard on the tiles overhead, and louder and wetter as you walk out under it.', hour: 15, zone: 'deepwood',
+    at: [339.55, 373.4, Math.PI], get y() { return WICK_AT.inn ? WICK_AT.inn.F : undefined; }, setup() { seasoned(); S.w.day = findDay('rain', 15); } },
+  'rain-porch': { name: 'Rain, from under the forge’s porch', what: 'Under the boarded porch of Bram’s forge at Ashenmoor in heavy rain, looking out at the square. The rain falls a pace in front of you and not on you, the ground under the porch is dry, and the rain is heard knocking on the boards overhead.', hour: 15,
+    at: facing(-21.2, 122.2, -40, 122.2), setup() { arrived(); S.w.day = findDay('rain', 15); } },
   hares: { name: 'Hares by the river', what: 'The top of the bank over An Dearg below the bridge, on a fine morning: hares on the short grass they crop ahead, rooks wheeling over, fish in the river behind you. Walk at the hares and they bolt; crouch and you can creep closer.', hour: 8.5,
     at: facing(200, 93.5, 215, 91), setup() { arrived(); } },
   townsfolk: { name: 'The village at work', what: 'Mid-morning in the square: a woman washing at the well, a carrier by Barnaby’s stall, and the old man coming up from the oratory to stand in the square. Out on the farm road, field hands hoe the walled wheat south of the farm. Nobody has lines yet; walk close and they look up.', hour: 9.6,
@@ -613,6 +650,11 @@ export const JUMPS = {
   'gate-wind-top': { name: 'The Old Gate: the wind, from the viaduct', what: 'On the great viaduct, 58 metres over the floor, with the glide and your magicka full. Ahead a ring is cut in the deck, and dust goes up round it: the second column of rising air. Jump from the ring and hold jump: it carries you 30 metres higher, from where the hung bridge and the north-west tower are a glide away. A third column stands to the left of it, over the broken end of the old way, and goes up into the roof.', zone: 'gate',
     say: 'Jump from the ring ahead and hold jump. Hold left or right to circle. From the top, a third column is to the south.',
     at: WIND_AT.top, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
+  /* something hidden in the Old Gate's hall (world/gatesecret.js; Session 3521): the spot on the way from which the first sign of it is seen, which says nothing of where it is; and the place itself */
+  'gate-secret': { name: 'The Old Gate: something hidden', what: 'On the great viaduct, with the glide and magicka to spare. Somewhere in this hall is a place the way never goes. Nothing marks it. Watch where the dust goes, and listen.', zone: 'gate',
+    at: SECRET_AT.way, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; S.c.bonus.mp = 40; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
+  'gate-secret-top': { name: 'The Old Gate: the hidden place', what: 'The place itself, for one who has not the time to find it: a chamber high in the hall’s south wall, behind a crack, 94 metres over the floor. A chest, the gate’s writing cut in the back wall, and behind you, from the sill outside, the whole hall.', zone: 'gate',
+    at: SECRET_AT.top, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; S.c.bonus.mp = 40; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
   torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,
@@ -718,6 +760,13 @@ export const JUMPS = {
   'hearthwick-dusk': { name: 'Hearthwick: the inn’s yard at dusk', what: 'The yard between the inn and the stable as the light goes: lanterns lit, windows glowing, smoke from the chimneys. The inn’s side door is on your left and its nine-stall stable on your right, with horses in most of the stalls; the well is ahead.', hour: 19, zone: 'deepwood',
     say: 'The inn’s door is on your left, the stable on your right.',
     at: WICK_AT.yard, setup() { seasoned(); } },
+  /* the town on its ground (Session 3509): the road down to the ford between its walls, and the smithy's porch */
+  'hearthwick-bank': { name: 'Hearthwick: the road down to the ford', what: 'The river side of the town on a clear morning, from part-way down the road to the ford. The road goes down between stone walls that hold the banks back; at the bottom a cobbled quay on each side of the brook leads to the footbridge, and the road climbs out again past the far cottages.', hour: 10, zone: 'deepwood',
+    say: 'Walk down to the ford. The quays and the footbridge are on your right.',
+    at: WICK_AT.bank, setup() { seasoned(); } },
+  'hearthwick-smith': { name: 'Hearthwick: the smithy', what: 'In front of the smithy on a clear morning: its porch is a stone floor a step up from the street under a tiled lean-to, with the forge, the anvil, the trough and the grindstone on it. Walk round it and under its roof.', hour: 10, zone: 'deepwood',
+    say: 'Step up onto the porch and look up at its roof.',
+    at: WICK_AT.smith, setup() { seasoned(); } },
   /* the stable's horses (Session 3503; world/wickstable.js): seven in the nine stalls and one saddled at the rail */
   'hearthwick-stable': { name: 'Hearthwick: horses in the stable', what: 'The inn’s yard on a clear morning. The stable is the long open-fronted building on your right: seven of its nine stalls have a horse in them, each a different colour, and two are empty. A saddled roan is tied at the rail by the inn’s wall on your left. Walk down the row. They stand, shift their weight, look round at you and put their heads down to the straw; they cannot be ridden, hit or talked to yet.', hour: 8.5, zone: 'deepwood',
     say: 'The stable is on your right. Walk along the stalls.',
