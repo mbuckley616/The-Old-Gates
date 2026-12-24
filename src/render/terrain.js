@@ -84,6 +84,27 @@ Face cliffFace(vec3 P, inout vec3 N, float sl){
    Read from above, a slope too steep to walk and not yet a cliff (where cliffFace's courses are only part drawn) took
    every blot and moss patch stretched down its whole height, and the mip chosen for so stretched a read blurred the
    rest: close to, the rock was a pale smear with no ledges (the critic, 21 Dec: the scarp falls' gorge, a leap's landing) */
+/* what the ground is where a wall meets the grass. Up a face a triangle of the 2 m grid goes by its own slope where it is far
+   steeper than the land's smooth normal (below, Session 3316), or each band of the ground draws up the whole face. But
+   along a wall's foot the row of triangles between the level and the face is of two kinds, turn about: one far steeper
+   than the smooth normal, which drew rock right down to the grass, and one whose smooth normal is steep enough that the
+   rule passed it by, which drew grass, then bare earth's ochre, then rock as the smooth normal climbed it. Where the wall
+   runs across the grid that was a row of even green teeth with an ochre edge the length of the wall (the critic, 21 Dec,
+   and every report since: the north wall on the falls ledge). So near, every triangle steep in itself is at least as
+   steep as its own face, and both kinds are rock to the grass; and where the smooth ground under a steep triangle is
+   still near level, a noise a few metres across lets the grass up into it here and there. Gentle ground, whose triangles
+   are not steep, is as it was. Session 3501 */
+vec3 kindN(vec3 s, vec3 f, float sheer, vec3 P){
+  vec3 k = normalize(mix(s, f, sheer));
+  float near = smoothstep(230.0, 150.0, length(P - cameraPosition));
+  float fs = 1.0 - f.y, ss = 1.0 - s.y;
+  float facet = smoothstep(0.32, 0.48, fs) * near;
+  float ks = mix(1.0 - k.y, max(ss, fs), facet);
+  float rn = texture2D(noiseTex, P.xz * 0.19 + vec2(P.y * 0.031, 0.37)).r * 0.65 + texture2D(noiseTex, P.xz * 0.67 + vec2(0.53, P.y * 0.05)).g * 0.35;
+  ks -= smoothstep(0.38, 0.62, rn) * 0.5 * smoothstep(0.3, 0.1, ss) * facet;
+  k.y = clamp(1.0 - ks, 0.0, 1.0);
+  return k;
+}
 vec4 landTex(vec3 P, float s, float vf, float wz){
   // no branch: a texture read inside one has no derivatives to choose its mip by
   return mix(texture2D(noiseTex, P.xz * s), faceTex(P, s, wz, vec2(0.0)), vf);
@@ -169,7 +190,7 @@ ${HOLE}
      other"; Session 3369) */
   vec3 nFlat = normalize(cross(dFdx(vWPos), dFdy(vWPos))); nFlat *= sign(nFlat.y + 1e-5);
   float sheer = smoothstep(0.45, 0.62, 1.0 - nFlat.y) * smoothstep(0.08, 0.28, nrmW.y - nFlat.y) * smoothstep(230.0, 150.0, length(vWPos - cameraPosition));
-  nKind = normalize(mix(nrmW, nFlat, sheer));
+  nKind = kindN(nrmW, nFlat, sheer, vWPos);
   nrmW = normalize(mix(nrmW, nFlat, sheer * 0.5));
 #endif
 #else
@@ -185,7 +206,7 @@ ${HOLE}
   float sheer = smoothstep(0.45, 0.62, 1.0 - nFlat.y) * smoothstep(0.08, 0.28, nrmW.y - nFlat.y) * smoothstep(230.0, 150.0, length(vWPos - cameraPosition));
   /* what the ground is (rock, earth, grass, a path) goes by the surface; the light leans only part way to it, or each
      triangle of the grid would show as a hard facet */
-  vec3 nKind = normalize(mix(nrmW, nFlat, sheer));
+  vec3 nKind = kindN(nrmW, nFlat, sheer, vWPos);
   nrmW = normalize(mix(nrmW, nFlat, sheer * 0.5));
 #endif
   vec3 nGeo = nKind; Face F; F.shelf = 0.0; F.under = 0.0; F.joint = 0.0; F.near = 0.0; F.steep = 0.0; F.tone = 0.5; F.fine = 0.5; F.moss = 0.0;
