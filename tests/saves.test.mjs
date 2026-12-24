@@ -127,14 +127,25 @@ try {
     return { sheet, bow, wand, rest, way, started: G.started, wrote: G.Save.write(), errs: G.errs.slice(), ...new Function('return (' + who + ')()')() };
   }, String(who));
   await reload(); await title();
-  const again = await page.evaluate((who) => {
+  const again = await page.evaluate(async (who) => {
     G.manual = true; G.testing = true; G.noDraw = true;
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     const p = G.player, ch = G.built.chamber, c = G.S.c;
-    const rest = { found: Object.keys(c.found).sort().join(), lit: G.built.restLights.crypt.visible, well: (c.rested || {}).k, wakes: G.S.w.restAt, afoot: !G.rest.on && p.mode === 'move' && G.control && Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.6 /* (a save keeps no height: one saved upstairs is taken up on the floor below, as before this) */ };
+    const rest = { found: Object.keys(c.found).sort().join(), lit: G.built.restLights.crypt.visible, well: (c.rested || {}).k, wakes: G.S.w.restAt, afoot: !G.rest.on && p.mode === 'move' && G.control && Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.6 };
     const lamp = (id) => G.scene.getObjectByName('rest:shrine:' + id), way = { found: !!c.found['shrine:mill'], lit: lamp('mill').visible, dark: !lamp('falls').visible && !lamp('hamlet').visible };   /* (Session 3487) */
-    return { started: G.started, rest, way, ...new Function('return (' + who + ')()')() };
+    const out = { started: G.started, rest, way, ...new Function('return (' + who + ')()')() };
+    /* a save keeps its height (Session 3497): one saved upstairs is taken up upstairs, on the chamber's floor and falling nowhere; the same save with no height in it, as every save before this was, is taken up as it always was, on the floor below; and one who dies wakes beside the bed last rested in */
+    { const P = await import('/src/game/play.js'), w = G.S.w, y = w.y, f = (v) => +v.toFixed(2);
+      out.up = { kept: f(y), at: f(p.pos.y), side: f(ch.side.y), grounded: p.grounded };
+      w.y = null; localStorage.setItem('og2.save.w', JSON.stringify(w)); P.continueGame(); G.run(20, 1 / 30); out.old = f(p.pos.y);
+      w.y = y; localStorage.setItem('og2.save.w', JSON.stringify(w)); P.continueGame(); G.run(20, 1 / 30); out.back = f(p.pos.y);
+      G.go(120, 20); G.run(5, 1 / 30); p.hp = 0; p.dead = true; p.deadT = 5; G.run(2, 1 / 30); P.respawn(); }
+    return out;
   }, String(who));
+  const woke = await page.evaluate(() => { const p = G.player, ch = G.built.chamber; G.run(150, 1 / 30); return { alive: !p.dead && G.control, beside: Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.3, y: +p.pos.y.toFixed(2), side: +ch.side.y.toFixed(2), kept: +(G.S.w.y ?? -99).toFixed(2), errs: G.errs.length }; });
+  t.check('a save keeps its height: one saved upstairs at the inn is taken up on the chamber’s floor, standing; the same save with no height in it, as every save before this was, is taken up as it always was, on the floor below; and one who dies wakes beside the bed last rested in, at its height',
+    Math.abs(again.up.kept - again.up.side) < 0.05 && Math.abs(again.up.at - again.up.side) < 0.05 && again.up.grounded && again.old < again.up.side - 2 && Math.abs(again.back - again.up.side) < 0.05
+    && woke.alive && woke.beside && Math.abs(woke.y - woke.side) < 0.05 && Math.abs(woke.kept - woke.side) < 0.05 && !woke.errs, JSON.stringify({ up: again.up, old: again.old, back: again.back, woke }));
   t.check('a wayshrine of the vale’s is dark until rested at, and the one found is found and lit after a reload, the others still dark',
     made.way.dark && made.way.seated && made.way.lit && again.way.found && again.way.lit && again.way.dark, JSON.stringify({ made: made.way, again: again.way }));
   t.check('a wayshrine rested at is found and lit, and travel goes only to what is found: to the inn’s bed, for its price, later by the road’s length; what was found, the better rest and where you wake come back from the save, and one saved abed is taken up on their feet where they would have stood',
@@ -177,7 +188,7 @@ try {
     /* an edge that is no way: the wind off it holds a walker short of it (Session 3335) */
     G.go(600, 934, Math.PI); G.hold('forward', true); G.run(300, 1 / 30); G.hold('forward', false); out.edge = [p.pos.z > 960, p.pos.z < 990, !!p.blow].join();
     G.go(700, 393, 1); G.run(30, 1 / 30);
-    out.there = [G.region, G.zone, p.grounded, Math.abs(p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z)) < 0.2, G.built.group.visible, G.terrain.group.visible, G.foes.length > 0 && G.foes.every((f) => f.zone === 'deepwood' || f.zone === 'gate2' /* the lesser gate, the Deepwood's own room (Session 3437) */), G.builtOf.deepwood.group.visible, G.chests.filter((c) => c.zone === 'deepwood' && c.group.visible).length, eval(LAND) !== out.vale].join();
+    out.there = [G.region, G.zone, p.grounded, Math.abs(p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z)) < 0.2, G.built.group.visible, G.terrain.group.visible, G.foes.length > 0 && G.foes.every((f) => f.zone === 'deepwood' || f.zone === 'gate2' /* the lesser gate, the Deepwood's own room (Session 3437) */), G.builtOf.deepwood.group.visible, G.chests.filter((c) => c.zone === 'deepwood' && c.group.visible).length === G.builtOf.deepwood.chests.filter((d) => !d.zone).length /* every chest the region itself built, and no other: the count keeps itself when a place adds one (Session 3483) */, eval(LAND) !== out.vale].join();
     out.wrote = G.Save.write(); out.row = JSON.parse(localStorage.getItem('og2.save.w')).zone; out.errs = G.errs.length;
     return out;
   }, LAND);
@@ -185,14 +196,14 @@ try {
   const home = await page.evaluate((LAND) => {
     G.manual = true; G.testing = true; G.noDraw = true; const p = G.player, out = {};
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
-    out.cont = [G.started, G.region, G.zone, Math.round(p.pos.x), Math.round(p.pos.z), p.grounded, G.built.group.visible, G.foes.length + ':' + G.chests.filter((c) => c.zone === 'deepwood').length].join();
+    out.cont = [G.started, G.region, G.zone, Math.round(p.pos.x), Math.round(p.pos.z), p.grounded, G.built.group.visible, G.foes.length + ':' + (G.chests.filter((c) => c.zone === 'deepwood').length === G.builtOf.deepwood.chests.filter((d) => !d.zone).length)].join();
     p.hp = 1; p.onDie(null, 0, 0); G.run(100, 1 / 30); document.querySelector('.pn-death .pn-link').click(); G.run(90, 1 / 30);
     out.woke = [p.dead, G.region, G.zone, G.built.group.visible, p.grounded, G.builtOf.deepwood.group.visible, G.foes.length > 10 && !G.foes.some((f) => f.zone === 'deepwood')].join(); out.vale = eval(LAND); out.errs = G.errs.length;
     return out;
   }, LAND);
   t.check('the way between two regions is walked, out by the pass and back, and the ground is as high on the far side of it as on the near; the second region has its own enemies and chest and none of the vale’s; a place of its own is named and its enemies are of its own tier; at an edge with no way out the wind holds a walker short of it; a save made there is taken up there with them; one who dies there wakes in the vale; and the vale loaded again is the land it was, to the bit',
-    away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,10,true' /* the west nest's chest (Session 3449); before it, one more chest since the crag's (Session 3395), and the troll's hoard (Session 3436) */ && away.named === 'An Dearg,222' /* the three outlaws by the broad water (Session 3386); the two stand-in wolves on the road are gone (Session 3402) */ + '33' /* the two who keep the hunters' lookout, in the close wood (Session 3403) */ + '3' /* the cave troll in its lair (Session 3436) */ + '3'.repeat(9) /* the nine under the Greenmeadow, in the lesser gate (Session 3437) */ + '3'.repeat(12) + '2'.repeat(18) + '333' /* and its twelve packs: four in the close wood, seven on the upland and the farmland, the road's band in the wood (Session 3394) */ + '333' + '222222' + '3'.repeat(21) + '2'.repeat(54) /* and thirty-five more: the den, the outlaws' rock and the wallow, eight in the close wood, twenty-four on the upland, by water and on the farmland (Session 3402) */ + '3'.repeat(8) /* the eight spiders at their four nests (Session 3449) */ && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
-    && home.cont === 'true,deepwood,deepwood,700,393,true,false,140:10' /* the eight spiders and their chest (Session 3449); before them, the troll and its hoard (Session 3436), and nine more bodies: the lesser gate's (Session 3437) */ && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
+    away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,true,true' /* its chests are all there, however many it has built (Session 3483: it was a count, ten, that every new chest broke); the west nest's chest (Session 3449); before it, one more chest since the crag's (Session 3395), and the troll's hoard (Session 3436) */ && away.named === 'An Dearg,222' /* the three outlaws by the broad water (Session 3386); the two stand-in wolves on the road are gone (Session 3402) */ + '33' /* the two who keep the hunters' lookout, in the close wood (Session 3403) */ + '3' /* the cave troll in its lair (Session 3436) */ + '3'.repeat(9) /* the nine under the Greenmeadow, in the lesser gate (Session 3437) */ + '3'.repeat(12) + '2'.repeat(18) + '333' /* and its twelve packs: four in the close wood, seven on the upland and the farmland, the road's band in the wood (Session 3394) */ + '333' + '222222' + '3'.repeat(21) + '2'.repeat(54) /* and thirty-five more: the den, the outlaws' rock and the wallow, eight in the close wood, twenty-four on the upland, by water and on the farmland (Session 3402) */ + '3'.repeat(8) /* the eight spiders at their four nests (Session 3449) */ && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
+    && home.cont === 'true,deepwood,deepwood,700,393,true,false,140:true' /* (its chests all there, not a count of them: Session 3483) the eight spiders and their chest (Session 3449); before them, the troll and its hoard (Session 3436), and nine more bodies: the lesser gate's (Session 3437) */ && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
 
   /* Redmouth's rope (Session 3486; world/redmouth.js): that the rope was taken from the wreck, and what it was given to,
      are the world's: each is done once, the hamlet is drawn as the flag says, and both come back from a save */
@@ -237,6 +248,17 @@ try {
     return { ok, brew: JSON.stringify(s.brew), brewed: JSON.stringify(s.brewed), skill: (s.skills.alchemy || []).join(), minor: s.minors.includes('alchemy') && !s.majors.includes('alchemy'), wrote: G.Save.write() && JSON.parse(localStorage.getItem('og2.save.c')).v === G.Save.version.c };
   });
   t.check('a save from before the flask took several effects keeps what its flask was set to, as a list, and has Alchemy as a minor skill', alch.ok && alch.brew === '["mp_fast"]' && alch.brewed === '[]' && alch.skill === '10,0' && alch.minor && alch.wrote, JSON.stringify(alch));
+  /* the Stamina Tonic became yarrow, a herb (Session 3495; the character's step 6 to 7 and the world's 1 to 2): tonics
+     carried are yarrow one for one, beside any yarrow already held, and one lying on the ground is yarrow lying there */
+  const herb = await page.evaluate(async () => {
+    G.Save.write(); const c = JSON.parse(localStorage.getItem('og2.save.c')), w = JSON.parse(localStorage.getItem('og2.save.w'));
+    c.v = 6; c.inv = c.inv.filter((q) => q[0] !== 'yarrow' && q[0] !== 'tonic'); c.inv.push(['tonic', 3], ['yarrow', 2]);
+    w.v = 1; w.drops = [...(w.drops || []), { k: 'test:tonic:0', id: 'tonic', n: 1, x: w.x + 30, z: w.z, y: 0, zone: w.zone, day: w.day }];
+    localStorage.setItem('og2.save.c', JSON.stringify(c)); localStorage.setItem('og2.save.w', JSON.stringify(w));
+    const ok = G.Save.read(), s = G.S;
+    return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
+  });
+  t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v === '7,2' && herb.wrote, JSON.stringify(herb));
 } catch (e) {
   t.fail(e);
 } finally {

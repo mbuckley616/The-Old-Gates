@@ -17,6 +17,7 @@ import { strike, vault, warm, record, recorded } from './piano.js';
 import { SCORES } from './scores.js';
 import { Battle } from './battle.js';   /* the battle music: five written pieces on an orchestra (Session 3450) */
 import { PIECE_KEYS } from './battle-scores.js';
+import { buildGale } from './gale.js';   /* the wind in the Old Gate's hall (Session 3490) */
 
 const MAX_VOICES = 24;
 const LOOKAHEAD = 0.2;                                   // seconds of music scheduled ahead of the audio clock
@@ -66,6 +67,8 @@ const OUTSIDE = ['wind', 'birds', 'river', 'night', 'falls', 'camp', 'gate', 'ra
    dead. Nothing reads any of this back: it is heard, and that is all. Every number is a first guess nobody has heard */
 const UNDER = {
   cave:    { out: 0.05, tone: 420, wet: 2.2, dark: 0.45, per: 0.085, secs: [0.6, 1.5], bed: 'rock' },
+  /* a great hall under rock (the Old Gate's; world/gatewind.js, Session 3490): nothing of the open air is taken away, since none is asked for there, and every effect is answered in a long echo. A first guess nobody has heard */
+  hall:    { out: 1, tone: 20000, wet: 0.7, dark: 0.7, per: 0.055, secs: [2.4, 3.3], bed: null },
   chamber: { out: 0.02, tone: 260, wet: 1.4, dark: 0.3,  per: 0.05,  secs: [0.2, 0.45], bed: 'tomb' },
 };
 const UNDER_BEDS = ['rock', 'tomb'], UNDER_T = 0.45, KEPT = { tone: 380, q: 0.5 };
@@ -997,11 +1000,14 @@ const AMB = {
   falls: { level: 0.17, wet: 0.2,  build: buildFalls },
   camp:  { level: 0.2,  wet: 0.05, build: buildCamp, event: slap, clock: 2 },
   gate:  { level: 0.055, wet: 0.5, build: buildGate },
+  /* the Old Gate's hall, inside (core/gale.js; Session 3490). A first guess, not yet heard by anyone: on the floor a little under the wind on an open hill */
+  gale:  { level: 0.17, wet: 0.45, build: (root) => buildGale(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE }) },
   /* a first guess, not yet heard by anyone: a downpour a little over the river on its bank and well under the falls */
   rain:  { level: 0.11, wet: 0.08, build: buildRain },
   /* a first guess, not yet heard by anyone: inside a column, level with the river on its bank */
   lift:  { level: 0.14, wet: 0.1, build: buildLift },
 };
+AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'gale'); ambWant.gale = 0;   /* (a line of its own: the two lists above are one line each, and everyone's) */
 
 function applyAmbience() {
   const now = ctx.currentTime;
