@@ -21,6 +21,7 @@ import { Mesher, SURF } from './kit.js';
 import { lerp, smooth, rng, fbm } from '../core/util.js';
 import { under } from './under.js';
 import { gloomVolume } from '../render/gloom.js';
+import { U } from '../render/shared.js';
 
 export const LAIR = {
   x: -826, z: -600, level: 191.3,      // the mouth's middle, and the floor's height
@@ -33,7 +34,7 @@ export const LAIR = {
 };
 const END = LAIR.mid + LAIR.a, LAST = END - 0.6;
 /* how much of the day is put out deep in it (render/gloom.js); a first guess */
-const DARKEST = 0.97;
+const DARKEST = 1;   /* (Session 3461) all of it: Michael, 24 Dec 2026, "A bit darker." 0.97 left the far walls a dim blue */
 /* its row for the Deepwood's table (actors/foes.js): one creature, and down for good (the kind is `unique`) */
 export const FOES = [{ id: 'lair:troll', kind: 'troll', x: LAIR.x - LAIR.troll[0], z: LAIR.z + LAIR.troll[1], yaw: -Math.PI / 2 }];
 
@@ -286,8 +287,8 @@ export function buildLair(g, zone, boulder, fires, smokes) {
   M.at(0, 0, 0, 0);
   broken(-13, 9.5, 0.5, 2.3, 3.6); broken(-21, -8.5, -0.4, 1.7, 4.2); broken(-33, 6.5, 2.5, 2.6, 3.4); broken(-44, -5.5, 1.2, 2.0, 3.8); broken(-6, -11.5, 2.9, 1.5, 3.0);
   /* rock it has thrown about: the big ones either side of the mouth, lesser ones out along the way */
-  for (const [s, v, sz] of [[-2.5, 8.3, 1.7], [-3.4, -8.6, 2.0], [-7, 10.5, 1.1], [-9, -10.8, 1.3], [-17, 5.8, 0.8], [-26, -6.4, 1.0], [-30, 9.5, 1.2], [-39, 4.2, 0.7]]) {
-    const [x, , z] = P(s, 0, v), y = H(x, z); boulder(M, R, x, y + sz * 0.15, z, sz); zone.circle(x, z, sz * 0.8, y - 1, y + sz * 0.8);
+  for (const [s, v, sz] of [[-2.5, 8.3, 1.7], [-4.2, -9.8, 3.5] /* the door-stone: big enough to shut the mouth, rolled aside (Session 3461) */, [-7, 10.5, 1.1], [-9, -10.8, 1.3], [-17, 5.8, 0.8], [-26, -6.4, 1.0], [-30, 9.5, 1.2], [-39, 4.2, 0.7]]) {
+    const [x, , z] = P(s, 0, v), y = H(x, z); boulder(M, R, x, y + sz * (sz > 3 ? 0.5 : 0.15), z, sz); if (sz > 3) { zone.circle(x, z, sz * 1.05, y - 1, y + sz * 1.1); zone.floor(x, z, sz * 0.7, sz * 0.7, 0, y + sz * 1.1, true); } else zone.circle(x, z, sz * 0.8, y - 1, y + sz * 0.8);
   }
   M.at(0, 0, 0, 0);
   /* bones: strewn over the forecourt and down the way, heaped by the mouth's south side, and three carcasses picked clean */
@@ -298,22 +299,58 @@ export function buildLair(g, zone, boulder, fires, smokes) {
     M.at(0, 0, 0, 0); zone.circle(x, z, 1.2, y - 1, y + 0.5); }
   { const a = P(-8, 0, -3.5), b = P(-15, 0, 3), c = P(-27, 0, -1.5); ribs(a[0], a[2], 0.9, 1.5); ribs(b[0], b[2], -2.2, 1.2); ribs(c[0], c[2], 0.2, 1.0); }
 
-  // ---- inside. Its fire: a ring of rocks, whole trunks laid across it, embers under them
-  { const [x, , z] = P(C.fire[0], 0, C.fire[1]), y = H(x, z);
+  // ---- inside. Its fire (Session 3461: one great fire, the cave's only light): a ring of rocks three paces across,
+  // whole trunks laid over it, a bed of embers under them. Its light wavers, as a fire's does (`r` is read five times a
+  // second by the lights, game/play.js)
+  { const [x, , z] = P(C.fire[0], 0, C.fire[1]), y = H(x, z), FR = 2.0;
     M.at(x, y, z); M.ink(0x4f4b45, SURF.stone, 0.12);
-    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; M.box(Math.cos(a) * 1.25, 0.16, Math.sin(a) * 1.25, 0.3, 0.24, 0.24, -a, 0.8); }
-    M.ink(0x241710, SURF.wood, 0.1).log(0, 0.3, 0, 0.17, 1.5, 7, 0.4).log(0, 0.42, 0.1, 0.15, 1.4, 7, 1.9).log(-0.1, 0.5, 0, 0.13, 1.2, 7, 3.0);
-    M.ink(0xff8030, SURF.ember, 0).box(0, 0.14, 0, 0.75, 0.08, 0.75, 0.4, 1);
-    M.at(0, 0, 0, 0); fires.push({ x, y: y + 0.45, z, r: 1.7, dark: DARKEST });   /* `dark`: lit at any hour, as the place it burns in is dark at any hour */ zone.circle(x, z, 1.35, y - 1, y + 0.6);
+    for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283; M.box(Math.cos(a) * FR, 0.2, Math.sin(a) * FR, 0.36, 0.3, 0.3, -a, 0.8); }
+    M.ink(0x241710, SURF.wood, 0.1).log(0, 0.36, 0, 0.22, 2.3, 7, 0.4).log(0, 0.52, 0.15, 0.2, 2.2, 7, 1.9).log(-0.15, 0.66, 0, 0.17, 1.9, 7, 3.0).log(0.2, 0.8, -0.1, 0.15, 1.6, 7, 1.1);
+    M.ink(0xff8030, SURF.ember, 0).box(0, 0.16, 0, 1.25, 0.09, 1.25, 0.4, 1);
+    M.at(0, 0, 0, 0);
+    fires.push({ x, y: y + 0.6, z, dark: DARKEST, get r() { const t = U.uTime.value; return 2.7 * (0.87 + 0.09 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1) + 0.04 * Math.sin(t * 17)); } });   /* `dark`: lit at any hour, as the place it burns in is dark at any hour */
+    zone.circle(x, z, FR + 0.2, y - 1, y + 0.7);
     /* a spit over it: two forked posts and a haunch on the bar */
-    for (const sd of [-1, 1]) M.ink(0x3a2c1e, SURF.wood, 0.1).box(x, y + 1.0, z + sd * 1.75, 0.07, 1.0, 0.07, 0.3);
-    M.ink(0x3a2c1e, SURF.wood, 0.1).log(x, y + 1.95, z, 0.05, 1.9, 6, Math.PI / 2); M.ink(0x5a2f22, SURF.plain, 0.12).log(x, y + 1.93, z, 0.26, 0.55, 7, Math.PI / 2); }
+    for (const sd of [-1, 1]) { M.ink(0x3a2c1e, SURF.wood, 0.1).box(x, y + 1.15, z + sd * 2.6, 0.09, 1.15, 0.09, 0.3); zone.circle(x, z + sd * 2.6, 0.16, y - 1, y + 2.3); }
+    M.ink(0x3a2c1e, SURF.wood, 0.1).log(x, y + 2.25, z, 0.06, 2.75, 6, Math.PI / 2); M.ink(0x5a2f22, SURF.plain, 0.12).log(x, y + 2.22, z, 0.3, 0.7, 7, Math.PI / 2); }
+  // ---- a giant's household by that fire, in plain shapes (Session 3461)
+  const BARK = [0x4a3a2a, 0x43352a, 0x52412e], PALE = 0xb89a6a;
+  /* a great flat stone for a table, on two stones, across the chamber from the fire: stood on, and walked round */
+  { const [x, , z] = P(21.5, 0, 8.2), y = H(x, z), yaw = 0.25;
+    M.at(x, y, z, yaw).ink(DARK[1], SURF.stone, 0.1).box(-1.2, 0.5, 0, 0.45, 0.55, 0.8, 0.2, 0.75).box(1.2, 0.5, 0, 0.5, 0.55, 0.75, -0.15, 0.75);
+    M.ink(DARK[2], SURF.stone, 0.08).box(0, 1.2, 0, 2.1, 0.16, 1.15, 0.04, 0.95);
+    M.ink(BONE, SURF.plain, 0.1).log(-0.6, 1.42, 0.2, 0.06, 0.5, 5, 0.6).log(0.3, 1.41, -0.4, 0.05, 0.4, 5, 2.0).box(0.9, 1.48, 0.3, 0.16, 0.13, 0.2, 0.5, 0.8);
+    M.ink(0x5a2f22, SURF.plain, 0.12).log(-0.1, 1.5, 0.1, 0.2, 0.5, 7, 1.2);
+    M.at(0, 0, 0, 0); zone.box(x, z, 2.1, 1.15, yaw, y - 1, y + 1.36); zone.floor(x, z, 2.0, 1.05, yaw, y + 1.36, true); }
+  /* a pen of rough stakes against the wall past the table: a ring of them, leaning, two rails round, a gap toward the fire */
+  { const [x, , z] = P(34.5, 0, 6.6), y0 = H(x, z), PR = 2.5, N = 20;
+    for (let i = 0; i < N; i++) { const a = i / N * 6.283 + 0.1; if (i === 9 || i === 10) continue;   /* the gap */
+      const sx = x + Math.cos(a) * PR, sz = z + Math.sin(a) * PR, y = H(sx, sz), hgt = R.range(1.6, 2.2);
+      M.at(sx, y, sz, a).ink(R.pick(BARK), SURF.wood, 0.14).box(R.range(-0.06, 0.06), hgt / 2 - 0.2, 0, 0.08, hgt / 2 + 0.2, 0.08, R.range(-0.3, 0.3), 0.8).ink(PALE, SURF.wood, 0.1).box(0, hgt + 0.06, 0, 0.05, 0.1, 0.05, 0.6);
+      zone.circle(sx, sz, 0.2, y - 1, y + hgt); }
+    M.at(0, 0, 0, 0).ink(BARK[0], SURF.wood, 0.14);
+    for (let i = 0; i < N; i++) { if (i >= 8 && i <= 10) continue; const a0 = i / N * 6.283 + 0.1, a1 = (i + 1) / N * 6.283 + 0.1, mx = x + Math.cos((a0 + a1) / 2) * PR, mz = z + Math.sin((a0 + a1) / 2) * PR, len = PR * 6.283 / N / 2 + 0.06;
+      for (const hh of [0.6, 1.25]) M.log(mx, H(mx, mz) + hh, mz, 0.045, len, 5, -(a0 + a1) / 2 + Math.PI / 2);
+      zone.circle(mx, mz, 0.2, y0 - 1, y0 + 1.35); }
+    for (let i = 0; i < 26; i++) { const r = Math.sqrt(R()) * (PR - 0.4), a = R.range(0, 6.283); M.at(x + Math.cos(a) * r, y0 + 0.05 + R.range(0, 0.05), z + Math.sin(a) * r, R.range(0, 3.14)).ink(R.pick([0x6a5a2c, 0x7a6a34, 0x5c4e26]), SURF.thatch, 0.25).box(0, 0, 0, R.range(0.3, 0.6), 0.03, R.range(0.1, 0.2), 0, 0.9); }
+    M.at(0, 0, 0, 0); }
+  /* a carcass hung to cure, and a second: a frame of two trunks and a bar by the wall behind the fire */
+  { const [x, , z] = P(27.5, 0, -10.2), y = H(x, z), W = 1.9, HT = 3.5;
+    for (const sd of [-1, 1]) { M.at(0, 0, 0, 0).ink(BARK[1], SURF.wood, 0.12).drum(x + sd * W, y - 0.2, z, 0.16, 0.12, HT + 0.2, 7, false, 0.8); zone.circle(x + sd * W, z, 0.22, y - 1, y + HT); }
+    M.ink(BARK[0], SURF.wood, 0.12).log(x, y + HT - 0.1, z, 0.09, W + 0.3, 6, 0);
+    for (const [dx, sc] of [[-0.75, 1], [0.8, 0.8]]) { const top = y + HT - 0.3;
+      M.at(x + dx, top, z, 0.3 * dx).ink(0x3a2c1e, SURF.wood, 0.1).box(0, -0.2, 0, 0.02, 0.2, 0.02);
+      M.ink(0x6a3327, SURF.plain, 0.14).drum(0, -0.4 - 1.5 * sc, 0, 0.3 * sc, 0.42 * sc, 1.5 * sc, 7, true, 0.85);
+      M.ink(BONE, SURF.plain, 0.08); for (let i = 0; i < 4; i++) M.box(0.33 * sc, -0.6 - i * 0.28 * sc, 0, 0.03, 0.035, 0.3 * sc, 0, 0.85);
+      M.ink(0x6a3327, SURF.plain, 0.14).box(-0.15 * sc, -0.42 - 1.5 * sc - 0.3 * sc, 0.12, 0.07, 0.32 * sc, 0.07, 0.2, 0.8).box(0.15 * sc, -0.42 - 1.5 * sc - 0.3 * sc, -0.12, 0.07, 0.32 * sc, 0.07, -0.2, 0.8);
+      zone.circle(x + dx, z, 0.42 * sc, top - 0.4 - 2.2 * sc, top); }
+    M.at(0, 0, 0, 0); }
   /* its bed: bracken and boughs heaped in a ring against the south wall, hides over it */
   { const [x, , z] = P(C.bed[0], 0, C.bed[1]), y = H(x, z);
     for (let i = 0; i < 150; i++) { const r = Math.sqrt(R()) * 3.6, a = R.range(0, 6.283); M.at(x + Math.cos(a) * r, y + 0.06 + Math.min(r, 3.6 - r) * 0.16 + R.range(0, 0.08), z + Math.sin(a) * r * 0.8, R.range(0, 3.14)).ink(R.pick([0x3a2e1b, 0x44351e, 0x302716, 0x36341b]), SURF.thatch, 0.25).box(0, 0, 0, R.range(0.35, 0.8), 0.025, R.range(0.04, 0.09), R.range(-0.4, 0.4), 0.8); }
     M.at(x, y, z, 0.5).ink(0x5d4a33, SURF.cloth, 0.1).box(0.2, 0.5, 0, 1.5, 0.05, 1.1, 0, 0.9).ink(0x6e5a40, SURF.cloth, 0.1).box(-0.9, 0.46, 0.7, 0.9, 0.05, 0.8, 0.7, 0.9); M.at(0, 0, 0, 0); }
   /* what it has eaten: bones over the chamber's floor, most about the fire, and two great carcasses */
-  for (let i = 0; i < 60; i++) { const s = R.range(3, END - 4), w = half(s) - 1.2, v = R.range(-1, 1) * w, [x, , z] = P(s, 0, v); if (Math.hypot(s - C.fire[0], v - C.fire[1]) < 1.6) continue; bone(x, z, R.range(0.16, 0.55), 1, R.range(0.03, 0.06)); }
+  for (let i = 0; i < 60; i++) { const s = R.range(3, END - 4), w = half(s) - 1.2, v = R.range(-1, 1) * w, [x, , z] = P(s, 0, v); if (Math.hypot(s - C.fire[0], v - C.fire[1]) < 2.5) continue; bone(x, z, R.range(0.16, 0.55), 1, R.range(0.03, 0.06)); }
   { const a = P(15.5, 0, -8.2), b = P(24, 0, -9.6); ribs(a[0], a[2], 1.9, 1.6); ribs(b[0], b[2], 0.4, 1.3); }
   /* stone dripping from the roof, none over the middle where it fights */
   for (let i = 0; i < 26; i++) { const s = R.range(10, END - 2), w = half(s), v = (R.chance(0.5) ? 1 : -1) * R.range(0.55, 0.9) * w, top = L0 + roofAt(s, v) / 0.88 * 0.98, l = R.range(0.5, 1.9), [x, , z] = P(s, 0, v);
