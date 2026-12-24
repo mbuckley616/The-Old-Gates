@@ -141,7 +141,7 @@ try {
     /* a tick is a mark only (Session 3470): nothing is used and nothing changes until Confirm, which is dimmed while there is nothing to change */
     o.dim = go().classList.contains('is-off'); key('ArrowDown'); key('Enter'); o.ticked = [c.brewed.length, bag(), !go().classList.contains('is-off'), uses()].join(' ');
     key('KeyC'); o.chose = [c.brew, c.brewed, bag(), p.flasks, c.skills.alchemy.join() !== a0, uses().startsWith('Done. Your flask now gives: heals 55 health, stamina refills 50% faster for 30 seconds.')].join(' ');
-    /* (Confirm left the cursor on its own row, the last) */ key('ArrowUp'); key('ArrowUp'); key('Enter'); o.second = [c.brewed, bag(), vis('.pn-pottell')[0].textContent].join(' ');
+    key('ArrowDown'); key('Enter'); o.second = [c.brewed, bag(), vis('.pn-pottell')[0].textContent].join(' ');
     key('ArrowUp'); key('Enter'); key('KeyC'); key('Enter'); key('KeyC'); o.again = [c.brewed, bag()].join(' ');
     key('Escape'); G.run(4, 1 / 60); o.shut = String(G.Panels.current);
     /* what stops a double charge is in the save (Session 3467), and a herb picked is a little practice */

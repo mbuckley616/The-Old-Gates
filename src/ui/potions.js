@@ -28,7 +28,7 @@ export function potionsLeaf(h) {
     say('ui_tick'); draw();
   }
   function confirm() {
-    at = CONFIRM; const w = why() || brewNow(ticks);
+    const w = why() || brewNow(ticks);   /* (the cursor stays where it was: C leaves it on the row, Enter on Confirm leaves it there) */
     if (w) { done = ''; refuse(w); draw(); return false; }
     ticks = held().slice(); tell.textContent = ''; tell.classList.remove('is-why');
     done = 'Done. Your flask now gives: ' + drinkLine(held(), G.player) + '.'; say('levelup'); draw(); return true;
