@@ -80,7 +80,7 @@ const steer = Foe.prototype.steer, think = Foe.prototype.update;
 export class Soldier extends Ally {
   constructor(post, st, w) {
     const Z = Zones[post.zone];
-    super({ id: idOf(post, st), who: 'crown', kind: 'soldier', look: st.look, weapon: st.weapon || 'sword', shield: !!st.shield, zone: post.zone, x: w.x, z: w.z, y: Z.groundAt(w.x, w.z, w.y === undefined ? 1e9 : w.y + 1.5), yaw: w.yaw, scale: st.scale || 1, hp: CROWN.hp, power: CROWN.power, unique: true });
+    super({ id: idOf(post, st), who: 'crown', kind: 'soldier', look: st.look, weapon: st.weapon || 'sword', shield: !!st.shield, zone: post.zone, x: w.x, z: w.z, y: Z.groundAt(w.x, w.z, w.y === undefined ? 1e9 : w.y + 1.5), yaw: w.yaw, scale: st.scale || 1, hp: st.hp || CROWN.hp, power: st.power || CROWN.power /* a station may say its man is a harder one (world/patrol.js; Session 3516) */, unique: true });
     this.fort = post; this.stn = st; this.afield = true; this.via = null; this.rate = CROWN.pace; this.leash = CROWN.leash + 20 /* the watch's sight is what ends a chase: this is only the far stop */; this.sight = 30; this.name = ''; this.fresh = false; this.yaw = w.yaw; this.home.yaw = w.yaw;
   }
   /* whom he goes for: the nearest of what his post's watch has seen that is within his leash of his place, and the
@@ -97,7 +97,7 @@ export class Soldier extends Ally {
   /* soldiers wait their turn as enemies do: two at a time on one mark (one who walks beside you waits on nobody) */
   token() { return Foe.prototype.token.call(this); }
   crowded() { return Foe.prototype.crowded.call(this); }
-  steer(tx, tz, sp, dt, face) { const v = this.via; if (!v) return steer.call(this, tx, tz, sp, dt, face); steer.call(this, v.x, v.z, sp, dt, face); return Math.hypot(tx - this.pos.x, tz - this.pos.z); }
+  steer(tx, tz, sp, dt, face) { const v = this.via; if (this.fort.moving && this.ai === 'return') sp = Math.max(sp, 4.4);   /* a patrol's men catch their round up at a trot (world/patrol.js) */ if (!v) return steer.call(this, tx, tz, sp, dt, face); steer.call(this, v.x, v.z, sp, dt, face); return Math.hypot(tx - this.pos.x, tz - this.pos.z); }
   /* a soldier who falls is dead as anything is, and the world remembers it until morning (actors/foes.js, `unique`) */
   onDie(from, kx, kz) { Foe.prototype.onDie.call(this, from, kx, kz); this.foe = null; const i = G.crown.indexOf(this); if (i >= 0) G.crown.splice(i, 1); }
   pose(dt, tg) { Foe.prototype.pose.call(this, dt, tg); }
@@ -162,7 +162,9 @@ export const Crown = {
       if (dP > CROWN.far) { if (post.quiet < 99 || sts.some((st) => st.sol)) standDown(post); else for (const st of sts) st.show(!S.w.dead[idOf(post, st)]); continue; }
       /* seen at `sight`, and kept in sight for `keepOn` more: one who gives ground along the edge is not seen and lost by turns */
       const A = post.alarm, was = post.was || (post.was = new Set()); A.length = 0;
-      for (const f of G.foes) if (hostile(f, post.zone) && Math.hypot(f.pos.x - post.x, f.pos.z - post.z) < CROWN.sight + (was.has(f) ? CROWN.keepOn : 0) && (f.ai === 'fight' || f.dist(p) < 118)) A.push(f);
+      /* a post that moves (a patrol) watches from where its soldiers are while they are afield: the hour walks its place on, and they do not leave a fight for that */
+      let cx = post.x, cz = post.z; if (post.moving) { let n = 0, sx = 0, sz = 0; for (const st of sts) if (st.sol && !st.sol.dead) { sx += st.sol.pos.x; sz += st.sol.pos.z; n++; } if (n) { cx = sx / n; cz = sz / n; } }
+      for (const f of G.foes) if (hostile(f, post.zone) && Math.hypot(f.pos.x - cx, f.pos.z - cz) < (post.moving && f.ai !== 'fight' && !was.has(f) ? Math.min(post.close, f.sight) : post.sight || CROWN.sight) /* a patrol's watch sees less far than a wall's, and men on the road draw only on what is fighting or has come onto the road at them (`close`): they do not hunt the roadside (world/patrol.js; Session 3516) */ + (was.has(f) ? CROWN.keepOn : 0) && (f.ai === 'fight' || f.dist(p) < 118)) A.push(f);
       was.clear(); for (const f of A) was.add(f);
       post.quiet = A.length ? 0 : post.quiet + 0.2;
       for (const st of sts) {

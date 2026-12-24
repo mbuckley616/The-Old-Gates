@@ -1044,6 +1044,22 @@ try {
   });
   t.check('the Crown’s soldiers fight: three wolves at you by Thorngate bring its four out; your blows cannot land on them nor theirs on you, and a wolf’s can on both; one who falls is written down; the wolves die; then nobody is afield, one place at the post is empty, and it is filled the next morning', crown.zone === 'deepwood' && crown.wolves === 3 && crown.afield === 4 && crown.lists === 'false,false,true' && crown.fell && crown.dead === 3 && crown.after === '0 1' && crown.morning === 0 && !crown.errs, JSON.stringify(crown));
 
+  /* the Crown's patrols (world/patrol.js; Session 3516): each round fits its days; in the vale's jump-in two soldiers are
+     on the road about eighty metres off, pass within three metres inside eighty seconds and do not move you; in the
+     Deepwood's you stand on the bridge's deck with them on it */
+  const patrol = await page.evaluate(async () => {
+    const { ROUNDS, Patrol } = await import('/src/world/patrol.js'), was = G.noDraw, p = G.player; G.noDraw = true;
+    G.jump('patrol'); G.run(10, 1 / 30);
+    const far = (pair) => Math.min(...pair.map((w) => Math.hypot(w.x - p.pos.x, w.z - p.pos.z)));
+    let pair = Patrol.pairs.vale; const out = { over: ROUNDS.vale.over + ROUNDS.deepwood.over, zone: G.zone, seen: pair.map((w) => w.rig.root.visible).join(), off: Math.round(far(pair)) }, at = [p.pos.x, p.pos.z];
+    let min = 1e9; for (let n = 0; n < 30 * 80; n++) { G.run(1, 1 / 30); min = Math.min(min, far(pair)); }
+    out.near = +min.toFixed(1); out.moved = +Math.hypot(p.pos.x - at[0], p.pos.z - at[1]).toFixed(1);
+    G.jump('wood-patrol'); G.run(10, 1 / 30); pair = Patrol.pairs.deepwood;
+    out.wood = [G.zone, pair.map((w) => w.rig.root.visible).join(), Math.abs(p.pos.y - pair[0].y) < 0.6, Math.round(far(pair)) < 70].join();
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Crown’s patrols: both rounds fit their days; on the vale’s road two soldiers are seen about eighty metres off, pass within three metres and do not move you; on Droichead’s bridge you stand on the deck with them', patrol.over === 0 && patrol.zone === 'vale' && patrol.seen === 'true,true' && patrol.off > 60 && patrol.off < 110 && patrol.near < 3 && patrol.moved < 0.2 && patrol.wood === 'deepwood,true,true,true,true' && !patrol.errs, JSON.stringify(patrol));
+
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It
      names what it counts: the ids that begin `greywatch` */
