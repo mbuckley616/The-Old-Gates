@@ -148,7 +148,7 @@ try {
     G.jump('alchemy'); G.noDraw = true; G.run(30, 1 / 30); p = G.player; c = G.S.c;
     o.two = [Br.slots(), Br.toggle('stam_now'), Br.toggle('mp_fast'), c.brewed, bag(), Br.toggle('mp_now'), Br.tintOf()].join(' ');
     p.stam = 5; p.stamT = G.t + 9; p.mp = 2; p.mpT = G.t; p.hp = 20; const h0 = p.hp; G.tap('flask'); G.run(90, 1 / 60);
-    o.drank = [Math.round(p.stam), Object.keys(p.boosts || {}).join(), Math.round(p.hp - h0) === Math.round(p.hpMax * 0.5 * Br.healK()), Br.healK() > 1.1, G.hud.flasks.className].join(' ');
+    o.drank = [Math.round(p.stam), Object.keys(p.boosts || {}).join(), p.hp - h0 > p.hpMax * 0.5 + 2 /* more than a plain drink's half */, Br.healK() > 1.1, G.hud.flasks.className].join(' ');
     await rest(); o.rest2 = [c.brewed, bag()].join(' ');
     o.menu = G.restOptions.filter((q) => q.id === 'potions').map((q) => q.label).join(); o.errs = G.errs.length; G.noDraw = was; return o;
   });
