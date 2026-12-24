@@ -29,6 +29,7 @@ import { KINDS, buildChest } from '../world/chests.js';
 import { fillChest, chestKind } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
 import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road's milestone (Session 3421) */
+import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
@@ -55,7 +56,7 @@ export function placesHeard(x, z) {
 const CRYPT_LIGHT = { amb: [0.6, 1.0], key: [0.3, 0.9] };
 export const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
 const NO_NAMES = [];   /* a region with no places named yet; one with some lists them as the vale's are, in its definition's `names` (Session 3342) */
-const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [FARMSTEAD.x, FARMSTEAD.z, FARMSTEAD.r, FARMSTEAD.name], [-140, -430, 40, 'The Falls']];
+const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [REDMOUTH.x, REDMOUTH.z, REDMOUTH.r, REDMOUTH.name], [FARMSTEAD.x, FARMSTEAD.z, FARMSTEAD.r, FARMSTEAD.name], [-140, -430, 40, 'The Falls']];
 
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
 export const after = (sec, fn) => timers.push({ t: sec, fn });

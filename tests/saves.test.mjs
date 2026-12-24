@@ -223,6 +223,24 @@ try {
   t.check('the map is of the region you are in and turns to the others you have set foot in; a sheet drawn for a region that is not loaded leaves the loaded land as it was; where you have been is saved',
     maps.been === 'vale,deepwood' && maps.first === 'The Vale,false,1' && maps.turned === 'The Deepwood Road,true,2,vale' && maps.after === maps.before && maps.back === 'The Vale,false' && maps.saved === 'vale,deepwood' && maps.errs === 0, JSON.stringify(maps));
 
+  /* Redmouth's rope (Session 3486; world/redmouth.js): that the rope was taken from the wreck, and what it was given to,
+     are the world's: each is done once, the hamlet is drawn as the flag says, and both come back from a save */
+  const red = await page.evaluate(async () => {
+    const R = await import('/src/world/redmouth.js'), St = await import('/src/game/state.js'), rm = G.builtOf.vale.redmouth, boats = G.builtOf.vale.boats.list, W = () => G.S.w.flags;   /* a read makes the row anew */
+    const seen = () => { G.run(2, 1 / 60); return [rm.state, rm.big.hull.visible, boats.includes(rm.big.row), rm.coil.mesh.visible].join(); };
+    const out = { bare: seen() };
+    out.took = [R.rig('lift'), R.takeRope(), St.count(R.ROPE), R.takeRope(), St.count(R.ROPE)].join();
+    out.gave = [R.rig('lift'), St.count(R.ROPE), R.rig('boat'), St.flag(R.FLAG)].join(); out.lift = seen();
+    out.wrote = G.Save.write(); delete W()[R.FLAG]; delete W()[R.TAKEN]; out.lost = seen();
+    out.read = G.Save.read(); out.back = [St.flag(R.FLAG), St.flag(R.TAKEN)].join(); out.again = seen();
+    /* and the other state, which that save does not hold: set here by hand to see it drawn, then put away */
+    W()[R.FLAG] = 'boat'; out.boat = seen(); delete W()[R.FLAG]; delete W()[R.TAKEN]; out.end = seen(); G.Save.write(); out.errs = G.errs.length;
+    return out;
+  });
+  t.check('Redmouth’s rope: it is taken from the wreck once and given once, to the lift or to the boat; the hamlet is drawn as the world’s flag says, with the boat on the shore or among the boats that sail; and a save brings both back',
+    red.bare === ',true,false,true' && red.took === 'false,true,1,false,1' && red.gave === 'true,0,false,lift' && red.lift === 'lift,true,false,false' && red.wrote && red.lost === red.bare
+    && red.read && red.back === 'lift,true' && red.again === red.lift && red.boat === 'boat,false,true,false' && red.end === red.bare && red.errs === 0, JSON.stringify(red));
+
   /* a level became points in five attributes (Session 3457; the character's step 4 to 5): a save from before it keeps
      every bar it had, each choice already made is the matching point, and a point more is owed for each level taken
      and for each choice that was still owed. Level 6 with one choice owed: two of Health, one of Stamina, one of

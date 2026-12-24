@@ -40,6 +40,7 @@ import { FARMSTEAD, farmAt } from '../world/farmstead.js';
 import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill (Session 3440), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
+import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
@@ -379,6 +380,16 @@ export const JUMPS = {
      hamlet, the houses, the jetty and its boats ahead, the bay beyond */
   hamlet: { name: 'The hamlet on the bay', what: 'A new hamlet where the river meets the bay, at the end of the farm road: four cottages, a net shed, a jetty on piles with two boats tied at its end and two drawn up on the shore. Two more boats sail the bay by day and lie at anchor off the jetty by night. Nobody lives there yet, and the doors are shut.', hour: 10,
     at: facing(262, 304, 322, 352), setup() { blooded(); } },
+  /* Redmouth's rope (Session 3486; world/redmouth.js): between the two families' doors with the rope already in the pack,
+     the daughter before you, the broken lift and the big boat both ahead; and the hamlet as each choice leaves it */
+  redmouth: { name: 'Redmouth, with the rope', what: 'The hamlet has a name now, Redmouth, and five people who go about their day and nod; nobody speaks yet. You stand between two doors with a great coil of new rope in your pack (it comes from the wreck’s hold). Ahead on the left is a broken lift: a timber stage on the shore, a basket on its side, a frayed rope’s end hanging. Ahead on the right a big boat lies hauled up with a bare mast. Walk to either and press interact to rig it with the rope. It does one job, and cannot be undone.', hour: 9.3,
+    say: 'Walk to the lift or to the big boat and press interact. The rope does one job.',
+    at: facing(288.6, 369.6, 300.6, 388), setup() { blooded(); setFlag(RM_TAKEN); give(RM_ROPE, 1, true); } },
+  'redmouth-lift': { name: 'Redmouth: the lift rigged', what: 'The rope went to the lift. You stand at its foot on the shore and the basket is coming down the rope from the old road, 58 m up and across the bay. It sets down on the stage, waits a quarter of a minute and goes up again: walk into it by the gap in its side and stand there, and it carries you up; walk out at the top onto the old road’s pasture. The big boat stays on the shore.', hour: 9.82,
+    say: 'Walk into the basket by the gap in its side and wait. It leaves by itself.',
+    at: facing(294.4, 379.4, 300, 381.5), setup() { blooded(); setFlag(RM_TAKEN); setFlag(RM_FLAG, 'lift'); } },
+  'redmouth-boat': { name: 'Redmouth: the boat rigged', what: 'The rope went to the big boat. You stand on the end of the jetty and she is putting out under sail, twice the size of the other boats; she sails the bay by day and lies at anchor off the jetty by night. On the shore behind you the lift is still broken.', hour: 10.36,
+    at: [...jettyAt(0, -42.6), -Math.PI / 2], setup() { blooded(); setFlag(RM_TAKEN); setFlag(RM_FLAG, 'boat'); } },
   /* the skerry off the jetty (Session 3385; world/harbour.js): on the jetty's head, facing the rock, with the three powers */
   skerry: { name: 'The rock off the jetty', what: 'The end of the hamlet’s jetty. Seventy metres out stands a stack of rock, 14 m over the water, with a chest on its top: swim to the shelf on its near side and climb round it, or leap, or leap and glide. Behind you on the right, the larger boat has a lookout’s tub at its mast’s head with a box in it, for a leap to land in. The hamlet holds three more chests: in the net shed, under the jetty (swim), and on the roof of the cottage nearest the shore. You have the magic sprint, the great jump and the glide.', hour: 10,
     say: 'Hold jump to leap, hold it in the air to glide. Or swim: the rock has a shelf on this side.',
