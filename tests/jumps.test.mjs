@@ -103,7 +103,7 @@ try {
     const St = await import('/src/game/state.js'), Br = await import('/src/game/brew.js'), o = {}, notes = [], was = G.noDraw; G.on('note', (n) => notes.push(n));
     G.jump('potions'); G.noDraw = true; G.run(30, 1 / 30);
     const p = G.player, c = G.S.c, vis = (q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent), key = (code) => { dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); G.run(2, 1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
-    const rest = async () => { G.emit('rest', 'crypt'); await new Promise((r) => setTimeout(r, 0)); G.run(200, 1 / 30); };
+    const rest = async () => { G.emit('rest', 'crypt'); await new Promise((r) => setTimeout(r, 0)); G.run(200, 1 / 30); if (G.rest && G.rest.on) { G.rest.leave(); G.run(30, 1 / 30); } /* a rest is a place you stay in until you leave it (game/rest.js; Session 3459) */ };
     o.start = [p.flaskMax - p.flasks, c.brew, c.brewed, !!G.restNear(), St.count('old_staff'), Object.keys(Br.BREWS).every((id) => !Br.lacks(id).length)].join(' ');
     o.tonic = St.useItem('tonic') + ' ' + St.count('tonic');
     G.Panels.open('inventory'); G.run(4, 1 / 60); vis('.pn-row')[0].click(); G.run(3, 1 / 60); const b = vis('.pn-acts button')[0]; o.button = b.textContent + ' ' + !b.disabled; b.click(); G.run(4, 1 / 60);
