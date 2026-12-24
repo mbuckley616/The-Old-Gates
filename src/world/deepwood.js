@@ -23,6 +23,7 @@ import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING } from './dro
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 import { buildNests } from './nests.js';   /* the spiders' nests among the great trees (Session 3449), on a line of its own */
 import { buildLair, lairLand, lairBare, FOES as LAIR_FOES } from './lair.js';   /* the troll's lair at the western mountains' foot (Session 3436) */
+import { greywatch } from './greywatch.js';   /* Greywatch, the fort between Droichead and Thorngate (Session 3481), on a line of its own */
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
 /* the brook (Session 3341): from a spring on the upland south to the scarp's lip, over it at x = 250, down its gorge and
@@ -550,4 +551,5 @@ export const DEEPWOOD = {
   // the scarp's face is wooded, steep as it is
   flora: { great: giants, thin: GREAT.thin, hide: GREAT.hide, hideFar: GREAT.hideFar, bushFar: 450 /* the great trees, and what pays for them (Session 3426) */, scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), swept: lookoutSwept, town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };
+greywatch(DEEPWOOD);   /* Greywatch, the fort: its level ground, ring wall and tower, its path and its outlaws (world/greywatch.js; Session 3481) */
 lesserGate(DEEPWOOD);   /* the lesser gate: its ruin in the Greenmeadow, the path to it, and the rooms within (world/gate2ruin.js, world/gate2.js; Session 3437) */
