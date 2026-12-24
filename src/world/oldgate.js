@@ -33,6 +33,7 @@ import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { HALL } from './layout.js';
 import { flag, setFlag, count, take } from '../game/state.js';
+import { buildGateWind, sway } from './gatewind.js';   /* the wind: its columns' rings, its dust, and how far a cloth leans in a gust (Session 3490) */
 
 const ROCK = 80, TAU = Math.PI * 2;
 const W = HALL.w / 2, PX = 8.6, PH = 21, WH = 30, RIDGE = 40;
@@ -422,7 +423,9 @@ function dress(M, out, Q) {
   const rr = (a, b) => a + (b - a) * M.rnd();
   for (let i = 0; i < 26; i++) {
     const x = rr(-40, 46), z = rr(-186, -66), s = rr(0.7, 2.6); if (cellAt(x, z).id !== 'hall' || (Math.abs(x) < 4 && z > -172)) continue;
-    M.ink(0x3c4048, SURF.stone, 0.14).box(x, FL + s * 0.35, z, s, s * 0.4, s * rr(0.5, 1.2), rr(0, 3), 0.6); Z.circle(x, z, s * 0.8, FL - 1, FL + s * 0.7);
+    const hz = s * rr(0.5, 1.2), yaw = rr(0, 3);
+    M.ink(0x3c4048, SURF.stone, 0.14).box(x, FL + s * 0.35, z, s, s * 0.4, hz, yaw, 0.6);
+    Z.box(x, z, s, hz, yaw, FL - 1, FL + s * 0.75); Z.floor(x, z, s, hz, yaw, FL + s * 0.75, true);   /* solid as the block is drawn, and its top stood on (Session 3489: it was a circle four fifths of its width, so a long block's ends were walked through and a short one stopped you beside it; and nobody stood on one) */
   }
   strip(0, -134, 0.3, 36, FL + 0.01, FL + 0.03);
   // ---- the vault's door and the vault; the wind shaft
@@ -453,7 +456,7 @@ function moving(group) {
   /* the highest crossing: planks on ropes from the spire's head to the north-west tower, a little downhill */
   const hy = hang(-111, -146, V2, V3, 2.2);
   part('hung', 34460, (M) => hung(M, -25, 2, -111, -146, hy));
-  Z.floor(-25, -128.5, 2, 17.5, 0, (lx, lz) => hy(-128.5 + lz)); for (const s of [-1, 1]) Z.box(-25 + s * 2.05, -128.5, 0.08, 17.5, 0, 20, V2 + 1.1);
+  Z.floor(-25, -128.5, 2, 17.5, 0, (lx, lz) => hy(-128.5 + lz)); for (const s of [-1, 1]) for (let i = 0; i < 10; i++) { const za = -111 - i * 3.5, zb = za - 3.5, ys = [hy(za), hy((za + zb) / 2), hy(zb)]; Z.box(-25 + s * 2.05, (za + zb) / 2, 0.08, 1.75, 0, Math.min(...ys) - 0.4, Math.max(...ys) + 1.1); }   /* the ropes stop a body where they hang, a length at a time (Session 3489: each side was one wall from 20 m up, five metres of nothing under the planks that stopped a glider passing below) */
   /* the short way: the same, rolled at the apron's edge until it is let down along the old line */
   const sy = hang(B.z1, B.z0, 0, 0, B.sag), zm = (B.z0 + B.z1) / 2, hl = (B.z1 - B.z0) / 2;
   const down = part('short-down', 34462, (M) => hung(M, B.x, B.half, B.z1, B.z0, sy));
@@ -479,7 +482,7 @@ function moving(group) {
     M.at(0, 0, 0); M.ink(0x2a2420, SURF.wood, 0.1).drum(0, -1.2, 0, 1.4, 1.4, 2.4, 10, true);
   });
   wheel.position.set(34, 34, ZN + 2.2); turning.push((t) => { wheel.rotation.z = t * 0.11; });
-  const cloth = (i, x, y, z, w, l, alongX) => { const m = part('cloth' + i, 34470 + i, (M) => { M.ink(i % 2 ? 0x59646f : 0x6d6a5c, SURF.plain, 0.1); for (let k = 0; k < 6; k++) M.box(0, -l * (k + 0.5) / 6, 0, alongX ? w : 0.03, l / 12, alongX ? 0.03 : w, 0, 1); M.ink(AMBER, SURF.script, 0).box(0, -l * 0.5, 0, alongX ? w * 0.3 : 0.04, l * 0.3, alongX ? 0.04 : w * 0.3, 0, 1); }); m.position.set(x, y, z); turning.push((t) => { const a = Math.sin(t * 0.7 + i * 1.7) * 0.07 + Math.sin(t * 1.9 + i) * 0.025; if (alongX) m.rotation.x = a; else m.rotation.z = a; }); };
+  const cloth = (i, x, y, z, w, l, alongX) => { const m = part('cloth' + i, 34470 + i, (M) => { M.ink(i % 2 ? 0x59646f : 0x6d6a5c, SURF.plain, 0.1); for (let k = 0; k < 6; k++) M.box(0, -l * (k + 0.5) / 6, 0, alongX ? w : 0.03, l / 12, alongX ? 0.03 : w, 0, 1); M.ink(AMBER, SURF.script, 0).box(0, -l * 0.5, 0, alongX ? w * 0.3 : 0.04, l * 0.3, alongX ? 0.04 : w * 0.3, 0, 1); }); m.position.set(x, y, z); turning.push((t) => { const a = Math.sin(t * 0.7 + i * 1.7) * 0.07 + Math.sin(t * 1.9 + i) * 0.025 + (alongX ? 0.4 : 1) * sway(t, x) /* a gust leans it as it passes (world/gatewind.js) */; if (alongX) m.rotation.x = a; else m.rotation.z = a; }); };
   cloth(0, 16, V1 - 1.5, -103, 2.6, 16, false); cloth(1, 1.5, V1 - 1.5, -103, 2.6, 22, false); cloth(2, -13, V1 - 1.5, -103, 2.6, 14, false);
   cloth(3, -8, 40, ZS - 0.5, 2.8, 26, true); cloth(4, 8, 40, ZS - 0.5, 2.8, 26, true); cloth(5, -31, 43.5, -111.3, 2.2, 12, true); cloth(6, -48, V3 - 1, -145.6, 2.4, 18, true);
   AIR = (t) => { for (const f of turning) f(t); };
@@ -495,6 +498,7 @@ export function buildOldGate(group, out) {
   const M = new Mesher(3446); M.at(0, 0, 0); draw(M, out);
   const mesh = M.mesh('oldgate'); mesh.castShadow = false; group.add(mesh);
   moving(group);
+  buildGateWind(group);   /* the wind's rings in the stone and its dust (world/gatewind.js; Session 3490) */
   const F = OLDGATE.flags, B = OLDGATE.short, V = OLDGATE.vaultDoor;
   /* the short way is let down from the apron, the far side */
   out.spots.push({ id: 'gate-bridge', zone: 'gate', x: B.x, z: B.z0 - 2.4, r: 2.2, label: 'Let the bridge down', when: () => !flag(F.bridge) && G.player.pos.y > -2 /* not from the floor under it */, act: () => { setFlag(F.bridge); syncOldGate(true); G.emit('save'); } });
