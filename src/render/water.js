@@ -71,7 +71,7 @@ void main(){
 #ifdef RIVER
   /* brown water under trees and banks gives back less of the sky, and that greyed and warmed toward the water's own
      colour: a blue sky laid at full colour over peat-dark water read violet, streaked where the ripples turned it
-     (the critic, 24 Dec 2026; Session 3508) */
+     (the critic, 24 Dec 2026; Session 3525) */
   fres *= 0.6; sky = mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 0.7) * vec3(0.86, 0.92, 0.86);
 #endif
   vec3 col = mix(body, sky, fres);
