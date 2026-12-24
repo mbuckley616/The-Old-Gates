@@ -488,6 +488,7 @@ export class Player extends Actor {
     } else if (this.mode === 'down') {
       /* taken off your feet: held, thrown, lying, getting up (actors/taken.js). Nothing is read from the keys */
       if (ctl && this.down && this.down.bound && I.pressed('attack')) takenPull(this);   /* but, bound, the presses that work it loose (Session 3449) */
+      if (ctl && this.down && this.down.braced && I.pressed('attack')) this.down.shove = G.t;   /* pinned under a spider, a press is a shove that is seen (actors/bound.js; Session 3496) */
       if (this.down) takenTick(this, dt);
       if (this.felled && !this.down) { this.felled = false; this.fellUp = G.t; }
     } else if (this.mode === 'mantle') {
@@ -585,7 +586,7 @@ export class Player extends Actor {
    getting up every taken body has (TAKEN.rise). The blow in hand is lost. Being thrown costs the whole of the
    opening a blow leaves (the thrower has recovered before you are up), so whoever fights you begins no new blow while
    you are down, nor for `beat` seconds after you are up: it walks to you, and the fight goes on from there. A move may scale its throw (`fell: 1.3`).
-   His note on the throw (24 Dec, Session 3472): "The launch is right for his lunge attack. But for any swinging attacks,
+   His note on the throw (24 Dec, Session 3498): "The launch is right for his lunge attack. But for any swinging attacks,
    the launch should be a bit further. Also, the recovery time in all circumstances is too fast. It should be a bit more
    ragdoll time & a slightly slower recovery from the ground." So the Warden's three swings scale theirs (`fell: 1.2`,
    game/moves.js) and its charge does not; `lie` is 0.6 (was 0.2), and the getting up takes `rise` seconds (TAKEN.rise is 0.9).

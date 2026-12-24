@@ -790,7 +790,7 @@ try {
   // the keeper's blows knock you down (his A on DECISION #2903, 23 Dec 2026; Session 3468), and by his note of 24 Dec
   // that is a throw (Session 3471): one that lands on the body launches a player back, limp; nothing lands on them in
   // the air or on the ground, the landing costs nothing, and they are up again in two or three seconds (his note of
-  // 24 Dec on the throw, Session 3472: longer limp, slower up, and the swings throw further than the lunge); one taken on a
+  // 24 Dec on the throw, Session 3498: longer limp, slower up, and the swings throw further than the lunge); one taken on a
   // guard or rolled through does not
   const fell = await page.evaluate(async () => {
     const { strike } = await import('./src/game/combat.js'), { MOVES } = await import('./src/game/moves.js');
@@ -806,7 +806,7 @@ try {
     G.run(60, 1 / 60); p.stam = p.stamMax; p.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); p.fx = -Math.sin(p.yaw); p.fz = -Math.cos(p.yaw);
     p.block = true; p.parryT = -9; out.guarded = blow() + ' ' + !p.down; p.block = false;
     G.run(60, 1 / 60); p.iframe = true; out.rolled = blow() + ' ' + !p.down; p.iframe = false;
-    /* and its lunge throws you less far than a swing does (his note of 24 Dec; Session 3472) */
+    /* and its lunge throws you less far than a swing does (his note of 24 Dec; Session 3498) */
     { G.go(f.pos.x, f.pos.z + 3, 0); G.run(60, 1 / 60); const g0 = gap(); strike(f, p, MOVES.w_charge, { n: ++f.swingN, charge: 1 }, p.pos.clone()); let m = 0; while (p.down && m++ < 300) G.run(1, 1 / 60); out.lunge = +(gap() - g0).toFixed(1); out.scales = ['w_sweep', 'w_back', 'w_slam'].every((k) => MOVES[k].fell > 1) && MOVES.w_charge.fell === true; }
     /* and the jump-in that shows a great jump's knock killing stands under a roof low enough to kill (the Old Gate's
        hall put one 66 m up over where it stood, and a full jump met that at a speed that only hurt; Session 3468) */

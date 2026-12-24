@@ -434,7 +434,7 @@ export const MOVES = {
   // the Warden: two hands on a great club
   /* `fell` (Session 3468; his A on DECISION #2903, 23 Dec 2026: "Its big hits knock you down"): a blow of the keeper's
      that lands on the body, neither rolled through nor guarded, puts a player on the ground (FELL, actors/player.js). A number scales the throw: the three swings throw further than
-     the charge (his note of 24 Dec, Session 3472) */
+     the charge (his note of 24 Dec, Session 3498) */
   w_sweep: { keys: slow(K.heavy, 0.3, 0.55, 1.1), dur: 2.3, hit: [1.0, 1.24], dmg: 1.0, post: 2.2, lunge: [0.9, 1.2, 2.2], sfx: 'swing_heavy', stop: 0.1, tell: 0.94, range: 5.2, two: true, armor: true, big: true, fell: 1.2 },
   w_back: { keys: slow(stoop(K.light2, 0.17, 0.3, 0.3, 0.1, 0.06), 0.11, 0.5, 1.15), dur: 1.9, hit: [0.76, 0.96], dmg: 0.9, post: 2.0, lunge: [0.66, 0.9, 2.0], sfx: 'swing_heavy', stop: 0.1, tell: 0.7, range: 5.0, two: true, armor: true, big: true, fell: 1.2 },
   w_slam: { keys: slow(K.light3, 0.17, 0.85, 1.1), dur: 2.7, hit: [1.2, 1.36], dmg: 1.5, post: 3.2, lunge: [1.02, 1.3, 2.6], sfx: 'swing_heavy', stop: 0.14, tell: 1.12, range: 5.6, two: true, armor: true, big: true, heavy: true, quake: 5.2, fell: 1.2 },
