@@ -1,4 +1,4 @@
-// The Wind gate's carving (Session 3495): the hand of whoever made the hall of the Old Gate (world/oldgate.js, which
+// The Wind gate's carving (Session 3500): the hand of whoever made the hall of the Old Gate (world/oldgate.js, which
 // calls `carve` when it has drawn everything else). Session 3446 gave the hall its size and its way through and left
 // its stone plain; the parent session's brief, 24 Dec 2026, after Michael approved the hall: tracery in the wheel
 // windows and the pointed arches ("a pattern that says wind: spirals, streaming lines, feathers, never a copy of a real
@@ -13,7 +13,7 @@
 import { SURF } from './kit.js';
 
 const TAU = Math.PI * 2;
-const PALE = 0x7d8492, RELIEF = 0x69707d, WORN = 0x4b505b, CUT = 0x8a8791, INLAY = 0x747b8a, CRACK = 0x121318;
+const PALE = 0x7d8492, RELIEF = 0x69707d, WORN = 0x4b505b, CUT = 0x8a8791, INLAY = 0x747b8a, CRACK = 0x121318, BAND = 0x525762, INCISE = 0x17181d;
 
 /* `k`: the hall's own numbers and what it marked as it drew (its piers, the newels of its flights), and its zone */
 export function carve(M, k) {
@@ -30,6 +30,18 @@ export function carve(M, k) {
     : axis === 'x' ? (u0, v0, u1, v1, t, d = 0.1) => barX(u0, v0, u1, v1, at + out * d, t, d)
       : (u0, v0, u1, v1, t, d = 0.012) => barY(u0, v0, u1, v1, at + d, t, d);
   const worn = (p = 0.12) => rnd() < p;
+  /* the gates' writing cut into a band of a face: a course of slightly paler stone, and in it each sign a stroke with
+     bars off it, drawn dark as a cut is in shadow. It has no light of its own (the parent session, of this session's
+     first bands, which were the glowing kind: "from the viaduct it reads as rows of lit windows ... the amber is rare,
+     and that is why it draws the eye") */
+  const cut = (axis, at, out, u0, u1, vc, hh, band = BAND) => {
+    const B = face(axis, at, out), lo = Math.min(u0, u1), hi = Math.max(u0, u1), n = Math.max(1, Math.floor((hi - lo - 0.1) / 0.34)), pad = (hi - lo - n * 0.34) / 2;
+    M.ink(band, SURF.slab, 0.04); B(lo, vc, hi, vc, hh, 0.012);
+    M.ink(INCISE, SURF.plain, 0);
+    for (let i = 0; i < n; i++) { if (rnd() < 0.14) continue; const u = lo + pad + (i + 0.5) * 0.34 + (rnd() - 0.5) * 0.05, h = hh * 0.72;
+      B(u, vc - h, u, vc + h, 0.026, 0.016);
+      for (let b = 1 + Math.floor(rnd() * 3); b > 0; b--) { const v = vc + (rnd() * 2 - 1) * h * 0.85, sd = rnd() < 0.5 ? -1 : 1; B(u, v, u + sd * (0.07 + rnd() * 0.05), v, 0.022, 0.016); } }
+  };
   /* a whorl: arms of the wind streaming out of a ring, a ring round them. Some of its stones are gone */
   const whorl = (B, cu, cv, R, arms, t, wear = 0.1, sweep = 1.25, turn = 1) => {
     const a0 = rnd() * TAU;
@@ -58,7 +70,8 @@ export function carve(M, k) {
       for (let i = 0; i < arms * 2; i++) { const a = (i + 0.5) / (arms * 2) * TAU, c = Math.cos(a), s = Math.sin(a), tip = R * 0.8, w = R * 0.085;
         B(cx + c * R + -s * w, cy + s * R + c * w, cx + c * tip, cy + s * tip, 0.14, 0.14); B(cx + c * R - -s * w, cy + s * R - c * w, cx + c * tip, cy + s * tip, 0.14, 0.14); }
       for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, b = (i + 1.05) / 12 * TAU, r = R * 0.13; B(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cx + Math.cos(b) * r, cy + Math.sin(b) * r, 0.22, 0.2); }
-      M.ink(CUT, SURF.etched, 0); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1) / 24 * TAU, r = R + 1.15; barZ(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cx + Math.cos(b) * r, cy + Math.sin(b) * r, ZN + 0.08, 0.4, 0.04); }
+      M.ink(BAND, SURF.slab, 0.04); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1) / 24 * TAU, r = R + 1.15; barZ(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cx + Math.cos(b) * r, cy + Math.sin(b) * r, ZN + 0.08, 0.4, 0.04); }
+      M.ink(INCISE, SURF.plain, 0); for (let i = 0; i < 72; i++) { if (rnd() < 0.15) continue; const a = (i + 0.5) / 72 * TAU, c = Math.cos(a), sn = Math.sin(a), r = R + 1.15; barZ(cx + c * (r - 0.26), cy + sn * (r - 0.26), cx + c * (r + 0.26), cy + sn * (r + 0.26), ZN + 0.125, 0.035, 0.012); if (i % 2) barZ(cx + c * r, cy + sn * r, cx + c * r - sn * 0.16, cy + sn * r + c * 0.16, ZN + 0.125, 0.03, 0.012); }
     }
     M.at(0, 0, 0); }
 
@@ -78,17 +91,18 @@ export function carve(M, k) {
       for (const [zf, out] of [[k.archZ[0] + 0.25, -1], [k.archZ[1] - 0.25, 1]]) {
         const B = face('z', zf, out);
         M.ink(RELIEF, SURF.stone, 0.06); for (const sx of [-1, 1]) whorl(B, mx + sx * sp * 0.36, yu - 1.75, 1.25, 3, 0.07, 0.04, 1.6, sx);
-        M.m.identity(); M.at(0, 0, 0); M.ink(CUT, SURF.etched, 0).box(mx, yu - 0.75, zf - out * 0.25 + out * 0.74, 0.55, 0.75, 0.05, 0, 1);
+        M.m.identity(); M.at(0, 0, 0); M.ink(0x5b606c, SURF.slab, 0.05).box(mx, yu - 0.75, zf - out * 0.25 + out * 0.72, 0.55, 0.75, 0.05, 0, 1); M.ink(CUT, SURF.etched, 0).box(mx, yu - 0.75, zf - out * 0.25 + out * 0.775, 0.17, 0.52, 0.008, 0, 1);   /* (the one place the writing is lit: a single column of it, over the way on) */
       }
     }
     M.at(0, 0, 0); }
 
   // ---- the gates' writing in bands: along the viaduct's parapet, round every pier at head height and under its cap,
-  //      on the newel of every flight
-  M.at(0, 0, 0); M.ink(CUT, SURF.etched, 0);
-  for (const [x0, x1, z] of k.parapets) for (const s of [-1, 1]) M.box((x0 + x1) / 2, V1 + 0.52, z + s * 0.215, (x1 - x0) / 2, 0.17, 0.012, 0, 1);
-  for (const [x, z, hx, hz, y1] of k.piers) { M.box(x, FL + 3.0, z, hx + 0.045, 0.42, hz + 0.045, 0, 1); if (y1 - FL > 20) M.box(x, y1 - 2.0, z, hx + 0.045, 0.5, hz + 0.045, 0, 1); }
-  for (const [x, y, z] of k.newels) M.box(x, y + 1.05, z, 0.375, 0.42, 0.375, 0, 1);
+  //      on the newel of every flight. Cut, not lit
+  for (const [x0, x1, z] of k.parapets) for (const o of [-1, 1]) cut('z', z + o * 0.2, o, x0, x1, V1 + 0.52, 0.19);
+  for (const [x, z, hx, hz, y1] of k.piers) for (const vc of y1 - FL > 20 ? [FL + 3.0, y1 - 2.0] : [FL + 3.0]) {
+    for (const o of [-1, 1]) { cut('x', x + o * hx, o, z - hz + 0.6, z + hz - 0.6, vc, 0.42); cut('z', z + o * hz, o, x - hx + 0.6, x + hx - 0.6, vc, 0.42); } }
+  for (const [x, y, z] of k.newels) for (const o of [-1, 1]) { cut('x', x + o * 0.36, o, z - 0.3, z + 0.3, y + 1.05, 0.4); cut('z', z + o * 0.36, o, x - 0.3, x + 0.3, y + 1.05, 0.4); }
+  M.at(0, 0, 0);
 
   // ---- capitals: three mouldings stepping out under each tall pier's cap, and the wind streaming across its long faces
   for (const [x, z, hx, hz, y1] of k.piers) if (y1 - FL > 20) {
