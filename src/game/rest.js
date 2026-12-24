@@ -50,6 +50,12 @@ export const POINTS = {
   inn: { region: 'vale', zone: 'vale', kind: 'bed', name: 'The Hammer and Sheaf', travel: true, cost: 5, at: () => G.built.chamber.bed },
   camp: { region: 'vale', zone: 'vale', kind: 'fire', name: 'The Crown’s Fire', travel: false, seat: 1.75, back: false, at: () => ({ x: SITES.camp.x + 6, z: SITES.camp.z + 2.2 }) },
 };
+/* A place gives a rest point from its own module (Session 3487; world/wayshrines.js is the first): `addPoint(id, row)`,
+   called once as the world is made, never at a module's head. The row is one of `POINTS`' own, and besides:
+   `wake` [x, z, yaw], where one wakes there or arrives by travel (it becomes the point's row of `REST`, game/play.js,
+   with the row's zone after it); and `light(lit)`, optional, called whenever what is found may have changed, for the
+   place to show itself lit or dark */
+export function addPoint(id, row) { POINTS[id] = row; if (row.wake) WAKE[id] = [row.wake[0], row.wake[1], row.wake[2], row.zone]; return row; }
 /* The view: how far off it stands, how high over the body's middle, its angle, and how far to the side of the screen's
    middle the body is put (0 the middle, 1 the edge). `turns`: where it may stand, as turns from straight before the
    body, tried in this order; the first with `room` metres clear is taken, or else the clearest.
@@ -229,6 +235,7 @@ function syncLights() {
     const lit = !!(S.c.found && S.c.found[id]); L[id].visible = lit;
     if (lamps) { if (!st.lamps) st.lamps = {}; if (!st.lamps[id]) st.lamps[id] = lamps.filter((l) => l.rest === id); for (const l of st.lamps[id]) { const i = lamps.indexOf(l); if (lit && i < 0) lamps.push(l); else if (!lit && i >= 0) lamps.splice(i, 1); } }
   }
+  for (const id in POINTS) if (POINTS[id].light) POINTS[id].light(!!(S.c.found && S.c.found[id]));   /* a point of a place's own shows itself (`addPoint`) */
   const sp = spotOf('shrine'); if (sp) sp.label = S.c.found && S.c.found.crypt ? 'Rest at the wayshrine' : 'Light the wayshrine';
 }
 
