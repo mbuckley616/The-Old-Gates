@@ -31,6 +31,7 @@ import { heightAt } from './land.js';
 import { spline, smooth, lerp, clamp, distToPath, rng } from '../core/util.js';
 import { G } from '../game/ctx.js';
 import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on a line of its own */
+import { band } from '../actors/band.js';   /* the fort is one band (Session 3510), on a line of its own */
 
 /* `y`: the yard's level. `R`: the ring wall's middle line. `wall`, `thick`: its height where whole, and its width.
    `level`: the land is the yard's level inside the first and its own outside the second. `clear`: no tree nearer */
@@ -76,21 +77,121 @@ export function greyClear(x, z) {
    chief by the fire, three blades (one behind a shield) and two archers, one by the tower's door and one on the gatehouse's inner side. [u, w, kind, looks at, more] */
 const WHO = [
   [1.6, 33.5, 'bandit', [1, 60]], [-2.2, 36.5, 'archer', [-2, 60]],
-  [7.4, 18.6, 'archer', [9, 60], { y: Y + GREY.wall, stay: true }], [-7.4, 18.6, 'archer', [-9, 60], { y: Y + GREY.wall, stay: true }],
+  [7.4, 18.6, 'archer', [9, 60], { y: Y + GREY.wall, stay: true, post: true }], [-7.4, 18.6, 'archer', [-9, 60], { y: Y + GREY.wall, stay: true, post: true }],
   [1.2, 3.6, 'chief', [0, 20], { weapon: 'sword' }],
   [5.2, 8.4, 'bandit', [0, 20], { shield: true, weapon: 'sword' }],
   [-8.2, 0.6, 'bandit', [0, 6]], [8.6, -2.6, 'bandit', [3, 5]],
   [-2.4, -2.6, 'archer', [0, 20], { stay: true }], [10.6, 5.2, 'archer', [0, 20]],
 ];
-export const FOES = WHO.map(([u, w, kind, to, more], i) => { const [x, z] = greyAt(u, w); return { id: 'greywatch:' + i, kind, x, z, yaw: yawTo(to[0] - u, to[1] - w), ...(more || {}) }; });
+export const FOES = WHO.map(([u, w, kind, to, more], i) => { const [x, z] = greyAt(u, w); return { id: 'greywatch:' + i, kind, x, z, yaw: yawTo(to[0] - u, to[1] - w), band: 'greywatch', ...(more || {}) }; });
 GREY_AT.ids = FOES.map((f) => f.id); GREY_AT.outside = [FOES[0].id, FOES[1].id];
 /* the chief is of the kind the vale's Toll-keeper is, and is nobody: he is shown by what he is (a plain draft) */
 G.on('foes', () => { for (const f of G.foes) if (f.type === 'chief' && String(f.id).startsWith('greywatch:')) f.name = 'Outlaw Chief'; });
+
+/* ---- The fort is one band (actors/band.js; Session 3510): strike one and the horn is blown, and all ten come.
+   How they come is the fort's to say, and a foe asks its zone for it (`via`, world/collide.js): where one at `a` must
+   make for first to come at `b`, or null where the way is straight. The fort answers from a plan of its own ground
+   (`NAV`): a square of half-metre cells, 72 m across in the fort's frame, each open or shut as the zone's own solids
+   leave a body room to stand on the ground there (asked of the zone once, the first time anyone needs a way). A way
+   is the shortest over open cells, and what is handed back is the furthest point along it that can be walked to
+   straight. So one inside comes out by the gate or the east palisade's gap, whichever is nearer its mark, round the
+   tower, the tents and the well; one outside goes round the ring; and all of them go home the same way.
+   The slumped corner is a jump and a pull, and nobody of the band takes it. One who cannot come at the player at all
+   (on the wall's walk, up the tower) comes to the ground under them, and then does as any foe does that is balked
+   (actors/foes.js, `BALK`): it draws off to its place, mends, and comes again when the player has moved.
+   The two archers of the yard do not come out: each runs to the stair and up it to the walk west of the gate
+   (`STATIONS`), and shoots from there over the yard and the bank below the west wall. The two on the gate's posts
+   keep them (`post` on their rows). The chief comes last. */
+const seg14 = (x, z) => { const a = 14 * Math.PI / 8, c = Math.cos(a), sn = Math.sin(a); return [GREY.R * sn + x * c + z * sn, GREY.R * c - x * sn + z * c]; };
+const STAIR = [seg14(-4.6, -1.62), seg14(3.9, -1.62), seg14(3.7, -0.1)];   /* its foot, its head, and the step across onto the walk */
+const STATIONS = { 'greywatch:8': [...STAIR, seg14(1.05, -0.1)], 'greywatch:9': [...STAIR, seg14(-1.05, -0.1)] };   /* the one who gets there first goes furthest along */
+const NAV = { half: 36, cell: 0.5, n: 144, shut: null, body: 0.42 };
+const _v = { x: 0, z: 0, run: true }, _q = { x: 0, y: 0, z: 0 }, hyp = Math.hypot;
+function plan(zone) {
+  const n = NAV.n, shut = NAV.shut = new Uint8Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const [x, z] = greyAt(-NAV.half + (i + 0.5) * NAV.cell, -NAV.half + (j + 0.5) * NAV.cell), y = heightAt(x, z);
+    _q.x = x; _q.y = y; _q.z = z; if (zone.resolve(_q, NAV.body, y, 1.7)) { shut[j * n + i] = 1; continue; }
+    /* and again from the knees: a rail at the chest is overhead to the zone, which lets a body stand under its middle and holds it off at its edges */
+    _q.x = x; _q.z = z; if (zone.resolve(_q, NAV.body, y + 0.5, 1.2)) shut[j * n + i] = 1;
+  }
+}
+const cellOf = (v) => clamp(Math.floor((v + NAV.half) / NAV.cell), 0, NAV.n - 1), mid = (i) => -NAV.half + (i + 0.5) * NAV.cell;
+/* can one walk straight from cell to cell */
+function clearLine(i0, j0, i1, j1) {
+  const n = NAV.n, steps = Math.max(Math.abs(i1 - i0), Math.abs(j1 - j0)) * 2;
+  for (let k = 1; k <= steps; k++) { const t = k / steps; if (NAV.shut[Math.round(j0 + (j1 - j0) * t) * n + Math.round(i0 + (i1 - i0) * t)]) return false; }
+  return true;
+}
+/* the nearest open cell to one that is shut (a mark on a wall, or a body pressed to one) */
+function openBy(i, j) {
+  const n = NAV.n; if (!NAV.shut[j * n + i]) return [i, j];
+  for (let r = 1; r < 14; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+    if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const a = i + di, b = j + dj;
+    if (a >= 0 && b >= 0 && a < n && b < n && !NAV.shut[b * n + a]) return [a, b];
+  }
+  return null;
+}
+const _g = new Float32Array(NAV.n * NAV.n), _from = new Int32Array(NAV.n * NAV.n), _open = [];
+/* the shortest way over open cells (A*, eight ways, no corner cut), and of it the furthest point walked to straight: [u, w], or null where the mark itself is */
+function wayTo(A, B) {
+  const n = NAV.n, s = openBy(cellOf(A[0]), cellOf(A[1])), g = openBy(cellOf(B[0]), cellOf(B[1])); if (!s || !g) return null;
+  if (clearLine(s[0], s[1], g[0], g[1])) return null;
+  const S = s[1] * n + s[0], E = g[1] * n + g[0]; _g.fill(1e9); _g[S] = 0; _from[S] = -1; _open.length = 0; _open.push(S);
+  const f = (c) => _g[c] + hyp((c % n) - g[0], Math.floor(c / n) - g[1]);
+  let found = false, guard = 0;
+  while (_open.length && guard++ < 30000) {
+    let bi = 0, bf = f(_open[0]); for (let k = 1; k < _open.length; k++) { const v = f(_open[k]); if (v < bf) { bf = v; bi = k; } }
+    const c = _open[bi]; _open[bi] = _open[_open.length - 1]; _open.pop();
+    if (c === E) { found = true; break; }
+    const ci = c % n, cj = Math.floor(c / n);
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue; const a = ci + di, b = cj + dj; if (a < 0 || b < 0 || a >= n || b >= n) continue;
+      const q = b * n + a; if (NAV.shut[q]) continue; if (di && dj && (NAV.shut[cj * n + a] || NAV.shut[b * n + ci])) continue;
+      const cost = _g[c] + (di && dj ? 1.4142 : 1); if (cost < _g[q]) { if (_g[q] > 1e8) _open.push(q); _g[q] = cost; _from[q] = c; }
+    }
+  }
+  if (!found) return null;
+  /* back along it from the mark to the first cell that is a straight walk from here */
+  let c = E; while (c !== S && c >= 0 && !clearLine(s[0], s[1], c % n, Math.floor(c / n))) c = _from[c];
+  if (c === S || c < 0) { c = E; while (_from[c] !== S && _from[c] >= 0) c = _from[c]; }   /* pressed to a corner: the way's first step */
+  return [mid(c % n), mid(Math.floor(c / n))];
+}
+function greyWay(a, b, e) {
+  const dx = a.x - GREY.x, dz = a.z - GREY.z, lim = NAV.half - 1;
+  const A = [dx * CR - dz * SR, dx * SR + dz * CR]; if (Math.abs(A[0]) > lim || Math.abs(A[1]) > lim) return null;
+  if (!NAV.shut) plan(zoneOf);
+  const bx = b.x - GREY.x, bz = b.z - GREY.z;
+  let B = [bx * CR - bz * SR, bx * SR + bz * CR], to = null;
+  /* one with a station: there by its marks, each in turn, and home by them again */
+  const st = e && e.station;
+  if (st) {
+    if (b === e.home) { e.posted = false; if (e.stn > 0) { const q = st[e.stn - 1]; if (hyp(A[0] - q[0], A[1] - q[1]) < 0.7) e.stn--; if (e.stn > 0) to = st[e.stn - 1]; } }
+    else {
+      if (e.posted && a.y > Y + GREY.wall - 1) return null; e.posted = false;
+      let i = Math.min(e.stn || 0, st.length - 1); if (i >= 2 && a.y < Y + GREY.wall - 1) i = 0;   /* shoved off the walk: to the stair's foot again */
+      if (hyp(A[0] - st[i][0], A[1] - st[i][1]) < 0.7 && (i < 1 || a.y > Y + GREY.wall - 0.6)) i++;
+      e.stn = i; if (i >= st.length) { e.stn = st.length; e.posted = true; return null; }
+      if (i) to = st[i]; else B = st[0];
+    }
+  }
+  if (!to) {
+    /* a way is kept four tenths of a second, or until its point is reached */
+    const nav = e ? (e.nav || (e.nav = { t: -9, to: null })) : null;
+    if (nav && G.t - nav.t < 0.4 && (!nav.to || hyp(A[0] - nav.to[0], A[1] - nav.to[1]) > 0.6)) to = nav.to;
+    else { to = wayTo(A, [clamp(B[0], -lim, lim), clamp(B[1], -lim, lim)]); if (nav) { nav.t = G.t; nav.to = to; } }
+    if (!to) { if (st && b !== e.home && !e.stn) to = st[0]; else return null; }
+  }
+  [_v.x, _v.z] = greyAt(to[0], to[1]); return _v;
+}
+let zoneOf = null;
+band('greywatch', { zone: 'deepwood', at: [GREY.x, GREY.z], line: 'A horn sounds over Greywatch', last: (e) => e.type === 'chief', station: (e) => STATIONS[e.id] || null });
 
 const GREYS = [0x7c7d74, 0x71726a, 0x85867c, 0x6a6c65], PLANKS = [0x6b5236, 0x5f4a31, 0x75593a, 0x54422d], BEAM = 0x45341f, STAKE = [0x5a4630, 0x4f3e2b, 0x64503a];
 
 function build(g, zone) {
   const M = new Mesher(3481), R = rng('greywatch'), out = { fires: [], smokes: [], chests: [] };
+  { const was = zone.via; zoneOf = zone; NAV.shut = null; zone.via = (p, q, e) => (was && was(p, q, e)) || greyWay(p, q, e); }   /* how the fort's own come and go (Session 3510) */
   const wet = (y) => 0.55 * clamp(1 - (y - Y) / 2.6, 0, 1);
   M.surfAt = (v, s) => (s === SURF.ruin ? 14 + 0.9 * wet(v.y) : s === SURF.block ? 15 + 0.45 * wet(v.y) : s);
   M.at(GREY.x, Y, GREY.z, GREY.rot);

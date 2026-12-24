@@ -8,6 +8,8 @@
 // water, and wets the ground, which stays dark for a while after.
 import { U } from './shared.js';
 import { hash2, lerp, smooth } from '../core/util.js';
+import { GLOOM_U, GLOOM_HEAD } from './gloom.js';
+import { SHELTER_U, SHELTER_HEAD, CAVE_HEAD } from '../world/shelter.js';   /* under a roof it does not rain (Session 3519) */
 
 /* how often and how much: each a first guess. A day is rainy at `rain` (a spell of `len` hours from a start hour in
    `start`), overcast and dry at `dull`; a morning misty at `mist`, and more often after a wet day (`mistAfter`), from
@@ -77,6 +79,7 @@ const VERT = /* glsl */`
 uniform vec3 uEye; uniform vec3 uFall; uniform float uT; uniform float uRainAmt;
 attribute vec4 aSeed;
 varying float vA;
+${GLOOM_HEAD}${SHELTER_HEAD}${CAVE_HEAD}
 void main(){
   vec3 box = vec3(${BOX.map((v) => v.toFixed(1)).join(', ')});
   float sp = 0.85 + 0.3 * fract(aSeed.w * 7.31);
@@ -88,6 +91,8 @@ void main(){
   // a streak is the way a drop moved in a sixtieth of a second and a little more, wider far off so it does not vanish
   vec3 w = p + side * position.x * (0.004 + d * 0.0006) - v * position.y * 0.62;
   vA = (aSeed.w < uRainAmt ? 1.0 : 0.0) * smoothstep(1.5, 5.0, d) * smoothstep(22.0, 9.0, d);
+  /* no drop under a roof or in a cave, by where the drop is: seen from inside, it still rains beyond the door (world/shelter.js) */
+  if (vA > 0.0) vA *= (1.0 - roofOver(p)) * (1.0 - caveOver(p));
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   if (vA <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
@@ -107,11 +112,12 @@ export class Weather {
     q.instanceCount = RAIN_N;
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false,
-      uniforms: { uEye: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3(0, -9, 0) }, uT: { value: 0 }, uRainAmt: { value: 0 }, uLit: { value: new THREE.Color() } },
+      uniforms: { ...GLOOM_U, ...SHELTER_U, uEye: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3(0, -9, 0) }, uT: { value: 0 }, uRainAmt: { value: 0 }, uLit: { value: new THREE.Color() } },
     });
     this.rain = new THREE.Mesh(q, this.mat);
     this.rain.frustumCulled = false; this.rain.renderOrder = 6; this.rain.visible = false; this.rain.name = 'rain';
     scene.add(this.rain);
+    this.box = BOX;   /* for world/shelter.js, which counts the drops for a check */
     this.now = { rain: 0, cloud: 0, mist: 0, wet: 0 };
     this.force = null;           // { rain, cloud, mist, wet } from the console, to judge a look without finding its day
     this._c = new THREE.Color();

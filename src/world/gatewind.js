@@ -33,9 +33,11 @@
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { Mesher, SURF } from './kit.js';
+import { glowMesher, glowMesh, GLOW_U } from './glow.js';
 import { under } from './under.js';
 import { buildAir, lightAir } from '../fx/gatewind.js';
 import { tuneGale } from '../core/gale.js';
+import { SECRET_FEEDS, crackHeard, secretIn, stirSecret } from './gatesecret.js';   /* the thread that is drawn off, and the whistle at the crack (Session 3521) */
 
 const FL = -46, TOP = 66, CX = 52, ZS = -56, ZN = -196, DECK = 12, HIGH = 28, TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -68,7 +70,9 @@ export const sway = (t, x) => { const g = gust(t); return g.way * gustAt(g, x) *
 
 /* how far inside the hall a place is: 0 at the passage's mouth and at the keeper's door, 1 a few strides in */
 export function hallIn(x, y, z) {
-  if (x < -CX || x > CX || z > ZS || z < ZN) return 0;
+  if (z > ZS) return secretIn(x, y, z);   /* (the chamber in the south wall keeps a little of it by its crack: world/gatesecret.js) */
+  if (x < -CX || x > CX || z < ZN) return 0;
+  if (Math.abs(x) > 16) return 1;         /* the two thresholds are in the middle of their walls; along the rest of a wall the hall is the hall (Session 3521) */
   return clamp(Math.min(ZS - z, z - ZN) / 7, 0, 1);
 }
 under({ id: 'oldgate-hall', zone: 'gate', kind: 'hall', size: 60, box: [-CX, CX, ZN, ZS], at: (x, y, z) => { const k = hallIn(x, y, z); return k > 0 ? { k } : null; } });
@@ -81,14 +85,15 @@ export function galeHeard(p) {
 }
 /* what the bed is told (core/gale.js): the listener's height, the gust where they stand and the side its front is on,
    and how near a narrow place is */
-const _h = { high: 0, gust: 0, pan: 0, whistle: 0 };
+const _h = { high: 0, gust: 0, pan: 0, whistle: 0, pitch: 1 };
 function heard(p, cam, yaw, g) {
   const x = p.pos.x, y = p.pos.y, z = p.pos.z;
   _h.high = clamp((y - FL) / (HIGH - FL), 0, 1);
   _h.gust = gustAt(g, x);
   _h.pan = g.k > 0 ? clamp((g.x - cam.position.x) * Math.cos(yaw) / 30, -1, 1) : 0;
   const mouth = 1 - Math.hypot(x, y - 1.5, z - ZS) / 20, arch = x > -24 && x < 42 && y < DECK + 1 ? 0.8 * (1 - Math.hypot(z + 103, Math.max(0, -6 - y) * 0.35) / 13) : 0;
-  _h.whistle = clamp(Math.max(mouth, arch), 0, 1);
+  const crack = crackHeard(x, y, z);   /* through the crack it is thinner and higher, so it is told from the mouth's (Session 3521) */
+  _h.whistle = clamp(Math.max(mouth, arch, crack), 0, 1); _h.pitch = crack > Math.max(mouth, arch) ? 1.45 : 1;
   return _h;
 }
 
@@ -96,12 +101,12 @@ function heard(p, cam, yaw, g) {
 let air = null, blown = false, tuneT = 0, acc = 0;
 /* a ring cut in a floor at y: a band of pale stone, the gate's marks round it, and a grating in its middle. Flat: it is
    drawn, and walked over */
-function ring(M, x, y, z, R, grate) {
+function ring(M, x, y, z, R, grate, W) {
   const n = Math.max(16, Math.round(R * 4));
   for (let i = 0; i < n; i++) {
     const a = (i + 0.5) / n * TAU, c = Math.cos(a), s = Math.sin(a);
     M.ink(i % 2 ? 0x9aa0ac : 0x7c828e, SURF.slab, 0.04).box(x + c * R, y + 0.02, z + s * R, R * Math.tan(Math.PI / n) * 0.96, 0.02, 0.28, Math.PI / 2 - a, 1);
-    if (i % 4 === 1) M.ink(0xffa040, SURF.script, 0).box(x + c * (R - 0.62), y + 0.025, z + s * (R - 0.62), R * Math.tan(Math.PI / n) * 0.5, 0.015, 0.05, Math.PI / 2 - a, 1);
+    if (i % 4 === 1) W.glow(1, true).box(x + c * (R - 0.62), y + 0.025, z + s * (R - 0.62), R * Math.tan(Math.PI / n) * 0.5, 0.015, 0.05, Math.PI / 2 - a, 1);
   }
   if (!grate) return;
   M.ink(0x15161a, SURF.slab, 0.02).drum(x, y, z, grate, grate, 0.03, 16, true);
@@ -110,15 +115,16 @@ function ring(M, x, y, z, R, grate) {
 }
 /* called by oldgate.js as it builds, with the nave's own group */
 export function buildGateWind(group) {
-  const [A, B, C] = GATE_LIFTS, M = new Mesher(3490); M.at(0, 0, 0);
-  ring(M, A.x, FL, A.z, 9, 3.2);                       /* the rise: a great grating in the floor, and its ring */
-  ring(M, B.x, DECK, -103, 3.3, 0); ring(M, B.x, FL, B.z, 7, 2.4);   /* the span: a ring on the viaduct's deck, and the shaft's mouth under it */
-  ring(M, C.x, 0, -81, 4.2, 0); ring(M, C.x, FL, C.z, 8, 2.8);       /* the vault: a ring on the stub of the old way, and one on the floor */
-  const marks = M.mesh('gate:wind-rings'); marks.castShadow = false; group.add(marks);
+  const [A, B, C] = GATE_LIFTS, M = new Mesher(3490), W = glowMesher(3491); M.at(0, 0, 0);   /* (W: the rings' marks, in the gate's own light: world/glow.js, Session 3514) */
+  ring(M, A.x, FL, A.z, 9, 3.2, W);                       /* the rise: a great grating in the floor, and its ring */
+  ring(M, B.x, DECK, -103, 3.3, 0, W); ring(M, B.x, FL, B.z, 7, 2.4, W);   /* the span: a ring on the viaduct's deck, and the shaft's mouth under it */
+  ring(M, C.x, 0, -81, 4.2, 0, W); ring(M, C.x, FL, C.z, 8, 2.8, W);       /* the vault: a ring on the stub of the old way, and one on the floor */
+  const marks = M.mesh('gate:wind-rings'); marks.castShadow = false; group.add(marks); group.add(glowMesh(W, 'gate:wind-rings-glow'));
   const feeds = [
     [[-34, FL + 1.2, -150], [A.x - 9, FL + 1.6, A.z - 2]], [[44, FL + 1.2, -72], [A.x + 2, FL + 1.6, A.z + 9]],   /* along the floor to the rise */
     [[4, -34, -140], [B.x, 4, -108]],                  /* up under the viaduct's arches to the span */
     [[0, 2.5, ZS + 1], [C.x, 18, C.z + 4]],            /* out of the passage's mouth and up into the vault's */
+    ...SECRET_FEEDS,                                   /* and a thread drawn off the vault's head (world/gatesecret.js) */
   ];
   air = buildAir(GATE_LIFTS, feeds, { x0: -CX + 2, x1: CX - 2, z0: ZN + 8, z1: ZS - 8, lo: -30, hi: 44 });
   group.add(air);
@@ -131,13 +137,15 @@ export const GateWind = {
   /* each frame (main.js): the gust, the cloak, the bed's tune, and grit going up the columns */
   update(dt, cam, fx) {
     const p = G.player;
-    if (G.zone !== 'gate' || !p) { calm(); return; }
+    if (G.zone !== 'gate' || !p) { calm(); GLOW_U.uGlowGust.value.y = 0; return; }
     const g = gust(G.t), here = hallIn(p.pos.x, p.pos.y, p.pos.z);
+    GLOW_U.uGlowGust.value.set(g.x, g.k, g.wide, g.way);   /* what glows with the gate's magic is brightest where the air moves (world/glow.js) */
     if (air && !G.noDraw) lightAir(air, G.renderer, g);
     /* the cloak, and any cloth of the kit's own, take the wind the vale's grass takes (`uWind`): its way and its strength */
     if (here > 0) { U.uWind.value.set(g.way * 0.9, 0.35, 0.9 + 2.2 * gustAt(g, p.pos.x) * here); blown = true; } else calm();
     tuneT -= dt; if (tuneT <= 0 && here > 0) { tuneT = 0.1; tuneGale(heard(p, cam, G.cam ? G.cam.yaw : 0, g)); }
     if (!fx || G.noDraw || dt <= 0) return;
+    stirSecret(dt, cam, fx);
     acc = Math.min(acc + dt, 0.1); let ticks = 0; while (acc > 1 / 30) { acc -= 1 / 30; ticks++; }
     const cp = cam.position;
     for (const l of GATE_LIFTS) {

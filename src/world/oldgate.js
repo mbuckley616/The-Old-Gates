@@ -33,8 +33,10 @@ import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { HALL } from './layout.js';
 import { carve } from './gatecarving.js';
+import { glowMesher, glowMesh } from './glow.js';   /* what glows with the gate's own magic, in wind's white (Session 3514) */
 import { flag, setFlag, count, take } from '../game/state.js';
 import { buildGateWind, sway } from './gatewind.js';   /* the wind: its columns' rings, its dust, and how far a cloth leans in a gust (Session 3490) */
+import { SECRET_CELLS, SECRET_CHESTS, buildGateSecret } from './gatesecret.js';   /* something hidden (Session 3521): its two cells, its chest, and what stands at it */
 
 const ROCK = 80, TAU = Math.PI * 2;
 const W = HALL.w / 2, PX = 8.6, PH = 21, WH = 30, RIDGE = 40;
@@ -94,6 +96,7 @@ export const CELLS = [
   round('well', 65, -103, 9, 12, V1, 64, { lit: 'well', sky: true, hex: 0x6f7780, sh: [0.6, 1.25], name: 'The wind shaft' }),
   rect('toVault', -54.5, -CX, -136.5, -133.5, FL, FL + 3.4, { lit: 'vault', hex: 0x5a4438 }),
   rect('vault', -68, -54.5, -142, -128, FL, FL + 6, { lit: 'vault', hex: 0x8a7a58, sh: [1.1, 0.6], name: 'The vault' }),
+  ...SECRET_CELLS,   /* (world/gatesecret.js: outside the hall's plan, in its south wall) */
   rect('hall', -CX, CX, ZN, ZS, FL, TOP, { lit: 'hall', hex: 0x565c68, sh: [0.34, 1.0], name: 'The hall' }),
 ];
 for (const c of CELLS) {
@@ -154,6 +157,7 @@ export const GATE_CHESTS = [
   { id: 'gate-floor', zone: 'gate', x: 36, z: -59, yaw: 0, reach: 2 },                               // on the hall's floor, in its far corner
   { id: 'gate-perch', zone: 'gate', x: -13, z: -67.4, yaw: 0, reach: 2 },                            // for the great jump: the plinth on the ledge
   { id: 'gate-pier', zone: 'gate', x: 21.5, z: -145, yaw: Math.PI / 2, reach: 2 },                   // for the glide: the lone pier
+  ...SECRET_CHESTS,                                                                                  // for the one who reads the wind (world/gatesecret.js)
   { id: 'gate-spur', zone: 'gate', x: 46, z: -78.2, yaw: 0, reach: 2 },                       // for the wind's sprint: beyond the spur's gap
   { id: 'gate-vault', zone: 'gate', x: -65.8, z: -135, yaw: -Math.PI / 2, reach: 3 },                  // behind the lock
   { id: 'gate-well', zone: 'gate', small: true, x: 71.5, z: -103, yaw: Math.PI / 2, reach: 1 },      // the wind shaft
@@ -184,7 +188,7 @@ function roomLight() {
 
 // ---- drawing it
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
-const STONE = 0x45434c, DARK = 0x2c2a30, AMBER = 0xffa040;
+const STONE = 0x45434c, DARK = 0x2c2a30;
 // a face whose lit side looks toward the point p, whatever order its corners came in (as the hall's)
 const quadTo = (M) => function Q(a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) {
   /* a face that comes to a point at its first corner (the wall beside a stair, which has no height at the stair's head)
@@ -271,16 +275,18 @@ function draw(M, out) {
 
 /* What stands in the rooms. Everything here that a body can touch is made solid as it is drawn */
 
+let WG = null;   /* the glow's mesher while the hall is being drawn */
 /* What stands in the hall. Everything here that a body can touch is made solid as it is drawn */
 function dress(M, out, Q) {
-  const Z = Zones.gate, NEWELS = [], PIERS = [];   /* (what the carving is cut on, marked as it is drawn: world/gatecarving.js) */
+  const Z = Zones.gate, NEWELS = [], PIERS = [];
+  const lit = (k = 1.5) => { WG.m.copy(M.m); return WG.glow(k, true); };   /* the gates' writing, lit: drawn into the glow's own mesh, where the hall's is being drawn (world/glow.js) */   /* (what the carving is cut on, marked as it is drawn: world/gatecarving.js) */
   const fire = (x, y, z, r = 1.2) => {
     M.ink(DARK, SURF.slab, 0.1).drum(x, y, z, 0.3, 0.2, 1.15, 6, false).drum(x, y + 1.15, z, 0.36, 0.6, 0.36, 8, false);
     M.ink(0xff8a30, SURF.ember, 0).drum(x, y + 1.5, z, 0.54, 0.54, 0.02, 8, true);
     out.fires.push({ x, y: y + 1.7, z, r, amber: true, zone: 'gate' }); Z.circle(x, z, 0.55, y - 1, y + 1.6);
   };
-  /* a lamp on a post: a small warm light, drawn only, that marks the way across the hall */
-  const lamp = (x, y, z) => { M.ink(DARK, SURF.slab, 0.05).box(x, y + 0.3, z, 0.07, 0.3, 0.07, 0, 1); M.ink(0xff7a22, SURF.ember, 0).box(x, y + 0.72, z, 0.13, 0.15, 0.13, 0, 1); M.ink(DARK, SURF.slab, 0.05).box(x, y + 0.9, z, 0.2, 0.04, 0.2, 0, 1); };
+  /* a lamp on a post: a small light, drawn only, that marks the way across the hall */
+  const lamp = (x, y, z) => { M.ink(DARK, SURF.slab, 0.05).box(x, y + 0.3, z, 0.07, 0.3, 0.07, 0, 1); (WG.m.copy(M.m), WG.glow(1.5)).box(x, y + 0.72, z, 0.13, 0.15, 0.13, 0, 1);   /* (no flame in it: the gate's own light, wind's white since Session 3514; the braziers are fire and are as they were) */ M.ink(DARK, SURF.slab, 0.05).box(x, y + 0.9, z, 0.2, 0.04, 0.2, 0, 1); };
   /* a low wall along an edge, from a to b (along x or along z), its top following the heights given: broken into
      lengths, each solid only about its own height, so that one below or above it walks free */
   const rail = (ax, az, bx, bz, y0, y1 = y0, draw = true) => {
@@ -294,7 +300,7 @@ function dress(M, out, Q) {
       if (draw && y1 === y0 && len >= 5) { M.ink(STONE, SURF.slab, 0.06).box(x, y + 0.75, z, 0.3, 0.75, 0.3, 0, 0.85); if (i % 3 === 1) lamp(x, y + 1.5, z); }   /* a post to each length of a level wall, a lamp on every third */
     }
   };
-  const strip = (x, z, hx, hz, y0, y1) => M.ink(AMBER, SURF.script, 0).box(x, (y0 + y1) / 2, z, hx, (y1 - y0) / 2, hz, 0, 1);
+  const strip = (x, z, hx, hz, y0, y1) => lit().box(x, (y0 + y1) / 2, z, hx, (y1 - y0) / 2, hz, 0, 1);
   /* a deck carried over the hall, and a pier under one: tall, with a column of script up two faces and a head that
      spreads to carry the deck along `ax` */
   const deck = (x0, x1, z0, z1, y, high = false) => { M.ink(STONE, SURF.slab, 0.08).box((x0 + x1) / 2, y - 0.7, (z0 + z1) / 2, (x1 - x0) / 2, 0.7, (z1 - z0) / 2, 0, 0.75); return Z.floor((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y, high); };
@@ -436,10 +442,10 @@ function dress(M, out, Q) {
     for (const z of [V.z - 5.4, V.z + 5.4]) fire(-57, FL, z, 0.9); }
   { const cx = 65, cz = -103;
     M.ink(0x6f7780, SURF.slab, 0.08).drum(cx, V1, cz, 3.2, 3.0, 0.5, 12, true, 0.8); Z.floor(cx, cz, 2.6, 2.6, 0, V1 + 0.5);
-    M.ink(AMBER, SURF.script, 0).drum(cx, V1 + 0.5, cz, 2.2, 2.2, 0.02, 12, true);
-    for (const y of [V1 + 9, V1 + 24, V1 + 39]) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 8.94; M.ink(AMBER, SURF.script, 0).box(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, 0.9, 0.25, 0.04, Math.PI / 2 - a, 1); } }
+    lit().drum(cx, V1 + 0.5, cz, 2.2, 2.2, 0.02, 12, true);
+    for (const y of [V1 + 9, V1 + 24, V1 + 39]) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 8.94; lit().box(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, 0.9, 0.25, 0.04, Math.PI / 2 - a, 1); } }
   // ---- the carving (Session 3500): tracery, the writing in bands, capitals, corbels, reliefs, paving, wear
-  carve(M, { FL, TOP, CX, ZS, ZN, V1, Z, piers: PIERS, newels: NEWELS, shafts: [[-10, -95, 7], [-26, -133, 6]],
+  carve(M, { W: WG, FL, TOP, CX, ZS, ZN, V1, Z, piers: PIERS, newels: NEWELS, shafts: [[-10, -95, 7], [-26, -133, 6]],
     arches: [[25, 38], [10.5, 22], [-4.1, 7.5], [-20, -7.1]], archZ: [-107, -99], parapets: [[-20, 2, -107], [5, 38, -107], [-20, -9, -99], [-6, 38, -99]],
     rims: [['z', -70, -1, -16, -6.2, 0], ['z', -70, -1, 6.2, 16, 0], ['x', 16, 1, -70, -56, 0], ['z', -172, 1, -16, 16, 0], ['x', -16, -1, -188, -172, 0], ['x', 16, 1, -196, -172, 0],
       ['z', -146, 1, -52, -27.2, V3], ['x', -22, 1, -160, -146, V3], ['z', -160, -1, -44, -22, V3], ['z', -116, -1, -44, -20, V1], ['z', -92, 1, -44, -20, V1], ['x', -44, -1, -116, -92, V1], ['x', -20, 1, -116, -107, V1], ['x', -20, 1, -99, -92, V1]],
@@ -478,7 +484,8 @@ function moving(group) {
   SHUT.push({ on: () => !flag(F.bridge), x: B.x, y: 0, z: B.z0, set(on) { up.visible = on; down.visible = !on; roll.dead = !on; deck.y = on ? -1e9 : fy; for (const b of sides) b.dead = on; } });
   /* the vault's door: a slab with the gate's hand on it, and a lock */
   const V = OLDGATE.vaultDoor;
-  const door = part('vault-door', 34464, (M) => { M.ink(0x3a3836, SURF.slab, 0.08).box(V.x, FL + 1.7, V.z, 0.3, 1.7, 1.5, 0, 0.8); M.ink(AMBER, SURF.script, 0).box(V.x + 0.32, FL + 1.65, V.z, 0.01, 1.15, 1.0, 0, 1); M.ink(0xfff0c8, SURF.gilt, 0).box(V.x + 0.34, FL + 1.3, V.z + 1.05, 0.03, 0.16, 0.12, 0, 1); });
+  const door = part('vault-door', 34464, (M) => { M.ink(0x3a3836, SURF.slab, 0.08).box(V.x, FL + 1.7, V.z, 0.3, 1.7, 1.5, 0, 0.8); M.ink(0xfff0c8, SURF.gilt, 0).box(V.x + 0.34, FL + 1.3, V.z + 1.05, 0.03, 0.16, 0.12, 0, 1); });
+  { const D = glowMesher(34465); D.glow(1, true).box(V.x + 0.32, FL + 1.65, V.z, 0.01, 1.15, 1.0, 0, 1); door.add(glowMesh(D, 'gate:vault-door-glow')); }   /* (the hand on it, in the gate's light; it goes with the door) */
   const dbox = Z.box(V.x, V.z, 0.3, 1.5, 0, FL - 1, FL + 3.5);
   SHUT.push({ on: () => !flag(F.vault), x: V.x, y: FL, z: V.z, set(on) { door.visible = on; dbox.dead = !on; } });
 
@@ -495,7 +502,7 @@ function moving(group) {
     M.at(0, 0, 0); M.ink(0x2a2420, SURF.wood, 0.1).drum(0, -1.2, 0, 1.4, 1.4, 2.4, 10, true);
   });
   wheel.position.set(34, 34, ZN + 2.2); turning.push((t) => { wheel.rotation.z = t * 0.11; });
-  const cloth = (i, x, y, z, w, l, alongX) => { const m = part('cloth' + i, 34470 + i, (M) => { M.ink(i % 2 ? 0x59646f : 0x6d6a5c, SURF.plain, 0.1); for (let k = 0; k < 6; k++) M.box(0, -l * (k + 0.5) / 6, 0, alongX ? w : 0.03, l / 12, alongX ? 0.03 : w, 0, 1); M.ink(AMBER, SURF.script, 0).box(0, -l * 0.5, 0, alongX ? w * 0.3 : 0.04, l * 0.3, alongX ? 0.04 : w * 0.3, 0, 1); }); m.position.set(x, y, z); turning.push((t) => { const a = Math.sin(t * 0.7 + i * 1.7) * 0.07 + Math.sin(t * 1.9 + i) * 0.025 + (alongX ? 0.4 : 1) * sway(t, x) /* a gust leans it as it passes (world/gatewind.js) */; if (alongX) m.rotation.x = a; else m.rotation.z = a; }); };
+  const cloth = (i, x, y, z, w, l, alongX) => { const m = part('cloth' + i, 34470 + i, (M) => { M.ink(i % 2 ? 0x59646f : 0x6d6a5c, SURF.plain, 0.1); for (let k = 0; k < 6; k++) M.box(0, -l * (k + 0.5) / 6, 0, alongX ? w : 0.03, l / 12, alongX ? 0.03 : w, 0, 1); }); { const D = glowMesher(34480 + i); D.glow(0.8, true).box(0, -l * 0.5, 0, alongX ? w * 0.3 : 0.04, l * 0.3, alongX ? 0.04 : w * 0.3, 0, 1); m.add(glowMesh(D, 'gate:cloth-glow' + i)); } m.position.set(x, y, z); turning.push((t) => { const a = Math.sin(t * 0.7 + i * 1.7) * 0.07 + Math.sin(t * 1.9 + i) * 0.025 + (alongX ? 0.4 : 1) * sway(t, x) /* a gust leans it as it passes (world/gatewind.js) */; if (alongX) m.rotation.x = a; else m.rotation.z = a; }); };
   cloth(0, 16, V1 - 1.5, -103, 2.6, 16, false); cloth(1, 1.5, V1 - 1.5, -103, 2.6, 22, false); cloth(2, -13, V1 - 1.5, -103, 2.6, 14, false);
   cloth(3, -8, 40, ZS - 0.5, 2.8, 26, true); cloth(4, 8, 40, ZS - 0.5, 2.8, 26, true); cloth(5, -31, 43.5, -111.3, 2.2, 12, true); cloth(6, -48, V3 - 1, -145.6, 2.4, 18, true);
   AIR = (t) => { for (const f of turning) f(t); };
@@ -508,10 +515,12 @@ export function syncOldGate(heard) {
 /* Built with the nave (world/hall.js calls this with what it is making): the hall into the nave's own group, its fires
    and what can be done in it into the nave's own lists */
 export function buildOldGate(group, out) {
-  const M = new Mesher(3446); M.at(0, 0, 0); draw(M, out);
+  const M = new Mesher(3446); M.at(0, 0, 0); WG = glowMesher(3514); draw(M, out);
   const mesh = M.mesh('oldgate'); mesh.castShadow = false; group.add(mesh);
+  { const gm = glowMesh(WG, 'gate:glow'); if (gm) group.add(gm); WG = null; }
   moving(group);
   buildGateWind(group);   /* the wind's rings in the stone and its dust (world/gatewind.js; Session 3490) */
+  buildGateSecret(group);   /* the broken arch, the sill and the chamber behind the crack (world/gatesecret.js; Session 3521) */
   const F = OLDGATE.flags, B = OLDGATE.short, V = OLDGATE.vaultDoor;
   /* the short way is let down from the apron, the far side */
   out.spots.push({ id: 'gate-bridge', zone: 'gate', x: B.x, z: B.z0 - 2.4, r: 2.2, label: 'Let the bridge down', when: () => !flag(F.bridge) && G.player.pos.y > -2 /* not from the floor under it */, act: () => { setFlag(F.bridge); syncOldGate(true); G.emit('save'); } });

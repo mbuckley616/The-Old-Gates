@@ -180,6 +180,8 @@ export function inkRegion(cv, def, extra) {
   if (extra && extra.ink) extra.ink(g, X, k);
   for (const m of mapOf(def.id).marks) {
     const sign = SIGN[m.kind]; if (!sign) continue;
+    /* a wayshrine is on the map once it is found, and not before: the map's page draws those itself, over the sheet (ui/panels.js; Session 3518) */
+    if (m.kind === 'shrine' && !m.name && G.rest && G.rest.pointAt(def.id, m.x, m.z)) continue;
     /* a little paper under a sign, so that it stands clear of the wood */
     if (m.kind !== 'bridge') { g.fillStyle = 'rgba(232,214,170,.55)'; g.beginPath(); g.arc(X(m.x), X(m.z), 7.5, 0, 6.2832); g.fill(); }
     g.fillStyle = INK; g.strokeStyle = INK; g.lineWidth = 1;

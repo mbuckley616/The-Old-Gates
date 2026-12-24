@@ -23,6 +23,7 @@ import { Rest } from './rest.js';   /* the rest as a place you are in: its body,
 import { Drops, TIER } from './drops.js';
 import { plant, LABEL as HERB_LABEL } from '../world/herbs.js';   /* the herbs' plants (Session 3495), on a line of its own */
 import { liftHeard } from './lifts.js';
+import { Shelter } from '../world/shelter.js';   /* under a roof the rain is heard on the roof (Session 3519) */
 import { galeHeard } from '../world/gatewind.js';   /* the wind in the Old Gate's hall (Session 3490) */
 import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
 import { KINDS, buildChest } from '../world/chests.js';
@@ -560,8 +561,8 @@ export const Play = {
     if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */
-    const it = Rest.on ? null : scan(); G.prompt = it;
-    if (it && Input.pressed('interact')) use(it);
+    const it = Rest.on ? null : (G.ride && G.ride.prompt()) || scan(); G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */
+    if (it && Input.pressed('interact')) { if (it.go) it.go(); else use(it); }
     for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
     if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);
     placeT -= dt; if (placeT <= 0 && isOpen(G.zone)) { placeT = 0.5; let n = ''; for (const q of G.zone === 'vale' ? PLACE_NAMES : REGIONS[G.zone].names || NO_NAMES) if (Math.hypot(p.pos.x - q[0], p.pos.z - q[1]) < q[2]) { n = q[3]; break; } G.hud.placeName(n); }
@@ -609,10 +610,11 @@ export const Play = {
       }
       /* rain is heard as hard as it falls (render/weather.js), and the birds go quiet under it (Session 3338) */
       const rain = out && G.weather ? clamp(G.weather.now.rain, 0, 1) : 0;
+      const roofed = Shelter.heard(G.zone, p.pos, rain);   /* how much of it is the open air's and how much is on the roof over you (world/shelter.js) */
       /* another region's water, heard as its definition says (`heard`; the Deepwood's river, brook and fall, Session 3355) */
       const def = !vale && out ? Land.region() : null, far = def && def.heard ? def.heard(p.pos.x, p.pos.z) : null;
       if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
-      else G.sound.ambience({ rain, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) * (1 - (G.still || 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - (G.still || 0)) : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ });
+      else G.sound.ambience({ rain: roofed.rain, roof: roofed.roof, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) * (1 - (G.still || 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - (G.still || 0)) : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ });
     }
   },
   HALL,

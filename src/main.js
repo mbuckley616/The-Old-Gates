@@ -22,6 +22,7 @@ import { buildVale, tickDoors } from './world/build.js';
 import { buildHall } from './world/hall.js';
 import { buildCrypt } from './world/crypt.js';
 import { roomAt } from './world/layout.js';
+import { Shelter } from './world/shelter.js'; import './world/shelter-places.js';   /* under a roof it does not rain (Session 3519) */
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
@@ -37,6 +38,7 @@ import { Lifts } from './game/lifts.js';
 import { GateWind } from './world/gatewind.js';
 import { Haunt } from './world/shrine.js';
 import { Wild } from './world/wild.js';
+import { Bands } from './actors/band.js';   /* bands, who answer for each other (Session 3510), on a line of its own */
 import { spawnFoes, targetOf } from './actors/foes.js';
 import { Duels } from './actors/duelist.js';   /* the Duelists, when the day turns (Session 3423), on a line of its own */
 import { BarrowNight } from './world/barrow.js';
@@ -44,7 +46,8 @@ import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line o
 import { Crown, wireCrown } from './actors/crown.js';   /* the Crown's soldiers as a side that fights (Session 3515), on a line of its own */
 import { Garrison } from './world/thorngate.js';   /* Thorngate's four (Session 3482), on a line of its own */
 import { Venom } from './game/venom.js';   /* poison, as it runs (Session 3449), on a line of its own */
-import { Horses } from './actors/horse.js';   /* the horses (Session 3485), on a line of its own */
+import { Horses } from './actors/horse.js';
+import { Ride } from './game/ride.js';   /* riding, on a test link (Session 3517), on a line of its own */   /* the horses (Session 3485), on a line of its own */
 import { Circle } from './world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { Nests } from './world/nests.js';   /* the spiders' nests (Session 3449), on a line of its own */
 import './dev.js';
@@ -175,6 +178,7 @@ async function boot() {
     G.dt = dt; G.t += dt; U.uTime.value = G.t;
     const p = G.player;
     if (run) {
+      Ride.update(dt);   /* the ridden horse, and you on it, before the bodies are stepped (game/ride.js; Session 3517) */
       for (const a of G.actors) a.update(dt);
       for (const a of G.actors) if (a.act && a.hitting()) sweep(a, a.act);
       // the living do not share ground: foes shoulder each other and you apart (a roll slips through)
@@ -195,7 +199,8 @@ async function boot() {
     if (G.started) focus.copy(p.pos); else focus.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 40);
     U.uPlayer.value.copy(p.pos);
     G.sky.update(run ? dt : 0, focus);
-    G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, G.zone === 'vale' && !!roomAt(camera.position.x, camera.position.z));
+    G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, false /* a roof stops the rain by where each drop is, not where the eye is (world/shelter.js; Session 3519) */);
+    Shelter.update(camera);
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
     if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
@@ -211,6 +216,7 @@ async function boot() {
     Circle.update(dt, G.t, run ? p : null, G.sky.night || 0);   /* the Standing Stones: the middle stone's gift, the night's cold light and quiet, the day's shafts (world/circle.js; Session 3483) */
     Nests.update(dt, run ? p : null);   /* the nests' strands, which hold the feet (world/nests.js; Session 3449) */
     if (run) Wild.update(dt, G.sky.hour, spawnFoes, targetOf);   /* the bears on their rounds and the stalker by night (world/wild.js) */
+    if (run) Bands.update(dt, p);   /* a band roused comes as one, and stands down when its mark is gone (actors/band.js; Session 3510) */
     if (run) BarrowNight.update(G.sky.hour, spawnFoes);   /* the barrow's Wraiths, by the hour (world/barrow.js) */
     if (G.zone === 'vale') G.builtOf.vale.stones.update(G.t, run ? p : null, G.fx);   /* the sinking stones, by the clock (world/stones.js) */
     if (G.zone === 'vale') G.builtOf.vale.oldroad.update(G.t, run ? dt : 0, p, run, G.fx, G.sky.hour);   /* the old road's slabs and the two who watch it (world/oldroad.js) */
