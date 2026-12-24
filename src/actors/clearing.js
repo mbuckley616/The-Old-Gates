@@ -1,0 +1,87 @@
+/* global THREE */
+// Clearing blows (Session 3491). The critic beat four fights by walking up and only swinging, with no roll and no block
+// (docs/reports/2026-12-23.md), and Michael's answer, 23 Dec 2026: "Yeah, there needs to be more 'clearing' attacks if
+// you get right in their face, that punish just parking on top of them. Either high damage, or some sort of knockdown
+// that keeps you ragdolled/stunned for a few seconds. This should still have a telegraph that you can avoid." The
+// dungeon boss's answer is the systems builder's (`fell`, actors/player.js). This is what the bear, the stalker and the
+// mimic share for theirs: how an enemy knows it is being stood on, the blow that lands on everyone about a point, and
+// the throw. What each one's blow looks like, when it comes and what it costs is in its own module (`PARKED`, there).
+//
+// PARKED ON: a player is parked on an enemy while they stand within `within` metres of its hide and have landed a blow
+// on it by hand in the last `swung` seconds. The seconds of that are counted (and run off again at `cools` a second
+// when it stops); at `secs` of them the enemy's next choice of a blow is its clearing blow, and not again for `again`
+// seconds. So that the blow is learned before it is needed it also comes now and then unasked: a roll off a seeded
+// stream, `chance`, when the enemy chooses a blow close in, no sooner than `rare` seconds after the last.
+//
+// THE THROW is the thrown, lying, rising of actors/taken.js, entered by `take` and `fling` as the dungeon boss's is,
+// so its promises hold: nothing lands on one who is in it but what the thrower's own move counts out, nor for 0.6 s
+// after they are up; the landing costs nothing; you always get up. His notes on the boss's throw since (24 Dec 2026:
+// "for any swinging attacks, the launch should be a bit further ... a bit more ragdoll time & a slightly slower
+// recovery from the ground") are followed here from the start: `lie` seconds on the ground where the boss's was 0.2,
+// and `rise` seconds getting up where every taken body's was 0.9. The one who threw them begins no blow at them while
+// they are down (each of the three asks `tg.down`), and is free to the moment they are up: the boss's rule of waiting
+// a beat and a half more (`floored`, actors/player.js) is not taken here. Measured with it, a bear that had thrown
+// the swinger stood idle for three seconds of every eight, and the swinger did better against it than on main.
+// Co-op rules: the blow goes through `strike`, whoever it lands on (`targets`); the one roll is seeded by the enemy's
+// id and its count of blows; everything is on the game's clock; nothing is timed under 150 ms.
+import { G, say } from '../game/ctx.js';
+import { strike, targets } from '../game/combat.js';
+import { take, fling, canTake } from './taken.js';
+import { Zones } from '../world/collide.js';
+import { rng } from '../core/util.js';
+
+const _p = new THREE.Vector3();
+const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9 });
+/* a blow by hand has landed on something that keeps count */
+G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && !(def.shot || def.spell || def.word)) tgt.parked.struck = G.t; });
+
+/* each frame it is in the fight (its mind calls this): the count kept. `d` is the distance between their middles */
+export function parking(f, tg, d, dt, P) {
+  const p = park(f), on = !!tg && !tg.dead && !tg.down && d - tg.radius - f.radius <= P.within && G.t - p.struck <= P.swung;
+  p.t = on ? Math.min(p.t + dt, P.secs + 1) : Math.max(0, p.t - dt * P.cools);
+  return p;
+}
+/* whether its clearing blow is what it should reach for now: it is being stood on, or the seeded roll says so */
+export function clearingDue(f, P) {
+  const p = park(f); if (G.t - p.last < P.again) return false;
+  if (p.t >= P.secs) return true;
+  return G.t - p.last >= P.rare && rng('clear:' + f.id + ':' + f.swingN).chance(P.chance);
+}
+export const parkedOn = (f, P) => park(f).t >= P.secs && G.t - park(f).last >= P.again;
+/* the clearing blow has begun: the count starts again */
+export function cleared(f) { const p = park(f); p.t = 0; p.last = G.t; }
+
+/* thrown: `kx, kz` the way (a unit), `T` the throw: `fling` metres a second along and `up` metres a second up, then
+   `lie` seconds where they come down and `rise` seconds getting up. False if they cannot be thrown now */
+export function throwDown(o, by, kx, kz, T) {
+  if (!canTake(o)) return null;
+  const d = take(o, by, 'pinned'); if (!d) return null;
+  d.lieFor = T.lie; d.rise = T.rise; o.post = 0;
+  fling(o, by, kx * T.fling, T.up, kz * T.fling);
+  say('body_slam', o.pos, 0.8); G.emit('felled', o, by, T);
+  return d;
+}
+/* The blow itself, once, at everyone of the other side within `r` metres of (x, z): `def` is the blow (it is given to
+   `strike` as it is, so it says `unblockable` and `parry: false`: what a guard does to it is said here). One rolling
+   is passed, as by any blow. With `def.low` set it takes the legs, and one who is off the ground by that much is
+   passed too. With `def.guard` set, a raised guard that faces it takes that blow instead (a lighter one) and its
+   bearer is staggered for `def.reel` seconds where they stand, not thrown. Everyone else it lands on is thrown away
+   from (fx, fz) by `T`. Answers how many it landed on; `a.caught` is whom it threw */
+export function clearBlow(f, a, x, z, r, def, T, fx = x, fz = z) {
+  let n = 0; a.caught = a.caught || [];
+  for (const o of targets(f)) {
+    if (o.dead || o.zone !== f.zone || a.hit.has(o)) continue;
+    const dx = o.pos.x - x, dz = o.pos.z - z;
+    if (dx * dx + dz * dz > (r + o.radius) ** 2 || Math.abs(o.pos.y - f.pos.y) > 2.5) continue;
+    if (def.low && !o.grounded && o.pos.y - Zones[o.zone].groundAt(o.pos.x, o.pos.z, o.pos.y + 1) >= def.low) { G.emit('dodged', o, f, def); continue; }
+    let kx = o.pos.x - fx, kz = o.pos.z - fz; const kl = Math.hypot(kx, kz) || 1; kx /= kl; kz /= kl;
+    const guarded = !!def.guard && o.block && !o.iframe && o.fx * -kx + o.fz * -kz > 0.15;
+    const how = strike(f, o, guarded ? def.guard : def, a, _p.set(o.pos.x, o.pos.y + o.height * 0.5, o.pos.z).clone(), fx, fz);
+    if (how !== 'hit') continue;
+    a.hit.add(o); n++;
+    if (o.dead || o.dying) continue;
+    if (guarded) { if (o.mode !== 'stagger') o.onStagger(def.reel || 1); say('block', o.pos, 1); }
+    else if (throwDown(o, f, kx, kz, T)) a.caught.push(o);
+  }
+  return n;
+}

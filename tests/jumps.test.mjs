@@ -179,6 +179,29 @@ try {
   });
   t.check('the quilled stalker is made on its jump-in alone, leaps at one who stands, lands the leap and is blown where it comes down', stalk.none && stalk.made && stalk.leapt && stalk.blown && stalk.hurt && !stalk.errs, JSON.stringify(stalk));
 
+  /* the blows that clear a player off the bear and the stalker (Session 3491; actors/clearing.js): each, begun at one
+     who stands in its face, strikes them, throws them down and lets them up again; the bear's rolled through and the
+     stalker's jumped cost nothing */
+  const clr = await page.evaluate(async () => {
+    const { BEAR_MOVES } = await import('/src/actors/bear.js'), { STALKER_MOVES } = await import('/src/actors/stalker.js'), was = G.noDraw, e0 = G.errs.length, out = {};
+    const go = (jump, kind, mv, answer) => {
+      G.jump(jump); G.noDraw = true; G.run(20, 1 / 30); const f = G.foes.find((x) => x.type === kind), p = G.player; if (!f) return { made: false };
+      G.go(f.pos.x - Math.sin(f.yaw) * 2.2, f.pos.z - Math.cos(f.yaw) * 2.2, f.yaw + Math.PI); f.ai = 'fight'; f.mode = 'move'; f.act = null; f.vel.set(0, 0, 0);
+      const hp = p.hp, a = f.startMove(mv); a.rate = 1; let thrown = false, down = 0, up = -1, asked = false;
+      for (let i = 0; i < 60 * 8 && up < 0 && !p.dead; i++) {
+        if (answer && !asked && a.t >= mv.hit[0] - 0.14) { asked = true; G.tap(answer); }
+        G.step(1 / 60); if (f.act === a && a.t < mv.hit[0]) { f.yaw = f.yawTo(p); continue; }
+        if (p.down) { down += 1 / 60; if (p.down.phase === 'thrown') thrown = true; } else if (thrown || f.act !== a) up = i;
+      }
+      return { made: true, lost: Math.round(hp - p.hp), thrown, down: +down.toFixed(1), up: up >= 0 && !p.dead && p.mode !== 'down' };
+    };
+    out.bear = go('bear', 'bear', BEAR_MOVES.CRASH); out.bearRoll = go('bear', 'bear', BEAR_MOVES.CRASH, 'dodge');
+    out.stalk = go('stalker', 'stalker', STALKER_MOVES.COIL); out.stalkJump = go('stalker', 'stalker', STALKER_MOVES.COIL, 'jump');
+    out.errs = G.errs.length - e0; G.noDraw = was; return out;
+  });
+  { const hit = (r) => r.made && r.thrown && r.lost > 10 && r.down > 1.5 && r.down < 5 && r.up, miss = (r) => r.made && !r.thrown && r.lost === 0;
+    t.check('the bear’s and the stalker’s clearing blows strike one who stands in their face, throw them down and let them up; the bear’s rolled through and the stalker’s jumped cost nothing', hit(clr.bear) && hit(clr.stalk) && miss(clr.bearRoll) && miss(clr.stalkJump) && !clr.errs, JSON.stringify(clr)); }
+
   /* what a unique creature leaves (game/loot.js's TROPHY; Session 3433): every one of the nine has a thing of its own
      that a shop will buy and that says what it is for; and a bear put down by the game's own death leaves its pelt on
      the ground each time, which is in the pack once it is gone to */
