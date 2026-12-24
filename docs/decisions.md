@@ -6,6 +6,15 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The boss's launch: his verdict on Session 3471's card (systems, 2026-12-24; the control room)
+Offered for his eyes by the systems builder in Session 3471, "The dungeon boss now launches you" (jump `warden`): a
+hit of the Warden's that landed threw you back about 4 metres, limp, and you were on your feet about a second and a
+half after the blow.
+**Michael:** *Not right*: "The launch is right for his lunge attack. But for any swinging attacks, the launch should be
+a bit further. Also, the recovery time in all circumstances is too fast. It should be a bit more ragdoll time & a
+slightly slower recovery from the ground." (24 Dec 2026, 06:41 UTC.)
+Built in Session 3498: its three swings throw you further than its lunge, which is as it was; you lie limp longer
+where you land and get up more slowly. The numbers are first guesses; jump `warden`.
 ### A fourth round, the stamina tonic, and a way out by a click (local, 2026-12-24, in chat and on the control room)
 Asked in chat on 24 Dec (02:46 UTC): should the Stamina Tonic go, replaced by a herb you pick? And of the night: three
 cards waited on him.

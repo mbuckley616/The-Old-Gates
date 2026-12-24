@@ -917,6 +917,31 @@ try {
   t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its five chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
     gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 5 /* two lesser boxes more, Session 3444 */ && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
 
+  /* La Porte Grise (Session 3484; world/portegrise.js): the Crown's post where the Deepwood road leaves for Ironhaven,
+     its gate shut. Its jump-in stands level on the road; the road walked north ends at the portcullis, and a line says
+     the gate is shut; the stone stair and the timber one are walked to the east tower's top, where the chest stands
+     12.5 m up; eight soldiers keep it, who drill by day and warm their hands by night; its six braziers burn only from
+     dusk; and every floor of the post lies south of where the north edge's wind begins (`GRISE.band`) */
+  const grise = await page.evaluate(async () => {
+    const P = await import('/src/world/portegrise.js'), { edgeWind } = await import('/src/world/regions.js'), was = G.noDraw, p = G.player, out = {}, Z = G.Zones.deepwood, B = P.GRISE.level; G.noDraw = true;
+    const notes = [], hear = (s) => notes.push(s); G.on('note', hear);
+    const loc = () => { const dx = p.pos.x - P.GRISE.x, dz = p.pos.z - P.GRISE.z, c = Math.cos(P.GRISE.yaw), s = Math.sin(P.GRISE.yaw); return [dx * c - dz * s, dx * s + dz * c, p.pos.y - B]; };
+    const put = (lx, lz) => { const [x, z] = P.at(lx, lz); p.pos.set(x, Z.groundAt(x, z, B + 1), z); p.vel.set(0, 0, 0); };
+    const to = (lx, lz, secs = 10) => { const [x, z] = P.at(lx, lz); G.hold('forward', true); for (let n = 0; n < secs * 60 && Math.hypot(x - p.pos.x, z - p.pos.z) > 0.35; n++) { G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); G.step(1 / 60); } G.hold('forward', false); G.run(6, 1 / 60); return loc(); };
+    const mine = (f) => f.zone === 'deepwood' && Math.hypot(f.x - P.GRISE.x, f.z - P.GRISE.z) < 70;
+    G.jump('porte-grise'); G.run(3, 1 / 30); out.road = [G.zone, !p.steep, Math.round(loc()[1])].join();
+    out.day = [G.fx.fires.filter(mine).length, G.grise.length, G.grise.filter((s) => s.pose === 'drill').length].join();
+    put(0, 14); out.gate = +to(0, -6, 6)[1].toFixed(1); out.said = notes.includes(P.SHUT);
+    put(15.5, 2.5); to(30.3, 2.5); to(30.3, -0.4); to(25.2, -0.4); to(25.2, 0.85); to(13.6, 0.85); { const q = to(10, -0.5); out.top = [Math.hypot(q[0] - 10, q[1] + 0.5) < 0.6, +q[2].toFixed(1)].join(); }
+    const c = G.chests.find((q) => q.def.id === 'dw-grise'); out.chest = c ? +(c.group.position.y - B).toFixed(1) : -1;
+    let north = 1e9; for (const f of Z.floors) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const lx = a * f.hx, lz = b * f.hz, x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c; if (Math.hypot(f.x - P.GRISE.x, f.z - P.GRISE.z) < 60) north = Math.min(north, z); }
+    const w = { x: 0, z: 0 }; out.clear = north - P.GRISE.band > 4 && edgeWind(...P.at(-46, -2), w) === 0 && edgeWind(...P.at(0, 4), w) === 0;
+    G.jump('porte-grise-dusk'); G.run(8, 1 / 30); out.dusk = [G.zone, !p.steep, G.fx.fires.filter(mine).length, G.grise.filter((s) => s.pose === 'warm').length].join();
+    G.off && G.off('note', hear); G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('La Porte Grise: its jump-in stands level on the road 72 m south of the gate; the road walked north ends at the portcullis and a line says the gate is shut; the two stairs are walked to the east tower’s top, 12.5 m up, where the chest is; eight soldiers keep it, three drilling by day and four at the braziers by night; its six braziers burn only from dusk; and all of it lies south of the north edge’s wind',
+    grise.road === 'deepwood,true,72' && grise.day === '0,8,3' && grise.gate > 2.6 && grise.gate < 3.3 && grise.said && grise.top === 'true,12.5' && grise.chest === 12.5 && grise.clear && grise.dusk === 'deepwood,true,6,4' && grise.errs === 0, JSON.stringify(grise));
+
   /* the Old Gate's great hall (Session 3446; world/oldgate.js): its three jump-ins stand on the ledge, on the hung bridge
      and on the floor; the dead of the way through stand where the way passes, and this file's own dead and chests are
      there; a step off the ledge is a fall to the floor that kills; the short way is no floor until it is let down; the
