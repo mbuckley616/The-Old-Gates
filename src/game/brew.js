@@ -32,8 +32,8 @@ import { S, ITEMS, START, count, take, gain, skill } from './state.js';
    words are plain on purpose (his note of 24 Dec 2026: "'stamina comes back half again as fast for 30 seconds' makes no
    sense"): "restores" for what is given at once and "refills" for what is faster, with the number. */
 export const BREWS = {
-  stam_now: { name: 'Second Wind', does: 'Each drink also restores 60 stamina.', says: 'restores 60 stamina', short: 'restores 60 stamina', needs: [['tonic', 1]], now: ['stam', 60], tint: 'st' },
-  stam_fast: { name: 'Long Wind', does: 'Stamina refills 50% faster for 30 seconds after each drink.', says: 'stamina refills 50% faster for 30 seconds', short: 'stamina refills 50% faster', needs: [['tonic', 1], ['moonwort', 2]], faster: ['stam', 1.5, 30], tint: 'st', tag: 'Stamina refills 50% faster' },
+  stam_now: { name: 'Second Wind', does: 'Each drink also restores 60 stamina.', says: 'restores 60 stamina', short: 'restores 60 stamina', needs: [['yarrow', 1]], now: ['stam', 60], tint: 'st' },
+  stam_fast: { name: 'Long Wind', does: 'Stamina refills 50% faster for 30 seconds after each drink.', says: 'stamina refills 50% faster for 30 seconds', short: 'stamina refills 50% faster', needs: [['yarrow', 1], ['moonwort', 2]], faster: ['stam', 1.5, 30], tint: 'st', tag: 'Stamina refills 50% faster' },
   mp_now: { name: 'Clear Head', does: 'Each drink also restores 25 magic.', says: 'restores 25 magic', short: 'restores 25 magic', needs: [['bluecap', 2]], now: ['mp', 25], tint: 'mp' },
   mp_fast: { name: 'Deep Well', does: 'Magic refills twice as fast for 30 seconds after each drink.', says: 'magic refills twice as fast for 30 seconds', short: 'magic refills twice as fast', needs: [['bluecap', 1], ['moonwort', 2]], faster: ['mp', 2, 30], tint: 'mp', tag: 'Magic refills twice as fast' },
 };

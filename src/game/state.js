@@ -55,7 +55,8 @@ export const ITEMS = {
   draught: { name: 'Healing Draught', type: 'potion', pours: 1, carry: 3, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
   /* It is no longer drunk (Session 3458; his word of 23 Dec 2026, game/brew.js): it goes into the flask at a rest, for
      the two stamina effects, as the draught was made to pour back into it. `into` is the words its page says so with */
-  tonic: { name: 'Stamina Tonic', type: 'potion', into: 'the flask, at a rest: the stamina effects (Modify potions)', value: 14, desc: 'Bitter. For a minute, nothing is heavy.' },
+  /* the herb for stamina, in the Stamina Tonic's place (his word of 24 Dec 2026: "Yes, replace the stamina tonic with a herb"; Session 3495; world/herbs.js has where it grows). The name is a plain draft */
+  yarrow: { name: 'Yarrow', type: 'herb', into: 'the flask, at a rest: the stamina effects (Modify potions)', value: 7, desc: 'Flat heads of yellow-white flower on a tall stem, from dry banks and the edges of fields. Chewed, it is bitter, and the legs forget they are tired.' },
   bread: { name: 'Barley Loaf', type: 'food', heal: 14, value: 3, desc: 'Yesterday’s, by the feel.' },
   apple: { name: 'Vale Apple', type: 'food', heal: 7, value: 1, desc: 'Sharp and small.' },
   /* the one new ingredient (Session 3458): for the flask's two magic effects. Its name and its line are plain drafts.

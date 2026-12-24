@@ -21,6 +21,7 @@ import { CRYPT, cryptRise } from '../world/crypt.js';
 import { Tutor } from './tutor.js';
 import { Rest } from './rest.js';   /* the rest as a place you are in: its body, its view, its menu (Session 3459) */
 import { Drops, TIER } from './drops.js';
+import { plant, LABEL as HERB_LABEL } from '../world/herbs.js';   /* the herbs' plants (Session 3495), on a line of its own */
 import { liftHeard } from './lifts.js';
 import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
 import { KINDS, buildChest } from '../world/chests.js';
@@ -82,21 +83,18 @@ function buildProps() {
   G.chests = chests;                                    // for the console and a check
   /* and what a region that is loaded later has (world/regions.js, `raise`): its chests stand on its own land, so they
      are made then and not here (Session 3334) */
-  const take = (id, out) => { for (const c of out.chests || []) addChest({ ...c, zone: c.zone || id }); for (const s of out.spots || []) spots.push({ ...s, zone: s.zone || id }); };   /* (one that names a room of the region's is that room's: world/gate2.js; Session 3437) */
+  const addHerb = (h) => { const mesh = plant(h); mesh.visible = false; G.scene.add(mesh); herbs.push({ def: h, mesh, taken: false, zone: h.zone || 'vale', kind: h.kind || 'moonwort' }); };
+  const take = (id, out) => { for (const h of out.herbs || []) addHerb({ ...h, zone: h.zone || id }); for (const c of out.chests || []) addChest({ ...c, zone: c.zone || id }); for (const s of out.spots || []) spots.push({ ...s, zone: s.zone || id }); };   /* (one that names a room of the region's is that room's: world/gate2.js; Session 3437) */
   G.on('built', take); for (const id in G.builtOf) if (id !== 'vale') take(id, G.builtOf[id]);
-  for (const h of G.built.herbs) {
-    const M = new Mesher(9); M.at(h.x, h.y, h.z, h.x).ink(0x5a8054, 0, 0.1).box(0, 0.11, 0, 0.014, 0.12, 0.014);
-    for (let i = 0; i < 5; i++) { const a = i * 1.257; M.ink(0x7c9c74, 0, 0.12).box(Math.cos(a) * 0.09, 0.035 + i * 0.012, Math.sin(a) * 0.09, 0.085, 0.008, 0.045, -a); }
-    M.ink(0xdfe9ff, SURF.plain, 0).drum(0, 0.22, 0, 0.018, 0.06, 0.05, 6, true).drum(0, 0.27, 0, 0.06, 0.01, 0.035, 6, false);
-    const mesh = M.mesh('herb'); mesh.castShadow = false; G.scene.add(mesh); herbs.push({ def: h, mesh, taken: false });
-  }
+  /* each herb's plant by its kind, and the Deepwood's as its build hands them over (world/herbs.js; Session 3495) */
+  for (const h of G.built.herbs) addHerb(h);
   for (const s of G.built.spots) spots.push({ ...s, zone: 'vale' });
   for (const s of G.hall.spots) spots.push(s);
   for (const s of G.crypt.spots) spots.push(s);
 }
 function syncProps() {
   for (const c of chests) { c.open = !!S.w.taken['chest:' + c.def.id]; c.k = c.open ? 1 : 0; c.lid.rotation.x = c.k * 1.9; c.group.visible = c.zone === G.zone; }
-  for (const h of herbs) { const t = S.w.taken['herb:' + h.def.id]; h.taken = t !== undefined && S.w.day - t < 3; h.mesh.visible = !h.taken && G.zone === 'vale'; }
+  for (const h of herbs) { const t = S.w.taken['herb:' + h.def.id]; h.taken = t !== undefined && S.w.day - t < 3; h.mesh.visible = !h.taken && G.zone === h.zone; }
   Drops.sync();
 }
 
@@ -137,7 +135,7 @@ function scan() {
   for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: lockOf(c.def) ? 'Pick the lock' : c.def.small ? 'Open the box' : 'Open the chest' });
   /* and one that is a chest only until it is opened (actors/mimic.js; Session 3435) is offered as a chest is, by the same rule */
   for (const f of G.foes) { const l = f.lair; if (l && l.shut && l.zone === G.zone && Math.abs(p.pos.y - l.y) < CHEST_REACH) test(l.x, l.z, 2.1, { type: 'lair', l, label: 'Open the chest' }); }
-  if (G.zone === 'vale') for (const h of herbs) if (!h.taken) test(h.def.x, h.def.z, 1.8, { type: 'herb', h, label: 'Gather moonwort' });
+  for (const h of herbs) if (!h.taken && h.zone === G.zone) test(h.def.x, h.def.z, 1.8, { type: 'herb', h, label: HERB_LABEL[h.kind] });
   return best;
 }
 function use(it) {
@@ -145,7 +143,7 @@ function use(it) {
   if (it.type === 'talk') startTalk(it.npc.talkId, it.npc);
   else if (it.type === 'chest') { if (lockOf(it.c.def)) pickLock(it.c); else openChest(it.c);
   } else if (it.type === 'lair') { it.l.open();
-  } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give('moonwort'); G.emit('picked', 'moonwort'); /* (Alchemy's practice: game/brew.js) */ }
+  } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give(it.h.kind); G.emit('picked', it.h.kind); /* (Alchemy's practice: game/brew.js) */ }
   else {
     const s = it.s;
     if (s.act === 'milestone') touchMilestone(s);   /* the glide's stone on the old road (world/oldroad.js) */
