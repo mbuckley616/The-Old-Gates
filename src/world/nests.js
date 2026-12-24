@@ -23,6 +23,7 @@ import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { trunkAt, footOf, greatsNear } from './trunks.js';
 import { rng, TAU, lerp, clamp } from '../core/util.js';
+import { sayP } from '../actors/spider-sounds.js';
 
 /* `face`: the way a nest is come at, as a heading (the jump-in of the largest stands that way from it); `n`: how many
    keep it; `chest`: whether one is under it */
@@ -175,12 +176,15 @@ function buildNest(g, zone, L, S, M) {
   const hi = Math.min(WEB.high, 5.5 + L.gap * 0.62), web = orb(S, R, a, b, WEB.low, hi, nrm, { veil: 0.3 });
   wind(S, R, A, 1.2, hi + 1.5, 5); wind(S, R, B, 1.2, hi + 1.5, 5);
   /* what it has caught: hung in the web on short lines, clear of the ground. Two or three the size of a person, deer, a boar */
-  const hung = [];
+  const hung = []; let shifts = null;
   const hang = (s, top, prof, more) => {
     const p = web.at(web.W * s, top), off = 0.34 * (R() < 0.5 ? 1 : -1); p.x += nx * off; p.z += nz * off;
     const tall = prof[prof.length - 1][0], drop = Math.max(0.3, Math.min(1.4, top - WEB.low - tall + 0.9) * R());
     S.rope(V(p.x, p.y + 0.9, p.z), V(p.x, p.y - drop, p.z), 0.05, 0.9); S.rope(V(p.x + ux * 0.7, p.y + 0.7, p.z + uz * 0.7), V(p.x, p.y - drop, p.z), 0.035, 0.8);
-    wrapped(M, R, p.x, p.y - drop, p.z, R() * TAU, prof, { stain: 0.14 }); hung.push([p.x, p.y - drop, p.z, tall]);
+    /* one of them, the first with nothing sticking out of it, is a mesh of its own hung by its top: it shifts now and then (Session 3496) */
+    const own = !more && !shifts ? new Mesher(3490) : null;
+    wrapped(own || M, R, own ? 0 : p.x, own ? 0 : p.y - drop, own ? 0 : p.z, R() * TAU, prof, { stain: 0.14 }); hung.push([p.x, p.y - drop, p.z, tall]);
+    if (own) { const m = own.mesh('nests:shifts:' + L.N.id); if (m) { m.position.set(p.x, p.y - drop, p.z); g.add(m); shifts = { m, t: -1, next: 3 + Math.random() * 6, ax: Math.random() * TAU, tall }; } }
     if (more) more(p.x, p.y - drop, p.z);
   };
   /* a hand and forearm that the wrapping did not take in; and a boot */
@@ -230,7 +234,7 @@ function buildNest(g, zone, L, S, M) {
       chest = { id: 'dw-nest', x, z, yaw: Math.atan2(-nx, -nz), reach: 2 }; break;
     }
   }
-  return { mire, chest, hung, web };
+  return { mire, chest, hung, web, shifts };
 }
 /* what the Deepwood builds of them (world/deepwood.js, `build`): every nest's silk as one mesh and what hangs in them as another */
 export function buildNests(g, zone) {
@@ -238,16 +242,28 @@ export function buildNests(g, zone) {
   for (const L of layout()) { const n = buildNest(g, zone, L, S, M); out.mire.push(...n.mire); if (n.chest) out.chests.push(n.chest); out.nests.push({ id: L.N.id, x: L.mx, z: L.mz, ...n }); }
   if (S.i.length) g.add(S.mesh());
   const hung = M.mesh('nests:caught'); if (hung) g.add(hung);
-  Nests.mire = out.mire;
+  Nests.mire = out.mire; Nests.nests = out.nests;
   return out;
 }
+/* how a nest is heard: from how far, how often one of its bodies shifts (seconds), and how far it turns (radians) */
+export const HEAR = { far: 34, shift: [7, 16], swing: 0.09 };
 export const Nests = {
-  mire: [],
+  mire: [], nests: [], rustleT: 0,
   /* each frame: is the player's foot in old web */
   update(dt, p) {
     if (!p) return;
     let k = 0;
     if (G.zone === 'deepwood' && p.grounded && !p.dead) for (const m of this.mire) { const dx = p.pos.x - m[0], dz = p.pos.z - m[1]; if (dx * dx + dz * dz < m[2] * m[2]) { k = MIRE.pace; break; } }
     p.mire = k;
+    /* heard (Session 3496; actors/spider-sounds.js): a faint, constant rustle from HEAR.far off, and a hung body that turns a little on its line with a creak */
+    if (G.zone !== 'deepwood' || dt <= 0) return;
+    this.rustleT -= dt; const rustle = this.rustleT <= 0; if (rustle) this.rustleT = 0.5 + Math.random() * 0.2;
+    for (const n of this.nests) {
+      const far = Math.hypot(p.pos.x - n.x, p.pos.z - n.z), s = n.shifts;
+      if (rustle && far < HEAR.far) sayP('nest_rustle', { x: n.x, y: p.pos.y + 3, z: n.z }, 0.9, 0.9 + Math.random() * 0.25);
+      if (!s) continue;
+      if (s.t >= 0) { s.t += dt; const a = HEAR.swing * Math.sin(s.t * 2.3) * Math.exp(-s.t * 0.9); s.m.rotation.set(Math.cos(s.ax) * a, s.m.rotation.y + a * 0.35 * dt, Math.sin(s.ax) * a); if (s.t > 5) { s.t = -1; s.m.rotation.x = s.m.rotation.z = 0; } }
+      else if (far < HEAR.far && (s.next -= dt) <= 0) { s.t = 0; s.ax = Math.random() * TAU; s.next = HEAR.shift[0] + Math.random() * (HEAR.shift[1] - HEAR.shift[0]); sayP('nest_creak', s.m.position, 0.8, 0.85 + Math.random() * 0.3); }
+    }
   },
 };
