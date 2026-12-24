@@ -827,11 +827,11 @@ try {
     G.jump('gate-bridge'); G.run(3, 1 / 30); out.bridge = at();
     out.deck0 = Z.groundAt(0, -132, 0) < -40; setFlag(OLDGATE.flags.bridge); syncOldGate(false); out.deck1 = Math.round(Z.groundAt(0, -132, 0));
     G.jump('gate-floor'); G.run(3, 1 / 30); out.floor = at(); G.foes.length = 0;
-    G.go(49, OLDGATE.vaultDoor.z, -Math.PI / 2); G.run(2, 1 / 60); walk(-Math.PI / 2, 3); out.locked = p.pos.x < OLDGATE.vaultDoor.x; setFlag(OLDGATE.flags.vault); syncOldGate(false); walk(-Math.PI / 2, 3); out.picked = gateRoom(p.pos.x, p.pos.z);
+    G.go(-49, OLDGATE.vaultDoor.z, Math.PI / 2); G.run(2, 1 / 60); walk(Math.PI / 2, 3); out.locked = p.pos.x > OLDGATE.vaultDoor.x; setFlag(OLDGATE.flags.vault); syncOldGate(false); walk(Math.PI / 2, 3); out.picked = gateRoom(p.pos.x, p.pos.z);
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the Old Gate’s great hall: the three jump-ins stand on the ledge, on the hung bridge 25 m over it and on the floor 46 m under it; the dead and the Wraiths of the way through stand at its heights; this file’s own dead and chests are there; a step off the ledge is a fall that kills; the short way is a floor once it is let down; the vault’s door holds until it is picked',
-    oldgate.ledge === 'gate,ledge,0' && oldgate.way === '12,12,12,26,20,0,0,12,26' && oldgate.foes === '5 of 5' && oldgate.chests === '7 of 7' && oldgate.fell === 'gate,hall,-46,true' && oldgate.bridge === 'gate,hall,25'
+  t.check('the Old Gate’s great hall: the three jump-ins stand on the ledge, on the hung bridge 25 m over it and on the floor 46 m under it; the dead and the Wraiths of the way through stand where it goes, down to the floor and up again; this file’s own dead and chests are there; a step off the ledge is a fall that kills; the short way is a floor once it is let down; the vault’s door holds until it is picked',
+    oldgate.ledge === 'gate,ledge,0' && oldgate.way === '-16,-46,-31,12,12,26,0,-46,12' && oldgate.foes === '5 of 5' && oldgate.chests === '7 of 7' && oldgate.fell === 'gate,hall,-46,true' && oldgate.bridge === 'gate,hall,25'
     && oldgate.deck0 && oldgate.deck1 === -5 && oldgate.floor === 'gate,hall,-46' && oldgate.locked && oldgate.picked === 'vault' && oldgate.errs === 0, JSON.stringify(oldgate));
 
   /* the gods' shrine (Session 3454; actors/gargoyle.js): its steps are walked up with no jump, a plinth is read as a

@@ -161,7 +161,7 @@ export const GATE_CHESTS = [
 // and the keeper's (the nave's, as it was), the hall's, the shaft's and the vault's, eased from one toward another
 const BASE = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, key: [1.0, 0.62, 0.3], keyI: 1.05, rim: [0.2, 0.17, 0.24] };
 const LIT = {
-  hall: { amb: [0.56, 0.66, 0.8], ambI: 2.0, gnd: [0.16, 0.2, 0.26], fog: [0.17, 0.215, 0.27], fogD: 0.0052, key: [0.85, 0.93, 1.0], keyI: 1.5, rim: [0.36, 0.42, 0.52] },
+  hall: { amb: [0.56, 0.66, 0.8], ambI: 2.0, gnd: [0.16, 0.2, 0.26], fog: [0.34, 0.43, 0.54], fogD: 0.0085, key: [0.85, 0.93, 1.0], keyI: 1.5, rim: [0.36, 0.42, 0.52] },
   well: { amb: [0.56, 0.66, 0.82], ambI: 1.9, gnd: [0.2, 0.24, 0.26], fog: [0.07, 0.09, 0.12], fogD: 0.004, key: [0.84, 0.92, 1.0], keyI: 1.6, rim: [0.4, 0.46, 0.6] },
   vault: { amb: [0.66, 0.56, 0.34], ambI: 1.6, gnd: [0.3, 0.22, 0.1], fog: [0.03, 0.022, 0.01], fogD: 0.004, key: [1.0, 0.8, 0.46], keyI: 1.3 },
 };
@@ -328,7 +328,7 @@ function dress(M, out, Q) {
   // ---- the ledge, the plinth on it, and the stub of the old way
   rail(-16, -70, -10.5, -70, 0); rail(-7.5, -70, -6, -70, 0); rail(6, -70, 16, -70, 0); rail(16, -70, 16, -62, 0);
   fire(-12.4, 0, -67.6); fire(12.4, 0, -67.5); rail(16, -62, 16, ZS, 0);
-  strip(-13, -63.97, 1.6, 0.02, 1.2, 6.4);
+  strip(-13, -63.97, 0.3, 0.02, 1.2, 6.4);
   /* (the stub is 12 m wide: one of the dead stands on the ledge, and what comes at it from the north needs the room) */
   deck(-6, 6, -92, -70, 0); pier(0, -81, 4.5, 1.6, -1.4, 'z'); pier(0, -90.4, 4.5, 1.6, -1.4, 'z');
   rail(-6, -70, -6, -86, 0); rail(6, -70, 6, -80, 0); rail(6, -84, 6, -92, 0); rail(-6, -92, -1.9, -92, 0); rail(1.9, -92, 6, -92, 0);
