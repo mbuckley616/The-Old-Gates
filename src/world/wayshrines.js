@@ -21,6 +21,7 @@ import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on
 import { S } from '../game/state.js';
 import { addPoint } from '../game/rest.js';
 import { spotOf } from '../game/play.js';
+import { giveBeds } from './beds.js';   /* the towns' beds, given with these (Session 3502) */
 
 export const WAYSHRINES = {
   vale: [
@@ -59,7 +60,7 @@ function light(w, lit) {
    in the vale wakes at a shrine whose region has not been built since the page loaded */
 let given = false;
 function give() {
-  if (given) return; given = true;
+  if (given) return; given = true; giveBeds();
   for (const w of allShrines()) addPoint(w.id, { region: w.region, zone: w.region, kind: 'shrine', name: w.name, travel: true, seat: SHRINE.seat, back: true, at: () => w, wake: wakeOf(w), light: (lit) => light(w, lit) });
 }
 
