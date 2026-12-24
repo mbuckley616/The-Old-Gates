@@ -103,13 +103,15 @@ function rows() {
     const R = HOURS.map(([id, label, to]) => ({ id, label, note: 'in ' + span(until(to, h)), act: () => passTo(to) }));
     R.push({ id: 'hour', label: 'Until ' + hourName(st.hour), note: 'in ' + span(until(st.hour, h)), turn: (d) => { st.hour = (st.hour + d + 24) % 24; draw(true); }, act: () => passTo(st.hour) });
     R.push({ id: 'back', label: 'Back', act: () => page('main') });
+    R.push({ id: 'leave', label: 'Leave', act: () => Rest.leave() });   /* a way out by a click from every page (Session 3472) */
     return { title: 'Pass time', sub: 'It is ' + hourName(h) + '.', rows: R, hint: 'hour' };
   }
   if (st.page === 'travel') {
     const R = travelPoints(pl.id).map((id) => { const q = POINTS[id], d = distTo(id), poor = q.cost && S.c.gold < q.cost;
       return { id: 'to:' + id, label: q.name, note: far(d) + ' · ' + span(travelHours(d)) + (q.cost ? ' · ' + q.cost + ' gold' : ''), off: poor, act: () => travelTo(id) }; });
     R.push({ id: 'back', label: 'Back', act: () => page('main') });
-    return { title: 'Travel', sub: R.length > 1 ? 'To a wayshrine or an inn you have found.' : 'You have found no other wayshrine or inn.', rows: R };
+    R.push({ id: 'leave', label: 'Leave', act: () => Rest.leave() });
+    return { title: 'Travel', sub: R.length > 2 ? 'To a wayshrine or an inn you have found.' : 'You have found no other wayshrine or inn.', rows: R };
   }
   const r = rested(), left = r ? r.until - clockHours() : 0;
   return { title: pl.name, sub: dateLine(S.w.day, h), lines: r ? [RESTED[r.k].name + ': skills grow ' + Math.round(RESTED[r.k].gain * 100) + '% faster, for ' + span(Math.max(left, 1 / 60)) + ' after you rise.'] : [],
