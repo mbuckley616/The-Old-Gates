@@ -302,8 +302,8 @@ learnt there is reused by every later region.
   who falls is down until the fight ends, and dies only by a story choice (11A). Who they are is put to him first (C9). **His note, 21 Dec 2026:** he is unsure of companions until he has fought beside one, and of how one keeps up with the glide and the great jump ("we can just teleport / reappear them as needed"; `docs/story/the-companions.md`): a plain stand-in to fight beside comes before anything is written round them. **The stand-in is in, Session 3346** (his "Yes, build the test companion", 21 Dec): a soldier with no name and no lines, on the jump `companion` and nowhere else (`src/actors/ally.js`). He follows, fights what fights you, draws it onto himself, kneels until the fight is over if he falls, and is set beside you again when you land far from him. What his verdict decides: whether companions stay in the plan, and then telling one to wait, a companion of the story's, and whether one can die. **His verdict, 21 Dec: *Looks right*** (no note): companions stay. Next here, a local session's: telling him to wait, then the first of the story's three in his place.
 
 ### Stage 5 — Ironhaven
-- **5.1 Ironhaven on paper,** shown first: a walled city of the middling size (about fifteen named people and twenty-five
-  townsfolk), with La Route Royale leaving east for the capital. The canon names no harbour here. [places]
+- **5.1 Ironhaven on paper,** shown first (Session 3527): a walled city, grand beside the towns built so far (his word, 24 Dec 2026; "of the middling size" before that; about fifteen named people and twenty-five
+  townsfolk), with La Route Royale leaving east for the capital. The canon names no harbour here. [places] *His idea, 24 Dec 2026: a statue of Aldred, as the city remembers him, stands in it (`docs/decisions.md`); the paper plan places it and says how like him it is.*
 - **5.2 The city built,** to the bar. [places] [bodies]
 - **5.3 Guilds sized for one city.** [systems] [quests] A mages' house that teaches forms; one other, Michael's to name.
 - **5.4 A room and a chest in Ironhaven.** [systems] [places] Rented, and yours while you pay. The home that is truly yours

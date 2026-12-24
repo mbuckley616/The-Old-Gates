@@ -1068,7 +1068,7 @@ try {
     const was = G.noDraw; G.noDraw = true; G.jump('greywatch'); G.run(40, 1 / 30);
     const p = G.player, mine = G.foes.filter((f) => String(f.id).startsWith('greywatch:')), up = (y) => +(y - GREY.y).toFixed(1), gate = greyAt(0, 20);
     const out = { path: [G.zone, !p.steep, Math.round(Math.hypot(p.pos.x - gate[0], p.pos.z - gate[1])), p.canLeap || p.canGlide || false, mine.every((f) => f.ai === 'idle')].join() };
-    out.who = mine.map((f) => f.type[0] + (f.pos.y > GREY.y + 4 ? '^' : '')).join(''); out.chief = (mine.find((f) => f.type === 'chief') || {}).name;
+    out.who = mine.map((f) => f.type[0] + (f.pos.y > GREY.y + 4 ? '^' : '')).join(''); out.chief = (mine.find((f) => f.type === 'chieftain') || {}).name;
     out.chests = G.chests.filter((c) => /^greywatch/.test(c.def.id)).map((c) => c.def.id.slice(10) + ' ' + up(c.group.position.y) + ' ' + lockOf(c.def)).sort().join();
     G.jump('greywatch-yard'); G.run(10, 1 / 30); out.yard = [!p.steep, up(p.pos.y), G.foes.filter((f) => GREY_AT.outside.includes(f.id)).length].join();
     G.jump('greywatch-top'); G.run(30, 1 / 30); out.top = [up(p.pos.y), p.grounded, G.foes.filter((f) => String(f.id).startsWith('greywatch:')).length].join();
@@ -1105,6 +1105,24 @@ try {
   });
   t.check('Greywatch is one band: a wall archer killed in one with every back turned rouses nobody; a sentry struck on the path has the horn blown and all ten in the fight within twelve seconds; twenty seconds on its chief and four blades are outside the ring and four archers are on the wall; and with the player 120 m gone the fort stands down',
     band.silent === 'false,0,0' && band.roused === 'true,1,10,10' && band.came === '5,4' && band.gone === 'false,0' && band.errs === 0, JSON.stringify(band));
+
+  /* the Outlaw Chief (Session 3511; actors/chief.js): his jump-in stands in the arch with him alone in the fort; hurt
+     to under six tenths he calls once, and two outlaws who were not there come to within eight metres of the player on
+     their own feet; and he leaves his horn, every time */
+  const chief = await page.evaluate(async () => {
+    const was = G.noDraw; G.noDraw = true; G.jump('greywatch-chief'); G.run(30, 1 / 60);
+    const p = G.player, own = () => G.foes.filter((f) => f.band === 'greywatch' && !f.dead), f = own().find((x) => x.type === 'chieftain'), out = {};
+    out.stands = [own().length, f && f.name, f && f.hpMax, !!(f && f.cape), f.dist(p) > 11 && f.dist(p) < 17].join();
+    let calls = 0, made = 0; G.on('called', (c, n) => { calls++; made += n; });
+    const safe = (secs) => { for (let i = 0; i < secs * 4; i++) { p.hp = p.hpMax; G.run(15, 1 / 60); } };
+    f.hp = f.hpMax * 0.55; f.aggro(false); safe(8); const men = own().filter((x) => x !== f);
+    out.called = [calls, made, men.length, men.every((x) => x.type === 'bandit' && x.ai === 'fight')].join();
+    safe(14); out.came = men.filter((x) => x.dist(p) < 8).length; safe(20); out.once = calls;
+    f.hp = 0; f.onDie(p, 0, 1); G.run(120, 1 / 60); out.left = G.S.w.drops.filter((d) => d.id === 'chief_horn').length;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Outlaw Chief: his jump-in stands in the arch some 14 m from him with nobody else left in the fort; under six tenths of his health he calls once, two outlaws are made who were not there, and both are on the player within fourteen seconds; and he leaves his horn',
+    chief.stands === '1,Outlaw Chief,370,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
 
   /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
      forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
@@ -1166,6 +1184,8 @@ try {
     n = 0; while (n++ < 600 && !D.owl.on) G.run(1, 1 / 30); out.owl = D.owl.on && n < 450;
     const T = D.T, hunters = T.hunters, reach = WILD.still; T.hunters = [...new Set(G.foes.map((f) => f.type))]; WILD.still = 1e5; sec(3); out.still = [G.still, D.glow.visible].join();
     T.hunters = hunters; WILD.still = reach; sec(9); out.after = [G.still, D.glow.visible].join();
+    /* the heron's own jump-in (Session 3513): level on the bank, the heron stood 10 to 14 m off, and still stood five seconds on */
+    G.jump('wood-life-heron'); sec(1); { const W2 = G.life.now.wilds, h0 = W2.herons[0], d0 = far(h0); sec(5); out.bank = [!p.steep, d0 >= 10 && d0 <= 14, h0.mode].join(); }
     G.jump('hares'); sec(1); out.vale = [G.life.now === G.life.of.vale, G.life.now.hares.length, G.life.now.birds.geometry.instanceCount, !!G.life.now.wilds, G.life.of.deepwood.hareMesh.visible].join();
     G.noDraw = was; out.errs = G.errs.length;
     return out;
@@ -1173,7 +1193,7 @@ try {
   t.check('the Deepwood’s wildlife: its jump-in stands level with a herd of four grazing 30 to 50 m ahead and a heron in the shallows; the heron lifts off and is away; walked at, the herd watches, bolts and is 40 m and more off ten seconds on, dry, and no enemy is made of any of it; pigeons go up; a squirrel goes up its tree and round it; every call it makes is a sound the game has; at dusk under the great trees the fireflies are out and the owl crosses inside fifteen seconds, and with a hunter near the wood is still and dark until it has gone; and the vale’s thirty hares and fifty-three birds are the vale’s again',
     life.there === 'true,true,true,true,4,calm,stand,true,true' && life.deer.every((d) => d >= 30 && d <= 50) && life.heron >= 25 && life.heron <= 45 && life.mine === 0 && life.lift === 'fly' && life.flew === 'true,true'
     && life.watch <= 34 && life.bolt <= 20 && life.ran >= 40 && life.dry && life.same && life.pigeons === 'up true' && life.squirrel === 'up,true,true' && life.sounds === '' && life.dusk === 'deep,true,true' && life.owl === true
-    && life.still === '1,false' && life.after === '0,true' && life.vale === 'true,30,53,false,false' && life.errs === 0, JSON.stringify(life));
+    && life.still === '1,false' && life.after === '0,true' && life.bank === 'true,true,stand' && life.vale === 'true,30,53,false,false' && life.errs === 0, JSON.stringify(life));
 
   /* the lesser gate (Session 3437; world/gate2.js, world/gate2ruin.js): the second dungeon, under the Greenmeadow in the
      Deepwood. Its jump-in stands on the path; the door in the rings is walked to and takes you in, onto floor; nine

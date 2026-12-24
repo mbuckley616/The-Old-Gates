@@ -27,6 +27,16 @@
 //                day read off the hour and a nod, as the townsfolk are (actors/folk.js): no name shown, no line.
 //                The two who stood on this shore looking up at the road (world/oldroad.js) are stood down: the
 //                goatherd is the one of them who mattered.
+//
+// Since Session 3524 (Michael, 24 Dec 2026: the lift should not cheapen the climb to the old road) the lift's side is a
+// job, and what is said of the lift above is where it ends, not where the rope alone takes it. The old line was cut at
+// the top: until a new one is tied there the basket hangs where it was left, on the davit at the head, and a frayed end
+// hangs at each end. Giving the rope to the lift lays it on the stage and Marren Hob, the goatherd, asks you to carry
+// it up, since you are going up anyway (her one conversation: `TALK.goatherd`, game/quests.js; drafts he has seen).
+// You go up as everyone does; at the top stage you tie the line on (`Tie the line on`, a few seconds of the hands);
+// the basket's first ride is you coming down in it, or you glide or climb down; back at the foot she pays (`PAY`) and
+// from then the basket rides its round, and the five lift a hand as you come up. The states and their named changes
+// are game/liftjob.js's. The boat's side is as it was: the lift then hangs cut for good and she never asks.
 // Crown crates stand about as doorsteps and benches: a crate with the Crown's mark, the crimson field and gilt pale of
 // the banners at the North Door (world/build.js). Where everything stands, every size and every hour are first guesses,
 // and the words on the three prompts are plain drafts.
@@ -39,13 +49,16 @@ import { WRECK, wreckAt } from './wreck.js';
 import { ROAD, PASTURE, roadAt, ROAD_YAW } from './oldroad.js';
 import { rng, dampAngle } from '../core/util.js';
 import { G, say } from '../game/ctx.js';
-import { give, take, count, flag, setFlag } from '../game/state.js';
+import { count, flag } from '../game/state.js';
+import { ROPE, FLAG, TAKEN, JOB, job, takeRope, rig, tie, landed } from '../game/liftjob.js';
 import { buildHuman } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';
 
 const Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
 export const REDMOUTH = { x: 290, z: 350, r: 62, name: 'Redmouth' };
-export const ROPE = 'redmouth_rope', FLAG = 'redmouth', TAKEN = 'redmouth:rope';
+export { ROPE, FLAG, TAKEN, JOB, takeRope, rig };   /* the rope's named changes are game/liftjob.js's (Session 3524) */
+/* game/play.js reads `REDMOUTH` as it loads, so its `startTalk` is fetched once everything has: never at this file's head */
+let startTalk = null; import('../game/play.js').then((m) => { startTalk = m.startTalk; });
 
 /* The lift. `foot`: where the basket stands on the stage; `stage`: the stage's middle and half sizes; `sheer`: how tall
    the sheer legs' head is over the stage; `haul`: how far the basket is hauled up off the stage before it rides;
@@ -59,6 +72,9 @@ export const LIFT = {
 /* The basket's round, in seconds of the hundred an hour of the clock takes: at the foot until `up`, hauled until
    `ride`, on the rope until `top`, at the head until `down`, on the rope until `low`, let down until `foot` */
 export const ROUND = { up: 16, ride: 20, top: 48, down: 66, low: 94, foot: 98 };
+/* The basket's first ride, with the new line paid out behind it from the top (Session 3524): `stand` seconds stood in it
+   before it leaves, `ride` on the way down, `low` let down onto the stage. `tie`: how long the tying takes */
+export const FIRST = { stand: 1.4, ride: 28, low: 4, tie: 2.4 };
 /* The big boat: where it lies on the shore (its middle, its bow up the beach) and its round when it sails. `len` is the
    length the others' shape is made at, and `k` what it is scaled by */
 export const BIG = {
@@ -130,6 +146,11 @@ const CROOK = [0.33, 0, -0.2];
 const GEST = {
   crook: (P) => { P.rw = 1; P.rh.set(CROOK[0], 1.2, CROOK[2]); P.rd.set(0, 1, 0); },
   mend: (P, t) => { const k = Math.sin(t * 3.1), k2 = Math.max(0, Math.sin(t * 3.1 + 0.9)); P.rw = 1; P.lw = 1; P.lh.set(-0.14, 0.98, -0.44); P.rh.set(0.12 + k2 * 0.12, 1.0 + k2 * 0.1, -0.42 + k * 0.03); P.rd.set(0.3, 0.1, -1); P.lean = 0.14; P.head = -0.3; },
+  /* a hand lifted to one who is known here (after the lift's job: Session 3524); and with the crook in the other */
+  hail: (P, t) => { P.lw = 1; P.lh.set(-0.36, 1.5 + 0.03 * Math.sin(t * 7), -0.14); },
+  crookHail: (P, t) => { GEST.crook(P); GEST.hail(P, t); },
+  /* the player's hands at the davit, making the line fast: both up before the face, one going round the other */
+  tie: (P, t) => { const a = t * 5.2; P.rw = 1; P.lw = 1; P.lh.set(-0.12, 1.42, -0.42); P.rh.set(0.1 + Math.cos(a) * 0.09, 1.44 + Math.sin(a) * 0.09, -0.42); P.rd.set(0, 0.2, -1); P.head = 0.12; },
   hips: (P) => { P.rw = 1; P.lw = 1; P.rh.set(0.21, 0.98, 0.02); P.lh.set(-0.21, 0.98, 0.02); P.rd.set(0, -0.3, -1); },
 };
 const FIELD = [...roadAt(131, 0)];   /* what the goatherd looks up at: her herd's pasture */
@@ -142,7 +163,7 @@ const AT = {
   doors: [292.6, 372.2, -0.6], shed: [293.6, 364.2, 2.6], nets: [299.2, 367.3, -Math.PI / 2], shore: [305.6, 372.6, -1.7],
 };
 export const FIVE = [
-  { id: 'goatherd', scale: 0.96, home: DOOR.hob, prop: 'crook', look: { skin: 0xa9785a, hair: 0x9a958a, hairStyle: 'bun', tunic: 0x5e5a40, dress: 0x5e5a40, sleeve: 0x7d7358, trousers: 0x3a342c, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x403c2a, mantle: 0xb9ae96, skirt: 'long', bulk: 1.0, shoulders: 0.96 },
+  { id: 'goatherd', talk: 'goatherd', name: 'Marren Hob', title: 'Goatherd', scale: 0.96, home: DOOR.hob, prop: 'crook', look: { skin: 0xa9785a, hair: 0x9a958a, hairStyle: 'bun', tunic: 0x5e5a40, dress: 0x5e5a40, sleeve: 0x7d7358, trousers: 0x3a342c, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x403c2a, mantle: 0xb9ae96, skirt: 'long', bulk: 1.0, shoulders: 0.96 },
     day: [[6.2, 'lift', 'crook'], [12.1, 'bench', 'crook'], [13.2, 'lift', 'crook'], [19.3, 'home']], up: true },
   { id: 'boatman', scale: 1.05, home: DOOR.keane, prop: 'souwester', look: { skin: 0xb07a56, hair: 0x2a221c, hairStyle: 'short', beard: 0x2a221c, tunic: 0x5f5630, sleeve: 0x5f5630, trousers: 0x3a3428, boots: 0x1e1a16, leather: 0x1e1a16, trim: 0x3e3a22, skirt: 'tunic', bulk: 1.26, shoulders: 1.16 },
     day: [[5.8, 'boat', 'arms'], [12.3, 'jetty', 'hips'], [13.5, 'boat', 'arms'], [19.0, 'home']], sea: [[18.3, 'jetty', 'hips'], [20, 'home']] },
@@ -159,7 +180,8 @@ const RUN = [[301.5, 351.3, 0], [338, 351.4, 0], [343.2, 349.2, 0], [345.2, 351,
 const PACE = 1.25, TROT = 3.3, _v = new THREE.Vector3();
 class Body {
   constructor(o, i, scene) {
-    this.o = o; this.x = o.home[0]; this.z = o.home[1]; this.y = 0; this.yaw = 0; this.seen = false;
+    this.o = o; this.x = o.home[0]; this.z = o.home[1]; this.y = 0; this.yaw = 0; this.seen = false; this.shown = false; this.hail = 0; this.near = false;
+    if (o.talk) this.npc = { pos: new THREE.Vector3(o.home[0], 0, o.home[1]), scale: o.scale, name: o.name, title: o.title, talkId: o.talk };   /* whom a talk is opened on (game/play.js) */
     this.rig = buildHuman(o.look); this.anim = new HumanAnim(this.rig, { scale: o.scale, r: rng('walk:redmouth:' + o.id) });
     if (o.prop === 'souwester') this.anim.b.head.add(souwester(0x6a5e30));
     if (o.prop === 'crook') { const c = crook(); c.position.set(...CROOK); this.rig.root.add(c); }
@@ -181,22 +203,25 @@ class Body {
     }
     return [b[0], b[1], b[2], true, leg[1] === 'home', leg[2] || null];
   }
-  update(dt, hour, p, sea) {
+  update(dt, hour, p, sea, warm) {
     const o = this.o, at = sea && o.sea && hour > 6.3 && hour < 18.3 ? null : this.place(hour, sea), wx = this.x, wz = this.z;
     if (at) { this.x = at[0]; this.z = at[1]; }
     const d = Math.hypot(p.pos.x - this.x, p.pos.z - this.z), on = !!at && !at[4] && d < 130;
-    this.rig.root.visible = on; if (!on) { this.seen = false; return; }
+    this.rig.root.visible = on; this.shown = on; if (!on) { this.seen = false; this.near = false; return; }
     const moved = Math.hypot(this.x - wx, this.z - wz), jumped = !this.seen || moved > 3; this.seen = true;
     this.y = Z.groundAt(this.x, this.z, H(this.x, this.z) + 1.6);
     let vx = 0, vz = 0; if (!at[3] && dt > 0 && !jumped) { const v = moved / dt; if (v > 0.05 && v < 6) { vx = (this.x - wx) / dt; vz = (this.z - wz) / dt; } }
-    const near = d < 5 && !p.dead, close = at[3] && d < 2.6 && !p.dead, face = Math.atan2(-(p.pos.x - this.x), -(p.pos.z - this.z));
+    if (this.npc) this.npc.pos.set(this.x, this.y, this.z);
+    /* known here, they turn to you from further off and lift a hand as you come up (`warm`) */
+    const near = d < 5 && !p.dead, close = at[3] && d < (warm ? 4.6 : this.npc && G.talking ? 5 : 2.6) && !p.dead, face = Math.atan2(-(p.pos.x - this.x), -(p.pos.z - this.z));
     /* stood on the jetty's head the boy looks up at the road, as she does from the lift: somebody may fall off it */
     const up = at[3] && (o.up || o.run), want = close ? face : at[2] === null ? Math.atan2(-(FIELD[0] - this.x), -(FIELD[1] - this.z)) : at[2];
     this.yaw = jumped || dt <= 0 ? want : dampAngle(this.yaw, want, at[3] ? 3 : 9, dt);
     if (!o.run && d < 0.8 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - this.x) * k; p.pos.z += (p.pos.z - this.z) * k; }
     const s = this.st, g = at[5] && GEST[at[5]] ? GEST[at[5]] : at[5];
     s.x = this.x; s.y = this.y; s.z = this.z; s.yaw = this.yaw; s.vx = vx; s.vz = vz;
-    s.gesture = o.prop === 'crook' ? GEST.crook : close ? null : g;
+    if (close && !this.near && warm) this.hail = G.t + 2.2; this.near = close; const hail = warm && close && G.t < this.hail;
+    s.gesture = o.prop === 'crook' ? (hail ? GEST.crookHail : GEST.crook) : close ? (hail ? GEST.hail : null) : g;
     s.look = near ? p.headPos(_v) : up ? _v.set(FIELD[0], ROAD.top, FIELD[1]) : null;
     this.anim.update(dt, s);
   }
@@ -369,29 +394,20 @@ function bigBuild(M, R, scene) {
 // ---- the rope in the wreck's hold: a great coil, on the hold's own slant
 function coilBuild(scene, out) {
   const hd = WRECK.hold, Y = WRECK.depth - hd.deep, at = [-0.82, Y, hd.z0 + 2.3];
-  const M = new Mesher(34867); M.at(0, 0, 0);
-  for (let k = 0; k < 5; k++) { const r = 0.5 - 0.035 * (k % 2), y = 0.045 + k * 0.085; M.ink(k % 2 ? 0xcdbb84 : NEW, SURF.plain, 0.08); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + k * 0.2, b = (i + 1) / 12 * 6.283 + k * 0.2; tube(M, [Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(b) * r, y, Math.sin(b) * r], 0.05, 0.05, 5, false); } }
-  M.ink(NEW, SURF.plain, 0.08); tube(M, [0.5, 0.39, 0], [0.62, 0.05, 0.3], 0.045, 0.045, 5); M.ink(0x3a2c20, SURF.plain, 0.05); tube(M, [0.6, 0.11, 0.25], [0.63, 0.02, 0.32], 0.05, 0.05, 5);   /* its end, whipped and tarred */
+  const M = new Mesher(34867); M.at(0, 0, 0); coilInto(M);
   const m = M.mesh('redmouth:rope'), o = wreckAt(at), e = (d) => { const q = wreckAt([at[0] + d[0], at[1] + d[1], at[2] + d[2]]); return new THREE.Vector3(q[0] - o[0], q[1] - o[1], q[2] - o[2]); };
   m.matrix.makeBasis(e([1, 0, 0]), e([0, 1, 0]), e([0, 0, 1])).setPosition(o[0], o[1], o[2]); m.frustumCulled = false; scene.add(m);
   const solid = switched(Z.circle(o[0], o[2], 0.5, o[1] - 0.3, o[1] + 0.45));
   out.spots.push({ id: 'redmouth:rope', x: o[0], z: o[2], y: o[1], r: 1.7, label: 'Take the coil of rope', when: () => !flag(TAKEN), act: takeRope });
   return { mesh: m, solid, at: o };
 }
-
-// ---- the named changes
-/* the rope is taken from the hold: once, in any world */
-export function takeRope() { if (flag(TAKEN)) return false; setFlag(TAKEN); give(ROPE); G.emit('save'); return true; }
-/* the rope is given: to the lift or to the boat, once, and not undone */
-export function rig(which) {
-  if (which !== 'lift' && which !== 'boat' || flag(FLAG) || !take(ROPE)) return false;
-  setFlag(FLAG, which); G.emit('save'); return true;
+/* the coil itself, about the mesher's own origin: five turns and its whipped end */
+function coilInto(M) {
+  for (let k = 0; k < 5; k++) { const r = 0.5 - 0.035 * (k % 2), y = 0.045 + k * 0.085; M.ink(k % 2 ? 0xcdbb84 : NEW, SURF.plain, 0.08); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + k * 0.2, b = (i + 1) / 12 * 6.283 + k * 0.2; tube(M, [Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(b) * r, y, Math.sin(b) * r], 0.05, 0.05, 5, false); } }
+  M.ink(NEW, SURF.plain, 0.08); tube(M, [0.5, 0.39, 0], [0.62, 0.05, 0.3], 0.045, 0.045, 5); M.ink(0x3a2c20, SURF.plain, 0.05); tube(M, [0.6, 0.11, 0.25], [0.63, 0.02, 0.32], 0.05, 0.05, 5);   /* its end, whipped and tarred */
 }
-const offer = (which) => (s, h) => {
-  if (flag(FLAG) || !count(ROPE)) return;
-  say('door', G.player.pos);
-  h.fadeTo(1, 0.7, () => { rig(which); h.after(0.9, () => { G.emit('note', which === 'lift' ? 'The lift is rigged. The basket rides to the old road.' : 'The boat is rigged. She will sail with the morning.'); h.fadeTo(0, 1.1); }); });
-};
+
+// ---- the named changes are game/liftjob.js's: `takeRope`, `rig`, `carry`, `tie`, `landed`, `paid`
 
 /* Redmouth, into the vale's group (world/build.js, after the hamlet, the wreck and the old road) */
 export function buildRedmouth(g, out) {
@@ -409,33 +425,91 @@ export function buildRedmouth(g, out) {
     M.at(0, 0, 0); Z.box(x, z, 0.12, 0.85, 0, y - 1, y + 0.9); }
   g.add(M.mesh('redmouth'));
 
-  /* what is there in one state and not the other */
+  /* What is drawn by where the rope went and how far the lift's job has come (game/liftjob.js). The old line was cut at
+     the top, so until a new one is tied on there the basket hangs where it was left, on the davit at the head, and a
+     frayed end hangs at each end of the ropeway. `new`: the new line is made fast at the top (the job at 'tied' or
+     after); `whole`: it reaches the foot as well ('down' or 'done'); `runs`: the basket rides its round ('done') */
   const BK = basketMesh(); g.add(BK.body);
-  const lying = [L.footAt[0] + 1.35, L.ys + LIFT.r * 0.94, L.footAt[2] - 1.9], lieSolid = switched(Z.circle(lying[0] - 0.37, lying[2] - 0.31, 0.84, L.ys, L.ys + 1.55));
   const FR = new Mesher(34868); FR.at(0, 0, 0).ink(HEMP, SURF.plain, 0.1);
   { const [x, y, z] = L.footRope; tube(FR, [x, y, z], [x + 0.05, y - 2.7, z + 0.03], 0.04, 0.034, 5, false); for (let k = 0; k < 6; k++) { const a = k * 1.1; tube(FR, [x + 0.05, y - 2.7, z + 0.03], [x + 0.05 + Math.cos(a) * 0.14, y - 3.15 - 0.06 * k, z + 0.03 + Math.sin(a) * 0.14], 0.016, 0.004, 3, false); } }
   const frayed = FR.mesh('redmouth:frayed'); g.add(frayed);
+  /* the cut at the top: what is left of the old line on the davit's arm, a short end hanging over the water, cut clean */
+  const CT = new Mesher(34871); CT.at(0, 0, 0).ink(HEMP, SURF.plain, 0.1);
+  { const [x, y, z] = L.topRope, f = L.footAt, dl = Math.hypot(f[0] - x, f[2] - z), ux = (f[0] - x) / dl, uz = (f[2] - z) / dl;
+    /* it leaves the arm toward the foot, as the line did, and hangs clear of the basket's side: two and a half metres of it */
+    const a = [x + ux * 0.7, y + 0.1, z + uz * 0.7], q = [x + ux * 1.3, y - 2.5, z + uz * 1.3];
+    for (let k = 0; k < 3; k++) tube(CT, [x - 0.1, y + 0.22 + k * 0.05, z - 0.1], [x + 0.1, y + 0.22 + k * 0.05, z + 0.1], 0.04, 0.04, 5, false);
+    tube(CT, [x, y + 0.2, z], a, 0.05, 0.05, 5, false); tube(CT, a, q, 0.05, 0.046, 5, false); CT.ink(0xd8c99a, SURF.plain, 0.03); tube(CT, q, [q[0], q[1] - 0.07, q[2]], 0.05, 0.044, 5, true); }
+  const cut = CT.mesh('redmouth:cut'); g.add(cut);
+  /* the new line made fast there: turns of it round the arm */
+  const KN = new Mesher(34872); KN.at(0, 0, 0).ink(NEW, SURF.plain, 0.06);
+  { const [x, y, z] = L.topRope; for (let k = 0; k < 5; k++) { const a = k * 1.3, d = 0.11; tube(KN, [x - Math.cos(a) * d, y + 0.2 + k * 0.035, z - Math.sin(a) * d], [x + Math.cos(a) * d, y + 0.2 + k * 0.035, z + Math.sin(a) * d], 0.04, 0.04, 5, true); } tube(KN, [x, y + 0.28, z], [x, y, z], 0.035, 0.035, 5, false); }
+  const knot = KN.mesh('redmouth:knot'); g.add(knot);
+  /* the coil where it was left for the lift, on the stage by the drum, until she is told yes */
+  const LD = new Mesher(34873); LD.at(LIFT.foot.x - 1.1, L.ys + 0.01, LIFT.foot.z - 2.1, 0.6); coilInto(LD); LD.at(0, 0, 0);
+  const laid = LD.mesh('redmouth:laid'); g.add(laid); const laidSolid = switched(Z.circle(LIFT.foot.x - 1.1, LIFT.foot.z - 2.1, 0.5, L.ys - 0.2, L.ys + 0.45));
   const NW = new Mesher(34869); { const F = LIFT.foot; NW.at(F.x - 2.05, L.ys + 0.72, F.z, Math.PI / 2).ink(NEW, SURF.plain, 0.06); for (let k = 0; k < 9; k++) NW.log(-0.12 + k * 0.1, 0, 0, 0.39 + (k % 2) * 0.012, 0.05, 10); NW.at(0, 0, 0); tube(NW, [F.x - 2.05, L.ys + 1.1, F.z + 0.3], L.footRope, 0.028, 0.028, 5, false); }
   const wound = NW.mesh('redmouth:wound'); g.add(wound);
-  const ropeA = strand(0.035, NEW, 'redmouth:rope-a'), ropeB = strand(0.035, NEW, 'redmouth:rope-b'), fall = strand(0.022, NEW, 'redmouth:fall'); g.add(ropeA, ropeB, fall);
+  const ropeA = strand(0.035, NEW, 'redmouth:rope-a'), ropeB = strand(0.035, NEW, 'redmouth:rope-b'), fall = strand(0.022, NEW, 'redmouth:fall'), fallOld = strand(0.024, HEMP, 'redmouth:fall-old'); g.add(ropeA, ropeB, fall, fallOld);
   const BM = new Mesher(34870); BM.at(0, 0, 0).ink(WOODD, SURF.wood, 0.06).box(0, 0, 0, 0.07, 0.12, 0.1, 0, 1); const block = BM.mesh('redmouth:block'); block.matrixAutoUpdate = true; block.frustumCulled = false; g.add(block);
   /* the basket's floor goes with it; and its sides are solid where it stands, at each end */
-  const floor = Z.floor(L.footAt[0], L.footAt[2], LIFT.r * 0.74, LIFT.r * 0.74, 0, L.footAt[1]), floorOn = switched(floor);
+  const floor = Z.floor(L.topAt[0], L.topAt[2], LIFT.r * 0.74, LIFT.r * 0.74, 0, L.topAt[1]);
   const sides = {}; for (const [key, q] of [['foot', L.footAt], ['top', L.topAt]]) { const list = []; for (let a = GAP + 0.95; a < GAP + 6.283 - 0.9; a += 0.44) list.push(switched(Z.circle(q[0] + Math.cos(a) * LIFT.r * 0.98, q[2] + Math.sin(a) * LIFT.r * 0.98, 0.17, q[1], q[1] + LIFT.rim))); sides[key] = (yes) => { for (const f of list) f(yes); }; }
-  out.spots.push({ id: 'redmouth:lift', x: LIFT.foot.x - 0.2, z: LIFT.foot.z - 1.4, y: L.ys, r: 2.6, label: 'Rig the lift with the rope', when: () => !flag(FLAG) && count(ROPE) > 0, act: offer('lift') });
-  { const a = _a.set(1.9, 0, -1.2).applyMatrix4(big.hull.matrix); out.spots.push({ id: 'redmouth:boat', x: a.x, z: a.z, r: 3.2, label: 'Rig the boat with the rope', when: () => !flag(FLAG) && count(ROPE) > 0, act: offer('boat') }); }
 
-  const five = FIVE.map((o, i) => new Body(o, i, g));
+  const five = FIVE.map((o, i) => new Body(o, i, g)), her = five.find((b) => b.npc);
   /* the two who stood on this shore (world/oldroad.js) are stood down: the goatherd is here now */
   if (out.oldroad && out.oldroad.watchers) { for (const w of out.oldroad.watchers.list) g.remove(w.rig.root), w.rig.root.visible = false; out.oldroad.watchers.list.length = 0; }
 
-  let state, bk = [...L.footAt, 'foot', 0, LIFT.sling + LIFT.haul], was = 'foot', riding = false, stepped = false;
-  const apply = (st) => {
-    state = st; const lift = st === 'lift', sails = st === 'boat', list = out.boats ? out.boats.list : null;
-    frayed.visible = !lift; wound.visible = ropeA.visible = ropeB.visible = fall.visible = block.visible = BK.sling.visible = lift;
-    lieSolid(!lift); floorOn(lift); sides.foot(false); sides.top(false); was = null;
-    if (!lift) { BK.body.position.set(...lying); BK.body.rotation.set(0, -0.7, Math.PI / 2 - 0.3); }
-    else BK.body.rotation.set(0, 0, 0);
+  // ---- what is offered. The words on the prompts and the notes are plain drafts
+  let tying = false;
+  /* she asks, if she is by: the rope has just been given to the lift */
+  const ask = () => { if (job() !== 'given') return; const p = G.player; if (startTalk && her.shown && !p.dead && p.mode === 'move' && Math.hypot(her.x - p.pos.x, her.z - p.pos.z) < 16) startTalk(her.npc.talkId, her.npc); else G.emit('note', 'The rope lies at the lift’s foot. The goatherd will want a word.'); };
+  const offer = (which) => (s, h) => {
+    if (flag(FLAG) || !count(ROPE)) return;
+    say('door', G.player.pos);
+    h.fadeTo(1, 0.7, () => { rig(which); h.after(0.9, () => { if (which === 'boat') G.emit('note', 'The boat is rigged. She will sail with the morning.'); h.fadeTo(0, 1.1, which === 'lift' ? ask : null); }); });
+  };
+  out.spots.push({ id: 'redmouth:lift', x: LIFT.foot.x - 0.2, z: LIFT.foot.z - 1.4, y: L.ys, r: 2.6, label: 'Rig the lift with the rope', when: () => !flag(FLAG) && count(ROPE) > 0, act: offer('lift') });
+  { const a = _a.set(1.9, 0, -1.2).applyMatrix4(big.hull.matrix); out.spots.push({ id: 'redmouth:boat', x: a.x, z: a.z, r: 3.2, label: 'Rig the boat with the rope', when: () => !flag(FLAG) && count(ROPE) > 0, act: offer('boat') }); }
+  /* her one conversation: the ask while the rope lies at the foot, and the pay once the line is tied. Carrying it, and
+     after, she only nods: she never asks twice */
+  const talkSpot = { id: 'redmouth:goatherd', x: her.x, z: her.z, r: 3.2, label: 'Talk to ' + her.o.name, when() { this.x = her.x; this.z = her.z; /* play.js keeps a copy of a spot: it is moved to where she stands as it is asked */ const j = job(); return her.shown && !tying && !!startTalk && (j === 'given' || j === 'tied' || j === 'down'); }, act: () => startTalk(her.npc.talkId, her.npc) };
+  out.spots.push(talkSpot);
+  /* the tying, at the davit's post on the top stage: a few seconds of the hands, and the line is fast */
+  { const T = LIFT.top, [x, z] = roadAt(T.s1 - 0.5, T.v1 - 0.9), [bx, bz] = roadAt(T.bs, T.bv), at = new THREE.Vector3(bx, ROAD.top + T.up + 2.4, bz);
+    out.spots.push({ id: 'redmouth:tie', x, z, y: ROAD.top + T.up, r: 2.0, label: 'Tie the line on', when: () => !tying && job() === 'carried' && count(ROPE) > 0,
+      act: (s, h) => {
+        const p = G.player; if (tying || job() !== 'carried') return;
+        tying = true; p.mode = 'talk'; p.act = null; p.block = false; p.target = null; p.faceTo = at; p.pose = GEST.tie; say('door', p.pos);
+        h.after(FIRST.tie, () => { tying = false; p.pose = null; if (p.mode === 'talk' && !G.talking) p.mode = 'move'; p.faceTo = null; if (tie()) G.emit('note', 'The line is made fast. The basket will take you down.'); });
+      } }); }
+
+  const TOP = () => [L.topAt[0], L.topAt[1], L.topAt[2], 'top', 1, LIFT.sling], FOOT = () => [L.footAt[0], L.footAt[1], L.footAt[2], 'foot', 0, LIFT.sling + LIFT.haul];
+  /* the first ride, `e` seconds in: down the rope from the head and let down onto the stage */
+  const firstAt = (e) => {
+    const f = L.footAt, t = L.topAt;
+    if (e >= FIRST.ride + FIRST.low) return FOOT();
+    if (e >= FIRST.ride) { const k = (e - FIRST.ride) / FIRST.low, s = k * k * (3 - 2 * k); return [f[0], f[1] + LIFT.haul * (1 - s), f[2], null, 0, LIFT.sling + LIFT.haul * s]; }
+    const k = 1 - smooth(Math.max(0, e) / FIRST.ride);
+    return [f[0] + (t[0] - f[0]) * k, f[1] + LIFT.haul + (t[1] - f[1] - LIFT.haul) * k - 4 * LIFT.sag * k * (1 - k), f[2] + (t[2] - f[2]) * k, null, k, LIFT.sling];
+  };
+  let state, jb, bk = TOP(), was = null, riding = false, stepped = false;
+  let ride0 = null, stood = null;   /* the first ride: when it left, and since when you have stood in the basket, on the game's clock */
+  let hold = null;                  /* paid before your eyes, the basket waits where it stands until its round comes by there */
+  /* where the basket is */
+  const where = (hour) => {
+    if (jb === 'done') { const r = basketAt(hour, L); if (!hold) return r; if (r[3] === hold) { hold = null; return r; } return hold === 'foot' ? FOOT() : TOP(); }
+    if (jb === 'down') return FOOT();
+    if (jb === 'tied' && ride0 !== null) return firstAt(G.t - ride0);
+    return TOP();
+  };
+  const apply = (st, j) => {
+    hold = j === 'done' && state === 'lift' && (jb === 'down' || jb === 'tied') ? (jb === 'down' ? 'foot' : 'top') : null;
+    state = st; jb = j; ride0 = null; stood = null;
+    const sails = st === 'boat', list = out.boats ? out.boats.list : null, isNew = j === 'tied' || j === 'down' || j === 'done', whole = j === 'down' || j === 'done';
+    frayed.visible = !whole; wound.visible = ropeA.visible = whole; cut.visible = fallOld.visible = !isNew; knot.visible = ropeB.visible = fall.visible = isNew;
+    laid.visible = j === 'given'; laidSolid(j === 'given');
+    sides.foot(false); sides.top(false); was = null; BK.body.rotation.set(0, 0, 0);
     big.hull.visible = !sails; big.solid(!sails); big.row.hull.visible = sails;
     if (list) { const i = list.indexOf(big.row); if (sails && i < 0) list.push(big.row); else if (!sails && i >= 0) list.splice(i, 1); }
   };
@@ -444,8 +518,14 @@ export function buildRedmouth(g, out) {
   const rider = {
     update() {
       stepped = true;
-      if (G.zone !== 'vale' || state !== 'lift') { riding = false; return; }
-      const p = G.player; bk = basketAt(G.sky.hour, L);
+      if (G.zone !== 'vale' || state === undefined) { riding = false; return; }
+      const p = G.player;
+      /* the line is tied and the basket has not been down: one who stands in it a moment is taken down */
+      if (jb === 'tied' && ride0 === null) {
+        const q = L.topAt, inb = !p.dead && p.mode === 'move' && p.grounded && Math.hypot(p.pos.x - q[0], p.pos.z - q[2]) < LIFT.r * 0.8 && Math.abs(p.pos.y - q[1]) < 0.5;
+        if (!inb) stood = null; else if (stood === null) stood = G.t; else if (G.t - stood >= FIRST.stand) ride0 = G.t;
+      }
+      bk = where(G.sky.hour);
       floor.x = bk[0]; floor.z = bk[2]; floor.y = bk[1];
       if (bk[3] !== was) {
         if (was) sides[was](false); if (bk[3]) sides[bk[3]](true);
@@ -456,23 +536,24 @@ export function buildRedmouth(g, out) {
         was = bk[3];
       }
       if (riding) { if (p.dead || p.mode !== 'talk') riding = false; else { p.pos.set(bk[0], bk[1], bk[2]); p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0; } }
+      /* the first ride has come down: the line reaches both ends now */
+      if (jb === 'tied' && ride0 !== null && bk[3] === 'foot') landed();
     },
   };
   return {
-    lift: L, big, coil, five, rider, basket: BK.body,
-    get riding() { return riding; }, get state() { return state; }, basketNow: () => bk,
+    lift: L, big, coil, five, her, rider, basket: BK.body,
+    get riding() { return riding; }, get state() { return state; }, get job() { return jb; }, basketNow: () => bk,
     update(dt, hour, t, p, run) {
-      const st = flag(FLAG) || null; if (st !== state) apply(st);
+      const st = flag(FLAG) || null, j = job(); if (st !== state || j !== jb) apply(st, j);
       const got = !!flag(TAKEN); if (coil.mesh.visible === got) { coil.mesh.visible = !got; coil.solid(!got); }
       if (G.actors[0] !== rider) { const i = G.actors.indexOf(rider); if (i >= 0) G.actors.splice(i, 1); G.actors.unshift(rider); }
-      if (state === 'lift') {
-        if (!run || !stepped) { bk = basketAt(hour, L); floor.x = bk[0]; floor.z = bk[2]; floor.y = bk[1]; }
-        const top = [bk[0], bk[1] + bk[5], bk[2]];
-        BK.body.position.set(bk[0], bk[1], bk[2]); BK.body.rotation.z = bk[3] ? 0 : 0.03 * Math.sin(t * 1.3); BK.body.rotation.x = bk[3] ? 0 : 0.025 * Math.sin(t * 0.9 + 1);
-        block.position.set(top[0], top[1], top[2]); span(fall, [bk[0], bk[1] + 2.3, bk[2]], top); span(ropeA, L.footRope, top); span(ropeB, top, L.topRope);
-      }
+      if (!run || !stepped) { bk = where(hour); floor.x = bk[0]; floor.z = bk[2]; floor.y = bk[1]; }
+      const top = [bk[0], bk[1] + bk[5], bk[2]], ring = [bk[0], bk[1] + 2.3, bk[2]], isNew = jb === 'tied' || jb === 'down' || jb === 'done';
+      BK.body.position.set(bk[0], bk[1], bk[2]); BK.body.rotation.z = bk[3] ? 0 : 0.03 * Math.sin(t * 1.3); BK.body.rotation.x = bk[3] ? 0 : 0.025 * Math.sin(t * 0.9 + 1);
+      block.position.set(top[0], top[1], top[2]); span(isNew ? fall : fallOld, ring, top);
+      if (isNew) span(ropeB, top, L.topRope); if (ropeA.visible) span(ropeA, L.footRope, top);
       stepped = false;
-      const sea = state === 'boat'; for (const b of five) b.update(dt, hour, p, sea);
+      const sea = state === 'boat', warm = jb === 'done'; for (const b of five) b.update(dt, hour, p, sea, warm);
     },
   };
 }
