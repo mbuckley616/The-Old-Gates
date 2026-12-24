@@ -32,6 +32,7 @@ import { G, say } from '../game/ctx.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { HALL } from './layout.js';
+import { carve } from './gatecarving.js';
 import { flag, setFlag, count, take } from '../game/state.js';
 import { buildGateWind, sway } from './gatewind.js';   /* the wind: its columns' rings, its dust, and how far a cloth leans in a gust (Session 3490) */
 
@@ -272,7 +273,7 @@ function draw(M, out) {
 
 /* What stands in the hall. Everything here that a body can touch is made solid as it is drawn */
 function dress(M, out, Q) {
-  const Z = Zones.gate;
+  const Z = Zones.gate, NEWELS = [], PIERS = [];   /* (what the carving is cut on, marked as it is drawn: world/gatecarving.js) */
   const fire = (x, y, z, r = 1.2) => {
     M.ink(DARK, SURF.slab, 0.1).drum(x, y, z, 0.3, 0.2, 1.15, 6, false).drum(x, y + 1.15, z, 0.36, 0.6, 0.36, 8, false);
     M.ink(0xff8a30, SURF.ember, 0).drum(x, y + 1.5, z, 0.54, 0.54, 0.02, 8, true);
@@ -289,7 +290,7 @@ function dress(M, out, Q) {
       const hx = alongX ? h : 0.2, hz = alongX ? 0.2 : h, dy = Math.abs(y1 - y0) / n;
       if (draw) M.ink(STONE, SURF.slab, 0.1).box(x, y + 0.45 - dy / 2, z, hx, 0.5 + dy / 2, hz, 0, 0.8);
       Z.box(x, z, hx, hz, 0, y - dy - 1.5, y + 1.0);
-      if (draw && y1 !== y0 && i % 6 === 3) { M.ink(STONE, SURF.slab, 0.06).box(x, y + 0.9, z, 0.36, 1.0, 0.36, 0, 0.85); M.ink(0xb8bcc8, SURF.slab, 0.04).box(x, y + 2.0, z, 0.5, 0.12, 0.5, 0, 1); lamp(x, y + 2.1, z); }   /* a newel every six or seven metres of a flight, a lamp on it */
+      if (draw && y1 !== y0 && i % 6 === 3) { M.ink(STONE, SURF.slab, 0.06).box(x, y + 0.9, z, 0.36, 1.0, 0.36, 0, 0.85); M.ink(0xb8bcc8, SURF.slab, 0.04).box(x, y + 2.0, z, 0.5, 0.12, 0.5, 0, 1); lamp(x, y + 2.1, z); NEWELS.push([x, y, z]); }   /* a newel every six or seven metres of a flight, a lamp on it */
       if (draw && y1 === y0 && len >= 5) { M.ink(STONE, SURF.slab, 0.06).box(x, y + 0.75, z, 0.3, 0.75, 0.3, 0, 0.85); if (i % 3 === 1) lamp(x, y + 1.5, z); }   /* a post to each length of a level wall, a lamp on every third */
     }
   };
@@ -298,6 +299,7 @@ function dress(M, out, Q) {
      spreads to carry the deck along `ax` */
   const deck = (x0, x1, z0, z1, y, high = false) => { M.ink(STONE, SURF.slab, 0.08).box((x0 + x1) / 2, y - 0.7, (z0 + z1) / 2, (x1 - x0) / 2, 0.7, (z1 - z0) / 2, 0, 0.75); return Z.floor((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y, high); };
   const pier = (x, z, hx, hz, y1, ax) => {
+    PIERS.push([x, z, hx, hz, y1]);
     M.ink(DARK, SURF.stone, 0.1).box(x, (FL + y1) / 2, z, hx, (y1 - FL) / 2, hz, 0, 0.3); Z.box(x, z, hx, hz, 0, FL - 1, y1);
     if (y1 - FL > 20) {
       const yb = FL + (y1 - FL) * 0.62;
@@ -436,6 +438,17 @@ function dress(M, out, Q) {
     M.ink(0x6f7780, SURF.slab, 0.08).drum(cx, V1, cz, 3.2, 3.0, 0.5, 12, true, 0.8); Z.floor(cx, cz, 2.6, 2.6, 0, V1 + 0.5);
     M.ink(AMBER, SURF.script, 0).drum(cx, V1 + 0.5, cz, 2.2, 2.2, 0.02, 12, true);
     for (const y of [V1 + 9, V1 + 24, V1 + 39]) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 8.94; M.ink(AMBER, SURF.script, 0).box(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, 0.9, 0.25, 0.04, Math.PI / 2 - a, 1); } }
+  // ---- the carving (Session 3500): tracery, the writing in bands, capitals, corbels, reliefs, paving, wear
+  carve(M, { FL, TOP, CX, ZS, ZN, V1, Z, piers: PIERS, newels: NEWELS, shafts: [[-10, -95, 7], [-26, -133, 6]],
+    arches: [[25, 38], [10.5, 22], [-4.1, 7.5], [-20, -7.1]], archZ: [-107, -99], parapets: [[-20, 2, -107], [5, 38, -107], [-20, -9, -99], [-6, 38, -99]],
+    rims: [['z', -70, -1, -16, -6.2, 0], ['z', -70, -1, 6.2, 16, 0], ['x', 16, 1, -70, -56, 0], ['z', -172, 1, -16, 16, 0], ['x', -16, -1, -188, -172, 0], ['x', 16, 1, -196, -172, 0],
+      ['z', -146, 1, -52, -27.2, V3], ['x', -22, 1, -160, -146, V3], ['z', -160, -1, -44, -22, V3], ['z', -116, -1, -44, -20, V1], ['z', -92, 1, -44, -20, V1], ['x', -44, -1, -116, -92, V1], ['x', -20, 1, -116, -107, V1], ['x', -20, 1, -99, -92, V1]],
+    flanks: [['z', -64, -1, -16, -44, 0, -16], ['x', -44, 1, -68, -92, -16, -30], ['x', -44, 1, -92, -98, -30, -30], ['x', -44, 1, -98, -124, -30, FL], ['z', -188, 1, 22, 44, FL, -31], ['x', 44, -1, -186, -154, -31, -10],
+      ['x', 44, -1, -154, -148, -10, -10], ['x', 44, -1, -148, -116, -10, V1], ['x', 44, -1, -116, -110, V1, V1], ['x', -44, 1, -160, -188, V3, 12], ['z', -188, 1, -40, -16, 12, 0]],
+    floorWay: [[-48, -127], [-44, -138], [-19, -143], [-17, -164], [20.5, -169.5], [20.5, -192], [22, -192]], ledgeWay: [[0, -58], [-6, -60.5], [-15.5, -60.5]],
+    cracks: [[10, -110, 0.5, 8], [-6, -100, 2.0, 7], [28, -150, 1.0, 8], [-30, -150, -0.6, 6], [36, -80, 2.6, 8], [-8, -120, 4.0, 7], [2, -140, 1.2, 9], [40, -170, 3.3, 6]],
+    wallCracks: [['x', -(CX - 0.03), 1, -84, 34, 9], ['x', CX - 0.03, -1, -122, 34, 10], ['x', -(CX - 0.03), 1, -160, 34, 7], ['z', ZS - 0.03, -1, -30, 60, 10]],
+    heaps: [[2, -99, 7], [-34, -169, 6]] });
 }
 
 // ---- what opens, and what moves in the air
