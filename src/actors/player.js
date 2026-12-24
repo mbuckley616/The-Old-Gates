@@ -10,7 +10,7 @@ import { Cape } from './cape.js';
 import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
-import { liftAt } from '../game/lifts.js';
+import { liftAt, liftHold } from '../game/lifts.js';
 import { TALL } from '../world/layout.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
 import { tick as takenTick, landed as takenLanded, limpOf, riseOf, pull as takenPull, take as takenTake, fling as takenFling } from './taken.js';
@@ -507,7 +507,7 @@ export class Player extends Actor {
        8 Dec). Letting go to drop and holding again to be caught is how a careful one comes down with magicka in hand. */
     this.sprinting = sprint; this.sink = this.gliding ? GLIDE.sink : 0;
     /* rising air carries a glider up, and nobody else (his answer of 8 Dec: lift comes from the world; game/lifts.js) */
-    this.lift = this.gliding ? liftAt(G.zone, this.pos.x, this.pos.y, this.pos.z) : 0;
+    this.lift = this.gliding ? liftAt(G.zone, this.pos.x, this.pos.y, this.pos.z) : 0; if (this.lift > 0) liftHold(G.zone, this.pos, this.vel, dt); /* a hall's column holds what it lifts (Session 3490) */
     /* what a bow in the hand is doing: `drawing` while an arrow is on the string (a shield comes up against it), `aiming`
        while a full draw is held (the camera comes in over the shoulder), and how far up or down the shot is pointed */
     const shot = this.mode === 'attack' && this.act && this.act.def.shot && !this.act.fired ? this.act : null, at = shot && shot.aim && !shot.aim.dead ? shot.aim : null;
