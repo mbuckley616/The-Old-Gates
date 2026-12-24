@@ -23,7 +23,7 @@ import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { rng, smooth, gauss } from '../core/util.js';
 import { U, HEAD, FOG } from '../render/shared.js';
-import { pad, way, shape, bound, boundMade, plan, raise, underfoot, gap, face, keepStreet } from './hearthwick-ground.js';   /* the town's footing (Session 3509) */
+import { pad, way, shape, bound, boundMade, plan, raise, underfoot, gap, face, keepStreet, block } from './hearthwick-ground.js';   /* the town's footing (Session 3509) */
 
 export const WICK = { x: 300, z: 380, name: 'Hearthwick' };
 mapMark('deepwood', WICK.name, 340, 385, 'town', { side: 's', at: 'in Hearthwick', near: 110 });   /* on the Deepwood's map, at the street by the inn; WICK is the ford (world/mapmarks.js; Session 3492) */
@@ -269,7 +269,7 @@ const MILLPAD = pad({ id: 'millyard', x: 305.4, z: 424, hx: 3.6, hz: 8.5, y: 39.
 pad({ id: 'cross', x: CROSS.x, z: CROSS.z, hx: 4, hz: 4, core: [2, 2], bare: true });
 const QUAY = { y: 34.36, e: pad({ id: 'quay-e', x: 305.35, z: 371.25, hx: 3.15, hz: 4.75, y: 34.36, ease: 2, cap: 2.2, bank: 9 }), w: pad({ id: 'quay-w', x: 292.25, z: 369.5, hx: 3.25, hz: 3, y: 34.36, ease: 2, cap: 2.2, bank: 9 }) };
 /* the road through the dell: where it fell seven metres in ten it now falls nine in twenty-eight, cut into each bank */
-const DELL = way({ id: 'dell', flat: 5.5, ease: 2, wall: 4.0, cap: 2.4, bank: 8, pts: null, make(raw) {
+const DELL = way({ id: 'dell', flat: 5.5, ease: 2, wall: 4.6, cap: 2.4, bank: 8, pts: null, make(raw) {
   const pts = ROAD.filter((q) => q.x > 258 && q.x < 342 && q.z > 300); let f = 0; for (let i = 1; i < pts.length; i++) if (raw(pts[i].x, pts[i].z) < raw(pts[f].x, pts[f].z)) f = i;
   const sF = pts[f].d, yF = raw(pts[f].x, pts[f].z), east = pts[0].d < sF, at = (d) => { let b = pts[0]; for (const q of pts) if (Math.abs(q.d - d) < Math.abs(b.d - d)) b = q; return b; };
   const RUN_E = 29, RUN_W = 27, LEVEL = 3, qe = at(sF + (east ? -1 : 1) * (LEVEL + RUN_E)), qw = at(sF + (east ? 1 : -1) * (LEVEL + RUN_W)), yE = raw(qe.x, qe.z), yW = raw(qw.x, qw.z);
@@ -807,7 +807,12 @@ const WALLS = { 'quay-e': { inset: 0.6, noRail: true }, 'quay-w': { inset: 0.6, 
 function build(g, zone, water) {
   const M = new Mesher(34800), out = { smokes: [], fires: [], lamps: [], plumes: [], spots: [], chests: [] };
   STALLS.length = 0; BEDS.length = 0;
-  raise(M, zone, plan(LANDRAW, WALLS));   /* the stone that holds the town's ground (Session 3509) */
+  raise(M, zone, plan(LANDRAW, WALLS));
+  /* each quay is one level deck: a kerb course along the water, open at the footbridge, and a threshold course where it meets the road */
+  { const y = QUAY.e.y, K = (x0, x1, z0, z1, top, o) => block(M, zone, [x0, z0], [x1, z0], [x0, z1], [x1, z1], y - 1.6, y - 1.6, top, top, o);
+    for (const [x0, x1, zs] of [[QUAY.e.x - QUAY.e.hx - 0.1, QUAY.e.x - QUAY.e.hx + 0.3, [[QUAY.e.z - QUAY.e.hz, 369.9], [372.1, QUAY.e.z + QUAY.e.hz]]], [QUAY.w.x + QUAY.w.hx - 0.3, QUAY.w.x + QUAY.w.hx + 0.1, [[QUAY.w.z - QUAY.w.hz, 369.9], [372.1, QUAY.w.z + QUAY.w.hz]]]]) for (const [z0, z1] of zs) if (z1 - z0 > 0.3) K(x0, x1, z0, z1, y + 0.26);
+    K(QUAY.e.x - QUAY.e.hx, QUAY.e.x + QUAY.e.hx, QUAY.e.z + QUAY.e.hz - 0.25, QUAY.e.z + QUAY.e.hz + 0.3, y + 0.04, { cope: false });
+    K(QUAY.w.x - QUAY.w.hx, QUAY.w.x + QUAY.w.hx, QUAY.w.z + QUAY.w.hz - 0.25, QUAY.w.z + QUAY.w.hz + 0.3, y + 0.04, { cope: false }); }   /* the stone that holds the town's ground (Session 3509) */
   inn(M, zone, out); stable(M, zone, out); yard(M, zone, out);
   mill(M, g, zone, out, water); smithy(M, zone, out); trader(M, zone, out);
   for (const h of COTTAGES) { const B = house(M, zone, h, out); garden(M, zone, h, B); const q = B.P(B.dx, -h.d - 1.5); (AT.homes || (AT.homes = {}))[h.id] = { out: q, at: B.P(B.dx, -h.d - 0.5), yaw: h.yaw };

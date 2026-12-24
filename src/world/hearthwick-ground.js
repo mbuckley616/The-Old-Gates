@@ -146,7 +146,9 @@ function planWay(hf, w, o = {}) {
           const top = course(Math.max(ga, gb));
           made.push(['b', A0, A1, B0, B1, ya - 0.7, yb - 0.7, top, top]);
         } else if (up < -0.45) {
-          made.push(['b', A0, A1, B0, B1, ga - 1.0, gb - 1.0, ya + 0.03, yb + 0.03, { cope: false }]);
+          /* the way stands over the hill: a wall at its edge in level runs, each as high as the way's upper end there */
+          const top = Math.max(ya, yb) + 0.05, C0 = off(ax, az, anx, anz, w.flat), D0 = off(bx, bz, bnx, bnz, w.flat);
+          made.push(['b', C0, A1, D0, B1, ga - 1.0, gb - 1.0, top, top]);
         }
       }
     }
