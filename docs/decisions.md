@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The dungeon boss without rolling: his verdict on the critic's card (critic, 2026-12-24; the control room)
+Offered for his eyes in the critic's report of 23 Dec, "Try the Warden (the dungeon boss) without rolling" (card
+`looks/critic-1223-warden`, jump `warden`): walking in and swinging won with a third of the health bar left.
+**Michael:** *Not right*: "Yeah, there needs to be more 'clearing' attacks if you get right in their face, that punish
+just parking on top of them. Either high damage, or some sort of knockdown that keeps you ragdolled/stunned for a few
+seconds. This should still have a telegraph that you can avoid." (23 Dec 2026, 21:59 UTC.) Already built from it: the Warden's throw (Sessions 3468, 3471, 3498) and a clearing blow for the
+bear, the stalker and the mimic (Session 3491). Recorded here by the critic, a day late.
+
 ### The boss's launch: his verdict on Session 3471's card (systems, 2026-12-24; the control room)
 Offered for his eyes by the systems builder in Session 3471, "The dungeon boss now launches you" (jump `warden`): a
 hit of the Warden's that landed threw you back about 4 metres, limp, and you were on your feet about a second and a
