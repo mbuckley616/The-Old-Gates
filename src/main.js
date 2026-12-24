@@ -11,7 +11,7 @@ import { Post } from './render/post.js';
 import { Weather } from './render/weather.js';
 import { Gloom } from './render/gloom.js';
 import { CaveDark } from './world/cavedark.js';   /* the eyes of what stands in a dark cave (Session 3488) */
-import { Life } from './render/life.js';
+import { Lives } from './render/life.js';
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
 import { Zones, isOpen } from './world/collide.js';
@@ -87,7 +87,7 @@ async function boot() {
   G.crypt = buildCrypt(scene);
   G.post = new Post(renderer);
   G.weather = new Weather(scene); G.weather.post = G.post;
-  G.life = new Life(scene);
+  G.life = new Lives(scene);   /* every region's, by its own table (Session 3493) */
   G.fx = new FX(scene, ui);
   for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale';
   G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps;
@@ -104,8 +104,8 @@ async function boot() {
   Play.init();
   /* New Game is the glass (his A, 16 Dec 2026): a name, a thing taken up and a want, then the crypt */
   G.on('glass', () => Opening.start());
-  /* another region has been loaded (world/regions.js): what the hares have cropped is the vale's, and is written into its land again */
-  G.on('region', (id) => { if (id === 'vale') G.life.graze(); });
+  /* another region has been loaded (world/regions.js): its life is made if it has none yet, and what its hares have cropped is written into its land again */
+  G.on('region', (id) => G.life.use(id));
   // what is underfoot, for the sound of a step
   G.surfaceAt = (x, z) => {
     if (!isOpen(G.zone)) return 'step_stone';
@@ -195,7 +195,7 @@ async function boot() {
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, G.zone === 'vale' && !!roomAt(camera.position.x, camera.position.z));
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
     if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
-    G.life.update(dt, camera, G.started ? p : null, G.zone === 'vale' && !G.opening, G.sky.night || 0, G.fx);
+    G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
     if (G.zone === 'vale') G.builtOf.vale.redmouth.update(run ? dt : 0, G.sky.hour, G.t, p, run);   /* Redmouth: its lift's basket, its people and which of its two states it is in (world/redmouth.js) */
     if (run) Duels.update(dt, spawnFoes);   /* the Duelists, when the day turns (actors/duelist.js; Session 3423) */
