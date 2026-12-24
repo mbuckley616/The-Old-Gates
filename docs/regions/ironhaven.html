@@ -1,0 +1,399 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="../../ui.css">
+<style>
+html,body{margin:0;background:#e0c994}
+svg,canvas{display:block}
+text{font-family:'IM Fell English',serif;fill:#2e1c0c}
+.sc{font-family:'IM Fell English SC',serif}
+.it{font-style:italic}
+</style>
+<body>
+<svg id="m" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="../../vendor/three.r170.min.js"></script>
+<script>
+/* Ironhaven on paper, drawn (Session 3527; backlog 5.1). One page draws five pictures from one set of numbers, so they
+   agree: ?p=map (the region), ?p=plan (the city), ?p=foot (its footprint over Ashenmoor's and Hearthwick's),
+   ?p=sky and ?p=square (a grey block model: boxes, no game code). Open it through `node tools/serve.mjs`.
+   Region coordinates in metres: 2048 m square about the origin, north is -z, as the vale's. Every number is a first guess. */
+const Q = new URLSearchParams(location.search).get('p') || 'map';
+let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+const dSeg = (x, z, pts, closed) => { let b = 1e9; const n = pts.length - (closed ? 0 : 1); for (let i = 0; i < n; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); b = Math.min(b, Math.hypot(x - ax - t * dx, z - az - t * dz)); } return b; };
+const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/* ---------------- the numbers ---------------- */
+/* the region */
+const ROAD = [[-300, 1024], [-292, 860], [-262, 700], [-236, 560], [-196, 440], [-120, 362], [-40, 322], [0, 300]];   // from La Porte Grise to the causeway's foot
+const BROW = [-236, 548];                                                                                              // where the road tops the ridge and the city is seen whole
+const CAUSEWAY = [[0, 300], [0, -80]];
+const OLDROAD = [[-236, 548], [-330, 470], [-520, 370], [-650, 170], [-580, -60], [-400, -240], [-240, -300]];         // round the lake's west end to the West Gate, for carts and herds
+const ROYALE = [[248, -300], [380, -290], [520, -240], [700, -210], [860, -170], [1024, -150]];                        // La Route Royale, east to the capital
+const NORTHROAD = [[-150, -494], [-200, -640], [-262, -800], [-240, -1024]];                                           // the north royal road (canon), shut
+const MINEPATH = [[-262, -800], [-380, -770], [-470, -722]];
+const OREWAY = [[-470, -722], [-340, -580], [-208, -432], [-165, -270]];                                               // the ore trestle (draft): mine to furnace, over the wall
+const CRYPTPATH = [[-262, 700], [-60, 690], [180, 660], [380, 650], [520, 640]];
+const LAKE = [[-600, 170], [-480, 60], [-300, 0], [-140, -40], [0, -60], [180, -60], [300, -40], [420, -12], [560, 0], [690, 40], [760, 130], [700, 230], [540, 290], [340, 320], [160, 332], [-20, 318], [-200, 304], [-380, 290], [-540, 258]];
+const OUTFLOW = [[760, 130], [860, 170], [940, 160], [1024, 200]];
+const VAULT = [470, 92], VAULTWAY = [[452, -4], [470, 92]];
+const CRYPT = [520, 640];
+const MINE = [-470, -722];
+const LEDGE = [330, -640];
+const CAMPFIELD = [-330, -262];
+const NMTN = [[-1024, -1024], [1024, -1024], [1024, -520], [760, -560], [480, -640], [260, -600], [120, -570], [-120, -580], [-320, -640], [-560, -600], [-760, -480], [-1024, -420]];
+const WMTN = [[-1024, -420], [-760, -480], [-740, -200], [-800, 100], [-760, 380], [-840, 700], [-800, 1024], [-1024, 1024]];
+const WOODS = [[-800, 1024], [-840, 700], [-620, 620], [-420, 720], [-120, 800], [60, 900], [100, 1024]];                // the last of the Deepwood, in the south-west
+const GREY = [[400, 560], [600, 540], [660, 640], [620, 730], [440, 740], [380, 660]];                                  // the grey fields
+const FIELDS = [[[-200, 380], [-80, 392], [-90, 470], [-210, 455]], [[60, 380], [200, 384], [196, 470], [56, 460]], [[240, 400], [380, 392], [384, 470], [244, 480]], [[-520, 420], [-400, 430], [-410, 520], [-530, 505]], [[420, -420], [540, -400], [530, -330], [410, -350]], [[580, -380], [700, -350], [690, -280], [570, -310]]];
+/* the city */
+const WALL = [[-190, -92], [0, -80], [190, -92], [240, -180], [248, -300], [225, -410], [150, -490], [60, -528], [-60, -528], [-150, -494], [-205, -430], [-240, -300], [-232, -180]];
+const GATES = { lake: [0, -80], west: [-240, -300], royal: [248, -300], mine: [-150, -494] };
+const AVENUE = { x: 0, z0: -80, z1: -300, wide: 16 };
+const SQUARE = { x0: -45, x1: 45, z0: -380, z1: -300 };
+const STATUE = [0, -362];
+const CRAG = { x: 0, z: -455, rx: 78, rz: 52, top: 296 };
+const H = { lake: 215, gate: 219, square: 243, brow: 262, entry: 236, beacon: 340, wall: 14, tower: 22 };
+const STREETS = [[[-240, -300], [-45, -300]], [[45, -300], [248, -300]], [[-150, -494], [-120, -420], [-60, -390], [-45, -372]], [[-185, -200], [-90, -190], [-8, -190]], [[8, -190], [100, -200], [200, -210]], [[-150, -300], [-160, -200], [-140, -110]], [[150, -300], [160, -200], [140, -110]], [[45, -372], [90, -400], [120, -436], [70, -470]], [[-190, -400], [-120, -420]]];
+const MARKS = [   // [x, z, w (along x), d, h, name, district]
+  { id: 'market', x: -84, z: -148, w: 46, d: 16, h: 11, n: 'The Market Hall', sub: 'Ironhaven Market (canon), and the market place before it' },
+  { id: 'inn', x: 52, z: -126, w: 26, d: 14, h: 12, n: 'The inn', sub: 'a room to rent (backlog 5.4); its name is the story’s' },
+  { id: 'herald', x: -66, z: -344, w: 26, d: 40, h: 14, n: 'The Royal Herald’s Office', sub: 'Aldwyn’s (canon), under its bell tower' },
+  { id: 'supplies', x: 66, z: -344, w: 26, d: 40, h: 13, n: 'War Supplies', sub: 'Dagna’s, the Royal Quartermaster’s (canon)' },
+  { id: 'armory', x: -84, z: -274, w: 22, d: 16, h: 10, n: 'Wulfric’s Armory', sub: 'the smith who sells (canon)' },
+  { id: 'stack', x: -165, z: -270, w: 40, d: 30, h: 12, n: 'The Great Stack', sub: 'the Crown’s furnace and its chimney (draft)' },
+  { id: 'barracks', x: 170, z: -366, w: 54, d: 16, h: 10, n: 'Mord’s Barracks', sub: 'and the drill ground (canon’s Sergeant Mord)' },
+  { id: 'gatehouse', x: 236, z: -300, w: 22, d: 30, h: 26, n: 'The Gatehouse', sub: 'Captain Brynn’s (canon), on the Royal Gate' },
+  { id: 'chapel', x: -152, z: -438, w: 16, d: 30, h: 13, n: 'The chapel', sub: 'Sister Aveline’s (canon)' },
+  { id: 'guild', x: -96, z: -474, w: 30, d: 20, h: 13, n: 'The Scholar’s Guild', sub: 'canon’s; the mages’ house of backlog 5.3, with its tower' },
+  { id: 'keep', x: 0, z: -458, w: 46, d: 34, h: 26, n: 'Lord Caldric’s Keep', sub: 'on the crag (canon), and the beacon tower' },
+];
+const TOWERS_TALL = [{ x: -66, z: -362, h: 34, r: 4.5, n: 'bell' }, { x: -165, z: -262, h: 44, r: 3.4, n: 'stack' }, { x: -104, z: -482, h: 46, r: 4, n: 'mage' }, { x: 16, z: -474, h: 44, r: 5.5, n: 'beacon' }, { x: -146, z: -452, h: 30, r: 2.6, n: 'spire' }];
+const DRILL = { x0: 112, x1: 200, z0: -280, z1: -222 };
+const MARKETPL = { x0: -112, x1: -24, z0: -134, z1: -100 };
+const DISTRICTS = [[-110, -128, 'LOW TOWN', 0], [-158, -352, 'THE HAMMERS', -90], [176, -246, 'THE GARRISON', 0], [-150, -468, 'THE CLOSE', -24], [0, -420, 'THE CRAG', 0], [0, -240, 'THE KING’S WAY', -90]];
+
+/* the land's height (for the block model and for honest sight lines; a sketch, not the game's) */
+const lakeD = (x, z) => (inPoly(x, z, LAKE) ? -1 : 1) * dSeg(x, z, LAKE, true);
+const wallD = (x, z) => (inPoly(x, z, WALL) ? -1 : 1) * dSeg(x, z, WALL, true);
+const noise = (x, z) => Math.sin(x * 0.011 + 1.3) * Math.cos(z * 0.013 - 0.4) + 0.5 * Math.sin(x * 0.027 - z * 0.021 + 2.1) + 0.25 * Math.sin(x * 0.06 + z * 0.05);
+function cityH(x, z) { let h = H.gate + (H.square - H.gate) * sm(-80, -300, z) + 6 * sm(-300, -500, z); const c = Math.hypot((x - CRAG.x) / CRAG.rx, (z - CRAG.z) / CRAG.rz); h += (CRAG.top - 247) * (1 - sm(0.72, 1.0, c)); return h; }
+function heightAt(x, z) {
+  let h = 236 + 7 * noise(x, z);
+  h += 30 * Math.exp(-(((z - 548) / 110) ** 2)) * (1 - sm(150, 520, x)) * (1 - 0.14 * Math.exp(-(((x + 236) / 60) ** 2)));         // the Brow, with the road's notch
+  const nd = inPoly(x, z, NMTN) ? dSeg(x, z, NMTN, true) : 0, wd = inPoly(x, z, WMTN) ? dSeg(x, z, WMTN, true) : 0, md = Math.max(nd, wd);
+  h += md * 0.95 + (md > 0 ? 34 * Math.abs(Math.sin(x * 0.019 + z * 0.007) * Math.cos(z * 0.016 - x * 0.006)) * sm(0, 120, md) : 0);       // the Ferrous Mountains
+  h -= 50 * sm(600, 1024, x) * sm(-500, -200, z);                                                                                          // the land falls away east
+  const ld = lakeD(x, z); h = h + (H.lake + 3 - h) * (1 - sm(0, 190, ld));
+  if (ld < 0) h = H.lake - 1 - 9 * sm(0, -60, ld);
+  const wdist = wallD(x, z); const k = 1 - sm(-6, 70, wdist); h = h + (cityH(x, z) - h) * k * (ld < 0 ? 0 : 1);
+  return h;
+}
+
+/* the houses: rows either side of lanes, kept off streets, squares and the great buildings (the same list for plan and model) */
+function houses() {
+  seed = 11; const out = [];
+  const clear = (x, z, r) => {
+    if (wallD(x, z) > -(13 + r)) return false;
+    if (Math.abs(x) < AVENUE.wide / 2 + r && z > -302) return false;
+    if (x > SQUARE.x0 - r && x < SQUARE.x1 + r && z > SQUARE.z0 - r - 4 && z < SQUARE.z1 + r) return false;
+    if (Math.hypot((x - CRAG.x) / (CRAG.rx + r + 6), (z - CRAG.z) / (CRAG.rz + r + 6)) < 1) return false;
+    for (const s of STREETS) if (dSeg(x, z, s) < 5 + r) return false;
+    for (const m of MARKS) if (Math.abs(x - m.x) < m.w / 2 + r + 4 && Math.abs(z - m.z) < m.d / 2 + r + 4) return false;
+    for (const q of [DRILL, MARKETPL]) if (x > q.x0 - r && x < q.x1 + r && z > q.z0 - r && z < q.z1 + r) return false;
+    return true;
+  };
+  /* the avenue's fronts: tall and unbroken */
+  for (const side of [-1, 1]) for (let z = -100; z > -292; z -= 12.5) { const x = side * (AVENUE.wide / 2 + 6.5); if (Math.abs(z + 190) < 9) continue; let ok = true; for (const m of MARKS) if (Math.abs(x - m.x) < m.w / 2 + 8 && Math.abs(z - m.z) < m.d / 2 + 8) ok = false; if (ok) out.push({ x, z, w: 11, d: 12, h: 12 + rnd() * 3, yaw: Math.PI / 2, front: true }); }
+  for (let z = -104; z > -520; z -= 31) for (const dz of [0, 12.5]) for (let x = -236; x < 244; x += 15.5) {
+    const hx = x + (rnd() - 0.5) * 3, hz = z - dz + (rnd() - 0.5) * 1.5; const skip = rnd() < 0.2;
+    const smithy = hx < -110 && hz < -215 && hz > -410;
+    const w = smithy ? 13 : 9 + rnd() * 3.5, d = smithy ? 10 : 7.5 + rnd() * 1.5;
+    if (skip || !clear(hx, hz, 6.5)) continue;
+    out.push({ x: hx, z: hz, w, d, h: (smithy ? 5.5 : 6) + rnd() * 3.5, yaw: (rnd() - 0.5) * 0.12, smithy });
+  }
+  return out;
+}
+const HOUSES = houses();
+const wallLen = WALL.reduce((s, p, i) => s + Math.hypot(WALL[(i + 1) % WALL.length][0] - p[0], WALL[(i + 1) % WALL.length][1] - p[1]), 0);
+const area = (poly) => Math.abs(poly.reduce((s, p, i) => s + p[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * p[1], 0)) / 2;
+/* towers: one at each corner of the wall and between, about every 70 m; none where a gate stands */
+function wallTowers() { const out = []; for (let i = 0; i < WALL.length; i++) { const a = WALL[i], b = WALL[(i + 1) % WALL.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 72)); for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (!Object.values(GATES).some((g) => Math.hypot(g[0] - x, g[1] - z) < 20)) out.push([x, z]); } } return out; }
+const TOWERS = wallTowers();
+/* the small places, for the footprint picture: Ashenmoor's houses (world/layout.js, w and d whole) and Hearthwick's (world/hearthwick.js, w and d halves) */
+const ASHENMOOR = [[-15, 126, 9.5, 7], [-61, 177, 13, 8.5], [-80, 141, 8, 6.4], [-29, 187, 8.4, 6.6], [-41, 105, 7.6, 6], [-106, 141, 8.6, 6.2], [-63, 215, 7.4, 6], [-27, 223, 8, 6.2], [1, 165, 7.2, 5.8], [-141, 173, 8, 6], [-52, 150, 7.2, 12.4]];
+const HEARTHWICK = [[338, 372, 18, 11], [368, 365, 7.2, 29], [392, 377, 8.6, 6.4], [392, 404.5, 8, 6.2], [319.5, 405, 7.4, 6], [260, 374, 8.4, 6.2], [256, 343, 8.8, 6.4], [224, 347, 7.6, 6], [276, 350, 8, 6], [366, 403, 8.8, 6.8], [334, 402, 9.6, 7.2], [297, 424, 9.2, 8.8]];
+window.FACTS = { houses: HOUSES.length, wallLen: Math.round(wallLen), hectares: +(area(WALL) / 1e4).toFixed(1), towers: TOWERS.length, across: [488, 448] };
+
+/* ---------------- drawing on parchment ---------------- */
+const svg = document.getElementById('m'); let out = ''; const add = (s) => (out += s);
+let W = 1700, Hh = 1500, px, py, S;
+const P = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + px(p[0]).toFixed(1) + ' ' + py(p[1]).toFixed(1)).join(' ');
+const C = (pts) => { let d = `M${px(pts[0][0])} ${py(pts[0][1])}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+  const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+  d += ` C${px(c1[0]).toFixed(1)} ${py(c1[1]).toFixed(1)} ${px(c2[0]).toFixed(1)} ${py(c2[1]).toFixed(1)} ${px(p2[0]).toFixed(1)} ${py(p2[1]).toFixed(1)}`; } return d; };
+const Cc = (pts) => C([...pts, pts[0]]);
+const paper = () => { add(`<defs><radialGradient id="pg" cx="45%" cy="45%" r="75%"><stop offset="0" stop-color="#efe0b8"/><stop offset=".7" stop-color="#e2c992"/><stop offset="1" stop-color="#c49e60"/></radialGradient>
+<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="7" stroke="#6b5232" stroke-width="1" opacity=".35"/></pattern>
+<pattern id="crop" width="6" height="6" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="6" y2="3" stroke="#8a7a3a" stroke-width="1.2" opacity=".55"/></pattern>
+<pattern id="grey" width="6" height="6" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="6" y2="3" stroke="#77736c" stroke-width="1.4" opacity=".7"/></pattern>
+<pattern id="wave" width="26" height="12" patternUnits="userSpaceOnUse"><path d="M0 6 Q6.5 1 13 6 T26 6" fill="none" stroke="#6f8ea0" stroke-width="1" opacity=".5"/></pattern></defs>`);
+  add(`<rect width="${W}" height="${Hh}" fill="url(#pg)"/>`); };
+const dot = (x, z, n, r = 13) => add(`<circle cx="${px(x)}" cy="${py(z)}" r="${r}" fill="#7a1f10" stroke="#2e1c0c" stroke-width="1.5"/><text x="${px(x)}" y="${py(z) + r * 0.4}" text-anchor="middle" font-size="${r * 1.2}" style="fill:#f4e6c0">${n}</text>`);
+const halo = `paint-order="stroke" stroke="#ecdcb0" stroke-width="5" stroke-linejoin="round"`;
+const label = (x, z, t, dx, dy, an = 'start', size = 21) => add(`<text x="${px(x) + dx}" y="${py(z) + dy}" text-anchor="${an}" font-size="${size}" ${halo}>${t}</text>`);
+const legend = (X, Y, title, sub, rows, notes) => {
+  add(`<text x="${X}" y="${Y}" class="sc" font-size="40" letter-spacing="2">${title}</text>`);
+  add(`<text x="${X}" y="${Y + 30}" class="it" font-size="18" style="fill:#5a4128">${sub}</text>`);
+  let y = Y + 74; for (const [n, t, s] of rows) { add(`<circle cx="${X + 13}" cy="${y - 6}" r="12" fill="#7a1f10" stroke="#2e1c0c"/><text x="${X + 13}" y="${y - 1}" text-anchor="middle" font-size="14" style="fill:#f4e6c0">${n}</text><text x="${X + 34}" y="${y}" font-size="19">${t}</text>`);
+    const lines = wrap(s, 46); lines.forEach((l, i) => add(`<text x="${X + 34}" y="${y + 19 + i * 17}" class="it" font-size="14.5" style="fill:#5a4128">${l}</text>`)); y += 28 + lines.length * 17; }
+  y += 8; for (const l of notes) { wrap(l, 50).forEach((q) => { add(`<text x="${X}" y="${y}" class="it" font-size="14.5" style="fill:#5a4128">${q}</text>`); y += 18; }); y += 6; }
+  return y; };
+const wrap = (s, n) => { const o = []; let l = ''; for (const w of s.split(' ')) { if ((l + ' ' + w).length > n && l) { o.push(l); l = w; } else l = l ? l + ' ' + w : w; } if (l) o.push(l); return o; };
+const peak = (x, z, s, tint) => { const X = px(x), Y = py(z), w = s * 0.9, h = s; add(`<path d="M${X - w} ${Y} L${X} ${Y - h} L${X + w} ${Y} Z" fill="${tint || '#e8d8ac'}" stroke="#4e3a22" stroke-width="1.3"/><path d="M${X} ${Y - h} L${X + w} ${Y} L${X + w * 0.15} ${Y} Z" fill="#8a5a40" opacity=".55"/>`); };
+const tree = (x, z, s) => { const X = px(x), Y = py(z); add(`<circle cx="${X}" cy="${Y - s * 0.5}" r="${s * 0.55}" fill="#9fa86a" stroke="#4a5226" stroke-width="1"/><line x1="${X}" y1="${Y}" x2="${X}" y2="${Y + s * 0.35}" stroke="#4a3a1c" stroke-width="1.2"/>`); };
+const compass = (X, Y) => add(`<g transform="translate(${X} ${Y})"><circle r="30" fill="#efe0b8" stroke="#4e3a22" stroke-width="1.5"/><path d="M0 -40 L7 0 L0 8 L-7 0 Z" fill="#7a1f10" stroke="#2e1c0c"/><path d="M0 40 L7 0 L0 -8 L-7 0 Z" fill="#cdb98a" stroke="#2e1c0c"/><text y="-46" text-anchor="middle" class="sc" font-size="20">N</text></g>`);
+const scalebar = (X, Y, m, step) => { add(`<g transform="translate(${X} ${Y})"><rect width="${m * S}" height="7" fill="#efe0b8" stroke="#2e1c0c"/>`); for (let i = 0; i < m / step; i += 2) add(`<rect x="${i * step * S}" width="${step * S}" height="7" fill="#2e1c0c"/>`); add(`<text y="26" font-size="16">0</text><text x="${m * S}" y="26" text-anchor="end" font-size="16">${m} m</text></g>`); };
+
+function drawMap() {
+  S = 1180 / 2048; const M = 70; px = (x) => M + (x + 1024) * S; py = (z) => M + 60 + (z + 1024) * S;
+  paper(); const x0 = px(-1024), y0 = py(-1024), sz = 2048 * S;
+  add(`<rect x="${x0}" y="${y0}" width="${sz}" height="${sz}" fill="#e3d6a6" stroke="#5a4128" stroke-width="3"/><clipPath id="cl"><rect x="${x0}" y="${y0}" width="${sz}" height="${sz}"/></clipPath><g clip-path="url(#cl)">`);
+  add(`<path d="${P(NMTN)}Z" fill="#d2b08a"/><path d="${P(WMTN)}Z" fill="#cdb98a"/><path d="${P(WOODS)}Z" fill="#bfc08a"/>`);
+  for (const f of FIELDS) add(`<path d="${P(f)}Z" fill="url(#crop)" stroke="#8a7050" stroke-width="1.2" stroke-dasharray="2 2"/>`);
+  add(`<path d="${P(GREY)}Z" fill="url(#grey)" stroke="#6a665e" stroke-width="1.4" stroke-dasharray="3 2"/>`);
+  /* the Brow: hachures along the ridge */
+  for (let x = -720; x < 330; x += 13) { const z = 548 + 14 * Math.sin(x * 0.012), k = (1 - sm(150, 330, x)); if (Math.abs(x + 236) < 16) continue; add(`<line x1="${px(x)}" y1="${py(z - 22 * k)}" x2="${px(x - 3)}" y2="${py(z - 52 * k)}" stroke="#6b5232" stroke-width="1.1" opacity=".7"/><line x1="${px(x)}" y1="${py(z + 22 * k)}" x2="${px(x + 3)}" y2="${py(z + 52 * k)}" stroke="#6b5232" stroke-width="1.1" opacity=".5"/>`); }
+  /* water */
+  add(`<path d="${Cc(LAKE)}Z" fill="#a9c4d2" stroke="#4e6e84" stroke-width="2"/><path d="${Cc(LAKE)}Z" fill="url(#wave)"/>`);
+  add(`<path d="${C(OUTFLOW)}" fill="none" stroke="#4e6e84" stroke-width="9" stroke-linecap="round"/><path d="${C(OUTFLOW)}" fill="none" stroke="#a9c4d2" stroke-width="6" stroke-linecap="round"/>`);
+  /* peaks and trees */
+  const pk = [], tr = []; seed = 5;
+  for (let i = 0; i < 2600; i++) { const x = -1024 + rnd() * 2048, z = -1024 + rnd() * 2048; const clearOf = Math.min(dSeg(x, z, NORTHROAD), dSeg(x, z, MINEPATH), dSeg(x, z, OREWAY), Math.hypot(x - LEDGE[0], z - LEDGE[1]), Math.hypot(x - MINE[0], z - MINE[1]));
+    if (inPoly(x, z, NMTN) && clearOf > 46) pk.push([x, z, 14 + rnd() * 11, '#e6c9a4']); else if (inPoly(x, z, WMTN)) pk.push([x, z, 12 + rnd() * 8]); else if (inPoly(x, z, WOODS) && dSeg(x, z, ROAD) > 26 && i % 2) tr.push([x, z, 9 + rnd() * 4]); }
+  for (let i = 0; i < 90; i++) { const x = -700 + rnd() * 1700, z = -560 + rnd() * 1500; if (lakeD(x, z) > 30 && wallD(x, z) > 60 && !inPoly(x, z, NMTN) && !inPoly(x, z, WMTN) && !inPoly(x, z, WOODS) && dSeg(x, z, ROAD) > 30 && dSeg(x, z, ROYALE) > 30 && dSeg(x, z, OLDROAD) > 30 && dSeg(x, z, CRYPTPATH) > 30 && !FIELDS.some((f) => inPoly(x, z, f)) && !inPoly(x, z, GREY)) tr.push([x, z, 7 + rnd() * 3]); }
+  pk.sort((a, b) => a[1] - b[1]); for (const p of pk) peak(...p); tr.sort((a, b) => a[1] - b[1]); for (const t of tr) tree(...t);
+  /* roads */
+  const road = (pts, w, dash) => add(`<path d="${C(pts)}" fill="none" stroke="#5a3a1c" stroke-width="${w + 2.4}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''}/><path d="${C(pts)}" fill="none" stroke="#f0dfae" stroke-width="${w}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`);
+  const path = (pts) => add(`<path d="${C(pts)}" fill="none" stroke="#5a3a1c" stroke-width="2" stroke-dasharray="7 5"/>`);
+  road(ROAD, 5); road(ROYALE, 5); road(OLDROAD, 3.2); road(NORTHROAD, 3.2); path(MINEPATH); path(CRYPTPATH);
+  add(`<path d="${P(OREWAY)}" fill="none" stroke="#3a3a3c" stroke-width="2.6"/>`); for (let i = 0; i <= 14; i++) { const t = i / 14 * (OREWAY.length - 1), k = Math.min(OREWAY.length - 2, Math.floor(t)), f = t - k, x = OREWAY[k][0] + (OREWAY[k + 1][0] - OREWAY[k][0]) * f, z = OREWAY[k][1] + (OREWAY[k + 1][1] - OREWAY[k][1]) * f; add(`<line x1="${px(x) - 4}" y1="${py(z) - 3}" x2="${px(x) + 4}" y2="${py(z) + 3}" stroke="#3a3a3c" stroke-width="2"/>`); }
+  /* the causeway */
+  add(`<path d="${P(CAUSEWAY)}" stroke="#2e1c0c" stroke-width="9"/><path d="${P(CAUSEWAY)}" stroke="#d9d2c0" stroke-width="5.5"/>`); for (let z = 280; z > -70; z -= 22) add(`<line x1="${px(0) - 6}" y1="${py(z)}" x2="${px(0) + 6}" y2="${py(z)}" stroke="#2e1c0c" stroke-width="1.6"/>`);
+  /* the city: wall, houses, the great buildings */
+  add(`<path d="${P(WALL)}Z" fill="#dccfae" stroke="#2e1c0c" stroke-width="4" stroke-linejoin="round"/>`);
+  for (const h of HOUSES) add(`<rect x="${px(h.x - h.w / 2)}" y="${py(h.z - h.d / 2)}" width="${h.w * S}" height="${h.d * S}" fill="#8a6a50" opacity=".85"/>`);
+  add(`<rect x="${px(SQUARE.x0)}" y="${py(SQUARE.z0)}" width="${90 * S}" height="${80 * S}" fill="#f2ead2" stroke="#2e1c0c" stroke-width="1"/>`);
+  add(`<ellipse cx="${px(CRAG.x)}" cy="${py(CRAG.z)}" rx="${CRAG.rx * S}" ry="${CRAG.rz * S}" fill="#a58a70" stroke="#2e1c0c" stroke-width="1.4"/>`);
+  for (const m of MARKS) add(`<rect x="${px(m.x - m.w / 2)}" y="${py(m.z - m.d / 2)}" width="${m.w * S}" height="${m.d * S}" fill="#2e1c0c"/>`);
+  for (const t of TOWERS) add(`<circle cx="${px(t[0])}" cy="${py(t[1])}" r="3.4" fill="#2e1c0c"/>`);
+  for (const g of Object.values(GATES)) add(`<rect x="${px(g[0]) - 5}" y="${py(g[1]) - 5}" width="10" height="10" fill="#9a9a98" stroke="#2e1c0c" stroke-width="1.5"/>`);
+  add(`<circle cx="${px(STATUE[0])}" cy="${py(STATUE[1])}" r="3.5" fill="#fff8e8" stroke="#7a1f10" stroke-width="1.6"/>`);
+  /* the vault on its rock, the crypt, the mine, the ledge, the camp field */
+  add(`<path d="${P(VAULTWAY)}" stroke="#2e1c0c" stroke-width="2.4" stroke-dasharray="3 3"/><circle cx="${px(VAULT[0])}" cy="${py(VAULT[1])}" r="9" fill="#a58a70" stroke="#2e1c0c" stroke-width="1.5"/>`);
+  { const X = px(VAULT[0]), Y = py(VAULT[1]); for (const r of [7, 4]) add(`<path d="M${X - r} ${Y + 3} A${r} ${r} 0 0 1 ${X + r} ${Y + 3}" fill="none" stroke="#1f4e6e" stroke-width="2"/>`); }
+  { const X = px(CRYPT[0]), Y = py(CRYPT[1]); add(`<circle cx="${X}" cy="${Y}" r="15" fill="#c8b890" stroke="#2e1c0c" stroke-width="1.4"/>`); for (const r of [11, 7, 3]) add(`<path d="M${X - r} ${Y + 5} A${r} ${r} 0 0 1 ${X + r} ${Y + 5}" fill="none" stroke="#b04a10" stroke-width="2.2"/>`); }
+  { const X = px(MINE[0]), Y = py(MINE[1]); add(`<circle cx="${X}" cy="${Y}" r="16" fill="#d9bf98" stroke="#2e1c0c" stroke-width="1.2"/><path d="M${X - 11} ${Y + 8} Q${X} ${Y - 16} ${X + 11} ${Y + 8} Z" fill="#2e1c0c"/>`); }
+  { const X = px(LEDGE[0]), Y = py(LEDGE[1]); add(`<circle cx="${X}" cy="${Y}" r="14" fill="#d9bf98" stroke="#2e1c0c" stroke-width="1.2"/><path d="M${X - 10} ${Y + 4} L${X + 10} ${Y + 4}" stroke="#2e1c0c" stroke-width="3"/><path d="M${X} ${Y + 2} l-5 -9 l10 0 Z" fill="#7a1f10"/>`); }
+  for (let i = 0; i < 7; i++) add(`<path d="M${px(CAMPFIELD[0] - 26 + i * 9) - 3} ${py(CAMPFIELD[1] + (i % 2) * 14) + 3} l3 -6 l3 6 Z" fill="#efe0b8" stroke="#2e1c0c" stroke-width="1"/>`);
+  { const X = px(BROW[0]), Y = py(BROW[1]); add(`<path d="M${X + 9} ${Y - 2} l4 -9 l4 9 Z" fill="#8a8070" stroke="#2e1c0c"/>`); }
+  /* the join with the Deepwood, and the way east */
+  add(`<path d="M${px(-330)} ${py(1022)} L${px(-270)} ${py(1022)}" stroke="#7a1f10" stroke-width="4" stroke-dasharray="6 4"/><path d="M${px(1022)} ${py(-180)} L${px(1022)} ${py(-120)}" stroke="#7a1f10" stroke-width="4" stroke-dasharray="6 4"/><path d="M${px(-270)} ${py(-1022)} L${px(-210)} ${py(-1022)}" stroke="#7a1f10" stroke-width="4" stroke-dasharray="6 4"/>`);
+  /* a sight line from the Brow */
+  add(`<path d="M${px(BROW[0])} ${py(BROW[1])} L${px(0)} ${py(-455)}" stroke="#7a1f10" stroke-width="1.2" stroke-dasharray="2 5" opacity=".8"/>`);
+  add(`</g>`);
+  const big = (x, z, t, size, rot = 0, sp = 6) => add(`<text x="${px(x)}" y="${py(z)}" text-anchor="middle" class="sc" font-size="${size}" letter-spacing="${sp}" transform="rotate(${rot} ${px(x)} ${py(z)})" style="fill:#4e3a22;opacity:.75" ${halo}>${t}</text>`);
+  big(380, -860, 'THE FERROUS MOUNTAINS', 36, 4, 9); big(250, 190, 'the Tidewater', 27, -3, 4); add(`<text x="${px(250)}" y="${py(190) + 22}" text-anchor="middle" class="it" font-size="14" style="fill:#3e5e74" transform="rotate(-3 ${px(250)} ${py(190)})">(a draft name: a lake with a tide)</text>`);
+  big(140, 840, 'THE HIGH HEATH', 26, -2, 8); big(-905, 60, 'the western wall', 19, -90, 3);
+  add(`<text x="${px(0)}" y="${py(-545) - 4}" text-anchor="middle" class="sc" font-size="34" letter-spacing="3" ${halo}>IRONHAVEN</text>`);
+  const NUM = [
+    [-300, 1000, '1', 'From La Porte Grise', 26, -8], [BROW[0], BROW[1], '2', 'The Brow', -24, 6, 'end'], [0, 110, '3', 'The causeway', 22, 6], [0, -300, '4', 'The city', 0, 0],
+    [VAULT[0], VAULT[1], '5', 'The Vault of the Tide', 22, 26], [CRYPT[0], CRYPT[1], '6', 'The Crypt of Embers', 0, 44, 'middle'], [MINE[0], MINE[1], '7', 'The Old Workings', -6, 42, 'middle'],
+    [LEDGE[0], LEDGE[1], '8', 'The eyrie ledge', 24, 6], [CAMPFIELD[0] - 40, CAMPFIELD[1], '9', 'The west field', -22, -14, 'end'], [1000, -150, '10', 'La Route Royale', -24, -18, 'end'], [-240, -1000, '11', 'The north road', 24, 12],
+  ];
+  for (const [x, z, n, t, dx, dy, an] of NUM) if (n !== '4') label(x, z, t, dx, dy, an || 'start');
+  const off = { 2: [-22, -24], 3: [-22, 0], 5: [22, -14], 6: [0, -28], 7: [-28, -8], 8: [0, -26], 9: [0, 0] };
+  for (const [x, z, n] of NUM) if (n !== '4') add(`<g transform="translate(${(off[n] || [0, 0])[0]} ${(off[n] || [0, 0])[1]})">`), dot(x, z, n), add('</g>');
+  dot(196, -470, '4');
+  compass(px(-930), py(900)); scalebar(px(560), py(950), 400, 100);
+  /* the legend */
+  const LX = 1300; let y = legend(LX, 110, 'Ironhaven', 'and the Reach, on paper: backlog 5.1. Nothing is built.', [
+    ['1', 'From La Porte Grise', 'the road in from the Deepwood, on the high heath; the beacon shows over the ridge from here'],
+    ['2', 'The Brow', 'the ridge the road tops: the whole city at once, 1.1 km off across the water'],
+    ['3', 'The causeway', '380 m of arches over the lake, straight at the Lake Gate (a draft)'],
+    ['4', 'Ironhaven', 'the walled city on the north shore, climbing to Lord Caldric’s Keep on its crag'],
+    ['5', 'The Vault of the Tide', 'on a rock in the lake, by a way that is dry at low water'],
+    ['6', 'The Crypt of Embers', 'on the heath before the city, where the wheat grows grey'],
+    ['7', 'The Old Workings', 'the mine in the red hills, and the ore trestle down to the furnace (a draft)'],
+    ['8', 'The eyrie ledge', 'on the mountain’s face: only a glide from the beacon reaches it (a draft)'],
+    ['9', 'The west field', 'outside the West Gate: empty now, where the canon’s refugees will camp'],
+    ['10', 'La Route Royale', 'east to the capital: shut until the commission'],
+    ['11', 'The north road', 'the canon’s other royal road: shut'],
+  ], ['Names in the canon: Ironhaven, La Porte Grise, La Route Royale, the Vault of the Tide, the Crypt of Embers, the Ferrous Mountains, Lord Caldric’s Keep. Every other name here is a draft.', 'Dotted red: a line of sight from the Brow to the keep.']);
+  /* the inset: how the three regions lie */
+  const IX = LX + 20, IY = 1130, k = 0.058; const box = (ox, oz, t, fill) => add(`<rect x="${IX + (ox + 3100) * k}" y="${IY + (oz + 3400) * k}" width="${2048 * k}" height="${2048 * k}" fill="${fill}" stroke="#5a4128" stroke-width="1.6" opacity=".9"/><text x="${IX + (ox + 3100 + 1024) * k}" y="${IY + (oz + 3400 + 1024) * k + 5}" text-anchor="middle" font-size="15" class="it">${t}</text>`);
+  add(`<text x="${IX}" y="${IY - 12}" class="sc" font-size="18">How the regions lie</text>`);
+  box(-1024, -1024, 'the vale', '#d7cf9c'); box(-2008 - 1024, -330 - 1024, 'the Deepwood', '#bfc08a'); box(-1008 - 1024, -2338 - 1024, 'Ironhaven', '#dccfae');
+  add(`<path d="M${IX + (-1308 + 3100) * k} ${IY + (-1354 + 3400) * k} l0 -14" stroke="#7a1f10" stroke-width="3"/><text x="${IX + 250}" y="${IY + 30}" font-size="13" class="it" style="fill:#5a4128">north of the Deepwood,</text><text x="${IX + 250}" y="${IY + 46}" font-size="13" class="it" style="fill:#5a4128">north-west of the vale</text>`);
+  add(`<text x="${M}" y="${Hh - 22}" class="it" font-size="15" style="fill:#5a4128">Drawn in Session 3527 for Michael’s yes. 2 km square; north is up; every place, size and height a first guess.</text>`);
+}
+
+function drawPlan() {
+  S = 2.15; const M = 60; const X0 = -290, Z0 = -570; px = (x) => M + (x - X0) * S; py = (z) => M + 50 + (z - Z0) * S;
+  paper(); const wpx = 580 * S, hpx = 610 * S;
+  add(`<rect x="${M}" y="${M + 50}" width="${wpx}" height="${hpx}" fill="#e6d8ac" stroke="#5a4128" stroke-width="3"/><clipPath id="cl"><rect x="${M}" y="${M + 50}" width="${wpx}" height="${hpx}"/></clipPath><g clip-path="url(#cl)">`);
+  for (let g = -500; g <= 100; g += 100) add(`<line x1="${M}" y1="${py(g)}" x2="${M + wpx}" y2="${py(g)}" stroke="#6b5232" stroke-width=".6" opacity=".35"/>`); for (let g = -200; g <= 200; g += 100) add(`<line x1="${px(g)}" y1="${M + 50}" x2="${px(g)}" y2="${M + 50 + hpx}" stroke="#6b5232" stroke-width=".6" opacity=".35"/>`);
+  add(`<path d="${Cc(LAKE)}Z" fill="#a9c4d2" stroke="#4e6e84" stroke-width="2"/><path d="${Cc(LAKE)}Z" fill="url(#wave)"/>`);
+  /* roads outside */
+  const road = (pts, w) => add(`<path d="${C(pts)}" fill="none" stroke="#5a3a1c" stroke-width="${w + 3}" stroke-linecap="round"/><path d="${C(pts)}" fill="none" stroke="#f0dfae" stroke-width="${w}" stroke-linecap="round"/>`);
+  road(OLDROAD, 9); road(ROYALE, 12); road(NORTHROAD, 9);
+  /* the ground inside the walls, the crag */
+  add(`<path d="${P(WALL)}Z" fill="#ddd0ae"/>`);
+  for (let a = 0; a < 80; a++) { const t = a / 80 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); add(`<line x1="${px(CRAG.x + c * CRAG.rx * 1.14)}" y1="${py(CRAG.z + s * CRAG.rz * 1.2)}" x2="${px(CRAG.x + c * CRAG.rx * 0.86)}" y2="${py(CRAG.z + s * CRAG.rz * 0.84)}" stroke="#4e3a22" stroke-width="1.3" opacity=".75"/>`); }
+  add(`<ellipse cx="${px(CRAG.x)}" cy="${py(CRAG.z)}" rx="${CRAG.rx * 0.84 * S}" ry="${CRAG.rz * 0.82 * S}" fill="#cbb690" stroke="#4e3a22" stroke-width="1"/>`);
+  /* streets */
+  add(`<rect x="${px(-8)}" y="${py(-300)}" width="${16 * S}" height="${220 * S}" fill="#f2ead2" stroke="#8a7050" stroke-width="1"/>`);
+  for (const s of STREETS) add(`<path d="${C(s)}" fill="none" stroke="#f0e4c0" stroke-width="${9 * S}" stroke-linecap="round"/>`);
+  add(`<rect x="${px(SQUARE.x0)}" y="${py(SQUARE.z0)}" width="${90 * S}" height="${80 * S}" fill="#f6efd8" stroke="#2e1c0c" stroke-width="1.5"/>`);
+  for (let i = 1; i < 6; i++) add(`<line x1="${px(SQUARE.x0)}" y1="${py(SQUARE.z0 + i * 80 / 6)}" x2="${px(SQUARE.x1)}" y2="${py(SQUARE.z0 + i * 80 / 6)}" stroke="#b8a888" stroke-width=".7"/><line x1="${px(SQUARE.x0 + i * 15)}" y1="${py(SQUARE.z0)}" x2="${px(SQUARE.x0 + i * 15)}" y2="${py(SQUARE.z1)}" stroke="#b8a888" stroke-width=".7"/>`);
+  add(`<rect x="${px(DRILL.x0)}" y="${py(DRILL.z0)}" width="${(DRILL.x1 - DRILL.x0) * S}" height="${(DRILL.z1 - DRILL.z0) * S}" fill="#e8dcb4" stroke="#8a7050" stroke-dasharray="5 4"/><rect x="${px(MARKETPL.x0)}" y="${py(MARKETPL.z0)}" width="${(MARKETPL.x1 - MARKETPL.x0) * S}" height="${(MARKETPL.z1 - MARKETPL.z0) * S}" fill="#f2ead2" stroke="#8a7050" stroke-dasharray="5 4"/>`);
+  /* houses */
+  for (const h of HOUSES) { const X = px(h.x), Y = py(h.z), deg = -(h.yaw || 0) * 180 / Math.PI; add(`<g transform="rotate(${deg.toFixed(1)} ${X.toFixed(1)} ${Y.toFixed(1)})"><rect x="${(X - h.w * S / 2).toFixed(1)}" y="${(Y - h.d * S / 2).toFixed(1)}" width="${(h.w * S).toFixed(1)}" height="${(h.d * S).toFixed(1)}" fill="${h.front ? '#b08a68' : h.smithy ? '#7a6a60' : '#a88462'}" stroke="#3e2a16" stroke-width=".9"/><line x1="${(X - h.w * S / 2).toFixed(1)}" y1="${Y.toFixed(1)}" x2="${(X + h.w * S / 2).toFixed(1)}" y2="${Y.toFixed(1)}" stroke="#3e2a16" stroke-width=".6"/></g>`); }
+  /* the ore trestle and the high bridge, the stair up the crag, the garrison's ramp */
+  add(`<path d="${P(OREWAY)}" fill="none" stroke="#3a3a3c" stroke-width="5"/><path d="${P(OREWAY)}" fill="none" stroke="#c8c0b0" stroke-width="2" stroke-dasharray="6 6"/>`);
+  add(`<path d="M${px(-88)} ${py(-470)} L${px(-52)} ${py(-462)}" stroke="#3a3a3c" stroke-width="6"/><path d="M${px(-88)} ${py(-470)} L${px(-52)} ${py(-462)}" stroke="#c8c0b0" stroke-width="2" stroke-dasharray="5 5"/>`);
+  add(`<path d="M${px(40)} ${py(-384)} L${px(62)} ${py(-404)} L${px(44)} ${py(-420)} L${px(58)} ${py(-438)} L${px(34)} ${py(-446)}" fill="none" stroke="#2e1c0c" stroke-width="5"/><path d="M${px(40)} ${py(-384)} L${px(62)} ${py(-404)} L${px(44)} ${py(-420)} L${px(58)} ${py(-438)} L${px(34)} ${py(-446)}" fill="none" stroke="#f6efd8" stroke-width="2.4" stroke-dasharray="3 3"/>`);
+  /* the great buildings */
+  for (const m of MARKS) add(`<rect x="${px(m.x - m.w / 2)}" y="${py(m.z - m.d / 2)}" width="${m.w * S}" height="${m.d * S}" fill="#4a3424" stroke="#2e1c0c" stroke-width="2"/>`);
+  for (const t of TOWERS_TALL) add(`<circle cx="${px(t.x)}" cy="${py(t.z)}" r="${t.r * S * 1.2}" fill="#7a1f10" stroke="#2e1c0c" stroke-width="1.6"/>`);
+  /* wall, towers, gates */
+  add(`<path d="${P(WALL)}Z" fill="none" stroke="#2e1c0c" stroke-width="${5 * S}" stroke-linejoin="round"/><path d="${P(WALL)}Z" fill="none" stroke="#cfc8b8" stroke-width="${3 * S}" stroke-linejoin="round"/>`);
+  for (const t of TOWERS) add(`<circle cx="${px(t[0])}" cy="${py(t[1])}" r="${5.5 * S}" fill="#cfc8b8" stroke="#2e1c0c" stroke-width="2.4"/>`);
+  for (const [k, g] of Object.entries(GATES)) { const w = k === 'lake' || k === 'royal' ? 30 : 22; add(`<rect x="${px(g[0] - w / 2)}" y="${py(g[1] - w / 2)}" width="${w * S}" height="${w * S}" fill="#9a9a98" stroke="#2e1c0c" stroke-width="2.4"/><rect x="${px(g[0] - 3)}" y="${py(g[1] - 3)}" width="${6 * S}" height="${6 * S}" fill="#2e1c0c"/>`); }
+  /* the causeway */
+  add(`<rect x="${px(-6)}" y="${py(-66)}" width="${12 * S}" height="${120 * S}" fill="#d9d2c0" stroke="#2e1c0c" stroke-width="2"/>`); for (let z = -50; z < 50; z += 19) add(`<line x1="${px(-9)}" y1="${py(z)}" x2="${px(9)}" y2="${py(z)}" stroke="#2e1c0c" stroke-width="2"/>`);
+  /* quays under the south wall */
+  add(`<path d="M${px(-150)} ${py(-72)} L${px(-30)} ${py(-64)} M${px(30)} ${py(-64)} L${px(150)} ${py(-72)}" stroke="#5a3a1c" stroke-width="5"/>`);
+  /* the statue, and what it looks down */
+  add(`<path d="M${px(0)} ${py(-356)} L${px(0)} ${py(-84)}" stroke="#7a1f10" stroke-width="1.6" stroke-dasharray="3 7"/><path d="M${px(0)} ${py(-90)} l-6 -14 l12 0 Z" fill="#7a1f10"/>`);
+  add(`<rect x="${px(-7)}" y="${py(-369)}" width="${14 * S}" height="${14 * S}" fill="#fff8e8" stroke="#7a1f10" stroke-width="2.4"/><circle cx="${px(0)}" cy="${py(-362)}" r="6" fill="#7a1f10"/>`);
+  add(`</g>`);
+  const big = (x, z, t, size, rot = 0, sp = 5) => add(`<text x="${px(x)}" y="${py(z)}" text-anchor="middle" class="sc" font-size="${size}" letter-spacing="${sp}" transform="rotate(${rot} ${px(x)} ${py(z)})" style="fill:#4e3a22;opacity:.9" ${halo}>${t}</text>`);
+  for (const [x, z, t, r] of DISTRICTS) if (t !== 'THE KING’S WAY') big(x + (t === 'THE HAMMERS' ? 14 : 0), z + (t === 'LOW TOWN' ? 28 : t === 'THE CRAG' ? -64 : t === 'THE GARRISON' ? 62 : 0), t, 22, r);
+  big(-18, -190, 'THE KING’S WAY', 19, -90, 4); big(150, -10, 'the Tidewater', 26, 0, 4);
+  label(0, 0, 'the causeway', 20, 0); label(-282, -116, 'the old road, round the lake', 0, 0, 'start', 16); label(286, -340, 'La Route', 0, 0, 'end', 17); label(286, -340, 'Royale', 0, 18, 'end', 17); label(-210, -548, 'the north road', -4, 0, 'end', 17); label(-262, -508, 'the ore trestle', 0, 0, 'start', 16);
+  label(0, -62, 'Lake Gate', 40, 10, 'start', 18); label(-240, -300, 'West Gate', -6, -40, 'middle', 18); label(248, -300, 'Royal Gate', -6, 50, 'end', 18); label(-150, -494, 'Mine Gate', -26, -26, 'end', 18);
+  label(0, -340, 'the King’s Square', 0, 22, 'middle', 17); label(DRILL.x0 + 44, DRILL.z0 + 32, 'drill ground', 0, 0, 'middle', 15); label(MARKETPL.x0 + 44, MARKETPL.z0 + 20, 'market place', 0, 0, 'middle', 15); label(-70, -466, 'the High Bridge', 0, -40, 'middle', 15); label(64, -420, 'the Long Stair', 10, 4, 'start', 15);
+  const N = { market: ['1', -30, 0], inn: ['2', 22, 0], herald: ['4', -22, 0], supplies: ['5', 22, 0], armory: ['6', -20, 0], stack: ['7', 30, 14], barracks: ['8', 0, 20], gatehouse: ['9', -24, -26], chapel: ['10', -18, 16], guild: ['11', -16, 14], keep: ['12', 0, 6] };
+  for (const m of MARKS) { const [n, dx, dy] = N[m.id]; add(`<g transform="translate(${dx} ${dy})">`); dot(m.x, m.z, n, 12); add('</g>'); }
+  add(`<g transform="translate(26 -10)">`); dot(STATUE[0], STATUE[1], '3', 12); add('</g>');
+  compass(M + 60, M + 50 + hpx - 66); scalebar(M + 150, M + 50 + hpx - 46, 100, 25);
+  const LX = M + wpx + 34; legend(LX, 110, 'Ironhaven', 'the city’s plan, on paper. Nothing is built.', [
+    ['1', 'The Market Hall', 'Low Town: Ironhaven Market, an arcade 46 m long, and stalls before it'],
+    ['2', 'The inn', 'Low Town, by the Lake Gate: a room to rent'],
+    ['3', 'Aldred’s statue', 'in the King’s Square, 15 m of marble, facing down the King’s Way to the gate, the crag’s dark rock behind it'],
+    ['4', 'The Royal Herald’s Office', 'Aldwyn’s, on the square, under a bell tower'],
+    ['5', 'War Supplies', 'Dagna’s, on the square'],
+    ['6', 'Wulfric’s Armory', 'the Hammers: where the smiths’ street meets the square'],
+    ['7', 'The Great Stack', 'the Hammers: the furnace and its 44 m chimney, lit at night'],
+    ['8', 'Mord’s Barracks', 'the Garrison, on the drill ground'],
+    ['9', 'The Gatehouse', 'Captain Brynn’s, over the Royal Gate'],
+    ['10', 'The chapel', 'the Close: Sister Aveline’s'],
+    ['11', 'The Scholar’s Guild', 'the Close: the mages’ house and its tower, an iron bridge to the crag'],
+    ['12', 'Lord Caldric’s Keep', 'the Crag: 53 m over the square, the beacon tower another 44'],
+  ], [`Inside the walls: ${window.FACTS.across[0]} m by ${window.FACTS.across[1]} m, ${window.FACTS.hectares} hectares, ${window.FACTS.houses} houses drawn, ${window.FACTS.wallLen} m of wall to walk, ${window.FACTS.towers} towers and four gates.`, 'Red discs are the five tall things: the bell tower, the stack, the mages’ tower, the chapel’s spire, the beacon.', 'The King’s Way climbs 24 m in its 220. Grid: 100 m.', 'Canon’s names: the Keep, the Market, the Scholar’s Guild, the Gatehouse, the Herald’s Office, War Supplies, the Armory, the Barracks, the chapel. Districts, gates, the square, the Stack and the rest are drafts.']);
+  add(`<text x="${M}" y="${Hh - 20}" class="it" font-size="15" style="fill:#5a4128">Drawn in Session 3527 for Michael’s yes. North is up. Every house is a guess at where a house goes, not a house.</text>`);
+}
+
+function drawFoot() {
+  W = 1660; Hh = 1180; S = 1.55; const M = 60; px = (x) => M + 60 + (x + 290) * S; py = (z) => M + 110 + (z + 560) * S;
+  paper();
+  add(`<text x="${M}" y="${M + 10}" class="sc" font-size="40" letter-spacing="2">How big is grand?</text><text x="${M}" y="${M + 40}" class="it" font-size="18" style="fill:#5a4128">Ironhaven’s walls over Ashenmoor, Hearthwick, La Porte Grise and the Old Gate’s hall, all at one scale. The small places are the game’s own, as built.</text>`);
+  for (let g = -500; g <= 100; g += 100) add(`<line x1="${px(-290)}" y1="${py(g)}" x2="${px(290)}" y2="${py(g)}" stroke="#6b5232" stroke-width=".6" opacity=".3"/>`); for (let g = -200; g <= 200; g += 100) add(`<line x1="${px(g)}" y1="${py(-560)}" x2="${px(g)}" y2="${py(30)}" stroke="#6b5232" stroke-width=".6" opacity=".3"/>`);
+  add(`<path d="${P(WALL)}Z" fill="#dccfae" stroke="#2e1c0c" stroke-width="5" stroke-linejoin="round"/>`);
+  for (const h of HOUSES) add(`<rect x="${px(h.x - h.w / 2)}" y="${py(h.z - h.d / 2)}" width="${h.w * S}" height="${h.d * S}" fill="#b89a7a" opacity=".55"/>`);
+  add(`<rect x="${px(-8)}" y="${py(-300)}" width="${16 * S}" height="${220 * S}" fill="#f6efd8"/><rect x="${px(SQUARE.x0)}" y="${py(SQUARE.z0)}" width="${90 * S}" height="${80 * S}" fill="#f6efd8" stroke="#2e1c0c"/><ellipse cx="${px(CRAG.x)}" cy="${py(CRAG.z)}" rx="${CRAG.rx * S}" ry="${CRAG.rz * S}" fill="#b8a080" stroke="#2e1c0c"/>`);
+  for (const m of MARKS) add(`<rect x="${px(m.x - m.w / 2)}" y="${py(m.z - m.d / 2)}" width="${m.w * S}" height="${m.d * S}" fill="#6a5440" opacity=".8"/>`);
+  for (const t of TOWERS) add(`<circle cx="${px(t[0])}" cy="${py(t[1])}" r="${5 * S}" fill="#cfc8b8" stroke="#2e1c0c" stroke-width="1.6"/>`);
+  /* the small places, laid inside the walls where they can be read */
+  const place = (list, cx, cz, ox, oz, col, name, sub, lx, lz) => { for (const [x, z, w, d] of list) add(`<rect x="${px(x - cx + ox - w / 2)}" y="${py(z - cz + oz - d / 2)}" width="${w * S}" height="${d * S}" fill="${col}" stroke="#1a0e06" stroke-width="1.4"/>`);
+    add(`<text x="${px(lx)}" y="${py(lz)}" font-size="22" text-anchor="middle" ${halo} style="fill:${col}">${name}</text><text x="${px(lx)}" y="${py(lz) + 19}" font-size="14.5" class="it" text-anchor="middle" ${halo}>${sub}</text>`); };
+  place(ASHENMOOR, -70, 164, -128, -196, '#7a1f10', 'Ashenmoor', 'the whole village: 11 roofs, 142 m by 118 m', -128, -118);
+  place(HEARTHWICK, 308, 384, 122, -180, '#1f4e6e', 'Hearthwick', 'the whole town: 12 roofs, 170 m by 85 m', 122, -122);
+  add(`<rect x="${px(-70 - 70)}" y="${py(-455 + 110 - 52)}" width="${140 * S}" height="${104 * S}" fill="none" stroke="#5a2a7a" stroke-width="3" stroke-dasharray="9 5" transform="translate(${-66 * S} ${-48 * S})"/>`);
+  add(`<text x="${px(-206)}" y="${py(-452)}" font-size="20" text-anchor="middle" ${halo} style="fill:#5a2a7a" transform="rotate(-90 ${px(-206)} ${py(-452)})">the Old Gate’s hall</text><text x="${px(-136)}" y="${py(-380)}" font-size="14.5" class="it" text-anchor="middle" ${halo}>140 m by 104 m (112 m tall)</text>`);
+  add(`<path d="M${px(92)} ${py(-470)} L${px(208)} ${py(-470)}" stroke="#3a6a2a" stroke-width="6"/><rect x="${px(144)}" y="${py(-476)}" width="${11 * S}" height="${12 * S}" fill="#3a6a2a"/><text x="${px(150)}" y="${py(-446)}" font-size="20" text-anchor="middle" ${halo} style="fill:#3a6a2a">La Porte Grise</text><text x="${px(150)}" y="${py(-446) + 19}" font-size="14.5" class="it" text-anchor="middle" ${halo}>its wall, 116 m</text>`);
+  add(`<text x="${px(0)}" y="${py(-292)}" font-size="16" text-anchor="middle" class="it" ${halo}>the King’s Square, 90 m by 80 m</text><text x="${px(14)}" y="${py(-120)}" font-size="16" class="it" ${halo} transform="rotate(-90 ${px(14)} ${py(-120)})">the King’s Way, 220 m</text>`);
+  scalebar(px(-280), py(10), 200, 50);
+  const LX = px(290) + 50; let y = M + 150; const F = window.FACTS;
+  const rows = [['', 'Ashenmoor', 'Hearthwick', 'Ironhaven'], ['Across', '142 m', '170 m', F.across[0] + ' m'], ['Ground', '1.7 ha', '1.4 ha', F.hectares + ' ha'], ['Roofs', '11', '12', 'about ' + Math.round((F.houses + 11) / 10) * 10], ['Tallest', 'a tower', 'an inn', '121 m*'], ['End to end,', '', '', ''], ['sprinting', '19 s', '23 s', '67 s']];
+  for (const r of rows) { r.forEach((c, i) => add(`<text x="${LX + [0, 150, 270, 400][i]}" y="${y}" font-size="${r[0] ? 20 : 19}" ${i ? 'text-anchor="middle"' : ''} ${r[0] ? '' : 'class="sc"'} ${i === 3 ? 'style="fill:#7a1f10"' : ''}>${c}</text>`)); y += r[0] === 'End to end,' ? 22 : 34; }
+  y += 14; for (const l of [`Ironhaven is ${Math.round(F.hectares / 1.7)} times Ashenmoor’s ground and about ${Math.round((F.houses + 11) / 11)} times its roofs.`, '* the beacon’s top over the Lake Gate: the keep’s crag is 53 m over the square, and the square 24 m over the gate. Ashenmoor’s tallest is its oratory’s round tower; Hearthwick’s is its inn’s roof.', `Its walls are ${F.wallLen} m round: a walk of five and a half minutes, three and a half sprinting.`, 'The Old Gate’s hall would fit in the Hammers with room to spare, but it is taller than anything here bar the crag.']) { wrap(l, 44).forEach((q) => { add(`<text x="${LX}" y="${y}" class="it" font-size="16" style="fill:#5a4128">${q}</text>`); y += 20; }); y += 8; }
+  add(`<text x="${M}" y="${Hh - 20}" class="it" font-size="15" style="fill:#5a4128">Session 3527. Ashenmoor from world/layout.js, Hearthwick from world/hearthwick.js; Ironhaven is a drawing. Grid: 100 m.</text>`);
+}
+
+/* ---------------- the grey block model ---------------- */
+function model(view) {
+  svg.remove(); const T = THREE; const Wd = 1600, Ht = view === 'sky' ? 760 : 900;
+  const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(Wd, Ht); r.setPixelRatio(1); document.body.appendChild(r.domElement); r.domElement.id = 'c';
+  const sc = new T.Scene(); sc.background = new T.Color(0xd9dde0); sc.fog = new T.Fog(0xd9dde0, 500, 3600);
+  sc.add(new T.HemisphereLight(0xffffff, 0x777777, 1.25)); const sun = new T.DirectionalLight(0xffffff, 1.7); sun.position.set(-0.55, 0.75, 0.45); sc.add(sun);
+  const pos = [], col = [];
+  const tri = (a, b, c, k) => { pos.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) col.push(k, k, k * (k > 0.99 ? 0.6 : 1)); };
+  const quad = (a, b, c, d, k) => { tri(a, b, c, k); tri(a, c, d, k); };
+  /* a box with its foot sunk, turned by yaw; `roof` adds a gable along its long side */
+  const box = (x, z, w, d, y0, y1, yaw, k, roof) => { const c = Math.cos(yaw || 0), s = Math.sin(yaw || 0), p = (lx, y, lz) => [x + lx * c + lz * s, y, z - lx * s + lz * c], hw = w / 2, hd = d / 2;
+    const A = p(-hw, y0, -hd), B = p(hw, y0, -hd), Cc2 = p(hw, y0, hd), D = p(-hw, y0, hd), E = p(-hw, y1, -hd), F = p(hw, y1, -hd), G = p(hw, y1, hd), Hh2 = p(-hw, y1, hd);
+    quad(A, E, F, B, k); quad(B, F, G, Cc2, k); quad(Cc2, G, Hh2, D, k); quad(D, Hh2, E, A, k);
+    if (roof) { const R1 = p(-hw, y1 + roof, 0), R2 = p(hw, y1 + roof, 0); quad(E, R1, R2, F, k * 0.86); quad(G, R2, R1, Hh2, k * 0.86); tri(E, Hh2, R1, k); tri(F, R2, G, k); } else quad(E, Hh2, G, F, k); };
+  const drum = (x, z, rad, y0, y1, k, cone) => { const n = 12; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, p0 = [x + Math.cos(a) * rad, y0, z + Math.sin(a) * rad], p1 = [x + Math.cos(b) * rad, y0, z + Math.sin(b) * rad], q0 = [p0[0], y1, p0[2]], q1 = [p1[0], y1, p1[2]]; quad(p0, q0, q1, p1, k); tri(q0, [x, y1 + (cone || 0), z], q1, k * 0.86); } };
+  /* the land */
+  const N = 256, step = 2048 / N, hs = []; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) hs.push(heightAt(-1024 + i * step, -1024 + j * step));
+  const fine = (x, z) => heightAt(x, z);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = -1024 + i * step, z = -1024 + j * step; if (x > -320 && x < 320 && z > -620 && z < -40) continue; const a = [x, hs[j * (N + 1) + i], z], b = [x + step, hs[j * (N + 1) + i + 1], z], c = [x + step, hs[(j + 1) * (N + 1) + i + 1], z + step], d = [x, hs[(j + 1) * (N + 1) + i], z + step]; quad(a, d, c, b, 0.6); }
+  for (let z = -620; z < -40; z += 4) for (let x = -320; x < 320; x += 4) quad([x, fine(x, z), z], [x, fine(x, z + 4), z + 4], [x + 4, fine(x + 4, z + 4), z + 4], [x + 4, fine(x + 4, z), z], 0.6);
+  /* far mountains beyond the square, so the skyline has its wall behind it */
+  for (let i = -8; i < 9; i++) { const x = i * 260, hgt = 760 + 140 * Math.sin(i * 1.7) + 90 * Math.cos(i * 0.9); tri([x - 330, 330, -1100], [x, hgt, -1500], [x + 330, 330, -1100], 0.66); }
+  const g0 = new T.BufferGeometry(); g0.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g0.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g0.computeVertexNormals();
+  sc.add(new T.Mesh(g0, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))); pos.length = 0; col.length = 0;
+  const water = new T.Mesh(new T.PlaneGeometry(2048, 2048), new T.MeshLambertMaterial({ color: 0x9aa6ae })); water.rotation.x = -Math.PI / 2; water.position.y = H.lake; sc.add(water);
+  /* walls, towers, gates */
+  const gy = (x, z) => heightAt(x, z);
+  for (let i = 0; i < WALL.length; i++) { const a = WALL[i], b = WALL[(i + 1) % WALL.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 8); for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * (k + 0.5) / n, z = a[1] + (b[1] - a[1]) * (k + 0.5) / n, y = gy(x, z); box(x, z, L / n + 0.6, 4, y - 6, y + H.wall, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), 0.5); } }
+  for (const t of TOWERS) { const y = gy(t[0], t[1]); drum(t[0], t[1], 5.5, y - 6, y + H.tower, 0.46, 3); }
+  for (const [k, g] of Object.entries(GATES)) { const y = gy(g[0], g[1]), big = k === 'lake' || k === 'royal', ew = k === 'lake' || k === 'mine'; box(g[0], g[1], ew ? (big ? 30 : 22) : 12, ew ? 12 : (big ? 30 : 22), y - 6, y + (big ? 26 : 20), 0, 0.42); for (const s of [-1, 1]) drum(g[0] + (ew ? s * (big ? 13 : 10) : 0), g[1] + (ew ? 0 : s * (big ? 13 : 10)), big ? 7 : 5.5, y - 6, y + (big ? 30 : 24), 0.4, 5); }
+  /* the causeway */
+  for (let z = 296; z > -70; z -= 19) { box(0, z, 12, 19.4, H.lake + 6, H.lake + 8, 0, 0.52); box(0, z, 9, 4, H.lake - 8, H.lake + 6, 0, 0.47); }
+  /* houses and the great buildings */
+  for (const h of HOUSES) { const y = gy(h.x, h.z); box(h.x, h.z, h.w, h.d, y - 4, y + h.h, h.yaw || 0, h.front ? 0.6 : 0.56, h.smithy ? 2.4 : 3.6); }
+  for (const m of MARKS) { const y = gy(m.x, m.z); box(m.x, m.z, m.w, m.d, y - 6, y + m.h, m.w < m.d ? Math.PI / 2 : 0, 0.44, m.id === 'keep' || m.id === 'gatehouse' ? 0 : 6); }
+  { const y = gy(0, -458); for (const [dx, dz] of [[-24, -18], [24, -18], [-24, 18], [24, 18]]) drum(dx, -458 + dz, 5, y - 6, y + 31, 0.52, 4); }
+  for (const t of TOWERS_TALL) { const y = gy(t.x, t.z); drum(t.x, t.z, t.r, y - 4, y + t.h, 0.5, t.n === 'stack' ? 0 : t.r * 2.4); }
+  /* the trestle and the high bridge */
+  for (let i = 0; i < OREWAY.length - 1; i++) { const a = OREWAY[i], b = OREWAY[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 14); for (let k = 0; k < n; k++) { const x = a[0] + (b[0] - a[0]) * (k + 0.5) / n, z = a[1] + (b[1] - a[1]) * (k + 0.5) / n, y = gy(x, z), top = Math.max(y + 10, gy(OREWAY[3][0], OREWAY[3][1]) + 16 + (gy(a[0], a[1]) - gy(OREWAY[3][0], OREWAY[3][1])) * 0); const deck = 266 + 60 * (1 - (i + (k + 0.5) / n) / 3); box(x, z, L / n + 0.4, 2.4, Math.max(deck, y + 6), Math.max(deck, y + 6) + 1, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), 0.4); box(x, z, 1.2, 1.2, y - 2, Math.max(deck, y + 6), 0, 0.4); } }
+  box(-70, -466, 38, 2.6, 289, 290.2, Math.atan2(-8, 36), 0.4);
+  /* the statue's place: a plinth 6 m and a figure 9 m, in the marking colour */
+  { const y = gy(STATUE[0], STATUE[1]); box(0, -362, 9, 9, y - 1, y + 1.2, 0, 0.8); box(0, -362, 5, 5, y + 1.2, y + 6, 0, 1); box(0, -362, 2.6, 1.8, y + 6, y + 15, 0, 1); }
+  /* people for scale in the square: 1.8 m */
+  if (view === 'square') for (const [x, z] of [[-6, -330], [9, -318], [-20, -350], [24, -340], [3, -352], [-3, -306], [-30, -312], [34, -366]]) { const y = gy(x, z); box(x, z, 0.5, 0.35, y, y + 1.8, 0, 0.22); }
+  const g1 = new T.BufferGeometry(); g1.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g1.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g1.computeVertexNormals();
+  sc.add(new T.Mesh(g1, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, flatShading: true })));
+  window.TRIS = g1.attributes.position.count / 3;
+  const cam = new T.PerspectiveCamera(view === 'sky' ? 34 : 58, Wd / Ht, 1, 6000);
+  if (view === 'sky') { cam.position.set(BROW[0], heightAt(BROW[0], BROW[1]) + 1.7, BROW[1]); cam.lookAt(0, 262, -380); }
+  else { cam.position.set(0, heightAt(0, -296) + 1.7, -296); cam.lookAt(0, H.square + 15, -400); }
+  r.render(sc, cam);
+  /* names over the picture */
+  const cv = document.createElement('canvas'); cv.width = Wd; cv.height = Ht; cv.id = 'c'; const c2 = cv.getContext('2d'); c2.drawImage(r.domElement, 0, 0); r.domElement.remove(); document.body.appendChild(cv);
+  const at = (x, y, z) => { const v = new T.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * Wd, (1 - v.y) / 2 * Ht]; };
+  const tag = (x, y, z, t, dx, dy) => { const [X, Y] = at(x, y, z); c2.strokeStyle = '#7a1f10'; c2.lineWidth = 1.5; c2.beginPath(); c2.moveTo(X, Y); c2.lineTo(X + dx, Y + dy); c2.stroke(); c2.font = "19px 'IM Fell English', serif"; c2.textAlign = dx < 0 ? 'right' : dx > 0 ? 'left' : 'center'; c2.lineWidth = 4; c2.strokeStyle = '#e8eaec'; c2.strokeText(t, X + dx + Math.sign(dx) * 4, Y + dy + (dy < 0 ? -5 : 18)); c2.fillStyle = '#2e1c0c'; c2.fillText(t, X + dx + Math.sign(dx) * 4, Y + dy + (dy < 0 ? -5 : 18)); };
+  const g = (x, z) => heightAt(x, z);
+  if (view === 'sky') { tag(16, 340, -474, 'the beacon on the Keep, 1.1 km away, 121 m over the gate', 60, -70); tag(0, g(0, -80) + 30, -80, 'the Lake Gate, 670 m', 0, 150); tag(0, H.lake + 8, 150, 'the causeway, 380 m', 70, 70); tag(-165, g(-165, -262) + 44, -262, 'the Great Stack', -70, -90); tag(-104, g(-104, -482) + 46, -482, 'the mages’ tower', -10, -120); tag(-400, 306, -645, 'the ore trestle', -40, -60); tag(0, g(0, -362) + 15, -362, 'the statue (hidden by roofs from here)', 230, -100); tag(236, g(236, -300) + 26, -300, 'the Royal Gate', 90, -60);
+    c2.font = "italic 17px 'IM Fell English', serif"; c2.textAlign = 'left'; c2.fillStyle = '#2e1c0c'; c2.fillText('A grey block model, not the game: boxes for 251 houses, the walls, the great buildings and the land’s rough shape. From the Brow, at a walker’s eye, a 34° lens.', 16, Ht - 14); }
+  else { tag(0, g(0, -362) + 15, -362, 'the statue’s place: 15 m, plinth and figure', 120, -40); tag(0, 296 + 26, -458, 'Lord Caldric’s Keep, 53 m over the square', -200, -30); tag(-66, g(-66, -362) + 34, -362, 'the Herald’s bell tower', 40, -20); tag(-104, g(-104, -482) + 46, -482, 'the mages’ tower', -30, -60); tag(-70, 290, -466, 'the High Bridge', -40, 50); tag(-6, g(-6, -330) + 1.8, -330, 'a person, 1.8 m', -60, 60);
+    c2.font = "italic 17px 'IM Fell English', serif"; c2.textAlign = 'left'; c2.fillStyle = '#2e1c0c'; c2.fillText('A grey block model, not the game. Standing where the King’s Way meets the King’s Square, looking north. The square is 90 m by 80 m.', 16, Ht - 14); }
+  window.SIGHT = (() => { const a = [-300, heightAt(-300, 1016) + 1.7, 1016], b = [16, 340, -474]; let clear = 1e9; for (let i = 1; i < 200; i++) { const t = i / 200, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t; clear = Math.min(clear, a[1] + (b[1] - a[1]) * t - heightAt(x, z)); } return { clear: +clear.toFixed(1), brow: +heightAt(BROW[0], BROW[1]).toFixed(1), entry: +a[1].toFixed(1), dist: Math.round(Math.hypot(b[0] - a[0], b[2] - a[2])), browDist: Math.round(Math.hypot(16 - BROW[0], -474 - BROW[1])), gateDist: Math.round(Math.hypot(BROW[0], -80 - BROW[1])), square: +heightAt(0, -340).toFixed(1), gate: +heightAt(0, -84).toFixed(1), crag: +heightAt(0, -458).toFixed(1) }; })();
+  window.DONE = true;
+}
+
+if (Q === 'sky' || Q === 'square') model(Q);
+else { if (Q === 'plan') drawPlan(); else if (Q === 'foot') drawFoot(); else drawMap(); svg.setAttribute('width', W); svg.setAttribute('height', Hh); svg.innerHTML = out; window.DONE = true; }
+</script>

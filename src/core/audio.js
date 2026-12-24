@@ -691,6 +691,16 @@ def('boss_roar', 2, 0.6, (v, t, p) => {
   hiss(v, t, { buf: 'pink', f: 340, to: 900, q: 0.9, dur: 1.7, a: 0.35, hump: 1, vol: 1.3, dest: am });
   tone(v, t, { f: 41, dur: 1.6, a: 0.3, hump: 1, vol: 0.4 });
 });
+/* a band's horn (actors/band.js; Session 3510): two blasts of a cow's horn, the second longer and a fourth up */
+def('horn', 3.6, 0.8, (v, t, p) => {
+  for (const [at, f, dur] of [[0, 174, 1.1], [1.35, 233, 2.0]]) {
+    const lp = filt(v, 'lowpass', 1050, 1.2);
+    tone(v, t + at, { type: 'sawtooth', f: f * 0.93 * p, to: f * p, dur: 0.22, a: 0.06, vol: 0.5, dest: lp });
+    tone(v, t + at + 0.2, { type: 'sawtooth', f: f * p, dur: dur, a: 0.02, hump: 1, vol: 0.55, dest: lp });
+    tone(v, t + at + 0.2, { type: 'square', f: f * 2 * p, det: 6, dur: dur, a: 0.1, hump: 1, vol: 0.12, dest: lp });
+    hiss(v, t + at, { buf: 'pink', f: 700, q: 1.2, dur: dur + 0.2, a: 0.1, hump: 1, vol: 0.25 });
+  }
+});
 def('boss_slam', 1.4, 0.5, (v, t, p) => {
   tone(v, t, { f: 96 * p, to: 28, dur: 0.75, vol: 0.8 });
   hiss(v, t, { ft: 'lowpass', f: 1600, to: 120, q: 0.6, dur: 0.5, vol: 1 });
