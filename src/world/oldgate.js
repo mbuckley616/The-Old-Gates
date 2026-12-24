@@ -300,13 +300,14 @@ function dress(M, out, Q) {
     M.ink(DARK, SURF.stone, 0.1).box(x, (FL + y1) / 2, z, hx, (y1 - FL) / 2, hz, 0, 0.3); Z.box(x, z, hx, hz, 0, FL - 1, y1);
     if (y1 - FL > 20) {
       const yb = FL + (y1 - FL) * 0.62;
+      Z.box(x, z, hx + 0.55, hz + 0.55, 0, FL - 1, yb); Z.box(x, z, hx + 0.9, hz + 0.9, 0, FL - 1, FL + 2.4);   /* the buttresses and the base are stone too */
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) { M.ink(0x3c4049, SURF.stone, 0.1).box(x + sx * hx, (FL + yb) / 2, z + sz * hz, 0.55, (yb - FL) / 2, 0.55, 0, 0.3); M.drum(x + sx * hx, yb, z + sz * hz, 0.7, 0.05, 3.2, 4, false); }
       M.ink(DARK, SURF.stone, 0.1).box(x, FL + 1.2, z, hx + 0.9, 1.2, hz + 0.9, 0, 0.5).box(x, y1 - 0.5, z, hx + 0.5, 0.5, hz + 0.5, 0, 0.8);
     }
     if (ax === 'x') { strip(x, z + hz + 0.03, 0.22, 0.02, FL + 3, y1 - 7); strip(x, z - hz - 0.03, 0.22, 0.02, FL + 3, y1 - 7); } else { strip(x + hx + 0.03, z, 0.02, 0.22, FL + 3, y1 - 7); strip(x - hx - 0.03, z, 0.02, 0.22, FL + 3, y1 - 7); }
   };
   /* a pointed arch along x from a to b under a deck whose underside is at `yu`, two ribs of it with the wall over them
-     filled to the deck: what the panel's bridges ride on. Drawn only: nothing walks there */
+     filled to the deck: what the panel's bridges ride on */
   const arch = (a, b, z0, z1, yu) => {
     const sp = b - a, n = 9, ys = yu - 0.55 - sp * 0.866, P = [];
     for (let k = 0; k <= n; k++) { const t = Math.PI - k / n * Math.PI / 3; P.push([b + Math.cos(t) * sp, ys + Math.sin(t) * sp]); }
@@ -316,6 +317,7 @@ function dress(M, out, Q) {
       for (const z of [z0 + 0.7, z1 - 0.7]) { M.m.makeRotationZ(an).setPosition(mx, (y0 + y1) / 2, z); M.ink(0x565b66, SURF.stone, 0.08).box(0, 0, 0, L / 2 * 1.06, 0.5, 0.7, 0, 0.8); }
       M.at(0, 0, 0);
       if (yu - top > 0.3) for (const z of [z0 + 0.7, z1 - 0.7]) M.ink(DARK, SURF.stone, 0.1).box(mx, (top + yu) / 2, z, Math.abs(x1 - x0) / 2 + 0.02, (yu - top) / 2, 0.45, 0, 0.6);
+      if (yu - Math.min(y0, y1) > 0.3) Z.box(mx, (z0 + z1) / 2, Math.abs(x1 - x0) / 2 + 0.02, (z1 - z0) / 2, 0, Math.min(y0, y1) - 0.5, yu);   /* the wall over the arch is solid from the arch's own stone up, across the deck's whole width; the opening is left open */
     }
     M.at(0, 0, 0);
   };
@@ -340,10 +342,11 @@ function dress(M, out, Q) {
     Z.circle(x, z, 3.6, FL - 1, y1); Z.circle(x, z, 2.7, y1, y2); Z.circle(x, z, 1.7, y2, h);
     strip(x, z, 2.52, 2.52, y1 + 2, y1 + 2.5); M.m.identity();
     M.ink(0x4c505a, SURF.stone, 0.1).drum(x, h, z, 1.9, 0.05, 9, 4, false);
-    for (let k = 0; k < 4; k++) { const a = 0.3 + Math.PI / 4 + k * Math.PI / 2, bx = x + Math.sin(a) * 4.7, bz = z + Math.cos(a) * 4.7; M.ink(0x40444d, SURF.stone, 0.1).box(bx, (FL + y1) / 2 - 2, bz, 0.7, (y1 - FL) / 2 - 2, 0.7, 0.3, 0.3).drum(bx, y1 - 4, bz, 0.9, 0.05, 4, 4, false); }
+    for (let k = 0; k < 4; k++) { const a = 0.3 + Math.PI / 4 + k * Math.PI / 2, bx = x + Math.sin(a) * 4.7, bz = z + Math.cos(a) * 4.7; M.ink(0x40444d, SURF.stone, 0.1).box(bx, (FL + y1) / 2 - 2, bz, 0.7, (y1 - FL) / 2 - 2, 0.7, 0.3, 0.3).drum(bx, y1 - 4, bz, 0.9, 0.05, 4, 4, false); Z.box(bx, bz, 0.7, 0.7, 0.3, FL - 1, y1 - 4); Z.circle(bx, bz, 0.5, y1 - 4, y1 - 1.8); }
+    Z.circle(x, z, 1.25, h, h + 3); Z.circle(x, z, 0.6, h + 3, h + 6.5); Z.floor(x, z, 1.5, 1.5, 0.3, h, true);   /* and one who comes down on its very point stands on the spire's shoulder, not inside it */
   }
   /* and slender ones, and slots high in the walls with the sky behind them */
-  for (const [x, z, h] of [[-4, -150, 62], [12, -124, 64], [-22, -70, 58], [34, -136, 63], [8, -178, 52], [-40, -132, 60], [30, -100, 64]]) { M.ink(0x565b66, SURF.stone, 0.1).drum(x, FL, z, 1.25, 0.5, h - FL - 5, 8, false).drum(x, h - 5, z, 0.75, 0.03, 5, 8, false).drum(x, FL, z, 1.7, 1.3, 2.4, 8, false); Z.circle(x, z, 1.2, FL - 1, h); }
+  for (const [x, z, h] of [[-4, -150, 62], [12, -124, 64], [-22, -70, 58], [34, -136, 63], [8, -178, 52], [-40, -132, 60], [30, -90, 64]]) { M.ink(0x565b66, SURF.stone, 0.1).drum(x, FL, z, 1.25, 0.5, h - FL - 5, 8, false).drum(x, h - 5, z, 0.75, 0.03, 5, 8, false).drum(x, FL, z, 1.7, 1.3, 2.4, 8, false); Z.circle(x, z, 1.2, FL - 1, h); }
   M.ink(0xffffff, SURF.pane, 0);
   for (const sx of [-1, 1]) for (const z of [-84, -122, -160]) Q([sx * (CX - 0.04), 34, z - 1.6], [sx * (CX - 0.04), 34, z + 1.6], [sx * (CX - 0.04), 60, z + 1.6], [sx * (CX - 0.04), 60, z - 1.6], [0, 40, z]);
   { const rose = (cx, cy, R, spokes) => {
