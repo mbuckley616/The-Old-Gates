@@ -130,7 +130,7 @@ function seatOf(id, from) {
 /* and where one lies in a bed: the hips a body's upper length from its head's end, the feet to its foot */
 function bedOf() {
   const c = G.built.chamber, dx = c.bed.x - c.head.x, dz = c.bed.z - c.head.z, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n;
-  return { x: c.head.x + ux * 0.66, z: c.head.z + uz * 0.66, y: c.bed.y - BED_SINK, yaw: Math.atan2(-ux, -uz), kind: 'lie', stand: { x: c.side.x, y: c.side.y, z: c.side.z } };
+  return { x: c.head.x + ux * 0.96, z: c.head.z + uz * 0.96, y: c.bed.y - BED_SINK, yaw: Math.atan2(-ux, -uz), kind: 'lie', stand: { x: c.side.x, y: c.side.y, z: c.side.z } };
 }
 function settle(q, at) {
   const p = G.player; p.zone = q.zone;
