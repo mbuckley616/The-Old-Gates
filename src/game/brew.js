@@ -15,7 +15,8 @@
 // ingredients the pack holds, which it uses as you sit down (`fillFlask`); what it lacks is left out and said once.
 // No ingredient is used twice for one rest: an effect paid for on the page is not paid for again by the rest it was
 // chosen at, whether you sat down before choosing or after (`fresh`), and one that is in this fill (`paid`) is put
-// back for nothing. Neither is saved: a reload between the page and the rest can cost one set of ingredients more.
+// back for nothing. Both are saved with the character (`S.c.brewPaid`, `S.c.brewFresh`; Session 3467), so a reload
+// between the page and the rest costs nothing more.
 // Dying costs nothing: you rise with the flask full of what it held.
 //
 // Alchemy is a skill of the book (`SKILLS.alchemy`, game/state.js), raised by use as every skill is: by each effect
@@ -37,8 +38,13 @@ for (const k in BREWS) BREWS[k].id = k;
 export const ORDER = Object.keys(BREWS);
 /* how many effects a flask takes, by Alchemy: [from this level, this many] */
 export const SLOTS = [[0, 1], [50, 2], [75, 3], [100, 4]];
-/* what practice it is: an effect brewed, and a changed drink taken. And what Alchemy adds to a drink's healing at 100 */
-export const LEARN = { brew: 6, drink: 1.5 };
+/* what practice it is: an effect brewed, a changed drink taken, a herb picked. And what Alchemy adds to a drink's
+   healing at 100. The pace is a guess for Michael to judge (Session 3467): one who brews at most rests and drinks in
+   most fights should have a second effect at about the time one who fights with a blade all the while has Blade at
+   50. The curve's fighter earns about 370 of Blade's practice in the vale's 25 minutes, over some six rests and
+   twenty drinks; Alchemy, a minor from 10, wants a third more than Blade from 15, so about 500 a vale: 6 × 40 and
+   20 × 12. A herb picked is a little beside those */
+export const LEARN = { brew: 40, drink: 12, pick: 3 };
 export const HEAL = 0.2;
 const lvl = () => (S.c.skills && S.c.skills.alchemy ? skill('alchemy') : 0);
 export const slots = (lv = lvl()) => SLOTS.reduce((n, [at, k]) => (lv >= at ? k : n), 1);
@@ -60,7 +66,9 @@ export const drinkLine = (ids = held(), p = G.player) => ['heals ' + (p ? Math.r
 
 /* `paid`: the effects whose ingredients are in this fill of the flask, put back for nothing if taken off and on
    again. `fresh`: those paid for on the page since the last rest filled it, which the next rest does not charge */
-const paid = new Set(), fresh = new Set();
+const row = (k) => (Array.isArray(S.c[k]) ? S.c[k] : (S.c[k] = []));
+const sets = (k) => ({ has: (id) => row(k).includes(id), add: (id) => { if (!row(k).includes(id)) row(k).push(id); }, clear: () => { S.c[k] = []; } });
+const paid = sets('brewPaid'), fresh = sets('brewFresh');
 const use = (id) => { for (const [k, n] of BREWS[id].needs) take(k, n); paid.add(id); gain('alchemy', LEARN.brew); };
 /* The named changes. An effect put on or taken off the drinks you carry, from the page: returns null when done, or
    the words for why not. */
@@ -94,6 +102,8 @@ G.on('drank', (p) => {
   }
   gain('alchemy', LEARN.drink);
 });
+/* gathering is the skill's other half: a herb picked (game/play.js says so on the bus) */
+G.on('picked', () => gain('alchemy', LEARN.pick));
 /* where the page opens: an entry in the rest's own menu (game/rest.js, Session 3459: its header is the contract; `rest`
    is run once as each rest begins, and is where the flask is filled), and the flask's row of the pack at a rest with
    no enemy near (ui/panels.js) */

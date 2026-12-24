@@ -141,6 +141,8 @@ try {
     key('ArrowDown'); key('Enter'); o.second = [c.brewed, bag(), vis('.pn-pottell')[0].textContent].join(' ');
     key('ArrowUp'); key('Enter'); key('Enter'); o.again = [c.brewed, bag()].join(' ');
     key('Escape'); G.run(4, 1 / 60); o.shut = String(G.Panels.current);
+    /* what stops a double charge is in the save (Session 3467), and a herb picked is a little practice */
+    { const a = c.skills.alchemy.join(); G.emit('picked', 'moonwort'); o.kept = [c.brewPaid, c.brewFresh, c.skills.alchemy.join() !== a].join(' '); }
     await rest(); o.rested = [c.brewed, p.flasks === p.flaskMax, bag()].join(' '); await rest(); o.rested += ' ' + bag();
     const fill = (n) => { const a = p.stam; p.stamT = G.t - 5; G.run(n, 1 / 60); return p.stam - a; };
     p.hp = 40; p.stam = 0; const slow = fill(30); G.tap('flask'); G.run(90, 1 / 60); p.stam = 0; const fast = fill(30);
@@ -156,7 +158,7 @@ try {
   });
   t.check('the flask’s page: opened from the flask’s row at a rest; an effect chosen is in the drinks carried at once and paid for once however often it is put back, and not again by the rest that follows; the rest after pays again; one effect below Alchemy 50 and two at 55 in one drink, healing a little more; a tonic is not drunk; lacking what it needs an effect is left out and it is said once',
     brew.start === '2 0 0 true 1 1 4,8,6' && brew.tonic === 'false 4' && brew.button === 'Modify potions true' && brew.page === 'potions 4' && brew.chose === 'stam_fast stam_fast 3,6,6 1 true'
-    && brew.second === 'stam_fast 3,6,6 Your flask takes one effect. A second at Alchemy 50.' && brew.again === 'stam_fast 3,6,6' && brew.shut === 'null'
+    && brew.second === 'stam_fast 3,6,6 Your flask takes one effect. A second at Alchemy 50.' && brew.again === 'stam_fast 3,6,6' && brew.shut === 'null' && brew.kept === 'stam_fast stam_fast true'
     && brew.rested === 'stam_fast true 3,6,6 2,4,6' && brew.long === '1.5 stam true flasks st true' && brew.over === '' && brew.lack === 'stam_fast 0 1'
     && brew.two === '2   stam_now,mp_fast 5,8,7 Your flask takes 2 effects. Another at Alchemy 75. both' && brew.drank === '65 mp true true flasks both' && brew.rest2 === 'stam_now,mp_fast 5,8,7'
     && brew.menu === 'Modify potions' && brew.errs === 0, JSON.stringify(brew));
