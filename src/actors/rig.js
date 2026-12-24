@@ -594,7 +594,9 @@ function makeHeld(kind) {
   } else if (kind === 'greataxe') {
     /* a haft as long as a man's legs and one broad bearded bit, a spike behind it: both hands (the Outlaw Chief's, actors/chief.js; Session 3511) */
     len = 1.3;
-    parts.push(boxg(0.034, 0.038, 1.56, 0, 0, -0.52, 0x4a3320), boxg(0.022, 0.4, 0.3, 0, -0.15, -1.1, 0x8d9299), boxg(0.024, 0.14, 0.2, 0, -0.38, -1.06, 0x9a9fa6), boxg(0.044, 0.09, 0.17, 0, 0.0, -1.1, 0x4a4e55), boxg(0.02, 0.13, 0.05, 0, 0.1, -1.1, 0x8d9299), boxg(0.046, 0.05, 0.05, 0, 0, 0.27, 0x4a4e55));
+    parts.push(boxg(0.034, 0.038, 1.56, 0, 0, -0.52, 0x4a3320), boxg(0.022, 0.4, 0.3, 0, -0.15, -1.1, 0x8d9299), boxg(0.024, 0.14, 0.2, 0, -0.38, -1.06, 0x9a9fa6), boxg(0.044, 0.09, 0.17, 0, 0.0, -1.1, 0x4a4e55), boxg(0.02, 0.13, 0.05, 0, 0.1, -1.1, 0x8d9299), boxg(0.046, 0.05, 0.05, 0, 0, 0.27, 0x4a4e55),
+      /* rings on the haft, one for each he has taken off a hand */
+      boxg(0.05, 0.054, 0.022, 0, 0, -0.6, 0xc09a3c), boxg(0.05, 0.054, 0.018, 0, 0, -0.66, 0xb8bcc2), boxg(0.05, 0.054, 0.022, 0, 0, -0.72, 0xc09a3c), boxg(0.05, 0.054, 0.016, 0, 0, -0.78, 0x9a6a3a), boxg(0.05, 0.054, 0.02, 0, 0, -0.84, 0xc09a3c));
     extra = { great: true };
   } else if (kind === 'greatclub') {
     len = 1.5;

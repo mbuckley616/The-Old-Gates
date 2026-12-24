@@ -1,3 +1,4 @@
+/* global THREE */
 // The Outlaw Chief of Greywatch (Session 3511; "Outlaw Chief" is a plain draft of a name, and he says nothing).
 // Michael, 23 Dec 2026: "Can we look to add other enemies / creatures that the player can encounter? More unique
 // enemies, akin in difficulty and challenge to the Warden we have at the end of the first Gate ... fights with
@@ -46,6 +47,7 @@
 import { G, say } from '../game/ctx.js';
 import { MOVES } from '../game/moves.js';
 import { Cape } from './cape.js';
+import { lambert, mergeGeos } from '../render/shared.js';
 import { Zones } from '../world/collide.js';
 import { rng, angDelta } from '../core/util.js';
 import { parking, clearingDue, cleared, clearBlow } from './clearing.js';
@@ -70,7 +72,7 @@ const CALL = { ...TWO, name: 'ch_call', keys: [[0, 0.3, 1.0, -0.24, -0.18, 0.5, 
 export const PARKED = { within: 2.2, swung: 1.6, secs: 2.0, cools: 0.5, again: 5.5, rare: 16, chance: 0.12 };
 /* `call`: the share of his health at which he calls, once. `men`: how many answer. `rate`: his pace after it.
    `wait`: seconds between his runs of blows, before and after. `drink`: a flask drunk this near is rushed */
-export const CHIEF = { call: 0.6, men: 2, apart: 6, rate: 1, backed: 7, lets: 2, wait: [[1.0, 1.7], [1.0, 1.7]], drink: 9, sees: 0.16, woken: 30 };
+export const CHIEF = { call: 0.6, men: 2, apart: 6, quit: 30, rate: 1, backed: 7, lets: 2, wait: [[1.0, 1.7], [1.0, 1.7]], drink: 9, sees: 0.16, woken: 30 };
 const RUNS = [
   { near: [[[HEW, BACKHEW], 4], [[HEW], 2], [[SPLIT], 2], [[BACKHEW, HEW], 1]], far: [[[RUSH], 3], [[RUSH, BACKHEW], 1]] },
   { near: [[[HEW, BACKHEW, SPLIT], 3], [[HEW, BACKHEW], 2], [[BACKHEW, HEW, BACKHEW], 2], [[SPLIT], 2]], far: [[[RUSH, BACKHEW], 3], [[RUSH, HEW, BACKHEW], 2]] },
@@ -78,14 +80,64 @@ const RUNS = [
 const weighted = (R, list) => { let n = 0; for (const q of list) n += q[1]; let u = R() * n; for (const q of list) { u -= q[1]; if (u < 0) return q[0]; } return list[0][0]; };
 
 /* bare head, a full beard, rust-red under black iron, a wolf's pelt: the biggest man in the fort */
-export const CHIEF_LOOK = { skin: 0xa87a58, hair: 0x2a1d14, hairStyle: 'short', beard: 0x2a1d14, beardFull: true, tunic: 0x6a2a1e, armour: 0x2e2c2c, sleeve: 0x5a241a, trousers: 0x2a2420, boots: 0x1c1410, leather: 0x1c1410, trim: 0x8a6a2a, pauldron: 0x3a3a3c, bracer: 0x2c2a2a, gauntlet: 0x2c2a2a, greaves: 0x2c2a2a, greavesTrim: 0x4a4a4c, bulk: 1.22, shoulders: 1.16, limb: 1.04 };
-const PELT = { color: 0x77726a, trim: 0x4a4640, length: 0.95, width: 0.3 };
+export const CHIEF_LOOK = { skin: 0xa87a58, hair: 0x2a1d14, hairStyle: 'short', beard: 0x2a1d14, beardFull: true, tunic: 0x6a2a1e, armour: 0x2e2c2c, sleeve: 0x5a241a, trousers: 0x2a2420, boots: 0x1c1410, leather: 0x1c1410, trim: 0x8a6a2a, pauldron: 0x3a3a3c, bracer: 0x2c2a2a, gauntlet: 0x2c2a2a, greaves: 0x2c2a2a, greavesTrim: 0x4a4a4c, bulk: 1.36, shoulders: 1.3, limb: 1.2 };
+const PELT = { color: 0x6e6a62, trim: 0x3c3934, length: 0.92, width: 0.36 };
+const FUR = [0x8a867d, 0x736f67, 0x9c978c, 0x5c5850], SPINE = 0x2f2c29, BRASS = 0xc09a3c, IRON = 0x8d9299;
+/* What he wears that the rig does not build (Session 3511, the parent's note on the first pictures: "an outlaw of
+   ordinary size in a dark coat with a flat grey sheet on his back"). Three rigid pieces, each on a bone: a wolf's head
+   worn as a hood, ears up and the upper jaw over his brow, and a beard in one braid ringed with iron (head); the
+   pelt's shoulders as a thick shag of tufts, dark down the spine, its forepaws crossed on his chest (chest); and a
+   belt hung with the buckles of men he has taken things from (hips). The cloth below the shoulders is the game's
+   cloak, coloured as fur and its hem cut to a broken edge. */
+function dress(f, cape) {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const tint = (g, hex, k = 1) => { const c = new THREE.Color(hex).multiplyScalar(k), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
+  const box = (w, h, d, x, y, z, hex, rx = 0, rz = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x, y, z); return tint(g, hex); };
+  const ball = (rx, ry, rz, x, y, z, hex) => { const g = new THREE.SphereGeometry(1, 9, 6); g.scale(rx, ry, rz); g.translate(x, y, z); return tint(g, hex); };
+  /* a tuft: a four-sided spike of fur, its point laid `out` (a unit vector) and down */
+  const tuft = (x, y, z, ox, oy, oz, len, wide, hex) => { const g = new THREE.ConeGeometry(wide, len, 4, 1); g.translate(0, len / 2, 0); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(ox, oy, oz).normalize()); g.applyQuaternion(q); g.translate(x, y, z); return tint(g, hex, 0.85 + rnd() * 0.3); };
+  const fur = () => FUR[Math.floor(rnd() * FUR.length)];
+  const put = (bone, parts) => { const m = new THREE.Mesh(mergeGeos(parts), lambert({ vertexColors: true }, { key: 'chiefdress' })); m.castShadow = true; f.rig.bones[bone].add(m); return m; };
+  const k = CHIEF_LOOK.bulk, sh = CHIEF_LOOK.shoulders, made = [];
+  /* the head: bone at 1.58 */
+  const head = [ball(0.118, 0.11, 0.132, 0, 0.165, 0.022, FUR[3]), box(0.082, 0.05, 0.13, 0, 0.215, -0.15, FUR[0], 0.2), box(0.06, 0.02, 0.1, 0, 0.183, -0.155, 0xd8d2c0, 0.2), box(0.036, 0.03, 0.03, 0, 0.2, -0.218, 0x15120f, 0.2), box(0.02, 0.016, 0.012, 0.042, 0.238, -0.1, 0x15120f), box(0.02, 0.016, 0.012, -0.042, 0.238, -0.1, 0x15120f)];
+  for (const sx of [1, -1]) { head.push(tuft(0.068 * sx, 0.24, 0.03, 0.25 * sx, 1, 0.1, 0.1, 0.034, FUR[0]), tuft(0.068 * sx, 0.25, 0.024, 0.25 * sx, 1, 0.1, 0.06, 0.018, 0x2a2624)); for (const y of [0.215, 0.19]) head.push(tuft(0.03 * sx, y - 0.012, -0.2, 0, -1, -0.15, 0.03, 0.007, 0xe8e2d0)); }
+  for (let i = 0; i < 26; i++) { const a = (rnd() - 0.5) * 3.4, y = 0.06 + rnd() * 0.17; head.push(tuft(Math.sin(a) * 0.112, y, 0.022 + Math.cos(a) * 0.126, Math.sin(a) * 0.7, -1, Math.cos(a) * 0.7, 0.07 + rnd() * 0.04, 0.026, Math.abs(a) < 0.5 ? SPINE : fur())); }
+  /* the braid: four knots down from the chin, an iron ring between each */
+  for (let i = 0; i < 4; i++) { const y = -0.045 - i * 0.05; head.push(box(0.05 - i * 0.007, 0.046, 0.042 - i * 0.005, 0, y, -0.098 - i * 0.004, CHIEF_LOOK.beard)); if (i) head.push(box(0.05 - i * 0.006, 0.012, 0.044 - i * 0.005, 0, y + 0.026, -0.098 - i * 0.004, IRON)); }
+  made.push(put('head', head));
+  /* the shoulders and the back: bone at 1.27. The shag lies on a dark hide, thicker over the right shoulder */
+  const ax = 0.2 * sh, back = 0.17 * k, chest = [ball(ax + 0.11, 0.085, back + 0.03, 0, 0.205, 0.035, FUR[1]), ball(ax + 0.02, 0.2, 0.07, 0, 0.02, back + 0.005, FUR[1])];
+  for (let i = 0; i < 150; i++) {
+    const u = rnd() * 2 - 1, v = rnd(), x = u * (ax + 0.1) * (1 - v * 0.25), top = v < 0.42;
+    const y = top ? 0.2 + 0.07 * (1 - u * u) - v * 0.1 : 0.2 - (v - 0.3) * 0.58, z = top ? 0.02 + (v / 0.42) * (back + 0.02) - 0.1 * (1 - Math.abs(u)) * (v < 0.15 ? 1 : 0) : back + 0.035 - (v - 0.42) * 0.03;
+    chest.push(tuft(x, y, z, u * 0.5, top ? -0.35 : -1, top ? 0.5 : 0.55, 0.08 + rnd() * 0.05, 0.046 + rnd() * 0.016, Math.abs(u) < 0.13 ? SPINE : fur()));
+  }
+  for (const sx of [1, -1]) {
+    for (let i = 0; i < 14; i++) { const a = rnd() * Math.PI * 2; chest.push(tuft(sx * (ax + 0.06) + Math.cos(a) * 0.06, 0.23 + rnd() * 0.03, Math.sin(a) * 0.09, sx * 0.9 + Math.cos(a) * 0.3, -0.5, Math.sin(a) * 0.6, 0.11 + rnd() * 0.06, 0.04, fur())); }
+    /* a forepaw down from each shoulder to cross on the breastbone, three pale claws on each */
+    for (let i = 0; i < 5; i++) { const t = i / 4; chest.push(box(0.072, 0.07, 0.04, sx * (ax - 0.02) * (1 - t) - sx * 0.03 * t, 0.21 - t * 0.17, -(0.1 + t * (0.16 * k - 0.1)) - 0.02, i === 4 ? FUR[3] : FUR[i % 2], 0, sx * 0.75)); }
+    for (let c = -1; c <= 1; c++) chest.push(tuft(-sx * 0.045 + c * 0.018, 0.015, -0.16 * k - 0.03, -sx * 0.3, -1, -0.2, 0.035, 0.008, 0xe8e2d0));
+  }
+  made.push(put('chest', chest));
+  /* the belt: bone at 0.98. Seven buckles round the front, no two alike */
+  const hips = [], metals = [BRASS, IRON, 0x9a6a3a, BRASS, 0xb8bcc2, 0x9a6a3a, IRON];
+  for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.36, x = Math.sin(a) * 0.19 * k, z = -Math.cos(a) * 0.135 * k - 0.012, w = 0.04 + (i % 3) * 0.008; const g = new THREE.BoxGeometry(w, 0.05 - (i % 2) * 0.01, 0.014); g.rotateY(-a); g.translate(x, 0.075 - (i % 2) * 0.012, z); hips.push(tint(g, metals[i])); const hgt = new THREE.BoxGeometry(0.012, 0.06, 0.008); hgt.rotateY(-a); hgt.translate(x, 0.115, z + 0.004); hips.push(tint(hgt, CHIEF_LOOK.leather)); }
+  made.push(put('hips', hips));
+  /* the cloth of it: darker down the spine, mottled, and every other square of the hem cut away */
+  const g = cape.mesh.geometry, col = g.attributes.color, W = 6, H = 8, idx = [];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const c = new THREE.Color(i === 2 || i === 3 ? SPINE : fur()).multiplyScalar(0.8 + rnd() * 0.35 - (j === H - 1 ? 0.2 : 0)); col.setXYZ(j * W + i, c.r, c.g, c.b); if (j < H - 1 && i < W - 1 && !(j === H - 2 && i % 2 === 0)) { const q = j * W + i; idx.push(q, q + W, q + 1, q + 1, q + W, q + W + 1); } else if (j === H - 2 && i < W - 1) { const q = j * W + i; idx.push(q, q + W + (i % 4 ? 1 : 0), q + 1); } }
+  g.setIndex(idx); col.needsUpdate = true;
+  /* hung from further back than a cloak is: his back is half as deep again */
+  cape.pin = (i, out) => { const u = (i / (W - 1)) * 2 - 1; return out.set(u * cape.wide, 0.16 - 0.03 * u * u, back + 0.03 - 0.05 * u * u).applyMatrix4(f.rig.bones.chest.matrixWorld); };
+  return made;
+}
 /* the lit edge of the axe: along the bit, either face */
 const EDGE = [[0, -0.34, -1.25, 0, -0.34, -0.95, 0.06]];
 
 /* his row in KINDS (actors/foes.js). `poise`: a plain blow does not stop one of his */
 export const CHIEFTAIN = {
-  hp: 340, power: 13, posture: 120, armor: 0.22, poise: 1, scale: 1.26, height: 2.25, radius: 0.46, mass: 1.7, walk: 1.5, run: 4.6, fight: 2.3, hurry: 4.6, turn: 6, sight: 18, leash: 46, keep: 1.4, gap: [1, 1],
+  hp: 370, power: 13, posture: 120, armor: 0.22, poise: 1, scale: 1.36, height: 2.4, radius: 0.5, mass: 1.7, walk: 1.5, run: 4.6, fight: 2.3, hurry: 4.6, turn: 6, sight: 18, leash: 46, keep: 1.4, gap: [1, 1],
   moves: [HEW, BACKHEW, SPLIT, RUSH], staggerDur: 2.2, gold: [40, 60], loot: [['draught', 1]], idle: 'stand', name: 'Outlaw Chief',
 };
 
@@ -101,6 +153,14 @@ function muster(f, m, tg) {
   const q = at[0], i = m.men++, id = f.id + ':man:' + i;
   const e = new f.constructor({ id, kind: 'bandit', zone: f.zone, band: f.band, x: q[0], z: q[1], yaw: Math.atan2(-(f.pos.x - q[0]), -(f.pos.z - q[1])), shield: !i, weapon: i ? 'axe' : 'sword' });
   G.foes.push(e); G.actors.push(e); e.aggro(true);
+  /* they came for him: when he falls they break off and go back the way they came, and are gone once they are out of
+     the fort (or after `quit` seconds, wherever they have got to). One struck as he goes turns and fights. */
+  const step = e.update.bind(e); let left = 0;
+  e.update = (dt) => {
+    if (f.dead && !e.dead && !left) { left = G.t; e.band = 'left'; e.sight = 0; e.leash = 0; e.release?.(); if (e.ai === 'fight') { e.ai = 'return'; e.act = null; } }
+    step(dt);
+    if (left && !e.dead && e.ai !== 'fight' && (e.distHome() < 3 || G.t - left > CHIEF.quit)) { e.dead = true; e.rig.root.visible = false; const i = G.foes.indexOf(e), j = G.actors.indexOf(e); if (i >= 0) G.foes.splice(i, 1); if (j >= 0) G.actors.splice(j, 1); e.dispose?.(); }
+  };
   m.owed = need - 1; m.oweAt = G.t + CHIEF.apart;
   return need;
 }
@@ -162,10 +222,11 @@ function mind(f, targetOf, o) {
   f.cm = { seq: [], busy: false, wait: 1, n: 0, called: false, men: 0, men0: 0, owed: 0, oweAt: 0, drank: -1, muster: (o && o.muster) || null, armor: f.armor, poise: f.poise, sight: f.sight };
   f.edge = EDGE;
   const cape = f.cape = new Cape(f.rig, PELT); cape.mesh.visible = false; G.scene.add(cape.mesh);
+  const worn = dress(f, cape);
   const update = f.update.bind(f), pose = f.pose.bind(f), dispose = f.dispose.bind(f);
   f.update = (dt) => { update(dt); cape.mesh.visible = f.rig.root.visible; };
   f.pose = (dt, tg) => { pose(dt, tg); cape.floor = f.pos.y - f.sink; if (cape.mesh.visible) cape.update(dt, G.t); };
-  f.dispose = () => { dispose(); cape.mesh.parent?.remove(cape.mesh); cape.mesh.geometry.dispose(); };
+  f.dispose = () => { dispose(); cape.mesh.parent?.remove(cape.mesh); cape.mesh.geometry.dispose(); for (const m of worn) { m.parent?.remove(m); m.geometry.dispose(); } };
   /* he stands with the axe in both hands: nobody meets him with it on his back */
   const draw = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { if (!f.dead) s.armed = true; draw(dt, s); };
 }

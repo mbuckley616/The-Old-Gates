@@ -1088,7 +1088,7 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the Outlaw Chief: his jump-in stands in the arch some 14 m from him with nobody else left in the fort; under six tenths of his health he calls once, two outlaws are made who were not there, and both are on the player within fourteen seconds; and he leaves his horn',
-    chief.stands === '1,Outlaw Chief,340,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
+    chief.stands === '1,Outlaw Chief,370,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
 
   /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
      forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
