@@ -1,4 +1,4 @@
-// The Wind gate's carving (Session 3491): the hand of whoever made the hall of the Old Gate (world/oldgate.js, which
+// The Wind gate's carving (Session 3495): the hand of whoever made the hall of the Old Gate (world/oldgate.js, which
 // calls `carve` when it has drawn everything else). Session 3446 gave the hall its size and its way through and left
 // its stone plain; the parent session's brief, 24 Dec 2026, after Michael approved the hall: tracery in the wheel
 // windows and the pointed arches ("a pattern that says wind: spirals, streaming lines, feathers, never a copy of a real
@@ -18,7 +18,7 @@ const PALE = 0x7d8492, RELIEF = 0x69707d, WORN = 0x4b505b, CUT = 0x8a8791, INLAY
 /* `k`: the hall's own numbers and what it marked as it drew (its piers, the newels of its flights), and its zone */
 export function carve(M, k) {
   const { FL, TOP, CX, ZS, ZN, V1, Z } = k;
-  let seed = 3491; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  let seed = 3491; /* (the number this session first held; kept, since the reliefs' missing stones come off it) */ const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   /* a bar of stone between two points of a wall's face: on a wall across the hall (`z` given), on a wall along it
      (`x` given), or lying on a floor (`y` given). `t` is half its width on the face and `d` half its depth off it */
   const barZ = (x0, y0, x1, y1, z, t, d) => { const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.01) return; M.m.makeRotationZ(Math.atan2(y1 - y0, x1 - x0)).setPosition((x0 + x1) / 2, (y0 + y1) / 2, z); M.box(0, 0, 0, L / 2, t, d, 0, 1); };

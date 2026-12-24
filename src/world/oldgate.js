@@ -435,7 +435,7 @@ function dress(M, out, Q) {
     M.ink(0x6f7780, SURF.slab, 0.08).drum(cx, V1, cz, 3.2, 3.0, 0.5, 12, true, 0.8); Z.floor(cx, cz, 2.6, 2.6, 0, V1 + 0.5);
     M.ink(AMBER, SURF.script, 0).drum(cx, V1 + 0.5, cz, 2.2, 2.2, 0.02, 12, true);
     for (const y of [V1 + 9, V1 + 24, V1 + 39]) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 8.94; M.ink(AMBER, SURF.script, 0).box(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, 0.9, 0.25, 0.04, Math.PI / 2 - a, 1); } }
-  // ---- the carving (Session 3491): tracery, the writing in bands, capitals, corbels, reliefs, paving, wear
+  // ---- the carving (Session 3495): tracery, the writing in bands, capitals, corbels, reliefs, paving, wear
   carve(M, { FL, TOP, CX, ZS, ZN, V1, Z, piers: PIERS, newels: NEWELS, shafts: [[-10, -95, 7], [-26, -133, 6]],
     arches: [[25, 38], [10.5, 22], [-4.1, 7.5], [-20, -7.1]], archZ: [-107, -99], parapets: [[-20, 2, -107], [5, 38, -107], [-20, -9, -99], [-6, 38, -99]],
     rims: [['z', -70, -1, -16, -6.2, 0], ['z', -70, -1, 6.2, 16, 0], ['x', 16, 1, -70, -56, 0], ['z', -172, 1, -16, 16, 0], ['x', -16, -1, -188, -172, 0], ['x', 16, 1, -196, -172, 0],
