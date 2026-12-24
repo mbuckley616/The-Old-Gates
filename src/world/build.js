@@ -19,6 +19,7 @@ import { under } from './under.js';   /* what is heard in the wolves' den (Sessi
 import { buildStack } from './updraft.js';
 import { buildStones } from './stones.js';
 import { buildOldRoad } from './oldroad.js';   /* the old road over the bay (Session 3421), on a line of its own */
+import { buildRedmouth } from './redmouth.js';   /* Redmouth's lift, big boat, rope and people (Session 3486), on a line of its own */
 import { buildHollow } from './hollow.js';
 import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot, TALL, tallRoute, tallAt } from './layout.js';
 import { buildCryptClimb } from './cryptclimb.js';
@@ -2029,6 +2030,7 @@ export function buildVale(scene) {
   village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); buildHollow(g, out); falls(g); rockfall(g); for (const t of TORS) tor(g, t); buildAqueduct(g, out); pass(g); tall(g); out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); out.stack = buildStack(g, Z, Land); /* the sea stack the rising air takes you to (world/updraft.js; Session 3395); its chest is added last, below */ buildWreck(g, out); out.boats = buildHamlet(g, house); out.chests.push(...buildHarbour(g)); buildFarmstead(g, out);   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
   out.stones = buildStones(g); out.chests.push(out.stones.chest);   /* the sinking stones on An Dearg, and the chest on their crag (world/stones.js; Session 3390) */
   out.oldroad = buildOldRoad(g, out);   /* the old road that hangs over the bay's mouth, its falling slabs and the glide's stone; its goats are actors/goat.js (world/oldroad.js; Session 3421) */
+  out.redmouth = buildRedmouth(g, out);   /* Redmouth: the broken lift, the big boat ashore, the rope in the wreck's hold and the hamlet's five (world/redmouth.js; Session 3486) */
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');
