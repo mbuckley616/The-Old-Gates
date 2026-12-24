@@ -811,6 +811,37 @@ try {
   t.check('the Deepwood’s packs: forty-seven of its own (twelve, and the thirty-five of Session 3402) and none of the vale’s, nobody in water, on a face, in a trunk, by where a traveller arrives or within 150 m of the pass at four hours of the day; the lookout’s archer keeps his rock, the den and the wallow are kept; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
     wood.region === 'deepwood' && wood.packs === 47 && wood.vale === 19 && wood.bodies === 117 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.camp === 'true,archer,bandit,bandit,true,2,2,true,2' && wood.kept === 'alphawolfwolf:3:true,boarboarboar:2:true' && wood.errs === 0, JSON.stringify(wood));
 
+  /* a horse (Session 3485; actors/horse.js, world/paddock.js): the paddock's three are no enemy's kind, keep inside
+     their fence for a minute left alone, and the fence stops a walker while its gate lets one in; a drawn weapon
+     moves one off, a body walked at one is put off it; a walk is four beats, a trot two and a canter three; and the
+     nine at the rail stand only on their own jump-in, saddled, each in another coat */
+  const horse = await page.evaluate(async () => {
+    const { PADDOCK: P } = await import('/src/world/paddock.js'), { inShape, COAT_IDS } = await import('/src/actors/horse.js'), was = G.noDraw, p = G.player; G.noDraw = true;
+    G.jump('horse'); G.run(20, 1 / 30);
+    const H = G.horses.list.filter((h) => /^paddock:\d$/.test(h.id)), row = G.horses.list.filter((h) => h.id.startsWith('paddock:row:')), keep = { box: [P.x, P.z, P.hx, P.hz, 0] };
+    const out = { zone: G.zone, level: !p.steep, n: H.length, coats: H.map((h) => h.rig.coat.name).join(), seen: H.filter((h) => h.root.visible).length, row0: row.filter((h) => h.root.visible).length, foes: G.foes.filter((f) => /horse|paddock/.test(f.id + f.type)).length, tris: Math.max(...G.horses.list.map((h) => h.rig.tris + h.rig.tackTris)) };
+    G.go(P.x, P.z + 60); out.out = 0; out.went = 0; const at0 = H.map((h) => [h.pos.x, h.pos.z]);
+    for (let i = 0; i < 60 * 20; i++) { G.run(1, 1 / 20); for (const h of H) if (!inShape(keep, h.pos.x, h.pos.z, 0.5)) out.out++; }
+    out.went = H.filter((h, i) => Math.hypot(h.pos.x - at0[i][0], h.pos.z - at0[i][1]) > 1).length;
+    const walk = (x, z, n = 150) => { G.go(x, z, 0); G.cam.yaw = 0; G.hold('forward', true); G.run(n, 1 / 30); G.hold('forward', false); G.run(2, 1 / 30); };
+    const aside = () => { for (const h of H) { h.pos.x = P.x + 14; h.pos.z = P.z - 9; h.to = null; h.v = 0; } };
+    aside(); walk(P.x + 8, P.z + P.hz + 4); out.fence = p.pos.z > P.z + P.hz;
+    aside(); walk(P.x + P.gate, P.z + P.hz + 4); out.gate = p.pos.z < P.z + P.hz - 3;
+    const h = H[0], put = (dx, dz, yaw) => { aside(); h.pos.x = p.pos.x + dx; h.pos.z = p.pos.z + dz; h.yaw = yaw; h.to = null; h.v = 0; h.mode = 'stand'; h.t = 99; h.seen = 99; h.shyT = -9; };
+    G.go(P.x, P.z + 4, 0); put(3, 0, 0); G.run(10, 1 / 30); const d0 = h.dist(p); p.sheath(true); G.run(70, 1 / 30); out.shy = h.dist(p) - d0 > 1.2; p.sheath(false); G.run(4, 1 / 30);
+    G.go(P.x, P.z + 4, 0); put(0, -3, Math.PI / 2); G.cam.yaw = 0; G.hold('forward', true); for (let i = 0; i < 90; i++) { h.to = null; h.t = 99; h.seen = 99; G.run(1, 1 / 30); } G.hold('forward', false); out.push = +(p.pos.z - h.pos.z).toFixed(1);
+    const a = h.anim, log = [], step = a.onStep; a.onStep = (i) => log.push(a.t); out.beats = [];
+    for (const [g, v] of [['walk', 1.6], ['trot', 3.6], ['canter', 6.6]]) { const s = { x: h.pos.x, y: h.pos.y, z: h.pos.z, yaw: 0, zone: 'deepwood', v, turn: 0 }; for (let i = 0; i < 360; i++) a.update(1 / 120, s); log.length = 0; const t0 = a.t; for (let i = 0; i < 600; i++) a.update(1 / 120, s);
+      const stride = (a.t - t0) / (log.length / 4); let n = 1; for (let i = 1; i < 4; i++) if (log[i] - log[i - 1] > 0.04 * stride) n++; out.beats.push(n); }
+    a.onStep = step; out.beats = out.beats.join();
+    G.jump('horse-row'); G.run(20, 1 / 30); const r2 = G.horses.list.filter((q) => q.id.startsWith('paddock:row:'));
+    out.row = r2.filter((q) => q.root.visible && q.tack).length; out.rowCoats = new Set(r2.map((q) => q.rig.coat.name)).size === COAT_IDS.length; out.rowLevel = !p.steep; out.rowNear = +Math.min(...r2.map((q) => q.dist(p))).toFixed(0);
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('a horse: three in the paddock in three coats and none an enemy; a minute alone and none is over the fence and some have moved; the fence stops a walker and the gate lets one in; a drawn weapon moves one off and a walker is put off its flank; a walk is four beats, a trot two, a canter three; the nine coats stand saddled at the rail on their own jump-in and not on the other; under 8,000 triangles each',
+    horse.zone === 'deepwood' && horse.level && horse.n === 3 && horse.coats === 'chestnut,dapple grey,bay' && horse.seen === 3 && horse.row0 === 0 && horse.foes === 0 && horse.tris < 8000 && horse.out === 0 && horse.went >= 1 && horse.fence && horse.gate && horse.shy && horse.push > 0.6 && horse.beats === '4,2,3'
+    && horse.row === 9 && horse.rowCoats && horse.rowLevel && horse.rowNear >= 4 && horse.rowNear <= 12 && horse.errs === 0, JSON.stringify(horse));
+
   /* the hunters' lookout (Session 3403; world/lookout.js): its jump-in stands on level ground 25 m from the ladder; the
      archer who keeps it stands on the first stage, not on the grass; the hide's chest is eighteen metres up and a fine
      one, and the box across the gap is on its own stage; and the first of the way up is climbed with a jump and a pull
