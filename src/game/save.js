@@ -46,6 +46,14 @@ const STEPS = {
       c.attrs = { vig, end, might: 0, fin: 0, will }; c.points = lv + owed; delete c.pending;
       return c;
     },
+    /* 5 to 6 (Session 3461): the flask takes several effects, so what was one id is a list (`brew`, `brewed`;
+       game/brew.js), 'plain' being none; and Alchemy is a skill of the book, a minor at a minor's beginning for every
+       character made before it */
+    (c) => {
+      for (const k of ['brew', 'brewed']) { const v = c[k]; c[k] = Array.isArray(v) ? v : typeof v === 'string' && v !== 'plain' ? [v] : []; }
+      if (plain(c.skills) && !('alchemy' in c.skills)) { c.skills.alchemy = [10, 0]; if (Array.isArray(c.minors) && !(Array.isArray(c.majors) && c.majors.includes('alchemy')) && !c.minors.includes('alchemy')) c.minors.push('alchemy'); }
+      return c;
+    },
   ],
   w: [(w) => w],
 };

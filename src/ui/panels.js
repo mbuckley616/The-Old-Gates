@@ -16,7 +16,7 @@ import { makeFigure, makeThing } from './figure.js';
 import { TAKES } from '../game/combat.js';
 import { lockLeaf } from './lock.js';
 import { potionsLeaf } from './potions.js';   /* the page "Modify potions" (Session 3458), on a line of its own */
-import { held, chosen } from '../game/brew.js';
+import { held, chosen, nameOf, healK, BREWS } from '../game/brew.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
@@ -227,7 +227,7 @@ function invSpread() {
     /* the flask: its drinks, what one gives, and how it is filled; nothing to press, since a drink is taken in the world */
     if (sel === FLASK.id) {
       const p = G.player; dName.textContent = FLASK.name; dType.textContent = KIND.flask; dDesc.textContent = FLASK.desc;
-      if (p) for (const s of [['Drinks', p.flasks + ' of ' + p.flaskMax], ['A drink restores', Math.round(p.hpMax * FLASK.share) + ' health'], ['Its drinks are', held().name], ...(chosen().id !== held().id ? [['Set to', chosen().name + ', from the next rest']] : []), ['Drunk with', Input.pad ? 'Y' : 'R']]) add(dStats, statRow(s));
+      if (p) for (const s of [['Drinks', p.flasks + ' of ' + p.flaskMax], ['A drink restores', Math.round(p.hpMax * FLASK.share * healK()) + ' health'], ['Its drinks are', nameOf(held())], ...held().map((id) => ['', BREWS[id].says]), ...(chosen().join() !== held().join() ? [['Set to', nameOf(chosen()) + ', once you have the ingredients at a rest']] : []), ['Drunk with', Input.pad ? 'Y' : 'R']]) add(dStats, statRow(s));
       /* what its drinks do besides heal is changed on a page of its own (ui/potions.js; Session 3458), at a rest with no
          enemy near: until the rest has a menu of its own, this is the way to it */
       const why = !G.restNear || !G.restNear() ? 'Its drinks are changed at a rest point.' : G.enemyNear && G.enemyNear() ? 'Not with enemies near.' : null;

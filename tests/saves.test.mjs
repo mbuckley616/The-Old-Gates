@@ -66,7 +66,7 @@ try {
   t.check('a save from an older build is offered and taken up where it was left, in what it wore and with nothing on head, hands or legs', old.cont && !old.said && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword' && took.laid === 'sword' && took.grab === 'Click to take up the sword' && took.body === 'travel_clothes' && took.bare && took.roll === 12.75, JSON.stringify(took));
   const k = took.skills || {};
   t.check('its six skills are carried into the book’s list, Evasion into Acrobatics', k.acrobatics && k.acrobatics[0] === 31 && k.acrobatics[1] === 5.5 && !('evasion' in k) && k.blade[0] === 22 && k.blade[1] === 3 && k.arcana[0] === 12
-    && ['blunt', 'bow', 'hand', 'armour'].every((id) => k[id] && k[id][0] === 10) && Object.keys(k).length === 10 && took.marks === 6 && !took.ups && took.majors === 5 && took.minors === 5, JSON.stringify({ skills: took.skills, marks: took.marks }));
+    && ['blunt', 'bow', 'hand', 'armour', 'alchemy'].every((id) => k[id] && k[id][0] === 10) && Object.keys(k).length === 11 /* Alchemy is the eleventh: Session 3461 */ && took.marks === 6 && !took.ups && took.majors === 5 && took.minors === 6, JSON.stringify({ skills: took.skills, marks: took.marks }));
   t.check('what this build no longer knows is left out, and the save is written in the new shape', !took.relic && took.charm === null && !took.quest && took.wrote && lifted[0] === v.c && lifted[1] === v.w && took.errs2.length === 0, JSON.stringify({ lifted, errs: took.errs2 }));
 
   // ---- a new game over a save that reads: that one is set aside too, and the title offers it again
@@ -126,7 +126,7 @@ try {
   t.check('a character made on the sheet wakes with what was chosen, and comes back from a save as it was made, a helm and greaves put on still worn and still counted; the bow laid on you is the worn one, weaker than Bram’s, with twenty arrows; a wand is the fourth thing on the sheet and lays the Old Wand on you; the words that take the mouse name what was laid on you',
     made.wand.weapon === 'old_wand' && made.wand.has === 1 && made.wand.major && made.wand.grab === 'Click to take up the wand' && made.wand.woke && made.wand.rows === 'A sword|A bow and twenty arrows|An old staff|A wand'
     && made.bow.weapon === 'worn_bow' && made.bow.arrows === 20 && made.bow.less && made.bow.major && made.bow.grab === 'Click to take up the bow' && made.grab === 'Click to take up the staff' && made.sheet === 'make' && made.started && made.wrote && made.errs.length === 0 && made.name === 'Made' && made.laid === 'staff' && made.weapon === 'old_staff' && made.staff && !made.sword
-    && made.majors === 'guard,athletics,acrobatics,armour,arcana' && made.minors === 'blade,blunt,bow,hand,speech' && made.arcana === 15 && made.speech === 10
+    && made.majors === 'guard,athletics,acrobatics,armour,arcana' && made.minors === 'blade,blunt,bow,hand,alchemy,speech' && made.arcana === 15 && made.speech === 10
     && made.head === 'kettle_hat' && made.legs === 'leather_greaves' && made.hands === null && made.helm === 'kettle' && made.greaves && made.roll === 18.7
     && again.started && ['name', 'laid', 'majors', 'minors', 'weapon', 'arcana', 'speech', 'staff', 'sword', 'grab', 'head', 'legs', 'hands', 'stops', 'roll', 'helm', 'greaves'].every((k) => again[k] === made[k]), JSON.stringify({ made, again }));
 
@@ -192,6 +192,16 @@ try {
     return { ok, had, has: [p.hpMax, p.stamMax, p.mpMax].join(), attrs: [s.attrs.vig, s.attrs.end, s.attrs.might, s.attrs.fin, s.attrs.will].join(), points: s.points, pending: 'pending' in s, bonus: [s.bonus.hp, s.bonus.stam, s.bonus.mp].join(), wrote: G.Save.write() && JSON.parse(localStorage.getItem('og2.save.c')).v === G.Save.version.c };
   });
   t.check('a save from before the five attributes keeps every bar it had, its choices are the matching points, and a point more is owed for each level', pts.ok && pts.has === pts.had && pts.attrs === '2,1,0,0,1' && pts.points === 6 && !pts.pending && pts.bonus === '0,2,20' && pts.wrote, JSON.stringify(pts));
+  /* the flask of several effects and Alchemy (Session 3461; the character's step 5 to 6): what the flask was set to
+     and held, one id each, become lists, 'plain' being none; and a character made before Alchemy has it as a minor */
+  const alch = await page.evaluate(async () => {
+    G.Save.write(); const c = JSON.parse(localStorage.getItem('og2.save.c'));
+    c.v = 5; c.brew = 'mp_fast'; c.brewed = 'plain'; delete c.skills.alchemy; c.minors = c.minors.filter((k) => k !== 'alchemy');
+    localStorage.setItem('og2.save.c', JSON.stringify(c));
+    const ok = G.Save.read(), s = G.S.c;
+    return { ok, brew: JSON.stringify(s.brew), brewed: JSON.stringify(s.brewed), skill: (s.skills.alchemy || []).join(), minor: s.minors.includes('alchemy') && !s.majors.includes('alchemy'), wrote: G.Save.write() && JSON.parse(localStorage.getItem('og2.save.c')).v === G.Save.version.c };
+  });
+  t.check('a save from before the flask took several effects keeps what its flask was set to, as a list, and has Alchemy as a minor skill', alch.ok && alch.brew === '["mp_fast"]' && alch.brewed === '[]' && alch.skill === '10,0' && alch.minor && alch.wrote, JSON.stringify(alch));
 } catch (e) {
   t.fail(e);
 } finally {
