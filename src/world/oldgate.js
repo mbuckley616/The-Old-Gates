@@ -455,7 +455,7 @@ function moving(group) {
   /* the highest crossing: planks on ropes from the spire's head to the north-west tower, a little downhill */
   const hy = hang(-111, -146, V2, V3, 2.2);
   part('hung', 34460, (M) => hung(M, -25, 2, -111, -146, hy));
-  Z.floor(-25, -128.5, 2, 17.5, 0, (lx, lz) => hy(-128.5 + lz)); for (const s of [-1, 1]) Z.box(-25 + s * 2.05, -128.5, 0.08, 17.5, 0, 20, V2 + 1.1);
+  Z.floor(-25, -128.5, 2, 17.5, 0, (lx, lz) => hy(-128.5 + lz)); for (const s of [-1, 1]) for (let i = 0; i < 10; i++) { const za = -111 - i * 3.5, zb = za - 3.5, ys = [hy(za), hy((za + zb) / 2), hy(zb)]; Z.box(-25 + s * 2.05, (za + zb) / 2, 0.08, 1.75, 0, Math.min(...ys) - 0.4, Math.max(...ys) + 1.1); }   /* the ropes stop a body where they hang, a length at a time (Session 3489: each side was one wall from 20 m up, five metres of nothing under the planks that stopped a glider passing below) */
   /* the short way: the same, rolled at the apron's edge until it is let down along the old line */
   const sy = hang(B.z1, B.z0, 0, 0, B.sag), zm = (B.z0 + B.z1) / 2, hl = (B.z1 - B.z0) / 2;
   const down = part('short-down', 34462, (M) => hung(M, B.x, B.half, B.z1, B.z0, sy));
