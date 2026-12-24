@@ -281,7 +281,7 @@ export class Player extends Actor {
     const was = this.dying;
     super.onDie(from, kx, kz); this.down = null; this.dying = null; this.deadT = 0; this.target = null; if (was) this.vel.set(0, 0, 0); else say('death', this.pos); G.emit('playerDead', from);
   }
-  revive(x, z, yaw = 0) { this.mend = null; this.boost = null; this.dead = false; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
+  revive(x, z, yaw = 0) { this.mend = null; this.boosts = null; this.dead = false; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
     const I = Input, ctl = G.control && !this.dead && !G.paused, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
@@ -298,7 +298,7 @@ export class Player extends Actor {
        hand holds is never put away by it */
     if (ctl && I.pressed('sheath') && this.weapon && this.mode === 'move' && this.grounded && !I.down('block')) this.sheath(!this.armed);
     this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0;
-    if (G.t - this.stamT > 0.75) this.stam = Math.min(this.stamMax, this.stam + (this.block ? 11 : 34) * this.regenK * (this.boost && this.boost.what === 'stam' ? this.boost.k : 1) * dt);
+    if (G.t - this.stamT > 0.75) this.stam = Math.min(this.stamMax, this.stam + (this.block ? 11 : 34) * this.regenK * (this.boosts && this.boosts.stam ? this.boosts.stam.k : 1) * dt);
     // the glide: in the air with jump held, once the leap has turned over. It ends on the ground, on letting go, or
     // when the magicka is gone, and it will not begin again on a pool that has just run dry.
     if (this.grounded || !(ctl && I.down('jump'))) this.glideOut = false;
@@ -308,7 +308,7 @@ export class Player extends Actor {
     /* food mends slowly (game/state.js, `useItem`; docs/design/healing.md): what it gave at once it gives over ten seconds
        of the game's own time, and health lost by any road since the last step stops what is left of it */
     /* what a changed drink leaves running (game/brew.js; Session 3458): its time, in the game's own seconds */
-    if (this.boost && ((this.boost.left -= dt) <= 0 || this.dead)) this.boost = null;
+    if (this.boosts) for (const k in this.boosts) if ((this.boosts[k].left -= dt) <= 0 || this.dead) delete this.boosts[k];
     if (this.mend) {
       const m = this.mend;
       if (this.dead || this.hp < m.at - 1e-6) { this.mend = null; if (!this.dead) G.emit('mendStopped'); }
@@ -320,7 +320,7 @@ export class Player extends Actor {
        raised ward, as breath does behind a guard (behind a shield it is the breath that slows). In any other hand, in
        the air, or sooner, it trickles as it always did (BREATH) */
     if (this.gliding || this.swift > 0 || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
-    if (!this.gliding && this.charge < 0 && !(this.swift > 0)) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > BREATH.wait ? (this.block && this.ward ? BREATH.rate / 3 : BREATH.rate) : this.mpRegen || 1.2) * (this.mpAttr || 1) /* Will (game/attrs.js) */ * (this.boost && this.boost.what === 'mp' ? this.boost.k : 1) * dt);
+    if (!this.gliding && this.charge < 0 && !(this.swift > 0)) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > BREATH.wait ? (this.block && this.ward ? BREATH.rate / 3 : BREATH.rate) : this.mpRegen || 1.2) * (this.mpAttr || 1) /* Will (game/attrs.js) */ * (this.boosts && this.boosts.mp ? this.boosts.mp.k : 1) * dt);
     this.iframe = false;
     if (this.grounded && !this.steep) this.coyote = 0.1; else this.coyote -= dt; /* no footing on a face too steep to walk: actors/actor.js */
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;

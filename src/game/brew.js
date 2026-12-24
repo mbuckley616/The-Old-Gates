@@ -2,54 +2,101 @@
 // to what Michael asked for on 23 Dec 2026: "I am fine with keeping one flask, but we should be able to restore magic /
 // increase magic regen, as well as stamina / stamina regen as part of the potion buffs that we're exploring with
 // alchemy"; and of the page's name, "'Steep the Flask' should be something more obvious, like 'modify potion(s)'";
-// Session 3458).
+// Session 3458). And his verdict on that page (24 Dec 2026; Session 3461): "Change should apply immediately, once
+// configured at the rest ... alchemy level thresholds should allow you to combine more and more effects based on the
+// ingredients you add. 50, add a second effect; 75, a third, 100, 4 effects."
 //
-// One flask, one button. A drink always heals. The page "Modify potions" (ui/potions.js) adds ONE chosen effect to
-// every drink until it is changed. The choice is the character's (`S.c.brew`); what the drinks in the flask hold at this
-// moment is `S.c.brewed`. A rest fills the flask for nothing, plain; with the choice's ingredients in the pack it uses
-// them as you sit down and fills it with the effect. Without them the drinks are plain, and the screen says so once.
+// One flask, one button. A drink always heals. The page "Modify potions" (ui/potions.js) adds chosen effects to every
+// drink: one below Alchemy 50, two from 50, three from 75, four at 100 (`SLOTS`), each with its own ingredients.
+//   `S.c.brew`    the effects you have chosen, an array of ids (none: plain).
+//   `S.c.brewed`  the effects the drinks in the flask hold at this moment.
+// A change on the page is made to the drinks you carry there and then (`toggle`): an effect added uses its ingredients
+// once; one taken off gives nothing back. A rest fills the flask for nothing, plain, and with each chosen effect whose
+// ingredients the pack holds, which it uses as you sit down (`fillFlask`); what it lacks is left out and said once.
+// No ingredient is used twice for one rest: an effect paid for on the page is not paid for again by the rest it was
+// chosen at, whether you sat down before choosing or after (`fresh`), and one that is in this fill (`paid`) is put
+// back for nothing. Neither is saved: a reload between the page and the rest can cost one set of ingredients more.
 // Dying costs nothing: you rise with the flask full of what it held.
 //
-// Every number here is a first guess, and every name and line a plain draft.
+// Alchemy is a skill of the book (`SKILLS.alchemy`, game/state.js), raised by use as every skill is: by each effect
+// brewed (`LEARN.brew`) and by each changed drink taken (`LEARN.drink`). It opens the slots, and it is what makes a
+// drink heal more: `healK`, nothing at a new character's 10 and a fifth more at 100. Every number here is a first guess, and every name a plain draft.
 import { G, say } from './ctx.js';
-import { S, ITEMS, count, take } from './state.js';
+import { S, ITEMS, START, count, take, gain, skill } from './state.js';
 
-/* The table. `needs`: what one refill uses, [id, how many]. `now`: given at once by a drink, [what, how much].
+/* The table. `needs`: what brewing it once uses, [id, how many]. `now`: given at once by a drink, [what, how much].
    `faster`: what comes back faster after a drink, [what, how many times as fast, for how many seconds]: a second drink
-   begins the time again and does not add to it. */
+   begins the time again and does not add to it. `says`: the effect as a clause of what a drink does. */
 export const BREWS = {
-  plain: { name: 'Plain', does: 'Heals, and nothing more.', needs: [] },
-  stam_now: { name: 'Second Wind', does: 'Each drink also gives back 60 stamina at once.', needs: [['tonic', 1]], now: ['stam', 60], tint: 'st' },
-  stam_fast: { name: 'Long Wind', does: 'After each drink, stamina comes back half again as fast for 30 seconds.', needs: [['tonic', 1], ['moonwort', 2]], faster: ['stam', 1.5, 30], tint: 'st', tag: 'Stamina returns faster' },
-  mp_now: { name: 'Clear Head', does: 'Each drink also gives back 25 magic at once.', needs: [['bluecap', 2]], now: ['mp', 25], tint: 'mp' },
-  mp_fast: { name: 'Deep Well', does: 'After each drink, magic comes back twice as fast for 30 seconds.', needs: [['bluecap', 1], ['moonwort', 2]], faster: ['mp', 2, 30], tint: 'mp', tag: 'Magic returns faster' },
+  stam_now: { name: 'Second Wind', does: 'Each drink also gives back 60 stamina at once.', says: 'gives back 60 stamina', needs: [['tonic', 1]], now: ['stam', 60], tint: 'st' },
+  stam_fast: { name: 'Long Wind', does: 'After each drink, stamina comes back half again as fast for 30 seconds.', says: 'stamina returns 1.5 times as fast for 30 seconds', needs: [['tonic', 1], ['moonwort', 2]], faster: ['stam', 1.5, 30], tint: 'st', tag: 'Stamina returns faster' },
+  mp_now: { name: 'Clear Head', does: 'Each drink also gives back 25 magic at once.', says: 'gives back 25 magic', needs: [['bluecap', 2]], now: ['mp', 25], tint: 'mp' },
+  mp_fast: { name: 'Deep Well', does: 'After each drink, magic comes back twice as fast for 30 seconds.', says: 'magic returns twice as fast for 30 seconds', needs: [['bluecap', 1], ['moonwort', 2]], faster: ['mp', 2, 30], tint: 'mp', tag: 'Magic returns faster' },
 };
 for (const k in BREWS) BREWS[k].id = k;
-export const brewOf = (id) => BREWS[id] || BREWS.plain;
-export const chosen = () => brewOf(S.c.brew);
-export const held = () => brewOf(S.c.brewed);
-/* what a refill of it still wants that the pack has not got: [[id, short by], …], empty when it can be made */
-export const lacks = (id) => brewOf(id).needs.filter(([k, n]) => count(k) < n).map(([k, n]) => [k, n - count(k)]);
-export const needsLine = (id) => brewOf(id).needs.map(([k, n]) => n + ' ' + ITEMS[k].name).join(', ') || 'nothing';
+export const ORDER = Object.keys(BREWS);
+/* how many effects a flask takes, by Alchemy: [from this level, this many] */
+export const SLOTS = [[0, 1], [50, 2], [75, 3], [100, 4]];
+/* what practice it is: an effect brewed, and a changed drink taken. And what Alchemy adds to a drink's healing at 100 */
+export const LEARN = { brew: 6, drink: 1.5 };
+export const HEAL = 0.2;
+const lvl = () => (S.c.skills && S.c.skills.alchemy ? skill('alchemy') : 0);
+export const slots = (lv = lvl()) => SLOTS.reduce((n, [at, k]) => (lv >= at ? k : n), 1);
+export const nextSlot = (lv = lvl()) => SLOTS.find(([at]) => at > lv) || null;
+/* nothing at a minor's beginning (so a new character's drink is what it was), a fifth more at 100 */
+export const healK = (lv = lvl()) => 1 + HEAL * Math.min(Math.max((lv - START.minor) / (100 - START.minor), 0), 1);
+const list = (a) => (Array.isArray(a) ? ORDER.filter((id) => a.includes(id)) : []);
+export const chosen = () => list(S.c.brew);
+export const held = () => list(S.c.brewed);
+export const nameOf = (ids) => (ids.length ? ids.map((id) => BREWS[id].name).join(' and ') : 'Plain');
+/* the colour the flask's marks are tipped with: stamina's, magic's, both or neither */
+export const tintOf = (ids = held()) => { const t = new Set(ids.map((id) => BREWS[id].tint)); return t.size > 1 ? 'both' : [...t][0] || ''; };
+/* what brewing it still wants that the pack has not got: [[id, short by], …], empty when it can be made. `spoken`
+   is what other effects brewed in the same breath have already claimed */
+export const lacks = (id, spoken = {}) => BREWS[id].needs.filter(([k, n]) => count(k) - (spoken[k] || 0) < n).map(([k, n]) => [k, n - Math.max(0, count(k) - (spoken[k] || 0))]);
+const lackLine = (short) => short.map(([k, n]) => n + ' ' + ITEMS[k].name).join(' and ');
+/* what a drink does, whole, in numbers: for the page and the pack */
+export const drinkLine = (ids = held(), p = G.player) => ['heals ' + (p ? Math.round((p.drinkBase || p.hpMax) * 0.5 * healK()) : 'half your') + ' health', ...ids.map((id) => BREWS[id].says)].join(', ');
 
-/* the named changes. The choice; and the flask filled as a rest fills it: with the choice if the pack holds what it
-   needs, which is used, and plain if not. Neither touches how many drinks there are: a rest does that */
-export function setBrew(id) { if (!BREWS[id] || S.c.brew === id) return false; S.c.brew = id; say('equip'); G.emit('inv'); G.emit('save'); return true; }
-export function fillFlask(quiet) {
-  const b = chosen(), short = lacks(b.id);
-  if (b.id !== 'plain' && !short.length) { for (const [k, n] of b.needs) take(k, n); S.c.brewed = b.id; if (!quiet) G.emit('note', 'The flask is filled: ' + b.name + '.', 'gain'); }
-  else { if (b.id !== 'plain' && !quiet) G.emit('note', 'You lack ' + short.map(([k, n]) => n + ' ' + ITEMS[k].name).join(' and ') + ': the flask’s drinks are plain.'); S.c.brewed = 'plain'; }
-  G.emit('inv'); return S.c.brewed;
+/* `paid`: the effects whose ingredients are in this fill of the flask, put back for nothing if taken off and on
+   again. `fresh`: those paid for on the page since the last rest filled it, which the next rest does not charge */
+const paid = new Set(), fresh = new Set();
+const use = (id) => { for (const [k, n] of BREWS[id].needs) take(k, n); paid.add(id); gain('alchemy', LEARN.brew); };
+/* The named changes. An effect put on or taken off the drinks you carry, from the page: returns null when done, or
+   the words for why not. */
+export function toggle(id) {
+  if (!BREWS[id]) return 'No such effect.';
+  const want = chosen(), has = held();
+  if (want.includes(id) || has.includes(id)) { S.c.brew = want.filter((q) => q !== id); S.c.brewed = has.filter((q) => q !== id); say('equip'); G.emit('inv'); G.emit('save'); return null; }
+  if (has.length >= slots() || want.length >= slots()) { const nx = nextSlot(); return slots() === 1 ? 'Your flask takes one effect. A second at Alchemy 50.' : 'Your flask takes ' + slots() + ' effects.' + (nx ? ' Another at Alchemy ' + nx[0] + '.' : ''); }
+  if (!paid.has(id)) { const short = lacks(id); if (short.length) return 'You lack ' + lackLine(short) + '.'; use(id); fresh.add(id); }
+  S.c.brew = list([...want, id]); S.c.brewed = list([...has, id]); say('equip'); G.emit('inv'); G.emit('save'); return null;
 }
-/* a drink taken (actors/player.js says so on the bus): what the flask holds is given with it */
+/* the flask filled as a rest fills it: every chosen effect the pack can pay for, paid for; the rest left out, and said */
+export function fillFlask(quiet) {
+  const want = chosen().slice(0, slots()), got = [], short = [];
+  for (const id of want) { if (fresh.has(id)) { got.push(id); continue; } const s = lacks(id); if (s.length) short.push(...s); else { use(id); got.push(id); } }
+  paid.clear(); fresh.clear(); for (const id of got) paid.add(id);
+  S.c.brewed = got;
+  if (!quiet && got.length) G.emit('note', 'The flask is filled: ' + nameOf(got) + '.', 'gain');
+  if (!quiet && short.length) G.emit('note', 'You lack ' + lackLine(short) + ': ' + (got.length ? 'that is left out of the flask.' : 'the flask’s drinks are plain.'));
+  G.emit('inv'); return got;
+}
+/* a drink taken (actors/player.js says so on the bus): Alchemy's share of its healing, and what the flask holds */
 G.on('drank', (p) => {
-  const b = held(); if (!p || b.id === 'plain') return;
-  if (b.now) { if (b.now[0] === 'stam') p.stam = Math.min(p.stamMax, p.stam + b.now[1]); else p.mp = Math.min(p.mpMax, p.mp + b.now[1]); }
-  if (b.faster) p.boost = { what: b.faster[0], k: b.faster[1], left: b.faster[2], full: b.faster[2], tag: b.tag };
+  if (!p) return;
+  p.flaskHeal *= healK();
+  const ids = held(); if (!ids.length) return;
+  for (const id of ids) {
+    const b = BREWS[id];
+    if (b.now) { if (b.now[0] === 'stam') p.stam = Math.min(p.stamMax, p.stam + b.now[1]); else p.mp = Math.min(p.mpMax, p.mp + b.now[1]); }
+    if (b.faster) (p.boosts || (p.boosts = {}))[b.faster[0]] = { what: b.faster[0], k: b.faster[1], left: b.faster[2], full: b.faster[2], tag: b.tag };
+  }
+  gain('alchemy', LEARN.drink);
 });
 /* where the page opens: an entry in the rest's own menu (game/rest.js, Session 3459: its header is the contract; `rest`
-   is run once as each rest begins, and is where the flask is filled), and until that lands the flask's row
-   of the pack, at a rest with no enemy near (ui/panels.js) */
+   is run once as each rest begins, and is where the flask is filled), and the flask's row of the pack at a rest with
+   no enemy near (ui/panels.js) */
 G.restOptions = G.restOptions || [];
-G.restOptions.push({ id: 'potions', label: 'Modify potions', order: 30, when: () => true, note: () => held().name, rest: () => { fillFlask(); },
+G.restOptions.push({ id: 'potions', label: 'Modify potions', order: 30, when: () => true, note: () => nameOf(held()), rest: () => { fillFlask(); },
   open: () => G.Panels && G.Panels.open('potions', { resting: true }) });
