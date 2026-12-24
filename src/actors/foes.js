@@ -14,6 +14,7 @@ import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';  
 import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
 import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow, duelRows } from './duelist.js';
+import { gangs } from './band.js';   /* groups (Session 3529), on a line of its own */
 import { CHIEFTAIN } from './chief.js';   /* the Outlaw Chief of Greywatch (Session 3511), on a line of its own */
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
@@ -65,6 +66,7 @@ export const targetOf = (e) => {
   return e.mark;
 };
 const tokens = new Set();
+export const TURN = 0.7;   /* seconds between one's blow beginning and the next one's, of those on the same mark (Session 3529) */
 
 // ---- the wolf: a body along -z on four legs
 const WOLF_BONES = [
@@ -467,7 +469,8 @@ export class Foe extends Actor {
   /* two may strike at once, or one where that one is a boss. With someone beside you (`G.ally`) that is two on each
      of you, counted among those going for the same mark; alone it is the count it always was */
   crowded() { const lim = this.boss ? 1 : 2; if (tokens.has(this)) return false; if (!G.ally && !(G.crown && G.crown.length) /* nor a soldier of the Crown afield (actors/crown.js) */) return tokens.size >= lim; const m = targetOf(this); let n = 0; for (const o of tokens) if (targetOf(o) === m) n++; return n >= lim; }
-  token() { if (tokens.has(this)) return true; if (this.crowded()) return false; tokens.add(this); return true; }
+  /* and no two begin within `TURN` seconds of each other (Session 3529): of a pair one presses while the other waits its opening */
+  token() { if (tokens.has(this)) return true; if (this.crowded()) return false; if (!this.boss && tokens.size && G.t - tokens.at < TURN) return false; tokens.add(this); tokens.at = G.t; return true; }
   release() { tokens.delete(this); }
   aggro(quiet, hand) {
     this.notice = 0; this.heardAt = null;
@@ -814,7 +817,8 @@ function table() {
   T.push(...hollowFoes());
   T.push({ id: 'ruin:chief', kind: 'chief', x: r.x + 0.5, z: r.z + 2.5, yaw: Math.PI, weapon: 'sword' });
   /* (each where the way through the great hall passes since Session 3446: the passage, the ledge, the descent's first landing, the floor, the climb's first landing, the great viaduct, the spire's base, the north-west tower and the apron; q[2] is the height) */
-  [[-3.5, -44], [4, -66], [-48, -62, -16], [-14, -158, -46], [47.5, -191, -31], [9, -103, 12], [-42.5, -112.5, 12], [-38, -153, 26], [5.5, -186]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: q[2] || 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
+  /* (in twos and threes since Session 3529, each a group that comes as one: the second of the passage stands with the first; the floor's with a new one before the Wraith at the climb's foot; the viaduct's by the Wraith of the tower at the climb's head; the spire's with the one on the north-west tower. The landings' two each have a new one beside them, `GATE_FOES`) */
+  [[-3.5, -44], [1, -47.5], [-48, -62, -16], [3, -158.5, -46], [47.5, -191, -31], [40, -100.5, 12], [-35, -150.5, 26], [-38, -153, 26], [5.5, -186]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: q[2] || 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
   /* two Wraiths in the nave's middle, off the line down it and apart from the Uncleared round them (1.11) */
   [[14, -164, 0.3, -46], [45, -103, -0.3, 12]].forEach((q, i) => T.push({ id: 'wraith:' + i, kind: 'wraith', zone: 'gate', x: q[0], z: q[1], y: q[3], yaw: Math.PI + q[2] }));
   T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });
@@ -876,7 +880,7 @@ export function spawnFoes(add) {
     for (const f of G.foes) { f.release(); f.dispose(); const i = G.actors.indexOf(f); if (i >= 0) G.actors.splice(i, 1); }
     G.foes.length = 0; tokens.clear(); G.boss = null;
   }
-  for (const o of table()) {
+  for (const o of gangs(table(), G.region, (o) => !!KINDS[o.kind].prey) /* those who stand together answer for each other (actors/band.js; Session 3529) */) {
     if (S.w.dead[o.id] || (add && G.foes.some((f) => f.id === o.id))) continue;
     const f = new Foe(o); G.foes.push(f); G.actors.push(f);
   }
