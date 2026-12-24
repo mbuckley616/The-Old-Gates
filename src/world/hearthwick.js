@@ -23,7 +23,7 @@ import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { rng, smooth, gauss } from '../core/util.js';
 import { U, HEAD, FOG } from '../render/shared.js';
-import { pad, way, shape, bound, boundMade, plan, raise, underfoot, gap, face, steps, PADS } from './hearthwick-ground.js';   /* the town's footing (Session 3509) */
+import { pad, way, shape, bound, boundMade, plan, raise, underfoot, gap, face, keepStreet } from './hearthwick-ground.js';   /* the town's footing (Session 3509) */
 
 export const WICK = { x: 300, z: 380, name: 'Hearthwick' };
 mapMark('deepwood', WICK.name, 340, 385, 'town', { side: 's', at: 'in Hearthwick', near: 110 });   /* on the Deepwood's map, at the street by the inn; WICK is the ford (world/mapmarks.js; Session 3492) */
@@ -186,7 +186,7 @@ function house(M, zone, h, out) {
     M.ink(C.stone, SURF.stone, 0.12).box(cx, (top + 0.5 - under) / 2, 0, 0.44, (top + 0.5 + under) / 2, 0.85, 0, 0.82).box(cx - cs * 0.06, (ctop + top + 0.5) / 2, 0, 0.36, (ctop - top - 0.5) / 2, 0.45, 0, 1);
     M.ink(C.stoneD, SURF.stone).box(cx - cs * 0.06, ctop + 0.06, 0, 0.44, 0.07, 0.53); M.ink(C.pot, SURF.plain, 0.1).drum(cx - cs * 0.06, ctop + 0.13, -0.2, 0.12, 0.1, 0.34, 7, false).drum(cx - cs * 0.06, ctop + 0.13, 0.2, 0.12, 0.1, 0.34, 7, false);
     const q = P(cx - cs * 0.06, 0); if (!h.cold) { out.smokes.push({ x: q[0], y: F + ctop + 0.6, z: q[1], k: h.smoke || 1 }); out.plumes.push({ x: q[0], y: F + ctop + 0.4, z: q[1], s: h.smoke || 1 }); }
-    const b = P(cx, 0); zone.box(b[0], b[1], 0.44, 0.85, h.yaw, lo - 2, F + ctop + 0.2);
+    const b = P(cx, 0); zone.box(b[0], b[1], 0.44, 0.85, h.yaw, lo - 2, F + ctop + 0.2); zone.floor(b[0], b[1], 0.44, 0.85, h.yaw, F + ctop + 0.22, true);   /* and a top, for one who comes down on it (Session 3509) */
   }
   /* windows: either side of the door, on the back, and in the gable that has no stack */
   const dx = h.door === undefined ? R.range(-w * 0.3, w * 0.3) : h.door, dw = 0.5, dh = 1.02;
@@ -603,6 +603,7 @@ function smithy(M, zone, out) {
   M.ink(C.timber, SURF.wood, 0.06); for (const lx of [-3.2, -0.6, 1.9, w]) { M.box(lx, 1.2, zp, 0.11, 1.2, 0.11); const q = P(lx, zp); zone.circle(q[0], q[1], 0.14, F - 2, F + 2.5); }
   M.box((w - 3.2) / 2, 2.38, zp, (w + 3.2) / 2 + 0.2, 0.1, 0.1); for (const lx of [-3.2, w]) M.box(lx, 2.86, (zp - d) / 2, 0.07, 0.07, (-d - zp) / 2);   /* the beam on the posts, a rafter at each end */
   pent(M, [w + 0.5, 2.5, zp - 0.5], [-3.4, 2.5, zp - 0.5], [-3.4, 3.35, -d], [w + 0.5, 3.35, -d], C.tile[2]);
+  { const hx = (w + 3.9) / 2, hz = (-d - zp + 0.5) / 2, q = P((w - 2.9) / 2, (zp - 0.5 - d) / 2); zone.floor(q[0], q[1], hx, hz, h.yaw, (lx, lz) => F + 2.52 + 0.85 * (lz + hz) / (2 * hz), true); zone.box(q[0], q[1], hx, hz, h.yaw, F + 2.3, F + 2.48); }   /* it holds one who lands on it, and stops a head from under */
   /* the hearth: a block of stone waist high with the fire on it, a hood, and the stack up through the lean-to's roof */
   const ctop = B.top + B.rise + 0.9;
   M.ink(C.stoneD, SURF.stone, 0.1).box(fx, 0.5 - 0.4, -d - 1.15, 1.05, 0.5 + 0.4, 0.8).box(fx, 2.25, -d - 0.5, 0.9, 0.55, 0.5).box(fx, (ctop + 2.8) / 2, -d - 0.42, 0.5, (ctop - 2.8) / 2, 0.42, 0, 1); M.ink(C.stone, SURF.stone).box(fx, ctop + 0.06, -d - 0.42, 0.58, 0.07, 0.5);
@@ -829,7 +830,8 @@ function build(g, zone, water) {
 export function hearthwick(def) {
   const build0 = def.build, paint0 = def.paint, forest0 = def.forest;
   ROAD = def.roads.main;
-  bound(); shape(def); LANDRAW = (x, z) => def.raw(x, z);   /* the town's footing in the land itself (Session 3509) */
+  bound(); shape(def); LANDRAW = (x, z) => def.raw(x, z);
+  { const near = ROAD.filter((q) => q.x > 200 && q.x < 460 && q.z > 280); keepStreet((x, z) => near.some((q) => Math.hypot(q.x - x, q.z - z) < 7.6)); }   /* no terrace's wall in the street */   /* the town's footing in the land itself (Session 3509) */
   def.build = (g, zone) => {
     const out = build0(g, zone) || {}, town = build(g, zone, def.water);
     for (const k of ['smokes', 'fires', 'lamps', 'spots', 'chests']) out[k] = [...(out[k] || []), ...town[k]];

@@ -107,6 +107,8 @@ const onWay = (x, z, but) => WAYS.some((w) => w !== but && w.pts && wayAt(w, x, 
 const KEEP = [];   /* places a wall is left open at: [x, z, r] */
 export function gap(x, z, r) { KEEP.push([x, z, r]); }
 const open = (x, z) => KEEP.some((g) => Math.hypot(x - g[0], z - g[1]) < g[2]);
+let street = () => false;   /* where no pad's wall may stand: the street (world/hearthwick.js says where it runs) */
+export function keepStreet(fn) { street = fn; }
 
 /* the stone along a way: on each side, from its `wall` lateral to past where the land has eased back to the hill.
    Lower than the hill there: a wall that holds the bank, its top the hill's own height, a parapet toward the way where
@@ -147,7 +149,7 @@ function planPad(hf, p, o = {}) {
       const tx = (B[0] - A[0]) / (len / n), tz = (B[1] - A[1]) / (len / n), mx0 = (A[0] + B[0]) / 2, mz0 = (A[1] + B[1]) / 2;
       const side = ((-tz) * (mx0 - p.x) + tx * (mz0 - p.z)) > 0 ? 1 : -1, nx = -tz * side, nz = tx * side;
       const mx = mx0 + nx * e / 2, mz = mz0 + nz * e / 2;
-      if (inPad(mx, mz, p, 0.4) || onWay(mx, mz, null) || open(mx, mz)) continue;
+      if (inPad(mx, mz, p, 0.4) || onWay(mx, mz, null) || open(mx, mz) || street(mx, mz)) continue;
       const ga = hf(A[0] + nx * (e + 0.7), A[1] + nz * (e + 0.7)), gb = hf(B[0] + nx * (e + 0.7), B[1] + nz * (e + 0.7)), up = (ga + gb) / 2 - p.y;
       if (up < -(o.drop || 0.45)) {
         made.push(['b', A[0] - tx * 0.02, A[1] - tz * 0.02, B[0] + tx * 0.02, B[1] + tz * 0.02, side, -in0, e + 0.35, ga - 1.0, gb - 1.0, p.y + 0.04, p.y + 0.04]);
