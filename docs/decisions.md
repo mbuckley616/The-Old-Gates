@@ -52,6 +52,11 @@ Eight cards of the helper sessions 3443 to 3458, each with its jump-in. His verd
   **the Wind gate is a vast hall now** (Session 3446, `gate-ledge`, `gate-floor`, `gate-bridge`; asked "Is this the
   scale you pictured, and what is missing?"), **the troll's cave by one fire** (Session 3464), **caught in a web:
   held stiff, thrashing** (Session 3463) and **Vigour and Will, as you asked** (Session 3462; Will's 3% a point).
+- **Mix two effects in your flask** (Session 3461, `alchemy`). **Michael:** not right. "There's no clear way to lock in
+  your choices. Also, 'stamina comes back half again as fast for 30 seconds' makes no sense. What is actually
+  happening with that effect?" Sent back: a Confirm on the page, and every effect in plain numbers.
+- **The cape while seated and in bed** (Session 3465) and **sitting at a shrine: knees up, arms on knees** (Session
+  3466). **Michael:** approved, each with no note.
 - Approved earlier the same night, each with no note: **death in a grab** (Session 3441), **the bear, faster**
   (Session 3442), **the windmill's door** (Session 3448), **the second dungeon's rooms** (Session 3444) and **battle
   music** (Session 3450).
