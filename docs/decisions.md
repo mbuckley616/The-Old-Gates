@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The fishing hamlet: who lives there (writers, 2026-12-23; the control room)
+Asked by the writers' room on the card of its session 9 (`docs/story/sessions/009-minutes.md`): the hamlet on the
+bay is built and empty; which story lives there? A, one rope, two families (the room's pick): the hamlet is
+Redmouth, the wreck holds the year's one good rope, and you give it to the goatherds' lift or the fishermen's boat,
+with a wedding between the two families. B, the rent owed to nobody. C, the ship against the wind.
+**Michael:** A, "One rope, two families" (a tap on the control room, 23 Dec 2026, 20:52 UTC; no note).
+`docs/story/the-hamlet.md` is approved as the hamlet's page; its names and lines stay drafts. Read off the card the
+same night by a local session, which built the rope, the lift and the boat from it (Session 3486; the entry "A
+fourth round", below). His question of 24 Dec about the basket is his own and open (the entry above); the page
+carries it.
+
 ### Round four's twenty-two cards, and a fifth round (local, 2026-12-24; the control room and chat)
 Offered for his eyes as round four's pieces went live (cards `looks/3472-…` to `looks/3503-…`, written 07:39 to 09:49
 UTC). He answered all of them between 15:24 and 16:42 UTC, and in chat (19:20 UTC):
