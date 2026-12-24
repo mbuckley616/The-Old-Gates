@@ -8,10 +8,19 @@
 import { G, say } from '../game/ctx.js';
 import { strike, targets } from '../game/combat.js';
 import { canTake, take, hold, hurt, free } from './taken.js';
+import { parking, clearingDue, cleared, clearBlow } from './clearing.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { Ragdoll, BEAST } from './ragdoll.js';
 import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
+
+/* PARKED ON (Session 3491; actors/clearing.js has the rule and Michael's words): a player is parked on the bear while
+   they stand within `within` metres of its hide and have landed a blow on it by hand in the last `swung` seconds.
+   `secs` of that, counted on the game's clock and run off at `cools` a second when it stops, and its next choice of a
+   blow is the one that clears them off it (`CRASH`, below), not again within `again` seconds. And so that it is
+   learned before it is needed, it comes unasked on a seeded roll of `chance` when the bear chooses a blow close in,
+   no sooner than `rare` seconds after the last. First guesses */
+export const PARKED = { within: 2.2, swung: 1.6, secs: 2.2, cools: 0.5, again: 5, rare: 14, chance: 0.14 };
 
 // ---- the body. After OG-084's Crag Bear and OG-142's two (the one that holds its ground, the alpha): two metres at
 // the hump on all fours and three and a half from nose to rump, over three metres reared. The wolf's bone names, so
@@ -309,6 +318,12 @@ export class BearAnim {
       const h0 = d.hit[0], rise = up(0.05, 0.62), fall = up(h0 - 0.18, h0), rest = up(d.dur - 0.7, d.dur), high = rise * (1 - fall), low = fall * (1 - rest);
       q.rear = high; q.ax0 = q.ax1 = 2.55 * high + 0.3 * low; q.az0 = 0.32 * high; q.az1 = -0.32 * high; q.al0 = q.al1 = -0.35 * high;
       q.jaw = 0.9 * high + (0.3 + Math.sin(T * 8) * 0.12) * low; q.hx = 0.25 * high + 0.1 * low; q.front = -0.2 * low; q.nx = -0.42 * low; q.crouch = (0.14 + Math.sin(T * 8) * 0.02) * low; K = fall > 0.02 && rest < 0.5 ? 30 : 11; this.at = 'both';
+    } else if (d && d.pose === 'crash') {
+      /* the clearing blow (Session 3491): up to its full height and held there, taller than for anything else it does,
+         the forepaws spread as wide as they go and the head thrown back roaring; then all of it comes down at once */
+      const h0 = d.hit[0], rise = up(0.04, 0.5), fall = up(h0 - 0.14, h0), rest = up(d.dur - 0.7, d.dur), high = rise * (1 - fall), low = fall * (1 - rest), sway = Math.sin(T * 5) * 0.05 * high;
+      q.rear = 1.12 * high; q.ax0 = q.ax1 = 1.95 * high + 0.3 * low; q.az0 = 1.05 * high + sway; q.az1 = -1.05 * high + sway; q.al0 = q.al1 = -0.5 * high;
+      q.jaw = high + (0.3 + Math.sin(T * 8) * 0.12) * low; q.hx = -0.3 * high + 0.1 * low; q.nx = 0.2 * high - 0.42 * low; q.cz = sway; q.shake = high; q.front = -0.22 * low; q.crouch = (0.16 + Math.sin(T * 8) * 0.02) * low; K = fall > 0.02 && rest < 0.5 ? 30 : 10; this.at = 'both';
     } else if (s.alert) { q.nx = -0.2 - 0.16 * gal; q.hx = 0.14 + 0.14 * gal; q.crouch = 0.04; q.front = -0.07 * gal; q.jaw = 0.14 + Math.max(0, Math.sin(T * 1.3)) * 0.1 + 0.2 * gal; }
     else if (v < 0.2) { q.hx = Math.sin(T * 0.4) * 0.12 - 0.05; q.nx = Math.sin(T * 0.23) * 0.1 - 0.06; q.hy = Math.sin(T * 0.17) * 0.3; K = 2.5; }
     else { q.nx = -0.1 - 0.2 * gal; q.hx = 0.04 + 0.16 * gal; q.front = -0.07 * gal; q.jaw = 0.2 * gal; }
@@ -359,6 +374,7 @@ export class BearAnim {
 // `slam`: all the way up, a held moment, and its weight on both paws: what stands under them is struck, and a wave
 //   goes through the ground about them that no guard stops. Out of its reach, or a roll or a jump as it lands. The
 //   longest opening it gives: a second and a half with its head on the ground.
+// `crash`: the sixth (Session 3491), for one who stands on it and only swings: see CRASH, below.
 // `roar`: up on its hind legs when it first turns on you; nothing is struck. Below half its health it roars again,
 //   on all fours (`rage`), and from then every blow of its is quicker, the waits between them shorter, and a charge
 //   that has run past you is turned about and run again. Every number here is a first guess.
@@ -398,6 +414,26 @@ const CHARGE_A = charge(0.6, { dur: 0.6 + RUN + 1.65, again: CHARGE_B });
 const MAUL = { name: 'maul', pose: 'maul', noHit: true, hit: [99, 99], armor: true, dur: 3.9, bites: [0.75, 1.45, 2.15], off: 2.6, back: [2.7, 3.5, 2.4] };
 const MAUL2 = { ...MAUL, dur: 3.2, bites: [0.75, 1.45], off: 1.9, back: [2.0, 2.8, 2.4] };
 const JAWS = { name: 'bear_bite', dmg: 0.85 /* of a power of 18: what three bites cost is what Session 3420 set, 46 */, post: 0, big: true, unblockable: true, parry: false, stop: 0.1 };
+/* The blow that clears one off it (Session 3491; `PARKED`, at the head of this file). It rears to its full height with
+   a roar and its forepaws spread, stands so for most of a second, and comes down with both of them on the ground
+   before it: `hit[0]` seconds from the first sign to the blow, turning with its mark only until it is up (`set`). Whoever is within `r` metres of where the paws land,
+   `ahead` of its middle, is struck for twice a swipe and thrown back to lie winded (`THROWN`). The answers: back away
+   out of it, or step or roll out to the side once it is up; a raised guard takes half of it (`guard`) and is broken,
+   its bearer staggered where they stand for `reel` seconds. It cannot be turned. After it the bear's head is on the
+   ground for a second and a half, as after a slam: the opening for one who got out. First guesses, every number */
+const CRASH_HALF = { name: 'bear_crash', dmg: 1.0, post: 0, big: true, unblockable: true, parry: false, stop: 0.1 };
+const CRASH = { name: 'crash', pose: 'crash', noHit: true, dur: 2.9, hit: [1.15, 1.2], set: 0.5, tell: 1.15, range: 3.4, ahead: 1.8, r: 2.2, dmg: 2.0, post: 0, big: true, heavy: true, armor: true, unblockable: true, parry: false, stop: 0.14, guard: CRASH_HALF, reel: 1.1, voice: ['bear_roar', 0.08], shake: 0.4 };
+/* thrown by it: further than the dungeon boss's blow throws (7 m/s), longer on the ground (0.2 s) and slower up (0.9 s) */
+export const THROWN = { fling: 8.5, up: 5.5, lie: 0.9, rise: 1.25 };
+function crash(f, a, df) {
+  a.hold = null; a.rate = f.rate;   /* no held moment added at the top: it is told for `hit[0]` seconds, and that is the count a player learns */
+  if (a.t >= df.set) f.turn = 0;
+  if (a.did || a.t < df.hit[0]) return; a.did = true;
+  const x = f.pos.x + f.fx * df.ahead, z = f.pos.z + f.fz * df.ahead, y = Zones[f.zone].groundAt(x, z, f.pos.y + 1);
+  G.fx?.ring(x, y, z, df.r, DUST, 0.5); G.fx?.dust(_v.set(x, y, z), 12); say('boss_slam', f.pos, 0.9); say('pounce_land', f.pos, 1);
+  const far = f.dist(G.player); if (far < 25) G.cam?.shake(0.6 * (1 - far / 25));
+  a.waved = clearBlow(f, a, x, z, df.r, df, THROWN, f.pos.x, f.pos.z) > 0;
+}
 const ROAR = { name: 'roar', pose: 'roar', dur: 2.1, noHit: true, hit: [99, 99], voice: ['bear_roar', 0.5], shake: 0.4 };
 const RAGE = { name: 'roar', pose: 'rage', dur: 1.5, noHit: true, hit: [99, 99], voice: ['bear_roar', 0.2], shake: 0.45, rate: 1.15 };
 /* the run, the gathering, the leap and the landing (POUNCE) */
@@ -473,7 +509,7 @@ const start = (f, mv, tg) => (tg && !tg.dead ? f.begin(mv, tg, f.dist(tg)) : f.s
 const MIND = {
   aggro(f, tg) { if (f.act || f.mode !== 'move' || G.t - (f.roarT ?? -99) < 25) return; f.roarT = G.t; start(f, ROAR, tg); },
   tick(f, dt, tg, d) {
-    f.turn = BEAR.turn;
+    f.turn = BEAR.turn; if (f.ai === 'fight') parking(f, tg, d, dt, PARKED);
     /* its wind (Session 3442): `FAST.secs` of running flat out and it is blown for `FAST.rest`, and runs slower than a
        sprint until it has its breath; standing, striking or walking gives the wind back */
     const sp = Math.hypot(f.vel.x, f.vel.z);
@@ -491,6 +527,7 @@ const MIND = {
     if (df.spin && tg && a.t < df.lunge[0] - 0.22) f.yaw = dampAngle(f.yaw, f.yawTo(tg), df.spin, dt);
     if (df.gather !== undefined) pounce(f, a, df, tg, dt);
     else if (df === MAUL || df === MAUL2) maul(f, a, df, dt);
+    else if (df === CRASH) crash(f, a, df);
     /* the combination: the second paw after the first, and the jaws after the second if a guard stopped either */
     if (df.chain && a.t >= df.chain && tg && !tg.dead && f.ai === 'fight') {
       if (df.next) { if (df === SWIPE) f.stopped = 0; f.last = df; f.begin(df.next, tg, d); }
@@ -499,6 +536,7 @@ const MIND = {
     }
   },
   pick(f, d, tg) {
+    if (tg.down && tg.down.by === f && !f.gripped) return null;   /* one it has thrown down is not struck at until they are up (actors/clearing.js) */
     const R = rng('ai:' + f.id + ':' + f.swingN), reach = d - tg.radius, hot = f.rate > 1;
     /* from six metres it charges, and not twice running unless its mark is far: after one it comes in at a run instead
        (the roll that was here was keyed by its count of blows, so one that failed kept failing and it walked in) */
@@ -509,6 +547,8 @@ const MIND = {
     }
     if (reach > SWIPE.range * 0.94) return null;
     f.stopped = 0;
+    /* one who has stood on it and kept swinging is cleared off it; and now and then it is shown unasked (PARKED) */
+    if (f.last !== CRASH && clearingDue(f, PARKED)) { cleared(f); return CRASH; }
     return f.last !== SLAM && R.chance(hot ? 0.5 : 0.4) ? SLAM : SWIPE;
   },
   /* how fast it comes on (actors/foes.js asks, in a fight, each frame it is not striking): from `FAST.near` and
@@ -531,4 +571,4 @@ G.on('blocked', (tgt, att) => { if (att && att.k && att.k.beast === MIND && att.
    between blows and strikes a fifth harder. It sees less far than a wolf: it is come upon. Where it lives is
    world/wild.js; the jump-in `bear` is the fight alone. Its name is a plain stand-in */
 export const BEAR = { hp: 220, power: 18, posture: 140, poise: 1, staggerDur: 2.2, radius: 0.95, height: 2.0, nose: 2.1, mass: 5, walk: 1.3, run: 10.6, fight: 4.4, turn: 6.5, sight: 18, leash: 70, keep: 3.4, gap: [0.45, 0.9], moves: [SWIPE, SWIPE2, BITE, SLAM, CHARGE], beast: MIND, tellAt: 'hand', gold: [0, 0], loot: [], idle: 'wander', voice: 'bear_growl', cry: 'bear_huff', dies: 'bear_groan', name: 'Bear' };
-export const BEAR_MOVES = { FAST, CHASE, SWIPE, SWIPE2, BITE, SLAM, CHARGE, CHARGE_A, CHARGE_B, ROAR, RAGE, MAUL, MAUL2, JAWS, POUNCE };
+export const BEAR_MOVES = { PARKED, CRASH, THROWN, FAST, CHASE, SWIPE, SWIPE2, BITE, SLAM, CHARGE, CHARGE_A, CHARGE_B, ROAR, RAGE, MAUL, MAUL2, JAWS, POUNCE };
