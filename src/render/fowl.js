@@ -230,7 +230,7 @@ export class Fowl {
     geo.setAttribute('aPose', new THREE.InstancedBufferAttribute(this.pose, 4)); geo.setAttribute('aAct', new THREE.InstancedBufferAttribute(this.act, 3));
     const pv = geo.userData.pivot || [0, 0, 0];
     const m = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-      key: 'fowl2', uniforms: { uPivot: { value: new THREE.Vector3(...pv) }, uLift: { value: lift } }, fpars: 'uniform float uLift;', flight: 'outgoingLight += diffuseColor.rgb * uLift;',
+      key: 'fowl2', uniforms: { uPivot: { value: new THREE.Vector3(...pv) }, uOwnGlow: { value: lift } }, fpars: 'uniform float uOwnGlow;', flight: 'outgoingLight += diffuseColor.rgb * uOwnGlow;',
       vpars: 'attribute vec3 aRest; attribute vec3 aRestN; attribute vec3 aAlt; attribute float aWing; attribute vec3 aPart; attribute vec4 aPose; attribute vec3 aAct; uniform vec3 uPivot;',
       vnormal: 'float fowlK_ = mix(aPose.y, aPose.w, aPart.x); objectNormal = normalize(mix(aRestN, objectNormal, fowlK_));',
       vmain: `{ vec3 r_ = mix(aRest, aAlt, aPose.z);
