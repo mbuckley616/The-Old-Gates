@@ -923,12 +923,14 @@ try {
     G.jump('wood-camp'); G.run(3, 1 / 30); const up = (f) => +(f.pos.y - Land.heightAt(f.pos.x, f.pos.z)).toFixed(1), at = (id) => G.foes.filter((f) => f.id.startsWith('pack:' + id + ':'));
     const look = at('lookout'); out.camp = [!p.steep, look.map((f) => f.type).join(), look.every((f) => f.dist(p) > 26 && f.dist(p) < 34), up(look[0])].join(); G.run(150, 1 / 30); out.camp += ',' + [up(look[0]), look.every((f) => f.ai === 'idle'), look[0].tier].join();
     /* each has a jump-in of its own (Session 3416): on level ground, the three ahead and unroused five seconds on */
-    out.kept = ['den', 'wallow'].map((id) => { G.jump('wood-' + id); G.run(150, 1 / 30); const c = CAMPS[id], F = at(id); if (p.steep || !F.every((f) => f.ai === 'idle' && f.dist(p) > 18 && f.dist(p) < 36)) return 'jump ' + id + ' ' + F.map((f) => f.ai + Math.round(f.dist(p))).join(); return F.map((f) => f.type).join('') + ':' + F[0].tier + ':' + F.every((f) => Math.hypot(f.pos.x - c.x, f.pos.z - c.z) < 9); }).join();
+    out.kept = ['den', 'wallow'].map((id) => { G.jump('wood-' + id); G.run(150, 1 / 30); const c = CAMPS[id], F = at(id), home = id === 'den' ? F.filter((f) => f.asleep) : F /* the den's three are in it or out of it by the hour (Session 3522): by day two asleep inside, behind the bank */; if (p.steep || !F.every((f) => f.ai === 'idle') || !home.every((f) => f.dist(p) > 18 && f.dist(p) < 36)) return 'jump ' + id + ' ' + F.map((f) => f.ai + Math.round(f.dist(p))).join(); return F.map((f) => f.type).join('') + ':' + F[0].tier + ':' + home.every((f) => Math.hypot(f.pos.x - c.x, f.pos.z - c.z) < (id === 'den' ? 18 : 9)); }).join();
+    /* the den by the hour (Session 3522; world/woodden.js): by day two of its three asleep inside and one out, by night one asleep and two out, the same three bodies; nobody roused by one who stands twenty metres off */
+    { const tally = () => { const F = at('den'); return [F.filter((f) => f.asleep).length, F.filter((f) => !f.asleep && f.dist(p) > 60).length, F.every((f) => f.ai === 'idle')].join(); }; G.jump('wood-den'); G.run(150, 1 / 30); out.den = tally(); G.jump('wood-den-night'); G.run(150, 1 / 30); out.den += ' ' + tally(); }
     G.noDraw = was; out.errs = G.errs.length;
     return out;
   });
-  t.check('the Deepwood’s packs: forty-seven of its own (twelve, and the thirty-five of Session 3402) and none of the vale’s, nobody in water, on a face, in a trunk, by where a traveller arrives or within 150 m of the pass at four hours of the day; the lookout’s archer keeps his rock, the den and the wallow are kept; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
-    wood.region === 'deepwood' && wood.packs === 47 && wood.vale === 19 && wood.bodies === 117 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.camp === 'true,archer,bandit,bandit,true,2,2,true,2' && wood.kept === 'alphawolfwolf:3:true,boarboarboar:2:true' && wood.errs === 0, JSON.stringify(wood));
+  t.check('the Deepwood’s packs: forty-seven of its own (twelve, and the thirty-five of Session 3402) and none of the vale’s, nobody in water, on a face, in a trunk, by where a traveller arrives or within 150 m of the pass at four hours of the day; the lookout’s archer keeps his rock, the den and the wallow are kept, and the den’s three are two asleep inside by day and one by night; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
+    wood.region === 'deepwood' && wood.packs === 47 && wood.vale === 19 && wood.bodies === 117 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.camp === 'true,archer,bandit,bandit,true,2,2,true,2' && wood.kept === 'alphawolfwolf:3:true,boarboarboar:2:true' && wood.den === '2,1,true 1,2,true' && wood.errs === 0, JSON.stringify(wood));
 
   /* a horse (Session 3485; actors/horse.js, world/paddock.js): the paddock's three are no enemy's kind, keep inside
      their fence for a minute left alone, and the fence stops a walker while its gate lets one in; a drawn weapon
@@ -1025,6 +1027,22 @@ try {
   });
   t.check('the hunters’ lookout: its jump-in stands level 25 m from the ladder with the great jump and the glide; an archer keeps the first stage and an outlaw the ground; the hide’s chest is 18 m up and a fine one, the box on its own stage; and two jumps and two pulls reach the first stage',
     look.zone === 'deepwood' && look.level && look.far === 25 && look.powers === 'true,true' && /^archer 4\.6,bandit /.test(look.keep) && look.chests === 'gilt 18,gilt 7.7' && look.climbed === '4.6 2' && look.errs === 0, JSON.stringify(look));
+
+  /* the Crown's soldiers fight (actors/crown.js; Session 3515): wolves at you by Thorngate bring its soldiers out as
+     bodies that fight; you and they are in no list of each other's, and an enemy has both; one who falls is written
+     down and his place is empty until the next morning; and when it is over nobody is left afield */
+  const crown = await page.evaluate(async () => {
+    const { targets } = await import('/src/game/combat.js'), { Garrison } = await import('/src/world/thorngate.js'), { S } = await import('/src/game/state.js'), was = G.noDraw, p = G.player; G.noDraw = true;
+    G.jump('crown-help'); G.run(60, 1 / 30);
+    const wolves = G.foes.filter((f) => f.id.startsWith('crownjump:')), s = G.crown[0], out = { zone: G.zone, wolves: wolves.length, afield: G.crown.length };
+    out.lists = s ? [targets(p).includes(s), targets(s).includes(p), targets(wolves[0]).includes(s) && targets(wolves[0]).includes(p)].join() : 'nobody';
+    if (s) { s.onDie(wolves[0], 0, 1); out.fell = !!S.w.dead[s.id] && !G.crown.includes(s); }
+    let n = 0; while (n++ < 30 * 70 && wolves.some((f) => !f.dead)) G.run(1, 1 / 30);
+    out.dead = wolves.filter((f) => f.dead).length; G.run(30 * 35, 1 / 30);
+    out.after = G.crown.length + ' ' + Garrison.list.filter((w) => w.away).length; S.w.day += 1; G.run(15, 1 / 30); out.morning = Garrison.list.filter((w) => w.away).length;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Crown’s soldiers fight: three wolves at you by Thorngate bring its four out; your blows cannot land on them nor theirs on you, and a wolf’s can on both; one who falls is written down; the wolves die; then nobody is afield, one place at the post is empty, and it is filled the next morning', crown.zone === 'deepwood' && crown.wolves === 3 && crown.afield === 4 && crown.lists === 'false,false,true' && crown.fell && crown.dead === 3 && crown.after === '0 1' && crown.morning === 0 && !crown.errs, JSON.stringify(crown));
 
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It

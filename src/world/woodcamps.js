@@ -18,12 +18,15 @@
 import { rng, smooth } from '../core/util.js';
 import { heightAt } from './land.js';
 import { SURF } from './kit.js';
+import { denAt, woodBare, WOODDEN } from './woodden.js';   /* the den's inside, and where its three are by the hour (Session 3522) */
 
 export const CAMPS = {
   /* `bare`: where the ground is trodden to earth and no grass grows, [east, south, radius] from its middle */
   lookout: { x: 159, z: -146, clear: 9, rock: 1.75, top: 2.0, bare: [[0, 0, 3.2], [1.2, 5.2, 2.6], [5.2, 3.6, 2.4]] },
   wallow: { x: 308, z: 210, clear: 8, bare: [[0, 0, 5.6]] },
-  den: { x: -703, z: -735, clear: 9, bare: [[0, -2.4, 4.4]] },
+  den: { x: -703, z: -735, clear: 9, bare: [] /* its trodden ground is earth, painted beside the others' (world/deepwood.js; Session 3522): it was [[0, -2.4, 4.4]], bare stone */ },
+  /* the mound behind the den's bank and the cave under it (world/woodden.js; Session 3522): no tree through either, and the cave's floor bare */
+  denback: { x: -706.5, z: -749.5, clear: 11.5, bare: woodBare(-706.5, -749.5) },
   /* the ground before the troll's lair (world/lair.js; Session 3436), which stands west of it: the forecourt, the cave's own floor, and the trampled way east */
   lair: { x: -817, z: -600, clear: 11, bare: [[0, 0, 9.5], [-13, 0, 5.5], [-19, 0, 5.5], [-27, 0, 10], [-36, 0, 15], [-45, 0, 10], [12, 0.6, 3.8], [17, 1.6, 3.6], [22, 2.2, 3.5], [27, 1.8, 3.6], [32, 0.6, 3.5], [37, -0.6, 3.4], [42, -1.2, 3.3], [47, -1.4, 3.1], [52, -0.8, 2.9]] },
 };
@@ -36,7 +39,7 @@ export function campClear(x, z) {
 
 export const PACKS = [
   // the three that keep a place. `stay`: the first stays where it is put (the archer, on the rock)
-  { id: 'den', who: ['alpha', 'wolf', 'wolf'], route: [[CAMPS.den.x, CAMPS.den.z]] },
+  { id: 'den', who: ['alpha', 'wolf', 'wolf'], route: [[CAMPS.den.x, CAMPS.den.z], WOODDEN.out[0], WOODDEN.out[2]], at: denAt /* in the den or out of it by the hour, and not on a round (world/woodden.js; Session 3522): the round is where they go, for the trees to keep off */ },
   { id: 'lookout', who: ['archer', 'bandit', 'bandit'], route: [[CAMPS.lookout.x, CAMPS.lookout.z]], stay: true },
   { id: 'wallow', kind: 'boar', n: 3, route: [[CAMPS.wallow.x, CAMPS.wallow.z]] },
   // the close wood north of An Dearg, tier 3
@@ -169,13 +172,12 @@ export function buildCamps(M, zone, boulder, fires) {
        the top of it; old bones on the trodden earth before it */
     const C = CAMPS.den, y0 = heightAt(C.x, C.z - 5.5);
     const T = [], stone = (dx, dz, s, sink = 0.2) => { const x = C.x + dx, z = C.z + dz; const cy = heightAt(x, z) + s * (0.35 - sink); T.push(...boulder(M, R, x, cy, z, s)); };
-    stone(-2.6, -5.6, 2.1); stone(2.7, -5.8, 2.3); stone(-5.6, -4.4, 1.7); stone(5.8, -4.3, 1.8); stone(-7.6, -2.4, 1.2); stone(7.9, -2.2, 1.3);
-    stone(-4.0, -7.6, 2.2); stone(4.2, -7.9, 2.0); stone(0, -8.6, 2.4); stone(-1.2, -10.4, 1.6); stone(2.0, -10.6, 1.5);
-    T.push(...boulder(M, R, C.x + 0.1, y0 + 2.55, C.z - 6.0, 1.7));   // the capstone, across the two that stand either side of the mouth
-    M.ink(0x070605, SURF.plain, 0).box(C.x, y0 + 0.75, C.z - 5.7, 1.25, 1.1, 0.9, 0.05, 1);   // the dark under it
-    zone.box(C.x, C.z - 6.2, 1.4, 1.2, 0, y0 - 3, y0 + 3);   /* the mouth, which is not gone into */
+    stone(-3.5, -5.6, 2.1); stone(3.6, -5.8, 2.3); stone(-5.6, -4.4, 1.7); stone(5.8, -4.3, 1.8); stone(-7.6, -2.4, 1.2); stone(7.9, -2.2, 1.3);
+    stone(-4.9, -7.6, 2.2); stone(5.0, -7.9, 2.0); stone(-7.4, -9.4, 2.4); stone(-6.6, -12.4, 1.6); stone(7.2, -11.2, 1.5);   /* (Session 3522) the two by the mouth stand a stride further apart and the three that lay behind it lie on the mound's flanks: the mouth is gone into now (world/woodden.js) */
+    boulder(M, R, C.x + 0.1, y0 + 2.95, C.z - 6.0, 1.7);   // the capstone, across the two that stand either side of the mouth: drawn, and solid only from a head's height up (below), since the way in runs under it (Session 3522)
+    zone.box(C.x + 0.1, C.z - 6.0, 1.3, 1.0, 0, y0 + 1.95, y0 + 3.85); zone.floor(C.x + 0.1, C.z - 6.0, 1.3, 1.0, 0, y0 + 3.85, true);
     solidAsDrawn(zone, T, y0 - 3);
-    M.ink(0x2e2318, SURF.plain, 0.1).drum(C.x, heightAt(C.x, C.z - 2.2) - 0.3, C.z - 2.2, 3.4, 2.9, 0.34, 10, true, 0.8);   // trodden earth
+    /* the trodden earth before it is the land's own now, painted in the masks (world/deepwood.js; Session 3522): it was a flat disc laid on the grass, and read as a board */
     for (let i = 0; i < 14; i++) { const a = R.range(0, 6.283), r = R.range(0.8, 4.6), x = C.x + Math.cos(a) * r, z = C.z - 1.5 + Math.sin(a) * r * 0.7, y = heightAt(x, z); M.ink(0xcfc8b4, SURF.plain, 0.08).log(x, y + 0.07, z, R.range(0.025, 0.05), R.range(0.14, 0.36), 5, R.range(0, 3.1)); }
     { const x = C.x + 2.2, z = C.z - 2.4, y = heightAt(x, z); for (let k = 0; k < 6; k++) M.ink(0xcfc8b4, SURF.plain, 0.08).box(x + k * 0.11, y + 0.2, z + Math.sin(k) * 0.03, 0.015, 0.2 - Math.abs(k - 2.5) * 0.03, 0.12, 0.4); }   // a rib cage, picked clean
   }
