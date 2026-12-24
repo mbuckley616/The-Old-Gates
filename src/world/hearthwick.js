@@ -239,6 +239,7 @@ const SMITHY = { id: 'smithy', x: 366, z: 403, yaw: 0, w: 4.4, d: 3.4, stone: 2.
 const TRADER = { id: 'trader', x: 334, z: 402, yaw: 0, w: 4.8, d: 3.6, stone: 2.7, up: 2.4, jetty: 0.35, plaster: 1, tile: 3, door: -3.0, noWin: (x) => x > 0, chim: -1 };
 const MILLH = { id: 'mill', x: MILL.x, z: MILL.z, yaw: -Math.PI / 2, w: 4.6, d: 4.4, stone: 2.7, up: 2.5, jetty: 0.25, plaster: 2, tile: 0, door: 1.6, chim: 0, footInk: C.stone, pitch: 1.1, blindBack: true };
 const CROSS = { x: 350, z: 394.8 }, WELL = { x: 355.5, z: 361.5 }, GRAVES = { x: 236, z: 406, hx: 8.5, hz: 7 }, PADDOCK = { x: 338, z: 338, hx: 14, hz: 11.5 }, BRIDGE = { x: 298.8, z: 371, half: 3.5 };
+export { INN, STABLE, SMITHY, TRADER };   /* where the roofed ones stand, for world/shelter-places.js (Session 3519) */
 /* the fields: their middle, half sizes, what grows, and where the gap in the hedge is (side, metres along it) */
 const FIELDS = [
   { x: 412, z: 442, hx: 26, hz: 19, crop: 'wheat', gate: ['n', 6] },

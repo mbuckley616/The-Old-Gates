@@ -581,6 +581,11 @@ export const JUMPS = {
      these open on the first day after it that has the weather asked for at the jump's hour */
   rain: { name: 'Rain in the village', what: 'A wet afternoon by the well in the square: rain falling, the ground dark, water standing on the road, rings on the river. It passes in an hour or two of the day.', hour: 15,
     at: facing(-30, 175, -40, 150), setup() { arrived(); S.w.day = findDay('rain', 15); } },
+  /* under a roof it does not rain (world/shelter.js; Session 3519) */
+  'rain-inn': { name: 'Rain, from inside the inn', what: 'The common room of Hearthwick’s inn on an afternoon of heavy rain, facing its open street door. No rain falls in the room; it falls in the street beyond the door. The rain is heard on the tiles overhead, and louder and wetter as you walk out under it.', hour: 15, zone: 'deepwood',
+    at: [339.55, 373.4, Math.PI], get y() { return WICK_AT.inn ? WICK_AT.inn.F : undefined; }, setup() { seasoned(); S.w.day = findDay('rain', 15); } },
+  'rain-porch': { name: 'Rain, from under the forge’s porch', what: 'Under the boarded porch of Bram’s forge at Ashenmoor in heavy rain, looking out at the square. The rain falls a pace in front of you and not on you, the ground under the porch is dry, and the rain is heard knocking on the boards overhead.', hour: 15,
+    at: facing(-21.2, 122.2, -40, 122.2), setup() { arrived(); S.w.day = findDay('rain', 15); } },
   hares: { name: 'Hares by the river', what: 'The top of the bank over An Dearg below the bridge, on a fine morning: hares on the short grass they crop ahead, rooks wheeling over, fish in the river behind you. Walk at the hares and they bolt; crouch and you can creep closer.', hour: 8.5,
     at: facing(200, 93.5, 215, 91), setup() { arrived(); } },
   townsfolk: { name: 'The village at work', what: 'Mid-morning in the square: a woman washing at the well, a carrier by Barnaby’s stall, and the old man coming up from the oratory to stand in the square. Out on the farm road, field hands hoe the walled wheat south of the farm. Nobody has lines yet; walk close and they look up.', hour: 9.6,

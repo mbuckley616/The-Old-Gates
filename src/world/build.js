@@ -1017,6 +1017,8 @@ function house(M, h, R) {
     const s = loc(h, cx, d * 0.15); if (!h.shut) out.smokes.push({ x: s[0], y: gy + ctop + 0.2, z: s[1], k: h.kind === 'forge' ? 2 : 1 });
   }
   if (!h.room) Z.box(h.x, h.z, w + 0.15, d + 0.15, h.yaw);
+  /* a house you can walk into has a roof to its room: one who came down on its thatch fell through it onto the floor inside, and a great jump indoors went out through it (Session 3520). Its two slopes as they are drawn, for one at their height only */
+  else if (!barn) Z.floor(h.x, h.z, w + 0.5, d + 0.62, h.yaw, (lx, lz) => gy + top - 0.12 + (rise + 0.45) * (1 - Math.min(1, Math.abs(lz) / (d + 0.62))), true);
   // what each kind has about it
   const P = (lx, lz) => loc(h, lx, lz);
   if (h.kind === 'forge') {
@@ -1024,6 +1026,7 @@ function house(M, h, R) {
     for (const sx of [-1, 1]) { M.box(sx * (w - 0.3), 1.25, -d - 3.6, 0.1, 1.25, 0.1); const q = P(sx * (w - 0.3), -d - 3.6); Z.circle(q[0], q[1], 0.15); }
     M.box(0, 2.5, -d - 3.6, w - 0.1, 0.09, 0.09);
     M.ink(0x5a4630, SURF.wood, 0.12).quad([-w, 2.62, -d - 4.1], [w, 2.62, -d - 4.1], [w, 3.3, -d], [-w, 3.3, -d]).quad([w, 2.55, -d - 4.1], [-w, 2.55, -d - 4.1], [-w, 3.22, -d], [w, 3.22, -d], 0.6, 0.6, 0.6, 0.6);
+    { const q = P(0, -d - 2.05); Z.floor(q[0], q[1], w, 2.05, h.yaw, (lx, lz) => gy + 2.62 + 0.68 * (lz + 2.05) / 4.1, true); }   /* the lean-to's boards hold one who lands on them (Session 3520) */
     M.ink(C.stoneD, SURF.stone).box(w - 1.6, 0.5, -d - 1.1, 1.0, 0.5, 0.75).box(w - 1.6, 1.9, -d - 0.5, 0.8, 1.4, 0.3);
     M.ink(0xff7020, SURF.ember, 0).box(w - 1.6, 1.02, -d - 1.1, 0.7, 0.04, 0.5, 0, 1);
     let q = P(w - 1.6, -d - 1.1); Z.box(q[0], q[1], 1.05, 0.8, h.yaw, gy - 1, gy + 1.1); out.fires.push({ x: q[0], y: gy + 1.2, z: q[1], r: 0.7, forge: true });
@@ -1131,6 +1134,7 @@ function oratory(scene) {
   // the ridge runs front to back here: turn the roof a quarter; its underside is left open over the room
   M.at(s.x, gy, s.z, s.yaw + Math.PI / 2).ink(C.stone, SURF.stone).gable(-d, wallH, 0, w, rise, 0, -1).gable(d, wallH, 0, w, rise, 0, 1);
   M.ink(C.slate, SURF.stone, 0.14).roof(0, wallH - 0.05, 0, d + 0.3, w + 0.35, rise + 0.3, 0, 0x3a3c42, 0.18, [iz, ix]);
+  Z.floor(s.x, s.z, d + 0.3, w + 0.35, s.yaw + Math.PI / 2, (lx, lz) => gy + wallH - 0.05 + (rise + 0.3) * (1 - Math.min(1, Math.abs(lz) / (w + 0.35))), true);   /* and its slates hold one who lands on them (Session 3520) */
   M.ink(C.stone, SURF.stone).box(d - 0.2, wallH + rise + 0.8, 0, 0.25, 0.9, 0.7).box(d - 0.2, wallH + rise + 1.9, 0, 0.28, 0.22, 0.85); M.ink(0x8a7a40).drum(d - 0.2, wallH + rise + 0.9, 0, 0.2, 0.12, 0.3, 6, true);
   M.at(s.x, gy, s.z, s.yaw); M.ink(C.stoneD, SURF.stone).box(-0.95, (dT + 0.1) / 2 - 0.1, -d - 0.1, 0.2, (dT + 0.1) / 2 + 0.1, 0.16).box(0.95, (dT + 0.1) / 2 - 0.1, -d - 0.1, 0.2, (dT + 0.1) / 2 + 0.1, 0.16).box(0, dT + 0.23, -d - 0.1, 1.2, 0.22, 0.16);
   M.ink(C.stone, SURF.stone).box(0, F / 2 - 0.2, -d - 0.32, 1.3, F / 2 + 0.2, 0.32).box(0, F / 4 - 0.2, -d - 0.95, 1.4, F / 4 + 0.2, 0.32);
