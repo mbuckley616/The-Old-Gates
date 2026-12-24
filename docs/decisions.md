@@ -6,6 +6,38 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Round three's cards: his verdicts of the night (local, 2026-12-23, night, on the control room)
+Eight cards of the helper sessions 3443 to 3458, each with its jump-in. His verdict on each, as tapped and written:
+- **The troll's cave, dark and solid** (Session 3443, `lair`). **Michael:** not right. "A bit darker. I’m almost
+  wanting it to look like Polyphemus’s cave from The Odyssey (2026 film)". Taken as a mood, never something to copy:
+  black beyond one great fire, a giant's household by it. Sent back to its session.
+- **Varek's first talk, shown not told** (Session 3445). **Michael:** not right. "Player’s cape floats above them,
+  not anchored to the players back while seated". Sent back: the cloak on a seated body and on one lying down, the
+  rest's two poses with it.
+- **Giant spiders in the Deepwood** (Session 3449, 3456). **Michael:** not right. "Mechanically sound, but the
+  ragdoll causes the player model to go limp and flop around, which isn’t what should happen - the mesh should be
+  rigid and thrashing while the player is clicking, and the webbing around the player should be attached to the
+  player - there’s a lot of overlapping / the webbing does not move with the player / the player moves too much while
+  it’s on them." Sent back: the rules stay, the picture of being webbed changes.
+- **Level up with five attributes** (Session 3457, `levelup`). **Michael:** "All looks good, but I don’t think vigor
+  should increase what a flask heals. That should be governed by something else / worked separately (like alchemy, or
+  other upgrades).
+
+  Also, one of those attributes should increase Magic regen slightly." Sent back: Vigour is health alone; Will also
+  raises magic's recovery.
+- **Modify potions: buffs for your flask** (Session 3458, `potions`; asked whether a change should apply to the
+  drinks already carried or only from the next rest). **Michael:** "Change should apply immediately, once configured
+  at the rest. Also I wonder if stamina tonics still need to exist or if we just fully replace it with alchemy
+  ingredients / harvestables. Also, alchemy level thresholds should allow you to combine more and more effects based
+  on the ingredients you add. 50, add a second effect; 75, a third, 100, 4 effects." Sent back: applies at once;
+  Alchemy as a skill, with a second effect at 50, a third at 75, a fourth at 100. Whether the Stamina Tonic goes is
+  his "I wonder", and is put to him as a question, not built.
+- **The goats on the old road** (Session 3452), **the dungeon guardian's attacks, faster** (Session 3453, the
+  Sentinel) and **the gods' court is a ruined shrine now** (Session 3454). **Michael:** approved, each with no note.
+- Approved earlier the same night, each with no note: **death in a grab** (Session 3441), **the bear, faster**
+  (Session 3442), **the windmill's door** (Session 3448), **the second dungeon's rooms** (Session 3444) and **battle
+  music** (Session 3450).
+
 ### The Wind gate's hall: the way through it (local, 2026-12-23, night, in chat)
 Shown the first side section of Session 3446's hall (112 m floor to roof; the door on a ledge 46 m up) and its first
 views, and told that the way as drawn climbed only 28 m by two short stairs, against his "require you to climb large

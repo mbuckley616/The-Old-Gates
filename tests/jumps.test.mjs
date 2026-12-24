@@ -69,6 +69,8 @@ try {
   const lvlDrew = await page.evaluate(() => { const was = G.noDraw; G.jump('levelup'); G.noDraw = true; G.run(60, 1 / 30); G.emit('rest', 'crypt'); return was; });
   const lvl = await page.evaluate(async (was) => {
     const St = await import('/src/game/state.js'), A = await import('/src/game/attrs.js'), c = G.S.c, p = G.player, L = G.levelUp, o = {}; G.run(120, 1 / 30);
+    /* (since Session 3459 a rest is sat down to and the leaf is opened from its menu's row, Level up; a blow with it open stands you up) */
+    o.row = G.rest.on && !L.shown; G.rest.rows().rows.find((r) => r.id === 'level').act(); G.run(4, 1 / 30);
     /* (a key goes down and comes up: one left down is a hand on the stick in every check after this) */
     const k = (code) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
     o.up = [c.level, c.points, L.shown, G.paused, G.control, G.Panels.current].join(' ');
@@ -76,13 +78,13 @@ try {
     k('ArrowRight'); k('ArrowDown'); k('ArrowDown'); k('ArrowRight'); o.chosen = [L.state.left, c.points, p.hpMax === hp0, document.querySelectorAll('.lv-get').length > 1].join(' ');
     k('ArrowDown'); k('ArrowDown'); k('ArrowDown'); k('Enter');
     o.placed = [c.attrs.vig, c.attrs.might, c.points, p.hpMax - hp0, +(p.power / pw0).toFixed(3), L.shown].join(' ');
-    p.hp -= 5; G.run(3, 1 / 30); o.struck = [L.shown, c.points, G.control, !!G.cam.cut].join(' '); G.run(3, 1 / 30); o.free = !G.levelling;
+    p.hp -= 5; G.run(3, 1 / 30); o.struck = [L.shown, c.points, G.control, !!G.cam.cut].join(' '); o.rose = !G.rest.on && p.mode !== 'rest'; G.run(3, 1 / 30); o.free = !G.levelling;
     St.equip('hunting_bow'); o.bow = Math.abs(p.power - St.ITEMS.hunting_bow.dmg * St.harmK(St.skill('bow'))) < 1e-9;
     o.most = [A.harmOf(10), A.harmOf(18), A.harmOf(20), A.harmOf(99)].map((v) => +v.toFixed(2)).join(' '); o.refused = St.placePoints({ vig: 3 }) === false && c.points === 2;
     o.errs = G.errs.length; G.noDraw = was; return o;
   }, lvlDrew);
-  t.check('a rest takes the levels earned and opens the level’s leaf over a game that goes on; Confirm places what was chosen, a blow shuts it, and an attribute is the smaller part of a blow', lvl.up === '5 4 true false false ' && lvl.goesOn && lvl.chosen === '2 4 true true'
-    && lvl.placed === '1 1 2 10 1.02 true' && lvl.struck === 'false 2 true false' && lvl.free && lvl.bow && lvl.most === '1.2 1.28 1.3 1.3' && lvl.refused && !lvl.errs, JSON.stringify(lvl));
+  t.check('a rest takes the levels earned and opens the level’s leaf over a game that goes on; Confirm places what was chosen, a blow shuts it, and an attribute is the smaller part of a blow', lvl.row && lvl.up === '5 4 true false false ' && lvl.goesOn && lvl.chosen === '2 4 true true'
+    && lvl.placed === '1 1 2 10 1.02 true' && lvl.struck === 'false 2 true false' && lvl.rose && lvl.free && lvl.bow && lvl.most === '1.2 1.28 1.3 1.3' && lvl.refused && !lvl.errs, JSON.stringify(lvl));
 
   /* healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447), on its jump-in:
      the flask is the pack's first row; a draught pours one drink back and gives no health, and says why when it will
@@ -125,7 +127,7 @@ try {
     const St = await import('/src/game/state.js'), Br = await import('/src/game/brew.js'), o = {}, notes = [], was = G.noDraw; G.on('note', (n) => notes.push(n));
     G.jump('potions'); G.noDraw = true; G.run(30, 1 / 30);
     const p = G.player, c = G.S.c, vis = (q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent), key = (code) => { dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); G.run(2, 1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
-    const rest = async () => { G.emit('rest', 'crypt'); await new Promise((r) => setTimeout(r, 0)); G.run(200, 1 / 30); };
+    const rest = async () => { G.emit('rest', 'crypt'); await new Promise((r) => setTimeout(r, 0)); G.run(200, 1 / 30); if (G.rest && G.rest.on) { G.rest.leave(); G.run(30, 1 / 30); } /* a rest is a place you stay in until you leave it (game/rest.js; Session 3459) */ };
     o.start = [p.flaskMax - p.flasks, c.brew, c.brewed, !!G.restNear(), St.count('old_staff'), Object.keys(Br.BREWS).every((id) => !Br.lacks(id).length)].join(' ');
     o.tonic = St.useItem('tonic') + ' ' + St.count('tonic');
     G.Panels.open('inventory'); G.run(4, 1 / 60); vis('.pn-row')[0].click(); G.run(3, 1 / 60); const b = vis('.pn-acts button')[0]; o.button = b.textContent + ' ' + !b.disabled; b.click(); G.run(4, 1 / 60);
