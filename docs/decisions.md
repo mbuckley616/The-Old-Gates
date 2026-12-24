@@ -6,6 +6,37 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The lift's rope, a statue of Aldred, and Ironhaven (local, 2026-12-24; chat)
+Three things he said in chat during round five, each answered by a helper session started the same hour.
+
+**The lift at Redmouth.** His note on the hamlet's card had asked whether a basket up to the old road "cheapens how
+you're meant to get up there for the stone that grants you a magic ability". Asked back: the lift runs only once the
+stone is touched (the pick), leave it, or stop it at a lower landing.
+**Michael:** "Coming back to the lift - maybe the rope was cut, and you get asked to attach it back when the hamlet
+learns you're going to venture up there? Optional to reattach it, and you get a reward from the village once the rope
+is reattached and you've run it back down to the hamlet. Could also include a nugget that the last person to rig it
+up was Aldred?"
+Asked whether the rope-or-boat choice he approved (`docs/story/the-hamlet.md`) stays, the one rope given to the lift
+or to the boat. **Michael:** "Keep the rope-or-boat choice as you have it."
+So: the rope given to the lift is carried up by the player, tied at the top and brought down, and the hamlet pays;
+nobody rides up before that. The goatherd's four lines are drafts he was shown in chat, his to change; the one about
+Aldred is hearsay ("if you believe my gran's gran"), because the canon keeps that name a legend from long before
+anyone's life. Session 3524.
+
+**A statue of Aldred.** **Michael:** "do we have anything in the lore or planned in any way to have a statue
+dedicated to Aldred (as a historical figure) anywhere in the game? I feel like inside of Ironhaven or something like
+that could make a lot of sense & would be neat." There was none: the canon's only statues are the six gods' and the
+faceless one in the capital's chapel. Offered: a young man, with one feature a sharp player could match to Varek, a
+clue and not a giveaway. **Michael:** "I like the one sharp feature. But otherwise he should look quite heroic /
+stoic - long flowy hair, muscles, a sword thrust into the air, etc. Make him look like a Greek God in a really ornate
+and decorated statue made of marble or polished stone." Session 3526 models it on a test link; only the name is
+carved on it, and any other inscription is his. Backlog 5.1 places it.
+
+**Ironhaven.** **Michael:** "When do you think we could have a first pass at Ironhaven? I want it to feel pretty
+grand and extravagant, especially compared to the small towns we've made so far." The plan's line had said a walled
+city "of the middling size": his word is the later one and counts. Session 3527 draws the city on paper first
+(backlog 5.1), with what grand costs and the questions that are his; nothing is built until he has answered them.
+
 ### The fishing hamlet: who lives there (writers, 2026-12-23; the control room)
 Asked by the writers' room on the card of its session 9 (`docs/story/sessions/009-minutes.md`): the hamlet on the
 bay is built and empty; which story lives there? A, one rope, two families (the room's pick): the hamlet is
