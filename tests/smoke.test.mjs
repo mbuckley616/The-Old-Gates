@@ -54,7 +54,7 @@ try {
     Q.setStage('moonwort', 10); Q.setStage('moonwort', 100); out.side = c.marks; Q.setStage('out_of_dark', 100); out.story = c.marks;
     G.noDraw = false; return out;
   });
-  t.check('the book lists its skills; harm is the weapon’s times 0.6 to 1.4 by skill, and what is worn stops its rating times 0.75 to 1.25', book.ids === 'acrobatics arcana armour athletics blade blunt bow guard hand speech' && book.majors === 5 && book.minors === 5 && book.harm.join() === '0.6,1,1.4' && book.armour === 10 && book.worn.join() === '0.05,0.75,1.25', JSON.stringify(book));
+  t.check('the book lists its skills; harm is the weapon’s times 0.6 to 1.4 by skill, and what is worn stops its rating times 0.75 to 1.25', book.ids === 'acrobatics alchemy arcana armour athletics blade blunt bow guard hand speech' /* Alchemy: Session 3461 */ && book.majors === 5 && book.minors === 6 && book.harm.join() === '0.6,1,1.4' && book.armour === 10 && book.worn.join() === '0.05,0.75,1.25', JSON.stringify(book));
   t.check('rises among majors and minors earn a level, and a rest takes it; a major is learned a quarter faster than a minor', book.learn.join() === '1,0.8' && book.four.marks === 4 && !book.four.due && book.other === 4 && book.five.marks === 5 && book.five.due && book.five.level === 1 && book.five.points === 0
     && rested.level === 2 && rested.marks === 0 && rested.points === 2 && rested.leaf && rested.put, JSON.stringify({ book, rested }));
   t.check('a rest is sat down to: whole again, the flask full, saved and found without choosing it, the menu beside you and the game not paused; leaving stands you up', Object.values(rested.rest).every(Boolean), JSON.stringify(rested.rest));
