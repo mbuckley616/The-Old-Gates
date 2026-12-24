@@ -99,7 +99,13 @@ function look(aside) {
 }
 const whose = (r) => (r.state === 'ok' ? `${String(r.c.name || 'Wanderer').slice(0, 18)}, day ${(r.w.day | 0) || 1}` : '');
 
+/* where the player last stood on something, for a save made off the ground: told each frame by the flow (game/play.js),
+   forgotten when a telling begins. `NEAR`: how far from it a save in the air may still be and be kept there, in metres;
+   `WET`: how deep in water counts as swimming. Not saved: it is how the next save is made, no more */
+let stood = null;
+const NEAR = 60, WET = 0.6;
 export const Save = {
+  stand(p) { if (!p) { stood = null; return; } if (p.grounded && !p.steep && !p.dead && p.mode !== 'rest' && p.mode !== 'mantle' && !(p.wet > WET)) { if (!stood) stood = {}; stood.zone = G.zone; stood.x = p.pos.x; stood.y = p.pos.y; stood.z = p.pos.z; } },
   version: { c: STEPS.c.length, w: STEPS.w.length },
   // why the last read failed, in words for the title
   why: '',
@@ -113,8 +119,15 @@ export const Save = {
     /* (nobody is saved on the glass: the one standing there is not yet anyone, and the rows may hold a telling of the player's; game/opening.js) */
     const p = G.player; if (!G.started || !p || p.dead || G.opening) return false;
     S.c.hp = p.hp; S.c.flasks = p.flasks; S.c.mp = p.mp; S.c.v = Save.version.c;
-    const at = G.rest && G.rest.stand ? G.rest.stand : p.pos;   /* one who is resting is kept where they would stand (game/rest.js) */
-    S.w.zone = G.zone; S.w.x = at.x; S.w.z = at.z; S.w.yaw = p.yaw; S.w.hour = G.sky.hour; S.w.v = Save.version.w;
+    let at = G.rest && G.rest.stand ? G.rest.stand : p.pos, y = at.y;   /* one who is resting is kept where they would stand (game/rest.js) */
+    /* The height is kept with the place (Session 3497), so a load stands you on the floor you stood on and not on
+       whatever is highest or lowest there. One in the air, on a climb or on a face is kept where they last stood
+       (`stood`, below), if that is near; with nowhere known, no height is kept and the load is the old one. One who
+       swims is kept where they are: the water bears them up again */
+    if (at === p.pos && !((p.grounded && !p.steep && p.mode !== 'mantle') || p.wet > WET)) {
+      if (stood && stood.zone === G.zone && Math.hypot(stood.x - p.pos.x, stood.z - p.pos.z) < NEAR) { at = stood; y = stood.y; } else y = null;
+    }
+    S.w.zone = G.zone; S.w.x = at.x; S.w.z = at.z; S.w.y = Number.isFinite(y) ? y : null; S.w.yaw = p.yaw; S.w.hour = G.sky.hour; S.w.v = Save.version.w;
     try { put(key('c'), JSON.stringify(S.c)); put(key('w'), JSON.stringify(S.w)); return true; } catch (e) { return false; }
   },
   read() {
