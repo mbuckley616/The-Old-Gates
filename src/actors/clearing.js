@@ -18,7 +18,8 @@
 // after they are up; the landing costs nothing; you always get up. His notes on the boss's throw since (24 Dec 2026:
 // "for any swinging attacks, the launch should be a bit further ... a bit more ragdoll time & a slightly slower
 // recovery from the ground") are followed here from the start: `lie` seconds on the ground where the boss's was 0.2,
-// and `rise` seconds getting up where every taken body's was 0.9. The one who threw them begins no blow at them while
+// and `rise` seconds getting up where every taken body's was 0.9. (The boss's own are 0.6 and 1.2 since Session 3498;
+// each of these three lies longer than that, and rises no faster.) The one who threw them begins no blow at them while
 // they are down (each of the three asks `tg.down`), and is free to the moment they are up: the boss's rule of waiting
 // a beat and a half more (`floored`, actors/player.js) is not taken here. Measured with it, a bear that had thrown
 // the swinger stood idle for three seconds of every eight, and the swinger did better against it than on main.

@@ -11,6 +11,7 @@ import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
 import { OLDGATE } from '../world/oldgate.js';
+import { WIND_AT } from '../world/gatewind.js';   /* the Old Gate's wind (Session 3490) */
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -20,6 +21,7 @@ import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
+import { GRISE_AT } from '../world/portegrise.js';   /* La Porte Grise (Session 3484), on a line of its own */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
@@ -523,6 +525,13 @@ export const JUMPS = {
     at: OLDGATE.at.bridge, setup() { seasoned(); setFlag('been_inside'); S.c.swift = S.c.leap = S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   'gate-floor': { name: 'The Old Gate: the floor', what: 'At the bottom of the hall, the stair down behind you, looking up at the bridges you have to reach. One of the dead stands ahead; the climb begins at the far wall, on the right. A door in the wall behind you is locked, and there are five lockpicks in your pack.', zone: 'gate',
     at: OLDGATE.at.floor, setup() { seasoned(); setFlag('been_inside'); give('lockpick', 5); for (let i = 0; i < 3; i++) S.w.dead['hall:' + i] = true; } },
+  /* the wind in the Old Gate (world/gatewind.js; Session 3490): the foot of the first column of rising air, on the east of the floor, and the viaduct by the second. The dead near each are put down, so the air can be tried alone */
+  'gate-wind': { name: 'The Old Gate: the wind', what: 'The east of the hall’s floor, with the glide and your magicka full. The hall has a wind now: listen. Ahead, dust goes up and round over a great grating in the floor: rising air. Run into it, jump and hold jump, and hold a turn to stay in it. It carries a glider to over the great viaduct, 58 metres up; let it, then glide onto the viaduct. Without the glide it lifts nobody, and the stairs are still the way.', zone: 'gate',
+    say: 'Run into the rising air, jump and hold jump. Hold left or right to circle in it. Glide onto the viaduct from its top.',
+    at: WIND_AT.floor, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 6; i++) S.w.dead['hall:' + i] = true; for (let i = 0; i < 4; i++) S.w.dead['gate:floor:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
+  'gate-wind-top': { name: 'The Old Gate: the wind, from the viaduct', what: 'On the great viaduct, 58 metres over the floor, with the glide and your magicka full. Ahead a ring is cut in the deck, and dust goes up round it: the second column of rising air. Jump from the ring and hold jump: it carries you 30 metres higher, from where the hung bridge and the north-west tower are a glide away. A third column stands to the left of it, over the broken end of the old way, and goes up into the roof.', zone: 'gate',
+    say: 'Jump from the ring ahead and hold jump. Hold left or right to circle. From the top, a third column is to the south.',
+    at: WIND_AT.top, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
   torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,
@@ -652,6 +661,14 @@ export const JUMPS = {
   droichead: { name: 'Droichead’s bridge', what: 'The Deepwood road where it meets the river (An Dearg), which is now ninety metres wide here and too deep to wade. Ahead is the old bridge, built again: white stone, 128 m long and level, eleven metres over the water on nine arches, a gate arch at each end, four standing stones over the middle, and marks on it that glow amber, clearest at night. Walk over it, jump off it into the river, swim under it. The hamlet that goes with it is not built yet.', hour: 10.5, zone: 'deepwood',
     say: 'The bridge over An Dearg. Walk across, or jump off it and swim under.',
     at: [-32.0, -119.9, 0.349], setup() { blooded(); } },
+  /* La Porte Grise (Session 3484; world/portegrise.js): the Crown's post where the road leaves the Deepwood, its gate
+     shut. From the road south of it on the first morning, which is clear; and in its yard at dusk, the braziers lit */
+  'porte-grise': { name: 'La Porte Grise', what: 'The north end of the Deepwood road, a clear morning. Ahead the Crown’s post stands across the road: a grey stone gatehouse between two round towers, a wall running into the trees either side, crimson banners, and a yard before it with a barrack block, a store, a stable, a well and straw targets where soldiers drill. The gate is shut: the portcullis is down. A stone stair by the right-hand tower goes up to the wall, and a wooden one from there to the tower’s top, where a chest is and the land beyond shows. The soldiers nod and say nothing.', hour: 9, zone: 'deepwood',
+    say: 'Walk up to the gate. Then the stair by the right-hand tower, to the top.',
+    at: GRISE_AT.road, setup() { blooded(); } },
+  'porte-grise-dusk': { name: 'La Porte Grise at dusk', what: 'The yard of the Crown’s post at the north end of the Deepwood road, at nightfall. The braziers are lit: two at the shut gate ahead, one in the yard on your left where the soldiers who drilled by day now warm their hands, one by the store on your right, and one on each tower.', hour: 20.2, zone: 'deepwood',
+    say: 'The braziers are lit at dusk. The gate ahead is shut.',
+    at: GRISE_AT.yard, setup() { blooded(); } },
   'scarp-falls': { name: 'The brook’s fall off the scarp', what: 'The Deepwood road’s brook, where it falls about 70 m off the scarp above Hearthwick into a pool, in a gorge it has cut. Behind the water, part way up the back wall, is a shelf with a chest on it: nothing walks up there. Glide down onto it from the rim, or charge the great jump from beside the pool.', hour: 10.5, zone: 'deepwood',
     say: 'The shelf behind the fall. Hold jump to leap, hold it in the air to glide.',
     at: [244, 8, 0.1], setup() { leaper(200); S.c.glide = true; } },

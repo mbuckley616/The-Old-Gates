@@ -10,7 +10,7 @@ import { Cape } from './cape.js';
 import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
-import { liftAt } from '../game/lifts.js';
+import { liftAt, liftHold } from '../game/lifts.js';
 import { TALL } from '../world/layout.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
 import { tick as takenTick, landed as takenLanded, limpOf, riseOf, pull as takenPull, take as takenTake, fling as takenFling } from './taken.js';
@@ -278,7 +278,7 @@ export class Player extends Actor {
   floor(from, def, kx, kz) {
     const k = typeof def.fell === 'number' ? def.fell : 1, n = Math.hypot(kx, kz) || 1;
     const d = takenTake(this, from, 'pinned'); if (!d) return false;
-    d.felled = true; this.felled = true; this.post = 0;
+    d.felled = true; d.rise = FELL.rise; this.felled = true; this.post = 0;
     takenFling(this, from, kx / n * FELL.fling * k, FELL.up * k, kz / n * FELL.fling * k);
     say('body_slam', this.pos, 0.7); G.emit('felled', this, from, def);
     return true;
@@ -508,7 +508,7 @@ export class Player extends Actor {
        8 Dec). Letting go to drop and holding again to be caught is how a careful one comes down with magicka in hand. */
     this.sprinting = sprint; this.sink = this.gliding ? GLIDE.sink : 0;
     /* rising air carries a glider up, and nobody else (his answer of 8 Dec: lift comes from the world; game/lifts.js) */
-    this.lift = this.gliding ? liftAt(G.zone, this.pos.x, this.pos.y, this.pos.z) : 0;
+    this.lift = this.gliding ? liftAt(G.zone, this.pos.x, this.pos.y, this.pos.z) : 0; if (this.lift > 0) liftHold(G.zone, this.pos, this.vel, dt); /* a hall's column holds what it lifts (Session 3490) */
     /* what a bow in the hand is doing: `drawing` while an arrow is on the string (a shield comes up against it), `aiming`
        while a full draw is held (the camera comes in over the shoulder), and how far up or down the shot is pointed */
     const shot = this.mode === 'attack' && this.act && this.act.def.shot && !this.act.fired ? this.act : null, at = shot && shot.aim && !shot.aim.dead ? shot.aim : null;
@@ -585,9 +585,13 @@ export class Player extends Actor {
    back the way the blow went and `up` metres a second up, limp in the air; then `lie` seconds where they land and the
    getting up every taken body has (TAKEN.rise). The blow in hand is lost. Being thrown costs the whole of the
    opening a blow leaves (the thrower has recovered before you are up), so whoever fights you begins no new blow while
-   you are down, nor for `beat` seconds after you are up: it walks to you, and the fight goes on from there. A move may scale its throw (`fell: 1.3`); none does yet.
+   you are down, nor for `beat` seconds after you are up: it walks to you, and the fight goes on from there. A move may scale its throw (`fell: 1.3`).
+   His note on the throw (24 Dec, Session 3498): "The launch is right for his lunge attack. But for any swinging attacks,
+   the launch should be a bit further. Also, the recovery time in all circumstances is too fast. It should be a bit more
+   ragdoll time & a slightly slower recovery from the ground." So the Warden's three swings scale theirs (`fell: 1.2`,
+   game/moves.js) and its charge does not; `lie` is 0.6 (was 0.2), and the getting up takes `rise` seconds (TAKEN.rise is 0.9).
    First guesses */
-export const FELL = { fling: 7, up: 5.5, lie: 0.2, beat: 1.5 };
+export const FELL = { fling: 7, up: 5.5, lie: 0.6, rise: 1.2, beat: 1.5 };
 /* the way down into a rest and the way up out of it, in seconds (first guesses): down is unhurried, up is quick */
 export const REST_BODY = { down: 1.3, up: 0.5 };
 export class Cam {
