@@ -6,6 +6,20 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A fourth round, the stamina tonic, and a way out by a click (local, 2026-12-24, in chat and on the control room)
+Asked in chat on 24 Dec (02:46 UTC): should the Stamina Tonic go, replaced by a herb you pick? And of the night: three
+cards waited on him.
+**Michael:** "Yes, replace the stamina tonic with a herb. I responded to the available cards in the room also. Also,
+would like to do another overnight swarm to attack many items again." (24 Dec 2026, about 06:42 UTC.)
+- **Confirm your potion choices** (Session 3470, `alchemy`). **Michael:** *Not right*: "There's no way to click on
+  screen once you've confirmed to exit the potion making interface / leave the wayshrine. You can only press Esc to
+  close it." Sent back to its session: a Done button, and every screen of a rest left by a click.
+- **The fishing hamlet's story** (the writers' card, `writers-9`, 23 Dec 2026, 20:52 UTC). **Michael:** A, "One rope,
+  two families", no note. Read off the card by the local session so that the night's helper could build its things
+  (the rope, the lift, the boat; no talk). The writers' room records it in full and mends the page's header.
+- The round's sessions are 3480 to 3494, with follow-ups by four of round three's helpers; `docs/devlog/3479.md`
+  lists them. Built from what he has already decided or approved; each comes to him as a card when its link works.
+
 ### The boss's knock-down, and dying on a ceiling: his verdicts on Session 3468's two cards (systems, 2026-12-24; the control room)
 Two things offered for his eyes by the systems builder in Session 3468. "The dungeon boss now knocks you down" (jump
 `warden`): a hit of the Warden's that landed put you on the ground where you stood for about a second. "Dying on a
