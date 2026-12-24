@@ -87,7 +87,7 @@ const GIFTS = {
    4.7 m and worked: steps and a kerb of small stones with two taller ones for a way in; a shaft that narrows, with the
    gates' writing cut down its front and back and a plait of dull gold down its sides; a carved basin for the ember;
    and over the cap an open ring of stone with a pale stone hung in it, which is the outline nothing else in the land
-   has. Two long streamers fly from the ring in a rose the land does not use. And it is lit (`beacon`, below): a glint
+   has. Four ribbons of unequal length fly from the ring in a rose the land does not use. And it is lit (`beacon`, below): a glint
    in the ring before it is found, and after it a warm star there, a column of warm air over it and sparks going up. */
 const ROSE = 0xf2459c, ROSE2 = 0xf7b4d6;
 /* a face by its corners in any order round it, turned to show toward (nx, ny, nz) */
@@ -117,14 +117,16 @@ function hoop(M, cx, cy, r0, r1, hz, n) {
     face(M, P(r1, a0, -hz), P(r1, a0, hz), P(r1, a1, hz), P(r1, a1, -hz), Math.cos(am), Math.sin(am), 0); face(M, P(r0, a0, -hz), P(r0, a0, hz), P(r0, a1, hz), P(r0, a1, -hz), -Math.cos(am), -Math.sin(am), 0, 0.7, 0.7, 0.7, 0.7);
   }
 }
-/* a streamer: tied at `p`, `len` long, flying down the wind (wx, wz, in the shrine's own frame) and falling as it goes;
-   it moves more toward its tail, which is forked. Both of its faces are drawn */
-function streamer(M, p, wx, wz, len, wide, drop, col, tip) {
-  const N = 7, at = (k) => { const s = k / N; return [p[0] + wx * len * 0.86 * s, p[1] - drop * s ** 1.6 + 0.12 * Math.sin(s * 5.2), p[2] + wz * len * 0.86 * s, wide * (1 - 0.35 * s), 2.6 * s ** 1.3]; };
+/* a ribbon: tied at `p`, `len` long, flying down the wind (wx, wz, in the shrine's own frame) and falling as it goes.
+   It is cloth and not a band: it narrows to a point, it wanders from side to side along its length and it turns over
+   as it goes, so that from no side is it a flat sheet seen edge-on; and it moves more toward its tail. Both of its
+   faces are drawn */
+function ribbon(M, p, wx, wz, len, wide, drop, col, tip, ph) {
+  const N = 10, at = (k) => { const s = k / N, side = 0.11 * len * s * Math.sin(s * 7.5 + ph), th = 1.1 * Math.sin(s * 5.5 + ph * 1.7), h = wide * (1 - s) ** 0.75 / 2;
+    return { c: [p[0] + wx * len * 0.8 * s - wz * side, p[1] - drop * s ** 1.5 + 0.06 * len * Math.sin(s * 9 + ph), p[2] + wz * len * 0.8 * s + wx * side], e: [-wz * Math.sin(th) * h, Math.cos(th) * h, wx * Math.sin(th) * h], w: 2.0 * s ** 1.3 }; };
   for (let k = 0; k < N; k++) {
-    const A = at(k), B = at(k + 1); M.ink(k >= N - 2 ? tip : col, SURF.cloth, 0.04);
-    if (k < N - 1) { const a = [A[0], A[1] + A[3] / 2, A[2]], b = [A[0], A[1] - A[3] / 2, A[2]], c = [B[0], B[1] - B[3] / 2, B[2]], d = [B[0], B[1] + B[3] / 2, B[2]]; M.quad(a, b, c, d, 1, 0.85, 0.85, 1, A[4], A[4], B[4], B[4]); M.quad(a, d, c, b, 0.8, 0.8, 0.7, 0.7, A[4], B[4], B[4], A[4]); }
-    else for (const sg of [1, -1]) { const a = [A[0], A[1] + sg * A[3] / 2, A[2]], b = [A[0], A[1], A[2]], c = [B[0], B[1] + sg * B[3] * 0.75, B[2]]; M.quad(a, b, c, c, 1, 0.85, 1, 1, A[4], A[4], B[4], B[4]); M.quad(a, c, c, b, 0.8, 0.7, 0.7, 0.8, A[4], B[4], B[4], A[4]); }
+    const A = at(k), B = at(k + 1), a = [A.c[0] + A.e[0], A.c[1] + A.e[1], A.c[2] + A.e[2]], b = [A.c[0] - A.e[0], A.c[1] - A.e[1], A.c[2] - A.e[2]], c = [B.c[0] - B.e[0], B.c[1] - B.e[1], B.c[2] - B.e[2]], d = [B.c[0] + B.e[0], B.c[1] + B.e[1], B.c[2] + B.e[2]];
+    M.ink(k >= N - 3 ? tip : col, SURF.cloth, 0.06); M.quad(a, b, c, d, 1, 0.85, 0.85, 1, A.w, A.w, B.w, B.w); M.quad(a, d, c, b, 0.8, 0.8, 0.7, 0.7, A.w, B.w, B.w, A.w);
   }
 }
 /* a small heap of flat stones, each left by somebody who passed */
@@ -336,9 +338,9 @@ export function raiseShrine(g, zone, w, region, n, mine = true, y0) {
   for (let i = 0; i < Math.round(k / 2); i++) { const a = M.rnd() * 6.283, r = 0.4 + M.rnd() * 0.16; M.ink(M.rnd() < 0.6 ? 0x5f7a45 : 0x8f9478, SURF.plain, 0.12).box(Math.cos(a) * r, 0.603, Math.sin(a) * r, 0.05 + M.rnd() * 0.06, 0.006, 0.04 + M.rnd() * 0.05, a, 1); }
   /* a ribbon tied round the shaft, its tail down one side */
   if (w.ribbon) { const h = hw(1.52) + 0.012; M.ink(w.ribbon, SURF.cloth, 0.05).box(0, 1.52, 0, h, 0.03, h, 0, 1); M.cloth([h + 0.01, 1.52, -0.05], [h + 0.01, 1.52, 0.05], [h + 0.04, 1.02, 0.07], [h + 0.04, 1.0, -0.03], 0.5); }
-  /* the streamers, flying down the wind from the ring's two sides: the rose is every shrine's, so it is learned */
+  /* the ribbons, flying down the wind from the ring's lee side, none longer than the shrine is tall: the rose is every shrine's, so it is learned */
   { const W = U.uWind.value, wn = Math.hypot(W.x, W.y) || 1, c = Math.cos(yaw), s = Math.sin(yaw), wx = (W.x * c - W.y * s) / wn, wz = (W.x * s + W.y * c) / wn;
-    streamer(M, [wx * 0.4, 4.44, wz * 0.1], wx, wz, 4.6, 0.46, 1.25, ROSE, ROSE2); streamer(M, [wx * 0.42, 4.12, wz * 0.1], wx, wz, 3.0, 0.32, 1.15, ROSE2, ROSE); }
+    for (const [dy, len, wide, drop, c1, c2, ph] of [[0.19, 2.7, 0.2, 0.9, ROSE, ROSE2, 0.4], [0.05, 1.9, 0.16, 0.95, ROSE2, ROSE, 2.3], [-0.1, 2.2, 0.15, 1.25, ROSE, ROSE, 4.1], [-0.2, 1.3, 0.13, 0.95, ROSE2, ROSE2, 5.6]]) ribbon(M, [wx * 0.41, 4.27 + dy, wz * 0.41], wx, wz, len * (0.92 + 0.16 * M.rnd()), wide, drop, c1, c2, ph + n); }
   /* what travellers left: a thing on the foot at the shrine's left hand (clear of one who sits against its front), a
      cairn at the kerb, a lantern or a wand of ribbons, and the one thing of its own place */
   if (GIFTS[w.gift]) GIFTS[w.gift](M, -0.44, 0.02);
