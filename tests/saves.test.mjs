@@ -116,11 +116,15 @@ try {
     /* a helm and greaves put on before the save is written (backlog 1.12): what is worn on head and legs is in the save */
     for (const id of ['kettle_hat', 'leather_greaves']) { St.give(id, 1, true); St.equip(id); }
     /* the rest (Session 3459; game/rest.js): a wayshrine rested at is found and lit; travel from it to an inn found puts you in its bed, for its price, later by the road's length; and the save is written with you abed */
-    St.earn(10, true); const p = G.player, ch = G.built.chamber; p.hp = 30; p.flasks = 0; G.rest.begin('crypt'); G.run(30, 1 / 30);
+    St.earn(10, true); const p = G.player, ch = G.built.chamber;
+    /* a wayshrine of the world's (Session 3487; world/wayshrines.js): the old windmill's is dark until rested at, and then lit */
+    const lamp = (id) => G.scene.getObjectByName('rest:shrine:' + id), way = { dark: !lamp('mill').visible }; G.rest.begin('shrine:mill'); G.run(30, 1 / 30);
+    way.seated = G.rest.on && G.rest.id === 'shrine:mill' && p.restKind === 'sit' && Math.hypot(p.pos.x + 119, p.pos.z - 295) < 2; way.lit = lamp('mill').visible && !lamp('falls').visible; G.rest.stop(); G.run(10, 1 / 30);
+    p.hp = 30; p.flasks = 0; G.rest.begin('crypt'); G.run(30, 1 / 30);
     const rest = { seated: G.rest.on && p.mode === 'rest' && p.restKind === 'sit', whole: p.hp === p.hpMax && p.flasks === p.flaskMax, lit: G.built.restLights.crypt.visible, nowhere: !G.rest.travelTo('inn') };
     St.foundRest('inn'); const h0 = G.sky.hour, g0 = G.S.c.gold; rest.went = G.rest.travelTo('inn'); G.run(60, 1 / 30);
     rest.abed = G.rest.on && G.rest.id === 'inn' && p.restKind === 'lie' && Math.hypot(p.pos.x - ch.bed.x, p.pos.z - ch.bed.z) < 1.3; rest.clock = +(G.sky.hour - h0).toFixed(2); rest.paid = g0 - G.S.c.gold; rest.well = (G.S.c.rested || {}).k;
-    return { sheet, bow, wand, rest, started: G.started, wrote: G.Save.write(), errs: G.errs.slice(), ...new Function('return (' + who + ')()')() };
+    return { sheet, bow, wand, rest, way, started: G.started, wrote: G.Save.write(), errs: G.errs.slice(), ...new Function('return (' + who + ')()')() };
   }, String(who));
   await reload(); await title();
   const again = await page.evaluate((who) => {
@@ -128,11 +132,14 @@ try {
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     const p = G.player, ch = G.built.chamber, c = G.S.c;
     const rest = { found: Object.keys(c.found).sort().join(), lit: G.built.restLights.crypt.visible, well: (c.rested || {}).k, wakes: G.S.w.restAt, afoot: !G.rest.on && p.mode === 'move' && G.control && Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.6 /* (a save keeps no height: one saved upstairs is taken up on the floor below, as before this) */ };
-    return { started: G.started, rest, ...new Function('return (' + who + ')()')() };
+    const lamp = (id) => G.scene.getObjectByName('rest:shrine:' + id), way = { found: !!c.found['shrine:mill'], lit: lamp('mill').visible, dark: !lamp('falls').visible && !lamp('hamlet').visible };   /* (Session 3487) */
+    return { started: G.started, rest, way, ...new Function('return (' + who + ')()')() };
   }, String(who));
+  t.check('a wayshrine of the vale’s is dark until rested at, and the one found is found and lit after a reload, the others still dark',
+    made.way.dark && made.way.seated && made.way.lit && again.way.found && again.way.lit && again.way.dark, JSON.stringify({ made: made.way, again: again.way }));
   t.check('a wayshrine rested at is found and lit, and travel goes only to what is found: to the inn’s bed, for its price, later by the road’s length; what was found, the better rest and where you wake come back from the save, and one saved abed is taken up on their feet where they would have stood',
     made.rest.seated && made.rest.whole && made.rest.lit && made.rest.nowhere && made.rest.went && made.rest.abed && made.rest.clock > 0.3 && made.rest.clock < 0.5 && made.rest.paid === 5 && made.rest.well === 'bed'
-    && again.rest.found === 'crypt,inn' && again.rest.lit && again.rest.well === 'bed' && again.rest.wakes === 'inn' && again.rest.afoot, JSON.stringify({ made: made.rest, again: again.rest }));
+    && again.rest.found === 'crypt,inn,shrine:mill' && again.rest.lit && again.rest.well === 'bed' && again.rest.wakes === 'inn' && again.rest.afoot, JSON.stringify({ made: made.rest, again: again.rest }));
   t.check('a character made on the sheet wakes with what was chosen, and comes back from a save as it was made, a helm and greaves put on still worn and still counted; the bow laid on you is the worn one, weaker than Bram’s, with twenty arrows; a wand is the fourth thing on the sheet and lays the Old Wand on you; the words that take the mouse name what was laid on you',
     made.wand.weapon === 'old_wand' && made.wand.has === 1 && made.wand.major && made.wand.grab === 'Click to take up the wand' && made.wand.woke && made.wand.rows === 'A sword|A bow and twenty arrows|An old staff|A wand'
     && made.bow.weapon === 'worn_bow' && made.bow.arrows === 20 && made.bow.less && made.bow.major && made.bow.grab === 'Click to take up the bow' && made.grab === 'Click to take up the staff' && made.sheet === 'make' && made.started && made.wrote && made.errs.length === 0 && made.name === 'Made' && made.laid === 'staff' && made.weapon === 'old_staff' && made.staff && !made.sword
