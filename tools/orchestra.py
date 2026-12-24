@@ -6,6 +6,7 @@ library's own .wav files from a folder of them (flattened: '/' and ' ' in a path
 of each note it needs, brings each to one level, and writes a small mono mp3 at 32 kHz. Needs ffmpeg and numpy.
 
     python3 tools/orchestra.py <folder of the library's wavs> sounds/orchestra
+    python3 tools/orchestra.py <folder> sounds/orchestra winds     only the fifteen woodwind notes (Session 3494)
 """
 import sys, os, subprocess, numpy as np
 SR = 32000
@@ -19,17 +20,23 @@ SET += [(f'hn{m}', f'{H}{n}_v3_1.wav', 'brass') for m, n in [(46, 'A#1'), (50, '
 SET += [(f'tb{m}', f'{T}{n}_v3_1.wav', 'brass') for m, n in [(41, 'F1'), (46, 'A#1'), (50, 'D2'), (53, 'F2')]]
 SET += [('tp41', K + 'Timpani_Timpani1_Hit_v3_rr1_Sum.wav', 'drum'), ('tp47', K + 'Timpani_Timpani2_Hit_v4_rr1_Sum.wav', 'drum'), ('tp50', K + 'Timpani_Timpani3_Hit_v4_rr1_Sum.wav', 'drum'),
         ('bd', K + 'BDrumNewhit_v7_rr1_Sum.wav', 'boom'), ('roll', K + 'Timpani_Rolls_Timpani3_Roll_v5_rr1_Sum.wav', 'roll')]
+# the woodwinds, for the Deepwood's music (Session 3494; src/core/wood.js): a flute, a clarinet, a bassoon and an oboe,
+# each one player, held, the library's softest take. Measured as the others were: its names run an octave under
+WINDS = [(f'fl{m}', f'Woodwinds_Flute_susvib_LDFlute_susvib_{n}_v1_1.wav', 'wind') for m, n in [(60, 'C3'), (69, 'A3'), (76, 'E4'), (84, 'C5')]]
+WINDS += [(f'cl{m}', f'Woodwinds_Clarinet_susLong_DCClar_susLong_{n}_v1_rr1_sum.wav', 'wind') for m, n in [(50, 'D2'), (58, 'A#2'), (65, 'F3'), (74, 'D4')]]
+WINDS += [(f'bn{m}', f'Woodwinds_Bassoon_sus_PSBassoon_{n}_v1_1.wav', 'wind') for m, n in [(41, 'F1'), (48, 'C2'), (55, 'G2'), (63, 'D#3')]]
+WINDS += [(f'ob{m}', f'Woodwinds_Oboe_Vib_Oboe_Vib_{n}_v1_Main.wav', 'wind') for m, n in [(65, 'F3'), (70, 'A#3'), (77, 'F4')]]
 #        seconds kept, lead-in, fade out, level (rms of the held part, or the peak for a struck one)
-KIND = {'sus': (4.4, 0.02, 0.4, ('rms', 0.1)), 'brass': (3.4, 0.01, 0.35, ('rms', 0.1)), 'short': (1.0, 0.004, 0.25, ('peak', 0.7)),
+KIND = {'sus': (4.4, 0.02, 0.4, ('rms', 0.1)), 'wind': (3.8, 0.03, 0.4, ('rms', 0.1)), 'brass': (3.4, 0.01, 0.35, ('rms', 0.1)), 'short': (1.0, 0.004, 0.25, ('peak', 0.7)),
         'shorter': (0.6, 0.004, 0.15, ('peak', 0.7)), 'drum': (2.4, 0.002, 0.8, ('peak', 0.8)), 'boom': (1.7, 0.002, 0.6, ('peak', 0.8)), 'roll': (4.2, 0, 0.5, ('rms', 0.12))}
 
 def load(p):
     raw = subprocess.run(['ffmpeg', '-v', 'quiet', '-i', p, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout
     return np.frombuffer(raw, dtype=np.float32).copy()
 
-def main(src, out):
+def main(src, out, which=SET):
     total = 0
-    for name, file, kind in SET:
+    for name, file, kind in which:
         secs, lead, fade, (how, level) = KIND[kind]
         x = load(os.path.join(src, file)); pk = np.abs(x).max()
         on = 2 * SR if kind == 'roll' else max(0, int(np.argmax(np.abs(x) > 0.06 * pk) - lead * SR))
@@ -39,8 +46,8 @@ def main(src, out):
         y *= level / (np.sqrt(np.mean(y[int(0.3 * SR):int(0.6 * n)] ** 2)) if how == 'rms' else np.abs(y).max())
         if np.abs(y).max() > 0.95: y *= 0.95 / np.abs(y).max()
         dst = os.path.join(out, name + '.mp3')
-        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-q:a', '6' if kind in ('sus', 'brass', 'roll') else '5', dst], input=y.astype(np.float32).tobytes(), check=True)
+        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-q:a', '8' if kind == 'wind' else '6' if kind in ('sus', 'brass', 'roll') else '5', dst], input=y.astype(np.float32).tobytes(), check=True)
         total += os.path.getsize(dst); print(f'{name:8s} {n / SR:4.1f}s peak {np.abs(y).max():.2f} {os.path.getsize(dst):6d}')
-    print(len(SET), 'files', total, 'bytes')
+    print(len(which), 'files', total, 'bytes')
 
-if __name__ == '__main__': main(sys.argv[1], sys.argv[2])
+if __name__ == '__main__': main(sys.argv[1], sys.argv[2], WINDS if sys.argv[3:] == ['winds'] else SET)

@@ -26,6 +26,7 @@ export const SPOTS = [
   { jump: 'gate-ledge', name: 'The Old Gate from its ledge' },   /* the whole hall in one view (Session 3446) */
   { jump: 'pass', yaw: -Math.PI / 2, name: 'The vale from its pass' },
   { jump: 'deepwood', name: 'The Deepwood road' },
+  { jump: 'hearthwick', name: 'Hearthwick from its road' },   /* the town down its street from the east end: about 2.8 M triangles at High (Session 3480) */
   { jump: 'gate2', name: 'The lesser gate from its path' },   /* the Greenmeadow and the farmland's trees behind the ruin: 3.0 M triangles at High (Session 3437) */
   { jump: 'gate2-in', name: 'Inside the lesser gate' },   /* its rooms are one mesh and are all drawn from anywhere in them: about 105 thousand triangles (Session 3444) */
   { jump: 'scarp-falls', name: 'The Deepwood’s scarp falls' },
@@ -33,6 +34,7 @@ export const SPOTS = [
   { jump: 'wood-camp', name: 'The Deepwood’s outlaw rock' },   // its packs' bodies in view: three outlaws, their rock and fire (Session 3402)
   { jump: 'spider-nest', name: 'A spiders’ nest' },   /* the close wood with a nest's webs, what hangs in them and its three spiders in view: 3.06 M triangles at High, under the close wood's own row (Session 3449) */
   { jump: 'troll-lair', name: 'The troll’s lair' },   /* the close wood at the mountains' foot with the spur, its bones and the troll in view: 3.14 M triangles at High, on a par with the close wood's own row; 3.3 M from the back of its chamber (Session 3436) */
+  { jump: 'thorngate', name: 'Thorngate from the road' },   /* the post, its four and the great trees behind its wall (Session 3482) */
   { jump: 'porte-grise', name: 'La Porte Grise from its road' },   /* the Crown's post across the road's north end, its yard, its eight soldiers and the wood behind: 3.05 M triangles at High, under the close wood's own row (Session 3484) */
   { jump: 'wood-pack', name: 'The Deepwood’s close wood' },   /* the most triangles of any view found (3.1 M: trees 1.9 M, grass 1.0 M, the land 0.2 M; Session 3413's audit) */
   { jump: 'wood-giants', name: 'The Deepwood’s great trees' },   /* among the great trees: the most triangles of any view since they were stood (3.2 M; Session 3426) */

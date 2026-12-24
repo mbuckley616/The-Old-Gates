@@ -11,6 +11,7 @@ import { buildHarbour } from './harbour.js';
 import { buildWreck } from './wreck.js';
 import { buildShrine } from './shrine.js';
 import { buildBarrow } from './barrow.js';
+import { herbRows } from './herbs.js';   /* where yarrow and bluecap grow (Session 3495) */
 import { buildHermitage } from './hermitage.js';   /* the hermit's garden in the glen behind the crypt hill (Session 3417) */
 import { buildMill } from './mill.js';   /* the old windmill over the pasture south-west of the village (Session 3440) */
 import { buildWayshrines } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
@@ -2042,6 +2043,7 @@ export function buildVale(scene) {
   out.chests.push({ id: 'crypt', x: 10.5, z: 557.5, yaw: -0.6, reach: 0 });
   out.chests.push(...buildCryptClimb(g).chests);   /* the broken walk on the hill's east brow (world/cryptclimb.js; Session 3392) */
   out.chests.push(buildValeCave(g, out).chest);   /* the chest `falls`, on the beach in the cave behind the low fall (world/valecave.js; Session 3428). It stood on a shelf of rock at the fall's foot (Session 3415), which is taken away, and before that half in the rock at (−128, −425.7) */
+  out.herbs.push(...herbRows('vale'));   /* yarrow in four places and bluecap in two (world/herbs.js; Session 3495); the rows before and after are moonwort, as they stood */
   out.hermit = buildHermitage(g); out.herbs.push(...out.hermit.herbs);   /* the hermit's garden in the glen behind the crypt hill (world/hermitage.js; Session 3417): its moonwort, and its chest after the stack's, below */
   out.chests.push(out.stack.chest);   /* the sea stack's, after the rest: a chest is filled in this order and no two hold the same (game/loot.js), so a new one goes last and changes none before it */
   out.chests.push(out.hermit.chest);   /* the hermit's garden's, last of all for the same reason (Session 3417) */
