@@ -433,10 +433,11 @@ export const MOVES = {
   wr_claw: { keys: slow(K.light3, 0.17, 0.62), dur: 1.8, hit: [0.87, 1.0], dmg: 1.2, post: 1.4, lunge: [0.76, 0.96, 1.2], sfx: 'swing_heavy', stop: 0.07, tell: 0.79, range: 2.4, reach: 1.9, arc: 0.9, gapK: 0.6 },
   // the Warden: two hands on a great club
   /* `fell` (Session 3468; his A on DECISION #2903, 23 Dec 2026: "Its big hits knock you down"): a blow of the keeper's
-     that lands on the body, neither rolled through nor guarded, puts a player on the ground (FELL, actors/player.js) */
-  w_sweep: { keys: slow(K.heavy, 0.3, 0.55, 1.1), dur: 2.3, hit: [1.0, 1.24], dmg: 1.0, post: 2.2, lunge: [0.9, 1.2, 2.2], sfx: 'swing_heavy', stop: 0.1, tell: 0.94, range: 5.2, two: true, armor: true, big: true, fell: true },
-  w_back: { keys: slow(stoop(K.light2, 0.17, 0.3, 0.3, 0.1, 0.06), 0.11, 0.5, 1.15), dur: 1.9, hit: [0.76, 0.96], dmg: 0.9, post: 2.0, lunge: [0.66, 0.9, 2.0], sfx: 'swing_heavy', stop: 0.1, tell: 0.7, range: 5.0, two: true, armor: true, big: true, fell: true },
-  w_slam: { keys: slow(K.light3, 0.17, 0.85, 1.1), dur: 2.7, hit: [1.2, 1.36], dmg: 1.5, post: 3.2, lunge: [1.02, 1.3, 2.6], sfx: 'swing_heavy', stop: 0.14, tell: 1.12, range: 5.6, two: true, armor: true, big: true, heavy: true, quake: 5.2, fell: true },
+     that lands on the body, neither rolled through nor guarded, puts a player on the ground (FELL, actors/player.js). A number scales the throw: the three swings throw further than
+     the charge (his note of 24 Dec, Session 3472) */
+  w_sweep: { keys: slow(K.heavy, 0.3, 0.55, 1.1), dur: 2.3, hit: [1.0, 1.24], dmg: 1.0, post: 2.2, lunge: [0.9, 1.2, 2.2], sfx: 'swing_heavy', stop: 0.1, tell: 0.94, range: 5.2, two: true, armor: true, big: true, fell: 1.2 },
+  w_back: { keys: slow(stoop(K.light2, 0.17, 0.3, 0.3, 0.1, 0.06), 0.11, 0.5, 1.15), dur: 1.9, hit: [0.76, 0.96], dmg: 0.9, post: 2.0, lunge: [0.66, 0.9, 2.0], sfx: 'swing_heavy', stop: 0.1, tell: 0.7, range: 5.0, two: true, armor: true, big: true, fell: 1.2 },
+  w_slam: { keys: slow(K.light3, 0.17, 0.85, 1.1), dur: 2.7, hit: [1.2, 1.36], dmg: 1.5, post: 3.2, lunge: [1.02, 1.3, 2.6], sfx: 'swing_heavy', stop: 0.14, tell: 1.12, range: 5.6, two: true, armor: true, big: true, heavy: true, quake: 5.2, fell: 1.2 },
   w_charge: { keys: slow(stoop(K.thrust, 0.2, 0.32, 0.36, 0.12, 0.08), 0.14, 0.9, 1.1), dur: 2.5, hit: [1.14, 1.5], dmg: 1.2, post: 2.4, lunge: [1.1, 1.5, 11], sfx: 'swing_heavy', stop: 0.12, tell: 1.14, range: 14, minRange: 6.5, two: true, armor: true, big: true, fell: true },
 };
 /* The blows made in the air (Session 3370; his note of 21 Dec 2026: "We should add jump attacks for melee combat -
