@@ -114,7 +114,7 @@ export const SKILLS = {
   arcana: { name: 'Arcana', desc: 'Raised by speaking the old words and having them answer.', perks: [[25, 'Thrift', 'The old words cost a fifth less.'], [50, 'Clear Voice', 'They answer a quarter more strongly.'], [75, 'Deep Well', 'Twenty more magicka.'], [100, 'Fluent', 'Magicka returns twice as fast.']] },
   /* the eleventh (Session 3461; his word of 24 Dec 2026: "alchemy level thresholds should allow you to combine more and
      more effects ... 50, add a second effect; 75, a third, 100, 4 effects"; game/brew.js). The perks' names are drafts */
-  alchemy: { name: 'Alchemy', desc: 'Raised by brewing effects into your flask, and by drinking them. Each level adds a little to what a drink heals.', perks: [[50, 'Second Measure', 'Your flask takes a second effect.'], [75, 'Third Measure', 'Your flask takes a third effect.'], [100, 'Fourth Measure', 'Your flask takes a fourth effect.']] },
+  alchemy: { name: 'Alchemy', desc: 'Raised by brewing effects into your flask, by drinking them, and a little by picking herbs. Brewed at most rests and drunk in most fights, it rises about as fast as a weapon’s skill. Each level adds a little to what a drink heals.', perks: [[50, 'Second Measure', 'Your flask takes a second effect.'], [75, 'Third Measure', 'Your flask takes a third effect.'], [100, 'Fourth Measure', 'Your flask takes a fourth effect.']] },
   speech: { name: 'Speech', desc: 'Raised by trading, and by talking people round.', perks: [[25, 'Fair Dealing', 'Prices are a tenth kinder.'], [50, 'Plain Talk', 'People believe you more readily.'], [75, 'Known Face', 'Prices are a fifth kinder.'], [100, 'Silver', 'Merchants pay what a thing is worth.']] },
 };
 for (const k in SKILLS) SKILLS[k].id = k;
@@ -195,7 +195,7 @@ const fresh = (make = {}) => {
       look: lookOf(make.look),
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
-      spell: null, hp: 100, flasks: 3, brew: [], brewed: [] /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
+      spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
       beside: null,
