@@ -26,13 +26,16 @@
 //
 // For whoever builds the city:
 //   import { buildAldredStatue } from './aldredstatue.js';
-//   const st = buildAldredStatue({ x, z, yaw, y, zone: 'ironhaven', home: group, court: false });
+//   const st = buildAldredStatue({ x, z, yaw, y, zone: 'ironhaven', home: group, court: false, size: 15 });
 // `x`, `z`: the middle of its plinth. `yaw`: the way he faces, as a body's is. `y`: the ground it stands on (left
 // out, the highest land under its court). `home`: what its meshes are added to. `court: false` leaves out the paving
-// and its two steps, for a square that has its own. It returns `{ group, top, show(on), dispose() }`; `show(false)`
-// takes its solids out of the zone with it. What it costs: about 100,000 triangles near to (the figure is
-// 94,000 of them, in one draw) and 15,000 from forty metres off, four draws, one texture of 1024 squared, and under a
-// second to carve when it is first built.
+// and its steps, for a square that has its own. `size`: its height in metres from the ground to the sword's point
+// (13.3 as modelled; 15, a 6 m plinth and a 9 m man with his sword, is what Ironhaven's plan draws, and what the
+// jump-in shows). It returns `{ group, top, show(on), dispose() }`; `show(false)` takes its solids out of the zone
+// with it. What it costs, held to the plan's 40,000: about 42,000 triangles near to in two draws (the figure 39,000,
+// the plinth 3,500), 11,000 from forty-five metres off (the figure 7,800), one texture of 1024 squared, and a third
+// of a second to carve when it is first built. `CUT` in the figure's file is where triangles are traded for
+// carving, part by part.
 //
 // The name on the plinth's front is the only writing on it. Any other words are Michael's.
 import { G } from '../game/ctx.js';
@@ -48,6 +51,9 @@ import { buildFigure, GRIP } from './aldredfigure.js';
 export const STATUE_AT = { x: -504, z: 820, y: 28.35, yaw: Math.PI + 0.2, from: 15 };
 /* the figure's scale (a man of 1.86 m becomes 5.6), the plinth's top over the court, and how far the figure is set
    over so that what touches the ground (two feet, a stone, the mantle's foot) sits in the middle of it */
+/* how tall it was modelled, from the ground to the sword's point; `size` asks for another height (the plan of Ironhaven
+   draws it at 15 m, and the jump-in shows it so) */
+export const TALL = 13.3;
 export const FIG = { scale: 3, y: 4.1, dx: 0.3, dz: -0.05, far: 42 };
 const MARBLE = 0, GILT = 1;
 
@@ -345,34 +351,36 @@ function buildCourt(court) {
 const COURT = { half: 7, steps: 3, rise: 0.25, tread: 0.6 }, WALK = { hw: 2.1, len: 12 };
 
 /* The statue, built at a place. See the head of the file */
-export function buildAldredStatue({ x, z, yaw = 0, y, zone = 'vale', home, court = true } = {}) {
-  const Z = Zones[zone], c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+export function buildAldredStatue({ x, z, yaw = 0, y, zone = 'vale', home, court = true, size = TALL } = {}) {
+  /* `k`: how much bigger than it was modelled; the court, where there is one, keeps its own size */
+  const k = size / TALL, Z = Zones[zone], c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
   if (y === undefined) { y = -1e9; for (let i = -9; i <= 9; i += 1.5) for (let j = -9; j <= 9; j += 1.5) y = Math.max(y, Land.heightAt(x + i, z + j)); y += 0.08; }
   const group = new THREE.Group(); group.name = 'aldred-statue'; group.position.set(x, y, z); group.rotation.y = yaw; group.updateMatrix(); group.matrixAutoUpdate = false;
-  const add = (m) => { m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; };
+  const body = new THREE.Group(); body.scale.setScalar(k); body.updateMatrix(); body.matrixAutoUpdate = false; group.add(body);
+  const add = (m, to = body) => { m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); to.add(m); return m; };
   const relief = reliefSheet(), mat = stoneMaterial(relief, { value: y });
   add(new THREE.Mesh(buildPlinth(), mat)).name = 'aldred-plinth';
   /* the figure, carved for near to and plain for far off */
   const lod = new THREE.LOD(); lod.position.set(FIG.dx, FIG.y, FIG.dz); lod.matrixAutoUpdate = false; lod.updateMatrix();
   const near = new THREE.Mesh(addSword(buildFigure({ scale: FIG.scale, detail: 1 }), FIG.scale), mat), far = new THREE.Mesh(addSword(buildFigure({ scale: FIG.scale, detail: 0 }), FIG.scale), mat);
   for (const m of [near, far]) { m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'aldred-figure'; }
-  lod.addLevel(near, 0); lod.addLevel(far, FIG.far); lod.autoUpdate = true; group.add(lod);
-  add(buildCourt(court));
+  lod.addLevel(near, 0); lod.addLevel(far, FIG.far * k); lod.autoUpdate = true; body.add(lod);
+  add(buildCourt(court), group);
   (home || (G.builtOf && G.builtOf[zone] && G.builtOf[zone].group) || G.scene).add(group); group.updateMatrixWorld(true);
 
   // what is solid: every step is stood on, and so is the plinth's top; the die, the urns and the man are walls
   const solid = [], floors = [];
   const floor = (hw, fy, lz = 0, hz = hw) => { const [fx, fz] = W(0, lz); floors.push({ x: fx, z: fz, hx: hw, hz, c, s, y: y + fy, r: Math.hypot(hw, hz), high: false }); solid.push(Z.box(fx, fz, hw, hz, yaw, -1e9, y + fy - 0.02)); };
-  if (court) { for (let k = COURT.steps; k >= 1; k--) { floor(COURT.half + k * COURT.tread, -k * COURT.rise); floor(WALK.hw, -k * COURT.rise, -COURT.half - (WALK.len + k * COURT.tread) / 2, (WALK.len + k * COURT.tread) / 2); }
+  if (court) { for (let i = COURT.steps; i >= 1; i--) { floor(COURT.half + i * COURT.tread, -i * COURT.rise); floor(WALK.hw, -i * COURT.rise, -COURT.half - (WALK.len + i * COURT.tread) / 2, (WALK.len + i * COURT.tread) / 2); }
     floor(COURT.half, 0); floor(WALK.hw, 0, -COURT.half - WALK.len / 2, WALK.len / 2); }
-  for (const [hw, fy] of TIER.steps) floor(hw, fy);
-  floor(2.24, 0.8); floor(2.16, 1.75); floor(TIER.die[0], 3.7);
-  { const [fx, fz] = W(0, 0); solid.push(Z.box(fx, fz, TIER.top, TIER.top, yaw, y + 3.76, y + FIG.y - 0.02)); floors.push({ x: fx, z: fz, hx: TIER.top, hz: TIER.top, c, s, y: y + FIG.y, r: TIER.top * 1.4143, high: true }); }
-  for (const sx of [1, -1]) for (const sz of [1, -1]) { const [ux, uz] = W(sx * 2.42, sz * 2.42); solid.push(Z.box(ux, uz, 0.3, 0.3, yaw, y + 0.6, y + 1.22)); solid.push(Z.circle(ux, uz, 0.3, y + 1.2, y + 2.2)); }
+  for (const [hw, fy] of TIER.steps) floor(hw * k, fy * k);
+  floor(2.24 * k, 0.8 * k); floor(2.16 * k, 1.75 * k); floor(TIER.die[0] * k, 3.7 * k);
+  { const [fx, fz] = W(0, 0), t = TIER.top * k; solid.push(Z.box(fx, fz, t, t, yaw, y + 3.76 * k, y + FIG.y * k - 0.02)); floors.push({ x: fx, z: fz, hx: t, hz: t, c, s, y: y + FIG.y * k, r: t * 1.4143, high: true }); }
+  for (const sx of [1, -1]) for (const sz of [1, -1]) { const [ux, uz] = W(sx * 2.42 * k, sz * 2.42 * k); solid.push(Z.box(ux, uz, 0.3 * k, 0.3 * k, yaw, y + 0.6 * k, y + 1.22 * k)); solid.push(Z.circle(ux, uz, 0.3 * k, y + 1.2 * k, y + 2.2 * k)); }
   /* the man: his legs and the cloth, the stone under his foot, the mantle's foot, and his trunk */
-  for (const [lx, lz, r, a, b] of [[0.0, 0.1, 0.9, 0, 4.4], [0.5, -1.0, 0.62, 0, 1.9], [-0.5, 1.1, 0.75, 0, 2.2], [0, 0.1, 0.8, 4.3, 5.7]]) { const [fx, fz] = W(FIG.dx + lx, FIG.dz + lz); solid.push(Z.circle(fx, fz, r, y + FIG.y + a, y + FIG.y + b)); }
+  for (const [lx, lz, r, a, b] of [[0.0, 0.1, 0.9, 0, 4.4], [0.5, -1.0, 0.62, 0, 1.9], [-0.5, 1.1, 0.75, 0, 2.2], [0, 0.1, 0.8, 4.3, 5.7]]) { const [fx, fz] = W((FIG.dx + lx) * k, (FIG.dz + lz) * k); solid.push(Z.circle(fx, fz, r * k, y + (FIG.y + a) * k, y + (FIG.y + b) * k)); }
   for (const f of floors) Z.floors.push(f);
-  return { group, top: y, solid, floors, on: true,
+  return { group, top: y, size, solid, floors, on: true,
     show(on) { if (this.on === on) return; this.on = on; group.visible = on; for (const it of solid) it.dead = !on; for (const f of floors) { const i = Z.floors.indexOf(f); if (on && i < 0) Z.floors.push(f); else if (!on && i >= 0) Z.floors.splice(i, 1); } },
     dispose() { this.show(false); group.parent?.remove(group); group.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); mat.dispose(); relief.dispose(); },
   };
@@ -382,7 +390,7 @@ export function buildAldredStatue({ x, z, yaw = 0, y, zone = 'vale', home, court
 // rest), as Varek is (actors/varek.js)
 export function syncStatue() {
   const want = !!flag('aldred-statue');
-  if (want && !G.aldred) G.aldred = buildAldredStatue(STATUE_AT);   /* (its `y` is given, so that the jump-in knows the height of the walk it stands you on) */
+  if (want && !G.aldred) G.aldred = buildAldredStatue({ ...STATUE_AT, size: 15 });   /* (its `y` is given, so that the jump-in knows the height of the walk it stands you on) */
   if (G.aldred) G.aldred.show(want);
   return G.aldred || null;
 }

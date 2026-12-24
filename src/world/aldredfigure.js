@@ -297,8 +297,8 @@ function sculpt() {
   const cap = (az, el, out = 1) => [hc[0] + Math.sin(az) * Math.cos(el) * hr[0] * out, hc[1] + Math.sin(el) * hr[1] * out, hc[2] - Math.cos(az) * Math.cos(el) * hr[2] * out];
   const part = (t) => { const z = lerp(-0.058, 0.055, t), x = PARTING.x, q = 1 - (x / hr[0]) ** 2 - ((z - hc[2]) / hr[2]) ** 2; return [x, hc[1] + hr[1] * Math.sqrt(Math.max(q, 0.05)) * 1.02, z]; };
   const lock = (pts, len, r, wob) => { const end = pts[pts.length - 1], ph = R() * 6.3, P2 = pts.slice(), rad = pts.map((_, i) => r * (i ? 1.05 : 0.8)), wind = norm([-0.3 + (R() - 0.5) * 0.3, -0.78 + (R() - 0.5) * 0.3, 0.8]);
-    for (let j = 1; j <= 4; j++) { const u = j / 4, s = Math.sin(u * 5.2 + ph) * wob * u; P2.push([end[0] + wind[0] * len * u + s, end[1] + wind[1] * len * u - 0.05 * u * u * len / 0.4 + Math.cos(u * 4.1 + ph) * wob * 0.7 * u, end[2] + wind[2] * len * u + s * 0.3]); rad.push(r * lerp(0.98, 0.66, u ** 1.5)); }
-    P.chain(P2, rad, 0.0055, 3); };
+    for (let j = 1; j <= 4; j++) { const u = j / 4, s = Math.sin(u * 5.2 + ph) * wob * u; P2.push([end[0] + wind[0] * len * u + s, end[1] + wind[1] * len * u - 0.05 * u * u * len / 0.4 + Math.cos(u * 4.1 + ph) * wob * 0.7 * u, end[2] + wind[2] * len * u + s * 0.3]); rad.push(r * lerp(1.0, 0.8, u ** 1.5)); }
+    P.chain(P2, rad, 0.008, 3); };
   /* from the parting down each side alike: the foremost leave the brow bare in a peak and are swept back over the
      temple, the rest go down over the ear and behind it */
   for (const sd of [1, -1]) for (let i = 0; i < 11; i++) { const t = i / 10, fore = 1 - sat(t * 2.6), a0 = lerp(0.5, 2.45, t ** 0.85) + (R() - 0.5) * 0.08, r = lerp(0.0145, 0.0125, fore) + R() * 0.003;
@@ -318,7 +318,7 @@ const BOXES = () => {
     { name: 'fist', lo: [GRIP.x - 0.085, 2.0, GRIP.z - 0.08], hi: [GRIP.x + 0.075, 2.175, GRIP.z + 0.08], h: 0.0046 },
     { name: 'hand', lo: [-0.5, 0.83, -0.27], hi: [-0.335, 0.985, -0.085], h: 0.0046 },
     { name: 'head', lo: [-0.42, 1.575, -0.16], hi: [0.16, 1.93, 0.5], h: 0.009 },
-    { name: 'hair', lo: [-0.42, 1.3, 0.15], hi: [0.16, 1.575, 0.5], h: 0.009 },
+    { name: 'hair', lo: [-0.46, 1.05, 0.15], hi: [0.16, 1.575, 0.5], h: 0.009 },
   ];
 };
 const BODY = { lo: [-0.62, 0.004, -0.6], hi: [0.6, 2.2, 0.62], h: 0.0165 };
@@ -373,15 +373,20 @@ function circlet(F, scale, pos, nor, col, idx) {
   return first;
 }
 
+/* how much coarser than the finest carving each part is cut, to hold the figure to what a city's square can spend on
+   him (about 40,000 triangles; the plan of Ironhaven, docs/regions/ironhaven.md). `fine: true` cuts every part at 1,
+   which is about 94,000 */
+export const CUT = { face: 1.6, fist: 1.75, hand: 1.5, head: 1.28, hair: 1.28, body: 1.8 };
 /* The figure as a geometry: position, normal, colour (how open each corner is to the sky, as a grey), and `aMat`,
    nought but on the circlet: the statue's file adds the sword. `detail` 1 is the carved figure; 0 is a plain one for far off */
-export function buildFigure({ scale = 3, detail = 1 } = {}) {
-  const prims = sculpt(), F = new Field(prims), boxes = BOXES(), parts = [];
+export function buildFigure({ scale = 3, detail = 1, fine = false } = {}) {
+  const prims = sculpt(), F = new Field(prims), boxes = BOXES(), parts = [], bh = BODY.h * (fine ? 1 : CUT.body);
+  if (!fine) for (const b of boxes) b.h *= CUT[b.name];
   const f0 = (x, y, z) => Math.max(F.at(x, y, z), 0.004 - y);
   if (!detail) parts.push({ lo: BODY.lo, hi: BODY.hi, h: 0.042, f: f0 });
   else {
     boxes.forEach((b, i) => { const ov = b.h * 0.6; parts.push({ lo: b.lo, hi: b.hi, h: b.h, f: (x, y, z) => { let d = Math.max(f0(x, y, z), sdBox(b, x, y, z) + b.h * 1.01); for (let j = 0; j < i; j++) d = Math.max(d, -(sdBox(boxes[j], x, y, z) + boxes[j].h * 1.01 + ov)); return d; } }); });
-    parts.push({ lo: BODY.lo, hi: BODY.hi, h: BODY.h, f: (x, y, z) => { let d = f0(x, y, z); for (const b of boxes) d = Math.max(d, -(sdBox(b, x, y, z) + b.h * 1.01 + BODY.h * 0.6)); return d; } });
+    parts.push({ lo: BODY.lo, hi: BODY.hi, h: bh, f: (x, y, z) => { let d = f0(x, y, z); for (const b of boxes) d = Math.max(d, -(sdBox(b, x, y, z) + b.h * 1.01 + bh * 0.6)); return d; } });
   }
   const pos = [], nor = [], col = [], idx = [];
   for (const p of parts) {
