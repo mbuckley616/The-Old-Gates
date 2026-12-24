@@ -222,7 +222,7 @@ export const HUD = {
     this.boss.classList.toggle('on', !!boss);
     if (boss) { const f = clamp(boss.hp / boss.hpMax, 0, 1); this.bossG = f > this.bossG ? f : damp(this.bossG, f, 1.6, dt); txt(this.bossName, boss.name); set(this.bossFill, 'width', (f * 100).toFixed(1) + '%'); set(this.bossGhost, 'width', (this.bossG * 100).toFixed(1) + '%'); }
     /* one who fights beside you has a bar as they do, in a colour of his own, while he is being hurt or mending */
-    for (const o of G.ally ? [G.ally, ...G.foes] : G.foes) {
+    for (const o of G.crown && G.crown.length ? [...G.crown, ...(G.ally ? [G.ally] : []), ...G.foes] /* the Crown's soldiers afield (actors/crown.js) */ : G.ally ? [G.ally, ...G.foes] : G.foes) {
       if (n >= this.foeBars.length) break;
       if (o.dead || o.gone || o.boss || o.zone !== G.zone || (G.t - o.hpShown > 5 && p.target !== o)) continue;
       o.headPos(_v); _v.y += 0.38 * o.scale; _v.project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1) continue;
