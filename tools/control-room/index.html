@@ -142,6 +142,8 @@ details.stage>summary::-webkit-details-marker{display:none}
 .steps small{display:block;color:var(--muted);font-size:13px}
 .say{display:flex;flex-direction:column;gap:6px;border-left:3px solid var(--accent);padding:2px 0 2px 12px}
 .say p{font-size:17px}
+.say.tell{border-left-color:var(--muted)}
+.say.tell p{font-style:italic;color:var(--muted)}
 .card .cond{font-size:13px;font-style:italic;color:var(--wait)}
 .card p.fx{color:var(--muted);font-size:14px}
 .card p.yours{color:var(--ok);font-size:14px}
@@ -392,6 +394,7 @@ details.stage>summary::-webkit-details-marker{display:none}
   // document of edits/, written here on a tap and put into the game by the team.
   const D = { who: '', path: [], edit: '', jump: false };
   const cap = (s) => { const t = txt(s); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const firstWords = (n) => (((n || {}).say || [])[0] || ((n || {}).tell || [])[0] || {}).text;
   const short = (s, n = 110) => { const t = txt(s).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
   const person = () => { const w = location.hash.replace('#', '').split('-').slice(1).join('-'); if (w !== D.who) { D.who = w; D.path = []; D.edit = ''; } return S.talk.find((t) => t.id === w) || null; };
   const move = (fn) => { fn(); D.edit = ''; D.jump = true; render(true); };
@@ -418,9 +421,12 @@ details.stage>summary::-webkit-details-marker{display:none}
   function line(t, id) {
     const n = (t.nodes || {})[id], base = t.id + '/' + id;
     if (!n) return h('p', { class: 'empty', id: 'now' }, 'This branch leads to a line that is not in this copy of the game’s dialog.');
-    const says = n.say || [];
+    const says = n.say || [], tells = n.tell || [];
     return h('article', { class: 'card', id: 'now' },
-      meta(h('span', { class: 'pill' }, txt(t.name)), says.length > 1 ? 'says one of these, by where you are in the game' : 'says'),
+      tells.length ? meta(h('span', { class: 'pill' }, 'Narration'), tells.length > 1 ? 'one of these is told first, in italics' : 'told first, in italics') : null,
+      tells.map((v, i) => { const key = base + '/tell/' + i; return h('div', { class: 'say tell' }, v.when ? h('span', { class: 'cond' }, cap(v.when)) : null, paras(v.text).map((x) => h('p', null, x)), waiting(key),
+        D.edit === key ? editor(key, t, id, 'tell', i, txt(v.text)) : h('button', { type: 'button', class: 'mini', onclick: () => startEdit(key, txt(v.text)) }, 'Suggest a change')); }),
+      says.length ? meta(h('span', { class: 'pill' }, txt(t.name)), says.length > 1 ? 'says one of these, by where you are in the game' : 'says') : null,
       says.map((v, i) => { const key = base + '/say/' + i; return h('div', { class: 'say' }, v.when ? h('span', { class: 'cond' }, cap(v.when)) : null, paras(v.text).map((x) => h('p', null, x)), waiting(key),
         D.edit === key ? editor(key, t, id, 'say', i, txt(v.text)) : h('button', { type: 'button', class: 'mini', onclick: () => startEdit(key, txt(v.text)) }, 'Suggest a change')); }),
       (n.does || []).length ? h('p', { class: 'fx' }, 'When you hear this: ' + n.does.map(txt).join(' · ')) : null,
@@ -465,10 +471,10 @@ details.stage>summary::-webkit-details-marker{display:none}
       !D.path.length ? h('section', { id: 'now' }, h('h2', null, 'How it opens'),
         h('p', { class: 'lede' }, 'What ' + txt(t.name) + ' says first depends on where you are in the game. Pick a moment.'),
         h('div', { class: 'opts' }, starts.map((s, i) => h('button', { type: 'button', class: 'opt', onclick: () => begin(t, txt(s.to)) }, h('span', { class: 'key' }, i + 1),
-          h('span', { class: 'optbody' }, h('span', { class: 'optlabel' }, cap(s.when) || 'Always'), h('span', { class: 'optnote' }, '“' + short((((t.nodes || {})[s.to] || {}).say || [{}])[0].text, 90) + '”')))))) : null,
+          h('span', { class: 'optbody' }, h('span', { class: 'optlabel' }, cap(s.when) || 'Always'), h('span', { class: 'optnote' }, '“' + short(firstWords((t.nodes || {})[s.to]), 90) + '”')))))) : null,
       D.path.length ? h('section', null,
         first ? h('p', { class: 'lede' }, 'Opening: ' + txt(first.when) + '.') : null,
-        walked.map((p) => { const n = (t.nodes || {})[p.node] || {}, o = (n.opts || [])[p.pick] || {}; return h('div', { class: 'sent' }, h('span', { class: 'what' }, txt(t.name) + ': “' + short(((n.say || [{}])[0] || {}).text, 120) + '”'), h('span', { class: 'said' }, 'You: ' + txt(o.label))); }),
+        walked.map((p) => { const n = (t.nodes || {})[p.node] || {}, o = (n.opts || [])[p.pick] || {}; return h('div', { class: 'sent' }, h('span', { class: 'what' }, ((n.say || []).length ? txt(t.name) + ': ' : '') + '“' + short(firstWords(n), 120) + '”'), h('span', { class: 'said' }, 'You: ' + txt(o.label))); }),
         ended ? h('p', { class: 'empty', id: 'now' }, 'The conversation ends here.') : line(t, at.node),
         h('div', { class: 'row' }, D.path.length > 1 || ended || starts.length > 1 ? h('button', { type: 'button', class: 'quiet', onclick: back }, 'Back a step') : null,
           D.path.length > 1 || ended ? h('button', { type: 'button', class: 'quiet', onclick: () => move(() => { D.path = []; }) }, 'Start again') : null)) : null,
