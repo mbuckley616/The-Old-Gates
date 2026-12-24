@@ -82,7 +82,7 @@ const TOR_JUMPS = {
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 /* where the Deepwood's three music jump-ins stand (Session 3494): on the road in the farmland, by An Dearg in the open wood, and on the ride under the great trees */
-const WOOD_MUSIC = { road: facing(640, 397, 560, 402), wood: facing(60, -215, 55, -240), deep: facing(-478, -700, -530, -730) };
+const WOOD_MUSIC = { road: facing(640, 397, 560, 402), wood: facing(66, -204, 52, -240), deep: facing(-478, -700, -530, -730) };
 // in the wolves' den, on the west side of its chamber, looking between the den's chest at the back and the place across from it (Session 3435)
 const WILD_AT = (() => { const h = hauntOf('den').at(); return facing(SITES.den.x - 1.4, SITES.den.z - 34.2, (h.x + SITES.den.x - 0.95) / 2, SITES.den.z - 36.75); })();
 const SEA_AIR = AIR.find((l) => l.id === 'vale-stack');   // the column off the spit (world/updraft.js)
