@@ -23,6 +23,7 @@ import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
+import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { Opening, GLASS } from './opening.js';
@@ -319,6 +320,13 @@ export const JUMPS = {
      wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
   'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
     at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
+  /* the Standing Stones (world/circle.js; Session 3483): at the ring's edge on its north-west, the middle stone ahead,
+     late on the first morning, which is clear, with the sun before you; your magicka spent, so that the middle stone's
+     gift is seen. And the same an hour before midnight */
+  'standing-stones': { name: 'The Standing Stones', what: 'Deep in the Deepwood, far from any road, late on a clear morning. Ahead is a ring of great stones forty metres across, older than the wood: eleven standing, seven to ten metres tall, one fallen and grown over, and a taller one in the middle. Inside the ring no tree grows and you can see the sky. Your magic is spent: walk to the middle stone and stand by it, and it comes back twice as fast as anywhere else. A chest is inside the ring, on your right by the fallen stone. The name is the story’s own.', hour: 10.6, zone: 'deepwood',
+    at: RING_AT(), setup() { blooded(); }, open() { G.player.mp = 0; } },
+  'standing-stones-night': { name: 'The Standing Stones, by night', what: 'The same place an hour before midnight. A cold light lies low on the stones and on the ground between them. Walk in: the wood’s sounds fall away, and the longer you stay the colder the light and the deeper the quiet. Nothing attacks. Is it a place you would rather leave?', hour: 23, zone: 'deepwood',
+    at: RING_AT(), setup() { blooded(); }, open() { G.player.mp = 0; } },
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
