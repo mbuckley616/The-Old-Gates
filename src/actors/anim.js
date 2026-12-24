@@ -515,6 +515,29 @@ export class HumanAnim {
     this.cpole = damp(this.cpole || 0, mode === 'swim' && this.pole ? 1 : 0, 6, dt);
     if (this.sw > 0.001) { pitch += (this.swPitch || -1.18) * this.sw; hipsY = lerp(hipsY, (mode === 'swim' ? hipsY : 1.1) + Math.sin(this.t * 2.1) * 0.015, this.sw); }
 
+    /* at rest (game/rest.js; Session 3459): `s.rest` is { kind, k, h }, `k` how far down into it the body is (0 on its
+       feet, 1 settled) and `h` how high what it rests on stands over where the body is. Seated ('sit'): on the ground,
+       the knees up, one more than the other, leaning back on both hands with the face kept level. Lying ('lie'): on
+       the back, the legs out, a hand at the side and a hand on the belly, the head a little to one side. The way down
+       is the same way read forward, and the way up is it read back: the knees give first, then the weight goes back
+       onto the hands, or the back goes down onto the bed */
+    const rs = s.rest;
+    if (rs && rs.k > 0.001 && mode !== 'dead') {
+      const k = rs.k, h = (rs.h || 0) / sc, e = smooth(0, 1, k), back = smooth(0.4, 1, k), slow = Math.sin(this.t * 0.9);
+      fw = Math.max(fw, smooth(0.2, 0.85, k)); this.fspace = 0; snap = 12; P.crouch *= 1 - e; P.lean *= 1 - e; P.twist = 0;
+      if (rs.kind === 'lie') {
+        pitch += (1.5 + slow * 0.008) * back; hipsY = lerp(hipsY, h + 0.13 + slow * 0.006, e);
+        this.f0.set(0.1, h + 0.03, -0.93); this.f1.set(-0.11, h + 0.03, -0.9);
+        P.rw = back; P.lw = back; P.rh.set(0.3, h + 0.1, 0.06); P.rd.set(0, 0, -1); P.lh.set(-0.07, h + 0.29 + slow * 0.01, 0.2);
+        P.head = -0.12 * back; P.bend = 0.05 * back;
+      } else {
+        pitch += (0.55 + slow * 0.012) * back; hipsY = lerp(hipsY, h + 0.135, e);
+        this.f0.set(0.15, h + 0.02, -0.72); this.f1.set(-0.16, h + 0.02, -0.5);
+        P.rw = back; P.lw = back; P.rh.set(0.29, h + 0.03, 0.4); P.rd.set(0.3, 0, -1); P.lh.set(-0.27, h + 0.03, 0.42);
+        P.head = -0.95 * back + slow * 0.02;
+      }
+    }
+
     // ---- ease toward it
     const kk = 1 - Math.exp(-snap * dt), lw0 = C.lw;
     for (const n of NUM) C[n] += (P[n] - C[n]) * kk;

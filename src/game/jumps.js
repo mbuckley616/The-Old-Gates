@@ -4,6 +4,7 @@
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
+import { foundRest } from './state.js';   /* the rest's two jump-ins (Session 3459), on a line of its own */
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
@@ -165,6 +166,11 @@ export const JUMPS = {
   'crypt-door': { name: 'The crypt’s door', what: 'Room 5 of the crypt: the last stair, and the door with the day round its edges. Push it, and you are on the hill.', zone: 'crypt', at: CRYPT.last, make: UNDER, setup() { for (let i = 0; i < 3; i++) S.w.dead['crypt:' + i] = true; } },
   crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
+  /* the rest (Session 3459; game/rest.js): before the wayshrine by the crypt in the evening, not yet lit, with the inn and the Crown's fire found already so that Travel has somewhere to go; and beside the bed of the room at the inn. `at` is read when asked for: the bed is where the inn was built */
+  rest: { name: 'Resting at a wayshrine', what: 'Evening, two steps from the wayshrine by the crypt, which is dark. Press E: it lights, you sit down against it and lean back, and a menu stands on the left. You are healed and the flask is full without choosing it. Pass time turns the sky to the hour you pick; Travel takes you to the inn’s bed; Leave stands you up.', hour: 18.6,
+    at: [SITES.shrine.x + 1.2, SITES.shrine.z + 1.96, 0.55], setup() { arrived(); foundRest('inn'); foundRest('camp'); earn(40, true); } },
+  'rest-bed': { name: 'Sleeping in the inn’s bed', what: 'Upstairs at the Hammer and Sheaf, beside the bed you rent, in the evening. Press E (5 gold, and you have 40): you lie down in it, with the same menu on the left. A bed is the better rest: Well rested, under your health bar, means skills grow a tenth faster for a day. Leave gets you up.', hour: 19.5,
+    get at() { const c = G.built.chamber; return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return G.built.chamber.side.y; }, setup() { arrived(); foundRest('crypt'); earn(40, true); } },
   /* the broken walk on the crypt hill's east brow (Session 3392; world/cryptclimb.js): at the foot of its first block,
      facing along it, as a new character with nothing but the jump and the pull */
   'crypt-climb': { name: 'The broken walk on the crypt hill', what: 'East of the crypt, the ruin of an old wall-walk in the crypt’s stone. Jump onto the first block, pull up the next, walk up the fallen column, pull up, jump the gap, and two more pulls put you on the tower’s stub: a chest, and Ashenmoor below. Step off the far side and roll as you land: it is the short way down to the road.', hour: 9,
@@ -516,8 +522,8 @@ export const JUMPS = {
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z), setup() { oneShort(); } },
   /* the level and its five attributes (Session 3457): at the wayshrine with two levels earned and not yet taken, and a
      sword, a bow and a staff to feel a point of each kind with */
-  levelup: { name: 'Levelling up', what: 'By the wayshrine with two levels earned. Rest at the shrine and the level-up screen comes up at the left, your character in view on the right: four points to place in five attributes, each row saying what it is, and under them what your points would change. Confirm, then try the sword in your hand; a hunting bow and an old staff are in the pack.', hour: 9,
-    say: 'Rest at the wayshrine (E). Place four points, then Confirm.',
+  levelup: { name: 'Levelling up', what: 'By the wayshrine with two levels earned. Rest at the shrine and choose Level up on the menu: the level-up screen comes up at the left, your character in view on the right: four points to place in five attributes, each row saying what it is, and under them what your points would change. Confirm, then try the sword in your hand; a hunting bow and an old staff are in the pack.', hour: 9,
+    say: 'Rest at the wayshrine (E) and choose Level up. Place four points, then Confirm.',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z), setup() { blooded(); give('hunting_bow', 1, true); give('arrow', 30, true); give('old_staff', 1, true); S.c.marks = levelCost(S.c.level) + levelCost(S.c.level + 1); } },
   /* healing, step one of the brewed flask (docs/design/healing.md; Session 3447): at the wayshrine, hurt, the flask two
      drinks down, three draughts carried and a fourth lying four metres ahead, boar meat, and a wolf thirty metres on
