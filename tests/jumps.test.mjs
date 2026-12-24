@@ -1028,6 +1028,22 @@ try {
   t.check('the hunters’ lookout: its jump-in stands level 25 m from the ladder with the great jump and the glide; an archer keeps the first stage and an outlaw the ground; the hide’s chest is 18 m up and a fine one, the box on its own stage; and two jumps and two pulls reach the first stage',
     look.zone === 'deepwood' && look.level && look.far === 25 && look.powers === 'true,true' && /^archer 4\.6,bandit /.test(look.keep) && look.chests === 'gilt 18,gilt 7.7' && look.climbed === '4.6 2' && look.errs === 0, JSON.stringify(look));
 
+  /* the Crown's soldiers fight (actors/crown.js; Session 3515): wolves at you by Thorngate bring its soldiers out as
+     bodies that fight; you and they are in no list of each other's, and an enemy has both; one who falls is written
+     down and his place is empty until the next morning; and when it is over nobody is left afield */
+  const crown = await page.evaluate(async () => {
+    const { targets } = await import('/src/game/combat.js'), { Garrison } = await import('/src/world/thorngate.js'), { S } = await import('/src/game/state.js'), was = G.noDraw, p = G.player; G.noDraw = true;
+    G.jump('crown-help'); G.run(60, 1 / 30);
+    const wolves = G.foes.filter((f) => f.id.startsWith('crownjump:')), s = G.crown[0], out = { zone: G.zone, wolves: wolves.length, afield: G.crown.length };
+    out.lists = s ? [targets(p).includes(s), targets(s).includes(p), targets(wolves[0]).includes(s) && targets(wolves[0]).includes(p)].join() : 'nobody';
+    if (s) { s.onDie(wolves[0], 0, 1); out.fell = !!S.w.dead[s.id] && !G.crown.includes(s); }
+    let n = 0; while (n++ < 30 * 70 && wolves.some((f) => !f.dead)) G.run(1, 1 / 30);
+    out.dead = wolves.filter((f) => f.dead).length; G.run(30 * 35, 1 / 30);
+    out.after = G.crown.length + ' ' + Garrison.list.filter((w) => w.away).length; S.w.day += 1; G.run(15, 1 / 30); out.morning = Garrison.list.filter((w) => w.away).length;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Crown’s soldiers fight: three wolves at you by Thorngate bring its four out; your blows cannot land on them nor theirs on you, and a wolf’s can on both; one who falls is written down; the wolves die; then nobody is afield, one place at the post is empty, and it is filled the next morning', crown.zone === 'deepwood' && crown.wolves === 3 && crown.afield === 4 && crown.lists === 'false,false,true' && crown.fell && crown.dead === 3 && crown.after === '0 1' && crown.morning === 0 && !crown.errs, JSON.stringify(crown));
+
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It
      names what it counts: the ids that begin `greywatch` */

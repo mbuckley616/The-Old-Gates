@@ -400,6 +400,7 @@ export class Sentry extends Actor {
     this.title = ''; this.plain = true; this.row = row; this.i = i; this.nod = -1; this.close = false;
     const T = rng('walk:grise:' + i), L = { ...CROWN, skin: SKIN[i % SKIN.length], hair: HAIR[(i * 3) % HAIR.length], bulk: 0.96 + T() * 0.14, shoulders: 0.98 + T() * 0.08 };
     if (i % 3 === 1) L.beard = L.hair;
+    this.look = L;   /* kept for the fighting body that stands in for him (actors/crown.js; Session 3515), on a line of its own */
     this.rig = buildHuman(L); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T });
     if (i < 7) this.anim.hold(heldItem('sword'), i < 4 ? heldItem('shield') : null);   /* the store's man carries a tally, not a sword */
     this.hands = (P, t) => { HANDS[this.pose || 'rest'](P, t, this.i * 0.9); if (this.nod >= 0) { const k = Math.sin(Math.min(1, this.nod / 0.9) * Math.PI); P.head = (P.head || 0) - 0.34 * k; } };
@@ -415,6 +416,7 @@ export class Sentry extends Actor {
   update(dt) {
     if (G.zone !== 'deepwood') { if (this.rig.root.visible) this.rig.root.visible = false; return; }
     if (this.i === 0) tend(dt);
+    if (this.away) { this.rig.root.visible = false; return; }   /* he is fighting, or fallen until morning (actors/crown.js; Session 3515) */
     const p = G.player, q = this.place(G.sky.hour), [x, z] = at(q.x, q.z), pos = this.pos;
     const jumped = Math.hypot(x - pos.x, z - pos.z) > 3; pos.x = x; pos.z = z;
     const d = this.dist(p), near = d < 150; this.rig.root.visible = near; if (!near) { this.yaw = q.yaw; return; }
