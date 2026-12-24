@@ -23,6 +23,7 @@ import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { rng, smooth, gauss } from '../core/util.js';
 import { U, HEAD, FOG } from '../render/shared.js';
+import { pad, way, shape, bound, boundMade, plan, raise, underfoot, gap, face, steps, PADS } from './hearthwick-ground.js';   /* the town's footing (Session 3509) */
 
 export const WICK = { x: 300, z: 380, name: 'Hearthwick' };
 mapMark('deepwood', WICK.name, 340, 385, 'town', { side: 's', at: 'in Hearthwick', near: 110 });   /* on the Deepwood's map, at the street by the inn; WICK is the ford (world/mapmarks.js; Session 3492) */
@@ -31,7 +32,7 @@ export const MILL = { turning: true, speed: 0.55, x: 297, z: 424 };
 /* filled as the town is built: where each stall's horse stands (its middle, facing the manger), where the inn's beds
    are and where one stands beside each, and where the inn's and the stable's doors are */
 export const STALLS = [], BEDS = [];
-export const AT = { road: [391, 390.4, Math.PI / 2], yard: [356, 375, 0], mill: [311, 437, 0.95], scarp: [196, 150, -2.75] };
+export const AT = { road: [391, 390.4, Math.PI / 2], yard: [356, 375, 0], mill: [311, 437, 0.95], scarp: [196, 150, -2.75], bank: [319, 385.6, Math.PI / 2], smith: [364.6, 392.6, Math.PI] };
 
 const C = { stone: 0xa89c80, stoneD: 0x80786a, stoneW: 0x968a70, timber: 0x34261a, plaster: [0xd8b784, 0xcda673, 0xe0c79c, 0xc9996e, 0xd4ae7c], tile: [0x84472f, 0x763d2a, 0x8f5236, 0x7c432e], tileEnd: 0x4e261c,
   wood: 0x6a4a2e, woodD: 0x49321f, board: 0x5a4028, door: [0x5a2a20, 0x2f4638, 0x2c3d52, 0x4b3420], iron: 0x2c2c30, hay: 0xa98c44, straw: 0x8c7644, hedge: 0x2f4a1c, hedgeT: 0x3d5c24, linen: 0xd8d0bc, gilt: 0xb38d30, pot: 0x9a5234 };
@@ -52,6 +53,16 @@ function win(M, x, y, z, side, hw = 0.38, hh = 0.46) {
 function studsZ(M, x0, x1, y0, y1, z, every = 0.82) { const n = Math.max(1, Math.round((x1 - x0) / every)); for (let i = 0; i <= n; i++) M.box(x0 + (x1 - x0) * i / n, (y0 + y1) / 2, z, 0.06, (y1 - y0) / 2, 0.04); }
 function studsX(M, z0, z1, y0, y1, x, every = 0.82) { const n = Math.max(1, Math.round((z1 - z0) / every)); for (let i = 0; i <= n; i++) M.box(x, (y0 + y1) / 2, z0 + (z1 - z0) * i / n, 0.04, (y1 - y0) / 2, 0.06); }
 
+/* a lean-to's roof, an awning, a hood: four corners in a ring, and a thickness. Tile on top, boards beneath, a fascia
+   on every edge: there is no side it is not drawn from (Session 3509: "paper thin and 2 dimensional") */
+function pent(M, a, b, c, d, ink, thick = 0.16) {
+  const lo = (q) => [q[0], q[1] - thick, q[2]], cx = (a[0] + b[0] + c[0] + d[0]) / 4, cz = (a[2] + b[2] + c[2] + d[2]) / 4;
+  M.ink(ink, SURF.thatch, 0.14); face(M, a, b, c, d, [0, 1, 0]);
+  M.ink(0x4a3320, SURF.wood, 0.1); face(M, lo(a), lo(b), lo(c), lo(d), [0, -1, 0], 0.62, 0.62);
+  M.ink(C.tileEnd, SURF.wood, 0.08); const R = [a, b, c, d];
+  for (let i = 0; i < 4; i++) { const p = R[i], q = R[(i + 1) % 4]; face(M, lo(p), lo(q), q, p, [(p[0] + q[0]) / 2 - cx, 0, (p[2] + q[2]) / 2 - cz], 0.75, 0.85); }
+}
+
 /* a roof of clay tile over a rectangle, its ridge along x: each slope laid in courses, every course a little proud of
    the one above and every few tiles their own shade, so that it reads as tile and not as a red plane; the verges, the
    eaves' edge and the underside as the kit's own roof has them (`hole`, as there, leaves the underside open) */
@@ -68,6 +79,10 @@ function tiles(M, y0, hx, hz, rise, ink, hole) {
     }
   }
   const a = [-hx, y0, -hz], b = [hx, y0, -hz], d = [-hx, y0, hz], e = [hx, y0, hz], r0 = [-hx, y0 + rise, 0], r1 = [hx, y0 + rise, 0], lo = (q) => [q[0], q[1] - drop, q[2]];
+  /* each slope from beneath, in boards: looked up at from under the eaves or from a loft it is a roof, not the sky */
+  M.ink(0x4a3320, SURF.wood, 0.1); for (const s of [-1, 1]) face(M, [-hx, y0 - 0.03, s * hz], [hx, y0 - 0.03, s * hz], [hx, y0 + rise - 0.03, 0], [-hx, y0 + rise - 0.03, 0], [0, -1, -s * 0.2], 0.6, 0.5);
+  /* and the gables' tile from within */
+  M.ink(C.tileEnd, SURF.wood, 0.1).tri([-hx, y0, -hz], [-hx, y0 + rise, 0], [-hx, y0, hz], 0.6, 0.6, 0.6).tri([hx, y0, hz], [hx, y0 + rise, 0], [hx, y0, -hz], 0.6, 0.6, 0.6);
   M.ink(C.tileEnd, SURF.thatch, 0.1).tri(a, d, r0, 0.8, 0.8, 1).tri(e, b, r1, 0.8, 0.8, 1);
   M.quad(lo(a), lo(b), b, a, 0.7, 0.7, 0.7, 0.7).quad(lo(e), lo(d), d, e, 0.7, 0.7, 0.7, 0.7);
   M.ink(0x4a3320, SURF.wood, 0.1); const U4 = (x0, x1, z0, z1) => M.quad([x0, y0 - drop, z1], [x1, y0 - drop, z1], [x1, y0 - drop, z0], [x0, y0 - drop, z0], 0.6, 0.6, 0.6, 0.6);
@@ -234,12 +249,36 @@ const FIELDS = [
 const COPSES = [[188, 442, 30], [402, 502, 30], [347, 286, 24]];
 /* worn ways off the road: to the mill, to the graveyard, to the paddock and the clapper bridge, and each cottage's own */
 const LANES = [
-  [[316, 388], [312, 402], [306, 416], [303.5, 423]],
+  [[331, 389.5], [326, 396.5], [313, 399], [307.5, 409], [305.5, 417]],
   [[268, 365.5], [258, 384], [248, 394], [240, 398.5]],
   [[356, 381], [356, 366], [352, 354], [344, 350.5]],
-  [[310, 383.5], [305, 375], [302.5, 371]], [[295, 371], [291, 373.5], [287.5, 375.4]],
-  [[266, 364], [262, 369.5]], [[250, 353.5], [253.5, 347.5]], [[232.5, 338], [227.5, 342.5]], [[277, 370], [276.5, 355]], [[392, 390.5], [392, 381.5]], [[392, 390.5], [392, 400]], [[319.5, 388], [319.5, 400.5]],
+  [[266, 364], [262, 369.5]], [[250, 353.5], [253.5, 347.5]], [[232.5, 338], [227.5, 342.5]], [[268.5, 365.5], [272, 358.5], [276.5, 355]], [[392, 390.5], [392, 381.5]], [[392, 390.5], [392, 400]], [[319.5, 398.2], [319.5, 400.5]],
 ];
+
+/* ---- the town's footing (Session 3509; world/hearthwick-ground.js): a level pad under every building, the road graded
+   down to the ford and up again between walls, and a quay cut into each bank from the ford to the footbridge ---- */
+const footing = (h, m = 2.2, more = {}) => pad({ id: h.id, x: h.x, z: h.z, hx: h.w + m, hz: h.d + m, yaw: h.yaw, core: [h.w, h.d], ...more });
+const fore = (h, lz, hx, hz, more = {}) => { const q = frame(h)(0, lz); return pad({ id: h.id, x: q[0], z: q[1], hx, hz, yaw: h.yaw, ...more }); };
+footing(INN, 2, { y: 43.278, bare: true });   /* as the inn's floor has stood since it was built: the bed's height is read from it */
+pad({ id: 'stable', x: STABLE.x - 0.6, z: STABLE.z, hx: STABLE.d + 2.6, hz: STABLE.w + 1.6, y: 42.061, bare: true });   /* and the stalls' */
+for (const h of COTTAGES) footing(h);
+fore(SMITHY, -2.7, SMITHY.w + 3.6, SMITHY.d + 4.6, { core: [SMITHY.w, SMITHY.d + 2.7] });
+fore(TRADER, -1.4, TRADER.w + 2.4, TRADER.d + 3.4, { core: [TRADER.w, TRADER.d + 1.4], bare: true });
+const MILLPAD = pad({ id: 'millyard', x: 305.4, z: 424, hx: 3.6, hz: 8.5, y: 39.75, cap: 2.0, bank: 3 });   /* the mill's forecourt, on the bank above the wheel */
+pad({ id: 'cross', x: CROSS.x, z: CROSS.z, hx: 4, hz: 4, core: [2, 2], bare: true });
+const QUAY = { y: 34.36, e: pad({ id: 'quay-e', x: 305.35, z: 371.25, hx: 3.15, hz: 4.75, y: 34.36, ease: 2, cap: 2.2, bank: 4 }), w: pad({ id: 'quay-w', x: 292.25, z: 369.5, hx: 3.25, hz: 3, y: 34.36, ease: 2, cap: 2.2, bank: 4 }) };
+/* the road through the dell: where it fell seven metres in ten it now falls nine in twenty-eight, cut into each bank */
+const DELL = way({ id: 'dell', flat: 5.5, ease: 2, wall: 4.0, cap: 2.4, bank: 5, pts: null, make(raw) {
+  const pts = ROAD.filter((q) => q.x > 258 && q.x < 342 && q.z > 300); let f = 0; for (let i = 1; i < pts.length; i++) if (raw(pts[i].x, pts[i].z) < raw(pts[f].x, pts[f].z)) f = i;
+  const sF = pts[f].d, yF = raw(pts[f].x, pts[f].z), east = pts[0].d < sF, at = (d) => { let b = pts[0]; for (const q of pts) if (Math.abs(q.d - d) < Math.abs(b.d - d)) b = q; return b; };
+  const RUN_E = 29, RUN_W = 27, LEVEL = 3, qe = at(sF + (east ? -1 : 1) * (LEVEL + RUN_E)), qw = at(sF + (east ? 1 : -1) * (LEVEL + RUN_W)), yE = raw(qe.x, qe.z), yW = raw(qw.x, qw.z);
+  DELL.ford = [pts[f].x, pts[f].z, yF];
+  return pts.filter((q) => Math.abs(q.d - sF) <= LEVEL + Math.max(RUN_E, RUN_W) + 1 && ((q.d < sF) === east ? Math.abs(q.d - sF) <= LEVEL + RUN_E + 0.5 : Math.abs(q.d - sF) <= LEVEL + RUN_W + 0.5))
+    .map((q) => { const s = Math.abs(q.d - sF), e = (q.d < sF) === east, u = Math.max(0, Math.min(1, (s - LEVEL) / (e ? RUN_E : RUN_W))); return [q.x, q.z, yF + ((e ? yE : yW) - yF) * u]; });
+} });
+boundMade(DELL, 258, 342, 352, 394);
+gap(299, 380, 10);   /* the ford itself: the brook runs through */
+gap(305.5, 414.5, 3.2);   /* where the lane comes onto the mill's forecourt */
 
 /* nothing grows wild on the fields, the paddock or the graveyard; and three copses stand round the town */
 function wood(f, x, z) {
@@ -305,7 +344,7 @@ function inn(M, zone, out) {
   M.box(FD[0] - 0.09, DH / 2, -d - 0.04, 0.1, DH / 2, 0.1).box(FD[1] + 0.09, DH / 2, -d - 0.04, 0.1, DH / 2, 0.1).box((FD[0] + FD[1]) / 2, DH + 0.12, -d - 0.04, 0.95, 0.13, 0.11);
   M.box(-w - 0.04, DH / 2, YD[0] - 0.09, 0.1, DH / 2, 0.1).box(-w - 0.04, DH / 2, YD[1] + 0.09, 0.1, DH / 2, 0.1).box(-w - 0.04, DH + 0.12, (YD[0] + YD[1]) / 2, 0.11, 0.13, 0.95);
   for (const sx of [-1, 1]) M.box((FD[0] + FD[1]) / 2 + sx * 1.05, 2.45, -d - 0.55, 0.05, 0.05, 0.55);
-  M.ink(C.tile[1], SURF.thatch, 0.12).quad([FD[1] + 0.5, 2.5, -d - 1.2], [FD[0] - 0.5, 2.5, -d - 1.2], [FD[0] - 0.5, 2.95, -d], [FD[1] + 0.5, 2.95, -d]); M.ink(0x4a3320, SURF.wood, 0.1).quad([FD[0] - 0.5, 2.44, -d - 1.2], [FD[1] + 0.5, 2.44, -d - 1.2], [FD[1] + 0.5, 2.89, -d], [FD[0] - 0.5, 2.89, -d], 0.6, 0.6, 0.6, 0.6);
+  pent(M, [FD[1] + 0.5, 2.5, -d - 1.2], [FD[0] - 0.5, 2.5, -d - 1.2], [FD[0] - 0.5, 2.95, -d], [FD[1] + 0.5, 2.95, -d], C.tile[1]);
   /* the door leaves, swung back against the wall inside */
   M.ink(C.door[0], SURF.wood, 0.06).box(FD[1] + 0.05, DH / 2, -iz + 0.62, 0.04, DH / 2 - 0.03, 0.62).box(-ix + 0.62, DH / 2, YD[1] + 0.05, 0.62, DH / 2 - 0.03, 0.04);
   lantern(M, out, FD[0] - 0.45, 1.95, -d - 0.22, true); lantern(M, out, -w - 0.22, 1.95, YD[1] + 0.45, true);
@@ -561,9 +600,9 @@ function smithy(M, zone, out) {
   const h = SMITHY, B = house(M, zone, h, out), { F, P, w, d } = B, fx = w - 1.5, zp = -d - 3.7;
   M.at(h.x, F, h.z, h.yaw);
   /* the forge's lean-to on the front: three posts, a beam, a roof of tile off the wall, open on three sides */
-  M.ink(C.timber, SURF.wood, 0.06); for (const lx of [-1.2, 1.6, w]) { M.box(lx, 1.2 - 0.3, zp, 0.11, 1.5, 0.11); const q = P(lx, zp); zone.circle(q[0], q[1], 0.14, F - 2, F + 2.5); }
-  M.box((w - 1.2) / 2, 2.42, zp, (w + 1.2) / 2 + 0.2, 0.1, 0.1);
-  M.ink(C.tile[2], SURF.thatch, 0.13).quad([w + 0.4, 2.5, zp - 0.5], [-1.6, 2.5, zp - 0.5], [-1.6, 3.35, -d], [w + 0.4, 3.35, -d]); M.ink(0x4a3320, SURF.wood, 0.1).quad([-1.6, 2.44, zp - 0.5], [w + 0.4, 2.44, zp - 0.5], [w + 0.4, 3.29, -d], [-1.6, 3.29, -d], 0.6, 0.6, 0.6, 0.6);
+  M.ink(C.timber, SURF.wood, 0.06); for (const lx of [-3.2, -0.6, 1.9, w]) { M.box(lx, 1.2, zp, 0.11, 1.2, 0.11); const q = P(lx, zp); zone.circle(q[0], q[1], 0.14, F - 2, F + 2.5); }
+  M.box((w - 3.2) / 2, 2.38, zp, (w + 3.2) / 2 + 0.2, 0.1, 0.1); for (const lx of [-3.2, w]) M.box(lx, 2.86, (zp - d) / 2, 0.07, 0.07, (-d - zp) / 2);   /* the beam on the posts, a rafter at each end */
+  pent(M, [w + 0.5, 2.5, zp - 0.5], [-3.4, 2.5, zp - 0.5], [-3.4, 3.35, -d], [w + 0.5, 3.35, -d], C.tile[2]);
   /* the hearth: a block of stone waist high with the fire on it, a hood, and the stack up through the lean-to's roof */
   const ctop = B.top + B.rise + 0.9;
   M.ink(C.stoneD, SURF.stone, 0.1).box(fx, 0.5 - 0.4, -d - 1.15, 1.05, 0.5 + 0.4, 0.8).box(fx, 2.25, -d - 0.5, 0.9, 0.55, 0.5).box(fx, (ctop + 2.8) / 2, -d - 0.42, 0.5, (ctop - 2.8) / 2, 0.42, 0, 1); M.ink(C.stone, SURF.stone).box(fx, ctop + 0.06, -d - 0.42, 0.58, 0.07, 0.5);
@@ -579,10 +618,13 @@ function smithy(M, zone, out) {
   M.ink(0x6e675c, SURF.stone, 0.08).log(-2.6, 0.55, -d - 2.9, 0.42, 0.07, 12, Math.PI / 2); M.ink(C.woodD, SURF.wood).box(-2.6, 0.26, -d - 2.9, 0.3, 0.26, 0.05); { const q = P(-2.6, -d - 2.9); zone.box(q[0], q[1], 0.32, 0.42, h.yaw, F - 2, F + 0.98); }
   /* horseshoes on the door post, a sign of one over the lean-to */
   M.ink(0x8a8e96, 0, 0.05); for (let i = 0; i < 3; i++) M.box(h.door + 0.72, 1.2 + i * 0.25, -d - 0.14, 0.06, 0.07, 0.012);
-  /* a floor of beaten earth and cinders under the lean-to, level with the house's own, with a sill to the road */
-  M.ink(0x4a4038, SURF.plain, 0.15).quad([-1.7, 0.0, -d], [w + 0.4, 0.0, -d], [w + 0.4, 0.0, zp - 0.4], [-1.7, 0.0, zp - 0.4]); M.ink(0x4a4038, SURF.plain, 0.15).quad([-1.7, 0, zp - 0.4], [w + 0.4, 0, zp - 0.4], [w + 0.4, -0.9, zp - 2.0], [-1.7, -0.9, zp - 2.0]);
-  M.ink(C.stoneD, SURF.stone, 0.1).box((w - 1.3) / 2, -0.75, (zp - 0.4 - d) / 2, (w + 2.1) / 2, 0.74, (-d - zp + 0.4) / 2, 0, 0.85, 1);
-  { const q = P((w - 1.3) / 2, (zp - 2.0 - d) / 2), hz = (-d - zp + 2.0) / 2; zone.floor(q[0], q[1], (w + 2.1) / 2, hz, h.yaw, (lx, lz) => F - Math.max(0, -lz - hz + 1.6) * 0.56); }
+  /* the porch's floor (Session 3509): a slab of stone a step high under the whole lean-to and the things that stand by it,
+     kerbed, with a step down to the road along its front. It has sides and it is solid; the ground under it is level */
+  { const x0 = -3.5, x1 = w + 0.7, z0 = zp - 0.55, mx = (x0 + x1) / 2, hx = (x1 - x0) / 2, mz = (z0 - d) / 2, hz = (-d - z0) / 2;
+    M.ink(C.stoneD, SURF.stone, 0.1).box(mx, -0.45, mz, hx, 0.44, hz, 0, 0.85, 1); M.ink(0x4a4038, SURF.plain, 0.15).box(mx, 0.0, mz, hx - 0.22, 0.012, hz - 0.22, 0, 1);
+    M.ink(C.stone, SURF.slab, 0.08).box(mx, -0.5, z0 - 0.34, hx, 0.41, 0.34, 0, 0.9).box(x0 - 0.34, -0.5, mz - 0.17, 0.34, 0.41, hz + 0.17, 0, 0.9).box(x1 + 0.34, -0.5, mz - 0.17, 0.34, 0.41, hz + 0.17, 0, 0.9);
+    const q = P(mx, mz); zone.floor(q[0], q[1], hx, hz, h.yaw, F + 0.012);
+    const f = P(mx, mz - 0.17); zone.floor(f[0], f[1], hx + 0.68, hz + 0.51, h.yaw, F - 0.09); }
   AT.smithy = P(-0.6, zp - 1.4);
 }
 
@@ -595,7 +637,7 @@ function trader(M, zone, out) {
   M.ink(C.iron).box(cx, 1.5, -d - 0.11, 0.05, 0.07, 0.015);
   M.ink(C.wood, SURF.wood).box(cx, 0.92, -d - 0.3, hw + 0.15, 0.04, 0.3); M.ink(C.woodD, SURF.wood); for (const s of [-1, 1]) M.quad([cx + s * hw, 0.4, -d - 0.02], [cx + s * hw, 0.9, -d - 0.55], [cx + s * hw, 0.9, -d - 0.02], [cx + s * hw, 0.9, -d - 0.02]).quad([cx + s * hw, 0.9, -d - 0.55], [cx + s * hw, 0.4, -d - 0.02], [cx + s * hw, 0.9, -d - 0.02], [cx + s * hw, 0.9, -d - 0.02]);
   { const q = P(cx, -d - 0.3); zone.box(q[0], q[1], hw + 0.15, 0.3, h.yaw, F + 0.5, F + 0.96); }
-  M.ink(C.tile[2], SURF.thatch, 0.13).quad([cx + hw + 0.4, 2.35, -d - 1.15], [cx - hw - 0.4, 2.35, -d - 1.15], [cx - hw - 0.4, 2.68, -d], [cx + hw + 0.4, 2.68, -d]); M.ink(0x4a3320, SURF.wood, 0.1).quad([cx - hw - 0.4, 2.3, -d - 1.15], [cx + hw + 0.4, 2.3, -d - 1.15], [cx + hw + 0.4, 2.63, -d], [cx - hw - 0.4, 2.63, -d], 0.6, 0.6, 0.6, 0.6);
+  pent(M, [cx + hw + 0.4, 2.35, -d - 1.15], [cx - hw - 0.4, 2.35, -d - 1.15], [cx - hw - 0.4, 2.68, -d], [cx + hw + 0.4, 2.68, -d], C.tile[2]);
   /* the sign on its bracket: a pair of scales, gilt on dark green */
   M.ink(C.iron).box(-1.2, 3.4, -B.D - 0.5, 0.025, 0.025, 0.5); M.ink(0x243a2c, SURF.wood, 0.04).box(-1.2, 2.95, -B.D - 0.6, 0.03, 0.34, 0.36); M.ink(C.gilt, SURF.plain, 0.04);
   for (const s of [-1, 1]) { const x = -1.2 + s * 0.038; M.box(x, 3.1, -B.D - 0.6, 0.005, 0.02, 0.24).box(x, 2.98, -B.D - 0.6, 0.005, 0.14, 0.02).box(x, 2.86, -B.D - 0.8, 0.005, 0.025, 0.09).box(x, 2.86, -B.D - 0.4, 0.005, 0.025, 0.09); }
@@ -659,7 +701,7 @@ function paddock(M, zone) {
   /* the shelter: three walls of boards and a roof of one pitch, open to the south */
   { const sx = x - 7, sz = z - hz + 2.6, sy = Math.max(heightAt(sx - 2.6, sz), heightAt(sx + 2.6, sz), heightAt(sx, sz)) + 0.05; M.at(sx, sy, sz).ink(C.board, SURF.wood, 0.1).box(0, 1.05 - 0.3, -1.5, 2.6, 1.05 + 0.3, 0.05).box(-2.6, 1.15 - 0.3, 0, 0.05, 1.15 + 0.3, 1.5).box(2.6, 1.15 - 0.3, 0, 0.05, 1.15 + 0.3, 1.5);
     M.ink(C.timber, SURF.wood); for (const s of [-1, 1]) M.box(s * 2.6, 1.3 - 0.3, 1.5, 0.08, 1.3 + 0.3, 0.08);
-    M.ink(C.tile[3], SURF.thatch, 0.13).quad([-2.9, 2.15, -1.8], [-2.9, 2.75, 1.85], [2.9, 2.75, 1.85], [2.9, 2.15, -1.8]); M.ink(0x4a3320, SURF.wood, 0.1).quad([-2.9, 2.1, -1.8], [2.9, 2.1, -1.8], [2.9, 2.7, 1.85], [-2.9, 2.7, 1.85], 0.6, 0.6, 0.6, 0.6);
+    pent(M, [-2.9, 2.15, -1.8], [-2.9, 2.75, 1.85], [2.9, 2.75, 1.85], [2.9, 2.15, -1.8], C.tile[3]);
     M.ink(C.straw, SURF.thatch, 0.16).box(0, 0.06, 0, 2.4, 0.06, 1.3);
     zone.box(sx, sz - 1.5, 2.6, 0.08, 0, sy - 1.5, sy + 2.1); zone.box(sx - 2.6, sz, 0.08, 1.5, 0, sy - 1.5, sy + 2.3); zone.box(sx + 2.6, sz, 0.08, 1.5, 0, sy - 1.5, sy + 2.3);
     zone.box(sx, sz, 2.9, 1.85, 0, sy + 2.1, sy + 2.5); zone.floor(sx, sz, 2.9, 1.85, 0, (lx, lz) => sy + 2.45 + lz * 0.165, true); }
@@ -756,10 +798,13 @@ function plumes(list) {
   return mesh;
 }
 
-let ROAD = [];
+let ROAD = [], LANDRAW = null;
+/* how each pad is walled, where it is not as the rest */
+const WALLS = { 'quay-e': { inset: 0.6, noRail: true }, 'quay-w': { inset: 0.6, noRail: true }, millyard: { inset: 0.8 } };
 function build(g, zone, water) {
   const M = new Mesher(34800), out = { smokes: [], fires: [], lamps: [], plumes: [], spots: [], chests: [] };
   STALLS.length = 0; BEDS.length = 0;
+  raise(M, zone, plan(LANDRAW, WALLS));   /* the stone that holds the town's ground (Session 3509) */
   inn(M, zone, out); stable(M, zone, out); yard(M, zone, out);
   mill(M, g, zone, out, water); smithy(M, zone, out); trader(M, zone, out);
   for (const h of COTTAGES) { const B = house(M, zone, h, out); garden(M, zone, h, B); const q = B.P(B.dx, -h.d - 1.5); (AT.homes || (AT.homes = {}))[h.id] = { out: q, at: B.P(B.dx, -h.d - 0.5), yaw: h.yaw };
@@ -784,6 +829,7 @@ function build(g, zone, water) {
 export function hearthwick(def) {
   const build0 = def.build, paint0 = def.paint, forest0 = def.forest;
   ROAD = def.roads.main;
+  bound(); shape(def); LANDRAW = (x, z) => def.raw(x, z);   /* the town's footing in the land itself (Session 3509) */
   def.build = (g, zone) => {
     const out = build0(g, zone) || {}, town = build(g, zone, def.water);
     for (const k of ['smokes', 'fires', 'lamps', 'spots', 'chests']) out[k] = [...(out[k] || []), ...town[k]];
@@ -798,7 +844,11 @@ export function hearthwick(def) {
     rect(PADDOCK.x - PADDOCK.hx, PADDOCK.z - PADDOCK.hz, PADDOCK.x + PADDOCK.hx, PADDOCK.z + PADDOCK.hz, '#200800'); rect(GRAVES.x - GRAVES.hx, GRAVES.z - GRAVES.hz, GRAVES.x + GRAVES.hx, GRAVES.z + GRAVES.hz, '#0a0000');
     /* cobbles (green): the street from the brook's bank to the last cottage, the widening at the cross, the yard and
        the inn's front, the stable's sill, the smithy's and the trader's fronts */
-    stroke(def.roads.main.filter((p) => p.x > 316 && p.x < 398 && p.z > 370), 7.5, '#00c000', 2);
+    stroke(def.roads.main.filter((p) => p.x > 262 && p.x < 398 && p.z > 355), 7.5, '#00c000', 2);
+    /* no grass through the flags of a retaining wall, and the quays are cobbled (Session 3509) */
+    g.filter = 'none'; g.fillStyle = '#00e000'; for (const q of underfoot(plan(LANDRAW, WALLS))) { g.beginPath(); g.moveTo(X(q[0][0]), Z(q[0][1])); for (let i = 1; i < 4; i++) g.lineTo(X(q[i][0]), Z(q[i][1])); g.closePath(); g.fill(); }
+    for (const k of ['e', 'w']) { const p = QUAY[k]; rect(p.x - p.hx - 1, p.z - p.hz - 1, p.x + p.hx + 1, p.z + p.hz + 1, '#00c000'); }
+    rect(MILLPAD.x - MILLPAD.hx, MILLPAD.z - MILLPAD.hz, MILLPAD.x + MILLPAD.hx, MILLPAD.z + MILLPAD.hz, '#009000');
     disc(CROSS.x, CROSS.z - 3, 11, '#00d000', 3);
     rect(347, 355.5, 365, 382, '#00c000'); rect(329, 377, 348, 384.5, '#00b000'); rect(361, 395, 371, 400, '#008000'); rect(329, 396, 340, 399, '#008000');
     /* nothing grows up through a floor: the inn, the stable, each house */

@@ -718,6 +718,13 @@ export const JUMPS = {
   'hearthwick-dusk': { name: 'Hearthwick: the inn’s yard at dusk', what: 'The yard between the inn and the stable as the light goes: lanterns lit, windows glowing, smoke from the chimneys. The inn’s side door is on your left and its nine-stall stable on your right, with horses in most of the stalls; the well is ahead.', hour: 19, zone: 'deepwood',
     say: 'The inn’s door is on your left, the stable on your right.',
     at: WICK_AT.yard, setup() { seasoned(); } },
+  /* the town on its ground (Session 3509): the road down to the ford between its walls, and the smithy's porch */
+  'hearthwick-bank': { name: 'Hearthwick: the road down to the ford', what: 'The river side of the town on a clear morning, from part-way down the road to the ford. The road goes down between stone walls that hold the banks back; at the bottom a cobbled quay on each side of the brook leads to the footbridge, and the road climbs out again past the far cottages.', hour: 10, zone: 'deepwood',
+    say: 'Walk down to the ford. The quays and the footbridge are on your right.',
+    at: WICK_AT.bank, setup() { seasoned(); } },
+  'hearthwick-smith': { name: 'Hearthwick: the smithy', what: 'In front of the smithy on a clear morning: its porch is a stone floor a step up from the street under a tiled lean-to, with the forge, the anvil, the trough and the grindstone on it. Walk round it and under its roof.', hour: 10, zone: 'deepwood',
+    say: 'Step up onto the porch and look up at its roof.',
+    at: WICK_AT.smith, setup() { seasoned(); } },
   /* the stable's horses (Session 3503; world/wickstable.js): seven in the nine stalls and one saddled at the rail */
   'hearthwick-stable': { name: 'Hearthwick: horses in the stable', what: 'The inn’s yard on a clear morning. The stable is the long open-fronted building on your right: seven of its nine stalls have a horse in them, each a different colour, and two are empty. A saddled roan is tied at the rail by the inn’s wall on your left. Walk down the row. They stand, shift their weight, look round at you and put their heads down to the straw; they cannot be ridden, hit or talked to yet.', hour: 8.5, zone: 'deepwood',
     say: 'The stable is on your right. Walk along the stalls.',
