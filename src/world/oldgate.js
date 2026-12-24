@@ -10,16 +10,17 @@
 // The keeper's ground and the ring are where they were, the last 66 m of the nave: now a chamber high in the north
 // wall. Between them the straight line is a viaduct that has fallen, and the way is round (every length a first guess):
 //
-//   the south stair         up the south wall, 12 m, to a landing in the south-east corner
-//   the east viaduct        north along the east wall to a tower
+//   the descent             down the south wall and the west wall to the floor, 46 m in three flights (Michael, of
+//                           the first section, which only crossed: "keep the bigger climb, down to the floor then up")
+//   the floor               across it between the feet of the piers, past a locked door in the west wall
+//   the climb               up the north wall and the east wall to the east tower, 58 m in three flights
 //   the great viaduct       west across the whole hall, 58 m, on tall piers
-//   the spire               a stair wound round it, 16 m more
-//   the hung bridge         north from the spire's head to the tower in the north-west: the highest crossing, 74 m up
+//   the spire               a stair wound round it, 16 m more: 74 m over the floor
+//   the hung bridge         north from the spire's head to the tower in the north-west: the highest crossing
 //   the west and north stairs  down the two far walls, 26 m, to the apron before the keeper
 //
 // From the apron a long hung bridge can be let down along the old line to the stub that stands out from the ledge: the
-// short way, for next time. Off the way: a stair down the south and west walls to the floor, which is dark, and a
-// locked vault in its east wall; a round shaft open to the sky off the east tower; a plinth on the ledge that only the
+// short way, for next time. Off the way: the east of the floor, which is dark; the vault behind that door; a round shaft open to the sky off the east tower; a plinth on the ledge that only the
 // great jump reaches; a broken spur off the east tower whose gap only the wind's sprint clears; a pier out in the hall
 // that only a glide reaches. Its names are plain drafts.
 //
@@ -45,13 +46,13 @@ export const OLDGATE = {
   fall: { z0: ZN, z1: ZS },                 // where the nave's floor is gone (world/hall.js reads it): the hall
   floor: FL, top: TOP,
   short: { x: 0, half: 1.6, z0: -172, z1: -92, sag: 5 },      // the bridge let down along the old line
-  vaultDoor: { x: 53.2, z: -153 },
+  vaultDoor: { x: -53.2, z: -135 },
   flags: { bridge: 'gate_bridge', vault: 'picked:door:gate-vault' },
   /* where the jump-ins stand: [x, z, yaw] */
   shafts: [[0, -92, 7], [-16, -130, 6], [12, -168, 7]],                    // the openings in the roof: [x, z, r]
-  at: { ledge: [0, -63, 0], bridge: [-25, -124, 0], floor: [7, -150, Math.PI] },
+  at: { ledge: [0, -63, 0], bridge: [-25, -124, 0], floor: [-22, -150, -2.2] },
   /* the main way, for the pictures and for a walker: [x, z] */
-  way: [[0, -4], [0, -58], [14, -59], [41, -59], [46, -66], [46, -98], [36, -103], [-21, -103], [-25, -109], [-33, -109], [-37, -109], [-37, -97], [-25, -97], [-25, -109], [-25, -150], [-48, -156], [-48, -190], [-38, -192], [-14, -192], [0, -190], [0, -205]],
+  way: [[0, -4], [0, -58], [-14, -60], [-48, -60], [-48, -126], [-38, -136], [-20, -166], [19, -178], [22.5, -192], [46, -192], [48, -150], [48, -112], [45, -103], [36, -103], [-21, -103], [-25, -109], [-33, -109], [-37, -109], [-37, -97], [-25, -97], [-25, -109], [-25, -150], [-48, -156], [-48, -190], [-38, -192], [-14, -192], [0, -190], [0, -205]],
 };
 const rect = (id, x0, x1, z0, z1, y, top, o = {}) => ({ id, pts: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y, top, ...o });
 const round = (id, cx, cz, ap, n, y, top, o = {}) => { const r = ap / Math.cos(Math.PI / n), pts = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU; pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } return { id, pts, y, top, round: { x: cx, z: cz, ap }, ...o }; };
@@ -64,11 +65,16 @@ export const CELLS = [
   rect('cellar', 57, 71, -89, -71, 0, naveRoof, { nave: true, aside: true }),   /* the mimic's (actors/mimic.js) */
   mass('perch', -16, -10, -70, -64, 7.5, { name: 'The plinth' }),
   mass('ledge', -16, 16, -70, ZS, 0, { name: 'The ledge' }),
-  mass('stairE', 16, 40, -62, ZS, (x) => ramp(x, 16, 0, 40, V1), { steps: { along: 'x', from: 16, to: 40, n: 34 }, name: 'The south stair' }),
-  mass('landSE', 40, CX, -70, ZS, V1),
   mass('towerE', 38, CX, -110, -96, V1, { name: 'The east tower' }),
-  mass('spur', 43, 49, -116, -110, V1),
-  mass('islet', 43, 49, -130, -122.2, V1, { name: 'The spur' }),
+  mass('spur', 43, 49, -96, -90, V1),
+  mass('islet', 43, 49, -83.8, -76, V1, { name: 'The spur' }),
+  /* the climb: from the floor up the north wall and then the east wall to the east tower, 58 m in three flights */
+  mass('climbA', 22, 44, ZN, -188, (x) => ramp(x, 22, FL, 44, -31), { steps: { along: 'x', from: 22, to: 44, n: 44 }, name: 'The climb' }),
+  mass('landNE', 44, CX, ZN, -186, -31),
+  mass('climbB', 44, CX, -186, -154, (x, z) => ramp(z, -186, -31, -154, -10), { steps: { along: 'z', from: -186, to: -154, n: 60 } }),
+  mass('landE', 44, CX, -154, -148, -10),
+  mass('climbC', 44, CX, -148, -116, (x, z) => ramp(z, -148, -10, -116, V1), { steps: { along: 'z', from: -148, to: -116, n: 62 } }),
+  mass('headE', 44, CX, -116, -110, V1),
   mass('spire', -44, -20, -116, -92, V1, { name: 'The spire' }),
   mass('towerNW', -52, -22, -160, -146, V3, { name: 'The north-west tower' }),
   mass('stairW', -52, -44, -188, -160, (x, z) => ramp(z, -160, V3, -188, 12), { steps: { along: 'z', from: -160, to: -188, n: 40 }, name: 'The west stair' }),
@@ -76,13 +82,16 @@ export const CELLS = [
   mass('stairN', -40, -16, ZN, -188, (x) => ramp(x, -40, 12, -16, 0), { steps: { along: 'x', from: -40, to: -16, n: 34 }, name: 'The north stair' }),
   mass('apron', -16, 16, ZN, -172, 0, { name: 'The apron' }),
   mass('pier', 14, 24, -150, -140, 10, { name: 'The lone pier' }),
-  mass('stairF1', -44, -16, -62, ZS, (x) => ramp(x, -16, 0, -44, -16), { steps: { along: 'x', from: -16, to: -44, n: 46 } }),
-  mass('landSW', -CX, -44, -66, ZS, -16),
-  mass('stairF2', -CX, -46, -118, -66, (x, z) => ramp(z, -66, -16, -118, FL), { steps: { along: 'z', from: -66, to: -118, n: 86 }, name: 'The stair to the floor' }),
+  /* the descent: from the ledge down the south wall and then the west wall to the floor, 46 m in three flights */
+  mass('downA', -44, -16, -64, ZS, (x) => ramp(x, -16, 0, -44, -16), { steps: { along: 'x', from: -16, to: -44, n: 46 }, name: 'The descent' }),
+  mass('landSW', -CX, -44, -68, ZS, -16),
+  mass('downB', -CX, -44, -92, -68, (x, z) => ramp(z, -68, -16, -92, -30), { steps: { along: 'z', from: -68, to: -92, n: 40 } }),
+  mass('landW', -CX, -44, -98, -92, -30),
+  mass('downC', -CX, -44, -124, -98, (x, z) => ramp(z, -98, -30, -124, FL), { steps: { along: 'z', from: -98, to: -124, n: 46 } }),
   rect('toWell', CX, 56.2, -105, -101, V1, V1 + 3.6, { lit: 'well', hex: 0x5a6068 }),
   round('well', 65, -103, 9, 12, V1, 64, { lit: 'well', sky: true, hex: 0x6f7780, sh: [0.6, 1.25], name: 'The wind shaft' }),
-  rect('toVault', CX, 54.5, -154.5, -151.5, FL, FL + 3.4, { lit: 'vault', hex: 0x5a4438 }),
-  rect('vault', 54.5, 68, -160, -146, FL, FL + 6, { lit: 'vault', hex: 0x8a7a58, sh: [1.1, 0.6], name: 'The vault' }),
+  rect('toVault', -54.5, -CX, -136.5, -133.5, FL, FL + 3.4, { lit: 'vault', hex: 0x5a4438 }),
+  rect('vault', -68, -54.5, -142, -128, FL, FL + 6, { lit: 'vault', hex: 0x8a7a58, sh: [1.1, 0.6], name: 'The vault' }),
   rect('hall', -CX, CX, ZN, ZS, FL, TOP, { lit: 'hall', hex: 0x565c68, sh: [0.34, 1.0], name: 'The hall' }),
 ];
 for (const c of CELLS) {
@@ -128,23 +137,23 @@ export function minus(a0, a1, b0, b1, holes) {
 
 // ---- who is in here, and what is to be found
 /* The dead that walk and the Wraiths of the way through are the nave's own, each where the new way passes
-   (actors/foes.js). These are off it: three of the dead and a Wraith on the hall's floor, and a Wraith in the wind
+   (actors/foes.js). These are off it: three of the dead and a Wraith on the east of the hall's floor, where the way across it does not go, and a Wraith in the wind
    shaft. Only the gate's own kinds; none is `unique` */
 export const GATE_FOES = [
-  { id: 'gate:floor:0', kind: 'dead', zone: 'gate', x: -6, z: -122, y: FL, yaw: 2.6 },
-  { id: 'gate:floor:1', kind: 'dead', zone: 'gate', x: -14, z: -156, y: FL, yaw: 0.6 },
-  { id: 'gate:floor:2', kind: 'dead', zone: 'gate', x: 36, z: -146, y: FL, yaw: -1.2 },
-  { id: 'gate:floor:3', kind: 'wraith', zone: 'gate', x: 44, z: -153, y: FL, yaw: Math.PI / 2 },
+  { id: 'gate:floor:0', kind: 'dead', zone: 'gate', x: 6, z: -84, y: FL, yaw: 2.6 },
+  { id: 'gate:floor:1', kind: 'dead', zone: 'gate', x: 30, z: -124, y: FL, yaw: 0.6 },
+  { id: 'gate:floor:2', kind: 'dead', zone: 'gate', x: 26, z: -70, y: FL, yaw: -1.2 },
+  { id: 'gate:floor:3', kind: 'wraith', zone: 'gate', x: 16, z: -112, y: FL, yaw: Math.PI / 2 },
   { id: 'gate:well:0', kind: 'wraith', zone: 'gate', x: 66, z: -103, y: V1, yaw: Math.PI / 2 },
 ];
 /* filled by game/loot.js from each one's id, the gate's tier and its `reach` */
 export const GATE_CHESTS = [
   { id: 'gate-behind', zone: 'gate', small: true, x: -42.6, z: -104, yaw: -Math.PI / 2, reach: 1 },  // for looking: behind the spire, where the way never goes
-  { id: 'gate-floor', zone: 'gate', x: 44, z: -193, yaw: Math.PI, reach: 2 },                        // on the hall's floor, under the north wall
+  { id: 'gate-floor', zone: 'gate', x: 36, z: -59, yaw: 0, reach: 2 },                               // on the hall's floor, in its far corner
   { id: 'gate-perch', zone: 'gate', x: -13, z: -67.4, yaw: 0, reach: 2 },                            // for the great jump: the plinth on the ledge
   { id: 'gate-pier', zone: 'gate', x: 21.5, z: -145, yaw: Math.PI / 2, reach: 2 },                   // for the glide: the lone pier
-  { id: 'gate-spur', zone: 'gate', x: 46, z: -127.6, yaw: Math.PI, reach: 2 },                       // for the wind's sprint: beyond the spur's gap
-  { id: 'gate-vault', zone: 'gate', x: 65.8, z: -153, yaw: Math.PI / 2, reach: 3 },                  // behind the lock
+  { id: 'gate-spur', zone: 'gate', x: 46, z: -78.2, yaw: 0, reach: 2 },                       // for the wind's sprint: beyond the spur's gap
+  { id: 'gate-vault', zone: 'gate', x: -65.8, z: -135, yaw: -Math.PI / 2, reach: 3 },                  // behind the lock
   { id: 'gate-well', zone: 'gate', small: true, x: 71.5, z: -103, yaw: Math.PI / 2, reach: 1 },      // the wind shaft
 ];
 
@@ -152,7 +161,7 @@ export const GATE_CHESTS = [
 // and the keeper's (the nave's, as it was), the hall's, the shaft's and the vault's, eased from one toward another
 const BASE = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, key: [1.0, 0.62, 0.3], keyI: 1.05, rim: [0.2, 0.17, 0.24] };
 const LIT = {
-  hall: { amb: [0.5, 0.6, 0.74], ambI: 1.5, gnd: [0.12, 0.15, 0.2], fog: [0.085, 0.11, 0.15], fogD: 0.0062, key: [0.8, 0.9, 1.0], keyI: 1.25, rim: [0.3, 0.36, 0.46] },
+  hall: { amb: [0.56, 0.66, 0.8], ambI: 2.0, gnd: [0.16, 0.2, 0.26], fog: [0.17, 0.215, 0.27], fogD: 0.0052, key: [0.85, 0.93, 1.0], keyI: 1.5, rim: [0.36, 0.42, 0.52] },
   well: { amb: [0.56, 0.66, 0.82], ambI: 1.9, gnd: [0.2, 0.24, 0.26], fog: [0.07, 0.09, 0.12], fogD: 0.004, key: [0.84, 0.92, 1.0], keyI: 1.6, rim: [0.4, 0.46, 0.6] },
   vault: { amb: [0.66, 0.56, 0.34], ambI: 1.6, gnd: [0.3, 0.22, 0.1], fog: [0.03, 0.022, 0.01], fogD: 0.004, key: [1.0, 0.8, 0.46], keyI: 1.3 },
 };
@@ -291,7 +300,7 @@ function dress(M, out, Q) {
 
   // ---- the hall's own walls and roof: ribs up the walls, a course of script round them, three shafts open to the sky
   for (let z = ZS - 10; z > ZN + 4; z -= 12.5) for (const sx of [-1, 1]) {
-    if (sx > 0 && ((z < -98 && z > -108) || (z < -148 && z > -158))) continue;
+    if ((sx > 0 && z < -98 && z > -108) || (sx < 0 && z < -130 && z > -140)) continue;
     M.ink(0x4a4f5a, SURF.stone, 0.1).box(sx * (CX - 0.7), (FL + TOP) / 2, z, 0.9, (TOP - FL) / 2, 1.5, 0, 0.3);
   }
   for (let x = -CX + 9; x < CX - 4; x += 12.5) for (const [z, s] of [[ZS, -1], [ZN, 1]]) {
@@ -303,27 +312,28 @@ function dress(M, out, Q) {
   M.ink(0xffffff, SURF.pane, 0);
   for (const [cx, cz, r] of OLDGATE.shafts) for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, b = (i + 1) / 10 * TAU; Q([cx, TOP - 0.06, cz], [cx + Math.cos(a) * r, TOP - 0.06, cz + Math.sin(a) * r], [cx + Math.cos(b) * r, TOP - 0.06, cz + Math.sin(b) * r], [cx + Math.cos(b) * r, TOP - 0.06, cz + Math.sin(b) * r], [cx, 0, cz]); }
   /* spires that carry nothing: the hall's own teeth, floor to near the roof */
-  for (const [x, z, h] of [[-12, -132, 54], [33, -168, 60], [-36, -78, 48], [22, -80, 57], [-30, -182, 40]]) {
+  for (const [x, z, h] of [[-12, -132, 54], [31, -166, 60], [-34, -80, 48], [22, -84, 57], [-30, -182, 40]]) {
     const y1 = FL + (h - FL) * 0.45, y2 = FL + (h - FL) * 0.8;
     M.ink(0x4c505a, SURF.stone, 0.12).box(x, (FL + y1) / 2, z, 3.4, (y1 - FL) / 2, 3.4, 0.3, 0.3).box(x, (y1 + y2) / 2, z, 2.5, (y2 - y1) / 2, 2.5, 0.3, 0.7).box(x, (y2 + h) / 2, z, 1.5, (h - y2) / 2, 1.5, 0.3, 0.8);
     Z.circle(x, z, 3.6, FL - 1, y1); Z.circle(x, z, 2.7, y1, y2); Z.circle(x, z, 1.7, y2, h);
     strip(x, z, 2.52, 2.52, y1 + 2, y1 + 2.5); M.m.identity();
   }
+  /* and slender ones, and slots high in the walls with the sky behind them */
+  for (const [x, z, h] of [[-4, -150, 62], [12, -124, 64], [-22, -70, 58], [34, -136, 63], [8, -178, 52], [-40, -132, 60], [30, -100, 64]]) { M.ink(0x565b66, SURF.stone, 0.1).box(x, (FL + h) / 2, z, 0.9, (h - FL) / 2, 0.9, 0.5, 0.35); Z.circle(x, z, 1.1, FL - 1, h); }
+  M.ink(0xffffff, SURF.pane, 0);
+  for (const sx of [-1, 1]) for (const z of [-84, -122, -160]) Q([sx * (CX - 0.04), 34, z - 1.6], [sx * (CX - 0.04), 34, z + 1.6], [sx * (CX - 0.04), 60, z + 1.6], [sx * (CX - 0.04), 60, z - 1.6], [0, 40, z]);
+  for (const x of [-34, 34]) Q([x - 1.6, 44, ZN + 0.04], [x + 1.6, 44, ZN + 0.04], [x + 1.6, 62, ZN + 0.04], [x - 1.6, 62, ZN + 0.04], [x, 50, -120]);
   M.at(0, 0, 0);
 
   // ---- the ledge, the plinth on it, and the stub of the old way
   rail(-16, -70, -10.5, -70, 0); rail(-7.5, -70, -6, -70, 0); rail(6, -70, 16, -70, 0); rail(16, -70, 16, -62, 0);
-  fire(-12.4, 0, -61.5); fire(12.4, 0, -67.5);
+  fire(-12.4, 0, -67.6); fire(12.4, 0, -67.5); rail(16, -62, 16, ZS, 0);
   strip(-13, -63.97, 1.6, 0.02, 1.2, 6.4);
   /* (the stub is 12 m wide: one of the dead stands on the ledge, and what comes at it from the north needs the room) */
   deck(-6, 6, -92, -70, 0); pier(0, -81, 4.5, 1.6, -1.4, 'z'); pier(0, -90.4, 4.5, 1.6, -1.4, 'z');
   rail(-6, -70, -6, -86, 0); rail(6, -70, 6, -80, 0); rail(6, -84, 6, -92, 0); rail(-6, -92, -1.9, -92, 0); rail(1.9, -92, 6, -92, 0);
-  // ---- the south stair, its landing, the east viaduct and the east tower
-  rail(16, -62, 40, -62, 0, V1); rail(40, -70, 40, -62, V1); rail(40, -70, 43, -70, V1); rail(49, -70, CX, -70, V1);
-  fire(50.4, V1, -58); 
-  deck(43, 49, -96, -70, V1); pier(46, -79, 2.4, 1.5, V1 - 1.4, 'z'); pier(46, -88, 2.4, 1.5, V1 - 1.4, 'z');
-  rail(43, -70, 43, -76, V1); rail(43, -80, 43, -96, V1); rail(49, -70, 49, -96, V1);
-  rail(38, -96, 43, -96, V1); rail(38, -99, 38, -96, V1); rail(38, -110, 38, -107, V1); rail(38, -110, 43, -110, V1); rail(49, -110, CX, -110, V1);
+  // ---- the east tower, where the climb comes up and the great viaduct sets out
+  rail(38, -96, 43, -96, V1); rail(49, -96, CX, -96, V1); rail(38, -99, 38, -96, V1); rail(38, -110, 38, -107, V1); rail(38, -110, 44, -110, V1);
   fire(50.2, V1, -98); fire(39.6, V1, -108.4);
   /* the way into the wind shaft: a frame of script round it */
   strip(CX - 0.03, -105.5, 0.02, 0.3, V1, V1 + 4.2); strip(CX - 0.03, -100.5, 0.02, 0.3, V1, V1 + 4.2); strip(CX - 0.03, -103, 0.02, 2.8, V1 + 3.7, V1 + 4.2);
@@ -363,13 +373,16 @@ function dress(M, out, Q) {
   rail(-16, -188, -16, -172, 0); rail(-16, -172, -1.9, -172, 0); rail(1.9, -172, 16, -172, 0); rail(16, -172, 16, ZN, 0);
   fire(-14, 0, -174); fire(14, 0, -174);
   // ---- the spur and what stands beyond its gap; the lone pier
-  strip(46, -110.02, 1.2, 0.02, V1 - 6, V1 - 0.6); fire(44.2, V1, -128.6, 0.8); fire(15.6, 10, -148.4, 0.8);
+  fire(44.2, V1, -77.2, 0.8); fire(15.6, 10, -148.4, 0.8);
+  // ---- the climb: a low wall down its open side, a fire on each landing
+  rail(22, -188, 44, -188, FL, -31); rail(44, -186, 44, -154, -31, -10); rail(44, -154, 44, -148, -10); rail(44, -148, 44, -116, -10, V1); rail(44, -116, 44, -110, V1);
+  fire(50.4, -31, -194.4); fire(50.4, -10, -151, 1.0); fire(18.5, FL, -186, 1.4);
   for (const c of CELLS) if (c.id === 'islet' || c.id === 'pier' || c.id === 'towerE' || c.id === 'towerNW' || c.id === 'apron' || c.id === 'ledge') {
     const b = c.box, y = yOf(c, b[0], b[2]); for (const [x, z, hx, hz] of [[(b[0] + b[1]) / 2, b[3] + 0.03, 0.3, 0.02], [(b[0] + b[1]) / 2, b[2] - 0.03, 0.3, 0.02], [b[0] - 0.03, (b[2] + b[3]) / 2, 0.02, 0.3], [b[1] + 0.03, (b[2] + b[3]) / 2, 0.02, 0.3]]) strip(x, z, hx, hz, FL + 4, y - 3);
   }
-  // ---- the stair to the floor, and the floor: bones of the roof that fell, and the dark
-  rail(-16, -62, -44, -62, 0, -16); rail(-44, -66, -44, -62, -16); rail(-46, -66, -46, -118, -16, FL);
-  fire(-50.4, -16, -58); fire(-40, FL, -122, 1.4); fire(48, FL, -148.6); fire(48, FL, -157.4);
+  // ---- the descent, and the floor: bones of the roof that fell, and the dark
+  rail(-16, -64, -44, -64, 0, -16); rail(-44, -68, -44, -64, -16); rail(-44, -68, -44, -92, -16, -30); rail(-44, -92, -44, -98, -30); rail(-44, -98, -44, -116, -30, -41);
+  fire(-50.4, -16, -58); fire(-50.4, -30, -95, 1.0); fire(-40, FL, -127, 1.4); fire(-50.4, FL, -131.2); fire(-50.4, FL, -138.8);
   const rr = (a, b) => a + (b - a) * M.rnd();
   for (let i = 0; i < 26; i++) {
     const x = rr(-40, 46), z = rr(-186, -66), s = rr(0.7, 2.6); if (cellAt(x, z).id !== 'hall' || (Math.abs(x) < 4 && z > -172)) continue;
@@ -377,9 +390,9 @@ function dress(M, out, Q) {
   }
   strip(0, -134, 0.3, 36, FL + 0.01, FL + 0.03);
   // ---- the vault's door and the vault; the wind shaft
-  { const V = OLDGATE.vaultDoor; strip(CX - 0.03, -155, 0.02, 0.3, FL, FL + 4); strip(CX - 0.03, -151, 0.02, 0.3, FL, FL + 4); strip(CX - 0.03, V.z, 0.02, 2.3, FL + 3.5, FL + 4);
-    M.ink(0x8a7a58, SURF.slab, 0.08).box(61.5, FL + 0.2, -153, 4.5, 0.2, 3.5, 0, 0.9); strip(67.96, -153, 0.02, 4.5, FL + 1.4, FL + 4.6);
-    for (const z of [-158.4, -147.6]) fire(57, FL, z, 0.9); }
+  { const V = OLDGATE.vaultDoor; strip(-CX + 0.03, V.z - 2, 0.02, 0.3, FL, FL + 4); strip(-CX + 0.03, V.z + 2, 0.02, 0.3, FL, FL + 4); strip(-CX + 0.03, V.z, 0.02, 2.3, FL + 3.5, FL + 4);
+    M.ink(0x8a7a58, SURF.slab, 0.08).box(-61.5, FL + 0.2, V.z, 4.5, 0.2, 3.5, 0, 0.9); strip(-67.96, V.z, 0.02, 4.5, FL + 1.4, FL + 4.6);
+    for (const z of [V.z - 5.4, V.z + 5.4]) fire(-57, FL, z, 0.9); }
   { const cx = 65, cz = -103;
     M.ink(0x6f7780, SURF.slab, 0.08).drum(cx, V1, cz, 3.2, 3.0, 0.5, 12, true, 0.8); Z.floor(cx, cz, 2.6, 2.6, 0, V1 + 0.5);
     M.ink(AMBER, SURF.script, 0).drum(cx, V1 + 0.5, cz, 2.2, 2.2, 0.02, 12, true);
@@ -413,7 +426,7 @@ function moving(group) {
   SHUT.push({ on: () => !flag(F.bridge), x: B.x, y: 0, z: B.z0, set(on) { up.visible = on; down.visible = !on; roll.dead = !on; deck.y = on ? -1e9 : fy; for (const b of sides) b.dead = on; } });
   /* the vault's door: a slab with the gate's hand on it, and a lock */
   const V = OLDGATE.vaultDoor;
-  const door = part('vault-door', 34464, (M) => { M.ink(0x3a3836, SURF.slab, 0.08).box(V.x, FL + 1.7, V.z, 0.3, 1.7, 1.5, 0, 0.8); M.ink(AMBER, SURF.script, 0).box(V.x - 0.32, FL + 1.65, V.z, 0.01, 1.15, 1.0, 0, 1); M.ink(0xfff0c8, SURF.gilt, 0).box(V.x - 0.34, FL + 1.3, V.z + 1.05, 0.03, 0.16, 0.12, 0, 1); });
+  const door = part('vault-door', 34464, (M) => { M.ink(0x3a3836, SURF.slab, 0.08).box(V.x, FL + 1.7, V.z, 0.3, 1.7, 1.5, 0, 0.8); M.ink(AMBER, SURF.script, 0).box(V.x + 0.32, FL + 1.65, V.z, 0.01, 1.15, 1.0, 0, 1); M.ink(0xfff0c8, SURF.gilt, 0).box(V.x + 0.34, FL + 1.3, V.z + 1.05, 0.03, 0.16, 0.12, 0, 1); });
   const dbox = Z.box(V.x, V.z, 0.3, 1.5, 0, FL - 1, FL + 3.5);
   SHUT.push({ on: () => !flag(F.vault), x: V.x, y: FL, z: V.z, set(on) { door.visible = on; dbox.dead = !on; } });
 
@@ -450,7 +463,7 @@ export function buildOldGate(group, out) {
   /* the short way is let down from the apron, the far side */
   out.spots.push({ id: 'gate-bridge', zone: 'gate', x: B.x, z: B.z0 - 2.4, r: 2.2, label: 'Let the bridge down', when: () => !flag(F.bridge) && G.player.pos.y > -2 /* not from the floor under it */, act: () => { setFlag(F.bridge); syncOldGate(true); G.emit('save'); } });
   /* the vault's door is opened on the lock's own page (ui/lock.js), as a locked chest is (game/play.js, `pickLock`) */
-  out.spots.push({ id: 'gate-vault-door', zone: 'gate', x: V.x - 2.4, z: V.z, r: 2.2, label: 'Pick the lock', when: () => !flag(F.vault) && G.player.pos.y < FL + 3, act: () => {
+  out.spots.push({ id: 'gate-vault-door', zone: 'gate', x: V.x + 2.4, z: V.z, r: 2.2, label: 'Pick the lock', when: () => !flag(F.vault) && G.player.pos.y < FL + 3, act: () => {
     if (!G.Panels) return;
     G.Panels.open('lock', { id: 'door:gate-vault', tier: 2, picks: count('lockpick'), snap() { take('lockpick'); }, done(opened) { if (opened) { setFlag(F.vault); syncOldGate(true); } G.emit('save'); } });
   } });
