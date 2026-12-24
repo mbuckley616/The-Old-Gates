@@ -30,7 +30,7 @@ export const AQUEDUCT = {
   chest: { u: 94.6, reach: 3 },   /* past the gap only the great jump or a glide crosses: filled by the rule (game/loot.js) */
   /* two boars rooting by the fallen pier, beside the channel and never under it (a body set down with no height of its
      own is put on the highest floor over the spot): [u, v, yaw] */
-  boars: [[82, 10, 0.9], [71, -9.5, -2.2]],
+  boars: [[82, 10, 0.9], [77, 3.5, -2.2]],   /* the second stood 23 m from the first; they root together now (Session 3529) */
 };
 /* a point of its own frame in the world */
 export const aqueductAt = (u, v = 0) => [AQUEDUCT.x + u, AQUEDUCT.z + v];

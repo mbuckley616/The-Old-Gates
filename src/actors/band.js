@@ -33,6 +33,30 @@ export function band(name, def) { BANDS[name] = { far: BAND.far, horn: 'horn', l
 export const bandOf = (e) => (e && e.band && BANDS[e.band]) || null;
 export const roused = (name) => !!(BANDS[name] && BANDS[name].roused);
 
+/* Groups (Session 3529). Michael, 24 Dec 2026: "I feel like we need more situations where there are 2 or more enemies
+   clustered together. All of these enemies are really easy to overpower if there's only one of them." Those of a
+   region's table who stand within `GANG.link` metres of one another (a chain of them counts), in one zone, are a band
+   with no horn and no line: touch one and the group comes, each `gap` seconds after the last, and nobody else does.
+   A row that names its own band keeps it. The kinds in `SOLO` are fights by themselves and are never of a group, nor
+   is anything that runs (`prey`, asked of the caller), nor the crypt's three: a first fight is one enemy. A group
+   gives up `GANG.far` metres from where it was roused. Its name is its first row's id, so it is the same after a
+   reload. */
+export const GANG = { link: 16, far: 55 };
+export const SOLO = new Set(['bear', 'stalker', 'troll', 'duelist', 'gargoyle', 'mimic', 'sentinel', 'chieftain', 'warden', 'ember']);
+export function gangs(rows, region, prey) {
+  for (const name in BANDS) if (BANDS[name].gang) delete BANDS[name];
+  for (const o of rows) if (o.gang) { delete o.band; delete o.gang; }   /* a row kept between calls (a room's own list) is grouped afresh */
+  const free = rows.filter((o) => !o.band && !SOLO.has(o.kind) && o.zone !== 'crypt' && !prey(o)), seen = new Set();
+  for (const first of free) {
+    if (seen.has(first)) continue;
+    const zone = first.zone || region, group = [first], y = (o) => o.y || 0; seen.add(first);
+    for (let i = 0; i < group.length; i++) for (const o of free) if (!seen.has(o) && (o.zone || region) === zone && Math.hypot(o.x - group[i].x, o.z - group[i].z) + Math.abs(y(o) - y(group[i])) <= GANG.link) { seen.add(o); group.push(o); }
+    if (group.length < 2) continue;
+    const name = 'gang:' + first.id; for (const o of group) { o.band = name; o.gang = true; }
+    band(name, { zone, at: [first.x, first.z], far: GANG.far, horn: null, gang: true });
+  }
+  return rows;
+}
 const members = (b) => G.foes.filter((e) => e.band === b.name && e.zone === b.zone);
 
 /* one of the band is held to the fight for as long as the band is roused, and wakes at `at` */
@@ -44,6 +68,7 @@ function enlist(b, e, at) {
 }
 function rouse(b, who, at) {
   b.roused = true; b.since = G.t;
+  if (b.gang) b.at = [at.x, at.z];   /* a group's place is where the trouble began: a pack is wherever its round has it */
   const p = G.player, d = p ? Math.hypot(p.pos.x - b.at[0], p.pos.z - b.at[1]) : 0;
   if (b.horn) say(b.horn, null, Math.max(0.45, Math.min(1, 1.25 - d / 160)));
   if (b.line) G.emit('banner', '', b.line);

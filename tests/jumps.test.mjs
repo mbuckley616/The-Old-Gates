@@ -1108,6 +1108,24 @@ try {
   t.check('the Outlaw Chief: his jump-in stands in the arch some 14 m from him with nobody else left in the fort; under six tenths of his health he calls once, two outlaws are made who were not there, and both are on the player within fourteen seconds; and he leaves his horn',
     chief.stands === '1,Outlaw Chief,370,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
 
+  /* enemies in groups (Session 3529; actors/band.js, `gangs`): the passage's two are one group and the floor's two and
+     their Wraith another; rouse one of the pair and the other comes while the next group down the way stands where it
+     was; and of a group no two begin a blow within `TURN` seconds of each other */
+  const gang = await page.evaluate(async () => {
+    const { TURN } = await import('/src/actors/foes.js'), { SOLO } = await import('/src/actors/band.js');
+    const was = G.noDraw; G.noDraw = true; G.jump('gate-pair'); G.run(30, 1 / 60);
+    const p = G.player, by = (id) => G.foes.find((f) => f.id === id), of = (id) => G.foes.filter((f) => f.band && f.band === by(id).band), out = {};
+    out.groups = [of('hall:0').map((f) => f.id).join('+'), of('hall:3').map((f) => f.type[0]).sort().join(''), by('warden').band || 'none', G.foes.filter((f) => SOLO.has(f.type) && f.band && f.band.startsWith('gang:')).length].join();
+    out.stands = Math.round(by('hall:0').dist(p));
+    const begun = []; let last = null;
+    by('hall:0').aggro(false);
+    for (let i = 0; i < 20 * 60; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); for (const f of of('hall:0')) { if (f.act && f.act !== f.seenAct) { f.seenAct = f.act; if (last && last.f !== f) begun.push(G.t - last.t); last = { f, t: G.t }; } } if (i === 4 * 60) out.came = [of('hall:0').filter((f) => f.ai === 'fight').length, by('hall:2').ai, by('gate:way:0').ai].join(); }
+    out.turns = begun.length > 3 && Math.min(...begun) >= TURN - 0.02; out.least = +Math.min(...begun).toFixed(2); out.n = begun.length;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('enemies in groups: the passage’s two dead are one group and the floor’s two and their Wraith another, and the keeper is of none; the pair’s jump-in stands fourteen metres from them; rouse one and both are in the fight four seconds on while the two on the next landing stand idle; and in twenty seconds no two of the pair begin a blow within the turn’s 0.7 s of each other',
+    gang.groups === 'hall:0+hall:1,ddw,none,0' && gang.stands >= 12 && gang.stands <= 17 && gang.came === '2,idle,idle' && gang.turns && gang.errs === 0, JSON.stringify(gang));
+
   /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
      forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
      under a closed roof, in a frame opened up for the shade and greener; a trunk stops a walker from four sides; and
@@ -1245,7 +1263,7 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the Old Gate’s great hall: the three jump-ins stand on the ledge, on the hung bridge 25 m over it and on the floor 46 m under it; the dead and the Wraiths of the way through stand where it goes, down to the floor and up again; this file’s own dead and chests are there; a step off the ledge is a fall that kills; the short way is a floor once it is let down; the vault’s door holds until it is picked',
-    oldgate.ledge === 'gate,ledge,0' && oldgate.way === '-16,-46,-31,12,12,26,0,-46,12' && oldgate.foes === '5 of 5' && /^(\d+) of \1$/.test(oldgate.chests) /* every chest of GATE_CHESTS, however many (a place built in the hall adds one: Session 3521) */ && oldgate.fell === 'gate,hall,-46,true' && oldgate.bridge === 'gate,hall,25'
+    oldgate.ledge === 'gate,ledge,0' && oldgate.way === '-16,-46,-31,12,26,26,0,-46,12' /* the spire's stands with the tower's since Session 3529 */ && /^(\d+) of \1$/.test(oldgate.foes) /* every row of GATE_FOES, however many */ && /^(\d+) of \1$/.test(oldgate.chests) /* every chest of GATE_CHESTS, however many (a place built in the hall adds one: Session 3521) */ && oldgate.fell === 'gate,hall,-46,true' && oldgate.bridge === 'gate,hall,25'
     && oldgate.deck0 && oldgate.deck1 === -5 && oldgate.floor === 'gate,hall,-46' && oldgate.locked && oldgate.picked === 'vault' && oldgate.errs === 0, JSON.stringify(oldgate));
 
   /* the gods' shrine (Session 3454; actors/gargoyle.js): its steps are walked up with no jump, a plinth is read as a
