@@ -303,7 +303,7 @@ learnt there is reused by every later region.
 
 ### Stage 5 — Ironhaven
 - **5.1 Ironhaven on paper,** shown first: a walled city of the middling size (about fifteen named people and twenty-five
-  townsfolk), with La Route Royale leaving east for the capital. The canon names no harbour here. [places]
+  townsfolk), with La Route Royale leaving east for the capital. The canon names no harbour here. [places] *His idea, 24 Dec 2026: a statue of Aldred, as the city remembers him, stands in it (`docs/decisions.md`); the paper plan places it and says how like him it is.*
 - **5.2 The city built,** to the bar. [places] [bodies]
 - **5.3 Guilds sized for one city.** [systems] [quests] A mages' house that teaches forms; one other, Michael's to name.
 - **5.4 A room and a chest in Ironhaven.** [systems] [places] Rented, and yours while you pay. The home that is truly yours
